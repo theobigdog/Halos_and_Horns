@@ -839,39 +839,97 @@ static func is_car(id: String) -> bool:
 
 
 # Headlights shining ahead (+Z is a car's front) and red tail lights.
+# (Sara, Nov 28: "The vehicles have togglable lights, but they are not well done. They are rectangular and
+# visible and the two headlights give off a single beam of light instead of two distinct ones. The tail lights
+# are causing a weird reflection in the middle of the back of the car." They were four glowing rectangles put
+# where a car's lamps roughly are, one beam from the middle of the nose and one red light behind the boot.)
+# Now every lamp the vehicle really has lights up: its own lens glows (a round disc laid on it), each headlight
+# throws its own beam, and each tail light is a small red glow of its own that puts no shine on the paint.
 static func car_lights(id: String, extra_scale := Vector3.ONE) -> Node3D:
-	var s := size(id) * extra_scale
 	var n := Node3D.new()
-	for side in [-1.0, 1.0]:
-		for front in [true, false]:
-			var mi := MeshInstance3D.new()
-			var b := BoxMesh.new()
-			b.size = Vector3(s.x * 0.16, s.y * 0.06, 0.03)
-			mi.mesh = b
-			var m := StandardMaterial3D.new()
-			var c := Color(1.0, 0.95, 0.8) if front else Color(1.0, 0.08, 0.05)
-			m.albedo_color = c
-			m.emission_enabled = true
-			m.emission = c
-			m.emission_energy_multiplier = 3.0 if front else 2.0
-			mi.material_override = m
-			mi.position = Vector3(side * s.x * 0.33, s.y * (0.36 if front else 0.45), (s.z * 0.5 + 0.02) * (1.0 if front else -1.0))
-			n.add_child(mi)
-	var beam := SpotLight3D.new()
-	beam.light_color = Color(1.0, 0.95, 0.85)
-	beam.light_energy = 4.0
-	beam.spot_range = 22.0
-	beam.spot_angle = 28.0
-	beam.position = Vector3(0, s.y * 0.36, s.z * 0.5 + 0.1)
-	beam.rotation = Vector3(-0.12, PI, 0)   # (lights shine along -Z: turned round to face the front)
-	n.add_child(beam)
-	var tail := OmniLight3D.new()
-	tail.light_color = Color(1.0, 0.1, 0.05)
-	tail.light_energy = 0.8
-	tail.omni_range = 2.5
-	tail.position = Vector3(0, s.y * 0.45, -s.z * 0.5 - 0.3)
-	n.add_child(tail)
+	var lamps := _vehicle_lamps(id)
+	for front in [true, false]:
+		var col := Color(1.0, 0.95, 0.8) if front else Color(1.0, 0.08, 0.05)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = 3.5 if front else 2.5
+		for lamp in lamps["head" if front else "tail"]:
+			var at: Vector3 = (lamp[0] as Vector3) * extra_scale
+			var r: float = float(lamp[1]) * minf(extra_scale.x, extra_scale.y)
+			var facing := 1.0 if front else -1.0
+			var lens := MeshInstance3D.new()
+			var disc := CylinderMesh.new()
+			disc.top_radius = r
+			disc.bottom_radius = r
+			disc.height = 0.012
+			disc.radial_segments = 16
+			disc.rings = 1
+			lens.mesh = disc
+			lens.material_override = m
+			lens.rotation.x = PI * 0.5
+			lens.position = at + Vector3(0, 0, facing * 0.012)
+			lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(lens)
+			if front:
+				var beam := SpotLight3D.new()
+				beam.light_color = Color(1.0, 0.95, 0.85)
+				beam.light_energy = 5.0
+				beam.spot_range = 20.0
+				# (two beams you can tell apart: narrow, brightest down the middle, each turned a little outward)
+				beam.spot_angle = 12.0
+				beam.spot_angle_attenuation = 1.6
+				beam.light_specular = 0.2
+				beam.position = at + Vector3(0, 0, 0.1)
+				beam.rotation = Vector3(-0.1, PI + 0.07 * signf(at.x) * float(absf(at.x) > 0.2), 0)   # (lights shine along -Z: turned round to face the front)
+				n.add_child(beam)
+			else:
+				var tail := OmniLight3D.new()
+				tail.light_color = Color(1.0, 0.1, 0.05)
+				tail.light_energy = 0.35
+				tail.omni_range = 1.8
+				tail.light_specular = 0.0   # (no red glare on the boot)
+				tail.position = at + Vector3(0, 0, -0.3)
+				n.add_child(tail)
 	return n
+
+
+# Where a vehicle's lamps are, in its own space: {"head": [[where, radius], ...], "tail": [...]}, read off the
+# lens meshes vehicles.gd marks ("lamps"): the ones at the front are headlights, the ones behind tail lights.
+static var _lamp_spots := {}
+
+
+static func _vehicle_lamps(id: String) -> Dictionary:
+	if _lamp_spots.has(id):
+		return _lamp_spots[id]
+	var out := {"head": [], "tail": []}
+	var holder := _raw(id)
+	for c in holder.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = c
+		if not mi.has_meta("lamps") or mi.mesh == null:
+			continue
+		var xf := _to_holder(mi, holder)
+		var groups := {}   # "side|end" -> [points]
+		for v in mi.mesh.get_faces():
+			var pt: Vector3 = xf * v
+			var key := "%d|%d" % [0 if absf(pt.x) < 0.2 else (1 if pt.x > 0.0 else -1), 1 if pt.z >= 0.0 else -1]
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append(pt)
+		for key in groups:
+			var pts: Array = groups[key]
+			var mid := Vector3.ZERO
+			for pt in pts:
+				mid += pt
+			mid /= pts.size()
+			var reach := 0.0
+			for pt in pts:
+				reach = maxf(reach, Vector2((pt as Vector3).x - mid.x, (pt as Vector3).y - mid.y).length())
+			out["head" if str(key).ends_with("|1") else "tail"].append([mid, clampf(reach, 0.04, 0.25)])
+	holder.free()
+	_lamp_spots[id] = out
+	return out
 
 
 # A plain road with the crosswalk painted near one end (the city pack only has it in the middle,

@@ -206,6 +206,16 @@ func _run() -> void:
 	main.load_map(MapData.clean({"weather": "clear", "cycle": 5, "pieces": []}))
 	await frames(2)
 	check(main.graphics._fall == null and main.graphics.day_cycle == 5.0, "...a clear one doesn't, and the day cycle runs")
+	# a palm's coconuts are real loose props in a game (Sara, Nov 28: they fall when something hits them)
+	main.load_map(MapData.clean({"pieces": [{"type": "building", "kind": "palm", "pos": [10, 0, 10], "rot": [0, 90, 0]}]}))
+	await frames(2)
+	var n42_nuts: Array = main.PLACED_PROPS.filter(func(pp): return pp[0] == "coconut")
+	var n42_world_palm: Array = main.world_root.find_children("Tree", "Node3D", true, false)
+	check(n42_nuts.size() == 4 and n42_nuts.all(func(pp): return pp[1].y > 4.0 and Vector2(pp[1].x - 10.0, pp[1].z - 10.0).length() < 1.8)
+			and n42_world_palm.size() == 1 and not (n42_world_palm[0] as Node).has_node("Coconuts"),
+			"in a game a palm's coconuts are four loose props hung under its crown (%d)" % n42_nuts.size())
+	main.load_map(MapData.clean({"weather": "clear", "cycle": 5, "pieces": []}))
+	await frames(2)
 	# Looks, the end crosswalk, cars and traffic lights
 	var mossy := Models.instance("dungeon/wall", Vector3.ONE, 2)
 	var mm: MeshInstance3D = mossy.find_children("*", "MeshInstance3D", true, false)[0]
@@ -216,7 +226,7 @@ func _run() -> void:
 	check(Models.has("city/road_crossing_end") and cross.get_child_count() > 6, "there's a road with the crosswalk at one end")
 	cross.free()
 	var car := Models.car_lights("city/car_sedan")
-	check(car.find_children("*", "SpotLight3D", true, false).size() == 1, "cars can have their lights on")
+	check(car.find_children("*", "SpotLight3D", true, false).size() == 2, "cars can have their lights on (a beam from each headlamp)")
 	car.free()
 	# Ice: slippery, and you can fall
 	var iced: Node3D = main.make_ice({"size": [4, 0.06, 4]})
@@ -811,6 +821,116 @@ func _run() -> void:
 			and S28Refined.has("halloween/lantern_standing"), "the graveyard's stones and props are the KayKit models again; the lanterns and posts stay hand-built")
 	check(HollowBuildings.size("curb").is_equal_approx(Vector3(2.0, 0.45, 0.45)), "a curb is the road pieces' own kerb: 0.45 m wide and tall (%s)" % HollowBuildings.size("curb"))
 	check(MapData.MAX_GRID >= 1600 and MapData.MAX_REPEAT >= 200, "floors pull out further (%d in a row, %d in a floor)" % [MapData.MAX_REPEAT, MapData.MAX_GRID])
+	# ---- Sara's notes "Claude #42953" and her tree pictures (Nov 28) ----
+	# selecting several pieces and resizing them together
+	var n42_a: int = ed.place("model:dungeon/wall", Vector3(40, 0, 40))
+	var n42_b: int = ed.place("model:dungeon/wall", Vector3(44, 0, 40))
+	ed.select(n42_a)
+	ed.toggle_member(n42_b)
+	ed.begin("scale")
+	ed.drag_update(Vector3.ZERO, Vector3.DOWN, ed._drag_mouse + Vector2(167, 0))
+	ed._end_drag(true)
+	var n42_sa: Vector3 = MapData.vec(ed.map["pieces"][n42_a].get("size", [1, 1, 1]))
+	var n42_sb: Vector3 = MapData.vec(ed.map["pieces"][n42_b].get("size", [1, 1, 1]))
+	var n42_pb: Vector3 = MapData.vec(ed.map["pieces"][n42_b]["pos"])
+	check(n42_sa.is_equal_approx(Vector3.ONE * 2.0) and n42_sb.is_equal_approx(n42_sa) and is_equal_approx(n42_pb.x, 48.0),
+			"pieces selected together resize together, keeping their places in the whole (%s %s, x %.2f)" % [n42_sa, n42_sb, n42_pb.x])
+	ed.delete_selected()
+	ed.select(-1)
+	# the fresh grave: the last ground kind (a map stores a kind as its place in the list), heaped, facing up
+	check(PvGround.KINDS.keys()[PvGround.KINDS.size() - 1] == "grave_mound" and PvGround.KINDS.keys().find("parking_double") == PvGround.KINDS.size() - 2,
+			"the fresh grave is the newest ground kind, added at the end of the list")
+	var n42_grave: Node3D = PvGround.make("grave_mound", Vector3(1.0, 0.3, 2.1))
+	var n42_gm: ArrayMesh = (n42_grave.find_child("Block", true, false) as MeshInstance3D).mesh
+	var n42_ga: Array = n42_gm.surface_get_arrays(0)
+	var n42_gv: PackedVector3Array = n42_ga[Mesh.ARRAY_VERTEX]
+	var n42_gi: PackedInt32Array = n42_ga[Mesh.ARRAY_INDEX]
+	var n42_up := 0
+	var n42_peak := 0.0
+	for n42_t in range(0, n42_gi.size(), 3):
+		# (Godot's front is clockwise: seen from above, such a triangle's right-handed cross points down)
+		if (n42_gv[n42_gi[n42_t + 1]] - n42_gv[n42_gi[n42_t]]).cross(n42_gv[n42_gi[n42_t + 2]] - n42_gv[n42_gi[n42_t]]).y < 0.0:
+			n42_up += 1
+		n42_peak = maxf(n42_peak, n42_gv[n42_gi[n42_t]].y)
+	check(n42_up > n42_gi.size() / 3 * 0.95 and n42_peak > 0.2 and n42_peak < 0.36, "a fresh grave is a heap of dirt you see from above (%d of %d faces up, %.2f m high)" % [n42_up, n42_gi.size() / 3, n42_peak])
+	n42_grave.free()
+	# asphalt's edges are square: laid side by side there is no groove between two blocks
+	var n42_road: Node3D = PvGround.make("asphalt", Vector3(4, 0.1, 4))
+	var n42_rb := mesh_box(n42_road)
+	var n42_corner := false
+	for n42_v: Vector3 in ((n42_road.find_child("Block", true, false) as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if n42_v.y > 0.1 - 0.002 and absf(n42_v.x) > 2.0 - 0.002:
+			n42_corner = true
+	check(n42_corner and is_equal_approx(n42_rb.size.x, 4.0), "asphalt blocks have square edges (no seam between two)")
+	n42_road.free()
+	# a hedge edging is covered in leaves
+	var n42_hedge: Node3D = PvGround.make("edge_hedge", Vector3(2, 0.38, 0.32))
+	var n42_leaves := 0
+	for n42_m in n42_hedge.find_children("*", "MultiMeshInstance3D", true, false):
+		n42_leaves += (n42_m as MultiMeshInstance3D).multimesh.instance_count
+	check(n42_leaves > 600, "the hedge edging is covered in leaves (%d)" % n42_leaves)
+	n42_hedge.free()
+	# curbs take a condition and a colour; paths A to D are the originals again
+	var n42_curb: Dictionary = MapData.clean({"pieces": [{"type": "building", "kind": "curb_corner", "pos": [0, 0, 0], "look": 5, "color": "#aa3322"}]})["pieces"].filter(func(q): return q["type"] == "building")[0]
+	check(n42_curb["look"] == 5 and n42_curb.get("color", "") == "#aa3322", "a curb keeps its condition and colour in a map (%s)" % [n42_curb])
+	var n42_cn: Node3D = HollowBuildings.make("curb_corner", 5)
+	check(n42_cn.find_children("*", "MeshInstance3D", true, false).size() == 1, "a curved curb is one piece")
+	n42_cn.free()
+	check(not S28Refined.has("halloween/path_A") and not S28Refined.has("halloween/path_D") and Models.has("halloween/path_A"), "paths A to D are the original models again")
+	# vehicle lights: a round lens and its own beam for each headlamp, no glare off the tail lamps
+	var n42_lights: Node3D = Models.car_lights("city/car_sedan")
+	var n42_spots: Array = n42_lights.find_children("*", "SpotLight3D", true, false)
+	var n42_tails: Array = n42_lights.find_children("*", "OmniLight3D", true, false)
+	var n42_lens: Array = n42_lights.find_children("*", "MeshInstance3D", true, false)
+	check(n42_spots.size() == 2 and (n42_spots[0] as SpotLight3D).spot_angle < 15.0 and not is_equal_approx((n42_spots[0] as Node3D).rotation.y, (n42_spots[1] as Node3D).rotation.y)
+			and absf((n42_spots[0] as Node3D).position.x - (n42_spots[1] as Node3D).position.x) > 0.8,
+			"a car has two headlight beams, one from each lamp, narrow and turned apart")
+	check(n42_tails.size() == 2 and n42_tails.all(func(l): return (l as OmniLight3D).light_specular == 0.0) and n42_lens.size() == 4
+			and n42_lens.all(func(l): return (l as MeshInstance3D).mesh is CylinderMesh), "...round lenses, and tail lamps that throw no glare on the boot")
+	n42_lights.free()
+	var n42_bike: Node3D = Models.car_lights("city/car_motorcycle")
+	check(n42_bike.find_children("*", "SpotLight3D", true, false).size() == 1, "a motorcycle has one headlight")
+	n42_bike.free()
+	# trees: the new kinds, eight seasons, fallen leaves, a bare winter, a pine green to its tip
+	var n42_Trees = HollowBuildings.Trees
+	var n42_built := 0
+	for n42_k in HollowBuildings.TREES:
+		for n42_look in 8:
+			var n42_t: Node3D = HollowBuildings.make(n42_k, n42_look)
+			if n42_t.find_children("*", "MeshInstance3D", true, false).size() > 0 and n42_t.find_children("*", "CollisionShape3D", true, false).size() == 1:
+				n42_built += 1
+			n42_t.free()
+	check(HollowBuildings.TREES.size() == 7 and n42_built == 7 * 8 and n42_Trees.LOOKS.size() == 8 and n42_Trees.LOOKS[0] == "Summer" and n42_Trees.LOOKS[3] == "Late autumn",
+			"seven kinds of tree in eight seasons, the first four where old maps have them (%d built)" % n42_built)
+	var n42_red: Node3D = HollowBuildings.make("maple", 6)
+	var n42_bare: Node3D = HollowBuildings.make("oak", 7)
+	var n42_green: Node3D = HollowBuildings.make("oak", 0)
+	check(n42_red.has_node("Fallen") and not n42_green.has_node("Fallen") and n42_bare.find_children("*", "MultiMeshInstance3D", true, false).is_empty(),
+			"an autumn tree has fallen leaves round its foot, a summer one hasn't, and a winter one has no leaves at all")
+	n42_red.free()
+	n42_bare.free()
+	n42_green.free()
+	var n42_season: Dictionary = MapData.clean({"pieces": [{"type": "building", "kind": "maple", "pos": [0, 0, 0], "look": 6}]})["pieces"].filter(func(q): return q["type"] == "building")[0]
+	check(n42_season["look"] == 6 and MapData.clean({"pieces": [{"type": "building", "kind": "cottage", "pos": [0, 0, 0], "look": 6}]})["pieces"].filter(func(q): return q["type"] == "building")[0]["look"] == 3,
+			"a map keeps a tree's season (buildings still have four looks)")
+	var n42_birch: Node3D = HollowBuildings.make("birch", 0)
+	check((n42_birch.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override is ShaderMaterial, "birch bark has its own speckled shader")
+	n42_birch.free()
+	var n42_pine: Node3D = Models.instance("halloween/tree_pine_green_large")
+	var n42_top := 0.0
+	var n42_green_top := 0.0
+	for n42_mi: MeshInstance3D in n42_pine.find_children("*", "MeshInstance3D", true, false):
+		var n42_box: AABB = n42_mi.transform * n42_mi.mesh.get_aabb()
+		n42_top = maxf(n42_top, n42_box.end.y)
+		var n42_cols = (n42_mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		if n42_cols != null and n42_cols.size() > 0 and n42_cols[0].g > n42_cols[0].r * 1.2:
+			n42_green_top = maxf(n42_green_top, n42_box.end.y)
+	check(n42_green_top > n42_top * 0.97, "a pine is green to its very tip (boughs to %.2f of %.2f m)" % [n42_green_top, n42_top])
+	n42_pine.free()
+	# a palm's coconuts: painted on in Creative, real loose props in a game
+	var n42_palm: Node3D = HollowBuildings.make("palm", 0)
+	check(n42_palm.has_node("Coconuts") and n42_Trees.coconut_spots().size() == 4, "a palm has coconuts under its crown")
+	n42_palm.free()
 	# Shift + wheel turns what you're about to place; arrow keys nudge the selected piece
 	ed.placing = "model:dungeon/wall"
 	ed.wheel_turn(15.0)

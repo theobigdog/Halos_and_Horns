@@ -73,6 +73,16 @@ func _run() -> void:
 	check(not at_rest(lamp), "a shoved lamp starts moving")
 	await wait_rest(lamp)
 	check(at_rest(lamp), "...and comes to rest")
+
+	# ---- A coconut hung in a palm stays up until something hits it, then drops (Sara, Nov 28) ----
+	main._spawn_prop("coconut", Vector3(-24, 4.8, 14), Vector3.ZERO)
+	var nut: StaticBody3D = main.props[main.props.size() - 1]
+	await frames(30)
+	check(is_equal_approx(nut.global_position.y, 4.8), "a coconut hung in a palm stays put")
+	main.knock_prop(nut.get_meta("prop_index"), Vector3(1.0, 0.5, 0.0))
+	await frames(5)
+	await wait_rest(nut)
+	check(at_rest(nut) and nut.global_position.y < 0.6, "...and drops to the ground when something hits it (%.2f m)" % nut.global_position.y)
 	check(not upright(lamp), "...tipped over on its side (up = %s)" % lamp.global_transform.basis.y.normalized())
 	check(lamp.global_position.x > start.x + 0.3, "...in the direction it was shoved (%.2f -> %.2f)" % [start.x, lamp.global_position.x])
 	check(lamp.global_position.y > start.y + 0.1 and lamp.global_position.y < start.y + 0.6,

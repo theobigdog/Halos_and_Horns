@@ -372,6 +372,8 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
 			if p.has("size"):
 				hbn.scale = MapData.vec(p["size"])   # (gates, trees and signs can be resized)
+			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
+				Models.tint(hbn, Color(p["color"]), int(p.get("look", 0)))
 			n.add_child(hbn)
 		"sidewalk":
 			n.add_child(GroundBlock.make("sidewalk", MapData.vec(p["size"])))
@@ -410,6 +412,8 @@ func _fill_looks(t: String) -> void:
 	var kind := t if t in ["window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"] else "model"
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.TREES:
 		kind = "tree"   # (seasons, not colour schemes)
+	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.CURBS:
+		kind = "model"   # (a curb's condition: the same wear looks as the street pieces)
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.SIGNS:
 		kind = "sign:" + str(piece(selected).get("kind", ""))   # (wear, or a speed limit's speed)
 	if kind == _looks_for:
@@ -1335,6 +1339,30 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 				s[a] = clampf(v, 0.1, 10.0) if is_model else clampf(v, 0.05, 400.0)
 			p["size"] = [s.x, s.y, s.z]
 			_refresh_piece(selected)
+			# The rest of the selection grows and shrinks with it (Sara, Nov 28: "select multiple structure items
+			# at once to move or resize all together"): each by the same amount on each axis, and each keeping
+			# its place in the whole, measured out from the piece being resized.
+			var ratio := Vector3(s.x / maxf(s0.x, 0.001), s.y / maxf(s0.y, 0.001), s.z / maxf(s0.z, 0.001))
+			for m in _member_start:
+				if not _member_before.has(m) or m >= map["pieces"].size():
+					continue
+				var before: Dictionary = _member_before[m]
+				var mq := piece(m)
+				var mp: Vector3 = start + (_member_start[m][0] - start) * ratio
+				mq["pos"] = [snappedf(mp.x, 0.001), snappedf(mp.y, 0.001), snappedf(mp.z, 0.001)]
+				if mq["type"] == "prop":
+					var mk := PropLib.snap_scale(float(before.get("scale", 1.0)) * (ratio.x + ratio.y + ratio.z) / 3.0)
+					if is_equal_approx(mk, 1.0):
+						mq.erase("scale")
+					else:
+						mq["scale"] = mk
+				elif _resizable(mq):
+					var m0 := MapData.vec(before["size"]) if before.has("size") else Vector3.ONE
+					var scaled: bool = mq["type"] == "model" or mq["type"] == "building"
+					var ms := m0 * ratio
+					ms = ms.clamp(Vector3.ONE * (0.1 if scaled else 0.05), Vector3.ONE * (10.0 if scaled else 400.0))
+					mq["size"] = [snappedf(ms.x, 0.001), snappedf(ms.y, 0.001), snappedf(ms.z, 0.001)]
+				_refresh_piece(m)
 	_sync_inspector()
 
 
@@ -1562,8 +1590,11 @@ func _click(at: Vector2) -> void:
 	if not tab.is_empty():
 		pull_tab(tab[0], tab[1])
 		return
-	if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META):
+	# (Shift + click too: Sara, Nov 28, "in other programs this is usually accomplished by holding shift")
+	if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META) or Input.is_key_pressed(KEY_SHIFT):
 		toggle_member(_piece_under(at))
+		if not members.is_empty():
+			_say("%d selected: they move, turn, resize, copy and delete together. Ctrl+G (or Group, on the right) makes them one piece for good." % (members.size() + 1), 6.0)
 		return
 	select(_piece_under(at))
 	_press_piece = selected
@@ -2912,7 +2943,9 @@ func _build_ui() -> void:
 	# (the old "Sidewalk" piece is the "Sidewalk" ground block now: Nov 28)
 	for gk in GroundBlock.KINDS:
 		var gcats := ["Ground"]
-		if gk in GroundBlock.STREET_KINDS:
+		if gk == "grave_mound":
+			gcats = ["Ground", "Graveyard"]
+		elif gk in GroundBlock.STREET_KINDS:
 			gcats = ["Ground", "Street/Road"]
 		elif gk in GroundBlock.EDGINGS:
 			gcats = ["Ground", "Plants/landscaping", "Fences/pillars/walls"]
@@ -3392,7 +3425,7 @@ func _sync_inspector() -> void:
 	_extend_button.visible = t == "model" or t in SLABS
 	_paving_row.visible = t == "model" and _is_stone_floor(p["model"])
 	_size_title.text = "Scale (× normal)" if t in ["model", "building"] else "Size (m)"
-	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground"]
+	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
 	_style_row.visible = not styles.is_empty()
 	if not styles.is_empty():
@@ -3429,7 +3462,7 @@ func _sync_inspector() -> void:
 		_color_pick.color = Color(p["color"])
 	elif t == "model" and Models.is_rug(p["model"]):
 		_color_pick.color = Color(0.75, 0.7, 0.65)   # (a rug still in its own colours)
-	elif t in ["model", "ground"]:
+	elif t in ["model", "ground", "building"]:
 		_color_pick.color = Color.WHITE   # (white: as it comes)
 	_rows["state"].visible = t == "prop" and PropLib.PropAnims.has_state(p.get("prop", ""))
 	_rows["prop_flags"].visible = t == "prop"
@@ -3465,4 +3498,4 @@ func _say(text: String, seconds: float) -> void:
 
 
 func _help_text() -> String:
-	return "Hold right mouse: look   WASD: fly   Space/E up   Q down   Shift faster   Click: select   Ctrl+click: select several   Ctrl+G group (Alt+click one of a group)   Drag: move it   G move   R rotate   T resize   Drag the tabs to extend (swing sideways to turn a corner)   Shift+wheel turn   Alt+wheel size   Ctrl+wheel look   Arrows nudge (hold to keep going; Shift: slide up against the next piece)   Ctrl+D copy   Del remove   F fly to it   Ctrl+Z undo   Ctrl+S save"
+	return "Hold right mouse: look   WASD: fly   Space/E up   Q down   Shift faster   Click: select   Ctrl+click or Shift+click: select several   Ctrl+G group (Alt+click one of a group)   Drag: move it   G move   R rotate   T resize   Drag the tabs to extend (swing sideways to turn a corner)   Shift+wheel turn   Alt+wheel size   Ctrl+wheel look   Arrows nudge (hold to keep going; Shift: slide up against the next piece)   Ctrl+D copy   Del remove   F fly to it   Ctrl+Z undo   Ctrl+S save"

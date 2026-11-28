@@ -62,7 +62,7 @@ static func make(kind: String) -> Node3D:
 static func _path(kind: String) -> Array:
 	var out := []
 	if kind == "curb_corner":
-		var n := 12
+		var n := 24
 		var off := Vector3(-(RADIUS + W * 0.5) * 0.5, 0, -(RADIUS + W * 0.5) * 0.5)
 		for k in n + 1:
 			var a := PI * 0.5 * k / n
@@ -71,49 +71,73 @@ static func _path(kind: String) -> Array:
 	return [Vector3(-LENGTH * 0.5, 0, 0), Vector3(LENGTH * 0.5, 0, 0)]
 
 
+# One continuous piece (Sara, Nov 28: "make the curved curb look just like the straight one, but curved - one
+# continuous piece, not individual pavers"): the section is swept round the path with the normals worked out, so
+# the curve shades as one smooth sweep while the kerb's own edges stay crisp. (It used to be built a segment at a
+# time, each with its own flat faces.)
 static func _mesh(kind: String) -> ArrayMesh:
 	if _cache.has(kind):
 		return _cache[kind]
 	var path := _path(kind)
-	# the cross-section (across, up), across = + toward the road side: a chamfered top edge
+	# the cross-section (across, up), across = + toward the road side
 	var prof := [Vector2(-W * 0.5, 0.0), Vector2(-W * 0.5, H), Vector2(W * 0.5 - SLOPE, H), Vector2(W * 0.5, ROAD), Vector2(W * 0.5, 0.0)]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var base := Color("7d878c")    # the road kerb's top; its faces are 70797e
-	var along := 0.0
+	var top := Color("7d878c")     # the road kerb's top; its faces are 70797e
+	var face := Color("70797e")
+	# which way "across" points at each point of the path: +z for the straight one, outward for the corner
+	var acr := []
+	for i in path.size():
+		var across := Vector3(0, 0, 1)
+		if kind == "curb_corner":
+			var a0: Vector3 = path[maxi(i - 1, 0)]
+			var a1: Vector3 = path[mini(i + 1, path.size() - 1)]
+			var dir := (a1 - a0).normalized()
+			across = Vector3(dir.z, 0, -dir.x)
+		acr.append(across)
 	for i in path.size() - 1:
-		var a: Vector3 = path[i]
-		var b: Vector3 = path[i + 1]
-		var seg := a.distance_to(b)
-		var dir := (b - a).normalized()
-		var across := Vector3(-dir.z, 0, dir.x) * (-1.0 if kind == "curb_corner" else 1.0)
-		if kind != "curb_corner":
-			across = Vector3(0, 0, 1)
 		for k in prof.size() - 1:
 			var p0: Vector2 = prof[k]
 			var p1: Vector2 = prof[k + 1]
-			var q := [a + across * p0.x + Vector3.UP * p0.y, b + across * p0.x + Vector3.UP * p0.y,
-					b + across * p1.x + Vector3.UP * p1.y, a + across * p1.x + Vector3.UP * p1.y]
-			var mid2 := (p0 + p1) * 0.5
-			var out := across * mid2.x + Vector3.UP * (mid2.y - H * 0.5)
-			var tone := base if k == 1 else Color("70797e")
-			_quad(st, q, tone, out.normalized())
-		along += seg
-	# ends, and the joints every metre (dark lines across the top and face)
-	for e in [[path[0], path[1], -1.0], [path[path.size() - 1], path[path.size() - 2], 1.0]]:
-		var p: Vector3 = e[0]
-		var dir: Vector3 = ((e[0] as Vector3) - (e[1] as Vector3)).normalized()
-		var across := Vector3(-dir.z, 0, dir.x)
+			var e := (p1 - p0).normalized()
+			var n2 := Vector2(e.y, -e.x)   # this face's normal, in the section
+			var col := top if k == 1 else face
+			var pts := []
+			var nrm := []
+			for end in [i, i + 1]:
+				var at: Vector3 = path[end]
+				var ac: Vector3 = acr[end]
+				for pp in [p0, p1]:
+					pts.append(at + ac * (pp as Vector2).x + Vector3.UP * (pp as Vector2).y)
+					nrm.append((ac * n2.x + Vector3.UP * n2.y).normalized())
+			# pts: [a0, a1, b0, b1]
+			for tri in [[0, 2, 3], [0, 3, 1]]:
+				var order: Array = tri
+				var out: Vector3 = nrm[0]
+				if ((pts[order[1]] as Vector3) - (pts[order[0]] as Vector3)).cross((pts[order[2]] as Vector3) - (pts[order[0]] as Vector3)).dot(out) > 0.0:
+					order = [tri[0], tri[2], tri[1]]
+				for v in order:
+					st.set_normal(nrm[v])
+					st.set_color(col)
+					st.add_vertex(pts[v])
+	# the two ends
+	for e in [[0, -1.0], [path.size() - 1, 1.0]]:
+		var at: Vector3 = path[e[0]]
+		var ac: Vector3 = acr[e[0]]
+		var dir := Vector3(-ac.z, 0, ac.x) * float(e[1]) * (-1.0 if kind == "curb_corner" else 1.0)
+		if kind != "curb_corner":
+			dir = Vector3(float(e[1]), 0, 0)
 		var pts := []
 		for v in prof:
-			pts.append(p + across * (v as Vector2).x * (1.0 if kind == "curb_corner" else 1.0) + Vector3.UP * (v as Vector2).y)
-		var c := Vector3.ZERO
-		for v in pts:
-			c += v
-		c /= pts.size()
-		for k in pts.size():
-			_tri(st, c, pts[k], pts[(k + 1) % pts.size()], Color("70797e"), dir)
-	st.generate_normals()   # (not indexed: flat faces and crisp edges, like the road's kerb)
+			pts.append(at + ac * (v as Vector2).x + Vector3.UP * (v as Vector2).y)
+		for k in range(1, pts.size() - 1):
+			var order := [0, k, k + 1]
+			if ((pts[k] as Vector3) - (pts[0] as Vector3)).cross((pts[k + 1] as Vector3) - (pts[0] as Vector3)).dot(dir) > 0.0:
+				order = [0, k + 1, k]
+			for v in order:
+				st.set_normal(dir)
+				st.set_color(face)
+				st.add_vertex(pts[v])
 	_cache[kind] = st.commit()
 	return _cache[kind]
 

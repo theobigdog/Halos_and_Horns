@@ -234,7 +234,9 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var bsc := _vec(p.get("size"), 0.25, 4.0, Vector3.ONE)
 				if not bsc.is_equal_approx(Vector3.ONE):
 					c["size"] = _arr(bsc)   # resized (a scale on each axis)
-			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" else 3.0, 0.0))   # (speed limits: 8)
+			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons)
+			if p["kind"] in HollowBuildings.CURBS and typeof(p.get("color")) == TYPE_STRING:
+				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 		elif t == "sidewalk":
 			var ssz := _vec(p.get("size"), 0.3, 100.0, Vector3(2, 0.18, 6))
 			c["size"] = _arr(Vector3(ssz.x, clampf(ssz.y, 0.05, 0.6), ssz.z))

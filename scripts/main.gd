@@ -846,6 +846,13 @@ func load_map(map: Dictionary, path := "") -> void:
 			"bouncy_super": SUPER_BOUNCIES.append(pos)
 			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.with_state(PropLib.scaled(p["prop"], p.get("scale", 1.0)), int(p.get("state", 0))),
 					bool(p.get("fixed", false))), pos, MapData.rot_rad(p), bool(p.get("no_possess", false))])
+			"building":
+				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props
+				# hung under its crown: the same on every screen, since they come from the map like any placed prop)
+				if p["kind"] == "palm":
+					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
+					for nut: Vector3 in HollowBuildings.Trees.coconut_spots():
+						PLACED_PROPS.append(["coconut", pos + palm_b * nut - Vector3(0, PropLib.height("coconut") * 0.5, 0), Vector3.ZERO, false])
 	Models.festive = map_data["weather"] == "snow"   # (before building: trees and buildings get lights)
 	_build_map()
 	graphics.set_time_of_day(map_data["time"])
@@ -989,8 +996,12 @@ func _build_map() -> void:
 				var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
 				hb.position = pos
 				hb.rotation = MapData.rot_rad(p)
+				if p["kind"] == "palm" and hb.has_node("Coconuts"):
+					hb.get_node("Coconuts").free()   # (in a game its coconuts are real props: PLACED_PROPS)
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				hb.scale = bscale
+				if p.has("color") and p["kind"] in HollowBuildings.CURBS:
+					Models.tint(hb, Color(p["color"]), int(p.get("look", 0)))
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
 				structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])

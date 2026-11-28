@@ -44,6 +44,9 @@ const KINDS := {
 	"edge_stone": "Edging: cut stone kerb",
 	"edge_hedge": "Edging: low box hedge",
 	"parking_double": "Parking lot (two rows)",   # (Sara, Nov 28, with a picture: stalls nose to nose along a centre line)
+	# (Sara, Nov 28: "a rectangular mound of disturbed dirt that could be used in a graveyard to indicate that
+	# someone was recently buried in that plot")
+	"grave_mound": "Fresh grave (mound of dirt)",
 }
 const STREET_KINDS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy",
 		"cobbles", "pavers", "sidewalk", "parking_double"]   # (Street/Road too)
@@ -58,7 +61,7 @@ const EDGE_COLORS := {"edge_rocks": Color(0.56, 0.54, 0.5), "edge_fence": Color(
 		"edge_hedge": Color(0.2, 0.42, 0.16)}
 const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flowerbed": 4, "sand": 5, "parking": 6,
 		"parking_spot": 7, "parking_accessible": 8, "asphalt": 9, "concrete": 10, "paving": 11, "crazy": 12, "cobbles": 13,
-		"pavers": 14, "sidewalk": 15, "parking_double": 16}
+		"pavers": 14, "sidewalk": 15, "parking_double": 16, "grave_mound": 17}
 const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls (Ted's wife, Nov 27)
 # Default sizes for new pieces of these kinds
 const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.2), "parking_spot": Vector3(STALL_W, 0.1, 5.2),
@@ -67,13 +70,14 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 		"sidewalk": Vector3(1.5, 0.15, 1.5),   # one slab: pull a tab to run it on, swing sideways to turn a corner
 		"edge_rocks": Vector3(2, 0.14, 0.2), "edge_fence": Vector3(2, 0.3, 0.1), "edge_logs": Vector3(2, 0.22, 0.1),
 		"edge_ceramic": Vector3(2, 0.2, 0.1), "edge_brick": Vector3(2, 0.12, 0.12), "edge_stone": Vector3(2, 0.14, 0.15),
-		"edge_hedge": Vector3(2, 0.38, 0.32), "parking_double": Vector3(10.4, 0.1, STALL_W * 5 + END_MARGIN * 2)}
+		"edge_hedge": Vector3(2, 0.38, 0.32), "parking_double": Vector3(10.4, 0.1, STALL_W * 5 + END_MARGIN * 2),
+		"grave_mound": Vector3(1.0, 0.3, 2.1)}
 
 
 # What Creative calls it: "Grass block", but "Sidewalk (concrete slabs)" and "Edging: rocks" as they are.
 static func label(kind: String) -> String:
 	var name: String = KINDS.get(kind, "Grass")
-	return name if kind in PAVINGS or kind in EDGINGS or kind == "sidewalk" else name + " block"
+	return name if kind in PAVINGS or kind in EDGINGS or kind in ["sidewalk", "grave_mound"] else name + " block"
 # Parking lots (Ted's wife, Nov 26: "a parking lot or parking spaces that are tilable"): asphalt with painted
 # stalls 2.6 m wide and 5 m deep, measured from the block's own back-left corner, so blocks set side by side
 # (or back to back) carry on the same pattern. A block 10.5 m deep or more gets a row of stalls along each side
@@ -406,18 +410,21 @@ void crazy_top(vec2 p, out vec3 c, out float h) {
 	stone(p, k.y * 0.26, k.z, 0.011, lin(vec3(0.6, 0.57, 0.52)), lin(vec3(0.72, 0.62, 0.5)), 0.003, c, h);
 }
 
-// cobblestones: small domed setts in rows, every row shifted along
+// Cobblestones (Sara, Nov 28: "look online to see what a cobblestone road looks like and then adjust the one you
+// made": it was neat rows of little bricks). The real thing: rounded river stones of every size from a fist to a
+// loaf, packed tight, no two alike, each a dome worn smooth on top, grey to brown, dark earth in the gaps.
 void cobble_top(vec2 p, out vec3 c, out float h) {
-	float rh = 0.105;
-	float sl = 0.15;
-	float row = floor(p.y / rh);
-	float fy = p.y - row * rh;
-	float x = p.x + (mod(row, 2.0) * 0.5 + (h2(vec2(row, 3.0)) - 0.5) * 0.3) * sl;
-	float i = floor(x / sl);
-	float fx = x - i * sl;
-	vec2 q = abs(vec2(fx - sl * 0.5, fy - rh * 0.5)) - vec2(sl, rh) * 0.5 + 0.03;
-	float d = 0.03 - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));     // in from a rounded rectangle
-	stone(p, d, h2(vec2(i, row) + 0.61), 0.007, lin(vec3(0.42, 0.42, 0.43)), lin(vec3(0.55, 0.5, 0.45)), 0.012, c, h);
+	vec2 q = p + (vec2(n2(p * 3.1), n2(p * 3.1 + 7.7)) - 0.5) * 0.05;       // so no row or column shows
+	vec3 k = cells(q * vec2(9.0, 7.5));
+	float d = k.y * 0.062;                                                  // metres in from the stone's edge
+	float rnd = k.z;
+	vec3 grey = mix(lin(vec3(0.5, 0.5, 0.52)), lin(vec3(0.36, 0.37, 0.4)), fract(rnd * 3.7));
+	vec3 warm = mix(lin(vec3(0.58, 0.5, 0.4)), lin(vec3(0.45, 0.34, 0.27)), fract(rnd * 5.1));
+	vec3 a = mix(grey, warm, step(0.74, fract(rnd * 9.3)));
+	stone(p, d, rnd, 0.007, a, a * 1.12, 0.0, c, h);
+	float dome = smoothstep(0.007, 0.05, d);
+	h = smoothstep(0.005, 0.012, d) * 0.004 + dome * 0.016;
+	c *= 0.82 + 0.26 * dome;                                                // worn pale on top, dark down the sides
 }
 
 // brick pavers, herringbone: every brick two squares long, lying across the end of the last
@@ -480,6 +487,7 @@ void top_mat(vec2 p, float ac, out vec3 c, out float h) {
 	else if (kind == 13) cobble_top(p, c, h);
 	else if (kind == 14) pavers_top(p, c, h);
 	else if (kind == 15) sidewalk_top(c, h);
+	else if (kind == 17) { soil_top(p, ac, c, h, false); c *= 0.78; }   // freshly dug: darker, damp, all clods
 	else sand_top(p, c, h);
 }
 
@@ -498,7 +506,7 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		h = 0.0;
 		return;
 	}
-	if (kind >= 6) {   // asphalt over a gravel base
+	if (kind >= 6 && kind != 17) {   // asphalt over a gravel base
 		vec3 asph = lin(vec3(0.4, 0.43, 0.45)) * (0.85 + 0.25 * h2(floor(s * 120.0)));
 		vec3 base = mix(lin(vec3(0.42, 0.4, 0.37)), lin(vec3(0.3, 0.28, 0.26)), h2(floor(s * 60.0)));
 		c = mix(asph, base, smoothstep(0.07, 0.1, d));
@@ -662,8 +670,12 @@ static func make(kind: String, size: Vector3, color := Color.WHITE) -> Node3D:
 		return _make_edging(root, kind, size, color)
 	var mi := MeshInstance3D.new()
 	mi.name = "Block"
-	# (paving: next to no rounding, so a path made of several blocks reads as one; a sidewalk: a tooled edge)
-	mi.mesh = _box_mesh(size, 0.006 if kind in PAVINGS else (0.02 if kind == "sidewalk" else 0.0))
+	# (Sara, Nov 28: "The edges of the asphalt and parking lot pieces all seem to be slightly rounded. It makes it
+	# so when two are butted up together you can see a seam. Please do not round the edges." Street surfaces and
+	# paving are square-edged; a sidewalk keeps its tooled edge; the earthy blocks keep their rounded shoulder.)
+	mi.mesh = _box_mesh(size, 0.0015 if kind in STREET_KINDS and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0))
+	if kind == "grave_mound":
+		mi.mesh = _mound_mesh(size)
 	mi.material_override = _mat(kind, q, color)
 	root.add_child(mi)
 	var body := StaticBody3D.new()
@@ -674,6 +686,9 @@ static func make(kind: String, size: Vector3, color := Color.WHITE) -> Node3D:
 	shape.size = size
 	cs.shape = shape
 	cs.position.y = size.y / 2.0
+	if kind == "grave_mound":   # (a heap, not a block: something you step over)
+		shape.size = Vector3(size.x * 0.8, size.y * 0.55, size.z * 0.9)
+		cs.position.y = size.y * 0.275
 	body.add_child(cs)
 	root.add_child(body)
 	_add_parts(root, _get_extras(kind, size, q))
@@ -783,6 +798,43 @@ static func _box_mesh(sz: Vector3, bevel := 0.0) -> ArrayMesh:
 	# bottom
 	_quad(st, [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)],
 			[Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN], top, long_x)
+	var mesh := st.commit()
+	_meshes[key] = mesh
+	return mesh
+
+
+# How high a fresh grave's mound stands at (x, z): heaped along the middle, falling away to the edges, lumpy.
+static func _mound_height(x: float, z: float, sz: Vector3) -> float:
+	var u := clampf(absf(x) / (sz.x * 0.5), 0.0, 1.0)
+	var v := clampf(absf(z) / (sz.z * 0.5), 0.0, 1.0)
+	var heap := (1.0 - pow(u, 2.6)) * (1.0 - pow(v, 4.0))
+	var lumps := 0.07 * sin(x * 9.0 + z * 5.0) + 0.05 * sin(z * 13.0 - x * 7.0) + 0.04 * sin(x * 23.0 + 1.7)
+	return maxf(sz.y * heap * (0.86 + lumps), 0.012)
+
+
+# The mound itself: a sheet over the plot, heaped up (the dirt shader paints it: its top everywhere).
+static func _mound_mesh(sz: Vector3) -> ArrayMesh:
+	var key := "mound|%.3f|%.3f|%.3f" % [sz.x, sz.y, sz.z]
+	if _meshes.has(key):
+		return _meshes[key]
+	var nx := clampi(int(sz.x / 0.07), 6, 40)
+	var nz := clampi(int(sz.z / 0.07), 6, 60)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := -sz.x * 0.5 + sz.x * i / nx
+			var z := -sz.z * 0.5 + sz.z * j / nz
+			var edge := i == 0 or j == 0 or i == nx or j == nz
+			st.set_uv(Vector2(z if sz.x >= sz.z else x, 0.0))
+			st.set_uv2(Vector2(sz.x, sz.z))
+			st.add_vertex(Vector3(x, 0.0 if edge else _mound_height(x, z, sz), z))
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			for idx in [a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1]:   # (clockwise seen from above: Godot's front)
+				st.add_index(idx)
+	st.generate_normals()
 	var mesh := st.commit()
 	_meshes[key] = mesh
 	return mesh
@@ -920,6 +972,20 @@ static func _build_extras(kind: String, sz: Vector3, q: int) -> Array:
 						var g := rng.randf_range(0.5, 0.8)
 						cols.append(Color(g, g * rng.randf_range(0.93, 1.0), g * rng.randf_range(0.82, 0.98)))
 					out.append([_multi(_rock(true), xf, cols), _stones_mat(), no_shadow])
+		"grave_mound":
+			# clods and stones turned up by the spade, lying on the heap
+			var gn := clampi(int(area * 26.0), 6, 220)
+			var gxf := []
+			var gcols := []
+			for i in gn:
+				var gx := rng.randf_range(-0.46, 0.46) * sz.x
+				var gz := rng.randf_range(-0.46, 0.46) * sz.z
+				var gs := rng.randf_range(0.03, 0.085)
+				gxf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(gs * rng.randf_range(1.0, 1.5), gs * 0.7, gs)),
+						Vector3(gx, _mound_height(gx, gz, sz) - gs * 0.1, gz)))
+				var gv := rng.randf_range(0.7, 1.1)
+				gcols.append(Color(0.36 * gv, 0.24 * gv, 0.15 * gv) if rng.randf() < 0.8 else Color(0.5 * gv, 0.48 * gv, 0.45 * gv))
+			out.append([_multi(_rock(true), gxf, gcols), _clods_mat(), no_shadow])
 		"landscaping":
 			var edge := 0.16
 			_stone_edging(out, sz, rng, edge)
@@ -1192,7 +1258,40 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int) -> 
 				x += l
 			out.append([_multi(_kerb(), xf, cols), _stones_mat(), shadow])
 		"edge_hedge":
-			out.append([_hedge(len, tall, thick, base, rng), _edge_mat("hedge"), shadow, Transform3D(turn, Vector3.ZERO)])
+			# (Sara, Nov 28: "more refined/textured". It was a smooth green loaf. The loaf is the shade inside now, and
+			# small pointed leaves cover it, light and dark, lying outward like shingles and standing up off the top.)
+			out.append([_hedge(len, tall, thick, base.darkened(0.28), rng), _edge_mat("hedge"), shadow, Transform3D(turn, Vector3.ZERO)])
+			var CP = load("res://scripts/classic_props.gd")
+			var round_it := tall * 2.0 + thick   # up one side, over the top, down the other
+			var n := mini(int(len * round_it * (200.0 if q == 0 else 520.0)), 10000)
+			var greens := [base, base.lightened(0.2), base.darkened(0.2), base.lerp(Color(0.5, 0.62, 0.2), 0.45)]
+			for i in n:
+				var x := rng.randf_range(-len / 2.0, len / 2.0)
+				var u := rng.randf() * round_it
+				var at := Vector3(x, u, -thick / 2.0)
+				var nrm := Vector3.FORWARD
+				if u > tall + thick:
+					at = Vector3(x, round_it - u, thick / 2.0)
+					nrm = Vector3.BACK
+				elif u > tall:
+					at = Vector3(x, tall, u - tall - thick / 2.0)
+					nrm = Vector3.UP
+				if rng.randf() < thick / (len + thick):   # (and the two ends)
+					nrm = Vector3.LEFT if rng.randf() < 0.5 else Vector3.RIGHT
+					at = Vector3(nrm.x * len / 2.0, rng.randf() * tall, rng.randf_range(-0.5, 0.5) * thick)
+				# (the loaf's shoulders are rounded: leaves near the top of a side sit in a little)
+				if nrm.y < 0.5 and at.y > tall * 0.8:
+					at -= nrm * thick * 0.08 * (at.y - tall * 0.8) / (tall * 0.2)
+				var tang := nrm.cross(Vector3.UP if absf(nrm.y) < 0.5 else Vector3.RIGHT).normalized().rotated(nrm, rng.randf() * TAU)
+				var yax := (nrm * rng.randf_range(0.5, 0.9) + tang * 0.7 + Vector3.UP * 0.35).normalized()
+				var xax := yax.cross(nrm)
+				if xax.length() < 0.05:
+					xax = Vector3.RIGHT
+				xax = xax.normalized().rotated(yax, rng.randf_range(-0.5, 0.5))
+				var b := Basis(xax, yax, xax.cross(yax)).scaled(Vector3.ONE * rng.randf_range(0.75, 1.25))
+				xf.append(Transform3D(turn * b, turn * (at - nrm * 0.02)))
+				cols.append(_vary(greens[rng.randi() % greens.size()], rng, 0.12))
+			out.append([_multi(CP._card(0.1, 0.62), xf, cols), CP._leaf_mat("leaf"), shadow])
 	return out
 
 

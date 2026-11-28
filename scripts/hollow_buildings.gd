@@ -31,6 +31,12 @@ const KINDS := {
 	# Deciduous trees (Ted's wife, Nov 26): grown in trees.gd, placed like the rest.
 	"oak": "Oak tree",
 	"birch": "Birch tree",
+	# (Sara, Nov 28, with pictures: more kinds of tree)
+	"maple": "Maple tree",
+	"park_round": "Street tree (round clumps)",
+	"park_oval": "Street tree (tall oval)",
+	"arborvitae": "Arborvitae",
+	"palm": "Palm tree",
 	# Road signs (Ted, Nov 27): road_signs.gd
 	"sign_stop": "Stop sign",
 	"sign_yield": "Yield sign",
@@ -49,7 +55,7 @@ const KINDS := {
 	"curb_corner": "Curb (90° corner)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
-const TREES := ["oak", "birch"]
+const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm"]
 const SIGNS := ["sign_stop", "sign_yield", "sign_speed", "sign_noentry", "sign_oneway", "sign_noparking",
 		"sign_crossing", "sign_deadend", "sign_railroad", "sign_demons"]
 const RoadSigns = preload("res://scripts/road_signs.gd")
@@ -225,7 +231,11 @@ static func make(kind: String, look: int = 0) -> Node3D:
 	if kind in SIGNS:
 		return RoadSigns.make(kind, look)
 	if kind in CURBS:
-		return Curbs.make(kind)
+		# (Sara, Nov 28: curbs take a colour and a condition, like the street pieces: the same wear looks, and
+		# Creative tints them the way it tints a structure)
+		var curb := Curbs.make(kind)
+		load("res://scripts/models.gd")._add_grime(curb, look)
+		return curb
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))

@@ -28,6 +28,7 @@ const NEEDLES := {
 	"green": [Color(0.1, 0.28, 0.12), Color(0.14, 0.34, 0.14), Color(0.08, 0.22, 0.1)],
 	"yellow": [Color(0.85, 0.6, 0.15), Color(0.95, 0.72, 0.25), Color(0.7, 0.48, 0.1)],
 	"orange": [Color(0.78, 0.32, 0.08), Color(0.88, 0.45, 0.12), Color(0.6, 0.22, 0.06)],
+	"arbor": [Color(0.16, 0.4, 0.14), Color(0.22, 0.48, 0.18), Color(0.12, 0.32, 0.12)],
 }
 const BARK := Color(0.33, 0.24, 0.17)
 
@@ -53,50 +54,60 @@ static func _bark(st: SurfaceTool, pts: Array, radii: Array, col: Color, sides :
 # ---------------------------------------------------------------- conifers
 
 # One conifer of height h and spread w at `at`, into the trunk and bough surfaces; its needle spots go in `spots`.
-# (`undersides`: each bough's dark underside. A grove leaves them out: its boughs are two-sided anyway, and
-# nobody gets under them.)
-static func _conifer(trunk: SurfaceTool, boughs: SurfaceTool, at: Vector3, h: float, w: float, pal: String, seed: int, spots: Array, undersides := true) -> void:
+# After Sara's pine and fir pictures (Nov 28: "their texture still isn't quite right. Also, needles should extend
+# all the way to the top of the tree - you left a bald spot and then a cone at the tippy top"). It was six tiers
+# of flat boughs with bare trunk showing between them and above them, and a cone on a stick. Now it is skirts:
+# ring on ring of drooping, pointed lobes, each ring hanging over the one below and a little narrower, closing
+# to a point at the very top, so the tree is green from its lowest boughs to its tip; a sprig hangs off the end
+# of every lobe. (`full`: false for the trees of a grove, which get fewer rings and lobes.)
+static func _conifer(trunk: SurfaceTool, boughs: SurfaceTool, at: Vector3, h: float, w: float, pal: String, seed: int, spots: Array, full := true) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var cols: Array = NEEDLES[pal]
 	var base_r := w * 0.06
-	_bark(trunk, [at, at + Vector3(0, h * 0.5, 0), at + Vector3(0, h * 0.97, 0)], [base_r * 1.3, base_r * 0.7, base_r * 0.15], BARK, 8)
+	_bark(trunk, [at, at + Vector3(0, h * 0.5, 0), at + Vector3(0, h * 0.88, 0)], [base_r * 1.3, base_r * 0.7, base_r * 0.2], BARK, 8)
 	for k in 4:   # root flare
 		var a := TAU * k / 4.0 + rng.randf()
 		_bark(trunk, [at + Vector3(0, base_r * 1.5, 0), at + Vector3(cos(a), 0, sin(a)) * base_r * 2.6 + Vector3(0, -0.02, 0)], [base_r * 0.5, base_r * 0.15], BARK.darkened(0.1), 5)
-	var tiers := 6 if h > 4.0 else (5 if h > 2.5 else 4)
+	var tiers := clampi(int(h * (2.2 if full else 1.4)), 6 if full else 5, 12 if full else 8)
 	for t in tiers:
-		var f := float(t) / tiers   # 0 bottom tier .. 1 top
-		var y := at.y + h * (0.18 + 0.72 * f)
-		var reach := w * 0.5 * (1.0 - f * 0.82)
-		var n := 9 - int(f * 4.0)
+		var f := float(t) / float(tiers - 1)   # 0 the lowest skirt .. 1 the top one
+		var hang := at.y + lerpf(h * 0.3, h * 0.985, f)          # where this skirt hangs from
+		var reach := w * 0.5 * lerpf(1.0, 0.1, pow(f, 0.85))
+		var drop := lerpf(h * 0.2, h * 0.085, f)
+		var lobes := maxi(5, int(lerpf(13.0 if full else 9.0, 6.0, f)))
 		var spin := rng.randf() * TAU
-		for b in n:
-			var a := spin + TAU * b / n + rng.randf_range(-0.2, 0.2)
-			var dir := Vector3(cos(a), 0, sin(a))
-			var side := dir.cross(Vector3.UP)
-			var root := at + Vector3(0, y - at.y, 0)
-			var tip := root + dir * reach * rng.randf_range(0.85, 1.05) + Vector3.DOWN * reach * 0.45
-			var mid := root.lerp(tip, 0.5) + Vector3.UP * reach * 0.08
-			var wdt := reach * 0.5
-			var col: Color = cols[b % cols.size()].darkened(0.15 * (1.0 - f))
-			# a sagging, tapering bough: two strips (root-mid, mid-tip), a little ridge along the middle
-			var quads := [[root, mid, wdt * 0.25, wdt], [mid, tip, wdt, wdt * 0.15]]
-			for q in quads:
-				var p0: Vector3 = q[0]
-				var p1: Vector3 = q[1]
-				var w0: float = q[2]
-				var w1: float = q[3]
-				var up := Vector3.UP * 0.04 * reach
-				CP._quad(boughs, p0 - side * w0, p1 - side * w1, p1 + up, p0 + up, col, Vector3.UP + side * -0.3)
-				CP._quad(boughs, p0 + up, p1 + up, p1 + side * w1, p0 + side * w0, col.lightened(0.05), Vector3.UP + side * 0.3)
-				if undersides:
-					CP._quad(boughs, p0 - side * w0, p0 + side * w0, p1 + side * w1, p1 - side * w1, col.darkened(0.3), Vector3.DOWN)
-			# (where the needle sprigs go, and which way the bough runs there: classic_props.gd _foliage)
-			spots.append([mid + Vector3.UP * 0.03, reach * 0.32, (mid - root).normalized()])
-			spots.append([root.lerp(tip, 0.85), reach * 0.22, (tip - mid).normalized()])
-	# the leader at the very top
-	CP._lathe(boughs, [[w * 0.06, h * 0.88], [0.0, h * 1.0]], 6, func(_i, _a): return cols[0], at)
+		var neck := reach * 0.1
+		for b in lobes:
+			var a0 := spin + TAU * b / lobes
+			var a1 := spin + TAU * (b + 1) / lobes
+			var am := (a0 + a1) * 0.5
+			var d0 := Vector3(cos(a0), 0, sin(a0))
+			var d1 := Vector3(cos(a1), 0, sin(a1))
+			var dm := Vector3(cos(am), 0, sin(am))
+			var k := rng.randf_range(0.86, 1.1)
+			var c := Vector3(at.x, 0, at.z)
+			var top0 := c + d0 * neck + Vector3.UP * hang
+			var top1 := c + d1 * neck + Vector3.UP * hang
+			var sh0 := c + d0 * reach * 0.6 + Vector3.UP * (hang - drop * 0.42)
+			var sh1 := c + d1 * reach * 0.6 + Vector3.UP * (hang - drop * 0.42)
+			var shm := c + dm * reach * 0.68 + Vector3.UP * (hang - drop * 0.36)     # (the lobe's ridge stands a little proud)
+			var e0 := c + d0 * reach * 0.76 + Vector3.UP * (hang - drop * 0.8)
+			var e1 := c + d1 * reach * 0.76 + Vector3.UP * (hang - drop * 0.8)
+			var tip := c + dm * reach * k + Vector3.UP * (hang - drop * k * 1.05)
+			var col: Color = cols[b % cols.size()].darkened(0.14 * (1.0 - f))
+			var out := dm + Vector3.UP * 0.7
+			CP._tri(boughs, top0, shm, sh0, col.darkened(0.22), out)
+			CP._tri(boughs, top0, top1, shm, col.darkened(0.22), out)
+			CP._tri(boughs, top1, sh1, shm, col.darkened(0.22), out)
+			CP._tri(boughs, sh0, shm, e0, col.darkened(0.06), out)
+			CP._tri(boughs, shm, sh1, e1, col.darkened(0.06), out)
+			CP._tri(boughs, e0, shm, tip, col.lightened(0.08), out)
+			CP._tri(boughs, shm, e1, tip, col.lightened(0.08), out)
+			# (where a sprig hangs, and which way: out and down off the end of the lobe)
+			spots.append([tip.lerp(shm, 0.25), reach * 0.16 + 0.04, (dm * 0.75 + Vector3.DOWN * 0.65).normalized()])
+	# the very tip: a little green point, no bare leader
+	CP._lathe(boughs, [[w * 0.045, h * 0.94], [w * 0.03, h * 0.99], [0.0, h * 1.03]], 6, func(_i, _a): return (cols[0] as Color).lightened(0.05), at)
 
 
 static func _pine(root: Node3D, id: String) -> void:
@@ -110,7 +121,7 @@ static func _pine(root: Node3D, id: String) -> void:
 		return [CP._end(trunk, true), CP._end(boughs, false), spots])
 	RM._put(root, parts[0], CP._vmat("wood", 0.95))
 	RM._put(root, parts[1], CP._vmat("plant", 0.85, -1.0, true))
-	CP._foliage(root, "needles_" + id, parts[2], parts[2].size() * 9, 0.2 + s.y * 0.05, NEEDLES[pal], hash(id) % 997, "sprig")
+	CP._foliage(root, "needles_" + id, parts[2], parts[2].size() * 2, 0.16 + s.y * 0.035, NEEDLES[pal], hash(id) % 997, "sprig")
 	_no_collide_foliage(root)
 
 
@@ -195,7 +206,7 @@ static func _grove(root: Node3D, id: String) -> void:
 	RM._put(root, parts[0], CP._vmat("wood", 0.95))
 	if conifers:
 		RM._put(root, parts[1], CP._vmat("plant", 0.85, -1.0, true))
-		CP._foliage(root, "needles_" + id, parts[2], parts[2].size() * 4, 0.42, NEEDLES["green"], hash(id) % 997, "sprig")
+		CP._foliage(root, "needles_" + id, parts[2], parts[2].size(), 0.34, NEEDLES["green"], hash(id) % 997, "sprig")
 	else:
 		RM._put(root, parts[3], CP._vmat("plant", 0.9), false)
 		CP._foliage(root, "leaves_" + id, parts[2], parts[2].size() * 26, 0.55, [Color(0.17, 0.38, 0.12), Color(0.22, 0.45, 0.15), Color(0.13, 0.3, 0.09)], hash(id) % 991, "spray")

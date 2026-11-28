@@ -15,16 +15,17 @@ const RM = preload("res://scripts/refined_models.gd")
 # graves, stones, crypt, pillars, fences, arches, shrines, plaques, coffins, candles, bones, skulls, pumpkins and
 # benches are the KayKit models again (rounded by model_smooth.gd and finished by structure_look.gd like every other
 # KayKit piece). What stays hand-built: the lanterns and the lantern posts (rebuilt to her pictures) and the dirt
-# and path ground pieces. The shelved builders are still below, listed in SHELVED, should any be redone properly.
+# ground pieces (the paths went back too: "change Paths A-D to look the way you had them originally"). The shelved builders are still below, listed in SHELVED, should any be redone properly.
 const BUILDERS := {
 	"halloween/lantern_standing": "_lantern_prop", "halloween/lantern_hanging": "_lantern_prop",
 	"halloween/floor_dirt": "_dirt", "halloween/floor_dirt_small": "_dirt", "halloween/floor_dirt_grave": "_dirt",
-	"halloween/path_A": "_path", "halloween/path_B": "_path", "halloween/path_C": "_path", "halloween/path_D": "_path",
+	
 	"halloween/post": "_post", "halloween/post_lantern": "_post", "halloween/post_lantern_base": "_post",
 	"halloween/post_skull": "_post",
 }
 
 const SHELVED := {
+	"halloween/path_A": "_path", "halloween/path_B": "_path", "halloween/path_C": "_path", "halloween/path_D": "_path",
 	"halloween/bench_decorated": "_bench_decorated", "halloween/bone_A": "_bone", "halloween/bone_B": "_bone",
 	"halloween/bone_C": "_bone", "halloween/candle": "_candle_prop", "halloween/candle_melted": "_candle_prop",
 	"halloween/candle_thin": "_candle_prop", "halloween/candle_triple": "_candle_prop", "halloween/coffin": "_coffin",

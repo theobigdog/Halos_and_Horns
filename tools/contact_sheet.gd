@@ -79,7 +79,8 @@ func _pick(set_name: String) -> Array:
 
 func _make(id: String) -> Array:   # [node, size]
 	if id.begins_with("building:"):
-		return [HollowBuildings.make(id.substr(9), 0), HollowBuildings.size(id.substr(9))]
+		var bk := id.substr(9).get_slice("#", 0)   # ("building:oak#4": its look)
+		return [HollowBuildings.make(bk, int(id.get_slice("#", 1)) if "#" in id else 0), HollowBuildings.size(bk)]
 	if id.begins_with("ground:"):
 		var gs: Vector3 = GroundBlock.DEFAULT_SIZES.get(id.substr(7), Vector3(4, 0.3, 4))
 		return [GroundBlock.make(id.substr(7), gs), gs]

@@ -191,8 +191,9 @@ static func _car(root: Node3D, id: String) -> void:
 	RM._put(root, parts[1], _toy_glass(), true)
 	RM._put(root, parts[2], RM._paint(Color.WHITE, 0.45, 0.55), false)
 	RM._put(root, parts[3], RM._paint(Color.WHITE, 0.7, 0.05))
-	RM._put(root, parts[4], RM._glow(Color(1.0, 0.97, 0.85), 0.5), false)
-	RM._put(root, parts[5], RM._glow(Color(0.9, 0.12, 0.08), 0.5), false)
+	# (the lenses are marked: Models.car_lights finds every lamp from them, front and back)
+	RM._put(root, parts[4], RM._glow(Color(1.0, 0.97, 0.85), 0.5), false).set_meta("lamps", true)
+	RM._put(root, parts[5], RM._glow(Color(0.9, 0.12, 0.08), 0.5), false).set_meta("lamps", true)
 	if id == "city/car_police":
 		RM._put(root, parts[6], RM._flasher(Color(1.0, 0.08, 0.06), 0.0), false)
 		RM._put(root, parts[7], RM._flasher(Color(0.12, 0.3, 1.0), 1.0), false)
@@ -348,7 +349,7 @@ static func _put_parts(root: Node3D, parts: Array) -> void:
 	RM._put(root, parts[1], _toy_glass(), true)
 	RM._put(root, parts[2], RM._paint(Color.WHITE, 0.45, 0.55), false)
 	RM._put(root, parts[3], RM._paint(Color.WHITE, 0.7, 0.05))
-	RM._put(root, parts[4], RM._glow(Color(1.0, 0.97, 0.85), 0.5), false)
+	RM._put(root, parts[4], RM._glow(Color(1.0, 0.97, 0.85), 0.5), false).set_meta("lamps", true)
 
 
 # A pickup truck: lifted, chunky, big off-road tyres, a cab and an open bed with low sides and a tailgate. (green)

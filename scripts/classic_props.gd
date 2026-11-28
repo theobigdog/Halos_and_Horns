@@ -1288,7 +1288,7 @@ static func _wheelie_bin(root: Node3D) -> void:
 static func _leaf_mat(kind: String) -> StandardMaterial3D:
 	if _cache.has("leafmat:" + kind):
 		return _cache["leafmat:" + kind]
-	var px := 128 if kind in ["spray", "sprig"] else 64
+	var px := 128 if kind in ["spray", "sprig", "maple"] else 64
 	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
 	for y in px:
 		for x in px:
@@ -1321,6 +1321,26 @@ static func _leaf_mat(kind: String) -> StandardMaterial3D:
 								c = Color(1, 1, 1).darkened(0.1 * (k % 3) + 0.12 * (1.0 - absf(across) / maxf(w, 0.01)))
 								if absf(across) < 0.018:
 									c = Color(0.82, 0.88, 0.7)
+				"maple":   # one big maple leaf: five pointed lobes on a stalk (Sara's maple pictures, Nov 28)
+					var tv := 1.0 - v
+					var mid := Vector2(0.0, 0.42)
+					var rel := Vector2(u, tv) - mid
+					var ang := atan2(rel.x, rel.y)   # 0 = up the card
+					var reach := 0.13
+					for lobe in [[0.0, 0.55], [0.95, 0.47], [-0.95, 0.47], [1.95, 0.3], [-1.95, 0.3]]:
+						var off := absf(wrapf(ang - float(lobe[0]), -PI, PI))
+						if off < 0.62:
+							# (a pointed lobe with a tooth either side of it)
+							reach = maxf(reach, 0.13 + (float(lobe[1]) - 0.13) * pow(cos(off * 2.53), 1.4) * (0.82 + 0.18 * cos(off * 17.0)))
+					if rel.length() < reach:
+						a = 1.0
+						c = Color(1, 1, 1).darkened(0.16 * rel.length() / 0.5)
+						for lobe in [0.0, 0.95, -0.95, 1.95, -1.95]:
+							if absf(wrapf(ang - float(lobe), -PI, PI)) < 0.035 and rel.length() > 0.03:
+								c = Color(0.86, 0.9, 0.74)   # a vein up each lobe
+					if absf(u) < 0.014 and tv < 0.42:
+						a = 1.0
+						c = Color(0.6, 0.5, 0.36)
 				"sprig":   # a conifer sprig: a twig thick with needles sweeping forward, narrowing to the tip
 					var tv := 1.0 - v
 					var half := 0.42 * (1.0 - 0.55 * tv) * smoothstep(0.0, 0.07, tv)
@@ -1388,7 +1408,7 @@ static func _foliage(root: Node3D, key: String, spots: Array, count: int, size: 
 		mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = _card(size, 1.0 if kind == "spray" else (0.62 if kind == "sprig" else 0.7))
+		mm.mesh = _card(size, 1.0 if kind in ["spray", "maple"] else (0.62 if kind == "sprig" else 0.7))
 		mm.instance_count = count
 		for i in count:
 			var s: Array = spots[i % spots.size()]
@@ -1400,7 +1420,7 @@ static func _foliage(root: Node3D, key: String, spots: Array, count: int, size: 
 			var yax := (dir + Vector3.UP * 0.4).normalized()
 			var ref := Vector3.UP if absf(yax.y) < 0.9 else Vector3.RIGHT
 			var xax := yax.cross(ref).normalized().rotated(yax, rng.randf() * TAU)
-			if kind == "spray":
+			if kind == "spray" or kind == "maple":
 				at = c + dir * r * rng.randf_range(0.7, 0.88)
 				var tang := dir.cross(Vector3.UP)
 				if tang.length() < 0.1:
@@ -1456,10 +1476,12 @@ static func _bush(root: Node3D, flowering: bool) -> void:
 		for i in 5:
 			var a := TAU * i / 5.0 + 0.4
 			_tube(stems, [Vector3(0, 0, 0), Vector3(cos(a) * 0.08, 0.15, sin(a) * 0.08) * k, Vector3(cos(a) * 0.2, 0.32, sin(a) * 0.2) * k], [0.03, 0.022, 0.012], Color(0.3, 0.2, 0.12), 5)
-		return [_clumps(spots, Color(0.18, 0.36, 0.12) if not flowering else Color(0.16, 0.32, 0.13), 11 if flowering else 5), _end(stems, true)])
+		return [_clumps(spots.map(func(sp): return [sp[0], sp[1] * 0.84]), Color(0.15, 0.31, 0.1) if not flowering else Color(0.14, 0.28, 0.11), 11 if flowering else 5), _end(stems, true)])
 	_add(root, parts[0], _vmat("plant", 0.9))
 	_add(root, parts[1], _vmat("wood", 0.9))
-	_foliage(root, key, spots, 1300 if not flowering else 1000, 0.085 * k, [Color(0.17, 0.36, 0.1), Color(0.13, 0.29, 0.08), Color(0.22, 0.42, 0.12), Color(0.28, 0.46, 0.14)], 21 if flowering else 17)
+	# (Sara's bush picture, Nov 28: a mound of dense pointed leaves, light and dark. Single leaves were a fuzz
+	# floating off dark balls, as on the trees: these are shoots rooted inside the clumps.)
+	_foliage(root, key, spots, 520 if not flowering else 420, 0.3 * k, [Color(0.17, 0.36, 0.1), Color(0.13, 0.29, 0.08), Color(0.22, 0.42, 0.12), Color(0.3, 0.5, 0.15), Color(0.4, 0.58, 0.2)], 21 if flowering else 17, "spray")
 	if flowering:
 		_foliage(root, key + "_bloom", spots, 160, 0.08, [Color(1.0, 0.62, 0.78), Color(1.0, 0.95, 0.96), Color(0.98, 0.45, 0.62)], 33, "petal")
 
