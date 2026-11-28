@@ -210,6 +210,10 @@ func _rebuild() -> void:
 		_shape.shape = Bodies.make_shape(role)
 		h = Bodies.height_for(role)
 	_shape.position.y = h / 2.0
+	# (Ted, Nov 28: "weird size distribution". Every other player's demon was drawn angel-sized: the pose
+	# below was written over the body's whole transform each frame, and a demon's body is built scaled down
+	# to 60%. Your own was right, so everyone saw a different mix. The pose goes on top of how it was built.)
+	_built = _visual.transform
 	add_child(_visual)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
@@ -248,13 +252,13 @@ func _physics_process(delta: float) -> void:
 		# Host: only the look is smoothed; the body stays exact for hit checks.
 		if _visual:
 			_visual.top_level = true
-			_visual.global_transform = Transform3D(Basis(Vector3.UP, sm[1]), sm[0]) * _pose
+			_visual.global_transform = Transform3D(Basis(Vector3.UP, sm[1]), sm[0]) * _pose * _built
 			_nameplate.global_position = sm[0] + Vector3.UP * _plate_h
 		return
 	global_position = sm[0]
 	rotation.y = sm[1]
 	if _visual and not _visual.top_level:
-		_visual.transform = _pose
+		_visual.transform = _pose * _built
 
 
 # Their disguise did its thing (E): the n-th press since they became it.
@@ -266,6 +270,7 @@ func play_anim(n: int) -> void:
 # A disguise's roll or tip (Ted, Nov 27), relative to where it stands: eased toward each new one.
 var _pose := Transform3D.IDENTITY
 var _pose_to := Transform3D.IDENTITY
+var _built := Transform3D.IDENTITY   # the body or disguise as it was built (a demon's body: scaled down)
 
 
 func set_pose(t: Transform3D) -> void:

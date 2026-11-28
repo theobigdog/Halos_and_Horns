@@ -210,6 +210,20 @@ static func mass(type_name: String) -> float:
 	return TYPES[type_name].get("mass", 1.0) if TYPES.has(type_name) else 1.0
 
 
+# How hard it is to shove. (Ted, Nov 28: "even the heaviest props, like stoves, sofas, etc should be a little
+# more movable, especially by the angels".) Above a crate's weight only half of the extra counts: a stove
+# (mass 4) shoves like 3. First guesses.
+static func shove_mass(type_name: String) -> float:
+	var m := mass(type_name)
+	return m if m <= 2.0 else 2.0 + (m - 2.0) * 0.5
+
+
+# ...and an angel's shove (running into it, a swing, a kick, a blessing) counts for more the heavier the
+# thing is: nothing extra on an apple, up to 1.6 times on the heaviest.
+static func angel_shove(type_name: String) -> float:
+	return lerpf(1.0, 1.6, clampf((mass(type_name) - 1.5) / 2.5, 0.0, 1.0))
+
+
 # Half its width across the narrow way (what it tips over on).
 static func half_width(type_name: String) -> float:
 	var d: Dictionary = TYPES[type_name]

@@ -135,7 +135,7 @@ func hit(impulse: Vector3) -> void:
 	if PropLib.is_fixed(type_name):
 		return   # fixed in place (Creative)
 	set_physics_process(true)
-	var dv := impulse * GameRules.f("knock") / PropLib.mass(type_name)
+	var dv := impulse * GameRules.f("knock") / PropLib.shove_mass(type_name)
 	vel += dv
 	_still = 0.0
 	_life = 0.0

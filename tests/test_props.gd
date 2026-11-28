@@ -83,6 +83,70 @@ func _run() -> void:
 	await frames(5)
 	await wait_rest(nut)
 	check(at_rest(nut) and nut.global_position.y < 0.6, "...and drops to the ground when something hits it (%.2f m)" % nut.global_position.y)
+
+	# ---- Ted's test notes, Nov 28 (evening) ----
+	# everyone else's demon is drawn demon-sized (a pose update used to wipe the body's 60% scale)
+	var Bodies = load("res://scripts/bodies.gd")
+	var other = load("res://scripts/remote_player.gd").new()
+	main.add_child(other)
+	other.apply_state(Vector3(-30, 0, -30), 0.0, "", "demon")
+	other.apply_state(Vector3(-30, 0, -29.9), 0.0, "", "demon")
+	await frames(6)
+	var other_scale: float = other._visual.global_transform.basis.get_scale().y
+	check(is_equal_approx(other_scale, Bodies.scale_for("demon")), "another player's demon is drawn demon-sized (%.2f of an angel)" % other_scale)
+	other.snap = true   # (as the host draws it)
+	other.apply_state(Vector3(-30, 0, -29.8), 0.0, "", "demon")
+	await frames(6)
+	other_scale = other._visual.global_transform.basis.get_scale().y
+	check(is_equal_approx(other_scale, Bodies.scale_for("demon")), "...on the host's screen too (%.2f)" % other_scale)
+	other.queue_free()
+	# heavy props shove more easily, and an angel shoves them harder still; light ones are as they were
+	check(is_equal_approx(PropLib.shove_mass("apple"), PropLib.mass("apple")) and is_equal_approx(PropLib.angel_shove("apple"), 1.0)
+			and PropLib.shove_mass("hay") < PropLib.mass("hay") and PropLib.angel_shove("hay") > 1.3,
+			"heavy props are easier to shove, most of all for an angel (a hay bale: mass %.1f, shoves like %.2f, x%.2f for an angel)"
+			% [PropLib.mass("hay"), PropLib.shove_mass("hay"), PropLib.angel_shove("hay")])
+	var Player = load("res://scripts/player.gd")
+	# a leaning disguise comes to rest upright or on its side
+	var lean_a: Basis = Player.settled("barrel", Basis(Vector3.RIGHT, deg_to_rad(25.0)))
+	var lean_b: Basis = Player.settled("barrel", Basis(Vector3.RIGHT, deg_to_rad(70.0)))
+	var lean_c: Basis = Player.settled("crate", Basis(Vector3.RIGHT, deg_to_rad(30.0)))
+	var ball: Basis = Player.settled("snowball", Basis(Vector3.RIGHT, deg_to_rad(33.0)))
+	check(lean_a.y.dot(Vector3.UP) > 0.999 and absf(lean_b.y.dot(Vector3.UP)) < 0.001 and lean_c.y.dot(Vector3.UP) > 0.999
+			and ball.is_equal_approx(Basis(Vector3.RIGHT, deg_to_rad(33.0))),
+			"a barrel leaning a little stands back up, leaning a lot lies down; a crate sits on its nearest face; a ball rests any way up")
+	# looking straight up
+	player.look(Vector2(0, -100000))
+	check(player.pivot.rotation.x > deg_to_rad(88.0), "you can look straight up (%.0f degrees)" % rad_to_deg(player.pivot.rotation.x))
+	player.look(Vector2(0, 100000))
+	player.pivot.rotation.x = 0.0
+	# caught: the camera stays where it was for a few seconds
+	var view_was: Transform3D = player.pivot.global_transform
+	var stood: Vector3 = player.global_position
+	player.global_position = stood + Vector3(9, 0, 0)
+	player.linger(view_was, 0.5)
+	await frames(3)
+	check(player.frozen and player.pivot.global_position.distance_to(view_was.origin) < 0.01, "caught: the camera stays where you were, and you can't move yet")
+	await frames(40)
+	check(not player.frozen and player.linger_left <= 0.0 and player.pivot.global_position.distance_to(player.global_position) < 3.0,
+			"...then it comes back to you and you can go")
+	player.global_position = stood
+	# a town building's windows break
+	var town: StaticBody3D = Models.make_structure("city/building_A_withoutBase")
+	main.world_root.add_child(town)
+	town.global_position = Vector3(-40, 0, -40)
+	main._glass.append([town, null])
+	var panes: Array = main.window_panes(town)
+	check(panes.size() >= 4, "a town building's window panes are found in its mesh (%d)" % panes.size())
+	if panes.size() > 0:
+		var pane: Array = panes[0]
+		var holes: int = main.round_root.get_child_count()
+		check(main.hit_glass(pane[0] + pane[1] * 0.05) and main._glass_broken.size() == 1 and main.round_root.get_child_count() > holes,
+				"something landing on a pane breaks it (%.1f x %.1f m)" % [pane[3] * 2.0, pane[4] * 2.0])
+		check(not main.hit_glass(pane[0]), "...once")
+		check(not main.hit_glass(pane[0] + pane[1] * 3.0 + Vector3.UP * 30.0), "...and a hit nowhere near a window breaks nothing")
+		check(panes.all(func(q): return q[3] >= 0.12 and q[4] >= 0.12 and q[3] < 3.0 and absf(q[1].y) < 0.01), "...panes are window-sized and upright")
+		main.blast_glass(pane[0], 60.0)
+		check(main._glass_broken.size() == panes.size(), "an explosion takes out every pane near it (%d)" % main._glass_broken.size())
 	check(not upright(lamp), "...tipped over on its side (up = %s)" % lamp.global_transform.basis.y.normalized())
 	check(lamp.global_position.x > start.x + 0.3, "...in the direction it was shoved (%.2f -> %.2f)" % [start.x, lamp.global_position.x])
 	check(lamp.global_position.y > start.y + 0.1 and lamp.global_position.y < start.y + 0.6,

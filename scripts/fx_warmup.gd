@@ -101,6 +101,51 @@ static func shaders(camera: Camera3D) -> void:
 		camera.add_child(mi)
 		mi.position = Vector3(0, 0, -0.3)
 		dots.append(mi)
+	# One of every thing that gets thrown, really built and held still, tiny, in front of the camera. (Ted,
+	# Nov 28: the first Vacuum Orb of a game still froze it. The orb's own shader, the Blessed Water's and the
+	# plain glowing materials were never in the list above: only the sprite and the ribbon were.) And the
+	# vortex's shaders again on a MultiMesh, the way its streaks and debris draw them.
+	# (they hang their trails and motes on whatever they are a child of: a tiny holder of their own, so
+	# nothing of them is left on the camera afterwards)
+	var held := Node3D.new()
+	camera.add_child(held)
+	held.position = Vector3(0, 0, -0.3)
+	held.scale = Vector3.ONE * 0.004
+	dots.append(held)
+	for k in Blessings.names() + ["book", "vacuum"]:
+		var shot := Projectile.new()
+		shot.kind = k
+		shot.book = k == "book"
+		shot.color = Blessings.color(k) if k in Blessings.names() else Color(0.65, 0.35, 1.0)
+		shot.visual_only = true
+		held.add_child(shot)
+		shot.set_physics_process(false)   # (it never flies, hits anything or makes a sound)
+		for l in shot.find_children("*", "Light3D", true, false):
+			l.free()   # (no flash of light on whatever is in front of us)
+	for name in ["streak", "debris"]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = quad
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D.IDENTITY)
+		mm.set_instance_custom_data(0, Color(0.5, 0.5, 0.5, 0.5))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		var vm := ShaderMaterial.new()
+		vm.shader = Vortex._shaders[name]
+		mmi.material_override = vm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.extra_cull_margin = 4.0
+		camera.add_child(mmi)
+		mmi.position = Vector3(0, 0, -0.3)
+		dots.append(mmi)
+	var glass := MeshInstance3D.new()   # (a broken window's hole: main.gd)
+	glass.mesh = quad
+	glass.material_override = load("res://scripts/main.gd").glass_material()
+	camera.add_child(glass)
+	glass.position = Vector3(0, 0, -0.3)
+	dots.append(glass)
 	var tree := camera.get_tree()
 	for i in 4:
 		await tree.process_frame

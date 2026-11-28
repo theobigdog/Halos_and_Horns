@@ -299,6 +299,7 @@ func _ready() -> void:
 	music = Music.new()
 	add_child(music)
 	Projectile.prop_hit = _on_blessing_hit_prop
+	Projectile.world_hit = _on_world_hit
 	load_map(MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0])
 	_build_hud()
 	_build_sounds()
@@ -933,6 +934,8 @@ func _build_map() -> void:
 	world_root.name = "World"
 	add_child(world_root)
 	structures.clear()
+	_glass.clear()
+	_glass_broken.clear()
 	shrine = null
 	var half: float = MAP_HALF
 	# Ground and boundary walls
@@ -1041,6 +1044,8 @@ func _build_map() -> void:
 				body.position = pos
 				body.rotation = MapData.rot_rad(p)
 				world_root.add_child(body)
+				if str(p["model"]).begins_with("city/building"):
+					_glass.append([body, null])   # (its windows can be broken: hit_glass)
 				var sz := Models.size(p["model"]) * sc
 				var rb := Basis.from_euler(MapData.rot_rad(p))
 				var step := rb * Models.row_step(p["model"], sc)
@@ -1279,6 +1284,7 @@ func _reset_round_props(seed_value: int) -> void:
 		round_root.free()
 	round_root = Node3D.new()
 	add_child(round_root)
+	_glass_broken.clear()   # (every window is whole again)
 	used_spots.clear()
 	props.clear()
 	cherubs.clear()
@@ -2893,6 +2899,7 @@ func online_affected(target: Vector3, hatred_drain: float, lockout: float, label
 
 
 func online_you_were_caught(pos: Vector3, by_name := "") -> void:
+	var view: Transform3D = player.pivot.global_transform   # (where you were looking from when it happened)
 	role = "angel"
 	player.set_role("angel")
 	powerups.forget_other_team("angel")
@@ -2902,7 +2909,10 @@ func online_you_were_caught(pos: Vector3, by_name := "") -> void:
 	player.frozen = false
 	controls_label.text = _controls_text()
 	var who := ("%s got you!\n" % by_name) if by_name != "" else ""
-	_toast("%sYou were caught and REDEEMED!\nNow you're an angel. Hunt your old friends!" % who, 4.0)
+	# (Ted, Nov 28: the camera stays where you were caught for a few seconds, so you can see what happened)
+	if state == State.HUNTING or state == State.HIDING:
+		player.linger(view)
+	_toast("%sYou were caught and REDEEMED!\nNow you're an angel. Hunt your old friends!\n(Space: go on)" % who, 4.0)
 
 
 func online_caught_fx(pos: Vector3) -> void:
@@ -2914,6 +2924,7 @@ func online_caught_fx(pos: Vector3) -> void:
 
 func online_round_end(message: String) -> void:
 	state = State.ENDED
+	player.end_linger(false)
 	_hush_cherubs()
 	_round_sting(message)
 	player.frozen = true
@@ -3007,6 +3018,7 @@ func kaboom_fx(pos: Vector3) -> void:
 	_shake_near(pos, 0.9, 22.0)
 	if round_root:
 		_blast_props(pos, PropAnims.KABOOM_RADIUS * GameRules.f("blast") + 2.0, BLAST_SHOVE * 1.6)
+		blast_glass(pos + Vector3.UP, PropAnims.KABOOM_RADIUS * GameRules.f("blast") + 2.0)   # (and the windows round it)
 
 
 func online_dazed(seconds: float) -> void:
@@ -4118,6 +4130,8 @@ func fx(kind: String, args: Array) -> void:
 				b.velocity = args[2]
 		"vortex":
 			_vortex_fx(args)
+		"glass":
+			_glass_fx(args[0])
 		"vortex_caught":
 			var vc = _vortices.get(int(args[0]))
 			if vc != null and is_instance_valid(vc):
@@ -4235,8 +4249,9 @@ func bump(thing: Node, push: Vector3, by: Node) -> void:
 	if not is_authority() or not is_instance_valid(thing):
 		return
 	push = push.limit_length(10.0)
+	var by_angel: bool = by != null and str(by.get("role")) == "angel"   # (an angel moves heavy things more easily)
 	if thing.is_in_group("prop") and thing.has_meta("prop_index"):
-		knock_prop(int(thing.get_meta("prop_index")), push)
+		knock_prop(int(thing.get_meta("prop_index")), push * (PropLib.angel_shove(str(thing.get_meta("prop_type", ""))) if by_angel else 1.0))
 		return
 	var form := ""
 	for field in ["form", "prop_type", "possessed_type"]:   # (someone else, a practice bot, or us)
@@ -4245,7 +4260,7 @@ func bump(thing: Node, push: Vector3, by: Node) -> void:
 			break
 	if form in ["", "<null>"] or not PropLib.TYPES.has(form) or PropLib.is_fixed(form):
 		return   # (a demon disguised as a fixed-in-place prop doesn't budge either)
-	var dv := push / PropLib.mass(form)
+	var dv := push * (PropLib.angel_shove(form) if by_angel else 1.0) / PropLib.shove_mass(form)
 	var slide := dv.length() * dv.length() / (2.0 * Knock.FRICTION)
 	if slide < 0.05 or thing == by:
 		return
@@ -4305,7 +4320,312 @@ func _stop_knock(prop: Node) -> void:
 
 # Host / practice: a blessing hit a loose prop.
 func _on_blessing_hit_prop(prop: Node, velocity: Vector3, _point: Vector3) -> void:
-	knock_prop(int(prop.get_meta("prop_index", -1)), velocity * BLESSING_SHOVE + Vector3.UP * 0.6)
+	knock_prop(int(prop.get_meta("prop_index", -1)), (velocity * BLESSING_SHOVE + Vector3.UP * 0.6) * PropLib.angel_shove(str(prop.get_meta("prop_type", ""))))
+
+
+# ---- Breakable windows (Ted, Nov 28: "make at least some of the windows of the buildings breakable, in some
+# fashion"). The town buildings' window panes are already marked in their meshes (Models._mark_windows, for the
+# grime shader). A blessing, a thrown book or orb, a swing or a kick that lands on a pane, or an explosion
+# near one, breaks it: a jagged dark hole over the pane, a crash, and a few shards dropping. The host (or
+# practice) decides and tells everyone WHERE (not which pane by number: Low graphics keeps the unrounded
+# meshes, so two screens may not number them alike); each screen breaks its own nearest pane. Looks only: the
+# buildings are still solid. Broken panes last the round.
+var _glass := []          # [[body, panes or null], ...]: the town buildings on this map (panes found when first needed)
+var _glass_broken := {}   # "building:pane" -> true, this round
+const GLASS_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+varying float seed;
+float gh(float x) { return fract(sin(x * 91.7 + seed * 37.3) * 43758.5453); }
+void vertex() {
+	seed = fract(sin(dot(MODEL_MATRIX[3].xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float a = atan(p.y, p.x) / 6.2831853 + 0.5;
+	float r = max(abs(p.x), abs(p.y));
+	// the hole: a ragged star, its points reaching for the frame
+	float n = 9.0 + floor(seed * 5.0);
+	float k = a * n;
+	float i = floor(k);
+	float f = fract(k);
+	float edge = mix(0.45 + 0.5 * gh(i), 0.45 + 0.5 * gh(mod(i + 1.0, n)), f);
+	edge = max(edge - 0.22 * (0.5 - abs(f - 0.5)), 0.3);
+	float hole = step(r, edge);
+	// cracks running on from the points to the frame
+	float crack = (1.0 - hole) * step(abs(f - 0.5), 0.5) * step(min(f, 1.0 - f) * r, 0.012);
+	vec3 col = mix(vec3(0.82, 0.9, 0.95), vec3(0.035, 0.04, 0.055) * (0.6 + 0.8 * r), hole);
+	ALBEDO = pow(col, vec3(2.2));
+	ROUGHNESS = mix(0.2, 0.95, hole);
+	ALPHA = max(hole, crack);
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+}
+"""
+static var _glass_mat: ShaderMaterial
+static var _glass_sound: AudioStreamWAV
+
+
+static func glass_material() -> ShaderMaterial:
+	if _glass_mat == null:
+		var sh := Shader.new()
+		sh.code = GLASS_SHADER
+		_glass_mat = ShaderMaterial.new()
+		_glass_mat.shader = sh
+	return _glass_mat
+
+
+# A pane going: a sharp crack, then the pieces ringing as they land. Made once (about 0.6 s of sound).
+static func glass_sound() -> AudioStreamWAV:
+	if _glass_sound == null:
+		var rate := 22050
+		var n := int(rate * 0.75)
+		var data := PackedByteArray()
+		data.resize(n * 2)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 4711
+		var rings := []   # [start, hz, amp, decay]
+		for k in 16:
+			rings.append([rng.randf_range(0.0, 0.3), rng.randf_range(2400.0, 7800.0), rng.randf_range(0.15, 0.4), rng.randf_range(14.0, 40.0)])
+		var lp := 0.0
+		for i in n:
+			var t := float(i) / rate
+			var white := rng.randf_range(-1.0, 1.0)
+			lp = lerpf(lp, white, 0.35)
+			var v := (white - lp) * exp(-t * 26.0) * 0.9   # the crack: bright noise, gone in a tenth of a second
+			for ring in rings:
+				var rt: float = t - float(ring[0])
+				if rt > 0.0:
+					v += sin(rt * TAU * float(ring[1])) * float(ring[2]) * exp(-rt * float(ring[3]))
+			data.encode_s16(i * 2, int(clampf(v * 0.5, -1.0, 1.0) * 32000.0))
+		_glass_sound = AudioStreamWAV.new()
+		_glass_sound.format = AudioStreamWAV.FORMAT_16_BITS
+		_glass_sound.mix_rate = rate
+		_glass_sound.data = data
+	return _glass_sound
+
+
+# The panes of a town building standing in the world: [[centre, normal, across, half width, half height], ...].
+# Found in its own mesh: faces that look outward, sit a little way back inside the building's solid core (a
+# window is set into the wall) and are painted from the glass corner of the town's texture (the same corner
+# structure_look.gd draws as reflecting glass). The glass of one window (both sashes) is joined into one pane.
+# (Models._mark_windows was meant to mark these, but it reads the triangles' facing backwards and only ever
+# marked a few side strips: not used here.)
+static var _atlas_images := {}
+
+
+static func window_panes(body: Node3D) -> Array:
+	var boxes := []   # the solid core, in the body's own space
+	for c in body.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+			var size: Vector3 = ((c as CollisionShape3D).shape as BoxShape3D).size
+			boxes.append(AABB((c as CollisionShape3D).position - size * 0.5, size))
+	var inv := body.global_transform.affine_inverse()
+	var glass: Vector4 = load("res://scripts/structure_look.gd")._glass["citybits_texture"]   # (x0, y0, x1, y1 in the texture)
+	var rects := []   # [normal (own space), plane, lo: Vector2(across, y), hi]
+	for c in body.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = c
+		if not mi.mesh is ArrayMesh:
+			continue
+		var xf := inv * mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			var mat = mi.mesh.surface_get_material(si)
+			var tex: Texture2D = (mat as BaseMaterial3D).albedo_texture if mat is BaseMaterial3D else null
+			if tex != null and not _atlas_images.has(tex):
+				var img := tex.get_image()
+				if img != null and img.is_compressed():
+					img.decompress()
+				_atlas_images[tex] = img
+			var atlas: Image = _atlas_images.get(tex) if tex != null else null
+			var arrays := mi.mesh.surface_get_arrays(si)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var uvs = arrays[Mesh.ARRAY_TEX_UV]
+			var idx = arrays[Mesh.ARRAY_INDEX]
+			if uvs == null:
+				continue
+			var count: int = (idx.size() if idx != null else verts.size()) / 3
+			for t in count:
+				var ia: int = idx[t * 3] if idx != null else t * 3
+				var ib: int = idx[t * 3 + 1] if idx != null else t * 3 + 1
+				var ic: int = idx[t * 3 + 2] if idx != null else t * 3 + 2
+				var pa := xf * verts[ia]
+				var pb := xf * verts[ib]
+				var pc := xf * verts[ic]
+				var n := -(pb - pa).cross(pc - pa)   # (Godot's front is clockwise: the right-handed cross points in)
+				if n.length() < 0.000001:
+					continue
+				n = n.normalized()
+				var ax := 0 if absf(n.x) > absf(n.z) else 2
+				if absf(n[ax]) < 0.95:
+					continue
+				var mid := (pa + pb + pc) / 3.0
+				var depth := -1.0
+				for box: AABB in boxes:
+					if box.grow(0.001).has_point(mid):
+						depth = absf((box.end[ax] if n[ax] > 0.0 else box.position[ax]) - mid[ax])
+				if depth < 0.03 or depth > 0.7:
+					continue
+				var uv: Vector2 = (uvs[ia] + uvs[ib] + uvs[ic]) / 3.0
+				var is_glass := uv.x >= glass.x and uv.x <= glass.z and uv.y >= glass.y and uv.y <= glass.w
+				if not is_glass and atlas != null:
+					# (the upper sashes are a blue-grey swatch of their own, outside that corner)
+					var col := atlas.get_pixel(clampi(int(fposmod(uv.x, 1.0) * atlas.get_width()), 0, atlas.get_width() - 1),
+							clampi(int(fposmod(uv.y, 1.0) * atlas.get_height()), 0, atlas.get_height() - 1))
+					is_glass = col.b > col.r * 1.25 and col.b > col.g * 1.1 and col.b > 0.3
+				if not is_glass:
+					continue
+				var face := Vector3.ZERO
+				face[ax] = signf(n[ax])
+				var side := 2 if ax == 0 else 0
+				var lo := Vector2(minf(minf(pa[side], pb[side]), pc[side]), minf(minf(pa.y, pb.y), pc.y))
+				var hi := Vector2(maxf(maxf(pa[side], pb[side]), pc[side]), maxf(maxf(pa.y, pb.y), pc.y))
+				rects.append([face, mid[ax], lo, hi, side])
+	# join what belongs to one window: the same wall, the same depth, touching or nearly
+	var merged := true
+	while merged:
+		merged = false
+		for i in rects.size():
+			for j in range(rects.size() - 1, i, -1):
+				var ra: Array = rects[i]
+				var rb: Array = rects[j]
+				if (ra[0] as Vector3) != (rb[0] as Vector3) or absf(float(ra[1]) - float(rb[1])) > 0.14:
+					continue   # (a window's two sashes sit one behind the other)
+				var gap_x := maxf(maxf((ra[2] as Vector2).x - (rb[3] as Vector2).x, (rb[2] as Vector2).x - (ra[3] as Vector2).x), 0.0)
+				var gap_y := maxf(maxf((ra[2] as Vector2).y - (rb[3] as Vector2).y, (rb[2] as Vector2).y - (ra[3] as Vector2).y), 0.0)
+				if gap_x > 0.16 or gap_y > 0.25:
+					continue
+				ra[2] = Vector2(minf((ra[2] as Vector2).x, (rb[2] as Vector2).x), minf((ra[2] as Vector2).y, (rb[2] as Vector2).y))
+				ra[3] = Vector2(maxf((ra[3] as Vector2).x, (rb[3] as Vector2).x), maxf((ra[3] as Vector2).y, (rb[3] as Vector2).y))
+				var out_way: float = (ra[0] as Vector3)[0 if ra[4] == 2 else 2]
+				ra[1] = maxf(float(ra[1]) * out_way, float(rb[1]) * out_way) * out_way   # (the outer of the two planes)
+				rects.remove_at(j)
+				merged = true
+	var panes := []
+	var out := body.global_transform
+	var grown := out.basis.get_scale()
+	for r in rects:
+		var half: Vector2 = ((r[3] as Vector2) - (r[2] as Vector2)) * 0.5
+		var side: int = r[4]
+		half = Vector2(half.x * grown[side], half.y * grown.y)
+		if half.x < 0.12 or half.y < 0.12 or half.x > 3.0 or half.y > 3.0:
+			continue   # (a sliver, or something that isn't a pane)
+		var c := Vector3.ZERO
+		c[side] = ((r[2] as Vector2).x + (r[3] as Vector2).x) * 0.5
+		c.y = ((r[2] as Vector2).y + (r[3] as Vector2).y) * 0.5
+		c[0 if side == 2 else 2] = float(r[1])
+		var n: Vector3 = (out.basis * (r[0] as Vector3)).normalized()
+		panes.append([out * c, n, n.cross(Vector3.UP).normalized(), half.x, half.y])
+	return panes
+
+
+func _panes_of(b: int) -> Array:
+	if _glass[b][1] == null:
+		_glass[b][1] = window_panes(_glass[b][0]) if is_instance_valid(_glass[b][0]) else []
+	return _glass[b][1]
+
+
+# Which pane is at `where` (within `reach` of its glass)? [building, pane] or [].
+func _pane_at(where: Vector3, reach: float) -> Array:
+	var best := []
+	var best_d := INF
+	for b in _glass.size():
+		var body: Node3D = _glass[b][0]
+		if not is_instance_valid(body) or body.global_position.distance_to(where) > 40.0:
+			continue
+		var panes := _panes_of(b)
+		for k in panes.size():
+			var pane: Array = panes[k]
+			var off: Vector3 = where - (pane[0] as Vector3)
+			var d := Vector3(maxf(absf(off.dot(pane[2])) - float(pane[3]), 0.0), maxf(absf(off.y) - float(pane[4]), 0.0), absf(off.dot(pane[1])) * 0.5).length()
+			if d < reach and d < best_d:
+				best_d = d
+				best = [b, k]
+	return best
+
+
+# Host / practice: something landed at `where`. If a pane is there, it breaks, on every screen.
+func hit_glass(where: Vector3, reach := 0.3) -> bool:
+	if not is_authority():
+		return false
+	var found := _pane_at(where, reach)
+	if found.is_empty() or _glass_broken.has("%d:%d" % found):
+		return false
+	broadcast_fx("glass", [(_panes_of(found[0])[found[1]] as Array)[0]])
+	return true
+
+
+# Host / practice: an explosion at `center` takes out every pane within `radius`.
+func blast_glass(center: Vector3, radius: float) -> void:
+	if not is_authority():
+		return
+	for b in _glass.size():
+		if not is_instance_valid(_glass[b][0]) or (_glass[b][0] as Node3D).global_position.distance_to(center) > radius + 30.0:
+			continue
+		var panes := _panes_of(b)
+		for k in panes.size():
+			if ((panes[k] as Array)[0] as Vector3).distance_to(center) < radius and not _glass_broken.has("%d:%d" % [b, k]):
+				broadcast_fx("glass", [(panes[k] as Array)[0]])
+
+
+func _on_world_hit(collider: Node, where: Vector3) -> void:
+	if not _glass.is_empty() and world_root and world_root.is_ancestor_of(collider):
+		hit_glass(where)
+
+
+# Every screen: the pane nearest `where` breaks.
+func _glass_fx(where: Vector3) -> void:
+	var found := _pane_at(where, 0.6)
+	if found.is_empty() or _glass_broken.has("%d:%d" % found) or round_root == null:
+		return
+	_glass_broken["%d:%d" % found] = true
+	var pane: Array = _panes_of(found[0])[found[1]]
+	var n: Vector3 = pane[1]
+	var hole := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(float(pane[3]), float(pane[4])) * 2.0
+	hole.mesh = qm
+	hole.material_override = glass_material()
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	round_root.add_child(hole)
+	hole.global_transform = Transform3D(Basis(Vector3.UP.cross(n).normalized(), Vector3.UP, n), (pane[0] as Vector3) + n * 0.015)
+	_play_at(glass_sound(), pane[0], 1.0, 8.0)
+	# a few shards dropping out of the frame (moved by hand: no particles on seeded maps)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(((pane[0] as Vector3) * 10.0).round()))
+	for k in 7:
+		var shard := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(rng.randf_range(0.06, 0.16), rng.randf_range(0.08, 0.22), 0.006)
+		shard.mesh = pm
+		shard.material_override = _shard_mat()
+		shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		round_root.add_child(shard)
+		var from: Vector3 = (pane[0] as Vector3) + (pane[2] as Vector3) * rng.randf_range(-1.0, 1.0) * float(pane[3]) * 0.7 \
+				+ Vector3.UP * rng.randf_range(-0.6, 0.6) * float(pane[4]) + n * 0.05
+		shard.global_position = from
+		shard.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
+		var floor_y := ground_below(from + n * 0.5).y
+		var to := Vector3(from.x, floor_y + 0.01, from.z) + n * rng.randf_range(0.3, 1.1) + (pane[2] as Vector3) * rng.randf_range(-0.3, 0.3)
+		var fall := sqrt(2.0 * maxf(from.y - floor_y, 0.1) / 16.0)
+		var tw := shard.create_tween().set_parallel(true)
+		tw.tween_property(shard, "global_position:x", to.x, fall)
+		tw.tween_property(shard, "global_position:z", to.z, fall)
+		tw.tween_property(shard, "global_position:y", to.y, fall).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(shard, "rotation", shard.rotation + Vector3(rng.randf_range(-6, 6), rng.randf_range(-6, 6), 0), fall)
+		tw.chain().tween_property(shard, "rotation:x", PI * 0.5, 0.01)   # (lying flat where it landed)
+
+
+static var _shard_material: StandardMaterial3D
+
+
+static func _shard_mat() -> StandardMaterial3D:
+	if _shard_material == null:
+		_shard_material = StandardMaterial3D.new()
+		_shard_material.albedo_color = Color(0.75, 0.88, 0.95, 0.55)
+		_shard_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shard_material.roughness = 0.08
+		_shard_material.metallic_specular = 0.9
+		_shard_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _shard_material
 
 
 # Host / practice: a melee swing or a kick with no demon in reach boots the nearest
@@ -4329,7 +4649,18 @@ func _boot_prop(user: Node3D, dir: Vector3, reach: float, strength: float) -> vo
 		best = i
 		best_d = d
 	if best >= 0:
-		knock_prop(best, flat * strength + Vector3.UP * strength * 0.3)
+		var by_angel: bool = str(user.get("role")) == "angel"
+		knock_prop(best, (flat * strength + Vector3.UP * strength * 0.3) * (PropLib.angel_shove(str(props[best].get_meta("prop_type", ""))) if by_angel else 1.0))
+	elif not _glass.is_empty():
+		# nothing to boot: a window within reach in front of us gets it instead
+		var chest := me + Vector3.UP * 1.1
+		var q := PhysicsRayQueryParameters3D.create(chest, chest + dir.normalized() * (reach + 0.8))
+		q.collision_mask = WORLD_LAYER
+		if user is CollisionObject3D:
+			q.exclude = [(user as CollisionObject3D).get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			hit_glass(hit["position"], 0.45)
 
 
 # Everyone runs this from the same blast, so every screen shoves the same props

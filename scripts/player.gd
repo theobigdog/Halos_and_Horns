@@ -218,6 +218,7 @@ func _ready() -> void:
 
 
 func set_role(new_role: String) -> void:
+	end_linger(false)
 	role = new_role
 	possessed_type = ""
 	look_target_type = ""
@@ -302,13 +303,53 @@ func _apply_camera() -> void:
 		visual_root.visible = true
 
 
+# How far up and down you can look. (Ted, Nov 28: "we need to be able to look directly straight up. Sometimes
+# demons are assholes and fly right above you and there is nothing you can do." Up stopped at 69 degrees.)
+const LOOK_DOWN := -1.45
+const LOOK_UP := 1.55
+
+
 func look(mouse_move: Vector2) -> void:
 	var turn: float = -mouse_move.x * MOUSE_SENSITIVITY
-	if _free_looking():
+	if linger_left > 0.0 or _free_looking():
 		pivot.rotation.y = wrapf(pivot.rotation.y + turn, -PI, PI)   # only the camera swings round
 	else:
 		rotate_y(turn)                                                # you (or your prop) turn too
-	pivot.rotation.x = clampf(pivot.rotation.x - mouse_move.y * MOUSE_SENSITIVITY, -1.4, 1.2)
+	pivot.rotation.x = clampf(pivot.rotation.x - mouse_move.y * MOUSE_SENSITIVITY, LOOK_DOWN, LOOK_UP)
+
+
+# Caught (Ted, Nov 28: "keep the camera right where you died for a few seconds, so you can look around very
+# briefly and see what the hell happened to you"). The camera stays behind where you were, free to look round,
+# while your new angel waits, frozen, at the angels' start. Space goes on at once.
+const LINGER_TIME := 3.5   # (a first guess)
+var linger_left := 0.0
+var _linger_at := Transform3D.IDENTITY
+
+
+# `view`: the camera pivot's place and aim (global), taken before you were moved.
+func linger(view: Transform3D, seconds := LINGER_TIME) -> void:
+	_linger_at = view.orthonormalized()
+	linger_left = seconds
+	frozen = true
+	pivot.top_level = true
+	pivot.global_transform = _linger_at
+	pivot.rotation.z = 0.0
+	spring.position = Vector3.ZERO
+	spring.spring_length = THIRD_PERSON_DISTANCE   # (looking back at the spot, whichever view you play in)
+	visual_root.visible = true
+
+
+# Back behind (or into) your own eyes. `go`: let you move again (not when the round ended meanwhile).
+func end_linger(go := true) -> void:
+	if not pivot.top_level:
+		return
+	linger_left = 0.0
+	pivot.top_level = false
+	pivot.rotation = Vector3.ZERO
+	pivot.position = Vector3.ZERO
+	_apply_camera()
+	if go:
+		frozen = false
 
 
 # Looking around without turning:
@@ -394,6 +435,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if linger_left > 0.0:
+		linger_left -= delta
+		pivot.global_position = _linger_at.origin
+		if linger_left <= 0.0 or (input_enabled and Input.is_action_just_pressed("jump")):
+			end_linger(true)
 	_throw_cooldown = maxf(_throw_cooldown - delta, 0.0)
 	if _flames.emitting != flying:
 		_flames.emitting = flying
@@ -464,7 +510,7 @@ func _physics_process(delta: float) -> void:
 		var tt := Time.get_ticks_msec() / 1000.0
 		var shake := Skills.FEAR_SHAKE * delta
 		rotation.y += shake * (sin(tt * 5.3 + _fear_phase.x) + 0.6 * sin(tt * 11.7 + _fear_phase.y))
-		pivot.rotation.x = clampf(pivot.rotation.x + shake * 0.6 * (sin(tt * 6.1 + _fear_phase.y) + 0.5 * sin(tt * 13.3 + _fear_phase.x)), -1.4, 1.4)
+		pivot.rotation.x = clampf(pivot.rotation.x + shake * 0.6 * (sin(tt * 6.1 + _fear_phase.y) + 0.5 * sin(tt * 13.3 + _fear_phase.x)), LOOK_DOWN, LOOK_UP)
 	_move_dir = input_dir
 	_steer_minion()
 	_settle_view(delta, input_dir)
@@ -753,6 +799,10 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 			var axis := Vector3.UP.cross(Vector3(local.x, 0.0, local.z)).normalized()
 			var r := PropLib.half_width(possessed_type) if round else minf(PropLib.half_width(possessed_type), h * 0.5)
 			_tumble = (Basis(axis, dist / maxf(r, 0.05)) * _tumble).orthonormalized()
+		elif dist <= 0.001 and is_on_floor():
+			# (Ted, Nov 28: a barrel landed at an angle and stayed that way. Standing still, it comes to rest
+			# the way the real thing would: upright, or flat on its side.)
+			_tumble = _tumble.slerp(settled(possessed_type, _tumble), minf(1.0, delta * 7.0)).orthonormalized()
 	# rest on whatever part of it is lowest now (bumps and corners lift it as it goes over)
 	var lift := 0.0
 	if not _tumble.is_equal_approx(Basis()):
@@ -762,6 +812,32 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 		lift = -low if low < INF else 0.0
 	_pose_lift = lerpf(_pose_lift, lift, minf(1.0, delta * 20.0))
 	v.transform = Transform3D(_tumble, centre - _tumble * centre + Vector3.UP * _pose_lift)
+
+
+# The nearest way a prop leaning like `b` can lie at rest. A ball rests any way up. A barrel (round, but not a
+# ball) stands if it leans less than the angle at which it would topple, else lies on its side. A box rests
+# on whichever face is nearest the ground.
+static func settled(type_name: String, b: Basis) -> Basis:
+	var h := PropLib.height(type_name)
+	var hw := PropLib.half_width(type_name)
+	var up := b.y.normalized()
+	var from := up
+	var to := Vector3.UP
+	if PropLib.TYPES.get(type_name, {}).get("round", false):
+		if absf(h - hw * 2.0) < h * 0.25:
+			return b
+		if acos(clampf(absf(up.y), 0.0, 1.0)) < atan2(hw, h * 0.5):
+			to = Vector3.UP if up.y >= 0.0 else Vector3.DOWN
+		else:
+			to = Vector3(up.x, 0.0, up.z).normalized()
+	else:
+		for ax: Vector3 in [b.x, b.y, b.z, -b.x, -b.y, -b.z]:
+			if ax.normalized().y > from.y:
+				from = ax.normalized()
+	var axis := from.cross(to)
+	if axis.length() < 0.0001:
+		return b
+	return (Basis(axis.normalized(), from.angle_to(to)) * b).orthonormalized()
 
 
 func _hull(v: Node3D) -> PackedVector3Array:
@@ -1601,6 +1677,8 @@ func _shoot() -> void:
 
 
 func _settle_view(delta: float, input_dir: Vector2) -> void:
+	if linger_left > 0.0:
+		return   # (looking back at where we were caught: the view is ours to swing round)
 	if role == "angel":
 		# Let go of Alt: the view swings back to straight ahead.
 		if not Input.is_action_pressed("free_look") and pivot.rotation.y != 0.0:
