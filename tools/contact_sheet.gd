@@ -12,7 +12,7 @@
 #   --page=N --per=24 --cols=6   which 24 of them, six to a row
 #   --plain                      the KayKit models as they come (no rounding: model_smooth.gd)
 #   --kaykit                     the KayKit models in place of the hand-built ones that replaced them
-#   --kitchen                    the rebuilt kitchen set (refined_kitchen.gd), which the game keeps off for now
+#   --kitchen                    the rebuilt kitchen set (refined_kitchen.gd), even if its switch is off
 #   --press=N                    press E on every animated prop N times first, and let it play
 #   --real                       real sizes, not scaled to fit
 #   --height=0.3                 look from lower down (0.8: from well above, the usual)

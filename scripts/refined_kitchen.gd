@@ -1,7 +1,7 @@
 # The kitchen set, rebuilt (Ted, Nov 28: the kitchen and dungeon sets look "lower res, a little too cartoony" next
 # to the crate, the hay bale and the furniture; side by side it was their chunky toy shapes and flat orange-red
 # wood, not their resolution). The same sizes and footprints as the KayKit Restaurant models they replace
-# (refined_models.gd routes "restaurant/..." here once `live` is on), in the furniture's style: stainless steel
+# (refined_models.gd routes "restaurant/..." here while `live` is on), in the furniture's style: stainless steel
 # with rolled edges, enamel, turned wood, real joinery, proper tableware, food with some bite to it.
 # kitchen_parts.gd has the shapes; this file puts them together, one builder per family.
 #
@@ -21,9 +21,10 @@ const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const K = preload("res://scripts/kitchen_food.gd")
 
-# Off until Ted and Sara have seen the set next to the one it replaces (the graveyard rebuild went out unseen
-# and came straight back). tools/contact_sheet.gd --kitchen and the tests turn it on for themselves.
-static var live := false
+# The switch for the whole set. It stayed off until Ted had seen it next to the set it replaces (the graveyard
+# rebuild went out unseen and came straight back); he said "Yes, switch it on" on Nov 28. Turn it off and the
+# game is back on the KayKit kitchen (tools/contact_sheet.gd --kaykit shows that side by side).
+static var live := true
 
 const BUILDERS := {
 	"restaurant/plate": "_plate", "restaurant/plate_small": "_plate", "restaurant/plate_dirty": "_plate",

@@ -1,4 +1,4 @@
-# The rebuilt kitchen set (refined_kitchen.gd), switched on for this run:
+# The rebuilt kitchen set (refined_kitchen.gd):
 #   godot --headless -s res://tests/test_kitchen.gd
 # Every piece builds, is about the size of the KayKit piece it replaces, stays in the triangle budget, and its E
 # action still finds what it needs (doors, burners, plates, food to bite...).
@@ -61,7 +61,10 @@ func pressed(id: String, n := 1) -> Node:
 func _run() -> void:
 	await frames(3)
 	var kitchen: GDScript = Refined.kitchen()
-	check(not kitchen.live and not Refined.has("restaurant/plate"), "the rebuilt kitchen set is off until it has been approved")
+	check(kitchen.live and Refined.has("restaurant/plate") and not Refined.has("restaurant/wall"),
+			"the rebuilt kitchen set is switched on (its walls, floors and doors are still the KayKit ones)")
+	kitchen.live = false
+	check(not Refined.has("restaurant/plate"), "...and one switch takes the game back to the KayKit kitchen")
 	kitchen.live = true
 	var ids: Array = kitchen.BUILDERS.keys()
 	check(ids.size() == 128 and ids.all(func(id): return Models.has(id)), "128 kitchen pieces have builders, every one a piece in the catalog (%d)" % ids.size())

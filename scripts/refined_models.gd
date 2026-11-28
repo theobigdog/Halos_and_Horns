@@ -60,7 +60,7 @@ static func _script_for(id: String) -> GDScript:
 	if BUILDERS.has(id):
 		return load("res://scripts/refined_models.gd")
 	if id.begins_with("restaurant/"):
-		# (the kitchen set, rebuilt Nov 28: only once it has been switched on. refined_kitchen.gd `live`)
+		# (the kitchen set, rebuilt Nov 28: refined_kitchen.gd, with its own switch, `live`)
 		return kitchen() if kitchen().live and kitchen().BUILDERS.has(id) else null
 	if id.begins_with("furniture/") and _furniture().BUILDERS.has(id):
 		return _furniture()

@@ -1040,14 +1040,15 @@ func _run() -> void:
 			if (part as MeshInstance3D).mesh != null:
 				total += (part as MeshInstance3D).mesh.get_faces().size() / 3
 		return total
-	var bowl_raw := Models._raw("restaurant/bowl")
-	var bowl := Models.instance("restaurant/bowl")
-	check(count.call(bowl) >= count.call(bowl_raw) * 2, "a bowl is rounded out (%d triangles, from %d)" % [count.call(bowl), count.call(bowl_raw)])
+	# (the examples are KayKit models nobody has rebuilt: the kitchen's bowl and crate were, on Nov 28)
+	var bowl_raw := Models._raw("dungeon/plate")
+	var bowl := Models.instance("dungeon/plate")
+	check(count.call(bowl) >= count.call(bowl_raw) * 2, "a plate is rounded out (%d triangles, from %d)" % [count.call(bowl), count.call(bowl_raw)])
 	bowl_raw.free()
 	bowl.free()
-	var crate_raw := Models._raw("restaurant/crate")
-	var crate_new := Models.instance("restaurant/crate")
-	check(count.call(crate_new) == count.call(crate_raw), "...a flat-sided crate is left exactly as it was (%d triangles)" % count.call(crate_new))
+	var crate_raw := Models._raw("city/box_A")
+	var crate_new := Models.instance("city/box_A")
+	check(count.call(crate_new) == count.call(crate_raw), "...a flat-sided box is left exactly as it was (%d triangles)" % count.call(crate_new))
 	crate_raw.free()
 	crate_new.free()
 	var tile_raw := Models._raw("dungeon/floor_tile_small")
@@ -1060,8 +1061,8 @@ func _run() -> void:
 	check(Models.faces("dungeon/barrel_large").size() / 3 == count.call(barrel_raw), "...and what's solid is still the model's own shape (a barrel: %d triangles)" % count.call(barrel_raw))
 	barrel_raw.free()
 	Models.smooth_on = false
-	var bowl_low := Models.instance("restaurant/bowl")
-	check(count.call(bowl_low) == 256, "...Low graphics keeps the models as they come")
+	var bowl_low := Models.instance("dungeon/plate")
+	check(count.call(bowl_low) == 120, "...Low graphics keeps the models as they come")
 	bowl_low.free()
 	Models.smooth_on = true
 	# no model is torn open, puffed up or sunk into the floor by it
