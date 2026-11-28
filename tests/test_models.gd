@@ -1041,9 +1041,9 @@ func _run() -> void:
 				total += (part as MeshInstance3D).mesh.get_faces().size() / 3
 		return total
 	# (the examples are KayKit models nobody has rebuilt: the kitchen's bowl and crate were, on Nov 28)
-	var bowl_raw := Models._raw("dungeon/plate")
-	var bowl := Models.instance("dungeon/plate")
-	check(count.call(bowl) >= count.call(bowl_raw) * 2, "a plate is rounded out (%d triangles, from %d)" % [count.call(bowl), count.call(bowl_raw)])
+	var bowl_raw := Models._raw("halloween/bone_B")
+	var bowl := Models.instance("halloween/bone_B")
+	check(count.call(bowl) >= count.call(bowl_raw) * 2, "a bone is rounded out (%d triangles, from %d)" % [count.call(bowl), count.call(bowl_raw)])
 	bowl_raw.free()
 	bowl.free()
 	var crate_raw := Models._raw("city/box_A")
@@ -1057,12 +1057,12 @@ func _run() -> void:
 			and count.call(tile_new) == count.call(tile_raw), "...floors and walls, laid by the thousand, aren't rounded (a floor tile: %d triangles)" % count.call(tile_new))
 	tile_raw.free()
 	tile_new.free()
-	var barrel_raw := Models._raw("dungeon/barrel_large")
-	check(Models.faces("dungeon/barrel_large").size() / 3 == count.call(barrel_raw), "...and what's solid is still the model's own shape (a barrel: %d triangles)" % count.call(barrel_raw))
+	var barrel_raw := Models._raw("halloween/bone_B")
+	check(Models.faces("halloween/bone_B").size() / 3 == count.call(barrel_raw), "...and what's solid is still the model's own shape (a bone: %d triangles)" % count.call(barrel_raw))
 	barrel_raw.free()
 	Models.smooth_on = false
-	var bowl_low := Models.instance("dungeon/plate")
-	check(count.call(bowl_low) == 120, "...Low graphics keeps the models as they come")
+	var bowl_low := Models.instance("halloween/bone_B")
+	check(count.call(bowl_low) == 220, "...Low graphics keeps the models as they come")
 	bowl_low.free()
 	Models.smooth_on = true
 	# no model is torn open, puffed up or sunk into the floor by it
@@ -1096,7 +1096,7 @@ func _run() -> void:
 			if why != "":
 				torn.append("%s: %s" % [id, why])
 		holder.free()
-	check(rounded > 300 and torn.is_empty(), "rounding %d model meshes opens no seams and changes no shapes %s" % [rounded, str(torn.slice(0, 5))])
+	check(rounded > 120 and torn.is_empty(), "rounding %d model meshes opens no seams and changes no shapes %s" % [rounded, str(torn.slice(0, 5))])
 
 	# Road signs (Ted, Nov 27): every one builds, solid, in a handful of draw calls, and every speed is a look
 	var RoadSigns = load("res://scripts/road_signs.gd")

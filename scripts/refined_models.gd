@@ -44,6 +44,13 @@ static func _furniture() -> GDScript:
 
 static var _vehicles: GDScript
 static var _kitchen_script: GDScript
+static var _dungeon_script: GDScript
+
+
+static func dungeon() -> GDScript:
+	if _dungeon_script == null:
+		_dungeon_script = load("res://scripts/refined_dungeon.gd")
+	return _dungeon_script
 
 
 static func kitchen() -> GDScript:
@@ -59,6 +66,9 @@ static func _script_for(id: String) -> GDScript:
 		return _vehicles if _vehicles.BUILDERS.has(id) else null
 	if BUILDERS.has(id):
 		return load("res://scripts/refined_models.gd")
+	if id.begins_with("dungeon/"):
+		# (the dungeon's props and furnishings, rebuilt Nov 28: refined_dungeon.gd, with its own switch too)
+		return dungeon() if dungeon().live and dungeon().BUILDERS.has(id) else null
 	if id.begins_with("restaurant/"):
 		# (the kitchen set, rebuilt Nov 28: refined_kitchen.gd, with its own switch, `live`)
 		return kitchen() if kitchen().live and kitchen().BUILDERS.has(id) else null

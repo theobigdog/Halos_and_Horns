@@ -13,7 +13,7 @@
 #   hop / disarray / dirty: named parts (Plate*, Item*, Dish*), taken whole by prop_animator._named_parts
 #   bite         food is strongly coloured; plates are not
 #   scribble     the menu's page is pale and faces +z
-# Not rebuilt yet (still KayKit): the walls, pillars, floors and doors.
+# The walls, pillars, floors and doors came last (the end of this file): one mesh each, openings where KayKit's are.
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
@@ -74,6 +74,8 @@ const BUILDERS := {
 	"restaurant/crate_buns": "_crate", "restaurant/crate_carrots": "_crate", "restaurant/crate_cheese": "_crate", "restaurant/crate_ham": "_crate",
 	"restaurant/crate_lettuce": "_crate", "restaurant/crate_onions": "_crate", "restaurant/crate_potatoes": "_crate",
 	"restaurant/crate_steak": "_crate", "restaurant/crate_tomatoes": "_crate",
+	"restaurant/wall": "_wall", "restaurant/wall_decorated": "_wall", "restaurant/wall_half": "_wall", "restaurant/wall_doorway": "_wall", "restaurant/wall_window_open": "_wall", "restaurant/wall_window_closed": "_wall", "restaurant/wall_orderwindow": "_wall", "restaurant/wall_orderwindow_decorated": "_wall",
+	"restaurant/pillar_A": "_room_piece", "restaurant/pillar_B": "_room_piece", "restaurant/floor_kitchen": "_room_piece", "restaurant/floor_kitchen_small": "_room_piece", "restaurant/door_A": "_room_piece", "restaurant/door_B": "_room_piece",
 }
 
 const DARK := Color(0.3, 0.31, 0.34)   # the dark pots and pans (anodised)
@@ -96,6 +98,7 @@ static func _mat(m: String) -> Material:
 		"copper": return RM._paint(Color.WHITE, 0.28, 0.85)
 		"enamel": return RM._paint(Color.WHITE, 0.2, 0.05)
 		"paint": return RM._paint(Color.WHITE, 0.45, 0.0)
+		"wall": return RM._paint(Color.WHITE, 0.5, 0.0)
 		"china": return RM._paint(Color.WHITE, 0.14, 0.0)
 		"glass": return RM._paint(Color.WHITE, 0.1, 0.1)
 		"wet": return RM._paint(Color.WHITE, 0.22, 0.0)
@@ -842,3 +845,168 @@ static func _dirty_dishes(k: Dictionary, at: Vector3, sink_x: float) -> void:
 	P.bowl(_s(k, "china:Dish4"), at + Vector3(-0.1, 0.06, -0.2), 0.79, P.CHINA)
 	P.into(_s(k, "china:Dish5"), Transform3D(Basis(Vector3.BACK, 0.9), at + Vector3(sink_x - 0.1, -0.2, 0.1)), func(t: SurfaceTool): P.plate(t, Vector3.ZERO, 0.9, P.CHINA))
 	P.bowl(_s(k, "china:Dish6"), at + Vector3(sink_x + 0.15, -0.24, 0.12), 0.79, P.CHINA)
+
+
+# ---------------------------------------------------------------- walls, floors, pillars, doors
+
+# (Ted, Nov 28: "start the kitchen walls after this too, since they need to be done too!") The room itself:
+# glazed tiles to dado height in the set's teal, a rail, cream plaster above, a skirting at the floor. Openings
+# are where the KayKit walls have them, to the centimetre (a doorway 1.2 x 2.1 clear, a window 1.2 x 1.2 with
+# its sill at 0.9, the serving hatch 1.9 wide), so doors and maps built round them still fit. These are building
+# blocks, laid by the dozen: each is one mesh in one material, about as many triangles as the piece it replaces.
+const WALL_T := 0.375
+const DADO := 1.2
+const TILE := Color(0.2, 0.68, 0.6)
+const GROUT := Color(0.82, 0.9, 0.87)
+const SKIRT := Color(0.1, 0.36, 0.33)
+const PLASTER := Color(0.95, 0.9, 0.79)
+const FRAME := Color(0.78, 0.8, 0.82)
+
+
+# A stretch of wall from x0 to x1 and y0 to y1 (the wall stands on z = 0, WALL_T thick): tiles and their grout
+# below the dado, plaster above, skirting if it reaches the floor, the rail if it crosses the dado.
+static func _wall_panel(st: SurfaceTool, x0: float, x1: float, y0: float, y1: float) -> void:
+	var cx := (x0 + x1) * 0.5
+	var w := x1 - x0
+	if y0 < DADO:
+		var top := minf(y1, DADO)
+		P.hbox(st, Vector3(cx, (y0 + top) * 0.5, 0.0), Vector3(w, top - y0, WALL_T), TILE)
+		for sz: float in [-1.0, 1.0]:
+			var z := sz * (WALL_T * 0.5 + 0.002)
+			var gx := ceilf((x0 + 0.01) / 0.375) * 0.375
+			while gx < x1 - 0.01:
+				CP._quad(st, Vector3(gx - 0.006, maxf(y0, 0.12), z), Vector3(gx + 0.006, maxf(y0, 0.12), z), Vector3(gx + 0.006, top, z), Vector3(gx - 0.006, top, z), GROUT, Vector3(0, 0, sz))
+				gx += 0.375
+			for gy: float in [0.48, 0.84]:
+				if gy > y0 + 0.02 and gy < top - 0.02:
+					CP._quad(st, Vector3(x0, gy - 0.006, z), Vector3(x1, gy - 0.006, z), Vector3(x1, gy + 0.006, z), Vector3(x0, gy + 0.006, z), GROUT, Vector3(0, 0, sz))
+		if y0 < 0.01:
+			P.hbox(st, Vector3(cx, 0.06, 0.0), Vector3(w, 0.12, WALL_T + 0.03), SKIRT)
+		if y1 > DADO:
+			P.hbox(st, Vector3(cx, DADO + 0.02, 0.0), Vector3(w, 0.05, WALL_T + 0.03), SKIRT.lightened(0.08))
+	if y1 > DADO:
+		var bot := maxf(y0, DADO + 0.045)
+		P.hbox(st, Vector3(cx, (bot + y1) * 0.5, 0.0), Vector3(w, y1 - bot, WALL_T), PLASTER)
+
+
+# A wall `width` wide with a hole in it from hx0 to hx1 and hy0 to hy1, lined with a steel frame `f` thick
+# (the clear opening is that much smaller all round; no sill piece if the hole starts at the floor).
+static func _wall_with_hole(st: SurfaceTool, width: float, hx0: float, hx1: float, hy0: float, hy1: float, f := 0.15) -> void:
+	var h := width * 0.5
+	_wall_panel(st, -h, hx0, 0.0, 3.0)
+	_wall_panel(st, hx1, h, 0.0, 3.0)
+	_wall_panel(st, hx0, hx1, hy1, 3.0)
+	if hy0 > 0.01:
+		_wall_panel(st, hx0, hx1, 0.0, hy0)
+	var depth := 0.24
+	for x: float in [hx0 + f * 0.5, hx1 - f * 0.5]:
+		P.hbox(st, Vector3(x, (hy0 + hy1) * 0.5, 0.0), Vector3(f, hy1 - hy0, depth), FRAME)
+	P.hbox(st, Vector3((hx0 + hx1) * 0.5, hy1 - f * 0.5, 0.0), Vector3(hx1 - hx0 - f * 2.0, f, depth), FRAME.darkened(0.04))
+	if hy0 > 0.01:
+		P.hbox(st, Vector3((hx0 + hx1) * 0.5, hy0 + f * 0.5, 0.0), Vector3(hx1 - hx0 - f * 2.0, f, depth), FRAME.darkened(0.04))
+
+
+# Another piece of the set, built whole and stood somewhere in this one (the fitted-out wall).
+static func _sub(root: Node3D, id: String, xf: Transform3D) -> void:
+	var n := Node3D.new()
+	n.name = "sub_" + id.get_slice("/", 1)
+	root.add_child(n)
+	var me: GDScript = load("res://scripts/refined_kitchen.gd")
+	me.call(BUILDERS[id], n, id)
+	n.transform = xf
+
+
+static func _wall(root: Node3D, id: String) -> void:
+	var name := id.get_slice("/", 1)
+	var back := -0.9 if name == "wall_decorated" else 0.0
+	_make(root, id, func(k: Dictionary) -> void:
+		var st := P.begin()
+		match name:
+			"wall", "wall_decorated": _wall_panel(st, -1.5, 1.5, 0.0, 3.0)
+			"wall_half": _wall_panel(st, -0.75, 0.75, 0.0, 3.0)
+			"wall_doorway": _wall_with_hole(st, 3.0, -0.75, 0.75, 0.0, 2.25)
+			"wall_window_open", "wall_window_closed":
+				_wall_with_hole(st, 3.0, -0.75, 0.75, 0.75, 2.25)
+				if name.ends_with("_closed"):   # two panes and a glazing bar
+					P.hbox(_s(k, "glass"), Vector3(0.0, 1.5, 0.0), Vector3(1.2, 1.2, 0.03), Color(0.55, 0.76, 0.9))
+					P.hbox(st, Vector3(0.0, 1.5, 0.0), Vector3(0.05, 1.2, 0.06), FRAME)
+					P.hbox(st, Vector3(0.0, 1.5, 0.0), Vector3(1.2, 0.05, 0.06), FRAME.darkened(0.04))
+			"wall_orderwindow", "wall_orderwindow_decorated":
+				# the serving hatch: a wide opening with a wooden ledge through it
+				_wall_with_hole(st, 3.0, -1.1, 1.1, 0.75, 2.25)
+				P.sb(_s(k, "wood"), Vector3(0.0, 0.93, 0.0), Vector3(2.16, 0.06, 0.68), 0.014, TOP_WOOD, Basis(), 1)
+				if name.ends_with("_decorated"):
+					P.squeeze_bottle(_s(k, "enamel"), Vector3(-0.7, 0.96, 0.2), Color(0.8, 0.1, 0.06))
+					P.squeeze_bottle(_s(k, "enamel"), Vector3(-0.52, 0.96, 0.24), Color(0.95, 0.75, 0.1))
+					P.into(_s(k, "paper"), Transform3D(Basis(Vector3.UP, -0.3), Vector3(0.62, 0.96, 0.2)), func(t: SurfaceTool): P.menu(t, Vector3.ZERO))
+					# a counter bell
+					P.lathe(_s(k, "steel"), [[0.0, 0.0, P.STEEL_D], [0.1, 0.0], [0.1, 0.012, P.STEEL], [0.09, 0.02], [0.085, 0.06], [0.05, 0.1], [0.012, 0.115], [0.012, 0.135], [0.0, 0.14]], Vector3(0.1, 0.96, 0.22))
+		# (the whole wall is one bucket: put it where the piece wants it)
+		P.into(_s(k, "wall"), Transform3D(Basis(), Vector3(0, 0, back)), func(t: SurfaceTool): _take(t, st)))
+	if name == "wall_decorated":
+		# a fitted corner of kitchen in front of it: the range under its hood, a worktop with cupboards over it
+		_sub(root, "restaurant/stove_multi", Transform3D(Basis(), Vector3(-0.75, 0.0, back + WALL_T * 0.5 + 0.76)))
+		_sub(root, "restaurant/extractorhood", Transform3D(Basis(), Vector3(-0.75, 1.5, back + WALL_T * 0.5 + 0.6)))
+		_sub(root, "restaurant/kitchencounter_straight_decorated", Transform3D(Basis(), Vector3(0.75, 0.0, back + WALL_T * 0.5 + 0.77)))
+		_sub(root, "restaurant/kitchencabinet_half", Transform3D(Basis(), Vector3(0.75, 2.05, back + WALL_T * 0.5 + 0.37)))
+
+
+# Everything in `src` into `dst` as it is (a whole tool poured into a bucket).
+static func _take(dst: SurfaceTool, src: SurfaceTool) -> void:
+	var arr := src.commit_to_arrays()
+	if arr[Mesh.ARRAY_VERTEX] == null:
+		return
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var groups = arr[Mesh.ARRAY_TEX_UV2]
+	for i in verts.size():
+		var g := int(groups[i].x) if groups != null else 0
+		dst.set_smooth_group(g)
+		dst.set_uv2(Vector2(g, 0))
+		dst.set_color(cols[i])
+		dst.add_vertex(verts[i])
+	P.grp0(dst)
+
+
+static func _room_piece(root: Node3D, id: String) -> void:
+	_make(root, id, func(k: Dictionary) -> void:
+		var name := id.get_slice("/", 1)
+		var st := _s(k, "wall")
+		match name:
+			"pillar_A", "pillar_B":
+				var w := 0.44 if name == "pillar_A" else 0.75
+				P.hbox(st, Vector3(0, 0.6, 0), Vector3(w, DADO, w), TILE)
+				P.hbox(st, Vector3(0, 0.06, 0), Vector3(w + 0.03, 0.12, w + 0.03), SKIRT)
+				P.hbox(st, Vector3(0, DADO + 0.02, 0), Vector3(w + 0.03, 0.05, w + 0.03), SKIRT.lightened(0.08))
+				P.hbox(st, Vector3(0, (DADO + 0.045 + 3.0) * 0.5, 0), Vector3(w, 3.0 - DADO - 0.045, w), PLASTER)
+				P.hbox(st, Vector3(0, 3.035, 0), Vector3(w + 0.03, 0.07, w + 0.03), PLASTER.darkened(0.06))
+				for f in 4:   # grout lines on each face
+					var b := Basis(Vector3.UP, PI * 0.5 * f)
+					var n: Vector3 = b * Vector3.BACK
+					for gy: float in [0.48, 0.84]:
+						CP._quad(st, b * Vector3(-w * 0.5, gy - 0.006, w * 0.5 + 0.002), b * Vector3(w * 0.5, gy - 0.006, w * 0.5 + 0.002), b * Vector3(w * 0.5, gy + 0.006, w * 0.5 + 0.002),
+								b * Vector3(-w * 0.5, gy + 0.006, w * 0.5 + 0.002), GROUT, n)
+					if name == "pillar_B":
+						CP._quad(st, b * Vector3(-0.006, 0.12, w * 0.5 + 0.002), b * Vector3(0.006, 0.12, w * 0.5 + 0.002), b * Vector3(0.006, DADO, w * 0.5 + 0.002), b * Vector3(-0.006, DADO, w * 0.5 + 0.002), GROUT, n)
+			"floor_kitchen", "floor_kitchen_small":
+				# black and white quarry tiles, four to the metre and a half, in a bed of grout
+				var s := 3.0 if name == "floor_kitchen" else 1.5
+				var top := 0.375
+				P.hbox(st, Vector3(0, top * 0.5 - 0.002, 0), Vector3(s, top - 0.004, s), Color(0.5, 0.5, 0.48))
+				var n := int(roundf(s / 0.75))
+				for i in n:
+					for j in n:
+						var c := Vector3(-s * 0.5 + 0.75 * (i + 0.5), top, -s * 0.5 + 0.75 * (j + 0.5))
+						var col := Color(0.93, 0.93, 0.9) if (i + j) % 2 == 0 else Color(0.13, 0.13, 0.14)
+						CP._quad(st, c + Vector3(-0.369, 0, -0.369), c + Vector3(0.369, 0, -0.369), c + Vector3(0.369, 0, 0.369), c + Vector3(-0.369, 0, 0.369), col, Vector3.UP)
+			"door_A", "door_B":
+				# a kitchen's swing door: a porthole of wired glass, a steel kick plate and a push bar each side
+				var col := TILE.darkened(0.1) if name == "door_A" else Color(0.62, 0.36, 0.24)
+				P.hbox(st, Vector3(0, 1.05, 0), Vector3(1.2, 2.1, 0.1), col)
+				for sz: float in [-1.0, 1.0]:
+					P.hbox(st, Vector3(0, 0.2, sz * 0.052), Vector3(1.16, 0.36, 0.006), FRAME)
+					P.hbox(st, Vector3(0, 1.55, sz * 0.052), Vector3(0.52, 0.62, 0.008), FRAME.darkened(0.05))
+					P.hbox(_s(k, "glass"), Vector3(0, 1.55, sz * 0.056), Vector3(0.44, 0.54, 0.004), Color(0.55, 0.76, 0.9))
+					P.bar_handle(_s(k, "steel"), Vector3(-0.5, 1.02, sz * 0.05), Vector3(0.5, 1.02, sz * 0.05), Vector3(0, 0, sz), 0.2, 0.022)
+					P.hbox(st, Vector3(0, 1.02, sz * 0.054), Vector3(1.12, 0.12, 0.008), FRAME.darkened(0.08))
+		pass)

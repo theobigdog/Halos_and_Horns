@@ -390,13 +390,13 @@ func _run() -> void:
 			"the two torches are one \"Torch\" in the palette (old maps' unlit ones still load)")
 	# Everything starts out (Ted, Nov 26), unless it was placed lit in Creative: then real and copy start lit
 	var plain_candle := PropLib.make_visual("dungeon/candle_lit")
-	check(not plain_candle.get_node("PropAnim")._p["natives"][0].visible, "a candle starts out")
+	check(not plain_candle.get_node("PropAnim")._p["flames"][0].visible, "a candle starts out")
 	plain_candle.free()
 	var lit_type := PropLib.with_state(PropLib.scaled("dungeon/candle_lit", 1.5), 1)
 	var real_candle := PropLib.make_visual(lit_type)
 	var copy_candle := PropLib.make_visual(lit_type)
-	check(lit_type == "dungeon/candle_lit@1.5#1" and real_candle.get_node("PropAnim")._p["natives"][0].visible
-			and copy_candle.get_node("PropAnim")._p["natives"][0].visible and is_equal_approx(real_candle.scale.x, 1.5),
+	check(lit_type == "dungeon/candle_lit@1.5#1" and real_candle.get_node("PropAnim")._p["flames"][0].visible
+			and copy_candle.get_node("PropAnim")._p["flames"][0].visible and is_equal_approx(real_candle.scale.x, 1.5),
 			"a candle placed lit (and bigger) starts lit, real or disguise (%s)" % lit_type)
 	real_candle.free()
 	copy_candle.free()
@@ -408,8 +408,8 @@ func _run() -> void:
 	player.global_position = Vector3(6, 0.1, 22)
 	player.force_possess(lit_type)
 	await frames(3)
-	check(player.visual_root.get_child(player.visual_root.get_child_count() - 1).get_node("PropAnim")._p["natives"][0].visible
-			and player.try_animate() and not player.visual_root.get_child(player.visual_root.get_child_count() - 1).get_node("PropAnim")._p["natives"][0].visible,
+	check(player.visual_root.get_child(player.visual_root.get_child_count() - 1).get_node("PropAnim")._p["flames"][0].visible
+			and player.try_animate() and not player.visual_root.get_child(player.visual_root.get_child_count() - 1).get_node("PropAnim")._p["flames"][0].visible,
 			"copying a lit candle: lit, and the first E snuffs it")
 	await frames(40)
 	player.global_position = Vector3(6, 0.1, 22)

@@ -97,8 +97,12 @@ func _build() -> void:
 			_p["face"] = holder.find_child("Face", true, false)
 			_p["lights"] = [holder.find_child("Candle", true, false)]
 		"lid":
-			if e.has("node"):
-				var lid: MeshInstance3D = holder.find_children("*lid*", "MeshInstance3D", true, false)[0]
+			# (a rebuilt chest or trunk has its lid as named meshes, wood and ironwork, all hung on one hinge)
+			var lids := holder.find_children("*lid*", "MeshInstance3D", true, false)
+			if Refined.has(id) and not lids.is_empty():
+				_p["pivot"] = _pivot_for(lids, Models._to_holder(lids[0], holder).origin)
+			elif e.has("node"):
+				var lid: MeshInstance3D = lids[0]
 				_p["pivot"] = _pivot_for([lid], Models._to_holder(lid, holder).origin)
 			else:
 				_build_trunk(isl)
@@ -270,8 +274,8 @@ func _named_parts() -> bool:
 
 func _hand_built() -> Array:
 	if Refined.has(id):
-		if id.begins_with("restaurant/"):
-			return []   # (the rebuilt kitchen set is cut into islands like the KayKit one: refined_kitchen.gd)
+		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
+			return []   # (the rebuilt kitchen and dungeon sets are cut into islands like the KayKit ones)
 		return [id]   # (rebuilt in code: its flames are marked, refined_models.gd)
 	return ["lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
 			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]
@@ -439,16 +443,20 @@ func _build_light(isl: Array) -> void:
 			wicks.append(d)
 	_p["natives"] = _lift_each(natives)
 	var spots := []
-	if natives.is_empty():
-		for d in wicks:
-			spots.append([d["top"], 1.0])
 	var marked := false
 	for n in [holder] + holder.find_children("*", "Node3D", true, false):
 		if n.has_meta("flame_spots"):
 			marked = true
+	# (a model that says where its flames go is not searched for bare wicks: on the rebuilt dungeon table the
+	# teeth of the keys beside the candle passed for four of them)
+	if natives.is_empty() and not marked:
+		for d in wicks:
+			spots.append([d["top"], 1.0])
+	for n in [holder] + holder.find_children("*", "Node3D", true, false):
+		if n.has_meta("flame_spots"):
 			var xf := Models._to_holder(n, holder) if n != holder else Transform3D.IDENTITY
 			for sp in n.get_meta("flame_spots"):
-				spots.append([xf * (sp as Vector3), 1.0])
+				spots.append([xf * (sp as Vector3), float(n.get_meta("flame_size", 1.0))])   # (a torch's flame is a big one)
 	if not marked:
 		for a in e.get("at", []):
 			spots.append([a, float(e.get("flame", 1.0))])

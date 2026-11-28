@@ -61,13 +61,12 @@ func pressed(id: String, n := 1) -> Node:
 func _run() -> void:
 	await frames(3)
 	var kitchen: GDScript = Refined.kitchen()
-	check(kitchen.live and Refined.has("restaurant/plate") and not Refined.has("restaurant/wall"),
-			"the rebuilt kitchen set is switched on (its walls, floors and doors are still the KayKit ones)")
+	check(kitchen.live and Refined.has("restaurant/plate") and Refined.has("restaurant/wall"), "the rebuilt kitchen set is switched on, walls and all")
 	kitchen.live = false
 	check(not Refined.has("restaurant/plate"), "...and one switch takes the game back to the KayKit kitchen")
 	kitchen.live = true
 	var ids: Array = kitchen.BUILDERS.keys()
-	check(ids.size() == 128 and ids.all(func(id): return Models.has(id)), "128 kitchen pieces have builders, every one a piece in the catalog (%d)" % ids.size())
+	check(ids.size() == 142 and ids.all(func(id): return Models.has(id)), "all 142 kitchen pieces have builders, every one a piece in the catalog (%d)" % ids.size())
 	var wrong_size := []
 	var heavy := []
 	var off_ground := []
@@ -144,6 +143,29 @@ func _run() -> void:
 			"the menu is scribbled on its page (%s)" % [found_page[2] if found_page.size() > 2 else "none"])
 	a = pressed("restaurant/papertowel")
 	check(a._p.has("sheet"), "the paper towel unrolls a sheet")
+	# the room itself: openings where the KayKit walls have them, and no heavier than they were
+	for wall: Array in [["restaurant/wall_doorway", Vector3(0, 1.0, 0), Vector3(0, 2.2, 0)], ["restaurant/wall_window_open", Vector3(0, 1.5, 0), Vector3(0, 0.5, 0)],
+			["restaurant/wall_orderwindow", Vector3(0.8, 1.6, 0), Vector3(1.3, 1.6, 0)]]:
+		var faces := Models.faces(wall[0])
+		var through := func(at: Vector3) -> bool:   # does a line straight through the wall at `at` hit it?
+			for i in range(0, faces.size(), 3):
+				if Geometry3D.segment_intersects_triangle(at + Vector3(0, 0, -2), at + Vector3(0, 0, 2), faces[i], faces[i + 1], faces[i + 2]) != null:
+					return true
+			return false
+		check(not through.call(wall[1]) and through.call(wall[2]), "%s: open where it should be, solid beside it" % str(wall[0]).get_slice("/", 1))
+	var closed := Models.faces("restaurant/wall_window_closed")
+	var pane := false
+	for i in range(0, closed.size(), 3):
+		if Geometry3D.segment_intersects_triangle(Vector3(0.2, 1.4, -2), Vector3(0.2, 1.4, 2), closed[i], closed[i + 1], closed[i + 2]) != null:
+			pane = true
+	check(pane, "the shut window has glass in it")
+	var wall_n: Node3D = Models.instance("restaurant/wall")
+	var floor_n: Node3D = Models.instance("restaurant/floor_kitchen")
+	check(wall_n.find_children("*", "MeshInstance3D", true, false).size() == 1 and _tris(wall_n) <= 110 and floor_n.find_children("*", "MeshInstance3D", true, false).size() == 1 and _tris(floor_n) <= 60,
+			"a wall and a floor are one mesh each and light (%d and %d triangles)" % [_tris(wall_n), _tris(floor_n)])
+	check(is_equal_approx(_box(floor_n).end.y, 0.375), "the floor's top is where the old one's was (%.3f)" % _box(floor_n).end.y)
+	wall_n.free()
+	floor_n.free()
 	await frames(3)
 
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])

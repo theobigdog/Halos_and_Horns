@@ -12,6 +12,7 @@
 #   --page=N --per=24 --cols=6   which 24 of them, six to a row
 #   --plain                      the KayKit models as they come (no rounding: model_smooth.gd)
 #   --kaykit                     the KayKit models in place of the hand-built ones that replaced them
+#   --dungeon                    the rebuilt dungeon props (refined_dungeon.gd), even if their switch is off
 #   --kitchen                    the rebuilt kitchen set (refined_kitchen.gd), even if its switch is off
 #   --press=N                    press E on every animated prop N times first, and let it play
 #   --real                       real sizes, not scaled to fit
@@ -108,6 +109,8 @@ func _go() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	if args.has("kaykit"):   # the KayKit models the hand-built ones replaced
 		Refined.disabled = true
+	if args.has("dungeon"):   # the rebuilt dungeon props (refined_dungeon.gd)
+		Refined.dungeon().live = true
 	if args.has("kitchen"):   # the rebuilt kitchen set (not switched on in the game yet)
 		Refined.kitchen().live = true
 	if args.has("plain"):
