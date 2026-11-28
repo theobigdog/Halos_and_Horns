@@ -46,6 +46,10 @@ One built-in map (the Playground), Creative mode for building your own, about 28
 - **Caught?** The camera stays where you were for a few seconds so you can look round and see what got you (Space goes on at once), then you are with the angels.
 - **Windows break:** a blessing, a thrown book or orb, a swing, a kick or an explosion smashes a town building's window. Looks and sound only (the buildings are still solid), and they are whole again next round.
 - **Shoving:** heavy things (stoves, sofas, hay bales) shove a bit more easily than their weight says, and angels shove them harder still. You can look straight up and almost straight down.
+- **Flying Dash** goes twice as far, fist first: run into a demon mid-dash and you punch it. Dash at a wall near a roof's edge and you pull yourself up the last couple of metres.
+- **Cloud Stomp** needs a drop of 3 m or more (no hop-stomping), and the higher you come down from, the harder it hits, the wider it reaches and the louder it lands.
+- A demon who blows up while everyone is still hiding becomes an angel who waits, blindfolded, for the hunt to start like the rest.
+- **Creative:** Esc asks whether to leave (save and leave, leave, or keep building).
 - **Naughtiness pays:** demons earn Hatred when angels roast in their fire, when their minion soaks a hit, and for taunting right under an angel's nose.
 - **Bouncies:** springy pads that fling anyone about 13 m up (thrown Alarm Cherubs and Vacuum Orbs bounce off them too). Riveted metal ones are part of the map; wooden ones work once per round; glowing magic **super-bouncy** pads throw you about 27 m up (the map's ceiling may stop you first).
 - **Ledge grab:** angels in the air who push into a wall whose top they could reach pull themselves up onto it.

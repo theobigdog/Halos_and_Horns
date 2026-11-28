@@ -434,6 +434,14 @@ func _run() -> void:
 	check(player.possessed_type == "tnt_crate", "...and you can't change out of it once it's lit")
 	await create_timer(PropAnims.FUSE_TIME + 0.4).timeout
 	check(main.state == main.State.ENDED and player.possessed_type == "", "...KABOOM: the demon blew up and the round is over")
+	# Blown up while the demons are still hiding (Ted, Nov 28): the new angel waits like every other angel
+	main.state = main.State.HIDING
+	main.online_you_were_caught(Vector3(0, 0.1, 20), "")
+	check(player.role == "angel" and player.frozen and main.blind_rect.visible and player.linger_left <= 0.0,
+			"caught during the hiding time: you're an angel held still and blindfolded until the hunt starts")
+	main.online_phase("hunting", 60.0)
+	check(not player.frozen and not main.blind_rect.visible, "...and let go when it does")
+	main.state = main.State.ENDED
 
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)

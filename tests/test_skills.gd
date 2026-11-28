@@ -409,7 +409,7 @@ func _run() -> void:
 	await dash_setup(player, true)
 	check(player.use_skill(0), "Flying Dash")
 	check(not player.use_skill(0), "...which then has a cooldown")
-	await frames(20)
+	await frames(28)   # (the burst lasts 0.4 s now: 24 frames)
 	var burst: float = 18.0 - player.global_position.z
 	check(burst > 3.5 and absf(player.global_position.x - 8.0) < 0.3, "dashed straight ahead (%.1f m)" % burst)
 	var gave: float = player.dash_momentum()
@@ -426,7 +426,7 @@ func _run() -> void:
 	player.tuning["dash_air_drag"] = 0.0
 	await dash_setup(player, true)
 	player.use_skill(0)
-	await frames(20)
+	await frames(28)
 	gave = player.dash_momentum()
 	player.rotate_y(PI)
 	await frames(2)
@@ -434,7 +434,7 @@ func _run() -> void:
 
 	await dash_setup(player, true)
 	player.use_skill(0)
-	await frames(20)
+	await frames(28)
 	for i in 120:
 		player.rotate_y(PI / 120.0)
 		await frames(1)
@@ -445,7 +445,7 @@ func _run() -> void:
 
 	await dash_setup(player, true)
 	player.use_skill(0)
-	await frames(20)
+	await frames(28)
 	for i in 30:
 		player.rotate_y(PI / 30.0)
 		await frames(1)
@@ -454,7 +454,7 @@ func _run() -> void:
 
 	await dash_setup(player, true)
 	player.use_skill(0)
-	await frames(20)
+	await frames(28)
 	player.test_input = {"dir": Vector2(1, 0)}
 	await frames(2)
 	kept = player.dash_momentum() / gave
@@ -725,6 +725,23 @@ func _run() -> void:
 	await frames(10)
 	check(grabbed and player.global_position.y > 3.8 and player.is_on_floor(),
 			"grab a ledge your hands can reach and pull yourself up (y %.1f)" % player.global_position.y)
+	# A dash into the wall catches the roof's edge from much further down (Ted, Nov 28), with no keys held.
+	player.loadout["angel"] = ["dash", "leap"]
+	player.skill_cd.clear()
+	player.rotation = Vector3.ZERO
+	player.pivot.rotation = Vector3(deg_to_rad(30.0), 0, 0)
+	player.global_position = Vector3(8, 0.6, 12.4)
+	player.velocity = Vector3.ZERO
+	check(player.use_skill(0), "a Flying Dash at the hut's wall, from near the ground")
+	var dash_grabbed := false
+	for k in 50:
+		await frames(1)
+		dash_grabbed = dash_grabbed or player.is_mantling()
+	await frames(15)
+	check(dash_grabbed and player.global_position.y > 3.8 and player.is_on_floor(),
+			"...catches the roof's edge and pulls you up (y %.1f)" % player.global_position.y)
+	player.pivot.rotation = Vector3.ZERO
+	player.clear_dash()
 	player.global_position = Vector3(8, 0.5, 11.6)    # from the ground: the roof's out of reach
 	player.velocity = Vector3(0, 2, 0)
 	player.test_input = {"dir": Vector2(0, -1)}
@@ -741,6 +758,11 @@ func _run() -> void:
 			"Cloud Stomp: 25 in the middle from a normal leap, double from high up, no more than that")
 	check(Skills.stomp_damage(3.0, 5.0) < 25 and Skills.stomp_damage(3.0, 5.0) > Skills.stomp_damage(5.5, 5.0) and Skills.stomp_damage(5.9, 5.0) == 5 and Skills.stomp_damage(6.5, 5.0) == 0,
 			"...less further out, a little at the edge, nothing past it")
+	check(Skills.stomp_damage(0.0, Skills.STOMP_MIN_DROP - 0.5) == 0 and Skills.stomp_damage(0.0, Skills.STOMP_MIN_DROP + 0.2) > 0,
+			"...and none at all from a hop (under %.0f m)" % Skills.STOMP_MIN_DROP)
+	check(is_equal_approx(Skills.stomp_radius(3.0), 3.5) and is_equal_approx(Skills.stomp_radius(5.0), 6.0) and is_equal_approx(Skills.stomp_radius(15.0), 9.0)
+			and Skills.stomp_damage(8.0, 15.0) > 0 and Skills.stomp_damage(8.0, 5.0) == 0,
+			"...and it reaches further the higher it came from (3.5 m, 6 m, 9 m)")
 	# Holy Leap picked: ordinary jumps go higher.
 	var jump_peaks := []
 	for lo in [["cherub", "vacuum"], ["cherub", "leap"]]:
@@ -782,8 +804,12 @@ func _run() -> void:
 		player.test_input = {"jump": true}
 		await frames(2)
 		player.test_input = {}
-		await frames(12)
+		for k in 60:   # (up to the top of the leap: a stomp from under 3 m does nothing now)
+			await frames(1)
+			if player.velocity.y < 1.0:
+				break
 		check(player.use_skill(1), "jump, then press Holy Leap's key mid-air: Cloud Stomp")
+		var st_peak: float = maxf(player._leap_peak, player.global_position.y)
 		var t_stomp := 0
 		while not player.is_on_floor() and t_stomp < 60:
 			await frames(1)
@@ -791,8 +817,8 @@ func _run() -> void:
 		await frames(3)
 		check(t_stomp < 20, "...slams straight down (%d frames)" % t_stomp)
 		var st_off: Vector3 = victim_at - player.global_position
-		var st_want := Skills.stomp_damage(Vector2(st_off.x, st_off.z).length(), player._leap_peak - player.global_position.y)
-		check(st_want > 0 and hp_before - victim.health == st_want, "...and hurts the demon it lands near (%d damage, %.1f m away, from %.1f m up)" % [hp_before - victim.health, Vector2(st_off.x, st_off.z).length(), player._leap_peak - player.global_position.y])
+		var st_want := Skills.stomp_damage(Vector2(st_off.x, st_off.z).length(), st_peak - player.global_position.y)
+		check(st_want > 0 and hp_before - victim.health == st_want, "...and hurts the demon it lands near (%d damage, %.1f m away, from %.1f m up)" % [hp_before - victim.health, Vector2(st_off.x, st_off.z).length(), st_peak - player.global_position.y])
 		await frames(30)
 		var pushed := Vector2(victim.global_position.x - player.global_position.x, victim.global_position.z - player.global_position.z).length()
 		check(pushed > Vector2(st_off.x, st_off.z).length() + 1.0, "...and the shockwave shoves it away (%.1f m -> %.1f m)" % [Vector2(st_off.x, st_off.z).length(), pushed])
@@ -801,6 +827,25 @@ func _run() -> void:
 		player.test_input = {}
 		await frames(10)
 		check(not player.use_skill(1), "...and the stomp has a cooldown")
+		# Flying Dash: run into a demon mid-dash and you punch it (Ted, Nov 28)
+		if is_instance_valid(victim) and victim.health > Skills.DASH_DAMAGE:
+			await frames(40)
+			var to_victim: Vector3 = victim.global_position - player.global_position
+			to_victim.y = 0.0
+			player.global_position = victim.global_position - to_victim.normalized() * 4.0 + Vector3.UP * 0.1
+			player.rotation = Vector3(0, atan2(-to_victim.x, -to_victim.z), 0)
+			player.pivot.rotation = Vector3.ZERO
+			player.velocity = Vector3.ZERO
+			player.skill_cd.clear()
+			await frames(3)
+			var hp_dash: int = victim.health
+			var victim_was: Vector3 = victim.global_position
+			check(player.use_skill(0), "a Flying Dash straight at a demon")
+			await frames(40)
+			if is_instance_valid(victim):
+				victim.global_position = victim_was   # (back where it stood: the tests after this one line demons up where they find them)
+			check(not is_instance_valid(victim) or hp_dash - victim.health == Skills.DASH_DAMAGE,
+					"...punches it on the way through (%d damage)" % ((hp_dash - victim.health) if is_instance_valid(victim) else -1))
 		await frames(90)
 
 	# Holy Scripture: a heavy book that hits hard.

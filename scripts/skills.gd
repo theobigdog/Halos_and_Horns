@@ -9,13 +9,13 @@ const GameRules = preload("res://scripts/game_rules.gd")   # (Custom rules scale
 const SKILLS := {
 	# ---- angels ----
 	"dash": {"team": "angel", "label": "Flying Dash", "cooldown": 4.0,
-		"desc": "Dash any way you like: where you're looking (up into the air too), or the way your movement keys point. You keep the speed afterwards - until you turn. Wide, slow turns cost a little; a quick 180 or a strafe kills it."},
+		"desc": "Dash any way you like, fist first: where you're looking (up into the air too), or the way your movement keys point. Run into a demon mid-dash and you punch it. Dash at the edge of a roof and you pull yourself up the last couple of metres. You keep the speed afterwards - until you turn. Wide, slow turns cost a little; a quick 180 or a strafe kills it."},
 	"cherub": {"team": "angel", "label": "Alarm Cherub", "cooldown": 10.0,
 		"desc": "Throw a cherub that stays for 9 seconds. It hovers there tooting its little horn; if a demon comes close it blasts the horn and shows its detection bubble. Hit it with a blessing to send it flying off to check further away."},
 	"vacuum": {"team": "angel", "label": "Vacuum Orb", "cooldown": 8.0,
 		"desc": "Throw into a pile of props: a vortex that sucks for 3 seconds, dragging props in and yanking any hidden demon back to its middle again and again, draining Hatred. Caught demons can't use skills until 2 seconds after it ends."},
 	"leap": {"team": "angel", "label": "Leap of Faith", "cooldown": 3.0,
-		"desc": "Having it picked makes all your jumps MUCH higher, and you steer hard in the air. Press its key while you're in the air to Cloud Stomp: slam straight down wherever you are and hurt every demon around where you land (most in the middle, more the higher you came from)."},
+		"desc": "Having it picked makes all your jumps MUCH higher, and you steer hard in the air. Press its key while you're in the air to Cloud Stomp: slam straight down wherever you are and hurt every demon around where you land (most in the middle). The higher you came down from, the harder it hits, the wider it reaches and the louder it lands; from less than 3 m it does nothing."},
 	"scripture": {"team": "angel", "label": "Holy Scripture", "cooldown": 7.0,   # (nerfed Nov 25: was 5)
 		"desc": "Hurl a heavy holy book that heat-seeks the nearest demon ahead of it (a Minion fools it too). Wherever it lands it SMITES: a pillar of holy light that hurts every demon within 4 m, knocks them back, locks their skills for a moment and scatters the props. Lob it into a suspicious pile! A direct hit hurts even more."},
 	"word": {"team": "angel", "label": "Holy Word", "cooldown": 8.0,
@@ -74,8 +74,19 @@ const FEAR_TIME := 2.0
 const FEAR_SHAKE := 1.6           # how hard a panicking angel's aim shakes (radians/second)
 const KICK_PUSH := 7.0            # how far a kicked demon flies
 const KICK_DAMAGE := 20           # (melee is 34)
+# Flying Dash (Ted, Nov 28: "a little weak": further, and it hurts a demon you run into). First guesses.
+const DASH_DAMAGE := 20           # a punch on the way through (melee is 34, a blessing 25)
+const DASH_HIT_REACH := 1.5       # how near your chest must pass to a demon's middle
+const DASH_HIT_TIME := 0.65       # seconds after the dash starts in which it can land
+const DASH_PUSH := 3.0            # ...and how far it knocks the demon on
 const STOMP_SPEED := 30.0
-const STOMP_RADIUS := 6.0        # everything within this of where you land gets hurt...
+const STOMP_RADIUS := 6.0        # everything within this of where you land gets hurt (from an ordinary leap)...
+# (Ted, Nov 28: "the further the fall, the more damage, louder noise, and bigger radius of effect", and "you
+# should have to be at a minimum height before it does any damage at all, so the angel can't just hop stomp".
+# Damage and noise already grew with the drop; the reach was fixed and any hop counted. First guesses.)
+const STOMP_MIN_DROP := 3.0       # come down less than this and it hurts nobody
+const STOMP_MIN_RADIUS := 3.5     # the reach from the lowest drop that counts...
+const STOMP_MAX_RADIUS := 9.0     # ...and from STOMP_FULL_HEIGHT or higher
 const STOMP_DAMAGE := 25          # ...this much right in the middle, from an ordinary leap
 const STOMP_MIN_DAMAGE := 5       # ...at least this much at the very edge
 const STOMP_BASE_HEIGHT := 5.0    # an ordinary leap comes down from about this high
@@ -119,7 +130,9 @@ const MELEE_COOLDOWN := 0.6
 # Cloud Stomp: how much it hurts a demon this far (sideways) from where it landed,
 # after coming down from this high up.
 static func stomp_damage(dist: float, drop: float) -> int:
-	var radius := stomp_radius()
+	if drop < STOMP_MIN_DROP:
+		return 0   # (a hop: no stomp)
+	var radius := stomp_radius(drop)
 	if dist > radius:
 		return 0
 	var near := 1.0 - dist / radius
@@ -128,8 +141,14 @@ static func stomp_damage(dist: float, drop: float) -> int:
 
 
 # The numbers the Custom rules change (each is the constant above as standard).
-static func stomp_radius() -> float:
-	return STOMP_RADIUS * GameRules.f("stomp_radius")
+# How far a stomp reaches, coming down from this high (an ordinary leap if not said).
+static func stomp_radius(drop := STOMP_BASE_HEIGHT) -> float:
+	var r := STOMP_RADIUS
+	if drop < STOMP_BASE_HEIGHT:
+		r = lerpf(STOMP_MIN_RADIUS, STOMP_RADIUS, clampf((drop - STOMP_MIN_DROP) / (STOMP_BASE_HEIGHT - STOMP_MIN_DROP), 0.0, 1.0))
+	else:
+		r = lerpf(STOMP_RADIUS, STOMP_MAX_RADIUS, clampf((drop - STOMP_BASE_HEIGHT) / (STOMP_FULL_HEIGHT - STOMP_BASE_HEIGHT), 0.0, 1.0))
+	return r * GameRules.f("stomp_radius")
 
 
 static func teleport_range() -> float:

@@ -1057,7 +1057,7 @@ func _build_map() -> void:
 
 
 const CHERUB_PAD_SIDEWAYS := 3.0  # m/s a cherub at least drifts off a bouncy pad (first guess)
-const DASH_TRAIL := 4.5          # length of the sparkle trail others see behind a dash
+const DASH_TRAIL := 8.8          # length of the sparkle trail others see behind a dash
 const WORLD_LAYER := 1         # everything real you can see and hit
 const BOUNDS_LAYER := 2        # invisible map walls and ceiling
 var CEILING := 24.0
@@ -2712,8 +2712,42 @@ func _update_fps(delta: float) -> void:
 var _sound_check := 2.0
 
 
+# Host / practice: an angel mid-dash who runs into a demon punches it (Ted, Nov 28: "maybe you go with your
+# fist out, and do some damage to the demon if you manage to hit them with the dash"). Decided from where the
+# host sees the dasher go, for DASH_HIT_TIME after the dash starts; one punch a dash.
+var _dash_watch := []   # [[the angel, until when], ...]
+
+
+func _tick_dashes() -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for k in range(_dash_watch.size() - 1, -1, -1):
+		var user = _dash_watch[k][0]
+		if not is_instance_valid(user) or t > float(_dash_watch[k][1]) or state == State.ENDED or state == State.LOBBY or not is_authority():
+			_dash_watch.remove_at(k)
+			continue
+		var chest: Vector3 = user.global_position + Vector3.UP * 0.9
+		for d in demon_targets():
+			if d == user or not is_instance_valid(d) or not d.has_method("take_hit"):
+				continue
+			var mid: Vector3 = d.global_position + Vector3.UP * 0.5
+			if chest.distance_to(mid) > Skills.DASH_HIT_REACH:
+				continue
+			if d.take_hit(roundi(Skills.DASH_DAMAGE * GameRules.f("melee_damage")), user):
+				if user.has_method("confirm_hit"):
+					user.confirm_hit()
+				demon_hit_fx(mid)
+				var away := Vector3(mid.x - chest.x, 0.0, mid.z - chest.z)
+				away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
+				_affect_demon(d, ground_below(d.global_position + away * Skills.DASH_PUSH + Vector3.UP * 1.0, [d] + props + demon_targets()), 0.0, 0.0, "PUNCHED!")
+				print("[decider] flying dash punched a demon")
+			_dash_watch.remove_at(k)
+			break
+
+
 func _process(delta: float) -> void:
 	_update_fps(delta)
+	if not _dash_watch.is_empty():
+		_tick_dashes()
 	_sound_check -= delta
 	if _sound_check <= 0.0:
 		_sound_check = 2.0
@@ -2909,8 +2943,17 @@ func online_you_were_caught(pos: Vector3, by_name := "") -> void:
 	player.frozen = false
 	controls_label.text = _controls_text()
 	var who := ("%s got you!\n" % by_name) if by_name != "" else ""
+	if state == State.HIDING:
+		# (Ted, Nov 28: "if a demon uses an explosive and dies during the hiding phase, they become an angel
+		# that is immediately allowed to hunt. That needs to be stopped for sure!" They wait it out like every
+		# other angel: held still and blindfolded until the hunt starts. The host refuses their throws and
+		# skills until then anyway.)
+		player.frozen = true
+		blind_rect.visible = true
+		_toast("%sYou're an angel now.\nThe demons are still hiding: wait for the hunt to start." % who, 4.0)
+		return
 	# (Ted, Nov 28: the camera stays where you were caught for a few seconds, so you can see what happened)
-	if state == State.HUNTING or state == State.HIDING:
+	if state == State.HUNTING:
 		player.linger(view)
 	_toast("%sYou were caught and REDEEMED!\nNow you're an angel. Hunt your old friends!\n(Space: go on)" % who, 4.0)
 
@@ -3271,6 +3314,9 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			# The dash itself happens on the dasher's own screen; everyone gets the trail.
 			var start := user.global_position + Vector3.UP * 0.5
 			broadcast_fx("sparkle", [start, start + dir.normalized() * DASH_TRAIL])
+			_dash_watch.append([user, Time.get_ticks_msec() / 1000.0 + Skills.DASH_HIT_TIME])   # (a demon in the way gets punched)
+			if user.get("eid") != null:
+				broadcast_fx("act", [int(user.eid)])   # (everyone else sees the fist go out)
 			if net and user_key > 1:
 				net.grant_dash(user_key)   # they may move fast for a moment
 			print("[decider] flying dash")
@@ -4104,17 +4150,27 @@ func fx(kind: String, args: Array) -> void:
 			Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.6, Color(0.35, 0.05, 0.08, 0.8), 1.6)
 			Effects.smoke(_fx_parent(), args[0] + Vector3.UP * 0.4, Color(0.3, 0.06, 0.1), 1.0)
 		"stomp":
-			Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.2, Color(1.0, 1.0, 1.0, 0.75), Skills.stomp_radius() * 1.2)
-			for i in 10:   # a shockwave ring out to the edge of where it hurts
-				var a := TAU * i / 10.0
-				Effects.puff(_fx_parent(), args[0] + Vector3(cos(a), 0.3, sin(a)) * Skills.stomp_radius() * 0.8, Color(1.0, 0.97, 0.8, 0.6), 1.6)
-			Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.6, Color(1.0, 0.95, 0.7, 0.6), 2.0)
-			Effects.dust(_fx_parent(), args[0], Skills.stomp_radius() * 0.5, 24)
-			_blast_props(args[0], Skills.stomp_radius() * 1.2, 7.0)
-			_shake_near(args[0], 0.5, 18.0)
-			# a superhero landing (Sara, Nov 25: the timpani wasn't it): bigger drops land deeper and longer
-			var k := clampf((float(args[1]) if args.size() > 1 else 6.0) / 15.0, 0.0, 1.0)
-			_play_at(StompSounds.landing(k), args[0], 1.0, 3.0 + 2.0 * k)
+			var drop: float = float(args[1]) if args.size() > 1 else Skills.STOMP_BASE_HEIGHT
+			if drop < Skills.STOMP_MIN_DROP:
+				# too low to count (Ted, Nov 28: no hop-stomping): a scuff of dust and a dull thud
+				Effects.dust(_fx_parent(), args[0], 0.8, 8)
+				_play_at(StompSounds.landing(0.0), args[0], 1.25, -8.0)
+				if role == "angel" and is_instance_valid(player) and player.global_position.distance_to(args[0]) < 1.5 and state != State.ENDED:
+					_toast("Too low to stomp: come down %d m or more." % roundi(Skills.STOMP_MIN_DROP), 1.5)
+			else:
+				# the higher it came from, the wider the ring, the harder the shove and shake, the bigger the bang
+				var reach := Skills.stomp_radius(drop)
+				var k := clampf(drop / Skills.STOMP_FULL_HEIGHT, 0.0, 1.0)
+				Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.2, Color(1.0, 1.0, 1.0, 0.75), reach * 1.2)
+				for i in 10:   # a shockwave ring out to the edge of where it hurts
+					var a := TAU * i / 10.0
+					Effects.puff(_fx_parent(), args[0] + Vector3(cos(a), 0.3, sin(a)) * reach * 0.8, Color(1.0, 0.97, 0.8, 0.6), 1.6)
+				Effects.puff(_fx_parent(), args[0] + Vector3.UP * 0.6, Color(1.0, 0.95, 0.7, 0.6), 2.0)
+				Effects.dust(_fx_parent(), args[0], reach * 0.5, 24)
+				_blast_props(args[0], reach * 1.2, 5.0 + 5.0 * k)
+				_shake_near(args[0], 0.3 + 0.5 * k, 12.0 + 14.0 * k)
+				# a superhero landing (Sara, Nov 25: the timpani wasn't it): bigger drops land deeper and longer
+				_play_at(StompSounds.landing(k), args[0], 1.0, 1.0 + 5.0 * k)
 		"smite":
 			_smite_fx(args[0])
 		"word":
@@ -4132,6 +4188,12 @@ func fx(kind: String, args: Array) -> void:
 			_vortex_fx(args)
 		"glass":
 			_glass_fx(args[0])
+		"act":
+			# another player's dash: their body throws the punch on our screen too
+			var actor = net.remotes.get(int(args[0])) if net else null
+			if actor != null and is_instance_valid(actor) and actor.get("_visual") != null and is_instance_valid(actor._visual) \
+					and actor._visual.has_method("play_first"):
+				actor._visual.play_first(player.DASH_ANIMS, 0.6)
 		"vortex_caught":
 			var vc = _vortices.get(int(args[0]))
 			if vc != null and is_instance_valid(vc):

@@ -1526,6 +1526,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _key(ev: InputEventKey) -> void:
 	var k := ev.physical_keycode
+	if leave_asked():
+		if k == KEY_ESCAPE:
+			_leave_holder.visible = false   # (Esc again: keep building)
+		get_viewport().set_input_as_handled()
+		return
 	var ctrl := ev.ctrl_pressed or ev.meta_pressed
 	var handled := true
 	if ctrl:
@@ -1569,7 +1574,7 @@ func _key(ev: InputEventKey) -> void:
 					placing = ""
 					_say("", 0.0)
 				else:
-					select(-1)
+					ask_leave()   # (Ted, Nov 28: Esc asks whether to leave; it used to just deselect)
 			_: handled = false
 	if handled:
 		get_viewport().set_input_as_handled()
@@ -2133,6 +2138,78 @@ func test_play() -> void:
 	testing = true
 	main.role = test_role
 	main.test_map_from_editor(map.duplicate(true))
+
+
+# "Leave Creative?" (Ted, Nov 28: "hitting escape opens a do you want to close window, and then you can leave
+# or stop and save or whatever"). Esc with nothing to cancel opens it; Esc again, or Keep building, shuts it.
+var _leave_holder: Control
+var _leave_text: Label
+var _leave_buttons: VBoxContainer
+
+
+func leave_asked() -> bool:
+	return _leave_holder != null and _leave_holder.visible
+
+
+func ask_leave() -> void:
+	if _leave_holder == null:
+		_leave_holder = ColorRect.new()
+		(_leave_holder as ColorRect).color = Color(0, 0, 0, 0.45)
+		_leave_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_leave_holder.mouse_filter = Control.MOUSE_FILTER_STOP   # (nothing behind it can be clicked)
+		ui.add_child(_leave_holder)
+		var centre := CenterContainer.new()
+		centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_leave_holder.add_child(centre)
+		var panel := PanelContainer.new()
+		centre.add_child(panel)
+		var pad := MarginContainer.new()
+		for side in ["left", "right", "top", "bottom"]:
+			pad.add_theme_constant_override("margin_" + side, 18)
+		panel.add_child(pad)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 10)
+		pad.add_child(box)
+		_leave_text = Label.new()
+		_leave_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(_leave_text)
+		_leave_buttons = VBoxContainer.new()
+		_leave_buttons.add_theme_constant_override("separation", 6)
+		box.add_child(_leave_buttons)
+	for c in _leave_buttons.get_children():
+		c.free()
+	var shut := func(): _leave_holder.visible = false
+	if online and hosting:
+		_leave_text.text = "Finished building?\nEveryone goes back to the lobby, with this map ready to play."
+		_small_button(_leave_buttons, "Done building", func():
+			shut.call()
+			main.net.build_end())
+		_small_button(_leave_buttons, "Save, and keep building", func():
+			shut.call()
+			save())
+	elif online:
+		_leave_text.text = "Leave the game?\n(Save a copy first if you want one.)"
+		_small_button(_leave_buttons, "Save a copy, then leave", func():
+			shut.call()
+			if save():
+				main.leave_online_building())
+		_small_button(_leave_buttons, "Leave", func():
+			shut.call()
+			main.leave_online_building())
+	else:
+		_leave_text.text = "Leave Creative?" + ("\nYou have unsaved changes." if dirty else "")
+		_small_button(_leave_buttons, "Save and leave", func():
+			shut.call()
+			if save():
+				main.leave_editor())
+		_small_button(_leave_buttons, "Leave without saving" if dirty else "Leave", func():
+			shut.call()
+			main.leave_editor())
+		_small_button(_leave_buttons, "Save, and keep building", func():
+			shut.call()
+			save())
+	_small_button(_leave_buttons, "Keep building  (Esc)", shut)
+	_leave_holder.visible = true
 
 
 func _try_exit() -> void:

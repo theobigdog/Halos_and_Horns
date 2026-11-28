@@ -821,6 +821,21 @@ func _run() -> void:
 			and S28Refined.has("halloween/lantern_standing"), "the graveyard's stones and props are the KayKit models again; the lanterns and posts stay hand-built")
 	check(HollowBuildings.size("curb").is_equal_approx(Vector3(2.0, 0.45, 0.45)), "a curb is the road pieces' own kerb: 0.45 m wide and tall (%s)" % HollowBuildings.size("curb"))
 	check(MapData.MAX_GRID >= 1600 and MapData.MAX_REPEAT >= 200, "floors pull out further (%d in a row, %d in a floor)" % [MapData.MAX_REPEAT, MapData.MAX_GRID])
+	# Esc in Creative asks before leaving (Ted, Nov 28)
+	ed.placing = ""
+	var esc_key := InputEventKey.new()
+	esc_key.physical_keycode = KEY_ESCAPE
+	esc_key.keycode = KEY_ESCAPE
+	esc_key.pressed = true
+	ed._key(esc_key)
+	check(ed.leave_asked() and ed._leave_buttons.get_child_count() >= 3, "Esc in Creative asks whether to leave (save and leave, leave, keep building)")
+	var del_key := InputEventKey.new()
+	del_key.physical_keycode = KEY_DELETE
+	del_key.pressed = true
+	var pieces_then: int = ed.map["pieces"].size()
+	ed._key(del_key)
+	ed._key(esc_key)
+	check(not ed.leave_asked() and ed.map["pieces"].size() == pieces_then and ed.ui.visible, "...Esc again keeps building, and no other key gets through while it asks")
 	# ---- Sara's notes "Claude #42953" and her tree pictures (Nov 28) ----
 	# selecting several pieces and resizing them together
 	var n42_a: int = ed.place("model:dungeon/wall", Vector3(40, 0, 40))

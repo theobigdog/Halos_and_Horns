@@ -92,8 +92,8 @@ var tuning := {
 	"coyote_time": 0.1,      # seconds after running off a ledge you can still jump
 	"jump_buffer": 0.12,     # press jump this early before landing and it still counts
 	# Flying Dash (see _dash_step and _update_dash_momentum)
-	"dash_speed": 18.0,        # m/s during the burst
-	"dash_time": 0.25,         # seconds the burst lasts (speed x time = distance)
+	"dash_speed": 22.0,        # m/s during the burst (Ted, Nov 28: "a little weak": it was 18 for 0.25 s, 4.5 m)
+	"dash_time": 0.4,          # seconds the burst lasts (speed x time = distance: 8.8 m)
 	"dash_carry": 0.75,        # share of the burst speed you keep as momentum afterwards
 	"dash_ground_drag": 9.0,   # m/s of momentum lost per second on the ground
 	"dash_air_drag": 2.0,      # ...and in the air
@@ -146,6 +146,10 @@ var _was_on_floor := true
 var _fall_speed := 0.0
 var _dash_time := 0.0          # seconds left of the dash burst
 var _dash_dir := Vector3.ZERO  # where the burst is going (any direction, up and down too)
+var _dash_grab := 0.0          # seconds left in which a dash into a wall grabs its top edge from further down
+const DASH_GRAB_TIME := 1.1
+const DASH_LEDGE_REACH := 2.2  # ...this far above your head (an ordinary grab: LEDGE_REACH)
+const DASH_ANIMS := ["Unarmed_Melee_Attack_Punch_A", "Unarmed_Melee_Attack_Punch_B", "1H_Melee_Attack_Stab", "Throw"]
 var _momentum := Vector2.ZERO  # sideways speed left over from a dash, on top of walking
 var _momentum_ref := 0.0       # how much momentum the dash gave us (turn costs are a share of this)
 var _steer_local := Vector2.ZERO   # last direction steered, relative to where we face
@@ -625,7 +629,8 @@ func _physics_process(delta: float) -> void:
 		_on_ice = not under.is_empty() and under["collider"] is Node and (under["collider"] as Node).is_in_group("ice")
 	_check_bumps(before_slide)
 	_slide_off_heads()
-	if role == "angel" and not is_on_floor() and is_on_wall() and input_dir != Vector2.ZERO and not frozen:
+	_dash_grab = maxf(_dash_grab - delta, 0.0)
+	if role == "angel" and not is_on_floor() and is_on_wall() and (input_dir != Vector2.ZERO or _dash_grab > 0.0) and not frozen:
 		_try_ledge_grab()
 	current = Vector2(velocity.x, velocity.z)
 	if _momentum != Vector2.ZERO and is_on_wall():
@@ -896,6 +901,7 @@ func pull_to(target: Vector3, seconds := 1.0) -> void:
 const LEDGE_REACH := 0.55       # how far above your head your hands reach
 const MANTLE_TIME := 0.35
 var _mantle_time := 0.0
+var _mantle_total := MANTLE_TIME
 var _mantle_from := Vector3.ZERO
 var _mantle_to := Vector3.ZERO
 
@@ -907,14 +913,22 @@ func _try_ledge_grab() -> void:
 		return
 	wall_n = wall_n.normalized()
 	var push := move_basis() * Vector3(_move_dir.x, 0.0, _move_dir.y)
-	if push.normalized().dot(-wall_n) < 0.4:
+	var reach := LEDGE_REACH
+	if _dash_grab > 0.0:
+		# (Ted, Nov 28: "I would like to be able to dash to the top of buildings, even if it requires a little
+		# good placement and pulling yourself the rest of the way up". A dash that ends against a wall catches
+		# a roof edge from much further down, and needs no keys held: it was going that way already.)
+		reach = DASH_LEDGE_REACH
+		if push.length() < 0.1:
+			push = Vector3(_dash_dir.x, 0.0, _dash_dir.z)
+	if push.length() < 0.1 or push.normalized().dot(-wall_n) < 0.4:
 		return   # not pushing toward the wall
 	var feet := global_position
 	var h := Bodies.height_for(role)
 	var space := get_world_3d().direct_space_state
 	# Feel for the top of the wall, just past its face, from hand height down to the waist.
 	var over := feet - wall_n * 0.45
-	var q := PhysicsRayQueryParameters3D.create(over + Vector3.UP * (h + LEDGE_REACH), over + Vector3.UP * (h * 0.45), 1)
+	var q := PhysicsRayQueryParameters3D.create(over + Vector3.UP * (h + reach), over + Vector3.UP * (h * 0.45), 1)
 	q.exclude = [get_rid()]
 	var top := space.intersect_ray(q)
 	if top.is_empty() or top["normal"].y < 0.7:
@@ -928,15 +942,17 @@ func _try_ledge_grab() -> void:
 	if not space.intersect_ray(room).is_empty():
 		return
 	clear_dash()
+	_dash_grab = 0.0
 	_mantle_from = feet
 	_mantle_to = land + Vector3.UP * 0.05 - wall_n * 0.15
-	_mantle_time = MANTLE_TIME
+	_mantle_total = MANTLE_TIME * clampf((land.y - feet.y) / 1.3, 1.0, 2.4)   # (a long pull-up takes longer)
+	_mantle_time = _mantle_total
 	velocity = Vector3.ZERO
 
 
 func _mantle_step(delta: float) -> void:
 	_mantle_time -= delta
-	var t := 1.0 - clampf(_mantle_time / MANTLE_TIME, 0.0, 1.0)
+	var t := 1.0 - clampf(_mantle_time / _mantle_total, 0.0, 1.0)
 	# Up first, then over the edge.
 	var up := clampf(t / 0.65, 0.0, 1.0)
 	var over := clampf((t - 0.45) / 0.55, 0.0, 1.0)
@@ -1037,6 +1053,9 @@ func use_skill(slot: int) -> bool:
 			var want := aim * Vector3(_move_dir.x, 0.0, _move_dir.y)
 			_dash_dir = want.normalized() if want.length() > 0.1 else dir
 			_dash_time = tuning["dash_time"]
+			_dash_grab = DASH_GRAB_TIME
+			if _rig:
+				_rig.play_first(DASH_ANIMS, tuning["dash_time"] + 0.2)   # (fist out)
 			_momentum = Vector2.ZERO
 			_leaping = false
 			_fall_speed = 0.0

@@ -52,6 +52,14 @@ func _play(name: String, blend := 0.2) -> void:
 
 
 # A one-off: "Throw", "Cheer", "Hit_A", "Spellcast_Shoot"...
+# The first of these it knows (packs name their punches differently).
+func play_first(names: Array, seconds := 0.7) -> void:
+	for n in names:
+		if anim != null and anim.has_animation(n):
+			play_action(n, seconds)
+			return
+
+
 func play_action(name: String, seconds := 0.7) -> void:
 	if anim == null or not anim.has_animation(name):
 		return
