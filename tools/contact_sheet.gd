@@ -12,6 +12,7 @@
 #   --page=N --per=24 --cols=6   which 24 of them, six to a row
 #   --plain                      the KayKit models as they come (no rounding: model_smooth.gd)
 #   --kaykit                     the KayKit models in place of the hand-built ones that replaced them
+#   --kitchen                    the rebuilt kitchen set (refined_kitchen.gd), which the game keeps off for now
 #   --press=N                    press E on every animated prop N times first, and let it play
 #   --real                       real sizes, not scaled to fit
 #   --height=0.3                 look from lower down (0.8: from well above, the usual)
@@ -107,6 +108,8 @@ func _go() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	if args.has("kaykit"):   # the KayKit models the hand-built ones replaced
 		Refined.disabled = true
+	if args.has("kitchen"):   # the rebuilt kitchen set (not switched on in the game yet)
+		Refined.kitchen().live = true
 	if args.has("plain"):
 		Models.smooth_on = false
 	var ids := _pick(str(args.get("set", "props:classic")))

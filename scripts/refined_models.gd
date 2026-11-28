@@ -43,6 +43,13 @@ static func _furniture() -> GDScript:
 
 
 static var _vehicles: GDScript
+static var _kitchen_script: GDScript
+
+
+static func kitchen() -> GDScript:
+	if _kitchen_script == null:
+		_kitchen_script = load("res://scripts/refined_kitchen.gd")
+	return _kitchen_script
 
 
 static func _script_for(id: String) -> GDScript:
@@ -52,6 +59,9 @@ static func _script_for(id: String) -> GDScript:
 		return _vehicles if _vehicles.BUILDERS.has(id) else null
 	if BUILDERS.has(id):
 		return load("res://scripts/refined_models.gd")
+	if id.begins_with("restaurant/"):
+		# (the kitchen set, rebuilt Nov 28: only once it has been switched on. refined_kitchen.gd `live`)
+		return kitchen() if kitchen().live and kitchen().BUILDERS.has(id) else null
 	if id.begins_with("furniture/") and _furniture().BUILDERS.has(id):
 		return _furniture()
 	if (id.begins_with("halloween/") or id.begins_with("medieval/")) and _tree_script().BUILDERS.has(id):

@@ -208,6 +208,23 @@ func _named_parts() -> bool:
 			_p["seat"] = take.call("Seat*")
 		"recline":
 			pass
+		# the rebuilt kitchen set (refined_kitchen.gd): plates in the rack, things on the prep table, dirty dishes
+		"hop":
+			var plates: Array = take.call("Plate*")
+			if plates.is_empty():
+				return false
+			_p["parts"] = plates
+		"disarray", "spill":
+			var items: Array = take.call("Item*")
+			if items.is_empty():
+				return false
+			_p["parts"] = items
+			_p["boxes"] = items.map(func(mi): return mi.get_meta("box"))
+		"dirty":
+			var dishes: Array = take.call("Dish*")
+			if dishes.is_empty():
+				return false
+			_p["parts"] = dishes
 		"lamp":
 			var shade: Array = take.call("LampShade")
 			var bulb: Array = take.call("LampBulb")
@@ -253,6 +270,8 @@ func _named_parts() -> bool:
 
 func _hand_built() -> Array:
 	if Refined.has(id):
+		if id.begins_with("restaurant/"):
+			return []   # (the rebuilt kitchen set is cut into islands like the KayKit one: refined_kitchen.gd)
 		return [id]   # (rebuilt in code: its flames are marked, refined_models.gd)
 	return ["lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
 			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]
@@ -277,6 +296,8 @@ func _mats(mi: MeshInstance3D) -> Array:
 	var out := []
 	for si in mi.mesh.get_surface_count():
 		var m := mi.get_surface_override_material(si)
+		if mi.material_override != null:
+			m = mi.material_override   # (models built in code wear one material over the whole mesh)
 		out.append(m if m != null else mi.mesh.surface_get_material(si))
 	return out
 

@@ -67,7 +67,7 @@ static func _build() -> Dictionary:
 	t["restaurant/food_dinner"] = {"kind": "bite", "r": 0.12}
 	t["restaurant/food_ingredient_ham_cooked"] = {"kind": "bite", "r": 0.16}
 	t["restaurant/food_ingredient_ham_trash"] = {"kind": "bite", "r": 0.16, "dull": true, "gag": true}
-	t["restaurant/table_round_A_decorated"] = {"kind": "bite", "r": 0.13, "min_y": 0.83, "max_h": 0.35}
+	t["restaurant/table_round_A_decorated"] = {"kind": "bite", "r": 0.13, "min_y": 0.765, "max_h": 0.35}   # (above the table top: 0.75)
 	t["dungeon/plate_food_A"] = {"kind": "bite", "r": 0.13}
 	t["restaurant/dishrack_plates"] = {"kind": "hop", "pick": [Color("d3dadd")]}
 	t["dungeon/plate_stack"] = {"kind": "hop"}
@@ -230,6 +230,8 @@ static func _surface_islands(mesh: ArrayMesh, si: int, xf: Transform3D, path: No
 	var arr := mesh.surface_get_arrays(si)
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var uvs = arr[Mesh.ARRAY_TEX_UV]
+	# (models built in code have no texture: their colours are painted on the corners)
+	var vcols = arr[Mesh.ARRAY_COLOR] if img == null else null
 	var idx = arr[Mesh.ARRAY_INDEX]
 	var n: int = idx.size() if idx != null else verts.size()
 	var vi := func(k: int) -> int: return idx[k] if idx != null else k
@@ -268,6 +270,9 @@ static func _surface_islands(mesh: ArrayMesh, si: int, xf: Transform3D, path: No
 		if img != null and uvs != null:
 			var uv: Vector2 = (uvs[vi.call(t * 3)] + uvs[vi.call(t * 3 + 1)] + uvs[vi.call(t * 3 + 2)]) / 3.0
 			d["csum"] += _texel(img, uv)
+		elif vcols != null and vcols.size() == verts.size():
+			var vc: Color = (vcols[vi.call(t * 3)] + vcols[vi.call(t * 3 + 1)] + vcols[vi.call(t * 3 + 2)]) / 3.0
+			d["csum"] += Color(vc.r, vc.g, vc.b, 1.0)
 	var out := []
 	for d in by_root.values():
 		d["col"] = (d["csum"] / float(d["tris"].size())) if d["csum"].a > 0.0 else Color(0.5, 0.5, 0.5)
@@ -306,6 +311,10 @@ static func triangles(holder: Node3D, isl: Dictionary) -> Array:
 		var col := Color(0.5, 0.5, 0.5)
 		if img != null and uvs != null:
 			col = _texel(img, (uvs[k[0]] + uvs[k[1]] + uvs[k[2]]) / 3.0)
+		elif img == null and arr[Mesh.ARRAY_COLOR] != null and arr[Mesh.ARRAY_COLOR].size() == verts.size():
+			var pc: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			col = (pc[k[0]] + pc[k[1]] + pc[k[2]]) / 3.0
+			col.a = 1.0
 		out.append({"t": t, "c": c, "col": col, "v": [xf * verts[k[0]], xf * verts[k[1]], xf * verts[k[2]]]})
 	return out
 
