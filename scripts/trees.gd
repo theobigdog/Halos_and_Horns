@@ -92,7 +92,7 @@ static func make(kind: String, look: int) -> Node3D:
 	if not thin:
 		var cl := MeshInstance3D.new()
 		cl.mesh = _clumps(kind, look, spots)
-		cl.material_override = ClassicProps._vmat("plant", 0.9)
+		cl.material_override = _clump_mat()
 		root.add_child(cl)
 	# Leafy shoots rooted in the clumps (Nov 28: single leaves were a fuzz floating off them). Late autumn has
 	# no clumps to root them in, so what leaves are left hang in bunches at the ends of the branches. Winter
@@ -327,6 +327,86 @@ static func _birch_bark() -> ShaderMaterial:
 		m.shader = sh
 		_cache["birch_bark"] = m
 	return _cache["birch_bark"]
+
+
+# What the mass inside a crown is made of (Ted, Nov 29: "the tree bodies, under the leaves, are just bulbous
+# blobs"). It was a smooth dark lump. Its surface is drawn as leaves now: two layers of pointed leaves, each
+# its own shade and lie, a pale midrib down each, and the gaps between them cut right out, so you see through
+# to the far side of the crown and the branches in it. Every leaf tilts the light its own way, which is what
+# stops it shading like a ball. Its colour is the clump's own (the season's), from the mesh.
+const CLUMP_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+varying vec3 lp;
+varying vec3 ln;
+
+float h21(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+void vertex() {
+	lp = VERTEX;
+	ln = NORMAL;
+}
+
+void fragment() {
+	vec3 an = abs(ln);
+	vec2 p = (an.y > an.x && an.y > an.z) ? lp.xz : (an.x > an.z ? lp.zy : lp.xy);
+	float top = -1.0;      // the leaf on top here (by its own number), -1: a gap
+	float shade = 1.0;
+	float rib = 0.0;
+	vec2 lie = vec2(0.0);
+	for (int layer = 0; layer < 2; layer++) {
+		vec2 q = p * (layer == 0 ? 5.6 : 7.9) + float(layer) * 17.3;
+		vec2 id = floor(q);
+		for (int y = -1; y <= 1; y++) {
+			for (int x = -1; x <= 1; x++) {
+				vec2 g = id + vec2(float(x), float(y));
+				float hh = h21(g + float(layer) * 5.0);
+				vec2 c = g + vec2(h21(g + 3.1), h21(g + 7.7));
+				float a = h21(g + 11.3) * 6.28318;
+				vec2 d = q - c;
+				vec2 r = vec2(d.x * cos(a) + d.y * sin(a), -d.x * sin(a) + d.y * cos(a));
+				float along = r.x / 0.66;
+				if (abs(along) < 1.0) {
+					float w = 0.3 * (1.0 - along * along) * (1.0 - 0.25 * along);
+					float rank = hh + (layer == 0 ? 1.0 : 0.0);
+					if (abs(r.y) < w && rank > top) {
+						top = rank;
+						shade = (0.62 + 0.6 * hh) * (layer == 0 ? 1.0 : 0.62) * (0.85 + 0.15 * (1.0 - abs(r.y) / w));
+						rib = 1.0 - smoothstep(0.012, 0.03, abs(r.y));
+						lie = vec2(cos(a), sin(a)) * (h21(g + 19.0) - 0.5) + vec2(-sin(a), cos(a)) * sign(r.y) * 0.25;
+					}
+				}
+			}
+		}
+	}
+	if (top < 0.0) {
+		discard;
+	}
+	vec3 col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * 1.5 * shade;   // (the mesh can carry a channel just under 0)
+	col = mix(col, col * 1.5 + 0.01, rib * 0.5);
+	if (!FRONT_FACING) {
+		col *= 0.45;
+	}
+	ALBEDO = col;
+	ROUGHNESS = 0.75;
+	SPECULAR = 0.25;
+	NORMAL = normalize(NORMAL + vec3(lie, 0.0) * 0.9);   // (no tangents on this mesh: tilted in view space)
+}
+"""
+
+
+static func _clump_mat() -> ShaderMaterial:
+	if not _cache.has("clump_mat"):
+		var sh := Shader.new()
+		sh.code = CLUMP_SHADER
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		_cache["clump_mat"] = sm
+	return _cache["clump_mat"]
 
 
 static func _clumps(kind: String, look: int, spots: Array) -> ArrayMesh:
