@@ -94,7 +94,7 @@ func _go() -> void:
 	floor_mi.material_override = fm
 	floor_mi.position.y = -0.005
 	root.add_child(floor_mi)
-	var den := HollowBuildings.make("den", int(args.get("look", "0")))
+	var den := HollowBuildings.make(str(args.get("kind", "den")), int(args.get("look", "0")))
 	root.add_child(den)
 	print("den size %s, %d triangles, %d shapes, %d children" % [HollowBuildings.size("den"), _tris(den),
 			den.find_children("*", "CollisionShape3D", true, false).size(), den.get_child_count()])

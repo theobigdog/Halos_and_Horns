@@ -816,7 +816,23 @@ func _run() -> void:
 	var s28_den: Node3D = HollowBuildings.make("den", 0)
 	check(s28_den.find_children("*", "CollisionShape3D", true, false).size() > 20 and s28_den.find_child("Glow", true, false) is OmniLight3D,
 			"the demon den is solid, with a doorway, and its ember pit glows")
+	# (Nov 29, v0.9.0: the iron maiden in its corner, lit; the chapel's tower, with the bell in it and a cross on top)
+	var n29_shapes := 0
+	for cs in s28_den.find_children("*", "CollisionShape3D", true, false):
+		if ((cs as CollisionShape3D).position - (load("res://scripts/demon_den.gd").MAIDEN + Vector3(0, 1.15, 0))).length() < 0.01:
+			n29_shapes += 1
+	check(n29_shapes == 1 and s28_den.find_child("MaidenGlow", true, false) is OmniLight3D, "the den has its iron maiden: solid, and lit")
 	s28_den.free()
+	var n29_chapel: Node3D = HollowBuildings.make("chapel", 0)
+	var n29_bell: Node3D = n29_chapel.get_node("Bell")
+	check(HollowBuildings.size("chapel").y > 13.0 and n29_bell.position.y > 10.5 and n29_bell.position.z > 5.5,
+			"the chapel has a bell tower up its front, the bell in it (%.1f m up; the chapel is %.1f m to the top of its cross)" % [n29_bell.position.y, HollowBuildings.size("chapel").y])
+	n29_chapel.free()
+	var N29Vehicles = load("res://scripts/vehicles.gd")
+	var n29_plates := {}
+	for n29_id: String in N29Vehicles.BUILDERS:
+		n29_plates[N29Vehicles.PLATES.get(n29_id, "")] = true
+	check(n29_plates.size() == N29Vehicles.BUILDERS.size() and not n29_plates.has(""), "every vehicle has a number plate of its own (%d)" % n29_plates.size())
 	check(not S28Refined.has("halloween/gravestone") and not S28Refined.has("halloween/bench") and S28Refined.has("halloween/post_lantern")
 			and S28Refined.has("halloween/lantern_standing"), "the graveyard's stones and props are the KayKit models again; the lanterns and posts stay hand-built")
 	check(HollowBuildings.size("curb").is_equal_approx(Vector3(2.0, 0.45, 0.45)), "a curb is the road pieces' own kerb: 0.45 m wide and tall (%s)" % HollowBuildings.size("curb"))

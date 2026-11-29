@@ -163,33 +163,51 @@ static func from_pieces(pieces: Array) -> Array:
 	return out
 
 
+# How much further than a person a body of this collision shape reaches sideways (0 for anything slim).
+static func wider(shape: Shape3D) -> float:
+	var reach := 0.3
+	if shape is BoxShape3D:
+		var sz: Vector3 = (shape as BoxShape3D).size
+		reach = 0.5 * Vector2(sz.x, sz.z).length()
+	elif shape is CylinderShape3D:
+		reach = (shape as CylinderShape3D).radius
+	elif shape is CapsuleShape3D:
+		reach = (shape as CapsuleShape3D).radius
+	elif shape is SphereShape3D:
+		reach = (shape as SphereShape3D).radius
+	return clampf(reach - 0.3, 0.0, 1.5)
+
+
 # Is a body standing at `feet`, `height` tall, in the mouth of this portal? Returns which side of it the body is
 # on (+1 its front, -1 its back), or 0 if it isn't in it.
-static func side_in(portal: Dictionary, feet: Vector3, height: float) -> int:
+# `wide`: how much fatter the body is than a person (see wider()). A portal set on a wall is only as near as a
+# body's own girth lets its middle come: a barrel's middle stays 45 cm off a wall, further than DEPTH, so the
+# chapel's portal never took a barrel (Sara, Nov 29).
+static func side_in(portal: Dictionary, feet: Vector3, height: float, wide := 0.0) -> int:
 	var inv: Transform3D = (portal["xf"] as Transform3D).affine_inverse()
 	var best := 0
 	var nearest := INF
 	for k in 3:
 		var local := inv * (feet + Vector3.UP * (0.1 + (height - 0.1) * k * 0.5))
-		if Vector2(local.x, local.y).length() <= float(portal["r"]) and absf(local.z) < DEPTH and absf(local.z) < nearest:
+		if Vector2(local.x, local.y).length() <= float(portal["r"]) + wide and absf(local.z) < DEPTH + wide and absf(local.z) < nearest:
 			nearest = absf(local.z)
 			best = 1 if local.z >= 0.0 else -1
 	return best
 
 
 # Clear of it (so it will take you again)?
-static func clear_of(portal: Dictionary, feet: Vector3, height: float) -> bool:
+static func clear_of(portal: Dictionary, feet: Vector3, height: float, wide := 0.0) -> bool:
 	var inv: Transform3D = (portal["xf"] as Transform3D).affine_inverse()
 	for k in 3:
 		var local := inv * (feet + Vector3.UP * (0.1 + (height - 0.1) * k * 0.5))
-		if Vector2(local.x, local.y).length() <= float(portal["r"]) + 0.3 and absf(local.z) < DEPTH + 0.35:
+		if Vector2(local.x, local.y).length() <= float(portal["r"]) + 0.3 + wide and absf(local.z) < DEPTH + 0.35 + wide:
 			return false
 	return true
 
 
 # Going in through `from` on this side, where and how you come out of `to`:
 # {feet: Vector3, velocity: Vector3, facing: Vector3 (which way you now look, flat; ZERO: keep it)}.
-static func through(from: Dictionary, to: Dictionary, side: int, height: float, velocity: Vector3, facing: Vector3) -> Dictionary:
+static func through(from: Dictionary, to: Dictionary, side: int, height: float, velocity: Vector3, facing: Vector3, wide := 0.0) -> Dictionary:
 	var a: Basis = (from["xf"] as Transform3D).basis.orthonormalized()
 	var b: Basis = (to["xf"] as Transform3D).basis.orthonormalized()
 	# (turned half round the portal's own upright: in through a front, out of a front)
@@ -202,7 +220,7 @@ static func through(from: Dictionary, to: Dictionary, side: int, height: float, 
 	if along < PUSH:
 		v += out_dir * (PUSH - along)
 	# far enough out that no part of you is still in the disc's reach, whichever way it faces
-	var centre: Vector3 = (to["xf"] as Transform3D).origin + out_dir * (DEPTH + 0.4 + height * 0.5 * absf(out_dir.y) + 0.35 * (1.0 - absf(out_dir.y)))
+	var centre: Vector3 = (to["xf"] as Transform3D).origin + out_dir * (DEPTH + 0.4 + wide + height * 0.5 * absf(out_dir.y) + 0.35 * (1.0 - absf(out_dir.y)))
 	var f: Vector3 = turn.call(facing)
 	f.y = 0.0
 	return {"feet": centre - Vector3.UP * height * 0.5, "velocity": v, "facing": f.normalized() if f.length() > 0.2 else Vector3.ZERO}

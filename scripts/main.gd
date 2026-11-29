@@ -2896,7 +2896,8 @@ func _tick_portals() -> void:
 	var feet := player.global_position
 	var h: float = player._form_height
 	var t := Time.get_ticks_msec() / 1000.0
-	if _portal_block >= 0 and (_portal_block >= PORTALS.size() or Portal.clear_of(PORTALS[_portal_block], feet, h)):
+	var wide := Portal.wider(player.shape_node.shape)   # (a fat prop can't get its middle as near a wall as a person can)
+	if _portal_block >= 0 and (_portal_block >= PORTALS.size() or Portal.clear_of(PORTALS[_portal_block], feet, h, wide)):
 		_portal_block = -1
 	if t < _portal_ready:
 		return
@@ -2904,11 +2905,11 @@ func _tick_portals() -> void:
 		var gate: Dictionary = PORTALS[i]
 		if int(gate["to"]) < 0 or i == _portal_block:
 			continue
-		var side := Portal.side_in(gate, feet, h)
+		var side := Portal.side_in(gate, feet, h, wide)
 		if side == 0:
 			continue
 		var to := int(gate["to"])
-		var out := Portal.through(gate, PORTALS[to], side, h, player.velocity, -player.global_transform.basis.z)
+		var out := Portal.through(gate, PORTALS[to], side, h, player.velocity, -player.global_transform.basis.z, wide)
 		player.clear_dash()
 		player.global_position = out["feet"]
 		player.velocity = out["velocity"]

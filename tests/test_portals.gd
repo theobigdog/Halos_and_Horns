@@ -65,6 +65,15 @@ func _run() -> void:
 	check(Portal.side_in(pair[0], Vector3(0.3, 0.6, 0.1), 1.0) == 1 and Portal.side_in(pair[0], Vector3(0.3, 0.6, -0.1), 1.0) == -1
 			and Portal.side_in(pair[0], Vector3(2.0, 0.6, 0.0), 1.0) == 0 and Portal.side_in(pair[0], Vector3(0.0, 0.6, 1.0), 1.0) == 0,
 			"you are in a portal only inside its ring and at its face, from either side")
+	# (Sara, Nov 29: a barrel couldn't go back through a portal set on the chapel's wall. Its middle can't get
+	# nearer a wall than its own 45 cm, and a portal only reached 38.)
+	var barrel := CylinderShape3D.new()
+	barrel.radius = 0.45
+	var fat := Portal.wider(barrel)
+	check(Portal.side_in(pair[0], Vector3(0.3, 0.6, 0.46), 1.0) == 0 and Portal.side_in(pair[0], Vector3(0.3, 0.6, 0.46), 1.0, fat) == 1
+			and Portal.wider(CapsuleShape3D.new()) < 0.25 and not Portal.clear_of(pair[1], (Portal.through(pair[0], pair[1], 1, 1.0, Vector3.ZERO, Vector3.FORWARD, fat)["feet"] as Vector3) - Vector3(0.5, 0, 0), 1.0, fat)
+			and Portal.clear_of(pair[1], Portal.through(pair[0], pair[1], 1, 1.0, Vector3.ZERO, Vector3.FORWARD, fat)["feet"], 1.0, fat),
+			"a barrel standing against a portal on a wall is in it too (its girth counts: %.2f m), and comes out clear of the other" % fat)
 	check(Portal.jump_ok(pair, Vector3(0, 0.1, 0.5), Vector3(20.8, 0.1, 0)) and not Portal.jump_ok(pair, Vector3(0, 0.1, 9.0), Vector3(20.8, 0.1, 0))
 			and not Portal.jump_ok(pair, Vector3(0, 0.1, 0.5), Vector3(20.8, 0.1, 9.0)), "the host passes a jump from beside a portal to beside its exit, and no other")
 
