@@ -268,12 +268,42 @@ static func _tnt(root: Node3D) -> void:
 		lbl.position = side[0]
 		lbl.rotation.y = side[1]
 		root.add_child(lbl)
-	# sticks poking out of the open top, one with the fuse
-	_dynamite(root, Vector3(0.0, 0.2, 0.0), false)
+		var warn := Label3D.new()
+		warn.text = "DANGER  \u2022  HIGH EXPLOSIVE"
+		warn.font_size = 40
+		warn.pixel_size = 0.0011
+		warn.modulate = Color(0.1, 0.08, 0.06)
+		warn.outline_size = 0
+		warn.double_sided = false
+		warn.shaded = true
+		warn.position = side[0] + Vector3(0.0, -0.118, 0.0)
+		warn.rotation.y = side[1]
+		root.add_child(warn)
+	# (Ted, Nov 29: the crate "probably shouldn't have that dynamite" poking out of it: that is the dynamite
+	# bundle's look. A nailed-down lid instead, stencilled with a warning, the fuse coming out through a knot hole.)
+	for x in [-0.262, 0.0, 0.262]:
+		_add(root, _box(Vector3(0.255, 0.03, 0.6)), wood, Vector3(x, 0.527, 0.0))
+	for z in [-0.215, 0.215]:
+		_add(root, _box(Vector3(0.8, 0.02, 0.07)), dark, Vector3(0.0, 0.553, z))
+		for x in [-0.262, 0.0, 0.262]:   # nail heads
+			_add(root, _cyl(0.008, 0.008, 0.004, 6), _mat(Color(0.2, 0.2, 0.22), "metal"), Vector3(x, 0.565, z))
+	var top := Label3D.new()
+	top.text = "DANGER\nEXPLOSIVES\nKEEP FROM FIRE"
+	top.font_size = 56
+	top.pixel_size = 0.0013
+	top.line_spacing = -6.0
+	top.modulate = Color(0.62, 0.06, 0.04)
+	top.outline_size = 0
+	top.double_sided = false
+	top.shaded = true
+	top.position = Vector3(-0.08, 0.5435, 0.0)
+	top.rotation.x = -PI * 0.5
+	root.add_child(top)
+	_add(root, _cyl(0.022, 0.022, 0.004, 10), _mat(Color(0.08, 0.06, 0.05), "wood"), Vector3(0.27, 0.5435, 0.02))   # the knot hole
 	var pts := []
 	for k in 9:
 		var u := k / 8.0
-		pts.append(Vector3(0.12 + 0.12 * u, 0.6 + 0.05 * sin(u * 6.0), 0.05 * cos(u * 6.0)))
+		pts.append(Vector3(0.27 + 0.07 * sin(u * 5.0) * u, 0.545 + 0.075 * u, 0.02 + 0.07 * (1.0 - cos(u * 5.0)) * u))
 	_fuse_line(root, pts)
 
 

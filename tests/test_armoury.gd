@@ -126,6 +126,45 @@ func _run() -> void:
 	for r: String in rockets:
 		patterns[Armoury.ROCKETS[r]["pattern"]] = true
 	check(patterns.size() == rockets.size(), "...no two the same pattern (%d)" % patterns.size())
+	# ---- the second pass: the showstopper's sparkle, the new weapons, the materials ----
+	check(MapFx.PATTERNS.size() >= 13 and int(Armoury.ROCKETS["rocket_sparkler"]["pattern"]) == MapFx.PATTERNS.find("crossette"), "the showstopper bursts as a crossette, a pattern of its own")
+	var sparkly := true
+	var no_particles := true
+	for _copy in 2:   # (a real one and a disguise are both made this way: they must match)
+		var sv: Node3D = PropLib.make_visual("rocket_sparkler")
+		root.add_child(sv)
+		var sp := sv.find_child("Sparkle", true, false)
+		if not (sp is MultiMeshInstance3D and (sp as MultiMeshInstance3D).multimesh.instance_count >= 10 and (sp as MultiMeshInstance3D).material_override is ShaderMaterial):
+			sparkly = false
+		if not sv.find_children("*", "CPUParticles3D", true, false).is_empty() or not sv.find_children("*", "GPUParticles3D", true, false).is_empty():
+			no_particles = false
+		sv.free()
+	check(sparkly, "the showstopper rocket sparkles (one shader-moved MultiMesh on the prop itself, on every copy)")
+	check(no_particles, "...with no particle system in it")
+	var plain: Node3D = PropLib.make_visual("rocket_classic")
+	check(plain.find_child("Sparkle", true, false) == null, "...and it is the only rocket that does")
+	plain.free()
+	check(["weapon_flail_triple", "weapon_angel_sword", "weapon_angel_spear", "weapon_pitchfork"].all(func(nm): return PropLib.TYPES.has(nm) and PropLib.category(nm) == "Weapons"),
+			"a three-headed flail, and an angel's sword and spear to go with the demon's pitchfork")
+	var as_v: Node3D = PropLib.make_visual("weapon_angel_sword")
+	var blade := as_v.find_child("m_polish", true, false) as MeshInstance3D
+	var aura := as_v.find_child("m_aura", true, false) as MeshInstance3D
+	check(blade != null and blade.material_override is ShaderMaterial and aura != null and aura.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			and as_v.find_child("m_holy", true, false) != null, "the seraph's sword has a ground steel blade, a glowing inscription and its own light")
+	var ax_v: Node3D = PropLib.make_visual("weapon_axe")
+	var ax_blade := ax_v.find_child("m_polish", true, false) as MeshInstance3D
+	check(ax_blade != null and ax_blade.material_override == blade.material_override and (ax_v.find_child("m_haft", true, false) as MeshInstance3D).material_override is ShaderMaterial,
+			"every blade shares one steel material; hafts have their grain running along them")
+	as_v.free()
+	ax_v.free()
+	var papers := {}
+	for r: String in rockets:
+		var pv: Node3D = PropLib.make_visual(r)
+		var wrap := pv.find_child("m_paper_" + r, true, false) as MeshInstance3D
+		if wrap != null and wrap.material_override is ShaderMaterial:
+			papers[int((wrap.material_override as ShaderMaterial).get_shader_parameter("pat"))] = true
+		pv.free()
+	check(papers.size() == rockets.size(), "every rocket's wrapper is printed in a pattern of its own (%d)" % papers.size())
 	var rv: Node3D = PropLib.make_visual("rocket_classic")
 	root.add_child(rv)
 	PropAnims.press(rv, "rocket_classic", 1)

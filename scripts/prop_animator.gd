@@ -11,6 +11,7 @@ const Refined = preload("res://scripts/refined_models.gd")
 const Models = preload("res://scripts/models.gd")
 const Surfaces = preload("res://scripts/surfaces.gd")
 const Sfx = preload("res://scripts/sfx.gd")
+const BandPlayer = preload("res://scripts/band_player.gd")
 
 var id := ""
 var e := {}
@@ -74,6 +75,7 @@ func press(n: int) -> void:
 		"fuse": _fuse()
 		"swarm": _swarm(odd)
 		"rocket": _rocket()
+		"band": _band(odd)
 
 
 func _process(delta: float) -> void:
@@ -280,7 +282,7 @@ func _named_parts() -> bool:
 
 
 func _hand_built() -> Array:
-	if id.begins_with("rocket_"):
+	if id.begins_with("rocket_") or id.begins_with("band_"):
 		return [id]
 	if Refined.has(id):
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
@@ -1450,3 +1452,18 @@ func _fuse() -> void:
 	var down: Vector3 = holder.get_meta("fuse_base", sp.position)
 	var t := _tween("fuse")
 	t.tween_property(sp, "position", down, 1.5)
+
+
+# An instrument of the band (band.gd): E starts it playing its own part of the band's song, E again stops it
+# (band_player.gd keeps it on the beat with every other instrument). One placed on a map already "playing"
+# plays as the round starts, so this does not heed `quiet`.
+func _band(playing: bool) -> void:
+	if not _p.has("band"):
+		if not playing:
+			return
+		var bp := BandPlayer.new()
+		bp.name = "Band"
+		bp.setup(id, holder)
+		add_child(bp)
+		_p["band"] = bp
+	(_p["band"] as BandPlayer).set_on(playing)

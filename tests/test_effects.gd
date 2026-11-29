@@ -127,6 +127,8 @@ func _run() -> void:
 		prop("apple", [23, 0.9, 25]),                                     # 7 ...this
 		prop("barrel", [26, 0, 25], {"no_possess": true}),                # 8 can't be possessed
 		prop("lamp", [29, 0, 25], {"rot": [80, 0, 0]}),                   # 9 a tall thing laid nearly flat
+		prop("books", [11, 2.0, 20]),                                     # 10 in mid-air, hung on a hook
+		{"type": "building", "kind": "hook_wall", "pos": [11, 2.0 + PropLib.height("books") - 0.035, 19.93]},
 		{"type": "effect", "pos": [0, 0, 30], "kind": "fireworks"},
 		{"type": "effect", "pos": [4, 0, 30], "kind": "exhaust", "rot": [0, 45, 0], "scale": 2.0},
 	]
@@ -148,6 +150,32 @@ func _run() -> void:
 	check(p[5].global_position.distance_to(Vector3(20, 0, 20)) < 0.01 and p[5].get_node_or_null("Knock") == null, "a prop standing on the ground is left alone")
 	check(absf(p[7].global_position.y - 0.9) < 0.02, "a prop standing on another prop stays there (%.2f)" % p[7].global_position.y)
 	check(PropLib.at_rest("lamp", p[9].global_transform.basis) and p[9].global_transform.basis.y.y < 0.3, "a lamp placed nearly flat ends up lying (up %.2f)" % p[9].global_transform.basis.y.y)
+	# ---- hooks hold things up ----
+	check(main.HOOK_SPOTS.size() == 1 and is_equal_approx(p[10].global_position.y, 2.0) and p[10].get_node_or_null("Knock") == null,
+			"a prop placed with a hook at its top hangs there (%.2f)" % p[10].global_position.y)
+	main.knock_prop(10, Vector3(2.0, 0.0, 0.0))
+	await frames(200)
+	check(p[10].global_position.y < 0.3 and p[10].global_position.y > -0.2, "...until something knocks it down (%.2f)" % p[10].global_position.y)
+	var Hooks = load("res://scripts/hooks.gd")
+	var hooks_ok := true
+	for hk: String in Hooks.KINDS:
+		var hn: Node3D = HollowBuildings.make(hk)
+		root.add_child(hn)
+		var hbox := AABB()
+		var tris := 0
+		var first := true
+		for c in hn.find_children("*", "MeshInstance3D", true, false):
+			var hm: MeshInstance3D = c
+			hbox = hm.mesh.get_aabb() if first else hbox.merge(hm.mesh.get_aabb())
+			first = false
+			for si in hm.mesh.get_surface_count():
+				tris += hm.mesh.surface_get_array_index_len(si) / 3
+		var want: Vector3 = Hooks.size(hk)
+		if first or tris > 6000 or (hbox.size - want).abs().length() > 0.03 or (hbox.position.z < -0.002 and hk != "hook_ceiling") or hbox.position.y < -0.002 or Hooks.spots(hk).is_empty() or not MapData.clean({"pieces": [{"type": "building", "kind": hk, "pos": [0, 1, 0]}]})["pieces"].any(func(q): return q.get("kind", "") == hk):
+			hooks_ok = false
+			print("  hook %s: %s (wants %s), %d triangles" % [hk, hbox, want, tris])
+		hn.free()
+	check(hooks_ok and Hooks.KINDS.size() >= 5, "%d kinds of hook, each the size it says, its back flat against the wall" % Hooks.KINDS.size())
 
 	# ---- can't be possessed, all the way through a round ----
 	var player = main.player

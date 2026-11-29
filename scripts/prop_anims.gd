@@ -16,6 +16,8 @@ extends RefCounted
 const Models = preload("res://scripts/models.gd")
 const Animator = preload("res://scripts/prop_animator.gd")
 const Armoury = preload("res://scripts/armoury.gd")
+const Band = preload("res://scripts/band.gd")
+const BandMusic = preload("res://scripts/band_music.gd")
 
 # kind -> what the hint says ("E: <verb>")
 const VERBS := {
@@ -27,6 +29,7 @@ const VERBS := {
 	"picture": "change the picture", "ooze": "ooze", "rock": "rock", "fuse": "LIGHT THE FUSE (you'll blow up!)",
 	"jack": "light / snuff the candle", "swarm": "stir up the bees",
 	"rocket": "LIFT OFF (change back before it bursts, or go up with it!)",
+	"band": "play / stop (everyone will hear you!)",
 }
 
 # The explosives (Ted, Nov 26: "they result in the possessed demon exploding and dying as well... it could even
@@ -112,6 +115,8 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": "jack", "on": true}
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
+	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)
+		t[id] = {"kind": "band"}
 	return t
 
 
@@ -130,7 +135,7 @@ static func can_animate(type_name: String) -> bool:
 # Kinds that stay the way they were left (a lit candle, an open oven, a messy table): a prop placed on a map
 # can start the round in either state (Ted, Nov 26), set in Creative. Everything starts "off".
 const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty", "blood", "bed", "sofabed",
-		"recline", "picture", "swarm"]
+		"recline", "picture", "swarm", "band"]
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -151,6 +156,7 @@ static func state_name(type_name: String, n: int) -> String:
 		"recline": return "reclined" if n % 2 == 1 else "upright"
 		"bed": return "unmade" if n % 2 == 1 else "made"
 		"swarm": return "swarming" if n % 2 == 1 else "quiet"
+		"band": return "playing" if n % 2 == 1 else "silent"
 		"spill": return "spilled" if n % 2 == 1 else "stacked"
 		"disarray": return "messy" if n % 2 == 1 else "tidy"
 		"dirty": return "dirty" if n % 2 == 1 else "clean"
@@ -189,6 +195,8 @@ static func dress(visual: Node3D, type_name: String) -> void:
 		return
 	if e["kind"] in ["light", "lamp", "jack"]:
 		_animator(visual, type_name)
+	elif e["kind"] == "band":
+		BandMusic.want(Band.instrument(type_name))   # (its music is made in the background, ready for when it plays)
 
 
 # The n-th press of E on this visual (n = 1, 2, 3...).

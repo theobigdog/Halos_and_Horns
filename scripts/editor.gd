@@ -1911,6 +1911,14 @@ func focus_selected() -> void:
 	_yaw = camera.rotation.y
 
 
+# Look from exactly here (main.gd: coming back from a test, the view stays where you were).
+func set_view(pos: Vector3, pitch: float, yaw: float) -> void:
+	_pitch = clampf(pitch, -1.55, 1.55)
+	_yaw = yaw
+	camera.global_position = pos
+	camera.rotation = Vector3(_pitch, _yaw, 0)
+
+
 func _frame_whole_map() -> void:
 	var half: float = map["size"]
 	camera.position = Vector3(0, half * 0.9 + 6.0, half + 10.0)
@@ -3174,6 +3182,8 @@ func _build_ui() -> void:
 			bcats = ["Signs", "Street/Road"]
 		elif bk == "dumpster_open" or bk in HollowBuildings.CURBS:
 			bcats = ["Street/Road"]
+		elif bk in HollowBuildings.HOOKS:
+			bcats = ["Decorations", "Fences/pillars/walls"]
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	# (the old "Sidewalk" piece is the "Sidewalk" ground block now: Nov 28)

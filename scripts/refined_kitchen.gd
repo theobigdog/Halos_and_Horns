@@ -840,11 +840,14 @@ static func _prep_things(k: Dictionary, at: Vector3) -> void:
 static func _dirty_dishes(k: Dictionary, at: Vector3, sink_x: float) -> void:
 	for i in 3:
 		P.plate(_s(k, "china:Dish%d" % i), at + Vector3(-0.62 + 0.012 * i, 0.012 + 0.03 * i, 0.12 - 0.01 * i), 1.0, P.CHINA)
-	P.scraps(_s(k, "wet"), at + Vector3(-0.6, 0.012 + 0.06 + 0.021, 0.1), 0.24, 4)
-	P.bowl(_s(k, "china:Dish3"), at + Vector3(-0.1, 0.012, -0.2), 0.79, P.CHINA)
-	P.bowl(_s(k, "china:Dish4"), at + Vector3(-0.1, 0.06, -0.2), 0.79, P.CHINA)
-	P.into(_s(k, "china:Dish5"), Transform3D(Basis(Vector3.BACK, 0.9), at + Vector3(sink_x - 0.1, -0.2, 0.1)), func(t: SurfaceTool): P.plate(t, Vector3.ZERO, 0.9, P.CHINA))
-	P.bowl(_s(k, "china:Dish6"), at + Vector3(sink_x + 0.15, -0.24, 0.12), 0.79, P.CHINA)
+	P.bowl(_s(k, "china:Dish3"), at + Vector3(-0.12, 0.012, -0.38), 0.7, P.CHINA)
+	P.bowl(_s(k, "china:Dish4"), at + Vector3(-0.12, 0.06, -0.38), 0.7, P.CHINA)
+	# (Ted, Nov 29: the clean stack had scraps on it; and the dishes in the sink went through its sides and
+	# through each other. The table's plates are 71 cm across and the basin 62: what is in the sink is a side
+	# plate, leaning on the basin's left wall, and a small bowl on its floor beside it. The basin's floor is
+	# 0.26 below `at`, 0.66 x 0.51, centred on (sink_x, 0.1).)
+	P.into(_s(k, "china:Dish5"), Transform3D(Basis(Vector3.BACK, -0.5), at + Vector3(sink_x - 0.14, -0.148, 0.1)), func(t: SurfaceTool): P.plate(t, Vector3(0, -0.03, 0), 0.62, P.CHINA))
+	P.bowl(_s(k, "china:Dish6"), at + Vector3(sink_x + 0.2, -0.258, 0.1), 0.5, P.CHINA)   # (a bowl is 0.71 k across at its rim)
 
 
 # ---------------------------------------------------------------- walls, floors, pillars, doors

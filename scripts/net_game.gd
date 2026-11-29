@@ -2563,6 +2563,13 @@ func build_test_play() -> void:
 	build_end()
 	test_round = true
 	start_round()
+	main._stand_in = 4   # (the host starts the test under where Creative's camera was: main._stand_under_view)
+
+
+# Host: our own player stands here now (a test round started from Creative's camera).
+func host_stand_at(pos: Vector3) -> void:
+	if is_host and peers.has(1) and pos.is_finite():
+		_place(peers[1], pos)
 
 
 var test_round := false   # host: this round is a test from building together (short hiding; back to building after)

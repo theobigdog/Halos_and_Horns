@@ -53,6 +53,14 @@ const KINDS := {
 	# (Sara, Nov 27: curbs, straight and 90 degree: curbs.gd)
 	"curb": "Curb (straight)",
 	"curb_corner": "Curb (90° corner)",
+	# (Ted, Nov 29: hooks to hang things on the walls: hooks.gd)
+	"hook_wall": "Wall hook (forged iron)",
+	"hook_coat": "Coat hook (double, brass)",
+	"hook_pegs": "Peg rail (four wooden pegs)",
+	"hook_nail": "Nail in the wall",
+	"hook_bracket": "Wall bracket (arm with a hook)",
+	"hook_ceiling": "Ceiling hook on a chain",
+	"hook_rail": "Butcher's rail (three S-hooks)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm"]
@@ -61,14 +69,17 @@ const SIGNS := ["sign_stop", "sign_yield", "sign_speed", "sign_noentry", "sign_o
 const RoadSigns = preload("res://scripts/road_signs.gd")
 const Curbs = preload("res://scripts/curbs.gd")
 const CURBS := ["curb", "curb_corner"]
+const Hooks = preload("res://scripts/hooks.gd")
+const HOOKS := ["hook_wall", "hook_coat", "hook_pegs", "hook_nail", "hook_bracket", "hook_ceiling", "hook_rail"]
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
 # scale on each axis, like a structure's. (Walk-in buildings keep their size: floors and stairs are made to fit.)
 static func scalable(kind: String) -> bool:
-	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS
+	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS
 const Trees = preload("res://scripts/trees.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
+const DemonDen = preload("res://scripts/demon_den.gd")
 
 const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
@@ -221,6 +232,8 @@ static func size(kind: String) -> Vector3:
 		return RoadSigns.size(kind)
 	if kind in CURBS:
 		return Curbs.size(kind)
+	if kind in HOOKS:
+		return Hooks.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -236,6 +249,8 @@ static func make(kind: String, look: int = 0) -> Node3D:
 		var curb := Curbs.make(kind)
 		load("res://scripts/models.gd")._add_grime(curb, look)
 		return curb
+	if kind in HOOKS:
+		return Hooks.make(kind)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -262,6 +277,8 @@ static func make(kind: String, look: int = 0) -> Node3D:
 		glow.omni_range = 5.5
 		glow.position = b["marks"]["glow"]
 		root.add_child(glow)
+	if kind == "den":   # (horns, fangs, spikes, furniture, fire and smoke: everything too fine for boxes)
+		DemonDen.dress(root, clampi(look, 0, 3))
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
@@ -365,6 +382,8 @@ static func _built(kind: String, look: int) -> Dictionary:
 
 
 static func _mat(m: int, low: bool) -> ShaderMaterial:
+	if m >= DemonDen.BRICK:   # (the Demon Den's own surfaces)
+		return DemonDen.shell_material(m, low)
 	var key := m * 2 + int(low)
 	if _mats.has(key):
 		return _mats[key]
@@ -1424,93 +1443,12 @@ static func _chapel(b: Bld, look: int) -> void:
 	_step(b, 0.0, d * 0.5, 2.6, wall.darkened(0.1))
 
 
-# The demons' answer to the chapel (Sara, Nov 28: "Please create a demon den... enterable by players"). The same
-# kind of hall, turned wicked: walls of dark basalt, a steep blood-red roof with a spine of spikes down the ridge
-# and a pair of great bone horns curling up off the front gable, fangs hanging in the arch of the doorway, an
-# iron brazier of coals either side of it. Inside: a pit of embers in a ring of stones in the middle of the floor
-# (it lights the room red), four pillars to hide behind, a spiked stone throne on a dais at the back, crates in
-# the corners. Two of the four slit windows are broken down to a low sill, to climb in by.
-const DEN_WALL := ["#3d363b", "#4a3432", "#30353f", "#3f3b30"]
-const DEN_ROOF := ["#5c1f1b", "#2b2428", "#3b2250", "#4d2c15"]
-
-
+# The demons' answer to the chapel (Sara, Nov 28: "Please create a demon den... enterable by players"). Reworked
+# Nov 29 to Ted's fifteen notes and moved to demon_den.gd: its build() draws the shell here (walls, roof, floor,
+# windows, and a box to bump into for each piece of furniture) and its dress(), called from make(), adds the
+# horns, fangs, spikes, furniture, fire and smoke as extra nodes.
 static func _den(b: Bld, look: int) -> void:
-	var w := 8.0
-	var d := 10.0
-	var h := 3.8
-	var wall := _c(DEN_WALL[look])
-	var roof := _c(DEN_ROOF[look])
-	var trim := wall.darkened(0.3)
-	var bone := _c("#d8cfb8")
-	var iron := _c("#1c1c20")
-	var ember := _c("#ff5a1e")
-	var ops := {
-		"front": [_op(0.0, 2.4, FLOOR, 3.2, "arch")],
-		"left": [_op(-2.5, 0.8, 1.5, 3.0, "arch"), _op(2.5, 0.8, 0.75, 3.0, "arch")],
-		"right": [_op(-2.5, 0.8, 0.75, 3.0, "arch"), _op(2.5, 0.8, 1.5, 3.0, "arch")],
-	}
-	b.shell(STONE, w, d, 0.0, h, ops, wall, trim, null, true, T, true, TRIM)
-	b.shell(STONE, w + 0.14, d + 0.14, 0.0, 0.5, ops, wall.darkened(0.2), trim, null, false, T + 0.14, false)
-	_floor(b, w, d, FLAG, wall.darkened(0.25))
-	var ridge := b.gable_roof(ROOF, w, d, h, 1.35, 0.4, 0.22, roof, roof.darkened(0.35), true)
-	for sz in [-1.0, 1.0]:
-		b.gable(STONE, true, sz * (d * 0.5 - T), sz * d * 0.5, w * 0.5, h, ridge, wall)
-	# a spine of spikes down the ridge
-	for k in 9:
-		_spike(b, ROOF, Vector3(0.0, ridge + 0.1, -4.0 + k * 1.0), 0.17 + 0.04 * (k % 2), 0.6 + 0.3 * (k % 2), roof.darkened(0.45))
-	# two great horns off the front gable: bone, curling out and then up, each a run of tapering blocks
-	for sx in [-1.0, 1.0]:
-		var at := Vector3(sx * 0.7, ridge - 0.55, d * 0.5 - 0.3)
-		for k in 6:
-			var t := k / 5.0
-			var ang: float = lerpf(1.25, -0.25, t)
-			var dir := Vector3(sx * sin(ang), cos(ang), 0.0)
-			var rad := lerpf(0.26, 0.05, t)
-			var seg := 0.6
-			b.box(TRIM, at + dir * seg * 0.5, Vector3(rad * 2.0, seg * 1.12, rad * 2.0), bone.darkened(0.12 * (1.0 - t)), false, Basis(Vector3(0, 0, 1), -sx * ang))
-			at += dir * seg
-		_spike(b, TRIM, at, 0.05, 0.3, bone, Basis(Vector3(0, 0, 1), sx * 0.25))
-	# fangs in the arch of the doorway
-	for x in [-0.85, -0.45, 0.45, 0.85]:
-		var arch_y := 2.0 + sqrt(maxf(1.44 - x * x, 0.0))
-		_spike(b, TRIM, Vector3(x, arch_y - 0.02, d * 0.5 - T * 0.5), 0.08, 0.38 if absf(x) > 0.6 else 0.5, bone, Basis(Vector3.RIGHT, PI))
-	# a brazier of coals either side of the door
-	for sx in [-1.0, 1.0]:
-		var bc := Vector3(sx * 2.3, 0.0, d * 0.5 + 0.9)
-		for a in 3:
-			var leg := Vector3(cos(TAU * a / 3.0), 0, sin(TAU * a / 3.0)) * 0.22
-			b.box(IRON, bc + leg + Vector3(0, 0.45, 0), Vector3(0.05, 0.92, 0.05), iron, false, Basis(Vector3(-leg.z, 0, leg.x).normalized(), 0.2))
-		b.box(IRON, bc + Vector3(0, 0.95, 0), Vector3(0.62, 0.16, 0.62), iron, true)
-		b.box(GOLD, bc + Vector3(0, 1.05, 0), Vector3(0.5, 0.1, 0.5), ember, false)
-	# inside: the ember pit, in a ring of stones
-	var pit := Vector3(0.0, FLOOR, 0.6)
-	for a in 10:
-		var ang := TAU * a / 10.0
-		b.box(STONE, pit + Vector3(cos(ang) * 1.0, 0.13, sin(ang) * 1.0), Vector3(0.5, 0.26 + 0.05 * (a % 2), 0.36), wall.lightened(0.08), true, Basis(Vector3.UP, -ang + PI * 0.5))
-	b.box(GOLD, pit + Vector3(0, 0.06, 0), Vector3(1.5, 0.08, 1.5), ember, false, Basis(Vector3.UP, 0.4))
-	b.box(STAINED, pit + Vector3(0, 0.12, 0), Vector3(1.0, 0.06, 1.0), _c("#ff9a3a"), false, Basis(Vector3.UP, 1.1))
-	b.marks["glow"] = pit + Vector3(0, 1.3, 0)
-	# four pillars to hide behind
-	for sx in [-1.0, 1.0]:
-		for z in [-1.6, 2.8]:
-			b.ab(STONE, Vector3(sx * 2.4 - 0.28, FLOOR, z - 0.28), Vector3(sx * 2.4 + 0.28, h - 0.3, z + 0.28), wall.lightened(0.05))
-			b.ab(STONE, Vector3(sx * 2.4 - 0.36, FLOOR - 0.02, z - 0.36), Vector3(sx * 2.4 + 0.36, FLOOR + 0.3, z + 0.36), wall.darkened(0.1), false)
-	# the dais and the throne
-	b.ab(FLAG, Vector3(-w * 0.5 + T, FLOOR, -d * 0.5 + T), Vector3(w * 0.5 - T, FLOOR + 0.18, -3.2), wall.darkened(0.1))
-	var ty := FLOOR + 0.18
-	b.ab(STONE, Vector3(-0.6, ty - 0.02, -4.45), Vector3(0.6, ty + 0.55, -3.65), wall.lightened(0.1))   # (sunk a little: no face shares a plane with its neighbours')
-	b.ab(STONE, Vector3(-0.72, ty, -4.72), Vector3(0.72, ty + 2.3, -4.45), wall.lightened(0.06))
-	for sx in [-1.0, 1.0]:
-		b.ab(STONE, Vector3(sx * 0.73 - 0.12, ty - 0.04, -4.43), Vector3(sx * 0.73 + 0.12, ty + 0.95, -3.7), wall.lightened(0.02))
-		_spike(b, STONE, Vector3(sx * 0.5, ty + 2.31, -4.585), 0.1, 0.55, wall.lightened(0.06))
-	_spike(b, STONE, Vector3(0.0, ty + 2.31, -4.585), 0.12, 0.8, wall.lightened(0.06))
-	b.ab(TRIM, Vector3(-0.5, ty + 0.55, -4.44), Vector3(0.5, ty + 0.6, -3.68), _c("#7a1620"), false)   # a blood-red cushion
-	# tie beams, crates in the front corners, the doorstep
-	for z in [-2.5, 0.6, 3.6]:
-		b.ab(TIMBER, Vector3(-w * 0.5 + T, h - 0.25, z - 0.12), Vector3(w * 0.5 - T, h - 0.02, z + 0.12), _c(WOOD_DARK), false)
-	_crate(b, Vector3(-3.1, FLOOR, 4.0))
-	_crate(b, Vector3(3.2, FLOOR, 3.9))
-	_step(b, 0.0, d * 0.5, 3.0, wall.darkened(0.1))
+	DemonDen.build(b, look)   # (reworked Nov 29, Ted's fifteen notes: demon_den.gd)
 
 
 static func _ruin(b: Bld, look: int) -> void:

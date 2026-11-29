@@ -15,6 +15,7 @@ const Models = preload("res://scripts/models.gd")
 const ClassicLook = preload("res://scripts/classic_look.gd")
 const ExtraProps = preload("res://scripts/extra_props.gd")
 const Armoury = preload("res://scripts/armoury.gd")
+const Band = preload("res://scripts/band.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
 const ClassicProps = preload("res://scripts/classic_props.gd")
 
@@ -44,6 +45,7 @@ static func _build_types() -> Dictionary:
 	var out := CLASSIC.duplicate(true)
 	out.merge(ExtraProps.TYPES.duplicate(true))   # (hand-built ones added later: not in the random scatter)
 	out.merge(Armoury.types().duplicate(true))    # (weapons, giant cutlery, firework rockets: Nov 29)
+	out.merge(Band.types().duplicate(true))       # (musical instruments that play together: Nov 29)
 	for id in Models.ids("prop"):
 		var s := Models.size(id)
 		var k := pow(maxf(s.x * s.y * s.z, 0.001), 1.0 / 3.0)
@@ -382,6 +384,10 @@ static func make_visual(type_name: String) -> Node3D:
 		var mv := Models.instance(TYPES[type_name]["model"])
 		PropAnims.dress(mv, type_name)
 		return mv
+	if Band.has(type_name):
+		var bv := Band.make(type_name)
+		PropAnims.dress(bv, type_name)
+		return bv
 	if Armoury.has(type_name):
 		var av := Armoury.make(type_name)
 		PropAnims.dress(av, type_name)

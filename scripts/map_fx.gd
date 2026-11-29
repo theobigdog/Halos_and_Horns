@@ -113,7 +113,7 @@ const KINDS := {
 }
 
 # What a firework's burst can look like (the shader's `pattern`; a rocket prop names one, extra_props.gd).
-const PATTERNS := ["peony", "ring", "heart", "willow", "crackle", "palm", "planet", "halo", "horns", "star", "double", "spiral"]
+const PATTERNS := ["peony", "ring", "heart", "willow", "crackle", "palm", "planet", "halo", "horns", "star", "double", "spiral", "crossette"]
 
 # Ready-made sets of colours for Creative's "Palette" (Ted, Nov 29: "a few different pre-selected
 # color-palettes"). The map only stores the colours themselves.
@@ -350,6 +350,19 @@ void vertex() {
 				float a2 = t * 12.566;
 				d = (e1 * cos(a2) + e2 * sin(a2)) * t;
 				acc = step(0.5, fract(t * 2.0));
+			} else if (pat == 12) {
+				// a crossette: a dozen comets fly out, and each breaks into a cross of four
+				float arm = floor(s.x * 11.999);
+				vec3 dir = any_way(hash(arm * 3.3 + n + 0.7), (arm + 0.7 * hash(arm * 1.9 + n)) / 12.0);
+				vec3 sd1 = normalize(cross(dir, vec3(0.3, 1.0, 0.2)));
+				vec3 sd2 = cross(dir, sd1);
+				float q4 = floor(s.y * 3.999);
+				vec3 br = q4 < 0.5 ? sd1 : (q4 < 1.5 ? -sd1 : (q4 < 2.5 ? sd2 : -sd2));
+				float split = smoothstep(0.26, 0.32, u);
+				d = dir * (0.72 - 0.12 * s.z * (1.0 - split)) + br * 0.4 * (1.0 - exp(-max(u - 0.26, 0.0) * 6.0)) * (0.5 + 0.5 * w);
+				acc = split * step(0.5, w);
+				droop = 0.3;
+				lastf = 0.55;
 			}
 			p = c + d * spread * (1.0 - exp(-u * 5.0));
 			lift = vec3(0.0, -u * u * spread * droop, 0.0);

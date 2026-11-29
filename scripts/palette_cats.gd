@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ORDER := ["Buildings", "Castle", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
-		"Furniture", "Graveyard", "Ground", "Kitchen", "Lighting", "Plants/landscaping", "Signs", "Street/Road",
+		"Furniture", "Graveyard", "Ground", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Signs", "Street/Road",
 		"Weapons", "Other"]
 
 # name fragment -> categories (checked against the name without its pack)
@@ -30,6 +30,7 @@ const WORDS := [
 	[["building_", "crypt", "tent", "watertower", "stairs", "ladder", "scaffold"], ["Buildings"]],
 	[["fence", "pillar", "column", "wall", "barrier", "post", "arch_gate", "gate", "door_"], ["Fences/pillars/walls"]],
 	[["weaponrack", "sword", "target", "projectile_catapult", "catapult", "weapon_"], ["Weapons"]],
+	[["band_"], ["Music"]],   # (the instruments: band.gd)
 	[["coffin", "grave", "crypt", "skull", "bone_", "ribcage", "pumpkin", "jack_o_lantern", "shrine", "tree_dead",
 			"post_skull"], ["Graveyard"]],
 	[["building_castle", "building_tower", "building_barracks", "building_archeryrange", "flag_", "banner",

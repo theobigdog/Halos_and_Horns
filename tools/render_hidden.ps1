@@ -11,6 +11,10 @@
 $proj = Split-Path -Parent $PSScriptRoot
 $godot = 'C:\devtools\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64.exe'
 $cfg = Join-Path $proj 'override.cfg'
+# One render at a time (several Claude sub-agents may be rendering at once: they share override.cfg, and one
+# removing it as another starts would let a window take the focus).
+$mutex = New-Object System.Threading.Mutex($false, 'Global\HalosAndHornsRenderHidden')
+try { [void]$mutex.WaitOne(900000) } catch [System.Threading.AbandonedMutexException] { }
 $made = $false
 if (-not (Test-Path $cfg)) {
     "[display]`nwindow/size/viewport_width=64`nwindow/size/viewport_height=64`nwindow/size/no_focus=true`nwindow/size/borderless=true`n" | Out-File -Encoding ascii $cfg
@@ -24,3 +28,5 @@ Get-Content $log -ErrorAction SilentlyContinue | Where-Object { $_ -and $_ -notm
 Get-Content ($log + '.err') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'SCRIPT ERROR|Parse Error|   at: .*\.gd' } | Select-Object -First 12
 Remove-Item $log, ($log + '.err') -ErrorAction SilentlyContinue
 if ($made) { Remove-Item $cfg -ErrorAction SilentlyContinue }
+try { $mutex.ReleaseMutex() } catch {}
+$mutex.Dispose()

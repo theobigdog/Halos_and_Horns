@@ -838,6 +838,7 @@ func load_map(map: Dictionary, path := "") -> void:
 	ONE_USE_LOOKS = []
 	SUPER_BOUNCIES = []
 	PLACED_PROPS = []
+	HOOK_SPOTS = []
 	for p in map_data["pieces"]:
 		var pos := MapData.vec(p["pos"])
 		match p["type"]:
@@ -854,6 +855,11 @@ func load_map(map: Dictionary, path := "") -> void:
 			"building":
 				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props
 				# hung under its crown: the same on every screen, since they come from the map like any placed prop)
+				if p["kind"] in HollowBuildings.HOOKS:
+					# (hooks.gd: a placed prop with one of these points at its top hangs there until it is knocked)
+					var hook_xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE), pos)
+					for spot: Vector3 in HollowBuildings.Hooks.spots(p["kind"]):
+						HOOK_SPOTS.append(hook_xf * spot)
 				if p["kind"] == "palm":
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
 					for nut: Vector3 in HollowBuildings.Trees.coconut_spots():
@@ -2535,6 +2541,69 @@ func _enter_editor_mode() -> void:
 		add_child(editor)
 
 
+# ---- Creative <-> Test play: the view stays where it was (Ted, Nov 29: "I would like my POV to remain
+# exactly where it was when I toggled, so I don't have to fly all over the place and try to find where I was") ----
+# Into a test: you start standing on whatever is under Creative's camera, looking the way it looked. Back to
+# building: Creative's camera is where your eyes were. (Online, only the host starts a test from the camera's
+# spot: the host's game decides where everyone stands, and friends start at the usual places. Everyone's
+# camera comes back to where they were.)
+const VIEW_KEPT_FOR := 6000          # ms: a view older than this belongs to some other visit
+var _editor_view := {}               # Creative's camera when we last left it: pos, pitch, yaw, ms
+var _round_view := {}                # our eyes in the round, kept up to date: pos, pitch, yaw, ms
+var _stand_in := 0                   # frames until we are stood under Creative's camera (0: not waiting)
+
+
+func _keep_editor_view() -> void:
+	if editor != null and editor.camera != null and editor.camera.is_inside_tree():
+		_editor_view = {"pos": editor.camera.global_position, "pitch": editor._pitch, "yaw": editor._yaw, "ms": Time.get_ticks_msec()}
+
+
+func _fresh(view: Dictionary) -> bool:
+	return not view.is_empty() and Time.get_ticks_msec() - int(view["ms"]) < VIEW_KEPT_FOR
+
+
+# Back in Creative: look from where our eyes just were.
+func _restore_build_view() -> void:
+	if _fresh(_round_view):
+		editor.set_view(_round_view["pos"], _round_view["pitch"], _round_view["yaw"])
+	_round_view = {}
+	_editor_view = {}
+
+
+func _tick_views() -> void:
+	if (mode == "practice" or mode == "online") and state != State.LOBBY and player.camera.current and is_instance_valid(round_root):
+		var r: Vector3 = player.camera.global_rotation
+		_round_view = {"pos": player.camera.global_position, "pitch": r.x, "yaw": r.y, "ms": Time.get_ticks_msec()}
+	if _stand_in > 0:
+		_stand_in -= 1
+		if _stand_in == 0:
+			_stand_under_view()
+
+
+# The test round is built: stand on whatever is under where Creative's camera was, facing its way.
+func _stand_under_view() -> void:
+	if not _fresh(_editor_view) or not is_instance_valid(round_root) or (mode == "online" and (net == null or not net.is_host or not net.test_round)):
+		return
+	var from: Vector3 = _editor_view["pos"]
+	from.x = clampf(from.x, -MAP_HALF + 1.0, MAP_HALF - 1.0)
+	from.z = clampf(from.z, -MAP_HALF + 1.0, MAP_HALF - 1.0)
+	from.y = clampf(from.y, 0.5, CEILING - 0.5)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 600.0, 1)
+	query.exclude = [player.get_rid()]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var spot: Vector3 = hit["position"] + Vector3.UP * 0.05
+	if mode == "online":
+		net.host_stand_at(spot)
+	player.velocity = Vector3.ZERO
+	player.global_position = spot
+	player.rotation.y = _editor_view["yaw"]
+	player.pivot.rotation.y = 0.0
+	player.pivot.rotation.x = clampf(_editor_view["pitch"], player.LOOK_DOWN, player.LOOK_UP)
+	_editor_view = {}
+
+
 func open_editor() -> void:
 	_enter_editor_mode()
 	var start: Dictionary = _editor_map if not _editor_map.is_empty() else MapData.empty_map()
@@ -2555,12 +2624,14 @@ func open_editor() -> void:
 # Creative: play a practice round on the map being built.
 func test_map_from_editor(map: Dictionary) -> void:
 	_editor_map = map.duplicate(true)
+	_keep_editor_view()
 	hud_layer.visible = true
 	player.camera.current = true
 	player.visual_root.visible = true
 	load_map(map, "")
 	_back_to_editor.visible = true
 	start_practice()
+	_stand_in = 3
 	_refresh_mouse()   # (the editor left the mouse free and the player's input off: you couldn't move until Esc, Resume)
 	_toast("Testing your map. Esc, then \"Back to Creative\" to keep building.", 5.0)
 
@@ -2584,6 +2655,7 @@ func back_to_editor() -> void:
 	player.visual_root.visible = false
 	hud_layer.visible = false
 	editor.wake()
+	_restore_build_view()
 	_refresh_mouse()
 
 
@@ -2592,6 +2664,7 @@ func begin_building_host() -> void:
 	_enter_editor_mode()
 	building_online = true
 	editor.enter_online(map_data, map_path, true, true)
+	_restore_build_view()
 	_refresh_mouse()
 
 
@@ -2599,6 +2672,7 @@ func online_build_start(m: Dictionary, allowed: bool) -> void:
 	_enter_editor_mode()
 	building_online = true
 	editor.enter_online(m, "", false, allowed)
+	_restore_build_view()
 	_refresh_mouse()
 
 
@@ -2617,6 +2691,7 @@ func online_build_end() -> void:
 
 
 func _back_from_building() -> void:
+	_keep_editor_view()
 	if controls_panel.visible:
 		_close_controls()
 	editor.leave()
@@ -2871,6 +2946,7 @@ func _portal_fx(i: int) -> void:
 
 func _process(delta: float) -> void:
 	_update_fps(delta)
+	_tick_views()
 	if _blind_after_linger and player.linger_left <= 0.0:
 		_blind_after_linger = false
 		blind_rect.visible = role == "angel" and state == State.HIDING and player.frozen
@@ -4592,6 +4668,9 @@ func _floor_under(prop: StaticBody3D, from: Vector3) -> float:
 # Not touched: fixed props, things made to hang (PropLib.hangs), a palm's coconuts, and the random scatter.
 # `near`: only props within 3 m of there (something they may have been standing on has just gone).
 const SETTLE_GAP := 0.06
+var HOOK_SPOTS: Array = []     # where the map's hooks hold things (world space; filled as the map loads)
+
+
 func _settle_props(near := Vector3.INF) -> void:
 	if not is_authority() or state not in [State.HIDING, State.HUNTING]:
 		return
@@ -4604,6 +4683,9 @@ func _settle_props(near := Vector3.INF) -> void:
 		var type_name: String = prop.get_meta("prop_type", "")
 		if not PropLib.TYPES.has(type_name) or PropLib.is_fixed(type_name) or PropLib.hangs(type_name):
 			continue
+		if not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
+				and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name)):
+			continue   # (hung on a hook: it stays until something knocks it down)
 		if near != Vector3.INF and prop.global_position.distance_to(near) > 3.0:
 			continue
 		var k: Node = prop.get_node_or_null("Knock")

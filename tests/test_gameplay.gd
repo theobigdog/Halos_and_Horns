@@ -544,14 +544,24 @@ func _run() -> void:
 	ed.new_map()
 	check(ed.map["pieces"].size() == 2, "...New starts over")
 	check(ed.open(saved_path) and ed.map["name"] == "Claude Test Build" and ed.map["pieces"].size() == n_before, "...and Open brings it back")
+	ed.set_view(Vector3(6.0, 9.0, -4.0), -0.4, 1.1)
 	ed.test_play()
 	await frames(10)
 	check(main.mode == "practice" and not ed.active() and main.MAP_HALF == 20.0 and main.shrine != null, "...Test play runs a round on it")
+	var stood: Vector3 = main.player.global_position
+	check(Vector2(stood.x - 6.0, stood.z + 4.0).length() < 0.2 and stood.y < 3.0 and absf(angle_difference(main.player.rotation.y, 1.1)) < 0.05,
+			"...starting under where you were looking from, facing the same way (%s)" % stood.snapped(Vector3.ONE * 0.1))
 	var test_pickle: bool = main.props.any(func(q): return is_instance_valid(q) and q.get_meta("prop_type") == "pickle" and q.global_position.distance_to(Vector3(-3.25, 0, 2.5)) < 0.1)
 	check(test_pickle, "...with the props placed where you put them")
+	main.player.global_position = Vector3(-7.0, 0.1, 5.0)
+	main.player.rotation.y = -2.0
+	await frames(4)
+	var eyes: Vector3 = main.player.camera.global_position
 	main.back_to_editor()
 	await frames(3)
 	check(main.mode == "editor" and ed.active() and ed.map["name"] == "Claude Test Build", "...and back to building")
+	check(ed.camera.global_position.distance_to(eyes) < 0.3 and absf(angle_difference(ed._yaw, main.player.camera.global_rotation.y)) < 0.1,
+			"...looking from where your eyes were in the test (%s)" % ed.camera.global_position.snapped(Vector3.ONE * 0.1))
 	main.editor._try_exit()
 	main.editor._try_exit()
 	await frames(3)
