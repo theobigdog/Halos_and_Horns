@@ -86,9 +86,13 @@ func _make(id: String) -> Array:   # [node, size]
 		return [HollowBuildings.make(bk, int(id.get_slice("#", 1)) if "#" in id else 0), HollowBuildings.size(bk)]
 	if id.begins_with("effect:"):   # (a placeable effect: map_fx.gd. Use --dark to see the glowing ones)
 		var fx = load("res://scripts/map_fx.gd")
-		var fd: Dictionary = fx.KINDS[id.substr(7)]
-		var across: float = (float(fd["radius"]) + float(fd.get("spread", 0.0))) * 2.0
-		return [fx.make({"kind": id.substr(7)}), Vector3(across, float(fd["height"]) + float(fd.get("spread", 0.0)), across)]
+		var fparts := id.substr(7).split("~")   # ("effect:fire~ff2a12~5a0612": with its own colours)
+		var fd: Dictionary = fx.KINDS[fparts[0]]
+		var across: float = maxf((float(fd["radius"]) + float(fd.get("spread", 0.0))) * 2.0, float(fd["size"]) * 1.6)
+		var fp := {"kind": fparts[0]}
+		for ci in range(1, fparts.size()):
+			fp[["color", "color2", "color3"][ci - 1]] = "#" + fparts[ci]
+		return [fx.make(fp), Vector3(across, maxf(float(fd["height"]) + float(fd.get("spread", 0.0)), float(fd["size"]) * 1.6), across)]
 	if id.begins_with("ground:"):
 		var gs: Vector3 = GroundBlock.DEFAULT_SIZES.get(id.substr(7), Vector3(4, 0.3, 4))
 		return [GroundBlock.make(id.substr(7), gs), gs]

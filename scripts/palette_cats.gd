@@ -9,13 +9,13 @@ const ORDER := ["Buildings", "Castle", "Decorations", "Dungeon", "Explosives", "
 
 # name fragment -> categories (checked against the name without its pack)
 const WORDS := [
-	[["tnt", "dynamite", "powder_keg"], ["Explosives"]],
+	[["tnt", "dynamite", "powder_keg", "rocket_"], ["Explosives"]],
 	[["food_", "crate_buns", "crate_carrots", "crate_cheese", "crate_ham", "crate_lettuce", "crate_onions",
 			"crate_potatoes", "crate_steak", "crate_tomatoes", "apple", "pickle", "plate_food", "ketchup", "mustard",
 			"coconut", "pot_a_stew", "pot_b_stew"], ["Food"]],
 	[["bowl", "plate", "pan_", "pot_", "lid_", "knife", "cuttingboard", "dishrack", "fridge", "oven", "stove",
 			"kitchen", "jar_", "papertowel", "menu", "ketchup", "mustard", "extractorhood", "towelrail",
-			"orderwindow", "floor_kitchen"], ["Kitchen"]],
+			"orderwindow", "floor_kitchen", "cutlery_"], ["Kitchen"]],
 	[["chair", "stool", "table", "bed_", "couch", "armchair", "cabinet", "shelves", "shelf", "bench", "pillow",
 			"trunk", "chest", "kitchentable", "wall_shelves", "rocking"], ["Furniture"]],
 	[["candle", "lamp", "lantern", "torch", "streetlight", "jack_o_lantern", "jackolantern"], ["Lighting"]],
@@ -29,7 +29,7 @@ const WORDS := [
 	[["sign_"], ["Signs"]],
 	[["building_", "crypt", "tent", "watertower", "stairs", "ladder", "scaffold"], ["Buildings"]],
 	[["fence", "pillar", "column", "wall", "barrier", "post", "arch_gate", "gate", "door_"], ["Fences/pillars/walls"]],
-	[["weaponrack", "sword", "target", "projectile_catapult", "catapult"], ["Weapons"]],
+	[["weaponrack", "sword", "target", "projectile_catapult", "catapult", "weapon_"], ["Weapons"]],
 	[["coffin", "grave", "crypt", "skull", "bone_", "ribcage", "pumpkin", "jack_o_lantern", "shrine", "tree_dead",
 			"post_skull"], ["Graveyard"]],
 	[["building_castle", "building_tower", "building_barracks", "building_archeryrange", "flag_", "banner",

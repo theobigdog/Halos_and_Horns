@@ -1087,8 +1087,8 @@ static func _pickle(root: Node3D) -> void:
 			var tone := Color(0.32, 0.5, 0.14).lerp(Color(0.5, 0.64, 0.24), _h(u * 31.0 + a))
 			_dome(warts, p - n * r * 0.35, n, r, r * 0.95, tone)
 		return [_end(st, true), _end(warts, true)])
-	_add(root, parts[0], _vmat("glossy", 0.22))
-	_add(root, parts[1], _vmat("glossy", 0.15))
+	_add(root, parts[0], _vmat("glossy", 0.42))   # (Sara, Nov 29: "slightly less shiny")
+	_add(root, parts[1], _vmat("glossy", 0.36))
 
 
 # A small dome (radius r, height h) standing on `at`, facing along `n`.

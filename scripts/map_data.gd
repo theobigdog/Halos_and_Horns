@@ -44,7 +44,7 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #   (map settings also include "time": "day", "dusk" or "night", "weather" (WEATHERS) and "cycle":
 #   minutes for a day/night cycle, 0 = off)
 #   bouncy / bouncy_once, shrine, angel_spawn, demon_spawn: special pieces (pos, rot)
-#   effect: fireflies, sparkles, fireworks... looks only ("kind", "scale", "amount", "color": map_fx.gd)
+#   effect: fireflies, sparkles, fireworks... looks only ("kind", "scale", "amount", "color", "color2", "color3": map_fx.gd)
 #   sidewalk: a raised concrete slab ("size"); window: a picture for a window ("size" x/y, "look" 0..4)
 const MapFx = preload("res://scripts/map_fx.gd")
 const TYPES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "bouncy", "bouncy_once", "bouncy_super", "shrine", "angel_spawn", "demon_spawn", "portal", "effect"]
@@ -260,8 +260,11 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var fx_amount := snappedf(_num(p.get("amount"), MapFx.MIN_AMOUNT, MapFx.MAX_AMOUNT, 1.0), 0.05)
 			if not is_equal_approx(fx_amount, 1.0):
 				c["amount"] = fx_amount
-			if typeof(p.get("color")) == TYPE_STRING and _color(p.get("color"), "#ffffff") != "#ffffff":
-				c["color"] = _color(p.get("color"), "#ffffff")   # (white: its own colours)
+			# (up to three colours of the mapper's own; white: none. A second or third only counts after a first)
+			for ck in ["color", "color2", "color3"]:
+				if typeof(p.get(ck)) != TYPE_STRING or _color(p.get(ck), "#ffffff") == "#ffffff":
+					break
+				c[ck] = _color(p.get(ck), "#ffffff")
 		elif t == "portal":   # (Ted, Nov 28: teleporters. portal.gd says what each of these means)
 			c["radius"] = snappedf(_num(p.get("radius"), 0.5, 4.0, 1.2), 0.05)
 			c["channel"] = int(_num(p.get("channel"), 1.0, 50.0, 1.0))

@@ -98,7 +98,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "color", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe"]
+const SHARE_KEYS := ["look", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe"]
 var _drag_mouse := Vector2.ZERO
 var _drag_offset := Vector3.ZERO
 var _drag_t0 := 0.0
@@ -183,6 +183,9 @@ var _portal_note: Label
 var _fx_kind: OptionButton
 var _fx_scale: SpinBox
 var _fx_amount: SpinBox
+var _fx_palette: OptionButton
+var _fx_color2: ColorPickerButton
+var _fx_color3: ColorPickerButton
 var _last_effect := "sparkles"   # (the next effect placed starts as the kind last chosen)
 var _save_button: Button
 var _inspector: VBoxContainer
@@ -3055,8 +3058,8 @@ func _build_ui() -> void:
 	_search_box = search
 	# Only the props that do something with E (Ted's wife, Nov 27)
 	var only := CheckBox.new()
-	only.text = "Only switchable props (E)"
-	only.tooltip_text = "Show only the props a demon can switch, light, open or set going with E"
+	only.text = "Only %s switchable props (E)" % _switch_mark()
+	only.tooltip_text = "Show only the props a demon can switch, light, open or set going with E (the ones marked %s in gold)" % _switch_mark()
 	only.focus_mode = Control.FOCUS_NONE
 	only.toggled.connect(func(on):
 		_only_switchable = on
@@ -3267,8 +3270,37 @@ func _build_ui() -> void:
 	_fx_amount.value_changed.connect(func(v): set_value(selected, "amount", v, "effect-amount"))
 	fx_line2.add_child(_fx_amount)
 	fx_box.add_child(fx_line2)
+	# Up to three colours of your own: the Colour row is the first, these the second and third; or a ready-made set.
+	var fx_line3 := HBoxContainer.new()
+	_label(fx_line3, "2nd")
+	_fx_color2 = ColorPickerButton.new()
+	_fx_color3 = ColorPickerButton.new()
+	for pair: Array in [[_fx_color2, "color2"], [_fx_color3, "color3"]]:
+		var cp: ColorPickerButton = pair[0]
+		var ck: String = pair[1]
+		cp.custom_minimum_size = Vector2(46, 26)
+		cp.edit_alpha = false
+		cp.tooltip_text = "White: not used. A second or third colour only counts once the first (Colour, above) is set."
+		cp.color_changed.connect(func(c): set_value(selected, ck, "#" + c.to_html(false)))
+		if ck == "color3":
+			_label(fx_line3, "3rd")
+		fx_line3.add_child(cp)
+	fx_box.add_child(fx_line3)
+	var fx_line4 := HBoxContainer.new()
+	_label(fx_line4, "Palette")
+	_fx_palette = OptionButton.new()
+	_fx_palette.focus_mode = Control.FOCUS_NONE
+	_fx_palette.add_item("Choose...")
+	for fx_pal: Array in MapFx.PALETTES:
+		_fx_palette.add_item(str(fx_pal[0]))
+	_fx_palette.item_selected.connect(func(k):
+		if k > 0:
+			set_effect_colors(selected, MapFx.PALETTES[k - 1][1])
+		_fx_palette.select(0))
+	fx_line4.add_child(_fx_palette)
+	fx_box.add_child(fx_line4)
 	var fx_note := Label.new()
-	fx_note.text = "Looks only: nothing bumps into it. Its star and name show only here in Creative. Colour: white leaves it in its own colours."
+	fx_note.text = "Looks only: nothing bumps into it. Its star and name show only here in Creative. Colours: white leaves it in its own. With two or three, a feather, leaf or flame uses them for its parts; sparks and notes share them out."
 	fx_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fx_note.custom_minimum_size.x = 250
 	fx_note.add_theme_font_size_override("font_size", 12)
@@ -3518,7 +3550,44 @@ func _palette_button(sec: VBoxContainer, text: String, kind: String, cat := "") 
 		b.custom_minimum_size.y = 52
 	b.tooltip_text = text
 	var switchable := kind.begins_with("prop:") and not PropLib.PropAnims.entry(kind.substr(5)).is_empty()
+	if switchable:
+		# (Ted, Nov 29: "a * or something which indicates very clearly that it is an animatable prop")
+		b.text = " %s %s" % [_switch_mark(), text]
+		b.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
+		b.add_theme_color_override("font_hover_color", Color(1.0, 0.93, 0.62))
+		b.tooltip_text = "%s\n%s Does something in a round. E: %s" % [text, _switch_mark(), PropLib.PropAnims.verb(kind.substr(5))]
 	_palette_buttons.append([b, (text + " " + cat + " " + kind).to_lower(), sec, switchable])
+
+
+# The mark on a prop that does something with E: a star where the font has one.
+func _switch_mark() -> String:
+	var f: Font = ThemeDB.fallback_font
+	return "\u2605" if f != null and f.has_char(0x2605) else "*"
+
+
+# An effect's colours all at once (a ready-made palette, or back to its own): one step to undo.
+func set_effect_colors(i: int, cols: Array) -> void:
+	if i < 0 or i >= map["pieces"].size() or not _may_edit():
+		return
+	_begin_change("%d:fx-colours" % i)
+	var targets := [i]
+	if i == selected:
+		targets.append_array(members)
+	for m: int in targets:
+		var q := piece(m)
+		if q.is_empty() or q["type"] != "effect":
+			continue
+		for n in 3:
+			var key: String = ["color", "color2", "color3"][n]
+			if n < cols.size():
+				q[key] = str(cols[n])
+			else:
+				q.erase(key)
+		map["pieces"][m] = _cleaned_piece(q)
+		_refresh_piece(m)
+	if i == selected:
+		_sync_inspector()
+	_after_change()
 
 
 # Typing in the search box shows only what matches (every word has to match), with their lists opened.
@@ -3698,6 +3767,8 @@ func _sync_inspector() -> void:
 		_fx_kind.select(maxi(MapFx.names().find(str(p.get("kind", "sparkles"))), 0))
 		_fx_scale.set_value_no_signal(float(p.get("scale", 1.0)))
 		_fx_amount.set_value_no_signal(float(p.get("amount", 1.0)))
+		_fx_color2.color = Color(str(p.get("color2", "#ffffff")))
+		_fx_color3.color = Color(str(p.get("color3", "#ffffff")))
 	_rows["portal"].visible = t == "portal"
 	if t == "portal":
 		_portal_channel.set_value_no_signal(int(p.get("channel", 1)))

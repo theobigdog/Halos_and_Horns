@@ -270,6 +270,9 @@ func _apply_form() -> void:
 	crouched = false
 	anim_presses = PropLib.state_of(possessed_type)   # (a prop placed lit / open: E goes on from there)
 	fuse_lit = false
+	_rocket_left = 0.0
+	_rocket_burn = 0.0
+	rocket_serial += 1   # (a new form: whatever rocket was in the air is called off)
 	for child in visual_root.get_children():
 		child.queue_free()
 	_ghost_on = false   # a new look: (still invisible?) the next frame makes it ghostly again
@@ -558,6 +561,11 @@ func _physics_process(delta: float) -> void:
 				g *= tuning["fall_multiplier"]   # fall faster than you rise: less floaty
 			velocity.y -= g * delta
 			_fall_speed = maxf(_fall_speed, -velocity.y)
+		_rocket_left = maxf(_rocket_left - delta, 0.0)
+		if _rocket_burn > 0.0:   # (a rocket under us: straight up while it burns, whatever else is going on)
+			_rocket_burn -= delta
+			velocity.y = maxf(velocity.y, PropAnims.ROCKET_SPEED)
+			_fall_speed = 0.0
 		# A little forgiveness: jump just after running off a ledge, or press it just
 		# before landing. (Same jump either way.)
 		_coyote = tuning["coyote_time"] if on_floor else _coyote - delta
@@ -1606,11 +1614,24 @@ func hold_throw_every() -> float:
 var anim_presses := 0
 var fuse_lit := false     # (an explosive's fuse is burning: no going back)
 var _anim_cd := 0.0
+# A firework rocket we set off (prop_anims.gd): it burns upward for a moment, and bursts when its time is up
+# unless we have changed form by then (main / the host check `rocket_serial`).
+var rocket_serial := 0
+var _rocket_left := 0.0
+var _rocket_burn := 0.0
 
 
 func try_animate() -> bool:
-	if role != "demon" or possessed_type == "" or not PropAnims.can_animate(possessed_type) or _anim_cd > 0.0 or fuse_lit:
+	if role != "demon" or possessed_type == "" or not PropAnims.can_animate(possessed_type) or _anim_cd > 0.0 or fuse_lit or _rocket_left > 0.0:
 		return false
+	if PropAnims.is_rocket(possessed_type):
+		if frozen:
+			return false
+		rocket_serial += 1
+		_rocket_left = PropAnims.ROCKET_TIME + 0.5
+		_rocket_burn = PropAnims.ROCKET_BURN
+		velocity.y = PropAnims.ROCKET_SPEED
+		flying = false
 	_anim_cd = PropAnims.COOLDOWN
 	anim_presses += 1
 	fuse_lit = PropAnims.is_explosive(possessed_type)

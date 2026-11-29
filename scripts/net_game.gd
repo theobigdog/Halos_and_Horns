@@ -815,6 +815,8 @@ func _host_tick(delta: float) -> void:
 		me["pos"] = main.player.global_position
 		me["valid_pos"] = me["pos"]
 		me["yaw"] = main.player.shown_yaw()
+		if me.get("form", "") != main.player.possessed_type:
+			me["rocket_form"] = ""
 		me["form"] = main.player.possessed_type
 		me["pose"] = main.player.prop_pose()
 		_record_history(1, me["pos"])
@@ -1039,6 +1041,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	_record_history(id, pos)
 	rec["valid_pos"] = pos
 	rec["yaw"] = yaw
+	if form != rec.get("form", ""):
+		rec["rocket_form"] = ""   # (changed form: a rocket in the air is called off)
 	rec["form"] = form
 	rec["pose"] = _clean_pose(pose) if form != "" else Transform3D.IDENTITY
 	rec["last_time"] = t
@@ -1836,6 +1840,8 @@ func _host_animate(id: int, n: int) -> void:
 	var t := now()
 	if t - rec.get("anim_at", -100.0) < PropLib.PropAnims.COOLDOWN * 0.8 or rec.get("fuse_form", "") != "":
 		return
+	if rec.get("rocket_form", "") != "" and t < rec.get("rocket_until", 0.0):
+		return   # (its rocket is already in the air)
 	rec["anim_at"] = t
 	n = clampi(n, 1, 100000)
 	if id != 1 and remotes.has(rec["eid"]):
@@ -1847,6 +1853,33 @@ func _host_animate(id: int, n: int) -> void:
 		rec["fuse_form"] = form
 		print("[host] %s lit a fuse" % rec["name"])
 		get_tree().create_timer(PropLib.PropAnims.FUSE_TIME).timeout.connect(_kaboom.bind(id))
+	elif PropLib.PropAnims.is_rocket(form):
+		# A rocket: its demon's own game flies it; here we allow the climb and time the burst. Changing form at
+		# any moment before then calls it off (c_state and the host's own update clear "rocket_form").
+		rec["rocket_form"] = form
+		rec["rocket_serial"] = int(rec.get("rocket_serial", 0)) + 1
+		rec["rocket_until"] = t + PropLib.PropAnims.ROCKET_TIME
+		rec["bounce_until"] = t + 8.0
+		print("[host] %s lit a rocket" % rec["name"])
+		get_tree().create_timer(PropLib.PropAnims.ROCKET_TIME + 0.15).timeout.connect(_rocket_bang.bind(id, int(rec["rocket_serial"])))
+
+
+# The rocket's time is up. Still the same rocket it lifted off as, never anything else in between? Then it
+# bursts with the demon in it (caught, with nobody to thank). Looks only: nobody is hurt or dazed up there.
+func _rocket_bang(id: int, serial: int) -> void:
+	if not peers.has(id):
+		return
+	var rec: Dictionary = peers[id]
+	var form: String = rec.get("rocket_form", "")
+	if int(rec.get("rocket_serial", 0)) != serial:
+		return
+	rec["rocket_form"] = ""
+	if form == "" or not rec["in_round"] or rec["role"] != "demon" or rec.get("form", "") != form or not main.in_online_round():
+		return
+	print("[host] %s went up with a rocket" % rec["name"])
+	main.broadcast_fx("firework", [rec["pos"], form])
+	rec["last_hit_by"] = 0
+	_catch(id, "%s went up with a bang!" % rec["name"])
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -2317,6 +2350,7 @@ func s_affected(target: Vector3, hatred_drain: float, lockout: float, label: Str
 
 func tell_possessed(id: int, type_name: String, pos: Vector3, yaw: float, index: int) -> void:
 	var rec: Dictionary = peers[id]
+	rec["rocket_form"] = ""
 	rec["form"] = type_name
 	rec["yaw"] = yaw
 	_place(rec, pos)

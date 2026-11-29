@@ -15,6 +15,7 @@ extends RefCounted
 
 const Models = preload("res://scripts/models.gd")
 const Animator = preload("res://scripts/prop_animator.gd")
+const Armoury = preload("res://scripts/armoury.gd")
 
 # kind -> what the hint says ("E: <verb>")
 const VERBS := {
@@ -25,6 +26,7 @@ const VERBS := {
 	"cork": "pop the cork", "bed": "unmake / make the bed", "sofabed": "pull out the bed", "recline": "put your feet up",
 	"picture": "change the picture", "ooze": "ooze", "rock": "rock", "fuse": "LIGHT THE FUSE (you'll blow up!)",
 	"jack": "light / snuff the candle", "swarm": "stir up the bees",
+	"rocket": "LIFT OFF (change back before it bursts, or go up with it!)",
 }
 
 # The explosives (Ted, Nov 26: "they result in the possessed demon exploding and dying as well... it could even
@@ -33,6 +35,14 @@ const FUSE_TIME := 1.5       # s from pressing E to the bang
 const KABOOM_RADIUS := 6.0   # m: angels this close are dazed
 const KABOOM_DAZE := 1.5     # s they can't move or throw
 const COOLDOWN := 0.5        # s between presses (the host allows a little less)
+
+# Firework rockets (Ted, Nov 29: "when triggered, the firework rocket immediately begins to shoot vertically
+# into the air, peaks, and then explodes. If the demon is smart, and transforms back into demon form, after
+# the rocket lifts off, but before it explodes, then the explosion does NOT occur, and the demon is fine.
+# Otherwise, they die"). First guesses: about 17 m up.
+const ROCKET_SPEED := 12.0   # m/s straight up while it burns
+const ROCKET_BURN := 1.1     # s of burn
+const ROCKET_TIME := 1.8     # s from lift-off to the burst (about its peak)
 
 static var TABLE := _build()
 
@@ -100,6 +110,8 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": "fuse"}
 	for id in ["jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]:
 		t[id] = {"kind": "jack", "on": true}
+	for id: String in Armoury.ROCKETS:
+		t[id] = {"kind": "rocket"}
 	return t
 
 
@@ -159,6 +171,10 @@ static func set_state(visual: Node3D, type_name: String, n: int) -> void:
 
 static func is_explosive(type_name: String) -> bool:
 	return kind(type_name) == "fuse"
+
+
+static func is_rocket(type_name: String) -> bool:
+	return kind(type_name) == "rocket"
 
 
 static func verb(type_name: String) -> String:

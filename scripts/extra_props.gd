@@ -17,7 +17,7 @@ const TYPES := {
 	"dynamite_bundle": {"shape": "box", "size": Vector3(0.34, 0.5, 0.24), "label": "Dynamite bundle", "hp": 45, "speed": 7.5, "mass": 0.5, "cat": "Explosives"},
 	"powder_keg": {"shape": "cylinder", "radius": 0.36, "height": 0.82, "label": "Powder keg", "hp": 110, "speed": 5.0, "mass": 2.4, "cat": "Explosives"},
 	"rocking_chair": {"shape": "box", "size": Vector3(0.68, 1.12, 0.95), "label": "Rocking chair", "hp": 100, "speed": 5.5, "mass": 1.6, "cat": "Furniture"},
-	"weaponrack_armed": {"shape": "box", "size": Vector3(1.2, 1.6, 0.78), "label": "Weapon rack (armed)", "hp": 140, "speed": 4.8, "mass": 2.8, "cat": "Village & nature"},
+	"weaponrack_armed": {"shape": "box", "size": Vector3(1.21, 1.76, 0.77), "label": "Weapon rack (armed)", "hp": 140, "speed": 4.8, "mass": 2.8, "cat": "Village & nature"},
 	# (Wife's notes, Nov 26: a garbage can, bushes that aren't in pots, flowers and plants: classic_props.gd)
 	"trash_can": {"shape": "cylinder", "radius": 0.3, "height": 0.86, "label": "Garbage can", "hp": 90, "speed": 5.5, "mass": 1.4, "cat": "Town"},
 	"wheelie_bin": {"shape": "box", "size": Vector3(0.62, 1.03, 0.72), "label": "Wheelie bin", "hp": 120, "speed": 5.0, "mass": 2.0, "cat": "Town"},
@@ -39,6 +39,7 @@ const TYPES := {
 	"beehive": {"shape": "cylinder", "radius": 0.33, "height": 0.95, "label": "Beehive", "hp": 80, "speed": 6.0, "mass": 1.0, "cat": "Village & nature"},
 }
 const ClassicProps = preload("res://scripts/classic_props.gd")
+const Armoury = preload("res://scripts/armoury.gd")
 
 
 static func has(type_name: String) -> bool:
@@ -349,87 +350,6 @@ static func _rocking_chair(root: Node3D) -> void:
 
 # ---------- the armed weapon rack ----------
 
+# (rebuilt Nov 29 with the rest of the armoury: stout oak, and weapons with ground and polished blades)
 static func _weapon_rack(root: Node3D) -> void:
-	var rack := Models.instance("medieval/weaponrack")
-	root.add_child(rack)
-	var steel := _mat(Color(0.72, 0.74, 0.78), "metal")
-	var dark_steel := _mat(Color(0.35, 0.36, 0.4), "metal")
-	var wood := _mat(Color(0.45, 0.28, 0.15), "wood")
-	var grip := _mat(Color(0.25, 0.14, 0.08), "leather")
-	var gold := _mat(Color(0.85, 0.65, 0.25), "metal")
-	# leaning back against the rack's top bar
-	var lean := Vector3(-0.14, 0.0, 0.0)
-	_sword(root, Vector3(-0.42, 0.0, 0.2), lean, steel, grip, gold)
-	_axe(root, Vector3(-0.16, 0.0, 0.2), lean, dark_steel, wood)
-	_spear(root, Vector3(0.1, 0.0, 0.2), lean, steel, wood)
-	_mace(root, Vector3(0.32, 0.0, 0.2), lean, dark_steel, wood)
-	_sword(root, Vector3(0.5, 0.0, 0.2), lean + Vector3(0.0, 0.0, 0.05), steel, grip, dark_steel)
-
-
-static func _held(root: Node3D, at: Vector3, rot: Vector3) -> Node3D:
-	var n := Node3D.new()
-	n.position = at
-	n.rotation = rot
-	n.scale = Vector3.ONE * 1.2
-	root.add_child(n)
-	return n
-
-
-# A blade: a flat, double-edged prism tapering to a point (diamond cross-section).
-static func _blade_mesh(length: float, width: float, thick: float) -> ArrayMesh:
-	var key := "blade%f%f" % [length, width]
-	if _cache.has(key):
-		return _cache[key]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ring := func(y: float, w: float) -> Array:
-		return [Vector3(-w, y, 0.0), Vector3(0.0, y, thick), Vector3(w, y, 0.0), Vector3(0.0, y, -thick)]
-	var base: Array = ring.call(0.0, width * 0.5)
-	var mid: Array = ring.call(length * 0.82, width * 0.42)
-	var tip := Vector3(0.0, length, 0.0)
-	for i in 4:
-		var j := (i + 1) % 4
-		for tri in [[base[i], mid[i], mid[j]], [base[i], mid[j], base[j]], [mid[i], tip, mid[j]]]:
-			var n: Vector3 = (tri[2] - tri[0]).cross(tri[1] - tri[0]).normalized()
-			for v in tri:
-				st.set_normal(n)
-				st.add_vertex(v)
-	var m := st.commit()
-	_cache[key] = m
-	return m
-
-
-static func _sword(root: Node3D, at: Vector3, rot: Vector3, steel: Material, grip: Material, trim: Material) -> void:
-	var s := _held(root, at, rot)
-	_add(s, _ball(0.035, 8), trim, Vector3(0.0, 0.03, 0.0))
-	_add(s, _cyl(0.022, 0.022, 0.22, 8), grip, Vector3(0.0, 0.15, 0.0))
-	_add(s, _box(Vector3(0.24, 0.035, 0.05)), trim, Vector3(0.0, 0.27, 0.0))
-	_add(s, _blade_mesh(0.95, 0.075, 0.012), steel, Vector3(0.0, 0.28, 0.0))
-
-
-static func _axe(root: Node3D, at: Vector3, rot: Vector3, steel: Material, wood: Material) -> void:
-	var s := _held(root, at, rot)
-	_add(s, _cyl(0.025, 0.03, 1.15, 8), wood, Vector3(0.0, 0.575, 0.0))
-	# the head: a wide wedge with a curved edge (a fan of thin slices)
-	for k in 7:
-		var a := lerpf(-0.6, 0.6, k / 6.0)
-		_add(s, _box(Vector3(0.2, 0.045, 0.02)), steel, Vector3(0.1 + 0.04 * cos(a), 1.02 + 0.13 * sin(a), 0.0), Vector3(0.0, 0.0, a * 0.5))
-	_add(s, _box(Vector3(0.08, 0.14, 0.05)), steel, Vector3(0.0, 1.02, 0.0))
-	_add(s, _box(Vector3(0.09, 0.06, 0.03)), steel, Vector3(-0.07, 1.02, 0.0))
-
-
-static func _spear(root: Node3D, at: Vector3, rot: Vector3, steel: Material, wood: Material) -> void:
-	var s := _held(root, at, rot)
-	_add(s, _cyl(0.02, 0.024, 1.45, 8), wood, Vector3(0.0, 0.725, 0.0))
-	_add(s, _cyl(0.026, 0.026, 0.06, 8), steel, Vector3(0.0, 1.45, 0.0))
-	_add(s, _blade_mesh(0.26, 0.07, 0.014), steel, Vector3(0.0, 1.47, 0.0))
-
-
-static func _mace(root: Node3D, at: Vector3, rot: Vector3, steel: Material, wood: Material) -> void:
-	var s := _held(root, at, rot)
-	_add(s, _cyl(0.022, 0.026, 0.8, 8), wood, Vector3(0.0, 0.4, 0.0))
-	_add(s, _ball(0.08, 12), steel, Vector3(0.0, 0.86, 0.0))
-	for k in 8:
-		var d := Vector3(cos(k * TAU / 8.0), (0.5 if k % 2 == 0 else -0.5), sin(k * TAU / 8.0)).normalized()
-		var spike := _add(s, _cyl(0.0, 0.025, 0.07, 6), steel, Vector3(0.0, 0.86, 0.0) + d * 0.09)
-		_align_y(spike, d)
+	Armoury.fill(root, "weaponrack_armed")

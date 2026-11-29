@@ -73,6 +73,7 @@ func press(n: int) -> void:
 		"rock": _rock()
 		"fuse": _fuse()
 		"swarm": _swarm(odd)
+		"rocket": _rocket()
 
 
 func _process(delta: float) -> void:
@@ -279,6 +280,8 @@ func _named_parts() -> bool:
 
 
 func _hand_built() -> Array:
+	if id.begins_with("rocket_"):
+		return [id]
 	if Refined.has(id):
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
 			return []   # (the rebuilt kitchen and dungeon sets are cut into islands like the KayKit ones)
@@ -1401,6 +1404,33 @@ func _step_bees() -> void:
 		var fwd := Vector3(-sin(a), 0.0, cos(a)) * signf(o[1])
 		var bas := Basis.looking_at(fwd, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5)
 		mm.set_instance_transform(i, Transform3D(bas, p))
+
+
+# A rocket lifting off (the player's own game does the flying, and the host the bang: prop_anims.gd): a jet
+# of flame out of its tail until it bursts or its demon lets go of it.
+func _rocket() -> void:
+	if _p.has("jet") and is_instance_valid(_p["jet"]):
+		return
+	var jet := Node3D.new()
+	jet.position = holder.get_meta("tail", Vector3(0.0, 0.08, 0.0))
+	add_child(jet)
+	_p["jet"] = jet
+	for i in 3:   # (crossed, so it shows from every side; turned over, so it burns downward)
+		var f := Look.flame(3.4 - i * 0.7, _rng.randf())
+		f.rotation = Vector3(PI, i * 1.05, 0.0)
+		jet.add_child(f)
+	var sp := Look.spark()
+	sp.scale = Vector3.ONE * 2.2
+	jet.add_child(sp)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.7, 0.35)
+	l.light_energy = 1.6
+	l.omni_range = 5.0
+	jet.add_child(l)
+	_sound("rush", -3.0)
+	var t := _tween("rocket")
+	t.tween_interval(PropAnims.ROCKET_TIME + 0.4)
+	t.tween_callback(jet.queue_free)
 
 
 func _fuse() -> void:

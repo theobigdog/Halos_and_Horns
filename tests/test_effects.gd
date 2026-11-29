@@ -64,17 +64,44 @@ func _run() -> void:
 	for kind: String in MapFx.names():
 		var node: Node3D = MapFx.make({"kind": kind})
 		var sprites := node.get_node_or_null("Sprites") as MultiMeshInstance3D
-		if sprites == null or sprites.multimesh.instance_count != MapFx.count(kind) or not sprites.material_override is ShaderMaterial or node.get_child_count() != 1:
+		if sprites == null or sprites.multimesh.instance_count != MapFx.count(kind) or not sprites.material_override is ShaderMaterial or node.get_child_count() != (2 if MapFx.KINDS[kind].has("light") else 1):
 			all_ok = false
 			print("  (wrong: %s)" % kind)
 		else:
 			most = maxi(most, sprites.multimesh.instance_count)
 		for c in node.find_children("*", "", true, false):
-			if c is CollisionObject3D or c is GPUParticles3D or c is CPUParticles3D:
+			if c is CollisionObject3D or c is GPUParticles3D or c is CPUParticles3D or (c is Light3D and (c as Light3D).shadow_enabled):
 				all_ok = false
 		node.free()
-	check(all_ok and MapFx.names().size() >= 18, "every one of the %d effects is one batch of sprites and nothing else: no particle system, nothing to bump into (the most sprites: %d)" % [MapFx.names().size(), most])
-	check(most <= 120, "...none draws more than 120 sprites as it comes")
+	check(all_ok and MapFx.names().size() >= 18, "every one of the %d effects is one batch of sprites (a fire has a plain lamp too) and nothing else: no particle system, nothing to bump into (the most sprites: %d)" % [MapFx.names().size(), most])
+	var heavy := MapFx.names().filter(func(kn): return MapFx.count(kn) > 170)
+	check(most <= 420 and heavy == ["fireworks_finale"], "...none draws more than 170 sprites as it comes but the grand finale (420) %s" % [heavy])
+	# ---- colours: one, two or three of the mapper's own (Ted, Nov 29) ----
+	var col3: Dictionary = MapData.clean({"pieces": [{"type": "effect", "pos": [0, 0, 0], "kind": "feathers", "color": "#101010", "color2": "#aa0000", "color3": "#00aa00"},
+			{"type": "effect", "pos": [1, 0, 0], "kind": "leaves", "color2": "#aa0000"}, {"type": "effect", "pos": [2, 0, 0], "kind": "notes", "color": "#aa0000", "color2": "#ffffff", "color3": "#00aa00"}]})
+	var fxs: Array = col3["pieces"].filter(func(q): return q["type"] == "effect")
+	check(fxs[0].get("color3", "") == "#00aa00" and not fxs[1].has("color2") and fxs[2].has("color") and not fxs[2].has("color3"),
+			"a map keeps an effect's second and third colours, and only after a first")
+	check(MapFx.colors_of(fxs[0]).size() == 3 and MapFx.colors_of(fxs[1]).is_empty() and MapFx.colors_of(fxs[2]).size() == 1, "...and the effect reads them back")
+	var m_own := MapFx.material("sparkles")
+	var m_two := MapFx.material("sparkles", ["#ff0000", "#0000ff"])
+	var m_three := MapFx.material("sparkles", ["#ff0000", "#0000ff", "#00ff00"])
+	var m_roles := MapFx.material("feathers", ["#101010", "#aa0000"])
+	check(m_own.get_shader_parameter("pickmode") == 0 and m_two.get_shader_parameter("pickmode") == 1 and m_three.get_shader_parameter("pickmode") == 2
+			and m_roles.get_shader_parameter("pickmode") == 3 and (m_roles.get_shader_parameter("col_b") as Color).is_equal_approx(Color("#aa0000")),
+			"sparks share two or three colours out among themselves; a feather's are its vane and its tip")
+	check(m_two == MapFx.material("sparkles", ["#ff0000", "#0000ff"]) and m_two != m_three, "...one material for each set of colours")
+	check(MapFx.PALETTES.size() >= 10 and MapFx.PALETTES.all(func(pl): return (pl[1] as Array).size() in [0, 3]), "%d ready-made palettes" % MapFx.PALETTES.size())
+	for want: String in ["fire", "fire_big", "ghosts", "haunting", "fountain", "fireworks_hearts", "fireworks_finale", "fireworks_halos"]:
+		if not MapFx.KINDS.has(want):
+			check(false, "there is a %s effect" % want)
+	var burst_home := Node3D.new()
+	root.add_child(burst_home)
+	var burst := MapFx.burst(burst_home, Vector3(0, 10, 0), MapFx.PATTERNS.find("heart"), ["#ff0000"], 1.0, 3.0, 0.2)
+	check(burst.multimesh.instance_count == int(MapFx.BURST["n"]) and (burst.material_override as ShaderMaterial).get_shader_parameter("pattern") == 2, "a single burst can be set off anywhere (a rocket prop's)")
+	await frames(30)
+	check(not is_instance_valid(burst), "...and clears itself away when it has faded")
+	burst_home.queue_free()
 	var was: int = Graphics.quality
 	Graphics.quality = 0
 	var low := MapFx.count("fireflies")
@@ -82,7 +109,7 @@ func _run() -> void:
 	var high := MapFx.count("fireflies")
 	Graphics.quality = was
 	check(low * 2 == high and MapFx.count("fireflies", 3.0) > MapFx.count("fireflies", 1.0), "Low graphics draws half as many; a piece's amount draws more (%d / %d)" % [low, high])
-	check(MapFx.material("embers") == MapFx.material("embers") and MapFx.material("embers", "#00ff00") != MapFx.material("embers"), "effects of a kind and colour share one material")
+	check(MapFx.material("embers") == MapFx.material("embers") and MapFx.material("embers", "#00ff00") != MapFx.material("embers") and MapFx.material("embers", "#00ff00") == MapFx.material("embers", ["#00ff00"]), "effects of a kind and colour share one material")
 	var marked: Node3D = MapFx.make({"kind": "notes"}, true)
 	check(marked.get_node_or_null("Marker") != null and (marked.get_node("Tag") as Label3D).text == "Music notes", "Creative's copy has a star and its name")
 	marked.free()
@@ -193,8 +220,14 @@ func _run() -> void:
 		ed.set_value(a, "amount", 1.5)
 		ed.set_value(a, "color", "#00ff88")
 		var ep: Dictionary = MapData.clean(ed.map)["pieces"].filter(func(q): return q["type"] == "effect")[0]
-		check(ep["kind"] == "fireworks" and ep["scale"] == 2.0 and ep["amount"] == 1.5 and ep["color"] == "#00ff88" and ed.piece_name(ed.map["pieces"][a]) == "Effect: Fireworks",
+		check(ep["kind"] == "fireworks" and ep["scale"] == 2.0 and ep["amount"] == 1.5 and ep["color"] == "#00ff88" and ed.piece_name(ed.map["pieces"][a]) == "Effect: Fireworks (a mix)",
 				"...and can be made another kind, bigger, busier and another colour")
+		ed.set_effect_colors(a, MapFx.PALETTES[1][1])
+		var pp: Dictionary = MapData.clean(ed.map)["pieces"].filter(func(q): return q["type"] == "effect")[0]
+		check(pp["color"] == MapFx.PALETTES[1][1][0] and pp["color3"] == MapFx.PALETTES[1][1][2], "...given a ready-made palette (%s)" % MapFx.PALETTES[1][0])
+		ed.set_effect_colors(a, [])
+		pp = MapData.clean(ed.map)["pieces"].filter(func(q): return q["type"] == "effect")[0]
+		check(not pp.has("color") and not pp.has("color2"), "...and put back in its own colours")
 		ed.wheel_size(1.25)
 		check(float(ed.map["pieces"][a]["scale"]) == 2.5, "Alt + wheel sizes it")
 		var open_before := 0

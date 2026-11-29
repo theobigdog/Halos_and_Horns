@@ -39,6 +39,7 @@ static func make(kind: String) -> Node3D:
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
 		m.roughness = 0.9   # (smooth cast concrete, like the road's: no stone texture)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED   # (Sara, Nov 29: a curb seen from underneath or inside was see-through)
 		_cache["mat"] = m
 	mi.material_override = _cache["mat"]
 	root.add_child(mi)

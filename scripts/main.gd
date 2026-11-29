@@ -3130,6 +3130,54 @@ func _on_animate(n: int) -> void:
 			net.on_local_animate(n)
 	elif PropAnims.is_explosive(player.possessed_type) and (state == State.HIDING or state == State.HUNTING):
 		get_tree().create_timer(PropAnims.FUSE_TIME).timeout.connect(_practice_kaboom)
+	elif PropAnims.is_rocket(player.possessed_type) and (state == State.HIDING or state == State.HUNTING):
+		get_tree().create_timer(PropAnims.ROCKET_TIME).timeout.connect(_practice_rocket.bind(player.possessed_type, player.rocket_serial))
+
+
+# The rocket's time is up: if we are still it (same form, never changed since lift-off), we go up with it.
+func _practice_rocket(type_name: String, serial: int) -> void:
+	if mode != "practice" or player.possessed_type != type_name or player.rocket_serial != serial or not (state == State.HIDING or state == State.HUNTING):
+		return
+	firework_fx(player.global_position, type_name)
+	player.unpossess()
+	_end_round("BANG! You went up with your rocket.")
+
+
+# A rocket prop burst (looks and sound only): its own pattern and colours (armoury.gd), bigger for a scaled-up
+# rocket, and a grand finale breaks more than once.
+func firework_fx(pos: Vector3, type_name: String) -> void:
+	var spec: Dictionary = PropLib.Armoury.ROCKETS.get(type_name.get_slice("!", 0).get_slice("#", 0).get_slice("@", 0), {})
+	if spec.is_empty() or not pos.is_finite():
+		return
+	var big := float(spec.get("big", 1.0)) * (PropLib.scale_of(type_name) if "@" in type_name else 1.0)
+	var seed_v := fposmod(pos.x * 3.1 + pos.z * 1.7 + pos.y, 97.0)
+	for b in int(spec.get("breaks", 1)):
+		var at := pos + Vector3(0.0, 1.0, 0.0) + (Vector3(sin(b * 2.1) * 3.5, b * 1.6, cos(b * 2.1) * 3.5) * big if b > 0 else Vector3.ZERO)
+		var cols: Array = spec.get("colors", [])
+		if b > 0:   # (each later break leads with the next colour)
+			cols = cols.slice(b % cols.size()) + cols.slice(0, b % cols.size())
+		if b == 0:
+			_firework_break(at, int(spec["pattern"]), cols, big, seed_v)
+		else:
+			get_tree().create_timer(0.45 * b).timeout.connect(_firework_break.bind(at, int(spec["pattern"]) if b == 1 else 0, cols, big * 0.8, seed_v + b))
+
+
+func _firework_break(at: Vector3, pattern: int, cols: Array, big: float, seed_v: float) -> void:
+	var parent := _fx_parent()
+	if not is_instance_valid(parent) or not parent.is_inside_tree():
+		return
+	MapFx.burst(parent, at, pattern, cols, big, seed_v)
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(str(cols[0])) if not cols.is_empty() else Color.WHITE
+	flash.light_energy = 5.0
+	flash.omni_range = 26.0 * big
+	parent.add_child(flash)
+	flash.global_position = at
+	var t := flash.create_tween()
+	t.tween_property(flash, "light_energy", 0.0, 0.9)
+	t.tween_callback(flash.queue_free)
+	_play_at(PropAnimSounds.get_sound("kaboom"), at, 1.5, 6.0)      # a sharper, higher bang than the powder keg's
+	_play_at(PropAnimSounds.get_sound("fuse"), at, 1.3, 2.0)        # and the sparks fizzing as they fall
 
 
 func _practice_kaboom() -> void:
@@ -4144,6 +4192,9 @@ func fx(kind: String, args: Array) -> void:
 	match kind:
 		"kaboom":
 			kaboom_fx(args[0])
+		"firework":
+			if args.size() >= 2 and args[0] is Vector3 and args[1] is String:
+				firework_fx(args[0], args[1])
 		"hit_blast":
 			var hb := DemonBlast.new()
 			hb.small = true

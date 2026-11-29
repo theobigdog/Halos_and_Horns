@@ -80,6 +80,10 @@ static func _materials() -> Array:
 	var ribbon := ShaderMaterial.new()
 	ribbon.shader = Projectile._shader("ribbon", Projectile.RIBBON_SHADER)
 	mats.append(ribbon)
+	# (a rocket prop bursting is the first firework some rounds ever draw: map_fx.gd, both of its blends)
+	var map_fx = load("res://scripts/map_fx.gd")
+	mats.append(map_fx.material("fireworks"))
+	mats.append(map_fx.material("smoke"))
 	return mats
 
 
