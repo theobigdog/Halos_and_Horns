@@ -2500,6 +2500,10 @@ func is_building() -> bool:
 func start_building() -> void:
 	if not is_host or phase != "lobby":
 		return
+	var holder := MapData.lock_holder(main.map_path)
+	if holder != "":
+		main._toast("%s has that map open in Creative right now, so it's locked.\nAsk %s to host the Build together session, and join it." % [holder, holder], 7.0)
+		return
 	phase = "building"
 	build_claims.clear()
 	build_cams.clear()

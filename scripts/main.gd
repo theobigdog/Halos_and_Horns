@@ -818,7 +818,8 @@ func _add_block(center: Vector3, size: Vector3, color: Color, rot := Vector3.ZER
 func refresh_map_list() -> void:
 	_map_pick.clear()
 	for entry in MapData.list_maps():
-		_map_pick.add_item(entry["name"] + ("" if entry["built_in"] else ("  (shared)" if entry.get("shared", false) else "  (yours)")))
+		var by: String = entry.get("open_by", "")
+		_map_pick.add_item(entry["name"] + ("" if entry["built_in"] else (("  (shared; %s is building it)" % by if by != "" else "  (shared)") if entry.get("shared", false) else "  (yours)")))
 		_map_pick.set_item_metadata(_map_pick.item_count - 1, entry["path"])
 		if entry["path"] == map_path:
 			_map_pick.select(_map_pick.item_count - 1)
@@ -1537,7 +1538,29 @@ func _build_pause_menu() -> void:
 	_switch_side.visible = false
 	_button(box, "Settings & controls", _open_controls)
 	_leave_button = _button(box, "Leave to main menu", _try_leave)
+	# (Ted, Nov 29: "once you've started the round, it's kind of a pain to find the Room code if someone wants
+	# to join later")
+	_pause_code_row = HBoxContainer.new()
+	_pause_code_row.add_theme_constant_override("separation", 10)
+	_pause_code_label = Label.new()
+	_pause_code_label.add_theme_font_size_override("font_size", 22)
+	_pause_code_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pause_code_row.add_child(_pause_code_label)
+	var copy := Button.new()
+	copy.text = "Copy"
+	copy.custom_minimum_size = Vector2(80, 34)
+	copy.pressed.connect(func():
+		DisplayServer.clipboard_set(_room_code)
+		copy.text = "Copied"
+		get_tree().create_timer(2.0).timeout.connect(func(): copy.text = "Copy"))
+	_pause_code_row.add_child(copy)
+	_pause_code_row.visible = false
+	box.add_child(_pause_code_row)
 	pause_panel.visible = false
+
+
+var _pause_code_row: HBoxContainer
+var _pause_code_label: Label
 
 
 # Online, leaving takes a second click (Nov 21: Esc out of a test round, one click on the wrong button and
@@ -2288,6 +2311,8 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and editor != null:
+		editor.let_go()   # (the lock on a shared map we had open in Creative)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _settings_loaded:
 		_save_settings()
 
@@ -2515,7 +2540,15 @@ func open_editor() -> void:
 	var start: Dictionary = _editor_map if not _editor_map.is_empty() else MapData.empty_map()
 	if _editor_map.is_empty():
 		start["author"] = name_edit.text.strip_edges()
-	editor.enter(start, _editor_map.get("_path", ""))
+	var from: String = _editor_map.get("_path", "")
+	var holder := MapData.lock_holder(from)
+	if holder != "":
+		start = MapData.empty_map()
+		start["author"] = name_edit.text.strip_edges()
+		from = ""
+	editor.enter(start, from)
+	if holder != "":
+		editor._say("%s has that map open right now, so it's locked: this is a new, empty one. Ask %s to host a Build together session, and join it." % [holder, holder], 12.0)
 	_refresh_mouse()
 
 
@@ -5130,6 +5163,9 @@ func _make_label(size: int) -> Label:
 func _update_room_watermark() -> void:
 	var show := mode == "online" and state == State.LOBBY and _room_code != "" and net != null
 	_room_watermark.visible = show
+	if _pause_code_row != null:
+		_pause_code_row.visible = mode == "online" and net != null and _room_code != ""
+		_pause_code_label.text = "Room code:  %s" % _room_code
 	if show:
 		_room_watermark.text = "ROOM  %s" % _room_code
 

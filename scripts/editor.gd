@@ -210,6 +210,7 @@ func enter(start_map: Dictionary, start_path := "") -> void:
 	map = MapData.clean(start_map)
 	path = start_path if MapData.is_saveable(start_path) else ""
 	shared_save = MapData.is_shared(path)
+	_hold(path)
 	_remember_disk()
 	dirty = false
 	_undo.clear()
@@ -257,6 +258,7 @@ func wake() -> void:
 
 
 func leave() -> void:
+	let_go()
 	sleep()
 	testing = false
 	online = false
@@ -1926,6 +1928,7 @@ func _process(delta: float) -> void:
 	var bob := sin(Time.get_ticks_msec() / 1000.0 * 1.7) * 0.07
 	for f in get_tree().get_nodes_in_group("start_floater"):
 		(f as Node3D).position.y = bob
+	_lock_beat(delta)
 	if active() or testing:
 		_autosave_tick(delta)
 	if not active():
@@ -2061,13 +2064,18 @@ func autosave() -> bool:
 	if target == "":
 		target = MapData.user_path_for(map["name"], shared_save)
 		if FileAccess.file_exists(target):
-			target = MapData.user_path_for("%s (autosave)" % map["name"], shared_save)
+			_rename("%s (autosave)" % map["name"])   # (its own name too: two maps called the same can't be told apart)
+			target = MapData.user_path_for(map["name"], shared_save)
 	elif _changed_on_disk(target):
 		target = _copy_path()   # (someone else saved the shared map meanwhile: don't wipe their work)
+		_rename(_copy_name)
+	if MapData.lock_holder(target) != "":
+		return false   # (somebody else has that one open: try again next time)
 	if not MapData.save_file(map, target):
 		_say("Autosave failed: couldn't write " + ProjectSettings.globalize_path(target), 6.0)
 		return false
 	path = target
+	_hold(path)
 	_remember_disk()
 	dirty = false
 	_refresh_open_list()
@@ -2091,29 +2099,97 @@ func _changed_on_disk(target: String) -> bool:
 	return target == path and _disk_time > 0 and FileAccess.file_exists(target) and FileAccess.get_modified_time(target) != _disk_time
 
 
+var _copy_name := ""     # the name the copy `_copy_path` last chose goes by
+
+
 func _copy_path() -> String:
-	var who: String = main.name_edit.text.strip_edges() if main and main.name_edit else ""
-	var base := "%s (%s's copy)" % [map["name"], who if who != "" else "my"]
+	var who := _my_name()
+	var base := "%s (%s's copy)" % [str(map["name"]).substr(0, 20), who if who != "" else "my"]
+	_copy_name = base
 	var target := MapData.user_path_for(base, shared_save)
 	var n := 2
 	while FileAccess.file_exists(target):
-		target = MapData.user_path_for("%s %d" % [base, n], shared_save)
+		_copy_name = "%s %d" % [base, n]
+		target = MapData.user_path_for(_copy_name, shared_save)
 		n += 1
 	return target
 
 
+func _my_name() -> String:
+	return main.name_edit.text.strip_edges() if main and main.name_edit else ""
+
+
+# A copy goes by its own name (Ted, Nov 29: "multiple copies of maps with the same name are being created").
+func _rename(new_name: String) -> void:
+	map["name"] = MapData.clean_setting("name", new_name)
+	_sync_settings()
+
+
+# ---- the lock on a shared map (MapData: one builder at a time) ----
+var _held := ""          # the shared map file we hold the lock on
+var _beat := 0.0
+var _lock_warned := false
+
+
+# Hold the lock on this map (and let go of the last one). Someone watching a Build together session holds none.
+func _hold(file_path: String) -> void:
+	if _held != "" and _held != file_path:
+		MapData.release_lock(_held)
+	_held = ""
+	if file_path == "" or not MapData.is_shared(file_path) or (online and not hosting):
+		return
+	if MapData.take_lock(file_path, _my_name()):
+		_held = file_path
+		_beat = MapData.LOCK_BEAT
+		_lock_warned = false
+
+
+func let_go() -> void:
+	if _held != "":
+		MapData.release_lock(_held)
+	_held = ""
+
+
+func _lock_beat(delta: float) -> void:
+	if _held == "":
+		return
+	_beat -= delta
+	if _beat > 0.0:
+		return
+	_beat = MapData.LOCK_BEAT
+	if not MapData.take_lock(_held, _my_name()) and not _lock_warned:
+		# (both opened it before the folder had synced: whoever's lock got there holds it)
+		_lock_warned = true
+		_say("%s opened \"%s\" at the same moment as you and holds it now. If you save, yours goes in a copy: better to join their Build together session." % [MapData.lock_holder(_held), map["name"]], 12.0)
+
+
+# "Sara has "Town" open..." (for a map somebody else holds), or "".
+func locked_note(file_path: String) -> String:
+	var who := MapData.lock_holder(file_path)
+	if who == "" or file_path == _held:
+		return ""
+	return "%s has that map open right now, so it's locked. Ask %s to host a Build together session, and join it." % [who, who]
+
+
 func save() -> bool:
 	var target := MapData.user_path_for(map["name"], shared_save)
+	if target != _held and locked_note(target) != "":
+		_say(locked_note(target) + " (Or save yours under another name.)", 9.0)
+		return false
 	if _changed_on_disk(target):
 		var copy := _copy_path()
+		var was: String = map["name"]
+		_rename(_copy_name)
 		if not MapData.save_file(map, copy):
+			_rename(was)
 			_say("Couldn't save to " + ProjectSettings.globalize_path(copy), 6.0)
 			return false
 		path = copy
+		_hold(path)
 		_remember_disk()
 		dirty = false
 		_refresh_open_list()
-		_say("Someone else saved \"%s\" while you had it open, so yours is saved as a copy: %s" % [map["name"], copy.get_file()], 8.0)
+		_say("Someone else saved \"%s\" while you had it open, so yours is saved as its own map: \"%s\"" % [was, map["name"]], 10.0)
 		return true
 	if target != path and FileAccess.file_exists(target) and _confirm != "save":
 		_confirm = "save"
@@ -2126,6 +2202,7 @@ func save() -> bool:
 		_say("Couldn't save to " + ProjectSettings.globalize_path(target), 6.0)
 		return false
 	path = target
+	_hold(path)
 	_remember_disk()
 	dirty = false
 	_refresh_open_list()
@@ -2136,6 +2213,10 @@ func save() -> bool:
 func open(file_path: String) -> bool:
 	if online and not hosting:
 		return false
+	if locked_note(file_path) != "":
+		_say(locked_note(file_path), 10.0)
+		_refresh_open_list()
+		return false
 	var m := MapData.load_file(file_path)
 	if m.is_empty():
 		_say("Couldn't open that map.", 4.0)
@@ -2145,6 +2226,7 @@ func open(file_path: String) -> bool:
 	map = m
 	path = file_path if MapData.is_saveable(file_path) else ""
 	shared_save = MapData.is_shared(path)
+	_hold(path)
 	_remember_disk()
 	dirty = false
 	_shared_reset()
@@ -2166,6 +2248,7 @@ func new_map() -> void:
 	map["author"] = main.name_edit.text.strip_edges() if main.name_edit else ""
 	map = MapData.clean(map)
 	path = ""
+	_hold("")
 	dirty = false
 	_shared_reset()
 	_rebuild_ground()
@@ -3654,7 +3737,8 @@ func _refresh_open_list() -> void:
 	_open_pick.add_item("Open a map...")
 	_open_pick.set_item_metadata(0, "")
 	for e in MapData.list_maps():
-		_open_pick.add_item(e["name"] + ("  (built in)" if e["built_in"] else ("  (shared)" if e.get("shared", false) else "")))
+		var by: String = e.get("open_by", "")
+		_open_pick.add_item(e["name"] + ("  (built in)" if e["built_in"] else (("  (locked: %s has it open)" % by if by != "" else "  (shared)") if e.get("shared", false) else "")))
 		_open_pick.set_item_metadata(_open_pick.item_count - 1, e["path"])
 	_open_pick.select(0)
 

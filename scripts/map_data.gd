@@ -127,8 +127,76 @@ static func list_maps() -> Array:
 				if fname.ends_with(".json"):
 					var m := load_file(shared_dir.path_join(fname))
 					if not m.is_empty():
-						out.append({"path": shared_dir.path_join(fname), "name": m["name"], "built_in": false, "shared": true})
+						out.append({"path": shared_dir.path_join(fname), "name": m["name"], "built_in": false, "shared": true,
+								"open_by": lock_holder(shared_dir.path_join(fname))})
+	# (two files holding a map of the same name: say which file each is, so they can be told apart)
+	var seen := {}
+	for e in out:
+		seen[e["name"]] = int(seen.get(e["name"], 0)) + 1
+	for e in out:
+		if seen[e["name"]] > 1 and not e["built_in"]:
+			e["name"] = "%s  [%s]" % [e["name"], str(e["path"]).get_file().get_basename()]
 	return out
+
+
+# ---- One builder at a time (Ted, Nov 29: "It would be much better if the map was 'locked' in use by the other
+# player who was there first, whether solo or Build together... show the username of whoever is currently
+# accessing the map, so you know who to ask to join.") ----
+# Whoever has a shared-folder map open in Creative (alone, or hosting Build together) keeps a little file next
+# to it, "<map>.json.lock": who, which running game, and when it was last renewed. The folder sync carries it to
+# everyone else, whose game then refuses to open that map and says who has it. It is renewed every LOCK_BEAT
+# seconds and counts for LOCK_FRESH seconds, so a game that crashed lets go by itself. (The sync takes a few
+# seconds: two people opening the same map in the same breath can still both get in, and then the older
+# "saved as a copy" rule is what keeps either from wiping the other's work.) Maps in your own folder are on
+# your PC only and need none of this.
+const LOCK_BEAT := 45.0
+const LOCK_FRESH := 240.0
+static var _lock_id := ""
+
+
+static func lock_id() -> String:
+	if _lock_id == "":
+		_lock_id = "%d-%d-%d" % [OS.get_process_id(), int(Time.get_unix_time_from_system()), Time.get_ticks_usec() % 1000000]
+	return _lock_id
+
+
+static func _read_lock(path: String) -> Dictionary:
+	var lp := path + ".lock"
+	if not is_shared(path) or not FileAccess.file_exists(lp):
+		return {}
+	var f := FileAccess.open(lp, FileAccess.READ)
+	if f == null or f.get_length() > 2000:
+		return {}
+	var parsed = JSON.parse_string(f.get_as_text())
+	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+
+
+# Who else has this map open right now ("" = nobody: free, ours, or a lock nobody has renewed).
+static func lock_holder(path: String) -> String:
+	var d := _read_lock(path)
+	if d.is_empty() or str(d.get("id", "")) == lock_id():
+		return ""
+	if absf(Time.get_unix_time_from_system() - float(d.get("time", 0.0))) > LOCK_FRESH:
+		return ""
+	var who := _text(d.get("who", ""), "", 16)
+	return who if who != "" else "Someone"
+
+
+# Take (or renew) the lock. False if someone else holds it.
+static func take_lock(path: String, who: String) -> bool:
+	if not is_shared(path):
+		return true
+	if lock_holder(path) != "":
+		return false
+	var f := FileAccess.open(path + ".lock", FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"who": who.substr(0, 16), "id": lock_id(), "time": int(Time.get_unix_time_from_system())}))
+	return true
+
+
+static func release_lock(path: String) -> void:
+	if path != "" and str(_read_lock(path).get("id", "")) == lock_id():
+		DirAccess.remove_absolute(path + ".lock")
 
 
 static func user_path_for(map_name: String, shared := false) -> String:
