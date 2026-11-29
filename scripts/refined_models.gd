@@ -501,7 +501,7 @@ static func _potted_bush(root: Node3D, _id: String) -> void:
 	spots.append([Vector3(0, 1.45, 0), 0.2])
 	spots.append([Vector3(0, 0.78, 0), 0.24])
 	var cl := _cached("potted_bush_clumps", func() -> Array: return [CP._clumps(spots, Color(0.12, 0.3, 0.1), 5, 10, 5)])
-	_put(root, cl[0], CP._vmat("plant", 0.9), false)
+	_put(root, cl[0], CP.clump_mat(0.3, true), false)
 	CP._foliage(root, "potted_bush_leaves", spots, 900, 0.09, [Color(0.15, 0.38, 0.12), Color(0.2, 0.46, 0.15), Color(0.12, 0.3, 0.09)], 71)
 	for c in root.get_children():
 		if c is MultiMeshInstance3D:

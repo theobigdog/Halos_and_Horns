@@ -163,7 +163,7 @@ static func _broadleaf(root: Node3D, id: String) -> void:
 		_broadleaf_tree(trunk, Vector3.ZERO, s.y, minf(s.x, s.z), 77, spots)
 		return [CP._end(trunk, true), spots, CP._clumps(_shrunk(spots), Color(0.13, 0.3, 0.1), 9, 10, 5)])
 	RM._put(root, parts[0], CP._vmat("wood", 0.95))
-	RM._put(root, parts[2], CP._vmat("plant", 0.9), false)
+	RM._put(root, parts[2], CP.clump_mat(1.0, true), false)
 	CP._foliage(root, "leaves_" + id, parts[1], parts[1].size() * 75, 0.5, [Color(0.17, 0.38, 0.12), Color(0.22, 0.45, 0.15), Color(0.13, 0.3, 0.09)], 33, "spray")
 	_no_collide_foliage(root)
 
@@ -208,7 +208,7 @@ static func _grove(root: Node3D, id: String) -> void:
 		RM._put(root, parts[1], CP._vmat("plant", 0.85, -1.0, true))
 		CP._foliage(root, "needles_" + id, parts[2], parts[2].size(), 0.34, NEEDLES["green"], hash(id) % 997, "sprig")
 	else:
-		RM._put(root, parts[3], CP._vmat("plant", 0.9), false)
+		RM._put(root, parts[3], CP.clump_mat(1.0, true), false)
 		CP._foliage(root, "leaves_" + id, parts[2], parts[2].size() * 26, 0.55, [Color(0.17, 0.38, 0.12), Color(0.22, 0.45, 0.15), Color(0.13, 0.3, 0.09)], hash(id) % 991, "spray")
 	_no_collide_foliage(root)
 
