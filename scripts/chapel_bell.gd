@@ -41,7 +41,7 @@ func _ready() -> void:
 	# the headstock: a wooden beam across, its gudgeons resting in the cote's pillars
 	var hs := MeshInstance3D.new()
 	var hm := BoxMesh.new()
-	hm.size = Vector3(0.7, 0.13, 0.17)
+	hm.size = Vector3(0.8, 0.13, 0.17)
 	hs.mesh = hm
 	hs.material_override = wood
 	hs.position.y = -0.03

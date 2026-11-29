@@ -224,6 +224,65 @@ static func angel_shove(type_name: String) -> float:
 	return lerpf(1.0, 1.6, clampf((mass(type_name) - 1.5) / 2.5, 0.0, 1.0))
 
 
+# Things made to hang on a wall or from a hook (a ring of keys on its nail, a hanging lantern, a wall torch):
+# they stay where they were put until something knocks them, like a palm's coconuts.
+static func hangs(type_name: String) -> bool:
+	var id := str(TYPES.get(type_name, {}).get("model", type_name))
+	return "hanging" in id or "mounted" in id
+
+
+# The nearest way a prop leaning like `b` can lie at rest. A ball rests any way up. A barrel (round, but not a
+# ball) stands if it leans less than the angle at which it would topple, else lies on its side. A box rests
+# on whichever face is nearest the ground. (player.settled: a disguise standing still; knock.gd: a real prop)
+static func rest_basis(type_name: String, b: Basis) -> Basis:
+	var h := height(type_name)
+	var hw := half_width(type_name)
+	var up := b.y.normalized()
+	var from := up
+	var to := Vector3.UP
+	if TYPES.get(type_name, {}).get("round", false):
+		if absf(h - hw * 2.0) < h * 0.25:
+			return b
+		if acos(clampf(absf(up.y), 0.0, 1.0)) < atan2(hw, h * 0.5):
+			to = Vector3.UP if up.y >= 0.0 else Vector3.DOWN
+		else:
+			to = Vector3(up.x, 0.0, up.z).normalized()
+	else:
+		for ax: Vector3 in [b.x, b.y, b.z, -b.x, -b.y, -b.z]:
+			if ax.normalized().y > from.y:
+				from = ax.normalized()
+	var axis := from.cross(to)
+	if axis.length() < 0.0001:
+		return b
+	return (Basis(axis.normalized(), from.angle_to(to)) * b).orthonormalized()
+
+
+# Is a prop turned like `b` lying the way it would rest (within a couple of degrees)?
+static func at_rest(type_name: String, b: Basis) -> bool:
+	if not TYPES.has(type_name):
+		return true
+	b = b.orthonormalized()
+	var to := rest_basis(type_name, b)
+	return b.y.angle_to(to.y) < 0.04 and b.x.angle_to(to.x) < 0.04
+
+
+# How far a prop's origin (the middle of its bottom, as built) stands above its lowest point when turned
+# like `b`: nothing when upright, half its width lying on its side.
+static func origin_height(type_name: String, b: Basis) -> float:
+	if not TYPES.has(type_name):
+		return 0.0
+	b = b.orthonormalized()
+	var d: Dictionary = TYPES[type_name]
+	var h := height(type_name)
+	var reach := 0.0
+	if d["shape"] == "box":
+		var s: Vector3 = d["size"]
+		reach = absf(b.x.y) * s.x * 0.5 + absf(b.y.y) * h * 0.5 + absf(b.z.y) * s.z * 0.5
+	else:
+		reach = absf(b.y.y) * h * 0.5 + float(d["radius"]) * sqrt(maxf(0.0, 1.0 - b.y.y * b.y.y))
+	return maxf(0.0, reach - b.y.y * h * 0.5)
+
+
 # Half its width across the narrow way (what it tips over on).
 static func half_width(type_name: String) -> float:
 	var d: Dictionary = TYPES[type_name]

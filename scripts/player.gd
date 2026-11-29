@@ -823,26 +823,7 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 # ball) stands if it leans less than the angle at which it would topple, else lies on its side. A box rests
 # on whichever face is nearest the ground.
 static func settled(type_name: String, b: Basis) -> Basis:
-	var h := PropLib.height(type_name)
-	var hw := PropLib.half_width(type_name)
-	var up := b.y.normalized()
-	var from := up
-	var to := Vector3.UP
-	if PropLib.TYPES.get(type_name, {}).get("round", false):
-		if absf(h - hw * 2.0) < h * 0.25:
-			return b
-		if acos(clampf(absf(up.y), 0.0, 1.0)) < atan2(hw, h * 0.5):
-			to = Vector3.UP if up.y >= 0.0 else Vector3.DOWN
-		else:
-			to = Vector3(up.x, 0.0, up.z).normalized()
-	else:
-		for ax: Vector3 in [b.x, b.y, b.z, -b.x, -b.y, -b.z]:
-			if ax.normalized().y > from.y:
-				from = ax.normalized()
-	var axis := from.cross(to)
-	if axis.length() < 0.0001:
-		return b
-	return (Basis(axis.normalized(), from.angle_to(to)) * b).orthonormalized()
+	return PropLib.rest_basis(type_name, b)
 
 
 func _hull(v: Node3D) -> PackedVector3Array:

@@ -619,10 +619,14 @@ static func _frame(root: Node3D, id: String) -> void:
 						pic.add_vertex(pts[q])
 		# a stand behind the standing ones
 		if standing:
-			var top: Vector3 = at.call(Vector3(0, sz.y * 0.2, -d * 0.5))
-			var foot := Vector3(0, 0, -0.2)
+			# (Ted, Nov 29: "their little support stands are backwards": the strut was turned the wrong way
+			# about x, so it crossed through the frame and stuck out of the front)
+			var top: Vector3 = at.call(Vector3(0, sz.y * 0.22, -d * 0.5 - 0.004))
+			var foot := Vector3(0, 0.006, top.z - sz.y * 0.36)
 			var dir := (top - foot)
-			_sb(w, (top + foot) * 0.5, Vector3(0.05, dir.length(), 0.012), 0.004, OAK_D, Basis(Vector3.RIGHT, -atan2(dir.z, dir.y)), 1))
+			var lean := Basis(Vector3.RIGHT, atan2(dir.z, dir.y))
+			_sb(w, (top + foot) * 0.5, Vector3(minf(0.07, sz.x * 0.2), dir.length(), 0.012), 0.004, OAK_D, lean, 1)
+			_sb(g, top, Vector3(minf(0.09, sz.x * 0.26), 0.022, 0.016), 0.004, BRASS, tilt, 1))   # (its hinge)
 
 
 # ---------------------------------------------------------------- pillows, rugs

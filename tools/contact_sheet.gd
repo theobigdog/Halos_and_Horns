@@ -16,6 +16,7 @@
 #   --kitchen                    the rebuilt kitchen set (refined_kitchen.gd), even if its switch is off
 #   --press=N                    press E on every animated prop N times first, and let it play
 #   --real                       real sizes, not scaled to fit
+#   --dark                       a night-dark backdrop (for "effect:fireflies" and the other glowing effects)
 #   --height=0.3                 look from lower down (0.8: from well above, the usual)
 #   --yaw=0.6                    which way everything is turned
 extends SceneTree
@@ -83,6 +84,11 @@ func _make(id: String) -> Array:   # [node, size]
 	if id.begins_with("building:"):
 		var bk := id.substr(9).get_slice("#", 0)   # ("building:oak#4": its look)
 		return [HollowBuildings.make(bk, int(id.get_slice("#", 1)) if "#" in id else 0), HollowBuildings.size(bk)]
+	if id.begins_with("effect:"):   # (a placeable effect: map_fx.gd. Use --dark to see the glowing ones)
+		var fx = load("res://scripts/map_fx.gd")
+		var fd: Dictionary = fx.KINDS[id.substr(7)]
+		var across: float = (float(fd["radius"]) + float(fd.get("spread", 0.0))) * 2.0
+		return [fx.make({"kind": id.substr(7)}), Vector3(across, float(fd["height"]) + float(fd.get("spread", 0.0)), across)]
 	if id.begins_with("ground:"):
 		var gs: Vector3 = GroundBlock.DEFAULT_SIZES.get(id.substr(7), Vector3(4, 0.3, 4))
 		return [GroundBlock.make(id.substr(7), gs), gs]
@@ -133,7 +139,7 @@ func _go() -> void:
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color(0.8, 0.82, 0.85)
+	env.environment.background_color = Color(0.8, 0.82, 0.85) if not args.has("dark") else Color(0.05, 0.05, 0.1)
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.8, 0.8, 0.85)
 	env.environment.ambient_light_energy = 0.55
@@ -148,7 +154,7 @@ func _go() -> void:
 	pm.size = Vector2(200, 200)
 	floor_mi.mesh = pm
 	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.62, 0.64, 0.66)
+	fm.albedo_color = Color(0.62, 0.64, 0.66) if not args.has("dark") else Color(0.12, 0.14, 0.13)
 	floor_mi.material_override = fm
 	floor_mi.position.y = -0.005
 	root.add_child(floor_mi)

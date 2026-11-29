@@ -12,7 +12,7 @@
 #   mouse. Pulling an end tab and swinging out sideways turns a corner (floors, walls and fences too):
 #   the run carries on at a right angle as its own piece, so a path goes up, then across.
 #     while doing it: X / Y / Z stick to one axis, L local or world axes,
-#     hold Alt for no snapping, click or Enter to finish, Esc or right-click to undo it
+#     hold Shift or Alt for no snapping, click or Enter to finish, Esc or right-click to undo it
 #   Shift + mouse wheel: turn the piece you're about to place (or the selected one) around
 #   Arrow keys nudge the selected piece one snap step (Alt: 1 cm), Page Up / Page Down raise and lower it
 #   Ctrl+D copy   Delete remove   F fly to it   Ctrl+Z / Ctrl+Y undo / redo   Ctrl+S save
@@ -36,6 +36,7 @@ const Bouncy = preload("res://scripts/bouncy.gd")
 const Models = preload("res://scripts/models.gd")
 const Shrine = preload("res://scripts/shrine.gd")
 const Portal = preload("res://scripts/portal.gd")
+const MapFx = preload("res://scripts/map_fx.gd")
 const Characters = preload("res://scripts/characters.gd")
 const HornCrowns = preload("res://scripts/horn_crowns.gd")
 
@@ -43,9 +44,9 @@ const PIECES := [
 	["block", "Block"], ["cylinder", "Cylinder"],   # (old maps only: not in the palette since Ted's Nov 26 notes)
 	["bouncy_once", "Bouncy (wooden, 1-use)"], ["bouncy", "Bouncy (metal, reusable)"],
 	["bouncy_super", "Super Bouncy (magic, reusable)"],
-	["light", "Light"], ["window", "Window picture (a room, or lit)"], ["sidewalk", "Sidewalk"], ["ice", "Ice (slippery)"], ["portal", "Portal (teleporter)"], ["shrine", "Shrine"], ["angel_spawn", "Angel start"], ["demon_spawn", "Demon start"],
+	["light", "Light"], ["window", "Window picture (a room, or lit)"], ["sidewalk", "Sidewalk"], ["ice", "Ice (slippery)"], ["portal", "Portal (teleporter)"], ["effect", "Effect (sparkles, fireflies, fireworks...)"], ["shrine", "Shrine"], ["angel_spawn", "Angel start"], ["demon_spawn", "Demon start"],
 ]
-const ROTATES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "portal"]       # the others always sit upright
+const ROTATES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "portal", "effect"]       # the others always sit upright
 const RESIZES := ["block", "cylinder", "model", "ice", "sidewalk", "window", "ground"]       # (a model's "size" is how much it's scaled on each axis)
 const ONLY_ONE := ["shrine", "angel_spawn", "demon_spawn"]
 const SLABS := ["ground", "sidewalk"]       # sized in metres: their pull tabs stretch them (and turn corners)
@@ -179,6 +180,10 @@ var _portal_channel: SpinBox
 var _portal_radius: SpinBox
 var _portal_way: OptionButton
 var _portal_note: Label
+var _fx_kind: OptionButton
+var _fx_scale: SpinBox
+var _fx_amount: SpinBox
+var _last_effect := "sparkles"   # (the next effect placed starts as the kind last chosen)
 var _save_button: Button
 var _inspector: VBoxContainer
 var _insp_title: Label
@@ -388,6 +393,9 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			_add_pick_box(n, Vector3(wsz.x, wsz.y, 0.1), -wsz.y / 2.0)
 		"light":
 			n.add_child(main.make_lamp(p, Vector3.ZERO))
+			_add_pick_box(n, Vector3(0.5, 0.5, 0.5), -0.25)
+		"effect":
+			n.add_child(MapFx.make(p, true))
 			_add_pick_box(n, Vector3(0.5, 0.5, 0.5), -0.25)
 		"portal":
 			var pr := float(p.get("radius", 1.2))
@@ -729,6 +737,9 @@ func _new_piece(kind: String, at: Vector3) -> Dictionary:
 		p["size"] = [1.0, 1.4, 0.02]
 		p["look"] = 0
 		p["pos"][1] = at.y + 1.2
+	elif kind == "effect":
+		p["kind"] = _last_effect
+		p["pos"][1] = at.y + 0.3
 	elif kind == "light":
 		p["pos"][1] = at.y + 0.4   # (right where you point: it was 2.5 m up, "way above the cursor")
 		p["color"] = "#ffd9a0"
@@ -1132,7 +1143,7 @@ func begin(kind: String) -> void:
 	if kind == "stretch":
 		_say("Extending " + piece_name(_drag_piece) + ": move the mouse along it, or out to the side to turn a corner. Click to finish, Esc to cancel.", 999.0)
 		return
-	_say({"move": "Moving", "rotate": "Rotating", "scale": "Resizing"}[kind] + " " + piece_name(_drag_piece) + ": X / Y / Z for one axis, L local/world, Alt no snap. Click to finish, Esc to cancel.", 999.0)
+	_say({"move": "Moving", "rotate": "Rotating", "scale": "Resizing"}[kind] + " " + piece_name(_drag_piece) + ": X / Y / Z for one axis, L local/world, hold Shift (or Alt) for no snap. Click to finish, Esc to cancel.", 999.0)
 
 
 func set_axis(a: String) -> void:
@@ -1403,7 +1414,7 @@ func grab(ray_from: Vector3, ray_dir: Vector3) -> void:
 	var start := MapData.vec(_drag_piece["pos"])
 	var on := _surface_point(ray_from, ray_dir)
 	_drag_offset = Vector3(start.x - on.x, 0.0, start.z - on.z)
-	_say("Dragging " + piece_name(_drag_piece) + ": let go to drop it. X / Y / Z lock to one axis, Alt no snap, Esc or right-click to cancel.", 999.0)
+	_say("Dragging " + piece_name(_drag_piece) + ": let go to drop it. X / Y / Z lock to one axis, hold Shift (or Alt) to move it smoothly (no snap), Esc or right-click to cancel.", 999.0)
 
 
 # Where the cursor ray lands, ignoring the piece being moved (or the ground if it misses everything).
@@ -1432,6 +1443,8 @@ func _rest_height(p: Dictionary) -> float:
 		return 0.03
 	if p["type"] == "portal":
 		return float(p.get("radius", 1.2)) + 0.1
+	if p["type"] == "effect":
+		return 0.3
 	if p["type"] == "window":
 		return float(p["size"][1]) / 2.0
 	return 0.0
@@ -1492,8 +1505,10 @@ func _end_drag(keep: bool) -> void:
 	_after_change()
 
 
+# (Ted, Nov 29: "would it be possible to add a much more smooth placement if you're holding shift while moving
+# the item": Shift does what Alt did, while something is being moved, turned or resized)
 func _snap_on() -> bool:
-	return snapping and not Input.is_physical_key_pressed(KEY_ALT)
+	return snapping and not Input.is_physical_key_pressed(KEY_ALT) and not (drag != "" and Input.is_physical_key_pressed(KEY_SHIFT))
 
 
 # ---------------- input ----------------
@@ -2753,6 +2768,8 @@ func wheel_size(factor: float) -> void:
 			set_value(selected, "size", MapData.vec(p["size"]) * factor, "wheel-size")
 		"portal":
 			set_value(selected, "radius", clampf(snappedf(float(p.get("radius", 1.2)) * factor, 0.05), Portal.MIN_RADIUS, Portal.MAX_RADIUS), "wheel-size")
+		"effect":
+			set_value(selected, "scale", clampf(snappedf(float(p.get("scale", 1.0)) * factor, 0.05), MapFx.MIN_SIZE, MapFx.MAX_SIZE), "wheel-size")
 		"prop":   # evenly only (Sara, Nov 25), and a demon disguised as it matches its size
 			var k := PropLib.snap_scale(float(p.get("scale", 1.0)) + (0.1 if factor > 1.0 else -0.1))
 			set_value(selected, "scale", k, "wheel-size")
@@ -3046,6 +3063,10 @@ func _build_ui() -> void:
 		_filter_palette(_search_box.text))
 	lcol.add_child(only)
 	lcol.move_child(only, 2)
+	# (Ted, Nov 29: "a 'collapse all' button to the left panel")
+	var fold := _small_button(lcol, "Collapse all", collapse_palette)
+	fold.tooltip_text = "Shut every list below"
+	lcol.move_child(fold, 3)
 	var special := _palette_section(pal, "Special structures", true)
 	for p in PIECES:
 		var kind: String = p[0]
@@ -3215,6 +3236,45 @@ func _build_ui() -> void:
 	gate_row.add_child(_portal_note)
 	_inspector.add_child(gate_row)
 	_rows["portal"] = gate_row
+	# An effect: what it is, how big, how much of it (map_fx.gd). Its colour is the Colour row: white = its own.
+	var fx_box := VBoxContainer.new()
+	var fx_line := HBoxContainer.new()
+	_label(fx_line, "Effect")
+	_fx_kind = OptionButton.new()
+	_fx_kind.focus_mode = Control.FOCUS_NONE
+	for fk: String in MapFx.names():
+		_fx_kind.add_item(MapFx.label(fk))
+	_fx_kind.item_selected.connect(func(k):
+		_last_effect = MapFx.names()[k]
+		set_value(selected, "kind", _last_effect, "effect-kind"))
+	fx_line.add_child(_fx_kind)
+	fx_box.add_child(fx_line)
+	var fx_line2 := HBoxContainer.new()
+	_label(fx_line2, "Size ×")
+	_fx_scale = SpinBox.new()
+	_fx_scale.min_value = MapFx.MIN_SIZE
+	_fx_scale.max_value = MapFx.MAX_SIZE
+	_fx_scale.step = 0.05
+	_fx_scale.tooltip_text = "How much space it fills (Alt + mouse wheel too)"
+	_fx_scale.value_changed.connect(func(v): set_value(selected, "scale", v, "effect-scale"))
+	fx_line2.add_child(_fx_scale)
+	_label(fx_line2, "Amount ×")
+	_fx_amount = SpinBox.new()
+	_fx_amount.min_value = MapFx.MIN_AMOUNT
+	_fx_amount.max_value = MapFx.MAX_AMOUNT
+	_fx_amount.step = 0.25
+	_fx_amount.tooltip_text = "How many sparks, notes, puffs..."
+	_fx_amount.value_changed.connect(func(v): set_value(selected, "amount", v, "effect-amount"))
+	fx_line2.add_child(_fx_amount)
+	fx_box.add_child(fx_line2)
+	var fx_note := Label.new()
+	fx_note.text = "Looks only: nothing bumps into it. Its star and name show only here in Creative. Colour: white leaves it in its own colours."
+	fx_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fx_note.custom_minimum_size.x = 250
+	fx_note.add_theme_font_size_override("font_size", 12)
+	fx_box.add_child(fx_note)
+	_inspector.add_child(fx_box)
+	_rows["effect"] = fx_box
 	var look_row := HBoxContainer.new()
 	_label(look_row, "Look")
 	_look_pick = OptionButton.new()
@@ -3431,6 +3491,20 @@ func _palette_section(pal: Control, title: String, open: bool) -> VBoxContainer:
 	return box
 
 
+# Shut every list in the palette (the "Collapse all" button). A search or "Only switchable" still shows its finds.
+func collapse_palette() -> void:
+	if _search_box and _search_box.text != "":
+		_search_box.text = ""
+		_filter_palette("")
+	for sec in _palette_sections:
+		(sec[1] as Control).visible = false
+		var header: Button = sec[0]
+		if header.text.begins_with("▼ "):
+			header.text = "▶ " + header.text.substr(2)
+	if _only_switchable:
+		_filter_palette("")
+
+
 func _palette_button(sec: VBoxContainer, text: String, kind: String, cat := "") -> void:
 	var b := _small_button(sec, " " + text, func(): _arm(kind))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -3552,6 +3626,8 @@ func piece_name(p: Dictionary) -> String:
 		"ground":
 			var gk: Array = GroundBlock.KINDS.keys()
 			return GroundBlock.label(gk[clampi(int(p.get("look", 0)), 0, gk.size() - 1)])
+	if t == "effect":
+		return "Effect: " + MapFx.label(str(p.get("kind", "sparkles")))
 	var title := t
 	for q in PIECES:
 		if q[0] == t:
@@ -3595,7 +3671,7 @@ func _sync_inspector() -> void:
 	_extend_button.visible = t == "model" or t in SLABS
 	_paving_row.visible = t == "model" and _is_stone_floor(p["model"])
 	_size_title.text = "Scale (× normal)" if t in ["model", "building"] else "Size (m)"
-	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
+	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
 	_style_row.visible = not styles.is_empty()
 	if not styles.is_empty():
@@ -3617,6 +3693,11 @@ func _sync_inspector() -> void:
 		_car_lights.visible = t == "model" and Models.is_car(p["model"])   # (windows and pads have no car lights)
 		_car_lights.set_pressed_no_signal(p.get("lights", false))
 	_rows["light"].visible = t == "light"
+	_rows["effect"].visible = t == "effect"
+	if t == "effect":
+		_fx_kind.select(maxi(MapFx.names().find(str(p.get("kind", "sparkles"))), 0))
+		_fx_scale.set_value_no_signal(float(p.get("scale", 1.0)))
+		_fx_amount.set_value_no_signal(float(p.get("amount", 1.0)))
 	_rows["portal"].visible = t == "portal"
 	if t == "portal":
 		_portal_channel.set_value_no_signal(int(p.get("channel", 1)))
@@ -3638,7 +3719,7 @@ func _sync_inspector() -> void:
 		_color_pick.color = Color(p["color"])
 	elif t == "model" and Models.is_rug(p["model"]):
 		_color_pick.color = Color(0.75, 0.7, 0.65)   # (a rug still in its own colours)
-	elif t in ["model", "ground", "building"]:
+	elif t in ["model", "ground", "building", "effect"]:
 		_color_pick.color = Color.WHITE   # (white: as it comes)
 	_rows["state"].visible = t == "prop" and PropLib.PropAnims.has_state(p.get("prop", ""))
 	_rows["prop_flags"].visible = t == "prop"

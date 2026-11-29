@@ -71,8 +71,6 @@ static func _build() -> Dictionary:
 	t["dungeon/plate_food_A"] = {"kind": "bite", "r": 0.13}
 	t["restaurant/dishrack_plates"] = {"kind": "hop", "pick": [Color("d3dadd")]}
 	t["dungeon/plate_stack"] = {"kind": "hop"}
-	for id in ["dungeon/coin_stack_large", "dungeon/coin_stack_medium", "dungeon/coin_stack_small"]:
-		t[id] = {"kind": "spill"}
 	t["dungeon/table_small_decorated_B"] = {"kind": "spill", "min_y": 0.74}
 	t["restaurant/kitchentable_A_large_decorated"] = {"kind": "disarray", "min_y": 0.74}
 	t["restaurant/kitchentable_sink_large_decorated"] = {"kind": "dirty", "min_y": 0.48}

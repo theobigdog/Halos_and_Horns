@@ -1,0 +1,214 @@
+# Ted's notes of Nov 29:
+#   godot --headless -s res://tests/test_effects.gd
+# Placeable effects (map_fx.gd), props that fall / tip / roll off as the round starts, "can't be possessed"
+# all the way through a round, the coin piles as scenery, the standing picture frames, the bigger chapel bell,
+# and Creative's "Collapse all".
+extends SceneTree
+
+const MapData = preload("res://scripts/map_data.gd")
+const MapFx = preload("res://scripts/map_fx.gd")
+const PropLib = preload("res://scripts/prop_library.gd")
+const PropAnims = preload("res://scripts/prop_anims.gd")
+const Models = preload("res://scripts/models.gd")
+const Graphics = preload("res://scripts/graphics.gd")
+const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+
+var main: Node
+var failures := 0
+
+
+func _initialize() -> void:
+	seed(20261129)
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func prop(type_name: String, pos: Array, extra := {}) -> Dictionary:
+	var p := {"type": "prop", "prop": type_name, "pos": pos}
+	p.merge(extra)
+	return p
+
+
+func _run() -> void:
+	await frames(5)
+	# ---- effects: the map format ----
+	var cleaned: Dictionary = MapData.clean({"pieces": [
+			{"type": "effect", "pos": [1, 2, 3], "rot": [0, 90, 0], "kind": "fireflies", "scale": 99, "amount": 0.0, "color": "#ff0000"},
+			{"type": "effect", "pos": [0, 0, 0], "kind": "nonsense", "color": "#ffffff"}]})
+	var fx: Array = cleaned["pieces"].filter(func(q): return q["type"] == "effect")
+	check(fx.size() == 2 and fx[0]["kind"] == "fireflies" and fx[0]["scale"] == MapFx.MAX_SIZE and fx[0]["amount"] == MapFx.MIN_AMOUNT and fx[0]["color"] == "#ff0000" and fx[0]["rot"][1] == 90.0,
+			"a map keeps an effect's kind, size, amount, colour and turn, each within its limits (%s)" % [fx[0]])
+	check(fx[1]["kind"] == "sparkles" and not fx[1].has("color") and not fx[1].has("scale"), "...an unknown kind is plain sparkles, and white means its own colours")
+	var again: Array = MapData.clean(MapData.from_text(MapData.to_text(cleaned)))["pieces"].filter(func(q): return q["type"] == "effect")
+	check(again == fx, "...and it saves and loads unchanged")
+	var lots := []
+	for i in MapFx.MAX_PER_MAP + 25:
+		lots.append({"type": "effect", "pos": [i, 0, 0], "kind": "embers"})
+	check(MapData.clean({"pieces": lots})["pieces"].filter(func(q): return q["type"] == "effect").size() == MapFx.MAX_PER_MAP, "a map takes %d effects and no more" % MapFx.MAX_PER_MAP)
+
+	# ---- effects: what one is ----
+	var all_ok := true
+	var most := 0
+	for kind: String in MapFx.names():
+		var node: Node3D = MapFx.make({"kind": kind})
+		var sprites := node.get_node_or_null("Sprites") as MultiMeshInstance3D
+		if sprites == null or sprites.multimesh.instance_count != MapFx.count(kind) or not sprites.material_override is ShaderMaterial or node.get_child_count() != 1:
+			all_ok = false
+			print("  (wrong: %s)" % kind)
+		else:
+			most = maxi(most, sprites.multimesh.instance_count)
+		for c in node.find_children("*", "", true, false):
+			if c is CollisionObject3D or c is GPUParticles3D or c is CPUParticles3D:
+				all_ok = false
+		node.free()
+	check(all_ok and MapFx.names().size() >= 18, "every one of the %d effects is one batch of sprites and nothing else: no particle system, nothing to bump into (the most sprites: %d)" % [MapFx.names().size(), most])
+	check(most <= 120, "...none draws more than 120 sprites as it comes")
+	var was: int = Graphics.quality
+	Graphics.quality = 0
+	var low := MapFx.count("fireflies")
+	Graphics.quality = 2
+	var high := MapFx.count("fireflies")
+	Graphics.quality = was
+	check(low * 2 == high and MapFx.count("fireflies", 3.0) > MapFx.count("fireflies", 1.0), "Low graphics draws half as many; a piece's amount draws more (%d / %d)" % [low, high])
+	check(MapFx.material("embers") == MapFx.material("embers") and MapFx.material("embers", "#00ff00") != MapFx.material("embers"), "effects of a kind and colour share one material")
+	var marked: Node3D = MapFx.make({"kind": "notes"}, true)
+	check(marked.get_node_or_null("Marker") != null and (marked.get_node("Tag") as Label3D).text == "Music notes", "Creative's copy has a star and its name")
+	marked.free()
+
+	# ---- props fall, flop and roll off as the round starts ----
+	var pieces := [
+		prop("crate", [5, 3, 25]),                                        # 0 in mid-air
+		prop("crate", [8, 3, 25], {"fixed": true}),                       # 1 in mid-air, fixed
+		prop("barrel", [11, 0, 25], {"rot": [0, 0, 35]}),                 # 2 leaning
+		prop("books", [14, 0, 25]),                                       # 3 on the ground
+		{"type": "block", "pos": [17, 0.5, 25], "size": [2, 1, 2], "color": "#808080"},
+		prop("crate", [18.3, 1.0, 25]),                                   # 4 half off the block's edge
+		prop("crate", [20, 0, 20]),                                       # 5 on the ground
+		prop("crate", [23, 0, 25]),                                       # 6 something stands on it...
+		prop("apple", [23, 0.9, 25]),                                     # 7 ...this
+		prop("barrel", [26, 0, 25], {"no_possess": true}),                # 8 can't be possessed
+		prop("lamp", [29, 0, 25], {"rot": [80, 0, 0]}),                   # 9 a tall thing laid nearly flat
+		{"type": "effect", "pos": [0, 0, 30], "kind": "fireworks"},
+		{"type": "effect", "pos": [4, 0, 30], "kind": "exhaust", "rot": [0, 45, 0], "scale": 2.0},
+	]
+	main.load_map(MapData.clean({"pieces": pieces}))
+	main.role = "demon"
+	main.start_practice()
+	await frames(4)
+	var shown: Array = get_nodes_in_group("map_effect").filter(func(n): return main.world_root.is_ancestor_of(n))
+	check(shown.size() == 2 and shown.all(func(n): return n.get_node_or_null("Marker") == null), "a map's effects are in the round, without Creative's markers (%d)" % shown.size())
+	check(main.props.size() >= 10 and is_equal_approx(main.props[0].global_position.y, 3.0), "as the round starts a prop is where the map put it")
+	await frames(240)
+	var p: Array = main.props
+	check(p[0].global_position.y < 0.05, "a prop placed in mid-air falls to the ground (%.2f)" % p[0].global_position.y)
+	check(is_equal_approx(p[1].global_position.y, 3.0), "...unless it is fixed in place")
+	check(PropLib.at_rest("barrel", p[2].global_transform.basis) and absf(p[2].global_position.y - float(p[2].get_meta("ground_offset", 0.0))) < 0.05,
+			"a barrel placed leaning ends up standing or lying, on the ground (up %.2f)" % p[2].global_transform.basis.y.y)
+	check(PropLib.hangs("dungeon/keyring_hanging") and not PropLib.hangs("crate"), "anything made to hang would stay hanging (no such prop yet: they are all scenery)")
+	check(p[4].global_position.y < 0.05 and p[4].global_position.x > 18.4, "a crate half off an edge goes over it (%s)" % p[4].global_position)
+	check(p[5].global_position.distance_to(Vector3(20, 0, 20)) < 0.01 and p[5].get_node_or_null("Knock") == null, "a prop standing on the ground is left alone")
+	check(absf(p[7].global_position.y - 0.9) < 0.02, "a prop standing on another prop stays there (%.2f)" % p[7].global_position.y)
+	check(PropLib.at_rest("lamp", p[9].global_transform.basis) and p[9].global_transform.basis.y.y < 0.3, "a lamp placed nearly flat ends up lying (up %.2f)" % p[9].global_transform.basis.y.y)
+
+	# ---- can't be possessed, all the way through a round ----
+	var player = main.player
+	player.global_position = Vector3(26, 0.1, 22)
+	await frames(2)
+	main._authority_possess(player, 1, 8)
+	check(not main._possessions.has(1) and p[8].is_in_group("prop") and p[8].get_meta("no_possess", false), "the referee refuses a prop marked \"can't be possessed\"")
+	player.global_position = Vector3(23, 0.1, 22)
+	await frames(2)
+	main._authority_possess(player, 1, 6)
+	check(main._possessions.get(1, -1) == 6, "...and allows the one next to it")
+	await frames(140)
+	check(p[7].global_position.y < 0.2, "what stood on a prop that got possessed falls (%.2f)" % p[7].global_position.y)
+
+	# ---- the coin piles are scenery; two heaps of treasure ----
+	check(not PropLib.TYPES.has("dungeon/coin_stack_large") and Models.entry("dungeon/coin_stack_small")["kind"] == "structure" and PropLib.TYPES.has("dungeon/coin"),
+			"the coin stacks are structures now; a single coin is still a prop")
+	var old: Dictionary = MapData.clean({"pieces": [prop("dungeon/coin_stack_medium", [1, 0, 1], {"scale": 1.5})]})["pieces"].filter(func(q): return q["type"] in ["prop", "model"])[0]
+	check(old["type"] == "model" and old["model"] == "dungeon/coin_stack_medium" and old.get("size", [1, 1, 1])[0] == 1.5, "an older map's coin-stack prop loads as that structure, the size it was (%s)" % [old])
+	for heap: String in ["dungeon/coin_heap", "dungeon/coin_hoard"]:
+		var made := Models.instance(heap)
+		root.add_child(made)
+		var tris := 0
+		var solid := 0
+		for c in made.find_children("*", "MeshInstance3D", true, false):
+			var f: int = (c as MeshInstance3D).mesh.get_faces().size() / 3
+			tris += f
+			if not c.has_meta("no_collide"):
+				solid += f
+		check(tris > 8000 and tris < 40000 and solid < tris / 3, "%s: a mound to stand on under its coins (%d triangles, %d of them solid)" % [heap.get_slice("/", 1), tris, solid])
+		made.queue_free()
+
+	# ---- the standing picture frames ----
+	for frame: String in ["furniture/pictureframe_standing_A", "furniture/pictureframe_standing_B"]:
+		var v: Node3D = PropLib.make_visual(frame)
+		root.add_child(v)
+		PropAnims.press(v, frame, 1)
+		var anim: Node = v.get_node("PropAnim")
+		var page: Array = anim._p.get("page", [])
+		var pic := v.find_child("Picture", true, false) as MeshInstance3D
+		var covers := false
+		if page.size() == 5 and pic != null:
+			var front: Vector3 = page[1]
+			covers = front.y > 0.15 and front.z > 0.8   # (leaning back with the frame, not upright)
+			for vert in pic.mesh.get_faces():
+				var q: Vector3 = Models._to_holder(pic, v) * vert - (page[0] as Vector3)
+				if absf(q.dot(front)) > 0.004 or absf(q.dot(page[3])) > (page[2] as Vector2).x * 0.5 + 0.004 or absf(q.dot(page[4])) > (page[2] as Vector2).y * 0.5 + 0.004:
+					covers = false
+		check(covers, "%s: the picture E swaps in lies flat on the whole painting" % frame.get_slice("/", 1))
+		v.queue_free()
+
+	# ---- the chapel's bell ----
+	var chapel: Node3D = HollowBuildings.make("chapel", 0)
+	root.add_child(chapel)
+	var bell: Node3D = chapel.get_node("Bell")
+	check(bell.scale.x >= 1.8, "the chapel's bell is a real bell (%.1f times the first one)" % (bell.scale.x / 0.72))
+	chapel.queue_free()
+
+	# ---- Creative ----
+	main.open_editor()
+	await frames(5)
+	var ed = main.editor
+	if ed != null:
+		var a: int = ed.place("effect", Vector3(30, 0, 30))
+		check(ed.map["pieces"][a]["kind"] == "sparkles" and ed.nodes[a].find_child("Marker", true, false) != null and ed.piece_name(ed.map["pieces"][a]) == "Effect: Magic sparkles",
+				"in Creative an effect is placed as sparkles, with its marker")
+		ed.select(a)
+		ed.set_value(a, "kind", "fireworks")
+		ed.set_value(a, "scale", 2.0)
+		ed.set_value(a, "amount", 1.5)
+		ed.set_value(a, "color", "#00ff88")
+		var ep: Dictionary = MapData.clean(ed.map)["pieces"].filter(func(q): return q["type"] == "effect")[0]
+		check(ep["kind"] == "fireworks" and ep["scale"] == 2.0 and ep["amount"] == 1.5 and ep["color"] == "#00ff88" and ed.piece_name(ed.map["pieces"][a]) == "Effect: Fireworks",
+				"...and can be made another kind, bigger, busier and another colour")
+		ed.wheel_size(1.25)
+		check(float(ed.map["pieces"][a]["scale"]) == 2.5, "Alt + wheel sizes it")
+		var open_before := 0
+		for sec in ed._palette_sections:
+			open_before += int((sec[1] as Control).visible)
+		ed.collapse_palette()
+		var open_after := 0
+		var arrows := true
+		for sec in ed._palette_sections:
+			open_after += int((sec[1] as Control).visible)
+			arrows = arrows and not (sec[0] as Button).text.begins_with("▼")
+		check(open_before > 0 and open_after == 0 and arrows, "\"Collapse all\" shuts every list in the palette (%d were open)" % open_before)
+	else:
+		check(false, "the editor opened for the Creative checks")
+
+	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
+	quit(1 if failures > 0 else 0)

@@ -71,6 +71,9 @@ const BUILDERS := {
 	"dungeon/torch_mounted": "_piece", "dungeon/trunk_large_A": "_piece", "dungeon/trunk_large_B": "_piece", "dungeon/trunk_large_C": "_piece",
 	"dungeon/trunk_medium_A": "_piece", "dungeon/trunk_medium_B": "_piece", "dungeon/trunk_medium_C": "_piece", "dungeon/trunk_small_A": "_piece",
 	"dungeon/trunk_small_B": "_piece", "dungeon/trunk_small_C": "_piece",
+	# (Ted, Nov 29: the coin piles are scenery now, "and make some bigger pile options, in case we want a pile
+	# of treasure somewhere": two of our own, not in KayKit's set)
+	"dungeon/coin_heap": "_piece", "dungeon/coin_hoard": "_piece",
 }
 
 
@@ -102,6 +105,7 @@ static func _mat(m: String) -> Material:
 		"paper": return CP._vmat("", 0.9)
 		"food": return CP._vmat("", 0.72)
 		"flame": return RM._glow(Color(1.0, 0.62, 0.2), 2.5)
+		"gem": return RM._paint(Color.WHITE, 0.12, 0.25)
 	return CP._vmat("", 0.7)
 
 
@@ -131,6 +135,8 @@ static func _make(root: Node3D, id: String, build: Callable) -> void:
 		var mi := RM._put(root, e[1], _mat(e[0]))
 		mi.name = e[2] if e[2] != "" else "m_" + str(e[0])
 		mi.position = e[3]
+		if str(e[2]).begins_with("Loose"):
+			mi.set_meta("no_collide", true)   # (a treasure heap's hundreds of coins: you stand on the mound under them)
 
 
 static func _t(at: Vector3, yaw := 0.0, scale := 1.0) -> Transform3D:
@@ -402,6 +408,76 @@ static func g_coins(k: Dictionary, xf: Transform3D, stacks: Array, loose := 0, s
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(0.25, 0.5)
 		g_coin(k, xf * Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(cos(a) * d, 0.0, sin(a) * d)))
+
+
+# How high a treasure heap stands at t of the way out from its middle (1 at the top, 0 at the foot).
+static func _heap_y(t: float) -> float:
+	return pow(cos(clampf(t, 0.0, 1.0) * PI * 0.5), 1.25)
+
+
+# A heap of treasure on xf: a mound of coin `r` across and `h` high with `n` coins lying on it the way they
+# slid, a few on edge, more scattered round the foot, and `gems` cut stones among them. The mound is what you
+# stand on; the coins on it are looks only (meshes named Loose*).
+static func g_heap(k: Dictionary, xf: Transform3D, r: float, h: float, n: int, gems: int, seed := 1, sides := 12) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 400 + seed
+	var prof := []
+	var steps := 10
+	for i in steps + 1:   # (traced inward, foot to top: a surface facing up)
+		var t := 1.0 - float(i) / steps
+		prof.append([r * t, h * _heap_y(t), GOLD.darkened(0.3)] if i == 0 else [r * t, h * _heap_y(t)])
+	_in(k, "gold", xf, func(t: SurfaceTool): P.lathe(t, prof, Vector3.ZERO, 30, Vector2(1.0, 0.92)))
+	var on_slope := func(t: float, a: float, lift: float) -> Transform3D:
+		var out := Vector3(cos(a), 0.0, sin(a) * 0.92)
+		var dy := (_heap_y(t + 0.01) - _heap_y(t - 0.01)) / 0.02 * h / r
+		var normal := (Vector3.UP - out.normalized() * dy).normalized() if t < 1.0 else Vector3.UP
+		var b := Basis(Vector3.UP.cross(normal).normalized(), Vector3.UP.angle_to(normal)) if normal.y < 0.9999 else Basis()
+		return Transform3D(b, out * r * t + Vector3.UP * (h * _heap_y(t) if t < 1.0 else 0.0) + normal * lift)
+	var cr := 0.105
+	var ch := 0.03
+	for j in n + n / 8:
+		var foot := j >= n   # (the ones that rolled off)
+		var t := rng.randf_range(1.02, 1.22) if foot else sqrt(rng.randf()) * 0.9
+		var at: Transform3D = on_slope.call(t, rng.randf() * TAU, (0.012 if foot or t > 0.85 else 0.002) + rng.randf() * 0.02)
+		var tip := rng.randf_range(0.9, 1.4) if j % 11 == 0 and not foot else rng.randf_range(-0.3, 0.3) * (0.2 if foot or t > 0.85 else 1.0)   # (one in eleven on edge)
+		at.basis = at.basis * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, tip)
+		if tip > 0.8:
+			at.origin += Vector3.UP * cr * 0.6
+		var col := GOLD.darkened(rng.randf() * 0.16).lightened(rng.randf() * 0.1)
+		_in(k, "gold:LooseCoins", xf * at, func(st: SurfaceTool):
+			if sides >= 12:
+				P.lathe(st, [[0.0, 0.0, col.darkened(0.15)], [cr, 0.0], [cr, ch, col], [cr * 0.82, ch], [0.0, ch * 1.06]], Vector3.ZERO, sides)
+			else:
+				P.lathe(st, [[cr, -0.004, col.darkened(0.12)], [cr, ch, col], [0.0, ch * 1.06]], Vector3.ZERO, sides))
+	var cuts := [Color(0.8, 0.08, 0.14), Color(0.08, 0.6, 0.3), Color(0.12, 0.3, 0.85), Color(0.6, 0.2, 0.75), Color(0.92, 0.95, 1.0)]
+	for j in gems:
+		var at: Transform3D = on_slope.call(sqrt(rng.randf()) * 0.8, rng.randf() * TAU, 0.045)
+		at.basis = at.basis * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.6, 0.6))
+		var s := rng.randf_range(0.05, 0.085)
+		var col: Color = cuts[j % cuts.size()]
+		_in(k, "gem:LooseGems", xf * at, func(st: SurfaceTool):
+			P.lathe(st, [[0.0, -s * 0.7, col.darkened(0.25)], [s, 0.0, col], [s * 0.62, s * 0.42, col.lightened(0.25)], [0.0, s * 0.42]], Vector3.ZERO, 6))
+
+
+# A gold goblet standing on xf.
+static func g_goblet(k: Dictionary, xf: Transform3D, bucket := "gold:LooseBits") -> void:
+	_in(k, bucket, xf, func(t: SurfaceTool):
+		P.lathe(t, [[0.0, 0.0, GOLD.darkened(0.2)], [0.09, 0.0], [0.09, 0.014, GOLD], [0.022, 0.045], [0.02, 0.16], [0.045, 0.19, GOLD.lightened(0.06)],
+				[0.1, 0.36], [0.088, 0.36, GOLD.darkened(0.3)], [0.04, 0.2], [0.0, 0.19]], Vector3.ZERO, 14))
+
+
+# A crown lying on xf: a band, six points, a stone under each.
+static func g_crown(k: Dictionary, xf: Transform3D, bucket := "gold:LooseBits") -> void:
+	_in(k, bucket, xf, func(t: SurfaceTool):
+		P.lathe(t, [[0.13, 0.0, GOLD.darkened(0.25)], [0.146, 0.0, GOLD], [0.146, 0.085], [0.13, 0.085, GOLD.darkened(0.3)], [0.13, 0.0]], Vector3.ZERO, 18)
+		for j in 6:
+			var a := TAU * j / 6.0
+			P.lathe(t, [[0.03, 0.0, GOLD.lightened(0.05)], [0.0, 0.09]], Vector3(cos(a) * 0.138, 0.085, sin(a) * 0.138), 6))
+	for j in 6:
+		var a := TAU * j / 6.0
+		var col := [Color(0.8, 0.08, 0.14), Color(0.12, 0.3, 0.85)][j % 2] as Color
+		_in(k, "gem:LooseGems", xf * Transform3D(Basis(), Vector3(cos(a) * 0.15, 0.045, sin(a) * 0.15)), func(t: SurfaceTool):
+			P.blob(t, Vector3.ZERO, Vector3.ONE * 0.02, col, 0.0, 0.0, Color(-1, 0, 0), 4))
 
 
 # An iron key lying flat on xf, its bow toward -x: `len` long.
@@ -813,6 +889,21 @@ static func _compose(k: Dictionary, name: String) -> void:
 		"coin_stack_medium": g_coins(k, here, [[-0.18, 0.24, 8], [0.14, -0.24, 15], [0.2, 0.2, 6], [-0.16, -0.2, 10]], 0, 2)
 		"coin_stack_large":
 			g_coins(k, here, [[-0.36, 0.24, 14], [0.0, 0.0, 27], [0.36, -0.3, 18], [0.38, 0.26, 9], [-0.34, -0.32, 21], [0.02, 0.5, 7], [-0.04, -0.5, 11]], 0, 3)
+		"coin_heap":
+			g_heap(k, here, 1.15, 0.72, 230, 9, 1)
+			g_goblet(k, Transform3D(Basis(Vector3.BACK, 0.5), Vector3(0.45, 0.5, 0.3)))
+			g_crown(k, Transform3D(Basis(Vector3.RIGHT, 0.35), Vector3(-0.3, 0.6, -0.2)))
+		"coin_hoard":
+			g_heap(k, here, 2.3, 1.45, 620, 22, 2, 8)
+			g_trunk(k, Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, -0.32) * Basis(Vector3.BACK, 0.12), Vector3(0.95, 0.55, 0.75)), 1.27, 0.97, 1.08, Color(0.5, 0.2, 0.16), 2, GOLD)
+			g_trunk(k, Transform3D(Basis(Vector3.UP, -2.2) * Basis(Vector3.RIGHT, 0.4), Vector3(-1.15, 0.5, -0.7)), 0.95, 0.7, 0.75, OAK, 2, IRON)
+			g_coins(k, Transform3D(Basis(), Vector3(0.0, 1.44, 0.0)), [[0.0, 0.0, 9], [0.22, 0.1, 5], [-0.14, 0.2, 7]], 0, 7)
+			for j in 5:
+				var a := 0.9 + 1.25 * j
+				var t := 0.3 + 0.11 * j
+				g_goblet(k, Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.BACK, 0.35 + 0.25 * (j % 3)), Vector3(cos(a) * 2.3 * t, 1.45 * _heap_y(t) + 0.02, sin(a) * 2.3 * t * 0.92)))
+			g_crown(k, Transform3D(Basis(Vector3.BACK, -0.4), Vector3(-0.55, 1.2, 0.5)))
+			g_crown(k, Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(0.7, 0.9, -1.0)))
 		"key": g_key(k, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.15, 0)))
 		"keyring":
 			_in(k, "iron", here, func(t: SurfaceTool): CP._ring(t, Vector3(-0.08, 0.025, -0.14), 0.26, 0.022, IRON, 24, 6))

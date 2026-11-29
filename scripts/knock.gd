@@ -53,6 +53,13 @@ var _still := 0.0
 var _life := 0.0
 var _voice: AudioStreamPlayer3D
 var _chained := {}              # props we already bumped this time (no ping-pong)
+# Flopping over onto the way it would really rest (Ted, Nov 29: "if something looks like it would tip, or fall,
+# or fall over, or fall over and roll away, IRL, I want it to do these things in the game too"): a prop placed
+# leaning, or left leaning by something else, turns from _flop_from to _flop_to once it is on the ground.
+var _flop := 0.0                # 0: not flopping; else how far through (up to 1)
+var _flop_speed := 0.0
+var _flop_from := Basis.IDENTITY
+var _flop_to := Basis.IDENTITY
 
 
 # Get the knock state for a prop, starting it if needed.
@@ -75,7 +82,8 @@ func _ready() -> void:
 	basis = prop.global_transform.basis.orthonormalized()
 	# Already lying down (knocked over earlier, or we joined after it was)?
 	tipped = PropLib.TYPES.get(type_name, {}).get("lying", false) or basis.y.dot(Vector3.UP) < 0.7
-	ground_offset = prop.get_meta("ground_offset", 0.0)
+	# (a prop the map placed leaning has no resting pose on record: work out how its lowest point sits)
+	ground_offset = prop.get_meta("ground_offset", PropLib.origin_height(type_name, basis))
 	_visual = prop.get_child(0) as Node3D
 	if _thud == null:
 		_thud = Sfx.voice([[120, 70, 0.07, 1.0, 0.0]], 0.35, 0.6, 0.02, 0.0)
@@ -139,9 +147,14 @@ func hit(impulse: Vector3) -> void:
 	vel += dv
 	_still = 0.0
 	_life = 0.0
+	if _flop <= 0.0 and _tilt <= 0.0 and PropLib.TYPES.has(type_name) and not PropLib.at_rest(type_name, basis):
+		_flop_from = basis
+		_flop_to = PropLib.rest_basis(type_name, basis)
+		_flop = 0.0001
+		_flop_speed = 0.6
 	var flat := Vector3(dv.x, 0.0, dv.z)
 	var speed := flat.length()
-	if speed < 0.05 or tipped or _round() or _tilt > 0.0:
+	if speed < 0.05 or tipped or _round() or _tilt > 0.0 or _flop > 0.0:
 		return
 	# Tall, narrow things go over easily; squat, wide ones mostly wobble.
 	var tip_speed := clampf(TIP_BASE * (_radius() * 2.0) / _height(), 0.9, 6.0)
@@ -232,6 +245,25 @@ func _physics_process(delta: float) -> void:
 		vel.x *= slowed / speed
 		vel.z *= slowed / speed
 
+	# Flopping onto the nearest face it can rest on, its lowest point kept on the floor all the way.
+	if _flop > 0.0 and on_ground:
+		var angle := maxf(_flop_from.y.angle_to(_flop_to.y) + _flop_from.x.angle_to(_flop_to.x) * 0.5, 0.25)
+		_flop_speed += 16.0 * delta
+		_flop = minf(_flop + _flop_speed * delta / angle, 1.0)
+		basis = _flop_from.slerp(_flop_to, _flop).orthonormalized()
+		if _flop >= 1.0:
+			basis = _flop_to
+			_flop = 0.0
+			tipped = PropLib.TYPES.get(type_name, {}).get("lying", false) or basis.y.dot(Vector3.UP) < 0.7
+			_thump(0.6)
+			# ...and something round that went over trundles off the way it fell
+			var lean := Vector3(_flop_from.y.x, 0.0, _flop_from.y.z)
+			if lean.length() > 0.05 and (_lying_roller() or _round()):
+				lean = lean.normalized()
+				vel += lean * 0.5 + Vector3.UP.cross(lean) * 1.1
+		ground_offset = PropLib.origin_height(type_name, basis)
+		pos.y = bottom + ground_offset
+
 	# Tipping over: it falls faster the further it leans.
 	if _tilt_vel > 0.0:
 		_tilt_vel += 9.0 * sin(_tilt + 0.2) * delta
@@ -251,7 +283,7 @@ func _physics_process(delta: float) -> void:
 	_apply()
 
 	# At rest?
-	var moving := Vector2(vel.x, vel.z).length() > 0.05 or not on_ground or _tilt_vel > 0.0 or _wobble_vel != 0.0
+	var moving := Vector2(vel.x, vel.z).length() > 0.05 or not on_ground or _tilt_vel > 0.0 or _wobble_vel != 0.0 or _flop > 0.0
 	_still = 0.0 if moving else _still + delta
 	if _still > 0.25 or _life > MAX_TIME:
 		_settle()

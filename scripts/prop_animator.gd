@@ -249,23 +249,29 @@ func _named_parts() -> bool:
 			if pic == null:
 				return false
 			var xf := Models._to_holder(pic, holder)
-			var box := pic.get_aabb()
-			# (the painting is drawn facing its frame's front: +z before the frame's own tilt)
-			var u := xf.basis.x
-			var w := xf.basis.y
-			var front := (xf.basis * Vector3.BACK).normalized()
-			var corners := []
-			for i in 8:
-				corners.append(box.get_endpoint(i))
+			# The painting is flat, facing its frame's front, but a standing frame leans back: take the plane
+			# from the painting's own triangles, not from its upright bounding box (Ted, Nov 29: on the standing
+			# frames only the top half of the picture changed, the rest was behind the leaning canvas).
+			var verts := pic.mesh.get_faces()
+			if verts.size() < 3:
+				return false
+			var front := (xf.basis * (verts[1] - verts[0]).cross(verts[2] - verts[0])).normalized()
+			if front.dot(xf.basis * Vector3.BACK) < 0.0:
+				front = -front
+			var u := xf.basis.x.normalized()
+			u = (u - front * u.dot(front)).normalized()
+			var w := front.cross(u).normalized()
 			var lo := Vector2(INF, INF)
 			var hi := Vector2(-INF, -INF)
-			var c := xf * box.get_center()
-			for p in corners:
-				var q: Vector3 = xf * p - c
-				var uv := Vector2(q.dot(u.normalized()), q.dot(w.normalized()))
+			var depth := 0.0
+			for p in verts:
+				var q: Vector3 = xf * p
+				var uv := Vector2(q.dot(u), q.dot(w))
 				lo = Vector2(minf(lo.x, uv.x), minf(lo.y, uv.y))
 				hi = Vector2(maxf(hi.x, uv.x), maxf(hi.y, uv.y))
-			_p["page"] = [c, front, hi - lo, u.normalized(), w.normalized()]
+				depth = q.dot(front)
+			var mid := (lo + hi) * 0.5
+			_p["page"] = [u * mid.x + w * mid.y + front * depth, front, hi - lo, u, w]
 			_p["isl"] = []
 		_:
 			return false

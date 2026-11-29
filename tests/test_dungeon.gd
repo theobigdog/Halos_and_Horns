@@ -67,7 +67,7 @@ func _run() -> void:
 	check(Refined.has("dungeon/barrel_large") and not Refined.has("dungeon/wall") and not Refined.has("dungeon/floor_tile_small"),
 			"the dungeon's props are the rebuilt ones; its walls and floors are still the KayKit ones (switch %s in the game)" % ("on" if was_live else "off"))
 	var ids: Array = dungeon.BUILDERS.keys()
-	check(ids.size() == 91 and ids.all(func(id): return Models.has(id)), "91 dungeon pieces have builders, every one a piece in the catalog (%d)" % ids.size())
+	check(ids.size() == 93 and ids.all(func(id): return Models.has(id)), "93 dungeon pieces have builders, every one a piece in the catalog (%d)" % ids.size())
 	var wrong_size := []
 	var heavy := []
 	var off_ground := []
@@ -85,7 +85,7 @@ func _run() -> void:
 		if tris > most:
 			most = tris
 			heaviest = id
-		if tris > PROP_TRIANGLES:
+		if tris > (PROP_TRIANGLES if Models.entry(id)["kind"] == "prop" else 40000):   # (a structure's budget: the treasure heaps)
 			heavy.append(id)
 		var off := (box.size - want).abs()
 		# (things that hang flat on a wall may be thinner than the KayKit ones)
@@ -97,7 +97,7 @@ func _run() -> void:
 	check(empty.is_empty(), "every rebuilt piece has something in it %s" % [empty])
 	check(wrong_size.is_empty(), "...is about the size of the piece it replaces %s" % [wrong_size])
 	check(off_ground.is_empty(), "...stands on the ground, centred %s" % [off_ground])
-	check(heavy.is_empty(), "...and is under %d triangles (the heaviest: %s, %d) %s" % [PROP_TRIANGLES, heaviest.get_slice("/", 1), most, heavy])
+	check(heavy.is_empty(), "...and is under %d triangles, a structure under 40000 (the heaviest: %s, %d) %s" % [PROP_TRIANGLES, heaviest.get_slice("/", 1), most, heavy])
 
 	# ---- E actions ----
 	var a = pressed("dungeon/chest")
@@ -114,7 +114,7 @@ func _run() -> void:
 	for bottle: String in ["dungeon/bottle_A_brown", "dungeon/bottle_A_labeled_green", "dungeon/bottle_B_green", "dungeon/bottle_C_brown"]:
 		a = pressed(bottle)
 		check(a._p.get("cork") is MeshInstance3D, "%s pops its cork" % bottle.get_slice("/", 1))
-	for coins: Array in [["dungeon/coin_stack_small", 21], ["dungeon/coin_stack_medium", 39], ["dungeon/coin_stack_large", 107], ["dungeon/table_small_decorated_B", 68]]:
+	for coins: Array in [["dungeon/table_small_decorated_B", 68]]:   # (the coin stacks are scenery since Nov 29)
 		a = pressed(coins[0])
 		check(a._p.get("parts", []).size() == coins[1], "%s spills its %d coins, each on its own (%d)" % [str(coins[0]).get_slice("/", 1), coins[1], a._p.get("parts", []).size()])
 	a = pressed("dungeon/plate_stack")

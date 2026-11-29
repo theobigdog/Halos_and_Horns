@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c53pr0fhvf0a2"
-path="res://.godot/imported/prop_dungeon__coin_stack_medium.png-12fea4890f14d9bd2f9ced913d7d6ed5.ctex"
+uid="uid://cic3oj8qxrtb3"
+path="res://.godot/imported/model_dungeon__coin_stack_medium.png-9baa7687e8eb77f4084a5ef2e0821b22.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/thumbs/prop_dungeon__coin_stack_medium.png"
-dest_files=["res://.godot/imported/prop_dungeon__coin_stack_medium.png-12fea4890f14d9bd2f9ced913d7d6ed5.ctex"]
+source_file="res://assets/thumbs/model_dungeon__coin_stack_medium.png"
+dest_files=["res://.godot/imported/model_dungeon__coin_stack_medium.png-9baa7687e8eb77f4084a5ef2e0821b22.ctex"]
 
 [params]
 

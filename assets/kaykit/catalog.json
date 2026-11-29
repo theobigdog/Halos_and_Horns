@@ -1559,7 +1559,7 @@
 "path": "res://assets/kaykit/dungeon/coin_stack_large.gltf",
 "label": "Coin stack large",
 "cat": "Dungeon & castle",
-"kind": "prop",
+"kind": "structure",
 "scale": 0.75,
 "size": [
 1.077,
@@ -1577,7 +1577,7 @@
 "path": "res://assets/kaykit/dungeon/coin_stack_medium.gltf",
 "label": "Coin stack medium",
 "cat": "Dungeon & castle",
-"kind": "prop",
+"kind": "structure",
 "scale": 0.75,
 "size": [
 0.745,
@@ -1595,7 +1595,7 @@
 "path": "res://assets/kaykit/dungeon/coin_stack_small.gltf",
 "label": "Coin stack small",
 "cat": "Dungeon & castle",
-"kind": "prop",
+"kind": "structure",
 "scale": 0.75,
 "size": [
 0.719,
@@ -1607,6 +1607,44 @@
 0.0,
 0.009
 ]
+},
+{
+"id": "dungeon/coin_heap",
+"path": "res://assets/kaykit/dungeon/coin_stack_large.gltf",
+"label": "Treasure heap",
+"cat": "Dungeon & castle",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+2.885,
+0.864,
+2.684
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "dungeon/coin_hoard",
+"path": "res://assets/kaykit/dungeon/coin_stack_large.gltf",
+"label": "Treasure hoard",
+"cat": "Dungeon & castle",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+5.645,
+1.72,
+5.186
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
 },
 {
 "id": "dungeon/column",

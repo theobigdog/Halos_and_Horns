@@ -38,6 +38,7 @@ const Bodies = preload("res://scripts/bodies.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const Lamp = preload("res://scripts/lamp.gd")
 const Portal = preload("res://scripts/portal.gd")
+const MapFx = preload("res://scripts/map_fx.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
@@ -855,7 +856,7 @@ func load_map(map: Dictionary, path := "") -> void:
 				if p["kind"] == "palm":
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
 					for nut: Vector3 in HollowBuildings.Trees.coconut_spots():
-						PLACED_PROPS.append(["coconut", pos + palm_b * nut - Vector3(0, PropLib.height("coconut") * 0.5, 0), Vector3.ZERO, false])
+						PLACED_PROPS.append(["coconut", pos + palm_b * nut - Vector3(0, PropLib.height("coconut") * 0.5, 0), Vector3.ZERO, false, true])
 	PORTALS = Portal.from_pieces(map_data["pieces"])
 	_portal_block = -1
 	Models.festive = map_data["weather"] == "snow"   # (before building: trees and buildings get lights)
@@ -1037,6 +1038,12 @@ func _build_map() -> void:
 				gate.position = pos
 				gate.rotation = MapData.rot_rad(p)
 				world_root.add_child(gate)
+			"effect":
+				var spark := MapFx.make(p)   # (its marker only shows in Creative)
+				spark.add_to_group("map_effect")
+				spark.position = pos
+				spark.rotation = MapData.rot_rad(p)
+				world_root.add_child(spark)
 			"light":
 				var lamp := make_lamp(p, pos, false)   # (the bulb only shows in Creative)
 				lamp.rotation = MapData.rot_rad(p)
@@ -1326,6 +1333,15 @@ func _reset_round_props(seed_value: int) -> void:
 	var types := PropLib.scatter_names()
 	for i in PROP_COUNT:
 		_spawn_prop(types[rng.randi() % types.size()], _random_spot())
+	# Anything placed in the air, hanging off an edge or leaning falls the way it really would (three looks:
+	# what was resting on something that fell comes down after it).
+	for wait: float in [0.25, 2.0, 5.0]:
+		var settle := Timer.new()
+		settle.one_shot = true
+		settle.wait_time = wait
+		settle.autostart = true
+		settle.timeout.connect(func(): _settle_props())
+		round_root.add_child(settle)
 
 
 # Spread players out around a spawn point so they don't stack.
@@ -3759,6 +3775,9 @@ func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	authority_release(user_key, from, user.rotation.y)
 	_possessions[user_key] = index
 	broadcast_fx("prop_taken", [index])
+	# (whatever was standing on it has nothing under it now)
+	var was_at: Vector3 = prop.global_position
+	get_tree().create_timer(0.3).timeout.connect(func(): _settle_props(was_at))
 	broadcast_fx("sparkle", [from, prop.global_position])
 	var type_name: String = prop.get_meta("prop_type")
 	if user_key <= 1:
@@ -4407,6 +4426,63 @@ func bump(thing: Node, push: Vector3, by: Node) -> void:
 		return
 	var to := ground_below(thing.global_position + dv.normalized() * slide + Vector3.UP * 1.0)
 	_affect_demon(thing, to, 0.0, 0.0, "")
+
+
+# The floor under a point, for a prop: the map and other props count, people don't (knock.gd's own rule).
+func _floor_under(prop: StaticBody3D, from: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 30.0, 1)
+	var skip: Array[RID] = [prop.get_rid()]
+	for attempt in 6:
+		q.exclude = skip
+		var hit := prop.get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return -50.0
+		if Knock._solid(hit["collider"]):
+			return hit["position"].y
+		skip.append(hit["rid"])
+	return -50.0
+
+
+# Host / practice (Ted, Nov 29: "if someone designs a map, and they place a prop in mid-air, unless they check
+# the Fixed in place box, as soon as the map loads, that shit should fall down/over/roll-away or whatever"):
+# every prop the map placed is looked over as the round starts. One with nothing under its middle falls (pushed
+# off whatever edge it overhangs), one left leaning flops onto the face it would rest on, and round ones
+# trundle off. knock.gd does the moving, from the same "knock" everyone gets, so every screen agrees.
+# Not touched: fixed props, things made to hang (PropLib.hangs), a palm's coconuts, and the random scatter.
+# `near`: only props within 3 m of there (something they may have been standing on has just gone).
+const SETTLE_GAP := 0.06
+func _settle_props(near := Vector3.INF) -> void:
+	if not is_authority() or state not in [State.HIDING, State.HUNTING]:
+		return
+	for i in mini(PLACED_PROPS.size(), props.size()):
+		var prop = props[i]
+		if not is_instance_valid(prop) or not prop.is_in_group("prop") or not prop.is_inside_tree():
+			continue
+		if PLACED_PROPS[i].size() > 4 and PLACED_PROPS[i][4]:
+			continue
+		var type_name: String = prop.get_meta("prop_type", "")
+		if not PropLib.TYPES.has(type_name) or PropLib.is_fixed(type_name) or PropLib.hangs(type_name):
+			continue
+		if near != Vector3.INF and prop.global_position.distance_to(near) > 3.0:
+			continue
+		var k: Node = prop.get_node_or_null("Knock")
+		if k and k.is_physics_processing():
+			continue
+		var b: Basis = prop.global_transform.basis.orthonormalized()
+		var bottom: float = prop.global_position.y - float(prop.get_meta("ground_offset", PropLib.origin_height(type_name, b)))
+		var mid: Vector3 = prop.global_position + b.y * PropLib.height(type_name) * 0.5
+		var from := Vector3(mid.x, bottom + 0.4, mid.z)
+		if bottom - _floor_under(prop, from) > SETTLE_GAP:
+			# nothing under its middle: is part of it on something? Then it goes off that edge.
+			var away := Vector3.ZERO
+			var reach := PropLib.half_width(type_name) * 0.75
+			for j in 8:
+				var dir := Vector3(cos(TAU * j / 8.0), 0.0, sin(TAU * j / 8.0))
+				if bottom - _floor_under(prop, from + dir * reach) <= SETTLE_GAP:
+					away -= dir
+			knock_prop(i, away.normalized() * 2.0 * PropLib.shove_mass(type_name) if away.length() > 0.3 else Vector3.ZERO)
+		elif not PropLib.at_rest(type_name, b):
+			knock_prop(i, Vector3.ZERO)
 
 
 # Host / practice: shove a prop, and tell everyone.

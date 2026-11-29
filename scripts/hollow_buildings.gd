@@ -266,7 +266,10 @@ static func make(kind: String, look: int = 0) -> Node3D:
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
 		bell.position = b["marks"]["bell"]
-		bell.scale = Vector3.ONE * 0.72   # (Sara, Nov 27: it was too long and hung into the roofline)
+		# (Sara, Nov 27: at full size in the first cote it hung into the roofline, so it was shrunk to 0.72.
+		# Ted, Nov 29: "the bell looks teeny-tiny compared to the structure, more like a hand-bell": 2.6 times
+		# that now, in a cote built tall and wide enough for it to hang clear of the ridge.)
+		bell.scale = Vector3.ONE * 1.9
 		root.add_child(bell)
 	return root
 
@@ -1388,15 +1391,17 @@ static func _chapel(b: Bld, look: int) -> void:
 			b.ab(STONE, Vector3(sx * w * 0.5 - 0.3, 0.0, z - 0.3), Vector3(sx * w * 0.5 + sx * 0.45, 2.6, z + 0.3), wall.darkened(0.08))
 			b.ab(STONE, Vector3(sx * w * 0.5 - 0.3, 2.6, z - 0.3), Vector3(sx * w * 0.5 + sx * 0.25, 3.4, z + 0.3), wall.darkened(0.08))
 	# bell cote over the front gable
-	var bz := d * 0.5 - 0.35
+	# (a bell 1.7 m long: the opening is 1.56 m wide and 2.9 m high)
+	var bz := d * 0.5 - 0.5
 	var by := ridge - 0.4
 	for sx in [-1.0, 1.0]:
-		b.ab(STONE, Vector3(sx * 0.55 - 0.18, by, bz - 0.3), Vector3(sx * 0.55 + 0.18, by + 1.7, bz + 0.3), wall)
-	b.ab(STONE, Vector3(-0.8, by + 1.7, bz - 0.4), Vector3(0.8, by + 2.0, bz + 0.4), wall)
-	b.ab(STONE, Vector3(-0.76, by - 0.2, bz - 0.37), Vector3(0.76, by + 0.2, bz + 0.37), wall)
-	b.marks["bell"] = Vector3(0.0, by + 1.62, bz)   # (the golden bell hangs here: chapel_bell.gd)
+		b.ab(STONE, Vector3(sx * 1.04 - 0.26, by, bz - 0.42), Vector3(sx * 1.04 + 0.26, by + 2.9, bz + 0.42), wall)
+		b.ab(STONE, Vector3(sx * 1.04 - 0.3, by + 2.6, bz - 0.46), Vector3(sx * 1.04 + 0.3, by + 2.86, bz + 0.46), wall.darkened(0.06))   # (its capital)
+	b.ab(STONE, Vector3(-1.46, by + 2.9, bz - 0.5), Vector3(1.46, by + 3.28, bz + 0.5), wall)
+	b.ab(STONE, Vector3(-1.4, by - 0.2, bz - 0.47), Vector3(1.4, by + 0.2, bz + 0.47), wall)
+	b.marks["bell"] = Vector3(0.0, by + 2.8, bz)   # (the golden bell hangs here: chapel_bell.gd)
 	for sx in [-1.0, 1.0]:
-		b.box(ROOF, Vector3(sx * 0.45, by + 2.32, bz), Vector3(1.15, 0.12, 1.1 + 0.01 * sx), roof, false, Basis(Vector3(0, 0, 1), -sx * 0.72))
+		b.box(ROOF, Vector3(sx * 0.78, by + 3.74, bz), Vector3(2.15, 0.14, 1.45 + 0.01 * sx), roof, false, Basis(Vector3(0, 0, 1), -sx * 0.72))
 	# doors: two open wooden leaves just inside, against the wall
 	for sx in [-1.0, 1.0]:
 		b.ab(BOARDS, Vector3(sx * 1.05, FLOOR, d * 0.5 - T - 1.0), Vector3(sx * 1.13, 2.45, d * 0.5 - T), wood)

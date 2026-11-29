@@ -44,8 +44,10 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #   (map settings also include "time": "day", "dusk" or "night", "weather" (WEATHERS) and "cycle":
 #   minutes for a day/night cycle, 0 = off)
 #   bouncy / bouncy_once, shrine, angel_spawn, demon_spawn: special pieces (pos, rot)
+#   effect: fireflies, sparkles, fireworks... looks only ("kind", "scale", "amount", "color": map_fx.gd)
 #   sidewalk: a raised concrete slab ("size"); window: a picture for a window ("size" x/y, "look" 0..4)
-const TYPES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "bouncy", "bouncy_once", "bouncy_super", "shrine", "angel_spawn", "demon_spawn", "portal"]
+const MapFx = preload("res://scripts/map_fx.gd")
+const TYPES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "bouncy", "bouncy_once", "bouncy_super", "shrine", "angel_spawn", "demon_spawn", "portal", "effect"]
 const SHAPED := ["block", "cylinder"]
 
 
@@ -199,6 +201,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	if typeof(pieces) != TYPE_ARRAY:
 		pieces = []
 	var shrines := 0
+	var effects := 0
 	for p in pieces.slice(0, MAX_PIECES):
 		if typeof(p) != TYPE_DICTIONARY or not p.get("type") in TYPES:
 			continue
@@ -207,6 +210,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 			p = p.duplicate()   # (a prop that became a structure, like the fire hydrant and dumpster: Nov 25)
 			p["type"] = "model"
 			p["model"] = p["prop"]
+			if typeof(p.get("scale")) in [TYPE_FLOAT, TYPE_INT] and not p.has("size"):
+				p["size"] = [float(p["scale"]), float(p["scale"]), float(p["scale"])]   # (a prop's even scale)
 			t = "model"
 		var c := {"type": t, "pos": _arr(_vec(p.get("pos"), -MAX_COORD, MAX_COORD, Vector3.ZERO))}
 		var pid := _id(p.get("id"))
@@ -244,6 +249,19 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var wsz := _vec(p.get("size"), 0.2, 12.0, Vector3(1, 1.4, 0.02))
 			c["size"] = _arr(Vector3(wsz.x, wsz.y, 0.02))
 			c["look"] = int(_num(p.get("look"), 0.0, 4.0, 0.0))
+		elif t == "effect":   # (Ted, Nov 29: placeable fireflies, sparkles, fireworks... map_fx.gd)
+			effects += 1
+			if effects > MapFx.MAX_PER_MAP:
+				continue
+			c["kind"] = str(p.get("kind")) if typeof(p.get("kind")) == TYPE_STRING and MapFx.KINDS.has(p.get("kind")) else "sparkles"
+			var fx_scale := snappedf(_num(p.get("scale"), MapFx.MIN_SIZE, MapFx.MAX_SIZE, 1.0), 0.05)
+			if not is_equal_approx(fx_scale, 1.0):
+				c["scale"] = fx_scale
+			var fx_amount := snappedf(_num(p.get("amount"), MapFx.MIN_AMOUNT, MapFx.MAX_AMOUNT, 1.0), 0.05)
+			if not is_equal_approx(fx_amount, 1.0):
+				c["amount"] = fx_amount
+			if typeof(p.get("color")) == TYPE_STRING and _color(p.get("color"), "#ffffff") != "#ffffff":
+				c["color"] = _color(p.get("color"), "#ffffff")   # (white: its own colours)
 		elif t == "portal":   # (Ted, Nov 28: teleporters. portal.gd says what each of these means)
 			c["radius"] = snappedf(_num(p.get("radius"), 0.5, 4.0, 1.2), 0.05)
 			c["channel"] = int(_num(p.get("channel"), 1.0, 50.0, 1.0))
