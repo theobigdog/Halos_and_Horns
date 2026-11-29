@@ -95,7 +95,7 @@ const ROCKETS := {
 	"rocket_palm": {"pattern": 5, "colors": ["#ff8a1e", "#2ee6b0"], "big": 1.1},
 	"rocket_spiral": {"pattern": 11, "colors": ["#3fe0ff", "#ff4fd8"], "big": 1.1},
 	"rocket_big": {"pattern": 10, "colors": ["#ff3b30", "#ffffff", "#4a8dff"], "big": 1.7, "breaks": 3},
-	"rocket_small": {"pattern": 0, "colors": ["#9dff2e", "#ffffff"], "big": 0.55},
+	"rocket_small": {"pattern": 1, "colors": ["#9dff2e", "#ffffff"], "big": 0.55},
 }
 
 const BUILDERS := {

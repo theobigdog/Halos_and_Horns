@@ -2838,6 +2838,9 @@ func _portal_fx(i: int) -> void:
 
 func _process(delta: float) -> void:
 	_update_fps(delta)
+	if _blind_after_linger and player.linger_left <= 0.0:
+		_blind_after_linger = false
+		blind_rect.visible = role == "angel" and state == State.HIDING and player.frozen
 	_tick_portals()
 	if not _dash_watch.is_empty():
 		_tick_dashes()
@@ -2985,7 +2988,11 @@ func online_phase(phase: String, seconds: float) -> void:
 	state = _phase_to_state(phase)
 	time_left = seconds
 	if state == State.HUNTING:
-		player.frozen = false
+		if player.linger_left > 0.0:
+			player.linger_go = true   # (still watching a blast: off you go when the camera comes back)
+		else:
+			player.frozen = false
+		_blind_after_linger = false
 		blind_rect.visible = false
 		_toast("The hunt is on!" if role == "demon" else "Go find them!", 2.5)
 
@@ -3042,25 +3049,35 @@ func online_you_were_caught(pos: Vector3, by_name := "") -> void:
 		# other angel: held still and blindfolded until the hunt starts. The host refuses their throws and
 		# skills until then anyway.)
 		player.frozen = true
-		blind_rect.visible = true
+		if _linger_at_blast(view):   # (watch your own blast first; the blindfold comes when the camera lets go)
+			player.linger_go = false
+			_blind_after_linger = true
+		else:
+			blind_rect.visible = true
 		_toast("%sYou're an angel now.\nThe demons are still hiding: wait for the hunt to start." % who, 4.0)
 		return
 	# (Ted, Nov 28: the camera stays where you were caught for a few seconds, so you can see what happened)
-	if state == State.HUNTING:
+	if state == State.HUNTING and not _linger_at_blast(view):
 		player.linger(view)
 	_toast("%sYou were caught and REDEEMED!\nNow you're an angel. Hunt your old friends!\n(Space: go on)" % who, 4.0)
 
 
 func online_caught_fx(pos: Vector3) -> void:
 	_play("caught")
-	demon_explosion(pos)
+	# (Ted, Nov 29: "there is a brief black thing where the explosion occurs". That was the dark fireball every
+	# caught demon goes up in, in the middle of the firework. A rocket's burst is its own send-off.)
+	if not _blast_just(pos, true):
+		demon_explosion(pos)
 	if role == "angel" and bots_left > 0:
 		_toast("A demon was redeemed! %d left" % bots_left, 2.0)
 
 
 func online_round_end(message: String) -> void:
 	state = State.ENDED
-	player.end_linger(false)
+	if player.linger_left > 0.0:
+		player.linger_go = false   # (the last demon, blown up: the round is over, but the look at it isn't cut short)
+	else:
+		player.end_linger(false)
 	_hush_cherubs()
 	_round_sting(message)
 	player.frozen = true
@@ -3138,9 +3155,42 @@ func _on_animate(n: int) -> void:
 func _practice_rocket(type_name: String, serial: int) -> void:
 	if mode != "practice" or player.possessed_type != type_name or player.rocket_serial != serial or not (state == State.HIDING or state == State.HUNTING):
 		return
+	var view: Transform3D = player.pivot.global_transform
 	firework_fx(player.global_position, type_name)
 	player.unpossess()
+	_linger_at_blast(view)
 	_end_round("BANG! You went up with your rocket.")
+
+
+# Blown up (Ted, Nov 29: "when you die as a firework (or other explosive), I would like the perspective to
+# remain where the player died for a second or two... I want to see what they look like when they explode!").
+# Every blast notes where and when it went off and how far back it is best seen from; whoever dies right there
+# right then keeps their camera at the spot, pulled back, free to look round. Space goes on.
+const BLAST_VIEW_KABOOM := [2.5, 7.0]     # seconds, metres back (first guesses)
+const BLAST_VIEW_ROCKET := [3.2, 13.0]    # (a grand finale: longer; a bigger burst: further back)
+var _blast_seen := {}
+var _blind_after_linger := false
+
+
+func _note_blast(pos: Vector3, seconds: float, back: float, rocket := false) -> void:
+	_blast_seen = {"ms": Time.get_ticks_msec(), "pos": pos, "seconds": seconds, "back": back, "rocket": rocket}
+
+
+# Did a blast (`rocket`: a firework's burst) go off right here a moment ago?
+func _blast_just(pos: Vector3, rocket := false) -> bool:
+	return not _blast_seen.is_empty() and Time.get_ticks_msec() - int(_blast_seen["ms"]) <= 700 \
+			and (_blast_seen["pos"] as Vector3).distance_to(pos) <= 8.0 and (_blast_seen["rocket"] or not rocket)
+
+
+# Did a blast just go off where we were? Then the camera stays there to watch it. `view`: the camera pivot's
+# place and aim from before we were moved.
+func _linger_at_blast(view: Transform3D) -> bool:
+	if not _blast_just(view.origin):
+		return false
+	player.linger(view, _blast_seen["seconds"], _blast_seen["back"])
+	if mode == "practice":
+		player.visual_root.visible = false   # (in practice you stay a demon: no body dropping out of the burst)
+	return true
 
 
 # A rocket prop burst (looks and sound only): its own pattern and colours (armoury.gd), bigger for a scaled-up
@@ -3151,6 +3201,8 @@ func firework_fx(pos: Vector3, type_name: String) -> void:
 		return
 	var big := float(spec.get("big", 1.0)) * (PropLib.scale_of(type_name) if "@" in type_name else 1.0)
 	var seed_v := fposmod(pos.x * 3.1 + pos.z * 1.7 + pos.y, 97.0)
+	var breaks := int(spec.get("breaks", 1))
+	_note_blast(pos, BLAST_VIEW_ROCKET[0] + 0.45 * (breaks - 1), clampf(BLAST_VIEW_ROCKET[1] * big * (1.3 if breaks > 1 else 1.0), 8.0, 26.0), true)
 	for b in int(spec.get("breaks", 1)):
 		var at := pos + Vector3(0.0, 1.0, 0.0) + (Vector3(sin(b * 2.1) * 3.5, b * 1.6, cos(b * 2.1) * 3.5) * big if b > 0 else Vector3.ZERO)
 		var cols: Array = spec.get("colors", [])
@@ -3184,15 +3236,18 @@ func _practice_kaboom() -> void:
 	if mode != "practice" or not player.fuse_lit or not (state == State.HIDING or state == State.HUNTING):
 		return
 	var pos := player.global_position
+	var view: Transform3D = player.pivot.global_transform
 	kaboom_fx(pos)
 	demon_explosion(pos)
 	player.fuse_lit = false
 	player.unpossess()
+	_linger_at_blast(view)
 	_end_round("KABOOM! You blew yourself up.")
 
 
 # An explosive prop went off (with the demon inside): a fireball, a big bang, smoke, props flung about.
 func kaboom_fx(pos: Vector3) -> void:
+	_note_blast(pos, BLAST_VIEW_KABOOM[0], BLAST_VIEW_KABOOM[1])
 	var b := DemonBlast.new()
 	_fx_parent().add_child(b)
 	b.global_position = pos + Vector3.UP * 0.4
@@ -4402,6 +4457,8 @@ func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
 		return
 	var prop: Node3D = props[index]
 	_stop_knock(prop)
+	if _blast_just(pos):
+		return   # (it blew up, or burst: nothing of it is left behind to fade away in the middle of that)
 	prop.global_position = pos
 	prop.rotation = Vector3(0.0, yaw, 0.0)   # back upright, even if it had been knocked over
 	prop.visible = true

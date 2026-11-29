@@ -125,7 +125,7 @@ func _run() -> void:
 	var patterns := {}
 	for r: String in rockets:
 		patterns[Armoury.ROCKETS[r]["pattern"]] = true
-	check(patterns.size() >= 9, "...in %d different patterns" % patterns.size())
+	check(patterns.size() == rockets.size(), "...no two the same pattern (%d)" % patterns.size())
 	var rv: Node3D = PropLib.make_visual("rocket_classic")
 	root.add_child(rv)
 	PropAnims.press(rv, "rocket_classic", 1)
@@ -156,6 +156,11 @@ func _run() -> void:
 	check(top - ground > 9.0 and top - ground < 24.0, "it shoots straight up (%.1f m)" % (top - ground))
 	check(not in_round() and waited > 60 and waited < 300, "...and bursts at the top with the demon in it: the round is over (after %d frames)" % waited)
 	await frames(10)
+	var cam_y: float = player.pivot.global_position.y
+	check(player.linger_left > 1.0 and cam_y - ground > 9.0 and player.spring.spring_length > 7.0,
+			"the camera stays up there, pulled back, to watch the burst (%.1f m up, %.1f s left)" % [cam_y - ground, player.linger_left])
+	await frames(30)
+	check(absf(player.pivot.global_position.y - cam_y) < 0.05, "...and does not move while it does")
 
 	# Again, letting go on the way up: no burst, and the demon lives.
 	main.role = "demon"

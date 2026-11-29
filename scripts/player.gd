@@ -331,18 +331,21 @@ func look(mouse_move: Vector2) -> void:
 const LINGER_TIME := 3.5   # (a first guess)
 var linger_left := 0.0
 var _linger_at := Transform3D.IDENTITY
+var linger_go := true      # may you move when it ends? (not while the round is over, or an angel waits blindfolded)
 
 
 # `view`: the camera pivot's place and aim (global), taken before you were moved.
-func linger(view: Transform3D, seconds := LINGER_TIME) -> void:
+# `back`: how far behind that spot the camera sits (a firework wants room to be seen whole).
+func linger(view: Transform3D, seconds := LINGER_TIME, back := THIRD_PERSON_DISTANCE) -> void:
 	_linger_at = view.orthonormalized()
 	linger_left = seconds
+	linger_go = true
 	frozen = true
 	pivot.top_level = true
 	pivot.global_transform = _linger_at
 	pivot.rotation.z = 0.0
 	spring.position = Vector3.ZERO
-	spring.spring_length = THIRD_PERSON_DISTANCE   # (looking back at the spot, whichever view you play in)
+	spring.spring_length = back   # (looking back at the spot, whichever view you play in)
 	visual_root.visible = true
 
 
@@ -446,7 +449,7 @@ func _physics_process(delta: float) -> void:
 		linger_left -= delta
 		pivot.global_position = _linger_at.origin
 		if linger_left <= 0.0 or (input_enabled and Input.is_action_just_pressed("jump")):
-			end_linger(true)
+			end_linger(linger_go)
 	_throw_cooldown = maxf(_throw_cooldown - delta, 0.0)
 	if _flames.emitting != flying:
 		_flames.emitting = flying

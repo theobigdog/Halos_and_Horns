@@ -175,6 +175,8 @@ varying float rnd;
 varying float shp;
 varying float tm;
 varying float lit;
+varying float quad_w;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 vec3 any_way(float a, float b) {
@@ -449,6 +451,7 @@ void vertex() {
 	rnd = s.w;
 	tm = time;
 	lit = 1.0;
+	quad_w = shown;
 	turn = 0.0;
 	if (tumble > 0.0 && shp > 2.5) {
 		// turning over as it falls: the sprite narrows as it comes edge-on, and darkens a little
@@ -466,7 +469,17 @@ void vertex() {
 	}
 }
 
-float hv(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// A whole-number hash. (It was fract(sin(dot) * 43758): at the size these numbers get to, the same lattice corner
+// could come out differently from one side of a cell and the other, and the noise broke along the cell's edge.
+// Those were the faint squares in the smoke: Ted, twice.)
+float hv(vec2 p) {
+	uvec2 u = uvec2(ivec2(floor(p + 0.5))) * uvec2(1597334673u, 3812015801u);
+	uint n = (u.x ^ u.y) * 1597334673u;
+	n ^= n >> 15u;
+	n *= 2246822519u;
+	n ^= n >> 13u;
+	return float(n >> 8u) * (1.0 / 16777216.0);
+}
 float n2(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
 	return mix(mix(hv(i), hv(i + vec2(1.0, 0.0)), f.x), mix(hv(i + vec2(0.0, 1.0)), hv(i + vec2(1.0, 1.0)), f.x), f.y);
@@ -481,6 +494,25 @@ float fbm(vec2 p) {
 		k *= 0.5;
 	}
 	return v / 0.9375;
+}
+// Gradient noise (smoke): value noise, above, is smooth blobs on a square grid, and in a big soft puff seen close
+// the grid shows as faint squares. This one has no flat cells; each layer is turned and the whole is warped.
+vec2 g2(vec2 i) { float an = hv(i) * 6.2831853; return vec2(cos(an), sin(an)); }
+float gn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	return mix(mix(dot(g2(i), f), dot(g2(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),
+			mix(dot(g2(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(g2(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x), u.y);
+}
+float cloud(vec2 p) {
+	p += 0.35 * vec2(gn(p * 0.9 + 11.0), gn(p * 0.9 + 37.0));
+	float v = 0.0;
+	float k = 0.5;
+	for (int i = 0; i < 4; i++) {
+		v += k * gn(p);
+		p = vec2(p.x * 0.737 - p.y * 0.676, p.x * 0.676 + p.y * 0.737) * 2.03 + 7.3;
+		k *= 0.5;
+	}
+	return smoothstep(-0.6, 0.6, v);   // (not a clamp: where a clamp bites it leaves a crease)
 }
 float ell(vec2 p, vec2 r) { return 1.0 - smoothstep(0.8, 1.0, length(p / r)); }
 float note_head(vec2 p) {
@@ -560,10 +592,17 @@ void fragment() {
 		// a puff: billows turned a different way on every sprite, and always gone well inside its square
 		float sp = rnd * 6.2831853 + tm * 0.2 * (rnd - 0.5);
 		vec2 q = vec2(d.x * cos(sp) - d.y * sin(sp), d.x * sin(sp) + d.y * cos(sp));
-		float billow = fbm(q * 4.2 + rnd * 40.0 + vec2(0.0, tm * 0.1));
-		float edge = r * 2.0 + (billow - 0.5) * 0.95;
-		a = (1.0 - smoothstep(0.18, 0.86, edge)) * (1.0 - smoothstep(0.62, 0.96, r * 2.0));
-		colr = tint * (0.78 + 0.44 * fbm(q * 2.6 + rnd * 9.0 + 3.0));
+		float billow = cloud(q * 3.6 + rnd * 40.0 + vec2(0.0, tm * 0.1));
+		// (a long gentle fall-off: where the billows cut a puff off sharply, its outline showed against the
+		// puffs behind as a faint hard-edged patch)
+		float edge = r * 2.0 + (billow - 0.5) * 0.62;
+		float body = 1.0 - smoothstep(0.0, 0.92, edge);
+		a = body * sqrt(body) * 1.25 * (1.0 - smoothstep(0.45, 0.94, r * 2.0));
+		// ...and melting into whatever it touches: a puff used to end in a straight line where the ground, a wall
+		// or a chimney cut through it
+		vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+		a *= smoothstep(0.0, 1.0, (-sv.z / sv.w + VERTEX.z) / max(0.3 * quad_w, 0.05));
+		colr = tint * (0.84 + 0.32 * cloud(q * 2.2 + rnd * 9.0 + 3.0));
 	} else if (sh == 5) {
 		vec2 q = vec2(abs(d.x), d.y + 0.1) * 2.6;
 		float hrt = q.x * q.x + pow(q.y - sqrt(q.x) * 0.75, 2.0);

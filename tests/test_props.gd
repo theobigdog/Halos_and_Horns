@@ -437,8 +437,16 @@ func _run() -> void:
 	# Blown up while the demons are still hiding (Ted, Nov 28): the new angel waits like every other angel
 	main.state = main.State.HIDING
 	main.online_you_were_caught(Vector3(0, 0.1, 20), "")
-	check(player.role == "angel" and player.frozen and main.blind_rect.visible and player.linger_left <= 0.0,
-			"caught during the hiding time: you're an angel held still and blindfolded until the hunt starts")
+	# (the blast was a moment ago, right there: the camera stays to watch it first. Ted, Nov 29)
+	check(player.role == "angel" and player.frozen and not main.blind_rect.visible and player.linger_left > 0.0,
+			"blown up during the hiding time: you're an angel held still, the camera staying on the blast")
+	player.end_linger(player.linger_go)
+	await frames(3)
+	check(player.frozen and main.blind_rect.visible, "...then blindfolded until the hunt starts")
+	main._blast_seen = {}
+	main.blind_rect.visible = false
+	main.online_you_were_caught(Vector3(0, 0.1, 20), "")
+	check(player.frozen and main.blind_rect.visible and player.linger_left <= 0.0, "caught any other way while they hide: blindfolded at once")
 	main.online_phase("hunting", 60.0)
 	check(not player.frozen and not main.blind_rect.visible, "...and let go when it does")
 	main.state = main.State.ENDED
