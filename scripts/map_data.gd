@@ -45,7 +45,7 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #   minutes for a day/night cycle, 0 = off)
 #   bouncy / bouncy_once, shrine, angel_spawn, demon_spawn: special pieces (pos, rot)
 #   sidewalk: a raised concrete slab ("size"); window: a picture for a window ("size" x/y, "look" 0..4)
-const TYPES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "bouncy", "bouncy_once", "bouncy_super", "shrine", "angel_spawn", "demon_spawn"]
+const TYPES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "bouncy", "bouncy_once", "bouncy_super", "shrine", "angel_spawn", "demon_spawn", "portal"]
 const SHAPED := ["block", "cylinder"]
 
 
@@ -244,6 +244,11 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var wsz := _vec(p.get("size"), 0.2, 12.0, Vector3(1, 1.4, 0.02))
 			c["size"] = _arr(Vector3(wsz.x, wsz.y, 0.02))
 			c["look"] = int(_num(p.get("look"), 0.0, 4.0, 0.0))
+		elif t == "portal":   # (Ted, Nov 28: teleporters. portal.gd says what each of these means)
+			c["radius"] = snappedf(_num(p.get("radius"), 0.5, 4.0, 1.2), 0.05)
+			c["channel"] = int(_num(p.get("channel"), 1.0, 50.0, 1.0))
+			c["way"] = int(_num(p.get("way"), 0.0, 2.0, 0.0))
+			c["color"] = _color(p.get("color"), "#8a5cff")
 		elif t == "ice":
 			var isz := _vec(p.get("size"), 0.5, 100.0, Vector3(4, 0.06, 4))
 			c["size"] = _arr(Vector3(isz.x, 0.06, isz.z))   # a slippery sheet: always thin

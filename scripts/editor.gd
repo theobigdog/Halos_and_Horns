@@ -35,6 +35,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const Bouncy = preload("res://scripts/bouncy.gd")
 const Models = preload("res://scripts/models.gd")
 const Shrine = preload("res://scripts/shrine.gd")
+const Portal = preload("res://scripts/portal.gd")
 const Characters = preload("res://scripts/characters.gd")
 const HornCrowns = preload("res://scripts/horn_crowns.gd")
 
@@ -42,9 +43,9 @@ const PIECES := [
 	["block", "Block"], ["cylinder", "Cylinder"],   # (old maps only: not in the palette since Ted's Nov 26 notes)
 	["bouncy_once", "Bouncy (wooden, 1-use)"], ["bouncy", "Bouncy (metal, reusable)"],
 	["bouncy_super", "Super Bouncy (magic, reusable)"],
-	["light", "Light"], ["window", "Window picture (a room, or lit)"], ["sidewalk", "Sidewalk"], ["ice", "Ice (slippery)"], ["shrine", "Shrine"], ["angel_spawn", "Angel start"], ["demon_spawn", "Demon start"],
+	["light", "Light"], ["window", "Window picture (a room, or lit)"], ["sidewalk", "Sidewalk"], ["ice", "Ice (slippery)"], ["portal", "Portal (teleporter)"], ["shrine", "Shrine"], ["angel_spawn", "Angel start"], ["demon_spawn", "Demon start"],
 ]
-const ROTATES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building"]       # the others always sit upright
+const ROTATES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "portal"]       # the others always sit upright
 const RESIZES := ["block", "cylinder", "model", "ice", "sidewalk", "window", "ground"]       # (a model's "size" is how much it's scaled on each axis)
 const ONLY_ONE := ["shrine", "angel_spawn", "demon_spawn"]
 const SLABS := ["ground", "sidewalk"]       # sized in metres: their pull tabs stretch them (and turn corners)
@@ -174,6 +175,10 @@ var _ground_pick: ColorPickerButton
 var _wall_pick: ColorPickerButton
 var _open_pick: OptionButton
 var _exit_button: Button
+var _portal_channel: SpinBox
+var _portal_radius: SpinBox
+var _portal_way: OptionButton
+var _portal_note: Label
 var _save_button: Button
 var _inspector: VBoxContainer
 var _insp_title: Label
@@ -384,6 +389,10 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 		"light":
 			n.add_child(main.make_lamp(p, Vector3.ZERO))
 			_add_pick_box(n, Vector3(0.5, 0.5, 0.5), -0.25)
+		"portal":
+			var pr := float(p.get("radius", 1.2))
+			n.add_child(Portal.make(p))
+			_add_pick_box(n, Vector3(pr * 2.0, pr * 2.0, 0.3), -pr)
 		"bouncy", "bouncy_once", "bouncy_super":
 			var b := Bouncy.new()
 			b.one_use = t == "bouncy_once"
@@ -696,6 +705,24 @@ func _new_piece(kind: String, at: Vector3) -> Dictionary:
 	elif kind == "ice":
 		p["size"] = [4.0, 0.06, 4.0]
 		p["pos"][1] = at.y + 0.03
+	elif kind == "portal":
+		# (the first of a pair opens a new channel; the next one placed joins it, so two in a row are linked)
+		var counts := {}
+		for q in map["pieces"]:
+			if q["type"] == "portal":
+				counts[int(q.get("channel", 1))] = counts.get(int(q.get("channel", 1)), 0) + 1
+		var ch := 1
+		var lone := counts.keys().filter(func(c): return counts[c] == 1)
+		if not lone.is_empty():
+			ch = lone.max()
+		else:
+			while counts.has(ch):
+				ch += 1
+		p["channel"] = mini(ch, 50)
+		p["radius"] = 1.2
+		p["way"] = 0
+		p["color"] = Portal.default_color(int(p["channel"]))
+		p["pos"][1] = at.y + 1.3
 	elif kind == "sidewalk":
 		p["size"] = [2.0, 0.18, 6.0]
 	elif kind == "window":
@@ -1403,6 +1430,8 @@ func _rest_height(p: Dictionary) -> float:
 		return 0.1
 	if p["type"] == "ice":
 		return 0.03
+	if p["type"] == "portal":
+		return float(p.get("radius", 1.2)) + 0.1
 	if p["type"] == "window":
 		return float(p["size"][1]) / 2.0
 	return 0.0
@@ -2140,6 +2169,27 @@ func test_play() -> void:
 	main.test_map_from_editor(map.duplicate(true))
 
 
+# What a portal's panel says about where it leads (so nobody has to guess whether two are linked).
+func portal_note(i: int) -> String:
+	var gates := Portal.from_pieces(map["pieces"])
+	var which := 0
+	for k in i:
+		if map["pieces"][k]["type"] == "portal":
+			which += 1
+	if which >= gates.size():
+		return ""
+	var gate: Dictionary = gates[which]
+	var back := gates.filter(func(g): return int(g["to"]) == which).size()
+	if int(gate["way"]) == 2:
+		return "Exit only: nothing goes in here. %s" % ("%d portal(s) on channel %d lead to it." % [back, gate["channel"]] if back > 0 else "Nothing leads to it yet: put an entrance on channel %d." % gate["channel"])
+	if int(gate["to"]) < 0:
+		return "Leads nowhere yet: place another portal on channel %d (not an entrance-only one)." % gate["channel"]
+	var at: Vector3 = (gates[int(gate["to"])]["xf"] as Transform3D).origin
+	var two_way: bool = int(gates[int(gate["to"])]["to"]) == which
+	return "Leads to the portal at %d, %d, %d%s. Turn it with R (X / Y / Z for one axis): upright, flat on the floor, or any angle." % [roundi(at.x), roundi(at.y), roundi(at.z),
+			" and back again" if two_way else " (one way)"]
+
+
 # "Leave Creative?" (Ted, Nov 28: "hitting escape opens a do you want to close window, and then you can leave
 # or stop and save or whatever"). Esc with nothing to cancel opens it; Esc again, or Keep building, shuts it.
 var _leave_holder: Control
@@ -2701,6 +2751,8 @@ func wheel_size(factor: float) -> void:
 				set_value(selected, "size", (bs * factor).clamp(Vector3.ONE * 0.25, Vector3.ONE * 4.0), "wheel-size")
 		"block", "cylinder", "ice", "sidewalk", "window", "ground":
 			set_value(selected, "size", MapData.vec(p["size"]) * factor, "wheel-size")
+		"portal":
+			set_value(selected, "radius", clampf(snappedf(float(p.get("radius", 1.2)) * factor, 0.05), Portal.MIN_RADIUS, Portal.MAX_RADIUS), "wheel-size")
 		"prop":   # evenly only (Sara, Nov 25), and a demon disguised as it matches its size
 			var k := PropLib.snap_scale(float(p.get("scale", 1.0)) + (0.1 if factor > 1.0 else -0.1))
 			set_value(selected, "scale", k, "wheel-size")
@@ -3122,6 +3174,47 @@ func _build_ui() -> void:
 	lrow.add_child(_light_energy)
 	_inspector.add_child(lrow)
 	_rows["light"] = lrow
+	# a portal: which channel it is on (portals on one channel are linked), which way it works, how big
+	var gate_row := VBoxContainer.new()
+	var gate_line := HBoxContainer.new()
+	_label(gate_line, "Channel")
+	_portal_channel = SpinBox.new()
+	_portal_channel.min_value = 1
+	_portal_channel.max_value = 50
+	_portal_channel.value_changed.connect(func(v):
+		var q := piece(selected)
+		var old_default: bool = str(q.get("color", "")) == Portal.default_color(int(q.get("channel", 1)))
+		set_value(selected, "channel", int(v), "portal-channel")
+		if old_default:   # (still in its channel's own colour: it takes the new channel's)
+			set_value(selected, "color", Portal.default_color(int(v)), "portal-channel")
+		_sync_inspector())
+	gate_line.add_child(_portal_channel)
+	_label(gate_line, "Radius (m)")
+	_portal_radius = SpinBox.new()
+	_portal_radius.min_value = Portal.MIN_RADIUS
+	_portal_radius.max_value = Portal.MAX_RADIUS
+	_portal_radius.step = 0.05
+	_portal_radius.value_changed.connect(func(v): set_value(selected, "radius", v, "portal-radius"))
+	gate_line.add_child(_portal_radius)
+	gate_row.add_child(gate_line)
+	var gate_line2 := HBoxContainer.new()
+	_label(gate_line2, "Works")
+	_portal_way = OptionButton.new()
+	_portal_way.focus_mode = Control.FOCUS_NONE
+	for w in Portal.WAYS:
+		_portal_way.add_item(w)
+	_portal_way.item_selected.connect(func(k):
+		set_value(selected, "way", k, "portal-way")
+		_sync_inspector())
+	gate_line2.add_child(_portal_way)
+	gate_row.add_child(gate_line2)
+	_portal_note = Label.new()
+	_portal_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_portal_note.custom_minimum_size.x = 250
+	_portal_note.add_theme_font_size_override("font_size", 12)
+	gate_row.add_child(_portal_note)
+	_inspector.add_child(gate_row)
+	_rows["portal"] = gate_row
 	var look_row := HBoxContainer.new()
 	_label(look_row, "Look")
 	_look_pick = OptionButton.new()
@@ -3502,7 +3595,7 @@ func _sync_inspector() -> void:
 	_extend_button.visible = t == "model" or t in SLABS
 	_paving_row.visible = t == "model" and _is_stone_floor(p["model"])
 	_size_title.text = "Scale (× normal)" if t in ["model", "building"] else "Size (m)"
-	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
+	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
 	_style_row.visible = not styles.is_empty()
 	if not styles.is_empty():
@@ -3524,6 +3617,12 @@ func _sync_inspector() -> void:
 		_car_lights.visible = t == "model" and Models.is_car(p["model"])   # (windows and pads have no car lights)
 		_car_lights.set_pressed_no_signal(p.get("lights", false))
 	_rows["light"].visible = t == "light"
+	_rows["portal"].visible = t == "portal"
+	if t == "portal":
+		_portal_channel.set_value_no_signal(int(p.get("channel", 1)))
+		_portal_radius.set_value_no_signal(float(p.get("radius", 1.2)))
+		_portal_way.select(clampi(int(p.get("way", 0)), 0, 2))
+		_portal_note.text = portal_note(selected)
 	_rows["spot"].visible = t == "light"
 	_rows["flicker"].visible = t == "light"
 	if t == "light":

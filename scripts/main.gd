@@ -37,6 +37,7 @@ const SenseCherub = preload("res://scripts/sense_cherub.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const Lamp = preload("res://scripts/lamp.gd")
+const Portal = preload("res://scripts/portal.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
@@ -58,6 +59,7 @@ var BOUNCIES := []               # permanent bouncy spots
 var ONE_USE_BOUNCIES := []       # one-use bouncy spots (they come back each round)
 var ONE_USE_LOOKS := []          # ...and their colours
 var SUPER_BOUNCIES := []         # super-bouncy spots
+var PORTALS := []                # the map's portals, linked up (portal.gd from_pieces)
 var PLACED_PROPS := []           # [type, position, rotation] of props placed by hand
 const Vortex = preload("res://scripts/vortex.gd")
 const Projectile = preload("res://scripts/projectile.gd")
@@ -854,6 +856,8 @@ func load_map(map: Dictionary, path := "") -> void:
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
 					for nut: Vector3 in HollowBuildings.Trees.coconut_spots():
 						PLACED_PROPS.append(["coconut", pos + palm_b * nut - Vector3(0, PropLib.height("coconut") * 0.5, 0), Vector3.ZERO, false])
+	PORTALS = Portal.from_pieces(map_data["pieces"])
+	_portal_block = -1
 	Models.festive = map_data["weather"] == "snow"   # (before building: trees and buildings get lights)
 	_build_map()
 	graphics.set_time_of_day(map_data["time"])
@@ -936,6 +940,7 @@ func _build_map() -> void:
 	structures.clear()
 	_glass.clear()
 	_glass_broken.clear()
+	_portals_built = 0
 	shrine = null
 	var half: float = MAP_HALF
 	# Ground and boundary walls
@@ -1023,6 +1028,15 @@ func _build_map() -> void:
 				ice.position = pos
 				ice.rotation = MapData.rot_rad(p)
 				world_root.add_child(ice)
+			"portal":
+				# (one that leads nowhere is greyed out and barely stirs)
+				var which := _portals_built
+				_portals_built += 1
+				var gate := Portal.make(p, which < PORTALS.size() and int(PORTALS[which]["to"]) < 0 and int(PORTALS[which]["way"]) != 2)
+				gate.add_to_group("portal")
+				gate.position = pos
+				gate.rotation = MapData.rot_rad(p)
+				world_root.add_child(gate)
 			"light":
 				var lamp := make_lamp(p, pos, false)   # (the bulb only shows in Creative)
 				lamp.rotation = MapData.rot_rad(p)
@@ -2744,8 +2758,71 @@ func _tick_dashes() -> void:
 			break
 
 
+# ---- Portals (portal.gd) ----
+# Our own player goes through on this machine (like all its movement); the host is asked to tell everyone, and
+# knows the portals itself, so the jump passes its speed check (portal_jump_ok).
+var _portals_built := 0     # (while a map is being built: which of PORTALS the next "portal" piece is)
+var _portal_block := -1     # the portal we last came out of: it won't take us until we have stepped clear of it
+var _portal_ready := 0.0
+
+
+func _tick_portals() -> void:
+	if PORTALS.is_empty() or not is_instance_valid(player) or (state != State.HIDING and state != State.HUNTING) or player.frozen:
+		return
+	var feet := player.global_position
+	var h: float = player._form_height
+	var t := Time.get_ticks_msec() / 1000.0
+	if _portal_block >= 0 and (_portal_block >= PORTALS.size() or Portal.clear_of(PORTALS[_portal_block], feet, h)):
+		_portal_block = -1
+	if t < _portal_ready:
+		return
+	for i in PORTALS.size():
+		var gate: Dictionary = PORTALS[i]
+		if int(gate["to"]) < 0 or i == _portal_block:
+			continue
+		var side := Portal.side_in(gate, feet, h)
+		if side == 0:
+			continue
+		var to := int(gate["to"])
+		var out := Portal.through(gate, PORTALS[to], side, h, player.velocity, -player.global_transform.basis.z)
+		player.clear_dash()
+		player.global_position = out["feet"]
+		player.velocity = out["velocity"]
+		# (what speed it had comes out with it, sliding off as a dash's does)
+		player._momentum = Vector2((out["velocity"] as Vector3).x, (out["velocity"] as Vector3).z)
+		player._momentum_ref = player._momentum.length()
+		if out["facing"] != Vector3.ZERO:
+			player.rotation.y = atan2(-(out["facing"] as Vector3).x, -(out["facing"] as Vector3).z)
+		_portal_block = to
+		_portal_ready = t + Portal.COOLDOWN
+		if mode == "online" and net and not net.is_host:
+			fx("portal", [i])            # (at once here; the host tells the others)
+			net.request_portal(i)
+		elif mode == "online" and net:
+			net.request_portal(i)
+		else:
+			fx("portal", [i])
+		return
+
+
+# Host: a player's jump from a to b is one a portal would make.
+func portal_jump_ok(a: Vector3, b: Vector3) -> bool:
+	return not PORTALS.is_empty() and Portal.jump_ok(PORTALS, a, b)
+
+
+func _portal_fx(i: int) -> void:
+	if i < 0 or i >= PORTALS.size() or int(PORTALS[i]["to"]) < 0:
+		return
+	for gate: Dictionary in [PORTALS[i], PORTALS[int(PORTALS[i]["to"])]]:
+		var at: Vector3 = (gate["xf"] as Transform3D).origin
+		var c := Color(str(gate["color"]))
+		_play_at(Portal.sound(), at, 1.0, 2.0)
+		Effects.puff(_fx_parent(), at, Color(c.r, c.g, c.b, 0.7), float(gate["r"]) * 1.4)
+
+
 func _process(delta: float) -> void:
 	_update_fps(delta)
+	_tick_portals()
 	if not _dash_watch.is_empty():
 		_tick_dashes()
 	_sound_check -= delta
@@ -4124,6 +4201,8 @@ func fx(kind: String, args: Array) -> void:
 			Effects.puff(_fx_parent(), args[0], Color(1.0, 0.95, 0.6, 0.8), 1.2)
 		"knock":
 			_knock_here(int(args[0]), args[1])
+		"portal":
+			_portal_fx(int(args[0]))
 		"prop_rest":
 			_prop_rest_here(int(args[0]), args[1], float(args[2]))
 		"sense_cherub":

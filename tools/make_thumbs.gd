@@ -119,6 +119,11 @@ func _special(kind: String) -> Node3D:
 			root.add_child(Shrine.new())
 		"ice":
 			root.add_child(load("res://scripts/main.gd").make_ice({"size": [4, 0.06, 4]}))
+		"portal":
+			var gate: Node3D = load("res://scripts/portal.gd").make({"radius": 1.2, "channel": 1})
+			gate.position.y = 1.3
+			gate.rotation.y = 0.5
+			root.add_child(gate)
 		"sidewalk":
 			root.add_child(GroundBlock.make("sidewalk", Vector3(2.0, 0.18, 3.0)))
 		"window":

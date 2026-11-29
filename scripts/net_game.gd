@@ -1008,7 +1008,9 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		# (Custom rules can make everyone faster: the allowance grows with them)
 		var fast := maxf(1.0, maxf(GameRules.f("angel_speed"), GameRules.f("demon_speed")))
 		var max_speed := DASH_MOVE_SPEED * maxf(1.0, GameRules.f("dash_speed")) if t < rec["dash_until"] else MAX_MOVE_SPEED * fast
-		if flat > max_speed * dt + 1.5:
+		if flat > max_speed * dt + 1.5 and main.portal_jump_ok(rec["valid_pos"], pos):
+			rec["bounce_until"] = t + 4.0   # (through a portal: it may have dropped them out high up)
+		elif flat > max_speed * dt + 1.5:
 			problem = "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, dt, _short(rec["valid_pos"]), _short(pos)]
 	if problem != "":
 		if t < rec["grace_until"]:
@@ -2224,6 +2226,39 @@ func request_bump(prop: int, eid: int, push: Vector3) -> void:
 		_bump(1, prop, eid, push)
 	else:
 		c_bump.rpc_id(1, prop, eid, push)
+
+
+# A player went through portal i on their own screen: the host checks they are by it (or by where it leads) and
+# lets everyone else hear and see it. (Nothing here says who it was.)
+func request_portal(i: int) -> void:
+	if is_host:
+		_portal(1, i)
+	else:
+		c_portal.rpc_id(1, i)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func c_portal(i: int) -> void:
+	if is_host:
+		_portal(multiplayer.get_remote_sender_id(), i)
+
+
+func _portal(id: int, i: int) -> void:
+	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now() or i < 0 or i >= main.PORTALS.size() or int(main.PORTALS[i]["to"]) < 0:
+		return
+	var rec: Dictionary = peers[id]
+	var t := now()
+	if t < rec.get("portal_ready", 0.0):
+		return   # (rate limit: three a second at most)
+	rec["portal_ready"] = t + 0.3
+	var pos: Vector3 = main.player.global_position if id == 1 else rec["pos"]
+	var near := false
+	for gate: Dictionary in [main.PORTALS[i], main.PORTALS[int(main.PORTALS[i]["to"])]]:
+		if pos.distance_to((gate["xf"] as Transform3D).origin) < float(gate["r"]) + 8.0:
+			near = true
+	if not near:
+		return
+	main.broadcast_fx("portal", [i], id)
 
 
 @rpc("any_peer", "call_remote", "unreliable")
