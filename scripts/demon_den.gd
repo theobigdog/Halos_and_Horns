@@ -18,6 +18,7 @@
 extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
+const DenTeeth = preload("res://scripts/den_teeth.gd")
 
 const T := 0.25       # wall thickness (as HollowBuildings.T)
 const FLOOR := 0.15   # ground floor top
@@ -413,10 +414,8 @@ static func build(b, look: int) -> void:
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [-1.6, 2.8]:
 			if is_equal_approx(sx * 2.4, BROKEN_PILLAR.x) and is_equal_approx(z, BROKEN_PILLAR.z):
-				# (the snapped one: a stump to hide behind or stand on, its top hanging, the piece between on the floor)
+				# (the snapped one: a stump to hide behind or stand on)
 				b.cbox(Vector3(sx * 2.4, (FLOOR + PILLAR_STUMP + 0.3) * 0.5, z), Vector3(0.56, PILLAR_STUMP + 0.3 - FLOOR, 0.56))
-				b.cbox(Vector3(sx * 2.4, (PILLAR_HANG + H - 0.3) * 0.5, z), Vector3(0.56, H - 0.3 - PILLAR_HANG, 0.56))
-				b.cbox(PILLAR_DRUM + Vector3(0.0, 0.0, 0.0), Vector3(0.52, 0.53, 0.53), Basis(Vector3.UP, PILLAR_DRUM_TURN))
 				continue
 			b.cbox(Vector3(sx * 2.4, (FLOOR + H - 0.3) * 0.5, z), Vector3(0.56, H - 0.3 - FLOOR, 0.56))   # (dress() draws them)
 	# the dais and the doorstep
@@ -1444,40 +1443,8 @@ static func _skull_teeth(k: Dictionary, xf: Transform3D, s: float, relief: bool,
 	var st := _st(k, "tooth")
 	var ivory := Color(0.86, 0.8, 0.6)
 	var bas := xf.basis.orthonormalized()
-	var own := teeth.is_empty()
-	if own:
-		# (Ted, Nov 29, third look: the small skulls' teeth "don't look like teeth". They were eight four-sided
-		# pegs with gaps between. A man's upper row now: ten flat crowns shoulder to shoulder round the jaw, wide
-		# incisors in front, a longer pointed eye tooth each side, short square ones behind; one knocked out.)
-		var lens := [0.0125, 0.014, 0.02, 0.0165, 0.018, 0.018, 0.0165, 0.02, 0.014, 0.0125]
-		var edge := func(t: float) -> Vector3:
-			var dd := Vector3(0.42 * t, -0.8, 0.63 - 0.26 * t * t).normalized()
-			return (dd * SKULL_RAD * (_skull_k(dd, relief) * 0.93) + SKULL_MID) * s
-		var down := Vector3(0.0, -1.0, 0.1).normalized()
-		for i in 10:
-			if i == 6:
-				continue
-			var pa: Vector3 = edge.call((i + 0.05) / 10.0 * 2.0 - 1.0)
-			var pb: Vector3 = edge.call((i + 0.95) / 10.0 * 2.0 - 1.0)
-			var along := (pb - pa).normalized()
-			var out := along.cross(Vector3.UP).normalized()
-			var th := 0.0056 * s
-			var ln: float = lens[i] * s
-			var taper := 0.36 if (i == 2 or i == 7) else 0.1
-			var ft_a := pa + out * th * 0.5 - down * 0.003 * s
-			var ft_b := pb + out * th * 0.5 - down * 0.003 * s
-			var bk_a := pa - out * th * 0.5 - down * 0.003 * s
-			var bk_b := pb - out * th * 0.5 - down * 0.003 * s
-			var fb_a := pa.lerp(pb, taper) + down * ln + out * th * 0.32
-			var fb_b := pb.lerp(pa, taper) + down * ln + out * th * 0.32
-			var kb_a := pa.lerp(pb, taper) + down * ln * 0.9 - out * th * 0.3
-			var kb_b := pb.lerp(pa, taper) + down * ln * 0.9 - out * th * 0.3
-			var col := ivory.lerp(Color(0.95, 0.93, 0.84), 0.25 + 0.5 * absf(sin(i * 2.3 + 1.0)))
-			_grp(st)
-			_q(st, xf * ft_a, xf * ft_b, xf * fb_b, xf * fb_a, col, bas * out)
-			_q(st, xf * bk_a, xf * ft_a, xf * fb_a, xf * kb_a, col, bas * -along)
-			_q(st, xf * ft_b, xf * bk_b, xf * kb_b, xf * fb_b, col, bas * along)
-			_q(st, xf * fb_a, xf * fb_b, xf * kb_b, xf * kb_a, col, bas * down)
+	if teeth.is_empty():   # (a small skull: a man's teeth. den_teeth.gd)
+		DenTeeth.small(st, xf, s, relief, _st(k, "bone"))
 		return
 	var count := teeth.size()
 	for i in count:
@@ -1539,6 +1506,48 @@ static func _skull(k: Dictionary, xf: Transform3D, s := 1.0, fine := false, eyes
 					[0.01 * s, 0.015 * s, 0.007 * s], 6, BONE.darkened(0.1))
 
 
+# Where a hook or a spike goes through a skull made by _skull with the same xf and s, along `d0` (a direction in
+# the skull's own space): a ragged black break round the iron and cracks running away from it over the bone,
+# each lying ON the skull's own surface.
+static func _skull_cracks(k: Dictionary, xf: Transform3D, s: float, d0: Vector3, seed: float) -> void:
+	var st := _st(k, "soot")
+	var dark := Color(0.03, 0.02, 0.02)
+	d0 = d0.normalized()
+	var t1 := d0.cross(Vector3.RIGHT if absf(d0.x) < 0.8 else Vector3.UP).normalized()
+	var t2 := d0.cross(t1)
+	var on := func(d: Vector3, lift: float) -> Vector3:
+		d = d.normalized()
+		return xf * ((d * SKULL_RAD * (_skull_k(d, false) + lift) + SKULL_MID) * s)
+	_flat(st)
+	# the break: a ragged ring of black
+	var mid: Vector3 = on.call(d0, 0.012)
+	for j in 7:
+		var a0 := TAU * j / 7.0
+		var a1 := TAU * (j + 1) / 7.0
+		var r0 := 0.17 + 0.09 * absf(sin(j * 2.9 + seed))
+		var r1 := 0.17 + 0.09 * absf(sin((j + 1) % 7 * 2.9 + seed))
+		_t(st, mid, on.call(d0 + (t1 * cos(a0) + t2 * sin(a0)) * r0, 0.01), on.call(d0 + (t1 * cos(a1) + t2 * sin(a1)) * r1, 0.01), dark, xf.basis * d0)
+	# the cracks: five, crooked, thinning to nothing
+	for j in 5:
+		var a := TAU * j / 5.0 + 0.5 * sin(j * 1.7 + seed)
+		var ln := 0.55 + 0.4 * absf(sin(j * 2.3 + seed * 1.3))
+		var prev_l := Vector3.ZERO
+		var prev_r := Vector3.ZERO
+		for i in 5:
+			var t := i / 4.0
+			var bend := a + 0.45 * sin(t * 5.0 + j * 2.0 + seed) * t
+			var run := t1 * cos(bend) + t2 * sin(bend)
+			var across := t2 * cos(bend) - t1 * sin(bend)
+			var d := d0 + run * (0.18 + ln * t)
+			var w := 0.028 * (1.0 - t)
+			var pl: Vector3 = on.call(d + across * w, 0.008)
+			var pr: Vector3 = on.call(d - across * w, 0.008)
+			if i > 0:
+				_q(st, prev_l, prev_r, pr, pl, dark, xf.basis * d0)
+			prev_l = pl
+			prev_r = pr
+
+
 # ---------------------------------------------------------------- the dressing
 
 const HORN_RINGS := 10.0
@@ -1558,8 +1567,8 @@ const HOT := Color(0.1, 0.1, 0.115, 0.6)   # (iron, glowing)
 const FX := [
 	["FireL", {"kind": "fire_small", "scale": 1.25}, Vector3(-2.3, 1.1, 5.9)],
 	["FireR", {"kind": "fire_small", "scale": 1.25}, Vector3(2.3, 1.1, 5.9)],
-	["WispL", {"kind": "smoke", "scale": 0.25, "amount": 0.5, "color": "#0c0a0b", "color2": "#1b1617", "color3": "#050505"}, Vector3(-2.3, 1.55, 5.9)],
-	["WispR", {"kind": "smoke", "scale": 0.25, "amount": 0.5, "color": "#0c0a0b", "color2": "#1b1617", "color3": "#050505"}, Vector3(2.3, 1.55, 5.9)],
+	["WispL", {"kind": "smoke", "scale": 0.25, "amount": 0.25, "color": "#040303", "color2": "#0a0808", "color3": "#020202"}, Vector3(-2.3, 1.5, 5.9)],
+	["WispR", {"kind": "smoke", "scale": 0.25, "amount": 0.25, "color": "#040303", "color2": "#0a0808", "color3": "#020202"}, Vector3(2.3, 1.5, 5.9)],
 ]
 
 
@@ -1597,6 +1606,10 @@ static func dress(root: Node3D, look: int) -> void:
 		var e: Node3D = fx.make(f[1])
 		e.name = f[0]
 		e.position = f[2]
+		if str(f[0]).begins_with("Wisp"):
+			# (Ted, Nov 30: the braziers' smoke "doesn't look real at all. Just some big squares... much less, a
+			# lot darker". A quarter of the puffs, near black, and drawn in to a thin thread that rises higher.)
+			e.scale = Vector3(0.4, 1.3, 0.4)
 		root.add_child(e)
 
 
@@ -1698,43 +1711,38 @@ static func _iron_spike(st: SurfaceTool, base: Vector3, ln: float, bas: Basis, s
 
 
 static func _horn_path(sx: float, u: float) -> Vector3:
-	# (Ted, Nov 29: they "look more like steer horns... more like demon horns? Maybe with a little twisting?" They
-	# swept straight out sideways, as a bull's do. Now they rise in a lyre: out, up, and the tips back in toward
-	# each other, the whole horn wound in a slow corkscrew that tightens to the point.)
-	var a := u * TAU * 1.75
-	var hr := 0.34 * smoothstep(0.08, 0.35, u) * (1.0 - 0.7 * u)
-	return Vector3(sx * (0.72 + 2.1 * sin(u * 2.4) - 0.6 * u * u * u + hr * cos(a)), 6.72 + 1.7 * u + 3.0 * u * u + hr * 0.3 * sin(a), 5.3 + 1.0 * sin(u * PI) - 0.5 * u + hr * sin(a))
+	# (Ted, Nov 30: "still a bit too massive, or too wide or something. Can those get somewhat of a fresh rework,
+	# and make them match either of the red/orange horns in texture?" Those are the furnace's and the iron
+	# maiden's: forged square bars, twisted. So are these now, a third the girth they were and half the spread:
+	# up and a little out, the tips leaning back in.)
+	return Vector3(sx * (0.74 + 1.25 * sin(u * 2.6)), 6.8 + 3.5 * u, 5.26 + 0.45 * sin(u * 2.2))
 
 
 # The horned skull on the front gable and the two great horns that grow out of it.
 static func _horns(k: Dictionary) -> void:
-	var st := _st(k, "horn")
-	var segs := 36
-	var sides := 10
+	var iron := _st(k, "iron")
+	var segs := 26
 	for sx: float in [-1.0, 1.0]:
 		var pts := []
 		var radii := []
 		for i in segs + 1:
 			var u := float(i) / segs
 			pts.append(_horn_path(sx, u))
-			radii.append(0.4 * pow(1.0 - u, 0.85) + 0.012)
-		var sec := func(ph: float, u: float) -> float:
-			# (a keel down one side and a lesser one opposite; the sweep's twist winds them round the horn)
-			# ...and its growth rings run round it as a screw's thread does, two starts (the shader draws the same)
-			var thread := pow(0.5 + 0.5 * cos(TAU * u * HORN_RINGS + ph * 2.0), 6.0) * (1.0 - smoothstep(0.8, 0.95, u))
-			return (1.0 - 0.1 * cos(2.0 * ph) + 0.26 * pow(maxf(cos(ph), 0.0), 4.0) + 0.1 * pow(maxf(-cos(ph), 0.0), 4.0)) * (1.0 + 0.1 * thread)
-		_sweep(st, pts, radii, sides, BONE, {"sec": sec, "side": Vector3.UP, "twist": TAU * 2.6 * sx})
-		# the iron band it is clamped in where it leaves the skull, studded
-		var iron := _st(k, "iron")
+			radii.append(0.25 * pow(1.0 - u, 0.9) + 0.008)
+		# (red-hot where it comes out of the skull, cooling to black iron half way up: the vertex alpha is how cold)
+		var heat := func(u: float) -> Color:
+			return Color(IRON.r, IRON.g, IRON.b, lerpf(0.42, 1.0, smoothstep(0.0, 0.55, u))).lerp(Color(IRON_PALE.r, IRON_PALE.g, IRON_PALE.b, 1.0), u * u * 0.6)
+		_sweep(iron, pts, radii, 4, IRON, {"hard": true, "twist": 5.2 * sx, "open": true, "side": Vector3.UP, "col": heat})
+		# the band it is clamped in where it leaves the skull, studded
 		var at := _horn_path(sx, 0.045)
 		var tg := (_horn_path(sx, 0.06) - _horn_path(sx, 0.03)).normalized()
 		var bx := tg.cross(Vector3.UP).normalized()
 		var bas := Basis(bx, tg, bx.cross(tg))
-		_lathe(iron, [[0.44, -0.02], [0.5, 0.0], [0.5, 0.15], [0.44, 0.17]], at, 16, IRON, bas)
-		for j in 8:
-			var a := TAU * j / 8.0
+		_lathe(iron, [[0.3, -0.02], [0.35, 0.0], [0.35, 0.13], [0.3, 0.15]], at, 12, IRON, bas)
+		for j in 6:
+			var a := TAU * j / 6.0
 			var dir := bas.x * cos(a) + bas.z * sin(a)
-			_point(iron, at + tg * 0.075 + dir * 0.49, tg * 0.04, tg.cross(dir) * 0.04, at + tg * 0.075 + dir * 0.62, IRON_PALE)
+			_point(iron, at + tg * 0.065 + dir * 0.34, tg * 0.035, tg.cross(dir) * 0.035, at + tg * 0.065 + dir * 0.45, IRON_PALE)
 	# the skull: half sunk in the wall, coals in its eyes
 	var xf := Transform3D(Basis().scaled(Vector3(0.92, 1.0, 0.6)), Vector3(0.0, 6.42, 5.0))
 	_skull(k, xf, 10.5, true, true, true)
@@ -2062,7 +2070,12 @@ static func _beams(k: Dictionary) -> void:
 		_chain(iron, top + Vector3(0, -0.04, 0), end, IRON, 0.1, 0.012)
 		_hook(iron, end, float(hk[0]) * 3.0)
 		if hk[3] == "skull":
-			_skull(k, Transform3D(Basis(Vector3.UP, float(hk[0])) * Basis(Vector3.RIGHT, 0.5), end + Vector3(0, -0.2, 0.02)), 1.0)
+			var hung := Transform3D(Basis(Vector3.UP, float(hk[0])) * Basis(Vector3.RIGHT, 0.5), end + Vector3(0, -0.2, 0.02))
+			_skull(k, hung, 1.0)
+			# (Ted, Nov 30: "where hooks enter skulls, it is WAY too clean of a piercing through bone": the bone is
+			# broken in round the hook and cracked away from it)
+			var side := Vector3(cos(float(hk[0]) * 3.0), 0, sin(float(hk[0]) * 3.0))
+			_skull_cracks(k, hung, 1.0, hung.basis.inverse() * (Vector3.UP + side * 0.35).normalized(), float(hk[0]))
 		elif hk[3] == "ring":
 			_ring(iron, end + Vector3(0, -0.27, 0), Vector3.UP, Vector3.RIGHT, 0.085, 0.014, IRON_PALE, 10, 4)
 
@@ -2543,16 +2556,13 @@ static func _pew(k: Dictionary, xf: Transform3D, width: float) -> void:
 		_point(st, xf * Vector3(x, 1.24, -0.296), bas * Vector3(0.02, 0, 0), bas * Vector3(0, 0, 0.016), xf * Vector3(x, 1.36 + 0.07 * (j % 2), -0.296), IRON_PALE)
 
 
-# The pillars: an iron band round each, a chain and shackle hanging from the two by the door, a skull spiked
-# to the two by the throne. (Ted, Nov 29, third look: "still almost too nice. Maybe we add something to the top
-# that's more spikey? Maybe one of them is completely broken in half": each wears a crown of iron thorns under
-# its head and four on its band, and the one by the door on the right has snapped: a stump, its top hanging
-# from the roof, the piece between lying by the wall, and the fire that was in its cracks bare in the break.)
+# The pillars: an iron band round each, a chain and shackle hanging from the one by the door, a skull spiked
+# to the two by the throne, a crown of iron thorns under each head. One, by the door on the right, is broken
+# off half way up: a stump, coals in the break. (Ted, Nov 30: the first try left its top hanging from the roof
+# and its middle on the floor, "just bizarre... Let's just have one of the columns broken in half, but no
+# rubble from it".)
 const BROKEN_PILLAR := Vector3(2.4, 0.0, 2.8)
-const PILLAR_STUMP := 1.15     # where the stump's break begins (above the pillar's foot)...
-const PILLAR_HANG := 2.12      # ...and the hanging half's
-const PILLAR_DRUM := Vector3(3.12, FLOOR + 0.266, 2.22)   # the fallen piece (a box in build())
-const PILLAR_DRUM_TURN := 0.45
+const PILLAR_STUMP := 1.6     # where the stump's break begins (above the pillar's foot)
 
 
 static func _pillars(k: Dictionary) -> void:
@@ -2568,15 +2578,10 @@ static func _pillars(k: Dictionary) -> void:
 			var broken := is_equal_approx(sx * 2.4, BROKEN_PILLAR.x) and is_equal_approx(z, BROKEN_PILLAR.z)
 			_lathe(_st(k, "stone"), [[0.4, 0.0, true], [0.4, 0.2, true], [0.33, 0.3, true]], foot, 8, dark, turn)
 			if broken:
-				_lathe(_st(k, "pillar"), [[0.3, 0.3, true], [0.285, 0.36], [0.274, PILLAR_STUMP]], foot, 8, ash, turn)
-				_snapped(k, "pillar", foot, PILLAR_STUMP, 1.0, turn, 0.274, ash, 1.0)
-				_lathe(_st(k, "pillar"), [[0.266, PILLAR_HANG, true], [0.262, 3.0], [0.3, 3.1, true]], foot, 8, ash, turn)
-				_snapped(k, "pillar", foot, PILLAR_HANG, -1.0, turn, 0.266, ash, 3.0)
-				var lie := Basis(Vector3.UP, PILLAR_DRUM_TURN) * Basis(Vector3.BACK, PI * 0.5) * turn
-				_lathe(_st(k, "stone"), [[0.0, -0.3, true], [0.266, -0.3, true], [0.266, 0.2, true]], PILLAR_DRUM, 8, ash.darkened(0.1), lie)
-				_snapped(k, "stone", PILLAR_DRUM, 0.2, 1.0, lie, 0.266, ash.darkened(0.1), 5.0)
-			else:
-				_lathe(_st(k, "pillar"), [[0.3, 0.3, true], [0.285, 0.36], [0.27, 1.6], [0.262, 3.0], [0.3, 3.1, true]], foot, 8, ash, turn)
+				_lathe(_st(k, "pillar"), [[0.3, 0.3, true], [0.285, 0.36], [0.272, PILLAR_STUMP]], foot, 8, ash, turn)
+				_snapped(k, "pillar", foot, PILLAR_STUMP, 1.0, turn, 0.272, ash, 1.0)
+				continue
+			_lathe(_st(k, "pillar"), [[0.3, 0.3, true], [0.285, 0.36], [0.27, 1.6], [0.262, 3.0], [0.3, 3.1, true]], foot, 8, ash, turn)
 			_lathe(_st(k, "stone"), [[0.3, 3.1, true], [0.39, 3.22, true], [0.39, 3.37, true], [0.0, 3.37, true]], foot, 8, dark, turn)
 			# the crown of thorns under its head: eight forged spikes raking out and down
 			for j in 8:
@@ -2598,7 +2603,9 @@ static func _pillars(k: Dictionary) -> void:
 				_ring(st, end + Vector3(0, -0.07, 0), Vector3.UP, Vector3.BACK, 0.07, 0.016, IRON_PALE, 10, 4)
 			else:
 				_point(st, c + inn * 0.3 + Vector3(0, -0.45, 0), Vector3(0, 0.03, 0), Vector3(0, 0, 0.03), c + inn * 0.52 + Vector3(0, -0.4, 0), IRON_PALE)
-				_skull(k, Transform3D(Basis(Vector3.UP, -sx * PI * 0.5) * Basis(Vector3.RIGHT, 0.25), c + inn * 0.4 + Vector3(0, -0.4, 0)), 1.15)
+				var nailed := Transform3D(Basis(Vector3.UP, -sx * PI * 0.5) * Basis(Vector3.RIGHT, 0.25), c + inn * 0.4 + Vector3(0, -0.4, 0))
+				_skull(k, nailed, 1.15)
+				_skull_cracks(k, nailed, 1.15, nailed.basis.inverse() * inn, sx * 3.0)   # (where the spike comes out through its face)
 
 
 # Where an eight-sided shaft made by _lathe (same `at`, `bas`, radius) has snapped off at height y: a ragged

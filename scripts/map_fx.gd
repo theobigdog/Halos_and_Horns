@@ -611,7 +611,9 @@ void fragment() {
 		// puffs behind as a faint hard-edged patch)
 		float edge = r * 2.0 + (billow - 0.5) * 0.62;
 		float body = 1.0 - smoothstep(0.0, 0.92, edge);
-		a = body * sqrt(body) * 1.25 * (1.0 - smoothstep(0.45, 0.94, r * 2.0));
+		// (and nothing at all near the square's own edge or corners, whatever the billows do: Ted, Nov 30, saw
+		// "just some big squares" in the Den's brazier smoke)
+		a = body * sqrt(body) * 1.25 * (1.0 - smoothstep(0.32, 0.84, r * 2.0)) * (1.0 - smoothstep(0.72, 0.96, max(abs(d.x), abs(d.y)) * 2.0));
 		// ...and melting into whatever it touches: a puff used to end in a straight line where the ground, a wall
 		// or a chimney cut through it
 		vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);

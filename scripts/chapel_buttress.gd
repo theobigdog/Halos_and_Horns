@@ -3,7 +3,7 @@
 extends RefCounted
 
 # (HollowBuildings' builder materials: this file can't preload it, it preloads us)
-const TRIM := 5
+const TRIM := 22   # (HollowBuildings.CARVED: the chapel's moulded stone, with a surface to it)
 const ASHLAR := 13
 const DRESSED := 15
 

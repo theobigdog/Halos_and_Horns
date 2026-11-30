@@ -37,7 +37,7 @@ const FONT := Vector3(-3.25, 0.0, 4.85)   # (the wall's inside face, the font's 
 const GOLD := Color(0.93, 0.72, 0.26)
 const GOLD_DEEP := Color(0.78, 0.55, 0.16)
 const IRON := Color(0.15, 0.15, 0.17)
-const WAX := Color(0.95, 0.91, 0.8)
+const WAX := Color(0.93, 0.86, 0.68)   # (beeswax: ivory gone a little yellow)
 const LIGHT := Color(1.0, 0.9, 0.62)
 const WOOD := Color("#6b4428")
 
@@ -99,14 +99,21 @@ void fragment() {
 		spec = 0.8;
 		height = ham * 0.0012;
 	} else if (mode == 2) {
-		// beeswax: a soft sheen, lit a little from within
-		col *= 0.94 + 0.08 * g;
-		rough = 0.42;
-		emit = col * vec3(1.0, 0.8, 0.5) * 0.16;
+		// beeswax: matt, a little mottled and lumpy, and near the flame the light comes through it (the vertex
+		// colour's alpha is how near the top of its candle this is). No shine: it read as plastic.
+		float lump = n3(lp * 150.0);
+		col *= 0.88 + 0.1 * g + 0.06 * lump;
+		col = mix(col, col * vec3(1.0, 0.9, 0.72), n3(lp * 60.0) * 0.5);
+		rough = 0.72 + 0.12 * lump;
+		spec = 0.2;
+		emit = col * vec3(1.0, 0.62, 0.3) * (0.05 + 0.75 * pow(COLOR.a, 3.0));
+		height = lump * 0.0005 + g * 0.0003;
 	} else if (mode == 3) {
-		// a flame: white-gold at the heart, amber at the edge
+		// a flame: blue at the wick, white-gold in the body, amber toward the tip
 		col = vec3(0.0);
-		emit = mix(vec3(1.0, 0.5, 0.1), vec3(1.0, 0.93, 0.7), 1.0 - COLOR.a * 0.7) * (2.4 + 0.5 * sin(TIME * 9.0 + lp.x * 40.0 + lp.z * 31.0));
+		emit = mix(vec3(1.0, 0.8, 0.36), vec3(1.0, 0.4, 0.06), smoothstep(0.3, 1.0, COLOR.a));
+		emit = mix(vec3(0.35, 0.3, 0.5), emit, smoothstep(0.0, 0.05, COLOR.a));
+		emit *= 1.15 + 0.2 * sin(TIME * 9.0 + lp.x * 40.0 + lp.z * 31.0);
 		rough = 1.0;
 		spec = 0.0;
 	} else if (mode == 4) {
@@ -120,6 +127,15 @@ void fragment() {
 		rough = 0.82;
 		spec = 0.3;
 		height = n3(lp * 90.0) * 0.0006;
+	} else if (mode == 7) {
+		// the relic's gold (Ted, Nov 30: "a little more shiny"): burnished to a mirror, more of its own light,
+		// and glints that wink as you move and as it breathes
+		col *= 1.02 + 0.08 * g;
+		metal = 0.6;
+		rough = 0.07;
+		spec = 1.0;
+		float glint = smoothstep(0.9, 0.98, n3(lp * 180.0 + vec3(0.0, TIME * 0.5, 0.0))) * (0.6 + 0.4 * sin(TIME * 2.3 + lp.x * 90.0));
+		emit = col * 0.36 + vec3(1.0, 0.96, 0.8) * glint * 1.3;
 	} else {
 		// a cut gem set in gold
 		emit = col * 0.5;
@@ -142,7 +158,7 @@ void fragment() {
 	}
 }
 """
-const MODES := {"gold": 0, "iron": 1, "wax": 2, "flame": 3, "star": 4, "stone": 5, "gem": 6}
+const MODES := {"gold": 0, "iron": 1, "wax": 2, "flame": 3, "star": 4, "stone": 5, "gem": 6, "gilt": 7}
 
 static var _shader: Shader
 static var _mats := {}
@@ -413,14 +429,7 @@ static func _chandelier(k: Dictionary) -> void:
 		var foot := c + dir * hoop + Vector3(0, 0.046, 0)
 		K._lathe(gold, [[0.0, 0.05], [0.058, 0.044, true], [0.07, 0.066, true], [0.064, 0.068], [0.05, 0.05], [0.03, 0.046, true], [0.03, 0.085, true], [0.022, 0.085], [0.022, 0.05]], foot, 10, GOLD)
 		K._lathe(gold, [[0.016, 0.0], [0.03, 0.02], [0.02, 0.046]], foot, 10, GOLD)
-		var ch := 0.17 + 0.05 * absf(sin(i * 2.7 + 0.4))
-		K._lathe(K._st(k, "wax"), [[0.021, 0.05, true], [0.021, 0.05 + ch], [0.017, 0.056 + ch, true], [0.008, 0.05 + ch], [0.0, 0.048 + ch]], foot, 10, WAX)
-		for dj in 2:   # (a run of wax down its side)
-			var da := a + 1.3 + dj * 2.4 + i
-			var dd := Vector3(cos(da), 0, sin(da))
-			var top := foot + dd * 0.0205 + Vector3(0, 0.05 + ch, 0)
-			K._sweep(K._st(k, "wax"), [top, top + Vector3(0, -0.03 - 0.02 * dj, 0) + dd * 0.002, top + Vector3(0, -0.06 - 0.03 * dj, 0) + dd * 0.003], [0.004, 0.0045, 0.006], 5, WAX)
-		_flame(k, foot + Vector3(0, 0.056 + ch, 0), 1.0)
+		_candle(k, foot + Vector3(0, 0.05, 0), 0.15 + 0.07 * absf(sin(i * 2.7 + 0.4)), 0.021, float(i) * 1.9 + 0.3)
 	# four stays from the hoop up to the stem's shoulder
 	for i in 4:
 		var a := TAU * (i + 0.5) / 4.0
@@ -435,14 +444,74 @@ static func _up(prof: Array) -> Array:
 	return out
 
 
+# A candle standing on `foot`, burning. (Ted, Nov 30: the candles "look too much like plastic, especially the
+# dripping wax off the sides... they just look like stretched taffy". They were smooth white tubes with two long
+# strands down them.) A real one: a little crooked, its rim melted down unevenly round a hollow, wax that has
+# run over the lip and frozen in short fat beads, some of it pooled round the foot; matt, and lit from within
+# near the flame (the vertex colour's alpha is how near the top: the shader glows by it).
+static func _candle(k: Dictionary, foot: Vector3, h: float, r: float, seed: float) -> void:
+	var wax := K._st(k, "wax")
+	var lean := Vector3(sin(seed * 2.1), 0, cos(seed * 1.3)) * 0.004
+	var pts := []
+	var radii := []
+	for q: Array in [[0.0, 1.22], [0.04, 1.12], [0.1, 1.0], [0.5, 0.97], [0.9, 0.98], [1.0, 0.92]]:
+		var u: float = q[0]
+		pts.append(foot + Vector3(0, (h - 0.012) * u, 0) + lean * u * u * 4.0)
+		radii.append(r * float(q[1]))
+	var glow := func(u: float) -> Color:
+		return Color(WAX.r, WAX.g, WAX.b, u)
+	K._sweep(wax, pts, radii, 9, WAX, {"col": glow, "open": true})
+	var top: Vector3 = pts[pts.size() - 1] + Vector3(0, 0.012, 0)   # (the rim's highest side; the wall stops 12 mm under it)
+	# the rim: melted lower on one side, a hollow inside it round the wick
+	var low := seed * 1.7
+	K._grp(wax)
+	var lit := Color(WAX.r, WAX.g, WAX.b, 1.0)
+	for j in 9:
+		var a0 := TAU * j / 9.0
+		var a1 := TAU * (j + 1) / 9.0
+		var d0 := Vector3(cos(a0), 0, sin(a0))
+		var d1 := Vector3(cos(a1), 0, sin(a1))
+		var dip0 := 0.008 * (0.5 + 0.5 * cos(a0 - low)) + 0.003 * sin(a0 * 3.0 + seed)
+		var dip1 := 0.008 * (0.5 + 0.5 * cos(a1 - low)) + 0.003 * sin(a1 * 3.0 + seed)
+		var o0 := top + d0 * r * 0.92 + Vector3(0, -dip0, 0)
+		var o1 := top + d1 * r * 0.92 + Vector3(0, -dip1, 0)
+		var i0 := top + d0 * r * 0.5 + Vector3(0, -0.011, 0)
+		var i1 := top + d1 * r * 0.5 + Vector3(0, -0.011, 0)
+		K._q(wax, o0, o1, i1, i0, lit, Vector3.UP)
+		K._t(wax, i0, i1, top + Vector3(0, -0.013, 0), lit, Vector3.UP)
+		# (the wall of the candle rises to meet the uneven rim)
+		K._q(wax, top + d0 * r * 0.92 + Vector3(0, -0.012, 0), top + d1 * r * 0.92 + Vector3(0, -0.012, 0), o1, o0, lit, (d0 + d1))
+	# wax that ran over the lip: short, fat, each ending in a bead, hugging the candle
+	for j in 4:
+		var a := low + (j - 1.5) * 0.9 + 0.3 * sin(seed + j * 2.0)
+		var d := Vector3(cos(a), 0, sin(a))
+		var ln := 0.016 + 0.026 * absf(sin(seed * 3.1 + j * 1.7))
+		var start := top + d * (r * 0.9) + Vector3(0, -0.006 - 0.008 * (0.5 + 0.5 * cos(a - low)), 0)
+		var run := []
+		var rr := []
+		# (half sunk in the candle's side all the way down, so it is a swelling on the candle and not a strand beside it)
+		for q: Array in [[0.0, 0.004], [0.3, 0.0055], [0.7, 0.0052], [0.9, 0.0072], [1.0, 0.004]]:
+			var t: float = q[0]
+			run.append(start + Vector3(0, -ln * t, 0) + d * (r * 0.06 * t))
+			rr.append(q[1])
+		var uu := 1.0 - ln / h
+		K._sweep(wax, run, rr, 5, WAX, {"side": d.cross(Vector3.UP), "squash": Vector2(1.35, 0.75),
+				"col": func(t: float) -> Color: return Color(WAX.r, WAX.g, WAX.b, lerpf(1.0, uu, t))})
+	# a bead or two that fell and froze on the pan
+	for j in 2:
+		var a := seed * 2.3 + j * 2.6
+		K._blob(wax, foot + Vector3(cos(a), 0, sin(a)) * (r * 1.45) + Vector3(0, 0.003, 0), Vector3(0.006, 0.0035, 0.006), Color(WAX.r, WAX.g, WAX.b, 0.0), {"lat": 3, "lon": 6})
+	_flame(k, top + Vector3(0, -0.012, 0), 1.0)
+
+
 # A candle flame on a wick: a teardrop, black wick in its foot.
 static func _flame(k: Dictionary, at: Vector3, s: float) -> void:
 	K._sweep(K._st(k, "iron"), [at + Vector3(0, -0.008, 0), at + Vector3(0, 0.012 * s, 0)], [0.0018, 0.0015], 4, Color(0.03, 0.03, 0.03))
 	var shape := func(d: Vector3) -> float:
-		return 1.0 - 0.5 * smoothstep(0.0, 1.0, d.y) + 0.15 * smoothstep(0.0, -1.0, d.y)
+		return 1.0 - 0.86 * smoothstep(-0.35, 1.0, d.y) - 0.2 * smoothstep(-0.5, -1.0, d.y)   # (full low down, drawn to a point)
 	var colf := func(d: Vector3) -> Color:
 		return Color(1.0, 0.8, 0.4, smoothstep(-0.6, 1.0, d.y))
-	K._blob(K._st(k, "flame"), at + Vector3(0, 0.036 * s, 0), Vector3(0.015, 0.034, 0.015) * s, Color(1, 0.8, 0.4, 0.5), {"lat": 8, "lon": 10, "def": shape, "col": colf})
+	K._blob(K._st(k, "flame"), at + Vector3(0, 0.046 * s, 0), Vector3(0.0125, 0.044, 0.0125) * s, Color(1, 0.8, 0.4, 0.5), {"lat": 8, "lon": 10, "def": shape, "col": colf})
 
 
 # ---------------------------------------------------------------- relics
@@ -466,7 +535,7 @@ static func _starburst(st: SurfaceTool, c: Vector3, r: float, col: Color, bas :=
 # The relic on the altar: a monstrance. A stepped foot, a turned stem with a jewelled knop, and on it a halo
 # with a sunburst of rays behind a star of light.
 static func _relic(k: Dictionary) -> void:
-	var gold := K._st(k, "gold")
+	var gold := K._st(k, "gilt")   # (its own, brighter gold: PARTS mode 7)
 	var at := Vector3(0.0, ALTAR_TOP, ALTAR_Z)
 	K._lathe(gold, _up([[0.0, 0.385], [0.014, 0.38], [0.012, 0.3, true], [0.03, 0.285, true], [0.04, 0.265], [0.03, 0.245, true], [0.013, 0.23], [0.011, 0.12], [0.02, 0.1, true], [0.03, 0.085],
 			[0.05, 0.05], [0.085, 0.03], [0.1, 0.022, true], [0.1, 0.012], [0.112, 0.01, true], [0.112, 0.0]]), at, 20, GOLD)

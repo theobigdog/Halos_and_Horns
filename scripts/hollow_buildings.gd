@@ -87,7 +87,7 @@ const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
 
 # Materials (one mesh surface each).
-enum { PLASTER, BRICK, STONE, PLANKS, ROOF, TRIM, HAY, BOARDS, FLAG, TIMBER, IRON, GOLD, STAINED, ASHLAR, CHECKER, DRESSED, MARBLE, FRONTAL, WATER, SANCT, TAPESTRY, GLOW }
+enum { PLASTER, BRICK, STONE, PLANKS, ROOF, TRIM, HAY, BOARDS, FLAG, TIMBER, IRON, GOLD, STAINED, ASHLAR, CHECKER, DRESSED, MARBLE, FRONTAL, WATER, SANCT, TAPESTRY, GLOW, CARVED }
 
 const SHADER := """
 shader_type spatial;
@@ -116,6 +116,34 @@ float vn(vec2 p) {
 float feather(vec2 p, float ang, float len, float wid) {
 	vec2 q = vec2(p.x * cos(ang) + p.y * sin(ang), -p.x * sin(ang) + p.y * cos(ang));
 	return length((q - vec2(len * 0.5, 0.0)) / vec2(len * 0.5, wid));
+}
+
+float seg2(vec2 p, vec2 a, vec2 b) {
+	vec2 ba = b - a;
+	return length(p - a - ba * clamp(dot(p - a, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0));
+}
+// One of six holy runes, drawn in a cell (p.x about -0.3..0.3, p.y -0.45..0.45): how far p is from its strokes.
+float holy_rune(vec2 p, float id) {
+	float d = 9.0;
+	if (id < 0.5) {            // a figure with its arms raised
+		d = min(seg2(p, vec2(0.0, -0.45), vec2(0.0, 0.45)), min(seg2(p, vec2(0.0, 0.08), vec2(-0.27, 0.42)), seg2(p, vec2(0.0, 0.08), vec2(0.27, 0.42))));
+	} else if (id < 1.5) {     // a halo on a staff
+		d = min(abs(length(p - vec2(0.0, 0.22)) - 0.2), min(seg2(p, vec2(0.0, 0.02), vec2(0.0, -0.45)), seg2(p, vec2(-0.2, -0.2), vec2(0.2, -0.2))));
+	} else if (id < 2.5) {     // a lantern: a diamond on a stem, a spark in it
+		d = min(min(seg2(p, vec2(0.0, 0.45), vec2(0.25, 0.1)), seg2(p, vec2(0.25, 0.1), vec2(0.0, -0.25))), min(seg2(p, vec2(0.0, -0.25), vec2(-0.25, 0.1)), seg2(p, vec2(-0.25, 0.1), vec2(0.0, 0.45))));
+		d = min(d, min(seg2(p, vec2(0.0, -0.25), vec2(0.0, -0.45)), length(p - vec2(0.0, 0.1)) - 0.02));
+	} else if (id < 3.5) {     // wings: two chevrons
+		d = min(min(seg2(p, vec2(-0.27, 0.1), vec2(0.0, 0.43)), seg2(p, vec2(0.0, 0.43), vec2(0.27, 0.1))), min(seg2(p, vec2(-0.27, -0.32), vec2(0.0, 0.02)), seg2(p, vec2(0.0, 0.02), vec2(0.27, -0.32))));
+	} else if (id < 4.5) {     // a bow and its star
+		d = seg2(p, vec2(-0.16, -0.45), vec2(-0.16, 0.45));
+		vec2 q = p - vec2(-0.16, 0.18);
+		d = min(d, max(abs(length(q) - 0.26), -q.x));
+		d = min(d, length(p - vec2(0.16, -0.3)) - 0.03);
+	} else {                   // a sun
+		d = abs(length(p) - 0.13);
+		d = min(d, min(min(seg2(p, vec2(0.0, 0.24), vec2(0.0, 0.45)), seg2(p, vec2(0.0, -0.24), vec2(0.0, -0.45))), min(seg2(p, vec2(0.22, 0.0), vec2(0.3, 0.0)), seg2(p, vec2(-0.22, 0.0), vec2(-0.3, 0.0)))));
+	}
+	return d;
 }
 
 void fragment() {
@@ -514,6 +542,18 @@ void fragment() {
 				ws = band;
 				g = max(g * (1.0 - disc), max(max(disc * (1.0 - band), ring2), ray));
 			}
+			if (!banner) {
+				// (Ted, Nov 30: the hangings "looked better with some kind of 'writing' on them... a few holy runes
+				// above and below the central images on the blue and purple hanging banners only": a line of five
+				// over the picture and five under it, in gold thread, each one a made sign, none scattered)
+				float row = q.y > 0.0 ? 0.715 : -0.715;
+				float kx = floor(q.x / 0.19 + 2.5);
+				if (kx >= 0.0 && kx <= 4.0 && abs(q.y - row) < 0.075) {
+					vec2 rp = vec2(q.x - (kx - 2.0) * 0.19, q.y - row) / 0.13;
+					float rid = mod(kx + (q.y > 0.0 ? 0.0 : 3.0) + (uv.x > 0.0 ? 0.0 : 1.0), 6.0);
+					g = max(g, 1.0 - smoothstep(0.035, 0.06, holy_rune(rp, rid)));
+				}
+			}
 			g = clamp(g, 0.0, 1.0);
 			base = mix(cloth, silk, clamp(ws, 0.0, 1.0));
 			base = mix(base, gold, g);
@@ -521,6 +561,21 @@ void fragment() {
 			rough = mix(mix(0.95, 0.5, clamp(ws, 0.0, 1.0)), 0.34, g);
 			height = g * 0.0012 + ws * 0.0008 + fold * 0.003;
 			emit = gold * g * 0.05;
+		} else if (mode == 22) {
+			// carved limestone: the chapel's window frames, corbels, string courses and weathering stones.
+			// (Ted, Nov 30: they were plain flat colour, "completely lacking the degree of texture that the
+			// rest of the building has".) The walls' own stone, cut smooth: a soft mottle, warmer and cooler
+			// patches, fine pits, a faint bed line now and then, a little worn at random.
+			float mott = vn(uv * 3.1) * 0.6 + vn(uv * 11.0) * 0.4;
+			float pit = smoothstep(0.62, 0.85, vn(uv * 90.0)) * smoothstep(0.4, 0.6, vn(uv * 7.0 + 3.0));
+			float bed = (1.0 - smoothstep(0.0, 0.03, abs(vn(vec2(uv.x * 1.3, uv.y * 9.0)) - 0.5))) * smoothstep(0.5, 0.7, vn(uv * 2.0 + 9.0));
+			float chis = vn(vec2(uv.x * 26.0 + uv.y * 9.0, uv.y * 30.0 - uv.x * 7.0));
+			float speck = smoothstep(0.55, 0.8, vn(uv * 46.0 + 5.0));
+			base *= (0.76 + 0.3 * mott) * (1.0 - 0.2 * pit) * (1.0 - 0.16 * bed) * (0.93 + 0.1 * chis) * (1.0 - 0.12 * speck);
+			base = mix(base, base * vec3(1.08, 0.98, 0.84), smoothstep(0.55, 0.8, vn(uv * 1.7 + 4.0)) * 0.45);
+			base = mix(base, base * vec3(0.88, 0.92, 0.98), smoothstep(0.6, 0.85, vn(uv * 2.3 + 17.0)) * 0.4);
+			height = mott * 0.004 + chis * 0.0015 - pit * 0.0026 - bed * 0.002 - speck * 0.0012 + n * 0.001;
+			rough = 0.9;
 		} else if (mode == 9) {
 			// old timber (the ruin's beams, Ted, Nov 26): the shared grain, aged (uv.x runs along the grain,
 			// and each beam's uv starts at its own offset: Bld.grain_off)
@@ -553,10 +608,7 @@ void fragment() {
 			vec3 sky = vec3(0.3, 0.58, 0.88);
 			vec3 gl = pearl;
 			float ld = 0.0;
-			if (COLOR.b > 0.5) {
-				float hh = h21(floor(uv * 7.0) + 3.7);
-				gl = hh < 0.3 ? ruby : (hh < 0.55 ? sapph : (hh < 0.75 ? gold : (hh < 0.9 ? emer : amet)));
-			} else if (COLOR.g > 0.4) {
+			if (COLOR.g > 0.4) {			} else if (COLOR.g > 0.4) {
 				vec2 p = (uv - vec2(0.0, 5.6)) / 0.47;
 				float rr = length(p);
 				float ang = atan(p.y, p.x);
@@ -585,9 +637,10 @@ void fragment() {
 				ld = max(ld, 1.0 - smoothstep(0.008, 0.018, abs(rr - 0.2)));
 				ld = max(ld, 1.0 - smoothstep(0.008, 0.018, abs(rr - 0.74)));
 			} else {
+				// (a shard left in a broken window, blue, is a piece of the same design: its window's sill is lower)
 				bool east = COLOR.g > 0.15;
 				float r = east ? 0.6 : 0.45;
-				float bot = east ? 1.6 : 1.4;
+				float bot = east ? 1.6 : (COLOR.b > 0.5 ? 0.75 : 1.4);
 				float spr = east ? 3.0 : 2.95;
 				float cx = east ? 0.0 : floor(uv.x / 3.5 + 0.5) * 3.5;
 				float id = floor(COLOR.r * 8.0 + 0.5);
@@ -1877,7 +1930,7 @@ static func _glass_arch(b: Bld, axis: int, c: float, op: Dictionary, code := Col
 # A broken-out chapel window: jagged shards of coloured glass left round the edges (no glass in the way), so
 # anyone can jump up and through (Ted's wife, Nov 27: "break one or two of the chapel windows so angels and
 # demons can enter the structure through them").
-static func _broken_window(b: Bld, axis: int, c: float, op: Dictionary, wall: Color) -> void:
+static func _broken_window(b: Bld, axis: int, c: float, op: Dictionary, wall: Color, emblem := 4) -> void:
 	var r: float = op["w"] * 0.5
 	var spring: float = op["t"] - r
 	var u: float = op["u"]
@@ -1909,7 +1962,7 @@ static func _broken_window(b: Bld, axis: int, c: float, op: Dictionary, wall: Co
 		var len := rng.randf_range(0.07, 0.24)
 		var tip := base + into * len + along * rng.randf_range(-0.05, 0.05)
 		var col: Color = cols[rng.randi() % cols.size()]
-		col = Color(0, 0, 1)   # (a shard: the shader gives each its one colour)
+		col = Color(emblem / 8.0, 0, 1).linear_to_srgb()   # (a shard, blue: the shader draws this window's own design on it)
 		b.tri(STAINED, base - along * wdt * 0.5 + nrm * lift, base + along * wdt * 0.5 + nrm * lift, tip + nrm * lift, nrm, col)
 		b.tri(STAINED, base + along * wdt * 0.5 - nrm * lift, base - along * wdt * 0.5 - nrm * lift, tip - nrm * lift, -nrm, col)
 	# (Ted, Nov 29: no heaps under them any more: they were masonry, and it is glass that broke. The sill is
@@ -1984,9 +2037,9 @@ static func _chapel(b: Bld, look: int) -> void:
 		"left": [_op(-3.5, 0.9, 1.4, 3.4, "arch"), _op(0.0, 0.9, 0.75, 3.4, "arch"), _op(3.5, 0.9, 1.4, 3.4, "arch")],
 		"right": [_op(-3.5, 0.9, 1.4, 3.4, "arch"), _op(0.0, 0.9, 1.4, 3.4, "arch"), _op(3.5, 0.9, 0.75, 3.4, "arch")],
 	}
-	b.shell(ASHLAR, w, d, 0.0, h, ops, wall, trim, null, true, T, true, TRIM)   # (stone frames: no grain)
+	b.shell(ASHLAR, w, d, 0.0, h, ops, wall, trim, null, true, T, true, CARVED)   # (stone frames: no grain)
 	b.shell(DRESSED, w + 0.14, d + 0.14, 0.0, 0.5, ops, plinth, trim, null, false, T + 0.14, false)
-	b.shell(TRIM, w + 0.08, d + 0.08, 0.51, 0.58, ops, plinth.lightened(0.2), trim, null, false, T + 0.08, false)   # (its moulded top)
+	b.shell(CARVED, w + 0.08, d + 0.08, 0.51, 0.58, ops, plinth.lightened(0.2), trim, null, false, T + 0.08, false)   # (its moulded top)
 	_floor(b, w, d, CHECKER, _c("#e6dfd0"))
 	var ridge := b.gable_roof(ROOF, w, d, h, 1.15, 0.35, 0.22, roof, roof.darkened(0.3), true)
 	_slate_courses(b, w, d, h, 1.15, 0.35, 0.22, roof)
@@ -2002,7 +2055,7 @@ static func _chapel(b: Bld, look: int) -> void:
 		var c: float = (-1.0 if side in ["left", "back"] else 1.0) * ((w if axis == 1 else d) * 0.5 - T * 0.5)
 		for op in ops[side]:
 			if op["b"] < 1.0:
-				_broken_window(b, axis, c, op, wall)
+				_broken_window(b, axis, c, op, wall, 4 if side == "left" else 0)   # (the moon; a star)
 			else:
 				# (each whole window its own emblem: star, sun, wings, flame; the east window wings under a halo)
 				_glass_arch(b, axis, c, op, Color(5.0 / 8.0, 0.25, 0.0) if side == "back" else Color(glass_n / 8.0, 0.0, 0.0))
@@ -2024,21 +2077,21 @@ static func _chapel(b: Bld, look: int) -> void:
 	for sx in [-1.0, 1.0]:
 		b.ab(DRESSED, Vector3(sx * 1.2, 0.0, d * 0.5 - 0.02), Vector3(sx * (tw - 0.02), 2.9, tz1 + 0.14), dressed)
 		b.ab(DRESSED, Vector3(sx * 1.2, 2.9, d * 0.5 - 0.02), Vector3(sx * (tw - 0.02), 6.78, tz1 - 0.02), dressed)
-		b.box(TRIM, Vector3(sx * 1.39, 2.96, tz1 + 0.07), Vector3(0.42, 0.07, 0.3), trim, false, Basis(Vector3(1, 0, 0), 0.6))
+		b.box(CARVED, Vector3(sx * 1.39, 2.96, tz1 + 0.07), Vector3(0.42, 0.07, 0.3), trim, false, Basis(Vector3(1, 0, 0), 0.6))
 		# (corbels stepping in under the stage)
-		b.ab(TRIM, Vector3(sx * 0.98, 6.2, d * 0.5 + 0.01), Vector3(sx * 1.22, 6.42, tz1 - 0.1), trim, false)
-		b.ab(TRIM, Vector3(sx * 0.76, 6.42, d * 0.5 + 0.02), Vector3(sx * 1.24, 6.62, tz1 - 0.07), trim, false)
+		b.ab(CARVED, Vector3(sx * 0.98, 6.2, d * 0.5 + 0.01), Vector3(sx * 1.22, 6.42, tz1 - 0.1), trim, false)
+		b.ab(CARVED, Vector3(sx * 0.76, 6.42, d * 0.5 + 0.02), Vector3(sx * 1.24, 6.62, tz1 - 0.07), trim, false)
 	b.ab(DRESSED, Vector3(-1.26, 6.62, d * 0.5 + 0.03), Vector3(1.26, 6.78, tz1 - 0.04), dressed, false)
 	b.ab(DRESSED, Vector3(-tw, 6.78, tz0), Vector3(tw, stage, tz1), dressed)
-	b.ab(TRIM, Vector3(-tw - 0.1, stage, tz0 - 0.1), Vector3(tw + 0.1, stage + 0.14, tz1 + 0.1), trim, false)   # string course
+	b.ab(CARVED, Vector3(-tw - 0.1, stage, tz0 - 0.1), Vector3(tw + 0.1, stage + 0.14, tz1 + 0.1), trim, false)   # string course
 	var by := stage + 0.14
 	for sx in [-1.0, 1.0]:
 		b.ab(DRESSED, Vector3(sx * 0.78, by, tz0 + 0.08), Vector3(sx * (tw - 0.1), by + 2.9, tz1 - 0.08), dressed)
 		# (a corbel in each top corner of the opening, under the lintel, clear of the bell)
-		b.ab(TRIM, Vector3(sx * 0.6, by + 2.66, tz0 + 0.14), Vector3(sx * 0.8, by + 2.9, tz1 - 0.14), trim, false)
-		b.ab(TRIM, Vector3(sx * 0.68, by + 2.42, tz0 + 0.18), Vector3(sx * 0.82, by + 2.66, tz1 - 0.18), trim, false)
+		b.ab(CARVED, Vector3(sx * 0.6, by + 2.66, tz0 + 0.14), Vector3(sx * 0.8, by + 2.9, tz1 - 0.14), trim, false)
+		b.ab(CARVED, Vector3(sx * 0.68, by + 2.42, tz0 + 0.18), Vector3(sx * 0.82, by + 2.66, tz1 - 0.18), trim, false)
 	b.ab(DRESSED, Vector3(-tw + 0.1, by + 2.9, tz0 + 0.08), Vector3(tw - 0.1, by + 3.3, tz1 - 0.08), dressed)
-	b.ab(TRIM, Vector3(-tw - 0.06, by + 3.3, tz0 - 0.06), Vector3(tw + 0.06, by + 3.42, tz1 + 0.06), trim, false)   # cornice
+	b.ab(CARVED, Vector3(-tw - 0.06, by + 3.3, tz0 - 0.06), Vector3(tw + 0.06, by + 3.42, tz1 + 0.06), trim, false)   # cornice
 	b.marks["bell"] = Vector3(0.0, by + 2.8, bz)   # (the golden bell hangs here: chapel_bell.gd)
 	var te := by + 3.42
 	var tslope := 0.72
@@ -2050,7 +2103,7 @@ static func _chapel(b: Bld, look: int) -> void:
 		b.box(ROOF, (e + r) * 0.5 + Vector3(sx * sin(tslope), cos(tslope), 0.0) * 0.07, Vector3(e.distance_to(r) + 0.1, 0.14, tz1 - tz0 + 0.36 + 0.01 * sx), roof, false,
 				Basis(Vector3(0, 0, 1), -sx * tslope))
 	b.ab(TRIM, Vector3(-0.13, tridge + 0.02, tz0 - 0.2), Vector3(0.13, tridge + 0.17, tz1 + 0.2), roof.darkened(0.3), false)
-	b.ab(TRIM, Vector3(-0.16, tridge + 0.17, bz - 0.16), Vector3(0.16, tridge + 0.3, bz + 0.16), trim, false)
+	b.ab(CARVED, Vector3(-0.16, tridge + 0.17, bz - 0.16), Vector3(0.16, tridge + 0.3, bz + 0.16), trim, false)
 	# (the finial, a golden halo round an eight-pointed star on a spike, is drawn by chapel_dress.gd; the chapel
 	# is as tall as it was with it)
 	b.hi.y = maxf(b.hi.y, 15.34608)
@@ -2126,9 +2179,9 @@ static func _chapel(b: Bld, look: int) -> void:
 		b.ab(TIMBER, Vector3(-hx, h - 0.25, z - 0.12), Vector3(hx, h - 0.02, z + 0.12), wood, false)
 		_timber(b, Vector3(-0.08, h - 0.016, z - 0.08), Vector3(0.08, ridge - 0.34, z + 0.08), wood)
 		for sx in [-1.0, 1.0]:
-			_knee(b, Vector3(sx * hx, h - 0.254, z), Vector3(-sx, 0, 0), wood, trim)
+			_knee(b, Vector3(sx * hx, h - 0.254, z), Vector3(-sx, 0, 0), wood, trim, 0.6, 0, CARVED)
 			_timber(b, Vector3(sx * (hx + 0.015), h - 0.254 - 0.6, z - 0.066), Vector3(sx * (hx - 0.12), h - 0.25, z + 0.066), wood.darkened(0.06))
-			b.ab(TRIM, Vector3(sx * hx, h - 0.254 - 1.02, z - 0.09), Vector3(sx * (hx - 0.09), h - 0.254 - 0.9, z + 0.09), trim.darkened(0.14), false)
+			b.ab(CARVED, Vector3(sx * hx, h - 0.254 - 1.02, z - 0.09), Vector3(sx * (hx - 0.09), h - 0.254 - 0.9, z + 0.09), trim.darkened(0.14), false)
 			_beam(b, Vector3(sx * (hx - 0.02), ridge - 1.15 * (hx - 0.02) - drop, z), Vector3(sx * 0.02, ridge - 1.15 * 0.02 - drop, z), wood, Vector2(0.14 if sx > 0.0 else 0.132, 0.15))   # (the pair cross at the ridge: not one width)
 			_beam(b, Vector3(sx * 0.07, h + 0.12, z), Vector3(sx * 1.55, ridge - 1.15 * 1.55 - drop - 0.02, z), wood, Vector2(0.1 if sx > 0.0 else 0.092, 0.11))
 	# (hung from the ridge beam, a chandelier over the nave and the Star before the altar: chapel_dress.gd)
