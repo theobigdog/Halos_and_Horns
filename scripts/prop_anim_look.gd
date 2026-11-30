@@ -65,13 +65,15 @@ void fragment() {
 	float glow = 0.0;
 	if (pic < 1.5) {
 		// Heaven 1: a golden sunrise over the clouds, rays fanning up
+		// (Ted, Nov 29: only the lava moved; "could we make any of them animated": all four are alive now. Here
+		// the rays turn slowly, the sun swells and the clouds drift.)
 		c = mix(vec3(1.0, 0.85, 0.5), vec3(0.45, 0.7, 1.0), smoothstep(0.2, 1.0, uv.y));
 		vec2 d = uv - vec2(0.5, 0.25);
 		float ang = atan(d.y, d.x);
-		float rays = 0.5 + 0.5 * sin(ang * 22.0);
-		c += vec3(1.0, 0.9, 0.6) * rays * 0.35 * smoothstep(0.9, 0.0, length(d));
-		c = mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.13, 0.08, length(d)));   // the sun
-		c = clouds(uv, 0.62, vec3(1.0, 0.98, 0.94), c);
+		float rays = 0.5 + 0.5 * sin(ang * 22.0 + TIME * 0.5);
+		c += vec3(1.0, 0.9, 0.6) * rays * (0.3 + 0.1 * sin(TIME * 0.8)) * smoothstep(0.9, 0.0, length(d));
+		c = mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.13, 0.08, length(d) - 0.008 * sin(TIME * 0.8)));   // the sun
+		c = clouds(vec2(uv.x + TIME * 0.02, uv.y), 0.62, vec3(1.0, 0.98, 0.94), c);
 		glow = 0.25;
 	} else if (pic < 2.5) {
 		// Heaven 2: the pearly gates, bright light pouring through
@@ -79,11 +81,16 @@ void fragment() {
 		float gate = step(abs(uv.x - 0.5), 0.3) * step(uv.y, 0.78 - 2.2 * pow(abs(uv.x - 0.5), 2.0)) * step(0.18, uv.y);
 		float light = smoothstep(0.32, 0.0, abs(uv.x - 0.5)) * gate;
 		float bars = step(0.5, fract(uv.x * 14.0)) * gate * step(abs(uv.x - 0.5), 0.27);
+		// (the light pours through in moving shafts, motes of it rise, the clouds roll)
+		light *= 0.8 + 0.2 * sin(uv.x * 30.0 + TIME * 0.7) * sin(uv.y * 9.0 - TIME * 1.1);
 		c = mix(c, vec3(1.0, 0.97, 0.8), light);
 		c = mix(c, vec3(0.95, 0.9, 0.82), bars * 0.85);
+		vec2 mq = vec2(uv.x * 14.0, uv.y * 10.0 - TIME * 0.35);
+		float mote = smoothstep(0.1, 0.03, length(fract(mq) - 0.5 - 0.3 * (vec2(h(floor(mq)), h(floor(mq) + 7.0)) - 0.5))) * step(0.72, h(floor(mq) + 3.0));
+		c += vec3(1.0, 0.95, 0.7) * mote * gate * (0.5 + 0.5 * sin(TIME * 3.0 + h(floor(mq)) * 20.0));
 		float pillar = step(0.26, abs(uv.x - 0.5)) * step(abs(uv.x - 0.5), 0.36) * step(0.15, uv.y) * step(uv.y, 0.8);
 		c = mix(c, vec3(0.97, 0.94, 0.9) * (0.8 + 0.2 * n2(uv * 40.0)), pillar);
-		c = clouds(vec2(uv.x, uv.y + 0.32), 0.62, vec3(1.0), c);
+		c = clouds(vec2(uv.x - TIME * 0.025, uv.y + 0.32), 0.62, vec3(1.0), c);
 		glow = 0.25;
 	} else if (pic < 3.5) {
 		// Hell 1: a lava river under black crags and a red sky
@@ -94,7 +101,12 @@ void fragment() {
 		float flow = fbm(vec2(uv.x * 10.0 - TIME * 0.3, uv.y * 10.0));
 		c = mix(c, mix(vec3(1.0, 0.3, 0.0), vec3(1.0, 0.9, 0.3), flow), river);
 		c = mix(c, vec3(0.12, 0.03, 0.02), step(uv.y, 0.1));
-		glow = 0.5 * river + 0.15;
+		// (sparks climb off the river, and the sky throbs)
+		vec2 sq = vec2(uv.x * 16.0 + sin(uv.y * 7.0 + TIME) * 0.4, uv.y * 9.0 - TIME * 0.8);
+		float spark = smoothstep(0.12, 0.03, length(fract(sq) - 0.5)) * step(0.8, h(floor(sq))) * smoothstep(0.75, 0.2, uv.y);
+		c += vec3(1.0, 0.6, 0.1) * spark;
+		c *= 1.0 + 0.08 * sin(TIME * 1.7) * smoothstep(0.4, 1.0, uv.y);
+		glow = 0.5 * river + 0.15 + spark;
 	} else {
 		// Hell 2: horns and burning eyes over the flames
 		c = mix(vec3(0.5, 0.05, 0.02), vec3(0.08, 0.0, 0.0), uv.y);
@@ -112,9 +124,12 @@ void fragment() {
 			hornL += step(abs(hx), 0.05 * (1.0 - k)) * step(0.0, k) * step(k, 1.0);
 		}
 		c = mix(c, vec3(0.04, 0.0, 0.0), clamp(head + hornL, 0.0, 1.0));
-		float eyes = smoothstep(0.035, 0.015, min(length(p - vec2(-0.08, 0.03)), length(p - vec2(0.08, 0.03))));
+		// (the eyes narrow now and then, and burn brighter and dimmer)
+		float lid = 1.0 + 5.0 * step(0.95, fract(TIME * 0.19));
+		vec2 pe = vec2(abs(p.x) - 0.08, (p.y - 0.03) * lid);
+		float eyes = smoothstep(0.035, 0.015, length(pe));
 		c = mix(c, vec3(1.0, 0.85, 0.1), eyes);
-		glow = 0.3 * flames + 0.9 * eyes;
+		glow = 0.3 * flames + (0.7 + 0.3 * sin(TIME * 2.6)) * eyes;
 	}
 	float vig = smoothstep(0.75, 0.3, length(uv - 0.5));
 	ALBEDO = c * (0.55 + 0.45 * vig);

@@ -615,6 +615,7 @@ static func _frame(root: Node3D, id: String) -> void:
 					pts.append(at.call(Vector3((c[0] - 0.5) * pw, (c[1] - 0.5) * ph, d * 0.5 - 0.024)))
 				for t in [[0, 2, 1], [0, 3, 2]]:   # (clockwise from the front)
 					for q: int in t:
+						pic.set_uv(Vector2(corners[q][0], corners[q][1]))
 						pic.set_color(_paint_at(spec[1], corners[q][0], corners[q][1]))
 						pic.add_vertex(pts[q])
 		# a stand behind the standing ones
@@ -627,6 +628,179 @@ static func _frame(root: Node3D, id: String) -> void:
 			var lean := Basis(Vector3.RIGHT, atan2(dir.z, dir.y))
 			_sb(w, (top + foot) * 0.5, Vector3(minf(0.07, sz.x * 0.2), dir.length(), 0.012), 0.004, OAK_D, lean, 1)
 			_sb(g, top, Vector3(minf(0.09, sz.x * 0.26), 0.022, 0.016), 0.004, BRASS, tilt, 1))   # (its hinge)
+	# (Ted, Nov 29: only one of the pictures moved, "could we make any of them animated maybe?" Every frame's own
+	# painting is alive now: PAINTING draws the same picture the vertices are coloured with, moving. One material
+	# a picture, put where RM._put puts every part's.)
+	var canvas := root.find_child("Picture", true, false) as MeshInstance3D
+	if canvas != null:
+		canvas.material_override = painting_material(spec[1])
+
+
+# A frame's own painting, moving: clouds drift over the hills and the grass blows, the boat rides the swell,
+# the flowers nod and drop a petal, the angel's halo shimmers and its wings stir, the demon's eyes burn over
+# flames. Painted in the colours _paint_at gives the vertices (what anything without the shader shows).
+# UV: u left to right, v bottom to top. Colours are written as seen and turned to linear at the end.
+const PAINTING := """
+shader_type spatial;
+uniform int scene = 0;
+float h(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+float n2(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * n2(p); p *= 2.03; a *= 0.5; } return v; }
+void fragment() {
+	vec2 uv = UV;
+	float t = TIME;
+	vec3 sky = mix(vec3(0.55, 0.75, 0.95), vec3(0.95, 0.88, 0.75), clamp(1.0 - uv.y, 0.0, 1.0) * 0.6);
+	float cl = smoothstep(0.5, 0.72, fbm(vec2(uv.x * 3.0 - t * 0.035, uv.y * 6.0)) + (uv.y - 0.72) * 0.7);
+	vec3 c = mix(sky, vec3(1.0, 0.98, 0.95), cl * 0.85);
+	float glow = 0.0;
+	if (scene == 0) {
+		vec2 sd = vec2(uv.x - 0.75, (uv.y - 0.78) * 0.6);
+		float sun = length(sd);
+		float rays = 0.5 + 0.5 * sin(atan(sd.y, sd.x) * 14.0 + t * 0.35);
+		c += vec3(1.0, 0.9, 0.5) * rays * 0.16 * smoothstep(0.45, 0.07, sun);
+		c = mix(c, vec3(1.0, 0.9, 0.45), smoothstep(0.075, 0.065, sun));
+		for (int i = 0; i < 2; i++) {
+			float fi = float(i);
+			vec2 bp = vec2(fract(t * 0.025 * (1.0 + fi * 0.4) + fi * 0.37) * 1.4 - 0.2, 0.7 + 0.1 * fi + 0.02 * sin(t * 0.7 + fi));
+			vec2 q = uv - bp;
+			float wing = abs(q.x);
+			float d = abs(q.y - wing * (0.45 + 0.5 * sin(t * 6.0 + fi * 2.0)));
+			c = mix(c, vec3(0.18, 0.18, 0.2), step(wing, 0.03) * smoothstep(0.009, 0.004, d));
+		}
+		float far = 0.48 + 0.07 * sin(uv.x * 6.0 + 1.0);
+		float near = 0.32 + 0.09 * sin(uv.x * 4.5 - 0.5) + 0.03 * sin(uv.x * 13.0);
+		if (uv.y < far) {
+			c = vec3(0.45, 0.6, 0.55) * (0.9 + 0.15 * fbm(uv * 9.0));
+		}
+		if (uv.y < near) {
+			float wind = 0.5 + 0.5 * sin(uv.x * 18.0 + uv.y * 30.0 - t * 1.6 + 3.0 * n2(uv * 5.0));
+			c = mix(vec3(0.35, 0.6, 0.28), vec3(0.25, 0.45, 0.2), clamp((near - uv.y) * 2.0, 0.0, 1.0)) * (0.86 + 0.26 * wind);
+		}
+	} else if (scene == 1) {
+		float sea = 0.42;
+		vec2 b = vec2(uv.x - 0.4 - 0.02 * sin(t * 0.21), uv.y - sea - 0.012 * sin(t * 1.3));
+		b.x += b.y * 0.07 * sin(t * 1.3 + 1.0);
+		if (uv.y < sea) {
+			float w = 0.5 + 0.5 * sin(uv.x * 40.0 + uv.y * 30.0 + t * 1.5 * (0.5 + uv.y));
+			float w2 = n2(vec2(uv.x * 14.0 - t * 0.4, uv.y * 40.0));
+			c = mix(vec3(0.15, 0.38, 0.6), vec3(0.3, 0.55, 0.75), w * 0.6 + w2 * 0.4);
+			c += smoothstep(0.82, 0.95, n2(vec2(uv.x * 60.0 + t * 2.0, uv.y * 90.0))) * smoothstep(sea - 0.25, sea, uv.y) * 0.5;
+		}
+		if (b.y > 0.0 && b.y < 0.28 && abs(b.x) < 0.12 * (1.0 - b.y / 0.28) && b.x > -0.02) {
+			c = vec3(0.97, 0.96, 0.92) * (0.9 + 0.1 * sin(b.y * 40.0 + t * 3.0));
+		}
+		if (b.y > -0.05 && b.y <= 0.0 && abs(b.x) < 0.12 + b.y) {
+			c = vec3(0.55, 0.3, 0.18);
+		}
+	} else if (scene == 2) {
+		c = vec3(0.2, 0.24, 0.22) * (0.8 + 0.4 * fbm(uv * 4.0));
+		float sway = 0.014 * sin(t * 0.9 + uv.y * 3.0) * smoothstep(0.38, 0.9, uv.y);
+		vec2 u2 = vec2(uv.x - sway, uv.y);
+		if (u2.y < 0.75 && u2.y > 0.36 && abs(u2.x - 0.5 - (u2.y - 0.36) * 0.3 * sin(u2.x * 20.0)) < 0.2 && fract(u2.x * 30.0) < 0.12) {
+			c = vec3(0.3, 0.5, 0.25);
+		}
+		for (int i = 0; i < 5; i++) {
+			float fi = float(i);
+			vec2 fc = i == 0 ? vec2(0.38, 0.62) : (i == 1 ? vec2(0.6, 0.68) : (i == 2 ? vec2(0.5, 0.8) : (i == 3 ? vec2(0.3, 0.78) : vec2(0.68, 0.5))));
+			vec3 fcol = i == 0 ? vec3(0.9, 0.25, 0.25) : (i == 1 ? vec3(0.98, 0.85, 0.3) : (i == 2 ? vec3(0.95, 0.55, 0.7) : (i == 3 ? vec3(0.98, 0.95, 0.9) : vec3(0.6, 0.4, 0.85))));
+			vec2 q = vec2(u2.x - fc.x - 0.008 * sin(t * 1.1 + fi * 1.7), (u2.y - fc.y - 0.006 * sin(t * 0.8 + fi)) * 0.8);
+			float d = length(q);
+			float r = 0.09 * (0.8 + 0.2 * cos(atan(q.y, q.x) * 6.0 + fi + 0.3 * sin(t * 0.6 + fi)));
+			if (d < r) {
+				c = fcol * (0.78 + 0.22 * smoothstep(0.0, r, d));
+			}
+			if (d < 0.022) {
+				c = vec3(0.85, 0.6, 0.1);
+			}
+		}
+		if (uv.y < 0.38 && abs(uv.x - 0.5) < 0.14 + 0.04 * sin(uv.y * 8.0)) {
+			c = vec3(0.6, 0.35, 0.2) * (0.8 + 0.4 * smoothstep(0.12, -0.08, uv.x - 0.45));
+		}
+		float fall = fract(t * 0.06);   // a petal lets go and drifts down
+		vec2 pp = uv - vec2(0.74 + 0.05 * sin(t * 0.9), 0.5 - fall * 0.5);
+		float ca = cos(t * 1.4);
+		float sa = sin(t * 1.4);
+		pp = vec2(pp.x * ca - pp.y * sa, pp.x * sa + pp.y * ca);
+		if (length(pp * vec2(1.0, 2.2)) < 0.022) {
+			c = vec3(0.6, 0.4, 0.85);
+		}
+	} else {
+		bool angel = scene == 3;
+		c = angel ? mix(vec3(0.45, 0.55, 0.7), vec3(0.72, 0.8, 0.95), fbm(vec2(uv.x * 3.0 + t * 0.04, uv.y * 3.0))) : vec3(0.35, 0.12, 0.1);
+		if (!angel) {
+			float f = fbm(vec2(uv.x * 6.0, uv.y * 3.0 - t * 0.6));
+			float fl = step(uv.y, 0.16 + 0.34 * f);
+			c = mix(c, mix(vec3(1.0, 0.35, 0.0), vec3(1.0, 0.85, 0.2), f), fl);
+			glow = 0.45 * fl;
+		}
+		float ax = abs(uv.x - 0.5) / (1.0 + 0.06 * sin(t * 1.2));   // (the wings stir)
+		if (uv.y < 0.6 && uv.y > 0.15 && ax < 0.45 && ax > 0.15 + (0.6 - uv.y) * 0.2) {
+			c = (angel ? vec3(1.0) : vec3(0.25, 0.05, 0.05)) * (1.0 - 0.08 * mod(floor(uv.y * 20.0), 2.0));
+			glow = 0.0;
+		}
+		if (uv.y < 0.45 && abs(uv.x - 0.5) < 0.12 + (0.45 - uv.y) * 0.6) {
+			c = angel ? vec3(0.96, 0.95, 0.92) : vec3(0.12, 0.08, 0.08);
+			glow = 0.0;
+		}
+		if (angel) {
+			vec2 hv = vec2(uv.x - 0.5, (uv.y - 0.86) * 3.0);
+			float hd = abs(length(hv) - 0.13);
+			float shim = 0.75 + 0.25 * sin(t * 2.0 + atan(hv.y, hv.x) * 3.0);
+			c += vec3(1.0, 0.9, 0.5) * 0.2 * smoothstep(0.14, 0.0, hd) * shim;
+			if (hd < 0.025) {
+				c = vec3(1.0, 0.85, 0.35) * (0.9 + 0.25 * shim);
+				glow = 0.7 * shim;
+			}
+		} else {
+			for (int i = 0; i < 2; i++) {
+				float s = i == 0 ? -1.0 : 1.0;
+				vec2 hp = vec2(uv.x - 0.5 - s * 0.1, uv.y - 0.8);
+				if (hp.y > 0.0 && hp.y < 0.12 && abs(hp.x - s * hp.y * 0.4) < 0.035 * (1.0 - hp.y / 0.12)) {
+					c = vec3(0.95, 0.9, 0.8);
+					glow = 0.0;
+				}
+			}
+		}
+		if (length(vec2(uv.x - 0.5, (uv.y - 0.6) * 0.85)) < 0.15) {
+			c = angel ? vec3(0.96, 0.82, 0.7) : vec3(0.75, 0.25, 0.2);
+			glow = 0.0;
+			float blink = step(0.965, fract(t * 0.23));
+			if (length(vec2(abs(uv.x - 0.5) - 0.05, (uv.y - 0.63) * (1.0 + blink * 7.0))) < 0.018) {
+				c = angel ? vec3(0.1, 0.1, 0.12) : vec3(1.0, 0.8, 0.1);
+				glow = angel ? 0.0 : 0.9 * (0.7 + 0.3 * sin(t * 3.0));
+			}
+		}
+	}
+	c *= 0.93 + 0.07 * n2(uv * 170.0);   // the canvas's weave
+	c = pow(max(c, vec3(0.0)), vec3(2.2));
+	ALBEDO = c;
+	EMISSION = c * glow;
+	ROUGHNESS = 0.55;
+}
+"""
+const PAINTING_SCENES := {"hills": 0, "sea": 1, "flowers": 2, "angel": 3, "demon": 4}
+
+static var _painting_shader: Shader
+static var _painting_mats := {}
+
+
+static func painting_material(scene: String) -> ShaderMaterial:
+	if not _painting_mats.has(scene):
+		if _painting_shader == null:
+			_painting_shader = Shader.new()
+			_painting_shader.code = PAINTING
+		var sm := ShaderMaterial.new()
+		sm.shader = _painting_shader
+		sm.set_shader_parameter("scene", PAINTING_SCENES.get(scene, 0))
+		_painting_mats[scene] = sm
+	return _painting_mats[scene]
 
 
 # ---------------------------------------------------------------- pillows, rugs

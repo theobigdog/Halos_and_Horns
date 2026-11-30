@@ -80,6 +80,8 @@ static func scalable(kind: String) -> bool:
 const Trees = preload("res://scripts/trees.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const DemonDen = preload("res://scripts/demon_den.gd")
+const ChapelButtress = preload("res://scripts/chapel_buttress.gd")
+const ChapelDress = preload("res://scripts/chapel_dress.gd")
 
 const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
@@ -180,6 +182,11 @@ void fragment() {
 				vec3 wgv = wood_grain(vec2(uv.y * 1.3 + abs(uv.x), abs(uv.x) * 0.8 - uv.y * 0.5), 0.5);
 				base = vec3(0.17, 0.1, 0.055) * wgv.x;
 				rough = 0.85;
+			} else if (up_y < 0.25 && COLOR.a < 0.9) {
+				// the thick lower edge of a course of slates (_slate_courses marks its slabs with alpha): stone,
+				// in its own shadow. (It was drawn as the boards under the roof are: a brown stripe under every course.)
+				base *= 0.42 * (0.8 + 0.4 * vn(vec2(uv.x * 30.0, uv.y * 60.0)));
+				rough = 0.8;
 			} else if (up_y < 0.25) {
 				float rowb = floor(uv.y / 0.2);
 				float fyb = fract(uv.y / 0.2);
@@ -202,12 +209,15 @@ void fragment() {
 			float under = 1.0 - smoothstep(butt - 0.02, butt, f.y);
 			float shadow = smoothstep(0.78, 1.0, f.y) * 0.5 + under * 0.45;
 			float riven = vn(vec2(uv.x * 55.0, uv.y * 8.0 + hid * 9.0));
-			vec3 tc = base * (0.72 + 0.4 * hid) * (0.88 + 0.16 * n) * (0.94 + 0.1 * riven);
+			// (Ted, Nov 29: "a little 'grain' to the wide, flat area of each... shingle": the cleavage of the
+			// stone, fine streaks running down each slate, no two alike)
+			float grain = vn(vec2(uv.x * 170.0 + hid * 31.0, uv.y * 7.0 + hid * 5.0)) * 0.6 + vn(vec2(uv.x * 420.0, uv.y * 16.0 + hid * 3.0)) * 0.4;
+			vec3 tc = base * (0.72 + 0.4 * hid) * (0.88 + 0.16 * n) * (0.94 + 0.1 * riven) * (0.84 + 0.32 * grain);
 			tc = mix(tc, tc * vec3(0.78, 0.95, 0.74) + 0.02, step(0.88, h21(id + 9.0)) * smoothstep(0.4, 0.7, vn(uv * 5.0)) * 0.6);
 			tc *= 1.0 - shadow;
 			tc *= 1.0 + 0.22 * (1.0 - smoothstep(0.0, 0.06, f.y - butt)) * (1.0 - under);
 			base = mix(tc, base * 0.3, gapx * 0.8 * (1.0 - under));
-			height = (1.0 - under) * (0.016 * (1.0 - f.y) + 0.0025 * riven) - gapx * 0.006;
+			height = (1.0 - under) * (0.016 * (1.0 - f.y) + 0.0025 * riven + 0.0022 * grain) - gapx * 0.006;
 			rough = 0.7 + 0.18 * n;
 			}
 		} else if (mode == 13) {
@@ -310,13 +320,10 @@ void fragment() {
 			vec3 silk = vec3(0.9, 0.9, 0.86) * (0.85 + 0.2 * (0.5 + 0.5 * sin((uv.x + uv.y) * 800.0)));
 			float g = 0.0;      // gold thread
 			float wsilk = 0.0;  // white silk
-			// stars scattered on the field
-			vec2 sq = uv / 0.13;
-			vec2 sid = floor(sq);
-			vec2 sf = fract(sq) - 0.5 - (vec2(h21(sid), h21(sid + 7.0)) - 0.5) * 0.5;
-			float sa = atan(sf.y, sf.x);
-			float star = 1.0 - smoothstep(0.05, 0.09, length(sf) * (1.0 + 0.6 * cos(sa * 4.0)));
-			g = max(g, star * step(0.45, h21(sid + 3.0)));
+			// the field: a damask, as the hangings' (it was sewn with small stars that read as "x" marks)
+			vec2 dmq = vec2(uv.x + uv.y, uv.x - uv.y) / 0.12;
+			vec2 dmf = fract(dmq) - 0.5;
+			velvet *= 1.0 + 0.5 * (1.0 - smoothstep(0.3, 0.36, length(dmf) * (1.0 + 0.4 * cos(atan(dmf.y, dmf.x) * 4.0))));
 			// the braid down both sides (and along the top of the fall)
 			float braid = (1.0 - smoothstep(0.012, 0.016, abs(ax - 0.69))) + (1.0 - smoothstep(0.003, 0.005, abs(ax - 0.655)));
 			braid = max(braid, (1.0 - smoothstep(0.012, 0.016, abs(p.y - 0.39))) * step(ax, 0.7));
@@ -448,11 +455,13 @@ void fragment() {
 			float em = min(ed.x, ed.y);
 			float braid = (1.0 - smoothstep(0.012, 0.016, abs(em - 0.05))) + (1.0 - smoothstep(0.003, 0.005, abs(em - 0.085)));
 			g = max(g, braid * (0.7 + 0.3 * step(0.5, fract((q.x + q.y) * 34.0))));
-			vec2 sq = (q + 5.0) / 0.17;
-			vec2 sid = floor(sq);
-			vec2 sf = fract(sq) - 0.5 - (vec2(h21(sid), h21(sid + 7.0)) - 0.5) * 0.5;
-			float star = 1.0 - smoothstep(0.05, 0.09, length(sf) * (1.0 + 0.6 * cos(atan(sf.y, sf.x) * 4.0)));
-			g = max(g, star * step(0.55, h21(sid + 3.0)) * step(0.13, em));
+			// (Ted, Nov 29: "weird 'x' marks all over both of them, making an otherwise nice-looking banner look
+			// kinda ugly". They were small gold stars scattered at random. The field is a damask now: the cloth's
+			// own colour, a shade lighter, woven in a regular diaper of quatrefoils.)
+			vec2 dmq = vec2(q.x + q.y, q.x - q.y) / 0.15;
+			vec2 dmf = fract(dmq) - 0.5;
+			float dam = (1.0 - smoothstep(0.3, 0.36, length(dmf) * (1.0 + 0.4 * cos(atan(dmf.y, dmf.x) * 4.0)))) * step(0.13, em);
+			cloth *= 1.0 + 0.3 * dam;
 			if (banner) {
 				float t = (q.y + 0.8) / 1.5;                  // 0 at the quill's end, 1 at the tip
 				float tt = clamp(t, 0.0, 1.0);
@@ -529,19 +538,164 @@ void fragment() {
 			rough = 0.5 + 0.2 * n;
 			metal = 0.55;
 		} else if (mode == 12) {
-			// stained glass (the chapel, Ted Nov 26): diamond panes of jewel colours in dark lead, glowing
-			vec2 q = vec2(uv.x + uv.y, uv.x - uv.y) / 0.21;
-			vec2 id = floor(q);
-			vec2 f = fract(q);
-			float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
-			float lead = 1.0 - smoothstep(0.035, 0.085, e);
-			float hh = h21(id + 3.7);
-			vec3 jewel = hh < 0.26 ? vec3(0.78, 0.07, 0.1) : (hh < 0.5 ? vec3(0.1, 0.24, 0.85) : (hh < 0.68 ? vec3(0.98, 0.72, 0.15)
-					: (hh < 0.84 ? vec3(0.12, 0.62, 0.28) : vec3(0.52, 0.16, 0.66))));
-			jewel *= 0.75 + 0.45 * vn(uv * 13.0);
-			base = mix(jewel, vec3(0.05, 0.05, 0.06), lead);
-			emit = jewel * (1.0 - lead) * 0.55;
-			rough = mix(0.12, 0.75, lead);
+			// Stained glass (the chapel). It was diamonds of jewel colours picked at random (Ted, Nov 29: "kinda
+			// boring and just random. Can we do anything more detailed/fun?"). Each window is a designed light
+			// now: a border of ruby, sapphire and gold blocks, a field of pale quarries each painted with a
+			// little gold flower, a great roundel with an emblem of its own (a star, a sun, wings, a flame, a
+			// moon), a quatrefoil under it and a rosette in the head. The round window is a rose: a star, eight
+			// petals, sixteen roundels. Vertex colour says which (see _glass_arch); blue = a shard.
+			vec3 ruby = vec3(0.72, 0.05, 0.08);
+			vec3 sapph = vec3(0.05, 0.15, 0.7);
+			vec3 gold = vec3(0.98, 0.7, 0.13);
+			vec3 emer = vec3(0.07, 0.5, 0.22);
+			vec3 amet = vec3(0.46, 0.14, 0.62);
+			vec3 pearl = vec3(0.86, 0.88, 0.8);
+			vec3 sky = vec3(0.3, 0.58, 0.88);
+			vec3 gl = pearl;
+			float ld = 0.0;
+			if (COLOR.b > 0.5) {
+				float hh = h21(floor(uv * 7.0) + 3.7);
+				gl = hh < 0.3 ? ruby : (hh < 0.55 ? sapph : (hh < 0.75 ? gold : (hh < 0.9 ? emer : amet)));
+			} else if (COLOR.g > 0.4) {
+				vec2 p = (uv - vec2(0.0, 5.6)) / 0.47;
+				float rr = length(p);
+				float ang = atan(p.y, p.x);
+				float k8 = ang * 8.0 / 6.28318;
+				float fa = abs(fract(k8) - 0.5) * 2.0;
+				float odd = mod(floor(k8), 2.0);
+				if (rr < 0.2) {
+					float lim = 0.17 * (0.4 + 0.6 * pow(abs(cos(ang * 4.0)), 2.6));
+					gl = rr < lim ? gold : ruby;
+					ld = 1.0 - smoothstep(0.006, 0.016, abs(rr - lim));
+				} else if (rr < 0.74) {
+					float t = (rr - 0.2) / 0.54;
+					float inp = 0.84 * sin(t * 3.14159) * (0.5 + 0.5 * t) - fa;
+					gl = inp > 0.0 ? mix(sapph, ruby, odd) : pearl * vec3(0.88, 0.95, 1.0);
+					ld = 1.0 - smoothstep(0.03, 0.08, abs(inp));
+					float sd = length(vec2(rr - 0.5, fa * rr * 0.39));
+					gl = sd < 0.05 ? gold : gl;
+					ld = max(ld, 1.0 - smoothstep(0.006, 0.016, abs(sd - 0.05)));
+					ld = max(ld, smoothstep(0.9, 0.97, fa));
+				} else {
+					float k16 = ang * 16.0 / 6.28318;
+					float dr = length(vec2(rr - 0.87, (fract(k16) - 0.5) * rr * 0.3927));
+					gl = dr < 0.085 ? mix(gold, emer, mod(floor(k16), 2.0)) : amet;
+					ld = 1.0 - smoothstep(0.008, 0.018, abs(dr - 0.085));
+				}
+				ld = max(ld, 1.0 - smoothstep(0.008, 0.018, abs(rr - 0.2)));
+				ld = max(ld, 1.0 - smoothstep(0.008, 0.018, abs(rr - 0.74)));
+			} else {
+				bool east = COLOR.g > 0.15;
+				float r = east ? 0.6 : 0.45;
+				float bot = east ? 1.6 : 1.4;
+				float spr = east ? 3.0 : 2.95;
+				float cx = east ? 0.0 : floor(uv.x / 3.5 + 0.5) * 3.5;
+				float id = floor(COLOR.r * 8.0 + 0.5);
+				vec2 q = vec2(uv.x - cx, uv.y);
+				float yy = max(q.y - spr, 0.0);
+				float edge = min(r - length(vec2(q.x, yy)), q.y - bot);
+				float bw = 0.065;
+				if (edge < bw) {
+					float along = q.y;
+					if (yy > 0.0) {
+						along = spr + atan(yy, abs(q.x)) * r;
+					} else if (q.y - bot < r - abs(q.x)) {
+						along = q.x + 10.0;
+					}
+					float cell = along / 0.1;
+					float m3 = mod(floor(cell), 3.0);
+					gl = m3 < 0.5 ? ruby : (m3 < 1.5 ? sapph : gold);
+					ld = 1.0 - smoothstep(0.04, 0.1, min(fract(cell), 1.0 - fract(cell)));
+				} else if (edge < bw + 0.028) {
+					gl = pearl;
+				} else {
+					vec2 dq = vec2(q.x + q.y, q.x - q.y) / 0.14;
+					vec2 df = fract(dq);
+					float hq = h21(floor(dq) + 3.7);
+					gl = mix(vec3(0.16, 0.42, 0.9), vec3(0.06, 0.2, 0.68), hq);   // (a blue field, a pale quarry here and there)
+					gl = mix(gl, pearl, step(0.86, hq));
+					ld = 1.0 - smoothstep(0.02, 0.055, min(min(df.x, 1.0 - df.x), min(df.y, 1.0 - df.y)));
+					vec2 dc = df - 0.5;
+					float fl = 1.0 - smoothstep(0.12, 0.16, length(dc) * (1.0 + 0.45 * cos(atan(dc.y, dc.x) * 4.0)));
+					gl = mix(gl, gold, fl * 0.85);
+				}
+				ld = max(ld, 1.0 - smoothstep(0.005, 0.012, abs(edge - bw)));
+				ld = max(ld, 1.0 - smoothstep(0.004, 0.01, abs(edge - bw - 0.028)));
+				// the great roundel and its emblem
+				vec2 p = (q - vec2(0.0, bot + (spr - bot) * 0.6)) / (r * 0.6);
+				float rr = length(p);
+				float ang = atan(p.y, p.x);
+				if (rr < 1.0) {
+					ld = 0.0;
+					if (rr > 0.84) {
+						float kb = ang * 20.0 / 6.28318;
+						gl = mod(floor(kb), 2.0) < 0.5 ? gold : pearl;
+						ld = 1.0 - smoothstep(0.06, 0.16, min(fract(kb), 1.0 - fract(kb)));
+					} else {
+						gl = (mod(id, 3.0) < 0.5 ? ruby : (mod(id, 3.0) < 1.5 ? amet * 0.7 : emer * 0.8)) * (0.8 + 0.3 * vn(p * 9.0));
+						float em = 0.0;
+						float wh = 0.0;
+						if (id < 0.5) {
+							float lim = 0.72 * (0.36 + 0.64 * pow(abs(cos(ang * 4.0)), 2.6));
+							em = 1.0 - smoothstep(lim - 0.03, lim, rr);
+							wh = 1.0 - smoothstep(0.12, 0.15, rr);
+						} else if (id < 1.5) {
+							em = 1.0 - smoothstep(0.3, 0.33, rr);
+							float ray = abs(fract(ang * 12.0 / 6.28318) - 0.5) * 2.0;
+							em = max(em, step(ray, 0.75 * (1.0 - (rr - 0.37) / 0.4)) * step(0.37, rr));
+							wh = (1.0 - smoothstep(0.14, 0.17, rr)) * 0.6;
+						} else if (id < 2.5 || id > 4.5) {
+							vec2 sp = vec2(abs(p.x) - 0.07, p.y + 0.22) * 0.47;
+							float wing = 9.0;
+							for (int i = 0; i < 7; i++) {
+								float t = float(i) / 6.0;
+								wing = min(wing, feather(sp, mix(1.25, -0.5, t), mix(0.26, 0.18, t) + 0.13 * sin(t * 3.14159), 0.034 + 0.012 * sin(t * 3.14159)));
+							}
+							wing = min(wing, length(sp / vec2(0.09, 0.07)));
+							wh = 1.0 - smoothstep(0.86, 0.94, wing);
+							em = 1.0 - smoothstep(0.025, 0.05, abs(length(p - vec2(0.0, 0.56)) - 0.13));
+						} else if (id < 3.5) {
+							vec2 f = p - vec2(0.0, -0.22);
+							float hwf = f.y < 0.0 ? sqrt(max(0.16 - f.y * f.y, 0.0)) : 0.4 * pow(max(1.0 - f.y / 0.92, 0.0), 0.75);
+							float fxf = abs(f.x - 0.08 * sin(f.y * 5.0) * step(0.0, f.y));
+							em = 1.0 - smoothstep(hwf - 0.03, hwf, fxf);
+							wh = (1.0 - smoothstep(hwf * 0.42 - 0.03, hwf * 0.42, fxf)) * step(-0.18, f.y) * step(f.y, 0.5);
+						} else {
+							wh = (1.0 - smoothstep(0.5, 0.53, length(p + vec2(0.1, 0.0)))) * smoothstep(0.42, 0.45, length(p - vec2(0.1, 0.1)));
+							for (int i = 0; i < 3; i++) {
+								vec2 sc = p - (i == 0 ? vec2(0.42, 0.42) : (i == 1 ? vec2(0.55, -0.08) : vec2(0.3, -0.5)));
+								float lim = 0.16 * (0.36 + 0.64 * pow(abs(cos(atan(sc.y, sc.x) * 4.0)), 2.6));
+								em = max(em, 1.0 - smoothstep(lim - 0.02, lim, length(sc)));
+							}
+						}
+						gl = mix(gl, gold, em);
+						gl = mix(gl, pearl, wh);
+					}
+					ld = max(ld, 1.0 - smoothstep(0.012, 0.03, abs(rr - 0.84)));
+					ld = max(ld, 1.0 - smoothstep(0.012, 0.03, 1.0 - rr));
+				}
+				// a quatrefoil under it
+				vec2 p2 = (q - vec2(0.0, bot + 0.3)) / 0.16;
+				float qd = min(min(min(length(p2 - vec2(0.45, 0.0)), length(p2 + vec2(0.45, 0.0))), min(length(p2 - vec2(0.0, 0.45)), length(p2 + vec2(0.0, 0.45)))) - 0.55, length(p2) - 0.45);
+				if (qd < 0.0) {
+					gl = length(p2) < 0.3 ? gold : emer;
+					ld = max(1.0 - smoothstep(0.03, 0.09, -qd), 1.0 - smoothstep(0.02, 0.06, abs(length(p2) - 0.3)));
+				}
+				// a rosette in the head
+				vec2 p3 = (q - vec2(0.0, spr + r * 0.22)) / (r * 0.3);
+				float r3 = length(p3);
+				if (r3 < 1.0) {
+					float pet = 0.35 + 0.5 * (0.5 + 0.5 * cos(atan(p3.y, p3.x) * 6.0));
+					gl = r3 < 0.26 ? gold : (r3 < pet ? amet : pearl);
+					ld = max(1.0 - smoothstep(0.03, 0.1, 1.0 - r3), 1.0 - smoothstep(0.03, 0.08, abs(r3 - pet)));
+				}
+			}
+			// (pot glass: streaky, no two pieces one depth of colour)
+			gl *= 0.72 + 0.5 * vn(uv * 15.0) * (0.7 + 0.3 * vn(vec2(uv.x * 3.0, uv.y * 40.0)));
+			base = mix(gl, vec3(0.04, 0.04, 0.05), ld);
+			emit = gl * (0.35 + 0.65 * max(gl.r, max(gl.g, gl.b))) * (1.0 - ld) * 0.6;
+			rough = mix(0.12, 0.75, ld);
+			height = ld * 0.0015;
 		} else if (mode == 6) {
 			float s = vn(vec2(uv.x * 3.0, uv.y * 40.0)) * 0.6 + vn(vec2(uv.x * 9.0 + 4.0, uv.y * 70.0)) * 0.4;
 			sh = 0.68 + 0.45 * s;
@@ -550,6 +704,10 @@ void fragment() {
 			sh = 0.95 + 0.08 * n;
 			rough = 0.7;
 		}
+	}
+	if (!detail && mode == 12) {   // (Low: plain coloured glass)
+		base = vec3(0.22, 0.2, 0.45);
+		emit = base * 0.5;
 	}
 	if (mode == 21) {   // something that shines of itself: a candle's flame, a relic's star (it breathes)
 		rough = 0.3;
@@ -638,6 +796,8 @@ static func make(kind: String, look: int = 0) -> Node3D:
 		root.add_child(glow)
 	if kind == "den":   # (horns, fangs, spikes, furniture, fire and smoke: everything too fine for boxes)
 		DemonDen.dress(root, clampi(look, 0, 3))
+	if kind == "chapel":   # (door leaves and their ironwork, the chandelier, the relics, the finial, the rose's ring)
+		ChapelDress.dress(root, clampi(look, 0, 3), _mat(BOARDS, Graphics.quality <= 0))
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
@@ -805,6 +965,13 @@ static func _knee(b: Bld, at: Vector3, inn: Vector3, col: Color, stone: Color, r
 	var side := inn.cross(Vector3.UP)
 	var foot := at + Vector3(0, -reach, 0) + inn * 0.08
 	var head := at + inn * reach + Vector3(0, 0.03, 0)
+	if busted == 0:
+		# (Ted, Nov 29: the braces "are floating above some supports. The wood needs to extend into the support."
+		# The brace's foot ended square in the air over the corbel. It runs on down into the stone now, and up
+		# into the beam.)
+		var along := (head - foot).normalized()
+		foot -= along * 0.2
+		head += along * 0.07
 	if busted == 1:
 		head = foot.lerp(head, 0.42)
 	elif busted == 2:
@@ -813,6 +980,8 @@ static func _knee(b: Bld, at: Vector3, inn: Vector3, col: Color, stone: Color, r
 	var c0 := at + Vector3(0, -reach - 0.3, 0)
 	b.ab(mat, c0 - side * 0.11 - inn * 0.02, c0 + side * 0.11 + inn * 0.13 + Vector3(0, 0.12, 0), stone.darkened(0.08), false)
 	b.ab(mat, c0 - side * 0.13 - inn * 0.035 + Vector3(0, 0.12, 0), c0 + side * 0.13 + inn * 0.24 + Vector3(0, 0.2, 0), stone, false)
+	if busted == 0:   # (the stone the brace's foot is let into)
+		b.ab(mat, c0 - side * 0.105 - inn * 0.03 + Vector3(0, 0.2, 0), c0 + side * 0.105 + inn * 0.2 + Vector3(0, 0.34, 0), stone.darkened(0.04), false)
 
 
 # The same job where there is no room for a brace (a cottage's beams end over its door and windows): a timber
@@ -854,6 +1023,11 @@ class Bld:
 	var tris: Array = []   # [a, b, c, normal, face id, material]
 	var _face := 0
 	var _in_quad := false
+	# An arched opening is cut in level steps. With this set there are more of them and none comes inside the
+	# true curve (the arch stones cover what is left outside it): the chapel, whose steps showed in every
+	# window and its doorway (Ted, Nov 29: "the window arches are all clipping into the space that should
+	# just have window in it").
+	var true_arch := false
 
 	func _st(m: int) -> SurfaceTool:
 		if not sts.has(m):
@@ -970,12 +1144,12 @@ class Bld:
 			if op["k"] == "arch":
 				var r: float = op["w"] * 0.5
 				var spring: float = op["t"] - r
-				var steps := 6
+				var steps := 10 if true_arch else 6
 				for k in steps:
 					var ya := spring + r * k / steps
 					var yb := spring + r * (k + 1) / steps
-					var ext := sqrt(maxf(0.0, r * r - pow(yb - spring, 2.0)))
-					if ya < y0 or yb > y1:
+					var ext := sqrt(maxf(0.0, r * r - pow((ya if true_arch else yb) - spring, 2.0)))
+					if ya < y0 or yb > y1 or (true_arch and r - ext < 0.012):   # (a sliver a few mm wide would lie in the jamb's own plane)
 						continue
 					wl(m, axis, c, u0, op["u"] - ext, ya, yb, th, col, collide)
 					wl(m, axis, c, op["u"] + ext, u1, ya, yb, th, col, collide)
@@ -1000,7 +1174,7 @@ class Bld:
 				var spring := t - r
 				wl(mat, axis, c, u0 - fw, u0 + 0.02, b, spring, dep, trim, false)
 				wl(mat, axis, c, u1 - 0.02, u1 + fw, b, spring, dep, trim, false)
-				var n := 9
+				var n := maxi(9, roundi(PI * r / 0.11)) if true_arch else 9   # (more, smaller stones: a rounder ring)
 				for i in n:
 					var ang := PI * (i + 0.5) / n
 					var p := Vector2(cos(ang), sin(ang)) * (r + fw * 0.5)
@@ -1671,26 +1845,33 @@ static func _dh(x: float) -> float:
 	return fposmod(sin(x * 12.9898) * 43758.5453, 1.0)
 
 
-# A pane of stained glass filling an arched window opening (in the wall's middle), the arch made of the same
-# steps the wall's opening is cut in.
-static func _glass_arch(b: Bld, axis: int, c: float, op: Dictionary) -> void:
+# A pane of stained glass filling an arched window opening (in the wall's middle): its head a true half round.
+# `code` tells the shader what to draw in it: red = which emblem (0..7, over 8), green = which window shape
+# (0 a side lancet, 0.25 the east window).
+static func _glass_arch(b: Bld, axis: int, c: float, op: Dictionary, code := Color(0, 0, 0)) -> void:
 	var r: float = op["w"] * 0.5
 	var spring: float = op["t"] - r
 	var u: float = op["u"]
-	var glass := _c("#c8c0d8")
-	var put := func(u0: float, u1: float, y0: float, y1: float) -> void:
-		if axis == 0:
-			b.box(STAINED, Vector3((u0 + u1) * 0.5, (y0 + y1) * 0.5, c), Vector3(u1 - u0, y1 - y0, 0.03), glass, true)
-		else:
-			b.box(STAINED, Vector3(c, (y0 + y1) * 0.5, (u0 + u1) * 0.5), Vector3(0.03, y1 - y0, u1 - u0), glass, true)
-	# (1.2 cm up from the wall's steps: their tops and the glass's would lie in one plane inside the wall)
-	put.call(u - r - 0.02, u + r + 0.02, op["b"] - 0.02, spring + 0.012)
-	var steps := 6
-	for k in steps:
-		var ya := spring + r * k / steps + 0.012
-		var yb := spring + r * (k + 1) / steps + 0.012
-		var ext := sqrt(maxf(0.0, r * r - pow(yb - spring, 2.0)))
-		put.call(u - ext - 0.02, u + ext + 0.02, ya, yb + (0.02 if k == steps - 1 else 0.0))
+	var glass := code.linear_to_srgb()   # (the builder turns colours to linear: this comes out as written)
+	if axis == 0:
+		b.box(STAINED, Vector3(u, (op["b"] - 0.02 + spring) * 0.5, c), Vector3(2.0 * r + 0.04, spring - op["b"] + 0.02, 0.03), glass, true)
+	else:
+		b.box(STAINED, Vector3(c, (op["b"] - 0.02 + spring) * 0.5, u), Vector3(0.03, spring - op["b"] + 0.02, 2.0 * r + 0.04), glass, true)
+	var rr := r + 0.02
+	var n := 20
+	for sg: float in [-1.0, 1.0]:
+		var nrm := Vector3(0, 0, sg) if axis == 0 else Vector3(sg, 0, 0)
+		var at := func(uu: float, y: float) -> Vector3:
+			return Vector3(uu, y, c + sg * 0.015) if axis == 0 else Vector3(c + sg * 0.015, y, uu)
+		for i in n:
+			var a0 := PI * i / n
+			var a1 := PI * (i + 1) / n
+			b.tri(STAINED, at.call(u, spring), at.call(u + cos(a0) * rr, spring + sin(a0) * rr), at.call(u + cos(a1) * rr, spring + sin(a1) * rr), nrm, glass)
+	for k in 3:   # (solid: three slabs under the curve)
+		var ya := spring + r * k / 3.0
+		var yb := spring + r * (k + 1) / 3.0
+		var ext := sqrt(maxf(0.0, r * r - pow((ya + yb) * 0.5 - spring, 2.0)))
+		b.cbox(Vector3(u, (ya + yb) * 0.5, c) if axis == 0 else Vector3(c, (ya + yb) * 0.5, u), Vector3(2.0 * ext, yb - ya, 0.03) if axis == 0 else Vector3(0.03, yb - ya, 2.0 * ext))
 
 
 # A broken-out chapel window: jagged shards of coloured glass left round the edges (no glass in the way), so
@@ -1728,6 +1909,7 @@ static func _broken_window(b: Bld, axis: int, c: float, op: Dictionary, wall: Co
 		var len := rng.randf_range(0.07, 0.24)
 		var tip := base + into * len + along * rng.randf_range(-0.05, 0.05)
 		var col: Color = cols[rng.randi() % cols.size()]
+		col = Color(0, 0, 1)   # (a shard: the shader gives each its one colour)
 		b.tri(STAINED, base - along * wdt * 0.5 + nrm * lift, base + along * wdt * 0.5 + nrm * lift, tip + nrm * lift, nrm, col)
 		b.tri(STAINED, base + along * wdt * 0.5 - nrm * lift, base - along * wdt * 0.5 - nrm * lift, tip - nrm * lift, -nrm, col)
 	# (Ted, Nov 29: no heaps under them any more: they were masonry, and it is glass that broke. The sill is
@@ -1736,41 +1918,12 @@ static func _broken_window(b: Bld, axis: int, c: float, op: Dictionary, wall: Co
 
 # The round window in the chapel's front gable: a rose of stained glass (facing +Z).
 static func _rose(b: Bld, c: Vector3, r: float) -> void:
-	var glass := _c("#c8c0d8")
-	var n := 24
+	var glass := Color(0, 0.5, 0).linear_to_srgb()   # (green 0.5: the shader draws the rose)
+	var n := 32
 	for i in n:
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
 		b.tri(STAINED, c, c + Vector3(cos(a0), sin(a0), 0) * r, c + Vector3(cos(a1), sin(a1), 0) * r, Vector3.BACK, glass)
-
-
-# A ring of `n` straight pieces round `c` in the plane of u and v (unit, square to each other), looks only: its
-# middle line `r` out, each piece `rad_th` thick across the ring and `depth` through it. a0..a1: part of a ring.
-static func _ring(b: Bld, m: int, c: Vector3, u: Vector3, v: Vector3, r: float, rad_th: float, depth: float, n: int, col: Color, a0 := 0.0, a1 := TAU) -> void:
-	var through := u.cross(v).normalized()
-	for i in n:
-		var a := a0 + (a1 - a0) * (i + 0.5) / n
-		var radial := u * cos(a) + v * sin(a)
-		var tang := v * cos(a) - u * sin(a)
-		# (as long as the ring's outside needs; every other piece a hair deeper, so no two share a face's plane)
-		var seg := (a1 - a0) * (r + rad_th * 0.5) / n + 0.004
-		b.box(m, c + radial * r, Vector3(seg, rad_th, depth + 0.014 * (i % 2)), col, false, Basis(tang, radial, through))
-
-
-# A square rod from a to c (looks only).
-static func _rod(b: Bld, m: int, a: Vector3, c: Vector3, th: float, col: Color) -> void:
-	var dir := (c - a).normalized()
-	var x := Vector3.UP.cross(dir)
-	if x.length() < 0.01:
-		x = Vector3.RIGHT
-	x = x.normalized()
-	b.box(m, (a + c) * 0.5, Vector3(th, th, a.distance_to(c)), col, false, Basis(x, dir.cross(x), dir))
-
-
-# Three cubes turned through each other: an eight-pointed lump that reads as a star or a cut gem from any side.
-static func _gem(b: Bld, m: int, c: Vector3, size: float, col: Color) -> void:
-	for turn: Basis in [Basis(Vector3.UP, PI * 0.25), Basis(Vector3.RIGHT, PI * 0.25), Basis(Vector3.BACK, PI * 0.25)]:
-		b.box(m, c, Vector3.ONE * size, col, false, turn)
 
 
 # Real courses of slate on a gable roof made by Bld.gable_roof with the same numbers (ridge along z): each course
@@ -1805,7 +1958,7 @@ static func _slate_courses(b: Bld, w: float, d: float, h: float, pitch: float, o
 				continue
 			var reach: float = (s0 + 0.08) if k == 0 else minf(row / ca + 0.06, total - s + 0.02)
 			var low: Vector3 = e + dir * s + nrm * lip
-			b.box(ROOF, low + along * reach * 0.5 - up * thick * 0.5, Vector3(d + 2.0 * oh + 0.02 + 0.016 * (k % 2), thick, reach), col, false, Basis(Vector3.BACK, up, along))
+			b.box(ROOF, low + along * reach * 0.5 - up * thick * 0.5, Vector3(d + 2.0 * oh + 0.02 + 0.016 * (k % 2), thick, reach), Color(col, 0.5), false, Basis(Vector3.BACK, up, along))
 
 
 static func _chapel(b: Bld, look: int) -> void:
@@ -1823,7 +1976,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	var plinth := wall.darkened(0.2)
 	var marble := _c("#f1ede4")
 	var gold := _c("#e8c050")
-	var light := _c("#fff0b8")
+	b.true_arch = true
 	var ops := {
 		"front": [_op(0.0, 2.0, FLOOR, 3.4, "arch")],
 		"back": [_op(0.0, 1.2, 1.6, 3.6, "arch")],
@@ -1839,13 +1992,11 @@ static func _chapel(b: Bld, look: int) -> void:
 	_slate_courses(b, w, d, h, 1.15, 0.35, 0.22, roof)
 	for sz in [-1.0, 1.0]:
 		b.gable(ASHLAR, true, sz * (d * 0.5 - T), sz * d * 0.5, w * 0.5, h, ridge, wall)
-	# round window on the front gable (trim ring, visual)
+	# round window on the front gable (its moulded ring and tracery: chapel_dress.gd)
 	var gy := h + 1.2
-	for i in 10:
-		var ang := TAU * i / 10.0
-		b.box(TRIM, Vector3(cos(ang) * 0.5, gy + sin(ang) * 0.5, d * 0.5 + 0.03 + 0.01 * (i % 2)), Vector3(0.34, 0.16, 0.1), trim, false, Basis(Vector3(0, 0, 1), ang + PI * 0.5))
 	_rose(b, Vector3(0.0, gy, d * 0.5 + 0.012), 0.47)
 	# stained glass in the arched windows (Ted, Nov 26)
+	var glass_n := 0
 	for side in ["left", "right", "back"]:
 		var axis := 1 if side in ["left", "right"] else 0
 		var c: float = (-1.0 if side in ["left", "back"] else 1.0) * ((w if axis == 1 else d) * 0.5 - T * 0.5)
@@ -1853,26 +2004,11 @@ static func _chapel(b: Bld, look: int) -> void:
 			if op["b"] < 1.0:
 				_broken_window(b, axis, c, op, wall)
 			else:
-				_glass_arch(b, axis, c, op)
-	# Buttresses (Ted's second look: they "aren't actually solid with the building, and wouldn't actually support
-	# shit"): each one grows out of the wall's own plinth on a wide foot, steps back twice on its way up to the
-	# eaves under a sloped weathering stone, and is bonded into the wall: long stones on alternate sides run
-	# out of it into the wall's face, as a mason ties a pier in.
-	for sx in [-1.0, 1.0]:
-		for z in [-5.2, -1.75, 1.75, 5.2]:
-			var x0: float = sx * (w * 0.5 - 0.2)   # (inside the wall's thickness: at 0.3 it came 5 cm through into the room)
-			b.ab(DRESSED, Vector3(x0, 0.0, z - 0.38), Vector3(sx * (w * 0.5 + 0.66), 0.56, z + 0.38), plinth)
-			b.ab(TRIM, Vector3(sx * w * 0.5, 0.56, z - 0.35), Vector3(sx * (w * 0.5 + 0.62), 0.63, z + 0.35), plinth.lightened(0.2), false)
-			b.ab(DRESSED, Vector3(x0, 0.56, z - 0.3), Vector3(sx * (w * 0.5 + 0.55), 2.3, z + 0.3), dressed)
-			b.ab(DRESSED, Vector3(x0, 2.3, z - 0.3), Vector3(sx * (w * 0.5 + 0.36), 3.3, z + 0.3), dressed)
-			b.ab(DRESSED, Vector3(x0, 3.3, z - 0.3), Vector3(sx * (w * 0.5 + 0.2), 3.95, z + 0.3), dressed)
-			b.box(TRIM, Vector3(sx * (w * 0.5 + 0.46), 2.36, z), Vector3(0.3, 0.07, 0.68), trim, false, Basis(Vector3(0, 0, 1), -sx * 0.6))
-			b.box(TRIM, Vector3(sx * (w * 0.5 + 0.29), 3.36, z), Vector3(0.28, 0.07, 0.68), trim, false, Basis(Vector3(0, 0, 1), -sx * 0.6))
-			b.box(TRIM, Vector3(sx * (w * 0.5 + 0.1), 4.01, z), Vector3(0.34, 0.07, 0.68), trim, false, Basis(Vector3(0, 0, 1), -sx * 0.6))
-			for i in 6:
-				var by0 := 0.75 + 0.52 * i
-				var bs := 1.0 if i % 2 == 0 else -1.0
-				b.ab(DRESSED, Vector3(sx * (w * 0.5 - 0.01), by0, z + bs * 0.3), Vector3(sx * (w * 0.5 + 0.04), by0 + 0.3, z + bs * 0.62), dressed, false)
+				# (each whole window its own emblem: star, sun, wings, flame; the east window wings under a halo)
+				_glass_arch(b, axis, c, op, Color(5.0 / 8.0, 0.25, 0.0) if side == "back" else Color(glass_n / 8.0, 0.0, 0.0))
+				glass_n += 1
+	# Buttresses: chapel_buttress.gd (Ted, Nov 29, third look: reworked there).
+	ChapelButtress.build(b, w, h, plinth, dressed, trim)
 	# ---- the bell tower (Ted, Nov 29: the cote "looks out of place... beef that up a little, while keeping it
 	# looking natural and supported"). It was two thin piers and a lintel standing on the ridge. Now it is the
 	# top of a tower that starts at the ground: two pilasters up the front either side of the door, corbelled
@@ -1915,46 +2051,15 @@ static func _chapel(b: Bld, look: int) -> void:
 				Basis(Vector3(0, 0, 1), -sx * tslope))
 	b.ab(TRIM, Vector3(-0.13, tridge + 0.02, tz0 - 0.2), Vector3(0.13, tridge + 0.17, tz1 + 0.2), roof.darkened(0.3), false)
 	b.ab(TRIM, Vector3(-0.16, tridge + 0.17, bz - 0.16), Vector3(0.16, tridge + 0.3, bz + 0.16), trim, false)
-	# the finial: a golden halo round an eight-pointed star, on a spike (a cross until Ted, Nov 29: "something
-	# cooler and not so religion-specific. Same thing for the roof!")
-	b.ab(GOLD, Vector3(-0.045, tridge + 0.3, bz - 0.045), Vector3(0.045, tridge + 0.78, bz + 0.045), gold, false)
-	_ring(b, GOLD, Vector3(0.0, tridge + 1.1, bz), Vector3.RIGHT, Vector3.UP, 0.33, 0.055, 0.055, 14, gold)
-	_gem(b, GOLD, Vector3(0.0, tridge + 1.1, bz), 0.2, gold)
-	# The doorway. Inside the arch a ring of stones lines it, on an impost block at either jamb: the wall above a
-	# round-headed opening is cut in steps, and the steps showed inside the frame (Ted, Nov 29: "clipping from
-	# the brick walls above the doorway, into the archway").
-	var spring := 3.4 - 1.0
-	var zc := d * 0.5 - T * 0.5
-	_ring(b, TRIM, Vector3(0.0, spring, zc), Vector3.RIGHT, Vector3.UP, 0.915, 0.21, T + 0.07, 11, trim.darkened(0.05), 0.0, PI)
-	for sx in [-1.0, 1.0]:
-		b.ab(TRIM, Vector3(sx * 0.79, spring - 0.16, zc - T * 0.5 - 0.07), Vector3(sx * 1.03, spring - 0.012, zc + T * 0.5 + 0.07), trim, false)
+	# (the finial, a golden halo round an eight-pointed star on a spike, is drawn by chapel_dress.gd; the chapel
+	# is as tall as it was with it)
+	b.hi.y = maxf(b.hi.y, 15.34608)
+	# The doorway is a true round arch now (Bld.true_arch), so it needs no lining to hide the wall's steps.
 	# The doors (Ted, Nov 29: they "would open outward, not inward, they need fancy hinges and handles, and they
-	# need to be rounded at the top"): two leaves of upright boards standing open in the porch, each cut to its
-	# half of the arch, three iron strap hinges ending in a split curl, and a gilt ring to pull it by.
-	var iron := _c("#26262b")
+	# need to be rounded at the top"): chapel_dress.gd draws the two leaves standing open in the porch, their
+	# hinges, pulls and knocker. Here, what you bump into.
 	for sx in [-1.0, 1.0]:
-		var lx: float = sx * 1.1
-		var z0 := d * 0.5 + 0.03
-		for k in 6:
-			var u0 := 0.97 * k / 6.0
-			var u1 := 0.97 * (k + 1) / 6.0
-			var um := (u0 + u1) * 0.5
-			var ltop := spring + sqrt(maxf(0.0, 0.97 * 0.97 - pow(0.97 - um, 2.0)))
-			var th2 := 0.03 + 0.002 * (k % 2)
-			b.ab(BOARDS, Vector3(lx - th2, 0.14, z0 + u0), Vector3(lx + th2, ltop, z0 + u1), wood.lightened(0.05 * (k % 2)), false, Vector3.ZERO)
-		b.cbox(Vector3(lx, 1.3, z0 + 0.485), Vector3(0.07, 2.4, 0.97))
-		var face: float = lx - sx * 0.032   # (the side that shows: toward the middle of the porch)
-		for by1 in [0.42, 1.92]:
-			b.ab(BOARDS, Vector3(face, by1, z0 + 0.04), Vector3(face - sx * 0.022, by1 + 0.11, z0 + 0.93), wood.darkened(0.18), false)
-		for hy in [0.78, 1.5, 2.22]:
-			# (no two of these pieces have a face within 6 mm of another's: nearer than that they flicker)
-			b.ab(IRON, Vector3(face, hy - 0.03, z0 - 0.02), Vector3(face - sx * 0.044, hy + 0.03, z0 + 0.58), iron, false)
-			b.box(IRON, Vector3(face - sx * 0.03, hy, z0 + 0.0), Vector3(0.052, 0.11, 0.07), iron, false)
-			for cs in [-1.0, 1.0]:
-				b.box(IRON, Vector3(face - sx * 0.021, hy + cs * 0.055, z0 + 0.655), Vector3(0.026, 0.036, 0.19), iron, false, Basis(Vector3.RIGHT, -cs * 0.55))
-				b.box(IRON, Vector3(face - sx * 0.02, hy + cs * 0.118, z0 + 0.71), Vector3(0.012, 0.036, 0.09), iron, false, Basis(Vector3.RIGHT, cs * 0.7))
-		b.box(GOLD, Vector3(face - sx * 0.012, 1.2, z0 + 0.8), Vector3(0.02, 0.12, 0.12), gold, false, Basis(Vector3.RIGHT, PI * 0.25))
-		_ring(b, GOLD, Vector3(face - sx * 0.04, 1.12, z0 + 0.8), Vector3.BACK, Vector3.UP, 0.075, 0.018, 0.018, 10, gold)
+		b.cbox(Vector3(sx * ChapelDress.LEAF_X, 1.3, ChapelDress.LEAF_Z + ChapelDress.LEAF_W * 0.5), Vector3(0.07, 2.4, ChapelDress.LEAF_W))
 	# The sanctuary (Ted, Nov 29: the raised floor "stands out as kinda shitty, and it's in the highlight area"):
 	# two steps of white marble edged in gold, the upper one inlaid (SANCT draws it: a halo and star on lapis,
 	# wings either side, gold lines round it).
@@ -1996,12 +2101,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	for k in 3:
 		var tx := -0.48 + 0.48 * k
 		b.box(GOLD, Vector3(tx, hem - 0.2, fz - 0.003), Vector3(0.03, 0.09, 0.03), gold, false)
-	# The relic on the altar: a golden halo on a stand, and in it a star that shines.
-	var rz := -4.62
-	b.ab(GOLD, Vector3(-0.09, ry, rz - 0.09), Vector3(0.09, ry + 0.03, rz + 0.09), gold, false)
-	b.ab(GOLD, Vector3(-0.02, ry + 0.03, rz - 0.03), Vector3(0.02, ry + 0.2, rz + 0.03), gold, false)
-	_ring(b, GOLD, Vector3(0.0, ry + 0.39, rz), Vector3.RIGHT, Vector3.UP, 0.19, 0.03, 0.03, 12, gold)
-	_gem(b, GLOW, Vector3(0.0, ry + 0.39, rz), 0.13, light)
+	# (the relic on the altar: chapel_dress.gd)
 	# pews
 	for z in [2.6, 1.3, 0.0, -1.3]:
 		for sx in [-1.0, 1.0]:
@@ -2031,27 +2131,7 @@ static func _chapel(b: Bld, look: int) -> void:
 			b.ab(TRIM, Vector3(sx * hx, h - 0.254 - 1.02, z - 0.09), Vector3(sx * (hx - 0.09), h - 0.254 - 0.9, z + 0.09), trim.darkened(0.14), false)
 			_beam(b, Vector3(sx * (hx - 0.02), ridge - 1.15 * (hx - 0.02) - drop, z), Vector3(sx * 0.02, ridge - 1.15 * 0.02 - drop, z), wood, Vector2(0.14 if sx > 0.0 else 0.132, 0.15))   # (the pair cross at the ridge: not one width)
 			_beam(b, Vector3(sx * 0.07, h + 0.12, z), Vector3(sx * 1.55, ridge - 1.15 * 1.55 - drop - 0.02, z), wood, Vector2(0.1 if sx > 0.0 else 0.092, 0.11))
-	# ---- hung from the ridge beam (Ted, Nov 29: "an actual holy relic or two, suspended from the roof") ----
-	# Over the nave, a great golden halo: a ring of eight candles on four stays.
-	var hy2 := 3.7
-	var hub := Vector3(0.0, hy2 + 0.95, 0.0)
-	_rod(b, GOLD, Vector3(0.0, ridge - 0.64, 0.0), hub, 0.03, gold.darkened(0.2))
-	b.box(GOLD, hub, Vector3(0.12, 0.12, 0.12), gold, false, Basis(Vector3.UP, 0.6))
-	_ring(b, GOLD, Vector3(0.0, hy2, 0.0), Vector3.RIGHT, Vector3.BACK, 0.8, 0.07, 0.07, 16, gold)
-	for i in 4:
-		var sa := TAU * (i + 0.5) / 4.0
-		_rod(b, GOLD, Vector3(cos(sa) * 0.8, hy2 + 0.03, sin(sa) * 0.8), hub, 0.022, gold.darkened(0.2))
-	for i in 8:
-		var ca2 := TAU * i / 8.0 + 0.2
-		var cp := Vector3(cos(ca2) * 0.8, hy2 + 0.035, sin(ca2) * 0.8)
-		b.ab(TRIM, cp + Vector3(-0.03, 0.0, -0.03), cp + Vector3(0.03, 0.2, 0.03), _c("#f2ead8"), false)
-		b.box(GLOW, cp + Vector3(0.0, 0.25, 0.0), Vector3(0.04, 0.085, 0.04), light, false, Basis(Vector3.UP, 0.78))
-	# Before the altar, the Star: a star of light in a cage of two golden halos.
-	var star_at := Vector3(0.0, 4.55, -3.2)
-	_rod(b, GOLD, Vector3(0.0, ridge - 0.64, -3.2), star_at + Vector3(0.0, 0.42, 0.0), 0.03, gold.darkened(0.2))
-	_ring(b, GOLD, star_at, Vector3.RIGHT, Vector3.UP, 0.4, 0.035, 0.035, 14, gold)
-	_ring(b, GOLD, star_at, Vector3.BACK, Vector3.UP, 0.4, 0.052, 0.03, 14, gold.lightened(0.08))
-	_gem(b, GLOW, star_at, 0.3, light)
+	# (hung from the ridge beam, a chandelier over the nave and the Star before the altar: chapel_dress.gd)
 	# ---- hangings (Ted, Nov 29: "the walls look really barren inside... paintings or tapestries") ----
 	# One in each bay of the side walls, under the corbel, and a tall banner either side of the east window.
 	var cloths := [_c("#1c2c78"), _c("#4a1c66")]
@@ -2075,8 +2155,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	var wz := 4.85
 	var water := _c("#7fd0ff")
 	b.ab(MARBLE, Vector3(fx, FLOOR, wz - 0.5), Vector3(fx + 0.07, 2.3, wz + 0.5), marble.darkened(0.08), false)
-	_ring(b, GOLD, Vector3(fx + 0.09, 1.95, wz), Vector3.BACK, Vector3.UP, 0.17, 0.03, 0.03, 12, gold)
-	b.ab(GOLD, Vector3(fx + 0.07, 1.5, wz - 0.045), Vector3(fx + 0.3, 1.58, wz + 0.045), gold, false)
+	# (its halo and spout: chapel_dress.gd)
 	b.ab(WATER, Vector3(fx + 0.255, 1.03, wz - 0.03), Vector3(fx + 0.295, 1.5, wz + 0.03), water, false, Vector3.ZERO)
 	b.ab(MARBLE, Vector3(fx + 0.08, 0.86, wz - 0.41), Vector3(fx + 0.7, 0.94, wz + 0.41), marble, false)
 	b.ab(MARBLE, Vector3(fx + 0.07, 0.94, wz - 0.42), Vector3(fx + 0.72, 1.08, wz - 0.35), marble, false)

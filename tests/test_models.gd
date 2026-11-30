@@ -837,9 +837,14 @@ func _run() -> void:
 	var n29_dress: Mesh = (s28_den.get_node("Dressing") as MeshInstance3D).mesh
 	for n29_i in n29_dress.get_surface_count():
 		n29_modes.append((n29_dress.surface_get_material(n29_i) as ShaderMaterial).get_shader_parameter("mode"))
-	check(s28_den.get_node_or_null("ChimneySmoke") == null and s28_den.get_node_or_null("FireL") != null and n29_pillars == 4
+	# (third look: one pillar has snapped, so it is two boxes, a stump and the half that hangs, and its fallen piece a third)
+	var n29_drum := 0
+	for cs in s28_den.find_children("*", "CollisionShape3D", true, false):
+		if (cs as CollisionShape3D).position.distance_to(load("res://scripts/demon_den.gd").PILLAR_DRUM) < 0.01:
+			n29_drum += 1
+	check(s28_den.get_node_or_null("ChimneySmoke") == null and s28_den.get_node_or_null("FireL") != null and n29_pillars == 5 and n29_drum == 1
 			and 11 in n29_modes and 12 in n29_modes and 13 in n29_modes,
-			"the den's chimney makes no smoke of its own; its four pillars stand (%d), in their own stone; gums are flesh and old blood is dry" % n29_pillars)
+			"the den's chimney makes no smoke of its own; its four pillars stand, one snapped in two with its middle on the floor (%d boxes), in their own stone; gums are flesh and old blood is dry" % n29_pillars)
 	s28_den.free()
 	var n29_chapel: Node3D = HollowBuildings.make("chapel", 0)
 	var n29_bell: Node3D = n29_chapel.get_node("Bell")
@@ -850,7 +855,7 @@ func _run() -> void:
 	var n29_font := false
 	for cs in n29_chapel.find_children("*", "CollisionShape3D", true, false):
 		var n29_cq: Vector3 = (cs as CollisionShape3D).position
-		if is_equal_approx(absf(n29_cq.x), 1.1) and n29_cq.z > 6.0:
+		if is_equal_approx(absf(n29_cq.x), 1.06) and n29_cq.z > 6.0:
 			n29_leaves += 1
 		if n29_cq.distance_to(Vector3(-2.85, 0.62, 4.85)) < 0.01:
 			n29_font = true
@@ -858,8 +863,23 @@ func _run() -> void:
 	var n29_cmesh: Mesh = (n29_chapel.get_node("Mesh") as MeshInstance3D).mesh
 	for n29_j in n29_cmesh.get_surface_count():
 		n29_cm.append((n29_cmesh.surface_get_material(n29_j) as ShaderMaterial).get_shader_parameter("mode"))
-	check(n29_leaves == 2 and n29_font and HollowBuildings.WATER in n29_cm and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.GLOW in n29_cm,
-			"the chapel's two door leaves stand open outside it, solid; it has a font of water by the door, an inlaid sanctuary floor, hangings and things that shine")
+	# (third look: the leaves, their ironwork, the chandelier, the relics, the finial and the rose's ring are fine
+	# work in nodes of their own, as the Den's dressing is: chapel_dress.gd)
+	var n29_fine := []
+	var n29_dm := n29_chapel.get_node_or_null("Dressing") as MeshInstance3D
+	if n29_dm != null:
+		for n29_j in n29_dm.mesh.get_surface_count():
+			n29_fine.append((n29_dm.mesh.surface_get_material(n29_j) as ShaderMaterial).get_shader_parameter("mode"))
+	var n29_doors := n29_chapel.get_node_or_null("Doors") as MeshInstance3D
+	check(n29_leaves == 2 and n29_font and HollowBuildings.WATER in n29_cm and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.STAINED in n29_cm
+			and n29_doors != null and n29_doors.mesh.surface_get_material(0) != null and n29_fine.size() == 7 and n29_chapel.get_node_or_null("Candles") is OmniLight3D
+			and is_equal_approx((n29_chapel.get_node("Candles") as OmniLight3D).light_specular, 0.0),
+			"the chapel's two door leaves stand open outside it, solid; it has a font of water by the door, an inlaid sanctuary floor, hangings, and its fine work (gold, iron, wax, flames, a star, gems, carved stone: %d)" % n29_fine.size())
+	var n29_fr: Node3D = Models.instance("furniture/pictureframe_small_B")
+	var n29_pic := n29_fr.find_child("Picture", true, false) as MeshInstance3D
+	check(n29_pic != null and n29_pic.material_override is ShaderMaterial and (n29_pic.material_override as ShaderMaterial).get_shader_parameter("scene") == 1,
+			"a picture frame's own painting moves (the sea: its own shader)")
+	n29_fr.free()
 	n29_chapel.free()
 	var N29Vehicles = load("res://scripts/vehicles.gd")
 	var n29_plates := {}
