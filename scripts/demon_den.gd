@@ -408,9 +408,7 @@ static func build(b, look: int) -> void:
 	# four pillars to hide behind
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [-1.6, 2.8]:
-			b.ab(BRICK, Vector3(sx * 2.4 - 0.28, FLOOR, z - 0.28), Vector3(sx * 2.4 + 0.28, H - 0.3, z + 0.28), wall.lightened(0.04))
-			b.ab(TRIM, Vector3(sx * 2.4 - 0.36, FLOOR - 0.02, z - 0.36), Vector3(sx * 2.4 + 0.36, FLOOR + 0.3, z + 0.36), trim, false)
-			b.ab(TRIM, Vector3(sx * 2.4 - 0.35, H - 0.62, z - 0.35), Vector3(sx * 2.4 + 0.35, H - 0.4, z + 0.35), trim, false)
+			b.cbox(Vector3(sx * 2.4, (FLOOR + H - 0.3) * 0.5, z), Vector3(0.56, H - 0.3 - FLOOR, 0.56))   # (dress() draws them)
 	# the dais and the doorstep
 	b.ab(FLAGS, Vector3(-hw + T, FLOOR, -hd + T), Vector3(hw - T, FLOOR + 0.18, -3.2), wall.lightened(0.1))
 	b.ab(TRIM, Vector3(-1.5, 0.0, hd), Vector3(1.5, 0.1, hd + 0.55), trim)
@@ -694,7 +692,7 @@ void fragment() {
 		float sc = n3(vec3(w.x * 5.0, w.y * 22.0, 3.0)) * 0.6 + n3(vec3(w.x * 13.0, w.y * 50.0, 9.0)) * 0.4;
 		float split = 1.0 - smoothstep(0.0, 0.07, abs(sc - 0.5));
 		float grain = n3(vec3(w.x * 2.0, w.y * 90.0, 1.0));
-		float burnt = smoothstep(0.3, 0.6, n3(vec3(w.x * 0.9, w.y * 3.0, 5.0)) + 0.25);
+		float burnt = smoothstep(0.3, 0.6, n3(vec3(w.x * 0.9, w.y * 3.0, 5.0)) + 0.25) * COLOR.a;   // (alpha 0: raw timber, never in the fire)
 		vec3 wood = col * (0.6 + 0.6 * grain);
 		vec3 chr = vec3(0.035, 0.03, 0.028) + vec3(0.11, 0.105, 0.1) * smoothstep(0.55, 0.9, sc) * g2;
 		col = mix(wood, chr, burnt);
@@ -726,6 +724,46 @@ void fragment() {
 		rough = 0.2 + 0.1 * g2;
 		spec = 0.65;
 		height = groove * 0.0006;
+	} else if (mode == 11) {
+		// The four pillars (Ted, Nov 29: "I honestly hardly notice" them): pale ashen stone in drums, fluted,
+		// soot at the head, old blood at the foot, and fire alive in the cracks: brightest low down, breathing.
+		vec2 pc = vec2(lp.x > 0.0 ? 2.4 : -2.4, lp.z > 0.6 ? 2.8 : -1.6);
+		float ang = atan(lp.z - pc.y, lp.x - pc.x);
+		float hgt = clamp((lp.y - 0.15) / 3.35, 0.0, 1.0);
+		float groove = smoothstep(0.55, 0.95, 0.5 + 0.5 * cos(ang * 16.0)) * smoothstep(0.32, 0.5, lp.y - 0.15) * (1.0 - smoothstep(2.85, 3.0, lp.y - 0.15));
+		float drum = 1.0 - smoothstep(0.0, 0.012, abs(fract(lp.y * 1.9 + 0.35) - 0.5) - 0.485 + 0.012);
+		float crack = (1.0 - smoothstep(0.0, 0.03, abs(n3(vec3(ang * 1.3, lp.y * 2.2, pc.x + pc.y) + (g - 0.5) * 0.5) - 0.5))) * smoothstep(0.35, 0.6, n3(lp * 1.3 + 2.0) + 0.35 * (1.0 - hgt));
+		col *= 0.72 + 0.4 * g;
+		col *= 1.0 - 0.3 * groove - 0.3 * drum;
+		col = mix(col, col * vec3(0.3, 0.27, 0.26), smoothstep(0.7, 1.0, hgt + 0.2 * (g - 0.5)));
+		col = mix(col, vec3(0.16, 0.02, 0.015), smoothstep(0.16, 0.0, hgt + 0.1 * (g2 - 0.5)) * 0.8);
+		col *= 1.0 - crack * 0.8;
+		emit = mix(vec3(1.0, 0.16, 0.03), vec3(1.0, 0.55, 0.15), crack * crack);
+		glow = crack * 1.5 * (0.45 + 0.55 * (1.0 - hgt)) * (0.72 + 0.28 * sin(TIME * 1.1 + lp.y * 2.0 + pc.x));
+		rough = 0.8;
+		height = g * 0.004 + g2 * 0.002 - groove * 0.01 - drum * 0.008 - crack * 0.01;
+	} else if (mode == 12) {
+		// gum (Ted, Nov 29: "too shiny - they almost look rubbery"): raw flesh, not wet rubber. Mottled, pitted,
+		// veined dark, only a dull damp sheen on the swellings.
+		float mott = n3(lp * 11.0);
+		float pore = smoothstep(0.55, 0.8, n3(lp * 90.0));
+		float veinl = (1.0 - smoothstep(0.0, 0.05, abs(n3(lp * 7.0 + 4.0 + (g2 - 0.5) * 0.6) - 0.5))) * smoothstep(0.4, 0.6, n3(lp * 2.3));
+		col *= 0.62 + 0.55 * mott;
+		col = mix(col, col * vec3(0.5, 0.3, 0.45), veinl * 0.7);
+		col = mix(col, col * vec3(1.25, 0.9, 0.8), smoothstep(0.6, 0.85, n3(lp * 4.0 + 9.0)) * 0.35);
+		col *= 1.0 - pore * 0.25;
+		rough = 0.58 + 0.25 * g2 - 0.12 * mott;
+		spec = 0.3;
+		height = mott * 0.004 - pore * 0.002 - veinl * 0.002 + g2 * 0.0015;
+	} else if (mode == 13) {
+		// blood long dried: a dark brown-red crust, cracked, matt, thicker and blacker where it pooled
+		float crust = n3(lp * 60.0) * 0.6 + n3(lp * 140.0) * 0.4;
+		float crk = 1.0 - smoothstep(0.0, 0.06, abs(n3(lp * 45.0 + 3.0) - 0.5));
+		col = col * vec3(0.5, 0.75, 0.6) * (0.5 + 0.6 * crust);
+		col *= 1.0 - crk * 0.55;
+		rough = 0.78 + 0.15 * crust;
+		spec = 0.25;
+		height = crust * 0.002 - crk * 0.003;
 	} else {
 		// soot: the black inside of a firebox
 		col = vec3(0.014, 0.012, 0.012) * (0.6 + 0.8 * g);
@@ -748,14 +786,14 @@ void fragment() {
 	}
 }
 """
-const PART_MODES := {"bone": 0, "horn": 1, "iron": 2, "stone": 3, "obsidian": 4, "coal": 5, "wet": 6, "leather": 7, "wood": 8, "soot": 9, "tooth": 10}
+const PART_MODES := {"bone": 0, "horn": 1, "iron": 2, "stone": 3, "obsidian": 4, "coal": 5, "wet": 6, "leather": 7, "wood": 8, "soot": 9, "tooth": 10, "pillar": 11, "gum": 12, "dried": 13}
 
 # Flat pictures laid a few millimetres off a wall or the floor. mode 0: a panel of runes (vertex colour: red =
 # which panel, green * 16 = runes across, blue * 16 = rows, alpha = the share of its height the runes take: the
 # rest is for what runs down from them). mode 1: blood, flung.
 const DECAL := """
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
+render_mode blend_mix, depth_draw_never, cull_back;   // (they take shadows: the sun used to light the floor's blood through the roof)
 uniform int mode = 0;
 
 float h21(vec2 p) {
@@ -808,14 +846,22 @@ void fragment() {
 			if (hh > 0.6) {
 				d = min(d, abs(length(f - vec2(0.375, 0.5)) - 0.2));
 			}
-			float core = 1.0 - smoothstep(0.022, 0.045, d);
-			float halo = exp(-d * 11.0) * 0.55;
+			// (Ted, Nov 29: "too uniform and clean". Cut by hand now: the strokes ragged and of uneven width,
+			// worn away in patches, and no two burning alike. One in seven is dead (a dark scar), the rest
+			// run from a sullen red that barely shows to white-orange, and the fire in each is grainy.)
+			d += (vn(q * 23.0 + seed) - 0.5) * 0.016;
+			float wide = 0.75 + 0.6 * vn(q * 5.0 + seed + 13.0);
+			float core = 1.0 - smoothstep(0.02 * wide, 0.045 * wide, d);
+			float wear = smoothstep(0.22, 0.6, vn(q * 6.0 + seed * 3.1));
 			float alive = step(hh, 0.86);
+			float lvl = alive * mix(0.1, 1.0, pow(h21(id + 4.4), 1.7)) * mix(0.3, 1.0, wear);
+			float grain = 0.6 + 0.8 * vn(q * 46.0 + seed);
+			float halo = exp(-d * 11.0) * 0.55 * lvl;
 			float pulse = 0.7 + 0.3 * sin(TIME * (0.6 + hh) + hh * 40.0);
-			col = mix(vec3(0.02, 0.0, 0.0), vec3(0.5, 0.03, 0.02), core * alive);
-			emit = mix(vec3(1.0, 0.1, 0.03), vec3(1.0, 0.6, 0.25), core * core);
-			glow = (core * 1.7 + halo) * pulse * alive;
-			a = max(core, halo * (0.25 + 0.75 * alive));
+			col = mix(vec3(0.015, 0.0, 0.0), vec3(0.5, 0.03, 0.02), core * lvl) * grain;
+			emit = mix(vec3(1.0, 0.07, 0.02), vec3(1.0, 0.6, 0.25), core * core * lvl);
+			glow = (core * 1.7 * grain + halo) * pulse * lvl;
+			a = max(core * mix(0.85, 1.0, lvl), halo * 0.9);
 		}
 		// what runs down from some of them
 		float cx = floor(uv.x * across);
@@ -840,17 +886,24 @@ void fragment() {
 					float dd = abs(xw) / wd;
 					float drip = (1.0 - smoothstep(0.8, 1.0, dd)) * (1.0 - smoothstep(0.97, 1.0, t)) * smoothstep(0.0, 0.03, t);
 					float body = sqrt(max(1.0 - dd * dd, 0.0));
-					vec3 bc = mix(vec3(0.17, 0.0, 0.005), vec3(0.66, 0.025, 0.03), smoothstep(0.1, 0.75, body));
-					bc *= 0.75 + 0.4 * vn(vec2(uv.x * across * 9.0, uv.y * 55.0));
-					bc = mix(bc, vec3(0.2, 0.0, 0.01), clot * 0.55);
-					float shine = smoothstep(0.7, 0.95, body) * (1.0 - smoothstep(0.0, 0.3, abs(xw / wd + 0.28)));
-					bc += vec3(0.75, 0.45, 0.4) * shine * 0.16 * smoothstep(0.0, 0.1, t);
+					// (Ted's second look: "doesn't look at all like blood... darken it a bit, and add some texture
+					// like they've dried on there". Dried now: brown-black at the thin edges, a dark red only
+					// where it ran thick, crazed with cracks, flaked off in places, and matt.)
+					vec2 cq2 = vec2(uv.x * across * 26.0, uv.y * 60.0);
+					float crust = vn(cq2) * 0.6 + vn(cq2 * 2.3 + 5.0) * 0.4;
+					float crk = (1.0 - smoothstep(0.0, 0.09, abs(vn(cq2 * 0.8 + 9.0) - 0.5))) * smoothstep(0.2, 0.6, body);
+					float flake = smoothstep(0.7, 0.8, vn(cq2 * 0.45 + hd * 20.0)) * (1.0 - clot) * smoothstep(0.25, 0.6, t);
+					vec3 bc = mix(vec3(0.04, 0.005, 0.004), vec3(0.21, 0.014, 0.011), smoothstep(0.25, 0.95, body));
+					bc *= 0.6 + 0.6 * crust;
+					bc = mix(bc, vec3(0.07, 0.004, 0.004), clot * 0.6);
+					bc *= 1.0 - crk * 0.6;
+					drip *= 1.0 - flake * 0.85;
 					col = mix(col, bc, drip);
 					glow *= 1.0 - drip;
 					self = max(self, drip * body);
-					height = max(height, drip * body * (0.004 + 0.003 * clot));
+					height = max(height, drip * (body * (0.003 + 0.003 * clot) + crust * 0.0015 - crk * 0.002));
 					a = max(a, drip * 0.97);
-					rough = mix(rough, 0.07, drip);
+					rough = mix(rough, 0.82 - 0.3 * clot, drip);
 				}
 			}
 		}
@@ -863,12 +916,21 @@ void fragment() {
 		float drops = smoothstep(0.66, 0.72, vn(p * 6.0 + seed) * 0.6 + vn(p * 15.0 + seed) * 0.4 + rays * 0.3 * (1.0 - r));
 		drops *= 1.0 - smoothstep(0.5, 0.95, r);
 		a = max(pool, drops) * 0.96;
-		col = vec3(0.3, 0.012, 0.018) * (0.5 + 0.6 * vn(p * 9.0 + seed));
-		rough = 0.12;
+		// old blood: nearly black where it dried thin and at its rim (the ring a pool leaves), a dull dark red
+		// only in the middle where it lay deep and is still tacky; crazed all over
+		float deep = 1.0 - smoothstep(0.0, 0.22, r - (0.1 + 0.16 * vn(dir * 1.7 + seed)));
+		float rim = pool * (1.0 - smoothstep(0.0, 0.05, abs(r - (0.26 + 0.2 * vn(dir * 1.7 + seed))) - 0.012));
+		float crust = vn(p * 21.0 + seed) * 0.6 + vn(p * 47.0 + seed) * 0.4;
+		float crk = (1.0 - smoothstep(0.0, 0.08, abs(vn(p * 13.0 + seed + 3.0) - 0.5))) * pool;
+		col = mix(vec3(0.05, 0.006, 0.005), vec3(0.2, 0.012, 0.012), deep * pool) * (0.55 + 0.7 * crust);
+		col = mix(col, vec3(0.025, 0.003, 0.003), rim * 0.7);
+		col *= 1.0 - crk * 0.55;
+		rough = mix(0.88, 0.42, deep * pool * (1.0 - crk));
+		height = pool * (deep * 0.002 + rim * 0.002 - crk * 0.002) + crust * 0.001 * a;
 	}
 	ALBEDO = pow(col, vec3(2.2));
 	// (the runs of blood carry a little light of their own, or they are black in a room this dark)
-	EMISSION = pow(emit, vec3(2.2)) * glow + vec3(0.07, 0.0, 0.002) * self;
+	EMISSION = pow(emit, vec3(2.2)) * glow + vec3(0.012, 0.0, 0.0003) * self;
 	ALPHA = a;
 	ROUGHNESS = rough;
 	SPECULAR = 0.6;
@@ -1273,20 +1335,27 @@ static func _bone(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color)
 const SKULL_RAD := Vector3(0.082, 0.1, 0.105)
 const SKULL_MID := Vector3(0.0, 0.0, -0.01)
 const SKULL_SOCKETS := [Vector3(0.4037, -0.1211, 0.9068), Vector3(-0.4037, -0.1211, 0.9068)]
-const SKULL_NOSE := Vector3(0.0, -0.5026, 0.8645)
-const SKULL_JAW := Vector3(0.0, -0.7828, 0.6222)
+const SKULL_NOSE := Vector3(0.0, -0.4226, 0.9063)   # (25 degrees below straight ahead: between the cheekbones)
+const SKULL_JAW := Vector3(0.0, -0.7071, 0.7071)    # (the upper jaw, just under it)
+const SKULL_CHEEKS := [Vector3(0.7396, -0.2876, 0.6085), Vector3(-0.7396, -0.2876, 0.6085)]
 const SKULL_BROW := Vector3(0.0, 0.2496, 0.9684)
 
 
 # How far out the skull's surface is along a direction (a share of SKULL_RAD).
 static func _skull_k(d: Vector3, relief: bool) -> float:
-	var j := smoothstep(0.7, 0.97, d.dot(SKULL_JAW))
-	var kk := 1.0 + 0.3 * j
+	# (Ted, Nov 29: "these look pretty alien... no hole for the nose, and the teeth should begin just a little
+	# under the nose-hole". The upper jaw used to jut down and forward a third of the skull's size: a snout,
+	# with the teeth at the far end of it. It is a man's now: a short blunt jaw right under the nose, cheekbones
+	# out at the sides, round sockets, a nose hole you can see.)
+	var j := smoothstep(0.74, 0.96, d.dot(SKULL_JAW))
+	var kk := 1.0 + 0.08 * j
 	kk -= 0.33 * smoothstep(-0.3, -0.95, d.y) * (1.0 - j)
-	kk -= 0.14 * smoothstep(0.5, 0.95, absf(d.x)) * smoothstep(0.1, -0.5, d.y)
+	kk -= 0.13 * smoothstep(0.5, 0.95, absf(d.x)) * smoothstep(-0.1, -0.6, d.y)
+	for e: Vector3 in SKULL_CHEEKS:
+		kk += 0.06 * smoothstep(0.82, 0.96, d.dot(e))
 	for e: Vector3 in SKULL_SOCKETS:
-		kk -= 0.26 * smoothstep(0.86, 0.96, d.dot(e))
-	kk -= 0.14 * smoothstep(0.95, 0.985, d.dot(SKULL_NOSE))
+		kk -= 0.25 * smoothstep(0.85, 0.95, d.dot(e))
+	kk -= 0.13 * smoothstep(0.955, 0.99, d.dot(SKULL_NOSE))
 	kk += 0.05 * smoothstep(0.75, 0.92, d.dot(SKULL_BROW))
 	if relief:
 		kk *= 1.0 - 0.75 * smoothstep(0.0, -0.6, d.z)
@@ -1300,15 +1369,23 @@ static func _skull_k(d: Vector3, relief: bool) -> float:
 static func _skull_teeth(k: Dictionary, xf: Transform3D, s: float, relief: bool, teeth := [], fine := false) -> void:
 	var st := _st(k, "tooth")
 	var ivory := Color(0.86, 0.8, 0.6)
-	if teeth.is_empty():
-		teeth = []
-		for i in 6:
-			teeth.append([(0.02 + 0.007 * absf(sin(i * 2.3 + 1.0))) * s, 0.0068 * s, i == 4])
 	var bas := xf.basis.orthonormalized()
-	for i in teeth.size():
-		var t := (i + 0.5) / teeth.size() * 2.0 - 1.0
-		var d := Vector3(0.4 * t, -0.9, 0.56 - 0.26 * t * t).normalized()
+	var own := teeth.is_empty()   # (a small skull: a man's teeth, eight blunt pegs, one knocked out)
+	var count := 8 if own else teeth.size()
+	for i in count:
+		var t := (i + 0.5) / count * 2.0 - 1.0
+		# the edge of the upper jaw: a horseshoe a little under the nose hole
+		var d := Vector3(0.4 * t, -0.8, 0.63 - 0.24 * t * t).normalized()
 		var root := xf * ((d * SKULL_RAD * (_skull_k(d, relief) * 0.9) + SKULL_MID) * s)
+		if own:
+			if i == 5:
+				continue
+			var ln := (0.013 + 0.003 * absf(sin(i * 2.3 + 1.0))) * s
+			var r := 0.0052 * s
+			var down := bas * Vector3(d.x * 0.15, -1.0, 0.1).normalized()
+			_sweep(st, [root, root + down * ln], [r * 1.05, r * 0.72], 4, ivory, {"squash": Vector2(1.0, 0.8), "side": bas.x,
+					"col": func(u: float) -> Color: return ivory.lerp(Color(0.95, 0.93, 0.84), u)})
+			continue
 		var th: Array = teeth[i]
 		var dir := bas * Vector3(d.x * 0.45, -1.0, 0.16)
 		var curl := bas * Vector3(-d.x * 0.5, 0.0, -0.3)
@@ -1329,19 +1406,21 @@ static func _skull(k: Dictionary, xf: Transform3D, s := 1.0, fine := false, eyes
 	var colf := func(d: Vector3) -> Color:
 		var sh := 0.0
 		for e: Vector3 in sockets:
-			sh = maxf(sh, smoothstep(0.88, 0.95, d.dot(e)))
-		sh = maxf(sh, smoothstep(0.96, 0.985, d.dot(nose)))
+			sh = maxf(sh, smoothstep(0.925, 0.975, d.dot(e)) * 0.8)
+		sh = maxf(sh, smoothstep(0.965, 0.99, d.dot(nose)) * 0.8)
 		return BONE.lerp(dark, sh).darkened(0.3 * smoothstep(-0.2, -0.9, d.y) * (1.0 - smoothstep(0.7, 0.97, d.dot(jaw))))
 	_blob(st, xf * (mid * s), rad * s, BONE, {"lat": 18 if fine else 9, "lon": 26 if fine else 13, "def": def, "col": colf}, bas)
 	for e: Vector3 in sockets:
-		var c: Vector3 = xf * ((e * rad * 0.73 + mid) * s)
-		var turn := bas * Basis(Vector3.UP, atan2(e.x, e.z)) * Basis(Vector3.RIGHT, -asin(e.y)) * Basis(Vector3.BACK, signf(e.x) * 0.4)
+		var c: Vector3 = xf * ((e * rad * (_skull_k(e, relief) + 0.012) + mid) * s)   # (ON the bone: they were sunk in it)
+		# (round, and drooping a little at the outer corner as a man's do: they slanted up like a cat's)
+		var turn := bas * Basis(Vector3.UP, atan2(e.x, e.z)) * Basis(Vector3.RIGHT, -asin(e.y)) * Basis(Vector3.BACK, -signf(e.x) * 0.14)
 		if eyes:
-			_blob(_st(k, "coal"), c, Vector3(0.03, 0.024, 0.02) * s, Color(1, 0, 0), {"lat": 4, "lon": 8}, turn)
+			_blob(_st(k, "coal"), c, Vector3(0.03, 0.026, 0.02) * s, Color(1, 0, 0), {"lat": 4, "lon": 8}, turn)
 		else:
-			_blob(_st(k, "soot"), c, Vector3(0.031, 0.024, 0.008) * s, dark, {"lat": 2, "lon": 6}, turn)
-	_blob(_st(k, "soot"), xf * ((nose * rad * 0.87 + mid) * s), Vector3(0.011, 0.02, 0.006) * s, dark, {"lat": 2, "lon": 5 if not fine else 8},
-			bas * Basis(Vector3.RIGHT, 0.55))
+			_blob(_st(k, "soot"), c, Vector3(0.025, 0.006, 0.026) * s, dark, {"lat": 2, "lon": 8}, turn * Basis(Vector3.RIGHT, PI * 0.5))   # (a disc, face on)
+	# the nose hole: a black pear, wide at the bottom, standing ON the bone (it used to be a centimetre inside it)
+	_blob(_st(k, "soot"), xf * ((nose * rad * (_skull_k(nose, relief) - 0.012) + mid) * s), Vector3(0.0105, 0.021, 0.006) * s, dark, {"lat": 3, "lon": 6 if not fine else 10,
+			"def": func(d: Vector3) -> float: return 0.72 + 0.6 * smoothstep(0.3, -0.7, d.y)}, bas * Basis(Vector3.RIGHT, 0.44))
 	if not fine:   # (a big one gets its fangs from whoever builds it)
 		_skull_teeth(k, xf, s, relief)
 	if fine:   # (a heavy brow, drawn down in the middle)
@@ -1363,14 +1442,14 @@ const BLOOD := Color(0.36, 0.02, 0.025)
 const PEW := Color(0.16, 0.15, 0.16)
 const HOT := Color(0.1, 0.1, 0.115, 0.6)   # (iron, glowing)
 
-# [name, the map_fx effect, where]: two brazier fires (each carries a small light), a wisp of black smoke off
-# each, and the chimney's smoke. With the drool that is six effect nodes.
+# [name, the map_fx effect, where]: two brazier fires (each carries a small light) and a wisp of black smoke off
+# each. With the drool that is five effect nodes. (The chimney smoked on its own until Ted, Nov 29: "that way,
+# we can add whatever color smoke we want". Put a Smoke effect on CHIMNEY_TOP in Creative.)
 const FX := [
 	["FireL", {"kind": "fire_small", "scale": 1.25}, Vector3(-2.3, 1.1, 5.9)],
 	["FireR", {"kind": "fire_small", "scale": 1.25}, Vector3(2.3, 1.1, 5.9)],
 	["WispL", {"kind": "smoke", "scale": 0.25, "amount": 0.5, "color": "#0c0a0b", "color2": "#1b1617", "color3": "#050505"}, Vector3(-2.3, 1.55, 5.9)],
 	["WispR", {"kind": "smoke", "scale": 0.25, "amount": 0.5, "color": "#0c0a0b", "color2": "#1b1617", "color3": "#050505"}, Vector3(2.3, 1.55, 5.9)],
-	["ChimneySmoke", {"kind": "brimstone", "scale": 0.55, "amount": 0.7}, Vector3(-3.42, 8.35, 0.6)],
 ]
 
 
@@ -1420,6 +1499,7 @@ static func _dressing(look: int, low: bool) -> Dictionary:
 	for bc: Vector3 in BRAZIERS:
 		_brazier(k, bc)
 	_chimney(k)
+	_roof_patches(k)
 	_window_bars(k)
 	_beams(k)
 	_gibbet(k)
@@ -1569,7 +1649,7 @@ static func _fang(st: SurfaceTool, at: Vector3, dir: Vector3, curl: Vector3, ln:
 # The doorway is a mouth: a ridge of gum round the arch and a dozen uneven fangs hanging from it, a tusk
 # coming up at each jamb. `drips` gets the tips of the ones that drool.
 static func _maw(k: Dictionary, drips: Array) -> void:
-	var wet := _st(k, "wet")
+	var wet := _st(k, "gum")   # (raw flesh, not wet rubber: PARTS mode 12)
 	var gum := Color(0.42, 0.07, 0.09)
 	# (Ted, Nov 29: the gum "clips oddly". It was a thin cord run through the middle of the wall, and the
 	# arch there is cut in steps, so it dipped in and out of the stone. It is a fat roll of flesh now, wider
@@ -1756,6 +1836,65 @@ static func _window_bars(k: Dictionary) -> void:
 					var t := j / 6.0
 					pts.append(Vector3(x + sx * 0.012, yy, u - 0.4 + 0.8 * t) + out * bowed * 0.8 * sin(t * PI))
 				_sweep(st, pts, [0.021, 0.021, 0.021, 0.021, 0.021, 0.021, 0.021], 4, IRON_PALE, {"hard": true, "open": true})
+
+
+# Where something came through the roof, and somebody mended it badly (Ted, Nov 29: "clearly been broken
+# through, and then somewhat poorly patched"): a black hole in the slates, boards nailed over it any old how,
+# none of them square and none of them covering it; on the other slope a sheet of iron, bent up at one corner,
+# held down by a plank. The boards show from underneath too.
+static func _roof_patches(k: Dictionary) -> void:
+	var wood := _st(k, "wood")
+	var iron := _st(k, "iron")
+	var soot := _st(k, "soot")
+	var board := Color(0.62, 0.48, 0.32, 0.0)   # (raw new timber against the old roof: alpha 0 = not charred)
+	# [which slope, how far from the ridge (m, level), where along it, the hole (along, down the slope), the
+	#  boards: [along, down, turn, length, width], a sheet of iron?]
+	var patches := [
+		[1.0, 2.1, 1.6, Vector2(1.9, 1.45), [[-0.1, -0.5, 0.1, 2.5, 0.3], [0.1, -0.08, -0.17, 2.3, 0.27], [-0.1, 0.42, 0.26, 2.45, 0.28], [0.5, 0.0, 1.42, 1.9, 0.24]], false],
+		[-1.0, 1.8, -2.6, Vector2(1.6, 1.3), [[0.0, 0.5, -0.14, 2.3, 0.28], [-0.6, -0.1, 1.3, 1.7, 0.24]], true],
+	]
+	var slope := sqrt(1.0 + PITCH * PITCH)
+	for p: Array in patches:
+		var sg: float = p[0]
+		var at := Vector3(sg * float(p[1]), ROOF_TOP - PITCH * float(p[1]), p[2])
+		var nrm := Vector3(sg * PITCH, 1.0, 0.0).normalized()
+		var down := Vector3(sg, -PITCH, 0.0).normalized()
+		var bas := Basis(Vector3.BACK, nrm, Vector3.BACK.cross(nrm))   # (x along the ridge, y out of the roof)
+		if bas.z.dot(down) < 0.0:
+			bas = Basis(Vector3.FORWARD, nrm, Vector3.FORWARD.cross(nrm))
+		var hole: Vector2 = p[3]
+		# the hole: two black shapes, one skewed across the other (no straight edges to it)
+		_box(soot, at + nrm * 0.012, Vector3(hole.x, 0.012, hole.y), Color.BLACK, bas * Basis(Vector3.UP, 0.2))
+		_box(soot, at + nrm * 0.014 + bas.x * 0.12, Vector3(hole.x * 0.75, 0.012, hole.y * 1.15), Color.BLACK, bas * Basis(Vector3.UP, -0.35))
+		_box(soot, at - nrm * (RTH + 0.014), Vector3(hole.x, 0.012, hole.y), Color.BLACK, bas * Basis(Vector3.UP, 0.2))
+		if p[5]:
+			var sheet := bas * Basis(Vector3.UP, -0.09)
+			_box(iron, at + nrm * 0.03, Vector3(hole.x * 1.05, 0.014, hole.y * 0.9), IRON_PALE.darkened(0.15), sheet)
+			# (its corner curled up)
+			var corner := at + nrm * 0.03 + sheet.x * hole.x * 0.52 - sheet.z * hole.y * 0.3
+			_block(iron, corner - sheet.z * 0.15, Vector2(0.007, 0.15), corner - sheet.z * 0.15 + (sheet.x + nrm * 0.7).normalized() * 0.2, Vector2(0.007, 0.13), IRON_PALE.darkened(0.15),
+					Basis(nrm, sheet.x, sheet.z))
+			for rv: Array in [[-0.45, -0.38], [0.0, -0.4], [-0.45, 0.38], [0.2, 0.39], [-0.46, 0.0]]:
+				var rp: Vector3 = at + nrm * 0.037 + sheet.x * hole.x * float(rv[0]) + sheet.z * hole.y * float(rv[1])
+				_point(iron, rp, sheet.x * 0.02, sheet.z * 0.02, rp + nrm * 0.02, IRON)
+		var lift := 0.05 if p[5] else 0.028
+		var boards: Array = p[4]
+		for i in boards.size():
+			var bd: Array = boards[i]
+			var bb: Basis = bas * Basis(Vector3.UP, bd[2])
+			var mid: Vector3 = at + nrm * (lift + 0.031 * i) + bas.x * float(bd[0]) + bas.z * float(bd[1])
+			var half: float = float(bd[3]) * 0.5
+			# (a board: _block draws it end to end with the grain along it)
+			_block(wood, mid - bb.x * half, Vector2(float(bd[4]) * 0.5, 0.015), mid + bb.x * half, Vector2(float(bd[4]) * 0.46, 0.015), Color(board.r, board.g, board.b, 0.0).darkened(0.12 * (i % 2)),
+					Basis(bb.z, bb.x, nrm), true, float(i) * 1.7)
+			for e: float in [-0.86, 0.86]:
+				var np: Vector3 = mid + bb.x * half * e + nrm * 0.016
+				_point(iron, np, bb.x * 0.014, bb.z * 0.014, np + nrm * 0.012, IRON_PALE)
+			# ...and the same board seen from inside, through the hole's ragged edge
+			if i < 2:
+				var under: Vector3 = at - nrm * (RTH + 0.04 + 0.031 * i) + bas.x * float(bd[0]) + bas.z * float(bd[1])
+				_block(wood, under - bb.x * half * 0.9, Vector2(float(bd[4]) * 0.5, 0.015), under + bb.x * half * 0.9, Vector2(float(bd[4]) * 0.46, 0.015), board.darkened(0.2),
+						Basis(bb.z, bb.x, nrm), true, float(i) * 2.3 + 4.0)
 
 
 # ---- inside ----
@@ -2029,11 +2168,14 @@ static func _throne(k: Dictionary) -> void:
 	_block(obs, Vector3(0, ty + 0.1, -4.03), Vector2(0.6, 0.41), Vector3(0, ty + 0.52, -4.03), Vector2(0.57, 0.39), OBSIDIAN)
 	_block(obs, Vector3(0, ty + 0.1, -4.57), Vector2(0.73, 0.13), Vector3(0, ty + 2.3, -4.585), Vector2(0.6, 0.1), OBSIDIAN)
 	# its crown: five blades, the middle one tallest; two more thrust out from its shoulders
-	for sp: Array in [[0.0, 0.17, 0.0, 1.75], [-0.33, 0.14, -0.42, 1.2], [0.33, 0.14, 0.42, 1.2], [-0.56, 0.1, -0.86, 0.72], [0.56, 0.1, 0.86, 0.72]]:
-		_point(obs, Vector3(sp[0], ty + 2.28, -4.585), Vector3(sp[1], 0, 0), Vector3(0, 0, 0.095), Vector3(sp[2], ty + 2.3 + float(sp[3]), -4.56), OBSIDIAN, 5, Color(0.5, 0.03, 0.1))
+	# (Ted, Nov 29: some "are not embedded properly". Every blade starts well INSIDE the back now, not on its
+	# edge: the outer two of the crown stood half off its corners, and the shoulder blades' roots were out in
+	# the air beside it.)
+	for sp: Array in [[0.0, 0.17, 0.0, 1.75], [-0.3, 0.14, -0.42, 1.2], [0.3, 0.14, 0.42, 1.2], [-0.47, 0.1, -0.86, 0.72], [0.47, 0.1, 0.86, 0.72]]:
+		_point(obs, Vector3(sp[0], ty + 2.05, -4.585), Vector3(sp[1], 0, 0), Vector3(0, 0, 0.09), Vector3(sp[2], ty + 2.3 + float(sp[3]), -4.56), OBSIDIAN, 5, Color(0.5, 0.03, 0.1))
 	for sx: float in [-1.0, 1.0]:
-		_point(obs, Vector3(sx * 0.66, ty + 1.75, -4.58), Vector3(0, 0.16, 0), Vector3(0, 0, 0.09), Vector3(sx * 1.2, ty + 2.35, -4.55), OBSIDIAN, 5, Color(0.5, 0.03, 0.1))
-		_point(obs, Vector3(sx * 0.7, ty + 1.2, -4.58), Vector3(0, 0.13, 0), Vector3(0, 0, 0.09), Vector3(sx * 1.08, ty + 1.55, -4.55), OBSIDIAN, 5, Color(0.5, 0.03, 0.1))
+		_point(obs, Vector3(sx * 0.42, ty + 1.72, -4.58), Vector3(0, 0.17, 0), Vector3(0, 0, 0.09), Vector3(sx * 1.2, ty + 2.35, -4.55), OBSIDIAN, 5, Color(0.5, 0.03, 0.1))
+		_point(obs, Vector3(sx * 0.46, ty + 1.18, -4.58), Vector3(0, 0.14, 0), Vector3(0, 0, 0.09), Vector3(sx * 1.08, ty + 1.55, -4.55), OBSIDIAN, 5, Color(0.5, 0.03, 0.1))
 	# the bone claws: three a side, rising from behind and curving in over the seat
 	for sx: float in [-1.0, 1.0]:
 		for i in 3:
@@ -2057,19 +2199,19 @@ static func _throne(k: Dictionary) -> void:
 	# the seat: a cushion of old red leather, slashed (the stuffing shows), and a studded back
 	_blob(hide, Vector3(0, ty + 0.58, -4.0), Vector3(0.53, 0.085, 0.36), red, {"lat": 6, "lon": 16, "lump": 0.07, "seed": 2.0,
 			"def": func(d: Vector3) -> float: return 1.0 + 0.22 * pow(absf(d.x * d.z) * 2.0, 1.5)})
+	# (the slashes had lumps of stuffing showing in them, drawn in bone: striped, fat and pale. Sara's "beetlejuice
+	# worms". Gone: a slash is a dark cut and nothing else.)
 	for g: Array in [[-0.2, -3.95, 0.5, 0.17], [0.22, -4.08, -0.7, 0.13], [0.05, -3.8, 1.3, 0.09]]:
 		var gb := Basis(Vector3.UP, g[2])
-		_blob(_st(k, "soot"), Vector3(g[0], ty + 0.645, g[1]), Vector3(g[3], 0.022, 0.026), Color.BLACK, {"lat": 3, "lon": 8}, gb)
-		for t in 3:
-			_blob(bone, Vector3(g[0], ty + 0.66, g[1]) + gb * Vector3((t - 1) * float(g[3]) * 0.5, 0, 0.004), Vector3(0.03, 0.02, 0.018), Color(0.72, 0.66, 0.5), {"lat": 3, "lon": 6, "lump": 0.3, "seed": t * 2.0})
+		_blob(_st(k, "soot"), Vector3(g[0], ty + 0.652, g[1]), Vector3(g[3], 0.016, 0.014), Color.BLACK, {"lat": 3, "lon": 8}, gb)
 	_block(hide, Vector3(0, ty + 0.66, -4.445), Vector2(0.43, 0.035), Vector3(0, ty + 1.9, -4.46), Vector2(0.36, 0.03), red)
 	for j in 12:
 		var t := j / 11.0
 		for sx: float in [-1.0, 1.0]:
 			var p := Vector3(sx * lerpf(0.39, 0.325, t), ty + 0.72 + 1.12 * t, -4.412)
 			_point(iron, p, Vector3(0.016, 0, 0), Vector3(0, 0.016, 0), p + Vector3(0, 0, 0.035), IRON_PALE)
-	_drip(_st(k, "wet"), Vector3(0.15, ty + 1.7, -4.412), Vector3(0, 0, 1), 0.5, 0.022)
-	_drip(_st(k, "wet"), Vector3(-0.22, ty + 1.45, -4.414), Vector3(0, 0, 1), 0.34, 0.02)
+	_drip(_st(k, "dried"), Vector3(0.15, ty + 1.7, -4.412), Vector3(0, 0, 1), 0.5, 0.022)   # (old blood, as on the walls)
+	_drip(_st(k, "dried"), Vector3(-0.22, ty + 1.45, -4.414), Vector3(0, 0, 1), 0.34, 0.02)
 	# the horned skull over the sitter's head
 	var head := Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0, ty + 2.22, -4.36))
 	_skull(k, head, 1.9)
@@ -2320,8 +2462,16 @@ static func _pew(k: Dictionary, xf: Transform3D, width: float) -> void:
 # to the two by the throne.
 static func _pillars(k: Dictionary) -> void:
 	var st := _st(k, "iron")
+	var ash := Color(0.56, 0.51, 0.45)
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [-1.6, 2.8]:
+			# (they were square brick, the walls' own colour, in a dark room: nobody saw them. Eight-sided now,
+			# of pale ashen stone on a black foot under a black head, fire in their cracks: PARTS mode 11)
+			var foot := Vector3(sx * 2.4, FLOOR - 0.02, z)
+			var turn := Basis(Vector3.UP, PI / 8.0)
+			_lathe(_st(k, "stone"), [[0.4, 0.0, true], [0.4, 0.2, true], [0.33, 0.3, true]], foot, 8, BASALT.lightened(0.05), turn)
+			_lathe(_st(k, "pillar"), [[0.3, 0.3, true], [0.285, 0.36], [0.27, 1.6], [0.262, 3.0], [0.3, 3.1, true]], foot, 8, ash, turn)
+			_lathe(_st(k, "stone"), [[0.3, 3.1, true], [0.39, 3.22, true], [0.39, 3.37, true], [0.0, 3.37, true]], foot, 8, BASALT.lightened(0.05), turn)
 			var c := Vector3(sx * 2.4, 2.25, z)
 			_box(st, c, Vector3(0.6, 0.09, 0.6), IRON)
 			var inn := Vector3(-sx, 0, 0)

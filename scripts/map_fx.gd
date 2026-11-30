@@ -137,7 +137,7 @@ const PALETTES := [
 
 const SHADER := """
 shader_type spatial;
-render_mode unshaded, BLEND, depth_draw_never, cull_disabled, shadows_disabled, world_vertex_coords;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, world_vertex_coords;
 
 uniform int mode = 0;
 uniform int shape = 0;
@@ -162,6 +162,7 @@ uniform float bursts = 1.0;
 uniform float alpha = 1.0;
 uniform float oneshot = -1.0;    // a single burst (a rocket prop going off): how far through it is, 0 to 1
 uniform float seed_u = 0.0;
+uniform float additive = 1.0;     // a glow: added to what is behind it (but see the end of fragment())
 uniform vec4 col_a : source_color = vec4(1.0);
 uniform vec4 col_b : source_color = vec4(1.0);
 uniform vec4 col_c : source_color = vec4(1.0);
@@ -443,7 +444,7 @@ void vertex() {
 	}
 	if (cool >= 0.0) {
 		// white-hot out of the fire, then its colour, then a dull dying red
-		vec3 hot = pickmode == 3 ? col_c.rgb : mix(tint, vec3(1.0), 0.6);
+		vec3 hot = pickmode == 3 ? col_c.rgb : mix(tint, vec3(1.0), 0.6 * smoothstep(0.15, 0.6, max(tint.r, max(tint.g, tint.b))));
 		vec3 dull = pickmode == 3 ? col_b.rgb : tint * 0.45;
 		vec3 body = pickmode == 3 ? col_a.rgb : tint;
 		tint = mix(mix(hot, body, smoothstep(0.0, 0.3, cool)), dull, smoothstep(0.45, 1.0, cool));
@@ -549,14 +550,14 @@ void fragment() {
 		// a hard bright heart in a soft halo
 		a = exp(-r * r * 190.0) + 0.3 * exp(-r * r * 26.0);
 		a *= 1.0 - smoothstep(0.38, 0.5, r);
-		colr = mix(tint, vec3(1.0), 0.5 * exp(-r * r * 500.0));
+		colr = mix(tint, vec3(1.0), 0.5 * exp(-r * r * 500.0) * smoothstep(0.15, 0.6, max(tint.r, max(tint.g, tint.b))));
 	} else if (sh == 1) {
 		// a twinkle: four long thin rays, four short ones between them, a bright middle
 		float rays = exp(-abs(d.x) * 44.0) * exp(-abs(d.y) * 5.5) + exp(-abs(d.y) * 44.0) * exp(-abs(d.x) * 5.5);
 		vec2 g = vec2(d.x + d.y, d.x - d.y) * 0.7071;
 		rays += 0.5 * (exp(-abs(g.x) * 54.0) * exp(-abs(g.y) * 12.0) + exp(-abs(g.y) * 54.0) * exp(-abs(g.x) * 12.0));
 		a = (rays + exp(-r * r * 300.0)) * (1.0 - smoothstep(0.36, 0.5, r));
-		colr = mix(tint, vec3(1.0), 0.6 * exp(-r * r * 300.0));
+		colr = mix(tint, vec3(1.0), 0.6 * exp(-r * r * 300.0) * smoothstep(0.15, 0.6, max(tint.r, max(tint.g, tint.b))));
 	} else if (sh == 2) {
 		// music: a crotchet, a quaver, a pair of quavers under one beam, a pair of semiquavers under two
 		float kind = floor(rnd * 3.999);
@@ -703,8 +704,19 @@ void fragment() {
 		colr = mix(tint2, tint, smoothstep(0.08, 0.4, heat));
 		colr = mix(colr, tint3, smoothstep(0.5, 0.9, heat));
 	}
-	ALBEDO = colr * glow;
-	ALPHA = clamp(a, 0.0, 1.0) * alpha * fade;
+	// Light and dark with one blend (Ted, Nov 29: "the darkening doesn't seem to work"). A glow is added to what is
+	// behind it, and adding black adds nothing: a dark colour only made a fainter glow, and its `glow` then
+	// multiplied it bright again. So the darker the colour, the more it covers instead (black covers outright),
+	// and the less it is brightened.
+	float cover = 1.0;
+	if (additive > 0.5) {
+		colr = max(colr, vec3(0.0));
+		cover = 1.0 - smoothstep(0.12, 0.62, max(colr.r, max(colr.g, colr.b)));
+	}
+	float av = clamp(a, 0.0, 1.0) * alpha * fade;
+	av = mix(av, min(1.0, av * 1.6), cover * additive);   // (a covering sprite needs more body than a glowing one)
+	ALBEDO = colr * mix(glow, 1.0, cover * additive) * av;
+	ALPHA = av * cover;
 }
 """
 
@@ -726,22 +738,31 @@ static func label(kind: String) -> String:
 	return str(KINDS.get(kind, {}).get("label", kind))
 
 
-static func _shader(add: bool) -> Shader:
-	if not _shaders.has(add):
+# (one shader for the glowing kinds and the covering ones: its `additive` says which)
+static func _shader(_add := true) -> Shader:
+	if not _shaders.has(0):
 		var sh := Shader.new()
-		sh.code = SHADER.replace("BLEND", "blend_add" if add else "blend_mix")
-		_shaders[add] = sh
-	return _shaders[add]
+		sh.code = SHADER
+		_shaders[0] = sh
+	return _shaders[0]
 
 
-# The colours a piece asks for: none (its own), or one, two or three.
+# The colours a piece asks for, by place: [first, second, third], "" where it keeps its own; [] when all are its
+# own. Any colour counts, white and black too (Ted, Nov 29: white used to mean "not set", and a white first
+# colour threw the other two away).
 static func colors_of(p: Dictionary) -> Array:
 	var out := []
 	for key in ["color", "color2", "color3"]:
 		var c := str(p.get(key, ""))
-		if c != "" and c.to_lower() != "#ffffff":
-			out.append(c)
+		out.append(c if Color.html_is_valid(c) else "")
+	while not out.is_empty() and out[-1] == "":
+		out.pop_back()
 	return out
+
+
+# The colour an effect's first, second or third (0 to 2) is as it comes: what Creative's pickers show.
+static func own_color(kind: String, n: int) -> Color:
+	return KINDS.get(kind, KINDS["sparkles"]).get(["a", "b", "c"][clampi(n, 0, 2)], Color.WHITE)
 
 
 # Give a material a kind's colours, or the mapper's own. With one colour the others are made from it; a kind
@@ -752,30 +773,38 @@ static func _colour(m: ShaderMaterial, d: Dictionary, colors: Array) -> void:
 	var c: Color = d.get("c", Color.WHITE)
 	var roles: bool = d.get("roles", false)
 	var pickmode := 3 if roles else 0
-	if not colors.is_empty():
-		a = Color(str(colors[0]))
-		if d.get("fill", "") == "fire":
-			b = Color(a.r * 0.55, a.g * 0.3, a.b * 0.35)
-			c = a.lerp(Color.WHITE, 0.7)
-		elif roles:
-			b = a.darkened(0.32)
-			c = a.lerp(Color.WHITE, 0.6)
-		else:
-			b = a.lerp(Color.WHITE, 0.3)
-			c = a.lerp(Color.WHITE, 0.6)
-		if colors.size() > 1:
+	var has := [false, false, false]
+	for n in mini(colors.size(), 3):
+		has[n] = str(colors[n]) != ""
+	if has[0] or has[1] or has[2]:
+		if has[0]:
+			a = Color(str(colors[0]))
+			# the other two made from it; a dark colour stays dark (its "paler" partners are paler only as far
+			# as it is bright itself: black gives black)
+			var lift := clampf(a.v * 1.4, 0.0, 1.0)
+			if d.get("fill", "") == "fire":
+				b = Color(a.r * 0.55, a.g * 0.3, a.b * 0.35)
+				c = a.lerp(Color.WHITE, 0.7 * lift)
+			elif roles:
+				b = a.darkened(0.32)
+				c = a.lerp(Color.WHITE, 0.6 * lift)
+			else:
+				b = a.lerp(Color.WHITE, 0.3 * lift)
+				c = a.lerp(Color.WHITE, 0.6 * lift)
+		if has[1]:
 			b = Color(str(colors[1]))
 			if not roles:
 				pickmode = 1
-		if colors.size() > 2:
+		if has[2]:
 			c = Color(str(colors[2]))
-			if not roles:
+			if not roles and has[1]:
 				pickmode = 2
 		m.set_shader_parameter("rainbow", 0.0)
 	m.set_shader_parameter("col_a", a)
 	m.set_shader_parameter("col_b", b)
 	m.set_shader_parameter("col_c", c)
 	m.set_shader_parameter("pickmode", pickmode)
+	m.set_shader_parameter("additive", 1.0 if d.get("add", true) else 0.0)
 
 
 # One material per kind and set of colours (never per-instance shader values on things Creative places: CLAUDE.md).
@@ -850,8 +879,9 @@ static func make(p: Dictionary, marker := false) -> Node3D:
 		var l := OmniLight3D.new()
 		l.name = "Glow"
 		var cols := colors_of(p)
-		l.light_color = Color(str(cols[0])).lerp(Color.WHITE, 0.25) if not cols.is_empty() else Color(1.0, 0.62, 0.28)
-		l.light_energy = float(d["light"])
+		var lit := Color(str(cols[0])) if not cols.is_empty() and str(cols[0]) != "" else Color(1.0, 0.5, 0.08)
+		l.light_color = lit.lerp(Color.WHITE, 0.25) if not cols.is_empty() and str(cols[0]) != "" else Color(1.0, 0.62, 0.28)
+		l.light_energy = float(d["light"]) * clampf(lit.v * 1.5, 0.0, 1.0)   # (a black fire lights nothing)
 		l.omni_range = (3.0 + 2.2 * float(d["light"])) * sqrt(big)
 		l.position.y = maxf(0.3, float(d["height"]) * 0.3) * big
 		l.shadow_enabled = false

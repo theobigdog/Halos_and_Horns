@@ -398,6 +398,10 @@ func _run() -> void:
 	var lamp_s: Node3D = main.make_lamp({"type": "light", "range": 8.0, "energy": 1.5}, Vector3(0, 50, 0), false)
 	var lamp_a: Node3D = main.make_lamp({"type": "light", "range": 8.0, "energy": 1.5, "always": true}, Vector3(2, 50, 0), false)
 	var lamp_f: Node3D = main.make_lamp({"type": "light", "range": 8.0, "energy": 1.5, "always": true, "flicker": 8.0}, Vector3(4, 50, 0), false)
+	# (Ted, Nov 29: placed lights "still look like orbs": no mirror glint of the lamp, no ball of lit haze round it)
+	check(lamp_s.light.light_specular == 0.0 and lamp_s.light.light_volumetric_fog_energy == 0.0
+			and (main.make_lamp({"type": "light", "spot": true}, Vector3.ZERO, false).get_child(0) as Light3D).light_volumetric_fog_energy < 0.3,
+			"a placed light only lights what it falls on: no glint of itself on glass and floors, no glowing ball of haze")
 	for l in [lamp_s, lamp_a, lamp_f]:
 		root.add_child(l)
 	Lamp.darkness = 0.0
@@ -816,17 +820,46 @@ func _run() -> void:
 	var s28_den: Node3D = HollowBuildings.make("den", 0)
 	check(s28_den.find_children("*", "CollisionShape3D", true, false).size() > 20 and s28_den.find_child("Glow", true, false) is OmniLight3D,
 			"the demon den is solid, with a doorway, and its ember pit glows")
-	# (Nov 29, v0.9.0: the iron maiden in its corner, lit; the chapel's tower, with the bell in it and a cross on top)
+	# (Nov 29, v0.9.0: the iron maiden in its corner, lit; the chapel's tower, with the bell in it and a finial on top: a halo round a star)
 	var n29_shapes := 0
 	for cs in s28_den.find_children("*", "CollisionShape3D", true, false):
 		if ((cs as CollisionShape3D).position - (load("res://scripts/demon_den.gd").MAIDEN + Vector3(0, 1.15, 0))).length() < 0.01:
 			n29_shapes += 1
 	check(n29_shapes == 1 and s28_den.find_child("MaidenGlow", true, false) is OmniLight3D, "the den has its iron maiden: solid, and lit")
+	# (Ted's second look, Nov 29: no smoke of its own from the chimney, so a map can put any colour there; the
+	# four pillars are drawn by the dressing now, in their own stone, and are still there to hide behind)
+	var n29_pillars := 0
+	for cs in s28_den.find_children("*", "CollisionShape3D", true, false):
+		var n29_cp: Vector3 = (cs as CollisionShape3D).position
+		if is_equal_approx(absf(n29_cp.x), 2.4) and (is_equal_approx(n29_cp.z, -1.6) or is_equal_approx(n29_cp.z, 2.8)) and (cs as CollisionShape3D).shape is BoxShape3D:
+			n29_pillars += 1
+	var n29_modes := []
+	var n29_dress: Mesh = (s28_den.get_node("Dressing") as MeshInstance3D).mesh
+	for n29_i in n29_dress.get_surface_count():
+		n29_modes.append((n29_dress.surface_get_material(n29_i) as ShaderMaterial).get_shader_parameter("mode"))
+	check(s28_den.get_node_or_null("ChimneySmoke") == null and s28_den.get_node_or_null("FireL") != null and n29_pillars == 4
+			and 11 in n29_modes and 12 in n29_modes and 13 in n29_modes,
+			"the den's chimney makes no smoke of its own; its four pillars stand (%d), in their own stone; gums are flesh and old blood is dry" % n29_pillars)
 	s28_den.free()
 	var n29_chapel: Node3D = HollowBuildings.make("chapel", 0)
 	var n29_bell: Node3D = n29_chapel.get_node("Bell")
 	check(HollowBuildings.size("chapel").y > 13.0 and n29_bell.position.y > 10.5 and n29_bell.position.z > 5.5,
-			"the chapel has a bell tower up its front, the bell in it (%.1f m up; the chapel is %.1f m to the top of its cross)" % [n29_bell.position.y, HollowBuildings.size("chapel").y])
+			"the chapel has a bell tower up its front, the bell in it (%.1f m up; the chapel is %.1f m to the top of its finial)" % [n29_bell.position.y, HollowBuildings.size("chapel").y])
+	# (Ted's second look: doors that open outward, a font of running water, hangings, relics hung from the roof)
+	var n29_leaves := 0
+	var n29_font := false
+	for cs in n29_chapel.find_children("*", "CollisionShape3D", true, false):
+		var n29_cq: Vector3 = (cs as CollisionShape3D).position
+		if is_equal_approx(absf(n29_cq.x), 1.1) and n29_cq.z > 6.0:
+			n29_leaves += 1
+		if n29_cq.distance_to(Vector3(-2.85, 0.62, 4.85)) < 0.01:
+			n29_font = true
+	var n29_cm := []
+	var n29_cmesh: Mesh = (n29_chapel.get_node("Mesh") as MeshInstance3D).mesh
+	for n29_j in n29_cmesh.get_surface_count():
+		n29_cm.append((n29_cmesh.surface_get_material(n29_j) as ShaderMaterial).get_shader_parameter("mode"))
+	check(n29_leaves == 2 and n29_font and HollowBuildings.WATER in n29_cm and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.GLOW in n29_cm,
+			"the chapel's two door leaves stand open outside it, solid; it has a font of water by the door, an inlaid sanctuary floor, hangings and things that shine")
 	n29_chapel.free()
 	var N29Vehicles = load("res://scripts/vehicles.gd")
 	var n29_plates := {}
@@ -843,6 +876,11 @@ func _run() -> void:
 	esc_key.physical_keycode = KEY_ESCAPE
 	esc_key.keycode = KEY_ESCAPE
 	esc_key.pressed = true
+	# (Ted, Nov 29: with something selected, the first Esc only lets go of it)
+	ed.select(0)
+	var esc_had: bool = ed.selected == 0
+	ed._key(esc_key)
+	check(esc_had and ed.selected == -1 and not ed.leave_asked(), "Esc with a piece selected lets go of it, and asks nothing")
 	ed._key(esc_key)
 	check(ed.leave_asked() and ed._leave_buttons.get_child_count() >= 3, "Esc in Creative asks whether to leave (save and leave, leave, keep building)")
 	var del_key := InputEventKey.new()

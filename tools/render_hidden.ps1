@@ -25,7 +25,7 @@ $all = @('--path', $proj) + $args
 $p = Start-Process -FilePath $godot -ArgumentList $all -WindowStyle Hidden -PassThru -RedirectStandardOutput $log -RedirectStandardError ($log + '.err')
 if (-not $p.WaitForExit(300000)) { try { $p.Kill() } catch {} ; 'TIMED OUT after 5 minutes' }
 Get-Content $log -ErrorAction SilentlyContinue | Where-Object { $_ -and $_ -notmatch '^Godot Engine|^Vulkan|^OpenGL|^$' } | Select-Object -First 40
-Get-Content ($log + '.err') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'SCRIPT ERROR|Parse Error|   at: .*\.gd' } | Select-Object -First 12
+Get-Content ($log + '.err') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'SCRIPT ERROR|SHADER ERROR|Parse Error|   at: .*\.gd|^E +\d+-> ' } | Select-Object -First 12
 Remove-Item $log, ($log + '.err') -ErrorAction SilentlyContinue
 if ($made) { Remove-Item $cfg -ErrorAction SilentlyContinue }
 try { $mutex.ReleaseMutex() } catch {}

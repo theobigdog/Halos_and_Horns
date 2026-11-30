@@ -186,6 +186,7 @@ var _fx_amount: SpinBox
 var _fx_palette: OptionButton
 var _fx_color2: ColorPickerButton
 var _fx_color3: ColorPickerButton
+var _fx_clear: Array = []      # the × beside each of an effect's three colours: [first, second, third]
 var _last_effect := "sparkles"   # (the next effect placed starts as the kind last chosen)
 var _save_button: Button
 var _inspector: VBoxContainer
@@ -1622,8 +1623,10 @@ func _key(ev: InputEventKey) -> void:
 				if placing != "":
 					placing = ""
 					_say("", 0.0)
+				elif selected >= 0 or not members.is_empty():
+					select(-1)    # (Ted, Nov 29: Esc lets go of what's selected first; a second Esc asks)
 				else:
-					ask_leave()   # (Ted, Nov 28: Esc asks whether to leave; it used to just deselect)
+					ask_leave()   # (Ted, Nov 28: Esc asks whether to leave)
 			_: handled = false
 	if handled:
 		get_viewport().set_input_as_handled()
@@ -3272,6 +3275,7 @@ func _build_ui() -> void:
 	_color_pick.edit_alpha = false
 	_color_pick.color_changed.connect(func(c): set_value(selected, "color", "#" + c.to_html(false)))
 	crow.add_child(_color_pick)
+	_fx_clear.append(_small_button(crow, "×", func(): clear_effect_color(selected, "color")))
 	_inspector.add_child(crow)
 	_rows["color"] = crow
 	var lrow := HBoxContainer.new()
@@ -3373,11 +3377,14 @@ func _build_ui() -> void:
 		var ck: String = pair[1]
 		cp.custom_minimum_size = Vector2(46, 26)
 		cp.edit_alpha = false
-		cp.tooltip_text = "White: not used. A second or third colour only counts once the first (Colour, above) is set."
+		cp.tooltip_text = "Any colour, black and white too. × puts back the effect's own."
 		cp.color_changed.connect(func(c): set_value(selected, ck, "#" + c.to_html(false)))
 		if ck == "color3":
 			_label(fx_line3, "3rd")
 		fx_line3.add_child(cp)
+		_fx_clear.append(_small_button(fx_line3, "×", func(): clear_effect_color(selected, ck)))
+	for xb: Button in _fx_clear:
+		xb.tooltip_text = "Back to the effect's own colour"
 	fx_box.add_child(fx_line3)
 	var fx_line4 := HBoxContainer.new()
 	_label(fx_line4, "Palette")
@@ -3658,6 +3665,26 @@ func _switch_mark() -> String:
 	return "\u2605" if f != null and f.has_char(0x2605) else "*"
 
 
+# One of an effect's colours back to its own.
+func clear_effect_color(i: int, key: String) -> void:
+	if i < 0 or i >= map["pieces"].size() or not _may_edit():
+		return
+	_begin_change("%d:fx-clear-%s" % [i, key])
+	var targets := [i]
+	if i == selected:
+		targets.append_array(members)
+	for m: int in targets:
+		var q := piece(m)
+		if q.is_empty() or q["type"] != "effect":
+			continue
+		q.erase(key)
+		map["pieces"][m] = _cleaned_piece(q)
+		_refresh_piece(m)
+	if i == selected:
+		_sync_inspector()
+	_after_change()
+
+
 # An effect's colours all at once (a ready-made palette, or back to its own): one step to undo.
 func set_effect_colors(i: int, cols: Array) -> void:
 	if i < 0 or i >= map["pieces"].size() or not _may_edit():
@@ -3861,8 +3888,13 @@ func _sync_inspector() -> void:
 		_fx_kind.select(maxi(MapFx.names().find(str(p.get("kind", "sparkles"))), 0))
 		_fx_scale.set_value_no_signal(float(p.get("scale", 1.0)))
 		_fx_amount.set_value_no_signal(float(p.get("amount", 1.0)))
-		_fx_color2.color = Color(str(p.get("color2", "#ffffff")))
-		_fx_color3.color = Color(str(p.get("color3", "#ffffff")))
+		# (a colour not chosen shows the effect's own; its × is lit only when there is one to take away)
+		var fx_k := str(p.get("kind", "sparkles"))
+		_fx_color2.color = Color(str(p["color2"])) if p.has("color2") else MapFx.own_color(fx_k, 1)
+		_fx_color3.color = Color(str(p["color3"])) if p.has("color3") else MapFx.own_color(fx_k, 2)
+		for n in 3:
+			(_fx_clear[n] as Button).disabled = not p.has(["color", "color2", "color3"][n])
+	(_fx_clear[0] as Button).visible = t == "effect"
 	_rows["portal"].visible = t == "portal"
 	if t == "portal":
 		_portal_channel.set_value_no_signal(int(p.get("channel", 1)))
@@ -3884,7 +3916,9 @@ func _sync_inspector() -> void:
 		_color_pick.color = Color(p["color"])
 	elif t == "model" and Models.is_rug(p["model"]):
 		_color_pick.color = Color(0.75, 0.7, 0.65)   # (a rug still in its own colours)
-	elif t in ["model", "ground", "building", "effect"]:
+	elif t == "effect":
+		_color_pick.color = MapFx.own_color(str(p.get("kind", "sparkles")), 0)
+	elif t in ["model", "ground", "building"]:
 		_color_pick.color = Color.WHITE   # (white: as it comes)
 	_rows["state"].visible = t == "prop" and PropLib.PropAnims.has_state(p.get("prop", ""))
 	_rows["prop_flags"].visible = t == "prop"

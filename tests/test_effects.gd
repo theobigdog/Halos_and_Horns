@@ -50,7 +50,7 @@ func _run() -> void:
 	var fx: Array = cleaned["pieces"].filter(func(q): return q["type"] == "effect")
 	check(fx.size() == 2 and fx[0]["kind"] == "fireflies" and fx[0]["scale"] == MapFx.MAX_SIZE and fx[0]["amount"] == MapFx.MIN_AMOUNT and fx[0]["color"] == "#ff0000" and fx[0]["rot"][1] == 90.0,
 			"a map keeps an effect's kind, size, amount, colour and turn, each within its limits (%s)" % [fx[0]])
-	check(fx[1]["kind"] == "sparkles" and not fx[1].has("color") and not fx[1].has("scale"), "...an unknown kind is plain sparkles, and white means its own colours")
+	check(fx[1]["kind"] == "sparkles" and fx[1].get("color", "") == "#ffffff" and not fx[1].has("scale"), "...an unknown kind is plain sparkles, and white is a colour like any other (it used to mean 'its own')")
 	var again: Array = MapData.clean(MapData.from_text(MapData.to_text(cleaned)))["pieces"].filter(func(q): return q["type"] == "effect")
 	check(again == fx, "...and it saves and loads unchanged")
 	var lots := []
@@ -80,9 +80,18 @@ func _run() -> void:
 	var col3: Dictionary = MapData.clean({"pieces": [{"type": "effect", "pos": [0, 0, 0], "kind": "feathers", "color": "#101010", "color2": "#aa0000", "color3": "#00aa00"},
 			{"type": "effect", "pos": [1, 0, 0], "kind": "leaves", "color2": "#aa0000"}, {"type": "effect", "pos": [2, 0, 0], "kind": "notes", "color": "#aa0000", "color2": "#ffffff", "color3": "#00aa00"}]})
 	var fxs: Array = col3["pieces"].filter(func(q): return q["type"] == "effect")
-	check(fxs[0].get("color3", "") == "#00aa00" and not fxs[1].has("color2") and fxs[2].has("color") and not fxs[2].has("color3"),
-			"a map keeps an effect's second and third colours, and only after a first")
-	check(MapFx.colors_of(fxs[0]).size() == 3 and MapFx.colors_of(fxs[1]).is_empty() and MapFx.colors_of(fxs[2]).size() == 1, "...and the effect reads them back")
+	check(fxs[0].get("color3", "") == "#00aa00" and fxs[1].get("color2", "") == "#aa0000" and not fxs[1].has("color") and fxs[2].get("color2", "") == "#ffffff" and fxs[2].has("color3"),
+			"a map keeps each of an effect's three colours on its own, white included (Ted, Nov 29: white meant 'none' and dropped the rest)")
+	check(MapFx.colors_of(fxs[0]).size() == 3 and MapFx.colors_of(fxs[1]) == ["", "#aa0000"] and MapFx.colors_of(fxs[2]).size() == 3 and MapFx.colors_of({"kind": "fire"}).is_empty(), "...and the effect reads them back, by place")
+	var m_black := MapFx.material("fire", ["#000000"])
+	var m_gap := MapFx.material("fire", ["", "#000000"])
+	check((m_black.get_shader_parameter("col_a") as Color).v < 0.01 and (m_black.get_shader_parameter("col_c") as Color).v < 0.01
+			and (m_gap.get_shader_parameter("col_a") as Color).is_equal_approx(MapFx.KINDS["fire"]["a"]) and (m_gap.get_shader_parameter("col_b") as Color).v < 0.01
+			and m_black.get_shader_parameter("additive") == 1.0 and MapFx.material("smoke").get_shader_parameter("additive") == 0.0 and "blend_premul_alpha" in m_black.shader.code,
+			"a black fire is black all through (its heart isn't made white), a colour left out stays the fire's own, and one blend draws both glow and dark")
+	var black_fire: Node3D = MapFx.make({"kind": "fire", "color": "#000000"})
+	check((black_fire.get_node("Glow") as OmniLight3D).light_energy < 0.01, "...and a black fire lights nothing")
+	black_fire.free()
 	var m_own := MapFx.material("sparkles")
 	var m_two := MapFx.material("sparkles", ["#ff0000", "#0000ff"])
 	var m_three := MapFx.material("sparkles", ["#ff0000", "#0000ff", "#00ff00"])
@@ -256,6 +265,18 @@ func _run() -> void:
 		ed.set_effect_colors(a, [])
 		pp = MapData.clean(ed.map)["pieces"].filter(func(q): return q["type"] == "effect")[0]
 		check(not pp.has("color") and not pp.has("color2"), "...and put back in its own colours")
+		# (Ted, Nov 29: white and black are colours; each of the three is set and cleared on its own)
+		ed.set_value(a, "color2", "#000000")
+		ed.set_value(a, "color3", "#ffffff")
+		pp = MapData.clean(ed.map)["pieces"].filter(func(q): return q["type"] == "effect")[0]
+		var fx_k: String = pp["kind"]
+		check(not pp.has("color") and pp.get("color2", "") == "#000000" and pp.get("color3", "") == "#ffffff" and ed._color_pick.color.is_equal_approx(MapFx.own_color(fx_k, 0))
+				and ed._fx_color2.color.is_equal_approx(Color.BLACK) and (ed._fx_clear[0] as Button).disabled and not (ed._fx_clear[1] as Button).disabled,
+				"...a second colour of black and a third of white are kept without a first; the first picker shows the effect's own")
+		ed.clear_effect_color(a, "color2")
+		pp = MapData.clean(ed.map)["pieces"].filter(func(q): return q["type"] == "effect")[0]
+		check(not pp.has("color2") and pp.get("color3", "") == "#ffffff" and ed._fx_color2.color.is_equal_approx(MapFx.own_color(fx_k, 1)), "...and its x puts one colour back to the effect's own, leaving the others")
+		ed.set_effect_colors(a, [])
 		ed.wheel_size(1.25)
 		check(float(ed.map["pieces"][a]["scale"]) == 2.5, "Alt + wheel sizes it")
 		var open_before := 0

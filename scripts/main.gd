@@ -1140,6 +1140,13 @@ static func make_lamp(p: Dictionary, pos: Vector3, show_bulb := true) -> Node3D:
 		l.omni_range = float(p.get("range", 8.0))
 		light = l
 	light.light_color = c
+	# (Ted, Nov 29: a placed light "still looks like orbs", from inside a building and from outside. Two things
+	# drew the lamp itself where there is no lamp: its mirror image, a bright dot in a soft halo, on every
+	# smooth surface near it (glass, window pictures, polished floors), and on High graphics a ball of lit
+	# haze round it, which showed through walls because these lights cast no shadows. A placed light now only
+	# lights what it falls on. A spotlight keeps a faint beam in the haze.)
+	light.light_specular = 0.0
+	light.light_volumetric_fog_energy = 0.2 if p.get("spot", false) else 0.0
 	n.setup(light, not show_bulb and not p.get("always", false), float(p.get("flicker", 0.0)))
 	if not show_bulb:
 		return n

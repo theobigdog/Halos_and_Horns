@@ -328,11 +328,11 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var fx_amount := snappedf(_num(p.get("amount"), MapFx.MIN_AMOUNT, MapFx.MAX_AMOUNT, 1.0), 0.05)
 			if not is_equal_approx(fx_amount, 1.0):
 				c["amount"] = fx_amount
-			# (up to three colours of the mapper's own; white: none. A second or third only counts after a first)
+			# (up to three colours of the mapper's own, each on its own; one left out is the effect's own. Any
+			# colour counts: white used to mean "none", and ended the list)
 			for ck in ["color", "color2", "color3"]:
-				if typeof(p.get(ck)) != TYPE_STRING or _color(p.get(ck), "#ffffff") == "#ffffff":
-					break
-				c[ck] = _color(p.get(ck), "#ffffff")
+				if typeof(p.get(ck)) == TYPE_STRING and Color.html_is_valid(p.get(ck)):
+					c[ck] = _color(p.get(ck), "#ffffff")
 		elif t == "portal":   # (Ted, Nov 28: teleporters. portal.gd says what each of these means)
 			c["radius"] = snappedf(_num(p.get("radius"), 0.5, 4.0, 1.2), 0.05)
 			c["channel"] = int(_num(p.get("channel"), 1.0, 50.0, 1.0))

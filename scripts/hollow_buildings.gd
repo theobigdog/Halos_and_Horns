@@ -85,7 +85,7 @@ const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
 
 # Materials (one mesh surface each).
-enum { PLASTER, BRICK, STONE, PLANKS, ROOF, TRIM, HAY, BOARDS, FLAG, TIMBER, IRON, GOLD, STAINED, ASHLAR, CHECKER, DRESSED, MARBLE, FRONTAL }
+enum { PLASTER, BRICK, STONE, PLANKS, ROOF, TRIM, HAY, BOARDS, FLAG, TIMBER, IRON, GOLD, STAINED, ASHLAR, CHECKER, DRESSED, MARBLE, FRONTAL, WATER, SANCT, TAPESTRY, GLOW }
 
 const SHADER := """
 shader_type spatial;
@@ -174,7 +174,13 @@ void fragment() {
 			// it; the lower edges uneven and chipped, no two slates quite one width or shade, a riven face,
 			// lichen on a few. The light catches the steps (a bump: the roof is still two flat slabs).
 			// Underneath and at its cut ends it is boards (it was slates on the ceiling too).
-			if (up_y < 0.25) {
+			if (abs(up_y) < 0.2) {
+				// a cut end (the verge): one dark barge board, the grain along the slope. (It drew boards in
+				// level rows there, which striped the sloping edge: Ted, Nov 29.)
+				vec3 wgv = wood_grain(vec2(uv.y * 1.3 + abs(uv.x), abs(uv.x) * 0.8 - uv.y * 0.5), 0.5);
+				base = vec3(0.17, 0.1, 0.055) * wgv.x;
+				rough = 0.85;
+			} else if (up_y < 0.25) {
 				float rowb = floor(uv.y / 0.2);
 				float fyb = fract(uv.y / 0.2);
 				float gapb = 1.0 - smoothstep(0.0, 0.05, min(fyb, 1.0 - fyb));
@@ -261,8 +267,9 @@ void fragment() {
 			rough = mix(mix(0.2, 0.55, worn) + 0.1 * n, 0.9, joint);
 			height = -joint * 0.003;
 		} else if (mode == 15) {
-			// dressed stone (the chapel's buttresses, plinth and bell tower): big squared blocks, a smooth
-			// chiselled margin round each, the face between tooled in fine slanting strokes
+			// dressed stone (the chapel's buttresses, plinth and bell tower): big squared blocks, rubbed smooth.
+			// (Ted, Nov 29: every face was tooled in fine slanting strokes, and that was "hard to look at":
+			// lines that close together shimmer as you move. Gone: a soft mottle and a few specks instead.)
 			vec2 cell = vec2(0.86, 0.43);
 			vec2 b = uv / cell;
 			float row = floor(b.y);
@@ -271,14 +278,14 @@ void fragment() {
 			vec2 f = fract(b);
 			float e = min(min(f.x, 1.0 - f.x) * cell.x, min(f.y, 1.0 - f.y) * cell.y);
 			float joint = 1.0 - smoothstep(0.004, 0.011, e);
-			float face = smoothstep(0.03, 0.042, e);
-			float tool = 0.5 + 0.5 * sin((uv.x + uv.y * 1.4) * 150.0 + vn(uv * 6.0) * 5.0);
-			vec3 sc = base * (0.88 + 0.18 * h21(id)) * (0.9 + 0.14 * n);
-			sc *= mix(1.05, 0.9 + 0.12 * tool, face);
-			sc = mix(sc, sc * vec3(0.8, 0.86, 0.78), smoothstep(0.6, 0.9, vn(vec2(uv.x * 1.6, uv.y * 0.5 + 4.0))) * 0.35);
-			base = mix(sc, base * 0.42, joint);
-			height = (1.0 - joint) * 0.006 + face * (0.003 + tool * 0.0014);
-			rough = 0.86;
+			float mott = vn(uv * 2.6 + h21(id) * 9.0) * 0.65 + vn(uv * 9.0) * 0.35;
+			float speck = smoothstep(0.72, 0.9, vn(uv * 60.0)) * smoothstep(0.45, 0.6, vn(uv * 5.0 + 2.0));
+			vec3 sc = base * (0.94 + 0.1 * h21(id)) * (0.93 + 0.1 * mott);
+			sc *= 1.0 - 0.07 * speck;
+			sc *= 0.94 + 0.06 * smoothstep(0.0, 0.05, e);
+			base = mix(sc, base * 0.5, joint);
+			height = (1.0 - joint) * 0.005 + mott * 0.0012 - speck * 0.0008;
+			rough = 0.84;
 		} else if (mode == 16) {
 			// white marble, polished (the altar): soft grey clouds, grey veins and a few fine gold ones
 			vec2 w = uv;
@@ -294,7 +301,7 @@ void fragment() {
 		} else if (mode == 17) {
 			// the altar's frontal (Ted, Nov 29: "something angelic and beautiful"): midnight-blue velvet
 			// sewn with stars, a border of gold braid, and in the middle a pair of white wings spread either
-			// side of a golden cross in a rayed halo. Measured from the chapel's own middle (the altar stands
+			// side of a golden eight-pointed star in a rayed halo. Measured from the chapel's own middle (the altar stands
 			// on it) and from a fixed height: the cloth is only ever hung there.
 			vec2 p = vec2(uv.x, uv.y - 0.96);
 			float ax = abs(p.x);
@@ -338,21 +345,173 @@ void fragment() {
 			g = max(g, max(halo, ray) * (1.0 - win));
 			wsilk = win;
 			g = max(g, wedge);
-			// the cross, flared at its ends, over everything
-			float flare = 0.016 + 0.014 * smoothstep(0.06, 0.13, max(abs(c.x), abs(c.y + 0.02)));
-			float cross = max((1.0 - smoothstep(flare, flare + 0.004, abs(c.x))) * step(abs(c.y + 0.02), 0.13),
-					(1.0 - smoothstep(flare, flare + 0.004, abs(c.y - 0.02))) * step(abs(c.x), 0.09));
-			float rim = max((1.0 - smoothstep(flare + 0.008, flare + 0.012, abs(c.x))) * step(abs(c.y + 0.02), 0.138),
-					(1.0 - smoothstep(flare + 0.008, flare + 0.012, abs(c.y - 0.02))) * step(abs(c.x), 0.098));
+			// an eight-pointed star in the halo, over everything (it was a cross until Ted, Nov 29: "something
+			// cooler and not so religion-specific")
+			float lim = 0.118 * (0.34 + 0.66 * pow(abs(cos(ang * 4.0)), 2.6));
+			float emb = 1.0 - smoothstep(lim - 0.004, lim, r);
+			float rim = 1.0 - smoothstep(lim + 0.007, lim + 0.011, r);
 			wsilk = max(wsilk * (1.0 - rim), 0.0);
-			g = max(g * (1.0 - rim), cross);
-			velvet = mix(velvet, vec3(0.01, 0.015, 0.09), rim * (1.0 - cross));
+			g = max(g * (1.0 - rim), emb);
+			velvet = mix(velvet, vec3(0.01, 0.015, 0.09), rim * (1.0 - emb));
 			base = mix(velvet, silk * (1.0 - 0.35 * smoothstep(0.5, 0.9, wing)), wsilk);
 			base = mix(base, gold, clamp(g, 0.0, 1.0));
 			metal = clamp(g, 0.0, 1.0) * 0.8;
 			rough = mix(mix(0.95, 0.5, wsilk), 0.34, clamp(g, 0.0, 1.0));
 			height = clamp(g, 0.0, 1.0) * 0.0012 + wsilk * 0.0008;
 			emit = gold * clamp(g, 0.0, 1.0) * 0.05;
+		} else if (mode == 18) {
+			// blessed water (the chapel's font): the pool rippling out from where the stream falls into it,
+			// and the stream itself, running down
+			if (up_y > 0.7) {
+				vec2 c = uv - vec2(-2.97, 4.85);
+				float r = length(c);
+				float rip = sin(r * 60.0 - TIME * 5.0) * exp(-r * 4.0) + 0.3 * sin(uv.x * 23.0 + TIME * 1.3) * sin(uv.y * 19.0 - TIME * 1.1);
+				base = mix(vec3(0.1, 0.38, 0.62), vec3(0.7, 0.92, 1.0), clamp(0.45 + 0.4 * rip, 0.0, 1.0));
+				emit = vec3(0.2, 0.5, 0.75) * max(0.3 + 0.25 * rip, 0.05);
+				rough = 0.06;
+				height = rip * 0.0015;
+			} else {
+				float fl = vn(vec2(uv.x * 40.0, uv.y * 7.0 + TIME * 6.0));
+				base = mix(vec3(0.45, 0.78, 1.0), vec3(1.0), fl);
+				emit = base * 0.45;
+				rough = 0.1;
+			}
+		} else if (mode == 19) {
+			// The sanctuary floor (Ted, Nov 29: "much more fancy, and angelic"): white marble inlaid with gold.
+			// Before the altar a halo round an eight-pointed star on a disc of lapis, rays about it, a wing of
+			// pearl and gold spread either side; a double gold line round the floor, a chain of gold lozenges
+			// along the lower step. Measured from the chapel's own middle: it is only ever laid there.
+			vec2 w = uv;
+			float v1 = 1.0 - smoothstep(0.0, 0.07, abs(vn(w * 3.1 + vn(w * 7.0) * 1.3) - 0.5));
+			float v2 = 1.0 - smoothstep(0.0, 0.03, abs(vn(w * 8.0 + 17.0 + vn(w * 19.0) * 0.9) - 0.5));
+			base *= 0.92 + 0.1 * vn(w * 2.0);
+			base = mix(base, base * vec3(0.6, 0.62, 0.7), v1 * 0.5);
+			base = mix(base, base * vec3(0.95, 0.8, 0.5), v2 * 0.35);
+			rough = 0.14 + 0.1 * n;
+			if (up_y > 0.7) {
+				float g = 0.0;
+				float ax = abs(uv.x);
+				vec3 gold = vec3(0.86, 0.6, 0.17) * (0.85 + 0.25 * vn(uv * 40.0));
+				g = max(g, (1.0 - smoothstep(0.012, 0.016, abs(uv.y + 3.14))) * step(ax, 3.02));
+				g = max(g, (1.0 - smoothstep(0.005, 0.008, abs(uv.y + 3.2))) * step(ax, 2.96));
+				g = max(g, (1.0 - smoothstep(0.012, 0.016, abs(ax - 3.01))) * step(uv.y, -3.13));
+				g = max(g, (1.0 - smoothstep(0.005, 0.008, abs(ax - 2.95))) * step(uv.y, -3.2));
+				float lz = abs(fract(uv.x / 0.3) - 0.5) * 0.3 + abs(uv.y + 2.85);
+				g = max(g, (1.0 - smoothstep(0.07, 0.075, lz)) * smoothstep(0.045, 0.05, lz) * step(-3.0, uv.y));
+				vec2 p = vec2(uv.x, -(uv.y + 3.72));
+				float r = length(p);
+				float ang = atan(p.y, p.x);
+				float ring = max(1.0 - smoothstep(0.014, 0.018, abs(r - 0.3)), 1.0 - smoothstep(0.004, 0.007, abs(r - 0.345)));
+				float ray = (1.0 - smoothstep(0.12, 0.26, abs(fract(ang * 16.0 / 6.28318) - 0.5) * 2.0)) * step(0.365, r)
+						* (1.0 - smoothstep(0.4, 0.42 + 0.04 * step(0.5, fract(ang * 8.0 / 6.28318 + 0.25)), r));
+				float lap = 1.0 - smoothstep(0.283, 0.288, r);
+				float lim = 0.25 * (0.34 + 0.66 * pow(abs(cos(ang * 4.0)), 2.6));
+				float emb = 1.0 - smoothstep(lim - 0.005, lim, r);
+				float wing = 9.0;
+				vec2 sp = vec2(ax - 0.5, p.y + 0.02) / 1.6;
+				for (int i = 0; i < 7; i++) {
+					float t = float(i) / 6.0;
+					float fa = mix(1.25, -0.5, t);
+					float fl = mix(0.26, 0.18, t) + 0.13 * sin(t * 3.14159);
+					wing = min(wing, feather(sp, fa, fl, 0.034 + 0.012 * sin(t * 3.14159)));
+				}
+				wing = min(wing, length(sp / vec2(0.09, 0.07)));
+				float win = 1.0 - smoothstep(0.84, 0.9, wing);
+				float wedge = (1.0 - smoothstep(0.96, 1.02, wing)) - win;
+				base = mix(base, vec3(0.03, 0.08, 0.32) * (0.75 + 0.5 * vn(uv * 26.0)), lap);
+				base = mix(base, vec3(0.62, 0.74, 0.92) * (0.85 + 0.25 * vn(uv * 50.0)), win * 0.85);
+				g = max(g, max(max(ring, ray * (1.0 - win)), max(emb, wedge)));
+				g = clamp(g, 0.0, 1.0);
+				base = mix(base, gold, g);
+				metal = g * 0.8;
+				rough = mix(rough, 0.3, g);
+				emit = gold * g * 0.06;
+				height = -g * 0.0006;
+			}
+		} else if (mode == 20) {
+			// Hangings (Ted, Nov 29: "the walls look really barren inside"): woven cloth in folds, a border of
+			// gold braid, stars on the field, and a picture in gold thread and white silk. Three pictures: a
+			// halo over spread wings, a sun in splendour, and (the tall banners behind the altar) a great
+			// feather under a star and over a crescent moon. Which one, and where its middle is, comes from
+			// where it hangs: they are only ever hung in the chapel.
+			float aux = abs(uv.x);
+			bool banner = base.g > base.b * 0.5;   // (the banners are the green ones: a side hanging and a banner overlap in where they hang)
+			vec2 q = banner ? vec2(aux - 2.2, uv.y - 2.7) : vec2(aux - 1.75, uv.y - 2.125);
+			vec2 hs = banner ? vec2(0.45, 1.2) : vec2(0.65, 0.925);
+			float fold = 0.5 + 0.5 * sin(q.x * 21.0 + 0.6 * sin(uv.y * 2.3));
+			vec3 cloth = base * (0.7 + 0.5 * vn(uv * 70.0)) * (0.72 + 0.36 * fold);
+			vec3 gold = vec3(0.86, 0.6, 0.17) * (0.75 + 0.4 * (0.5 + 0.5 * sin((uv.x - uv.y) * 700.0)));
+			vec3 silk = vec3(0.92, 0.91, 0.86) * (0.85 + 0.2 * (0.5 + 0.5 * sin((uv.x + uv.y) * 600.0)));
+			float g = 0.0;
+			float ws = 0.0;
+			vec2 ed = hs - abs(q);
+			float em = min(ed.x, ed.y);
+			float braid = (1.0 - smoothstep(0.012, 0.016, abs(em - 0.05))) + (1.0 - smoothstep(0.003, 0.005, abs(em - 0.085)));
+			g = max(g, braid * (0.7 + 0.3 * step(0.5, fract((q.x + q.y) * 34.0))));
+			vec2 sq = (q + 5.0) / 0.17;
+			vec2 sid = floor(sq);
+			vec2 sf = fract(sq) - 0.5 - (vec2(h21(sid), h21(sid + 7.0)) - 0.5) * 0.5;
+			float star = 1.0 - smoothstep(0.05, 0.09, length(sf) * (1.0 + 0.6 * cos(atan(sf.y, sf.x) * 4.0)));
+			g = max(g, star * step(0.55, h21(sid + 3.0)) * step(0.13, em));
+			if (banner) {
+				float t = (q.y + 0.8) / 1.5;                  // 0 at the quill's end, 1 at the tip
+				float tt = clamp(t, 0.0, 1.0);
+				float x = q.x - 0.05 * sin((q.y + 0.2) * 2.2);
+				float wv = 0.2 * smoothstep(0.1, 0.3, tt) * sqrt(max(0.0, 1.0 - pow(max(0.0, (tt - 0.45) / 0.55), 2.4))) * (x > 0.0 ? 1.0 : 0.72);
+				float barb = q.y - abs(x) * 1.3;
+				float inside = smoothstep(0.0, 0.012, wv + 0.008 * sin(barb * 150.0) - abs(x)) * step(0.0, t) * step(t, 1.0);
+				float shaft = (1.0 - smoothstep(0.006, 0.01 + 0.01 * (1.0 - tt), abs(x))) * step(-0.02, t) * step(t, 0.99);
+				ws = inside * (0.82 + 0.18 * sin(barb * 190.0));
+				g = max(g * (1.0 - inside), shaft);
+				g = max(g, inside * smoothstep(0.78, 1.0, abs(x) / max(wv, 0.001)) * 0.9);
+				vec2 sc2 = q - vec2(0.0, 0.93);
+				float sr = length(sc2) / (0.12 * (0.36 + 0.64 * pow(abs(cos(atan(sc2.y, sc2.x) * 4.0)), 2.6)));
+				g = max(g, 1.0 - smoothstep(0.92, 1.0, sr));
+				vec2 mc = q - vec2(0.0, -0.97);
+				g = max(g, (1.0 - smoothstep(0.1, 0.106, length(mc))) * smoothstep(0.086, 0.092, length(mc - vec2(0.045, 0.03))));
+			} else if (uv.x > 0.0) {
+				vec2 c = (q - vec2(0.0, 0.06)) / 1.2;
+				float r = length(c);
+				float ang = atan(c.y, c.x);
+				float halo = 1.0 - smoothstep(0.009, 0.013, abs(r - 0.15));
+				float ray = (1.0 - smoothstep(0.1, 0.22, abs(fract(ang * 24.0 / 6.28318) - 0.5) * 2.0)) * step(0.17, r)
+						* (1.0 - smoothstep(0.2, 0.25 + 0.035 * step(0.5, fract(ang * 12.0 / 6.28318 + 0.25)), r));
+				float wing = 9.0;
+				vec2 sp = vec2(abs(c.x) - 0.07, c.y + 0.02);
+				for (int i = 0; i < 7; i++) {
+					float t = float(i) / 6.0;
+					float fa = mix(1.25, -0.5, t);
+					float fl = mix(0.26, 0.18, t) + 0.13 * sin(t * 3.14159);
+					wing = min(wing, feather(sp, fa, fl, 0.034 + 0.012 * sin(t * 3.14159)));
+				}
+				wing = min(wing, length(sp / vec2(0.09, 0.07)));
+				float win = 1.0 - smoothstep(0.86, 0.94, wing);
+				float wedge = (1.0 - smoothstep(0.94, 1.02, wing)) - win;
+				float lim = 0.118 * (0.34 + 0.66 * pow(abs(cos(ang * 4.0)), 2.6));
+				float emb = 1.0 - smoothstep(lim - 0.004, lim, r);
+				g = max(g * (1.0 - win), max(halo, ray) * (1.0 - win));
+				ws = win * (1.0 - 0.35 * smoothstep(0.5, 0.9, wing)) * (1.0 - emb);
+				g = max(g, max(wedge, emb));
+			} else {
+				vec2 c = q - vec2(0.0, 0.06);
+				float r = length(c);
+				float ang = atan(c.y, c.x);
+				float disc = 1.0 - smoothstep(0.15, 0.156, r);
+				float band = (1.0 - smoothstep(0.012, 0.016, abs(r - 0.09))) * 0.9;
+				float ring2 = 1.0 - smoothstep(0.008, 0.012, abs(r - 0.195));
+				float longr = step(0.5, fract(ang * 8.0 / 6.28318));
+				float reach = mix(0.36, 0.52, longr);
+				float ray = step(abs(fract(ang * 16.0 / 6.28318) - 0.5) * 2.0, 0.6 * (1.0 - (r - 0.215) / (reach - 0.215))) * step(0.215, r) * step(r, reach);
+				ws = band;
+				g = max(g * (1.0 - disc), max(max(disc * (1.0 - band), ring2), ray));
+			}
+			g = clamp(g, 0.0, 1.0);
+			base = mix(cloth, silk, clamp(ws, 0.0, 1.0));
+			base = mix(base, gold, g);
+			metal = g * 0.8;
+			rough = mix(mix(0.95, 0.5, clamp(ws, 0.0, 1.0)), 0.34, g);
+			height = g * 0.0012 + ws * 0.0008 + fold * 0.003;
+			emit = gold * g * 0.05;
 		} else if (mode == 9) {
 			// old timber (the ruin's beams, Ted, Nov 26): the shared grain, aged (uv.x runs along the grain,
 			// and each beam's uv starts at its own offset: Bld.grain_off)
@@ -391,6 +550,10 @@ void fragment() {
 			sh = 0.95 + 0.08 * n;
 			rough = 0.7;
 		}
+	}
+	if (mode == 21) {   // something that shines of itself: a candle's flame, a relic's star (it breathes)
+		rough = 0.3;
+		emit = base * (2.0 + 0.4 * sin(TIME * 1.7 + uv.y * 3.0));
 	}
 	if (mode == 11) {   // polished gold (not a full mirror: under a plain sky that went black; and a little of
 		metal = 0.55;   // its own light, so gilding reads as gold indoors)
@@ -1581,6 +1744,70 @@ static func _rose(b: Bld, c: Vector3, r: float) -> void:
 		b.tri(STAINED, c, c + Vector3(cos(a0), sin(a0), 0) * r, c + Vector3(cos(a1), sin(a1), 0) * r, Vector3.BACK, glass)
 
 
+# A ring of `n` straight pieces round `c` in the plane of u and v (unit, square to each other), looks only: its
+# middle line `r` out, each piece `rad_th` thick across the ring and `depth` through it. a0..a1: part of a ring.
+static func _ring(b: Bld, m: int, c: Vector3, u: Vector3, v: Vector3, r: float, rad_th: float, depth: float, n: int, col: Color, a0 := 0.0, a1 := TAU) -> void:
+	var through := u.cross(v).normalized()
+	for i in n:
+		var a := a0 + (a1 - a0) * (i + 0.5) / n
+		var radial := u * cos(a) + v * sin(a)
+		var tang := v * cos(a) - u * sin(a)
+		# (as long as the ring's outside needs; every other piece a hair deeper, so no two share a face's plane)
+		var seg := (a1 - a0) * (r + rad_th * 0.5) / n + 0.004
+		b.box(m, c + radial * r, Vector3(seg, rad_th, depth + 0.014 * (i % 2)), col, false, Basis(tang, radial, through))
+
+
+# A square rod from a to c (looks only).
+static func _rod(b: Bld, m: int, a: Vector3, c: Vector3, th: float, col: Color) -> void:
+	var dir := (c - a).normalized()
+	var x := Vector3.UP.cross(dir)
+	if x.length() < 0.01:
+		x = Vector3.RIGHT
+	x = x.normalized()
+	b.box(m, (a + c) * 0.5, Vector3(th, th, a.distance_to(c)), col, false, Basis(x, dir.cross(x), dir))
+
+
+# Three cubes turned through each other: an eight-pointed lump that reads as a star or a cut gem from any side.
+static func _gem(b: Bld, m: int, c: Vector3, size: float, col: Color) -> void:
+	for turn: Basis in [Basis(Vector3.UP, PI * 0.25), Basis(Vector3.RIGHT, PI * 0.25), Basis(Vector3.BACK, PI * 0.25)]:
+		b.box(m, c, Vector3.ONE * size, col, false, turn)
+
+
+# Real courses of slate on a gable roof made by Bld.gable_roof with the same numbers (ridge along z): each course
+# a long thin slab lying on the roof with its lower edge lifted, so the roof steps down like lapped slates from
+# any side and its edge is a saw's (Ted, Nov 29: seen from the end, the roof was a flat sheet with slates drawn
+# on it, "weird, unnatural"). Looks only; a course is as deep as one row of the slates the shader draws on it.
+static func _slate_courses(b: Bld, w: float, d: float, h: float, pitch: float, oh: float, th: float, col: Color) -> void:
+	var half := w * 0.5
+	var sl := sqrt(1.0 + pitch * pitch)
+	var total := (half + oh) * sl
+	var lip := 0.035
+	var row := 0.3
+	var tilt := atan(lip / row)
+	var thick := 0.05
+	for sg: float in [-1.0, 1.0]:
+		var dir := Vector3(-sg, pitch, 0.0) / sl          # up the slope
+		var nrm := Vector3(sg * pitch, 1.0, 0.0) / sl     # out of the roof
+		var along := dir * cos(tilt) - nrm * sin(tilt)
+		var up := nrm * cos(tilt) + dir * sin(tilt)
+		var e := Vector3(sg * (half + oh), h - oh * pitch, 0.0) + nrm * th   # the top of the eave's edge
+		var ca := dir.dot(along)
+		var base := (e + nrm * lip).dot(along)
+		var s0 := (row * ceilf((base - 0.018) / row) + 0.018 - base) / ca
+		var starts := [-0.03]
+		var sk := s0
+		while sk < total - 0.03:
+			starts.append(sk)
+			sk += row / ca
+		for k in starts.size():
+			var s: float = starts[k]
+			if k == 0 and s0 < 0.06:
+				continue
+			var reach: float = (s0 + 0.08) if k == 0 else minf(row / ca + 0.06, total - s + 0.02)
+			var low: Vector3 = e + dir * s + nrm * lip
+			b.box(ROOF, low + along * reach * 0.5 - up * thick * 0.5, Vector3(d + 2.0 * oh + 0.02 + 0.016 * (k % 2), thick, reach), col, false, Basis(Vector3.BACK, up, along))
+
+
 static func _chapel(b: Bld, look: int) -> void:
 	var w := 7.0
 	var d := 12.0
@@ -1592,9 +1819,11 @@ static func _chapel(b: Bld, look: int) -> void:
 	# (Ted, Nov 29: "all the bricks are kinda the same". Every part has its own stone now: coursed limestone
 	# walls, a marble floor laid on the diagonal, big dressed blocks for the buttresses and the tower, a dark
 	# moulded plinth for a baseboard, plain flags on the dais, white marble for the altar.)
-	var dressed := wall.lightened(0.14)
-	var plinth := wall.darkened(0.32)
+	var dressed := wall.lightened(0.5)    # (Ted's second look: "a little more white")
+	var plinth := wall.darkened(0.2)
 	var marble := _c("#f1ede4")
+	var gold := _c("#e8c050")
+	var light := _c("#fff0b8")
 	var ops := {
 		"front": [_op(0.0, 2.0, FLOOR, 3.4, "arch")],
 		"back": [_op(0.0, 1.2, 1.6, 3.6, "arch")],
@@ -1607,6 +1836,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	b.shell(TRIM, w + 0.08, d + 0.08, 0.51, 0.58, ops, plinth.lightened(0.2), trim, null, false, T + 0.08, false)   # (its moulded top)
 	_floor(b, w, d, CHECKER, _c("#e6dfd0"))
 	var ridge := b.gable_roof(ROOF, w, d, h, 1.15, 0.35, 0.22, roof, roof.darkened(0.3), true)
+	_slate_courses(b, w, d, h, 1.15, 0.35, 0.22, roof)
 	for sz in [-1.0, 1.0]:
 		b.gable(ASHLAR, true, sz * (d * 0.5 - T), sz * d * 0.5, w * 0.5, h, ridge, wall)
 	# round window on the front gable (trim ring, visual)
@@ -1624,13 +1854,25 @@ static func _chapel(b: Bld, look: int) -> void:
 				_broken_window(b, axis, c, op, wall)
 			else:
 				_glass_arch(b, axis, c, op)
-	# buttresses: two stages, a sloped weathering stone on each
+	# Buttresses (Ted's second look: they "aren't actually solid with the building, and wouldn't actually support
+	# shit"): each one grows out of the wall's own plinth on a wide foot, steps back twice on its way up to the
+	# eaves under a sloped weathering stone, and is bonded into the wall: long stones on alternate sides run
+	# out of it into the wall's face, as a mason ties a pier in.
 	for sx in [-1.0, 1.0]:
 		for z in [-5.2, -1.75, 1.75, 5.2]:
-			b.ab(DRESSED, Vector3(sx * w * 0.5 - 0.3, 0.0, z - 0.3), Vector3(sx * w * 0.5 + sx * 0.45, 2.6, z + 0.3), dressed)
-			b.ab(DRESSED, Vector3(sx * w * 0.5 - 0.3, 2.6, z - 0.3), Vector3(sx * w * 0.5 + sx * 0.25, 3.4, z + 0.3), dressed)
-			b.box(TRIM, Vector3(sx * (w * 0.5 + 0.35), 2.63, z), Vector3(0.3, 0.07, 0.68), trim, false, Basis(Vector3(0, 0, 1), -sx * 0.55))
-			b.box(TRIM, Vector3(sx * (w * 0.5 + 0.12), 3.46, z), Vector3(0.36, 0.07, 0.68), trim, false, Basis(Vector3(0, 0, 1), -sx * 0.6))
+			var x0: float = sx * (w * 0.5 - 0.2)   # (inside the wall's thickness: at 0.3 it came 5 cm through into the room)
+			b.ab(DRESSED, Vector3(x0, 0.0, z - 0.38), Vector3(sx * (w * 0.5 + 0.66), 0.56, z + 0.38), plinth)
+			b.ab(TRIM, Vector3(sx * w * 0.5, 0.56, z - 0.35), Vector3(sx * (w * 0.5 + 0.62), 0.63, z + 0.35), plinth.lightened(0.2), false)
+			b.ab(DRESSED, Vector3(x0, 0.56, z - 0.3), Vector3(sx * (w * 0.5 + 0.55), 2.3, z + 0.3), dressed)
+			b.ab(DRESSED, Vector3(x0, 2.3, z - 0.3), Vector3(sx * (w * 0.5 + 0.36), 3.3, z + 0.3), dressed)
+			b.ab(DRESSED, Vector3(x0, 3.3, z - 0.3), Vector3(sx * (w * 0.5 + 0.2), 3.95, z + 0.3), dressed)
+			b.box(TRIM, Vector3(sx * (w * 0.5 + 0.46), 2.36, z), Vector3(0.3, 0.07, 0.68), trim, false, Basis(Vector3(0, 0, 1), -sx * 0.6))
+			b.box(TRIM, Vector3(sx * (w * 0.5 + 0.29), 3.36, z), Vector3(0.28, 0.07, 0.68), trim, false, Basis(Vector3(0, 0, 1), -sx * 0.6))
+			b.box(TRIM, Vector3(sx * (w * 0.5 + 0.1), 4.01, z), Vector3(0.34, 0.07, 0.68), trim, false, Basis(Vector3(0, 0, 1), -sx * 0.6))
+			for i in 6:
+				var by0 := 0.75 + 0.52 * i
+				var bs := 1.0 if i % 2 == 0 else -1.0
+				b.ab(DRESSED, Vector3(sx * (w * 0.5 - 0.01), by0, z + bs * 0.3), Vector3(sx * (w * 0.5 + 0.04), by0 + 0.3, z + bs * 0.62), dressed, false)
 	# ---- the bell tower (Ted, Nov 29: the cote "looks out of place... beef that up a little, while keeping it
 	# looking natural and supported"). It was two thin piers and a lintel standing on the ridge. Now it is the
 	# top of a tower that starts at the ground: two pilasters up the front either side of the door, corbelled
@@ -1640,7 +1882,9 @@ static func _chapel(b: Bld, look: int) -> void:
 	var tz1 := d * 0.5 + 0.4     # ...and its front, proud of the wall
 	var bz := (tz0 + tz1) * 0.5
 	var tw := 1.6                # half its width
-	var stage := ridge - 0.2     # the belfry's floor
+	# (the belfry's floor: over the roof's ridge and its cap now. It was under them, and the roof's peak came
+	# up through the floor into the belfry: Ted, Nov 29)
+	var stage := ridge + 0.5
 	for sx in [-1.0, 1.0]:
 		b.ab(DRESSED, Vector3(sx * 1.2, 0.0, d * 0.5 - 0.02), Vector3(sx * (tw - 0.02), 2.9, tz1 + 0.14), dressed)
 		b.ab(DRESSED, Vector3(sx * 1.2, 2.9, d * 0.5 - 0.02), Vector3(sx * (tw - 0.02), 6.78, tz1 - 0.02), dressed)
@@ -1671,14 +1915,54 @@ static func _chapel(b: Bld, look: int) -> void:
 				Basis(Vector3(0, 0, 1), -sx * tslope))
 	b.ab(TRIM, Vector3(-0.13, tridge + 0.02, tz0 - 0.2), Vector3(0.13, tridge + 0.17, tz1 + 0.2), roof.darkened(0.3), false)
 	b.ab(TRIM, Vector3(-0.16, tridge + 0.17, bz - 0.16), Vector3(0.16, tridge + 0.3, bz + 0.16), trim, false)
-	b.ab(GOLD, Vector3(-0.05, tridge + 0.3, bz - 0.05), Vector3(0.05, tridge + 1.35, bz + 0.05), _c("#e8c050"), false)
-	b.ab(GOLD, Vector3(-0.32, tridge + 0.92, bz - 0.045), Vector3(0.32, tridge + 1.02, bz + 0.045), _c("#e8c050"), false)
-	# doors: two open wooden leaves just inside, against the wall
+	# the finial: a golden halo round an eight-pointed star, on a spike (a cross until Ted, Nov 29: "something
+	# cooler and not so religion-specific. Same thing for the roof!")
+	b.ab(GOLD, Vector3(-0.045, tridge + 0.3, bz - 0.045), Vector3(0.045, tridge + 0.78, bz + 0.045), gold, false)
+	_ring(b, GOLD, Vector3(0.0, tridge + 1.1, bz), Vector3.RIGHT, Vector3.UP, 0.33, 0.055, 0.055, 14, gold)
+	_gem(b, GOLD, Vector3(0.0, tridge + 1.1, bz), 0.2, gold)
+	# The doorway. Inside the arch a ring of stones lines it, on an impost block at either jamb: the wall above a
+	# round-headed opening is cut in steps, and the steps showed inside the frame (Ted, Nov 29: "clipping from
+	# the brick walls above the doorway, into the archway").
+	var spring := 3.4 - 1.0
+	var zc := d * 0.5 - T * 0.5
+	_ring(b, TRIM, Vector3(0.0, spring, zc), Vector3.RIGHT, Vector3.UP, 0.915, 0.21, T + 0.07, 11, trim.darkened(0.05), 0.0, PI)
 	for sx in [-1.0, 1.0]:
-		b.ab(BOARDS, Vector3(sx * 1.05, FLOOR, d * 0.5 - T - 1.0), Vector3(sx * 1.13, 2.45, d * 0.5 - T), wood)
-	# the dais
+		b.ab(TRIM, Vector3(sx * 0.79, spring - 0.16, zc - T * 0.5 - 0.07), Vector3(sx * 1.03, spring - 0.012, zc + T * 0.5 + 0.07), trim, false)
+	# The doors (Ted, Nov 29: they "would open outward, not inward, they need fancy hinges and handles, and they
+	# need to be rounded at the top"): two leaves of upright boards standing open in the porch, each cut to its
+	# half of the arch, three iron strap hinges ending in a split curl, and a gilt ring to pull it by.
+	var iron := _c("#26262b")
+	for sx in [-1.0, 1.0]:
+		var lx: float = sx * 1.1
+		var z0 := d * 0.5 + 0.03
+		for k in 6:
+			var u0 := 0.97 * k / 6.0
+			var u1 := 0.97 * (k + 1) / 6.0
+			var um := (u0 + u1) * 0.5
+			var ltop := spring + sqrt(maxf(0.0, 0.97 * 0.97 - pow(0.97 - um, 2.0)))
+			var th2 := 0.03 + 0.002 * (k % 2)
+			b.ab(BOARDS, Vector3(lx - th2, 0.14, z0 + u0), Vector3(lx + th2, ltop, z0 + u1), wood.lightened(0.05 * (k % 2)), false, Vector3.ZERO)
+		b.cbox(Vector3(lx, 1.3, z0 + 0.485), Vector3(0.07, 2.4, 0.97))
+		var face: float = lx - sx * 0.032   # (the side that shows: toward the middle of the porch)
+		for by1 in [0.42, 1.92]:
+			b.ab(BOARDS, Vector3(face, by1, z0 + 0.04), Vector3(face - sx * 0.022, by1 + 0.11, z0 + 0.93), wood.darkened(0.18), false)
+		for hy in [0.78, 1.5, 2.22]:
+			# (no two of these pieces have a face within 6 mm of another's: nearer than that they flicker)
+			b.ab(IRON, Vector3(face, hy - 0.03, z0 - 0.02), Vector3(face - sx * 0.044, hy + 0.03, z0 + 0.58), iron, false)
+			b.box(IRON, Vector3(face - sx * 0.03, hy, z0 + 0.0), Vector3(0.052, 0.11, 0.07), iron, false)
+			for cs in [-1.0, 1.0]:
+				b.box(IRON, Vector3(face - sx * 0.021, hy + cs * 0.055, z0 + 0.655), Vector3(0.026, 0.036, 0.19), iron, false, Basis(Vector3.RIGHT, -cs * 0.55))
+				b.box(IRON, Vector3(face - sx * 0.02, hy + cs * 0.118, z0 + 0.71), Vector3(0.012, 0.036, 0.09), iron, false, Basis(Vector3.RIGHT, cs * 0.7))
+		b.box(GOLD, Vector3(face - sx * 0.012, 1.2, z0 + 0.8), Vector3(0.02, 0.12, 0.12), gold, false, Basis(Vector3.RIGHT, PI * 0.25))
+		_ring(b, GOLD, Vector3(face - sx * 0.04, 1.12, z0 + 0.8), Vector3.BACK, Vector3.UP, 0.075, 0.018, 0.018, 10, gold)
+	# The sanctuary (Ted, Nov 29: the raised floor "stands out as kinda shitty, and it's in the highlight area"):
+	# two steps of white marble edged in gold, the upper one inlaid (SANCT draws it: a halo and star on lapis,
+	# wings either side, gold lines round it).
 	var dy := FLOOR + 0.18
-	b.ab(FLAG, Vector3(-w * 0.5 + T, FLOOR, -d * 0.5 + T), Vector3(w * 0.5 - T, dy, -3.6), wall.lightened(0.15))
+	b.ab(SANCT, Vector3(-w * 0.5 + T, FLOOR, -d * 0.5 + T), Vector3(w * 0.5 - T, FLOOR + 0.09, -2.7), marble)
+	b.ab(SANCT, Vector3(-w * 0.5 + T, FLOOR + 0.09, -d * 0.5 + T), Vector3(w * 0.5 - T, dy, -3.0), marble)
+	b.ab(GOLD, Vector3(-w * 0.5 + T + 0.05, FLOOR + 0.06, -2.71), Vector3(w * 0.5 - T - 0.05, FLOOR + 0.09, -2.69), gold, false)
+	b.ab(GOLD, Vector3(-w * 0.5 + T + 0.05, dy - 0.03, -3.01), Vector3(w * 0.5 - T - 0.05, dy, -2.99), gold, false)
 	# the altar: a stepped base, a panelled body, a moulding, and the mensa: a slab of white marble, veined,
 	# a gold line let into it all round (Ted, Nov 29: "I like it being white, but a little texture")
 	b.ab(DRESSED, Vector3(-1.02, dy, -5.0), Vector3(1.02, dy + 0.12, -4.2), dressed, false)
@@ -1690,7 +1974,6 @@ static func _chapel(b: Bld, look: int) -> void:
 	b.ab(MARBLE, Vector3(-0.96, dy + 0.9, -4.98), Vector3(0.96, dy + 0.96, -4.22), marble.darkened(0.08), false)
 	b.ab(MARBLE, Vector3(-1.05, dy + 0.96, -5.03), Vector3(1.05, dy + 1.03, -4.17), marble)
 	var top := dy + 1.03
-	var gold := _c("#e8c050")
 	for sz in [-1.0, 1.0]:
 		b.ab(GOLD, Vector3(-0.97, top - 0.004, -4.6 + sz * 0.35 - 0.012), Vector3(0.97, top + 0.004, -4.6 + sz * 0.35 + 0.012), gold, false, Vector3.ZERO)
 	for sx in [-1.0, 1.0]:
@@ -1713,6 +1996,12 @@ static func _chapel(b: Bld, look: int) -> void:
 	for k in 3:
 		var tx := -0.48 + 0.48 * k
 		b.box(GOLD, Vector3(tx, hem - 0.2, fz - 0.003), Vector3(0.03, 0.09, 0.03), gold, false)
+	# The relic on the altar: a golden halo on a stand, and in it a star that shines.
+	var rz := -4.62
+	b.ab(GOLD, Vector3(-0.09, ry, rz - 0.09), Vector3(0.09, ry + 0.03, rz + 0.09), gold, false)
+	b.ab(GOLD, Vector3(-0.02, ry + 0.03, rz - 0.03), Vector3(0.02, ry + 0.2, rz + 0.03), gold, false)
+	_ring(b, GOLD, Vector3(0.0, ry + 0.39, rz), Vector3.RIGHT, Vector3.UP, 0.19, 0.03, 0.03, 12, gold)
+	_gem(b, GLOW, Vector3(0.0, ry + 0.39, rz), 0.13, light)
 	# pews
 	for z in [2.6, 1.3, 0.0, -1.3]:
 		for sx in [-1.0, 1.0]:
@@ -1727,13 +2016,76 @@ static func _chapel(b: Bld, look: int) -> void:
 	# king post up to the ridge, a rafter under each slope and a strut from the post's foot to each rafter.
 	var hx := w * 0.5 - T
 	var drop := 0.2 * sqrt(1.0 + 1.15 * 1.15)
+	# (Ted's second look: the rafters and braces "don't actually connect to the walls". A wall plate runs along
+	# the top of each side wall now and every rafter's foot is let into it; under each tie beam a wall post
+	# stands on a three-stepped corbel, and the brace springs from the post. A ridge beam ties the king posts.)
+	for sx in [-1.0, 1.0]:
+		_timber(b, Vector3(sx * (hx + 0.03), h - 0.01, -d * 0.5 + T + 0.01), Vector3(sx * (hx - 0.17), h + 0.15, d * 0.5 - T - 0.01), wood.darkened(0.1))
+	_timber(b, Vector3(-0.07, ridge - 0.64, -4.72), Vector3(0.07, ridge - 0.48, 4.72), wood.darkened(0.05))
 	for z in [-4.6, -1.75, 1.75, 4.6]:
 		b.ab(TIMBER, Vector3(-hx, h - 0.25, z - 0.12), Vector3(hx, h - 0.02, z + 0.12), wood, false)
 		_timber(b, Vector3(-0.08, h - 0.016, z - 0.08), Vector3(0.08, ridge - 0.34, z + 0.08), wood)
 		for sx in [-1.0, 1.0]:
 			_knee(b, Vector3(sx * hx, h - 0.254, z), Vector3(-sx, 0, 0), wood, trim)
+			_timber(b, Vector3(sx * (hx + 0.015), h - 0.254 - 0.6, z - 0.066), Vector3(sx * (hx - 0.12), h - 0.25, z + 0.066), wood.darkened(0.06))
+			b.ab(TRIM, Vector3(sx * hx, h - 0.254 - 1.02, z - 0.09), Vector3(sx * (hx - 0.09), h - 0.254 - 0.9, z + 0.09), trim.darkened(0.14), false)
 			_beam(b, Vector3(sx * (hx - 0.02), ridge - 1.15 * (hx - 0.02) - drop, z), Vector3(sx * 0.02, ridge - 1.15 * 0.02 - drop, z), wood, Vector2(0.14 if sx > 0.0 else 0.132, 0.15))   # (the pair cross at the ridge: not one width)
 			_beam(b, Vector3(sx * 0.07, h + 0.12, z), Vector3(sx * 1.55, ridge - 1.15 * 1.55 - drop - 0.02, z), wood, Vector2(0.1 if sx > 0.0 else 0.092, 0.11))
+	# ---- hung from the ridge beam (Ted, Nov 29: "an actual holy relic or two, suspended from the roof") ----
+	# Over the nave, a great golden halo: a ring of eight candles on four stays.
+	var hy2 := 3.7
+	var hub := Vector3(0.0, hy2 + 0.95, 0.0)
+	_rod(b, GOLD, Vector3(0.0, ridge - 0.64, 0.0), hub, 0.03, gold.darkened(0.2))
+	b.box(GOLD, hub, Vector3(0.12, 0.12, 0.12), gold, false, Basis(Vector3.UP, 0.6))
+	_ring(b, GOLD, Vector3(0.0, hy2, 0.0), Vector3.RIGHT, Vector3.BACK, 0.8, 0.07, 0.07, 16, gold)
+	for i in 4:
+		var sa := TAU * (i + 0.5) / 4.0
+		_rod(b, GOLD, Vector3(cos(sa) * 0.8, hy2 + 0.03, sin(sa) * 0.8), hub, 0.022, gold.darkened(0.2))
+	for i in 8:
+		var ca2 := TAU * i / 8.0 + 0.2
+		var cp := Vector3(cos(ca2) * 0.8, hy2 + 0.035, sin(ca2) * 0.8)
+		b.ab(TRIM, cp + Vector3(-0.03, 0.0, -0.03), cp + Vector3(0.03, 0.2, 0.03), _c("#f2ead8"), false)
+		b.box(GLOW, cp + Vector3(0.0, 0.25, 0.0), Vector3(0.04, 0.085, 0.04), light, false, Basis(Vector3.UP, 0.78))
+	# Before the altar, the Star: a star of light in a cage of two golden halos.
+	var star_at := Vector3(0.0, 4.55, -3.2)
+	_rod(b, GOLD, Vector3(0.0, ridge - 0.64, -3.2), star_at + Vector3(0.0, 0.42, 0.0), 0.03, gold.darkened(0.2))
+	_ring(b, GOLD, star_at, Vector3.RIGHT, Vector3.UP, 0.4, 0.035, 0.035, 14, gold)
+	_ring(b, GOLD, star_at, Vector3.BACK, Vector3.UP, 0.4, 0.052, 0.03, 14, gold.lightened(0.08))
+	_gem(b, GLOW, star_at, 0.3, light)
+	# ---- hangings (Ted, Nov 29: "the walls look really barren inside... paintings or tapestries") ----
+	# One in each bay of the side walls, under the corbel, and a tall banner either side of the east window.
+	var cloths := [_c("#1c2c78"), _c("#4a1c66")]
+	for sx in [-1.0, 1.0]:
+		for z in [-1.75, 1.75]:
+			var tx2: float = sx * (hx - 0.035)
+			var tn := Vector3(-sx, 0, 0)
+			var tcol: Color = cloths[0] if sx * z > 0.0 else cloths[1]
+			b.quad(TAPESTRY, Vector3(tx2, 3.05, z - 0.65), Vector3(tx2, 3.05, z + 0.65), Vector3(tx2, 1.2, z + 0.65), Vector3(tx2, 1.2, z - 0.65), tn, tcol)
+			b.ab(GOLD, Vector3(sx * (hx - 0.02), 3.04, z - 0.74), Vector3(sx * (hx - 0.07), 3.09, z + 0.74), gold, false)
+			b.ab(GOLD, Vector3(sx * (hx - 0.025), 1.14, z - 0.65), Vector3(sx * (hx - 0.045), 1.2, z + 0.65), gold.darkened(0.1), false)
+	var zb := -d * 0.5 + T + 0.035
+	for sx in [-1.0, 1.0]:
+		var cx: float = sx * 2.2
+		b.quad(TAPESTRY, Vector3(cx - 0.45, 3.9, zb), Vector3(cx + 0.45, 3.9, zb), Vector3(cx + 0.45, 1.5, zb), Vector3(cx - 0.45, 1.5, zb), Vector3.BACK, _c("#0e4a4e"))
+		b.ab(GOLD, Vector3(cx - 0.54, 3.89, zb - 0.015), Vector3(cx + 0.54, 3.94, zb + 0.035), gold, false)
+		b.ab(GOLD, Vector3(cx - 0.45, 1.44, zb - 0.01), Vector3(cx + 0.45, 1.5, zb + 0.01), gold.darkened(0.1), false)
+	# ---- the font (Ted, Nov 29: "a basin of blessed water, maybe flowing") ----
+	# By the door on the left: water runs from a golden spout under a halo on a marble slab into a marble basin.
+	var fx := -hx
+	var wz := 4.85
+	var water := _c("#7fd0ff")
+	b.ab(MARBLE, Vector3(fx, FLOOR, wz - 0.5), Vector3(fx + 0.07, 2.3, wz + 0.5), marble.darkened(0.08), false)
+	_ring(b, GOLD, Vector3(fx + 0.09, 1.95, wz), Vector3.BACK, Vector3.UP, 0.17, 0.03, 0.03, 12, gold)
+	b.ab(GOLD, Vector3(fx + 0.07, 1.5, wz - 0.045), Vector3(fx + 0.3, 1.58, wz + 0.045), gold, false)
+	b.ab(WATER, Vector3(fx + 0.255, 1.03, wz - 0.03), Vector3(fx + 0.295, 1.5, wz + 0.03), water, false, Vector3.ZERO)
+	b.ab(MARBLE, Vector3(fx + 0.08, 0.86, wz - 0.41), Vector3(fx + 0.7, 0.94, wz + 0.41), marble, false)
+	b.ab(MARBLE, Vector3(fx + 0.07, 0.94, wz - 0.42), Vector3(fx + 0.72, 1.08, wz - 0.35), marble, false)
+	b.ab(MARBLE, Vector3(fx + 0.07, 0.94, wz + 0.35), Vector3(fx + 0.72, 1.08, wz + 0.42), marble, false)
+	b.ab(MARBLE, Vector3(fx + 0.65, 0.94, wz - 0.34), Vector3(fx + 0.71, 1.07, wz + 0.34), marble, false)
+	b.quad(WATER, Vector3(fx + 0.07, 1.03, wz - 0.35), Vector3(fx + 0.65, 1.03, wz - 0.35), Vector3(fx + 0.65, 1.03, wz + 0.35), Vector3(fx + 0.07, 1.03, wz + 0.35), Vector3.UP, water)
+	b.ab(MARBLE, Vector3(fx + 0.22, FLOOR + 0.1, wz - 0.17), Vector3(fx + 0.56, 0.86, wz + 0.17), marble.darkened(0.1), false)
+	b.ab(DRESSED, Vector3(fx + 0.1, FLOOR, wz - 0.3), Vector3(fx + 0.68, FLOOR + 0.1, wz + 0.3), dressed, false)
+	b.cbox(Vector3(fx + 0.4, 0.62, wz), Vector3(0.66, 0.94, 0.84))
 	_step(b, 0.0, tz1 + 0.14, 2.6, wall.darkened(0.1))
 	b.ab(STONE, Vector3(-1.2, 0.0, d * 0.5), Vector3(1.2, 0.1, tz1 + 0.14), wall.darkened(0.1))   # (the porch floor between the pilasters)
 
