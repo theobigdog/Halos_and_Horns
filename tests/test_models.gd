@@ -34,6 +34,10 @@ const PROP_TRIANGLES := 14000
 # Structures, walk-in buildings, trees and ground blocks (Nov 27 audit: a tree grove was 74,000). The biggest now
 # is the oak, about 35,000, nearly all of it leaves.
 const STRUCTURE_TRIANGLES := 40000
+# (Ted, Nov 30: "Raise it to 50,000". For the two showpiece buildings only, the chapel and the Demon Den: a map
+# has one of each, where it has hundreds of ordinary structures. Everything else keeps the 40,000.)
+const SHOWPIECE_TRIANGLES := 50000
+const SHOWPIECES := ["building chapel", "building den"]
 const ModelSmooth = preload("res://scripts/model_smooth.gd")
 
 
@@ -1094,13 +1098,13 @@ func _run() -> void:
 		var tris := triangles(s, defaults, pc[0])
 		if tris > biggest_s[1]:
 			biggest_s = [pc[0], tris]
-		if tris > STRUCTURE_TRIANGLES:
+		if tris > (SHOWPIECE_TRIANGLES if pc[0] in SHOWPIECES else STRUCTURE_TRIANGLES):
 			heavy_s.append("%s (%d)" % [pc[0], tris])
 		s.free()
 	print("  biggest prop: %s, %d triangles" % biggest)
 	print("  biggest structure: %s, %d triangles" % biggest_s)
 	check(heavy.is_empty(), "every prop is under %d triangles %s" % [PROP_TRIANGLES, str(heavy)])
-	check(heavy_s.is_empty(), "every structure, tree and ground block is under %d triangles %s" % [STRUCTURE_TRIANGLES, str(heavy_s)])
+	check(heavy_s.is_empty(), "every structure, tree and ground block is under %d triangles (the chapel and the Den under %d) %s" % [STRUCTURE_TRIANGLES, SHOWPIECE_TRIANGLES, str(heavy_s)])
 	check(defaults.is_empty(), "no sphere, ring, capsule or small cylinder is left at Godot's default detail %s" % str(defaults))
 
 	# ---- Rounder models (model_smooth.gd): the low-poly KayKit models get the triangles to be properly round ----

@@ -24,6 +24,6 @@ func _initialize() -> void:
 				var arr := m.surface_get_arrays(s)
 				var idx = arr[Mesh.ARRAY_INDEX]
 				tris += (idx.size() if idx != null and idx.size() > 0 else arr[Mesh.ARRAY_VERTEX].size()) / 3
-		print("%s: flicker spots %d, triangles %d (budget 40000)" % [kind, worst, tris])
+		print("%s: flicker spots %d, triangles %d (budget 50000)" % [kind, worst, tris])
 		root.free()
 	quit()
