@@ -842,9 +842,9 @@ func _run() -> void:
 	for n29_i in n29_dress.get_surface_count():
 		n29_modes.append((n29_dress.surface_get_material(n29_i) as ShaderMaterial).get_shader_parameter("mode"))
 	# (fourth look: one pillar is broken off half way up: a stump, no hanging top, no rubble)
-	check(s28_den.get_node_or_null("ChimneySmoke") == null and s28_den.get_node_or_null("FireL") != null and n29_pillars == 4
+	check(s28_den.get_node_or_null("Chimney") != null and s28_den.get_node_or_null("FireL") != null and n29_pillars == 4
 			and 11 in n29_modes and 12 in n29_modes and not (13 in n29_modes),
-			"the den's chimney makes no smoke of its own; its four pillars stand (%d), one a broken stump, in their own stone; gums are flesh; no drips of blood anywhere" % n29_pillars)
+			"the den's chimney smokes (black, Ted, Dec 1); its four pillars stand (%d), one a broken stump, in their own stone; gums are flesh; no drips of blood anywhere" % n29_pillars)
 	s28_den.free()
 	var n29_chapel: Node3D = HollowBuildings.make("chapel", 0)
 	var n29_bell: Node3D = n29_chapel.get_node("Bell")
@@ -853,12 +853,15 @@ func _run() -> void:
 	# (Ted's second look: doors that open outward, a font of running water, hangings, relics hung from the roof)
 	var n29_leaves := 0
 	var n29_font := false
+	var n29_statue := false   # (Dec 1: a gilded angel on a plinth across from the font)
 	for cs in n29_chapel.find_children("*", "CollisionShape3D", true, false):
 		var n29_cq: Vector3 = (cs as CollisionShape3D).position
 		if is_equal_approx(absf(n29_cq.x), 1.06) and n29_cq.z > 6.0:
 			n29_leaves += 1
 		if n29_cq.distance_to(Vector3(-2.85, 0.62, 4.85)) < 0.01:
 			n29_font = true
+		if n29_cq.distance_to(Vector3(2.8, 1.15, 4.85)) < 0.01:
+			n29_statue = true
 	var n29_cm := []
 	var n29_cmesh: Mesh = (n29_chapel.get_node("Mesh") as MeshInstance3D).mesh
 	for n29_j in n29_cmesh.get_surface_count():
@@ -873,8 +876,9 @@ func _run() -> void:
 	var n29_doors := n29_chapel.get_node_or_null("Doors") as MeshInstance3D
 	check(n29_leaves == 2 and n29_font and HollowBuildings.WATER in n29_cm and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.STAINED in n29_cm
 			and n29_doors != null and n29_doors.mesh.surface_get_material(0) != null and n29_fine.size() == 8 and n29_chapel.get_node_or_null("Candles") is OmniLight3D
+			and n29_chapel.get_node_or_null("StarLight") is OmniLight3D and n29_statue
 			and is_equal_approx((n29_chapel.get_node("Candles") as OmniLight3D).light_specular, 0.0),
-			"the chapel's two door leaves stand open outside it, solid; it has a font of water by the door, an inlaid sanctuary floor, hangings, and its fine work (gold, the relic's own gold, iron, wax, flames, a star, gems, carved stone: %d)" % n29_fine.size())
+			"the chapel's two door leaves stand open outside it, solid; it has a font of water by the door and a statue across from it, stars that give light, an inlaid sanctuary floor, hangings, and its fine work (gold, the relic's own gold, iron, wax, flames, a star, gems, carved stone: %d)" % n29_fine.size())
 	var n29_fr: Node3D = Models.instance("furniture/pictureframe_small_B")
 	var n29_pic := n29_fr.find_child("Picture", true, false) as MeshInstance3D
 	check(n29_pic != null and n29_pic.material_override is ShaderMaterial and (n29_pic.material_override as ShaderMaterial).get_shader_parameter("scene") == 1,

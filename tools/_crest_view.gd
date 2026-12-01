@@ -89,7 +89,7 @@ func _go() -> void:
 		st.generate_normals()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, K.part_material(m, low))
-	print("crest: %d triangles (limit 4500); box x %.2f..%.2f  y %.2f..%.2f  z %.2f..%.2f" % [total,
+	print("crest: %d triangles (limit 5000); box x %.2f..%.2f  y %.2f..%.2f  z %.2f..%.2f" % [total,
 			box.position.x, box.end.x, box.position.y, box.end.y, box.position.z, box.end.z])
 	var ok := absf(box.position.x) <= 4.4 and box.end.x <= 4.4 and box.position.y >= 4.0 and box.end.y <= 11.65 and box.position.z >= 4.6 and box.end.z <= 6.2
 	print("inside the hard limits: %s" % ok)

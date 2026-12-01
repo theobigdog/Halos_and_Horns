@@ -556,6 +556,12 @@ static func _teeth(m: Dictionary, sp: Dictionary, rows: Array, side: float, up: 
 		var root := p0 - yv * 0.0025 - n * 0.0016   # (in the bone, behind its face: nothing shows through)
 		var tip := p0 + yv * h
 		var col := ENAMEL.darkened(0.14 * _h(idx * 7.0 + side, seed + 9.0))
+		# (Ted, Dec 1: "we need some natural grooves and 'wearing' in at least some of the teeth". Two in three
+		# are worn, each by its own amount: ground shorter, an incisor's edge slanted or chipped at a corner, a
+		# back tooth's top cupped. The colour's alpha tells the material how worn, for the dentine showing.)
+		var worn := clampf((_h(idx * 11.0 + side * 3.0, seed + 5.0) - 0.34) / 0.66, 0.0, 1.0)
+		col.a = 1.0 - 0.9 * worn
+		tip -= yv * (h * 0.14 * worn)
 		if kind <= 1:
 			# A front tooth: a narrow neck in the bone, swelling to its full width just past half way, then in
 			# to a thin biting edge (a canine's edge is short: a blunt point). Flat-ish behind.
@@ -570,8 +576,8 @@ static func _teeth(m: Dictionary, sp: Dictionary, rows: Array, side: float, up: 
 			var rb := rf - n * (t - 0.0016)
 			var ml := mid - a * wm
 			var mr := mid + a * wm
-			var tl := tip - a * wt + n * lean
-			var tr := tip + a * wt + n * lean
+			var tl := tip - a * wt + n * lean - yv * (h * 0.2 * worn * _h(idx * 13.0 + side, seed + 6.0))
+			var tr := tip + a * wt + n * lean - yv * (h * 0.2 * worn * _h(idx * 17.0 + side, seed + 7.0))
 			var vm := 0.55
 			_tt(m, lf, rf, mr, n, 0, 0, vm, col)
 			_tt(m, lf, mr, ml, n, 0, vm, vm, col)
@@ -598,8 +604,9 @@ static func _teeth(m: Dictionary, sp: Dictionary, rows: Array, side: float, up: 
 				_tt(m, bot[i], bot[i1], top[i1], hint, 0, 0, 1, col)
 				_tt(m, bot[i], top[i1], top[i], hint, 0, 1, 1, col)
 			if caps:
-				_tt(m, top[0], top[1], top[2], yv, 1, 1, 1, col)
-				_tt(m, top[0], top[2], top[3], yv, 1, 1, 1, col)
+				var cup: Vector3 = (top[0] + top[1] + top[2] + top[3]) * 0.25 - yv * (0.0005 + 0.0013 * worn)
+				for i in 4:
+					_tt(m, top[i], top[(i + 1) % 4], cup, yv, 1, 1, 0.86, col)
 
 
 # ---- the lower jaw ----

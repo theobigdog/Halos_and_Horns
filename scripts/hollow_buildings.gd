@@ -558,9 +558,14 @@ void fragment() {
 			base = mix(cloth, silk, clamp(ws, 0.0, 1.0));
 			base = mix(base, gold, g);
 			metal = g * 0.8;
-			rough = mix(mix(0.95, 0.5, clamp(ws, 0.0, 1.0)), 0.34, g);
+			// (Ted, Dec 1: "can we make the golden colors of the hanging banners a bit shiny?" Gold thread:
+			// smoother, it catches the light along the folds as you pass, and single threads glint.)
+			vec3 vdir = normalize(VIEW);
+			float sheen = pow(clamp(0.5 + 0.5 * sin(q.x * 21.0 + 0.6 * sin(uv.y * 2.3) + vdir.x * 5.0 + vdir.y * 3.0), 0.0, 1.0), 4.0);
+			float glint = smoothstep(0.8, 0.98, vn(uv * 240.0 + vdir.xy * 14.0));
+			rough = mix(mix(0.95, 0.5, clamp(ws, 0.0, 1.0)), 0.2, g);
 			height = g * 0.0012 + ws * 0.0008 + fold * 0.003;
-			emit = gold * g * 0.05;
+			emit = gold * g * (0.1 + 0.45 * sheen) + vec3(1.0, 0.92, 0.7) * g * glint * 0.9;
 		} else if (mode == 22) {
 			// carved limestone: the chapel's window frames, corbels, string courses and weathering stones.
 			// (Ted, Nov 30: they were plain flat colour, "completely lacking the degree of texture that the
@@ -2218,6 +2223,16 @@ static func _chapel(b: Bld, look: int) -> void:
 	b.ab(MARBLE, Vector3(fx + 0.22, FLOOR + 0.1, wz - 0.17), Vector3(fx + 0.56, 0.86, wz + 0.17), marble.darkened(0.1), false)
 	b.ab(DRESSED, Vector3(fx + 0.1, FLOOR, wz - 0.3), Vector3(fx + 0.68, FLOOR + 0.1, wz + 0.3), dressed, false)
 	b.cbox(Vector3(fx + 0.4, 0.62, wz), Vector3(0.66, 0.94, 0.84))
+	# ---- the statue (Ted, Dec 1: "something fun in the 'empty' corner across from the water basin... a statue
+	# or other sculpture"). Across the door from the font: a marble plinth, a gold band round it; the gilded
+	# angel that stands on it is chapel_dress.gd's.
+	var px2 := ChapelDress.STATUE.x
+	b.ab(DRESSED, Vector3(px2 - 0.36, FLOOR, wz - 0.36), Vector3(px2 + 0.36, FLOOR + 0.1, wz + 0.36), dressed, false)
+	b.ab(MARBLE, Vector3(px2 - 0.3, FLOOR + 0.1, wz - 0.3), Vector3(px2 + 0.3, FLOOR + 0.2, wz + 0.3), marble, false)
+	b.ab(MARBLE, Vector3(px2 - 0.24, FLOOR + 0.2, wz - 0.24), Vector3(px2 + 0.24, 0.92, wz + 0.24), marble.darkened(0.1), false)
+	b.ab(GOLD, Vector3(px2 - 0.247, 0.84, wz - 0.247), Vector3(px2 + 0.247, 0.87, wz + 0.247), gold, false)
+	b.ab(MARBLE, Vector3(px2 - 0.3, 0.92, wz - 0.3), Vector3(px2 + 0.3, ChapelDress.STATUE.y, wz + 0.3), marble, false)
+	b.cbox(Vector3(px2, 1.15, wz), Vector3(0.72, 2.0, 0.72))
 	_step(b, 0.0, tz1 + 0.14, 2.6, wall.darkened(0.1))
 	b.ab(STONE, Vector3(-1.2, 0.0, d * 0.5), Vector3(1.2, 0.1, tz1 + 0.14), wall.darkened(0.1))   # (the porch floor between the pilasters)
 

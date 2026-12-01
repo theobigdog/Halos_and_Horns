@@ -363,36 +363,66 @@ static func _foot(st: SurfaceTool, xf: Transform3D, big: float) -> void:
 
 # ---------------------------------------------------------------- the spine
 
-# One vertebra at c: a five-sided drum r in radius and h tall along `up`, a spinous process `proc` long out
-# of its back (drooping by `droop`), and with `wings` a transverse process out of each side. Its top face is
-# left off: the cage hangs overhead and nobody ever looks down on it. under = draw its underside (not where
-# the ribs and the next vertebra hide it).
+# One vertebra at c: a drum r in radius and h tall along `up`, waisted a little, a spinous process `proc` long
+# out of its back (drooping by `droop`), and with `wings` a transverse process out of each side. (Ted, Dec 1:
+# "the 'spikes' along the spine are not quite right - what's there should be trimmed, and smoothed". Each
+# process was a sharp three-sided spike as long as the vertebra is wide, on a five-sided drum.) The drum is
+# round now (eight sides, drawn in at its waist), and each process a short blunt blade of bone, rounded off,
+# a little over half as long. Its top face is left off: the cage hangs overhead and nobody ever looks down
+# on it. under = draw its underside (not where the ribs and the next vertebra hide it).
 static func _vert(st: SurfaceTool, c: Vector3, up: Vector3, back: Vector3, r: float, h: float, proc: float, droop: float, wings := 0.0, under := true) -> void:
 	back = (back - up * back.dot(up)).normalized()
 	var side := up.cross(back)
-	var top := []
-	var bot := []
+	var n := 8
+	var rings := []
 	var dirs := []
-	for j in 5:
-		var a := -PI * 0.5 + TAU * j / 5.0
-		var d := side * cos(a) + back * sin(a)
-		dirs.append(d)
-		top.append(c + up * h * 0.5 + d * r)
-		bot.append(c - up * h * 0.5 + d * r)
+	for j in n:
+		var a := -PI * 0.5 + TAU * j / n
+		dirs.append(side * cos(a) + back * sin(a))
+	for q: Array in [[-0.5, 1.0], [0.0, 0.86], [0.5, 1.0]]:
+		var ring := []
+		for j in n:
+			ring.append(c + up * h * float(q[0]) + dirs[j] * r * float(q[1]))
+		rings.append(ring)
 	var body := _tone(0.5)
 	K._grp(st)
-	for j in 5:
-		var j1 := (j + 1) % 5
-		K._q(st, bot[j], bot[j1], top[j1], top[j], body, dirs[j] + dirs[j1])
+	for i in 2:
+		for j in n:
+			var j1 := (j + 1) % n
+			K._q(st, rings[i][j], rings[i][j1], rings[i + 1][j1], rings[i + 1][j], body, dirs[j] + dirs[j1])
 	if under:
 		K._flat(st)
-		for j: int in [1, 2, 3]:
-			K._t(st, bot[0], bot[j], bot[j + 1], K.OLD_BONE, -up)
+		for j in range(1, n - 1):
+			K._t(st, rings[0][0], rings[0][j], rings[0][j + 1], K.OLD_BONE, -up)
 	if proc > 0.0:
-		K._point(st, c + back * r * 0.7, side * r * 0.45, up * h * 0.45, c + back * (r + proc) - up * droop, _tone(0.3), 3, PALE)
+		_process(st, c + back * r * 0.75, back, (back * proc * 0.58 - up * droop * 0.6), side * r * 0.3, up * h * 0.42)
 	if wings > 0.0:
 		for s: float in [-1.0, 1.0]:
-			K._point(st, c + side * s * r * 0.7 + back * r * 0.5, back * r * 0.4, up * h * 0.35, c + side * s * (r + wings) + back * r * 0.8, _tone(0.3), 3, PALE)
+			_process(st, c + side * s * r * 0.75 + back * r * 0.35, side * s, side * s * wings * 0.6 + back * r * 0.25, back * r * 0.3, up * h * 0.3)
+
+
+# A process of a vertebra: a short blade of bone from `foot` reaching `reach`, half as wide as `ax` and as tall
+# as `az` at its foot, narrowing a little and rounded off at the end (one smooth surface: no edges, no point).
+static func _process(st: SurfaceTool, foot: Vector3, out: Vector3, reach: Vector3, ax: Vector3, az: Vector3) -> void:
+	var rings := []
+	var mids := []
+	for q: Array in [[-0.25, 1.0], [0.45, 0.85], [0.85, 0.66], [1.0, 0.34]]:
+		var m := foot + reach * float(q[0])
+		var ring := []
+		for j in 4:
+			var a := PI * 0.25 + TAU * j / 4.0
+			ring.append(m + (ax * cos(a) + az * sin(a)) * 1.41 * float(q[1]))
+		rings.append(ring)
+		mids.append(m)
+	var tone := _tone(0.4)
+	K._grp(st)
+	for i in 3:
+		for j in 4:
+			var j1 := (j + 1) % 4
+			K._q(st, rings[i][j], rings[i][j1], rings[i + 1][j1], rings[i + 1][j], tone, (rings[i][j] + rings[i][j1]) * 0.5 - mids[i])
+	var end: Vector3 = mids[3] + reach * 0.08
+	for j in 4:
+		K._t(st, rings[3][j], rings[3][(j + 1) % 4], end, tone, out)
 
 
 # A run of n vertebrae along a curve from a (leaving along ta) to b (arriving along tb); x = across the body.

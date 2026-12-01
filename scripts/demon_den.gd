@@ -720,16 +720,30 @@ void fragment() {
 		rough = 0.9;
 		height = -split * 0.008 - gouge * 0.012 + sc * 0.004 * burnt + grain * 0.002;
 	} else if (mode == 10) {
-		// teeth (Ted, Nov 29: "most have rings, and really, none should"): smooth enamel, yellowed toward the
-		// gum, the faintest grooves running the tooth's length, a stain here and there. No growth lines.
+		// teeth (Ted, Nov 29: "most have rings, and really, none should"): enamel, no growth lines. (Ted, Dec 1:
+		// "maybe they need to be yellowed a little too, but we need some natural grooves and 'wearing' in at
+		// least some of the teeth".) Yellowed all over and deeper toward the gum, a brown line of tartar where
+		// it leaves the bone, stains, fine grooves running its length (at two sizes: a skull's
+		// tooth is 8 mm wide, a fang 10 cm), and on a worn tooth (the vertex colour's alpha under 1: the
+		// skulls' own, some of them) the enamel gone from its biting end and the dull brown dentine showing.
 		float u = UV.y;
 		float groove = 0.5 + 0.5 * sin(UV.x * 6.28318 * 3.0 + g * 2.0);
-		col *= 0.92 + 0.1 * g;
-		col = mix(col, col * vec3(0.74, 0.56, 0.3), smoothstep(0.45, 0.0, u) * 0.7);
-		col = mix(col, col * vec3(0.62, 0.48, 0.32), smoothstep(0.62, 0.86, n3(lp * 4.0 + 7.0)) * 0.3);
-		rough = 0.2 + 0.1 * g2;
-		spec = 0.65;
-		height = groove * 0.0006;
+		float l1 = 1.0 - smoothstep(0.0, 0.05, abs(n3(lp * vec3(300.0, 60.0, 300.0) + 2.0) - 0.5));
+		float l2 = 1.0 - smoothstep(0.0, 0.035, abs(n3(lp * vec3(46.0, 8.0, 46.0) + 11.0) - 0.5));
+		float line = max(l1 * 0.75, l2) * smoothstep(0.3, 0.55, n3(lp * 17.0 + 5.0));
+		float worn = clamp(1.0 - COLOR.a, 0.0, 1.0);
+		float wear = smoothstep(0.92 - 0.5 * worn, 1.0, u) * smoothstep(0.0, 0.15, worn);
+		col *= 0.9 + 0.12 * g;
+		col *= vec3(1.0, 0.94, 0.76);
+		col = mix(col, col * vec3(0.76, 0.58, 0.3), smoothstep(0.6, 0.0, u) * 0.75);
+		col = mix(col, vec3(0.27, 0.17, 0.08), smoothstep(0.13, 0.0, u) * (0.35 + 0.4 * g2));
+		col = mix(col, col * vec3(0.62, 0.48, 0.3), smoothstep(0.6, 0.85, n3(lp * 4.0 + 7.0)) * 0.35);
+		col = mix(col, col * vec3(0.6, 0.47, 0.3), smoothstep(0.55, 0.8, n3(lp * 70.0 + 3.0)) * 0.3);
+		col = mix(col, col * vec3(0.55, 0.42, 0.27), line * 0.45);
+		col = mix(col, vec3(0.5, 0.36, 0.19) * (0.75 + 0.4 * g), wear * 0.8);
+		rough = 0.24 + 0.1 * g2 + 0.4 * wear + 0.25 * line;
+		spec = 0.6 - 0.3 * wear;
+		height = groove * 0.0006 - line * 0.0012 - wear * g2 * 0.0008;
 	} else if (mode == 11) {
 		// The four pillars (Ted, Nov 29: "I honestly hardly notice" them): pale ashen stone in drums, fluted,
 		// soot at the head, old blood at the foot, and fire alive in the cracks: brightest low down, breathing.
@@ -1413,13 +1427,16 @@ const PEW := Color(0.16, 0.15, 0.16)
 const HOT := Color(0.1, 0.1, 0.115, 0.6)   # (iron, glowing)
 
 # [name, the map_fx effect, where]: two brazier fires (each carries a small light) and a wisp of black smoke off
-# each. With the drool that is five effect nodes. (The chimney smoked on its own until Ted, Nov 29: "that way,
-# we can add whatever color smoke we want". Put a Smoke effect on CHIMNEY_TOP in Creative.)
+# each, and smoke from the chimney. With the drool that is six effect nodes. (The chimney smoked on its own
+# until Ted, Nov 29: "that way, we can add whatever color smoke we want"; then, Dec 1: "I know I've been
+# back-and-forth on this, but I think I'd like a little smoke re-added coming from the chimney. It should be
+# black, like the brazier smoke, but slightly more substantial".)
 const FX := [
 	["FireL", {"kind": "fire_small", "scale": 1.25}, Vector3(-2.3, 1.1, 5.9)],
 	["FireR", {"kind": "fire_small", "scale": 1.25}, Vector3(2.3, 1.1, 5.9)],
 	["WispL", {"kind": "smoke", "scale": 0.25, "amount": 0.25, "color": "#040303", "color2": "#0a0808", "color3": "#020202"}, Vector3(-2.3, 1.5, 5.9)],
 	["WispR", {"kind": "smoke", "scale": 0.25, "amount": 0.25, "color": "#040303", "color2": "#0a0808", "color3": "#020202"}, Vector3(2.3, 1.5, 5.9)],
+	["Chimney", {"kind": "smoke", "scale": 0.6, "amount": 1.3, "color": "#040303", "color2": "#0a0808", "color3": "#020202"}, CHIMNEY_TOP + Vector3(0, 0.1, 0)],
 ]
 
 
@@ -1461,6 +1478,8 @@ static func dress(root: Node3D, look: int) -> void:
 			# (Ted, Nov 30: the braziers' smoke "doesn't look real at all. Just some big squares... much less, a
 			# lot darker". A quarter of the puffs, near black, and drawn in to a thin thread that rises higher.)
 			e.scale = Vector3(0.4, 1.3, 0.4)
+		elif f[0] == "Chimney":
+			e.scale = Vector3(0.75, 1.2, 0.75)   # (a column, not a cloud)
 		root.add_child(e)
 
 

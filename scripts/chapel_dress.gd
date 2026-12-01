@@ -33,6 +33,7 @@ const ALTAR_Z := -4.62
 const CHANDELIER := Vector3(0.0, 3.7, 0.0)
 const STAR := Vector3(0.0, 4.55, -3.2)
 const FONT := Vector3(-3.25, 0.0, 4.85)   # (the wall's inside face, the font's middle)
+const STATUE := Vector3(2.8, 1.0, 4.85)   # (the top of its plinth: HollowBuildings._chapel builds that)
 
 const GOLD := Color(0.93, 0.72, 0.26)
 const GOLD_DEEP := Color(0.78, 0.55, 0.16)
@@ -86,9 +87,9 @@ void fragment() {
 		float chase = n3(lp * 160.0);
 		col *= 0.88 + 0.16 * g + 0.06 * chase;
 		metal = 0.6;
-		rough = 0.2 + 0.12 * chase;
-		spec = 0.7;
-		emit = col * 0.09;
+		rough = 0.15 + 0.1 * chase;
+		spec = 0.8;
+		emit = col * 0.11;
 		height = chase * 0.0004;
 	} else if (mode == 1) {
 		// black wrought iron, oiled: hammer marks, a soft polish
@@ -117,8 +118,17 @@ void fragment() {
 		rough = 1.0;
 		spec = 0.0;
 	} else if (mode == 4) {
-		// a relic's star: light held in crystal (it breathes)
-		emit = col * (1.9 + 0.45 * sin(TIME * 1.7 + lp.y * 3.0));
+		// a relic's star: light held in crystal. It breathes, and (Ted, Dec 1: "can the star be made a little
+		// twinkly?") it twinkles: flashes run over its rays, each ray in its own time, and hair-fine needles
+		// of light between the rays (the vertex colour's alpha under 1; its blue is the needle's own time)
+		// flare up and die away.
+		float needle = step(COLOR.a, 0.75);
+		vec3 sc = mix(col, vec3(1.0, 0.93, 0.72), needle);
+		float breath = 0.45 * sin(TIME * 1.7 + lp.y * 3.0);
+		float tw = pow(0.5 + 0.5 * sin(TIME * 4.3 + dot(lp, vec3(31.0, 47.0, 23.0))), 10.0);
+		float flare = pow(0.5 + 0.5 * sin(TIME * (1.9 + COLOR.b * 2.6) + COLOR.b * 60.0), 7.0);
+		emit = sc * mix(1.8 + breath + 2.8 * tw, 0.2 + 4.0 * flare, needle);
+		col = mix(col, sc * 0.35, needle);
 		rough = 0.08;
 		spec = 0.9;
 	} else if (mode == 5) {
@@ -128,18 +138,34 @@ void fragment() {
 		spec = 0.3;
 		height = n3(lp * 90.0) * 0.0006;
 	} else if (mode == 7) {
-		// the relic's gold (Ted, Nov 30: "a little more shiny"): burnished to a mirror, more of its own light,
-		// and glints that wink as you move and as it breathes
+		// the gold of the relics, the chandelier and the font (Ted, Nov 30: "a little more shiny"; Dec 1: "a
+		// higher level of shininess"). Burnished to a mirror. Indoors there is nothing bright for a mirror to
+		// show, so it carries its own: the room's light as it would lie on polished gold (brighter where the
+		// surface mirrors what is overhead, bright bars where it would mirror a window or the candles, a
+		// bright edge), all of it sliding over the metal as you walk past, and glints that wink.
 		col *= 1.02 + 0.08 * g;
 		metal = 0.6;
-		rough = 0.07;
-		spec = 1.0;
-		float glint = smoothstep(0.9, 0.98, n3(lp * 180.0 + vec3(0.0, TIME * 0.5, 0.0))) * (0.6 + 0.4 * sin(TIME * 2.3 + lp.x * 90.0));
-		emit = col * 0.36 + vec3(1.0, 0.96, 0.8) * glint * 1.3;
-	} else {
-		// a cut gem set in gold
-		emit = col * 0.5;
 		rough = 0.06;
+		spec = 1.0;
+		vec3 nn = normalize(NORMAL);
+		vec3 vv = normalize(VIEW);
+		vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-vv, nn), 0.0)).xyz;
+		float above = smoothstep(-0.3, 0.8, rw.y);
+		float bars = pow(0.5 + 0.5 * sin(rw.x * 6.0 + rw.z * 4.0 + rw.y * 2.0), 10.0);
+		float edge = pow(1.0 - clamp(dot(nn, vv), 0.0, 1.0), 3.0);
+		float glint = smoothstep(0.9, 0.98, n3(lp * 180.0 + vec3(0.0, TIME * 0.5, 0.0))) * (0.6 + 0.4 * sin(TIME * 2.3 + lp.x * 90.0));
+		emit = col * (0.2 + 0.4 * above * above + 0.45 * edge) + vec3(1.0, 0.95, 0.78) * (bars * above * 0.8 + glint * 1.3);
+	} else {
+		// a cut gem set in gold (Ted, Dec 1: "fancier, shinier"): lit from within, darker toward its edges,
+		// and each facet flashes white, then a colour, as it turns to you
+		vec3 nn = normalize(NORMAL);
+		vec3 vv = normalize(VIEW);
+		vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-vv, nn), 0.0)).xyz;
+		float flash = pow(0.5 + 0.5 * sin(rw.x * 9.0 + rw.y * 7.0 + rw.z * 5.0), 14.0);
+		float fire = pow(0.5 + 0.5 * sin(rw.x * 5.0 - rw.z * 8.0 + 1.7 + TIME * 0.6), 20.0);
+		float deep = 0.5 + 0.5 * clamp(dot(nn, vv), 0.0, 1.0);
+		emit = col * (0.25 + 0.6 * deep) + vec3(0.85, 0.95, 1.0) * flash * 1.1 + col.gbr * fire;
+		rough = 0.04;
 		spec = 1.0;
 	}
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
@@ -207,6 +233,19 @@ static func dress(root: Node3D, look: int, boards: Material) -> void:
 	lamp.light_volumetric_fog_energy = 0.0
 	lamp.position = CHANDELIER + Vector3(0.0, 0.2, 0.0)
 	root.add_child(lamp)
+	# the stars shed a little light of their own (Ted, Dec 1: "maybe even cast a small amount of light"): the
+	# Star hung before the altar, the one in the relic on it, the one the statue holds up
+	for s: Array in [["StarLight", STAR, 0.6, 3.4], ["RelicLight", Vector3(0.0, ALTAR_TOP + 0.56, ALTAR_Z + 0.3), 0.4, 2.2],
+			["StatueLight", STATUE + Vector3(-0.3, 1.3, 0.0), 0.35, 2.2]]:
+		var star := OmniLight3D.new()
+		star.name = s[0]
+		star.light_color = Color(1.0, 0.94, 0.74)
+		star.light_energy = s[2]
+		star.omni_range = s[3]
+		star.light_specular = 0.0
+		star.light_volumetric_fog_energy = 0.0
+		star.position = s[1]
+		root.add_child(star)
 
 
 static func _dressing(low: bool) -> Dictionary:
@@ -217,6 +256,7 @@ static func _dressing(low: bool) -> Dictionary:
 	_relic(k)
 	_star(k)
 	_font(k)
+	_statue(k)
 	_finial(k)
 	_rose_ring(k)
 	var mesh := ArrayMesh.new()
@@ -391,7 +431,7 @@ static func _rosette(st: SurfaceTool, c: Vector3, n: Vector3, r: float) -> void:
 # A turned stem on a chain from the ridge beam; a hoop on eight scrolled arms and four stays; on the hoop eight
 # candles in drip pans, burning.
 static func _chandelier(k: Dictionary) -> void:
-	var gold := K._st(k, "gold")
+	var gold := K._st(k, "gilt")
 	var c := CHANDELIER
 	K._chain(gold, Vector3(c.x, BEAM, c.z), c + Vector3(0, 1.3, 0), GOLD_DEEP, 0.11, 0.011)
 	K._ring(gold, c + Vector3(0, 1.27, 0), Vector3.RIGHT, Vector3.UP, 0.03, 0.008, GOLD, 12, 6)
@@ -399,7 +439,43 @@ static func _chandelier(k: Dictionary) -> void:
 	K._lathe(gold, _up([[0.0, 1.24], [0.022, 1.235], [0.03, 1.2], [0.022, 1.17, true], [0.06, 1.15, true], [0.066, 1.12], [0.03, 1.07, true], [0.022, 0.86], [0.03, 0.8, true], [0.075, 0.7],
 			[0.095, 0.58], [0.075, 0.47], [0.034, 0.4, true], [0.026, 0.2], [0.04, 0.13, true], [0.085, 0.07], [0.1, 0.0], [0.09, -0.06], [0.05, -0.12, true], [0.028, -0.17],
 			[0.045, -0.21, true], [0.05, -0.25], [0.03, -0.3], [0.0, -0.335]]), c, 20, GOLD)
-	K._blob(K._st(k, "gem"), c + Vector3(0, -0.36, 0), Vector3(0.026, 0.034, 0.026), Color(0.2, 0.45, 1.0), {"lat": 5, "lon": 8})
+	# the drop under it (Ted, Dec 1: "the blue gem at the base of the chandelier - can we make that a little
+	# bigger, fancier, shinier?" It was a bead 5 cm across.) A great cut sapphire, a pear 22 cm long, every
+	# facet flat; held by six golden claws under a collar set with small stones, a gold bead on its point.
+	var gem := K._st(k, "gem")
+	var gy := c.y - 0.345
+	K._lathe(gold, [[0.03, -0.012], [0.05, -0.006, true], [0.056, 0.004], [0.05, 0.014], [0.03, 0.02]], Vector3(c.x, gy, c.z), 12, GOLD)
+	for j in 6:
+		var a := TAU * j / 6.0
+		K._blob(gem, Vector3(c.x + cos(a) * 0.056, gy + 0.004, c.z + sin(a) * 0.056), Vector3.ONE * 0.011, Color(0.9, 0.12, 0.16) if j % 2 == 0 else Color(0.95, 0.9, 0.7), {"lat": 4, "lon": 6})
+	var blue := Color(0.16, 0.4, 1.0)
+	var girdle := [[0.03, -0.01], [0.066, -0.045], [0.08, -0.085], [0.06, -0.14], [0.0, -0.225]]
+	K._flat(gem)
+	for i in girdle.size() - 1:
+		var r0: float = girdle[i][0]
+		var r1: float = girdle[i + 1][0]
+		var y0: float = gy + float(girdle[i][1])
+		var y1: float = gy + float(girdle[i + 1][1])
+		for j in 8:
+			# (each ring turned half a facet from the one above: kite and triangle facets, as a stone is cut)
+			var a0 := TAU * (j + 0.5 * (i % 2)) / 8.0
+			var a1 := TAU * (j + 1.0 + 0.5 * (i % 2)) / 8.0
+			var am := (a0 + a1) * 0.5
+			var b0 := am - TAU / 8.0
+			var p0 := Vector3(c.x + cos(a0) * r0, y0, c.z + sin(a0) * r0)
+			var p1 := Vector3(c.x + cos(a1) * r0, y0, c.z + sin(a1) * r0)
+			var q := Vector3(c.x + cos(am) * r1, y1, c.z + sin(am) * r1)
+			var q0 := Vector3(c.x + cos(b0) * r1, y1, c.z + sin(b0) * r1)
+			var tone := blue.lightened(0.16 * absf(sin(j * 2.4 + i * 1.3)))
+			K._t(gem, p0, p1, q, tone, Vector3(cos(am), 0.2, sin(am)))
+			if r1 > 0.0:
+				K._t(gem, q0, q, p0, tone.darkened(0.12), Vector3(cos(a0), 0.2, sin(a0)))
+	for j in 6:
+		var a := TAU * (j + 0.5) / 6.0
+		var dir := Vector3(cos(a), 0, sin(a))
+		K._sweep(gold, [Vector3(c.x, gy - 0.004, c.z) + dir * 0.03, Vector3(c.x, gy - 0.04, c.z) + dir * 0.068, Vector3(c.x, gy - 0.08, c.z) + dir * 0.085,
+				Vector3(c.x, gy - 0.105, c.z) + dir * 0.076], [0.007, 0.007, 0.006, 0.003], 5, GOLD, {"side": dir.cross(Vector3.UP)})
+	K._blob(gold, Vector3(c.x, gy - 0.232, c.z), Vector3.ONE * 0.012, GOLD, {"lat": 4, "lon": 6})
 	# the hoop: a flat band between two beads
 	var hoop := 0.8
 	K._lathe(gold, [[hoop + 0.022, -0.04, true], [hoop + 0.022, 0.04, true], [hoop - 0.022, 0.04, true], [hoop - 0.022, -0.04, true], [hoop + 0.022, -0.04]], c, 28, GOLD_DEEP)
@@ -422,7 +498,7 @@ static func _chandelier(k: Dictionary) -> void:
 			var t := j / 7.0
 			var ca := t * PI * 1.5
 			var rr := 0.06 * (1.0 - 0.6 * t)
-			curl.append(c + dir * (hoop - 0.15 - sin(ca) * rr) + Vector3(0, -0.16 + (1.0 - cos(ca)) * rr - 0.02, 0))
+			curl.append(c + dir * (hoop - 0.15 - sin(ca) * rr) + Vector3(0, -0.05 - (1.0 - cos(ca)) * rr, 0))   # (it springs from the arm's underside)
 			cr.append(lerpf(0.01, 0.005, t))
 		K._sweep(gold, curl, cr, 5, GOLD, {"side": dir.cross(Vector3.UP)})
 		# a candle on the hoop over each arm: a pan, a socket, the candle, its flame
@@ -517,7 +593,16 @@ static func _flame(k: Dictionary, at: Vector3, s: float) -> void:
 # ---------------------------------------------------------------- relics
 
 # A star of light: six long rays along the axes and eight short ones between, round a faceted heart.
-static func _starburst(st: SurfaceTool, c: Vector3, r: float, col: Color, bas := Basis()) -> void:
+static func _starburst(st: SurfaceTool, c: Vector3, r: float, col: Color, bas := Basis(), needles := false) -> void:
+	if needles:
+		# (what twinkles: twelve hair-fine rays between the others, each flaring in its own time. PARTS mode 4)
+		var j := 0
+		for d0: Vector3 in [Vector3(1, 1, 0), Vector3(1, -1, 0), Vector3(0, 1, 1), Vector3(0, 1, -1), Vector3(1, 0, 1), Vector3(1, 0, -1)]:
+			for sg: float in [-1.0, 1.0]:
+				var d: Vector3 = bas * d0.normalized() * sg
+				var u := d.cross(bas.y + bas.x * 0.3).normalized()
+				K._point(st, c, u * r * 0.035, d.cross(u) * r * 0.035, c + d * r * (1.55 + 0.5 * absf(sin(j * 1.7))), Color(1.0, 0.9, fmod(j * 0.381, 1.0), 0.5), 3)
+				j += 1
 	for ax: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
 		var x: Vector3 = bas * ax
 		var y: Vector3 = bas * Vector3(ax.z, ax.x, ax.y)
@@ -553,12 +638,12 @@ static func _relic(k: Dictionary) -> void:
 	for j in 4:
 		var a := TAU * (j + 0.5) / 4.0
 		K._blob(K._st(k, "gem"), c + Vector3(cos(a), sin(a), 0) * 0.15 + Vector3(0, 0, 0.012), Vector3(0.012, 0.012, 0.008), Color(0.15, 0.35, 0.95), {"lat": 4, "lon": 8})
-	_starburst(K._st(k, "star"), c, 0.1, LIGHT, Basis(Vector3.BACK, PI * 0.25))
+	_starburst(K._st(k, "star"), c, 0.1, LIGHT, Basis(Vector3.BACK, PI * 0.25), true)
 
 
 # The Star, hung before the altar: a star of light in an armillary of golden rings, on a chain, a drop under it.
 static func _star(k: Dictionary) -> void:
-	var gold := K._st(k, "gold")
+	var gold := K._st(k, "gilt")
 	var c := STAR
 	K._chain(gold, Vector3(c.x, BEAM, c.z), c + Vector3(0, 0.56, 0), GOLD_DEEP, 0.11, 0.011)
 	K._lathe(gold, _up([[0.0, 0.57], [0.02, 0.56], [0.03, 0.52], [0.016, 0.48, true], [0.05, 0.455, true], [0.05, 0.44], [0.014, 0.425]]), c, 14, GOLD)
@@ -570,13 +655,13 @@ static func _star(k: Dictionary) -> void:
 	for j in 12:   # (studs round the tilted band: the hours)
 		var a := TAU * j / 12.0
 		K._blob(K._st(k, "gem"), c + tilt * (Vector3(cos(a), 0, sin(a)) * 0.335), Vector3.ONE * 0.011, Color(0.15, 0.35, 0.95) if j % 3 else Color(0.85, 0.1, 0.15), {"lat": 4, "lon": 6})
-	_starburst(K._st(k, "star"), c, 0.24, LIGHT, Basis(Vector3.UP, 0.4))
+	_starburst(K._st(k, "star"), c, 0.24, LIGHT, Basis(Vector3.UP, 0.4), true)
 	K._lathe(gold, _up([[0.014, -0.42, true], [0.03, -0.45], [0.036, -0.49], [0.02, -0.55], [0.0, -0.6]]), c, 12, GOLD)
 
 
 # The font's golden halo on its marble slab and the spout the water runs from: a fluted rose and a curved pipe.
 static func _font(k: Dictionary) -> void:
-	var gold := K._st(k, "gold")
+	var gold := K._st(k, "gilt")
 	var wall := FONT + Vector3(0.07, 0.0, 0.0)   # (the slab's face)
 	K._ring(gold, wall + Vector3(0.022, 1.95, 0), Vector3.BACK, Vector3.UP, 0.17, 0.016, GOLD, 24, 6)
 	K._ring(gold, wall + Vector3(0.016, 1.95, 0), Vector3.BACK, Vector3.UP, 0.135, 0.007, GOLD_DEEP, 28, 6)
@@ -591,6 +676,76 @@ static func _font(k: Dictionary) -> void:
 		radii.append(lerpf(0.03, 0.024, t) * (1.0 + 0.25 * smoothstep(0.85, 1.0, t)))
 	K._sweep(gold, pts, radii, 12, GOLD, {"side": Vector3.BACK})
 	K._lathe(K._st(k, "iron"), [[0.02, 0.0], [0.0, 0.004]], pts[10] + Vector3(0, 0.002, 0), 10, Color(0.02, 0.03, 0.05), Basis(Vector3.RIGHT, PI))
+
+
+# The statue across from the font (Ted, Dec 1: "can we put something fun in the 'empty' corner across from the
+# water basin? Maybe another shiny holy relic, but more of a statue or other sculpture"). A gilded angel on a
+# marble plinth (the plinth: HollowBuildings._chapel), looking into the nave: a robe falling in folds, wings
+# raised behind it, a halo, both hands lifting a star of light over its head. All of it turned and swept, no
+# face: a figure, not a portrait.
+static func _statue(k: Dictionary) -> void:
+	var gold := K._st(k, "gilt")
+	var at := STATUE
+	var fwd := Vector3.LEFT          # it faces the nave
+	var sd := Vector3.BACK
+	var up := Vector3.UP
+	# a moulded foot
+	K._lathe(gold, [[0.2, 0.0, true], [0.2, 0.025], [0.185, 0.04, true], [0.16, 0.05], [0.15, 0.065], [0.0, 0.065]], at, 16, GOLD_DEEP)
+	# the robe: fourteen folds, deep at the hem and dying out toward the waist
+	var robe := []
+	var rr := []
+	for q: Array in [[0.06, 0.15], [0.1, 0.158], [0.22, 0.14], [0.4, 0.115], [0.56, 0.094], [0.64, 0.086], [0.72, 0.098], [0.8, 0.104], [0.85, 0.09], [0.875, 0.05]]:
+		robe.append(at + up * float(q[0]) + fwd * 0.012 * sin(float(q[0]) * 4.0))
+		rr.append(q[1])
+	K._sweep(gold, robe, rr, 14, GOLD, {"side": sd, "squash": Vector2(1.0, 0.82), "open": true,
+			"sec": func(a: float, u: float) -> float: return 1.0 + 0.1 * sin(a * 7.0 + 1.5708) * pow(1.0 - u, 1.3),   # (fourteen sides: a fold out, a fold in)
+			"col": func(u: float) -> Color: return GOLD_DEEP.lerp(GOLD, smoothstep(0.0, 0.5, u))})
+	# a girdle, its ends hanging
+	K._ring(gold, at + up * 0.64 + fwd * 0.005, sd, fwd, 0.078, 0.008, GOLD.lightened(0.1), 14, 5)
+	K._sweep(gold, [at + up * 0.64 + fwd * 0.076 + sd * 0.02, at + up * 0.52 + fwd * 0.094 + sd * 0.03, at + up * 0.42 + fwd * 0.1 + sd * 0.026], [0.007, 0.006, 0.009], 4, GOLD.lightened(0.1))
+	# neck and head (bowed a little), hair gathered behind
+	K._sweep(gold, [at + up * 0.86, at + up * 0.93 + fwd * 0.008], [0.03, 0.026], 8, GOLD, {"open": true})
+	var head := at + up * 0.985 + fwd * 0.014
+	K._blob(gold, head, Vector3(0.052, 0.064, 0.058), GOLD, {"lat": 6, "lon": 10})
+	K._blob(gold, head - fwd * 0.028 + up * 0.004, Vector3(0.052, 0.058, 0.046), GOLD_DEEP, {"lat": 5, "lon": 8, "lump": 0.08, "seed": 2.0})
+	# the halo: a ring behind the head, rays in it
+	var hc := head - fwd * 0.07 + up * 0.02
+	K._ring(gold, hc, sd, up, 0.105, 0.008, GOLD.lightened(0.15), 20, 5)
+	for j in 12:
+		var a := TAU * j / 12.0
+		var d := sd * cos(a) + up * sin(a)
+		K._point(gold, hc + d * 0.062, d.cross(fwd) * 0.008, fwd * 0.004, hc + d * 0.1, GOLD.lightened(0.2), 3)
+	# the arms: up and forward, the hands together under the star
+	var star := at + up * 1.3 + fwd * 0.1
+	for s: float in [-1.0, 1.0]:
+		var sh := at + up * 0.825 + sd * s * 0.092
+		var el := at + up * 0.98 + sd * s * 0.2 + fwd * 0.06
+		var hand := star - up * 0.085 + sd * s * 0.03
+		K._blob(gold, sh, Vector3(0.036, 0.034, 0.036), GOLD, {"lat": 4, "lon": 8})
+		# (a wide sleeve, falling open from the forearm)
+		K._sweep(gold, [sh, (sh + el) * 0.5 - up * 0.012, el, el.lerp(hand, 0.55), hand - up * 0.02], [0.028, 0.03, 0.03, 0.024, 0.013], 7, GOLD, {"side": sd})
+		K._blob(gold, hand, Vector3(0.016, 0.03, 0.02), GOLD.lightened(0.08), {"lat": 4, "lon": 6})
+	_starburst(K._st(k, "star"), star, 0.065, LIGHT, Basis(Vector3.UP, 0.5), true)
+	K._blob(K._st(k, "gem"), star, Vector3.ONE * 0.016, Color(1.0, 0.95, 0.75), {"lat": 4, "lon": 6})
+	# the wings, raised: an arm of bone from each shoulder blade up and out, long flight feathers fanned from it
+	# (the tallest standing over the head), and a row of short covering feathers laid over their roots
+	for s: float in [-1.0, 1.0]:
+		var root := at + up * 0.79 - fwd * 0.075 + sd * s * 0.045
+		var wrist := root + up * 0.3 + sd * s * 0.2 - fwd * 0.05
+		K._sweep(gold, [root, root.lerp(wrist, 0.5) + sd * s * 0.03, wrist, wrist + up * 0.05 + sd * s * 0.012], [0.03, 0.034, 0.026, 0.008], 6, GOLD, {"side": sd})
+		for row in 2:
+			var n := 9 if row == 0 else 7
+			for i in n:
+				var t := float(i) / (n - 1)
+				var th := deg_to_rad(lerpf(4.0, 150.0, t) if row == 0 else lerpf(30.0, 165.0, t))
+				var d := (up * cos(th) + sd * s * sin(th)).normalized()
+				var ln := (lerpf(0.52, 0.27, t) + 0.07 * sin(t * PI)) * (1.0 if row == 0 else 0.5)
+				var foot := wrist.lerp(root, t * 0.92) + fwd * (0.014 * row)
+				var bend := -fwd * ln * 0.06 + (up * -sin(th) + sd * s * cos(th)) * ln * 0.07   # (each curves a little, out and back)
+				var w := (0.05 if row == 0 else 0.042) * (0.85 + 0.25 * sin(t * PI))
+				K._sweep(gold, [foot - d * 0.01, foot + d * ln * 0.4 + bend * 0.7, foot + d * ln * 0.8 + bend, foot + d * ln + bend * 0.6],
+						[w * 0.55, w, w * 0.8, 0.004], 4, GOLD if row == 0 else GOLD.lightened(0.08), {"side": d.cross(fwd), "squash": Vector2(1.0, 0.16), "open": true,
+						"col": func(u: float) -> Color: return GOLD_DEEP.lerp(GOLD.lightened(0.12), u)})
 
 
 # An eight-pointed star laid flat on a wall that looks along +x.

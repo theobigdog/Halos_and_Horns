@@ -25,14 +25,14 @@
 # own shape, set along the jaw's curve); the lower jaw hangs open under it with its own row.
 #
 # Everything is in the building's space: +z is the front, the gable wall's face is z = 5. Hard limits for
-# anything drawn here: |x| <= 4.4, y 4.0 to 11.65, z 4.6 to 6.2. Budget: 4,500 triangles.
+# anything drawn here: |x| <= 4.4, y 4.0 to 11.65, z 4.6 to 6.2. Budget: 5,000 triangles.
 # tools/_crest_view.gd shows it alone from every side and prints the count and the box.
 extends RefCounted
 
 const WALL := 5.0
 const BACK_LIMIT := 4.72   # (nothing may reach back into the room: its wall face is z = 4.6)
 const PALE := Color(0.9, 0.86, 0.72)
-const ENAMEL := Color(0.93, 0.89, 0.76)
+const ENAMEL := Color(0.9, 0.82, 0.6)   # (Ted, Dec 1: "a little yellowing is necessary too")
 
 # The wardrobe's horn shader (HornCrowns.SHADER), measured for a horn metres long: `grain` turns metres into
 # the wardrobe's units for every pattern laid in space, `relief` deepens the bump to match, and `fibre` adds
@@ -119,6 +119,11 @@ const LOOKS := {
 }
 
 static var _mats := {}
+# The eye and nose hollows seen from the front (their outlines, a little enlarged): nothing behind the face may
+# stand in them. (Ted, Dec 1: "the eye-sockets of the front skull are being clipped just a little bit, in the
+# back of each socket". The horns' roots and their collars of bone reached in behind the face and showed
+# through the holes.)
+static var _zones: Array = []
 
 
 # The material for one of this file's own buckets (any bucket whose name begins "crest_": DemonDen.part_material
@@ -208,7 +213,7 @@ static func _horn(K, st: SurfaceTool, path: Callable, rad: Callable, us: Array, 
 			var ph := TAU * j / sides
 			var shape := 1.0 - flat * cos(2.0 * ph) + keel * pow(maxf(cos(ph), 0.0), 6.0)
 			shape *= 1.0 + 0.04 * sin(ph * 3.0 + u * 23.0)   # a gnarled, uneven surface
-			var p := c + (nrm * cos(ph + tw) + bin * sin(ph + tw)) * r * ridge * shape
+			var p := _clear(c + (nrm * cos(ph + tw) + bin * sin(ph + tw)) * r * ridge * shape, c)
 			p.z = maxf(p.z, BACK_LIMIT)
 			if mirror:
 				p.x = -p.x
@@ -262,6 +267,38 @@ static func _even(n: int) -> Array:
 	for i in n + 1:
 		us.append(float(i) / n)
 	return us
+
+
+# Is p behind the face and in line with one of its hollows?
+static func _in_zone(p: Vector3) -> bool:
+	if p.z > _front(p.x, p.y) + 0.03:
+		return false
+	for z: PackedVector2Array in _zones:
+		if Geometry2D.is_point_in_polygon(Vector2(p.x, p.y), z):
+			return true
+	return false
+
+
+# p, drawn in toward c (the middle of its ring) until it is clear of the hollows.
+static func _clear(p: Vector3, c: Vector3) -> Vector3:
+	if _zones.is_empty() or not _in_zone(p):
+		return p
+	for t: float in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]:
+		var q := c.lerp(p, t)
+		if not _in_zone(q):
+			return q
+	return c
+
+
+# A hollow's outline, enlarged about its middle.
+static func _zone(loop: Array, grow: float) -> PackedVector2Array:
+	var c := Vector2.ZERO
+	for p: Vector3 in loop:
+		c += Vector2(p.x, p.y) / loop.size()
+	var out := PackedVector2Array()
+	for p: Vector3 in loop:
+		out.append(c + (Vector2(p.x, p.y) - c) * grow)
+	return out
 
 
 # ---------------------------------------------------------------- the skull's sheet of bone
@@ -544,12 +581,42 @@ static func _boss(K, k: Dictionary, path: Callable, rad: Callable, mirror: bool)
 	if mirror:
 		p.x = -p.x
 		tg.x = -tg.x
-	# (a closed drum, like the burr at the foot of an antler: the horn's ridges stand 1.5 r out, so it is that wide)
-	var pts := [p - tg * r * 0.45, p - tg * r * 0.38, p + tg * r * 0.2, p + tg * r * 0.7, p + tg * r * 0.82]
+	# (a closed drum, like the burr at the foot of an antler: the horn's ridges stand 1.5 r out, so it is that
+	# wide. Built ring by ring so every point can be kept out of the eye hollows: _clear.)
+	var nrm := (Vector3.BACK - tg * Vector3.BACK.dot(tg)).normalized()
+	var bin := tg.cross(nrm)
+	if mirror:
+		bin = -bin
+	var along := [-0.45, -0.38, 0.2, 0.7, 0.82]
 	var radii := [0.02, r * 1.5, r * 1.62, r * 1.52, r * 1.0]
-	K._sweep(st, pts, radii, 8, old, {"open": true, "side": Vector3.BACK,
-			"sec": func(a: float, uu: float) -> float: return 1.0 + (0.07 * sin(a * 5.0 + 0.7) + 0.04 * sin(a * 3.0 + 2.0)) * smoothstep(0.0, 0.3, uu),
-			"col": func(uu: float) -> Color: return old.darkened(0.15).lerp(PALE, smoothstep(0.2, 0.7, uu))})
+	var rows := []
+	var mids := []
+	var tones := []
+	for i in along.size():
+		var c: Vector3 = p + tg * r * float(along[i])
+		var uu := float(i) / (along.size() - 1)
+		var row := []
+		for j in 8:
+			var a := TAU * j / 8.0
+			var wob := 1.0 + (0.07 * sin(a * 5.0 + 0.7) + 0.04 * sin(a * 3.0 + 2.0)) * smoothstep(0.0, 0.3, uu)
+			row.append(_clear(c + (nrm * cos(a) + bin * sin(a)) * float(radii[i]) * wob, c))
+		rows.append(row)
+		mids.append(c)
+		tones.append(old.darkened(0.15).lerp(PALE, smoothstep(0.2, 0.7, uu)))
+	K._grp(st)
+	var uv := Vector2(0.0, 0.5)
+	for i in along.size() - 1:
+		for j in 8:
+			var j1 := (j + 1) % 8
+			var a: Vector3 = rows[i][j]
+			var b: Vector3 = rows[i + 1][j]
+			var c: Vector3 = rows[i + 1][j1]
+			var d: Vector3 = rows[i][j1]
+			var out: Vector3 = (a + b + c + d) * 0.25 - (mids[i] + mids[i + 1]) * 0.5
+			if (b - a).cross(c - a).length() > 0.000001:
+				K._t(st, a, b, c, tones[i], out, uv, uv, uv, tones[i + 1], tones[i + 1])
+			if (c - a).cross(d - a).length() > 0.000001:
+				K._t(st, a, c, d, tones[i], out, uv, uv, uv, tones[i + 1], tones[i])
 
 
 # A crack over the bone: a dark sliver lying on the sheet's own triangles. `line` = [[row, s], ...] (s as in COLS).
@@ -609,44 +676,51 @@ static func _arch_at(along: float, w: float, d: float, y: float) -> Array:
 
 
 # One tooth, its root a point buried in the bone behind `base` (the middle of where it leaves the jaw), growing
-# along `dir`. kind 0 an incisor (a chisel: wide, thinning to a straight edge), 1 a canine (a long cone curling
-# back into the mouth), 2 a cheek tooth (a stout block). UV.y runs root 0 to tip 1.
-static func _tooth(K, st: SurfaceTool, base: Vector3, dir: Vector3, along: Vector3, outw: Vector3, ln: float, w: float, kind: int) -> void:
+# along `dir`. (Ted, Dec 1: "change all the flat-tipped teeth to something sharper, more wicked". The front
+# ones were chisels and the cheek teeth blocks.) Every one is a fang now: kind 0 a front tooth (a broad blade
+# drawn to a needle), 1 a canine (a long tusk curling back into the mouth), 2 a cheek tooth (a stout thorn,
+# hooked back toward the throat). Each a little crooked, by `seed`. UV.y runs root 0 to tip 1.
+static func _tooth(K, st: SurfaceTool, base: Vector3, dir: Vector3, along: Vector3, outw: Vector3, ln: float, w: float, kind: int, seed: float) -> void:
 	var r := w * 0.5
+	dir = (dir + along * 0.09 * sin(seed * 12.9898) + outw * 0.05 * sin(seed * 7.233 + 1.0)).normalized()
 	match kind:
 		0:
-			K._sweep(st, [base - dir * ln * 0.35, base - dir * ln * 0.05, base + dir * ln * 0.75, base + dir * ln + outw * 0.01],
-					[0.005, r * 0.92, r * 1.08, r * 0.9], 5, ENAMEL, {"side": along, "squash": Vector2(1.0, 0.66),
-					"sec": func(a: float, u: float) -> float: return 1.0 - 0.6 * smoothstep(0.55, 1.0, u) * absf(sin(a))})
+			K._sweep(st, [base - dir * ln * 0.3, base - dir * ln * 0.04, base + dir * ln * 0.4 + outw * ln * 0.045,
+					base + dir * ln * 0.78 + outw * ln * 0.035, base + dir * ln - outw * ln * 0.05],
+					[0.005, r, r * 0.84, r * 0.44, 0.003], 6, ENAMEL, {"side": along, "squash": Vector2(1.0, 0.72)})
 		1:
 			K._sweep(st, [base - dir * ln * 0.25, base - dir * ln * 0.04, base + dir * ln * 0.42 + outw * ln * 0.035,
-					base + dir * ln * 0.78 + outw * ln * 0.02, base + dir * ln - outw * ln * 0.06],
-					[0.005, r, r * 0.8, r * 0.45, 0.004], 6, ENAMEL, {"side": along, "squash": Vector2(0.92, 1.0)})
+					base + dir * ln * 0.78 + outw * ln * 0.02, base + dir * ln - outw * ln * 0.07],
+					[0.005, r, r * 0.8, r * 0.43, 0.003], 6, ENAMEL, {"side": along, "squash": Vector2(0.92, 1.0)})
 		_:
-			K._sweep(st, [base - dir * ln * 0.35, base - dir * ln * 0.06, base + dir * ln * 0.7, base + dir * ln],
-					[0.005, r * 0.95, r * 1.1, r * 0.7], 5, ENAMEL, {"side": along, "squash": Vector2(1.0, 0.85)})
+			K._sweep(st, [base - dir * ln * 0.3, base - dir * ln * 0.05, base + dir * ln * 0.38 + outw * ln * 0.05,
+					base + dir * ln * 0.76 + outw * ln * 0.02 - along * ln * 0.03, base + dir * ln - outw * ln * 0.1 - along * ln * 0.12],
+					[0.005, r * 1.04, r * 0.9, r * 0.48, 0.003], 6, ENAMEL, {"side": along, "squash": Vector2(1.0, 0.86)})
 
 
 # [how far round the jaw from the front middle, width, length, kind]: one side; the other is its mirror.
-const UPPER_TEETH := [[0.065, 0.12, 0.2, 0], [0.19, 0.11, 0.18, 0], [0.335, 0.15, 0.46, 1],
-		[0.5, 0.12, 0.15, 2], [0.635, 0.13, 0.15, 2], [0.78, 0.14, 0.13, 2]]
-const LOWER_TEETH := [[0.047, 0.088, 0.15, 0], [0.14, 0.088, 0.15, 0], [0.25, 0.12, 0.26, 1],
-		[0.41, 0.12, 0.12, 2], [0.54, 0.13, 0.12, 2]]
+const UPPER_TEETH := [[0.065, 0.12, 0.25, 0], [0.19, 0.11, 0.21, 0], [0.335, 0.15, 0.5, 1],
+		[0.5, 0.12, 0.2, 2], [0.635, 0.13, 0.23, 2], [0.78, 0.14, 0.17, 2]]
+const LOWER_TEETH := [[0.047, 0.088, 0.17, 0], [0.14, 0.088, 0.19, 0], [0.25, 0.12, 0.31, 1],
+		[0.41, 0.12, 0.19, 2], [0.54, 0.13, 0.16, 2]]
 const UPPER_ARCH := [0.47, 0.93, 5.685]   # half width, depth, height of the teeth's own line under the ridge
 const LOWER_ARCH := [0.49, 0.84, 4.82]    # the lower jaw's centre line
 
 
 static func _teeth(K, k: Dictionary) -> void:
 	var st: SurfaceTool = K._st(k, "tooth")
+	var n := 0.0
 	for side: float in [1.0, -1.0]:
 		for t: Array in UPPER_TEETH:
 			var at := _arch_at(float(t[0]) * side, UPPER_ARCH[0], UPPER_ARCH[1], UPPER_ARCH[2])
 			var outw: Vector3 = at[2]
-			_tooth(K, st, at[0], (Vector3.DOWN + outw * 0.1).normalized(), at[1], outw, t[2], t[1], t[3])
+			n += 1.0
+			_tooth(K, st, at[0], (Vector3.DOWN + outw * 0.1).normalized(), at[1], outw, t[2], t[1], t[3], n)
 		for t: Array in LOWER_TEETH:
 			var at := _arch_at(float(t[0]) * side, LOWER_ARCH[0] * 0.95, LOWER_ARCH[1] * 0.95, LOWER_ARCH[2] + 0.115)
 			var outw: Vector3 = at[2]
-			_tooth(K, st, at[0], (Vector3.UP + outw * 0.08).normalized(), at[1], outw, t[2], t[1], t[3])
+			n += 1.0
+			_tooth(K, st, at[0], (Vector3.UP + outw * 0.08).normalized(), at[1], outw, t[2], t[1], t[3], n)
 
 
 # The lower jaw, hanging open: from one hinge under the cheekbone down the back of the jaw, round the chin
@@ -684,6 +758,18 @@ static func _mandible(K, k: Dictionary) -> void:
 # from the eaves (y = 3.8, x = +-4) to the ridge (y = 9.2, x = 0). The doorway's arch tops out at y = 3.3.
 static func build(k: Dictionary) -> void:
 	var K = load("res://scripts/demon_den.gd")
+	# the eye and nose hollows first (the horns and their collars keep out of them)
+	var at := func(r: int, c: int) -> Vector3: return _corner(r, c)[0]
+	_zones = []
+	for side: int in [1, -1]:
+		var eye := []
+		for ca in range(2, 7):
+			eye.append(at.call(6, MID + ca * side))
+		eye.append(at.call(7, MID + 6 * side))
+		for ca in range(6, 1, -1):
+			eye.append(at.call(8, MID + ca * side))
+		eye.append(at.call(7, MID + 2 * side))
+		_zones.append(_zone(eye, 1.22))
 	# the horns
 	var horn: SurfaceTool = K._st(k, "crest_horn")
 	var twist: SurfaceTool = K._st(k, "crest_twist")
