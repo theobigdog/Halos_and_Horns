@@ -8,6 +8,7 @@ extends RefCounted
 
 const ClassicProps = preload("res://scripts/classic_props.gd")
 const Surfaces = preload("res://scripts/surfaces.gd")
+const EvilFlora = preload("res://scripts/evil_flora.gd")
 
 # (Sara, Nov 28: "add fall color options for the deciduous trees", with pictures of yellow, orange and red ones
 # and a bare winter tree. The first four keep their numbers: maps store a look as its place in this list.)
@@ -63,10 +64,14 @@ const MAPLE_LEAVES := [
 
 
 static func size(kind: String) -> Vector3:
+	if EvilFlora.TREES.has(kind):
+		return EvilFlora.size(kind)
 	return SIZES.get(kind, SIZES["oak"])
 
 
 static func make(kind: String, look: int) -> Node3D:
+	if EvilFlora.TREES.has(kind):
+		return EvilFlora.make_tree(kind, look)
 	look = clampi(look, 0, 7)
 	if kind in EVERGREEN:
 		return _make_evergreen(kind)

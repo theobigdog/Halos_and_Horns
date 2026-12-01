@@ -241,6 +241,7 @@ static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB) -> ArrayMe
 		mark.resize(verts.size() * 4)
 		mark.fill(0)
 		var tris: int = (idx.size() if idx != null else verts.size()) / 3
+		var uvs = arrays[Mesh.ARRAY_TEX_UV]
 		for t in tris:
 			var ia: int = idx[t * 3] if idx != null else t * 3
 			var ib: int = idx[t * 3 + 1] if idx != null else t * 3 + 1
@@ -253,6 +254,25 @@ static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB) -> ArrayMe
 				continue
 			nrm = nrm.normalized()
 			var mid := (a + b + cc) / 3.0
+			# What the face is, for StructureLook (Ted, Dec 1: bricks "more refined"). The shader used to judge it pixel by
+			# pixel and missed half the walls. y: a plain wall (its three corners sample one column of the atlas, and
+			# the gradient takes a whole storey); z: a canopy (a broad slope).
+			if uvs != null:
+				var ua: Vector2 = uvs[ia]
+				var ub: Vector2 = uvs[ib]
+				var uc: Vector2 = uvs[ic]
+				var across := maxf(ua.x, maxf(ub.x, uc.x)) - minf(ua.x, minf(ub.x, uc.x))
+				var run := maxf(ua.y, maxf(ub.y, uc.y)) - minf(ua.y, minf(ub.y, uc.y))
+				var tall := maxf(verts[ia].y, maxf(verts[ib].y, verts[ic].y)) - minf(verts[ia].y, minf(verts[ib].y, verts[ic].y))
+				var col := fposmod(ua.x * 8.0, 1.0) * 128.0
+				var one := across < 0.006 and ((col > 25.0 and col < 33.0) or (col > 57.0 and col < 65.0))
+				if absf(nrm.y) < 0.3 and one and run < tall * 0.45:
+					for v in [ia, ib, ic]:
+						mark[v * 4 + 1] = 255
+					continue   # (a wall is never a window: the test below, which reads facing backwards, took end walls for glass)
+				elif absf(nrm.y) > 0.25 and absf(nrm.y) < 0.93 and (b - a).cross(cc - a).length() > 0.12:
+					for v in [ia, ib, ic]:
+						mark[v * 4 + 2] = 255
 			if absf(nrm.y) > 0.3 or mid.y < 0.3 or mid.y > core.end.y:
 				continue
 			var ax := 0 if absf(nrm.x) > absf(nrm.z) else 2
@@ -261,7 +281,8 @@ static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB) -> ArrayMe
 			var inside: bool = mid[ax] < core.end[ax] - 0.02 and mid[ax] > core.position[ax] + 0.02
 			if inside and depth > 0.04 and depth < 0.7 and absf(nrm[ax]) > 0.9:
 				for v in [ia, ib, ic]:
-					mark[v * 4] = 255
+					if mark[v * 4 + 1] == 0:
+						mark[v * 4] = 255
 		arrays[Mesh.ARRAY_CUSTOM0] = mark
 		var fmt := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, fmt)

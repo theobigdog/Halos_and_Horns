@@ -13,6 +13,7 @@
 extends RefCounted
 
 const WoodGrain = preload("res://scripts/wood_grain.gd")
+const StoneGLSL = preload("res://scripts/stone_glsl.gd")
 
 enum { GENERIC, MASONRY, BUILDING, WOOD, METAL, ROAD, CAR, FLOOR, FABRIC, LIT, TILE }
 
@@ -33,6 +34,8 @@ varying vec3 lp;      // position in the model's own space, in metres
 varying vec3 ln;      // normal in the model's own space
 varying float win;    // city window panes (Models._mark_windows)
 varying float my;     // height in the mesh's own units (unscaled)
+varying vec2 mark;    // city buildings: a plain wall, a canopy (Models._marked_mesh)
+""" + StoneGLSL.LIB + """
 
 float hash3(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -119,6 +122,7 @@ void vertex() {
 	lp = VERTEX * s;
 	ln = NORMAL;
 	win = CUSTOM0.x;
+	mark = CUSTOM0.yz;
 	my = VERTEX.y;
 }
 
@@ -140,12 +144,7 @@ void fragment() {
 	// one texel column of a cell (28 or 60 px into it, the gradient running up the wall), so their UV.x is
 	// constant across the face. Doors, shades, posters, frames, signs and awnings spread their UVs over the
 	// cell (or sit at other columns), so brick goes only where all of this holds.
-	float cell_x = fract(UV.x * 8.0) * 128.0;
-	float wall_col = max(step(25.0, cell_x) * step(cell_x, 33.0), step(57.0, cell_x) * step(cell_x, 65.0));
-	// (and the gradient is stretched over a whole storey: an awning's valance squeezes it into a hand's height)
-	// (per KayKit unit, unscaled so stretched pieces judge alike: walls under 0.32, valances 0.63 and up)
-	float v_rate = fwidth(UV.y) / max(fwidth(my), 1e-5);
-	float wall = wall_col * (1.0 - step(2e-5, fwidth(UV.x))) * (1.0 - step(0.45, v_rate));
+	float wall = step(0.5, mark.x);   // (worked out per triangle when the mesh is marked)
 	float glass = max(step(0.5, win), (step(glass_rect.x, UV.x) * step(UV.x, glass_rect.z) * step(glass_rect.y, UV.y) * step(UV.y, glass_rect.w)));
 
 	float height = 0.0;       // relief (metres-ish, for the bump)
@@ -165,24 +164,101 @@ void fragment() {
 
 	if (family == 1 || family == 2) {
 		// MASONRY / BUILDING
-		if (family == 2 && wall > 0.5 && h.y > 0.22 && an.y < 0.5 && glass < 0.5) {
-			// painted brick facade
-			vec2 b = blocks(face, vec2(0.36, 0.13), px * 1.5);
-			float m = b.x * near * (1.0 - smoothstep(0.01, 0.025, px));
-			tone *= mix(1.0 + (b.y - 0.5) * 0.07, 0.84, m);
-			height += -m * 0.006 + noise3(lp * 40.0) * 0.0012 * fine;
-			rough = 0.82 + (b.y - 0.5) * 0.1;
+		if (family == 2 && wall > 0.5 && an.y < 0.5 && glass < 0.5) {
+			// Brickwork under old paint (Ted, Dec 1: "better/more refined texture on the bricks"). Real proportions, headers
+			// among the stretchers, each brick its own firing showing through, some painted over later, chipped corners
+			// and faces blown off down to the clay, tooled joints that are lost and found with distance.
+			vec2 bs = vec2(0.27, 0.092);
+			float row = floor(face.y / bs.y);
+			float head = step(4.5, mod(row, 6.0));                     // every sixth course is headers
+			float bw = mix(bs.x, bs.x * 0.5, head);
+			float ux = face.x / bw + 0.5 * mod(row, 2.0);
+			vec2 id = vec2(floor(ux), row);
+			vec2 fr = vec2(fract(ux), fract(face.y / bs.y));
+			vec2 cr = vec2(min(fr.x, 1.0 - fr.x) * bw, min(fr.y, 1.0 - fr.y) * bs.y);
+			float d = min(cr.x, cr.y) + (noise3(lp * 34.0) - 0.5) * 0.004;
+			vec2 r1 = st_h2(id);
+			vec2 r2 = st_h2(id + 37.0);
+			float pe = sqrt(length(dFdx(lp)) * length(dFdy(lp))) * 1.4;   // (seen along the wall, only one way is squeezed)
+			float far = 1.0 - smoothstep(0.04, 0.1, pe);             // (bricks melt into an even wall, they don't shimmer)
+			float joint = (1.0 - smoothstep(0.004, 0.0075 + pe * 0.8, d)) * far;
+			float grit = noise3(lp * 70.0);
+			float bt = 1.0 + (r1.x - 0.5) * 0.24;
+			bt *= mix(1.0, 0.72, step(0.88, r1.y));
+			bt *= mix(1.0, 1.14, step(0.9, r2.x));
+			bt *= 1.0 + (grit - 0.5) * 0.22 * fine + (noise3(lp * vec3(22.0, 46.0, 22.0)) - 0.5) * 0.14 * near;
+			tone *= mix(1.0, bt, far);
+			c = mix(c, c * vec3(1.12, 0.98, 0.88), step(0.8, r2.y) * 0.8 * far);
+			c = mix(c, c * vec3(0.9, 0.98, 1.1), step(r2.y, 0.12) * 0.7 * far);
+			float bump = -joint * 0.007 + grit * 0.0014 * fine;
+			// chips: a corner off, a face spalled (bare clay under the paint)
+			float cut = 0.028 * step(0.84, fract(r1.x * 9.7 + (fr.x > 0.5 ? 0.5 : 0.0) + (fr.y > 0.5 ? 0.27 : 0.0))) - cr.x - cr.y + (grit - 0.5) * 0.012;
+			float chip = smoothstep(0.0, 0.003 + px * 0.5, cut);
+			float spall = step(0.93, fract(r2.x * 13.0 + r1.y)) * smoothstep(0.42, 0.5, noise3(lp * 17.0)) * (1.0 - joint);
+			float peel = smoothstep(0.62, 0.68, fbm(lp * 1.1 + 50.0)) * smoothstep(0.46, 0.54, noise3(lp * 11.0)) * (look == 1 ? 0.0 : 1.0);   // paint gone in patches
+			float bare = max(max(chip, spall), peel * 0.8) * far * (1.0 - joint);
+			vec3 clay = vec3(0.3, 0.105, 0.06) * (0.75 + 0.5 * r1.x);
+			c = mix(c, mix(c, clay, 0.62), bare);
+			bump -= max(chip, spall) * 0.004;
+			// the joint itself: lime, not just a dark line; dirt in it low down
+			vec3 lime = mix(vec3(0.42, 0.4, 0.36), c, 0.35) * (0.62 + 0.3 * grit);
+			c = mix(c, lime, joint * 0.85);
+			// soot from under the cornice and sills, rain below, damp at the foot
+			float streak = smoothstep(0.52, 0.8, noise3(vec3(face.x * 3.4, face.y * 0.35, 2.0)));
+			tone *= 1.0 - 0.14 * streak * near;
+			tone *= 1.0 - 0.22 * smoothstep(0.7, 0.0, lp.y + 0.4 * (mottle - 0.5));
+			height += bump;
+			rough = 0.84 + (r1.y - 0.5) * 0.12;
+			if (px < 0.02 && r1.x > 0.94) {
+				float bc = st_crack(face + id * 2.3, 7.0, 0.5, 0.004 + px * 0.5) * (1.0 - joint);
+				tone *= 1.0 - 0.55 * bc;
+				height -= bc * 0.003;
+			}
 			// cracks (the grime overlay leaves these walls to us: own_cracks), only on the plain wall, in
 			// patches, on some buildings and not others, and never with the Clean look
 			float some = step(0.4, fract(sin(seed * 91.37) * 4375.85)) * (look == 1 ? 0.0 : 1.0) * grime_amount;
 			vec3 zp = lp * 2.2 + vec3(seed * 13.7, seed * 7.3, seed * 3.1);
 			float zone = smoothstep(0.42, 0.62, fbm(zp * 0.35 + 40.0));
 			if (some * zone > 0.01) {
-				vec2 ck = wall_cracks(face + seed * 3.7, px) * some * zone;
+				float big = px < 0.06 ? st_crack(face + seed * 3.7, 0.62, 0.36, 0.011 + px * 0.5) : 0.0;
+				float hair = px < 0.015 ? st_crack(face + seed * 1.9, 2.3, 0.25, 0.004 + px * 0.4) * smoothstep(0.5, 0.7, noise3(lp * 1.7)) : 0.0;
+				vec2 ck = vec2(max(big, hair * 0.7), 0.0) * some * zone;
 				tone *= (1.0 - ck.x * 0.72) * (1.0 - ck.y * 0.14);
 				height -= ck.x * 0.004 + ck.y * 0.0012;
 				rough = mix(rough, 1.0, ck.x);
 			}
+		} else if (family == 2 && mark.y > 0.5 && glass < 0.5) {
+			// canopies: canvas, sagging a little between its ribs, weathered along the folds
+			vec2 q = vec2(an.x > an.z ? lp.z : lp.x, lp.y);
+			vec2 wv = q * 520.0;
+			float weave = (sin(wv.x) * 0.5 + 0.5) * (sin(wv.y * 1.4) * 0.5 + 0.5);
+			tone *= 1.0 - weave * 0.16 * (1.0 - smoothstep(0.002, 0.006, px));
+			float fold = noise3(vec3(q.x * 2.6, q.y * 0.9, 1.0)) + 0.4 * noise3(vec3(q.x * 9.0, q.y * 2.0, 4.0));
+			tone *= 0.9 + 0.16 * fold;
+			float stain = smoothstep(0.5, 0.75, noise3(vec3(q.x * 5.0, q.y * 1.2, 8.0)));
+			c = mix(c, c * vec3(0.82, 0.79, 0.7), stain * 0.45);
+			height += fold * 0.012 + weave * 0.0005 * fine;
+			rough = 0.95;
+		} else if (family == 2 && h.y < 0.3 && h.z > 0.8 && wood < 0.5 && glass < 0.5) {
+			// sills, lintels, frames and sashes: painted timber and stone. Grain along the longer way, brush marks, paint
+			// cracked and worn off the edges that get the weather, rust and rain runs under, joints in the long ones.
+			vec2 q = an.y > 0.7 ? lp.xz : face;
+			float upr = noise3(vec3(q.x * 90.0, q.y * 3.0, 1.0)) * 0.6 + noise3(vec3(q.x * 190.0, q.y * 7.0, 5.0)) * 0.4;
+			float lvl = noise3(vec3(q.x * 3.0, q.y * 90.0, 2.0)) * 0.6 + noise3(vec3(q.x * 7.0, q.y * 190.0, 6.0)) * 0.4;
+			float gr = mix(upr, lvl, step(0.5, noise3(vec3(floor(q * 2.0), 3.0))));
+			tone *= 0.93 + 0.11 * mottle + (gr - 0.5) * 0.12 * fine;
+			float worn = look == 1 ? 0.0 : smoothstep(0.63, 0.68, noise3(lp * 9.0) * 0.7 + noise3(lp * 31.0) * 0.3) * smoothstep(0.42, 0.62, fbm(lp * 1.4 + 12.0));
+			c = mix(c, vec3(0.24, 0.2, 0.16) * (0.7 + 0.6 * gr), worn * 0.8);
+			float runs = smoothstep(0.55, 0.8, noise3(vec3(q.x * 13.0, q.y * 1.3, 4.0)));
+			c = mix(c, c * vec3(0.78, 0.74, 0.66), runs * 0.32 * near);
+			if (px < 0.02) {
+				float pc = st_crack(q, 3.0, 0.3, 0.0025 + px * 0.5) * smoothstep(0.5, 0.65, noise3(lp * 2.0 + 9.0));
+				tone *= 1.0 - 0.5 * pc;
+				height -= pc * 0.002;
+			}
+			tone *= 1.0 - 0.16 * (1.0 - smoothstep(-0.2, 0.1, n.y)) * smoothstep(0.1, 0.5, an.y);
+			height += gr * 0.0012 * fine - worn * 0.0015;
+			rough = mix(0.62, 0.92, worn);
 		} else if (h.y < 0.3 && h.z > 0.86 && wood < 0.5) {
 			// whitewash / plaster: soft trowel marks, no courses
 			float trowel = fbm(lp * vec3(4.0, 9.0, 4.0));
@@ -192,7 +268,8 @@ void fragment() {
 		} else if (h.y < 0.3 && wood < 0.5) {
 			// stone: ashlar courses with a tone per block, grain and pits
 			vec2 b = blocks(face, an.y > 0.7 ? vec2(0.6, 0.45) : vec2(0.7, 0.34), px * 1.5);
-			float course = family == 2 ? 0.0 : 1.0;
+			float course = 1.0;
+			if (family == 2) { b = blocks(face + 0.3, an.y > 0.7 ? vec2(0.9, 0.9) : vec2(0.95, 1.5), px * 1.5); }   // (belt courses and cornices: long stones)
 			float m = b.x * course * near * (1.0 - smoothstep(0.015, 0.035, px));
 			tone *= 1.0 + (b.y - 0.5) * 0.1 * course;
 			tone *= 1.0 - m * 0.13;
@@ -202,6 +279,19 @@ void fragment() {
 			tone *= 1.0 + (grain - 0.5) * 0.07 * near;
 			height += -m * 0.004 + grain * 0.0015 * fine - pits * 0.002 * fine;
 			rough = 0.88 + (grain - 0.5) * 0.1;
+			if (family == 2 && glass < 0.5) {
+				if (px < 0.025) {
+					float sc = st_crack(face, 1.3, 0.25, 0.005 + px * 0.5) * smoothstep(0.5, 0.62, noise3(lp * 0.9 + 3.0)) * (look == 1 ? 0.0 : 1.0);
+					tone *= 1.0 - 0.55 * sc;
+					height -= sc * 0.005;
+					vec2 ga = st_gash(face) * fine;
+					tone *= 1.0 + 0.2 * ga.x * ga.y;
+				}
+				float run2 = smoothstep(0.52, 0.8, noise3(vec3(face.x * 4.0, face.y * 0.6, 7.0)));
+				tone *= 1.0 - 0.2 * run2 * near;
+				c = mix(c, vec3(0.2, 0.22, 0.12), smoothstep(0.6, 0.8, noise3(lp * 2.6 + 20.0)) * smoothstep(0.5, 1.0, n.y) * 0.4);
+				c = mix(c, c * vec3(1.1, 1.0, 0.86), smoothstep(0.55, 0.7, b.y) * 0.5);
+			}
 		} else if (wood < 0.5 && glass < 0.5) {
 			// painted boards and tiles (roofs, shutters): soft brush grain
 			float g = fbm(lp * vec3(14.0, 1.2, 14.0));

@@ -41,11 +41,13 @@ func _go() -> void:
 	sun.shadow_enabled = true
 	vp.add_child(sun)
 	var cols := 6 if ids.size() > 4 else 2
+	if args.has("close"):
+		cols = 3
 	for i in ids.size():
 		var n := Node3D.new()
 		M._piece(n, ids[i])
 		vp.add_child(n)
-		n.position = Vector3((i % cols - (cols - 1) * 0.5) * 4.4, 0, (i / cols) * 4.6)
+		n.position = Vector3((i % cols - (cols - 1) * 0.5) * float(args.get("gap", "3.4" if args.has("close") else "4.4")), 0, (i / cols) * 4.6)
 		n.rotation.y = float(args.get("yaw", "0.45"))
 		var tris := 0
 		var box := AABB()
@@ -61,6 +63,10 @@ func _go() -> void:
 	var rows := (ids.size() + cols - 1) / cols
 	cam.position = Vector3(0, 7.0 + rows * 3.0, rows * 4.6 + 13.0) if ids.size() > 4 else Vector3(0, 2.6, rows * 4.6 + 4.0)
 	cam.look_at(Vector3(0, 1.0, (rows - 1) * 2.1))
+	if args.has("close"):   # (two or three in a row side by side, close up)
+		cam.position = Vector3(0, float(args.get("eye", "2.0")), float(args.get("dist", "7.8")))
+		cam.fov = 52
+		cam.look_at(Vector3(0, 1.45, 0))
 	for f in 20:
 		await process_frame
 	vp.get_texture().get_image().save_png("res://tools/previews/_s_%s.png" % str(args.get("out", "mas")))

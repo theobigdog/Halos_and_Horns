@@ -12,10 +12,12 @@
 extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
+const G = preload("res://scripts/stone_glsl.gd")
+const Rubble = preload("res://scripts/ruin_rubble.gd")
 
 # Bld materials (HollowBuildings._mat sends 200 and up here). BLOCK's and LEAF's colours are as seen, the others
 # Bld's linear ones; FLAT is BLOCK for Bld.
-enum { RUBBLE = 200, PAPER = 201, OLDWOOD = 202, SLATE = 203, BLOCK = 204, EARTH = 205, LEAF = 206 }
+enum { RUBBLE = 200, PAPER = 201, OLDWOOD = 202, SLATE = 203, BLOCK = 204, EARTH = 205, LEAF = 206, BARK = 207 }
 
 const W := 9.0
 const D := 7.0
@@ -34,6 +36,7 @@ uniform int mode = 0;
 uniform bool detail = true;
 varying vec3 lp;
 varying vec3 on;
+""" + G.LIB + """
 
 float h21(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -46,21 +49,55 @@ float vn(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-// rough stones laid in courses: how far from the joint, and the stone's own number
-vec2 rubble(vec2 p) {
-	p += (vec2(vn(p * 2.3), vn(p * 2.3 + 9.0)) - 0.5) * 0.11;
+// rough stones laid in courses: how far from the joint, and the stone's own number. (Ted, Dec 1: the courses were bent
+// by a noise and came out "wavy". Every joint is straight now; what makes the stones irregular is their sizes, that
+// each one's sides lean a little, and that their corners are knocked off.)
+vec3 rubble(vec2 p) {
 	float row = floor(p.y / 0.25);
 	float w = 0.3 + 0.2 * h21(vec2(row, 3.0));
-	float x = p.x + row * 0.37;
-	float i = floor(x / w);
-	float cut = 0.5 + 0.3 * (h21(vec2(i, row) + 7.0) - 0.5);    // some stones are split in two, side by side or one on the other
-	vec2 f = vec2(fract(x / w), fract(p.y / 0.25));
-	float d = min(min(f.x, 1.0 - f.x) * w, min(f.y, 1.0 - f.y) * 0.25);
-	float id = h21(vec2(i, row));
+	float fy = fract(p.y / 0.25);
+	float x = (p.x + row * 0.37) / w;
+	// each upright joint leans its own way
+	float i = floor(x + 0.5);
+	x += (h21(vec2(i, row) + 51.0) - 0.5) * 0.22 * (fy - 0.5) * (1.0 - 2.0 * abs(fract(x + 0.5) - 0.5));
+	i = floor(x);
 	float s = h21(vec2(i, row) + 21.0);
-	if (s > 0.72) { d = min(d, abs(f.y - cut) * 0.25); id = fract(id + step(cut, f.y) * 0.37); }
-	else if (s < 0.2) { d = min(d, abs(f.x - cut) * w); id = fract(id + step(cut, f.x) * 0.41); }
-	return vec2(d, id);
+	float cut = 0.5 + 0.3 * (h21(vec2(i, row) + 7.0) - 0.5);    // some stones are split in two, side by side or one on the other
+	vec2 f = vec2(fract(x), fy);
+	vec2 lo = vec2(0.0);
+	vec2 hi = vec2(w, 0.25);
+	float id = h21(vec2(i, row));
+	if (s > 0.72) { float up = step(cut, f.y); lo.y = up * cut * 0.25; hi.y = mix(cut, 1.0, up) * 0.25; id = fract(id + up * 0.37); }
+	else if (s < 0.2) { float up = step(cut, f.x); lo.x = up * cut * w; hi.x = mix(cut, 1.0, up) * w; id = fract(id + up * 0.41); }
+	vec2 at = vec2(f.x * w, f.y * 0.25);
+	// (its long sides are not quite level or parallel either)
+	float tilt = (fract(id * 17.3) - 0.5) * 0.018;
+	at.y += tilt * ((at.x - lo.x) / max(hi.x - lo.x, 0.05) - 0.5);
+	vec2 m = min(at - lo, hi - at);
+	float d = min(m.x, m.y);
+	// a corner off, cut straight
+	vec2 side = vec2(at.x - lo.x < hi.x - at.x ? 0.0 : 1.0, at.y - lo.y < hi.y - at.y ? 0.0 : 1.0);
+	float off = 0.055 * fract(id * 9.1 + side.x * 0.37 + side.y * 0.71);
+	d = min(d, (m.x + m.y * 1.15 - off) * 0.7);
+	return vec3(d, id, fract(id * 31.7 + side.x * 0.0));
+}
+// a snapped stone's face: scalloped chips, each with its own tilt to the light
+vec3 chips(vec2 p) {
+	vec2 n = floor(p);
+	vec2 f = fract(p);
+	float md = 8.0;
+	float m2 = 8.0;
+	vec2 id = vec2(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 r = g + st_h2(n + g) - f;
+			float d = dot(r, r);
+			if (d < md) { m2 = md; md = d; id = n + g; } else { m2 = min(m2, d); }
+		}
+	}
+	vec2 h = st_h2(id + 5.0);
+	return vec3(h.x, sqrt(m2) - sqrt(md), dot(f + n - id - 0.5, h - 0.5));
 }
 
 void vertex() {
@@ -73,6 +110,7 @@ void vertex() {
 
 void fragment() {
 	vec3 col = COLOR.rgb;
+	float alpha_cut = 1.0;
 	if (mode < 4 || mode == 5) { col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2)); }
 	float rough = 0.92;
 	float height = 0.0;
@@ -85,13 +123,31 @@ void fragment() {
 		moss = max(moss, smoothstep(0.75, 0.0, lp.y) * smoothstep(0.42, 0.62, vn(q * 3.1 + 13.0) + 0.18 * fine) * 0.8);
 		vec3 mosscol = mix(vec3(0.2, 0.27, 0.09), vec3(0.36, 0.4, 0.14), fine);
 		if (mode == 0 || mode == 1) {
-			vec2 r = rubble(UV);
-			float face = smoothstep(0.008, 0.026, r.x + (fine - 0.5) * 0.012);
+			vec3 r = rubble(UV);
+			float px = max(fwidth(UV.x), fwidth(UV.y));
+			float face = smoothstep(0.006, 0.018 + px, r.x + (fine - 0.5) * 0.009);
 			vec3 stone = (mode == 1 ? vec3(0.55, 0.51, 0.45) : col) * (0.72 + 0.5 * r.y) * (0.86 + 0.2 * fine) * (0.88 + 0.2 * n);
 			stone = mix(stone, stone * vec3(1.1, 0.93, 0.74), step(0.7, fract(r.y * 7.3)) * 0.5);
+			stone *= 1.0 - 0.16 * smoothstep(0.66, 0.8, vn(q * 23.0));
+			height = face * 0.02 + smoothstep(0.02, 0.07, r.x) * 0.006 + fine * 0.004 * face;
+			// cracks: a stone here and there snapped right through, and long ones that run from stone to stone where the
+			// wall has moved, wider toward what has fallen; scrapes; and faces flaked off
+			if (px < 0.03) {
+				float one = step(0.8, r.z) * st_crack(UV + r.y * 13.0, 4.0, 0.5, 0.006 + px * 0.5) * face;
+				float run = smoothstep(0.42, 0.56, vn(UV * 0.45 + 2.0)) * st_crack(UV, 0.95, 0.34, 0.014 + 0.014 * vn(UV * 3.0) + px * 0.5);
+				float c = max(one, run);
+				stone *= 1.0 - 0.7 * c;
+				height -= c * 0.016;
+				vec2 ga = st_gash(UV + 2.0) * face;
+				stone *= 1.0 + 0.28 * ga.x * ga.y;
+				height -= ga.x * 0.004;
+				vec3 ch = chips(UV * 13.0);
+				float flake = step(0.87, fract(r.y * 23.1)) * smoothstep(0.4, 0.46, vn(UV * 8.0 + r.y * 40.0)) * face;
+				stone = mix(stone, stone * (1.02 + 0.35 * ch.x), flake);
+				height -= flake * (0.005 - ch.z * 0.008 * smoothstep(0.0, 0.2, ch.y));
+			}
 			vec3 mortar = vec3(0.46, 0.43, 0.38) * (0.55 + 0.5 * fine);
 			vec3 wall = mix(mortar, stone, face);
-			height = face * 0.02 + smoothstep(0.02, 0.09, r.x) * 0.008 + fine * 0.004 * face;
 			float lichen = smoothstep(0.7, 0.78, vn(q * 5.3 + 31.0) + 0.1 * fine) * face;
 			wall = mix(wall, mix(vec3(0.62, 0.62, 0.52), vec3(0.66, 0.5, 0.2), step(0.72, vn(q * 1.1))), lichen * 0.6);
 			wall = mix(wall, mosscol, moss * (mode == 0 ? 1.0 : 0.4));
@@ -139,43 +195,132 @@ void fragment() {
 		} else if (mode == 3) {
 			col *= 0.75 + 0.4 * n + 0.12 * fine;
 			float pale = smoothstep(0.3, 0.45, dot(col, vec3(0.333)));      // (dressed stone, not slate)
+			float pit3 = smoothstep(0.68, 0.82, vn(q * 26.0));
+			col *= 1.0 - 0.18 * pit3 * pale;
 			col = mix(col, mosscol, smoothstep(0.5, 0.72, vn(q * 3.3 + 8.0)) * 0.75 * (1.0 - pale));
 			col *= 1.0 - pale * 0.3 * smoothstep(0.45, 0.8, vn(q * 2.1) * 0.6 + fine * 0.4);
-			col = mix(col, mosscol * 0.8, moss * pale * 0.7 * smoothstep(0.35, 0.7, fine + 0.3 * n));
+			float mossy = smoothstep(0.5, 0.85, vn(q * 2.3 + 4.0) * 0.7 + vn(q * 9.0) * 0.3 + 0.12 * smoothstep(0.4, 0.9, on.y));
+			col = mix(col, mosscol * 0.8, mossy * pale * smoothstep(-0.2, 0.7, on.y) * 0.75);
 			rough = mix(0.7, 0.92, pale);
 			height = fine * 0.002 + n * 0.003;
 		} else if (mode == 4) {
-			float pit = smoothstep(0.6, 0.85, vn(q * 22.0));
-			col *= (0.7 + 0.42 * n) * (0.88 + 0.2 * fine) * (1.0 - 0.25 * pit);
-			col = mix(col, vec3(0.62, 0.62, 0.52), smoothstep(0.72, 0.8, vn(q * 7.0 + 31.0)) * 0.5);
-			col = mix(col, mosscol * 0.85, moss * 0.8 * smoothstep(0.4, 0.7, vn(q * 1.9 + 6.0) + 0.2 * fine));
-			height = n * 0.01 + fine * 0.004 - pit * 0.005;
+			// fallen stone: where it snapped, scalloped chips and a coarse grain, paler than its weathered skin
+			float px = max(fwidth(q.x), fwidth(q.y));
+			float own = col.b;   // (the stone's own number, before anything mottles its colour)
+			vec3 big = chips((q + 0.05 * (vec2(vn(q * 7.0), vn(q * 7.0 + 9.0)) - 0.5)) * 6.5 + col.r * 31.0);
+			vec3 small = chips(q * 27.0 + 7.0);
+			float raw = mix(0.4, 1.0, smoothstep(0.34, 0.5, vn(q * 2.2 + col.g * 60.0 + 3.0)));
+			float edge = 1.0 - smoothstep(0.0, 0.12, big.y);
+			col *= (0.78 + 0.3 * n) * (0.9 + 0.16 * fine);
+			vec3 rawc = col * mix(vec3(1.0), vec3(1.12, 1.06, 0.95), 0.6) * (0.84 + 0.24 * big.x + 0.16 * small.x) * (1.0 - 0.1 * edge * smoothstep(0.35, 0.6, vn(q * 6.0)));
+			col = mix(col * (1.0 - 0.12 * smoothstep(0.6, 0.85, vn(q * 22.0))), rawc, raw);
+			height = raw * (big.z * 0.04 * smoothstep(0.0, 0.16, big.y) + small.z * 0.005 * smoothstep(0.0, 0.25, small.y)) + fine * 0.003 + n * 0.004;
+			if (px < 0.02) {
+				float c = st_crack(q + own * 20.0, 3.2, 0.3, 0.005 + px * 0.5) * smoothstep(0.45, 0.6, vn(q * 1.3 + 8.0));
+				col *= 1.0 - 0.6 * c;
+				height -= c * 0.008;
+			}
+			float layer = smoothstep(0.02, 0.0, abs(fract(q.y * 6.0 + 0.6 * vn(q * 2.0)) - 0.5) - 0.46) ;
+			col *= 1.0 - 0.1 * layer * raw;
+			col = mix(col, vec3(0.6, 0.6, 0.5), smoothstep(0.74, 0.84, vn(q * 7.0 + 31.0)) * 0.35 * (1.0 - raw));
+			col = mix(col, mosscol * 0.85, moss * 0.75 * smoothstep(0.35, 0.75, vn(q * 1.9 + 6.0) + 0.2 * fine));
 		} else if (mode == 5) {
 			float peb = smoothstep(0.62, 0.7, vn(q * 15.0));
 			col *= 0.65 + 0.45 * n + 0.15 * fine;
 			col = mix(col, vec3(0.5, 0.48, 0.44) * (0.7 + 0.5 * fine), peb * 0.7);
-			col = mix(col, vec3(0.42, 0.27, 0.12) * (0.6 + 0.7 * h21(floor(q * 11.0))), smoothstep(0.66, 0.72, vn(q * 11.0 + 50.0)) * 0.8);   // dead leaves
+			for (int k = 0; k < 2; k++) {   // dead leaves lying on it: pointed, with a midrib
+				vec2 lq = q * (k == 0 ? 8.0 : 6.5) + float(k) * 3.3;
+				vec2 li = floor(lq);
+				vec2 lh = st_h2(li + 11.0 * float(k));
+				vec2 lf = fract(lq) - 0.5 - (lh - 0.5) * 0.4;
+				float la = lh.x * 6.283;
+				lf = vec2(lf.x * cos(la) + lf.y * sin(la), -lf.x * sin(la) + lf.y * cos(la));
+				float lt = clamp((lf.x + 0.36) / 0.72, 0.0, 1.0);
+				float lw = 0.2 * sin(3.14159 * pow(lt, 0.75)) * (0.9 + 0.1 * sin(lt * 40.0));
+				float in_l = (1.0 - smoothstep(lw - 0.03, lw, abs(lf.y))) * step(abs(lf.x), 0.36) * step(lh.y, 0.5);
+				vec3 lc = mix(vec3(0.42, 0.24, 0.09), vec3(0.5, 0.38, 0.15), fract(lh.x * 7.0)) * (0.75 + 0.4 * fine);
+				lc *= 1.0 - 0.4 * (1.0 - smoothstep(0.008, 0.025, abs(lf.y)));
+				col = mix(col, lc, in_l * 0.95);
+				height += in_l * 0.004;
+			}
 			col = mix(col, mosscol, smoothstep(0.5, 0.7, vn(q * 1.7 + 20.0)) * 0.6);
 			height = n * 0.015 + peb * 0.012 + fine * 0.004;
 		} else {
-			col *= 0.8 + 0.35 * vn(q * 14.0);
-			rough = 0.75;
+			// mode 7: bark and old sticks, UV = metres along, sides round
+			float gr = vn(vec2(UV.x * 9.0, UV.y * 5.0)) * 0.5 + vn(vec2(UV.x * 30.0, UV.y * 11.0)) * 0.5;
+			float fur = smoothstep(0.5, 0.36, vn(vec2(UV.x * 5.0 + 3.0, UV.y * 2.5)));
+			col *= (0.66 + 0.5 * gr) * (1.0 - 0.4 * fur);
+			height = gr * 0.004 - fur * 0.004;
+			rough = 0.95;
 		}
+	}
+	if (mode == 6) {
+		// leaves: one flat card each, its outline and veins drawn here. UV.x = kind * 2 + 0..1 across, UV.y = stalk to tip.
+		// 0 ivy, 1 the sapling's, 2 a tuft of grass, 3 a dead leaf
+		float kind = floor(UV.x * 0.5);
+		vec2 l = vec2((UV.x - kind * 2.0) * 2.0 - 1.0, UV.y);
+		float inside = -1.0;
+		float vein = 0.0;
+		if (kind < 0.5) {
+			// five lobes round a point near the stalk: the lobes longest at the tip
+			vec2 p = l - vec2(0.0, 0.3);
+			p.x *= 0.62;
+			float a = atan(p.x, p.y);
+			float lob = abs(fract(a / 1.12 + 0.5) - 0.5) * 2.0;
+			float big = mix(0.42, 0.68, smoothstep(2.4, 0.2, abs(a)));
+			inside = big * (1.0 - 0.42 * pow(lob, 1.4)) - length(p);
+			if (abs(a) > 2.75) { inside = min(inside, 0.1 - abs(p.x) * 0.0 - (0.0)); inside = 0.2 - length(p) * 0.9; }
+			vein = 1.0 - smoothstep(0.012, 0.035, lob * 0.5 * length(p));
+			vein = max(vein, (1.0 - smoothstep(0.015, 0.035, abs(l.x))) * step(l.y, 0.35));
+			inside = max(inside, 0.03 - abs(l.x) - step(0.35, l.y));
+		} else if (kind < 1.5 || kind > 2.5) {
+			float t = l.y;
+			float w = 0.86 * sin(3.14159 * pow(clamp(t * 1.02, 0.0, 1.0), 0.8)) * (1.0 - 0.06 * abs(fract(t * 11.0) - 0.5) * 2.0);
+			inside = w - abs(l.x);
+			if (t < 0.12) { inside = 0.07 - abs(l.x); }
+			vein = 1.0 - smoothstep(0.02, 0.06, abs(l.x));
+			float sv = abs(fract(t * 7.0 - abs(l.x) * 0.9) - 0.5);
+			vein = max(vein, (1.0 - smoothstep(0.02, 0.08, sv)) * 0.6);
+		} else {
+			float best = -1.0;
+			for (int i = 0; i < 6; i++) {
+				float h = h21(vec2(float(i), floor(COLOR.r * 90.0)));
+				float lean = (h - 0.5) * 1.3;
+				float top = 0.55 + 0.45 * fract(h * 7.0);
+				float y = l.y / top;
+				float x = l.x - (float(i) - 2.5) * 0.24 - lean * y * y * 0.5;
+				best = max(best, (0.11 * (1.0 - y) + 0.012) - abs(x) - step(1.0, y));
+				col *= 1.0 - 0.02 * step(abs(x), 0.02) * step(y, 1.0);
+			}
+			inside = best;
+		}
+		alpha_cut = inside;
+		col *= 0.8 + 0.3 * vn(l * 3.0 + COLOR.r * 20.0);
+		col = mix(col, col * (kind > 2.5 ? 0.6 : 1.5), vein * (kind > 1.5 && kind < 2.5 ? 0.0 : 0.4));
+		col *= 0.82 + 0.18 * smoothstep(0.0, 0.2, inside);
+		height = -vein * 0.0015;
+		rough = 0.72;
 	}
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = 0.25;
 	if (detail && height != 0.0) {
-		vec3 dpx = dFdx(VERTEX);
-		vec3 dpy = dFdy(VERTEX);
+		vec3 dpx = dFdx(VERTEX) * 100.0;
+		vec3 dpy = dFdy(VERTEX) * 100.0;
+		height *= 100.0;
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+		// (never steeper than 45 degrees or so: a jump in the height from one pixel to the next came out as a black speck)
+		grad *= min(1.0, abs(det) * 1.1 / max(length(grad), 0.0000001));
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
 	if (mode == 6) {
-		BACKLIGHT = ALBEDO * 0.35;
+		if (alpha_cut < 0.0) { discard; }
+		if (floor(UV.x * 0.5) == 2.0) { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); }
+		else { NORMAL = normalize(NORMAL + 0.5 * (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); }
+		BACKLIGHT = ALBEDO * 0.6;
 	}
 }
 """
@@ -315,6 +460,9 @@ static func _masonry(b, wall: Color, cut: Color) -> void:
 	var hw := W * 0.5
 	var hd := D * 0.5
 	var course := 0.25
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	b.marks["snapped"] = []
 	for w: Array in _walls():
 		var side: String = w[0]
 		var axis: int = w[1]
@@ -352,6 +500,21 @@ static func _masonry(b, wall: Color, cut: Color) -> void:
 							d = float(op[0]) - float(op[1]) * 0.5
 				if d - a < 0.12:
 					continue
+				var lower := func(u: float) -> bool: return row == 0 or (u > float(w[3]) + 0.02 and u < float(w[4]) - 0.02 and top_of(side, u) >= mid - course + 0.07 * sin((row - 1) * 5.1 + floorf(u * 2.6) * 2.3))
+				for e: Array in [[a, -1.0], [d, 1.0]]:
+					if absf(float(e[0]) - float(w[3])) < 0.13 or absf(float(e[0]) - float(w[4])) < 0.13:
+						continue
+					var jamb := false
+					for op: Array in w[5]:
+						if mid > float(op[2]) - 0.3 and mid < float(op[3]) + 0.3 and absf(float(e[0]) - float(op[0])) < float(op[1]) * 0.5 + 0.3:
+							jamb = true
+					if jamb:
+						continue
+					var reach := rng.randf_range(0.1, 0.27)
+					while reach > 0.05 and not lower.call(float(e[0]) + float(e[1]) * reach * 0.8):
+						reach -= 0.04
+					if reach > 0.05:
+						_snapped(b, axis, c, inn, float(e[0]), float(e[1]), y0, y1, reach, wall, rng)
 				b.wl(RUBBLE, axis, c - inn * 0.06, a, d, y0, y1, TH - 0.12, wall)
 				var a2 := a
 				var d2 := d
@@ -381,6 +544,47 @@ static func _masonry(b, wall: Color, cut: Color) -> void:
 					Vector3(float(q[0]) + sx * (0.5 if k % 2 == 0 else 0.3), y + 0.288, float(q[1]) + sz * (0.3 if k % 2 == 0 else 0.5)), cut, false)
 			y += 0.3
 			k += 1
+
+
+# The stump of a broken stone at the end of a course (Ted, Dec 1: the breaks "always match the bricks. Please make some of
+# these bricks be broken off, to create a more gradual... irregular break-angle"): it runs on past the whole stones
+# and is snapped off on a slant, differently on the wall's two faces, the raw break between them.
+static func _snapped(b, axis: int, c: float, inn: float, u0: float, dir: float, y0: float, y1: float, reach: float, wall: Color, rng: RandomNumberGenerator) -> void:
+	var h := y1 - y0
+	var outline := func(r: float) -> Array:
+		var mid_x := r * rng.randf_range(0.55, 0.98)
+		var mid_y := h * rng.randf_range(0.3, 0.62)
+		return [Vector2(0, 0), Vector2(r, 0.0), Vector2(r * rng.randf_range(0.86, 1.0), h * rng.randf_range(0.08, 0.25)), Vector2(mid_x, mid_y), Vector2(maxf(mid_x * rng.randf_range(0.3, 0.75), 0.035), h * rng.randf_range(0.8, 0.96)), Vector2(-0.0, h * rng.randf_range(0.9, 1.0))]
+	var faces := [outline.call(reach), outline.call(reach * rng.randf_range(0.6, 1.0))]
+	var at := func(f: int, p: Vector2) -> Vector3:
+		var o := c + (-inn if f == 0 else inn) * TH * 0.5
+		var u := u0 + dir * p.x
+		return Vector3(u, y0 + p.y, o) if axis == 0 else Vector3(o, y0 + p.y, u)
+	for f in 2:
+		var pts: Array = faces[f]
+		var nrm := (Vector3(0, 0, 1) if axis == 0 else Vector3(1, 0, 0)) * (-inn if f == 0 else inn)
+		for i in range(1, pts.size() - 1):
+			b.tri(RUBBLE, at.call(f, pts[0]), at.call(f, pts[i]), at.call(f, pts[i + 1]), nrm, wall)
+	var raw := wall.lightened(0.08).srgb_to_linear().linear_to_srgb()
+	for i in range(1, 5):
+		var p0: Vector3 = at.call(0, faces[0][i])
+		var p1: Vector3 = at.call(0, faces[0][i + 1])
+		var q1: Vector3 = at.call(1, faces[1][i + 1])
+		var q0: Vector3 = at.call(1, faces[1][i])
+		var mid: Vector3 = (p0 + p1 + q0 + q1) * 0.25
+		var out := mid - (Vector3(u0 - dir * 0.2, y0 - 0.05, c) if axis == 0 else Vector3(c, y0 - 0.05, u0 - dir * 0.2))
+		out = Vector3(out.x, out.y, 0) if axis == 0 else Vector3(0, out.y, out.z)
+		# (the break's own unevenness: a point in its middle)
+		var bump := mid - out.normalized() * rng.randf_range(-0.02, 0.035)
+		var tone := raw.linear_to_srgb()   # (BLOCK takes its colour as seen)
+		for e: Array in [[p0, p1], [p1, q1], [q1, q0], [q0, p0]]:
+			var n3: Vector3 = ((e[1] as Vector3) - (e[0] as Vector3)).cross(bump - (e[0] as Vector3)).normalized()
+			if n3.dot(out) < 0.0:
+				n3 = -n3
+			b.tri(BLOCK, e[0], e[1], bump, n3, tone)
+	var lo := u0 + minf(0.0, dir * reach)
+	b.marks["snapped"].append([Vector3(lo + reach * 0.5, (y0 + y1) * 0.5, c) if axis == 0 else Vector3(c, (y0 + y1) * 0.5, lo + reach * 0.5),
+			Vector3(reach, h, TH) if axis == 0 else Vector3(TH, h, reach)])
 
 
 # The fireplace: a breast on the gable wall, a deep hearth under an oak lintel, the flue running up it; and the stack
@@ -507,35 +711,12 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
 	var stone: SurfaceTool = K._st(k, "block")
-	# the mounds: rocks heaped over each solid piece, big ones low and small ones on top, spilling round its foot
-	for m: Array in mounds():
-		var c: Vector3 = m[0]
-		var s: Vector3 = m[1]
-		var bas := Basis(Vector3.UP, m[2])
-		for i in int(s.x * s.z * 17.0):
-			var u := Vector2(rng.randf_range(-0.62, 0.62), rng.randf_range(-0.62, 0.62))
-			var edge := clampf(maxf(absf(u.x), absf(u.y)) / 0.5, 0.0, 1.3)
-			var y := (c.y + s.y * 0.5) * (1.0 - smoothstep(0.72, 1.28, edge)) * rng.randf_range(0.75, 1.04)
-			var big := rng.randf_range(0.13, 0.27) * (1.25 - 0.4 * edge)
-			_rock(K, stone, Vector3(c.x, 0, c.z) + bas * Vector3(u.x * s.x, maxf(y - big * 0.25, 0.03), u.y * s.z), big, wall, rng)
-	# stones lying about the floor and out on the grass, and along the top of every broken wall
-	for i in 46:
-		var p := Vector3(rng.randf_range(-3.9, 4.0), FLOOR, rng.randf_range(-2.9, 2.9)) if i < 26 else Vector3(rng.randf_range(2.0, 6.2), 0.02, rng.randf_range(-3.0, 5.0))
-		_rock(K, stone, p, rng.randf_range(0.04, 0.12), wall, rng)
-	for w: Array in _walls():
-		var u := float(w[3]) + 0.15
-		while u < float(w[4]):
-			var t := top_of(w[0], u)
-			var open := false
-			for op: Array in w[5]:
-				if absf(u - float(op[0])) < float(op[1]) * 0.5 + 0.1 and t < float(op[3]) + 0.3:
-					open = true
-			if t < EAVES - 0.05 and not open and (w[0] != "left" or u > 0.9):
-				var y := floorf(t / 0.25) * 0.25
-				var p := Vector3(u, y, w[2]) if w[1] == 0 else Vector3(w[2], y, u)
-				for j in 2:
-					_rock(K, stone, p + Vector3(rng.randf_range(-0.12, 0.12), 0.02, rng.randf_range(-0.12, 0.12)), rng.randf_range(0.1, 0.18), wall, rng)
-			u += 0.21
+	# The fallen stone: every piece has its own place, found once by tools/_ruin_rubble.gd (each is dropped until it meets
+	# the ground, a wall or another stone, so no two share any space: Ted, Dec 1, "make sure NONE of them clips into
+	# another one") and kept in ruin_rubble.gd.
+	var at: Array = Rubble.STONES
+	for i in range(0, at.size() - 9, 10):
+		_fallen(K, stone, Vector3(at[i], at[i + 1], at[i + 2]), Vector3(at[i + 3], at[i + 4], at[i + 5]), Basis(Quaternion(at[i + 6], at[i + 7], at[i + 8], at[i + 9]).normalized()), wall, rng)
 	# flags over the right of the floor: uneven slabs, grass between
 	var fx := 0.75
 	while fx < 3.6:
@@ -557,28 +738,28 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 	for i in 40:
 		var p := Vector3(rng.randf_range(-3.9, 3.6), FLOOR + 0.02, rng.randf_range(-1.0, 2.9))
 		var d := Vector3(cos(i * 2.4), 0.0, sin(i * 2.4)) * rng.randf_range(0.1, 0.4)
-		_stick(K, stone, p - d * 0.5, p + d * 0.5 + Vector3(0, rng.randf_range(0.0, 0.05), 0), rng.randf_range(0.008, 0.026), WOOD.lightened(0.12 + rng.randf() * 0.2))
+		_stick(K, K._st(k, "bark"), p - d * 0.5, p + d * 0.5 + Vector3(0, rng.randf_range(0.0, 0.05), 0), rng.randf_range(0.008, 0.026), WOOD.lightened(0.12 + rng.randf() * 0.2))
 	# an iron crane in the hearth
-	_stick(K, stone, Vector3(-3.95, 0.3, -0.5), Vector3(-3.95, 1.2, -0.5), 0.014, Color(0.1, 0.095, 0.09))
-	_stick(K, stone, Vector3(-3.95, 1.1, -0.5), Vector3(-3.7, 1.1, 0.15), 0.012, Color(0.1, 0.095, 0.09))
+	_stick(K, K._st(k, "bark"), Vector3(-3.95, 0.3, -0.5), Vector3(-3.95, 1.2, -0.5), 0.014, Color(0.1, 0.095, 0.09))
+	_stick(K, K._st(k, "bark"), Vector3(-3.95, 1.1, -0.5), Vector3(-3.7, 1.1, 0.15), 0.012, Color(0.1, 0.095, 0.09))
 	# ---- what has grown
 	if not low:
 		_ivy(K, k, rng)
 	_grass(K, k, rng)
 	_sapling(K, k, Vector3(1.5, FLOOR - 0.03, 1.5), rng)
 	var mesh := ArrayMesh.new()
-	for m: String in ["block", "leaf"]:
+	for m: String in ["block", "bark", "leaf"]:
 		var st: SurfaceTool = k[m]
 		st.index()
 		st.generate_normals()
 		st.commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, material(BLOCK if m == "block" else LEAF, low))
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material({"block": BLOCK, "bark": BARK, "leaf": LEAF}[m], low))
 	return mesh
 
 
 # The windows: what is left of their frames, and their glass.
 static func _windows(K, k: Dictionary, rng: RandomNumberGenerator) -> void:
-	var old: SurfaceTool = K._st(k, "block")
+	var old: SurfaceTool = K._st(k, "bark")
 	for w: Array in _walls():
 		for op: Array in w[5]:
 			if op[4] != "win" or top_of(w[0], op[0]) < float(op[3]) - 0.3:
@@ -605,21 +786,26 @@ static func _windows(K, k: Dictionary, rng: RandomNumberGenerator) -> void:
 				K._t(old, at, p1, p2, Color(0.5, 0.58, 0.58), -n)
 
 
-# A rough stone of about radius r: a box with its corners knocked about and each face bulging to a point of its own.
-static func _rock(K, st: SurfaceTool, at: Vector3, r: float, col: Color, rng: RandomNumberGenerator) -> void:
-	var size := Vector3(r * rng.randf_range(0.85, 1.35), r * rng.randf_range(0.55, 0.85), r * rng.randf_range(0.85, 1.2))
-	var bas := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.35, 0.35))
+# A fallen stone: what is left of a squared block, filling (and nowhere outside) a box of half-size h. A corner or two
+# off it, every face broken to a point of its own.
+static func _fallen(K, st: SurfaceTool, at: Vector3, h: Vector3, bas: Basis, col: Color, rng: RandomNumberGenerator) -> void:
 	var pts := []
 	for c in 8:
 		var s := Vector3(1 if c & 1 else -1, 1 if c & 2 else -1, 1 if c & 4 else -1)
-		var tight := 0.72 if s.y > 0 else 0.95
-		pts.append(at + bas * (Vector3(s.x * tight, s.y, s.z * tight) * size * Vector3(rng.randf_range(0.72, 1.05), rng.randf_range(0.75, 1.1), rng.randf_range(0.72, 1.05))))
-	var tone := col.darkened(rng.randf() * 0.3).lerp(Color(0.55, 0.46, 0.34), 0.25 * rng.randf())
+		var k := Vector3(rng.randf_range(0.84, 0.99), rng.randf_range(0.8, 0.99), rng.randf_range(0.84, 0.99))
+		if rng.randf() < 0.22:   # (knocked off)
+			k *= rng.randf_range(0.66, 0.82)
+		pts.append(at + bas * (s * h * k))
+	var tone := col.darkened(rng.randf() * 0.28).lerp(Color(0.55, 0.46, 0.34), 0.3 * rng.randf())
 	K._flat(st)
-	for f: Array in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
+	for f: Array in [[0, 1, 3, 2, 2], [4, 5, 7, 6, 2], [0, 1, 5, 4, 1], [2, 3, 7, 6, 1], [0, 2, 6, 4, 0], [1, 3, 7, 5, 0]]:
 		var mid: Vector3 = (pts[f[0]] + pts[f[1]] + pts[f[2]] + pts[f[3]]) * 0.25
+		var local: Vector3 = bas.inverse() * (mid - at)
+		var ax: int = f[4]
+		local[ax] = signf(local[ax]) * minf(absf(local[ax]) + h[ax] * rng.randf_range(-0.05, 0.13), h[ax] * 0.995)
+		local[(ax + 1) % 3] += h[(ax + 1) % 3] * rng.randf_range(-0.3, 0.3)
 		var out := mid - at
-		mid += out * 0.14
+		mid = at + bas * local
 		for j in 4:
 			K._t(st, pts[f[j]], pts[f[(j + 1) % 4]], mid, tone, out)
 
@@ -627,23 +813,28 @@ static func _rock(K, st: SurfaceTool, at: Vector3, r: float, col: Color, rng: Ra
 static func _stick(K, st: SurfaceTool, a: Vector3, c: Vector3, r: float, col: Color) -> void:
 	var dir := (c - a).normalized()
 	var x := dir.cross(Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT).normalized()
-	K._block(st, a, Vector2(r, r), c, Vector2(r, r), col, Basis(x, dir, x.cross(dir)))
+	K._block(st, a, Vector2(r, r), c, Vector2(r, r), col, Basis(x, dir, x.cross(dir)), true, fposmod(a.x * 3.1 + c.z * 5.7, 9.0))
 
 
-# A leaf: two halves folded a little along its middle.
-static func _leaf(K, st: SurfaceTool, at: Vector3, along: Vector3, out: Vector3, s: float, col: Color, stir := 0.6) -> void:
-	var side := along.cross(out).normalized() * s * 0.42
+# A leaf on a card: its stalk at `at`, running `along`, its face out. kind: LEAF's (ivy, the sapling's, a tuft, a dead one).
+static func _leaf(K, st: SurfaceTool, at: Vector3, along: Vector3, out: Vector3, s: float, col: Color, kind := 0, stir := 0.6, broad := 0.5) -> void:
+	var side := along.cross(out).normalized() * s * broad
 	var c := Color(col.r, col.g, col.b, stir)
-	var root := Color(col.r * 0.75, col.g * 0.75, col.b * 0.75, 0.0)
+	var root := Color(col.r, col.g, col.b, 0.0)
+	var u := kind * 2.0
+	var n := side.cross(along).normalized()
+	if n.dot(out) < 0.0:
+		n = -n
 	K._flat(st)
-	for sg: float in [1.0, -1.0]:
-		K._t(st, at, at + along * s * 0.5 + side * sg - out * s * 0.1, at + along * s, root, out, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, c, c)
+	K._t(st, at - side, at + side, at + side + along * s, root, n, Vector2(u, 0), Vector2(u + 1, 0), Vector2(u + 1, 1), root, c)
+	K._t(st, at - side, at + side + along * s, at - side + along * s, root, n, Vector2(u, 0), Vector2(u + 1, 1), Vector2(u, 1), c, c)
 
 
-# Ivy: stems wandering up a wall, leaves hanging off them thicker toward the top.
+# Ivy: stems as thick as a wrist at the foot, forking and thinning as they climb, clinging by little roots; leaves in
+# hands of three to five, thicker toward the top, each a real ivy leaf.
 static func _ivy(K, k: Dictionary, rng: RandomNumberGenerator) -> void:
 	var st: SurfaceTool = K._st(k, "leaf")
-	var wood: SurfaceTool = K._st(k, "block")
+	var wood: SurfaceTool = K._st(k, "bark")
 	# [side, where it starts along it, how high it gets, how many stems, outside (1) or inside (-1)]
 	for patch: Array in [["left", 2.2, 4.6, 5, 1.0], ["left", -2.6, 6.2, 7, 1.0], ["back", -3.4, 5.2, 6, 1.0], ["back", 3.7, 2.4, 4, 1.0], ["front", -4.0, 4.3, 5, 1.0], ["back", 0.6, 3.2, 3, -1.0], ["right", -2.8, 2.0, 4, 1.0]]:
 		var w: Array = []
@@ -651,39 +842,60 @@ static func _ivy(K, k: Dictionary, rng: RandomNumberGenerator) -> void:
 			if x[0] == patch[0]:
 				w = x
 		var out := signf(w[2]) * float(patch[4])
+		var n := Vector3(0, 0, out) if w[1] == 0 else Vector3(out, 0, 0)
+		var side := Vector3.UP.cross(n)
 		for s in int(patch[3]):
-			var u := float(patch[1]) + rng.randf_range(-0.6, 0.6)
+			var u := float(patch[1]) + rng.randf_range(-0.5, 0.5)
 			var lean := rng.randf_range(-0.5, 0.5)
-			var y := 0.0
-			var prev := Vector3.ZERO
+			var y := -0.04
 			var reach := float(patch[2]) * rng.randf_range(0.6, 1.0)
+			var line := []
+			var girth := rng.randf_range(0.018, 0.036)
 			while y < reach:
-				u = clampf(u + (lean + rng.randf_range(-0.6, 0.6)) * 0.14, float(w[3]) + 0.05, float(w[4]) - 0.05)
-				y += 0.14
-				if y > top_of(w[0], u) + 0.08:
-					break
-				var face := float(w[2]) + out * (TH * 0.5 + 0.015)
-				var p := Vector3(u, y, face) if w[1] == 0 else Vector3(face, y, u)
-				var n := Vector3(0, 0, out) if w[1] == 0 else Vector3(out, 0, 0)
-				var blocked := false
+				u = clampf(u + (lean + rng.randf_range(-0.7, 0.7)) * 0.17, float(w[3]) + 0.05, float(w[4]) - 0.05)
+				y += 0.19
+				var blocked := y > top_of(w[0], u) + 0.08
 				for op: Array in w[5]:
-					if absf(u - float(op[0])) < float(op[1]) * 0.5 - 0.06 and y > float(op[2]) and y < float(op[3]):
+					if absf(u - float(op[0])) < float(op[1]) * 0.5 - 0.02 and y > float(op[2]) and y < float(op[3]):
 						blocked = true
-				if prev != Vector3.ZERO and not blocked:
-					_stick(K, wood, prev, p, 0.009 * (1.2 - y / 7.0), Color(0.24, 0.19, 0.13))
-				prev = p
 				if blocked:
-					continue
-				var side := Vector3.UP.cross(n)
-				for j in int(lerpf(2.0, 5.0, y / 6.0)):
-					var at := p + side * rng.randf_range(-0.14, 0.14) + Vector3.UP * rng.randf_range(-0.07, 0.07) + n * rng.randf_range(0.012, 0.06)
-					var al := (Vector3.DOWN * rng.randf_range(0.4, 1.0) + side * rng.randf_range(-0.8, 0.8) + n * 0.25).normalized()
-					_leaf(K, st, at, al, (n + Vector3.UP * 0.4).normalized(), rng.randf_range(0.08, 0.15), Color(0.13, 0.27, 0.07).lerp(Color(0.3, 0.42, 0.12), rng.randf() * rng.randf()))
+					break
+				var thick := girth * (1.05 - y / reach) + 0.004
+				var face := float(w[2]) + out * (TH * 0.5 + thick * 0.7)
+				line.append(Vector3(u, y, face) if w[1] == 0 else Vector3(face, y, u))
+			if line.size() < 3:
+				continue
+			var radii := []
+			for i in line.size():
+				radii.append((girth * (1.05 - float(i) / line.size()) + 0.004) * (1.0 + 0.16 * sin(i * 2.1)))
+			K._sweep(wood, line, radii, 5, Color(0.3, 0.235, 0.16), {"wood": s * 1.7})
+			if s % 2 == 0 and line.size() > 7:   # a second stem wound round the first at its foot
+				var twin := []
+				for i in 7:
+					var p: Vector3 = line[i]
+					twin.append(p + side * sin(i * 1.5 + s) * girth * 1.5 + n * (cos(i * 1.5 + s) * girth * 0.8 + girth * 0.4))
+				K._sweep(wood, twin, [girth * 0.6, girth * 0.55, girth * 0.5, girth * 0.42, girth * 0.34, girth * 0.24, 0.004], 4, Color(0.25, 0.19, 0.13), {"wood": s * 2.3})
+			for i in line.size():
+				var p: Vector3 = line[i]
+				var up := float(i) / line.size()
+				if i % 2 == 1 and up < 0.6:   # the roots it holds on by
+					for e: float in [-1.0, 1.0]:
+						K._block(wood, p - n * 0.004, Vector2(0.004, 0.004), p + side * e * girth * 2.2 - n * girth * 0.6 + Vector3(0, 0.02, 0), Vector2(0.001, 0.001), Color(0.34, 0.27, 0.19), Basis(), false, 0.5)
+				var hands := 1 if up < 0.3 else 2
+				for h in hands:
+					if up < 0.12 and rng.randf() < 0.5:
+						continue
+					var reach2 := side * rng.randf_range(-0.2, 0.2) + Vector3.UP * rng.randf_range(-0.1, 0.1) + n * rng.randf_range(0.015, 0.06)
+					for j in rng.randi_range(2, 4):
+						var la := (float(j) - 1.5) * 0.8 + rng.randf_range(-0.25, 0.25)
+						var al := (Vector3.DOWN * cos(la) + side * sin(la) + n * 0.22).normalized()
+						var tone := Color(0.1, 0.24, 0.06).lerp(Color(0.27, 0.42, 0.12), rng.randf() * rng.randf()).lerp(Color(0.5, 0.3, 0.1), 0.35 if rng.randf() < 0.06 else 0.0)
+						_leaf(K, st, p + reach2 + side * sin(la) * 0.03 + n * 0.006 * j, al, (n + Vector3.UP * 0.35).normalized(), rng.randf_range(0.12, 0.2), tone, 0, 0.6, 0.58)
 
 
 static func _grass(K, k: Dictionary, rng: RandomNumberGenerator) -> void:
 	var st: SurfaceTool = K._st(k, "leaf")
-	for i in 120:
+	for i in 130:
 		var p: Vector3
 		if i < 44:
 			p = Vector3(rng.randf_range(0.6, 4.1), FLOOR - 0.04, rng.randf_range(-2.9, 3.0))
@@ -694,25 +906,49 @@ static func _grass(K, k: Dictionary, rng: RandomNumberGenerator) -> void:
 			p = [Vector3(a * 4.5, 0, -3.55 - rng.randf() * 0.25), Vector3(-4.6 - rng.randf() * 0.25, 0, a * 3.5), Vector3(a * 4.5, 0, 3.6 + rng.randf() * 0.4)][i % 3]
 			if absf(p.x + 1.5) < 1.1 and p.z > 3.4:
 				continue
-		for j in 7:
-			var yaw := rng.randf() * TAU
-			var d := Vector3(cos(yaw), 0, sin(yaw))
-			_leaf(K, st, p + d * 0.02, (Vector3.UP + d * rng.randf_range(0.15, 0.7)).normalized(), d, rng.randf_range(0.09, 0.26), Color(0.26, 0.36, 0.1).lerp(Color(0.5, 0.48, 0.2), rng.randf()), 1.0)
+		var yaw := rng.randf() * TAU
+		var s := rng.randf_range(0.16, 0.34)
+		for j in 3:
+			var d := Vector3(cos(yaw + j * 1.05), 0, sin(yaw + j * 1.05))
+			_leaf(K, st, p - Vector3(0, 0.02, 0), Vector3.UP, d, s, Color(0.27, 0.4, 0.11).lerp(Color(0.56, 0.53, 0.24), rng.randf()), 2, 1.0, 0.55)
+	# leaves blown in and lying about, more of them under the young tree
+	for i in 120:
+		var c := Vector3(rng.randf_range(-4.0, 3.9), FLOOR, rng.randf_range(-2.8, 2.9)) if i < 60 else Vector3(1.5, FLOOR, 1.5) + Vector3(rng.randfn(0.0, 0.7), 0, rng.randfn(0.0, 0.7))
+		if absf(c.x) > 4.05 or absf(c.z) > 3.05:
+			continue
+		var yaw := rng.randf() * TAU
+		_leaf(K, st, c + Vector3(0, 0.018 + 0.006 * (i % 4), 0), Vector3(cos(yaw), rng.randf_range(-0.06, 0.12), sin(yaw)).normalized(), (Vector3.UP + Vector3(sin(i * 2.0), 0, cos(i * 2.0)) * 0.25).normalized(), rng.randf_range(0.09, 0.15),
+				Color(0.45, 0.26, 0.09).lerp(Color(0.6, 0.45, 0.16), rng.randf()), 3, 0.0, 0.32)
 
 
-# A young tree come up through the floor.
+# A young tree come up through the floor: a forked trunk, boughs that branch, leaves in sprays along every twig.
 static func _sapling(K, k: Dictionary, at: Vector3, rng: RandomNumberGenerator) -> void:
 	var st: SurfaceTool = K._st(k, "leaf")
-	var wood: SurfaceTool = K._st(k, "block")
-	var trunk := [at, at + Vector3(0.05, 0.7, -0.02), at + Vector3(0.0, 1.4, 0.06), at + Vector3(0.1, 2.1, 0.1), at + Vector3(0.12, 2.8, 0.06)]
-	K._sweep(wood, trunk, [0.05, 0.042, 0.034, 0.024, 0.01], 7, Color(0.36, 0.31, 0.25))
-	for i in 13:
-		var t := lerpf(0.35, 1.0, i / 12.0) * 3.99
+	var wood: SurfaceTool = K._st(k, "bark")
+	var bark := Color(0.4, 0.34, 0.27)
+	var trunk := [at - Vector3(0, 0.05, 0), at + Vector3(0.02, 0.12, 0), at + Vector3(0.05, 0.7, -0.02), at + Vector3(0.0, 1.4, 0.06), at + Vector3(0.1, 2.1, 0.1), at + Vector3(0.12, 2.8, 0.06)]
+	K._sweep(wood, trunk, [0.085, 0.056, 0.045, 0.036, 0.024, 0.008], 8, bark, {"wood": 0.0})
+	for i in 5:   # roots, gripping the flags
+		var a := i * 1.26 + 0.3
+		var d := Vector3(cos(a), 0, sin(a))
+		K._sweep(wood, [at + Vector3(0, 0.12, 0) + d * 0.04, at + d * 0.14 + Vector3(0, 0.05, 0), at + d * 0.3 + Vector3(0, 0.02, 0.04)], [0.03, 0.02, 0.006], 5, bark.darkened(0.1), {"wood": i * 1.3})
+	for i in 14:
+		var t := lerpf(0.4, 0.98, i / 13.0) * 4.99
 		var o: Vector3 = (trunk[int(t)] as Vector3).lerp(trunk[int(t) + 1], t - int(t))
 		var d := (Vector3(cos(i * 2.4), 0.55, sin(i * 2.4))).normalized()
-		var tip := o + d * lerpf(0.85, 0.35, i / 12.0)
-		K._sweep(wood, [o, o.lerp(tip, 0.5) + Vector3(0, 0.04, 0), tip], [0.016, 0.01, 0.003], 5, Color(0.34, 0.29, 0.22))
-		for j in 22:
-			var q := o.lerp(tip, rng.randf_range(0.3, 1.05)) + Vector3(rng.randf_range(-0.13, 0.13), rng.randf_range(-0.08, 0.12), rng.randf_range(-0.13, 0.13))
-			var a := rng.randf() * TAU
-			_leaf(K, st, q, Vector3(cos(a), rng.randf_range(-0.5, 0.3), sin(a)).normalized(), Vector3.UP, rng.randf_range(0.09, 0.15), Color(0.24, 0.4, 0.1).lerp(Color(0.5, 0.56, 0.18), rng.randf() * 0.8), 1.0)
+		var tip := o + d * lerpf(0.95, 0.4, i / 13.0)
+		var bend := o.lerp(tip, 0.5) + Vector3(0, 0.05, 0)
+		K._sweep(wood, [o, bend, tip], [0.017, 0.011, 0.003], 5, bark, {"wood": i * 0.7})
+		var twigs := [[bend, tip]]
+		for e: float in [-1.0, 1.0]:
+			var sd := d.cross(Vector3.UP).normalized() * e
+			var end := bend + (d * 0.6 + sd * 0.8 + Vector3(0, 0.15, 0)).normalized() * lerpf(0.42, 0.2, i / 13.0)
+			K._sweep(wood, [bend, end], [0.008, 0.002], 4, bark, {"wood": i * 0.3})
+			twigs.append([bend, end])
+		for tw: Array in twigs:
+			var dir: Vector3 = ((tw[1] as Vector3) - (tw[0] as Vector3)).normalized()
+			for j in 9:
+				var q := (tw[0] as Vector3).lerp(tw[1], 0.2 + 0.8 * j / 8.0)
+				var sd := dir.cross(Vector3.UP).normalized() * (1.0 if j % 2 == 0 else -1.0)
+				var al := (dir * 0.55 + (sd if j < 8 else Vector3.ZERO) + Vector3(0, rng.randf_range(-0.35, 0.2), 0)).normalized()
+				_leaf(K, st, q, al, (Vector3.UP + sd * 0.3).normalized(), rng.randf_range(0.15, 0.23), Color(0.22, 0.43, 0.1).lerp(Color(0.52, 0.62, 0.2), rng.randf() * 0.8), 1, 1.0, 0.31)

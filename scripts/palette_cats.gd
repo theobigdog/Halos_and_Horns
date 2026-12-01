@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ORDER := ["Buildings", "Castle", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
-		"Furniture", "Graveyard", "Ground", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Signs", "Street/Road",
+		"Furniture", "Graveyard", "Ground", "Hell garden", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Signs", "Street/Road",
 		"Weapons", "Other"]
 
 # name fragment -> categories (checked against the name without its pack)
@@ -26,6 +26,7 @@ const WORDS := [
 			"rock_", "hay", "wheelbarrow", "resource_stone", "beehive", "coconut", "snowball", "snowman"], ["Plants/landscaping"]],
 	[["car_", "dumpster", "firehydrant", "road_", "streetlight", "trafficlight", "trash_", "wheelie", "parking",
 			"sidewalk", "sign_"], ["Street/Road"]],
+	[["evil_"], ["Hell garden", "Plants/landscaping"]],   # (Ted, Dec 1: evil_flora.gd)
 	[["sign_"], ["Signs"]],
 	[["building_", "crypt", "tent", "watertower", "stairs", "ladder", "scaffold"], ["Buildings"]],
 	[["fence", "pillar", "column", "wall", "barrier", "post", "arch_gate", "gate", "door_"], ["Fences/pillars/walls"]],

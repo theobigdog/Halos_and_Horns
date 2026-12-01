@@ -442,7 +442,7 @@ var _looks_for := ""
 func _fill_looks(t: String) -> void:
 	var kind := t if t in ["window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"] else "model"
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.TREES:
-		kind = "tree"   # (seasons, not colour schemes)
+		kind = "hell" if HollowBuildings.Trees.EvilFlora.TREES.has(str(piece(selected).get("kind", ""))) else "tree"   # (seasons, or which fire it burns with; not colour schemes)
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.CURBS:
 		kind = "model"   # (a curb's condition: the same wear looks as the street pieces)
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.SIGNS:
@@ -460,6 +460,7 @@ func _fill_looks(t: String) -> void:
 		"ground": names = GroundBlock.KINDS.values()
 		"building": names = ["Colours 1", "Colours 2", "Colours 3", "Colours 4"]
 		"tree": names = HollowBuildings.Trees.LOOKS
+		"hell": names = HollowBuildings.Trees.EvilFlora.LOOKS
 		_:
 			if kind.begins_with("sign:"):
 				names = HollowBuildings.RoadSigns.looks(kind.substr(5))
@@ -3191,7 +3192,7 @@ func _build_ui() -> void:
 		if bk in HollowBuildings.GATES:
 			bcats = ["Fences/pillars/walls", "Graveyard"]
 		elif bk in HollowBuildings.TREES:
-			bcats = ["Plants/landscaping"]
+			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
 		elif bk in HollowBuildings.SIGNS:
 			bcats = ["Signs", "Street/Road"]
 		elif bk == "dumpster_open" or bk in HollowBuildings.CURBS:

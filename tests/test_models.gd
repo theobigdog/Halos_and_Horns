@@ -1034,8 +1034,8 @@ func _run() -> void:
 			if n42_t.find_children("*", "MeshInstance3D", true, false).size() > 0 and n42_t.find_children("*", "CollisionShape3D", true, false).size() == 1:
 				n42_built += 1
 			n42_t.free()
-	check(HollowBuildings.TREES.size() == 7 and n42_built == 7 * 8 and n42_Trees.LOOKS.size() == 8 and n42_Trees.LOOKS[0] == "Summer" and n42_Trees.LOOKS[3] == "Late autumn",
-			"seven kinds of tree in eight seasons, the first four where old maps have them (%d built)" % n42_built)
+	check(HollowBuildings.TREES.size() == 10 and n42_built == 10 * 8 and n42_Trees.LOOKS.size() == 8 and n42_Trees.LOOKS[0] == "Summer" and n42_Trees.LOOKS[3] == "Late autumn",
+			"seven kinds of tree in eight seasons (and three of hell's in its fires), the first four where old maps have them (%d built)" % n42_built)
 	var n42_red: Node3D = HollowBuildings.make("maple", 6)
 	var n42_bare: Node3D = HollowBuildings.make("oak", 7)
 	var n42_green: Node3D = HollowBuildings.make("oak", 0)

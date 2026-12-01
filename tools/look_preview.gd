@@ -82,7 +82,7 @@ func _go() -> void:
 			var s: Vector3 = sp[2]
 			var c: Vector3 = sp[1] + Vector3(0, s.y * 0.5, 0)
 			var d := maxf(maxf(s.x, s.y), s.z) * 1.1 + 1.5
-			cam.position = c + Vector3(d * 0.45, d * 0.3, d * 0.85)
+			cam.position = c + (Vector3(d * 0.45, d * 0.3, d * 0.85) if not args.has("side") else Vector3(d * 0.95, d * 0.2, d * 0.35))
 			cam.look_at(c)
 			for i in 12:
 				await process_frame

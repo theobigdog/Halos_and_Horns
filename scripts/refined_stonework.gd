@@ -53,6 +53,7 @@ uniform int mode = 0;     // 0 flagstones, 1 earth, 2 boards (along x), 3 leaves
 varying vec3 lp;
 varying vec3 ln;
 varying float org;
+""" + M.G.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -98,8 +99,14 @@ void fragment() {
 		stone = mix(stone, stone * vec3(1.08, 0.98, 0.84), step(0.7, fract(id * 13.7)) * 0.6);
 		float pit = smoothstep(0.7, 0.85, vn(q * 23.0));
 		stone *= 1.0 - 0.18 * pit;
-		float crk = 1.0 - smoothstep(0.0, 0.016 + px, abs(vn(q * 2.3 + org + 11.0) - 0.5));
-		crk *= smoothstep(0.6, 0.72, vn(q * 0.9 + org * 1.7)) * face;
+		// (straight-edged, as on the walls: flags snapped across, and scrapes where things were dragged)
+		float crk = 0.0;
+		if (px < 0.03) {
+			crk = step(0.8, fract(id * 23.7 + org * 0.13)) * st_crack(q + id * 9.0 + org, 2.6, 0.38, 0.007 + px * 0.5) * face;
+			vec2 ga = st_gash(q + org * 1.3) * face * (1.0 - smoothstep(0.006, 0.02, px));
+			stone *= 1.0 + 0.24 * ga.x * ga.y;
+			height -= ga.x * 0.003;
+		}
 		stone *= 1.0 - 0.55 * crk;
 		col = mix(col * 0.4 * (0.7 + 0.5 * fine), stone, face);
 		float moss = smoothstep(0.52, 0.7, vn(q * 2.3 + org + 5.0) + 0.14 * fine) * (0.25 + 0.75 * (1.0 - face));

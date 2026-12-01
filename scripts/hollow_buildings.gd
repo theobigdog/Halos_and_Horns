@@ -38,6 +38,10 @@ const KINDS := {
 	"park_oval": "Street tree (tall oval)",
 	"arborvitae": "Arborvitae",
 	"palm": "Palm tree",
+	# (Ted, Dec 1: trees for the demons: evil_flora.gd)
+	"evil_tree_small": "Claw sapling (small evil tree)",
+	"evil_tree_med": "Weeping cinder (medium evil tree)",
+	"evil_tree_large": "Hellwood (large evil tree)",
 	# Road signs (Ted, Nov 27): road_signs.gd
 	"sign_stop": "Stop sign",
 	"sign_yield": "Yield sign",
@@ -64,7 +68,7 @@ const KINDS := {
 	"hook_rail": "Butcher's rail (three S-hooks)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
-const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm"]
+const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large"]
 const SIGNS := ["sign_stop", "sign_yield", "sign_speed", "sign_noentry", "sign_oneway", "sign_noparking",
 		"sign_crossing", "sign_deadend", "sign_railroad", "sign_demons"]
 const RoadSigns = preload("res://scripts/road_signs.gd")
@@ -148,6 +152,48 @@ float holy_rune(vec2 p, float id) {
 		d = min(d, min(min(seg2(p, vec2(0.0, 0.24), vec2(0.0, 0.45)), seg2(p, vec2(0.0, -0.24), vec2(0.0, -0.45))), min(seg2(p, vec2(0.22, 0.0), vec2(0.3, 0.0)), seg2(p, vec2(-0.22, 0.0), vec2(-0.3, 0.0)))));
 	}
 	return d;
+}
+
+// A window's emblem in a disc 1 wide: how much gold, how much pearl. 0 star, 1 sun, 2 wings, 3 flame, 4 moon.
+vec2 emblem(vec2 p, float id) {
+	float rr = length(p);
+	float ang = atan(p.y, p.x);
+	float em = 0.0;
+	float wh = 0.0;
+	if (id < 0.5) {
+		float lim = 0.72 * (0.36 + 0.64 * pow(abs(cos(ang * 4.0)), 2.6));
+		em = 1.0 - smoothstep(lim - 0.03, lim, rr);
+		wh = 1.0 - smoothstep(0.12, 0.15, rr);
+	} else if (id < 1.5) {
+		em = 1.0 - smoothstep(0.3, 0.33, rr);
+		float ray = abs(fract(ang * 12.0 / 6.28318) - 0.5) * 2.0;
+		em = max(em, step(ray, 0.75 * (1.0 - (rr - 0.37) / 0.4)) * step(0.37, rr));
+		wh = (1.0 - smoothstep(0.14, 0.17, rr)) * 0.6;
+	} else if (id < 2.5 || id > 4.5) {
+		vec2 sp = vec2(abs(p.x) - 0.07, p.y + 0.22) * 0.47;
+		float wing = 9.0;
+		for (int i = 0; i < 7; i++) {
+			float t = float(i) / 6.0;
+			wing = min(wing, feather(sp, mix(1.25, -0.5, t), mix(0.26, 0.18, t) + 0.13 * sin(t * 3.14159), 0.034 + 0.012 * sin(t * 3.14159)));
+		}
+		wing = min(wing, length(sp / vec2(0.09, 0.07)));
+		wh = 1.0 - smoothstep(0.86, 0.94, wing);
+		em = 1.0 - smoothstep(0.025, 0.05, abs(length(p - vec2(0.0, 0.56)) - 0.13));
+	} else if (id < 3.5) {
+		vec2 f = p - vec2(0.0, -0.22);
+		float hwf = f.y < 0.0 ? sqrt(max(0.16 - f.y * f.y, 0.0)) : 0.4 * pow(max(1.0 - f.y / 0.92, 0.0), 0.75);
+		float fxf = abs(f.x - 0.08 * sin(f.y * 5.0) * step(0.0, f.y));
+		em = 1.0 - smoothstep(hwf - 0.03, hwf, fxf);
+		wh = (1.0 - smoothstep(hwf * 0.42 - 0.03, hwf * 0.42, fxf)) * step(-0.18, f.y) * step(f.y, 0.5);
+	} else {
+		wh = (1.0 - smoothstep(0.5, 0.53, length(p + vec2(0.1, 0.0)))) * smoothstep(0.42, 0.45, length(p - vec2(0.1, 0.1)));
+		for (int i = 0; i < 3; i++) {
+			vec2 sc = p - (i == 0 ? vec2(0.42, 0.42) : (i == 1 ? vec2(0.55, -0.08) : vec2(0.3, -0.5)));
+			float lim = 0.16 * (0.36 + 0.64 * pow(abs(cos(atan(sc.y, sc.x) * 4.0)), 2.6));
+			em = max(em, 1.0 - smoothstep(lim - 0.02, lim, length(sc)));
+		}
+	}
+	return vec2(em, wh);
 }
 
 void fragment() {
@@ -617,7 +663,7 @@ void fragment() {
 			vec3 sky = vec3(0.3, 0.58, 0.88);
 			vec3 gl = pearl;
 			float ld = 0.0;
-			if (COLOR.g > 0.4) {			} else if (COLOR.g > 0.4) {
+			if (COLOR.g > 0.4) {
 				vec2 p = (uv - vec2(0.0, 5.6)) / 0.47;
 				float rr = length(p);
 				float ang = atan(p.y, p.x);
@@ -648,15 +694,15 @@ void fragment() {
 			} else {
 				// (a shard left in a broken window, blue, is a piece of the same design: its window's sill is lower)
 				bool east = COLOR.g > 0.15;
-				float r = east ? 0.6 : 0.45;
-				float bot = east ? 1.6 : (COLOR.b > 0.5 ? 0.75 : 1.4);
-				float spr = east ? 3.0 : 2.95;
+				float r = east ? 0.9 : 0.45;
+				float bot = east ? 1.45 : (COLOR.b > 0.5 ? 0.75 : 1.4);
+				float spr = east ? 3.15 : 2.95;
 				float cx = east ? 0.0 : floor(uv.x / 3.5 + 0.5) * 3.5;
 				float id = floor(COLOR.r * 8.0 + 0.5);
 				vec2 q = vec2(uv.x - cx, uv.y);
 				float yy = max(q.y - spr, 0.0);
 				float edge = min(r - length(vec2(q.x, yy)), q.y - bot);
-				float bw = 0.065;
+				float bw = east ? 0.085 : 0.065;
 				if (edge < bw) {
 					float along = q.y;
 					if (yy > 0.0) {
@@ -687,7 +733,72 @@ void fragment() {
 				vec2 p = (q - vec2(0.0, bot + (spr - bot) * 0.6)) / (r * 0.6);
 				float rr = length(p);
 				float ang = atan(p.y, p.x);
-				if (rr < 1.0) {
+				if (east) {
+					// The east window (Ted, Dec 1: it matched one of the side windows: "a little bigger and a little
+					// unique"): a seraph with six wings in a pointed oval of light, long rays of gold all round it,
+					// and in the four corners the emblems of the other windows.
+					vec2 e = q - vec2(0.0, 2.72);
+					float el = length(e);
+					float ea = atan(e.y, e.x);
+					float ves = 0.827 - length(vec2(abs(e.x) + 0.407, e.y));
+					if (edge > bw + 0.028) {
+						float rk = ea * 28.0 / 6.28318;
+						float ray = abs(fract(rk) - 0.5) * 2.0;
+						float reach = mod(floor(rk), 2.0) < 0.5 ? 0.62 : 0.36;
+						float rin = 0.8 * (1.0 + ves / reach) - ray;
+						if (ves < 0.0 && rin > 0.0) {
+							gl = mix(gold, vec3(1.0, 0.86, 0.45), clamp(1.0 + ves / reach, 0.0, 1.0));
+							ld = 1.0 - smoothstep(0.02, 0.1, rin);
+						} else if (ves < 0.0) {
+							ld = max(ld, 1.0 - smoothstep(0.0, 0.06, -rin));
+						}
+					}
+					if (ves > 0.0) {
+						ld = 0.0;
+						if (ves < 0.055) {
+							float kb = e.y / 0.075 + (e.x > 0.0 ? 0.5 : 0.0);
+							gl = mod(floor(kb), 2.0) < 0.5 ? ruby : pearl;
+							ld = 1.0 - smoothstep(0.06, 0.14, min(fract(kb), 1.0 - fract(kb)));
+						} else {
+							gl = mix(vec3(0.3, 0.08, 0.5), vec3(0.06, 0.1, 0.55), smoothstep(0.05, 0.6, el)) * (0.8 + 0.35 * vn(e * 22.0));
+							vec2 sp = vec2(abs(e.x) - 0.03, e.y);
+							float w1 = 9.0;
+							float w2 = 9.0;
+							float w3 = 9.0;
+							for (int i = 0; i < 5; i++) {
+								float t = float(i) / 4.0;
+								w1 = min(w1, feather(sp - vec2(0.0, 0.06), mix(1.42, 0.8, t), mix(0.4, 0.26, t), 0.034));
+								w2 = min(w2, feather(sp, mix(0.5, -0.35, t), 0.24 + 0.06 * sin(t * 3.14159), 0.034));
+								w3 = min(w3, feather(sp + vec2(0.0, 0.06), mix(-0.95, -1.45, t), mix(0.24, 0.42, t), 0.034));
+							}
+							float wing = min(w2, min(w1, w3));
+							vec3 wc = w2 <= min(w1, w3) ? pearl : (w1 < w3 ? vec3(0.95, 0.8, 0.45) : vec3(0.95, 0.62, 0.5));
+							gl = mix(gl, wc, 1.0 - smoothstep(0.88, 0.96, wing));
+							ld = max(ld, 1.0 - smoothstep(0.03, 0.1, abs(wing - 0.96)));
+							// its heart: a star; over it a halo
+							float lim = 0.115 * (0.45 + 0.55 * pow(abs(cos(ea * 4.0)), 2.2));
+							if (el < 0.125) { gl = el < lim ? vec3(1.0, 0.9, 0.5) : ruby; }
+							ld = max(ld, 1.0 - smoothstep(0.004, 0.01, abs(el - 0.125)));
+							if (el < 0.125) { ld = 1.0 - smoothstep(0.003, 0.009, abs(el - lim)); }
+							float hl = abs(length((e - vec2(0.0, 0.5)) * vec2(1.0, 1.5)) - 0.085);
+							if (hl < 0.026) { gl = gold; ld = smoothstep(0.016, 0.026, hl); }
+						}
+						ld = max(ld, 1.0 - smoothstep(0.005, 0.012, abs(ves - 0.055)));
+					}
+					ld = max(ld, 1.0 - smoothstep(0.005, 0.013, abs(ves)));
+					for (int i = 0; i < 4; i++) {
+						vec2 c = vec2(i == 0 || i == 2 ? -1.0 : 1.0, 0.0) * (i < 2 ? 0.58 : 0.52) + vec2(0.0, i < 2 ? 1.87 : 3.36);
+						vec2 p4 = (q - c) / 0.17;
+						float r4 = length(p4);
+						if (r4 < 1.0) {
+							vec2 ew = emblem(p4 / 0.8, i == 0 ? 0.0 : (i == 1 ? 1.0 : (i == 2 ? 4.0 : 3.0)));
+							gl = i == 0 || i == 3 ? emer * 0.8 : ruby;
+							gl = mix(mix(gl, gold, ew.x), pearl, ew.y);
+							if (r4 > 0.82) { gl = gold; }
+							ld = max(1.0 - smoothstep(0.02, 0.06, abs(r4 - 0.82)), 1.0 - smoothstep(0.02, 0.07, 1.0 - r4));
+						}
+					}
+				} else if (rr < 1.0) {
 					ld = 0.0;
 					if (rr > 0.84) {
 						float kb = ang * 20.0 / 6.28318;
@@ -695,41 +806,9 @@ void fragment() {
 						ld = 1.0 - smoothstep(0.06, 0.16, min(fract(kb), 1.0 - fract(kb)));
 					} else {
 						gl = (mod(id, 3.0) < 0.5 ? ruby : (mod(id, 3.0) < 1.5 ? amet * 0.7 : emer * 0.8)) * (0.8 + 0.3 * vn(p * 9.0));
-						float em = 0.0;
-						float wh = 0.0;
-						if (id < 0.5) {
-							float lim = 0.72 * (0.36 + 0.64 * pow(abs(cos(ang * 4.0)), 2.6));
-							em = 1.0 - smoothstep(lim - 0.03, lim, rr);
-							wh = 1.0 - smoothstep(0.12, 0.15, rr);
-						} else if (id < 1.5) {
-							em = 1.0 - smoothstep(0.3, 0.33, rr);
-							float ray = abs(fract(ang * 12.0 / 6.28318) - 0.5) * 2.0;
-							em = max(em, step(ray, 0.75 * (1.0 - (rr - 0.37) / 0.4)) * step(0.37, rr));
-							wh = (1.0 - smoothstep(0.14, 0.17, rr)) * 0.6;
-						} else if (id < 2.5 || id > 4.5) {
-							vec2 sp = vec2(abs(p.x) - 0.07, p.y + 0.22) * 0.47;
-							float wing = 9.0;
-							for (int i = 0; i < 7; i++) {
-								float t = float(i) / 6.0;
-								wing = min(wing, feather(sp, mix(1.25, -0.5, t), mix(0.26, 0.18, t) + 0.13 * sin(t * 3.14159), 0.034 + 0.012 * sin(t * 3.14159)));
-							}
-							wing = min(wing, length(sp / vec2(0.09, 0.07)));
-							wh = 1.0 - smoothstep(0.86, 0.94, wing);
-							em = 1.0 - smoothstep(0.025, 0.05, abs(length(p - vec2(0.0, 0.56)) - 0.13));
-						} else if (id < 3.5) {
-							vec2 f = p - vec2(0.0, -0.22);
-							float hwf = f.y < 0.0 ? sqrt(max(0.16 - f.y * f.y, 0.0)) : 0.4 * pow(max(1.0 - f.y / 0.92, 0.0), 0.75);
-							float fxf = abs(f.x - 0.08 * sin(f.y * 5.0) * step(0.0, f.y));
-							em = 1.0 - smoothstep(hwf - 0.03, hwf, fxf);
-							wh = (1.0 - smoothstep(hwf * 0.42 - 0.03, hwf * 0.42, fxf)) * step(-0.18, f.y) * step(f.y, 0.5);
-						} else {
-							wh = (1.0 - smoothstep(0.5, 0.53, length(p + vec2(0.1, 0.0)))) * smoothstep(0.42, 0.45, length(p - vec2(0.1, 0.1)));
-							for (int i = 0; i < 3; i++) {
-								vec2 sc = p - (i == 0 ? vec2(0.42, 0.42) : (i == 1 ? vec2(0.55, -0.08) : vec2(0.3, -0.5)));
-								float lim = 0.16 * (0.36 + 0.64 * pow(abs(cos(atan(sc.y, sc.x) * 4.0)), 2.6));
-								em = max(em, 1.0 - smoothstep(lim - 0.02, lim, length(sc)));
-							}
-						}
+						vec2 ew = emblem(p, id);
+						float em = ew.x;
+						float wh = ew.y;
 						gl = mix(gl, gold, em);
 						gl = mix(gl, pearl, wh);
 					}
@@ -744,7 +823,7 @@ void fragment() {
 					ld = max(1.0 - smoothstep(0.03, 0.09, -qd), 1.0 - smoothstep(0.02, 0.06, abs(length(p2) - 0.3)));
 				}
 				// a rosette in the head
-				vec2 p3 = (q - vec2(0.0, spr + r * 0.22)) / (r * 0.3);
+				vec2 p3 = east ? (q - vec2(0.0, 3.69)) / 0.17 : (q - vec2(0.0, spr + r * 0.22)) / (r * 0.3);
 				float r3 = length(p3);
 				if (r3 < 1.0) {
 					float pet = 0.35 + 0.5 * (0.5 + 0.5 * cos(atan(p3.y, p3.x) * 6.0));
@@ -862,6 +941,8 @@ static func make(kind: String, look: int = 0) -> Node3D:
 		ChapelDress.dress(root, clampi(look, 0, 3), _mat(BOARDS, Graphics.quality <= 0))
 	if kind == "ruin":
 		RuinHouse.dress(root, clampi(look, 0, 3))
+	if kind == "cottage" and Graphics.quality > 0:   # (what grows in its window box)
+		load("res://scripts/flora.gd").window_box(root, Vector3(1.6, 0.86, 3.0 + 0.19), 1.36, look)
 	if kind == "music":
 		MusicStore.dress(root)
 	if b["marks"].has("bell"):
@@ -969,6 +1050,8 @@ static func _built(kind: String, look: int) -> Dictionary:
 
 
 static func _mat(m: int, low: bool) -> ShaderMaterial:
+	if m >= MusicStore.BRICKW:
+		return MusicStore.material(m, low)
 	if m >= RuinHouse.RUBBLE:
 		return RuinHouse.material(m, low)
 	if m >= DemonDen.BRICK:   # (the Demon Den's own surfaces)
@@ -1149,7 +1232,7 @@ class Bld:
 
 	# A box (centre, full size), optionally rotated; collide adds a BoxShape3D.
 	func box(m: int, c: Vector3, s: Vector3, col: Color, collide := true, bas := Basis()) -> void:
-		var auto_grain := m == TIMBER and grain == Vector3.ZERO
+		var auto_grain := (m == TIMBER or m == MusicStore.PAINT) and grain == Vector3.ZERO
 		if auto_grain:   # (the grain runs along the longest side, from a spot in it of this piece's own)
 			var k := 0 if s.x >= s.y and s.x >= s.z else (1 if s.y >= s.z else 2)
 			grain = (bas.x if k == 0 else (bas.y if k == 1 else bas.z)).normalized()
@@ -2049,7 +2132,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	b.true_arch = true
 	var ops := {
 		"front": [_op(0.0, 2.0, FLOOR, 3.4, "arch")],
-		"back": [_op(0.0, 1.2, 1.6, 3.6, "arch")],
+		"back": [_op(0.0, 1.8, 1.45, 4.05, "arch")],
 		# (two are broken out, down to a low sill, so you can climb in: Ted's wife, Nov 27)
 		"left": [_op(-3.5, 0.9, 1.4, 3.4, "arch"), _op(0.0, 0.9, 0.75, 3.4, "arch"), _op(3.5, 0.9, 1.4, 3.4, "arch")],
 		"right": [_op(-3.5, 0.9, 1.4, 3.4, "arch"), _op(0.0, 0.9, 1.4, 3.4, "arch"), _op(3.5, 0.9, 0.75, 3.4, "arch")],

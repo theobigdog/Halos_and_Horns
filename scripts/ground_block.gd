@@ -13,6 +13,7 @@
 extends RefCounted
 
 const Surfaces = preload("res://scripts/surfaces.gd")
+const Flora = preload("res://scripts/flora.gd")
 const NatureLook = preload("res://scripts/nature_look.gd")
 
 const KINDS := {
@@ -925,7 +926,7 @@ static func _build_extras(kind: String, sz: Vector3, q: int) -> Array:
 						var pos := Vector3(rng.randf_range(-0.5, 0.5) * (sz.x - 0.15), top + 0.06, rng.randf_range(-0.5, 0.5) * (sz.z - 0.15))
 						fxf.append(Transform3D(Basis().scaled(Vector3(1.0, 0.5, 1.0) * rng.randf_range(0.018, 0.03)), pos - Vector3(0, 0.035, 0)))
 						fcols.append([Color(0.98, 0.97, 0.92), Color(0.98, 0.85, 0.2), Color(0.75, 0.55, 0.9)][rng.randi() % 3])
-					out.append([_multi(_head(), fxf, fcols), _flowers_mat(), no_shadow])
+					out.append([_multi(Flora.wild_flower(), fxf, fcols), Flora.material(), no_shadow])
 		"dirt":
 			if q >= 1:
 				var n := clampi(int(area * (9.0 if q >= 2 else 3.0)), 0, 320 if q >= 2 else 100)   # (Nov 27: more clods)
@@ -1004,7 +1005,7 @@ static func _build_extras(kind: String, sz: Vector3, q: int) -> Array:
 		"flowerbed":
 			var edge := 0.08
 			_timber_edging(out, sz, edge)
-			_plants(out, sz, rng, edge + 0.04, clampi(int(area / 8.0), 0, 3), clampi(int(area * 2.2), 2, 40), q)
+			_plants(out, sz, rng, edge + 0.04, clampi(int(area / 8.0), 0, 3), clampi(int(area * 4.0), 3, 52), q)
 	return out
 
 
@@ -1075,8 +1076,7 @@ static func _plants(out: Array, sz: Vector3, rng: RandomNumberGenerator, margin:
 	var taken := []    # [Vector2, radius]
 	var bush_xf := []
 	var bush_col := []
-	var head_xf := []
-	var head_col := []
+	var beds := {}      # species -> [transforms, colours]
 	var shrub_greens := [Color(0.2, 0.42, 0.14), Color(0.16, 0.36, 0.17), Color(0.3, 0.46, 0.16), Color(0.22, 0.4, 0.24)]
 	var petals := [Color(0.95, 0.35, 0.5), Color(1.0, 0.82, 0.25), Color(0.96, 0.95, 1.0), Color(0.62, 0.4, 0.9), Color(1.0, 0.5, 0.22), Color(0.9, 0.2, 0.25)]
 	for i in shrubs:
@@ -1094,22 +1094,24 @@ static func _plants(out: Array, sz: Vector3, rng: RandomNumberGenerator, margin:
 		if p.x > 1e5:
 			continue
 		taken.append([p, r])
-		bush_xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(r, r * 0.7, r)), Vector3(p.x, top + r * 0.2, p.y)))
-		bush_col.append(Color(0.26, 0.5, 0.2) * rng.randf_range(0.85, 1.1))
+		# a clump of one kind, in one colour or near it (Ted, Dec 1: flowers with petals; it was a green lump with
+		# coloured beads on it)
+		var kind: String = Flora.BED[rng.randi() % Flora.BED.size()]
 		var pc: Color = petals[rng.randi() % petals.size()]
-		var heads := rng.randi_range(3, 6)
+		if not beds.has(kind):
+			beds[kind] = [[], []]
+		var heads := rng.randi_range(4, 7) if q >= 1 else 3
 		for k in heads:
 			var a := TAU * float(k) / float(heads) + rng.randf_range(-0.4, 0.4)
-			var d := r * rng.randf_range(0.2, 0.7)
-			var hp := Vector3(p.x + cos(a) * d, top + r * rng.randf_range(0.75, 1.0), p.y + sin(a) * d)
-			var s := rng.randf_range(0.035, 0.05)
-			head_xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.55, s)), hp))
-			head_col.append(pc * rng.randf_range(0.9, 1.08))
+			var d := r * rng.randf_range(0.1, 0.95)
+			var s := rng.randf_range(0.17, 0.25) * (0.8 + r * 1.8)
+			beds[kind][0].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.85, 1.2), s)), Vector3(p.x + cos(a) * d, top - 0.004, p.y + sin(a) * d)))
+			beds[kind][1].append(pc * rng.randf_range(0.88, 1.08))
 	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if not bush_xf.is_empty():
-		out.append([_multi(_bush(), bush_xf, bush_col), _plants_mat(), shadow])
-	if not head_xf.is_empty():
-		out.append([_multi(_head(), head_xf, head_col), _flowers_mat(), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
+		out.append([_multi(Flora.shrub(), bush_xf, bush_col), null, shadow])
+	for kind: String in beds:
+		out.append([_multi(Flora.bed_flower(kind), beds[kind][0], beds[kind][1]), Flora.material(), shadow if q >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
 
 
 # A free spot (x, z) inside +-hx, +-hz not overlapping taken ones, or a huge vector when none is found.

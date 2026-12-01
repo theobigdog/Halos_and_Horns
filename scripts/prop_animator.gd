@@ -12,6 +12,8 @@ const Models = preload("res://scripts/models.gd")
 const Surfaces = preload("res://scripts/surfaces.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const BandPlayer = preload("res://scripts/band_player.gd")
+const KP = preload("res://scripts/kitchen_parts.gd")
+const CPP = preload("res://scripts/classic_props.gd")
 
 var id := ""
 var e := {}
@@ -1287,7 +1289,22 @@ func _recline(up: bool) -> void:
 		var pv := Node3D.new()
 		pv.position = Vector3(0.0, 0.26, 0.56)
 		add_child(pv)
-		_box_mesh(Vector3(0.86, 0.13, 0.5), _cloth(Color("fab152")), Vector3(0.0, 0.0, 0.25), pv)
+		# (the chair's own cloth and colour: it was KayKit's orange, long after the chair had gone blue: Ted, Dec 1)
+		var st := KP.begin()
+		var blue: Color = load("res://scripts/refined_furniture.gd").BLUE
+		KP.sb(st, Vector3(0.0, 0.0, 0.25), Vector3(0.88, 0.14, 0.5), 0.055, blue.lightened(0.04), Basis(), 4)
+		KP.sb(st, Vector3(0.0, 0.0, 0.25), Vector3(0.89, 0.014, 0.51), 0.007, blue.darkened(0.15), Basis(), 2)
+		var rest := MeshInstance3D.new()
+		rest.mesh = CPP._end(st, true)
+		rest.material_override = load("res://scripts/refined_furniture.gd")._mat("cloth")
+		for mi: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
+			if mi.material_overlay != null:   # (its wear, and a colour someone gave it)
+				rest.material_overlay = mi.material_overlay
+				break
+		pv.add_child(rest)
+		var steel := _cloth(Color(0.3, 0.31, 0.33), "metal")
+		for x: float in [-0.36, 0.36]:
+			_box_mesh(Vector3(0.025, 0.03, 0.34), steel, Vector3(x, -0.075, 0.12), pv)
 		pv.rotation.x = PI * 0.5
 		pv.visible = false
 		_p["rest"] = pv

@@ -43,6 +43,7 @@ static var TYPES := _build_types()
 # (a crate, about 0.7 m³, is 110 hp / 5.5 speed / 2.0 mass; an apple is fragile and quick). First guesses.
 static func _build_types() -> Dictionary:
 	var out := CLASSIC.duplicate(true)
+	out.merge(ExtraProps.EvilFlora.TYPES.duplicate(true))   # (hell's plants)
 	out.merge(ExtraProps.TYPES.duplicate(true))   # (hand-built ones added later: not in the random scatter)
 	out.merge(Armoury.types().duplicate(true))    # (weapons, giant cutlery, firework rockets: Nov 29)
 	out.merge(Band.types().duplicate(true))       # (musical instruments that play together: Nov 29)

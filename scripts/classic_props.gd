@@ -209,9 +209,9 @@ static func make(type_name: String, root: Node3D) -> bool:
 		"wheelie_bin": _wheelie_bin(root)
 		"bush": _bush(root, false)
 		"bush_flowering": _bush(root, true)
-		"flowers_daisies": _daisies(root)
-		"flowers_tulips": _tulips(root)
-		"fern": _fern(root)
+		"flowers_daisies": load("res://scripts/flora.gd").daisies(root)
+		"flowers_tulips": load("res://scripts/flora.gd").tulips(root)
+		"fern": load("res://scripts/flora.gd").fern(root)
 		"snowball": _snowball(root, 0.35)
 		"snowball_bare": _snowball(root, 0.35, false)
 		"snowball_small": _snowball(root, 0.2, false)
@@ -1410,7 +1410,7 @@ static func _foliage(root: Node3D, key: String, spots: Array, count: int, size: 
 		mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = _card(size, 1.0 if kind in ["spray", "maple"] else (0.62 if kind == "sprig" else 0.7))
+		mm.mesh = load("res://scripts/flora.gd").bush_blossom() if kind == "blossom" else _card(size, 1.0 if kind in ["spray", "maple"] else (0.62 if kind == "sprig" else 0.7))
 		mm.instance_count = count
 		for i in count:
 			var s: Array = spots[i % spots.size()]
@@ -1437,14 +1437,20 @@ static func _foliage(root: Node3D, key: String, spots: Array, count: int, size: 
 				at = c + along * r * rng.randf_range(-1.0, 0.8) + side * out * r * 0.55 + Vector3.UP * 0.02
 				yax = (along + side * out * 0.9 + Vector3.DOWN * rng.randf_range(0.1, 0.4)).normalized()
 				xax = yax.cross(Vector3.UP).normalized().rotated(yax, rng.randf_range(-0.5, 0.5))
-			var b := Basis(xax, yax, xax.cross(yax)).scaled(Vector3.ONE * rng.randf_range(0.75, 1.2))
+			if kind == "blossom":   # (a little flower of real petals, looking out: flora.gd)
+				yax = (dir + Vector3.UP * 0.25).normalized()
+				xax = yax.cross(ref).normalized().rotated(yax, rng.randf() * TAU)
+				at = c + dir * r * rng.randf_range(1.0, 1.1)
+			var b := Basis(xax, yax, xax.cross(yax)).scaled(Vector3.ONE * rng.randf_range(0.75, 1.2) * (size if kind == "blossom" else 1.0))
 			mm.set_instance_transform(i, Transform3D(b, at))
 			var col: Color = cols[rng.randi() % cols.size()]
 			mm.set_instance_color(i, col.darkened(rng.randf_range(0.0, 0.2)).lightened(0.12 * maxf(dir.y, 0.0)))
 		_cache["mm:" + key] = mm
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = _leaf_mat(kind)
+	mmi.material_override = _leaf_mat(kind) if kind != "blossom" and not key.begins_with("bush") else load("res://scripts/flora.gd").material()
+	if key.begins_with("bush") and kind == "spray":   # (a bush's shoots are drawn in the shader, crisp at any size)
+		mmi.multimesh.mesh = load("res://scripts/flora.gd").shoot(size)
 	root.add_child(mmi)
 
 
@@ -1579,94 +1585,4 @@ static func _bush(root: Node3D, flowering: bool) -> void:
 	# floating off dark balls, as on the trees: these are shoots rooted inside the clumps.)
 	_foliage(root, key, spots, 520 if not flowering else 420, 0.3 * k, [Color(0.17, 0.36, 0.1), Color(0.13, 0.29, 0.08), Color(0.22, 0.42, 0.12), Color(0.3, 0.5, 0.15), Color(0.4, 0.58, 0.2)], 21 if flowering else 17, "spray")
 	if flowering:
-		_foliage(root, key + "_bloom", spots, 160, 0.08, [Color(1.0, 0.62, 0.78), Color(1.0, 0.95, 0.96), Color(0.98, 0.45, 0.62)], 33, "petal")
-
-
-# A clump of daisies: strappy leaves at the bottom and white daisies on wiry stems. (collision: cyl r 0.35, h 0.4)
-static func _daisies(root: Node3D) -> void:
-	_flowers(root, "daisies", 0.4, [Color(1, 1, 1), Color(0.98, 0.96, 0.92)], 18, false)
-
-
-# Tulips: broad leaves and cupped red and yellow flowers. (collision: cylinder r 0.3, h 0.5)
-static func _tulips(root: Node3D) -> void:
-	_flowers(root, "tulips", 0.5, [Color(0.85, 0.1, 0.12), Color(0.98, 0.78, 0.12), Color(0.9, 0.3, 0.45)], 11, true)
-
-
-static func _flowers(root: Node3D, key: String, h: float, heads: Array, n: int, cups: bool) -> void:
-	var parts := _cached("fl_" + key, func() -> Array:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 101 if cups else 77
-		var green := _begin()
-		var bloom := _begin()
-		var leaf_col := Color(0.22, 0.45, 0.16)
-		# leaves: arching blades from the middle
-		for i in (9 if cups else 22):
-			var a := rng.randf() * TAU
-			var len := rng.randf_range(0.18, 0.3) if cups else rng.randf_range(0.1, 0.2)
-			var wid := 0.045 if cups else 0.014
-			var dir := Vector3(cos(a), 0, sin(a))
-			var side := dir.cross(Vector3.UP) * wid
-			var prev := Vector3(dir.x * 0.02, 0.0, dir.z * 0.02)
-			for k in 5:
-				var t := float(k + 1) / 5.0
-				var p := dir * (0.02 + len * 0.55 * t) + Vector3.UP * (len * sin(t * PI * 0.6) * (1.0 if cups else 0.8))
-				var w0 := sin(PI * (t - 0.2)) * 1.0
-				var w1 := sin(PI * t) * 1.0
-				_quad(green, prev - side * maxf(w0, 0.15), p - side * maxf(w1, 0.0), p + side * maxf(w1, 0.0), prev + side * maxf(w0, 0.15), leaf_col.lightened(0.05 * k), Vector3.UP)
-				prev = p
-		for i in n:
-			var a := rng.randf() * TAU
-			var r := rng.randf_range(0.0, 0.22 if not cups else 0.17)
-			var top := Vector3(cos(a) * r, h * rng.randf_range(0.72, 0.92), sin(a) * r)
-			var mid := Vector3(cos(a) * r * 0.5, top.y * 0.5, sin(a) * r * 0.5) + Vector3(rng.randf_range(-0.02, 0.02), 0, rng.randf_range(-0.02, 0.02))
-			_tube(green, [Vector3(cos(a) * 0.02, 0, sin(a) * 0.02), mid, top], [0.006, 0.005, 0.004], leaf_col.darkened(0.1), 4)
-			var hc: Color = heads[rng.randi() % heads.size()]
-			if cups:
-				_lathe(bloom, [[0.0, -0.01], [0.025, -0.005], [0.038, 0.02], [0.04, 0.05], [0.032, 0.075], [0.0, 0.06]], 10,
-						func(_i: int, aa: float) -> Color: return hc.darkened(0.15 * (0.5 + 0.5 * cos(aa * 3.0))), top,
-						func(i2: int, aa: float) -> float: return 1.0 + (0.12 * cos(aa * 3.0) if i2 >= 4 else 0.0))
-			else:
-				var face := Vector3(rng.randf_range(-0.3, 0.3), 1.0, rng.randf_range(-0.3, 0.3)).normalized()
-				var u := face.cross(Vector3.FORWARD).normalized()
-				var v := face.cross(u)
-				for pk in 14:   # petals
-					var pa := TAU * pk / 14.0
-					var d := (u * cos(pa) + v * sin(pa))
-					var w := (u * cos(pa + PI * 0.5) + v * sin(pa + PI * 0.5)) * 0.006
-					_quad(bloom, top + d * 0.008 - w, top + d * 0.038 - w * 0.8, top + d * 0.038 + w * 0.8, top + d * 0.008 + w, hc, face)
-				_lathe(bloom, [[0.0, -0.003], [0.011, 0.0], [0.009, 0.006], [0.0, 0.008]], 8, _flat(Color(1.0, 0.75, 0.1)), top)
-		return [_end(green, false), _end(bloom, true)])
-	_add(root, parts[0], _vmat("plant", 0.8, -1.0, true))
-	_add(root, parts[1], _vmat("cloth", 0.7, -1.0, true))
-
-
-# A fern: a dozen arching fronds, each lined with leaflets that get smaller toward the tip.
-# (collision: cylinder r 0.45, h 0.55)
-static func _fern(root: Node3D) -> void:
-	var parts := _cached("fern", func() -> Array:
-		var st := _begin()
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 404
-		for f in 13:
-			var a := TAU * f / 13.0 + rng.randf_range(-0.15, 0.15)
-			var dir := Vector3(cos(a), 0, sin(a))
-			var side := dir.cross(Vector3.UP)
-			var len := rng.randf_range(0.38, 0.5)
-			var rise := rng.randf_range(0.35, 0.5)
-			var pts := []
-			for k in 12:
-				var t := float(k) / 11.0
-				pts.append(dir * len * t + Vector3.UP * (rise * sin(t * PI * 0.75) - 0.05 * t * t) + Vector3.UP * 0.02)
-			var col := Color(0.2, 0.45, 0.15).lerp(Color(0.3, 0.55, 0.2), rng.randf())
-			for k in 11:
-				var p0: Vector3 = pts[k]
-				var p1: Vector3 = pts[k + 1]
-				_quad(st, p0 - side * 0.004, p1 - side * 0.004, p1 + side * 0.004, p0 + side * 0.004, col.darkened(0.25), Vector3.UP)
-				var t := float(k) / 11.0
-				var ll := 0.085 * sin(PI * (0.15 + 0.85 * t)) * (1.0 - t * 0.4)
-				for s in [-1.0, 1.0]:
-					var base := (p0 + p1) * 0.5
-					var tip: Vector3 = base + side * s * ll + (p1 - p0).normalized() * ll * 0.4 - Vector3.UP * ll * 0.25
-					_tri(st, p0, p1, tip, col.lightened(0.06 * s), Vector3.UP)
-		return [_end(st, false)])
-	_add(root, parts[0], _vmat("plant", 0.8, -1.0, true))
+		_foliage(root, key + "_bloom", spots, 120, 0.052, [Color(1.0, 0.62, 0.78), Color(1.0, 0.95, 0.96), Color(0.98, 0.45, 0.62)], 33, "blossom")

@@ -39,11 +39,12 @@ const TYPES := {
 	"beehive": {"shape": "cylinder", "radius": 0.33, "height": 0.95, "label": "Beehive", "hp": 80, "speed": 6.0, "mass": 1.0, "cat": "Village & nature"},
 }
 const ClassicProps = preload("res://scripts/classic_props.gd")
+const EvilFlora = preload("res://scripts/evil_flora.gd")
 const Armoury = preload("res://scripts/armoury.gd")
 
 
 static func has(type_name: String) -> bool:
-	return TYPES.has(type_name)
+	return TYPES.has(type_name) or EvilFlora.TYPES.has(type_name)
 
 
 static func make(type_name: String) -> Node3D:
@@ -57,7 +58,9 @@ static func make(type_name: String) -> Node3D:
 		"powder_keg": _keg(root)
 		"rocking_chair": _rocking_chair(root)
 		"weaponrack_armed": _weapon_rack(root)
-		_: ClassicProps.make(type_name, root)
+		_:
+			if not EvilFlora.make(type_name, root):
+				ClassicProps.make(type_name, root)
 	return root
 
 
