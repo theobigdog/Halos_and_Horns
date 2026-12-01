@@ -839,8 +839,8 @@ func _run() -> void:
 		n29_modes.append((n29_dress.surface_get_material(n29_i) as ShaderMaterial).get_shader_parameter("mode"))
 	# (fourth look: one pillar is broken off half way up: a stump, no hanging top, no rubble)
 	check(s28_den.get_node_or_null("ChimneySmoke") == null and s28_den.get_node_or_null("FireL") != null and n29_pillars == 4
-			and 11 in n29_modes and 12 in n29_modes and 13 in n29_modes,
-			"the den's chimney makes no smoke of its own; its four pillars stand (%d), one a broken stump, in their own stone; gums are flesh and old blood is dry" % n29_pillars)
+			and 11 in n29_modes and 12 in n29_modes and not (13 in n29_modes),
+			"the den's chimney makes no smoke of its own; its four pillars stand (%d), one a broken stump, in their own stone; gums are flesh; no drips of blood anywhere" % n29_pillars)
 	s28_den.free()
 	var n29_chapel: Node3D = HollowBuildings.make("chapel", 0)
 	var n29_bell: Node3D = n29_chapel.get_node("Bell")

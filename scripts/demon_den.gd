@@ -18,7 +18,9 @@
 extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
-const DenTeeth = preload("res://scripts/den_teeth.gd")
+const DenSkull = preload("res://scripts/den_skull.gd")
+const DenSkeleton = preload("res://scripts/den_skeleton.gd")
+const DenCrest = preload("res://scripts/den_crest.gd")
 
 const T := 0.25       # wall thickness (as HollowBuildings.T)
 const FLOOR := 0.15   # ground floor top
@@ -457,15 +459,10 @@ static func _door_frame(b, c: float, op: Dictionary, trim: Color) -> void:
 	b.wl(TRIM, 0, c, u + r - 0.02, u + r + fw, op["b"], spring, dep, trim, false)
 	var n := 9
 	for i in n:
-		if i == 2 or i == 6:
-			continue
 		var ang := PI * (i + 0.5) / n
 		var p := Vector2(cos(ang), sin(ang)) * (r + fw * 0.5)
 		var rot := ang - PI * 0.5
 		var cc := Vector3(u + p.x, spring + p.y, c)
-		if i == 5:
-			cc += Vector3(0.02, 0.035, 0.03)
-			rot += 0.13
 		var sd := dep + 0.02 * (1 + i % 2)
 		b.box(TRIM, cc, Vector3(PI * r / n * 1.02 + 0.03, fw + 0.04, sd), trim, false, Basis(Vector3(0, 0, 1), rot))
 
@@ -920,40 +917,7 @@ void fragment() {
 			glow = (core * 1.7 * grain + halo) * pulse * lvl;
 			a = max(core * mix(0.85, 1.0, lvl), halo * 0.9);
 		}
-		// what runs down from some of them
-		// (Ted, Nov 29, third look: "nothing natural looking about any of them, they all start with a straight
-		// edge horizontal line, more-or-less, and then what looks like stretched out taffy underneath". They all
-		// began on one line, at their full width. Each now wells out of its rune at a height of its own: run_of.)
-		float cx = floor(uv.x * across);
-		float cellw = UV2.x / across;
-		for (int r = 0; r < 3; r++) {
-			if (float(r) >= rows) {
-				break;
-			}
-			for (int j = 0; j < 2; j++) {
-				vec2 did = vec2(cx, float(r)) + seed + 70.0 + float(j) * 17.0;
-				float hd = h21(did);
-				if (hd > (j == 0 ? 0.42 : 0.72)) {
-					float y0 = gh * (float(r) + 0.38 + 0.44 * h21(did + 5.0)) / rows;
-					float y1 = min(y0 + (0.12 + 0.88 * h21(did + 2.0)) * (1.02 - gh) + gh * 0.3 / rows, 0.985);
-					float len = (y1 - y0) * UV2.y;
-					vec2 m = vec2((uv.x * across - (cx + 0.22 + 0.56 * h21(did + 1.0))) * cellw, (uv.y - y0) * UV2.y);
-					float body;
-					float drip = run_of(m, len, hd, body);
-					if (drip > 0.0) {
-						float hgt;
-						float rgh;
-						vec3 bc = run_col(m, len, hd, body, drip, hgt, rgh);
-						col = mix(col, bc, drip);
-						glow *= 1.0 - drip;
-						self = max(self, drip * body);
-						height = max(height, hgt);
-						a = max(a, drip * 0.97);
-						rough = mix(rough, rgh, drip);
-					}
-				}
-			}
-		}
+		// (nothing runs down from them any more: Ted, Nov 30, "chuck all the drips")
 	} else {
 		vec2 p = uv * 2.0 - 1.0;
 		// (a tall one is on a wall: the splash is in its top, and below it what ran down from it)
@@ -1098,6 +1062,8 @@ void fragment() {
 
 
 static func part_material(bucket: String, low: bool) -> ShaderMaterial:
+	if bucket.begins_with("crest_"):   # (the front skull's horns bring their own materials: den_crest.gd)
+		return DenCrest.material(bucket, low)
 	var key := "part_%s_%d" % [bucket, int(low)]
 	if not _mats.has(key):
 		var sm := ShaderMaterial.new()
@@ -1392,142 +1358,26 @@ static func _chain(st: SurfaceTool, a: Vector3, b: Vector3, col: Color, pitch :=
 		_ring(st, a + d * step * (i + 0.5), d, s1 if i % 2 == 0 else s2, step * 0.3, r, col, 5, 3, step * 0.26)
 
 
-# A bone from a to b, knuckled at both ends.
-static func _bone(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color) -> void:
-	var pts := []
-	var radii := []
-	for q: Array in [[0.0, 1.5], [0.05, 1.85], [0.13, 1.25], [0.3, 1.0], [0.7, 1.0], [0.87, 1.25], [0.95, 1.85], [1.0, 1.5]]:
-		pts.append(a.lerp(b, q[0]))
-		radii.append(r * float(q[1]))
-	_sweep(st, pts, radii, 6, col)
-
-
-# A skull, face toward xf's +z, about 0.2 * s across (its middle at xf's origin): one lump pushed into shape
-# (the upper jaw jutting down and forward, hollow cheeks, a brow), slanted sockets, a row of teeth.
-# `fine`: for a big one. `eyes`: coals burning in the sockets. `relief`: no back to it (it hangs on a wall).
-const SKULL_RAD := Vector3(0.082, 0.1, 0.105)
-const SKULL_MID := Vector3(0.0, 0.0, -0.01)
-const SKULL_SOCKETS := [Vector3(0.4037, -0.1211, 0.9068), Vector3(-0.4037, -0.1211, 0.9068)]
-const SKULL_NOSE := Vector3(0.0, -0.4226, 0.9063)   # (25 degrees below straight ahead: between the cheekbones)
-const SKULL_JAW := Vector3(0.0, -0.7071, 0.7071)    # (the upper jaw, just under it)
-const SKULL_CHEEKS := [Vector3(0.7396, -0.2876, 0.6085), Vector3(-0.7396, -0.2876, 0.6085)]
-const SKULL_BROW := Vector3(0.0, 0.2496, 0.9684)
-
-
-# How far out the skull's surface is along a direction (a share of SKULL_RAD).
-static func _skull_k(d: Vector3, relief: bool) -> float:
-	# (Ted, Nov 29: "these look pretty alien... no hole for the nose, and the teeth should begin just a little
-	# under the nose-hole". The upper jaw used to jut down and forward a third of the skull's size: a snout,
-	# with the teeth at the far end of it. It is a man's now: a short blunt jaw right under the nose, cheekbones
-	# out at the sides, round sockets, a nose hole you can see.)
-	var j := smoothstep(0.74, 0.96, d.dot(SKULL_JAW))
-	var kk := 1.0 + 0.08 * j
-	kk -= 0.33 * smoothstep(-0.3, -0.95, d.y) * (1.0 - j)
-	kk -= 0.13 * smoothstep(0.5, 0.95, absf(d.x)) * smoothstep(-0.1, -0.6, d.y)
-	for e: Vector3 in SKULL_CHEEKS:
-		kk += 0.06 * smoothstep(0.82, 0.96, d.dot(e))
-	for e: Vector3 in SKULL_SOCKETS:
-		kk -= 0.25 * smoothstep(0.85, 0.95, d.dot(e))
-	kk -= 0.13 * smoothstep(0.955, 0.99, d.dot(SKULL_NOSE))
-	kk += 0.05 * smoothstep(0.75, 0.92, d.dot(SKULL_BROW))
-	if relief:
-		kk *= 1.0 - 0.75 * smoothstep(0.0, -0.6, d.z)
-	return kk
-
-
-# The upper teeth of a skull made by _skull with the same xf and s: each one rooted IN the jaw's own surface,
-# round the horseshoe of its underside, so the row follows the bone (Ted, Nov 29: the big skull's teeth
-# "started at a straight line", the small skulls' teeth floated under them). teeth: [[length, thickness,
-# chipped], ...] in metres; none given = a small skull's own eight.
-static func _skull_teeth(k: Dictionary, xf: Transform3D, s: float, relief: bool, teeth := [], fine := false) -> void:
-	var st := _st(k, "tooth")
-	var ivory := Color(0.86, 0.8, 0.6)
-	var bas := xf.basis.orthonormalized()
-	if teeth.is_empty():   # (a small skull: a man's teeth. den_teeth.gd)
-		DenTeeth.small(st, xf, s, relief, _st(k, "bone"))
-		return
-	var count := teeth.size()
-	for i in count:
-		var t := (i + 0.5) / count * 2.0 - 1.0
-		# the edge of the upper jaw: a horseshoe a little under the nose hole
-		var d := Vector3(0.4 * t, -0.8, 0.63 - 0.24 * t * t).normalized()
-		var root := xf * ((d * SKULL_RAD * (_skull_k(d, relief) * 0.9) + SKULL_MID) * s)
-		var th: Array = teeth[i]
-		var dir := bas * Vector3(d.x * 0.45, -1.0, 0.16)
-		var curl := bas * Vector3(-d.x * 0.5, 0.0, -0.3)
-		_fang(st, root, dir, curl, th[0], th[1], ivory, th[2], 7 if fine else 2, 8 if fine else 4)
-
-
-static func _skull(k: Dictionary, xf: Transform3D, s := 1.0, fine := false, eyes := false, relief := false) -> void:
-	var st := _st(k, "bone")
-	var dark := Color(0.05, 0.035, 0.03)
-	var bas := xf.basis
-	var rad := SKULL_RAD
-	var mid := SKULL_MID
-	var sockets := SKULL_SOCKETS
-	var nose := SKULL_NOSE
-	var jaw := SKULL_JAW
-	var def := func(d: Vector3) -> float:
-		return _skull_k(d, relief)
-	var colf := func(d: Vector3) -> Color:
-		var sh := 0.0
-		for e: Vector3 in sockets:
-			sh = maxf(sh, smoothstep(0.925, 0.975, d.dot(e)) * 0.8)
-		sh = maxf(sh, smoothstep(0.965, 0.99, d.dot(nose)) * 0.8)
-		return BONE.lerp(dark, sh).darkened(0.3 * smoothstep(-0.2, -0.9, d.y) * (1.0 - smoothstep(0.7, 0.97, d.dot(jaw))))
-	_blob(st, xf * (mid * s), rad * s, BONE, {"lat": 18 if fine else 9, "lon": 26 if fine else 13, "def": def, "col": colf}, bas)
-	for e: Vector3 in sockets:
-		var c: Vector3 = xf * ((e * rad * (_skull_k(e, relief) + 0.012) + mid) * s)   # (ON the bone: they were sunk in it)
-		# (round, and drooping a little at the outer corner as a man's do: they slanted up like a cat's)
-		var turn := bas * Basis(Vector3.UP, atan2(e.x, e.z)) * Basis(Vector3.RIGHT, -asin(e.y)) * Basis(Vector3.BACK, -signf(e.x) * 0.14)
-		if eyes:
-			# (Ted, Nov 29: "a slight separation of the eyes so we can see bone between them". The coals filled the
-			# sockets edge to edge and met in the middle: smaller now, and each set out toward its cheekbone.)
-			var e2 := Vector3(e.x * 1.24, e.y, e.z).normalized()
-			var c2: Vector3 = xf * ((e2 * rad * (_skull_k(e2, relief) + 0.03) + mid) * s)
-			_blob(_st(k, "coal"), c2, Vector3(0.021, 0.023, 0.018) * s, Color(1, 0, 0), {"lat": 4, "lon": 8}, turn)
-		else:
-			_blob(_st(k, "soot"), c, Vector3(0.025, 0.006, 0.026) * s, dark, {"lat": 2, "lon": 8}, turn * Basis(Vector3.RIGHT, PI * 0.5))   # (a disc, face on)
-	# the nose hole: a black pear, wide at the bottom, standing ON the bone (it used to be a centimetre inside it)
-	var pear := func(d: Vector3) -> float: return 0.72 + 0.6 * smoothstep(0.3, -0.7, d.y)
-	if eyes:
-		# (Ted, Nov 29: the big skull "is still missing a nose-hole... maybe something glowy for the nose too". Its
-		# black pear was sunk a hand's breadth inside the bone at that size. On the surface now, and a coal.)
-		_blob(_st(k, "coal"), xf * ((nose * rad * (_skull_k(nose, relief) + 0.035) + mid) * s), Vector3(0.0125, 0.023, 0.009) * s, Color(0.8, 0, 0), {"lat": 4, "lon": 10, "def": pear},
-				bas * Basis(Vector3.RIGHT, 0.44))
-	else:
-		_blob(_st(k, "soot"), xf * ((nose * rad * (_skull_k(nose, relief) - 0.012) + mid) * s), Vector3(0.0105, 0.021, 0.006) * s, dark, {"lat": 3, "lon": 6 if not fine else 10, "def": pear},
-				bas * Basis(Vector3.RIGHT, 0.44))
-	if not fine:   # (a big one gets its fangs from whoever builds it)
-		_skull_teeth(k, xf, s, relief)
-	if fine:   # (a heavy brow, drawn down in the middle)
-		for sx: float in [-1.0, 1.0]:
-			_sweep(st, [xf * (Vector3(sx * 0.004, 0.0, 0.1) * s), xf * (Vector3(sx * 0.04, 0.03, 0.097) * s), xf * (Vector3(sx * 0.078, 0.044, 0.066) * s)],
-					[0.01 * s, 0.015 * s, 0.007 * s], 6, BONE.darkened(0.1))
-
-
-# Where a hook or a spike goes through a skull made by _skull with the same xf and s, along `d0` (a direction in
-# the skull's own space): a ragged black break round the iron and cracks running away from it over the bone,
-# each lying ON the skull's own surface.
-static func _skull_cracks(k: Dictionary, xf: Transform3D, s: float, d0: Vector3, seed: float) -> void:
+# Where iron goes through a skull drawn by DenSkull.skull with the same xf, s and variant, along `d0` (a direction
+# in the skull's own space): a ragged black break round the iron and cracks running away from it over the bone,
+# each lying ON the skull's own surface (DenSkull.on_surface). Returns the place of the break, in the world.
+static func _skull_cracks(k: Dictionary, xf: Transform3D, s: float, variant: int, d0: Vector3, seed: float) -> Vector3:
 	var st := _st(k, "soot")
 	var dark := Color(0.03, 0.02, 0.02)
 	d0 = d0.normalized()
 	var t1 := d0.cross(Vector3.RIGHT if absf(d0.x) < 0.8 else Vector3.UP).normalized()
 	var t2 := d0.cross(t1)
 	var on := func(d: Vector3, lift: float) -> Vector3:
-		d = d.normalized()
-		return xf * ((d * SKULL_RAD * (_skull_k(d, false) + lift) + SKULL_MID) * s)
+		var p: Vector3 = DenSkull.on_surface(d.normalized(), variant)
+		return xf * ((p + p.normalized() * lift) * s)
 	_flat(st)
-	# the break: a ragged ring of black
-	var mid: Vector3 = on.call(d0, 0.012)
+	var mid: Vector3 = on.call(d0, 0.0016)
 	for j in 7:
 		var a0 := TAU * j / 7.0
 		var a1 := TAU * (j + 1) / 7.0
 		var r0 := 0.17 + 0.09 * absf(sin(j * 2.9 + seed))
 		var r1 := 0.17 + 0.09 * absf(sin((j + 1) % 7 * 2.9 + seed))
-		_t(st, mid, on.call(d0 + (t1 * cos(a0) + t2 * sin(a0)) * r0, 0.01), on.call(d0 + (t1 * cos(a1) + t2 * sin(a1)) * r1, 0.01), dark, xf.basis * d0)
-	# the cracks: five, crooked, thinning to nothing
+		_t(st, mid, on.call(d0 + (t1 * cos(a0) + t2 * sin(a0)) * r0, 0.0012), on.call(d0 + (t1 * cos(a1) + t2 * sin(a1)) * r1, 0.0012), dark, xf.basis * d0)
 	for j in 5:
 		var a := TAU * j / 5.0 + 0.5 * sin(j * 1.7 + seed)
 		var ln := 0.55 + 0.4 * absf(sin(j * 2.3 + seed * 1.3))
@@ -1540,12 +1390,13 @@ static func _skull_cracks(k: Dictionary, xf: Transform3D, s: float, d0: Vector3,
 			var across := t2 * cos(bend) - t1 * sin(bend)
 			var d := d0 + run * (0.18 + ln * t)
 			var w := 0.028 * (1.0 - t)
-			var pl: Vector3 = on.call(d + across * w, 0.008)
-			var pr: Vector3 = on.call(d - across * w, 0.008)
+			var pl: Vector3 = on.call(d + across * w, 0.001)
+			var pr: Vector3 = on.call(d - across * w, 0.001)
 			if i > 0:
 				_q(st, prev_l, prev_r, pr, pl, dark, xf.basis * d0)
 			prev_l = pl
 			prev_r = pr
+	return on.call(d0, 0.0)
 
 
 # ---------------------------------------------------------------- the dressing
@@ -1617,7 +1468,7 @@ static func _dressing(look: int, low: bool) -> Dictionary:
 	var k := {}
 	var drips := []   # the tips of the fangs that drool
 	_ridge(k)
-	_horns(k)
+	DenCrest.build(k)   # (the horned skull on the front gable: den_crest.gd)
 	_maw(k, drips)
 	for bc: Vector3 in BRAZIERS:
 		_brazier(k, bc)
@@ -1710,47 +1561,6 @@ static func _iron_spike(st: SurfaceTool, base: Vector3, ln: float, bas: Basis, s
 		_lathe(st, [[r * 0.7, -0.04], [r * 1.3, 0.0], [r * 0.7, 0.04]], kn, 6, IRON_PALE, bas)
 
 
-static func _horn_path(sx: float, u: float) -> Vector3:
-	# (Ted, Nov 30: "still a bit too massive, or too wide or something. Can those get somewhat of a fresh rework,
-	# and make them match either of the red/orange horns in texture?" Those are the furnace's and the iron
-	# maiden's: forged square bars, twisted. So are these now, a third the girth they were and half the spread:
-	# up and a little out, the tips leaning back in.)
-	return Vector3(sx * (0.74 + 1.25 * sin(u * 2.6)), 6.8 + 3.5 * u, 5.26 + 0.45 * sin(u * 2.2))
-
-
-# The horned skull on the front gable and the two great horns that grow out of it.
-static func _horns(k: Dictionary) -> void:
-	var iron := _st(k, "iron")
-	var segs := 26
-	for sx: float in [-1.0, 1.0]:
-		var pts := []
-		var radii := []
-		for i in segs + 1:
-			var u := float(i) / segs
-			pts.append(_horn_path(sx, u))
-			radii.append(0.25 * pow(1.0 - u, 0.9) + 0.008)
-		# (red-hot where it comes out of the skull, cooling to black iron half way up: the vertex alpha is how cold)
-		var heat := func(u: float) -> Color:
-			return Color(IRON.r, IRON.g, IRON.b, lerpf(0.42, 1.0, smoothstep(0.0, 0.55, u))).lerp(Color(IRON_PALE.r, IRON_PALE.g, IRON_PALE.b, 1.0), u * u * 0.6)
-		_sweep(iron, pts, radii, 4, IRON, {"hard": true, "twist": 5.2 * sx, "open": true, "side": Vector3.UP, "col": heat})
-		# the band it is clamped in where it leaves the skull, studded
-		var at := _horn_path(sx, 0.045)
-		var tg := (_horn_path(sx, 0.06) - _horn_path(sx, 0.03)).normalized()
-		var bx := tg.cross(Vector3.UP).normalized()
-		var bas := Basis(bx, tg, bx.cross(tg))
-		_lathe(iron, [[0.3, -0.02], [0.35, 0.0], [0.35, 0.13], [0.3, 0.15]], at, 12, IRON, bas)
-		for j in 6:
-			var a := TAU * j / 6.0
-			var dir := bas.x * cos(a) + bas.z * sin(a)
-			_point(iron, at + tg * 0.065 + dir * 0.34, tg * 0.035, tg.cross(dir) * 0.035, at + tg * 0.065 + dir * 0.45, IRON_PALE)
-	# the skull: half sunk in the wall, coals in its eyes
-	var xf := Transform3D(Basis().scaled(Vector3(0.92, 1.0, 0.6)), Vector3(0.0, 6.42, 5.0))
-	_skull(k, xf, 10.5, true, true, true)
-	# its upper jaw: nine uneven fangs round the snout (two long ones, two chipped), rooted in the jaw
-	_skull_teeth(k, xf, 10.5, true, [[0.3, 0.05, false], [0.56, 0.07, false], [0.24, 0.05, true], [0.34, 0.055, false], [0.27, 0.05, false],
-			[0.36, 0.055, false], [0.2, 0.05, true], [0.6, 0.07, false], [0.28, 0.05, false]], true)
-
-
 # A fang: its root at `at`, growing along `dir` and curling toward `curl`; a chipped one ends short and blunt.
 # Returns its tip.
 static func _fang(st: SurfaceTool, at: Vector3, dir: Vector3, curl: Vector3, ln: float, r: float, col: Color, chipped := false, n := 8, sides := 8) -> Vector3:
@@ -1798,10 +1608,9 @@ static func _maw(k: Dictionary, drips: Array) -> void:
 		radii.append(0.012 + 0.165 * smoothstep(0.0, 0.14, u) * smoothstep(1.0, 0.86, u))
 	_sweep(wet, pts, radii, 10, gum, {"sec": func(ph: float, u: float) -> float: return 1.0 + 0.07 * sin(ph * 2.0 + u * 43.0) + 0.05 * sin(u * 97.0),
 			"side": Vector3.BACK, "squash": Vector2(1.45, 1.0), "col": func(u: float) -> Color: return gum.darkened(0.2 * absf(sin(u * 31.0)))})
-	for gone: float in [50.0, 130.0]:   # (where a stone is missing: the gum bulging out through the gap)
-		var ga := deg_to_rad(gone)
-		_blob(wet, Vector3(cos(ga) * 1.25, 2.0 + sin(ga) * 1.2, z + 0.06), Vector3(0.2, 0.13, 0.2), gum.darkened(0.12), {"lat": 5, "lon": 9, "lump": 0.14, "seed": gone},
-				Basis(Vector3.BACK, ga - PI * 0.5))
+	# (Ted, Nov 30: "weird bricks sticking out, hovering above the gums in a few places, and it looks like we're
+	# trying to extend the canines through the gums out the top of the doorway". Two of the arch's stones were
+	# left out, one was shoved askew, and a lump of gum bulged through each gap. The arch is whole and even now.)
 	var bone := _st(k, "tooth")
 	var ivory := Color(0.86, 0.8, 0.6)
 	# [degrees round the arch, length, thickness, chipped]
@@ -2070,12 +1879,16 @@ static func _beams(k: Dictionary) -> void:
 		_chain(iron, top + Vector3(0, -0.04, 0), end, IRON, 0.1, 0.012)
 		_hook(iron, end, float(hk[0]) * 3.0)
 		if hk[3] == "skull":
-			var hung := Transform3D(Basis(Vector3.UP, float(hk[0])) * Basis(Vector3.RIGHT, 0.5), end + Vector3(0, -0.2, 0.02))
-			_skull(k, hung, 1.0)
-			# (Ted, Nov 30: "where hooks enter skulls, it is WAY too clean of a piercing through bone": the bone is
-			# broken in round the hook and cracked away from it)
-			var side := Vector3(cos(float(hk[0]) * 3.0), 0, sin(float(hk[0]) * 3.0))
-			_skull_cracks(k, hung, 1.0, hung.basis.inverse() * (Vector3.UP + side * 0.35).normalized(), float(hk[0]))
+			# (Ted, Nov 30: keep the cracks, "but this time, put them where the hooks actually pierce the skulls".
+			# The skull hangs straight under the chain now, the hook's shank going down through its crown: the
+			# break is at the very point of the crown the shank passes, worked out from the skull's own surface.)
+			var vr := 3 if float(hk[0]) > 2.0 else 2   # (no lower jaws on the hung ones: they fell off long ago)
+			var tilt := Basis(Vector3.UP, float(hk[0])) * Basis(Vector3.RIGHT, 0.18)
+			var up_in := tilt.inverse() * Vector3.UP
+			var crown: Vector3 = DenSkull.on_surface(up_in, vr)
+			var hung := Transform3D(tilt, end + Vector3(0, -0.1, 0) - tilt * crown)
+			DenSkull.skull(k, hung, 1.0, vr)
+			_skull_cracks(k, hung, 1.0, vr, up_in, float(hk[0]))
 		elif hk[3] == "ring":
 			_ring(iron, end + Vector3(0, -0.27, 0), Vector3.UP, Vector3.RIGHT, 0.085, 0.014, IRON_PALE, 10, 4)
 
@@ -2141,49 +1954,7 @@ static func _gibbet(k: Dictionary) -> void:
 		var dir := Vector3(cos(a), 0, sin(a))
 		_box(st, c + Vector3(0, y_bot, 0), Vector3(rr * 2.0, 0.014, 0.04), IRON, Basis(Vector3.UP, -a))
 	_point(st, c + Vector3(0, y_bot - 0.01, 0), Vector3(0.035, 0, 0), Vector3(0, 0, 0.035), c + Vector3(0, y_bot - 0.3, 0), IRON_PALE)
-	# the bones
-	var bone := _st(k, "bone")
-	_skull(k, Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.55) * Basis(Vector3.BACK, 0.3), c + Vector3(0.06, 2.72, 0.08)), 1.0)
-	var spine := []
-	var sr := []
-	for j in 9:
-		var t := j / 8.0
-		spine.append(c + Vector3(0.03 - 0.07 * t, 2.62 - 0.5 * t, -0.03 - 0.08 * sin(t * PI)))
-		sr.append(0.022 + 0.008 * (j % 2))
-	_sweep(bone, spine, sr, 6, OLD_BONE)
-	for i in 5:
-		var root: Vector3 = spine[1 + i]
-		for sx: float in [-1.0, 1.0]:
-			var pts := []
-			var radii := []
-			var big := 0.14 - 0.012 * absf(i - 1.5)
-			for j in 7:
-				var a := j / 6.0 * 2.5
-				pts.append(root + Vector3(sx * sin(a) * big, -0.05 * (j / 6.0), (1.0 - cos(a)) * big * 0.9))
-				radii.append(0.011 - 0.005 * (j / 6.0))
-			_sweep(bone, pts, radii, 5, OLD_BONE)
-	# an arm out through the bars, a hand hanging from it
-	var shoulder := c + Vector3(0.15, 2.58, 0.0)
-	var elbow := c + Vector3(0.31, 2.3, 0.14)
-	var wrist := c + Vector3(0.47, 1.98, 0.2)
-	_bone(bone, shoulder, elbow, 0.02, OLD_BONE)
-	_bone(bone, elbow, wrist, 0.016, OLD_BONE)
-	for f in 4:
-		var fd := Vector3(0.02 * (f - 1.5), -1.0, 0.012 * (f - 1.5) + 0.02).normalized()
-		_bone(bone, wrist + Vector3(0.012 * (f - 1.5), -0.01, 0), wrist + fd * (0.09 + 0.02 * (f % 2)) + Vector3(0.012 * (f - 1.5), 0, 0), 0.006, OLD_BONE)
-	_bone(bone, c + Vector3(-0.14, 2.56, 0.0), c + Vector3(-0.2, 2.26, 0.1), 0.02, OLD_BONE)
-	_bone(bone, c + Vector3(-0.2, 2.26, 0.1), c + Vector3(-0.1, 2.1, 0.24), 0.016, OLD_BONE)
-	# the legs: one knee out between the bars, one straight down through the floor
-	var hip := c + Vector3(0.04, 2.14, -0.06)
-	_blob(bone, hip + Vector3(-0.04, 0.0, 0.0), Vector3(0.12, 0.06, 0.08), OLD_BONE, {"lat": 4, "lon": 8, "lump": 0.2})
-	var knee := c + Vector3(0.14, 2.09, 0.36)
-	_bone(bone, hip + Vector3(0.05, 0, 0), knee, 0.024, OLD_BONE)
-	_bone(bone, knee, knee + Vector3(0.0, -0.42, 0.03), 0.019, OLD_BONE)
-	_blob(bone, knee + Vector3(0.0, -0.46, 0.07), Vector3(0.03, 0.02, 0.07), OLD_BONE, {"lat": 3, "lon": 6})
-	var knee2 := c + Vector3(-0.12, 1.75, -0.04)
-	_bone(bone, hip + Vector3(-0.1, 0, 0), knee2, 0.024, OLD_BONE)
-	_bone(bone, knee2, knee2 + Vector3(-0.02, -0.4, 0.03), 0.019, OLD_BONE)
-	_blob(bone, knee2 + Vector3(-0.02, -0.44, 0.07), Vector3(0.03, 0.02, 0.07), OLD_BONE, {"lat": 3, "lon": 6})
+	DenSkeleton.caged(k, c, rr, y_top, y_bot)   # (what is left of whoever was put in it: den_skeleton.gd)
 
 
 # The sacrifice: a basalt altar under a slab of obsidian, in the middle of the ritual circle the floor draws.
@@ -2202,13 +1973,7 @@ static func _altar(k: Dictionary) -> void:
 	var wet := _st(k, "wet")
 	for q: Array in [[Vector3(0, 0, 0.36), Vector3(1.7, 0.006, 0.05)], [Vector3(0, 0, -0.36), Vector3(1.7, 0.006, 0.05)], [Vector3(0.86, 0, 0), Vector3(0.05, 0.006, 0.77)], [Vector3(-0.86, 0, 0), Vector3(0.05, 0.006, 0.77)]]:
 		_box(wet, Vector3(a.x, top + 0.002, a.z) + q[0], q[1], BLOOD)
-	var old := _st(k, "dried")   # (what ran down its sides is old: only the gutter is fresh)
-	for dr: Array in [[-0.62, 0.3], [-0.2, 0.5], [0.1, 0.22], [0.38, 0.62], [0.7, 0.36]]:
-		_drip(old, Vector3(a.x + float(dr[0]), top, a.z + 0.472), Vector3(0, 0, 1), dr[1], 0.03)
-	for dr: Array in [[-0.2, 0.42], [0.15, 0.25]]:
-		_drip(old, Vector3(a.x + 1.002, top, a.z + float(dr[0])), Vector3(1, 0, 0), dr[1], 0.028)
-		_drip(old, Vector3(a.x - 1.002, top, a.z - float(dr[0])), Vector3(-1, 0, 0), float(dr[1]) + 0.1, 0.028)
-	_drip(old, Vector3(a.x - 0.4, top, a.z - 0.472), Vector3(0, 0, -1), 0.4, 0.03)
+	# (Ted, Nov 30: "chuck all the drips": nothing runs down its sides any more)
 	# shackles
 	var iron := _st(k, "iron")
 	for sx: float in [-1.0, 1.0]:
@@ -2226,28 +1991,14 @@ static func _altar(k: Dictionary) -> void:
 	_sweep(_st(k, "leather"), [kp + kb.y * 0.26, kp + kb.y * 0.31, kp + kb.y * 0.38], [0.016, 0.019, 0.015], 6, Color(0.2, 0.05, 0.04))
 	_blob(iron, kp + kb.y * 0.395, Vector3.ONE * 0.022, IRON_PALE, {"lat": 4, "lon": 6})
 	# a skull, and three black candles (their flames are coals: they flicker)
-	_skull(k, Transform3D(Basis(Vector3.UP, 0.7), Vector3(a.x - 0.62, top + 0.118, a.z - 0.05)), 1.0)
+	var on_altar := Transform3D(Basis(Vector3.UP, 0.7), Vector3(a.x - 0.62, top, a.z - 0.05))
+	DenSkull.skull(k, on_altar.translated_local(Vector3(0, -DenSkull.on_surface(Vector3.DOWN, 0).y, 0)), 1.0, 0)   # (the whole one, jaw and all)
 	var wax := _st(k, "leather")
 	for cd: Array in [[-0.2, -0.3, 0.2], [0.78, -0.3, 0.13], [-0.82, 0.3, 0.09]]:
 		var cp := Vector3(a.x + float(cd[0]), top, a.z + float(cd[1]))
 		var ch: float = cd[2]
 		_lathe(wax, [[0.05, 0.0], [0.04, 0.012], [0.035, ch], [0.02, ch + 0.004], [0.0, ch - 0.004]], cp, 8, Color(0.07, 0.06, 0.065))
 		_blob(_st(k, "coal"), cp + Vector3(0, ch + 0.03, 0), Vector3(0.011, 0.028, 0.011), Color(1, 0, 0), {"lat": 4, "lon": 6})
-
-
-# A run of blood down a face that looks along `out`: wells out thin at `top`, runs `ln` down a little crooked,
-# and ends in a fat bead. (It began at its full width, so a row of them read as a straight line with taffy hung
-# from it: Ted, Nov 29.)
-static func _drip(st: SurfaceTool, top: Vector3, out: Vector3, ln: float, w: float) -> void:
-	var pts := []
-	var radii := []
-	var side := out.cross(Vector3.UP).normalized()
-	var seed := top.x * 7.0 + top.z * 5.0 + ln * 9.0
-	for q: Array in [[0.0, 0.2], [0.1, 0.5], [0.42, 0.4], [0.78, 0.5], [0.93, 1.0], [1.0, 0.45]]:
-		var u: float = q[0]
-		pts.append(top + Vector3(0, -ln * u, 0) + out * 0.004 + side * w * 0.9 * sin(u * 4.0 + seed) * u)
-		radii.append(w * float(q[1]) * 0.8)
-	_sweep(st, pts, radii, 5, BLOOD, {"squash": Vector2(1.0, 0.35), "side": side})
 
 
 # The throne: black glass and iron and bone. A crown of obsidian blades up its back, six great bone claws
@@ -2291,40 +2042,29 @@ static func _throne(k: Dictionary) -> void:
 		for j in 3:
 			var zz := -4.36 + 0.2 * j
 			_point(iron, Vector3(sx * 0.82, ty + 0.955, zz), Vector3(0.03, 0, 0), Vector3(0, 0, 0.03), Vector3(sx * 0.9, ty + 1.16 + 0.05 * (j % 2), zz), IRON_PALE)
-		_skull(k, Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(sx * 0.73, ty + 1.07, -3.79)), 1.1)
+		var arm_v := 2 if sx > 0.0 else 3
+		DenSkull.skull(k, Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(sx * 0.73, ty + 0.955 - DenSkull.on_surface(Vector3.DOWN, arm_v).y * 1.1, -3.79)), 1.1, arm_v)
 	# the seat: a cushion of old red leather, slashed (the stuffing shows), and a studded back
 	_blob(hide, Vector3(0, ty + 0.58, -4.0), Vector3(0.53, 0.085, 0.36), red, {"lat": 6, "lon": 16, "lump": 0.07, "seed": 2.0,
 			"def": func(d: Vector3) -> float: return 1.0 + 0.22 * pow(absf(d.x * d.z) * 2.0, 1.5)})
-	# (the slashes had lumps of stuffing showing in them, drawn in bone: striped, fat and pale. Sara's "beetlejuice
-	# worms". Gone: a slash is a dark cut and nothing else.)
-	for g: Array in [[-0.2, -3.95, 0.5, 0.17], [0.22, -4.08, -0.7, 0.13], [0.05, -3.8, 1.3, 0.09]]:
-		var gb := Basis(Vector3.UP, g[2])
-		_blob(_st(k, "soot"), Vector3(g[0], ty + 0.652, g[1]), Vector3(g[3], 0.016, 0.014), Color.BLACK, {"lat": 3, "lon": 8}, gb)
+	# (its slashes are gone, and the blood that ran down its back: Ted, Nov 30, "they aren't convincing still")
 	_block(hide, Vector3(0, ty + 0.66, -4.445), Vector2(0.43, 0.035), Vector3(0, ty + 1.9, -4.46), Vector2(0.36, 0.03), red)
 	for j in 12:
 		var t := j / 11.0
 		for sx: float in [-1.0, 1.0]:
 			var p := Vector3(sx * lerpf(0.39, 0.325, t), ty + 0.72 + 1.12 * t, -4.412)
 			_point(iron, p, Vector3(0.016, 0, 0), Vector3(0, 0.016, 0), p + Vector3(0, 0, 0.035), IRON_PALE)
-	_drip(_st(k, "dried"), Vector3(0.15, ty + 1.7, -4.412), Vector3(0, 0, 1), 0.5, 0.022)   # (old blood, as on the walls)
-	_drip(_st(k, "dried"), Vector3(-0.22, ty + 1.45, -4.414), Vector3(0, 0, 1), 0.34, 0.02)
-	# the horned skull over the sitter's head
-	var head := Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0, ty + 2.22, -4.36))
-	_skull(k, head, 1.9)
-	for sx: float in [-1.0, 1.0]:
-		var pts := []
-		var radii := []
-		for j in 11:
-			var u := j / 10.0
-			pts.append(head * Vector3(sx * (0.13 + 0.34 * sin(u * 2.2)), 0.1 + 0.42 * u * u + 0.05 * u, -0.03 + 0.1 * sin(u * 2.5)))
-			radii.append(0.05 * pow(1.0 - u, 0.8) + 0.004)
-		_sweep(bone, pts, radii, 7, Color(0.3, 0.24, 0.18), {"col": func(u: float) -> Color: return Color(0.3, 0.24, 0.18).lerp(Color(0.08, 0.03, 0.03), u)})
+	# the skull over the sitter's head
+	DenSkull.skull(k, Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0, ty + 2.22, -4.36)), 1.9, 4)   # (the great one, its jaw hanging open)
 	# at its foot: skulls and bones
-	for sk: Array in [[-1.22, 0.1, -3.72, 0.5, 0.0], [-1.46, 0.1, -3.95, -0.7, 0.3], [-1.3, 0.27, -3.87, 1.6, -0.4], [1.3, 0.1, -3.78, -0.4, 0.2]]:
-		_skull(k, Transform3D(Basis(Vector3.UP, sk[3]) * Basis(Vector3.BACK, sk[4]), Vector3(sk[0], ty + float(sk[1]) + 0.03, sk[2])), 1.0)
-	_bone(bone, Vector3(1.05, ty + 0.03, -3.5), Vector3(1.55, ty + 0.03, -3.4), 0.022, OLD_BONE)
-	_bone(bone, Vector3(1.2, ty + 0.06, -3.3), Vector3(1.42, ty + 0.05, -3.62), 0.02, OLD_BONE)
-	_bone(bone, Vector3(-1.0, ty + 0.03, -3.48), Vector3(-1.5, ty + 0.03, -3.6), 0.022, OLD_BONE)
+	var n_sk := 0
+	for sk: Array in [[-1.22, -3.72, 0.5, 0.0], [-1.46, -3.95, -0.7, 0.3], [1.3, -3.78, -0.4, 0.2]]:
+		var lie := Basis(Vector3.UP, sk[2]) * Basis(Vector3.BACK, sk[3])
+		var fv: int = [1, 3, 2][n_sk]
+		var low: Vector3 = DenSkull.on_surface(lie.inverse() * Vector3.DOWN, fv)
+		DenSkull.skull(k, Transform3D(lie, Vector3(sk[0], ty - (lie * low).y, sk[1])), 1.0, fv)
+		n_sk += 1
+	DenSkeleton.floor_bones(k, ty)
 
 
 # The furnace against the left wall: a face of basalt and iron, its mouth full of coals behind hot iron teeth,
@@ -2507,21 +2247,7 @@ static func _maiden(k: Dictionary) -> void:
 		var ca := TAU * j / 10.0
 		var cd := Vector3(cos(ca), 0, sin(ca))
 		_point(iron, body * (cd * 0.3 + Vector3(0, 1.72, 0)), bas * Vector3(0, 0.025, 0), bas * cd.cross(Vector3.UP) * 0.025, body * (cd * 0.47 + Vector3(0, 1.8, 0)), IRON_PALE)
-	# what is left inside
-	var bone := _st(k, "bone")
-	var sh := body * Vector3(0.08, 1.0, 0.16)
-	var el := body * Vector3(0.14, 0.66, 0.42)
-	var wr := body * Vector3(0.1, 0.33, 0.52)
-	_bone(bone, sh, el, 0.02, OLD_BONE)
-	_bone(bone, el, wr, 0.016, OLD_BONE)
-	for f in 4:
-		_point(bone, wr + bas * Vector3(0.012 * (f - 1.5), -0.01, 0), bas * Vector3(0.007, 0, 0), bas * Vector3(0, 0, 0.007), wr + bas * Vector3(0.016 * (f - 1.5), -0.1 - 0.02 * (f % 2), 0.02), OLD_BONE)
-	# (Ted, Nov 29: the pool inside "just looks shiny and waxy. Needs work like the rest of the blood": it is a
-	# thin dried crust now, ragged at its edge, and so is what ran out over the plinth)
-	var old := _st(k, "dried")
-	_blob(old, body * Vector3(0.0, 0.018, 0.02), Vector3(0.25, 0.01, 0.25), BLOOD.darkened(0.25), {"lat": 3, "lon": 12, "lump": 0.24, "seed": 4.0})
-	_drip(old, xf * Vector3(0.12, 0.1, 0.462), bas * Vector3(0, 0, 1), 0.09, 0.03)
-	_drip(old, xf * Vector3(-0.2, 0.1, 0.462), bas * Vector3(0, 0, 1), 0.07, 0.024)
+	DenSkeleton.maiden_arm(k, body)   # (what is left inside: den_skeleton.gd)
 
 
 # An iron pew: slats studded with points to sit on, a back of twisted bars with spikes facing the sitter,
@@ -2602,10 +2328,18 @@ static func _pillars(k: Dictionary) -> void:
 				_chain(st, c + inn * 0.34 + Vector3(0, -0.06, 0), end, IRON, 0.1, 0.012)
 				_ring(st, end + Vector3(0, -0.07, 0), Vector3.UP, Vector3.BACK, 0.07, 0.016, IRON_PALE, 10, 4)
 			else:
-				_point(st, c + inn * 0.3 + Vector3(0, -0.45, 0), Vector3(0, 0.03, 0), Vector3(0, 0, 0.03), c + inn * 0.52 + Vector3(0, -0.4, 0), IRON_PALE)
-				var nailed := Transform3D(Basis(Vector3.UP, -sx * PI * 0.5) * Basis(Vector3.RIGHT, 0.25), c + inn * 0.4 + Vector3(0, -0.4, 0))
-				_skull(k, nailed, 1.15)
-				_skull_cracks(k, nailed, 1.15, nailed.basis.inverse() * inn, sx * 3.0)   # (where the spike comes out through its face)
+				# (a skull nailed to it through the forehead: the nail's head stands on the bone, the bone is broken in
+				# round it, and its point is in the pillar)
+				var vr := 2 if sx > 0.0 else 3
+				var face := Basis(Vector3.UP, -sx * PI * 0.5) * Basis(Vector3.RIGHT, 0.2)
+				var back: Vector3 = DenSkull.on_surface(Vector3.FORWARD, vr) * 1.15
+				var nailed := Transform3D(face, c + inn * 0.265 + Vector3(0, -0.42, 0) - face * back)
+				DenSkull.skull(k, nailed, 1.15, vr)
+				var brow := Vector3(0.0, 0.42, 0.9).normalized()
+				var hit := _skull_cracks(k, nailed, 1.15, vr, brow, sx * 3.0)
+				var out := (hit - nailed.origin).normalized()
+				_point(st, hit + out * 0.018, face.x * 0.02, face.y * 0.02, c + Vector3(0, -0.42, 0), IRON_PALE, 6, IRON)
+				_lathe(st, [[0.0, 0.0], [0.026, 0.002], [0.022, 0.012], [0.0, 0.016]], hit + out * 0.012, 6, IRON, Basis(face.x, out, face.x.cross(out)))
 
 
 # Where an eight-sided shaft made by _lathe (same `at`, `bas`, radius) has snapped off at height y: a ragged
@@ -2653,13 +2387,7 @@ static func _decals(k: Dictionary) -> void:
 	var up := Vector3.UP
 	var spots := [
 		[Vector3(ALTAR.x - 0.1, ALTAR.y + 0.9445, ALTAR.z), up, 1.75, 0.82, 7],
-		[Vector3(1.5, FLOOR + 0.006, 3.3), up, 1.3, 1.3, 21],
-		[Vector3(-0.3, FLOOR + 0.186, -3.5), up, 1.2, 0.9, 33],
-		[Vector3(-1.75, FLOOR + 0.006, -2.4), up, 0.9, 0.9, 45],
-		[Vector3(1.9, FLOOR + 0.006, -2.4), up, 0.7, 0.7, 57],
-		[Vector3(hw, 0.875, -1.3), Vector3(-1, 0, 0), 1.2, 1.75, 69],   # (on the wall: taller than wide, so it runs)
-		[MAIDEN + Vector3(-0.3, 0.006, 0.3), up, 1.5, 1.5, 81],
-		[Vector3(-1.2, 1.3, hd), Vector3(0, 0, -1), 0.0, 0.0, 0],
+		# (only the altar's stained top: the splashes on the floor and the wall went with the drips)
 	]
 	for s: Array in spots:
 		if float(s[2]) > 0.0:
