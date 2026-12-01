@@ -102,6 +102,7 @@ static func _mat(m: String) -> Material:
 		"china": return RM._paint(Color.WHITE, 0.14, 0.0)
 		"glass": return RM._paint(Color.WHITE, 0.1, 0.1)
 		"wet": return RM._paint(Color.WHITE, 0.22, 0.0)
+		"moist": return RM._paint(Color.WHITE, 0.66, 0.0)   # (food out of a sauce: damp, not shiny)
 		"wood": return CP._vmat("wood", 0.7)
 		"cloth": return CP._vmat("cloth", 0.95)
 		"plant": return CP._vmat("plant", 0.6)
@@ -147,7 +148,7 @@ static func _bowl(root: Node3D, id: String) -> void:
 		if id.ends_with("_dirty"):
 			P.scraps(_s(k, "wet"), Vector3(0, 0.031, 0), 0.15, 9)
 		if id.ends_with("food_stew"):
-			P.stew(_s(k, "wet"), Vector3(0, 0.17, 0), 0.315, 3))
+			P.stew(_s(k, "wet"), Vector3(0, 0.17, 0), 0.315, 3, _s(k, "moist")))
 
 
 static func _small(root: Node3D, id: String) -> void:
@@ -186,10 +187,10 @@ static func _cookware(root: Node3D, id: String) -> void:
 			"pot_B": P.pot(_s(k, "iron"), Vector3.ZERO, 0.375, 0.38, DARK)
 			"pot_A_stew":
 				P.pot(_s(k, "steel"), Vector3.ZERO, 0.375, 0.38, P.STEEL)
-				P.stew(_s(k, "wet"), Vector3(0, 0.28, 0), 0.355, 3)
+				P.stew(_s(k, "wet"), Vector3(0, 0.28, 0), 0.355, 3, _s(k, "moist"))
 			"pot_B_stew":
 				P.pot(_s(k, "iron"), Vector3.ZERO, 0.375, 0.38, DARK)
-				P.stew(_s(k, "wet"), Vector3(0, 0.28, 0), 0.355, 8)
+				P.stew(_s(k, "wet"), Vector3(0, 0.28, 0), 0.355, 8, _s(k, "moist"))
 			"pot_large": P.pot(_s(k, "copper"), Vector3.ZERO, 0.45, 0.56, P.COPPER)
 			"pan_A": P.pan(_s(k, "steel"), Vector3.ZERO, 0.375, 0.13, 0.37, P.STEEL_D)
 			"pan_B": P.pan(_s(k, "iron"), Vector3.ZERO, 0.375, 0.13, 0.37, P.IRON.lightened(0.08))
@@ -477,7 +478,7 @@ static func _stove(root: Node3D, id: String) -> void:
 		if name.ends_with("_decorated"):
 			# supper on the go: a pot of stew at the back, a pan of diced steak at the front
 			P.pot(_s(k, "steel:PotOn"), Vector3(-0.38, 0.93, -0.36), 0.3, 0.3, P.STEEL)
-			P.stew(_s(k, "wet"), Vector3(-0.38, 0.93 + 0.22, -0.36), 0.28, 4)
+			P.stew(_s(k, "wet"), Vector3(-0.38, 0.93 + 0.22, -0.36), 0.28, 4, _s(k, "moist"))
 			P.into(_s(k, "iron"), Transform3D(Basis(Vector3.UP, -0.7), Vector3(0.38, 0.93, 0.34)), func(t: SurfaceTool): P.pan(t, Vector3.ZERO, 0.3, 0.1, 0.36, P.IRON.lightened(0.08)))
 			K.steak_cubes(_s(k, "food"), Vector3(0.38, 0.95, 0.34), 0.2, 7)
 		pass)

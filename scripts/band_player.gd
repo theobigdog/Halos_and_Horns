@@ -113,7 +113,7 @@ func _build() -> void:
 	_asp.max_distance = MAX_DISTANCE
 	_asp.position = at
 	add_child(_asp)
-	_notes = MapFx.make({"kind": "notes", "scale": 0.25, "amount": 0.5})
+	_notes = MapFx.make({"kind": "notes", "scale": 0.25, "amount": 0.5, "own_time": fposmod(hash(id) * 0.37, 40.0)})
 	_notes.name = "Notes"
 	_notes.position = at
 	_notes.visible = false
@@ -212,6 +212,21 @@ func _start(t: float) -> void:
 	_based = false
 	_playing.erase(self)
 	_playing.append(self)
+
+
+# Everything playing on this machine, stopped (leaving a test round, or Creative's "Stop music").
+static func stop_all() -> void:
+	for p in _playing.duplicate():
+		if is_instance_valid(p) and p.on:
+			p.set_on(false)
+	_playing.clear()
+
+
+static func any_playing() -> bool:
+	for p in _playing:
+		if is_instance_valid(p) and p.on:
+			return true
+	return false
 
 
 # The instrument the others on this machine keep step with: the one sounding longest on this song.

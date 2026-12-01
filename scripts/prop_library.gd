@@ -190,6 +190,14 @@ static func height(type_name: String) -> float:
 	return d["height"]
 
 
+# How big it is across, up and deep (m).
+static func dims(type_name: String) -> Vector3:
+	var d: Dictionary = TYPES[type_name]
+	if d["shape"] == "box":
+		return d["size"]
+	return Vector3(d["radius"] * 2.0, d["height"], d["radius"] * 2.0)
+
+
 static func make_shape(type_name: String) -> Shape3D:
 	var d: Dictionary = TYPES[type_name]
 	if d["shape"] == "box":

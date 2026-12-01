@@ -270,21 +270,43 @@ static func scraps(st: SurfaceTool, at: Vector3, r: float, seed := 1) -> void:
 				Basis(Vector3.UP, rng.randf() * TAU), 1)
 
 
-# Stew: a glossy surface with chunks of potato, coins of carrot and a few peas (in a bowl or pot; surface radius r).
-static func stew(st: SurfaceTool, at: Vector3, r: float, seed := 3) -> void:
-	lathe(st, [[r, 0.0, Color(0.72, 0.33, 0.1)], [r * 0.7, 0.004], [0.0, 0.006]], at)   # (traced inward: it faces up)
+# Stew: thick gravy with chunks of potato, coins of carrot, peas and pieces of beef half sunk in it (in a bowl or
+# pot; surface radius r). (Ted, Dec 1: "the white potato things and peas in the stew there are too shiny too. They
+# should be moist, but not shiny". Only the gravy is in the wet bucket `st`; the solids go in `solid`, which the
+# caller makes matt, a damp rim of gravy round each.)
+static func stew(st: SurfaceTool, at: Vector3, r: float, seed := 3, solid: SurfaceTool = null) -> void:
+	if solid == null:
+		solid = st
+	var gravy := Color(0.46, 0.2, 0.07)
+	lathe(st, [[r, 0.0, gravy.lightened(0.06)], [r * 0.85, 0.003, gravy], [r * 0.5, 0.005, gravy.darkened(0.06)], [0.0, 0.006]], at)   # (traced inward: it faces up)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	for k in 11:
+	var n := 17
+	for k in n:
+		# (a sunflower's spacing: they jostle but do not stand in one another)
+		var a := k * 2.39996 + rng.randf_range(-0.2, 0.2)
+		var d := sqrt((k + 0.4) / n) * r * 0.86
+		var p := at + Vector3(cos(a) * d, 0.003, sin(a) * d)
+		var turn := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.35, 0.35)) * Basis(Vector3.BACK, rng.randf_range(-0.3, 0.3))
+		match (k * 2 + int(k / 5) * 3 + int(k / 3)) % 5:
+			0, 3:   # potato: a chunk with uneven cut faces, floury
+				var s := r * rng.randf_range(0.17, 0.23)
+				sb(solid, p - Vector3.UP * s * 0.08, Vector3(s * 1.2, s * 0.8, s), s * 0.16, Color(0.84, 0.71, 0.41).darkened(rng.randf() * 0.1), turn, 2)
+			1:   # carrot
+				into(solid, Transform3D(turn, p + Vector3.UP * 0.005), func(t: SurfaceTool): lathe(t, [[0.0, -0.013, Color(0.86, 0.42, 0.08)],
+						[r * 0.115, -0.013], [r * 0.12, 0.0], [r * 0.112, 0.012, Color(0.9, 0.48, 0.12)], [r * 0.05, 0.012, Color(0.92, 0.55, 0.18)], [0.0, 0.012]], Vector3.ZERO, 12))
+			2:   # beef
+				var s := r * rng.randf_range(0.16, 0.22)
+				sb(solid, p - Vector3.UP * s * 0.12, Vector3(s * 1.25, s * 0.75, s), s * 0.14, Color(0.3, 0.14, 0.08), turn, 2)
+				for j in 3:
+					sb(solid, p + turn * Vector3(0, s * 0.26, (j - 1) * s * 0.26), Vector3(s * 1.0, s * 0.05, s * 0.07), s * 0.02, Color(0.37, 0.19, 0.11), turn, 1)
+			4:   # peas, in twos and threes
+				for j in 3:
+					blob(solid, p + Vector3(cos(j * 2.1 + k), 0.0, sin(j * 2.1 + k)) * r * 0.065 - Vector3.UP * r * 0.03, Vector3.ONE * r * 0.05, Color(0.27, 0.46, 0.13), 0.0, 0.0, Color(0.34, 0.52, 0.18), 5)
+	for k in 14:   # flecks of herb
 		var a := rng.randf() * TAU
-		var d := sqrt(rng.randf()) * r * 0.8
-		var p := at + Vector3(cos(a) * d, 0.0, sin(a) * d)
-		var turn := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.4, 0.4))
-		match k % 3:
-			0: sb(st, p + Vector3.UP * 0.012, Vector3.ONE * r * rng.randf_range(0.2, 0.28), r * 0.05, Color(0.92, 0.78, 0.4), turn, 2)
-			1: into(st, Transform3D(turn, p + Vector3.UP * 0.008), func(t: SurfaceTool): lathe(t, [[0.0, -0.012, Color(0.93, 0.5, 0.1)],
-					[r * 0.12, -0.012], [r * 0.13, 0.0], [r * 0.12, 0.012, Color(0.97, 0.6, 0.18)], [0.0, 0.012]], Vector3.ZERO, 12))
-			2: blob(st, p - Vector3.UP * 0.004, Vector3.ONE * r * 0.06, Color(0.25, 0.6, 0.18), 0.0, 0.0, Color(-1, 0, 0), 4)
+		var d := sqrt(rng.randf()) * r * 0.85
+		sb(solid, at + Vector3(cos(a) * d, 0.007, sin(a) * d), Vector3(r * 0.03, 0.001, r * 0.014), 0.0004, Color(0.2, 0.3, 0.08), Basis(Vector3.UP, rng.randf() * TAU), 1)
 
 
 static func cutting_board(st: SurfaceTool, at: Vector3, w := 1.12, d := 0.75, t := 0.07) -> void:

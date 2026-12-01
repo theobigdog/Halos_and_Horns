@@ -8,6 +8,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const P = preload("res://scripts/kitchen_parts.gd")
 
 static var _cache := {}
 
@@ -295,42 +296,96 @@ static func _rbox(st: SurfaceTool, c: Vector3, s: Vector3, r: float, col: Color,
 # glossy red paint chipped at the edges, the caps silver.
 static func _hydrant(root: Node3D, _id: String) -> void:
 	var parts := _cached("hydrant", func() -> Array:
-		var body := CP._begin()
+		var body := P.begin()
 		var red := Color(0.78, 0.1, 0.08)
 		var dark := red.darkened(0.25)
-		var prof := [[0.0, 0.0], [0.3, 0.0], [0.3, 0.07], [0.26, 0.1], [0.2, 0.12], [0.2, 0.62], [0.235, 0.66], [0.235, 0.72],
-				[0.21, 0.74], [0.19, 0.8], [0.14, 0.88], [0.06, 0.92], [0.0, 0.925]]
-		var paint_col := func(i: int, a: float) -> Color:
-			var c := red if i != 3 and i != 7 else dark
-			if CP._h(floor(a * 23.0) + i * 3.0) > 0.975 and i > 4:
-				c = c.lerp(Color(0.5, 0.45, 0.4), 0.5)   # chipped paint
-			return c
-		var flutes := func(i: int, a: float) -> float:
-			return 1.0 + (0.025 * cos(a * 8.0) if i == 5 else 0.0)
-		CP._lathe(body, prof, 28, paint_col, Vector3.ZERO, flutes)
-		# bolts round the flange
-		for k in 8:
-			var a := TAU * k / 8.0
-			CP._lathe(body, [[0.0, 0.0], [0.022, 0.0], [0.022, 0.02], [0.0, 0.03]], 6, func(_i, _a): return dark, Vector3(cos(a) * 0.255, 0.07, sin(a) * 0.255))
-		var steel := CP._begin()
-		var silver := Color(0.75, 0.75, 0.72)
-		# the operating nut on top
-		CP._lathe(steel, [[0.0, 0.92], [0.05, 0.92], [0.05, 0.985], [0.0, 0.99]], 5, func(_i, _a): return silver)
-		# outlets: two side, one big front (pointing +z)
-		for o in [[Vector3(1, 0, 0), 0.075, 0.55], [Vector3(-1, 0, 0), 0.075, 0.55], [Vector3(0, 0, 1), 0.105, 0.48]]:
+		# (Ted, Dec 1: "a little blurry, and lower refinement than most other items". It was one lathe of thirteen
+		# points smoothed right across its edges, open six-sided rings for caps and four loose links under each.
+		# Crisp castings now: every edge its own, two bolted flanges, a ribbed bonnet, real caps with pentagon
+		# nuts on threaded outlets, chains that hang from an eye to the cap, and the maker's plate.)
+		var crisp := func(st: SurfaceTool, pr: Array, n: int, col: Color, at: Vector3, flute := Callable()) -> void:
+			for i in pr.size() - 1:   # (each section on its own: no smoothing round a corner)
+				P.grp(st)
+				CP._lathe(st, [pr[i], pr[i + 1]], n, func(_i, _a): return col.darkened(float(pr[i][2]) if pr[i].size() > 2 else 0.0), at, flute if flute.is_valid() else Callable())
+		var dome := func(st: SurfaceTool, r0: float, y0: float, h: float, n: int, col: Color) -> void:
+			var pr := []
+			for i in 9:
+				var t := PI * 0.5 * i / 8.0
+				pr.append([r0 * cos(t), y0 + h * sin(t)])
+			P.grp(st)
+			CP._lathe(st, pr, n, func(_i, _a): return col)
+		# the shoe and its lower flange, the barrel with its flutes, the break flange, the neck, the bonnet
+		crisp.call(body, [[0.0, 0.0], [0.295, 0.0], [0.3, 0.008], [0.3, 0.05], [0.29, 0.06], [0.235, 0.06, 0.1], [0.215, 0.085], [0.205, 0.1]], 48, red, Vector3.ZERO)
+		P.grp(body)
+		CP._lathe(body, [[0.205, 0.1], [0.192, 0.12], [0.188, 0.16]], 48, func(_i, _a): return red)
+		P.grp(body)
+		CP._lathe(body, [[0.188, 0.16], [0.186, 0.3], [0.185, 0.44]], 48, func(_i, a: float): return red.darkened(0.1 * pow(maxf(cos(a * 12.0), 0.0), 4.0)), Vector3.ZERO,
+				func(_i, a: float): return 1.0 - 0.03 * pow(maxf(cos(a * 12.0), 0.0), 4.0))
+		P.grp(body)
+		CP._lathe(body, [[0.185, 0.44], [0.198, 0.47], [0.2, 0.5], [0.2, 0.6], [0.205, 0.64]], 48, func(_i, _a): return red)
+		crisp.call(body, [[0.205, 0.64], [0.245, 0.648, 0.1], [0.25, 0.654], [0.25, 0.69], [0.245, 0.696], [0.238, 0.696, 0.45], [0.238, 0.704, 0.45], [0.245, 0.704], [0.25, 0.71], [0.25, 0.742], [0.243, 0.75], [0.2, 0.752]], 48, red, Vector3.ZERO)
+		dome.call(body, 0.2, 0.752, 0.155, 48, red)
+		for k in 8:   # the bonnet's ribs
+			var a := TAU * k / 8.0 + PI / 8.0
+			var pts := []
+			var radii := []
+			for j in 7:
+				var t := lerpf(0.06, 1.2, j / 6.0)
+				pts.append(Vector3(cos(a) * 0.2 * cos(t), 0.752 + 0.155 * sin(t), sin(a) * 0.2 * cos(t)))
+				radii.append(lerpf(0.013, 0.008, j / 6.0))
+			CP._tube(body, pts, radii, red, 8)
+		# bolts round both flanges: a washer, a six-sided head, the stud's end standing out of it
+		for row: Array in [[0.06, 0.262, 8], [0.75, 0.224, 8]]:
+			for k in int(row[2]):
+				var a := TAU * k / int(row[2]) + PI / 8.0
+				var at := Vector3(cos(a) * float(row[1]), row[0], sin(a) * float(row[1]))
+				crisp.call(body, [[0.0, 0.0], [0.022, 0.0], [0.022, 0.004], [0.0, 0.004]], 12, dark, at)
+				crisp.call(body, [[0.017, 0.004], [0.017, 0.017], [0.015, 0.019], [0.0, 0.019]], 6, red.darkened(0.12), at)
+				crisp.call(body, [[0.007, 0.019], [0.007, 0.026], [0.0, 0.027]], 8, dark, at)
+		var steel := P.begin()
+		var silver := Color(0.72, 0.73, 0.72)
+		# the operating nut on its collar, OPEN's arrow cast in the bonnet beside it
+		crisp.call(body, [[0.07, 0.885], [0.07, 0.912], [0.06, 0.918], [0.0, 0.918]], 24, red, Vector3.ZERO)
+		crisp.call(steel, [[0.044, 0.918], [0.042, 0.968], [0.036, 0.975], [0.0, 0.975]], 5, silver, Vector3.ZERO)
+		# outlets: two hose nozzles at the sides, the big pumper nozzle in front (+z)
+		for o in [[Vector3(1, 0, 0), 0.068, 0.555], [Vector3(-1, 0, 0), 0.068, 0.555], [Vector3(0, 0, 1), 0.098, 0.54]]:
 			var dir: Vector3 = o[0]
 			var r: float = o[1]
 			var y: float = o[2]
-			var base := Vector3(0, y, 0) + dir * 0.17
-			CP._tube(body, [base, base + dir * 0.09], [r * 1.05, r], red, 14)
-			CP._tube(steel, [base + dir * 0.09, base + dir * 0.13, base + dir * 0.135], [r * 1.12, r * 1.12, r * 0.6], silver, 6)
-			# the chain hanging down from the cap
-			for k in 4:
-				var p := base + dir * 0.11 + Vector3.DOWN * (0.04 + k * 0.035) + dir.cross(Vector3.UP) * 0.03 * sin(k)
-				CP._ring(steel, p, 0.013, 0.004, silver.darkened(0.2), 8, 4)
-		return [CP._end(body, false), CP._end(steel, false)])
-	_put(root, parts[0], _paint(Color.WHITE, 0.35, 0.2))
-	_put(root, parts[1], _paint(Color.WHITE, 0.25, 0.85), false)
+			var lay := Transform3D(Basis(dir.cross(Vector3.UP).normalized(), dir, Vector3.UP), Vector3(0, y, 0))
+			if lay.basis.determinant() < 0.0:
+				lay.basis.x = -lay.basis.x
+			P.into(body, lay, func(t: SurfaceTool):
+				crisp.call(t, [[r * 1.35, 0.16], [r * 1.35, 0.212], [r * 1.28, 0.22], [r * 1.08, 0.222, 0.1], [r * 1.05, 0.245]], 32, red, Vector3.ZERO)
+				for k in 4:   # (the nozzle's own bolts)
+					var a := TAU * k / 4.0 + PI / 4.0
+					crisp.call(t, [[r * 0.11, 0.222], [r * 0.11, 0.232], [0.0, 0.233]], 6, dark, Vector3(cos(a) * r * 1.22, 0, sin(a) * r * 1.22)))
+			P.into(steel, lay, func(t: SurfaceTool):
+				for k in 3:   # (threads showing behind the cap)
+					crisp.call(t, [[r * 1.0, 0.243 + k * 0.006], [r * 1.05, 0.246 + k * 0.006], [r * 1.0, 0.249 + k * 0.006]], 28, Color(0.6, 0.47, 0.22), Vector3.ZERO)
+				crisp.call(t, [[r * 1.0, 0.258], [r * 1.16, 0.26], [r * 1.18, 0.264], [r * 1.18, 0.292], [r * 1.14, 0.298]], 32, silver, Vector3.ZERO, func(_i, a: float): return 1.0 + 0.012 * cos(a * 16.0))
+				crisp.call(t, [[r * 1.14, 0.298], [r * 0.95, 0.308], [r * 0.5, 0.314], [0.0, 0.314]], 32, silver, Vector3.ZERO)
+				crisp.call(t, [[r * 0.38, 0.312], [r * 0.36, 0.342], [r * 0.3, 0.347], [0.0, 0.347]], 5, silver.darkened(0.06), Vector3.ZERO))
+			# the chain, from an eye on the barrel to a ring round the cap: links, each turned from the last, sagging
+			var side := dir.cross(Vector3.UP).normalized()
+			var p0 := Vector3(0, y - r * 1.5, 0) + dir * 0.188 + side * 0.03
+			var p1 := Vector3(0, y - r * 1.15, 0) + dir * 0.28
+			CP._ring(steel, p0, 0.012, 0.004, silver.darkened(0.25), 10, 5)
+			var links := 9
+			for k in links:
+				var t := (k + 0.5) / links
+				var p := p0.lerp(p1, t) + Vector3.DOWN * 0.075 * sin(PI * t)
+				var tan := (p1 - p0) / links + Vector3.DOWN * 0.075 * PI * cos(PI * t) / links
+				var y_ax := tan.normalized()
+				var x_ax := y_ax.cross(side if k % 2 == 0 else y_ax.cross(side)).normalized()
+				P.into(steel, Transform3D(Basis(x_ax, x_ax.cross(y_ax) * -1.0, y_ax), p), func(tt: SurfaceTool):
+					CP._ring(tt, Vector3.ZERO, 0.0095, 0.0028, silver.darkened(0.22), 10, 5))
+		# the maker's plate on the back of the barrel
+		P.sb(body, Vector3(0, 0.55, -0.2), Vector3(0.12, 0.05, 0.012), 0.004, red.darkened(0.15), Basis(), 1)
+		P.sb(steel, Vector3(0, 0.55, -0.2065), Vector3(0.1, 0.012, 0.004), 0.001, silver, Basis(), 1)
+		return [CP._end(body, true), CP._end(steel, true)])
+	_put(root, parts[0], _paint(Color.WHITE, 0.3, 0.15))
+	_put(root, parts[1], _paint(Color.WHITE, 0.3, 0.7), false)
 
 
 # A street light: a fluted cast base with bolts on a little plinth, a tapering steel pole, and a swan-neck arm

@@ -99,6 +99,11 @@ var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
 const SHARE_KEYS := ["look", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe"]
+var _size_reset: Button
+var _prop_size: SpinBox
+var _prop_dims: Label
+var _animate_button: Button
+var _stop_button: Button
 var _drag_mouse := Vector2.ZERO
 var _drag_offset := Vector3.ZERO
 var _drag_t0 := 0.0
@@ -242,6 +247,7 @@ func enter(start_map: Dictionary, start_path := "") -> void:
 # Going off to test the map: hide everything, keep the work.
 func sleep() -> void:
 	_end_drag(false)
+	stop_animating()
 	placing = ""
 	_clear_preview()
 	_set_flying(false)
@@ -361,7 +367,9 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 		"prop":
 			var body := StaticBody3D.new()
 			var pt := PropLib.scaled(p["prop"], p.get("scale", 1.0))
-			body.add_child(PropLib.make_visual(PropLib.with_state(pt, int(p.get("state", 0)))))
+			# (an instrument that starts a round "playing" is silent while you build: Animate plays it)
+			var st := 0 if PropLib.PropAnims.kind(pt) == "band" else int(p.get("state", 0))
+			body.add_child(PropLib.make_visual(PropLib.with_state(pt, st)))
 			var cs := CollisionShape3D.new()
 			cs.shape = PropLib.make_shape(pt)
 			cs.position.y = PropLib.height(pt) / 2.0
@@ -1972,6 +1980,7 @@ func _process(delta: float) -> void:
 	if absf(_left_panel.offset_top - below) > 0.5:
 		_left_panel.offset_top = below
 		_right_panel.offset_top = below
+	_stop_button.visible = PropLib.PropAnims.BandPlayer.any_playing()
 	_draw_lines()
 
 
@@ -3119,6 +3128,8 @@ func _build_ui() -> void:
 	bar2.add_child(_local_check)
 	_small_button(bar2, "Settings", func(): main.open_settings_from_editor())
 	_exit_button = _small_button(bar2, "Exit", _try_exit)
+	_stop_button = _small_button(bar2, "Stop the music", func(): stop_animating())
+	_stop_button.visible = false
 
 	# Left: things to place
 	var left := PanelContainer.new()
@@ -3268,6 +3279,28 @@ func _build_ui() -> void:
 			_spins[key + str(a)] = spin
 		_inspector.add_child(box)
 		_rows[row[0]] = box
+		if row[0] == "size":
+			_size_reset = _small_button(box, "Back to its original size", func(): reset_size())
+	# A prop's size (Ted, Dec 1: "I thought we set things up so that we would have an actual setting in the
+	# right-menu... It's hard to return the prop to its original size without knowing what an original setting was")
+	var ps_box := VBoxContainer.new()
+	_label(ps_box, "Size (% of its original)")
+	var ps_line := HBoxContainer.new()
+	ps_box.add_child(ps_line)
+	_prop_size = SpinBox.new()
+	_prop_size.min_value = PropLib.SCALE_MIN * 100.0
+	_prop_size.max_value = PropLib.SCALE_MAX * 100.0
+	_prop_size.step = 10
+	_prop_size.suffix = "%"
+	_prop_size.value_changed.connect(func(v): set_prop_size(v / 100.0))
+	ps_line.add_child(_prop_size)
+	_small_button(ps_line, "100%", func(): reset_size())
+	_prop_dims = _label(ps_box, "")
+	_inspector.add_child(ps_box)
+	_rows["prop_size"] = ps_box
+	for sp in _spins.values() + [_prop_size]:   # (Enter puts you back to building: the keys stop going into the box)
+		var le: LineEdit = (sp as SpinBox).get_line_edit()
+		le.text_submitted.connect(func(_t): le.release_focus.call_deferred())
 	var crow := HBoxContainer.new()
 	_label(crow, "Colour")
 	_color_pick = ColorPickerButton.new()
@@ -3530,6 +3563,17 @@ func _build_ui() -> void:
 	_state_button.tooltip_text = "How it starts each round (demons can still change it with E)"
 	_inspector.add_child(st_row)
 	_rows["state"] = st_row
+	# Try out what a prop does without a test round (Ted, Dec 1: "an 'animate' button... that will cause the
+	# animation for that prop... For things like fireworks/tnt, they could go off and explode or whatever, and then
+	# just reappear... if I could turn on multiple at a time, i could hear how they sound together")
+	var an_row := VBoxContainer.new()
+	var an_line := HBoxContainer.new()
+	an_row.add_child(an_line)
+	_animate_button = _small_button(an_line, "Animate", func(): animate_selected())
+	_animate_button.tooltip_text = "What E does in a round, here and now (every selected prop that does something). Nothing on the map changes."
+	_small_button(an_line, "Stop all", func(): stop_animating()).tooltip_text = "Every prop you have set going, back as it was"
+	_inspector.add_child(an_row)
+	_rows["animate"] = an_row
 	# Fixed in place / can't be possessed (Ted, Nov 27)
 	var fx_row := HBoxContainer.new()
 	_fixed_check = CheckBox.new()
@@ -3920,6 +3964,16 @@ func _sync_inspector() -> void:
 		_color_pick.color = MapFx.own_color(str(p.get("kind", "sparkles")), 0)
 	elif t in ["model", "ground", "building"]:
 		_color_pick.color = Color.WHITE   # (white: as it comes)
+	_rows["prop_size"].visible = t == "prop"
+	if t == "prop":
+		_prop_size.set_value_no_signal(float(p.get("scale", 1.0)) * 100.0)
+		var pd := PropLib.dims(PropLib.scaled(str(p["prop"]), float(p.get("scale", 1.0))))
+		_prop_dims.text = "%.2f × %.2f × %.2f m (wide, tall, deep)" % [pd.x, pd.y, pd.z]
+	_size_reset.visible = t in ["model", "building"]
+	var acts := t == "prop" and PropLib.PropAnims.can_animate(str(p.get("prop", "")))
+	for m in members:
+		acts = acts or (piece(m).get("type", "") == "prop" and PropLib.PropAnims.can_animate(str(piece(m).get("prop", ""))))
+	_rows["animate"].visible = acts
 	_rows["state"].visible = t == "prop" and PropLib.PropAnims.has_state(p.get("prop", ""))
 	_rows["prop_flags"].visible = t == "prop"
 	if t == "prop":
@@ -3931,6 +3985,98 @@ func _sync_inspector() -> void:
 		for idx in _prop_pick.item_count:
 			if _prop_pick.get_item_metadata(idx) == p["prop"]:
 				_prop_pick.select(idx)
+
+
+# ---- trying things out: Animate, Stop, and sizes ----
+
+# A prop's size as a number (it grows evenly, 1 = as it was made); every other selected prop gets the same.
+func set_prop_size(k: float) -> void:
+	if selected < 0 or piece(selected).get("type", "") != "prop":
+		return
+	for i in [selected] + members.duplicate():
+		if piece(i).get("type", "") == "prop":
+			set_value(i, "scale", PropLib.snap_scale(k), "prop-size")
+	_sync_inspector()
+
+
+# Back to the size it was made.
+func reset_size() -> void:
+	if selected < 0:
+		return
+	for i in [selected] + members.duplicate():
+		match str(piece(i).get("type", "")):
+			"prop": set_value(i, "scale", 1.0, "size-reset")
+			"model", "building":
+				if _resizable(piece(i)):
+					set_value(i, "size", Vector3.ONE, "size-reset")
+	_sync_inspector()
+	_say("Back to its original size.", 2.0)
+
+
+func animate_selected() -> void:
+	var did := false
+	for i in [selected] + members.duplicate():
+		did = animate(i) or did
+	if not did:
+		_say("That doesn't do anything: the props marked %s in the list do." % _switch_mark(), 2.5)
+
+
+# What E does, on the placed prop `i` (only here: nothing is saved or sent). An explosive goes off and a rocket
+# flies and bursts; each is back where it stood a moment later.
+func animate(i: int) -> bool:
+	var p := piece(i)
+	if p.get("type", "") != "prop" or i >= nodes.size() or not is_instance_valid(nodes[i]):
+		return false
+	var pt := PropLib.scaled(str(p["prop"]), float(p.get("scale", 1.0)))
+	if not PropLib.PropAnims.can_animate(pt):
+		return false
+	var n: Node3D = nodes[i]
+	if n.has_meta("going_off"):
+		return true
+	var vis: Node3D = (n.get_child(0) as Node).get_child(0)
+	var start := 0 if PropLib.PropAnims.kind(pt) == "band" else int(p.get("state", 0))
+	var times := int(n.get_meta("animated", start)) + 1
+	n.set_meta("animated", times)
+	PropLib.PropAnims.press(vis, pt, times)
+	var boom := PropLib.PropAnims.is_explosive(pt)
+	var fly := PropLib.PropAnims.is_rocket(pt)
+	if not boom and not fly:
+		return true
+	n.set_meta("going_off", true)
+	var t := n.create_tween()
+	if boom:
+		t.tween_interval(PropLib.PropAnims.FUSE_TIME)
+	else:
+		# (as a player flies it: thrust, then coasting up to a stop)
+		var burn := PropLib.PropAnims.ROCKET_BURN
+		var speed := PropLib.PropAnims.ROCKET_SPEED
+		var whole := PropLib.PropAnims.ROCKET_TIME
+		t.tween_method(func(s: float):
+			var up := speed * minf(s, burn)
+			if s > burn:
+				up += speed * (s - burn) * (1.0 - 0.5 * (s - burn) / maxf(whole - burn, 0.01))
+			vis.position.y = up, 0.0, whole, whole)
+	t.tween_callback(func():
+		var at: Vector3 = vis.global_position
+		vis.visible = false
+		if boom:
+			main.kaboom_fx(at)
+		else:
+			main.firework_fx(at, pt))
+	t.tween_interval(1.6)
+	t.tween_callback(func():
+		var k := nodes.find(n)
+		if k >= 0:
+			_refresh_piece.call_deferred(k))
+	return true
+
+
+# Everything set going, back as it was and silent.
+func stop_animating() -> void:
+	PropLib.PropAnims.BandPlayer.stop_all()
+	for k in nodes.size():
+		if is_instance_valid(nodes[k]) and (nodes[k] as Node).has_meta("animated"):
+			_refresh_piece(k)
 
 
 func _resizable(p: Dictionary) -> bool:

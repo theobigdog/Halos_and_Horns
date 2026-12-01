@@ -164,6 +164,7 @@ uniform float bursts = 1.0;
 uniform float alpha = 1.0;
 uniform float oneshot = -1.0;    // a single burst (a rocket prop going off): how far through it is, 0 to 1
 uniform float seed_u = 0.0;
+uniform float own_time = -1.0;    // 0 or more: it keeps this time of its own, wherever it is
 uniform float additive = 1.0;     // a glow: added to what is behind it (but see the end of fragment())
 uniform vec4 col_a : source_color = vec4(1.0);
 uniform vec4 col_b : source_color = vec4(1.0);
@@ -209,7 +210,9 @@ void vertex() {
 	// every one of these on a map keeps its own time, from where it stands (nothing to send, nothing to store)
 	vec3 home = MODEL_MATRIX[3].xyz;
 	float big = length(MODEL_MATRIX[0].xyz);
-	float time = TIME + hash(dot(home, vec3(12.9898, 78.233, 37.719))) * 50.0;
+	// (a moving one must not: Ted, Dec 1, "when moving as a musical instrument, the particles go crazy". Its time
+	// was made afresh from each place it passed through, so every note jumped about every frame.)
+	float time = TIME + (own_time >= 0.0 ? own_time : hash(dot(home, vec3(12.9898, 78.233, 37.719))) * 50.0);
 	float age = fract(time / life * (0.8 + 0.4 * s.w) + s.z);
 	vec3 p = vec3(0.0);
 	vec3 lift = vec3(0.0);      // (in the world's own up, whichever way the piece is turned)
@@ -868,6 +871,10 @@ static func make(p: Dictionary, marker := false) -> Node3D:
 	mmi.name = "Sprites"
 	mmi.multimesh = _multimesh(kind, count(kind, float(p.get("amount", 1.0))))
 	mmi.material_override = material(kind, colors_of(p))
+	if p.has("own_time"):   # (something that gets about: a material of its own)
+		var own := mmi.material_override.duplicate() as ShaderMaterial
+		own.set_shader_parameter("own_time", float(p["own_time"]))
+		mmi.material_override = own
 	mmi.scale = Vector3.ONE * big
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var reach := float(d["radius"]) * (2.0 if int(d["mode"]) == 5 else 1.0) + float(d.get("spread", 0.0)) + float(d["height"]) * (0.6 if int(d["mode"]) >= 7 else 0.0) + 3.0

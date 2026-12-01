@@ -43,6 +43,8 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"fuse": buf = _fuse(rng)
 			"kaboom": buf = _kaboom(rng)
 			"buzz": buf = _buzz()
+			"whoosh": buf = _whoosh(rng)
+			"smack": buf = _smack(rng)
 			_: buf = PackedFloat32Array([0.0])
 		have = _wav(buf, 0.8, sound_name == "buzz")
 		_lock.lock()
@@ -61,7 +63,7 @@ static func warm_up() -> void:
 
 static func _make_all() -> void:
 	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch", "tinkle",
-			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz"]:
+			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack"]:
 		get_sound(s)
 
 
@@ -268,6 +270,35 @@ static func _rush(rng: RandomNumberGenerator) -> PackedFloat32Array:
 static func _ding() -> PackedFloat32Array:
 	var b := _new(1.4)
 	_ping(b, 0.0, 1320.0, 0.35, 3.2)
+	return b
+
+
+# An arrow going by: a short breath, rising and gone.
+static func _whoosh(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.3)
+	var y1 := 0.0
+	var y2 := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var w := TAU * (900.0 + 2600.0 * minf(t / 0.2, 1.0)) / RATE
+		var r := 0.93
+		var y := rng.randf_range(-1.0, 1.0) + 2.0 * r * cos(w) * y1 - r * r * y2
+		y2 = y1
+		y1 = y
+		b[i] = y * 0.14 * pow(minf(t / 0.19, 1.0), 2.5) * (1.0 - smoothstep(0.2, 0.3, t))
+	return b
+
+
+# ...and striking straw: a hard smack, the thud of the boss under it, the shaft humming as it quivers.
+static func _smack(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.5)
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.3)
+		b[i] = (n - lp) * 0.55 * exp(-t * 260.0) + lp * 1.1 * exp(-t * 55.0) + sin(TAU * (150.0 - 160.0 * t) * t) * 0.75 * exp(-t * 24.0) \
+				+ sin(TAU * 96.0 * t) * 0.16 * exp(-t * 8.0) * (0.5 + 0.5 * sin(TAU * 21.0 * t))
 	return b
 
 

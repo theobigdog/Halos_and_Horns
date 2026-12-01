@@ -18,6 +18,7 @@ const KINDS := {
 	"cottage": "Cottage",
 	"townhouse": "Townhouse",
 	"shop": "Corner Shop",
+	"music": "Music Store",   # (Ted, Dec 1: music_store.gd)
 	"barn": "Barn",
 	"chapel": "Chapel",
 	"den": "Demon Den",   # (Sara, Nov 28: "The angels have a chapel. The demons don't have any building.")
@@ -82,6 +83,8 @@ const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const DemonDen = preload("res://scripts/demon_den.gd")
 const ChapelButtress = preload("res://scripts/chapel_buttress.gd")
 const ChapelDress = preload("res://scripts/chapel_dress.gd")
+const RuinHouse = preload("res://scripts/ruin_house.gd")
+const MusicStore = preload("res://scripts/music_store.gd")
 
 const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
@@ -857,6 +860,10 @@ static func make(kind: String, look: int = 0) -> Node3D:
 		DemonDen.dress(root, clampi(look, 0, 3))
 	if kind == "chapel":   # (door leaves and their ironwork, the chandelier, the relics, the finial, the rose's ring)
 		ChapelDress.dress(root, clampi(look, 0, 3), _mat(BOARDS, Graphics.quality <= 0))
+	if kind == "ruin":
+		RuinHouse.dress(root, clampi(look, 0, 3))
+	if kind == "music":
+		MusicStore.dress(root)
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
@@ -881,6 +888,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 		"cottage": _cottage(b, look)
 		"townhouse": _townhouse(b, look)
 		"shop": _shop(b, look)
+		"music": MusicStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"chapel": _chapel(b, look)
 		"den": _den(b, look)
@@ -939,6 +947,7 @@ static func _built(kind: String, look: int) -> Dictionary:
 		"cottage": _cottage(b, look)
 		"townhouse": _townhouse(b, look)
 		"shop": _shop(b, look)
+		"music": MusicStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"chapel": _chapel(b, look)
 		"den": _den(b, look)
@@ -960,6 +969,8 @@ static func _built(kind: String, look: int) -> Dictionary:
 
 
 static func _mat(m: int, low: bool) -> ShaderMaterial:
+	if m >= RuinHouse.RUBBLE:
+		return RuinHouse.material(m, low)
 	if m >= DemonDen.BRICK:   # (the Demon Den's own surfaces)
 		return DemonDen.shell_material(m, low)
 	var key := m * 2 + int(low)
@@ -2246,183 +2257,6 @@ static func _den(b: Bld, look: int) -> void:
 	DemonDen.build(b, look)   # (reworked Nov 29, Ted's fifteen notes: demon_den.gd)
 
 
+# (worked over Dec 1: ruin_house.gd)
 static func _ruin(b: Bld, look: int) -> void:
-	var w := 9.0
-	var d := 7.0
-	var wall := _c(RUIN_WALL[look])
-	var wood := _c("#4a3a2c")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 777 + look * 31
-	var hw := w * 0.5
-	var hd := d * 0.5
-	var sides := [
-		# axis, c, a0, a1, openings, base profile height, gaps [u0, u1]
-		[0, hd - T * 0.5, -hw, hw, [_op(-1.5, 1.7, FLOOR, 2.6, "door"), _op(2.2, 1.2, 1.0, 2.2)], 3.2, []],
-		[0, -hd + T * 0.5, -hw, hw, [_op(-1.5, 1.2, 1.0, 2.2), _op(2.0, 1.2, 1.0, 2.2)], 3.6, []],
-		[1, -hw + T * 0.5, -hd + T, hd - T, [_op(0.5, 1.1, 1.0, 2.2)], 3.3, []],
-		[1, hw - T * 0.5, -hd + T, hd - T, [], 2.2, [[-1.2, 1.6]]],
-	]
-	for s in sides:
-		var axis: int = s[0]
-		var c: float = s[1]
-		var a0: float = s[2]
-		var a1: float = s[3]
-		var ops: Array = s[4]
-		var base: float = s[5]
-		var gaps: Array = s[6]
-		var cuts := [a0, a1]
-		var u := a0 + 0.55
-		while u < a1:
-			cuts.append(u)
-			u += rng.randf_range(0.4, 0.75)
-		for op in ops:
-			cuts.append(op["u"] - op["w"] * 0.5)
-			cuts.append(op["u"] + op["w"] * 0.5)
-		for g in gaps:
-			cuts.append(g[0])
-			cuts.append(g[1])
-		cuts.sort()
-		var segs := []   # [u0, u1, top, opening or null]
-		for i in cuts.size() - 1:
-			var u0: float = cuts[i]
-			var u1: float = cuts[i + 1]
-			if u1 - u0 < 0.02:
-				continue
-			var m := (u0 + u1) * 0.5
-			var t := (m - a0) / (a1 - a0)
-			var top := base * (0.55 + 0.45 * sin(t * PI * (1.3 + rng.randf() * 0.2) + float(axis))) + rng.randf_range(-0.35, 0.35)
-			top = clampf(top, 0.3, 3.8)
-			# (Ted, Nov 26: beams "resting" on air.) Wherever timber bears on a wall, the wall still stands
-			# high enough to hold it: under the surviving corner of the upper floor (back-left), and where the
-			# fallen joist and the leaning beam meet the back wall.
-			if c < 0.0 and axis == 0 and (m < -0.9 or absf(m - 1.0) < 0.45 or absf(m - 3.4) < 0.45):
-				top = maxf(top, 3.25 if m < -0.9 else 2.75)
-			if c < 0.0 and axis == 1 and m < -0.6:
-				top = maxf(top, 3.25)
-			var gap := false
-			for g in gaps:
-				if m > g[0] and m < g[1]:
-					gap = true
-			if gap:
-				top = rng.randf_range(0.0, 0.25)
-				if top < 0.12:
-					continue
-			var hole = null
-			for op in ops:
-				if m > op["u"] - op["w"] * 0.5 and m < op["u"] + op["w"] * 0.5:
-					hole = op
-			segs.append([u0, u1, top, hole])
-		# Masonry over an opening only stays up where the wall either side of the opening still stands that
-		# high (Nov 26: chunks over windows hung in the air).
-		for i in segs.size():
-			var sg: Array = segs[i]
-			var hole = sg[3]
-			if hole == null:
-				b.wl(STONE, axis, c, sg[0], sg[1], 0.0, sg[2], T, wall)
-				continue
-			b.wl(STONE, axis, c, sg[0], sg[1], 0.0, minf(hole["b"], sg[2]), T, wall)
-			var held := 99.0
-			for dir in [-1, 1]:
-				var j: int = i + dir
-				while j >= 0 and j < segs.size() and segs[j][3] == hole:
-					j += dir
-				held = minf(held, segs[j][2] if j >= 0 and j < segs.size() else 0.0)
-			var top := minf(sg[2], held)
-			if top > hole["t"] + 0.2:
-				b.wl(STONE, axis, c, sg[0], sg[1], hole["t"], top, T, wall)
-		var keep: Array = []
-		for op in ops:
-			if op["k"] == "door":
-				keep.append(op)
-		b.frames(axis, c, 1.0, T, keep, wall.darkened(0.2), null, STONE)
-	_floor(b, w, d, PLANKS, _c("#6a5440"))
-	# the old chimney stack still standing on the left
-	b.ab(STONE, Vector3(-hw - 0.55, 0.0, -2.0), Vector3(-hw + 0.02, 4.4, -0.8), wall.darkened(0.12))
-	b.ab(STONE, Vector3(-hw - 0.45, 4.4, -1.9), Vector3(-hw - 0.05, 4.9, -1.3), wall.darkened(0.12))
-	# A corner of the upper floor still hanging on: floorboards on joists, the joists' ends set into the back
-	# wall and resting on a girder at the front, the girder held by the left wall and one post. The boards
-	# are broken off raggedly at the front, and the rest of that floor lies slumped down to the ground floor,
-	# still hanging off the girder (Ted, Nov 26: "the collapsed 2nd floor would make it look nicer").
-	b.cbox(Vector3((-hw + T - 1.4) * 0.5, 3.05, (-hd + T - 1.0) * 0.5), Vector3(-1.4 - (-hw + T), 0.2, -1.0 - (-hd + T)))
-	var x := -hw + T
-	while x < -1.45:
-		var bw := minf(0.22, -1.4 - x)
-		var reach := -1.0 + rng.randf_range(-0.25, 0.12)
-		_timber(b, Vector3(x + 0.005, 2.95, -hd + T), Vector3(x + bw - 0.005, 3.15, reach), wood.lightened(rng.randf_range(-0.08, 0.08)))
-		x += bw
-	for jx in [-3.6, -2.4, -1.6]:
-		_timber(b, Vector3(jx - 0.1, 2.75, -hd + T * 0.5), Vector3(jx + 0.1, 2.95, -0.95), wood)
-		_pocket(b, Vector3(jx, 2.85, -hd + T), Vector3.BACK, Vector2(0.3, 0.3), wall)
-		# (what held them, Nov 29: a corbel and a knee brace under the two that have wall under them; one brace
-		# has twisted off its joist and hangs, the other has snapped. The third joist is over the window.)
-		if jx < -2.2:
-			_knee(b, Vector3(jx, 2.75, -hd + T), Vector3.BACK, wood, wall, 0.5, 2 if jx < -3.0 else 1, STONE)
-	_timber(b, Vector3(-hw + T * 0.5, 2.55, -1.15), Vector3(-1.25, 2.75, -0.95), wood, true)    # girder
-	_pocket(b, Vector3(-hw + T, 2.65, -1.05), Vector3.RIGHT, Vector2(0.3, 0.3), wall)
-	_timber(b, Vector3(-1.55, FLOOR, -1.15), Vector3(-1.35, 2.55, -0.95), wood, true)          # its post
-	# The rest of that floor came down (Ted, Nov 26, twice: first the slumped sheet "looks WAY too orderly",
-	# then the tumbled boards "mostly floating impossibly"; "just remove most of them, and have a bunch of
-	# broken planks underneath"). A couple of boards still hang from the girder, their feet down on the heap,
-	# and under them a heap of broken planks on the floor: each one lies flat on the floor or on the ones it
-	# lands across, nothing in the air.
-	var heap := []   # [centre xz, half length, layer] of the planks lying in the heap so far
-	var lay := func(at: Vector2, len: float, yaw: float, col: Color, w2 := 0.19) -> void:
-		var layer := 0
-		for q in heap:
-			if (q[0] as Vector2).distance_to(at) < q[1] + len * 0.5 + 0.12:
-				layer = maxi(layer, int(q[2]) + 1)
-		heap.append([at, len * 0.5, layer])
-		var y := FLOOR + 0.0225 + 0.046 * layer + 0.0011 * (heap.size() % 5)
-		b.box(TIMBER, Vector3(at.x, y, at.y), Vector3(w2, 0.045, len), col, false, Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, rng.randf_range(-0.03, 0.03)))
-	for k in 16:
-		var at := Vector2(rng.randf_range(-3.7, -1.9), rng.randf_range(-0.4, 1.9))
-		var len := rng.randf_range(0.45, 1.5) if rng.randf() < 0.7 else rng.randf_range(1.6, 2.2)
-		lay.call(at, len, rng.randf() * TAU, wood.lightened(rng.randf_range(-0.14, 0.06)), rng.randf_range(0.15, 0.22))
-	# snapped ends and splinters scattered round the heap
-	for k in 7:
-		var at := Vector2(rng.randf_range(-4.0, -1.6), rng.randf_range(-0.6, 2.3))
-		lay.call(at, rng.randf_range(0.15, 0.35), rng.randf() * TAU, wood.lightened(rng.randf_range(-0.05, 0.1)), rng.randf_range(0.03, 0.06))
-	# two boards still hooked over the girder, sloping down onto the heap
-	for hx in [-3.3, -2.55]:
-		var hang_top := Vector3(hx, 2.75 + 0.0225, -1.02)
-		var hang_foot := Vector3(hx + rng.randf_range(-0.25, 0.25), FLOOR + 0.12, 1.05 + rng.randf_range(-0.2, 0.2))
-		var dir := (hang_foot - hang_top).normalized()
-		var side := Vector3.UP.cross(dir).normalized()
-		var bas := Basis(side, dir.cross(side), dir)
-		b.box(TIMBER, (hang_top + hang_foot) * 0.5, Vector3(0.2, 0.045, hang_top.distance_to(hang_foot) + 0.12), wood.lightened(rng.randf_range(-0.1, 0.03)), false, bas)
-	b.cbox(Vector3(-2.8, FLOOR + 0.1, 0.75), Vector3(2.0, 0.2, 2.5))   # (the heap: something to stand on)
-	b.ab(TRIM, Vector3(-1.6, FLOOR, -1.2), Vector3(-1.3, FLOOR + 0.08, -0.9), wood.darkened(0.2), false)   # pad stone
-	# A joist that came loose at one end: still in its pocket in the back wall (a dark hole round it, so it
-	# goes INTO the wall instead of through it: Ted, Nov 26), the other end down on the floor.
-	var j_top := Vector3(1.0, 2.6, -hd + T * 0.4)
-	var j_foot := _on_floor(j_top, Vector3(1.0, 0.0, 0.9))
-	_beam(b, j_top, j_foot, wood)
-	var jd := (j_foot - j_top).normalized()
-	var jy := j_top.y + jd.y * ((-hd + T) - j_top.z) / jd.z
-	_pocket(b, Vector3(1.0, jy, -hd + T), Vector3.BACK, Vector2(0.3, 0.2 / absf(jd.z) + 0.1), wall)
-	# A beam that fell and leans against the back wall, on solid wall between the window and the corner. Its
-	# top edge rests exactly on the wall's face (Ted, Nov 26: first it stood off the wall, then it went into
-	# it), and its foot's lowest corner on the floor.
-	var l_top := Vector3(3.4, 2.35, -hd + T)
-	var l_foot := Vector3(3.4, FLOOR + 0.1, -0.75)
-	for it in 3:
-		var dir := (l_top - l_foot).normalized()
-		l_top.z = -hd + T + 0.1 * absf(dir.y) + 0.003
-		l_foot = _on_floor(l_top, Vector3(l_foot.x, 0.0, l_foot.z))
-	_beam(b, l_foot, l_top, wood)
-	# and one lying across the floor, its far end propped up on a block of fallen masonry
-	var prop_at := Vector3(1.35, 0.0, 2.15)
-	b.box(STONE, prop_at + Vector3(0, 0.23, 0), Vector3(0.6, 0.46, 0.5), wall.darkened(0.1), true, Basis(Vector3.UP, 0.3))
-	_beam(b, _on_floor(prop_at + Vector3(0, 0.56, 0), Vector3(-1.1, 0.0, 1.15)), prop_at + Vector3(0, 0.56, 0), wood)
-	# rubble: small bits are only looks, big blocks are solid
-	var spots := [Vector3(hw - 0.6, 0, 0.2), Vector3(hw + 0.8, 0, 0.4), Vector3(-hw + 0.9, 0, -hd + 0.9), Vector3(1.8, 0, hd + 0.8), Vector3(-3.5, 0, 2.2)]
-	for sp in spots:
-		for k in 9:
-			var sz := Vector3(rng.randf_range(0.18, 0.45), rng.randf_range(0.12, 0.28), rng.randf_range(0.18, 0.45))
-			var p: Vector3 = sp + Vector3(rng.randf_range(-0.9, 0.9), FLOOR * 0.5 + sz.y * 0.4, rng.randf_range(-0.9, 0.9))
-			var bas := Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4)))
-			b.box(STONE, p, sz, wall.darkened(rng.randf_range(0.0, 0.25)), false, bas)
-		for k in 2:
-			var sz := Vector3(rng.randf_range(0.55, 0.85), rng.randf_range(0.35, 0.55), rng.randf_range(0.45, 0.7))
-			var p: Vector3 = sp + Vector3(rng.randf_range(-0.6, 0.6), sz.y * 0.45, rng.randf_range(-0.6, 0.6))
-			b.box(STONE, p, sz, wall.darkened(0.1), true, Basis.from_euler(Vector3(0, rng.randf() * TAU, rng.randf_range(-0.15, 0.15))))
+	RuinHouse.build(b, look)

@@ -15,6 +15,7 @@ const BUILDERS := {
 	"city/car_sedan": "_car", "city/car_hatchback": "_car", "city/car_stationwagon": "_car", "city/car_taxi": "_car",
 	"city/car_police": "_car", "city/car_pickup": "_pickup", "city/car_motorcycle": "_motorcycle", "city/car_bus": "_bus",
 	"city/car_ambulance": "_ambulance", "city/car_firetruck": "_firetruck",
+	"city/car_wreck_old": "_wreck", "city/car_wreck_front": "_wreck", "city/car_wreck_side": "_wreck", "city/car_wreck_burnt": "_wreck",
 }
 
 # id: [body length (bumpers add 0.14), bonnet, boot (under 0.3: square-backed), own colour, height,
@@ -24,9 +25,14 @@ const BUILDERS := {
 const CARS := {
 	"city/car_sedan": [4.08, 0.97, 0.76, Color(0.78, 0.22, 0.2), 1.85, 0.32, 0.78],
 	"city/car_hatchback": [3.5, 0.8, 0.1, Color(0.2, 0.42, 0.85), 1.85, 0.34, 0.7],
-	"city/car_stationwagon": [4.08, 0.97, 0.08, Color(0.28, 0.6, 0.3), 1.85, 0.16, 0.78],
+	"city/car_stationwagon": [4.72, 1.02, 0.06, Color(0.28, 0.6, 0.3), 1.74, 0.3, 0.84],   # (Dec 1: long and low: see _car_meshes)
 	"city/car_taxi": [4.08, 0.97, 0.76, Color(0.98, 0.78, 0.18), 1.85, 0.32, 0.78],
 	"city/car_police": [4.08, 0.97, 0.76, Color(0.12, 0.25, 0.6), 1.85, 0.32, 0.78],
+	# (the wrecks: vehicle_wrecks.gd knocks these about)
+	"city/car_wreck_old": [4.08, 0.97, 0.76, Color(0.46, 0.53, 0.42), 1.85, 0.32, 0.78],
+	"city/car_wreck_front": [4.08, 0.97, 0.76, Color(0.2, 0.36, 0.6), 1.85, 0.32, 0.78],
+	"city/car_wreck_side": [4.08, 0.97, 0.76, Color(0.68, 0.15, 0.13), 1.85, 0.32, 0.78],
+	"city/car_wreck_burnt": [4.08, 0.97, 0.76, Color(0.2, 0.18, 0.17), 1.85, 0.32, 0.78],
 }
 
 # Paints (Sara, Nov 28: "a preset list of different colors that appropriately color all parts"): Creative's
@@ -816,6 +822,7 @@ static func _bumper(b: Dictionary, z: float, facing: float, hw: float, y: float,
 # (Sara, Nov 29: "the cars should not all have the same license plate number", and gave the list.)
 const PLATES := {"city/car_sedan": "D3M0N", "city/car_hatchback": "H4L0S", "city/car_stationwagon": "H0RNS", "city/car_taxi": "LYFT",
 		"city/car_police": "FARVA", "city/car_pickup": "HH 4X4", "city/car_ambulance": "WIIU WIIU", "city/car_firetruck": "HOTSTUF",
+		"city/car_wreck_old": "RUST 4U", "city/car_wreck_front": "OOPS", "city/car_wreck_side": "MY BAD", "city/car_wreck_burnt": "TOASTY",
 		"city/car_bus": "SKWLBS", "city/car_motorcycle": "BACK OFF"}
 
 
@@ -906,6 +913,11 @@ static func _car(root: Node3D, id: String) -> void:
 	_place(root, RM._cached(_key(id), func() -> Array: return _car_meshes(id)))
 
 
+# A car that has been in the wars (vehicle_wrecks.gd).
+static func _wreck(root: Node3D, id: String) -> void:
+	_place(root, RM._cached(_key(id), func() -> Array: return load("res://scripts/vehicle_wrecks.gd").meshes(id, load("res://scripts/vehicles.gd"))))
+
+
 static func _car_meshes(id: String) -> Array:
 	var sp: Array = CARS[id]
 	var L: float = sp[0]
@@ -937,6 +949,7 @@ static func _car_meshes(id: String) -> Array:
 	var d_f := ax_f - arch - 0.07   # the doors: from behind the front arch to ahead of the rear one
 	var d_r := ax_r + arch + 0.07
 	var sh := 0.16                  # the shoulder's radius
+	var d_w := maxf(ax_r + 0.14, z_rb + 0.2)   # (the police car's white doors: to the back of the back one)
 	# ---- the lower body: one moulding from bumper to bumper, the arches cut into it
 	var pts: Array = [[Vector2(zr, sill), 0.1]]
 	pts.append_array(_arch_pts(ax_r, wr, arch, sill))
@@ -947,7 +960,7 @@ static func _car_meshes(id: String) -> Array:
 	pts.append([Vector2(zr, tail_y), 0.24])
 	var prof := _round(pts)
 	if police:
-		prof = _cut_z(_cut_z(prof, d_r), d_f)
+		prof = _cut_z(_cut_z(prof, d_w), d_f)
 	var arches := [Vector2(ax_r, wr), Vector2(ax_f, wr)]
 	var rf := func(p: Vector2) -> float:
 		for a: Vector2 in arches:
@@ -960,14 +973,14 @@ static func _car_meshes(id: String) -> Array:
 				return WELL
 		if mid.y < sill + 0.02 and nrm.y < -0.5:
 			return UNDER
-		if police and mid.x > d_r and mid.x < d_f:
+		if police and mid.x > d_w and mid.x < d_f:
 			return white
 		return paint
 	var low := _slab(b["body"], prof, hw, sh, paint, {"rf": rf, "cf": cf})
 	var seam := paint.darkened(0.5)
 	if police:   # (white doors, painted on)
 		for s: float in [-1.0, 1.0]:
-			_clipped(b["marks"], _side(low, s), low, [_box2(d_r, 0.0, d_f, 2.0)], 0.0012, white)
+			_clipped(b["marks"], _side(low, s), low, [_box2(d_w, 0.0, d_f, 2.0)], 0.0012, white)
 		seam = Color(0.32, 0.33, 0.36)
 	# ---- the cabin: tall and roomy, its sides leaning in, sunk into the body so the joint is clean
 	var ch := H - belt
@@ -986,9 +999,18 @@ static func _car_meshes(id: String) -> Array:
 	var fzt := z_ws - kf * (yt - belt) - 0.2
 	var rzb := z_rb + kb * (yb - belt) + 0.18
 	var rzt := z_rb + kb * (yt - belt) + 0.18
-	var zb := (fzb + rzb) * 0.5 + 0.08   # the pillar between the doors
-	var zc := rzb + 0.6                   # (a station wagon's third pillar)
-	var long_tail := zb - rzb > 1.25
+	# The pillar between the doors. (Ted, Dec 1: all the regular cars "look like the backseat is bigger than the
+	# front seat. This should be swapped for all of them too". The front window and door are the long ones now.)
+	var wagon := id == "city/car_stationwagon"
+	var two_door := id == "city/car_hatchback"
+	var zb := lerpf(fzb, rzb, 0.43 if wagon else (0.6 if two_door else 0.565))
+	# (the wagon's third pillar, over the back wheel: "There is not a car that has ever existed that looks like
+	# the green station wagon thing... the back door is tiny! An ant couldn't fit in there." It was a 4 m body
+	# 1.85 m tall with a 38 cm back door. Now: longer, lower, a full-size back door that comes down round the
+	# wheel arch as a real one does, a long load bay window behind it, roof rails, a raked tailgate)
+	var zc := ax_r + 0.16
+	var long_tail := wagon
+	var d_top := zc if wagon else maxf(ax_r + 0.14, rzb)   # the back of the back door, above the arch
 	for s: float in [-1.0, 1.0]:
 		var fr := _side(cab, s)
 		_window(b, fr, [[Vector2(zb + 0.04, yb), 0.03], [Vector2(fzb, yb), 0.03], [Vector2(fzt, yt), 0.09], [Vector2(zb + 0.04, yt), 0.03]])
@@ -1016,9 +1038,20 @@ static func _car_meshes(id: String) -> Array:
 		var fr := _side(low, s)
 		# (Sara, Nov 29: the hatchback's short rear door read as "a mini door with a handle": it is a two-door now,
 		# one door and one handle a side)
-		var two_door := id == "city/car_hatchback"
 		var d_back := zb if two_door else d_r
-		for z: float in ([d_f, zb] if two_door else [d_f, zb, d_r]):
+		if not two_door:
+			# the back edge of the back door: down from the shoulder, then round the wheel arch to the sill
+			var ar := arch + 0.075
+			var dz := clampf((d_top - ax_r) / ar, -1.0, 1.0)
+			var edge := [Vector2(d_top, belt - sh)]
+			var a0 := acos(dz)
+			var a1 := asin(clampf((sill + 0.08 - wr) / ar, -1.0, 1.0))
+			for k in 9:
+				var a := lerpf(a0, a1, k / 8.0)
+				edge.append(Vector2(ax_r + cos(a) * ar, wr + sin(a) * ar))
+			_stroke(b["marks"], fr, edge, 0.012, 0.0026, seam)
+			_shoulder_seam(b["marks"], s, hw, sh, belt, d_top, 0.012, seam)
+		for z: float in [d_f, zb]:
 			if police and z == zb:   # (broken where the lettering is)
 				_stroke(b["marks"], fr, [Vector2(z, sill + 0.08), Vector2(z, 0.5)], 0.012, 0.0026, seam)
 				_stroke(b["marks"], fr, [Vector2(z, 0.8), Vector2(z, belt - sh)], 0.012, 0.0026, seam)
@@ -1026,7 +1059,7 @@ static func _car_meshes(id: String) -> Array:
 				_stroke(b["marks"], fr, [Vector2(z, sill + 0.08), Vector2(z, belt - sh)], 0.012, 0.0026, seam)
 			_shoulder_seam(b["marks"], s, hw, sh, belt, z, 0.012, seam)
 		_stroke(b["marks"], fr, [Vector2(d_back, sill + 0.08), Vector2(d_f, sill + 0.08)], 0.012, 0.0026, seam)
-		for hz: float in ([zb + 0.17] if two_door else [zb + 0.17, d_r + 0.17]):
+		for hz: float in ([zb + 0.17] if two_door else [zb + 0.17, d_top + 0.17]):
 			_sb(b["trim"], Vector3(s * (hw + 0.012), belt - 0.25, hz), Vector3(0.03, 0.04, 0.16), 0.012, CHROME, Basis(), 1)
 	var bl := Vector2(zf - z_ws, nose_y - belt).length()
 	var bdir := Vector3(0, nose_y - belt, zf - z_ws).normalized()
@@ -1080,6 +1113,12 @@ static func _car_meshes(id: String) -> Array:
 					var z0 := start + k * sq
 					var ya := 0.6 + row * sq
 					_poly(b["marks"], fr, _box2(z0, ya, z0 + sq, ya + sq), 0.0016, DARK if (k + row) % 2 == 0 else white)
+	if wagon:
+		for s: float in [-1.0, 1.0]:   # (roof rails)
+			var rx := s * (cab_hw - lean * ch - 0.17)
+			var r0 := z_rb + rake_b + 0.22
+			var r1 := z_ws - rake_f - 0.3
+			_tb(b["trim"], [Vector3(rx, H - 0.01, r0), Vector3(rx, H + 0.06, r0 + 0.07), Vector3(rx, H + 0.06, r1 - 0.07), Vector3(rx, H - 0.01, r1)], 0.018, CHROME, 8)
 	if police:
 		_lightbar(b, Vector3(0, H, roof_z), 1.04)
 		var ink := Color(0.1, 0.2, 0.55) if paint.get_luminance() > 0.55 else paint
@@ -1165,7 +1204,9 @@ static func _pickup_meshes() -> Array:
 	var hw := 1.0
 	# (Sara, Nov 29: "looks squashed front to back. The cab should be about twice as long": a crew cab now, four
 	# doors, 2.4 m where it was 1.5, and the truck that much longer)
-	var L := 5.62
+	# (Ted, Dec 1: "still weird looking to me, can we just remove the backseat/door completely, one side window (on
+	# each side lol), and just make the bed of the truck a little longer, keeping the cab the size it is right now?")
+	var L := 6.2
 	var zf := L * 0.5
 	var zr := -zf
 	var wr := 0.5
@@ -1204,20 +1245,17 @@ static func _pickup_meshes() -> Array:
 	var rzb := z_cb + 0.17
 	var seam := paint.darkened(0.5)
 	var d_f := ax_f - arch - 0.07
-	# the pillar between the doors (Ted, Dec 1: the back door and seat looked "significantly bigger than the front
-	# seat and front door. Can we reverse that ratio": the front door was 0.74 m to the back's 1.22)
-	var zb := lerpf(d_f, z_cb + 0.06, 0.62)
+	var zb := lerpf(d_f, z_cb + 0.06, 0.72)   # the back of the one door
 	for s: float in [-1.0, 1.0]:
 		var fr := _side(cab, s)
-		_window(b, fr, [[Vector2(zb + 0.035, yb), 0.03], [Vector2(fzb, yb), 0.03], [Vector2(fzt, yt), 0.09], [Vector2(zb + 0.035, yt), 0.03]])
-		_window(b, fr, [[Vector2(rzb, yb), 0.03], [Vector2(zb - 0.035, yb), 0.03], [Vector2(zb - 0.035, yt), 0.03], [Vector2(rzb, yt), 0.07]])
+		_window(b, fr, [[Vector2(zb + 0.05, yb), 0.05], [Vector2(fzb, yb), 0.03], [Vector2(fzt, yt), 0.09], [Vector2(zb + 0.05, yt), 0.08]])
 		_mirror(b, Vector3(s * (cab_hw - lean * 0.1), belt + 0.12, fzb + 0.07), s, paint, 1.3)
 		var lf := _side(low, s)
-		for z: float in [d_f, zb, z_cb + 0.06]:
+		for z: float in [d_f, zb]:
 			_stroke(b["marks"], lf, [Vector2(z, sill + 0.08), Vector2(z, belt - sh)], 0.012, 0.002, seam)
 			_shoulder_seam(b["marks"], s, hw, sh, belt, z, 0.012, seam)
-		_stroke(b["marks"], lf, [Vector2(z_cb + 0.06, sill + 0.08), Vector2(d_f, sill + 0.08)], 0.012, 0.002, seam)
-		for hz: float in [zb + 0.17, z_cb + 0.24]:
+		_stroke(b["marks"], lf, [Vector2(zb, sill + 0.08), Vector2(d_f, sill + 0.08)], 0.012, 0.002, seam)
+		for hz: float in [zb + 0.17]:
 			_sb(b["trim"], Vector3(s * (hw + 0.012), belt - 0.24, hz), Vector3(0.03, 0.045, 0.17), 0.012, CHROME, Basis(), 1)
 		_sb(b["trim"], Vector3(s * (hw + 0.05), sill - 0.03, (ax_f + ax_r) * 0.5), Vector3(0.2, 0.055, ax_f - ax_r - 2.0 * arch - 0.16), 0.02, GREY)   # running board
 		for az: float in [ax_r, ax_f]:

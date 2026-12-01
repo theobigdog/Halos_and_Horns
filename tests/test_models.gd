@@ -911,6 +911,42 @@ func _run() -> void:
 	ed._key(esc_key)
 	check(esc_had and ed.selected == -1 and not ed.leave_asked(), "Esc with a piece selected lets go of it, and asks nothing")
 	ed._key(esc_key)
+	# ---- Dec 1: Animate in Creative, sizes you can type, what Back to Creative leaves playing
+	var d1_map: Dictionary = ed.map.duplicate(true)
+	var d1_i: int = ed.place("prop:medieval/target", Vector3(3, 0, 3))
+	ed.select(d1_i)
+	ed.animate_selected()
+	var d1_n: Node3D = ed.nodes[d1_i]
+	check(d1_n.find_child("FaceMark", true, false) != null and d1_n.find_children("PropAnim", "", true, false).size() == 1
+			and (d1_n.find_child("PropAnim", true, false)._p["stuck"] as Array).size() == 3, "Animate has arrows strike the target, right there in Creative")
+	ed._prop_size.value = 150
+	check(is_equal_approx(float(ed.piece(d1_i).get("scale", 1.0)), 1.5) and ed._prop_dims.text.contains("m (wide"), "a prop's size can be typed (%s)" % ed._prop_dims.text)
+	ed.reset_size()
+	check(is_equal_approx(float(ed.piece(d1_i).get("scale", 1.0)), 1.0), "...and put back to its original with one button")
+	var d1_t: int = ed.place("prop:band_tambourine", Vector3(5, 0, 3))
+	var d1_g: int = ed.place("prop:band_guitar", Vector3(6, 0, 3))
+	ed.animate(d1_t)
+	ed.animate(d1_g)
+	var d1_bp = PropLib.PropAnims.BandPlayer
+	check(ed.nodes[d1_t].find_child("Band", true, false).on and ed.nodes[d1_g].find_child("Band", true, false).on, "several instruments can play at once in Creative")
+	ed.stop_animating()
+	check(ed.nodes[d1_t].find_child("Band", true, false) == null and not d1_bp.any_playing(), "...and one button stops them all")
+	var d1_x: int = ed.place("prop:powder_keg", Vector3(8, 0, 3))
+	var d1_before := JSON.stringify(ed.map)
+	ed.animate(d1_x)
+	for d1_f in 400:
+		await process_frame
+		if not (ed.nodes[d1_x] as Node).has_meta("going_off"):
+			break
+		if d1_f > 60:
+			OS.delay_msec(12)
+	check(not (ed.nodes[d1_x] as Node).has_meta("going_off") and JSON.stringify(ed.map) == d1_before, "a powder keg goes off in Creative and is back where it stood, the map unchanged")
+	ed.map = d1_map
+	ed._rebuild_all()
+	ed.select(-1)
+	for d1_w: String in ["city/car_wreck_old", "city/car_wreck_front", "city/car_wreck_side", "city/car_wreck_burnt"]:
+		check(Models.has(d1_w) and Models.make_row(d1_w, Vector3.ONE, 1, 1, 0, false, 0.0).find_child("Body", true, false) != null, "there is a %s" % Models.label(d1_w))
+	check(HollowBuildings.make("music", 0).find_child("Dressing", true, false) != null and HollowBuildings.size("ruin").y > 8.0, "there is a music store, and the ruin has its gable and chimney")
 	check(ed.leave_asked() and ed._leave_buttons.get_child_count() >= 3, "Esc in Creative asks whether to leave (save and leave, leave, keep building)")
 	var del_key := InputEventKey.new()
 	del_key.physical_keycode = KEY_DELETE
@@ -1066,7 +1102,10 @@ func _run() -> void:
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true
 	Input.parse_input_event(esc)
-	await frames(3)
+	for d1_f in 40:   # (a slow machine takes its input a few frames late)
+		await frames(1)
+		if not main.controls_panel.visible:
+			break
 	check(not main.controls_panel.visible and ed.ui.visible and not main.hud_layer.visible, "...and Esc goes back to building, everything still there")
 	ed.dirty = false
 	ed._try_exit()

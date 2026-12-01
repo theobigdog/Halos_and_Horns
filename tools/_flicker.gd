@@ -6,7 +6,7 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 
 
 func _initialize() -> void:
-	for kind in ["chapel", "den"]:
+	for kind in ["chapel", "den", "music", "ruin"]:
 		var worst := 0
 		for look in 4:
 			var f: Array = HollowBuildings.coplanar_faces(kind, look)

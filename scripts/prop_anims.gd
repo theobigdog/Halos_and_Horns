@@ -18,6 +18,7 @@ const Animator = preload("res://scripts/prop_animator.gd")
 const Armoury = preload("res://scripts/armoury.gd")
 const Band = preload("res://scripts/band.gd")
 const BandMusic = preload("res://scripts/band_music.gd")
+const BandPlayer = preload("res://scripts/band_player.gd")
 
 # kind -> what the hint says ("E: <verb>")
 const VERBS := {
@@ -29,7 +30,7 @@ const VERBS := {
 	"picture": "change the picture", "ooze": "ooze", "rock": "rock", "fuse": "LIGHT THE FUSE (you'll blow up!)",
 	"jack": "light / snuff the candle", "swarm": "stir up the bees",
 	"rocket": "LIFT OFF (change back before it bursts, or go up with it!)",
-	"band": "play / stop (everyone will hear you!)",
+	"band": "play / stop (everyone will hear you!)", "arrows": "have it shot at",
 }
 
 # The explosives (Ted, Nov 26: "they result in the possessed demon exploding and dying as well... it could even
@@ -113,6 +114,7 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": "fuse"}
 	for id in ["jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]:
 		t[id] = {"kind": "jack", "on": true}
+	t["medieval/target"] = {"kind": "arrows"}   # (Ted, Dec 1)
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)

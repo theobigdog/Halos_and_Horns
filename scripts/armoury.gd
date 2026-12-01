@@ -82,6 +82,7 @@ const SPECS := {
 	"weapon_poleaxe": ["Poleaxe", "box", Vector3(1.9, 0.12, 0.3), "Weapons"],
 	"weapon_halberd": ["Halberd", "box", Vector3(2.15, 0.08, 0.42), "Weapons"],
 	"weapon_pitchfork": ["Demon's pitchfork", "box", Vector3(1.75, 0.08, 0.39), "Weapons"],
+	"weapon_demon_blade": ["Devil's blade", "box", Vector3(1.02, 0.08, 0.31), "Weapons"],
 	"weapon_angel_sword": ["Seraph's sword", "box", Vector3(1.33, 0.08, 0.39), "Weapons"],
 	"weapon_angel_spear": ["Seraph's spear", "box", Vector3(2.14, 0.12, 0.31), "Weapons"],
 	"weapon_scythe": ["Scythe", "box", Vector3(1.68, 0.08, 0.79), "Weapons"],
@@ -697,7 +698,7 @@ static func fill(root: Node3D, id: String) -> void:
 			first = false
 			out.append([m, mesh])
 		var shift := Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
-		out.append(["@", shift, k.get("@tail", Vector3.ZERO), k.get("@sparkle", [])])
+		out.append(["@", shift, k.get("@tail", Vector3.ZERO), k.get("@sparkle", []), k.get("@face", Transform3D.IDENTITY)])
 		return out)
 	var last: Array = made[made.size() - 1]
 	var shift: Vector3 = last[1]
@@ -711,8 +712,31 @@ static func fill(root: Node3D, id: String) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if ROCKETS.has(id):
 		root.set_meta("tail", (last[2] as Vector3) + shift)
+	if id == "medieval/target":
+		var mark := Node3D.new()
+		mark.name = "FaceMark"
+		mark.transform = (last[4] as Transform3D).translated(shift)
+		root.add_child(mark)
 	if not (last[3] as Array).is_empty():
 		root.add_child(_sparkle(shift, last[3][0], last[3][1]))
+
+
+# One arrow on its own, its point at the origin and its flights up y.
+static func arrow(col := Color(0.8, 0.15, 0.12)) -> Node3D:
+	var made: Array = RM._cached("arrow_" + col.to_html(), func() -> Array:
+		var k := {}
+		g_arrow(k, Transform3D.IDENTITY, 0.62, col)
+		var out := []
+		for m: String in k:
+			out.append([m, CP._end(k[m], true)])
+		return out)
+	var root := Node3D.new()
+	for e in made:
+		var mi := MeshInstance3D.new()
+		mi.mesh = e[1]
+		mi.material_override = _mat(e[0])
+		root.add_child(mi)
+	return root
 
 
 # The showstopper's sparkle (see SPARKLE_SHADER): a child of the rocket's visual, so a real one and a demon
@@ -1630,6 +1654,72 @@ static func g_pitchfork(k: Dictionary, xf: Transform3D, L := 1.75) -> void:
 				P.tube(t, P.arc(base + Vector3(sx * (0.012 + j * 0.014), -0.003 - j * 0.003, 0), Vector3.UP, Z, 0.0128 - j * 0.0006, 0.0, TAU, 8), 0.0016, bone.darkened(0.3), 4))
 
 
+# The devil's blade (Ted, Dec 1: "now we have 2 angel weapons and only 1 demon weapon... Some wicked blade/dagger,
+# similar in style to the trident"): a long flame-bladed dagger of the pitchfork's black iron, its wavering edges
+# red hot, two hooked barbs above the guard; the guard a pair of ram's horns, curling up, an ember eye between
+# them; a twisted grip with embers in its grooves; a clawed foot for a pommel, clutching a live coal.
+static func g_demon_blade(k: Dictionary, xf: Transform3D, L := 1.02) -> void:
+	var black := _fin(Color(0.13, 0.115, 0.12), F_SCALE)
+	var ember := _fin(Color(0.5, 0.09, 0.03), 0.17)
+	var hot := _fin(Color(0.92, 0.3, 0.06), F_EMBER)
+	var g := 0.29   # the guard's height
+	_in(k, "iron", xf, func(t: SurfaceTool):
+		var sts := []
+		var n := 26
+		for i in n + 1:
+			var u := float(i) / n
+			var wav := sin(u * TAU * 2.6) * 0.017 * smoothstep(0.02, 0.2, u) * (1.0 - 0.45 * u)
+			var w := 0.041 * (1.0 - 0.5 * u) * (1.0 - smoothstep(0.84, 1.0, u)) * (1.0 + 0.1 * sin(u * TAU * 5.2 + 0.8))
+			sts.append([Vector2(wav, lerpf(g + 0.02, L, u)), 0.0 if i == n else w, 0.0095 * (1.0 - 0.55 * u), -0.35])
+		_blade(t, sts, black, 0.16, 0, hot)
+		# a vein of fire down its middle, broken
+		for sz: float in [-1.0, 1.0]:
+			for i in range(2, n - 8, 2):
+				var a: Vector2 = sts[i][0]
+				var b: Vector2 = sts[i + 1][0]
+				_bar(t, [[Vector3(a.x, a.y, sz * 0.0098), 0.0012, 0.0016], [Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, sz * 0.0102), 0.0034, 0.002], [Vector3(b.x, b.y, sz * 0.0092), 0.001, 0.0014]], hot)
+		# the barbs: hooks standing out of each edge above the guard, raked forward
+		for sx: float in [-1.0, 1.0]:
+			_wedge(t, [Vector2(sx * 0.03, g + 0.06), Vector2(sx * 0.074, g + 0.094), Vector2(sx * 0.092, g + 0.16), Vector2(sx * 0.062, g + 0.118), Vector2(sx * 0.034, g + 0.112)],
+					[0.0075, 0.005, 0.0, 0.004, 0.0065], hot.lerp(black, 0.5), 0.0085)
+			_wedge(t, [Vector2(sx * 0.03, g + 0.15), Vector2(sx * 0.056, g + 0.176), Vector2(sx * 0.064, g + 0.222), Vector2(sx * 0.032, g + 0.186)],
+					[0.0065, 0.004, 0.0, 0.0055], hot.lerp(black, 0.5), 0.0075)
+		# the guard's heart: a scowling boss, a spine up and down the blade's root
+		_wedge(t, [Vector2(-0.05, g + 0.012), Vector2(-0.022, g + 0.04), Vector2(0.0, g + 0.085), Vector2(0.022, g + 0.04), Vector2(0.05, g + 0.012), Vector2(0.024, g - 0.03), Vector2(0.0, g - 0.048), Vector2(-0.024, g - 0.03)],
+				[0.008, 0.013, 0.005, 0.013, 0.008, 0.013, 0.01, 0.013], black, 0.021)
+		for sz: float in [-1.0, 1.0]:
+			_into(t, _aim(Z * sz, Vector3(0, g + 0.004, sz * 0.0195)), func(tt: SurfaceTool):
+				P.lathe(tt, [[0.0155, 0.0, black], [0.0165, 0.004], [0.013, 0.006]], Vector3.ZERO, 14, Vector2(1.5, 0.8))
+				P.lathe(tt, [[0.0125, 0.003, hot], [0.009, 0.0075], [0.0, 0.009]], Vector3.ZERO, 14, Vector2(1.5, 0.75)))
+			_bar(t, [[Vector3(0, g - 0.007, sz * 0.027), 0.0012, 0.0012], [Vector3(0, g + 0.015, sz * 0.027), 0.0012, 0.0012]], black)   # (its slit pupil)
+		# the grip, twisted
+		_twisted(t, 0.088, g - 0.03, 0.0165, 0.0178, 4.0, 3, black, ember)
+		P.lathe(t, [[0.017, g - 0.052, black], [0.023, g - 0.046], [0.023, g - 0.036], [0.017, g - 0.03]], Vector3.ZERO, 14)
+		# the foot: four talons closed on a coal
+		P.lathe(t, [[0.016, 0.098, black], [0.0225, 0.09], [0.0225, 0.082], [0.016, 0.074]], Vector3.ZERO, 14)
+		for j in 4:
+			var a := TAU * (j + 0.5) / 4.0
+			var d := Vector3(cos(a), 0, sin(a))
+			CP._tube(t, [d * 0.012 + Vector3(0, 0.08, 0), d * 0.031 + Vector3(0, 0.07, 0), d * 0.0345 + Vector3(0, 0.046, 0), d * 0.025 + Vector3(0, 0.016, 0), d * 0.007 + Vector3(0, 0.0, 0)],
+					[0.0085, 0.009, 0.0078, 0.0055, 0.0008], black, 8)
+			P.blob(t, d * 0.0335 + Vector3(0, 0.047, 0), Vector3.ONE * 0.0095, black, 0.0, 0.0, Color(-1, 0, 0), 5)
+		P.blob(t, Vector3(0, 0.014, 0), Vector3(0.024, 0.026, 0.024), hot, 0.12, 2.0, Color(-1, 0, 0), 6))
+	_in(k, "paint", xf, func(t: SurfaceTool):
+		var bone := Color(0.8, 0.74, 0.6)
+		for sx: float in [-1.0, 1.0]:   # the guard's horns: out, down a little, then curling up and in toward the blade
+			var pts := []
+			var rad := []
+			for i in 13:
+				var u := i / 12.0
+				var a := -0.5 + u * 3.5
+				pts.append(Vector3(sx * (0.032 + 0.118 * sin(minf(u * 1.5, 1.0) * PI * 0.5) - 0.034 * pow(maxf(u - 0.55, 0.0) / 0.45, 2.0)), g + 0.002 - 0.022 * sin(a * 0.9) * (1.0 - u) + 0.115 * pow(u, 2.2), 0.0))
+				rad.append(lerpf(0.0155, 0.0008, pow(u, 1.25)))
+			CP._tube(t, pts, rad, bone, 10)
+			for i in range(1, 9):   # growth rings
+				var d: Vector3 = (pts[i + 1] - pts[i - 1]).normalized()
+				P.tube(t, P.arc(pts[i], d.cross(Z), Z, float(rad[i]) * 1.03, 0.0, TAU, 10), 0.0015, bone.darkened(0.35), 4))
+
+
 # A wing of gilded feathers in the xy plane, spread out to the side `sx` from `root`.
 static func _wing(st: SurfaceTool, root: Vector2, sx: float, span: float, col: Color) -> void:
 	for i in 6:
@@ -1712,25 +1802,27 @@ static func g_angel_sword(k: Dictionary, xf: Transform3D, L := 1.28) -> void:
 	_aura(k, xf, y0 - 0.01, L + 0.045, hw + 0.075)
 
 
-# And a seraph's spear: a white shaft bound in a spiral of gold, a winged socket, a leaf blade in the same light.
+# And a seraph's spear: a white shaft bound in a spiral of gold, a leaf blade in the sword's light, and at its foot
+# the wings and the halo (Ted, Dec 1: at the blade "they'd get in the way? Can we try them at the base").
 static func g_angel_spear(k: Dictionary, xf: Transform3D, L := 2.1) -> void:
 	var s := L - 0.42
 	var gilt := Color(1.0, 0.8, 0.3)
 	var bright := Color(0.97, 0.96, 0.9)
 	_haft(k, xf, 0.03, s + 0.03, 0.0172, 0.016, Color(0.93, 0.91, 0.85))
 	_in(k, "gold", xf, func(t: SurfaceTool):
-		P.lathe(t, [[0.0, 0.0, gilt], [0.008, 0.004], [0.015, 0.022], [0.021, 0.04], [0.021, 0.085], [0.0185, 0.09]], Vector3.ZERO, 12)
+		P.lathe(t, [[0.0, 0.0, gilt], [0.008, 0.004], [0.013, 0.022], [0.017, 0.05], [0.024, 0.06], [0.024, 0.07], [0.018, 0.08], [0.018, 0.13], [0.024, 0.136], [0.024, 0.146], [0.0185, 0.156]], Vector3.ZERO, 14)
 		var pts := []
 		for i in 97:   # the spiral binding
 			var u := i / 96.0
 			var a := u * TAU * 8.0
-			pts.append(Vector3(cos(a) * 0.0172, lerpf(0.1, s - 0.05, u), sin(a) * 0.0172))
+			pts.append(Vector3(cos(a) * 0.0172, lerpf(0.165, s - 0.05, u), sin(a) * 0.0172))
 		P.tube(t, pts, 0.0026, gilt, 4)
 		P.lathe(t, [[0.017, s - 0.05, gilt], [0.023, s - 0.042], [0.023, s - 0.03], [0.019, s - 0.02], [0.019, s + 0.03], [0.024, s + 0.036], [0.024, s + 0.046], [0.014, s + 0.075], [0.011, s + 0.1]], Vector3.ZERO, 14)
 		for sx: float in [-1.0, 1.0]:
-			_wing(t, Vector2(sx * 0.016, s + 0.0), sx, 0.13, gilt))
+			_wing(t, Vector2(sx * 0.016, 0.1), sx, 0.13, gilt)
+			_bar(t, [[Vector3(sx * 0.014, 0.03, 0), 0.0035, 0.003], [Vector3(sx * 0.048, 0.03, 0), 0.0025, 0.0025]], gilt, Vector3.UP))   # (what holds the halo)
 	_in(k, "holy", xf, func(t: SurfaceTool):
-		P.tube(t, P.arc(Vector3(0, s + 0.13, 0), Vector3.RIGHT, Z, 0.05, 0.0, TAU, 28), 0.0058, Color(1.0, 0.88, 0.5), 8))   # a halo round the blade's root
+		P.tube(t, P.arc(Vector3(0, 0.03, 0), Vector3.RIGHT, Z, 0.05, 0.0, TAU, 28), 0.0058, Color(1.0, 0.88, 0.5), 8))   # a halo round its foot
 	_in(k, "polish", xf, func(t: SurfaceTool):
 		_blade(t, [[Vector2(0, s + 0.08), 0.011, 0.008, -0.4], [Vector2(0, s + 0.18), 0.04, 0.007, -0.7], [Vector2(0, s + 0.3), 0.026, 0.005, -0.7], [Vector2(0, s + 0.38), 0.011, 0.0035, -0.4],
 				[Vector2(0, L), 0.0, 0.0]], bright, 0.12))
@@ -2094,7 +2186,9 @@ static func g_rack(k: Dictionary, xf: Transform3D) -> void:
 # The same rack with five weapons leant in it, butts on the shelf.
 static func g_rack_armed(k: Dictionary, xf: Transform3D) -> void:
 	g_rack(k, xf)
-	var lean := Vector3(0.0, 1.03, -0.4)
+	# (Ted, Dec 1: "The axe in the weapon rack is clipping into the rack itself". Its head and the mace's came just
+	# where the top rail is: both stand clear above it now, and everything leans a shade less.)
+	var lean := Vector3(0.0, 1.03, -0.385)
 	var slots := [-0.4, -0.2, 0.0, 0.2, 0.4]
 	var at := func(i: int, turn: float) -> Transform3D:
 		var b := _aim(lean, Vector3.ZERO).basis
@@ -2102,13 +2196,14 @@ static func g_rack_armed(k: Dictionary, xf: Transform3D) -> void:
 		b = Basis(Vector3.RIGHT, b.y, Vector3.RIGHT.cross(b.y)) * Basis(Vector3.UP, turn)
 		return xf * Transform3D(b, Vector3(slots[i], 0.27, 0.19))
 	g_sword(k, at.call(0, 0.0), 1.25, 0.2, 0.03, 0.24)
-	g_axe(k, at.call(1, 0.25), 1.15, 0.17)
+	g_axe(k, at.call(1, 0.12), 1.42, 0.155)
 	g_spear(k, at.call(2, 0.0), 1.6)
-	g_mace(k, at.call(3, 0.3), 1.12)
+	g_mace(k, at.call(3, 0.3), 1.36)
 	g_sword(k, at.call(4, 0.0), 1.05, 0.15, 0.03, 0.2, "gold")
 
 
-# A straw archery boss on a three-legged easel, its face painted in rings, three arrows in it.
+# A straw archery boss on a three-legged easel, its face painted in rings. Plain: E has arrows strike it (Ted, Dec 1:
+# prop_animator.gd `_arrows`, which finds its face by the "FaceMark" node fill() leaves and shoots arrow()s at it).
 static func g_target(k: Dictionary, xf: Transform3D) -> void:
 	var tilt := 0.2
 	var face := xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - tilt), Vector3(0, 1.02, 0.19))   # (the boss's own up: out of its face)
@@ -2132,10 +2227,7 @@ static func g_target(k: Dictionary, xf: Transform3D) -> void:
 	_in(k, "cloth", xf, func(t: SurfaceTool):
 		for j in 4:   # the lashing at the top
 			P.tube(t, P.arc(Vector3(0, 1.66 + j * 0.022, -0.09), Vector3.RIGHT, Z, 0.085 - j * 0.004, 0.0, TAU, 10), 0.009, Color(0.78, 0.7, 0.52), 5))
-	for e: Array in [[Vector2(0.03, 0.02), Vector3(0.1, 1, 0.05)], [Vector2(-0.2, 0.17), Vector3(-0.12, 1, 0.1)], [Vector2(0.3, -0.26), Vector3(0.05, 1, -0.14)]]:
-		var hit: Vector3 = face * Vector3((e[0] as Vector2).x, 0.1, (e[0] as Vector2).y)
-		var dir: Vector3 = (face.basis * (e[1] as Vector3)).normalized()
-		g_arrow(k, _aim(dir, hit), 0.5)
+	k["@face"] = face
 
 
 # A catapult's shot: a boulder knocked roughly round, its flats where the mason's hammer took pieces off.
@@ -2613,6 +2705,7 @@ static func _compose(k: Dictionary, id: String) -> void:
 		"weapon_poleaxe": g_poleaxe(k, LAY)
 		"weapon_halberd": g_halberd(k, LAY)
 		"weapon_pitchfork": g_pitchfork(k, LAY)
+		"weapon_demon_blade": g_demon_blade(k, LAY)
 		"weapon_angel_sword": g_angel_sword(k, LAY)
 		"weapon_angel_spear": g_angel_spear(k, LAY)
 		"weapon_scythe": g_scythe(k, LAY)

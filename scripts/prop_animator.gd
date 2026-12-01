@@ -76,6 +76,7 @@ func press(n: int) -> void:
 		"swarm": _swarm(odd)
 		"rocket": _rocket()
 		"band": _band(odd)
+		"arrows": _arrows(n)
 
 
 func _process(delta: float) -> void:
@@ -288,7 +289,7 @@ func _hand_built() -> Array:
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
 			return []   # (the rebuilt kitchen and dungeon sets are cut into islands like the KayKit ones)
 		return [id]   # (rebuilt in code: its flames are marked, refined_models.gd)
-	return ["lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
+	return ["medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
 			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]
 
 
@@ -1077,7 +1078,7 @@ func _burners() -> void:
 		for d in isl:
 			var c: Color = d["col"]
 			var b: AABB = d["box"]
-			if c.r > 0.5 and c.r < 0.8 and c.g < 0.25 and c.b < 0.2 and b.position.y > 0.6 and b.size.y < 0.1:   # (the stovetop)
+			if c.r > 0.5 and c.r < 0.8 and c.g < 0.25 and c.b < 0.2 and b.position.y > 0.6 and b.size.y < 0.1 and minf(b.size.x, b.size.z) > 0.16:   # (the stovetop)
 				var ring := Look.burner(minf(b.size.x, b.size.z) * 0.32)
 				ring.position += Vector3(b.get_center().x, b.end.y, b.get_center().z)
 				ring.visible = false
@@ -1452,6 +1453,53 @@ func _fuse() -> void:
 	var down: Vector3 = holder.get_meta("fuse_base", sp.position)
 	var t := _tween("fuse")
 	t.tween_property(sp, "position", down, 1.5)
+
+
+# The archery target (Ted, Dec 1: "a plain target, then when you hit 'e', a few arrows would strike it, with a
+# woosh-smack of arrows hitting"): three arrows come in out of the air in front of it, one after another, strike
+# where this press says (the same on every screen) and quiver. Three presses fill it; the next pulls them all out
+# and starts again.
+func _arrows(n: int) -> void:
+	var mark: Node3D = holder.find_child("FaceMark", true, false)
+	if mark == null:
+		return
+	if not _p.has("stuck"):
+		_p["stuck"] = []
+	if (n - 1) % 3 == 0:
+		for a in _p["stuck"]:
+			if is_instance_valid(a):
+				a.queue_free()
+		_p["stuck"] = []
+	var face := Transform3D.IDENTITY
+	var up: Node = mark
+	while up != null and up != holder:
+		face = (up as Node3D).transform * face
+		up = up.get_parent()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 900 + n * 31
+	for j in 3:
+		var ang := rng.randf() * TAU
+		var at := Vector2(cos(ang), sin(ang)) * (0.5 * pow(rng.randf(), 0.65))
+		var hit := face * Vector3(at.x, 0.1, at.y)
+		var dir := (face.basis * Vector3(rng.randf_range(-0.1, 0.1), 1.0, rng.randf_range(-0.06, 0.1))).normalized()
+		var arrow: Node3D = PropAnims.Armoury.arrow([Color(0.8, 0.15, 0.12), Color(0.16, 0.36, 0.72), Color(0.86, 0.68, 0.16)][j])
+		var y := dir
+		var x := y.cross(Vector3.BACK if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+		var rest := Transform3D(Basis(x, y, x.cross(y)), hit)
+		arrow.transform = rest.translated(dir * 7.0)
+		arrow.visible = false
+		add_child(arrow)
+		(_p["stuck"] as Array).append(arrow)
+		var t := arrow.create_tween()
+		t.tween_interval(0.02 + j * 0.24 + rng.randf() * 0.06)
+		t.tween_callback(func():
+			arrow.visible = true
+			_sound("whoosh", -9.0, hit))
+		t.tween_method(func(k: float): arrow.transform = rest.translated(dir * 7.0 * (1.0 - k)), 0.0, 1.0, 0.19)
+		t.tween_callback(_sound.bind("smack", -4.0, hit))
+		t.tween_method(func(k: float):   # (it quivers)
+			arrow.transform = Transform3D(Basis(x, 0.09 * exp(-k * 5.5) * sin(k * 62.0)) * rest.basis, hit), 0.0, 1.0, 1.0)
+		t.tween_callback(func(): arrow.transform = rest)
 
 
 # An instrument of the band (band.gd): E starts it playing its own part of the band's song, E again stops it

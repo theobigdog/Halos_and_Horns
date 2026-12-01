@@ -2644,6 +2644,13 @@ func test_map_from_editor(map: Dictionary) -> void:
 
 
 func back_to_editor() -> void:
+	# (Ted, Dec 1: "When an instrument is playing in test mode and it goes back to creative, the instrument stays
+	# playing and there's no way to turn it off": whatever we were disguised as was only hidden, still playing)
+	PropAnims.BandPlayer.stop_all()
+	if mode != "online" and player.possessed_type != "":
+		player.possessed_type = ""
+		player.fuse_lit = false
+		player._apply_form()
 	pause_panel.visible = false
 	_back_to_editor.visible = false
 	if mode == "online":

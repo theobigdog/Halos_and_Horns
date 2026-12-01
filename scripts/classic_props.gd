@@ -1042,7 +1042,7 @@ static func _pickle(root: Node3D) -> void:
 					var da := wrapf(a - b[1], -PI, PI) * rmax
 					bump = maxf(bump, exp(-(du * du + da * da) / 0.0005))
 				var col := Color(0.16, 0.29, 0.07).lerp(Color(0.3, 0.45, 0.12), 0.35 + 0.3 * pow(0.5 + 0.5 * cos(a * 8.0 + u * 3.0), 3.0))
-				col = col.lerp(Color(0.5, 0.6, 0.22), bump * 0.6)
+				col = col.lerp(Color(0.3, 0.44, 0.14), bump * 0.5)
 				if _h(float(i * 41 + j)) > 0.92:
 					col = col.lightened(0.18)
 				col = col.lerp(Color(0.56, 0.55, 0.2), 0.45 * pow(absf(u - 0.5) * 2.0, 6.0))
@@ -1076,19 +1076,21 @@ static func _pickle(root: Node3D) -> void:
 					st.set_color(cc)
 					st.add_vertex(pc)
 		# real warts (Sara, Nov 27, with two example pickles: "needs warts"): round nubs standing out of the skin,
-		# each a little dome sunk a third of its height into it (so none floats), paler and shinier than the skin
+		# each a little dome sunk half its height into it (so none floats). (Ted, Dec 1: "the bumps all over look
+		# like warts, can we make them a little smaller and smoother, and not such a big color difference": half
+		# the size, low, round, a shade paler than the skin and no shinier)
 		var warts := _begin()
 		for b in bumps:
 			var u: float = b[0]
 			var a: float = b[1]
 			var n := Vector3(cos(a), sin(a), 0.0)
 			var p: Vector3 = center.call(u) + n * (radius.call(u, a) as float)
-			var r := 0.016 + 0.014 * float(b[2])
-			var tone := Color(0.32, 0.5, 0.14).lerp(Color(0.5, 0.64, 0.24), _h(u * 31.0 + a))
-			_dome(warts, p - n * r * 0.35, n, r, r * 0.95, tone)
+			var r := 0.011 + 0.008 * float(b[2])
+			var tone := Color(0.21, 0.36, 0.09).lerp(Color(0.28, 0.43, 0.13), _h(u * 31.0 + a))
+			_dome(warts, p - n * r * 0.3, n, r, r * 0.62, tone)
 		return [_end(st, true), _end(warts, true)])
 	_add(root, parts[0], _vmat("glossy", 0.42))   # (Sara, Nov 29: "slightly less shiny")
-	_add(root, parts[1], _vmat("glossy", 0.36))
+	_add(root, parts[1], _vmat("glossy", 0.42))
 
 
 # A small dome (radius r, height h) standing on `at`, facing along `n`.
@@ -1096,8 +1098,8 @@ static func _dome(st: SurfaceTool, at: Vector3, n: Vector3, r: float, h: float, 
 	var y := n.normalized()
 	var x := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
 	var z := x.cross(y)
-	var rings := 3
-	var sides := 8
+	var rings := 4
+	var sides := 10
 	var pt := func(i: int, j: int) -> Vector3:
 		var t := float(i) / rings           # 0 base .. 1 top
 		var ang := TAU * j / sides

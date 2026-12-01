@@ -55,30 +55,43 @@ shader_type spatial;
 uniform vec3 wall = vec3(0.55, 0.58, 0.65);
 uniform float seed = 0.0;
 // (Sara, Nov 28: "give more variety to the skyscrapers") how its windows are set out: 0 punched windows, 1 a glass
-// curtain wall with thin mullions, 2 ribbon windows running round every floor, 3 tall narrow windows between piers
+// curtain wall with thin mullions, 2 windows in pairs, 3 tall narrow windows between piers
+// (Ted, Dec 1: "the longer 'horizontal windows' on the skyscrapers look weird and abnormal". Style 2 was ribbons
+// right round each floor, lit in pieces two bays long; curtain-wall panes ran together when neighbours were lit;
+// and every window was measured along the world's x or z, so on a tower turned 45 degrees it came out 1.4 times
+// too wide. Windows are measured along the tower's own faces now, a whole number of bays to each, every one of
+// them a window's size and shape.)
 uniform int style = 0;
 uniform vec2 pitch = vec2(2.6, 3.4);          // a window bay: width and storey height
 uniform vec3 glass = vec3(0.16, 0.2, 0.27);
 varying vec3 wp;
 varying vec3 wn;
+varying vec2 face;   // along this face from its left corner, and how wide it is (m)
+varying float fid;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float wx = length(MODEL_MATRIX[0].xyz);
+	float wz = length(MODEL_MATRIX[2].xyz);
+	face = abs(NORMAL.x) > 0.5 ? vec2((VERTEX.z + 0.5) * wz, wz) : vec2((VERTEX.x + 0.5) * wx, wx);
+	fid = dot(NORMAL, vec3(3.0, 0.0, 7.0));
 }
 void fragment() {
 	vec3 c = wall;
 	vec3 e = vec3(0.0);
 	if (abs(wn.y) < 0.5) {
-		float u = abs(wn.x) > abs(wn.z) ? wp.z : wp.x;
-		vec2 cell = vec2(u, wp.y) / pitch;
-		vec2 id = floor(cell);
+		float margin = 0.5;   // (plain wall at each corner)
+		float bays = max(1.0, round((face.y - 2.0 * margin) / pitch.x));
+		float bu = (face.x - margin) / (face.y - 2.0 * margin);
+		vec2 cell = vec2(bu * bays, wp.y / pitch.y);
+		vec2 id = floor(cell) + vec2(floor(fid + 0.5) * 41.0, 0.0);
 		vec2 f = fract(cell);
 		float win = step(0.18, f.x) * step(f.x, 0.82) * step(0.25, f.y) * step(f.y, 0.85);
-		if (style == 1) { win = step(0.05, f.x) * step(0.1, f.y); }
-		else if (style == 2) { win = step(0.38, f.y) * step(f.y, 0.82); id.x = floor(cell.x * 0.5); }
+		if (style == 1) { win = step(0.07, f.x) * step(f.x, 0.93) * step(0.26, f.y) * step(f.y, 0.96); }
+		else if (style == 2) { win = (step(0.09, f.x) * step(f.x, 0.45) + step(0.55, f.x) * step(f.x, 0.91)) * step(0.28, f.y) * step(f.y, 0.84); }
 		else if (style == 3) { win = step(0.3, f.x) * step(f.x, 0.7) * step(0.08, f.y) * step(f.y, 0.94); }
-		win *= step(1.0, wp.y);
+		win *= step(1.0, wp.y) * step(0.0, bu) * step(bu, 1.0);
 		float lit = step(0.62, h2(id + seed));
 		c = mix(c, glass * (0.85 + 0.3 * h2(id * 0.37 + seed)), win);
 		e = vec3(1.0, 0.82, 0.5) * win * lit * (0.6 + 0.6 * h2(id * 1.7 + seed));
