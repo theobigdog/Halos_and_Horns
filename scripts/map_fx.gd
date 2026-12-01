@@ -137,7 +137,9 @@ const PALETTES := [
 
 const SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, world_vertex_coords;
+// (fog_disabled: with premultiplied alpha the map's fog was added over each sprite's WHOLE square, even where
+// the sprite is empty: Ted, Nov 30, "just squares" round smoke, fire and ghosts in a real map. Since v0.9.3.)
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, world_vertex_coords, fog_disabled;
 
 uniform int mode = 0;
 uniform int shape = 0;

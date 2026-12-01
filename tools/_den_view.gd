@@ -1,7 +1,7 @@
 # Scratch tool: looks the Demon Den over, inside and out (Nov 29). Run hidden:
 #   tools/render_hidden.ps1 -s res://tools/_den_view.gd '--' --shot=2 --out=den_door
 # writes tools/previews/_s_<out>.png.  --shot=N (see SHOTS), or --pos=x,y,z --at=x,y,z --fov=60
-#   --look=0..3   --low (Low graphics)   --dark (night)   --wait=N (frames before the picture)
+#   --look=0..3   --low (Low graphics)   --dark (night)   --fog (a map's fog)   --wait=N (frames before the picture)
 extends SceneTree
 
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
@@ -78,6 +78,10 @@ func _go() -> void:
 	env.environment.ambient_light_color = Color(0.8, 0.82, 0.9)
 	env.environment.ambient_light_energy = 0.55 if not dark else 0.12
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if "--fog" in OS.get_cmdline_user_args():   # (as a real map has: effect sprites must not show their squares in it)
+		env.environment.fog_enabled = true
+		env.environment.fog_density = 0.03
+		env.environment.fog_light_color = Color(0.85, 0.62, 0.62)
 	env.environment.glow_enabled = true
 	root.add_child(env)
 	var sun := DirectionalLight3D.new()
