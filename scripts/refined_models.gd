@@ -57,6 +57,9 @@ static func dungeon() -> GDScript:
 static var _armoury_script: GDScript
 
 
+static var _masonry: GDScript
+
+
 static func armoury() -> GDScript:
 	if _armoury_script == null:
 		_armoury_script = load("res://scripts/armoury.gd")
@@ -78,6 +81,11 @@ static func _script_for(id: String) -> GDScript:
 		return load("res://scripts/refined_models.gd")
 	if id.begins_with("medieval/") and armoury().BUILDERS.has(id):
 		return armoury()   # (the weapon rack, the target, the catapult's shot: Nov 29)
+	if id.begins_with("dungeon/wall"):   # (the dungeon's walls: Dec 1, with a switch of their own)
+		if _masonry == null:
+			_masonry = load("res://scripts/refined_masonry.gd")
+		if _masonry.live and _masonry.BUILDERS.has(id):
+			return _masonry
 	if id.begins_with("dungeon/"):
 		# (the dungeon's props and furnishings, rebuilt Nov 28: refined_dungeon.gd, with its own switch too)
 		return dungeon() if dungeon().live and dungeon().BUILDERS.has(id) else null
