@@ -845,6 +845,11 @@ func _run() -> void:
 	check(s28_den.get_node_or_null("Chimney") != null and s28_den.get_node_or_null("FireL") != null and n29_pillars == 4
 			and 11 in n29_modes and 12 in n29_modes and not (13 in n29_modes),
 			"the den's chimney smokes (black, Ted, Dec 1); its four pillars stand (%d), one a broken stump, in their own stone; gums are flesh; no drips of blood anywhere" % n29_pillars)
+	var d1_paint := false
+	for d1_i in (s28_den.get_node("Decals") as MeshInstance3D).mesh.get_surface_count():
+		if (s28_den.get_node("Decals") as MeshInstance3D).mesh.surface_get_material(d1_i) == load("res://scripts/den_graffiti.gd").material():
+			d1_paint = true
+	check(d1_paint and 14 in n29_modes, "...graffiti on its outer walls, and the altar's candles burn (flames that move)")
 	s28_den.free()
 	var n29_chapel: Node3D = HollowBuildings.make("chapel", 0)
 	var n29_bell: Node3D = n29_chapel.get_node("Bell")

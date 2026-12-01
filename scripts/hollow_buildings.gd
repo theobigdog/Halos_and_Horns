@@ -125,8 +125,9 @@ float seg2(vec2 p, vec2 a, vec2 b) {
 // One of six holy runes, drawn in a cell (p.x about -0.3..0.3, p.y -0.45..0.45): how far p is from its strokes.
 float holy_rune(vec2 p, float id) {
 	float d = 9.0;
-	if (id < 0.5) {            // a figure with its arms raised
-		d = min(seg2(p, vec2(0.0, -0.45), vec2(0.0, 0.45)), min(seg2(p, vec2(0.0, 0.08), vec2(-0.27, 0.42)), seg2(p, vec2(0.0, 0.08), vec2(0.27, 0.42))));
+	if (id < 0.5) {            // a figure in a robe with its arms raised (it needs its head and robe: a bare stave with two arms is a real rune with ugly owners)
+		d = min(abs(length(p - vec2(0.0, 0.3)) - 0.11), min(seg2(p, vec2(0.0, 0.1), vec2(-0.29, 0.36)), seg2(p, vec2(0.0, 0.1), vec2(0.29, 0.36))));
+		d = min(d, min(seg2(p, vec2(0.0, 0.14), vec2(-0.17, -0.45)), min(seg2(p, vec2(0.0, 0.14), vec2(0.17, -0.45)), seg2(p, vec2(-0.17, -0.45), vec2(0.17, -0.45)))));
 	} else if (id < 1.5) {     // a halo on a staff
 		d = min(abs(length(p - vec2(0.0, 0.22)) - 0.2), min(seg2(p, vec2(0.0, 0.02), vec2(0.0, -0.45)), seg2(p, vec2(-0.2, -0.2), vec2(0.2, -0.2))));
 	} else if (id < 2.5) {     // a lantern: a diamond on a stem, a spark in it

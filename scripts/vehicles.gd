@@ -1202,9 +1202,11 @@ static func _pickup_meshes() -> Array:
 	var fzb := z_ws - kf * (yb - belt) - 0.2
 	var fzt := z_ws - kf * (yt - belt) - 0.2
 	var rzb := z_cb + 0.17
-	var zb := (fzb + rzb) * 0.5 + 0.1   # the pillar between the doors
 	var seam := paint.darkened(0.5)
 	var d_f := ax_f - arch - 0.07
+	# the pillar between the doors (Ted, Dec 1: the back door and seat looked "significantly bigger than the front
+	# seat and front door. Can we reverse that ratio": the front door was 0.74 m to the back's 1.22)
+	var zb := lerpf(d_f, z_cb + 0.06, 0.62)
 	for s: float in [-1.0, 1.0]:
 		var fr := _side(cab, s)
 		_window(b, fr, [[Vector2(zb + 0.035, yb), 0.03], [Vector2(fzb, yb), 0.03], [Vector2(fzt, yt), 0.09], [Vector2(zb + 0.035, yt), 0.03]])

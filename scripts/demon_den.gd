@@ -19,6 +19,7 @@ extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
 const DenSkull = preload("res://scripts/den_skull.gd")
+const DenGraffiti = preload("res://scripts/den_graffiti.gd")
 const DenSkeleton = preload("res://scripts/den_skeleton.gd")
 const DenCrest = preload("res://scripts/den_crest.gd")
 
@@ -588,6 +589,14 @@ float n3(vec3 p) {
 
 void vertex() {
 	lp = VERTEX;
+	if (mode == 14) {
+		// a candle flame leans, shivers and reaches (its tip most: the colour's alpha), each to its own time
+		float ph = COLOR.r * 40.0;
+		float gust = 0.6 + 0.4 * sin(TIME * 2.3 + ph * 1.7);
+		VERTEX.x += COLOR.a * COLOR.a * 0.011 * sin(TIME * 6.1 + ph) * gust;
+		VERTEX.z += COLOR.a * COLOR.a * 0.009 * sin(TIME * 4.7 + ph * 2.1) * gust;
+		VERTEX.y += COLOR.a * (0.007 * sin(TIME * 9.0 + ph * 0.7) + 0.004 * sin(TIME * 3.1 + ph));
+	}
 }
 
 void fragment() {
@@ -786,6 +795,15 @@ void fragment() {
 		rough = 0.78 + 0.15 * crust;
 		spec = 0.25;
 		height = crust * 0.002 - crk * 0.003;
+	} else if (mode == 14) {
+		// a black candle's flame: dark at the wick, gold in the body, red at the tip; it gutters
+		float up = COLOR.a;
+		col = vec3(0.0);
+		emit = mix(vec3(1.0, 0.72, 0.25), vec3(1.0, 0.16, 0.02), smoothstep(0.25, 0.95, up));
+		emit = mix(vec3(0.25, 0.05, 0.12), emit, smoothstep(0.0, 0.12, up));
+		glow = 2.0 + 0.45 * sin(TIME * 8.3 + COLOR.r * 40.0) + 0.25 * sin(TIME * 13.7 + COLOR.r * 90.0);
+		rough = 1.0;
+		spec = 0.0;
 	} else {
 		// soot: the black inside of a firebox
 		col = vec3(0.014, 0.012, 0.012) * (0.6 + 0.8 * g);
@@ -808,7 +826,7 @@ void fragment() {
 	}
 }
 """
-const PART_MODES := {"bone": 0, "horn": 1, "iron": 2, "stone": 3, "obsidian": 4, "coal": 5, "wet": 6, "leather": 7, "wood": 8, "soot": 9, "tooth": 10, "pillar": 11, "gum": 12, "dried": 13}
+const PART_MODES := {"bone": 0, "horn": 1, "iron": 2, "stone": 3, "obsidian": 4, "coal": 5, "wet": 6, "leather": 7, "wood": 8, "soot": 9, "tooth": 10, "pillar": 11, "gum": 12, "dried": 13, "flame": 14}
 
 # Flat pictures laid a few millimetres off a wall or the floor. mode 0: a panel of runes (vertex colour: red =
 # which panel, green * 16 = runes across, blue * 16 = rows, alpha = the share of its height the runes take: the
@@ -1078,6 +1096,8 @@ void fragment() {
 static func part_material(bucket: String, low: bool) -> ShaderMaterial:
 	if bucket.begins_with("crest_"):   # (the front skull's horns bring their own materials: den_crest.gd)
 		return DenCrest.material(bucket, low)
+	if bucket == "decal_paint":
+		return DenGraffiti.material()
 	var key := "part_%s_%d" % [bucket, int(low)]
 	if not _mats.has(key):
 		var sm := ShaderMaterial.new()
@@ -1504,6 +1524,7 @@ static func _dressing(look: int, low: bool) -> Dictionary:
 		_pew(k, pew_xf(pw), pw[2])
 	_pillars(k)
 	_decals(k)
+	DenGraffiti.build(load("res://scripts/demon_den.gd"), k, W * 0.5, D * 0.5)   # (the outside walls: den_graffiti.gd)
 	var mesh := ArrayMesh.new()
 	var flat := ArrayMesh.new()
 	var names: Array = k.keys()
@@ -2009,7 +2030,7 @@ static func _altar(k: Dictionary) -> void:
 	_box(iron, kp + kb.y * 0.25, Vector3(0.15, 0.02, 0.028), IRON_PALE, kb)
 	_sweep(_st(k, "leather"), [kp + kb.y * 0.26, kp + kb.y * 0.31, kp + kb.y * 0.38], [0.016, 0.019, 0.015], 6, Color(0.2, 0.05, 0.04))
 	_blob(iron, kp + kb.y * 0.395, Vector3.ONE * 0.022, IRON_PALE, {"lat": 4, "lon": 6})
-	# a skull, and three black candles (their flames are coals: they flicker)
+	# a skull, and three black candles (Ted, Dec 1: "the flames need a slight animation": PARTS mode 14)
 	var on_altar := Transform3D(Basis(Vector3.UP, 0.7), Vector3(a.x - 0.62, top, a.z - 0.05))
 	DenSkull.skull(k, on_altar.translated_local(Vector3(0, -DenSkull.on_surface(Vector3.DOWN, 0).y, 0)), 1.0, 0)   # (the whole one, jaw and all)
 	var wax := _st(k, "leather")
@@ -2017,7 +2038,13 @@ static func _altar(k: Dictionary) -> void:
 		var cp := Vector3(a.x + float(cd[0]), top, a.z + float(cd[1]))
 		var ch: float = cd[2]
 		_lathe(wax, [[0.05, 0.0], [0.04, 0.012], [0.035, ch], [0.02, ch + 0.004], [0.0, ch - 0.004]], cp, 8, Color(0.07, 0.06, 0.065))
-		_blob(_st(k, "coal"), cp + Vector3(0, ch + 0.03, 0), Vector3(0.011, 0.028, 0.011), Color(1, 0, 0), {"lat": 4, "lon": 6})
+		_sweep(_st(k, "soot"), [cp + Vector3(0, ch - 0.006, 0), cp + Vector3(0, ch + 0.014, 0)], [0.003, 0.0025], 4, IRON)
+		var ph := fposmod(float(cd[0]) * 1.37 + 0.5, 1.0)
+		var fl := []
+		for fy: float in [0.0, 0.012, 0.026, 0.044, 0.062, 0.084]:
+			fl.append(cp + Vector3(0, ch + 0.003 + fy, 0))
+		_sweep(_st(k, "flame"), fl, [0.003, 0.01, 0.0125, 0.0105, 0.006, 0.0005], 8, IRON, {"open": true,
+				"col": func(u: float) -> Color: return Color(ph, 0, 0, u)})
 
 
 # The throne: black glass and iron and bone. A crown of obsidian blades up its back, six great bone claws
