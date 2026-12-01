@@ -58,6 +58,7 @@ static var _armoury_script: GDScript
 
 
 static var _masonry: GDScript
+static var _stonework: GDScript
 
 
 static func armoury() -> GDScript:
@@ -86,7 +87,11 @@ static func _script_for(id: String) -> GDScript:
 			_masonry = load("res://scripts/refined_masonry.gd")
 		if _masonry.live and _masonry.BUILDERS.has(id):
 			return _masonry
-	if id.begins_with("dungeon/"):
+	if id.begins_with("dungeon/"):   # (its floors, stairs, pillars...: refined_stonework.gd)
+		if _stonework == null:
+			_stonework = load("res://scripts/refined_stonework.gd")
+		if _stonework.live and _stonework.BUILDERS.has(id):
+			return _stonework
 		# (the dungeon's props and furnishings, rebuilt Nov 28: refined_dungeon.gd, with its own switch too)
 		return dungeon() if dungeon().live and dungeon().BUILDERS.has(id) else null
 	if id.begins_with("restaurant/"):

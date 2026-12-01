@@ -8,7 +8,7 @@
 #
 #   _walls(k, arms)   wall along each arm out from the middle: [direction, length]
 #   _panel(...)       one side of a stretch of wall with openings cut out of it, and their reveals
-# Not rebuilt yet (still KayKit): floors, stairs, foundations, pillars, barriers, rubble, the doorway T-split.
+# The rest of the dungeon's building pieces are refined_stonework.gd's.
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
@@ -36,6 +36,9 @@ const BUILDERS := {
 	"dungeon/wall_window_open": "_piece", "dungeon/wall_window_open_scaffold": "_piece", "dungeon/wall_window_closed": "_piece",
 	"dungeon/wall_window_closed_scaffold": "_piece", "dungeon/wall_gated": "_piece", "dungeon/wall_scaffold": "_piece",
 	"dungeon/wall_corner_scaffold": "_piece", "dungeon/wall_cracked": "_piece", "dungeon/wall_broken": "_piece",
+	"dungeon/wall_pillar": "_piece", "dungeon/wall_shelves": "_piece", "dungeon/wall_sloped": "_piece", "dungeon/wall_half_endcap_sloped": "_piece",
+	"dungeon/wall_Tsplit_sloped": "_piece", "dungeon/wall_corner_gated": "_piece", "dungeon/wall_open_scaffold": "_piece",
+	"dungeon/wall_doorway_sides": "_piece", "dungeon/wall_doorway_Tsplit": "_piece",
 }
 
 const SHADER := """
@@ -58,9 +61,12 @@ void fragment() {
 	float fine = vn(q * 42.0);
 	float px = max(fwidth(q.x), fwidth(q.y));
 	float height = fine * 0.003;
-	if (COLOR.a > 0.5) {
+	if (COLOR.a > 0.3) {
+		// (the colour's alpha: 1 a wall; 0.75 courses at every height; 0.5 one piece of stone: refined_stonework.gd)
+		bool wallk = COLOR.a > 0.9;
+		bool rows = COLOR.a > 0.6;
 		// courses of cut blocks, some split in two; on the plinth and the coping long single ones
-		bool big = lp.y < 0.385 || lp.y > 2.39;
+		bool big = wallk && (lp.y < 0.385 || lp.y > 2.39);
 		float ch = big ? 10.0 : 0.2525;
 		float yy = big ? 0.5 : (q.y - 0.38) / ch;
 		vec2 p = q + (vec2(vn(q * 3.1), vn(q * 3.1 + 7.0)) - 0.5) * 0.02;
@@ -75,6 +81,7 @@ void fragment() {
 		float s = h21(vec2(i, row) + 19.0);
 		if (!big && s > 0.8) { d = min(d, abs(f.y - 0.5) * ch); id = fract(id + step(0.5, f.y) * 0.37); }
 		else if (!big && s < 0.14) { d = min(d, abs(f.x - 0.45) * w); id = fract(id + step(0.45, f.x) * 0.41); }
+		if (!rows) { d = 1.0; id = 0.2; }
 		float chip = (fine - 0.5) * 0.008 + (vn(q * 13.0) - 0.5) * 0.012;
 		float face = smoothstep(0.004, 0.016 + px, d + chip);
 		vec3 stone = col * (0.74 + 0.42 * id) * (0.84 + 0.24 * n) * (0.92 + 0.14 * fine);
@@ -92,7 +99,7 @@ void fragment() {
 		float moss = smoothstep(0.56, 0.74, vn(q * 3.7 + 5.0) + 0.16 * fine) * (0.6 * low + 0.45 * (1.0 - face) * smoothstep(1.6, 0.4, lp.y));
 		if (ln.y > 0.6) { moss = max(moss, smoothstep(0.52, 0.74, vn(q * 2.9 + 9.0) + 0.14 * fine) * 0.5); }
 		col = mix(col, mix(vec3(0.16, 0.21, 0.09), vec3(0.27, 0.31, 0.13), fine), moss * 0.8);
-		float run = smoothstep(0.62, 0.85, vn(vec2(q.x * 4.0, q.y * 0.4))) * smoothstep(1.2, 2.4, lp.y) * step(lp.y, 2.41);
+		float run = smoothstep(0.62, 0.85, vn(vec2(q.x * 4.0, q.y * 0.4))) * smoothstep(1.2, 2.4, lp.y) * step(lp.y, 2.41) * (wallk ? 1.0 : 0.0);
 		col *= 1.0 - 0.25 * run;                                                       // what has run down from the coping
 	} else {
 		col *= (0.8 + 0.3 * n) * (0.9 + 0.16 * fine);
@@ -115,8 +122,10 @@ static var _mats := {}
 
 static func _mat(m: String) -> Material:
 	match m:
+		"stone": pass
 		"wood": return CP._vmat("wood", 0.8)
 		"iron": return RM._paint(Color.WHITE, 0.5, 0.55)
+		_: return RM.dungeon()._mat(m)   # (what stands on the shelves)
 	if not _mats.has("stone"):
 		var sh := Shader.new()
 		sh.code = SHADER
@@ -138,11 +147,14 @@ static func _piece(root: Node3D, id: String) -> void:
 		_build(k, id.get_slice("/", 1))
 		var out := []
 		for m: String in k:
-			out.append([m, CP._end(k[m], true)])
+			if k[m] is SurfaceTool:
+				var mesh := CP._end(k[m], true)
+				if mesh.get_surface_count() > 0:
+					out.append([m, mesh])
 		return out)
 	for e: Array in made:
 		var mi := RM._put(root, e[1], _mat(e[0]))
-		mi.name = "m_" + str(e[0])
+		mi.name = "m_" + str(e[0]).replace(":", "_")
 
 
 # ---------------------------------------------------------------- walls
@@ -201,6 +213,23 @@ static func _post(st: SurfaceTool) -> void:
 				P.grp(st)
 				CP._quad(st, o * Vector3(-float(p[1]), p[0], p[1]), o * Vector3(float(p[1]), p[0], p[1]), o * Vector3(float(q[1]), q[0], q[1]), o * Vector3(-float(q[1]), q[0], q[1]),
 						STONE if j == 1 else DARK, o * Vector3(0, float(p[1]) - float(q[1]), float(q[0]) - float(p[0])))
+	P.grp(st)
+	CP._quad(st, Vector3(-0.34, 3.0, -0.34), Vector3(0.34, 3.0, -0.34), Vector3(0.34, 3.0, 0.34), Vector3(-0.34, 3.0, 0.34), DARK.lightened(0.05), Vector3.UP)
+
+
+# Just the post's plinth and coping (a barred corner).
+static func _post_bare(st: SurfaceTool) -> void:
+	for part: Array in [FOOT, COPE]:
+		for i in part.size() - 1:
+			var p: Array = part[i]
+			var q: Array = part[i + 1]
+			for s in 4:
+				var o := Basis(Vector3.UP, PI * 0.5 * s)
+				P.grp(st)
+				CP._quad(st, o * Vector3(-float(p[1]), p[0], p[1]), o * Vector3(float(p[1]), p[0], p[1]), o * Vector3(float(q[1]), q[0], q[1]), o * Vector3(-float(q[1]), q[0], q[1]), DARK, o * Vector3(0, float(p[1]) - float(q[1]), float(q[0]) - float(p[0])))
+		var y := LO if part == FOOT else HI
+		P.grp(st)
+		CP._quad(st, Vector3(-HALF, y, -HALF), Vector3(HALF, y, -HALF), Vector3(HALF, y, HALF), Vector3(-HALF, y, HALF), DARK, Vector3.UP if part == FOOT else Vector3.DOWN)
 	P.grp(st)
 	CP._quad(st, Vector3(-0.34, 3.0, -0.34), Vector3(0.34, 3.0, -0.34), Vector3(0.34, 3.0, 0.34), Vector3(-0.34, 3.0, 0.34), DARK.lightened(0.05), Vector3.UP)
 
@@ -356,6 +385,37 @@ static func _opened(k: Dictionary, w: float, y0: float, y1: float, arch: bool, s
 	_dressed(st, w, y0, y1, arch, sill)
 
 
+# A wall that falls away: along d from a to b, its top raking from y0 down to y1 (the plinth runs on to `end`).
+static func _raked(st: SurfaceTool, d: Vector3, a: float, b: float, y0: float, y1: float, end: float) -> void:
+	var n := d.cross(Vector3.UP)
+	for i in FOOT.size() - 1:
+		var p: Array = FOOT[i]
+		var q: Array = FOOT[i + 1]
+		for sg: float in [-1.0, 1.0]:
+			P.grp(st)
+			CP._quad(st, d * a + Vector3.UP * float(p[0]) + n * sg * float(p[1]), d * end + Vector3.UP * float(p[0]) + n * sg * float(p[1]), d * end + Vector3.UP * float(q[0]) + n * sg * float(q[1]), d * a + Vector3.UP * float(q[0]) + n * sg * float(q[1]), DARK, n * sg + Vector3.UP * (float(p[1]) - float(q[1])))
+		P.grp(st)
+		CP._quad(st, d * end + Vector3.UP * float(p[0]) - n * float(p[1]), d * end + Vector3.UP * float(p[0]) + n * float(p[1]), d * end + Vector3.UP * float(q[0]) + n * float(q[1]), d * end + Vector3.UP * float(q[0]) - n * float(q[1]), DARK, d)
+	P.grp(st)
+	CP._quad(st, d * a + Vector3.UP * LO - n * HALF, d * end + Vector3.UP * LO - n * HALF, d * end + Vector3.UP * LO + n * HALF, d * a + Vector3.UP * LO + n * HALF, DARK.lightened(0.05), Vector3.UP)
+	for sg: float in [-1.0, 1.0]:
+		P.grp(st)
+		CP._quad(st, d * a + Vector3.UP * LO + n * sg * HALF, d * b + Vector3.UP * LO + n * sg * HALF, d * b + Vector3.UP * y1 + n * sg * HALF, d * a + Vector3.UP * y0 + n * sg * HALF, STONE, n * sg)
+	P.grp(st)
+	CP._quad(st, d * a + Vector3.UP * y0 - n * HALF, d * a + Vector3.UP * y0 + n * HALF, d * b + Vector3.UP * y1 + n * HALF, d * b + Vector3.UP * y1 - n * HALF, Color(DARK.lightened(0.12), 0.5), Vector3.UP + d * 0.5)
+	if y1 > LO + 0.01:
+		_end_face(st, d, b, d, LO, y1)
+
+
+# An open arched doorway through a straight wall, x0 to x1.
+static func _archway(st: SurfaceTool, x0: float, x1: float, w := 1.5, top := 2.1) -> void:
+	_run(st, -Vector3.RIGHT, w * 0.5, -x0, true)
+	_run(st, Vector3.RIGHT, w * 0.5, x1, true)
+	_run(st, Vector3.RIGHT, -w * 0.5, w * 0.5, true, false)
+	_pierced(st, x0, x1, _outline(w, 0.0, top, true))
+	_dressed(st, w, 0.0, top, true, false)
+
+
 static func _build(k: Dictionary, id: String) -> void:
 	var st := _s(k, "stone")
 	var r := Vector3.RIGHT
@@ -421,6 +481,72 @@ static func _build(k: Dictionary, id: String) -> void:
 			for i in 12:
 				var sx := fposmod(sin(i * 37.1) * 9137.5, 1.0)
 				P.sb(st, Vector3(lerpf(-0.6, 0.8, sx), 0.3, (0.31 if i % 2 == 0 else -0.31)), Vector3.ONE * (0.07 + 0.07 * fposmod(sx * 13.0, 1.0)), 0.015, Color(STONE.darkened(0.1), 0.0), Basis(Vector3(1, 1, 0).normalized(), i * 1.3), 1)
+		"wall_pillar":
+			_run(st, r, -1.5, 1.5)
+			load("res://scripts/refined_stonework.gd")._pillar(st)
+		"wall_sloped":
+			_run(st, r, -1.5, -0.75)
+			_raked(st, r, -0.75, 1.27, 2.27, 0.38, 1.5)
+		"wall_half_endcap_sloped":
+			_run(st, r, -1.5, -0.75)
+			_raked(st, r, -0.75, -0.17, 1.6, 1.02, 0.0)
+		"wall_Tsplit_sloped":
+			_post(st)
+			_run(st, r, 0.0, 1.5)
+			_run(st, -r, 0.0, 1.5)
+			_run(st, z, 0.0, 0.75)
+			_raked(st, z, 0.75, 1.3, 1.6, 1.02, 1.5)
+		"wall_corner_gated":
+			# both arms barred: bars right round the corner, an iron post where they meet, stone at the far ends
+			_post_bare(st)
+			for d: Vector3 in [-r, z]:
+				_run(st, d, 0.0, 1.5, true)
+				var n := d.cross(Vector3.UP)
+				for sg: float in [-1.0, 1.0]:
+					P.grp(st)
+					CP._quad(st, d * 1.2 + Vector3.UP * LO + n * sg * HALF, d * 1.5 + Vector3.UP * LO + n * sg * HALF, d * 1.5 + Vector3.UP * HI + n * sg * HALF, d * 1.2 + Vector3.UP * HI + n * sg * HALF, STONE, n * sg)
+				_end_face(st, d, 1.5, d)
+				_end_face(st, d, 1.2, -d)
+				var iron := _s(k, "iron")
+				for i in 4:
+					P.tube(iron, [d * (0.24 + 0.25 * i) + Vector3.UP * (LO - 0.04), d * (0.24 + 0.25 * i) + Vector3.UP * (HI + 0.04)], 0.021, IRON, 8)
+				for j in 4:
+					P.sb(iron, d * 0.62 + Vector3.UP * lerpf(LO, HI, (j + 1) / 5.0), Vector3(1.26, 0.045, 0.05) if absf(d.x) > 0.5 else Vector3(0.05, 0.045, 1.26), 0.008, IRON.lightened(0.04), Basis(), 1)
+			P.sb(_s(k, "iron"), Vector3(0, (LO + HI) * 0.5, 0), Vector3(0.075, HI - LO + 0.06, 0.075), 0.01, IRON, Basis(), 1)
+		"wall_open":   # (an opening left in a wall, framed in timber: only its coping and the frame)
+			_run(st, r, -1.5, 1.5, true, false)
+			var wood := _s(k, "wood")
+			for sx: float in [-1.0, 1.0]:
+				P.sb(wood, Vector3(sx * 1.4, 1.18, 0), Vector3(0.2, 2.36, 0.44), 0.014, OAK.lightened(0.04), Basis(), 1)
+				P.sb(wood, Vector3(sx * 1.1, 1.98, 0), Vector3(0.12, 0.84, 0.2), 0.01, OAK.darkened(0.12), Basis(Vector3.BACK, sx * 0.76), 1)
+			P.sb(wood, Vector3(0, 2.3, 0), Vector3(2.98, 0.22, 0.46), 0.014, OAK, Basis(), 1)
+			return
+		"wall_doorway_sides":
+			_archway(st, -1.5, 1.5)
+			for sx: float in [-1.0, 1.0]:
+				P.into(st, Transform3D(Basis(), Vector3(sx * 1.5, 0, 0)), func(t: SurfaceTool): _run(t, z, -1.5, 1.5))
+		"wall_doorway_Tsplit":
+			_archway(st, -3.0, 3.0)
+			for sx: float in [-1.0, 1.0]:
+				P.into(st, Transform3D(Basis(), Vector3(sx * 1.5, 0, 0)), func(t: SurfaceTool): _run(t, z, 0.0, 1.5))
+		"wall_shelves":
+			_run(st, r, -1.5, 1.5)
+			var rd = RM.dungeon()
+			for y: float in [0.98, 1.72]:
+				rd.g_shelf(k, Transform3D(Basis(), Vector3(0, y - 0.27, HALF + 0.235)), 1.5, 0.46)
+			# a row of books, leaning; a small trunk; bottles
+			var books := _s(k, "paper")
+			for e: Array in [[-0.62, 1.72, 7], [0.2, 0.98, 6]]:
+				for i in int(e[2]):
+					var h := 0.24 + 0.07 * fposmod(i * 0.618, 1.0)
+					var col: Color = [Color(0.45, 0.13, 0.11), Color(0.17, 0.26, 0.36), Color(0.34, 0.26, 0.14), Color(0.2, 0.31, 0.2)][(i * 3 + int(e[0] > 0.0)) % 4]
+					var at := Vector3(float(e[0]) + i * 0.075, float(e[1]) + 0.03 + h * 0.5, HALF + 0.22)
+					var lean := Basis(Vector3.BACK, 0.22 if i == int(e[2]) - 1 else 0.0)
+					P.sb(books, at, Vector3(0.062, h, 0.24), 0.008, col, lean, 1)
+					P.hbox(books, at + lean * Vector3(0, 0.004, -0.025), Vector3(0.046, h, 0.2), Color(0.84, 0.79, 0.66), lean)
+			rd.g_bottle(k, Transform3D(Basis(), Vector3(0.2, 1.75, HALF + 0.24)), "B", "green")
+			rd.g_bottle(k, Transform3D(Basis(), Vector3(0.48, 1.75, HALF + 0.22)), "A", "brown")
+			rd.g_trunk(k, Transform3D(Basis(), Vector3(-0.38, 1.01, HALF + 0.24)), 0.52, 0.34, 0.34)
 	if id.ends_with("_scaffold"):
 		if base == "wall_corner":
 			_scaffold(k, -1.5, 0.2)

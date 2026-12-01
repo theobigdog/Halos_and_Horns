@@ -64,8 +64,8 @@ func _run() -> void:
 	dungeon.live = false
 	check(not Refined.has("dungeon/barrel_large"), "one switch takes the game back to the KayKit dungeon props")
 	dungeon.live = true
-	check(Refined.has("dungeon/barrel_large") and Refined.has("dungeon/wall") and not Refined.has("dungeon/floor_tile_small"),
-			"the dungeon's props are the rebuilt ones, and its walls; its floors and stairs are still the KayKit ones (switch %s in the game)" % ("on" if was_live else "off"))
+	check(Refined.has("dungeon/barrel_large") and Refined.has("dungeon/wall") and Refined.has("dungeon/floor_tile_small") and Models.ids().all(func(id): return not id.begins_with("dungeon/") or Refined.has(id)),
+			"every piece of the dungeon is the rebuilt one: props, walls, floors and stairs (switch %s in the game)" % ("on" if was_live else "off"))
 	var ids: Array = dungeon.BUILDERS.keys()
 	check(ids.size() == 93 and ids.all(func(id): return Models.has(id)), "93 dungeon pieces have builders, every one a piece in the catalog (%d)" % ids.size())
 	var wrong_size := []

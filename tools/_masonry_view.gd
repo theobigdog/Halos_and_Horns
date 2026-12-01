@@ -15,9 +15,13 @@ func _go() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	var M = load("res://scripts/refined_masonry.gd")
 	var Models = load("res://scripts/models.gd")
+	if args.has("stonework"):
+		M = load("res://scripts/refined_stonework.gd")
 	var ids: Array = M.BUILDERS.keys()
 	if args.has("only"):
 		ids = Array(str(args["only"]).split(",")).map(func(n): return "dungeon/" + n)
+	elif args.has("from"):
+		ids = ids.slice(int(args["from"]), int(args["from"]) + 24)
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1920, 1200)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS

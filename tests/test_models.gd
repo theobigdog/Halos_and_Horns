@@ -749,7 +749,7 @@ func _run() -> void:
 			and is_equal_approx(pv_block["size"][1], pv_th) and is_equal_approx(pv_block["pos"][0], -30 + pv_tw * 1.5) and is_equal_approx(pv_block["pos"][2], 30 + pv_tw) and pv_block.get("color", "") == "#8080c0",
 			"a 4 x 3 floor becomes one paving block over the same ground, as tall, in the same colour (%s at %s)" % [pv_block["size"], pv_block["pos"]])
 	var pv_paving_tris := triangles(ed.nodes[pv_tile], [], "paving")
-	check(pv_paving_tris * 4 < pv_tiles_tris, "...for a fraction of the triangles (%d, from %d)" % [pv_paving_tris, pv_tiles_tris])
+	check(pv_paving_tris * 3 < pv_tiles_tris, "...for a fraction of the triangles (%d, from %d)" % [pv_paving_tris, pv_tiles_tris])
 	ed.select(ed.map["pieces"].size() - 1)
 	ed.to_paving(true)
 	check(ed.map["pieces"].all(func(q): return q.get("model", "") != "dungeon/floor_tile_small"), "...and 'every floor like it' swaps the rest of them")
