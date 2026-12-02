@@ -12,7 +12,8 @@ extends RefCounted
 
 const Flora = preload("res://scripts/flora.gd")
 
-const TYPES := {
+# What grows in the ground: scenery (plants.gd), never a disguise (Ted, Dec 2). [label, radius, height] as before.
+const GROWING := {
 	"evil_grass": {"shape": "cylinder", "radius": 0.2, "height": 0.34, "label": "Cinder grass", "hp": 35, "speed": 7.5, "mass": 0.3, "cat": "Village & nature"},
 	"evil_fingers": {"shape": "cylinder", "radius": 0.22, "height": 0.36, "label": "Grave fingers", "hp": 40, "speed": 7.5, "mass": 0.4, "cat": "Village & nature"},
 	"evil_weed": {"shape": "cylinder", "radius": 0.32, "height": 0.24, "label": "Barbed creeper", "hp": 40, "speed": 7.2, "mass": 0.4, "cat": "Village & nature"},
@@ -21,9 +22,16 @@ const TYPES := {
 	"evil_rose": {"shape": "cylinder", "radius": 0.28, "height": 0.58, "label": "Blood roses", "hp": 45, "speed": 7.2, "mass": 0.5, "cat": "Village & nature"},
 	"evil_snapper": {"shape": "cylinder", "radius": 0.32, "height": 0.62, "label": "Gnashers", "hp": 60, "speed": 6.8, "mass": 0.6, "cat": "Village & nature"},
 	"evil_toadstools": {"shape": "cylinder", "radius": 0.3, "height": 0.4, "label": "Brimstone toadstools", "hp": 45, "speed": 7.0, "mass": 0.5, "cat": "Village & nature"},
+	"evil_ooze": {"shape": "cylinder", "radius": 0.28, "height": 0.46, "label": "Oozing inkcaps", "hp": 45, "speed": 7.0, "mass": 0.5, "cat": "Village & nature"},
+	"evil_puffballs": {"shape": "cylinder", "radius": 0.3, "height": 0.34, "label": "Pustule puffballs", "hp": 45, "speed": 7.0, "mass": 0.5, "cat": "Village & nature"},
 	"evil_bush_small": {"shape": "cylinder", "radius": 0.42, "height": 0.56, "label": "Thornbush (small)", "hp": 70, "speed": 6.0, "mass": 0.9, "round": true, "cat": "Village & nature"},
 	"evil_bush_med": {"shape": "cylinder", "radius": 0.64, "height": 0.98, "label": "Bleeding-heart bush", "hp": 105, "speed": 5.2, "mass": 1.5, "round": true, "cat": "Village & nature"},
 	"evil_bush_large": {"shape": "cylinder", "radius": 0.92, "height": 1.45, "label": "Ember bramble (large)", "hp": 140, "speed": 4.7, "mass": 2.2, "round": true, "cat": "Village & nature"},
+}
+# Potted ones are props (Ted, Dec 2: "If we don't have any potted demon plants, let's make one or 2"): demons can be these.
+const TYPES := {
+	"evil_pot_watchers": {"shape": "cylinder", "radius": 0.26, "height": 0.72, "label": "Potted watchers (demon)", "hp": 55, "speed": 6.8, "mass": 0.8, "cat": "Village & nature"},
+	"evil_pot_gnasher": {"shape": "cylinder", "radius": 0.3, "height": 0.86, "label": "Potted gnasher (demon)", "hp": 65, "speed": 6.4, "mass": 1.0, "cat": "Village & nature"},
 }
 const TREES := {"evil_tree_small": "Claw sapling", "evil_tree_med": "Weeping cinder tree", "evil_tree_large": "Hellwood"}
 const SIZES := {"evil_tree_small": Vector3(1.6, 3.0, 1.6), "evil_tree_med": Vector3(6.2, 4.1, 6.4), "evil_tree_large": Vector3(8.0, 8.4, 5.4)}
@@ -54,7 +62,7 @@ static func material(look := 0) -> ShaderMaterial:
 
 
 static func make(type_name: String, root: Node3D) -> bool:
-	if not TYPES.has(type_name):
+	if not TYPES.has(type_name) and not GROWING.has(type_name):
 		return false
 	var me: GDScript = load("res://scripts/evil_flora.gd")
 	var mi := MeshInstance3D.new()
@@ -63,6 +71,21 @@ static func make(type_name: String, root: Node3D) -> bool:
 	mi.material_override = material(0)
 	root.add_child(mi)
 	return true
+
+
+# The mesh of one of these (the ground blocks' hell bed draws them in MultiMeshes).
+static func mesh(type_name: String) -> ArrayMesh:
+	var me: GDScript = load("res://scripts/evil_flora.gd")
+	return Flora.cached(type_name, func(b: Flora.Bag) -> void: me.call("_" + type_name.trim_prefix("evil_"), b, _rng(type_name)))
+
+
+# An old thigh bone, about 30 cm, lying along x (a hell bed's border).
+static func bone_mesh() -> ArrayMesh:
+	return Flora.cached("bone_border", func(b: Flora.Bag) -> void:
+		var r := 0.022
+		b.tube([Vector3(-0.13, r, 0), Vector3(0.0, r * 0.88, 0), Vector3(0.13, r, 0)], [r * 1.1, r * 0.85, r * 1.1], BONE, 6, 14, BONE.darkened(0.12), false, false)
+		for e: float in [-1.0, 1.0]:
+			b.ball(Vector3(e * 0.15, r * 1.05, 0), Vector3(r * 1.3, r * 1.05, r * 1.9), BONE.darkened(0.04), 6, 3, 14))
 
 
 static func _rng(of: String) -> RandomNumberGenerator:
@@ -341,12 +364,7 @@ static func _snapper(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		var s: float = [0.115, 0.085, 0.1, 0.075, 0.08][i]
 		var face := (d + Vector3.UP * 0.25).normalized()
 		var gape: float = [0.62, 0.3, 0.75, 0.45, 0.2][i]
-		_jaws(b, rng, top, face, s, gape)
-		if i == 2:
-			var side := face.cross(Vector3.UP).normalized()
-			b.sway = 0.35
-			var m := top + face * s * 0.75
-			b.tube([m - side * s * 1.1, m - side * s * 0.8, m + side * s * 0.8, m + side * s * 1.1], [s * 0.17, s * 0.085, s * 0.085, s * 0.17], BONE, 7, 14, BONE.darkened(0.1))
+		_jaws(b, rng, top, face, s, gape, i == 2)
 	for i in 11:
 		var a := i * 2.4
 		b.glow = 0.7
@@ -354,7 +372,7 @@ static func _snapper(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		b.leaf(Vector3(cos(a), 0, sin(a)) * 0.03, Vector3(cos(a), rng.randf_range(0.4, 1.0), sin(a)).normalized(), Vector3.UP, rng.randf_range(0.17, 0.27), 0.085, 10, SICK, Color(0.24, 0.08, 0.06), 3, 0.9, 0.35)
 
 
-static func _jaws(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, face: Vector3, s: float, gape: float) -> void:
+static func _jaws(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, face: Vector3, s: float, gape: float, femur := false) -> void:
 	var side := face.cross(Vector3.UP).normalized()
 	for j: float in [1.0, -1.0]:
 		var up := side.cross(face).normalized() * j
@@ -393,7 +411,27 @@ static func _jaws(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, face: V
 				p = (rows[6][int(round((t - 0.43) / 0.14 * 8.0))][0] as Vector3)
 			b.spike(p, (-lip + (p - at).normalized() * 0.25) * s * rng.randf_range(0.2, 0.32), s * 0.04, BONE, -dir * s * 0.05, 5, 14, 2)
 	b.ball(at, Vector3.ONE * s * 0.3, Color(0.22, 0.2, 0.09), 9, 5, 13)
-	b.tube([at + face * s * 0.15, at + face * s * 0.6 + Vector3(0, -s * 0.05, 0), at + face * s * 1.05, at + face * s * 1.3 + Vector3(0, s * 0.12, 0)], [s * 0.1, s * 0.12, s * 0.08, s * 0.015], Color(0.55, 0.05, 0.12), 6, 13)
+	if not femur:
+		b.tube([at + face * s * 0.15, at + face * s * 0.6 + Vector3(0, -s * 0.05, 0), at + face * s * 1.05, at + face * s * 1.3 + Vector3(0, s * 0.12, 0)], [s * 0.1, s * 0.12, s * 0.08, s * 0.015], Color(0.55, 0.05, 0.12), 6, 13)
+		return
+	# (Ted, Dec 2: "maybe the tongue could curve around a more-properly-defined angel's femur?") A thigh bone held
+	# across the mouth: a long shaft, a round head on a neck at one end, two knuckles at the other; the tongue comes
+	# out under it, curls up its far side and over the top, and holds on.
+	var up := side.cross(face).normalized()
+	var m := at + face * s * 0.95 + up * s * 0.05
+	var half := s * 1.25
+	var bone_r := s * 0.085
+	b.tube([m - side * half * 0.8, m - side * half * 0.3, m + side * half * 0.3, m + side * half * 0.8], [bone_r * 1.15, bone_r, bone_r, bone_r * 1.2], BONE, 9, 14, BONE.darkened(0.08))
+	var hip := m - side * half * 0.86
+	b.tube([hip, hip - side * s * 0.12 + up * s * 0.12], [bone_r * 0.95, bone_r * 0.8], BONE, 8, 14)
+	b.ball(hip - side * s * 0.16 + up * s * 0.17, Vector3.ONE * bone_r * 2.0, BONE.lightened(0.04), 10, 6, 14)
+	b.ball(hip + up * s * 0.03, Vector3(bone_r * 1.3, bone_r * 1.2, bone_r * 1.3), BONE.darkened(0.04), 8, 5, 14)   # the knob below the head
+	var knee := m + side * half * 0.86
+	for e: float in [-1.0, 1.0]:
+		b.ball(knee + up * e * bone_r * 0.9 + side * s * 0.05, Vector3(bone_r * 1.6, bone_r * 1.45, bone_r * 1.5), BONE.lightened(0.02), 10, 6, 14)
+	var tongue := [at + face * s * 0.15, at + face * s * 0.6 - up * s * 0.08, m - up * (bone_r + s * 0.05) + face * s * 0.02,
+			m + face * (bone_r + s * 0.06), m + up * (bone_r + s * 0.06) + face * s * 0.01, m + up * (bone_r * 0.6) - face * (bone_r + s * 0.05)]
+	b.tube(tongue, [s * 0.1, s * 0.12, s * 0.09, s * 0.075, s * 0.06, s * 0.025], Color(0.55, 0.05, 0.12), 7, 13)
 
 
 # Brimstone toadstools: caps the colour of a scab, their spots lit from under, gills, some like small skulls.
@@ -424,6 +462,131 @@ static func _toadstools(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		b.ball(Vector3(cos(a), 0, sin(a)) * 0.23 * sqrt((i + 0.5) / 12.0), Vector3(0.04, 0.012, 0.03), Color(0.1, 0.08, 0.06), 6, 2, 6, Color(-1, 0, 0), Basis(Vector3.UP, a), 0.4, 1.0)
 
 
+# Oozing inkcaps (Ted, Dec 2: "1 or two other evil fungus varieties? Maybe one that oozes slime?"): tall shaggy
+# bells melting at the rim into black-green slime, ropes of it dripping, a glowing puddle at their feet.
+static func _ooze(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	var slime := Color(0.3, 0.75, 0.12)
+	var spots := [[Vector3(0.0, 0, 0.0), 0.42, 0.07], [Vector3(0.1, 0, 0.09), 0.32, 0.056], [Vector3(-0.11, 0, 0.06), 0.36, 0.06], [Vector3(0.05, 0, -0.12), 0.26, 0.05], [Vector3(-0.07, 0, -0.1), 0.2, 0.042]]
+	for i in spots.size():
+		var at: Vector3 = spots[i][0]
+		var h: float = spots[i][1]
+		var r: float = spots[i][2]
+		var lean := Vector3(sin(i * 2.3), 0, cos(i * 1.9)) * 0.03
+		b.glow = 0.0
+		b.sway = 0.2
+		b.tube([at, at + Vector3(0, h * 0.5, 0) + lean * 0.5, at + Vector3(0, h * 0.74, 0) + lean], [r * 0.32, r * 0.24, r * 0.2], Color(0.78, 0.76, 0.7), 8, 14, Color(0.6, 0.6, 0.55))
+		var top := at + Vector3(0, h * 0.68, 0) + lean
+		# the bell: a tube from its crown down, flaring and melting black at the rim
+		var bell := []
+		var rad := []
+		for k in 7:
+			var t := k / 6.0
+			bell.append(top + Vector3(0, h * 0.34 * (1.0 - t), 0))
+			rad.append(r * (0.25 + 0.85 * sin(PI * 0.5 * pow(t, 0.7))) * (1.0 + 0.08 * t))
+		b.tube(bell, rad, Color(0.62, 0.6, 0.56), 14, 13, Color(0.06, 0.08, 0.05), false, false)
+		for k in 8:   # shaggy scales
+			var a := TAU * k / 8.0 + i
+			var d := Vector3(cos(a), 0, sin(a))
+			b.leaf(top + Vector3(0, h * 0.2, 0) + d * r * 0.72, (Vector3.DOWN * 0.6 + d * 0.4).normalized(), d, r * 0.5, r * 0.35, 2, Color(0.72, 0.7, 0.64), Color(0.35, 0.33, 0.3), 1)
+		for k in 5:   # slime dripping off the rim, ropes of it
+			var a := TAU * k / 5.0 + i * 0.7
+			var d := Vector3(cos(a), 0, sin(a)) * r * 1.05
+			var len := r * rng.randf_range(1.2, 3.2)
+			b.glow = 0.9
+			b.sway = 0.35
+			b.tube([top + d, top + d * 1.02 - Vector3(0, len * 0.5, 0), top + d - Vector3(0, len, 0)], [r * 0.07, r * 0.05, r * 0.03], slime.darkened(0.3), 5, 13, slime)
+			b.ball(top + d - Vector3(0, len + r * 0.08, 0), Vector3(r * 0.09, r * 0.13, r * 0.09), slime, 6, 4, 13)
+	b.glow = 0.3
+	b.sway = 0.0
+	for k in 4:   # puddles where it drips, not one sheet
+		var a := k * 1.9 + 0.4
+		b.ball(Vector3(cos(a) * 0.08, 0.002, sin(a) * 0.08), Vector3(0.05 + 0.012 * k, 0.006, 0.04 + 0.01 * k), Color(0.06, 0.12, 0.04), 12, 2, 13, Color(0.12, 0.3, 0.06), Basis(Vector3.UP, a), 0.5, 1.0, 0.08)
+
+
+# Pustule puffballs: bloated purple-black globes, cracked open in places over a glowing spore-mass, warty, sagging
+# on the ground, a little one budding off each.
+static func _puffballs(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	var spots := [[Vector3(0.0, 0, 0.0), 0.13], [Vector3(0.15, 0, 0.08), 0.09], [Vector3(-0.13, 0, 0.1), 0.1], [Vector3(0.02, 0, -0.15), 0.08], [Vector3(-0.15, 0, -0.08), 0.06], [Vector3(0.16, 0, -0.1), 0.05]]
+	for i in spots.size():
+		var at: Vector3 = spots[i][0]
+		var r: float = spots[i][1]
+		b.glow = 0.0
+		b.sway = 0.0
+		var bas := Basis(Vector3.UP, i * 1.7)
+		b.ball(at + Vector3(0, r * 0.82, 0), Vector3(r, r * 0.86, r), Color(0.2, 0.08, 0.2), 16, 10, 13, Color(0.32, 0.14, 0.28), bas, 0.0, 1.0, 0.05)
+		for k in 9:   # warts
+			var a := rng.randf() * TAU
+			var y := rng.randf_range(0.1, 0.85)
+			var d := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+			b.ball(at + Vector3(0, r * 0.82, 0) + Vector3(d.x * r, d.y * r * 0.86, d.z * r) * 0.98, Vector3.ONE * r * rng.randf_range(0.06, 0.11), Color(0.36, 0.2, 0.3), 6, 3, 14)
+		# a split in its top, the glow inside, the torn lips curling back
+		b.glow = 1.2
+		var top := at + Vector3(0, r * 1.62, 0)
+		b.ball(top - Vector3(0, r * 0.06, 0), Vector3(r * 0.42, r * 0.12, r * 0.24), Color(0.7, 1.0, 0.2), 10, 3, 15, Color(-1, 0, 0), bas, 0.5, 1.0)
+		b.glow = 0.0
+		for e: float in [-1.0, 1.0]:
+			var side := bas * Vector3(0, 0, e)
+			b.tube([top + side * r * 0.26 - bas.x * r * 0.42, top + side * r * 0.32 + Vector3(0, r * 0.06, 0), top + side * r * 0.26 + bas.x * r * 0.42], [r * 0.04, r * 0.07, r * 0.04], Color(0.28, 0.12, 0.25), 5, 13)
+		b.ball(at + Vector3(r * 0.95, r * 0.22, r * 0.2), Vector3.ONE * r * 0.24, Color(0.24, 0.1, 0.22), 8, 5, 13)
+
+
+# ---------------------------------------------------------------- potted ones (props)
+
+# A cracked clay urn of hell's own earth: char with embers in its cracks, a lip, a foot, soil and ash in it.
+static func _pot(b: Flora.Bag, r: float, h: float) -> void:
+	b.glow = 0.55
+	b.sway = 0.0
+	var pts := []
+	var rad := []
+	var prof := [[0.0, 0.62], [0.06, 0.66], [0.1, 0.6], [0.35, 0.86], [0.7, 1.0], [0.88, 0.92], [0.94, 1.0], [1.0, 1.02]]
+	for p: Array in prof:
+		pts.append(Vector3(0, h * float(p[0]), 0))
+		rad.append(r * float(p[1]))
+	b.tube(pts, rad, Color(0.16, 0.1, 0.09), 18, 11, Color(-1, 0, 0), true, false)
+	b.glow = 0.0
+	b.ball(Vector3(0, h * 0.97, 0), Vector3(r * 0.95, r * 0.08, r * 0.95), Color(0.1, 0.08, 0.07), 16, 3, 6, Color(0.3, 0.27, 0.25), Basis(), 0.5, 1.0, 0.05)
+
+
+static func _pot_watchers(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	_pot(b, 0.2, 0.3)
+	for i in 4:
+		var a := i * 2.4 + 0.6
+		var d := Vector3(cos(a), 0, sin(a))
+		var top := Vector3(0, 0.3, 0) + d * 0.08 * sqrt(i / 4.0 + 0.2) + Vector3(0, rng.randf_range(0.24, 0.38), 0)
+		b.glow = 0.0
+		b.sway = 0.5
+		b.tube([Vector3(0, 0.29, 0) + d * 0.03, Vector3(top.x * 0.4, 0.29 + (top.y - 0.29) * 0.6, top.z * 0.4), top], [0.011, 0.009, 0.01], Color(0.35, 0.1, 0.11), 6, 13, Color(0.5, 0.14, 0.13))
+		var look := (d * rng.randf_range(0.6, 1.2) + Vector3.UP * rng.randf_range(0.3, 0.8)).normalized()
+		var u := look.cross(Vector3.UP).normalized()
+		var w := u.cross(look).normalized()
+		var s := rng.randf_range(0.045, 0.06)
+		_eye(b, top + look * s * 0.4, look, u, w, s, [Color(0.95, 0.55, 0.05), Color(0.75, 0.08, 0.05)][i % 2])
+		b.glow = 0.0
+		for k in 8:
+			var pa := TAU * k / 8.0
+			var pd := u * cos(pa) + w * sin(pa)
+			b.leaf(top + look * s * 0.1 + pd * s * 0.35, (pd + look * 0.35).normalized(), look, s * 1.2, s * 0.85, 3, OXBLOOD.darkened(0.35), OXBLOOD.lightened(0.1), 2, 0.8, 0.2)
+	for i in 7:
+		var a := i * 2.4
+		b.glow = 0.5
+		b.sway = 0.4
+		b.leaf(Vector3(cos(a), 0, sin(a)) * 0.05 + Vector3(0, 0.29, 0), Vector3(cos(a), 0.9, sin(a)).normalized(), Vector3.UP, 0.17, 0.06, 10, SICK, Color(0.2, 0.06, 0.06), 3, 0.9, 0.3)
+
+
+static func _pot_gnasher(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	_pot(b, 0.23, 0.32)
+	b.glow = 0.0
+	b.sway = 0.3
+	var top := Vector3(0.03, 0.74, 0.02)
+	b.tube([Vector3(0, 0.3, 0), Vector3(-0.04, 0.48, 0.0), Vector3(0.05, 0.62, 0.02), top], [0.024, 0.019, 0.017, 0.02], Color(0.2, 0.22, 0.1), 8, 13, Color(0.34, 0.12, 0.1))
+	_jaws(b, rng, top, Vector3(0.2, 0.25, 1.0).normalized(), 0.11, 0.6)
+	for i in 8:
+		var a := i * 2.4
+		b.glow = 0.6
+		b.sway = 0.35
+		b.leaf(Vector3(cos(a), 0, sin(a)) * 0.05 + Vector3(0, 0.3, 0), Vector3(cos(a), 0.6, sin(a)).normalized(), Vector3.UP, rng.randf_range(0.16, 0.22), 0.075, 10, SICK, Color(0.24, 0.08, 0.06), 3, 0.9, 0.35)
+
+
 # ---------------------------------------------------------------- bushes
 
 # A small thornbush: black canes tangled into a ball, all points.
@@ -438,9 +601,9 @@ static func _bush_small(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		_cane(b, rng, pts, 0.011, 0.0025, CANE.lerp(CHAR, rng.randf()), 9, 0.042, 4)
 		for k in 9:
 			var p: Vector3 = pts[2 + k % 5]
-			b.glow = 0.9
+			b.glow = 0.45
 			b.sway = 0.3
-			b.leaf(p, Vector3(rng.randf_range(-1, 1), rng.randf_range(0.0, 1.0), rng.randf_range(-1, 1)).normalized(), Vector3.UP, rng.randf_range(0.08, 0.13), 0.06, 10, OXBLOOD.darkened(0.3), CHAR.lerp(OXBLOOD, rng.randf()), 1)
+			b.leaf(p, Vector3(rng.randf_range(-1, 1), rng.randf_range(0.0, 1.0), rng.randf_range(-1, 1)).normalized(), Vector3.UP, rng.randf_range(0.08, 0.13), 0.06, 10, Color(0.11, 0.08, 0.065), CHAR.lerp(OXBLOOD, 0.35 * rng.randf()).lerp(Color(0.2, 0.15, 0.1), 0.4), 1)
 	b.squeeze(0.88)
 
 
@@ -465,36 +628,50 @@ static func _bush_med(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 					b.sway = 0.4
 					b.leaf(p + dir * 0.04 * m, (s * e + dir * 0.6 + Vector3.UP * rng.randf_range(0.0, 0.6)).normalized(), (Vector3.UP + d * 0.4).normalized(), rng.randf_range(0.13, 0.2), rng.randf_range(0.07, 0.1), 10, Color(0.11, 0.09, 0.06).lerp(OXBLOOD, 0.4 * rng.randf()), Color(0.24, 0.05, 0.06), 1)
 			if out > 0.45 and k >= 4 and k % 2 == i % 2:
-				_heart(b, p - Vector3(0, 0.02, 0), rng.randf_range(0.04, 0.054), a + k)
+				b.sway0 = 0.2 * k / 8.0   # (the cane sways this much here: what hangs from it goes with it)
+				_heart(b, p, rng.randf_range(0.045, 0.058), a + k)
+				b.sway0 = 0.0
 	b.squeeze(0.76)
 
 
-# A heart on a thread: two lobes and a point, a drop under it.
+# A heart hung from the cane on its own short stalk (Ted, Dec 2: they "don't look like they attach to the bush"): a
+# ♥ with full rounded lobes, a deep cleft and a firm point, glossy and veined, a pale shine on each lobe, a little
+# green calyx where the stalk joins, a drop of blood forming at the point.
 static func _heart(b: Flora.Bag, at: Vector3, s: float, yaw: float) -> void:
-	b.sway = 0.4
 	b.glow = 0.0
-	var c := at - Vector3(0, s * 1.5, 0)
-	b.tube([at, c + Vector3(0, s * 0.55, 0)], [0.0022, 0.0016], Color(0.3, 0.06, 0.07), 3, 6)
+	var c := at - Vector3(0, s * 1.55, 0)
+	b.sway = 0.25
+	b.tube([at + Vector3(0, s * 0.15, 0), at - Vector3(0, s * 0.35, 0), c + Vector3(0, s * 0.62, 0)], [0.0045, 0.0035, 0.003], Color(0.2, 0.14, 0.08), 4, 6)
+	for k in 4:   # the calyx cupping the top of the cleft
+		var a := yaw + TAU * k / 4.0
+		b.spike(c + Vector3(0, s * 0.62, 0), Vector3(cos(a) * 0.55, -0.6, sin(a) * 0.4) * s * 0.4, s * 0.09, Color(0.16, 0.2, 0.08), Vector3.ZERO, 3, 6, 2)
 	var u := Vector3(cos(yaw), 0, sin(yaw))
-	b.glow = 0.75
-	var rows := []
 	var w := u.cross(Vector3.UP)
-	for i in 7:
-		var v := i / 6.0                     # 0 the cleft .. 1 the point
+	b.glow = 0.7
+	var rows := []
+	var nv := 10
+	var nu := 16
+	for i in nv + 1:
+		var v := float(i) / nv                     # 0 the cleft .. 1 the point
 		var row := []
-		for j in 11:
-			var a := TAU * j / 10.0
-			var wide := (0.98 * sin(PI * pow(v, 0.62)) * (1.0 - 0.25 * v)) * s
-			var lobe := s * 0.2 * absf(cos(a)) * (1.0 - smoothstep(0.0, 0.35, v))
-			var p := c + u * cos(a) * wide + w * sin(a) * wide * 0.62 + Vector3(0, s * (0.5 - 1.5 * v) + lobe, 0)
-			row.append(b.put(p, (u * cos(a) + w * sin(a) * 1.4 + Vector3.UP * (0.5 - v) * 1.2).normalized(), Color(0.75, 0.05, 0.09), Vector2(26.0 + j / 10.0 * 0.99, v), b.sway))
+		for j in nu + 1:
+			var a := TAU * j / nu
+			var cx := cos(a)
+			# two round lobes on top (the outline dips at the middle), tapering to a point
+			var wide := s * (1.02 * sin(PI * pow(v, 0.58)) * (1.0 - 0.3 * v) + 0.02)
+			var lobe := s * 0.5 * pow(absf(cx), 0.6) * (1.0 - smoothstep(0.0, 0.45, v))
+			var p := c + u * cx * wide + w * sin(a) * wide * 0.58 + Vector3(0, s * (0.55 - 1.6 * v) + lobe, 0)
+			var col := Color(0.8, 0.04, 0.09).lerp(Color(0.45, 0.0, 0.05), smoothstep(0.5, 1.0, v))
+			if v < 0.4 and absf(cx) > 0.55 and sin(a) > 0.3:
+				col = col.lerp(Color(1.0, 0.45, 0.45), 0.35 * (1.0 - v / 0.4))   # (a shine on each lobe)
+			row.append(b.put(p, (u * cx + w * sin(a) * 1.5 + Vector3.UP * (0.55 - v) * 1.3).normalized(), col, Vector2(26.0 + j / float(nu) * 0.99, v), b.sway))
 		rows.append(row)
-	for i in 6:
-		for j in 10:
+	for i in nv:
+		for j in nu:
 			b.tri(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1])
 			b.tri(rows[i][j], rows[i + 1][j + 1], rows[i + 1][j])
 	b.glow = 0.3
-	b.ball(c - Vector3(0, s * 1.32, 0), Vector3(s * 0.13, s * 0.24, s * 0.13), Color(0.6, 0.0, 0.03), 6, 4, 13)
+	b.ball(c - Vector3(0, s * 1.08, 0), Vector3(s * 0.11, s * 0.2, s * 0.11), Color(0.6, 0.0, 0.03), 6, 4, 13)
 
 
 # A large ember bramble: great hooped canes that arch to the ground and root again, coals for berries in bunches, a
@@ -517,12 +694,11 @@ static func _bush_large(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 				b.sway = 0.35
 				var e := 1.0 if m % 2 == 0 else -1.0
 				b.leaf(p.lerp(pts[k - 1], m / 5.0), (s * e + dir * 0.5 + Vector3.UP * rng.randf_range(-0.1, 0.7)).normalized(), Vector3.UP, rng.randf_range(0.13, 0.21), rng.randf_range(0.075, 0.11), 10, Color(0.12, 0.07, 0.05).lerp(OXBLOOD, 0.6 * rng.randf()), Color(0.26, 0.07, 0.04), 1)
-			if (k + i) % 4 == 0:
-				for m in 5:
-					b.glow = 1.0
+			if (k + i) % 9 == 0:
+				for m in 3:
 					b.sway = 0.35
-					var o := Vector3(cos(m * 2.4), -0.5 - 0.22 * m, sin(m * 2.4)) * 0.028
-					b.ball(p + o, Vector3.ONE * rng.randf_range(0.014, 0.02), EMBER.lerp(Color(0.85, 0.06, 0.02), rng.randf()), 5, 2, 15)
+					var o := Vector3(cos(m * 2.4), -0.6 - 0.3 * m, sin(m * 2.4)) * 0.03
+					_coal_berry(b, rng, p + o, rng.randf_range(0.017, 0.024))
 	b.squeeze(0.72)
 	# the skull, low on one side, a cane through its eye
 	b.glow = 0.0
@@ -542,11 +718,32 @@ static func _bush_large(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 	_cane(b, rng, [c + bas * Vector3(0.0, 0.14, -0.12), c + bas * Vector3(0.03, 0.06, 0.02), c + bas * Vector3(0.042, -0.02, 0.14), c + bas * Vector3(0.1, -0.2, 0.2), c + bas * Vector3(0.12, -0.4, 0.16)], 0.015, 0.008, CANE, 7, 0.04)
 
 
+# An ember berry (Ted, Dec 2: "a little more fine detail"): a bramble's cluster of little drupes, each a coal with a
+# dark crust cracked over its glow, a black calyx on top, a hair-thin stalk up to the cane.
+static func _coal_berry(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, r: float) -> void:
+	b.glow = 0.0
+	b.tube([at + Vector3(0, r * 2.6, 0), at + Vector3(0, r * 0.9, 0)], [r * 0.09, r * 0.12], Color(0.12, 0.08, 0.06), 3, 6)
+	for k in 3:
+		var a := TAU * k / 3.0
+		b.spike(at + Vector3(0, r * 0.85, 0), Vector3(cos(a), 0.25, sin(a)) * r * 0.65, r * 0.12, Color(0.1, 0.07, 0.05), Vector3(0, -r * 0.25, 0), 3, 6, 1)
+	var n := 6
+	for k in n:
+		var t := (k + 0.5) / n
+		var y := 1.0 - 2.0 * t
+		var rr := sqrt(maxf(0.0, 1.0 - y * y))
+		var a := k * 2.39996
+		var d := Vector3(cos(a) * rr, y * 1.15, sin(a) * rr)
+		b.glow = rng.randf_range(0.6, 1.15)
+		b.ball(at + d * r * 0.68, Vector3.ONE * r * 0.5, EMBER.lerp(Color(0.9, 0.08, 0.02), rng.randf() * 0.7), 4, 3, 11)
+	b.glow = 0.0
+
+
 # ---------------------------------------------------------------- trees
 
 # A gnarled trunk or limb: a tube whose section is ridged and twists as it climbs. rad(a, t) multiplies the radius.
-static func _gnarl(b: Flora.Bag, pts: Array, radii: Array, sides: int, ridges: int, deep: float, twist: float, col: Color) -> void:
+static func _gnarl(b: Flora.Bag, pts: Array, radii: Array, sides: int, ridges: int, deep: float, twist: float, col: Color, fade := 1.0) -> void:
 	var m := pts.size()
+	var g0 := b.glow
 	var rows := []
 	var side := Vector3.RIGHT
 	var gone := 0.0
@@ -558,6 +755,7 @@ static func _gnarl(b: Flora.Bag, pts: Array, radii: Array, sides: int, ridges: i
 			gone += (pts[i] as Vector3).distance_to(pts[i - 1])
 		var row := []
 		var t := float(i) / (m - 1)
+		b.glow = g0 * lerpf(1.0, fade, t)   # (Ted, Dec 2: the lines thinner and fewer out toward the tips)
 		for j in sides + 1:
 			var a := TAU * j / sides
 			var f := 1.0 + deep * sin(a * ridges + twist * t) + deep * 0.5 * sin(a * (ridges - 2) - twist * 0.6 * t + 1.0)
@@ -570,6 +768,7 @@ static func _gnarl(b: Flora.Bag, pts: Array, radii: Array, sides: int, ridges: i
 		for j in sides:
 			b.tri(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1])
 			b.tri(rows[i][j], rows[i + 1][j + 1], rows[i + 1][j])
+	b.glow = g0
 
 
 # Roots gripping the ground round a trunk r thick.
@@ -589,9 +788,9 @@ static func _limb(b: Flora.Bag, rng: RandomNumberGenerator, a: Vector3, dir: Vec
 	var radii := []
 	for i in n + 1:
 		radii.append(lerpf(r, r * 0.42, float(i) / n))
-	b.glow = 1.0 if depth >= 2 else 0.55
+	b.glow = [0.3, 0.5, 0.8, 1.0][clampi(depth, 0, 3)]
 	b.sway = 0.0
-	_gnarl(b, pts, radii, [5, 6, 9, 11][clampi(depth, 0, 3)], 3, 0.11, 4.0, CHAR.lightened(0.04))
+	_gnarl(b, pts, radii, [5, 6, 9, 11][clampi(depth, 0, 3)], 3, 0.11, 4.0, CHAR.lightened(0.04), 0.55)
 	b.glow = 0.0
 	if depth <= 1:
 		for i in 3:
@@ -619,7 +818,7 @@ static func _limb(b: Flora.Bag, rng: RandomNumberGenerator, a: Vector3, dir: Vec
 
 # The claw sapling: a thin burnt trunk wound like rope that opens into a hand, its fingers closing on a live coal.
 static func _tree_small(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
-	b.glow = 0.0
+	b.glow = 0.75   # (Ted, Dec 2: its roots had no ember lines)
 	_roots(b, rng, 6, 0.13, 0.42, CHAR)
 	var trunk := [Vector3(0, -0.04, 0), Vector3(0.02, 0.2, 0), Vector3(0.07, 0.6, 0.03), Vector3(-0.01, 1.05, 0.08), Vector3(-0.06, 1.45, 0.0), Vector3(0.0, 1.78, -0.02), Vector3(0.02, 1.95, 0.0)]
 	b.glow = 1.0

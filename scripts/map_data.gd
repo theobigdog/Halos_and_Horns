@@ -274,6 +274,13 @@ static func clean(raw: Dictionary) -> Dictionary:
 		if typeof(p) != TYPE_DICTIONARY or not p.get("type") in TYPES:
 			continue
 		var t: String = p["type"]
+		if t == "prop" and typeof(p.get("prop")) == TYPE_STRING and p["prop"] in HollowBuildings.PLANTS:
+			p = p.duplicate()   # (a plant that was a prop: scenery now, Ted, Dec 2)
+			p["type"] = "building"
+			p["kind"] = p["prop"]
+			if typeof(p.get("scale")) in [TYPE_FLOAT, TYPE_INT] and not p.has("size"):
+				p["size"] = [float(p["scale"]), float(p["scale"]), float(p["scale"])]
+			t = "building"
 		if t == "prop" and typeof(p.get("prop")) == TYPE_STRING and not PropLib.TYPES.has(p["prop"]) and Models.has(p["prop"]):
 			p = p.duplicate()   # (a prop that became a structure, like the fire hydrant and dumpster: Nov 25)
 			p["type"] = "model"
@@ -304,7 +311,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				continue
 			c["kind"] = p["kind"]
 			if HollowBuildings.scalable(p["kind"]) and p.has("size"):
-				var bsc := _vec(p.get("size"), 0.25, 4.0, Vector3.ONE)
+				var bsc := _vec(p.get("size"), 0.1, 10.0, Vector3.ONE)
 				if not bsc.is_equal_approx(Vector3.ONE):
 					c["size"] = _arr(bsc)   # resized (a scale on each axis)
 			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons)
@@ -394,6 +401,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var st := int(_num(p.get("state"), 0.0, float(PropLib.PropAnims.state_count(c["prop"]) - 1), 0.0))
 			if st > 0:
 				c["state"] = st   # how an animated prop starts the round (lit, open...)
+			if typeof(p.get("hp")) in [TYPE_INT, TYPE_FLOAT] and int(p["hp"]) > 0:
+				c["hp"] = clampi(int(p["hp"]), PropLib.HP_MIN, PropLib.HP_MAX)   # health set by hand (Ted, Dec 2)
 			if typeof(p.get("fixed")) == TYPE_BOOL and p["fixed"]:
 				c["fixed"] = true        # nothing shoves it (Ted, Nov 27)
 			if typeof(p.get("no_possess")) == TYPE_BOOL and p["no_possess"]:

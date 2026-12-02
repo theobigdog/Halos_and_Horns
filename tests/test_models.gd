@@ -348,6 +348,29 @@ func _run() -> void:
 	main.set_outfits({})
 	main._save_settings()
 
+	# Ted, Dec 2: what grows in the ground is scenery, never a disguise; potted plants stay props; a coloured traffic
+	# light keeps its lamps lit; a prop's health can be set by hand
+	var dec2 := MapData.clean({"pieces": [{"type": "prop", "prop": "evil_rose", "pos": [1, 0, 1], "scale": 1.5}, {"type": "prop", "prop": "fern", "pos": [2, 0, 2]},
+			{"type": "prop", "prop": "crate", "pos": [3, 0, 3], "scale": 3.0, "hp": 333}]})
+	var dec2_p: Array = dec2["pieces"]
+	check(dec2_p[0]["type"] == "building" and dec2_p[0]["kind"] == "evil_rose" and dec2_p[1]["type"] == "building" and not PropLib.TYPES.has("evil_rose")
+			and not PropLib.TYPES.has("fern") and PropLib.TYPES.has("evil_pot_watchers") and PropLib.TYPES.has("evil_pot_gnasher")
+			and not Models.entry("city/bush").get("kind", "") == "prop" and Models.entry("halloween/pumpkin_orange").get("kind", "") == "prop",
+			"plants in the ground are scenery (old maps' plant props load as it); potted ones and pumpkins stay props")
+	check(dec2_p[2]["scale"] == 3.0 and dec2_p[2]["hp"] == 333 and int(PropLib.TYPES[PropLib.scaled("crate", 3.0, 333)]["hp"]) == 333
+			and int(PropLib.TYPES[PropLib.scaled("crate", 3.0)]["hp"]) > int(PropLib.TYPES["crate"]["hp"]),
+			"props size from a quarter to four times, and keep a health set by hand")
+	var dec2_tl: Node3D = Models.make_structure("city/trafficlight_C")
+	main.world_root.add_child(dec2_tl)
+	await frames(1)
+	Models.tint(dec2_tl, Color(0.22, 0.1, 0.1))
+	var dec2_lamps := 0
+	for mi in dec2_tl.find_children("*", "MeshInstance3D", true, false):
+		if (mi as Node).get_parent().get_script() == preload("res://scripts/traffic_signal.gd") and (mi as GeometryInstance3D).material_overlay == null:
+			dec2_lamps += 1
+	check(dec2_lamps >= 3, "a coloured traffic light's lamps aren't painted over (%d clear)" % dec2_lamps)
+	dec2_tl.free()
+
 	# ---- Stepping up: low ledges and stairs, yes; props, no ----
 	var walk_into := func(start: Vector3, frames_n: int) -> float:
 		player.global_position = start
@@ -979,8 +1002,8 @@ func _run() -> void:
 	ed.delete_selected()
 	ed.select(-1)
 	# the fresh grave: the last ground kind (a map stores a kind as its place in the list), heaped, facing up
-	check(PvGround.KINDS.keys()[PvGround.KINDS.size() - 1] == "grave_mound" and PvGround.KINDS.keys().find("parking_double") == PvGround.KINDS.size() - 2,
-			"the fresh grave is the newest ground kind, added at the end of the list")
+	check(PvGround.KINDS.keys().find("parking_double") + 1 == PvGround.KINDS.keys().find("grave_mound") and PvGround.KINDS.keys().find("grave_mound") + 1 == PvGround.KINDS.keys().find("hell_cinders") and PvGround.KINDS.keys()[PvGround.KINDS.size() - 1] == "hell_bed",
+			"new ground kinds are added at the end of the list (the fresh grave, then hell's)")
 	var n42_grave: Node3D = PvGround.make("grave_mound", Vector3(1.0, 0.3, 2.1))
 	var n42_gm: ArrayMesh = (n42_grave.find_child("Block", true, false) as MeshInstance3D).mesh
 	var n42_ga: Array = n42_gm.surface_get_arrays(0)

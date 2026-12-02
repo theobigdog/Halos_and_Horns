@@ -48,7 +48,13 @@ const KINDS := {
 	# (Sara, Nov 28: "a rectangular mound of disturbed dirt that could be used in a graveyard to indicate that
 	# someone was recently buried in that plot")
 	"grave_mound": "Fresh grave (mound of dirt)",
+	# (Ted, Dec 2: "can you also make the hell-equivalent of flower-beds? - maybe a few other options like this")
+	"hell_cinders": "Hell: cinders and ash",
+	"hell_lava": "Hell: lava cracks",
+	"hell_brimstone": "Hell: brimstone",
+	"hell_bed": "Hell garden bed",
 }
+const HELL := ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed"]
 const STREET_KINDS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy",
 		"cobbles", "pavers", "sidewalk", "parking_double"]   # (Street/Road too)
 const PAVINGS := ["paving", "crazy", "cobbles", "pavers"]
@@ -62,7 +68,8 @@ const EDGE_COLORS := {"edge_rocks": Color(0.56, 0.54, 0.5), "edge_fence": Color(
 		"edge_hedge": Color(0.2, 0.42, 0.16)}
 const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flowerbed": 4, "sand": 5, "parking": 6,
 		"parking_spot": 7, "parking_accessible": 8, "asphalt": 9, "concrete": 10, "paving": 11, "crazy": 12, "cobbles": 13,
-		"pavers": 14, "sidewalk": 15, "parking_double": 16, "grave_mound": 17}
+		"pavers": 14, "sidewalk": 15, "parking_double": 16, "grave_mound": 17,
+		"hell_cinders": 18, "hell_lava": 19, "hell_brimstone": 20, "hell_bed": 21}
 const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls (Ted's wife, Nov 27)
 # Default sizes for new pieces of these kinds
 const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.2), "parking_spot": Vector3(STALL_W, 0.1, 5.2),
@@ -72,7 +79,7 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 		"edge_rocks": Vector3(2, 0.14, 0.2), "edge_fence": Vector3(2, 0.3, 0.1), "edge_logs": Vector3(2, 0.22, 0.1),
 		"edge_ceramic": Vector3(2, 0.2, 0.1), "edge_brick": Vector3(2, 0.12, 0.12), "edge_stone": Vector3(2, 0.14, 0.15),
 		"edge_hedge": Vector3(2, 0.38, 0.32), "parking_double": Vector3(10.4, 0.1, STALL_W * 5 + END_MARGIN * 2),
-		"grave_mound": Vector3(1.0, 0.3, 2.1)}
+		"grave_mound": Vector3(1.0, 0.3, 2.1), "hell_bed": Vector3(3, 0.3, 2)}
 
 
 # What Creative calls it: "Grass block", but "Sidewalk (concrete slabs)" and "Edging: rocks" as they are.
@@ -475,6 +482,69 @@ void sidewalk_top(out vec3 c, out float h) {
 	h = -groove * 0.004 + (broom - 0.5) * 0.0012 * margin + smoothstep(0.0, 0.03, d) * 0.002;
 }
 
+// ---- hell (Ted, Dec 2) ----
+// cinders and ash: grey-black ash drifted over clinker, the odd coal still alight (hell_glow says where)
+void cinder_top(vec2 p, out vec3 c, out float h) {
+	float a = fbm(p * 1.3);
+	vec3 k = cells(p * 6.0);
+	float lump = smoothstep(0.32, 0.12, k.x) * step(0.45, k.z);
+	c = mix(lin(vec3(0.2, 0.19, 0.19)), lin(vec3(0.38, 0.36, 0.35)), a);
+	c = mix(c, lin(vec3(0.08, 0.07, 0.07)) * (0.7 + 0.6 * k.z), lump);
+	c *= 0.88 + 0.2 * n2(p * 30.0);
+	h = lump * 0.012 + a * 0.008 + n2(p * 25.0) * 0.002;
+}
+// lava cracks: plates of black basalt, molten rock showing in the seams between them
+void lava_top(vec2 p, out vec3 c, out float h) {
+	vec3 k = cells(p * 1.4 + vec2(fbm(p * 0.8), fbm(p * 0.8 + 3.0)) * 0.4);
+	float d = k.y / 1.4;
+	float seam = 1.0 - smoothstep(0.015, 0.06, d);
+	c = lin(vec3(0.11, 0.1, 0.1)) * (0.75 + 0.5 * fract(k.z * 5.3)) * (0.85 + 0.25 * n2(p * 18.0));
+	c = mix(c, lin(vec3(0.16, 0.07, 0.04)), smoothstep(0.12, 0.02, d) * 0.7);   // scorched near the heat
+	c = mix(c, lin(vec3(0.35, 0.08, 0.02)), seam);
+	h = smoothstep(0.0, 0.08, d) * 0.02 + n2(p * 9.0) * 0.004;
+}
+// brimstone: crusts of yellow sulfur over grey grit, a few crystals, stains of orange round the vents
+void brimstone_top(vec2 p, out vec3 c, out float h) {
+	float crust = smoothstep(0.5, 0.54, fbm(p * 1.7) + 0.12 * (n2(p * 14.0) - 0.5) + 0.06 * (n2(p * 41.0) - 0.5));
+	vec3 k = cells(p * 9.0);
+	crust *= 0.8 + 0.2 * smoothstep(0.0, 0.2, k.y);   // (crusts break into little plates)
+	c = mix(lin(vec3(0.36, 0.35, 0.33)) * (0.85 + 0.3 * h2(floor(p * 90.0))), lin(vec3(0.85, 0.72, 0.16)) * (0.8 + 0.3 * k.z), crust);
+	c = mix(c, lin(vec3(0.72, 0.36, 0.08)), smoothstep(0.62, 0.72, fbm(p * 0.9 + 7.0)) * 0.6);
+	c = mix(c, lin(vec3(0.98, 0.9, 0.4)), crust * smoothstep(0.15, 0.04, k.x) * step(0.6, k.z));
+	h = crust * 0.01 + crust * smoothstep(0.15, 0.0, k.x) * 0.008 + n2(p * 30.0) * 0.002;
+}
+// a hell garden bed: black loam, ash dusted over it, a few coals
+void hellbed_top(vec2 p, out vec3 c, out float h) {
+	float a = fbm(p * 2.2);
+	c = mix(lin(vec3(0.07, 0.05, 0.05)), lin(vec3(0.16, 0.09, 0.07)), a);
+	c = mix(c, lin(vec3(0.32, 0.3, 0.3)), smoothstep(0.6, 0.75, fbm(p * 4.0 + 5.0)) * 0.6);
+	vec3 k = cells(p * 14.0);
+	float clod = smoothstep(0.35, 0.1, k.x);
+	c *= 0.85 + 0.25 * clod * k.z;
+	h = clod * 0.006 + a * 0.006;
+}
+// where it glows (emission), for the hell kinds: coals in the ash, the lava's seams, a vent's heat
+vec3 hell_glow(vec2 p) {
+	float beat = 0.8 + 0.2 * sin(TIME * 1.3 + p.x * 0.7 + p.y * 0.5);
+	if (kind == 18 || kind == 21) {
+		vec3 k = cells(p * (kind == 18 ? 6.0 : 14.0));
+		float coal = smoothstep(0.2, 0.05, k.x) * step(0.93, fract(k.z * 13.7));
+		return vec3(1.0, 0.28, 0.04) * coal * 1.6 * beat;
+	}
+	if (kind == 19) {
+		vec3 k = cells(p * 1.4 + vec2(fbm(p * 0.8), fbm(p * 0.8 + 3.0)) * 0.4);
+		float d = k.y / 1.4;
+		float seam = 1.0 - smoothstep(0.012, 0.05, d);
+		float flow = 0.7 + 0.3 * sin(TIME * 0.9 + p.x * 2.0 - p.y * 1.3 + fbm(p * 3.0) * 4.0);
+		return mix(vec3(1.0, 0.2, 0.02), vec3(1.0, 0.65, 0.15), seam * seam) * seam * 2.4 * flow;
+	}
+	if (kind == 20) {
+		float vent = smoothstep(0.8, 0.88, fbm(p * 0.9 + 7.0));
+		return vec3(1.0, 0.5, 0.05) * vent * 0.6 * beat;
+	}
+	return vec3(0.0);
+}
+
 void top_mat(vec2 p, float ac, out vec3 c, out float h) {
 	if (kind == 0) grass_top(p, c, h);
 	else if (kind == 1) soil_top(p, ac, c, h, true);
@@ -489,6 +559,10 @@ void top_mat(vec2 p, float ac, out vec3 c, out float h) {
 	else if (kind == 14) pavers_top(p, c, h);
 	else if (kind == 15) sidewalk_top(c, h);
 	else if (kind == 17) { soil_top(p, ac, c, h, false); c *= 0.78; }   // freshly dug: darker, damp, all clods
+	else if (kind == 18) cinder_top(p, c, h);
+	else if (kind == 19) lava_top(p, c, h);
+	else if (kind == 20) brimstone_top(p, c, h);
+	else if (kind == 21) hellbed_top(p, c, h);
 	else sand_top(p, c, h);
 }
 
@@ -507,10 +581,17 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		h = 0.0;
 		return;
 	}
-	if (kind >= 6 && kind != 17) {   // asphalt over a gravel base
+	if (kind >= 6 && kind != 17 && kind < 18) {   // asphalt over a gravel base
 		vec3 asph = lin(vec3(0.4, 0.43, 0.45)) * (0.85 + 0.25 * h2(floor(s * 120.0)));
 		vec3 base = mix(lin(vec3(0.42, 0.4, 0.37)), lin(vec3(0.3, 0.28, 0.26)), h2(floor(s * 60.0)));
 		c = mix(asph, base, smoothstep(0.07, 0.1, d));
+		h = 0.0;
+		return;
+	}
+	if (kind >= 18) {   // hell: charred black earth in layers, a seam of ash, the odd ember
+		c = mix(lin(vec3(0.09, 0.07, 0.07)), lin(vec3(0.2, 0.1, 0.07)), smoothstep(0.1, 0.5, d));
+		c = mix(c, lin(vec3(0.32, 0.3, 0.29)), smoothstep(0.02, 0.0, abs(d - 0.22 - 0.05 * sin(s.x * 3.0))) * 0.7);
+		c *= 0.85 + 0.25 * n2(s * vec2(18.0, 30.0));
 		h = 0.0;
 		return;
 	}
@@ -580,6 +661,10 @@ void fragment() {
 		}
 		if (tw < 0.999) { side_mat(vec2(along, dep), sc, sh); }
 		col = mix(sc, tc, tw);
+		if (kind >= 18 && tw > 0.5) {
+			vec2 gp = up > 0.5 ? wp.xz : vec2(along, wp.y);
+			EMISSION = hell_glow(gp) * tw;
+		}
 		h = mix(sh, th, tw);
 		// a thin dark line where the top layer meets the soil, and contact shading under it
 		if (up <= 0.5) { col *= mix(0.6, 1.0, smoothstep(lip, lip + 0.05, dep)) * (1.0 - lipw * 0.0) + lipw * 0.0; }
@@ -1002,11 +1087,68 @@ static func _build_extras(kind: String, sz: Vector3, q: int) -> Array:
 					rcols.append(Color(gv, gv * 0.97, gv * 0.93))
 				if rn >= 1:
 					out.append([_multi(_rock(), rxf, rcols), _stones_mat(), shadow])   # a few landscaping boulders
+		"hell_bed":
+			_hell_bed(out, sz, rng, q)
+		"hell_cinders":
+			if q >= 1:
+				var hn := clampi(int(area * 3.0), 1, 120)
+				var hxf := []
+				var hcols := []
+				for i in hn:
+					var s := rng.randf_range(0.03, 0.09)
+					hxf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.3, s * 0.8, s)), Vector3(rng.randf_range(-0.47, 0.47) * sz.x, top, rng.randf_range(-0.47, 0.47) * sz.z)))
+					var gv := rng.randf_range(0.1, 0.22)
+					hcols.append(Color(gv, gv * 0.95, gv * 0.93))
+				out.append([_multi(_rock(true), hxf, hcols), _stones_mat(), no_shadow])
 		"flowerbed":
 			var edge := 0.08
 			_timber_edging(out, sz, edge)
 			_plants(out, sz, rng, edge + 0.04, clampi(int(area / 8.0), 0, 3), clampi(int(area * 4.0), 3, 52), q)
 	return out
+
+
+# A hell garden bed (Ted, Dec 2): a border of old bones laid end to end (big ones, knuckles out), hell's flowers in
+# clumps and the odd thornbush (evil_flora.gd's own meshes, so they match what Creative places).
+static func _hell_bed(out: Array, sz: Vector3, rng: RandomNumberGenerator, q: int) -> void:
+	var EF = load("res://scripts/evil_flora.gd")
+	var top := sz.y
+	var bxf := []
+	var bcols := []
+	var hx := sz.x * 0.5 - 0.06
+	var hz := sz.z * 0.5 - 0.06
+	for l: Array in [[Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz)], [Vector3(hx, 0, -hz), Vector3(hx, 0, hz)], [Vector3(hx, 0, hz), Vector3(-hx, 0, hz)], [Vector3(-hx, 0, hz), Vector3(-hx, 0, -hz)]]:
+		var a: Vector3 = l[0]
+		var b: Vector3 = l[1]
+		var n := clampi(int(round(a.distance_to(b) / 0.34)), 1, 24)   # (a long bed gets longer bones: triangles)
+		var bl := a.distance_to(b) / n / 0.34
+		var dir := (b - a).normalized()
+		for i in n:
+			var p := a.lerp(b, (i + 0.5) / n)
+			var yaw := atan2(-dir.z, dir.x) + rng.randf_range(-0.12, 0.12)
+			bxf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(bl, minf(bl, 1.6), minf(bl, 1.6)) * rng.randf_range(0.9, 1.08)), p + Vector3(0, top + 0.012, 0)))
+			var bv := rng.randf_range(0.85, 1.05)
+			bcols.append(Color(bv, bv, bv))
+	out.append([_multi(EF.bone_mesh(), bxf, bcols), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON])
+	var kinds := ["evil_lily", "evil_grass", "evil_eyes", "evil_toadstools", "evil_rose", "evil_grass", "evil_fingers", "evil_lily", "evil_grass"]
+	var taken := []
+	var per := {}
+	var n2 := clampi(int(sz.x * sz.z * 1.5), 2, 7)   # (each is a whole plant: a few clumps, not a carpet)
+	for i in n2:
+		var kind: String = kinds[i % kinds.size()]
+		var r := 0.3
+		var p := _spot(rng, hx - 0.15 - r * 0.5, hz - 0.15 - r * 0.5, r, taken)
+		if p.x > 1e5:
+			continue
+		taken.append([p, r])
+		if not per.has(kind):
+			per[kind] = []
+		var s := rng.randf_range(0.8, 1.1) * (0.85 if kind != "evil_bush_small" else 1.0)
+		per[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, top - 0.01, p.y)))
+	for kind: String in per:
+		var cols := []
+		for x in per[kind]:
+			cols.append(Color.WHITE)
+		out.append([_multi(EF.mesh(kind), per[kind], cols), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
 
 
 static func _multi(mesh: Mesh, xf: Array, cols: Array) -> MultiMesh:

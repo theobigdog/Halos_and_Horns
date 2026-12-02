@@ -65,20 +65,26 @@ static func _build_types() -> Dictionary:
 # Props sized up or down in Creative (Sara, Nov 25: "only proportionally"): "<type>@<scale>" is the same prop
 # scaled evenly, registered as its own type when a map uses it (on every screen, since everyone loads the map),
 # so a demon disguised as it looks, collides and moves exactly like the real one. Heavier and tougher when bigger.
-const SCALE_MIN := 0.5
-const SCALE_MAX := 2.0
+# (Ted, Dec 2: "Can we increase the range of the allowable manual size-adjustment?" It was 50-200 %: a choice to keep
+# hit boxes sane, not triangles; a prop's look costs the same at any size. Now a quarter to four times.)
+const SCALE_MIN := 0.25
+const SCALE_MAX := 4.0
+const HP_MIN := 10
+const HP_MAX := 1000
 
 
 static func snap_scale(k: float) -> float:
-	return snappedf(clampf(k, SCALE_MIN, SCALE_MAX), 0.1)
+	return snappedf(clampf(k, SCALE_MIN, SCALE_MAX), 0.05)
 
 
-static func scaled(type_name: String, k: float) -> String:
+# hp > 0: a health set by hand in Creative (Ted, Dec 2), kept whatever the size ("<type>@<scale>~<hp>").
+static func scaled(type_name: String, k: float, hp := 0) -> String:
 	k = snap_scale(k)
 	var base := base_type(type_name)
-	if is_equal_approx(k, 1.0) or not TYPES.has(base):
+	hp = clampi(hp, HP_MIN, HP_MAX) if hp > 0 else 0
+	if (is_equal_approx(k, 1.0) and hp == 0) or not TYPES.has(base):
 		return base
-	var key := "%s@%s" % [base, str(k)]
+	var key := "%s@%s" % [base, str(k)] + ("~%d" % hp if hp > 0 else "")
 	if not TYPES.has(key):
 		var d: Dictionary = TYPES[base].duplicate(true)
 		if d.has("size"):
@@ -86,7 +92,7 @@ static func scaled(type_name: String, k: float) -> String:
 		if d.has("radius"):
 			d["radius"] = d["radius"] * k
 			d["height"] = d["height"] * k
-		d["hp"] = int(clampf(d["hp"] * pow(k, 1.2), 20.0, 400.0))
+		d["hp"] = hp if hp > 0 else int(clampf(d["hp"] * pow(k, 1.2), 20.0, 400.0 * maxf(k, 1.0)))
 		d["speed"] = snappedf(clampf(d["speed"] - 1.5 * (k - 1.0), 3.5, 8.5), 0.1)
 		d["mass"] = snappedf(clampf(d.get("mass", 1.0) * k * k * k, 0.2, 12.0), 0.1)
 		d["base"] = base

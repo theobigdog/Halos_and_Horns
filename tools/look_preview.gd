@@ -55,7 +55,10 @@ func _go() -> void:
 		var s := Models.size(id)
 		var n: Node3D = Models.make_structure(id) if Models.is_structure(id) else Models.instance(id)
 		if args.has("color"):   # --color=#rrggbb: recoloured (rugs)
-			Models.recolor(n, Color(args["color"]))
+			if Models.is_structure(id):
+				Models.tint(n, Color(args["color"]))
+			else:
+				Models.recolor(n, Color(args["color"]))
 		root.add_child(n)
 		x += s.x * 0.5
 		n.position = Vector3(x, 0, 0)

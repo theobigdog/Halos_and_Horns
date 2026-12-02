@@ -214,9 +214,9 @@ func _fill_tab() -> void:
 		if slot == "trail":
 			tex = OutfitThumbs.swatch(Characters.trail_color(team, wear), team == "demon")
 		else:
-			tex = _thumb(wear, "head" if slot in ["crown", "head", "skin"] else "body")
+			tex = _thumb(wear, "head" if slot in ["crown", "head"] else "body")
 		var value = o[0]
-		_card(grid, tex, o[1], cur.get(slot) == o[0], func(): _pick(slot, value), OutfitThumbs.key(team, wear, "head" if slot in ["crown", "head", "skin"] else "body"))
+		_card(grid, tex, o[1], cur.get(slot) == o[0], func(): _pick(slot, value), OutfitThumbs.key(team, wear, "head" if slot in ["crown", "head"] else "body"))
 
 
 func _fill_looks(grid: GridContainer) -> void:

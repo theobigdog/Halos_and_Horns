@@ -101,6 +101,8 @@ var _member_before := {}      # index -> piece copy (to undo a cancelled drag on
 const SHARE_KEYS := ["look", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe"]
 var _size_reset: Button
 var _prop_size: SpinBox
+var _prop_hp: SpinBox
+var _prop_hp_lock: CheckBox
 var _prop_dims: Label
 var _animate_button: Button
 var _stop_button: Button
@@ -366,7 +368,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			n.add_child(body)
 		"prop":
 			var body := StaticBody3D.new()
-			var pt := PropLib.scaled(p["prop"], p.get("scale", 1.0))
+			var pt := PropLib.scaled(p["prop"], p.get("scale", 1.0), int(p.get("hp", 0)))
 			# (an instrument that starts a round "playing" is silent while you build: Animate plays it)
 			var st := 0 if PropLib.PropAnims.kind(pt) == "band" else int(p.get("state", 0))
 			body.add_child(PropLib.make_visual(PropLib.with_state(pt, st)))
@@ -3191,6 +3193,8 @@ func _build_ui() -> void:
 		var bcats := ["Buildings"]
 		if bk in HollowBuildings.GATES:
 			bcats = ["Fences/pillars/walls", "Graveyard"]
+		elif bk in HollowBuildings.PLANTS:
+			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
 		elif bk in HollowBuildings.TREES:
 			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
 		elif bk in HollowBuildings.SIGNS:
@@ -3210,6 +3214,8 @@ func _build_ui() -> void:
 			gcats = ["Ground", "Street/Road"]
 		elif gk in GroundBlock.EDGINGS:
 			gcats = ["Ground", "Plants/landscaping", "Fences/pillars/walls"]
+		elif gk in GroundBlock.HELL:
+			gcats = ["Ground", "Hell garden"]
 		elif gk in ["grass", "landscaping", "flowerbed"]:
 			gcats = ["Ground", "Plants/landscaping"]
 		built_in.append([GroundBlock.label(gk), "ground:" + gk, gcats])
@@ -3291,15 +3297,32 @@ func _build_ui() -> void:
 	_prop_size = SpinBox.new()
 	_prop_size.min_value = PropLib.SCALE_MIN * 100.0
 	_prop_size.max_value = PropLib.SCALE_MAX * 100.0
-	_prop_size.step = 10
+	_prop_size.step = 5
 	_prop_size.suffix = "%"
 	_prop_size.value_changed.connect(func(v): set_prop_size(v / 100.0))
 	ps_line.add_child(_prop_size)
 	_small_button(ps_line, "100%", func(): reset_size())
 	_prop_dims = _label(ps_box, "")
+	# Its health when a demon is in it (Ted, Dec 2): it follows the size unless you lock in your own.
+	var hp_line := HBoxContainer.new()
+	ps_box.add_child(hp_line)
+	_label(hp_line, "Health when possessed")
+	_prop_hp = SpinBox.new()
+	_prop_hp.min_value = PropLib.HP_MIN
+	_prop_hp.max_value = PropLib.HP_MAX
+	_prop_hp.step = 5
+	_prop_hp.tooltip_text = "How much a demon disguised as it can take. It follows the size until you change it here, then it stays."
+	_prop_hp.value_changed.connect(func(v): set_prop_hp(int(v)))
+	hp_line.add_child(_prop_hp)
+	_prop_hp_lock = CheckBox.new()
+	_prop_hp_lock.text = "Locked"
+	_prop_hp_lock.tooltip_text = "On: this health stays whatever the size. Off: it follows the size."
+	_prop_hp_lock.focus_mode = Control.FOCUS_NONE
+	_prop_hp_lock.toggled.connect(func(on): set_prop_hp(int(_prop_hp.value) if on else 0))
+	hp_line.add_child(_prop_hp_lock)
 	_inspector.add_child(ps_box)
 	_rows["prop_size"] = ps_box
-	for sp in _spins.values() + [_prop_size]:   # (Enter puts you back to building: the keys stop going into the box)
+	for sp in _spins.values() + [_prop_size, _prop_hp]:   # (Enter puts you back to building: the keys stop going into the box)
 		var le: LineEdit = (sp as SpinBox).get_line_edit()
 		le.text_submitted.connect(func(_t): le.release_focus.call_deferred())
 	var crow := HBoxContainer.new()
@@ -3921,7 +3944,7 @@ func _sync_inspector() -> void:
 		_rows["color"].visible = p.has("color")   # (styles do this job better; an older map's tint can still be changed)
 	if t == "ice":
 		_size_title.text = "Size (m; ice is always thin)"
-	_rows["look"].visible = t in ["model", "window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"]
+	_rows["look"].visible = t in ["model", "window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"] and not (t == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.PLANTS)
 	_fill_looks(t)
 	if t in ["model", "window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"]:
 		_look_pick.select(int(p.get("look", 0)))
@@ -3968,8 +3991,11 @@ func _sync_inspector() -> void:
 	_rows["prop_size"].visible = t == "prop"
 	if t == "prop":
 		_prop_size.set_value_no_signal(float(p.get("scale", 1.0)) * 100.0)
-		var pd := PropLib.dims(PropLib.scaled(str(p["prop"]), float(p.get("scale", 1.0))))
+		var pt := PropLib.scaled(str(p["prop"]), float(p.get("scale", 1.0)), int(p.get("hp", 0)))
+		var pd := PropLib.dims(pt)
 		_prop_dims.text = "%.2f × %.2f × %.2f m (wide, tall, deep)" % [pd.x, pd.y, pd.z]
+		_prop_hp.set_value_no_signal(int(PropLib.TYPES.get(pt, {}).get("hp", 100)))
+		_prop_hp_lock.set_pressed_no_signal(int(p.get("hp", 0)) > 0)
 	_size_reset.visible = t in ["model", "building"]
 	var acts := t == "prop" and PropLib.PropAnims.can_animate(str(p.get("prop", "")))
 	for m in members:
@@ -3997,6 +4023,24 @@ func set_prop_size(k: float) -> void:
 	for i in [selected] + members.duplicate():
 		if piece(i).get("type", "") == "prop":
 			set_value(i, "scale", PropLib.snap_scale(k), "prop-size")
+	_sync_inspector()
+
+
+# A health set by hand for the selected props (0: back to following the size).
+func set_prop_hp(hp: int) -> void:
+	if selected < 0 or piece(selected).get("type", "") != "prop":
+		return
+	for i in [selected] + members.duplicate():
+		if piece(i).get("type", "") == "prop":
+			if hp > 0:
+				set_value(i, "hp", hp, "prop-hp")
+			else:
+				_begin_change("prop-hp")
+				var q := piece(i)
+				q.erase("hp")
+				map["pieces"][i] = _cleaned_piece(q)
+				_refresh_piece(i)
+				_after_change()
 	_sync_inspector()
 
 

@@ -38,6 +38,25 @@ const KINDS := {
 	"park_oval": "Street tree (tall oval)",
 	"arborvitae": "Arborvitae",
 	"palm": "Palm tree",
+	# (Ted, Dec 2: what grows in the ground is scenery, not a disguise: plants.gd)
+	"bush": "Bush",
+	"bush_flowering": "Flowering bush",
+	"flowers_daisies": "Daisies",
+	"flowers_tulips": "Tulips",
+	"fern": "Fern",
+	"evil_grass": "Cinder grass",
+	"evil_fingers": "Grave fingers",
+	"evil_weed": "Barbed creeper",
+	"evil_eyes": "Watchers (eyeball flowers)",
+	"evil_lily": "Hellfire lilies",
+	"evil_rose": "Blood roses",
+	"evil_snapper": "Gnashers",
+	"evil_toadstools": "Brimstone toadstools",
+	"evil_ooze": "Oozing inkcaps",
+	"evil_puffballs": "Pustule puffballs",
+	"evil_bush_small": "Thornbush (small)",
+	"evil_bush_med": "Bleeding-heart bush",
+	"evil_bush_large": "Ember bramble (large)",
 	# (Ted, Dec 1: trees for the demons: evil_flora.gd)
 	"evil_tree_small": "Claw sapling (small evil tree)",
 	"evil_tree_med": "Weeping cinder (medium evil tree)",
@@ -75,13 +94,17 @@ const RoadSigns = preload("res://scripts/road_signs.gd")
 const Curbs = preload("res://scripts/curbs.gd")
 const CURBS := ["curb", "curb_corner"]
 const Hooks = preload("res://scripts/hooks.gd")
+const Plants = preload("res://scripts/plants.gd")
+# What grows in the ground (Ted, Dec 2: never a disguise): plants.gd
+const PLANTS := ["bush", "bush_flowering", "flowers_daisies", "flowers_tulips", "fern", "evil_grass", "evil_fingers", "evil_weed", "evil_eyes",
+		"evil_lily", "evil_rose", "evil_snapper", "evil_toadstools", "evil_ooze", "evil_puffballs", "evil_bush_small", "evil_bush_med", "evil_bush_large"]
 const HOOKS := ["hook_wall", "hook_coat", "hook_pegs", "hook_nail", "hook_bracket", "hook_ceiling", "hook_rail"]
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
 # scale on each axis, like a structure's. (Walk-in buildings keep their size: floors and stairs are made to fit.)
 static func scalable(kind: String) -> bool:
-	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS
+	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS
 const Trees = preload("res://scripts/trees.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const DemonDen = preload("res://scripts/demon_den.gd")
@@ -884,6 +907,8 @@ static var _cache := {}
 # ---------------------------------------------------------------- public API
 
 static func size(kind: String) -> Vector3:
+	if kind in PLANTS:
+		return Plants.size(kind)
 	if kind in TREES:
 		return Trees.size(kind)
 	if kind in SIGNS:
@@ -897,6 +922,8 @@ static func size(kind: String) -> Vector3:
 
 
 static func make(kind: String, look: int = 0) -> Node3D:
+	if kind in PLANTS:
+		return Plants.make(kind)
 	if kind in TREES:
 		return Trees.make(kind, look)
 	if kind in SIGNS:

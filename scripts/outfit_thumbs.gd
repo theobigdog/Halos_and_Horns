@@ -10,7 +10,7 @@ extends Node
 signal made(key: String, tex: Texture2D)
 
 const Characters = preload("res://scripts/characters.gd")
-const VERSION := 2
+const VERSION := 4
 const SIZE := Vector2i(168, 210)
 const DIR := "user://outfit_thumbs"
 

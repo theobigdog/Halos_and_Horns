@@ -21,11 +21,6 @@ const TYPES := {
 	# (Wife's notes, Nov 26: a garbage can, bushes that aren't in pots, flowers and plants: classic_props.gd)
 	"trash_can": {"shape": "cylinder", "radius": 0.3, "height": 0.86, "label": "Garbage can", "hp": 90, "speed": 5.5, "mass": 1.4, "cat": "Town"},
 	"wheelie_bin": {"shape": "box", "size": Vector3(0.62, 1.03, 0.72), "label": "Wheelie bin", "hp": 120, "speed": 5.0, "mass": 2.0, "cat": "Town"},
-	"bush": {"shape": "cylinder", "radius": 0.72, "height": 1.0, "label": "Bush", "hp": 110, "speed": 5.0, "mass": 1.6, "round": true, "cat": "Village & nature"},
-	"bush_flowering": {"shape": "cylinder", "radius": 0.62, "height": 0.86, "label": "Flowering bush", "hp": 100, "speed": 5.2, "mass": 1.4, "round": true, "cat": "Village & nature"},
-	"flowers_daisies": {"shape": "cylinder", "radius": 0.32, "height": 0.4, "label": "Daisies", "hp": 40, "speed": 7.5, "mass": 0.4, "cat": "Village & nature"},
-	"flowers_tulips": {"shape": "cylinder", "radius": 0.28, "height": 0.5, "label": "Tulips", "hp": 40, "speed": 7.5, "mass": 0.4, "cat": "Village & nature"},
-	"fern": {"shape": "cylinder", "radius": 0.45, "height": 0.55, "label": "Fern", "hp": 50, "speed": 7.0, "mass": 0.5, "cat": "Village & nature"},
 	# (Ted's wife, Nov 27: big snowballs, a cute snowman, a coconut, a beehive whose bees swarm on E)
 	"snowball": {"shape": "cylinder", "radius": 0.36, "height": 0.7, "label": "Snowball", "hp": 70, "speed": 6.5, "mass": 1.2, "round": true, "cat": "Village & nature"},
 	# (Sara, Nov 28: the same snowball with no drift of snow under it, and a small one)

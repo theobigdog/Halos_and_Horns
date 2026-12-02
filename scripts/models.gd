@@ -420,9 +420,21 @@ static func _add_grime(node: Node, look := 0, still := true) -> void:
 static func tint(node: Node, color: Color, look := 0) -> void:
 	for c in node.find_children("*", "GeometryInstance3D", true, false):
 		var gi: GeometryInstance3D = c
+		if _is_extra(gi, node):
+			continue   # (lamps, street-name signs, bulbs: a colour is for the model, not what lights it up: Ted, Dec 2)
 		var had := gi.material_overlay != null
 		# (Low graphics has no grime: this still tints, clean)
 		gi.material_overlay = grime_for(look if had else maxi(look, 1), color, gi.get_meta("own_cracks", false))
+
+
+# Is this part one of the things added to a model (a traffic light's lamps and street signs, festive bulbs...)?
+static func _is_extra(n: Node, root: Node) -> bool:
+	var at := n
+	while at != null and at != root:
+		if at.has_meta("extra") or at.get_script() != null and at is Node3D and not (at is GeometryInstance3D):
+			return true
+		at = at.get_parent()
+	return false
 
 
 static func _load() -> void:
@@ -724,7 +736,7 @@ static func _street_signs(id: String, extra_scale: Vector3) -> Node3D:
 		arm.add_child(plate)
 		var rim := MeshInstance3D.new()
 		var rb := BoxMesh.new()
-		rb.size = Vector3(0.97, 0.21, 0.02)
+		rb.size = Vector3(0.97, 0.21, 0.008)   # (it was 2.5 mm behind the plate's face and flickered at a distance: Ted, Dec 2)
 		rim.mesh = rb
 		rim.material_override = edge
 		rim.position = off
@@ -737,7 +749,7 @@ static func _street_signs(id: String, extra_scale: Vector3) -> Node3D:
 			t.outline_size = 0
 			t.modulate = Color(1, 1, 1)
 			t.double_sided = false
-			t.position = off + Vector3(0, 0, 0.02 * side)   # (it was 1 mm off the plate, and flickered: Ted, Dec 2)
+			t.position = off + Vector3(0, 0, 0.03 * side)   # (it was 1 mm off the plate, and flickered: Ted, Dec 2)
 			t.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
 			t.rotation.y = 0.0 if side > 0.0 else PI
 			arm.add_child(t)

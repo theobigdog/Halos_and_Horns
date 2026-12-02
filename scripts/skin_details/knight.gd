@@ -1,248 +1,247 @@
 extends RefCounted
-# Knight details: a holy paladin of heaven. Gold trim, little helmet wings, a sun crest, an ivory tabard
-# with a glowing sun, gold cuffs, knee guards and toe caps. Everything is placed in model space (KayKit
-# units, front = +Z, +X = the character's left) through a pivot that undoes the bone's rest pose.
+# Knight details: a holy paladin of heaven. (Called from characters.gd, see _add_details.)
+#   head  - helmet: gold inlay round the dome and the gorget with rivets, its crest ridge and four spikes gilded
+#           (a crown of gold), little feathered wings rooted on gold bosses on its sides.
+#           bare: a gold circlet that hugs the hair, a sun medallion on the brow.
+#   upper - an ivory tabard with a gold border, a sky-blue stripe and a glowing sun, and its tail below the belt,
+#           a gilded buckle, gold-rimmed pauldrons with a sun, gold gauntlet cuffs, and a gold
+#           hem and sun on the cape. All of it painted/inlaid ON the armour and cloth (the decal shells from
+#           mage.gd's toolkit), so nothing stands off the body (Ted, Dec 2).
+#   lower - gilded knee-and-instep plates and little gold wings inlaid on the outside of each boot.
+# Model space: +Z is the character's front, +Y up, +X the character's left. Helmet shapes: head-bone space.
 
-const GOLD := Color(1.0, 0.76, 0.26)
+const K = preload("res://scripts/skin_details/mage.gd")
+
+const GOLD := Color(1.0, 0.78, 0.3)
 const IVORY := Color(0.96, 0.93, 0.84)
-const SKY := Color(0.55, 0.76, 0.98)
+const SKY := Color(0.5, 0.74, 0.98)
+const SUN := Color(1.0, 0.86, 0.45)
+const FEATHER := Color(0.97, 0.95, 0.9)
 
-static var _glow_shader: Shader
-
-
-# ---------------- shared bits ----------------
-
-static func _gold() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = GOLD
-	m.metallic = 0.75
-	m.roughness = 0.32
-	m.emission_enabled = true
-	m.emission = GOLD
-	m.emission_energy_multiplier = 0.25
-	return m
+static var _cache := {}
 
 
-static func _cloth(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.85
-	return m
+static func _pal(role: String) -> Dictionary:
+	if role == "demon":
+		return {"gold": Color(0.55, 0.4, 0.28), "ivory": Color(0.35, 0.1, 0.08), "sky": Color(0.15, 0.12, 0.12),
+			"sun": Color(1.0, 0.4, 0.1), "feather": Color(0.2, 0.17, 0.16)}
+	return {"gold": GOLD, "ivory": IVORY, "sky": SKY, "sun": SUN, "feather": FEATHER}
 
 
-# Gently pulsing holy glow (shader TIME, no scripts)
-static func _glow(c: Color, base := 2.2) -> ShaderMaterial:
-	if _glow_shader == null:
-		_glow_shader = Shader.new()
-		_glow_shader.code = """
-shader_type spatial;
-uniform vec4 col : source_color = vec4(1.0, 0.8, 0.3, 1.0);
-uniform float energy = 2.2;
-void fragment() {
-	ALBEDO = col.rgb;
-	ROUGHNESS = 0.4;
-	EMISSION = col.rgb * energy * (0.8 + 0.2 * sin(TIME * 2.2));
-}
-"""
-	var m := ShaderMaterial.new()
-	m.shader = _glow_shader
-	m.set_shader_parameter("col", c)
-	m.set_shader_parameter("energy", base)
-	return m
-
-
-static func _box(s: Vector3) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = s
-	return b
-
-
-static func _torus(inner: float, outer: float, rings := 20, sides := 6) -> TorusMesh:
-	var t := TorusMesh.new()
-	t.inner_radius = inner
-	t.outer_radius = outer
-	t.rings = rings
-	t.ring_segments = sides
-	return t
-
-
-static func _disc(r: float, h: float, segs := 16) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.top_radius = r
-	c.bottom_radius = r
-	c.height = h
-	c.radial_segments = segs
-	c.rings = 1
-	return c
-
-
-static func _mi(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.mesh = mesh
-	m.material_override = mat
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.transform = Transform3D(Basis.from_euler(rot).scaled(scl), pos)
-	parent.add_child(m)
-	return m
-
-
-# A gold tube bent along an arc in the YZ plane (angle 0 = straight up, positive toward +Z), radius r
-static func _arc(r: float, tube: float, a0: float, a1: float, segs := 10, sides := 6) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in segs:
-		for j in sides:
-			var quad := []
-			for k in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
-				var a: float = lerpf(a0, a1, float(k[0]) / segs)
-				var b: float = TAU * k[1] / sides
-				var out := Vector3(0, cos(a), sin(a))
-				var nrm := out * cos(b) + Vector3(1, 0, 0) * sin(b)
-				quad.append([out * r + nrm * tube, nrm])
-			for idx in [0, 2, 1, 0, 3, 2]:
-				st.set_normal(quad[idx][1])
-				st.add_vertex(quad[idx][0])
-	return st.commit()
-
-
-# A node under `att` whose children are placed in model (skeleton) space at the bone's rest pose.
-static func _pivot(sk: Skeleton3D, att: Node3D) -> Node3D:
-	var p := Node3D.new()
-	var bone: String = (att as BoneAttachment3D).bone_name
-	p.transform = sk.get_bone_global_rest(sk.find_bone(bone)).affine_inverse()
-	att.add_child(p)
-	return p
-
-
-static func _bone(sk: Skeleton3D, bone: String) -> Node3D:
-	var a := BoneAttachment3D.new()
-	a.bone_name = bone
-	sk.add_child(a)
-	return _pivot(sk, a)
-
-
-# A sun: glowing disc with chunky rays, facing +Z (rotate the returned node to aim it)
-static func _sun(parent: Node3D, pos: Vector3, r: float, glow: Material, gold: Material, rays := 8) -> Node3D:
-	var n := Node3D.new()
-	n.position = pos
-	parent.add_child(n)
-	_mi(n, _disc(r, r * 0.35), glow, Vector3.ZERO, Vector3(PI / 2, 0, 0))
-	_mi(n, _torus(r * 0.95, r * 1.25, 16, 5), gold, Vector3.ZERO, Vector3(PI / 2, 0, 0))
-	var ray := PrismMesh.new()
-	ray.size = Vector3(r * 0.7, r * 0.8, r * 0.25)
-	for i in rays:
-		var a := TAU * i / rays
-		var d := Vector3(sin(a), cos(a), 0) * r * 1.6
-		_mi(n, ray, glow, d, Vector3(0, 0, -a), Vector3.ONE * (1.0 if i % 2 == 0 else 0.7))
-	return n
-
-
-# A little feathered wing (3 layered feathers sweeping up and back); side = +1 (left) or -1 (right)
-static func _little_wing(parent: Node3D, pos: Vector3, side: float, scl: float, feather: Material, gold: Material) -> void:
-	var w := Node3D.new()
-	w.position = pos
-	w.rotation = Vector3(0, PI / 2, 0)
-	w.rotate(Vector3(0, 0, 1), -side * 0.45)   # feathers drawn in the YZ plane, splayed outward a little
-	w.scale = Vector3.ONE * scl
-	parent.add_child(w)
-	var f := PrismMesh.new()
-	f.size = Vector3(0.16, 0.42, 0.05)
-	for i in 3:
-		var t := float(i)
-		var tilt := 0.35 + 0.42 * t               # leans back more each feather
-		var len := 1.0 - 0.18 * t
-		var fm := _mi(w, f, feather, Vector3(0, 0, side * (0.02 - 0.02 * t)), Vector3(0, 0, tilt), Vector3(1, len, 1))
-		fm.position += fm.transform.basis.y * 0.19 * len
-	_mi(w, _disc(0.07, 0.06, 10), gold, Vector3.ZERO, Vector3(PI / 2, 0, 0))
-
-
-# ---------------- head ----------------
+# ---------------------------------------------------------------- head
 
 static func head(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: bool) -> void:
-	var p := _pivot(sk, att)
-	var gold := _gold()
-	var glow := _glow(Color(1.0, 0.85, 0.4), 2.4)
-	var hy := 1.2414   # head bone height (model space)
+	var p := _pal(role)
 	if bare:
-		# A slim gold circlet with a glowing star on the brow
-		_mi(p, _torus(0.5, 0.55, 24, 5), gold, Vector3(0, hy + 0.62, 0.0), Vector3(0.12, 0, 0), Vector3(1.0, 1, 0.95))
-		_sun(p, Vector3(0, hy + 0.66, 0.5), 0.05, glow, gold, 6).rotation = Vector3(-0.12, 0, 0)
+		_circlet(sk, att, p)
 		return
-	var feather := _cloth(IVORY)
-	# Gold rim around the bottom of the dome, just above the eyes
-	_mi(p, _torus(0.55, 0.6, 28, 6), gold, Vector3(0, hy + 0.7, 0.07), Vector3(-0.05, 0, 0), Vector3(1.0, 1, 1.08))
-	# Gold rim along the bottom of the chin guard / gorget
-	_mi(p, _torus(0.42, 0.47, 24, 6), gold, Vector3(0, hy + 0.06, 0.08), Vector3(0.05, 0, 0), Vector3(1.05, 1, 1.0))
-	# Gold ridge over the crown, front to back
-	_mi(p, _arc(0.6, 0.03, -0.95, 0.55, 12), gold, Vector3(0, hy + 0.63, 0.02))
-	# Glowing sun crest on the brow, tilted up
-	_sun(p, Vector3(0, hy + 1.0, 0.55), 0.08, glow, gold).rotation = Vector3(-0.6, 0, 0)
-	# Little angel wings on the sides of the helmet
-	for side in [1.0, -1.0]:
-		_little_wing(p, Vector3(side * 0.58, hy + 0.6, -0.05), side, 1.0, feather, gold)
+	var helm := K.part("Knight", "_Helmet")
+	if helm.is_empty():
+		return
+	var key := "knight_helm_" + role
+	if not _cache.has(key):
+		_cache[key] = _helm_shapes(helm, p)
+	var all := func(_c: Vector3, _n: Vector3, _uv: Vector2) -> bool: return true
+	K.shell(sk, att, helm, all, K.decal(key, _cache[key], 0.004))
+	# The crest ridge and the four spikes round the crown (their own palette swatch, (7,0)) gilded: a crown of
+	# gold on the steel
+	var ck := "knight_crest_" + role
+	if not _cache.has(ck):
+		var s := PackedVector4Array()
+		K.flat_shape(s, K.SHAPE_FILL, Vector3(0, 1.0, 0), Vector3.UP, 1.0, Vector3.FORWARD, 0.0, p["gold"], K.MODE_METAL)
+		_cache[ck] = s
+	var crest := func(_c: Vector3, _n: Vector3, uv: Vector2) -> bool: return int(uv.x * 8.0) == 7 and int(uv.y * 4.0) == 0
+	K.shell(sk, att, helm, crest, K.decal(ck, _cache[ck], 0.003))
+	# Little wings on the helmet's sides, each rooted in a gold boss sitting on the steel
+	var wk := "knight_wings"
+	if not _cache.has(wk):
+		var gold := []
+		var feathers := []
+		for sx in [-1.0, 1.0]:
+			var h := K.hit(helm, Vector3(sx * 1.2, 0.72, -0.02), Vector3(0, 0.72, -0.02))
+			if h.is_empty():
+				continue
+			var at: Vector3 = h[0]
+			var n: Vector3 = h[1]
+			var up := (Vector3.UP - n * n.dot(Vector3.UP)).normalized()
+			var back := n.cross(up) * (1.0 if n.cross(up).z < 0.0 else -1.0)
+			# the boss: a lathe whose axis (Y) comes straight out of the helmet
+			gold.append([K.lathe([Vector2(0.0, -0.01), Vector2(0.068, -0.01), Vector2(0.07, 0.012), Vector2(0.05, 0.03),
+				Vector2(0.0, 0.036)], 14), Transform3D(Basis(n.cross(up), n, up), at)])
+			# four feathers fanned up and back from the boss, lying close along the helmet, the front one longest
+			for i in 4:
+				var ang := deg_to_rad(18.0 + 22.0 * i)
+				var dir := (up * cos(ang) + back * sin(ang)).normalized()
+				var length := 0.3 - 0.04 * i
+				var side := dir.cross(n).normalized()
+				var root := at + n * (0.03 - 0.004 * i) + dir * 0.03
+				feathers.append([K.feather_mesh(length), Transform3D(Basis(side, dir, n), root)])
+		_cache[wk] = [K.merge(gold), K.merge(feathers)]
+	var wings: Array = _cache[wk]
+	K.add_mesh(att, wings[1], K.feather_mat(p["feather"]))
+	K.add_mesh(att, wings[0], K.gold_mat(p["gold"]))
 
 
-# ---------------- upper ----------------
+static func _helm_shapes(helm: Dictionary, p: Dictionary) -> PackedVector4Array:
+	var s := PackedVector4Array()
+	var gold: Color = p["gold"]
+	# Gold inlay round the base of the dome and round the bottom of the gorget
+	K.band_shape(s, Vector3(0, 0.79, 0.04), Vector3.UP, 0.02, 0.9, gold, K.MODE_METAL)
+	K.band_shape(s, Vector3(0, 0.035, 0.05), Vector3.UP, 0.02, 0.9, gold, K.MODE_METAL)
+	# Rivets along the dome band
+	for i in 12:
+		var a := TAU * (i + 0.5) / 12.0
+		if absf(wrapf(a, -PI, PI)) < 0.4:
+			continue
+		var dir := Vector3(sin(a), 0, cos(a))
+		K.on_surface(s, helm, Vector3(0, 0.79, 0.04) + dir * 1.2, Vector3(0, 0.79, 0.04), K.SHAPE_DOT, 0.012, 0.0, gold, K.MODE_METAL)
+	return s
+
+
+static func _circlet(sk: Skeleton3D, att: Node3D, p: Dictionary) -> void:
+	var headp := K.part("Knight", "_Head")
+	if headp.is_empty():
+		return
+	var piv := K.pivot(sk, att)
+	var key := "knight_circlet"
+	if not _cache.has(key):
+		var axis := Vector3(0, 1, 0.14).normalized()
+		var o := Vector3(0, 2.02, 0.0)
+		var ref := Vector3(0, 0, 1)
+		var radii := K.section(headp, o, axis, ref, 32)
+		var thick := 0.026
+		var fwd := (ref - axis * ref.dot(axis)).normalized()
+		var front := o + fwd * (radii[0] + 0.004 + thick)
+		var fb := Basis(axis.cross(fwd), axis, fwd)
+		var gold := [[K.band_mesh(o, axis, ref, radii, 0.004, 0.05, thick), Transform3D.IDENTITY],
+			[K.puffy_star(0.075, 0.048, 0.022, 8), Transform3D(fb * Basis(Vector3(0, 0, 1), PI / 8.0), front + axis * 0.02 + fwd * 0.006)]]
+		var glow := [[K.lathe([Vector2(0.0, -0.01), Vector2(0.034, -0.008), Vector2(0.03, 0.008), Vector2(0.0, 0.016)], 12),
+			Transform3D(Basis(fb.x, fb.z, -fb.y), front + axis * 0.02 + fwd * 0.02)]]
+		_cache[key] = [K.merge(gold), K.merge(glow)]
+	var c: Array = _cache[key]
+	K.add_mesh(piv, c[0], K.gold_mat(p["gold"]))
+	K.add_mesh(piv, c[1], K.glow_mat(p["sun"], 1.0))
+
+
+# ---------------------------------------------------------------- upper
 
 static func upper(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: bool) -> void:
-	var p := _pivot(sk, att)
-	var gold := _gold()
-	var glow := _glow(Color(1.0, 0.86, 0.42), 2.6)
-	var ivory := _cloth(IVORY)
-	var sky := _cloth(SKY)
-	# Ivory tabard with a gold border and a sky-blue stripe down the middle
-	var tab := Node3D.new()
-	tab.position = Vector3(0, 0.75, 0.355)
-	tab.rotation = Vector3(-0.17, 0, 0)
-	p.add_child(tab)
-	_mi(tab, _box(Vector3(0.40, 0.46, 0.03)), gold, Vector3.ZERO)
-	_mi(tab, _box(Vector3(0.34, 0.42, 0.03)), ivory, Vector3(0, 0, 0.01))
-	_sun(tab, Vector3(0, 0.03, 0.03), 0.065, glow, gold)
-	# Gold belt buckle with a glowing gem
-	_mi(p, _box(Vector3(0.2, 0.12, 0.03)), gold, Vector3(0, 0.5, 0.38))
-	_mi(p, _box(Vector3(0.06, 0.06, 0.03)), glow, Vector3(0, 0.5, 0.395), Vector3(0, 0, PI / 4))
-	# Tabard tail hanging below the belt (follows the hips)
-	var hips := _bone(sk, "hips")
-	var tail := PrismMesh.new()
-	tail.size = Vector3(0.3, 0.2, 0.025)
-	_mi(hips, tail, gold, Vector3(0, 0.36, 0.35), Vector3(-0.12, 0, PI))
-	_mi(hips, tail, ivory, Vector3(0, 0.37, 0.362), Vector3(-0.12, 0, PI), Vector3(0.8, 0.8, 1))
-	_mi(hips, _box(Vector3(0.04, 0.12, 0.02)), sky, Vector3(0, 0.39, 0.37), Vector3(-0.12, 0, 0))
-	# Gold-rimmed pauldrons and gold gauntlet cuffs
-	var ring := _arc(0.165, 0.03, -1.6, 1.6, 12)
-	var cuff := _torus(0.13, 0.17, 18, 6)
-	for s in ["l", "r"]:
-		var sx := 1.0 if s == "l" else -1.0
-		var ua := _bone(sk, "upperarm." + s)
-		_mi(ua, ring, gold, Vector3(sx * 0.4, 1.1, 0), Vector3.ZERO)
-		var la := _bone(sk, "lowerarm." + s)
-		_mi(la, cuff, gold, Vector3(sx * 0.68, 1.11, 0), Vector3(0, 0, PI / 2))
+	var p := _pal(role)
+	var body := K.part("Knight", "_Body")
+	if body.is_empty():
+		return
+	var key := "knight_body_" + role
+	if not _cache.has(key):
+		_cache[key] = _body_shapes(body, p)
+	# (front only, and not the rose pinned on the chest: its palette swatches are (0,1) and (1,1))
+	var front := func(c: Vector3, n: Vector3, uv: Vector2) -> bool:
+		var sw := Vector2i(int(uv.x * 8.0), int(uv.y * 4.0))
+		return n.z > -0.6 and c.z > 0.0 and sw != Vector2i(0, 1) and sw != Vector2i(1, 1)
+	K.shell(sk, att, body, front, K.decal(key, _cache[key], 0.004))
+	# The belt buckle (KayKit's own, palette swatch (2,1)) gilded
+	var bk := "knight_buckle_" + role
+	if not _cache.has(bk):
+		var s := PackedVector4Array()
+		K.flat_shape(s, K.SHAPE_FILL, Vector3(0, 0.58, 0.3), Vector3.FORWARD, 0.4, Vector3.UP, 0.0, p["gold"], K.MODE_METAL)
+		_cache[bk] = s
+	var buckle := func(_c: Vector3, _n: Vector3, uv: Vector2) -> bool: return int(uv.x * 8.0) == 2 and int(uv.y * 4.0) == 1
+	K.shell(sk, att, body, buckle, K.decal(bk, _cache[bk], 0.003))
+	# Pauldrons and gauntlets: gold rims, a sun on each shoulder, rivets
+	for side: String in ["l", "r"]:
+		var arm := K.part("Knight", "_ArmLeft" if side == "l" else "_ArmRight")
+		if arm.is_empty():
+			continue
+		var sx := 1.0 if side == "l" else -1.0
+		var ak: String = "knight_arm_%s_%s" % [side, role]
+		if not _cache.has(ak):
+			var s := PackedVector4Array()
+			var ax := Vector3(sx, 0, 0)
+			# (measured: the pauldron is round, r 0.15-0.17, and ends at x 0.44; the gauntlet starts at x 0.56)
+			K.band_shape(s, Vector3(sx * 0.405, 1.107, 0), ax, 0.02, 0.3, p["gold"], K.MODE_METAL)
+			K.band_shape(s, Vector3(sx * 0.59, 1.107, 0), ax, 0.016, 0.3, p["gold"], K.MODE_METAL)
+			K.band_shape(s, Vector3(sx * 0.62, 1.107, 0), ax, 0.005, 0.3, p["gold"], K.MODE_METAL)
+			K.on_surface(s, arm, Vector3(sx * 0.62, 1.62, 0.0), Vector3(sx * 0.36, 1.12, 0.0), K.SHAPE_SUN, 0.055, 10.0, p["gold"], K.MODE_METAL, ax)
+			for i in 5:
+				var a := TAU * i / 5.0 + 0.3
+				var dir := Vector3(0, cos(a), sin(a))
+				K.on_surface(s, arm, Vector3(sx * 0.395, 1.107, 0) + dir * 0.6, Vector3(sx * 0.395, 1.107, 0), K.SHAPE_DOT, 0.011, 0.0, p["gold"], K.MODE_METAL)
+			_cache[ak] = s
+		var armk := func(c: Vector3, _n: Vector3, _uv: Vector2) -> bool: return absf(c.x) > 0.28 and absf(c.x) < 0.66
+		K.shell(sk, att, arm, armk, K.decal(ak, _cache[ak], 0.004))
 	if bare:
 		return
-	# Cape: gold hem and a sun on the back below the wings
-	_mi(p, _box(Vector3(0.78, 0.05, 0.03)), gold, Vector3(0, 0.12, -0.39))
-	_sun(p, Vector3(0, 0.5, -0.42), 0.07, glow, gold).rotation = Vector3(0, PI, 0)
+	var cape := K.part("Knight", "_Cape")
+	if cape.is_empty():
+		return
+	var ck := "knight_cape_" + role
+	if not _cache.has(ck):
+		var s := PackedVector4Array()
+		K.band_shape(s, Vector3(0, -0.8, 0), Vector3.UP, 0.02, 2.0, p["gold"], K.MODE_GOLD)
+		K.band_shape(s, Vector3(0, -0.755, 0), Vector3.UP, 0.006, 2.0, p["gold"], K.MODE_GOLD)
+		K.on_surface(s, cape, Vector3(0, -0.46, -1.0), Vector3(0, -0.46, 0.0), K.SHAPE_SUN, 0.12, 12.0, p["sun"], K.MODE_GLOW)
+		K.on_surface(s, cape, Vector3(0, -0.46, -1.0), Vector3(0, -0.46, 0.0), K.SHAPE_RING, 0.075, 0.009, p["gold"], K.MODE_GOLD)
+		for e in [[-0.24, -0.62], [0.24, -0.62], [-0.27, -0.3], [0.27, -0.3]]:
+			K.on_surface(s, cape, Vector3(e[0], e[1], -1.0), Vector3(e[0], e[1], 0.0), K.SHAPE_SPARKLE, 0.04, 2.3, p["gold"], K.MODE_GOLD)
+		_cache[ck] = s
+	var outer := func(_c: Vector3, n: Vector3, _uv: Vector2) -> bool: return n.z < 0.0
+	K.shell(sk, att, cape, outer, K.decal(ck, _cache[ck], 0.004))
 
 
-# ---------------- lower ----------------
+static func _body_shapes(body: Dictionary, p: Dictionary) -> PackedVector4Array:
+	var s := PackedVector4Array()
+	var gold: Color = p["gold"]
+	# The tabard: gold border, ivory cloth, a sky-blue stripe and a glowing sun, from the collar to the belt
+	# (the belt is at y 0.51-0.64; the chest's front measured by rays straight in)
+	var h := K.hit(body, Vector3(0, 0.88, 1.0), Vector3(0, 0.88, 0.0))
+	if not h.is_empty():
+		var c: Vector3 = h[0]
+		var n: Vector3 = h[1]
+		K.flat_shape(s, K.SHAPE_SHIELD, c, n, 0.17, Vector3.UP, 0.22, gold, K.MODE_METAL)
+		K.flat_shape(s, K.SHAPE_SHIELD, c + Vector3(0, 0.004, 0), n, 0.148, Vector3.UP, 0.2, p["ivory"], K.MODE_CLOTH)
+		K.flat_shape(s, K.SHAPE_BOX, c + Vector3(0, -0.02, 0), n, 0.026, Vector3.UP, 0.18, p["sky"], K.MODE_CLOTH)
+	K.on_surface(s, body, Vector3(0, 0.92, 1.0), Vector3(0, 0.92, 0.0), K.SHAPE_SUN, 0.085, 12.0, p["sun"], K.MODE_GLOW)
+	K.on_surface(s, body, Vector3(0, 0.92, 1.0), Vector3(0, 0.92, 0.0), K.SHAPE_RING, 0.05, 0.007, gold, K.MODE_METAL)
+	# Its tail below the belt
+	var t := K.hit(body, Vector3(0, 0.45, 1.0), Vector3(0, 0.45, 0.0))
+	if not t.is_empty():
+		K.flat_shape(s, K.SHAPE_SHIELD, t[0], t[1], 0.12, Vector3.UP, 0.075, gold, K.MODE_METAL)
+		K.flat_shape(s, K.SHAPE_SHIELD, t[0] + Vector3(0, 0.004, 0), t[1], 0.1, Vector3.UP, 0.062, p["ivory"], K.MODE_CLOTH)
+		K.flat_shape(s, K.SHAPE_BOX, t[0] + Vector3(0, 0.012, 0), t[1], 0.026, Vector3.UP, 0.045, p["sky"], K.MODE_CLOTH)
+	return s
 
-static func lower(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: bool) -> void:
-	var gold := _gold()
-	var glow := _glow(Color(1.0, 0.86, 0.42), 2.2)
-	var feather := _cloth(IVORY)
-	var knee := _disc(0.07, 0.04, 10)
-	var rim := _torus(0.125, 0.155, 16, 5)
-	var toe := _box(Vector3(0.18, 0.05, 0.07))
-	for s in ["l", "r"]:
-		var sx := 1.0 if s == "l" else -1.0
-		var x := sx * 0.17
-		# Gold knee guard with a glowing stud
-		var ll := _bone(sk, "lowerleg." + s)
-		_mi(ll, knee, gold, Vector3(x, 0.3, 0.16), Vector3(PI / 2, 0, 0))
-		_mi(ll, _disc(0.03, 0.03, 8), glow, Vector3(x, 0.3, 0.185), Vector3(PI / 2, 0, 0))
-		# Gold rim at the top of the greave
-		_mi(ll, rim, gold, Vector3(x, 0.24, 0.01))
-		# Gold toe cap and tiny ankle wings
-		var ft := _bone(sk, "foot." + s)
-		_mi(ft, toe, gold, Vector3(x, 0.07, 0.26), Vector3(0.3, 0, 0))
-		_little_wing(ft, Vector3(sx * 0.3, 0.13, -0.02), sx, 0.5, feather, gold)
+
+# ---------------------------------------------------------------- lower
+
+static func lower(sk: Skeleton3D, att: BoneAttachment3D, role: String, _bare: bool) -> void:
+	var p := _pal(role)
+	for side: String in ["l", "r"]:
+		var leg := K.part("Knight", "_LegLeft" if side == "l" else "_LegRight")
+		if leg.is_empty():
+			continue
+		var sx := 1.0 if side == "l" else -1.0
+		var key: String = "knight_leg_%s_%s" % [side, role]
+		if not _cache.has(key):
+			var s := PackedVector4Array()
+			# a little gold wing inlaid on the outside of each boot: feathers fanned back from a gold boss at the ankle
+			var h := K.hit(leg, Vector3(sx * 0.8, 0.11, 0.03), Vector3(sx * 0.17, 0.11, 0.03))
+			if not h.is_empty():
+				var root: Vector3 = h[0]
+				var n: Vector3 = h[1]
+				for e in [[Vector3(0, 0.1, -0.075), 0.022], [Vector3(0, 0.065, -0.11), 0.02], [Vector3(0, 0.025, -0.125), 0.018],
+						[Vector3(0, -0.012, -0.11), 0.015]]:
+					var tip := K.hit(leg, root + e[0] + n * 0.3, root + e[0] - n * 0.2)
+					var tp: Vector3 = tip[0] if not tip.is_empty() else root + e[0]
+					K.stroke_shape(s, root, tp, n, e[1], 0.005, p["gold"], K.MODE_METAL)
+				K.flat_shape(s, K.SHAPE_DOT, root, n, 0.026, Vector3.UP, 0.0, p["gold"], K.MODE_METAL)
+				K.flat_shape(s, K.SHAPE_DOT, root, n, 0.013, Vector3.UP, 0.0, p["sun"], K.MODE_GLOW)
+			_cache[key] = s
+		var legk := func(c: Vector3, _n: Vector3, _uv: Vector2) -> bool: return c.y < 0.32
+		K.shell(sk, att, leg, legk, K.decal(key, _cache[key], 0.004))
+		# The knee guards (their own palette swatch, (7,0)) gilded all over
+		var gk: String = "knight_knee_%s_%s" % [side, role]
+		if not _cache.has(gk):
+			var s := PackedVector4Array()
+			K.flat_shape(s, K.SHAPE_FILL, Vector3(sx * 0.17, 0.2, 0.2), Vector3.FORWARD, 0.4, Vector3.UP, 0.0, p["gold"], K.MODE_METAL)
+			_cache[gk] = s
+		var plate := func(_c: Vector3, _n: Vector3, uv: Vector2) -> bool: return int(uv.x * 8.0) == 7 and int(uv.y * 4.0) == 0
+		K.shell(sk, att, leg, plate, K.decal(gk, _cache[gk], 0.003))

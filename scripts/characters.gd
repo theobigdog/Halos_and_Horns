@@ -233,7 +233,7 @@ static func build(role: String, outfit: Dictionary, height: float) -> Node3D:
 		var mi: MeshInstance3D = p.duplicate()
 		sk.add_child(mi)
 		mi.skeleton = NodePath("..")
-		_recolor(mi, skin_col, role, p.name.ends_with("_Eyes"), hair_col if p.name.contains("_Head") else "", p.name.contains("_Head"))
+		_recolor(mi, skin_col, role, p.name.ends_with("_Eyes"), hair_col if p.name.contains("_Head") else "", p.name.contains("_Head") or p.name.contains("_Skull"))
 	# Hats and capes hang off bones
 	var hung := []
 	if not head.ends_with(":bare"):
@@ -339,7 +339,7 @@ static func _recolor(mi: MeshInstance3D, skin_hex: String, role: String, eyes: b
 	var tex := src.albedo_texture
 	var bony := tex.resource_path.contains("skeleton")
 	var hairy := head and not bony
-	var key := "%s|%s|%s|%s|%s|%s" % [tex.resource_path, skin_hex, hair_hex, hairy, eyes, role]
+	var key := "%s|%s|%s|%s|%s|%s|%s" % [tex.resource_path, skin_hex, hair_hex, hairy, eyes, role, head]
 	if _surface_mats.has(key):
 		mi.material_override = _surface_mats[key]
 		return
@@ -349,8 +349,12 @@ static func _recolor(mi: MeshInstance3D, skin_hex: String, role: String, eyes: b
 	var ref := skin_ref(tex)
 	sm.set_shader_parameter("ref_v", ref.v)
 	sm.set_shader_parameter("bony", bony)
-	# Only the skin's own swatch (Nov 26: matching by hue also caught the hair, boots and leather straps)
+	# Only the skin's own swatches (Nov 26: matching by hue also caught the hair, boots and leather straps). Ted,
+	# Dec 2: the Mage's hands were "hashed" and the Skeleton Mage's skull looked "like the wool of the hat": both are
+	# painted in a second skin cell, which the shader took for cloth. Every cell painted the skin's colour counts now.
 	sm.set_shader_parameter("skin_cell", _skin_cell.get(tex.resource_path, Vector2(0, 0)))
+	sm.set_shader_parameter("skin_mask", _skin_mask(tex, ref, bony))
+	sm.set_shader_parameter("on_head", head)
 	if skin_hex != "":
 		var c := Color(skin_hex)
 		sm.set_shader_parameter("recolor_skin", true)
@@ -381,6 +385,29 @@ static func _glow_mat(role: String, eye: bool, own: Color) -> ShaderMaterial:
 		sm.set_shader_parameter("eye_col", (Color(1.0, 0.3, 0.06) if role == "demon" else Color(0.55, 0.82, 1.0)) if eye else own)
 		_surface_mats[key] = sm
 	return _surface_mats[key]
+
+
+# Which of a texture's 8 x 4 palette cells are painted the skin's (or bone's) colour: a bit each.
+static var _masks := {}
+
+
+static func _skin_mask(tex: Texture2D, ref: Color, bony: bool) -> int:
+	var k := "%s|%s" % [tex.resource_path, ref.to_html(false)]
+	if _masks.has(k):
+		return _masks[k]
+	var mask := 0
+	var img := tex.get_image()
+	if img != null:
+		if img.is_compressed():
+			img.decompress()
+		for y in 4:
+			for x in 8:
+				var c := _swatch_colour(tex, Vector2(x, y))
+				var d := Vector3(c.r - ref.r, c.g - ref.g, c.b - ref.b).length()
+				if d < (0.16 if bony else 0.075) and Vector2(x, y) != HAIR_SWATCH:
+					mask |= 1 << (y * 8 + x)
+	_masks[k] = mask
+	return mask
 
 
 static var _shader: Shader
@@ -499,6 +526,8 @@ uniform bool recolor_skin = false;
 uniform float ref_v = 1.0;
 uniform vec3 skin_new;
 uniform vec2 skin_cell = vec2(-9.0);
+uniform int skin_mask = 0;
+uniform bool on_head = false;    // a head's own mesh: on a skull, painted marks are paint, not cloth
 uniform bool bony = false;                // a skeleton: its "skin" swatch is bone
 uniform vec2 hair_cell = vec2(-9.0);
 uniform bool recolor_hair = false;
@@ -531,7 +560,7 @@ void fragment() {
 	vec3 h = rgb2hsv(c);
 	// which palette swatch this texel is in
 	vec2 cell = floor(fract(UV) * vec2(8.0, 4.0));
-	bool is_skin = distance(cell, skin_cell) < 0.5;
+	bool is_skin = distance(cell, skin_cell) < 0.5 || ((skin_mask >> int(cell.y * 8.0 + cell.x)) & 1) == 1;
 	bool is_hair = distance(cell, hair_cell) < 0.5;
 	if (is_skin && recolor_skin) {
 		c = skin_new * clamp(h.z / max(ref_v, 0.01), 0.0, 1.3);
@@ -549,12 +578,22 @@ void fragment() {
 	float spec = 0.45;
 	float rim = 0.0;
 	if (is_skin && bony) {
-		// bone: porous, mottled, with hairline cracks
-		float crack = 1.0 - smoothstep(0.0, 0.035, abs(n3(rp * vec3(16.0, 26.0, 16.0)) - 0.5));
-		crack *= smoothstep(0.5, 0.65, n3(rp * 5.0 + 7.0));
-		col *= (0.92 + 0.12 * n1) * (1.0 - crack * 0.32 * near) * (1.0 - 0.08 * n2 * near);
-		height = (n2 * 0.004 - crack * 0.012) * near;
-		rough = 0.66;
+		// bone: smooth and softly shaded (Ted, Dec 2: no wool), a gentle mottle, darker in the hollows, the odd
+		// fine hairline crack
+		float m1 = n3(rp * 4.0);
+		float crack = 1.0 - smoothstep(0.0, 0.02, abs(n3(rp * vec3(9.0, 14.0, 9.0)) - 0.5));
+		crack *= smoothstep(0.6, 0.72, n3(rp * 3.0 + 7.0));
+		col *= (0.93 + 0.1 * m1) * (1.0 - crack * 0.25 * near);
+		col = mix(col, col * vec3(0.92, 0.86, 0.78), smoothstep(0.55, 0.8, n3(rp * 2.2 + 3.0)) * 0.5);
+		height = (m1 * 0.002 - crack * 0.004) * near;
+		rough = 0.5;
+		spec = 0.5;
+		rim = 0.12;
+	} else if (bony && on_head && h.y > 0.3) {
+		// paint on a skull: smooth, worn thin at the high points
+		col *= 0.94 + 0.08 * n3(rp * 6.0);
+		col = mix(col, vec3(0.86, 0.8, 0.7), smoothstep(0.62, 0.8, n3(rp * 9.0 + 4.0)) * 0.35);
+		rough = 0.55;
 		spec = 0.45;
 	} else if (is_skin) {
 		col *= 0.96 + 0.06 * n1;
@@ -601,6 +640,19 @@ void fragment() {
 		rough = 0.92;
 		spec = 0.25;
 		rim = 0.18;
+	}
+	if (is_skin && !on_head && abs(rp.x) > 0.8) {
+		// fingers (Ted, Dec 2: "at least being able to tell there are fingers"): three grooves along the hand's
+		// end and a knuckle crease across it, only where the surface runs along them
+		float hx = abs(rp.x);
+		float along = smoothstep(0.84, 0.88, hx);
+		float gz = abs(fract(rp.z / 0.042 + 0.5) - 0.5) * 0.042;
+		float lane = step(abs(rp.z), 0.075);
+		float side = smoothstep(0.25, 0.6, fwidth(rp.z) / max(length(fwidth(rp)), 1e-6));
+		float groove = (1.0 - smoothstep(0.002, 0.006, gz)) * along * lane * side;
+		float knuckle = (1.0 - smoothstep(0.0, 0.008, abs(hx - 0.86))) * (1.0 - side * 0.5);
+		col *= 1.0 - 0.32 * groove - 0.15 * knuckle;
+		height -= groove * 0.004 + knuckle * 0.002;
 	}
 	vec3 emit = vec3(0.0);
 	if (glow_only || gl.w > 0.5) {
@@ -666,7 +718,7 @@ static func skin_ref(tex: Texture2D) -> Color:
 	if img != null:
 		# the head of whichever character uses this texture
 		for c in SOURCES:
-			for p in _parts(c, ["_Head"]):
+			for p in _parts(c, ["_Head", "_Skull"]):
 				var m := (p as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
 				if m == null or m.albedo_texture == null or m.albedo_texture.resource_path != key:
 					continue
@@ -689,7 +741,7 @@ static func skin_ref(tex: Texture2D) -> Color:
 				best = c
 		_skin_cell[key] = Vector2(0, 0)
 		for c in SOURCES:
-			for p in _parts(c, ["_Head"]):
+			for p in _parts(c, ["_Head", "_Skull"]):
 				var m := (p as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
 				if m == null or m.albedo_texture == null or m.albedo_texture.resource_path != key:
 					continue
@@ -780,42 +832,146 @@ static func _crown(kind: String, role: String, has_hat: bool, hull := PackedVect
 	var top := 1.25 if has_hat else 1.15
 	match kind:
 		"halo", "halo_double", "halo_star", "halo_thorn":
-			var gold := _glow(Color(1.0, 0.85, 0.35), 2.2)
-			var rings := 2 if kind == "halo_double" else 1
-			for i in rings:
-				var t := TorusMesh.new()
-				t.rings = 32   # (Godot's default 64 x 32 is ~4000 triangles; Nov 26 audit)
-				t.ring_segments = 12
-				t.inner_radius = 0.36 - i * 0.1
-				t.outer_radius = 0.43 - i * 0.1
-				var mi := MeshInstance3D.new()
-				mi.mesh = t
-				mi.material_override = gold
-				mi.position.y = top + 0.25 + i * 0.12
-				n.add_child(mi)
-			if kind == "halo_star" or kind == "halo_thorn":
-				for k in 8:
-					var a := TAU * k / 8.0
-					var spike := MeshInstance3D.new()
-					var cm := CylinderMesh.new()
-					cm.top_radius = 0.0
-					cm.bottom_radius = 0.04 if kind == "halo_star" else 0.025
-					cm.height = 0.16 if kind == "halo_star" else 0.12
-					cm.radial_segments = 8   # (Godot's default, 64 x 4, made the eight little spikes 4,600 triangles)
-					cm.rings = 1
-					spike.mesh = cm
-					spike.material_override = gold if kind == "halo_star" else _plain(Color(0.35, 0.25, 0.12))
-					spike.position = Vector3(cos(a) * 0.4, top + 0.25, sin(a) * 0.4)
-					if kind == "halo_star":
-						spike.position.y += 0.1
-					else:
-						spike.rotation = Vector3(0, -a, PI / 2)
-					n.add_child(spike)
+			# (Ted, Dec 2: "refine all the halos... more a glowing golden, rather than pale yellow")
+			var mi := MeshInstance3D.new()
+			mi.name = "Halo"
+			mi.mesh = _halo_mesh(kind)
+			mi.material_override = _halo_mat()
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position.y = top + 0.25
+			n.add_child(mi)
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.78, 0.38)
+			l.light_energy = 0.35
+			l.omni_range = 1.4
+			l.light_specular = 0.0
+			l.position.y = top + 0.2
+			n.add_child(l)
 		_:
 			# swept, twisted, ridged horns like the shrine's, each kind its own shape and colouring (horn_crowns.gd),
 			# their roots sunk into the skull (or helmet)
 			n.add_child(HornCrowns.make(kind, top, hull))
 	return n
+
+
+# A halo: a ring of gold, rounded and banded, glowing warm from within, a glint running round it. Its kinds: one ring;
+# two, one above the other; a ring with eight star points; a braided ring of thorns. One mesh each (cached).
+const HALO_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float a = atan(lp.z, lp.x);
+	vec3 gold = mix(vec3(0.72, 0.4, 0.06), vec3(1.0, 0.74, 0.26), COLOR.r);
+	// a polished face: the room's light, faked from the reflected view
+	vec3 rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+	float sky = smoothstep(-0.3, 0.8, rv.y);
+	vec3 col = gold * (0.55 + 0.6 * sky);
+	float band = COLOR.g;                                     // the raised bands on its rim
+	col *= 0.85 + 0.3 * band;
+	float glint = pow(max(0.0, sin(a * 1.0 - TIME * 1.6)), 6.0);   // (a soft sheen running round: sharp glints bloomed into white blobs)
+	ALBEDO = col * 0.7;
+	METALLIC = 0.55;
+	ROUGHNESS = 0.22;
+	SPECULAR = 0.7;
+	EMISSION = pow(gold, vec3(1.6)) * (0.8 + 0.15 * sin(TIME * 1.3)) + vec3(1.0, 0.8, 0.45) * glint * 0.22;
+}
+"""
+static var _halos := {}
+
+
+static func _halo_mat() -> ShaderMaterial:
+	if not _halos.has("mat"):
+		var sh := Shader.new()
+		sh.code = HALO_SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		_halos["mat"] = m
+	return _halos["mat"]
+
+
+static func _halo_mesh(kind: String) -> ArrayMesh:
+	if _halos.has(kind):
+		return _halos[kind]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring := func(r: float, y: float, thick: float, tall: float, segs: int, sides: int, bands: int, wob: Callable) -> void:
+		# a rounded band: its cross-section an oval, a raised rib every so often round it
+		var rows := []
+		for i in segs + 1:
+			var a := TAU * i / segs
+			var dir := Vector3(cos(a), 0, sin(a))
+			var off: Vector3 = wob.call(a)
+			var rib := pow(absf(cos(a * bands * 0.5)), 24.0) if bands > 0 else 0.0
+			var row := []
+			for j in sides + 1:
+				var b := TAU * j / sides
+				var k := 1.0 + 0.25 * rib
+				var p := dir * (r + cos(b) * thick * k) + Vector3(0, y + sin(b) * tall * k, 0) + off
+				var nrm := (dir * cos(b) / thick + Vector3.UP * sin(b) / tall).normalized()
+				row.append([p, nrm, Color(0.5 + 0.5 * sin(b), rib, 0.0)])
+			rows.append(row)
+		for i in segs:
+			for j in sides:
+				for q: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]:
+					var v: Array = rows[q[0]][q[1]]
+					st.set_normal(v[1])
+					st.set_color(v[2])
+					st.add_vertex(v[0])
+	var flat := func(_a: float) -> Vector3: return Vector3.ZERO
+	match kind:
+		"halo_double":
+			ring.call(0.4, 0.0, 0.03, 0.022, 48, 8, 16, flat)
+			ring.call(0.3, 0.12, 0.024, 0.018, 40, 8, 12, flat)
+		"halo_thorn":   # two gold strands braided round each other, gold thorns off them
+			for s in 2:
+				ring.call(0.39, 0.0, 0.016, 0.016, 96, 6, 0, func(a: float) -> Vector3:
+					var t := a * 9.0 + PI * s
+					return Vector3(cos(a), 0, sin(a)) * cos(t) * 0.022 + Vector3(0, sin(t) * 0.022, 0))
+			for k in 18:
+				var a := TAU * k / 18.0 + 0.1
+				var at := Vector3(cos(a), 0, sin(a)) * 0.39
+				var out: Vector3 = (Vector3(cos(a), 0, sin(a)) * [0.6, -0.3, 0.2][k % 3] + Vector3.UP * [0.4, 0.7, -0.9][k % 3] + Vector3(-sin(a), 0, cos(a)) * 0.5).normalized()
+				_cone(st, at, out, 0.012, 0.07)
+		_:
+			ring.call(0.4, 0.0, 0.034, 0.024, 56, 8, 16 if kind == "halo" else 8, flat)
+	if kind == "halo_star":   # eight star points standing out of the ring, the four great ones longer
+		for k in 8:
+			var a := TAU * k / 8.0
+			var d := Vector3(cos(a), 0, sin(a))
+			var side := Vector3(-sin(a), 0, cos(a))
+			var len: float = 0.15 if k % 2 == 0 else 0.09
+			var base := d * 0.42
+			var tip := d * (0.42 + len)
+			for e: Array in [[side, Vector3.UP], [Vector3.UP, -side], [-side, Vector3.DOWN], [Vector3.DOWN, side]]:
+				var p0: Vector3 = base + (e[0] as Vector3) * (0.035 if (e[0] as Vector3).y == 0.0 else 0.018)
+				var p1: Vector3 = base + (e[1] as Vector3) * (0.035 if (e[1] as Vector3).y == 0.0 else 0.018)
+				var nrm := (p1 - p0).cross(tip - p0).normalized()
+				if nrm.dot((p0 + p1 + tip) / 3.0 - base) < 0.0:
+					nrm = -nrm
+				for v: Vector3 in ([p0, tip, p1] if (p1 - p0).cross(tip - p0).dot(nrm) < 0.0 else [p0, p1, tip]):
+					st.set_normal(nrm)
+					st.set_color(Color(1.0, 0.6, 0.0))
+					st.add_vertex(v)
+	_halos[kind] = st.commit()
+	return _halos[kind]
+
+
+static func _cone(st: SurfaceTool, at: Vector3, dir: Vector3, r: float, len: float) -> void:
+	var x := dir.cross(Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT).normalized()
+	var y := dir.cross(x)
+	for i in 6:
+		var a0 := TAU * i / 6.0
+		var a1 := TAU * (i + 1) / 6.0
+		var p0 := at + (x * cos(a0) + y * sin(a0)) * r
+		var p1 := at + (x * cos(a1) + y * sin(a1)) * r
+		var tip := at + dir * len
+		var nrm := ((p0 + p1) * 0.5 - at).normalized()
+		for v: Vector3 in [p0, tip, p1] if (tip - p0).cross(p1 - p0).dot(nrm) > 0.0 else [p0, p1, tip]:
+			st.set_normal(nrm)
+			st.set_color(Color(0.8, 0.3, 0.0))
+			st.add_vertex(v)
 
 
 static func _align_y(dir: Vector3) -> Basis:
@@ -884,11 +1040,16 @@ void fragment() {
 	if (ax > 0.5 && gy < 0.05 * (ax - 0.5) * 2.0 && y > 0.25) {
 		discard;
 	}
-	// barbs: fine lines slanting out from the quill toward the tip
-	float barb = fract(y * 16.0 - ax * 2.5 + seed * 3.0);
-	float b = smoothstep(0.0, 0.45, barb) * smoothstep(1.0, 0.7, barb);
+	// barbs: fine lines slanting out from the quill toward the tip, curving as they go; they melt into a soft sheen
+	// with distance instead of turning into stripes (Ted, Dec 2: more detail on the feathers)
+	float bp = y * 26.0 - pow(ax, 0.8) * 3.2 + seed * 3.0;
+	float barb = fract(bp);
+	float fw = fwidth(bp);
+	float b = mix(smoothstep(0.0, 0.45, barb) * smoothstep(1.0, 0.7, barb), 0.55, smoothstep(0.25, 0.7, fw));
 	float tipw = smoothstep(0.3, 1.0, y) * mix(0.25, 1.0, tier);
 	vec3 col = mix(main_col, tip_col, tipw);
+	col *= 0.93 + 0.12 * seed;                                     // no two feathers quite one shade
+	col = mix(col, col * vec3(0.9, 0.88, 0.85), smoothstep(0.75, 1.0, ax) * 0.7);   // a soft outline round each
 	// the flight feathers get faint bars across them
 	col *= 1.0 - tier * 0.07 * smoothstep(0.3, 0.7, sin(y * 22.0 + seed * 6.0));
 	col *= 0.9 + 0.1 * b;
@@ -898,6 +1059,7 @@ void fragment() {
 	col = mix(col, quill_col, q * 0.85);
 	// downy, fluffy base
 	col = mix(col, main_col, smoothstep(0.14, 0.0, y) * 0.6);
+	col *= 1.0 - 0.18 * smoothstep(0.35, 0.0, y) * (1.0 - tier * 0.5);   // shaded where the next row overlaps it
 	ALBEDO = col;
 	ROUGHNESS = 0.78;
 	SPECULAR = 0.3;

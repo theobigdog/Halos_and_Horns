@@ -918,7 +918,7 @@ func load_map(map: Dictionary, path := "") -> void:
 				ONE_USE_BOUNCIES.append(pos)
 				ONE_USE_LOOKS.append(int(p.get("look", 0)))
 			"bouncy_super": SUPER_BOUNCIES.append(pos)
-			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.with_state(PropLib.scaled(p["prop"], p.get("scale", 1.0)), int(p.get("state", 0))),
+			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.with_state(PropLib.scaled(p["prop"], p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))),
 					bool(p.get("fixed", false))), pos, MapData.rot_rad(p), bool(p.get("no_possess", false))])
 			"building":
 				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props

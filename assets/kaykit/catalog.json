@@ -202,7 +202,7 @@
 "path": "res://assets/kaykit/city/bush.gltf",
 "label": "Bush",
 "cat": "Town",
-"kind": "prop",
+"kind": "structure",
 "scale": 4.5,
 "size": [
 0.852,
@@ -7100,7 +7100,7 @@
 "path": "res://assets/kaykit/medieval/rock_single_A.gltf",
 "label": "Rock single A",
 "cat": "Village & nature",
-"kind": "prop",
+"kind": "structure",
 "scale": 6.0,
 "size": [
 1.789,
@@ -7119,7 +7119,7 @@
 "path": "res://assets/kaykit/medieval/rock_single_B.gltf",
 "label": "Rock single B",
 "cat": "Village & nature",
-"kind": "prop",
+"kind": "structure",
 "scale": 6.0,
 "size": [
 1.72,
@@ -7138,7 +7138,7 @@
 "path": "res://assets/kaykit/medieval/rock_single_C.gltf",
 "label": "Rock single C",
 "cat": "Village & nature",
-"kind": "prop",
+"kind": "structure",
 "scale": 6.0,
 "size": [
 2.063,
@@ -7157,7 +7157,7 @@
 "path": "res://assets/kaykit/medieval/rock_single_D.gltf",
 "label": "Rock single D",
 "cat": "Village & nature",
-"kind": "prop",
+"kind": "structure",
 "scale": 6.0,
 "size": [
 1.72,

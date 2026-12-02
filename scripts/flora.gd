@@ -32,7 +32,8 @@ void vertex() {
 	lp = VERTEX;
 	vec3 w = MODEL_MATRIX[3].xyz;
 	float a = UV2.x;
-	VERTEX += vec3(sin(TIME * 1.5 + w.x * 1.7 + VERTEX.x * 4.0), 0.0, cos(TIME * 1.25 + w.z * 1.9 + VERTEX.z * 4.0)) * 0.012 * a;
+	// (one swing for the whole plant, scaled by how far out each part is: what hangs off a cane moves with it)
+	VERTEX += vec3(sin(TIME * 1.5 + w.x * 1.7 + VERTEX.x * 0.6), 0.0, cos(TIME * 1.25 + w.z * 1.9 + VERTEX.z * 0.6)) * 0.012 * a;
 }
 void fragment() {
 	float kind = floor(UV.x * 0.5);
@@ -150,7 +151,7 @@ void fragment() {
 				if (d < d1) { d2 = d1; d1 = d; } else { d2 = min(d2, d); }
 			}
 		}
-		float crack = 1.0 - smoothstep(0.015, 0.13, d2 - d1);
+		float crack = 1.0 - smoothstep(0.012, mix(0.035, 0.13, clamp(glow, 0.0, 1.0)), d2 - d1);   // (thinner where it glows less: the twigs)
 		col *= (0.6 + 0.6 * gr) * (0.75 + 0.35 * (1.0 - d1));
 		col = mix(col, vec3(0.42, 0.39, 0.37) * gr, smoothstep(0.62, 0.8, vn(q * vec2(7.0, 2.0) + 30.0)) * 0.45);   // ash
 		float live = crack * smoothstep(0.5, 0.82, vn(vec2(q.x * 5.0, q.y * 0.9) + 4.0) * 0.8 + vn(q * vec2(17.0, 3.0) + 9.0) * 0.2 + glow * 0.16 - 0.08) * glow;
@@ -218,6 +219,7 @@ void fragment() {
 		vec2 gi = floor(g);
 		gi.x = mod(gi.x, 11.0);
 		float spot = 1.0 - smoothstep(0.16, 0.24, length(fract(g) - 0.5 - 0.22 * (vec2(h21(gi), h21(gi + 9.0)) - 0.5)) * (0.8 + 0.6 * h21(gi + 3.0)));
+		spot *= step(0.62, h21(gi + 5.0));   // (Ted, Dec 2: fewer of them)
 		col *= 0.75 + 0.35 * vn(lp.xz * 45.0);
 		emit = vec3(1.0, 0.32, 0.06) * spot * glow * (0.7 + 0.3 * sin(TIME * 1.7 + gi.x * 2.0 + gi.y));
 		col = mix(col, vec3(0.8, 0.42, 0.14), spot * 0.8);
@@ -265,13 +267,14 @@ class Bag:
 	var ix := PackedInt32Array()
 	var sway := 0.0     # what comes next sways this much at its tip (0 at its foot for cards and petals)
 	var glow := 0.0
+	var sway0 := 0.0    # added to every sway: a part hung off something that already sways
 
 	func put(p: Vector3, nrm: Vector3, col: Color, u: Vector2, sw := 0.0) -> int:
 		v.append(p)
 		n.append(nrm)
 		c.append(col)
 		uv.append(u)
-		uv2.append(Vector2(sw, glow))
+		uv2.append(Vector2(sway0 + sw, glow))
 		return v.size() - 1
 
 	# Wound so it faces the way its corners' normals do.
