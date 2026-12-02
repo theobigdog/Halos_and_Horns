@@ -1287,9 +1287,12 @@ static func _wheelie_bin(root: Node3D) -> void:
 
 # ---- leaves and flowers: small cards with a cut-out leaf, many of them (MultiMesh), round lumpy clumps ----
 
-static func _leaf_mat(kind: String) -> StandardMaterial3D:
-	if _cache.has("leafmat:" + kind):
-		return _cache["leafmat:" + kind]
+static func _leaf_mat(kind: String, sway := 1.0) -> Material:
+	var key := "leafmat:%s:%.1f" % [kind, sway]
+	if _cache.has(key):
+		return _cache[key]
+	if _cache.has("leaftex:" + kind):
+		return _leaf_shaded(key, _cache["leaftex:" + kind], sway)
 	var px := 128 if kind in ["spray", "sprig", "maple"] else 64
 	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
 	for y in px:
@@ -1371,17 +1374,46 @@ static func _leaf_mat(kind: String) -> StandardMaterial3D:
 						c = Color(1, 1, 1).darkened(0.18 * r)
 			img.set_pixel(x, y, Color(c.r, c.g, c.b, a))
 	img.generate_mipmaps()
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	m.alpha_scissor_threshold = 0.5
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.75
-	m.backlight_enabled = true
-	m.backlight = Color(0.25, 0.3, 0.12)
-	_cache["leafmat:" + kind] = m
+	_cache["leaftex:" + kind] = ImageTexture.create_from_image(img)
+	return _leaf_shaded(key, _cache["leaftex:" + kind], sway)
+
+
+# A leaf card that moves in the wind (Ted, Dec 2: "The Grass block has a slight animation of the blades of grass
+# waving in the wind. Can a similar animation be added to other greenery?"): its tip sways, its stalk stays put,
+# each card on its own beat (from where it is). sway 0: still (leaves lying on the ground).
+const LEAF_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform float sway = 1.0;
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float tip = 1.0 - UV.y;
+	float s = sin(TIME * 1.6 + w.x * 0.7 + w.z * 0.5 + w.y * 1.3) * 0.6 + sin(TIME * 2.9 + w.x * 1.9 + w.z * 1.1) * 0.3;
+	VERTEX.x += s * 0.07 * tip * sway;
+	VERTEX.z += s * 0.05 * tip * sway;
+}
+void fragment() {
+	vec4 t = texture(tex, UV);
+	if (t.a < 0.5) { discard; }
+	ALBEDO = t.rgb * pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
+	ROUGHNESS = 0.75;
+	BACKLIGHT = vec3(0.05, 0.075, 0.013);
+	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+}
+"""
+
+
+static func _leaf_shaded(key: String, tex: Texture2D, sway: float) -> ShaderMaterial:
+	if not _cache.has("leaf_shader"):
+		var sh := Shader.new()
+		sh.code = LEAF_SHADER
+		_cache["leaf_shader"] = sh
+	var m := ShaderMaterial.new()
+	m.shader = _cache["leaf_shader"]
+	m.set_shader_parameter("tex", tex)
+	m.set_shader_parameter("sway", sway)
+	_cache[key] = m
 	return m
 
 

@@ -43,7 +43,7 @@ const SKINS := [
 	["natural", "As drawn", "", ""], ["pale", "Pale", "#f2dcc8", ""], ["tan", "Tan", "#c98e62", ""],
 	["brown", "Brown", "#8a5a3c", "#2b1a10"], ["dark", "Dark", "#5a3a28", "#141010"],
 	["ghost", "Ghostly white", "#e9eef7", "#8fa2c4"], ["gold", "Gold", "#e6b84a", "#6b3410"],
-	["hellred", "Hell red", "#b8281e", ""], ["ash", "Ash grey", "#6c6a70", ""], ["zombie", "Zombie green", "#7fa35a", ""],
+	["hellred", "Hell red", "#b8281e", ""], ["ash", "Ash gray", "#6c6a70", ""], ["zombie", "Zombie green", "#7fa35a", ""],
 	["ocean", "Ocean blue", "#4a7fc2", "#eef5ff"], ["violet", "Violet", "#8a55c0", ""], ["coal", "Coal black", "#2a2426", ""],
 	["sulfur", "Sulfur yellow", "#c9b33a", ""], ["blood", "Blood", "#6e0f12", ""], ["rose", "Rose", "#e7a5a0", ""],
 ]
@@ -309,22 +309,37 @@ static func _add_details(sk: Skeleton3D, c: String, slot: String, role: String, 
 # The detail follows each part's REST pose (CUSTOM0, added by _with_rest), so it doesn't swim as limbs move.
 # It also does the skin (and hair) recolouring: only the skin's own swatch, keeping each texel's shade.
 static func _recolor(mi: MeshInstance3D, skin_hex: String, role: String, eyes: bool, hair_hex := "", head := false) -> void:
-	if eyes:
-		var glow := StandardMaterial3D.new()
-		glow.albedo_color = Color(1.0, 0.25, 0.1) if role == "demon" else Color(0.6, 0.85, 1.0)
-		glow.emission_enabled = true
-		glow.emission = glow.albedo_color
-		glow.emission_energy_multiplier = 3.0
-		mi.material_override = glow
+	if mi.mesh == null:
 		return
-	var src := mi.mesh.surface_get_material(0) as StandardMaterial3D if mi.mesh else null
-	if src == null or src.albedo_texture == null:
+	# (Ted, Dec 2: the skeletons' eyes, runes and emblems were "orange rectangles... supposed to be something with more
+	# definition". They are surfaces of their own with a flat glowing material. Every glowing patch is now an island
+	# with its middle known, so the shader draws a hot core, a darker rim, an eye's iris and slit pupil: _with_rest
+	# marks them, _glow_mat draws them.)
+	var src: StandardMaterial3D = null
+	var glows := []
+	for s in mi.mesh.get_surface_count():
+		var m := mi.mesh.surface_get_material(s) as StandardMaterial3D
+		if m != null and m.albedo_texture != null and src == null:
+			src = m
+		glows.append(eyes or (m != null and m.albedo_texture == null and m.emission_enabled))
+	if src == null and not glows.has(true):
 		return
-	mi.mesh = _with_rest(mi.mesh)
+	mi.mesh = _with_rest(mi.mesh, src.albedo_texture if src != null else null, eyes)
+	if glows.has(true):
+		mi.material_override = null
+		for s in mi.mesh.get_surface_count():
+			if glows[s]:
+				var m := mi.mesh.surface_get_material(s) as StandardMaterial3D
+				var own := Color(1.0, 0.5, 0.12) if m == null else m.albedo_color * m.emission
+				if own.v > 0.9 and own.s < 0.6:
+					own = Color(1.0, 0.5, 0.12)   # (a near-white glow: the skeletons' fire is orange)
+				mi.set_surface_override_material(s, _glow_mat(role, eyes, own))
+		if src == null:
+			return
 	var tex := src.albedo_texture
 	var bony := tex.resource_path.contains("skeleton")
 	var hairy := head and not bony
-	var key := "%s|%s|%s|%s" % [tex.resource_path, skin_hex, hair_hex, hairy]
+	var key := "%s|%s|%s|%s|%s|%s" % [tex.resource_path, skin_hex, hair_hex, hairy, eyes, role]
 	if _surface_mats.has(key):
 		mi.material_override = _surface_mats[key]
 		return
@@ -348,7 +363,24 @@ static func _recolor(mi: MeshInstance3D, skin_hex: String, role: String, eyes: b
 			sm.set_shader_parameter("hair_v", maxf(_swatch_colour(tex, HAIR_SWATCH).v, 0.05))
 			sm.set_shader_parameter("hair_new", Vector3(hc.r, hc.g, hc.b))
 	_surface_mats[key] = sm
-	mi.material_override = sm
+	if glows.has(true):
+		for s in mi.mesh.get_surface_count():
+			if not glows[s]:
+				mi.set_surface_override_material(s, sm)
+	else:
+		mi.material_override = sm
+
+
+static func _glow_mat(role: String, eye: bool, own: Color) -> ShaderMaterial:
+	var key := "glow|%s|%s|%s" % [role, eye, own.to_html(false)]
+	if not _surface_mats.has(key):
+		var sm := ShaderMaterial.new()
+		sm.shader = _skin_shader()
+		sm.set_shader_parameter("glow_only", true)
+		sm.set_shader_parameter("demon", role == "demon")
+		sm.set_shader_parameter("eye_col", (Color(1.0, 0.3, 0.06) if role == "demon" else Color(0.55, 0.82, 1.0)) if eye else own)
+		_surface_mats[key] = sm
+	return _surface_mats[key]
 
 
 static var _shader: Shader
@@ -356,13 +388,20 @@ static var _surface_mats := {}
 static var _rest_meshes := {}
 
 
-# A copy of a part's mesh with each vertex's own (rest pose) position in CUSTOM0, for the detail to follow.
-static func _with_rest(mesh: Mesh) -> Mesh:
+# A copy of a part's mesh with each vertex's own (rest pose) position in CUSTOM0, for the detail to follow, and in
+# CUSTOM1 where it is in a glowing patch (an eye, a rune, an emblem: the texture's bright orange, or the whole of an
+# "_Eyes" mesh): its offset from that patch's middle, divided by the patch's size, and w = 1 (2 for an eye).
+static func _with_rest(mesh: Mesh, tex: Texture2D = null, all_glow := false) -> Mesh:
 	if mesh == null or not (mesh is ArrayMesh):
 		return mesh
-	var id := mesh.get_instance_id()
+	var id := "%d|%s" % [mesh.get_instance_id(), all_glow]
 	if _rest_meshes.has(id):
 		return _rest_meshes[id]
+	var img: Image = null
+	if tex != null:
+		img = tex.get_image()
+		if img != null and img.is_compressed():
+			img.decompress()
 	var out := ArrayMesh.new()
 	for s in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(s)
@@ -374,13 +413,79 @@ static func _with_rest(mesh: Mesh) -> Mesh:
 			custom[i * 4 + 1] = verts[i].y
 			custom[i * 4 + 2] = verts[i].z
 		arrays[Mesh.ARRAY_CUSTOM0] = custom
-		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		var sm := mesh.surface_get_material(s) as StandardMaterial3D
+		var glow_surface := all_glow or (sm != null and sm.albedo_texture == null and sm.emission_enabled)
+		arrays[Mesh.ARRAY_CUSTOM1] = _glow_marks(arrays, img if not glow_surface else null, glow_surface, all_glow)
+		var flags := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 		var bones = arrays[Mesh.ARRAY_BONES]
 		if bones != null and verts.size() > 0 and (bones as PackedInt32Array).size() == verts.size() * 8:
 			flags |= Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 	_rest_meshes[id] = out
+	return out
+
+
+static func _glow_marks(arrays: Array, img: Image, all_glow: bool, eye := false) -> PackedFloat32Array:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs = arrays[Mesh.ARRAY_TEX_UV]
+	var idx = arrays[Mesh.ARRAY_INDEX]
+	var out := PackedFloat32Array()
+	out.resize(verts.size() * 4)
+	var n: int = (idx.size() if idx != null else verts.size()) / 3
+	var hot := []   # the triangles in a glowing patch
+	for t in n:
+		var abc := [idx[t * 3] if idx != null else t * 3, idx[t * 3 + 1] if idx != null else t * 3 + 1, idx[t * 3 + 2] if idx != null else t * 3 + 2]
+		var glow := all_glow
+		if not glow and img != null and uvs != null:
+			var uv: Vector2 = (uvs[abc[0]] + uvs[abc[1]] + uvs[abc[2]]) / 3.0
+			var c := img.get_pixelv(Vector2i(clampi(int(fposmod(uv.x, 1.0) * img.get_width()), 0, img.get_width() - 1), clampi(int(fposmod(uv.y, 1.0) * img.get_height()), 0, img.get_height() - 1)))
+			glow = c.h > 0.02 and c.h < 0.12 and c.s > 0.6 and c.v > 0.85
+		if glow:
+			hot.append(abc)
+	if hot.is_empty():
+		return out
+	# patches: triangles that share a corner (by place: the parts are split at their seams)
+	var key := func(v: Vector3) -> Vector3i: return Vector3i(roundi(v.x * 2000.0), roundi(v.y * 2000.0), roundi(v.z * 2000.0))
+	var parent := range(hot.size())
+	var find := func(a: int, f: Callable) -> int:
+		while parent[a] != a:
+			parent[a] = parent[parent[a]]
+			a = parent[a]
+		return a
+	var seen := {}
+	for t in hot.size():
+		for v: int in hot[t]:
+			var k: Vector3i = key.call(verts[v])
+			if seen.has(k):
+				var a: int = find.call(t, find)
+				var b: int = find.call(seen[k], find)
+				parent[a] = b
+			else:
+				seen[k] = t
+	var groups := {}
+	for t in hot.size():
+		var r: int = find.call(t, find)
+		if not groups.has(r):
+			groups[r] = []
+		groups[r].append(t)
+	for r in groups:
+		var ids := {}
+		for t: int in groups[r]:
+			for v: int in hot[t]:
+				ids[v] = true
+		var mid := Vector3.ZERO
+		for v: int in ids:
+			mid += verts[v] / ids.size()
+		var size := 0.0001
+		for v: int in ids:
+			size = maxf(size, verts[v].distance_to(mid))
+		for v: int in ids:
+			var o := (verts[v] - mid) / size
+			out[v * 4] = o.x
+			out[v * 4 + 1] = o.y
+			out[v * 4 + 2] = o.z
+			out[v * 4 + 3] = 2.0 if eye else 1.0
 	return out
 
 
@@ -399,8 +504,12 @@ uniform vec2 hair_cell = vec2(-9.0);
 uniform bool recolor_hair = false;
 uniform float hair_v = 1.0;
 uniform vec3 hair_new;
+uniform bool glow_only = false;   // a glowing surface: an eye, a rune, an emblem (_glow_mat)
+uniform bool demon = true;
+uniform vec3 eye_col : source_color = vec3(1.0, 0.3, 0.06);
 varying vec3 rp;
-void vertex() { rp = CUSTOM0.xyz; }
+varying vec4 gl;
+void vertex() { rp = CUSTOM0.xyz; gl = CUSTOM1; }
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
 	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -418,7 +527,7 @@ float n3(vec3 p) {
 			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 void fragment() {
-	vec3 c = texture(tex, UV).rgb;
+	vec3 c = glow_only ? eye_col : texture(tex, UV).rgb;
 	vec3 h = rgb2hsv(c);
 	// which palette swatch this texel is in
 	vec2 cell = floor(fract(UV) * vec2(8.0, 4.0));
@@ -493,7 +602,40 @@ void fragment() {
 		spec = 0.25;
 		rim = 0.18;
 	}
+	vec3 emit = vec3(0.0);
+	if (glow_only || gl.w > 0.5) {
+		// a glowing patch: hot in the middle, darker and redder to its rim, the fire moving in it; an eye has an iris
+		// round the hot core and (a demon's) a slit pupil
+		float g = clamp(length(gl.xyz), 0.0, 1.0);
+		float fl = n3(rp * 45.0 + vec3(0.0, -TIME * 1.3, TIME * 0.4)) * 0.6 + n3(rp * 110.0 + vec3(TIME * 0.8)) * 0.4;
+		bool eye = gl.w > 1.5;
+		vec3 mid = glow_only ? eye_col : clamp(c * vec3(1.05, 0.95, 0.9), 0.0, 1.0);
+		vec3 hot = mix(mid, vec3(1.0, 0.95, 0.75), 0.75);
+		vec3 deep = mid * vec3(0.55, 0.2, 0.15) + (demon ? vec3(0.0) : mid * 0.2);
+		float k = smoothstep(1.0, 0.2, g + (fl - 0.5) * 0.35);
+		vec3 e = mix(deep, mid, k);
+		e = mix(e, hot, smoothstep(0.42, 0.05, g + (fl - 0.5) * 0.15));
+		if (eye) {
+			float ring = smoothstep(0.62, 0.7, g) * (1.0 - smoothstep(0.84, 0.95, g));
+			e *= 1.0 - 0.45 * ring;
+			float streak = 0.75 + 0.25 * sin(atan(gl.y, gl.x) * 14.0 + fl * 3.0);
+			e *= mix(1.0, streak, smoothstep(0.25, 0.6, g));
+			if (demon) {
+				float slit = 1.0 - smoothstep(0.07, 0.13, abs(gl.x) / max(0.15, 1.0 - gl.y * gl.y));
+				e = mix(e, vec3(0.03, 0.0, 0.0), slit * step(abs(gl.y), 0.75));
+			}
+		}
+		float rim_d = smoothstep(0.82, 1.0, g);
+		e *= 1.0 - 0.6 * rim_d;
+		col = e * 0.35;
+		emit = to_linear(e) * (eye ? 3.2 : 2.4) * (0.9 + 0.1 * sin(TIME * 3.0 + rp.x * 40.0));
+		rough = 0.35;
+		spec = 0.6;
+		metal = 0.0;
+		height = 0.0;
+	}
 	ALBEDO = to_linear(col);
+	EMISSION = emit;
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	SPECULAR = spec;

@@ -41,16 +41,20 @@ uniform vec3 glow_col : source_color;
 uniform float glow = 2.6;
 uniform float sway = 0.0;
 varying float g;
+varying vec3 lp;
+""" + load("res://scripts/skin_details/ember_glsl.gd").GLSL + """
 void vertex() {
 	g = COLOR.r;
+	lp = VERTEX;
 	float t = max(0.0, -VERTEX.z - 0.15);
 	VERTEX.x += sin(TIME * 2.6 + t * 4.0) * t * sway;
 	VERTEX.y += sin(TIME * 1.7 + t * 3.0) * t * sway * 0.35;
 }
 void fragment() {
-	ALBEDO = mix(base_col, glow_col, g);
+	vec3 e = ember(glow_col, lp * (g > 0.99 ? 1.0 : 0.0), NORMAL, VIEW) * g;
+	ALBEDO = mix(base_col, e * 0.3, g);
 	ROUGHNESS = 0.6;
-	EMISSION = glow_col * g * glow * (0.8 + 0.2 * sin(TIME * 3.1));
+	EMISSION = e * glow;
 }
 """
 	var m := ShaderMaterial.new()

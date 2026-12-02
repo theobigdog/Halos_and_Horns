@@ -42,7 +42,7 @@ const KINDS := {
 	"edge_logs": "Edging: log roll",
 	"edge_ceramic": "Edging: glazed ceramic scallops",
 	"edge_brick": "Edging: bricks on the slant",
-	"edge_stone": "Edging: cut stone kerb",
+	"edge_stone": "Edging: cut stone curb",
 	"edge_hedge": "Edging: low box hedge",
 	"parking_double": "Parking lot (two rows)",   # (Sara, Nov 28, with a picture: stalls nose to nose along a centre line)
 	# (Sara, Nov 28: "a rectangular mound of disturbed dirt that could be used in a graveyard to indicate that

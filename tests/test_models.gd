@@ -223,7 +223,7 @@ func _run() -> void:
 	# Looks, the end crosswalk, cars and traffic lights
 	var mossy := Models.instance("dungeon/wall", Vector3.ONE, 2)
 	var mm: MeshInstance3D = mossy.find_children("*", "MeshInstance3D", true, false)[0]
-	check(int(mm.get_instance_shader_parameter("look")) == 2 and MapData.clean({"pieces": [{"type": "model", "model": "dungeon/wall", "pos": [0, 0, 0], "look": 99}]})["pieces"][0]["look"] == MapData.LOOKS - 1,
+	check(int((mm.material_overlay as ShaderMaterial).get_shader_parameter("look")) == 2 and MapData.clean({"pieces": [{"type": "model", "model": "dungeon/wall", "pos": [0, 0, 0], "look": 99}]})["pieces"][0]["look"] == MapData.LOOKS - 1,
 		"structures can have a look (mossy, charred...), kept in range")
 	mossy.free()
 	var cross := Models.instance("city/road_crossing_end")
@@ -285,10 +285,10 @@ func _run() -> void:
 	Models.tint(tinted_row, Color(0.2, 0.4, 1.0))
 	var plain_mi: MeshInstance3D = plain_row.find_children("*", "MeshInstance3D", true, false)[0]
 	var tinted_mi: MeshInstance3D = tinted_row.find_children("*", "MeshInstance3D", true, false)[0]
-	check(not "instance uniform vec4 tint" in Models.GRIME_SHADER and plain_mi.material_overlay == Models.grime_material()
+	check(not "instance uniform" in Models.GRIME_SHADER and not "instance uniform" in load("res://scripts/structure_look.gd").SHADER and plain_mi.material_overlay == Models.grime_material()
 			and tinted_mi.material_overlay != Models.grime_material()
 			and (tinted_mi.material_overlay as ShaderMaterial).get_shader_parameter("tint") == Color(0.2, 0.4, 1.0),
-			"a coloured structure gets its own tinted overlay; the shared one has no per-piece tint")
+			"a colored structure gets its own tinted overlay; nothing a map places reads per-instance shader values (a black traffic light, Dec 2)")
 	plain_row.free()
 	tinted_row.free()
 
@@ -329,14 +329,21 @@ func _run() -> void:
 	main._open_wardrobe()
 	await frames(2)
 	main.wardrobe._set_team("demon")
+	main.wardrobe._tabs.current_tab = 0
+	await frames(1)
+	var crown_cards: int = main.wardrobe._grids["crown"].get_child_count()
 	main.wardrobe._pick("crown", "horns_goat")
-	main.wardrobe._name_edit.text = "Goaty"
 	main.wardrobe._save_preset()
-	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(func(p): return p["name"] == "Goaty"),
-		"the wardrobe changes your outfit and saves presets")
+	var goaty := func(p): return p["team"] == "demon" and p["outfit"]["crown"] == "horns_goat"
+	main.wardrobe._tabs.current_tab = 6
+	await frames(1)
+	var look_cards: int = main.wardrobe._grids["looks"].get_child_count()
+	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(goaty) and crown_cards == Characters.options("crown", "demon").size()
+			and look_cards >= 1 + Characters.matching_sets("demon").size(),
+			"the wardrobe changes your outfit (a card for each choice: %d) and saves looks, shown as pictures (%d cards)" % [crown_cards, look_cards])
 	main._close_wardrobe()
 	main._load_settings()
-	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(func(p): return p["name"] == "Goaty"), "...and remembers them")
+	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(goaty), "...and remembers them")
 	main.wardrobe_presets = []
 	main.set_outfits({})
 	main._save_settings()

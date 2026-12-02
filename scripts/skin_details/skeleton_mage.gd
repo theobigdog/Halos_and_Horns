@@ -40,7 +40,7 @@ static func head(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: bool
 			var xf := Transform3D(_align_y(b - a), (a + b) * 0.5)
 			xf.basis = Basis(out.cross(b - a).normalized() * 0.035, (b - a), out * 0.05)
 			crack.append([_box(Vector3.ONE), xf])
-		_add(att, _merge(crack), glow)
+		_add(att, _merge(crack), _pulse(EMBER, 3.0, true))
 		# A candle stub melted onto the skull (goofy), with drips running down the bone
 		_candle(att, Vector3(-0.08, 0.905, -0.1), 0.17, wax, glow, 1.15)
 		return
@@ -63,7 +63,7 @@ static func head(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: bool
 	for s in r:
 		var xf := _seg_xf(s[0], s[1], 0.022)
 		rune.append([_box(Vector3(1, 1, 0.02)), plate_xf * Transform3D(xf.basis, xf.origin + Vector3(0, 0, 0.025))])
-	_add(att, _merge(rune), glow)
+	_add(att, _merge(rune), _pulse(EMBER, 3.0, true))
 	# A melting candle on the brim (the character's left), with a wax puddle dripping off the edge
 	_candle(att, Vector3(0.56, 0.72, 0.24), 0.26, wax, glow, 1.35)
 	_candle(att, Vector3(0.7, 0.63, 0.04), 0.13, wax, glow, 1.0)
@@ -127,7 +127,7 @@ static func upper(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: boo
 		tails.append([_cone(0.035, 0.06, 3), Transform3D(_align_y(bot - top) * Basis.from_scale(Vector3(1, 1, 0.4)), bot + (bot - top).normalized() * 0.03)])
 	_add(hips, _merge(tails), cloth)
 	_add(att, _merge(sash), cloth)
-	_add(att, _merge(sig), glow)
+	_add(att, _merge(sig), _pulse(EMBER, 2.6, true))
 	# A chained grimoire hanging off the belt (right hip), with a glowing eye on its cover
 	var book_at := Vector3(-0.47, 0.5, 0.05) + hoff
 	var book_xf := Transform3D(Basis.from_euler(Vector3(0.05, -PI / 2, 0.1)), book_at)
@@ -189,7 +189,7 @@ static func lower(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: boo
 		var st := []
 		for k in 2:
 			st.append([_box(Vector3(0.05, 0.018, 0.02)), _to_bone(sk, "lowerleg" + sfx, Transform3D(Basis.from_euler(Vector3(0, 0, 0.5 * (1 - 2 * k))), Vector3(x, 0.27, 0.12)))])
-		_add(shin, _merge(st), glow)
+		_add(shin, _merge(st), _pulse(EMBER, 2.4, true))
 		var foot := _bone_att(sk, "foot" + sfx)
 		var ank := []
 		var ta := TorusMesh.new()
@@ -385,23 +385,28 @@ static var _pulse_sh: Shader
 static var _flame_sh: Shader
 
 
-static func _pulse(c: Color, e: float) -> ShaderMaterial:
+static func _pulse(c: Color, e: float, boxy := false) -> ShaderMaterial:
 	if _pulse_sh == null:
 		_pulse_sh = Shader.new()
 		_pulse_sh.code = """
 shader_type spatial;
 uniform vec4 col : source_color;
 uniform float energy = 3.0;
+uniform bool boxy = false;   // merged boxes: each face's own square, from the box's UV layout (3 x 2)
+varying vec3 lp;
+""" + load("res://scripts/skin_details/ember_glsl.gd").GLSL + """
+void vertex() { lp = VERTEX; }
 void fragment() {
-	float p = 0.75 + 0.25 * sin(TIME * 2.3 + NODE_POSITION_WORLD.x * 3.0);
-	ALBEDO = col.rgb;
-	EMISSION = col.rgb * energy * p;
+	vec3 e = ember(col.rgb, boxy ? vec3(fract(UV * vec2(3.0, 2.0)) - 0.5, 0.0) : vec3(0.0), NORMAL, VIEW);
+	ALBEDO = e * 0.3;
+	EMISSION = e * energy;
 }
 """
 	var m := ShaderMaterial.new()
 	m.shader = _pulse_sh
 	m.set_shader_parameter("col", c)
 	m.set_shader_parameter("energy", e)
+	m.set_shader_parameter("boxy", boxy)
 	return m
 
 

@@ -26,8 +26,9 @@ uniform int family = 0;
 uniform float base_rough = 0.5;
 uniform vec4 glass_rect = vec4(-1.0);   // the atlas cell holding window glass (x0, y0, x1, y1)
 // (the same per-copy seed and look as the grime overlay on this model: Models._add_grime)
-instance uniform float seed : instance_index(0) = 0.0;
-instance uniform int look : instance_index(1) = 0;
+// (no per-instance values: see Models.GRIME_SHADER. The look is a material each; the seed comes from where it stands)
+uniform int look = 0;
+varying float seed;
 global uniform float grime_amount;
 
 varying vec3 lp;      // position in the model's own space, in metres
@@ -123,6 +124,8 @@ void vertex() {
 	ln = NORMAL;
 	win = CUSTOM0.x;
 	mark = CUSTOM0.yz;
+	vec3 o = floor(MODEL_MATRIX[3].xyz * 2.0 + 0.5);
+	seed = fract(dot(o, vec3(0.1371, 0.2713, 0.1937)) + fract(o.x * 0.0618 + o.z * 0.0377)) * 10.0;
 	my = VERTEX.y;
 }
 
@@ -502,10 +505,11 @@ static func _shader(q: int) -> Shader:
 	return _shaders[key]
 
 
-static func material_for(src: StandardMaterial3D, fam: int, q: int) -> ShaderMaterial:
+static func material_for(src: StandardMaterial3D, fam: int, q: int, look := 0) -> ShaderMaterial:
 	var tex := src.albedo_texture
 	var tname := tex.resource_path.get_file().get_basename() if tex != null else ""
-	var key := "%d|%s|%d" % [q, tex.resource_path if tex != null else "", fam]
+	look = look if fam == BUILDING else 0   # (only the buildings' own shading changes with it)
+	var key := "%d|%s|%d|%d" % [q, tex.resource_path if tex != null else "", fam, look]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = _shader(q)
@@ -513,11 +517,12 @@ static func material_for(src: StandardMaterial3D, fam: int, q: int) -> ShaderMat
 		m.set_shader_parameter("family", fam)
 		m.set_shader_parameter("base_rough", src.roughness)
 		m.set_shader_parameter("glass_rect", _glass.get(tname, Vector4(-1, -1, -1, -1)))
+		m.set_shader_parameter("look", look)
 		_mats[key] = m
 	return _mats[key]
 
 
-static func apply(id: String, model: Node3D) -> void:
+static func apply(id: String, model: Node3D, look := 0) -> void:
 	var q := _quality()
 	if q <= 0:
 		return   # (Low: the original flat materials, cheapest)
@@ -533,6 +538,6 @@ static func apply(id: String, model: Node3D) -> void:
 			var src := mi.mesh.surface_get_material(si) as StandardMaterial3D
 			if src == null or src.albedo_texture == null or src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue
-			mi.set_surface_override_material(si, material_for(src, fam, q))
+			mi.set_surface_override_material(si, material_for(src, fam, q, look))
 		if fam == BUILDING:
-			mi.set_instance_shader_parameter("own_cracks", 1.0)   # (the grime overlay leaves cracks to us)
+			mi.set_meta("own_cracks", true)   # (the grime overlay leaves cracks to us: Models.grime_for)

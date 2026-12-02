@@ -458,7 +458,7 @@ func _fill_looks(t: String) -> void:
 		"bouncy_once": names = Bouncy.skin_names("wood")
 		"bouncy_super": names = Bouncy.skin_names("super")
 		"ground": names = GroundBlock.KINDS.values()
-		"building": names = ["Colours 1", "Colours 2", "Colours 3", "Colours 4"]
+		"building": names = ["Colors 1", "Colors 2", "Colors 3", "Colors 4"]
 		"tree": names = HollowBuildings.Trees.LOOKS
 		"hell": names = HollowBuildings.Trees.EvilFlora.LOOKS
 		_:
@@ -1510,12 +1510,12 @@ func _end_drag(keep: bool) -> void:
 			var ck: int = map["pieces"].find(piece_by_id(corner))
 			if ck >= 0:
 				_drop_piece(ck)
-		_say("Cancelled.", 1.5)
+		_say("Canceled.", 1.5)
 	else:
 		map = JSON.parse_string(before)
 		map = MapData.clean(map)
 		_rebuild_all()
-		_say("Cancelled.", 1.5)
+		_say("Canceled.", 1.5)
 	_sync_inspector()
 	_after_change()
 
@@ -3303,7 +3303,7 @@ func _build_ui() -> void:
 		var le: LineEdit = (sp as SpinBox).get_line_edit()
 		le.text_submitted.connect(func(_t): le.release_focus.call_deferred())
 	var crow := HBoxContainer.new()
-	_label(crow, "Colour")
+	_label(crow, "Color")
 	_color_pick = ColorPickerButton.new()
 	_color_pick.custom_minimum_size = Vector2(60, 28)
 	_color_pick.edit_alpha = false
@@ -3411,14 +3411,14 @@ func _build_ui() -> void:
 		var ck: String = pair[1]
 		cp.custom_minimum_size = Vector2(46, 26)
 		cp.edit_alpha = false
-		cp.tooltip_text = "Any colour, black and white too. × puts back the effect's own."
+		cp.tooltip_text = "Any color, black and white too. × puts back the effect's own."
 		cp.color_changed.connect(func(c): set_value(selected, ck, "#" + c.to_html(false)))
 		if ck == "color3":
 			_label(fx_line3, "3rd")
 		fx_line3.add_child(cp)
 		_fx_clear.append(_small_button(fx_line3, "×", func(): clear_effect_color(selected, ck)))
 	for xb: Button in _fx_clear:
-		xb.tooltip_text = "Back to the effect's own colour"
+		xb.tooltip_text = "Back to the effect's own color"
 	fx_box.add_child(fx_line3)
 	var fx_line4 := HBoxContainer.new()
 	_label(fx_line4, "Palette")
@@ -3434,7 +3434,7 @@ func _build_ui() -> void:
 	fx_line4.add_child(_fx_palette)
 	fx_box.add_child(fx_line4)
 	var fx_note := Label.new()
-	fx_note.text = "Looks only: nothing bumps into it. Its star and name show only here in Creative. Colours: white leaves it in its own. With two or three, a feather, leaf or flame uses them for its parts; sparks and notes share them out."
+	fx_note.text = "Looks only: nothing bumps into it. Its star and name show only here in Creative. Colors: white leaves it in its own. With two or three, a feather, leaf or flame uses them for its parts; sparks and notes share them out."
 	fx_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fx_note.custom_minimum_size.x = 250
 	fx_note.add_theme_font_size_override("font_size", 12)
@@ -3460,7 +3460,7 @@ func _build_ui() -> void:
 	_label(_style_row, "Style")
 	_style_pick = OptionButton.new()
 	_style_pick.focus_mode = Control.FOCUS_NONE
-	_style_pick.tooltip_text = "A rug's pattern and colours, or a vehicle's paint"
+	_style_pick.tooltip_text = "A rug's pattern and colors, or a vehicle's paint"
 	_style_pick.item_selected.connect(func(i): set_value(selected, "style", i, "style"))
 	_style_row.add_child(_style_pick)
 	_fringe_check = CheckBox.new()

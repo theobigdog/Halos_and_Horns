@@ -21,6 +21,9 @@ const KINDS := {
 	"sign_demons": "Demon crossing sign",
 }
 const SPEEDS := [10, 15, 20, 25, 35, 45, 55, 65]
+# Each layer of paint stands this many times further off the plate than it was drawn: 3 mm between the border and
+# the face fought for the same pixels at a distance and the signs flickered as you moved (Ted, Dec 2).
+const LAYER := 3.0
 const POST_H := 2.1         # the plate's bottom edge sits about this high
 
 const RED := Color(0.72, 0.05, 0.06)
@@ -104,10 +107,10 @@ static func make(kind: String, look: int) -> Node3D:
 				var along := Vector2(cos(PI / 4.0), sin(PI / 4.0)) * float(part[1])
 				var t1 := _text(plate, part[0], Vector3(along.x, 0.6 + along.y, 0), 0.075, BLACK)
 				t1.rotation.z = PI / 4.0
-				t1.position.z = 0.03
+				t1.position.z = 0.04
 			var t2 := _text(plate, "CROSSING", Vector3(0, 0.6, 0), 0.07, BLACK)
 			t2.rotation.z = -PI / 4.0
-			t2.position.z = 0.052
+			t2.position.z = 0.1
 			top = 1.03
 	var face := MeshInstance3D.new()
 	face.name = "Face"
@@ -221,7 +224,7 @@ static func _bolts(plate: Node3D, bottom: Vector2, top: float) -> void:
 		b.mesh = cm
 		b.material_override = _flat_mat(Color(0.7, 0.7, 0.7), 0.6)
 		b.rotation.x = PI / 2.0
-		b.position = Vector3(0, y, 0.02)
+		b.position = Vector3(0, y, 0.032)
 		plate.add_child(b)
 
 
@@ -249,7 +252,7 @@ static func _flat(parent: Node3D, pts: Array, col: Color, z: float, back := Colo
 		st.set_color(col)
 		for v in [c, b, a] if _ccw(pts) else [c, a, b]:
 			st.set_uv(v)
-			st.add_vertex(Vector3(v.x, v.y, z + thick))
+			st.add_vertex(Vector3(v.x, v.y, z * LAYER + thick))
 	if back.a > 0.0:
 		for i in n:
 			var a: Vector2 = pts[i]
@@ -258,11 +261,11 @@ static func _flat(parent: Node3D, pts: Array, col: Color, z: float, back := Colo
 			st.set_color(back)
 			for v in [c, a, b] if _ccw(pts) else [c, b, a]:
 				st.set_uv(v)
-				st.add_vertex(Vector3(v.x, v.y, z))
+				st.add_vertex(Vector3(v.x, v.y, z * LAYER))
 			# the edge
 			var out := Vector3(b.y - a.y, a.x - b.x, 0).normalized() * (1.0 if _ccw(pts) else -1.0)
 			st.set_normal(out)
-			var q := [Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(b.x, b.y, z + thick), Vector3(a.x, a.y, z + thick)]
+			var q := [Vector3(a.x, a.y, z * LAYER), Vector3(b.x, b.y, z * LAYER), Vector3(b.x, b.y, z * LAYER + thick), Vector3(a.x, a.y, z * LAYER + thick)]
 			for k in ([0, 2, 1, 0, 3, 2] if _ccw(pts) else [0, 1, 2, 0, 2, 3]):
 				st.set_uv(Vector2(q[k].x, q[k].y))
 				st.add_vertex(q[k])
@@ -347,7 +350,8 @@ static func _text(plate: Node3D, s: String, at: Vector3, height: float, col: Col
 	l.shaded = true
 	l.double_sided = false
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	l.position = at + Vector3(0, 0, 0.0185)
+	l.position = at + Vector3(0, 0, 0.065)
+	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS   # (blended text was sorted against the plate, and flickered)
 	plate.add_child(l)
 	return l
 

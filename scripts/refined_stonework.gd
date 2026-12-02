@@ -391,7 +391,8 @@ static func _steps(k: Dictionary, x0: float, x1: float, xf := Transform3D.IDENTI
 				_q(st, Vector3(a + e, y, z1 - rise), Vector3(b - e, y, z1 - rise), Vector3(b - e, y, z1 - 0.02), Vector3(a + e, y, z1 - 0.02), col, Vector3.UP)
 				_q(st, Vector3(a + e, y, z1 - 0.02), Vector3(b - e, y, z1 - 0.02), Vector3(b - e, y - 0.02, z1), Vector3(a + e, y - 0.02, z1), col.lightened(0.1), Vector3(0, 1, 1))
 				_q(st, Vector3(a + e, y - rise, z1), Vector3(b - e, y - rise, z1), Vector3(b - e, y - 0.02, z1), Vector3(a + e, y - 0.02, z1), col.darkened(0.12), Vector3.BACK)
-		# the back, and (where nothing stands beside them) the ends
+		# the underside (Ted, Dec 2: a flight built up in the air showed the sky through it), the back, the ends
+		_q(st, Vector3(x0, 0, -1.5), Vector3(x1, 0, -1.5), Vector3(x1, 0, 1.5), Vector3(x0, 0, 1.5), _c(M.STONE.darkened(0.2), ROWS), Vector3.DOWN)
 		_q(st, Vector3(x0, 0, -1.5), Vector3(x1, 0, -1.5), Vector3(x1, 3, -1.5), Vector3(x0, 3, -1.5), _c(M.STONE, ROWS), Vector3.FORWARD)
 		for i in 8:
 			for sx: float in [-1.0, 1.0]:
@@ -408,6 +409,7 @@ static func _parapet(k: Dictionary, x: float, xf := Transform3D.IDENTITY) -> voi
 			for sg: float in [-1.0, 1.0]:
 				_q(st, Vector3(x + sg * float(p[1]), p[0], -1.5), Vector3(x + sg * float(p[1]), p[0], 1.5), Vector3(x + sg * float(q[1]), q[0], 1.5), Vector3(x + sg * float(q[1]), q[0], -1.5), M.DARK, Vector3(sg, float(p[1]) - float(q[1]), 0))
 				_q(st, Vector3(x - float(p[1]), p[0], sg * 1.5), Vector3(x + float(p[1]), p[0], sg * 1.5), Vector3(x + float(q[1]), q[0], sg * 1.5), Vector3(x - float(q[1]), q[0], sg * 1.5), M.DARK, Vector3(0, 0, sg))
+		_q(st, Vector3(x - 0.375, 0, -1.5), Vector3(x + 0.375, 0, -1.5), Vector3(x + 0.375, 0, 1.5), Vector3(x - 0.375, 0, 1.5), _c(M.DARK.darkened(0.2), ROWS), Vector3.DOWN)
 		var col := _c(M.STONE, ROWS)
 		var lo := 0.825
 		var hi := 3.825

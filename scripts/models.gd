@@ -21,9 +21,14 @@ const GRIME_SHADER := """
 shader_type spatial;
 render_mode blend_mul, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 
-instance uniform float seed : instance_index(0) = 0.0;
-instance uniform int look : instance_index(1) = 0;
-instance uniform float own_cracks : instance_index(2) = 0.0;   // 1: the structure's own shader draws them (StructureLook)
+// No per-instance values at all (Ted, Dec 2: a traffic light went black as he became a prop). Godot's per-instance
+// slots get handed round as short-lived effects come and go, and a model can end up reading another's: a black
+// traffic light, solid red structures (v0.7.0), red ground blocks (v0.7.5). The look, whether the piece draws its
+// own cracks and whether it stays put are a material each (Models.grime_for); the seed comes from where it stands.
+uniform int look = 0;
+uniform float own_cracks = 0.0;   // 1: the structure's own shader draws them (StructureLook)
+uniform bool still = true;        // false: a prop that gets knocked about (one seed, or its grime would jump as it moved)
+varying float seed;
 // Creative's Colour (Ted's wife, Nov 27). A plain uniform, NOT a per-instance one: v0.7.0 had it as a fourth
 // per-instance value and some pieces read their neighbours' values there instead (bright solid red after a test
 // round; Ted, Nov 27). Coloured pieces get their own copy of this material (Models.tint).
@@ -74,6 +79,8 @@ float cell_edge(vec3 p) {
 void vertex() {
 	lp = VERTEX;
 	win = CUSTOM0.x;
+	vec3 o = floor(MODEL_MATRIX[3].xyz * 2.0 + 0.5);
+	seed = still ? fract(dot(o, vec3(0.1371, 0.2713, 0.1937)) + fract(o.x * 0.0618 + o.z * 0.0377)) * 10.0 : 3.7;
 }
 
 void fragment() {
@@ -120,7 +127,7 @@ void fragment() {
 }
 """
 static var _grime: ShaderMaterial
-static var _grime_count := 0
+static var _grimes := {}   # "look|tint|own|still" -> its material
 
 
 static func grime_material() -> ShaderMaterial:
@@ -131,7 +138,23 @@ static func grime_material() -> ShaderMaterial:
 		sh.code = GRIME_SHADER
 		_grime = ShaderMaterial.new()
 		_grime.shader = sh
+		_grimes["0|ffffff|0|1"] = _grime
 	return _grime
+
+
+static func grime_for(look: int, color := Color.WHITE, own := false, still := true) -> ShaderMaterial:
+	var key := "%d|%s|%d|%d" % [look, color.to_html(false), int(own), int(still)]
+	if not _grimes.has(key):
+		var g := grime_material()
+		var m := ShaderMaterial.new()
+		m.shader = g.shader
+		m.set_shader_parameter("look", look)
+		m.set_shader_parameter("tint", color)
+		m.set_shader_parameter("own_cracks", 1.0 if own else 0.0)
+		m.set_shader_parameter("still", still)
+		m.next_pass = g.next_pass   # (snow on it too: set_snow keeps these in step)
+		_grimes[key] = m
+	return _grimes[key]
 
 
 # Snow lying on the tops of things (trees, lamp posts, cars, roofs): a second pass over every model
@@ -176,7 +199,7 @@ static func set_snow(cover: float) -> void:
 		g.next_pass = _snow_pass
 	elif cover <= 0.0 and g.next_pass != null:
 		g.next_pass = null
-	for t in _tinted.values():
+	for t in _grimes.values():
 		(t as ShaderMaterial).next_pass = g.next_pass
 
 
@@ -382,41 +405,24 @@ static func _add_festive(id: String, holder: Node3D, extra_scale: Vector3) -> vo
 		_bulbs(pts, holder)
 
 
-static func _add_grime(node: Node, look := 0) -> void:
+static func _add_grime(node: Node, look := 0, still := true) -> void:
 	if not grime_on and look == 0:
 		return   # (Low graphics: no grime; a chosen look still shows)
-	var mat := grime_material()
-	_grime_count += 1
-	var s := fmod(float(_grime_count) * 0.618034, 1.0) * 10.0
 	for c in node.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = c
-		mi.material_overlay = mat
-		mi.set_instance_shader_parameter("seed", s)
-		mi.set_instance_shader_parameter("look", look)
+		mi.material_overlay = grime_for(look, Color.WHITE, mi.get_meta("own_cracks", false), still)
+		mi.set_meta("grime", [look, still])
 
 
 # Any structure in a chosen colour (Ted's wife, Nov 27: "give all structure blocks the ability to change their
 # look and/or color"): the grime overlay multiplies it in, per piece, so the shared materials stay shared. Rugs
 # keep their own recolour (recolor(), the pattern turned to the hue). White leaves it as it comes.
-static var _tinted := {}   # colour -> a copy of the grime material with that tint
-
-
 static func tint(node: Node, color: Color, look := 0) -> void:
-	var key := color.to_html(false)
-	if not _tinted.has(key):
-		var g := grime_material()
-		var m := ShaderMaterial.new()
-		m.shader = g.shader
-		m.set_shader_parameter("tint", color)
-		m.next_pass = g.next_pass   # (snow on it too: set_snow keeps these in step)
-		_tinted[key] = m
-	var mat: ShaderMaterial = _tinted[key]
 	for c in node.find_children("*", "GeometryInstance3D", true, false):
 		var gi: GeometryInstance3D = c
 		var had := gi.material_overlay != null
-		gi.material_overlay = mat
-		if not had:   # (Low graphics has no grime: this still tints)
-			gi.set_instance_shader_parameter("look", maxi(look, 1))
+		# (Low graphics has no grime: this still tints, clean)
+		gi.material_overlay = grime_for(look if had else maxi(look, 1), color, gi.get_meta("own_cracks", false))
 
 
 static func _load() -> void:
@@ -571,8 +577,6 @@ static func instance(id: String, extra_scale := Vector3.ONE, look := 0) -> Node3
 	if smooth_on and not Refined.has(id) and not is_building_block(id):
 		ModelSmooth.apply(holder, extra_scale, ModelSmooth.TOLERANCE if e.get("kind", "") == "prop" else ModelSmooth.STRUCTURE_MIN_BOW)
 	_mark_windows(id, holder)
-	# (vehicles come clean, like Sara's examples, unless a look is picked; snow still settles on them)
-	_add_grime(model, 1 if look == 0 and is_car(id) else look)
 	if festive:
 		_add_festive(id, holder, extra_scale)
 	_add_glow(id, holder)
@@ -584,9 +588,11 @@ static func instance(id: String, extra_scale := Vector3.ONE, look := 0) -> Node3
 	elif NatureLook.is_nature(id):
 		NatureLook.apply(id, model, e.get("extra", ""))
 	else:
-		StructureLook.apply(id, model)
+		StructureLook.apply(id, model, look)
 		if e.get("extra", "") == "green":
 			_make_green(model)
+	# (vehicles come clean, like Sara's examples, unless a look is picked; snow still settles on them)
+	_add_grime(model, 1 if look == 0 and is_car(id) else look, e.get("kind", "") != "prop")
 	if id == "city/trafficlight_C":
 		_drop_blank_sign(id, holder, extra_scale)
 	if id.begins_with("city/trafficlight"):
@@ -731,7 +737,8 @@ static func _street_signs(id: String, extra_scale: Vector3) -> Node3D:
 			t.outline_size = 0
 			t.modulate = Color(1, 1, 1)
 			t.double_sided = false
-			t.position = off + Vector3(0, 0, 0.0135 * side)
+			t.position = off + Vector3(0, 0, 0.02 * side)   # (it was 1 mm off the plate, and flickered: Ted, Dec 2)
+			t.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
 			t.rotation.y = 0.0 if side > 0.0 else PI
 			arm.add_child(t)
 	return root
@@ -1308,11 +1315,6 @@ static func _batched_row(id: String, extra_scale: Vector3, count: int, count2: i
 		mmi.material_override = mi.material_override
 		mmi.material_overlay = mi.material_overlay
 		mmi.cast_shadow = mi.cast_shadow
-		if mi.material_overlay:
-			for param in ["seed", "look"]:
-				var v = mi.get_instance_shader_parameter(param)
-				if v != null:
-					mmi.set_instance_shader_parameter(param, v)
 		body.add_child(mmi)
 	tmpl.free()
 	var shape := _shape(id, extra_scale)

@@ -9,7 +9,7 @@ const GameRules = preload("res://scripts/game_rules.gd")   # (Custom rules scale
 const SKILLS := {
 	# ---- angels ----
 	"dash": {"team": "angel", "label": "Flying Dash", "cooldown": 4.0,
-		"desc": "Dash any way you like, fist first: where you're looking (up into the air too), or the way your movement keys point. Run into a demon mid-dash and you punch it. Dash at the edge of a roof and you pull yourself up the last couple of metres. You keep the speed afterwards - until you turn. Wide, slow turns cost a little; a quick 180 or a strafe kills it."},
+		"desc": "Dash any way you like, fist first: where you're looking (up into the air too), or the way your movement keys point. Run into a demon mid-dash and you punch it. Dash at the edge of a roof and you pull yourself up the last couple of meters. You keep the speed afterwards - until you turn. Wide, slow turns cost a little; a quick 180 or a strafe kills it."},
 	"cherub": {"team": "angel", "label": "Alarm Cherub", "cooldown": 10.0,
 		"desc": "Throw a cherub that stays for 9 seconds. It hovers there tooting its little horn; if a demon comes close it blasts the horn and shows its detection bubble. Hit it with a blessing to send it flying off to check further away."},
 	"vacuum": {"team": "angel", "label": "Vacuum Orb", "cooldown": 8.0,

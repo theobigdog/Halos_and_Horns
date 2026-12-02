@@ -832,7 +832,7 @@ const RUG_STYLES := [
 	["Purple and gold", [Color("5b2f86"), Color("d9b04a")], Color("3a1c58"), Color("f0e2b0")],
 	["Autumn", [Color("c4621f"), Color("6b3d1e"), Color("d9a53a")], Color("4a2a14"), Color("f0e2c2")],
 	["Teal and sand", [Color("1f8a8c"), Color("e3d2a8")], Color("135557"), Color("efe6cf")],
-	["Grey and charcoal", [Color("a9acb2"), Color("3b3d43")], Color("2a2b30"), Color("e6e6e8")],
+	["Gray and charcoal", [Color("a9acb2"), Color("3b3d43")], Color("2a2b30"), Color("e6e6e8")],
 ]
 
 

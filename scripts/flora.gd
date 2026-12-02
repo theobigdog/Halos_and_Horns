@@ -661,6 +661,7 @@ static func shrub() -> ArrayMesh:
 		var b := Bag.new()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 8
+		b.sway = 1.0
 		for i in 120:
 			var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.3, 1), rng.randf_range(-1, 1)).normalized()
 			var tang := dir.cross(Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT).normalized().rotated(dir, rng.randf() * TAU)
@@ -678,12 +679,14 @@ static func shrub() -> ArrayMesh:
 # The flowering bush's blossom, for a MultiMesh.
 static func bush_blossom() -> ArrayMesh:
 	return cached("bush_blossom", func(b: Bag) -> void:
+		b.sway = 1.2
 		blossom(b, Vector3.ZERO, Vector3.UP, 1.0, Color.WHITE, Color(0.85, 0.6, 0.7)))
 
 
 # A bush's shoot (a card `len` long), for a MultiMesh.
 static func shoot(len: float) -> ArrayMesh:
 	return cached("shoot_%.2f" % len, func(b: Bag) -> void:
+		b.sway = 1.6   # (Ted, Dec 2: greenery that moves in the wind, like the grass)
 		b.leaf(Vector3.ZERO, Vector3.UP, Vector3.BACK, len, len, 4, Color(0.9, 0.9, 0.9), Color(1.15, 1.15, 1.05), 1))
 
 

@@ -23,11 +23,13 @@ static func _ember(c := Color(1.0, 0.24, 0.04), e := 2.2) -> ShaderMaterial:
 shader_type spatial;
 uniform vec3 col = vec3(1.0, 0.36, 0.08);
 uniform float energy = 3.0;
+varying vec3 lp;
+""" + load("res://scripts/skin_details/ember_glsl.gd").GLSL + """
+void vertex() { lp = VERTEX; }
 void fragment() {
-	vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float p = 0.72 + 0.28 * sin(TIME * 2.6 + w.y * 9.0 + w.x * 5.0);
-	ALBEDO = col;
-	EMISSION = col * energy * p;
+	vec3 e = ember(col, lp, NORMAL, VIEW);
+	ALBEDO = e * 0.3;
+	EMISSION = e * energy;
 	ROUGHNESS = 0.5;
 }
 """

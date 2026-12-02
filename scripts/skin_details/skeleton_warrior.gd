@@ -3,15 +3,19 @@ extends RefCounted
 # a chain across the chest, a grinning skull belt buckle, rusty spiked knee guards.
 # (KayKit model space: front +Z, up +Y, the character's left +X.)
 
+const EG = preload("res://scripts/skin_details/ember_glsl.gd")
+
 const EMBER_SHADER := """
 shader_type spatial;
 render_mode unshaded;
 uniform vec4 col : source_color = vec4(1.0, 0.38, 0.06, 1.0);
 uniform float speed = 2.2;
 uniform float phase = 0.0;
+varying vec3 lp;
+""" + EG.GLSL + """
+void vertex() { lp = VERTEX + vec3(phase); }
 void fragment() {
-	float p = 0.75 + 0.25 * sin(TIME * speed + phase + VERTEX.y * 6.0);
-	ALBEDO = col.rgb * (1.0 + 0.8 * p);
+	ALBEDO = ember(col.rgb, lp - vec3(phase), NORMAL, VIEW) * 1.6;
 }
 """
 

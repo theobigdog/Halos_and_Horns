@@ -159,7 +159,7 @@ static func _fallen(root: Node3D, key: String, reach: float, count: int, size: f
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Fallen"
 	mmi.multimesh = _cache["fall:" + key]
-	mmi.material_override = ClassicProps._leaf_mat(card)
+	mmi.material_override = ClassicProps._leaf_mat(card, 0.0)   # (lying on the ground: still)
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mmi)
 

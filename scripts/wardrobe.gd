@@ -1,25 +1,30 @@
-# The wardrobe (Ted, Nov 20): dress your angel and your demon a slot at a time (halo or horns, head,
-# upper body, lower body, skin, blessing or flame colour), see it turning in a little preview, and save
-# outfits as presets. The matching sets (every character, whole) are always there to start from.
-# Open it from the main menu or the lobby, before any match.
+# The wardrobe (Ted, Nov 20; reworked Dec 2): dress your angel and your demon a slot at a time and see it in a big
+# preview you can turn. Ted, Dec 2: "can we make the preview much larger for both teams? Also, rather than drop-downs
+# for the slots, I would prefer a tab for each slot, for each team, that, when selected would display all the
+# options, with thumbnails", and saved looks as "a small, but still very identifiable, frozen image of the total
+# outfit" picked for each team on its own. So: a tab per slot, each option a picture of you wearing it
+# (outfit_thumbs.gd draws them); a Saved looks tab of pictures, no names to remember (they keep one inside).
 extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
-const SLOTS := [["crown", "Halo / horns"], ["head", "Head"], ["upper", "Upper body and arms"],
-		["lower", "Lower body and legs"], ["skin", "Skin colour"], ["trail", "Blessings / flames"]]
+const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
+const SLOTS := [["crown", "Halo / Horns"], ["head", "Head"], ["upper", "Upper body"],
+		["lower", "Lower body"], ["skin", "Skin"], ["trail", "Blessing / Flame"]]
+const MAX_LOOKS := 60
 
 var main
 var team := "angel"
 var outfits := {}                # being edited: {"angel": {...}, "demon": {...}}
 var presets := []                # [{"name", "team", "outfit"}], saved in settings
 var on_done: Callable
+var thumbs                       # an OutfitThumbs (main's, or our own)
 
-var _picks := {}                 # slot -> OptionButton
-var _slot_labels := {}
-var _preset_pick: OptionButton
-var _name_edit: LineEdit
 var _team_buttons := {}
+var _tabs: TabContainer
+var _grids := {}                 # slot (or "looks") -> GridContainer
+var _cards := {}                 # thumbnail key -> [TextureRect...] waiting for it
 var _view: SubViewport
+var _svc: SubViewportContainer
 var _stage: Node3D
 var _model: Node3D
 var _note: Label
@@ -33,6 +38,10 @@ func _ready() -> void:
 	solid.bg_color = Color(0.12, 0.12, 0.15, 0.97)
 	solid.set_corner_radius_all(6)
 	add_theme_stylebox_override("panel", solid)
+	if thumbs == null:
+		thumbs = OutfitThumbs.new()
+		add_child(thumbs)
+	thumbs.made.connect(_on_thumb)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 16)
@@ -40,31 +49,32 @@ func _ready() -> void:
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 18)
 	margin.add_child(cols)
-	# Left: the preview
+	# Left: the preview, big
 	var left := VBoxContainer.new()
 	cols.add_child(left)
+	var top := HBoxContainer.new()
+	left.add_child(top)
 	var title := Label.new()
 	title.text = "Wardrobe"
 	title.add_theme_font_size_override("font_size", 28)
-	left.add_child(title)
-	var tabs := HBoxContainer.new()
-	left.add_child(tabs)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
 	for t in [["angel", "Angel"], ["demon", "Demon"]]:
 		var b := Button.new()
 		b.text = t[1]
 		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(120, 38)
+		b.custom_minimum_size = Vector2(110, 38)
 		var tt: String = t[0]
 		b.pressed.connect(func(): _set_team(tt))
-		tabs.add_child(b)
+		top.add_child(b)
 		_team_buttons[t[0]] = b
-	var svc := SubViewportContainer.new()
-	svc.custom_minimum_size = Vector2(300, 380)
-	svc.stretch = true
-	svc.mouse_default_cursor_shape = Control.CURSOR_DRAG
-	svc.tooltip_text = "Drag to turn it round (up and down to look from above or below); mouse wheel to zoom"
-	svc.gui_input.connect(_preview_input)
-	left.add_child(svc)
+	_svc = SubViewportContainer.new()
+	_svc.custom_minimum_size = Vector2(440, 600)
+	_svc.stretch = true
+	_svc.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	_svc.tooltip_text = "Drag to turn it round (up and down to look from above or below); mouse wheel to zoom"
+	_svc.gui_input.connect(_preview_input)
+	left.add_child(_svc)
 	var hint := Label.new()
 	hint.text = "Drag to turn  ·  wheel to zoom"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -74,7 +84,7 @@ func _ready() -> void:
 	_view.own_world_3d = true
 	_view.transparent_bg = true
 	_view.msaa_3d = Viewport.MSAA_4X
-	svc.add_child(_view)
+	_svc.add_child(_view)
 	_stage = Node3D.new()
 	_view.add_child(_stage)
 	var env := WorldEnvironment.new()
@@ -91,49 +101,41 @@ func _ready() -> void:
 	_cam.fov = 38.0
 	_view.add_child(_cam)
 	_place_camera()
-	# Right: the slots and presets
+	# Right: a tab for every slot, and the saved looks
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
-	right.custom_minimum_size.x = 380
+	right.custom_minimum_size.x = 640
 	cols.add_child(right)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	right.add_child(grid)
-	for s in SLOTS:
-		var l := Label.new()
-		l.text = s[1]
-		grid.add_child(l)
-		_slot_labels[s[0]] = l
-		var ob := OptionButton.new()
-		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var slot: String = s[0]
-		ob.item_selected.connect(func(i): _pick(slot, ob.get_item_metadata(i)))
-		grid.add_child(ob)
-		_picks[s[0]] = ob
-	right.add_child(HSeparator.new())
-	var pl := Label.new()
-	pl.text = "Presets (matching sets, and your own)"
-	right.add_child(pl)
-	_preset_pick = OptionButton.new()
-	_preset_pick.item_selected.connect(_load_preset)
-	right.add_child(_preset_pick)
-	var save_row := HBoxContainer.new()
-	right.add_child(save_row)
-	_name_edit = LineEdit.new()
-	_name_edit.placeholder_text = "Name this outfit..."
-	_name_edit.max_length = 30
-	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	save_row.add_child(_name_edit)
-	var save := Button.new()
-	save.text = "Save"
-	save.pressed.connect(_save_preset)
-	save_row.add_child(save)
-	var del := Button.new()
-	del.text = "Delete"
-	del.tooltip_text = "Delete the selected saved preset"
-	del.pressed.connect(_delete_preset)
-	save_row.add_child(del)
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tabs.tab_changed.connect(func(_i): _fill_tab())
+	right.add_child(_tabs)
+	for s in SLOTS + [["looks", "Saved looks"]]:
+		var sc := ScrollContainer.new()
+		sc.name = s[1]
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_tabs.add_child(sc)
+		var box := VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(box)
+		if s[0] == "looks":
+			var row := HBoxContainer.new()
+			box.add_child(row)
+			var save := Button.new()
+			save.text = "Save this look"
+			save.tooltip_text = "Keep what you're wearing as a look of its own (you'll find it here, and at the shrine)"
+			save.pressed.connect(_save_preset)
+			row.add_child(save)
+			var help := Label.new()
+			help.text = "  Click a look to wear it. Right-click one of yours to delete it."
+			help.modulate = Color(1, 1, 1, 0.6)
+			row.add_child(help)
+		var grid := GridContainer.new()
+		grid.columns = 4 if s[0] != "skin" and s[0] != "trail" else 5
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		box.add_child(grid)
+		_grids[s[0]] = grid
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
@@ -143,6 +145,7 @@ func _ready() -> void:
 	done.custom_minimum_size = Vector2(0, 42)
 	done.pressed.connect(func():
 		visible = false
+		thumbs.drop_queue()
 		if on_done.is_valid():
 			on_done.call())
 	right.add_child(done)
@@ -153,8 +156,15 @@ func open(current: Dictionary, saved: Array) -> void:
 	presets = saved.duplicate(true)
 	visible = true
 	_note.text = ""
+	_fit()
 	_set_team(team)
 	_center.call_deferred()
+
+
+# As big as the window allows (Ted: "much larger").
+func _fit() -> void:
+	var vs := get_viewport_rect().size
+	_svc.custom_minimum_size = Vector2(clampf(vs.x * 0.3, 320.0, 620.0), clampf(vs.y * 0.72, 380.0, 900.0))
 
 
 func _center() -> void:
@@ -166,35 +176,133 @@ func _set_team(t: String) -> void:
 	team = t
 	for k in _team_buttons:
 		_team_buttons[k].set_pressed_no_signal(k == t)
-	_slot_labels["crown"].text = "Halo" if t == "angel" else "Horns"
-	_slot_labels["trail"].text = "Blessing colour" if t == "angel" else "Flame colour"
-	for s in SLOTS:
-		var ob: OptionButton = _picks[s[0]]
-		ob.clear()
-		var opts := Characters.options(s[0], t)
-		for o in opts:
-			ob.add_item(o[1])
-			ob.set_item_metadata(ob.item_count - 1, o[0])
-	_fill_presets()
+	_tabs.set_tab_title(0, "Halo" if t == "angel" else "Horns")
+	_tabs.set_tab_title(5, "Blessing" if t == "angel" else "Flame")
 	_sync()
 
 
 func _sync() -> void:
-	var o: Dictionary = outfits[team]
-	for s in SLOTS:
-		var ob: OptionButton = _picks[s[0]]
-		for i in ob.item_count:
-			if ob.get_item_metadata(i) == o.get(s[0]):
-				ob.select(i)
 	if is_instance_valid(_model):
 		_model.queue_free()
-	_model = Characters.build(team, o, 1.7)
+	_model = Characters.build(team, outfits[team], 1.7)
 	_stage.add_child(_model)
 	_model.rotation.y = _yaw   # (keeps facing the way you turned it)
+	_fill_tab()
+
+
+# The open tab's cards: a picture of you in each option (its own frame), the one you wear lit up.
+func _fill_tab() -> void:
+	if _tabs == null:
+		return
+	thumbs.drop_queue()
+	_cards.clear()
+	var idx := _tabs.current_tab
+	var slot: String = (SLOTS + [["looks", ""]])[idx][0]
+	if not _grids.has(slot) or outfits.is_empty():
+		return   # (still being built: adding the tabs switches them)
+	var grid: GridContainer = _grids[slot]
+	for c in grid.get_children():
+		c.free()
+	if slot == "looks":
+		_fill_looks(grid)
+		return
+	var cur: Dictionary = outfits[team]
+	for o in Characters.options(slot, team):
+		var wear := cur.duplicate()
+		wear[slot] = o[0]
+		var tex: Texture2D
+		if slot == "trail":
+			tex = OutfitThumbs.swatch(Characters.trail_color(team, wear), team == "demon")
+		else:
+			tex = _thumb(wear, "head" if slot in ["crown", "head", "skin"] else "body")
+		var value = o[0]
+		_card(grid, tex, o[1], cur.get(slot) == o[0], func(): _pick(slot, value), OutfitThumbs.key(team, wear, "head" if slot in ["crown", "head", "skin"] else "body"))
+
+
+func _fill_looks(grid: GridContainer) -> void:
+	var mine := 0
+	for p in presets:
+		if p.get("team") != team:
+			continue
+		mine += 1
+		var o: Dictionary = Characters.clean_outfit(p["outfit"], team)
+		var pname: String = p["name"]
+		var card := _card(grid, _thumb(o, "body"), "", o == outfits[team], func(): _wear(o), OutfitThumbs.key(team, o, "body"))
+		card.gui_input.connect(func(e):
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+				_delete_preset(pname))
+	if mine == 0:
+		var none := Label.new()
+		none.text = "(none of your own yet)"
+		none.modulate = Color(1, 1, 1, 0.5)
+		grid.add_child(none)
+		for i in grid.columns - 1:
+			grid.add_child(Control.new())
+	# the matching sets, after a gap
+	var gap := grid.get_child_count() % grid.columns
+	if gap != 0:
+		for i in grid.columns - gap:
+			grid.add_child(Control.new())
+	for m in Characters.matching_sets(team):
+		var o: Dictionary = Characters.clean_outfit(m[1], team)
+		o["trail"] = outfits[team].get("trail", o["trail"])   # (a matching set dresses you; your colour stays)
+		_card(grid, _thumb(o, "body"), "Matching: " + m[0], o == outfits[team], func(): _wear(o), OutfitThumbs.key(team, o, "body"))
+
+
+func _thumb(o: Dictionary, frame: String) -> Texture2D:
+	return thumbs.texture(team, o, frame)
+
+
+func _card(grid: GridContainer, tex: Texture2D, label: String, on: bool, act: Callable, key: String) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_pressed = on
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(146, 190 if label != "" else 172)
+	OutfitThumbs.dress_card(b)
+	b.tooltip_text = label
+	b.pressed.connect(act)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 0)
+	b.add_child(v)
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(tr)
+	if label != "":
+		var l := Label.new()
+		l.text = label
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		l.add_theme_font_size_override("font_size", 13)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(l)
+	if not _cards.has(key):
+		_cards[key] = []
+	_cards[key].append(tr)
+	grid.add_child(b)
+	return b
+
+
+func _on_thumb(key: String, tex: Texture2D) -> void:
+	for tr in _cards.get(key, []):
+		if is_instance_valid(tr):
+			tr.texture = tex
 
 
 func _pick(slot: String, value) -> void:
 	outfits[team][slot] = value
+	_sync()
+	_apply()
+
+
+func _wear(o: Dictionary) -> void:
+	outfits[team] = o.duplicate()
 	_sync()
 	_apply()
 
@@ -206,64 +314,30 @@ func _apply() -> void:
 		main._save_settings()
 
 
-func _fill_presets() -> void:
-	_preset_pick.clear()
-	_preset_pick.add_item("Pick a preset...")
-	_preset_pick.set_item_metadata(0, null)
-	for m in Characters.matching_sets(team):
-		_preset_pick.add_item("Matching: " + m[0])
-		_preset_pick.set_item_metadata(_preset_pick.item_count - 1, {"outfit": m[1], "mine": false})
-	for p in presets:
-		if p.get("team") == team:
-			_preset_pick.add_item(p["name"])
-			_preset_pick.set_item_metadata(_preset_pick.item_count - 1, {"outfit": p["outfit"], "mine": true, "name": p["name"]})
-	_preset_pick.select(0)
-
-
-func _load_preset(i: int) -> void:
-	var m = _preset_pick.get_item_metadata(i)
-	if m == null:
-		return
-	var keep_trail: String = outfits[team].get("trail", "")
-	outfits[team] = Characters.clean_outfit(m["outfit"], team)
-	if not m["mine"]:
-		outfits[team]["trail"] = keep_trail   # (a matching set dresses you; your colour stays)
-	if m.get("mine", false):
-		_name_edit.text = m["name"]
-	_sync()
-	_apply()
-
-
+# A look has a name inside (the settings keep one), never shown: "Look 7".
 func _save_preset() -> void:
-	var n := _name_edit.text.strip_edges()
-	if n == "":
-		_note.text = "Give the outfit a name first."
-		return
 	for p in presets:
-		if p["team"] == team and p["name"] == n:
-			p["outfit"] = outfits[team].duplicate()
-			_note.text = "Updated \"%s\"." % n
-			_apply()
-			_fill_presets()
+		if p["team"] == team and Characters.clean_outfit(p["outfit"], team) == outfits[team]:
+			_note.text = "You've already got this look saved."
 			return
-	if presets.size() >= 60:
-		_note.text = "That's a lot of outfits! Delete one to save another."
+	if presets.size() >= MAX_LOOKS:
+		_note.text = "That's a lot of looks! Right-click one to delete it first."
 		return
-	presets.append({"name": n, "team": team, "outfit": outfits[team].duplicate()})
-	_note.text = "Saved \"%s\"." % n
+	var n := 1
+	var names := presets.map(func(p): return p["name"])
+	while ("Look %d" % n) in names:
+		n += 1
+	presets.append({"name": "Look %d" % n, "team": team, "outfit": outfits[team].duplicate()})
+	_note.text = "Saved. It's in Saved looks, and at the shrine."
 	_apply()
-	_fill_presets()
+	_fill_tab()
 
 
-func _delete_preset() -> void:
-	var m = _preset_pick.get_item_metadata(_preset_pick.selected)
-	if m == null or not m.get("mine", false):
-		_note.text = "Pick one of your own saved outfits to delete it."
-		return
-	presets = presets.filter(func(p): return not (p["team"] == team and p["name"] == m["name"]))
-	_note.text = "Deleted \"%s\"." % m["name"]
+func _delete_preset(n: String) -> void:
+	presets = presets.filter(func(p): return not (p["team"] == team and p["name"] == n))
+	_note.text = "Deleted that look."
 	_apply()
-	_fill_presets()
+	_fill_tab()
 
 
 # The preview turns only when you drag it (Ted, Nov 24: "I'd like to control where I'm looking"):
@@ -271,7 +345,7 @@ func _delete_preset() -> void:
 var _cam: Camera3D
 var _yaw := 0.0
 var _pitch := 0.15
-var _dist := 3.6
+var _dist := 4.1
 var _dragging := false
 
 
@@ -281,7 +355,7 @@ func _preview_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = mb.pressed
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_dist = maxf(_dist - 0.25, 1.6)
+			_dist = maxf(_dist - 0.25, 1.4)
 			_place_camera()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_dist = minf(_dist + 0.25, 5.5)
@@ -298,7 +372,7 @@ func _preview_input(event: InputEvent) -> void:
 func _place_camera() -> void:
 	if _cam == null:
 		return
-	var focus := Vector3(0, 0.95, 0)
+	var focus := Vector3(0, 1.05, 0)
 	_cam.position = focus + Vector3(0, sin(_pitch), -cos(_pitch)) * _dist
 	_cam.look_at(focus)
 

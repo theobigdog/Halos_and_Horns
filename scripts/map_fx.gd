@@ -118,7 +118,7 @@ const PATTERNS := ["peony", "ring", "heart", "willow", "crackle", "palm", "plane
 # Ready-made sets of colours for Creative's "Palette" (Ted, Nov 29: "a few different pre-selected
 # color-palettes"). The map only stores the colours themselves.
 const PALETTES := [
-	["Its own colours", []],
+	["Its own colors", []],
 	["Fire", ["#ff7a14", "#d91c05", "#ffe98a"]],
 	["Hellfire", ["#ff2a12", "#5a0612", "#ff9a3c"]],
 	["Holy", ["#fff3c4", "#ffd75e", "#ffffff"]],

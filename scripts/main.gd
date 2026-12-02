@@ -143,7 +143,10 @@ var _shrine_pick := ["", ""]
 var _shrine_elapsed := 0.0      # seconds since this swap started
 var _shrine_done := false       # picked and confirmed; waiting out the rest of the 3 s
 var _shrine_status: Label
-var _shrine_look: OptionButton  # one of your saved wardrobe looks, put on with the swap (Ted, Nov 26)
+var _shrine_look: GridContainer  # your saved wardrobe looks, as pictures, put on with the swap (Ted, Nov 26; Dec 2)
+var _shrine_look_pick = null     # the one picked (an outfit), or null: keep what you're wearing
+var _shrine_cards := {}          # picture key -> its TextureRect, while the picture is being made
+var outfit_thumbs                # pictures of outfits for the wardrobe and the shrine (outfit_thumbs.gd)
 var _was_at_shrine := false   # just walked up to the shrine: show how to use it
 var chat_box: VBoxContainer     # recent chat lines, bottom left
 var chat_edit: LineEdit
@@ -346,6 +349,7 @@ func _ready() -> void:
 	_build_chat()
 	_build_lobby_chat()
 	_load_settings()
+	_open_remembered_map()
 	_show_menu("")
 	_handle_command_line()
 	updater = Updater.new()
@@ -493,14 +497,68 @@ func _build_shrine_panel() -> void:
 		ob.item_selected.connect(func(i): _on_shrine_pick(slot, ob.get_item_metadata(i)))
 		row.add_child(ob)
 		_shrine_buttons.append(ob)
-	_shrine_look = OptionButton.new()
-	_shrine_look.tooltip_text = "Put on one of the looks you saved in the Wardrobe (or a matching set)"
-	box.add_child(_shrine_look)
+	var lt := Label.new()
+	lt.text = "Look: pick one of your saved looks (or a matching set), or keep what you're wearing"
+	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(lt)
+	var lscroll := ScrollContainer.new()
+	lscroll.custom_minimum_size = Vector2(0, 250)
+	lscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(lscroll)
+	_shrine_look = GridContainer.new()
+	outfit_thumbs.made.connect(func(k: String, tex: Texture2D):
+		var tr = _shrine_cards.get(k)
+		if tr != null and is_instance_valid(tr):
+			tr.texture = tex)
+	_shrine_look.columns = 5
+	_shrine_look.add_theme_constant_override("h_separation", 6)
+	_shrine_look.add_theme_constant_override("v_separation", 6)
+	lscroll.add_child(_shrine_look)
 	_shrine_status = Label.new()
 	box.add_child(_shrine_status)
 	_button(box, "Done", _confirm_shrine)
 	_button(box, "Cancel (Esc)", _close_shrine)
 	shrine_panel.visible = false
+
+
+# The shrine's looks (Ted, Dec 2: pick "any of the presets, by thumbnail, as both teams individually"): what you wear
+# now, then your saved looks for the team you're on, then the matching sets.
+func _fill_shrine_looks() -> void:
+	for c in _shrine_look.get_children():
+		c.free()
+	_shrine_look_pick = null
+	_shrine_cards.clear()
+	var group := ButtonGroup.new()
+	var entries := [[null, outfits[role], "Keep this"]]
+	for p in wardrobe_presets:
+		if p.get("team") == role:
+			entries.append([Characters.clean_outfit(p.get("outfit", {}), role), null, ""])
+	for m in Characters.matching_sets(role):
+		var dressed: Dictionary = Characters.clean_outfit(m[1], role)
+		dressed["trail"] = outfits[role].get("trail", "")   # (a matching set dresses you; your colour stays)
+		entries.append([dressed, null, m[0]])
+	for e in entries:
+		var shown: Dictionary = e[0] if e[0] != null else e[1]
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = e[0] == null
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(96, 128)
+		outfit_thumbs.dress_card(b)
+		b.tooltip_text = e[2]
+		var tr := TextureRect.new()
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.texture = outfit_thumbs.texture(role, shown, "body")
+		b.add_child(tr)
+		var k: String = outfit_thumbs.key(role, shown, "body")
+		_shrine_cards[k] = tr
+		var pick = e[0]
+		b.pressed.connect(func(): _shrine_look_pick = pick)
+		_shrine_look.add_child(b)
 
 
 func near_shrine(pos: Vector3) -> bool:
@@ -534,19 +592,7 @@ func _try_open_shrine() -> void:
 			ob.set_item_tooltip(ob.item_count - 1, Skills.SKILLS[id]["desc"])
 			if id == _shrine_pick[slot]:
 				ob.select(ob.item_count - 1)
-	_shrine_look.clear()
-	_shrine_look.add_item("Look: keep what I'm wearing")
-	_shrine_look.set_item_metadata(0, null)
-	for p in wardrobe_presets:
-		if p.get("team") == role:
-			_shrine_look.add_item("Look: " + str(p.get("name", "?")))
-			_shrine_look.set_item_metadata(_shrine_look.item_count - 1, p.get("outfit", {}))
-	for m in Characters.matching_sets(role):
-		_shrine_look.add_item("Look: matching " + m[0])
-		var dressed: Dictionary = Characters.clean_outfit(m[1], role)
-		dressed["trail"] = outfits[role].get("trail", "")   # (a matching set dresses you; your colour stays)
-		_shrine_look.set_item_metadata(_shrine_look.item_count - 1, dressed)
-	_shrine_look.select(0)
+	_fill_shrine_looks()
 	_shrine_elapsed = 0.0
 	_shrine_done = false
 	shrine_panel.visible = true
@@ -599,7 +645,7 @@ func _update_shrine(delta: float) -> void:
 		_save_settings()
 		if net:
 			net.shrine_swap(loadout[role])
-		var look = _shrine_look.get_item_metadata(_shrine_look.selected) if _shrine_look.selected >= 0 else null
+		var look = _shrine_look_pick
 		var new_look := look is Dictionary
 		if new_look:
 			var o := outfits.duplicate(true)
@@ -823,6 +869,28 @@ func refresh_map_list() -> void:
 		_map_pick.set_item_metadata(_map_pick.item_count - 1, entry["path"])
 		if entry["path"] == map_path:
 			_map_pick.select(_map_pick.item_count - 1)
+
+
+# (Ted, Dec 2: "remember the last map you selected as a host, and just open that by default"): the last one picked in
+# the lobby, or the home map, or the first built-in one, whichever loads. Only for playing on: Creative still takes
+# a shared map's lock when you open it there, so nobody's building is disturbed.
+func _remembered_map() -> String:
+	for p in [_settings.get_value("maps", "last", ""), _settings.get_value("maps", "home", "")]:
+		if str(p) != "" and not MapData.load_file(str(p)).is_empty():
+			return str(p)
+	return MapData.BUILT_IN[0]
+
+
+func _open_remembered_map() -> void:
+	var p := _remembered_map()
+	if p != map_path:
+		load_map(MapData.load_file(p), p)
+
+
+func _remember_map(path: String) -> void:
+	if _settings_loaded and path != "":
+		_settings.set_value("maps", "last", path)
+		_settings.save(SETTINGS_PATH)
 
 
 # Use a map: remember its layout and build it.
@@ -1279,7 +1347,11 @@ var _wardrobe_hid: Control
 
 
 func _build_wardrobe() -> void:
+	if outfit_thumbs == null:
+		outfit_thumbs = load("res://scripts/outfit_thumbs.gd").new()
+		add_child(outfit_thumbs)
 	wardrobe = Wardrobe.new()
+	wardrobe.thumbs = outfit_thumbs
 	wardrobe.main = self
 	wardrobe.visible = false
 	wardrobe.on_done = _close_wardrobe
@@ -1924,9 +1996,19 @@ func _build_lobby() -> void:
 		var m := MapData.load_file(path)
 		if not m.is_empty():
 			load_map(m, path)
+			_remember_map(path)
 			if net and net.is_host:
 				net.send_map_to_all())
 	map_row.add_child(_map_pick)
+	var home := Button.new()
+	home.text = "Make home"
+	home.tooltip_text = "The game opens the last map you picked here. If that one is ever gone (deleted, renamed, the shared folder missing), it opens your home map instead."
+	home.focus_mode = Control.FOCUS_NONE
+	home.pressed.connect(func():
+		_settings.set_value("maps", "home", map_path)
+		_settings.save(SETTINGS_PATH)
+		_toast("Home map: %s" % map_data.get("name", "?"), 2.5))
+	map_row.add_child(home)
 	lobby_times.add_child(map_row)
 	_time_choice(lobby_times, "Hiding time", HIDE_CHOICES, 1)
 	_time_choice(lobby_times, "Hunting time", HUNT_CHOICES, 2)
@@ -2370,7 +2452,7 @@ func _show_menu(message: String) -> void:
 	if was_building:
 		hud_layer.visible = true
 		player.camera.current = true
-		load_map(MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0])
+		_open_remembered_map()
 	mode = "menu"
 	state = State.LOBBY
 	player.net_mode = ""
@@ -5278,7 +5360,11 @@ func _build_hud() -> void:
 	_room_watermark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_room_watermark.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_room_watermark.add_theme_font_size_override("font_size", 130)
-	_room_watermark.modulate = Color(1, 1, 1, 0.13)
+	# (Ted, Dec 2: faint white was lost against the clouds: a darker slate grey, a touch more there, a soft outline)
+	_room_watermark.add_theme_color_override("font_color", Color(0.2, 0.22, 0.3))
+	_room_watermark.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.35))
+	_room_watermark.add_theme_constant_override("outline_size", 6)
+	_room_watermark.modulate = Color(1, 1, 1, 0.32)
 	_room_watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_room_watermark.visible = false
 	hud.add_child(_room_watermark)
