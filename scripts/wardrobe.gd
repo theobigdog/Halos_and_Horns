@@ -258,7 +258,7 @@ func _card(grid: GridContainer, tex: Texture2D, label: String, on: bool, act: Ca
 	b.toggle_mode = true
 	b.button_pressed = on
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(146, 190 if label != "" else 172)
+	b.custom_minimum_size = Vector2(146, 204 if label != "" else 172)
 	OutfitThumbs.dress_card(b)
 	b.tooltip_text = label
 	b.pressed.connect(act)
@@ -278,7 +278,9 @@ func _card(grid: GridContainer, tex: Texture2D, label: String, on: bool, act: Ca
 		var l := Label.new()
 		l.text = label
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.clip_text = true
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (long names went off both ends: "keleton Warrior (no cap")
+		l.max_lines_visible = 2
+		l.custom_minimum_size.x = 140
 		l.add_theme_font_size_override("font_size", 13)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(l)
