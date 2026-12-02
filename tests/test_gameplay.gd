@@ -532,6 +532,35 @@ func _run() -> void:
 	check(ed.map["pieces"].size() == n_before, "...the starts can't be deleted")
 	ed.set_value(pi, "pos", Vector3(-3.25, 0, 2.5))
 	check(ed.map["pieces"][pi]["pos"] == [-3.25, 0.0, 2.5], "...exact numbers from the panel")
+	# Shaped ground (Ted, Dec 2): cut a square out of a block, grow it by painting past its edge, a ragged edge
+	var gi: int = ed.place("ground:grass", Vector3(-8, 0, -8))
+	ed.select(gi)
+	ed.set_view(Vector3(-8, 14, -8), -1.5, 0.0)
+	await frames(1)
+	var gp0: Array = ed.map["pieces"][gi]["pos"]
+	var gtop := float(gp0[1]) + float(ed.map["pieces"][gi]["size"][1])
+	ed._set_paint("erase")
+	ed._paint_begin(ed.camera.unproject_position(Vector3(gp0[0] - 0.5, gtop, gp0[2] - 0.5)))
+	ed._paint_end()
+	var gq: Dictionary = ed.map["pieces"][gi]
+	check(str(gq.get("cells", "")) == "1111/1011/1111/1111" and float(gq.get("cell", 0.0)) == 1.0, "...Erase squares cuts a square out of a ground block (%s)" % str(gq.get("cells")))
+	ed._set_paint("paint")
+	ed._paint_begin(ed.camera.unproject_position(Vector3(gp0[0] + 2.5, gtop, gp0[2] + 0.5)))
+	ed._paint_end()
+	gq = ed.map["pieces"][gi]
+	check(is_equal_approx(gq["size"][0], 5.0) and is_equal_approx(gq["pos"][0], gp0[0] + 0.5) and str(gq.get("cells", "")) == "11110/10110/11111/11110",
+			"...Paint squares past its edge grows it, the old squares staying put (%s)" % str(gq))
+	ed._set_paint("")
+	ed.set_value(gi, "edge", 1.0)
+	var gnode: Node = ed.nodes[gi]
+	check(is_equal_approx(float(ed.map["pieces"][gi].get("edge", 0.0)), 1.0) and gnode.find_children("*", "CollisionShape3D", true, false).size() >= 2,
+			"...and a ragged edge (one collision box per rectangle of squares)")
+	ed.undo()
+	ed.undo()
+	check(str(ed.map["pieces"][gi].get("cells", "")) == "1111/1011/1111/1111", "...each stroke is one undo")
+	ed.redo()
+	ed.redo()
+	n_before += 1   # (the shaped block stays: it's saved, opened and played below)
 	ed.set_setting("size", 20.0)
 	check(main.MAP_HALF == 20.0, "...map size changes the walls")
 	var saved_path: String = MD.user_path_for("Claude Test Build")

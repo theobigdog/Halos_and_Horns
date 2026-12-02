@@ -393,7 +393,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 		"ice":
 			n.add_child(main.make_ice(p))
 		"ground":
-			n.add_child(GroundBlock.make(GroundBlock.KINDS.keys()[int(p.get("look", 0))], MapData.vec(p["size"]), Color(p.get("color", "#ffffff"))))
+			n.add_child(GroundBlock.from_piece(p))
 		"building":
 			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
 			if p.has("size"):
@@ -1322,6 +1322,9 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			var lat := rel.dot(sdir)
 			var min_len := maxf(step, 0.3 if p["type"] == "sidewalk" else 0.1)
 			var length := clampf(snappedf(rel.dot(dir), step), min_len, 200.0)
+			var gcell := float(_drag_piece.get("cell", 1.0)) if _drag_piece.has("cells") else 0.0
+			if gcell > 0.0:   # (a shaped ground block grows and shrinks by whole squares: Dec 2)
+				length = clampf(roundf(length / gcell) * gcell, gcell, 200.0)
 			var turn := _slab_end(_drag_piece, _ext_axis) and absf(lat) > width * 0.5 + maxf(0.6, step)
 			if turn:
 				length = maxf(length, width)   # (the corner piece sits across this one's end)
@@ -1330,11 +1333,15 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			s[ai] = length
 			p["size"] = [snappedf(s.x, 0.001), snappedf(s.y, 0.001), snappedf(s.z, 0.001)]
 			p["pos"] = [snappedf(mid.x, 0.001), snappedf(mid.y, 0.001), snappedf(mid.z, 0.001)]
+			if gcell > 0.0:
+				p["cells"] = _cells_resized(str(_drag_piece["cells"]), ai, _ext_side, roundi(length / gcell))
 			_refresh_piece(selected)
 			if turn:
 				var run := clampf(snappedf(absf(lat) - width * 0.5, step), min_len, 200.0)
 				var q: Dictionary = _drag_piece.duplicate(true)
 				q.erase("group")
+				q.erase("cells")   # (the corner piece is a plain block)
+				q.erase("cell")
 				var qs := sz0
 				qs[ai] = width
 				qs[oi] = run
@@ -1541,12 +1548,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif drag == "":
 				_set_flying(mb.pressed)
 			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _can_paint():
+			get_viewport().gui_release_focus()
+			_paint_begin(mb.position)
+			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			get_viewport().gui_release_focus()
 			_click(mb.position)
 			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 			_press_piece = -1
+			if _painting:
+				_paint_end()
 			if _grabbing:
 				_end_drag(true)   # let go: drop it there
 			get_viewport().set_input_as_handled()
@@ -1572,6 +1585,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_yaw -= mm.relative.x * 0.004
 			_pitch = clampf(_pitch - mm.relative.y * 0.004, -1.55, 1.55)
 			camera.rotation = Vector3(_pitch, _yaw, 0)
+		elif _painting:
+			_paint_at(mm.position)
 		elif drag != "":
 			var r := _mouse_ray(mm.position)
 			drag_update(r[0], r[1], mm.position)
@@ -3592,6 +3607,7 @@ func _build_ui() -> void:
 	_style_row.add_child(_fringe_check)
 	_inspector.add_child(_style_row)
 	_rows["look"] = look_row
+	_build_shape_row()
 	var grow := HBoxContainer.new()
 	_group_label = _label(grow, "")
 	_group_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4049,6 +4065,7 @@ func _sync_inspector() -> void:
 		_look_pick.select(int(p.get("look", 0)))
 		_car_lights.visible = t == "model" and Models.is_car(p["model"])   # (windows and pads have no car lights)
 		_car_lights.set_pressed_no_signal(p.get("lights", false))
+	_sync_shape_row(p)
 	_rows["light"].visible = t == "light"
 	_rows["effect"].visible = t == "effect"
 	if t == "effect":
@@ -4245,3 +4262,304 @@ func _say(text: String, seconds: float) -> void:
 
 func _help_text() -> String:
 	return "Hold right mouse: look   WASD: fly   Space/E up   Q down   Shift faster   Click: select   Ctrl+click or Shift+click: select several   Ctrl+G group (Alt+click one of a group)   Drag: move it   G move   R rotate   T resize   Drag the tabs to extend (swing sideways to turn a corner)   Shift+wheel turn   Alt+wheel size   Ctrl+wheel look   Arrows nudge (hold to keep going; Shift: slide up against the next piece)   Ctrl+D copy   Del remove   F fly to it   Ctrl+Z undo   Ctrl+S save"
+
+
+# ---- a ground block's shape: paint squares on and off, and a ragged edge (Ted, Dec 2: "pull flooring into
+# irregularly shaped pieces... like a grid pattern, with holes where other structures live", and a blend
+# where two ground types meet instead of a straight line) ----
+
+const CELL_SIZES := [0.5, 1.0, 2.0]
+var _paint_mode := ""      # "", "paint" or "erase"
+var _paint_brush := 1
+var _paint_cell := 1.0
+var _painting := false
+var _paint_last := Vector2i(-99999, -99999)
+var _shape_row: VBoxContainer
+var _edge_spin: SpinBox
+var _paint_btn: Button
+var _erase_btn: Button
+var _cell_pick: OptionButton
+var _brush_spin: SpinBox
+
+
+func _is_shapable(p: Dictionary) -> bool:
+	if str(p.get("type", "")) != "ground":
+		return false
+	var kind: String = GroundBlock.KINDS.keys()[clampi(int(p.get("look", 0)), 0, GroundBlock.KINDS.size() - 1)]
+	return not kind in GroundBlock.EDGINGS and kind != "grave_mound"
+
+
+func _can_paint() -> bool:
+	return _paint_mode != "" and selected >= 0 and drag == "" and _is_shapable(piece(selected))
+
+
+func _build_shape_row() -> void:
+	_shape_row = VBoxContainer.new()
+	var l1 := HBoxContainer.new()
+	_label(l1, "Ragged edge (m)")
+	_edge_spin = SpinBox.new()
+	_edge_spin.min_value = 0.0
+	_edge_spin.max_value = 3.0
+	_edge_spin.step = 0.1
+	_edge_spin.tooltip_text = "0: a clean, straight edge. More: the edge breaks up into ragged patches and crumbs this far in, and slopes down to whatever is under it. Lay it over another ground block to blend the two."
+	_edge_spin.value_changed.connect(func(v): set_value(selected, "edge", v, "ground-edge"))
+	l1.add_child(_edge_spin)
+	_shape_row.add_child(l1)
+	var l2 := HBoxContainer.new()
+	_paint_btn = _small_button(l2, "Paint squares", func(): _set_paint("" if _paint_mode == "paint" else "paint"))
+	_paint_btn.toggle_mode = true
+	_paint_btn.tooltip_text = "Drag across the ground to add squares to this block (past its edge too: it grows). Click again to stop."
+	_erase_btn = _small_button(l2, "Erase squares", func(): _set_paint("" if _paint_mode == "erase" else "erase"))
+	_erase_btn.toggle_mode = true
+	_erase_btn.tooltip_text = "Drag across the block to cut squares out of it: holes for buildings, paths, ponds. Click again to stop."
+	_small_button(l2, "Fill holes", func(): _fill_shape()).tooltip_text = "Back to a plain rectangle"
+	_shape_row.add_child(l2)
+	var l3 := HBoxContainer.new()
+	_label(l3, "Squares")
+	_cell_pick = OptionButton.new()
+	_cell_pick.focus_mode = Control.FOCUS_NONE
+	for c in CELL_SIZES:
+		_cell_pick.add_item("%s m" % str(c))
+	_cell_pick.select(1)
+	_cell_pick.tooltip_text = "How big a painted square is (set it before you start painting a block; Fill holes to start again)"
+	_cell_pick.item_selected.connect(func(i): _paint_cell = CELL_SIZES[i])
+	l3.add_child(_cell_pick)
+	_label(l3, "Brush")
+	_brush_spin = SpinBox.new()
+	_brush_spin.min_value = 1
+	_brush_spin.max_value = 6
+	_brush_spin.step = 1
+	_brush_spin.value = 1
+	_brush_spin.tooltip_text = "How many squares across the brush is"
+	_brush_spin.value_changed.connect(func(v): _paint_brush = int(v))
+	l3.add_child(_brush_spin)
+	_shape_row.add_child(l3)
+	_inspector.add_child(_shape_row)
+	_rows["shape"] = _shape_row
+
+
+func _sync_shape_row(p: Dictionary) -> void:
+	var ok := _is_shapable(p)
+	_shape_row.visible = ok
+	if not ok:
+		if _paint_mode != "":
+			_set_paint("")
+		return
+	_edge_spin.set_value_no_signal(float(p.get("edge", 0.0)))
+	if p.has("cells"):
+		_paint_cell = float(p.get("cell", 1.0))
+		_cell_pick.select(maxi(CELL_SIZES.find(_paint_cell), 0) if CELL_SIZES.has(_paint_cell) else 1)
+	_cell_pick.disabled = p.has("cells")
+
+
+func _set_paint(mode: String) -> void:
+	_paint_mode = mode
+	_paint_btn.set_pressed_no_signal(mode == "paint")
+	_erase_btn.set_pressed_no_signal(mode == "erase")
+	if mode == "paint":
+		_say("Painting squares: drag across the ground to add them (past the block's edge it grows). Click Paint squares again to stop.", 6.0)
+	elif mode == "erase":
+		_say("Erasing squares: drag across the block to cut holes. Click Erase squares again to stop.", 6.0)
+
+
+func _fill_shape() -> void:
+	if selected < 0 or not piece(selected).has("cells"):
+		return
+	_begin_change()
+	var p := piece(selected)
+	p.erase("cells")
+	p.erase("cell")
+	map["pieces"][selected] = _cleaned_piece(p)
+	_refresh_piece(selected)
+	_sync_inspector()
+	_after_change()
+
+
+# A block's squares as rows (z) of 1 (ground) and 0, nx by nz.
+func _grid_of(p: Dictionary, nx: int, nz: int) -> Array:
+	var rows := str(p.get("cells", "")).split("/")
+	var grid := []
+	for z in nz:
+		var row := PackedByteArray()
+		row.resize(nx)
+		for x in nx:
+			row[x] = 1 if GroundBlock.cell_filled(rows, x, z) else 0
+		grid.append(row)
+	return grid
+
+
+func _grid_str(grid: Array) -> String:
+	var rows := PackedStringArray()
+	for r in grid:
+		var row: PackedByteArray = r
+		var s := ""
+		for v in row:
+			s += "1" if v else "0"
+		rows.append(s)
+	return "/".join(rows)
+
+
+func _paint_begin(at: Vector2) -> void:
+	if not _may_edit():
+		return
+	_begin_change("paint-%d" % Time.get_ticks_msec())
+	_painting = true
+	_paint_last = Vector2i(-99999, -99999)
+	_paint_at(at)
+
+
+func _paint_at(at: Vector2) -> void:
+	if selected < 0 or not _is_shapable(piece(selected)):
+		_painting = false
+		return
+	var p := piece(selected)
+	var size := MapData.vec(p["size"])
+	var xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+	var r := _mouse_ray(at)
+	var hit = Plane(xf.basis.y.normalized(), xf * Vector3(0, size.y, 0)).intersects_ray(r[0], r[1])
+	if hit == null or (hit - r[0]).length() > 300.0:
+		return
+	var loc: Vector3 = xf.affine_inverse() * (hit as Vector3)
+	var cell := float(p.get("cell", _paint_cell)) if p.has("cells") else _paint_cell
+	var nx := maxi(1, roundi(size.x / cell))
+	var nz := maxi(1, roundi(size.z / cell))
+	var cx := floori((loc.x + nx * cell * 0.5) / cell)
+	var cz := floori((loc.z + nz * cell * 0.5) / cell)
+	if Vector2i(cx, cz) == _paint_last:
+		return
+	_paint_last = Vector2i(cx, cz)
+	var grid := _grid_of(p, nx, nz)
+	var x0 := cx - (_paint_brush - 1) / 2
+	var x1 := cx + _paint_brush / 2
+	var z0 := cz - (_paint_brush - 1) / 2
+	var z1 := cz + _paint_brush / 2
+	if _paint_mode == "erase":
+		x0 = maxi(x0, 0)
+		z0 = maxi(z0, 0)
+		x1 = mini(x1, nx - 1)
+		z1 = mini(z1, nz - 1)
+		if x0 > x1 or z0 > z1:
+			return
+		var left := 0
+		for z in nz:
+			for x in nx:
+				if grid[z][x] and not (x >= x0 and x <= x1 and z >= z0 and z <= z1):
+					left += 1
+		if left == 0:
+			_say("That's the last of it: delete the block instead.", 3.0)
+			return
+		for z in range(z0, z1 + 1):
+			for x in range(x0, x1 + 1):
+				grid[z][x] = 0
+	else:
+		var gx0 := mini(0, x0)
+		var gz0 := mini(0, z0)
+		var gx1 := maxi(nx - 1, x1)
+		var gz1 := maxi(nz - 1, z1)
+		var nnx := gx1 - gx0 + 1
+		var nnz := gz1 - gz0 + 1
+		if nnx > 400 or nnz > 400 or nnx * cell > 200.0 or nnz * cell > 200.0:
+			_say("That's as big as a ground block gets: start another one.", 3.0)
+			return
+		if nnx != nx or nnz != nz:
+			# grow: the new squares start bare, the old ones stay where they are on the map
+			var ng := []
+			for z in nnz:
+				var row := PackedByteArray()
+				row.resize(nnx)
+				ng.append(row)
+			for z in nz:
+				for x in nx:
+					ng[z - gz0][x - gx0] = grid[z][x]
+			grid = ng
+			var mid := Vector3((gx0 + gx1 + 1) * 0.5 * cell - nx * cell * 0.5, 0.0, (gz0 + gz1 + 1) * 0.5 * cell - nz * cell * 0.5)
+			var np := xf * mid
+			p["pos"] = [snappedf(np.x, 0.001), snappedf(np.y, 0.001), snappedf(np.z, 0.001)]
+			x0 -= gx0
+			x1 -= gx0
+			z0 -= gz0
+			z1 -= gz0
+			nx = nnx
+			nz = nnz
+		for z in range(z0, z1 + 1):
+			for x in range(x0, x1 + 1):
+				grid[z][x] = 1
+	_set_grid(p, grid, cell, size.y)
+
+
+func _set_grid(p: Dictionary, grid: Array, cell: float, thick: float) -> void:
+	var nz := grid.size()
+	var nx: int = (grid[0] as PackedByteArray).size()
+	p["cells"] = _grid_str(grid)
+	p["cell"] = cell
+	p["size"] = [snappedf(nx * cell, 0.001), thick, snappedf(nz * cell, 0.001)]
+	map["pieces"][selected] = _cleaned_piece(p)
+	_refresh_piece(selected)
+
+
+# Let go: trim bare rows and columns off the outside, so the block is no bigger than its ground.
+func _paint_end() -> void:
+	_painting = false
+	if selected < 0 or not piece(selected).has("cells"):
+		_sync_inspector()
+		_after_change()
+		return
+	var p := piece(selected)
+	var size := MapData.vec(p["size"])
+	var cell := float(p.get("cell", 1.0))
+	var nx := maxi(1, roundi(size.x / cell))
+	var nz := maxi(1, roundi(size.z / cell))
+	var grid := _grid_of(p, nx, nz)
+	var bx0 := nx
+	var bz0 := nz
+	var bx1 := -1
+	var bz1 := -1
+	for z in nz:
+		for x in nx:
+			if grid[z][x]:
+				bx0 = mini(bx0, x)
+				bx1 = maxi(bx1, x)
+				bz0 = mini(bz0, z)
+				bz1 = maxi(bz1, z)
+	if bx1 >= 0 and (bx0 > 0 or bz0 > 0 or bx1 < nx - 1 or bz1 < nz - 1):
+		var ng := []
+		for z in range(bz0, bz1 + 1):
+			ng.append((grid[z] as PackedByteArray).slice(bx0, bx1 + 1))
+		var xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+		var mid := Vector3((bx0 + bx1 + 1) * 0.5 * cell - nx * cell * 0.5, 0.0, (bz0 + bz1 + 1) * 0.5 * cell - nz * cell * 0.5)
+		var np := xf * mid
+		p["pos"] = [snappedf(np.x, 0.001), snappedf(np.y, 0.001), snappedf(np.z, 0.001)]
+		_set_grid(p, ng, cell, size.y)
+	_sync_inspector()
+	_after_change()
+
+
+# A shaped block stretched by one side: its squares stay where they are on the map (`ai` 0 = x, 2 = z;
+# `side` which end moved; `n` how many squares long it is now). New ground comes in filled.
+func _cells_resized(cells: String, ai: int, side: int, n: int) -> String:
+	var rows := Array(cells.split("/"))
+	var count: int = (rows[0] as String).length() if ai == 0 else rows.size()
+	var n_old := count
+	if _drag_piece.has("size") and _drag_piece.has("cell"):
+		n_old = roundi(float(_drag_piece["size"][ai]) / float(_drag_piece["cell"]))
+	var delta := n - n_old
+	if ai == 0:
+		for k in rows.size():
+			var row: String = rows[k]
+			if side > 0:
+				row = row.substr(0, n) if row.length() > n else row
+			elif delta > 0:
+				row = "1".repeat(delta) + row
+			else:
+				row = row.substr(mini(-delta, row.length()))
+			rows[k] = row if row != "" else "1"
+	else:
+		var w: int = (rows[0] as String).length()
+		if side > 0:
+			rows = rows.slice(0, mini(n, rows.size()))
+		elif delta > 0:
+			for k in delta:
+				rows.push_front("1".repeat(w))
+		else:
+			rows = rows.slice(mini(-delta, rows.size() - 1))
+	return "/".join(PackedStringArray(rows))

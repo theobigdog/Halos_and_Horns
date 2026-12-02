@@ -306,6 +306,21 @@ static func clean(raw: Dictionary) -> Dictionary:
 			c["look"] = int(_num(p.get("look"), 0.0, float(GroundBlock.KINDS.size() - 1), 0.0))
 			if typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a tint (Ted's wife, Nov 27)
+			# a shape cut into squares, and a ragged edge (Ted, Dec 2: see ground_block.gd's shaped blocks)
+			var edge := _num(p.get("edge"), 0.0, 3.0, 0.0)
+			if edge > 0.0:
+				c["edge"] = snappedf(edge, 0.05)
+			var cells = p.get("cells")
+			if typeof(cells) == TYPE_STRING and cells.length() > 0 and cells.length() <= GroundBlock.MAX_CELLS + 400:
+				var rows: PackedStringArray = cells.split("/")
+				var ok: bool = rows.size() <= 400
+				for r in rows:
+					if not ok:
+						break
+					ok = r.length() > 0 and r.length() <= 400 and r.length() == rows[0].length() and r.replace("0", "").replace("1", "") == ""
+				if ok and cells.contains("0"):
+					c["cells"] = cells
+					c["cell"] = clampf(snappedf(_num(p.get("cell"), 0.25, 4.0, 1.0), 0.25), 0.25, 4.0)
 		elif t == "building":   # (Sara, Nov 25: buildings you can walk into)
 			if not p.get("kind") in HollowBuildings.KINDS:
 				continue

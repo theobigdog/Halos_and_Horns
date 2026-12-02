@@ -1176,6 +1176,10 @@ func _run() -> void:
 	var GroundBlock = load("res://scripts/ground_block.gd")
 	for kind in GroundBlock.KINDS:
 		pieces.append(["ground " + kind, GroundBlock.make(kind, Vector3(12, 0.3, 12))])
+	# (shaped and ragged-edged blocks, Dec 2: the edge is a fine grid of squares, so it costs more)
+	pieces.append(["ragged 40 m of grass", GroundBlock.from_piece({"look": 0, "size": [40, 0.3, 40], "edge": 3.0})])
+	pieces.append(["holey brimstone", GroundBlock.from_piece({"look": GroundBlock.KINDS.keys().find("hell_brimstone"), "size": [12, 0.3, 12],
+			"cells": "101010101010/010101010101/".repeat(6).trim_suffix("/"), "cell": 1.0, "edge": 0.5})])
 	for kind in GroundBlock.EDGINGS:   # (an edging is long and thin: 40 m of each)
 		var es: Vector3 = GroundBlock.DEFAULT_SIZES[kind]
 		pieces.append(["40 m of " + kind, GroundBlock.make(kind, Vector3(40, es.y, es.z))])

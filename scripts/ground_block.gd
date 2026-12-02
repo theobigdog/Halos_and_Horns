@@ -104,6 +104,12 @@ uniform int kind = 0;
 uniform vec3 tint = vec3(1.0);   // Creative's colour for the block (white: as it comes)
 varying vec2 bs;                 // the block's size across: x and z (parking: where the stalls go)
 global uniform float snow_cover;
+// A shaped block's ragged edge (Ted, Dec 2): 0.5 on the ragged line, more inside it, less outside (where
+// there are only crumbs, then nothing). edge_w = 0: a plain block, no ragged edge.
+uniform sampler2D edge_map : filter_linear, repeat_disable;
+uniform float edge_w = 0.0;
+uniform vec2 edge_lo = vec2(0.0);
+uniform vec2 edge_size = vec2(1.0);
 
 varying vec3 wp;      // world position (metres)
 varying vec3 lp;      // the same, turned the block's way (not shifted): paving runs square to its block, and
@@ -637,6 +643,21 @@ void vertex() {
 }
 
 void fragment() {
+	float fray = 0.0;
+	if (edge_w > 0.0) {
+		float keep = (texture(edge_map, (op.xz - edge_lo) / edge_size).r - 0.5) * 0.5;
+		if (keep < 0.2) {
+			keep += (n2(op.xz * 6.0) - 0.5) * 0.12 + (n2(op.xz * 17.0) - 0.5) * 0.05;   // (finer jags)
+			if (keep < 0.0) {
+				// crumbs and grit of it scattered past the ragged line
+				vec3 cr = cells(op.xz * 9.0);
+				if (keep < -0.22 || cr.z < 0.3 || cr.x > 0.1 + 0.7 * (0.22 + keep)) { discard; }
+				fray = 1.0;
+			} else {
+				fray = 1.0 - smoothstep(0.0, 0.06, keep);
+			}
+		}
+	}
 	float up = on.y;
 	vec3 col;
 	float h;
@@ -672,6 +693,7 @@ void fragment() {
 	// snow lies on top
 	float sn = smoothstep(0.35, 0.75, up + (n2(wp.xz * 2.5) - 0.5) * 0.35 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0);
 	col = mix(col, vec3(0.85, 0.88, 0.95), sn);
+	col *= mix(1.0, 0.8, fray);   // (thin, broken stuff at a ragged edge: darker)
 	ALBEDO = col * tint;
 	ROUGHNESS = kind == 2 ? 0.85 : 0.95;
 	SPECULAR = 0.3;
@@ -779,6 +801,342 @@ static func make(kind: String, size: Vector3, color := Color.WHITE) -> Node3D:
 	root.add_child(body)
 	_add_parts(root, _get_extras(kind, size, q))
 	return root
+
+
+# ---- shaped blocks (Ted, Dec 2: "pull flooring into irregularly shaped pieces... with holes where other
+# structures live", and "a transition, rather than a straight line" where two ground types meet) ----
+# A ground piece may carry:
+#   "cells": the block cut into squares, rows of '0' (no ground) and '1' joined by "/" (row = z, column = x,
+#            from the block's -x,-z corner). Squares past the end of the grid are ground, so stretching or
+#            resizing a block just adds ground.
+#   "cell":  a square's size in metres (0.25 to 4).
+#   "edge":  how far in (metres, up to 3) the edge breaks up: the top fades into ragged patches and loose
+#            crumbs and slopes down to the floor, so a block laid over another one blends into it.
+# Straight lines only: the squares follow the block's own x and z.
+
+const MAX_CELLS := 160000      # (400 x 400 squares)
+const _FINE := 0.25            # the ragged edge is worked out on a grid this fine (metres)
+const _MAX_TEXELS := 250000
+static var _shaped := {}       # key -> [mesh, collision rects (Rect2), extras keep grid, texture, info]
+static var _shaped_mats := {}
+
+
+static func from_piece(p: Dictionary) -> Node3D:
+	var keys := KINDS.keys()
+	var kind: String = keys[clampi(int(p.get("look", 0)), 0, keys.size() - 1)]
+	var a: Array = p.get("size", [4.0, 0.3, 4.0])
+	var size := Vector3(float(a[0]), float(a[1]), float(a[2]))
+	var color := Color(str(p.get("color", "#ffffff")))
+	var cells := str(p.get("cells", ""))
+	var edge := clampf(float(p.get("edge", 0.0)), 0.0, 3.0)
+	if (cells == "" and edge <= 0.0) or kind in EDGINGS or kind == "grave_mound":
+		return make(kind, size, color)
+	return make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge)
+
+
+# Is the square (cx, cz) ground? (Past the grid's end: yes.)
+static func cell_filled(rows: PackedStringArray, cx: int, cz: int) -> bool:
+	if cz < 0 or cz >= rows.size() or cx < 0 or cx >= rows[cz].length():
+		return true
+	return rows[cz][cx] != "0"
+
+
+static func make_shaped(kind: String, size: Vector3, color: Color, cells: String, cell: float, edge: float) -> Node3D:
+	size = Vector3(maxf(size.x, 0.1), maxf(size.y, 0.02), maxf(size.z, 0.1))
+	var q := _quality()
+	_globals()
+	var key := "%s|%.3f|%.3f|%.3f|%d|%d|%.3f|%.3f" % [kind, size.x, size.y, size.z, cells.hash(), cells.length(), cell, edge]
+	if not _shaped.has(key):
+		if _shaped.size() > 64:
+			_shaped.clear()
+			_shaped_mats.clear()
+		_shaped[key] = _build_shaped(kind, size, cells, cell, edge)
+	var built: Array = _shaped[key]
+	var root := Node3D.new()
+	root.name = "GroundBlock"
+	var mi := MeshInstance3D.new()
+	mi.name = "Block"
+	mi.mesh = built[0]
+	var mkey := "%s|%d|%s" % [key, 0 if q == 0 else 1, color.to_html(false)]
+	if not _shaped_mats.has(mkey):
+		var m: ShaderMaterial = _mat(kind, q, color).duplicate()
+		if built[3] != null:
+			var info: Array = built[4]
+			m.set_shader_parameter("edge_map", built[3])
+			m.set_shader_parameter("edge_w", edge)
+			m.set_shader_parameter("edge_lo", info[0])
+			m.set_shader_parameter("edge_size", info[1])
+		_shaped_mats[mkey] = m
+	mi.material_override = _shaped_mats[mkey]
+	root.add_child(mi)
+	var body := StaticBody3D.new()
+	body.name = "Body"
+	body.collision_layer = 1
+	for r in built[1]:
+		var rect: Rect2 = r
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(rect.size.x, size.y, rect.size.y)
+		cs.shape = shape
+		cs.position = Vector3(rect.position.x + rect.size.x * 0.5, size.y * 0.5, rect.position.y + rect.size.y * 0.5)
+		body.add_child(cs)
+	root.add_child(body)
+	# the small extras (tufts, stones, plants), kept off the holes and out of the ragged edge
+	var keep: Callable = built[2]
+	var parts := []
+	for e in _get_extras(kind, size, q):
+		var item: Array = e
+		if item[0] is MultiMesh:
+			var src: MultiMesh = item[0]
+			var xf := []
+			var cols := []
+			for i in src.instance_count:
+				var t := src.get_instance_transform(i)
+				if keep.call(t.origin):
+					xf.append(t)
+					cols.append(src.get_instance_color(i))
+			if xf.size() > 0:
+				parts.append([_multi(src.mesh, xf, cols), item[1], item[2]])
+		elif keep.call((item[3] as Transform3D).origin):
+			parts.append(item)
+	_add_parts(root, parts)
+	return root
+
+
+static func _build_shaped(kind: String, size: Vector3, cells: String, cell: float, edge: float) -> Array:
+	var rows := cells.split("/") if cells != "" else PackedStringArray()
+	var hx := size.x * 0.5
+	var hz := size.z * 0.5
+	# the working grid: squares of s metres, lined up with the cells
+	var k := 1
+	if edge > 0.0:
+		k = maxi(1, ceili(cell / _FINE - 0.001))
+		while k > 1 and ceilf(size.x * k / cell) * ceilf(size.z * k / cell) > _MAX_TEXELS:
+			k -= 1
+	var s := cell / float(k)
+	var nx := maxi(1, ceili(size.x / s - 0.001))
+	var nz := maxi(1, ceili(size.z / s - 0.001))
+	var xs := PackedFloat32Array()
+	var zs := PackedFloat32Array()
+	for i in nx + 1:
+		xs.append(minf(-hx + i * s, hx))
+	for j in nz + 1:
+		zs.append(minf(-hz + j * s, hz))
+	var fill := PackedByteArray()
+	fill.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			fill[j * nx + i] = 1 if cell_filled(rows, i / k, j / k) else 0
+	# how far each square's middle is from the nearest bare ground (squares; the block's outline counts)
+	var d := PackedFloat32Array()
+	d.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			d[j * nx + i] = float(mini(mini(i, nx - 1 - i), mini(j, nz - 1 - j))) + 1.0 if fill[j * nx + i] else 0.0
+	var r2 := 1.41421
+	for j in nz:
+		for i in nx:
+			var at := j * nx + i
+			if d[at] == 0.0:
+				continue
+			var v := d[at]
+			if i > 0: v = minf(v, d[at - 1] + 1.0)
+			if j > 0:
+				v = minf(v, d[at - nx] + 1.0)
+				if i > 0: v = minf(v, d[at - nx - 1] + r2)
+				if i < nx - 1: v = minf(v, d[at - nx + 1] + r2)
+			d[at] = v
+	for j in range(nz - 1, -1, -1):
+		for i in range(nx - 1, -1, -1):
+			var at := j * nx + i
+			if d[at] == 0.0:
+				continue
+			var v := d[at]
+			if i < nx - 1: v = minf(v, d[at + 1] + 1.0)
+			if j < nz - 1:
+				v = minf(v, d[at + nx] + 1.0)
+				if i < nx - 1: v = minf(v, d[at + nx + 1] + r2)
+				if i > 0: v = minf(v, d[at + nx - 1] + r2)
+			d[at] = v
+	for at in d.size():
+		d[at] = maxf(d[at] - 0.5, 0.0) * s if fill[at] else 0.0   # (metres from the middle to the edge)
+	# where the ragged line runs: `keep` > 0 is solid ground, below 0 crumbs and then nothing. Worked out here,
+	# not in the shader, so the block's shape (sloping down past the line) and its look agree.
+	var keepg := PackedFloat32Array()
+	keepg.resize(nx * nz)
+	if edge > 0.0:
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.fractal_type = FastNoiseLite.FRACTAL_FBM
+		fn.fractal_octaves = 3
+		fn.seed = 7 + _KIND_ID[kind]
+		fn.frequency = 0.55 / maxf(edge, 0.25)
+		for j in nz:
+			for i in nx:
+				var at := j * nx + i
+				var t := clampf(d[at] / edge, 0.0, 1.0)
+				var n := clampf(fn.get_noise_2d(-hx + (i + 0.5) * s, -hz + (j + 0.5) * s) * 0.75 + 0.5, 0.0, 1.0)
+				keepg[at] = t - (0.08 + n * 0.86) if fill[at] else -1.0
+	var top := size.y
+	if edge > 0.0:
+		top += 0.004 + 0.0015 * float(_KIND_ID[kind] % 8)   # (sits a hair over a block it's laid on)
+	# each corner's height: full in the middle, sloping down to the floor across the ragged edge
+	# each corner's height: full on solid ground, dropping to the floor just past the ragged line (laid over
+	# another block, the line shows sharp and the crumbs go under it; on the bare floor, they lie on it)
+	var hv := PackedFloat32Array()
+	hv.resize((nx + 1) * (nz + 1))
+	for j in nz + 1:
+		for i in nx + 1:
+			var h := top
+			if edge > 0.0:
+				var lo := 1.0
+				for o in [[-1, -1], [0, -1], [-1, 0], [0, 0]]:
+					var ti: int = i + int(o[0])
+					var tj: int = j + int(o[1])
+					lo = minf(lo, keepg[tj * nx + ti] if ti >= 0 and tj >= 0 and ti < nx and tj < nz else -1.0)
+				if lo < 0.0:
+					var t := clampf((lo + 0.2) / 0.16, 0.0, 1.0)
+					h = maxf(top * t * t * (3.0 - 2.0 * t), 0.006)
+			hv[j * (nx + 1) + i] = h
+	var long_x := size.x >= size.z
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var uv2 := Vector2(size.x, size.z)
+	# the flat middle: squares with all four corners at full height, merged into rectangles
+	var flat := PackedByteArray()
+	flat.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var c0 := j * (nx + 1) + i
+			flat[j * nx + i] = 1 if fill[j * nx + i] and hv[c0] >= top and hv[c0 + 1] >= top and hv[c0 + nx + 1] >= top and hv[c0 + nx + 2] >= top else 0
+	for r in _rects(flat, nx, nz):
+		var ri: Rect2i = r
+		var x0 := xs[ri.position.x]
+		var x1 := xs[ri.end.x]
+		var z0 := zs[ri.position.y]
+		var z1 := zs[ri.end.y]
+		_sq(st, [Vector3(x0, top, z0), Vector3(x1, top, z0), Vector3(x1, top, z1), Vector3(x0, top, z1)], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP], [0.0, 0.0, 0.0, 0.0], long_x, uv2)
+		if edge <= 0.0:
+			_sq(st, [Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1)], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN], [top, top, top, top], long_x, uv2)
+	# the sloping, ragged edge: one square at a time
+	if edge > 0.0:
+		var nrm := []
+		nrm.resize((nx + 1) * (nz + 1))
+		for j in nz + 1:
+			for i in nx + 1:
+				var at := j * (nx + 1) + i
+				var hl := hv[at - 1] if i > 0 else hv[at]
+				var hr := hv[at + 1] if i < nx else hv[at]
+				var hb := hv[at - nx - 1] if j > 0 else hv[at]
+				var hf := hv[at + nx + 1] if j < nz else hv[at]
+				nrm[at] = Vector3(-(hr - hl) / (2.0 * s), 1.0, -(hf - hb) / (2.0 * s)).normalized()
+		for j in nz:
+			for i in nx:
+				if not fill[j * nx + i] or flat[j * nx + i]:
+					continue
+				var c := [j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i]
+				var pts := [Vector3(xs[i], hv[c[0]], zs[j]), Vector3(xs[i + 1], hv[c[1]], zs[j]), Vector3(xs[i + 1], hv[c[2]], zs[j + 1]), Vector3(xs[i], hv[c[3]], zs[j + 1])]
+				_sq(st, pts, [nrm[c[0]], nrm[c[1]], nrm[c[2]], nrm[c[3]]], [0.0, 0.0, 0.0, 0.0], long_x, uv2)
+	else:
+		# straight sides wherever ground meets a hole or the outline
+		for j in nz + 1:   # walls facing -z / +z, along x
+			var i := 0
+			while i < nx:
+				var a := fill[(j - 1) * nx + i] if j > 0 else 0
+				var b := fill[j * nx + i] if j < nz else 0
+				if a == b:
+					i += 1
+					continue
+				var i0 := i
+				while i < nx and (fill[(j - 1) * nx + i] if j > 0 else 0) == a and (fill[j * nx + i] if j < nz else 0) == b:
+					i += 1
+				var n := Vector3.BACK if a else Vector3.FORWARD
+				var z := zs[j]
+				_sq(st, [Vector3(xs[i0], top, z), Vector3(xs[i], top, z), Vector3(xs[i], 0, z), Vector3(xs[i0], 0, z)], [n, n, n, n], [0.0, 0.0, top, top], long_x, uv2)
+		for i in nx + 1:   # walls facing -x / +x, along z
+			var j := 0
+			while j < nz:
+				var a := fill[j * nx + i - 1] if i > 0 else 0
+				var b := fill[j * nx + i] if i < nx else 0
+				if a == b:
+					j += 1
+					continue
+				var j0 := j
+				while j < nz and (fill[j * nx + i - 1] if i > 0 else 0) == a and (fill[j * nx + i] if i < nx else 0) == b:
+					j += 1
+				var n := Vector3.RIGHT if a else Vector3.LEFT
+				var x := xs[i]
+				_sq(st, [Vector3(x, top, zs[j0]), Vector3(x, top, zs[j]), Vector3(x, 0, zs[j]), Vector3(x, 0, zs[j0])], [n, n, n, n], [0.0, 0.0, top, top], long_x, uv2)
+	var mesh := st.commit()
+	# collision: one box per rectangle of ground squares
+	var boxes := []
+	for r in _rects(fill, nx, nz):
+		var ri: Rect2i = r
+		boxes.append(Rect2(xs[ri.position.x], zs[ri.position.y], xs[ri.end.x] - xs[ri.position.x], zs[ri.end.y] - zs[ri.position.y]))
+	# the ragged edge's map for the shader: 0 at the outline, 1 an edge's width in
+	var tex: ImageTexture = null
+	var info := []
+	if edge > 0.0:
+		var bytes := PackedByteArray()
+		bytes.resize(nx * nz)
+		for at in d.size():
+			bytes[at] = int(clampf(keepg[at] * 2.0 + 0.5, 0.0, 1.0) * 255.0)
+		tex = ImageTexture.create_from_image(Image.create_from_data(nx, nz, false, Image.FORMAT_R8, bytes))
+		info = [Vector2(-hx, -hz), Vector2(nx * s, nz * s)]
+	var keep := func(pos: Vector3) -> bool:
+		var i := int(floorf((pos.x + hx) / s))
+		var j := int(floorf((pos.z + hz) / s))
+		if i < 0 or j < 0 or i >= nx or j >= nz:
+			return true   # (an edging set just outside the block)
+		return d[j * nx + i] >= 0.15 and (edge <= 0.0 or keepg[j * nx + i] > 0.06)
+	return [mesh, boxes, keep, tex, info]
+
+
+# Rectangles covering every set square (greedy: as wide, then as deep, as they'll go).
+static func _rects(grid: PackedByteArray, nx: int, nz: int) -> Array:
+	var used := PackedByteArray()
+	used.resize(nx * nz)
+	var out := []
+	for j in nz:
+		var i := 0
+		while i < nx:
+			if not grid[j * nx + i] or used[j * nx + i]:
+				i += 1
+				continue
+			var w := 1
+			while i + w < nx and grid[j * nx + i + w] and not used[j * nx + i + w]:
+				w += 1
+			var h := 1
+			var grow := true
+			while grow and j + h < nz:
+				for u in w:
+					var at := (j + h) * nx + i + u
+					if not grid[at] or used[at]:
+						grow = false
+						break
+				if grow:
+					h += 1
+			for v in h:
+				for u in w:
+					used[(j + v) * nx + i + u] = 1
+			out.append(Rect2i(i, j, w, h))
+			i += w
+	return out
+
+
+# One square of a shaped block: two triangles wound to face along the normals; `deps` = depth below the top.
+static func _sq(st: SurfaceTool, p: Array, n: Array, deps: Array, long_x: bool, uv2: Vector2) -> void:
+	var a: Vector3 = p[0]
+	var nn: Vector3 = (n[0] as Vector3) + (n[1] as Vector3) + (n[2] as Vector3) + (n[3] as Vector3)
+	var order := [0, 1, 2, 0, 2, 3]
+	if ((p[1] as Vector3) - a).cross((p[2] as Vector3) - a).dot(nn) > 0.0:
+		order = [0, 2, 1, 0, 3, 2]
+	for i in order:
+		var v: Vector3 = p[i]
+		st.set_normal(n[i])
+		st.set_uv(Vector2(v.z if long_x else v.x, deps[i]))
+		st.set_uv2(uv2)
+		st.add_vertex(v)
 
 
 # Parts are [MultiMesh, material, shadows] or [Mesh, material, shadows, where].

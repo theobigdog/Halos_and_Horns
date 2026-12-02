@@ -1072,7 +1072,7 @@ func _build_map() -> void:
 			"bouncy_once", "prop":
 				structures.append([Vector2(pos.x, pos.z), 1.6])   # (made fresh each round)
 			"ground":
-				var gb := GroundBlock.make(GroundBlock.KINDS.keys()[int(p.get("look", 0))], MapData.vec(p["size"]), Color(p.get("color", "#ffffff")))
+				var gb := GroundBlock.from_piece(p)
 				gb.position = pos
 				gb.rotation = MapData.rot_rad(p)
 				world_root.add_child(gb)
@@ -1305,8 +1305,13 @@ func ground_height(at: Vector2) -> float:
 		var up := xf.basis * Vector3.UP
 		if up.y < 0.9:
 			continue   # (tipped over on its side: no flat top to stand on)
-		if absf(local.x) > sz.x * 0.5 - 0.3 or absf(local.z) > sz.z * 0.5 - 0.3:
+		var margin := maxf(0.3, float(p.get("edge", 0.0)))   # (a ragged edge slopes away: Dec 2)
+		if absf(local.x) > sz.x * 0.5 - margin or absf(local.z) > sz.z * 0.5 - margin:
 			continue
+		if p.has("cells"):   # (a hole cut in the block: nothing to stand on there)
+			var cell := float(p.get("cell", 1.0))
+			if not GroundBlock.cell_filled(str(p["cells"]).split("/"), floori((local.x + sz.x * 0.5) / cell), floori((local.z + sz.z * 0.5) / cell)):
+				continue
 		var top_pt := xf * Vector3(local.x, sz.y, local.z)
 		top = maxf(top, top_pt.y)
 	return top
