@@ -1550,6 +1550,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _grabbing:
 				_end_drag(true)   # let go: drop it there
 			get_viewport().set_input_as_handled()
+		elif mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT] and _mouse_over_ui():
+			pass   # (Ted, Dec 2: scrolling a list past its end went on to zoom the view: the wheel over a panel is the panel's)
 		elif mb.pressed and mb.ctrl_pressed and drag == "" and selected >= 0 and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			cycle_look(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 			get_viewport().set_input_as_handled()
@@ -1976,6 +1978,11 @@ func _process(delta: float) -> void:
 			camera.position += (b * move.normalized() + Vector3.UP * up) * speed * delta
 	_update_preview()
 	_update_palette_where()
+	_tend_pickers()
+	_count_time -= delta
+	if _count_time <= 0.0:
+		_count_time = 0.5
+		_update_counts()
 	if online:
 		_online_tick(delta)
 	# The side panels start below the top bar, however tall it's grown (big text wraps it)
@@ -2989,6 +2996,87 @@ func _clear_preview() -> void:
 	_preview_kind = ""
 
 
+# ---- colour pickers (Ted, Dec 2: "If I click and drag, from inside the 2d color selection box, to outside of the
+# box accidentally, which is VERY easy to do as a human anyway, the selected color automatically changed to red.")
+# Godot's picker lets the hue strip beside the box take over a drag that wanders onto it, and the colour jumps to
+# whatever hue is under the pointer there. A drag that STARTED in the box stays the box's here: out past its edge
+# the colour is the nearest point on that edge, in the hue the drag started with.
+var _tamed := []   # {btn, box (the box Control while a drag that began in it lasts), h (that drag's hue), hue (last known), was (button down)}
+var _count_time := 0.0
+var _count_label: Label
+
+
+func _tame_picker(btn: ColorPickerButton) -> void:
+	_tamed.append({"btn": btn, "box": null, "h": 0.0, "hue": 0.0, "was": false})
+
+
+func _tend_pickers() -> void:
+	for t: Dictionary in _tamed:
+		var btn = t["btn"]
+		if not is_instance_valid(btn):
+			continue
+		var pop: PopupPanel = (btn as ColorPickerButton).get_popup()
+		if pop == null or not pop.visible:
+			t["box"] = null
+			t["was"] = false
+			continue
+		var picker: ColorPicker = btn.get_picker()
+		var down := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		var at := pop.get_mouse_position()
+		if down and not t["was"]:   # a press: did it land in the box?
+			t["box"] = _picker_box(pop, at)
+			t["h"] = t["hue"]
+		t["was"] = down
+		var box: Control = t["box"]
+		if box != null and is_instance_valid(box):
+			var r := box.get_global_rect()
+			if r.has_point(at):
+				if picker.color.s > 0.02 and picker.color.v > 0.02:
+					t["h"] = picker.color.h   # (inside, the box's own handling is right)
+			else:   # (also on the frame it's let go: whatever the strip did with the release is undone too)
+				var c := Color.from_hsv(t["h"], clampf((at.x - r.position.x) / maxf(r.size.x, 1.0), 0.0, 1.0), 1.0 - clampf((at.y - r.position.y) / maxf(r.size.y, 1.0), 0.0, 1.0))
+				if not c.is_equal_approx(picker.color):
+					picker.color = c
+					btn.color = c
+					btn.color_changed.emit(c)
+		if not down:
+			t["box"] = null
+			if picker.color.s > 0.02 and picker.color.v > 0.02:
+				t["hue"] = picker.color.h   # (grey and black have no hue: keep the last real one)
+
+
+# The saturation/value box under a point of the picker's pop-up, or null: the control under it, if it's a big
+# square one (the hue strip beside it is tall and thin; buttons and sliders are small).
+func _picker_box(pop: Window, at: Vector2) -> Control:
+	var c: Control = pop.gui_get_hovered_control()
+	if c == null:
+		return null
+	var s := c.get_global_rect().size
+	if s.x >= 80.0 and absf(s.x - s.y) <= s.x * 0.3 and c.get_global_rect().has_point(at):
+		return c
+	return null
+
+
+# ---- how many pieces (Ted, Dec 2: "a running Structure and Prop count somewhere... where I can monitor more
+# easily, but it's also out of the way": a quiet line at the top of the right-hand panel)
+func _update_counts() -> void:
+	if _count_label == null or map.is_empty():
+		return
+	var props := 0
+	var others := 0
+	for p: Dictionary in map.get("pieces", []):
+		if p.get("type", "") == "prop":
+			props += 1
+		elif p.get("type", "") not in ["angel_spawn", "demon_spawn"]:
+			others += 1
+	var text := "Structures %d   ·   Props %d" % [others, props]
+	var extra := int(map.get("random_props", 0))
+	if extra > 0:
+		text += " (+%d random)" % extra
+	if _count_label.text != text:
+		_count_label.text = text
+
+
 func _mouse_over_ui() -> bool:
 	var vp := get_viewport()
 	if vp.has_method("gui_get_hovered_control"):
@@ -3042,12 +3130,14 @@ func _build_ui() -> void:
 	_ground_pick.custom_minimum_size = Vector2(36, 28)
 	_ground_pick.edit_alpha = false
 	_ground_pick.color_changed.connect(func(c): set_setting("ground_color", "#" + c.to_html(false)))
+	_tame_picker(_ground_pick)
 	bar.add_child(_ground_pick)
 	_label(bar, "Walls:")
 	_wall_pick = ColorPickerButton.new()
 	_wall_pick.custom_minimum_size = Vector2(36, 28)
 	_wall_pick.edit_alpha = false
 	_wall_pick.color_changed.connect(func(c): set_setting("wall_color", "#" + c.to_html(false)))
+	_tame_picker(_wall_pick)
 	bar.add_child(_wall_pick)
 	_label(bar, "Time:")
 	_time_pick = OptionButton.new()
@@ -3220,7 +3310,8 @@ func _build_ui() -> void:
 			gcats = ["Ground", "Plants/landscaping"]
 		built_in.append([GroundBlock.label(gk), "ground:" + gk, gcats])
 	built_in.append(["Light", "light", ["Lighting"]])
-	for group in [["Props", PropLib.type_names().filter(PropLib.in_palette), "prop:"], ["Structures", Models.ids("structure"), "model:"]]:
+	# (Structures first: Ted, Dec 2)
+	for group in [["Structures", Models.ids("structure"), "model:"], ["Props", PropLib.type_names().filter(PropLib.in_palette), "prop:"]]:
 		var entries := []   # [label, kind, cats]
 		for t in group[1]:
 			if group[2] == "prop:":
@@ -3261,6 +3352,12 @@ func _build_ui() -> void:
 	var rcol := VBoxContainer.new()
 	rcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rscroll.add_child(rcol)
+	_count_label = Label.new()   # (structures and props on the map: _update_counts)
+	_count_label.add_theme_color_override("font_color", Color(0.72, 0.74, 0.8))
+	_count_label.add_theme_font_size_override("font_size", 13)
+	_count_label.tooltip_text = "Pieces on this map: structures (everything that isn't a prop or a start), placed props, and the random props each round adds"
+	_count_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	rcol.add_child(_count_label)
 	rcol.add_child(_inspector)
 	_builders_box = VBoxContainer.new()
 	rcol.add_child(_builders_box)
@@ -3331,6 +3428,7 @@ func _build_ui() -> void:
 	_color_pick.custom_minimum_size = Vector2(60, 28)
 	_color_pick.edit_alpha = false
 	_color_pick.color_changed.connect(func(c): set_value(selected, "color", "#" + c.to_html(false)))
+	_tame_picker(_color_pick)
 	crow.add_child(_color_pick)
 	_fx_clear.append(_small_button(crow, "×", func(): clear_effect_color(selected, "color")))
 	_inspector.add_child(crow)
@@ -3436,6 +3534,7 @@ func _build_ui() -> void:
 		cp.edit_alpha = false
 		cp.tooltip_text = "Any color, black and white too. × puts back the effect's own."
 		cp.color_changed.connect(func(c): set_value(selected, ck, "#" + c.to_html(false)))
+		_tame_picker(cp)
 		if ck == "color3":
 			_label(fx_line3, "3rd")
 		fx_line3.add_child(cp)

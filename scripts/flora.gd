@@ -206,6 +206,20 @@ void fragment() {
 		rough = 0.08;
 		spec = 0.8;
 		light = 0.0;
+	} else if (kind > 18.5) {                                  // 19 a puffball's skin: matt and downy
+		// (Ted, Dec 2: "a hair less shiny, and maybe add some light fur"). A short pale down: fine fibres in two
+		// sizes, lighter where the surface turns away from you (fuzz catches the light edge-on, as velvet does),
+		// a soft mottle under it, and no gloss at all.
+		vec3 fp = lp * 1.0;
+		float fib = vn(vec2(fp.x * 260.0 + fp.y * 90.0, fp.z * 260.0 - fp.y * 70.0)) * 0.55 + vn(vec2(fp.x * 610.0 - fp.z * 140.0, fp.y * 610.0 + fp.z * 210.0)) * 0.45;
+		col *= 0.78 + 0.3 * vn(lp.xz * 30.0 + lp.y * 24.0);
+		col *= 0.82 + 0.3 * fib;
+		float edge = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.2);
+		col = mix(col, col * 1.55 + vec3(0.05, 0.035, 0.05), edge * (0.45 + 0.3 * fib));
+		h = fib * 0.0006;
+		rough = 0.96;
+		spec = 0.08;
+		light = 0.3;
 	} else if (kind > 17.5) {                                  // 18 a flame: a tongue of light
 		float t = l.y;
 		float w = sin(3.14159 * pow(t * 0.96 + 0.02, 0.55)) * (1.0 - 0.35 * t) + 0.12 * sin(t * 9.0 - TIME * 6.0 + lp.x * 20.0) * t;
@@ -268,6 +282,8 @@ class Bag:
 	var sway := 0.0     # what comes next sways this much at its tip (0 at its foot for cards and petals)
 	var glow := 0.0
 	var sway0 := 0.0    # added to every sway: a part hung off something that already sways
+	var solid := 0.0    # evil_flora's trees: a trunk or limb at least this thick is also listed in `bones`
+	var bones := []     # [from, to, radius]: what a tree is solid along (its collision capsules)
 
 	func put(p: Vector3, nrm: Vector3, col: Color, u: Vector2, sw := 0.0) -> int:
 		v.append(p)

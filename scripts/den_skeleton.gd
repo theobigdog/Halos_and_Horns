@@ -30,7 +30,8 @@ const PALE := Color(0.9, 0.86, 0.72)
 
 # Profiles for _long: [how far along, radius as a multiple of the shaft's], from the end nearer the body.
 const P_FEMUR := [[0.0, 0.3], [0.045, 1.7], [0.2, 1.12], [0.7, 1.0], [0.92, 1.75], [1.0, 2.05]]
-const P_TIBIA := [[0.0, 1.9], [0.06, 2.15], [0.26, 1.08], [0.84, 0.95], [1.0, 1.35]]
+const P_FEMUR_FINE := [[0.0, 1.35], [0.04, 1.6], [0.1, 1.3], [0.2, 1.1], [0.35, 1.0], [0.55, 0.97], [0.72, 1.04], [0.85, 1.35], [0.94, 1.8], [1.0, 2.0]]
+const P_TIBIA :=[[0.0, 1.9], [0.06, 2.15], [0.26, 1.08], [0.84, 0.95], [1.0, 1.35]]
 const P_FIBULA := [[0.0, 1.1], [0.1, 1.45], [0.5, 0.9], [1.0, 1.1]]
 const P_HUMERUS := [[0.0, 1.5], [0.12, 1.3], [0.4, 1.0], [0.82, 1.05], [1.0, 2.0]]
 const P_ULNA := [[0.0, 1.5], [0.07, 2.0], [0.28, 1.2], [0.85, 0.85], [1.0, 0.95]]
@@ -156,7 +157,7 @@ static func floor_bones(k: Dictionary, y: float) -> void:
 	var knee := Vector3(-1.56, y + 0.039, -3.48)
 	var d := (knee - hip).normalized()
 	var lat := d.cross(Vector3.UP).normalized()
-	_femur(st, hip, knee, lat, lat.cross(d), true)
+	_femur_fine(st, hip, knee, lat, lat.cross(d))
 	_loose_rib(st, Vector3(1.62, y, -3.52), 0.4, 0.125, 0.085, 8)
 	_loose_rib(st, Vector3(1.86, y, -3.74), 2.3, 0.105, 0.075, 7)
 	K = null
@@ -259,6 +260,39 @@ static func _femur(st: SurfaceTool, hip: Vector3, knee: Vector3, lat: Vector3, f
 	K._blob(st, hip, Vector3(0.023, 0.023, 0.023), K.OLD_BONE, {"lat": 3, "lon": lon}, bas)
 	for s: float in [-1.0, 1.0]:
 		K._blob(st, knee + lat * s * 0.021 - fwd * 0.008, Vector3(0.019, 0.021, 0.03), _tone(0.12), {"lat": 3, "lon": lon}, bas)
+
+
+# The loose thigh bone on the dais, seen close (Ted, Dec 2: "The femur in the Demon Den could actually use a little
+# work"; the lean one's head and knobs were lumps of 3 x 4 faces and its neck a square stick). An eight-sided shaft
+# bowed forward, a round head on a waisted neck, the great trochanter's knob over the neck and the small one under
+# it, a ridge down the back, two rounded condyles with the notch between them and the kneecap's groove in front.
+static func _femur_fine(st: SurfaceTool, hip: Vector3, knee: Vector3, lat: Vector3, fwd: Vector3) -> void:
+	var d := (knee - hip).normalized()
+	var bas := Basis(lat, d, fwd)
+	var top := hip + lat * 0.048 + d * 0.012   # (the top of the shaft, under the great trochanter)
+	var bot := knee - d * 0.014
+	_long(st, top, bot, 0.0135, P_FEMUR_FINE, {"sides": 8, "side": lat, "bow": fwd * 0.012, "flat1": Vector2(1.25, 0.72), "caps": 1})
+	# the neck, waisted, from the shaft up and in to the head
+	var n0 := top + d * 0.03 + lat * 0.002
+	var n1 := hip + lat * 0.012 + d * 0.004
+	_tube(st, [n0, n0.lerp(n1, 0.45), n1], [0.016, 0.0125, 0.0145], 8, {"side": fwd, "secs": [Vector2(1.0, 1.25), Vector2(0.95, 1.2), Vector2(1.0, 1.0)], "c0": 0.25, "c1": 0.05, "v0": 0.36, "v1": 0.42})
+	K._blob(st, hip, Vector3(0.0235, 0.0235, 0.0235), K.OLD_BONE.lerp(PALE, 0.15), {"lat": 6, "lon": 10}, bas)
+	K._blob(st, hip - lat * 0.019, Vector3(0.006, 0.006, 0.006), K.OLD_BONE.darkened(0.25), {"lat": 3, "lon": 5}, bas)   # (the pit in the head)
+	K._blob(st, top + d * 0.004 + lat * 0.006, Vector3(0.017, 0.024, 0.019), _tone(0.1), {"lat": 4, "lon": 8, "lump": 0.15, "seed": 1.3}, bas)   # great trochanter
+	K._blob(st, top + d * 0.058 - lat * 0.012 - fwd * 0.012, Vector3(0.008, 0.011, 0.008), _tone(0.15), {"lat": 3, "lon": 6}, bas)   # lesser trochanter
+	# the linea aspera: a low ridge down the back of the shaft
+	var ridge := []
+	var rr := []
+	for i in 5:
+		var u := lerpf(0.22, 0.78, i / 4.0)
+		ridge.append(top.lerp(bot, u) + fwd * (0.012 * sin(PI * u)) - fwd * 0.0128)
+		rr.append(0.0032 * sin(PI * (i / 4.0 * 0.8 + 0.1)))
+	_tube(st, ridge, rr, 4, {"side": lat, "c0": 0.9, "c1": 0.9, "v0": 0.5, "v1": 0.55})
+	# the knee end: two condyles, a notch between them behind, the kneecap's groove between them in front
+	for s: float in [-1.0, 1.0]:
+		K._blob(st, knee + lat * s * 0.019 - fwd * 0.006, Vector3(0.018, 0.022, 0.029), _tone(0.12), {"lat": 5, "lon": 9}, bas)
+	K._blob(st, knee - d * 0.012 + fwd * 0.012, Vector3(0.024, 0.016, 0.012), _tone(0.2), {"lat": 3, "lon": 7}, bas)
+	K._blob(st, knee - fwd * 0.024 - d * 0.004, Vector3(0.008, 0.012, 0.006), K.OLD_BONE.darkened(0.3), {"lat": 3, "lon": 5}, bas)   # (the dark notch)
 
 
 # Shin: the tibia, broad under the knee, and the thin fibula down its outer side.

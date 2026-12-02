@@ -610,12 +610,30 @@ static func g_bed(k: Dictionary, xf: Transform3D, on_floor := false, tag := "0")
 
 # A wall shelf on xf (its back to -z): a board on two shaped brackets.
 static func g_shelf(k: Dictionary, xf: Transform3D, w: float, d := 0.36) -> void:
+	# Each bracket is an upright flat against the wall, an arm under the board, and a brace between them whose
+	# ends are let into both (Ted, Dec 2: the old brace stopped short of the upright and the upright stood a
+	# centimetre off the wall: "it doesn't actually support, it has gaps"). The board's back is at z = -d/2.
+	var back := -d * 0.5
 	_in(k, "wood", xf, func(t: SurfaceTool):
 		P.sb(t, Vector3(0, 0.275, 0.0), Vector3(w, 0.05, d), 0.012, OAK_L, Basis(), 1)
 		for sx: float in [-1.0, 1.0]:
 			var x := sx * (w * 0.5 - 0.12)
-			P.sb(t, Vector3(x, 0.14, -d * 0.5 + 0.03), Vector3(0.05, 0.26, 0.05), 0.01, OAK, Basis(), 1)
-			P.sb(t, Vector3(x, 0.14, -0.02), Vector3(0.045, 0.045, d * 0.8), 0.01, OAK_D, Basis(Vector3.RIGHT, -0.72), 1))
+			P.sb(t, Vector3(x, 0.14, back + 0.025), Vector3(0.05, 0.28, 0.05), 0.006, OAK, Basis(), 1)
+			var arm0 := back + 0.03
+			var arm1 := d * 0.5 - 0.035
+			P.sb(t, Vector3(x, 0.231, (arm0 + arm1) * 0.5), Vector3(0.044, 0.042, arm1 - arm0), 0.006, OAK, Basis(), 1)
+			var a := Vector3(x, 0.035, back + 0.034)
+			var b := Vector3(x, 0.226, back + 0.05 + (d - 0.09) * 0.6)
+			var dir := b - a
+			var ln := dir.length() + 0.05   # (2.5 cm buried at each end)
+			P.sb(t, (a + b) * 0.5, Vector3(0.038, 0.038, ln), 0.006, OAK_D, Basis(Vector3.RIGHT, atan2(-dir.y, dir.z)), 1))
+	_in(k, "iron", xf, func(t: SurfaceTool):   # (a nail head in each upright, two through each arm into the board)
+		for sx: float in [-1.0, 1.0]:
+			var x := sx * (w * 0.5 - 0.12)
+			for y: float in [0.06, 0.2]:
+				P.hbox(t, Vector3(x, y, back + 0.0505), Vector3(0.012, 0.012, 0.003), IRON)
+			for zz: float in [back + 0.11, d * 0.5 - 0.08]:
+				P.hbox(t, Vector3(x, 0.2085, zz), Vector3(0.011, 0.003, 0.011), IRON))
 
 
 # ---------------------------------------------------------------- torches, arms, banners

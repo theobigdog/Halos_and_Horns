@@ -35,7 +35,6 @@ const TYPES := {
 }
 const TREES := {"evil_tree_small": "Claw sapling", "evil_tree_med": "Weeping cinder tree", "evil_tree_large": "Hellwood"}
 const SIZES := {"evil_tree_small": Vector3(1.6, 3.0, 1.6), "evil_tree_med": Vector3(6.2, 4.1, 6.4), "evil_tree_large": Vector3(8.0, 8.4, 5.4)}
-const BODY := {"evil_tree_small": [0.17, 1.5], "evil_tree_med": [0.3, 2.6], "evil_tree_large": [0.72, 3.4]}
 # the fires a tree can burn with: its name, the coal, the heart of the flame
 const LOOKS := ["Hellfire", "Blood", "Brimstone green", "Witchfire violet"]
 const FIRES := [[Color(1.0, 0.22, 0.03), Color(1.0, 0.55, 0.1)], [Color(0.85, 0.02, 0.03), Color(1.0, 0.16, 0.1)],
@@ -104,20 +103,55 @@ static func make_tree(kind: String, look: int) -> Node3D:
 	var me: GDScript = load("res://scripts/evil_flora.gd")
 	var mi := MeshInstance3D.new()
 	mi.name = "Trunk"
-	mi.mesh = Flora.cached(kind, func(b: Flora.Bag) -> void: me.call("_" + kind.trim_prefix("evil_"), b, _rng(kind)))
+	var build := func(b: Flora.Bag) -> void:
+		me.call("_" + kind.trim_prefix("evil_"), b, _rng(kind))
+		_BONES[kind] = b.bones
+	mi.mesh = Flora.cached(kind, build)
+	if not _BONES.has(kind):   # (the mesh was made before anyone asked for its bones)
+		build.call(Flora.Bag.new())
 	mi.material_override = material(look)
 	root.add_child(mi)
+	# Solid along its trunk and every limb thick enough to stand in the way (Ted, Dec 2: "I can clip into the big
+	# devil tree as a demon": it was one short cylinder up the middle, and the trunk, its brow and its great
+	# arms went on far past it). A capsule per stretch of trunk or limb, a little inside the bark.
 	var body := StaticBody3D.new()
+	body.name = "Solid"
 	body.collision_layer = 1
-	var cs := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = BODY[kind][0]
-	cyl.height = BODY[kind][1]
-	cs.shape = cyl
-	cs.position.y = cyl.height * 0.5
-	body.add_child(cs)
+	for bn: Array in _BONES[kind]:
+		var a: Vector3 = bn[0]
+		var c: Vector3 = bn[1]
+		var r: float = bn[2]
+		var cs := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = r
+		cap.height = maxf(a.distance_to(c) + r * 2.0, r * 2.0 + 0.01)
+		cs.shape = cap
+		var ax := (c - a).normalized()
+		var side := ax.cross(Vector3.RIGHT if absf(ax.x) < 0.9 else Vector3.BACK).normalized()
+		cs.transform = Transform3D(Basis(side, ax, side.cross(ax)), (a + c) * 0.5)
+		body.add_child(cs)
 	root.add_child(body)
 	return root
+
+
+static var _BONES := {}   # tree kind -> its Bag's bones (see make_tree)
+
+
+# Note what a trunk or limb is solid along, if it's thick enough (b.solid): stretches of it as straight as a
+# capsule can follow, each as thick as its thinner end, less the depth of the bark's ridges.
+static func _bones_of(b: Flora.Bag, pts: Array, radii: Array, deep: float) -> void:
+	var i0 := 0
+	while i0 < pts.size() - 1 and float(radii[i0]) >= b.solid:
+		var j := i0 + 1
+		while j + 1 < pts.size() and j - i0 < 3 and float(radii[j + 1]) >= b.solid * 0.8 				and ((pts[j + 1] as Vector3) - (pts[i0] as Vector3)).normalized().dot(((pts[j] as Vector3) - (pts[i0] as Vector3)).normalized()) > 0.985:
+			j += 1
+		var r := minf(float(radii[i0]), float(radii[j])) * (1.0 - deep * 1.2)
+		var end: Vector3 = pts[j]
+		if j == pts.size() - 1:   # (a free end: the capsule's round end stays inside the wood)
+			end -= (end - (pts[i0] as Vector3)).normalized() * minf(r, end.distance_to(pts[i0]) * 0.5)
+		if r > 0.03:
+			b.bones.append([pts[i0], end, r])
+		i0 = j
 
 
 # ---------------------------------------------------------------- shared shapes
@@ -513,7 +547,8 @@ static func _puffballs(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		b.glow = 0.0
 		b.sway = 0.0
 		var bas := Basis(Vector3.UP, i * 1.7)
-		b.ball(at + Vector3(0, r * 0.82, 0), Vector3(r, r * 0.86, r), Color(0.2, 0.08, 0.2), 16, 10, 13, Color(0.32, 0.14, 0.28), bas, 0.0, 1.0, 0.05)
+		# (Ted, Dec 2: "a hair less shiny, and maybe add some light fur": kind 19, matt and downy)
+		b.ball(at + Vector3(0, r * 0.82, 0), Vector3(r, r * 0.86, r), Color(0.2, 0.08, 0.2), 16, 10, 19, Color(0.32, 0.14, 0.28), bas, 0.0, 1.0, 0.05)
 		for k in 9:   # warts
 			var a := rng.randf() * TAU
 			var y := rng.randf_range(0.1, 0.85)
@@ -527,7 +562,7 @@ static func _puffballs(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		for e: float in [-1.0, 1.0]:
 			var side := bas * Vector3(0, 0, e)
 			b.tube([top + side * r * 0.26 - bas.x * r * 0.42, top + side * r * 0.32 + Vector3(0, r * 0.06, 0), top + side * r * 0.26 + bas.x * r * 0.42], [r * 0.04, r * 0.07, r * 0.04], Color(0.28, 0.12, 0.25), 5, 13)
-		b.ball(at + Vector3(r * 0.95, r * 0.22, r * 0.2), Vector3.ONE * r * 0.24, Color(0.24, 0.1, 0.22), 8, 5, 13)
+		b.ball(at + Vector3(r * 0.95, r * 0.22, r * 0.2), Vector3.ONE * r * 0.24, Color(0.24, 0.1, 0.22), 8, 5, 19)
 
 
 # ---------------------------------------------------------------- potted ones (props)
@@ -769,6 +804,8 @@ static func _gnarl(b: Flora.Bag, pts: Array, radii: Array, sides: int, ridges: i
 			b.tri(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1])
 			b.tri(rows[i][j], rows[i + 1][j + 1], rows[i + 1][j])
 	b.glow = g0
+	if b.solid > 0.0:
+		_bones_of(b, pts, radii, deep)
 
 
 # Roots gripping the ground round a trunk r thick.
@@ -820,6 +857,7 @@ static func _limb(b: Flora.Bag, rng: RandomNumberGenerator, a: Vector3, dir: Vec
 static func _tree_small(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 	b.glow = 0.75   # (Ted, Dec 2: its roots had no ember lines)
 	_roots(b, rng, 6, 0.13, 0.42, CHAR)
+	b.solid = 0.07
 	var trunk := [Vector3(0, -0.04, 0), Vector3(0.02, 0.2, 0), Vector3(0.07, 0.6, 0.03), Vector3(-0.01, 1.05, 0.08), Vector3(-0.06, 1.45, 0.0), Vector3(0.0, 1.78, -0.02), Vector3(0.02, 1.95, 0.0)]
 	b.glow = 1.0
 	_gnarl(b, trunk, [0.2, 0.135, 0.105, 0.092, 0.085, 0.105, 0.13], 14, 4, 0.12, 7.0, CHAR.lightened(0.03))
@@ -856,6 +894,7 @@ static func _tree_small(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 static func _tree_med(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 	b.glow = 0.3
 	_roots(b, rng, 8, 0.27, 0.8, CHAR)
+	b.solid = 0.1
 	b.glow = 1.0
 	var top := Vector3(0.12, 2.5, 0.05)
 	_gnarl(b, [Vector3(0, -0.05, 0), Vector3(0.03, 0.3, 0), Vector3(-0.06, 0.9, 0.04), Vector3(0.02, 1.6, 0.1), Vector3(0.12, 2.1, 0.06), top, Vector3(0.14, 2.75, 0.05)], [0.46, 0.33, 0.27, 0.25, 0.25, 0.28, 0.12], 18, 5, 0.13, 6.0, CHAR.lightened(0.03))
@@ -936,6 +975,7 @@ static func _hollow(b: Flora.Bag, c: Vector3, r: float, hw: float, hh: float) ->
 static func _tree_large(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 	b.glow = 0.6
 	_roots(b, rng, 11, 0.62, 1.9, CHAR)
+	b.solid = 0.14   # (what's at least this thick is solid: make_tree)
 	b.glow = 1.0
 	var pts := [Vector3(0, -0.1, 0), Vector3(0, 0.35, 0), Vector3(0.02, 0.95, 0.02), Vector3(0.0, 1.6, 0.06), Vector3(-0.03, 2.3, 0.06), Vector3(0.02, 3.0, 0.0), Vector3(0.1, 3.7, -0.06), Vector3(0.05, 4.4, -0.1), Vector3(0.0, 5.0, 0.0)]
 	var radii := [1.12, 0.86, 0.74, 0.7, 0.71, 0.66, 0.56, 0.5, 0.3]

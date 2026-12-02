@@ -1061,7 +1061,8 @@ func _run() -> void:
 	for n42_k in HollowBuildings.TREES:
 		for n42_look in 8:
 			var n42_t: Node3D = HollowBuildings.make(n42_k, n42_look)
-			if n42_t.find_children("*", "MeshInstance3D", true, false).size() > 0 and n42_t.find_children("*", "CollisionShape3D", true, false).size() == 1:
+			var n42_shapes := n42_t.find_children("*", "CollisionShape3D", true, false).size()   # (one; hell's trees one per stretch of trunk and limb: Ted, Dec 2)
+			if n42_t.find_children("*", "MeshInstance3D", true, false).size() > 0 and (n42_shapes == 1 or (n42_k.begins_with("evil_tree") and n42_shapes >= 5)):
 				n42_built += 1
 			n42_t.free()
 	check(HollowBuildings.TREES.size() == 10 and n42_built == 10 * 8 and n42_Trees.LOOKS.size() == 8 and n42_Trees.LOOKS[0] == "Summer" and n42_Trees.LOOKS[3] == "Late autumn",
@@ -1069,6 +1070,14 @@ func _run() -> void:
 	var n42_red: Node3D = HollowBuildings.make("maple", 6)
 	var n42_bare: Node3D = HollowBuildings.make("oak", 7)
 	var n42_green: Node3D = HollowBuildings.make("oak", 0)
+	var n42_hell: Node3D = HollowBuildings.make("evil_tree_large", 0)
+	var n42_hit := 0
+	for n42_c in n42_hell.find_children("*", "CollisionShape3D", true, false):
+		var n42_cs: CollisionShape3D = n42_c
+		if n42_cs.shape is CapsuleShape3D and n42_cs.position.y > 3.5:
+			n42_hit += 1
+	check(n42_hit >= 5, "the hellwood is solid up its trunk and along its big limbs, not only a short post (%d capsules above 3.5 m)" % n42_hit)
+	n42_hell.free()
 	check(n42_red.has_node("Fallen") and not n42_green.has_node("Fallen") and n42_bare.find_children("*", "MultiMeshInstance3D", true, false).is_empty(),
 			"an autumn tree has fallen leaves round its foot, a summer one hasn't, and a winter one has no leaves at all")
 	n42_red.free()

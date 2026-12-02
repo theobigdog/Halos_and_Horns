@@ -595,14 +595,7 @@ static func _flame(k: Dictionary, at: Vector3, s: float) -> void:
 # A star of light: six long rays along the axes and eight short ones between, round a faceted heart.
 static func _starburst(st: SurfaceTool, c: Vector3, r: float, col: Color, bas := Basis(), needles := false) -> void:
 	if needles:
-		# (what twinkles: twelve hair-fine rays between the others, each flaring in its own time. PARTS mode 4)
-		var j := 0
-		for d0: Vector3 in [Vector3(1, 1, 0), Vector3(1, -1, 0), Vector3(0, 1, 1), Vector3(0, 1, -1), Vector3(1, 0, 1), Vector3(1, 0, -1)]:
-			for sg: float in [-1.0, 1.0]:
-				var d: Vector3 = bas * d0.normalized() * sg
-				var u := d.cross(bas.y + bas.x * 0.3).normalized()
-				K._point(st, c, u * r * 0.035, d.cross(u) * r * 0.035, c + d * r * (1.55 + 0.5 * absf(sin(j * 1.7))), Color(1.0, 0.9, fmod(j * 0.381, 1.0), 0.5), 3)
-				j += 1
+		_needles(st, c, r, bas)
 	for ax: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
 		var x: Vector3 = bas * ax
 		var y: Vector3 = bas * Vector3(ax.z, ax.x, ax.y)
@@ -615,6 +608,27 @@ static func _starburst(st: SurfaceTool, c: Vector3, r: float, col: Color, bas :=
 				var d: Vector3 = bas * Vector3(sxx, syy, szz).normalized()
 				var u := d.cross(bas.y).normalized()
 				K._point(st, c, u * r * 0.2, d.cross(u) * r * 0.2, c + d * r * 0.56, col, 3)
+
+
+# What twinkles: twelve hair-fine rays between a star's others, each flaring in its own time ("star" bucket,
+# PARTS mode 4: a colour alpha of 0.5 marks a needle, its blue the needle's own time). w: how wide, as a share of r.
+static func _needles(st: SurfaceTool, c: Vector3, r: float, bas := Basis(), w := 0.035) -> void:
+	var j := 0
+	for d0: Vector3 in [Vector3(1, 1, 0), Vector3(1, -1, 0), Vector3(0, 1, 1), Vector3(0, 1, -1), Vector3(1, 0, 1), Vector3(1, 0, -1)]:
+		for sg: float in [-1.0, 1.0]:
+			var d: Vector3 = bas * d0.normalized() * sg
+			var u := d.cross(bas.y + bas.x * 0.3).normalized()
+			K._point(st, c, u * r * w, d.cross(u) * r * w, c + d * r * (1.55 + 0.5 * absf(sin(j * 1.7))), Color(1.0, 0.9, fmod(j * 0.381, 1.0), 0.5), 3)
+			j += 1
+
+
+# The same for a star laid flat on a wall that looks along +x: eight needles in the wall's plane, between its
+# rays, standing a hair off its face.
+static func _needles_flat(st: SurfaceTool, c: Vector3, r: float) -> void:
+	for j in 8:
+		var a := TAU * (j + 0.5) / 8.0
+		var d := Vector3(0, cos(a), sin(a))
+		K._point(st, c, d.cross(Vector3.RIGHT) * r * 0.04, Vector3(0.002, 0, 0), c + d * r * (1.25 + 0.35 * absf(sin(j * 1.7))), Color(1.0, 0.9, fmod(j * 0.381, 1.0), 0.5), 3)
 
 
 # The relic on the altar: a monstrance. A stepped foot, a turned stem with a jewelled knop, and on it a halo
@@ -666,6 +680,7 @@ static func _font(k: Dictionary) -> void:
 	K._ring(gold, wall + Vector3(0.022, 1.95, 0), Vector3.BACK, Vector3.UP, 0.17, 0.016, GOLD, 24, 6)
 	K._ring(gold, wall + Vector3(0.016, 1.95, 0), Vector3.BACK, Vector3.UP, 0.135, 0.007, GOLD_DEEP, 28, 6)
 	_starburst_flat(gold, wall + Vector3(0.012, 1.95, 0), 0.1)
+	_needles_flat(K._st(k, "star"), wall + Vector3(0.016, 1.95, 0), 0.1)   # (Ted, Dec 2: every star should sparkle)
 	_rosette(gold, wall + Vector3(0.0, 1.56, 0.0), Vector3.RIGHT, 0.075)
 	var pts := []
 	var radii := []
@@ -764,6 +779,7 @@ static func _finial(k: Dictionary) -> void:
 	var c := at + Vector3(0, 0.8, 0)
 	K._ring(gold, c, Vector3.RIGHT, Vector3.UP, 0.33, 0.028, GOLD, 26, 6)
 	_starburst(gold, c, 0.21, GOLD.lightened(0.1), Basis(Vector3.UP, PI * 0.25))
+	_needles(K._st(k, "star"), c, 0.21, Basis(Vector3.UP, PI * 0.25), 0.06)   # (Ted, Dec 2: the bell tower's star should sparkle too)
 
 
 # The round window's stone: a moulded ring standing off the gable (two rolls and a hollow), and tracery over

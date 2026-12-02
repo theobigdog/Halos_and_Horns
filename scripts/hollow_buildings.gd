@@ -467,6 +467,10 @@ void fragment() {
 			rough = mix(mix(0.95, 0.5, wsilk), 0.34, clamp(g, 0.0, 1.0));
 			height = clamp(g, 0.0, 1.0) * 0.0012 + wsilk * 0.0008;
 			emit = gold * clamp(g, 0.0, 1.0) * 0.05;
+			// (Ted, Dec 2: every star should sparkle) a flash runs round its points, and its heart glints
+			float tw = pow(0.5 + 0.5 * sin(TIME * 2.3 - ang * 4.0), 14.0) * smoothstep(0.35, 0.95, r / lim);
+			float hrt = (1.0 - smoothstep(0.0, 0.03, r)) * pow(0.5 + 0.5 * sin(TIME * 3.7), 6.0);
+			emit += vec3(1.0, 0.93, 0.72) * emb * (tw * 1.4 + hrt);
 		} else if (mode == 18) {
 			// blessed water (the chapel's font): the pool rippling out from where the stream falls into it,
 			// and the stream itself, running down
@@ -534,6 +538,9 @@ void fragment() {
 				metal = g * 0.8;
 				rough = mix(rough, 0.3, g);
 				emit = gold * g * 0.06;
+				float tw = pow(0.5 + 0.5 * sin(TIME * 2.1 - ang * 4.0), 14.0) * smoothstep(0.35, 0.95, r / lim);   // (it sparkles: Ted, Dec 2)
+				float hrt = (1.0 - smoothstep(0.0, 0.05, r)) * pow(0.5 + 0.5 * sin(TIME * 3.3 + 1.0), 6.0);
+				emit += vec3(1.0, 0.93, 0.72) * emb * (tw * 1.4 + hrt);
 				height = -g * 0.0006;
 			}
 		} else if (mode == 20) {

@@ -171,6 +171,48 @@ static func _s(k: Dictionary, m: String) -> SurfaceTool:
 	return k[m]
 
 
+# A row of books on a shelf whose top is at y, spines out along z = zf, packed from x0 toward x1; the last one
+# leans on the others. (Ted, Dec 2: "the books just look like rectangles... make the paper-part actually sit
+# correctly": each is two boards and a rounded spine in bookcloth, the page block set in between them, short of
+# the boards at the top, bottom and fore-edge as in a real book, bands and a label on the spine.)
+static func _books(k: Dictionary, x0: float, x1: float, y: float, zf: float, seed: int) -> void:
+	var cloth := _s(k, "cloth")
+	var paper := _s(k, "paper")
+	var gold := _s(k, "gold")
+	const COLS := [Color(0.42, 0.11, 0.1), Color(0.14, 0.22, 0.33), Color(0.33, 0.24, 0.13), Color(0.17, 0.28, 0.18), Color(0.3, 0.12, 0.24), Color(0.5, 0.36, 0.2)]
+	var x := x0
+	var i := 0
+	while true:
+		var f1 := fposmod((seed + i) * 0.618034, 1.0)
+		var f2 := fposmod((seed + i) * 0.414214 + 0.3, 1.0)
+		var t := lerpf(0.03, 0.062, f2)
+		var h := lerpf(0.21, 0.3, f1)
+		var dep := h * lerpf(0.68, 0.8, fposmod(f1 + f2, 1.0))
+		var col: Color = COLS[(seed + i * 5) % COLS.size()]
+		var lean := 0.0
+		var foot := x   # (the bottom corner it stands or pivots on)
+		if x + t + 0.05 > x1 and i >= 3:   # the last: on its corner, its top against the one before
+			lean = 0.2
+			foot = x + h * sin(lean) + 0.002
+		var bas := Basis(Vector3.BACK, lean)
+		var o := Vector3(foot, y, zf)
+		var at := func(p: Vector3) -> Vector3: return o + bas * (p + Vector3(t * 0.5, 0, 0))
+		for sx: float in [-1.0, 1.0]:   # the boards
+			P.hbox(cloth, at.call(Vector3(sx * (t * 0.5 - 0.0022), h * 0.5, -dep * 0.5 - 0.004)), Vector3(0.0044, h, dep - 0.008), col.darkened(0.04), bas)
+		P.sb(cloth, at.call(Vector3(0, h * 0.5, -0.006)), Vector3(t + 0.002, h, 0.012), minf(0.005, t * 0.15), col, bas, 1)   # the spine, rounded
+		P.hbox(paper, at.call(Vector3(0, h * 0.5, -dep * 0.5 - 0.002)), Vector3(t - 0.0105, h - 0.014, dep - 0.016), Color(0.86, 0.81, 0.68), bas)   # the pages
+		for f: float in [0.13, 0.87]:   # gilt bands
+			P.hbox(gold, at.call(Vector3(0, h * f, 0.0006)), Vector3(t * 0.82, 0.005, 0.0026), Color(0.8, 0.62, 0.24), bas)
+		if (seed + i) % 3 != 1:   # a title label on most
+			P.hbox(paper, at.call(Vector3(0, h * 0.64, 0.0004)), Vector3(t * 0.6, h * 0.15, 0.0018), Color(0.78, 0.7, 0.52) if (seed + i) % 2 else col.darkened(0.45), bas)
+		if lean > 0.0:
+			break
+		x += t + 0.0015
+		i += 1
+		if x + 0.035 > x1:
+			break
+
+
 static func _piece(root: Node3D, id: String) -> void:
 	var made: Array = RM._cached("m_" + id, func() -> Array:
 		var k := {}
@@ -704,17 +746,10 @@ static func _build(k: Dictionary, id: String) -> void:
 			_run(st, r, -1.5, 1.5)
 			var rd = RM.dungeon()
 			for y: float in [0.98, 1.72]:
-				rd.g_shelf(k, Transform3D(Basis(), Vector3(0, y - 0.27, HALF + 0.235)), 1.5, 0.46)
-			# a row of books, leaning; a small trunk; bottles
-			var books := _s(k, "paper")
-			for e: Array in [[-0.62, 1.72, 7], [0.2, 0.98, 6]]:
-				for i in int(e[2]):
-					var h := 0.24 + 0.07 * fposmod(i * 0.618, 1.0)
-					var col: Color = [Color(0.45, 0.13, 0.11), Color(0.17, 0.26, 0.36), Color(0.34, 0.26, 0.14), Color(0.2, 0.31, 0.2)][(i * 3 + int(e[0] > 0.0)) % 4]
-					var at := Vector3(float(e[0]) + i * 0.075, float(e[1]) + 0.03 + h * 0.5, HALF + 0.22)
-					var lean := Basis(Vector3.BACK, 0.22 if i == int(e[2]) - 1 else 0.0)
-					P.sb(books, at, Vector3(0.062, h, 0.24), 0.008, col, lean, 1)
-					P.hbox(books, at + lean * Vector3(0, 0.004, -0.025), Vector3(0.046, h, 0.2), Color(0.84, 0.79, 0.66), lean)
+				rd.g_shelf(k, Transform3D(Basis(), Vector3(0, y - 0.27, HALF + 0.231)), 1.5, 0.46)   # (its back on the wall)
+			# a row of books (the last leaning on the rest); a small trunk; bottles
+			_books(k, -0.66, -0.02, 1.75, HALF + 0.43, 3)
+			_books(k, 0.16, 0.72, 1.01, HALF + 0.43, 11)
 			rd.g_bottle(k, Transform3D(Basis(), Vector3(0.2, 1.75, HALF + 0.24)), "B", "green")
 			rd.g_bottle(k, Transform3D(Basis(), Vector3(0.48, 1.75, HALF + 0.22)), "A", "brown")
 			rd.g_trunk(k, Transform3D(Basis(), Vector3(-0.38, 1.01, HALF + 0.24)), 0.52, 0.34, 0.34)

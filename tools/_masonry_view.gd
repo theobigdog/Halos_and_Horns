@@ -67,6 +67,12 @@ func _go() -> void:
 		cam.position = Vector3(0, float(args.get("eye", "2.0")), float(args.get("dist", "7.8")))
 		cam.fov = 52
 		cam.look_at(Vector3(0, 1.45, 0))
+	if args.has("pos"):   # (--pos=x,y,z --at=x,y,z --fov=n: a camera of your own)
+		var pv := Array(str(args["pos"]).split(",")).map(func(s): return float(s))
+		var av := Array(str(args.get("at", "0,1,0")).split(",")).map(func(s): return float(s))
+		cam.position = Vector3(pv[0], pv[1], pv[2])
+		cam.fov = float(args.get("fov", "40"))
+		cam.look_at(Vector3(av[0], av[1], av[2]))
 	for f in 20:
 		await process_frame
 	vp.get_texture().get_image().save_png("res://tools/previews/_s_%s.png" % str(args.get("out", "mas")))
