@@ -28,6 +28,7 @@ extends Node
 const MapData = preload("res://scripts/map_data.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const Terrain = preload("res://scripts/terrain.gd")
 const PaletteCats = preload("res://scripts/palette_cats.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
@@ -1029,6 +1030,10 @@ func set_setting(key: String, value) -> void:
 	_begin_change("setting:" + key)
 	map[key] = value
 	map = MapData.clean(map)
+	if key == "size" and not map["terrain"].is_empty():
+		# (the hills are made again to fit, from the same seed, and whatever stands on them moves with them)
+		_move_onto_terrain(Terrain.generate(str(map["terrain"]["biome"]), float(map["size"]), int(map["terrain"].get("seed", 1))))
+		_rebuild_all()
 	if key in ["size", "ground_color", "wall_color", "time", "weather", "cycle", "backdrop"]:
 		_rebuild_ground()
 	_after_change()
@@ -2583,7 +2588,7 @@ func apply_remote(ops: Array) -> void:
 					continue
 				map[op["k"]] = v
 				settings = true
-				if op["k"] in ["size", "ground_color", "wall_color"]:
+				if op["k"] in ["size", "ground_color", "wall_color", "terrain"]:
 					ground = true
 				clean_op = {"o": "set", "k": op["k"], "v": v}
 			"put":
@@ -2641,7 +2646,7 @@ func _restore_parts(old: Dictionary, touched: Dictionary) -> void:
 		if key.begins_with("setting:"):
 			var k: String = key.substr(8)
 			map[k] = old[k]
-			if k in ["size", "ground_color", "wall_color"]:
+			if k in ["size", "ground_color", "wall_color", "terrain"]:
 				ground = true
 			continue
 		if _claimed_by_other(key) != 0:
@@ -3176,6 +3181,17 @@ func _build_ui() -> void:
 	_backdrop_pick.item_selected.connect(func(i): set_setting("backdrop", MapData.BACKDROPS[i]))
 	_backdrop_pick.focus_mode = Control.FOCUS_NONE
 	bar.add_child(_backdrop_pick)
+	# Hills: a template of land under the map (Ted, Dec 2)
+	_label(bar, "Land:")
+	_terrain_pick = OptionButton.new()
+	_terrain_pick.add_item("Flat")
+	for b in Terrain.BIOMES:
+		_terrain_pick.add_item(Terrain.BIOMES[b])
+	_terrain_pick.tooltip_text = "Hills under the map, painted for the kind of land you pick (grass and rock, snow, sand, hell's ash, cloud, a lake or a river). Flat takes them away. Anything already built moves up and down with the ground."
+	_terrain_pick.item_selected.connect(func(i): set_terrain("" if i == 0 else str(Terrain.BIOMES.keys()[i - 1])))
+	_terrain_pick.focus_mode = Control.FOCUS_NONE
+	bar.add_child(_terrain_pick)
+	_small_button(bar, "New hills", func(): set_terrain(str(map["terrain"].get("biome", "")), true)).tooltip_text = "The same kind of land, shaped differently"
 	_label(bar, "Day cycle:")
 	_cycle_pick = OptionButton.new()
 	for cm in MapData.CYCLES:
@@ -3976,6 +3992,8 @@ func _sync_settings() -> void:
 		_setting_spins[k].set_value_no_signal(map[k])
 	_ground_pick.color = Color(map["ground_color"])
 	_wall_pick.color = Color(map["wall_color"])
+	if _terrain_pick:
+		_terrain_pick.select(Terrain.BIOMES.keys().find(str(map["terrain"].get("biome", ""))) + 1)
 	_time_pick.select(MapData.TIMES.find(map["time"]))
 	_weather_pick.select(MapData.WEATHERS.find(map["weather"]))
 	_backdrop_pick.select(MapData.BACKDROPS.find(map["backdrop"]))
@@ -4563,3 +4581,49 @@ func _cells_resized(cells: String, ai: int, side: int, n: int) -> String:
 		else:
 			rows = rows.slice(mini(-delta, rows.size() - 1))
 	return "/".join(PackedStringArray(rows))
+
+
+
+# ---- hills under the map (Ted, Dec 2: map templates with built-in ground and elevation) ----
+
+var _terrain_pick: OptionButton
+# Scenery and weather that suit each kind of land (set when that land is first picked; change them after if you like).
+const _TERRAIN_SCENERY := {"meadow": ["hills", ""], "highlands": ["mountains", ""], "snowfield": ["mountains", "snow"],
+		"dunes": ["none", "clear"], "hell": ["none", "fog"], "heaven": ["none", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""]}
+
+
+func set_terrain(biome: String, reroll := false) -> void:
+	if not _may_edit():
+		return
+	var had: String = str(map["terrain"].get("biome", ""))
+	if (biome == had and not reroll) or (biome == "" and had == ""):
+		return
+	_begin_change()
+	var t := {} if biome == "" else Terrain.generate(biome, float(map["size"]), randi_range(1, 999999))
+	_move_onto_terrain(t)
+	if biome != "" and biome != had:
+		var sc: Array = _TERRAIN_SCENERY.get(biome, ["", ""])
+		if sc[0] != "":
+			map["backdrop"] = sc[0]
+		if sc[1] != "":
+			map["weather"] = sc[1]
+	map = MapData.clean(map)
+	_rebuild_ground()
+	_rebuild_all()
+	select(-1)
+	_sync_settings()
+	_after_change()
+	_say(("Land: " + Terrain.BIOMES[biome] + ". New hills shapes it again; Flat takes it away (Ctrl+Z undoes it).") if biome != "" else "Flat ground again.", 5.0)
+
+
+# The map gets new ground `t` ({} = flat): every piece goes up or down by however much the ground under it moved.
+func _move_onto_terrain(t: Dictionary) -> void:
+	var old: Dictionary = map["terrain"]
+	var old_h := Terrain.unpack(old) if not old.is_empty() else PackedFloat32Array()
+	var new_h := Terrain.unpack(t) if not t.is_empty() else PackedFloat32Array()
+	for p in map["pieces"]:
+		var pos: Array = p["pos"]
+		var was := Terrain.height_at(old, old_h, pos[0], pos[2]) if not old.is_empty() else 0.0
+		var now := Terrain.height_at(t, new_h, pos[0], pos[2]) if not t.is_empty() else 0.0
+		p["pos"] = [pos[0], snappedf(float(pos[1]) + now - was, 0.001), pos[2]]
+	map["terrain"] = t

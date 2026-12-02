@@ -17,6 +17,7 @@ extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const Terrain = preload("res://scripts/terrain.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Models = preload("res://scripts/models.gd")
 
@@ -265,6 +266,14 @@ static func clean(raw: Dictionary) -> Dictionary:
 		"cycle": int(raw.get("cycle", 0)) if typeof(raw.get("cycle")) in [TYPE_INT, TYPE_FLOAT] and int(raw.get("cycle")) in CYCLES else 0,
 		"pieces": [],
 	}
+	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
+	m["terrain"] = {}
+	var ter = raw.get("terrain")
+	if Terrain.valid(ter):
+		var t := {"biome": ter["biome"], "seed": int(_num(ter.get("seed"), 0.0, 999999.0, 1.0)), "step": float(ter["step"]), "n": int(ter["n"]), "h": ter["h"]}
+		if typeof(ter.get("water")) in [TYPE_INT, TYPE_FLOAT]:
+			t["water"] = clampf(float(ter["water"]), -5.0, 5.0)
+		m["terrain"] = t
 	var pieces = raw.get("pieces", [])
 	if typeof(pieces) != TYPE_ARRAY:
 		pieces = []
@@ -447,7 +456,7 @@ static func clean_piece(p) -> Dictionary:
 	return {}
 
 
-const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "cycle", "backdrop"]
+const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "cycle", "backdrop", "terrain"]
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
 const BACKDROPS := ["none", "hills", "ocean", "mountains", "city"]   # (backdrop.gd)

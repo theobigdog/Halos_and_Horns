@@ -1166,6 +1166,22 @@ func _run() -> void:
 		v.free()
 	# Structures, walk-in buildings (trees, gates, signs) and ground blocks: under STRUCTURE_TRIANGLES. Built into
 	# the scene, so the ones that make their own parts when they arrive (traffic lights) count in full.
+	# Land templates (Ted, Dec 2): every kind makes playable ground, gentle in the middle, level by the walls
+	var Terrain = load("res://scripts/terrain.gd")
+	for biome in Terrain.BIOMES:
+		for half in [28.0, 120.0]:
+			var t: Dictionary = Terrain.generate(biome, half, 5)
+			var hh: PackedFloat32Array = Terrain.unpack(t)
+			var tn := int(t["n"])
+			var tstep := float(t["step"])
+			var steep := 0.0
+			for j in tn - 1:
+				for i in tn - 1:
+					steep = maxf(steep, maxf(absf(hh[j * tn + i + 1] - hh[j * tn + i]), absf(hh[(j + 1) * tn + i] - hh[j * tn + i])) / tstep)
+			var mid := absf(Terrain.height_at(t, hh, 0.0, 0.0))
+			var wall := absf(Terrain.height_at(t, hh, half - 0.5, 0.0))
+			check(Terrain.valid(t) and steep <= (0.77 if biome == "highlands" else 0.62) and mid < 0.15 and wall < 0.2 and tn <= Terrain.MAX_N,
+					"land %s (%d m map): steepest %.2f, middle %.2f m, by the wall %.2f m, %d x %d heights" % [biome, int(half * 2), steep, mid, wall, tn, tn])
 	var heavy_s := []
 	var biggest_s := ["", 0]
 	var pieces := []

@@ -561,6 +561,22 @@ func _run() -> void:
 	ed.redo()
 	ed.redo()
 	n_before += 1   # (the shaped block stays: it's saved, opened and played below)
+	# Land (Ted, Dec 2): hills under the map, everything built moving up and down with the ground
+	var gy0 := float(ed.map["pieces"][gi]["pos"][1])
+	ed.set_terrain("highlands")
+	await frames(3)
+	var gpos: Array = ed.map["pieces"][gi]["pos"]
+	var under: float = main.terrain_height(Vector2(gpos[0], gpos[2]))
+	check(str(ed.map["terrain"].get("biome", "")) == "highlands" and is_equal_approx(float(gpos[1]), snappedf(gy0 + under, 0.001)), "...Land: highlands under the map, and the pieces ride on it (%.2f m here)" % under)
+	var hill := Vector2(-14.0, 13.0)
+	var hy: float = main.terrain_height(hill)
+	var rq := PhysicsRayQueryParameters3D.create(Vector3(hill.x, 20, hill.y), Vector3(hill.x, -10, hill.y), 1)
+	var rh: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(rq)
+	check(not rh.is_empty() and absf(rh["position"].y - hy) < 0.12, "...you stand on the hills where they're drawn (%.2f vs %.2f)" % [rh.get("position", Vector3.ZERO).y, hy])
+	var tmap: Dictionary = MD.clean(JSON.parse_string(JSON.stringify(ed.map)))
+	check(tmap["terrain"] == ed.map["terrain"], "...the land survives saving")
+	ed.set_terrain("")
+	check(ed.map["terrain"].is_empty() and absf(float(ed.map["pieces"][gi]["pos"][1]) - gy0) < 0.003, "...and Flat puts everything back down")
 	ed.set_setting("size", 20.0)
 	check(main.MAP_HALF == 20.0, "...map size changes the walls")
 	var saved_path: String = MD.user_path_for("Claude Test Build")
@@ -576,6 +592,8 @@ func _run() -> void:
 	ed.set_view(Vector3(6.0, 9.0, -4.0), -0.4, 1.1)
 	ed.test_play()
 	await frames(10)
+	for k in 5:
+		await process_frame   # (standing under the view waits for drawn frames, not physics ones)
 	check(main.mode == "practice" and not ed.active() and main.MAP_HALF == 20.0 and main.shrine != null, "...Test play runs a round on it")
 	var stood: Vector3 = main.player.global_position
 	check(Vector2(stood.x - 6.0, stood.z + 4.0).length() < 0.2 and stood.y < 3.0 and absf(angle_difference(main.player.rotation.y, 1.1)) < 0.05,

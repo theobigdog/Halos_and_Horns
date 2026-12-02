@@ -41,6 +41,7 @@ const Portal = preload("res://scripts/portal.gd")
 const MapFx = preload("res://scripts/map_fx.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const Terrain = preload("res://scripts/terrain.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
 const SnowTracks = preload("res://scripts/snow_tracks.gd")
@@ -1023,10 +1024,17 @@ func _build_map() -> void:
 	var ground := Color(map_data["ground_color"])
 	if map_data["weather"] == "snow":
 		ground = ground.lerp(Color(0.92, 0.94, 0.98), 0.75)   # snow on the ground
-	_add_block(Vector3(0, -0.5, 0), Vector3(half * 2 + 2, 1, half * 2 + 2), ground, Vector3.ZERO, false, false, "ground")
-	if map_data["weather"] == "rain":
+	_terrain_h = PackedFloat32Array()
+	if not map_data.get("terrain", {}).is_empty():
+		# hills (Ted, Dec 2: map templates): the terrain is the floor; a flat block well under it stops a fall
+		world_root.add_child(Terrain.make(map_data["terrain"], map_data["weather"] == "snow"))
+		_terrain_h = Terrain.unpack(map_data["terrain"])
+		_add_block(Vector3(0, -3.5, 0), Vector3(half * 2 + 2, 1, half * 2 + 2), ground, Vector3.ZERO, false, false, "ground")
+	else:
+		_add_block(Vector3(0, -0.5, 0), Vector3(half * 2 + 2, 1, half * 2 + 2), ground, Vector3.ZERO, false, false, "ground")
+	if map_data["weather"] == "rain" and _terrain_h.is_empty():
 		_add_puddles(half)
-	if map_data["weather"] == "snow":
+	if map_data["weather"] == "snow" and _terrain_h.is_empty():   # (footprints are drawn on a flat floor)
 		var tracks := SnowTracks.new()   # footprints and melted patches in the snow
 		world_root.add_child(tracks)
 		tracks.setup(half)
@@ -1294,8 +1302,18 @@ func _random_spot() -> Vector3:
 
 # How high the floor is here: on top of any ground block or sidewalk placed on the map (Wife's notes, Nov 26:
 # random props were buried in the gravel). Worked out from the map itself, so every screen agrees.
+var _terrain_h := PackedFloat32Array()
+
+
+# The bare ground's height here: 0 on a flat map, the hills on a map with terrain.
+func terrain_height(at: Vector2) -> float:
+	if _terrain_h.is_empty():
+		return 0.0
+	return Terrain.height_at(map_data["terrain"], _terrain_h, at.x, at.y)
+
+
 func ground_height(at: Vector2) -> float:
-	var top := 0.0
+	var top := terrain_height(at)
 	for p in map_data["pieces"]:
 		if not p["type"] in ["ground", "sidewalk"]:
 			continue
