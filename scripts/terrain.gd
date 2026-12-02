@@ -212,8 +212,8 @@ static func height_at(t: Dictionary, h: PackedFloat32Array, x: float, z: float) 
 
 # ---- the ground itself ----
 
-static func make(t: Dictionary, snow := false) -> Node3D:
-	var h := unpack(t)
+static func make(t: Dictionary, snow := false, heights := PackedFloat32Array()) -> Node3D:
+	var h := heights if heights.size() == int(t["n"]) * int(t["n"]) else unpack(t)
 	var n := int(t["n"])
 	var step := float(t["step"])
 	var o := -(n - 1) * step * 0.5
@@ -451,3 +451,116 @@ void fragment() {
 	SPECULAR = 0.6;
 }
 """
+
+
+
+# ---- shaping by hand (Ted, Dec 2: raise, lower, smooth and flatten brushes in Creative) ----
+
+const LOWEST := -3.0
+const HIGHEST := 15.0
+const HAND_SLOPE := 1.0      # hand-shaped ground can be steeper than a template, but no steeper than you can walk up
+
+
+# Level ground of this kind, to shape by hand (a flat map that gets sculpted becomes this).
+static func flat(biome: String, half: float) -> Dictionary:
+	var span := half * 2.0 + 6.0
+	var step := maxf(1.0, span / float(MAX_N - 1))
+	var n := mini(MAX_N, ceili(span / step) + 1)
+	var h := PackedFloat32Array()
+	h.resize(n * n)
+	return {"biome": biome, "seed": 0, "step": step, "n": n, "h": pack(h), "shaped": true}
+
+
+# The same ground laid over a map of another size (hand-shaped ground is kept, not made again: past the old
+# edge it carries on level with it).
+static func resample(t: Dictionary, half: float) -> Dictionary:
+	var old_h := unpack(t)
+	var span := half * 2.0 + 6.0
+	var step := maxf(1.0, span / float(MAX_N - 1))
+	var n := mini(MAX_N, ceili(span / step) + 1)
+	var o := -(n - 1) * step * 0.5
+	var h := PackedFloat32Array()
+	h.resize(n * n)
+	for j in n:
+		for i in n:
+			h[j * n + i] = height_at(t, old_h, o + i * step, o + j * step)
+	var out := t.duplicate()
+	out["step"] = step
+	out["n"] = n
+	out["h"] = pack(h)
+	return out
+
+
+# One dab of a brush at (x, z): `mode` raise, lower, smooth or flatten (to `level`), `r` metres across the middle
+# of it, `amount` how much this dab does (raise/lower: metres at the middle). Returns whether anything changed.
+static func brush(t: Dictionary, h: PackedFloat32Array, mode: String, x: float, z: float, r: float, amount: float, level := 0.0) -> bool:
+	var n := int(t["n"])
+	var step := float(t["step"])
+	var o := -(n - 1) * step * 0.5
+	var i0 := maxi(0, floori((x - r - o) / step))
+	var i1 := mini(n - 1, ceili((x + r - o) / step))
+	var j0 := maxi(0, floori((z - r - o) / step))
+	var j1 := mini(n - 1, ceili((z + r - o) / step))
+	if i0 > i1 or j0 > j1:
+		return false
+	var before := h.duplicate() if mode == "smooth" else PackedFloat32Array()
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var d := Vector2(o + i * step - x, o + j * step - z).length() / r
+			if d >= 1.0:
+				continue
+			var w := (1.0 - d * d) * (1.0 - d * d)   # (soft all the way to the brush's edge)
+			var a := j * n + i
+			var v := h[a]
+			match mode:
+				"raise":
+					v += amount * w
+				"lower":
+					v -= amount * w
+				"smooth":
+					var sum := 0.0
+					var cnt := 0.0
+					for o2 in [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]:
+						var ii: int = i + int(o2[0])
+						var jj: int = j + int(o2[1])
+						if ii >= 0 and jj >= 0 and ii < n and jj < n:
+							sum += before[jj * n + ii]
+							cnt += 1.0
+					v = lerpf(v, sum / cnt, clampf(amount * w, 0.0, 1.0))
+				"flatten":
+					v = lerpf(v, level, clampf(amount * w, 0.0, 1.0))
+			h[a] = clampf(v, LOWEST, HIGHEST)
+	return true
+
+
+# Done shaping: nothing steeper than you can walk up, and the heights saved.
+static func settle(t: Dictionary, h: PackedFloat32Array) -> Dictionary:
+	_relax(h, int(t["n"]), float(t["step"]), HAND_SLOPE)
+	var out := t.duplicate()
+	out["h"] = pack(h)
+	out["shaped"] = true
+	return out
+
+
+# Where a ray first meets the ground (null: it doesn't, within `far` metres).
+static func ray_hit(t: Dictionary, h: PackedFloat32Array, from: Vector3, dir: Vector3, far := 300.0):
+	var step := float(t["step"]) * 0.5
+	var prev := from
+	var d := 0.0
+	if from.y < height_at(t, h, from.x, from.z):
+		return null   # (looking from under the ground)
+	while d < far:
+		d += step
+		var p := from + dir * d
+		if p.y <= height_at(t, h, p.x, p.z):
+			var a := prev
+			var b := p
+			for k in 12:   # (narrow it down)
+				var m := (a + b) * 0.5
+				if m.y <= height_at(t, h, m.x, m.z):
+					b = m
+				else:
+					a = m
+			return b
+		prev = p
+	return null

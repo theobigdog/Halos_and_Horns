@@ -27,6 +27,17 @@ func _go() -> void:
 	ed.select(gi)
 	ed.set_value(gi, "edge", 0.8)
 	ed.set_view(Vector3(-20, 14, 22), -0.45, -0.75)
+	if args.has("sculpt"):
+		# a mound and a dug-out hollow by hand, then the brush ring over the ground
+		var T = load("res://scripts/terrain.gd")
+		ed._set_sculpt("raise")
+		ed._sculpt_begin(ed.camera.unproject_position(Vector3(-6, 0, 6)))
+		for k in 8:
+			T.brush(ed.map["terrain"], ed._sculpt_h, "raise", -6.0, 6.0, 5.0, 0.5)
+			T.brush(ed.map["terrain"], ed._sculpt_h, "lower", 8.0, -2.0, 4.0, 0.25)
+		ed._sculpt_end()
+		await process_frame
+		ed._show_ring(Vector3(4, main.terrain_height(Vector2(4, 8)), 8))
 	for f in 40:
 		await process_frame
 	root.get_texture().get_image().save_png("res://tools/previews/_s_%s.png" % str(args.get("out", "ed")))

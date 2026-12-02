@@ -21,6 +21,7 @@ render_mode cull_disabled;
 uniform vec3 deep = vec3(0.04, 0.18, 0.3);
 uniform vec3 shallow = vec3(0.12, 0.45, 0.5);
 uniform float shore = 60.0;
+uniform float hole = 0.0;
 varying vec3 wp;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) {
@@ -32,6 +33,7 @@ void vertex() {
 	VERTEX.y += sin(wp.x * 0.15 + TIME * 0.8) * 0.12 + sin(wp.z * 0.21 + TIME * 0.6) * 0.1;
 }
 void fragment() {
+	if (hole > 0.0 && max(abs(wp.x), abs(wp.z)) < hole) { discard; }   // (the map has its own land and water)
 	float d = length(wp.xz) - shore;
 	float near = clamp(1.0 - d / 40.0, 0.0, 1.0);
 	vec2 q = wp.xz * 0.35 + vec2(TIME * 0.3, TIME * 0.2);
@@ -107,7 +109,13 @@ void fragment() {
 """
 
 
-static func make(kind: String, half: float, seed_text: String) -> Node3D:
+# (Dec 2: a map with land under it has its own ground: the flat apron and the sea leave the map's square alone,
+# or they showed through wherever the hills dip below them. `hole` = how far from the middle they keep away.)
+static var _hole := 0.0
+
+
+static func make(kind: String, half: float, seed_text: String, hole := 0.0) -> Node3D:
+	_hole = hole
 	var n := Node3D.new()
 	n.name = "Backdrop"
 	if not kind in KINDS or kind == "none":
@@ -208,14 +216,23 @@ static func _terrain(n: Node3D, half: float, outer: float, height: Callable, col
 	mi.mesh = st.commit()
 	mi.material_override = _vmat(kind)
 	n.add_child(mi)
-	# the flat ground between the walls and the ring
-	var apron := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(inner * 2.0 + 4.0, inner * 2.0 + 4.0)
-	apron.mesh = pm
-	apron.material_override = _mat(colour.call(inner, 0.0, 0.0, 0.0))
-	apron.position.y = -0.05
-	n.add_child(apron)
+	# the flat ground between the walls and the ring (round the map's square, not under it, when it has land)
+	var big := inner * 2.0 + 4.0
+	var amat := _mat(colour.call(inner, 0.0, 0.0, 0.0))
+	var strips := [[Vector2(big, big), Vector2.ZERO]]
+	if _hole > 0.0:
+		var side := (big - _hole * 2.0) * 0.5
+		var mid := _hole + side * 0.5
+		strips = [[Vector2(big, side), Vector2(0, mid)], [Vector2(big, side), Vector2(0, -mid)],
+				[Vector2(side, _hole * 2.0), Vector2(mid, 0)], [Vector2(side, _hole * 2.0), Vector2(-mid, 0)]]
+	for s in strips:
+		var apron := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = s[0]
+		apron.mesh = pm
+		apron.material_override = amat
+		apron.position = Vector3(s[1].x, -0.05, s[1].y)
+		n.add_child(apron)
 	return mi
 
 
@@ -516,6 +533,7 @@ static func _ocean(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 	sh.code = SEA_SHADER
 	m.shader = sh
 	m.set_shader_parameter("shore", shore)
+	m.set_shader_parameter("hole", _hole)
 	sea.material_override = m
 	sea.position.y = -0.4
 	n.add_child(sea)

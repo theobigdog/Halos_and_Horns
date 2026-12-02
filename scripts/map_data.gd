@@ -273,6 +273,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 		var t := {"biome": ter["biome"], "seed": int(_num(ter.get("seed"), 0.0, 999999.0, 1.0)), "step": float(ter["step"]), "n": int(ter["n"]), "h": ter["h"]}
 		if typeof(ter.get("water")) in [TYPE_INT, TYPE_FLOAT]:
 			t["water"] = clampf(float(ter["water"]), -5.0, 5.0)
+		if ter.get("shaped") == true:
+			t["shaped"] = true   # (shaped by hand: a size change stretches it instead of making new hills)
 		m["terrain"] = t
 	var pieces = raw.get("pieces", [])
 	if typeof(pieces) != TYPE_ARRAY:

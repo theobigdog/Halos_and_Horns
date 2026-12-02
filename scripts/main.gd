@@ -1054,7 +1054,7 @@ func _build_map() -> void:
 	_add_invisible(Vector3(-half - 1, wall_h / 2.0 + 4.0, 0), Vector3(1, wall_h, span))
 	_add_invisible(Vector3(0, CEILING + 0.5, 0), Vector3(span, 1, span))
 	# Scenery past the walls (hills, the sea, mountains, a city)
-	world_root.add_child(Backdrop.make(map_data["backdrop"], half, str(map_data.get("name", ""))))
+	world_root.add_child(Backdrop.make(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5))
 	# The map's own pieces
 	var permanent_bouncies := 0
 	for p in map_data["pieces"]:
@@ -1303,6 +1303,19 @@ func _random_spot() -> Vector3:
 # How high the floor is here: on top of any ground block or sidewalk placed on the map (Wife's notes, Nov 26:
 # random props were buried in the gravel). Worked out from the map itself, so every screen agrees.
 var _terrain_h := PackedFloat32Array()
+
+
+# Creative's brushes: show the ground as it's being shaped (heights not saved yet). `t` {} = flat.
+func refresh_terrain(t: Dictionary, heights := PackedFloat32Array()) -> void:
+	map_data["terrain"] = t
+	var old := world_root.get_node_or_null("Terrain") if world_root else null
+	if old:
+		old.free()
+	if t.is_empty():
+		_terrain_h = PackedFloat32Array()
+		return
+	_terrain_h = heights if not heights.is_empty() else Terrain.unpack(t)
+	world_root.add_child(Terrain.make(t, map_data["weather"] == "snow", _terrain_h))
 
 
 # The bare ground's height here: 0 on a flat map, the hills on a map with terrain.

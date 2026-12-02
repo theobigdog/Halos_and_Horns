@@ -17,6 +17,9 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+const Terrain = preload("res://scripts/terrain.gd")
+
+
 func check(cond: bool, what: String) -> void:
 	print(("PASS  " if cond else "FAIL  ") + what)
 	if not cond:
@@ -577,6 +580,28 @@ func _run() -> void:
 	check(tmap["terrain"] == ed.map["terrain"], "...the land survives saving")
 	ed.set_terrain("")
 	check(ed.map["terrain"].is_empty() and absf(float(ed.map["pieces"][gi]["pos"][1]) - gy0) < 0.003, "...and Flat puts everything back down")
+	# Sculpting by hand (Ted, Dec 2): a flat map becomes land to shape; a raised mound stays walkable and survives a size change
+	ed._set_sculpt("raise")
+	ed._sculpt_begin(ed.camera.unproject_position(Vector3(-12, 0, -12)))
+	check(ed._sculpting and str(ed.map["terrain"].get("biome", "")) == "meadow", "...Sculpt on flat ground: it becomes Meadow land to shape")
+	for k in 10:
+		Terrain.brush(ed.map["terrain"], ed._sculpt_h, "raise", -12.0, -12.0, 4.0, 0.4)
+	ed._sculpt_end()
+	await frames(2)
+	var top_h: float = main.terrain_height(Vector2(-12, -12))
+	check(not ed._sculpting and ed.map["terrain"].get("shaped", false) and top_h > 1.5 and top_h < 4.1, "...Raise builds a mound (%.2f m)" % top_h)
+	var th0: PackedFloat32Array = Terrain.unpack(ed.map["terrain"])
+	var steep := 0.0
+	var tn := int(ed.map["terrain"]["n"])
+	for j in tn - 1:
+		for i in tn - 1:
+			steep = maxf(steep, maxf(absf(th0[j * tn + i + 1] - th0[j * tn + i]), absf(th0[(j + 1) * tn + i] - th0[j * tn + i])) / float(ed.map["terrain"]["step"]))
+	check(steep <= 1.01, "...and no steeper than you can walk up (%.2f)" % steep)
+	ed.set_setting("size", 24.0)
+	check(absf(main.terrain_height(Vector2(-12, -12)) - top_h) < 0.05, "...a bigger map keeps the shape (%.2f)" % main.terrain_height(Vector2(-12, -12)))
+	ed.set_setting("size", 20.0)
+	ed._set_sculpt("")
+	ed.set_terrain("")
 	ed.set_setting("size", 20.0)
 	check(main.MAP_HALF == 20.0, "...map size changes the walls")
 	var saved_path: String = MD.user_path_for("Claude Test Build")

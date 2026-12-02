@@ -1031,8 +1031,10 @@ func set_setting(key: String, value) -> void:
 	map[key] = value
 	map = MapData.clean(map)
 	if key == "size" and not map["terrain"].is_empty():
-		# (the hills are made again to fit, from the same seed, and whatever stands on them moves with them)
-		_move_onto_terrain(Terrain.generate(str(map["terrain"]["biome"]), float(map["size"]), int(map["terrain"].get("seed", 1))))
+		# (template hills are made again to fit, from the same seed; hand-shaped land is kept and carried on past
+		# its old edge. Whatever stands on it moves with it.)
+		var tt: Dictionary = map["terrain"]
+		_move_onto_terrain(Terrain.resample(tt, float(map["size"])) if tt.get("shaped", false) else Terrain.generate(str(tt["biome"]), float(map["size"]), int(tt.get("seed", 1))))
 		_rebuild_all()
 	if key in ["size", "ground_color", "wall_color", "time", "weather", "cycle", "backdrop"]:
 		_rebuild_ground()
@@ -1553,6 +1555,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif drag == "":
 				_set_flying(mb.pressed)
 			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _sculpt_mode != "":
+			get_viewport().gui_release_focus()
+			_sculpt_begin(mb.position)
+			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _can_paint():
 			get_viewport().gui_release_focus()
 			_paint_begin(mb.position)
@@ -1565,6 +1571,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_press_piece = -1
 			if _painting:
 				_paint_end()
+			if _sculpting:
+				_sculpt_end()
 			if _grabbing:
 				_end_drag(true)   # let go: drop it there
 			get_viewport().set_input_as_handled()
@@ -1572,6 +1580,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			pass   # (Ted, Dec 2: scrolling a list past its end went on to zoom the view: the wheel over a panel is the panel's)
 		elif mb.pressed and mb.ctrl_pressed and drag == "" and selected >= 0 and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			cycle_look(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			get_viewport().set_input_as_handled()
+		elif mb.pressed and mb.alt_pressed and _sculpt_mode != "" and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_sculpt_size.value += 0.5 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -0.5
 			get_viewport().set_input_as_handled()
 		elif mb.pressed and mb.alt_pressed and not mb.shift_pressed and drag == "" and selected >= 0 and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			wheel_size(1.1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)
@@ -1977,6 +1988,7 @@ func _process(delta: float) -> void:
 		_autosave_tick(delta)
 	if not active():
 		return
+	_sculpt_tick(delta)
 	_status_time -= delta
 	if _status_time <= 0.0 and status and drag == "":
 		status.text = _help_text()
@@ -3192,6 +3204,23 @@ func _build_ui() -> void:
 	_terrain_pick.focus_mode = Control.FOCUS_NONE
 	bar.add_child(_terrain_pick)
 	_small_button(bar, "New hills", func(): set_terrain(str(map["terrain"].get("biome", "")), true)).tooltip_text = "The same kind of land, shaped differently"
+	# Shaping the land by hand (Ted, Dec 2)
+	_label(bar, "Sculpt:")
+	_sculpt_pick = OptionButton.new()
+	for sm in ["Off", "Raise", "Lower", "Smooth", "Flatten"]:
+		_sculpt_pick.add_item(sm)
+	_sculpt_pick.tooltip_text = "Shape the land by hand: hold the left mouse button and move over the ground. Raise and Lower build it up or dig it out, Smooth rounds off bumps, Flatten levels it to the height where you started. (On flat ground the map becomes Meadow land to shape.)"
+	_sculpt_pick.item_selected.connect(func(i): _set_sculpt(["", "raise", "lower", "smooth", "flatten"][i]))
+	_sculpt_pick.focus_mode = Control.FOCUS_NONE
+	bar.add_child(_sculpt_pick)
+	_label(bar, "Brush (m):")
+	_sculpt_size = SpinBox.new()
+	_sculpt_size.min_value = 1.0
+	_sculpt_size.max_value = 20.0
+	_sculpt_size.step = 0.5
+	_sculpt_size.value = 4.0
+	_sculpt_size.tooltip_text = "How far the brush reaches from the middle (Alt + wheel changes it while sculpting)"
+	bar.add_child(_sculpt_size)
 	_label(bar, "Day cycle:")
 	_cycle_pick = OptionButton.new()
 	for cm in MapData.CYCLES:
@@ -4627,3 +4656,127 @@ func _move_onto_terrain(t: Dictionary) -> void:
 		var now := Terrain.height_at(t, new_h, pos[0], pos[2]) if not t.is_empty() else 0.0
 		p["pos"] = [pos[0], snappedf(float(pos[1]) + now - was, 0.001), pos[2]]
 	map["terrain"] = t
+
+
+
+# ---- shaping the land by hand (Ted, Dec 2: brushes to raise, lower and smooth the hills) ----
+
+var _sculpt_pick: OptionButton
+var _sculpt_size: SpinBox
+var _sculpt_mode := ""
+var _sculpting := false
+var _sculpt_h := PackedFloat32Array()
+var _sculpt_level := 0.0
+var _sculpt_redraw := 0.0
+var _sculpt_dirty := false
+var _ring: MeshInstance3D
+
+
+func _set_sculpt(mode: String) -> void:
+	_sculpt_mode = mode
+	if _sculpt_pick:
+		_sculpt_pick.select(["", "raise", "lower", "smooth", "flatten"].find(mode))
+	if mode != "":
+		if _paint_mode != "":
+			_set_paint("")
+		_end_drag(false)
+		_say("Sculpting: hold the left mouse button over the ground (Alt + wheel: brush size). Sculpt: Off to go back to building.", 6.0)
+	elif is_instance_valid(_ring):
+		_ring.visible = false
+
+
+# Where the mouse points on the land (null: at the sky, or there's no land).
+func _sculpt_point(at: Vector2):
+	if map["terrain"].is_empty():
+		var g = Plane(Vector3.UP, 0.0).intersects_ray(camera.project_ray_origin(at), camera.project_ray_normal(at))
+		return g
+	var h: PackedFloat32Array = _sculpt_h if _sculpting else main._terrain_h
+	if h.is_empty():
+		return null
+	return Terrain.ray_hit(map["terrain"], h, camera.project_ray_origin(at), camera.project_ray_normal(at))
+
+
+func _sculpt_begin(at: Vector2) -> void:
+	if not _may_edit():
+		return
+	var hit = _sculpt_point(at)
+	if hit == null:
+		return
+	_begin_change("sculpt-%d" % Time.get_ticks_msec())
+	if map["terrain"].is_empty():
+		map["terrain"] = Terrain.flat("meadow", float(map["size"]))   # (flat ground becomes land to shape)
+		map = MapData.clean(map)
+		_rebuild_ground()
+		_sync_settings()
+	_sculpt_h = Terrain.unpack(map["terrain"])
+	_sculpt_level = (hit as Vector3).y
+	_sculpting = true
+	_sculpt_redraw = 0.0
+
+
+func _sculpt_tick(delta: float) -> void:
+	if _sculpt_mode == "":
+		return
+	var at := get_viewport().get_mouse_position()
+	var hit = null if _mouse_over_ui() else _sculpt_point(at)
+	_show_ring(hit)
+	if not _sculpting or hit == null:
+		return
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_sculpt_end()
+		return
+	var p: Vector3 = hit
+	var r: float = _sculpt_size.value
+	var amount := 1.6 * delta if _sculpt_mode in ["raise", "lower"] else 6.0 * delta
+	if Terrain.brush(map["terrain"], _sculpt_h, _sculpt_mode, p.x, p.z, r, amount, _sculpt_level):
+		_sculpt_dirty = true
+	_sculpt_redraw -= delta
+	if _sculpt_dirty and _sculpt_redraw <= 0.0:
+		_sculpt_redraw = 0.08   # (redrawing the whole land every frame is too slow on a big map)
+		_sculpt_dirty = false
+		main.refresh_terrain(map["terrain"], _sculpt_h)
+
+
+# Let go: the shape is kept (nothing steeper than you can walk up), and what stands on it moves with it.
+func _sculpt_end() -> void:
+	if not _sculpting:
+		return
+	_sculpting = false
+	_move_onto_terrain(Terrain.settle(map["terrain"], _sculpt_h))
+	map = MapData.clean(map)
+	main.refresh_terrain(map["terrain"])
+	_rebuild_all()
+	select(-1)
+	_after_change()
+
+
+# A ring on the ground the size of the brush, following the land.
+func _show_ring(hit) -> void:
+	if hit == null or _sculpt_mode == "":
+		if is_instance_valid(_ring):
+			_ring.visible = false
+		return
+	if not is_instance_valid(_ring):
+		_ring = MeshInstance3D.new()
+		_ring.mesh = ImmediateMesh.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.no_depth_test = true
+		m.albedo_color = Color(1.0, 0.85, 0.3)
+		_ring.material_override = m
+		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_ring)
+	_ring.visible = true
+	var im: ImmediateMesh = _ring.mesh
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	var c: Vector3 = hit
+	var r: float = _sculpt_size.value
+	var h: PackedFloat32Array = _sculpt_h if _sculpting else main._terrain_h
+	for k in 49:
+		var a := TAU * k / 48.0
+		var x := c.x + cos(a) * r
+		var z := c.z + sin(a) * r
+		var y := Terrain.height_at(map["terrain"], h, x, z) if not map["terrain"].is_empty() and not h.is_empty() else 0.0
+		im.surface_add_vertex(Vector3(x, y + 0.06, z))
+	im.surface_end()
