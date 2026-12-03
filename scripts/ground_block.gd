@@ -118,6 +118,11 @@ varying vec3 op;      // object position (metres: the mesh is built at full size
 varying vec3 on;      // object normal
 varying float across; // coordinate across the block's long axis (furrows run along it)
 varying float dep;    // depth below the top surface (metres)
+// Bent over the hills (drape.gd, Ted, Dec 2): the vertex colour carries the unbent normal (top or side), and the
+// top is painted from three directions so a slope doesn't stretch the pattern.
+uniform bool draped = false;
+varying vec3 wn;      // the bent surface's normal, world
+varying vec3 dn;      // the same, the block's own axes
 
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 float h2(vec2 p) {
@@ -572,6 +577,34 @@ void top_mat(vec2 p, float ac, out vec3 c, out float h) {
 	else sand_top(p, c, h);
 }
 
+// A bent block's top (drape.gd): the pattern laid from above, and from the sides where the land gets steep,
+// blended by how the surface faces, so stones, cracks and clods keep their true size on a slope. `tp` is the
+// main direction's coordinates (for the hell glow).
+void tri_top(vec3 q, vec3 nn, float ac, out vec3 c, out float h, out vec2 tp) {
+	vec3 w = pow(abs(nn), vec3(8.0));
+	w /= (w.x + w.y + w.z);
+	c = vec3(0.0);
+	h = 0.0;
+	float tot = 0.0;
+	float best = -1.0;
+	vec3 c1;
+	float h1;
+	tp = q.xz;
+	if (w.y > 0.02) { top_mat(q.xz, ac, c1, h1); c += c1 * w.y; h += h1 * w.y; tot += w.y; best = w.y; }
+	if (w.x > 0.02) {
+		vec2 s = vec2(q.z, q.y) + vec2(31.7, 0.0);
+		top_mat(s, ac, c1, h1); c += c1 * w.x; h += h1 * w.x; tot += w.x;
+		if (w.x > best) { best = w.x; tp = s; }
+	}
+	if (w.z > 0.02) {
+		vec2 s = vec2(q.x, q.y) + vec2(0.0, 57.3);
+		top_mat(s, ac, c1, h1); c += c1 * w.z; h += h1 * w.z; tot += w.z;
+		if (w.z > best) { best = w.z; tp = s; }
+	}
+	c /= max(tot, 0.0001);
+	h /= max(tot, 0.0001);
+}
+
 // ---- sides: layers going down from the top ----
 void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, depth)
 	float d = s.y + (fbm(vec2(s.x * 1.4, s.y * 2.0)) - 0.5) * 0.14;
@@ -637,7 +670,9 @@ void vertex() {
 	lp = transpose(mat3(MODEL_MATRIX)) * wp;
 	bs = UV2;
 	op = VERTEX;
-	on = NORMAL;
+	on = draped ? normalize(COLOR.rgb * 2.0 - 1.0) : NORMAL;
+	dn = NORMAL;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	across = UV.x;
 	dep = UV.y;
 }
@@ -675,15 +710,20 @@ void fragment() {
 		float tw = max(on_top, lipw);
 		vec3 tc = vec3(0.0); float th = 0.0;
 		vec3 sc = vec3(0.0); float sh = 0.0;
+		vec2 gp = up > 0.5 ? wp.xz : vec2(along, wp.y);
 		if (tw > 0.001) {
-			vec2 p = up > 0.5 ? ((kind >= 11 && kind <= 14) ? lp.xz : wp.xz) : vec2(along, wp.y);
-			top_mat(p, across, tc, th);
+			if (draped && up > 0.5) {
+				bool paved = kind >= 11 && kind <= 14;
+				tri_top(paved ? lp : wp, paved ? dn : wn, across, tc, th, gp);
+			} else {
+				vec2 p = up > 0.5 ? ((kind >= 11 && kind <= 14) ? lp.xz : wp.xz) : vec2(along, wp.y);
+				top_mat(p, across, tc, th);
+			}
 			if (up <= 0.5) { tc *= 0.8; }
 		}
 		if (tw < 0.999) { side_mat(vec2(along, dep), sc, sh); }
 		col = mix(sc, tc, tw);
 		if (kind >= 18 && tw > 0.5) {
-			vec2 gp = up > 0.5 ? wp.xz : vec2(along, wp.y);
 			EMISSION = hell_glow(gp) * tw;
 		}
 		h = mix(sh, th, tw);
@@ -691,7 +731,7 @@ void fragment() {
 		if (up <= 0.5) { col *= mix(0.6, 1.0, smoothstep(lip, lip + 0.05, dep)) * (1.0 - lipw * 0.0) + lipw * 0.0; }
 	}
 	// snow lies on top
-	float sn = smoothstep(0.35, 0.75, up + (n2(wp.xz * 2.5) - 0.5) * 0.35 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0);
+	float sn = smoothstep(0.35, 0.75, (draped ? wn.y : up) + (n2(wp.xz * 2.5) - 0.5) * 0.35 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0);
 	col = mix(col, vec3(0.85, 0.88, 0.95), sn);
 	col *= mix(1.0, 0.8, fray);   // (thin, broken stuff at a ragged edge: darker)
 	ALBEDO = col * tint;

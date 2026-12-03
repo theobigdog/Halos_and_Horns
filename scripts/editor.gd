@@ -29,6 +29,7 @@ const MapData = preload("res://scripts/map_data.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
+const Drape = preload("res://scripts/drape.gd")
 const PaletteCats = preload("res://scripts/palette_cats.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
@@ -394,7 +395,9 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 		"ice":
 			n.add_child(main.make_ice(p))
 		"ground":
-			n.add_child(GroundBlock.from_piece(p))
+			var gbn := GroundBlock.from_piece(p)
+			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"])
+			n.add_child(gbn)
 		"building":
 			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
 			if p.has("size"):

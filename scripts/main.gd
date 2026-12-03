@@ -42,6 +42,7 @@ const MapFx = preload("res://scripts/map_fx.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
+const Drape = preload("res://scripts/drape.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
 const SnowTracks = preload("res://scripts/snow_tracks.gd")
@@ -1083,6 +1084,7 @@ func _build_map() -> void:
 				var gb := GroundBlock.from_piece(p)
 				gb.position = pos
 				gb.rotation = MapData.rot_rad(p)
+				Drape.ground(gb, gb.transform, map_data.get("terrain", {}))   # (lies on the hills: Dec 2)
 				world_root.add_child(gb)
 			"building":
 				var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
@@ -1344,6 +1346,8 @@ func ground_height(at: Vector2) -> float:
 			if not GroundBlock.cell_filled(str(p["cells"]).split("/"), floori((local.x + sz.x * 0.5) / cell), floori((local.z + sz.z * 0.5) / cell)):
 				continue
 		var top_pt := xf * Vector3(local.x, sz.y, local.z)
+		if p["type"] == "ground" and not _terrain_h.is_empty():   # (a ground block bends with the land: drape.gd)
+			top_pt.y += terrain_height(at) - terrain_height(Vector2(xf.origin.x, xf.origin.z))
 		top = maxf(top, top_pt.y)
 	return top
 

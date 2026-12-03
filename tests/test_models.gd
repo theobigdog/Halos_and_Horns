@@ -1199,6 +1199,17 @@ func _run() -> void:
 	for kind in GroundBlock.EDGINGS:   # (an edging is long and thin: 40 m of each)
 		var es: Vector3 = GroundBlock.DEFAULT_SIZES[kind]
 		pieces.append(["40 m of " + kind, GroundBlock.make(kind, Vector3(40, es.y, es.z))])
+	# (bent over hills, Dec 2: cut along the land's lines, so it costs more again)
+	var Drape = load("res://scripts/drape.gd")
+	var hills: Dictionary = Terrain.generate("highlands", 28.0, 5)
+	var bent: Node3D = GroundBlock.from_piece({"look": 0, "size": [40, 0.3, 40], "edge": 3.0})
+	var bt0 := Time.get_ticks_msec()
+	Drape.ground(bent, Transform3D(Basis(), Vector3(0, 0.2, 0)), hills)
+	print("  bending a ragged 40 m block over hills: %d ms" % (Time.get_ticks_msec() - bt0))
+	pieces.append(["ragged 40 m of grass over hills", bent])
+	var bent2: Node3D = GroundBlock.from_piece({"look": GroundBlock.KINDS.keys().find("cobbles"), "size": [40, 0.3, 40]})
+	Drape.ground(bent2, Transform3D(Basis.from_euler(Vector3(0, 0.6, 0)), Vector3(3, 0.2, -2)), hills)
+	pieces.append(["40 m of cobbles over hills, turned", bent2])
 	for pc in pieces:
 		var s: Node3D = pc[1]
 		root.add_child(s)

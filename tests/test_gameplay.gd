@@ -597,6 +597,29 @@ func _run() -> void:
 		for i in tn - 1:
 			steep = maxf(steep, maxf(absf(th0[j * tn + i + 1] - th0[j * tn + i]), absf(th0[(j + 1) * tn + i] - th0[j * tn + i])) / float(ed.map["terrain"]["step"]))
 	check(steep <= 1.01, "...and no steeper than you can walk up (%.2f)" % steep)
+	# (Ted, Dec 2: ground blocks were swallowed by the hills; now they bend over them, the same height above the
+	# land everywhere as under their middle, and you walk on what's drawn)
+	var dgi: int = ed.place("ground:dirt", Vector3(-11, main.terrain_height(Vector2(-11, -11)), -11))   # (as a click on the land does)
+	await frames(1)
+	var dgp: Vector3 = MD.vec(ed.map["pieces"][dgi]["pos"])
+	var dgs: Vector3 = MD.vec(ed.map["pieces"][dgi]["size"])
+	var dgc: float = main.terrain_height(Vector2(dgp.x, dgp.z))
+	var off := 0.0
+	var rise := 0.0
+	for f in [Vector2(-0.3, -0.3), Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3)]:
+		var at := Vector2(dgp.x + dgs.x * f.x, dgp.z + dgs.z * f.y)
+		var want: float = main.terrain_height(at) + dgp.y - dgc + dgs.y
+		var dq := PhysicsRayQueryParameters3D.create(Vector3(at.x, 30, at.y), Vector3(at.x, -10, at.y), 1)
+		var dh: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(dq)
+		off = maxf(off, 9.0 if dh.is_empty() else absf(dh["position"].y - want))
+		var md_was: Dictionary = main.map_data   # (Creative's own map: the game's holds only the ground while building)
+		main.map_data = ed.map
+		off = maxf(off, absf(main.ground_height(at) - want))
+		main.map_data = md_was
+		rise = maxf(rise, absf(main.terrain_height(at) - dgc))
+	check(rise > 0.3 and off < 0.02, "...a ground block on the mound bends to it: walked on and stood on where it's drawn (land rises %.2f m across it, %.3f m off)" % [rise, off])
+	ed.select(dgi)
+	ed.delete_selected()
 	ed.set_setting("size", 24.0)
 	check(absf(main.terrain_height(Vector2(-12, -12)) - top_h) < 0.05, "...a bigger map keeps the shape (%.2f)" % main.terrain_height(Vector2(-12, -12)))
 	ed.set_setting("size", 20.0)
