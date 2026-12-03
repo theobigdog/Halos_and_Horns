@@ -264,21 +264,23 @@ static func _dead(root: Node3D, id: String) -> void:
 		if id.ends_with("decorated"):
 			var G = load("res://scripts/refined_graveyard.gd")
 			var hang: Vector3 = tips[0] if not tips.is_empty() else top
-			CP._tube(deco, [hang, hang + Vector3(0, -0.3, 0)], [0.008, 0.008], Color(0.12, 0.12, 0.13), 4)
-			G._lantern(deco, glass, hang + Vector3(0, -0.72, 0), 0.9)
+			CP._tube(deco, [hang, hang + Vector3(0, -0.3, 0)], [0.008, 0.008], Color(0.12, 0.12, 0.13), 6)
+			# (the lantern itself: lanterns.gd, added below)
 			if tips.size() > 2:
 				var t2: Vector3 = tips[2]
 				CP._tube(deco, [t2, t2 + Vector3(0, -0.35, 0)], [0.008, 0.008], Color(0.5, 0.42, 0.3), 4)
 				G._skull(deco, dark, t2 + Vector3(0, -0.47, 0), 0.11, Color(0.9, 0.85, 0.72))
-		return [CP._end(st, true), CP._end(lichen, false), CP._end(deco, false), CP._end(glass, false), CP._end(dark, false)])
+		var tip: Vector3 = (tips[0] if not tips.is_empty() else top) + Vector3(0, -0.3, 0)
+		return [CP._end(st, true), CP._end(lichen, false), CP._end(deco, false), CP._end(glass, false), CP._end(dark, false), tip])
 	var holder := Node3D.new()
 	root.add_child(holder)
 	RM._put(holder, parts[0], CP._vmat("wood", 0.95))
 	RM._put(holder, parts[1], CP._vmat("plant", 0.9), false)
 	if id.ends_with("decorated"):
 		RM._put(holder, parts[2], RM._paint(Color.WHITE, 0.6, 0.4), false)
-		RM._put(holder, parts[3], RM._glow(Color(1.0, 0.82, 0.45), 0.8), false)
 		RM._put(holder, parts[4], CP._vmat("plaster", 0.8), false)
+		var L = load("res://scripts/lanterns.gd")
+		L.put(holder, 0, parts[5], 0.5, 0.3, true, true)   # (a burning iron lantern hung from the first branch tip)
 
 
 # A cut stump: bark round the side, the top sawn flat with growth rings, an axe notch; a few chips. `h` tall.

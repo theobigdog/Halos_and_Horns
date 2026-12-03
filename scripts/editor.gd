@@ -3704,7 +3704,7 @@ func _build_ui() -> void:
 	_label(_style_row, "Style")
 	_style_pick = OptionButton.new()
 	_style_pick.focus_mode = Control.FOCUS_NONE
-	_style_pick.tooltip_text = "A rug's pattern and colors, or a vehicle's paint"
+	_style_pick.tooltip_text = "A rug's pattern and colors, a vehicle's paint, or a lantern's frame and glass"
 	_style_pick.item_selected.connect(func(i): set_value(selected, "style", i, "style"))
 	_style_row.add_child(_style_pick)
 	_fringe_check = CheckBox.new()

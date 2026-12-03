@@ -64,6 +64,28 @@ func triangles(n: Node, defaults: Array, label: String) -> int:
 	return total
 
 
+# What is wrong with one built lantern (empty = nothing): over `budget` triangles, no flame spot, no frame or
+# glass, or glass reaching outside its frame.
+func _lantern_faults(n: Node3D, label: String, budget: int, defaults: Array) -> Array:
+	var out := []
+	var tris := triangles(n, defaults, label)
+	if tris > budget:
+		out.append("%s: %d triangles" % [label, tris])
+	var spots := 0
+	for c in [n] + n.find_children("*", "Node3D", true, false):
+		if c.has_meta("flame_spots"):
+			spots += (c.get_meta("flame_spots") as Array).size()
+	if spots == 0:
+		out.append("%s: no flame spot" % label)
+	var frame: MeshInstance3D = n.find_child("LanternFrame", true, false)
+	var glass: MeshInstance3D = n.find_child("LanternGlass", true, false)
+	if frame == null or glass == null or frame.mesh == null or glass.mesh == null:
+		out.append("%s: no frame or glass" % label)
+	elif not frame.mesh.get_aabb().grow(0.001).encloses(glass.mesh.get_aabb()):
+		out.append("%s: glass outside its frame" % label)
+	return out
+
+
 # [length of open edges, bounding box, surface area] of a mesh, its corners welded: a seam torn open shows up as
 # more open edge, a puffed-up or collapsed face as a different box or area.
 func mesh_shape(mesh: ArrayMesh) -> Array:
@@ -310,6 +332,34 @@ func _run() -> void:
 	var grimy: MeshInstance3D = lantern.find_children("*", "MeshInstance3D", true, false)[0]
 	check(grimy.material_overlay != null, "models get a layer of grime on Medium graphics")
 	lantern.free()
+	# Lanterns (Ted, Dec 3: "yellow rectangles... an air gap"): lanterns.gd. Four frames x four colourways as the
+	# hanging lantern's and the posts' Style; the standing ones are a prop per frame. Each builds, stays in its
+	# budget, keeps its flame spot, has its glass inside its frame, and a Colour paints the frame, not the glass.
+	var D3L = load("res://scripts/lanterns.gd")
+	var d3_bad := []
+	var d3_defaults := []
+	for d3_id: String in D3L.STYLED:
+		if Models.styles(d3_id).size() != D3L.count():
+			d3_bad.append("%s: %d styles" % [d3_id, Models.styles(d3_id).size()])
+		for d3_s in D3L.count():
+			Models.set_style({"style": d3_s})
+			var d3_n: Node3D = Models.instance(d3_id)
+			Models.set_style({})
+			d3_bad.append_array(_lantern_faults(d3_n, "%s style %d" % [d3_id, d3_s], STRUCTURE_TRIANGLES, d3_defaults))
+			d3_n.free()
+	for d3_id: String in D3L.PROPS:
+		var d3_v := PropLib.make_visual(d3_id)
+		d3_bad.append_array(_lantern_faults(d3_v, d3_id, PROP_TRIANGLES, d3_defaults))
+		d3_v.free()
+	check(d3_bad.is_empty() and d3_defaults.is_empty(), "every lantern frame and colourway builds, in budget, with its flame and its glass inside the frame (%d styles, %d standing) %s"
+			% [D3L.count(), D3L.PROPS.size(), str(d3_bad + d3_defaults)])
+	var d3_red: Node3D = Models.instance("halloween/lantern_hanging")
+	Models.tint(d3_red, Color(0.8, 0.1, 0.1))
+	var d3_glass: MeshInstance3D = d3_red.find_child("LanternGlass", true, false)
+	var d3_frame: MeshInstance3D = d3_red.find_child("LanternFrame", true, false)
+	check(d3_glass != null and d3_frame != null and d3_glass.material_overlay == null and d3_frame.material_overlay != null,
+			"a coloured lantern paints its frame and leaves the glowing glass alone")
+	d3_red.free()
 	main._reset_round_props(7)
 	check(main.round_theme in main.ROUND_THEMES and main.round_theme == main.ROUND_THEMES[7 % main.ROUND_THEMES.size()], "each round picks its hunt music from the round seed (%s)" % main.round_theme)
 
