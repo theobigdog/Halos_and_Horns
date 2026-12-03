@@ -77,7 +77,12 @@ static var _mat: StandardMaterial3D
 
 # The handle for a knob that was in `knob` (mesh space, the door facing +z, its hinge side at -x: so on every one
 # of the eight buildings), `metres` per mesh unit.
-static func make(knob: AABB, metres: float) -> MeshInstance3D:
+#   `metres`: per mesh unit at the model's own size (the handle's height above the old knob grows with the
+#   building); `per`: per mesh unit along each axis as the piece stands, so a stretched building still gets a
+#   true-size, unstretched handle.
+static func make(knob: AABB, metres: float, per := Vector3.ZERO) -> MeshInstance3D:
+	if per == Vector3.ZERO:
+		per = Vector3.ONE * metres
 	if _mesh == null:
 		_mesh = _build()
 		_mat = StandardMaterial3D.new()
@@ -91,7 +96,7 @@ static func make(knob: AABB, metres: float) -> MeshInstance3D:
 	mi.set_meta("no_collide", true)
 	var c := knob.get_center()
 	mi.position = Vector3(c.x, c.y + RAISE / metres, knob.position.z)   # (on the door's face)
-	mi.scale = Vector3.ONE / metres
+	mi.scale = Vector3(1.0 / per.x, 1.0 / per.y, 1.0 / per.z)
 	return mi
 
 

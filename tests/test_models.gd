@@ -167,14 +167,53 @@ func _run() -> void:
 	var coin: Dictionary = PropLib.TYPES["dungeon/coin"]
 	check(coin["hp"] < gs["hp"] and coin["speed"] > gs["speed"] and coin["mass"] < gs["mass"],
 		"small model props are fragile and quick, bigger ones tanky (coin %d hp, gravestone %d hp)" % [coin["hp"], gs["hp"]])
-	# the town buildings' front doors: the knob cut out, a brass handle in its place (Ted, Dec 3)
-	var handles := []
+	# the town buildings' front doors (Ted, Dec 3): the old door and knob cut out, a hand-built door in every style,
+	# at true size on a stretched building too (Sara's F), and the shops' door cards and window lettering
+	var TF = Models.TownFronts
+	var doors := []
 	for b in ["A", "B", "C", "D", "E", "F", "G", "H"]:
-		var town: Node3D = Models.make_structure("city/building_%s_withoutBase" % b)
-		var hs := town.find_children("DoorHandle", "MeshInstance3D", true, false)
-		handles.append("%s:%d" % [b, hs.size()])
+		var bid := "city/building_%s_withoutBase" % b
+		var styles: Array = Models.styles(bid)
+		for si in styles.size():
+			for stretch in ([Vector3.ONE, Vector3(2.08, 1.28, 1.93)] if si == 0 else [Vector3.ONE]):
+				Models.set_style({"style": si})
+				var town: Node3D = Models.make_structure(bid, stretch)
+				Models.set_style({})
+				var fr := town.find_children("Fronts", "Node3D", true, false)
+				var parts := 0
+				var tall := 0.0
+				for f: Node3D in fr:
+					for m in f.find_children("Door_*", "MeshInstance3D", true, false):
+						parts += 1
+						var mi: MeshInstance3D = m
+						tall = maxf(tall, (mi.global_transform * mi.get_aabb()).size.y)
+				if fr.size() != 1 or parts < 2 or tall < 1.7 * stretch.y or tall > 2.6 * stretch.y:   # (a stretched doorway is taller)
+					doors.append("%s %s x%s: %d fronts, %d parts, %.2f m" % [b, styles[si], stretch, fr.size(), parts, tall])
+				town.free()
+	check(doors.is_empty(), "every town building has one hand-built front door in every style, true size when stretched (%s)" % ", ".join(doors))
+	check(TF.styles("city/building_A_withoutBase")[0] == "Glass shop door" and TF.styles("city/building_B_withoutBase")[0] == "Panelled door"
+		and TF.styles("city/building_A").is_empty(), "shops default to glass doors, houses to panelled; only the town set has door styles")
+	var signs := []
+	for b in TF.SHOPS:
+		var bid := "city/building_%s_withoutBase" % b
+		var town: Node3D = Models.make_structure(bid)
+		var got := town.find_children("Lettering*", "MeshInstance3D", true, false).size()
 		town.free()
-	check(handles.all(func(h): return h.ends_with(":1")), "every town building's front door has one real handle (%s)" % ", ".join(handles))
+		Models.set_style({"sign": "", "hours": 0})
+		var bare: Node3D = Models.make_structure(bid)
+		Models.set_style({})
+		var none := bare.find_children("Lettering*", "MeshInstance3D", true, false).size()
+		var card := bare.find_children("Door_card", "MeshInstance3D", true, false).size()
+		bare.free()
+		if got != TF.SIGN_SPOTS[b].size() or none != 0 or card != 0:
+			signs.append("%s: %d lettering, %d with no words, %d cards with no card" % [b, got, none, card])
+	check(signs.is_empty(), "the shops letter their windows by default and leave them bare when asked (%s)" % ", ".join(signs))
+	var cleaned: Dictionary = MapData.clean({"pieces": [{"type": "model", "model": "city/building_E_withoutBase", "pos": [0, 0, 0],
+		"hours": 99, "sign": "Big Bargain Barn Outlet Store {x}", "letters": 2}, {"type": "model", "model": "city/building_B_withoutBase",
+		"pos": [0, 0, 0], "sign": "nope"}]})["pieces"]
+	check(cleaned[0].get("hours") == TF.HOURS.size() - 1 and str(cleaned[0].get("sign")).length() <= TF.SIGN_MAX
+		and not "{" in str(cleaned[0].get("sign")) and cleaned[0].get("letters") == 2 and not cleaned[1].has("sign"),
+		"a map's shop card, words and lettering are cleaned (and a house can't have them)")
 	var sn: Array = PropLib.scatter_names()
 	var groups: Array = PropLib.scatter_groups().map(func(g): return g[0])
 	check(sn.size() > 200 and sn.has("barrel") and sn.has("halloween/coffin") and sn.has("weapon_lance") and groups.size() >= 8,

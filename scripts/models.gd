@@ -223,7 +223,7 @@ static var _marked := {}
 static var _knobs := {}   # the same key -> the door knobs cut out of that mesh (AABBs, mesh space)
 
 
-static func _mark_windows(id: String, holder: Node3D) -> void:
+static func _mark_windows(id: String, holder: Node3D, extra_scale := Vector3.ONE) -> void:
 	if not id.begins_with("city/building"):
 		return
 	if not _cores.has(id + "@" + str(Vector3.ONE)):
@@ -239,16 +239,21 @@ static func _mark_windows(id: String, holder: Node3D) -> void:
 		var mi: MeshInstance3D = c
 		if not mi.mesh is ArrayMesh:
 			continue
-		var key := "%s:%s" % [id, mi.name]
+		# (keyed by the piece's size as well: Sara's stretched building F, 2.08 x 1.28 x 1.93, was marked and its
+		# knob judged at the size of whichever F was built first, and the knob measured stretched was too big to
+		# count as one: no handle on any F that session, Ted's "you missed a spot", Dec 3)
+		var key := "%s:%s@%s" % [id, mi.name, extra_scale]
 		var xf := holder.global_transform.affine_inverse() * mi.global_transform if mi.is_inside_tree() else _to_holder(mi, holder)
+		var per := xf.basis.get_scale()   # metres per mesh unit along each axis, as this piece stands
+		var base := per.x / maxf(extra_scale.x, 0.001)   # ... and at the model's own size
 		if not _marked.has(key):
 			var knobs := []
-			_marked[key] = _marked_mesh(mi.mesh, xf, core, knobs)
+			_marked[key] = _marked_mesh(mi.mesh, xf, core, knobs, base)
 			_knobs[key] = knobs
 		mi.mesh = _marked[key]
-		# (Ted, Dec 3: the front door's knob "doesn't look right": _marked_mesh cut it out; a brass handle instead)
-		for k: AABB in _knobs.get(key, []):
-			mi.add_child(DoorHandle.make(k, xf.basis.get_scale().x))
+		# (Ted, Dec 3: the doors, handles and blank shop signs: _marked_mesh cut the old door out; town_fronts.gd)
+		for k: Dictionary in _knobs.get(key, []):
+			mi.add_child(TownFronts.dress(id, k, per))
 
 
 static func _to_holder(n: Node, holder: Node) -> Transform3D:
@@ -260,7 +265,7 @@ static func _to_holder(n: Node, holder: Node) -> Transform3D:
 	return xf
 
 
-static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB, knobs := []) -> ArrayMesh:
+static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB, knobs := [], base := -1.0) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for si in src.get_surface_count():
 		var arrays := src.surface_get_arrays(si)
@@ -271,6 +276,9 @@ static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB, knobs := [
 		mark.fill(0)
 		var tris: int = (idx.size() if idx != null else verts.size()) / 3
 		var uvs = arrays[Mesh.ARRAY_TEX_UV]
+		var walls := {}       # the wall paint colours found (quantised), for the reveals below
+		var reveals := []     # [ia, ib, ic, uv] upright faces of one flat colour that weren't taken for wall
+		var img := _atlas_image(src.surface_get_material(si))
 		for t in tris:
 			var ia: int = idx[t * 3] if idx != null else t * 3
 			var ib: int = idx[t * 3 + 1] if idx != null else t * 3 + 1
@@ -298,7 +306,12 @@ static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB, knobs := [
 				if absf(nrm.y) < 0.3 and one and run < tall * 0.45:
 					for v in [ia, ib, ic]:
 						mark[v * 4 + 1] = 255
+					if img != null:
+						walls[_paint_key(img, (ua + ub + uc) / 3.0)] = true
+						walls[_cell_key((ua + ub + uc) / 3.0)] = true
 					continue   # (a wall is never a window: the test below, which reads facing backwards, took end walls for glass)
+				elif absf(nrm.y) < 0.3 and across < 0.006 and img != null:
+					reveals.append([ia, ib, ic, (ua + ub + uc) / 3.0])
 				elif absf(nrm.y) > 0.25 and absf(nrm.y) < 0.93 and (b - a).cross(cc - a).length() > 0.12:
 					for v in [ia, ib, ic]:
 						mark[v * 4 + 2] = 255
@@ -312,12 +325,50 @@ static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB, knobs := [
 				for v in [ia, ib, ic]:
 					if mark[v * 4 + 1] == 0:
 						mark[v * 4] = 255
+		# The reveals: the inside faces of door and window openings (Ted, Dec 3: "zero brick texture - just rectangles
+		# that match the general building color"). They're painted the wall's colour but from another column of
+		# the atlas cell, so the test above passed them by. An upright face of one flat colour that matches a wall
+		# paint of this building is brick too (doors, frames and signs spread their UVs or are other colours).
+		for r in reveals:
+			if (walls.has(_paint_key(img, r[3])) or walls.has(_cell_key(r[3]))) and mark[r[0] * 4] == 0:
+				for v in [r[0], r[1], r[2]]:
+					mark[v * 4 + 1] = 255
 		arrays[Mesh.ARRAY_CUSTOM0] = mark
-		DoorHandle.cut(arrays, xf.basis.get_scale().x, knobs)
+		TownFronts.cut(arrays, base if base > 0.0 else xf.basis.get_scale().x, knobs)
 		var fmt := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, fmt)
 		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(si))
 	return out
+
+
+static var _atlas_images := {}
+
+
+# The town atlas as an Image (decompressed, cached), or null if the material has no texture to read.
+static func _atlas_image(m: Material) -> Image:
+	if not m is BaseMaterial3D or (m as BaseMaterial3D).albedo_texture == null:
+		return null
+	var tex: Texture2D = (m as BaseMaterial3D).albedo_texture
+	if not _atlas_images.has(tex.resource_path):
+		var im := tex.get_image()
+		if im != null:
+			im = im.duplicate()
+			if im.is_compressed():
+				im.decompress()
+		_atlas_images[tex.resource_path] = im
+	return _atlas_images[tex.resource_path]
+
+
+# Which of the atlas's 8 x 4 colour cells a UV is in (as a key that can't be taken for a colour's).
+static func _cell_key(uv: Vector2) -> int:
+	return -1 - (int(fposmod(uv.x, 1.0) * 8.0) + 8 * int(fposmod(uv.y, 1.0) * 4.0))
+
+
+# A paint colour at a UV, quantised so the same paint matches (5 bits a channel).
+static func _paint_key(img: Image, uv: Vector2) -> int:
+	var c := img.get_pixel(clampi(int(fposmod(uv.x, 1.0) * img.get_width()), 0, img.get_width() - 1),
+			clampi(int(fposmod(uv.y, 1.0) * img.get_height()), 0, img.get_height() - 1))
+	return (int(c.r * 31.0 + 0.5) << 10) | (int(c.g * 31.0 + 0.5) << 5) | int(c.b * 31.0 + 0.5)
 
 
 # Christmas lights when it snows (Wife's notes, Nov 21): a spiral of coloured bulbs and a gold star on
@@ -417,6 +468,8 @@ static func _add_grime(node: Node, look := 0, still := true) -> void:
 		return   # (Low graphics: no grime; a chosen look still shows)
 	for c in node.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = c
+		if mi.get_meta("no_grime", false):
+			continue   # (glass, brass and lettering on town fronts: dirt blotches turned the shop glass brown)
 		mi.material_overlay = grime_for(look, Color.WHITE, mi.get_meta("own_cracks", false), still)
 		mi.set_meta("grime", [look, still])
 
@@ -595,7 +648,7 @@ static func instance(id: String, extra_scale := Vector3.ONE, look := 0) -> Node3
 	# (the low-poly KayKit models get the triangles to be properly round: model_smooth.gd; not on Low)
 	if smooth_on and not Refined.has(id) and not is_building_block(id):
 		ModelSmooth.apply(holder, extra_scale, ModelSmooth.TOLERANCE if e.get("kind", "") == "prop" else ModelSmooth.STRUCTURE_MIN_BOW)
-	_mark_windows(id, holder)
+	_mark_windows(id, holder, extra_scale)
 	if festive:
 		_add_festive(id, holder, extra_scale)
 	_add_glow(id, holder)
@@ -772,7 +825,7 @@ const Refined = preload("res://scripts/refined_models.gd")
 const NatureLook = preload("res://scripts/nature_look.gd")
 const StructureLook = preload("res://scripts/structure_look.gd")
 const ModelSmooth = preload("res://scripts/model_smooth.gd")
-const DoorHandle = preload("res://scripts/door_handle.gd")
+const TownFronts = preload("res://scripts/town_fronts.gd")
 static var _lamp_cache := {}
 static var _images := {}
 
@@ -1211,6 +1264,8 @@ static var _recolor_vc: Shader
 
 # A piece's preset styles (a rug's patterns, a vehicle's paints), by name; none for everything else.
 static func styles(id: String) -> Array:
+	if TownFronts.is_town(id):
+		return TownFronts.styles(id)   # (the town buildings' front doors)
 	return Refined.styles(id)
 
 
@@ -1219,6 +1274,7 @@ static func styles(id: String) -> Array:
 static func set_style(p: Dictionary) -> void:
 	Refined.style = int(p.get("style", 0))
 	Refined.fringe = p.get("fringe", true) != false
+	TownFronts.piece = p   # (a town building's door style, a shop's card and lettering)
 
 
 static func is_rug(id: String) -> bool:

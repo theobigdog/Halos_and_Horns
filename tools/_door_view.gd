@@ -36,15 +36,23 @@ func _go() -> void:
 	vp.add_child(cam)
 	var k := 0
 	for id in str(args.get("ids", "city/building_A")).split(","):
+		Models.set_style({"style": int(args.get("style", "0")), "hours": int(args.get("hours", "1")), "letters": int(args.get("letters", "0"))})
 		var n: Node3D = Models.make_structure(id) if Models.is_structure(id) else Models.instance(id)
+		Models.set_style({})
 		vp.add_child(n)
 		await process_frame
 		var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
-		for v in views:
+		var these := views
+		if args.has("front"):   # (--front=2.5: straight at the door handle from that far, the whole doorway in view)
+			var hs := n.find_children("Fronts", "Node3D", true, false)
+			if not hs.is_empty():
+				var hp: Vector3 = (hs[0].get_child(0) as Node3D).position
+				these = [[Vector3(hp.x, hp.y + float(args.get("up", "0.22")), hp.z), Vector3(0, 0, 1)]]
+		for v in these:
 			var at: Vector3 = mi.global_transform * v[0]
 			var out: Vector3 = (mi.global_transform.basis * v[1]).normalized()
-			for far in [1.2, 3.5]:
-				cam.position = at + out * far + Vector3.UP * 0.25 * far / 1.2 + out.cross(Vector3.UP) * 0.3 * far
+			for far in ([float(args["front"])] if args.has("front") else [1.2, 3.5]):
+				cam.position = at + out * far + Vector3.UP * 0.25 * far / 1.2 + out.cross(Vector3.UP) * (0.08 if args.has("front") else 0.3) * far
 				cam.look_at(at)
 				for f in 6:
 					await process_frame

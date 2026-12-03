@@ -235,13 +235,35 @@ shader_type spatial;
 render_mode unshaded;
 uniform vec4 col : source_color = vec4(1.0, 0.0, 0.0, 1.0);
 uniform float half_cycle = 0.0;   // 0: red's turn first, 1: blue's
+varying vec3 lp;
+void vertex() {
+	lp = VERTEX;   // (the vehicle's own space: the LED rows and lens ribs are measured in metres from it)
+}
+// A row of LED reflector cups behind a clear ribbed lens (Ted, Dec 3: "a little more texture and detail").
+// Each cup is a silvered dish with an LED in its middle; the two blinks of each flash light alternate cups
+// (a wig-wag), the LED core goes white-hot and its colour blooms out over the cup.
 void fragment() {
 	float t = fract(TIME * 1.6 + half_cycle * 0.5);          // one cycle: red's half, then blue's
 	float mine = step(t, 0.5);
 	float k = fract(t * 2.0);                                // where we are in our half
-	float blink = step(k, 0.22) + step(0.32, k) * step(k, 0.54);
-	float on = mine * clamp(blink, 0.0, 1.0);
-	ALBEDO = col.rgb * mix(0.25, 3.5, on);
+	float b1 = step(k, 0.22);
+	float b2 = step(0.32, k) * step(k, 0.54);
+	// cups along the bar (x) and up the lens (y); round beacons wrap them round by angle
+	vec2 cell = vec2(lp.x / 0.058, lp.y / 0.05 + 0.5 * mod(floor(lp.x / 0.058), 2.0));
+	vec2 f = fract(cell) - 0.5;
+	float odd = mod(floor(cell.x), 2.0);
+	float r = length(f * vec2(1.0, 1.15));
+	float cup = smoothstep(0.47, 0.36, r);                   // the silvered dish
+	float led = smoothstep(0.16, 0.05, r);                   // its LED
+	float lit = mine * clamp(mix(b1, b2, odd) + 0.35 * max(b1, b2), 0.0, 1.0);
+	// the lens: fine horizontal ribs and a glossy edge
+	float rib = 0.86 + 0.14 * sin(lp.y * 520.0);
+	float edge = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
+	vec3 off_col = col.rgb * (0.16 + 0.1 * cup) + vec3(0.06) * cup * (1.0 - r * 1.6) + vec3(0.02) * led;
+	vec3 on_col = col.rgb * (1.2 + 2.6 * cup) + mix(col.rgb, vec3(1.0), 0.75) * led * 5.0;
+	vec3 c = mix(off_col, on_col, lit) * rib;
+	c += vec3(0.35) * edge * (1.0 - lit * 0.6);
+	ALBEDO = c;
 }
 """
 
