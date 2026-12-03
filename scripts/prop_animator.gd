@@ -474,13 +474,25 @@ func _build_light(isl: Array) -> void:
 	if not marked:
 		for a in e.get("at", []):
 			spots.append([a, float(e.get("flame", 1.0))])
+	# (a model with flames of its own, meshes marked "own_flame" (the lanterns: lanterns.gd), shows and hides
+	# those instead of getting flame cards; and parts marked "lit_mat" / "unlit_mat" (a lantern's glass and
+	# candle) swap material as it's lit and put out)
 	var flames := []
+	var swaps := []
+	for n in holder.find_children("*", "MeshInstance3D", true, false):
+		if n.has_meta("own_flame"):
+			flames.append(n)
+		if n.has_meta("lit_mat"):
+			swaps.append(n)
+	_p["swaps"] = swaps
+	var own := not flames.is_empty()
 	var sum := Vector3.ZERO
 	for s in spots:
-		var f := Look.flame(s[1], float(flames.size()) * 1.7 + float(hash(id) % 100))
-		f.position = s[0]
-		add_child(f)
-		flames.append(f)
+		if not own:
+			var f := Look.flame(s[1], float(flames.size()) * 1.7 + float(hash(id) % 100))
+			f.position = s[0]
+			add_child(f)
+			flames.append(f)
 		sum += s[0]
 	for n in _p["natives"]:
 		sum += (n as Node3D).position + (n.get_meta("box") as AABB).get_center()
@@ -535,6 +547,8 @@ func _set_lit(on: bool) -> void:
 		n.visible = on
 	for f in _p.get("flames", []):
 		f.visible = on
+	for sw in _p.get("swaps", []):
+		(sw as GeometryInstance3D).material_override = sw.get_meta("lit_mat" if on else "unlit_mat")
 	for l in _p.get("lights", []):
 		if l != null:
 			l.visible = on

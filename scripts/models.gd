@@ -417,6 +417,8 @@ static func _add_grime(node: Node, look := 0, still := true) -> void:
 		return   # (Low graphics: no grime; a chosen look still shows)
 	for c in node.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = c
+		if mi.has_meta("no_grime"):
+			continue   # (a lantern's glass, candle and flame: grime multiplied over a glow turns it to mud)
 		mi.material_overlay = grime_for(look, Color.WHITE, mi.get_meta("own_cracks", false), still)
 		mi.set_meta("grime", [look, still])
 
@@ -1026,6 +1028,8 @@ const LIT := {"torch_lit": Color(1.0, 0.6, 0.25), "candle_lit": Color(1.0, 0.75,
 
 static func _add_glow(id: String, holder: Node3D) -> void:
 	var name := id.get_slice("/", 1).trim_suffix("_flicker")
+	if name.begins_with("lantern_standing_"):
+		name = "lantern_standing"   # (the standing lantern in its other frames: lanterns.gd)
 	var bad_bulb: bool = entry(id).get("extra", "") == "flicker"   # (a street light that flickers: Ted's wife, Nov 27)
 	if not LIT.has(name):
 		return
@@ -1037,6 +1041,16 @@ static func _add_glow(id: String, holder: Node3D) -> void:
 	# street lights and lantern posts have a daylight sensor (on at dusk); candles and torches are just lit
 	var lamp := Lamp.new()
 	lamp.position.y = s.y * 0.8
+	var built: Node3D = holder.get_child(0) if holder.get_child_count() > 0 else null
+	if built != null and built.has_meta("light_color"):
+		# a rebuilt lantern (lanterns.gd): the light is its flame's, coloured by its glass, and it sits at the
+		# flame; no glint of it on the glass and no haze round it (as main.make_lamp: Ted's "orbs", Nov 29)
+		l.light_color = built.get_meta("light_color")
+		l.light_specular = 0.0
+		l.light_volumetric_fog_energy = 0.0
+		var spots: Array = built.get_meta("flame_spots", [])
+		if not spots.is_empty():
+			lamp.position = built.transform * (spots[0] as Vector3)
 	lamp.setup(l, name in ["streetlight", "post_lantern", "post_lantern_base", "lantern_standing"], 2.5 if bad_bulb else 0.0)
 	holder.add_child(lamp)
 
@@ -1209,7 +1223,7 @@ static var _recolor_shader: Shader
 static var _recolor_vc: Shader
 
 
-# A piece's preset styles (a rug's patterns, a vehicle's paints), by name; none for everything else.
+# A piece's preset styles (a rug's patterns, a vehicle's paints, a lantern's frames and glass), by name; none for everything else.
 static func styles(id: String) -> Array:
 	return Refined.styles(id)
 

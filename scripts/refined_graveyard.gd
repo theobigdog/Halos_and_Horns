@@ -7,6 +7,7 @@ extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
+const Lanterns = preload("res://scripts/lanterns.gd")
 
 # Sara, Nov 28: "The refinement you did to the graveyard props made each piece look way worse and rudimentary."
 # Set side by side with the KayKit models they replaced (tools/contact_sheet.gd --kaykit), she was right: the
@@ -14,10 +15,13 @@ const RM = preload("res://scripts/refined_models.gd")
 # jack-o'-lantern's face sat off the pumpkin; the KayKit ones are crisp carved stone with bold skulls. So the
 # graves, stones, crypt, pillars, fences, arches, shrines, plaques, coffins, candles, bones, skulls, pumpkins and
 # benches are the KayKit models again (rounded by model_smooth.gd and finished by structure_look.gd like every other
-# KayKit piece). What stays hand-built: the lanterns and the lantern posts (rebuilt to her pictures) and the dirt
+# KayKit piece). What stays hand-built: the lanterns and the lantern posts (rebuilt to her pictures; the lanterns
+# themselves are lanterns.gd since Dec 3, in four frames and four colourways) and the dirt
 # ground pieces (the paths went back too: "change Paths A-D to look the way you had them originally"). The shelved builders are still below, listed in SHELVED, should any be redone properly.
 const BUILDERS := {
 	"halloween/lantern_standing": "_lantern_prop", "halloween/lantern_hanging": "_lantern_prop",
+	"halloween/lantern_standing_victorian": "_lantern_prop", "halloween/lantern_standing_gothic": "_lantern_prop",
+	"halloween/lantern_standing_carriage": "_lantern_prop",
 	"halloween/floor_dirt": "_dirt", "halloween/floor_dirt_small": "_dirt", "halloween/floor_dirt_grave": "_dirt",
 	
 	"halloween/post": "_post", "halloween/post_lantern": "_post", "halloween/post_lantern_base": "_post",
@@ -159,8 +163,8 @@ static func _candle(st: SurfaceTool, c: Vector3, r: float, h: float, col: Color,
 	return c + Vector3(0, h + 0.04, 0)
 
 
-# An iron lantern (s: its overall size) standing at c: a stepped base, four corner posts, glass panes, a pyramid roof
-# with a ring on top. Returns where its flame goes. Glass in `glass`.
+# The old iron lantern (s: its overall size) standing at c. Only the shelved decorated bench still uses it: every
+# lantern in the game is lanterns.gd now (Dec 3: its "glass" was a flat glowing card with a gap under it).
 static func _lantern(st: SurfaceTool, glass: SurfaceTool, c: Vector3, s: float) -> Vector3:
 	var w := 0.36 * s
 	var h := 0.42 * s
@@ -433,21 +437,20 @@ static func _marker(root: Node3D, id: String) -> void:
 	RM._put(root, parts[2], CP._vmat("stone", 1.0), false)
 
 
+# The standing lanterns (props, one for each frame: Lanterns.PROPS) and the hanging one (a structure, in any style:
+# a ring to hang it by and a chain down to its bail). Both fill their catalog box exactly.
 static func _lantern_prop(root: Node3D, id: String) -> void:
-	var hanging := id.ends_with("hanging")
-	var parts := _cached(id, func() -> Array:
-		var st := CP._begin()
-		var glass := CP._begin()
-		var at := Vector3(0, 0.0, 0) if not hanging else Vector3(0, 0.38, 0)
-		var f := _lantern(st, glass, at, 1.3)
-		if hanging:   # a hook and a short chain above it
-			for k in 5:
-				CP._ring(st, at + Vector3(0, 0.62 + k * 0.08, 0), 0.025, 0.007, IRON, 8, 4)
-			CP._tube(st, [at + Vector3(0, 1.0, 0), at + Vector3(0, 1.06, 0)], [0.015, 0.015], IRON, 5)
-		return [CP._end(st, false), CP._end(glass, false), [f]])
-	RM._put(root, parts[0], _mat_iron())
-	RM._put(root, parts[1], RM._glow(Color(1.0, 0.82, 0.45), 0.7), false)
-	_flames(root, parts[2])
+	var size := Vector3(0.48, 0.694, 0.48)
+	if id.ends_with("hanging"):
+		var style := clampi(RM.style, 0, Lanterns.count() - 1)
+		var top := 1.056
+		var body := Lanterns.size_at(style, 0.7, 0.46)
+		var lit := Lanterns.put(root, style, Vector3.ZERO, 0.7, 0.46, false, true)
+		Lanterns.chain(root, style, Vector3(0, body.y, 0), Vector3(0, top, 0))
+		_flames(root, [lit])
+		return
+	var spot := Lanterns.put(root, int(Lanterns.PROPS.get(id, 0)), Vector3.ZERO, size.y, size.x, false, false)
+	_flames(root, [spot])
 
 
 # Pumpkins: deep ribs, a slightly squashed shape, a curly stem; jack-o'-lanterns get a carved, glowing face.
@@ -788,6 +791,9 @@ static func _plaque(root: Node3D, id: String) -> void:
 		_flames(root, parts[2])
 
 
+const POST_ROPE := 0.2   # (how far under the arm a post's lantern hangs: the top of its bail)
+
+
 # A rough timber post with a bracket arm reaching out (to -z, like the KayKit one), a brace under the arm; lantern:
 # a lantern hangs from the arm; skull: a skull hangs from it on a rope.
 static func _post(root: Node3D, id: String) -> void:
@@ -833,8 +839,9 @@ static func _post(root: Node3D, id: String) -> void:
 			var hang := Vector3(0, arm_y, -0.68)
 			for k in 3:   # the lashing
 				CP._box(st, hang + Vector3(0, 0, (k - 1) * 0.024), Vector3(0.134, 0.134, 0.02), Color(0.78, 0.66, 0.44).darkened(0.08 * k))
-			CP._tube(st, [hang + Vector3(0, -0.06, 0), hang + Vector3(0, -0.3, 0)], [0.011, 0.011], Color(0.72, 0.6, 0.4), 5)
-			spots.append(_lantern(iron, glass, hang + Vector3(0, -0.92, 0), 1.0))
+			# a rope down from it, knotted round the lantern's bail (the lantern is Lanterns.put below: any style)
+			CP._tube(st, [hang + Vector3(0, -0.06, 0), hang + Vector3(0, -POST_ROPE + 0.012, 0)], [0.011, 0.011], Color(0.72, 0.6, 0.4), 6)
+			CP._lathe(st, [[0.0, -0.02], [0.014, -0.016], [0.017, 0.0], [0.014, 0.016], [0.0, 0.02]], 8, func(_i, _a): return Color(0.68, 0.56, 0.37), hang + Vector3(0, -POST_ROPE + 0.024, 0))
 			return [CP._end(st, false), CP._end(iron, false), CP._end(glass, false), CP._end(dark, false), spots, CP._end(stone, false)]
 		var x := 0.0
 		CP._box(st, Vector3(x, 1.2, 0.0), Vector3(0.16, 2.4, 0.16), TIMBER)
@@ -855,6 +862,11 @@ static func _post(root: Node3D, id: String) -> void:
 	RM._put(root, parts[3], _mat_soft(), false)
 	if (parts[5] as Mesh).get_surface_count() > 0:
 		RM._put(root, parts[5], _mat_stone())
+	if "lantern" in id:
+		var foot := 0.56 if id.ends_with("_base") else 0.0
+		var hang := Vector3(0, foot + 2.2, -0.68)
+		var spot := Lanterns.put(root, clampi(RM.style, 0, Lanterns.count() - 1), hang + Vector3(0, -POST_ROPE, 0), 0.72, 0.42, true, true)
+		_flames(root, [spot])
 
 
 # The graveyard arch (and arch with a gate): the same stonework and ironwork as Creative's Arched Gate, which was

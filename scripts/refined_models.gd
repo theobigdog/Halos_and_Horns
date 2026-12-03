@@ -130,11 +130,13 @@ const BUILDERS := {
 
 
 # Preset styles (Sara, Nov 28: tinting a rug or a car coloured every part of it the same). A rug has a list of
-# patterns and a vehicle a list of paints; Creative's Style picks one ("style" on the map piece, 0 = as it
+# patterns, a vehicle a list of paints and a hanging lantern or lantern post a frame and colourway (Ted, Dec 3); Creative's Style picks one ("style" on the map piece, 0 = as it
 # comes), and a rug's fringe can be left off ("fringe": false). Whoever builds the piece sets these two first
 # (Models.set_style) and clears them after; the builders read them and keep a mesh per style.
 static var style := 0
 static var fringe := true
+# (lanterns.gd STYLED: kept here too, so this file needn't load the lanterns, which load the Den's kit, at start)
+const LANTERN_STYLED := ["halloween/lantern_hanging", "halloween/post_lantern", "halloween/post_lantern_base"]
 
 
 static func styles(id: String) -> Array:
@@ -142,6 +144,8 @@ static func styles(id: String) -> Array:
 		return _script_for(id).paint_names()
 	if id.begins_with("furniture/rug_") and has(id):
 		return _furniture().rug_style_names()
+	if id in LANTERN_STYLED and has(id):
+		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
 	return []
 
 

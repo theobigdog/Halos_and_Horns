@@ -121,6 +121,13 @@ def main():
             extra = dict(e)
             extra.update({"id": "halloween/post_lantern_base", "label": "Post lantern (stone base)", "size": [0.5, 2.95, 1.2], "extra": "built"})
             out.append(extra)
+        # the standing lantern in its other frames (lanterns.gd; Ted, Dec 3: "different options for color and frame
+        # style"). Put into catalog.json by hand too, next to lantern_standing.
+        if e["id"] == "halloween/lantern_standing":
+            for frame in ["Victorian", "Gothic", "Carriage"]:
+                extra = dict(e)
+                extra.update({"id": "halloween/lantern_standing_" + frame.lower(), "label": "Lantern standing (%s)" % frame, "extra": "built"})
+                out.append(extra)
         # a street light with a bad bulb that flickers (Ted's wife, Nov 27)
         if e["id"] == "city/streetlight":
             extra = dict(e)
