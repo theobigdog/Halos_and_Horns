@@ -52,6 +52,7 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"packets": buf = _packets(rng)
 			"screech": buf = _roar(rng, true)
 			"croon": buf = _roar(rng, false)
+			"poke": buf = _poke(rng)
 			_: buf = PackedFloat32Array([0.0])
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
 		_lock.lock()
@@ -71,7 +72,7 @@ static func warm_up() -> void:
 static func _make_all() -> void:
 	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch", "tinkle",
 			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
-			"mixer", "grate", "splat", "royal", "packets", "screech", "croon"]:
+			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke"]:
 		get_sound(s)
 
 
@@ -522,3 +523,24 @@ static func _wav(buf: PackedFloat32Array, peak_to: float, looped := false) -> Au
 		wav.loop_begin = 0
 		wav.loop_end = n
 	return wav
+
+
+# The Pokey Cactus: a quick "thwip" as the spine leaves, then a springy cartoon "boi-oi-oing" that rises at the
+# end, like a smirk.
+static func _poke(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.62)
+	var ph := 0.0
+	var ph2 := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		# the thwip: a fast falling chirp
+		ph += TAU * (2400.0 - 1900.0 * minf(t / 0.06, 1.0)) / RATE
+		var thwip := sin(ph) * exp(-t * 45.0) * minf(t / 0.002, 1.0) * 0.7
+		# the boing: a sprung note wobbling fast, the wobble dying away, the pitch sliding up at the end
+		var bt := maxf(t - 0.05, 0.0)
+		var hz := 260.0 + 90.0 * smoothstep(0.25, 0.55, bt) + 70.0 * sin(TAU * 17.0 * bt) * exp(-bt * 4.0)
+		ph2 += TAU * hz / RATE
+		var boing := (sin(ph2) + 0.3 * sin(ph2 * 2.0) + 0.12 * sin(ph2 * 3.0)) * minf(bt / 0.01, 1.0) * exp(-bt * 5.5) * (1.0 if t > 0.05 else 0.0)
+		b[i] = thwip + boing * 0.55
+	_tick(b, 0.0, 3200.0, 0.8, 120.0, rng)
+	return b

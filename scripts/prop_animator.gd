@@ -87,6 +87,7 @@ func press(n: int) -> void:
 		"royal": _royal()
 		"storm": _storm()
 		"roar": _roar()
+		"poke": _poke()
 
 
 func _process(delta: float) -> void:
@@ -140,7 +141,7 @@ func _build() -> void:
 			_p["pivot"] = _pivot_for([door], Models._to_holder(door, holder).origin)
 		"bite": _build_bite(isl)
 		"mixer", "grate", "frost": _build_bakery()
-		"royal", "storm", "roar": _build_keepsake()
+		"royal", "storm", "roar", "poke": _build_keepsake()
 		"hop":
 			var picks := []
 			for d in isl:
@@ -311,7 +312,7 @@ func _hand_built() -> Array:
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
 			return []   # (the rebuilt kitchen and dungeon sets are cut into islands like the KayKit ones)
 		return [id]   # (rebuilt in code: its flames are marked, refined_models.gd)
-	return ["stand_mixer", "cheese_grater", "cakie", "honey_pot", "server_rack", "pteranodon_jessique", "pteranodon_father_sky", "medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
+	return ["stand_mixer", "cheese_grater", "cakie", "honey_pot", "server_rack", "pteranodon_jessique", "pteranodon_father_sky", "pokey_cactus", "medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
 			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]
 
 
@@ -1730,7 +1731,7 @@ func _build_keepsake() -> void:
 		if is_ancestor_of(c):
 			continue
 		var n := String(c.name)
-		for pre in ["QueenWing", "Queen", "Lid", "Well", "Lights", "Beacon", "Head", "Jaw", "WingL", "WingR"]:
+		for pre in ["QueenWing", "Queen", "Lid", "Well", "Lights", "Beacon", "Head", "Jaw", "WingL", "WingR", "Poke", "Dart"]:
 			if n.begins_with(pre):
 				if not groups.has(pre):
 					groups[pre] = []
@@ -1917,3 +1918,47 @@ func _roar_pose(f: float) -> void:
 		for g: Array in _group(side):
 			var b: Transform3D = g[1]
 			(g[0] as Node3D).transform = Transform3D(Basis(Vector3.BACK, sx * spread) * Basis(Vector3.UP, -sx * spread * 0.5), b.origin)
+
+
+# The Pokey Cactus: the right arm swings round to the front and jabs, a spine flies off its tip out the front
+# (straight ahead, never at anyone: aiming would tell an angel which props are players), and a new one grows back.
+func _poke() -> void:
+	_sound("poke", -7.0, Vector3(0.2, 1.0, 0.2))
+	var t := _tween("poke")
+	t.tween_method(_poke_pose, 0.0, 1.0, 1.1)
+
+
+func _poke_basis(jab: float) -> Basis:
+	return Basis(Vector3.UP, 0.25 * jab) * Basis(Vector3.RIGHT, 1.3 * jab)   # (tipped forward, a little out)
+
+
+func _poke_pose(f: float) -> void:
+	var arm := _group("Poke")
+	if arm.is_empty():
+		return
+	var pivot: Vector3 = (arm[0][1] as Transform3D).origin
+	var jab := smoothstep(0.0, 0.16, f) * (1.0 - smoothstep(0.5, 0.85, f))
+	var b := _poke_basis(jab)
+	for g: Array in arm:
+		(g[0] as Node3D).transform = Transform3D(b, pivot)
+	for g: Array in _group("Dart"):
+		var nd: Node3D = g[0]
+		var rest: Transform3D = g[1]
+		var held := pivot + b * (rest.origin - pivot)   # (where the arm's tip is now)
+		if f < 0.17:
+			nd.visible = true
+			nd.transform = Transform3D(b, held)
+		elif f < 0.62:
+			var d := (f - 0.17) / 0.45
+			var dir := _poke_basis(1.0) * Vector3.UP
+			var from := pivot + _poke_basis(1.0) * (rest.origin - pivot)
+			var up := dir
+			var side := up.cross(Vector3.UP).normalized()
+			nd.visible = true
+			nd.transform = Transform3D(Basis(side, up, side.cross(up)), from + dir * 4.5 * d - Vector3(0, 0.35 * d * d, 0))
+		elif f < 0.8:
+			nd.visible = false
+		else:
+			nd.visible = true   # (a new spine grows on the tip)
+			var g2 := smoothstep(0.8, 1.0, f)
+			nd.transform = Transform3D(Basis.from_scale(Vector3(1.0, maxf(g2, 0.01), 1.0)), rest.origin)

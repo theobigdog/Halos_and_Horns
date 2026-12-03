@@ -35,6 +35,7 @@ const WORDS := [
 	[["cake_", "cupcake", "bread_basket", "pie_cherry", "donut_tower", "stand_mixer", "cheese_grater", "flour_sack", "cakie"], ["Bakery", "Food"]],   # (Dec 3)
 	[["pteranodon_"], ["Creatures"]],
 	[["honey_pot"], ["Food", "Decorations"]],
+	[["pokey_cactus"], ["Plants/landscaping", "Decorations"]],
 	[["server_rack"], ["Decorations"]],
 	[["coffin", "grave", "crypt", "skull", "bone_", "ribcage", "pumpkin", "jack_o_lantern", "shrine", "tree_dead",
 			"post_skull"], ["Graveyard"]],

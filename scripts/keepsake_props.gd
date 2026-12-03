@@ -5,6 +5,8 @@
 #   server_rack   a rack of servers with blinking lights, its cables looped between the units, a beacon on top.
 #                 E: a "packet storm" bursts out of it and swirls round it ("storm").
 #   pteranodon_*  two pteranodons (pteranodons.gd draws them). E: a roar ("roar").
+#   pokey_cactus  a saguaro in a terracotta pot with a smug, side-eyed little face and a flower on its crown.
+#                 E: its right arm jabs forward and fires a spine out the front, with a "poke!" ("poke").
 # Built like bakery_props.gd: buckets named "Part:material", one MeshInstance each, named Part + Material so the
 # same on every copy; the animator finds moving parts by their names.
 extends RefCounted
@@ -19,6 +21,7 @@ const TYPES := {
 	"server_rack": {"shape": "box", "size": Vector3(0.64, 2.0, 0.84), "label": "Drew's Relay", "hp": 160, "speed": 4.2, "mass": 3.2},
 	"pteranodon_jessique": {"shape": "box", "size": Vector3(0.7, 1.17, 1.54), "label": "Jessique (pteranodon)", "hp": 120, "speed": 5.5, "mass": 1.6},
 	"pteranodon_father_sky": {"shape": "box", "size": Vector3(0.96, 1.78, 2.06), "label": "Father Sky (pteranodon)", "hp": 170, "speed": 4.8, "mass": 2.6},
+	"pokey_cactus": {"shape": "box", "size": Vector3(0.84, 1.56, 0.6), "label": "Pokey Cactus", "hp": 110, "speed": 5.4, "mass": 1.3},
 }
 
 static var _mats := {}
@@ -38,6 +41,7 @@ static func make(type_name: String) -> Node3D:
 			"server_rack": _rack(k)
 			"pteranodon_jessique": Ptera.build(k, false)
 			"pteranodon_father_sky": Ptera.build(k, true)
+			"pokey_cactus": _cactus(k)
 		var out := []
 		var names: Array = k.keys()
 		names.sort()
@@ -99,6 +103,9 @@ static func material(n: String) -> Material:
 			sm2.shader = sh2
 			sm2.set_shader_parameter("beacon", n == "beacon")
 			m = sm2
+		"cactus": m = CP._vmat("glossy", 0.5)
+		"spine": m = CP._vmat("glossy", 0.35)
+		"clay": m = CP._vmat("plaster", 0.9)
 		"skin", "crest", "eye", "beak", "membrane", "mane":
 			m = Ptera.material(n)
 		_: m = BP.material(n)   # (food, china, steel, wood, cloth...)
@@ -432,3 +439,230 @@ static func _rack(k: Dictionary) -> void:
 static func _led(st: SurfaceTool, at: Vector3, col: Color, seed: int) -> void:
 	var c := Color(col.r, col.g, col.b, fmod(float(seed) * 0.0731, 1.0))
 	CP._quad(st, at + Vector3(-0.005, -0.004, 0), at + Vector3(0.005, -0.004, 0), at + Vector3(0.005, 0.004, 0), at + Vector3(-0.005, 0.004, 0), c, Vector3.BACK)
+
+
+# ---------------------------------------------------------------- the Pokey Cactus
+
+const CACTUS := Color(0.25, 0.44, 0.2)
+const SPINE := Color(0.93, 0.88, 0.7)
+const POKE_PIVOT := Vector3(0.12, 0.74, 0.0)   # where the jabbing arm leaves the stem
+
+
+static func _cactus(k: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()   # (its own: the global one shifts seeded test layouts)
+	rng.seed = 5150
+	# the pot: thrown terracotta with a rolled rim, soil inside, a few pebbles
+	var clay := _s(k, "Body:clay")
+	var tc := Color(0.74, 0.4, 0.25)
+	var soil := Color(0.25, 0.17, 0.11)
+	P.lathe(clay, [[0.0, 0.0, tc.darkened(0.3)], [0.19, 0.0], [0.2, 0.015, tc], [0.225, 0.12], [0.245, 0.24], [0.258, 0.33],
+			[0.262, 0.34, tc.lightened(0.06)], [0.29, 0.35], [0.297, 0.385], [0.288, 0.42], [0.258, 0.42, tc.darkened(0.12)], [0.25, 0.39],
+			[0.247, 0.384, soil], [0.0, 0.384]], Vector3.ZERO, 36)
+	for i in 7:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(0.17, 0.23)
+		var g := rng.randf_range(0.45, 0.7)
+		P.blob(clay, Vector3(cos(a) * r, 0.378, sin(a) * r), Vector3(0.018, 0.011, 0.015) * rng.randf_range(0.8, 1.3), Color(g, g * 0.95, g * 0.88), 0.2, a, Color(-1, 0, 0), 4)
+	# the stem, a little fatter at the shoulder, domed on top
+	var body := _s(k, "Body:cactus")
+	var spines := _s(k, "Body:spine")
+	var stem := []
+	var radii := []
+	for i in 21:
+		var y := 0.34 + 1.02 * i / 20.0
+		stem.append(Vector3(0.012 * sin(y * 2.6), y, 0.0))
+		radii.append(0.142 + 0.012 * sin(PI * clampf((y - 0.34) / 0.9, 0.0, 1.0)))
+	_ribbed(body, spines, stem, radii, 12, true, rng, 0.0)
+	# the left arm: out from the stem, round the elbow and up
+	var arm_l := _elbow(Vector3(-0.02, 0.9, 0.0), -1.0, 0.25, 0.3)
+	_ribbed(body, spines, arm_l, _taper(arm_l.size(), 0.088, 0.08), 8, true, rng, 0.0)
+	# the right arm: the one that pokes, built round its own pivot so the animator can swing it
+	var poke_at := Transform3D(Basis(), POKE_PIVOT)
+	var poke := _s(k, "Poke:cactus", poke_at)
+	var poke_sp := _s(k, "Poke:spine", poke_at)
+	var arm_r := []
+	for p: Vector3 in _elbow(Vector3(0.0, 0.74, 0.0), 1.0, 0.22, 0.34):
+		arm_r.append(p - POKE_PIVOT)
+	_ribbed(poke, poke_sp, arm_r, _taper(arm_r.size(), 0.082, 0.075), 8, true, rng, 0.0)
+	# the dart: a long spine standing on the poking arm's tip (the animator fires it)
+	var tip: Vector3 = arm_r[arm_r.size() - 1] + POKE_PIVOT + Vector3(0, 0.075, 0)
+	var dart := _s(k, "Dart:spine", Transform3D(Basis(), tip))
+	_spike(dart, Vector3.ZERO, Vector3.UP, 0.17, 0.011, SPINE.lightened(0.05))
+	# the face, on the front of the stem
+	_cactus_face(k)
+	# a saguaro flower on the crown: waxy white petals round a yellow heart
+	var bloom := _s(k, "Body:clay")
+	var crown := Vector3(stem[stem.size() - 1].x, 1.36 + 0.13, 0.0)
+	for i in 7:
+		var a := TAU * i / 7.0
+		var out := Vector3(cos(a), 0.0, sin(a))
+		P.into(bloom, Transform3D(Basis(out.cross(Vector3.UP), 0.5) , crown + out * 0.04), func(t: SurfaceTool) -> void:
+			P.blob(t, Vector3.ZERO, Vector3(0.034, 0.012, 0.022), Color(0.98, 0.96, 0.9), 0.0, 0.0, Color(0.9, 0.88, 0.8), 5))
+	P.blob(bloom, crown + Vector3(0, 0.004, 0), Vector3(0.022, 0.016, 0.022), Color(0.95, 0.78, 0.2), 0.3, 1.0, Color(0.98, 0.86, 0.3), 5)
+
+
+# An arm's path: from `root` out sideways (side -1 left, +1 right) `reach`, round an elbow and up `rise`.
+static func _elbow(root: Vector3, side: float, reach: float, rise: float) -> Array:
+	var pts := []
+	var r := 0.09
+	for i in 5:   # (out, gently climbing)
+		var f := float(i) / 4.0
+		pts.append(root + Vector3(side * (reach - r) * f, 0.03 * f, 0.0))
+	var c := root + Vector3(side * (reach - r), 0.03 + r, 0.0)
+	for i in range(1, 6):   # (round the elbow)
+		var a := PI * 0.5 * float(i) / 5.0
+		pts.append(c + Vector3(side * sin(a) * r, -cos(a) * r, 0.0))
+	var top: Vector3 = pts[pts.size() - 1]
+	for i in range(1, 6):   # (and up)
+		pts.append(top + Vector3(0, rise * float(i) / 5.0, 0))
+	return pts
+
+
+static func _taper(n: int, r0: float, r1: float) -> Array:
+	var out := []
+	for i in n:
+		out.append(lerpf(r0, r1, float(i) / maxf(n - 1, 1)))
+	return out
+
+
+# A ribbed stem along `pts` (radius per point), `ribs` ribs, a domed end, spines in pairs on every rib's crest.
+# Colours go per vertex (darker in the grooves, fresher near the top), so it shades as one smooth piece.
+static func _ribbed(st: SurfaceTool, sp: SurfaceTool, pts: Array, radii: Array, ribs: int, dome: bool, rng: RandomNumberGenerator, _phase: float) -> void:
+	var path := pts.duplicate()
+	var rad := radii.duplicate()
+	if dome:
+		var last: Vector3 = path[path.size() - 1]
+		var dir: Vector3 = (last - (path[path.size() - 2] as Vector3)).normalized()
+		var r: float = rad[rad.size() - 1]
+		for i in range(1, 6):
+			var phi := PI * 0.5 * float(i) / 6.0
+			path.append(last + dir * r * sin(phi) * 0.9)
+			rad.append(r * cos(phi))
+	var sides := ribs * 3
+	var n := path.size()
+	var tan := []
+	for i in n:
+		var a: Vector3 = path[maxi(i - 1, 0)]
+		var b: Vector3 = path[mini(i + 1, n - 1)]
+		tan.append((b - a).normalized())
+	var nrm: Vector3 = (tan[0] as Vector3).cross(Vector3.BACK).normalized()
+	if nrm.length() < 0.5:
+		nrm = Vector3.RIGHT
+	var rings := []
+	var cols := []
+	var y_top: float = (path[n - 1] as Vector3).y
+	for i in n:
+		var t: Vector3 = tan[i]
+		if i > 0:
+			var tp: Vector3 = tan[i - 1]
+			var ax := tp.cross(t)
+			if ax.length() > 0.00001:
+				nrm = nrm.rotated(ax.normalized(), tp.angle_to(t))
+		nrm = (nrm - t * nrm.dot(t)).normalized()
+		var bin := t.cross(nrm)
+		var ring := []
+		var cring := []
+		var fresh := clampf(1.0 - (y_top - (path[i] as Vector3).y) / 0.25, 0.0, 1.0)
+		var woody := clampf(1.0 - ((path[i] as Vector3).y - 0.38) / 0.12, 0.0, 1.0)
+		for j in sides:
+			var a := TAU * j / sides
+			var crest := cos(a * ribs)
+			var rr: float = rad[i] * (1.0 + 0.085 * crest)
+			ring.append((path[i] as Vector3) + (nrm * cos(a) + bin * sin(a)) * rr)
+			var c := CACTUS.lerp(CACTUS.lightened(0.22), crest * 0.5 + 0.5).darkened(0.2 * (0.5 - crest * 0.5))
+			c = c.lerp(Color(0.42, 0.6, 0.26), fresh * 0.5).lerp(Color(0.4, 0.36, 0.26), woody * 0.6)
+			cring.append(c)
+		rings.append(ring)
+		cols.append(cring)
+	for i in n - 1:
+		for j in sides:
+			var j1 := (j + 1) % sides
+			var a: Vector3 = rings[i][j]
+			var b: Vector3 = rings[i][j1]
+			var c: Vector3 = rings[i + 1][j1]
+			var d: Vector3 = rings[i + 1][j]
+			var out := (a + c) * 0.5 - ((path[i] as Vector3) + (path[i + 1] as Vector3)) * 0.5
+			_tv(st, a, b, c, cols[i][j], cols[i][j1], cols[i + 1][j1], out)
+			_tv(st, a, c, d, cols[i][j], cols[i + 1][j1], cols[i + 1][j], out)
+	var tip: Vector3 = path[n - 1] + (tan[n - 1] as Vector3) * (rad[n - 1] as float) * 0.5
+	for j in sides:
+		var j1 := (j + 1) % sides
+		var a: Vector3 = rings[n - 1][j]
+		var b: Vector3 = rings[n - 1][j1]
+		_tv(st, a, b, tip, cols[n - 1][j], cols[n - 1][j1], cols[n - 1][j], tan[n - 1])
+	# spines: a pair on every rib's crest at every other ring (none on the part buried in the soil)
+	for i in range(1, n - 1, 2):
+		if (path[i] as Vector3).y < 0.42:
+			continue
+		for rb in ribs:
+			var j := rb * 3
+			var on: Vector3 = rings[i][j]
+			var out: Vector3 = (on - (path[i] as Vector3)).normalized()
+			for q in 2:
+				var d := (out + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.3, 0.6), rng.randf_range(-0.5, 0.5))).normalized()
+				_spike(sp, on - out * 0.002, d, rng.randf_range(0.022, 0.036), 0.0028, SPINE.darkened(rng.randf_range(0.0, 0.2)))
+
+
+# A spine: a thin three-sided spike from `at` along `dir`.
+static func _spike(st: SurfaceTool, at: Vector3, dir: Vector3, length: float, r: float, col: Color) -> void:
+	var u := dir.cross(Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT).normalized()
+	var v := dir.cross(u)
+	var tip := at + dir * length
+	var base := []
+	for i in 3:
+		var a := TAU * i / 3.0
+		base.append(at + (u * cos(a) + v * sin(a)) * r)
+	for i in 3:
+		var a: Vector3 = base[i]
+		var b: Vector3 = base[(i + 1) % 3]
+		CP._tri(st, a, b, tip, col, (a + b) * 0.5 - at)
+
+
+# A triangle with a colour at each corner, facing `out`.
+static func _tv(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, out: Vector3) -> void:
+	if (b - a).cross(c - a).dot(out) > 0.0:
+		var t := b
+		b = c
+		c = t
+		var tc := cb
+		cb = cc
+		cc = tc
+	st.set_color(ca)
+	st.add_vertex(a)
+	st.set_color(cb)
+	st.add_vertex(b)
+	st.set_color(cc)
+	st.add_vertex(c)
+
+
+# The face: two eyes looking sideways under heavy, half-shut lids, one brow cocked, a lopsided smirk.
+static func _cactus_face(k: Dictionary) -> void:
+	var face := _s(k, "Body:spine")   # (glossy: wet eyes)
+	var dark := Color(0.08, 0.07, 0.06)
+	var lid := CACTUS.lightened(0.1)
+	for sx: float in [-1.0, 1.0]:
+		var e := Vector3(sx * 0.052, 1.17, 0.136)
+		P.blob(face, e - Vector3(0, 0.03, 0), Vector3(0.03, 0.03, 0.026), Color(0.97, 0.96, 0.92), 0.0, 0.0, Color(-1, 0, 0), 7)
+		# the pupil, rolled toward the cactus's right: "oh, did that hurt?"
+		P.blob(face, e + Vector3(0.012, -0.02, 0.023), Vector3(0.012, 0.013, 0.006), dark, 0.0, 0.0, Color(-1, 0, 0), 5)
+		# the lid: a dome over the top of the eye, tipped forward so it comes down past the middle
+		P.into(face, Transform3D(Basis(Vector3.RIGHT, 0.22), e), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[0.034, -0.002, lid], [0.033, 0.006], [0.026, 0.022], [0.014, 0.031], [0.0, 0.034]], Vector3.ZERO, 16))
+		# the lid's dark edge
+		var rim := []
+		for i in 9:
+			var a := PI * float(i) / 8.0
+			rim.append(e + Basis(Vector3.RIGHT, 0.22) * Vector3(-cos(a) * 0.034, -0.002, sin(a) * 0.034))
+		P.tube(face, rim, 0.0035, dark, 5)
+	# brows: the left one level, the right one cocked up
+	P.tube(face, [Vector3(-0.08, 1.222, 0.128), Vector3(-0.052, 1.226, 0.136), Vector3(-0.026, 1.222, 0.14)], 0.006, dark, 5)
+	P.tube(face, [Vector3(0.026, 1.232, 0.14), Vector3(0.054, 1.246, 0.136), Vector3(0.082, 1.24, 0.126)], 0.006, dark, 5)
+	# the smirk: flat on one side, curling up on the other, with a dimple
+	var mouth := []
+	for i in 9:
+		var f := float(i) / 8.0
+		var x := lerpf(-0.04, 0.05, f)
+		var y := 1.075 + 0.028 * pow(f, 2.4)
+		mouth.append(Vector3(x, y, sqrt(maxf(0.0, 0.152 * 0.152 - x * x)) - 0.002))
+	P.tube(face, mouth, 0.0055, dark, 5)
+	P.blob(face, Vector3(0.058, 1.1, 0.133), Vector3(0.006, 0.006, 0.004), dark, 0.0, 0.0, Color(-1, 0, 0), 4)
