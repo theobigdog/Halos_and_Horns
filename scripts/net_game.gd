@@ -2581,6 +2581,17 @@ var _solo_waiting := []    # joined during a solo round, waiting on the host's c
 const SOLO_RESTART_IN := 6.0
 
 
+# Host: stop a real round early (Esc, "End the round: back to the lobby"; Ted, Dec 3: stopping mid-round used
+# to mean leaving, which took him "all the way out of the Lobby"). Everyone goes back to the room's lobby, as
+# at the end of a round (the clients' s_back_to_lobby), and the room stays open.
+func host_stop_round() -> void:
+	if not is_host or test_round or not phase in ["hiding", "hunting", "ended"]:
+		return
+	for owner in minions.keys():
+		_minion_gone(owner, true)
+	_back_to_lobby()
+
+
 # Host: stop the test round early (Esc, "Back to Creative") and everyone goes back to building.
 func build_test_stop() -> void:
 	if not is_host or not test_round:

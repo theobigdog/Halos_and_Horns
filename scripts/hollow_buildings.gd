@@ -1112,7 +1112,9 @@ static func _op(u: float, w: float, b: float, t: float, k: String = "win") -> Di
 	return {"u": u, "w": w, "b": b, "t": t, "k": k}
 
 
-# A squared timber 0.2 m thick from a to b (centre line), solid, with the grain along it.
+# A squared timber 0.2 m thick from a to b (centre line), solid, with the grain along it. (Solid whatever its
+# size since Dec 3, Ted: "the rafters and support beams, of all buildings, internal and external, should have
+# collision boxes, so props can hide up higher there". Rafters and braces are thinner than 0.2 and weren't.)
 static func _beam(b: Bld, a: Vector3, c: Vector3, col: Color, size := Vector2(0.2, 0.2)) -> void:
 	var dir := (c - a).normalized()
 	var x := Vector3.UP.cross(dir)
@@ -1122,7 +1124,7 @@ static func _beam(b: Bld, a: Vector3, c: Vector3, col: Color, size := Vector2(0.
 	var bas := Basis(x, dir.cross(x), dir)
 	b.grain = dir
 	b.grain_off = WoodGrain.offset_for(a + c)
-	b.box(TIMBER, (a + c) * 0.5, Vector3(size.x, size.y, a.distance_to(c)), col, size.x >= 0.2, bas)
+	b.box(TIMBER, (a + c) * 0.5, Vector3(size.x, size.y, a.distance_to(c)), col, true, bas)
 	b.grain = Vector3.ZERO
 
 
@@ -1179,12 +1181,15 @@ static func _bolster(b: Bld, at: Vector3, inn: Vector3, col: Color) -> void:
 	_timber(b, at - side * 0.07 - inn * 0.01 + Vector3(0, -0.1, 0), at + side * 0.07 + inn * 0.26 + Vector3(0, -0.058, 0), col.darkened(0.2))
 
 
-# A squared timber between two corners, the grain along its longest side.
+# A squared timber between two corners, the grain along its longest side. `collide`: a box to bump into as well
+# (the drawn timber stays a looks-only piece, a few mm proud, so it never shares a plane with what it meets).
 static func _timber(b: Bld, p0: Vector3, p1: Vector3, col: Color, collide := false) -> void:
 	var s := (p1 - p0).abs()
 	b.grain = Vector3.RIGHT if s.x >= s.y and s.x >= s.z else (Vector3.UP if s.y >= s.z else Vector3.BACK)
 	b.grain_off = WoodGrain.offset_for(p0 + p1)
-	b.ab(TIMBER, p0, p1, col, collide)
+	b.ab(TIMBER, p0, p1, col, false)
+	if collide:
+		b.solid(p0, p1)
 	b.grain = Vector3.ZERO
 
 
@@ -1292,6 +1297,16 @@ class Bld:
 		var sh := BoxShape3D.new()
 		sh.size = s
 		shapes.append([sh, Transform3D(bas, c)])
+
+	# A box to bump into between two corners, drawn by something else (a looks-only piece stands a few mm proud,
+	# so drawing it solid would put its faces in the planes of what it touches).
+	func solid(p0: Vector3, p1: Vector3) -> void:
+		cbox((p0 + p1) * 0.5, (p1 - p0).abs())
+
+	# A looks-only piece (drawn as ab(..., false) always drew it) with a box to bump into as well.
+	func ab_solid(m: int, p0: Vector3, p1: Vector3, col: Color) -> void:
+		ab(m, p0, p1, col, false)
+		solid(p0, p1)
 
 	func ab(m: int, p0: Vector3, p1: Vector3, col: Color, collide := true, grow := Vector3.ONE * 0.004) -> void:
 		var a := p0.min(p1)
@@ -1588,9 +1603,9 @@ static func _cottage(b: Bld, look: int) -> void:
 	# timber corner posts and a sill beam under the eaves
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			b.ab(TIMBER, Vector3(sx * w * 0.5 - 0.17, 0.0, sz * d * 0.5 - 0.17), Vector3(sx * w * 0.5 + 0.17, h - 0.03, sz * d * 0.5 + 0.17), wood, false)
+			b.ab_solid(TIMBER, Vector3(sx * w * 0.5 - 0.17, 0.0, sz * d * 0.5 - 0.17), Vector3(sx * w * 0.5 + 0.17, h - 0.03, sz * d * 0.5 + 0.17), wood)
 	for sz in [-1.0, 1.0]:
-		b.ab(TIMBER, Vector3(-w * 0.5 - 0.1, h - 0.22, sz * d * 0.5 - 0.19), Vector3(w * 0.5 + 0.1, h, sz * d * 0.5 + 0.19), wood, false)
+		b.ab_solid(TIMBER, Vector3(-w * 0.5 - 0.1, h - 0.22, sz * d * 0.5 - 0.19), Vector3(w * 0.5 + 0.1, h, sz * d * 0.5 + 0.19), wood)
 	_floor(b, w, d, PLANKS, _c(WOOD))
 	var ridge := b.gable_roof(ROOF, w, d, h, 0.72, 0.45, 0.2, roof, roof.darkened(0.25))
 	for sx in [-1.0, 1.0]:
@@ -1600,8 +1615,8 @@ static func _cottage(b: Bld, look: int) -> void:
 		# foot up to the roof, so it reads as what holds the roof up.
 		var gx: float = sx * w * 0.5
 		var pitch := 0.72
-		b.ab(TIMBER, Vector3(gx - 0.05 * sx, h - 0.18, -d * 0.5 + 0.17), Vector3(gx + 0.07 * sx, h + 0.02, d * 0.5 - 0.17), wood, false)
-		b.ab(TIMBER, Vector3(gx - 0.04 * sx, h + 0.02, -0.09), Vector3(gx + 0.06 * sx, ridge - 0.09 * pitch - 0.01, 0.09), wood, false)
+		b.ab_solid(TIMBER, Vector3(gx - 0.05 * sx, h - 0.18, -d * 0.5 + 0.17), Vector3(gx + 0.07 * sx, h + 0.02, d * 0.5 - 0.17), wood)
+		b.ab_solid(TIMBER, Vector3(gx - 0.04 * sx, h + 0.02, -0.09), Vector3(gx + 0.06 * sx, ridge - 0.09 * pitch - 0.01, 0.09), wood)
 		for sz in [-1.0, 1.0]:
 			var foot := Vector3(gx, h + 0.1, sz * 0.1)
 			var zt: float = sz * 1.9
@@ -1609,7 +1624,7 @@ static func _cottage(b: Bld, look: int) -> void:
 			_beam(b, foot, top, wood, Vector2(0.1, 0.14))
 	# tie beams across the room (2.85 m clear)
 	for x in [-1.75, 1.75]:
-		b.ab(TIMBER, Vector3(x - 0.1, h - 0.22, -d * 0.5 + T), Vector3(x + 0.1, h, d * 0.5 - T), wood, false)
+		b.ab_solid(TIMBER, Vector3(x - 0.1, h - 0.22, -d * 0.5 + T), Vector3(x + 0.1, h, d * 0.5 - T), wood)
 		for sz in [-1.0, 1.0]:
 			_bolster(b, Vector3(x, h - 0.224, sz * (d * 0.5 - T)), Vector3(0, 0, -sz), wood)
 	# A stone stove in the back right corner, and its chimney: straight up from it, out through the roof (Ted,
@@ -1769,14 +1784,14 @@ static func _barn(b: Bld, look: int) -> void:
 	b.shell(STONE, w + 0.1, d + 0.1, 0.0, 0.5, ops, stone, white, null, false, T + 0.1, false)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			b.ab(TIMBER, Vector3(sx * w * 0.5 - 0.16, 0.0, sz * d * 0.5 - 0.16), Vector3(sx * w * 0.5 + 0.16, h - 0.03, sz * d * 0.5 + 0.16), white, false)
+			b.ab_solid(TIMBER, Vector3(sx * w * 0.5 - 0.16, 0.0, sz * d * 0.5 - 0.16), Vector3(sx * w * 0.5 + 0.16, h - 0.03, sz * d * 0.5 + 0.16), white)
 	_floor(b, w, d, PLANKS, _c("#8a6a48"))
 	var ridge := b.gable_roof(ROOF, w, d, h, 0.85, 0.5, 0.22, roof, roof.darkened(0.3), true)
 	for sz in [-1.0, 1.0]:
 		b.gable(BOARDS, true, sz * (d * 0.5 - T), sz * d * 0.5, w * 0.5, h, ridge, wall)
 		# white trim along the gable edge and a loft hatch
 		var zf: float = sz * (d * 0.5 + 0.06)
-		b.ab(TIMBER, Vector3(-w * 0.5 - 0.1, h - 0.2, zf - 0.08), Vector3(w * 0.5 + 0.1, h, zf + 0.08), white, false)
+		b.ab_solid(TIMBER, Vector3(-w * 0.5 - 0.1, h - 0.2, zf - 0.08), Vector3(w * 0.5 + 0.1, h, zf + 0.08), white)
 		if sz > 0.0:
 			b.ab(BOARDS, Vector3(-0.9, h + 0.5, zf - 0.04), Vector3(0.9, h + 2.0, zf + 0.06), wall.darkened(0.12), false)
 			# (the uprights stand a little proud of the cross bars, and the X's two bars at different depths:
@@ -2307,14 +2322,14 @@ static func _chapel(b: Bld, look: int) -> void:
 	# the top of each side wall now and every rafter's foot is let into it; under each tie beam a wall post
 	# stands on a three-stepped corbel, and the brace springs from the post. A ridge beam ties the king posts.)
 	for sx in [-1.0, 1.0]:
-		_timber(b, Vector3(sx * (hx + 0.03), h - 0.01, -d * 0.5 + T + 0.01), Vector3(sx * (hx - 0.17), h + 0.15, d * 0.5 - T - 0.01), wood.darkened(0.1))
-	_timber(b, Vector3(-0.07, ridge - 0.64, -4.72), Vector3(0.07, ridge - 0.48, 4.72), wood.darkened(0.05))
+		_timber(b, Vector3(sx * (hx + 0.03), h - 0.01, -d * 0.5 + T + 0.01), Vector3(sx * (hx - 0.17), h + 0.15, d * 0.5 - T - 0.01), wood.darkened(0.1), true)
+	_timber(b, Vector3(-0.07, ridge - 0.64, -4.72), Vector3(0.07, ridge - 0.48, 4.72), wood.darkened(0.05), true)
 	for z in [-4.6, -1.75, 1.75, 4.6]:
-		b.ab(TIMBER, Vector3(-hx, h - 0.25, z - 0.12), Vector3(hx, h - 0.02, z + 0.12), wood, false)
-		_timber(b, Vector3(-0.08, h - 0.016, z - 0.08), Vector3(0.08, ridge - 0.34, z + 0.08), wood)
+		b.ab_solid(TIMBER, Vector3(-hx, h - 0.25, z - 0.12), Vector3(hx, h - 0.02, z + 0.12), wood)
+		_timber(b, Vector3(-0.08, h - 0.016, z - 0.08), Vector3(0.08, ridge - 0.34, z + 0.08), wood, true)
 		for sx in [-1.0, 1.0]:
 			_knee(b, Vector3(sx * hx, h - 0.254, z), Vector3(-sx, 0, 0), wood, trim, 0.6, 0, CARVED)
-			_timber(b, Vector3(sx * (hx + 0.015), h - 0.254 - 0.6, z - 0.066), Vector3(sx * (hx - 0.12), h - 0.25, z + 0.066), wood.darkened(0.06))
+			_timber(b, Vector3(sx * (hx + 0.015), h - 0.254 - 0.6, z - 0.066), Vector3(sx * (hx - 0.12), h - 0.25, z + 0.066), wood.darkened(0.06), true)
 			b.ab(CARVED, Vector3(sx * hx, h - 0.254 - 1.02, z - 0.09), Vector3(sx * (hx - 0.09), h - 0.254 - 0.9, z + 0.09), trim.darkened(0.14), false)
 			_beam(b, Vector3(sx * (hx - 0.02), ridge - 1.15 * (hx - 0.02) - drop, z), Vector3(sx * 0.02, ridge - 1.15 * 0.02 - drop, z), wood, Vector2(0.14 if sx > 0.0 else 0.132, 0.15))   # (the pair cross at the ridge: not one width)
 			_beam(b, Vector3(sx * 0.07, h + 0.12, z), Vector3(sx * 1.55, ridge - 1.15 * 1.55 - drop - 0.02, z), wood, Vector2(0.1 if sx > 0.0 else 0.092, 0.11))

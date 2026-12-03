@@ -412,6 +412,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# (a test round from Creative: a way back to building, offline or as the host online)
 		_back_to_editor.visible = (mode == "practice" and editor != null and editor.testing) 				or (mode == "online" and net != null and net.is_host and net.test_round)
 		_switch_side.visible = mode == "practice"
+		_stop_round_button.visible = _can_stop_round()
 		_switch_side.text = "Switch to the %s" % ("demons" if role == "angel" else "angels")
 		_refresh_mouse()
 	elif event.is_action_pressed("toggle_tuning"):
@@ -1042,18 +1043,24 @@ func _build_map() -> void:
 	world_root.add_child(SlimeTrail.new())   # (pickles leave a fading slime trail)
 	var wall_color := Color(map_data["wall_color"])
 	var span := half * 2 + 2
-	_add_block(Vector3(0, 2, half + 1), Vector3(span, 4, 1), wall_color, Vector3.ZERO, false)
-	_add_block(Vector3(0, 2, -half - 1), Vector3(span, 4, 1), wall_color, Vector3.ZERO, false)
-	_add_block(Vector3(half + 1, 2, 0), Vector3(1, 4, span), wall_color, Vector3.ZERO, false)
-	_add_block(Vector3(-half - 1, 2, 0), Vector3(1, 4, span), wall_color, Vector3.ZERO, false)
-	# Invisible walls above the visible ones, and a ceiling, so flying demons
-	# (and dashing angels) can't leave the map.
-	var wall_h: float = CEILING + 2.0
-	_add_invisible(Vector3(0, wall_h / 2.0 + 4.0, half + 1), Vector3(span, wall_h, 1))
-	_add_invisible(Vector3(0, wall_h / 2.0 + 4.0, -half - 1), Vector3(span, wall_h, 1))
-	_add_invisible(Vector3(half + 1, wall_h / 2.0 + 4.0, 0), Vector3(1, wall_h, span))
-	_add_invisible(Vector3(-half - 1, wall_h / 2.0 + 4.0, 0), Vector3(1, wall_h, span))
-	_add_invisible(Vector3(0, CEILING + 0.5, 0), Vector3(span, 1, span))
+	# On a map with land the walls reach down past the lowest ground and stand 4 m over the highest along them
+	# (Ted, Dec 3: sculpted land dug below the wall's foot at y 0, and he walked under it and off the world).
+	var w_lo := 0.0 if _terrain_h.is_empty() else -4.0   # (the land never goes below -3: Terrain clamps it)
+	var top := CEILING + 6.0   # (where the invisible walls end, as before)
+	for side in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:
+		var w_hi := 4.0
+		if not _terrain_h.is_empty():
+			for k in range(-int(half) - 2, int(half) + 3):
+				for d in [half - 1.0, half, half + 1.0, half + 2.0]:
+					var at: Vector2 = side * d + Vector2(absf(side.y), absf(side.x)) * k
+					w_hi = maxf(w_hi, terrain_height(at) + 4.0)
+		var c: Vector2 = side * (half + 1)
+		var long := Vector3(span, 0, 1) if side.x == 0 else Vector3(1, 0, span)
+		_add_block(Vector3(c.x, (w_lo + w_hi) * 0.5, c.y), long + Vector3(0, w_hi - w_lo, 0), wall_color, Vector3.ZERO, false)
+		# Invisible walls above the visible ones, so flying demons (and dashing angels) can't leave the map.
+		var wall_h := maxf(top - w_hi, 1.0)
+		_add_invisible(Vector3(c.x, w_hi + wall_h * 0.5, c.y), long + Vector3(0, wall_h, 0))
+	_add_invisible(Vector3(0, CEILING + 0.5, 0), Vector3(span, 1, span))   # and a ceiling
 	# Scenery past the walls (hills, the sea, mountains, a city)
 	world_root.add_child(Backdrop.make(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5))
 	# The map's own pieces
@@ -1661,6 +1668,10 @@ func _build_pause_menu() -> void:
 		start_round()
 		_refresh_mouse())
 	_switch_side.visible = false
+	# (Ted, Dec 3: stopping a real round mid-way meant leaving the room; the host can now end it for everyone
+	# and keep the room. Two clicks, as leaving: it stops everybody's round.)
+	_stop_round_button = _button(box, "End the round: back to the lobby", _try_stop_round)
+	_stop_round_button.visible = false
 	_button(box, "Settings & controls", _open_controls)
 	_leave_button = _button(box, "Leave to main menu", _try_leave)
 	# (Ted, Nov 29: "once you've started the round, it's kind of a pain to find the Room code if someone wants
@@ -1692,6 +1703,31 @@ var _pause_code_label: Label
 # you'd left the whole game).
 var _leave_button: Button
 var _leave_armed := 0.0
+
+
+var _stop_round_button: Button
+var _stop_armed := 0.0
+const STOP_ROUND_TEXT := "End the round: back to the lobby"
+
+
+func _can_stop_round() -> bool:
+	return mode == "online" and net != null and net.is_host and not net.test_round \
+			and state in [State.HIDING, State.HUNTING, State.ENDED]
+
+
+func _try_stop_round() -> void:
+	if not _can_stop_round():
+		return
+	if Time.get_ticks_msec() / 1000.0 > _stop_armed:
+		_stop_armed = Time.get_ticks_msec() / 1000.0 + 4.0
+		_stop_round_button.text = "Click again to end it for everyone"
+		get_tree().create_timer(4.0).timeout.connect(func(): _stop_round_button.text = STOP_ROUND_TEXT)
+		return
+	_stop_armed = 0.0
+	_stop_round_button.text = STOP_ROUND_TEXT
+	pause_panel.visible = false
+	net.host_stop_round()
+	_refresh_mouse()
 
 
 func _try_leave() -> void:
@@ -3081,6 +3117,25 @@ func _portal_fx(i: int) -> void:
 		Effects.puff(_fx_parent(), at, Color(c.r, c.g, c.b, 0.7), float(gate["r"]) * 1.4)
 
 
+# Out of the map after all (through a gap nobody foresaw, under or past a wall): back to your side's start
+# instead of falling forever (Ted, Dec 3: he walked under a wall where the land was dug low and fell off the
+# world). Only while a round is on; the menu and Creative park the player wherever they like.
+var rescue_off := false   # (the test bot playing a cheater: the host's own check is what's tested)
+
+
+func _rescue_lost_player() -> void:
+	if rescue_off or not (state in [State.HIDING, State.HUNTING]) or player == null or player.linger_left > 0.0:
+		return
+	var p := player.global_position
+	if absf(p.x) < MAP_HALF + 2.5 and absf(p.z) < MAP_HALF + 2.5 and p.y > -6.0:
+		return
+	var to := spawn_point(player.role, 0)
+	to.y = maxf(to.y, ground_height(Vector2(to.x, to.z)) + 0.1)
+	player.teleport_to(to)
+	_toast("You fell out of the map! Back to the start.", 2.0)
+	print("[bounds] put back at the start from (%.1f, %.1f, %.1f)" % [p.x, p.y, p.z])
+
+
 func _process(delta: float) -> void:
 	_update_fps(delta)
 	_tick_views()
@@ -3096,6 +3151,7 @@ func _process(delta: float) -> void:
 		if Sfx.heal_bus():
 			print("[sound] the effects bus went bad: made fresh")
 	_tick_waiting_game()
+	_rescue_lost_player()
 	if mode == "practice" and state != State.ENDED:
 		time_left -= delta
 		if time_left <= 0.0:

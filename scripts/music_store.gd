@@ -387,11 +387,13 @@ static func build(b, look: int, HB) -> void:
 	# and a timber pad spreads each column's load.)
 	for z: float in [-2.3, 0.0, 2.3]:
 		b.ab(HB.TIMBER, Vector3(-hw + T, H - 0.47, z - 0.1), Vector3(hw - T, H - 0.24, z + 0.1), dark, false)
+		b.solid(Vector3(-hw + T, H - 0.47, z - 0.1), Vector3(hw - T, H - 0.24, z + 0.1))   # (Dec 3: props hide up there)
 		for sx: float in [-1.0, 1.0]:
 			HB._knee(b, Vector3(sx * (hw - T), H - 0.474, z), Vector3(-sx, 0, 0), dark.lightened(0.04), Color("#b3ab9b"), 0.5, 0, HB.CARVED)
 	# (two girders run front to back under the beams, each on a column in the middle of the floor)
 	for c: Vector3 in COLUMNS:
 		b.ab(HB.TIMBER, Vector3(c.x - 0.085, H - GIRDER, -hd + T), Vector3(c.x + 0.085, H - 0.474, hd - T), dark.darkened(0.12), false)
+		b.solid(Vector3(c.x - 0.085, H - GIRDER, -hd + T), Vector3(c.x + 0.085, H - 0.474, hd - T))
 		for sz: float in [-1.0, 1.0]:
 			HB._knee(b, Vector3(c.x, H - GIRDER - 0.004, sz * (hd - T)), Vector3(0, 0, -sz), dark.lightened(0.02), Color("#b3ab9b"), 0.34, 0, HB.CARVED)
 		b.ab(HB.TIMBER, Vector3(c.x - 0.1, H - GIRDER - 0.09, c.z - 0.36), Vector3(c.x + 0.1, H - GIRDER - 0.004, c.z + 0.36), dark.darkened(0.2), false)

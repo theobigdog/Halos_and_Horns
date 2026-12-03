@@ -442,6 +442,12 @@ static func build(b, look: int) -> void:
 		b.cbox(xf * Vector3(0.0, 0.24, 0.0), Vector3(half * 2.0, 0.48, 0.5), xf.basis)
 		b.cbox(xf * Vector3(0.0, 0.85, -0.25), Vector3(half * 2.0, 0.8, 0.08), xf.basis)
 	b.cbox(MAIDEN + Vector3(0.0, 1.15, 0.0), Vector3(0.9, 2.3, 0.9), Basis(Vector3.UP, MAIDEN_TURN))   # the iron maiden
+	# the tie beams (Ted, Dec 3: "the rafters and support beams, of all buildings ... should have collision boxes,
+	# so props can hide up higher there"); the split one sags in the middle, so its box is a little deeper
+	for bi in BEAMS_Z.size():
+		var bz: float = BEAMS_Z[bi]
+		var deep := 0.32 if bi == 0 else 0.16
+		b.cbox(Vector3(0.0, BEAM_Y + 0.08 - deep * 0.5, bz), Vector3(W - T * 2.0, deep, 0.17))
 	b.marks["glow"] = Vector3(-1.7, 1.7, 0.7)   # (the red light: between the furnace and the altar)
 	# the building is the size it always was
 	b.lo = b.lo.min(SIZE_LO)

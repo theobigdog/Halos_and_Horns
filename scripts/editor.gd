@@ -1587,6 +1587,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mb.pressed and mb.alt_pressed and _sculpt_mode != "" and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			_sculpt_size.value += 0.5 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -0.5
 			get_viewport().set_input_as_handled()
+		elif mb.pressed and mb.alt_pressed and _can_paint() and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_brush_slider.value += 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1   # (the paint brush)
+			get_viewport().set_input_as_handled()
 		elif mb.pressed and mb.alt_pressed and not mb.shift_pressed and drag == "" and selected >= 0 and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			wheel_size(1.1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)
 			get_viewport().set_input_as_handled()
@@ -4318,9 +4321,15 @@ func _help_text() -> String:
 # irregularly shaped pieces... like a grid pattern, with holes where other structures live", and a blend
 # where two ground types meet instead of a straight line) ----
 
-const CELL_SIZES := [0.5, 1.0, 2.0]
+# (Ted, Dec 3: "Can the granularity of the paint/erase be increased? ... more or less a slider for level of
+# granularity of the brush or eraser." Squares go down to a quarter metre now, a painted block can be made finer
+# at any time (each square splits, nothing is lost), the brush is a slider, round or square, Alt + wheel sizes it,
+# and a quick drag no longer skips squares.)
+const CELL_SIZES := [0.25, 0.5, 1.0, 2.0]
+const BRUSH_MAX := 16
 var _paint_mode := ""      # "", "paint" or "erase"
 var _paint_brush := 1
+var _paint_round := true
 var _paint_cell := 1.0
 var _painting := false
 var _paint_last := Vector2i(-99999, -99999)
@@ -4329,7 +4338,9 @@ var _edge_spin: SpinBox
 var _paint_btn: Button
 var _erase_btn: Button
 var _cell_pick: OptionButton
-var _brush_spin: SpinBox
+var _brush_slider: HSlider
+var _brush_label: Label
+var _brush_shape: OptionButton
 
 
 func _is_shapable(p: Dictionary) -> bool:
@@ -4370,20 +4381,38 @@ func _build_shape_row() -> void:
 	_cell_pick.focus_mode = Control.FOCUS_NONE
 	for c in CELL_SIZES:
 		_cell_pick.add_item("%s m" % str(c))
-	_cell_pick.select(1)
-	_cell_pick.tooltip_text = "How big a painted square is (set it before you start painting a block; Fill holes to start again)"
-	_cell_pick.item_selected.connect(func(i): _paint_cell = CELL_SIZES[i])
+	_cell_pick.select(CELL_SIZES.find(1.0))
+	_cell_pick.tooltip_text = "How big a painted square is. Smaller squares make finer edges. A painted block can be made finer at any time (each square splits); to go coarser, Fill holes and start again."
+	_cell_pick.item_selected.connect(_pick_cell)
 	l3.add_child(_cell_pick)
-	_label(l3, "Brush")
-	_brush_spin = SpinBox.new()
-	_brush_spin.min_value = 1
-	_brush_spin.max_value = 6
-	_brush_spin.step = 1
-	_brush_spin.value = 1
-	_brush_spin.tooltip_text = "How many squares across the brush is"
-	_brush_spin.value_changed.connect(func(v): _paint_brush = int(v))
-	l3.add_child(_brush_spin)
+	_brush_shape = OptionButton.new()
+	_brush_shape.focus_mode = Control.FOCUS_NONE
+	_brush_shape.add_item("Round brush")
+	_brush_shape.add_item("Square brush")
+	_brush_shape.tooltip_text = "Round: soft curves. Square: straight edges and corners."
+	_brush_shape.item_selected.connect(func(i): _paint_round = i == 0)
+	l3.add_child(_brush_shape)
 	_shape_row.add_child(l3)
+	var l4 := HBoxContainer.new()
+	_label(l4, "Brush")
+	_brush_slider = HSlider.new()
+	_brush_slider.min_value = 1
+	_brush_slider.max_value = BRUSH_MAX
+	_brush_slider.step = 1
+	_brush_slider.value = 1
+	_brush_slider.custom_minimum_size = Vector2(150, 0)
+	_brush_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_brush_slider.focus_mode = Control.FOCUS_NONE
+	_brush_slider.tooltip_text = "How many squares across the brush is (Alt + wheel while painting)"
+	_brush_slider.value_changed.connect(func(v):
+		_paint_brush = int(v)
+		_show_brush_size())
+	l4.add_child(_brush_slider)
+	_brush_label = Label.new()
+	_brush_label.custom_minimum_size = Vector2(120, 0)
+	l4.add_child(_brush_label)
+	_shape_row.add_child(l4)
+	_show_brush_size()
 	_inspector.add_child(_shape_row)
 	_rows["shape"] = _shape_row
 
@@ -4398,8 +4427,55 @@ func _sync_shape_row(p: Dictionary) -> void:
 	_edge_spin.set_value_no_signal(float(p.get("edge", 0.0)))
 	if p.has("cells"):
 		_paint_cell = float(p.get("cell", 1.0))
-		_cell_pick.select(maxi(CELL_SIZES.find(_paint_cell), 0) if CELL_SIZES.has(_paint_cell) else 1)
-	_cell_pick.disabled = p.has("cells")
+		_cell_pick.select(CELL_SIZES.find(_paint_cell) if CELL_SIZES.has(_paint_cell) else CELL_SIZES.find(1.0))
+	_show_brush_size()
+
+
+# "Brush: 3 squares (0.75 m)"
+func _show_brush_size() -> void:
+	if _brush_label:
+		_brush_label.text = "%d square%s (%s m)" % [_paint_brush, "" if _paint_brush == 1 else "s", str(snappedf(_paint_brush * _paint_cell, 0.01))]
+
+
+# A square size picked. On a block that's already painted, a finer size splits every square (2 or 4 or 8 to a
+# side), so nothing painted is lost; a coarser one would have to throw detail away, so it says so instead.
+func _pick_cell(i: int) -> void:
+	var want: float = CELL_SIZES[i]
+	if selected < 0 or not piece(selected).has("cells"):
+		_paint_cell = want
+		_show_brush_size()
+		return
+	var p := piece(selected)
+	var cell := float(p.get("cell", 1.0))
+	if is_equal_approx(want, cell):
+		return
+	var k := roundi(cell / want)
+	if want > cell or not is_equal_approx(k * want, cell):
+		_cell_pick.select(CELL_SIZES.find(cell) if CELL_SIZES.has(cell) else CELL_SIZES.find(1.0))
+		_say("A painted block can only be made finer (bigger squares would lose your edges). Fill holes to start again.", 4.0)
+		return
+	var size := MapData.vec(p["size"])
+	var nx := maxi(1, roundi(size.x / cell))
+	var nz := maxi(1, roundi(size.z / cell))
+	if nx * k > 400 or nz * k > 400:
+		_cell_pick.select(CELL_SIZES.find(cell) if CELL_SIZES.has(cell) else CELL_SIZES.find(1.0))
+		_say("This block is too big for squares that small (400 to a side at most).", 4.0)
+		return
+	var grid := _grid_of(p, nx, nz)
+	var fine := []
+	for z in nz * k:
+		var row := PackedByteArray()
+		row.resize(nx * k)
+		var src: PackedByteArray = grid[z / k]
+		for x in nx * k:
+			row[x] = src[x / k]
+		fine.append(row)
+	_begin_change()
+	_set_grid(p, fine, want, size.y)
+	_paint_cell = want
+	_show_brush_size()
+	_sync_inspector()
+	_after_change()
 
 
 func _set_paint(mode: String) -> void:
@@ -4477,12 +4553,34 @@ func _paint_at(at: Vector2) -> void:
 	var cz := floori((loc.z + nz * cell * 0.5) / cell)
 	if Vector2i(cx, cz) == _paint_last:
 		return
+	# every square the brush's middle passed over since last time (a quick drag used to skip some)
+	var pts: Array[Vector2i] = [Vector2i(cx, cz)]
+	if _paint_last.x > -99990:
+		var dd := Vector2i(cx, cz) - _paint_last
+		var steps := mini(maxi(absi(dd.x), absi(dd.y)), 800)
+		for t in range(1, steps):
+			pts.append(Vector2i(roundi(lerpf(_paint_last.x, cx, float(t) / steps)), roundi(lerpf(_paint_last.y, cz, float(t) / steps))))
 	_paint_last = Vector2i(cx, cz)
 	var grid := _grid_of(p, nx, nz)
-	var x0 := cx - (_paint_brush - 1) / 2
-	var x1 := cx + _paint_brush / 2
-	var z0 := cz - (_paint_brush - 1) / 2
-	var z1 := cz + _paint_brush / 2
+	var lo := (_paint_brush - 1) / 2
+	var hi := _paint_brush / 2
+	var x0 := cx - lo
+	var x1 := cx + hi
+	var z0 := cz - lo
+	var z1 := cz + hi
+	for q in pts:
+		x0 = mini(x0, q.x - lo)
+		x1 = maxi(x1, q.x + hi)
+		z0 = mini(z0, q.y - lo)
+		z1 = maxi(z1, q.y + hi)
+	# the brush's own shape: squares whose middles are inside its circle (round), or all of them (square)
+	var tip: Array[Vector2i] = []
+	var rr := _paint_brush * 0.5
+	var mid := (hi - lo) * 0.5   # (an even brush's middle is between squares)
+	for dz in range(-lo, hi + 1):
+		for dx in range(-lo, hi + 1):
+			if not _paint_round or _paint_brush <= 2 or Vector2(dx - mid, dz - mid).length() <= rr + 0.05:
+				tip.append(Vector2i(dx, dz))
 	if _paint_mode == "erase":
 		x0 = maxi(x0, 0)
 		z0 = maxi(z0, 0)
@@ -4490,17 +4588,26 @@ func _paint_at(at: Vector2) -> void:
 		z1 = mini(z1, nz - 1)
 		if x0 > x1 or z0 > z1:
 			return
+		var under := PackedByteArray()   # (the squares the brush went over)
+		under.resize(nx * nz)
+		for q in pts:
+			for o in tip:
+				var x := q.x + o.x
+				var z := q.y + o.y
+				if x >= 0 and x < nx and z >= 0 and z < nz:
+					under[z * nx + x] = 1
 		var left := 0
 		for z in nz:
 			for x in nx:
-				if grid[z][x] and not (x >= x0 and x <= x1 and z >= z0 and z <= z1):
+				if grid[z][x] and not under[z * nx + x]:
 					left += 1
 		if left == 0:
 			_say("That's the last of it: delete the block instead.", 3.0)
 			return
 		for z in range(z0, z1 + 1):
 			for x in range(x0, x1 + 1):
-				grid[z][x] = 0
+				if under[z * nx + x]:
+					grid[z][x] = 0
 	else:
 		var gx0 := mini(0, x0)
 		var gz0 := mini(0, z0)
@@ -4522,18 +4629,17 @@ func _paint_at(at: Vector2) -> void:
 				for x in nx:
 					ng[z - gz0][x - gx0] = grid[z][x]
 			grid = ng
-			var mid := Vector3((gx0 + gx1 + 1) * 0.5 * cell - nx * cell * 0.5, 0.0, (gz0 + gz1 + 1) * 0.5 * cell - nz * cell * 0.5)
-			var np := xf * mid
+			var centre := Vector3((gx0 + gx1 + 1) * 0.5 * cell - nx * cell * 0.5, 0.0, (gz0 + gz1 + 1) * 0.5 * cell - nz * cell * 0.5)
+			var np := xf * centre
 			p["pos"] = [snappedf(np.x, 0.001), snappedf(np.y, 0.001), snappedf(np.z, 0.001)]
-			x0 -= gx0
-			x1 -= gx0
-			z0 -= gz0
-			z1 -= gz0
+			for i in pts.size():
+				pts[i] -= Vector2i(gx0, gz0)
+			_paint_last -= Vector2i(gx0, gz0)   # (the squares moved in the grid, not on the map)
 			nx = nnx
 			nz = nnz
-		for z in range(z0, z1 + 1):
-			for x in range(x0, x1 + 1):
-				grid[z][x] = 1
+		for q in pts:
+			for o in tip:
+				grid[q.y + o.y][q.x + o.x] = 1
 	_set_grid(p, grid, cell, size.y)
 
 

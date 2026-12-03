@@ -462,10 +462,52 @@ func _run() -> void:
 	await frames(10)
 	var buried: Array = main.props.slice(main.PLACED_PROPS.size()).filter(func(p): return is_instance_valid(p) and absf(p.global_position.y - 0.6) > 0.01)
 	check(buried.is_empty(), "random props stand on top of a ground block (%d not)" % buried.size())
+	# (Ted, Dec 3: land dug low at the edge of the map left a gap under the wall; he walked out and off the world)
+	var TR = load("res://scripts/terrain.gd")
+	var dug: Dictionary = arena.duplicate(true)
+	var dt: Dictionary = TR.flat("meadow", float(dug["size"]))
+	var dlh: PackedFloat32Array = TR.unpack(dt)
+	var dn := int(dt["n"])
+	for j in 4:   # (the last few rows at -z, the deepest the land goes)
+		for i in dn:
+			dlh[j * dn + i] = -3.0
+	dt["h"] = TR.pack(dlh)
+	dt["shaped"] = true
+	dug["terrain"] = dt
+	main.load_map(dug, "")
+	main.start_practice()
+	await frames(5)
+	var wall_at := Vector3(0.0, -2.2, -main.MAP_HALF - 1.0)
+	var wq := PhysicsRayQueryParameters3D.create(wall_at + Vector3(0, 0, 3.0), wall_at - Vector3(0, 0, 3.0), 1)
+	check(not main.get_world_3d().direct_space_state.intersect_ray(wq).is_empty(), "...the wall reaches down past land dug at the map's edge")
+	main.state = main.State.HUNTING
+	main.player.teleport_to(Vector3(3.0, -9.0, -main.MAP_HALF - 4.0))
+	await frames(2)
+	var back: Vector3 = main.player.global_position
+	check(absf(back.x) < main.MAP_HALF and absf(back.z) < main.MAP_HALF and back.y > -4.0, "...and whoever gets out anyway is put back at the start (%s)" % back.snapped(Vector3.ONE * 0.1))
 	main.load_map(MD.load_file(MD.BUILT_IN[0]), MD.BUILT_IN[0])
 	main.start_practice()
 	await frames(10)
 	check(main.shrine != null and main.props.size() == 45, "back to the Playground")
+	# (Ted, Dec 3: "weird flicker": the third-person camera jumped in and out every frame where its ray skimmed the
+	# bent land. Now it comes in quickly for a wall behind you and eases back out, never in and out frame by frame.)
+	var cp: CharacterBody3D = main.player
+	var fp_was: bool = cp.first_person[cp.role]
+	cp.first_person[cp.role] = false
+	cp._apply_camera()
+	cp.teleport_to(Vector3(0.0, 0.1, main.MAP_HALF - 1.2))
+	cp.rotation.y = 0.0   # (looking at the middle: the wall right behind)
+	cp.pivot.rotation.x = 0.0
+	await frames(30)
+	var boom_in: float = cp.spring.spring_length
+	cp.teleport_to(Vector3(0.0, 0.1, 0.0))
+	await frames(2)
+	var boom_easing: float = cp.spring.spring_length
+	await frames(60)
+	check(boom_in < 1.7 and boom_easing < 2.0 and is_equal_approx(cp.spring.spring_length, cp.THIRD_PERSON_DISTANCE),
+			"third person: the camera comes in for a wall behind you (%.2f m) and eases back out (%.2f, then %.2f)" % [boom_in, boom_easing, cp.spring.spring_length])
+	cp.first_person[cp.role] = fp_was
+	cp._apply_camera()
 
 	# Creative mode: build a map, change it, undo, save it, open it, test it.
 	main.open_editor()
@@ -563,6 +605,36 @@ func _run() -> void:
 	check(str(ed.map["pieces"][gi].get("cells", "")) == "1111/1011/1111/1111", "...each stroke is one undo")
 	ed.redo()
 	ed.redo()
+	# (Ted, Dec 3: finer painting. A painted block made finer keeps its shape; coarser is refused; a quick drag
+	# leaves no gaps; a round brush cuts its corners off)
+	var ones := func(s: String) -> int: return s.count("1")
+	var shape0 := str(ed.map["pieces"][gi].get("cells", ""))
+	ed._pick_cell(ed.CELL_SIZES.find(0.25))
+	var fq: Dictionary = ed.map["pieces"][gi]
+	check(float(fq.get("cell", 0.0)) == 0.25 and is_equal_approx(fq["size"][0], 5.0) and ones.call(str(fq["cells"])) == ones.call(shape0) * 16,
+			"...Squares 0.25 m on a painted block splits every square (%d -> %d)" % [ones.call(shape0), ones.call(str(fq["cells"]))])
+	ed._pick_cell(ed.CELL_SIZES.find(1.0))
+	check(float(ed.map["pieces"][gi].get("cell", 0.0)) == 0.25, "...and won't go coarser (that would lose the edges)")
+	var gc: Vector3 = MD.vec(ed.map["pieces"][gi]["pos"])
+	var n_fine: int = ones.call(str(ed.map["pieces"][gi]["cells"]))
+	ed._set_paint("erase")
+	ed._brush_slider.value = 1
+	ed._paint_begin(ed.camera.unproject_position(Vector3(gc.x - 1.9, gtop, gc.z + 0.6)))   # (squares 2 to 18 of row 10)
+	ed._paint_at(ed.camera.unproject_position(Vector3(gc.x + 2.1, gtop, gc.z + 0.6)))
+	ed._paint_end()
+	var n_line: int = ones.call(str(ed.map["pieces"][gi]["cells"]))
+	check(n_fine - n_line == 17, "...a quick drag erases every square along the way (%d of 17)" % (n_fine - n_line))
+	ed._brush_slider.value = 5
+	ed._paint_begin(ed.camera.unproject_position(Vector3(gc.x - 0.6, gtop, gc.z + 1.3)))   # (square 7 of row 13: all ground round it)
+	ed._paint_end()
+	var n_round: int = ones.call(str(ed.map["pieces"][gi]["cells"]))
+	check(n_line - n_round == 21 and ed._brush_label.text.begins_with("5 squares (1.25 m)"), "...a round brush 5 squares across takes 21 (%d), %s" % [n_line - n_round, ed._brush_label.text])
+	ed._brush_slider.value = 1
+	ed._set_paint("")
+	ed.undo()
+	ed.undo()
+	ed.undo()
+	check(str(ed.map["pieces"][gi].get("cells", "")) == shape0 and float(ed.map["pieces"][gi].get("cell", 0.0)) == 1.0, "...and undo puts the 1 m squares back")
 	n_before += 1   # (the shaped block stays: it's saved, opened and played below)
 	# Land (Ted, Dec 2): hills under the map, everything built moving up and down with the ground
 	var gy0 := float(ed.map["pieces"][gi]["pos"][1])

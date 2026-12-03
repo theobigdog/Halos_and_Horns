@@ -136,6 +136,7 @@ func _physics_process(delta: float) -> void:
 			and _role_time > 1.0:
 		_cheat_done = true
 		log_line("trying to teleport out of bounds")
+		main.rescue_off = true   # (a hacked game wouldn't put itself back: it's the host's check being tested)
 		p.global_position = Vector3(main.MAP_HALF + 15.0, 1.0, 0.0)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			log_line("1 s after cheat, position x = %.1f" % p.global_position.x))

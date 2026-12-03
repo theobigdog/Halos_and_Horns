@@ -205,6 +205,7 @@ func _ready() -> void:
 	add_child(pivot)
 	spring = SpringArm3D.new()
 	spring.margin = 0.2
+	spring.collision_mask = 0   # (it only holds the camera: _update_boom keeps it out of things)
 	spring.add_excluded_object(get_rid())
 	pivot.add_child(spring)
 	camera = Camera3D.new()
@@ -298,7 +299,7 @@ func _apply_camera() -> void:
 		pivot.position.y = _form_height * 0.9 if possessed_type == "" else _form_height + 0.15
 		_pivot_base = pivot.position.y
 		spring.position.x = 0.0
-		spring.spring_length = 0.0
+		_set_boom(0.0)
 		visual_root.visible = false
 	else:
 		# Straight behind you (centered), with the crosshair a little above your head,
@@ -306,8 +307,49 @@ func _apply_camera() -> void:
 		pivot.position.y = maxf(_form_height, 0.6) + CAMERA_ABOVE_HEAD
 		_pivot_base = pivot.position.y
 		spring.position.x = 0.0
-		spring.spring_length = THIRD_PERSON_DISTANCE
+		_set_boom(THIRD_PERSON_DISTANCE)
 		visual_root.visible = true
+
+
+# The third-person camera keeps out of walls and hills by itself (Ted, Dec 3: "weird flicker"). The SpringArm
+# used to do it, snapping the camera to whatever its ray hit each physics frame: looking down a slope with the
+# land rising behind you, the ray skimmed the bent ground and hit it near you one frame, missed it the next, so
+# the camera jumped in and out every frame. Now a small ball is swept back from the pivot, the camera comes in
+# quickly when something's there and goes back out gently (at most BOOM_OUT m/s), so a near miss can't flicker.
+const BOOM_OUT := 5.0       # m/s back out (a first guess)
+const BOOM_IN := 20.0       # how quickly it pulls in (per second, as a share of the gap)
+const BOOM_BALL := 0.2      # the ball's radius (the spring's old margin)
+var cam_back := THIRD_PERSON_DISTANCE   # how far back the camera wants to be
+var _boom_ball: SphereShape3D
+
+
+func _set_boom(length: float) -> void:
+	cam_back = length
+	spring.spring_length = length
+
+
+func _update_boom(delta: float) -> void:
+	if cam_back <= 0.0 or not is_inside_tree():
+		spring.spring_length = cam_back
+		return
+	if _boom_ball == null:
+		_boom_ball = SphereShape3D.new()
+		_boom_ball.radius = BOOM_BALL
+	var from := spring.global_position
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _boom_ball
+	q.transform = Transform3D(Basis(), from)
+	q.motion = spring.global_transform.basis.z.normalized() * cam_back
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	var r := get_world_3d().direct_space_state.cast_motion(q)
+	var target := cam_back * (r[0] if r.size() > 0 else 1.0)
+	var now := spring.spring_length
+	if target < now:
+		now = lerpf(now, target, minf(delta * BOOM_IN, 1.0))
+	else:
+		now = move_toward(now, target, delta * BOOM_OUT)
+	spring.spring_length = now
 
 
 # How far up and down you can look. (Ted, Nov 28: "we need to be able to look directly straight up. Sometimes
@@ -345,7 +387,7 @@ func linger(view: Transform3D, seconds := LINGER_TIME, back := THIRD_PERSON_DIST
 	pivot.global_transform = _linger_at
 	pivot.rotation.z = 0.0
 	spring.position = Vector3.ZERO
-	spring.spring_length = back   # (looking back at the spot, whichever view you play in)
+	_set_boom(back)   # (looking back at the spot, whichever view you play in)
 	visual_root.visible = true
 
 
@@ -450,6 +492,7 @@ func _physics_process(delta: float) -> void:
 		pivot.global_position = _linger_at.origin
 		if linger_left <= 0.0 or (input_enabled and Input.is_action_just_pressed("jump")):
 			end_linger(linger_go)
+	_update_boom(delta)
 	_throw_cooldown = maxf(_throw_cooldown - delta, 0.0)
 	if _flames.emitting != flying:
 		_flames.emitting = flying

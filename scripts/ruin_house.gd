@@ -619,7 +619,7 @@ static func _upstairs(b, rng: RandomNumberGenerator) -> void:
 		_board(b, Vector3(jx, UP - 0.14, -hd + TH * 0.4), Vector3(jx, UP - 0.14, uz1 + (0.16 if jx < -0.9 else 0.42)), 0.11, 0.2, WOOD.darkened(0.12))
 	_board(b, Vector3(-hw + TH * 0.5, UP - 0.36, uz1), Vector3(ux1 + 0.05, UP - 0.36, uz1), 0.22, 0.24, WOOD.darkened(0.18), true)
 	_board(b, Vector3(ux1 - 0.14, FLOOR, uz1), Vector3(ux1 - 0.14, UP - 0.48, uz1), 0.2, 0.2, WOOD.darkened(0.15), true)
-	_board(b, Vector3(ux1 - 0.16, UP - 1.2, uz1), Vector3(ux1 - 0.78, UP - 0.46, uz1), 0.12, 0.12, WOOD.darkened(0.1))   # its brace
+	_board(b, Vector3(ux1 - 0.16, UP - 1.2, uz1), Vector3(ux1 - 0.78, UP - 0.46, uz1), 0.12, 0.12, WOOD.darkened(0.1), true)   # its brace (solid since Dec 3: props hide up there)
 	b.ab(SLATE, Vector3(ux1 - 0.32, FLOOR - 0.01, uz1 - 0.18), Vector3(ux1 + 0.04, FLOOR + 0.09, uz1 + 0.18), Color(WALLS[0]).darkened(0.15), false)
 	var z := -hd + TH + 0.01
 	while z < uz1 + 0.1:
@@ -661,17 +661,17 @@ static func _roof(b) -> void:
 	if up.y < 0.0:
 		up = -up
 	_board(b, Vector3(-hw + 0.1, RIDGE - 0.3, 0), Vector3(-1.35, RIDGE - 0.3, 0), 0.146, 0.22, WOOD.darkened(0.15), true)
-	_board(b, Vector3(-hw + 0.02, EAVES - 0.02, -hd + TH * 0.5), Vector3(-0.85, EAVES - 0.02, -hd + TH * 0.5), 0.2, 0.12, WOOD.darkened(0.1))   # the wall plate
+	_board(b, Vector3(-hw + 0.02, EAVES - 0.02, -hd + TH * 0.5), Vector3(-0.85, EAVES - 0.02, -hd + TH * 0.5), 0.2, 0.12, WOOD.darkened(0.1), true)   # the wall plate
 	for k in 5:
 		var x := Vector3(-3.95 + k * 0.6, 0, 0)
 		var lo := foot + x - slope * 0.4
 		var hi := peak + x
 		if k == 4:   # (snapped)
 			hi = lo.lerp(hi, 0.55)
-		_board(b, lo, hi, 0.09, 0.13, WOOD.darkened(0.05 * k))
+		_board(b, lo, hi, 0.09, 0.13, WOOD.darkened(0.05 * k), true)
 	for k in 2:   # the front slope's, broken off
 		var hi := Vector3(-3.95 + k * 0.6, RIDGE - 0.14, 0.05)
-		_board(b, hi, hi.lerp(Vector3(hi.x, foot.y, -foot.z), 0.5 - 0.2 * k), 0.09, 0.13, WOOD.darkened(0.05))
+		_board(b, hi, hi.lerp(Vector3(hi.x, foot.y, -foot.z), 0.5 - 0.2 * k), 0.09, 0.13, WOOD.darkened(0.05), true)
 	for r in 9:
 		var at := foot - slope * 0.3 + slope * (0.1 + r * 0.43) + up * 0.085
 		_board(b, Vector3(-4.2, at.y, at.z), Vector3(-1.35 - 0.12 * ((r * 3) % 4), at.y, at.z), 0.05, 0.03, WOOD, false, slope)

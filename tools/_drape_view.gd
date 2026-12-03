@@ -1,7 +1,7 @@
 # Ground blocks bent over the hills (drape.gd, Ted, Dec 2), to look over. Run it hidden:
 #   tools/render_hidden.ps1 -s res://tools/_drape_view.gd '--' --shot=0 --out=drape0
 # Lays the ground blocks of a saved map (--map=battleground, from the game's own maps folder) on --biome land
-# (--seed); --rigid shows them as before (flat slabs moved by the ground under their middle);
+# (--seed), or on the map's own land with --own; --rigid shows them as before (flat slabs moved by the ground under their middle);
 # --pos=x,y,z --at=x,y,z for any view (y over the land there). Writes tools/previews/_s_<out>.png.
 extends SceneTree
 
@@ -52,7 +52,8 @@ func _go() -> void:
 	var path := OS.get_environment("APPDATA") + "/Godot/app_userdata/Halos & Horns/maps/%s.json" % str(args.get("map", "battleground"))
 	var m: Dictionary = MapData.clean(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	var half := float(m["size"])
-	var t := Terrain.generate(str(args.get("biome", "highlands")), half, int(args.get("seed", "5")))
+	var own: bool = args.has("own") and not (m.get("terrain", {}) as Dictionary).is_empty()
+	var t: Dictionary = m["terrain"] if own else Terrain.generate(str(args.get("biome", "highlands")), half, int(args.get("seed", "5")))
 	var h := Terrain.unpack(t)
 	root.add_child(Terrain.make(t))
 	var ms := 0
@@ -60,7 +61,8 @@ func _go() -> void:
 		if p["type"] != "ground":
 			continue
 		var pos := MapData.vec(p["pos"])
-		pos.y += Terrain.height_at(t, h, pos.x, pos.z)   # (as Creative's land picker moves it)
+		if not own:
+			pos.y += Terrain.height_at(t, h, pos.x, pos.z)   # (as Creative's land picker moves it)
 		var gb := GroundBlock.from_piece(p)
 		gb.position = pos
 		gb.rotation = MapData.rot_rad(p)
