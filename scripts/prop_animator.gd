@@ -39,6 +39,8 @@ func setup(type_id: String, entry: Dictionary, visual: Node3D) -> void:
 	if e["kind"] in ["light", "lamp", "jack"]:
 		_build()
 		_set_lit(_default_on())
+	elif e["kind"] == "frost":
+		_build()
 
 
 func press(n: int) -> void:
@@ -79,6 +81,12 @@ func press(n: int) -> void:
 		"rocket": _rocket()
 		"band": _band(odd)
 		"arrows": _arrows(n)
+		"mixer": _mixer(odd)
+		"grate": _grate()
+		"frost": _frost()
+		"royal": _royal()
+		"storm": _storm()
+		"roar": _roar()
 
 
 func _process(delta: float) -> void:
@@ -87,6 +95,16 @@ func _process(delta: float) -> void:
 		_step_bees()
 	if _drops != null and _drops.visible:
 		_step_drops(delta)
+	if _p.get("mixing", false):
+		_step_mixer()
+	if _p.has("shreds") and (_p["shreds"] as Node3D).visible:
+		_step_shreds(delta)
+	if _p.has("oven_flames"):
+		_step_flames()
+	if _p.has("queen_t"):
+		_step_queen(delta)
+	if _p.has("packets") and (_p["packets"] as Node3D).visible:
+		_step_packets(delta)
 
 
 # ---------- building: find and lift the pieces each kind needs ----------
@@ -121,6 +139,8 @@ func _build() -> void:
 			var door: MeshInstance3D = holder.find_child("oven_door", true, false)
 			_p["pivot"] = _pivot_for([door], Models._to_holder(door, holder).origin)
 		"bite": _build_bite(isl)
+		"mixer", "grate", "frost": _build_bakery()
+		"royal", "storm", "roar": _build_keepsake()
 		"hop":
 			var picks := []
 			for d in isl:
@@ -291,7 +311,7 @@ func _hand_built() -> Array:
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
 			return []   # (the rebuilt kitchen and dungeon sets are cut into islands like the KayKit ones)
 		return [id]   # (rebuilt in code: its flames are marked, refined_models.gd)
-	return ["medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
+	return ["stand_mixer", "cheese_grater", "cakie", "honey_pot", "server_rack", "pteranodon_jessique", "pteranodon_father_sky", "medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
 			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]
 
 
@@ -1546,3 +1566,354 @@ func _band(playing: bool) -> void:
 		add_child(bp)
 		_p["band"] = bp
 	(_p["band"] as BandPlayer).set_on(playing)
+
+
+# ---------- the bakery (bakery_props.gd: its moving parts are named nodes) ----------
+
+const SHREDS := 40
+const SHRED_TIME := 1.6
+
+
+func _build_bakery() -> void:
+	for n in ["Beater", "Head"]:
+		var nd: Node3D = holder.find_child(n, true, false)
+		if nd != null:
+			_p[n] = [nd, nd.transform]
+	var flames := []
+	for c in 3:
+		var f: Node3D = holder.find_child("Flame%d" % c, true, false)
+		if f != null:
+			flames.append([f, f.transform, _rng.randf() * TAU])
+	if not flames.is_empty():
+		_p["oven_flames"] = flames   # (not "flames": that key is every lit prop's flame nodes)
+	var parts := []   # (everything the cake is drawn with, for the squash)
+	for c in holder.find_children("*", "MeshInstance3D", true, false):
+		if not is_ancestor_of(c):
+			parts.append([c, (c as Node3D).transform])
+	_p["parts"] = parts
+
+
+# The mixer: on, the beater turns on its shaft and walks round the bowl, the head hums; a looped motor sound.
+func _mixer(on: bool) -> void:
+	_p["mixing"] = on
+	if not on:
+		for n in ["Beater", "Head"]:
+			if _p.has(n):
+				(_p[n][0] as Node3D).transform = _p[n][1]
+	if on and not quiet and is_inside_tree() and DisplayServer.get_name() != "headless" and not _p.has("motor"):
+		var asp := AudioStreamPlayer3D.new()
+		asp.stream = Sounds.get_sound("mixer")
+		asp.bus = Sfx.BUS
+		asp.volume_db = -16.0
+		asp.unit_size = 4.0
+		asp.max_distance = 30.0
+		asp.position = Vector3(0, 0.6, 0)
+		add_child(asp)
+		asp.play()
+		_p["motor"] = asp
+	elif not on and _p.has("motor"):
+		(_p["motor"] as Node).queue_free()
+		_p.erase("motor")
+
+
+func _step_mixer() -> void:
+	if _p.has("Beater"):
+		var b: Transform3D = _p["Beater"][1]
+		var walk := _clock * 4.0
+		(_p["Beater"][0] as Node3D).transform = Transform3D(Basis(Vector3.UP, -_clock * 16.0),
+				b.origin + Vector3(cos(walk), 0.0, sin(walk)) * 0.035)
+	if _p.has("Head"):
+		var h: Transform3D = _p["Head"][1]
+		(_p["Head"][0] as Node3D).transform = Transform3D(h.basis.rotated(Vector3.RIGHT, sin(_clock * 71.0) * 0.006),
+				h.origin + Vector3(sin(_clock * 93.0) * 0.0015, sin(_clock * 77.0) * 0.001, 0.0))
+
+
+# The grater: a shower of cheese shreds out of its slots, which drop and lie a moment, then go.
+func _grate() -> void:
+	if not _p.has("shreds"):
+		var box := BoxMesh.new()
+		box.size = Vector3(0.008, 0.005, 0.05)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0, 0.8, 0.28)
+		mat.roughness = 0.45
+		box.material = mat
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = box
+		mm.instance_count = SHREDS
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+		_p["shreds"] = mmi
+	var bits := []
+	for i in SHREDS:
+		var a := _rng.randf() * TAU
+		var from := Vector3(cos(a) * 0.12, _rng.randf_range(0.12, 0.55), sin(a) * 0.09)
+		var vel := Vector3(cos(a), 0.0, sin(a)) * _rng.randf_range(0.4, 1.3) + Vector3(0, _rng.randf_range(0.2, 1.4), 0)
+		bits.append([from, vel, Vector3(_rng.randf_range(-9, 9), _rng.randf_range(-9, 9), _rng.randf_range(-9, 9)),
+				-_rng.randf_range(0.0, 0.5)])   # (start, velocity, spin, age: each leaves the slots a moment apart)
+	_p["bits"] = bits
+	(_p["shreds"] as Node3D).visible = true
+	_step_shreds(0.0)
+	_sound("grate", -10.0, Vector3(0, 0.4, 0))
+	var t := _tween("grate")
+	for k in 6:   # (the grater judders with each rasp)
+		for c: Array in _p.get("parts", []):
+			var nd: Node3D = c[0]
+			t.parallel().tween_property(nd, "position", (c[1] as Transform3D).origin + Vector3(0.012 * (1 if k % 2 == 0 else -1), 0, 0), 0.1)
+		t.tween_interval(0.1)
+	for c: Array in _p.get("parts", []):
+		t.parallel().tween_property(c[0], "position", (c[1] as Transform3D).origin, 0.1)
+
+
+func _step_shreds(delta: float) -> void:
+	var mm: MultiMesh = (_p["shreds"] as MultiMeshInstance3D).multimesh
+	var bits: Array = _p["bits"]
+	var live := false
+	for i in bits.size():
+		var b: Array = bits[i]
+		b[3] += delta
+		var age: float = b[3]
+		if age < 0.0 or age > SHRED_TIME:
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+			live = live or age < 0.0
+			continue
+		live = true
+		var p: Vector3 = b[0] + (b[1] as Vector3) * age + Vector3(0, -4.9, 0) * age * age
+		var spin: Vector3 = b[2] * age
+		if p.y < 0.004:   # (landed: lies flat where it fell, turned the way it was going)
+			p.y = 0.004
+			spin = Vector3(0, spin.y, 0)
+		var shrink := clampf((SHRED_TIME - age) / 0.3, 0.0, 1.0)
+		mm.set_instance_transform(i, Transform3D(Basis.from_euler(spin).scaled(Vector3.ONE * shrink), p))
+	if not live:
+		(_p["shreds"] as Node3D).visible = false
+
+
+# Cakie: a squash, a stretch, a little jump and a squirt of frosting; main.gd splats the presser's own screen.
+func _frost() -> void:
+	_sound("splat", -6.0, Vector3(0, 0.5, 0))
+	var t := _tween("frost")
+	var squat := Vector3(1.14, 0.8, 1.14)
+	var tall := Vector3(0.9, 1.2, 0.9)
+	t.tween_method(_squash, Vector3.ONE, squat, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_method(_squash, squat, tall, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_method(_squash, tall, Vector3.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _squash(s: Vector3) -> void:
+	_p["squash"] = s
+	for c: Array in _p.get("parts", []):
+		var nd: Node3D = c[0]
+		if is_instance_valid(nd):
+			nd.transform = Transform3D(Basis.from_scale(s), Vector3.ZERO) * (c[1] as Transform3D)
+
+
+func _step_flames() -> void:
+	for f: Array in _p["oven_flames"]:
+		var nd: Node3D = f[0]
+		if not is_instance_valid(nd):
+			continue
+		var ph: float = f[2]
+		var tall := 1.0 + 0.16 * sin(_clock * 11.0 + ph) + 0.08 * sin(_clock * 27.0 + ph * 2.0)
+		var lean := 0.12 * sin(_clock * 5.0 + ph)
+		var b: Transform3D = f[1]
+		nd.transform = Transform3D(Basis.from_scale(_p.get("squash", Vector3.ONE)), Vector3.ZERO) * Transform3D(b.basis * Basis(Vector3.BACK, lean) * Basis.from_scale(Vector3(1.0 / sqrt(tall), tall, 1.0 / sqrt(tall))), b.origin)
+
+
+# ---------- the keepsakes (keepsake_props.gd, pteranodons.gd: moving parts are named nodes) ----------
+
+func _build_keepsake() -> void:
+	var groups := {}   # part name prefix -> [[node, its transform as built], ...]
+	for c in holder.find_children("*", "MeshInstance3D", true, false):
+		if is_ancestor_of(c):
+			continue
+		var n := String(c.name)
+		for pre in ["QueenWing", "Queen", "Lid", "Well", "Lights", "Beacon", "Head", "Jaw", "WingL", "WingR"]:
+			if n.begins_with(pre):
+				if not groups.has(pre):
+					groups[pre] = []
+				groups[pre].append([c, (c as Node3D).transform])
+				break
+	_p["groups"] = groups
+
+
+func _group(pre: String) -> Array:
+	return (_p.get("groups", {}) as Dictionary).get(pre, [])
+
+
+func _set_group(pre: String, xf: Transform3D, relative := true) -> void:
+	for g: Array in _group(pre):
+		var nd: Node3D = g[0]
+		if is_instance_valid(nd):
+			nd.transform = (xf * (g[1] as Transform3D)) if relative else xf
+
+
+# The honey pot: the lid lifts, the honey wells up, and the Queen takes a lap of honour round the pot.
+const QUEEN_TIME := 3.4
+
+
+func _royal() -> void:
+	_sound("royal", -8.0, Vector3(0, 0.8, 0))
+	var t := _tween("royal")
+	t.tween_method(func(w: float) -> void:
+		var lift := Transform3D(Basis(Vector3.RIGHT, -0.35 * w), Vector3(0, 0.12 * w, -0.06 * w))
+		for g: Array in _group("Lid"):
+			var b: Transform3D = g[1]
+			(g[0] as Node3D).transform = Transform3D(lift.basis, b.origin + lift.origin)
+		for g: Array in _group("Well"):
+			var b2: Transform3D = g[1]
+			(g[0] as Node3D).transform = Transform3D(Basis.from_scale(Vector3(1.0 + 0.08 * w, 1.0 + 2.6 * w, 1.0 + 0.08 * w)), b2.origin), 0.0, 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(QUEEN_TIME - 0.8)
+	t.tween_method(func(w: float) -> void:
+		for g: Array in _group("Lid"):
+			var b: Transform3D = g[1]
+			(g[0] as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, -0.35 * w), b.origin + Vector3(0, 0.12 * w, -0.06 * w))
+		for g: Array in _group("Well"):
+			var b2: Transform3D = g[1]
+			(g[0] as Node3D).transform = Transform3D(Basis.from_scale(Vector3(1.0 + 0.08 * w, 1.0 + 2.6 * w, 1.0 + 0.08 * w)), b2.origin), 1.0, 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_p["queen_t"] = 0.0
+
+
+func _step_queen(delta: float) -> void:
+	var t: float = _p["queen_t"] + delta
+	_p["queen_t"] = t
+	var queen := _group("Queen")
+	if queen.is_empty():
+		_p.erase("queen_t")
+		return
+	var home: Vector3 = (queen[0][1] as Transform3D).origin
+	if t >= QUEEN_TIME:
+		_p.erase("queen_t")
+		_set_group("Queen", Transform3D.IDENTITY)
+		_set_group("QueenWing", Transform3D.IDENTITY)
+		return
+	var f := t / QUEEN_TIME
+	# up off the lid, round the pot once and a half at a good height, bobbing, then back down onto the lid
+	var up := smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.85, 1.0, f))
+	var lap := smoothstep(0.1, 0.9, f) * TAU * 1.5
+	var r := 0.62 * up
+	var pos := Vector3(sin(lap) * r, home.y + 0.32 * up + 0.05 * sin(t * 9.0) * up, cos(lap) * r)
+	var fwd := Vector3(cos(lap), 0.0, -sin(lap))   # (the way round she is flying)
+	if up < 0.2:
+		fwd = fwd.lerp(Vector3.BACK, 1.0 - up / 0.2).normalized()
+	var bas := Basis.looking_at(-fwd, Vector3.UP) * Basis(Vector3.BACK, -0.35 * up)
+	var move := Transform3D(bas, pos) * Transform3D(Basis(), -home)
+	_set_group("Queen", move)
+	var flap := 0.45 + 0.55 * absf(sin(t * 70.0))
+	for g: Array in _group("QueenWing"):
+		var b: Transform3D = g[1]
+		(g[0] as Node3D).transform = move * Transform3D(Basis.from_scale(Vector3(flap, 1.0, 1.0)), Vector3.ZERO) * b if up > 0.02 else b
+
+
+# Drew's Relay: every light goes frantic and a storm of glowing packets bursts out of it and swirls round it.
+const PACKETS := 70
+const STORM_TIME := 3.0
+
+
+func _storm() -> void:
+	_sound("packets", -9.0, Vector3(0, 1.0, 0.4))
+	if not _p.has("storm_mats"):
+		var mats := []
+		for pre in ["Lights", "Beacon"]:
+			for g: Array in _group(pre):
+				var mi: MeshInstance3D = g[0]
+				var m: Material = mi.material_override.duplicate()
+				mi.material_override = m
+				mats.append(m)
+		_p["storm_mats"] = mats
+	var t := _tween("storm")
+	var set_storm := func(v: float) -> void:
+		for m: ShaderMaterial in _p["storm_mats"]:
+			m.set_shader_parameter("storm", v)
+	t.tween_method(set_storm, 0.0, 1.0, 0.15)
+	t.tween_interval(STORM_TIME - 0.8)
+	t.tween_method(set_storm, 1.0, 0.0, 0.6)
+	if not _p.has("packets"):
+		var box := BoxMesh.new()
+		box.size = Vector3.ONE * 0.035
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.vertex_color_use_as_albedo = true
+		box.material = mat
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = box
+		mm.instance_count = PACKETS
+		var cols := [Color(0.3, 1.0, 0.5), Color(0.3, 0.8, 1.0), Color(1.0, 0.4, 0.9), Color(1.0, 0.85, 0.3)]
+		for i in PACKETS:
+			mm.set_instance_color(i, cols[i % cols.size()])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+		_p["packets"] = mmi
+	var bits := []
+	for i in PACKETS:
+		bits.append([_rng.randf_range(0.2, 1.8), _rng.randf() * TAU, _rng.randf_range(2.0, 5.0) * (1.0 if _rng.randf() < 0.7 else -1.0),
+				-_rng.randf_range(0.0, 0.9), _rng.randf_range(0.5, 1.2)])   # (height, angle, turn speed, age, how far out)
+	_p["bits"] = bits
+	_p["storm_t"] = 0.0
+	(_p["packets"] as Node3D).visible = true
+
+
+func _step_packets(delta: float) -> void:
+	var mm: MultiMesh = (_p["packets"] as MultiMeshInstance3D).multimesh
+	var bits: Array = _p["bits"]
+	_p["storm_t"] = float(_p["storm_t"]) + delta
+	var live := false
+	for i in bits.size():
+		var b: Array = bits[i]
+		b[3] += delta
+		var age: float = b[3]
+		var life := STORM_TIME - 0.9
+		if age < 0.0 or age > life:
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+			live = live or age < 0.0
+			continue
+		live = true
+		var f := age / life
+		var r: float = lerpf(0.1, float(b[4]), smoothstep(0.0, 0.4, f))
+		var a: float = b[1] + age * b[2]
+		var p := Vector3(sin(a) * r, float(b[0]) + f * 0.6, 0.42 * (1.0 - smoothstep(0.0, 0.3, f)) + cos(a) * r)
+		var s := sin(f * PI) * (1.0 + 0.4 * sin(age * 30.0 + i))
+		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(age * 5.0, a, 0)).scaled(Vector3.ONE * s), p))
+	if not live:
+		(_p["packets"] as Node3D).visible = false
+
+
+# The pteranodons: rear back, then throw the head forward with the beak open and the wings half spread, a
+# shake of the head (Jessique's is fiercer), and settle.
+func _roar() -> void:
+	var fierce: bool = e.get("fierce", false)
+	_sound("screech" if fierce else "croon", -9.0 if fierce else -11.0, Vector3(0, 1.0, 0.4))
+	var t := _tween("roar")
+	t.tween_method(_roar_pose, 0.0, 1.0, 1.7 if fierce else 2.0)
+
+
+func _roar_pose(f: float) -> void:
+	var fierce: bool = e.get("fierce", false)
+	var head := _group("Head")
+	if head.is_empty():
+		return
+	var pivot: Vector3 = (head[0][1] as Transform3D).origin
+	var back := smoothstep(0.0, 0.22, f) * (1.0 - smoothstep(0.22, 0.38, f))
+	var thrust := smoothstep(0.22, 0.38, f) * (1.0 - smoothstep(0.78, 1.0, f))
+	var shake := sin(f * (70.0 if fierce else 30.0)) * (0.05 if fierce else 0.02) * thrust
+	var pitch := -0.55 * back + (0.22 if fierce else 0.1) * thrust
+	var hb := Basis(Vector3.UP, shake) * Basis(Vector3.RIGHT, pitch)
+	var head_xf := Transform3D(hb, pivot)
+	for g: Array in head:
+		(g[0] as Node3D).transform = head_xf * Transform3D(Basis(), -pivot) * (g[1] as Transform3D)
+	var open := smoothstep(0.25, 0.4, f) * (1.0 - smoothstep(0.75, 0.92, f)) * (0.62 if fierce else 0.4)
+	for g: Array in _group("Jaw"):
+		var hinge: Transform3D = g[1]
+		(g[0] as Node3D).transform = head_xf * Transform3D(Basis(), -pivot) * hinge * Transform3D(Basis(Vector3.RIGHT, open), Vector3.ZERO)
+	var spread := smoothstep(0.15, 0.4, f) * (1.0 - smoothstep(0.75, 1.0, f)) * (0.55 if fierce else 0.4)
+	for side in ["WingL", "WingR"]:
+		var sx := -1.0 if side == "WingL" else 1.0
+		for g: Array in _group(side):
+			var b: Transform3D = g[1]
+			(g[0] as Node3D).transform = Transform3D(Basis(Vector3.BACK, sx * spread) * Basis(Vector3.UP, -sx * spread * 0.5), b.origin)

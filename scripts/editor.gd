@@ -1898,29 +1898,41 @@ func _is_stone_floor(id: String) -> bool:
 	return Models.is_flat(id) and ("floor_tile" in name or "floor_stone" in name or "cobble" in name)
 
 
-# Swap the selected floor (a tile, a row or a whole grid of them) for one paving block covering the same
-# ground, turned the same way, in the same colour. Sara's town had 4,755 floor tiles under it: a third of the
-# map's triangles, for a floor. `every`: all the floors on the map made of the same tile.
+# The ground block a floor model can become: paving for stone tiles, the matching natural kind for the dirt and
+# path models (Ted, Dec 3: paint them like the other ground), "" for anything else.
+func _ground_for(id: String) -> String:
+	if _is_stone_floor(id):
+		return "paving"
+	return GroundBlock.FROM_MODEL.get(id, "")
+
+
+# Swap the selected floor (a tile, a row or a whole grid of them) for one ground block covering the same
+# ground, turned the same way, in the same colour: paving for stone tiles, earth or a path for the dirt and path
+# models. Sara's town had 4,755 floor tiles under it: a third of the map's triangles, for a floor. `every`: all
+# the floors on the map made of the same tile.
 func to_paving(every: bool) -> void:
 	if selected < 0 or not _may_edit():
 		return
 	var model := str(piece(selected).get("model", ""))
-	if piece(selected)["type"] != "model" or not _is_stone_floor(model):
-		_say("Select a stone floor first.", 3.0)
+	if piece(selected)["type"] != "model" or _ground_for(model) == "":
+		_say("Select a stone, dirt or path floor first.", 3.0)
 		return
 	var which := [selected]
 	for m in members:
-		if piece(m)["type"] == "model" and _is_stone_floor(str(piece(m).get("model", ""))):
+		if piece(m)["type"] == "model" and _ground_for(str(piece(m).get("model", ""))) != "":
 			which.append(m)
 	if every:
 		for i in map["pieces"].size():
 			if not i in which and piece(i)["type"] == "model" and str(piece(i).get("model", "")) == model and _claimed_by_other(piece_id(i)) == 0:
 				which.append(i)
 	_begin_change()
-	var look: int = GroundBlock.KINDS.keys().find("paving")
 	var tiles := 0
+	var kinds := {}
 	for i in which:
 		var q := piece(i)
+		var gk := _ground_for(str(q["model"]))
+		kinds[gk] = true
+		var look: int = GroundBlock.KINDS.keys().find(gk)
 		var sc := MapData.vec(q["size"]) if q.has("size") else Vector3.ONE
 		var n1 := int(q.get("repeat", 1))
 		var n2 := int(q.get("repeat2", 1))
@@ -1939,7 +1951,8 @@ func to_paving(every: bool) -> void:
 	select(selected, true)
 	_sync_inspector()
 	_after_change()
-	_say("%d floor tile%s became %d paving block%s. Pick another paving in Look if you like (Ctrl+Z to undo)." % [tiles, "" if tiles == 1 else "s", which.size(), "" if which.size() == 1 else "s"], 6.0)
+	var what := "paving block" if kinds.keys() == ["paving"] else "ground block"
+	_say("%d floor tile%s became %d %s%s. Paint or erase squares, or pick another Look, in the panel (Ctrl+Z to undo)." % [tiles, "" if tiles == 1 else "s", which.size(), what, "" if which.size() == 1 else "s"], 6.0)
 
 
 func _toggle_local() -> void:
@@ -3403,7 +3416,9 @@ func _build_ui() -> void:
 	var built_in := []   # [label, kind, [categories]] of the structures that aren't KayKit models
 	for bk in HollowBuildings.KINDS:
 		var bcats := ["Buildings"]
-		if bk in HollowBuildings.GATES:
+		if bk == "bakery":
+			bcats = ["Buildings", "Bakery"]
+		elif bk in HollowBuildings.GATES:
 			bcats = ["Fences/pillars/walls", "Graveyard"]
 		elif bk in HollowBuildings.PLANTS:
 			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
@@ -3844,7 +3859,8 @@ func _build_ui() -> void:
 	_paving_row = HBoxContainer.new()
 	_inspector.add_child(_paving_row)
 	var pv1 := _small_button(_paving_row, "Turn into paving", func(): to_paving(false))
-	pv1.tooltip_text = "Swap this floor (however many tiles) for one paving block covering the same ground: it never stretches, and it is far lighter to draw"
+	pv1.name = "ToGround"
+	pv1.tooltip_text = "Swap this floor (however many tiles) for one ground block covering the same ground: it never stretches, you can paint its shape, and it is far lighter to draw"
 	var pv2 := _small_button(_paving_row, "...every floor like it", func(): to_paving(true))
 	pv2.tooltip_text = "The same, for every floor on the map made of this tile"
 	_inspector.add_child(brow)
@@ -4158,7 +4174,10 @@ func _sync_inspector() -> void:
 	_rows["rot"].visible = t in ROTATES
 	_rows["size"].visible = _resizable(p)
 	_extend_button.visible = t == "model" or t in SLABS
-	_paving_row.visible = t == "model" and _is_stone_floor(p["model"])
+	var into := _ground_for(str(p.get("model", ""))) if t == "model" else ""
+	_paving_row.visible = into != ""
+	if into != "":
+		(_paving_row.get_node("ToGround") as Button).text = "Turn into paving" if into == "paving" else "Turn into paintable ground"
 	_size_title.text = "Scale (× normal)" if t in ["model", "building"] else "Size (m)"
 	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []

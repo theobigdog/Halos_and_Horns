@@ -45,6 +45,8 @@ static func _build_types() -> Dictionary:
 	var out := CLASSIC.duplicate(true)
 	out.merge(ExtraProps.EvilFlora.TYPES.duplicate(true))   # (hell's plants)
 	out.merge(ExtraProps.TYPES.duplicate(true))   # (hand-built ones added later: not in the random scatter)
+	out.merge(ExtraProps.BakeryProps.TYPES.duplicate(true))   # (the bakery's: Dec 3)
+	out.merge(ExtraProps.KeepsakeProps.TYPES.duplicate(true))   # (the honey pot, the server rack, the pteranodons: Dec 3)
 	out.merge(Armoury.types().duplicate(true))    # (weapons, giant cutlery, firework rockets: Nov 29)
 	out.merge(Band.types().duplicate(true))       # (musical instruments that play together: Nov 29)
 	for id in Models.ids("prop"):
@@ -99,6 +101,11 @@ static func scaled(type_name: String, k: float, hp := 0) -> String:
 		d["scale"] = k
 		TYPES[key] = d
 	return key
+
+
+# A prop that can only be reached through the floor (Cakie, hidden under the bakery: player._aim_prop).
+static func through_floor(type_name: String) -> bool:
+	return (TYPES.get(base_type(type_name), {}) as Dictionary).get("through", false)
 
 
 static func base_type(type_name: String) -> String:
@@ -167,8 +174,8 @@ static func scatter_groups() -> Array:
 	if _scatter.is_empty():
 		var by := {}
 		for t: String in TYPES.keys():
-			if "@" in t or "!" in t or "#" in t or not in_palette(t):
-				continue
+			if "@" in t or "!" in t or "#" in t or not in_palette(t) or TYPES[t].get("through", false):
+				continue   # (Cakie is placed by hand, hidden: never scattered about)
 			var c := category(t)
 			if not by.has(c):
 				by[c] = []

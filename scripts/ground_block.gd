@@ -53,7 +53,24 @@ const KINDS := {
 	"hell_lava": "Hell: lava cracks",
 	"hell_brimstone": "Hell: brimstone",
 	"hell_bed": "Hell garden bed",
+	# (Ted, Dec 3: "Floor dirt large (Ground)" and the other dirt and path floors as ground you can paint: one
+	# kind to match each of those models; Creative's "Turn into paintable ground" swaps the models for these)
+	"earth": "Earth floor (packed, mossy)",
+	"earth_rocky": "Earth floor, rocky",
+	"earth_weeds": "Earth floor, weedy",
+	"grave_earth": "Graveyard earth",
+	"stepping_stones": "Path: mossy stepping stones",
+	"red_earth": "Red earth",
 }
+# The dirt and path models each of those stands in for ("Turn into paintable ground"). Left out: the corner piece
+# (half stone tiles) and the grave with its hole.
+const FROM_MODEL := {"dungeon/floor_dirt_large": "earth", "dungeon/floor_dirt_small_A": "earth",
+		"dungeon/floor_dirt_small_B": "earth", "dungeon/floor_dirt_small_C": "earth", "dungeon/floor_dirt_small_D": "earth",
+		"dungeon/floor_dirt_large_rocky": "earth_rocky", "dungeon/floor_dirt_small_weeds": "earth_weeds",
+		"halloween/floor_dirt": "grave_earth", "halloween/floor_dirt_small": "grave_earth",
+		"halloween/path_A": "stepping_stones", "halloween/path_B": "stepping_stones", "halloween/path_C": "stepping_stones",
+		"halloween/path_D": "stepping_stones", "medieval/building_dirt": "red_earth"}
+const NATURAL := ["earth", "earth_rocky", "earth_weeds", "grave_earth", "stepping_stones", "red_earth"]
 const HELL := ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed"]
 const STREET_KINDS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy",
 		"cobbles", "pavers", "sidewalk", "parking_double"]   # (Street/Road too)
@@ -69,7 +86,8 @@ const EDGE_COLORS := {"edge_rocks": Color(0.56, 0.54, 0.5), "edge_fence": Color(
 const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flowerbed": 4, "sand": 5, "parking": 6,
 		"parking_spot": 7, "parking_accessible": 8, "asphalt": 9, "concrete": 10, "paving": 11, "crazy": 12, "cobbles": 13,
 		"pavers": 14, "sidewalk": 15, "parking_double": 16, "grave_mound": 17,
-		"hell_cinders": 18, "hell_lava": 19, "hell_brimstone": 20, "hell_bed": 21}
+		"hell_cinders": 18, "hell_lava": 19, "hell_brimstone": 20, "hell_bed": 21,
+		"earth": 22, "earth_rocky": 23, "earth_weeds": 24, "grave_earth": 25, "stepping_stones": 26, "red_earth": 27}
 const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls (Ted's wife, Nov 27)
 # Default sizes for new pieces of these kinds
 const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.2), "parking_spot": Vector3(STALL_W, 0.1, 5.2),
@@ -85,7 +103,7 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 # What Creative calls it: "Grass block", but "Sidewalk (concrete slabs)" and "Edging: rocks" as they are.
 static func label(kind: String) -> String:
 	var name: String = KINDS.get(kind, "Grass")
-	return name if kind in PAVINGS or kind in EDGINGS or kind in ["sidewalk", "grave_mound"] else name + " block"
+	return name if kind in PAVINGS or kind in EDGINGS or kind in NATURAL or kind in ["sidewalk", "grave_mound"] else name + " block"
 # Parking lots (Ted's wife, Nov 26: "a parking lot or parking spaces that are tilable"): asphalt with painted
 # stalls 2.6 m wide and 5 m deep, measured from the block's own back-left corner, so blocks set side by side
 # (or back to back) carry on the same pattern. A block 10.5 m deep or more gets a row of stalls along each side
@@ -534,6 +552,94 @@ void hellbed_top(vec2 p, out vec3 c, out float h) {
 	c *= 0.85 + 0.25 * clod * k.z;
 	h = clod * 0.006 + a * 0.006;
 }
+// ---- natural floors to match the dirt and path models (Ted, Dec 3) ----
+// The dungeon's earth floor: dry packed dirt mottled with damp dark patches and moss, scuffed pale, with
+// small stones pressed in. `stones` = how stony (0..1), `weeds` = how much green.
+void earth_top(vec2 p, float stones, float weeds, out vec3 c, out float h) {
+	c = mix(lin(vec3(0.34, 0.27, 0.19)), lin(vec3(0.47, 0.38, 0.27)), smoothstep(0.3, 0.7, fbm(p * 0.5)));
+	float damp = smoothstep(0.46, 0.6, fbm(p * 1.1 + 13.0));
+	c = mix(c, lin(vec3(0.17, 0.13, 0.09)), damp * 0.75);
+	float moss = smoothstep(0.58, 0.8, fbm(p * 0.9 + 41.0)) * (0.4 + weeds);
+	c = mix(c, lin(vec3(0.27, 0.34, 0.13)) * (0.8 + 0.4 * n2(p * 20.0)), clamp(moss, 0.0, 0.85));
+	h = (1.0 - damp) * 0.002;
+#ifndef LOW
+	vec3 k2 = cells(p * 26.0 + 5.0);                 // crumbs and grit
+	float cr = smoothstep(0.55, 0.1, k2.x);
+	c *= 0.8 + 0.3 * cr * (0.6 + 0.8 * k2.z);
+	c = mix(c, lin(vec3(0.62, 0.56, 0.45)), step(0.9, h2(floor(p * 70.0))) * 0.45 * (1.0 - damp));
+	h += cr * 0.002;
+	vec3 k3 = cells(p * 11.0 + 2.0);                 // pale dry flakes on the surface
+	float fl = smoothstep(0.3, 0.12, k3.x) * step(0.82, k3.z) * (1.0 - damp);
+	c = mix(c, lin(vec3(0.56, 0.49, 0.38)), fl * 0.4);
+	vec3 k = cells(p * (5.0 + stones * 2.0));        // stones pressed into it
+	float st = smoothstep(0.32, 0.22, k.x) * step(1.0 - (0.12 + stones * 0.33), k.z);
+	vec3 sto = mix(lin(vec3(0.2, 0.22, 0.19)), lin(vec3(0.32, 0.31, 0.28)), fract(k.z * 17.0));
+	c = mix(c, sto * (0.7 + 0.6 * (0.32 - k.x) / 0.32), st);
+	h += st * (0.32 - k.x) * 0.03;
+#else
+	c *= 0.85 + 0.25 * n2(p * 14.0);
+#endif
+}
+
+// The graveyard's earth: dark red-brown, broken into lumps with cracks between, the odd white pebble.
+void grave_earth_top(vec2 p, out vec3 c, out float h) {
+	c = mix(lin(vec3(0.23, 0.15, 0.1)), lin(vec3(0.33, 0.22, 0.15)), smoothstep(0.3, 0.7, fbm(p * 0.7)));
+	h = 0.0;
+#ifndef LOW
+	vec3 k = cells(p * 6.0 + vec2(fbm(p * 2.0), fbm(p * 2.0 + 7.0)) * 0.3);
+	float lump = smoothstep(0.8, 0.15, k.x);                 // rounded clods, darker between them
+	c *= 0.7 + 0.42 * lump * (0.85 + 0.3 * k.z);
+	h += lump * 0.012;
+	vec3 k2 = cells(p * 16.0 + 3.0);
+	float cr = smoothstep(0.6, 0.1, k2.x);
+	c *= 0.85 + 0.25 * cr;
+	h += cr * 0.003;
+	vec3 k3 = cells(p * 7.0 + 9.0);
+	if (k3.z > 0.95) { float pb = smoothstep(0.13, 0.07, k3.x); c = mix(c, lin(vec3(0.82, 0.8, 0.76)), pb); h += pb * 0.006; }
+#else
+	c *= 0.82 + 0.3 * n2(p * 9.0);
+#endif
+}
+
+// Stepping stones: big rounded grey flags with lichen on them, set in earth with moss in the joints.
+void stones_path_top(vec2 p, out vec3 c, out float h) {
+	vec2 w = vec2(fbm(p * 1.5), fbm(p * 1.5 + 4.0)) * 0.25;
+	vec3 k = cells(p * 2.6 + w);
+	float in1 = smoothstep(0.1, 0.18, k.y);
+	vec3 st = mix(lin(vec3(0.33, 0.35, 0.35)), lin(vec3(0.45, 0.45, 0.43)), fract(k.z * 11.0));
+	st *= 0.85 + 0.25 * fbm(p * 6.0 + k.z * 20.0);
+	float lich = smoothstep(0.6, 0.8, fbm(p * 2.5 + k.z * 9.0));
+	st = mix(st, lin(vec3(0.6, 0.67, 0.27)), lich * 0.55);
+	float edge = min((k.y - 0.1) * 5.0, 1.0);
+	vec3 gap;
+	float gh;
+	soil_top(p, 0.0, gap, gh, false);
+	gap = mix(lin(vec3(0.16, 0.14, 0.12)) * (0.8 + 0.4 * gh * 80.0), lin(vec3(0.17, 0.27, 0.1)), smoothstep(0.4, 0.7, n2(p * 6.0)) * 0.6);
+	c = mix(gap, st * (0.72 + 0.35 * edge), in1);
+	h = in1 * (0.012 + 0.01 * edge) + gh * (1.0 - in1);
+#ifndef LOW
+	c *= 0.92 + 0.14 * h2(floor(p * 90.0));
+#endif
+}
+
+// Red earth: terracotta-coloured, dusty, with darker patches and small pits.
+void red_earth_top(vec2 p, out vec3 c, out float h) {
+	float m = fbm(p * 1.6 + 3.0);
+	c = mix(lin(vec3(0.5, 0.27, 0.17)), lin(vec3(0.68, 0.42, 0.28)), smoothstep(0.25, 0.75, fbm(p * 0.8)));
+	c = mix(c, lin(vec3(0.38, 0.2, 0.13)), smoothstep(0.5, 0.75, m) * 0.6);
+	c = mix(c, lin(vec3(0.74, 0.55, 0.4)), smoothstep(0.62, 0.8, fbm(p * 2.2 + 17.0)) * 0.5);   // dusty dry patches
+	h = m * 0.004;
+#ifndef LOW
+	vec3 k = cells(p * 5.0 + 2.0);
+	float pit = smoothstep(0.18, 0.08, k.x) * step(0.8, k.z);
+	c *= 1.0 - 0.25 * pit;
+	h -= pit * 0.004;
+	vec3 k2 = cells(p * 22.0);
+	float gr = smoothstep(0.5, 0.1, k2.x);
+	c *= 0.82 + 0.28 * gr * k2.z + 0.08 * h2(floor(p * 80.0));
+	h += gr * 0.002;
+#endif
+}
 // where it glows (emission), for the hell kinds: coals in the ash, the lava's seams, a vent's heat
 vec3 hell_glow(vec2 p) {
 	float beat = 0.8 + 0.2 * sin(TIME * 1.3 + p.x * 0.7 + p.y * 0.5);
@@ -574,6 +680,12 @@ void top_mat(vec2 p, float ac, out vec3 c, out float h) {
 	else if (kind == 19) lava_top(p, c, h);
 	else if (kind == 20) brimstone_top(p, c, h);
 	else if (kind == 21) hellbed_top(p, c, h);
+	else if (kind == 22) earth_top(p, 0.25, 0.0, c, h);
+	else if (kind == 23) earth_top(p, 1.0, 0.0, c, h);
+	else if (kind == 24) earth_top(p, 0.25, 0.6, c, h);
+	else if (kind == 25) grave_earth_top(p, c, h);
+	else if (kind == 26) stones_path_top(p, c, h);
+	else if (kind == 27) red_earth_top(p, c, h);
 	else sand_top(p, c, h);
 }
 
@@ -627,7 +739,7 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		h = 0.0;
 		return;
 	}
-	if (kind >= 18) {   // hell: charred black earth in layers, a seam of ash, the odd ember
+	if (kind >= 18 && kind <= 21) {   // hell: charred black earth in layers, a seam of ash, the odd ember
 		c = mix(lin(vec3(0.09, 0.07, 0.07)), lin(vec3(0.2, 0.1, 0.07)), smoothstep(0.1, 0.5, d));
 		c = mix(c, lin(vec3(0.32, 0.3, 0.29)), smoothstep(0.02, 0.0, abs(d - 0.22 - 0.05 * sin(s.x * 3.0))) * 0.7);
 		c *= 0.85 + 0.25 * n2(s * vec2(18.0, 30.0));
@@ -702,7 +814,7 @@ void fragment() {
 	} else {
 		float along = (abs(on.x) > abs(on.z) ? op.z : op.x) + wp.x + wp.z - op.x - op.z;
 		// how far the top layer lips over the edge
-		float lip = kind == 0 ? 0.05 : kind == 2 ? 0.1 : kind == 3 ? 0.08 : kind == 4 ? 0.05 : (kind >= 5) ? 0.0 : 0.03;
+		float lip = kind == 0 ? 0.05 : kind == 2 ? 0.1 : kind == 3 ? 0.08 : kind == 4 ? 0.05 : (kind >= 5 && kind < 22) || kind == 26 ? 0.0 : 0.03;
 		lip += (n2(vec2(along * 7.0, 0.0)) - 0.5) * lip * 0.7;
 		if (kind == 0) { lip += smoothstep(0.75, 1.0, n2(vec2(along * 19.0, 3.0))) * 0.05; }   // grass hanging down
 		float on_top = smoothstep(0.5, 0.8, up);
@@ -723,7 +835,7 @@ void fragment() {
 		}
 		if (tw < 0.999) { side_mat(vec2(along, dep), sc, sh); }
 		col = mix(sc, tc, tw);
-		if (kind >= 18 && tw > 0.5) {
+		if (kind >= 18 && kind <= 21 && tw > 0.5) {
 			EMISSION = hell_glow(gp) * tw;
 		}
 		h = mix(sh, th, tw);
@@ -1485,6 +1597,39 @@ static func _build_extras(kind: String, sz: Vector3, q: int) -> Array:
 					rcols.append(Color(gv, gv * 0.97, gv * 0.93))
 				if rn >= 1:
 					out.append([_multi(_rock(), rxf, rcols), _stones_mat(), shadow])   # a few landscaping boulders
+		"earth", "earth_rocky", "earth_weeds":
+			if q >= 1:
+				var many := 2.0 if q >= 2 else 1.0
+				_pebbles(out, sz, rng, clampi(int(area * 0.5 * many), 0, 30), 0.025, 0.05, [Color(0.3, 0.3, 0.27), Color(0.42, 0.4, 0.36)], false)
+				if kind == "earth_rocky":   # stones and a few rocks you can see the shape of
+					_pebbles(out, sz, rng, clampi(int(area * 1.5 * many), 1, 90), 0.04, 0.09, [Color(0.25, 0.28, 0.24), Color(0.4, 0.4, 0.36)], false)
+					_pebbles(out, sz, rng, clampi(int(area * 0.35), 1, 16), 0.1, 0.2, [Color(0.3, 0.32, 0.28), Color(0.45, 0.44, 0.4)], true)
+				if kind == "earth_weeds":   # weeds pushing up through it
+					var wn := clampi(int(area * 3.0 * many), 1, 200)
+					var wxf := []
+					var wcols := []
+					for i in wn:
+						var s := rng.randf_range(0.5, 1.0)
+						wxf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.7, 1.2), s)),
+								Vector3(rng.randf_range(-0.5, 0.5) * (sz.x - 0.15), top, rng.randf_range(-0.5, 0.5) * (sz.z - 0.15))))
+						var g := rng.randf_range(0.85, 1.15)
+						wcols.append(Color(0.6 * g, 0.8 * g, 0.45 * g))
+					out.append([_multi(NatureLook._tuft(), wxf, wcols), _tufts_mat(), no_shadow])
+		"grave_earth":
+			if q >= 1:
+				_pebbles(out, sz, rng, clampi(int(area * 2.0), 1, 80), 0.03, 0.06, [Color(0.85, 0.83, 0.78), Color(0.7, 0.68, 0.64)], false)
+				_pebbles(out, sz, rng, clampi(int(area * (6.0 if q >= 2 else 2.0)), 1, 200), 0.04, 0.09, [Color(0.36, 0.21, 0.13), Color(0.3, 0.18, 0.11)], false, _clods_mat())
+		"stepping_stones":
+			if q >= 1:   # tufts in the joints, here and there
+				var tn := clampi(int(area * (2.0 if q >= 2 else 0.8)), 1, 120)
+				var txf := []
+				var tcols := []
+				for i in tn:
+					var s := rng.randf_range(0.4, 0.7)
+					txf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.6, s)),
+							Vector3(rng.randf_range(-0.5, 0.5) * (sz.x - 0.15), top - 0.01, rng.randf_range(-0.5, 0.5) * (sz.z - 0.15))))
+					tcols.append(Color(0.75, 0.85, 0.5))
+				out.append([_multi(NatureLook._tuft(), txf, tcols), _tufts_mat(), no_shadow])
 		"hell_bed":
 			_hell_bed(out, sz, rng, q)
 		"hell_cinders":
@@ -1547,6 +1692,22 @@ static func _hell_bed(out: Array, sz: Vector3, rng: RandomNumberGenerator, q: in
 		for x in per[kind]:
 			cols.append(Color.WHITE)
 		out.append([_multi(EF.mesh(kind), per[kind], cols), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
+
+
+# Little stones (or clods) scattered over a block's top, coloured between the two given.
+static func _pebbles(out: Array, sz: Vector3, rng: RandomNumberGenerator, n: int, s0: float, s1: float, cols: Array, shadow: bool,
+		mat: Material = null) -> void:
+	if n < 1:
+		return
+	var xf := []
+	var cc := []
+	for i in n:
+		var s := rng.randf_range(s0, s1)
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(1.0, 1.4), s * 0.6, s)),
+				Vector3(rng.randf_range(-0.5, 0.5) * (sz.x - s * 3.0), sz.y - s * 0.1, rng.randf_range(-0.5, 0.5) * (sz.z - s * 3.0))))
+		cc.append((cols[0] as Color).lerp(cols[1], rng.randf()) * rng.randf_range(0.9, 1.1))
+	out.append([_multi(_rock(not shadow), xf, cc), mat if mat else _stones_mat(),
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
 
 
 static func _multi(mesh: Mesh, xf: Array, cols: Array) -> MultiMesh:

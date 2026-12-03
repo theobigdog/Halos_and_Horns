@@ -45,8 +45,15 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"buzz": buf = _buzz()
 			"whoosh": buf = _whoosh(rng)
 			"smack": buf = _smack(rng)
+			"mixer": buf = _mixer()
+			"grate": buf = _grate(rng)
+			"splat": buf = _splat(rng)
+			"royal": buf = _royal()
+			"packets": buf = _packets(rng)
+			"screech": buf = _roar(rng, true)
+			"croon": buf = _roar(rng, false)
 			_: buf = PackedFloat32Array([0.0])
-		have = _wav(buf, 0.8, sound_name == "buzz")
+		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
 		_lock.lock()
 		_cache[sound_name] = have
 		_lock.unlock()
@@ -63,7 +70,8 @@ static func warm_up() -> void:
 
 static func _make_all() -> void:
 	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch", "tinkle",
-			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack"]:
+			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
+			"mixer", "grate", "splat", "royal", "packets", "screech", "croon"]:
 		get_sound(s)
 
 
@@ -377,6 +385,118 @@ static func _buzz() -> PackedFloat32Array:
 			var amp := 0.55 + 0.45 * sin(TAU * (0.5 + k * 0.5) * t + ph)
 			v += saw * amp
 		b[i] = v / bees.size()
+	return b
+
+
+# A stand mixer running: a motor's whine with its gear rattle, and the beater slapping round the bowl twice a
+# second. Two seconds that loop (whole cycles of everything, so the join is clean).
+static func _mixer() -> PackedFloat32Array:
+	var b := _new(2.0)
+	for i in b.size():
+		var t := float(i) / RATE
+		var motor := sin(TAU * 180.0 * t) * 0.35 + sin(TAU * 360.0 * t) * 0.18 + (2.0 * fmod(t * 90.0, 1.0) - 1.0) * 0.12
+		var gear := sin(TAU * 1200.0 * t) * (0.5 + 0.5 * sin(TAU * 30.0 * t)) * 0.08
+		var slap := exp(-fmod(t * 2.0, 1.0) * 14.0) * sin(TAU * 95.0 * t) * 0.35
+		b[i] = (motor + gear) * (0.85 + 0.15 * sin(TAU * 4.0 * t)) + slap
+	return b
+
+
+# Cheese across a grater: six quick rasps, each a burst of scratchy noise that rises and falls.
+static func _grate(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(1.3)
+	var last := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var stroke := fmod(t, 0.2) / 0.2
+		var env := sin(PI * stroke) * minf((1.3 - t) / 0.1, 1.0)
+		var n := rng.randf_range(-1.0, 1.0)
+		var hp := n - last
+		last = n
+		var teeth := 0.6 + 0.4 * signf(sin(TAU * 420.0 * t))
+		b[i] = hp * env * teeth * 0.6
+	return b
+
+
+# A wet splat of frosting: a soft thump and a squelch with a few little bubbles after it.
+static func _splat(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.6)
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.18)
+		var thump := sin(TAU * (120.0 - t * 90.0) * t) * exp(-t * 18.0)
+		b[i] = thump * 0.8 + lp * exp(-t * 9.0) * 1.4
+	_bubble(b, 0.12, 520.0, 0.25)
+	_bubble(b, 0.22, 660.0, 0.18)
+	return b
+
+
+# The Queen's lap of honour: a happy buzz that climbs an arpeggio and lands on a bright chord, a bell on top.
+static func _royal() -> PackedFloat32Array:
+	var b := _new(3.2)
+	var notes := [261.6, 329.6, 392.0, 523.3, 659.3]
+	for i in b.size():
+		var t := float(i) / RATE
+		var k := mini(int(t / 0.32), notes.size() - 1)
+		var f: float = notes[k] * (1.0 + 0.012 * sin(TAU * 6.0 * t))
+		var saw := 2.0 * fmod(t * f, 1.0) - 1.0
+		var env := minf(t / 0.05, 1.0) * (1.0 - smoothstep(2.6, 3.2, t))
+		var buzz := saw * 0.22 + sin(TAU * f * 0.5 * t) * 0.15
+		var chord := 0.0
+		if t > 1.6:
+			for c: float in [523.3, 659.3, 784.0]:
+				chord += sin(TAU * c * t) * 0.12 * exp(-(t - 1.6) * 1.2)
+		b[i] = (buzz * (0.6 + 0.4 * sin(TAU * 18.0 * t))) * env + chord
+	_ping(b, 1.6, 1568.0, 0.35, 2.5)
+	_ping(b, 1.75, 2093.0, 0.25, 3.0)
+	return b
+
+
+# A packet storm: a cascade of quick digital chirps at random pitches over a rising hiss.
+static func _packets(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(2.8)
+	var last := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := rng.randf_range(-1.0, 1.0)
+		var hp := n - last
+		last = n
+		b[i] = hp * 0.08 * smoothstep(0.0, 0.4, t) * (1.0 - smoothstep(2.2, 2.8, t))
+	var at := 0.0
+	while at < 2.5:
+		var hz := rng.randf_range(900.0, 3200.0)
+		var i0 := int(at * RATE)
+		for j in int(RATE * 0.035):
+			if i0 + j >= b.size():
+				break
+			var tt := float(j) / RATE
+			b[i0 + j] += signf(sin(TAU * hz * tt)) * 0.12 * (1.0 - tt / 0.035)
+		at += rng.randf_range(0.02, 0.07)
+	return b
+
+
+# A pteranodon's roar, kept quiet. fierce: a rising, rasping shriek with a rattle in it (Jessique). Not: a deep,
+# hollow, rolling call that falls away (Father Sky).
+static func _roar(rng: RandomNumberGenerator, fierce: bool) -> PackedFloat32Array:
+	var len := 1.5 if fierce else 1.9
+	var b := _new(len)
+	var ph := 0.0
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var f := t / len
+		var hz: float
+		if fierce:
+			hz = 420.0 + 380.0 * sin(PI * minf(f * 1.4, 1.0)) + 40.0 * sin(TAU * 23.0 * t)
+		else:
+			hz = 150.0 - 50.0 * f + 10.0 * sin(TAU * 5.0 * t)
+		ph += TAU * hz / RATE
+		var tone := sin(ph) + 0.5 * sin(ph * 2.0 + 0.3) + (0.35 * sin(ph * 3.0) if fierce else 0.2 * sin(ph * 0.5))
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.35 if fierce else 0.08)
+		var rasp := lp * (0.9 if fierce else 0.3)
+		var flutter := (0.6 + 0.4 * signf(sin(TAU * 32.0 * t))) if fierce else 1.0
+		var env := minf(t / 0.08, 1.0) * (1.0 - smoothstep(0.65, 1.0, f))
+		b[i] = (tone * 0.5 + rasp) * flutter * env
 	return b
 
 

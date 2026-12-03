@@ -36,13 +36,19 @@ const TYPES := {
 const ClassicProps = preload("res://scripts/classic_props.gd")
 const EvilFlora = preload("res://scripts/evil_flora.gd")
 const Armoury = preload("res://scripts/armoury.gd")
+const BakeryProps = preload("res://scripts/bakery_props.gd")
+const KeepsakeProps = preload("res://scripts/keepsake_props.gd")
 
 
 static func has(type_name: String) -> bool:
-	return TYPES.has(type_name) or EvilFlora.TYPES.has(type_name)
+	return TYPES.has(type_name) or EvilFlora.TYPES.has(type_name) or BakeryProps.has(type_name) or KeepsakeProps.has(type_name)
 
 
 static func make(type_name: String) -> Node3D:
+	if BakeryProps.has(type_name):
+		return BakeryProps.make(type_name)
+	if KeepsakeProps.has(type_name):
+		return KeepsakeProps.make(type_name)
 	var root := Node3D.new()
 	match type_name:
 		"jack_o_lantern_grin": _jack(root, 0)

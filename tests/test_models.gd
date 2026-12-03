@@ -230,7 +230,7 @@ func _run() -> void:
 		if got != TF.SIGN_SPOTS[b].size() or none != 0 or card != 0:
 			signs.append("%s: %d lettering, %d with no words, %d cards with no card" % [b, got, none, card])
 	check(signs.is_empty(), "the shops letter their windows by default and leave them bare when asked (%s)" % ", ".join(signs))
-	var cleaned: Dictionary = MapData.clean({"pieces": [{"type": "model", "model": "city/building_E_withoutBase", "pos": [0, 0, 0],
+	var cleaned: Array = MapData.clean({"pieces": [{"type": "model", "model": "city/building_E_withoutBase", "pos": [0, 0, 0],
 		"hours": 99, "sign": "Big Bargain Barn Outlet Store {x}", "letters": 2}, {"type": "model", "model": "city/building_B_withoutBase",
 		"pos": [0, 0, 0], "sign": "nope"}]})["pieces"]
 	check(cleaned[0].get("hours") == TF.HOURS.size() - 1 and str(cleaned[0].get("sign")).length() <= TF.SIGN_MAX
@@ -933,6 +933,20 @@ func _run() -> void:
 	ed.select(ed.map["pieces"].size() - 1)
 	ed.to_paving(true)
 	check(ed.map["pieces"].all(func(q): return q.get("model", "") != "dungeon/floor_tile_small"), "...and 'every floor like it' swaps the rest of them")
+	# the dirt and path models become their own paintable ground kind (Ted, Dec 3)
+	check(ed._ground_for("dungeon/floor_dirt_large") == "earth" and ed._ground_for("dungeon/floor_dirt_large_rocky") == "earth_rocky"
+			and ed._ground_for("halloween/path_B") == "stepping_stones" and ed._ground_for("dungeon/floor_dirt_small_corner") == ""
+			and PvGround.FROM_MODEL.values().all(func(k): return PvGround.KINDS.has(k)) and PvGround.FROM_MODEL.keys().all(func(m): return Models.size(m) != Vector3.ZERO),
+			"dirt and path floors know which ground they become")
+	var pv_dirt := {"type": "model", "model": "dungeon/floor_dirt_large", "pos": [40, 0, 40], "repeat": 2}
+	ed.map["pieces"].append(pv_dirt)
+	ed.nodes.append(ed._make_node(pv_dirt, ed.map["pieces"].size() - 1))
+	ed.select(ed.map["pieces"].size() - 1)
+	ed.to_paving(false)
+	var pv_earth: Dictionary = ed.map["pieces"][ed.selected]
+	var pv_da: float = Models.row_step("dungeon/floor_dirt_large", Vector3.ONE).length() * Models.row_step2("dungeon/floor_dirt_large", Vector3.ONE).length() * 2.0
+	check(pv_earth["type"] == "ground" and int(pv_earth["look"]) == pv_keys.find("earth") and absf(pv_earth["size"][0] * pv_earth["size"][2] - pv_da) < 0.01,
+			"a row of earth floor tiles becomes one earth ground block over the same ground (%s)" % [pv_earth["size"]])
 	# an older map's "sidewalk" piece is the same sidewalk
 	var pv_old_walk: Dictionary = MapData.clean({"pieces": [{"type": "sidewalk", "pos": [0, 0, 0], "size": [2, 0.18, 6]}]})["pieces"][0]
 	ed.map["pieces"].append(pv_old_walk)
@@ -1152,8 +1166,10 @@ func _run() -> void:
 	ed.delete_selected()
 	ed.select(-1)
 	# the fresh grave: the last ground kind (a map stores a kind as its place in the list), heaped, facing up
-	check(PvGround.KINDS.keys().find("parking_double") + 1 == PvGround.KINDS.keys().find("grave_mound") and PvGround.KINDS.keys().find("grave_mound") + 1 == PvGround.KINDS.keys().find("hell_cinders") and PvGround.KINDS.keys()[PvGround.KINDS.size() - 1] == "hell_bed",
-			"new ground kinds are added at the end of the list (the fresh grave, then hell's)")
+	check(PvGround.KINDS.keys().find("parking_double") + 1 == PvGround.KINDS.keys().find("grave_mound") and PvGround.KINDS.keys().find("grave_mound") + 1 == PvGround.KINDS.keys().find("hell_cinders") and PvGround.KINDS.keys().find("hell_bed") + 1 == PvGround.KINDS.keys().find("earth")
+			and PvGround.KINDS.keys()[PvGround.KINDS.size() - 1] == "red_earth"
+			and PvGround.KINDS.keys().all(func(k: String) -> bool: return k.begins_with("edge_") or PvGround._KIND_ID.has(k)),
+			"new ground kinds are added at the end of the list (the fresh grave, hell's, then the natural floors)")
 	var n42_grave: Node3D = PvGround.make("grave_mound", Vector3(1.0, 0.3, 2.1))
 	var n42_gm: ArrayMesh = (n42_grave.find_child("Block", true, false) as MeshInstance3D).mesh
 	var n42_ga: Array = n42_gm.surface_get_arrays(0)

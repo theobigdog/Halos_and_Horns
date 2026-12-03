@@ -1,4 +1,4 @@
-# Scratch tool (headless): the flicker check and triangle counts for the chapel and the Den.
+﻿# Scratch tool (headless): the flicker check and triangle counts for the chapel and the Den.
 #   godot --headless -s res://tools/_flicker.gd
 extends SceneTree
 
@@ -6,7 +6,7 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 
 
 func _initialize() -> void:
-	for kind in ["chapel", "den", "music", "ruin"]:
+	for kind in (OS.get_cmdline_user_args()[0].split(",") if OS.get_cmdline_user_args().size() > 0 else ["chapel", "den", "music", "ruin"]):
 		var worst := 0
 		for look in 4:
 			var f: Array = HollowBuildings.coplanar_faces(kind, look)

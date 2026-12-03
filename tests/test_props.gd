@@ -136,7 +136,8 @@ func _run() -> void:
 	town.global_position = Vector3(-40, 0, -40)
 	main._glass.append([town, null])
 	var panes: Array = main.window_panes(town)
-	check(panes.size() >= 4, "a town building's window panes are found in its mesh (%d)" % panes.size())
+	# (3 since Dec 3: the old door's glass was the fourth, and town_fronts.gd's new door replaces it)
+	check(panes.size() >= 3, "a town building's window panes are found in its mesh (%d)" % panes.size())
 	if panes.size() > 0:
 		var pane: Array = panes[0]
 		var holes: int = main.round_root.get_child_count()
