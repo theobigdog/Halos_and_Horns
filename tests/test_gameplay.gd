@@ -146,11 +146,9 @@ func _run() -> void:
 	check(lined, "lined up on a prop")
 	await frames(2)
 	var outlined := false
-	for c in prop.get_children():
-		if c is Node3D:
-			for m in c.get_children():
-				if m is MeshInstance3D and m.material_overlay != null:
-					outlined = true
+	for m in prop.find_children("*", "MeshInstance3D", true, false):   # (model props keep their meshes deeper)
+		if (m as MeshInstance3D).material_overlay != null:
+			outlined = true
 	check(outlined, "hovered prop is outlined")
 	var ok: bool = player.try_transform()
 	check(ok and player.possessed_type == prop.get_meta("prop_type"),

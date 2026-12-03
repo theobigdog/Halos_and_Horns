@@ -8,6 +8,7 @@ extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
 const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
+const BlessingPreview = preload("res://scripts/blessing_preview.gd")
 const SLOTS := [["crown", "Halo / Horns"], ["head", "Head"], ["upper", "Upper body"],
 		["lower", "Lower body"], ["skin", "Skin"], ["trail", "Blessing / Flame"]]
 const MAX_LOOKS := 60
@@ -201,8 +202,9 @@ func _fill_tab() -> void:
 	if not _grids.has(slot) or outfits.is_empty():
 		return   # (still being built: adding the tabs switches them)
 	var grid: GridContainer = _grids[slot]
-	for c in grid.get_children():
-		c.free()
+	for c in grid.get_children():   # (the card you clicked is still busy sending its click: freeing it there and then
+		grid.remove_child(c)          #  crashed the game now and then, Dec 2; so out of the grid now, gone at the frame's end)
+		c.queue_free()
 	if slot == "looks":
 		_fill_looks(grid)
 		return
@@ -211,12 +213,18 @@ func _fill_tab() -> void:
 		var wear := cur.duplicate()
 		wear[slot] = o[0]
 		var tex: Texture2D
-		if slot == "trail":
-			tex = OutfitThumbs.swatch(Characters.trail_color(team, wear), team == "demon")
+		var live: SubViewport = null
+		if slot == "trail" and team == "angel":
+			live = BlessingPreview.new(o[0])   # (the real throw, flying across its card)
+			tex = live.get_texture()
+		elif slot == "trail":
+			tex = OutfitThumbs.swatch(Characters.trail_color(team, wear), true)
 		else:
 			tex = _thumb(wear, "head" if slot in ["crown", "head"] else "body")
 		var value = o[0]
-		_card(grid, tex, o[1], cur.get(slot) == o[0], func(): _pick(slot, value), OutfitThumbs.key(team, wear, "head" if slot in ["crown", "head"] else "body"))
+		var card := _card(grid, tex, o[1], cur.get(slot) == o[0], func(): _pick(slot, value), OutfitThumbs.key(team, wear, "head" if slot in ["crown", "head"] else "body"))
+		if live:
+			card.add_child(live)
 
 
 func _fill_looks(grid: GridContainer) -> void:

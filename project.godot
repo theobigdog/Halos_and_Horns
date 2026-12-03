@@ -13,6 +13,13 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 config/windows_native_icon="res://icon.ico"
 
+[debug]
+
+; The game keeps its last 20 logs (a crash's log was pushed out by test runs, Dec 2). Tests and dev runs use the
+; editor build, so theirs go to a folder of their own and never push out the game's.
+file_logging/max_log_files=20
+file_logging/log_path.editor="user://dev_logs/godot.log"
+
 [display]
 
 window/size/viewport_width=1600

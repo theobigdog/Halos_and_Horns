@@ -860,7 +860,18 @@ const HALO_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
 varying vec3 lp;
-void vertex() { lp = VERTEX; }
+varying float far;
+// (Ted, Dec 2: the halo "flickering" on the other player's screen. A few metres off, the ring was thinner than a
+// pixel and so bright that the bloom blinked on and off as it slipped between pixels. So it never draws thinner
+// than about two pixels wide, and far off its shine and glint calm down.)
+void vertex() {
+	lp = VERTEX;
+	float sc = max(length(MODEL_MATRIX[0].xyz), 1e-4);
+	float d = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	float px = 2.0 * d / (PROJECTION_MATRIX[1][1] * max(VIEWPORT_SIZE.y, 1.0));   // one pixel, in metres, out there
+	VERTEX += NORMAL * max(0.0, px * 1.1 - 0.018 * sc) / sc;
+	far = smoothstep(0.006, 0.02, px);
+}
 void fragment() {
 	float a = atan(lp.z, lp.x);
 	vec3 gold = mix(vec3(0.72, 0.4, 0.06), vec3(1.0, 0.74, 0.26), COLOR.r);
@@ -870,11 +881,11 @@ void fragment() {
 	vec3 col = gold * (0.55 + 0.6 * sky);
 	float band = COLOR.g;                                     // the raised bands on its rim
 	col *= 0.85 + 0.3 * band;
-	float glint = pow(max(0.0, sin(a * 1.0 - TIME * 1.6)), 6.0);   // (a soft sheen running round: sharp glints bloomed into white blobs)
+	float glint = pow(max(0.0, sin(a * 1.0 - TIME * 1.6)), 6.0) * (1.0 - far);   // (a soft sheen running round: sharp glints bloomed into white blobs)
 	ALBEDO = col * 0.7;
-	METALLIC = 0.55;
-	ROUGHNESS = 0.22;
-	SPECULAR = 0.7;
+	METALLIC = 0.55 * (1.0 - 0.6 * far);
+	ROUGHNESS = mix(0.22, 0.6, far);
+	SPECULAR = 0.7 * (1.0 - 0.6 * far);
 	EMISSION = pow(gold, vec3(1.6)) * (0.8 + 0.15 * sin(TIME * 1.3)) + vec3(1.0, 0.8, 0.45) * glint * 0.22;
 }
 """

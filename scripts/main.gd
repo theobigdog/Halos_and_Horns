@@ -1292,21 +1292,31 @@ func _add_invisible_to(parent: Node, center: Vector3, size: Vector3) -> void:
 	parent.add_child(body)
 
 
-func _random_spot() -> Vector3:
+# A free spot for a random prop `reach` metres from its middle to its farthest corner. (Ted, Dec 2: the scatter
+# draws from every prop now, beds and lances too, so the gaps grow with the prop: a classic one, under 0.85 m,
+# keeps the old 1.8 m between props and the old clearances round the shrine, pads and spawns.)
+func _random_spot(reach := 0.75) -> Vector3:
+	var extra := maxf(0.0, reach - 0.85)
 	for _attempt in 60:
-		var p := Vector2(rng.randf_range(-MAP_HALF + 1.5, MAP_HALF - 1.5), rng.randf_range(-MAP_HALF + 1.5, MAP_HALF - 1.5))
-		var ok := p.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) > 5.0 \
-				and p.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) > 3.0
-		for s in structures:
-			if ok and p.distance_to(s[0]) < s[1]:
+		var edge := MAP_HALF - 1.5 - extra
+		var p := Vector2(rng.randf_range(-edge, edge), rng.randf_range(-edge, edge))
+		var ok := p.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) > 5.0 + extra 				and p.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) > 3.0 + extra
+		for st in structures:
+			if ok and p.distance_to(st[0]) < st[1] + extra:
 				ok = false
 		for u in used_spots:
-			if ok and p.distance_to(u) < 1.8:
+			if ok and p.distance_to(u[0]) < maxf(1.8, reach + u[1]):
 				ok = false
 		if ok:
-			used_spots.append(p)
+			used_spots.append([p, reach])
 			return Vector3(p.x, ground_height(p), p.y)
 	return Vector3.ZERO
+
+
+# How far a prop reaches from its middle (half its footprint's diagonal).
+static func _reach(type_name: String) -> float:
+	var d := PropLib.dims(type_name)
+	return Vector2(d.x, d.z).length() * 0.5
 
 
 # How high the floor is here: on top of any ground block or sidewalk placed on the map (Wife's notes, Nov 26:
@@ -1463,9 +1473,9 @@ func _reset_round_props(seed_value: int) -> void:
 		_spawn_prop(pp[0], pp[1], pp[2])
 		if pp.size() > 3 and pp[3]:
 			props[props.size() - 1].set_meta("no_possess", true)   # (Creative: copy it, but can't possess it)
-	var types := PropLib.scatter_names()
 	for i in PROP_COUNT:
-		_spawn_prop(types[rng.randi() % types.size()], _random_spot())
+		var t := PropLib.scatter_pick(rng)
+		_spawn_prop(t, _random_spot(_reach(t)))
 	# Anything placed in the air, hanging off an edge or leaning falls the way it really would (three looks:
 	# what was resting on something that fell comes down after it).
 	for wait: float in [0.25, 2.0, 5.0]:
@@ -2921,11 +2931,11 @@ func start_round() -> void:
 	_reset_round_props(randi())
 	_apply_round_environment()
 	Sfx.heal_bus(true)
-	var types := PropLib.scatter_names()
 	bots_left = 0
 	if role == "angel":
 		for i in BOT_COUNT:
-			_spawn_bot(types[rng.randi() % types.size()], _random_spot())
+			var t := PropLib.scatter_pick(rng)   # (bots hide as anything the scatter has)
+			_spawn_bot(t, _random_spot(_reach(t)))
 			bots_left += 1
 
 	player.set_role(role)

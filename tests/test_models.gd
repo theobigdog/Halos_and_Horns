@@ -7,6 +7,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Bouncy = preload("res://scripts/bouncy.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+const Blessings = preload("res://scripts/blessings.gd")
 
 var main: Node
 var failures := 0
@@ -166,7 +167,36 @@ func _run() -> void:
 	var coin: Dictionary = PropLib.TYPES["dungeon/coin"]
 	check(coin["hp"] < gs["hp"] and coin["speed"] > gs["speed"] and coin["mass"] < gs["mass"],
 		"small model props are fragile and quick, bigger ones tanky (coin %d hp, gravestone %d hp)" % [coin["hp"], gs["hp"]])
-	check(PropLib.scatter_names().size() == PropLib.CLASSIC.size(), "random scatter still uses the classic props")
+	# the town buildings' front doors: the knob cut out, a brass handle in its place (Ted, Dec 3)
+	var handles := []
+	for b in ["A", "B", "C", "D", "E", "F", "G", "H"]:
+		var town: Node3D = Models.make_structure("city/building_%s_withoutBase" % b)
+		var hs := town.find_children("DoorHandle", "MeshInstance3D", true, false)
+		handles.append("%s:%d" % [b, hs.size()])
+		town.free()
+	check(handles.all(func(h): return h.ends_with(":1")), "every town building's front door has one real handle (%s)" % ", ".join(handles))
+	var sn: Array = PropLib.scatter_names()
+	var groups: Array = PropLib.scatter_groups().map(func(g): return g[0])
+	check(sn.size() > 200 and sn.has("barrel") and sn.has("halloween/coffin") and sn.has("weapon_lance") and groups.size() >= 8,
+		"random scatter draws from every prop (%d props, %d groups: %s)" % [sn.size(), groups.size(), ", ".join(groups)])
+	check(sn.all(func(t): return not ("@" in t or "!" in t or "#" in t) and PropLib.in_palette(t)), "only plain palette props scatter")
+	var r1 := RandomNumberGenerator.new()
+	r1.seed = 77
+	var picks := {}
+	for i in 400:
+		picks[PropLib.category(PropLib.scatter_pick(r1))] = true
+	PropLib.scaled("barrel", 1.5)
+	PropLib.with_fixed("barrel", true)
+	PropLib._scatter = []   # (as if a map had registered its copies first)
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 77
+	var r3 := RandomNumberGenerator.new()
+	r3.seed = 77
+	var same := true
+	for i in 50:
+		same = same and PropLib.scatter_pick(r2) == PropLib.scatter_pick(r3)
+	check(picks.size() == groups.size() and PropLib.scatter_names() == sn and same,
+		"400 picks reach all %d groups; the list is the same after a map's copies are registered" % groups.size())
 
 	# ---- Maps: structures go in, junk doesn't ----
 	var raw := {"name": "Model test", "size": 28, "ceiling": 60, "pieces": [
@@ -341,6 +371,37 @@ func _run() -> void:
 	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(goaty) and crown_cards == Characters.options("crown", "demon").size()
 			and look_cards >= 1 + Characters.matching_sets("demon").size(),
 			"the wardrobe changes your outfit (a card for each choice: %d) and saves looks, shown as pictures (%d cards)" % [crown_cards, look_cards])
+	# the blessings: each card the real throw flying across it (Ted, Dec 2: "just showing up as colored spheres")
+	main.wardrobe._set_team("angel")
+	main.wardrobe._tabs.current_tab = 5
+	for i in 5:
+		await process_frame   # (drawn frames: the previews move in _process)
+	var bgrid: GridContainer = main.wardrobe._grids["trail"]
+	var flying := 0
+	for c in bgrid.get_children():
+		for v in c.get_children():
+			if v is SubViewport and v._shot != null and v._shot.get("showcase") == true:
+				flying += 1
+	check(bgrid.get_child_count() == Blessings.names().size() and flying == bgrid.get_child_count(),
+		"every blessing card shows its real throw flying (%d of %d)" % [flying, bgrid.get_child_count()])
+	# clicking a card refills the tab, the clicked card with it: it used to be freed while still sending its
+	# click (Ted's wardrobe crash, Dec 2). Click each in turn, the way a mouse does.
+	var clicked := true
+	for i in Blessings.names().size():
+		var card: Button = bgrid.get_child(i)
+		card.pressed.emit()
+		await frames(2)
+		clicked = clicked and main.outfits["angel"]["trail"] == Blessings.names()[i] and bgrid.get_child_count() == Blessings.names().size()
+	check(clicked, "clicking each blessing card wears it, and the tab refills without trouble")
+	main.wardrobe._tabs.current_tab = 0
+	for i in 5:
+		await process_frame
+	var idle := true
+	for c in bgrid.get_children():
+		for v in c.get_children():
+			if v is SubViewport and v._shot != null:
+				idle = false
+	check(idle, "on another tab, nothing is thrown unseen")
 	main._close_wardrobe()
 	main._load_settings()
 	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(goaty), "...and remembers them")

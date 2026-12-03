@@ -220,6 +220,7 @@ const LOOK_NAMES := ["Weathered", "Clean", "Mossy", "Charred", "Aged", "Shadowy"
 # City buildings: a copy of the mesh with each window pane marked (CUSTOM0), so the grime shader can crack
 # windows and walls separately. Panes are the faces set back behind the wall and facing out.
 static var _marked := {}
+static var _knobs := {}   # the same key -> the door knobs cut out of that mesh (AABBs, mesh space)
 
 
 static func _mark_windows(id: String, holder: Node3D) -> void:
@@ -239,10 +240,15 @@ static func _mark_windows(id: String, holder: Node3D) -> void:
 		if not mi.mesh is ArrayMesh:
 			continue
 		var key := "%s:%s" % [id, mi.name]
+		var xf := holder.global_transform.affine_inverse() * mi.global_transform if mi.is_inside_tree() else _to_holder(mi, holder)
 		if not _marked.has(key):
-			_marked[key] = _marked_mesh(mi.mesh, holder.global_transform.affine_inverse() * mi.global_transform
-					if mi.is_inside_tree() else _to_holder(mi, holder), core)
+			var knobs := []
+			_marked[key] = _marked_mesh(mi.mesh, xf, core, knobs)
+			_knobs[key] = knobs
 		mi.mesh = _marked[key]
+		# (Ted, Dec 3: the front door's knob "doesn't look right": _marked_mesh cut it out; a brass handle instead)
+		for k: AABB in _knobs.get(key, []):
+			mi.add_child(DoorHandle.make(k, xf.basis.get_scale().x))
 
 
 static func _to_holder(n: Node, holder: Node) -> Transform3D:
@@ -254,7 +260,7 @@ static func _to_holder(n: Node, holder: Node) -> Transform3D:
 	return xf
 
 
-static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB) -> ArrayMesh:
+static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB, knobs := []) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for si in src.get_surface_count():
 		var arrays := src.surface_get_arrays(si)
@@ -307,6 +313,7 @@ static func _marked_mesh(src: ArrayMesh, xf: Transform3D, core: AABB) -> ArrayMe
 					if mark[v * 4 + 1] == 0:
 						mark[v * 4] = 255
 		arrays[Mesh.ARRAY_CUSTOM0] = mark
+		DoorHandle.cut(arrays, xf.basis.get_scale().x, knobs)
 		var fmt := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, fmt)
 		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(si))
@@ -765,6 +772,7 @@ const Refined = preload("res://scripts/refined_models.gd")
 const NatureLook = preload("res://scripts/nature_look.gd")
 const StructureLook = preload("res://scripts/structure_look.gd")
 const ModelSmooth = preload("res://scripts/model_smooth.gd")
+const DoorHandle = preload("res://scripts/door_handle.gd")
 static var _lamp_cache := {}
 static var _images := {}
 

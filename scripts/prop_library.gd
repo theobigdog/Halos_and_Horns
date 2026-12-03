@@ -152,8 +152,49 @@ static func scale_of(type_name: String) -> float:
 	return float(TYPES.get(type_name, {}).get("scale", 1.0))
 
 
+# The props scattered at random when a round starts (Ted, Dec 2: "choose from everything", not just the classics):
+# every prop the palette offers, grouped by its palette tab, so a pick is a group first and then a prop in it (or
+# the 105 kitchen things would be a third of every round). Sorted by name, and only the plain types (no scaled,
+# fixed or lit copies a map registered), so every screen draws the same props from the same seed.
+static var _scatter := []   # [[group, [type, ...]], ...]
+static var classic_scatter := false   # tests only: just the classic props, the layout their checks were written round
+
+
+static func scatter_groups() -> Array:
+	if classic_scatter:
+		var c := CLASSIC.keys()
+		return [["Classic", c]]
+	if _scatter.is_empty():
+		var by := {}
+		for t: String in TYPES.keys():
+			if "@" in t or "!" in t or "#" in t or not in_palette(t):
+				continue
+			var c := category(t)
+			if not by.has(c):
+				by[c] = []
+			by[c].append(t)
+		var cats := by.keys()
+		cats.sort()
+		for c in cats:
+			by[c].sort()
+			_scatter.append([c, by[c]])
+	return _scatter
+
+
+static func scatter_pick(rng: RandomNumberGenerator) -> String:
+	if classic_scatter:   # (one draw, as it always was: the tests' layout comes out the same)
+		var c := CLASSIC.keys()
+		return c[rng.randi() % c.size()]
+	var g: Array = scatter_groups()
+	var group: Array = g[rng.randi() % g.size()][1]
+	return group[rng.randi() % group.size()]
+
+
 static func scatter_names() -> Array:
-	return CLASSIC.keys()
+	var out := []
+	for g in scatter_groups():
+		out.append_array(g[1])
+	return out
 
 
 static func category(type_name: String) -> String:

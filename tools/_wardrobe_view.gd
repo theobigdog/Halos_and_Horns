@@ -31,5 +31,7 @@ func _go() -> void:
 		w._tabs.current_tab = int(t)
 		for f in 150:
 			await process_frame
+		if args.has("wait"):   # (live cards, the blessings: real seconds, not frames)
+			await create_timer(float(args["wait"])).timeout
 		vp.get_texture().get_image().save_png("res://tools/previews/_s_wr%s.png" % t)
 	quit()

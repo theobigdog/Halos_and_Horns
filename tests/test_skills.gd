@@ -14,6 +14,7 @@ func _initialize() -> void:
 	# Same prop layout and bot spots every run, so a test never fails just
 	# because a random prop happened to land in the way.
 	seed(int(OS.get_environment("TEST_SEED")) if OS.get_environment("TEST_SEED") != "" else 20261114)
+	PropLib.classic_scatter = true   # (the layout these checks were written round: test_models checks the full scatter)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()
@@ -284,8 +285,11 @@ func _run() -> void:
 		check(first.visible and not first.is_in_group("prop"), "the first prop was left behind")
 		check(first.global_position.distance_to(left_at) < 0.05, "...exactly where we left it")
 		await frames(120)
-		var mi: MeshInstance3D = first.get_child(0).get_child(0)
-		check(mi.material_override.albedo_color.a < 0.9, "...and it's slowly dissolving")
+		var burnt := 0.0   # (any prop now, the scatter draws from them all: its meshes' burn, Effects.dissolve)
+		for mi: MeshInstance3D in first.find_children("*", "MeshInstance3D", true, false):
+			var b = mi.get_instance_shader_parameter("burn")
+			burnt = maxf(burnt, float(b) if b != null else 0.0)
+		check(burnt > 0.05, "...and it's slowly dissolving (%.2f)" % burnt)
 		await frames(300)
 		check(not is_instance_valid(first), "...until it's gone")
 	player.unpossess()

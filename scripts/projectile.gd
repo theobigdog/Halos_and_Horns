@@ -33,6 +33,7 @@ var gate: Callable               # host: may this throw still hurt someone? (eac
 var homing: Callable            # Holy Scripture, host/practice only: (where, velocity) -> a Vector3 to seek, or null
 var on_steer: Callable          # ...and told where it went after each turn, to show everyone the same curve
 var _steer_send := 0.0
+var showcase := false            # the wardrobe's preview (blessing_preview.gd) moves it: no flight, hits or sounds of its own
 var bounces_on_pads := false     # Vacuum Orb: a bouncy pad flings it back up instead of setting it off
 var _pad_bounces := 0
 # Host / practice: main's hook for a blessing hitting a loose prop (it gets shoved).
@@ -47,6 +48,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if showcase:
+		return
 	if book:
 		rotate_object_local(Vector3.RIGHT, delta * 12.0)
 	_life -= delta
