@@ -219,14 +219,32 @@ var _local_check: CheckBox
 
 # ---------------- entering and leaving ----------------
 
-func enter(start_map: Dictionary, start_path := "") -> void:
+# base_sig / was_dirty: when coming back to the map from last time (main keeps it), what its file held then and
+# whether it had unsaved changes. If someone saved the file since (Ted, Dec 4: taking turns on a shared map, "we
+# weren't seeing each others' changes"), an unchanged map is opened fresh from the file; one with unsaved changes
+# is kept, and saving it then makes a copy rather than wiping theirs.
+func enter(start_map: Dictionary, start_path := "", base_sig := "", was_dirty := false) -> void:
 	testing = false
 	map = MapData.clean(start_map)
 	path = start_path if MapData.is_saveable(start_path) else ""
 	shared_save = MapData.is_shared(path)
+	var news := ""
+	var now_sig := MapData.disk_sig(path)
+	if base_sig != "" and now_sig != "" and now_sig != base_sig:
+		var fresh := MapData.load_file(path)
+		if was_dirty or fresh.is_empty():
+			news = "Someone saved \"%s\" since you were last here%s. Your unsaved changes are still here: saving puts them in a copy, so nothing of theirs is lost." % [map["name"], _by(fresh)]
+		else:
+			map = fresh
+			base_sig = now_sig
+			news = "Opened the latest \"%s\"%s." % [map["name"], _by(fresh)]
 	_hold(path)
-	_remember_disk()
-	dirty = false
+	if base_sig != "" and now_sig != "":
+		_disk_sig = base_sig
+	else:
+		_remember_disk()
+	dirty = was_dirty
+	_behind = path != "" and MapData.not_here_yet(path) != ""
 	_undo.clear()
 	_redo.clear()
 	_undo_touched.clear()
@@ -249,7 +267,12 @@ func enter(start_map: Dictionary, start_path := "") -> void:
 	_sync_settings()
 	_frame_whole_map()
 	_online_ui()
+	_refresh_open_list()
 	_say("Pick a piece on the left, then click in the world to place it.", 6.0)
+	if news != "":
+		_say(news, 10.0)
+	elif path != "" and MapData.not_here_yet(path) != "":
+		_say(_not_here_note(path), 14.0)
 
 
 # Going off to test the map: hide everything, keep the work.
@@ -2208,11 +2231,14 @@ func autosave() -> bool:
 		_rename(_copy_name)
 	if MapData.lock_holder(target) != "":
 		return false   # (somebody else has that one open: try again next time)
+	_stamp()
 	if not MapData.save_file(map, target):
 		_say("Autosave failed: couldn't write " + ProjectSettings.globalize_path(target), 6.0)
 		return false
 	path = target
+	_behind = false
 	_hold(path)
+	_saved_here = true
 	_remember_disk()
 	dirty = false
 	_refresh_open_list()
@@ -2225,15 +2251,36 @@ func autosave() -> bool:
 # it, someone else saved it, so ours goes in a copy instead of wiping their work.
 var shared_save := false
 var _shared_check: CheckBox
-var _disk_time := 0
+var _disk_sig := ""      # MapData.disk_sig of our file as we last opened or saved it (its bytes, not its time)
 
 
 func _remember_disk() -> void:
-	_disk_time = FileAccess.get_modified_time(path) if path != "" and FileAccess.file_exists(path) else 0
+	_disk_sig = MapData.disk_sig(path)
 
 
 func _changed_on_disk(target: String) -> bool:
-	return target == path and _disk_time > 0 and FileAccess.file_exists(target) and FileAccess.get_modified_time(target) != _disk_time
+	if target == path and _behind:
+		return true   # (opened knowing the last builder's newer save hadn't arrived: ours mustn't land on top of it)
+	return target == path and _disk_sig != "" and FileAccess.file_exists(target) and MapData.disk_sig(target) != _disk_sig
+
+
+var _behind := false     # this map's file is older than the last builder's save (MapData.not_here_yet)
+
+
+# Every save says who made it and when (shown on opening it, in the lobby, and in handover notes).
+func _stamp() -> void:
+	map["saved_by"] = _my_name().substr(0, 16)
+	map["saved_at"] = int(Time.get_unix_time_from_system())
+
+
+func _by(m: Dictionary) -> String:
+	var n := MapData.saved_note(m)
+	return " (saved by %s)" % n if n != "" else ""
+
+
+func _not_here_note(file_path: String) -> String:
+	return "Heads up: %s left \"%s\" with a newer save than the one on this PC. The shared folder hasn't brought it here yet: close Creative and wait a minute (or check Google Drive is syncing), or keep going and your save becomes a copy." % [
+		MapData.not_here_yet(file_path), map["name"]]
 
 
 var _copy_name := ""     # the name the copy `_copy_path` last chose goes by
@@ -2264,6 +2311,7 @@ func _rename(new_name: String) -> void:
 
 # ---- the lock on a shared map (MapData: one builder at a time) ----
 var _held := ""          # the shared map file we hold the lock on
+var _saved_here := false # ...and whether we saved it while holding it (letting go then leaves a handover note)
 var _beat := 0.0
 var _lock_warned := false
 
@@ -2271,7 +2319,9 @@ var _lock_warned := false
 # Hold the lock on this map (and let go of the last one). Someone watching a Build together session holds none.
 func _hold(file_path: String) -> void:
 	if _held != "" and _held != file_path:
-		MapData.release_lock(_held)
+		MapData.release_lock(_held, _saved_here)
+	if _held != file_path:
+		_saved_here = false
 	_held = ""
 	if file_path == "" or not MapData.is_shared(file_path) or (online and not hosting):
 		return
@@ -2283,8 +2333,9 @@ func _hold(file_path: String) -> void:
 
 func let_go() -> void:
 	if _held != "":
-		MapData.release_lock(_held)
+		MapData.release_lock(_held, _saved_here)
 	_held = ""
+	_saved_here = false
 
 
 func _lock_beat(delta: float) -> void:
@@ -2316,17 +2367,21 @@ func save() -> bool:
 	if _changed_on_disk(target):
 		var copy := _copy_path()
 		var was: String = map["name"]
+		var theirs := MapData.load_file(target)
 		_rename(_copy_name)
+		_stamp()
 		if not MapData.save_file(map, copy):
 			_rename(was)
 			_say("Couldn't save to " + ProjectSettings.globalize_path(copy), 6.0)
 			return false
 		path = copy
+		_behind = false
 		_hold(path)
+		_saved_here = true
 		_remember_disk()
 		dirty = false
 		_refresh_open_list()
-		_say("Someone else saved \"%s\" while you had it open, so yours is saved as its own map: \"%s\"" % [was, map["name"]], 10.0)
+		_say("Someone else saved \"%s\"%s after you opened it, so yours is saved as its own map: \"%s\"" % [was, _by(theirs), map["name"]], 10.0)
 		return true
 	if target != path and FileAccess.file_exists(target) and _confirm != "save":
 		_confirm = "save"
@@ -2335,16 +2390,22 @@ func save() -> bool:
 		return false
 	_confirm = ""
 	_save_button.text = _save_label()
+	_stamp()
 	if not MapData.save_file(map, target):
 		_say("Couldn't save to " + ProjectSettings.globalize_path(target), 6.0)
 		return false
 	path = target
+	_behind = false
 	_hold(path)
+	_saved_here = true
 	_remember_disk()
 	dirty = false
 	_refresh_open_list()
 	_say(("Saved to the shared folder: " if MapData.is_shared(target) else "Saved to ") + ProjectSettings.globalize_path(target), 5.0)
 	return true
+
+
+var _waited_for := ""
 
 
 func open(file_path: String) -> bool:
@@ -2354,6 +2415,15 @@ func open(file_path: String) -> bool:
 		_say(locked_note(file_path), 10.0)
 		_refresh_open_list()
 		return false
+	# (the last builder's handover note is here but their save isn't: say so once; opening again opens what's here)
+	if MapData.not_here_yet(file_path) != "" and _waited_for != file_path:
+		_waited_for = file_path
+		_say("%s left \"%s\" with a newer save than the one on this PC: the shared folder hasn't brought it here yet. Wait a minute and open it again (check Google Drive is syncing), or open it again now to work on the older one here (your save will then be a copy)." % [
+				MapData.not_here_yet(file_path), MapData.load_file(file_path).get("name", "that map")], 14.0)
+		_refresh_open_list()
+		return false
+	var behind := _waited_for == file_path and MapData.not_here_yet(file_path) != ""
+	_waited_for = ""
 	var m := MapData.load_file(file_path)
 	if m.is_empty():
 		_say("Couldn't open that map.", 4.0)
@@ -2365,6 +2435,7 @@ func open(file_path: String) -> bool:
 	shared_save = MapData.is_shared(path)
 	_hold(path)
 	_remember_disk()
+	_behind = behind
 	dirty = false
 	_shared_reset()
 	_rebuild_ground()
@@ -2372,7 +2443,7 @@ func open(file_path: String) -> bool:
 	select(-1)
 	_sync_settings()
 	_frame_whole_map()
-	_say("Opened \"%s\"." % map["name"] + ("" if path != "" else " (A built-in map: saving makes your own copy.)"), 5.0)
+	_say("Opened \"%s\"%s." % [map["name"], _by(map)] + ("" if path != "" else " (A built-in map: saving makes your own copy.)"), 6.0)
 	return true
 
 
@@ -2385,6 +2456,7 @@ func new_map() -> void:
 	map["author"] = main.name_edit.text.strip_edges() if main.name_edit else ""
 	map = MapData.clean(map)
 	path = ""
+	_behind = false
 	_hold("")
 	dirty = false
 	_shared_reset()

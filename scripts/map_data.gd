@@ -74,6 +74,29 @@ static func to_text(map: Dictionary) -> String:
 	return JSON.stringify(clean(map), " ")
 
 
+# What's in a map file now, as a short fingerprint of its bytes ("" = no such file). "Did someone else save this
+# since I opened it?" is asked of this, not of the file's time: a synced folder (Google Drive on G:) may change
+# a file's time by itself as it syncs, which made "saved as a copy" fire on nobody's save (Ted, Dec 4).
+static func disk_sig(path: String) -> String:
+	return FileAccess.get_md5(path) if path != "" and FileAccess.file_exists(path) else ""
+
+
+# "Ted, Fri 8:42 pm" for the last save stamped in a map (Creative stamps who and when as it saves), or "".
+static func saved_note(m: Dictionary) -> String:
+	var who := str(m.get("saved_by", ""))
+	var at := int(m.get("saved_at", 0))
+	if at <= 0:
+		return ""
+	return ("%s, %s" % [who, when_text(at)]) if who != "" else when_text(at)
+
+
+static func when_text(unix: int) -> String:
+	var d := Time.get_datetime_dict_from_unix_time(unix + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
+	var h := int(d["hour"])
+	var days := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+	return "%s %d:%02d %s" % [days[int(d["weekday"]) % 7], (h + 11) % 12 + 1, int(d["minute"]), "am" if h < 12 else "pm"]
+
+
 static func save_file(map: Dictionary, path: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -175,7 +198,7 @@ static func _read_lock(path: String) -> Dictionary:
 # Who else has this map open right now ("" = nobody: free, ours, or a lock nobody has renewed).
 static func lock_holder(path: String) -> String:
 	var d := _read_lock(path)
-	if d.is_empty() or str(d.get("id", "")) == lock_id():
+	if d.is_empty() or str(d.get("id", "")) == lock_id() or d.get("free", false):
 		return ""
 	if absf(Time.get_unix_time_from_system() - float(d.get("time", 0.0))) > LOCK_FRESH:
 		return ""
@@ -195,9 +218,40 @@ static func take_lock(path: String, who: String) -> bool:
 	return true
 
 
-static func release_lock(path: String) -> void:
-	if path != "" and str(_read_lock(path).get("id", "")) == lock_id():
+# Letting go after saving leaves a handover note in the lock file instead of deleting it (Ted, Dec 4: taking turns
+# on a shared map, they "weren't seeing each others' changes"): who let go, when, and the fingerprint of the map
+# file as they left it. The folder may bring the note before the map itself; `not_here_yet` reads it on the next
+# person's PC. Nothing saved (only looked, or saved elsewhere as a copy): no note, what's there is what was there.
+static func release_lock(path: String, saved := false) -> void:
+	if path == "" or str(_read_lock(path).get("id", "")) != lock_id():
+		return
+	if not saved:
 		DirAccess.remove_absolute(path + ".lock")
+		return
+	var d := _read_lock(path)
+	var f := FileAccess.open(path + ".lock", FileAccess.WRITE)
+	if f == null:
+		DirAccess.remove_absolute(path + ".lock")
+		return
+	f.store_string(JSON.stringify({"who": str(d.get("who", "")).substr(0, 16), "id": lock_id(), "free": true,
+			"time": int(Time.get_unix_time_from_system()), "file": disk_sig(path)}))
+
+
+# Someone let go of this map after saving a version that hasn't reached this PC yet (the note came through the
+# folder, the map file hasn't): "Ted, Fri 8:42 pm", or "" when what's here is what they left (or there's no note,
+# or it's our own, or it's more than a day old: the folder must have settled by then).
+static func not_here_yet(path: String) -> String:
+	var d := _read_lock(path)
+	if d.is_empty() or not d.get("free", false) or str(d.get("id", "")) == lock_id():
+		return ""
+	var t := int(d.get("time", 0))
+	if absf(Time.get_unix_time_from_system() - t) > 86400.0:
+		return ""
+	var want := str(d.get("file", ""))
+	if want == "" or want == disk_sig(path):
+		return ""
+	var who := _text(d.get("who", ""), "", 16)
+	return ("%s, %s" % [who, when_text(t)]) if who != "" else when_text(t)
 
 
 static func user_path_for(map_name: String, shared := false) -> String:
@@ -255,6 +309,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 		"format": FORMAT,
 		"name": _text(raw.get("name"), "Untitled map", 40),
 		"author": _text(raw.get("author"), "", 40),
+		"saved_by": _text(raw.get("saved_by"), "", 16),
+		"saved_at": int(_num(raw.get("saved_at"), 0, 4.0e9, 0)),
 		"size": _num(raw.get("size"), 10.0, 200.0, 28.0),
 		"ceiling": _num(raw.get("ceiling"), 6.0, 120.0, 24.0),
 		"ground_color": _color(raw.get("ground_color"), "#598c4c"),

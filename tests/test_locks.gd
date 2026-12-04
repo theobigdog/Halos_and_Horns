@@ -96,11 +96,107 @@ func _run() -> void:
 	ed._lock_beat(0.1)
 	check(absf(float(MapData._read_lock(path).get("time", 0.0)) - Time.get_unix_time_from_system()) < 5.0, "the lock is renewed while the map stays open")
 	check(ed.save() and ed.path == path, "he saves it in place")
+	var stamped := MapData.load_file(path)
+	check(stamped["saved_by"] == "Theo" and absf(stamped["saved_at"] - Time.get_unix_time_from_system()) < 5.0,
+			"...stamped with who saved it and when (%s)" % MapData.saved_note(stamped))
 	ed.new_map()
-	check(not FileAccess.file_exists(path + ".lock"), "starting a new map lets go of it")
-	check(ed.open(path) and FileAccess.file_exists(path + ".lock"), "open again: held again")
+	check(MapData.lock_holder(path) == "" and MapData._read_lock(path).get("free", false), "starting a new map lets go of it (a handover note stays)")
+	check(ed.open(path) and MapData.lock_holder(path) == "" and not MapData._read_lock(path).get("free", false), "open again: held again")
+	ed.dirty = true
+	ed.save()
 	ed.leave()
-	check(not FileAccess.file_exists(path + ".lock"), "leaving Creative lets go of it")
+	check(MapData._read_lock(path).get("free", false) and MapData._read_lock(path).get("file", "") == MapData.disk_sig(path),
+			"leaving Creative lets go of it, with a note of the file as he left it")
+	MapData._lock_id = "another-game"
+	check(MapData.lock_holder(path) == "" and MapData.not_here_yet(path) == "", "...to the next person it's free, and what's here is what he left")
+	MapData._lock_id = mine
+
+	# Ted, Dec 4: Google Drive changes a file's time as it syncs. Same bytes, new time: not "someone else saved it".
+	main.open_editor()
+	await frames(3)
+	check(ed.open(path), "opened")
+	await create_timer(1.3).timeout
+	var same := FileAccess.get_file_as_string(path)
+	var sf := FileAccess.open(path, FileAccess.WRITE)
+	sf.store_string(same)
+	sf.close()
+	ed.dirty = true
+	check(ed.save() and ed.path == path and ed.map["name"] == "Lock test town", "the folder touched the file but nobody changed it: saved in place, no copy")
+	ed.leave()
+
+	# The handover note arrived, the map file didn't (yet): the next person is told, not handed the old one.
+	var older := MapData.load_file(path)
+	ed.leave()
+	main.open_editor()
+	await frames(3)
+	check(ed.open(path), "Theo opens it")
+	ed.map["pieces"].append({"type": "angel_spawn", "pos": [3, 0.1, 3]})
+	ed.map["pieces"].pop_front()
+	ed.dirty = true
+	check(ed.save(), "...builds and saves")
+	ed.leave()
+	var theos := FileAccess.get_file_as_string(path)
+	MapData.save_file(older, path)   # (Sara's PC: the note is here, his save isn't)
+	MapData._lock_id = "saras-game"
+	main._editor_map = {}
+	main.open_editor()
+	await frames(3)
+	check("Theo" in MapData.not_here_yet(path), "Sara's game knows Theo left a newer save (%s)" % MapData.not_here_yet(path))
+	check(not ed.open(path) and ed.path != path, "...so the first open waits and says so")
+	check(ed.open(path) and ed.path == path and ed._behind, "opening again works on the older one here")
+	ed.dirty = true
+	check(ed.save() and ed.path != path and "copy" in str(ed.map["name"]), "...and her save is a copy, never on top of his (\"%s\")" % ed.map["name"])
+	ed.leave()
+	var tf := FileAccess.open(path, FileAccess.WRITE)
+	tf.store_string(theos)   # (now his save arrives)
+	tf.close()
+	check(MapData.not_here_yet(path) == "", "once his save arrives, nothing to wait for")
+	check(not FileAccess.file_exists(path + ".lock"), "(her copy was saved elsewhere: she leaves no note on his map)")
+	MapData._lock_id = mine
+	for fl in DirAccess.get_files_at(dir):
+		if "copy" in fl:
+			DirAccess.remove_absolute(dir.path_join(fl))
+
+	# Back into Creative after someone else saved the map: an unchanged map comes back as their latest...
+	main._editor_map = {}
+	main.open_editor()
+	await frames(3)
+	check(ed.open(path), "Theo opens it")
+	var his_count: int = ed.map["pieces"].size()
+	main.leave_editor()
+	var saras := MapData.load_file(path)
+	saras["pieces"].append({"type": "demon_spawn", "pos": [5, 0.1, 5]})
+	saras["saved_by"] = "Sara"
+	saras["saved_at"] = int(Time.get_unix_time_from_system())
+	MapData.save_file(saras, path)
+	main.open_editor()
+	await frames(3)
+	check(ed.path == path and ed.map["pieces"].size() == his_count + 1 and ed.map["saved_by"] == "Sara",
+			"coming back to Creative opens Sara's newer save, not the copy in memory")
+	# ...and one with unsaved changes is kept, and saves as a copy.
+	ed.map["pieces"].append({"type": "angel_spawn", "pos": [7, 0.1, 7]})
+	ed.dirty = true
+	main.leave_editor()
+	saras["pieces"].append({"type": "demon_spawn", "pos": [9, 0.1, 9]})
+	MapData.save_file(saras, path)
+	main.open_editor()
+	await frames(3)
+	check(ed.dirty and ed.map["pieces"].size() == his_count + 2, "unsaved changes are kept when someone saved meanwhile")
+	check(ed.save() and ed.path != path and MapData.load_file(path)["pieces"].size() == his_count + 2, "...and saving them makes a copy; hers is untouched")
+	ed.leave()
+	for fl in DirAccess.get_files_at(dir):
+		if "copy" in fl:
+			DirAccess.remove_absolute(dir.path_join(fl))
+	main._editor_map = {}
+
+	# The lobby's map is read again when its file changed (before a round, building together, the lobby showing).
+	main.load_map(MapData.load_file(path), path)
+	var n0: int = main.map_data["pieces"].size()
+	saras["pieces"].append({"type": "demon_spawn", "pos": [11, 0.1, 11]})
+	MapData.save_file(saras, path)
+	main.mode = "practice"
+	main._fresh_map()
+	check(main.map_data["pieces"].size() == n0 + 1, "the lobby picks up the latest save of its map")
 
 	# The old safety net still works, and a copy goes by its own name.
 	main.open_editor()

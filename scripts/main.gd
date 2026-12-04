@@ -866,6 +866,7 @@ func _add_block(center: Vector3, size: Vector3, color: Color, rot := Vector3.ZER
 
 # Host lobby: built-in maps and the player's own, with the current one selected.
 func refresh_map_list() -> void:
+	_maps_listed_at = Time.get_ticks_msec()
 	_map_pick.clear()
 	for entry in MapData.list_maps():
 		var by: String = entry.get("open_by", "")
@@ -897,10 +898,33 @@ func _remember_map(path: String) -> void:
 		_settings.save(SETTINGS_PATH)
 
 
+var _map_sig := ""    # what the lobby map's file held when it was loaded (MapData.disk_sig)
+var _maps_listed_at := -1000000
+
+
+# The lobby's map as its file is NOW (Ted, Dec 4: taking turns on a shared map, the lobby kept playing and
+# building the version it had loaded earlier, so nobody saw the other's changes). Before a round or Build
+# together, and as the lobby shows: if the file changed since it was loaded, load it again (and send it out).
+func _fresh_map() -> void:
+	if _map_sig == "" or map_path == "" or mode == "editor":
+		return
+	var sig := MapData.disk_sig(map_path)
+	if sig == "" or sig == _map_sig:
+		return
+	var m := MapData.load_file(map_path)
+	if m.is_empty():
+		return
+	load_map(m, map_path)
+	_toast("Loaded the latest \"%s\"%s" % [map_data["name"], (" (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else ""], 4.0)
+	if mode == "online" and net and net.is_host:
+		net.send_map_to_all()
+
+
 # Use a map: remember its layout and build it.
 func load_map(map: Dictionary, path := "") -> void:
 	map_data = MapData.clean(map)
 	map_path = path
+	_map_sig = MapData.disk_sig(path) if path != "" and not path in MapData.BUILT_IN else ""
 	MAP_HALF = map_data["size"]
 	CEILING = map_data["ceiling"]
 	PROP_COUNT = map_data["random_props"]
@@ -2159,11 +2183,13 @@ func _build_lobby() -> void:
 	lobby_times.add_child(_solo_row)
 	lobby_start = _button(box, "Start round", func():
 		if net:
+			_fresh_map()
 			net.hide_time = HIDE_CHOICES[_time_pick["Hiding time"]]
 			net.hunt_time = HUNT_CHOICES[_time_pick["Hunting time"]]
 			net.start_round())
 	lobby_build = _button(box, "Build together (Creative)", func():
 		if net:
+			_fresh_map()
 			net.start_building())
 	lobby_build.tooltip_text = "Everyone goes into Creative on this map and builds it together."
 	_button(box, "Wardrobe", _open_wardrobe)
@@ -2796,12 +2822,16 @@ func open_editor() -> void:
 	if _editor_map.is_empty():
 		start["author"] = name_edit.text.strip_edges()
 	var from: String = _editor_map.get("_path", "")
+	var base: String = _editor_map.get("_base", "")
+	var was_dirty: bool = _editor_map.get("_dirty", false)
 	var holder := MapData.lock_holder(from)
 	if holder != "":
 		start = MapData.empty_map()
 		start["author"] = name_edit.text.strip_edges()
 		from = ""
-	editor.enter(start, from)
+		base = ""
+		was_dirty = false
+	editor.enter(start, from, base, was_dirty)
 	if holder != "":
 		editor._say("%s has that map open right now, so it's locked: this is a new, empty one. Ask %s to host a Build together session, and join it." % [holder, holder], 12.0)
 	_refresh_mouse()
@@ -2911,10 +2941,13 @@ func open_settings_from_editor() -> void:
 func leave_editor() -> void:
 	_editor_map = editor.map.duplicate(true)
 	_editor_map["_path"] = editor.path
+	_editor_map["_base"] = editor._disk_sig   # (what its file held: coming back, a newer save is opened instead)
+	_editor_map["_dirty"] = editor.dirty
 	_show_menu("")
 
 
 func start_practice() -> void:
+	_fresh_map()
 	_hide_menus()
 	GameRules.current = active_rules()
 	mode = "practice"
@@ -3222,10 +3255,12 @@ func online_lobby(names: Array, host_phase: String) -> void:
 	if state != State.LOBBY or building_online:
 		return   # mid-round (or building): the list updates, the panel stays hidden
 	lobby_players.text = "Players (%d):\n  %s" % [names.size(), "\n  ".join(_lobby_lines(names))]
-	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "")
 	var is_host: bool = net != null and net.is_host
-	if is_host and _map_pick.item_count == 0:
-		refresh_map_list()
+	if is_host:
+		_fresh_map()
+	lobby_map_label.text = "Map: %s" % map_data.get("name", "?") + ((" by " + map_data["author"]) if map_data.get("author", "") != "" else "") 			+ (("   (saved by %s)" % MapData.saved_note(map_data)) if MapData.saved_note(map_data) != "" else "")
+	if is_host and (_map_pick.item_count == 0 or Time.get_ticks_msec() - _maps_listed_at > 15000):
+		refresh_map_list()   # (new maps and copies from the shared folder show up without restarting the game)
 	lobby_start.visible = is_host
 	lobby_build.visible = is_host
 	lobby_times.visible = is_host
