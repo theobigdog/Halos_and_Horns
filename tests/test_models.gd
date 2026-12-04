@@ -1367,6 +1367,11 @@ func _run() -> void:
 	pieces.append(["ragged 40 m of grass", GroundBlock.from_piece({"look": 0, "size": [40, 0.3, 40], "edge": 3.0})])
 	pieces.append(["holey brimstone", GroundBlock.from_piece({"look": GroundBlock.KINDS.keys().find("hell_brimstone"), "size": [12, 0.3, 12],
 			"cells": "101010101010/010101010101/".repeat(6).trim_suffix("/"), "cell": 1.0, "edge": 0.5})])
+	# (smoothed outlines, Dec 4: the clean line draws every square along it one at a time)
+	pieces.append(["smoothed 40 m of grass, holes of 0.25 m", GroundBlock.from_piece({"look": 0, "size": [40, 0.3, 40], "smooth": 4.0,
+			"cells": "1110111101/".repeat(160).trim_suffix("/").replace("1110111101", "1110111101".repeat(16)), "cell": 0.25})])
+	pieces.append(["smoothed, ragged brimstone", GroundBlock.from_piece({"look": GroundBlock.KINDS.keys().find("hell_brimstone"), "size": [12, 0.3, 12],
+			"cells": "101010101010/010101010101/".repeat(6).trim_suffix("/"), "cell": 1.0, "edge": 0.5, "smooth": 1.0})])
 	for kind in GroundBlock.EDGINGS:   # (an edging is long and thin: 40 m of each)
 		var es: Vector3 = GroundBlock.DEFAULT_SIZES[kind]
 		pieces.append(["40 m of " + kind, GroundBlock.make(kind, Vector3(40, es.y, es.z))])

@@ -1390,7 +1390,7 @@ func ground_height(at: Vector2) -> float:
 		var up := xf.basis * Vector3.UP
 		if up.y < 0.9:
 			continue   # (tipped over on its side: no flat top to stand on)
-		var margin := maxf(0.3, float(p.get("edge", 0.0)))   # (a ragged edge slopes away: Dec 2)
+		var margin := maxf(0.3, float(p.get("edge", 0.0)) + float(p.get("smooth", 0.0)) * 0.5)   # (a ragged edge slopes away: Dec 2; smoothing rounds corners)
 		if absf(local.x) > sz.x * 0.5 - margin or absf(local.z) > sz.z * 0.5 - margin:
 			continue
 		if p.has("cells"):   # (a hole cut in the block: nothing to stand on there)

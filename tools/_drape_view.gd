@@ -49,7 +49,8 @@ func _go() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 160.0
 	root.add_child(sun)
-	var path := OS.get_environment("APPDATA") + "/Godot/app_userdata/Halos & Horns/maps/%s.json" % str(args.get("map", "battleground"))
+	var mp := str(args.get("map", "battleground"))
+	var path := mp if mp.contains("/") else OS.get_environment("APPDATA") + "/Godot/app_userdata/Halos & Horns/maps/%s.json" % mp   # (or a whole path)
 	var m: Dictionary = MapData.clean(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	var half := float(m["size"])
 	var own: bool = args.has("own") and not (m.get("terrain", {}) as Dictionary).is_empty()

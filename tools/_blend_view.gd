@@ -1,6 +1,8 @@
 # Shaped ground blocks and ragged, blended edges (Ted, Dec 2), to look over. Run it hidden:
 #   tools/render_hidden.ps1 -s res://tools/_blend_view.gd '--' --shot=0 --out=blend0
 # writes tools/previews/_s_blend0.png.  --low  Low graphics
+#   --smooth=1.0: instead, one painted blob of 0.5 m squares three times: as painted, smoothed, and smoothed
+#   with a ragged edge (Ted, Dec 4). --shot=0 from above, 1 low down.
 extends SceneTree
 
 const GroundBlock = preload("res://scripts/ground_block.gd")
@@ -23,6 +25,45 @@ func _pieces() -> Array:
 		{"look": _look("grass"), "size": [6, 0.3, 6], "pos": [5, 0.0, 12], "edge": 1.0, "cells": "111100/111110/111111/011111/001111/000111", "cell": 1.0},
 		{"look": _look("cobbles"), "size": [4, 0.1, 4], "pos": [12, 0, 4], "cells": "1111/1001/1001/1111", "cell": 1.0},
 	]
+
+
+# A blob painted in 0.5 m squares, with a bay, a thin arm and a hole: the kind of thing a round brush leaves.
+func _blob() -> String:
+	var rows := []
+	for j in 24:
+		var r := ""
+		for i in 24:
+			var x := (i + 0.5) / 24.0 - 0.5
+			var z := (j + 0.5) / 24.0 - 0.5
+			var a := atan2(z, x)
+			var rad := 0.36 + 0.07 * sin(a * 3.0) + 0.04 * cos(a * 5.0 + 1.0)
+			var on := Vector2(x, z).length() < rad
+			if Vector2(x - 0.12, z + 0.05).length() < 0.08:
+				on = false   # (a hole)
+			if absf(z - 0.3) < 0.04 and x > -0.1 and x < 0.48:
+				on = true    # (a thin arm)
+			if x > 0.05 and absf(z + 0.2) < 0.09:
+				on = false   # (a bay)
+			r += "1" if on else "0"
+		rows.append(r)
+	return "/".join(rows)
+
+
+func _smooth_pieces(sm: float) -> Array:
+	var blob := _blob()
+	var out := []
+	for i in 3:
+		var p := {"look": _look("grass"), "size": [12, 0.3, 12], "pos": [-14 + i * 14, 0.012, 0], "cells": blob, "cell": 0.5}
+		if i >= 1:
+			p["smooth"] = sm
+		if i == 2:
+			p["edge"] = 0.8
+		out.append(p)
+		out.append({"look": _look("hell_brimstone"), "size": [12.6, 0.3, 12.6], "pos": [-14 + i * 14, 0, 0]})
+	return out
+
+
+const SMOOTH_SHOTS := [[Vector3(0, 21, 9), Vector3(0, 0, 0.5)], [Vector3(0, 3.2, 10), Vector3(0, 0, 0)]]
 
 
 const SHOTS := [
@@ -74,12 +115,14 @@ func _go() -> void:
 	floor.material_override = fm
 	root.add_child(floor)
 	var t0 := Time.get_ticks_msec()
-	for p in _pieces():
+	var pieces := _smooth_pieces(float(args["smooth"])) if args.has("smooth") else _pieces()
+	for p in pieces:
 		var gb := GroundBlock.from_piece(p)
 		gb.position = Vector3(p["pos"][0], p["pos"][1], p["pos"][2])
 		root.add_child(gb)
 	print("built in %d ms" % (Time.get_ticks_msec() - t0))
-	var shot: Array = SHOTS[clampi(int(args.get("shot", "0")), 0, SHOTS.size() - 1)]
+	var shots: Array = SMOOTH_SHOTS if args.has("smooth") else SHOTS
+	var shot: Array = shots[clampi(int(args.get("shot", "0")), 0, shots.size() - 1)]
 	var cam := Camera3D.new()
 	cam.fov = 60
 	root.add_child(cam)

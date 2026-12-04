@@ -600,6 +600,23 @@ func _run() -> void:
 	var gnode: Node = ed.nodes[gi]
 	check(is_equal_approx(float(ed.map["pieces"][gi].get("edge", 0.0)), 1.0) and gnode.find_children("*", "CollisionShape3D", true, false).size() >= 2,
 			"...and a ragged edge (one collision box per rectangle of squares)")
+	# Smooth (Ted, Dec 4: "you can still clearly see all the squares"): the outline is rounded off, the block's
+	# own corners too, so its corner is bare ground now; it's kept in the map and is one undo
+	var corner_held := func() -> bool:
+		var n: Node3D = ed.nodes[gi]
+		var c := n.global_transform * Vector3(-ed.map["pieces"][gi]["size"][0] * 0.5 + 0.05, 0.1, -ed.map["pieces"][gi]["size"][2] * 0.5 + 0.05)
+		for cs in n.find_children("*", "CollisionShape3D", true, false):
+			var sh := (cs as CollisionShape3D).shape as BoxShape3D
+			var local: Vector3 = (cs as CollisionShape3D).global_transform.affine_inverse() * c
+			if absf(local.x) <= sh.size.x * 0.5 and absf(local.z) <= sh.size.z * 0.5:
+				return true
+		return false
+	var held_before: bool = corner_held.call()
+	ed.set_value(gi, "smooth", 1.5)
+	check(held_before and not corner_held.call() and is_equal_approx(float(load("res://scripts/map_data.gd").clean(ed.map)["pieces"][gi].get("smooth", 0.0)), 1.5),
+			"...Smooth rounds the outline off (the block's corner is bare now) and is saved with the map")
+	ed.undo()
+	check(not ed.map["pieces"][gi].has("smooth") or float(ed.map["pieces"][gi]["smooth"]) == 0.0, "...and Smooth is one undo")
 	ed.undo()
 	ed.undo()
 	check(str(ed.map["pieces"][gi].get("cells", "")) == "1111/1011/1111/1111", "...each stroke is one undo")
@@ -690,6 +707,42 @@ func _run() -> void:
 		main.map_data = md_was
 		rise = maxf(rise, absf(main.terrain_height(at) - dgc))
 	check(rise > 0.3 and off < 0.02, "...a ground block on the mound bends to it: walked on and stood on where it's drawn (land rises %.2f m across it, %.3f m off)" % [rise, off])
+	# (Ted, Dec 4: "it places as a flat piece, on top of all the curvature": being moved, it kept the shape of
+	# where it started until let go.) Mid-drag, over another part of the mound, it's bent to the land there.
+	var drawn_off := func(i: int) -> float:
+		var pp: Vector3 = MD.vec(ed.map["pieces"][i]["pos"])
+		var ps: Vector3 = MD.vec(ed.map["pieces"][i]["size"])
+		var pc: float = main.terrain_height(Vector2(pp.x, pp.z))
+		var worst := 0.0
+		for f in [Vector2(-0.3, -0.3), Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3)]:
+			var at := Vector2(pp.x + ps.x * f.x, pp.z + ps.z * f.y)
+			var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, 30, at.y), Vector3(at.x, -10, at.y), 1)
+			var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(q)
+			worst = maxf(worst, 9.0 if hit.is_empty() else absf(hit["position"].y - (main.terrain_height(at) + pp.y - pc + ps.y)))
+		return worst
+	ed.select(dgi)
+	ed.begin("move")
+	ed.set_axis("x")
+	ed._bend_next = 0
+	ed._drag_t0 = ed._along_axis(dgp, Vector3.RIGHT, Vector3(dgp.x, 30, dgp.z), Vector3.DOWN)
+	ed.drag_update(Vector3(dgp.x + 2.5, 30, dgp.z), Vector3.DOWN, Vector2.ZERO)
+	await frames(2)
+	var mid_off: float = drawn_off.call(dgi)
+	check(absf(float(ed.map["pieces"][dgi]["pos"][0]) - dgp.x) > 2.0 and mid_off < 0.02, "...and while it's being moved, it's bent to the land where it is now (%.3f m off)" % mid_off)
+	ed._end_drag(false)
+	await frames(1)
+	ed.select(-1)
+	ed.placing = "ground:dirt"
+	ed._clear_preview()
+	ed._bend_next = 0
+	ed._preview = ed._make_node(ed._new_piece("ground:dirt", Vector3.ZERO), -1)   # (made where the land is flat)
+	ed._preview_kind = "ground:dirt"
+	var flat_h: float = (ed._preview.get_node("GroundBlock/Block") as MeshInstance3D).mesh.get_aabb().size.y if ed._preview.has_node("GroundBlock/Block") else -1.0
+	ed._preview_to(ed._new_piece("ground:dirt", Vector3(-11, main.terrain_height(Vector2(-11, -11)), -11)))
+	var bent_h: float = (ed._preview.get_node("GroundBlock/Block") as MeshInstance3D).mesh.get_aabb().size.y if ed._preview.has_node("GroundBlock/Block") else -1.0
+	ed._clear_preview()
+	ed.placing = ""
+	check(flat_h > 0.0 and bent_h > flat_h + 0.3, "...and the see-through block shown while placing is bent where the mouse is (%.2f m tall -> %.2f m)" % [flat_h, bent_h])
 	ed.select(dgi)
 	ed.delete_selected()
 	ed.set_setting("size", 24.0)

@@ -377,6 +377,9 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var edge := _num(p.get("edge"), 0.0, 3.0, 0.0)
 			if edge > 0.0:
 				c["edge"] = snappedf(edge, 0.05)
+			var smooth := _num(p.get("smooth"), 0.0, GroundBlock.MAX_SMOOTH, 0.0)
+			if smooth > 0.0:
+				c["smooth"] = snappedf(smooth, 0.05)
 			var cells = p.get("cells")
 			if typeof(cells) == TYPE_STRING and cells.length() > 0 and cells.length() <= GroundBlock.MAX_CELLS + 400:
 				var rows: PackedStringArray = cells.split("/")

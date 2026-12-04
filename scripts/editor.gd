@@ -1288,6 +1288,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 				piece(m)["pos"] = [snappedf(mp.x, 0.001), snappedf(mp.y, 0.001), snappedf(mp.z, 0.001)]
 				if m < nodes.size() and is_instance_valid(nodes[m]):
 					nodes[m].position = mp
+			_bend_moving()
 		"extend":
 			# The pulled end follows the mouse across the ground: whole copies get added (or taken away),
 			# never stretched. The other end stays put.
@@ -3148,10 +3149,43 @@ func _update_preview() -> void:
 		_boxes.erase(-1)
 		_ghostify(_preview)
 		_preview_kind = placing
-	var at := _place_point(_mouse())
-	var np := _new_piece(placing, at)
+	_preview_to(_new_piece(placing, _place_point(_mouse())))
+
+
+# The see-through piece shown while placing, moved to where it would go. A ground block is made again there
+# (bent where it is now, not where it was made: Ted, Dec 4, it showed flat over the hills until placed).
+func _preview_to(np: Dictionary) -> void:
+	var moved := (_preview_bent_at - MapData.vec(np["pos"])).length() > 0.05
+	if np.get("type") == "ground" and not map["terrain"].is_empty() and moved and Time.get_ticks_msec() >= _bend_next:
+		_clear_preview()
+		_preview = _make_node(np, -1)
+		_boxes.erase(-1)
+		_ghostify(_preview)
+		_preview_kind = placing
+		_preview_bent_at = MapData.vec(np["pos"])
+		_bend_next = Time.get_ticks_msec() + BEND_EVERY_MS
 	_preview.position = MapData.vec(np["pos"])
 	_preview.rotation = MapData.rot_rad(np)
+
+
+# A ground block bends over shaped land (drape.gd). Being moved, it's bent again where it is now as it goes
+# (Ted, Dec 4: "it places as a flat piece, on top of all the curvature": it kept the shape of where it
+# started until let go), at most every BEND_EVERY_MS, since a big painted block takes a moment to bend.
+const BEND_EVERY_MS := 90
+var _bend_next := 0
+var _preview_bent_at := Vector3(INF, INF, INF)
+
+
+func _bend_moving() -> void:
+	if map["terrain"].is_empty() or Time.get_ticks_msec() < _bend_next:
+		return
+	var bent := false
+	for i in [selected] + _member_start.keys():
+		if i >= 0 and i < map["pieces"].size() and piece(i).get("type") == "ground":
+			_refresh_piece(i)
+			bent = true
+	if bent:
+		_bend_next = Time.get_ticks_msec() + BEND_EVERY_MS
 
 
 func _ghostify(n: Node3D) -> void:
@@ -3173,6 +3207,7 @@ func _clear_preview() -> void:
 		_preview.free()
 	_preview = null
 	_preview_kind = ""
+	_preview_bent_at = Vector3(INF, INF, INF)
 
 
 # ---- colour pickers (Ted, Dec 2: "If I click and drag, from inside the 2d color selection box, to outside of the
@@ -4497,6 +4532,7 @@ var _painting := false
 var _paint_last := Vector2i(-99999, -99999)
 var _shape_row: VBoxContainer
 var _edge_spin: SpinBox
+var _smooth_spin: SpinBox
 var _paint_btn: Button
 var _erase_btn: Button
 var _cell_pick: OptionButton
@@ -4527,6 +4563,14 @@ func _build_shape_row() -> void:
 	_edge_spin.tooltip_text = "0: a clean, straight edge. More: the edge breaks up into ragged patches and crumbs this far in, and slopes down to whatever is under it. Lay it over another ground block to blend the two."
 	_edge_spin.value_changed.connect(func(v): set_value(selected, "edge", v, "ground-edge"))
 	l1.add_child(_edge_spin)
+	_label(l1, "Smooth (m)")
+	_smooth_spin = SpinBox.new()
+	_smooth_spin.min_value = 0.0
+	_smooth_spin.max_value = GroundBlock.MAX_SMOOTH
+	_smooth_spin.step = 0.25
+	_smooth_spin.tooltip_text = "0: the edge follows the squares. More: the squares' steps and corners (the block's own corners too) are rounded off into curves, about this many metres across. Anything painted thinner than that is smoothed away. Works with or without a ragged edge."
+	_smooth_spin.value_changed.connect(func(v): set_value(selected, "smooth", v, "ground-smooth"))
+	l1.add_child(_smooth_spin)
 	_shape_row.add_child(l1)
 	var l2 := HBoxContainer.new()
 	_paint_btn = _small_button(l2, "Paint squares", func(): _set_paint("" if _paint_mode == "paint" else "paint"))
@@ -4587,6 +4631,7 @@ func _sync_shape_row(p: Dictionary) -> void:
 			_set_paint("")
 		return
 	_edge_spin.set_value_no_signal(float(p.get("edge", 0.0)))
+	_smooth_spin.set_value_no_signal(float(p.get("smooth", 0.0)))
 	if p.has("cells"):
 		_paint_cell = float(p.get("cell", 1.0))
 		_cell_pick.select(CELL_SIZES.find(_paint_cell) if CELL_SIZES.has(_paint_cell) else CELL_SIZES.find(1.0))

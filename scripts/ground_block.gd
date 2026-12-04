@@ -126,6 +126,7 @@ global uniform float snow_cover;
 // there are only crumbs, then nothing). edge_w = 0: a plain block, no ragged edge.
 uniform sampler2D edge_map : filter_linear, repeat_disable;
 uniform float edge_w = 0.0;
+uniform float jag = 1.0;         // 0: a smoothed edge without the ragged one (Ted, Dec 4): a clean line, no crumbs
 uniform vec2 edge_lo = vec2(0.0);
 uniform vec2 edge_size = vec2(1.0);
 
@@ -817,14 +818,14 @@ void fragment() {
 	if (edge_w > 0.0) {
 		float keep = (texture(edge_map, (op.xz - edge_lo) / edge_size).r - 0.5) * 0.5;
 		if (keep < 0.2) {
-			keep += (n2(op.xz * 6.0) - 0.5) * 0.12 + (n2(op.xz * 17.0) - 0.5) * 0.05;   // (finer jags)
+			keep += ((n2(op.xz * 6.0) - 0.5) * 0.12 + (n2(op.xz * 17.0) - 0.5) * 0.05) * jag;   // (finer jags)
 			if (keep < 0.0) {
 				// crumbs and grit of it scattered past the ragged line
 				vec3 cr = cells(op.xz * 9.0);
-				if (keep < -0.22 || cr.z < 0.3 || cr.x > 0.1 + 0.7 * (0.22 + keep)) { discard; }
+				if (jag < 0.5 || keep < -0.22 || cr.z < 0.3 || cr.x > 0.1 + 0.7 * (0.22 + keep)) { discard; }
 				fray = 1.0;
 			} else {
-				fray = 1.0 - smoothstep(0.0, 0.06, keep);
+				fray = (1.0 - smoothstep(0.0, 0.06, keep)) * (0.35 + 0.65 * jag);
 			}
 		}
 	}
@@ -987,9 +988,14 @@ static func make(kind: String, size: Vector3, color := Color.WHITE) -> Node3D:
 #   "cell":  a square's size in metres (0.25 to 4).
 #   "edge":  how far in (metres, up to 3) the edge breaks up: the top fades into ragged patches and loose
 #            crumbs and slopes down to the floor, so a block laid over another one blends into it.
-# Straight lines only: the squares follow the block's own x and z.
+#   "smooth": (Ted, Dec 4: "you can still clearly see all the squares and straight lines") how far (metres, up
+#            to 4) the outline is smoothed: the squares' staircase and corners, the block's own corners too,
+#            are rounded off into curves, and anything thinner than about this is smoothed away. On its own the
+#            line is clean; with "edge" it is ragged along the smoothed line.
+# The squares follow the block's own x and z; only "smooth" bends the line off them.
 
 const MAX_CELLS := 160000      # (400 x 400 squares)
+const MAX_SMOOTH := 4.0
 const _FINE := 0.25            # the ragged edge is worked out on a grid this fine (metres)
 const _MAX_TEXELS := 250000
 static var _shaped := {}       # key -> [mesh, collision rects (Rect2), extras keep grid, texture, info]
@@ -1004,9 +1010,10 @@ static func from_piece(p: Dictionary) -> Node3D:
 	var color := Color(str(p.get("color", "#ffffff")))
 	var cells := str(p.get("cells", ""))
 	var edge := clampf(float(p.get("edge", 0.0)), 0.0, 3.0)
-	if (cells == "" and edge <= 0.0) or kind in EDGINGS or kind == "grave_mound":
+	var smooth := clampf(float(p.get("smooth", 0.0)), 0.0, MAX_SMOOTH)
+	if (cells == "" and edge <= 0.0 and smooth <= 0.0) or kind in EDGINGS or kind == "grave_mound":
 		return make(kind, size, color)
-	return make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge)
+	return make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge, smooth)
 
 
 # Is the square (cx, cz) ground? (Past the grid's end: yes.)
@@ -1016,16 +1023,16 @@ static func cell_filled(rows: PackedStringArray, cx: int, cz: int) -> bool:
 	return rows[cz][cx] != "0"
 
 
-static func make_shaped(kind: String, size: Vector3, color: Color, cells: String, cell: float, edge: float) -> Node3D:
+static func make_shaped(kind: String, size: Vector3, color: Color, cells: String, cell: float, edge: float, smooth := 0.0) -> Node3D:
 	size = Vector3(maxf(size.x, 0.1), maxf(size.y, 0.02), maxf(size.z, 0.1))
 	var q := _quality()
 	_globals()
-	var key := "%s|%.3f|%.3f|%.3f|%d|%d|%.3f|%.3f" % [kind, size.x, size.y, size.z, cells.hash(), cells.length(), cell, edge]
+	var key := "%s|%.3f|%.3f|%.3f|%d|%d|%.3f|%.3f|%.3f" % [kind, size.x, size.y, size.z, cells.hash(), cells.length(), cell, edge, smooth]
 	if not _shaped.has(key):
 		if _shaped.size() > 64:
 			_shaped.clear()
 			_shaped_mats.clear()
-		_shaped[key] = _build_shaped(kind, size, cells, cell, edge)
+		_shaped[key] = _build_shaped(kind, size, cells, cell, edge, smooth)
 	var built: Array = _shaped[key]
 	var root := Node3D.new()
 	root.name = "GroundBlock"
@@ -1038,7 +1045,8 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 		if built[3] != null:
 			var info: Array = built[4]
 			m.set_shader_parameter("edge_map", built[3])
-			m.set_shader_parameter("edge_w", edge)
+			m.set_shader_parameter("edge_w", maxf(edge, 0.1))
+			m.set_shader_parameter("jag", 1.0 if edge > 0.0 else 0.0)
 			m.set_shader_parameter("edge_lo", info[0])
 			m.set_shader_parameter("edge_size", info[1])
 		_shaped_mats[mkey] = m
@@ -1078,13 +1086,14 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 	return root
 
 
-static func _build_shaped(kind: String, size: Vector3, cells: String, cell: float, edge: float) -> Array:
+static func _build_shaped(kind: String, size: Vector3, cells: String, cell: float, edge: float, smooth := 0.0) -> Array:
 	var rows := cells.split("/") if cells != "" else PackedStringArray()
 	var hx := size.x * 0.5
 	var hz := size.z * 0.5
 	# the working grid: squares of s metres, lined up with the cells
 	var k := 1
-	if edge > 0.0:
+	var soft := edge > 0.0 or smooth > 0.0   # (a line that isn't the squares': worked out on a finer grid)
+	if soft:
 		k = maxi(1, ceili(cell / _FINE - 0.001))
 		while k > 1 and ceilf(size.x * k / cell) * ceilf(size.z * k / cell) > _MAX_TEXELS:
 			k -= 1
@@ -1102,6 +1111,21 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 	for j in nz:
 		for i in nx:
 			fill[j * nx + i] = 1 if cell_filled(rows, i / k, j / k) else 0
+	# smoothing: blur the squares (twice over a box: near enough a bell curve; past the block is bare) and keep
+	# what's more than half ground. `soft_v` is that blur, for a clean smooth line between the fine squares.
+	var soft_v := PackedFloat32Array()
+	var soft_g := 1.0
+	if smooth > 0.0:
+		var rb := maxi(1, roundi(smooth / s * 0.5))
+		soft_v.resize(nx * nz)
+		for at in fill.size():
+			soft_v[at] = float(fill[at])
+		for pass_ in 2:
+			soft_v = _box_blur(soft_v, nx, nz, rb, true)
+			soft_v = _box_blur(soft_v, nx, nz, rb, false)
+		for at in fill.size():
+			fill[at] = 1 if soft_v[at] >= 0.5 else 0
+		soft_g = 0.25 * float(2 * rb + 1)   # (so `keep` falls about 0.25 a fine square across the line)
 	# how far each square's middle is from the nearest bare ground (squares; the block's outline counts)
 	var d := PackedFloat32Array()
 	d.resize(nx * nz)
@@ -1139,7 +1163,10 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 	# not in the shader, so the block's shape (sloping down past the line) and its look agree.
 	var keepg := PackedFloat32Array()
 	keepg.resize(nx * nz)
-	if edge > 0.0:
+	if edge <= 0.0 and smooth > 0.0:
+		for at in fill.size():
+			keepg[at] = clampf((soft_v[at] - 0.5) * soft_g, -1.0, 1.0)
+	elif edge > 0.0:
 		var fn := FastNoiseLite.new()
 		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 		fn.fractal_type = FastNoiseLite.FRACTAL_FBM
@@ -1152,8 +1179,9 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 				var t := clampf(d[at] / edge, 0.0, 1.0)
 				var n := clampf(fn.get_noise_2d(-hx + (i + 0.5) * s, -hz + (j + 0.5) * s) * 0.75 + 0.5, 0.0, 1.0)
 				keepg[at] = t - (0.08 + n * 0.86) if fill[at] else -1.0
+	var clean := smooth > 0.0 and edge <= 0.0   # (a smoothed line without the ragged edge)
 	var top := size.y
-	if edge > 0.0:
+	if soft:
 		top += 0.004 + 0.0015 * float(_KIND_ID[kind] % 8)   # (sits a hair over a block it's laid on)
 	# each corner's height: full in the middle, sloping down to the floor across the ragged edge
 	# each corner's height: full on solid ground, dropping to the floor just past the ragged line (laid over
@@ -1163,13 +1191,21 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 	for j in nz + 1:
 		for i in nx + 1:
 			var h := top
-			if edge > 0.0:
+			if soft:
 				var lo := 1.0
+				var avg := 0.0
 				for o in [[-1, -1], [0, -1], [-1, 0], [0, 0]]:
 					var ti: int = i + int(o[0])
 					var tj: int = j + int(o[1])
-					lo = minf(lo, keepg[tj * nx + ti] if ti >= 0 and tj >= 0 and ti < nx and tj < nz else -1.0)
-				if lo < 0.0:
+					var kv: float = keepg[tj * nx + ti] if ti >= 0 and tj >= 0 and ti < nx and tj < nz else -1.0
+					lo = minf(lo, kv)
+					avg += kv * 0.25
+				if clean:
+					# the corner's own place against the line: full height up to it, so a clean curve over another
+					# block isn't cut back to the squares where the slope dips under that block
+					var tc := clampf((avg + 0.3) / 0.18, 0.0, 1.0)
+					h = maxf(top * tc * tc * (3.0 - 2.0 * tc), 0.006)
+				elif lo < 0.0:
 					var t := clampf((lo + 0.2) / 0.16, 0.0, 1.0)
 					h = maxf(top * t * t * (3.0 - 2.0 * t), 0.006)
 			hv[j * (nx + 1) + i] = h
@@ -1191,10 +1227,10 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 		var z0 := zs[ri.position.y]
 		var z1 := zs[ri.end.y]
 		_sq(st, [Vector3(x0, top, z0), Vector3(x1, top, z0), Vector3(x1, top, z1), Vector3(x0, top, z1)], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP], [0.0, 0.0, 0.0, 0.0], long_x, uv2)
-		if edge <= 0.0:
+		if not soft:
 			_sq(st, [Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1)], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN], [top, top, top, top], long_x, uv2)
 	# the sloping, ragged edge: one square at a time
-	if edge > 0.0:
+	if soft:
 		var nrm := []
 		nrm.resize((nx + 1) * (nz + 1))
 		for j in nz + 1:
@@ -1207,8 +1243,9 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 				nrm[at] = Vector3(-(hr - hl) / (2.0 * s), 1.0, -(hf - hb) / (2.0 * s)).normalized()
 		for j in nz:
 			for i in nx:
-				if not fill[j * nx + i] or flat[j * nx + i]:
-					continue
+				var fi := j * nx + i
+				if flat[fi] or not (fill[fi] or (clean and keepg[fi] > -0.3)):
+					continue   # (a clean smoothed line can run into the squares just outside: the shader cuts it)
 				var c := [j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i]
 				var pts := [Vector3(xs[i], hv[c[0]], zs[j]), Vector3(xs[i + 1], hv[c[1]], zs[j]), Vector3(xs[i + 1], hv[c[2]], zs[j + 1]), Vector3(xs[i], hv[c[3]], zs[j + 1])]
 				_sq(st, pts, [nrm[c[0]], nrm[c[1]], nrm[c[2]], nrm[c[3]]], [0.0, 0.0, 0.0, 0.0], long_x, uv2)
@@ -1251,7 +1288,7 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 	# the ragged edge's map for the shader: 0 at the outline, 1 an edge's width in
 	var tex: ImageTexture = null
 	var info := []
-	if edge > 0.0:
+	if soft:
 		var bytes := PackedByteArray()
 		bytes.resize(nx * nz)
 		for at in d.size():
@@ -1263,8 +1300,32 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 		var j := int(floorf((pos.z + hz) / s))
 		if i < 0 or j < 0 or i >= nx or j >= nz:
 			return true   # (an edging set just outside the block)
-		return d[j * nx + i] >= 0.15 and (edge <= 0.0 or keepg[j * nx + i] > 0.06)
+		return d[j * nx + i] >= 0.15 and (not soft or keepg[j * nx + i] > 0.06)
 	return [mesh, boxes, keep, tex, info]
+
+
+# A box blur of radius r along x (or z), past the ends counting as 0.
+static func _box_blur(v: PackedFloat32Array, nx: int, nz: int, r: int, along_x: bool) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(v.size())
+	var w := 1.0 / float(2 * r + 1)
+	var n := nx if along_x else nz
+	var lines := nz if along_x else nx
+	var step := 1 if along_x else nx
+	for ln in lines:
+		var base := ln * nx if along_x else ln
+		var sum := 0.0
+		for t in mini(r, n - 1) + 1:
+			sum += v[base + t * step]
+		for t in n:
+			out[base + t * step] = sum * w
+			var add := t + r + 1
+			var drop := t - r
+			if add < n:
+				sum += v[base + add * step]
+			if drop >= 0:
+				sum -= v[base + drop * step]
+	return out
 
 
 # Rectangles covering every set square (greedy: as wide, then as deep, as they'll go).
