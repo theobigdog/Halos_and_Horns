@@ -6,7 +6,10 @@
 # The owner is a machine: the sha256 of "halos-and-horns:sara:" + OS.get_unique_id(). Only the hash is kept here.
 # To hand the set over, replace the hash in OWNERS with the new owner's (one line; get it by running
 #   print(("halos-and-horns:sara:" + OS.get_unique_id()).sha256_text())
-# on their machine) and bump OutfitThumbs.VERSION so the old owner's cached pictures are not reused.
+# on their machine, or on Windows without Godot, in PowerShell (the same id: the hardware profile's GUID):
+#   $g=(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\IDConfigDB\Hardware Profiles\0001').HwProfileGuid
+#   -join ([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes('halos-and-horns:sara:'+$g)) | % { $_.ToString('x2') })
+# ) and bump OutfitThumbs.VERSION so the old owner's cached pictures are not reused.
 #
 # The pieces: scripts/sara/sara_body.gd (her face, hair and figure, both teams), sara_angel.gd and sara_demon.gd
 # (each team's extras: head / upper / lower / crown / wings / trail). Either of those may be missing: every call
@@ -14,7 +17,7 @@
 extends RefCounted
 
 const OWNERS := [
-	"bad7b60f489353905319ac9b2b1fe6d0e004ca5dae4137bfb48db3cf7180d0ef",   # Ted's PC (hand-over: her hash replaces this)
+	"858266c016e5f872e1f134bbd5952e4d7b53428dc785c0642a2973f840681ad3",   # her PC (handed over Dec 3)
 ]
 const SALT := "halos-and-horns:sara:"
 
