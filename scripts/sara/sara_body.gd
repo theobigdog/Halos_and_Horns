@@ -366,33 +366,58 @@ static func _hair_shape(p: Vector3) -> Vector3:
 
 # ---------------- the ponytail and its ribbon ----------------
 
-# Where it is tied (the back of her head, up high): found on the hair's own surface.
-static func tie() -> Array:
-	if _cache.has("tie"):
-		return _cache["tie"]
+# Pigtails: two tails tied behind her ears, one each side, falling over the backs of
+# her shoulders, a ribbon on each. false: the one ponytail tied high at the back, as before.
+const PIGTAILS := true
+const PIG_R := 0.74     # a pigtail's thickness against the ponytail's
+static var _r_scale := 1.0
+
+
+# Where it is tied: side 0 the back of her head up high (the ponytail), -1 / 1 behind her right / left ear (the
+# pigtails). Found on the hair's own surface.
+static func tie(side := 0) -> Array:
+	var key := "tie%d" % side
+	if _cache.has(key):
+		return _cache[key]
 	var tm := surface(["head"])
-	var from := Vector3(0.0, 1.86, -2.0)
-	var r := tm.intersect_ray(from, (Vector3(0.0, 1.62, 0.0) - from).normalized())
-	var at: Vector3 = r.get("position", Vector3(0.0, 1.86, -0.5))
+	var from := Vector3(0.0, 1.86, -2.0) if side == 0 else Vector3(side * 2.0, 1.83, -0.9)
+	var r := tm.intersect_ray(from, ((Vector3(0.0, 1.62, 0.0) if side == 0 else Vector3(0.0, 1.7, -0.06)) - from).normalized())
+	var at: Vector3 = r.get("position", Vector3(0.0, 1.86, -0.5) if side == 0 else Vector3(side * 0.42, 1.8, -0.3))
 	var n: Vector3 = (r.get("normal", Vector3.BACK * -1.0) as Vector3).normalized()
-	if n.z > 0.0:
+	if side == 0 and n.z > 0.0:
 		n = -n
-	_cache["tie"] = [at, n]
-	return _cache["tie"]
+	elif side != 0 and n.x * side < 0.0:
+		n = -n
+	_cache[key] = [at, n]
+	return _cache[key]
+
+
+static func _sides() -> Array:
+	return [-1, 1] if PIGTAILS else [0]
 
 
 # The ponytail's centre line, from the tie to the tip: out and a little up, then falling, then a flick at the end.
 const PONY_N := 22
-static func _pony_path() -> Array:
-	if _cache.has("pony_path"):
-		return _cache["pony_path"]
-	var t: Array = tie()
-	var a: Vector3 = t[0] + Vector3(0.0, 0.0, 0.03)
-	var pts := [a, a + Vector3(0.0, 0.07, -0.12), a + Vector3(0.01, 0.045, -0.25), a + Vector3(0.02, -0.09, -0.36),
-			a + Vector3(0.034, -0.29, -0.4), a + Vector3(0.05, -0.5, -0.37), a + Vector3(0.07, -0.66, -0.29),
-			a + Vector3(0.105, -0.76, -0.19)]
-	_cache["pony_path"] = _spline(pts, PONY_N)
-	return _cache["pony_path"]
+static func _pony_path(side := 0) -> Array:
+	var key := "pony_path%d" % side
+	if _cache.has(key):
+		return _cache[key]
+	var t: Array = tie(side)
+	var pts := []
+	if side == 0:
+		var a: Vector3 = t[0] + Vector3(0.0, 0.0, 0.03)
+		pts = [a, a + Vector3(0.0, 0.07, -0.12), a + Vector3(0.01, 0.045, -0.25), a + Vector3(0.02, -0.09, -0.36),
+				a + Vector3(0.034, -0.29, -0.4), a + Vector3(0.05, -0.5, -0.37), a + Vector3(0.07, -0.66, -0.29),
+				a + Vector3(0.105, -0.76, -0.19)]
+	else:
+		# out from behind the ear, then falling, clear of her shoulder, behind it, a flick out at the end
+		var a: Vector3 = t[0] + (t[1] as Vector3) * 0.02
+		var s := float(side)
+		pts = [a, a + Vector3(s * 0.08, 0.035, -0.05), a + Vector3(s * 0.15, -0.02, -0.08), a + Vector3(s * 0.19, -0.15, -0.1),
+				a + Vector3(s * 0.21, -0.3, -0.11), a + Vector3(s * 0.22, -0.45, -0.1), a + Vector3(s * 0.24, -0.56, -0.07),
+				a + Vector3(s * 0.29, -0.62, -0.03)]
+	_cache[key] = _spline(pts, PONY_N)
+	return _cache[key]
 
 
 # How far the locks sit out from the ponytail's middle (times its radius): gathered at the tie.
@@ -403,14 +428,25 @@ static func _lock_off(f: float) -> float:
 # The ponytail's radius along it (f 0 at the tie .. 1 at the tip): gathered at the tie, full, tapering.
 static func _pony_r(f: float) -> float:
 	var r := 0.055 + 0.082 * smoothstep(0.0, 0.2, f) - 0.032 * smoothstep(0.25, 0.65, f)
-	return r * (1.0 - 0.85 * smoothstep(0.62, 1.0, f))
+	return r * (1.0 - 0.85 * smoothstep(0.62, 1.0, f)) * _r_scale
 
 
 static func ponytail_mesh() -> ArrayMesh:
 	if _cache.has("pony"):
 		return _cache["pony"]
 	var b := Bag.new(_bind_of("head"))
-	var path := _pony_path()
+	for sd in _sides():
+		_tail(b, sd)
+	_r_scale = 1.0
+	_cache["pony"] = b.commit(P_PONY)
+	_cache["pony_tm"] = b.faces()
+	return _cache["pony"]
+
+
+# One tail (the ponytail, or one pigtail) into the bag.
+static func _tail(b, sd: int) -> void:
+	_r_scale = 1.0 if sd == 0 else PIG_R
+	var path := _pony_path(sd)
 	var frames := _frames(path, Vector3.UP)
 	var n := path.size()
 	# a core, mostly hidden, so no gap shows between the locks
@@ -452,9 +488,6 @@ static func ponytail_mesh() -> ArrayMesh:
 			lr.append(ring)
 			la.append(f)
 		b.tube(lr, la, true)
-	_cache["pony"] = b.commit(P_PONY)
-	_cache["pony_tm"] = b.faces()
-	return _cache["pony"]
 
 
 # The ribbon round the tie: a band, a bow of two loops on top with a knot, and two tails with notched ends.
@@ -462,7 +495,18 @@ static func ribbon_mesh() -> ArrayMesh:
 	if _cache.has("ribbon"):
 		return _cache["ribbon"]
 	var b := Bag.new(_bind_of("head"))
-	var path := _pony_path()
+	for sd in _sides():
+		_bow(b, sd)
+	_r_scale = 1.0
+	_cache["ribbon"] = b.commit(P_RIBBON)
+	_cache["ribbon_tm"] = b.faces()
+	return _cache["ribbon"]
+
+
+# One tie's ribbon into the bag.
+static func _bow(b, sd_tail: int) -> void:
+	_r_scale = 1.0 if sd_tail == 0 else PIG_R
+	var path := _pony_path(sd_tail)
 	var frames := _frames(path, Vector3.UP)
 	var i0 := 2
 	var f0 := float(i0) / (path.size() - 1)
@@ -530,9 +574,6 @@ static func ribbon_mesh() -> ArrayMesh:
 			tu.append(out.normalized())
 			ta.append(0.15 + 0.6 * float(s) / (tp.size() - 1))
 		b.sweep(tp, tu, Vector3.ZERO, _strip(0.058, 0.009), false, ta, 0.03)
-	_cache["ribbon"] = b.commit(P_RIBBON)
-	_cache["ribbon_tm"] = b.faces()
-	return _cache["ribbon"]
 
 
 # A Catmull-Rom curve through the points, `n` samples.
@@ -947,7 +988,8 @@ static func material(role: String, skin_hex: String) -> ShaderMaterial:
 		var c = pal[k]
 		m.set_shader_parameter(k + "_col", c if c is Color else Color.from_string(str(c), Color.MAGENTA))
 	m.set_shader_parameter("demon", role == "demon")
-	m.set_shader_parameter("tie_pos", tie()[0])
+	m.set_shader_parameter("tie_pos", tie(1)[0] if PIGTAILS else tie()[0])
+	m.set_shader_parameter("pigtails", PIGTAILS)
 	_cache[key] = m
 	return m
 
@@ -975,6 +1017,7 @@ uniform vec3 ribbon_col;
 uniform vec3 ribbon_dots_col;
 uniform bool demon = false;
 uniform vec3 tie_pos = vec3(0.0, 1.86, -0.5);
+uniform bool pigtails = false;   // (the back's strands run to the nearer of two ties at the sides, parted down the middle)
 varying vec3 rp;
 varying float part;
 varying float along;
@@ -1118,7 +1161,7 @@ void fragment() {
 			hc = mix(hc, hair_dark_col, 0.35 * (1.0 - along) * 0.4);
 		} else {
 			// fine strands: at the back they run to the tie, on top and at the sides out and down from the crown
-			float a_back = atan(rp.x, rp.y - tie_pos.y) * 110.0;
+			float a_back = pigtails ? atan(abs(rp.x) - tie_pos.x, rp.y - tie_pos.y) * 110.0 : atan(rp.x, rp.y - tie_pos.y) * 110.0;
 			float a_top = atan(rp.x, rp.z - 0.05) * 110.0;
 			float wb = smoothstep(0.05, -0.3, rp.z) * smoothstep(2.15, 1.95, rp.y);
 			float a = mix(a_top, a_back, wb) + n3(rp * 22.0) * 1.6;

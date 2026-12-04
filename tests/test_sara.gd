@@ -182,10 +182,13 @@ func _run() -> void:
 	SaraSet.base_only = false
 
 	# ---- placed, not eyeballed ----
-	var tie: Array = SaraBody.tie()
 	var head_tm := SaraBody.surface(["head"])
-	var back := head_tm.intersect_ray(tie[0] + Vector3(0, 0, -1.0), Vector3(0, 0, 1))
-	check(not back.is_empty() and (back["position"] as Vector3).distance_to(tie[0]) < 0.05, "the ponytail is tied on the back of her head's own surface")
+	var tied := []
+	for sd in ([-1, 1] if SaraBody.PIGTAILS else [0]):
+		var tie: Array = SaraBody.tie(sd)
+		var hit := head_tm.intersect_ray(tie[0] + (tie[1] as Vector3) * 1.0, -(tie[1] as Vector3))
+		tied.append(not hit.is_empty() and (hit["position"] as Vector3).distance_to(tie[0]) < 0.05 and (sd == 0 or (tie[0] as Vector3).x * sd > 0.15))
+	check(not tied.has(false), "her %s tied on her head's own surface %s" % ["pigtails are" if SaraBody.PIGTAILS else "ponytail is", str(tied)])
 	var colours := []
 	for c in [Characters.trail_color("angel", SaraSet.outfit("angel")), Characters.trail_color("demon", SaraSet.outfit("demon"))]:
 		colours.append(c.to_html(false))
