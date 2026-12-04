@@ -1,0 +1,132 @@
+# The Sara set: one person's own look, a slot of each kind (head, upper, lower, crown, skin, trail) and a matching set
+# for each team. Only its owner's game lists it in the Wardrobe (its options, the matching set, their pictures);
+# nobody else's game lists, pictures or names it. Every game still ACCEPTS its ids (Characters.clean_outfit), so when
+# the owner wears it online, everyone sees it drawn.
+#
+# The owner is a machine: the sha256 of "halos-and-horns:sara:" + OS.get_unique_id(). Only the hash is kept here.
+# To hand the set over, replace the hash in OWNERS with the new owner's (one line; get it by running
+#   print(("halos-and-horns:sara:" + OS.get_unique_id()).sha256_text())
+# on their machine) and bump OutfitThumbs.VERSION so the old owner's cached pictures are not reused.
+#
+# The pieces: scripts/sara/sara_body.gd (her face, hair and figure, both teams), sara_angel.gd and sara_demon.gd
+# (each team's extras: head / upper / lower / crown / wings / trail). Either of those may be missing: every call
+# into them goes through has_method, so a missing piece never breaks a build.
+extends RefCounted
+
+const OWNERS := [
+	"bad7b60f489353905319ac9b2b1fe6d0e004ca5dae4137bfb48db3cf7180d0ef",   # Ted's PC (hand-over: her hash replaces this)
+]
+const SALT := "halos-and-horns:sara:"
+
+# The ids. Characters registers them; clean_outfit accepts them from anyone.
+const NAME := "Sara"
+const CROWN := "sara_crown"
+const SKIN := "sara"
+const TRAILS := {"angel": "sara_pixie", "demon": "sara_hearts"}
+const SLOTS := ["head", "upper", "lower"]
+const ANGEL := "res://scripts/sara/sara_angel.gd"
+const DEMON := "res://scripts/sara/sara_demon.gd"
+
+# Her skin, as seen: a warm, natural tone (the angel's). The demon's is sara_demon.gd's call (`palette()["skin"]`),
+# this until it says otherwise.
+const SKIN_COLOURS := {"angel": "#f0c7a8", "demon": "#f0c7a8"}
+# Trail colours (the wardrobe's swatch and, for the demon, the flying flames' tint until sara_demon.gd has its own).
+const TRAIL_COLOURS := {"sara_pixie": "#c9a3ff", "sara_hearts": "#ff5fa2"}
+
+static var force_owned = null   # tests: true or false overrides the machine check (null: the real check)
+static var base_only := false   # previews: her own body and head only, no team extras
+static var _owned = null        # the machine check, made once
+
+
+static func owned() -> bool:
+	if force_owned != null:
+		return bool(force_owned)
+	if _owned == null:
+		_owned = (SALT + OS.get_unique_id()).sha256_text() in OWNERS
+	return _owned
+
+
+# Any of the set's ids for that slot and team (accepted from anyone, whoever owns it).
+static func accepts(slot: String, value, role: String) -> bool:
+	if typeof(value) != TYPE_STRING:
+		return false
+	match slot:
+		"head", "upper", "lower":
+			return value == NAME
+		"crown":
+			return value == CROWN
+		"skin":
+			return value == SKIN
+		"trail":
+			return value == TRAILS.get(role, "")
+	return false
+
+
+# The Wardrobe's extra options for a slot: [id, label], or none at all when this isn't the owner's game.
+static func options(slot: String, role: String) -> Array:
+	if not owned():
+		return []
+	match slot:
+		"head", "upper", "lower":
+			return [[NAME, NAME]]
+		"crown":
+			return [[CROWN, "Sara's halo" if role == "angel" else "Sara's horns"]]
+		"skin":
+			return [[SKIN, NAME]]
+		"trail":
+			return [[TRAILS[role], "Pixie dust" if role == "angel" else "Hearts"]]
+	return []
+
+
+# The whole set for a team.
+static func outfit(role: String) -> Dictionary:
+	return {"crown": CROWN, "head": NAME, "upper": NAME, "lower": NAME, "skin": SKIN, "trail": TRAILS[role]}
+
+
+# The Wardrobe's matching set ([label, outfit]), only in the owner's game.
+static func matching_sets(role: String) -> Array:
+	return [[NAME, outfit(role)]] if owned() else []
+
+
+# Does this outfit wear any of it? (OutfitThumbs won't draw such a picture in anyone else's game.)
+static func worn(o: Dictionary) -> bool:
+	for slot in o:
+		if accepts(slot, o[slot], "angel") or accepts(slot, o[slot], "demon"):
+			return true
+	return false
+
+
+static func skin_hex(role: String) -> String:
+	var p := palette(role)
+	return str(p.get("skin", SKIN_COLOURS[role]))
+
+
+static func trail_hex(trail: String) -> String:
+	return TRAIL_COLOURS.get(trail, "")
+
+
+# The team's extras script (sara_angel.gd / sara_demon.gd), or null if it isn't there yet.
+static var _pieces := {}
+
+
+static func piece(role: String) -> Script:
+	if base_only:
+		return null
+	if not _pieces.has(role):
+		var path := ANGEL if role == "angel" else DEMON
+		_pieces[role] = load(path) if ResourceLoader.exists(path) else null
+	return _pieces[role]
+
+
+# Call a team piece's static func if it has one; `fallback` if not.
+static func call_piece(role: String, fn: String, args: Array, fallback = null):
+	var s := piece(role)
+	if s != null and s.has_method(fn):
+		return s.callv(fn, args)
+	return fallback
+
+
+# Colours the team piece wants on her base body (sara_body.gd reads these): see sara_body.gd PALETTE for the keys.
+static func palette(role: String) -> Dictionary:
+	var p = call_piece(role, "palette", [role], {})
+	return p if typeof(p) == TYPE_DICTIONARY else {}

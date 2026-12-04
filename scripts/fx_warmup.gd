@@ -28,6 +28,8 @@ static func sounds() -> void:
 		return
 	_sounds_started = true
 	var kinds: Array = Blessings.names() + ["book", "vacuum"]
+	if not "sara_pixie" in kinds:
+		kinds.append("sara_pixie")   # (Pixie Dust: a blessing not in the everyday list)
 	WorkerThreadPool.add_task(func():
 		# (only the pure _make functions run here; the caches are filled back on the main thread)
 		var made := []
@@ -116,11 +118,14 @@ static func shaders(camera: Camera3D) -> void:
 	held.position = Vector3(0, 0, -0.3)
 	held.scale = Vector3.ONE * 0.004
 	dots.append(held)
-	for k in Blessings.names() + ["book", "vacuum"]:
+	var shots: Array = Blessings.names() + ["book", "vacuum"]
+	if not "sara_pixie" in shots:
+		shots.append("sara_pixie")   # (Pixie Dust: a blessing not in the everyday list)
+	for k in shots:
 		var shot := Projectile.new()
 		shot.kind = k
 		shot.book = k == "book"
-		shot.color = Blessings.color(k) if k in Blessings.names() else Color(0.65, 0.35, 1.0)
+		shot.color = Blessings.color(k) if k in Blessings.names() else (Color("#c9a3ff") if k == "sara_pixie" else Color(0.65, 0.35, 1.0))
 		shot.visual_only = true
 		held.add_child(shot)
 		shot.set_physics_process(false)   # (it never flies, hits anything or makes a sound)
@@ -144,6 +149,24 @@ static func shaders(camera: Camera3D) -> void:
 		camera.add_child(mmi)
 		mmi.position = Vector3(0, 0, -0.3)
 		dots.append(mmi)
+	# (Sara's hearts, a flame kind: drawn on a MultiMesh in a game, so warm it that way too; the plain quad above
+	# draws it once already, being in Effects.SHADERS)
+	var hearts := MultiMesh.new()
+	hearts.transform_format = MultiMesh.TRANSFORM_3D
+	hearts.use_custom_data = true
+	hearts.mesh = quad
+	hearts.instance_count = 2
+	for i in 2:
+		hearts.set_instance_transform(i, Transform3D.IDENTITY)
+		hearts.set_instance_custom_data(i, Color(0.5, 0.5, float(i), float(i)))
+	var hmi := MultiMeshInstance3D.new()
+	hmi.multimesh = hearts
+	hmi.material_override = Effects._mat("sara_hearts")
+	hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hmi.extra_cull_margin = 4.0
+	camera.add_child(hmi)
+	hmi.position = Vector3(0, 0, -0.3)
+	dots.append(hmi)
 	var glass := MeshInstance3D.new()   # (a broken window's hole: main.gd)
 	glass.mesh = quad
 	glass.material_override = load("res://scripts/main.gd").glass_material()

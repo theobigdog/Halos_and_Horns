@@ -233,7 +233,7 @@ func _fill_looks(grid: GridContainer) -> void:
 		if p.get("team") != team:
 			continue
 		mine += 1
-		var o: Dictionary = Characters.clean_outfit(p["outfit"], team)
+		var o: Dictionary = Characters.own_outfit(p["outfit"], team)
 		var pname: String = p["name"]
 		var card := _card(grid, _thumb(o, "body"), "", o == outfits[team], func(): _wear(o), OutfitThumbs.key(team, o, "body"))
 		card.gui_input.connect(func(e):

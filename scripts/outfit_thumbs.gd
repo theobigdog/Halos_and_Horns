@@ -10,7 +10,8 @@ extends Node
 signal made(key: String, tex: Texture2D)
 
 const Characters = preload("res://scripts/characters.gd")
-const VERSION := 4
+const SaraSet = preload("res://scripts/sara/sara_set.gd")
+const VERSION := 5
 const SIZE := Vector2i(168, 210)
 const DIR := "user://outfit_thumbs"
 
@@ -66,6 +67,8 @@ static func key(team: String, outfit: Dictionary, frame: String) -> String:
 
 
 func texture(team: String, outfit: Dictionary, frame := "body") -> Texture2D:
+	if SaraSet.worn(outfit) and not SaraSet.owned():
+		return _blank   # (one person's own set: never drawn or kept on disk on anyone else's machine)
 	var k := key(team, outfit, frame)
 	if _cache.has(k):
 		return _cache[k]

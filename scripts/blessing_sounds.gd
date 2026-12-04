@@ -53,6 +53,8 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 			return _book_throw()
 		"vacuum":
 			return _vacuum_throw()
+		"sara_pixie":
+			return _pixie_throw()
 	return _light_throw()
 
 
@@ -72,6 +74,8 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 			return _book_impact()
 		"vacuum":
 			return _vacuum_impact()
+		"sara_pixie":
+			return _pixie_impact()
 	return _light_impact()
 
 
@@ -473,3 +477,44 @@ static func _vacuum_impact() -> AudioStreamWAV:
 	_partial(b, 0.0, 340.0, 0.8, 22.0, 0.002, 0.35, 45.0)
 	_noise(b, rng, 0.0, 0.08, 900.0, 500.0, 1.0, 0.4, 0.002, 2.5)
 	return _to_wav(b, IMPACT_LOUD * 0.7)
+
+
+# ---------- Pixie Dust: a fairy's spark ----------
+
+# A celesta-like run tinkling up a pentatonic scale, over an airy shimmer that beats like tiny wings.
+static func _pixie_throw() -> AudioStreamWAV:
+	var b := _buf(0.5)
+	var rng := _rng(7801)
+	var run := [1175.0, 1319.0, 1480.0, 1760.0, 1976.0, 2349.0, 2637.0]   # D major pentatonic, up
+	for k in run.size():
+		var at := 0.012 + k * 0.034 + rng.randf_range(-0.003, 0.003)
+		var hz: float = run[k]
+		var amp := 0.3 * (1.0 - 0.06 * k)
+		_partial(b, at, hz, amp, 9.0 + k, 0.002)
+		_partial(b, at, hz * 2.0, amp * 0.28, 16.0 + k, 0.002)   # the bright octave a celesta bar has
+		_partial(b, at, hz + 3.0, amp * 0.35, 10.0 + k, 0.003, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)   # a twin: shimmer
+	# gossamer air, fluttering fast like wings, brightening as it goes
+	_noise(b, rng, 0.0, 0.46, 2000.0, 3200.0, 0.7, 0.32, 0.04, 1.5, 0, 34.0, 0.8, 26.0)
+	_noise(b, rng, 0.0, 0.3, 700.0, 1300.0, 0.9, 0.18, 0.05, 1.8)
+	return _to_wav(b, THROW_LOUD * 0.9)
+
+
+# A soft "poof" of dust, then a little cluster of chimes and one clear bell left ringing.
+static func _pixie_impact() -> AudioStreamWAV:
+	var b := _buf(0.7)
+	var rng := _rng(7802)
+	_noise(b, rng, 0.0, 0.22, 650.0, 320.0, 1.0, 0.7, 0.006, 2.2, 1)   # the poof
+	_noise(b, rng, 0.0, 0.16, 2600.0, 1800.0, 0.8, 0.25, 0.004, 2.4)
+	var notes := [1760.0, 2217.0, 2637.0, 2960.0, 3520.0]   # A major-ish sparkle
+	for k in 6:
+		var at := 0.01 + 0.2 * pow(rng.randf(), 1.3)
+		var hz: float = notes[rng.randi_range(0, notes.size() - 1)]
+		var amp := rng.randf_range(0.14, 0.24) * exp(-at * 4.0)
+		_partial(b, at, hz, amp, rng.randf_range(12.0, 18.0), 0.002)
+		_partial(b, at, hz + 4.0, amp * 0.5, rng.randf_range(12.0, 18.0), 0.002, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+	# the last bell: soft, clear, slowly shimmering away
+	_partial(b, 0.06, 1760.0, 0.22, 5.0, 0.004, 1.0, 0.0, 5.0, 0.3)
+	_partial(b, 0.06, 1763.0, 0.12, 5.5, 0.004, 1.0, 0.0, 0.0, 0.0, 1.3)
+	_partial(b, 0.06, 3520.0, 0.05, 9.0, 0.004)
+	_noise(b, rng, 0.05, 0.4, 2400.0, 3000.0, 0.7, 0.12, 0.05, 1.6, 0, 30.0, 0.8)   # glitter settling
+	return _to_wav(b, IMPACT_LOUD * 0.85)

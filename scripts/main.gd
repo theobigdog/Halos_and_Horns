@@ -1433,7 +1433,7 @@ func _close_wardrobe() -> void:
 
 
 func set_outfits(o: Dictionary) -> void:
-	outfits = {"angel": Characters.clean_outfit(o.get("angel"), "angel"), "demon": Characters.clean_outfit(o.get("demon"), "demon")}
+	outfits = {"angel": Characters.own_outfit(o.get("angel"), "angel"), "demon": Characters.own_outfit(o.get("demon"), "demon")}
 	player.outfits = outfits
 	if player.possessed_type == "" and player.visual_root.visible:
 		player._apply_form()
@@ -2473,7 +2473,7 @@ func _load_settings() -> void:
 	if typeof(presets) == TYPE_ARRAY:
 		for p in presets.slice(0, 60):
 			if typeof(p) == TYPE_DICTIONARY and p.get("team") in ["angel", "demon"] and typeof(p.get("name")) == TYPE_STRING:
-				wardrobe_presets.append({"name": str(p["name"]).substr(0, 30), "team": p["team"], "outfit": Characters.clean_outfit(p.get("outfit"), p["team"])})
+				wardrobe_presets.append({"name": str(p["name"]).substr(0, 30), "team": p["team"], "outfit": Characters.own_outfit(p.get("outfit"), p["team"])})
 	set_outfits(_settings.get_value("wardrobe", "outfits", {}) if typeof(_settings.get_value("wardrobe", "outfits", {})) == TYPE_DICTIONARY else {})
 	_settings_loaded = true
 	_chat_size_pick.set_value_no_signal(clampi(int(_settings.get_value("options", "chat_size", 22)), 12, 40))

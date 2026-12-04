@@ -216,6 +216,7 @@ const LOOKS := {
 	"choir": {"w": 0.34, "len": 3.0, "style": 3, "tail": Color(0.5, 0.45, 1.0), "motes": 10.0},
 	"book": {"w": 0.36, "len": 2.2, "style": 0, "tail": Color(1.0, 0.65, 0.25), "motes": 12.0},
 	"vacuum": {"w": 0.42, "len": 2.6, "style": 5, "tail": Color(0.35, 0.65, 1.0), "motes": 24.0},
+	"sara_pixie": {"w": 0.3, "len": 3.0, "style": 6, "tail": Color(1.0, 0.72, 0.88), "motes": 36.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -248,6 +249,7 @@ func _build_look() -> void:
 		"feather": _make_feather()
 		"choir": _make_note()
 		"vacuum": _make_vacuum()
+		"sara_pixie": _make_pixie()
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -353,6 +355,36 @@ func _make_vacuum() -> void:
 	_glow_sprite(self, color, r * 6.0, 0.45)
 
 
+# --- Pixie Dust: a glowing spark of a fairy on two pairs of fluttering gossamer wings (the same membranes, veins and
+# shimmer as the angel wings in scripts/sara/sara_angel.gd, tiny), three pastel stars circling it, and a glittering
+# pastel ribbon of dust behind.
+const PIXIE_COLOURS := [Color(0.86, 0.72, 1.0), Color(1.0, 0.74, 0.88), Color(0.74, 1.0, 0.9), Color(1.0, 0.92, 0.62)]
+
+
+func _make_pixie() -> void:
+	var core := _mesh_child(_body, _cached("pixie_core", func():
+		var s := SphereMesh.new()
+		s.radius = 1.0
+		s.height = 2.0
+		s.radial_segments = 12
+		s.rings = 6
+		return s), _glow_mat("pixie_core", Color(1.0, 0.95, 1.0), Color(1.0, 0.8, 0.97), 2.2))
+	core.scale = Vector3.ONE * 0.034
+	_glow_sprite(self, color, 0.55, 0.45)
+	_extras.append(_glow_sprite(self, Color(1.0, 0.96, 1.0), 0.34, 0.85, 1))
+	var SA = load("res://scripts/sara/sara_angel.gd")
+	var wing_mat: Material = SA._mat("wing", SA.WING_SHADER)
+	for side in [-1.0, 1.0]:
+		var piv := Node3D.new()
+		_body.add_child(piv)
+		for lower in [false, true]:
+			var mi := _mesh_child(piv, SA._membrane(side, lower), wing_mat)
+			mi.scale = Vector3.ONE * 0.2
+		_extras.append(piv)
+	for i in 3:
+		_extras.append(_glow_sprite(self, PIXIE_COLOURS[i], 0.11, 1.0, 6))
+
+
 func _make_plain() -> void:
 	var s := SphereMesh.new()
 	s.radius = size
@@ -401,6 +433,19 @@ func _process(delta: float) -> void:
 				var a := _t * (5.0 + i * 1.3) + i * TAU / 3.0
 				var orbit := Basis(Vector3(cos(i * 2.0), 1.0, sin(i * 2.0)).normalized(), a) * Vector3(size * 2.1, 0, 0)
 				_extras[2 + i].position = Vector3(orbit.x, orbit.y * 0.4 + orbit.z * 0.3, orbit.z)
+		"sara_pixie":
+			# the wings stand up from its back in a V, out to the sides (the upper pair reaching forward), beating fast
+			_body.basis = aim * Basis(Vector3.FORWARD, sin(_t * 4.0) * 0.25)
+			_body.position = Vector3(0.0, sin(_t * 9.0) * 0.03, 0.0)
+			var flap := 0.95 + 0.45 * sin(_t * 34.0)
+			for k in 2:
+				var side := -1.0 if k == 0 else 1.0
+				(_extras[1 + k] as Node3D).basis = Basis(Vector3.FORWARD, -side * flap) * Basis(Vector3.RIGHT, -PI * 0.5)
+			_extras[0].set_instance_shader_parameter("spin", _t * 3.0)
+			for i in 3:
+				var a := _t * 6.5 + i * TAU / 3.0
+				_extras[3 + i].position = Vector3(cos(a) * 0.17, sin(a * 2.0 + i) * 0.05, sin(a) * 0.17)
+				_extras[3 + i].set_instance_shader_parameter("spin", -_t * 4.0 + i)
 	_update_trail()
 	_emit_motes(delta)
 
@@ -530,6 +575,13 @@ func _trail_mote(p: Vector3) -> void:
 			var off := _rand_dir() * size * 2.0
 			_fly(parent, q, _sprite_mat(0, Color(0.85, 0.7, 1.0, 0.9), 1.8), p + off, {
 				"vel": -off * 2.5, "life": 0.35, "s0": 0.12, "s1": 0.03})
+		"sara_pixie":
+			# glitter drifting down behind it: sparkles and the odd little star, in pastels
+			var pc: Color = PIXIE_COLOURS[_rng.randi() % PIXIE_COLOURS.size()]
+			var star := _rng.randf() < 0.35
+			_fly(parent, q, _sprite_mat(6 if star else 1, pc, 1.8), p + jit * 2.5, {
+				"vel": _rand_dir() * 0.35 + Vector3(0, -0.15, 0), "grav": 0.9, "drag": 1.5, "life": _rng.randf_range(0.6, 1.0),
+				"s0": _rng.randf_range(0.07, 0.12) * (1.4 if star else 1.0), "s1": 0.02, "sway": 0.05, "spin": _rng.randf_range(-4.0, 4.0)})
 
 
 # One short-lived bit: flies from `pos` with velocity, gravity and drag, grows or shrinks,
@@ -656,6 +708,17 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 				var off := _rand_dir() * 1.4
 				_fly(parent, q, _sprite_mat(1, Color(0.85, 0.7, 1.0, 1.0), 2.0), at + off, {
 					"vel": -off * 3.0, "life": 0.33, "s0": 0.2, "s1": 0.05, "spin": 6.0})
+		"sara_pixie":
+			# a soft lilac ring and a twinkle, then a puff of pastel stars and glitter that floats up and drifts down
+			# (lifted off the surface a little: a face-on sprite at the very spot is half buried in a floor)
+			_fly(parent, q, _sprite_mat(3, Color(0.86, 0.72, 1.0, 0.9), 1.8), at + n * 0.3, {"life": 0.4, "s0": 0.3, "s1": 1.8})
+			_fly(parent, q, _sprite_mat(5, Color(1.0, 0.88, 0.96, 1.0), 2.0), at + n * 0.3, {"life": 0.3, "s0": 0.4, "s1": 1.5, "spin": 0.7})
+			for i in int(14 * count):
+				var pc: Color = PIXIE_COLOURS[i % PIXIE_COLOURS.size()]
+				var d := (_rand_dir() * 0.8 + n).normalized()
+				_fly(parent, q, _sprite_mat(6 if i % 2 == 0 else 1, pc, 1.9), at, {
+					"vel": d * _rng.randf_range(1.6, 3.2), "grav": 1.6, "drag": 2.2, "life": _rng.randf_range(0.9, 1.4),
+					"s0": _rng.randf_range(0.12, 0.2), "s1": 0.03, "sway": 0.1, "spin": _rng.randf_range(-5.0, 5.0)})
 		_:
 			if not on_demon:
 				Effects.puff(parent, pos, Color(1.0, 0.95, 0.6, 0.7), 0.6)
@@ -992,13 +1055,20 @@ void fragment() {
 		float d = min(body, max(tip, p.y - 0.85));
 		a = 1.0 - smoothstep(-0.05, 0.05, d);
 		a *= 0.75 + 0.25 * smoothstep(0.35, 0.0, length(p - vec2(-0.2, -0.05)));
+	} else if (shape == 6) {
+		// a soft little five-pointed star (Pixie Dust)
+		float ang = atan(p.y, p.x) - 1.5708;
+		float k = 0.5 + 0.5 * cos(ang * 5.0);
+		float d = r - mix(0.38, 0.92, pow(k, 2.5));
+		a = 1.0 - smoothstep(-0.06, 0.04, d);
+		a = max(a, 0.4 * pow(max(0.0, 1.0 - r), 2.0));
 	} else {
 		float ang = atan(p.y, p.x);
 		float rays = pow(abs(cos(ang * 4.0)), 24.0) * 0.9 + pow(abs(cos(ang * 4.0 + 0.39)), 40.0) * 0.6;
 		a = rays * (1.0 - smoothstep(0.15, 1.0, r)) + pow(max(0.0, 1.0 - r * 2.2), 2.0);
 	}
 	vec3 c = col.rgb;
-	if (shape == 1 || shape == 5) {
+	if (shape == 1 || shape == 5 || shape == 6) {
 		c = mix(c, vec3(1.0), clamp(1.0 - r * 3.0, 0.0, 1.0));
 	}
 	ALBEDO = c * boost;
@@ -1050,6 +1120,19 @@ void fragment() {
 		float b = 0.5 + 0.5 * sin(v * 3.5 + t * 16.0 - TIME * 14.0);
 		a = a * (0.3 + 0.7 * b);
 		c = mix(c, vec3(1.0), b * b * 0.35);
+	} else if (style == 6) {
+		// Pixie Dust: a soft pastel band drifting through lilac, pink, mint and gold, glitter twinkling all through it
+		float hue = fract(t * 1.6 - TIME * 0.5);
+		vec3 pastel = 0.74 + 0.26 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));
+		c = mix(col.rgb, pastel, 0.6);
+		vec2 g = vec2(t * 34.0, v * 4.0 + 4.0);
+		vec2 cell = floor(g);
+		float rnd = h1(cell.x * 7.3 + cell.y * 31.1);
+		vec2 f = fract(g) - 0.5 - (vec2(h1(rnd * 13.1), h1(rnd * 7.7)) - 0.5) * 0.6;
+		float tw = step(0.7, h1(cell.x * 3.7 + cell.y * 11.3 + floor(TIME * 12.0 + rnd * 5.0)));
+		float spark = tw * exp(-(f.x * f.x * 60.0 + f.y * f.y * 110.0)) * (0.6 + 0.4 * rnd);
+		a = (1.0 - v * v) * 0.35 * (1.0 - t * 0.5) + spark;
+		c = mix(c, vec3(1.0), spark * 0.8);
 	} else {
 		float core = exp(-v * v * 20.0);
 		a = a * 0.55 + core * 0.45;

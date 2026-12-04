@@ -13,6 +13,9 @@ extends RefCounted
 const DemonWings = preload("res://scripts/demon_wings.gd")
 const HornCrowns = preload("res://scripts/horn_crowns.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+# One person's own set (scripts/sara/): listed in the Wardrobe only on its owner's machine, accepted from anyone.
+const SaraSet = preload("res://scripts/sara/sara_set.gd")
+const SaraBody = preload("res://scripts/sara/sara_body.gd")
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
 	"Knight": "adventurers/Knight", "Barbarian": "adventurers/Barbarian", "Mage": "adventurers/Mage",
@@ -91,18 +94,18 @@ static func matching_sets(role: String) -> Array:
 		hooded["upper"] = "Rogue"
 		hooded["lower"] = "Rogue"
 		out.append([NICE["Rogue_Hooded"], hooded])
-	return out
+	return out + SaraSet.matching_sets(role)
 
 
 # Every choice for a slot: [id, label].
 static func options(slot: String, role: String) -> Array:
 	match slot:
 		"crown":
-			return CROWNS[role]
+			return CROWNS[role] + SaraSet.options(slot, role)
 		"skin":
-			return SKINS.filter(func(s): return s[0] in TEAM_SKINS[role]).map(func(s): return [s[0], s[1]])
+			return SKINS.filter(func(s): return s[0] in TEAM_SKINS[role]).map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
 		"trail":
-			return TRAILS[role].map(func(s): return [s[0], s[1]])
+			return TRAILS[role].map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
 	var out := []
 	for c in TEAM_CHARS[role]:
 		if slot != "head" and c == "Rogue_Hooded":
@@ -112,7 +115,7 @@ static func options(slot: String, role: String) -> Array:
 			out.append([c + ":bare", NICE[c] + " (no hat)"])
 		if slot == "upper" and not _cape(c).is_empty():
 			out.append([c + ":bare", NICE[c] + " (no cape)"])
-	return out
+	return out + SaraSet.options(slot, role)
 
 
 # Any outfit read from a file or another player is checked against these.
@@ -128,11 +131,27 @@ static func clean_outfit(o, role: String) -> Dictionary:
 			for opt in options(slot, role):
 				if opt[0] == v:
 					ok = true
+			ok = ok or SaraSet.accepts(slot, v, role)   # (from anyone: only the Wardrobe's lists are its owner's)
 		out[slot] = v if ok else d[slot]
 	return out
 
 
+# What this machine's own player may wear (its settings, its saved looks): clean_outfit, but the Sara set only on its
+# owner's machine (anyone else's settings, or the old owner's after a hand-over, go back to the team's default there).
+static func own_outfit(o, role: String) -> Dictionary:
+	var out := clean_outfit(o, role)
+	if not SaraSet.owned():
+		var d := default_outfit(role)
+		for slot in out:
+			if SaraSet.accepts(slot, out[slot], role):
+				out[slot] = d[slot]
+	return out
+
+
 static func trail_color(role: String, outfit: Dictionary) -> Color:
+	var own := SaraSet.trail_hex(str(outfit.get("trail", "")))
+	if own != "":
+		return Color(own)
 	for t in TRAILS[role]:
 		if t[0] == outfit.get("trail", ""):
 			return Color(t[2])
@@ -148,9 +167,12 @@ static func release() -> void:
 		if is_instance_valid(n):
 			n.free()
 	_sources.clear()
+	SaraBody.release()
 
 
 static func _source(c: String) -> Node:
+	if not SOURCES.has(c):
+		return null   # (Sara's pieces aren't a KayKit character: SaraBody builds them)
 	if not _sources.has(c):
 		var scene := load(DIR + SOURCES[c] + ".glb") as PackedScene
 		_sources[c] = scene.instantiate() if scene else null
@@ -222,6 +244,8 @@ static func build(role: String, outfit: Dictionary, height: float) -> Node3D:
 		if s[0] == outfit["skin"]:
 			skin_col = s[2]
 			hair_col = s[3]
+	if outfit["skin"] == SaraSet.SKIN:
+		skin_col = SaraSet.skin_hex(role)
 	var pieces := []
 	# (the Skeleton Mage's skull is its own "_Skull" mesh: without it a bare Mage head was floating eyes and a jaw)
 	pieces += _parts(head_c, ["_Head", "_Head_Hooded", "_Skull", "_Eyes", "_Jaw"])
@@ -234,6 +258,11 @@ static func build(role: String, outfit: Dictionary, height: float) -> Node3D:
 		sk.add_child(mi)
 		mi.skeleton = NodePath("..")
 		_recolor(mi, skin_col, role, p.name.ends_with("_Eyes"), hair_col if p.name.contains("_Head") else "", p.name.contains("_Head") or p.name.contains("_Skull"))
+	# Sara's own pieces (scripts/sara/sara_body.gd): her skin is her own unless the outfit picks another
+	var her_skin := skin_col if skin_col != "" else SaraSet.skin_hex(role)
+	for slot_c in [["head", head_c], ["upper", upper_c], ["lower", lower]]:
+		if slot_c[1] == SaraSet.NAME:
+			SaraBody.add(sk, slot_c[0], role, her_skin)
 	# Hats and capes hang off bones
 	var hung := []
 	if not head.ends_with(":bare"):
@@ -258,8 +287,20 @@ static func build(role: String, outfit: Dictionary, height: float) -> Node3D:
 	head_att.bone_name = "head"
 	sk.add_child(head_att)
 	var hatted := head_c.begins_with("Skeleton") and not head.ends_with(":bare") and not _hat(head_c).is_empty()
-	head_att.add_child(_crown(outfit["crown"], role, hatted, head_hull(head_c, hatted)))
-	var wings := _wings(role, outfit["skin"])
+	var hull := head_hull(head_c, hatted)
+	var crown: Node3D = null
+	if outfit["crown"] == SaraSet.CROWN:
+		crown = SaraSet.call_piece(role, "crown", [hull])   # (sara_angel.gd / sara_demon.gd; the team's first until it's there)
+		if crown == null:
+			crown = _crown(default_outfit(role)["crown"], role, hatted, hull)
+	else:
+		crown = _crown(outfit["crown"], role, hatted, hull)
+	head_att.add_child(crown)
+	var wings: Node3D = null
+	if upper_c == SaraSet.NAME:
+		wings = SaraSet.call_piece(role, "wings", [outfit["skin"]])   # (hers come with her upper body)
+	if wings == null:
+		wings = _wings(role, outfit["skin"])
 	# On the chest bone, so the wings go wherever the body does: bending over in a crouch, leaning while
 	# running (Ted, Nov 27: they floated in place while the demon crouched). They're built in model space
 	# (the back is -Z, the chest about 1.1 up), so the holder undoes the chest's rest pose.
@@ -286,10 +327,14 @@ const SLOT_BONES := {"head": "head", "upper": "chest", "lower": "hips"}
 
 
 static func _add_details(sk: Skeleton3D, c: String, slot: String, role: String, bare: bool) -> void:
-	var path := "res://scripts/skin_details/%s.gd" % c.to_lower()
-	if not ResourceLoader.exists(path):
-		return
-	var script = load(path)
+	var script = null
+	if c == SaraSet.NAME:
+		script = SaraSet.piece(role)   # (her team's extras: sara_angel.gd / sara_demon.gd)
+	else:
+		var path := "res://scripts/skin_details/%s.gd" % c.to_lower()
+		if not ResourceLoader.exists(path):
+			return
+		script = load(path)
 	if script == null or not script.has_method(slot):
 		return
 	var att := BoneAttachment3D.new()
@@ -790,6 +835,8 @@ static var _hulls := {}
 
 
 static func head_hull(c: String, hat: bool) -> PackedVector3Array:
+	if c == SaraSet.NAME:
+		return SaraBody.hull()
 	var key := "%s_%s" % [c, hat]
 	if _hulls.has(key):
 		return _hulls[key]

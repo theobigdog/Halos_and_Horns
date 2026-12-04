@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 func _throw() -> void:
 	_drop()
 	var p := Projectile.new()
-	p.color = Blessings.color(kind) if kind in Blessings.names() else Color(1, 0.9, 0.4)
+	p.color = Blessings.color(kind) if kind in Blessings.names() else (Color("#c9a3ff") if kind == "sara_pixie" else Color(1, 0.9, 0.4))
 	p.kind = kind
 	p.visual_only = true
 	p.showcase = true

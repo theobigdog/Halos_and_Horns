@@ -259,6 +259,8 @@ func _apply_trail() -> void:
 	var o: Dictionary = outfits.get(role, {})
 	if role == "angel" and o.get("trail", "") in Blessings.names():
 		blessing = o["trail"]
+	elif role == "angel":
+		blessing = "holy_light"   # (a trail with no blessing of its own here yet: the first one)
 	elif role == "demon" and _flames:
 		Effects.tint_flames(_flames, Characters.trail_color("demon", o))
 

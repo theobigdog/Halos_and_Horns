@@ -15,6 +15,9 @@ var failures := 0
 
 func _initialize() -> void:
 	seed(20261119)
+	# (the stock wardrobe's counts below: on the Sara set's owner's machine it would list one more of everything;
+	# tests/test_sara.gd checks the set itself)
+	load("res://scripts/sara/sara_set.gd").force_owned = false
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()
