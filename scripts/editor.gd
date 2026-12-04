@@ -100,7 +100,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe"]
+const SHARE_KEYS := ["look", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -158,6 +158,10 @@ var _style_row: HBoxContainer     # a rug's pattern or a vehicle's paint (Models
 var _style_pick: OptionButton
 var _styles_for := ""
 var _fringe_check: CheckBox
+var _shop_row: VBoxContainer   # a town shop's door card, window sign and lettering (Models.TownFronts)
+var _hours_pick: OptionButton
+var _sign_edit: LineEdit
+var _letters_pick: OptionButton
 var _top_panel: Control
 var _light_range: SpinBox
 var _light_energy: SpinBox
@@ -1894,29 +1898,41 @@ func _is_stone_floor(id: String) -> bool:
 	return Models.is_flat(id) and ("floor_tile" in name or "floor_stone" in name or "cobble" in name)
 
 
-# Swap the selected floor (a tile, a row or a whole grid of them) for one paving block covering the same
-# ground, turned the same way, in the same colour. Sara's town had 4,755 floor tiles under it: a third of the
-# map's triangles, for a floor. `every`: all the floors on the map made of the same tile.
+# The ground block a floor model can become: paving for stone tiles, the matching natural kind for the dirt and
+# path models (Ted, Dec 3: paint them like the other ground), "" for anything else.
+func _ground_for(id: String) -> String:
+	if _is_stone_floor(id):
+		return "paving"
+	return GroundBlock.FROM_MODEL.get(id, "")
+
+
+# Swap the selected floor (a tile, a row or a whole grid of them) for one ground block covering the same
+# ground, turned the same way, in the same colour: paving for stone tiles, earth or a path for the dirt and path
+# models. Sara's town had 4,755 floor tiles under it: a third of the map's triangles, for a floor. `every`: all
+# the floors on the map made of the same tile.
 func to_paving(every: bool) -> void:
 	if selected < 0 or not _may_edit():
 		return
 	var model := str(piece(selected).get("model", ""))
-	if piece(selected)["type"] != "model" or not _is_stone_floor(model):
-		_say("Select a stone floor first.", 3.0)
+	if piece(selected)["type"] != "model" or _ground_for(model) == "":
+		_say("Select a stone, dirt or path floor first.", 3.0)
 		return
 	var which := [selected]
 	for m in members:
-		if piece(m)["type"] == "model" and _is_stone_floor(str(piece(m).get("model", ""))):
+		if piece(m)["type"] == "model" and _ground_for(str(piece(m).get("model", ""))) != "":
 			which.append(m)
 	if every:
 		for i in map["pieces"].size():
 			if not i in which and piece(i)["type"] == "model" and str(piece(i).get("model", "")) == model and _claimed_by_other(piece_id(i)) == 0:
 				which.append(i)
 	_begin_change()
-	var look: int = GroundBlock.KINDS.keys().find("paving")
 	var tiles := 0
+	var kinds := {}
 	for i in which:
 		var q := piece(i)
+		var gk := _ground_for(str(q["model"]))
+		kinds[gk] = true
+		var look: int = GroundBlock.KINDS.keys().find(gk)
 		var sc := MapData.vec(q["size"]) if q.has("size") else Vector3.ONE
 		var n1 := int(q.get("repeat", 1))
 		var n2 := int(q.get("repeat2", 1))
@@ -1935,7 +1951,8 @@ func to_paving(every: bool) -> void:
 	select(selected, true)
 	_sync_inspector()
 	_after_change()
-	_say("%d floor tile%s became %d paving block%s. Pick another paving in Look if you like (Ctrl+Z to undo)." % [tiles, "" if tiles == 1 else "s", which.size(), "" if which.size() == 1 else "s"], 6.0)
+	var what := "paving block" if kinds.keys() == ["paving"] else "ground block"
+	_say("%d floor tile%s became %d %s%s. Paint or erase squares, or pick another Look, in the panel (Ctrl+Z to undo)." % [tiles, "" if tiles == 1 else "s", which.size(), what, "" if which.size() == 1 else "s"], 6.0)
 
 
 func _toggle_local() -> void:
@@ -1978,6 +1995,58 @@ func _frame_whole_map() -> void:
 	camera.look_at(Vector3.ZERO)
 	_pitch = camera.rotation.x
 	_yaw = camera.rotation.y
+
+
+# A town shop's extras (Ted, Dec 3): the card on the door, the words in the window and how they're lettered.
+func _build_shop_row() -> void:
+	var TF = Models.TownFronts
+	_shop_row = VBoxContainer.new()
+	var r1 := HBoxContainer.new()
+	_label(r1, "Door card")
+	_hours_pick = OptionButton.new()
+	_hours_pick.focus_mode = Control.FOCUS_NONE
+	_hours_pick.tooltip_text = "The card hanging in a glass shop door"
+	for n in TF.hours_names():
+		_hours_pick.add_item(n)
+	_hours_pick.item_selected.connect(func(i): set_value(selected, "hours", i, "hours"))
+	r1.add_child(_hours_pick)
+	_shop_row.add_child(r1)
+	var r2 := HBoxContainer.new()
+	_label(r2, "Window")
+	_sign_edit = LineEdit.new()
+	_sign_edit.max_length = TF.SIGN_MAX
+	_sign_edit.placeholder_text = "Shop name"
+	_sign_edit.tooltip_text = "Up to %d letters. Two windows? Put | between their words." % TF.SIGN_MAX
+	_sign_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sign_edit.text_submitted.connect(func(_t): _sign_done())
+	_sign_edit.focus_exited.connect(_sign_done)
+	r2.add_child(_sign_edit)
+	_shop_row.add_child(r2)
+	var r3 := HBoxContainer.new()
+	_label(r3, "Lettering")
+	_letters_pick = OptionButton.new()
+	_letters_pick.focus_mode = Control.FOCUS_NONE
+	for n in TF.letter_names():
+		_letters_pick.add_item(n)
+	_letters_pick.item_selected.connect(func(i): set_value(selected, "letters", i, "letters"))
+	r3.add_child(_letters_pick)
+	_shop_row.add_child(r3)
+	_shop_row.visible = false
+	_inspector.add_child(_shop_row)
+
+
+# The window words are set when Enter is pressed or the box loses focus (each change rebuilds the building).
+func _sign_done() -> void:
+	if selected < 0 or selected >= map["pieces"].size():
+		return
+	var p := piece(selected)
+	if p.get("type") != "model":
+		return
+	var TF = Models.TownFronts
+	var t: String = TF.clean_sign(_sign_edit.text)
+	if t != str(p.get("sign", TF.default_sign(str(p.get("model", ""))))):
+		set_value(selected, "sign", t, "sign")
+	_sign_edit.release_focus()
 
 
 func _typing() -> bool:
@@ -3347,7 +3416,9 @@ func _build_ui() -> void:
 	var built_in := []   # [label, kind, [categories]] of the structures that aren't KayKit models
 	for bk in HollowBuildings.KINDS:
 		var bcats := ["Buildings"]
-		if bk in HollowBuildings.GATES:
+		if bk == "bakery":
+			bcats = ["Buildings", "Bakery"]
+		elif bk in HollowBuildings.GATES:
 			bcats = ["Fences/pillars/walls", "Graveyard"]
 		elif bk in HollowBuildings.PLANTS:
 			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
@@ -3648,7 +3719,7 @@ func _build_ui() -> void:
 	_label(_style_row, "Style")
 	_style_pick = OptionButton.new()
 	_style_pick.focus_mode = Control.FOCUS_NONE
-	_style_pick.tooltip_text = "A rug's pattern and colors, or a vehicle's paint"
+	_style_pick.tooltip_text = "A rug's pattern and colors, a vehicle's paint, or a lantern's frame and glass"
 	_style_pick.item_selected.connect(func(i): set_value(selected, "style", i, "style"))
 	_style_row.add_child(_style_pick)
 	_fringe_check = CheckBox.new()
@@ -3657,6 +3728,7 @@ func _build_ui() -> void:
 	_fringe_check.toggled.connect(func(on): set_value(selected, "fringe", on))
 	_style_row.add_child(_fringe_check)
 	_inspector.add_child(_style_row)
+	_build_shop_row()
 	_rows["look"] = look_row
 	_build_shape_row()
 	var grow := HBoxContainer.new()
@@ -3787,7 +3859,8 @@ func _build_ui() -> void:
 	_paving_row = HBoxContainer.new()
 	_inspector.add_child(_paving_row)
 	var pv1 := _small_button(_paving_row, "Turn into paving", func(): to_paving(false))
-	pv1.tooltip_text = "Swap this floor (however many tiles) for one paving block covering the same ground: it never stretches, and it is far lighter to draw"
+	pv1.name = "ToGround"
+	pv1.tooltip_text = "Swap this floor (however many tiles) for one ground block covering the same ground: it never stretches, you can paint its shape, and it is far lighter to draw"
 	var pv2 := _small_button(_paving_row, "...every floor like it", func(): to_paving(true))
 	pv2.tooltip_text = "The same, for every floor on the map made of this tile"
 	_inspector.add_child(brow)
@@ -3890,7 +3963,7 @@ func _palette_button(sec: VBoxContainer, text: String, kind: String, cat := "") 
 		b.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
 		b.add_theme_color_override("font_hover_color", Color(1.0, 0.93, 0.62))
 		b.tooltip_text = "%s\n%s Does something in a round. E: %s" % [text, _switch_mark(), PropLib.PropAnims.verb(kind.substr(5))]
-	_palette_buttons.append([b, (text + " " + cat + " " + kind).to_lower(), sec, switchable])
+	_palette_buttons.append([b, (text + " " + cat + " " + kind).to_lower(), sec, switchable, kind])
 
 
 # The mark on a prop that does something with E: a star where the font has one.
@@ -3948,6 +4021,8 @@ func set_effect_colors(i: int, cols: Array) -> void:
 func _filter_palette(text: String) -> void:
 	var words := text.to_lower().split(" ", false)
 	var shown := {}
+	var listed := {}   # (a search shows each piece once, even one filed under two headings: Ted, Dec 3)
+	var filtering := not words.is_empty() or _only_switchable
 	for e in _palette_buttons:
 		var ok := true
 		for w in words:
@@ -3956,6 +4031,10 @@ func _filter_palette(text: String) -> void:
 				break
 		if _only_switchable and not e[3]:
 			ok = false
+		if ok and filtering:
+			if listed.has(e[4]):
+				ok = false
+			listed[e[4]] = true
 		e[0].visible = ok
 		if ok:
 			shown[e[2]] = true
@@ -4095,7 +4174,10 @@ func _sync_inspector() -> void:
 	_rows["rot"].visible = t in ROTATES
 	_rows["size"].visible = _resizable(p)
 	_extend_button.visible = t == "model" or t in SLABS
-	_paving_row.visible = t == "model" and _is_stone_floor(p["model"])
+	var into := _ground_for(str(p.get("model", ""))) if t == "model" else ""
+	_paving_row.visible = into != ""
+	if into != "":
+		(_paving_row.get_node("ToGround") as Button).text = "Turn into paving" if into == "paving" else "Turn into paintable ground"
 	_size_title.text = "Scale (× normal)" if t in ["model", "building"] else "Size (m)"
 	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
@@ -4109,7 +4191,15 @@ func _sync_inspector() -> void:
 		_style_pick.select(clampi(int(p.get("style", 0)), 0, styles.size() - 1))
 		_fringe_check.visible = Models.is_rug(p["model"])
 		_fringe_check.set_pressed_no_signal(p.get("fringe", true) != false)
-		_rows["color"].visible = p.has("color")   # (styles do this job better; an older map's tint can still be changed)
+		_rows["color"].visible = p.has("color") or Models.TownFronts.is_town(p["model"])   # (styles do this job better for rugs and cars; an older map's tint can still be changed)
+	var shop: bool = t == "model" and Models.TownFronts.is_shop(p["model"])
+	_shop_row.visible = shop
+	if shop:
+		var TF = Models.TownFronts
+		_hours_pick.select(clampi(int(p.get("hours", TF.default_hours(p["model"]))), 0, _hours_pick.item_count - 1))
+		_letters_pick.select(clampi(int(p.get("letters", 0)), 0, _letters_pick.item_count - 1))
+		if not _sign_edit.has_focus():
+			_sign_edit.text = str(p.get("sign", TF.default_sign(p["model"])))
 	if t == "ice":
 		_size_title.text = "Size (m; ice is always thin)"
 	_rows["look"].visible = t in ["model", "window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"] and not (t == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.PLANTS)

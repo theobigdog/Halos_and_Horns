@@ -31,6 +31,8 @@ const VERBS := {
 	"jack": "light / snuff the candle", "swarm": "stir up the bees",
 	"rocket": "LIFT OFF (change back before it bursts, or go up with it!)",
 	"band": "play / stop (everyone will hear you!)", "arrows": "have it shot at",
+	"mixer": "switch it on / off", "grate": "grate some cheese", "frost": "frost them! (it hits YOUR screen)",
+	"royal": "the Queen's lap of honour", "storm": "PACKET STORM", "roar": "roar", "poke": "poke!",
 }
 
 # The explosives (Ted, Nov 26: "they result in the possessed demon exploding and dying as well... it could even
@@ -65,7 +67,9 @@ static func _build() -> Dictionary:
 	t["dungeon/torch"] = {"kind": "light", "at": [Vector3(0.0, 0.7, 0.0)], "flame": 2.6}
 	t["halloween/skull_candle"] = {"kind": "light", "on": true}
 	t["halloween/shrine_candles"] = {"kind": "light", "on": true}
-	t["halloween/lantern_standing"] = {"kind": "light", "on": true, "at": [Vector3(0.0, 0.3, 0.0)], "flame": 1.4}
+	for id in ["halloween/lantern_standing", "halloween/lantern_standing_victorian", "halloween/lantern_standing_gothic",
+			"halloween/lantern_standing_carriage"]:
+		t[id] = {"kind": "light", "on": true, "at": [Vector3(0.0, 0.3, 0.0)], "flame": 1.4}   # (flames of their own: lanterns.gd)
 	t["halloween/bench_decorated"] = {"kind": "light", "on": false, "at": [Vector3(-0.44, 0.62, 0.0)], "flame": 1.4}
 	# Chests and trunks: the lid lifts a crack and drops shut.
 	for id in ["dungeon/chest", "dungeon/chest_gold"]:
@@ -115,6 +119,14 @@ static func _build() -> Dictionary:
 	for id in ["jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]:
 		t[id] = {"kind": "jack", "on": true}
 	t["medieval/target"] = {"kind": "arrows"}   # (Ted, Dec 1)
+	t["stand_mixer"] = {"kind": "mixer"}   # (the bakery, Dec 3: bakery_props.gd)
+	t["cheese_grater"] = {"kind": "grate"}
+	t["cakie"] = {"kind": "frost"}
+	t["honey_pot"] = {"kind": "royal"}   # (keepsake_props.gd, Dec 3)
+	t["server_rack"] = {"kind": "storm"}
+	t["pteranodon_jessique"] = {"kind": "roar", "fierce": true}
+	t["pteranodon_father_sky"] = {"kind": "roar", "fierce": false}
+	t["pokey_cactus"] = {"kind": "poke"}
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)
@@ -137,7 +149,7 @@ static func can_animate(type_name: String) -> bool:
 # Kinds that stay the way they were left (a lit candle, an open oven, a messy table): a prop placed on a map
 # can start the round in either state (Ted, Nov 26), set in Creative. Everything starts "off".
 const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty", "blood", "bed", "sofabed",
-		"recline", "picture", "swarm", "band"]
+		"recline", "picture", "swarm", "band", "mixer"]
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -159,6 +171,7 @@ static func state_name(type_name: String, n: int) -> String:
 		"bed": return "unmade" if n % 2 == 1 else "made"
 		"swarm": return "swarming" if n % 2 == 1 else "quiet"
 		"band": return "playing" if n % 2 == 1 else "silent"
+		"mixer": return "running" if n % 2 == 1 else "off"
 		"spill": return "spilled" if n % 2 == 1 else "stacked"
 		"disarray": return "messy" if n % 2 == 1 else "tidy"
 		"dirty": return "dirty" if n % 2 == 1 else "clean"
@@ -195,7 +208,7 @@ static func dress(visual: Node3D, type_name: String) -> void:
 	var e := entry(type_name)
 	if e.is_empty():
 		return
-	if e["kind"] in ["light", "lamp", "jack"]:
+	if e["kind"] in ["light", "lamp", "jack", "frost"]:   # (Cakie's candles flicker from the start)
 		_animator(visual, type_name)
 	elif e["kind"] == "band":
 		BandMusic.want(Band.instrument(type_name))   # (its music is made in the background, ready for when it plays)

@@ -4,6 +4,7 @@
 #   tools/render_hidden.ps1 -s res://tools/ground_demo.gd '--' --shot=0 --out=yard0
 # writes tools/previews/_s_yard0.png.  --shot=0 the whole yard, 1 the sidewalk, 2 the pavings, 3 and 4 the edgings.
 #   --low   Low graphics
+#   --noai  without the AI-made street pictures (GroundBlock.ai_textures), for before / after
 extends SceneTree
 
 const GroundBlock = preload("res://scripts/ground_block.gd")
@@ -64,6 +65,8 @@ func _go() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	if args.has("low"):
 		Graphics.quality = 0
+	if args.has("noai"):   # the procedural street surfaces, without the AI-made pictures (before / after)
+		GroundBlock.ai_textures = false
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1600, 900)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS

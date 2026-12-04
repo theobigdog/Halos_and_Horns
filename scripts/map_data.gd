@@ -414,6 +414,15 @@ static func clean(raw: Dictionary) -> Dictionary:
 					c["style"] = style   # a rug's pattern or a vehicle's paint (0: as it comes)
 				if Models.is_rug(c["model"]) and typeof(p.get("fringe")) == TYPE_BOOL and p["fringe"] == false:
 					c["fringe"] = false   # a rug with no fringe
+			if Models.TownFronts.is_shop(c["model"]):
+				var TF = Models.TownFronts
+				if p.has("hours"):
+					c["hours"] = int(_num(p.get("hours"), 0, TF.HOURS.size() - 1, TF.default_hours(c["model"])))   # the door's card
+				if typeof(p.get("sign")) == TYPE_STRING:
+					c["sign"] = TF.clean_sign(p["sign"])   # the window's words ("" = none)
+				var lt := int(_num(p.get("letters"), 0, TF.LETTERS.size() - 1, 0))
+				if lt > 0:
+					c["letters"] = lt   # how they're lettered
 			var rep2 := int(_num(p.get("repeat2"), 1, MAX_REPEAT, 1))
 			if rep2 > 1 and Models.is_flat(c["model"]):
 				c["repeat2"] = mini(rep2, MAX_GRID / maxi(rep, 1))   # and side by side (a floor pulled out)

@@ -67,6 +67,28 @@ func triangles(n: Node, defaults: Array, label: String) -> int:
 	return total
 
 
+# What is wrong with one built lantern (empty = nothing): over `budget` triangles, no flame spot, no frame or
+# glass, or glass reaching outside its frame.
+func _lantern_faults(n: Node3D, label: String, budget: int, defaults: Array) -> Array:
+	var out := []
+	var tris := triangles(n, defaults, label)
+	if tris > budget:
+		out.append("%s: %d triangles" % [label, tris])
+	var spots := 0
+	for c in [n] + n.find_children("*", "Node3D", true, false):
+		if c.has_meta("flame_spots"):
+			spots += (c.get_meta("flame_spots") as Array).size()
+	if spots == 0:
+		out.append("%s: no flame spot" % label)
+	var frame: MeshInstance3D = n.find_child("LanternFrame", true, false)
+	var glass: MeshInstance3D = n.find_child("LanternGlass", true, false)
+	if frame == null or glass == null or frame.mesh == null or glass.mesh == null:
+		out.append("%s: no frame or glass" % label)
+	elif not frame.mesh.get_aabb().grow(0.001).encloses(glass.mesh.get_aabb()):
+		out.append("%s: glass outside its frame" % label)
+	return out
+
+
 # [length of open edges, bounding box, surface area] of a mesh, its corners welded: a seam torn open shows up as
 # more open edge, a puffed-up or collapsed face as a different box or area.
 func mesh_shape(mesh: ArrayMesh) -> Array:
@@ -170,14 +192,53 @@ func _run() -> void:
 	var coin: Dictionary = PropLib.TYPES["dungeon/coin"]
 	check(coin["hp"] < gs["hp"] and coin["speed"] > gs["speed"] and coin["mass"] < gs["mass"],
 		"small model props are fragile and quick, bigger ones tanky (coin %d hp, gravestone %d hp)" % [coin["hp"], gs["hp"]])
-	# the town buildings' front doors: the knob cut out, a brass handle in its place (Ted, Dec 3)
-	var handles := []
+	# the town buildings' front doors (Ted, Dec 3): the old door and knob cut out, a hand-built door in every style,
+	# at true size on a stretched building too (Sara's F), and the shops' door cards and window lettering
+	var TF = Models.TownFronts
+	var doors := []
 	for b in ["A", "B", "C", "D", "E", "F", "G", "H"]:
-		var town: Node3D = Models.make_structure("city/building_%s_withoutBase" % b)
-		var hs := town.find_children("DoorHandle", "MeshInstance3D", true, false)
-		handles.append("%s:%d" % [b, hs.size()])
+		var bid := "city/building_%s_withoutBase" % b
+		var styles: Array = Models.styles(bid)
+		for si in styles.size():
+			for stretch in ([Vector3.ONE, Vector3(2.08, 1.28, 1.93)] if si == 0 else [Vector3.ONE]):
+				Models.set_style({"style": si})
+				var town: Node3D = Models.make_structure(bid, stretch)
+				Models.set_style({})
+				var fr := town.find_children("Fronts", "Node3D", true, false)
+				var parts := 0
+				var tall := 0.0
+				for f: Node3D in fr:
+					for m in f.find_children("Door_*", "MeshInstance3D", true, false):
+						parts += 1
+						var mi: MeshInstance3D = m
+						tall = maxf(tall, (mi.global_transform * mi.get_aabb()).size.y)
+				if fr.size() != 1 or parts < 2 or tall < 1.7 * stretch.y or tall > 2.6 * stretch.y:   # (a stretched doorway is taller)
+					doors.append("%s %s x%s: %d fronts, %d parts, %.2f m" % [b, styles[si], stretch, fr.size(), parts, tall])
+				town.free()
+	check(doors.is_empty(), "every town building has one hand-built front door in every style, true size when stretched (%s)" % ", ".join(doors))
+	check(TF.styles("city/building_A_withoutBase")[0] == "Glass shop door" and TF.styles("city/building_B_withoutBase")[0] == "Panelled door"
+		and TF.styles("city/building_A").is_empty(), "shops default to glass doors, houses to panelled; only the town set has door styles")
+	var signs := []
+	for b in TF.SHOPS:
+		var bid := "city/building_%s_withoutBase" % b
+		var town: Node3D = Models.make_structure(bid)
+		var got := town.find_children("Lettering*", "MeshInstance3D", true, false).size()
 		town.free()
-	check(handles.all(func(h): return h.ends_with(":1")), "every town building's front door has one real handle (%s)" % ", ".join(handles))
+		Models.set_style({"sign": "", "hours": 0})
+		var bare: Node3D = Models.make_structure(bid)
+		Models.set_style({})
+		var none := bare.find_children("Lettering*", "MeshInstance3D", true, false).size()
+		var card := bare.find_children("Door_card", "MeshInstance3D", true, false).size()
+		bare.free()
+		if got != TF.SIGN_SPOTS[b].size() or none != 0 or card != 0:
+			signs.append("%s: %d lettering, %d with no words, %d cards with no card" % [b, got, none, card])
+	check(signs.is_empty(), "the shops letter their windows by default and leave them bare when asked (%s)" % ", ".join(signs))
+	var cleaned: Array = MapData.clean({"pieces": [{"type": "model", "model": "city/building_E_withoutBase", "pos": [0, 0, 0],
+		"hours": 99, "sign": "Big Bargain Barn Outlet Store {x}", "letters": 2}, {"type": "model", "model": "city/building_B_withoutBase",
+		"pos": [0, 0, 0], "sign": "nope"}]})["pieces"]
+	check(cleaned[0].get("hours") == TF.HOURS.size() - 1 and str(cleaned[0].get("sign")).length() <= TF.SIGN_MAX
+		and not "{" in str(cleaned[0].get("sign")) and cleaned[0].get("letters") == 2 and not cleaned[1].has("sign"),
+		"a map's shop card, words and lettering are cleaned (and a house can't have them)")
 	var sn: Array = PropLib.scatter_names()
 	var groups: Array = PropLib.scatter_groups().map(func(g): return g[0])
 	check(sn.size() > 200 and sn.has("barrel") and sn.has("halloween/coffin") and sn.has("weapon_lance") and groups.size() >= 8,
@@ -274,6 +335,34 @@ func _run() -> void:
 	var grimy: MeshInstance3D = lantern.find_children("*", "MeshInstance3D", true, false)[0]
 	check(grimy.material_overlay != null, "models get a layer of grime on Medium graphics")
 	lantern.free()
+	# Lanterns (Ted, Dec 3: "yellow rectangles... an air gap"): lanterns.gd. Four frames x four colourways as the
+	# hanging lantern's and the posts' Style; the standing ones are a prop per frame. Each builds, stays in its
+	# budget, keeps its flame spot, has its glass inside its frame, and a Colour paints the frame, not the glass.
+	var D3L = load("res://scripts/lanterns.gd")
+	var d3_bad := []
+	var d3_defaults := []
+	for d3_id: String in D3L.STYLED:
+		if Models.styles(d3_id).size() != D3L.count():
+			d3_bad.append("%s: %d styles" % [d3_id, Models.styles(d3_id).size()])
+		for d3_s in D3L.count():
+			Models.set_style({"style": d3_s})
+			var d3_n: Node3D = Models.instance(d3_id)
+			Models.set_style({})
+			d3_bad.append_array(_lantern_faults(d3_n, "%s style %d" % [d3_id, d3_s], STRUCTURE_TRIANGLES, d3_defaults))
+			d3_n.free()
+	for d3_id: String in D3L.PROPS:
+		var d3_v := PropLib.make_visual(d3_id)
+		d3_bad.append_array(_lantern_faults(d3_v, d3_id, PROP_TRIANGLES, d3_defaults))
+		d3_v.free()
+	check(d3_bad.is_empty() and d3_defaults.is_empty(), "every lantern frame and colourway builds, in budget, with its flame and its glass inside the frame (%d styles, %d standing) %s"
+			% [D3L.count(), D3L.PROPS.size(), str(d3_bad + d3_defaults)])
+	var d3_red: Node3D = Models.instance("halloween/lantern_hanging")
+	Models.tint(d3_red, Color(0.8, 0.1, 0.1))
+	var d3_glass: MeshInstance3D = d3_red.find_child("LanternGlass", true, false)
+	var d3_frame: MeshInstance3D = d3_red.find_child("LanternFrame", true, false)
+	check(d3_glass != null and d3_frame != null and d3_glass.material_overlay == null and d3_frame.material_overlay != null,
+			"a coloured lantern paints its frame and leaves the glowing glass alone")
+	d3_red.free()
 	main._reset_round_props(7)
 	check(main.round_theme in main.ROUND_THEMES and main.round_theme == main.ROUND_THEMES[7 % main.ROUND_THEMES.size()], "each round picks its hunt music from the round seed (%s)" % main.round_theme)
 
@@ -847,6 +936,20 @@ func _run() -> void:
 	ed.select(ed.map["pieces"].size() - 1)
 	ed.to_paving(true)
 	check(ed.map["pieces"].all(func(q): return q.get("model", "") != "dungeon/floor_tile_small"), "...and 'every floor like it' swaps the rest of them")
+	# the dirt and path models become their own paintable ground kind (Ted, Dec 3)
+	check(ed._ground_for("dungeon/floor_dirt_large") == "earth" and ed._ground_for("dungeon/floor_dirt_large_rocky") == "earth_rocky"
+			and ed._ground_for("halloween/path_B") == "stepping_stones" and ed._ground_for("dungeon/floor_dirt_small_corner") == ""
+			and PvGround.FROM_MODEL.values().all(func(k): return PvGround.KINDS.has(k)) and PvGround.FROM_MODEL.keys().all(func(m): return Models.size(m) != Vector3.ZERO),
+			"dirt and path floors know which ground they become")
+	var pv_dirt := {"type": "model", "model": "dungeon/floor_dirt_large", "pos": [40, 0, 40], "repeat": 2}
+	ed.map["pieces"].append(pv_dirt)
+	ed.nodes.append(ed._make_node(pv_dirt, ed.map["pieces"].size() - 1))
+	ed.select(ed.map["pieces"].size() - 1)
+	ed.to_paving(false)
+	var pv_earth: Dictionary = ed.map["pieces"][ed.selected]
+	var pv_da: float = Models.row_step("dungeon/floor_dirt_large", Vector3.ONE).length() * Models.row_step2("dungeon/floor_dirt_large", Vector3.ONE).length() * 2.0
+	check(pv_earth["type"] == "ground" and int(pv_earth["look"]) == pv_keys.find("earth") and absf(pv_earth["size"][0] * pv_earth["size"][2] - pv_da) < 0.01,
+			"a row of earth floor tiles becomes one earth ground block over the same ground (%s)" % [pv_earth["size"]])
 	# an older map's "sidewalk" piece is the same sidewalk
 	var pv_old_walk: Dictionary = MapData.clean({"pieces": [{"type": "sidewalk", "pos": [0, 0, 0], "size": [2, 0.18, 6]}]})["pieces"][0]
 	ed.map["pieces"].append(pv_old_walk)
@@ -1066,8 +1169,10 @@ func _run() -> void:
 	ed.delete_selected()
 	ed.select(-1)
 	# the fresh grave: the last ground kind (a map stores a kind as its place in the list), heaped, facing up
-	check(PvGround.KINDS.keys().find("parking_double") + 1 == PvGround.KINDS.keys().find("grave_mound") and PvGround.KINDS.keys().find("grave_mound") + 1 == PvGround.KINDS.keys().find("hell_cinders") and PvGround.KINDS.keys()[PvGround.KINDS.size() - 1] == "hell_bed",
-			"new ground kinds are added at the end of the list (the fresh grave, then hell's)")
+	check(PvGround.KINDS.keys().find("parking_double") + 1 == PvGround.KINDS.keys().find("grave_mound") and PvGround.KINDS.keys().find("grave_mound") + 1 == PvGround.KINDS.keys().find("hell_cinders") and PvGround.KINDS.keys().find("hell_bed") + 1 == PvGround.KINDS.keys().find("earth")
+			and PvGround.KINDS.keys()[PvGround.KINDS.size() - 1] == "red_earth"
+			and PvGround.KINDS.keys().all(func(k: String) -> bool: return k.begins_with("edge_") or PvGround._KIND_ID.has(k)),
+			"new ground kinds are added at the end of the list (the fresh grave, hell's, then the natural floors)")
 	var n42_grave: Node3D = PvGround.make("grave_mound", Vector3(1.0, 0.3, 2.1))
 	var n42_gm: ArrayMesh = (n42_grave.find_child("Block", true, false) as MeshInstance3D).mesh
 	var n42_ga: Array = n42_gm.surface_get_arrays(0)

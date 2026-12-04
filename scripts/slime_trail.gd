@@ -4,6 +4,8 @@
 # nothing, so it can't give a hidden demon away; a pickle sliding about is a giveaway already.
 # Each screen draws its own from what it shows (no network traffic), like snow_tracks.gd. A fixed pool of
 # flat quads, reused oldest-first, so it never piles up.
+# The cheese grater uses the same trail with its own picture (Dec 3: "leave shreds as you run around"):
+# set `shape_type` and `shader_code` before adding it.
 extends Node3D
 
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -16,7 +18,13 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 instance uniform float fade = 1.0;   // 1 = fresh, 0 = gone
 varying vec2 lp;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h(vec2 p) {   // (a whole-number hash: never the sin hash for anything on a lattice)
+	uvec2 q = uvec2(ivec2(floor(p * 64.0)) + 1048576);
+	uint n = q.x * 1597334677u ^ q.y * 3812015801u;
+	n = (n ^ (n >> 16u)) * 2246822519u;
+	n ^= n >> 13u;
+	return float(n) * (1.0 / 4294967295.0);
+}
 float n2(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
@@ -38,6 +46,43 @@ void fragment() {
 }
 """
 
+# Cheese shreds: a scatter of little yellow slivers, each turned its own way, matt with a waxy edge. They
+# don't fade out, they get fewer (each sliver has its own moment to go).
+const CHEESE_SHADER := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+instance uniform float fade = 1.0;
+varying vec2 lp;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void vertex() { lp = VERTEX.xz * 4.0; }
+void fragment() {
+	vec2 g = lp * 3.2;
+	vec2 cell = floor(g);
+	float best = 0.0;
+	float tone = 0.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 c = cell + vec2(float(x), float(y));
+		float r = h(c);
+		if (r > 0.55 || h(c + 3.1) > fade) continue;   // (empty cell, or this sliver has gone)
+		vec2 at = c + vec2(h(c + 1.7), h(c + 2.3));
+		float a = h(c + 5.9) * 6.283;
+		vec2 d = g - at;
+		vec2 q = vec2(cos(a) * d.x + sin(a) * d.y, -sin(a) * d.x + cos(a) * d.y);
+		float s = smoothstep(0.1, 0.06, abs(q.y)) * smoothstep(0.55, 0.45, abs(q.x));
+		if (s > best) { best = s; tone = abs(q.y) * 10.0; }
+	}
+	float edge = smoothstep(1.0, 0.75, length(lp));
+	float alpha = best * edge;
+	if (alpha < 0.05) discard;
+	ALBEDO = mix(vec3(1.0, 0.72, 0.16), vec3(0.85, 0.55, 0.08), tone);
+	ROUGHNESS = 0.55;
+	ALPHA = alpha;
+}
+"""
+
+var shape_type := "pickle"     # (whose trail it is: a prop's base type)
+var shader_code := SHADER
+var fade_time := FADE
 var _quads := []           # MeshInstance3D pool
 var _born := []            # when each was laid (seconds), -100 = free
 var _next := 0
@@ -49,7 +94,7 @@ var _last := {}            # node id -> where it last left a smear
 func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	var sh := Shader.new()
-	sh.code = SHADER
+	sh.code = shader_code
 	mat.shader = sh
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(0.5, 0.5)
@@ -65,9 +110,13 @@ func _ready() -> void:
 
 
 static func is_pickle(n: Node) -> bool:
+	return is_shaped(n, "pickle")
+
+
+static func is_shaped(n: Node, type: String) -> bool:
 	for field in ["possessed_type", "form", "prop_type"]:
 		var v = n.get(field)
-		if v != null and str(v) != "" and PropLib.base_type(str(v)) == "pickle":
+		if v != null and str(v) != "" and PropLib.base_type(str(v)) == type:
 			return true
 	return false
 
@@ -77,7 +126,7 @@ func _process(delta: float) -> void:
 	for i in POOL:
 		if _born[i] < 0.0:
 			continue
-		var f: float = 1.0 - (_clock - _born[i]) / FADE
+		var f: float = 1.0 - (_clock - _born[i]) / fade_time
 		if f <= 0.0:
 			_born[i] = -100.0
 			_quads[i].visible = false
@@ -92,7 +141,7 @@ func _process(delta: float) -> void:
 		walkers[n] = true
 	for n in walkers:
 		var w := n as Node3D
-		if w == null or not w.is_visible_in_tree() or not is_pickle(w):
+		if w == null or not w.is_visible_in_tree() or not is_shaped(w, shape_type):
 			continue
 		if w.get("_vanished") == true or float(w.get("vanish_time") if w.get("vanish_time") != null else 0.0) > 0.0:
 			continue   # invisible: no slime either

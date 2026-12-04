@@ -725,7 +725,7 @@ func _physics_process(delta: float) -> void:
 			_holding = false
 			hold_fraction = 0.0
 			unpossess()
-	var aim := _aim_ray(spring.spring_length + POSSESS_REACH)
+	var aim := _aim_prop(spring.spring_length + POSSESS_REACH)
 	var hovered: Node3D = null
 	if not aim.is_empty() and aim["collider"].is_in_group("prop"):
 		hovered = aim["collider"]
@@ -1076,8 +1076,8 @@ func use_skill(slot: int) -> bool:
 		"possess":
 			if not is_instance_valid(_hover_prop) or not _hover_prop.has_meta("prop_index"):
 				return false
-			if _hover_prop.get_meta("no_possess", false):
-				cant_possess.emit()
+			if _hover_prop.get_meta("no_possess", false) or PropLib.through_floor(str(_hover_prop.get_meta("prop_type", ""))):
+				cant_possess.emit()   # (Cakie under the floor can be copied, never possessed: that would put you under the map)
 				return false
 			index = _hover_prop.get_meta("prop_index")
 			point = _hover_prop.global_position
@@ -1486,9 +1486,33 @@ func _aim_ray(reach: float, also_skip: Array = []) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
+# What the crosshair is on, for picking a prop: the first thing hit, unless that isn't a prop and right
+# behind it (through up to three floors or walls) is a prop that may only be reached that way (Cakie, the
+# cake hidden under the bakery: Ted, Dec 3, "transformable only through the floor"). That hit says "through".
+func _aim_prop(reach: float) -> Dictionary:
+	var hit := _aim_ray(reach)
+	if hit.is_empty() or hit["collider"].is_in_group("prop"):
+		return hit
+	var skip := [hit["collider"]]
+	for i in 3:
+		var behind := _aim_ray(reach, skip)
+		if behind.is_empty():
+			break
+		var c: Node = behind["collider"]
+		if c.is_in_group("prop"):
+			if PropLib.through_floor(str(c.get_meta("prop_type", ""))):
+				behind["through"] = true
+				return behind
+			break
+		if not c is CollisionObject3D:
+			break
+		skip.append(c)
+	return hit
+
+
 # Left click: TRANSFORM into a copy of the prop you're aiming at (the original stays).
 func try_transform() -> bool:
-	var hit := _aim_ray(spring.spring_length + POSSESS_REACH)
+	var hit := _aim_prop(spring.spring_length + POSSESS_REACH)
 	if hit.is_empty() or not hit["collider"].is_in_group("prop"):
 		return false
 	force_possess(hit["collider"].get_meta("prop_type"))

@@ -8,6 +8,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const Flora = preload("res://scripts/flora.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 
 static var _cache := {}
@@ -130,11 +131,13 @@ const BUILDERS := {
 
 
 # Preset styles (Sara, Nov 28: tinting a rug or a car coloured every part of it the same). A rug has a list of
-# patterns and a vehicle a list of paints; Creative's Style picks one ("style" on the map piece, 0 = as it
+# patterns, a vehicle a list of paints and a hanging lantern or lantern post a frame and colourway (Ted, Dec 3); Creative's Style picks one ("style" on the map piece, 0 = as it
 # comes), and a rug's fringe can be left off ("fringe": false). Whoever builds the piece sets these two first
 # (Models.set_style) and clears them after; the builders read them and keep a mesh per style.
 static var style := 0
 static var fringe := true
+# (lanterns.gd STYLED: kept here too, so this file needn't load the lanterns, which load the Den's kit, at start)
+const LANTERN_STYLED := ["halloween/lantern_hanging", "halloween/post_lantern", "halloween/post_lantern_base"]
 
 
 static func styles(id: String) -> Array:
@@ -142,6 +145,8 @@ static func styles(id: String) -> Array:
 		return _script_for(id).paint_names()
 	if id.begins_with("furniture/rug_") and has(id):
 		return _furniture().rug_style_names()
+	if id in LANTERN_STYLED and has(id):
+		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
 	return []
 
 
@@ -235,13 +240,35 @@ shader_type spatial;
 render_mode unshaded;
 uniform vec4 col : source_color = vec4(1.0, 0.0, 0.0, 1.0);
 uniform float half_cycle = 0.0;   // 0: red's turn first, 1: blue's
+varying vec3 lp;
+void vertex() {
+	lp = VERTEX;   // (the vehicle's own space: the LED rows and lens ribs are measured in metres from it)
+}
+// A row of LED reflector cups behind a clear ribbed lens (Ted, Dec 3: "a little more texture and detail").
+// Each cup is a silvered dish with an LED in its middle; the two blinks of each flash light alternate cups
+// (a wig-wag), the LED core goes white-hot and its colour blooms out over the cup.
 void fragment() {
 	float t = fract(TIME * 1.6 + half_cycle * 0.5);          // one cycle: red's half, then blue's
 	float mine = step(t, 0.5);
 	float k = fract(t * 2.0);                                // where we are in our half
-	float blink = step(k, 0.22) + step(0.32, k) * step(k, 0.54);
-	float on = mine * clamp(blink, 0.0, 1.0);
-	ALBEDO = col.rgb * mix(0.25, 3.5, on);
+	float b1 = step(k, 0.22);
+	float b2 = step(0.32, k) * step(k, 0.54);
+	// cups along the bar (x) and up the lens (y); round beacons wrap them round by angle
+	vec2 cell = vec2(lp.x / 0.058, lp.y / 0.05 + 0.5 * mod(floor(lp.x / 0.058), 2.0));
+	vec2 f = fract(cell) - 0.5;
+	float odd = mod(floor(cell.x), 2.0);
+	float r = length(f * vec2(1.0, 1.15));
+	float cup = smoothstep(0.47, 0.36, r);                   // the silvered dish
+	float led = smoothstep(0.16, 0.05, r);                   // its LED
+	float lit = mine * clamp(mix(b1, b2, odd) + 0.35 * max(b1, b2), 0.0, 1.0);
+	// the lens: fine horizontal ribs and a glossy edge
+	float rib = 0.86 + 0.14 * sin(lp.y * 520.0);
+	float edge = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
+	vec3 off_col = col.rgb * (0.16 + 0.1 * cup) + vec3(0.06) * cup * (1.0 - r * 1.6) + vec3(0.02) * led;
+	vec3 on_col = col.rgb * (1.2 + 2.6 * cup) + mix(col.rgb, vec3(1.0), 0.75) * led * 5.0;
+	vec3 c = mix(off_col, on_col, lit) * rib;
+	c += vec3(0.35) * edge * (1.0 - lit * 0.6);
+	ALBEDO = c;
 }
 """
 
@@ -544,36 +571,172 @@ static func _park_bench(root: Node3D, _id: String) -> void:
 	_put(root, parts[1], _paint(Color.WHITE, 0.5, 0.6))
 
 
-# The town's potted bush: a terracotta pot with a rolled rim and a drip saucer, soil, and a round clipped bush of
-# leaves (clumps covered in leaf cards, like the classic bush). (0.85 x 1.71 x 0.9)
+# The town's potted bush (Ted, Dec 3: a new pot, soil, and leaves that are attached; the same size): a thrown
+# terracotta pot (foot ring, a raised band, a rolled collar) on its saucer, drawn by POT_SHADER (clay grain,
+# throwing rings, a little lime bloom, darker where it stands damp); soil with bark chips and a few pebbles; and a
+# clipped bush that GROWS: a short trunk forks into limbs, the limbs into twigs reaching the crown's surface,
+# and every leaf and leafy shoot sits on a twig (flora.gd's kit), with a dark mass of shade inside so you never
+# see through it. (0.85 x 1.71 x 0.9)
+const POT_SHADER := """
+shader_type spatial;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void fragment() {
+	vec3 col = COLOR.rgb;                                  // (as seen)
+	float r = max(length(lp.xz), 0.05);
+	vec2 s = vec2(atan(lp.z, lp.x) * 0.38, lp.y);          // round the pot and up it, in about metres
+	float grain = vn(s * 190.0) * 0.5 + vn(s * 430.0 + 7.0) * 0.5;
+	float mott = vn(s * 9.0) * 0.6 + vn(s * 23.0 + 3.0) * 0.4;
+	col *= 0.86 + 0.18 * mott + 0.1 * (grain - 0.5);
+	col *= 0.985 + 0.015 * sin(lp.y * 150.0 + vn(s * 5.0) * 5.0);          // throwing rings
+	float bloom = smoothstep(0.55, 0.95, vn(s * 4.0 + 11.0) * 0.75 + vn(s * 13.0) * 0.25) * COLOR.a;   // lime bloom (where alpha allows)
+	col = mix(col, vec3(0.78, 0.68, 0.58), bloom * 0.3);
+	float damp = smoothstep(0.2, 0.03, lp.y) * (0.7 + 0.3 * vn(s * 8.0));
+	col *= 1.0 - 0.3 * damp;
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
+	ROUGHNESS = 0.86;
+	SPECULAR = 0.25;
+	float h = grain * 0.0006 + mott * 0.0008;
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	vec3 r1 = cross(dpy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpx);
+	float det = dot(dpx, r1);
+	NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+}
+"""
+static var _pot_mat: ShaderMaterial
+
+const BUSH_MID := Vector3(0, 1.16, 0)
+const BUSH_R := Vector3(0.36, 0.52, 0.36)   # (the crown's surface; leaves reach a few cm past it)
+
+
 static func _potted_bush(root: Node3D, _id: String) -> void:
-	var parts := _cached("potted_bush", func() -> Array:
+	var parts := _cached("potted_bush2", func() -> Array:
+		var terra := Color(0.7, 0.36, 0.21)
 		var pot := CP._begin()
-		var terra := Color(0.68, 0.33, 0.18)
-		var pot_col := func(i: int, a: float) -> Color:
-			var c := terra.darkened(0.12 if i >= 6 and i <= 7 else 0.0)
-			return c.lerp(Color(0.85, 0.82, 0.75), 0.25 * smoothstep(0.6, 1.0, CP._h(floor(a * 7.0) + i)))   # lime bloom
-		CP._lathe(pot, [[0.0, 0.0], [0.34, 0.0], [0.36, 0.025], [0.3, 0.03], [0.28, 0.05], [0.37, 0.5], [0.42, 0.52], [0.42, 0.6],
-				[0.37, 0.61], [0.35, 0.56], [0.0, 0.56]], 28, pot_col)
-		var soil := CP._begin()
-		CP._lathe(soil, [[0.0, 0.58], [0.34, 0.565], [0.35, 0.56]], 20, func(_i, _a): return Color(0.18, 0.11, 0.06))
-		return [CP._end(pot, false), CP._end(soil, false)])
-	_put(root, parts[0], CP._vmat("plaster", 0.9))
-	_put(root, parts[1], CP._vmat("stone", 1.0), false)
-	var spots := []
-	for k in 14:
-		var y := 1.0 + 0.55 * (k / 13.0 - 0.5)
-		var a := k * 2.39996
-		var rr := 0.25 * sqrt(maxf(0.0, 1.0 - pow((y - 1.0) / 0.42, 2.0)))
-		spots.append([Vector3(cos(a) * rr, y + 0.12, sin(a) * rr), 0.24])
-	spots.append([Vector3(0, 1.45, 0), 0.2])
-	spots.append([Vector3(0, 0.78, 0), 0.24])
-	var cl := _cached("potted_bush_clumps", func() -> Array: return [CP._clumps(spots, Color(0.12, 0.3, 0.1), 5, 10, 5)])
+		# (r, y) from the middle of the base, out, up the outside, over the collar and down the inside to the soil
+		var prof := [[0.0, 0.015], [0.285, 0.015], [0.3, 0.025], [0.305, 0.06], [0.296, 0.072], [0.3, 0.09],
+				[0.355, 0.41], [0.362, 0.418], [0.37, 0.432], [0.37, 0.452], [0.362, 0.466], [0.368, 0.48],
+				[0.395, 0.488], [0.412, 0.505], [0.418, 0.545], [0.416, 0.582], [0.405, 0.598], [0.385, 0.604],
+				[0.366, 0.598], [0.356, 0.575], [0.35, 0.545], [0.0, 0.545]]
+		CP._lathe(pot, prof, 36, func(i: int, _a: float) -> Color:
+			var c := terra
+			if i >= 7 and i <= 10:
+				c = terra.darkened(0.06)      # the band
+			elif i >= 12 and i <= 17:
+				c = terra.lightened(0.04)     # the collar, sun-faded
+			elif i >= 18:
+				c = terra.darkened(0.25)      # inside
+			return Color(c.r, c.g, c.b, 1.0 if i >= 6 and i <= 17 else 0.3))
+		var saucer := CP._begin()
+		CP._lathe(saucer, [[0.0, 0.0], [0.385, 0.0], [0.405, 0.006], [0.412, 0.04], [0.404, 0.047], [0.396, 0.042],
+				[0.39, 0.014], [0.0, 0.014]], 36, func(_i: int, _a: float) -> Color: return Color(terra.r * 0.92, terra.g * 0.92, terra.b * 0.92, 0.6))
+		return [CP._end(pot, false), CP._end(saucer, false)])
+	if _pot_mat == null:
+		var sh := Shader.new()
+		sh.code = POT_SHADER
+		_pot_mat = ShaderMaterial.new()
+		_pot_mat.shader = sh
+	_put(root, parts[0], _pot_mat)
+	_put(root, parts[1], _pot_mat)
+	# the shade inside the crown: what you see between the leaves (and what you bump into)
+	var cl := _cached("potted_bush2_shade", func() -> Array:
+		return [CP._clumps([[BUSH_MID + Vector3(0, -0.18, 0), 0.28], [BUSH_MID + Vector3(0, 0.14, 0), 0.27],
+				[BUSH_MID + Vector3(0.1, -0.02, 0.08), 0.24], [BUSH_MID + Vector3(-0.1, 0.0, -0.08), 0.24]], Color(0.07, 0.17, 0.05), 5, 10, 6)])
 	_put(root, cl[0], CP.clump_mat(0.3, true), false)
-	CP._foliage(root, "potted_bush_leaves", spots, 900, 0.09, [Color(0.15, 0.38, 0.12), Color(0.2, 0.46, 0.15), Color(0.12, 0.3, 0.09)], 71)
-	for c in root.get_children():
-		if c is MultiMeshInstance3D:
-			c.set_meta("no_collide", true)
+	var plant := Flora.add(root, "potted_bush2", func(fb) -> void: _bush_growth(fb), "Bush")
+	plant.set_meta("no_collide", true)
+
+
+static func _bush_growth(b) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1203
+	var bark := Color(0.33, 0.24, 0.16)
+	# soil: a gently heaped disc inside the collar, bark chips and a few pebbles on it
+	var rows := []
+	for i in 7:
+		var rr := 0.35 * i / 6.0
+		var row := []
+		for j in 25:
+			var a := TAU * j / 24.0
+			var y := 0.565 + 0.012 * (1.0 - pow(rr / 0.35, 2.0)) + (0.004 * sin(a * 5.0 + i) if i > 0 and i < 6 else 0.0)
+			var k := 0.85 + 0.2 * CP._h(float(i * 31 + j % 24))
+			row.append(b.put(Vector3(cos(a) * rr, y, sin(a) * rr), Vector3.UP, Color(0.2 * k, 0.13 * k, 0.08 * k), Vector2(12.0 + float(j) / 24.0, float(i) / 6.0)))
+		rows.append(row)
+	for i in 6:
+		for j in 24:
+			b.tri(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1])
+			b.tri(rows[i][j], rows[i + 1][j + 1], rows[i + 1][j])
+	for i in 70:   # bark chips lying every which way
+		var a := rng.randf() * TAU
+		var rr := sqrt(rng.randf()) * 0.31
+		var at := Vector3(cos(a) * rr, 0.58 - 0.01 * (rr / 0.31), sin(a) * rr)
+		var dir := Vector3(cos(rng.randf() * TAU), rng.randf_range(-0.05, 0.12), sin(rng.randf() * TAU)).normalized()
+		var t := rng.randf_range(0.75, 1.2)
+		b.leaf(at - dir * 0.015, dir, Vector3.UP, rng.randf_range(0.025, 0.045), rng.randf_range(0.012, 0.02), 6, Color(0.3 * t, 0.19 * t, 0.11 * t))
+	for i in 9:
+		var a := rng.randf() * TAU
+		var rr := rng.randf_range(0.12, 0.3)
+		var g := rng.randf_range(0.26, 0.36)
+		b.ball(Vector3(cos(a) * rr, 0.578, sin(a) * rr), Vector3(0.014, 0.008, 0.011) * rng.randf_range(0.8, 1.3), Color(g, g * 0.97, g * 0.92), 6, 3)
+	# the trunk and its limbs
+	b.tube([Vector3(0, 0.55, 0), Vector3(0.008, 0.66, 0.004), Vector3(0.0, 0.76, -0.004)], [0.028, 0.024, 0.02], bark, 7)
+	var fork := Vector3(0.0, 0.76, -0.004)
+	var limbs := []
+	for k in 7:
+		var a := k * 2.39996 + 0.4
+		var up := 0.15 + 1.05 * float(k) / 6.0
+		var d := Vector3(cos(a) * cos(up - 0.6), sin(up - 0.6) + 0.55, sin(a) * cos(up - 0.6)).normalized()
+		var end := BUSH_MID + Vector3(d.x * BUSH_R.x, d.y * BUSH_R.y, d.z * BUSH_R.z) * 0.55
+		var mid := fork.lerp(end, 0.5) + Vector3(rng.randf_range(-0.03, 0.03), 0.02, rng.randf_range(-0.03, 0.03))
+		b.tube([fork, mid, end], [0.017, 0.012, 0.008], bark, 5)
+		limbs.append([fork, mid, end])
+	# twigs out to the crown's surface, leaves on their outer half and leafy shoots at their tips
+	b.sway = 0.5   # (clipped and dense: it stirs, no more)
+	var n := 230
+	for i in n:
+		var y := 1.0 - 2.0 * (i + 0.5) / n
+		if y < -0.82:
+			continue   # (the very bottom sits in the pot's mouth)
+		var rr := sqrt(1.0 - y * y)
+		var a := i * 2.39996
+		var dir := Vector3(cos(a) * rr, y, sin(a) * rr)
+		var tip := BUSH_MID + Vector3(dir.x * BUSH_R.x, dir.y * BUSH_R.y, dir.z * BUSH_R.z) * rng.randf_range(0.93, 0.99)
+		var out := Vector3(dir.x / BUSH_R.x, dir.y / BUSH_R.y, dir.z / BUSH_R.z).normalized()
+		# from the nearest point along a limb
+		var from := fork
+		var best := 1e9
+		for l in limbs:
+			for p in [l[1], l[2], (l[1] as Vector3).lerp(l[2], 0.5)]:
+				var dd := (p as Vector3).distance_squared_to(tip)
+				if dd < best:
+					best = dd
+					from = p
+		var bend := (from.lerp(tip, 0.5) + out * 0.03 + Vector3(rng.randf_range(-0.02, 0.02), rng.randf_range(-0.01, 0.03), rng.randf_range(-0.02, 0.02)))
+		b.tube([from, bend, tip], [0.0055, 0.004, 0.0025], bark.lightened(0.1), 3, 6, Color(-1, 0, 0), false, false)
+		var high := clampf((tip.y - 0.66) / 1.0, 0.0, 1.0)
+		var base := Color(0.11, 0.27, 0.08).lerp(Color(0.21, 0.45, 0.14), high)
+		var side := out.cross(Vector3.UP if absf(out.y) < 0.9 else Vector3.RIGHT).normalized()
+		for k in 8:   # leaves on the twig's outer half, alternate sides
+			var t := 0.45 + 0.55 * float(k) / 7.0
+			var at: Vector3 = (bend.lerp(tip, (t - 0.5) * 2.0) if t > 0.5 else from.lerp(bend, t * 2.0))
+			var tw := (tip - bend).normalized()
+			var sd := side.rotated(tw, k * 2.4 + rng.randf() * 0.6)
+			var along := (sd * 0.8 + out * 0.6 + tw * 0.3).normalized()
+			var v := rng.randf_range(0.82, 1.15)
+			var c := Color(base.r * v, base.g * v, base.b * v)
+			b.leaf(at, along, out, rng.randf_range(0.055, 0.075), rng.randf_range(0.03, 0.038), 0, c, c.lightened(0.12), 1, 0.25, 0.3)
+		for k in 2:   # leafy shoots fanned from the tip, lying along the surface
+			var sd := side.rotated(out, rng.randf() * TAU)
+			var v := rng.randf_range(0.85, 1.15)
+			b.leaf(tip - out * 0.01, (sd * 0.85 + out * 0.35).normalized(), out, rng.randf_range(0.13, 0.17), rng.randf_range(0.13, 0.17), 4,
+					Color(base.r * v * 1.1, base.g * v * 1.1, base.b * v), Color(base.r * v * 1.35, base.g * v * 1.3, base.b * v * 1.1))
 
 
 # A wheelbarrow: a tapering wooden tray of planks with iron corner straps, two long handles running under it to

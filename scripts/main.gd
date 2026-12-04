@@ -47,6 +47,7 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
 const SnowTracks = preload("res://scripts/snow_tracks.gd")
 const SlimeTrail = preload("res://scripts/slime_trail.gd")
+const FrostingSplat = preload("res://scripts/frosting_splat.gd")
 const Music = preload("res://scripts/music.gd")
 const Knock = preload("res://scripts/knock.gd")
 # The current map's layout (filled in by load_map from the map file).
@@ -935,6 +936,11 @@ func load_map(map: Dictionary, path := "") -> void:
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
 					for nut: Vector3 in HollowBuildings.Trees.coconut_spots():
 						PLACED_PROPS.append(["coconut", pos + palm_b * nut - Vector3(0, PropLib.height("coconut") * 0.5, 0), Vector3.ZERO, false, true])
+				if p["kind"] == "bakery":
+					# (Ted, Dec 3: a Cakie lives under every bakery's floor, below the map. A demon can only
+					# copy it, by looking down through the floor (player._aim_prop); fixed, never possessed, never settled)
+					var bak := Basis.from_euler(MapData.rot_rad(p))
+					PLACED_PROPS.append([PropLib.with_fixed("cakie", true), pos + bak * HollowBuildings.Bakery.cakie_spot(), MapData.rot_rad(p), true, true])
 	PORTALS = Portal.from_pieces(map_data["pieces"])
 	_portal_block = -1
 	Models.festive = map_data["weather"] == "snow"   # (before building: trees and buildings get lights)
@@ -1041,6 +1047,11 @@ func _build_map() -> void:
 		world_root.add_child(tracks)
 		tracks.setup(half)
 	world_root.add_child(SlimeTrail.new())   # (pickles leave a fading slime trail)
+	var cheese := SlimeTrail.new()   # (and the cheese grater a trail of shreds, Dec 3)
+	cheese.shape_type = "cheese_grater"
+	cheese.shader_code = SlimeTrail.CHEESE_SHADER
+	cheese.fade_time = 4.0
+	world_root.add_child(cheese)
 	var wall_color := Color(map_data["wall_color"])
 	var span := half * 2 + 2
 	# On a map with land the walls reach down past the lowest ground and stand 4 m over the highest along them
@@ -3454,6 +3465,8 @@ func _animate_hint() -> void:
 # We pressed E (our own visual already did its thing): online the host passes it on (and lights fuses);
 # in practice an explosive goes off here.
 func _on_animate(n: int) -> void:
+	if PropAnims.kind(player.possessed_type) == "frost" and DisplayServer.get_name() != "headless":
+		add_child(FrostingSplat.new())   # (Cakie frosts your own screen, nobody else's)
 	if mode == "online":
 		if net:
 			net.on_local_animate(n)
@@ -4182,8 +4195,8 @@ func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	var prop = props[index]
 	if not is_instance_valid(prop) or not prop.is_in_group("prop"):
 		return   # already possessed by someone, or dissolving
-	if prop.get_meta("no_possess", false):
-		return   # placed as "can't be possessed" (copying its look is fine)
+	if prop.get_meta("no_possess", false) or PropLib.through_floor(str(prop.get_meta("prop_type", ""))):
+		return   # placed as "can't be possessed", or under the floor (copying its look is fine)
 	if user.global_position.distance_to(prop.global_position) > 12.0:
 		return
 	var from: Vector3 = user.global_position

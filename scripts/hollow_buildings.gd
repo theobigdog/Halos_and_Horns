@@ -19,6 +19,8 @@ const KINDS := {
 	"townhouse": "Townhouse",
 	"shop": "Corner Shop",
 	"music": "Music Store",   # (Ted, Dec 1: music_store.gd)
+	"bakery": "Bakery",   # (Ted, Dec 3: bakery.gd)
+	"classroom": "Classroom",   # (Ted, Dec 3: classroom.gd)
 	"barn": "Barn",
 	"chapel": "Chapel",
 	"den": "Demon Den",   # (Sara, Nov 28: "The angels have a chapel. The demons don't have any building.")
@@ -112,6 +114,8 @@ const ChapelButtress = preload("res://scripts/chapel_buttress.gd")
 const ChapelDress = preload("res://scripts/chapel_dress.gd")
 const RuinHouse = preload("res://scripts/ruin_house.gd")
 const MusicStore = preload("res://scripts/music_store.gd")
+const Bakery = preload("res://scripts/bakery.gd")
+const Classroom = preload("res://scripts/classroom.gd")
 
 const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
@@ -979,6 +983,10 @@ static func make(kind: String, look: int = 0) -> Node3D:
 		load("res://scripts/flora.gd").window_box(root, Vector3(1.6, 0.86, 3.0 + 0.19), 1.36, look)
 	if kind == "music":
 		MusicStore.dress(root)
+	if kind == "bakery":
+		Bakery.dress(root, look)
+	if kind == "classroom":
+		Classroom.dress(root, look)
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
@@ -1004,6 +1012,8 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 		"townhouse": _townhouse(b, look)
 		"shop": _shop(b, look)
 		"music": MusicStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"bakery": Bakery.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"classroom": Classroom.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"chapel": _chapel(b, look)
 		"den": _den(b, look)
@@ -1063,6 +1073,8 @@ static func _built(kind: String, look: int) -> Dictionary:
 		"townhouse": _townhouse(b, look)
 		"shop": _shop(b, look)
 		"music": MusicStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"bakery": Bakery.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"classroom": Classroom.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"chapel": _chapel(b, look)
 		"den": _den(b, look)

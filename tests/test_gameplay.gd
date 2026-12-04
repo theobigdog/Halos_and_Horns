@@ -481,6 +481,8 @@ func _run() -> void:
 	main.state = main.State.HUNTING
 	main.player.teleport_to(Vector3(3.0, -9.0, -main.MAP_HALF - 4.0))
 	await frames(2)
+	for i in 3:   # (the rescue runs in _process; headless can tick physics twice before a single process frame)
+		await process_frame
 	var back: Vector3 = main.player.global_position
 	check(absf(back.x) < main.MAP_HALF and absf(back.z) < main.MAP_HALF and back.y > -4.0, "...and whoever gets out anyway is put back at the start (%s)" % back.snapped(Vector3.ONE * 0.1))
 	main.load_map(MD.load_file(MD.BUILT_IN[0]), MD.BUILT_IN[0])

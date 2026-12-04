@@ -207,7 +207,7 @@ func _go() -> void:
 			if h.get_child_count() > 0 and h.get_child(0).has_meta("anim_id"):
 				for k in int(args["press"]):
 					PA.press(h.get_child(0), h.get_child(0).get_meta("anim_id"), k + 1)
-		for f in 150:
+		for f in int(args.get("wait", "150")):   # (--wait=N frames after the press)
 			await process_frame
 	for f in 30:
 		await process_frame

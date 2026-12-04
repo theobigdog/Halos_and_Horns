@@ -3,7 +3,7 @@
 # structure belongs in, from its name and the model pack it came from. Anything that fits nowhere is "Other".
 extends RefCounted
 
-const ORDER := ["Buildings", "Castle", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
+const ORDER := ["Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
 		"Furniture", "Graveyard", "Ground", "Hell garden", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Signs", "Street/Road",
 		"Weapons", "Other"]
 
@@ -32,6 +32,11 @@ const WORDS := [
 	[["fence", "pillar", "column", "wall", "barrier", "post", "arch_gate", "gate", "door_"], ["Fences/pillars/walls"]],
 	[["weaponrack", "sword", "target", "projectile_catapult", "catapult", "weapon_"], ["Weapons"]],
 	[["band_"], ["Music"]],   # (the instruments: band.gd)
+	[["cake_", "cupcake", "bread_basket", "pie_cherry", "donut_tower", "stand_mixer", "cheese_grater", "flour_sack", "cakie"], ["Bakery", "Food"]],   # (Dec 3)
+	[["pteranodon_"], ["Creatures"]],
+	[["honey_pot"], ["Food", "Decorations"]],
+	[["pokey_cactus"], ["Plants/landscaping", "Decorations"]],
+	[["server_rack"], ["Decorations"]],
 	[["coffin", "grave", "crypt", "skull", "bone_", "ribcage", "pumpkin", "jack_o_lantern", "shrine", "tree_dead",
 			"post_skull"], ["Graveyard"]],
 	[["building_castle", "building_tower", "building_barracks", "building_archeryrange", "flag_", "banner",

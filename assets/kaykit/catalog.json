@@ -5485,6 +5485,63 @@
 ]
 },
 {
+"id": "halloween/lantern_standing_victorian",
+"path": "res://assets/kaykit/halloween/lantern_standing.gltf",
+"label": "Lantern standing (Victorian)",
+"cat": "Graveyard",
+"kind": "prop",
+"scale": 0.75,
+"size": [
+0.48,
+0.694,
+0.48
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "halloween/lantern_standing_gothic",
+"path": "res://assets/kaykit/halloween/lantern_standing.gltf",
+"label": "Lantern standing (Gothic)",
+"cat": "Graveyard",
+"kind": "prop",
+"scale": 0.75,
+"size": [
+0.48,
+0.694,
+0.48
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "halloween/lantern_standing_carriage",
+"path": "res://assets/kaykit/halloween/lantern_standing.gltf",
+"label": "Lantern standing (Carriage)",
+"cat": "Graveyard",
+"kind": "prop",
+"scale": 0.75,
+"size": [
+0.48,
+0.694,
+0.48
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
 "id": "halloween/path_A",
 "path": "res://assets/kaykit/halloween/path_A.gltf",
 "label": "Path A",
