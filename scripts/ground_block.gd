@@ -129,6 +129,14 @@ uniform float edge_w = 0.0;
 uniform vec2 edge_lo = vec2(0.0);
 uniform vec2 edge_size = vec2(1.0);
 
+// AI-made surface (Ted, Dec 3: SDXL on his 4090; see AI below the shader): a seamless photo-like colour and
+// height for the street kinds, laid in metres like the procedural pattern it replaces. ai_tile = 0: none (Low
+// graphics, the other kinds, or AI_TEXTURES off), and the procedural surface is drawn as before.
+uniform sampler2D ai_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ai_h : filter_linear_mipmap, repeat_enable;
+uniform float ai_tile = 0.0;    // metres one copy of the picture covers
+uniform float ai_depth = 0.01;  // metres from the picture's lowest to its highest point (the bump and AO)
+
 varying vec3 wp;      // world position (metres)
 varying vec3 lp;      // the same, turned the block's way (not shifted): paving runs square to its block, and
                       // blocks turned the same way carry one pattern across the join
@@ -302,7 +310,14 @@ void sand_top(vec2 p, out vec3 c, out float h) {
 // (Sara, Nov 28: "make the parking lot texture and color match the street pieces". The road pieces are that flat
 // grey with soft darker patches of wear and next to no grain; this had a salt-and-pepper aggregate over it that
 // made it paler and busier than the road beside it.)
+// the AI picture's colour and height at p (metres); a slow brightness drift so its repeats don't line up
+vec3 ai_c(vec2 p) { return texture(ai_col, p / ai_tile).rgb * (0.9 + 0.2 * fbm(p * 0.31 + 3.7)); }
+float ai_hh(vec2 p) { return texture(ai_h, p / ai_tile).r * ai_depth; }
+
 vec3 asphalt_col(vec2 pw) {
+	if (ai_tile > 0.0) {
+		return ai_c(pw) * (1.0 - 0.1 * smoothstep(0.55, 0.8, fbm(pw * 1.3 + 17.0)));   // (worn, oily patches)
+	}
 	vec3 c = lin(vec3(0.431, 0.463, 0.482)) * (0.8 + 0.2 * fbm(pw * 0.45));
 	c *= 1.0 - 0.14 * smoothstep(0.55, 0.8, fbm(pw * 1.3 + 17.0));              // worn, oily patches
 	return c * (0.97 + 0.05 * h2(floor(pw * 90.0)));                           // the faintest grain
@@ -323,7 +338,7 @@ void parking_top(out vec3 c, out float h) {
 	vec2 q = op.xz + bs * 0.5;         // metres from the back-left corner
 	vec2 pw = q + vec2(bs.x * 0.37, bs.y * 0.61) + op.y;
 	c = asphalt_col(pw);
-	h = n2(pw * 40.0) * 0.003;
+	h = ai_tile > 0.0 ? ai_hh(pw) : n2(pw * 40.0) * 0.003;
 #ifndef LOW
 	vec3 k = cells(pw * 0.5);
 	float crack = smoothstep(0.03, 0.0, k.y) * smoothstep(0.6, 0.8, fbm(pw * 0.8 + 7.0));
@@ -405,7 +420,10 @@ void plain_top(vec2 p, out vec3 c, out float h) {
 	vec2 pw = op.xz + bs * 0.5 + vec2(bs.x * 0.37, bs.y * 0.61) + op.y;
 	if (kind == 9) {
 		c = asphalt_col(pw);
-		h = n2(pw * 40.0) * 0.003;
+		h = ai_tile > 0.0 ? ai_hh(pw) : n2(pw * 40.0) * 0.003;
+	} else if (ai_tile > 0.0) {
+		c = ai_c(pw);
+		h = ai_hh(pw);
 	} else {
 		c = lin(vec3(0.78, 0.78, 0.76)) * (0.9 + 0.12 * fbm(pw * 0.7)) * (0.96 + 0.06 * h2(floor(pw * 60.0)));
 		h = n2(pw * 25.0) * 0.002;
@@ -428,6 +446,7 @@ void stone(vec2 p, float d, float rnd, float jw, vec3 a, vec3 b, float dome, out
 // squared flagstones in courses 45 cm deep, each stone a different length
 float flag_end(float i, float row) { return i * 0.62 + (h2(vec2(i, row)) - 0.5) * 0.3; }
 void flag_top(vec2 p, out vec3 c, out float h) {
+	if (ai_tile > 0.0) { c = ai_c(p); h = ai_hh(p); return; }
 	float ch = 0.45;
 	float row = floor(p.y / ch);
 	float fy = p.y - row * ch;
@@ -443,6 +462,7 @@ void flag_top(vec2 p, out vec3 c, out float h) {
 
 // crazy paving: broken slabs fitted together
 void crazy_top(vec2 p, out vec3 c, out float h) {
+	if (ai_tile > 0.0) { c = ai_c(p); h = ai_hh(p); return; }
 	vec3 k = cells(p * 1.9);
 	stone(p, k.y * 0.26, k.z, 0.011, lin(vec3(0.6, 0.57, 0.52)), lin(vec3(0.72, 0.62, 0.5)), 0.003, c, h);
 }
@@ -451,6 +471,7 @@ void crazy_top(vec2 p, out vec3 c, out float h) {
 // made": it was neat rows of little bricks). The real thing: rounded river stones of every size from a fist to a
 // loaf, packed tight, no two alike, each a dome worn smooth on top, grey to brown, dark earth in the gaps.
 void cobble_top(vec2 p, out vec3 c, out float h) {
+	if (ai_tile > 0.0) { c = ai_c(p); h = ai_hh(p); return; }
 	vec2 q = p + (vec2(n2(p * 3.1), n2(p * 3.1 + 7.7)) - 0.5) * 0.05;       // so no row or column shows
 	vec3 k = cells(q * vec2(9.0, 7.5));
 	float d = k.y * 0.062;                                                  // metres in from the stone's edge
@@ -495,6 +516,7 @@ void sidewalk_top(out vec3 c, out float h) {
 	float rnd = h2(slab + bs * 3.1);
 	vec2 pw = q + vec2(bs.x * 0.37, bs.y * 0.61);
 	c = lin(vec3(0.74, 0.735, 0.71)) * (0.93 + 0.1 * rnd) * (0.92 + 0.12 * fbm(pw * 0.9));
+	if (ai_tile > 0.0) { c = ai_c(pw) * (0.95 + 0.08 * rnd); }   // (each slab poured on its own: a touch lighter or darker)
 	float broom = n2(vec2(a * 260.0, b * 7.0));
 	float margin = smoothstep(0.03, 0.045, d);
 	c *= (1.0 + (broom - 0.5) * 0.1 * margin) * (0.95 + 0.05 * margin);
@@ -509,6 +531,7 @@ void sidewalk_top(out vec3 c, out float h) {
 	c = mix(c, c * vec3(0.8, 0.78, 0.74), smoothstep(0.62, 0.8, fbm(pw * 1.7 + 9.0)) * 0.6);
 #endif
 	h = -groove * 0.004 + (broom - 0.5) * 0.0012 * margin + smoothstep(0.0, 0.03, d) * 0.002;
+	if (ai_tile > 0.0) { h += ai_hh(pw); }
 }
 
 // ---- hell (Ted, Dec 2) ----
@@ -1328,6 +1351,18 @@ static func _shader(low: bool) -> Shader:
 	return _shaders[k]
 
 
+# AI-made street surfaces (Ted, Dec 3: "ground first", after an eye-level before/after). The pictures were made on
+# Ted's 4090 with SDXL (C:\devtools\imagegen: make_large.py made them, to_game_ground.py matched each one's average
+# colour to this kind's procedural colour and wrote its height). kind -> [picture, metres per copy, relief depth].
+# Not on Low graphics (the procedural surfaces are cheaper). `ai_textures = false` puts every kind back as it was.
+static var ai_textures := true
+const AI_DIR := "res://assets/textures/ground_ai/"
+const AI := {"asphalt": ["asphalt", 2.0, 0.003], "parking": ["asphalt", 2.0, 0.003], "parking_spot": ["asphalt", 2.0, 0.003],
+		"parking_accessible": ["asphalt", 2.0, 0.003], "parking_double": ["asphalt", 2.0, 0.003],
+		"concrete": ["concrete", 2.0, 0.002], "sidewalk": ["concrete", 2.0, 0.0015],
+		"paving": ["flagstones", 4.5, 0.008], "crazy": ["crazy", 5.0, 0.008], "cobbles": ["cobbles", 2.0, 0.02]}
+
+
 # One material per kind, quality and colour (nearly every block is uncoloured, so nearly all share one).
 static func _mat(kind: String, q: int, color := Color.WHITE) -> ShaderMaterial:
 	var key := "%s|%d|%s" % [kind, 0 if q == 0 else 1, color.to_html(false)]
@@ -1339,6 +1374,12 @@ static func _mat(kind: String, q: int, color := Color.WHITE) -> ShaderMaterial:
 		m.set_shader_parameter("kind", _KIND_ID[kind])
 		var lc := color.srgb_to_linear()
 		m.set_shader_parameter("tint", Vector3(lc.r, lc.g, lc.b))
+		if ai_textures and q != 0 and AI.has(kind):
+			var ai: Array = AI[kind]
+			m.set_shader_parameter("ai_col", load(AI_DIR + ai[0] + ".png"))
+			m.set_shader_parameter("ai_h", load(AI_DIR + ai[0] + "_h.png"))
+			m.set_shader_parameter("ai_tile", ai[1])
+			m.set_shader_parameter("ai_depth", ai[2])
 		_mats[key] = m
 	return _mats[key]
 
