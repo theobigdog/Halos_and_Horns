@@ -13,6 +13,7 @@ extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
 const WoodGrain = preload("res://scripts/wood_grain.gd")
+const BrokenGlass = preload("res://scripts/broken_glass.gd")
 
 const KINDS := {
 	"cottage": "Cottage",
@@ -121,13 +122,17 @@ const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
 
 # Materials (one mesh surface each).
-enum { PLASTER, BRICK, STONE, PLANKS, ROOF, TRIM, HAY, BOARDS, FLAG, TIMBER, IRON, GOLD, STAINED, ASHLAR, CHECKER, DRESSED, MARBLE, FRONTAL, WATER, SANCT, TAPESTRY, GLOW, CARVED }
+enum { PLASTER, BRICK, STONE, PLANKS, ROOF, TRIM, HAY, BOARDS, FLAG, TIMBER, IRON, GOLD, STAINED, ASHLAR, CHECKER, DRESSED, MARBLE, FRONTAL, WATER, SANCT, TAPESTRY, GLOW, CARVED, PAVED }
 
 const SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
 uniform int mode = 0;
 uniform bool detail = true;
+// PAVED (doorsteps and the chapel's porch, Ted, Dec 4: "the pavers leading into the Chapel still look like the old
+// resolution"): the same AI-made flagstones as the paving ground block (ground_block.gd AI), on top only
+uniform sampler2D paving_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D paving_h : filter_linear_mipmap, repeat_enable;
 varying float up_y;
 
 void vertex() {
@@ -247,8 +252,14 @@ void fragment() {
 			vec3 bc = base * (0.8 + 0.32 * h21(id)) * (0.9 + 0.14 * n);
 			bc *= 0.86 + 0.14 * smoothstep(0.02, 0.06, e);
 			base = mix(bc, vec3(0.62, 0.6, 0.56), mortar * 0.85);
-		} else if (mode == 2 || mode == 8) {
-			vec2 cell = mode == 2 ? vec2(0.62, 0.34) : vec2(0.8, 0.8);
+		} else if (mode == 23 && up_y > 0.5) {
+			// the picture's own colours, leaning a little to the stone's (white tint: as it comes)
+			vec3 t = texture(paving_tex, uv / 4.5).rgb;
+			base = t * mix(vec3(1.0), base / max(dot(base, vec3(0.3333)), 0.05), 0.4);
+			height = texture(paving_h, uv / 4.5).r * 0.006;
+			rough = 0.85;
+		} else if (mode == 2 || mode == 8 || mode == 23) {
+			vec2 cell = mode == 8 ? vec2(0.8, 0.8) : vec2(0.62, 0.34);
 			vec2 b = uv / cell;
 			float row = floor(b.y);
 			b.x += h21(vec2(row, 3.1));
@@ -1112,6 +1123,9 @@ static func _mat(m: int, low: bool) -> ShaderMaterial:
 	sm.shader = _shader
 	sm.set_shader_parameter("mode", m)
 	sm.set_shader_parameter("detail", not low)
+	if m == PAVED and not low:
+		sm.set_shader_parameter("paving_tex", load("res://assets/textures/ground_ai/flagstones.png"))
+		sm.set_shader_parameter("paving_h", load("res://assets/textures/ground_ai/flagstones_h.png"))
 	_mats[key] = sm
 	return sm
 
@@ -1591,7 +1605,7 @@ static func _floor(b: Bld, w: float, d: float, mat: int, col: Color) -> void:
 
 static func _step(b: Bld, x: float, z: float, w: float, col: Color) -> void:
 	# a low doorstep slab outside a front door (z = front face)
-	b.ab(STONE, Vector3(x - w * 0.5, 0.0, z), Vector3(x + w * 0.5, 0.1, z + 0.55), col)
+	b.ab(PAVED, Vector3(x - w * 0.5, 0.0, z), Vector3(x + w * 0.5, 0.1, z + 0.55), col)
 
 
 static func _cottage(b: Bld, look: int) -> void:
@@ -2091,41 +2105,14 @@ static func _glass_arch(b: Bld, axis: int, c: float, op: Dictionary, code := Col
 # A broken-out chapel window: jagged shards of coloured glass left round the edges (no glass in the way), so
 # anyone can jump up and through (Ted's wife, Nov 27: "break one or two of the chapel windows so angels and
 # demons can enter the structure through them").
-static func _broken_window(b: Bld, axis: int, c: float, op: Dictionary, wall: Color, emblem := 4) -> void:
-	var r: float = op["w"] * 0.5
-	var spring: float = op["t"] - r
-	var u: float = op["u"]
-	var y0: float = op["b"]
-	var out_n := signf(c)
-	var nrm := Vector3(out_n, 0, 0) if axis == 1 else Vector3(0, 0, out_n)
-	var at := func(uu: float, y: float, off := 0.0) -> Vector3:
-		return Vector3(c + off, y, uu) if axis == 1 else Vector3(uu, y, c + off)
-	var cols := [_c("#a8323a"), _c("#2d5aa8"), _c("#d8a828"), _c("#3a8a4a"), _c("#7a3aa0")]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(u * 100.0) + 7
-	# shards: along the sill, up both sides, and hanging from the arch
-	var edges := []
-	for k in 5:
-		edges.append([at.call(u - r + 2.0 * r * (k + 0.5) / 5.0, y0 + 0.01), Vector3.UP])
-	for s in [-1.0, 1.0]:
-		for k in 4:
-			edges.append([at.call(u + s * r - s * 0.01, y0 + 0.2 + (spring - y0 - 0.2) * k / 3.0), Vector3(0, 0, -s) if axis == 1 else Vector3(-s, 0, 0)])
-	for k in 5:
-		var a := PI * (k + 0.5) / 5.0
-		edges.append([at.call(u + cos(a) * (r - 0.01), spring + sin(a) * (r - 0.01)), -(Vector3(0, sin(a), cos(a)) if axis == 1 else Vector3(cos(a), sin(a), 0))])
-	for ei in edges.size():
-		var e: Array = edges[ei]
-		var lift := 0.003 + 0.0011 * ei   # (each shard a hair in front of the last: none share a plane)
-		var base: Vector3 = e[0]
-		var into: Vector3 = e[1]
-		var along := into.cross(nrm).normalized()
-		var wdt := rng.randf_range(0.06, 0.16)
-		var len := rng.randf_range(0.07, 0.24)
-		var tip := base + into * len + along * rng.randf_range(-0.05, 0.05)
-		var col: Color = cols[rng.randi() % cols.size()]
-		col = Color(emblem / 8.0, 0, 1).linear_to_srgb()   # (a shard, blue: the shader draws this window's own design on it)
-		b.tri(STAINED, base - along * wdt * 0.5 + nrm * lift, base + along * wdt * 0.5 + nrm * lift, tip + nrm * lift, nrm, col)
-		b.tri(STAINED, base + along * wdt * 0.5 - nrm * lift, base - along * wdt * 0.5 - nrm * lift, tip - nrm * lift, -nrm, col)
+static func _broken_window(b: Bld, axis: int, c: float, op: Dictionary, _wall: Color, emblem := 4) -> void:
+	# (Ted, Dec 4: every broken window had the same few triangles round its edge. broken_glass.gd: a pane with a
+	# hole knocked through it, its own shape. The one on the left is open to angels and demons; the right one's
+	# glass leaves room for a demon only.)
+	var shard := Color(emblem / 8.0, 0, 1).linear_to_srgb()   # (blue: the shader draws this window's own design on it)
+	var both := c < 0.0
+	BrokenGlass.pane(b, axis, c, op, STAINED, func(_rng: RandomNumberGenerator) -> Color: return shard,
+			{"seed": 11 if both else 23, "both": both, "cx": -0.08, "lean": 0.05, "top": 2.25 if both else 1.6})
 	# (Ted, Nov 29: no heaps under them any more: they were masonry, and it is glass that broke. The sill is
 	# low enough to jump.)
 
@@ -2390,7 +2377,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	b.ab(MARBLE, Vector3(px2 - 0.3, 0.92, wz - 0.3), Vector3(px2 + 0.3, ChapelDress.STATUE.y, wz + 0.3), marble, false)
 	b.cbox(Vector3(px2, 1.15, wz), Vector3(0.72, 2.0, 0.72))
 	_step(b, 0.0, tz1 + 0.14, 2.6, wall.darkened(0.1))
-	b.ab(STONE, Vector3(-1.2, 0.0, d * 0.5), Vector3(1.2, 0.1, tz1 + 0.14), wall.darkened(0.1))   # (the porch floor between the pilasters)
+	b.ab(PAVED, Vector3(-1.2, 0.0, d * 0.5), Vector3(1.2, 0.1, tz1 + 0.14), wall.darkened(0.1))   # (the porch floor between the pilasters)
 
 
 # The demons' answer to the chapel (Sara, Nov 28: "Please create a demon den... enterable by players"). Reworked

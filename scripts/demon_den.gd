@@ -22,6 +22,7 @@ const DenSkull = preload("res://scripts/den_skull.gd")
 const DenGraffiti = preload("res://scripts/den_graffiti.gd")
 const DenSkeleton = preload("res://scripts/den_skeleton.gd")
 const DenCrest = preload("res://scripts/den_crest.gd")
+const BrokenGlass = preload("res://scripts/broken_glass.gd")
 
 const T := 0.25       # wall thickness (as HollowBuildings.T)
 const FLOOR := 0.15   # ground floor top
@@ -509,35 +510,17 @@ static func _broken_window(b, c: float, op: Dictionary, trim: Color) -> void:
 	var u: float = op["u"]
 	var y0: float = op["b"]
 	var out := signf(c)
-	var nrm := Vector3(out, 0, 0)
 	var u0 := u - r
 	var u1 := u + r
 	var fw := 0.14
 	var dep := T + 0.1
 	var cols := [Color("#7a1418"), Color("#3a0508"), Color("#a82a14"), Color("#1c0a0c")]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(u * 100.0) + int(out) * 31 + 7
-	var edges := []
-	for k in 5:
-		edges.append([Vector3(c, y0 + 0.01, u - r + 2.0 * r * (k + 0.5) / 5.0), Vector3.UP])
-	for s: float in [-1.0, 1.0]:
-		for k in 4:
-			edges.append([Vector3(c, y0 + 0.2 + (spring - y0 - 0.2) * k / 3.0, u + s * r - s * 0.01), Vector3(0, 0, -s)])
-	for k in 5:
-		var a := PI * (k + 0.5) / 5.0
-		edges.append([Vector3(c, spring + sin(a) * (r - 0.01), u + cos(a) * (r - 0.01)), -Vector3(0, sin(a), cos(a))])
-	for ei in edges.size():
-		var e: Array = edges[ei]
-		var lift := 0.003 + 0.0011 * ei   # (each shard a hair in front of the last: none share a plane)
-		var base: Vector3 = e[0]
-		var into: Vector3 = e[1]
-		var along := into.cross(nrm).normalized()
-		var wdt := rng.randf_range(0.06, 0.15)
-		var ln := rng.randf_range(0.06, 0.2)
-		var tip := base + into * ln + along * rng.randf_range(-0.05, 0.05)
-		var col: Color = cols[rng.randi() % cols.size()]
-		b.tri(GLASS, base - along * wdt * 0.5 + nrm * lift, base + along * wdt * 0.5 + nrm * lift, tip + nrm * lift, nrm, col)
-		b.tri(GLASS, base + along * wdt * 0.5 - nrm * lift, base - along * wdt * 0.5 - nrm * lift, tip - nrm * lift, -nrm, col)
+	# (Ted, Dec 4: the same few triangles round every broken window. broken_glass.gd: a pane with a hole knocked
+	# through it, its own shape. The one on the right is open to angels and demons; the left one's glass leaves
+	# room for a demon only.)
+	var both := out > 0.0
+	BrokenGlass.pane(b, 1, c, op, GLASS, func(g: RandomNumberGenerator) -> Color: return cols[g.randi() % cols.size()],
+			{"seed": 41 if both else 37, "both": both, "cx": 0.07, "lean": -0.06, "top": 2.0 if both else 1.45})
 	# the frame: a whole jamb, a snapped one, and what is left of the arch
 	var whole := 1.0 if u > 0.0 else -1.0
 	if whole > 0.0:

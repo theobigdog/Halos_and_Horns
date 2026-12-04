@@ -1050,6 +1050,42 @@ func _run() -> void:
 			d1_paint = true
 	check(d1_paint and 14 in n29_modes, "...graffiti on its outer walls, and the altar's candles burn (flames that move)")
 	s28_den.free()
+	# (Ted, Dec 4: "maybe make only 2, 1 per structure, that are big enough for both angels & demons, and
+	# otherwise, they just fit the demons"; and no two broken windows alike). A capsule the size of each, crouched
+	# for the angel, tried all across each broken window just over its sill and through the wall's depth.
+	var w4_fits := func(wc: float, wu: float, sill: float, half_w: float, rad: float, tall: float) -> bool:
+		var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+		var cap := CapsuleShape3D.new()
+		cap.radius = rad
+		cap.height = tall
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		for lift in [0.03, 0.1, 0.2, 0.35, 0.5]:
+			var sx := -half_w
+			while sx <= half_w + 0.001:
+				var clear := true
+				for dx in [-0.14, 0.0, 0.14]:
+					q.transform = Transform3D(Basis(), Vector3(wc + dx, sill + lift + tall * 0.5, wu + sx))
+					if not space.intersect_shape(q, 1).is_empty():
+						clear = false
+						break
+				if clear:
+					return true
+				sx += 0.02
+		return false
+	var w4_out := []
+	for w4 in [["chapel", 3.375, [[-1.0, 0.0, true], [1.0, 3.5, false]]], ["den", 3.875, [[1.0, -2.5, true], [-1.0, 2.5, false]]]]:
+		var w4_b: Node3D = HollowBuildings.make(w4[0], 0)
+		main.add_child(w4_b)
+		await frames(3)
+		for win: Array in w4[2]:
+			var w4_c: float = win[0] * w4[1]
+			var angel: bool = w4_fits.call(w4_c, win[1], 0.75, 0.45, 0.35, 1.7 * 0.62)
+			var demon: bool = w4_fits.call(w4_c, win[1], 0.75, 0.45, 0.21, 1.02)
+			if not demon or angel != win[2]:
+				w4_out.append("%s %s: angel %s, demon %s" % [w4[0], "left" if w4_c < 0.0 else "right", angel, demon])
+		w4_b.free()
+	check(w4_out.is_empty(), "a demon climbs in through every broken window of the chapel and the Den, an angel only through one of each %s" % str(w4_out))
 	var n29_chapel: Node3D = HollowBuildings.make("chapel", 0)
 	var n29_bell: Node3D = n29_chapel.get_node("Bell")
 	check(HollowBuildings.size("chapel").y > 13.0 and n29_bell.position.y > 10.5 and n29_bell.position.z > 5.5,
