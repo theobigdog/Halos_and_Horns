@@ -288,7 +288,7 @@ static func _sofa(root: Node3D, id: String) -> void:
 			CP._tube(cl, [Vector3(s * (W * 0.5 - 0.11), 0.62, -D * 0.5 + 0.05), Vector3(s * (W * 0.5 - 0.11), 0.62, D * 0.5 - 0.02)], [0.12, 0.12], body, 14)
 			# (the arm's round front: it was lying flat, out in front of the hole it should have closed)
 			load("res://scripts/kitchen_parts.gd").into(cl, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * (W * 0.5 - 0.11), 0.62, D * 0.5 - 0.02)), func(t: SurfaceTool) -> void:
-				CP._lathe(t, [[0.0, -0.005], [0.12, -0.005], [0.1, 0.02], [0.0, 0.025]], 14, func(_i, _a): return body.darkened(0.06)))
+				CP._lathe(t, [[0.0, -0.005], [0.12, -0.005], [0.1, 0.02], [0.0, 0.025]], 14, func(_i, _a): return body.darkened(0.06)), false)
 		_sb(cl, Vector3(0, 0.08 + 0.42, -D * 0.5 + 0.12), Vector3(W - 0.04, 0.84, 0.24), 0.1, body, Basis(), 5)
 		# the cushions: seat cushions (named Seat*), and tufted back cushions leaning back
 		var n := 2 if couch else 1

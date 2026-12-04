@@ -203,7 +203,9 @@ static func circle(r: float, wob := 0.0, phase := 0.0, n := 0) -> Array:
 
 
 # Build something somewhere else: make it at the origin, and it lands turned, scaled and moved by xf.
-static func into(dst: SurfaceTool, xf: Transform3D, make: Callable) -> void:
+# groups = false for a SurfaceTool that doesn't carry the smoothing group in UV2 (one not from begin(), such as
+# refined_furniture's: writing UV2 into one whose first vertex had none is an engine error per vertex).
+static func into(dst: SurfaceTool, xf: Transform3D, make: Callable, groups_too := true) -> void:
 	var tmp := begin()
 	make.call(tmp)
 	var arr := tmp.commit_to_arrays()
@@ -215,10 +217,14 @@ static func into(dst: SurfaceTool, xf: Transform3D, make: Callable) -> void:
 	for i in verts.size():
 		var g := int(groups[i].x) if groups != null else 0
 		dst.set_smooth_group(g)
-		dst.set_uv2(Vector2(g, 0))
+		if groups_too:
+			dst.set_uv2(Vector2(g, 0))
 		dst.set_color(cols[i])
 		dst.add_vertex(xf * verts[i])
-	grp0(dst)
+	if groups_too:
+		grp0(dst)
+	else:
+		dst.set_smooth_group(0)
 
 
 static func tube(st: SurfaceTool, pts: Array, r: float, col: Color, n := 0) -> void:
