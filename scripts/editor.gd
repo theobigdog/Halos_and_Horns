@@ -2357,7 +2357,8 @@ func locked_note(file_path: String) -> String:
 	var who := MapData.lock_holder(file_path)
 	if who == "" or file_path == _held:
 		return ""
-	return "%s has that map open right now, so it's locked. Ask %s to host a Build together session, and join it." % [who, who]
+	return ("%s has that map open right now, so it's locked. Ask %s to host a Build together session, and join it." % [who, who]
+			+ " (If %s has closed the game, a copy may still be running hidden on that PC: end Halos & Horns in Task Manager there, and the map frees itself within 4 minutes.)" % who)
 
 
 func save() -> bool:

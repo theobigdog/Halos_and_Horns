@@ -61,7 +61,7 @@ func _run() -> void:
 	await frames(5)
 	var ed = main.editor
 	check(not ed.open(path) and ed.path != path, "Creative won't open it")
-	check("Sara" in ed.locked_note(path) and "Build together" in ed.locked_note(path), "...and says who to ask: " + ed.locked_note(path))
+	check("Sara" in ed.locked_note(path) and "Build together" in ed.locked_note(path) and "Task Manager" in ed.locked_note(path), "...and says who to ask: " + ed.locked_note(path))
 	check(not MapData.take_lock(path, "Theo") and MapData.lock_holder(path) == "Sara", "...nor take it from her")
 	# Saving another map over it is refused too.
 	ed.new_map()
@@ -87,6 +87,20 @@ func _run() -> void:
 	check(MapData.lock_holder(path) == "Theo", "...and to everyone else it is Theo's now")
 	MapData._lock_id = mine
 	check(MapData.lock_holder(path) == "", "(not locked against himself)")
+	# Another copy of the game on this same PC (one left running hidden after its window closed)
+	var since := int(mine.split("-")[1])
+	var same_pc := func(pid: int, t: int, pc: String) -> void:
+		var lf := FileAccess.open(path + ".lock", FileAccess.WRITE)
+		lf.store_string(JSON.stringify({"who": "Sara", "id": "%d-%d-1" % [pid, t], "pc": pc, "time": int(Time.get_unix_time_from_system())}))
+		lf.close()
+	same_pc.call(OS.get_process_id(), since - 100, MapData.pc_tag())
+	check(MapData.lock_holder(path) == "", "an older copy still running on this PC: the newer one takes the map over")
+	same_pc.call(3999999, since + 100, MapData.pc_tag())
+	check(MapData.lock_holder(path) == "", "a copy on this PC that has ended: its lock counts for nothing")
+	same_pc.call(OS.get_process_id(), since + 100, MapData.pc_tag())
+	check(MapData.lock_holder(path) == "Sara", "a newer copy on this PC keeps it (the old one doesn't fight back)")
+	same_pc.call(OS.get_process_id(), since - 100, "another-pc")
+	check(MapData.lock_holder(path) == "Sara", "another PC's lock still holds")
 	# renewed while it's open
 	_their_lock(path, "Theo", 100.0)
 	var f := FileAccess.open(path + ".lock", FileAccess.WRITE)

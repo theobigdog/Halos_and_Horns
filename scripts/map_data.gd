@@ -184,6 +184,11 @@ static func lock_id() -> String:
 	return _lock_id
 
 
+# This PC, without saying which (a short hash), so a lock can tell its own PC's copies of the game apart.
+static func pc_tag() -> String:
+	return ("halos-and-horns:pc:" + OS.get_unique_id()).sha256_text().substr(0, 16)
+
+
 static func _read_lock(path: String) -> Dictionary:
 	var lp := path + ".lock"
 	if not is_shared(path) or not FileAccess.file_exists(lp):
@@ -202,6 +207,12 @@ static func lock_holder(path: String) -> String:
 		return ""
 	if absf(Time.get_unix_time_from_system() - float(d.get("time", 0.0))) > LOCK_FRESH:
 		return ""
+	# Another copy of the game on THIS PC (one left running hidden after its window closed kept the lock fresh,
+	# Dec 5): a newer copy takes over, and one that has ended counts for nothing.
+	if str(d.get("pc", "")) == pc_tag():
+		var ids := str(d.get("id", "")).split("-")
+		if ids.size() < 2 or not OS.is_process_running(int(ids[0])) or int(ids[1]) <= int(lock_id().split("-")[1]):
+			return ""
 	var who := _text(d.get("who", ""), "", 16)
 	return who if who != "" else "Someone"
 
@@ -214,7 +225,7 @@ static func take_lock(path: String, who: String) -> bool:
 		return false
 	var f := FileAccess.open(path + ".lock", FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"who": who.substr(0, 16), "id": lock_id(), "time": int(Time.get_unix_time_from_system())}))
+		f.store_string(JSON.stringify({"who": who.substr(0, 16), "id": lock_id(), "pc": pc_tag(), "time": int(Time.get_unix_time_from_system())}))
 	return true
 
 

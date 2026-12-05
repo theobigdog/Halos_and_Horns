@@ -2523,6 +2523,8 @@ var _settings_loaded := false
 
 # Whatever closes the game (Quit, the window's X, the updater restarting it), what you chose is kept.
 func _exit_tree() -> void:
+	if editor != null:
+		editor.let_go()   # (Quit, or the updater restarting: no close request, but the map's lock goes too)
 	if _settings_loaded:
 		_save_settings()
 	Characters.release()
