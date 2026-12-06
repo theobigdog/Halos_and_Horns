@@ -10,6 +10,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const M = preload("res://scripts/refined_masonry.gd")
+const Rubble = preload("res://scripts/refined_rubble.gd")
 
 static var live := true
 
@@ -44,6 +45,7 @@ const BUILDERS := {
 	"dungeon/pillar": "_piece", "dungeon/pillar_decorated": "_piece", "dungeon/column": "_piece",
 	"dungeon/barrier": "_piece", "dungeon/barrier_half": "_piece", "dungeon/barrier_column": "_piece", "dungeon/barrier_colum_half": "_piece", "dungeon/barrier_corner": "_piece",
 	"dungeon/rubble_half": "_piece", "dungeon/rubble_large": "_piece",
+	"dungeon/rubble_wood": "_piece", "dungeon/rubble_stone": "_piece", "dungeon/rubble_plaster": "_piece",
 }
 
 const SHADER := """
@@ -53,11 +55,33 @@ uniform int mode = 0;     // 0 flagstones, 1 earth, 2 boards (along x), 3 leaves
 varying vec3 lp;
 varying vec3 ln;
 varying float org;
+uniform sampler2D stone_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;   // (a stone grain, grey: tileable spectral noise, no lattice; assets/textures/castle/stone.png)
+uniform float has_tex = 0.0;
 """ + M.G.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float sn(vec2 p) { return vn(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p) * 0.65 + vn(p * 2.3 + 11.0) * 0.35; }   // (turned, two sizes: no square blotches)
+// round spots on a jittered grid (pits, grit): value noise cut at a threshold makes blocky crosses that read as camouflage
+float dots(vec2 p, float share, float r0, float r1) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float o = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = i + vec2(float(x), float(y));
+			float h = h21(c + 17.0);
+			if (h < share) {
+				vec2 at = vec2(h21(c + 3.1), h21(c + 8.7)) + vec2(float(x), float(y));
+				float r = mix(r0, r1, h21(c + 5.3));
+				vec2 dd = (f - at) * vec2(1.0, 0.8 + 0.4 * h);
+				o = max(o, smoothstep(r, r * 0.45, length(dd)));
+			}
+		}
+	}
+	return o;
 }
 void vertex() {
 	lp = VERTEX;
@@ -70,8 +94,10 @@ void fragment() {
 	bool up = an.y > 0.6;
 	vec2 q = up ? lp.xz : (an.x > an.z ? lp.zy : lp.xy);
 	float n = vn(q * 1.9 + org) * 0.6 + vn(q * 6.3 + org) * 0.4;
-	float fine = vn(q * 44.0);
 	float px = max(fwidth(q.x), fwidth(q.y));
+	float fine = mix(0.5, vn(q * 44.0), 1.0 - smoothstep(0.004, 0.012, px));   // (fades before it is pixel-sized: refined_masonry.gd)
+	float tiny = 1.0 - smoothstep(0.007, 0.018, px);
+	float fk = 1.0 - smoothstep(0.0015, 0.005, px);   // (sub-pixel relief sparkles in a low sun: refined_masonry.gd)
 	float height = 0.0;
 	float rough = 0.92;
 	if (mode == 0) {
@@ -91,37 +117,43 @@ void fragment() {
 			else if (s < 0.72) { d = min(d, min(abs(f.x - 0.56), abs(f.y - 0.5))); id = fract(id + step(0.56, f.x) * 0.41 + step(0.5, f.y) * 0.29); }
 			d *= 0.75;
 			float chip = (fine - 0.5) * 0.008 + (vn(q * 9.0 + org) - 0.5) * 0.02;
-			face = smoothstep(0.006, 0.02 + px, d + chip);
+			face = mix(smoothstep(0.006, 0.02 + px, d + chip), 0.9, smoothstep(0.01, 0.04, px));
 			height += face * 0.012 + smoothstep(0.01, 0.12, d) * 0.006;
 		}
-		vec3 stone = col * (0.76 + 0.4 * id) * (0.84 + 0.26 * n) * (0.92 + 0.14 * fine);
-		stone = mix(stone, stone * vec3(0.88, 0.95, 1.03), step(0.66, fract(id * 7.3)) * 0.7);
-		stone = mix(stone, stone * vec3(1.08, 0.98, 0.84), step(0.7, fract(id * 13.7)) * 0.6);
-		float pit = smoothstep(0.7, 0.85, vn(q * 23.0));
-		stone *= 1.0 - 0.18 * pit;
+		// (Ted, Dec 6: "too cartoony": flags of one stone, a little warmer or cooler each, mottled, never a new colour)
+		vec3 stone = col * (0.86 + 0.24 * id) * (0.82 + 0.28 * n) * (0.92 + 0.14 * fine);
+		stone *= mix(vec3(1.0), vec3(0.95, 0.98, 1.03), smoothstep(0.55, 1.0, fract(id * 7.3)) * 0.7);
+		stone *= mix(vec3(1.0), vec3(1.05, 1.0, 0.92), smoothstep(0.6, 1.0, fract(id * 13.7)) * 0.8);
+		float mot = vn(q * 11.0 + id * 9.0) * 0.55 + vn(q * 23.0 + 4.0) * 0.45;
+		stone *= 0.88 + 0.24 * mix(0.5, mot, 1.0 - smoothstep(0.004, 0.015, px));
+		float tx = has_tex > 0.5 ? texture(stone_tex, q / 0.9 + vec2(id * 13.1, id * 5.7 + org)).r : 0.5;   // (refined_masonry.gd)
+		stone *= 0.8 + 0.4 * tx;
+		height += (tx - 0.5) * 0.002 * face * (1.0 - smoothstep(0.004, 0.02, px));
+		float pit = dots(q * 31.0, 0.06 + 0.3 * fract(id * 5.3), 0.12, 0.3) * (1.0 - smoothstep(0.004, 0.012, px));   // (at 23 a metre they read as camouflage blots)
+		stone *= 1.0 - 0.14 * pit;
 		// (straight-edged, as on the walls: flags snapped across, and scrapes where things were dragged)
 		float crk = 0.0;
 		if (px < 0.03) {
 			crk = step(0.8, fract(id * 23.7 + org * 0.13)) * st_crack(q + id * 9.0 + org, 2.6, 0.38, 0.007 + px * 0.5) * face;
 			vec2 ga = st_gash(q + org * 1.3) * face * (1.0 - smoothstep(0.006, 0.02, px));
-			stone *= 1.0 + 0.24 * ga.x * ga.y;
-			height -= ga.x * 0.003;
+			stone *= 1.0 + 0.08 * ga.x * ga.y;
+			height -= ga.x * 0.0015;
 		}
-		stone *= 1.0 - 0.55 * crk;
-		col = mix(col * 0.4 * (0.7 + 0.5 * fine), stone, face);
-		float moss = smoothstep(0.52, 0.7, vn(q * 2.3 + org + 5.0) + 0.14 * fine) * (0.25 + 0.75 * (1.0 - face));
+		stone *= 1.0 - 0.42 * crk;
+		col = mix(mix(col, vec3(0.56, 0.52, 0.45), 0.5) * 0.48 * (0.75 + 0.5 * fine), stone, face);   // (lime mortar, sunk)
+		float moss = smoothstep(0.52, 0.68, sn(q * 2.3 + org + 5.0) + 0.14 * sn(q * 17.0 + 3.0)) * (0.25 + 0.75 * (1.0 - face));
 		col = mix(col, mix(vec3(0.16, 0.2, 0.09), vec3(0.27, 0.3, 0.13), fine), moss * 0.55);
 		float wear = smoothstep(0.55, 0.8, vn(q * 1.1 + org * 2.3));      // trodden smooth
 		rough -= wear * 0.16 * face;
-		height += fine * 0.0025 - pit * 0.003 - crk * 0.006;
+		height += (fine * 0.0025 - pit * 0.003) * fk - crk * 0.006;
 	} else if (mode == 1) {
-		float peb = smoothstep(0.76, 0.84, vn(q * 21.0 + org));
-		float peb2 = smoothstep(0.74, 0.8, vn(q * 53.0 + org));
+		float peb = dots(q * 14.0 + org, 0.45, 0.18, 0.42) * tiny;
+		float peb2 = dots(q * 41.0 + org, 0.5, 0.15, 0.38) * (1.0 - smoothstep(0.003, 0.008, px));
 		col *= 0.66 + 0.45 * n + 0.22 * (fine - 0.5);
-		col = mix(col, vec3(0.43, 0.39, 0.34) * (0.6 + 0.6 * h21(floor(q * 21.0) + org)), max(peb * 0.6, peb2 * 0.4));
+		col = mix(col, vec3(0.43, 0.39, 0.34) * (0.6 + 0.6 * h21(floor(q * 14.0) + org)), max(peb * 0.6, peb2 * 0.4));
 		col = mix(col, col * 0.62, smoothstep(0.56, 0.75, vn(q * 2.7 + org + 8.0)) * 0.7);   // damp
 		col = mix(col, vec3(0.2, 0.23, 0.1), smoothstep(0.55, 0.9, vn(q * 2.1 + org + 21.0) + 0.1 * fine) * 0.4);
-		height = n * 0.012 + peb * 0.012 + peb2 * 0.004 + fine * 0.004;
+		height = n * 0.012 + peb * 0.012 + (peb2 * 0.004 + fine * 0.004) * fk;
 	} else if (mode == 2) {
 		float bw = 0.1875;
 		float row = floor(q.y / bw + 40.0);
@@ -131,24 +163,26 @@ void fragment() {
 		float fx = fract(sx / 1.5 + 20.0) * 1.5;
 		float id = h21(vec2(row, seg) + org);
 		vec2 g = vec2(q.x * 1.2 + id * 17.0, q.y * 1.0 + id * 5.0);
-		float grain = vn(vec2(g.x * 1.6, g.y * 55.0)) * 0.6 + vn(vec2(g.x * 5.0, g.y * 150.0)) * 0.4;
+		float grain = mix(0.5, vn(vec2(g.x * 1.6, g.y * 55.0)), 1.0 - smoothstep(0.006, 0.016, px)) * 0.6 + mix(0.5, vn(vec2(g.x * 5.0, g.y * 150.0)), 1.0 - smoothstep(0.002, 0.006, px)) * 0.4;
 		float knot = smoothstep(0.16, 0.02, length(vec2(fract(g.x * 0.8) - 0.5, (fy - 0.5) * 0.28) * vec2(1.0, 2.2))) * step(0.72, h21(vec2(floor(g.x * 0.8), row)));
 		float d = min(min(fy, 1.0 - fy) * bw, min(fx, 1.5 - fx));
-		float gap = smoothstep(0.002, 0.007 + px, d);
+		float gap = mix(smoothstep(0.002, 0.007 + px, d), 0.95, smoothstep(0.008, 0.03, px));
 		col *= (0.72 + 0.42 * id) * (0.7 + 0.5 * grain) * (1.0 - 0.45 * knot) * (0.9 + 0.2 * n);
 		float nail = smoothstep(0.007, 0.004, length(vec2(min(fx, 1.5 - fx) - 0.04, (min(fy, 1.0 - fy) - 0.22) * bw)));
 		col = mix(col, vec3(0.1, 0.095, 0.09), nail);
 		col *= mix(0.22, 1.0, gap);
 		col *= 1.0 - 0.3 * smoothstep(0.6, 0.8, vn(q * 1.7 + org + 4.0));
-		height = gap * 0.008 + grain * 0.002 + smoothstep(0.004, 0.03, d) * 0.002;
+		height = gap * 0.008 + grain * 0.002 * fk + smoothstep(0.004, 0.03, d) * 0.002;
 		rough = 0.78;
 	} else {
 		col *= 0.75 + 0.4 * vn(q * 16.0);
 		rough = 0.75;
 	}
+	float dust = (mode == 0 && COLOR.a < 0.9) ? 1.0 : 0.0;   // (a broken flag's pieces down in its hole)
+	col = mix(col, vec3(0.42, 0.37, 0.3) * (0.8 + 0.4 * n), dust * 0.3 * (0.5 + fine));
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = rough;
-	SPECULAR = 0.28;
+	ROUGHNESS = mix(rough, 1.0, dust);
+	SPECULAR = 0.28 - 0.2 * dust;
 	if (height != 0.0) {
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
@@ -156,7 +190,8 @@ void fragment() {
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.02, 0.06, px)));
+		grad *= min(1.0, abs(det) * 0.55 / max(length(grad), 1e-12));
+		NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.008, 0.035, px)));
 	}
 }
 """
@@ -174,10 +209,15 @@ static func _mat(m: String) -> Material:
 			var sm := ShaderMaterial.new()
 			sm.shader = _mats["shader"]
 			sm.set_shader_parameter("mode", ["flag", "earth", "planks", "leaf"].find(m))
+			if ResourceLoader.exists(M.STONE_TEX):
+				sm.set_shader_parameter("stone_tex", load(M.STONE_TEX))
+				sm.set_shader_parameter("has_tex", 1.0)
 			_mats[m] = sm
 		return _mats[m]
 	if m in ["stone", "unseen"]:
 		return M._mat("stone")
+	if m == "lumber":
+		return RM.lumber_mat()
 	return RM.dungeon()._mat(m)
 
 
@@ -270,10 +310,50 @@ static func _prism(st: SurfaceTool, pts: PackedVector2Array, y0: float, y1: floa
 		var inn := Vector3((b - a).y, 0, -(b - a).x)
 		if inn.dot(_v(h - (a + b) * 0.5, 0.0)) < 0.0:
 			inn = -inn
-		_q(st, _v(a, hole_y), _v(b, hole_y), _v(b, y1), _v(a, y1), col.darkened(0.12), inn)
+		_q(st, _v(a, hole_y), _v(b, hole_y), _v(b, y1), _v(a, y1), _c(Color(col.r, col.g, col.b).lerp(Color(0.3, 0.24, 0.17), 0.55).darkened(0.4), col.a), inn)   # (the broken edge: raw, dirty, in shadow)
 		if hst != null:
 			P.grp(hst)
 			CP._tri(hst, _v(a, hole_y), _v(b, hole_y), _v(h, hole_y), hcol, Vector3.UP)
+
+
+# What is left of a broken flag (Ted, Dec 6: "the bricks in the hole don't match the intact bricks"; they were little
+# blocks of another stone). The hole is cut into wedges from a point off its middle, as a flag cracks under a blow;
+# each wedge is a slab of the same flag material (so its face carries on the pattern round it), pulled in from the
+# break, sunk and tipped down toward the middle. A: one wedge gone; B: two of five left out.
+static func _shards(flag: SurfaceTool, hole: PackedVector2Array, a_kind: bool, rng: RandomNumberGenerator) -> void:
+	var c0 := Vector2(0.06, -0.04) if a_kind else Vector2(-0.07, 0.05)
+	var cuts: Array = [0, 2, 4, 6, 8, 10] if a_kind else [0, 2, 5, 7, 9]
+	var gone: Array = [3] if a_kind else [1, 3]
+	for w in cuts.size():
+		if w in gone:
+			continue
+		var i0: int = cuts[w]
+		var i1: int = cuts[(w + 1) % cuts.size()]
+		if i1 <= i0:
+			i1 += hole.size()
+		var poly := PackedVector2Array([c0])
+		for i in range(i0, i1 + 1):
+			poly.append(hole[i % hole.size()])
+		var mid := Vector2.ZERO
+		for p in poly:
+			mid += p / poly.size()
+		for i in poly.size():   # (a gap along every break, and the pieces a little apart)
+			poly[i] = mid + (poly[i] - mid) * (0.84 - 0.03 / maxf((poly[i] - mid).length(), 0.05))
+		var outer := (hole[i0 % hole.size()] + hole[i1 % hole.size()]) * 0.5
+		var axis := (hole[i1 % hole.size()] - hole[i0 % hole.size()]).normalized()
+		var side := Vector2(-axis.y, axis.x)
+		var reach := 0.05
+		for p in poly:
+			reach = maxf(reach, absf((p - outer).dot(side)))
+		# the outer edge hangs just under the rim, the inner end is down on the earth floor (6 mm, the hole's floor); only
+		# the top 4 cm of a flag broke away, so they tip well down
+		var drop := rng.randf_range(0.012, 0.03)
+		var tip := asin(clampf((TOP - drop - 0.04 - 0.008) / reach, 0.0, 0.5)) * rng.randf_range(0.85, 1.0)
+		var piv := Vector3(outer.x, TOP, outer.y)
+		var bas := Basis(Vector3(axis.x, 0, axis.y), tip if (mid - outer).dot(side) > 0.0 else -tip)
+		var xf := Transform3D(bas, piv - bas * piv + Vector3(0, -drop, 0))
+		var col := _c(FLAG.lerp(EARTH, 0.3).darkened(rng.randf_range(0.18, 0.3)), 0.8)   # (alpha 0.8: dusty, matt; with the flags' sheen, tipped toward you they read as glass)
+		P.into(flag, xf, func(t: SurfaceTool): _prism(t, poly, TOP - 0.04, TOP, col, PackedVector2Array(), 0.0, null, Color.WHITE, false))
 
 
 static func _v(p: Vector2, y: float) -> Vector3:
@@ -376,8 +456,11 @@ static func _grate(k: Dictionary, size: Vector2, hole: PackedVector2Array, top: 
 static func _steps(k: Dictionary, x0: float, x1: float, xf := Transform3D.IDENTITY) -> void:
 	P.into(_s(k, "stone"), xf, func(st: SurfaceTool):
 		var rise := 0.375
+		# (Ted, Dec 6: "Stairs wall right" flickered. The bottom riser, the back and the underside lay in the planes of the
+		# parapets' and walls' own ends and undersides; they stand 6 mm inside them now)
+		const IN := 0.006
 		for i in 8:
-			var z1 := 1.5 - rise * i
+			var z1 := 1.5 - rise * i - (IN if i == 0 else 0.0)
 			var y := rise * (i + 1)
 			var n := maxi(2, int(round((x1 - x0) / 1.1)))
 			for j in n:
@@ -392,8 +475,8 @@ static func _steps(k: Dictionary, x0: float, x1: float, xf := Transform3D.IDENTI
 				_q(st, Vector3(a + e, y, z1 - 0.02), Vector3(b - e, y, z1 - 0.02), Vector3(b - e, y - 0.02, z1), Vector3(a + e, y - 0.02, z1), col.lightened(0.1), Vector3(0, 1, 1))
 				_q(st, Vector3(a + e, y - rise, z1), Vector3(b - e, y - rise, z1), Vector3(b - e, y - 0.02, z1), Vector3(a + e, y - 0.02, z1), col.darkened(0.12), Vector3.BACK)
 		# the underside (Ted, Dec 2: a flight built up in the air showed the sky through it), the back, the ends
-		_q(st, Vector3(x0, 0, -1.5), Vector3(x1, 0, -1.5), Vector3(x1, 0, 1.5), Vector3(x0, 0, 1.5), _c(M.STONE.darkened(0.2), ROWS), Vector3.DOWN)
-		_q(st, Vector3(x0, 0, -1.5), Vector3(x1, 0, -1.5), Vector3(x1, 3, -1.5), Vector3(x0, 3, -1.5), _c(M.STONE, ROWS), Vector3.FORWARD)
+		_q(st, Vector3(x0, IN, -1.5 + IN), Vector3(x1, IN, -1.5 + IN), Vector3(x1, IN, 1.5 - IN), Vector3(x0, IN, 1.5 - IN), _c(M.STONE.darkened(0.2), ROWS), Vector3.DOWN)
+		_q(st, Vector3(x0, IN, -1.5 + IN), Vector3(x1, IN, -1.5 + IN), Vector3(x1, 3, -1.5 + IN), Vector3(x0, 3, -1.5 + IN), _c(M.STONE, ROWS), Vector3.FORWARD)
 		for i in 8:
 			for sx: float in [-1.0, 1.0]:
 				var x := x0 if sx < 0.0 else x1
@@ -527,68 +610,6 @@ static func _ring(x0: float, x1: float, z0: float, z1: float, proud: float) -> A
 	return [Vector2(a, c), Vector2(b, c), Vector2(b, d), Vector2(a, d)]
 
 
-# Fallen stone filling a passage: [x, height] of the heap's ridge, `deep` to each side of it. A core of big blocks,
-# smaller ones over them and spilled round the foot.
-static func _rubble(k: Dictionary, ridge: Array, deep: float, flat_left: bool, seed: int, size: Vector3) -> void:
-	var out := _s(k, "stone")
-	var st := P.begin()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var x0 := float(ridge[0][0])
-	var x1 := float(ridge[ridge.size() - 1][0])
-	var tall := func(x: float) -> float:
-		for i in ridge.size() - 1:
-			if x <= float(ridge[i + 1][0]):
-				return lerpf(ridge[i][1], ridge[i + 1][1], clampf((x - float(ridge[i][0])) / (float(ridge[i + 1][0]) - float(ridge[i][0])), 0.0, 1.0))
-		return float(ridge[ridge.size() - 1][1])
-	# the core: solid, so nothing gets through
-	var n := int(ceil((x1 - x0) / 0.5))
-	for i in n:
-		var x := lerpf(x0 + 0.4, x1 - 0.5, (i + 0.5) / n)
-		var h: float = tall.call(x)
-		_rock(st, Vector3(x, h * 0.37, 0.0), Vector3(0.36, h * 0.37, deep * 0.5), M.DARK.lightened(0.12), rng, rng.randf_range(-0.1, 0.1))
-	# ...and the stones heaped over it, in rows from the ground up, smaller toward the foot
-	var along := int((x1 - x0) / 0.36)
-	for i in along:
-		for j in 9:
-			var x := lerpf(x0 + 0.2, x1 - 0.2, (i + rng.randf()) / along)
-			var t := (j + rng.randf_range(0.1, 0.9)) / 9.0 * 2.0 - 1.0
-			var h: float = tall.call(x)
-			var r := rng.randf_range(0.2, 0.36) * (1.1 - 0.4 * absf(t)) * clampf(h * 0.6, 0.45, 1.0)
-			var z := signf(t) * pow(absf(t), 0.8) * (deep - r * 1.3)
-			var y := h * (1.0 - pow(absf(t), 1.25)) * 0.97 - r * 0.8
-			_rock(st, Vector3(clampf(x, x0 + r * 1.25, x1 - r * 1.25), y, z), Vector3(r * rng.randf_range(0.85, 1.25), r * rng.randf_range(0.65, 0.95), r * rng.randf_range(0.8, 1.15)), ROCK.darkened(0.12) if rng.randf() < 0.22 else M.STONE.darkened(0.3 * rng.randf()), rng)
-	if flat_left:   # (this side goes against the other half: a stepped face of stones, cut flush)
-		var y := 0.0
-		for j in 6:
-			var t := 0.3 + 0.1 * (j % 2)
-			var top := float(ridge[0][1]) * 0.88 * (j + 1) / 6.0
-			_bx(st, Vector3(x0 + 0.35, (y + top) * 0.5, 0.0), Vector3(0.7, top - y, deep * lerpf(1.75, 0.8, (j + t) / 6.0)), _c(M.STONE.darkened(0.1 + t * 0.4), SLAB))
-			y = top
-	# broken cut stones and a snapped timber among it
-	for i in int((x1 - x0) * 1.6):
-		var x := rng.randf_range(x0 + 0.5, x1 - 0.5)
-		var sg := 1.0 if i % 2 == 0 else -1.0
-		var h: float = tall.call(x)
-		_bx(st, Vector3(x, h * rng.randf_range(0.15, 0.5), sg * deep * rng.randf_range(0.45, 0.62)), Vector3(0.36, 0.2, 0.26), _c(M.STONE.darkened(rng.randf() * 0.2), SLAB), Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6))))
-	# the heap made to fill the old one's box exactly (maps stand things against it)
-	var arr := st.commit_to_arrays()
-	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var lo := Vector3.INF
-	var hi := -Vector3.INF
-	for p in pts:
-		lo = lo.min(p)
-		hi = hi.max(p)
-	var fit := size / (hi - lo)
-	for i in pts.size():
-		pts[i] = (pts[i] - lo) * fit + Vector3(x0, 0, -size.z * 0.5)
-	P.into(out, Transform3D.IDENTITY, func(t: SurfaceTool):
-		for i in range(0, pts.size() - 2, 3):
-			P.grp(t)
-			for j in 3:
-				t.set_color(arr[Mesh.ARRAY_COLOR][i + j])
-				t.add_vertex(pts[i + j]))
-
 
 static func _wood_stairs(k: Dictionary) -> void:
 	var st := _s(k, "wood")
@@ -662,17 +683,13 @@ static func _build(k: Dictionary, id: String) -> void:
 				var a := TAU * i / 11.0
 				var r := 0.42 * (1.0 + 0.16 * sin(a * 3.0 + (0.5 if id.ends_with("A") else 2.2)) + 0.09 * sin(a * 5.0))
 				hole.append(Vector2(cos(a), sin(a)) * r)
-			_prism(flag, _rect(1.5, 1.5), 0.0, TOP, fc, hole, 0.09, _s(k, "earth"), EARTH)
-			var shards := 6 if id.ends_with("A") else 3
-			for i in shards:   # what is left of the flag, shifted and tipped
-				var a := TAU * i / shards + 0.4
-				var c := Vector3(cos(a) * 0.2, 0.096, sin(a) * 0.2)
-				_bx(st, c, Vector3(0.17, 0.024, 0.13), _c(FLAG.darkened(0.06 * (i % 3)), SLAB), Basis(Vector3.UP, i * 1.9) * Basis(Vector3.RIGHT, 0.06 * sin(i * 2.0)))
+			_prism(flag, _rect(1.5, 1.5), 0.0, TOP, fc, hole, 0.006, _s(k, "earth"), EARTH)
+			_shards(flag, hole, id.ends_with("A"), rng)
 			if "weeds" in id:
-				_weed(k, Vector3(-0.28, 0.09, -0.3), 0.2, 3)
-				_weed(k, Vector3(0.22, 0.09, 0.33), 0.16, 4)
+				_weed(k, Vector3(-0.28, 0.006, -0.3), 0.2, 3)
+				_weed(k, Vector3(0.22, 0.006, 0.33), 0.16, 4)
 				if id.ends_with("A"):
-					_weed(k, Vector3(0.36, 0.1, -0.24), 0.12, 5)
+					_weed(k, Vector3(0.36, 0.006, -0.24), 0.12, 5)
 				else:
 					_weed(k, Vector3(0.5, 0.1, 0.02), 0.15, 6)
 		"floor_tile_big_grate", "floor_tile_big_grate_open":
@@ -771,7 +788,14 @@ static func _build(k: Dictionary, id: String) -> void:
 			_barrier(st, -1.5, 0.0, [-1.25, -0.75])
 			_barrier(st, -1.5, 0.0, [-1.25, -0.75], Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO))
 			_column(st, 0.2962)
+		# (Dec 6: grown piece by piece out of the walls' own stones, nothing through anything: refined_rubble.gd)
 		"rubble_half":
-			_rubble(k, [[0.0, 2.5], [1.2, 2.5], [2.1, 1.9], [3.0, 0.5]], 1.12, true, 41, Vector3(3.0, 2.625, 2.25))
+			Rubble.build(k, "blocks", Vector3(3.0, 2.625, 2.25), [[0.0, 2.66], [1.2, 2.62], [2.1, 2.0], [3.0, 0.35]], 41, true)
 		"rubble_large":
-			_rubble(k, [[-3.0, 0.4], [-2.1, 2.2], [-0.9, 2.5], [0.6, 2.5], [1.7, 2.0], [2.5, 1.3], [3.0, 0.5]], 1.18, false, 77, Vector3(6.097, 2.622, 2.387))
+			Rubble.build(k, "blocks", Vector3(6.097, 2.622, 2.387), [[-3.05, 0.3], [-2.1, 2.3], [-0.9, 2.64], [0.6, 2.64], [1.7, 2.1], [2.5, 1.3], [3.05, 0.35]], 77)
+		"rubble_wood":
+			Rubble.build(k, "wood", Vector3(3.2, 1.3, 2.4), [[-1.6, 0.15], [-0.7, 1.0], [0.3, 1.15], [1.0, 0.8], [1.6, 0.15]], 23)
+		"rubble_stone":
+			Rubble.build(k, "rocks", Vector3(3.0, 1.6, 2.6), [[-1.5, 0.2], [-0.6, 1.4], [0.3, 1.5], [1.5, 0.25]], 57)
+		"rubble_plaster":
+			Rubble.build(k, "plaster", Vector3(2.6, 1.0, 2.2), [[-1.3, 0.12], [-0.4, 0.85], [0.5, 0.9], [1.3, 0.12]], 91)

@@ -3,14 +3,16 @@
 #   - conifers (the graveyard's golden, rust and green pines; the medieval pine and its clusters): a barked trunk
 #     and tiers of drooping boughs, each bough a tapering, sagging plane with needle cards over it;
 #   - broadleaf trees (the medieval round tree and its clusters): a forked trunk and a crown of leafy clumps;
-#   - dead trees: gnarled, forking bare branches with lichen; the decorated one has a lantern and skulls hung on it;
-#   - stumps: a cut top showing the growth rings, bark round the side, chips about (singles and clearings).
+#   - dead trees: gnarled, forking bare limbs of silvered wood; the decorated one has a lantern and skulls hung on it;
+#   - stumps: a sawn top showing the growth rings, bark round the side, roots, chips about (singles and clearings).
+#   (trunks, ends, roots and bark: refined_timber.gd)
 # Everything is seeded per model, so every copy (and every screen) grows the same tree. Leaf counts are kept
 # moderate: these are placed in forests.
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
+const Timber = preload("res://scripts/refined_timber.gd")
 
 const BUILDERS := {
 	"halloween/tree_dead_large": "_dead", "halloween/tree_dead_large_decorated": "_dead", "halloween/tree_dead_medium": "_dead",
@@ -214,52 +216,70 @@ static func _grove(root: Node3D, id: String) -> void:
 
 
 # ---------------------------------------------------------------- dead trees and stumps
+# (Ted, Dec 6: "rings garbage, roots sad, flat texture; dead trees look geometric". All of it is refined_timber.gd's
+# now: a photographed bark, real end grain on every cut, buttressed feet and surface roots, and dead limbs that curve
+# and taper to a point instead of six-sided sticks with boxes of lichen on them.)
 
+const DEAD_WOOD := Color(0.5, 0.47, 0.42, 0.5)
+const LIVE_BARK := Color(0.42, 0.33, 0.25, 1.0)
+const END_GRAIN := Color(0.8, 0.64, 0.44)
+
+# A list of names for Creative's Look menu that suits trees (the looks themselves are the grime overlay's):
+# editor.gd _fill_looks shows Models.LOOK_NAMES for every model; for these ids it could show this instead.
+const LOOK_NAMES := ["Natural", "Fresh", "Mossy", "Burnt", "Dry", "Shadowy", "Frosted", "Bloodstained"]
+
+
+# A dead limb from `base` along `dir`: a curve that wanders and droops a little, tapering to a point, forking.
 static func _branch(st: SurfaceTool, rng: RandomNumberGenerator, base: Vector3, dir: Vector3, len: float, r: float, depth: int, tips: Array) -> void:
 	var pts := [base]
 	var radii := [r]
 	var p := base
 	var d := dir
-	for k in 4:
-		d = (d + Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(-0.1, 0.25), rng.randf_range(-0.35, 0.35))).normalized()
-		p += d * len / 4.0
+	var bend := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.3, 0.6), rng.randf_range(-1, 1)).normalized()
+	for k in 6:
+		d = (d + bend * 0.14 + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.05, 0.1), rng.randf_range(-0.12, 0.12))).normalized()
+		p += d * len / 6.0
 		pts.append(p)
-		radii.append(r * (1.0 - 0.2 * (k + 1)))
-	_bark(st, pts, radii, Color(0.3, 0.27, 0.24), 6)
+		radii.append(maxf(r * (1.0 - 0.15 * (k + 1)), r * 0.08 if depth > 0 else 0.004))
+	Timber.trunk(st, pts, radii, DEAD_WOOD, rng.randf() * 50.0, 7 if r > 0.04 else 5, 0.0, 1, 0.1)
 	tips.append(p)
 	if depth > 0:
 		for s: float in [-1.0, 1.0]:
 			var side := d.cross(Vector3.UP).normalized() * s
-			var at: Vector3 = pts[rng.randi_range(2, 3)]
-			_branch(st, rng, at, (d + side * 0.8 + Vector3.UP * 0.2).normalized(), len * 0.6, r * 0.5, depth - 1, tips)
+			var at_i := rng.randi_range(2, 4)
+			var at: Vector3 = pts[at_i]
+			_branch(st, rng, at - d * 0.02, (d + side * rng.randf_range(0.5, 1.0) + Vector3.UP * rng.randf_range(0.0, 0.35)).normalized(), len * rng.randf_range(0.5, 0.68), float(radii[at_i]) * 0.72, depth - 1, tips)
 
 
 static func _dead(root: Node3D, id: String) -> void:
 	var s := _size(id)
 	var parts := RM._cached("t_" + id, func() -> Array:
 		var st := CP._begin()
-		var lichen := CP._begin()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(id)
 		var h := s.y * 0.92
 		var r := 0.12 if "large" in id else (0.09 if "medium" in id else 0.07)
 		var tips := []
-		# the trunk leans and twists, then splits
+		# the trunk leans and twists as it climbs, then splits
 		var lean := Vector3(rng.randf_range(-0.15, 0.15), 1.0, rng.randf_range(-0.1, 0.1)).normalized()
 		var top := lean * h * 0.55
-		_bark(st, [Vector3.ZERO, lean * h * 0.2 + Vector3(0.05, 0, 0), top], [r * 1.5, r * 1.1, r * 0.85], Color(0.3, 0.27, 0.24), 8)
-		for k in 3:   # roots
-			var a := TAU * k / 3.0 + rng.randf()
-			_bark(st, [Vector3(0, r, 0), Vector3(cos(a), 0, sin(a)) * r * 3.5 + Vector3(0, -0.03, 0)], [r * 0.7, r * 0.2], Color(0.27, 0.24, 0.21), 5)
-		_branch(st, rng, top, (lean + Vector3(0.5, 0.3, 0)).normalized(), h * 0.5, r * 0.75, 2, tips)
-		_branch(st, rng, top, (lean + Vector3(-0.6, 0.4, 0.1)).normalized(), h * 0.45, r * 0.65, 1 if "small" in id else 2, tips)
-		# lichen and fungus on the trunk
-		for k in 8:
-			var y := h * 0.05 + h * 0.4 * CP._h(k * 3.1)
-			var a := TAU * CP._h(k * 7.7)
-			CP._box(lichen, lean * y + Vector3(cos(a), 0, sin(a)) * r * 1.1, Vector3(0.06, 0.03, 0.06), Color(0.55, 0.6, 0.45) if k % 3 else Color(0.7, 0.55, 0.3), Basis(Vector3.UP, a))
+		var pts := []
+		var radii := []
+		for k in 7:
+			var f := k / 6.0
+			pts.append(lean * h * 0.55 * f + Vector3(0.05 * sin(f * 3.0), 0, 0.03 * sin(f * 5.0 + 1.0)))
+			radii.append(r * lerpf(1.45, 0.82, f))
+		Timber.trunk(st, pts, radii, DEAD_WOOD, 3.0, 10, 0.6, 4, 0.1)
+		Timber.roots(st, Vector3.ZERO, r * 1.3, 5.0, 5, DEAD_WOOD, 1.8)
+		top = pts[6]
+		_branch(st, rng, top - lean * 0.05, (lean + Vector3(0.5, 0.3, 0)).normalized(), h * 0.5, r * 0.78, 2 if "small" in id else 3, tips)
+		_branch(st, rng, top - lean * 0.05, (lean + Vector3(-0.6, 0.4, 0.1)).normalized(), h * 0.45, r * 0.68, 1 if "small" in id else 2, tips)
+		# a snapped-off limb low on the trunk, its broken end showing the grain
+		var stub_at: Vector3 = pts[2]
+		var sd := Vector3(0.3, 0.55, 0.8).normalized()
+		var rim := Timber.trunk(st, [stub_at, stub_at + sd * r * 2.2], [r * 0.45, r * 0.38], DEAD_WOOD, 9.0, 7, 0.0, 1, 0.1)
+		Timber.cap(st, stub_at + sd * r * 2.2, sd, rim, END_GRAIN.darkened(0.25), 4.0)
 		var deco := CP._begin()
-		var glass := CP._begin()
 		var dark := CP._begin()
 		if id.ends_with("decorated"):
 			var G = load("res://scripts/refined_graveyard.gd")
@@ -271,70 +291,87 @@ static func _dead(root: Node3D, id: String) -> void:
 				CP._tube(deco, [t2, t2 + Vector3(0, -0.35, 0)], [0.008, 0.008], Color(0.5, 0.42, 0.3), 4)
 				G._skull(deco, dark, t2 + Vector3(0, -0.47, 0), 0.11, Color(0.9, 0.85, 0.72))
 		var tip: Vector3 = (tips[0] if not tips.is_empty() else top) + Vector3(0, -0.3, 0)
-		return [CP._end(st, true), CP._end(lichen, false), CP._end(deco, false), CP._end(glass, false), CP._end(dark, false), tip])
+		return [st.commit(), CP._end(deco, false), CP._end(dark, false), tip])
 	var holder := Node3D.new()
 	root.add_child(holder)
-	RM._put(holder, parts[0], CP._vmat("wood", 0.95))
-	RM._put(holder, parts[1], CP._vmat("plant", 0.9), false)
+	RM._put(holder, parts[0], Timber.material())
 	if id.ends_with("decorated"):
-		RM._put(holder, parts[2], RM._paint(Color.WHITE, 0.6, 0.4), false)
-		RM._put(holder, parts[4], CP._vmat("plaster", 0.8), false)
+		RM._put(holder, parts[1], RM._paint(Color.WHITE, 0.6, 0.4), false)
+		RM._put(holder, parts[2], CP._vmat("plaster", 0.8), false)
 		var L = load("res://scripts/lanterns.gd")
-		L.put(holder, 0, parts[5], 0.5, 0.3, true, true)   # (a burning iron lantern hung from the first branch tip)
+		L.put(holder, 0, parts[3], 0.5, 0.3, true, true)   # (a burning iron lantern hung from the first branch tip)
 
 
-# A cut stump: bark round the side, the top sawn flat with growth rings, an axe notch; a few chips. `h` tall.
-static func _stump_at(st: SurfaceTool, top: SurfaceTool, at: Vector3, r: float, h: float, seed: float) -> void:
-	_bark(st, [at, at + Vector3(0, h * 0.5, 0), at + Vector3(0, h, 0)], [r * 1.15, r, r], BARK, 12)
-	for k in 4:
-		var a := TAU * k / 4.0 + seed
-		_bark(st, [at + Vector3(0, r * 0.8, 0), at + Vector3(cos(a), 0, sin(a)) * r * 2.0 + Vector3(0, -0.02, 0)], [r * 0.45, r * 0.15], BARK.darkened(0.1), 5)
-	var rings := 6
-	for k in rings:
-		var r0 := r * float(k) / rings
-		var r1 := r * float(k + 1) / rings
-		var c := Color(0.78, 0.6, 0.4).darkened(0.12 * float(k % 2) + (0.25 if k == rings - 1 else 0.0))
-		for m in 16:
-			var a0 := TAU * m / 16.0
-			var a1 := TAU * (m + 1) / 16.0
-			var y := at.y + h + 0.003
-			CP._quad(top, Vector3(at.x + cos(a0) * r0, y, at.z + sin(a0) * r0), Vector3(at.x + cos(a1) * r0, y, at.z + sin(a1) * r0),
-					Vector3(at.x + cos(a1) * r1, y, at.z + sin(a1) * r1), Vector3(at.x + cos(a0) * r1, y, at.z + sin(a0) * r1), c, Vector3.UP)
+# A cut stump: a buttressed foot and surface roots, bark round the side, the top sawn across with its growth rings.
+# lean > 0: the trunk leans toward +x by that much at the top and is sawn on a slant (the felling cut).
+static func _stump_at(st: SurfaceTool, at: Vector3, r: float, h: float, seed: float, lean := 0.0) -> void:
+	var pts := [at, at + Vector3(lean * 0.02, h * 0.12, 0), at + Vector3(lean * 0.3, h * 0.45, 0), at + Vector3(0.01 + lean, h, 0)]
+	var mid: Vector3 = pts[3]
+	var cut := Vector3.UP if lean <= 0.0 else Vector3(-0.45, 1.0, 0.12).normalized()
+	var rim := Timber.trunk(st, pts, [r * 1.1, r * 1.03, r, r * 0.98], LIVE_BARK, seed, 14, 0.55, 5, 0.06, cut if lean > 0.0 else Vector3.ZERO)
+	Timber.cap(st, mid, cut, rim, END_GRAIN, seed)
+	Timber.roots(st, at, r, seed, 5 + int(seed * 3.0) % 2, LIVE_BARK, 1.05)
 
 
 static func _stump(root: Node3D, id: String) -> void:
 	var s := _size(id)
 	var parts := RM._cached("t_" + id, func() -> Array:
 		var st := CP._begin()
-		var top := CP._begin()
-		_stump_at(st, top, Vector3.ZERO, minf(s.x, s.z) * 0.42, s.y * 0.96, 0.5)
-		return [CP._end(st, true), CP._end(top, false)])
-	RM._put(root, parts[0], CP._vmat("wood", 0.95))
-	RM._put(root, parts[1], CP._vmat("wood", 0.85))
+		var a := id.ends_with("A_cut")
+		var r := minf(s.x, s.z) * (0.24 if a else 0.27)
+		_stump_at(st, Vector3.ZERO, r, s.y * (0.9 if a else 0.96), 0.5 if a else 2.5, 0.16 if a else 0.0)
+		return [st.commit()])
+	RM._put(root, parts[0], Timber.material())
 
 
-# A clearing: stumps scattered over the footprint, with a fallen log and chips.
+# A clearing: stumps scattered over the footprint, a felled log with both ends sawn, and chips.
 static func _clearing(root: Node3D, id: String) -> void:
 	var s := _size(id)
 	var parts := RM._cached("t_" + id, func() -> Array:
 		var st := CP._begin()
-		var top := CP._begin()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(id)
 		var placed := []
+		var log_at := Vector3(s.x * 0.15, 0.25, -s.z * 0.1)
 		for k in 30:
 			if placed.size() >= int(s.x * s.z / 9.0):
 				break
 			var p := Vector3(rng.randf_range(-0.42, 0.42) * s.x, 0, rng.randf_range(-0.42, 0.42) * s.z)
 			if placed.any(func(q): return (q as Vector3).distance_to(p) < 2.0):
 				continue
+			if absf(p.z - log_at.z) < 0.9 and absf(p.x - log_at.x) < 2.2:
+				continue   # (clear of the log)
 			placed.append(p)
-			_stump_at(st, top, p, rng.randf_range(0.22, 0.35), rng.randf_range(0.3, s.y * 0.8), rng.randf() * 6.0)
-		var log_at := Vector3(s.x * 0.15, 0.25, -s.z * 0.1)
-		_bark(st, [log_at + Vector3(-1.4, 0, 0), log_at + Vector3(1.4, 0.05, 0.2)], [0.26, 0.22], BARK, 10)
-		return [CP._end(st, true), CP._end(top, false)])
-	RM._put(root, parts[0], CP._vmat("wood", 0.95))
-	RM._put(root, parts[1], CP._vmat("wood", 0.85))
+			_stump_at(st, p, rng.randf_range(0.2, 0.32), rng.randf_range(0.3, s.y * 0.8), rng.randf() * 6.0)
+		# the felled log: lying a little sunk, both ends sawn, a branch stub or two
+		var a := log_at + Vector3(-1.4, 0.0, -0.1)
+		var b := log_at + Vector3(1.4, 0.05, 0.2)
+		var lpts := []
+		var lr := []
+		for k in 6:
+			var f := k / 5.0
+			lpts.append(a.lerp(b, f) + Vector3(0, 0.02 * sin(f * 3.0), 0))
+			lr.append(lerpf(0.27, 0.22, f))
+		var ax := (b - a).normalized()
+		var end1 := Timber.trunk(st, lpts, lr, LIVE_BARK, 7.0, 14, 0.0, 1, 0.05)
+		var end0 := Timber.first_ring.duplicate()
+		Timber.cap(st, lpts[5], ax, end1, END_GRAIN, 7.0)
+		Timber.cap(st, lpts[0], -ax, end0, END_GRAIN, 11.0)
+		for k in 2:
+			var at: Vector3 = a.lerp(b, 0.35 + 0.3 * k)
+			var d := (Vector3(0, 0.8, 0) + Vector3(-ax.z, 0, ax.x) * (1.0 if k else -1.0)).normalized()
+			var rim := Timber.trunk(st, [at + d * 0.15, at + d * 0.38], [0.06, 0.05], LIVE_BARK, 13.0 + k, 7, 0.0, 1, 0.1)
+			Timber.cap(st, at + d * 0.38, d, rim, END_GRAIN.darkened(0.1), 13.0 + k)
+		# chips round the stumps
+		for p: Vector3 in placed:
+			for c in 5:
+				var q := p + Vector3(rng.randf_range(-0.8, 0.8), 0.012, rng.randf_range(-0.8, 0.8))
+				var yaw := Basis(Vector3.UP, rng.randf() * TAU)
+				var w := rng.randf_range(0.04, 0.09)
+				var rim := [q + yaw * Vector3(-w, 0, -w * 0.4), q + yaw * Vector3(w, 0, -w * 0.3), q + yaw * Vector3(w * 0.8, 0, w * 0.4), q + yaw * Vector3(-w * 0.7, 0, w * 0.35)]
+				Timber.cap(st, q, Vector3.UP, rim, END_GRAIN.lightened(0.05), rng.randf() * 20.0)
+		return [st.commit()])
+	RM._put(root, parts[0], Timber.material())
 
 
 static func _no_collide_foliage(root: Node3D) -> void:

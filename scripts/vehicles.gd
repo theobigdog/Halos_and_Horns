@@ -1753,53 +1753,53 @@ static func _motorcycle_meshes() -> Array:
 	var paint := _paint(Color(0.95, 0.5, 0.12))
 	var r := 0.4
 	var ww := 0.24
-	var zw := 0.66
+	var zw := 0.845
 	var frame := Color(0.2, 0.2, 0.22)
 	for wz: float in [-zw, zw]:
 		for s: float in [-1.0, 1.0]:
 			_wheel(b["tyres"], Vector3(s * ww * 0.25, r, wz), r, ww * 0.5, s, paint, false)
 		_tb(b["trim"], [Vector3(-0.17, r, wz), Vector3(0.17, r, wz)], 0.03, CHROME, 8)
 	# forks, yokes, bars, the headlamp
-	var head := Vector3(0, 1.0, 0.36)
+	var head := Vector3(0, 1.0, 0.4608)
 	for s: float in [-1.0, 1.0]:
-		_tb(b["trim"], [Vector3(s * 0.15, r, zw), Vector3(s * 0.15, 0.78, 0.47), Vector3(s * 0.13, 1.08, 0.33)], [0.036, 0.03, 0.028], CHROME, 8)
-		_tb(b["matte"], [Vector3(s * 0.15, r, zw), Vector3(s * 0.15, 0.6, 0.56)], 0.042, frame, 8)
-		_tb(b["matte"], [Vector3(s * 0.2, 1.17, 0.26), Vector3(s * 0.39, 1.19, 0.22)], 0.027, DARK, 8)   # grips
-		_tb(b["trim"], [Vector3(s * 0.3, 1.18, 0.24), Vector3(s * 0.34, 1.34, 0.2)], 0.008, CHROME, 5, false)
-		_spin(b["trim"], Vector3(s * 0.34, 1.37, 0.2), -Z, [Vector2(0.0, -0.012), Vector2(0.055, -0.012), Vector2(0.055, 0.004), Vector2(0.0, 0.004)], 12, [DARK, DARK, CHROME.lightened(0.3)])
-		_tb(b["matte"], [Vector3(s * 0.13, 0.42, -0.02), Vector3(s * 0.15, r, -zw)], 0.03, frame, 6)   # swing arm
-		_tb(b["trim"], [Vector3(s * 0.15, 0.82, -0.42), Vector3(s * 0.16, r + 0.04, -zw + 0.06)], [0.03, 0.022], CHROME, 8)   # shocks
-		_tb(b["matte"], [Vector3(s * 0.12, 0.3, -0.05), Vector3(s * 0.26, 0.3, -0.05)], 0.02, DARK, 6)   # footpegs
-		_spin(b["trim"], Vector3(s * 0.19, 0.47, 0.06), Vector3(s, 0, 0), [Vector2(0.13, 0.0), Vector2(0.13, 0.02), Vector2(0.09, 0.045), Vector2(0.0, 0.05)], 14, GREY.lightened(0.1))
-	_sb(b["trim"], Vector3(0, 1.07, 0.335), Vector3(0.36, 0.035, 0.08), 0.012, GREY, Basis(), 1)
-	_sb(b["trim"], Vector3(0, 0.8, 0.46), Vector3(0.36, 0.035, 0.08), 0.012, GREY, Basis(), 1)
-	_tb(b["trim"], [Vector3(-0.39, 1.19, 0.22), Vector3(-0.16, 1.16, 0.27), Vector3(0.0, 1.1, 0.33), Vector3(0.16, 1.16, 0.27), Vector3(0.39, 1.19, 0.22)], 0.016, CHROME, 6)
-	_spin(b["trim"], Vector3(0, 0.96, 0.44), Z, [Vector2(0.0, -0.1), Vector2(0.09, -0.07), Vector2(0.13, 0.0)], 18, CHROME, true)
-	_lamp(b, "heads", Vector3(0, 0.96, 0.47), Z, 0.11, 0.03)
+		_tb(b["trim"], [Vector3(s * 0.15, r, zw), Vector3(s * 0.15, 0.78, 0.6016), Vector3(s * 0.13, 1.08, 0.4224)], [0.036, 0.03, 0.028], CHROME, 8)
+		_tb(b["matte"], [Vector3(s * 0.15, r, zw), Vector3(s * 0.15, 0.6, 0.7168)], 0.042, frame, 8)
+		_tb(b["matte"], [Vector3(s * 0.2, 1.17, 0.3328), Vector3(s * 0.39, 1.19, 0.2816)], 0.027, DARK, 8)   # grips
+		_tb(b["trim"], [Vector3(s * 0.3, 1.18, 0.3072), Vector3(s * 0.34, 1.34, 0.256)], 0.008, CHROME, 5, false)
+		_spin(b["trim"], Vector3(s * 0.34, 1.37, 0.256), -Z, [Vector2(0.0, -0.012), Vector2(0.055, -0.012), Vector2(0.055, 0.004), Vector2(0.0, 0.004)], 12, [DARK, DARK, CHROME.lightened(0.3)])
+		_tb(b["matte"], [Vector3(s * 0.13, 0.42, -0.0256), Vector3(s * 0.15, r, -zw)], 0.03, frame, 6)   # swing arm
+		_tb(b["trim"], [Vector3(s * 0.15, 0.82, -0.5376), Vector3(s * 0.16, r + 0.04, -zw + 0.06)], [0.03, 0.022], CHROME, 8)   # shocks
+		_tb(b["matte"], [Vector3(s * 0.12, 0.3, -0.064), Vector3(s * 0.26, 0.3, -0.064)], 0.02, DARK, 6)   # footpegs
+		_spin(b["trim"], Vector3(s * 0.19, 0.47, 0.0768), Vector3(s, 0, 0), [Vector2(0.13, 0.0), Vector2(0.13, 0.02), Vector2(0.09, 0.045), Vector2(0.0, 0.05)], 14, GREY.lightened(0.1))
+	_sb(b["trim"], Vector3(0, 1.07, 0.4288), Vector3(0.36, 0.035, 0.1024), 0.012, GREY, Basis(), 1)
+	_sb(b["trim"], Vector3(0, 0.8, 0.5888), Vector3(0.36, 0.035, 0.1024), 0.012, GREY, Basis(), 1)
+	_tb(b["trim"], [Vector3(-0.39, 1.19, 0.2816), Vector3(-0.16, 1.16, 0.3456), Vector3(0.0, 1.1, 0.4224), Vector3(0.16, 1.16, 0.3456), Vector3(0.39, 1.19, 0.2816)], 0.016, CHROME, 6)
+	_spin(b["trim"], Vector3(0, 0.96, 0.5632), Z, [Vector2(0.0, -0.1), Vector2(0.09, -0.07), Vector2(0.13, 0.0)], 18, CHROME, true)
+	_lamp(b, "heads", Vector3(0, 0.96, 0.6016), Z, 0.11, 0.03)
 	# the frame, the engine with its fins, the exhaust
-	_tb(b["matte"], [head, Vector3(0, 0.62, 0.34), Vector3(0, 0.3, 0.2), Vector3(0, 0.27, -0.12)], 0.028, frame, 6)
-	_tb(b["matte"], [head, Vector3(0, 0.84, 0.0), Vector3(0, 0.8, -0.45), Vector3(0, 0.84, -0.85)], 0.028, frame, 6)
-	_sb(b["trim"], Vector3(0, 0.42, 0.06), Vector3(0.3, 0.26, 0.42), 0.07, GREY.darkened(0.25))
+	_tb(b["matte"], [head, Vector3(0, 0.62, 0.4352), Vector3(0, 0.3, 0.256), Vector3(0, 0.27, -0.1536)], 0.028, frame, 6)
+	_tb(b["matte"], [head, Vector3(0, 0.84, 0.0), Vector3(0, 0.8, -0.576), Vector3(0, 0.84, -1.088)], 0.028, frame, 6)
+	_sb(b["trim"], Vector3(0, 0.42, 0.0768), Vector3(0.3, 0.26, 0.5376), 0.07, GREY.darkened(0.25))
 	var tilt := Basis(X, -0.25)
 	for k in 5:
-		_sb(b["trim"], Vector3(0, 0.57 + k * 0.035, 0.16 - k * 0.009), Vector3(0.3, 0.018, 0.24), 0.008, GREY.lightened(0.05), tilt, 1)
-	_tb(b["trim"], [Vector3(0.1, 0.6, 0.28), Vector3(0.17, 0.4, 0.33), Vector3(0.2, 0.27, 0.15), Vector3(0.21, 0.27, -0.3)], 0.028, CHROME, 8)
-	_tb(b["trim"], [Vector3(0.21, 0.27, -0.3), Vector3(0.22, 0.3, -0.45), Vector3(0.23, 0.42, -0.98)], [0.03, 0.06, 0.065], CHROME, 10)
+		_sb(b["trim"], Vector3(0, 0.57 + k * 0.035, 0.2 - k * 0.012), Vector3(0.3, 0.018, 0.3072), 0.008, GREY.lightened(0.05), tilt, 1)
+	_tb(b["trim"], [Vector3(0.1, 0.6, 0.3584), Vector3(0.17, 0.4, 0.4224), Vector3(0.2, 0.27, 0.192), Vector3(0.21, 0.27, -0.384)], 0.028, CHROME, 8)
+	_tb(b["trim"], [Vector3(0.21, 0.27, -0.384), Vector3(0.22, 0.3, -0.576), Vector3(0.23, 0.42, -1.2544)], [0.03, 0.06, 0.065], CHROME, 10)
 	# the tank, side panels, seat, tail and mudguards (bodywork: takes the paint)
-	_sb(b["body"], Vector3(0, 0.9, 0.08), Vector3(0.36, 0.28, 0.6), 0.13, paint, Basis(X, 0.08), 3)
-	_spin(b["trim"], Vector3(0, 1.035, 0.14), Y, [Vector2(0.045, 0.0), Vector2(0.045, 0.02), Vector2(0.0, 0.025)], 10, CHROME)
-	_sb(b["body"], Vector3(0, 0.66, -0.26), Vector3(0.33, 0.24, 0.34), 0.09, paint.darkened(0.08))
-	_sb(b["matte"], Vector3(0, 0.9, -0.36), Vector3(0.31, 0.11, 0.56), 0.05, DARK)
-	_sb(b["matte"], Vector3(0, 0.96, -0.6), Vector3(0.29, 0.12, 0.26), 0.05, DARK)
-	_sb(b["body"], Vector3(0, 0.9, -0.8), Vector3(0.27, 0.13, 0.3), 0.06, paint)
+	_sb(b["body"], Vector3(0, 0.9, 0.1024), Vector3(0.36, 0.28, 0.768), 0.13, paint, Basis(X, 0.08), 3)
+	_spin(b["trim"], Vector3(0, 1.035, 0.1792), Y, [Vector2(0.045, 0.0), Vector2(0.045, 0.02), Vector2(0.0, 0.025)], 10, CHROME)
+	_sb(b["body"], Vector3(0, 0.66, -0.3328), Vector3(0.33, 0.24, 0.4352), 0.09, paint.darkened(0.08))
+	_sb(b["matte"], Vector3(0, 0.9, -0.4608), Vector3(0.31, 0.11, 0.7168), 0.05, DARK)
+	_sb(b["matte"], Vector3(0, 0.96, -0.768), Vector3(0.29, 0.12, 0.3328), 0.05, DARK)
+	_sb(b["body"], Vector3(0, 0.9, -1.024), Vector3(0.27, 0.13, 0.384), 0.06, paint)
 	_mudguard(b["body"], Vector3(0, r, zw), r + 0.045, 25.0, 140.0, 0.26, paint)
 	_mudguard(b["body"], Vector3(0, r, -zw), r + 0.045, 65.0, 175.0, 0.26, paint)
-	_lamp(b, "tails", Vector3(0, 0.89, -0.945), -Z, 0.045, 0.03)
+	_lamp(b, "tails", Vector3(0, 0.89, -1.2096), -Z, 0.045, 0.03)
 	# its plate, on a bracket under the tail lamp (Sara, Nov 29: "BACK OFF")
-	var pc := Vector3(0, 0.78, -1.0)
-	_bx(b["matte"], Vector3(0, 0.83, -0.97), Vector3(0.05, 0.07, 0.06), DARK)
+	var pc := Vector3(0, 0.78, -1.28)
+	_bx(b["matte"], Vector3(0, 0.83, -1.24), Vector3(0.05, 0.07, 0.06), DARK)
 	_sb(b["trim"], pc, Vector3(0.3, 0.11, 0.016), 0.006, Color(0.96, 0.96, 0.92), Basis(), 1)
 	_text(b["trim"], [pc + Vector3(0, 0, -0.0085), Vector3(-1, 0, 0), Y, Vector3(0, 0, -1)], Vector2.ZERO, PLATES["city/car_motorcycle"], 0.045, 0.0, Color(0.1, 0.12, 0.3), 0.0, 0.5)
-	_sb(b["trim"], Vector3(0, 0.7, -1.0), Vector3(0.22, 0.12, 0.012), 0.005, Color(0.96, 0.96, 0.92), Basis(X, -0.2), 1)
-	_tb(b["matte"], [Vector3(-0.1, 0.3, -0.1), Vector3(-0.24, 0.02, -0.2)], 0.014, DARK, 5)   # side stand
+	_sb(b["trim"], Vector3(0, 0.7, -1.28), Vector3(0.22, 0.12, 0.012), 0.005, Color(0.96, 0.96, 0.92), Basis(X, -0.2), 1)
+	_tb(b["matte"], [Vector3(-0.1, 0.3, -0.128), Vector3(-0.24, 0.02, -0.256)], 0.014, DARK, 5)   # side stand
 	return _finish(b)

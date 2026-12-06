@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ORDER := ["Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
-		"Furniture", "Graveyard", "Ground", "Hell garden", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Signs", "Street/Road",
+		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Signs", "Street/Road",
 		"Weapons", "Other"]
 
 # name fragment -> categories (checked against the name without its pack)
@@ -26,13 +26,14 @@ const WORDS := [
 			"rock_", "hay", "wheelbarrow", "resource_stone", "beehive", "coconut", "snowball", "snowman"], ["Plants/landscaping"]],
 	[["car_", "dumpster", "firehydrant", "road_", "streetlight", "trafficlight", "trash_", "wheelie", "parking",
 			"sidewalk", "sign_"], ["Street/Road"]],
+	[["divine_"], ["Heavenly garden", "Plants/landscaping"]],
 	[["evil_"], ["Hell garden", "Plants/landscaping"]],   # (Ted, Dec 1: evil_flora.gd)
 	[["sign_"], ["Signs"]],
 	[["building_", "crypt", "tent", "watertower", "stairs", "ladder", "scaffold"], ["Buildings"]],
 	[["fence", "pillar", "column", "wall", "barrier", "post", "arch_gate", "gate", "door_"], ["Fences/pillars/walls"]],
 	[["weaponrack", "sword", "target", "projectile_catapult", "catapult", "weapon_"], ["Weapons"]],
 	[["band_"], ["Music"]],   # (the instruments: band.gd)
-	[["cake_", "cupcake", "bread_basket", "pie_cherry", "donut_tower", "stand_mixer", "cheese_grater", "flour_sack", "cakie"], ["Bakery", "Food"]],   # (Dec 3)
+	[["cake_", "cupcake", "bread_basket", "pie_cherry", "donut_tower", "stand_mixer", "cheese_grater", "flour_sack", "cakie", "bakery_"], ["Bakery", "Food"]],   # (Dec 3)
 	[["pteranodon_"], ["Creatures"]],
 	[["honey_pot"], ["Food", "Decorations"]],
 	[["pokey_cactus"], ["Plants/landscaping", "Decorations"]],

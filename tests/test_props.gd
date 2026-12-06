@@ -361,10 +361,12 @@ func _run() -> void:
 	chapel.queue_free()
 
 	# ---- Animated props (E) ----
-	var missing := PropAnims.TABLE.keys().filter(func(t): return not PropLib.TYPES.has(t))
+	var missing := PropAnims.TABLE.keys().filter(func(t): return not PropLib.TYPES.has(t) and not PropLib.RETIRED.has(t))   # (retired ones load as scenery)
 	check(missing.is_empty(), "every animated prop is a real prop type %s" % str(missing))
 	var quiet := true
 	for t in PropAnims.TABLE:
+		if PropLib.RETIRED.has(t):
+			continue
 		var v := PropLib.make_visual(t)
 		main.add_child(v)
 		for n in [1, 2]:

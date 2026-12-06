@@ -116,16 +116,13 @@ func _run() -> void:
 	check(a._p.get("doors", []).size() == 2, "the one-door fridge has one")
 	a = pressed("restaurant/oven")
 	check(a._p.has("pivot") and (a._p["pivot"] as Node3D).position.y < 0.4 and (a._p["pivot"] as Node3D).position.z > 0.6, "the oven's door drops open on its bottom edge")
-	for st: Array in [["restaurant/stove_multi", 4], ["restaurant/stove_multi_decorated", 4], ["restaurant/stove_single", 1]]:
+	for st: Array in [["restaurant/stove_multi", 4], ["restaurant/stove_single", 1]]:
 		a = pressed(st[0])
 		check(a._p.get("rings", []).size() == st[1], "%s lights %d burner(s) (%d)" % [str(st[0]).get_slice("/", 1), st[1], a._p.get("rings", []).size()])
 	a = pressed("restaurant/dishrack_plates")
 	check(a._p.get("parts", []).size() == 4, "the dish rack's four plates hop")
-	a = pressed("restaurant/kitchentable_A_large_decorated")
-	check(a._p.get("parts", []).size() == 7 and a._p.get("boxes", []).size() == 7, "the prep table's seven things get knocked about")
-	a = pressed("restaurant/kitchentable_sink_large_decorated")
-	check(a._p.get("parts", []).size() == 7 and a._p["parts"].all(func(mi): return (mi as GeometryInstance3D).material_overlay != null), "the washing-up's seven dishes turn filthy")
-	for food: String in ["restaurant/food_dinner", "restaurant/food_ingredient_ham_cooked", "restaurant/food_ingredient_ham_trash", "restaurant/table_round_A_decorated"]:
+	# (the decorated prep table and sink are scenery since Dec 6: PropLib.RETIRED)
+	for food: String in ["restaurant/food_dinner", "restaurant/food_ingredient_ham_cooked", "restaurant/food_ingredient_ham_trash"]:
 		a = pressed(food)
 		var before: int = a._p.get("tris", []).size()
 		check(before > 100 and a._p.get("bites", []).size() == 1, "%s: a bite comes out of the food (%d triangles of it)" % [food.get_slice("/", 1), before])

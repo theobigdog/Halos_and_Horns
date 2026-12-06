@@ -5,7 +5,8 @@
 #
 # Built with the kitchen's kit (kitchen_parts.gd) into buckets of one material each. Everything edible is drawn by
 # FOOD_SHADER, its vertex colour as seen and its ALPHA saying what it is made of:
-#   1.0 icing / ganache / fondant (smooth, glossy)    0.75 sponge and crumb (pores)
+#   1.0 buttercream / fondant (soft, sugary)          0.875 glaze / ganache (a wet sheen)
+#   0.75 sponge and crumb (pores)
 #   0.5 crust (bread, pastry: matt, blistered, a dusting of flour on top)
 #   0.25 glossy (fruit, jam, sprinkles, glaze)        0.0 matt (paper, board, wicker)
 # Oversized like the kitchen's food (a 60 cm cupcake), so nothing is too small to hit.
@@ -13,22 +14,29 @@ extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const BG = preload("res://scripts/bakery_goods.gd")
 
 # Same fields as PropLib.CLASSIC, plus "cat" (the Creative palette section). First guesses for health and speed.
 const TYPES := {
 	"cake_layer": {"shape": "cylinder", "radius": 0.36, "height": 0.74, "label": "Chocolate layer cake", "hp": 80, "speed": 6.0, "mass": 1.0, "cat": "Bakery"},
 	"cake_tiered": {"shape": "cylinder", "radius": 0.42, "height": 0.92, "label": "Tiered celebration cake", "hp": 100, "speed": 5.5, "mass": 1.4, "cat": "Bakery"},
-	"cupcake_giant": {"shape": "cylinder", "radius": 0.27, "height": 0.78, "label": "Giant cupcake", "hp": 65, "speed": 6.5, "mass": 0.8, "cat": "Bakery"},
-	"bread_basket": {"shape": "box", "size": Vector3(0.82, 0.5, 0.56), "label": "Basket of loaves", "hp": 80, "speed": 6.0, "mass": 1.0, "cat": "Bakery"},
+	"cupcake_giant": {"shape": "cylinder", "radius": 0.29, "height": 0.95, "label": "Giant cupcake", "hp": 65, "speed": 6.5, "mass": 0.8, "cat": "Bakery"},
+	"bread_basket": {"shape": "box", "size": Vector3(0.88, 0.22, 0.6), "label": "Basket of loaves", "hp": 80, "speed": 6.0, "mass": 1.0, "cat": "Bakery"},
 	"pie_cherry": {"shape": "cylinder", "radius": 0.36, "height": 0.2, "label": "Cherry pie", "hp": 50, "speed": 7.0, "mass": 0.6, "cat": "Bakery"},
 	"donut_tower": {"shape": "cylinder", "radius": 0.25, "height": 0.96, "label": "Donut tower", "hp": 70, "speed": 6.0, "mass": 0.9, "cat": "Bakery"},
-	"stand_mixer": {"shape": "box", "size": Vector3(0.46, 0.8, 0.7), "label": "Stand mixer", "hp": 110, "speed": 5.0, "mass": 2.2, "cat": "Bakery"},
+	"stand_mixer": {"shape": "box", "size": Vector3(0.66, 1.46, 0.92), "label": "Bakery mixer", "hp": 160, "speed": 4.0, "mass": 3.5, "cat": "Bakery"},
 	"cheese_grater": {"shape": "box", "size": Vector3(0.34, 0.74, 0.26), "label": "Cheese grater", "hp": 60, "speed": 6.5, "mass": 0.7, "cat": "Bakery"},
-	"flour_sack": {"shape": "box", "size": Vector3(0.56, 0.78, 0.42), "label": "Flour sack", "hp": 100, "speed": 5.0, "mass": 2.0, "cat": "Bakery"},
+	"flour_sack": {"shape": "box", "size": Vector3(0.8, 0.16, 1.0), "label": "Flour sack", "hp": 100, "speed": 5.0, "mass": 2.0, "cat": "Bakery"},
+	"bakery_baguette": {"shape": "box", "size": Vector3(1.1, 0.15, 0.17), "label": "Baguette in a bag", "hp": 50, "speed": 7.0, "mass": 0.5, "cat": "Bakery"},
+	"bakery_loaf": {"shape": "cylinder", "radius": 0.36, "height": 0.32, "label": "Country loaf on a board", "hp": 70, "speed": 6.0, "mass": 0.9, "cat": "Bakery"},
+	"bakery_buns": {"shape": "box", "size": Vector3(0.72, 0.12, 0.6), "label": "Tray of buns", "hp": 60, "speed": 6.5, "mass": 0.8, "cat": "Bakery"},
+	"bakery_croissants": {"shape": "box", "size": Vector3(0.76, 0.11, 0.5), "label": "Board of croissants", "hp": 60, "speed": 6.5, "mass": 0.7, "cat": "Bakery"},
+	"bakery_macarons": {"shape": "cylinder", "radius": 0.27, "height": 0.8, "label": "Macaron tower", "hp": 70, "speed": 6.0, "mass": 0.8, "cat": "Bakery"},
 	"cakie": {"shape": "cylinder", "radius": 0.33, "height": 0.62, "label": "Cakie", "hp": 80, "speed": 6.0, "mass": 1.0, "cat": "Bakery", "through": true},
 }
 
 const ICING := 1.0
+const GLAZE := 0.875
 const SPONGE := 0.75
 const CRUST := 0.5
 const GLOSS := 0.25
@@ -37,6 +45,7 @@ const MATT := 0.0
 const FOOD_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
+uniform float warm = 0.0;   // (in a hot oven: a glow)
 varying vec3 lp;
 varying vec3 ln;
 void vertex() { lp = VERTEX; ln = NORMAL; }
@@ -58,13 +67,22 @@ void fragment() {
 	float spec = 0.4;
 	float h = 0.0;
 	float sss = 0.0;
-	if (a > 0.9) {                      // icing: smooth, glossy, the faintest palette-knife swirl
-		float sw = tri(lp, ln, 18.0);
-		col *= 0.96 + 0.08 * sw;
-		rough = 0.24 + 0.1 * tri(lp, ln, 60.0);
-		spec = 0.55;
-		h = sw * 0.0005;
-		sss = 0.3;
+	if (a > 0.93) {                     // buttercream, fondant: soft and sugary, a faint sheen (never plastic)
+		float g1 = tri(lp, ln, 260.0);  // (the sugar's grain)
+		float g2 = tri(lp, ln, 40.0);   // (where the knife or the bag went)
+		col *= 0.92 + 0.11 * g2;
+		col = mix(col, col * 1.07 + 0.015, smoothstep(0.62, 0.9, g1) * 0.5);
+		rough = 0.55 + 0.15 * g1;
+		spec = 0.28;
+		h = g1 * 0.0004 + g2 * 0.0007;
+		sss = 0.55;
+	} else if (a > 0.81) {              // glaze, ganache: a wet sheen, thinner and paler at its edges
+		float g = tri(lp, ln, 28.0);
+		col *= 0.94 + 0.1 * g;
+		rough = 0.16 + 0.14 * tri(lp, ln, 110.0);
+		spec = 0.42;
+		h = g * 0.0005;
+		sss = 0.45;
 	} else if (a > 0.6) {               // sponge: open crumb, pores of every size
 		float p1 = tri(lp, ln, 150.0);
 		float p2 = tri(lp, ln, 320.0);
@@ -98,6 +116,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	BACKLIGHT = ALBEDO * sss;
+	EMISSION = ALBEDO * warm * vec3(1.0, 0.5, 0.2) * 0.7;
 	if (h != 0.0) {
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
@@ -168,6 +187,11 @@ static func fill(root: Node3D, type_name: String) -> void:
 			"cheese_grater": _grater(k)
 			"flour_sack": _sack(k)
 			"cakie": _cakie(k)
+			"bakery_baguette": _baguette(k)
+			"bakery_loaf": _loaf(k)
+			"bakery_buns": _buns(k)
+			"bakery_croissants": _croissants(k)
+			"bakery_macarons": _macarons(k)
 		var out := []
 		var names: Array = k.keys()
 		names.sort()
@@ -211,6 +235,23 @@ static func material(n: String) -> Material:
 			var sm2 := ShaderMaterial.new()
 			sm2.shader = sh2
 			m = sm2
+		"food_warm":
+			var shw := Shader.new()
+			shw.code = FOOD_SHADER
+			var smw := ShaderMaterial.new()
+			smw.shader = shw
+			smw.set_shader_parameter("warm", 1.0)
+			m = smw
+		"sack", "sleeve":
+			var tm := StandardMaterial3D.new()
+			tm.albedo_texture = load("res://assets/textures/bakery/%s.png" % n)
+			tm.vertex_color_use_as_albedo = true
+			tm.vertex_color_is_srgb = true
+			tm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			tm.roughness = 0.95 if n == "sack" else 0.8
+			tm.cull_mode = BaseMaterial3D.CULL_DISABLED if n == "sleeve" else BaseMaterial3D.CULL_BACK
+			m = tm
+		"brass": m = CP._vmat("metal", 0.28, 0.55)
 		"steel": m = CP._vmat("metal", 0.3, 0.5)
 		"enamel": m = CP._vmat("glossy", 0.18)
 		"china": m = CP._vmat("glossy", 0.12)
@@ -389,64 +430,21 @@ static func _rose(food: SurfaceTool, xf: Transform3D, at: Vector3, s: float, col
 				P.blob(t, Vector3.ZERO, Vector3(s * 0.34, s * (0.55 - ring * 0.08), s * 0.09), col.darkened(0.06 * (2 - ring)), 0.05, 0.0, Color(-1, 0, 0), 3))
 
 
-# A giant cupcake: a pleated paper case in stripes, a golden domed top, a tall swirl of strawberry frosting,
-# sprinkles all over it and a cherry with its stalk.
+# A giant cupcake (Ted, Dec 6: its frosting looked like plastic): a pleated striped case, a golden domed top, a
+# tall swirl of strawberry buttercream piped from a star tip (ridges that turn as they rise), sprinkles, a cherry.
 static func _cupcake(k: Dictionary, xf: Transform3D) -> void:
-	var food := _s(k, "food")
-	var stripe_a := _c(0.35, 0.72, 0.8, MATT)
-	var stripe_b := _c(0.97, 0.96, 0.93, MATT)
-	var paper := P.begin()
-	CP._lathe(paper, [[0.0, 0.0], [0.19, 0.0], [0.2, 0.01], [0.255, 0.28], [0.262, 0.29]], 48,
-			func(_i: int, a: float) -> Color: return stripe_a if int(floor(a / TAU * 12.0)) % 2 == 0 else stripe_b, Vector3.ZERO,
-			func(i: int, a: float) -> float: return 1.0 + (0.035 * cos(a * 48.0) if i >= 2 else 0.0))
-	var arr := paper.commit_to_arrays()
-	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-	P.grp(food)
-	for i in verts.size():
-		food.set_color(cols[i])
-		food.add_vertex(xf * verts[i])
-	P.grp0(food)
-	var cake := _c(0.78, 0.52, 0.26, CRUST)
-	_lathe(food, xf, [[0.262, 0.285, cake], [0.27, 0.31], [0.25, 0.35], [0.18, 0.38], [0.0, 0.39]])
-	var pink := _c(0.97, 0.6, 0.72, ICING)
-	var pts := []
-	var radii := []
-	var turns := 3.4
-	var steps := 70
-	for i in steps + 1:
-		var f := float(i) / steps
-		var a := f * turns * TAU
-		var rr := lerpf(0.19, 0.0, pow(f, 0.85))
-		pts.append(Vector3(cos(a) * rr, 0.4 + f * 0.27, sin(a) * rr))
-		radii.append(lerpf(0.075, 0.03, f))
-	P.into(food, xf, func(t: SurfaceTool) -> void:
-		P.grp(t)
-		CP._tube(t, pts, radii, pink, 10)
-		P.blob(t, pts[steps] - Vector3(0, 0.03, 0), Vector3(0.035, 0.045, 0.035), pink))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 23
-	for i in 70:
-		var j := rng.randi_range(2, steps - 4)
-		var c: Vector3 = pts[j]
-		var out := Vector3(c.x, 0.0, c.z).normalized() if Vector2(c.x, c.z).length() > 0.01 else Vector3.UP
-		var a := rng.randf() * TAU
-		var on := c + (out * cos(a * 0.3) + Vector3.UP * 0.6).normalized() * float(radii[j]) * 0.98
-		var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.4, 0.4), rng.randf_range(-1, 1)).normalized()
-		_sprinkle(food, xf, on, dir, SPRINKLES[i % SPRINKLES.size()], 0.022)
-	var top := (pts[steps] as Vector3) + Vector3(0, 0.03, 0)
-	P.into(food, xf, func(t: SurfaceTool) -> void:
-		P.blob(t, top, Vector3(0.042, 0.04, 0.042), _c(0.78, 0.04, 0.08, GLOSS))
-		P.tube(t, [top + Vector3(0, 0.075, 0), top + Vector3(0.02, 0.11, 0.01), top + Vector3(0.05, 0.12, 0.0)], 0.004, _c(0.3, 0.42, 0.14, MATT), 4))
+	BG.cupcake(_s(k, "food"), xf * Transform3D(Basis().scaled(Vector3.ONE * 6.2), Vector3.ZERO), 0, 30)
 
 
-# A wicker basket of loaves: woven rattan rows round an oval, uprights through them; three baguettes leaning
-# across, two round loaves scored with a cross.
+# A wicker basket of loaves (Ted, Dec 6: the bread's scoring floated over it, the bread over the basket's floor):
+# woven rows round an oval, uprights through them, a floor; two batards and a boule sitting ON that floor, two
+# baguettes lying across them, every cut opened on the crust itself (bakery_goods' loaf).
 static func _bread_basket(k: Dictionary) -> void:
 	var food := _s(k, "food")
 	var wick := _c(0.72, 0.55, 0.32, MATT)
 	var outline := P.round_rect(0.8, 0.54, 0.2, 6)
-	for row in 9:
+	var rows := 7
+	for row in rows:
 		var y := 0.02 + row * 0.03
 		var grow := 1.0 + row * 0.012
 		var pts := []
@@ -457,25 +455,21 @@ static func _bread_basket(k: Dictionary) -> void:
 	for i in range(0, outline.size(), 2):
 		var p: Vector2 = outline[i]
 		P.into(food, Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
-			P.tube(t, [Vector3(p.x, 0.0, p.y), Vector3(p.x * 1.1, 0.29, p.y * 1.1)], 0.009, wick.darkened(0.15), 5))
+			P.tube(t, [Vector3(p.x, 0.0, p.y), Vector3(p.x * 1.085, 0.02 + (rows - 1) * 0.03, p.y * 1.085)], 0.009, wick.darkened(0.15), 5))
 	P.into(food, Transform3D.IDENTITY, func(t: SurfaceTool) -> void: P.slab(t, outline, 0.0, 0.02, wick.darkened(0.1)))
-	var crust := _c(0.8, 0.52, 0.24, CRUST)
-	var dark := _c(0.62, 0.36, 0.15, CRUST)
-	for b in 3:   # baguettes
-		var bas := Basis(Vector3.UP, 0.25 - b * 0.22) * Basis(Vector3.FORWARD, 0.32 + b * 0.05)
-		var at := Vector3(-0.08 + b * 0.1, 0.24 + b * 0.02, -0.1 + b * 0.09)
-		P.into(food, Transform3D(bas * Basis(Vector3.FORWARD, PI * 0.5), at), func(t: SurfaceTool) -> void:
-			P.blob(t, Vector3(0, -0.34, 0), Vector3(0.055, 0.34, 0.05), crust, 0.04, float(b), dark))
-		for s in 4:   # the scores along its back
-			var sx := -0.22 + s * 0.15
-			P.into(food, Transform3D(bas, at + bas * Vector3(sx, 0.048, 0)), func(t: SurfaceTool) -> void:
-				P.blob(t, Vector3.ZERO, Vector3(0.05, 0.01, 0.016), _c(0.9, 0.72, 0.45, CRUST)))
-	for b in 2:   # round loaves
-		var at := Vector3(0.22 - b * 0.46, 0.18, 0.12 - b * 0.06)
-		P.into(food, Transform3D.IDENTITY, func(t: SurfaceTool) -> void: P.blob(t, at, Vector3(0.15, 0.11, 0.15), crust, 0.03, float(b), dark))
-		for c in 2:
-			P.into(food, Transform3D(Basis(Vector3.UP, c * PI * 0.5 + b), at + Vector3(0, 0.212, 0)), func(t: SurfaceTool) -> void:
-				P.blob(t, Vector3.ZERO, Vector3(0.1, 0.012, 0.012), _c(0.92, 0.76, 0.5, CRUST)))
+	var floor_y := 0.02
+	var sc := 1.15
+	for z: float in [-0.1, 0.1]:
+		BG.loaf(food, Transform3D(Basis(Vector3.UP, z * 0.8).scaled(Vector3.ONE * sc), Vector3(-0.15, floor_y, z)), 1 if z < 0.0 else 4, 1.0, 1)
+	BG.loaf(food, Transform3D(Basis(Vector3.UP, 0.5).scaled(Vector3.ONE * 1.2), Vector3(0.2, floor_y, 0.0)), 3, 1.0, 0)
+	var t0 := floor_y + 1.3 * 0.075 * sc
+	var t1 := floor_y + 1.3 * 0.085 * 1.2
+	var slope := atan2(t1 - t0, 0.35)
+	for e: Array in [[-0.045, 0.1, 6], [0.06, -0.12, 9]]:
+		var z: float = e[0]
+		var bas := Basis(Vector3.UP, float(e[1])) * Basis(Vector3.BACK, slope)
+		var mid_y := t0 + (0.15 + 0.01) * tan(slope) - 0.012
+		BG.loaf(food, Transform3D(bas.scaled(Vector3.ONE * 1.1), Vector3(0.01, mid_y, z)), int(e[2]), 1.0, 2)
 
 
 # A cherry pie in a fluted tin: a crimped rim, glossy filling showing through a woven lattice, sugar on top.
@@ -517,102 +511,79 @@ static func _pie(k: Dictionary, xf: Transform3D) -> void:
 			P.blob(t, Vector3(cos(a) * rr, 0.125, sin(a) * rr), Vector3(0.03, 0.016, 0.03), _c(0.62, 0.02, 0.07, GLOSS), 0.0, 0.0, Color(-1, 0, 0), 4))
 
 
-# A tower of iced donuts on a wooden dowel stand: six of them, each its own icing and sprinkles.
+# A tower of iced donuts on a wooden dowel stand: six of them, each its own glaze (Ted, Dec 6: it looked like
+# plastic): a poured glaze with a lip where it ends, running down the outside in drips; sprinkles on some.
 static func _donut_tower(k: Dictionary) -> void:
 	var food := _s(k, "food")
 	var wood := _s(k, "wood")
 	P.lathe(wood, [[0.0, 0.0, Color(0.7, 0.5, 0.3)], [0.24, 0.0], [0.25, 0.015], [0.24, 0.04], [0.0, 0.04]])
 	P.tube(wood, [Vector3(0, 0.04, 0), Vector3(0, 0.92, 0)], 0.03, Color(0.74, 0.54, 0.33), 10)
 	P.blob(wood, Vector3(0, 0.9, 0), Vector3(0.04, 0.04, 0.04), Color(0.74, 0.54, 0.33))
-	var icings := [_c(0.96, 0.55, 0.7, ICING), _c(0.3, 0.16, 0.09, ICING), _c(0.97, 0.94, 0.86, ICING),
-			_c(0.98, 0.8, 0.3, ICING), _c(0.6, 0.45, 0.85, ICING), _c(0.96, 0.55, 0.7, ICING)]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 41
+	var glazes := [_c(0.96, 0.6, 0.72, GLAZE), _c(0.3, 0.16, 0.09, GLAZE), _c(0.98, 0.95, 0.88, GLAZE),
+			_c(0.99, 0.82, 0.35, GLAZE), _c(0.62, 0.48, 0.86, GLAZE), _c(0.96, 0.6, 0.72, GLAZE)]
 	for d in 6:
 		var y := 0.04 + d * 0.138
 		var r := 0.2 - d * 0.012
-		_donut(food, Transform3D(Basis(Vector3.UP, d * 1.3), Vector3(0, y, 0)), r, icings[d], d != 2, rng)
+		BG.donut(food, Transform3D(Basis(Vector3.UP, d * 1.3), Vector3(0, y, 0)), r, glazes[d], d != 2, d, 14, 36)
 
 
-# One donut lying flat on `xf` (its underside at y = 0): ring radius r, dough below, icing on top with a wavy edge.
-static func _donut(food: SurfaceTool, xf: Transform3D, r: float, icing: Color, sprinkled: bool, rng: RandomNumberGenerator) -> void:
-	var small := r * 0.46
-	var dough := _c(0.82, 0.55, 0.28, CRUST)
-	var big := r - small
-	var tube := 12
-	var sides := 32
-	var st := P.begin()
-	var pt := func(i: int, j: int) -> Vector3:
-		var a := TAU * j / sides
-		var t := TAU * i / tube - PI * 0.5
-		return Vector3(cos(a) * (big + cos(t) * small), small + sin(t) * small, sin(a) * (big + cos(t) * small))
-	for i in tube:
-		for j in sides:
-			var t := TAU * (i + 0.5) / tube - PI * 0.5
-			var a := TAU * (j + 0.5) / sides
-			var edge := sin(t) > -0.05 - 0.18 * sin(a * 5.0) * 0.5 - 0.1 * sin(a * 3.0 + 1.0)
-			var col := icing if edge else dough
-			var mid := Vector3(cos(a) * big, small, sin(a) * big)
-			var v00: Vector3 = pt.call(i, j)
-			var v01: Vector3 = pt.call(i, j + 1)
-			var v10: Vector3 = pt.call(i + 1, j)
-			var v11: Vector3 = pt.call(i + 1, j + 1)
-			CP._quad(st, v00, v10, v11, v01, col, (v00 + v11) * 0.5 - mid)
-	var arr := st.commit_to_arrays()
-	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-	P.grp(food)
-	for i in verts.size():
-		food.set_color(cols[i])
-		food.add_vertex(xf * verts[i])
-	P.grp0(food)
-	if sprinkled:
-		for i in 26:
-			var a := rng.randf() * TAU
-			var t := rng.randf_range(0.2, 1.3)
-			var on := Vector3(cos(a) * (big + cos(t) * small * 1.02), small + sin(t) * small * 1.02, sin(a) * (big + cos(t) * small * 1.02))
-			var dir := Vector3(rng.randf_range(-1, 1), 0.0, rng.randf_range(-1, 1)).normalized()
-			_sprinkle(food, xf, on, dir, SPRINKLES[rng.randi() % SPRINKLES.size()], r * 0.12)
-
-
-# A big stand mixer in mint enamel: a rounded base, the column at the back, the tilt-head over a steel bowl of
-# batter, a flat beater. E switches it on: the "Beater" spins, the "Head" hums (prop_animator.gd's _mixer).
+# A bakery's planetary mixer (Ted, Dec 6: the stand mixer was "far too small"): a floor-standing one about 1.45 m
+# tall in mint enamel: a foot plate, the column at the back, a bowl lift with its hand wheel, a big steel bowl of
+# batter, the head over it with the beater. E switches it on: the "Beater" turns and walks round the bowl, the
+# "Head" hums (prop_animator.gd's _mixer).
 static func _mixer(k: Dictionary) -> void:
 	var en := _s(k, "enamel")
 	var mint := Color(0.55, 0.82, 0.74)
 	var cream := Color(0.95, 0.93, 0.87)
-	P.sb(en, Vector3(0, 0.04, 0.02), Vector3(0.4, 0.08, 0.6), 0.04, mint)
-	P.sb(en, Vector3(0, 0.33, -0.21), Vector3(0.24, 0.56, 0.2), 0.09, mint)
-	var head := _s(k, "Head:enamel")
-	k["@Head:enamel"] = {"at": Transform3D(Basis(), Vector3(0, 0.66, -0.06))}
-	P.sb(head, Vector3(0, 0, 0.05), Vector3(0.26, 0.2, 0.62), 0.1, mint)
-	P.lathe(head, [[0.0, -0.02, cream], [0.07, -0.02], [0.08, 0.0], [0.0, 0.0]], Vector3(0, -0.1, 0.13))   # (the hub the beater hangs from)
-	P.knob(head, Vector3(0.13, 0.03, -0.12), Vector3.RIGHT, 0.025, cream)
-	P.lathe(head, [[0.0, 0.0, Color(0.85, 0.86, 0.88)], [0.04, 0.0], [0.045, 0.02], [0.0, 0.025]], Vector3(0, 0.0, 0.35))
 	var steel := _s(k, "steel")
-	P.sb(steel, Vector3(0, 0.1, 0.07), Vector3(0.3, 0.03, 0.34), 0.012, Color(0.72, 0.74, 0.76))   # bowl clamp plate
-	P.lathe(steel, [[0.0, 0.11, Color(0.8, 0.82, 0.84)], [0.09, 0.11], [0.15, 0.16], [0.19, 0.27], [0.2, 0.36], [0.215, 0.37], [0.205, 0.375],
-			[0.19, 0.36], [0.18, 0.27], [0.14, 0.17], [0.0, 0.13]], Vector3(0, 0, 0.07))
-	P.tube(steel, [Vector3(-0.2, 0.34, 0.07), Vector3(-0.25, 0.31, 0.07), Vector3(-0.25, 0.22, 0.07), Vector3(-0.18, 0.2, 0.07)], 0.012, Color(0.75, 0.77, 0.79), 8)
+	var sc := Color(0.8, 0.82, 0.84)
+	P.sb(en, Vector3(0, 0.04, 0.02), Vector3(0.62, 0.08, 0.86), 0.035, mint.darkened(0.08))
+	P.sb(en, Vector3(0, 0.66, -0.27), Vector3(0.36, 1.2, 0.3), 0.1, mint)
+	P.sb(en, Vector3(0, 0.1, -0.27), Vector3(0.42, 0.06, 0.36), 0.03, cream)
+	# the bowl lift: two arms round the bowl from the column, a hand wheel on the right
+	for sx: float in [-1.0, 1.0]:
+		P.tube(en, [Vector3(sx * 0.17, 0.78, -0.14), Vector3(sx * 0.27, 0.78, 0.0), Vector3(sx * 0.3, 0.78, 0.16), Vector3(sx * 0.28, 0.78, 0.3)], 0.03, mint.darkened(0.05), 10)
+		P.lathe(steel, [[0.0, -0.02, sc], [0.04, -0.02], [0.045, 0.0], [0.04, 0.02], [0.0, 0.02]], Vector3(sx * 0.28, 0.78, 0.3), 10)
+	var wheel := []
+	for s in 17:
+		var a := TAU * s / 16.0
+		wheel.append(Vector3(0.24, 0.56 + cos(a) * 0.09, -0.2 + sin(a) * 0.09))
+	P.tube(steel, wheel, 0.012, sc, 8)
+	P.tube(steel, [Vector3(0.17, 0.56, -0.2), Vector3(0.25, 0.56, -0.2)], 0.015, sc, 8)
+	for s in 4:
+		var a := PI * 0.5 * s
+		P.tube(steel, [Vector3(0.24, 0.56, -0.2), Vector3(0.24, 0.56 + cos(a) * 0.09, -0.2 + sin(a) * 0.09)], 0.007, sc, 6)
+	P.blob(steel, Vector3(0.27, 0.56 + 0.09, -0.2), Vector3(0.022, 0.03, 0.022), Color(0.15, 0.15, 0.16))
+	# controls on the column's side
+	P.sb(en, Vector3(-0.19, 1.05, -0.27), Vector3(0.04, 0.22, 0.16), 0.01, cream)
+	P.knob(steel, Vector3(-0.215, 1.1, -0.27), Vector3.LEFT, 0.026, Color(0.15, 0.15, 0.16), true)
+	P.knob(steel, Vector3(-0.215, 1.0, -0.3), Vector3.LEFT, 0.016, Color(0.85, 0.12, 0.12))
+	P.knob(steel, Vector3(-0.215, 1.0, -0.24), Vector3.LEFT, 0.016, Color(0.15, 0.6, 0.25))
+	# the bowl
+	var bc := Vector3(0, 0.5, 0.16)
+	P.lathe(steel, [[0.0, 0.0, sc], [0.12, 0.0], [0.2, 0.06], [0.26, 0.2], [0.275, 0.4], [0.29, 0.41], [0.28, 0.42], [0.262, 0.4, sc.darkened(0.08)], [0.246, 0.2], [0.19, 0.07], [0.0, 0.016]], bc, 32)
 	var food := _s(k, "food")
-	_lathe(food, Transform3D.IDENTITY, [[0.0, 0.29, _c(0.95, 0.86, 0.66, ICING)], [0.17, 0.29], [0.175, 0.3]], 0)
-	for i in 5:
-		var a := TAU * i / 5.0
-		P.into(food, Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
-			P.blob(t, Vector3(cos(a) * 0.08, 0.285, 0.07 + sin(a) * 0.08), Vector3(0.05, 0.022, 0.05), _c(0.95, 0.86, 0.66, ICING), 0.2, a))
+	var bat := _c(0.96, 0.87, 0.66, ICING)
+	BG._rev(food, Transform3D(Basis(), bc), [[0.24, 0.27], [0.2, 0.285], [0.12, 0.3], [0.0, 0.305]], 24, bat, func(i: int, j: int) -> float:
+		return 1.0 + (0.06 * sin(j * 1.7 + i * 2.0) if i > 0 else 0.0))
+	# the head
+	var head := _s(k, "Head:enamel")
+	k["@Head:enamel"] = {"at": Transform3D(Basis(), Vector3(0, 1.34, -0.02))}
+	P.sb(head, Vector3(0, 0, 0.0), Vector3(0.38, 0.24, 0.66), 0.1, mint)
+	P.sb(head, Vector3(0, 0.1, -0.2), Vector3(0.3, 0.06, 0.24), 0.03, mint.lightened(0.06))
+	P.lathe(head, [[0.0, -0.02, cream], [0.08, -0.02], [0.09, 0.0], [0.0, 0.0]], Vector3(0, -0.12, 0.18))
+	P.lathe(head, [[0.0, 0.0, cream], [0.05, 0.0], [0.05, 0.004], [0.0, 0.006]], Vector3(0, 0.0, 0.33), 14)
+	# the beater, hanging from the hub over the bowl's middle
 	var beat := _s(k, "Beater:steel")
-	k["@Beater:steel"] = {"at": Transform3D(Basis(), Vector3(0, 0.54, 0.07))}
-	P.tube(beat, [Vector3(0, 0.0, 0), Vector3(0, -0.06, 0)], 0.014, Color(0.8, 0.82, 0.84), 8)
+	k["@Beater:steel"] = {"at": Transform3D(Basis(), Vector3(0, 1.2, 0.16))}
+	P.tube(beat, [Vector3(0, 0.0, 0), Vector3(0, -0.1, 0)], 0.018, Color(0.82, 0.84, 0.86), 8)
 	var loop := []
 	for s in 17:
 		var a := PI * s / 16.0
-		loop.append(Vector3(cos(a) * 0.075 * (1.0 - 0.15 * sin(a)), -0.06 - sin(a) * 0.17 - (1.0 - absf(cos(a))) * 0.02, 0))
-	var lp2 := []
-	for p: Vector3 in loop:
-		lp2.append(Vector3(p.x, p.y, 0))
-	P.tube(beat, [Vector3(-0.075, -0.06, 0)] + lp2 + [Vector3(0.075, -0.06, 0)], 0.011, Color(0.82, 0.84, 0.86), 6)
-	P.tube(beat, [Vector3(-0.075, -0.06, 0), Vector3(0.075, -0.06, 0)], 0.012, Color(0.82, 0.84, 0.86), 6)
-	P.tube(beat, [Vector3(0, -0.06, 0), Vector3(0, -0.22, 0)], 0.009, Color(0.82, 0.84, 0.86), 6)
+		loop.append(Vector3(cos(a) * 0.12 * (1.0 - 0.15 * sin(a)), -0.1 - sin(a) * 0.34, 0))
+	P.tube(beat, [Vector3(-0.12, -0.1, 0)] + loop.slice(1, 16) + [Vector3(0.12, -0.1, 0)], 0.014, Color(0.82, 0.84, 0.86), 6)
+	P.tube(beat, [Vector3(-0.12, -0.1, 0), Vector3(0.12, -0.1, 0)], 0.016, Color(0.82, 0.84, 0.86), 6)
+	P.tube(beat, [Vector3(0, -0.1, 0), Vector3(0, -0.42, 0)], 0.011, Color(0.82, 0.84, 0.86), 6)
 
 
 # A four-sided box grater, tall, in steel: coarse slots on the front and back, fine ones on the sides
@@ -655,43 +626,64 @@ static func _grater(k: Dictionary) -> void:
 			P.tube(t, [at - dir * 0.025, at + Vector3(0, 0.006, 0), at + dir * 0.025 + Vector3(0, 0.002, 0)], 0.005, _c(0.98, 0.78, 0.3, GLOSS), 4))
 
 
-# A sack of flour: plump, slumped a little, its neck gathered and tied with twine, a printed wheat sheaf and
-# the word FLOUR on the front.
+# A sack of flour (Ted, Dec 6: "looks like a Minecraft bundle"): a big flat sack of cotton lying on its back,
+# plump in the middle, flat at its stitched seams, its two top corners pulled into ears, the mill's print on its
+# face (sack.png), a fold of the top turned under and stitched.
 static func _sack(k: Dictionary) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	k["sack"] = st
+	var hx := 0.33
+	var hz := 0.48
+	var hh := 0.14
+	var nu := 18
+	var nv := 24
+	var cloth := Color(0.97, 0.95, 0.9)
+	var surf := func(u: float, v: float, sg: float) -> Vector3:   # (u, v in -1..1; sg: +1 the face, -1 the back)
+		var x := u * hx * (1.0 + 0.04 * (1.0 - v * v)) * (1.0 + (0.06 if v > 0.9 else 0.0) * absf(u))
+		var z := v * hz
+		var bulge := pow(maxf(0.0, 1.0 - pow(absf(u), 3.0)), 0.6) * pow(maxf(0.0, 1.0 - pow(absf(v), 3.0)), 0.6)
+		var sag := 1.0 - 0.1 * absf(sin(u * 3.0 + v * 2.0))
+		var e := 0.03
+		var y := e + (hh - e) * bulge * sag if sg > 0.0 else e * (1.0 - bulge)
+		return Vector3(x, y + 0.004, z)
+	for side: float in [1.0, -1.0]:
+		for i in nu:
+			for j in nv:
+				var u0 := lerpf(-1.0, 1.0, float(i) / nu)
+				var u1 := lerpf(-1.0, 1.0, float(i + 1) / nu)
+				var v0 := lerpf(-1.0, 1.0, float(j) / nv)
+				var v1 := lerpf(-1.0, 1.0, float(j + 1) / nv)
+				var a: Vector3 = surf.call(u0, v0, side)
+				var b: Vector3 = surf.call(u1, v0, side)
+				var c: Vector3 = surf.call(u1, v1, side)
+				var d: Vector3 = surf.call(u0, v1, side)
+				var uv := func(u: float, v: float) -> Vector2:
+					return Vector2((u * 0.5 + 0.5) * 0.92 + 0.04, (v * 0.5 + 0.5) * 0.92 + 0.04) if side > 0.0 else Vector2(0.01, 0.99)
+				var col := cloth if side > 0.0 else cloth.darkened(0.08)
+				BG._uvt(st, a, b, c, uv.call(u0, v0), uv.call(u1, v0), uv.call(u1, v1), col, Vector3.UP * side)
+				BG._uvt(st, a, c, d, uv.call(u0, v0), uv.call(u1, v1), uv.call(u0, v1), col, Vector3.UP * side)
+	# the stitched seam all round: a flat band of the cloth where face and back meet
 	var cl := _s(k, "cloth")
-	var hess := Color(0.86, 0.8, 0.66)
-	P.blob(cl, Vector3(0, 0.0, 0), Vector3(0.27, 0.34, 0.2), hess, 0.06, 1.0, hess.lightened(0.05), 10)
-	P.lathe(cl, [[0.12, 0.6, hess], [0.07, 0.66], [0.055, 0.7, Color(0.55, 0.42, 0.25)], [0.06, 0.72], [0.055, 0.74, hess], [0.09, 0.77], [0.1, 0.785], [0.0, 0.78]])
-	P.tube(cl, [Vector3(0.05, 0.71, 0.03), Vector3(0.1, 0.66, 0.08), Vector3(0.12, 0.6, 0.1)], 0.006, Color(0.55, 0.42, 0.25), 5)
-	var ink := Color(0.62, 0.22, 0.14)
-	var TF = load("res://scripts/town_fronts.gd")
-	var print_st := P.begin()
-	TF._text_flat(print_st, "FLOUR", Vector3(0, 0.3, 0.0), 0.065, 0.3, ink, 0.4)
-	# a wheat sheaf above the word: a stem and grains either side
-	for s in 3:
-		var x := (s - 1) * 0.035
-		P.into(print_st, Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
-			CP._quad(t, Vector3(x - 0.003, 0.4, 0), Vector3(x + 0.003, 0.4, 0), Vector3(x + 0.003 + (s - 1) * 0.015, 0.52, 0), Vector3(x - 0.003 + (s - 1) * 0.015, 0.52, 0), ink, Vector3.BACK))
-		for g in 4:
-			var gy := 0.47 + g * 0.025
-			var gx := x + (s - 1) * 0.015 * (gy - 0.4) / 0.12
-			for sd: float in [-1.0, 1.0]:
-				P.into(print_st, Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
-					CP._tri(t, Vector3(gx, gy, 0), Vector3(gx + sd * 0.018, gy + 0.012, 0), Vector3(gx + sd * 0.004, gy + 0.024, 0), ink, Vector3.BACK))
-	# laid on the sack's front: each point pushed out onto the blob's surface
-	var arr := print_st.commit_to_arrays()
-	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-	P.grp(cl)
-	for i in verts.size():
-		var v := verts[i]
-		var ty := 1.0 - v.y / 0.34
-		var ring := sqrt(maxf(0.0, 1.0 - ty * ty))
-		var zx := 1.0 - pow(v.x / maxf(0.27 * ring, 0.01), 2.0)
-		var z := 0.2 * ring * sqrt(maxf(zx, 0.0)) + 0.004
-		cl.set_color(cols[i])
-		cl.add_vertex(Vector3(v.x, v.y, z))
-	P.grp0(cl)
+	var rim := []
+	for i in nu + 1:
+		rim.append(surf.call(lerpf(-1.0, 1.0, float(i) / nu), -1.0, 1.0))
+	for j in range(1, nv + 1):
+		rim.append(surf.call(1.0, lerpf(-1.0, 1.0, float(j) / nv), 1.0))
+	for i in range(nu - 1, -1, -1):
+		rim.append(surf.call(lerpf(-1.0, 1.0, float(i) / nu), 1.0, 1.0))
+	for j in range(nv - 1, -1, -1):
+		rim.append(surf.call(-1.0, lerpf(-1.0, 1.0, float(j) / nv), 1.0))
+	P.tube(cl, rim, 0.012, cloth.darkened(0.05), 5)
+	# the ears at the top corners, and twine stitching across the top
+	for sx: float in [-1.0, 1.0]:
+		P.blob(cl, Vector3(sx * (hx + 0.03), 0.005, hz - 0.01), Vector3(0.05, 0.022, 0.04), cloth.darkened(0.04), 0.1, sx, Color(-1, 0, 0), 4)
+	var stitch := []
+	for i in 13:
+		var u := lerpf(-0.95, 0.95, i / 12.0)
+		var p: Vector3 = surf.call(u, 0.9, 1.0)
+		stitch.append(p + Vector3(0, 0.004 + (0.003 if i % 2 == 0 else 0.0), 0))
+	P.tube(cl, stitch, 0.0035, Color(0.62, 0.48, 0.3), 4)
 
 
 # Cakie: a round two-layer cake in lilac buttercream with pink shell borders, a little face piped on the front
@@ -757,3 +749,96 @@ static func _cakie(k: Dictionary) -> void:
 		var fl := _s(k, "Flame%d:flame" % c)
 		k["@Flame%d:flame" % c] = {"at": Transform3D(Basis(), at + Vector3(0, 0.135, 0))}
 		P.lathe(fl, [[0.0, 0.0, Color(1.0, 0.75, 0.3)], [0.012, 0.012], [0.014, 0.025, Color(1.0, 0.9, 0.55)], [0.009, 0.042], [0.0, 0.06]], Vector3.ZERO, 8)
+
+
+# A baguette in a paper bag: kraft paper printed with the shop's name (sleeve.png), crumpled a little, open at one
+# end where the loaf sticks out. E: the "Bread" slides out of its bag a little and back (prop_animator: "slide").
+static func _baguette(k: Dictionary) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	k["sleeve"] = st
+	var x0 := -0.58
+	var x1 := 0.2
+	var r := 0.078
+	var nl := 14
+	var na := 16
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var crumple := []
+	for i in (nl + 1) * na:
+		crumple.append(rng.randf_range(-1.0, 1.0))
+	var pt := func(i: int, j: int) -> Vector3:
+		var f := float(i) / nl
+		var a := TAU * j / na
+		var w := 1.0 + 0.04 * float(crumple[i * na + j % na]) * (0.4 + f)
+		var rr := r * w * (0.55 + 0.45 * sqrt(minf(f * 6.0, 1.0)))   # (folded shut at the far end)
+		return Vector3(lerpf(x0, x1, f), r * 0.86 + sin(a) * rr * 0.86, cos(a) * rr)
+	for i in nl:
+		for j in na:
+			var a: Vector3 = pt.call(i, j)
+			var b: Vector3 = pt.call(i + 1, j)
+			var c: Vector3 = pt.call(i + 1, j + 1)
+			var d: Vector3 = pt.call(i, j + 1)
+			var uv := func(ii: int, jj: int) -> Vector2:
+				return Vector2(float(ii) / nl * 0.98 + 0.01, 0.85 - float(jj) / na)
+			var u0: Vector2 = uv.call(i, j)
+			var u1: Vector2 = uv.call(i + 1, j)
+			var u2: Vector2 = uv.call(i + 1, j + 1)
+			var u3: Vector2 = uv.call(i, j + 1)
+			var mid := Vector3((a.x + c.x) * 0.5, r * 0.86, 0)
+			BG._uvt(st, a, b, c, u0, u1, u2, Color.WHITE, (a + c) * 0.5 - mid)
+			BG._uvt(st, a, c, d, u0, u2, u3, Color.WHITE, (a + c) * 0.5 - mid)
+	# the folded end, crimped shut
+	var cl := _s(k, "food")
+	var end := []
+	for j in na + 1:
+		end.append(pt.call(0, j % na))
+	P.tube(cl, end, 0.006, _c(0.8, 0.66, 0.46, MATT), 5)
+	# the loaf, its own part so it can slide
+	var bread := _s(k, "Bread:food")
+	k["@Bread:food"] = {"at": Transform3D(Basis(), Vector3(0.0, 0.0, 0.0))}
+	BG.loaf(bread, Transform3D(Basis().scaled(Vector3(1.45, 1.6, 1.6)), Vector3(-0.04, 0.01, 0.0)), 2, 1.0, 2)
+
+
+# A big country loaf on its bread board: a scored boule (the cuts opened on the crust), flour on top.
+static func _loaf(k: Dictionary) -> void:
+	var wood := _s(k, "wood")
+	P.into(wood, Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		P.slab(t, P.circle(0.33, 0.0, 0.0, 40), 0.0, 0.035, Color(0.7, 0.5, 0.3)))
+	P.tube(wood, [Vector3(0.33, 0.018, 0), Vector3(0.42, 0.018, 0)], 0.016, Color(0.66, 0.46, 0.28), 8)
+	BG.loaf(_s(k, "food"), Transform3D(Basis(Vector3.UP, 0.3).scaled(Vector3.ONE * 2.5), Vector3(0, 0.035, 0)), 1, 1.0, 0)
+
+
+# A sheet pan of soft buns, egg-washed, a few seeds on each, fresh from the oven.
+static func _buns(k: Dictionary) -> void:
+	BG.sheet_pan(_s(k, "steel"), Vector3.ZERO, Vector2(0.7, 0.5), 0.0)
+	var food := _s(k, "food")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	for i in 4:
+		for j in 3:
+			var c := Vector3(-0.255 + i * 0.17, 0.004, -0.15 + j * 0.15)
+			var bun := _c(0.78, 0.48, 0.2, CRUST)
+			BG._egg(food, Transform3D.IDENTITY, c + Vector3(0, 0.05, 0), Vector3(0.072, 0.052, 0.066), bun.lightened(0.15), 5, 14, bun.darkened(0.08), 0.06, float(i * 3 + j), 0.75)
+			for s in 7:
+				var a := rng.randf() * TAU
+				var rr := rng.randf() * 0.04
+				var p := c + Vector3(cos(a) * rr, 0.0, sin(a) * rr)
+				var y := 0.05 + 0.052 * sqrt(maxf(0.0, 1.0 - pow(rr / 0.07, 2.0))) - 0.001
+				BG._egg(food, Transform3D(Basis(Vector3.UP, a), Vector3.ZERO), Vector3(cos(a) * rr + c.x, y + 0.004, sin(a) * rr + c.z), Vector3(0.006, 0.0025, 0.0035), _c(0.97, 0.92, 0.8, MATT), 3, 5)
+
+
+# A board of croissants, five of them, flaky and golden.
+static func _croissants(k: Dictionary) -> void:
+	var wood := _s(k, "wood")
+	P.into(wood, Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		P.slab(t, P.round_rect(0.74, 0.48, 0.06, 4), 0.0, 0.03, Color(0.72, 0.52, 0.32)))
+	var food := _s(k, "food")
+	var spots := [[Vector3(-0.2, 0, -0.1), 0.2], [Vector3(0.05, 0, -0.12), -0.15], [Vector3(0.24, 0, -0.06), 0.4], [Vector3(-0.12, 0, 0.12), -0.3], [Vector3(0.14, 0, 0.12), 0.1]]
+	for s: Array in spots:
+		BG.croissant(food, Transform3D(Basis(Vector3.UP, float(s[1])).scaled(Vector3.ONE * 1.5), (s[0] as Vector3) + Vector3(0, 0.03, 0)))
+
+
+# A tower of macarons on a china base: rings of every colour, a sugar rose on top.
+static func _macarons(k: Dictionary) -> void:
+	BG.macaron_tower(_s(k, "food"), _s(k, "china"), _s(k, "brass"), Vector3.ZERO, 0)

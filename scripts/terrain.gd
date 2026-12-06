@@ -153,6 +153,35 @@ static func _relax(h: PackedFloat32Array, n: int, step: float, slope: float) -> 
 			break
 
 
+# _relax, starting from `rect` and spreading out only as far as it has to (returns the heights it went over).
+static func _relax_near(h: PackedFloat32Array, n: int, step: float, slope: float, rect: Rect2i) -> Rect2i:
+	var lim := slope * step
+	var all := Rect2i(0, 0, n, n)
+	var r := rect.grow(1).intersection(all)
+	var seen := r
+	for pass_i in 200:
+		var moved := Rect2i()
+		for j in range(r.position.y, r.end.y):
+			for i in range(r.position.x, r.end.x):
+				var a := j * n + i
+				for side in 2:
+					var b := (a + 1 if i < n - 1 else -1) if side == 0 else (a + n if j < n - 1 else -1)
+					if b < 0:
+						continue
+					var d: float = h[b] - h[a]
+					if absf(d) > lim:
+						var fix := (absf(d) - lim) * 0.5 * signf(d)
+						h[a] += fix
+						h[b] -= fix
+						var cell := Rect2i(i, j, 2 if side == 0 else 1, 2 if side == 1 else 1)
+						moved = cell if not moved.has_area() else moved.merge(cell)
+		if not moved.has_area():
+			break
+		r = moved.grow(1).intersection(all)
+		seen = seen.merge(r)
+	return seen
+
+
 static func pack(h: PackedFloat32Array) -> String:
 	var b := PackedByteArray()
 	b.resize(h.size() * 2)
@@ -219,49 +248,305 @@ static func make(t: Dictionary, snow := false, heights := PackedFloat32Array()) 
 	var o := -(n - 1) * step * 0.5
 	var root := Node3D.new()
 	root.name = "Terrain"
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# (packed arrays and one cached index list, not a SurfaceTool: Ted, Dec 6, the sculpt tool was slow, and the
+	# whole land used to be rebuilt vertex by vertex every redraw)
+	var verts := PackedVector3Array()
+	verts.resize(n * n)
 	for j in n:
 		for i in n:
-			var a := j * n + i
-			var hl := h[a - 1] if i > 0 else h[a]
-			var hr := h[a + 1] if i < n - 1 else h[a]
-			var hb := h[a - n] if j > 0 else h[a]
-			var hf := h[a + n] if j < n - 1 else h[a]
-			var nrm := Vector3((hl - hr) / (2.0 * step), 1.0, (hb - hf) / (2.0 * step)).normalized()
-			st.set_normal(nrm)
-			st.add_vertex(Vector3(o + i * step, h[a], o + j * step))
-	for j in n - 1:
-		for i in n - 1:
-			var a := j * n + i
-			# (clockwise seen from above is Godot's front; the diagonal runs 00 to 11, as height_at assumes)
-			for idx in [a, a + 1, a + n + 1, a, a + n + 1, a + n]:
-				st.add_index(idx)
+			verts[j * n + i] = Vector3(o + i * step, h[j * n + i], o + j * step)
+	var norms := PackedVector3Array()
+	norms.resize(n * n)
+	_normals(h, n, step, norms, Rect2i(0, 0, n, n))
 	var mi := MeshInstance3D.new()
 	mi.name = "Ground"
-	mi.mesh = st.commit()
+	mi.mesh = _surface(ArrayMesh.new(), verts, norms, n)
 	mi.material_override = material(str(t["biome"]), float(t.get("water", -999.0)), snow)
 	root.add_child(mi)
+	root.set_meta("verts", verts)
+	root.set_meta("norms", norms)
 	# to walk on: a height map (it wants one height per metre, so it's scaled up by the step)
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
 	var cs := CollisionShape3D.new()
+	cs.name = "Land"
 	var shape := HeightMapShape3D.new()
 	shape.map_width = n
 	shape.map_depth = n
-	var hs := PackedFloat32Array()
-	hs.resize(n * n)
-	for k in n * n:
-		hs[k] = h[k] / step
-	shape.map_data = hs
 	cs.shape = shape
 	cs.scale = Vector3.ONE * step
 	body.add_child(cs)
 	root.add_child(body)
+	_collide(root, t, h)
 	if t.has("water"):
 		root.add_child(_water(float(t["water"]), (n - 1) * step))
+	# the land the ground blocks blend into (ground_mix.gd), while this one is the map's
+	var biome_id: int = _BIOME_ID.get(str(t["biome"]), 0)
+	var wat := float(t.get("water", -999.0))
+	root.tree_entered.connect(func():
+		_live = root
+		_live_t = t
+		_live_h = h
+		RenderingServer.global_shader_parameter_set("land_biome", biome_id)
+		RenderingServer.global_shader_parameter_set("land_water", wat))
+	root.tree_exiting.connect(func():
+		if _live == root:
+			_live = null
+			RenderingServer.global_shader_parameter_set("land_biome", -1))
 	return root
+
+
+static var _live: Node3D      # the land on the map now (null: none, a flat floor)
+static var _live_t := {}
+static var _live_h := PackedFloat32Array()
+
+
+# The land's height on the map now (0 with none).
+static func live_height(x: float, z: float) -> float:
+	if not is_instance_valid(_live) or _live_h.is_empty():
+		return 0.0
+	return height_at(_live_t, _live_h, x, z)
+
+
+static var _index_cache := {}
+
+
+static func _surface(am: ArrayMesh, verts: PackedVector3Array, norms: PackedVector3Array, n: int) -> ArrayMesh:
+	if not _index_cache.has(n):
+		var idx := PackedInt32Array()
+		idx.resize((n - 1) * (n - 1) * 6)
+		var k := 0
+		for j in n - 1:
+			for i in n - 1:
+				var a := j * n + i
+				# (clockwise seen from above is Godot's front; the diagonal runs 00 to 11, as height_at assumes)
+				idx[k] = a
+				idx[k + 1] = a + 1
+				idx[k + 2] = a + n + 1
+				idx[k + 3] = a
+				idx[k + 4] = a + n + 1
+				idx[k + 5] = a + n
+				k += 6
+		_index_cache[n] = idx
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_INDEX] = _index_cache[n]
+	am.clear_surfaces()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+
+# The smooth normals of the heights in `r` (grid squares: x = column, y = row).
+static func _normals(h: PackedFloat32Array, n: int, step: float, norms: PackedVector3Array, r: Rect2i) -> void:
+	for j in range(maxi(r.position.y, 0), mini(r.end.y, n)):
+		for i in range(maxi(r.position.x, 0), mini(r.end.x, n)):
+			var a := j * n + i
+			var hl := h[a - 1] if i > 0 else h[a]
+			var hr := h[a + 1] if i < n - 1 else h[a]
+			var hb := h[a - n] if j > 0 else h[a]
+			var hf := h[a + n] if j < n - 1 else h[a]
+			norms[a] = Vector3((hl - hr) / (2.0 * step), 1.0, (hb - hf) / (2.0 * step)).normalized()
+
+
+# While a brush is working (Creative): redraw only the part of the land it changed (`r`, in heights: x = column,
+# y = row). The collision is left as it was until the stroke ends (Creative then makes the land again).
+static func refresh(root: Node3D, t: Dictionary, h: PackedFloat32Array, r: Rect2i) -> void:
+	if not is_instance_valid(root) or not root.has_meta("verts"):
+		return
+	var n := int(t["n"])
+	var step := float(t["step"])
+	var verts: PackedVector3Array = root.get_meta("verts")
+	var norms: PackedVector3Array = root.get_meta("norms")
+	var mi := root.get_node_or_null("Ground") as MeshInstance3D
+	if mi == null or verts.size() != n * n or h.size() != n * n:
+		return
+	var rr := r.grow(1).intersection(Rect2i(0, 0, n, n))
+	for j in range(rr.position.y, rr.end.y):
+		for i in range(rr.position.x, rr.end.x):
+			var a := j * n + i
+			verts[a].y = h[a]
+	_normals(h, n, step, norms, rr)
+	_surface(mi.mesh as ArrayMesh, verts, norms, n)
+	if root == _live:
+		_live_h = h
+
+
+# ---- holes cut in the land (an open grave: ground_mix.gd finds them; Ted, Dec 6: "raising the dirt level with
+# the grass makes grass show high inside the grave hole") ----
+
+const MAX_HOLES := 16
+static var _holes := []      # {"c", "ax", "az", "hx", "hz", "bottom"}: the hole's middle, its own x and z, half sizes, floor
+
+
+# The map's holes now: the land isn't drawn inside them (over their floor), and you can walk down into them.
+static func set_holes(list: Array) -> void:
+	if str(list) == str(_holes):
+		return
+	_holes = list.slice(0, MAX_HOLES)
+	for m in _mats.values():
+		_hole_params(m)
+	if is_instance_valid(_live):
+		_collide(_live, _live_t, _live_h)
+
+
+static func _hole_params(m: ShaderMaterial) -> void:
+	var a := PackedVector4Array()
+	var b := PackedVector4Array()
+	a.resize(MAX_HOLES)
+	b.resize(MAX_HOLES)
+	for k in _holes.size():
+		var hd: Dictionary = _holes[k]
+		var c: Vector2 = hd["c"]
+		var ax: Vector2 = hd["ax"]
+		var az: Vector2 = hd["az"]
+		a[k] = Vector4(c.x, c.y, hd["hx"], hd["hz"])
+		b[k] = Vector4(ax.x, ax.y, az.x, az.y)
+	var lo := PackedFloat32Array()
+	lo.resize(MAX_HOLES)
+	for k in _holes.size():
+		lo[k] = _holes[k]["bottom"]
+	m.set_shader_parameter("hole_a", a)
+	m.set_shader_parameter("hole_b", b)
+	m.set_shader_parameter("hole_lo", lo)
+	m.set_shader_parameter("holes", _holes.size())
+
+
+# The land's collision: the height map, and round any hole the squares it touches as a mesh with the hole cut out
+# of it (a height map can't have a hole: those squares are dropped out of the way under it instead).
+static func _collide(root: Node3D, t: Dictionary, h: PackedFloat32Array) -> void:
+	var body := root.get_node_or_null("Body")
+	if body == null:
+		return
+	var cs := body.get_node_or_null("Land") as CollisionShape3D
+	var old := body.get_node_or_null("HoleRim")
+	if old:
+		old.free()
+	var n := int(t["n"])
+	var step := float(t["step"])
+	var o := -(n - 1) * step * 0.5
+	var hs := PackedFloat32Array()
+	hs.resize(n * n)
+	for k in n * n:
+		hs[k] = h[k] / step
+	var faces := PackedVector3Array()
+	if not _holes.is_empty():
+		# the squares under a hole lose their corners; every square touching one of those is drawn as a mesh
+		var low := {}
+		for hd in _holes:
+			var bb := _hole_box(hd)
+			for j in range(maxi(0, floori((bb.position.y - o) / step)), mini(n - 1, ceili((bb.end.y - o) / step))):
+				for i in range(maxi(0, floori((bb.position.x - o) / step)), mini(n - 1, ceili((bb.end.x - o) / step))):
+					if _square_meets_hole(o + i * step, o + j * step, step, hd):
+						for c in [j * n + i, j * n + i + 1, (j + 1) * n + i, (j + 1) * n + i + 1]:
+							low[c] = minf(low.get(c, INF), float(hd["bottom"]) - 3.0)
+		var squares := {}
+		for c in low:
+			var ci := int(c) % n
+			var cj := int(c) / n
+			for dj in [-1, 0]:
+				for di in [-1, 0]:
+					var si: int = ci + di
+					var sj: int = cj + dj
+					if si >= 0 and sj >= 0 and si < n - 1 and sj < n - 1:
+						squares[sj * n + si] = true
+		for sq in squares:
+			var si := int(sq) % n
+			var sj := int(sq) / n
+			var a := sj * n + si
+			var p00 := Vector3(o + si * step, h[a], o + sj * step)
+			var p10 := Vector3(o + (si + 1) * step, h[a + 1], o + sj * step)
+			var p11 := Vector3(o + (si + 1) * step, h[a + n + 1], o + (sj + 1) * step)
+			var p01 := Vector3(o + si * step, h[a + n], o + (sj + 1) * step)
+			for tri in [[p00, p10, p11], [p00, p11, p01]]:
+				var pieces := [tri]
+				for hd in _holes:
+					var kept := []
+					for pc in pieces:
+						kept.append_array(_outside_hole(pc, hd))
+					pieces = kept
+				for pc in pieces:
+					var poly: Array = pc
+					for k in range(1, poly.size() - 1):
+						faces.append(poly[0])
+						faces.append(poly[k])
+						faces.append(poly[k + 1])
+		for c in low:
+			hs[int(c)] = float(low[c]) / step
+	if cs:
+		var shape := cs.shape as HeightMapShape3D
+		shape.map_data = hs
+	if not faces.is_empty():
+		var rim := CollisionShape3D.new()
+		rim.name = "HoleRim"
+		var cps := ConcavePolygonShape3D.new()
+		cps.backface_collision = true
+		cps.set_faces(faces)
+		rim.shape = cps
+		body.add_child(rim)
+
+
+static func _hole_box(hd: Dictionary) -> Rect2:
+	var c: Vector2 = hd["c"]
+	var ex := (hd["ax"] as Vector2).abs() * float(hd["hx"]) + (hd["az"] as Vector2).abs() * float(hd["hz"])
+	return Rect2(c - ex, ex * 2.0)
+
+
+static func _to_hole(p: Vector2, hd: Dictionary) -> Vector2:
+	var d: Vector2 = p - hd["c"]
+	return Vector2(d.dot(hd["ax"]), d.dot(hd["az"]))
+
+
+static func _square_meets_hole(x0: float, z0: float, step: float, hd: Dictionary) -> bool:
+	var sq := PackedVector2Array([Vector2(x0, z0), Vector2(x0 + step, z0), Vector2(x0 + step, z0 + step), Vector2(x0, z0 + step)])
+	return not Geometry2D.intersect_polygons(sq, _hole_poly(hd, 0.0)).is_empty()
+
+
+# The hole's outline (grown by `grow` metres), on the map.
+static func _hole_poly(hd: Dictionary, grow: float) -> PackedVector2Array:
+	var c: Vector2 = hd["c"]
+	var ax: Vector2 = hd["ax"]
+	var az: Vector2 = hd["az"]
+	var hx := float(hd["hx"]) + grow
+	var hz := float(hd["hz"]) + grow
+	return PackedVector2Array([c - ax * hx - az * hz, c + ax * hx - az * hz, c + ax * hx + az * hz, c - ax * hx + az * hz])
+
+
+# The parts of a flat land triangle (3D points) outside a hole: up to four convex pieces (left of it, right of it,
+# and in front of and behind it between those), heights from the triangle's own plane.
+static func _outside_hole(tri: Array, hd: Dictionary) -> Array:
+	var c: Vector2 = hd["c"]
+	var ax: Vector2 = hd["ax"]
+	var az: Vector2 = hd["az"]
+	var hx := float(hd["hx"])
+	var hz := float(hd["hz"])
+	const BIG := 10000.0
+	var regions := [[-BIG, -hx, -BIG, BIG], [hx, BIG, -BIG, BIG], [-hx, hx, -BIG, -hz], [-hx, hx, hz, BIG]]
+	var flat := PackedVector2Array()
+	for p in tri:
+		flat.append(Vector2((p as Vector3).x, (p as Vector3).z))
+	var a: Vector3 = tri[0]
+	var nrm: Vector3 = ((tri[1] as Vector3) - a).cross((tri[2] as Vector3) - a)
+	if absf(nrm.y) < 0.000001:
+		return [tri]
+	var out := []
+	for r in regions:
+		var reg := PackedVector2Array()
+		for q in [Vector2(r[0], r[2]), Vector2(r[1], r[2]), Vector2(r[1], r[3]), Vector2(r[0], r[3])]:
+			reg.append(c + ax * q.x + az * q.y)
+		for piece in Geometry2D.intersect_polygons(flat, reg):
+			var poly: PackedVector2Array = piece
+			if poly.size() < 3:
+				continue
+			var pts := []
+			for v in poly:
+				# (on the triangle's plane: nrm . (p - a) = 0)
+				var y := a.y - (nrm.x * (v.x - a.x) + nrm.z * (v.y - a.z)) / nrm.y
+				pts.append(Vector3(v.x, y, v.y))
+			out.append(pts)
+	return out
 
 
 static var _mats := {}
@@ -270,11 +555,13 @@ static var _mats := {}
 static func material(biome: String, water: float, snow: bool) -> ShaderMaterial:
 	var key := "%s|%.2f|%s|%d" % [biome, water, snow, GroundBlock._quality()]
 	if not _mats.has(key):
+		GroundBlock._globals()
 		var m := ShaderMaterial.new()
 		m.shader = _shader(GroundBlock._quality() == 0)
 		m.set_shader_parameter("biome", _BIOME_ID.get(biome, 0))
 		m.set_shader_parameter("water", water)
 		m.set_shader_parameter("snowy", 1.0 if biome == "snowfield" else 0.0)
+		_hole_params(m)
 		_mats[key] = m
 	return _mats[key]
 
@@ -296,6 +583,11 @@ static func _shader(low: bool) -> Shader:
 
 
 const _TERRAIN_MAIN := """
+uniform vec4 hole_a[16];   // holes cut in the land (an open grave): middle x, z, half sizes along its own x and z
+uniform vec4 hole_b[16];   // its own x and z directions on the map
+uniform float hole_lo[16]; // its floor: the land over this is cut away
+uniform int holes = 0;
+
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	lp = wp;
@@ -307,78 +599,29 @@ void vertex() {
 	slope = 1.0 - NORMAL.y;
 }
 
-// a soft cloud top, pale with a gold sheen in its folds
-void cloud_top(vec2 p, out vec3 c, out float h) {
-	float f = fbm(p * 0.6);
-	float g = fbm(p * 2.3 + 4.0);
-	c = mix(lin(vec3(0.9, 0.86, 0.8)), lin(vec3(1.0, 0.98, 0.93)), f);
-	c = mix(c, lin(vec3(1.0, 0.84, 0.5)), smoothstep(0.55, 0.8, g) * 0.6);   // (warm gold in the folds: not snow)
-	h = f * 0.04 + g * 0.01;
-}
-
-void rock_top(vec2 p, out vec3 c, out float h) {
-	float f = fbm(p * 1.3);
-	vec3 cr = cells(p * 2.2);
-	c = lin(vec3(0.47, 0.46, 0.44)) * (0.75 + 0.45 * f) * (0.85 + 0.3 * cr.z);
-	h = f * 0.03 + smoothstep(0.0, 0.08, cr.y) * 0.02;
-}
-
 void fragment() {
+	for (int k = 0; k < holes; k++) {
+		vec2 d = wp.xz - hole_a[k].xy;
+		if (abs(dot(d, hole_b[k].xy)) < hole_a[k].z && abs(dot(d, hole_b[k].zw)) < hole_a[k].w && wp.y > hole_lo[k]) { discard; }
+	}
 	vec2 p = wp.xz;
 	float y = wp.y;
-	float s = slope + (n2(p * 0.7) - 0.5) * 0.06;     // (a ragged line where one surface gives way to the next)
-	float wob = (fbm(p * 0.35) - 0.5) * 0.6;
-	vec3 c; float h;
-	vec3 c2; float h2v;
-	if (biome == 0 || biome == 6 || biome == 7) {        // meadow, lakeside, river
-		grass_top(p, c, h);
-		soil_top(p, wp.x, c2, h2v, false);
-		float bare = smoothstep(0.14, 0.24, s);
-		c = mix(c, c2, bare); h = mix(h, h2v, bare);
-		rock_top(p, c2, h2v);
-		float rk = smoothstep(0.3, 0.4, s);
-		c = mix(c, c2, rk); h = mix(h, h2v, rk);
-		if (water > -900.0) {
-			sand_top(p, c2, h2v);
-			float beach = 1.0 - smoothstep(water + 0.12, water + 0.32, y + wob * 0.15);
-			c = mix(c, c2, beach); h = mix(h, h2v, beach);
-			soil_top(p, wp.x, c2, h2v, false);
-			float under = 1.0 - smoothstep(water - 0.25, water - 0.05, y);
-			c = mix(c, c2 * 0.7, under); h = mix(h, h2v, under);
-		}
-	} else if (biome == 1) {                              // highlands
-		grass_top(p, c, h);
-		c *= vec3(0.85, 0.9, 0.7);
-		rock_top(p, c2, h2v);
-		float rk = max(smoothstep(0.2, 0.32, s), smoothstep(4.5, 6.0, y + wob * 2.0));
-		c = mix(c, c2, rk); h = mix(h, h2v, rk);
-		soil_top(p, wp.x, c2, h2v, false);
-		float bare = smoothstep(0.12, 0.2, s) * (1.0 - rk);
-		c = mix(c, c2 * vec3(0.9, 0.85, 0.8), bare * 0.7); h = mix(h, h2v, bare * 0.7);
-	} else if (biome == 2) {                              // snowfield
-		rock_top(p, c, h);
-		float sn = 1.0 - smoothstep(0.3, 0.42, s + wob * 0.1);
-		c = mix(c, lin(vec3(0.9, 0.93, 0.98)) * (0.92 + 0.1 * fbm(p * 3.0)), sn);
-		h = mix(h, fbm(p * 1.5) * 0.02, sn);
-	} else if (biome == 3) {                              // dunes
-		sand_top(p, c, h);
-		c *= mix(vec3(1.0), vec3(1.08, 0.98, 0.86), smoothstep(0.0, 2.0, y));
-		rock_top(p, c2, h2v);
-		c2 *= vec3(1.15, 0.95, 0.75);
-		float rk = smoothstep(0.32, 0.42, s);
-		c = mix(c, c2, rk); h = mix(h, h2v, rk);
-	} else if (biome == 4) {                              // hell
-		cinder_top(p, c, h);
-		brimstone_top(p, c2, h2v);
-		float br = smoothstep(0.6, 0.7, fbm(p * 0.18 + 7.0)) * (1.0 - smoothstep(0.2, 0.35, s));
-		c = mix(c, c2, br); h = mix(h, h2v, br);
-		lava_top(p, c2, h2v);
-		float lv = smoothstep(0.66, 0.7, fbm(p * 0.09 + 3.0)) * (1.0 - smoothstep(0.06, 0.14, s));   // (pools on the flat)
-		c = mix(c, c2, lv); h = mix(h, h2v, lv);
-		EMISSION = lin(vec3(1.0, 0.35, 0.08)) * lv * smoothstep(0.55, 0.8, fbm(p * 1.7)) * 2.5;
-	} else {                                              // heaven
-		cloud_top(p, c, h);
+	vec3 c; float h; vec3 em;
+	land_top(biome, water, p, y, slope, c, h, em);
+#ifndef LOW
+	// where a ground block meets the land, the two blend (ground_mix.gd)
+	int nk; float nw; vec3 nt;
+	ground_neighbour(p, -1, 0.0, nk, nw, nt);
+	if (nk >= 0) {
+		vec3 nc; float nh;
+		top_mat_k(nk, p, wp.x, nc, nh);
+		c = mix(c, nc * nt, nw);
+		h = mix(h, nh, nw);
+		em *= 1.0 - nw;
 	}
+#endif
+	EMISSION = em;
+	float s = slope + (n2(p * 0.7) - 0.5) * 0.06;
 	// snow lies on the flatter ground (the map's weather, or a snowfield)
 	float cover = max(snow_cover, snowy);
 	float sn = smoothstep(0.35, 0.75, 1.0 - s + (n2(p * 2.5) - 0.5) * 0.35 - (1.0 - cover) * 0.4) * clamp(cover * 1.4, 0.0, 1.0);
@@ -503,6 +746,7 @@ static func brush(t: Dictionary, h: PackedFloat32Array, mode: String, x: float, 
 	var j1 := mini(n - 1, ceili((z + r - o) / step))
 	if i0 > i1 or j0 > j1:
 		return false
+	last_rect = Rect2i(i0, j0, i1 - i0 + 1, j1 - j0 + 1)
 	var before := h.duplicate() if mode == "smooth" else PackedFloat32Array()
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
@@ -533,9 +777,82 @@ static func brush(t: Dictionary, h: PackedFloat32Array, mode: String, x: float, 
 	return true
 
 
-# Done shaping: nothing steeper than you can walk up, and the heights saved.
-static func settle(t: Dictionary, h: PackedFloat32Array) -> Dictionary:
-	_relax(h, int(t["n"]), float(t["step"]), HAND_SLOPE)
+static var last_rect := Rect2i()   # the heights the last dab could change (x = column, y = row)
+
+
+# A dab that works across the slope (Ted, Dec 6: "sculpting should work at an angle on hill faces"). The brush is a
+# disc lying on the land (`nrm`, the land's normal measured across the brush: normal_at), so on a steep face it
+# covers the face evenly instead of stretching down it; raise and lower push the ground out along `nrm` (the land
+# is moved that way and sampled back onto the heights, so a bulge grows out of the face rather than a column
+# straight up), and flatten levels to the tilted plane through `plane_at` with normal `plane_n`. Smooth is the
+# same as brush(). `at` is the point on the land under the mouse.
+static func brush_tilted(t: Dictionary, h: PackedFloat32Array, mode: String, at: Vector3, r: float, amount: float,
+		nrm: Vector3, plane_at := Vector3.ZERO, plane_n := Vector3.UP) -> bool:
+	if mode == "smooth":
+		return brush(t, h, mode, at.x, at.z, r, amount)
+	var n := int(t["n"])
+	var step := float(t["step"])
+	var o := -(n - 1) * step * 0.5
+	var i0 := maxi(0, floori((at.x - r - o) / step))
+	var i1 := mini(n - 1, ceili((at.x + r - o) / step))
+	var j0 := maxi(0, floori((at.z - r - o) / step))
+	var j1 := mini(n - 1, ceili((at.z + r - o) / step))
+	if i0 > i1 or j0 > j1:
+		return false
+	last_rect = Rect2i(i0, j0, i1 - i0 + 1, j1 - j0 + 1)
+	nrm = nrm.normalized()
+	if nrm.y < 0.3:   # (never pushing more sideways than up: the heights can't hang over)
+		var flat := Vector2(nrm.x, nrm.z).normalized() * 0.954
+		nrm = Vector3(flat.x, 0.3, flat.y)
+	plane_n = plane_n.normalized()
+	if plane_n.y < 0.3:
+		plane_n = Vector3.UP
+	var before := h.duplicate()
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var a := j * n + i
+			var x := o + i * step
+			var z := o + j * step
+			var q := Vector3(x - at.x, before[a] - at.y, z - at.z)
+			var along := q.dot(nrm)
+			if absf(along) > r:
+				continue   # (the far side of a ridge: not under the brush)
+			var d := (q - nrm * along).length() / r
+			if d >= 1.0:
+				continue
+			var w := (1.0 - d * d) * (1.0 - d * d)
+			var v := before[a]
+			match mode:
+				"raise", "lower":
+					var s := amount * w * (1.0 if mode == "raise" else -1.0)
+					v = height_at(t, before, x - s * nrm.x, z - s * nrm.z) + s * nrm.y
+				"flatten":
+					var level := plane_at.y - (plane_n.x * (x - plane_at.x) + plane_n.z * (z - plane_at.z)) / plane_n.y
+					v = lerpf(v, level, clampf(amount * w, 0.0, 1.0))
+			h[a] = clampf(v, LOWEST, HIGHEST)
+	return true
+
+
+# Which way the land faces round (x, z), measured across a brush of reach r (so the small bumps under it don't
+# turn it).
+static func normal_at(t: Dictionary, h: PackedFloat32Array, x: float, z: float, r: float) -> Vector3:
+	var d := maxf(r * 0.6, float(t["step"]))
+	var gx := (height_at(t, h, x + d, z) - height_at(t, h, x - d, z)) / (2.0 * d)
+	var gz := (height_at(t, h, x, z + d) - height_at(t, h, x, z - d)) / (2.0 * d)
+	return Vector3(-gx, 1.0, -gz).normalized()
+
+
+static var settled_rect := Rect2i()   # what the last settle() changed (heights; empty: the whole land was checked)
+
+
+# Done shaping: nothing steeper than you can walk up, and the heights saved. With `rect` (the heights the strokes
+# changed), only round there: the rest was already settled, and checking the whole land each time was slow.
+static func settle(t: Dictionary, h: PackedFloat32Array, rect := Rect2i()) -> Dictionary:
+	if rect.has_area():
+		settled_rect = _relax_near(h, int(t["n"]), float(t["step"]), HAND_SLOPE, rect)
+	else:
+		settled_rect = Rect2i()
+		_relax(h, int(t["n"]), float(t["step"]), HAND_SLOPE)
 	var out := t.duplicate()
 	out["h"] = pack(h)
 	out["shaped"] = true

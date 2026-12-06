@@ -89,7 +89,7 @@ func _run() -> void:
 		root.add_child(v)
 		var box := _box(v)
 		var d: Dictionary = PropLib.TYPES[nm]
-		var want: Vector3 = d["size"] if d["shape"] == "box" else Vector3(d["radius"] * 2.0, d["height"], d["radius"] * 2.0)
+		var want: Vector3 = (d["size"] if d["shape"] == "box" else Vector3(d["radius"] * 2.0, d["height"], d["radius"] * 2.0)) / PropLib.grown(nm)   # (a prop grown to a sensible size: its TYPES size is the grown one)
 		if box.size.x > want.x + 0.012 or box.size.y > want.y + 0.012 or box.size.z > want.z + 0.012:
 			too_big.append("%s %s > %s" % [nm, box.size.snapped(Vector3.ONE * 0.01), want])
 		if box.size.x < want.x - 0.06 or box.size.z < want.z - 0.06 or box.size.y < want.y - 0.07:

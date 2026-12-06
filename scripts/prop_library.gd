@@ -44,24 +44,116 @@ static var TYPES := _build_types()
 static func _build_types() -> Dictionary:
 	var out := CLASSIC.duplicate(true)
 	out.merge(ExtraProps.EvilFlora.TYPES.duplicate(true))   # (hell's plants)
+	out.merge(ExtraProps.FloraGarden.TYPES.duplicate(true))   # (potted and cut flowers: Dec 6)
 	out.merge(ExtraProps.TYPES.duplicate(true))   # (hand-built ones added later: not in the random scatter)
 	out.merge(ExtraProps.BakeryProps.TYPES.duplicate(true))   # (the bakery's: Dec 3)
 	out.merge(ExtraProps.KeepsakeProps.TYPES.duplicate(true))   # (the honey pot, the server rack, the pteranodons: Dec 3)
 	out.merge(Armoury.types().duplicate(true))    # (weapons, giant cutlery, firework rockets: Nov 29)
 	out.merge(Band.types().duplicate(true))       # (musical instruments that play together: Nov 29)
 	for id in Models.ids("prop"):
+		if RETIRED.has(id):
+			continue   # (no longer a prop: an old map's piece of one loads as the model, a structure: MapData.clean)
 		var s := Models.size(id)
-		var k := pow(maxf(s.x * s.y * s.z, 0.001), 1.0 / 3.0)
-		var d := {"shape": "box", "size": s, "label": Models.label(id), "model": id,
-				"hp": int(clampf(20.0 + 100.0 * k, 30.0, 220.0)),
-				"speed": snappedf(clampf(8.2 - 3.0 * k, 4.0, 8.0), 0.1),
-				"mass": snappedf(clampf(2.3 * k, 0.3, 4.0), 0.1)}
+		var d := {"shape": "box", "size": s, "label": Models.label(id), "model": id}
+		d.merge(_by_size(s))
 		if Models.entry(id).get("round", false):
 			d["round"] = true
 		if LABELS.has(id):
 			d["label"] = LABELS[id]
 		out[id] = d
+	for t: String in GROWN:   # (props that were too small to find: the same prop, bigger: see MIN_SEEN)
+		if not out.has(t):
+			continue
+		var g: float = GROWN[t]
+		var d: Dictionary = out[t]
+		if d.has("size"):
+			d["size"] = d["size"] * g
+		if d.has("radius"):
+			d["radius"] = d["radius"] * g
+			d["height"] = d["height"] * g
+		var was := _by_size(dims_of(d) / g)
+		var now := _by_size(dims_of(d))
+		d["hp"] = int(d["hp"]) + now["hp"] - was["hp"]   # (by the same curve as everything else, from what it was)
+		d["speed"] = snappedf(float(d["speed"]) + now["speed"] - was["speed"], 0.1)
+		d["mass"] = snappedf(float(d.get("mass", 1.0)) + now["mass"] - was["mass"], 0.1)
+		d["grown"] = g
+		if GROWN_LABELS.has(t):
+			d["label"] = GROWN_LABELS[t]
 	return out
+
+
+# Health, speed and weight from its size (the model props' curve).
+static func _by_size(s: Vector3) -> Dictionary:
+	var k := pow(maxf(s.x * s.y * s.z, 0.001), 1.0 / 3.0)
+	return {"hp": int(clampf(20.0 + 100.0 * k, 30.0, 220.0)), "speed": snappedf(clampf(8.2 - 3.0 * k, 4.0, 8.0), 0.1),
+			"mass": snappedf(clampf(2.3 * k, 0.3, 4.0), 0.1)}
+
+
+static func dims_of(d: Dictionary) -> Vector3:
+	if d["shape"] == "box":
+		return d["size"]
+	return Vector3(d["radius"] * 2.0, d["height"], d["radius"] * 2.0)
+
+
+# ---- Props that read as several props, or are too small to find (Ted, Dec 6) ----
+#
+# RETIRED: no longer props. Each reads as several props pushed together (a bed with a table, a candle and a
+# bottle; a box with a chest and coins on it; a counter with the cooking left on it): a demon running about as one
+# would look bizarre, and a seeker could never tell it from the real group. The models stay in the catalog, so a
+# map that placed one still loads it, as the model (a structure: MapData.clean turns a prop piece whose type isn't
+# a prop any more into a "model" piece, as it did for the hydrant and the coin stacks). Their E actions go with
+# them. The reason for each is beside it. (Kept: one thing holding its own contents, as a crate of carrots, a
+# coffin with its skeleton, a weapon rack's weapons, a dish rack's plates, a pile or stack of one kind of thing.)
+const RETIRED := {
+	"dungeon/bed_decorated": "a bed with a bedside table, a candle, a bottle and a box",
+	"dungeon/box_small_decorated": "a box with a chest and stacks of coins on and round it",
+	"dungeon/barrel_large_decorated": "a barrel with candles and a bottle standing on it",
+	"dungeon/barrel_small_stack": "three loose barrels",
+	"dungeon/crates_stacked": "crates, a box and a bottle in a heap",
+	"dungeon/table_medium_decorated_A": "a table laid with plates, a bottle and food",
+	"dungeon/table_medium_tablecloth_decorated_B": "a table laid with plates, a bottle and food",
+	"dungeon/table_small_decorated_A": "a table with a candle and a ring of keys on it",
+	"dungeon/table_small_decorated_B": "a table with stacks of coins on it",
+	"furniture/cabinet_medium_decorated": "a cabinet with a lamp, books and a potted cactus on it",
+	"furniture/cabinet_small_decorated": "a cabinet with a lamp on it",
+	"halloween/bench_decorated": "a bench with a lantern and a skull of candles on it",
+	"halloween/bone_B": "two loose bones",
+	"restaurant/kitchentable_A_large_decorated": "a counter with jars, a cutting board and vegetables on it",
+	"restaurant/kitchentable_sink_large_decorated": "a sink counter with plates and bowls left in it",
+	"restaurant/stove_multi_decorated": "a stove with a pot and a pan on it",
+	"restaurant/table_round_A_decorated": "a table with burgers, plates and bottles on it",
+	"restaurant/table_round_A_small_decorated": "a table with ketchup, mustard and a menu on it",
+	"restaurant/food_ingredient_carrot_chopped": "a carrot and a piece cut off it, apart",
+	"restaurant/food_ingredient_cheese_chopped": "a cheese and a wedge cut off it, apart",
+	"restaurant/food_ingredient_lettuce_chopped": "a lettuce and leaves pulled off it, apart",
+	"restaurant/food_ingredient_onion_chopped": "an onion and rings cut off it, apart",
+	"restaurant/food_ingredient_potato_chopped": "a potato and a piece cut off it, apart",
+}
+
+# GROWN: the same prop, made bigger by this much (look, collision, health, speed and weight; a map's own scale for
+# it multiplies this, and a map that placed one gets the bigger one). THE MINIMUM SIZE RULE, a first guess to try
+# in play: seen from above plus seen from the side, from across a room, a prop shows at least MIN_SEEN square
+# metres: what the classic apple shows. "From across a room" counts only 5 cm squares at least half covered, so
+# thin rods and wire (a key's bow, a blade seen edge-on) count for little: they vanish at a distance. Anything at
+# least MIN_LONG long is findable by its length alone (spears, bows, lances). tools/prop_sizes.gd measures every
+# prop by this rule and lists any that fall short. The key and keyring are bigger than the rule asks: Ted found
+# them far too small in play. Each is grown to just past the line (to 0.05).
+const MIN_SEEN := 0.1
+const MIN_LONG := 1.5
+const GROWN := {
+	"dungeon/key": 1.5, "dungeon/keyring": 1.25, "dungeon/coin": 1.25,
+	"weapon_dagger": 2.0, "weapon_sword": 1.4, "weapon_scimitar": 1.2, "weapon_demon_blade": 1.15,
+	"weapon_hatchet": 1.2, "weapon_longsword": 1.1, "weapon_mace": 1.05, "weapon_warhammer": 1.05,
+	"cutlery_knife": 1.2, "cutlery_fork": 1.2, "cutlery_spatula": 1.1, "cutlery_spoon": 1.1,
+	"band_trumpet": 1.35, "band_tambourine": 1.15, "rocket_small": 1.35,
+	"coconut": 1.1, "halloween/candle_thin": 1.05,
+}
+const GROWN_LABELS := {"weapon_dagger": "Big dagger"}   # (90 cm of blade and hilt is no dagger: only old maps have it)
+
+
+# What a prop placed at scale 1 grows by (1 for nearly all).
+static func grown(type_name: String) -> float:
+	return float(TYPES.get(base_type(type_name), {}).get("grown", 1.0))
 
 
 # Props sized up or down in Creative (Sara, Nov 25: "only proportionally"): "<type>@<scale>" is the same prop
@@ -214,7 +306,9 @@ static func category(type_name: String) -> String:
 # Ted (Nov 26): the lit and unlit torch are one prop now, which E lights and snuffs. The palette only offers the
 # lit one ("Torch"); the unlit one stays a type so maps that used it still load (and it lights up too).
 const LABELS := {"dungeon/torch_lit": "Torch"}
-const NOT_IN_PALETTE := ["dungeon/torch"]
+# The dagger (Dec 6): too small to find even at twice its size (a thin blade lying flat), and grown any further it
+# is a sword, which the palette already has. Maps that placed one still load it (grown: GROWN).
+const NOT_IN_PALETTE := ["dungeon/torch", "weapon_dagger"]
 
 
 static func in_palette(type_name: String) -> bool:
@@ -441,8 +535,15 @@ static func make_visual(type_name: String) -> Node3D:
 		return sv
 	if "@" in type_name:
 		var v := make_visual(base_type(type_name))
-		v.scale = Vector3.ONE * scale_of(type_name)
+		v.scale = Vector3.ONE * scale_of(type_name) * grown(type_name)
 		return v
+	var made := _make_plain(type_name)
+	if TYPES.get(type_name, {}).has("grown"):
+		made.scale = Vector3.ONE * float(TYPES[type_name]["grown"])   # (too small to find at its own size: GROWN)
+	return made
+
+
+static func _make_plain(type_name: String) -> Node3D:
 	if TYPES.get(type_name, {}).has("model"):
 		var mv := Models.instance(TYPES[type_name]["model"])
 		PropAnims.dress(mv, type_name)

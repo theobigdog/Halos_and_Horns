@@ -32,7 +32,7 @@ const VERBS := {
 	"rocket": "LIFT OFF (change back before it bursts, or go up with it!)",
 	"band": "play / stop (everyone will hear you!)", "arrows": "have it shot at",
 	"mixer": "switch it on / off", "grate": "grate some cheese", "frost": "frost them! (it hits YOUR screen)",
-	"royal": "the Queen's lap of honour", "storm": "PACKET STORM", "roar": "roar", "poke": "poke!",
+	"royal": "the Queen's lap of honour", "storm": "PACKET STORM", "roar": "roar", "poke": "poke!", "slide": "slide the loaf out",
 }
 
 # The explosives (Ted, Nov 26: "they result in the possessed demon exploding and dying as well... it could even
@@ -119,6 +119,7 @@ static func _build() -> Dictionary:
 	for id in ["jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]:
 		t[id] = {"kind": "jack", "on": true}
 	t["medieval/target"] = {"kind": "arrows"}   # (Ted, Dec 1)
+	t["bakery_baguette"] = {"kind": "slide"}   # (Dec 6: bakery_props.gd)
 	t["stand_mixer"] = {"kind": "mixer"}   # (the bakery, Dec 3: bakery_props.gd)
 	t["cheese_grater"] = {"kind": "grate"}
 	t["cakie"] = {"kind": "frost"}

@@ -88,6 +88,7 @@ func press(n: int) -> void:
 		"storm": _storm()
 		"roar": _roar()
 		"poke": _poke()
+		"slide": _slide()
 
 
 func _process(delta: float) -> void:
@@ -142,6 +143,12 @@ func _build() -> void:
 		"bite": _build_bite(isl)
 		"mixer", "grate", "frost": _build_bakery()
 		"royal", "storm", "roar", "poke": _build_keepsake()
+		"slide":
+			var loaves := []
+			for c in holder.find_children("Bread*", "Node3D", true, false):
+				if not is_ancestor_of(c):
+					loaves.append([c, (c as Node3D).transform])
+			_p["loaves"] = loaves
 		"hop":
 			var picks := []
 			for d in isl:
@@ -312,7 +319,7 @@ func _hand_built() -> Array:
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
 			return []   # (the rebuilt kitchen and dungeon sets are cut into islands like the KayKit ones)
 		return [id]   # (rebuilt in code: its flames are marked, refined_models.gd)
-	return ["stand_mixer", "cheese_grater", "cakie", "honey_pot", "server_rack", "pteranodon_jessique", "pteranodon_father_sky", "pokey_cactus", "medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
+	return ["stand_mixer", "cheese_grater", "bakery_baguette", "cakie", "honey_pot", "server_rack", "pteranodon_jessique", "pteranodon_father_sky", "pokey_cactus", "medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
 			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]
 
 
@@ -1922,10 +1929,44 @@ func _roar_pose(f: float) -> void:
 
 # The Pokey Cactus: the right arm swings round to the front and jabs, a spine flies off its tip out the front
 # (straight ahead, never at anyone: aiming would tell an angel which props are players), and a new one grows back.
+# The baguette (bakery_props.gd, Dec 6): the loaf slides a hand's width out of its paper bag and back.
+func _slide() -> void:
+	var t := _tween("slide")
+	t.tween_method(_slide_to, 0.0, 1.0, 1.2)
+
+
+func _slide_to(f: float) -> void:
+	var out := sin(f * PI) * 0.15
+	for g: Array in _p.get("loaves", []):
+		var nd: Node3D = g[0]
+		if is_instance_valid(nd):
+			nd.transform = Transform3D(Basis(), Vector3(out, 0, 0)) * (g[1] as Transform3D)
+
+
 func _poke() -> void:
 	_sound("poke", -7.0, Vector3(0.2, 1.0, 0.2))
 	var t := _tween("poke")
 	t.tween_method(_poke_pose, 0.0, 1.0, 1.1)
+
+
+# A spine that meets an angel knocks them back a little (Ted, Dec 6). Only on the angel's own screen, to their own
+# body, once a throw; the spine flies straight ahead whoever is there, so it points at nobody.
+func _spine_hit(at: Vector3, dir: Vector3) -> void:
+	if _p.get("poke_hit", false) or not is_inside_tree():
+		return
+	var mg := get_tree().get_first_node_in_group("main_game")
+	if mg == null or mg.get("player") == null:
+		return
+	var pl = mg.player
+	if pl.role != "angel" or not pl.is_inside_tree():
+		return
+	var body: Vector3 = pl.global_position + Vector3.UP * 0.9
+	var off := at - body
+	if Vector2(off.x, off.z).length() > 0.55 or absf(off.y) > 1.0:
+		return
+	_p["poke_hit"] = true
+	var push := Vector3(dir.x, 0.0, dir.z).normalized() * 6.5 + Vector3.UP * 2.5
+	pl.knock(push)
 
 
 func _poke_basis(jab: float) -> Basis:
@@ -1948,14 +1989,18 @@ func _poke_pose(f: float) -> void:
 		if f < 0.17:
 			nd.visible = true
 			nd.transform = Transform3D(b, held)
+			_p["poke_hit"] = false
 		elif f < 0.62:
 			var d := (f - 0.17) / 0.45
-			var dir := _poke_basis(1.0) * Vector3.UP
+			# Straight out of the cactus's front, nearly level (Ted, Dec 6: with Shift turning the prop, the spine still
+			# went off to one side and up: it flew along the jabbing arm, 14 degrees out and 15 up).
+			var dir := Vector3(0.0, 0.05, 1.0).normalized()
 			var from := pivot + _poke_basis(1.0) * (rest.origin - pivot)
 			var up := dir
 			var side := up.cross(Vector3.UP).normalized()
 			nd.visible = true
 			nd.transform = Transform3D(Basis(side, up, side.cross(up)), from + dir * 4.5 * d - Vector3(0, 0.35 * d * d, 0))
+			_spine_hit(nd.global_position, (nd.global_transform.basis * Vector3.UP).normalized())
 		elif f < 0.8:
 			nd.visible = false
 		else:

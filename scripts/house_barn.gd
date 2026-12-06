@@ -1,0 +1,460 @@
+# The barn (hollow_buildings.gd kind "barn"), its detail pass (Ted, Dec 6, note 45; roof, note 25). The same
+# 11 x 10 m plan, the big front doorway, the back loft and the stair up the right wall as before. Outside: board
+# walls on a fieldstone footing, white corner boards, a gambrel roof of cedar shakes with white rake boards, a louvred
+# cupola with a gilded weathervane, a hay hood and track at the front peak, the sliding doors run back, every window
+# and the back hay door shut with board shutters. Two ragged holes in the back wall (one at the floor, one at the back
+# loft) where boards have rotted out: a way out for anyone, angel or demon. Inside: timber bents (posts, tie beams,
+# braces), knee purlins, rafters and collar ties, the hay track along the ridge, the back loft and a side loft over two
+# stalls (partitions, gates swung open, hay racks and troughs).
+extends RefCounted
+
+const K = preload("res://scripts/house_kit.gd")
+const MS = preload("res://scripts/music_store.gd")
+const P = preload("res://scripts/kitchen_parts.gd")
+const CP = preload("res://scripts/classic_props.gd")
+
+const W := 11.0
+const D := 10.0
+const H := 5.0
+const T := 0.25
+const FLOOR := 0.15
+const LOFT := 3.2
+const LOFT_EDGE := -0.6       # the back loft's front edge (z)
+const SIDE_LOFT := [-2.7, 3.0]   # the side loft (left): its edge x, its front z
+const WALL := ["#b4402f", "#8d8a82", "#6e4a30", "#4f74a0"]
+const SHAKES := ["#7a6048", "#6a645a", "#86643f", "#63584c"]
+const WHITE := Color("#ece6da")
+const WOOD := Color("#7a5634")
+const DOOR := [0.0, 4.0, 4.0]
+# windows and the hay door, all shuttered shut: [side, u, w, bottom, top, state]
+const WINDOWS := [["left", -2.5, 1.0, 1.4, 2.4, 0], ["left", 2.5, 1.0, 1.4, 2.4, 0], ["right", -3.0, 1.0, 1.4, 2.4, 0]]
+const HAY_DOOR := ["back", 0.0, 1.8, 3.5, 4.75, 0]
+const HOLES := [[-3.6, 1.0, FLOOR, 2.0], [3.0, 1.0, 3.25, 4.6]]   # back wall: u, w, bottom, top
+# the gambrel: lower and upper pitches, the knee's x, the slabs' thickness, overhangs
+const PL := 1.35
+const PU := 0.5
+const KX := 3.0
+const RTH := 0.14
+const OH := 0.45
+const OHG := 0.35
+const STAIR := [3.85, 5.25, 14, 0.28]   # x0, x1, steps, run
+const BENTS := [-2.5, 0.0, 2.5]
+
+
+static func roof() -> Dictionary:
+	var hw := W * 0.5
+	var tvl := RTH * sqrt(1.0 + PL * PL)
+	var tvu := RTH * sqrt(1.0 + PU * PU)
+	var topw := H + 0.04 + tvl
+	var yk := topw + (hw - KX) * PL
+	return {"tvl": tvl, "tvu": tvu, "topw": topw, "yk": yk, "ridge": yk + KX * PU, "eave": topw - OH * PL, "z": D * 0.5 + OHG}
+
+
+# The roof's underside at |x| (where the inside of a slab is).
+static func under(x: float) -> float:
+	var r := roof()
+	x = absf(x)
+	if x >= KX:
+		return float(r["topw"]) - float(r["tvl"]) + (W * 0.5 - x) * PL
+	return float(r["yk"]) - float(r["tvu"]) + (KX - x) * PU
+
+
+static func ops(HB) -> Dictionary:
+	var o := {"front": [HB._op(DOOR[0], DOOR[1], FLOOR, DOOR[2], "door")], "back": [], "left": [], "right": []}
+	for w: Array in WINDOWS + [HAY_DOOR]:
+		o[w[0]].append(HB._op(w[1], w[2], w[3], w[4]))
+	for h: Array in HOLES:
+		o["back"].append(HB._op(h[0], h[1], h[2], h[3], "hole"))
+	return o
+
+
+static func build(b, look: int, HB) -> void:
+	look = clampi(look, 0, 3)
+	var hw := W * 0.5
+	var hd := D * 0.5
+	var wall := Color(WALL[look])
+	var op := ops(HB)
+	b.shell(K.BARNWOOD, W, D, 0.0, H, op, wall, WHITE, null, true, T, true, HB.TRIM)
+	b.shell(K.FIELD, W + 0.1, D + 0.1, 0.0, 0.5, op, Color("#a09888"), WHITE, null, false, 0.24, false)
+	for w: Array in WINDOWS + [HAY_DOOR]:
+		K.shut_window(b, W, D, w, 0.04)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			HB._timber(b, Vector3(sx * hw - 0.16, 0.5, sz * hd - 0.16), Vector3(sx * hw + 0.16, H - 0.03, sz * hd + 0.16), WHITE, true)
+	b.ab(HB.PLANKS, Vector3(-hw + T, 0.0, -hd + T), Vector3(hw - T, FLOOR, hd - T), Color("#8a6a48"))
+	_roof(b, look, HB)
+	_frame(b, look, HB)
+	_lofts(b, look, HB)
+	_stalls(b, look, HB)
+	_front(b, look, HB)
+
+
+static func _roof(b, look: int, HB) -> void:
+	var hw := W * 0.5
+	var hd := D * 0.5
+	var r := roof()
+	var ye: float = r["eave"]
+	var yk: float = r["yk"]
+	var R: float = r["ridge"]
+	var Z: float = r["z"]
+	var sh := Color(SHAKES[look])
+	# (where two slabs overlap, their ends are a hair apart: lower left, lower right, upper left, upper right)
+	var off := {"l-1": 0.0, "l1": 0.012, "u-1": 0.012, "u1": 0.024}
+	for sx: float in [-1.0, 1.0]:
+		var zl: float = Z + off["l%d" % int(sx)]
+		var zu: float = Z + off["u%d" % int(sx)]
+		K.prism(b, K.SHAKES, [Vector3(sx * (hw + OH), ye, -zl), Vector3(sx * (hw + OH), ye, zl), Vector3(sx * KX, yk, zl), Vector3(sx * KX, yk, -zl)], RTH, sh)
+		K.prism(b, K.SHAKES, [Vector3(sx * KX, yk, -zu), Vector3(sx * KX, yk, zu), Vector3(0, R, zu), Vector3(0, R, -zu)], RTH, sh.lightened(0.03))
+	# the ridge cap: two boards over the top
+	for sx: float in [-1.0, 1.0]:
+		var bas := Basis(Vector3.BACK, sx * atan(PU))
+		b.box(K.SHAKES, Vector3(sx * 0.11, R + 0.03 - 0.055 * PU + 0.01 * (sx + 1.0), 0), Vector3(0.24, 0.04, Z * 2.0 + 0.1), sh.darkened(0.15), false, bas)
+	# the gable ends up under the roof (their tops buried in it), the infill over the side walls
+	var tvl: float = r["tvl"]
+	var tvu: float = r["tvu"]
+	var wall := Color(WALL[look])
+	for sz: float in [-1.0, 1.0]:
+		var z: float = sz * hd
+		K.prism(b, K.BARNWOOD, [Vector3(-hw, H, z), Vector3(hw, H, z), Vector3(hw, under(hw) + 0.05, z), Vector3(KX, yk - tvu + 0.03, z), Vector3(0, R - tvu + 0.05, z),
+				Vector3(-KX, yk - tvu + 0.03, z), Vector3(-hw, under(hw) + 0.05, z)], T, wall, true, Vector3.BACK * sz)
+	for sx: float in [-1.0, 1.0]:
+		K.prism(b, K.BARNWOOD, [Vector3(sx * hw, H, -hd + T), Vector3(sx * hw, under(hw) + 0.05, -hd + T), Vector3(sx * (hw - T), under(hw - T) + 0.05, -hd + T),
+				Vector3(sx * (hw - T), H, -hd + T)], D - T * 2.0, wall, true, Vector3.FORWARD)
+	# white rake boards up the gables' edges, in front of the slabs' ends
+	for sz: float in [-1.0, 1.0]:
+		var zf: float = sz * (Z + 0.05)
+		for sx: float in [-1.0, 1.0]:
+			_board(b, Vector3(sx * (hw + OH), ye - 0.1, zf), Vector3(sx * KX, yk - 0.1, zf), 0.24, WHITE)
+			var zu: float = zf + sz * (0.016 if sx > 0.0 else 0.008)   # (not in the other boards' planes where they cross)
+			_board(b, Vector3(sx * KX, yk - 0.1, zu), Vector3(0, R - 0.1, zu), 0.24, WHITE)
+	# the cupola on the ridge: a louvred box (the louvres are dress()'s), its own little hipped roof
+	var cy0 := R - tvu - 0.01
+	b.ab(MS.PAINT, Vector3(-0.55, cy0, -0.55), Vector3(0.55, R + 0.9, 0.55), WHITE)
+	var cr := R + 0.9
+	for i in 4:
+		var a := Vector3(-0.72, cr - 0.04, -0.72)
+		var c := Vector3(0.72, cr - 0.04, -0.72)
+		var rot := Basis(Vector3.UP, PI * 0.5 * i)
+		K.prism(b, K.SHAKES, [rot * a, rot * c, Vector3(0, cr + 0.62, 0)], 0.05, sh.darkened(0.08), true, rot * Vector3(0, 0.6, -1).normalized())
+
+
+# A flat board between two points, its face to z, `wide` tall (a rake board).
+static func _board(b, a: Vector3, c: Vector3, wide: float, col: Color) -> void:
+	var dir := (c - a).normalized()
+	var up := Vector3.BACK.cross(dir).normalized()
+	if up.y < 0.0:
+		up = -up
+	b.box(MS.PAINT, (a + c) * 0.5, Vector3(a.distance_to(c) + 0.1, wide, 0.04), col, false, Basis(dir, up, dir.cross(up)))
+
+
+# The timber frame: wall plates, three bents (posts at the knee lines up to the purlins, tie beams over the aisle,
+# braces), rafters and collar ties, the hay track's beam under the ridge.
+static func _frame(b, look: int, HB) -> void:
+	var hw := W * 0.5
+	var hd := D * 0.5
+	var r := roof()
+	var yk: float = r["yk"]
+	var R: float = r["ridge"]
+	var tvl: float = r["tvl"]
+	var tvu: float = r["tvu"]
+	var wood := WOOD
+	var px := KX - 0.1
+	var ptop := yk - tvl - 0.24
+	for sx: float in [-1.0, 1.0]:
+		HB._timber(b, Vector3(sx * px - 0.1, ptop - 0.2, -hd + T), Vector3(sx * px + 0.1, ptop, hd - T), wood.darkened(0.1), true)
+		HB._timber(b, Vector3(sx * (hw - T) - (0.0 if sx > 0.0 else -0.2), H - 0.2, -hd + T), Vector3(sx * (hw - T) + (-0.2 if sx > 0.0 else 0.0), H - 0.016, hd - T), wood, true)
+	for z: float in BENTS:
+		var tie := 6.0
+		for sx: float in [-1.0, 1.0]:
+			HB._timber(b, Vector3(sx * px - 0.11, FLOOR, z - 0.11), Vector3(sx * px + 0.11, ptop - 0.2, z + 0.11), wood, true)
+			# a girt out to the wall plate at the eaves, braced
+			HB._timber(b, Vector3(minf(sx * (px + 0.11), sx * (hw - T - 0.01)), H - 0.4, z - 0.09), Vector3(maxf(sx * (px + 0.11), sx * (hw - T - 0.01)), H - 0.2, z + 0.09), wood.darkened(0.05), true)
+			HB._beam(b, Vector3(sx * (px + 0.08), H - 1.2, z), Vector3(sx * (px + 0.8), H - 0.42, z), wood, Vector2(0.12, 0.12))
+			HB._beam(b, Vector3(sx * (px - 0.08), tie - 0.8, z), Vector3(sx * (px - 0.8), tie - 0.22, z), wood, Vector2(0.12, 0.12))
+		HB._timber(b, Vector3(-px + 0.11, tie - 0.22, z - 0.1), Vector3(px - 0.11, tie, z + 0.1), wood.darkened(0.08), true)
+		# a collar tie high up between the upper rafters
+		var cy := R - tvu - 0.9
+		var cx := (R - tvu - cy) / PU - 0.06
+		HB._timber(b, Vector3(-cx, cy - 0.18, z - 0.08), Vector3(cx, cy, z + 0.08), wood.darkened(0.1), true)
+	# rafters: lower and upper, both sides, every 0.9 m
+	var sll := sqrt(1.0 + PL * PL)
+	var slu := sqrt(1.0 + PU * PU)
+	for i in 11:
+		var z := -4.5 + i * 0.9
+		for sx: float in [-1.0, 1.0]:
+			var nl := Vector3(sx * PL, 1.0, 0) / sll
+			var nu := Vector3(sx * PU, 1.0, 0) / slu
+			var a := Vector3(sx * (hw - T - 0.04), under(hw - T - 0.04), z) - nl * 0.075
+			var c := Vector3(sx * (KX + 0.02), under(KX + 0.02), z) - nl * 0.075
+			HB._beam(b, a, c, wood.lightened(0.03 * (i % 3)), Vector2(0.09, 0.14))
+			var a2 := Vector3(sx * (KX - 0.02), under(KX - 0.02), z) - nu * 0.075
+			var c2 := Vector3(sx * 0.05, under(0.05), z) - nu * 0.075
+			HB._beam(b, a2, c2, wood.lightened(0.03 * (i % 3)), Vector2(0.09 if sx > 0.0 else 0.08, 0.14))
+	# the hay track's beam along under the ridge, out through the front gable to the hood
+	HB._timber(b, Vector3(-0.08, R - tvu - 0.42, -hd + T), Vector3(0.08, R - tvu - 0.22, hd + 1.3), wood.darkened(0.12), true)
+
+
+static func _lofts(b, look: int, HB) -> void:
+	var hw := W * 0.5
+	var hd := D * 0.5
+	var planks := Color("#9a7650")
+	var dark := Color("#5e3e24")
+	b.ab(HB.PLANKS, Vector3(-hw + T, LOFT - 0.2, -hd + T), Vector3(hw - T, LOFT, LOFT_EDGE), planks)
+	b.ab(HB.PLANKS, Vector3(-hw + T, LOFT - 0.2, LOFT_EDGE), Vector3(SIDE_LOFT[0], LOFT, SIDE_LOFT[1]), planks.darkened(0.04))
+	# joists under them, the edge beams, posts
+	for i in 9:
+		var x := -4.6 + i * 1.15
+		HB._timber(b, Vector3(x - 0.07, LOFT - 0.38, -hd + T), Vector3(x + 0.07, LOFT - 0.2, LOFT_EDGE - 0.232), dark.lightened(0.1), false)
+	for i in 4:
+		var z := LOFT_EDGE + 0.5 + i * 0.85
+		HB._timber(b, Vector3(-hw + T, LOFT - 0.38, z - 0.07), Vector3(SIDE_LOFT[0] - 0.232, LOFT - 0.2, z + 0.07), dark.lightened(0.1), false)
+	HB._timber(b, Vector3(-hw + T, LOFT - 0.42, LOFT_EDGE - 0.22), Vector3(hw - T, LOFT - 0.2, LOFT_EDGE), dark, true)
+	HB._timber(b, Vector3(SIDE_LOFT[0] - 0.22, LOFT - 0.41, LOFT_EDGE + 0.012), Vector3(SIDE_LOFT[0], LOFT - 0.2, SIDE_LOFT[1]), dark, true)
+	for x: float in [-1.4, 1.4]:
+		HB._timber(b, Vector3(x - 0.12, FLOOR, LOFT_EDGE - 0.2), Vector3(x + 0.12, LOFT - 0.42, LOFT_EDGE - 0.004), dark, true)
+	for z: float in [1.25, SIDE_LOFT[1] - 0.12]:
+		HB._timber(b, Vector3(SIDE_LOFT[0] - 0.21, FLOOR, z - 0.11), Vector3(SIDE_LOFT[0] - 0.004, LOFT - 0.42, z + 0.11), dark, true)
+	# the stair up the right wall to the back loft, a rail up its open side
+	var n: int = STAIR[2]
+	var run: float = STAIR[3]
+	var rise := (LOFT - FLOOR) / n
+	var zs := LOFT_EDGE + run * n
+	b.stairs(HB.PLANKS, STAIR[0], STAIR[1], zs, -1.0, FLOOR, rise, run, n, planks, dark)
+	var ra := Vector3(STAIR[0] - 0.05, FLOOR + 0.5, zs)
+	var rc := Vector3(STAIR[0] - 0.05, LOFT + 0.5, LOFT_EDGE)
+	var rd := (rc - ra).normalized()
+	var rb := Basis(Vector3.RIGHT, rd.cross(Vector3.RIGHT).normalized() * -1.0, -rd)
+	b.cbox((ra + rc) * 0.5 + Vector3.UP * 0.25, Vector3(0.08, 0.9, ra.distance_to(rc)), rb)
+	# rails round both lofts' edges
+	b.rail(Vector3(STAIR[0] - 0.06, LOFT, LOFT_EDGE - 0.06), Vector3(SIDE_LOFT[0] + 0.06, LOFT, LOFT_EDGE - 0.06), 1.0, dark, true)
+	b.rail(Vector3(SIDE_LOFT[0] + 0.06, LOFT, LOFT_EDGE - 0.06), Vector3(SIDE_LOFT[0] + 0.06, LOFT, SIDE_LOFT[1] + 0.06), 1.0, dark)
+	b.rail(Vector3(-hw + T + 0.06, LOFT, SIDE_LOFT[1] + 0.06), Vector3(SIDE_LOFT[0] + 0.06, LOFT, SIDE_LOFT[1] + 0.06), 1.0, dark, true)
+
+
+# Two stalls under the side loft: board partitions with a cap rail, gates swung open into the aisle, a hay rack and a
+# trough on the wall in each.
+static func _stalls(b, look: int, HB) -> void:
+	var hw := W * 0.5
+	var bw := Color("#8a6644")
+	var x0 := -hw + T + 0.01
+	var x1: float = SIDE_LOFT[0] - 0.25
+	for z: float in [LOFT_EDGE + 0.1, 1.25, SIDE_LOFT[1] - 0.12]:
+		b.ab(K.BARNWOOD, Vector3(x0, FLOOR, z - 0.03), Vector3(x1, 1.4, z + 0.03), bw)
+		HB._timber(b, Vector3(x0, 1.4, z - 0.05), Vector3(x1, 1.48, z + 0.05), WOOD.darkened(0.2), true)
+	# the gates, hung on the posts' line and swung open toward the front
+	for g: Array in [[LOFT_EDGE + 0.2, 1.15], [1.37, SIDE_LOFT[1] - 0.25]]:
+		var gw: float = g[1] - g[0]
+		var hinge := Vector3(SIDE_LOFT[0] - 0.12, FLOOR + 0.1, g[0])
+		var ang := deg_to_rad(-62.0)
+		var bas := Basis(Vector3.UP, ang)
+		var c := hinge + bas * Vector3(0, 0.6, gw * 0.5)
+		b.box(K.BARNWOOD, c, Vector3(0.05, 1.2, gw), bw.lightened(0.05), true, bas)
+		for y: float in [0.15, 1.05]:
+			b.box(HB.TIMBER, hinge + bas * Vector3(0.04, y, gw * 0.5), Vector3(0.03, 0.12, gw - 0.04), WOOD.darkened(0.2), false, bas)
+	# a trough in each stall against the left wall
+	for z: float in [0.45, 2.1]:
+		b.ab(HB.BOARDS, Vector3(x0 + 0.02, 0.55, z - 0.5), Vector3(x0 + 0.42, 0.85, z + 0.5), WOOD)
+
+
+# The front: the sliding doors run back outside along the wall, their track and hood; the hay door on the front
+# gable (shut, as a decoration), the hood over the hay track's end.
+static func _front(b, look: int, HB) -> void:
+	var hd := D * 0.5
+	var wall := Color(WALL[look])
+	var fz := hd + 0.02
+	for sx: float in [-1.0, 1.0]:
+		var x0 := minf(sx * 2.12, sx * 4.15)
+		var x1 := maxf(sx * 2.12, sx * 4.15)
+		b.ab(K.BARNWOOD, Vector3(x0, 0.1, fz), Vector3(x1, 4.1, fz + 0.12), wall.darkened(0.1))
+		for e: Array in [[x0 + 0.01, 0.11, x1 - 0.01, 0.32], [x0 + 0.01, 3.88, x1 - 0.01, 4.09]]:
+			b.ab(MS.PAINT, Vector3(e[0], e[1], fz + 0.106), Vector3(e[2], e[3], fz + 0.18), WHITE, false)
+		b.ab(MS.PAINT, Vector3(x0, 0.1, fz + 0.094), Vector3(x0 + 0.2, 4.1, fz + 0.195), WHITE, false)
+		b.ab(MS.PAINT, Vector3(x1 - 0.2, 0.1, fz + 0.094), Vector3(x1, 4.1, fz + 0.195), WHITE, false)
+		var dg := Vector2(x1 - x0 - 0.2, 3.56)
+		var ang := atan2(dg.y, dg.x)
+		for s2: float in [1.0, -1.0]:
+			b.box(MS.PAINT, Vector3((x0 + x1) * 0.5, 2.1, fz + 0.13 + (0.01 if s2 > 0.0 else 0.0)), Vector3(dg.length(), 0.18, 0.07), WHITE, false, Basis(Vector3(0, 0, 1), ang * s2))
+	b.ab(HB.IRON, Vector3(-4.4, 4.12, fz), Vector3(4.4, 4.3, fz + 0.2), Color("#3a3a3e"), false)
+	b.ab(MS.PAINT, Vector3(-4.5, 4.3, hd - 0.02), Vector3(4.5, 4.42, hd + 0.34), WHITE.darkened(0.04), false)
+	# the front gable's hay door (shut) and its white frame and X
+	var zf := hd + 0.06
+	b.ab(K.BARNWOOD, Vector3(-0.9, H + 0.5, zf - 0.1), Vector3(0.9, H + 2.0, zf + 0.06), wall.darkened(0.12), false)
+	for e: Array in [[-1.04, H + 0.41, 1.04, H + 0.55, 0.12], [-1.04, H + 2.0, 1.04, H + 2.14, 0.12], [-1.05, H + 0.4, -0.9, H + 2.15, 0.135], [0.9, H + 0.4, 1.05, H + 2.15, 0.135]]:
+		b.ab(MS.PAINT, Vector3(e[0], e[1], zf - (0.0 if e[4] < 0.13 else 0.006)), Vector3(e[2], e[3], zf + e[4]), WHITE, false)
+	for s2: float in [1.0, -1.0]:
+		b.box(MS.PAINT, Vector3(0, H + 1.27, zf + 0.07 + (0.01 if s2 > 0.0 else 0.0)), Vector3(2.15, 0.14, 0.06), WHITE, false, Basis(Vector3(0, 0, 1), s2 * atan2(1.5, 1.8)))
+	# the hay hood: a little gabled roof over the track's end
+	var r := roof()
+	var R: float = r["ridge"]
+	var ty: float = R - float(r["tvu"]) - 0.22
+	var hz0: float = float(r["z"]) + 0.03
+	var hz1 := hd + 1.45
+	for sx: float in [-1.0, 1.0]:
+		var e := 0.01 if sx > 0.0 else 0.0
+		K.prism(b, K.SHAKES, [Vector3(0, ty + 0.62, hz0 + e), Vector3(0, ty + 0.62, hz1 + e), Vector3(sx * 0.55, ty + 0.25, hz1 + e), Vector3(sx * 0.55, ty + 0.25, hz0 + e)], 0.05, Color(SHAKES[look]).darkened(0.1 if sx > 0.0 else 0.06), false)
+
+
+# ---------------------------------------------------------------- the fine work
+
+static var _cache := {}
+
+
+static func dress(root: Node3D, look: int) -> void:
+	look = clampi(look, 0, 3)
+	if not _cache.has(look):
+		var k := {}
+		var wood := Color(WALL[look]).darkened(0.15)
+		for w: Array in WINDOWS:
+			K.shutters(k, W, D, w, wood, Color(0.12, 0.11, 0.1), 0.04)
+		K.shutters(k, W, D, HAY_DOOR, wood, Color(0.12, 0.11, 0.1), 0.04)
+		_holes(k, look)
+		_vane(k)
+		_cupola(k)
+		_track(k)
+		_racks(k)
+		_doors_hardware(k)
+		_lanterns(k)
+		_cache[look] = K.commit(k)
+	var mi := MeshInstance3D.new()
+	mi.name = "Dressing"
+	mi.mesh = _cache[look]
+	mi.set_meta("no_collide", true)
+	root.add_child(mi)
+	K.light(root, Vector3(0.0, 4.4, 1.6), Color(1.0, 0.82, 0.58), 0.8, 8.0)
+	K.light(root, Vector3(0.0, 4.4, -2.6), Color(1.0, 0.82, 0.58), 0.6, 7.0)
+
+
+# Ragged board ends round the holes in the back wall: the boards above and below snapped off short, a couple
+# hanging by one nail, splinters.
+static func _holes(k: Dictionary, look: int) -> void:
+	var paint := K.s(k, "paint")
+	var hd := D * 0.5
+	var wall := Color(WALL[look])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4517
+	for h: Array in HOLES:
+		var u: float = h[0]
+		var w: float = h[1]
+		var bot: float = h[2]
+		var top: float = h[3]
+		var n := int(w / 0.15)
+		for i in n:
+			var x := u - w * 0.5 + (i + 0.5) * w / n
+			var bw := w / n - 0.01
+			# a jagged stub hanging from the top, another standing from the bottom (outer face)
+			var hang := rng.randf_range(0.03, 0.22)
+			P.hbox(paint, Vector3(x, top - hang * 0.5, -hd + 0.05), Vector3(bw, hang, 0.03), wall.darkened(rng.randf_range(0.05, 0.25)))
+			if bot > FLOOR + 0.05:
+				var st := rng.randf_range(0.03, 0.18)
+				P.hbox(paint, Vector3(x, bot + st * 0.5, -hd + 0.05), Vector3(bw, st, 0.03), wall.darkened(rng.randf_range(0.05, 0.25)))
+		# one board hanging by a nail across the side of the hole, and one fallen outside
+		P.hbox(paint, Vector3(u - w * 0.5 - 0.02, (bot + top) * 0.5 + 0.1, -hd - 0.02), Vector3(0.14, top - bot - 0.1, 0.025), wall.darkened(0.2), Basis(Vector3.BACK, 0.12))
+		if bot < FLOOR + 0.05:
+			P.hbox(paint, Vector3(u + 0.2, 0.02, -hd - 0.7), Vector3(0.14, 0.025, 1.6), wall.darkened(0.3), Basis(Vector3.UP, 0.5))
+
+
+# The weathervane: a gilded arrow over the cardinal arms, on a rod with two balls, turning on the cupola's peak.
+static func _vane(k: Dictionary) -> void:
+	var r := roof()
+	var g := K.s(k, "gilt")
+	var col := Color(0.95, 0.75, 0.3)
+	var base := Vector3(0, float(r["ridge"]) + 1.5, 0)
+	P.tube(g, [base, base + Vector3(0, 1.25, 0)], 0.016, col, 8)
+	P.blob(g, base + Vector3(0, 0.12, 0), Vector3(0.07, 0.07, 0.07), col)
+	P.blob(g, base + Vector3(0, 0.62, 0), Vector3(0.05, 0.05, 0.05), col)
+	for i in 4:
+		var d := Basis(Vector3.UP, PI * 0.5 * i) * Vector3(0, 0, 1)
+		P.tube(g, [base + Vector3(0, 0.45, 0), base + Vector3(0, 0.45, 0) + d * 0.42], 0.009, col, 6)
+		P.blob(g, base + Vector3(0, 0.45, 0) + d * 0.44, Vector3(0.025, 0.025, 0.025), col)
+	# the arrow, pointing a little off the ridge
+	var bas := Basis(Vector3.UP, 0.6)
+	var y := base + Vector3(0, 0.95, 0)
+	P.tube(g, [y - bas.x * 0.62, y + bas.x * 0.55], 0.012, col, 6)
+	var tip := y + bas.x * 0.72
+	CP._tri(g, tip, y + bas.x * 0.52 + Vector3.UP * 0.1, y + bas.x * 0.52 - Vector3.UP * 0.1, col, bas.z)
+	CP._tri(g, tip, y + bas.x * 0.52 - Vector3.UP * 0.1, y + bas.x * 0.52 + Vector3.UP * 0.1, col, -bas.z)
+	for s in 2:
+		var o := s * 0.012 - 0.006
+		var t0 := y - bas.x * 0.62 + bas.z * o
+		var pts := [t0, t0 + bas.x * 0.26 + Vector3.UP * 0.02, t0 + bas.x * 0.18 + Vector3.UP * 0.2, t0 - bas.x * 0.04 + Vector3.UP * 0.2]
+		var pts2 := [t0, t0 - bas.x * 0.04 - Vector3.UP * 0.2, t0 + bas.x * 0.18 - Vector3.UP * 0.2, t0 + bas.x * 0.26 - Vector3.UP * 0.02]
+		var out := bas.z if s == 1 else -bas.z
+		CP._quad(g, pts[0], pts[1], pts[2], pts[3], col, out)
+		CP._quad(g, pts2[0], pts2[1], pts2[2], pts2[3], col, out)
+
+
+# The cupola's louvres: slats on all four sides, corner boards.
+static func _cupola(k: Dictionary) -> void:
+	var r := roof()
+	var R: float = r["ridge"]
+	var paint := K.s(k, "paint")
+	for i in 4:
+		var rot := Basis(Vector3.UP, PI * 0.5 * i)
+		for j in 6:
+			var y := R + 0.2 + j * 0.11
+			P.hbox(paint, rot * Vector3(0, y, 0.575), Vector3(0.84, 0.035, 0.09), Color(0.9, 0.88, 0.82), rot * Basis(Vector3.RIGHT, 0.5))
+		P.hbox(paint, rot * Vector3(0.5, R + 0.5, 0.58), Vector3(0.12, 0.84, 0.05), Color(0.93, 0.91, 0.86), rot)
+		P.hbox(paint, rot * Vector3(-0.5, R + 0.5, 0.58), Vector3(0.12, 0.84, 0.05), Color(0.93, 0.91, 0.86), rot)
+		P.hbox(paint, rot * Vector3(0, R + 0.86, 0.6), Vector3(1.2, 0.08, 0.06), Color(0.9, 0.88, 0.82), rot)
+
+
+# The hay track: a steel rail under the beam, a trolley with a pulley and a hanging rope and fork.
+static func _track(k: Dictionary) -> void:
+	var r := roof()
+	var y: float = float(r["ridge"]) - float(r["tvu"]) - 0.42
+	var steel := K.s(k, "steel")
+	var iron := K.s(k, "iron")
+	var ic := Color(0.15, 0.15, 0.16)
+	P.hbox(steel, Vector3(0, y - 0.05, 0.4), Vector3(0.06, 0.1, D + 2.0), Color(0.35, 0.35, 0.37))
+	var tc := Vector3(0, y - 0.18, 2.2)
+	P.hbox(iron, tc, Vector3(0.12, 0.22, 0.4), ic)
+	for z: float in [-0.12, 0.12]:
+		P.lathe(iron, [[0.0, -0.02, ic], [0.06, -0.02], [0.06, 0.02], [0.0, 0.02]], tc + Vector3(0.07, 0.1, z), 10)
+	P.lathe(iron, [[0.0, -0.03, ic], [0.14, -0.03], [0.14, 0.03], [0.0, 0.03]], tc + Vector3(0, -0.3, 0), 14)
+	var rope := K.s(k, "cloth")
+	P.tube(rope, [tc + Vector3(0.0, -0.3, 0.14), tc + Vector3(0.02, -2.6, 0.16)], 0.014, Color(0.72, 0.62, 0.42), 5)
+	P.tube(rope, [tc + Vector3(0.0, -0.3, -0.14), tc + Vector3(0.0, -0.4, -1.8), Vector3(0, y - 0.6, -4.4)], 0.014, Color(0.72, 0.62, 0.42), 5)
+	var f := tc + Vector3(0.02, -2.6, 0.16)
+	P.hbox(iron, f + Vector3(0, -0.1, 0), Vector3(0.5, 0.05, 0.05), ic)
+	for x: float in [-0.22, 0.22]:
+		P.tube(iron, [f + Vector3(x, -0.1, 0), f + Vector3(x * 1.1, -0.6, 0.06), f + Vector3(x * 0.9, -0.85, 0.16)], 0.015, ic, 5)
+
+
+# A slatted hay rack over each trough.
+static func _racks(k: Dictionary) -> void:
+	var paint := K.s(k, "paint")
+	var x0 := -W * 0.5 + T + 0.02
+	for z: float in [0.45, 2.1]:
+		P.hbox(paint, Vector3(x0 + 0.3, 1.0, z), Vector3(0.06, 0.06, 1.0), WOOD.darkened(0.2))
+		P.hbox(paint, Vector3(x0 + 0.03, 1.65, z), Vector3(0.06, 0.06, 1.0), WOOD.darkened(0.2))
+		for i in 9:
+			var zz := z - 0.44 + i * 0.11
+			P.hbox(paint, Vector3(x0 + 0.17, 1.33, zz), Vector3(0.025, 0.72, 0.025), WOOD.darkened(0.1), Basis(Vector3.BACK, 0.42))
+
+
+# The sliding doors' rollers on the track, handles; strap hinges on the stall gates' posts.
+static func _doors_hardware(k: Dictionary) -> void:
+	var iron := K.s(k, "iron")
+	var ic := Color(0.12, 0.12, 0.13)
+	var fz := D * 0.5 + 0.02
+	for x: float in [-3.85, -2.45, 2.45, 3.85]:
+		P.hbox(iron, Vector3(x, 4.1, fz + 0.21), Vector3(0.08, 0.32, 0.02), ic)
+		P.lathe(iron, [[0.0, -0.02, ic], [0.07, -0.02], [0.07, 0.02], [0.0, 0.02]], Vector3(x, 4.26, fz + 0.24), 12)
+	for x: float in [-2.35, 2.35]:
+		P.tube(iron, [Vector3(x, 1.2, fz + 0.2), Vector3(x, 1.2, fz + 0.27), Vector3(x, 1.5, fz + 0.27), Vector3(x, 1.5, fz + 0.2)], 0.014, ic, 5)
+
+
+static func _lanterns(k: Dictionary) -> void:
+	var iron := K.s(k, "iron")
+	var ic := Color(0.1, 0.1, 0.1)
+	for at: Vector3 in [Vector3(0.0, 5.78, 1.6), Vector3(0.0, 5.78, -2.6)]:
+		P.tube(iron, [at, at + Vector3(0, -0.9, 0)], 0.006, ic, 4)
+		var lc := at + Vector3(0, -1.2, 0)
+		P.hbox(iron, lc + Vector3(0, 0.2, 0), Vector3(0.2, 0.03, 0.2), ic)
+		P.lathe(iron, [[0.0, 0.215, ic], [0.13, 0.215], [0.0, 0.29]], lc, 4)
+		P.hbox(iron, lc + Vector3(0, -0.06, 0), Vector3(0.16, 0.03, 0.16), ic)
+		for cx: float in [-0.075, 0.075]:
+			for cz: float in [-0.075, 0.075]:
+				P.hbox(iron, lc + Vector3(cx, 0.07, cz), Vector3(0.015, 0.25, 0.015), ic)
+		P.hbox(K.s(k, "glass"), lc + Vector3(0, 0.07, 0), Vector3(0.14, 0.24, 0.14), Color.WHITE)
+		P.blob(K.s(k, "bulb"), lc + Vector3(0, 0.04, 0), Vector3(0.025, 0.045, 0.025), Color(1, 0.85, 0.55))

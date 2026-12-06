@@ -122,6 +122,13 @@ uniform int kind = 0;
 uniform vec3 tint = vec3(1.0);   // Creative's colour for the block (white: as it comes)
 varying vec2 bs;                 // the block's size across: x and z (parking: where the stalls go)
 global uniform float snow_cover;
+// Where ground meets ground (Ted, Dec 6: "brimstone into ash, each into the grass Land; gravel, dirt likewise", not
+// a hard line): ground_mix.gd's map of every ground block seen from above (per texel: kind + 1, how far its top
+// stands over the land, its colour's place in the palette along the last row, 1 if it blends), and the land.
+global uniform sampler2D ground_mix;
+global uniform vec4 ground_mix_rect;   // the map's corner x, z, metres per texel, and 1 when there is one
+global uniform int land_biome;         // terrain.gd's biome for the land (-1: a flat floor, nothing to blend into)
+global uniform float land_water;
 // A shaped block's ragged edge (Ted, Dec 2): 0.5 on the ragged line, more inside it, less outside (where
 // there are only crumbs, then nothing). edge_w = 0: a plain block, no ragged edge.
 uniform sampler2D edge_map : filter_linear, repeat_disable;
@@ -145,11 +152,13 @@ varying vec3 op;      // object position (metres: the mesh is built at full size
 varying vec3 on;      // object normal
 varying float across; // coordinate across the block's long axis (furrows run along it)
 varying float dep;    // depth below the top surface (metres)
+varying float own_off; // how far the block's top stands over the land (a bent block carries it in COLOR.a)
 // Bent over the hills (drape.gd, Ted, Dec 2): the vertex colour carries the unbent normal (top or side), and the
 // top is painted from three directions so a slope doesn't stretch the pattern.
 uniform bool draped = false;
 varying vec3 wn;      // the bent surface's normal, world
 varying vec3 dn;      // the same, the block's own axes
+varying vec3 ln;      // the land's normal under it, world (a bent block's: worked back from how its normal was bent)
 
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 float h2(vec2 p) {
@@ -558,11 +567,20 @@ void lava_top(vec2 p, out vec3 c, out float h) {
 }
 // brimstone: crusts of yellow sulfur over grey grit, a few crystals, stains of orange round the vents
 void brimstone_top(vec2 p, out vec3 c, out float h) {
-	float crust = smoothstep(0.5, 0.54, fbm(p * 1.7) + 0.12 * (n2(p * 14.0) - 0.5) + 0.06 * (n2(p * 41.0) - 0.5));
+	// (Dec 6: the crusts read as flat paint, so they thin out at their edges, the grit showing through, and
+	// their yellow varies, deeper where they're thick)
+	float cn = fbm(p * 1.7) + 0.12 * (n2(p * 14.0) - 0.5) + 0.06 * (n2(p * 41.0) - 0.5);
+	float crust = smoothstep(0.48, 0.56, cn);
+	float thick = smoothstep(0.5, 0.66, cn);
 	vec3 k = cells(p * 9.0);
 	crust *= 0.8 + 0.2 * smoothstep(0.0, 0.2, k.y);   // (crusts break into little plates)
-	c = mix(lin(vec3(0.36, 0.35, 0.33)) * (0.85 + 0.3 * h2(floor(p * 90.0))), lin(vec3(0.85, 0.72, 0.16)) * (0.8 + 0.3 * k.z), crust);
-	c = mix(c, lin(vec3(0.72, 0.36, 0.08)), smoothstep(0.62, 0.72, fbm(p * 0.9 + 7.0)) * 0.6);
+	vec3 grit = lin(vec3(0.36, 0.35, 0.33)) * (0.85 + 0.3 * h2(floor(p * 90.0)));
+	vec3 sul = mix(lin(vec3(0.64, 0.55, 0.2)), lin(vec3(0.86, 0.73, 0.17)), thick) * (0.88 + 0.18 * k.z) * (0.86 + 0.28 * fbm(p * 4.0 + 11.0));
+	sul = mix(sul, grit, (1.0 - thick) * 0.55 * step(0.45, h2(floor(p * 60.0))));
+	c = mix(grit, sul, crust);
+	// (the orange stains are grainy, uneven deposits, not smooth washes)
+	float stain = smoothstep(0.6, 0.75, fbm(p * 0.9 + 7.0) + 0.1 * (n2(p * 11.0) - 0.5));
+	c = mix(c, lin(vec3(0.72, 0.36, 0.08)) * (0.8 + 0.4 * n2(p * 37.0)), stain * (0.42 + 0.3 * n2(p * 23.0 + 4.0)));
 	c = mix(c, lin(vec3(0.98, 0.9, 0.4)), crust * smoothstep(0.15, 0.04, k.x) * step(0.6, k.z));
 	h = crust * 0.01 + crust * smoothstep(0.15, 0.0, k.x) * 0.008 + n2(p * 30.0) * 0.002;
 }
@@ -686,32 +704,34 @@ vec3 hell_glow(vec2 p) {
 	return vec3(0.0);
 }
 
-void top_mat(vec2 p, float ac, out vec3 c, out float h) {
-	if (kind == 0) grass_top(p, c, h);
-	else if (kind == 1) soil_top(p, ac, c, h, true);
-	else if (kind == 2) gravel_top(p, c, h);
-	else if (kind == 3) mulch_top(p, c, h);
-	else if (kind == 4) bed_top(p, c, h);
-	else if ((kind >= 6 && kind <= 8) || kind == 16) parking_top(c, h);
-	else if (kind == 9 || kind == 10) plain_top(p, c, h);
-	else if (kind == 11) flag_top(p, c, h);
-	else if (kind == 12) crazy_top(p, c, h);
-	else if (kind == 13) cobble_top(p, c, h);
-	else if (kind == 14) pavers_top(p, c, h);
-	else if (kind == 15) sidewalk_top(c, h);
-	else if (kind == 17) { soil_top(p, ac, c, h, false); c *= 0.78; }   // freshly dug: darker, damp, all clods
-	else if (kind == 18) cinder_top(p, c, h);
-	else if (kind == 19) lava_top(p, c, h);
-	else if (kind == 20) brimstone_top(p, c, h);
-	else if (kind == 21) hellbed_top(p, c, h);
-	else if (kind == 22) earth_top(p, 0.25, 0.0, c, h);
-	else if (kind == 23) earth_top(p, 1.0, 0.0, c, h);
-	else if (kind == 24) earth_top(p, 0.25, 0.6, c, h);
-	else if (kind == 25) grave_earth_top(p, c, h);
-	else if (kind == 26) stones_path_top(p, c, h);
-	else if (kind == 27) red_earth_top(p, c, h);
+void top_mat_k(int k, vec2 p, float ac, out vec3 c, out float h) {
+	if (k == 0) grass_top(p, c, h);
+	else if (k == 1) soil_top(p, ac, c, h, true);
+	else if (k == 2) gravel_top(p, c, h);
+	else if (k == 3) mulch_top(p, c, h);
+	else if (k == 4) bed_top(p, c, h);
+	else if ((k >= 6 && k <= 8) || k == 16) parking_top(c, h);
+	else if (k == 9 || k == 10) plain_top(p, c, h);
+	else if (k == 11) flag_top(p, c, h);
+	else if (k == 12) crazy_top(p, c, h);
+	else if (k == 13) cobble_top(p, c, h);
+	else if (k == 14) pavers_top(p, c, h);
+	else if (k == 15) sidewalk_top(c, h);
+	else if (k == 17) { soil_top(p, ac, c, h, false); c *= 0.78; }   // freshly dug: darker, damp, all clods
+	else if (k == 18) cinder_top(p, c, h);
+	else if (k == 19) lava_top(p, c, h);
+	else if (k == 20) brimstone_top(p, c, h);
+	else if (k == 21) hellbed_top(p, c, h);
+	else if (k == 22) earth_top(p, 0.25, 0.0, c, h);
+	else if (k == 23) earth_top(p, 1.0, 0.0, c, h);
+	else if (k == 24) earth_top(p, 0.25, 0.6, c, h);
+	else if (k == 25) grave_earth_top(p, c, h);
+	else if (k == 26) stones_path_top(p, c, h);
+	else if (k == 27) red_earth_top(p, c, h);
 	else sand_top(p, c, h);
 }
+
+void top_mat(vec2 p, float ac, out vec3 c, out float h) { top_mat_k(kind, p, ac, c, h); }
 
 // A bent block's top (drape.gd): the pattern laid from above, and from the sides where the land gets steep,
 // blended by how the surface faces, so stones, cracks and clods keep their true size on a slope. `tp` is the
@@ -739,6 +759,140 @@ void tri_top(vec3 q, vec3 nn, float ac, out vec3 c, out float h, out vec2 tp) {
 	}
 	c /= max(tot, 0.0001);
 	h /= max(tot, 0.0001);
+}
+
+// ---- the land's own surface (terrain.gd draws it with this; a ground block blends into it) ----
+// a soft cloud top, pale with a gold sheen in its folds
+void cloud_top(vec2 p, out vec3 c, out float h) {
+	float f = fbm(p * 0.6);
+	float g = fbm(p * 2.3 + 4.0);
+	c = mix(lin(vec3(0.9, 0.86, 0.8)), lin(vec3(1.0, 0.98, 0.93)), f);
+	c = mix(c, lin(vec3(1.0, 0.84, 0.5)), smoothstep(0.55, 0.8, g) * 0.6);   // (warm gold in the folds: not snow)
+	h = f * 0.04 + g * 0.01;
+}
+
+void rock_top(vec2 p, out vec3 c, out float h) {
+	float f = fbm(p * 1.3);
+	vec3 cr = cells(p * 2.2);
+	c = lin(vec3(0.47, 0.46, 0.44)) * (0.75 + 0.45 * f) * (0.85 + 0.3 * cr.z);
+	h = f * 0.03 + smoothstep(0.0, 0.08, cr.y) * 0.02;
+}
+
+// biome b (terrain.gd _BIOME_ID), the water's level, at p, height y, slope s0 (1 - the normal's y); em: its glow
+void land_top(int b, float wat, vec2 p, float y, float s0, out vec3 c, out float h, out vec3 em) {
+	float s = s0 + (n2(p * 0.7) - 0.5) * 0.06;     // (a ragged line where one surface gives way to the next)
+	float wob = (fbm(p * 0.35) - 0.5) * 0.6;
+	vec3 c2; float h2v;
+	em = vec3(0.0);
+	if (b == 0 || b == 6 || b == 7) {        // meadow, lakeside, river
+		grass_top(p, c, h);
+		soil_top(p, p.x, c2, h2v, false);
+		float bare = smoothstep(0.14, 0.24, s);
+		c = mix(c, c2, bare); h = mix(h, h2v, bare);
+		rock_top(p, c2, h2v);
+		float rk = smoothstep(0.3, 0.4, s);
+		c = mix(c, c2, rk); h = mix(h, h2v, rk);
+		if (wat > -900.0) {
+			sand_top(p, c2, h2v);
+			float beach = 1.0 - smoothstep(wat + 0.12, wat + 0.32, y + wob * 0.15);
+			c = mix(c, c2, beach); h = mix(h, h2v, beach);
+			soil_top(p, p.x, c2, h2v, false);
+			float under = 1.0 - smoothstep(wat - 0.25, wat - 0.05, y);
+			c = mix(c, c2 * 0.7, under); h = mix(h, h2v, under);
+		}
+	} else if (b == 1) {                              // highlands
+		grass_top(p, c, h);
+		c *= vec3(0.85, 0.9, 0.7);
+		rock_top(p, c2, h2v);
+		float rk = max(smoothstep(0.2, 0.32, s), smoothstep(4.5, 6.0, y + wob * 2.0));
+		c = mix(c, c2, rk); h = mix(h, h2v, rk);
+		soil_top(p, p.x, c2, h2v, false);
+		float bare = smoothstep(0.12, 0.2, s) * (1.0 - rk);
+		c = mix(c, c2 * vec3(0.9, 0.85, 0.8), bare * 0.7); h = mix(h, h2v, bare * 0.7);
+	} else if (b == 2) {                              // snowfield
+		rock_top(p, c, h);
+		float sn = 1.0 - smoothstep(0.3, 0.42, s + wob * 0.1);
+		c = mix(c, lin(vec3(0.9, 0.93, 0.98)) * (0.92 + 0.1 * fbm(p * 3.0)), sn);
+		h = mix(h, fbm(p * 1.5) * 0.02, sn);
+	} else if (b == 3) {                              // dunes
+		sand_top(p, c, h);
+		c *= mix(vec3(1.0), vec3(1.08, 0.98, 0.86), smoothstep(0.0, 2.0, y));
+		rock_top(p, c2, h2v);
+		c2 *= vec3(1.15, 0.95, 0.75);
+		float rk = smoothstep(0.32, 0.42, s);
+		c = mix(c, c2, rk); h = mix(h, h2v, rk);
+	} else if (b == 4) {                              // hell
+		cinder_top(p, c, h);
+		brimstone_top(p, c2, h2v);
+		float br = smoothstep(0.6, 0.7, fbm(p * 0.18 + 7.0)) * (1.0 - smoothstep(0.2, 0.35, s));
+		c = mix(c, c2, br); h = mix(h, h2v, br);
+		lava_top(p, c2, h2v);
+		float lv = smoothstep(0.66, 0.7, fbm(p * 0.09 + 3.0)) * (1.0 - smoothstep(0.06, 0.14, s));   // (pools on the flat)
+		c = mix(c, c2, lv); h = mix(h, h2v, lv);
+		em = lin(vec3(1.0, 0.35, 0.08)) * lv * smoothstep(0.55, 0.8, fbm(p * 1.7)) * 2.5;
+	} else {                                          // heaven
+		cloud_top(p, c, h);
+	}
+}
+
+// ---- where ground meets ground (ground_mix.gd) ----
+// the kinds that blend (keep in step with GroundMix.SOFT): grass, dirt, gravel, sand, cinders, lava cracks,
+// brimstone, the earth floors, graveyard earth, red earth
+bool mix_soft(int k) { return k <= 2 || k == 5 || (k >= 18 && k <= 20) || (k >= 22 && k <= 25) || k == 27; }
+
+vec4 mix_at(vec2 p) {
+	ivec2 sz = textureSize(ground_mix, 0);
+	ivec2 i = ivec2(floor((p - ground_mix_rect.xy) / ground_mix_rect.z));
+	if (i.x < 0 || i.y < 0 || i.x >= sz.x || i.y >= sz.y - 1) { return vec4(0.0); }   // (the last row: colours)
+	return texelFetch(ground_mix, i, 0);
+}
+
+// Near a border, which surface shows at p instead of this one: nk a block's kind (-1 the land, -2 none), nw how
+// much of it, nt its colour. `own` is this surface's kind (-1: the land itself), `off` how far it stands over the
+// land. It looks across through a wandering offset (up to about three quarters of a metre), twice: where both
+// land on the other side it's the other surface, where one does a scatter of it, so the line breaks up into
+// interlocking patches that thin out into each other.
+void ground_neighbour(vec2 p, int own, float off, out int nk, out float nw, out vec3 nt) {
+	nk = -2;
+	nw = 0.0;
+	nt = vec3(1.0);
+	if (ground_mix_rect.w < 0.5) { return; }
+	bool near = false;   // (the same all round, as nearly everywhere is: nothing to do, and no noise worked out)
+	for (int y = -1; y <= 1 && !near; y++) {
+		for (int x = -1; x <= 1 && !near; x++) {
+			near = int(mix_at(p + vec2(float(x), float(y)) * 0.95).r + 0.5) - 1 != own;
+		}
+	}
+	if (!near) { return; }
+	// (a broad sway, a middle one so the border isn't just a gentle wave along a straight join, and fine wobble;
+	// never further than the look-around above reaches)
+	vec2 wv = (vec2(fbm(p * 0.45 + vec2(3.1, 1.7)), fbm(p * 0.45 + vec2(8.7, 4.2))) - 0.5) * 3.0
+			+ (vec2(fbm(p * 1.4 + vec2(1.3, 6.1)), fbm(p * 1.4 + vec2(5.9, 2.4))) - 0.5) * 1.8
+			+ (vec2(n2(p * 3.1), n2(p * 3.1 + 5.0)) - 0.5) * 0.8;
+	for (int s = 0; s < 2; s++) {
+		vec2 jit = (vec2(n2(p * 7.1 + 2.0), n2(p * 7.1 + 9.0)) - 0.5) * 0.6;
+		vec2 o = (s == 0 ? wv : wv * 0.45 + jit) * 0.65;
+		float ol = length(o);
+		vec4 m = mix_at(p + (ol > 0.9 ? o * (0.9 / ol) : o));
+		int k = int(m.r + 0.5) - 1;
+		bool hit = false;
+		if (k == -1) {
+			hit = own >= 0 && land_biome >= 0 && off < 0.45;
+		} else if (k != own && m.a > 0.5 && mix_soft(k)) {
+			hit = abs(m.g - off) < (own < 0 ? 0.45 : 0.3);
+		}
+		if (hit && (nk == -2 || nk == k)) {
+			if (nk == -2 && k >= 0) {
+				nt = texelFetch(ground_mix, ivec2(int(m.b + 0.5), textureSize(ground_mix, 0).y - 1), 0).rgb;
+			}
+			nk = k;
+			nw += s == 0 ? 0.72 : 0.28;
+		}
+	}
+	// (not a see-through film where they overlap: grit of the one scattered over the other, thinning out)
+	if (nk != -2) {
+		nw = smoothstep(0.36, 0.64, nw + (n2(p * 9.0 + 3.3) - 0.5) * 0.5 + (n2(p * 31.0 + 1.7) - 0.5) * 0.3);
+	}
 }
 
 // ---- sides: layers going down from the top ----
@@ -802,15 +956,39 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 }
 
 void vertex() {
+	bs = UV2;
+	on = draped ? normalize(COLOR.rgb * 2.0 - 1.0) : NORMAL;
+	own_off = draped ? COLOR.a * 3.0 - 0.5 : 0.0;
+#ifndef LOW
+	// (a soft block lying low on the land: its rounded shoulder pulled out square under a near-flat rim, so the land
+	// meets a clean upright edge instead of crossing the curve at a long shallow angle, which showed as a line)
+	if (draped && own_off < 0.1 && ground_mix_rect.w > 0.5 && mix_soft(kind)) {
+		float hn = length(on.xz);
+		if (hn > 0.01 && on.y > -0.5) {
+			float b = clamp(min(bs.x, bs.y) * 0.035, 0.02, 0.07);
+			VERTEX.xz += on.xz / hn * b * (1.0 - min(hn, 1.0));
+		}
+	}
+#endif
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	lp = transpose(mat3(MODEL_MATRIX)) * wp;
-	bs = UV2;
 	op = VERTEX;
-	on = draped ? normalize(COLOR.rgb * 2.0 - 1.0) : NORMAL;
 	dn = NORMAL;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	ln = wn;
+	if (draped) {
+		// (drape.gd bent each normal n to (n.x - g.x n.y, n.y, n.z - g.y n.y) for the land's slope g: undo it)
+		vec3 w0 = (MODEL_MATRIX * vec4(on, 0.0)).xyz;
+		ln = vec3(0.0, 1.0, 0.0);
+		if (w0.y > 0.2) {
+			vec3 u = wn * (w0.y / max(wn.y, 0.001));
+			vec2 g = (w0.xz - u.xz) / w0.y;
+			ln = normalize(vec3(-g.x, 1.0, -g.y));
+		}
+	}
 	across = UV.x;
 	dep = UV.y;
+	own_off = draped ? own_off : wp.y;   // (on a flat map the floor is at 0)
 }
 
 void fragment() {
@@ -832,6 +1010,14 @@ void fragment() {
 	float up = on.y;
 	vec3 col;
 	float h;
+	float nw = 0.0;       // how much a neighbouring surface shows here (ground_mix.gd), with its own colour
+	vec3 ntint = tint;
+	// A soft block lying low on the land (bent over it, its top within 10 cm): its few centimetres of edge are drawn
+	// as its top and lit flat, so the outline doesn't show as a line where its ground carries on onto the land.
+	bool low = false;
+#ifndef LOW
+	low = draped && own_off < 0.1 && ground_mix_rect.w > 0.5 && mix_soft(kind);
+#endif
 	if (up < -0.5) {                       // underneath
 		col = lin(vec3(0.3, 0.2, 0.13));
 		h = 0.0;
@@ -843,34 +1029,67 @@ void fragment() {
 		if (kind == 0) { lip += smoothstep(0.75, 1.0, n2(vec2(along * 19.0, 3.0))) * 0.05; }   // grass hanging down
 		float on_top = smoothstep(0.5, 0.8, up);
 		float lipw = 1.0 - smoothstep(lip - 0.006, lip + 0.006, dep);
-		float tw = max(on_top, lipw);
+		float tw = low ? 1.0 : max(on_top, lipw);
 		vec3 tc = vec3(0.0); float th = 0.0;
 		vec3 sc = vec3(0.0); float sh = 0.0;
-		vec2 gp = up > 0.5 ? wp.xz : vec2(along, wp.y);
+		vec2 gp = up > 0.5 || low ? wp.xz : vec2(along, wp.y);
 		if (tw > 0.001) {
-			if (draped && up > 0.5) {
+			if (draped && (up > 0.5 || low)) {
 				bool paved = kind >= 11 && kind <= 14;
-				tri_top(paved ? lp : wp, paved ? dn : wn, across, tc, th, gp);
+				tri_top(paved ? lp : wp, low ? ln : (paved ? dn : wn), across, tc, th, gp);
 			} else {
 				vec2 p = up > 0.5 ? ((kind >= 11 && kind <= 14) ? lp.xz : wp.xz) : vec2(along, wp.y);
 				top_mat(p, across, tc, th);
 			}
-			if (up <= 0.5) { tc *= 0.8; }
+			if (up <= 0.5 && !low) { tc *= 0.8; }
 		}
+		vec3 nem = vec3(0.0);
+#ifndef LOW
+		// meeting another soft surface (or the land) at about this height: patches of it, blending in
+		if ((up > 0.5 || low) && tw > 0.001 && ground_mix_rect.w > 0.5 && mix_soft(kind)) {
+			// (it must be on the map here, or a texel away: not while Creative drags it somewhere new; and not a
+			// piece set to keep a hard line)
+			vec4 me = mix_at(wp.xz);
+			bool mine = int(me.r + 0.5) - 1 == kind;
+			for (int e = 0; e < 4 && !mine; e++) {
+				vec2 d = vec2(e == 0 ? 1.0 : (e == 1 ? -1.0 : 0.0), e == 2 ? 1.0 : (e == 3 ? -1.0 : 0.0)) * ground_mix_rect.z;
+				me = mix_at(wp.xz + d);
+				mine = int(me.r + 0.5) - 1 == kind;
+			}
+			if (mine && me.a > 0.5) {
+				int nk; vec3 nt;
+				ground_neighbour(wp.xz, kind, own_off, nk, nw, nt);
+				if (nw > 0.0) {
+					vec3 nc; float nh;
+					if (nk == -1) {
+						land_top(land_biome, land_water, wp.xz, wp.y, draped ? 1.0 - ln.y : 0.0, nc, nh, nem);
+						nt = vec3(1.0);
+					} else {
+						top_mat_k(nk, wp.xz, across, nc, nh);
+					}
+					tc = mix(tc * tint, nc * nt, nw);   // (each with its own colour: the tint is put on here)
+					th = mix(th, nh, nw);
+					ntint = mix(tint, nt, nw);
+					nem *= nw * tw;
+				}
+			}
+		}
+#endif
 		if (tw < 0.999) { side_mat(vec2(along, dep), sc, sh); }
-		col = mix(sc, tc, tw);
+		col = mix(nw > 0.0 ? sc * tint : sc, tc, tw);
 		if (kind >= 18 && kind <= 21 && tw > 0.5) {
-			EMISSION = hell_glow(gp) * tw;
+			EMISSION = hell_glow(gp) * tw * (1.0 - nw);
 		}
+		EMISSION += nem;
 		h = mix(sh, th, tw);
 		// a thin dark line where the top layer meets the soil, and contact shading under it
-		if (up <= 0.5) { col *= mix(0.6, 1.0, smoothstep(lip, lip + 0.05, dep)) * (1.0 - lipw * 0.0) + lipw * 0.0; }
+		if (up <= 0.5 && !low) { col *= mix(0.6, 1.0, smoothstep(lip, lip + 0.05, dep)) * (1.0 - lipw * 0.0) + lipw * 0.0; }
 	}
 	// snow lies on top
 	float sn = smoothstep(0.35, 0.75, (draped ? wn.y : up) + (n2(wp.xz * 2.5) - 0.5) * 0.35 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0);
-	col = mix(col, vec3(0.85, 0.88, 0.95), sn);
+	col = mix(col, vec3(0.85, 0.88, 0.95) * (nw > 0.0 ? ntint : vec3(1.0)), sn);
 	col *= mix(1.0, 0.8, fray);   // (thin, broken stuff at a ragged edge: darker)
-	ALBEDO = col * tint;
+	ALBEDO = nw > 0.0 ? col : col * tint;
 	ROUGHNESS = kind == 2 ? 0.85 : 0.95;
 	SPECULAR = 0.3;
 #ifndef LOW
@@ -884,6 +1103,7 @@ void fragment() {
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
 	NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - sn));
+	if (low && up < 0.98) { NORMAL = normalize((VIEW_MATRIX * vec4(ln, 0.0)).xyz); }
 	AO = clamp(0.55 + h * 30.0, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.3;
 #endif
@@ -950,6 +1170,7 @@ static func make(kind: String, size: Vector3, color := Color.WHITE) -> Node3D:
 	_globals()
 	var root := Node3D.new()
 	root.name = "GroundBlock"
+	_mix().watch(root, {"kind": kind, "size": size, "color": color})   # (where it meets other ground: ground_mix.gd)
 	if kind in EDGINGS:
 		return _make_edging(root, kind, size, color)
 	var mi := MeshInstance3D.new()
@@ -957,9 +1178,12 @@ static func make(kind: String, size: Vector3, color := Color.WHITE) -> Node3D:
 	# (Sara, Nov 28: "The edges of the asphalt and parking lot pieces all seem to be slightly rounded. It makes it
 	# so when two are butted up together you can see a seam. Please do not round the edges." Street surfaces and
 	# paving are square-edged; a sidewalk keeps its tooled edge; the earthy blocks keep their rounded shoulder.)
-	mi.mesh = _box_mesh(size, 0.0015 if kind in STREET_KINDS and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0))
+	var bevel := 0.0015 if kind in STREET_KINDS and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0)
+	mi.mesh = _box_mesh(size, bevel)
 	if kind == "grave_mound":
 		mi.mesh = _mound_mesh(size)
+	elif bevel == 0.0:
+		root.set_meta("box", [size, bevel])   # (its rounded shoulders square off where it butts against other ground)
 	mi.material_override = _mat(kind, q, color)
 	root.add_child(mi)
 	var body := StaticBody3D.new()
@@ -1011,9 +1235,15 @@ static func from_piece(p: Dictionary) -> Node3D:
 	var cells := str(p.get("cells", ""))
 	var edge := clampf(float(p.get("edge", 0.0)), 0.0, 3.0)
 	var smooth := clampf(float(p.get("smooth", 0.0)), 0.0, MAX_SMOOTH)
+	var node: Node3D
 	if (cells == "" and edge <= 0.0 and smooth <= 0.0) or kind in EDGINGS or kind == "grave_mound":
-		return make(kind, size, color)
-	return make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge, smooth)
+		node = make(kind, size, color)
+	else:
+		node = make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge, smooth)
+	if p.get("blend", true) == false:   # (a piece set to keep a hard line where it meets other ground)
+		var info: Dictionary = node.get_meta("gmix", {})
+		info["blend"] = false
+	return node
 
 
 # Is the square (cx, cz) ground? (Past the grid's end: yes.)
@@ -1036,6 +1266,7 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 	var built: Array = _shaped[key]
 	var root := Node3D.new()
 	root.name = "GroundBlock"
+	_mix().watch(root, {"kind": kind, "size": size, "color": color, "cells": cells, "cell": cell})
 	var mi := MeshInstance3D.new()
 	mi.name = "Block"
 	mi.mesh = built[0]
@@ -1398,9 +1629,19 @@ static func _quality() -> int:
 	return int(load("res://scripts/graphics.gd").quality)
 
 
-# The snow_cover global shader parameter is registered with the grime material.
+# The snow_cover global shader parameter is registered with the grime material; ground_mix.gd's with it.
 static func _globals() -> void:
 	load("res://scripts/models.gd").grime_material()
+	_mix().globals()
+
+
+static var _mix_script: GDScript
+
+
+static func _mix() -> GDScript:
+	if _mix_script == null:
+		_mix_script = load("res://scripts/ground_mix.gd")
+	return _mix_script
 
 
 static func _shader(low: bool) -> Shader:
@@ -1447,6 +1688,93 @@ static func _mat(kind: String, q: int, color := Color.WHITE) -> ShaderMaterial:
 
 # ---- the block mesh: a box with a rounded top edge. UV.x = across the long axis, UV.y = depth below the top ----
 
+# How far a box's top edge is rounded off (the shoulder).
+static func _shoulder(sz: Vector3, bevel: float) -> float:
+	if bevel > 0.0:
+		return minf(bevel, sz.y * 0.45)
+	return minf(clampf(minf(sz.x, sz.z) * 0.035, 0.02, 0.07), sz.y * 0.45)
+
+
+# Where two earthy blocks butt together, their rounded shoulders made a groove down the join with the land showing
+# in it: a hard straight line between two surfaces that otherwise blend (Ted, Dec 6). ground_mix.gd works out which
+# sides meet other ground at about the same height (`mask`: 1 +x, 2 -x, 4 +z, 8 -z) and those sides are squared off
+# here: the top is stretched out to the edge and that side's shoulder folded flat into it. Works on the block as it
+# is (bent over the land or not), from its first mesh, so it can change back when the neighbour goes.
+static func square_sides(root: Node3D, mask: int) -> void:
+	var mi := root.get_node_or_null("Block") as MeshInstance3D
+	if mi == null or not root.has_meta("box") or int(root.get_meta("box_sq", 0)) == mask:
+		return
+	if not root.has_meta("box_mesh0"):
+		root.set_meta("box_mesh0", mi.mesh)
+	var src := root.get_meta("box_mesh0") as ArrayMesh
+	root.set_meta("box_sq", mask)
+	var draped := root.has_meta("drape_t")
+	if mask == 0 or src == null:
+		mi.mesh = src
+	else:
+		var bx: Array = root.get_meta("box")
+		var sz: Vector3 = bx[0]
+		var b := _shoulder(sz, float(bx[1]))
+		var top := sz.y
+		var ext := [sz.x * 0.5, sz.z * 0.5]
+		var arr := src.surface_get_arrays(0)
+		var v: PackedVector3Array = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var cols: PackedColorArray = (arr[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate() if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		var t: Dictionary = root.get_meta("drape_t", {})
+		var xf: Transform3D = root.get_meta("drape_xf", Transform3D())
+		var base: float = root.get_meta("drape_base", 0.0)
+		var h: PackedFloat32Array = _drape().heights(t) if draped else PackedFloat32Array()
+		var ter: GDScript = load("res://scripts/terrain.gd")
+		for k in v.size():
+			var u := v[k]
+			if draped:
+				var w0 := xf * Vector3(u.x, 0.0, u.z)
+				u.y -= ter.height_at(t, h, w0.x, w0.z) - base
+			var n: Vector3 = nrm[k]
+			if draped and k < cols.size():
+				var c := cols[k]
+				n = Vector3(c.r * 2.0 - 1.0, c.g * 2.0 - 1.0, c.b * 2.0 - 1.0)
+			for s in 4:
+				if mask & (1 << s) == 0:
+					continue
+				var ax := 0 if s < 2 else 2
+				var sg := 1.0 if s % 2 == 0 else -1.0
+				var e: float = ext[0 if s < 2 else 1]
+				var cc := u[ax] * sg
+				if cc > 0.0:
+					u[ax] = sg * minf(cc * e / maxf(e - b, 0.001), e)
+				if n[ax] * sg > 0.01 and u.y > top - b - 0.001:
+					u.y = top   # (this side's shoulder, folded into the top's edge)
+					if k < cols.size():
+						cols[k] = Color(0.5, 1.0, 0.5, cols[k].a)
+			if draped:
+				var w1 := xf * Vector3(u.x, 0.0, u.z)
+				u.y += ter.height_at(t, h, w1.x, w1.z) - base
+			v[k] = u
+		arr[Mesh.ARRAY_VERTEX] = v
+		if not cols.is_empty():
+			arr[Mesh.ARRAY_COLOR] = cols
+		var out := ArrayMesh.new()
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		mi.mesh = out
+	if draped:   # (walked on: the bent mesh itself)
+		var body := root.get_node_or_null("Body") as StaticBody3D
+		if body:
+			for c in body.get_children():
+				c.free()
+			var cs := CollisionShape3D.new()
+			cs.shape = (mi.mesh as ArrayMesh).create_trimesh_shape()
+			body.add_child(cs)
+
+
+static var _drape_script: GDScript
+static func _drape() -> GDScript:
+	if _drape_script == null:
+		_drape_script = load("res://scripts/drape.gd")
+	return _drape_script
+
+
 static func _box_mesh(sz: Vector3, bevel := 0.0) -> ArrayMesh:
 	var key := "%.3f|%.3f|%.3f|%.3f" % [sz.x, sz.y, sz.z, bevel]
 	if _meshes.has(key):
@@ -1454,9 +1782,7 @@ static func _box_mesh(sz: Vector3, bevel := 0.0) -> ArrayMesh:
 	var hx := sz.x / 2.0
 	var hz := sz.z / 2.0
 	var top := sz.y
-	var b := minf(clampf(minf(sz.x, sz.z) * 0.035, 0.02, 0.07), sz.y * 0.45)
-	if bevel > 0.0:
-		b = minf(bevel, sz.y * 0.45)
+	var b := _shoulder(sz, bevel)
 	var long_x := sz.x >= sz.z
 	var rings := []    # [inset, y, horizontal normal part, vertical normal part]
 	for i in 4:
@@ -1752,28 +2078,73 @@ static func _build_extras(kind: String, sz: Vector3, q: int) -> Array:
 	return out
 
 
+# The hell bed's border (Ted, Dec 6: "make them look like real bones"): flora_bones.gd's thigh, shin and arm bones and
+# runs of vertebrae laid end to end round the edge, each its own length (never stretched), the odd one turned the
+# other way, and a skull at a corner or two (sparingly). Long sides use bigger bones rather than more of them.
+static func _bone_border(out: Array, sz: Vector3, rng: RandomNumberGenerator) -> void:
+	var FB = load("res://scripts/flora_bones.gd")
+	var EF = load("res://scripts/evil_flora.gd")
+	var top := sz.y
+	var hx := sz.x * 0.5 - 0.075
+	var hz := sz.z * 0.5 - 0.075
+	var per := {}   # border kind -> [transforms, colours]
+	var put := func(kind: String, xf: Transform3D, tone: float) -> void:
+		if not per.has(kind):
+			per[kind] = [[], []]
+		per[kind][0].append(xf)
+		per[kind][1].append(Color(tone, tone, tone * rng.randf_range(0.95, 1.0)))
+	var corners := [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)]
+	var skulls := {rng.randi() % 4: true}
+	if (sz.x + sz.z) * 2.0 > 14.0:
+		skulls[(skulls.keys()[0] + 2) % 4] = true
+	var pool := ["femur", "femur", "femur", "shin", "shin", "arm", "femur_old", "spine", "femur", "shin"]
+	for side in 4:
+		var a: Vector3 = corners[side]
+		var b: Vector3 = corners[(side + 1) % 4]
+		var mid := (a + b) * 0.5
+		var outward := Vector3(signf(mid.x) if absf(mid.x) > 0.01 else 0.0, 0, signf(mid.z) if absf(mid.z) > 0.01 else 0.0)
+		var dir := (b - a).normalized()
+		var bas := Basis(Vector3.UP.cross(outward), Vector3.UP, outward)
+		var len := a.distance_to(b)
+		var lo := 0.11 if skulls.has(side) else 0.0          # (room for the skull at this side's first corner)
+		var hi := 0.11 if skulls.has((side + 1) % 4) else 0.0
+		var run := len - lo - hi
+		var kinds := []
+		var sum := 0.0
+		while sum < run and kinds.size() < 14:   # (past 14 a side, bigger bones: triangles)
+			var k: String = pool[rng.randi() % pool.size()]
+			kinds.append(k)
+			sum += float(FB.BORDER_LEN[k]) + 0.012
+		if kinds.size() > 1 and sum - run > float(FB.BORDER_LEN[kinds[-1]]) * 0.5:
+			sum -= float(FB.BORDER_LEN[kinds[-1]]) + 0.012
+			kinds.pop_back()
+		var k_scale := clampf(run / maxf(sum, 0.01), 0.8, 2.0)
+		var at := lo + (run - sum * k_scale) * 0.5
+		for k: String in kinds:
+			var l := (float(FB.BORDER_LEN[k]) + 0.012) * k_scale
+			var s := k_scale * rng.randf_range(0.95, 1.03)
+			var flip := Basis(Vector3.UP, PI) if rng.randf() < 0.4 else Basis()
+			var turn := Basis(Vector3.UP, rng.randf_range(-0.05, 0.05))
+			var p := a + dir * (at + l * 0.5) + outward * rng.randf_range(-0.008, 0.008)
+			put.call(k, Transform3D(bas * turn * flip * Basis.from_scale(Vector3.ONE * s), p + Vector3(0, top - 0.003, 0)), rng.randf_range(0.86, 1.04))
+			at += l
+	for c: int in skulls:
+		var p: Vector3 = corners[c]
+		var look := Vector3(signf(p.x), 0, signf(p.z)).normalized()
+		var bas := Basis(Vector3.UP.cross(look).normalized(), Vector3.UP, look) * Basis(Vector3.UP, rng.randf_range(-0.4, 0.4))
+		put.call("skull", Transform3D(bas, p - look * 0.02 + Vector3(0, top - 0.004, 0)), rng.randf_range(0.9, 1.0))
+	for k: String in per:
+		out.append([_multi(FB.border(k), per[k][0], per[k][1]), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON])
+
+
 # A hell garden bed (Ted, Dec 2): a border of old bones laid end to end (big ones, knuckles out), hell's flowers in
 # clumps and the odd thornbush (evil_flora.gd's own meshes, so they match what Creative places).
 static func _hell_bed(out: Array, sz: Vector3, rng: RandomNumberGenerator, q: int) -> void:
 	var EF = load("res://scripts/evil_flora.gd")
 	var top := sz.y
-	var bxf := []
-	var bcols := []
 	var hx := sz.x * 0.5 - 0.06
 	var hz := sz.z * 0.5 - 0.06
-	for l: Array in [[Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz)], [Vector3(hx, 0, -hz), Vector3(hx, 0, hz)], [Vector3(hx, 0, hz), Vector3(-hx, 0, hz)], [Vector3(-hx, 0, hz), Vector3(-hx, 0, -hz)]]:
-		var a: Vector3 = l[0]
-		var b: Vector3 = l[1]
-		var n := clampi(int(round(a.distance_to(b) / 0.34)), 1, 24)   # (a long bed gets longer bones: triangles)
-		var bl := a.distance_to(b) / n / 0.34
-		var dir := (b - a).normalized()
-		for i in n:
-			var p := a.lerp(b, (i + 0.5) / n)
-			var yaw := atan2(-dir.z, dir.x) + rng.randf_range(-0.12, 0.12)
-			bxf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(bl, minf(bl, 1.6), minf(bl, 1.6)) * rng.randf_range(0.9, 1.08)), p + Vector3(0, top + 0.012, 0)))
-			var bv := rng.randf_range(0.85, 1.05)
-			bcols.append(Color(bv, bv, bv))
-	out.append([_multi(EF.bone_mesh(), bxf, bcols), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON])
+	_bone_border(out, sz, rng)
 	var kinds := ["evil_lily", "evil_grass", "evil_eyes", "evil_toadstools", "evil_rose", "evil_grass", "evil_fingers", "evil_lily", "evil_grass"]
 	var taken := []
 	var per := {}

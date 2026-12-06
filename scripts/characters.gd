@@ -929,11 +929,23 @@ void fragment() {
 	float band = COLOR.g;                                     // the raised bands on its rim
 	col *= 0.85 + 0.3 * band;
 	float glint = pow(max(0.0, sin(a * 1.0 - TIME * 1.6)), 6.0) * (1.0 - far);   // (a soft sheen running round: sharp glints bloomed into white blobs)
+	// Twinkles (Ted, Dec 6: "Halos look more flickery than twinkley"): the shine came from a mirror-smooth face,
+	// which sparkles and blinks as the halo turns and bobs. The face is satin now, and five little stars sit round
+	// the ring instead, each swelling and fading slowly on its own beat, never two at once at full.
+	float tw = 0.0;
+	for (int i = 0; i < 5; i++) {
+		float fi = float(i);
+		float at = fi * 1.2566 + 0.4 * sin(fi * 2.3);
+		float da = abs(mod(a - at + 3.14159, 6.28318) - 3.14159);
+		float beat = 0.5 + 0.5 * sin(TIME * (0.9 + 0.23 * fi) + fi * 2.1);
+		tw += (smoothstep(0.24, 0.0, da) + 1.5 * smoothstep(0.07, 0.0, da)) * pow(beat, 6.0);   // a soft swell with a bright point
+	}
+	tw *= 1.0 - 0.7 * far;
 	ALBEDO = col * 0.7;
-	METALLIC = 0.55 * (1.0 - 0.6 * far);
-	ROUGHNESS = mix(0.22, 0.6, far);
-	SPECULAR = 0.7 * (1.0 - 0.6 * far);
-	EMISSION = pow(gold, vec3(1.6)) * (0.8 + 0.15 * sin(TIME * 1.3)) + vec3(1.0, 0.8, 0.45) * glint * 0.22;
+	METALLIC = 0.45 * (1.0 - 0.6 * far);
+	ROUGHNESS = mix(0.42, 0.65, far);
+	SPECULAR = 0.4 * (1.0 - 0.6 * far);
+	EMISSION = pow(gold, vec3(1.6)) * 0.85 + vec3(1.0, 0.8, 0.45) * glint * 0.18 + vec3(1.0, 0.93, 0.7) * tw * 0.9;
 }
 """
 static var _halos := {}

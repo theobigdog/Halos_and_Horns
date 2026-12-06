@@ -43,6 +43,7 @@ const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
 const Drape = preload("res://scripts/drape.gd")
+const GroundMix = preload("res://scripts/ground_mix.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
 const SnowTracks = preload("res://scripts/snow_tracks.gd")
@@ -319,6 +320,7 @@ func _ready() -> void:
 	player.form_changed.connect(func(): _play("possess"))
 	player.form_changed.connect(_animate_hint)
 	player.animate_pressed.connect(_on_animate)
+	player.door_pressed.connect(func(at: Vector3): if net: net.on_local_door(at))
 	player.hit_confirmed.connect(_on_hit_confirmed)
 	player.taunted.connect(_on_taunted)
 	player.bounced.connect(func(): _play("bounce"))
@@ -359,6 +361,33 @@ func _ready() -> void:
 	add_child(updater)
 	updater.changed.connect(_refresh_update_row)
 	updater.check(game_version)
+	_splash_fade()
+
+
+# The boot splash (project setting application/boot_splash/image, drawn by tools/make_splash.gd) vanishes at the
+# first frame; this lays the same picture over everything and fades it into the menu instead.
+func _splash_fade() -> void:
+	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists("res://assets/splash/splash.png"):
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 128
+	add_child(layer)
+	var back := ColorRect.new()
+	back.color = Color(0.05, 0.035, 0.04)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(back)
+	var pic := TextureRect.new()
+	pic.texture = load("res://assets/splash/splash.png")
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(pic)
+	var tw := create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_property(back, "modulate:a", 0.0, 0.9)
+	tw.tween_callback(layer.queue_free)
 
 
 # ---------- input ----------
@@ -1129,7 +1158,7 @@ func _build_map() -> void:
 				Drape.ground(gb, gb.transform, map_data.get("terrain", {}))   # (lies on the hills: Dec 2)
 				world_root.add_child(gb)
 			"building":
-				var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
+				var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
 				hb.position = pos
 				hb.rotation = MapData.rot_rad(p)
 				if p["kind"] == "palm" and hb.has_node("Coconuts"):
@@ -1192,6 +1221,7 @@ func _build_map() -> void:
 				body.position = pos
 				body.rotation = MapData.rot_rad(p)
 				world_root.add_child(body)
+				GroundMix.track(body, p)   # (a grave's hole cuts the land)
 				if str(p["model"]).begins_with("city/building"):
 					_glass.append([body, null])   # (its windows can be broken: hit_glass)
 				var sz := Models.size(p["model"]) * sc
@@ -5981,6 +6011,48 @@ func _toast(text: String, seconds: float) -> void:
 	_toast_time = seconds
 
 
+# A warning that must be read even over the menus and the lobby (Ted, Dec 6: the "someone has the map open" note
+# was hidden behind the menu window): red, on its own layer above everything, near the top of the screen.
+var _alert_panel: PanelContainer
+var _alert_label: Label
+var _alert_until := 0
+
+
+func alert(text: String, seconds: float) -> void:
+	if _alert_panel == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 120
+		add_child(layer)
+		_alert_panel = PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.12, 0.02, 0.02, 0.92)
+		sb.border_color = Color(0.95, 0.25, 0.2)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(8)
+		sb.set_content_margin_all(16)
+		_alert_panel.add_theme_stylebox_override("panel", sb)
+		_alert_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_alert_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_alert_panel.position.y = 70
+		_alert_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(_alert_panel)
+		_alert_label = Label.new()
+		_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_alert_label.add_theme_font_size_override("font_size", 26)
+		_alert_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.36))
+		_alert_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		_alert_label.add_theme_constant_override("outline_size", 6)
+		_alert_panel.add_child(_alert_label)
+	_alert_label.text = text
+	_alert_panel.reset_size()
+	_alert_panel.visible = true
+	var stamp := Time.get_ticks_msec()
+	_alert_until = stamp
+	get_tree().create_timer(seconds).timeout.connect(func():
+		if _alert_until == stamp and _alert_panel != null:
+			_alert_panel.visible = false)
+
+
 func _update_hud(delta: float) -> void:
 	# Standing at the shrine: say how to use it.
 	var at_shrine := (state == State.HIDING or state == State.HUNTING) and near_shrine(player.global_position) \
@@ -6097,6 +6169,8 @@ func _update_hud(delta: float) -> void:
 			var slot: int = loadout["demon"].find("possess")
 			hint_label.text += "
 %s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
+	elif player.door_hint != "" and in_game:
+		hint_label.text = "%s: %s the door" % [Keybinds.key_name("animate"), player.door_hint]
 	else:
 		hint_label.text = ""
 	# What you look like right now, top left

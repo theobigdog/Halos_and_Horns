@@ -30,6 +30,7 @@ const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
 const Drape = preload("res://scripts/drape.gd")
+const GroundMix = preload("res://scripts/ground_mix.gd")
 const PaletteCats = preload("res://scripts/palette_cats.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
@@ -100,7 +101,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters"]
+const SHARE_KEYS := ["look", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -158,6 +159,10 @@ var _style_row: HBoxContainer     # a rug's pattern or a vehicle's paint (Models
 var _style_pick: OptionButton
 var _styles_for := ""
 var _fringe_check: CheckBox
+var _cshop_row: HBoxContainer   # the Corner Shop's name over its windows (Ted, Dec 6)
+var _cshop_edit: LineEdit
+var _streets_row: HBoxContainer   # a traffic light's two street names (Ted, Dec 6)
+var _street_edits: Array = []
 var _shop_row: VBoxContainer   # a town shop's door card, window sign and lettering (Models.TownFronts)
 var _hours_pick: OptionButton
 var _sign_edit: LineEdit
@@ -417,6 +422,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				else:
 					Models.tint(row, Color(p["color"]), int(p.get("look", 0)))
 			n.add_child(row)
+			GroundMix.track(n, p)
 			if p.get("lights", false):
 				n.add_child(Models.car_lights(p["model"], msc))
 		"ice":
@@ -426,7 +432,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"])
 			n.add_child(gbn)
 		"building":
-			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
+			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
 			if p.has("size"):
 				hbn.scale = MapData.vec(p["size"])   # (gates, trees and signs can be resized)
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
@@ -480,6 +486,8 @@ func _fill_looks(t: String) -> void:
 		kind = "model"   # (a curb's condition: the same wear looks as the street pieces)
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.SIGNS:
 		kind = "sign:" + str(piece(selected).get("kind", ""))   # (wear, or a speed limit's speed)
+	if kind == "model" and load("res://scripts/refined_trees.gd").BUILDERS.has(str(piece(selected).get("model", ""))):
+		kind = "model_tree"   # (cut and dead trees: tree looks, not wear)
 	if kind == _looks_for:
 		return
 	_looks_for = kind
@@ -494,6 +502,7 @@ func _fill_looks(t: String) -> void:
 		"building": names = ["Colors 1", "Colors 2", "Colors 3", "Colors 4"]
 		"tree": names = HollowBuildings.Trees.LOOKS
 		"hell": names = HollowBuildings.Trees.EvilFlora.LOOKS
+		"model_tree": names = load("res://scripts/refined_trees.gd").LOOK_NAMES
 		_:
 			if kind.begins_with("sign:"):
 				names = HollowBuildings.RoadSigns.looks(kind.substr(5))
@@ -1299,6 +1308,26 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			var dir := flat / w
 			var key := "repeat" if _ext_axis == 0 else "repeat2"
 			var n0 := int(_drag_piece.get(key, 1))
+			if flat.length() < 0.2 and ax.y > 0.5:   # (a wall ladder steps straight up: drag in an upright plane)
+				var cam_f := -get_viewport().get_camera_3d().global_transform.basis.z
+				var vhit = Plane(Vector3(cam_f.x, 0.0, cam_f.z).normalized(), start).intersects_ray(ray_from, ray_dir)
+				if vhit == null:
+					return
+				var vcount := 1
+				var vfirst := start
+				if _ext_side > 0:
+					vcount = clampi(roundi((vhit.y - start.y) / ax.y + 0.5), 1, MapData.MAX_REPEAT)
+				else:
+					vcount = clampi(roundi((start.y + ax.y * n0 - vhit.y) / ax.y + 0.5), 1, MapData.MAX_REPEAT)
+					vfirst = start - ax * (vcount - n0)
+				p["pos"] = [snappedf(vfirst.x, 0.001), snappedf(vfirst.y, 0.001), snappedf(vfirst.z, 0.001)]
+				if vcount > 1:
+					p[key] = vcount
+				else:
+					p.erase(key)
+				_refresh_piece(selected)
+				_say("Extending %s: %d high. Let go to finish, Esc to cancel." % [piece_name(p), vcount], 999.0)
+				return
 			if absf(ray_dir.y) < 0.03:
 				return
 			var hit = Plane(Vector3.UP, start.y + 0.01).intersects_ray(ray_from, ray_dir)
@@ -1326,7 +1355,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			var r1 := int(p.get("repeat", 1))
 			var r2 := int(p.get("repeat2", 1))
 			var turned := 0
-			if _ext_axis == 0 and other <= 1 and not Models.is_stairs(p["model"]):
+			if _ext_axis == 0 and other <= 1 and not Models.is_stairs(p["model"]) and not Models.is_ladder(p["model"]):
 				var row_end: Vector3 = flat_start + dir * w * (count - 0.5) if _ext_side > 0 else Vector3(first.x, hit.y, first.z) - dir * w * 0.5
 				# (a floor's corner: square to the row, starting beside its last tile; Ted, Nov 28)
 				var ax2 := _ext_steps(_drag_piece)[1] as Vector3
@@ -2057,6 +2086,65 @@ func _build_shop_row() -> void:
 	_shop_row.add_child(r3)
 	_shop_row.visible = false
 	_inspector.add_child(_shop_row)
+	_streets_row = HBoxContainer.new()
+	_label(_streets_row, "Streets")
+	_street_edits = []
+	for k in 2:
+		var e := LineEdit.new()
+		e.max_length = TF.STREET_MAX
+		e.placeholder_text = TF.STREETS[k]
+		e.tooltip_text = "The street name on this sign (up to %d letters; empty = %s)" % [TF.STREET_MAX, TF.STREETS[k]]
+		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		e.text_submitted.connect(func(_t): _streets_done())
+		e.focus_exited.connect(_streets_done)
+		_streets_row.add_child(e)
+		_street_edits.append(e)
+	_streets_row.visible = false
+	_inspector.add_child(_streets_row)
+	var HS = HollowBuildings.HouseShop
+	_cshop_row = HBoxContainer.new()
+	_label(_cshop_row, "Shop name")
+	_cshop_edit = LineEdit.new()
+	_cshop_edit.max_length = HS.SIGN_MAX
+	_cshop_edit.placeholder_text = "(blank sign)"
+	_cshop_edit.tooltip_text = "The name across the front (up to %d letters; empty = a blank sign)" % HS.SIGN_MAX
+	_cshop_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cshop_edit.text_submitted.connect(func(_t): _cshop_done())
+	_cshop_edit.focus_exited.connect(_cshop_done)
+	_cshop_row.add_child(_cshop_edit)
+	_cshop_row.visible = false
+	_inspector.add_child(_cshop_row)
+
+
+func _cshop_done() -> void:
+	if selected < 0 or selected >= map["pieces"].size():
+		return
+	var p := piece(selected)
+	if p.get("type") != "building" or p.get("kind") != "shop":
+		return
+	var HS = HollowBuildings.HouseShop
+	var t: String = HS.clean_sign(_cshop_edit.text)
+	if t != str(p.get("sign", HS.SIGN_DEFAULT)):
+		set_value(selected, "sign", t, "sign")
+	_cshop_edit.release_focus()
+
+
+# A traffic light's street names, set on Enter or when a box loses focus (like a shop's window words).
+func _streets_done() -> void:
+	if selected < 0 or selected >= map["pieces"].size():
+		return
+	var p := piece(selected)
+	if p.get("type") != "model":
+		return
+	var TF = Models.TownFronts
+	var v: String = TF.clean_streets((_street_edits[0] as LineEdit).text + "|" + (_street_edits[1] as LineEdit).text)
+	if v != str(p.get("streets", "")):
+		if v == "":
+			set_value(selected, "streets", null, "streets")
+		else:
+			set_value(selected, "streets", v, "streets")
+	for e in _street_edits:
+		(e as LineEdit).release_focus()
 
 
 # The window words are set when Enter is pressed or the box loses focus (each change rebuilds the building).
@@ -3404,6 +3492,20 @@ func _build_ui() -> void:
 	_sculpt_size.value = 4.0
 	_sculpt_size.tooltip_text = "How far the brush reaches from the middle (Alt + wheel changes it while sculpting)"
 	bar.add_child(_sculpt_size)
+	_label(bar, "Strength:")
+	_sculpt_strength = SpinBox.new()
+	_sculpt_strength.min_value = 1
+	_sculpt_strength.max_value = 10
+	_sculpt_strength.step = 1
+	_sculpt_strength.value = 5
+	_sculpt_strength.tooltip_text = "How fast the brush raises, lowers, smooths or flattens (1 gentle, 10 strong)"
+	bar.add_child(_sculpt_strength)
+	_sculpt_tilt = CheckBox.new()
+	_sculpt_tilt.text = "Tilt"
+	_sculpt_tilt.button_pressed = true
+	_sculpt_tilt.focus_mode = Control.FOCUS_NONE
+	_sculpt_tilt.tooltip_text = "The brush lies on the slope: on a hill face Raise and Lower push the ground out of or into the face, and Flatten makes a level ramp along the slope where you started. Off: straight up and down, and Flatten levels to the height where you started."
+	bar.add_child(_sculpt_tilt)
 	_label(bar, "Day cycle:")
 	_cycle_pick = OptionButton.new()
 	for cm in MapData.CYCLES:
@@ -3529,7 +3631,7 @@ func _build_ui() -> void:
 		elif bk in HollowBuildings.GATES:
 			bcats = ["Fences/pillars/walls", "Graveyard"]
 		elif bk in HollowBuildings.PLANTS:
-			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
+			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else (["Heavenly garden", "Plants/landscaping"] if bk.begins_with("divine_") else ["Plants/landscaping"])
 		elif bk in HollowBuildings.TREES:
 			bcats = ["Hell garden", "Plants/landscaping"] if bk.begins_with("evil_") else ["Plants/landscaping"]
 		elif bk in HollowBuildings.SIGNS:
@@ -4290,6 +4392,9 @@ func _sync_inspector() -> void:
 	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
 	_style_row.visible = not styles.is_empty()
+	# (Ted, Dec 6: a vehicle's list is only paints, so it says Color)
+	var sid := str(p.get("model", ""))
+	(_style_row.get_child(0) as Label).text = "Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else "Style"
 	if not styles.is_empty():
 		if _styles_for != str(styles):
 			_styles_for = str(styles)
@@ -4308,6 +4413,17 @@ func _sync_inspector() -> void:
 		_letters_pick.select(clampi(int(p.get("letters", 0)), 0, _letters_pick.item_count - 1))
 		if not _sign_edit.has_focus():
 			_sign_edit.text = str(p.get("sign", TF.default_sign(p["model"])))
+	var cshop: bool = t == "building" and str(p.get("kind", "")) == "shop"
+	_cshop_row.visible = cshop
+	if cshop and not _cshop_edit.has_focus():
+		_cshop_edit.text = str(p.get("sign", HollowBuildings.HouseShop.SIGN_DEFAULT))
+	var lights: bool = t == "model" and str(p.get("model", "")).begins_with("city/trafficlight")
+	_streets_row.visible = lights
+	if lights:
+		var parts := str(p.get("streets", "")).split("|")
+		for k in 2:
+			if not (_street_edits[k] as LineEdit).has_focus():
+				(_street_edits[k] as LineEdit).text = parts[k] if parts.size() > k else ""
 	if t == "ice":
 		_size_title.text = "Size (m; ice is always thin)"
 	_rows["look"].visible = t in ["model", "window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"] and not (t == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.PLANTS)
@@ -4980,12 +5096,18 @@ func _move_onto_terrain(t: Dictionary) -> void:
 
 var _sculpt_pick: OptionButton
 var _sculpt_size: SpinBox
+var _sculpt_strength: SpinBox
+var _sculpt_tilt: CheckBox
 var _sculpt_mode := ""
 var _sculpting := false
 var _sculpt_h := PackedFloat32Array()
 var _sculpt_level := 0.0
-var _sculpt_redraw := 0.0
-var _sculpt_dirty := false
+var _sculpt_nrm := Vector3.UP          # which way the brush faces (Tilt: the land's way, steadied)
+var _sculpt_plane_at := Vector3.ZERO   # Flatten levels to the plane through where the stroke started...
+var _sculpt_plane_n := Vector3.UP      # ...lying as the land did there (Tilt), or level
+var _sculpt_last = null                # the last dab (a quick drag dabs all the way along from it)
+var _sculpt_dirty := Rect2i()          # heights changed since the land was last redrawn
+var _sculpt_all := Rect2i()            # ...and in the whole stroke
 var _ring: MeshInstance3D
 
 
@@ -5013,6 +5135,10 @@ func _sculpt_point(at: Vector2):
 	return Terrain.ray_hit(map["terrain"], h, camera.project_ray_origin(at), camera.project_ray_normal(at))
 
 
+func _sculpt_tilted() -> bool:
+	return _sculpt_tilt == null or _sculpt_tilt.button_pressed
+
+
 func _sculpt_begin(at: Vector2) -> void:
 	if not _may_edit():
 		return
@@ -5026,11 +5152,20 @@ func _sculpt_begin(at: Vector2) -> void:
 		_rebuild_ground()
 		_sync_settings()
 	_sculpt_h = Terrain.unpack(map["terrain"])
-	_sculpt_level = (hit as Vector3).y
+	var p: Vector3 = hit
+	_sculpt_level = p.y
+	_sculpt_nrm = Terrain.normal_at(map["terrain"], _sculpt_h, p.x, p.z, _sculpt_size.value) if _sculpt_tilted() else Vector3.UP
+	_sculpt_plane_at = p
+	_sculpt_plane_n = _sculpt_nrm
+	_sculpt_last = null
+	_sculpt_dirty = Rect2i()
+	_sculpt_all = Rect2i()
 	_sculpting = true
-	_sculpt_redraw = 0.0
 
 
+# Every frame while the button is held (Ted, Dec 6: it "reacts very slowly and is hard to control"): dabs all the
+# way along the mouse's path, and only the part of the land they changed is redrawn, every frame (it used to make
+# the whole land, collision and all, every 0.08 s). The collision follows when the stroke ends.
 func _sculpt_tick(delta: float) -> void:
 	if _sculpt_mode == "":
 		return
@@ -5044,30 +5179,75 @@ func _sculpt_tick(delta: float) -> void:
 		return
 	var p: Vector3 = hit
 	var r: float = _sculpt_size.value
-	var amount := 1.6 * delta if _sculpt_mode in ["raise", "lower"] else 6.0 * delta
-	if Terrain.brush(map["terrain"], _sculpt_h, _sculpt_mode, p.x, p.z, r, amount, _sculpt_level):
-		_sculpt_dirty = true
-	_sculpt_redraw -= delta
-	if _sculpt_dirty and _sculpt_redraw <= 0.0:
-		_sculpt_redraw = 0.08   # (redrawing the whole land every frame is too slow on a big map)
-		_sculpt_dirty = false
-		main.refresh_terrain(map["terrain"], _sculpt_h)
+	var strength: float = (_sculpt_strength.value if _sculpt_strength else 5.0) / 5.0
+	delta = minf(delta, 1.0 / 30.0)   # (a slow frame doesn't make one big jump)
+	var amount := (1.6 if _sculpt_mode in ["raise", "lower"] else 6.0) * delta * strength
+	var from: Vector3 = p if _sculpt_last == null else _sculpt_last
+	var steps := clampi(ceili(Vector2(p.x - from.x, p.z - from.z).length() / (r * 0.25)), 1, 24)
+	for k in steps:
+		var dab := from.lerp(p, float(k + 1) / float(steps))
+		dab.y = Terrain.height_at(map["terrain"], _sculpt_h, dab.x, dab.z)
+		_sculpt_dab(dab, r, amount / float(steps))
+	_sculpt_last = p
+	if _sculpt_dirty.has_area():
+		Terrain.refresh(main.world_root.get_node_or_null("Terrain"), map["terrain"], _sculpt_h, _sculpt_dirty)
+		_sculpt_dirty = Rect2i()
 
 
-# Let go: the shape is kept (nothing steeper than you can walk up), and what stands on it moves with it.
+func _sculpt_dab(at: Vector3, r: float, amount: float) -> void:
+	var t: Dictionary = map["terrain"]
+	var changed := false
+	if _sculpt_tilted() and _sculpt_mode != "smooth":
+		# (steadied: the bump it raises shouldn't swing the brush round)
+		_sculpt_nrm = _sculpt_nrm.slerp(Terrain.normal_at(t, _sculpt_h, at.x, at.z, r), 0.2).normalized()
+		changed = Terrain.brush_tilted(t, _sculpt_h, _sculpt_mode, at, r, amount, _sculpt_nrm, _sculpt_plane_at, _sculpt_plane_n)
+	else:
+		changed = Terrain.brush(t, _sculpt_h, _sculpt_mode, at.x, at.z, r, amount, _sculpt_level)
+	if changed:
+		var lr := Terrain.last_rect
+		_sculpt_dirty = lr if not _sculpt_dirty.has_area() else _sculpt_dirty.merge(lr)
+		_sculpt_all = lr if not _sculpt_all.has_area() else _sculpt_all.merge(lr)
+
+
+# Let go: the shape is kept (nothing steeper than you can walk up), and what stands on it moves with it. Only the
+# pieces it moved, and the ground blocks lying where it reached, are made again (not every piece on the map).
 func _sculpt_end() -> void:
 	if not _sculpting:
 		return
 	_sculpting = false
-	_move_onto_terrain(Terrain.settle(map["terrain"], _sculpt_h))
+	_sculpt_last = null
+	var settled := Terrain.settle(map["terrain"], _sculpt_h, _sculpt_all)
+	var reach := Terrain.settled_rect
+	var ys := []
+	for p in map["pieces"]:
+		ys.append(float(p["pos"][1]))
+	_move_onto_terrain(settled)
 	map = MapData.clean(map)
 	main.refresh_terrain(map["terrain"])
-	_rebuild_all()
+	var count: int = map["pieces"].size()
+	if count != ys.size() or nodes.size() != count or not reach.has_area():
+		_rebuild_all()
+	else:
+		var tt: Dictionary = map["terrain"]
+		var step := float(tt["step"])
+		var o := -(int(tt["n"]) - 1) * step * 0.5
+		var area := Rect2(o + (reach.position.x - 1) * step, o + (reach.position.y - 1) * step, (reach.size.x + 2) * step, (reach.size.y + 2) * step)
+		for i in count:
+			var p: Dictionary = map["pieces"][i]
+			var moved := float(p["pos"][1]) != float(ys[i])
+			var bent := false
+			if p["type"] == "ground":
+				var sz := MapData.vec(p["size"]) if p.has("size") else Vector3(4, 0.3, 4)
+				var rad := Vector2(sz.x, sz.z).length() * 0.5
+				bent = area.intersects(Rect2(float(p["pos"][0]) - rad, float(p["pos"][2]) - rad, rad * 2.0, rad * 2.0))
+			if moved or bent:
+				_refresh_piece(i)
 	select(-1)
 	_after_change()
 
 
-# A ring on the ground the size of the brush, following the land.
+# A ring on the ground the size of the brush, following the land (with Tilt, a disc lying on the slope: narrower
+# down a steep face, as the brush works there).
 func _show_ring(hit) -> void:
 	if hit == null or _sculpt_mode == "":
 		if is_instance_valid(_ring):
@@ -5090,10 +5270,15 @@ func _show_ring(hit) -> void:
 	var c: Vector3 = hit
 	var r: float = _sculpt_size.value
 	var h: PackedFloat32Array = _sculpt_h if _sculpting else main._terrain_h
+	var land: bool = not map["terrain"].is_empty() and not h.is_empty()
+	var nrm := Vector3.UP
+	if land and _sculpt_tilted() and _sculpt_mode != "smooth":
+		nrm = _sculpt_nrm if _sculpting else Terrain.normal_at(map["terrain"], h, c.x, c.z, r)
+	var t1 := Vector3.FORWARD.cross(nrm).normalized() if absf(nrm.z) < 0.99 else Vector3.RIGHT
+	var t2 := nrm.cross(t1).normalized()
 	for k in 49:
 		var a := TAU * k / 48.0
-		var x := c.x + cos(a) * r
-		var z := c.z + sin(a) * r
-		var y := Terrain.height_at(map["terrain"], h, x, z) if not map["terrain"].is_empty() and not h.is_empty() else 0.0
-		im.surface_add_vertex(Vector3(x, y + 0.06, z))
+		var w := c + (t1 * cos(a) + t2 * sin(a)) * r
+		var y := Terrain.height_at(map["terrain"], h, w.x, w.z) if land else 0.0
+		im.surface_add_vertex(Vector3(w.x, y + 0.06, w.z))
 	im.surface_end()

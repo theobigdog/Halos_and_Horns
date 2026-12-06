@@ -206,6 +206,175 @@ void fragment() {
 		rough = 0.08;
 		spec = 0.8;
 		light = 0.0;
+	} else if (kind > 19.5) {                                  // 20 and up: flora_bones.gd, flora_garden.gd, flora_divine.gd
+		if (kind < 20.5) {                                     // 20 old bone: UV.y = how clean (0 a joint's stained, pitted end)
+			float clean = clamp(UV.y, 0.0, 1.0);
+			float n1 = vn(lp.xy * 55.0 + lp.z * 31.0) * 0.6 + vn(lp.zy * 140.0 - lp.x * 70.0) * 0.4;
+			col *= 0.86 + 0.2 * n1;
+			float stain = (1.0 - smoothstep(0.05, 0.6, clean)) * (0.55 + 0.45 * vn(lp.xz * 30.0 + lp.y * 18.0));
+			col = mix(col, col * vec3(0.62, 0.5, 0.36), stain * 0.85);
+			col = mix(col, col * vec3(0.8, 0.78, 0.7), smoothstep(0.55, 0.8, vn(lp.yz * 22.0 + lp.x * 9.0)) * 0.35);   // grey weathering
+			vec3 q = lp * 260.0;
+			float pit = smoothstep(0.78, 0.9, vn(q.xy + q.z * 0.7)) * (1.0 - smoothstep(0.1, 0.55, clean));
+			col *= 1.0 - pit * 0.55;
+			h = n1 * 0.0005 - pit * 0.0008;
+			rough = mix(0.72, 0.5, clean);
+			spec = 0.32;
+			light = 0.12;
+		} else if (kind < 21.5) {                              // 21 gold leaf: a leaf beaten from gold, veins standing proud
+			vec2 o = oval(l, 0.04);
+			inside = o.x;
+			col *= (0.8 + 0.3 * l.y) * (0.88 + 0.2 * vn(lp.xz * 90.0 + lp.y * 60.0));
+			col = mix(col, col * 1.35 + vec3(0.06, 0.05, 0.0), o.y * 0.6);
+			float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
+			emit = col * (0.08 + 0.25 * fres) * (0.5 + glow);
+			h = o.y * 0.0006;
+			rough = 0.3;
+			spec = 0.75;
+			light = 0.25;
+		} else if (kind < 22.5) {                              // 22 a petal that gives its own light (heaven's): soft at the rim
+			float t = l.y;
+			float w = 0.3 + 0.7 * smoothstep(0.0, 0.55, t);
+			w *= sqrt(max(1.0 - pow(max(t - 0.55, 0.0) / 0.45, 2.0), 0.0));
+			inside = w - abs(l.x);
+			float line = 0.5 + 0.5 * cos(l.x / max(w, 0.1) * 21.0);
+			col *= (0.92 + 0.08 * line) * (0.86 + 0.18 * t);
+			float rim = smoothstep(0.12, 0.0, inside);
+			emit = col * glow * (0.35 + 0.5 * rim + 0.25 * (1.0 - t)) * (0.85 + 0.15 * sin(TIME * 1.3 + lp.x * 8.0 + lp.z * 7.0));
+			h = line * 0.0004;
+			rough = 0.4;
+			light = 0.9;
+		} else if (kind < 23.5) {                              // 23 a feather: a quill, barbs either side, a soft ragged edge
+			float t = l.y;
+			float w = sin(3.14159 * pow(t * 0.95 + 0.05, 0.7)) * (1.0 - 0.25 * t);
+			float rag = 0.08 * smoothstep(0.55, 0.75, vn(vec2(t * 26.0, sign(l.x) * 3.0 + COLOR.r * 40.0)));
+			inside = w - rag - abs(l.x);
+			float barb = 0.5 + 0.5 * cos((t * 70.0 - abs(l.x) * 22.0) * 1.0);
+			float quill = 1.0 - smoothstep(0.02, 0.05, abs(l.x));
+			col *= (0.9 + 0.1 * barb) * (0.92 + 0.08 * t);
+			col = mix(col, col * 0.85 + 0.12, quill);
+			emit = col * glow * 0.25;
+			h = barb * 0.0003 + quill * 0.0006;
+			rough = 0.8;
+			light = 0.7;
+		} else if (kind < 24.5) {                              // 24 a spike of florets (lavender): whorls up a stalk
+			float t = l.y;
+			float whorl = fract(t * 9.0);
+			float wi = floor(t * 9.0);
+			float size = mix(0.25, 0.85, smoothstep(0.0, 0.35, t)) * (1.0 - 0.45 * smoothstep(0.7, 1.0, t));
+			vec2 g = vec2(l.x * 4.0 + h21(vec2(wi, COLOR.r * 30.0)) * 2.0, whorl);
+			float bud = length(vec2(fract(g.x) - 0.5, (g.y - 0.5) * 1.3));
+			float ring = 1.0 - smoothstep(0.0, 0.15, abs(l.x) - size * (0.55 + 0.25 * sin(whorl * 3.14159)));
+			inside = min(ring - 0.5, 0.42 - bud * (1.0 - 0.2 * h21(floor(g) + wi))) ;
+			inside = max(inside, t < 0.08 ? 0.03 - abs(l.x) : -1.0);
+			col *= 0.7 + 0.45 * (1.0 - bud) * (0.8 + 0.4 * h21(floor(g) + wi * 3.0));
+			if (t < 0.08) { col = vec3(0.3, 0.42, 0.25); }
+			light = 0.4;
+		} else if (kind < 25.5) {                              // 25 a sunflower's disc: florets in a sunflower's own spiral
+			vec2 e = vec2(UV.x - 50.0, UV.y) - 0.5;
+			float r = length(e) * 2.0;
+			float a = atan(e.y, e.x);
+			// (two families of spirals crossing, 21 one way and 34 the other: each diamond between them is a floret)
+			float lr = log(max(r, 0.02));
+			float s1 = fract(a / 6.28318 * 21.0 + lr * 5.4);
+			float s2 = fract(a / 6.28318 * 34.0 - lr * 5.4);
+			float seed = smoothstep(0.15, 0.6, (1.0 - abs(s1 * 2.0 - 1.0)) * (1.0 - abs(s2 * 2.0 - 1.0)) * 2.2);
+			seed *= smoothstep(0.03, 0.12, r);
+			vec3 inner = mix(vec3(0.2, 0.12, 0.04), vec3(0.38, 0.24, 0.07), smoothstep(0.0, 0.5, r));
+			vec3 ring_c = mix(inner, vec3(0.62, 0.42, 0.08), smoothstep(0.7, 0.95, r));
+			col = ring_c * (0.55 + 0.6 * seed);
+			h = seed * 0.0012;
+			inside = 1.0 - r;
+			rough = 0.85;
+			light = 0.05;
+		} else if (kind < 26.5) {                              // 26 cloud: a soft white puff that holds the light
+			float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 1.6);
+			float n2 = vn(lp.xy * 18.0 + lp.z * 11.0) * 0.6 + vn(lp.zx * 45.0 + lp.y * 20.0) * 0.4;
+			col *= 0.9 + 0.12 * n2;
+			col = mix(col, vec3(1.0, 0.97, 0.9), fres * 0.6);
+			emit = col * glow * (0.18 + 0.35 * fres);
+			h = n2 * 0.003;
+			rough = 0.95;
+			spec = 0.05;
+			light = 0.8;
+		} else if (kind > 27.5) {                              // 28.. the pots, vases, trellis and soil (flora_garden.gd)
+			float n2 = vn(lp.xy * 40.0 + lp.z * 23.0) * 0.6 + vn(lp.zy * 120.0 - lp.x * 50.0) * 0.4;
+			if (kind < 28.5) {                                 // 28 glazed pottery: glossy, the glaze pooled darker low down
+				col *= 0.92 + 0.1 * n2;
+				col = mix(col, col * 0.7, smoothstep(0.35, 0.0, UV.y) * 0.5);
+				rough = 0.12;
+				spec = 0.6;
+				light = 0.0;
+			} else if (kind < 29.5) {                          // 29 galvanised steel: spangles, a dull shine
+				vec2 g = lp.xz * 70.0 + vec2(lp.y * 55.0, -lp.y * 41.0);
+				float sp = h21(floor(g + vn(g * 0.4) * 1.2));
+				col *= 0.9 + 0.1 * sp + 0.06 * n2;
+				rough = 0.5 + 0.03 * sp;   // (the shine varying cell by cell read as crumpled foil)
+				spec = 0.7;
+				light = 0.0;
+			} else if (kind < 30.5) {                          // 30 terracotta: fired clay, rough, chalky bloom near the rim
+				col *= 0.86 + 0.2 * n2;
+				col = mix(col, vec3(0.86, 0.8, 0.72), smoothstep(0.55, 0.85, vn(lp.xz * 9.0 + lp.y * 30.0)) * smoothstep(0.6, 1.0, UV.y) * 0.4);
+				h = n2 * 0.0008;
+				rough = 0.95;
+				spec = 0.15;
+				light = 0.0;
+			} else if (kind < 31.5) {                          // 31 painted timber: grain under the paint, the paint worn at the edges
+				float grain = vn(vec2(UV.y * 3.0, (UV.x - 62.0) * 30.0)) * 0.5 + vn(vec2(UV.y * 9.0, (UV.x - 62.0) * 90.0)) * 0.5;
+				col *= 0.9 + 0.12 * grain;
+				col = mix(col, vec3(0.42, 0.32, 0.22) * (0.8 + 0.3 * grain), smoothstep(0.7, 0.85, vn(lp.xy * 14.0 + lp.z * 9.0)) * 0.6);
+				h = grain * 0.0006;
+				rough = 0.75;
+				light = 0.0;
+			} else if (kind < 32.5) {                          // 32 soil: crumbs and clods, damp and dark
+				float c1 = vn(lp.xz * 60.0);
+				float c2 = vn(lp.xz * 190.0 + 4.0);
+				col *= 0.6 + 0.55 * c1 * c2 + 0.2 * c2;
+				h = c1 * 0.002 + c2 * 0.001;
+				rough = 0.98;
+				spec = 0.05;
+				light = 0.0;
+			} else if (kind < 33.5) {                          // 33 heaven's gold: halos, stamens; lit from within, brightest edge-on
+				float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 1.5);
+				col *= 0.9 + 0.15 * n2;
+				emit = col * glow * (0.55 + 0.6 * fres) * (0.85 + 0.15 * sin(TIME * 2.0 + lp.x * 9.0 + lp.y * 7.0));
+				rough = 0.25;
+				spec = 0.7;
+				light = 0.0;
+			} else if (kind < 34.5) {                          // 34 pale bark: smooth, silvery, faint rings across it
+				float ring = vn(vec2(UV.y * 60.0, (UV.x - 68.0) * 3.0));
+				col *= 0.86 + 0.18 * n2 - 0.1 * smoothstep(0.7, 0.9, ring);
+				h = n2 * 0.0008;
+				rough = 0.6;
+				light = 0.05;
+			} else {                                           // 35 a card of cloud: a billowing round puff, soft at its rim
+				vec2 cq = vec2(l.x, l.y * 2.0 - 1.0);
+				float cr = length(cq);
+				float ca = atan(cq.y, cq.x);
+				float billow = 0.16 * vn(vec2(ca * 3.8 + lp.x * 9.0, lp.y * 9.0 + lp.z * 6.0)) + 0.12 * vn(cq * 6.0 + lp.xz * 13.0);
+				float rim = 0.78 - cr - billow;
+				// soft rim: a fine stipple thinning out over the last stretch, so the puff fades instead of ending in a line
+				float st = h21(floor(FRAGCOORD.xy));
+				inside = rim - 0.38 * st * st;
+				float n3 = vn(lp.xy * 14.0 + lp.z * 9.0) * 0.6 + vn(lp.zx * 33.0 + lp.y * 17.0) * 0.4;
+				col *= 0.92 + 0.1 * n3;
+				float cf = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 1.6);
+				col = mix(col, vec3(1.0, 0.97, 0.92), cf * 0.35);
+				emit = col * vec3(1.0, 0.88, 0.76) * glow * (0.2 + 0.3 * smoothstep(0.0, 0.5, rim));
+				rough = 0.97;
+				spec = 0.04;
+				light = 0.85;
+			}
+		} else {                                               // 27 sunflower / daisy-type ray petal: long, a crease down it
+			float t = l.y;
+			float w = sin(3.14159 * pow(t * 0.96 + 0.04, 0.6)) * (1.0 - 0.2 * t);
+			inside = w - abs(l.x) - 0.06 * smoothstep(0.88, 1.0, t) * (1.0 - smoothstep(0.0, 0.25, abs(l.x)));
+			float crease = 1.0 - smoothstep(0.0, 0.12, abs(l.x));
+			float line = 0.5 + 0.5 * cos(l.x / max(w, 0.1) * 17.0);
+			col *= (0.9 + 0.1 * line) * (0.84 + 0.2 * t) * (1.0 - 0.12 * crease);
+			h = line * 0.0005 - crease * 0.0008;
+			light = 0.7;
+		}
 	} else if (kind > 18.5) {                                  // 19 a puffball's skin: matt and downy
 		// (Ted, Dec 2: "a hair less shiny, and maybe add some light fur"). A short pale down: fine fibres in two
 		// sizes, lighter where the surface turns away from you (fuzz catches the light edge-on, as velvet does),

@@ -59,6 +59,25 @@ static var _armoury_script: GDScript
 
 
 static var _masonry: GDScript
+static var _doors: GDScript
+static var _ladders: GDScript
+static var _town: GDScript
+static var _city: GDScript
+static var _village_a: GDScript
+static var _village_b: GDScript
+static var _village_c: GDScript
+
+
+static func village_c() -> GDScript:
+	if _village_c == null:
+		_village_c = load("res://scripts/refined_village_c.gd")
+	return _village_c
+
+
+static func town() -> GDScript:
+	if _town == null:
+		_town = load("res://scripts/refined_town.gd")
+	return _town
 static var _stonework: GDScript
 
 
@@ -75,12 +94,30 @@ static func kitchen() -> GDScript:
 
 
 static func _script_for(id: String) -> GDScript:
+	if _doors == null:
+		_doors = load("res://scripts/door_sets.gd")
+		_ladders = load("res://scripts/ladders.gd")
+	if _doors.BUILDERS.has(id):   # (opening doors and ladders: before the masonry ids they share a prefix with)
+		return _doors
+	if _ladders.BUILDERS.has(id):
+		return _ladders
 	if id.begins_with("city/car_"):
 		if _vehicles == null:
 			_vehicles = load("res://scripts/vehicles.gd")
 		return _vehicles if _vehicles.BUILDERS.has(id) else null
 	if BUILDERS.has(id):
 		return load("res://scripts/refined_models.gd")
+	if id.begins_with("medieval/"):   # (the village's buildings: castle, church, tavern, market, homes... Dec 6)
+		if _village_a == null:
+			_village_a = load("res://scripts/refined_village_a.gd")
+		if _village_a.BUILDERS.has(id):
+			return _village_a
+		if _village_b == null:   # (towers, mills, mine, bridges, stages, scaffolding, grain, ruin)
+			_village_b = load("res://scripts/refined_village_b.gd")
+		if _village_b.BUILDERS.has(id):
+			return _village_b
+	if id.begins_with("medieval/") and village_c().BUILDERS.has(id):   # (land, town walls, fences, water plants, flags, stone pile, old ladder: Dec 6)
+		return village_c()
 	if id.begins_with("medieval/") and armoury().BUILDERS.has(id):
 		return armoury()   # (the weapon rack, the target, the catapult's shot: Nov 29)
 	if id.begins_with("dungeon/wall"):   # (the dungeon's walls: Dec 1, with a switch of their own)
@@ -100,8 +137,19 @@ static func _script_for(id: String) -> GDScript:
 		return kitchen() if kitchen().live and kitchen().BUILDERS.has(id) else null
 	if id.begins_with("furniture/") and _furniture().BUILDERS.has(id):
 		return _furniture()
+	if id.begins_with("city/"):   # (boxes, trash bags, roads, traffic lights: refined_city.gd, Dec 6)
+		if _city == null:
+			_city = load("res://scripts/refined_city.gd")
+		if _city.BUILDERS.has(id):
+			return _city
+	if id.begins_with("city/") and town().BUILDERS.has(id):   # (the town's odds and ends: water tower, Dec 6)
+		return town()
 	if (id.begins_with("halloween/") or id.begins_with("medieval/")) and _tree_script().BUILDERS.has(id):
 		return _tree_script()
+	if id.begins_with("halloween/"):   # (gravestones and markers rebuilt, Dec 6: its `live` is the switch)
+		var fg = load("res://scripts/flora_graves.gd")
+		if fg.live and fg.BUILDERS.has(id):
+			return fg
 	if id.begins_with("halloween/") and _graveyard().BUILDERS.has(id):
 		return _graveyard()
 	return null
@@ -145,6 +193,8 @@ static func styles(id: String) -> Array:
 		return _script_for(id).paint_names()
 	if id.begins_with("furniture/rug_") and has(id):
 		return _furniture().rug_style_names()
+	if id.begins_with("city/") and has(id) and _script_for(id) == town():
+		return town().style_names(id)   # (the water tower's tanks, Dec 6)
 	if id in LANTERN_STYLED and has(id):
 		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
 	return []
@@ -904,7 +954,8 @@ static func _board(st: SurfaceTool, xf: Transform3D, len: float, wide: float, th
 			var tri := [prof[0], prof[i], prof[i + 1]]
 			if e < 0.0:
 				tri = [prof[0], prof[i + 1], prof[i]]
-			for v in [tri[0], tri[2], tri[1]]:
+			# (Ted, Dec 6: the sawn ends were wound inside out, so no board showed its end grain)
+			for v in tri:
 				var pp: Array = v
 				st.set_normal(xf.basis * Vector3(e, 0, 0))
 				st.set_color(sawn)
@@ -951,10 +1002,15 @@ static func _lumber(root: Node3D, _id: String) -> void:
 			_board(st, Transform3D(turn, Vector3([-0.1, 0.12, 0.0][k], y + thick * 0.5 + (thick if k == 2 else 0.0), [-0.5, 0.25, -0.1][k])),
 					[3.6, 3.8, 3.3][k], wide, thick, shade.call(), rng.randf() * 50.0)
 		return [st.commit()])
+	_put(root, parts[0], lumber_mat())
+
+
+# (the boards' grain: also the wood in refined_rubble.gd's heaps)
+static func lumber_mat() -> ShaderMaterial:
 	if not _cache.has("lumber_mat"):
 		var sh := Shader.new()
 		sh.code = LUMBER_SHADER.replace("WOOD_GRAIN_GLSL", load("res://scripts/wood_grain.gd").GLSL)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		_cache["lumber_mat"] = m
-	_put(root, parts[0], _cache["lumber_mat"])
+	return _cache["lumber_mat"]

@@ -413,6 +413,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons)
 			if p["kind"] in HollowBuildings.CURBS and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
+			if p["kind"] == "shop" and typeof(p.get("sign")) == TYPE_STRING:
+				c["sign"] = HollowBuildings.HouseShop.clean_sign(p["sign"])   # the shop's name ("" = a blank sign)
 		elif t == "sidewalk":
 			var ssz := _vec(p.get("size"), 0.3, 100.0, Vector3(2, 0.18, 6))
 			c["size"] = _arr(Vector3(ssz.x, clampf(ssz.y, 0.05, 0.6), ssz.z))
@@ -493,6 +495,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var lt := int(_num(p.get("letters"), 0, TF.LETTERS.size() - 1, 0))
 				if lt > 0:
 					c["letters"] = lt   # how they're lettered
+			if str(c["model"]).begins_with("city/trafficlight") and typeof(p.get("streets")) == TYPE_STRING:
+				var ss: String = Models.TownFronts.clean_streets(p["streets"])
+				if ss != "":
+					c["streets"] = ss   # the two street names on its signs ("a|b")
 			var rep2 := int(_num(p.get("repeat2"), 1, MAX_REPEAT, 1))
 			if rep2 > 1 and Models.is_flat(c["model"]):
 				c["repeat2"] = mini(rep2, MAX_GRID / maxi(rep, 1))   # and side by side (a floor pulled out)

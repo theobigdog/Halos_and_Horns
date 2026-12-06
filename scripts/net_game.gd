@@ -23,6 +23,8 @@ const RelayPeer = preload("res://scripts/relay_peer.gd")
 const Aura = preload("res://scripts/aura.gd")
 const RP = preload("res://relay/relay_protocol.gd")
 const Characters = preload("res://scripts/characters.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const Ladders = preload("res://scripts/ladders.gd")
 
 const PROTOCOL_VERSION := 5      # (old) kept for reference; joining now checks main.game_build
 # Only the exact same build can join. The build number comes from the release tag
@@ -515,6 +517,56 @@ func _send_round_start(id: int) -> void:
 		_apply_roster(_roster_for(1))
 	else:
 		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id))
+		# (which doors stand open: after a moment, once the joiner's map is built)
+		get_tree().create_timer(1.0).timeout.connect(func():
+			if peers.has(id):
+				s_doors.rpc_id(id, DoorLeaf.open_list(get_tree())))
+
+
+# ---------- doors (E): the host swings them, everyone sees the same ----------
+func on_local_door(at: Vector3) -> void:
+	if not main.in_online_round():
+		return
+	if is_host:
+		_host_door(1, at)
+	else:
+		c_door.rpc_id(1, at)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_door(at: Vector3) -> void:
+	if is_host:
+		_host_door(multiplayer.get_remote_sender_id(), at)
+
+
+func _host_door(id: int, at: Vector3) -> void:
+	if not peers.has(id) or not at.is_finite():
+		return
+	var d = DoorLeaf.find(get_tree(), at)
+	if d == null:
+		return
+	var rec: Dictionary = peers[id]
+	if id != 1 and rec["in_round"] and (rec["pos"] as Vector3).distance_to(d.middle()) > DoorLeaf.REACH + DoorLeaf.HOST_SLACK + 1.2:
+		return
+	var t := now()
+	if t - float(d.get_meta("net_at", -100.0)) < 0.35:
+		return
+	d.set_meta("net_at", t)
+	d.toggle()
+	for other in _client_ids():
+		s_door.rpc_id(other, d.key(), d.open)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_door(at: Vector3, open: bool) -> void:
+	var d = DoorLeaf.find(get_tree(), at)
+	if d != null:
+		d.set_open(open, false)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_doors(list: Array) -> void:
+	DoorLeaf.apply_list(get_tree(), list)
 
 
 # The host's game rules (gravity, stamina, damage...): every game plays by them this round.
@@ -1065,7 +1117,8 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 			return
 	if main.near_pad(pos):
 		rec["bounce_until"] = t + 6.0   # a bounce: up to ~5 s in the air is fine
-	var excused: bool = flying or t < rec["grace_until"] or t < rec["dash_until"] or t < rec.get("bounce_until", 0.0)
+	var excused: bool = flying or t < rec["grace_until"] or t < rec["dash_until"] or t < rec.get("bounce_until", 0.0) \
+			or Ladders.near(get_tree(), pos)
 	if excused or _has_ground_below(pos, remotes.get(rec["eid"])):
 		rec["air_time"] = 0.0
 		return
@@ -2502,7 +2555,7 @@ func start_building() -> void:
 		return
 	var holder := MapData.lock_holder(main.map_path)
 	if holder != "":
-		main._toast("%s has that map open in Creative right now, so it's locked.\nAsk %s to host the Build together session, and join it." % [holder, holder], 7.0)
+		main.alert("%s has that map open in Creative right now, so it's locked.\nAsk %s to host the Build together session, and join it.\n(If %s has closed the game, a copy may still be running hidden on that PC: end Halos & Horns in Task Manager there.)" % [holder, holder, holder], 12.0)
 		return
 	phase = "building"
 	build_claims.clear()

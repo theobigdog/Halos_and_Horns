@@ -38,10 +38,12 @@ const EvilFlora = preload("res://scripts/evil_flora.gd")
 const Armoury = preload("res://scripts/armoury.gd")
 const BakeryProps = preload("res://scripts/bakery_props.gd")
 const KeepsakeProps = preload("res://scripts/keepsake_props.gd")
+const FloraGarden = preload("res://scripts/flora_garden.gd")
 
 
 static func has(type_name: String) -> bool:
-	return TYPES.has(type_name) or EvilFlora.TYPES.has(type_name) or BakeryProps.has(type_name) or KeepsakeProps.has(type_name)
+	return TYPES.has(type_name) or EvilFlora.TYPES.has(type_name) or BakeryProps.has(type_name) or KeepsakeProps.has(type_name) \
+			or FloraGarden.TYPES.has(type_name)
 
 
 static func make(type_name: String) -> Node3D:
@@ -60,7 +62,7 @@ static func make(type_name: String) -> Node3D:
 		"rocking_chair": _rocking_chair(root)
 		"weaponrack_armed": _weapon_rack(root)
 		_:
-			if not EvilFlora.make(type_name, root):
+			if not EvilFlora.make(type_name, root) and not FloraGarden.make(type_name, root):
 				ClassicProps.make(type_name, root)
 	return root
 

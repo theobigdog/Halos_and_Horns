@@ -972,35 +972,6 @@ static func _shelf(root: Node3D, id: String) -> void:
 		_sub(root, "furniture/book_single", Vector3(0.27, 0.045, 0.0), 0.0, 0.9)
 
 
-# One book standing up, its spine to the front (+z): two boards, the page block set back, a spine with bands.
-static func _book(k: Dictionary, at: Vector3, s: Vector3, col: Color, b := Basis()) -> void:
-	var cl := _s(k, "cloth")
-	var pp := _s(k, "paper")
-	var ct := 0.012
-	for side: float in [-1.0, 1.0]:
-		_sb(cl, at + b * Vector3(side * (s.x * 0.5 - ct * 0.5), s.y * 0.5, 0), Vector3(ct, s.y, s.z), 0.004, col, b, 1)
-	_sb(cl, at + b * Vector3(0, s.y * 0.5, s.z * 0.5 - ct * 0.5), Vector3(s.x, s.y, ct), 0.006, col.darkened(0.05), b, 2)
-	_sb(pp, at + b * Vector3(0, s.y * 0.5, -0.004), Vector3(s.x - ct * 2.0, s.y - 0.016, s.z - ct - 0.008), 0.002, CREAM, b, 1)
-	for y: float in [0.12, 0.88]:
-		_sb(cl, at + b * Vector3(0, s.y * y, s.z * 0.5), Vector3(s.x * 0.92, 0.008, 0.004), 0.001, BRASS, b, 1)
-	_sb(cl, at + b * Vector3(0, s.y * 0.55, s.z * 0.5), Vector3(s.x * 0.55, s.y * 0.12, 0.003), 0.001, col.lightened(0.4), b, 1)
-
-
+# The book set and the single book (Ted, Dec 6: the old ones clipped into each other): book_set.gd.
 static func _books(root: Node3D, id: String) -> void:
-	_make(root, id, func(k: Dictionary) -> void:
-		if id == "furniture/book_single":
-			_book(k, Vector3.ZERO, Vector3(0.2, 0.38, 0.27), Color(0.95, 0.7, 0.2))
-			return
-		var widths := [0.1, 0.12, 0.08, 0.11, 0.09]
-		var heights := [0.34, 0.38, 0.3, 0.36, 0.33]
-		var cols := [Color(0.75, 0.2, 0.18), BLUE, Color(0.3, 0.55, 0.3), Color(0.95, 0.7, 0.2), Color(0.5, 0.3, 0.6)]
-		var x := -0.29
-		for i in 5:
-			var bw: float = widths[i]
-			var b := Basis()
-			var at := Vector3(x + bw * 0.5, 0, 0)
-			if i == 4:   # the last one leans on its neighbour
-				b = Basis(Vector3.BACK, 0.22)
-				at += Vector3(0.03, 0, 0)
-			_book(k, at, Vector3(bw, heights[i], 0.25), cols[i], b)
-			x += bw + 0.004)
+	load("res://scripts/book_set.gd").make(root, id)

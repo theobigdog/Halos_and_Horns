@@ -13,7 +13,6 @@ extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
 const G = preload("res://scripts/stone_glsl.gd")
-const Rubble = preload("res://scripts/ruin_rubble.gd")
 
 # Bld materials (HollowBuildings._mat sends 200 and up here). BLOCK's and LEAF's colours are as seen, the others
 # Bld's linear ones; FLAT is BLOCK for Bld.
@@ -393,6 +392,208 @@ static func mounds() -> Array:
 	]
 
 
+# ---------------------------------------------------------------- the heap of the fallen corner
+
+static var _heap := {}
+const HEAP_X := [1.7, 6.6]
+const HEAP_Z := [-0.7, 5.5]
+# the heap's lumps: [x, z, how high, how wide]
+const LUMPS := [[4.0, 1.5, 0.95, 1.05], [4.35, 3.3, 0.62, 0.85], [5.25, 1.6, 0.34, 0.75], [3.25, 4.15, 0.3, 0.7], [3.05, 2.45, 0.38, 0.65],
+		[4.6, 0.2, 0.3, 0.6], [5.6, 3.6, 0.22, 0.6]]
+
+
+# The heap above what it lies on (0 where there is none), lumpy.
+static func _lump(x: float, z: float) -> float:
+	var h := 0.0
+	for l: Array in LUMPS:
+		var d2 := pow(x - float(l[0]), 2.0) + pow(z - float(l[1]), 2.0)
+		h += float(l[2]) * exp(-d2 / (2.0 * float(l[3]) * float(l[3])))
+	return h * (0.9 + 0.2 * _noise(x * 1.7, z * 1.7)) + 0.05 * (_noise(x * 5.0 + 7.0, z * 5.0) - 0.5)
+
+
+static var _lattice := PackedFloat32Array()
+
+
+# Value noise from a lattice of numbers drawn once (a seeded RandomNumberGenerator), smoothly between them.
+static func _noise(x: float, z: float) -> float:
+	if _lattice.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = 6047
+		_lattice.resize(64 * 64)
+		for i in 64 * 64:
+			_lattice[i] = r.randf()
+	var ix := floori(x)
+	var iz := floori(z)
+	var fx := x - ix
+	var fz := z - iz
+	fx = fx * fx * (3.0 - 2.0 * fx)
+	fz = fz * fz * (3.0 - 2.0 * fz)
+	var at := func(a: int, c: int) -> float: return _lattice[posmod(a, 64) + posmod(c, 64) * 64]
+	return lerpf(lerpf(at.call(ix, iz), at.call(ix + 1, iz), fx), lerpf(at.call(ix, iz + 1), at.call(ix + 1, iz + 1), fx), fz)
+
+
+# What the heap lies on: the floor inside, the ground outside (eased across the fallen walls' line).
+static func _base(x: float, z: float) -> float:
+	var hw := W * 0.5
+	var hd := D * 0.5
+	return FLOOR * (1.0 - smoothstep(hw - TH, hw, x)) * (1.0 - smoothstep(hd - TH, hd, z))
+
+
+# The heap's surface (below what it lies on where it runs out).
+static func surface(x: float, z: float) -> float:
+	return _base(x, z) + _lump(x, z) - 0.05
+
+
+static func _normal(x: float, z: float) -> Vector3:
+	var e := 0.05
+	return Vector3(surface(x - e, z) - surface(x + e, z), 2.0 * e, surface(x, z - e) - surface(x, z + e)).normalized()
+
+
+# Two boxes [middle, half size, basis, reach] overlap (separating axes)?
+static func _overlap(a: Array, c: Array) -> bool:
+	var d: Vector3 = c[0] - a[0]
+	if d.length_squared() > pow(float(a[3]) + float(c[3]), 2.0):
+		return false
+	var A: Basis = a[2]
+	var B: Basis = c[2]
+	var ha: Vector3 = a[1]
+	var hb: Vector3 = c[1]
+	var ax := [A.x, A.y, A.z, B.x, B.y, B.z]
+	for i in 3:
+		for j in 3:
+			var cr: Vector3 = (ax[i] as Vector3).cross(ax[3 + j])
+			if cr.length_squared() > 0.0001:
+				ax.append(cr.normalized())
+	for n: Vector3 in ax:
+		var ra := absf(n.dot(A.x)) * ha.x + absf(n.dot(A.y)) * ha.y + absf(n.dot(A.z)) * ha.z
+		var rb := absf(n.dot(B.x)) * hb.x + absf(n.dot(B.y)) * hb.y + absf(n.dot(B.z)) * hb.z
+		if absf(n.dot(d)) >= ra + rb:
+			return false
+	return true
+
+
+# The heap's stones, placed once: each bedded into the surface where it lands, tipped with the slope and then some,
+# a third to two thirds of it sunk; none overlapping another or anything standing (walls, timbers) above the heap.
+# `solids`: the house's boxes to keep out of ([middle, half size, basis, reach]).
+static func heap(solids := []) -> Dictionary:
+	if not _heap.is_empty():
+		return _heap
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4701
+	var near := []
+	for o: Array in solids:
+		var c: Vector3 = o[0]
+		if c.x + float(o[3]) < HEAP_X[0] or c.z + float(o[3]) < HEAP_Z[0]:
+			continue
+		var hb: Vector3 = o[1]
+		var B: Basis = o[2]
+		var top := c.y + absf(B.x.y) * hb.x + absf(B.y.y) * hb.y + absf(B.z.y) * hb.z
+		if top < surface(c.x, c.z) - 0.04 or top < FLOOR + 0.02:
+			continue   # (buried in the heap, or the floor itself)
+		near.append(o)
+	var stones := []
+	var peak := 1.2
+	for attempt in 5000:
+		var x := rng.randf_range(HEAP_X[0], HEAP_X[1])
+		var z := rng.randf_range(HEAP_Z[0], HEAP_Z[1])
+		var lump := _lump(x, z)
+		if rng.randf() * peak > lump + 0.04:
+			continue
+		var r := rng.randf()
+		var sz := rng.randf_range(0.04, 0.07) if r < 0.3 else (rng.randf_range(0.08, 0.14) if r < 0.65 else (rng.randf_range(0.14, 0.2) if r < 0.9 else rng.randf_range(0.2, 0.3)))
+		if lump < 0.15 and sz > 0.13:
+			continue   # (the big ones stay on the heap; out at its foot it is the small stuff that has rolled)
+		var h := Vector3(sz * rng.randf_range(1.0, 1.6), sz * rng.randf_range(0.5, 0.85), sz * rng.randf_range(0.75, 1.2))
+		var n := (_normal(x, z) + Vector3(rng.randf_range(-1, 1), 0.0, rng.randf_range(-1, 1)) * rng.randf_range(0.1, 0.75)).normalized()
+		var bas := Basis(Vector3.UP, rng.randf() * TAU)
+		var q := Quaternion(Vector3.UP, n)
+		bas = Basis(q) * bas
+		var at := Vector3(x, surface(x, z), z) + n * h.y * rng.randf_range(-0.2, 0.35)
+		var it := [at, h, bas.orthonormalized(), h.length()]
+		var hit := false
+		for o: Array in stones:
+			if _overlap(it, o):
+				hit = true
+				break
+		if not hit:
+			for o: Array in near:
+				if _overlap(it, o):
+					hit = true
+					break
+		if not hit:
+			stones.append(it)
+		if stones.size() >= 230:
+			break
+	_heap = {"stones": stones}
+	return _heap
+
+
+# The heap's surface to walk on (a trimesh where it stands proud of what it lies on), and boxes for its big stones.
+static func _heap_into(b) -> void:
+	var solids := []
+	for s: Array in b.shapes:
+		if s[0] is BoxShape3D:
+			var size: Vector3 = (s[0] as BoxShape3D).size
+			var xf: Transform3D = s[1]
+			solids.append([xf.origin, size * 0.5, xf.basis.orthonormalized(), size.length() * 0.5])
+	for m: Array in b.marks.get("snapped", []):
+		solids.append([m[0], (m[1] as Vector3) * 0.5, Basis(), (m[1] as Vector3).length() * 0.5])
+	var hp := heap(solids)
+	var faces := PackedVector3Array()
+	var step := 0.3
+	var x := float(HEAP_X[0])
+	while x < float(HEAP_X[1]) - 0.01:
+		var z := float(HEAP_Z[0])
+		while z < float(HEAP_Z[1]) - 0.01:
+			var p := [Vector3(x, 0, z), Vector3(x + step, 0, z), Vector3(x + step, 0, z + step), Vector3(x, 0, z + step)]
+			var proud := false
+			for i in 4:
+				var v: Vector3 = p[i]
+				v.y = surface(v.x, v.z)
+				p[i] = v
+				proud = proud or v.y > _base(v.x, v.z) + 0.02
+			if proud:
+				faces.append_array(PackedVector3Array([p[0], p[1], p[2], p[0], p[2], p[3]]))
+			z += step
+		x += step
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(faces)
+	b.shapes.append([sh, Transform3D()])
+	for st: Array in hp["stones"]:
+		var h: Vector3 = st[1]
+		if h.x > 0.16:
+			b.cbox(st[0], h * 1.9, st[2])
+
+
+# The heap's earth: a lumpy skin of earth, mortar and grit, darker in its hollows.
+static func _heap_mesh(K, st: SurfaceTool, wall: Color) -> void:
+	var step := 0.12
+	var nx := int((float(HEAP_X[1]) - float(HEAP_X[0])) / step)
+	var nz := int((float(HEAP_Z[1]) - float(HEAP_Z[0])) / step)
+	var earth := Color(0.3, 0.27, 0.23)
+	var grit := wall.darkened(0.15).lerp(Color(0.62, 0.58, 0.5), 0.35)
+	K._grp(st)   # (one smooth skin)
+	for i in nx:
+		for j in nz:
+			var x0 := float(HEAP_X[0]) + i * step
+			var z0 := float(HEAP_Z[0]) + j * step
+			var p := [Vector3(x0, 0, z0), Vector3(x0 + step, 0, z0), Vector3(x0 + step, 0, z0 + step), Vector3(x0, 0, z0 + step)]
+			var cols := []
+			var proud := false
+			for k in 4:
+				var v: Vector3 = p[k]
+				var l := _lump(v.x, v.z)
+				v.y = _base(v.x, v.z) + l - 0.05
+				p[k] = v
+				proud = proud or l > 0.06
+				cols.append(earth.lerp(grit, clampf(_noise(v.x * 3.0 + 40.0, v.z * 3.0) * 1.4 - 0.2, 0.0, 1.0)).darkened(0.25 * (1.0 - clampf(l * 2.0, 0.0, 1.0))))
+			if not proud:
+				continue
+			K._t(st, p[0], p[1], p[2], cols[0], Vector3.UP, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), cols[1], cols[2])
+			K._t(st, p[0], p[2], p[3], cols[0], Vector3.UP, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), cols[2], cols[3])
+
+
 # A timber from a to c, `wide` across (the way `across` points, or level) and `thick` the other way, its grain along it.
 static func _board(b, a: Vector3, c: Vector3, wide: float, thick: float, col: Color, solid := false, across := Vector3.ZERO) -> void:
 	var dir := (c - a).normalized()
@@ -439,9 +640,8 @@ static func build(b, look: int) -> void:
 	_board(b, Vector3(1.0, FLOOR + 0.1, 2.35), Vector3(3.6, 1.0, 1.15), 0.2, 0.2, WOOD.darkened(0.1), true)
 	_board(b, Vector3(3.35, FLOOR + 0.08, -1.0), Vector3(3.5, 1.45, -hd + TH + 0.1), 0.18, 0.18, WOOD.darkened(0.16), true)
 	_board(b, Vector3(-3.2, FLOOR + 0.06, 2.6), Vector3(-2.5, FLOOR + 0.06, 0.4), 0.14, 0.12, WOOD, true)
-	# the fallen corner: a mound you can climb (what it looks like is dress()'s rocks)
-	for m: Array in mounds():
-		b.cbox(m[0], m[1], Basis(Vector3.UP, m[2]))
+	# the fallen corner: a heap you can climb (its earth and stones are dress()'s; this is its surface to walk on)
+	_heap_into(b)
 	# the door, off its top hinge, leaning back against the wall inside
 	var dc := Vector3(0.02, FLOOR + 1.1, hd - TH - 0.2)
 	var db := Basis(Vector3.UP, 0.06) * Basis(Vector3.RIGHT, -0.12) * Basis(Vector3.BACK, 0.07)
@@ -711,12 +911,12 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
 	var stone: SurfaceTool = K._st(k, "block")
-	# The fallen stone: every piece has its own place, found once by tools/_ruin_rubble.gd (each is dropped until it meets
-	# the ground, a wall or another stone, so no two share any space: Ted, Dec 1, "make sure NONE of them clips into
-	# another one") and kept in ruin_rubble.gd.
-	var at: Array = Rubble.STONES
-	for i in range(0, at.size() - 9, 10):
-		_fallen(K, stone, Vector3(at[i], at[i + 1], at[i + 2]), Vector3(at[i + 3], at[i + 4], at[i + 5]), Basis(Quaternion(at[i + 6], at[i + 7], at[i + 8], at[i + 9]).normalized()), wall, rng)
+	# The fallen corner's heap (Ted, Dec 6, note 47: the old pile "looks like a wall laid flat"): a slumped mound of earth
+	# and mortar, and the stones bedded in it every which way, big and small (no two share any space, none is in a wall).
+	_heap_mesh(K, stone, wall)
+	var hp := heap()
+	for st: Array in hp["stones"]:
+		_fallen(K, stone, st[0], st[1], st[2], wall, rng)
 	# flags over the right of the floor: uneven slabs, grass between
 	var fx := 0.75
 	while fx < 3.6:

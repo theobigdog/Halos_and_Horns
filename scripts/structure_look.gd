@@ -231,20 +231,30 @@ void fragment() {
 				rough = mix(rough, 1.0, ck.x);
 			}
 		} else if (family == 2 && mark.y > 0.5 && glass < 0.5) {
-			// canopies: canvas, sagging a little between its ribs, weathered along the folds
+			// canopies: canvas, sagging a little between its ribs, weathered along the folds. Ted, Dec 6 ("a little more
+			// texture" on the striped ones): a twill you can still see from across the street, slubbed threads, rain
+			// runs down the fall line, the top sun-faded.
 			vec2 q = vec2(an.x > an.z ? lp.z : lp.x, lp.y);
 			vec2 wv = q * 520.0;
 			float weave = (sin(wv.x) * 0.5 + 0.5) * (sin(wv.y * 1.4) * 0.5 + 0.5);
 			tone *= 1.0 - weave * 0.16 * (1.0 - smoothstep(0.002, 0.006, px));
+			float twill = sin((q.x * 0.8 + q.y) * 1400.0) * 0.5 + 0.5;
+			tone *= 1.0 - twill * 0.09 * (1.0 - smoothstep(0.003, 0.01, px));
+			float slub = smoothstep(0.6, 0.82, noise3(vec3(q.x * 1.6, q.y * 240.0, 3.0))) + smoothstep(0.62, 0.84, noise3(vec3(q.x * 240.0, q.y * 1.6, 5.0)));
+			tone *= 1.0 + (slub - 0.3) * 0.07 * near;
 			float fold = noise3(vec3(q.x * 2.6, q.y * 0.9, 1.0)) + 0.4 * noise3(vec3(q.x * 9.0, q.y * 2.0, 4.0));
 			tone *= 0.9 + 0.16 * fold;
 			float stain = smoothstep(0.5, 0.75, noise3(vec3(q.x * 5.0, q.y * 1.2, 8.0)));
 			c = mix(c, c * vec3(0.82, 0.79, 0.7), stain * 0.45);
-			height += fold * 0.012 + weave * 0.0005 * fine;
+			float runs = smoothstep(0.5, 0.85, noise3(vec3(q.x * 11.0, q.y * 0.7, 12.0))) * smoothstep(0.35, 0.6, noise3(vec3(q.x * 3.0, q.y * 3.0, 14.0)));
+			c = mix(c, c * vec3(0.8, 0.78, 0.72), runs * 0.4 * near);
+			c = mix(c, mix(c, vec3(dot(c, vec3(0.333))), 0.35) * 1.06, 0.3 * smoothstep(0.2, 0.7, n.y));   // (sun-faded on top)
+			height += fold * 0.012 + weave * 0.0005 * fine + twill * 0.0004 * fine + slub * 0.0006 * near;
 			rough = 0.95;
-		} else if (family == 2 && h.y < 0.3 && h.z > 0.8 && wood < 0.5 && glass < 0.5) {
+		} else if (family == 2 && ((h.y < 0.3 && h.z > 0.8 && wood < 0.5) || wood > 0.5) && glass < 0.5) {
 			// sills, lintels, frames and sashes: painted timber and stone. Grain along the longer way, brush marks, paint
 			// cracked and worn off the edges that get the weather, rust and rain runs under, joints in the long ones.
+			// (The coloured ones too: Ted, Dec 6, building A's brown shopfront frames were flat colour.)
 			vec2 q = an.y > 0.7 ? lp.xz : face;
 			float upr = noise3(vec3(q.x * 90.0, q.y * 3.0, 1.0)) * 0.6 + noise3(vec3(q.x * 190.0, q.y * 7.0, 5.0)) * 0.4;
 			float lvl = noise3(vec3(q.x * 3.0, q.y * 90.0, 2.0)) * 0.6 + noise3(vec3(q.x * 7.0, q.y * 190.0, 6.0)) * 0.4;

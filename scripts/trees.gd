@@ -130,6 +130,9 @@ static func make(kind: String, look: int) -> Node3D:
 	cs.shape = cyl
 	cs.position.y = cyl.height * 0.5
 	body.add_child(cs)
+	var crown := ClassicProps.crown_collider(root, root)
+	if crown != null:
+		body.add_child(crown)
 	root.add_child(body)
 	return root
 
@@ -202,6 +205,9 @@ static func _make_evergreen(kind: String) -> Node3D:
 	cs.shape = cyl
 	cs.position = Vector3(0.0 if kind == "arborvitae" else 0.35, cyl.height * 0.5, 0)
 	body.add_child(cs)
+	var crown := ClassicProps.crown_collider(root, root)
+	if crown != null:
+		body.add_child(crown)
 	root.add_child(body)
 	return root
 

@@ -16,6 +16,7 @@ signal bumped(thing, impulse)             # we ran into a loose prop, or a disgu
 signal no_room                            # tried to change into something that doesn't fit here
 signal cant_possess                       # that placed prop is marked "can't be possessed" (copying it is fine)
 signal animate_pressed(n)                 # E: our disguise does its thing (the n-th press since we became it)
+signal door_pressed(at)                   # E on a door, online: main passes it to the host (at = the door's key)
 
 const GameRules = preload("res://scripts/game_rules.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -30,6 +31,7 @@ const Bodies = preload("res://scripts/bodies.gd")
 const Characters = preload("res://scripts/characters.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
 
 const ANGEL_SPEED := 6.0
 const DEMON_SPEED := 6.5
@@ -249,6 +251,7 @@ func set_role(new_role: String) -> void:
 	powerups.clear()
 	sense_alarm = false
 	_mantle_time = 0.0
+	_let_go()
 	_leaping = false
 	_stomping = false
 	_apply_form()
@@ -458,7 +461,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if frozen:
 		return
 	if event.is_action_pressed("animate"):
-		try_animate()
+		if not try_door():
+			try_animate()
 		return
 	if event.is_action_pressed("minion_jump") and role == "demon" and is_instance_valid(minion):
 		minion.jump()   # (no return: the same key is the angels' free look)
@@ -584,15 +588,30 @@ func _physics_process(delta: float) -> void:
 
 	# Walking speed is everything except the dash momentum riding on top of it.
 	var current := Vector2(velocity.x, velocity.z) - _momentum
+	_ladder_cool = maxf(_ladder_cool - delta, 0.0)
 	if _mantle_time > 0.0:
 		_mantle_step(delta)
 		move_and_slide()
+		if _mantle_time <= 0.0:
+			_mantle_down = false
+			if not _mount_geo.is_empty():   # (came down over a ladder's top: now we're on it)
+				_ladder = _mount_geo
+				_mount_geo = {}
 		return
+	# Ladders (Ted, Dec 6): walk into one (or jump at it) to get on; off at the top, the bottom or a side.
+	var jump_held: bool = test_input.get("jump", false) if not test_input.is_empty() else (controls_active and Input.is_action_pressed("jump"))
+	if not _ladder.is_empty() and not _may_climb():
+		_let_go()
+	elif _ladder.is_empty() and _ladder_cool <= 0.0 and _may_climb():
+		_try_ladder(input_dir, want_jump)
 	if _pull_time > 0.0:
 		_pull_step(delta)
 		running = false
 	elif _dash_time > 0.0:
 		_dash_step(delta)
+		running = false
+	elif not _ladder.is_empty():
+		_climb_step(delta, input_dir, jump_held, sneaking)
 		running = false
 	else:
 		if flying:
@@ -686,7 +705,7 @@ func _physics_process(delta: float) -> void:
 	_check_bumps(before_slide)
 	_slide_off_heads()
 	_dash_grab = maxf(_dash_grab - delta, 0.0)
-	if role == "angel" and not is_on_floor() and is_on_wall() and (input_dir != Vector2.ZERO or _dash_grab > 0.0) and not frozen:
+	if role == "angel" and not is_on_floor() and is_on_wall() and (input_dir != Vector2.ZERO or _dash_grab > 0.0) and not frozen and _ladder.is_empty():
 		_try_ledge_grab()
 	current = Vector2(velocity.x, velocity.z)
 	if _momentum != Vector2.ZERO and is_on_wall():
@@ -710,6 +729,10 @@ func _physics_process(delta: float) -> void:
 	_update_camera_juice(delta, input_dir)
 	_update_throw_stamina(delta)
 	_anim_cd = maxf(_anim_cd - delta, 0.0)
+	_door_hint_left -= delta
+	if _door_hint_left <= 0.0:
+		_door_hint_left = 0.2
+		door_hint = _door_hint()
 
 	if role == "angel":
 		# Holding the button keeps throwing, but slowly (each click throws straight away, in _unhandled_input).
@@ -778,6 +801,19 @@ func _update_dash_momentum(delta: float, input_dir: Vector2, on_floor: bool) -> 
 		speed -= _momentum_ref * cost * turned / PI
 	speed -= (tuning["dash_ground_drag"] if on_floor else tuning["dash_air_drag"]) * delta
 	_momentum = steer * speed if speed > 0.1 else Vector2.ZERO
+
+
+# Knocked back (the Pokey Cactus's spine: Ted, Dec 6): a sideways shove carried as momentum, like the end of a dash,
+# so it slides off as a dash's does; and a little hop.
+func knock(push: Vector3) -> void:
+	_let_go()
+	_momentum = Vector2(push.x, push.z)
+	_momentum_ref = _momentum.length()
+	var local := global_transform.basis.inverse() * Vector3(push.x, 0.0, push.z)
+	_steer_local = Vector2(local.x, local.z).normalized()
+	velocity.x = push.x
+	velocity.z = push.z
+	velocity.y = maxf(velocity.y, push.y)
 
 
 # Stop any dash and drop its momentum (caught, yanked, moved by the host...).
@@ -927,6 +963,7 @@ func shoved(push: Vector3) -> void:
 
 
 func pull_to(target: Vector3, seconds := 1.0) -> void:
+	_let_go()
 	_pull_target = target
 	_pull_time = seconds
 	clear_dash()
@@ -978,6 +1015,17 @@ func _try_ledge_grab() -> void:
 	room.exclude = [get_rid()]
 	if not space.intersect_ray(room).is_empty():
 		return
+	# The way up and over must be open (Ted, Dec 6: a flying dash pulled him through the chapel's roof, and through a
+	# wall into an upstairs room). The feel for a ledge reaches past the wall's face, which through a wall is the room
+	# behind it: its floor looked like a ledge, and the pull-up (which goes through anything) took him there. So:
+	# nothing over our head on the way up, and nothing between us and the ledge at its height (a wall that carries
+	# on upward, a roof).
+	var climb := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (h * 0.9), Vector3(feet.x, land.y + h * 0.9, feet.z), 1)
+	climb.exclude = [get_rid()]
+	var across := PhysicsRayQueryParameters3D.create(Vector3(feet.x, land.y + 0.25, feet.z), land + Vector3.UP * 0.25, 1)
+	across.exclude = [get_rid()]
+	if not space.intersect_ray(climb).is_empty() or not space.intersect_ray(across).is_empty():
+		return
 	clear_dash()
 	_dash_grab = 0.0
 	_mantle_from = feet
@@ -990,9 +1038,12 @@ func _try_ledge_grab() -> void:
 func _mantle_step(delta: float) -> void:
 	_mantle_time -= delta
 	var t := 1.0 - clampf(_mantle_time / _mantle_total, 0.0, 1.0)
-	# Up first, then over the edge.
+	# Up first, then over the edge. (Onto a ladder from its top: over the edge first, then down.)
 	var up := clampf(t / 0.65, 0.0, 1.0)
 	var over := clampf((t - 0.45) / 0.55, 0.0, 1.0)
+	if _mantle_down:
+		over = clampf(t / 0.55, 0.0, 1.0)
+		up = clampf((t - 0.3) / 0.7, 0.0, 1.0)
 	var p := _mantle_from
 	p.y = lerpf(_mantle_from.y, _mantle_to.y, up)
 	p.x = lerpf(_mantle_from.x, _mantle_to.x, over)
@@ -1001,11 +1052,274 @@ func _mantle_step(delta: float) -> void:
 	velocity = Vector3.ZERO
 
 
+# ---- Ladders (Ted, Dec 6 note 12) ----
+# Walk into a ladder (or jump at it, facing it) and you're on it. Forward climbs up the way you face, back goes
+# down, jump held climbs up, sneak slides down; sideways moves along the rungs and off the edge. At the top you
+# step off onto whatever it leads to (or hang on the top rung if there's nothing); at the bottom you step off onto
+# the ground. From the top, walking off the edge out over it puts you on it. Angels and demons in their own form
+# climb; a disguised demon can't. Ladders are found by their markers (ladders.gd, group "ladder").
+const CLIMB_SPEED := 2.6     # m/s up or down the rungs (first guess)
+const SLIDE_SPEED := 5.5     # sliding down, sneak held
+var _ladder := {}            # the ladder we're on: Ladders.geo() plus "s" (how far up its line our feet are) and "lat"
+var _ladder_cool := 0.0      # just let go: not straight back on
+var _mount_geo := {}         # coming down onto a ladder from its top: where we'll be once over the edge
+var _mantle_down := false
+static var _ladders_gd: GDScript
+
+
+static func _ladders() -> GDScript:
+	if _ladders_gd == null:
+		_ladders_gd = load("res://scripts/ladders.gd")
+	return _ladders_gd
+
+
+func is_climbing() -> bool:
+	return not _ladder.is_empty()
+
+
+func _may_climb() -> bool:
+	return (role == "angel" or possessed_type == "") and not flying and not frozen and _pull_time <= 0.0 \
+			and _dash_time <= 0.0 and _mantle_time <= 0.0 and not _stomping
+
+
+func _let_go() -> void:
+	if not _ladder.is_empty():
+		_ladder_cool = 0.35
+	_ladder = {}
+	_mount_geo = {}
+
+
+func _body_radius() -> float:
+	if shape_node and shape_node.shape is CapsuleShape3D:
+		return (shape_node.shape as CapsuleShape3D).radius
+	return Bodies.BODY_RADIUS * Bodies.scale_for(role)
+
+
+func _try_ladder(input_dir: Vector2, jump_pressed: bool) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var found := tree.get_nodes_in_group("ladder")
+	if found.is_empty():
+		return
+	var feet := global_position
+	var wish := move_basis() * Vector3(input_dir.x, 0.0, input_dir.y)
+	wish.y = 0.0
+	var look := -camera.global_transform.basis.z
+	look.y = 0.0
+	look = look.normalized()
+	var r := _body_radius()
+	for m in found:
+		if not m is Node3D or (m as Node3D).global_position.distance_to(feet) > 14.0:
+			continue
+		var g: Dictionary = _ladders().geo(m)
+		var a: Vector3 = g["a"]
+		if a.y < 0.3:
+			continue
+		var span: float = g["len"]
+		var s := (feet.y - (g["base"] as Vector3).y) / a.y
+		var off: Vector3 = feet - ((g["base"] as Vector3) + a * s)
+		off.y = 0.0
+		for face: float in ([1.0, -1.0] if g["two"] else [1.0]):
+			var n: Vector3 = (g["n"] as Vector3) * face
+			var lat := off.dot((g["right"] as Vector3) * face)
+			var dn := off.dot(n)
+			if absf(lat) > float(g["half_w"]) + 0.12:
+				continue
+			if s > -0.4 and s < span - 0.3 and dn > -0.05 and dn < float(g["stand"]) + r + 0.4:
+				# from below or alongside: walking into it, or jumping at it while facing it
+				if wish.dot(-n) > 0.5 or (jump_pressed and look.dot(-n) > 0.3 and dn < float(g["stand"]) + r + 0.25):
+					_grab(g, face, maxf(s, 0.0), lat)
+					return
+			elif s > span - 0.45 and s < span + 0.7 and dn < 0.3 and dn > -1.3 and is_on_floor() and wish.dot(n) > 0.5:
+				# from its top: walking out over it
+				if _mount_from_top(g, face, lat):
+					return
+
+
+func _faced(g: Dictionary, face: float) -> Dictionary:
+	var out := g.duplicate()
+	out["n"] = (g["n"] as Vector3) * face
+	out["right"] = (g["right"] as Vector3) * face
+	return out
+
+
+func _grab(g: Dictionary, face: float, s: float, lat: float) -> void:
+	_ladder = _faced(g, face)
+	_ladder["s"] = s
+	_ladder["lat"] = lat
+	clear_dash()
+	velocity = Vector3.ZERO
+	_leaping = false
+	_fall_speed = 0.0
+	_jump_buffer = 0.0
+
+
+func _mount_from_top(g: Dictionary, face: float, lat: float) -> bool:
+	var f := _faced(g, face)
+	var s := maxf(float(f["len"]) - 0.55, 0.0)
+	lat = clampf(lat, -float(f["half_w"]) * 0.5, float(f["half_w"]) * 0.5)
+	var to: Vector3 = (f["base"] as Vector3) + (f["a"] as Vector3) * s + (f["n"] as Vector3) * (float(f["stand"]) + _body_radius()) + (f["right"] as Vector3) * lat
+	var room := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 0.1, to + Vector3.UP * Bodies.height_for(role), 1)
+	room.exclude = [get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(room).is_empty():
+		return false
+	f["s"] = s
+	f["lat"] = lat
+	_mount_geo = f
+	clear_dash()
+	_mantle_from = global_position
+	_mantle_to = to
+	_mantle_down = true
+	_mantle_total = 0.45
+	_mantle_time = _mantle_total
+	velocity = Vector3.ZERO
+	return true
+
+
+func _climb_step(delta: float, input_dir: Vector2, up_held: bool, down_held: bool) -> void:
+	var g := _ladder
+	if not is_instance_valid(g.get("node")):
+		_let_go()
+		return
+	var a: Vector3 = g["a"]
+	var n: Vector3 = g["n"]
+	var right: Vector3 = g["right"]
+	var span: float = g["len"]
+	var wish := move_basis() * Vector3(input_dir.x, 0.0, input_dir.y)
+	wish.y = 0.0
+	var into := wish.dot(-n)
+	var climb := 0.0 if absf(into) < 0.25 else clampf(into / 0.7, -1.0, 1.0)
+	if up_held:
+		climb = 1.0
+	var speed := CLIMB_SPEED * climb
+	if down_held and not up_held:
+		speed = -SLIDE_SPEED
+	var side := wish.dot(right)
+	var s: float = float(g["s"]) + speed * delta
+	var lat: float = g["lat"]
+	lat = lat + side * 1.4 * delta if absf(side) > 0.3 else move_toward(lat, 0.0, 0.6 * delta)
+	if absf(lat) > float(g["half_w"]) + 0.15:
+		_let_go()   # (stepped off the side)
+		return
+	if s <= 0.0 and speed < 0.0:
+		_let_go()   # (down at the bottom: on our feet)
+		return
+	if s >= span and speed > 0.0:
+		var above := _ladder_above(g)
+		if not above.is_empty():
+			s -= span
+			above["s"] = s
+			above["lat"] = lat
+			_ladder = above
+			g = above
+			a = g["a"]
+			n = g["n"]
+			right = g["right"]
+			span = g["len"]
+		elif _step_off_top(g):
+			return
+	s = clampf(s, 0.0, span)
+	g["s"] = s
+	g["lat"] = lat
+	var target: Vector3 = (g["base"] as Vector3) + a * s + n * (float(g["stand"]) + _body_radius()) + right * lat
+	if target.distance_to(global_position) > 1.6:
+		_let_go()   # (moved away from it: teleported, corrected, shoved)
+		return
+	velocity = ((target - global_position) / maxf(delta, 0.001)).limit_length(9.0)
+	_fall_speed = 0.0
+	_coyote = 0.0
+	_momentum = Vector2.ZERO
+	_leap_peak = global_position.y
+
+
+# A ladder stacked on the one we're on (its foot where this one's top is), climbed from the same side.
+func _ladder_above(g: Dictionary) -> Dictionary:
+	for m in get_tree().get_nodes_in_group("ladder"):
+		if m == g["node"] or not m is Node3D:
+			continue
+		var g2: Dictionary = _ladders().geo(m)
+		if (g2["base"] as Vector3).distance_to(g["top"]) < 0.35 and (g2["n"] as Vector3).dot(g["n"]) > 0.5:
+			return g2
+	return {}
+
+
+# At the top: somewhere to stand just behind it (a roof, a wall top, a loft, the stepladder's cap)? Pull up onto it.
+func _step_off_top(g: Dictionary) -> bool:
+	var h := Bodies.height_for(role)
+	var space := get_world_3d().direct_space_state
+	var top: Vector3 = g["top"]
+	for d: float in g["exits"]:
+		var p: Vector3 = top - (g["n"] as Vector3) * d
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.DOWN * 0.9, 1)
+		q.exclude = [get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.7:
+			continue
+		var land: Vector3 = hit["position"]
+		if land.y < top.y - 0.8 or land.y > top.y + 0.95:
+			continue
+		var room := PhysicsRayQueryParameters3D.create(land + Vector3.UP * 0.05, land + Vector3.UP * (h + 0.05), 1)
+		room.exclude = [get_rid()]
+		if not space.intersect_ray(room).is_empty():
+			continue
+		_let_go()
+		_mantle_from = global_position
+		_mantle_to = land + Vector3.UP * 0.05
+		_mantle_down = false
+		_mantle_total = MANTLE_TIME * clampf((land.y + 0.05 - global_position.y) / 1.0 + 0.8, 1.0, 1.8)
+		_mantle_time = _mantle_total
+		velocity = Vector3.ZERO
+		return true
+	return false
+
+
+# ---- Doors (Ted, Dec 6 note 9) ----
+# E works the door you're aiming at, or else the nearest one in reach. A disguised demon whose prop has an E action
+# of its own only works a door it aims at (otherwise E is the prop's). Offline it just swings; online the host says.
+var door_hint := ""          # for the HUD: "open" / "shut" (what E would do to the door in reach) / ""
+var _door_hint_left := 0.0
+
+
+func _door_target() -> Node:
+	var tree := get_tree()
+	if tree == null or tree.get_nodes_in_group("door").is_empty():
+		return null
+	var hit := _aim_ray(spring.spring_length + DoorLeaf.REACH + 0.6)
+	var aim_pt = hit["position"] if not hit.is_empty() else null
+	var aim_col = hit["collider"] if not hit.is_empty() else null
+	var h := PropLib.height(possessed_type) if possessed_type != "" else Bodies.height_for(role)
+	var chest := global_position + Vector3.UP * h * 0.6
+	var only_aimed := possessed_type != "" and PropAnims.can_animate(possessed_type)
+	return DoorLeaf.pick(tree, chest, aim_pt, aim_col, only_aimed)
+
+
+func try_door() -> bool:
+	var door := _door_target()
+	if door == null:
+		return false
+	if net_mode == "":
+		door.toggle()
+	else:
+		door_pressed.emit(door.key())
+	return true
+
+
+func _door_hint() -> String:
+	if not controls_ok():
+		return ""
+	var door := _door_target()
+	if door == null:
+		return ""
+	return "shut" if door.open else "open"
+
+
 # A bouncy flung us upward. (Returns whether it took: frozen players don't bounce.)
 func bounce(up_speed: float) -> bool:
 	if frozen:
 		return false
 	velocity.y = up_speed
+	_let_go()
 	_fall_speed = 0.0
 	_leaping = false
 	_stomping = false
@@ -1024,6 +1338,7 @@ func teleport_to(pos: Vector3) -> void:
 	velocity = Vector3.ZERO
 	clear_dash()
 	_mantle_time = 0.0
+	_let_go()
 
 
 func is_mantling() -> bool:

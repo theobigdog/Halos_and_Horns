@@ -3,10 +3,14 @@
 # These are "building" kinds (HollowBuildings.PLANTS), placed, turned and resized in Creative like the trees. Each one
 # keeps the look it had as a prop (classic_props.gd, flora.gd, evil_flora.gd) and a cylinder you bump into, about its
 # stems: you walk through the leaves of a big one. Old maps' prop pieces of these load as these (MapData.clean).
+# Dec 6: the ordinary garden (flora_garden.gd) and heaven's (flora_divine.gd) list theirs the same way as the hell
+# garden (GROWING: label, radius, height; "box" for a flat thing like a trellis, "hit" for a smaller cylinder).
 extends RefCounted
 
 const ClassicProps = preload("res://scripts/classic_props.gd")
 const EvilFlora = preload("res://scripts/evil_flora.gd")
+const FloraGarden = preload("res://scripts/flora_garden.gd")
+const FloraDivine = preload("res://scripts/flora_divine.gd")
 
 # kind -> [label, radius, height] (the old prop's collision shape)
 const SPECS := {
@@ -18,28 +22,41 @@ const SPECS := {
 }
 
 
+static func _book(kind: String) -> Dictionary:
+	if EvilFlora.GROWING.has(kind):
+		return EvilFlora.GROWING[kind]
+	if FloraGarden.GROWING.has(kind):
+		return FloraGarden.GROWING[kind]
+	if FloraDivine.GROWING.has(kind):
+		return FloraDivine.GROWING[kind]
+	return {}
+
+
 static func kinds() -> Array:
-	return SPECS.keys() + EvilFlora.GROWING.keys()
+	return SPECS.keys() + EvilFlora.GROWING.keys() + FloraGarden.GROWING.keys() + FloraDivine.GROWING.keys()
 
 
 static func has(kind: String) -> bool:
-	return SPECS.has(kind) or EvilFlora.GROWING.has(kind)
+	return SPECS.has(kind) or not _book(kind).is_empty()
 
 
 static func label(kind: String) -> String:
 	if SPECS.has(kind):
 		return SPECS[kind][0]
-	return EvilFlora.GROWING[kind]["label"]
+	return _book(kind)["label"]
 
 
 static func _shape(kind: String) -> Vector2:
 	if SPECS.has(kind):
 		return Vector2(SPECS[kind][1], SPECS[kind][2])
-	var e: Dictionary = EvilFlora.GROWING[kind]
+	var e: Dictionary = _book(kind)
 	return Vector2(e["radius"], e["height"])
 
 
 static func size(kind: String) -> Vector3:
+	var e := _book(kind)
+	if e.has("box"):
+		return e["box"]
 	var s := _shape(kind)
 	return Vector3(s.x * 2.0, s.y, s.x * 2.0)
 
@@ -47,17 +64,27 @@ static func size(kind: String) -> Vector3:
 static func make(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Plant"
-	if not EvilFlora.make(kind, root):
+	if not EvilFlora.make(kind, root) and not FloraGarden.make(kind, root) and not FloraDivine.make(kind, root):
 		ClassicProps.make(kind, root)
 	var s := _shape(kind)
+	var e := _book(kind)
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	var cs := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = s.x * (0.75 if s.x > 0.4 else 0.9)
-	cyl.height = s.y
-	cs.shape = cyl
-	cs.position.y = s.y * 0.5
+	if e.has("box"):
+		var bx := BoxShape3D.new()
+		bx.size = e["box"]
+		cs.shape = bx
+		cs.position.y = (e["box"] as Vector3).y * 0.5
+	else:
+		var cyl := CylinderShape3D.new()
+		cyl.radius = s.x * (0.75 if s.x > 0.4 else 0.9)
+		cyl.height = s.y
+		if e.has("hit"):
+			cyl.radius = float(e["hit"][0])
+			cyl.height = float(e["hit"][1])
+		cs.shape = cyl
+		cs.position.y = cyl.height * 0.5
 	body.add_child(cs)
 	root.add_child(body)
 	return root

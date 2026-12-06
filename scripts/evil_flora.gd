@@ -11,10 +11,14 @@
 extends RefCounted
 
 const Flora = preload("res://scripts/flora.gd")
+const FloraBones = preload("res://scripts/flora_bones.gd")
 
 # What grows in the ground: scenery (plants.gd), never a disguise (Ted, Dec 2). [label, radius, height] as before.
 const GROWING := {
 	"evil_grass": {"shape": "cylinder", "radius": 0.2, "height": 0.34, "label": "Cinder grass", "hp": 35, "speed": 7.5, "mass": 0.3, "cat": "Village & nature"},
+	# (Ted, Dec 6: "taller cinder grass options")
+	"evil_grass_tall": {"shape": "cylinder", "radius": 0.26, "height": 0.82, "label": "Cinder grass (tall)", "hp": 40, "speed": 7.2, "mass": 0.4, "cat": "Village & nature"},
+	"evil_grass_giant": {"shape": "cylinder", "radius": 0.34, "height": 1.62, "label": "Cinder reeds (giant)", "hp": 50, "speed": 6.8, "mass": 0.6, "cat": "Village & nature"},
 	"evil_fingers": {"shape": "cylinder", "radius": 0.22, "height": 0.36, "label": "Grave fingers", "hp": 40, "speed": 7.5, "mass": 0.4, "cat": "Village & nature"},
 	"evil_weed": {"shape": "cylinder", "radius": 0.32, "height": 0.24, "label": "Barbed creeper", "hp": 40, "speed": 7.2, "mass": 0.4, "cat": "Village & nature"},
 	"evil_eyes": {"shape": "cylinder", "radius": 0.28, "height": 0.56, "label": "Watchers (eyeball flowers)", "hp": 45, "speed": 7.2, "mass": 0.4, "cat": "Village & nature"},
@@ -78,13 +82,9 @@ static func mesh(type_name: String) -> ArrayMesh:
 	return Flora.cached(type_name, func(b: Flora.Bag) -> void: me.call("_" + type_name.trim_prefix("evil_"), b, _rng(type_name)))
 
 
-# An old thigh bone, about 30 cm, lying along x (a hell bed's border).
+# An old thigh bone, 45 cm, lying along x.
 static func bone_mesh() -> ArrayMesh:
-	return Flora.cached("bone_border", func(b: Flora.Bag) -> void:
-		var r := 0.022
-		b.tube([Vector3(-0.13, r, 0), Vector3(0.0, r * 0.88, 0), Vector3(0.13, r, 0)], [r * 1.1, r * 0.85, r * 1.1], BONE, 6, 14, BONE.darkened(0.12), false, false)
-		for e: float in [-1.0, 1.0]:
-			b.ball(Vector3(e * 0.15, r * 1.05, 0), Vector3(r * 1.3, r * 1.05, r * 1.9), BONE.darkened(0.04), 6, 3, 14))
+	return FloraBones.border("femur")   # (Dec 6: a real one; the hell bed lays flora_bones.gd's set now)
 
 
 static func _rng(of: String) -> RandomNumberGenerator:
@@ -205,6 +205,81 @@ static func _grass(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		b.ball(Vector3(cos(a) * 0.1, 0.006, sin(a) * 0.1) * (0.5 + 0.5 * fposmod(i * 0.618, 1.0)), Vector3.ONE * 0.007, EMBER, 5, 3, 15)
 
 
+# Tall cinder grass (knee high): longer burnt blades arching over, their tips alight, and seed stalks nodding over
+# the top with smouldering heads.
+static func _grass_tall(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	for i in 96:
+		var a := i * 2.4
+		var r := 0.2 * sqrt(i / 96.0)
+		var d := Vector3(cos(a), 0, sin(a))
+		b.sway = 1.1
+		b.glow = rng.randf_range(0.7, 1.5) if i % 4 != 3 else 0.0
+		var len := rng.randf_range(0.42, 0.74) * (1.0 - 0.3 * r / 0.2)
+		b.leaf(d * r, (Vector3.UP * rng.randf_range(1.3, 2.2) + d * rng.randf_range(0.1, 0.6)).normalized(), d, len, rng.randf_range(0.015, 0.025), 12, CHAR.darkened(0.2), Color(0.2, 0.13, 0.11), 5, rng.randf_range(0.5, 1.5))
+	for i in 9:
+		var a := i * 2.4 + 0.7
+		var base := Vector3(cos(a), 0, sin(a)) * 0.09 * sqrt((i + 0.5) / 9.0)
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.06, 0.14)
+		var top := base + lean + Vector3(0, rng.randf_range(0.66, 0.8), 0)
+		var nod := top + lean.normalized() * 0.05 - Vector3(0, 0.035, 0)
+		b.sway = 1.2
+		b.glow = 0.0
+		b.tube([base, base + lean * 0.3 + Vector3(0, top.y * 0.5, 0), top, nod], [0.0042, 0.0034, 0.0026, 0.002], CHAR, 4, 6, Color(0.2, 0.12, 0.1), false, false)
+		# the head: a drooping spike of seed, black husks round coals
+		for k in 7:
+			var t := k / 6.0
+			var p := top.lerp(nod, 0.3) + (nod - top) * t * 1.6 + Vector3(0, -0.012 * t * t, 0)
+			b.glow = 0.0
+			b.leaf(p, (Vector3.UP * 0.4 + (nod - top).normalized() + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * 0.6).normalized(), Vector3.UP, 0.028, 0.01, 12, CHAR, Color(0.24, 0.12, 0.09), 1)
+			b.glow = rng.randf_range(0.8, 1.4)
+			b.ball(p, Vector3.ONE * (0.0045 - 0.002 * t), Color(0.9, 0.5 + 0.4 * rng.randf(), 0), 5, 3, 15)
+	b.sway = 0.0
+	b.glow = 1.2
+	for i in 9:   # sparks in the ash at its foot
+		var a := i * 0.9
+		b.ball(Vector3(cos(a) * 0.13, 0.006, sin(a) * 0.13) * (0.5 + 0.5 * fposmod(i * 0.618, 1.0)), Vector3.ONE * 0.007, EMBER, 5, 3, 15)
+
+
+# Cinder reeds (head high): charred canes with live cracks, long burnt leaves hanging off their joints, and on top
+# a smouldering head like a bulrush's, crusted black over its fire. Short blades crowd their feet.
+static func _grass_giant(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	for i in 13:
+		var a := i * 2.4 + 0.2
+		var base := Vector3(cos(a), 0, sin(a)) * 0.16 * sqrt((i + 0.4) / 13.0)
+		var h := rng.randf_range(1.15, 1.58) * (1.0 - 0.15 * sqrt((i + 0.4) / 13.0))
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.04, 0.16) + Vector3(rng.randf_range(-0.03, 0.03), 0, rng.randf_range(-0.03, 0.03))
+		var pts := []
+		var radii := []
+		for k in 7:
+			var t := k / 6.0
+			pts.append(base + lean * t * t + Vector3(0, h * t, 0))
+			radii.append(lerpf(0.011, 0.006, t))
+		b.sway = 0.9
+		b.glow = rng.randf_range(0.25, 0.6)
+		b.tube(pts, radii, CHAR.lightened(0.04), 6, 11, CHAR, true, true)
+		for k in range(1, 5):   # leaves off the joints, arching out and hanging
+			var p: Vector3 = pts[k]
+			var out := Vector3(cos(a + k * 2.2), 0, sin(a + k * 2.2))
+			b.glow = rng.randf_range(0.5, 1.2)
+			b.leaf(p, (out + Vector3.UP * rng.randf_range(0.6, 1.3)).normalized(), out, rng.randf_range(0.3, 0.5), rng.randf_range(0.02, 0.03), 12, CHAR.darkened(0.15), Color(0.22, 0.12, 0.1), 5, rng.randf_range(1.4, 2.4))
+			b.ball(p, Vector3(radii[k] * 1.25, 0.006, radii[k] * 1.25), CHAR.darkened(0.2), 6, 2, 6)   # the joint
+		if i % 4 != 2:   # the head: a cigar of crusted coal, a bare spike above it
+			var top: Vector3 = pts[6]
+			var dir := ((pts[6] as Vector3) - (pts[5] as Vector3)).normalized()
+			var hl := rng.randf_range(0.1, 0.15)
+			b.glow = rng.randf_range(0.8, 1.3)
+			b.tube([top - dir * hl * 1.2, top - dir * hl * 1.12, top - dir * hl * 0.55, top - dir * 0.012, top], [0.006, 0.017, 0.019, 0.015, 0.006], Color(0.16, 0.1, 0.09), 8, 11, Color(0.12, 0.08, 0.07), true, false)
+			b.glow = 0.0
+			b.tube([top, top + dir * rng.randf_range(0.06, 0.12)], [0.0035, 0.001], CHAR, 4, 6)
+	for i in 50:   # the blades at their feet
+		var a := i * 2.4
+		var r := 0.22 * sqrt(i / 50.0)
+		var d := Vector3(cos(a), 0, sin(a))
+		b.sway = 0.9
+		b.glow = rng.randf_range(0.6, 1.4) if i % 3 != 2 else 0.0
+		b.leaf(d * r, (Vector3.UP * rng.randf_range(1.0, 1.7) + d * rng.randf_range(0.2, 0.7)).normalized(), d, rng.randf_range(0.25, 0.5), rng.randf_range(0.016, 0.026), 12, CHAR.darkened(0.2), Color(0.2, 0.13, 0.11), 4, rng.randf_range(0.5, 1.4))
+
+
 # Grave fingers: somebody's hands, come up like asparagus: bones, joints, black nails.
 static func _fingers(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 	for i in 10:
@@ -217,12 +292,11 @@ static func _fingers(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		var r := rng.randf_range(0.014, 0.019)
 		var tone := BONE.darkened(rng.randf_range(0.05, 0.3))
 		var flesh := Color(0.36, 0.32, 0.27)
-		for k in 3:   # three bones, each a little thinner, knuckles between
+		for k in 3:   # three bones, each a little thinner (Dec 6: real finger bones, flora_bones.gd's phalanx)
 			var len: float = h * [0.44, 0.32, 0.24][k]
 			var e := p + dir * len
-			b.tube([p, p + dir * len * 0.25, p + dir * len * 0.75, e], [r * 1.12, r * 0.8, r * 0.76, r * 1.02], flesh.lerp(tone, 0.45 + 0.25 * k) if i % 3 == 0 else tone, 7, 14, tone.lightened(0.05))
-			b.ball(e, Vector3.ONE * r * 1.06, tone.darkened(0.12), 7, 4, 14)
-			p = e
+			FloraBones.phalanx(b, p, e, r * 0.8, flesh.lerp(tone, 0.45 + 0.25 * k) if i % 3 == 0 else tone, 7, k == 2)
+			p = e + dir * r * 0.12
 			dir = (dir + d.rotated(Vector3.UP, 0.4) * curl * 0.5).normalized()
 			r *= 0.84
 		b.spike(p - dir * 0.002, dir * h * 0.16, r * 1.0, Color(0.09, 0.07, 0.07), d * h * 0.06, 6, 6, 3)
@@ -455,14 +529,8 @@ static func _jaws(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, face: V
 	var m := at + face * s * 0.95 + up * s * 0.05
 	var half := s * 1.25
 	var bone_r := s * 0.085
-	b.tube([m - side * half * 0.8, m - side * half * 0.3, m + side * half * 0.3, m + side * half * 0.8], [bone_r * 1.15, bone_r, bone_r, bone_r * 1.2], BONE, 9, 14, BONE.darkened(0.08))
-	var hip := m - side * half * 0.86
-	b.tube([hip, hip - side * s * 0.12 + up * s * 0.12], [bone_r * 0.95, bone_r * 0.8], BONE, 8, 14)
-	b.ball(hip - side * s * 0.16 + up * s * 0.17, Vector3.ONE * bone_r * 2.0, BONE.lightened(0.04), 10, 6, 14)
-	b.ball(hip + up * s * 0.03, Vector3(bone_r * 1.3, bone_r * 1.2, bone_r * 1.3), BONE.darkened(0.04), 8, 5, 14)   # the knob below the head
-	var knee := m + side * half * 0.86
-	for e: float in [-1.0, 1.0]:
-		b.ball(knee + up * e * bone_r * 0.9 + side * s * 0.05, Vector3(bone_r * 1.6, bone_r * 1.45, bone_r * 1.5), BONE.lightened(0.02), 10, 6, 14)
+	# (Dec 6: flora_bones.gd's real femur, the same as the hell bed's border)
+	FloraBones.femur(b, Transform3D(Basis(side, up, -face), m), half * 1.72 / 0.45, BONE, 9)
 	var tongue := [at + face * s * 0.15, at + face * s * 0.6 - up * s * 0.08, m - up * (bone_r + s * 0.05) + face * s * 0.02,
 			m + face * (bone_r + s * 0.06), m + up * (bone_r + s * 0.06) + face * s * 0.01, m + up * (bone_r * 0.6) - face * (bone_r + s * 0.05)]
 	b.tube(tongue, [s * 0.1, s * 0.12, s * 0.09, s * 0.075, s * 0.06, s * 0.025], Color(0.55, 0.05, 0.12), 7, 13)
@@ -740,16 +808,12 @@ static func _bush_large(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 	b.sway = 0.0
 	var c := Vector3(0.25, 0.42, 0.5)
 	var bas := Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, 0.2)
-	b.ball(c, Vector3(0.1, 0.105, 0.125), BONE, 14, 9, 14, BONE.lightened(0.05), bas)
-	b.ball(c + bas * Vector3(0, -0.07, 0.07), Vector3(0.068, 0.055, 0.06), BONE.darkened(0.05), 10, 5, 14, Color(-1, 0, 0), bas)
+	# (Dec 6: the Den's own skull, flora_bones.gd, in place of the old balls and pegs; coals in its sockets)
+	FloraBones.skull(b, Transform3D(bas, c), 1.35, 3)
 	for e: float in [-1.0, 1.0]:
-		b.ball(c + bas * Vector3(e * 0.042, -0.005, 0.102), Vector3(0.028, 0.026, 0.024), Color(0.03, 0.015, 0.015), 8, 5, 6, Color(-1, 0, 0), bas)
 		b.glow = 1.0
-		b.ball(c + bas * Vector3(e * 0.042, -0.005, 0.118), Vector3.ONE * 0.0085, EMBER, 6, 4, 15)
+		b.ball(c + bas * (Vector3(e * 0.033, 0.0, 0.056) * 1.35), Vector3.ONE * 0.011, EMBER, 6, 4, 15)
 		b.glow = 0.0
-	b.ball(c + bas * Vector3(0, -0.05, 0.126), Vector3(0.012, 0.018, 0.01), Color(0.03, 0.015, 0.015), 6, 4, 6, Color(-1, 0, 0), bas)
-	for k in 7:
-		b.spike(c + bas * Vector3((k - 3) * 0.017, -0.1, 0.118 - 0.004 * absf(k - 3)), bas * Vector3(0, -0.026, 0), 0.0075, BONE.lightened(0.08), Vector3.ZERO, 5, 14, 2)
 	_cane(b, rng, [c + bas * Vector3(0.0, 0.14, -0.12), c + bas * Vector3(0.03, 0.06, 0.02), c + bas * Vector3(0.042, -0.02, 0.14), c + bas * Vector3(0.1, -0.2, 0.2), c + bas * Vector3(0.12, -0.4, 0.16)], 0.015, 0.008, CANE, 7, 0.04)
 
 

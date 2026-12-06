@@ -21,7 +21,9 @@ const KINDS := {
 	"shop": "Corner Shop",
 	"music": "Music Store",   # (Ted, Dec 1: music_store.gd)
 	"bakery": "Bakery",   # (Ted, Dec 3: bakery.gd)
-	"classroom": "Classroom",   # (Ted, Dec 3: classroom.gd)
+	"classroom": "Angel School",   # (Ted, Dec 3: classroom.gd; Dec 6: a two-story school for angels)
+	"demon_school": "Demon School",   # (Ted, Dec 6: demon_school.gd)
+	"demon_store": "Demon Store",   # (Ted, Dec 6: demon_store.gd)
 	"barn": "Barn",
 	"chapel": "Chapel",
 	"den": "Demon Den",   # (Sara, Nov 28: "The angels have a chapel. The demons don't have any building.")
@@ -51,6 +53,21 @@ const KINDS := {
 	"evil_fingers": "Grave fingers",
 	"evil_weed": "Barbed creeper",
 	"evil_eyes": "Watchers (eyeball flowers)",
+	"evil_grass_tall": "Cinder grass (tall)",   # (Ted, Dec 6: flora_garden.gd / flora_divine.gd / evil_flora.gd)
+	"evil_grass_giant": "Cinder reeds (giant)",
+	"flowers_roses_climbing": "Climbing roses (trellis)",
+	"flowers_rose_bush": "Rose bush",
+	"flowers_wild": "Wildflowers",
+	"flowers_lavender": "Lavender",
+	"flowers_sunflowers": "Sunflowers",
+	"flowers_hollyhocks": "Hollyhocks",
+	"flowers_bed_round": "Round flower bed",
+	"divine_lilies": "Glowing lilies (heavenly)",
+	"divine_gilded_bush": "Gilded bush (golden leaves)",
+	"divine_cloud_blossom": "Cloud-blossom tree",
+	"divine_halo_flowers": "Halo flowers",
+	"divine_feather_fern": "Angel-feather fern",
+	"divine_starbells": "Starbells",
 	"evil_lily": "Hellfire lilies",
 	"evil_rose": "Blood roses",
 	"evil_snapper": "Gnashers",
@@ -100,7 +117,8 @@ const Hooks = preload("res://scripts/hooks.gd")
 const Plants = preload("res://scripts/plants.gd")
 # What grows in the ground (Ted, Dec 2: never a disguise): plants.gd
 const PLANTS := ["bush", "bush_flowering", "flowers_daisies", "flowers_tulips", "fern", "evil_grass", "evil_fingers", "evil_weed", "evil_eyes",
-		"evil_lily", "evil_rose", "evil_snapper", "evil_toadstools", "evil_ooze", "evil_puffballs", "evil_bush_small", "evil_bush_med", "evil_bush_large"]
+		"evil_lily", "evil_rose", "evil_snapper", "evil_toadstools", "evil_ooze", "evil_puffballs", "evil_bush_small", "evil_bush_med", "evil_bush_large",
+		"evil_grass_tall", "evil_grass_giant", "flowers_roses_climbing", "flowers_rose_bush", "flowers_wild", "flowers_lavender", "flowers_sunflowers", "flowers_hollyhocks", "flowers_bed_round", "divine_lilies", "divine_gilded_bush", "divine_cloud_blossom", "divine_halo_flowers", "divine_feather_fern", "divine_starbells"]
 const HOOKS := ["hook_wall", "hook_coat", "hook_pegs", "hook_nail", "hook_bracket", "hook_ceiling", "hook_rail"]
 
 
@@ -117,6 +135,13 @@ const RuinHouse = preload("res://scripts/ruin_house.gd")
 const MusicStore = preload("res://scripts/music_store.gd")
 const Bakery = preload("res://scripts/bakery.gd")
 const Classroom = preload("res://scripts/classroom.gd")
+const DemonSchool = preload("res://scripts/demon_school.gd")
+const DemonStore = preload("res://scripts/demon_store.gd")
+const HouseKit = preload("res://scripts/house_kit.gd")   # (Ted, Dec 6: the first four buildings' detail pass)
+const HouseShop = preload("res://scripts/house_shop.gd")
+const HouseCottage = preload("res://scripts/house_cottage.gd")
+const HouseTownhouse = preload("res://scripts/house_townhouse.gd")
+const HouseBarn = preload("res://scripts/house_barn.gd")
 
 const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
@@ -943,7 +968,9 @@ static func size(kind: String) -> Vector3:
 	return b["size"]
 
 
-static func make(kind: String, look: int = 0) -> Node3D:
+# `sign`: the words on a building that carries a name board (the corner shop's; null = its own default name,
+# "" = a blank board). A map piece's "sign" key.
+static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 	if kind in PLANTS:
 		return Plants.make(kind)
 	if kind in TREES:
@@ -998,6 +1025,18 @@ static func make(kind: String, look: int = 0) -> Node3D:
 		Bakery.dress(root, look)
 	if kind == "classroom":
 		Classroom.dress(root, look)
+	if kind == "demon_school":
+		DemonSchool.dress(root, look)
+	if kind == "demon_store":
+		DemonStore.dress(root, look)
+	if kind == "shop":
+		HouseShop.dress(root, look, sign)
+	if kind == "cottage":
+		HouseCottage.dress(root, look)
+	if kind == "townhouse":
+		HouseTownhouse.dress(root, look)
+	if kind == "barn":
+		HouseBarn.dress(root, look)
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
@@ -1025,6 +1064,8 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 		"music": MusicStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"bakery": Bakery.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"classroom": Classroom.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"demon_school": DemonSchool.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"demon_store": DemonStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"chapel": _chapel(b, look)
 		"den": _den(b, look)
@@ -1086,6 +1127,8 @@ static func _built(kind: String, look: int) -> Dictionary:
 		"music": MusicStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"bakery": Bakery.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"classroom": Classroom.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"demon_school": DemonSchool.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"demon_store": DemonStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"chapel": _chapel(b, look)
 		"den": _den(b, look)
@@ -1107,6 +1150,10 @@ static func _built(kind: String, look: int) -> Dictionary:
 
 
 static func _mat(m: int, low: bool) -> ShaderMaterial:
+	if m >= HouseKit.THATCH and m < HouseKit.THATCH + 100:
+		return HouseKit.material(m, low)
+	if m >= DemonSchool.BRICK:
+		return DemonSchool.material(m, low)
 	if m >= MusicStore.BRICKW:
 		return MusicStore.material(m, low)
 	if m >= RuinHouse.RUBBLE:
@@ -1609,258 +1656,19 @@ static func _step(b: Bld, x: float, z: float, w: float, col: Color) -> void:
 
 
 static func _cottage(b: Bld, look: int) -> void:
-	var w := 7.0
-	var d := 6.0
-	var h := 3.1
-	var wall := _c(COTTAGE_WALL[look])
-	var roof := _c(COTTAGE_ROOF[look])
-	var shut := _c(COTTAGE_SHUT[look])
-	var wood := _c(WOOD_DARK)
-	var stone := _c(STONE_GREY)
-	var ops := {
-		"front": [_op(-1.3, 1.7, FLOOR, 2.65, "door"), _op(1.6, 1.3, 1.0, 2.2)],
-		"back": [_op(0.0, 1.4, 1.0, 2.2)],
-		"left": [_op(0.0, 1.2, 1.0, 2.2)],
-		"right": [_op(0.3, 1.2, 1.0, 2.2)],
-	}
-	b.shell(PLASTER, w, d, 0.0, h, ops, wall, wood, shut)
-	# stone skirt (visual)
-	b.shell(STONE, w + 0.08, d + 0.08, 0.0, 0.55, ops, stone, wood, null, false, T + 0.08, false)
-	# timber corner posts and a sill beam under the eaves
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			b.ab_solid(TIMBER, Vector3(sx * w * 0.5 - 0.17, 0.0, sz * d * 0.5 - 0.17), Vector3(sx * w * 0.5 + 0.17, h - 0.03, sz * d * 0.5 + 0.17), wood)
-	for sz in [-1.0, 1.0]:
-		b.ab_solid(TIMBER, Vector3(-w * 0.5 - 0.1, h - 0.22, sz * d * 0.5 - 0.19), Vector3(w * 0.5 + 0.1, h, sz * d * 0.5 + 0.19), wood)
-	_floor(b, w, d, PLANKS, _c(WOOD))
-	var ridge := b.gable_roof(ROOF, w, d, h, 0.72, 0.45, 0.2, roof, roof.darkened(0.25))
-	for sx in [-1.0, 1.0]:
-		b.gable(PLASTER, false, sx * (w * 0.5 - T), sx * w * 0.5, d * 0.5, h, ridge, wall)
-		# The gable's timber frame (Ted, Nov 26: a lone upright on each gable "looks weird"): a tie beam along
-		# its foot, a king post from it right up under the ridge, and a raking strut each side from the post's
-		# foot up to the roof, so it reads as what holds the roof up.
-		var gx: float = sx * w * 0.5
-		var pitch := 0.72
-		b.ab_solid(TIMBER, Vector3(gx - 0.05 * sx, h - 0.18, -d * 0.5 + 0.17), Vector3(gx + 0.07 * sx, h + 0.02, d * 0.5 - 0.17), wood)
-		b.ab_solid(TIMBER, Vector3(gx - 0.04 * sx, h + 0.02, -0.09), Vector3(gx + 0.06 * sx, ridge - 0.09 * pitch - 0.01, 0.09), wood)
-		for sz in [-1.0, 1.0]:
-			var foot := Vector3(gx, h + 0.1, sz * 0.1)
-			var zt: float = sz * 1.9
-			var top := Vector3(gx, h + (d * 0.5 - absf(zt)) * pitch - 0.1, zt)
-			_beam(b, foot, top, wood, Vector2(0.1, 0.14))
-	# tie beams across the room (2.85 m clear)
-	for x in [-1.75, 1.75]:
-		b.ab_solid(TIMBER, Vector3(x - 0.1, h - 0.22, -d * 0.5 + T), Vector3(x + 0.1, h, d * 0.5 - T), wood)
-		for sz in [-1.0, 1.0]:
-			_bolster(b, Vector3(x, h - 0.224, sz * (d * 0.5 - T)), Vector3(0, 0, -sz), wood)
-	# A stone stove in the back right corner, and its chimney: straight up from it, out through the roof (Ted,
-	# Nov 26: the chimney used to stop just under the roof and hang there inside the cottage).
-	var kx1 := w * 0.5 - T
-	var kz0 := -d * 0.5 + T
-	var soot := _c("#1c1714")
-	b.ab(STONE, Vector3(kx1 - 1.1, FLOOR, kz0), Vector3(kx1, 1.15, kz0 + 0.8), stone)                   # the stove
-	b.ab(TRIM, Vector3(kx1 - 0.85, 0.3, kz0 + 0.8), Vector3(kx1 - 0.25, 0.85, kz0 + 0.81), soot, false)  # its fire door
-	b.ab(TIMBER, Vector3(kx1 - 1.2, 1.15, kz0), Vector3(kx1, 1.24, kz0 + 0.92), wood, false)            # a wooden top
-	b.ab(STONE, Vector3(kx1 - 0.75, 1.24, kz0), Vector3(kx1 - 0.15, 6.0, kz0 + 0.6), stone)            # the flue, up and out
-	b.ab(TRIM, Vector3(kx1 - 0.83, 6.0, kz0 - 0.08), Vector3(kx1 - 0.07, 6.15, kz0 + 0.68), stone.darkened(0.3), false)
-	_step(b, -1.3, d * 0.5, 2.0, stone)
-	# a flower box under the front window
-	b.ab(BOARDS, Vector3(1.6 - 0.75, 0.72, d * 0.5 + 0.06), Vector3(1.6 + 0.75, 0.88, d * 0.5 + 0.32), shut, false)
+	HouseCottage.build(b, look, load("res://scripts/hollow_buildings.gd"))
 
 
 static func _townhouse(b: Bld, look: int) -> void:
-	var w := 8.0
-	var d := 7.0
-	var f2 := 3.45 # upper floor top
-	var h := 6.7
-	var wall := _c(TOWN_WALL[look])
-	var trim := _c(TOWN_TRIM[look])
-	var door := _c(TOWN_DOOR[look])
-	var stone := _c("#a7a49e")
-	var ops1 := {
-		"front": [_op(2.0, 1.7, FLOOR, 2.75, "door"), _op(-0.6, 1.2, 1.0, 2.45), _op(-2.6, 1.2, 1.0, 2.45)],
-		"back": [_op(1.5, 1.2, 1.0, 2.45)],
-		"right": [_op(0.0, 1.2, 1.0, 2.45)],
-	}
-	var ops2 := {
-		"front": [_op(-2.4, 1.2, f2 + 0.85, f2 + 2.35), _op(0.0, 1.2, f2 + 0.85, f2 + 2.35), _op(2.4, 1.2, f2 + 0.85, f2 + 2.35)],
-		"back": [_op(-1.8, 1.2, f2 + 0.85, f2 + 2.35), _op(1.8, 1.2, f2 + 0.85, f2 + 2.35)],
-		"left": [_op(0.0, 1.2, f2 + 0.85, f2 + 2.35)],
-		"right": [_op(0.0, 1.2, f2 + 0.85, f2 + 2.35)],
-	}
-	b.shell(BRICK, w, d, 0.0, f2, ops1, wall, trim)
-	b.shell(BRICK, w, d, f2, h, ops2, wall, trim)
-	# stone plinth and floor band, cornice and parapet
-	b.shell(STONE, w + 0.1, d + 0.1, 0.0, 0.45, ops1, stone, trim, null, false, T + 0.1, false)
-	b.shell(TRIM, w + 0.16, d + 0.16, f2 - 0.3, f2, {}, trim, trim, null, false, T + 0.08, false)
-	b.shell(TRIM, w + 0.3, d + 0.3, h - 0.3, h + 0.05, {}, trim, trim, null, false, T + 0.15, false)
-	b.ab(STONE, Vector3(-w * 0.5 + T, h - 0.25, -d * 0.5 + T), Vector3(w * 0.5 - T, h - 0.05, d * 0.5 - T), stone)
-	b.shell(BRICK, w, d, h + 0.05, h + 0.6, {}, wall, trim)
-	b.shell(TRIM, w + 0.12, d + 0.12, h + 0.6, h + 0.72, {}, trim, trim, null, false, T + 0.12, false)
-	_floor(b, w, d, PLANKS, _c(WOOD))
-	# stairs along the left wall, climbing towards the back
-	var sx0 := -w * 0.5 + T
-	var sx1 := sx0 + 1.35
-	var n := 15
-	var rise := (f2 - FLOOR) / (n - 1)
-	var run := 0.28
-	var z0 := d * 0.5 - T - 1.1 # leave a landing at the foot
-	var ztop := z0 - run * (n - 1) # front edge of the last step (= floor level)
-	b.stairs(PLANKS, sx0, sx1, z0, -1.0, FLOOR, rise, run, n - 1, _c(WOOD), _c(WOOD_DARK))
-	# upper floor with a stairwell hole
-	var fy0 := f2 - 0.25
-	var wood := _c(WOOD)
-	b.ab(PLANKS, Vector3(sx1, fy0, -d * 0.5 + T), Vector3(w * 0.5 - T, f2, d * 0.5 - T), wood)
-	b.ab(PLANKS, Vector3(sx0, fy0, -d * 0.5 + T), Vector3(sx1, f2, ztop), wood)
-	b.rail(Vector3(sx1 + 0.06, f2, ztop + 0.3), Vector3(sx1 + 0.06, f2, d * 0.5 - T - 0.06), 1.0, _c(WOOD_DARK))
-	b.rail(Vector3(sx0 + 0.06, f2, d * 0.5 - T - 0.06), Vector3(sx1 + 0.06, f2, d * 0.5 - T - 0.06), 1.0, _c(WOOD_DARK), true)
-	# door canopy, steps, coloured door frame accents
-	b.ab(TRIM, Vector3(2.0 - 1.25, 2.95, d * 0.5), Vector3(2.0 + 1.25, 3.08, d * 0.5 + 0.75), trim)
-	b.ab(TIMBER, Vector3(2.0 - 1.05, 2.75, d * 0.5 - 0.02), Vector3(2.0 + 1.05, 2.95, d * 0.5 + 0.1), door, false)
-	_step(b, 2.0, d * 0.5, 2.1, stone)
-	# window boxes upstairs
-	for u in [-2.4, 0.0, 2.4]:
-		b.ab(BOARDS, Vector3(u - 0.7, f2 + 0.55, d * 0.5 + 0.1), Vector3(u + 0.7, f2 + 0.71, d * 0.5 + 0.34), door, false)
+	HouseTownhouse.build(b, look, load("res://scripts/hollow_buildings.gd"))
 
 
 static func _shop(b: Bld, look: int) -> void:
-	var w := 10.0
-	var d := 8.0
-	var h := 4.3
-	var wall := _c(SHOP_WALL[look])
-	var awn := _c(SHOP_AWN[look])
-	var white := _c(WHITE_TRIM)
-	var stone := _c("#a29f98")
-	var wood := _c(WOOD)
-	var ops := {
-		"front": [_op(-1.4, 5.2, FLOOR, 2.95, "wide"), _op(3.4, 1.6, 0.9, 2.5)],
-		"right": [_op(1.6, 1.7, FLOOR, 2.75, "door"), _op(-1.8, 1.4, 0.9, 2.5)],
-		"left": [_op(0.0, 1.4, 1.0, 2.5)],
-		"back": [_op(2.8, 1.7, FLOOR, 2.65, "door")],
-	}
-	b.shell(PLASTER, w, d, 0.0, h, ops, wall, white)
-	b.shell(BRICK, w + 0.1, d + 0.1, 0.0, 0.6, ops, _c("#8a5a4a"), white, null, false, T + 0.1, false)
-	# flat roof, cornice, parapet
-	b.ab(STONE, Vector3(-w * 0.5 + T, h - 0.25, -d * 0.5 + T), Vector3(w * 0.5 - T, h - 0.05, d * 0.5 - T), stone)
-	b.shell(TRIM, w + 0.3, d + 0.3, h - 0.3, h + 0.05, {}, white, white, null, false, T + 0.15, false)
-	b.shell(PLASTER, w, d, h + 0.05, h + 0.55, {}, wall, white)
-	b.shell(TRIM, w + 0.12, d + 0.12, h + 0.55, h + 0.67, {}, white, white, null, false, T + 0.12, false)
-	_floor(b, w, d, FLAG, _c("#d8d2c4"))
-	# striped awning over the open front
-	var ax0 := -4.4
-	var ax1 := 1.6
-	var y_hi := 3.3
-	var y_lo := 2.7
-	var out := 1.5
-	var slope := Vector3(0, y_lo - y_hi, out)
-	var nrm := Vector3.RIGHT.cross(slope.normalized())
-	if nrm.y < 0.0:
-		nrm = -nrm
-	var bas := Basis(Vector3.RIGHT, nrm, Vector3.RIGHT.cross(nrm))
-	var cz := d * 0.5 + out * 0.5
-	var cy := (y_hi + y_lo) * 0.5
-	var stripes := 12
-	var sw := (ax1 - ax0) / stripes
-	for i in stripes:
-		var col := awn if i % 2 == 0 else white
-		b.box(TRIM, Vector3(ax0 + sw * (i + 0.5), cy, cz), Vector3(sw, 0.06, slope.length()), col, false, bas)
-		b.ab(TRIM, Vector3(ax0 + sw * i, y_lo - 0.3, d * 0.5 + out - 0.02), Vector3(ax0 + sw * (i + 1), y_lo, d * 0.5 + out + 0.03), col, false, Vector3(0.004, 0.004 + 0.003 * (i % 2), 0.004 + 0.004 * (i % 2)))
-	b.cbox(Vector3((ax0 + ax1) * 0.5, cy, cz), Vector3(ax1 - ax0, 0.06, slope.length()), bas)
-	# sign board
-	b.ab(TIMBER, Vector3(-4.2, 3.4, d * 0.5), Vector3(4.2, 3.92, d * 0.5 + 0.14), awn.darkened(0.35), false)
-	b.ab(TRIM, Vector3(-3.0, 3.54, d * 0.5 + 0.1), Vector3(3.0, 3.78, d * 0.5 + 0.17), white, false)
-	# counter (L) and back shelves
-	var cc := _c(WOOD_DARK)
-	b.ab(BOARDS, Vector3(-3.6, FLOOR, -0.9), Vector3(1.2, 1.1, -0.3), wood)
-	b.ab(BOARDS, Vector3(0.6, FLOOR, -0.3), Vector3(1.2, 1.1, 1.6), wood)
-	b.ab(TIMBER, Vector3(-3.7, 1.1, -0.98), Vector3(1.3, 1.18, -0.22), cc, false)
-	b.ab(TIMBER, Vector3(0.52, 1.1, -0.212), Vector3(1.31, 1.18, 1.7), cc, false)
-	var sx0 := -4.6
-	var sx1 := 0.4
-	var sz0 := -d * 0.5 + T
-	var sz1 := sz0 + 0.45
-	b.cbox(Vector3((sx0 + sx1) * 0.5, (FLOOR + 2.3) * 0.5, (sz0 + sz1) * 0.5), Vector3(sx1 - sx0, 2.3 - FLOOR, sz1 - sz0))
-	for x in [sx0, (sx0 + sx1) * 0.5, sx1 - 0.08]:
-		b.ab(TIMBER, Vector3(x, FLOOR, sz0 + 0.01), Vector3(x + 0.08, 2.34, sz1 + 0.01), cc, false)
-	# Empty shelves and display crates (Ted, Nov 26: nothing built in that could be mistaken for a prop; maps
-	# stock them with real props)
-	for sy in [0.25, 0.95, 1.65, 2.3]:
-		b.ab(TIMBER, Vector3(sx0 + 0.02, sy - 0.05, sz0), Vector3(sx1 - 0.02, sy, sz1), cc, false)
-	for x in [-4.2, -3.4, -2.6]:
-		_crate(b, Vector3(x, FLOOR, 1.6))
+	HouseShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 
 
 static func _barn(b: Bld, look: int) -> void:
-	var w := 11.0
-	var d := 10.0
-	var h := 5.0
-	var loft := 3.2
-	var wall := _c(BARN_WALL[look])
-	var roof := _c(BARN_ROOF[look])
-	var white := _c(WHITE_TRIM)
-	var stone := _c(STONE_GREY)
-	var wood := _c(WOOD)
-	var ops := {
-		"front": [_op(0.0, 4.0, FLOOR, 4.0, "door")],
-		"back": [_op(0.0, 1.8, 3.5, 4.75, "win")],
-		"left": [_op(-2.5, 1.0, 1.4, 2.4), _op(2.5, 1.0, 1.4, 2.4)],
-		"right": [_op(-3.0, 1.0, 1.4, 2.4)],
-	}
-	b.shell(BOARDS, w, d, 0.0, h, ops, wall, white)
-	b.shell(STONE, w + 0.1, d + 0.1, 0.0, 0.5, ops, stone, white, null, false, T + 0.1, false)
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			b.ab_solid(TIMBER, Vector3(sx * w * 0.5 - 0.16, 0.0, sz * d * 0.5 - 0.16), Vector3(sx * w * 0.5 + 0.16, h - 0.03, sz * d * 0.5 + 0.16), white)
-	_floor(b, w, d, PLANKS, _c("#8a6a48"))
-	var ridge := b.gable_roof(ROOF, w, d, h, 0.85, 0.5, 0.22, roof, roof.darkened(0.3), true)
-	for sz in [-1.0, 1.0]:
-		b.gable(BOARDS, true, sz * (d * 0.5 - T), sz * d * 0.5, w * 0.5, h, ridge, wall)
-		# white trim along the gable edge and a loft hatch
-		var zf: float = sz * (d * 0.5 + 0.06)
-		b.ab_solid(TIMBER, Vector3(-w * 0.5 - 0.1, h - 0.2, zf - 0.08), Vector3(w * 0.5 + 0.1, h, zf + 0.08), white)
-		if sz > 0.0:
-			b.ab(BOARDS, Vector3(-0.9, h + 0.5, zf - 0.04), Vector3(0.9, h + 2.0, zf + 0.06), wall.darkened(0.12), false)
-			# (the uprights stand a little proud of the cross bars, and the X's two bars at different depths:
-			# where they met, their faces were in one plane)
-			for e in [[-1.04, h + 0.41, 1.04, h + 0.55, 0.12], [-1.04, h + 2.0, 1.04, h + 2.14, 0.12], [-1.05, h + 0.4, -0.9, h + 2.15, 0.135], [0.9, h + 0.4, 1.05, h + 2.15, 0.135]]:
-				b.ab(TIMBER, Vector3(e[0], e[1], zf - (0.0 if e[4] < 0.13 else 0.006)), Vector3(e[2], e[3], zf + e[4]), white, false)
-			for s2 in [1.0, -1.0]:
-				b.box(TIMBER, Vector3(0, h + 1.27, zf + 0.07 + (0.01 if s2 > 0.0 else 0.0)), Vector3(2.15, 0.14, 0.06), white, false, Basis(Vector3(0, 0, 1), s2 * atan2(1.5, 1.8)))
-	# front gable is on the long front? no: ridge runs along X, so the +Z front wall is the eave side.
-	# sliding doors, slid open beside the opening, with white X braces and a rail
-	var fz := d * 0.5 + 0.02
-	for sx in [-1.0, 1.0]:
-		var xa: float = sx * 2.12
-		var xb: float = sx * 4.15
-		b.ab(BOARDS, Vector3(minf(xa, xb), 0.1, fz), Vector3(maxf(xa, xb), 4.1, fz + 0.12), wall.darkened(0.1))
-		var x0 := minf(xa, xb)
-		var x1 := maxf(xa, xb)
-		for e in [[x0 + 0.01, 0.11, x1 - 0.01, 0.32], [x0 + 0.01, 3.88, x1 - 0.01, 4.09]]:
-			b.ab(TIMBER, Vector3(e[0], e[1], fz + 0.106), Vector3(e[2], e[3], fz + 0.18), white, false)
-		b.ab(TIMBER, Vector3(x0, 0.1, fz + 0.094), Vector3(x0 + 0.2, 4.1, fz + 0.195), white, false)
-		b.ab(TIMBER, Vector3(x1 - 0.2, 0.1, fz + 0.094), Vector3(x1, 4.1, fz + 0.195), white, false)
-		var dg := Vector2(x1 - x0 - 0.2, 3.56)
-		var ang := atan2(dg.y, dg.x)
-		for s2 in [1.0, -1.0]:
-			b.box(TIMBER, Vector3((x0 + x1) * 0.5, 2.1, fz + 0.13 + (0.01 if s2 > 0.0 else 0.0)), Vector3(dg.length(), 0.18, 0.07), white, false, Basis(Vector3(0, 0, 1), ang * s2))
-	b.ab(TRIM, Vector3(-4.4, 4.12, fz), Vector3(4.4, 4.3, fz + 0.2), _c("#3a3a3e"), false)
-	# hay loft at the back, stairs up the right wall
-	var ze := -0.6
-	b.ab(PLANKS, Vector3(-w * 0.5 + T, loft - 0.25, -d * 0.5 + T), Vector3(w * 0.5 - T, loft, ze), wood)
-	var n := 14
-	var rise := (loft - FLOOR) / n
-	var run := 0.28
-	var bx1 := w * 0.5 - T
-	var bx0 := bx1 - 1.4
-	b.stairs(PLANKS, bx0, bx1, ze + run * n, -1.0, FLOOR, rise, run, n, wood, _c(WOOD_DARK))
-	b.rail(Vector3(-w * 0.5 + T + 0.06, loft, ze - 0.06), Vector3(bx0 - 0.06, loft, ze - 0.06), 1.0, _c(WOOD_DARK))
-	for x in [-3.2, 0.0, 3.0]:
-		b.ab(TIMBER, Vector3(x - 0.13, FLOOR, ze - 0.4), Vector3(x + 0.13, loft - 0.25, ze - 0.14), _c(WOOD_DARK))
-	# loft beam along the edge
-	b.ab(TIMBER, Vector3(-w * 0.5 + T, loft - 0.45, ze - 0.3), Vector3(w * 0.5 - T, loft - 0.25, ze), _c(WOOD_DARK), false)
-	# (no hay bales built in: Ted, Nov 26, they didn't match the hay bale props, and maps put real props here)
-	# hay door frame + a little white X on the gable ends
-	b.ab(TIMBER, Vector3(-1.2, 4.75, -d * 0.5 - 0.1), Vector3(1.2, 4.95, -d * 0.5 + 0.1), white, false)
+	HouseBarn.build(b, look, load("res://scripts/hollow_buildings.gd"))
 
 
 # A four-sided spike (a spear tip, a pillar's cap): base centre c, half-width hw, height ht, turned by bas.

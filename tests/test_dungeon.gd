@@ -105,7 +105,7 @@ func _run() -> void:
 			"the chest's lid (boards and ironwork together) lifts on its back edge")
 	a = pressed("dungeon/trunk_medium_B")
 	check(a._p.has("pivot") and (a._p["pivot"] as Node3D).get_child_count() == 2 and not a._p.has("src"), "a trunk's lid lifts the same way")
-	for light: Array in [["dungeon/candle", 1], ["dungeon/candle_lit", 1], ["dungeon/candle_triple", 3], ["dungeon/table_small_decorated_A", 1], ["dungeon/torch", 1], ["dungeon/torch_lit", 1]]:
+	for light: Array in [["dungeon/candle", 1], ["dungeon/candle_lit", 1], ["dungeon/candle_triple", 3], ["dungeon/torch", 1], ["dungeon/torch_lit", 1]]:
 		a = pressed(light[0])
 		var flames: Array = a._p.get("flames", [])
 		check(flames.size() == light[1] and flames.all(func(f): return (f as Node3D).visible), "%s lights %d flame(s) (%d)" % [str(light[0]).get_slice("/", 1), light[1], flames.size()])
@@ -114,9 +114,7 @@ func _run() -> void:
 	for bottle: String in ["dungeon/bottle_A_brown", "dungeon/bottle_A_labeled_green", "dungeon/bottle_B_green", "dungeon/bottle_C_brown"]:
 		a = pressed(bottle)
 		check(a._p.get("cork") is MeshInstance3D, "%s pops its cork" % bottle.get_slice("/", 1))
-	for coins: Array in [["dungeon/table_small_decorated_B", 68]]:   # (the coin stacks are scenery since Nov 29)
-		a = pressed(coins[0])
-		check(a._p.get("parts", []).size() == coins[1], "%s spills its %d coins, each on its own (%d)" % [str(coins[0]).get_slice("/", 1), coins[1], a._p.get("parts", []).size()])
+	# (the coin tables are scenery since Dec 6: PropLib.RETIRED)
 	a = pressed("dungeon/plate_stack")
 	check(a._p.get("parts", []).size() == 4, "the stack's four plates hop")
 	a = pressed("dungeon/plate_food_A")
@@ -124,7 +122,7 @@ func _run() -> void:
 	check(not a._p["tris"].any(func(tr): return (tr["col"] as Color).s < 0.2), "...and never out of the pewter or the bone")
 	a = pressed("dungeon/keg")
 	check(a._p.has("stream") and (a._p["stream"] as Node3D).position.z > 0.6 and (a._p["stream"] as Node3D).position.y < 0.5, "the keg pours from its tap at the front")
-	for bed: String in ["dungeon/bed_frame", "dungeon/bed_decorated"]:
+	for bed: String in ["dungeon/bed_frame"]:   # (bed_decorated retired Dec 6)
 		a = pressed(bed)
 		check(a._p.get("pillows", []).size() == 1 and a._p.get("blankets", []).size() == 1, "%s: the pillow and blanket get rumpled" % bed.get_slice("/", 1))
 	await frames(3)

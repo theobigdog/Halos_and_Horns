@@ -46,11 +46,17 @@ static func ground(root: Node3D, xf: Transform3D, t: Dictionary) -> void:
 	var inv := xf.basis.inverse()
 	var lift := func(world: Vector3) -> Vector3:   # (how far to move a local point, in local axes)
 		return inv * Vector3(0.0, Terrain.height_at(t, h, world.x, world.z) - base, 0.0)
+	root.set_meta("drape_base", base)   # (ground_mix.gd: how far its top stands over the land)
+	var info: Dictionary = root.get_meta("gmix", {})
+	var top: float = (info["size"] as Vector3).y if info.has("size") else 0.3
+	_off = clampf((xf.origin.y + top - base + 0.5) / 3.0, 0.0, 1.0)
 	var block := root.get_node_or_null("Block") as MeshInstance3D
 	if block and block.mesh:
 		var bent := _bend(block.mesh as ArrayMesh, xf, t, h, base)
 		if bent:
 			block.mesh = bent
+			root.set_meta("drape_t", t)    # (GroundBlock.square_sides: the land it was bent over, and where)
+			root.set_meta("drape_xf", xf)
 			block.material_override = _draped_mat(block.material_override)
 			var body := root.get_node_or_null("Body") as StaticBody3D
 			if body:
@@ -123,6 +129,7 @@ static var _u := PackedVector2Array()
 static var _u2 := PackedVector2Array()
 static var _o := 0.0
 static var _step := 1.0
+static var _off := 1.0 / 6.0   # COLOR.a: how far the top stands over the land, (metres + 0.5) / 3 (the shader's own_off)
 
 
 static func _bend(mesh: ArrayMesh, xf: Transform3D, t: Dictionary, h: PackedFloat32Array, base: float) -> ArrayMesh:
@@ -192,7 +199,7 @@ static func _bend(mesh: ArrayMesh, xf: Transform3D, t: Dictionary, h: PackedFloa
 				ou.append(_u[k])
 				ou2.append(_u2[k])
 				var bn := _n[k]
-				oc.append(Color(bn.x * 0.5 + 0.5, bn.y * 0.5 + 0.5, bn.z * 0.5 + 0.5, 1.0))
+				oc.append(Color(bn.x * 0.5 + 0.5, bn.y * 0.5 + 0.5, bn.z * 0.5 + 0.5, _off))
 	if ov.is_empty():
 		return null
 	var out_arr := []

@@ -42,17 +42,41 @@ const BUILDERS := {
 	"dungeon/wall_doorway_sides": "_piece", "dungeon/wall_doorway_Tsplit": "_piece",
 }
 
+const STONE_TEX := "res://assets/textures/castle/stone.png"
+
 const SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
 varying vec3 lp;
 varying vec3 ln;
 varying vec3 shift;   // where the piece stands, along its own axes: one bond of stone runs on from piece to piece
+uniform sampler2D stone_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;   // (a stone grain, grey: tileable spectral noise, no lattice; assets/textures/castle/stone.png)
+uniform float has_tex = 0.0;
 """ + G.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float sn(vec2 p) { return vn(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p) * 0.65 + vn(p * 2.3 + 11.0) * 0.35; }   // (turned, two sizes: no square blotches)
+// round spots on a jittered grid (pits, grit): value noise cut at a threshold makes blocky crosses that read as camouflage
+float dots(vec2 p, float share, float r0, float r1) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float o = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = i + vec2(float(x), float(y));
+			float h = h21(c + 17.0);
+			if (h < share) {
+				vec2 at = vec2(h21(c + 3.1), h21(c + 8.7)) + vec2(float(x), float(y));
+				float r = mix(r0, r1, h21(c + 5.3));
+				vec2 dd = (f - at) * vec2(1.0, 0.8 + 0.4 * h);
+				o = max(o, smoothstep(r, r * 0.45, length(dd)));
+			}
+		}
+	}
+	return o;
 }
 void vertex() {
 	lp = VERTEX;
@@ -71,9 +95,16 @@ void fragment() {
 	float line = floor((an.x > an.z ? shift.x : shift.z) * 0.5 + 0.5) * 7.0 + floor(shift.y / 1.5 + 0.5) * 17.0 + ((an.x > an.z ? ln.x : ln.z) < 0.0 && !flatp ? 5.0 : 0.0);
 	q.x += line * 0.37;
 	float n = vn(q * 1.7) * 0.6 + vn(q * 6.3) * 0.4;
-	float fine = vn(q * 42.0);
 	float px = max(fwidth(q.x), fwidth(q.y));
-	float height = fine * 0.003;
+	// (Ted, Dec 6: walls "flicker" and their tops show streaks. At a glancing angle a pixel covers many of the finest
+	// cells, and the pits, grain and mortar turned into crawling specks. Each detail fades to its average before it
+	// gets smaller than a couple of pixels.)
+	float fine = mix(0.5, vn(q * 42.0), 1.0 - smoothstep(0.004, 0.012, px));
+	// (Ted, Dec 6: a wall "flickers" and its top shows streaks, at dusk. Relief finer than a pixel or two caught the low
+	// sun on faces turned away from it as random lit specks that crawled as the camera moved. Fine relief now fades out
+	// before it gets that small, and no bump may tip the surface more than about 30 degrees)
+	float fk = 1.0 - smoothstep(0.0015, 0.005, px);
+	float height = fine * 0.003 * fk;
 	if (COLOR.a > 0.3) {
 		// (the colour's alpha: 1 a wall; 0.75 courses at every height; 0.5 one piece of stone: refined_stonework.gd)
 		bool wallk = COLOR.a > 0.9;
@@ -97,40 +128,53 @@ void fragment() {
 		else if (!big && s < 0.14) { d = min(d, abs(f.x - 0.45) * w); id = fract(id + step(0.45, f.x) * 0.41); }
 		if (!rows) { d = 1.0; id = 0.2; }
 		float chip = (fine - 0.5) * 0.008 + (vn(q * 13.0) - 0.5) * 0.012;
-		float face = smoothstep(0.004, 0.016 + px, d + chip);
-		vec3 stone = col * (0.74 + 0.42 * id) * (0.84 + 0.24 * n) * (0.92 + 0.14 * fine);
-		stone = mix(stone, stone * vec3(1.1, 1.0, 0.86), step(0.72, fract(id * 7.7)) * 0.7);
-		stone = mix(stone, stone * vec3(0.88, 0.95, 1.04), step(0.75, fract(id * 13.1)) * 0.6);
-		float pit = smoothstep(0.7, 0.85, vn(q * 24.0));
-		stone *= 1.0 - 0.22 * pit;
-		col = mix(col * 0.42 * (0.8 + 0.4 * fine), stone, face);
-		height += face * 0.016 + smoothstep(0.01, 0.07, d) * 0.005 - pit * 0.004 * face;
+		float face = mix(smoothstep(0.004, 0.016 + px, d + chip), 0.88, smoothstep(0.008, 0.035, px));
+		// (Ted, Dec 6: "too cartoony". Blocks of one stone differ a little in tone and warmth, never by a whole colour
+		// as the old beige and blue ones did; each is mottled at three sizes and weathered darker toward its arrises)
+		vec3 stone = col * (0.82 + 0.3 * id) * (0.82 + 0.28 * n) * (0.92 + 0.14 * fine);
+		stone *= mix(vec3(1.0), vec3(1.05, 1.0, 0.92), smoothstep(0.55, 1.0, fract(id * 7.7)) * 0.8);
+		stone *= mix(vec3(1.0), vec3(0.95, 0.98, 1.03), smoothstep(0.6, 1.0, fract(id * 13.1)) * 0.7);
+		float mot = vn(q * 11.0 + id * 9.0) * 0.55 + vn(q * 23.0 + 4.0) * 0.45;
+		stone *= 0.88 + 0.24 * mix(0.5, mot, 1.0 - smoothstep(0.004, 0.015, px));
+		stone *= 1.0 - 0.08 * (1.0 - smoothstep(0.0, 0.12, d)) * (rows ? 1.0 : 0.0);
+		// (Ted, Dec 6: "too cartoony". A stone grain picture under the maths, each stone its own patch of it)
+		float tx = has_tex > 0.5 ? texture(stone_tex, q / 0.9 + vec2(id * 13.1, id * 5.7 + s * 3.0)).r : 0.5;
+		stone *= 0.8 + 0.4 * tx;
+		height += (tx - 0.5) * 0.0025 * face * (1.0 - smoothstep(0.004, 0.02, px));
+		float pit = dots(q * 31.0, 0.06 + 0.3 * fract(id * 5.3), 0.12, 0.3) * (1.0 - smoothstep(0.004, 0.012, px));   // (Ted, Dec 6: at 24 a metre they read as camouflage blots)
+		stone *= 1.0 - 0.16 * pit;
+		// lime mortar, sandy and pale, but sunk behind the faces and in their shadow
+		col = mix(mix(col, vec3(0.56, 0.52, 0.45), 0.55) * 0.5 * (0.8 + 0.4 * fine), stone, face);
+		height += face * 0.016 + smoothstep(0.01, 0.07, d) * 0.005 - pit * 0.0025 * face * fk;
 		// cracks: some stones are broken right through, in straight runs with hard corners; a few scrapes
 		float ch3 = h21(vec2(id * 91.0, s * 37.0));
 		float want = rows ? step(0.86, ch3) : smoothstep(0.62, 0.68, vn(q * 0.9 + 31.0));
 		if (want > 0.0 && px < 0.03) {
 			float crk = st_crack(q + (rows ? ch3 * 40.0 : 0.0), big ? 2.6 : (rows ? 3.6 : 1.7), big ? 0.25 : (rows ? 0.4 : 0.3), (rows ? 0.007 : 0.011) + px * 0.5) * want * face;
-			col *= 1.0 - 0.62 * crk;
+			col *= 1.0 - 0.45 * crk;
 			height -= crk * 0.009;
 		}
 		vec2 ga = st_gash(q + 4.0) * face * (1.0 - smoothstep(0.006, 0.02, px));
-		col *= 1.0 + 0.3 * ga.x * (ga.y > 0.0 ? 1.0 : -0.9);
-		height -= ga.x * 0.004;
+		col *= 1.0 + 0.08 * ga.x * (ga.y > 0.0 ? 1.0 : -0.9);
+		height -= ga.x * 0.002;
 		// a corner knocked off here and there
 		if (rows && !big) {
 			vec2 cr = vec2(min(f.x, 1.0 - f.x) * w, min(f.y, 1.0 - f.y) * ch);
 			float cut = 0.075 * step(0.62, fract(ch3 * 7.3 + (f.x > 0.5 ? 0.5 : 0.0) + (f.y > 0.5 ? 0.27 : 0.0))) - (cr.x + cr.y * 1.2) + (fine - 0.5) * 0.012;
 			float nb = smoothstep(0.0, 0.004 + px, cut) * face;
 			col *= 1.0 - 0.3 * nb;
-			height -= nb * 0.012;
+			height -= nb * 0.012 * fk;
 		}
 		float low = smoothstep(0.9, 0.0, lp.y + 0.35 * (n - 0.5));
 		col *= 1.0 - 0.28 * low;                                                       // damp
-		float moss = smoothstep(0.56, 0.74, vn(q * 3.7 + 5.0) + 0.16 * fine) * (0.6 * low + 0.45 * (1.0 - face) * smoothstep(1.6, 0.4, lp.y));
-		if (ln.y > 0.6) { moss = max(moss, smoothstep(0.52, 0.74, vn(q * 2.9 + 9.0) + 0.14 * fine) * 0.5); }
+		float moss = smoothstep(0.53, 0.7, sn(q * 3.7 + 5.0) + 0.16 * sn(q * 17.0 + 3.0)) * (0.6 * low + 0.45 * (1.0 - face) * smoothstep(1.6, 0.4, lp.y));
+		if (ln.y > 0.6) { moss = max(moss, smoothstep(0.52, 0.7, sn(q * 2.9 + 9.0) + 0.14 * sn(q * 17.0 + 3.0)) * 0.5); }
 		col = mix(col, mix(vec3(0.16, 0.21, 0.09), vec3(0.27, 0.31, 0.13), fine), moss * 0.8);
 		float run = smoothstep(0.62, 0.85, vn(vec2(q.x * 4.0, q.y * 0.4 + 3.0))) * smoothstep(1.2, 2.4, lp.y) * step(lp.y, 2.41) * (wallk ? 1.0 : 0.0);
 		col *= 1.0 - 0.25 * run;                                                       // what has run down from the coping
+		// rain-washed and dirt-streaked: faint vertical streaks over the whole face, a little lighter high up
+		float stk = vn(vec2(q.x * 6.0 + line, q.y * 0.3)) * 0.6 + mix(0.5, vn(vec2(q.x * 17.0, q.y * 0.6 + 2.0)), 1.0 - smoothstep(0.01, 0.03, px)) * 0.4;
+		col *= (0.86 + 0.24 * stk) * (0.95 + 0.08 * smoothstep(0.6, 2.2, lp.y));
 	} else {
 		col *= (0.8 + 0.3 * n) * (0.9 + 0.16 * fine);
 	}
@@ -143,7 +187,9 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dpx);
 	float det = dot(dpx, r1);
 	vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.02, 0.06, px)));
+	float gl = length(grad);
+	grad *= min(1.0, abs(det) * 0.55 / max(gl, 1e-12));
+	NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.008, 0.035, px)));
 }
 """
 
@@ -161,6 +207,9 @@ static func _mat(m: String) -> Material:
 		sh.code = SHADER
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
+		if ResourceLoader.exists(STONE_TEX):
+			sm.set_shader_parameter("stone_tex", load(STONE_TEX))
+			sm.set_shader_parameter("has_tex", 1.0)
 		_mats["stone"] = sm
 	return _mats["stone"]
 

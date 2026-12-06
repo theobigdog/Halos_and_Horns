@@ -652,7 +652,7 @@ static func instance(id: String, extra_scale := Vector3.ONE, look := 0) -> Node3
 	if festive:
 		_add_festive(id, holder, extra_scale)
 	_add_glow(id, holder)
-	if e.get("extra", "") == "crosswalk_end":
+	if e.get("extra", "") == "crosswalk_end" and not Refined.has(id):
 		_add_crosswalk(id, holder, size(id) * extra_scale, extra_scale)
 	# finer materials (nature_look.gd / structure_look.gd; Nov 24)
 	if Refined.has(id):
@@ -781,6 +781,7 @@ static func _street_signs(id: String, extra_scale: Vector3) -> Node3D:
 	green.roughness = 0.5
 	var edge := StandardMaterial3D.new()
 	edge.albedo_color = Color(0.92, 0.92, 0.9)
+	var names: Array = TownFronts.street_names()   # (the map piece's own "streets", or the two standard names)
 	for k in 2:
 		var arm := Node3D.new()
 		arm.position.y = 0.2 * k
@@ -803,9 +804,9 @@ static func _street_signs(id: String, extra_scale: Vector3) -> Node3D:
 		arm.add_child(rim)
 		for side in [1.0, -1.0]:
 			var t := Label3D.new()
-			t.text = STREETS[k]
+			t.text = names[k]
 			t.font_size = 40
-			t.pixel_size = 0.0031
+			t.pixel_size = TownFronts.street_pixel_size(names[k])
 			t.outline_size = 0
 			t.modulate = Color(1, 1, 1)
 			t.double_sided = false
@@ -1122,6 +1123,7 @@ static func faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3Array:
 		var node := _raw(id)
 		_collect(node, Transform3D.IDENTITY, out)
 		node.free()
+		out = TownFronts.solid_faces(id, out)   # (the town buildings' back bars and patches are cut away: nothing to bump)
 		if id.begins_with("city/road"):
 			out = _flatten_paint(out)
 		_faces[id] = out
@@ -1170,10 +1172,25 @@ static func _collect(node: Node, xf: Transform3D, out: PackedVector3Array) -> vo
 # along whichever way it's longer. Stairs instead go up: each copy starts at the top of the last one
 # (Ted, Nov 20), so a staircase gets longer rather than doubling up beside itself.
 static func row_step(id: String, extra_scale := Vector3.ONE) -> Vector3:
+	if is_ladder(id) and Ladders().step(id) != Vector3.ZERO:   # (a ladder goes on up, or back as it leans)
+		return Ladders().step(id) * extra_scale
 	if is_stairs(id):
 		return stair_step(id) * extra_scale
 	var s := size(id) * extra_scale
 	return Vector3(s.x, 0, 0) if s.x >= s.z else Vector3(0, 0, s.z)
+
+
+static var _ladders_gd: GDScript
+
+
+static func Ladders() -> GDScript:
+	if _ladders_gd == null:
+		_ladders_gd = load("res://scripts/ladders.gd")
+	return _ladders_gd
+
+
+static func is_ladder(id: String) -> bool:
+	return Ladders().is_ladder(id)
 
 
 static func is_stairs(id: String) -> bool:
@@ -1194,7 +1211,14 @@ static func stair_step(id: String) -> Vector3:
 		"+z": _height_at(f, Vector2(0, s.z * 0.5 - 0.15)), "-z": _height_at(f, Vector2(0, -s.z * 0.5 + 0.15)),
 		"+x": _height_at(f, Vector2(s.x * 0.5 - 0.15, 0)), "-x": _height_at(f, Vector2(-s.x * 0.5 + 0.15, 0)),
 	}
-	var along_z := absf(ends["+z"] - ends["-z"]) >= absf(ends["+x"] - ends["-x"])
+	# Which way it climbs is judged a quarter of the way in from each end, clear of the edges: a flight with a wall
+	# along one side (stairs_wall_left / _right) has that wall's top at its edge, which looked like the climb and
+	# laid the ramp across the steps, so nobody could walk up them (Ted, Dec 6).
+	var mid := {
+		"+z": _height_at(f, Vector2(0, s.z * 0.25)), "-z": _height_at(f, Vector2(0, -s.z * 0.25)),
+		"+x": _height_at(f, Vector2(s.x * 0.25, 0)), "-x": _height_at(f, Vector2(-s.x * 0.25, 0)),
+	}
+	var along_z := absf(mid["+z"] - mid["-z"]) >= absf(mid["+x"] - mid["-x"])
 	var step: Vector3
 	if along_z:
 		var up_pos: bool = ends["+z"] > ends["-z"]
@@ -1376,7 +1400,7 @@ static var _baked := {}
 
 
 static func _batched_row(id: String, extra_scale: Vector3, count: int, count2: int, look: int, turn := 0.0) -> Node3D:
-	if is_rug(id) or is_stairs(id) or id.begins_with("city/building"):
+	if is_rug(id) or is_stairs(id) or id.begins_with("city/building") or is_ladder(id) 			or load("res://scripts/door_sets.gd").BUILDERS.has(id):   # (a batched row has no Door node or ladder marker)
 		return null
 	var tmpl := instance(id, extra_scale, look)
 	var parts := []
@@ -1461,15 +1485,21 @@ static func _shape(id: String, extra_scale: Vector3) -> ConcavePolygonShape3D:
 # A solid structure: the model plus collision matching its real shape.
 static func make_structure(id: String, extra_scale := Vector3.ONE, look := 0) -> StaticBody3D:
 	var body := StaticBody3D.new()
-	body.add_child(instance(id, extra_scale, look))
+	var inst := instance(id, extra_scale, look)
+	body.add_child(inst)
 	var cs := CollisionShape3D.new()
 	cs.shape = _shape(id, extra_scale)
 	body.add_child(cs)
+	var crown := load("res://scripts/classic_props.gd").crown_collider(inst, body) as CollisionShape3D   # (land on a tree's leaves)
+	if crown != null:
+		body.add_child(crown)
 	if is_stairs(id):
 		body.add_child(_stair_ramp(id, extra_scale))
 	if id.begins_with("city/building"):
 		for core in _building_core(id, extra_scale):
 			body.add_child(core)
+	if is_ladder(id):
+		body.add_child(Ladders().marker(id, size(id), extra_scale))
 	return body
 
 
