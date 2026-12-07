@@ -150,7 +150,7 @@ static func use_cup(size: float) -> void:
 # line's lowest (at her middle), w how far out it reaches its top (NECK_Y) and p its shape (1 a V, 2 a scoop, less
 # than 1 a wide plunge). use_open(-1.0) for none (a high neckline: the cloth bridges right up).
 const OPEN_BRIDGE := 0.3
-const OPEN_EASE := 0.018
+const OPEN_EASE := 0.006
 static var _oy := -1.0
 static var _ow := 0.1
 static var _op := 1.0
@@ -186,12 +186,18 @@ float neck_d(vec3 p) {
 """ % [_oy, _ow, _op, NECK_Y]
 
 
-# The bridge in use at (y, x): the cloth's, opened to the skin's above the neckline.
+# The bridge in use at (y, x). Under a low neckline the cloth cups each breast (CUP_BRIDGE: it follows each round and
+# dips between them, as a camisole or a halter does) down to the bust's fullest, and spans fully CUP_DROP under it; above the neckline's line it eases over OPEN_EASE to OPEN_BRIDGE, the skin the garment gathers.
+const CUP_BRIDGE := 0.62
+const CUP_DROP := 0.05
 static func _bridge_at(y: float, x: float, bridge: float) -> float:
-	if _oy < 0.0 or bridge <= OPEN_BRIDGE or y <= _oy:
+	if _oy < 0.0 or bridge <= OPEN_BRIDGE:
 		return bridge
-	var t := smoothstep(neckline_y(x), neckline_y(x) + OPEN_EASE, y)
-	return lerpf(bridge, OPEN_BRIDGE, t)
+	var b := lerpf(minf(CUP_BRIDGE, bridge), bridge, smoothstep(_by, _by - CUP_DROP, y))
+	var nl := neckline_y(x)
+	if y <= nl:
+		return b
+	return lerpf(b, OPEN_BRIDGE, smoothstep(nl, nl + OPEN_EASE, y))
 
 
 const SEAT := 0.034            # the seat's fullness behind
@@ -216,29 +222,63 @@ static func g(x: float, s: float) -> float:
 	return exp(-(x / s) * (x / s))
 
 
-# The bust's forward fullness at (y, x). bridge 0: the skin as it is (each side its own round, a soft cleavage between);
-# OPEN_BRIDGE: the skin gathered by a garment (the inner sides drawn toward her middle, meeting in a soft cleavage
-# line); 1: fitted cloth spanning both (nearly level between their fullest points, then falling and draping under).
+# ---------------------------------------------------------------- the bust (rebuilt Dec 7)
+# Ted, Dec 7, looking down a neckline: "it merges all weirdly. It should look more like" a halter and a camisole top,
+# where each breast is its own round and the two press together into a real crease. The old bust was one wide pad (two
+# overlapping domes drawn in toward her middle, then the cloth and the upper chest filled the gap), so from above it read
+# as one shelf with a painted V on it.
+# Now: each breast is its own round (_breast), centred _bx out from her middle, and the two meet in a crease straight
+# down her middle (the larger of the two, rounded by CREASE). Over the crease:
+#   bridge 0      bare skin: each round as it is, a soft wide valley between;
+#   OPEN_BRIDGE   skin a garment holds (above a neckline): both rounds lifted a little and pressed toward her middle
+#                 (HOLD_IN), so their inner sides meet in a deep narrow crease, the cleavage line;
+#   CUP_BRIDGE    cloth that cups each breast (under a low neckline): it follows each round and dips part way between;
+#   1             fitted cloth: level between their fullest points, then falling and draping under.
+const HOLD_IN := 0.011        # how far a garment presses each round toward her middle
+const HOLD_LIFT := 0.011      # and lifts it (fuller above: HOLD_ROUND)
+const CREASE_BARE := 0.22     # the crease's rounding (a share of the projection): bare skin, a soft valley
+const CREASE_HELD := 0.035    # pressed together: a fine line
 static func _bust(y: float, x: float, bridge: float) -> float:
-	# held by a garment (bridge OPEN_BRIDGE and up): lifted a little (the upper round fuller) and drawn in toward her
-	# middle; fitted cloth then spans the rest of the way, leaving only a shallow dip between
 	var held := smoothstep(0.0, OPEN_BRIDGE, bridge)
 	var span := smoothstep(OPEN_BRIDGE, 1.0, bridge)
-	# each side a soft round dome, taller above its middle than below (the cloth hangs further off the fullest point)
-	var dy := y - _by
-	var ry := _bru * (1.0 + 0.22 * held) if dy > 0.0 else lerpf(_brd, _brdc, bridge)
-	# |x| with a rounded bottom (the cleavage's crease a soft line, not a cut), then drawn in toward the middle
-	var rr := lerpf(0.006, 0.03, span)
-	var ax := sqrt(x * x + rr * rr) - rr
-	var dx := ax - _bx
-	if dx < 0.0:
-		dx *= 1.0 - 0.6 * held - 0.07 * span
-	return _bp * _dome(dx, _brx, dy, ry)
+	var dy := y - _by - HOLD_LIFT * held
+	var ru := _bru * (1.0 + 0.12 * held)
+	var rd := lerpf(_brd, _brdc, span)
+	var c := _bx - HOLD_IN * held
+	var ax := absf(x)
+	var near := _breast(ax - c, dy, ru, rd, _brx, held, span)
+	var far := _breast(ax + c, dy, ru, rd, _brx, held, span)
+	var f := _smax(near, far, lerpf(CREASE_BARE, CREASE_HELD, held))
+	if span > 0.0:
+		# cloth spans from one fullest point to the other (each column's own fullest across the middle)
+		var hull := _breast(0.0, dy, ru, rd, _brx, held, span) if ax < c else near
+		f = lerpf(f, maxf(f, hull), span)
+	return _bp * f
 
 
-static func _dome(dx: float, rx: float, dy: float, ry: float) -> float:
-	var q := (dx / rx) * (dx / rx) + (dy / ry) * (dy / ry)
-	return pow(maxf(1.0 - q, 0.0), 1.25)
+# One breast's fullness, 0..1, at (dx across from its middle, dy up from it): a round that falls gently above (the
+# upper slope off the chest) and full and round below, ending in a soft fold underneath; across, round at both sides.
+# Fitted cloth (span) does not follow the fold: it drapes off the fullest point to her ribs.
+const HOLD_ROUND := 0.28     # how much rounder a held breast's upper slope is (lifted, it bulges over a neckline)
+static func _breast(dx: float, dy: float, ru: float, rd: float, rx: float, held := 0.0, span := 0.0) -> float:
+	var u := dx / rx
+	var v := dy / (ru if dy > 0.0 else rd)
+	var q := u * u + v * v
+	if q >= 1.0:
+		return 0.0
+	var below := smoothstep(0.0, -0.7, v) * (1.0 - smoothstep(0.35, 0.95, absf(u)))
+	return pow(1.0 - q, lerpf(1.2 - HOLD_ROUND * held, lerpf(0.78, 1.3, span), below))   # (cloth drapes off underneath)
+
+
+# The bust with its crease smoothed right over (what the upper chest rounds into: the slope off the collarbones lands
+# on both rounds and across the breastbone between, leaving only a soft valley above the cleavage line).
+static func _bust_top(y: float, ax: float, bridge: float) -> float:
+	var held := smoothstep(0.0, OPEN_BRIDGE, bridge)
+	var c := _bx - HOLD_IN * held
+	var ru := _bru * (1.0 + 0.12 * held)
+	var near := _breast(ax - c, 0.0, ru, ru, _brx, held)
+	var far := _breast(ax + c, 0.0, ru, ru, _brx, held)
+	return _bp * _smax(near, far, 0.5)
 
 
 # The upper chest's fullness at (y, |x|) (Ted, Dec 6 night: "The have some boobs now, but the upper chests are
@@ -267,7 +307,7 @@ static func _upper_chest(y: float, ax: float, bridge: float) -> float:
 	# Toward the bust it rounds over into the bust's own fullest (a dome through its peak, CHEST_R tall), so the slope
 	# lands on the bust instead of running into its round top (the hollow there read as a second shelf).
 	var dy := (y - _by) / CHEST_R
-	var cap := 0.97 * _bust(_by, ax, bridge) * maxf(1.0 - dy * dy, 0.0)
+	var cap := 0.97 * _bust_top(y, ax, bridge) * maxf(1.0 - dy * dy, 0.0)
 	return _smin(line, cap, CHEST_K) * smoothstep(1.57, _by, y)
 
 
@@ -280,21 +320,21 @@ static func _smin(a: float, b: float, k: float) -> float:
 static func _front(y: float, x: float, bridge: float) -> float:
 	bridge = _bridge_at(y, x, bridge)
 	var bu := _bust(y, x, bridge)
-	var up := _upper_chest(y, absf(x), bridge)
-	var f := bu if up <= 0.0 else _smax(bu, up, 0.006 * smoothstep(0.0, 0.012, maxf(bu, up)))
-	return f - _cleavage(y, x, bridge)
+	var up := _upper_chest(y, absf(x), bridge) * (1.0 - _valley(y, absf(x), bridge))
+	return bu if up <= 0.0 else _smax(bu, up, 0.014 * smoothstep(0.0, 0.012, maxf(bu, up)))
 
 
-# Where a garment holds the bust (bridge about OPEN_BRIDGE: above a neckline), the cleavage: a narrow soft groove down
-# her middle where the two sides meet, as deep as a share of the fullness there (so it fades out up the bust's upper
-# round and under it), gone under fitted cloth (which spans it) and on the bare skin (which has its own wide one).
-const CLEAVE := 0.36
-const CLEAVE_W := 0.0135
-static func _cleavage(y: float, x: float, bridge: float) -> float:
-	var k := smoothstep(0.0, OPEN_BRIDGE, bridge) * (1.0 - smoothstep(OPEN_BRIDGE, 0.75, bridge))
-	if k <= 0.0 or absf(x) > CLEAVE_W * 3.5:
-		return 0.0
-	return CLEAVE * k * g(x, CLEAVE_W) * _bust(y, 0.0, bridge)
+# Between the breasts the upper chest's slope gives way (a share of it, 0..1), from VALLEY_TOP of the way up their
+# upper round down to their fullest: there the bust's own crease is the surface (without this the slope filled the
+# space between them and a neckline showed one flat field of skin). Narrow where a garment presses them together, wide
+# on bare skin.
+const VALLEY := 1.0
+const VALLEY_TOP := 1.0
+static func _valley(y: float, ax: float, bridge: float) -> float:
+	var held := smoothstep(0.0, OPEN_BRIDGE, bridge)
+	var top := _by + VALLEY_TOP * _bru
+	var w := lerpf(0.05, 0.024, held)
+	return VALLEY * g(ax, w) * smoothstep(top, lerpf(top, _by, 0.55), y)
 
 
 # The collarbones at (y, |x|): a soft ridge from the notch at the base of her neck out and a little up toward each
@@ -432,7 +472,7 @@ static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
 	while y < y1 - 0.004:
 		var step := 0.022
 		step = minf(step, lerpf(0.022, 0.0075, g(y - 1.9, 0.06)))      # collarbones, the shoulders' top, the neck
-		step = minf(step, lerpf(0.022, 0.0105, g(y - BUST_Y, 0.085)))  # the bust
+		step = minf(step, lerpf(0.022, 0.0078, g(y - BUST_Y, 0.085)))  # the bust
 		if _oy > 0.0:
 			step = minf(step, lerpf(0.022, 0.006, g(y - _oy - 0.01, 0.02)))   # where a neckline's cleavage opens
 		step = minf(step, lerpf(0.022, 0.009, g(y - 0.97, 0.03)))      # the bottom closing

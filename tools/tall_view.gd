@@ -41,6 +41,12 @@ const SHOTS := [
 	["run2s", -PI / 2, Vector3(0, 0.95, -3.0), Vector3(0, 0.85, 0), 30.0, "Running_A", 0.75],
 	["sprints", -PI / 2, Vector3(0, 0.95, -3.0), Vector3(0, 0.85, 0), 30.0, "Sprinting", 0.3],
 	["crouchs", -PI / 2, Vector3(0, 0.9, -3.0), Vector3(0, 0.75, 0), 30.0, "Walking_A", 0.3],
+	# looking down her neckline from a little above and in front (Ted, Dec 7: the bust from above)
+	["down", 0.0, Vector3(0, 1.62, -0.62), Vector3(0, 1.17, 0), 34.0, "Idle", 0.0],
+	["down3", -0.45, Vector3(0, 1.62, -0.62), Vector3(0, 1.17, 0), 34.0, "Idle", 0.0],
+	["bustside", -PI / 2, Vector3(0, 1.22, -0.95), Vector3(0, 1.17, 0), 34.0, "Idle", 0.0],
+	["bust3", -0.9, Vector3(0, 1.3, -0.8), Vector3(0, 1.17, 0), 34.0, "Idle", 0.0],
+	["chest", 0.0, Vector3(0, 1.22, -0.9), Vector3(0, 1.2, 0), 34.0, "Idle", 0.0],
 	["crouchis", -PI / 2, Vector3(0, 0.9, -3.0), Vector3(0, 0.75, 0), 30.0, "Idle", 0.0],
 ]
 
