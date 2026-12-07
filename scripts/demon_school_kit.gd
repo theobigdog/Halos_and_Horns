@@ -342,10 +342,13 @@ static func s(k: Dictionary, m: String) -> SurfaceTool:
 
 # A book's page block (a box): UV.y runs across the leaves (local x) on every face that shows their edges, so
 # the page shader's lines lie the way the leaves do.
-static func pages(st: SurfaceTool, xf: Transform3D, s: Vector3, col: Color) -> void:
+# edges_only: only the top, foot and fore-edge (the block is shut between a book's covers, its back in the spine).
+static func pages(st: SurfaceTool, xf: Transform3D, s: Vector3, col: Color, edges_only := false) -> void:
 	var h := s * 0.5
 	for i in 3:
 		for sg: float in [-1.0, 1.0]:
+			if edges_only and (i == 0 or (i == 2 and sg > 0.0)):
+				continue
 			var ax := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
 			var n: Vector3 = ax[i] * sg
 			var a1: Vector3 = ax[(i + 1) % 3]

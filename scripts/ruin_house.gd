@@ -3,7 +3,7 @@
 # scatter of boxes. Now: a two-storey stone farmhouse whose front right corner has come down. The gable end and its
 # chimney still stand with a piece of the roof; a corner of the upper floor is still up there, and the rest of it
 # has tipped down into the house in one slab that you can walk up (and hide under). A fireplace, peeling plaster and
-# two wallpapers, windows with their frames hanging, the door off its top hinge, boards gone from the floor, the
+# two wallpapers, windows with their frames hanging, one leaf of the front door torn off, boards gone from the floor, the
 # fallen corner spilled in and out in a mound you can climb, ivy over the gable, grass and a sapling come up inside.
 #
 # The same ground plan (9 x 7 m), door and lower windows as before, so maps that use it still work.
@@ -13,6 +13,8 @@ extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
 const G = preload("res://scripts/stone_glsl.gd")
+const DK = preload("res://scripts/door_kit.gd")
+const P = preload("res://scripts/kitchen_parts.gd")
 
 # Bld materials (HollowBuildings._mat sends 200 and up here). BLOCK's and LEAF's colours are as seen, the others
 # Bld's linear ones; FLAT is BLOCK for Bld.
@@ -642,16 +644,144 @@ static func build(b, look: int) -> void:
 	_board(b, Vector3(-3.2, FLOOR + 0.06, 2.6), Vector3(-2.5, FLOOR + 0.06, 0.4), 0.14, 0.12, WOOD, true)
 	# the fallen corner: a heap you can climb (its earth and stones are dress()'s; this is its surface to walk on)
 	_heap_into(b)
-	# the door, off its top hinge, leaning back against the wall inside
-	var dc := Vector3(0.02, FLOOR + 1.1, hd - TH - 0.2)
-	var db := Basis(Vector3.UP, 0.06) * Basis(Vector3.RIGHT, -0.12) * Basis(Vector3.BACK, 0.07)
-	for k in 5:
-		var off := db * Vector3((k - 2) * 0.178, 0, 0)
-		_board(b, dc + off - db.y * 1.08, dc + off + db.y * (1.08 if k != 3 else 0.7), 0.17, 0.05, Color(0.24, 0.34, 0.3).lightened(0.04 * (k % 3)), false, db.x)
-	for y: float in [-0.75, 0.0, 0.72]:
-		_board(b, dc + db * Vector3(-0.43, y, -0.042), dc + db * Vector3(0.43, y, -0.042), 0.13, 0.035, Color(0.22, 0.31, 0.28), false, db.y)
-	b.cbox(dc, Vector3(0.9, 2.16, 0.1), db)
+	# the front door (door(): DoorKit's frame and the leaf still hanging; the other leaf leans inside, torn off)
+	var dd := door()
+	var dc := dd.duplicate()
+	dc["L"] = [(dd["L"] as Array)[0]]
+	DK.collide(b, dc)
+	var fl := _fallen_leaf(dd)
+	b.cbox(fl[1], Vector3(dd["lw"], dd["lh"], float(dd["thick"]) + 0.01), fl[2])
 	b.hi.y = maxf(b.hi.y, RIDGE + 1.05)
+
+
+# The front door (Ted, Dec 7, note 2): a pair of ledged-and-braced leaves on strap hinges and pintles in a heavy oak
+# frame, from DoorKit (the same spec in build() and dress()). The opening is what the courses leave: from the top of
+# the threshold course (0.25) to the course over it (2.5). The left leaf still hangs, swung in; the right one has come
+# off its pintles (one band snapped on its pin) and leans against the wall inside.
+const DOOR_U := -1.5
+
+
+static func door() -> Dictionary:
+	var sp := DK.on_wall("front", W, D, DOOR_U, 0.25, TH)
+	sp.merge({"w": 1.7, "h": 2.25, "wall": TH, "style": "plank", "leaves": 2, "frame": "heavy", "proud": 0.03,
+		"open": [68.0, 0.0], "col": Color(0.25, 0.33, 0.3), "frame_col": Color(0.4, 0.35, 0.29), "metal": Color(0.11, 0.1, 0.095)}, true)
+	return DK.make(sp)
+
+
+# The torn-off leaf: [a map from where it would hang shut to where it leans, its middle, its turn].
+static func _fallen_leaf(d: Dictionary) -> Array:
+	var lf: Dictionary = (d["L"] as Array)[1]
+	var lw: float = d["lw"]
+	var lh: float = d["lh"]
+	var ht := float(d["thick"]) * 0.5
+	var shut_mid: Vector3 = DK._lp(lf, (float(d["A0"]) + float(d["A1"])) * 0.5, lh * 0.5, (float(d["RS"]) + float(d["RB"])) * 0.5)
+	var tilt := 0.13
+	var bas := Basis(Vector3.UP, 0.05) * Basis(Vector3.RIGHT, tilt)
+	var inner := D * 0.5 - TH
+	var mid := Vector3(0.18, FLOOR + 0.003 + lh * 0.5 * cos(tilt) + ht * sin(tilt), 0.0)
+	mid.z = inner - 0.004 - (lh * 0.5 * sin(tilt) + ht * cos(tilt))
+	var xf := Transform3D(bas, mid) * Transform3D(Basis(), -shut_mid)
+	return [xf, mid, bas]
+
+
+static func _door(K, k: Dictionary) -> void:
+	var d := door()
+	var kk := {}
+	DK._frame(kk, d)
+	var lf: Dictionary = (d["L"] as Array)[0]
+	DK._plank(kk, d, lf)
+	DK._hinges(kk, d, lf)
+	DK._hardware(kk, d, lf)
+	DK._pair(kk, d)
+	# the fallen leaf's pintles, still on the post; a band snapped off on the lower one
+	var gone: Dictionary = (d["L"] as Array)[1]
+	var ir := DK._st(kk, d, "iron")
+	var col: Color = d["metal"]
+	var hs: float = gone["hs"]
+	var s: float = d["swing"]
+	var xj := hs * (float(d["w"]) * 0.5 - float(d["jamb"]))
+	var zm: float = d["zfs"]
+	var by: float = d["bottom"]
+	var pl: Vector3 = gone["pl"]
+	var pin: Vector3 = gone["p"]
+	var hy: Array = DK._hinge_heights(d)
+	for i in hy.size():
+		var y: float = hy[i]
+		DK._fb(ir, d, xj + hs * 0.004, xj + hs * 0.075, by + y - 0.085, by + y + 0.02, zm, zm + s * 0.006, col.darkened(0.05))
+		for f: float in [0.35, 0.8]:
+			var x := xj + hs * 0.075 * f
+			DK._fb(ir, d, x - 0.006, x + 0.006, by + y - 0.072, by + y - 0.06, zm + s * 0.006, zm + s * 0.0085, col.lightened(0.08))
+		DK._fb(ir, d, pl.x, xj + hs * 0.045, by + y - 0.052, by + y - 0.024, zm + s * 0.002, pl.z + s * 0.005, col)
+		P.tube(ir, [pin + Vector3.UP * (y - 0.052), pin + Vector3.UP * (y + 0.03)], 0.0055, col.lightened(0.05), 6)
+		P.lathe(ir, [[0.0, 0.0, col], [0.0075, 0.0], [0.0, 0.006]], pin + Vector3.UP * (y + 0.03), 6)
+		if i == 0:
+			var er := float(d["c"]) - DK.SET - 0.001
+			P.tube(ir, [pin + Vector3.UP * (y - 0.022), pin + Vector3.UP * (y + 0.022)], er, col, 8)
+			var stub := gone.duplicate()
+			stub["ang"] = 35.0
+			DK._pose(d, stub)
+			var th := -1.15
+			var ac := 0.05 * cos(th)
+			var yc := y + 0.05 * sin(th)
+			var RS: float = d["RS"]
+			DK._lb(ir, stub, ac - 0.05, ac + 0.05, yc - 0.02, yc + 0.02, RS - 0.0005, RS + 0.006, col.darkened(0.08), th)
+	_transfer(K, k, kk)
+	# the torn-off leaf: drawn where it would hang shut, then moved to where it leans; its bands with it, their eyes
+	# wrenched open
+	var kf := {}
+	DK._plank(kf, d, gone)
+	var RS2: float = d["RS"]
+	var lw: float = d["lw"]
+	var irf := DK._st(kf, d, "iron")
+	for y: float in hy:
+		DK._lb(irf, gone, 0.012, lw * 0.62 * 0.7, y - 0.021, y + 0.021, RS2 - 0.0005, RS2 + 0.006, col)
+		DK._lb(irf, gone, lw * 0.62 * 0.7 - 0.01, lw * 0.62, y - 0.015, y + 0.015, RS2 - 0.0005, RS2 + 0.0055, col.darkened(0.04))
+		DK._lb(irf, gone, -0.004, 0.022, y - 0.021, y + 0.021, RS2 + 0.004, RS2 + 0.012, col.darkened(0.1), 0.0)
+		for f: float in [0.22, 0.48, 0.92]:
+			var a := lw * 0.62 * f
+			DK._lb(irf, gone, a - 0.008, a + 0.008, y - 0.008, y + 0.008, RS2 + 0.005, RS2 + 0.0095, col.lightened(0.12))
+	_transfer(K, k, kf, _fallen_leaf(d)[0])
+
+
+# DoorKit's buckets into this dressing's: its wood ("paint") into "door" (OLDWOOD's weathered boards: colours linear, UV
+# metres along the grain and across it; the grain runs along each face's longer side), its iron into "bark" (as seen).
+static func _transfer(K, k: Dictionary, kk: Dictionary, xf := Transform3D()) -> void:
+	for name: String in kk:
+		var arr: Array = (kk[name] as SurfaceTool).commit_to_arrays()
+		if arr[Mesh.ARRAY_VERTEX] == null:
+			continue
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var g = arr[Mesh.ARRAY_TEX_UV2]
+		var wood := name == "paint"
+		var st: SurfaceTool = K._st(k, "door" if wood else "bark")
+		for i in range(0, v.size() - 2, 3):
+			var p: Array[Vector3] = [xf * v[i], xf * v[i + 1], xf * v[i + 2]]
+			var e: Array[Vector3] = [p[1] - p[0], p[2] - p[1], p[0] - p[2]]
+			e.sort_custom(func(x: Vector3, y: Vector3) -> bool: return x.length() > y.length())
+			var grain: Vector3 = e[1].normalized()
+			var n: Vector3 = (p[1] - p[0]).cross(p[2] - p[0]).normalized()
+			var across: Vector3 = n.cross(grain).normalized()
+			for j in 3:
+				st.set_smooth_group((1 << 20) + (int((g[i + j] as Vector2).x) if g != null else 0))
+				var c: Color = cols[i + j]
+				st.set_color(c.srgb_to_linear() if wood else c)
+				st.set_uv(Vector2(p[j].dot(grain), p[j].dot(across)))
+				st.add_vertex(p[j])
+
+
+# Every window left open (all of them: no glass, no sashes, only what is left of their frames): [the middle of the
+# clear opening on its sill, out], for the lead's escape test. The upper back window is out of reach and not listed.
+static func open_windows(_look: int) -> Array:
+	var res := []
+	for w: Array in _walls():
+		for op: Array in w[5]:
+			if op[4] != "win" or float(op[2]) > UP or top_of(w[0], op[0]) < float(op[2]) + 0.4:
+				continue
+			var inn := -signf(w[2])
+			var at := Vector3(op[0], float(op[2]) + 0.012 + 0.004, w[2]) if w[1] == 0 else Vector3(w[2], float(op[2]) + 0.012 + 0.004, op[0])
+			res.append([at, Vector3(0, 0, -inn) if w[1] == 0 else Vector3(-inn, 0, 0)])
+	return res
 
 
 # The walls, course by course: each course runs as far as the wall still stands, ragged at its end, the outer part
@@ -928,6 +1058,7 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 			fz += 0.6
 		fx += 0.62
 	_windows(K, k, rng)
+	_door(K, k)
 	# slates and bits of board where the roof came down
 	for i in 34:
 		var p := Vector3(rng.randf_range(-4.0, 4.2), FLOOR + 0.012, rng.randf_range(-0.2, 2.9))
@@ -948,12 +1079,12 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 	_grass(K, k, rng)
 	_sapling(K, k, Vector3(1.5, FLOOR - 0.03, 1.5), rng)
 	var mesh := ArrayMesh.new()
-	for m: String in ["block", "bark", "leaf"]:
+	for m: String in ["block", "bark", "leaf", "door"]:
 		var st: SurfaceTool = k[m]
 		st.index()
 		st.generate_normals()
 		st.commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, material({"block": BLOCK, "bark": BARK, "leaf": LEAF}[m], low))
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material({"block": BLOCK, "bark": BARK, "leaf": LEAF, "door": OLDWOOD}[m], low))
 	return mesh
 
 

@@ -41,7 +41,7 @@ const DOOR_TOP := 2.4
 const UP_B := F2 + 0.8
 const UP_T := F2 + 2.65
 const OPENINGS := {
-	"front": [[3.4, 1.5, FLOOR, DOOR_TOP, "door"], [-3.4, 1.5, 0.8, LOW_TOP, "glass"], [-0.2, 1.5, 0.8, LOW_TOP, "glass"],
+	"front": [[3.4, 1.25, FLOOR, DOOR_TOP, "door"], [-3.4, 1.5, 0.8, LOW_TOP, "glass"], [-0.2, 1.5, 0.8, LOW_TOP, "glass"],
 			[-3.4, 1.5, UP_B, UP_T, "boards"], [-0.2, 1.5, UP_B, UP_T, "glass"], [3.4, 1.3, UP_B, UP_T, "broken"]],
 	"back": [[-4.9, 1.2, FLOOR, DOOR_TOP, "door"], [3.6, 1.5, 0.8, LOW_TOP, "glass"],
 			[-2.6, 1.4, UP_B, UP_T, "glass"], [2.2, 1.4, UP_B, UP_T, "boards"]],

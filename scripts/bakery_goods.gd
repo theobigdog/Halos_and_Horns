@@ -216,9 +216,7 @@ static func _sprinkle(st: SurfaceTool, xf: Transform3D, at: Vector3, dir: Vector
 	for j in 3:
 		var p0: Vector3 = ring[j]
 		var p1: Vector3 = ring[(j + 1) % 3]
-		CP._quad(st, a + p0, b + p0, b + p1, a + p1, col, p0 + p1)
-	CP._tri(st, a + ring[0], a + ring[1], a + ring[2], col, -t)
-	CP._tri(st, b + ring[0], b + ring[1], b + ring[2], col, t)
+		CP._quad(st, a + p0, b + p0, b + p1, a + p1, col, p0 + p1)   # (no end caps: a sprinkle is a millimetre across)
 
 
 # ---------------------------------------------------------------- cupcakes
@@ -249,11 +247,15 @@ static func cupcake(st: SurfaceTool, xf: Transform3D, v: int, n := 12) -> void:
 	var la: Color = cu[0]
 	var lb: Color = cu[1]
 	var nn := maxi(8, n + n % 2)
-	_rev(st, xf, [[0.0, 0.0], [0.03, 0.0], [0.0305, 0.002], [0.0405, 0.044]], nn,
+	# (a small one, n < 20, stands on something: no floor to its case, and its baked top only where it shows
+	# round the frosting; the frosting hides the middle)
+	var small := n < 20
+	var pleat := 1 if small else 2
+	_rev(st, xf, [[0.03, 0.0], [0.0305, 0.002], [0.0405, 0.044]] if small else [[0.0, 0.0], [0.03, 0.0], [0.0305, 0.002], [0.0405, 0.044]], nn,
 			func(_i: int, j: int) -> Color: return la if (j / 2) % 2 == 0 else lb,
-			func(i: int, j: int) -> float: return 1.0 + ((0.05 if j % 2 == 0 else -0.05) if i >= 2 else 0.0))
+			func(i: int, j: int) -> float: return 1.0 + ((0.05 if j % 2 == 0 else -0.05) if i >= pleat else 0.0))
 	var top: Color = cu[2]
-	_rev(st, xf, [[0.03, 0.04], [0.0435, 0.047], [0.04, 0.056], [0.02, 0.062], [0.0, 0.063]], nn, top)
+	_rev(st, xf, [[0.03, 0.04], [0.0435, 0.047], [0.04, 0.056], [0.0, 0.058]] if small else [[0.03, 0.04], [0.0435, 0.047], [0.04, 0.056], [0.02, 0.062], [0.0, 0.063]], nn, top)
 	var style: int = cu[4]
 	var prof: Array = [SWIRL if n >= 14 else (SWIRL_LO if n >= 10 else SWIRL_TINY), ROSE, DOME][style]
 	var few := n < 10
@@ -283,19 +285,19 @@ static func cupcake(st: SurfaceTool, xf: Transform3D, v: int, n := 12) -> void:
 				var a := TAU * i / (3.0 if few else 6.0)
 				var ri := 2 + (i % 2)
 				var p: Array = prof[ri]
-				_egg(st, xf, Vector3(cos(a) * float(p[0]) * 1.05, float(p[1]), sin(a) * float(p[0]) * 1.05), Vector3.ONE * 0.0045, _c(0.92, 0.82, 0.55, GLOSS), 3, 6)
-			_egg(st, xf, Vector3(0, ytop + 0.003, 0), Vector3.ONE * 0.006, _c(0.92, 0.82, 0.55, GLOSS), 3, 6)
+				_egg(st, xf, Vector3(cos(a) * float(p[0]) * 1.05, float(p[1]), sin(a) * float(p[0]) * 1.05), Vector3.ONE * 0.0045, _c(0.92, 0.82, 0.55, GLOSS), 2 if few else 3, 5 if few else 6)
+			_egg(st, xf, Vector3(0, ytop + 0.003, 0), Vector3.ONE * 0.006, _c(0.92, 0.82, 0.55, GLOSS), 2 if few else 3, 5 if few else 6)
 		"flower":
 			for i in 5:
 				var a := TAU * i / 5.0
-				_egg(st, xf, Vector3(cos(a) * 0.008, ytop + 0.002, sin(a) * 0.008), Vector3(0.008, 0.003, 0.008), _c(0.99, 0.97, 0.95, ICING), 3, 7)
-			_egg(st, xf, Vector3(0, ytop + 0.004, 0), Vector3.ONE * 0.004, _c(0.99, 0.82, 0.25, GLOSS), 3, 6)
+				_egg(st, xf, Vector3(cos(a) * 0.008, ytop + 0.002, sin(a) * 0.008), Vector3(0.008, 0.003, 0.008), _c(0.99, 0.97, 0.95, ICING), 2 if few else 3, 6 if few else 7)
+			_egg(st, xf, Vector3(0, ytop + 0.004, 0), Vector3.ONE * 0.004, _c(0.99, 0.82, 0.25, GLOSS), 2 if few else 3, 5 if few else 6)
 		"berry":
-			_egg(st, xf, Vector3(0, ytop + 0.007, 0), Vector3(0.01, 0.012, 0.01), _c(0.86, 0.15, 0.3, GLOSS), 4, 8, Color(-1, 0, 0), 0.25, float(v))
-			_egg(st, xf, Vector3(0.004, ytop + 0.004, 0.012), Vector3(0.007, 0.002, 0.004), _c(0.3, 0.6, 0.2, GLOSS), 3, 6)
+			_egg(st, xf, Vector3(0, ytop + 0.007, 0), Vector3(0.01, 0.012, 0.01), _c(0.86, 0.15, 0.3, GLOSS), 3 if few else 4, 6 if few else 8, Color(-1, 0, 0), 0.25, float(v))
+			_egg(st, xf, Vector3(0.004, ytop + 0.004, 0.012), Vector3(0.007, 0.002, 0.004), _c(0.3, 0.6, 0.2, GLOSS), 2 if few else 3, 5 if few else 6)
 		"lemon":
 			var b := Basis(Vector3.RIGHT, 1.2)
-			_rev(st, Transform3D(xf.basis * b, xf * Vector3(0, ytop + 0.004, 0)), [[0.0, -0.002], [0.016, -0.002], [0.017, 0.0], [0.016, 0.002], [0.0, 0.002]], 10,
+			_rev(st, Transform3D(xf.basis * b, xf * Vector3(0, ytop + 0.004, 0)), [[0.0, -0.002], [0.016, -0.002], [0.017, 0.0], [0.016, 0.002], [0.0, 0.002]], 7 if few else 10,
 					func(i: int, _j: int) -> Color: return _c(0.99, 0.86, 0.3, GLOSS) if i == 1 or i == 2 else _c(0.99, 0.95, 0.7, GLOSS))
 			for i in (0 if few else 6):
 				_sprinkle_on(st, xf, prof, rng, _c(0.99, 0.97, 0.9, GLOSS))
@@ -682,7 +684,7 @@ static func stand_cake(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool
 # The grand cupcake tower in the left window: three gilded china tiers on a turned brass column, cupcakes all
 # round each, a big one crowning it.
 static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool, at: Vector3, look: int) -> void:
-	P.lathe(china, [[0.0, 0.0, WHITE], [0.24, 0.0], [0.25, 0.02], [0.2, 0.06], [0.08, 0.1], [0.0, 0.1]], at, 24)
+	P.lathe(china, [[0.0, 0.0, WHITE], [0.24, 0.0], [0.25, 0.02], [0.2, 0.06], [0.08, 0.1], [0.0, 0.1]], at, 18)
 	var tiers := [[0.46, 0.12, 14], [0.35, 0.44, 11], [0.24, 0.74, 8]]   # (Quirky, Dec 7: twice the cupcakes, 34 with the top one)
 	P.lathe(brass, [[0.0, 0.09, GOLD], [0.05, 0.09], [0.042, 0.15], [0.064, 0.22], [0.036, 0.3], [0.032, 0.42], [0.036, 0.6], [0.03, 0.7],
 			[0.028, 0.96], [0.055, 0.98], [0.0, 0.995]], at, 10)
@@ -693,7 +695,7 @@ static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceT
 		var nc: int = t[2]
 		# a scalloped china plate with a gilded edge, a gilded collar on the post
 		var plate := P.begin()
-		CP._lathe(plate, [[0.04, y - 0.025], [r, y], [r * 1.01, y + 0.014], [0.0, y + 0.012]], 24,
+		CP._lathe(plate, [[0.04, y - 0.025], [r, y], [r * 1.01, y + 0.014], [0.0, y + 0.012]], 18,
 				CP._flat(WHITE), at, func(i: int, a: float) -> float: return 1.0 + (0.03 * cos(a * 12.0) if i >= 1 else 0.0))
 		var arr := plate.commit_to_arrays()
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -703,7 +705,7 @@ static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceT
 			china.add_vertex(v)
 		P.grp0(china)
 		var rim := P.begin()
-		CP._lathe(rim, [[r * 1.012, y + 0.002], [r * 1.022, y + 0.008], [r * 1.012, y + 0.015]], 24, CP._flat(GOLD), at,
+		CP._lathe(rim, [[r * 1.012, y + 0.002], [r * 1.022, y + 0.008], [r * 1.012, y + 0.015]], 18, CP._flat(GOLD), at,
 				func(_i: int, a: float) -> float: return 1.0 + 0.03 * cos(a * 12.0))
 		var ra := rim.commit_to_arrays()
 		var rv: PackedVector3Array = ra[Mesh.ARRAY_VERTEX]
@@ -1377,37 +1379,3 @@ static func wire_shelf(chrome: SurfaceTool, paint: SurfaceTool, at: Vector3, siz
 				for s in 2:
 					sheet_pan(chrome, Vector3(at.x + x + 0.12, yy + 0.008 + s * 0.026, at.z), Vector2(0.24, 0.36), 0.0)
 				x += 0.3
-
-
-# A spiral dough mixer: a cream enamel pedestal, a steel bowl, the head reaching over it with the hook, its
-# guard, a control box.
-static func spiral_mixer(steel: SurfaceTool, paint: SurfaceTool, at: Vector3) -> void:
-	var en := Color(0.94, 0.9, 0.82)
-	var col := Color(0.8, 0.81, 0.83)
-	P.sb(paint, at + Vector3(0, 0.25, 0), Vector3(0.78, 0.5, 0.82), 0.06, en)
-	_box(paint, Transform3D.IDENTITY, at + Vector3(0, 0.03, 0), Vector3(0.84, 0.06, 0.88), en.darkened(0.25), en.darkened(0.2))
-	P.sb(paint, at + Vector3(0, 0.82, -0.3), Vector3(0.42, 0.66, 0.22), 0.07, en)
-	P.sb(paint, at + Vector3(0, 1.12, -0.08), Vector3(0.36, 0.2, 0.62), 0.08, en)
-	_box(paint, Transform3D.IDENTITY, at + Vector3(0.26, 0.85, -0.3), Vector3(0.12, 0.26, 0.16), Color(0.2, 0.21, 0.23), Color(0.22, 0.23, 0.25))
-	P.knob(steel, Vector3(at.x + 0.32, at.y + 0.9, at.z - 0.3), Vector3.RIGHT, 0.022, Color(0.85, 0.1, 0.1))
-	P.knob(steel, Vector3(at.x + 0.32, at.y + 0.8, at.z - 0.3), Vector3.RIGHT, 0.022, Color(0.1, 0.6, 0.25))
-	var bc := at + Vector3(0, 0.5, 0.06)
-	P.lathe(steel, [[0.0, 0.0, col], [0.2, 0.0], [0.27, 0.06], [0.3, 0.3], [0.315, 0.315], [0.29, 0.3, col.darkened(0.08)], [0.26, 0.07], [0.0, 0.016]], bc, 18)
-	# dough in it, a column in the middle, the spiral hook
-	P.lathe(paint, [[0.27, 0.12, Color(0.95, 0.9, 0.78)], [0.2, 0.17], [0.08, 0.2], [0.0, 0.2]], bc, 12)
-	P.lathe(steel, [[0.03, 0.15, col], [0.03, 0.55], [0.0, 0.55]], bc + Vector3(0, 0, 0), 10)
-	var hook := []
-	for s in 13:
-		var a := s * 0.7
-		var rr := 0.06 + 0.002 * s
-		hook.append(bc + Vector3(0.12 + cos(a) * rr * 0.4, 0.6 - s * 0.037, sin(a) * rr))
-	_tube(steel, hook, 0.012, col, 5)
-	_tube(steel, [bc + Vector3(0.12, 0.6, 0), bc + Vector3(0.12, 0.62, 0)], 0.02, col, 8)
-	var guard := []
-	for s in 9:
-		var a := PI * s / 8.0
-		guard.append(bc + Vector3(cos(a) * 0.32, 0.4, sin(a) * 0.32))
-	_tube(steel, guard, 0.008, col, 6)
-	for s in 3:
-		var a := PI * s / 2.0
-		_tube(steel, [bc + Vector3(cos(a) * 0.32, 0.4, sin(a) * 0.32), bc + Vector3(cos(a) * 0.08, 0.58, sin(a) * 0.08)], 0.005, col, 4)

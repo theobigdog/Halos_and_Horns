@@ -4,11 +4,12 @@
 # ivory wraps on her forearms, a hood, belts, pouches and blades), with the whimsy pushed (Ted: "whimsy is just as
 # important as beauty"). Her head is tall_rogue_head.gd; the Hooded Rogue (tall_rogue_hooded.gd) is this same body
 # with the hood up.
-#   - a chaperon: a short emerald capelet over her shoulders, its hem cut into feather-tipped dags, each dag's quill and
-#     barbs stitched in gold thread, a gold piping round its edge; its hood lying back on her shoulders in soft folds
+#   - a chaperon: a short emerald capelet over her shoulders, parting at her front below the scarf, its hem cut into
+#     feather-tipped dags, each dag's quill and barbs stitched in gold thread, a gold piping round its edges; its hood
+#     lying back on her shoulders in soft folds
 #     (or, hooded, up over her head, her face framed by its gold-braided rim, its tip flopping back);
 #   - a sky-blue scarf wound round her neck over it, knotted at her left with two tails;
-#   - an emerald tunic with a short skirt cut in the same feather dags, a soft brown leather waist cincher tooled all
+#   - an emerald tunic with a gold-edged V neckline and a short skirt cut in the same feather dags, a soft brown leather waist cincher tooled all
 #     over with little feathers and laced up the front in gold, a slung hip belt with a gold halo-ring buckle and two
 #     pouches, a dagger in a sheath across the small of her back;
 #   - ivory linen wraps spiralling round her forearms, fingerless leather gloves;
@@ -76,6 +77,23 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 
 # (the Hooded Rogue's script calls this with hooded = true)
 static func add_as(sk: Skeleton3D, slot: String, role: String, skin_hex: String, hooded: bool) -> void:
+	_figure()
+	_add_as(sk, slot, role, skin_hex, hooded)
+	F.use_cup(F.CUP_C)
+	F.use_open(-1.0)
+
+
+# Her figure (Sara, S5): a D cup; the tunic's V neckline (NECK_V: its point, half width at the top, shape) shows a
+# little cleavage between the capelet's fronts, which part below the scarf (CAPE_OPEN).
+const NECK_V := [1.674, 0.074, 1.15]
+
+
+static func _figure() -> void:
+	F.use_cup(F.CUP_D)
+	F.use_open(NECK_V[0], NECK_V[1], NECK_V[2])
+
+
+static func _add_as(sk: Skeleton3D, slot: String, role: String, skin_hex: String, hooded: bool) -> void:
 	var sway := Sway.ensure_bones(sk)   # (before the first K.put makes the skin)
 	var skin := skin_hex if skin_hex != "" else str(PALETTE["skin"])
 	var one := material(skin, false)
@@ -506,7 +524,22 @@ static func _cape_hem(phi: float) -> float:
 	return e - lerpf(0.22, 0.1, side) * _dag(phi / TAU * DAGS + 0.5)
 
 
-# The capelet's points: rows from the collar to the hem, CAPE_COLS + 1 columns round her (the last on the first), laid
+# It parts at her front below the scarf (Sara, S5: so the tunic's neckline shows): column j of row t (0 the collar, 1 the
+# hem) sits at _cape_phi, from one front edge round her back to the other, the gap widening from CAPE_OPEN.x at the
+# collar (under the scarf) to CAPE_OPEN.y at the hem.
+const CAPE_OPEN := Vector2(0.27, 0.56)
+
+
+static func _cape_open(t: float) -> float:
+	return lerpf(CAPE_OPEN.x, CAPE_OPEN.y, pow(t, 0.8))
+
+
+static func _cape_phi(j: float, t: float) -> float:
+	var o := _cape_open(t)
+	return o + (TAU - 2.0 * o) * j / CAPE_COLS
+
+
+# The capelet's points: rows from the collar to the hem, CAPE_COLS + 1 columns round her (front edge to front edge), laid
 # on the figure: each a ray from CAPE_C, cast in from outside onto her torso and arms, then stood off her along the
 # surface's normal and smoothed (stiff wool bridges her hollows), never nearer her than CLEAR.
 const CAPE_CLEAR := 0.011
@@ -522,12 +555,12 @@ static func _cape_grid() -> Dictionary:
 		hits.append([])
 		nrms.append([])
 	for j in CAPE_COLS + 1:
-		var phi := TAU * j / CAPE_COLS
-		var e1 := _cape_hem(phi)
 		var lastp := Vector3.ZERO
 		var lastn := Vector3.UP
 		for i in CAPE_ROWS + 1:
 			var t := float(i) / CAPE_ROWS
+			var phi := _cape_phi(j, t)
+			var e1 := _cape_hem(phi)
 			var e := lerpf(CAPE_TOP, e1, pow(t, 0.9))
 			var d := Vector3(sin(phi) * cos(e), sin(e), cos(phi) * cos(e))
 			var h := _hit(tm, CAPE_C + d * 0.75, CAPE_C)
@@ -540,18 +573,18 @@ static func _cape_grid() -> Dictionary:
 			# (further off her toward the hem: it flares a little)
 			var off := 0.013 + 0.008 * t + 0.014 * t * t
 			rows[i].append(p + n * off)
-	# smoothed, the ends of each row kept together (the seam behind her is one column)
+	# smoothed (the two front edges, where it parts, each kept to its own side)
 	for it in 4:
 		var sm := []
 		for i in rows.size():
 			var row := []
 			for j in CAPE_COLS + 1:
-				var jl := (j - 1 + CAPE_COLS) % CAPE_COLS
-				var jr := (j + 1) % CAPE_COLS
-				var q: Vector3 = rows[i][j % CAPE_COLS] * 2.0 + rows[i][jl] + rows[i][jr]
+				var jl := maxi(j - 1, 0)
+				var jr := mini(j + 1, CAPE_COLS)
+				var q: Vector3 = rows[i][j] * 2.0 + rows[i][jl] + rows[i][jr]
 				var cnt := 4.0
 				if i > 0 and i < rows.size() - 1:
-					q += (rows[i - 1][j % CAPE_COLS] as Vector3) + (rows[i + 1][j % CAPE_COLS] as Vector3)
+					q += (rows[i - 1][j] as Vector3) + (rows[i + 1][j] as Vector3)
 					cnt += 2.0
 				row.append(q / cnt)
 			sm.append(row)
@@ -597,18 +630,25 @@ static func _cape_mesh() -> ArrayMesh:
 	for i in rows.size():
 		var ur := []
 		for j in CAPE_COLS + 1:
-			ur.append(Vector2(float(j) / CAPE_COLS * DAGS + 0.5, float(i) / CAPE_ROWS))
+			ur.append(Vector2(_cape_phi(j, float(i) / CAPE_ROWS) / TAU * DAGS + 0.5, float(i) / CAPE_ROWS))
 		uvs.append(ur)
 	b.grid(rows, func(p: Vector3) -> Vector3: return p - CAPE_C, false, uvs)
-	# gold piping round the hem and the collar
+	# gold piping round the hem and the collar, and down the two front edges
 	b.paint(Color(PALETTE["gold"], 0.5), P_GOLD)
+	for j: int in [0, CAPE_COLS]:
+		var path := []
+		for i in rows.size():
+			var p: Vector3 = rows[i][j]
+			path.append(p + (p - CAPE_C).normalized() * 0.0015)
+		b.group()
+		b.round_tube(path, Vector3.UP, 4, func(_t: float) -> float: return 0.0034, true)
 	for i: int in [0, rows.size() - 1]:
 		var path := []
 		for j in CAPE_COLS + 1:
 			var p: Vector3 = rows[i][j]
 			path.append(p + (p - CAPE_C).normalized() * 0.0015)
 		b.group()
-		b.round_tube(path, Vector3.UP, 4, func(_t: float) -> float: return 0.0034 if i > 0 else 0.0042, false)
+		b.round_tube(path, Vector3.UP, 4, func(_t: float) -> float: return 0.0034 if i > 0 else 0.0042, true)
 	_cache["cape"] = b.commit()
 	return _cache["cape"]
 
@@ -616,13 +656,15 @@ static func _cape_mesh() -> ArrayMesh:
 # The capelet's surface at angle phi and height y: [point, outward normal] (the column nearest phi, its rows searched).
 static func _cape_at(phi: float, y: float) -> Array:
 	var rows: Array = _cape_grid()["rows"]
-	var f := fposmod(phi / TAU, 1.0) * CAPE_COLS
-	var j0 := int(f) % CAPE_COLS
-	var j1 := j0 + 1
-	var u := f - floorf(f)
 	var col := []
+	var j0 := 0
+	var j1 := 1
 	for i in rows.size():
-		col.append((rows[i][j0] as Vector3).lerp(rows[i][j1], u))
+		var o := _cape_open(float(i) / CAPE_ROWS)
+		var f := clampf((fposmod(phi, TAU) - o) / (TAU - 2.0 * o), 0.0, 0.99999) * CAPE_COLS
+		j0 = int(f)
+		j1 = j0 + 1
+		col.append((rows[i][j0] as Vector3).lerp(rows[i][j1], f - floorf(f)))
 	var best: Vector3 = col[0]
 	var bi := 0
 	for i in col.size() - 1:
@@ -922,7 +964,7 @@ static func _cowl_mesh() -> ArrayMesh:
 # knot with two little loops (a wrap of the band round the middle); two flat tails with a soft crease down them hang
 # over the capelet (they sway on their own bone) and end in fringe. Every piece carries knit UVs in metres (UV.x across
 # the cloth, UV.y along it) for the shader's ribs and stitches; a tail's UV2.x runs 0..1 down it (its pale stripes).
-const KNOT_PHI := 0.5
+const KNOT_PHI := 0.72
 
 
 static func _scarf_w(p: Vector3) -> Dictionary:
@@ -1103,9 +1145,10 @@ static func _scarf_mesh(hooded: bool) -> ArrayMesh:
 		_knit_tube(b, rings, uvs, [], true)
 	# ---- the tails: flat ribbons with a soft crease, from under the knot down over the capelet, fringed at the end
 	for k in 2:
-		var x0 := kc.x + (-0.01 if k == 0 else 0.008)
-		var x1 := kc.x + (-0.03 if k == 0 else 0.05)
-		var y1: float = 1.63 if k == 0 else 1.69
+		# (down over her left breast, beside the tunic's V)
+		var x0 := kc.x + (-0.002 if k == 0 else 0.01)
+		var x1 := kc.x + (0.01 if k == 0 else 0.036)
+		var y1: float = 1.64 if k == 0 else 1.685
 		var pts := []
 		for q in 9:
 			var f := float(q) / 8.0
@@ -1810,7 +1853,7 @@ static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
 	return K.material("tall_rogue" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER, params)
+			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER.replace("$NECKLINE", F.neckline_code()), params)
 
 
 const SHADER := """
@@ -1822,6 +1865,7 @@ uniform vec3 sky_col; uniform vec3 sky_dark_col; uniform vec3 wood_col; uniform 
 varying vec3 rp;
 varying float part;
 varying vec4 vcol;
+$NECKLINE
 
 void vertex() {
 	rp = CUSTOM0.xyz;
@@ -1876,6 +1920,13 @@ void fragment() {
 		rough = 0.85;
 		spec = 0.2;
 		if (part < 1.5 && abs(rp.x) > 0.935) { c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)); rough = 0.55; }
+		// the tunic's V neckline (the figure's own line: skin above it), a gold-stitched edge and a darker facing
+		if (part < 1.5 && rp.z > 0.02 && abs(rp.x) < 0.12) {
+			float nd = neck_d(rp);
+			c = mix(c, green_dark_col * 0.9, (1.0 - smoothstep(0.006, 0.007, nd)) * 0.5);
+			c = mix(c, gold_col * 0.95, max(band(nd - 0.0013, 0.0011), band(nd - 0.0062, 0.0006)));
+			if (nd < 0.0) { c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)); rough = 0.55; spec = 0.4; }
+		}
 		// (the figure's hips under the skirt are her leggings: where a lifted thigh's legging meets them, one colour)
 		if (part < 1.5 && rp.y < 1.13) { c = leggings_col * 0.95; }
 		if (part > 11.5) {

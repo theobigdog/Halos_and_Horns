@@ -1,4 +1,4 @@
-# The tall Rogue's head (Ted, Dec 6 night: the original skins rebuilt on the tall body; her outfit, hood and wings are
+﻿# The tall Rogue's head (Ted, Dec 6 night: the original skins rebuilt on the tall body; her outfit, hood and wings are
 # scripts/tall/tall_rogue.gd). Built from the Lighthouse Keeper's head (lightkeeper_head.gd: the same skull, ears,
 # neck, the soft U chin Ted asked for, and the same way of drawing hair), with her own face and hair: the KayKit Rogue's
 # chestnut hair and her sly, playful look ("whimsy is just as important as beauty").
@@ -23,6 +23,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const JS = preload("res://scripts/tall/jaw_sculpt.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 
 # As sara_head.gd: everything but the neck and the ponytail is BUILT in a design space (head centre DC) and grown GROW
@@ -273,6 +274,21 @@ static func _shell(b, c: Vector3, lat: int, lon: int, surf: Callable, pts_key :=
 # a brow ridge over shallow sockets; a short button nose (a low scooped bridge, a round upturned tip, broad wings);
 # a wide smile with a thin upper lip, a fuller lower one, the mouth just open between them, a dimple at each corner.
 static func _head_r(d: Vector3) -> Vector3:
+	return JS.sculpt(_head_r0(d), JAW)
+
+
+# Her lower jaw (Sara, Dec 7: the chins were too weak, the mouth running straight into the neck): a real angle under
+# each ear (about 126 degrees in profile), a jawline tapering from her full cheeks to a soft round chin a little behind
+# her lower lip, a clean under-chin back to the neck. Design units from DC (see jaw_sculpt.gd).
+const JAW := {
+	"gon": Vector2(-0.012, -0.0713), "con": Vector2(-0.0244, -0.0249),
+	"chin": Vector3(0.0, -0.099, 0.107), "chin_r": Vector3(0.022, 0.018, 0.019),
+	"gw": 0.072, "cw": 0.014, "cheek_w": 0.115, "cheek_h": 0.05, "k": 0.01, "kc": 0.016, "ko": 0.01,
+	"top": -0.015, "back": -0.06,
+}
+
+
+static func _head_r0(d: Vector3) -> Vector3:
 	var p := Vector3(d.x * DR.x, d.y * DR.y * (0.85 if d.y < 0.0 else 0.955), d.z * DR.z)
 	var front := smoothstep(-0.3, 0.7, d.z)
 	var back := smoothstep(0.1, -0.7, d.z)

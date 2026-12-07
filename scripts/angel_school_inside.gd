@@ -287,8 +287,8 @@ static func _clock(k: Dictionary, f: float, gold: Color) -> void:
 	var c := Vector3(xw, f + 2.55, -0.9)
 	var up_b := Basis(Vector3.BACK, Vector3.RIGHT, -Vector3.UP)
 	var gloss := K._st(k, "gloss")
-	K._lathe(gloss, [[0.0, 0.0], [0.2, 0.0, true], [0.205, 0.03], [0.19, 0.055, true], [0.175, 0.04], [0.0, 0.04]], c, 24, Color(0.15, 0.16, 0.2) if f < 1.0 else gold, up_b)
-	K._lathe(K._st(k, "paper"), [[0.174, 0.042], [0.0, 0.042]], c, 24, Color(0.98, 0.98, 0.96), up_b)
+	K._lathe(gloss, [[0.0, 0.0], [0.2, 0.0, true], [0.205, 0.03], [0.19, 0.055, true], [0.175, 0.04], [0.0, 0.04]], c, 16, Color(0.15, 0.16, 0.2) if f < 1.0 else gold, up_b)
+	K._lathe(K._st(k, "paper"), [[0.174, 0.042], [0.0, 0.042]], c, 16, Color(0.98, 0.98, 0.96), up_b)
 	for i in 60:
 		var a := TAU * i / 60.0
 		var big := i % 5 == 0
@@ -317,7 +317,7 @@ static func _desk(k: Dictionary, c: Vector3, fi: int, n: int, look: int, gold: C
 	var steel := K._st(k, "steel")
 	var top_c := Color("#d9b57f") if fi == 0 else Color("#f6f3ec")
 	K._grp(gloss)
-	P.sb(gloss, c + Vector3(0, 0.717, 0), Vector3(1.3, 0.034, 0.56), 0.012, top_c, Basis(), 2)
+	P.sb(gloss, c + Vector3(0, 0.717, 0), Vector3(1.3, 0.034, 0.56), 0.012, top_c, Basis(), 1)
 	if fi == 1:
 		O.bx(K._st(k, "ch_gold"), c + Vector3(-0.64, 0.703, 0.274), c + Vector3(0.64, 0.722, 0.284), gold)
 	for sx: float in [-1.0, 1.0]:
@@ -332,7 +332,7 @@ static func _desk(k: Dictionary, c: Vector3, fi: int, n: int, look: int, gold: C
 	# gum, under the top, out of sight of the teacher
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7311 + n * 31 + fi * 977
-	for i in 2 + rng.randi() % 3:
+	for i in 1 + rng.randi() % 2:
 		var gp := c + Vector3(rng.randf_range(-0.55, 0.55), 0.698, rng.randf_range(-0.05, 0.26))
 		var gc: Color = [Color("#ff7eb6"), Color("#7ee0a8"), Color("#8ec8ff"), Color("#f6f1a0")][rng.randi() % 4]
 		K._blob(K._st(k, "gloss"), gp, Vector3(rng.randf_range(0.012, 0.022), 0.007, rng.randf_range(0.012, 0.02)), gc, {"lat": 2, "lon": 6, "lump": 0.25, "seed": float(i)})
@@ -371,12 +371,10 @@ static func _chair(k: Dictionary, c: Vector3, seat: Color, fi: int, gold: Color)
 	var bc := c + Vector3(0, 0.73, 0.192)
 	K._grp(gloss)
 	P.sb(gloss, bc, Vector3(0.4, 0.2, 0.026), 0.01, seat, Basis(Vector3.RIGHT, -lean), 1)
-	for sx: float in [-1.0, 1.0]:   # (a rivet each side, through the post)
-		K._blob(steel, Vector3(c.x + sx * 0.17, bc.y, bc.z + 0.014), Vector3(0.006, 0.006, 0.004), STEEL.darkened(0.3), {"lat": 2, "lon": 5})
 	if fi == 1:   # (an angel's chair: a little halo over the back on a gilt stalk)
 		var tip := c + Vector3(0, 0.98, 0.225)
 		K._sweep(K._st(k, "ch_gold"), [bc + Vector3(0, 0.1, 0.0), tip], [0.005, 0.005], 4, gold)
-		K._ring(K._st(k, "ch_gilt"), tip + Vector3(0, 0.04, 0), Vector3.RIGHT, Vector3.BACK, 0.075, 0.009, gold, 12, 3)
+		K._ring(K._st(k, "ch_gilt"), tip + Vector3(0, 0.04, 0), Vector3.RIGHT, Vector3.BACK, 0.075, 0.009, gold, 10, 3)
 
 
 # An exercise book lying open: two pages on a card cover, ruled, a pencil beside it.
@@ -443,7 +441,7 @@ static func _teacher(k: Dictionary, gold: Color) -> void:
 	var wood := K._st(k, "paint")
 	var body := Color("#a07a52")
 	K._grp(K._st(k, "gloss"))
-	P.sb(K._st(k, "gloss"), c + Vector3(0, 0.76, 0), Vector3(1.6, 0.04, 0.8), 0.012, Color("#b48a5c"), Basis(), 2)
+	P.sb(K._st(k, "gloss"), c + Vector3(0, 0.76, 0), Vector3(1.6, 0.04, 0.8), 0.012, Color("#b48a5c"), Basis(), 1)
 	for sx: float in [-1.0, 1.0]:
 		var x0 := -0.78 if sx < 0.0 else 0.36
 		var x1 := -0.36 if sx < 0.0 else 0.78
@@ -542,7 +540,7 @@ static func _globe(k: Dictionary, g: Vector3) -> void:
 		rad.append(0.007)
 	K._sweep(K._st(k, "ch_gold"), mer, rad, 5, Color(0.85, 0.66, 0.25))
 	K._sweep(K._st(k, "ch_gold"), [g + Vector3(0, 0.15, 0), mer[mer.size() - 1]], [0.009, 0.009], 5, Color(0.85, 0.66, 0.25))
-	K._blob(K._st(k, "globe"), ctr, Vector3(0.2, 0.2, 0.2), Color.WHITE, {"lat": 8, "lon": 16}, tilt)
+	K._blob(K._st(k, "globe"), ctr, Vector3(0.2, 0.2, 0.2), Color.WHITE, {"lat": 7, "lon": 12}, tilt)
 
 
 static func _plant(k: Dictionary, pp: Vector3) -> void:
@@ -566,8 +564,8 @@ static func _plant(k: Dictionary, pp: Vector3) -> void:
 static func _reading_table(k: Dictionary) -> void:
 	var gloss := K._st(k, "gloss")
 	var c := TABLE + Vector3(0, C.F1, 0)
-	K._lathe(gloss, [[0.0, 0.0], [0.3, 0.0, true], [0.3, 0.03], [0.07, 0.06, true], [0.06, 0.66], [0.12, 0.68, true], [0.0, 0.68]], c, 20, Color("#8a6038"))
-	K._lathe(gloss, [[0.0, 0.68], [0.55, 0.68, true], [0.56, 0.7], [0.55, 0.72, true], [0.0, 0.72]], c, 36, Color("#c49864"))
+	K._lathe(gloss, [[0.0, 0.0], [0.3, 0.0, true], [0.3, 0.03], [0.07, 0.06, true], [0.06, 0.66], [0.12, 0.68, true], [0.0, 0.68]], c, 14, Color("#8a6038"))
+	K._lathe(gloss, [[0.0, 0.68], [0.55, 0.68, true], [0.56, 0.7], [0.55, 0.72, true], [0.0, 0.72]], c, 24, Color("#c49864"))
 	var top := c + Vector3(0, 0.72, 0)
 	var yaw := Basis(Vector3.UP, 0.5)
 	for s: float in [-1.0, 1.0]:
@@ -626,21 +624,16 @@ static func _fluorescent(k: Dictionary, ceil: Vector3) -> void:
 		# the rods and their roses
 		var rx := c.x + sx * L * 0.33
 		K._sweep(paint, [Vector3(rx, y + 0.075, c.z), Vector3(rx, ceil.y - 0.012, c.z)], [0.005, 0.005], 5, STEEL)
-		K._lathe(paint, [[0.0, -0.012], [0.04, -0.012, true], [0.035, 0.0], [0.0, 0.0]], Vector3(rx, ceil.y, c.z), 8, body)
-	# the louvre: side reflectors angled out, blades across
+		K._lathe(paint, [[0.0, -0.012], [0.04, -0.012, true], [0.035, 0.0], [0.0, 0.0]], Vector3(rx, ceil.y, c.z), 6, body)
+	# the louvre: side reflectors and a spine along the middle
 	var lv := K._st(k, "paint")
 	for sz: float in [-1.0, 1.0]:
 		O.bx(lv, c + Vector3(-L * 0.5 + 0.012, -0.065, sz * 0.106 - 0.004), c + Vector3(L * 0.5 - 0.012, 0.0, sz * 0.106 + 0.004), Color(0.93, 0.93, 0.94))
-	for i in 5:
-		var x := lerpf(-L * 0.5 + 0.15, L * 0.5 - 0.15, i / 4.0)
-		O.bx(lv, c + Vector3(x - 0.003, -0.06, -0.102), c + Vector3(x + 0.003, -0.002, 0.102), Color(0.93, 0.93, 0.94))
 	O.bx(lv, c + Vector3(-L * 0.5 + 0.012, -0.06, -0.003), c + Vector3(L * 0.5 - 0.012, -0.002, 0.003), Color(0.93, 0.93, 0.94))
-	# two tubes and their lampholders
+	# two tubes, end cap to end cap
 	for sz: float in [-1.0, 1.0]:
 		var tz := c.z + sz * 0.052
-		K._sweep(K._st(k, "tube"), [Vector3(c.x - L * 0.5 + 0.05, y - 0.018, tz), Vector3(c.x + L * 0.5 - 0.05, y - 0.018, tz)], [0.013, 0.013], 8, Color.WHITE)
-		for sx: float in [-1.0, 1.0]:
-			O.bx(K._st(k, "gloss"), Vector3(c.x + sx * (L * 0.5 - 0.035) - 0.016, y - 0.04, tz - 0.022), Vector3(c.x + sx * (L * 0.5 - 0.035) + 0.016, y + 0.004, tz + 0.022), Color(0.92, 0.92, 0.9))
+		K._sweep(K._st(k, "tube"), [Vector3(c.x - L * 0.5 + 0.02, y - 0.018, tz), Vector3(c.x + L * 0.5 - 0.02, y - 0.018, tz)], [0.013, 0.013], 6, Color.WHITE)
 
 
 # ---------------------------------------------------------------- upstairs
@@ -665,8 +658,8 @@ static func _sky(k: Dictionary) -> void:
 # A halo lamp hung from the ceiling at `ceil` on three fine wires: a gilt ring with a glowing ring inside it.
 static func _halo_lamp(k: Dictionary, ceil: Vector3, r: float, gold: Color, drop := 0.55) -> void:
 	var c := ceil - Vector3(0, drop, 0)
-	K._ring(K._st(k, "ch_gilt"), c, Vector3.RIGHT, Vector3.BACK, r, 0.03, gold, 24, 4)
-	K._ring(K._st(k, "halo_glow"), c + Vector3(0, -0.012, 0), Vector3.RIGHT, Vector3.BACK, r - 0.045, 0.02, Color.WHITE, 24, 3)
+	K._ring(K._st(k, "ch_gilt"), c, Vector3.RIGHT, Vector3.BACK, r, 0.03, gold, 20, 4)
+	K._ring(K._st(k, "halo_glow"), c + Vector3(0, -0.012, 0), Vector3.RIGHT, Vector3.BACK, r - 0.045, 0.02, Color.WHITE, 20, 3)
 	K._lathe(K._st(k, "ch_gilt"), [[0.0, -0.03], [0.07, -0.03, true], [0.06, 0.0], [0.0, 0.0]], ceil, 12, gold)
 	for i in 3:
 		var a := TAU * i / 3.0 + 0.3
@@ -812,10 +805,10 @@ static func _poufs(k: Dictionary) -> void:
 	rng.seed = 909
 	for p: Vector3 in POUFS:
 		var c := p + Vector3(0, C.F2, 0)
-		K._blob(st, c + Vector3(0, 0.2, 0), Vector3(0.34, 0.2, 0.3), Color.WHITE, {"lat": 7, "lon": 14, "lump": 0.06, "seed": rng.randf() * 9.0})
+		K._blob(st, c + Vector3(0, 0.2, 0), Vector3(0.34, 0.2, 0.3), Color.WHITE, {"lat": 6, "lon": 12, "lump": 0.06, "seed": rng.randf() * 9.0})
 		for i in 3:
 			var a := TAU * i / 3.0 + rng.randf() * 0.6
-			K._blob(st, c + Vector3(cos(a) * 0.2, 0.3 + rng.randf() * 0.06, sin(a) * 0.17), Vector3(0.17, 0.14, 0.15), Color.WHITE, {"lat": 4, "lon": 9, "lump": 0.05, "seed": rng.randf() * 9.0})
+			K._blob(st, c + Vector3(cos(a) * 0.2, 0.3 + rng.randf() * 0.06, sin(a) * 0.17), Vector3(0.17, 0.14, 0.15), Color.WHITE, {"lat": 4, "lon": 8, "lump": 0.05, "seed": rng.randf() * 9.0})
 
 
 # Upstairs mischief: paper aeroplanes with little feathered wings (on desks, on the board's frame, stuck in the
@@ -880,7 +873,7 @@ static func _balustrades(k: Dictionary, gold: Color) -> void:
 	var rise := (C.F2 - C.F1) / (C.ST_N + 1)
 	var x: float = float(C.ST_X[1]) - 0.07
 	# a turned baluster 0.74 high: a square-ish foot, a swelling vase, a neck, a flat top under the rail
-	var prof := [[0.0, 0.0], [0.036, 0.0, true], [0.036, 0.06], [0.026, 0.08, true], [0.05, 0.3], [0.022, 0.6], [0.034, 0.66, true], [0.034, 0.74], [0.0, 0.74]]
+	var prof := [[0.036, 0.0, true], [0.036, 0.06], [0.026, 0.08, true], [0.05, 0.3], [0.022, 0.6], [0.034, 0.66, true], [0.034, 0.74]]   # (no end discs: on the tread, under the rail)
 	var rail_h := 0.9
 	var rail_at := func(z: float) -> float:   # (the stair's handrail: rail_h over the line of the nosings)
 		return C.F1 + rail_h + (C.ST_Z - z) / C.ST_RUN * rise

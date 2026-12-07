@@ -362,21 +362,23 @@ vec3 asphalt_col(vec2 pw) {
 }
 float asphalt_h(vec2 pw) { return ai_tile > 0.0 ? texture(ai_h, pw / ai_tile).r : n2(pw * 40.0); }
 
-// a cast-iron manhole cover (r 0.31): a frame ring, a raised waffle of squares, two lifting holes
+// a cast-iron manhole cover as big as a metal bouncy pad (Sara, Dec 7: r 0.9 inside a frame to 1.05): a frame ring,
+// a raised waffle of squares, rings, two lifting holes
 void manhole(vec2 d, inout vec3 c, inout float h, inout float rough) {
 	float r = length(d);
-	if (r > 0.36) { return; }
-	vec3 iron = lin(vec3(0.24, 0.23, 0.22)) * (0.85 + 0.3 * n2(d * 30.0));
-	float frame = smoothstep(0.30, 0.305, r) * (1.0 - smoothstep(0.35, 0.355, r));
-	float gap = smoothstep(0.29, 0.293, r) * (1.0 - smoothstep(0.3, 0.303, r));
-	vec2 g = abs(fract(d / 0.045) - 0.5);
-	float waffle = step(max(g.x, g.y), 0.32) * step(r, 0.27) * step(0.075, r);
-	float ring = (1.0 - smoothstep(0.004, 0.008, abs(r - 0.07))) + (1.0 - smoothstep(0.004, 0.008, abs(r - 0.275)));
-	float holes = 1.0 - smoothstep(0.012, 0.016, min(length(d - vec2(0.2, 0.0)), length(d + vec2(0.2, 0.0))));
-	float shine = 0.5 + 0.5 * fbm(d * 9.0);   // (polished where the tyres run)
+	if (r > 1.08) { return; }
+	vec3 iron = lin(vec3(0.24, 0.23, 0.22)) * (0.85 + 0.3 * n2(d * 12.0));
+	float frame = smoothstep(0.9, 0.906, r) * (1.0 - smoothstep(1.044, 1.05, r));
+	float gap = smoothstep(0.886, 0.89, r) * (1.0 - smoothstep(0.9, 0.904, r));
+	vec2 g = abs(fract(d / 0.07) - 0.5);
+	float waffle = step(max(g.x, g.y), 0.32) * step(r, 0.82) * step(0.23, r);
+	float ring = (1.0 - smoothstep(0.006, 0.011, abs(r - 0.21))) + (1.0 - smoothstep(0.006, 0.011, abs(r - 0.835)))
+			+ (1.0 - smoothstep(0.005, 0.009, abs(r - 0.52)));
+	float holes = 1.0 - smoothstep(0.022, 0.027, min(length(d - vec2(0.66, 0.0)), length(d + vec2(0.66, 0.0))));
+	float shine = 0.5 + 0.5 * fbm(d * 3.5);   // (polished where the tyres run)
 	vec3 cc = iron * (1.0 + 0.35 * waffle * shine + 0.25 * ring);
 	cc = mix(cc, vec3(0.01), max(gap, holes));
-	float inside = 1.0 - smoothstep(0.35, 0.355, r);
+	float inside = 1.0 - smoothstep(1.044, 1.05, r);
 	c = mix(c, cc, inside);
 	h = mix(h, 0.002 + 0.0015 * (waffle + ring) - 0.004 * max(gap, holes) + 0.001 * frame, inside);
 	rough = mix(rough, 0.55, inside);

@@ -17,6 +17,7 @@ const K = preload("res://scripts/demon_den.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const ChapelDress = preload("res://scripts/chapel_dress.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 const W := 12.0
 const D := 10.0
@@ -41,14 +42,22 @@ const ST_Z := 2.15       # the first step's front edge
 const ST_N := 15         # steps (the 16th rise is onto the landing)
 const ST_RUN := 0.28
 const ST_TOP := -2.05    # ST_Z - ST_N * ST_RUN: the landing's edge
-# openings: [middle, width, bottom, top, kind, open?]
-const DOOR_HALL := [-4.0, 1.6, F1, 2.9]
+# openings: [middle, width, bottom, top]. Every door is DoorKit's (Ted, Dec 7, note 2): the main door a tall pair under
+# the portico, the hall, side and back doors single leaves, all opening outward in white marble surrounds; the
+# classroom doors through the hall wall glazed, under a glazed transom light, opening into the hall.
+const DOOR_HALL := [-4.0, 1.1, F1, 2.9]
 const DOOR_MAIN := [0.0, 2.0, F1, 3.0]
-const DOOR_SIDE := [-3.4, 1.6, F1, 2.9]   # the right wall (u = z)
-const DOOR_BACK := [-3.5, 1.6, F1, 2.9]
+const DOOR_SIDE := [-3.4, 1.1, F1, 2.9]   # the right wall (u = z)
+const DOOR_BACK := [-3.5, 1.1, F1, 2.9]
 const PDOORS := [1.6, -3.4]               # the doorways through the hall wall (z), both floors
-const PDOOR_W := 1.6
+const PDOOR_W := 1.1
 const PDOOR_T := 2.75                     # their tops above each floor
+# the marble surround round an outer door (door space, from the kit's frame): its width, how far it stands out, and
+# the plinth blocks at its feet (their tops 0.72 above the ground everywhere: the foundation course runs into them)
+const SURR := 0.2
+const SURR_OUT := 0.06
+const PB_OUT := 0.13
+const PB_TOP := 0.72
 const WIN_W := 1.5
 const WIN1 := [1.15, 3.0]                 # ground floor windows' bottom and top
 const WIN2 := [4.55, 6.4]
@@ -87,22 +96,37 @@ static func marble(look: int) -> Color:
 	return Color(MARBLE[clampi(look, 0, 3)])
 
 
-# The openings of one wall on one floor, as HollowBuildings' _op dictionaries.
-static func _ops(HB, side: String, floor_n: int) -> Array:
+# The windows of one wall on one floor, as HollowBuildings' _op dictionaries.
+static func _win_ops(HB, side: String, floor_n: int) -> Array:
 	var out := []
 	for w: Array in WINDOWS:
 		if w[0] == side and int(w[2]) == floor_n:
 			var y: Array = WIN1 if floor_n == 1 else WIN2
 			out.append(HB._op(w[1], WIN_W, y[0], y[1], "win"))
+	return out
+
+
+# Every opening of one wall on one floor: the doors are "hole"s (the wall draws no trim round them: DoorKit's frame
+# lines each one, and the marble surround outside is _surround's).
+static func _ops(HB, side: String, floor_n: int) -> Array:
+	var out := _win_ops(HB, side, floor_n)
 	if floor_n == 1:
-		match side:
-			"front":
-				out.append(HB._op(DOOR_HALL[0], DOOR_HALL[1], DOOR_HALL[2], DOOR_HALL[3], "door"))
-				out.append(HB._op(DOOR_MAIN[0], DOOR_MAIN[1], DOOR_MAIN[2], DOOR_MAIN[3], "door"))
-			"right":
-				out.append(HB._op(DOOR_SIDE[0], DOOR_SIDE[1], DOOR_SIDE[2], DOOR_SIDE[3], "door"))
-			"back":
-				out.append(HB._op(DOOR_BACK[0], DOOR_BACK[1], DOOR_BACK[2], DOOR_BACK[3], "door"))
+		for d: Dictionary in doors(0):
+			if d["side"] == side:
+				out.append(HB._op(d["u"], d["w"], F1, F1 + float(d["h"]), "hole"))
+	return out
+
+
+# The openings of a band on a wall's inside face (a lining, the wainscot): the windows `by` wider (each band cut back
+# further than the one before, no edges in one plane), every door cut where DoorKit says, 2 mm into its casing (Ted,
+# Dec 7, note 5A: no gap at the frame); the nth band on a wall stops 3.5 mm short of the one before, still inside it.
+static func _band_ops(HB, side: String, floor_n: int, by: float, nth: int, face := -1) -> Array:
+	var out := _wider(_win_ops(HB, side, floor_n), by)
+	for d: Dictionary in doors(0):
+		if d["side"] == side and int(d["fl"]) == floor_n:
+			var c: Array = DK.cut(d, face)
+			var y0: float = (d["at"] as Vector3).y
+			out.append(HB._op(d["u"], (float(c[0]) - 0.0035 * nth) * 2.0, y0 - 1.0, y0 + float(c[1]) - 0.0035 * nth, "hole"))
 	return out
 
 
@@ -112,9 +136,59 @@ static func _wider(ops: Array, by: float) -> Array:
 		var o2 := o.duplicate()
 		o2["w"] = o2["w"] + by * 2.0
 		o2["t"] = o2["t"] + by
-		if o2["k"] != "door":
+		if o2["k"] == "win":
 			o2["b"] = o2["b"] - by
 		return o2)
+
+
+# ---------------------------------------------------------------- the doors (DoorKit: the same in build() and dress())
+
+static var _doors := {}
+
+
+# Every door: DoorKit dicts carrying "side" (front, right, back, or "hall" for the hall wall), "u" (along that wall)
+# and "fl" (the floor). Outer doors open outward and stop against their marble surrounds; the classroom doors open
+# into the hall and fold right back against the hall wall over their casings.
+static func doors(look: int) -> Array:
+	look = clampi(look, 0, 3)
+	if _doors.has(look):
+		return _doors[look]
+	var res := []
+	var white := Color(0.965, 0.96, 0.945)
+	var pale := Color(WAINSCOT[look]).lerp(Color.WHITE, 0.25)
+	var mats := {"brass": "ch_gold"}
+	# the outer doors: [side, opening, leaves, hinge jamb, panels]
+	for e: Array in [["front", DOOR_MAIN, 2, -1.0, 6], ["front", DOOR_HALL, 1, 1.0, 4], ["right", DOOR_SIDE, 1, -1.0, 4], ["back", DOOR_BACK, 1, -1.0, 4]]:
+		var op: Array = e[1]
+		var u: float = op[0]
+		var at := _wall_at(e[0])
+		var sp := {}
+		match e[0]:
+			"front": sp = {"at": Vector3(u, F1, at[1]), "along": Vector3.RIGHT, "out": Vector3.BACK}
+			"right": sp = {"at": Vector3(at[1], F1, u), "along": Vector3.BACK, "out": Vector3.RIGHT}
+			_: sp = {"at": Vector3(u, F1, at[1]), "along": Vector3.RIGHT, "out": Vector3.FORWARD}
+		var w: float = op[1]
+		var jt := 0.05
+		var xi := w * 0.5 - jt + DK.REVEAL
+		var zo := T * 0.5
+		var avoid := []
+		for sx: float in [-1.0, 1.0]:   # (the surround and its plinth blocks: the leaf stops against them)
+			avoid.append([sx * (xi - 0.012), sx * (xi + SURR + 0.03), zo - 0.01, zo + PB_OUT + 0.01])
+		sp.merge({"side": e[0], "u": u, "fl": 1, "w": w, "h": float(op[3]) - F1, "z_in": -T * 0.5 - 0.01, "z_out": zo, "jamb": jt,
+			"style": "panel", "panels": e[4], "leaves": e[2], "hinge": e[3], "swing": 1.0, "open": -1.0, "exterior": true,
+			"transom": 2.2 if e[2] == 2 else 2.1, "hardware": "lever", "casing_in": [0.09, 0.04], "casing_out": [], "avoid": avoid,
+			"col": white, "frame_col": white, "mats": mats}, true)
+		res.append(DK.make(sp))
+	# the classroom doors, both floors
+	for fl in [1, 2]:
+		var y0 := F1 if fl == 1 else F2
+		for z: float in PDOORS:
+			res.append(DK.make({"at": Vector3(PX, y0, z), "along": Vector3.BACK, "out": Vector3.RIGHT, "side": "hall", "u": z, "fl": fl,
+				"w": PDOOR_W, "h": PDOOR_T, "wall": PT, "style": "glazed", "hardware": "lever", "transom": 2.1, "swing": -1.0,
+				"hinge": -1.0 if z > 0.0 else 1.0, "open": -1.0, "casing_in": [0.1, 0.05], "casing_out": [0.1, 0.05], "clear": [0.055, 0.02],
+				"col": pale, "frame_col": white, "mats": mats}))
+	_doors[look] = res
+	return res
 
 
 # A wall's place: [axis, c (its middle line), a0, a1, sign of its outside].
@@ -142,17 +216,31 @@ static func build(b, look: int, HB) -> void:
 			var y1 := F2 if fl == 1 else WT
 			b.wall(HB.DRESSED, at[0], at[1], at[2], at[3], y0, y1, T, ops, stone)
 			b.frames(at[0], at[1], at[4], T, ops, stone.lightened(0.25), null, HB.CARVED)
-	# glass in the shut windows, the transom lights over the open ones (what you bump into)
+	# glass in the shut windows, the transom lights (and their bar) over the open ones; the open ones' frames, the
+	# sill rail you stand on to climb out, and the casements standing open (what you bump into: what dress() draws)
 	for w: Array in WINDOWS:
 		var at := _wall_at(w[0])
 		var y: Array = WIN1 if int(w[2]) == 1 else WIN2
-		var y0: float = float(y[1]) - TRANSOM if w[3] else float(y[0])
+		var y0: float = float(y[1]) - TRANSOM - 0.03 if w[3] else float(y[0])
 		var c := float(at[1])
 		var u := float(w[1])
-		if at[0] == 0:
-			b.solid(Vector3(u - WIN_W * 0.5, y0, c - 0.04), Vector3(u + WIN_W * 0.5, y[1], c + 0.04))
-		else:
-			b.solid(Vector3(c - 0.04, y0, u - WIN_W * 0.5), Vector3(c + 0.04, y[1], u + WIN_W * 0.5))
+		var box := func(a: Vector3, e: Vector3) -> void:   # (frame space: x along the wall, z through it)
+			if at[0] == 0:
+				b.solid(Vector3(u + a.x, a.y, c + a.z), Vector3(u + e.x, e.y, c + e.z))
+			else:
+				b.solid(Vector3(c + a.z, a.y, u + a.x), Vector3(c + e.z, e.y, u + e.x))
+		box.call(Vector3(-WIN_W * 0.5, y0, -0.04), Vector3(WIN_W * 0.5, y[1], 0.04))
+		if w[3]:
+			var fw := WIN_W * 0.5 - 0.012
+			for sx: float in [-1.0, 1.0]:
+				box.call(Vector3(sx * fw, y[0], -0.06), Vector3(sx * (fw - 0.065), y[1], 0.06))
+			box.call(Vector3(-fw, y[0], -0.08), Vector3(fw, float(y[0]) + 0.062, 0.08))
+			for lf: Array in OUT.casements(w):
+				var o: Vector3 = lf[0]
+				var lb: Basis = lf[1]
+				var a: Vector3 = lf[2]
+				var e: Vector3 = lf[3]
+				b.cbox(o + lb * ((a + e) * 0.5), (e - a).abs(), lb)
 	# a string course between the storeys and a cornice under the eaves, round the sides and back
 	for side: String in ["back", "right", "left"]:
 		_band(b, HB, side, F2 - 0.16, F2 + 0.06, 0.07, stone.lightened(0.3))
@@ -232,15 +320,14 @@ static func build(b, look: int, HB) -> void:
 	b.cbox((foot + head) * 0.5 + Vector3(0, 0.5, 0), Vector3(0.1, 1.0, sl.length()), Basis(Vector3.RIGHT, atan2(sl.y, -sl.z)))
 	b.cbox(Vector3(ST_X[1] + 0.06, F2 + 0.5, (ST_TOP + 0.3 + zi) * 0.5), Vector3(0.12, 1.0, zi - ST_TOP - 0.3))
 	b.cbox(Vector3(ST_X[1] - 0.07, F1 + 0.55, ST_Z + 0.12), Vector3(0.2, 1.1, 0.2))   # (the newel post)
-	# ---- the hall wall, both floors: plaster, two doorways each, their cases in marble
+	# ---- the hall wall, both floors: plaster, two doorways each (DoorKit lines them and hangs their doors)
 	for fl in [1, 2]:
 		var y0 := F1 if fl == 1 else F2
 		var y1 := SLAB if fl == 1 else CEIL
 		var pops := []
 		for z: float in PDOORS:
-			pops.append(HB._op(z, PDOOR_W, y0, y0 + PDOOR_T, "door"))
+			pops.append(HB._op(z, PDOOR_W, y0, y0 + PDOOR_T, "hole"))
 		b.wall(HB.PLASTER, 1, PX, -hd + T, zi, y0, y1, PT, pops, PLASTER if fl == 1 else Color(SKYWALL[look]))
-		b.frames(1, PX, 1.0, PT, pops, Color(0.97, 0.965, 0.95), null, HB.TRIM)   # (painted door cases: clean and bright)
 	# ---- inside the outer walls: plaster over a painted wainscot, a floor at a time
 	var ws := Color(WAINSCOT[look])
 	var sky := Color(SKYWALL[look])
@@ -248,16 +335,14 @@ static func build(b, look: int, HB) -> void:
 		for fl in [1, 2]:
 			var y0 := F1 if fl == 1 else F2
 			var y1 := SLAB - 0.04 if fl == 1 else CEIL
-			var ops := _ops(HB, side, fl)
-			_lining(b, HB, side, y0 + 0.01, y1 - 0.01, 0.012, 0.006, _wider(ops, 0.06), HB.PLASTER, PLASTER if fl == 1 else sky)
-			_lining(b, HB, side, y0 - 0.02, y0 + 0.9, 0.036, 0.002, _wider(ops, 0.09), HB.TRIM, ws if fl == 1 else Color.WHITE.lerp(gold, 0.15))
-	for fl in [1, 2]:   # the wainscot on both faces of the hall wall
+			_lining(b, HB, side, y0 + 0.01, y1 - 0.01, 0.012, 0.006, _band_ops(HB, side, fl, 0.06, 0), HB.PLASTER, PLASTER if fl == 1 else sky)
+			_lining(b, HB, side, y0 - 0.02, y0 + 0.9, 0.036, 0.002, _band_ops(HB, side, fl, 0.09, 1), HB.TRIM, ws if fl == 1 else Color.WHITE.lerp(gold, 0.15))
+	for fl in [1, 2]:   # the wainscot on both faces of the hall wall, into the classroom doors' casings
 		var y0 := F1 if fl == 1 else F2
-		var pops := []
-		for z: float in PDOORS:
-			pops.append(HB._op(z, PDOOR_W + 0.2, y0 - 1.0, y0 + PDOOR_T + 0.1, "door"))
 		for sx: float in [-1.0, 1.0]:
-			b.wall(HB.TRIM, 1, PX + sx * (PT * 0.5 + 0.018), -hd + T + 0.05, zi - 0.05, y0 - 0.02, y0 + 0.9, 0.036, pops, ws if fl == 1 else Color.WHITE.lerp(gold, 0.15), false)
+			b.wall(HB.TRIM, 1, PX + sx * (PT * 0.5 + 0.018), -hd + T + 0.05, zi - 0.05, y0 - 0.02, y0 + 0.9, 0.036, _band_ops(HB, "hall", fl, 0.0, 0, int(sx)), ws if fl == 1 else Color.WHITE.lerp(gold, 0.15), false)
+	for d: Dictionary in doors(look):
+		DK.collide(b, d)
 	# the stairwell between the floors' linings: plaster on the left and front walls, a marble fascia on the floor's edge
 	# (each stands a few mm in front of the linings it overlaps)
 	b.ab(HB.PLASTER, Vector3(-hw + T + 0.016, SLAB - 0.05, ST_TOP), Vector3(-hw + T + 0.022, F2 + 0.02, zi - 0.03), PLASTER, false)
@@ -266,6 +351,21 @@ static func build(b, look: int, HB) -> void:
 	# ---- the furniture you bump into (each piece's fine work is dress()'s)
 	INS.build(b, look, HB)
 	OUT.build(b, look, HB)
+
+
+# Every window drawn open (Ted, Dec 7, note 3: a demon, and an angel too, can climb out of each): [the middle of the
+# clear opening on its sill rail, out] in building space. The casements stand open square to the wall, 1.25 m apart,
+# with 1.34 m from the rail to the transom bar: room for a crouched angel.
+static func open_windows(_look: int) -> Array:
+	var res := []
+	for w: Array in WINDOWS:
+		if not w[3]:
+			continue
+		var at := _wall_at(w[0])
+		var y: float = (WIN1 if int(w[2]) == 1 else WIN2)[0] + 0.062
+		var out := (Vector3.BACK if at[0] == 0 else Vector3.RIGHT) * float(at[4])
+		res.append([Vector3(w[1], y, at[1]) if at[0] == 0 else Vector3(at[1], y, w[1]), out])
+	return res
 
 
 # A band round the outside of one wall (side, back): from y0 to y1, standing `out` proud.
@@ -310,6 +410,8 @@ static func dress(root: Node3D, look: int) -> void:
 		var k := {}
 		OUT.dress(k, look)
 		INS.dress(k, look)
+		for d: Dictionary in doors(look):   # (after the rest: their buckets are made by K._st, with the UVs it writes)
+			DK.draw(k, d)
 		var mesh := ArrayMesh.new()
 		var names: Array = k.keys()
 		names.sort()

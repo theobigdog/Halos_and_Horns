@@ -4,14 +4,16 @@
 # fieldstone chimney stack, board shutters folded back, a window box, a stable door standing open, a lantern.
 # Inside: wide pine boards, beadboard to the dado, lime plaster above, the roof open to its rafters, purlins and two
 # tie beams, an inglenook with a cast-iron stove, a built-in dresser (empty shelves: maps stock them), a window seat.
-# Every window is glazed; the back and left casements stand wide open (an angel can climb out), the right one is
-# ajar, the front one (over the window box) shut.
+# Every window is glazed; the back and left casements stand wide open, the right one open square (a standing demon runs
+# out of each: Ted, Dec 7, note 3), the front one (over the window box) shut. The front door is DoorKit's (door()).
+# Loose straws stick out of the thatch here and there (_wisps: Ted, Dec 7, note 4).
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
 const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 const W := 7.0
 const D := 6.0
@@ -64,11 +66,12 @@ static func build(b, look: int, HB) -> void:
 	var wood := WOOD_DARK
 	var stone := Color("#9d968a")
 	var op := ops(HB)
-	b.shell(K.RENDER, W, D, 0.0, H, op, wall, wood, null, true, T, true, HB.TIMBER)
-	b.shell(K.FIELD, W + 0.08, D + 0.08, 0.0, 0.55, op, stone, wood, null, false, 0.25, false)
+	var dd := door(look)
+	b.shell(K.RENDER, W, D, 0.0, H, K.holes(op), wall, wood, null, true, T, true, HB.TIMBER)
+	b.shell(K.FIELD, W + 0.08, D + 0.08, 0.0, 0.55, K.bands(op, 0.0, [dd], 1, DK), stone, wood, null, false, 0.25, false)
 	for w: Array in WINDOWS:
-		if w[5] != 1:
-			K.shut_window(b, W, D, w)
+		K.window_collide(b, W, D, w)
+	DK.collide(b, dd)
 	# timber corner posts
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
@@ -79,21 +82,70 @@ static func build(b, look: int, HB) -> void:
 	HB._step(b, DOOR[0], hd, 2.0, stone)
 	# the window box under the front window (flora.window_box plants it: make() in hollow_buildings.gd)
 	b.ab(HB.BOARDS, Vector3(1.6 - 0.75, 0.72, hd + 0.06), Vector3(1.6 + 0.75, 0.88, hd + 0.32), Color(SHUT[look]).darkened(0.1), false)
-	# the stable door's two halves, folded back inside against the front wall (dress() draws them)
-	for half: Array in [[FLOOR + 0.02, 1.33], [1.35, DOOR[2] - 0.03]]:
-		for sg: float in [-1.0, 1.0]:
-			var a := _leaf_line(sg)
-			var c: Vector3 = (a[0] + a[1]) * 0.5
-			b.cbox(Vector3(c.x, (half[0] + half[1]) * 0.5, c.z), Vector3((a[0] as Vector3).distance_to(a[1]), half[1] - half[0], 0.05), Basis(Vector3.UP, -atan2((a[1] as Vector3).z - (a[0] as Vector3).z, (a[1] as Vector3).x - (a[0] as Vector3).x)))
 
 
-# Where a door leaf stands, folded back: [hinge, free end] on the floor plan (sg -1 the left leaf, 1 the right).
-static func _leaf_line(sg: float) -> Array:
-	var hd := D * 0.5
-	var hx: float = DOOR[0] + sg * (DOOR[1] * 0.5 - 0.04)
-	var a := Vector3(hx, 0.0, hd - T - 0.13)
-	var lw: float = DOOR[1] * 0.5 - 0.05
-	return [a, a + Vector3(sg * lw * cos(deg_to_rad(4.0)), 0.0, -lw * sin(deg_to_rad(4.0)))]
+# The front door (DoorKit, the same in build() and dress()): a stable door of two ledged-and-braced leaves, each cut
+# in two, hung on strap hinges and pintles in a heavy oak frame standing proud of the render and the linings, opening
+# in and propped right back against the front wall.
+static func door(look: int) -> Dictionary:
+	var sp := DK.on_wall("front", W, D, DOOR[0], FLOOR, T)
+	sp.merge({"side": "front", "u": DOOR[0], "w": DOOR[1], "h": float(DOOR[2]) - FLOOR, "z_in": -T * 0.5 - 0.026,
+		"style": "plank", "leaves": 2, "split": 1.25, "open": -1.0, "exterior": true, "frame": "heavy", "proud": 0.05,
+		"clear": [0.05, 0.045], "col": Color(SHUT[look]).darkened(0.1), "frame_col": WOOD_DARK}, true)
+	return DK.make(sp)
+
+
+# Ted's errant straws (Dec 7, note 4): thin stems sticking out of the thatch here and there, in little tufts, mostly
+# along the eaves where thatch frays; a fixed seed, so every cottage frays the same.
+static func _wisps(k: Dictionary, look: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 40417
+	var r := roof()
+	var R: float = r["ridge"]
+	var E: float = r["eave"]
+	var ze: float = r["ze"]
+	var X: float = r["x"]
+	var yc: float = r["yc"]
+	var zc: float = r["zc"]
+	var xr: float = r["xr"]
+	var st := K.s(k, "paint")
+	var base := Color(STRAW[look])
+	var sl := sqrt(1.0 + PITCH * PITCH)
+	var hl := sqrt(1.0 + HIP * HIP)
+	var tuft := func(root: Vector3, n: Vector3, down: Vector3, side: Vector3, reach: float) -> void:
+		for j in rng.randi_range(2, 4):
+			var at := root + side * rng.randf_range(-0.035, 0.035) + down * rng.randf_range(-0.03, 0.03) - n * 0.03
+			var dir := (down * rng.randf_range(0.5, 1.0) + n * rng.randf_range(0.2, 0.75) + side * rng.randf_range(-0.35, 0.35)).normalized()
+			var ln := rng.randf_range(0.5, 1.0) * reach + 0.03
+			var col := base.lightened(rng.randf_range(0.0, 0.22)) if rng.randf() < 0.7 else base.darkened(rng.randf_range(0.05, 0.2))
+			P.tube(st, [at, at + dir * ln], rng.randf_range(0.0018, 0.0028), col, 3)
+	for sz: float in [-1.0, 1.0]:
+		var n := Vector3(0, 1, sz * PITCH) / sl
+		var down := Vector3(0, -PITCH, sz) / sl
+		# on the slope
+		for i in 26:
+			var az := rng.randf_range(0.4, ze - 0.15)
+			var y := R - az * PITCH
+			var xm := X if y <= yc else lerpf(X, xr, (y - yc) / (R - yc))
+			tuft.call(Vector3(rng.randf_range(-xm + 0.12, xm - 0.12), y, sz * az), n, down, Vector3.RIGHT, 0.1)
+		# frayed along the eave's edge, hanging down out of the cut
+		for i in 34:
+			var x := lerpf(-X + 0.1, X - 0.1, (i + rng.randf_range(0.1, 0.9)) / 34.0)
+			if rng.randf() < 0.3:
+				continue
+			tuft.call(Vector3(x, E - 0.12, sz * (ze - 0.05)), Vector3(0, -0.4, sz).normalized(), Vector3(0, -1, sz * 0.5).normalized(), Vector3.RIGHT, 0.12)
+	for sx: float in [-1.0, 1.0]:
+		var n := Vector3(sx * HIP, 1, 0) / hl
+		var down := Vector3(sx, -HIP, 0) / hl
+		for i in 7:
+			var y := rng.randf_range(yc + 0.08, R - 0.25)
+			var zm := zc * (R - y) / (R - yc) - 0.1
+			tuft.call(Vector3(sx * (X - (y - yc) / HIP), y, rng.randf_range(-zm, zm)), n, down, Vector3.BACK, 0.09)
+		# and along the verges under the half-hips
+		for i in 8:
+			var z := lerpf(-ze + 0.15, ze - 0.15, (i + rng.randf_range(0.1, 0.9)) / 8.0)
+			var y := maxf(E, R - absf(z) * PITCH) - 0.16
+			tuft.call(Vector3(sx * (X - 0.04), y, z), Vector3(sx, -0.3, 0).normalized(), Vector3(sx * 0.5, -1, 0).normalized(), Vector3.BACK, 0.1)
 
 
 # The thatch: two main slopes (hexagons, cut back at the ends for the half-hips), two half-hips, the straw ridge;
@@ -184,11 +236,13 @@ static func _inside(b, look: int, HB, op: Dictionary) -> void:
 	var hd := D * 0.5
 	var trim := CREAM
 	var wall := Color(WALL[look])
-	# linings: lime plaster, beadboard to the dado, a dado rail, a skirting
-	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.01, MS._wider(op, 0.06), Color("#f2ead8"), trim, null, false, 0.012, false)
-	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 1.0, MS._wider(op, 0.1), wall.lightened(0.3), trim, null, false, 0.036, false)
-	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.0, 1.06, MS._wider(op, 0.12), Color(SHUT[look]).darkened(0.2), trim, null, false, 0.05, false)
-	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.13, MS._wider(op, 0.14), WOOD_DARK, trim, null, false, 0.065, false)
+	# linings: lime plaster, beadboard to the dado, a dado rail, a skirting; each runs 2 mm into the door's frame posts
+	# (which stand 5 cm proud of the plaster, prouder than any of them: Ted, Dec 7, note 5A)
+	var dk := [door(look)]
+	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.01, K.bands(op, 0.06, dk, -1, DK, 1), Color("#f2ead8"), trim, null, false, 0.012, false)
+	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 1.0, K.bands(op, 0.1, dk, -1, DK, 2), wall.lightened(0.3), trim, null, false, 0.036, false)
+	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.0, 1.06, K.bands(op, 0.12, dk, -1, DK, 3), Color(SHUT[look]).darkened(0.2), trim, null, false, 0.05, false)
+	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.13, K.bands(op, 0.14, dk, -1, DK, 4), WOOD_DARK, trim, null, false, 0.065, false)
 	# the built-in dresser on the left wall: a cupboard base, a worktop, open shelves above (empty: maps stock them)
 	var paint := Color(SHUT[look]).lightened(0.15)
 	var x0 := -hw + T + 0.045
@@ -222,7 +276,8 @@ static func dress(root: Node3D, look: int) -> void:
 		for w: Array in WINDOWS:
 			K.window(k, W, D, w, CREAM, Vector2i(2, 3))
 			_shutters_open(k, w, Color(SHUT[look]))
-		_door(k, look)
+		DK.draw(k, door(look))
+		_wisps(k, look)
 		_stove(k)
 		_roof_bits(k, look)
 		_outside(k, look)
@@ -274,39 +329,6 @@ static func _shutters_open(k: Dictionary, win: Array, col: Color) -> void:
 		P.hbox(paint, hc - along * 0.03 + Vector3.UP * 0.02, Vector3(0.06, 0.06, 0.004), dark, bas)
 		P.hbox(paint, hc - Vector3.UP * 0.025, Vector3(0.05, 0.05, 0.004), dark, bas * Basis(Vector3.BACK, PI * 0.25))
 		P.tube(iron, [c + along * sg * sw * 0.5 + out * 0.02 - Vector3.UP * hh * 0.1, c + along * sg * (sw * 0.5 + 0.07) - Vector3.UP * hh * 0.1 - out * 0.05], 0.006, Color(0.12, 0.11, 0.1), 5)
-
-
-# The stable door: ledged and braced halves, each folded back inside against the front wall.
-static func _door(k: Dictionary, look: int) -> void:
-	var col := Color(SHUT[look]).darkened(0.1)
-	var paint := K.s(k, "paint")
-	var iron := K.s(k, "iron")
-	var ic := Color(0.1, 0.09, 0.08)
-	for sg: float in [-1.0, 1.0]:
-		var a := _leaf_line(sg)
-		var p0: Vector3 = a[0]
-		var p1: Vector3 = a[1]
-		var dir := (p1 - p0).normalized()
-		var lw := p0.distance_to(p1)
-		var outn := Vector3.UP.cross(dir).normalized()
-		if outn.z > 0.0:
-			outn = -outn   # (the face toward the room)
-		var bas := Basis(dir, Vector3.UP, dir.cross(Vector3.UP))
-		for half: Array in [[FLOOR + 0.02, 1.33], [1.35, float(DOOR[2]) - 0.03]]:
-			var y0: float = half[0]
-			var y1: float = half[1]
-			var n := 5
-			for j in n:
-				var c := p0 + dir * (lw * (j + 0.5) / n) + Vector3.UP * (y0 + y1) * 0.5
-				P.hbox(paint, c, Vector3(lw / n - 0.005, y1 - y0, 0.035), col.darkened(0.04 * (j % 2)), bas)
-			for y: float in [y0 + 0.14, y1 - 0.14]:
-				P.hbox(paint, p0 + dir * lw * 0.5 + Vector3.UP * y + outn * 0.03, Vector3(lw - 0.08, 0.1, 0.026), col.darkened(0.14), bas)
-				P.hbox(iron, p0 + dir * 0.2 + Vector3.UP * y + outn * 0.047, Vector3(0.36, 0.035, 0.008), ic, bas)
-			var dg := Vector2(lw - 0.16, (y1 - y0) - 0.38)
-			P.hbox(paint, p0 + dir * lw * 0.5 + Vector3.UP * (y0 + y1) * 0.5 + outn * 0.03, Vector3(dg.length(), 0.09, 0.024), col.darkened(0.18), bas * Basis(Vector3.BACK, atan2(dg.y, dg.x) * -sg))
-		# the latch on the top half, a ring on the bottom
-		P.hbox(iron, p1 - dir * 0.1 + Vector3.UP * 1.48 + outn * 0.03, Vector3(0.14, 0.025, 0.02), ic, bas)
-		P.tube(iron, [p1 - dir * 0.12 + Vector3.UP * 1.0 + outn * 0.03, p1 - dir * 0.12 + Vector3.UP * 0.93 + outn * 0.05, p1 - dir * 0.12 + Vector3.UP * 0.86 + outn * 0.03], 0.008, ic, 5)
 
 
 # The cast-iron stove in the inglenook, its pipe up into the breast, a kettle shelf of stone.
@@ -382,3 +404,8 @@ static func _lantern(k: Dictionary) -> void:
 	var top := Vector3(1.75, H - 0.22, 0.6)
 	P.tube(K.s(k, "iron"), [top, top + Vector3(0, -0.45, 0)], 0.006, ic, 4)
 	_lamp_box(k, top + Vector3(0, -0.75, 0), ic)
+
+
+# Every window drawn open: [the middle of its clear opening on the sill, out] (building space), for the escape test.
+static func open_windows(_look: int) -> Array:
+	return K.open_list(W, D, WINDOWS)

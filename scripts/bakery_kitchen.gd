@@ -1,6 +1,6 @@
 # The bakery's working kitchen, as its owner asked for it (Quirky, Dec 7): two refrigerators, a three-bowl sink
 # under the window and a hand sink, a range under a hood, pots and pans hanging over the island, rolling ingredient
-# bins by the mixer, rolling racks of sheet pans by the oven, a proofing cabinet with rolls rising in it, floor
+# bins, the spiral mixer, rolling racks of sheet pans by the oven, a proofing cabinet with rolls rising in it, floor
 # drains and a coved skirting all round. Out front: café tables and chairs, real doors propped open, sash windows.
 # Nothing loose on a table or shelf a player can reach (those are for the map's own props).
 #
@@ -90,7 +90,7 @@ static func fridge(k: Dictionary, w: float, doors: int) -> void:
 # front edge, two swan-neck taps, legs on bullet feet with a rail round them. No splashback: it stands under the
 # window, whose stool and apron close it off.
 static func sink(k: Dictionary, L: float) -> void:
-	var st := _s(k, "steel")
+	var st := _s(k, "polished")
 	var d := 0.66
 	var top := 0.9
 	var bw := 0.46
@@ -136,7 +136,7 @@ static func sink(k: Dictionary, L: float) -> void:
 	var under := top - t
 	for x: float in lx:
 		for sz: float in [-1.0, 1.0]:
-			P.lathe(st, [[0.0, 0.0, SS_D], [0.024, 0.0], [0.03, 0.05, SS], [0.02, 0.09], [0.02, under - 0.08], [0.028, under - 0.03], [0.045, under], [0.0, under]], Vector3(x, 0, sz * (d * 0.5 - 0.06)), 8)
+			P.lathe(st, [[0.024, 0.0, SS_D], [0.03, 0.05, SS], [0.02, 0.09], [0.02, under - 0.08], [0.028, under - 0.03], [0.045, under]], Vector3(x, 0, sz * (d * 0.5 - 0.06)), 8)
 	for sz: float in [-1.0, 1.0]:
 		P.tube(st, [Vector3(lx[0], 0.22, sz * (d * 0.5 - 0.06)), Vector3(lx[3], 0.22, sz * (d * 0.5 - 0.06))], 0.012, SS, 6)
 	for x: float in lx:
@@ -171,11 +171,9 @@ static func _bowl_out(st: SurfaceTool, c: Vector3, w: float, d: float, deep: flo
 
 # A hand sink on a wall (its back at z = 0): a deep oval stainless basin with a rolled rim, a splashback
 # with rounded corners, a gooseneck spout run hands-free from a double foot pedal by the floor (the pedal's
-# supply lines go into the wall), the tailpiece and trap into the wall. A soap dispenser on the wall to one side of
-# the spout, the paper towels on the other.
+# supply lines go into the wall), the tailpiece and trap into the wall. Polished stainless, like the big sink.
 static func hand_sink(k: Dictionary) -> void:
-	var st := _s(k, "steel")
-	var pt := _s(k, "paint")
+	var st := _s(k, "polished")
 	var top := 0.86
 	var rx := 0.22
 	var rz := 0.17
@@ -184,7 +182,7 @@ static func hand_sink(k: Dictionary) -> void:
 	# the basin: outside up to a rolled rim, inside down to its floor (one turned profile, squashed to an oval)
 	P.lathe(st, [[0.0, top - 0.19, SS_D], [rx * 0.5, top - 0.19], [rx * 0.82, top - 0.13], [rx * 0.97, top - 0.04, SS], [rx * 1.02, top - 0.006],
 			[rx * 1.03, top + 0.004], [rx * 0.99, top + 0.012], [rx * 0.94, top + 0.002, SS_D], [rx * 0.86, top - 0.06], [rx * 0.62, top - 0.15],
-			[rx * 0.3, top - 0.17], [0.0, top - 0.17]], Vector3(0, 0, zc), 22, sq)
+			[rx * 0.3, top - 0.17], [0.0, top - 0.17]], Vector3(0, 0, zc), 18, sq)
 	# the strainer, the tailpiece down, the trap's U-bend and its arm back into the wall (a flange where it goes in)
 	P.lathe(st, [[0.0, top - 0.168, SS_D], [0.03, top - 0.168], [0.03, top - 0.165], [0.0, top - 0.165]], Vector3(0, 0, zc), 12)
 	var ty := top - 0.4
@@ -223,12 +221,7 @@ static func hand_sink(k: Dictionary) -> void:
 		var a1 := Vector3(sx * 0.055, 0.035, 0.27)
 		P.tube(st, [a0, a1], 0.01, SS_D, 6)
 		P.hbox(st, a1 + Vector3(0, -0.005, 0.04), Vector3(0.075, 0.018, 0.13), SS_D.darkened(0.25), Basis(Vector3.RIGHT, 0.12))
-	# the soap dispenser (white, a grey push plate) beside the spout, and the towel dispenser the other side
-	P.sb(pt, Vector3(-0.36, top + 0.3, 0.05), Vector3(0.12, 0.2, 0.1), 0.02, Color(0.97, 0.97, 0.96))
-	P.hbox(pt, Vector3(-0.36, top + 0.24, 0.101), Vector3(0.07, 0.05, 0.006), Color(0.55, 0.57, 0.6))
-	P.sb(pt, Vector3(0.5, 1.3, 0.07), Vector3(0.3, 0.36, 0.14), 0.03, Color(0.97, 0.97, 0.96))
-	P.hbox(pt, Vector3(0.5, 1.135, 0.1), Vector3(0.22, 0.012, 0.04), Color(0.35, 0.36, 0.38))
-	P.hbox(pt, Vector3(0.5, 1.1, 0.105), Vector3(0.18, 0.05, 0.004), Color(0.98, 0.97, 0.94))   # (a towel showing)
+	# (the soap and towel dispensers beside it are bakery.gd's _wall_things(): their printed faces need UVs)
 
 
 # A floor drain (at y = 0, its middle at the origin): a steel frame round a slotted grate over a dark sump.
@@ -339,8 +332,8 @@ static func pot_rack(k: Dictionary, L: float, up: float) -> void:
 	for e: Array in hang:
 		var hook := Vector3(float(e[0]), 0, float(e[1]))
 		# the S-hook: over the rail, down
-		P.tube(st, P.arc(hook + Vector3(0, 0.004, 0), Vector3(0, 0, 1), Vector3(0, 1, 0), 0.016, PI, 0.0, 6), 0.003, SS_D, 4)
-		P.tube(st, [hook + Vector3(0, 0.004, 0.016), hook + Vector3(0, -0.05, 0.016)], 0.003, SS_D, 4)
+		P.tube(st, P.arc(hook + Vector3(0, 0.004, 0), Vector3(0, 0, 1), Vector3(0, 1, 0), 0.016, PI, 0.0, 4), 0.003, SS_D, 3)
+		P.tube(st, [hook + Vector3(0, 0.004, 0.016), hook + Vector3(0, -0.05, 0.016)], 0.003, SS_D, 3)
 		var r: float = e[3]
 		var copper := bool(e[4])
 		var col: Color = P.COPPER if copper else SS
@@ -393,7 +386,7 @@ static func bin(k: Dictionary) -> void:
 	var hx := 0.22
 	var prof := [Vector2(-0.36, 0.1), Vector2(0.34, 0.1), Vector2(0.36, 0.13), Vector2(0.36, 0.52), Vector2(0.02, 0.73), Vector2(-0.36, 0.76)]
 	_prism(pt, prof, hx, POLY)
-	P.hbox(pt, Vector3(0, 0.36, 0.361), Vector3(0.3, 0.1, 0.004), Color(0.99, 0.95, 0.78))   # (its paper label)
+	P.hbox(pt, Vector3(0, 0.36, 0.361), Vector3(0.34, 0.12, 0.004), Color(0.99, 0.95, 0.78))   # (its paper label)
 	# the back lid (white) and the front lid (clear, in a white rim), a grip
 	P.hbox(pt, Vector3(0, 0.765, -0.17), Vector3(hx * 2.0 + 0.012, 0.025, 0.4), POLY.darkened(0.04))
 	var a := Vector3(0, 0.53, 0.37)
@@ -423,6 +416,144 @@ static func bin(k: Dictionary) -> void:
 			P.into(pt, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), p + Vector3(0, 0.04, 0)), func(t: SurfaceTool) -> void:
 				P.lathe(t, [[0.0, -0.012, Color(0.25, 0.26, 0.28)], [0.04, -0.012], [0.041, 0.0], [0.04, 0.012], [0.0, 0.012]], Vector3.ZERO, 10))
 			P.hbox(pt, p + Vector3(0, 0.085, 0), Vector3(0.03, 0.03, 0.05), Color(0.55, 0.56, 0.58))
+
+
+# A small lidded tub for the bins' tops (Ted, Dec 7: baking powder, soda, yeast): white food-safe plastic, a
+# snap-on lid in its own colour with a lifting tab, a paper label on the front (its name is bakery.gd's). It
+# stands on y = 0, 0.15 x 0.13 x 0.15, its front toward +z.
+static func tub(k: Dictionary, lid: Color) -> void:
+	var pt := _s(k, "paint")
+	P.sb(pt, Vector3(0, 0.055, 0), Vector3(0.146, 0.11, 0.146), 0.014, POLY, Basis(), 2)
+	P.sb(pt, Vector3(0, 0.118, 0), Vector3(0.156, 0.022, 0.156), 0.008, lid, Basis(), 2)
+	P.hbox(pt, Vector3(0, 0.112, 0.082), Vector3(0.05, 0.008, 0.014), lid.darkened(0.08))
+	P.hbox(pt, Vector3(0, 0.055, 0.0735), Vector3(0.12, 0.06, 0.002), Color(0.99, 0.96, 0.84))
+
+
+# The spiral mixer, rebuilt (Ted, Dec 7: "less blocky", one big dough hook from the middle, not bland): a cast
+# body in glossy two-tone enamel whose sides swell and taper up to a chrome-trimmed shoulder, the bowl on it; the
+# column and the head one rounded casting arching from the back over the bowl; one large spiral hook turning down
+# from the hub under the head's middle; the timer and buttons on the column's side, a maker's plate on its front;
+# the wire guard over the bowl as it was. 0.8 x 1.2 x 0.86, its front toward +z.
+static func mixer(k: Dictionary) -> void:
+	var en := _s(k, "enamel")
+	var st := _s(k, "steel")
+	var ch := _s(k, "chrome")
+	var body := Color(0.16, 0.44, 0.49)
+	var cream := Color(0.95, 0.91, 0.82)
+	var plinth := Color(0.15, 0.16, 0.17)
+	# the body: rounded-rectangle rings, lofted (a dark plinth, a cream band, the swelling enamel)
+	var zc := -0.01
+	var rings := [[0.0, 0.8, 0.84, 0.12, plinth], [0.05, 0.8, 0.84, 0.12, cream], [0.05, 0.784, 0.824, 0.13, cream],
+			[0.12, 0.786, 0.826, 0.135, body], [0.3, 0.76, 0.8, 0.15, body], [0.45, 0.7, 0.75, 0.17, body], [0.5, 0.6, 0.66, 0.15, body]]
+	var rr := []
+	for r: Array in rings:
+		var pts := []
+		for q: Vector2 in P.round_rect(float(r[1]), float(r[2]), float(r[3]), 4):
+			pts.append(Vector3(q.x, float(r[0]), q.y + zc))
+		rr.append([pts, r[4]])
+	_loft(en, rr, Vector3(0, 0, zc))
+	_cap(en, rr[rr.size() - 1][0], Vector3(0, 0.5, zc), body, Vector3.UP)
+	# the chrome band round the shoulder, vents low down each side
+	var band := []
+	for q: Vector2 in P.round_rect(0.722, 0.77, 0.165, 4):
+		band.append(Vector3(q.x, 0.44, q.y + zc))
+	band.append(band[0])
+	P.tube(ch, band, 0.009, CHROME, 4)
+	for sx: float in [-1.0, 1.0]:
+		for v in 4:
+			P.hbox(en, Vector3(sx * 0.393, 0.24, zc - 0.09 + v * 0.06), Vector3(0.012, 0.13, 0.022), plinth)
+	# the column and head: one swept casting, a rounded section shrinking as it arches forward
+	var path := [Vector3(0, 0.46, -0.29), Vector3(0, 0.62, -0.29), Vector3(0, 0.86, -0.29), Vector3(0, 0.98, -0.284), Vector3(0, 1.06, -0.252),
+			Vector3(0, 1.115, -0.178), Vector3(0, 1.14, -0.08), Vector3(0, 1.142, 0.02), Vector3(0, 1.136, 0.1), Vector3(0, 1.13, 0.16)]
+	var size := [Vector2(0.4, 0.3), Vector2(0.37, 0.28), Vector2(0.35, 0.27), Vector2(0.34, 0.27), Vector2(0.33, 0.27), Vector2(0.32, 0.27),
+			Vector2(0.31, 0.27), Vector2(0.3, 0.26), Vector2(0.29, 0.25), Vector2(0.28, 0.24)]
+	var sw := []
+	for i in path.size():
+		var a: Vector3 = path[maxi(i - 1, 0)]
+		var b: Vector3 = path[mini(i + 1, path.size() - 1)]
+		var t := (b - a).normalized()
+		var dax := t.cross(Vector3.RIGHT).normalized()
+		var sz: Vector2 = size[i]
+		var pts := []
+		for q: Vector2 in P.round_rect(sz.x, sz.y, minf(sz.x, sz.y) * 0.4, 3):
+			pts.append((path[i] as Vector3) + Vector3.RIGHT * q.x + dax * q.y)
+		sw.append([pts, body])
+	_loft(en, sw, Vector3.INF)
+	var tip: Vector3 = path[path.size() - 1]
+	_cap(en, sw[sw.size() - 1][0], tip + Vector3(0, -0.004, 0.05), body.lightened(0.04), Vector3.BACK)
+	# the controls on the column's right side, the maker's plate on its front
+	P.hbox(en, Vector3(0.18, 0.8, -0.29), Vector3(0.012, 0.24, 0.17), Color(0.1, 0.1, 0.11))
+	P.knob(st, Vector3(0.186, 0.86, -0.29), Vector3.RIGHT, 0.028, Color(0.9, 0.9, 0.9), true)
+	for e: Array in [[-0.33, Color(0.1, 0.62, 0.26)], [-0.25, Color(0.85, 0.1, 0.1)]]:   # (the start and stop buttons)
+		P.into(st, Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0.186, 0.75, float(e[0]))), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[0.018, 0.0, (e[1] as Color).darkened(0.3)], [0.016, 0.012, e[1]], [0.012, 0.018], [0.0, 0.019]], Vector3.ZERO, 8))
+	P.into(ch, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.74, -0.155)), func(t: SurfaceTool) -> void:
+		var oval := []
+		for q in 16:
+			var a := TAU * q / 16.0
+			oval.append(Vector2(cos(a) * 0.075, sin(a) * 0.035))
+		P.slab(t, oval, -0.006, 0.0, CHROME))
+	# the bowl on its seat, dough in it
+	var bc := Vector3(0, 0.5, 0.06)
+	P.lathe(st, [[0.0, 0.0, SS], [0.2, 0.0], [0.27, 0.06], [0.3, 0.3], [0.315, 0.315], [0.29, 0.3, SS_D], [0.26, 0.07], [0.0, 0.016]], bc, 24)
+	P.lathe(en, [[0.27, 0.12, Color(0.95, 0.9, 0.78)], [0.2, 0.17], [0.08, 0.2], [0.0, 0.2]], bc, 14)
+	# the hook: a hub under the head's middle, and one big spiral down from it
+	P.lathe(st, [[0.0, 0.0, SS_D], [0.045, 0.0], [0.05, 0.03, SS], [0.045, 0.07], [0.0, 0.07]], bc + Vector3(0, 0.47, 0), 14)
+	var hook := [bc + Vector3(0, 0.5, 0)]
+	for s in 27:
+		var a := s * 0.4
+		var rad := minf(0.105, 0.012 + s * 0.024)
+		hook.append(bc + Vector3(cos(a) * rad, 0.48 - s * 0.0165, sin(a) * rad))
+	P.tube(st, hook, 0.021, SS, 6)
+	# the wire guard over the bowl (as it was)
+	var guard := []
+	for s in 9:
+		var a := PI * s / 8.0
+		guard.append(bc + Vector3(cos(a) * 0.32, 0.4, sin(a) * 0.32))
+	P.tube(st, guard, 0.008, SS, 6)
+	for s in 3:
+		var a := PI * s / 2.0
+		P.tube(st, [bc + Vector3(cos(a) * 0.32, 0.4, sin(a) * 0.32), bc + Vector3(cos(a) * 0.08, 0.58, sin(a) * 0.08)], 0.005, SS, 4)
+
+
+# Bands between rings of points (each [points, colour], the same count each), smooth, a crisp edge where the
+# colour changes; `axis`: a point on the middle line (INF: each ring's own middle).
+static func _loft(st: SurfaceTool, rings: Array, axis: Vector3) -> void:
+	var col: Color = rings[0][1]
+	P.grp(st)
+	for i in rings.size() - 1:
+		var a: Array = rings[i][0]
+		var b: Array = rings[i + 1][0]
+		if (rings[i][1] as Color) != col:
+			col = rings[i][1]
+			P.grp(st)
+		var ca := Vector3.ZERO
+		var cb := Vector3.ZERO
+		for p: Vector3 in a:
+			ca += p / a.size()
+		for p: Vector3 in b:
+			cb += p / b.size()
+		var n := a.size()
+		for j in n:
+			var p0: Vector3 = a[j]
+			var p1: Vector3 = a[(j + 1) % n]
+			var q0: Vector3 = b[j]
+			var q1: Vector3 = b[(j + 1) % n]
+			var m := (p0 + p1 + q0 + q1) * 0.25
+			var c := (ca + cb) * 0.5 if axis == Vector3.INF else Vector3(axis.x, m.y, axis.z)
+			if (p0 - q0).length() < 0.0001 and (p1 - q1).length() < 0.0001:
+				continue
+			CP._quad(st, p0, p1, q1, q0, col, m - c)
+	P.grp0(st)
+
+
+# A ring of points closed by a fan to `tip` (pushed out a little for a domed end).
+static func _cap(st: SurfaceTool, ring: Array, tip: Vector3, col: Color, out: Vector3) -> void:
+	P.grp(st)
+	var n := ring.size()
+	for j in n:
+		CP._tri(st, tip, ring[j], ring[(j + 1) % n], col, out)
+	P.grp0(st)
 
 
 # A solid of a side profile (z, y points, clockwise seen from +x) between x = -hx and +hx.
@@ -523,7 +654,7 @@ static func proofer(k: Dictionary) -> void:
 			for b in 4:
 				var r := 0.052 + 0.004 * ((a + b + i) % 3)
 				var c := Vector3(-0.27 + a * 0.27, y + 0.004 + r * rise * 0.45, -0.24 + b * 0.16)
-				BG._egg(food, Transform3D.IDENTITY, c, Vector3(r, r * rise, r), DOUGH, 3, 7, Color(0.97, 0.91, 0.78, 0.0), 0.0, 0.0, 0.45)
+				BG._egg(food, Transform3D.IDENTITY, c, Vector3(r, r * rise, r), DOUGH, 3, 6, Color(0.97, 0.91, 0.78, 0.0), 0.0, 0.0, 0.45)
 	# castors
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
@@ -733,7 +864,7 @@ static func _burner(st: SurfaceTool, at: Vector3, r: float) -> void:
 static func _pan(st: SurfaceTool, r: float, h: float, handle: float, col: Color, copper: bool) -> Vector3:
 	var wall := 0.006
 	P.lathe(st, [[0.0, 0.0, col.darkened(0.3)], [r * 0.85, 0.0], [r * 0.95, h * 0.15, col], [r, h], [r + 0.004, h + 0.004, col.lightened(0.08)], [r - wall, h, col.darkened(0.15)],
-			[r * 0.85 - wall, wall * 2.0, col.darkened(0.25)], [0.0, wall * 2.0]], Vector3.ZERO, 13)
+			[r * 0.85 - wall, wall * 2.0, col.darkened(0.25)], [0.0, wall * 2.0]], Vector3.ZERO, 11)
 	var grip := Basis(Vector3.RIGHT, -0.16)
 	var root := Vector3(0, h - 0.015, r - 0.004)
 	var gc := Color(0.78, 0.6, 0.3) if copper else Color(0.13, 0.13, 0.14)

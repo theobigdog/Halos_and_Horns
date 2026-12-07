@@ -12,6 +12,7 @@ const PropAnims = preload("res://scripts/prop_anims.gd")
 const Models = preload("res://scripts/models.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+const GroundBlock = preload("res://scripts/ground_block.gd")
 
 var main: Node
 var failures := 0
@@ -289,6 +290,16 @@ func _run() -> void:
 			open_after += int((sec[1] as Control).visible)
 			arrows = arrows and not (sec[0] as Button).text.begins_with("▼")
 		check(open_before > 0 and open_after == 0 and arrows, "\"Collapse all\" shuts every list in the palette (%d were open)" % open_before)
+		# (Sara, Dec 7: Appearance on every paving kind; sizes in metres)
+		var cz := GroundBlock.KINDS.keys().find("crazy")
+		check(MapData.clean(MapData.from_text(MapData.to_text(MapData.clean({"pieces": [{"type": "ground", "look": cz, "wear": 2, "pos": [0, 0, 0]}]}))))["pieces"][0].get("wear") == 2, "a crazy paving with Appearance 2 saves and loads")
+		check(not MapData.clean({"pieces": [{"type": "ground", "look": 0, "wear": 3, "pos": [0, 0, 0]}]})["pieces"][0].has("wear"), "grass takes no Appearance")
+		var ri: int = ed.place("model:city/road_straight", Vector3(10, 0, 3))
+		ed.select(ri)
+		ed.size_in_meters = true
+		ed._sync_inspector()
+		ed._spins["size0"].value = 2.0
+		check(is_equal_approx(float(ed.map["pieces"][ri]["size"][0]), 0.22222), "size 2.0 m on a road straight (9 m) gives scale 0.22222")
 	else:
 		check(false, "the editor opened for the Creative checks")
 

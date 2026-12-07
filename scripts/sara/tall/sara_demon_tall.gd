@@ -89,6 +89,20 @@ static var _marks := []
 # ---------------- the pieces Characters asks for ----------------
 
 static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
+	_figure()
+	_add(sk, slot, role, skin_hex)
+	F.use_cup(F.CUP_C)
+	F.use_open(-1.0)
+
+
+# Her figure: a D cup; the corset's cloth (BRIDGE 1) spans her bust and opens above the sweetheart's point (1.68,
+# _neckline) to a soft cleavage line, under the sheer net.
+static func _figure() -> void:
+	F.use_cup(F.CUP_D)
+	F.use_open(1.68, 0.17, 1.0)
+
+
+static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
 	var skin: String = skin_hex if skin_hex != "" else str(PALETTE["skin"])
 	match slot:
 		"head":
@@ -309,9 +323,9 @@ static func _chain(b, pts: Array, link: float, wire: float, out_dir: Vector3) ->
 
 # ---------------- the figure (tall_figure.gd's hourglass) ----------------
 
-# Everything she wears over the figure sits on one surface of it: mostly the fitted cloth, a soft cleavage left in the
-# sweetheart's V (F.torso_point's bridge).
-const BRIDGE := 0.7
+# Everything she wears over the figure sits on one surface of it: the fitted cloth, opening to a soft cleavage in the
+# sweetheart's V (_figure: F.use_open).
+const BRIDGE := 1.0
 const BELT_Y := 1.41             # the belt at her natural waist (F.WAIST_Y)
 const JACKET_TOP := 1.87         # the bolero's top edge, all round (the collar rises from it)
 
@@ -1632,6 +1646,18 @@ void fragment() {
 			rough = 0.6;
 			spec = 0.3;
 			back = skin_col * vec3(0.4, 0.15, 0.25) * 0.2;
+			// a keyhole in the net, a teardrop from the sweetheart's point up over her cleavage, piped in rose gold
+			float ky = (rp.y - 1.68) / 0.1;
+			if (rp.z > 0.05 && ky > 0.0 && ky < 1.0) {
+				float kd = 0.027 * sin(3.14159 * pow(ky, 0.72)) - ax;
+				if (kd > 0.0) {
+					c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
+					rough = 0.5;
+					spec = 0.4;
+					back = skin_col * vec3(0.55, 0.22, 0.16) * 0.45;
+				}
+				c = mix(c, gold_col * (0.8 + 0.35 * n3(rp * 300.0)), band(kd + 0.0004, 0.0011) * smoothstep(0.0, 0.04, ky));
+			}
 		} else if (rp.y > 1.385) {
 			// the corset: plum satin in panels with boning, laced front and back with rose-gold ribbon
 			c = satin_col * (0.92 + 0.12 * n3(rp * vec3(30.0, 90.0, 30.0)));

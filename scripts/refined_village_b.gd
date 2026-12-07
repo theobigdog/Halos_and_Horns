@@ -1066,7 +1066,10 @@ static func _parapet(k: Dictionary) -> void:
 			var oo1 := _hc(TR_PAR + cw, i, 0).lerp(_hc(TR_PAR + cw, i + 1, 0), t1)
 			var ii0 := _hc(rin - cw, i, 0).lerp(_hc(rin - cw, i + 1, 0), t0)
 			var ii1 := _hc(rin - cw, i, 0).lerp(_hc(rin - cw, i + 1, 0), t1)
-			S._prism(st, PackedVector2Array([Vector2(oo0.x, oo0.z), Vector2(oo1.x, oo1.z), Vector2(ii1.x, ii1.z), Vector2(ii0.x, ii0.z)]), float(sg[2]) - 0.006, float(sg[2]) + 0.0 , _c(LIME.lightened(0.06), CUT), PackedVector2Array(), 0.0, null, Color.WHITE, false)
+			# (Ted, Dec 7: its top flickered. It sat exactly level with the parapet's own top, and neighbouring faces'
+			# copings overlap at each corner: now a stone 5 cm thick, every other face's a little higher.)
+			var ctop := float(sg[2]) + 0.05 + 0.014 * float(i % 2)
+			S._prism(st, PackedVector2Array([Vector2(oo0.x, oo0.z), Vector2(oo1.x, oo1.z), Vector2(ii1.x, ii1.z), Vector2(ii0.x, ii0.z)]), float(sg[2]) - 0.006, ctop, _c(LIME.lightened(0.06), CUT), PackedVector2Array(), 0.0, null, Color.WHITE, false)
 	# the wall walk: boards on the vault, a hatch with an iron ring
 	var floor_pts := PackedVector2Array()
 	for i in 6:

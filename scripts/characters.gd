@@ -20,7 +20,9 @@ const SaraBody = preload("res://scripts/sara/sara_body.gd")
 const TallRig = preload("res://scripts/tall_rig.gd")
 # The tall, hand-built characters (Ted, Dec 6: angel/demon pairs, scripts/tall/): name -> its script. Each has NAME,
 # LABEL, ROLE, CROWN (its own crown, which the rest of its team may wear too, or "") and static add(sk, slot, role,
-# skin_hex), hull(), crown(hull), wings(skin). A tall body is whole: head, upper and lower are always the same one.
+# skin_hex), hull(), crown(hull), wings(skin). Their pieces mix (Ted, Dec 7: picking an upper body put on a whole other
+# character, "I want to be able to customize"): any head, upper and lower made on the same figure (TALL_FIGURE) share
+# one body. Pieces of different figures can't, so the head says which body you have (`body_kind`, `with_body`).
 # (in Wardrobe order: the rebuilt originals in their team's order, then the new pairs)
 const TALL := {
 	"TallKnight": "res://scripts/tall/knight.gd",
@@ -46,6 +48,30 @@ const TALL := {
 	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
 	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
 }
+# The figure each tall character is built on (tall_figure_m.gd, tall_figure.gd, tall_skeleton.gd): its pieces fit any
+# other piece of the same figure. One not listed has a body of its own (Krampus): its pieces only fit each other.
+const TALL_FIGURE := {
+	"TallKnight": "man", "TallKnightBare": "man", "TallBarbarian": "man", "TallBarbarianBare": "man",
+	"TallMage": "woman", "TallMageBare": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "DeepLure": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
+	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
+	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
+	"TallSkeletonMinion": "skeleton",
+}
+const BODY_LABELS := {"classic": "the classic body", "man": "the tall men's body", "woman": "the tall women's body",
+		"skeleton": "the tall skeletons' body"}
+# A character's other head (bare-headed, hooded): the same upper and lower as the first, so those tabs list the first
+# only (and when the head is the variant, its own upper and lower are drawn: the Hooded Rogue's scarf lies round a hood).
+const TALL_VARIANT := {"TallKnightBare": "TallKnight", "TallBarbarianBare": "TallBarbarian", "TallMageBare": "TallMage",
+	"TallRogueHooded": "TallRogue", "TallSkeletonWarriorBare": "TallSkeletonWarrior",
+	"TallSkeletonMageBare": "TallSkeletonMage", "TallSkeletonRogueBare": "TallSkeletonRogue"}
+# The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
+# anything is put on it: a piece's mesh is remapped to its bones' indices once and kept, so they must be the same in
+# every body, whoever's pieces it wears. (A new character that adds bones of its own goes on the end of this list.)
+const HELPER_BONES := [["res://scripts/tall/knight.gd", "Sway"], ["res://scripts/tall/tall_barbarian.gd", "FurSway"],
+	["res://scripts/tall/krampus.gd", "CoatPanels"], ["res://scripts/tall/tall_rogue.gd", "Sway"],
+	["res://scripts/tall/tall_skeleton_mage.gd", "RobePanels"], ["res://scripts/tall/tall_skeleton_rogue.gd", "Sway"]]
+const BODY_SLOTS := ["head", "upper", "lower"]
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
 	"Knight": "adventurers/Knight", "Barbarian": "adventurers/Barbarian", "Mage": "adventurers/Mage",
@@ -189,22 +215,50 @@ static func tall_crowns(role: String, every := false) -> Array:
 	return out
 
 
-# An outfit's body slots after one of them is set to `value`: tall bodies are whole (head, upper and lower the same
-# one), and leaving one for a KayKit piece puts the other two back on KayKit (that character where it has the
-# slot, else the team's default).
+# Which body a piece is made for: "classic" (every KayKit piece fits every other), a tall figure (TALL_FIGURE), or a
+# tall character's own name (a body of its own).
+static func body_kind(piece: String) -> String:
+	var n := piece.get_slice(":", 0)
+	if not is_tall(n):
+		return "classic"
+	return TALL_FIGURE.get(n, n)
+
+
+static func body_label(kind: String) -> String:
+	if BODY_LABELS.has(kind):
+		return BODY_LABELS[kind]
+	return "the %s's own body" % (tall_script(kind).LABEL if is_tall(kind) else kind)
+
+
+# An upper or lower piece as the Wardrobe lists it (a character's bare or hooded variant wears the same ones).
+static func body_piece(piece: String) -> String:
+	return TALL_VARIANT.get(piece, piece)
+
+
+# An outfit after one slot is set to `value`. A piece for the body you have changes only that piece (Ted, Dec 7);
+# one for another body (a head, chiefly: the Wardrobe only offers the upper and lower pieces that fit your head)
+# brings that body's own pieces into the other slots that don't fit it.
 static func with_body(outfit: Dictionary, slot: String, value: String, role: String) -> Dictionary:
 	var o := outfit.duplicate()
 	o[slot] = value
-	if not slot in ["head", "upper", "lower"]:
+	if not slot in BODY_SLOTS:
 		return o
-	if is_tall(value):
-		for s in ["head", "upper", "lower"]:
-			o[s] = value
-		return o
+	return _fit_body(o, slot, role)
+
+
+# The body slots made to fit the one in `by`: each that is for another body becomes the matching piece of that one's
+# body (a tall character's own; on the classic body that character where it has the slot, else the team's default).
+static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
+	var v := str(o[by])
+	var kind := body_kind(v)
 	var d := classic_outfit(role)
-	var c := value.get_slice(":", 0)
-	for s in ["head", "upper", "lower"]:
-		if s != slot and is_tall(str(o[s])):
+	var c := v.get_slice(":", 0)
+	for s in BODY_SLOTS:
+		if s == by or body_kind(str(o[s])) == kind:
+			continue
+		if kind != "classic":
+			o[s] = c   # (a variant too: its upper and lower are its first's, and it stays its matching set)
+		else:
 			o[s] = c if options(s, role).any(func(opt): return opt[0] == c) else d[s]
 	return o
 
@@ -220,7 +274,8 @@ static func options(slot: String, role: String) -> Array:
 			return TRAILS[role].map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
 	var out := []
 	for t in tall_names(role):
-		out.append([t, tall_script(t).LABEL])
+		if slot == "head" or not TALL_VARIANT.has(t):   # (a variant's upper and lower are its first's)
+			out.append([t, tall_script(t).LABEL])
 	for c in TEAM_CHARS[role]:
 		if slot != "head" and c == "Rogue_Hooded":
 			continue
@@ -246,14 +301,11 @@ static func clean_outfit(o, role: String) -> Dictionary:
 				if opt[0] == v:
 					ok = true
 			ok = ok or SaraSet.accepts(slot, v, role)   # (from anyone: only the Wardrobe's lists are its owner's)
+			ok = ok or (slot in BODY_SLOTS and v in _tall_all(role))   # (a variant's upper and lower: older outfits wear them)
 		out[slot] = v if ok else d[slot]
-	# a tall body is whole: the head says which (a mixed outfit from an old file or another player goes by its head)
-	if is_tall(out["head"]):
-		out["upper"] = out["head"]
-		out["lower"] = out["head"]
-	elif is_tall(out["upper"]) or is_tall(out["lower"]):
-		out = with_body(out, "head", out["head"], role)
-	return out
+	# the pieces share one body: the head says which (pieces for another body, from a file or another player, become
+	# that head's own). Older outfits (a tall body whole, or classic pieces) come through as they were.
+	return _fit_body(out, "head", role)
 
 
 # What this machine's own player may wear (its settings, its saved looks): clean_outfit, but the Sara set only on its
@@ -265,6 +317,7 @@ static func own_outfit(o, role: String) -> Dictionary:
 		for slot in out:
 			if SaraSet.accepts(slot, out[slot], role):
 				out[slot] = d[slot]
+		out = _fit_body(out, "head", role)   # (a default piece next to pieces of another body)
 	return out
 
 
@@ -452,28 +505,157 @@ static func _crown_for(kind: String, role: String, hatted: bool, hull: PackedVec
 	return _crown(kind, role, hatted, hull)
 
 
-# A tall character (scripts/tall/): the KayKit skeleton made tall (TallRig), its own body, crown and wings.
+# A tall character (scripts/tall/): the KayKit skeleton made tall (TallRig), each slot's piece from its own character
+# (clean_outfit has made them fit one figure), the head's crown, the upper body's wings, the legs' crouch.
 static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String, outfit: Dictionary) -> Node3D:
 	TallRig.apply(base)
 	base.scale *= TALL_SIZE
-	var s = tall_script(outfit["head"])
+	_helper_bones(sk)
+	var head: String = outfit["head"]
+	var ps := {}
+	for slot in BODY_SLOTS:
+		ps[slot] = tall_script(head if slot == "head" else _piece_on(str(outfit[slot]), head))
+	var s = ps["head"]
 	var skin_col := ""
 	for k in SKINS:
 		if k[0] == outfit["skin"]:
 			skin_col = k[2]
-	for slot in ["head", "upper", "lower"]:
-		s.add(sk, slot, role, skin_col)
+	# (pieces of different characters in their own skin tones would part at the neck and wrists: the head's for all)
+	var natural := skin_col if skin_col != "" else _natural_skin(s)
+	for slot in BODY_SLOTS:
+		ps[slot].add(sk, slot, role, skin_col if ps[slot] == s else natural)
+	_move_legs(sk, role, str(outfit["upper"]), str(outfit["lower"]), skin_col if ps["lower"] == s else natural)
+	_ensure_sway(sk, [ps["upper"], ps["lower"]])
 	var head_att := BoneAttachment3D.new()
 	head_att.bone_name = "head"
 	sk.add_child(head_att)
 	var hull: PackedVector3Array = s.hull()
 	head_att.add_child(_crown_for(outfit["crown"], role, false, hull))
-	var wings: Node3D = s.wings(outfit["skin"])
+	var wings: Node3D = ps["upper"].wings(outfit["skin"])
 	_mount_wings(sk, base, wings)
 	rig.tall = true
-	rig.tall_body = s
+	rig.tall_body = ps["lower"]   # (its crouch: the legs and what hangs over them)
 	rig.setup(base.find_children("*", "AnimationPlayer", true, false)[0], wings, role)
 	return rig
+
+
+# The character an upper or lower piece is drawn from under this head: the head's own variant when it is that
+# character's (the Hooded Rogue's scarf is wound for the hood), else the piece's first.
+static func _piece_on(piece: String, head: String) -> String:
+	return head if body_piece(piece) == body_piece(head) else body_piece(piece)
+
+
+# Characters whose upper body's mesh carries their legs too (the leggings and trousers are the figure's own leg tubes,
+# built with the torso): [that mesh, the legs' part id]. Under another character's upper the legs come with the lower
+# (taken from that mesh); over another's lower they are left out of it (so no legs inside other legs).
+const LEGS_IN_UPPER := {"TallRogue": ["Rogue_Body", 3.0], "TallBarbarian": ["TB_Body", 8.0]}
+static var _split := {}   # "mesh id:part:keep" -> the mesh with only (or without) that part
+
+
+static func _move_legs(sk: Skeleton3D, role: String, upper: String, lower: String, lower_skin: String) -> void:
+	var u := body_piece(upper)
+	var l := body_piece(lower)
+	if u == l:
+		return
+	if LEGS_IN_UPPER.has(u):
+		var mi := sk.get_node_or_null(str(LEGS_IN_UPPER[u][0])) as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			mi.mesh = _part_mesh(mi.mesh, LEGS_IN_UPPER[u][1], false)
+	if LEGS_IN_UPPER.has(l):
+		# (its upper put on and taken off again, all but the legs out of its body: they keep its own material and skin)
+		var before := sk.get_children()
+		tall_script(l).add(sk, "upper", role, lower_skin)
+		for n in sk.get_children():
+			if n in before:
+				continue
+			var legs: Mesh = null
+			if n is MeshInstance3D and n.name == str(LEGS_IN_UPPER[l][0]) and n.mesh != null:
+				legs = _part_mesh(n.mesh, LEGS_IN_UPPER[l][1], true)
+			if legs != null:
+				n.mesh = legs
+				n.name = l + "_LegsFromUpper"
+			else:
+				sk.remove_child(n)
+				n.free()
+
+
+# A mesh with only (keep) or without the triangles of one part (CUSTOM0.w, tall_kit.gd's part id); null if none are left.
+static func _part_mesh(mesh: Mesh, part: float, keep: bool) -> Mesh:
+	var key := "%d:%s:%s" % [mesh.get_instance_id(), part, keep]
+	if _split.has(key):
+		return _split[key]
+	var arr := mesh.surface_get_arrays(0)
+	var c0 = arr[Mesh.ARRAY_CUSTOM0]
+	if not c0 is PackedFloat32Array or (c0 as PackedFloat32Array).is_empty():
+		return mesh
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if idx.is_empty():
+		for i in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			idx.append(i)
+	var out_idx := PackedInt32Array()
+	for t in idx.size() / 3:
+		var is_part := absf(c0[idx[t * 3] * 4 + 3] - part) < 0.1
+		if is_part == keep:
+			out_idx.append(idx[t * 3])
+			out_idx.append(idx[t * 3 + 1])
+			out_idx.append(idx[t * 3 + 2])
+	if out_idx.is_empty():
+		_split[key] = null
+		return null
+	if out_idx.size() == idx.size():
+		_split[key] = mesh
+		return mesh
+	arr[Mesh.ARRAY_INDEX] = out_idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_split[key] = out
+	return out
+
+
+static func _helper_bones(sk: Skeleton3D) -> void:
+	for e in HELPER_BONES:
+		if ResourceLoader.exists(e[0]):
+			var c = load(e[0]).get(e[1])
+			if c != null:
+				c.ensure_bones(sk)
+
+
+# A piece's swaying parts are moved by a modifier its character adds with one slot (the Rogue's with her head): one
+# worn under another character's head still gets it.
+static func _ensure_sway(sk: Skeleton3D, scripts: Array) -> void:
+	for s in scripts:
+		var c = s.get("Sway")
+		if c == null and TALL_VARIANT.has(str(s.get("NAME"))):
+			c = tall_script(TALL_VARIANT[s.NAME]).get("Sway")
+		if not c is Script:
+			continue
+		if sk.get_children().any(func(n): return n.get_script() == c):
+			continue
+		var m = c.new()
+		if not m is SkeletonModifier3D:
+			if m is Node:
+				m.free()
+			continue
+		m.name = str(s.NAME) + "Sway"
+		sk.add_child(m)
+
+
+# The skin colour a tall character is drawn in when no skin is picked (its PALETTE's, else the first of the tall
+# scripts it is made from that has one: its head's, its first's), "" if none (skeletons).
+static func _natural_skin(s) -> String:
+	var seen := [s]
+	var i := 0
+	while i < seen.size() and i < 12:
+		var cm: Dictionary = (seen[i] as Script).get_script_constant_map()
+		var pal = cm.get("PALETTE")
+		if pal is Dictionary and pal.has("skin"):
+			return str(pal["skin"])
+		for k in cm:
+			var v = cm[k]
+			if v is GDScript and not v in seen and (v as GDScript).resource_path.contains("/tall/"):
+				seen.append(v)
+		i += 1
+	return ""
 
 
 # Extra details for one piece of one character, from scripts/skin_details/<name>.gd (if it exists):

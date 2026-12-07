@@ -11,7 +11,7 @@ signal made(key: String, tex: Texture2D)
 
 const Characters = preload("res://scripts/characters.gd")
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
-const VERSION := 11
+const VERSION := 12
 const SIZE := Vector2i(168, 210)
 const DIR := "user://outfit_thumbs"
 

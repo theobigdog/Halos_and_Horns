@@ -12,6 +12,7 @@ const K = preload("res://scripts/house_kit.gd")
 const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 const W := 8.0
 const D := 7.0
@@ -74,14 +75,14 @@ static func build(b, look: int, HB) -> void:
 	var stone := Color("#b3ada2")
 	var o1 := ops(HB, W1, true)
 	var o2 := ops(HB, W2, false)
-	b.shell(MS.BRICKW, W, D, 0.0, F2, o1, wall, trim, null, true, T, true, HB.TRIM)
+	var dd := door(look)
+	b.shell(MS.BRICKW, W, D, 0.0, F2, K.holes(o1), wall, trim, null, true, T, true, HB.TRIM)
 	b.shell(MS.BRICKW, W, D, F2, H, o2, wall, trim, null, true, T, true, HB.TRIM)
-	b.shell(HB.DRESSED, W + 0.1, D + 0.1, 0.0, 0.45, o1, stone, trim, null, false, 0.24, false)
+	b.shell(HB.DRESSED, W + 0.1, D + 0.1, 0.0, 0.45, K.bands(o1, 0.0, [dd], 1, DK), stone, trim, null, false, 0.24, false)
 	b.shell(HB.DRESSED, W + 0.16, D + 0.16, F2 - 0.3, F2, {}, stone, trim, null, false, 0.26, false)
 	b.shell(HB.TRIM, W + 0.3, D + 0.3, H - 0.3, H + 0.05, {}, trim, trim, null, false, 0.3, false)
 	for w: Array in W1 + W2:
-		if w[5] != 1:
-			K.shut_window(b, W, D, w)
+		K.window_collide(b, W, D, w)
 		_lintel(b, HB, w, stone)
 	# the ceiling under the roof, the roof, the stacks
 	b.ab(HB.PLASTER, Vector3(-hw + T, H - 0.25, -hd + T), Vector3(hw - T, H - 0.05, hd - T), Color("#f2ede2"))
@@ -97,6 +98,8 @@ static func build(b, look: int, HB) -> void:
 	_inside(b, look, HB, o1)
 	_upstairs(b, look, HB)
 	_front(b, look, HB)
+	DK.collide(b, dd)
+	DK.collide(b, part_door(look))
 
 
 # A stone lintel with a keystone over a window (on the outside face).
@@ -187,10 +190,11 @@ static func _inside(b, look: int, HB, o1: Dictionary) -> void:
 	var paper: Color = Color(PAPER[look][0])
 	paper.a = 1.0
 	var y1 := F2 - 0.25
-	b.shell(K.PAPER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, y1 - 0.01, MS._wider(o1, 0.06), paper, trim, null, false, 0.012, false)
-	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.95, MS._wider(o1, 0.1), trim.darkened(0.06), trim, null, false, 0.036, false)
-	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 0.95, 1.01, MS._wider(o1, 0.12), trim, trim, null, false, 0.05, false)
-	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.18, MS._wider(o1, 0.14), Color("#4a3426"), trim, null, false, 0.065, false)
+	var dk := [door(look)]   # (every band runs 2 mm into the door's casing or plinth block: Ted, Dec 7, note 5A)
+	b.shell(K.PAPER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, y1 - 0.01, K.bands(o1, 0.06, dk, -1, DK, 1), paper, trim, null, false, 0.012, false)
+	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.95, K.bands(o1, 0.1, dk, -1, DK, 2), trim.darkened(0.06), trim, null, false, 0.036, false)
+	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 0.95, 1.01, K.bands(o1, 0.12, dk, -1, DK, 3), trim, trim, null, false, 0.04, false)
+	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.18, K.bands(o1, 0.14, dk, -1, DK, 4), Color("#4a3426"), trim, null, false, 0.065, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, y1 - 0.16, y1 - 0.004, {}, trim, trim, null, false, 0.07, false)
 	_breast(b, HB, FLOOR, y1, Color("#d8d0c0"))
 	# an alcove cupboard beside the breast: doors below, open shelves above (empty: maps stock them)
@@ -244,11 +248,10 @@ static func _upstairs(b, look: int, HB) -> void:
 	b.ab(K.PAPER, Vector3(px0, F2, pz0), Vector3(dx0, y1 + 0.02, pz1), pc)
 	b.ab(K.PAPER, Vector3(dx1, F2, pz0), Vector3(px1, y1 + 0.02, pz1), pc)
 	b.ab(K.PAPER, Vector3(dx0, F2 + 2.1, pz0 + 0.005), Vector3(dx1, y1 + 0.02, pz1 - 0.005), pc)
-	for x: Array in [[dx0 - 0.1, dx0 + 0.012], [dx1 - 0.012, dx1 + 0.1]]:
-		b.ab(MS.PAINT, Vector3(x[0], F2, pz0 - 0.02), Vector3(x[1], F2 + 2.1, pz1 + 0.02), trim, false)
-	b.ab(MS.PAINT, Vector3(dx0 - 0.112, F2 + 2.088, pz0 - 0.026), Vector3(dx1 + 0.112, F2 + 2.2, pz1 + 0.026), trim, false)
-	b.ab(MS.PAINT, Vector3(px0 - 0.03, F2 - 0.01, pz0 - 0.03), Vector3(dx0 - 0.1, F2 + 0.15, pz1 + 0.03), sk, false)
-	b.ab(MS.PAINT, Vector3(dx1 + 0.1, F2 - 0.01, pz0 - 0.03), Vector3(px1, F2 + 0.15, pz1 + 0.03), sk, false)
+	# its door is DoorKit's (part_door()); the skirtings run 2 mm into the door's casings (Ted, Dec 7, note 5A)
+	var ch: float = DK.cut(part_door(look), -1)[0]
+	b.ab(MS.PAINT, Vector3(px0 - 0.03, F2 - 0.01, pz0 - 0.03), Vector3(float(PART_DOOR[0]) - ch, F2 + 0.15, pz1 + 0.03), sk, false)
+	b.ab(MS.PAINT, Vector3(float(PART_DOOR[0]) + ch, F2 - 0.01, pz0 - 0.03), Vector3(px1, F2 + 0.15, pz1 + 0.03), sk, false)
 
 
 # The chimney breast on the right wall for one floor (y0 to y1): a fire opening facing the room, a stone surround and
@@ -288,13 +291,7 @@ static func _front(b, look: int, HB) -> void:
 	b.ab(HB.TRIM, Vector3(x0 - 0.5, 2.95, hd - 0.02), Vector3(x1 + 0.5, 3.16, hd + 0.5), trim)
 	b.ab(HB.TRIM, Vector3(x0 - 0.56, 3.16, hd - 0.02), Vector3(x1 + 0.56, 3.24, hd + 0.56), trim.darkened(0.04), false)
 	b.solid(Vector3(x0 - 0.56, 3.16, hd), Vector3(x1 + 0.56, 3.24, hd + 0.56))
-	# the transom bar and light over the doors (its glass and bars are dress()'s)
-	b.ab(HB.TRIM, Vector3(x0, TRANSOM - 0.04, hd - T + 0.04), Vector3(x1, TRANSOM + 0.04, hd - 0.04), trim, false)
-	b.solid(Vector3(x0, TRANSOM - 0.04, hd - T + 0.04), Vector3(x1, DOOR[2], hd - 0.04))
-	# the doors, folded back inside
-	for sg: float in [-1.0, 1.0]:
-		var hx: float = DOOR[0] + sg * (DOOR[1] * 0.5 - 0.06)
-		b.cbox(Vector3(hx - sg * 0.03, (FLOOR + TRANSOM) * 0.5, hd - T - 0.43), Vector3(0.05, TRANSOM - FLOOR - 0.06, 0.8))
+	# (the doors, their frame, transom and casings are DoorKit's: door(), collided in build(), drawn in dress())
 	# two steps up to the door
 	b.ab(HB.PAVED, Vector3(x0 - 0.45, 0.0, hd), Vector3(x1 + 0.45, 0.1, hd + 0.75), Color("#a7a49e"))
 	b.ab(HB.PAVED, Vector3(x0 - 0.3, 0.1, hd), Vector3(x1 + 0.3, 0.15, hd + 0.4), Color("#b0ada6"))
@@ -316,6 +313,8 @@ static func dress(root: Node3D, look: int) -> void:
 		for w: Array in W1 + W2:
 			K.window(k, W, D, w, trim, Vector2i(2, 3))
 		_doors(k, look)
+		DK.draw(k, door(look))
+		DK.draw(k, part_door(look))
 		_balusters(k, look)
 		_outside(k, look)
 		_grate(k, FLOOR)
@@ -330,7 +329,7 @@ static func dress(root: Node3D, look: int) -> void:
 			K.shade(gloss, at + Vector3(0, -0.55, 0), 0.03, 0.17, 0.2, Color("#e8dcc0"), Color(0.97, 0.95, 0.9))
 			P.blob(K.s(k, "bulb"), at + Vector3(0, -0.74, 0), Vector3(0.04, 0.05, 0.04), Color(1, 0.9, 0.7))
 		K.picture(k, Vector3(-1.4, 1.75, -hd + T + 0.05), Vector3.BACK, 0.7, 0.5, 0, Color("#c7a053"))
-		K.picture(k, Vector3(0.58, 1.75, hd - T - 0.05), Vector3.FORWARD, 0.5, 0.6, 4, Color("#3a2a1c"))
+		K.picture(k, Vector3(-1.6, 1.75, hd - T - 0.05), Vector3.FORWARD, 0.5, 0.6, 4, Color("#3a2a1c"))
 		K.picture(k, Vector3(BREAST[0] - 0.05, 1.95, -2.2), Vector3.LEFT, 0.55, 0.45, 6, Color("#c7a053"))
 		K.picture(k, Vector3(BREAST[0] - 0.05, F2 + 1.95, -2.2), Vector3.LEFT, 0.5, 0.4, 2, Color("#7a5230"))
 		K.picture(k, Vector3(-0.8, F2 + 1.7, PART_Z + 0.08), Vector3.BACK, 0.6, 0.45, 7, Color("#3a2a1c"))
@@ -345,43 +344,48 @@ static func dress(root: Node3D, look: int) -> void:
 	K.light(root, Vector3(1.2, H - 0.6, 0.6), Color(1.0, 0.86, 0.66), 0.7, 7.0)
 
 
-# The double doors (six panels each, folded back into the hall), the transom's glazing and sunburst bars,
-# a knocker, a brass number plate.
+# The front doors' extras (the doors, frame and transom light are DoorKit's): the transom's sunburst bars in front of
+# the glass, the knocker and the number plate on the doorcase.
 static func _doors(k: Dictionary, look: int) -> void:
 	var hd := D * 0.5
-	var dc := Color(DOOR_COL[look])
-	var paint := K.s(k, "gloss")
 	var brass := K.s(k, "brass")
 	var bc := Color(0.82, 0.64, 0.3)
-	for sg: float in [-1.0, 1.0]:
-		var hx: float = DOOR[0] + sg * (DOOR[1] * 0.5 - 0.06)
-		var x := hx - sg * 0.03
-		var zc := hd - T - 0.43
-		var hh := TRANSOM - FLOOR - 0.06
-		var yc := FLOOR + 0.02 + hh * 0.5
-		var bas := Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT * sg)
-		P.hbox(paint, Vector3(x, yc, zc), Vector3(0.04, hh, 0.78), dc)
-		for row: int in 3:
-			for col: int in 2:
-				var pc := Vector3(x - sg * 0.024, FLOOR + 0.2 + row * hh / 3.0 + hh / 6.0 - 0.1, zc + (col - 0.5) * 0.36)
-				P.hbox(paint, pc, Vector3(0.012, hh / 3.0 - 0.18, 0.27), dc.lightened(0.05))
-				P.hbox(paint, pc + Vector3(sg * 0.048, 0, 0), Vector3(0.012, hh / 3.0 - 0.18, 0.27), dc.lightened(0.05))
-		P.blob(brass, Vector3(x - sg * 0.035, 1.05, zc + 0.3), Vector3(0.025, 0.025, 0.025), bc)
-	# the transom: glass and a fan of bars
-	var g0 := Vector3(DOOR[0] - DOOR[1] * 0.5, TRANSOM + 0.04, hd - T * 0.5)
-	CP._quad(K.s(k, "glass"), g0, g0 + Vector3(DOOR[1], 0, 0), g0 + Vector3(DOOR[1], DOOR[2] - TRANSOM - 0.04, 0), g0 + Vector3(0, DOOR[2] - TRANSOM - 0.04, 0), Color.WHITE, Vector3.BACK)
-	var hub := Vector3(DOOR[0], TRANSOM + 0.05, hd - T * 0.5)
 	var tc := Color(TRIM[look])
-	P.lathe(K.s(k, "paint"), [[0.0, -0.015, tc], [0.16, -0.015], [0.16, 0.015], [0.0, 0.015]], hub, 12, Vector2.ONE)
+	var zb := hd - T * 0.5 + 0.03
+	var y0 := TRANSOM + 0.07
+	var hub := Vector3(DOOR[0], y0, zb)
+	var arc := []
+	for i in 9:
+		var ang := PI * i / 8.0
+		arc.append(hub + Vector3(cos(ang) * 0.13, sin(ang) * 0.1, 0))
+	P.tube(K.s(k, "paint"), arc, 0.01, tc, 5)
 	for i in 7:
 		var ang := PI * (i + 1) / 8.0
-		var tip := hub + Vector3(cos(ang) * 0.8, sin(ang) * 0.36, 0)
-		P.tube(K.s(k, "paint"), [hub, tip], 0.012, tc, 4)
-	# the knocker and the number plate (on the doorcase's right pilaster)
+		P.tube(K.s(k, "paint"), [hub + Vector3(cos(ang) * 0.13, sin(ang) * 0.1, 0), hub + Vector3(cos(ang) * 0.76, sin(ang) * 0.3, 0)], 0.008, tc, 4)
 	var px: float = DOOR[0] + DOOR[1] * 0.5 + 0.26
 	P.hbox(brass, Vector3(px, 1.6, hd + 0.11), Vector3(0.12, 0.16, 0.012), bc)
 	P.hbox(K.s(k, "gloss"), Vector3(px, 1.6, hd + 0.118), Vector3(0.07, 0.1, 0.006), Color(0.1, 0.1, 0.12))
 
+
+# The front door: a pair of six-panel leaves under a transom light, knobs, three butts a leaf, folded right back
+# into the hall; a wide flat architrave outside between the doorcase's pilasters, plinth blocks inside.
+static func door(look: int) -> Dictionary:
+	var sp := DK.on_wall("front", W, D, DOOR[0], FLOOR, T)
+	sp.merge({"side": "front", "u": DOOR[0], "w": DOOR[1], "h": float(DOOR[2]) - FLOOR, "z_in": -T * 0.5 - 0.026,
+		"style": "panel", "panels": 6, "leaves": 2, "transom": TRANSOM - FLOOR, "open": -1.0, "exterior": true,
+		"hardware": "knob", "col": Color(DOOR_COL[look]), "frame_col": Color(TRIM[look]), "casing_in": [0.085, 0.045],
+		"plinth_in": [0.2, 0.05], "casing_out": [0.22, 0.03], "plinth_out": [0.32, 0.06], "clear": [0.05, 0.05],
+		"mats": {"leaf": "gloss"}}, true)
+	return DK.make(sp)
+
+
+# The door in the partition upstairs: a four-panel door with a lever, opening into the back room and folded back.
+static func part_door(look: int) -> Dictionary:
+	var trim := Color(TRIM[look])
+	return DK.make({"at": Vector3(PART_DOOR[0], F2, PART_Z), "along": Vector3.RIGHT, "out": Vector3.BACK,
+		"w": PART_DOOR[1], "h": 2.1, "wall": 0.124, "z_in": -0.063, "z_out": 0.063, "style": "panel", "hinge": -1.0,
+		"swing": -1.0, "open": -1.0, "hardware": "lever", "col": trim.darkened(0.06), "frame_col": trim,
+		"casing_in": [0.085, 0.04], "casing_out": [0.085, 0.04], "clear": [0.035, 0.035]})
 
 # Balusters on the stair's string, a handrail on them, a turned newel at the foot.
 static func _balusters(k: Dictionary, look: int) -> void:
@@ -456,3 +460,8 @@ static func _outside(k: Dictionary, look: int) -> void:
 	P.hbox(iron, Vector3(sx, 0.12, D * 0.5 + 0.3), Vector3(0.3, 0.02, 0.012), ic)
 	for e: float in [-0.15, 0.15]:
 		P.hbox(iron, Vector3(sx + e, 0.08, D * 0.5 + 0.3), Vector3(0.015, 0.16, 0.015), ic)
+
+
+# Every window drawn open: [the middle of its clear opening on the sill, out] (building space), for the escape test.
+static func open_windows(_look: int) -> Array:
+	return K.open_list(W, D, W1 + W2)

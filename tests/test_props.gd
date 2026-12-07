@@ -482,5 +482,35 @@ func _run() -> void:
 	check(fits.call(low) and not fits.call(tall), "a crouched demon fits out of the bakery's kitchen window over the sink (%.2f m), a standing one doesn't (%.2f m)" % [low, tall])
 	bk.queue_free()
 
+	# ---- Every window drawn open lets a demon out (Ted, Dec 7), crouched if need be ----
+	var HBw = load("res://scripts/hollow_buildings.gd")
+	demon_cap.height = low
+	var shut_in := []
+	var n_open := 0
+	for kind: String in ["bakery", "classroom", "demon_school", "demon_store", "shop", "cottage", "townhouse", "barn", "music", "ruin", "den"]:
+		for look in 2:
+			var wins: Array = HBw.open_windows(kind, look)
+			if wins.is_empty():
+				continue
+			var hb: Node3D = HBw.make(kind, look)
+			hb.position = Vector3(300, 0, 300)
+			root.add_child(hb)
+			await frames(3)
+			for wv: Array in wins:
+				n_open += 1
+				var at: Vector3 = wv[0]
+				var out: Vector3 = wv[1]
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = demon_cap
+				for step in 13:
+					var pnt := at + out * lerpf(-0.6, 0.6, step / 12.0) + Vector3(0, 0.015 + low * 0.5, 0)
+					q.transform = Transform3D(Basis(), hb.position + pnt)
+					if not root.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+						shut_in.append("%s#%d %s" % [kind, look, at.snapped(Vector3.ONE * 0.01)])
+						break
+			hb.queue_free()
+			await frames(2)
+	check(n_open > 0 and shut_in.is_empty(), "a crouched demon gets out of every open window (%d tried; stuck: %s)" % [n_open, ", ".join(shut_in)])
+
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)

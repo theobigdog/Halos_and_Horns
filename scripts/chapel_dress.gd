@@ -2,15 +2,23 @@
 # it as extra nodes, as DemonDen.dress does for the Den). Ted, Nov 29, third look: the doors "should be a much
 # more continuous shape", their hinges and handles "kinda low res. Please make them look nicer, shinier, higher
 # quality", the chandelier "needs a lot of graphical refinement", the relics "refine the hell out of them", the
-# round window's "circle of rectangles" too. So: the two door leaves (one smooth arched shape each, hung on
-# pintles, strap hinges ending in scrolls on both faces, a ring pull on both faces, a knocker on one), the
+# round window's "circle of rectangles" too. So: the two arched door leaves (strap hinges ending in scrolls, a ring
+# pull on both faces, a knocker on one), the
 # chandelier (a turned stem, a hoop, eight scrolled arms, candles that burn), the relic on the altar, the Star
 # hung before it, the font's halo and spout, the tower's finial and the rose window's moulded ring and tracery.
-# Looks only: what you bump into is in HollowBuildings._chapel. Built with the Den's kit (sweeps, lathes).
+# Looks only: what you bump into is in HollowBuildings._chapel (the doors' in collide_door below). Built with the Den's kit (sweeps, lathes).
+# The doors (Ted, Dec 7, note 2: hinges where hinges go, leaves hung on them, thick, fitting the frame they shut into)
+# go through DoorKit: `door()` is the one spec, `collide_door(b)` what you bump into, `_door_mesh` the drawing. The
+# kit has no arched head, so the round-headed oak frame in the stone arch and the leaves' arched tops are drawn here,
+# on the kit's own hinge axes and leaf poses.
 extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
 const K = preload("res://scripts/demon_den.gd")
+const DK = preload("res://scripts/door_kit.gd")
+const P = preload("res://scripts/kitchen_parts.gd")
+const CP = preload("res://scripts/classic_props.gd")
+const WoodGrain = preload("res://scripts/wood_grain.gd")
 
 # the chapel's own numbers (HollowBuildings._chapel)
 const W := 7.0
@@ -21,13 +29,16 @@ const BEAM := 7.785           # the underside of the ridge beam: things hang fro
 const TOWER_TOP := 13.888     # the tower roof's ridge
 const TOWER_Z := 5.8
 const ROSE := Vector3(0.0, 5.6, 6.0)
-# a door leaf: hinged at x = +-LEAF_X on the wall's face, standing open along +z
-const LEAF_X := 1.06
-const LEAF_Z := 6.06
-const LEAF_W := 1.06
-const LEAF_TH := 0.06
-const LEAF_FOOT := 0.13
+# The doorway: a round arch in the front wall (its middle at z = 5.875), 2 m wide, springing at 2.4 m; its carved
+# stone jambs and arch stones leave it 0.98 clear either side of the middle (and 0.98 round the arch). In it an oak
+# frame 7 cm thick, set back 2.4 cm behind the stones' face, 15 cm deep; in that, the pair of leaves.
 const SPRING := 2.4
+const DOOR_WALL := 5.875     # the front wall's middle
+const STONE_R := 0.98        # the stone opening's half width, and its arch's radius
+const FRAME_T := 0.07        # the oak frame's thickness across the opening
+const FRAME_Z0 := 5.88       # its back...
+const FRAME_Z1 := 6.03       # ...and front (the leaves hang on this face)
+const STOP_W := 0.011        # the stop bead behind the shut leaves (narrow: the leaves' iron bands clear it)
 const ALTAR_TOP := 1.372
 const ALTAR_Z := -4.62
 const CHANDELIER := Vector3(0.0, 3.7, 0.0)
@@ -62,8 +73,11 @@ float n3(vec3 p) {
 			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+varying vec3 wn;
+
 void vertex() {
 	lp = VERTEX;
+	wn = NORMAL;
 	if (mode == 3) {
 		// a candle flame leans and shivers (its tip most: the vertex colour's alpha), each to its own time
 		float ph = VERTEX.x * 9.0 + VERTEX.z * 13.0;
@@ -155,6 +169,26 @@ void fragment() {
 		float edge = pow(1.0 - clamp(dot(nn, vv), 0.0, 1.0), 3.0);
 		float glint = smoothstep(0.9, 0.98, n3(lp * 180.0 + vec3(0.0, TIME * 0.5, 0.0))) * (0.6 + 0.4 * sin(TIME * 2.3 + lp.x * 90.0));
 		emit = col * (0.2 + 0.4 * above * above + 0.45 * edge) + vec3(1.0, 0.95, 0.78) * (bars * above * 0.8 + glint * 1.3);
+	} else if (mode == 8) {
+		// the doors' oak (the shared wood grain). The vertex colour's alpha says which way a board's grain runs:
+		// 0.5 and up upright (its own place in the grain from the rest), under 0.5 level.
+		float code = COLOR.a;
+		bool upright = code >= 0.5;
+		float bseed = upright ? (code - 0.5) * 2.0 : code * 2.0;
+		vec3 n = normalize(wn);
+		vec2 gg;
+		if (abs(n.y) < 0.85) {
+			vec3 t = normalize(cross(vec3(0.0, 1.0, 0.0), n));
+			float across = dot(lp, t);
+			gg = upright ? vec2(lp.y, across) : vec2(across, lp.y);
+		} else {
+			gg = vec2(lp.x * 0.7 + lp.z * 0.7, lp.z * 0.7 - lp.x * 0.7) * vec2(1.0, 3.0);
+		}
+		vec3 wg = wood_grain(gg + vec2(bseed * 37.0, bseed * 2.3), 0.55);
+		col *= wg.x;
+		rough = wg.z;
+		spec = 0.35;
+		height = wg.y;
 	} else {
 		// a cut gem set in gold (Ted, Dec 1: "fancier, shinier"): lit from within, darker toward its edges,
 		// and each facet flashes white, then a colour, as it turns to you
@@ -184,7 +218,8 @@ void fragment() {
 	}
 }
 """
-const MODES := {"gold": 0, "iron": 1, "wax": 2, "flame": 3, "star": 4, "stone": 5, "gem": 6, "gilt": 7}
+const MODES := {"gold": 0, "iron": 1, "wax": 2, "flame": 3, "star": 4, "stone": 5, "gem": 6, "gilt": 7, "oak": 8,
+		"door_iron": 1, "door_gold": 0}
 
 static var _shader: Shader
 static var _mats := {}
@@ -196,7 +231,7 @@ static func material(bucket: String, low: bool) -> ShaderMaterial:
 	if not _mats.has(key):
 		if _shader == null:
 			_shader = Shader.new()
-			_shader.code = PARTS
+			_shader.code = PARTS.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {")
 		var sm := ShaderMaterial.new()
 		sm.shader = _shader
 		sm.set_shader_parameter("mode", MODES.get(bucket, 0))
@@ -205,9 +240,9 @@ static func material(bucket: String, low: bool) -> ShaderMaterial:
 	return _mats[key]
 
 
-# Adds the chapel's extra nodes to a building made by HollowBuildings.make. `boards` is the builder's own
-# material for upright boards (the leaves are drawn with it, so they match every other door).
-static func dress(root: Node3D, look: int, boards: Material) -> void:
+# Adds the chapel's extra nodes to a building made by HollowBuildings.make. (`_boards`, the builder's board
+# material, drew the old leaves; the doors are oak in their own shader mode now.)
+static func dress(root: Node3D, look: int, _boards: Material) -> void:
 	var low := Graphics.quality <= 0
 	var key := "dress_%d" % int(low)
 	if not _cache.has(key):
@@ -218,10 +253,8 @@ static func dress(root: Node3D, look: int, boards: Material) -> void:
 	mi.mesh = made["mesh"]
 	root.add_child(mi)
 	var doors := MeshInstance3D.new()
-	doors.name = "Doors"
-	var dm: ArrayMesh = made["doors"]
-	dm.surface_set_material(0, boards)
-	doors.mesh = dm
+	doors.name = "Doors"   # (the frame in the arch, the two leaves, their iron)
+	doors.mesh = made["doors"]
 	root.add_child(doors)
 	# the candles light the nave a little (no glint, no haze: see main.make_lamp)
 	var lamp := OmniLight3D.new()
@@ -250,8 +283,6 @@ static func dress(root: Node3D, look: int, boards: Material) -> void:
 
 static func _dressing(low: bool) -> Dictionary:
 	var k := {}
-	for sx: float in [-1.0, 1.0]:
-		_door_iron(k, sx)
 	_chandelier(k)
 	_relic(k)
 	_star(k)
@@ -268,151 +299,314 @@ static func _dressing(low: bool) -> Dictionary:
 		st.generate_normals()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
-	return {"mesh": mesh, "doors": _leaves()}
+	return {"mesh": mesh, "doors": _door_mesh(low)}
 
 
-# ---------------------------------------------------------------- the door leaves
+# ---------------------------------------------------------------- the doors
 
-# How tall a leaf is `u` along it from its hinge: straight to the springing, then a quarter round to the meeting
-# edge, so the two shut make one round-headed door that covers the arch.
-static func leaf_top(u: float) -> float:
-	return SPRING + sqrt(maxf(0.0, LEAF_W * LEAF_W - pow(LEAF_W - u, 2.0)))
+# The front doors, the one spec (build and dress both use it): a pair of heavy oak leaves, two layers (upright boards
+# outside, level boards inside, clenched through), opening OUT (Ted, Nov 29) and propped back toward the porch's
+# pilasters, as far as they go. Each hangs on three strap hinges whose pintles are driven into the frame's front
+# face, so the straps lie on the outside, where a door that opens outward carries them; iron bands bolted through
+# across the inside; a ring on both faces of both leaves; the standing leaf (the left) bolted, an astragal on its
+# back that the other shuts against. The kit sees a plain "gate" between the frame's jambs (frame "none"): the frame
+# with its arched head, and the leaves' arched tops, are drawn here.
+static func door() -> Dictionary:
+	var w := (STONE_R - FRAME_T) * 2.0
+	return DK.make({"at": Vector3(0.0, 0.15, DOOR_WALL), "along": Vector3.RIGHT, "out": Vector3.BACK,
+		"w": w, "h": SPRING - 0.15, "z_in": FRAME_Z0 - DOOR_WALL, "z_out": FRAME_Z1 - DOOR_WALL,
+		"style": "oak", "leaves": 2, "swing": 1.0, "open": -1.0, "exterior": true, "frame": "none",
+		"hinges": "heavy", "hardware": "ring", "clear": [0.03, 0.03], "col": WOOD, "metal": IRON,
+		# (the porch's pilasters and the corbels on them: the leaves fold back until they nearly touch)
+		"avoid": [[1.18, 1.62, 0.09, 1.6], [-1.62, -1.18, 0.09, 1.6]],
+		"mats": {"leaf": "_drop", "frame": "_drop", "glass": "_drop", "iron": "door_iron", "brass": "door_gold"}})
 
 
-# Both leaves as one surface for the builder's BOARDS material: seven upright boards each (the shader's board
-# lines fall on them: its boards are 0.3 wide in UV), each board's face a hair proud of the joints, the head
-# one smooth curve.
-static func _leaves() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var planks := 7
-	var pw := LEAF_W / planks
-	var half := LEAF_TH * 0.5
+# A leaf's arched top: [the hinge axis's distance from the middle, the arch's radius at the leaf's edge, the springing
+# in leaf space (up from the leaf's foot)].
+static func _arc(d: Dictionary) -> Array:
+	var w: float = d["w"]
+	return [w * 0.5 - DK.GAP * 0.5, w * 0.5 - DK.GAP, SPRING - 0.15 - float(d["bottom"])]
+
+
+# How tall the leaf is `a` out from its hinge (leaf space): straight up to the springing, then the arch.
+static func _top(d: Dictionary, a: float) -> float:
+	var c := _arc(d)
+	var xr: float = float(c[0]) - a
+	return float(c[2]) + sqrt(maxf(0.0, float(c[1]) * float(c[1]) - xr * xr))
+
+
+static func _lp(lf: Dictionary, a: float, y: float, r: float) -> Vector3:
+	return (lf["p"] as Vector3) + (lf["ad"] as Vector3) * a + Vector3.UP * y + (lf["rd"] as Vector3) * r
+
+
+static func _proper(bas: Basis) -> Basis:
+	return Basis(bas.x, bas.y, -bas.z) if bas.determinant() < 0.0 else bas
+
+
+# What you bump into: the kit's leaves (to the springing), the leaves' arched tops in strips under the curve, the
+# frame's jambs and stops and its arched head. Called from HollowBuildings._chapel.
+static func collide_door(b) -> void:
+	var d := door()
+	DK.collide(b, d)
+	var A0: float = d["A0"]
+	var lw: float = d["lw"]
+	var lh: float = d["lh"]
+	var th: float = d["thick"]
+	var rm := (float(d["RS"]) + float(d["RB"])) * 0.5
+	for lf: Dictionary in d["L"]:
+		var bas := _proper(lf["B"])
+		for i in range(1, 6):
+			var a0 := A0 + lw * i / 6.0
+			var a1 := A0 + lw * (i + 1) / 6.0
+			var yt := _top(d, a0)
+			if yt - lh > 0.02:
+				b.cbox(_lp(lf, (a0 + a1) * 0.5, (lh + yt) * 0.5, rm), Vector3(a1 - a0, yt - lh, th + 0.004), bas)
+	var ri := STONE_R - FRAME_T
+	var zs := _stop_z(d)
 	for sx: float in [-1.0, 1.0]:
-		var at := func(u: float, v: float, t: float) -> Vector3:
-			return Vector3(sx * LEAF_X + t, v, LEAF_Z + u)
-		for fs: float in [-1.0, 1.0]:
-			var n := Vector3(fs, 0, 0)
-			for i in planks:
-				var col := WOOD.lightened(0.05 * (i % 2) + 0.03 * absf(sin(i * 1.9 + sx))).srgb_to_linear()
-				var sub := 4
-				for j in sub:
-					var u0 := pw * (i + float(j) / sub)
-					var u1 := pw * (i + float(j + 1) / sub)
-					var pts := [at.call(u0, LEAF_FOOT, fs * half), at.call(u1, LEAF_FOOT, fs * half), at.call(u1, leaf_top(u1), fs * half), at.call(u0, leaf_top(u0), fs * half)]
-					var uvs := [Vector2(u0 * 0.3 / pw, LEAF_FOOT), Vector2(u1 * 0.3 / pw, LEAF_FOOT), Vector2(u1 * 0.3 / pw, leaf_top(u1)), Vector2(u0 * 0.3 / pw, leaf_top(u0))]
-					_flat_quad(st, pts, uvs, n, col)
-		# its edges: the hinge side, the foot, the meeting side (a sliver) and the curved head
-		var edge := WOOD.darkened(0.1).srgb_to_linear()
-		var rim := [[0.0, LEAF_FOOT], [0.0, SPRING]]
-		var steps := 28
-		for j in range(1, steps + 1):
-			var u := LEAF_W * j / steps
-			rim.append([u, leaf_top(u)])
-		rim.append([LEAF_W, LEAF_FOOT])
-		rim.append([0.0, LEAF_FOOT])
-		var run := 0.0
-		for j in rim.size() - 1:
-			var a: Array = rim[j]
-			var c: Array = rim[j + 1]
-			var seg := Vector2(c[0] - a[0], c[1] - a[1])
-			if seg.length() < 0.0005:
-				continue
-			var out2 := Vector2(-seg.y, seg.x).normalized()   # (the outline runs clockwise seen from +x... turned below if not)
-			var mid := Vector2((a[0] + c[0]) * 0.5, (a[1] + c[1]) * 0.5)
-			if out2.dot(mid - Vector2(LEAF_W * 0.5, 1.6)) < 0.0:
-				out2 = -out2
-			var n := Vector3(0, out2.y, out2.x)
-			var pts := [at.call(a[0], a[1], -half), at.call(c[0], c[1], -half), at.call(c[0], c[1], half), at.call(a[0], a[1], half)]
-			var uvs := [Vector2(0.0, run), Vector2(0.0, run + seg.length()), Vector2(LEAF_TH, run + seg.length()), Vector2(LEAF_TH, run)]
-			run += seg.length()
-			_flat_quad(st, pts, uvs, n, edge)
+		b.cbox(Vector3(sx * (ri + STONE_R) * 0.5, (0.15 + SPRING) * 0.5, (FRAME_Z0 + FRAME_Z1) * 0.5), Vector3(FRAME_T, SPRING - 0.15, FRAME_Z1 - FRAME_Z0))
+		b.cbox(Vector3(sx * (ri - STOP_W * 0.5), (0.15 + SPRING) * 0.5, (zs[0] + zs[1]) * 0.5), Vector3(STOP_W, SPRING - 0.15, absf(zs[1] - zs[0])))
+	for i in 8:
+		var f0 := PI * i / 8.0
+		var f1 := PI * (i + 1) / 8.0
+		var fm := (f0 + f1) * 0.5
+		var dir := Vector3(cos(fm), sin(fm), 0.0)
+		var tan := Vector3(-sin(fm), cos(fm), 0.0)
+		b.cbox(Vector3(0.0, SPRING, (FRAME_Z0 + FRAME_Z1) * 0.5) + dir * (ri + STONE_R) * 0.5 * cos((f1 - f0) * 0.5),
+				Vector3(2.0 * ri * sin((f1 - f0) * 0.5), FRAME_T, FRAME_Z1 - FRAME_Z0), Basis(tan, dir, Vector3.BACK))
+
+
+# The stop's depth (world z, front and back): right behind the shut leaves, 3 cm deep.
+static func _stop_z(d: Dictionary) -> Array:
+	var z0 := DOOR_WALL + float(d["zface"]) - float(d["thick"]) - 0.0006
+	return [z0, z0 - 0.03]
+
+
+static func _door_mesh(low: bool, d := {}) -> ArrayMesh:   # (d: another pose of the same door, for looking it over)
+	if d.is_empty():
+		d = door()
+	var k := {}
+	for m: String in ["oak", "door_iron", "door_gold"]:
+		K._st(k, m)   # (made first, with UV and UV2 from the first vertex, so the kit and the Den's kit can share them)
+	DK.draw(k, d)
+	k.erase("_drop")   # (the kit's own leaves and astragal: square-headed; the arched ones are drawn below)
+	var L: Array = d["L"]
+	for lf: Dictionary in L:
+		_leaf(k, d, lf)
+		_strap_scrolls(k, d, lf)
+		_ring_plates(k, d, lf)
+	_astragal(k, d, L[0])
+	_knocker(k, d, L[1])
+	_door_frame(k, d)
 	var mesh := ArrayMesh.new()
-	st.commit(mesh)
+	for m: String in ["oak", "door_gold", "door_iron"]:
+		var st: SurfaceTool = k[m]
+		st.index()
+		st.generate_normals()
+		st.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
 	return mesh
 
 
-static func _flat_quad(st: SurfaceTool, p: Array, uv: Array, n: Vector3, col: Color) -> void:
-	var order := [0, 1, 2, 0, 2, 3]
-	if (p[1] - p[0]).cross(p[2] - p[0]).dot(n) > 0.0:   # (Godot's front faces wind clockwise)
-		order = [0, 2, 1, 0, 3, 2]
-	for i: int in order:
-		st.set_color(col)
-		st.set_normal(n)
-		st.set_uv(uv[i])
-		st.add_vertex(p[i])
+# A flat piece of the given outline (leaf space a, y) between r0 and r1: its two faces (if asked) and its edges.
+static func _slab(st: SurfaceTool, lf: Dictionary, poly: PackedVector2Array, r0: float, r1: float, col: Color, front := true, back := true) -> void:
+	var n := poly.size()
+	if n < 3:
+		return
+	var rd: Vector3 = lf["rd"]
+	var ad: Vector3 = lf["ad"]
+	var tri := Geometry2D.triangulate_polygon(poly)
+	for f: Array in [[front, r1, rd], [back, r0, -rd]]:
+		if not f[0]:
+			continue
+		P.grp(st)
+		for i in range(0, tri.size(), 3):
+			CP._tri(st, _lp(lf, poly[tri[i]].x, poly[tri[i]].y, f[1]), _lp(lf, poly[tri[i + 1]].x, poly[tri[i + 1]].y, f[1]),
+					_lp(lf, poly[tri[i + 2]].x, poly[tri[i + 2]].y, f[1]), col, f[2])
+	var area := 0.0
+	for i in n:
+		area += poly[i].cross(poly[(i + 1) % n])
+	for i in n:
+		var p: Vector2 = poly[i]
+		var q: Vector2 = poly[(i + 1) % n]
+		var e := q - p
+		if e.length() < 0.0003:
+			continue
+		var o := Vector2(e.y, -e.x) * signf(area)
+		P.grp(st)
+		CP._quad(st, _lp(lf, p.x, p.y, r0), _lp(lf, q.x, q.y, r0), _lp(lf, q.x, q.y, r1), _lp(lf, p.x, p.y, r1), col, ad * o.x + Vector3.UP * o.y)
 
 
-# A leaf's ironwork. Three hinges: on the jamb a pintle (a spiked bracket carrying an upright pin), on the leaf
-# a barrel turning on it and, on BOTH faces, a strap that tapers across the boards to a spear between two scrolls,
-# nailed. A gilt ring pull on a rose on both faces. On the outside of the right-hand leaf, a knocker.
-static func _door_iron(k: Dictionary, sx: float) -> void:
-	var iron := K._st(k, "iron")
-	var gold := K._st(k, "gold")
-	var half := LEAF_TH * 0.5
-	var hx := sx * LEAF_X
-	for hy: float in [0.6, 1.48, 2.24]:
-		# the pin and its barrel, on the leaf's hinge edge; the bracket runs back into the jamb
-		var pin := Vector3(hx, hy, LEAF_Z - 0.024)
-		K._lathe(iron, [[0.0, -0.105], [0.012, -0.1], [0.02, -0.088], [0.012, -0.076, true], [0.024, -0.07, true], [0.024, -0.026], [0.02, -0.022, true], [0.02, 0.022], [0.024, 0.026, true],
-				[0.024, 0.07], [0.012, 0.076, true], [0.02, 0.088], [0.012, 0.1], [0.0, 0.105]], pin, 12, IRON)
-		K._box(iron, pin + Vector3(sx * 0.045, 0.0, -0.012), Vector3(0.1, 0.05, 0.026), IRON)
-		K._point(iron, pin + Vector3(sx * 0.095, 0.0, -0.012), Vector3(0, 0.025, 0), Vector3(0, 0, 0.013), pin + Vector3(sx * 0.15, 0.0, -0.014), IRON)
-		for fs: float in [-1.0, 1.0]:
-			var n := Vector3(fs, 0, 0)
-			var face := hx + fs * half
-			var plate := Basis(Vector3.UP, Vector3.BACK, n)   # (a bar lying along the leaf: its width up, its depth off the face)
-			var o := Vector3(face + fs * 0.007, hy, LEAF_Z)
-			# the strap, from the barrel across the boards: a little wider where it starts
-			K._block(iron, o + Vector3(0, 0, -0.03), Vector2(0.04, 0.007), o + Vector3(0, 0, 0.12), Vector2(0.036, 0.007), IRON, plate)
-			K._block(iron, o + Vector3(0, 0, 0.12), Vector2(0.036, 0.007), o + Vector3(0, 0, 0.5), Vector2(0.022, 0.006), IRON, plate, false)
-			# a collar, then the spear
-			K._block(iron, o + Vector3(fs * 0.003, 0, 0.5), Vector2(0.03, 0.009), o + Vector3(fs * 0.003, 0, 0.53), Vector2(0.03, 0.009), IRON, plate)
-			K._block(iron, o + Vector3(0, 0, 0.53), Vector2(0.012, 0.006), o + Vector3(0, 0, 0.6), Vector2(0.034, 0.006), IRON, plate, false)
-			K._block(iron, o + Vector3(0, 0, 0.6), Vector2(0.034, 0.006), o + Vector3(0, 0, 0.74), Vector2(0.002, 0.003), IRON, plate, false)
-			# the two scrolls springing from the collar, one up and one down
-			for cs: float in [-1.0, 1.0]:
-				var r0 := 0.07
-				var c0 := o + Vector3(0, cs * r0, 0.51)
-				var pts := []
-				var radii := []
-				for j in 11:
-					var t := j / 10.0
-					var a := t * PI * 1.62
-					var rr := r0 * (1.0 - 0.62 * t)
-					pts.append(c0 + Vector3(0, -cs * cos(a), sin(a)) * rr + Vector3(0, cs * 0.012 * t, -0.012 * t))
-					radii.append(lerpf(0.0085, 0.0045, t))
-				K._sweep(iron, pts, radii, 5, IRON, {"side": n, "squash": Vector2(0.8, 1.0)})
-				K._blob(iron, pts[10], Vector3.ONE * 0.0085, IRON, {"lat": 4, "lon": 6})
-			# nails
-			for nz: float in [0.03, 0.2, 0.36, 0.565]:
-				K._point(iron, o + Vector3(fs * 0.006, 0, nz), Vector3(0, 0.011, 0), Vector3(0, 0, 0.011), o + Vector3(fs * 0.015, 0, nz), IRON.lightened(0.12))
-	# the pulls: a gilt rose and a ring hanging from it, both faces
-	for fs: float in [-1.0, 1.0]:
-		var n := Vector3(fs, 0, 0)
-		var c := Vector3(hx + fs * half, 1.18, LEAF_Z + LEAF_W * 0.8)
-		_rosette(gold, c, n, 0.062)
-		var eye := c + n * 0.03 + Vector3(0, -0.012, 0)
-		K._ring(gold, eye + Vector3(0, -0.058, 0) + n * 0.004, Vector3.BACK, Vector3.UP, 0.058, 0.0085, GOLD, 22, 8)
-		K._ring(iron, eye, n, Vector3.UP, 0.014, 0.005, IRON, 10, 6)
-	# the knocker: on the outside of the right-hand leaf (the face that is outermost when the doors are shut)
-	if sx > 0.0:
-		var n := Vector3(sx, 0, 0)
-		var c := Vector3(hx + half, 1.74, LEAF_Z + LEAF_W * 0.8)
-		for turn: float in [0.0, PI * 0.25]:   # an eight-pointed plate: two squares
-			K._box(gold, c + n * (0.004 + turn * 0.003), Vector3(0.11, 0.008, 0.11), GOLD_DEEP, Basis(n.cross(Vector3.UP), n, Vector3.UP).rotated(n, turn))
-		K._lathe(gold, [[0.036, 0.008, true], [0.03, 0.022], [0.016, 0.03], [0.0, 0.032]], c, 14, GOLD, Basis(Vector3.UP, n, Vector3.UP.cross(n)))
-		var eye := c + n * 0.03
-		K._ring(iron, eye, n, Vector3.UP, 0.013, 0.005, IRON, 10, 6)
-		# a heavy drop ring, thick at the bottom where it strikes
-		var pts := []
-		var radii := []
-		for j in 25:
-			var a := TAU * j / 24.0
-			pts.append(eye + n * 0.006 + Vector3(0, -0.07 + cos(a) * 0.062, sin(a) * 0.05))
-			radii.append(0.0075 + 0.007 * pow(0.5 - 0.5 * cos(a), 2.0))
-		K._sweep(iron, pts, radii, 8, IRON, {"side": n, "open": true})
-		K._lathe(iron, [[0.02, 0.0, true], [0.02, 0.012], [0.012, 0.02], [0.0, 0.021]], c + Vector3(0, -0.146, 0), 10, IRON, Basis(Vector3.UP, n, Vector3.UP.cross(n)))
+# The leaf's outline (leaf space): its foot, the meeting edge, the arch down to the springing over the hinge edge.
+static func _outline(d: Dictionary) -> PackedVector2Array:
+	var A0: float = d["A0"]
+	var A1: float = d["A1"]
+	var c := _arc(d)
+	var out := PackedVector2Array([Vector2(A0, 0.0), Vector2(A1, 0.0)])
+	var fmax := acos(clampf((float(c[0]) - A1) / float(c[1]), -1.0, 1.0))
+	var seg := 18
+	for j in range(seg, -1, -1):
+		var f := fmax * j / seg
+		out.append(Vector2(float(c[0]) - float(c[1]) * cos(f), float(c[2]) + float(c[1]) * sin(f)))
+	return out
+
+
+# One arched leaf: six upright boards outside (every other one a hair thinner, so each joint shows), level boards
+# behind them, both cut to the arch.
+static func _leaf(k: Dictionary, d: Dictionary, lf: Dictionary) -> void:
+	var st: SurfaceTool = k["oak"]
+	var A0: float = d["A0"]
+	var lw: float = d["lw"]
+	var RS: float = d["RS"]
+	var RB: float = d["RB"]
+	var outline := _outline(d)
+	var bt := 0.042
+	var hs: float = lf["hs"]
+	var n := maxi(3, roundi(lw / 0.16))   # (as the kit's: its clenched nails on the inside fall on these joints)
+	var bw := lw / n
+	for j in n:
+		var a0 := A0 + j * bw
+		var rect := PackedVector2Array([Vector2(a0, -1.0), Vector2(a0 + bw, -1.0), Vector2(a0 + bw, 5.0), Vector2(a0, 5.0)])
+		var thin := 0.0015 if j % 2 == 1 else 0.0
+		var col := WOOD.lightened(0.04 * (j % 2) + 0.03 * absf(sin(j * 1.9 + hs))).darkened(0.03 * (j % 3))
+		col.a = 0.5 + 0.49 * fmod(j * 0.618 + hs * 0.3 + 1.0, 1.0)
+		for poly: PackedVector2Array in Geometry2D.intersect_polygons(outline, rect):
+			_slab(st, lf, poly, RS - bt, RS - thin, col, true, false)
+	var rows := maxi(1, roundi(_top(d, float(d["A1"])) / 0.19))
+	var rh := _top(d, float(d["A1"])) / rows
+	for j in rows:
+		var rect := PackedVector2Array([Vector2(-1.0, j * rh), Vector2(3.0, j * rh), Vector2(3.0, (j + 1) * rh), Vector2(-1.0, (j + 1) * rh)])
+		var thin := 0.0012 if j % 2 == 1 else 0.0
+		var col := WOOD.darkened(0.08 + 0.03 * (j % 3)).lightened(0.02 * ((j + 1) % 2))
+		col.a = 0.49 * fmod(j * 0.618 + hs * 0.3 + 1.0, 1.0)
+		for poly: PackedVector2Array in Geometry2D.intersect_polygons(outline, rect):
+			_slab(st, lf, poly, RB + thin, RS - bt + 0.001, col, false, true)
+
+
+# The astragal on the standing leaf's back: the strip the other leaf shuts against, from the foot to under the
+# frame's stop at the crown.
+static func _astragal(k: Dictionary, d: Dictionary, lf: Dictionary) -> void:
+	var A1: float = d["A1"]
+	var RB: float = d["RB"]
+	var top := _top(d, A1) - 0.025
+	var poly := PackedVector2Array([Vector2(A1 - 0.014, 0.0), Vector2(A1 + DK.MEET + 0.02, 0.0), Vector2(A1 + DK.MEET + 0.02, top), Vector2(A1 - 0.014, top)])
+	var col := WOOD.darkened(0.06)
+	col.a = 0.9
+	_slab(k["oak"], lf, poly, RB - 0.013, RB + 0.0005, col)
+
+
+# On each strap, outside, two scrolls springing from it, one curling up and one down, and a collar where they leave it.
+static func _strap_scrolls(k: Dictionary, d: Dictionary, lf: Dictionary) -> void:
+	var ir: SurfaceTool = k["door_iron"]
+	var lw: float = d["lw"]
+	var RS: float = d["RS"]
+	var rd: Vector3 = lf["rd"]
+	var ln := lw * 0.82   # (the kit's heavy band's length)
+	var at := ln * 0.56
+	for y: float in DK._hinge_heights(d):
+		K._block(ir, _lp(lf, at - 0.012, y, RS + 0.004), Vector2(0.07, 0.01), _lp(lf, at + 0.012, y, RS + 0.004), Vector2(0.07, 0.01), IRON, Basis(Vector3.UP, (lf["ad"] as Vector3), rd))
+		for cs: float in [-1.0, 1.0]:
+			var r0 := 0.075
+			var pts := []
+			var radii := []
+			for j in 11:
+				var t := j / 10.0
+				var ang := t * PI * 1.62
+				var rr := r0 * (1.0 - 0.62 * t)
+				pts.append(_lp(lf, at + 0.01 + sin(ang) * rr - 0.012 * t, y + cs * (r0 - cos(ang) * rr + 0.012 * t), RS + 0.0045))
+				radii.append(lerpf(0.0085, 0.0045, t))
+			K._sweep(ir, pts, radii, 5, IRON, {"side": rd, "squash": Vector2(0.8, 1.0)})
+			K._blob(ir, pts[10], Vector3.ONE * 0.0085, IRON, {"lat": 4, "lon": 6})
+
+
+# A gilt rose of eight petals behind each ring's iron rose, on both faces (inside it also takes up the depth of the
+# iron bands the kit sets the ring on), and an iron backing under the inside striking plate.
+static func _ring_plates(k: Dictionary, d: Dictionary, lf: Dictionary) -> void:
+	var gold: SurfaceTool = k["door_gold"]
+	var ir: SurfaceTool = k["door_iron"]
+	var A1: float = d["A1"]
+	var RS: float = d["RS"]
+	var RB: float = d["RB"]
+	var y := float(d["knob_h"]) - float(d["bottom"])
+	var ad: Vector3 = lf["ad"]
+	for fs: float in [1.0, -1.0]:
+		var face := RS if fs > 0.0 else RB
+		var depth := 0.003 if fs > 0.0 else 0.0068
+		var n: Vector3 = (lf["rd"] as Vector3) * fs
+		var c := _lp(lf, A1 - 0.1, y, face)
+		var bas := Basis(ad, n, ad.cross(n))
+		K._lathe(gold, [[0.05, -0.002, true], [0.05, depth], [0.034, depth + 0.002], [0.0, depth + 0.002]], c, 16, GOLD_DEEP, bas)
+		for j in 8:
+			var a := TAU * j / 8.0
+			var dir := ad * cos(a) + Vector3.UP * sin(a)
+			K._blob(gold, c + dir * 0.043 + n * (depth * 0.5), Vector3(0.024, depth * 0.5 + 0.003, 0.014), GOLD, {"lat": 3, "lon": 6}, Basis(dir, n, dir.cross(n)))
+		if fs < 0.0:
+			K._box(ir, _lp(lf, A1 - 0.1, y - 0.135, RB - 0.003), Vector3(0.046, 0.056, 0.0066), IRON, Basis(ad, Vector3.UP, lf["rd"]))
+
+
+# The knocker, outside on the leaf that opens first: an eight-pointed gilt plate, a boss, and a heavy iron drop ring
+# on an eye, thick at the bottom where it strikes the stud under it.
+static func _knocker(k: Dictionary, d: Dictionary, lf: Dictionary) -> void:
+	var gold: SurfaceTool = k["door_gold"]
+	var iron: SurfaceTool = k["door_iron"]
+	var n: Vector3 = lf["rd"]
+	var ad: Vector3 = lf["ad"]
+	var c := _lp(lf, float(d["A1"]) - 0.2, 1.52, float(d["RS"]))
+	for turn: float in [0.0, PI * 0.25]:   # an eight-pointed plate: two squares
+		K._box(gold, c + n * (0.004 + turn * 0.003), Vector3(0.11, 0.008, 0.11), GOLD_DEEP, Basis(ad, n, ad.cross(n)).rotated(n, turn))
+	K._lathe(gold, [[0.036, 0.008, true], [0.03, 0.022], [0.016, 0.03], [0.0, 0.032]], c, 14, GOLD, Basis(ad, n, ad.cross(n)))
+	var eye := c + n * 0.03
+	K._ring(iron, eye, n, Vector3.UP, 0.013, 0.005, IRON, 10, 6)
+	var pts := []
+	var radii := []
+	for j in 25:
+		var a := TAU * j / 24.0
+		pts.append(eye + n * 0.006 + Vector3.UP * (-0.07 + cos(a) * 0.062) + ad * (sin(a) * 0.05))
+		radii.append(0.0075 + 0.007 * pow(0.5 - 0.5 * cos(a), 2.0))
+	K._sweep(iron, pts, radii, 8, IRON, {"side": n, "open": true})
+	K._lathe(iron, [[0.02, 0.0, true], [0.02, 0.012], [0.012, 0.02], [0.0, 0.021]], c + Vector3(0, -0.146, 0), 10, IRON, Basis(ad, n, ad.cross(n)))
+
+
+# The frame the leaves shut into: oak jambs lining the stone jambs, an arched head lining the arch stones, a stop
+# bead round both just behind the shut leaves.
+static func _door_frame(k: Dictionary, d: Dictionary) -> void:
+	var st: SurfaceTool = k["oak"]
+	var ri := STONE_R - FRAME_T
+	var fc := WOOD.darkened(0.12)
+	var zs := _stop_z(d)
+	for sx: float in [-1.0, 1.0]:
+		var jc := fc
+		jc.a = 0.6 + 0.2 * (sx + 1.0)
+		P.hbox(st, Vector3(sx * (ri + STONE_R + 0.001) * 0.5, (0.151 + SPRING) * 0.5, (FRAME_Z0 + FRAME_Z1) * 0.5), Vector3(FRAME_T + 0.001, SPRING - 0.151, FRAME_Z1 - FRAME_Z0), jc)
+		jc = jc.darkened(0.06)
+		P.hbox(st, Vector3(sx * (ri - STOP_W * 0.5 + 0.0005), (0.151 + SPRING) * 0.5, (zs[0] + zs[1]) * 0.5), Vector3(STOP_W + 0.001, SPRING - 0.151, absf(zs[1] - zs[0])), jc)
+	# the head and its stop: rings round the springing, the inner faces one smooth curve
+	var seg := 28
+	for ring: Array in [[ri, STONE_R - 0.002, FRAME_Z0, FRAME_Z1, fc], [ri - STOP_W, ri + 0.0005, zs[1], zs[0], fc.darkened(0.06)]]:
+		var r0: float = ring[0]
+		var r1: float = ring[1]
+		var z0: float = ring[2]
+		var z1: float = ring[3]
+		var pt := func(f: float, r: float, z: float) -> Vector3: return Vector3(cos(f) * r, SPRING + sin(f) * r, z)
+		P.grp(st)
+		for i in seg:
+			var f0 := PI * i / seg
+			var f1 := PI * (i + 1) / seg
+			var col: Color = ring[4]
+			col.a = 0.49 * fmod(i * 0.37, 1.0) if absf(cos((f0 + f1) * 0.5)) < 0.7 else 0.5 + 0.49 * fmod(i * 0.37, 1.0)
+			var cen := Vector3(0.0, SPRING, 0.0)
+			var a0: Vector3 = pt.call(f0, r0, z0)
+			var a1: Vector3 = pt.call(f1, r0, z0)
+			CP._quad(st, a0, a1, pt.call(f1, r0, z1), pt.call(f0, r0, z1), col, Vector3(cen.x, cen.y, a0.z) - (a0 + a1) * 0.5)
+		for zf: Array in [[z1, Vector3.BACK], [z0, Vector3.FORWARD]]:
+			P.grp(st)
+			for i in seg:
+				var f0 := PI * i / seg
+				var f1 := PI * (i + 1) / seg
+				var col: Color = ring[4]
+				col.a = 0.49 * fmod(i * 0.37, 1.0) if absf(cos((f0 + f1) * 0.5)) < 0.7 else 0.5 + 0.49 * fmod(i * 0.37, 1.0)
+				CP._quad(st, pt.call(f0, r0, zf[0]), pt.call(f1, r0, zf[0]), pt.call(f1, r1, zf[0]), pt.call(f0, r1, zf[0]), col, zf[1])
 
 
 # A gilt rose on a face that looks along n: eight petals round a boss.

@@ -219,7 +219,7 @@ static func _gum(k: Dictionary, at: Vector3, rng: RandomNumberGenerator, under: 
 	c.a = 1.0
 	var r := Vector3(rng.randf_range(0.012, 0.022), rng.randf_range(0.006, 0.01), rng.randf_range(0.012, 0.02))
 	var sd := rng.randf() * 10.0
-	K.ball(K.s(k, "gum"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at - Vector3(0, r.y * 0.6 if under else -r.y * 0.6, 0)), r, c, 3, 6,
+	K.ball(K.s(k, "gum"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at - Vector3(0, r.y * 0.6 if under else -r.y * 0.6, 0)), r, c, 2, 6,
 			func(d: Vector3) -> float: return 1.0 + 0.25 * sin(d.x * 7.0 + sd) * sin(d.z * 6.0 + sd * 2.0))
 
 
@@ -229,7 +229,7 @@ static func _gum(k: Dictionary, at: Vector3, rng: RandomNumberGenerator, under: 
 static func _book(k: Dictionary, xf: Transform3D, t: float, h: float, d: float, col: Color) -> void:
 	# (the covers are one box; the leaves stand a hair out of it at the top, foot and fore-edge, between the boards)
 	K.box(K.s(k, "cloth"), xf, Vector3(t, h, d), col)
-	K.pages(K.s(k, "pages"), _at(xf, Vector3(0, 0, -0.004)), Vector3(t - 0.007, h + 0.0016, d - 0.006), PAPER)
+	K.pages(K.s(k, "pages"), _at(xf, Vector3(0, 0, -0.004)), Vector3(t - 0.007, h + 0.0016, d - 0.006), PAPER, true)
 	if int(absf(col.r * 1000.0 + t * 7000.0)) % 3 == 0:   # (a band of gilt across some spines)
 		K.box(K.s(k, "brass"), _at(xf, Vector3(0, h * 0.3, d * 0.5)), Vector3(t + 0.001, 0.006, 0.002), BRASS)
 
@@ -554,7 +554,7 @@ static func _bin(k: Dictionary, at: Vector3, rng: RandomNumberGenerator, planes 
 			if Vector2(p.x - at.x, p.z - at.z).length() < 0.22:
 				p += Vector3(0.25, 0, 0)
 		var sd := rng.randf() * 10.0
-		K.ball(K.s(k, "paper"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p), Vector3.ONE * 0.045, PAPER * rng.randf_range(0.85, 1.0), 4, 7,
+		K.ball(K.s(k, "paper"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p), Vector3.ONE * 0.045, PAPER * rng.randf_range(0.85, 1.0), 3, 6,
 				func(d: Vector3) -> float: return 1.0 + 0.22 * sin(d.x * 9.0 + sd) * sin(d.y * 8.0 + sd * 1.7) * sin(d.z * 7.0 + sd * 0.3))
 	if planes:
 		_aeroplane(k, at + Vector3(0.05, 0.36, 0.0), 0.8, 0.9, rng, false)

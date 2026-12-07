@@ -1245,6 +1245,7 @@ func _run() -> void:
 	await frames(5)
 	main._try_open_shrine()
 	check(main.shrine_panel.visible, "at the shrine in demon form: G opens the swap")
+	check(main._shrine_preview.model != null, "the shrine shows the big picture of you")
 	main._on_shrine_pick(0, "possess")
 	main._confirm_shrine()       # picked fast...
 	await frames(60)

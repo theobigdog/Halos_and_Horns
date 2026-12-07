@@ -24,6 +24,10 @@
 #
 # ---------------------------------------------------------------- HOW TO ADOPT (Sara's outfits, any new tall woman)
 #   const F = preload("res://scripts/tall/tall_figure.gd")
+#   0. Her bust and neckline, first thing in add() (every slot), and back after: F.use_cup(F.CUP_C or F.CUP_D) and
+#        F.use_open(point_y, half_width, shape) for a neckline that shows a little cleavage (or none: -1), then build,
+#        then F.use_cup(F.CUP_C); F.use_open(-1.0). Her shader paints skin above the same line: F.neckline_code() gives
+#        it neck_line(|x|) and neck_d(rest position). Everything below reads the cup and the neckline in use.
 #   1. Skin: build the bare parts into your Bag and skin them with the figure's rule:
 #        b.use(F.rule()); b.paint(skin_col, P_SKIN)
 #        F.torso(b)            the torso, crotch up into the neck's sheath (y 0.955 .. TOP_Y 1.975), capped inside the
@@ -63,7 +67,7 @@ const NECK_Y := 1.9            # where her head's neck meets the chest (the tors
 const TOP_Y := 1.975           # the torso's top: up the neck in its sheath (NECK_SHEATH), capped inside the neck
 const SHOULDER_Y := 1.87       # the top of the shoulder (trapezius meets the deltoid cap)
 const ARMPIT_Y := 1.73
-const BUST_Y := 1.645          # the bust's fullest
+const BUST_Y := 1.645          # the bust's fullest (about: each cup sits its own a little lower or higher, CUPS)
 const UNDERBUST_Y := 1.565
 const WAIST_Y := 1.41          # the natural waist, narrowest
 const HIP_Y := 1.12            # the hips' widest
@@ -103,8 +107,93 @@ const TORSO := [
 const EXP := [[0.955, 2.0], [1.02, 2.15], [1.12, 2.25], [1.41, 2.2], [1.6, 2.25], [1.72, 2.3], [1.8, 2.35], [1.86, 2.3],
 		[1.9, 2.1], [1.958, 2.0]]
 
-const BUST := 0.082           # how far the bust stands out from the chest (at its fullest, each side's middle)
-const BUST_X := 0.074          # each side's middle
+# The bust, per woman (Sara: "larger breasts ... maybe some C cup size and some D cup size ... enough cleavage so that it
+# is obvious which are female"): each outfit picks its size with use_cup(CUP_C or CUP_D) at the top of its add() (and
+# goes back to CUP_C after, so a skin that never asks gets C). All the shape below reads these, so every surface helper
+# (torso_point, torso_out, the arm's root, clothes) follows whichever is set.
+const CUP_C := 1.0
+const CUP_D := 2.0
+# [size, projection, each side's middle x, its radius across, above, below (skin), below (fitted cloth), centre y]
+const CUPS := [
+	[1.0, 0.104, 0.077, 0.093, 0.118, 0.086, 0.152, 1.642],
+	[2.0, 0.124, 0.08, 0.099, 0.124, 0.094, 0.162, 1.634],
+]
+const BUST_X := 0.077         # each side's middle (the C cup's; _bx is the one in use)
+static var cup := CUP_C
+static var _bp := 0.104       # projection: how far the bust stands out from the chest, at each side's middle
+static var _bx := 0.077
+static var _brx := 0.093
+static var _bru := 0.118
+static var _brd := 0.086
+static var _brdc := 0.152
+static var _by := 1.642
+
+
+# Pick the bust for what is built next (see CUPS); size between CUP_C and CUP_D blends them.
+static func use_cup(size: float) -> void:
+	cup = size
+	var t := clampf(size - 1.0, 0.0, 1.0)
+	var c0: Array = CUPS[0]
+	var c1: Array = CUPS[1]
+	_bp = lerpf(c0[1], c1[1], t)
+	_bx = lerpf(c0[2], c1[2], t)
+	_brx = lerpf(c0[3], c1[3], t)
+	_bru = lerpf(c0[4], c1[4], t)
+	_brd = lerpf(c0[5], c1[5], t)
+	_brdc = lerpf(c0[6], c1[6], t)
+	_by = lerpf(c0[7], c1[7], t)
+
+
+# A neckline that shows a little cleavage (on a surface built with bridge 1, the fitted cloth, the outfit's shader
+# painting skin above the same line: neckline_y). Below the line the cloth bridges between her breasts; above it the
+# surface eases, over OPEN_EASE, to OPEN_BRIDGE: the skin, gathered by the garment into a soft cleavage line. y0 the
+# line's lowest (at her middle), w how far out it reaches its top (NECK_Y) and p its shape (1 a V, 2 a scoop, less
+# than 1 a wide plunge). use_open(-1.0) for none (a high neckline: the cloth bridges right up).
+const OPEN_BRIDGE := 0.3
+const OPEN_EASE := 0.018
+static var _oy := -1.0
+static var _ow := 0.1
+static var _op := 1.0
+
+
+static func use_open(y0: float, w := 0.1, p := 1.0) -> void:
+	_oy = y0
+	_ow = w
+	_op = p
+
+
+# The neckline's height at x (use_open's line; 9 when there is none).
+static func neckline_y(x: float) -> float:
+	if _oy < 0.0:
+		return 9.0
+	return _oy + (NECK_Y - _oy) * pow(minf(absf(x) / _ow, 1.0), _op)
+
+
+# The same line for a shader (paste it in; built from use_open's numbers): neck_line(|x|) its height, and neck_d(rp)
+# the distance from it across her front (rest position, model units), plus below it (on the cloth), minus above.
+static func neckline_code() -> String:
+	return """
+const float NL_Y0 = %.4f;
+const float NL_W = %.4f;
+const float NL_P = %.4f;
+float neck_line(float ax) { return NL_Y0 < 0.0 ? 9.0 : NL_Y0 + (%.4f - NL_Y0) * pow(min(ax / NL_W, 1.0), NL_P); }
+float neck_d(vec3 p) {
+	float ax = abs(p.x);
+	float a0 = max(ax - 0.002, 0.0);
+	float k = (neck_line(ax + 0.002) - neck_line(a0)) / (ax + 0.002 - a0);
+	return (neck_line(ax) - p.y) / sqrt(1.0 + k * k);
+}
+""" % [_oy, _ow, _op, NECK_Y]
+
+
+# The bridge in use at (y, x): the cloth's, opened to the skin's above the neckline.
+static func _bridge_at(y: float, x: float, bridge: float) -> float:
+	if _oy < 0.0 or bridge <= OPEN_BRIDGE or y <= _oy:
+		return bridge
+	var t := smoothstep(neckline_y(x), neckline_y(x) + OPEN_EASE, y)
+	return lerpf(bridge, OPEN_BRIDGE, t)
+
+
 const SEAT := 0.034            # the seat's fullness behind
 
 static var _cache := {}
@@ -127,17 +216,24 @@ static func g(x: float, s: float) -> float:
 	return exp(-(x / s) * (x / s))
 
 
-# The bust's forward fullness at (y, x). bridge 0: skin (a soft cleavage, a crease under); 1: fitted cloth spanning
-# both (no cleavage, falling straight from the fullest point). Smooth max of the two sides and the middle.
+# The bust's forward fullness at (y, x). bridge 0: the skin as it is (each side its own round, a soft cleavage between);
+# OPEN_BRIDGE: the skin gathered by a garment (the inner sides drawn toward her middle, meeting in a soft cleavage
+# line); 1: fitted cloth spanning both (nearly level between their fullest points, then falling and draping under).
 static func _bust(y: float, x: float, bridge: float) -> float:
-	# each side a soft round dome (taller above its middle than below); the cloth hangs straight off the fullest point
-	var dy := y - BUST_Y
-	var ry := 0.115 if dy > 0.0 else lerpf(0.08, 0.15, bridge)
-	var a := _dome(absf(x) - BUST_X, 0.088, dy, ry)
-	# between them: a soft cleavage on the skin, filled by cloth
-	var mid := lerpf(0.42, 0.97, bridge) * _dome(x, 0.07, dy, ry)
-	var lobe := 0.5 * (a + mid + sqrt((a - mid) * (a - mid) + 0.004)) - 0.0316   # (soft max: no crease where they meet)
-	return BUST * clampf(lobe, 0.0, 1.0)
+	# held by a garment (bridge OPEN_BRIDGE and up): lifted a little (the upper round fuller) and drawn in toward her
+	# middle; fitted cloth then spans the rest of the way, leaving only a shallow dip between
+	var held := smoothstep(0.0, OPEN_BRIDGE, bridge)
+	var span := smoothstep(OPEN_BRIDGE, 1.0, bridge)
+	# each side a soft round dome, taller above its middle than below (the cloth hangs further off the fullest point)
+	var dy := y - _by
+	var ry := _bru * (1.0 + 0.22 * held) if dy > 0.0 else lerpf(_brd, _brdc, bridge)
+	# |x| with a rounded bottom (the cleavage's crease a soft line, not a cut), then drawn in toward the middle
+	var rr := lerpf(0.006, 0.03, span)
+	var ax := sqrt(x * x + rr * rr) - rr
+	var dx := ax - _bx
+	if dx < 0.0:
+		dx *= 1.0 - 0.6 * held - 0.07 * span
+	return _bp * _dome(dx, _brx, dy, ry)
 
 
 static func _dome(dx: float, rx: float, dy: float, ry: float) -> float:
@@ -170,9 +266,9 @@ static func _upper_chest(y: float, ax: float, bridge: float) -> float:
 	var line := (CHEST * ramp + round) * across
 	# Toward the bust it rounds over into the bust's own fullest (a dome through its peak, CHEST_R tall), so the slope
 	# lands on the bust instead of running into its round top (the hollow there read as a second shelf).
-	var dy := (y - BUST_Y) / CHEST_R
-	var cap := 0.97 * _bust(BUST_Y, ax, bridge) * maxf(1.0 - dy * dy, 0.0)
-	return _smin(line, cap, CHEST_K) * smoothstep(1.57, BUST_Y, y)
+	var dy := (y - _by) / CHEST_R
+	var cap := 0.97 * _bust(_by, ax, bridge) * maxf(1.0 - dy * dy, 0.0)
+	return _smin(line, cap, CHEST_K) * smoothstep(1.57, _by, y)
 
 
 static func _smin(a: float, b: float, k: float) -> float:
@@ -182,11 +278,23 @@ static func _smin(a: float, b: float, k: float) -> float:
 # The front's fullness: the bust and the upper chest, whichever stands out more, rounded where they cross (a soft max,
 # a few per cent fuller there: it fills the corner that a plain max leaves; nothing where the bust is much fuller).
 static func _front(y: float, x: float, bridge: float) -> float:
+	bridge = _bridge_at(y, x, bridge)
 	var bu := _bust(y, x, bridge)
 	var up := _upper_chest(y, absf(x), bridge)
-	if up <= 0.0:
-		return bu
-	return _smax(bu, up, 0.006 * smoothstep(0.0, 0.012, maxf(bu, up)))
+	var f := bu if up <= 0.0 else _smax(bu, up, 0.006 * smoothstep(0.0, 0.012, maxf(bu, up)))
+	return f - _cleavage(y, x, bridge)
+
+
+# Where a garment holds the bust (bridge about OPEN_BRIDGE: above a neckline), the cleavage: a narrow soft groove down
+# her middle where the two sides meet, as deep as a share of the fullness there (so it fades out up the bust's upper
+# round and under it), gone under fitted cloth (which spans it) and on the bare skin (which has its own wide one).
+const CLEAVE := 0.36
+const CLEAVE_W := 0.0135
+static func _cleavage(y: float, x: float, bridge: float) -> float:
+	var k := smoothstep(0.0, OPEN_BRIDGE, bridge) * (1.0 - smoothstep(OPEN_BRIDGE, 0.75, bridge))
+	if k <= 0.0 or absf(x) > CLEAVE_W * 3.5:
+		return 0.0
+	return CLEAVE * k * g(x, CLEAVE_W) * _bust(y, 0.0, bridge)
 
 
 # The collarbones at (y, |x|): a soft ridge from the notch at the base of her neck out and a little up toward each
@@ -316,7 +424,7 @@ static func torso_ring(y: float, n: int, d := 0.0, bridge := 0.0) -> Array:
 
 # The heights the torso's rings sit at: closer together where it curves most (shoulders, bust, waist, hips).
 static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
-	var key := "ys_%.3f_%.3f" % [y0, y1]
+	var key := "ys_%.3f_%.3f_%.3f" % [y0, y1, _oy]
 	if _cache.has(key):
 		return _cache[key]
 	var out := [y0]
@@ -324,7 +432,9 @@ static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
 	while y < y1 - 0.004:
 		var step := 0.022
 		step = minf(step, lerpf(0.022, 0.0075, g(y - 1.9, 0.06)))      # collarbones, the shoulders' top, the neck
-		step = minf(step, lerpf(0.022, 0.012, g(y - BUST_Y, 0.07)))    # the bust
+		step = minf(step, lerpf(0.022, 0.0105, g(y - BUST_Y, 0.085)))  # the bust
+		if _oy > 0.0:
+			step = minf(step, lerpf(0.022, 0.006, g(y - _oy - 0.01, 0.02)))   # where a neckline's cleavage opens
 		step = minf(step, lerpf(0.022, 0.009, g(y - 0.97, 0.03)))      # the bottom closing
 		y = minf(y + step, y1)
 		out.append(y)
@@ -340,14 +450,14 @@ static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
 # where the two surfaces meet at the same place and slope (no torso showing through the root in patches).
 static func torso(b, segs := 48, bridge := 0.0, d := 0.0, y0 := CROTCH_Y, y1 := TOP_Y, caps := true) -> void:
 	var rings := []
-	_mark(b, ["t", b.v.size(), torso_ys(y0, y1), segs, bridge])
+	var angs := torso_as(segs)
+	_mark(b, ["t", b.v.size(), torso_ys(y0, y1), angs.size(), bridge, angs])
 	for y: float in torso_ys(y0, y1):
-		if d != 0.0:
-			rings.append(torso_ring(y, segs, d, bridge))
-			continue
 		var ring := []
-		for s in segs:
-			var a := TAU * s / segs - PI * 0.5
+		for a: float in angs:
+			if d != 0.0:
+				ring.append(torso_out(y, a, d, bridge))
+				continue
 			var p := torso_point(y, a, bridge)
 			var k := _root_dip(y, a)
 			if k > 0.0:
@@ -355,6 +465,26 @@ static func torso(b, segs := 48, bridge := 0.0, d := 0.0, y0 := CROTCH_Y, y1 := 
 			ring.append(p)
 		rings.append(ring)
 	b.tube(rings, caps)
+
+
+# The angles round the torso its columns sit at (torso_point's): `segs` evenly, from her back round through her left,
+# with more down her front middle (each of the two spans either side of it in quarters, the next in halves), where a
+# cleavage line or a neckline's point needs them.
+static func torso_as(segs: int) -> Array:
+	var key := "as_%d" % segs
+	if _cache.has(key):
+		return _cache[key]
+	var out := []
+	var mid := segs / 2
+	for s in segs:
+		var a := TAU * s / segs - PI * 0.5
+		out.append(a)
+		var k := s - mid
+		var sub := 4 if (k == -1 or k == 0) else (2 if (k == -2 or k == 1) else 1)
+		for q in range(1, sub):
+			out.append(a + TAU / segs * float(q) / sub)
+	_cache[key] = out
+	return out
 
 
 # How far the bare torso is drawn inside its surface at (y, a): 0 outside the arms' foot loops (_foot), easing in to
@@ -500,7 +630,7 @@ static var _feet := {}
 # its (y, a) on the torso, the step in (y, a) that walks the torso along the leaving direction, per metre, and the
 # torso's second derivative along that walk (per metre squared)].
 static func _foot(phi: float) -> Array:
-	var key := snappedf(fposmod(phi, TAU), 0.00001)
+	var key := Vector2(snappedf(fposmod(phi, TAU), 0.00001), cup)
 	var f = _feet.get(key)
 	if f != null:
 		return f
@@ -651,9 +781,10 @@ static func true_normals(b, m: ArrayMesh) -> ArrayMesh:
 		var n_round: int = e[3]
 		if e[0] == "t":
 			var bridge: float = e[4]
+			var angs: Array = e[5]
 			for i in list.size():
 				for j in n_round:
-					var a := TAU * j / n_round - PI * 0.5
+					var a: float = angs[j]
 					var n := torso_normal(list[i], a, bridge)
 					# just under where the sheath dives into the head's neck (~1.933) the torso takes the neck's own
 					# normal, so the two shade alike across the crossing (no ring line round the base of the neck)

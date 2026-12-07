@@ -46,6 +46,7 @@ static func make(spec: String, skin := "natural", crown := "") -> Node3D:
 	base.rotation.y = PI
 	rig.add_child(base)
 	TallRig.apply(base)
+	Characters._helper_bones(sk)
 	base.scale *= Characters.TALL_SIZE
 	var skin_col := ""
 	for k in Characters.SKINS:

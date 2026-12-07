@@ -11,6 +11,8 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const MSP = preload("res://scripts/music_store_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
+const DK = preload("res://scripts/door_kit.gd")
+const HK = preload("res://scripts/house_kit.gd")
 
 const W := 11.0
 const D := 9.0
@@ -395,8 +397,13 @@ static func build(b, look: int, HB) -> void:
 			return o2)
 	b.shell(BRICKW, W, D, 0.0, H, holes, wall, trim, null, true, T, true, HB.TRIM)
 	_frames(b, ops, paint)
-	# the base course (Ted, Dec 6: the stones in the same AI-made style as the newest buildings')
-	b.shell(PLINTH, W + 0.12, D + 0.12, 0.0, 0.55, ops, Color("#9a958c"), trim, null, false, T + 0.02, false)   # (it stops inside the wall: it came through and showed under the wainscot)
+	# the doors are DoorKit's (Ted, Dec 7, note 2): frames, leaves, hinges and hardware in dress(), what you bump into here
+	var doors := _doors(look)
+	for dd: Dictionary in doors:
+		DK.collide(b, dd)
+	# the base course (Ted, Dec 6: the stones in the same AI-made style as the newest buildings'); at the doors it
+	# runs 2 mm into the plinth blocks at the casings' feet (Ted, Dec 7, note 5A)
+	b.shell(PLINTH, W + 0.12, D + 0.12, 0.0, 0.55, HK.bands(ops, 0.0, doors, 1, DK), Color("#9a958c"), trim, null, false, T + 0.02, false)   # (it stops inside the wall: it came through and showed under the wainscot)
 	# flat roof, cornice, parapet, and a stepped front to carry the clef
 	var stone := Color("#a29f98")
 	b.ab(SCREED, Vector3(-hw + T, H - 0.25, -hd + T), Vector3(hw - T, H - 0.05, hd - T), stone)
@@ -465,9 +472,10 @@ static func build(b, look: int, HB) -> void:
 	for y: float in [1.5, 2.7]:
 		b.ab(HB.IRON, Vector3(-hw + T + 0.075, y, -1.15), Vector3(-hw + T + 0.11, y + 0.045, 2.2), Color(0.16, 0.16, 0.17), false)
 	# inside: cream plaster over a dark wainscot, a boarded ceiling
-	# (each lining is cut back a little further round the openings than the last: no two edges in one plane)
-	b.shell(PLASTERW, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, _wider(ops, 0.06), Color("#e6d9ba"), trim, null, false, 0.012, false)
-	b.shell(WOOD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.98, _wider(ops, 0.1), wd(dark.lightened(0.1), 1, true), trim, null, false, 0.036, false)
+	# (each lining is cut back a little further round the openings than the last: no two edges in one plane; at a door
+	# each runs 2 mm into its casing, a little less far than the one before)
+	b.shell(PLASTERW, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, HK.bands(ops, 0.06, doors, -1, DK, 1), Color("#e6d9ba"), trim, null, false, 0.012, false)
+	b.shell(WOOD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.98, HK.bands(ops, 0.1, doors, -1, DK, 2), wd(dark.lightened(0.1), 1, true), trim, null, false, 0.036, false)
 	b.ab(WOOD, Vector3(-hw + T + 0.05, H - 0.29, -hd + T + 0.05), Vector3(hw - T - 0.05, H - 0.255, hd - T - 0.05), wd(wood.lightened(0.25), 2, true), false)
 	# ceiling beams. (Ted, Dec 1: "a little more support for the ceiling beams, where they meet the walls. Would a place
 	# like this need any internal support?" It would: ten and a half metres is a long way for timber. Each end sits
@@ -534,24 +542,40 @@ static func _amp_xf(a: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, float(a[1])), a[0])
 
 
-# Every door leaf and casement (Ted, Dec 6: "a few building-matching doors propped fully open outward", "a back
-# door", "side window panes but open"): [its hinge frame (x along the leaf from the hinge, y up, z through it),
-# width, height, kind]. The shop doors stand open as far as the piers' stone feet let them; the back door is a
-# pair, shut; the casements are thrown right back, beyond the casings, so the openings are as clear as before.
+# The two doors (Ted, Dec 6: "a few building-matching doors propped fully open outward", "a back door"; Dec 7, note
+# 2: hinges where hinges go, leaves that fit their frames): DoorKit specs, the same in build() and dress().
+# The shop door is a glazed pair under a transom light level with the display windows' transoms, propped open
+# outward as far as the brick piers either side let it (DoorKit finds the angle); the back door is a panelled pair,
+# shut. Casings both faces; outside, plinth blocks at their feet take the base course (which stands prouder).
+static func _doors(look: int) -> Array:
+	var paint := Color(FRAME[look]).srgb_to_linear()   # (the paint shader takes linear colours, as Bld writes them)
+	var mats := {"leaf": "dpaint", "frame": "dpaint", "brass": "kbrass", "glass": "kglass"}
+	var common := {"z_in": -T * 0.5 - 0.026, "exterior": true, "casing_in": [0.1, 0.04], "casing_out": [0.11, 0.045],
+		"plinth_out": [0.45, 0.075], "col": paint, "frame_col": paint.darkened(0.06), "casing_col": paint, "mats": mats}
+	var front := DK.on_wall("front", W, D, DOOR_X, FLOOR, T)
+	var avoid := []
+	for px: float in [-0.88, 1.72]:   # (the piers' stone feet, door space)
+		avoid.append([px - 0.245 - DOOR_X, px + 0.245 - DOOR_X, T * 0.5, T * 0.5 + 0.16])
+	front.merge(common, true)
+	front.merge({"side": "front", "u": DOOR_X, "w": 1.9, "h": 2.9 - FLOOR, "style": "glazed", "leaves": 2, "swing": 1.0,
+		"open": -1.0, "transom": TRANSOM - FLOOR, "avoid": avoid}, true)
+	var back := DK.on_wall("back", W, D, 3.9, FLOOR, T)
+	back.merge(common, true)
+	back.merge({"side": "back", "u": 3.9, "w": 1.6, "h": 2.65 - FLOOR, "style": "panel", "leaves": 2, "swing": -1.0, "open": 0.0}, true)
+	return [DK.make(front), DK.make(back)]
+
+
+# The open side windows (Ted, Dec 7, note 3): [the middle of the clear opening on its sill board, out], building space.
+# The casements are thrown right back, so the whole opening is clear: a crouched demon gets out, an angel too.
+static func open_windows(_look: int) -> Array:
+	var x := W * 0.5 - T * 0.5
+	return [[Vector3(x, 1.034, -2.6), Vector3.RIGHT], [Vector3(-x, 1.034, 3.0), Vector3.LEFT]]
+
+
+# The casements (Ted, Dec 6: "side window panes but open"): [its hinge frame (x along the leaf from the hinge, y up,
+# z through it), width, height, kind]. They are thrown right back, beyond the casings, so the openings are clear.
 static func _leaves() -> Array:
 	var out := []
-	var hd := D * 0.5
-	var a := deg_to_rad(44.0)
-	for side: float in [-1.0, 1.0]:
-		var d := Vector3(side * cos(a), 0, sin(a))
-		out.append([Transform3D(Basis(d, Vector3.UP, d.cross(Vector3.UP)), Vector3(DOOR_X + side * 0.935, FLOOR + 0.012, hd + 0.075)), 0.93, 2.72, "glazed"])
-	var bx0 := 3.9 - 0.8 + 0.036
-	var bx1 := 3.9 + 0.8 - 0.036
-	var bw := (bx1 - bx0) * 0.5 - 0.002
-	var by := FLOOR + 0.018
-	var bh := 2.65 - 0.038 - by - 0.003
-	out.append([Transform3D(Basis(), Vector3(bx0, by, -hd + 0.08)), bw, bh, "panelled"])
-	out.append([Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD), Vector3(bx1, by, -hd + 0.08)), bw, bh, "panelled"])
 	for e: Array in [[1.0, -2.6, 1.5], [-1.0, 3.0, 1.3]]:
 		var sx: float = e[0]
 		var u0: float = float(e[1]) - float(e[2]) * 0.5
@@ -624,8 +648,6 @@ static func _joinery(b, HB, paint: Color) -> void:
 			var sh: float = p[2]
 			b.box(PAINT, xf * (p[0] as Vector3), p[1], paint.lightened(sh) if sh > 0.0 else paint.darkened(-sh), false, xf.basis)
 		b.cbox(xf * Vector3(w * 0.5, h * 0.5, 0), Vector3(w, h, float(lp[2])), xf.basis)
-		if e[3] == "panelled" and xf.basis.x.x < 0.0:   # (the back door's second leaf carries the strip over the meeting)
-			b.box(PAINT, xf * Vector3(w + 0.002, h * 0.5, 0), Vector3(0.034, h - 0.012, float(lp[2]) + 0.014), paint.darkened(0.06), false, xf.basis)
 	var zc := D * 0.5 - T * 0.5
 	for g: Array in SHOP_GLASS:
 		var x0: float = g[0]
@@ -650,6 +672,8 @@ static func _frames(b, ops: Dictionary, col: Color) -> void:
 			else:
 				b.ab(PAINT, Vector3(p0, y0, u0), Vector3(p1, y1, u1), tone, false, Vector3.ZERO)
 		for o: Dictionary in ops[side]:
+			if o["k"] == "door":   # (DoorKit frames the doors: _doors())
+				continue
 			var u0: float = float(o["u"]) - float(o["w"]) * 0.5
 			var u1: float = float(o["u"]) + float(o["w"]) * 0.5
 			var y0: float = o["b"]
@@ -718,7 +742,28 @@ static func _mat(m: String) -> Material:
 		"bulb": return RM._glow(Color(1.0, 0.86, 0.6), 2.0)
 		"velvet": return material(VELVET, false)
 		"ink": return RM._paint(Color.WHITE, 0.85, 0.0)
+		"dpaint": return door_paint(Graphics.quality <= 0)
+		"kbrass": return RM._paint(Color.WHITE, 0.3, 0.6)
+		"kglass": return _own(MSP.GLASS_SHADER.replace("float which = floor(COLOR.a * 4.0 + 0.5);", "float which = 0.0;"), "kglass")
 	return MSP.mat(m)
+
+
+# The building's painted woodwork (PAINT: grain under the paint, brush marks, a few chips) for things drawn without
+# UVs (DoorKit's doors): the shader's pattern laid on from the faces' own positions, its grain running up.
+const DOOR_PAINT_VERTEX := "void vertex() { lp = VERTEX; ln = NORMAL; vec3 an = abs(NORMAL); UV = an.y > max(an.x, an.z) ? VERTEX.xz : vec2(VERTEX.y, VERTEX.x + VERTEX.z); }"
+
+
+static func door_paint(low: bool) -> ShaderMaterial:
+	var key := "door_paint_%d" % int(low)
+	if not _mats.has(key):
+		var sh := Shader.new()
+		sh.code = SHADER.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", DOOR_PAINT_VERTEX)
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		sm.set_shader_parameter("mode", PAINT - BRICKW)
+		sm.set_shader_parameter("detail", not low)
+		_mats[key] = sm
+	return _mats[key]
 
 
 # The kit's buckets (music_store_parts.gd: every vertex with its own normal and UV).
@@ -734,9 +779,27 @@ const INK := Color(0.24, 0.1, 0.1)
 const LAMPS := [Vector3(-2.6, H - 0.474, 0.0), Vector3(3.85, H - 0.474, 0.0), Vector3(DOOR_X, H - 0.474, 2.3), Vector3(-2.85, H - 0.474, -2.3)]
 
 
-static func dress(root: Node3D) -> void:
-	if not _cache.has("mesh"):
+# Which look a built store is, from its mesh (HollowBuildings caches one per kind and look; make() calls dress()
+# without one).
+static func _look_of(root: Node3D) -> int:
+	var mi := root.get_node_or_null("Mesh") as MeshInstance3D
+	if mi != null:
+		var cache: Dictionary = load("res://scripts/hollow_buildings.gd")._cache
+		for key: String in cache:
+			if key.begins_with("music_") and (cache[key] as Dictionary).get("mesh") == mi.mesh:
+				return int(key.split("_")[1])
+	return 0
+
+
+# look: the building's look (the doors are painted in its colour); -1 = find it from the building's own mesh.
+static func dress(root: Node3D, look := -1) -> void:
+	if look < 0:
+		look = _look_of(root)
+	look = clampi(look, 0, 3)
+	if not _cache.has("mesh%d" % look):
 		var k := {}
+		for dd: Dictionary in _doors(look):
+			DK.draw(k, dd)
 		_awning(k)
 		_clef(k, Vector3(DOOR_X, H + 1.16, D * 0.5 + 0.12), 1.0)
 		_columns(k)
@@ -750,32 +813,32 @@ static func dress(root: Node3D) -> void:
 		_hardware(q)
 		_glazing(q)
 		var mesh := ArrayMesh.new()
+		var glass := ArrayMesh.new()
 		for m: String in k:
 			var st: SurfaceTool = k[m]
 			st.index()
 			st.generate_normals()
-			st.commit(mesh)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m))
-		var glass := ArrayMesh.new()
+			var into := glass if m == "kglass" else mesh
+			st.commit(into)
+			into.surface_set_material(into.get_surface_count() - 1, _mat(m))
 		for m: String in q:
 			var st: SurfaceTool = q[m]
 			st.index()
-			st.commit(glass if m == "glass" else mesh)
-			if m == "glass":
-				glass.surface_set_material(0, _mat(m))
-			else:
-				mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m))
-		_cache["mesh"] = mesh
-		_cache["glass"] = glass
-		_cache["discs"] = _discs()
-		_cache["cloth"] = _valance()
+			var into := glass if m == "glass" else mesh
+			st.commit(into)
+			into.surface_set_material(into.get_surface_count() - 1, _mat(m))
+		_cache["mesh%d" % look] = mesh
+		_cache["glass%d" % look] = glass
+		if not _cache.has("discs"):
+			_cache["discs"] = _discs()
+			_cache["cloth"] = _valance()
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
-	mi.mesh = _cache["mesh"]
+	mi.mesh = _cache["mesh%d" % look]
 	root.add_child(mi)
 	var gl := MeshInstance3D.new()
 	gl.name = "Glazing"
-	gl.mesh = _cache["glass"]
+	gl.mesh = _cache["glass%d" % look]
 	gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(gl)
 	var discs := MeshInstance3D.new()
@@ -1199,23 +1262,6 @@ static func _hardware(q: Dictionary) -> void:
 			if kind == "sash":   # (the casement's hinge arm, back to the casing)
 				MSP.box(st, xf * Transform3D(Basis(), Vector3(-0.03, y, 0)), Vector3(0.05, 0.06, 0.004), BRASS.darkened(0.2))
 		match kind:
-			"glazed":
-				for f: float in [-1.0, 1.0]:
-					var z := f * (t * 0.5)
-					MSP.box(st, xf * Transform3D(Basis(), Vector3(w * 0.5, 0.12, z + f * 0.0013)), Vector3(w - 0.05, 0.2, 0.0024), BRASS)
-					var hx := w - 0.065
-					MSP.tube(st, [xf * Vector3(hx, 0.92, z + f * 0.05), xf * Vector3(hx, 1.5, z + f * 0.05)], 0.011, BRASS, 8, false, true)
-					for y: float in [0.98, 1.44]:
-						MSP.tube(st, [xf * Vector3(hx, y, z), xf * Vector3(hx, y, z + f * 0.05)], 0.0075, BRASS, 6, false, false)
-			"panelled":
-				for f: float in [-1.0, 1.0]:
-					var z := f * (t * 0.5)
-					var hx := w - 0.065
-					var rose := xf * Transform3D(Basis(Vector3.RIGHT, f * PI * 0.5), Vector3(hx, 1.05, z))
-					MSP.lathe(st, rose, [[0.0, 0.009], [0.022, 0.009], [0.026, 0.004], [0.026, 0.0]], BRASS, 14)
-					MSP.tube(st, [xf * Vector3(hx, 1.05, z + f * 0.009), xf * Vector3(hx, 1.05, z + f * 0.05), xf * Vector3(hx - 0.13, 1.05, z + f * 0.056)], 0.008, BRASS, 6, false, true)
-					MSP.box(st, xf * Transform3D(Basis(), Vector3(hx, 0.9, z + f * 0.002)), Vector3(0.03, 0.08, 0.004), BRASS)
-					MSP.box(_q(q, "black"), xf * Transform3D(Basis(), Vector3(hx, 0.895, z + f * 0.0043)), Vector3(0.006, 0.022, 0.0008), Color(0.02, 0.02, 0.02))
 			"sash":
 				for f: float in [-1.0, 1.0]:
 					MSP.sphere(st, xf * Vector3(w - 0.028, h * 0.5 - 0.08, f * (t * 0.5 + 0.008)), Vector3(0.009, 0.009, 0.009), BRASS, 4, 8)

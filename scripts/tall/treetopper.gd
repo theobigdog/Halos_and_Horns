@@ -1,4 +1,4 @@
-# The Tree-topper angel (Ted, Dec 6: the seasonal pair, with Krampus). Built from scratch on the tall body, from the
+﻿# The Tree-topper angel (Ted, Dec 6: the seasonal pair, with Krampus). Built from scratch on the tall body, from the
 # concept pictures Ted picked (tools/previews/concepts/ted_likes_*.png, reference only): "the redhead for the face,
 # hair, star-halo and wings" (her eyes a little closer set than the picture's), and "the gorgeous dress": an ivory
 # gown, the bodice worked in gold, puffed cap sleeves and fluffy marabou cuffs, a full skirt with gold lines down the
@@ -15,6 +15,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const JS = preload("res://scripts/tall/jaw_sculpt.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 const WingMotion = preload("res://scripts/wing_motion.gd")
 const NAME := "Treetopper"
@@ -65,8 +66,24 @@ static var _cache := {}
 
 # ---------------- the pieces Characters asks for ----------------
 
-# Her body for a slot ("head", "upper", "lower"): skinned meshes on the skeleton.
-static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -> void:
+# Her figure (Sara, S5: a fuller bust, the gown's neckline showing a little cleavage, nothing more): the C cup; the
+# bodice's square neckline lowered a touch and softened into a scoop (NECK_V: its lowest point at her middle, its half
+# width where it rises to the straps, its shape), the skin above it gathered by the bodice into a soft cleavage line.
+const NECK_V := [1.692, 0.088, 3.0]
+
+
+# Her body for a slot ("head", "upper", "lower"): skinned meshes on the skeleton. (The figure's bust and neckline are
+# set for her while she is built, then put back as they were.)
+static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
+	var was := [F.cup, F._oy, F._ow, F._op]
+	F.use_cup(F.CUP_C)
+	F.use_open(NECK_V[0], NECK_V[1], NECK_V[2])
+	_add(sk, slot, role, skin_hex)
+	F.use_cup(was[0])
+	F.use_open(was[1], was[2], was[3])
+
+
+static func _add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -> void:
 	var m := material(skin_hex, false)
 	var two := material(skin_hex, true)
 	match slot:
@@ -119,12 +136,29 @@ static func _shell(b, c: Vector3, lat: int, lon: int, surf: Callable) -> void:
 
 # ---------------- the head ----------------
 
-const CHIN_FILL := 0.32     # how much fuller the lower face is at the chin (see _head_r)
+const CHIN_FILL := 0.18     # how much fuller the lower face is at the chin (see _head_r)
 const CHIN_LO := -0.152     # the chin's lowest point, from HEAD_C
 
 # The head's surface the way `d` points (from HEAD_C): an egg narrowing to a small soft chin, the face a curved mask
 # with a small nose, full lips, cheekbones and a slight hollow for each eye (the face itself is painted on).
 static func _head_r(d: Vector3) -> Vector3:
+	return JS.sculpt(_head_r0(d), JAW)
+
+
+# Her lower jaw (Sara, Dec 7: the chins were too weak, the mouth running straight into the neck): a real angle under
+# each ear (about 126 degrees in profile), a jawline tapering from her cheeks to a soft round chin a little behind her
+# lower lip, a clean under-chin back to the neck; under the ears the egg's old underside is cut back to the neck
+# (nape). From HEAD_C (see jaw_sculpt.gd).
+const JAW := {
+	"gon": Vector2(-0.012, -0.0865), "con": Vector2(-0.0249, -0.0382),
+	"chin": Vector3(0.0, -0.114, 0.104), "chin_r": Vector3(0.021, 0.017, 0.018),
+	"gw": 0.065, "cw": 0.013, "cheek_w": 0.106, "cheek_h": 0.05, "k": 0.01, "kc": 0.016, "ko": 0.01,
+	"nape": 0.45, "nape_back": 0.06,
+	"top": -0.03, "back": -0.07,
+}
+
+
+static func _head_r0(d: Vector3) -> Vector3:
 	var p := Vector3(d.x * HEAD_R.x, d.y * HEAD_R.y * (0.93 if d.y < 0.0 else 1.0), d.z * HEAD_R.z)
 	if d.z < 0.0:
 		p.z *= 1.08
@@ -236,7 +270,7 @@ static func _hair_mesh() -> ArrayMesh:
 		var y := lerpf(2.22, 1.42, float(i) / 23.0)
 		var outer := []
 		var inner := []
-		var spread := lerpf(1.85, 1.4, smoothstep(2.1, 1.78, y))   # half the arc, radians from straight back
+		var spread := lerpf(1.85, 0.8, smoothstep(2.1, 1.78, y))   # half the arc, radians from straight back
 		for j in n:
 			var a := lerpf(-spread, spread, float(j) / (n - 1))   # 0 = straight back
 			var dir := Vector3(sin(a), 0, -cos(a))
@@ -266,7 +300,7 @@ static func _hair_mesh() -> ArrayMesh:
 		[Vector3(0.05, 2.25, 0.07), Vector3(0.115, 2.19, 0.08), Vector3(0.142, 2.08, 0.06), Vector3(0.15, 1.97, 0.055),
 			Vector3(0.152, 1.87, 0.075), Vector3(0.145, 1.77, 0.1), Vector3(0.135, 1.68, 0.11), Vector3(0.12, 1.6, 0.108)],
 		[Vector3(0.08, 2.27, 0.0), Vector3(0.145, 2.2, -0.01), Vector3(0.165, 2.07, -0.01), Vector3(0.175, 1.95, -0.03),
-			Vector3(0.178, 1.85, -0.078), Vector3(0.168, 1.74, -0.1), Vector3(0.15, 1.62, -0.112), Vector3(0.13, 1.52, -0.115)],
+			Vector3(0.168, 1.85, -0.092), Vector3(0.142, 1.74, -0.128), Vector3(0.122, 1.62, -0.14), Vector3(0.106, 1.52, -0.142)],
 	]
 	const LOCKS := 9
 	for side in [-1.0, 1.0]:
@@ -805,7 +839,16 @@ static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	return K.material("topper" + ("2" if two_sided else ""), ("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER, params)
+	return K.material("topper" + ("2" if two_sided else ""), ("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER.replace("$NECKLINE", _neckline_code()), params)
+
+
+# The bodice's neckline for the shader (the figure's line for NECK_V, whatever is set when this is asked).
+static func _neckline_code() -> String:
+	var was := [F._oy, F._ow, F._op]
+	F.use_open(NECK_V[0], NECK_V[1], NECK_V[2])
+	var code := F.neckline_code()
+	F.use_open(was[0], was[1], was[2])
+	return code
 
 
 const SHADER := """
@@ -821,6 +864,7 @@ varying vec4 vcol;
 
 const vec3 HEAD_C = vec3(0.0, 2.14, 0.012);
 const vec2 EYE = vec2(0.042, 0.012);
+$NECKLINE
 
 void vertex() {
 	rp = CUSTOM0.xyz;
@@ -996,11 +1040,11 @@ void fragment() {
 		spec = 0.45;
 		back = hair_col * 0.25;
 	} else if (part < 2.5) {
-		// the bodice: ivory satin, a stomacher of gold embroidery down the front, gold along the square neckline;
-		// skin above it
+		// the bodice: ivory satin, a stomacher of gold embroidery down the front, gold along the scooped neckline
+		// (the figure's line: NECK_V); skin above it
 		float ax = abs(rp.x);
 		float front = smoothstep(-0.01, 0.03, rp.z);
-		float neck = mix(mix(1.765, 1.71, front), 1.895, smoothstep(0.085, 0.1, ax));
+		float neck = mix(mix(1.765, min(neck_line(ax), 1.895), front), 1.895, smoothstep(0.085, 0.1, ax));
 		float d_neck = rp.y - neck;
 		if (d_neck > 0.0) {
 			c = skin_col;

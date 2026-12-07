@@ -460,6 +460,13 @@ func _run() -> void:
 	check(demon_heads.all(func(h): return h.begins_with("Skeleton") or h in tall_demons) and Characters.matching_sets("demon").size() == 4 + Characters.tall_names("demon").size()
 			and Characters.matching_sets("angel").size() == 5 + Characters.tall_names("angel").size(),
 		"...with matching sets for each (%d angel, %d demon)" % [Characters.matching_sets("angel").size(), Characters.matching_sets("demon").size()])
+	var tk := Characters.default_outfit("angel")
+	var up1 := Characters.with_body(tk, "upper", "TallBarbarian", "angel")
+	check(up1["head"] == tk["head"] and up1["lower"] == tk["lower"], "picking an upper piece keeps the head and lower")
+	var fem := Characters.with_body(up1, "head", "TallRogue", "angel")
+	check(fem["upper"] == "TallRogue" and fem["lower"] == "TallRogue", "a head on another body brings its own pieces")
+	var mixw := Characters.with_body(Characters.with_body(fem, "upper", "TallMage", "angel"), "lower", "Treetopper", "angel")
+	check(Characters.clean_outfit(mixw, "angel") == mixw, "a mixed outfit survives clean_outfit")
 	check(player.visual_root.get_child(0).has_method("play_action"), "your own body is a character now, not a capsule")
 	player.test_input = {"sneak": true}
 	await frames(30)
@@ -1163,7 +1170,7 @@ func _run() -> void:
 	var n29_statue := false   # (Dec 1: a gilded angel on a plinth across from the font)
 	for cs in n29_chapel.find_children("*", "CollisionShape3D", true, false):
 		var n29_cq: Vector3 = (cs as CollisionShape3D).position
-		if is_equal_approx(absf(n29_cq.x), 1.06) and n29_cq.z > 6.0:
+		if n29_cq.z > 6.3 and n29_cq.y > 1.2 and n29_cq.y < 1.35:
 			n29_leaves += 1
 		if n29_cq.distance_to(Vector3(-2.85, 0.62, 4.85)) < 0.01:
 			n29_font = true

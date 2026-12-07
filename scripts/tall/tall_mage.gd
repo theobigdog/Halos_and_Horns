@@ -4,8 +4,9 @@
 # orange band and silver star buckle, embroidered stars and a crescent moon, a twinkling star dangling from the tip; the
 # violet robe with star buttons, constellations and a grey-blue hem; the orange belt; the magenta of the old cape; brown
 # boots with gold cuffs; the teal spellbook at her hip and the glowing crystal on her belt.
-#   - the robe: the bodice IS the figure's torso (its fitted-cloth surface, painted: tiny stitched stars), five gold star
-#     buttons down the front, a magenta petal collar with a glowing star clasp; fitted sleeves (painted on the figure's
+#   - the robe: the bodice IS the figure's torso (its fitted-cloth surface, painted: tiny stitched stars), open in a V
+#     neckline faced in magenta and piped in gold, a glowing star clasp at its point and three gold star buttons under
+#     it, a magenta petal collar standing round the back of her neck; fitted sleeves (painted on the figure's
 #     own contoured arms) opening below the elbow into wizard's bell sleeves lined in magenta, a grey-blue cuff trimmed
 #     with gold at each opening;
 #   - the robe's skirt: two panels from under the belt to just below the knee, opening at the front in a long inverted V
@@ -96,6 +97,23 @@ static func hull() -> PackedVector3Array:
 
 # Her body for a slot; `hat`: the pointed hat, else her hair bare with a gold circlet (tall_mage_bare.gd).
 static func add_body(sk: Skeleton3D, slot: String, role: String, skin_hex: String, hat: bool) -> void:
+	_figure()
+	_add_body(sk, slot, role, skin_hex, hat)
+	F.use_cup(F.CUP_C)
+	F.use_open(-1.0)
+
+
+# Her figure (Sara, S5: a fuller bust, a neckline that shows a little cleavage): a C cup; the robe opens from the
+# collar's ends in a V (NECK_V: its point, half width at the top, shape) to just above the bust's fullest.
+const NECK_V := [1.676, 0.082, 1.1]
+
+
+static func _figure() -> void:
+	F.use_cup(F.CUP_C)
+	F.use_open(NECK_V[0], NECK_V[1], NECK_V[2])
+
+
+static func _add_body(sk: Skeleton3D, slot: String, role: String, skin_hex: String, hat: bool) -> void:
 	var skin := skin_hex if skin_hex != "" else str(PALETTE["skin"])
 	match slot:
 		"head":
@@ -406,8 +424,8 @@ static func _cloth_mesh() -> ArrayMesh:
 				ring.append(_bell_pt(side, float(e[0]), TAU * j / 20.0, float(e[1])))
 			cord.append(ring)
 		b.tube(cord, false)
-	# the petal collar: standing round her neck and flaring out a little, six soft points round its top, open at the
-	# front where the star clasp holds it
+	# the petal collar: standing round the back and sides of her neck and flaring out a little, six soft points round
+	# its top, open at the front where the robe's V neckline starts from its ends
 	b.group()
 	b.paint(Color(1, 1, 1, 1), P_COLLAR)
 	var cols := 44
@@ -420,8 +438,8 @@ static func _cloth_mesh() -> ArrayMesh:
 		var ur := []
 		for j in cols + 1:
 			var u := float(j) / cols
-			var a := lerpf(0.1, TAU - 0.1, u)
-			var top := 1.936 + 0.011 * pow(absf(cos(a * 3.0)), 3.0) - 0.008 * smoothstep(0.9, 0.1, absf(wrapf(a, -PI, PI)))
+			var a := lerpf(1.05, TAU - 1.05, u)
+			var top := 1.936 + 0.011 * pow(absf(cos(a * 3.0)), 3.0) - 0.008 * smoothstep(1.6, 1.05, absf(wrapf(a, -PI, PI)))
 			var y := lerpf(1.862, top, v)
 			var off := 0.0045 + 0.019 * pow(v, 1.6)
 			row.append(_neck_pt(y, a, off))
@@ -445,14 +463,14 @@ static func _trims_mesh() -> ArrayMesh:
 		return _cache["trims"]
 	var b := K.Bag.new()
 	b.use(F.rule())
-	# five gold star buttons down the bodice
-	for y: float in [1.82, 1.745, 1.665, 1.585, 1.505]:
+	# three gold star buttons down the bodice, under the V
+	for y: float in [1.606, 1.543, 1.48]:
 		var p := F.torso_front(y, 0.0, 0.0035, 1.0)
 		_button(b, p, F.torso_normal(y, PI * 0.5, 1.0), 0.0082)
-	# the clasp: a gold star at the collar's opening, a glowing heart in it
-	var cy := 1.888
-	var cp := _neck_pt(cy, 0.0, 0.016)
-	var cn := Vector3(0, 0.15, 1).normalized()
+	# the clasp: a gold star at the V's point, a glowing heart in it
+	var cy := float(NECK_V[0]) - 0.006
+	var cn := F.torso_normal(cy, PI * 0.5, 1.0)
+	var cp := F.torso_front(cy, 0.0, 0.0045, 1.0)
 	b.paint(Color(PALETTE["gold"], 1.0), P_METAL)
 	_star(b, cp, cn, Vector3.UP, 0.019, 0.007)
 	b.paint(Color(PALETTE["glow"], 1.0), P_GLOW)
@@ -1396,7 +1414,7 @@ static func _code() -> String:
 		return _cache["code"]
 	var fr := _hat_frame()
 	var code := SHADER.replace("$HAT_C", _v3(fr[0])).replace("$HAT_AX", _v3(fr[1])).replace("$HAT_ZA", _v3(fr[2])) \
-			.replace("$ROBE_HEM", "%.4f" % ROBE_HEM)
+			.replace("$ROBE_HEM", "%.4f" % ROBE_HEM).replace("$NECKLINE", F.neckline_code())
 	_cache["code"] = code
 	return code
 
@@ -1422,6 +1440,7 @@ const vec3 HAT_C = $HAT_C;
 const vec3 HAT_AX = $HAT_AX;
 const vec3 HAT_ZA = $HAT_ZA;
 const float ROBE_HEM = $ROBE_HEM;
+$NECKLINE
 
 vec3 rot(vec3 v, vec3 k, float a) {
 	return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a));
@@ -1572,7 +1591,8 @@ void fragment() {
 	} else if (part < 2.5) {
 		// the robe's bodice and fitted sleeves: violet twill, tiny stitched stars; skin above the collar
 		bool body = part < 1.5;
-		if (body && rp.y > 1.9) {
+		float nd = body && rp.z > 0.02 ? neck_d(rp) : 1.0;
+		if (body && (rp.y > 1.9 || nd < 0.0)) {
 			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 			back = skin_col * vec3(0.55, 0.22, 0.16) * 0.4;
 			rough = 0.55;
@@ -1582,8 +1602,13 @@ void fragment() {
 			vec2 sp = body ? vec2(at2(rp.x, rp.z + 0.01) * 0.14, rp.y) : vec2(rp.x, at2(rp.z, rp.y - 1.82) * 0.04);
 			float sk;
 			float st = star_field(sp, 0.045, 0.3, 0.0045, 3.0, sk);
-			c = mix(c, mix(gold_col, star_col, sk), st * 0.85);
+			// the V's facing: a magenta band along the neckline, gold piped at its edge and inside
+			float facing = 1.0 - smoothstep(0.0085, 0.0095, nd);
+			st *= 1.0 - facing;
+			c = mix(c, cloth(magenta_col, rp, 1500.0), facing);
+			c = mix(c, gold_col, max(band(nd - 0.0012, 0.0011), band(nd - 0.0092, 0.0007)));
 			emit += star_col * st * sk * 0.3 * tw;
+			c = mix(c, mix(gold_col, star_col, sk), st * 0.85);
 			// (the fitted sleeve's own grey-blue cuff at the wrist, under the bell)
 			if (!body && abs(rp.x) > 0.945) {
 				c = cloth(trim_col, rp, 1300.0);

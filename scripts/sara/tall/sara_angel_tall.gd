@@ -308,6 +308,20 @@ static func _flower(b: MBag, at: Vector3, face: Vector3, plen: float, tint: floa
 # ================================================================ the pieces Characters asks for
 
 static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
+	_figure()
+	_add(sk, slot, role, skin_hex)
+	F.use_cup(F.CUP_C)
+	F.use_open(-1.0)
+
+
+# Her figure: a C cup; the bodice's cloth opens above the sweetheart's point (1.69, SHADER's neckline) to a soft
+# cleavage line.
+static func _figure() -> void:
+	F.use_cup(F.CUP_C)
+	F.use_open(1.69, 0.19, 1.0)
+
+
+static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
 	var one := material(skin_hex, false)
 	var two := material(skin_hex, true)
 	match slot:
@@ -1663,7 +1677,7 @@ void fragment() {
 		float ax = abs(rp.x);
 		float front = smoothstep(-0.015, 0.025, rp.z);
 		// a sweetheart neckline in front, a low straight one at the back
-		float nf = 1.708 + 0.042 * sin(min(ax / 0.07, 1.0) * 1.5708) - 0.02 * smoothstep(0.08, 0.16, ax);
+		float nf = 1.69 + 0.05 * sin(min(ax / 0.07, 1.0) * 1.5708) - 0.02 * smoothstep(0.08, 0.16, ax);
 		float neck = mix(1.742, nf, front);
 		float dn = rp.y - neck;
 		if (dn > 0.0) {

@@ -1,4 +1,4 @@
-# Her head on the tall body (the remodelled set; both team outfits put this same head on their bodies): face, ears,
+﻿# Her head on the tall body (the remodelled set; both team outfits put this same head on their bodies): face, ears,
 # neck, violet hair with a side-swept fringe and two face-framing curls, the rest gathered into two full pigtails
 # tied high at the sides, each with a teal polka-dot satin bow. Built on tall_kit.gd like the Tree-topper (model space
 # at rest: KayKit units, +Z her front, +X her left), every piece skinned by a Bag.
@@ -17,6 +17,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const JS = preload("res://scripts/tall/jaw_sculpt.gd")
 const MouthRig = preload("res://scripts/mouth_rig.gd")
 # Which of her teams' lips part now and then standing about (Ted, Dec 6: the demons' mouths). A small parting, never a
 # gape: MOUTH_PART is how far apart at the middle when it's widest (face units; the mouth is 0.034 across).
@@ -182,6 +183,21 @@ const CHIN_LO := -0.128
 # philtrum, and shaped lips (a cupid's bow over a fuller lower lip, a crease under it). The skull is an egg, not a
 # ball: flatter at the sides, a full back of the head over the nape.
 static func _head_r(d: Vector3) -> Vector3:
+	return JS.sculpt(_head_r0(d), JAW)
+
+
+# Her lower jaw (Sara, Dec 7: the chins were too weak, the mouth running straight into the neck): a real angle under
+# each ear (about 126 degrees in profile), a jawline tapering from her cheeks to a soft round chin a little behind her
+# lower lip, a clean under-chin back to the neck. Design units from DC (see jaw_sculpt.gd).
+const JAW := {
+	"gon": Vector2(-0.014, -0.0778), "con": Vector2(-0.0269, -0.0295),
+	"chin": Vector3(0.0, -0.106, 0.109), "chin_r": Vector3(0.024, 0.019, 0.019),
+	"gw": 0.075, "cw": 0.015, "cheek_w": 0.11, "cheek_h": 0.05, "k": 0.01, "kc": 0.016, "ko": 0.01,
+	"top": -0.015, "back": -0.065,
+}
+
+
+static func _head_r0(d: Vector3) -> Vector3:
 	var p := Vector3(d.x * DR.x, d.y * DR.y * (0.8 if d.y < 0.0 else 1.0), d.z * DR.z)
 	var front := smoothstep(-0.3, 0.7, d.z)
 	var back := smoothstep(0.1, -0.7, d.z)

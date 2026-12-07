@@ -67,6 +67,17 @@ var path := ""                 # where it was opened from / saved to
 var dirty := false
 var selected := -1
 var _size_title: Label
+# A structure's size in meters or in percent of its normal size (Sara, Dec 7: "Make road straight scaling work the
+# same way as plain asphalt block (meters instead of percentage). Add a checkbox to toggle..."). Either way the map
+# keeps the same "size" (a scale on each axis for models and walk-in kinds): this is only how the boxes show it.
+var size_in_meters := true
+var _size_meters: CheckBox
+var _size_shown := []           # what the three size boxes showed after the last sync (so an untouched axis keeps its exact value)
+var _spin_sync := false         # (the inspector is filling the boxes: not an edit)
+var _unit_sizes := {}           # walk-in kind|look -> its size in meters at scale 1 (seen when it was built)
+var _look_label: Label
+var _wear_row: HBoxContainer
+var _wear_pick: OptionButton
 var _palette_sections := []    # [header button, VBox of buttons] for each category
 var _palette_groups := []      # [label, "Props" / "Structures"]
 var _palette_scroll: ScrollContainer
@@ -101,7 +112,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets"]
+const SHARE_KEYS := ["look", "wear", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -433,6 +444,9 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			n.add_child(gbn)
 		"building":
 			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
+			var ukey := "%s|%d" % [p["kind"], int(p.get("look", 0))]
+			if not _unit_sizes.has(ukey):
+				_unit_sizes[ukey] = _box_in(hbn).size   # (before it's resized: its size in meters at scale 1)
 			if p.has("size"):
 				hbn.scale = MapData.vec(p["size"])   # (gates, trees and signs can be resized)
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
@@ -706,6 +720,29 @@ func _local_box(n: Node3D) -> AABB:
 	if first:
 		box = AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
 	return box
+
+
+# What `top` looks like, in its own space (meshes and MultiMeshes: a tree's leaves are those), before it is in the
+# scene. Lights and labels don't count.
+func _box_in(top: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for c in top.find_children("*", "", true, false):
+		if not (c is MeshInstance3D or c is MultiMeshInstance3D) or not (c as Node3D).visible:
+			continue
+		var b: AABB = (c as VisualInstance3D).get_aabb()
+		if b.size == Vector3.ZERO:
+			continue
+		var xf: Transform3D = (c as Node3D).transform
+		var up := c.get_parent()
+		while up != null and up != top:
+			if up is Node3D:
+				xf = (up as Node3D).transform * xf
+			up = up.get_parent()
+		b = xf * b
+		box = b if first else box.merge(b)
+		first = false
+	return box if not first else AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
 
 
 # ---------------- changing the map (everything goes through these) ----------------
@@ -1461,9 +1498,12 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			var which := ["x", "y", "z"] if axis == "" else [axis]
 			if p["type"] == "cylinder" and ("x" in which or "z" in which):
 				which = which + ["x", "z"]   # it's round: width and depth go together
+			var unit := unit_size(p) if is_model and size_in_meters else Vector3.ZERO
 			for a in which:
 				var v: float = s0[a] * factor
-				if snap:
+				if snap and unit[a] > 0.0:
+					v = maxf(snappedf(v * unit[a], grid), grid) / unit[a]   # (in meters: to the grid, like a ground block)
+				elif snap:
 					v = maxf(snappedf(v, 0.05), 0.05) if is_model else maxf(snappedf(v, grid), grid)
 				s[a] = clampf(v, 0.1, 10.0) if is_model else clampf(v, 0.05, 400.0)
 			p["size"] = [s.x, s.y, s.z]
@@ -1998,6 +2038,8 @@ func to_paving(every: bool) -> void:
 		for key in ["id", "rot", "group", "color"]:
 			if q.has(key):
 				g[key] = q[key]
+		if int(q.get("look", 0)) > 0:
+			g["wear"] = int(q["look"])   # (the floor's Appearance carries over: a charred floor makes charred paving)
 		map["pieces"][i] = _cleaned_piece(g)
 		_refresh_piece(i)
 		tiles += n1 * n2
@@ -2005,7 +2047,7 @@ func to_paving(every: bool) -> void:
 	_sync_inspector()
 	_after_change()
 	var what := "paving block" if kinds.keys() == ["paving"] else "ground block"
-	_say("%d floor tile%s became %d %s%s. Paint or erase squares, or pick another Look, in the panel (Ctrl+Z to undo)." % [tiles, "" if tiles == 1 else "s", which.size(), what, "" if which.size() == 1 else "s"], 6.0)
+	_say("%d floor tile%s became %d %s%s. Paint or erase squares, or pick another kind or Appearance, in the panel (Ctrl+Z to undo)." % [tiles, "" if tiles == 1 else "s", which.size(), what, "" if which.size() == 1 else "s"], 6.0)
 
 
 func _toggle_local() -> void:
@@ -3123,16 +3165,31 @@ func wheel_turn(degrees: float) -> void:
 	set_value(selected, "rot", Vector3(rad_to_deg(e.x), rad_to_deg(e.y), rad_to_deg(e.z)), "wheel-turn")
 
 
-# Ctrl + wheel: the selected structure's look (weathered, clean, mossy, charred...).
+# Ctrl + wheel: the selected structure's appearance (weathered, clean, mossy, charred...). (Sara, Dec 7: "rename it
+# from 'Look' to 'Appearance'"; the map still calls it "look".) Paving, slabs and tarmac go through their own
+# Appearance ("wear"); other ground blocks through their kind.
 func cycle_look(dir: int) -> void:
 	var t: String = piece(selected)["type"] if selected >= 0 else ""
 	if not t in ["model", "window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"]:
-		_say("Looks are for structures, window pictures and bouncy pads.", 2.5)
+		_say("Appearances are for structures, window pictures and bouncy pads.", 2.5)
+		return
+	if _wears(piece(selected)):
+		var wear := posmod(int(piece(selected).get("wear", 0)) + dir, Models.LOOK_NAMES.size())
+		set_value(selected, "wear", wear, "wear")
+		_say("Appearance: %s  (Ctrl + wheel for the next)" % Models.LOOK_NAMES[wear], 2.5)
 		return
 	_fill_looks(t)
 	var look := posmod(int(piece(selected).get("look", 0)) + dir, _look_pick.item_count)
 	set_value(selected, "look", look, "look")
-	_say("Look: %s  (Ctrl + wheel for the next)" % _look_pick.get_item_text(look), 2.5)
+	_say("%s: %s  (Ctrl + wheel for the next)" % ["Kind" if t == "ground" else "Appearance", _look_pick.get_item_text(look)], 2.5)
+
+
+# A ground block that takes an Appearance (paving, slabs, tarmac: GroundBlock.WEARS).
+func _wears(p: Dictionary) -> bool:
+	if p.get("type", "") != "ground":
+		return false
+	var gk: Array = GroundBlock.KINDS.keys()
+	return GroundBlock.takes_wear(gk[clampi(int(p.get("look", 0)), 0, gk.size() - 1)])
 
 
 # Alt + wheel: the selected piece bigger or smaller, keeping its proportions.
@@ -3145,10 +3202,12 @@ func wheel_size(factor: float) -> void:
 			var s := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 			s = (s * factor).clamp(Vector3.ONE * 0.1, Vector3.ONE * 10.0)
 			set_value(selected, "size", s, "wheel-size")
+			_say("Size: " + size_words(piece(selected)), 1.5)
 		"building":
 			if HollowBuildings.scalable(str(p.get("kind", ""))):
 				var bs := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				set_value(selected, "size", (bs * factor).clamp(Vector3.ONE * 0.25, Vector3.ONE * 4.0), "wheel-size")
+				_say("Size: " + size_words(piece(selected)), 1.5)
 		"block", "cylinder", "ice", "sidewalk", "window", "ground":
 			set_value(selected, "size", MapData.vec(p["size"]) * factor, "wheel-size")
 		"portal":
@@ -3709,11 +3768,22 @@ func _build_ui() -> void:
 	_builders_box = VBoxContainer.new()
 	rcol.add_child(_builders_box)
 	_insp_title = _label(_inspector, "")
+	size_in_meters = bool(_pref("size_in_meters", true))
 	for row in [["pos", "Position (m)", -500, 500], ["rot", "Rotation (°)", -360, 360], ["size", "Size (m)", 0.05, 400]]:
 		var box := VBoxContainer.new()
-		var title_label := _label(box, row[1])
+		var head := HBoxContainer.new()
+		box.add_child(head)
+		var title_label := _label(head, row[1])
 		if row[0] == "size":
 			_size_title = title_label
+			title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_size_meters = CheckBox.new()
+			_size_meters.text = "In meters"
+			_size_meters.focus_mode = Control.FOCUS_NONE
+			_size_meters.tooltip_text = "Ticked: its size in meters, like a ground block. Unticked: in percent of its normal size. Both change the same size."
+			_size_meters.button_pressed = size_in_meters
+			_size_meters.toggled.connect(func(on): set_size_in_meters(on))
+			head.add_child(_size_meters)
 		var line := HBoxContainer.new()
 		box.add_child(line)
 		for a in 3:
@@ -3911,7 +3981,7 @@ func _build_ui() -> void:
 	_inspector.add_child(fx_box)
 	_rows["effect"] = fx_box
 	var look_row := HBoxContainer.new()
-	_label(look_row, "Look")
+	_look_label = _label(look_row, "Appearance")
 	_look_pick = OptionButton.new()
 	_fill_looks("model")
 	_look_pick.focus_mode = Control.FOCUS_NONE
@@ -3938,6 +4008,18 @@ func _build_ui() -> void:
 	_fringe_check.toggled.connect(func(on): set_value(selected, "fringe", on))
 	_style_row.add_child(_fringe_check)
 	_inspector.add_child(_style_row)
+	# Paving's Appearance (Sara, Dec 7): its row "Kind" above picks the paving, this one how it has worn
+	_wear_row = HBoxContainer.new()
+	_label(_wear_row, "Appearance")
+	_wear_pick = OptionButton.new()
+	_wear_pick.focus_mode = Control.FOCUS_NONE
+	_wear_pick.tooltip_text = "Ctrl + mouse wheel cycles through them"
+	for wn in Models.LOOK_NAMES:
+		_wear_pick.add_item(wn)
+	_wear_pick.item_selected.connect(func(i): set_value(selected, "wear", i, "wear"))
+	_wear_row.add_child(_wear_pick)
+	_inspector.add_child(_wear_row)
+	_rows["wear"] = _wear_row
 	_build_shop_row()
 	_rows["look"] = look_row
 	_build_shape_row()
@@ -4378,9 +4460,28 @@ func _sync_inspector() -> void:
 		title = "%s (%s)" % [title, Models.category(p["model"])]
 	_insp_title.text = title
 	var vals := {"pos": p["pos"], "rot": p.get("rot", [0, 0, 0]), "size": p.get("size", [1, 1, 1])}
+	# a structure's scale shown in meters (or percent) on its own axes
+	var scaled: bool = t in ["model", "building"]
+	var unit := unit_size(p) if scaled and _resizable(p) else Vector3.ZERO
+	var meters: bool = not scaled or (size_in_meters and unit != Vector3.ZERO)
+	if scaled:
+		var sv: Array = vals["size"]
+		vals["size"] = [float(sv[0]) * unit.x, float(sv[1]) * unit.y, float(sv[2]) * unit.z] if meters \
+				else [float(sv[0]) * 100.0, float(sv[1]) * 100.0, float(sv[2]) * 100.0]
+	_spin_sync = true
+	for a in 3:
+		var ss: SpinBox = _spins["size" + str(a)]
+		ss.step = 0.01 if meters else 0.1
+		ss.min_value = (0.01 if scaled else 0.05) if meters else 10.0
+		ss.max_value = (4000.0 if scaled else 400.0) if meters else 1000.0
+		ss.suffix = "" if meters else "%"
 	for k in vals:
 		for a in 3:
 			_spins[k + str(a)].set_value_no_signal(vals[k][a])
+	_spin_sync = false
+	_size_shown = [_spins["size0"].value, _spins["size1"].value, _spins["size2"].value]
+	_size_meters.visible = scaled
+	_size_meters.set_pressed_no_signal(size_in_meters)
 	_rows["rot"].visible = t in ROTATES
 	_rows["size"].visible = _resizable(p)
 	_extend_button.visible = t == "model" or t in SLABS
@@ -4388,7 +4489,9 @@ func _sync_inspector() -> void:
 	_paving_row.visible = into != ""
 	if into != "":
 		(_paving_row.get_node("ToGround") as Button).text = "Turn into paving" if into == "paving" else "Turn into paintable ground"
-	_size_title.text = "Scale (× normal)" if t in ["model", "building"] else "Size (m)"
+	_size_title.text = ("Size (m)" if meters else "Size (% of normal)") if scaled else "Size (m)"
+	if scaled and int(p.get("repeat", 1)) * int(p.get("repeat2", 1)) > 1:
+		_size_title.text = "Size of each (m)" if meters else "Size of each (% of normal)"
 	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
 	_style_row.visible = not styles.is_empty()
@@ -4427,6 +4530,10 @@ func _sync_inspector() -> void:
 	if t == "ice":
 		_size_title.text = "Size (m; ice is always thin)"
 	_rows["look"].visible = t in ["model", "window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"] and not (t == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.PLANTS)
+	_look_label.text = "Kind" if t == "ground" else "Appearance"
+	_rows["wear"].visible = _wears(p)
+	if _wears(p):
+		_wear_pick.select(clampi(int(p.get("wear", 0)), 0, _wear_pick.item_count - 1))
 	_fill_looks(t)
 	if t in ["model", "window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"]:
 		_look_pick.select(int(p.get("look", 0)))
@@ -4614,10 +4721,76 @@ func _resizable(p: Dictionary) -> bool:
 
 
 func _on_spin(key: String) -> void:
-	if selected < 0:
+	if selected < 0 or _spin_sync:
 		return
 	var v := Vector3(_spins[key + "0"].value, _spins[key + "1"].value, _spins[key + "2"].value)
+	var p := piece(selected)
+	if key == "size" and _size_shown.size() == 3 and p["type"] in ["model", "building"]:
+		# A structure's size is a scale: the boxes show it in meters or percent. Only the axis that was changed is
+		# worked back (the others keep their exact scale, not the rounded number in their box).
+		var s0 := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
+		var unit := unit_size(p)
+		var out := [s0.x, s0.y, s0.z]
+		for a in 3:
+			if absf(v[a] - float(_size_shown[a])) > 0.00001:
+				var k: float = v[a] / unit[a] if size_in_meters and unit[a] > 0.0 else v[a] / 100.0
+				out[a] = MapData.r5(clampf(k, 0.1, 10.0))   # (as the map keeps it: MapData._scale_arr)
+		set_value(selected, "size", out)
+		return
 	set_value(selected, key, v)
+
+
+# The structure's size in meters at scale 1, on its own axes (so turned pieces read true): a model's from the
+# catalog, a walk-in kind's (gates, trees, signs, curbs, plants) as it was built. Zero where there is none.
+func unit_size(p: Dictionary) -> Vector3:
+	match str(p.get("type", "")):
+		"model":
+			return Models.size(str(p.get("model", "")))
+		"building":
+			var ukey := "%s|%d" % [p.get("kind", ""), int(p.get("look", 0))]
+			if not _unit_sizes.has(ukey):
+				var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))
+				_unit_sizes[ukey] = _box_in(hb).size
+				hb.free()
+			return _unit_sizes[ukey]
+	return Vector3.ZERO
+
+
+# Its size in words, in the inspector's units ("2.40 × 0.30 × 6.00 m" or "120 × 100 × 100%").
+func size_words(p: Dictionary) -> String:
+	var s := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
+	if not p.get("type", "") in ["model", "building"]:
+		return "%.2f × %.2f × %.2f m" % [s.x, s.y, s.z]
+	var unit := unit_size(p)
+	if size_in_meters and unit != Vector3.ZERO:
+		return "%.2f × %.2f × %.2f m" % [s.x * unit.x, s.y * unit.y, s.z * unit.z]
+	return "%s × %s × %s%%" % [_pct(s.x), _pct(s.y), _pct(s.z)]
+
+
+func _pct(k: float) -> String:
+	return str(snappedf(k * 100.0, 0.1)).trim_suffix(".0")
+
+
+# The inspector's size boxes in meters or percent (remembered: an editor preference).
+func set_size_in_meters(on: bool) -> void:
+	size_in_meters = on
+	_set_pref("size_in_meters", on)
+	if _size_meters != null:
+		_size_meters.set_pressed_no_signal(on)
+	_sync_inspector()
+
+
+func _pref(key: String, default):
+	if main != null and "_settings" in main and main._settings is ConfigFile:
+		return (main._settings as ConfigFile).get_value("editor", key, default)
+	return default
+
+
+func _set_pref(key: String, value) -> void:
+	if main != null and "_settings" in main and main._settings is ConfigFile:
+		(main._settings as ConfigFile).set_value("editor", key, value)
+		if main.get("_settings_loaded") == true:
+			(main._settings as ConfigFile).save(main.SETTINGS_PATH)
 
 
 func _say(text: String, seconds: float) -> void:
@@ -4628,7 +4801,7 @@ func _say(text: String, seconds: float) -> void:
 
 
 func _help_text() -> String:
-	return "Hold right mouse: look   WASD: fly   Space/E up   Q down   Shift faster   Click: select   Ctrl+click or Shift+click: select several   Ctrl+G group (Alt+click one of a group)   Drag: move it   G move   R rotate   T resize   Drag the tabs to extend (swing sideways to turn a corner)   Shift+wheel turn   Alt+wheel size   Ctrl+wheel look   Arrows nudge (hold to keep going; Shift: slide up against the next piece)   Ctrl+D copy   Del remove   F fly to it   Ctrl+Z undo   Ctrl+S save"
+	return "Hold right mouse: look   WASD: fly   Space/E up   Q down   Shift faster   Click: select   Ctrl+click or Shift+click: select several   Ctrl+G group (Alt+click one of a group)   Drag: move it   G move   R rotate   T resize   Drag the tabs to extend (swing sideways to turn a corner)   Shift+wheel turn   Alt+wheel size   Ctrl+wheel appearance   Arrows nudge (hold to keep going; Shift: slide up against the next piece)   Ctrl+D copy   Del remove   F fly to it   Ctrl+Z undo   Ctrl+S save"
 
 
 # ---- a ground block's shape: paint squares on and off, and a ragged edge (Ted, Dec 2: "pull flooring into

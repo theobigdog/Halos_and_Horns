@@ -1,8 +1,9 @@
 # The angel school's outside, the fine work (classroom.gd is the building): the four Ionic columns, the pediment's
 # relief (the chapel's relic, the halo with its sunburst and star, between two great carved wings), the name in
 # gold on the frieze, the cupola with the school bell, the acroteria, the windows (frames, casements with their
-# panes, some standing wide open), the doors propped open, the foundation's big bevelled stones (an AI-made picture,
-# assets/textures/angel_school/plinth.png, made on the 4090 with SDXL like the street surfaces).
+# panes, some standing wide open on their hinges), the doors' marble surrounds (the doors themselves are DoorKit's),
+# the foundation's big bevelled stones (an AI-made picture, assets/textures/angel_school/plinth.png, made on the 4090
+# with SDXL like the street surfaces).
 extends RefCounted
 
 const C = preload("res://scripts/classroom.gd")
@@ -13,18 +14,13 @@ const WHITE := Color(0.96, 0.955, 0.94)
 const GOLD_DEEP := Color(0.8, 0.58, 0.2)
 
 
-# What you bump into, outside: the door leaves standing open, the steps at the side and back doors.
+# What you bump into, outside: the doors' marble surrounds, the steps at the side and back doors (the doors are
+# DoorKit's: classroom.gd collides them).
 static func build(b, look: int, HB) -> void:
 	var stone: Color = C.marble(look)
-	for d: Array in _doors():
-		for leaf: Array in _leaves(d):
-			var hinge: Vector3 = leaf[0]
-			var dir: Vector3 = leaf[1]
-			var w: float = leaf[2]
-			var h: float = leaf[3]
-			var mid := hinge + dir * w * 0.5 + Vector3(0, h * 0.5, 0)
-			var th := Vector3(0.06, 0, 0) if absf(dir.z) > 0.5 else Vector3(0, 0, 0.06)
-			b.cbox(mid, (dir * w).abs() + Vector3(0, h, 0) + th)
+	for d: Dictionary in C.doors(look):
+		if d["side"] != "hall":
+			_surround(b, HB, d, stone, C.gild(look))
 	# two steps up to the side and back doors (the floor inside is 0.3 up)
 	var sd: Array = C.DOOR_SIDE
 	var bd: Array = C.DOOR_BACK
@@ -38,28 +34,45 @@ static func build(b, look: int, HB) -> void:
 	b.ab(HB.PAVED, Vector3(float(bd[0]) - bw, 0.0, -hd - 0.66), Vector3(float(bd[0]) + bw, C.F1 - 0.2, -hd - 0.33), stone.darkened(0.1))
 
 
-# Every doorway in the outer walls: [middle along the wall, width, bottom, top, side].
-static func _doors() -> Array:
-	return [[C.DOOR_HALL[0], C.DOOR_HALL[1], C.DOOR_HALL[2], C.DOOR_HALL[3], "front"], [C.DOOR_MAIN[0], C.DOOR_MAIN[1], C.DOOR_MAIN[2], C.DOOR_MAIN[3], "front"],
-			[C.DOOR_SIDE[0], C.DOOR_SIDE[1], C.DOOR_SIDE[2], C.DOOR_SIDE[3], "right"], [C.DOOR_BACK[0], C.DOOR_BACK[1], C.DOOR_BACK[2], C.DOOR_BACK[3], "back"]]
+# An outer door's marble surround (door space: x along the wall from the door's middle, y up from its foot, z out of
+# the wall's outside face): plinth blocks at its feet, an eared architrave round the kit's jamb linings (their edges
+# showing 12 mm), a frieze, a gilt fillet and a cornice over it. Looks-only boxes (so the flicker check sees them),
+# each with a box to bump into.
+static func _surround(b, HB, d: Dictionary, stone: Color, gold: Color) -> void:
+	var DK = C.DK
+	var w: float = d["w"]
+	var h: float = d["h"]
+	var jt: float = d["jamb"]
+	var zo: float = d["z_out"]
+	var xi: float = w * 0.5 - jt + DK.REVEAL
+	var xo: float = xi + C.SURR
+	var yb := 0.0 if d["side"] == "front" else -0.1   # (the portico's floor, or the top step)
+	var pt := C.PB_TOP - C.F1
+	var hy0: float = h - jt + DK.REVEAL
+	var hy1: float = hy0 + C.SURR
+	var lit := stone.lightened(0.2)
+	var put := func(m: int, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, col: Color, solid := true) -> void:
+		var p0: Vector3 = DK._dp(d, Vector3(x0, y0, zo + z0))
+		var p1: Vector3 = DK._dp(d, Vector3(x1, y1, zo + z1))
+		b.ab(m, p0, p1, col, false)
+		if solid:
+			var q0: Vector3 = DK._dp(d, Vector3(x0, y0, zo))
+			b.solid(q0.min(p1), q0.max(p1))
+	# (each piece's back let a different depth into the wall: their backs would otherwise all lie in one plane)
+	for sx: float in [-1.0, 1.0]:
+		put.call(HB.CARVED, sx * (xi - 0.012), sx * (xo + 0.025), yb, pt, 0.0, C.PB_OUT, stone.lightened(0.12))
+		put.call(HB.CARVED, sx * xi, sx * xo, pt, hy0, -0.008, C.SURR_OUT, lit)
+	put.call(HB.CARVED, -(xo + 0.03), xo + 0.03, hy0, hy1, -0.016, C.SURR_OUT + 0.012, lit)
+	put.call(HB.CARVED, -xo, xo, hy1, hy1 + 0.14, -0.024, 0.035, lit.lightened(0.1))
+	put.call(HB.GOLD, -(xo + 0.05), xo + 0.05, hy1 + 0.14, hy1 + 0.165, -0.032, 0.09, gold)
+	put.call(HB.CARVED, -(xo + 0.09), xo + 0.09, hy1 + 0.165, hy1 + 0.27, -0.04, 0.15, lit)
+	put.call(HB.CARVED, -(xo + 0.11), xo + 0.11, hy1 + 0.27, hy1 + 0.3, -0.048, 0.17, lit.lightened(0.08))
 
 
-# A doorway's two leaves, each swung out square to the wall: [hinge (on the wall's outside face, at the foot), the
-# way the leaf runs from it, its width, its height, the way the leaf's outer face looks].
-static func _leaves(d: Array) -> Array:
-	var at: Array = C._wall_at(d[4])
-	var out := (Vector3.BACK if at[0] == 0 else Vector3.RIGHT) * float(at[4])
-	var along := Vector3.RIGHT if at[0] == 0 else Vector3.BACK
-	var face: float = float(at[1]) + float(at[4]) * C.T * 0.5
-	var u: float = d[0]
-	var w := float(d[1]) * 0.5 - 0.016
-	var h := float(d[3]) - float(d[2]) - 0.02
-	var res := []
-	for s: float in [-1.0, 1.0]:
-		var e := u + s * (float(d[1]) * 0.5 - 0.016 - 0.032)   # (a little inside the opening: clear of the stone frame)
-		var hinge := (Vector3(e, d[2], face) if at[0] == 0 else Vector3(face, d[2], e)) + out * 0.06
-		res.append([hinge, out, w, h, along * s])
-	return res
+# Where a door's surround ends along its wall (from the door's middle): the foundation course runs 2 mm into its
+# plinth blocks (Ted, Dec 7, note 5A).
+static func surround_end(d: Dictionary) -> float:
+	return float(d["w"]) * 0.5 - float(d["jamb"]) + C.DK.REVEAL + C.SURR + 0.025 - 0.002
 
 
 static func _st(k: Dictionary, m: String) -> SurfaceTool:
@@ -84,9 +97,6 @@ static func dress(k: Dictionary, look: int) -> void:
 	_plinth(k, stone)
 	for w: Array in C.WINDOWS:
 		_window(k, w, gold)
-	for d: Array in _doors():
-		for leaf: Array in _leaves(d):
-			_leaf(k, leaf, gold)
 	_fanlight(k, gold)
 
 
@@ -99,7 +109,7 @@ static func _column(k: Dictionary, foot: Vector3, gold: Color, stone: Color) -> 
 	var m := _st(k, "marble")
 	var r := C.COL_R
 	bx(m, foot + Vector3(-0.4, 0.0, -0.4), foot + Vector3(0.4, 0.12, 0.4), stone)
-	K._lathe(m, [[0.0, 0.12], [0.37, 0.12, true], [0.37, 0.16], [0.35, 0.2], [0.32, 0.215, true], [0.3, 0.235], [0.33, 0.255, true], [0.34, 0.28], [0.32, 0.3], [0.0, 0.3]], foot, 16, stone)
+	K._lathe(m, [[0.37, 0.12, true], [0.37, 0.16], [0.35, 0.2], [0.32, 0.215, true], [0.3, 0.235], [0.33, 0.255, true], [0.34, 0.28], [0.32, 0.3], [0.0, 0.3]], foot, 12, stone)
 	var top := C.CAP - foot.y - 0.42
 	var pts := []
 	var radii := []
@@ -111,10 +121,10 @@ static func _column(k: Dictionary, foot: Vector3, gold: Color, stone: Color) -> 
 		return 1.0 - 0.06 * pow(absf(sin(a * 8.0)), 0.6)})   # (sixteen flutes, the arrises sharp)
 	var ty := foot.y + top
 	var rt: float = radii[3]
-	K._lathe(m, [[rt, ty, true], [rt + 0.025, ty + 0.02], [rt + 0.02, ty + 0.05, true], [rt - 0.005, ty + 0.07], [rt + 0.06, ty + 0.16, true], [rt + 0.1, ty + 0.22], [0.0, ty + 0.22]].map(func(q: Array) -> Array:
+	K._lathe(m, [[rt, ty, true], [rt + 0.025, ty + 0.02], [rt + 0.02, ty + 0.05, true], [rt - 0.005, ty + 0.07], [rt + 0.06, ty + 0.16, true], [rt + 0.1, ty + 0.22]].map(func(q: Array) -> Array:
 		var o := q.duplicate()
 		o[1] = float(o[1]) - foot.y
-		return o), foot, 16, stone)
+		return o), foot, 12, stone)
 	# the cushions, front to back on each side, waisted in the middle
 	var cy := ty + 0.27
 	for sx: float in [-1.0, 1.0]:
@@ -124,8 +134,8 @@ static func _column(k: Dictionary, foot: Vector3, gold: Color, stone: Color) -> 
 			var t := i / 4.0
 			cp.append(Vector3(foot.x + sx * 0.25, cy, foot.z - 0.24 + 0.48 * t))
 			cr.append(0.11 * (1.0 - 0.28 * sin(t * PI)))
-		K._sweep(m, cp, cr, 10, stone, {"side": Vector3.UP})
-		# the volutes, one on each face: a flat scroll rolling in from the cushion's top to an eye
+		K._sweep(m, cp, cr, 8, stone, {"side": Vector3.UP})
+		# the volutes, one on each face: a flat scroll rolling in from the cushion's top, tightening toward its middle
 		for sz: float in [-1.0, 1.0]:
 			var sp := []
 			var sr := []
@@ -137,12 +147,11 @@ static func _column(k: Dictionary, foot: Vector3, gold: Color, stone: Color) -> 
 				sp.append(c0 + Vector3(cos(a) * rad, sin(a) * rad, sz * 0.012 * t))
 				sr.append(lerpf(0.02, 0.012, t))
 			K._sweep(_st(k, "ch_gold"), sp, sr, 4, gold, {"side": Vector3.BACK})
-			K._blob(_st(k, "ch_gold"), c0 + Vector3(0, 0, sz * 0.014), Vector3(0.022, 0.022, 0.014), gold, {"lat": 3, "lon": 6})
 	# the echinus between them, and the abacus on top
-	K._lathe(m, [[rt + 0.02, cy - 0.12, true], [rt + 0.07, cy - 0.06], [rt + 0.08, cy - 0.02], [0.0, cy - 0.02]].map(func(q: Array) -> Array:
+	K._lathe(m, [[rt + 0.02, cy - 0.12, true], [rt + 0.07, cy - 0.06], [rt + 0.08, cy - 0.02]].map(func(q: Array) -> Array:
 		var o := q.duplicate()
 		o[1] = float(o[1]) - foot.y
-		return o), foot, 16, stone)
+		return o), foot, 12, stone)
 	bx(m, Vector3(foot.x - 0.39, cy + 0.1, foot.z - 0.34), Vector3(foot.x + 0.39, C.CAP, foot.z + 0.34), stone.lightened(0.1))
 	bx(_st(k, "ch_gold"), Vector3(foot.x - 0.372, cy + 0.095, foot.z - 0.322), Vector3(foot.x + 0.372, cy + 0.112, foot.z + 0.322), gold)
 
@@ -176,7 +185,7 @@ static func _pediment(k: Dictionary, gold: Color, stone: Color) -> void:
 				var lim := C.WT + (C.W * 0.5 - absf(tip.x)) * C.PITCH - 0.22
 				if tip.y > lim:
 					c.y -= tip.y - lim
-				K._blob(st, c, Vector3(len * 0.5, wid, 0.035), WHITE.lerp(stone, 0.5), {"lat": 3, "lon": 6}, bas)
+				K._blob(st, c, Vector3(len * 0.5, wid, 0.035), WHITE.lerp(stone, 0.5), {"lat": 2, "lon": 6}, bas)
 		# the wing's shoulder, a rounded boss where the feathers spring
 		K._blob(st, root + Vector3(sx * 0.12, -0.05, 0.02), Vector3(0.3, 0.2, 0.05), WHITE.lerp(stone, 0.5), {"lat": 4, "lon": 10})
 	# acroteria: a gilded urn at each corner and a halo with its star at the peak
@@ -245,10 +254,11 @@ static func _name(k: Dictionary, gold: Color) -> void:
 			K._point(g, c + d * 0.15, d.cross(Vector3.BACK) * 0.014, Vector3(0, 0, 0.004), c + d * 0.21, gold, 3)
 
 
-# Over the main door: a gilded fanlight, the relic's sunburst again, half of it rising from the lintel.
+# Over the main door: the relic's sunburst again in gilt, half of it rising from the cornice of the door's surround.
 static func _fanlight(k: Dictionary, gold: Color) -> void:
 	var g := _st(k, "ch_gilt")
-	var c := Vector3(C.DOOR_MAIN[0], float(C.DOOR_MAIN[3]) + 0.2, C.FZ + 0.03)
+	var h := float(C.DOOR_MAIN[3]) - C.F1
+	var c := Vector3(C.DOOR_MAIN[0], C.F1 + h - 0.05 + C.DK.REVEAL + C.SURR + 0.3 + 0.004, C.FZ + 0.08)
 	K._lathe(g, [[0.0, 0.0], [0.24, 0.0, true], [0.24, 0.02], [0.0, 0.02]], c, 20, gold, Basis(Vector3.RIGHT, PI * 0.5))
 	for j in 11:
 		var a := PI * (j + 1) / 12.0
@@ -261,26 +271,26 @@ static func _fanlight(k: Dictionary, gold: Color) -> void:
 
 # ---------------------------------------------------------------- the cupola
 
-# On the ridge: eight slender columns on a moulded base round the school bell, under a gilded dome with a halo on
+# On the ridge: six slender columns on a moulded base round the school bell, under a gilded dome with a halo on
 # its finial.
 static func _cupola(k: Dictionary, gold: Color, stone: Color) -> void:
 	var m := _st(k, "marble")
 	var c := Vector3(0, C.RIDGE + 0.68, -0.4)
-	K._lathe(m, [[0.0, 0.0], [0.8, 0.0, true], [0.8, 0.06], [0.74, 0.1], [0.0, 0.1]], c, 24, stone)
+	K._lathe(m, [[0.8, 0.0, true], [0.8, 0.06], [0.74, 0.1], [0.0, 0.1]], c, 16, stone)   # (no disc under: it sits on its pedestal)
 	for i in 6:
 		var a := TAU * (i + 0.5) / 6.0
 		var f := c + Vector3(cos(a) * 0.62, 0.1, sin(a) * 0.62)
-		K._lathe(m, [[0.0, 0.0], [0.075, 0.0, true], [0.075, 0.05], [0.045, 0.1, true], [0.038, 0.95], [0.075, 1.04, true], [0.0, 1.04]], f, 8, stone)
+		K._lathe(m, [[0.075, 0.0, true], [0.075, 0.05], [0.045, 0.1, true], [0.038, 0.95], [0.075, 1.04, true]], f, 8, stone)
 	var e := c + Vector3(0, 1.14, 0)
-	K._lathe(m, [[0.0, 0.0], [0.72, 0.0, true], [0.8, 0.05], [0.8, 0.16, true], [0.86, 0.2], [0.86, 0.25, true], [0.0, 0.25]], e, 24, stone.lightened(0.05))
-	K._ring(_st(k, "ch_gold"), e + Vector3(0, 0.105, 0), Vector3.RIGHT, Vector3.BACK, 0.805, 0.014, gold, 28, 4)
+	K._lathe(m, [[0.0, 0.0], [0.72, 0.0, true], [0.8, 0.05], [0.8, 0.16, true], [0.86, 0.2], [0.86, 0.25, true], [0.0, 0.25]], e, 16, stone.lightened(0.05))
+	K._ring(_st(k, "ch_gold"), e + Vector3(0, 0.105, 0), Vector3.RIGHT, Vector3.BACK, 0.805, 0.014, gold, 20, 4)
 	var dome := []
 	for i in 7:
 		var t := i / 6.0
 		var a := t * PI * 0.5
 		dome.append([0.74 * cos(a), 0.25 + 0.68 * sin(a)])
 	dome.append([0.0, 0.25 + 0.68])
-	K._lathe(_st(k, "ch_gilt"), dome, e, 20, gold)
+	K._lathe(_st(k, "ch_gilt"), dome, e, 16, gold)
 	var fin := e + Vector3(0, 0.93, 0)
 	K._lathe(_st(k, "ch_gilt"), [[0.0, 0.0], [0.09, 0.0, true], [0.03, 0.08], [0.06, 0.16], [0.07, 0.2], [0.05, 0.25], [0.015, 0.3], [0.015, 0.42], [0.0, 0.44]], fin, 12, gold)
 	K._ring(_st(k, "ch_gilt"), fin + Vector3(0, 0.62, 0), Vector3.RIGHT, Vector3.BACK.rotated(Vector3.RIGHT, -0.25), 0.2, 0.022, gold, 20, 4)
@@ -304,15 +314,16 @@ static func _plinth(k: Dictionary, stone: Color) -> void:
 	var y1 := 0.64
 	var o := 0.1
 	# the back (cut at the back door)
-	var bd: Array = C.DOOR_BACK
-	var b0 := float(bd[0]) - float(bd[1]) * 0.5 - 0.15
-	var b1 := float(bd[0]) + float(bd[1]) * 0.5 + 0.15
+	var ends := {}
+	for d: Dictionary in C.doors(0):
+		ends[d["side"]] = [float(d["u"]) - surround_end(d), float(d["u"]) + surround_end(d)]
+	var b0: float = ends["back"][0]
+	var b1: float = ends["back"][1]
 	for seg: Array in [[-hw - o, b0], [b1, hw + o]]:
 		bx(st, Vector3(seg[0], -0.01, -hd - o), Vector3(seg[1], y1, -hd + 0.02), col)
 	# the right (cut at the side door), the left
-	var sd: Array = C.DOOR_SIDE
-	var s0 := float(sd[0]) - float(sd[1]) * 0.5 - 0.15
-	var s1 := float(sd[0]) + float(sd[1]) * 0.5 + 0.15
+	var s0: float = ends["right"][0]
+	var s1: float = ends["right"][1]
 	for seg: Array in [[-hd + 0.02, s0], [s1, C.FZ]]:
 		bx(st, Vector3(hw - 0.02, -0.01, seg[0]), Vector3(hw + o, y1, seg[1]), col)
 	bx(st, Vector3(-hw - o, -0.01, -hd + 0.02), Vector3(-hw + 0.02, y1, C.FZ), col)
@@ -359,17 +370,42 @@ static func _window(k: Dictionary, w: Array, gold: Color) -> void:
 	var lh0 := yb + 0.05
 	var lh1 := tb - 0.03
 	for s: float in [-1.0, 1.0]:
-		var hinge := Vector3(s * (hw - f), 0, 0.0)
-		var lb := bas
-		var lo := c0
-		if w[3]:
-			# swung out square to the wall about its hinge: the leaf's run from the hinge (-s along x) now points
-			# out of the wall; it stands a little in from the jamb and clear of the frame's depth
-			lo = c0 + bas * (hinge - Vector3(s * 0.026, 0, 0)) + out * 0.07
-			lb = Basis(-out * s, Vector3.UP, (-out * s).cross(Vector3.UP))
-		else:
-			lo = c0 + bas * hinge
-		_casement(paint, glass, lo, lb, lh0, lw, lh1 - lh0, s, white, gold, k)
+		var pl := _place(w, s)
+		_casement(paint, glass, pl[0], pl[1], lh0, lw, lh1 - lh0, s, white, gold, k)
+		if w[3]:   # (its two hinges: their knuckles on the frame's outer corner, the leaves let in out of sight)
+			var g := _st(k, "ch_gold")
+			var pt := func(a: float, yy: float, o: float) -> Vector3: return c0 + along * s * a + Vector3.UP * yy + out * o
+			var e := hw - f   # (the stile's inner face)
+			for yy: float in [lh0 + 0.12, lh1 - 0.12]:
+				K._sweep(g, [pt.call(e + 0.004, yy - 0.05, dep * 0.5 + 0.006), pt.call(e + 0.004, yy + 0.05, dep * 0.5 + 0.006)], [0.007, 0.007], 6, gold)
+
+
+# Where a casement hangs: [its hinge foot, its basis] (x away from the hinge along -s, z through the leaf). Open ones
+# are swung out square to the wall, their hinge edge against the frame's outer corner.
+static func _place(w: Array, s: float) -> Array:
+	var at: Array = C._wall_at(w[0])
+	var out := (Vector3.BACK if at[0] == 0 else Vector3.RIGHT) * float(at[4])
+	var along := Vector3.RIGHT if at[0] == 0 else Vector3.BACK
+	var c0 := (Vector3(w[1], 0, at[1]) if at[0] == 0 else Vector3(at[1], 0, w[1]))
+	var bas := Basis(along, Vector3.UP, along.cross(Vector3.UP))
+	var hinge := Vector3(s * (C.WIN_W * 0.5 - 0.012 - 0.065), 0, 0.0)
+	if not w[3]:
+		return [c0 + bas * hinge, bas]
+	return [c0 + bas * (hinge - Vector3(s * 0.023, 0, 0)) + out * 0.065, Basis(-out * s, Vector3.UP, (-out * s).cross(Vector3.UP))]
+
+
+# An open window's casements as boxes to bump into: [hinge foot, basis, corner, corner] (the basis' own space).
+static func casements(w: Array) -> Array:
+	var y: Array = C.WIN1 if int(w[2]) == 1 else C.WIN2
+	var hw := C.WIN_W * 0.5 - 0.012
+	var lw := (hw - 0.065) - 0.004
+	var lh0: float = float(y[0]) + 0.062
+	var lh1: float = float(y[1]) - C.TRANSOM - 0.03
+	var res := []
+	for s: float in [-1.0, 1.0]:
+		var pl := _place(w, s)
+		res.append([pl[0], pl[1], Vector3(-lw if s > 0.0 else 0.0, lh0, -0.022), Vector3(0.0 if s > 0.0 else lw, lh1, 0.022)])
+	return res
 
 
 # A box in a window's own frame (x along the wall, y up, z through it).
@@ -411,50 +447,6 @@ static func _casement(paint: SurfaceTool, glass: SurfaceTool, o: Vector3, lb: Ba
 	var p0 := o + lb * Vector3(hx, hy, 0.0)
 	var inn := -lb.z.normalized()
 	K._sweep(g, [p0 + inn * 0.02, p0 + inn * 0.045, p0 + inn * 0.05 + Vector3(0, -0.07, 0)], [0.008, 0.008, 0.007], 4, gold)
-
-
-# ---------------------------------------------------------------- the doors
-
-# A door leaf, propped open square to the wall: white, four fielded panels on each face (the top two glazed),
-# a gilt kick plate and a gilt lever on each face.
-static func _leaf(k: Dictionary, leaf: Array, gold: Color) -> void:
-	var hinge: Vector3 = leaf[0]
-	var dir: Vector3 = leaf[1]
-	var w: float = leaf[2]
-	var h: float = leaf[3]
-	var face: Vector3 = leaf[4]   # (one face looks along this, the other the opposite way)
-	var bas := Basis(dir, Vector3.UP, dir.cross(Vector3.UP))
-	if bas.z.dot(face) < 0.0:
-		bas = Basis(dir, Vector3.UP, -dir.cross(Vector3.UP))
-	var paint := _st(k, "paint")
-	var white := Color(0.97, 0.965, 0.95)
-	var o := hinge + face * 0.0
-	var t := 0.026
-	_lbx(paint, o, bas, Vector3(0.01, 0.0, -t), Vector3(w, h, t), white)
-	# the panels: a raised field on each face, the top pair glass
-	var cols := [[0.1, w * 0.5 - 0.04], [w * 0.5 + 0.04, w - 0.1]]
-	var rows := [[0.32, h * 0.5 - 0.06], [h * 0.5 + 0.06, h - 0.14]]
-	for sz: float in [-1.0, 1.0]:
-		for ci in 2:
-			for ri in 2:
-				var a := Vector3(cols[ci][0], rows[ri][0], sz * t)
-				var b2 := Vector3(cols[ci][1], rows[ri][1], sz * (t + 0.012))
-				if ri == 1:   # (glazed: a moulding round the glass)
-					for e: Array in [[Vector3(a.x, a.y, a.z), Vector3(b2.x, a.y + 0.03, b2.z)], [Vector3(a.x, b2.y - 0.03, a.z), Vector3(b2.x, b2.y, b2.z)],
-							[Vector3(a.x, a.y + 0.03, a.z), Vector3(a.x + 0.03, b2.y - 0.03, b2.z)], [Vector3(b2.x - 0.03, a.y + 0.03, a.z), Vector3(b2.x, b2.y - 0.03, b2.z)]]:
-						_lbx(paint, o, bas, e[0], e[1], white.darkened(0.03))
-				else:
-					_lbx(paint, o, bas, a, b2, white.darkened(0.025))
-		# the kick plate and the lever
-		_lbx(_st(k, "ch_gold"), o, bas, Vector3(0.06, 0.03, sz * t), Vector3(w - 0.06, 0.24, sz * (t + 0.004)), gold)
-		var lp := o + bas * Vector3(w - 0.09, h * 0.42, sz * (t + 0.004))
-		var n := bas.z * sz
-		var g := _st(k, "ch_gold")
-		K._lathe(g, [[0.0, 0.0], [0.032, 0.0, true], [0.032, 0.008], [0.0, 0.01]], lp, 8, gold, Basis(bas.x, n, -bas.y) if false else Basis(bas.x, n, bas.x.cross(n)))
-		K._sweep(g, [lp + n * 0.005, lp + n * 0.055, lp + n * 0.06 - bas.x * 0.12], [0.009, 0.009, 0.008], 5, gold)
-	# the glass in the top panels, one sheet through the leaf
-	for ci in 2:
-		_glass(_st(k, "glass"), o, bas, Vector3(cols[ci][0] + 0.03, rows[1][0] + 0.03, 0), Vector3(cols[ci][1] - 0.03, rows[1][1] - 0.03, 0), bas.z)
 
 
 # ---------------------------------------------------------------- shaders

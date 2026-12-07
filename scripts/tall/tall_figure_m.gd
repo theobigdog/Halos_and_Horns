@@ -735,12 +735,30 @@ static func foot(b, side: float, d := 0.0) -> void:
 
 
 # ---------------------------------------------------------------- the neck (for heads: tall_head_m.gd builds the same)
+# (Dec 7, note S6: "give the male models ... an Adam's apple".) The Adam's apple (_adam) is a soft knob on the front of
+# his throat between where the torso's sheath dives into the neck (about 1.935) and the jaw's underside (about 1.968):
+# a man's, plain but not big, its top a little fuller than its foot (the notch above, the windpipe running on below).
+# The rings crowd round it (ADAM_RINGS), so its outline is smooth from the side.
+const ADAM_Y := 1.954          # its middle
+const ADAM_D := 0.0076         # how far it stands out
+const ADAM_RINGS := [1.932, 1.976, 0.0036]    # from, to, ring spacing there
+
+
 static func neck(b, top := 2.04, rings_n := 17, segs := 22) -> void:
 	var rings := []
 	var ys := []
 	for i in rings_n:
 		var t := float(i) / (rings_n - 1)
-		ys.append(lerpf(1.84, top, t))
+		var y := lerpf(1.84, top, t)
+		if y > ADAM_RINGS[0] - 0.001 and y < ADAM_RINGS[1] + 0.001 and top > ADAM_RINGS[1]:
+			continue
+		ys.append(y)
+	if top > ADAM_RINGS[1]:
+		var y2: float = ADAM_RINGS[0]
+		while y2 <= ADAM_RINGS[1] + 1e-6:
+			ys.append(y2)
+			y2 += ADAM_RINGS[2]
+		ys.sort()
 	_mark(b, ["n", b.v.size(), ys, segs, 0.0])
 	for y: float in ys:
 		var ring := []
@@ -750,10 +768,22 @@ static func neck(b, top := 2.04, rings_n := 17, segs := 22) -> void:
 	b.tube(rings, false)
 
 
-# A point on his head's neck (NECK) at height y, angle a (0 his left, PI / 2 his front).
+# A point on his head's neck (NECK) at height y, angle a (0 his left, PI / 2 his front), the Adam's apple included.
 static func neck_point(y: float, a: float) -> Vector3:
-	var r := K.curve(NECK, y)
+	var r := K.curve(NECK, y) + _adam(y, a)
 	return Vector3(cos(a) * r, y, sin(a) * r * 1.05 + neck_zc(y))
+
+
+# The Adam's apple's height out of the neck at (y, a): a rounded knob, a touch narrower at its top (the thyroid
+# notch) than its middle, fading down the front of the throat into a faint ridge (the windpipe).
+static func _adam(y: float, a: float) -> float:
+	var da := wrapf(a - PI * 0.5, -PI, PI)
+	var dy := y - ADAM_Y
+	var vy := dy / (0.0095 if dy > 0.0 else 0.013)
+	var wide := 0.15 * (1.0 - 0.25 * smoothstep(0.0, 0.012, dy))
+	var knob := ADAM_D * exp(-vy * vy) * exp(-pow(da / wide, 2.0))
+	var pipe := 0.0016 * smoothstep(ADAM_Y, ADAM_Y - 0.012, y) * smoothstep(1.9, 1.925, y) * exp(-pow(da / 0.22, 2.0))
+	return knob + pipe
 
 
 # ---------------------------------------------------------------- everything at once

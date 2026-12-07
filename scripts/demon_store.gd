@@ -11,8 +11,10 @@
 #   dress(root, look)   the fine work: one cached "Dressing" mesh per look (the Den's PARTS buckets, plus this
 #                       file's own DS shader and glass), four OmniLights (no specular, no fog) and the
 #                       cauldron's steam (a map_fx effect).
-# The door is propped wide open. Two ways in besides the doors: the middle light of the left display window is
-# broken right out (an angel fits: broken_glass.gd "both"), and the right-hand casement stands open.
+# The doors are DoorKit's (door_kit.gd): a glazed pair at the front, open in against the display floors, with
+# this file's iron on their street faces, and a plank back door open flat. Two ways in besides the doors: the
+# middle light of the left display window is broken right out (an angel fits: broken_glass.gd "both"), and the
+# right-hand casement stands open.
 # Colours in the shaders are written as seen and turned to linear at the end (CLAUDE.md). No instance uniforms.
 extends RefCounted
 
@@ -22,6 +24,8 @@ const RM = preload("res://scripts/refined_models.gd")
 const DenSkull = preload("res://scripts/den_skull.gd")
 const BrokenGlass = preload("res://scripts/broken_glass.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+const DK = preload("res://scripts/door_kit.gd")
+const HK = preload("res://scripts/house_kit.gd")
 
 const W := 11.0
 const D := 9.0
@@ -97,6 +101,10 @@ static func build(b, look: int, HB) -> void:
 	b.shell(DD.BRICK, W, D, 0.0, H, ops, wall, STONE, null, true, T, true, DD.TRIM)
 	_shopfront(b, HB, paint)
 	_back_door(b, HB, paint)
+	# the doors are DoorKit's (Ted, Dec 7, note 2): frames, leaves, hinges and hardware in dress(), what you bump into here
+	var doors := _doors(look)
+	for dd: Dictionary in doors:
+		DK.collide(b, dd)
 	# the main cornice: three courses of dressed stone, each further out than the last
 	b.shell(DD.TRIM, W + 0.12, D + 0.12, H - 0.15, H + 0.02, {}, STONE.darkened(0.1), STONE, null, false, T + 0.06, false)
 	b.shell(DD.TRIM, W + 0.3, D + 0.3, H + 0.02, H + 0.17, {}, STONE, STONE, null, false, T + 0.16, false)
@@ -114,8 +122,9 @@ static func build(b, look: int, HB) -> void:
 		b.ab(HB.TIMBER, Vector3(x0 + 0.012 if side < 0.0 else x0 - 0.03, SHOW - 0.1, 3.18), Vector3(x1 + 0.03 if side < 0.0 else x1 - 0.012, SHOW + 0.009, 3.26), paint.darkened(0.35), false)
 		b.ab(HB.TIMBER, Vector3(x1 - 0.025, SHOW - 0.1, 3.262) if side < 0.0 else Vector3(x0 - 0.035, SHOW - 0.1, 3.262), Vector3(x1 + 0.025, SHOW + 0.0085, hd - T - 0.01) if side < 0.0 else Vector3(x0 + 0.015, SHOW + 0.0085, hd - T - 0.01), paint.darkened(0.35), false)
 	# inside: a painted wainscot with a rail, the basalt above it bare; a boarded ceiling
-	b.shell(MS.PAINT, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR - 0.02, 1.1, MS._wider(ops, 0.1), paint.darkened(0.15), paint, null, false, 0.03, false)
-	b.shell(HB.TIMBER, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, 1.06, 1.15, MS._wider(ops, 0.14), paint.darkened(0.45), paint, null, false, 0.07, false)
+	# (at a door each runs 2 mm into its casing or frame, the rail a little less far than the wainscot: Ted, Dec 7, 5A)
+	b.shell(MS.PAINT, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR - 0.02, 1.1, HK.bands(ops, 0.1, doors, -1, DK, 1), paint.darkened(0.15), paint, null, false, 0.03, false)
+	b.shell(HB.TIMBER, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, 1.06, 1.15, HK.bands(ops, 0.14, doors, -1, DK, 2), paint.darkened(0.45), paint, null, false, 0.07, false)
 	b.ab(HB.PLANKS, Vector3(-hw + T + 0.002, CEIL, -hd + T + 0.002), Vector3(hw - T - 0.002, CEIL + 0.035, hd - T - 0.002), Color("#3a2a22"), false)
 	b.solid(Vector3(-hw + T, CEIL + 0.04, -hd + T), Vector3(hw - T, H, hd - T))
 	for z: float in BEAMS_Z:   # (the beams are dress()'s: charred, on forged brackets)
@@ -189,17 +198,9 @@ static func _shopfront(b, HB, paint: Color) -> void:
 		b.solid(Vector3(x0, WIN_T - 0.14, zb), Vector3(x1, WIN_T, zf))
 		# a moulded hood over the window
 		b.ab(MS.PAINT, Vector3(x0 - 0.1, WIN_T, hd - 0.01), Vector3(x1 + 0.1, WIN_T + 0.07, hd + 0.08), paint.lightened(0.05), false)
-	# the door: lining, a stone threshold, the transom bar the leaves close against, the fanlight's glass (dress)
+	# the door: a stone threshold the frame stands on (the frame, transom, fanlight and leaves are DoorKit's: _doors())
 	var dx := DOOR_W * 0.5
-	b.ab(MS.PAINT, Vector3(-dx, FLOOR, hd - T), Vector3(-dx + 0.04, DOOR_T + 0.015, hd), paint, false)
-	b.ab(MS.PAINT, Vector3(dx - 0.04, FLOOR, hd - T), Vector3(dx, DOOR_T + 0.015, hd), paint, false)
-	b.ab(MS.PAINT, Vector3(-dx + 0.04, DOOR_T - 0.04, hd - T - 0.008), Vector3(dx - 0.04, DOOR_T + 0.03, hd + 0.008), paint, false)
-	b.ab(MS.PAINT, Vector3(-dx + 0.04, TRANSOM, hd - T * 0.5 - 0.06), Vector3(dx - 0.04, TRANSOM + 0.08, hd - T * 0.5 + 0.06), paint, false)
-	b.solid(Vector3(-dx, TRANSOM, hd - T * 0.5 - 0.06), Vector3(dx, DOOR_T, hd - T * 0.5 + 0.06))
-	b.ab(DD.TRIM, Vector3(-dx - 0.03, FLOOR - 0.06, hd - T - 0.02), Vector3(dx + 0.03, FLOOR + 0.012, hd + 0.03), STONE.lightened(0.08), false)
-	# the leaves stand open against the display floors' ends (dress() draws them)
-	for sx: float in [-1.0, 1.0]:
-		b.cbox(Vector3(sx * (dx + 0.01), (FLOOR + TRANSOM) * 0.5, hd - T - 0.49), Vector3(0.06, TRANSOM - FLOOR, 0.98))
+	b.ab(DD.TRIM, Vector3(-dx - 0.03, FLOOR - 0.06, hd - T - 0.02), Vector3(dx + 0.03, FLOOR + 0.008, hd + 0.03), STONE.lightened(0.08), false)
 
 
 # The three lights of a display window: [x0, x1] each (clear glass between the stiles and mullions).
@@ -243,25 +244,37 @@ static func _spandrels(b, x0: float, x1: float, top: float, zb: float, zf: float
 			b.quad(MS.PAINT, Vector3(p0.x, p0.y, zb), Vector3(p1.x, p1.y, zb), Vector3(p1.x, p1.y, zf), Vector3(p0.x, p0.y, zf), nrm, col)
 
 
-# The back door: lining, a threshold, and the leaf swung right back flat against the wall (dress() draws it).
+# The back door: a stone threshold under its heavy frame (which stands proud of both faces, so the threshold runs out
+# under it each side), the back step. The frame and the leaf are DoorKit's (_doors()).
 static func _back_door(b, HB, paint: Color) -> void:
 	var hd := D * 0.5
 	var x0: float = BACK[0] - BACK[1] * 0.5
 	var x1: float = BACK[0] + BACK[1] * 0.5
-	var top: float = BACK[2]
-	b.ab(MS.PAINT, Vector3(x0, FLOOR, -hd), Vector3(x0 + 0.04, top + 0.015, -hd + T), paint, false)
-	b.ab(MS.PAINT, Vector3(x1 - 0.04, FLOOR, -hd), Vector3(x1, top + 0.015, -hd + T), paint, false)
-	b.ab(MS.PAINT, Vector3(x0 + 0.04, top - 0.04, -hd - 0.008), Vector3(x1 - 0.04, top + 0.03, -hd + T + 0.008), paint, false)
-	for side: float in [-1.0, 1.0]:   # (architraves both faces)
-		var z := -hd + (T + 0.001 if side > 0.0 else -0.001)
-		var za := z + side * 0.04
-		b.ab(MS.PAINT, Vector3(x0 - 0.12, FLOOR if side > 0.0 else 0.0, minf(z, za)), Vector3(x0 + 0.02, top + 0.02, maxf(z, za)), paint.lightened(0.04), false)
-		b.ab(MS.PAINT, Vector3(x1 - 0.02, FLOOR if side > 0.0 else 0.0, minf(z, za)), Vector3(x1 + 0.12, top + 0.02, maxf(z, za)), paint.lightened(0.04), false)
-		b.ab(MS.PAINT, Vector3(x0 - 0.15, top + 0.02, minf(z + side * 0.006, za + side * 0.012)), Vector3(x1 + 0.15, top + 0.16, maxf(z + side * 0.006, za + side * 0.012)), paint.lightened(0.08), false)
-	b.ab(DD.TRIM, Vector3(x0 - 0.03, FLOOR - 0.06, -hd - 0.03), Vector3(x1 + 0.03, FLOOR + 0.012, -hd + T + 0.02), STONE.lightened(0.08), false)
+	b.ab(DD.TRIM, Vector3(x0 - 0.03, FLOOR - 0.06, -hd - 0.1), Vector3(x1 + 0.03, FLOOR + 0.008, -hd + T + 0.1), STONE.lightened(0.08), false)
 	HB._step(b, BACK[0], -hd, 0.0, STONE)   # (nothing: a zero-wide step; the back step is below)
 	b.ab(HB.PAVED, Vector3(x0 - 0.2, 0.0, -hd - 0.55), Vector3(x1 + 0.2, 0.1, -hd), Color("#6a645c"))
-	b.cbox(Vector3(x1 + BACK[1] * 0.5 - 0.02, (FLOOR + top - 0.06) * 0.5, -hd + T + 0.04), Vector3(BACK[1] - 0.1, top - 0.06 - FLOOR, 0.06))
+
+
+# The two doors (Ted, Dec 7, note 2: hinges where hinges go, leaves that fit their frames): DoorKit specs, the same
+# in build() and dress(). The shop door is a glazed pair under the fanlight, hung on iron straps, swung in as far as
+# the display floors' ends let them; the pilasters outside are its casing, inside a deep moulded one takes the
+# wainscot and its rail. The back door is ledged and braced boards in a heavy frame (proud of the foundation outside
+# and the rail inside), propped right back against the inside of the back wall.
+static func _doors(look: int) -> Array:
+	var paint := Color(PAINT[look]).srgb_to_linear()   # (the paint shader takes linear colours, as Bld writes them)
+	var mats := {"leaf": "ds_dpaint", "frame": "ds_dpaint", "iron": "ds_kiron", "brass": "ds_kiron", "glass": "ds_kglass"}
+	var zi := -T * 0.5
+	var front := DK.on_wall("front", W, D, 0.0, FLOOR, T)
+	front.merge({"side": "front", "u": 0.0, "w": DOOR_W, "h": DOOR_T - FLOOR, "style": "glazed", "leaves": 2, "swing": -1.0,
+		"open": -1.0, "transom": TRANSOM - FLOOR, "exterior": true, "sill": false, "casing_in": [0.075, 0.08], "casing_out": [],
+		"hinges": "strap", "hardware": "ring", "metal": IRON, "bars": Vector2i(1, 1), "col": paint.darkened(0.2), "frame_col": paint,
+		"casing_col": paint.lightened(0.04), "mats": mats,
+		"avoid": [[1.06, 5.3, zi - 1.2, zi], [-5.3, -1.06, zi - 1.2, zi]]}, true)   # (the display floors' ends)
+	var back := DK.on_wall("back", W, D, BACK[0], FLOOR, T)
+	back.merge({"side": "back", "u": BACK[0], "w": BACK[1], "h": float(BACK[2]) - FLOOR, "style": "plank", "leaves": 1, "hinge": 1.0,
+		"swing": -1.0, "open": -1.0, "exterior": true, "sill": false, "frame": "heavy", "proud": 0.085, "clear": [0.08, 0.08],
+		"metal": IRON, "col": paint.darkened(0.35), "frame_col": paint.darkened(0.45), "mats": mats}, true)
+	return [DK.make(front), DK.make(back)]
 
 
 # The counter: an L of panelled oxblood boards with an obsidian top (dress), a plinth, the return back to the wall.
@@ -342,9 +355,11 @@ static func _floor_pieces(b, HB, paint: Color, vel: Color) -> void:
 	# the leaded window on the left (glass in dress()); the casement's two leaves stand open outside
 	var lz: float = LEFT[0]
 	b.cbox(Vector3(-W * 0.5 + T * 0.5, (float(LEFT[2]) + float(LEFT[3])) * 0.5, lz), Vector3(0.05, float(LEFT[3]) - float(LEFT[2]), LEFT[1]))
-	for sz: float in [-1.0, 1.0]:
-		var hz: float = CASE[0] + sz * (float(CASE[1]) * 0.5 + 0.02)
-		b.cbox(Vector3(W * 0.5 + 0.3, (float(CASE[2]) + float(CASE[3])) * 0.5, hz + sz * 0.18), Vector3(0.5, float(CASE[3]) - float(CASE[2]), 0.05), Basis(Vector3.UP, sz * 0.55))
+	for sz: float in [-1.0, 1.0]:   # (where dress() draws them: _case_leaf)
+		var cl := _case_leaf(sz)
+		var dir: Vector3 = cl[1]
+		var lw: float = cl[2]
+		b.cbox((cl[0] as Vector3) + dir * lw * 0.5 + Vector3(0, (float(cl[3]) + float(cl[4])) * 0.5, 0), Vector3(lw, float(cl[4]) - float(cl[3]), 0.04), DK._proper(Basis(dir, Vector3.UP, dir.cross(Vector3.UP))))
 	# the awnings, for whatever lands on them
 	for wx: float in WIN_X:
 		b.cbox(Vector3(wx, 2.98, D * 0.5 + 0.62), Vector3(WIN_W, 0.05, 1.18), Basis(Vector3.RIGHT, 0.32))
@@ -410,9 +425,8 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 	_horns(k)
 	_sign(k)
 	_awnings(k, look)
-	_door_leaves(k, look)
+	_door_work(k, look)
 	_door_head(k)
-	_back_leaf(k, look)
 	_wall_irons(k, look)
 	_glass(k)
 	_casement(k)
@@ -775,6 +789,16 @@ static func _material(m: String, low: bool) -> Material:
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		mat = sm
+	elif m == "ds_kglass":   # (DoorKit's glass: white in the mesh, the shop's smoky red here)
+		var sh := Shader.new()
+		sh.code = GLASS.replace("vec3 col = COLOR.rgb;", "vec3 col = vec3(0.24, 0.08, 0.055);")
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		mat = sm
+	elif m == "ds_dpaint":
+		mat = MS.door_paint(low)
+	elif m == "ds_kiron":
+		mat = DD.part_material("iron", low)
 	elif m == "gold":
 		mat = MS._mat("gold")
 	elif m == "paint":
@@ -844,7 +868,7 @@ static func _quv(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3
 
 # A candle with its flame (the Den's: wax in "leather", the wick in "soot", the flame PARTS mode 14).
 static func _candle(k: Dictionary, at: Vector3, h: float, r := 0.022, wax := Color(0.06, 0.05, 0.055)) -> void:
-	DD._lathe(_st(k, "leather"), [[r * 1.1, 0.0], [r, 0.01], [r * 0.95, h], [r * 0.5, h + 0.004], [0.0, h - 0.003]], at, 8, wax)
+	DD._lathe(_st(k, "leather"), [[r * 1.1, 0.0], [r, 0.01], [r * 0.95, h], [r * 0.5, h + 0.004], [0.0, h - 0.003]], at, 7, wax)
 	DD._sweep(_st(k, "soot"), [at + Vector3(0, h - 0.006, 0), at + Vector3(0, h + 0.012, 0)], [0.0025, 0.002], 4, IRON)
 	var ph := fposmod(at.x * 1.37 + at.z * 2.1, 1.0)
 	var fl := []
@@ -865,9 +889,11 @@ static func _foundation(k: Dictionary) -> void:
 	var out := 0.08
 	var top := 0.62
 	var col := Color(0.42, 0.4, 0.42)
-	var dx := DOOR_W * 0.5
-	var bx0: float = BACK[0] - BACK[1] * 0.5
-	var bx1: float = BACK[0] + BACK[1] * 0.5
+	# (it stops at the doors 2 mm inside the pilasters' feet / the back door's frame: DoorKit.cut)
+	var doors := _doors(0)
+	var dx: float = DK.cut(doors[0], 1)[0]
+	var bx0: float = BACK[0] - float(DK.cut(doors[1], 1)[0])
+	var bx1: float = BACK[0] + float(DK.cut(doors[1], 1)[0])
 	# [start, end] along each face, the face's outward direction and its distance
 	var runs := [
 		[Vector3.BACK, hd, [[-hw - out, -dx], [dx, hw + out]], Vector3.RIGHT],
@@ -1335,108 +1361,52 @@ static func _awnings(k: Dictionary, look: int) -> void:
 			DD._sweep(skin, hem, hem.map(func(_p): return 0.006), 4, lc.darkened(0.2), {"open": true})
 
 
-# The two leaves of the front door, swung right in against the display floors' ends: framed and braced boards,
-# a barred glass light, iron strap hinges ending in points, a ring knocker in a fanged mouth. One is wedged with a
-# skull, the other hooked back.
-static func _door_leaves(k: Dictionary, look: int) -> void:
-	var wood := _st(k, "wood")
+# The doors (DoorKit draws frames, leaves, hinges and handles: _doors()), and what this shop adds to the front pair:
+# iron spear bars over each glass light on the street face, a fanged knocker on each, a skull wedged under the left
+# leaf's free end, a hook back to the right-hand display floor's end.
+static func _door_work(k: Dictionary, look: int) -> void:
+	var doors := _doors(look)
+	for dd: Dictionary in doors:
+		DK.draw(k, dd)
+	var d: Dictionary = doors[0]
 	var iron := _st(k, "iron")
-	var col := Color(PAINT[look]).darkened(0.25)
-	col.a = 0.0   # (raw timber in the Den's wood: never in the fire)
-	var hd := D * 0.5
-	var lw := DOOR_W * 0.5 - 0.04
-	var y0 := FLOOR + 0.008
-	var y1 := TRANSOM - 0.01
-	for sx: float in [-1.0, 1.0]:
-		# the leaf's own space: u across from the hinge (into the room, -z), y up, w out of its face (toward the doorway)
-		var hinge := Vector3(sx * (DOOR_W * 0.5 - 0.04 + 0.035), 0, hd - T * 0.5 - 0.06)
-		var u := Vector3(0, 0, -1)
-		var w := Vector3(-sx, 0, 0)
-		var at := func(a: float, y: float, o: float) -> Vector3: return hinge + u * a + Vector3(0, y, 0) + w * o
-		var bas := Basis(w.cross(Vector3.UP) * -1.0, Vector3.UP, w)
-		var th := 0.05
-		# stiles, rails, boards below, the glazed light above
-		for s: Array in [[0.0, 0.11, y0, y1], [lw - 0.11, lw, y0, y1]]:
-			DD._block(wood, at.call((s[0] + s[1]) * 0.5, s[2], 0.0), Vector2((s[1] - s[0]) * 0.5, th * 0.5), at.call((s[0] + s[1]) * 0.5, s[3], 0.0), Vector2((s[1] - s[0]) * 0.5, th * 0.5), col, Basis(u, Vector3.UP, w), true, 0.0)
-		for r: Array in [[y0, y0 + 0.22], [1.12, 1.26], [y1 - 0.12, y1]]:
-			DD._block(wood, at.call(lw * 0.5, r[0], 0.0), Vector2(lw * 0.5 - 0.11, th * 0.5), at.call(lw * 0.5, r[1], 0.0), Vector2(lw * 0.5 - 0.11, th * 0.5), col.lightened(0.04), Basis(u, Vector3.UP, w), true, 1.0)
-		var nb := 4
-		var bw := (lw - 0.22) / nb
-		for i in nb:
-			var a := 0.11 + bw * (i + 0.5)
-			DD._block(wood, at.call(a, y0 + 0.22, 0.0), Vector2(bw * 0.5 - 0.004, th * 0.32), at.call(a, 1.12, 0.0), Vector2(bw * 0.5 - 0.004, th * 0.32), col.darkened(0.08 * (i % 2)), Basis(u, Vector3.UP, w), true, 2.0 + i)
-		# glass in the upper light, five bars with spear points standing behind it
-		var gl := _st(k, "ds_glass")
-		var g0: Vector3 = at.call(0.11, 1.26, 0.0)
-		var g1: Vector3 = at.call(lw - 0.11, 1.26, 0.0)
-		var g2: Vector3 = at.call(lw - 0.11, y1 - 0.12, 0.0)
-		var g3: Vector3 = at.call(0.11, y1 - 0.12, 0.0)
-		DD._q(gl, g0, g1, g2, g3, Color(0.22, 0.08, 0.06, 1.0), w)
+	var A0: float = d["A0"]
+	var A1: float = d["A1"]
+	var RS: float = d["RS"]
+	var RB: float = d["RB"]
+	var lh: float = d["lh"]
+	var sw := 0.11   # (DoorKit's glazed stiles and rails)
+	var g0 := float(d["knob_h"]) - float(d["bottom"]) - 0.05 + 0.08
+	var g1 := lh - 0.1
+	for lf: Dictionary in d["L"]:
+		var at := func(a: float, y: float, r: float) -> Vector3: return DK._lp(lf, a, y, r)
+		var ad: Vector3 = lf["ad"]
+		var rd: Vector3 = lf["rd"]
+		var ro := RB - 0.012   # (the bars' middles, off the street face)
+		# two flat ties across the stiles, the bars riveted to them, each ending in a spear point
+		for ty: float in [g0 + 0.07, g0 + (g1 - g0) * 0.62]:
+			DD._box(iron, at.call((A0 + A1) * 0.5, ty, RB - 0.004), Vector3(A1 - A0 - 0.1, 0.04, 0.008), IRON, DK._proper(Basis(ad, Vector3.UP, rd)))
 		for i in 5:
-			var a := 0.11 + (lw - 0.22) * (i + 1) / 6.0
-			for o: float in [0.03, -0.03]:
-				DD._sweep(iron, [at.call(a, 1.26, o), at.call(a, y1 - 0.2, o)], [0.009, 0.009], 4, IRON, {"hard": true})
-				DD._point(iron, at.call(a, y1 - 0.2, o), u * 0.018, Vector3.UP * 0.0 + w * 0.008, at.call(a, y1 - 0.13, o), IRON_PALE, 4)
-		# strap hinges, both faces, ending in arrowheads
-		for hy: float in [y0 + 0.4, y1 - 0.4]:
-			for o: float in [th * 0.5 + 0.006, -th * 0.5 - 0.006]:
-				var fw := signf(o)
-				DD._box(iron, at.call(lw * 0.33, hy, o), Vector3(0.012, 0.07, lw * 0.66) * Vector3(1, 1, 1), IRON, Basis(w, Vector3.UP, u.cross(Vector3.UP) * 0.0 + u))
-				DD._point(iron, at.call(lw * 0.66, hy, o), Vector3.UP * 0.07, w * 0.008 * fw, at.call(lw * 0.66 + 0.12, hy, o), IRON, 4)
-				for bolt in 3:
-					var p: Vector3 = at.call(0.05 + bolt * 0.2, hy, o)
-					DD._point(iron, p, Vector3.UP * 0.013, u * 0.013, p + w * fw * 0.012, IRON_PALE, 4)
-		# the knocker on the face toward the doorway: a fanged iron mouth with a ring through it
-		var kc: Vector3 = at.call(lw * 0.62, 1.55, th * 0.5 + 0.012)
-		DD._blob(iron, kc, Vector3(0.07, 0.06, 0.025), IRON, {"lat": 4, "lon": 8}, bas)
+			var a := lerpf(A0 + sw, A1 - sw, (i + 1) / 6.0)
+			DD._sweep(iron, [at.call(a, g0 + 0.02, ro), at.call(a, g1 - 0.1, ro)], [0.008, 0.008], 4, IRON, {"hard": true})
+			DD._point(iron, at.call(a, g1 - 0.1, ro), ad * 0.017, rd * 0.007, at.call(a, g1 - 0.03, ro), IRON_PALE, 4)
+		# the knocker on the street face: a fanged iron mouth with a ring through it
+		var kc: Vector3 = at.call(A1 - 0.24, 1.42, RB - 0.012)
+		DD._blob(iron, kc, Vector3(0.065, 0.055, 0.022), IRON, {"lat": 4, "lon": 8}, DK._proper(Basis(ad, Vector3.UP, -rd)))
 		for f2: float in [-1.0, 1.0]:
-			DD._fang(_st(k, "tooth"), kc + u * f2 * 0.025 + Vector3(0, -0.02, 0) + w * 0.02, Vector3.DOWN, w, 0.05, 0.008, BONE, false, 4, 5)
-		DD._ring(iron, kc + Vector3(0, -0.08, 0) + w * 0.03, u, Vector3.UP, 0.06, 0.009, IRON_PALE, 12, 4)
-		if sx < 0.0:
-			# a skull wedged under its free end
-			var sk := Transform3D(Basis(Vector3.UP, PI * 0.5 * sx + 0.3), at.call(lw - 0.1, 0.0, 0.16))
+			DD._fang(_st(k, "tooth"), kc + ad * f2 * 0.024 + Vector3(0, -0.02, 0) - rd * 0.018, Vector3.DOWN, -rd, 0.045, 0.008, BONE, false, 4, 5)
+		DD._ring(iron, kc + Vector3(0, -0.075, 0) - rd * 0.026, ad, Vector3.UP, 0.055, 0.008, IRON_PALE, 8, 3)
+		if float(lf["hs"]) < 0.0:
+			# a skull wedged under its free end, on the street side of it
+			var sk := Transform3D(Basis(Vector3.UP, -PI * 0.5 + 0.3), at.call(A1 - 0.12, 0.0, RB - 0.13))
 			sk.origin.y = FLOOR - DenSkull.on_surface(Vector3.DOWN, 2).y * 0.9
 			DenSkull.skull(k, Transform3D(sk.basis.scaled(Vector3.ONE * 0.9), sk.origin), 1.0, 2)
 		else:
-			# a hook and eye back to the display floor's end
-			var e0: Vector3 = at.call(lw - 0.06, 0.48, th * 0.5)
-			var e1 := Vector3(sx * 1.1, 0.48, e0.z)
+			# a hook and eye from the swing face back to the display floor's end
+			var e0: Vector3 = at.call(A1 - 0.06, 0.3, RS)
+			var e1 := Vector3(1.1, e0.y, e0.z)
 			DD._sweep(iron, [e0, e0.lerp(e1, 0.5) + Vector3(0, 0.02, 0), e1], [0.006, 0.006, 0.006], 4, IRON_PALE, {"open": true})
 			DD._ring(iron, e1, Vector3(0, 0, 1), Vector3.UP, 0.015, 0.004, IRON, 6, 3)
-
-
-# The back door's leaf, swung right round flat against the inside of the back wall: ledged and braced boards,
-# black strap hinges ending in points, a ring to pull it by.
-static func _back_leaf(k: Dictionary, look: int) -> void:
-	var wood := _st(k, "wood")
-	var iron := _st(k, "iron")
-	var col := Color(PAINT[look]).darkened(0.35)
-	col.a = 0.0
-	var x0: float = BACK[0] + BACK[1] * 0.5 + 0.03
-	var x1: float = x0 + BACK[1] - 0.1
-	var y0 := FLOOR + 0.01
-	var y1: float = BACK[2] - 0.07
-	var zw := -D * 0.5 + T + 0.012   # (the face against the wall)
-	var th := 0.05
-	var nb := 5
-	var bw := (x1 - x0) / nb
-	var flat := Basis(Vector3.RIGHT, Vector3.UP, Vector3.BACK)
-	for i in nb:
-		var cx := x0 + bw * (i + 0.5)
-		DD._block(wood, Vector3(cx, y0, zw + th * 0.5), Vector2(bw * 0.5 - 0.003, th * 0.5), Vector3(cx, y1, zw + th * 0.5), Vector2(bw * 0.5 - 0.003, th * 0.5), col.darkened(0.06 * (i % 2)), flat, true, 7.0 + i)
-	var zl := zw + th + 0.015
-	for ly: float in [y0 + 0.3, (y0 + y1) * 0.5, y1 - 0.3]:
-		DD._box(wood, Vector3((x0 + x1) * 0.5, ly, zl), Vector3(x1 - x0 - 0.08, 0.16, 0.03), col.lightened(0.05))
-	var a := Vector3(x0 + 0.1, y0 + 0.38, zl)
-	var b := Vector3(x1 - 0.1, (y0 + y1) * 0.5 - 0.08, zl)
-	DD._box(wood, (a + b) * 0.5, Vector3(a.distance_to(b), 0.13, 0.028), col.lightened(0.02), Basis(Vector3.BACK, atan2(b.y - a.y, b.x - a.x)))
-	for hy: float in [y0 + 0.3, y1 - 0.3]:
-		var p := Vector3(x0 - 0.02, hy, zl + 0.018)
-		DD._box(iron, p + Vector3(0.35, 0, 0), Vector3(0.7, 0.06, 0.01), IRON)
-		DD._point(iron, p + Vector3(0.7, 0, 0), Vector3(0, 0.06, 0), Vector3(0, 0, 0.006), p + Vector3(0.84, 0, 0), IRON, 4)
-	var rc := Vector3(x1 - 0.18, 1.05, zl + 0.03)
-	DD._ring(iron, rc + Vector3(0, -0.06, 0), Vector3.RIGHT, Vector3.UP, 0.055, 0.008, IRON_PALE, 10, 4)
-	DD._blob(iron, rc, Vector3(0.03, 0.03, 0.012), IRON, {"lat": 3, "lon": 6})
 
 
 # Iron on the plain walls: forged anchor plates where the beams' tie rods come through (a cross of spikes round
@@ -1476,12 +1446,10 @@ static func _door_head(k: Dictionary) -> void:
 		DD._fang(tooth, Vector3(x, DOOR_T - 0.035, hd + 0.03), Vector3(0, -1, 0.08), Vector3(0, 0, 1) * 0.3, lens[i], 0.028 + 0.01 * float(lens[i]) / 0.3, BONE.lightened(0.05), i == 4, 6, 6)
 	# a ridge of iron the fangs grow from, along the head
 	DD._block(_st(k, "iron"), Vector3(-0.96, DOOR_T - 0.05, hd + 0.03), Vector2(0.04, 0.06), Vector3(0.96, DOOR_T - 0.05, hd + 0.03), Vector2(0.04, 0.06), IRON, Basis(Vector3.UP, Vector3.RIGHT, Vector3.BACK), true)
-	var gl := _st(k, "ds_glass")
-	var zm := hd - T * 0.5
-	var dx := DOOR_W * 0.5 - 0.04
-	DD._q(gl, Vector3(-dx, TRANSOM + 0.08, zm), Vector3(dx, TRANSOM + 0.08, zm), Vector3(dx, DOOR_T - 0.04, zm), Vector3(-dx, DOOR_T - 0.04, zm), Color(0.25, 0.08, 0.05, 1.0), Vector3.BACK)
+	var zm := hd - T * 0.5   # (the fanlight's glass is DoorKit's, in the wall's middle; the sunburst stands before it)
+	var dx := DOOR_W * 0.5 - 0.05
 	var iron := _st(k, "iron")
-	var hub := Vector3(0, TRANSOM + 0.08, zm + 0.03)
+	var hub := Vector3(0, TRANSOM + 0.07, zm + 0.03)
 	DD._lathe(iron, [[0.09, 0.0], [0.09, 0.02], [0.0, 0.025]], hub, 10, IRON, Basis(Vector3.RIGHT, PI * 0.5))
 	for i in 9:
 		var a := PI * (i + 0.5) / 9.0
@@ -1559,6 +1527,21 @@ static func _glass(k: Dictionary) -> void:
 		DD._sweep(_st(k, "iron"), [Vector3(lx, y, lz - r2 - 0.03), Vector3(lx, y, lz + r2 + 0.03)], [0.012, 0.012], 4, IRON, {"hard": true})
 
 
+# The open casement (Ted, Dec 7, note 3): [the middle of the clear opening on its stone sill, out], building space.
+# Both leaves stand swung out, so the whole arch is clear: a crouched demon gets out, a crouched angel too.
+static func open_windows(_look: int) -> Array:
+	return [[Vector3(W * 0.5 - T * 0.5, float(CASE[2]) + 0.012, CASE[0]), Vector3.RIGHT]]
+
+
+# One casement leaf as it stands open (sz -1 the back one, +1 the front): [hinge (y 0), across from the hinge, width,
+# foot, top]. build()'s box and dress()'s iron are both from this.
+static func _case_leaf(sz: float) -> Array:
+	var hw2: float = float(CASE[1]) * 0.5
+	var ang := 1.15   # (swung out a little past square, toward the wall's plane)
+	return [Vector3(W * 0.5 + 0.06, 0, float(CASE[0]) + sz * (hw2 - 0.02)), Vector3(sin(ang), 0, sz * cos(ang)).normalized(), hw2 - 0.03,
+		float(CASE[2]) + 0.02, float(CASE[3]) - 0.02]
+
+
 # The right-hand casement, both iron leaves thrown open against the wall outside (leaded glass in them).
 static func _casement(k: Dictionary) -> void:
 	var iron := _st(k, "iron")
@@ -1569,11 +1552,10 @@ static func _casement(k: Dictionary) -> void:
 	var top: float = float(CASE[3]) - 0.02
 	var x := W * 0.5 + 0.06
 	for sz: float in [-1.0, 1.0]:
-		var hinge := Vector3(x, 0, z0 + sz * (hw2 - 0.02))
-		var ang := sz * 1.15   # (swung out a little past square, into the wall's plane)
-		var dir := Vector3(0, 0, sz).rotated(Vector3.UP, -sz * ang * 0.0)
-		dir = Vector3(sin(ang * sz) * 1.0, 0, sz * cos(ang)).normalized()
-		var lw := hw2 - 0.03
+		var cl := _case_leaf(sz)
+		var hinge: Vector3 = cl[0]
+		var dir: Vector3 = cl[1]
+		var lw: float = cl[2]
 		var r := hw2
 		var spring := top - r
 		# its outline in the leaf's own across/up: from the hinge across to the meeting stile, up, the quarter arc
@@ -1793,7 +1775,7 @@ static func _potions(k: Dictionary) -> void:
 				z += 0.1
 				continue
 			_bottle(k, pot, at, kind, s, BREWS[rng.randi() % BREWS.size()], rng)
-			z += wdt + rng.randf_range(0.15, 0.3)
+			z += wdt + rng.randf_range(0.2, 0.36)
 	# the top shelf: three big flasks, a skull between them, a fat candle
 	for e: Array in [[-2.3, 0, 2.0], [-1.2, 1, 1.9], [0.55, 4, 2.0]]:
 		_bottle(k, pot, Vector3(lx + 0.22, 2.7, e[0]), e[1], e[2], BREWS[rng.randi() % BREWS.size()], rng)
@@ -1816,7 +1798,6 @@ static func _bottle(k: Dictionary, pot: SurfaceTool, at: Vector3, kind: int, s: 
 		0:
 			var r := 0.065 * s
 			prof = [[0.0, 0.0], [r * 0.7, 0.0], [r, r * 0.6], [r * 0.8, r * 1.6], [r * 0.28, r * 2.0], [r * 0.25, r * 2.6]]
-			sides = 7
 		1:
 			var r := 0.045 * s
 			prof = [[0.0, 0.0], [r, 0.0], [r, r * 4.0], [r * 0.32, r * 4.9], [r * 0.3, r * 6.0]]
@@ -1831,7 +1812,6 @@ static func _bottle(k: Dictionary, pot: SurfaceTool, at: Vector3, kind: int, s: 
 		_:
 			var r := 0.08 * s
 			prof = [[0.0, 0.0], [r, 0.0], [r, 0.12 * s], [r * 0.7, 0.16 * s]]
-			sides = 7
 	var hmax: float = prof[prof.size() - 1][1]
 	var neck := hmax
 	# split the profile at the brew's level: liquid below, empty glass above (the line crisp)
@@ -1896,7 +1876,7 @@ static func _back_shelf(k: Dictionary) -> void:
 				x += 0.08
 			else:
 				x += 0.12   # (a gap: something sold)
-			x += rng.randf_range(0.2, 0.34)
+			x += rng.randf_range(0.26, 0.4)
 	# horns on plaques over the shelves
 	for i in 3:
 		var c := Vector3(x0 + 0.4 + i * 1.25, 3.55, -D * 0.5 + T + 0.03)
@@ -1919,10 +1899,10 @@ static func _jar(k: Dictionary, at: Vector3, rng: RandomNumberGenerator, s := 1.
 	var h := 0.2 * s
 	var murk: Color = [Color(0.5, 0.55, 0.2, 1.0), Color(0.55, 0.2, 0.15, 1.0), Color(0.3, 0.4, 0.45, 1.0)][rng.randi() % 3]
 	var glass := Color(murk.r * 0.4, murk.g * 0.4, murk.b * 0.4, 0.5)
-	_lathe_c(pot, [[0.0, 0.0, murk], [r, 0.0, murk], [r, h * 0.75, murk], [r, h * 0.755, glass], [r * 0.85, h, glass]], at, 8)
-	DD._lathe(_st(k, "iron"), [[r * 0.9, h - 0.005], [r * 0.95, h + 0.025 * s], [0.0, h + 0.03 * s]], at, 8, IRON)
+	_lathe_c(pot, [[0.0, 0.0, murk], [r, 0.0, murk], [r, h * 0.75, murk], [r, h * 0.755, glass], [r * 0.85, h, glass]], at, 7)
+	DD._lathe(_st(k, "iron"), [[r * 0.9, h - 0.005], [r * 0.95, h + 0.025 * s], [0.0, h + 0.03 * s]], at, 7, IRON)
 	# eyes pressed to the glass (an iris and a pupil on a ball), looking out
-	for i in rng.randi_range(1, 2):
+	for i in (rng.randi_range(1, 2) if s > 1.2 else 1):   # (the small jars: one eye)
 		var a := rng.randf_range(-0.5, 0.5) + face
 		var out := Vector3(cos(a), 0, sin(a))
 		var p := at + out * (r - 0.012 * s) + Vector3(0, (0.05 + i * 0.05) * s, 0)   # (pressed to the glass: the brew is murk)
@@ -1941,8 +1921,8 @@ static func _tins(k: Dictionary, at: Vector3, rng: RandomNumberGenerator) -> voi
 	for i in n:
 		var c: Color = cols[(i + rng.randi()) % 3]
 		var p := at + Vector3(rng.randf_range(-0.01, 0.01), y, rng.randf_range(-0.01, 0.01))
-		DD._lathe(gloss, [[0.07, 0.0], [0.07, 0.035], [0.0, 0.036]], p, 9, c)
-		DD._lathe(_st(k, "ds_gilt"), [[0.0715, 0.024], [0.0715, 0.033]], p, 9, GILT)
+		DD._lathe(gloss, [[0.07, 0.0], [0.07, 0.035], [0.0, 0.036]], p, 8, c)
+		DD._lathe(_st(k, "ds_gilt"), [[0.0715, 0.024], [0.0715, 0.033]], p, 8, GILT)
 		DD._sweep(gloss, [p + Vector3(-0.03, 0.0368, 0.01), p + Vector3(0.0, 0.0368, -0.02), p + Vector3(0.03, 0.0368, -0.005)], [0.008, 0.007, 0.002], 3, c.lightened(0.35), {"squash": Vector2(1.0, 0.1)})
 		y += 0.036
 

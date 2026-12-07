@@ -1,4 +1,4 @@
-# The tall Mage's head (her outfit and hat are scripts/tall/tall_mage.gd): a bookish young star-mage. Built on
+﻿# The tall Mage's head (her outfit and hat are scripts/tall/tall_mage.gd): a bookish young star-mage. Built on
 # tall_kit.gd like lightkeeper_head.gd (whose design-space growing, shell and shingle tools this follows), every piece
 # skinned by a Bag. Model space at rest: KayKit units, +Z her front, +X her left.
 #
@@ -25,6 +25,7 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
+const JS = preload("res://scripts/tall/jaw_sculpt.gd")
 
 # As lightkeeper_head.gd: the head and its hair are BUILT in a design space (head centre DC) and grown GROW times about
 # PIVOT (above the crown), so the chin comes down toward the neck. The shader shrinks rest positions back.
@@ -213,8 +214,24 @@ static func _shell(b, c: Vector3, lat: int, lon: int, surf: Callable, front := 1
 # The head's surface the way `d` points (from DC). A gentle oval: the skull as lightkeeper_head's, then her own face:
 # the jaw tapering a little more slowly from high, soft cheekbones into a soft round chin (a U, filled out wider at its
 # last few centimetres: CHIN_TIP, and up the jaw: CHIN_FILL); a slim straight nose with a softly rounded tip; a closed
-# smile with a defined bow over a fuller lower lip; a gentle brow ridge over shallow sockets.
+# smile with a defined bow over a fuller lower lip; a gentle brow ridge over shallow sockets. Below the cheeks it is
+# reshaped by a real lower jaw (jaw_sculpt.gd, JAW below).
 static func _head_r(d: Vector3) -> Vector3:
+	return JS.sculpt(_head_r0(d), JAW)
+
+
+# Her lower jaw (Sara, Dec 7: the chins were too weak, the mouth running straight into the neck): the angle under
+# each ear about 125 degrees in profile, a jawline that tapers from the cheeks to a soft round chin standing a little
+# behind her lower lip, a clean under-chin back to the neck. Design units from DC (see jaw_sculpt.gd).
+const JAW := {
+	"gon": Vector2(-0.012, -0.071), "con": Vector2(-0.0244, -0.0246),
+	"chin": Vector3(0.0, -0.098, 0.106), "chin_r": Vector3(0.023, 0.018, 0.019),
+	"gw": 0.071, "cw": 0.014, "cheek_w": 0.112, "cheek_h": 0.05, "k": 0.01, "kc": 0.016, "ko": 0.01,
+	"top": -0.015, "back": -0.06,
+}
+
+
+static func _head_r0(d: Vector3) -> Vector3:
 	var p := Vector3(d.x * DR.x, d.y * DR.y * (0.86 if d.y < 0.0 else 0.955), d.z * DR.z)
 	var front := smoothstep(-0.3, 0.7, d.z)
 	var back := smoothstep(0.1, -0.7, d.z)

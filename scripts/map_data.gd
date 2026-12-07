@@ -384,6 +384,11 @@ static func clean(raw: Dictionary) -> Dictionary:
 			c["look"] = int(_num(p.get("look"), 0.0, float(GroundBlock.KINDS.size() - 1), 0.0))
 			if typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a tint (Ted's wife, Nov 27)
+			# its Appearance (Sara, Dec 7): weathered (0, left out), clean, mossy, charred... as a structure's look;
+			# paving, slabs and tarmac only (GroundBlock.WEARS)
+			var wear := int(_num(p.get("wear"), 0.0, float(LOOKS - 1), 0.0))
+			if wear > 0 and GroundBlock.takes_wear(GroundBlock.KINDS.keys()[c["look"]]):
+				c["wear"] = wear
 			# a shape cut into squares, and a ragged edge (Ted, Dec 2: see ground_block.gd's shaped blocks)
 			var edge := _num(p.get("edge"), 0.0, 3.0, 0.0)
 			if edge > 0.0:
@@ -409,7 +414,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if HollowBuildings.scalable(p["kind"]) and p.has("size"):
 				var bsc := _vec(p.get("size"), 0.1, 10.0, Vector3.ONE)
 				if not bsc.is_equal_approx(Vector3.ONE):
-					c["size"] = _arr(bsc)   # resized (a scale on each axis)
+					c["size"] = _scale_arr(bsc)   # resized (a scale on each axis)
 			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons)
 			if p["kind"] in HollowBuildings.CURBS and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
@@ -468,7 +473,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			c["model"] = p["model"]
 			var sc := _vec(p.get("size"), 0.1, 10.0, Vector3.ONE)
 			if sc != Vector3.ONE:
-				c["size"] = _arr(sc)
+				c["size"] = _scale_arr(sc)
 			var rep := int(_num(p.get("repeat"), 1, MAX_REPEAT, 1))
 			if rep > 1:
 				c["repeat"] = rep   # copies end to end (a wall dragged longer)
@@ -583,6 +588,17 @@ static func ensure_ids(map: Dictionary, prefix := "m") -> void:
 
 static func _arr(v: Vector3) -> Array:
 	return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)]
+
+
+# A structure's scale, kept finer than a position (Sara, Dec 7: Creative sizes structures in meters, and a 9 m road
+# piece set to 2 m needs more than three places to come out at 2 m). Older maps' three-place scales are unchanged.
+static func _scale_arr(v: Vector3) -> Array:
+	return [r5(v.x), r5(v.y), r5(v.z)]
+
+
+# Five places, landing exactly on 1.5 (snappedf(1.5, 0.00001) gives 1.5000000000000002).
+static func r5(x: float) -> float:
+	return roundf(x * 100000.0) / 100000.0
 
 
 static func vec(a) -> Vector3:

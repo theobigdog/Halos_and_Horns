@@ -25,6 +25,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const JS = preload("res://scripts/tall/jaw_sculpt.gd")
 const MouthRig = preload("res://scripts/mouth_rig.gd")
 
 const MOUTH_ROLES := ["demon"]
@@ -154,6 +155,22 @@ static func g2(x: float, y: float, sx: float, sy: float) -> float:
 # hollow under them, hollowed temples, a slim jaw ending in a softly ROUNDED chin (a broad U, not a point), a small
 # straight nose with a neat tip, a small full mouth.
 static func _head_r(d: Vector3) -> Vector3:
+	return JS.sculpt(_head_r0(d), JAW)
+
+
+# Her lower jaw (Sara, Dec 7: the chins were too weak, the mouth running straight into the neck), in her own style:
+# a sleek, sharper-edged jaw for a creature of the deep, a crisp angle under each fin ear (about 124 degrees in
+# profile), a defined, narrow-rounded chin, a clean under-chin back to the neck. It turns with the mouth as before
+# (only the lower face below the lips moves). Design units from DC (see jaw_sculpt.gd).
+const JAW := {
+	"gon": Vector2(-0.012, -0.0833), "con": Vector2(-0.0246, -0.0328),
+	"chin": Vector3(0.0, -0.108, 0.108), "chin_r": Vector3(0.021, 0.019, 0.019),
+	"gw": 0.08, "cw": 0.014, "cheek_w": 0.113, "cheek_h": 0.05, "k": 0.007, "kc": 0.013, "ko": 0.008,
+	"top": -0.015, "back": -0.065,
+}
+
+
+static func _head_r0(d: Vector3) -> Vector3:
 	var p := Vector3(d.x * DR.x, d.y * DR.y * (0.8 if d.y < 0.0 else 1.0), d.z * DR.z)
 	var front := smoothstep(-0.3, 0.7, d.z)
 	var back := smoothstep(0.1, -0.7, d.z)

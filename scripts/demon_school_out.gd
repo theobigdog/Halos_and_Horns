@@ -6,6 +6,7 @@ extends RefCounted
 
 const P = preload("res://scripts/demon_school_plan.gd")
 const K = preload("res://scripts/demon_school_kit.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 const CHIMNEY := Vector3(3.9, 7.0, -1.2)   # the chimney's foot (it stands in the attic, up through the right slope)
 const BELFRY_Y := 11.75                     # the top of the belfry's base on the ridge
@@ -23,11 +24,28 @@ static var _paint := Color.BLACK
 
 # ---------------------------------------------------------------- what you bump into
 
-static func build(b, _look: int, _HB) -> void:
-	# the front door, open flat against the wall inside; the back door shut and chained
-	b.cbox(Vector3(P.OPENINGS["front"][0][0] + 0.75 + 0.73, P.FLOOR + 1.11, P.IZ - 0.065), Vector3(1.45, 2.22, 0.05))
-	var bd: Array = P.OPENINGS["back"][0]
-	b.cbox(Vector3(bd[0], (P.FLOOR + P.DOOR_TOP) * 0.5, -P.IZ - 0.04), Vector3(bd[1], P.DOOR_TOP - P.FLOOR, 0.06))
+static func build(b, look: int, _HB) -> void:
+	# the doors: the front propped open inside, the back shut (their frames and leaves, as drawn)
+	DK.collide(b, front_door(look))
+	DK.collide(b, back_door(look))
+	# the two broken windows' sashes: the bottom rail is what you climb out over
+	for side: String in ["front", "right"]:
+		var at := wall_at(side)
+		for o: Array in P.OPENINGS[side]:
+			if o[4] != "broken":
+				continue
+			var u: float = o[0]
+			var w: float = o[1]
+			var y0: float = float(o[2]) + 0.014
+			var y1: float = o[3]
+			var f := 0.06
+			for bx: Array in [[u, y0 + f * 0.75, w, f * 1.5], [u, y1 - f * 0.5, w, f],
+					[u - w * 0.5 + f * 0.5, (y0 + y1) * 0.5, f, y1 - y0], [u + w * 0.5 - f * 0.5, (y0 + y1) * 0.5, f, y1 - y0]]:
+				var c := wp(at, bx[0], bx[1], 0.03)
+				var hw: float = float(bx[2]) * 0.5
+				var hh: float = float(bx[3]) * 0.5
+				var e := Vector3(hw, hh, 0.025) if int(at[0]) == 0 else Vector3(0.025, hh, hw)
+				b.solid(c - e, c + e)
 	# the belfry over its base
 	b.cbox(Vector3(0, BELFRY_Y + 0.9, 0), Vector3(1.4, 1.8, 1.4))
 
@@ -70,8 +88,8 @@ static func dress(k: Dictionary, look: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4113 + look * 7
 	_sign(k)
-	_front_door(k)
-	_back_door(k, rng)
+	_front_door(k, look)
+	_back_door(k, look, rng)
 	for side: String in ["front", "back", "right", "left"]:
 		var at := wall_at(side)
 		for o: Array in P.OPENINGS[side]:
@@ -103,103 +121,125 @@ static func _sign(k: Dictionary) -> void:
 		K.tube(K.s(k, "bone"), [hb, hb + Vector3(sx * 0.06, 0.1, 0), hb + Vector3(sx * 0.03, 0.2, 0.02)], [0.03, 0.018, 0.001], BONE, 7)
 
 
-# ---- the doors
+# ---- the doors (DoorKit: the same spec in build() and dress(); Ted, Dec 7, note 2)
+# The front door: a six-panel leaf hung on three brass butts on the right-hand jamb, propped right back against the
+# wall inside; its lining frame sits in the brick opening, set back from the street face in a reveal, with a casing
+# on the plaster inside. The back door: ledged and braced boards on a heavy frame, strap hinges on pintles, a
+# Suffolk latch; shut, chained to its frame and nailed over outside.
 
-static func _panelled(k: Dictionary, xf: Transform3D, w: float, h: float, th: float, col: Color) -> void:
-	# xf: the leaf's bottom middle; x across, y up, z through it
-	var st := K.s(k, "paint")
-	var sw := 0.13
-	for sx: float in [-1.0, 1.0]:
-		K.box(st, xf * Transform3D(Basis(), Vector3(sx * (w * 0.5 - sw * 0.5), h * 0.5, 0)), Vector3(sw, h, th), col)
-	for r: Array in [[0.0, 0.22], [0.95, 0.18], [h - 0.13, 0.13]]:
-		K.box(st, xf * Transform3D(Basis(), Vector3(0, r[0] + r[1] * 0.5, 0)), Vector3(w - sw * 2.0 - 0.002, r[1], th - 0.002), col * 0.97)
-	K.box(st, xf * Transform3D(Basis(), Vector3(0, 0.95 * 0.5 + 0.11, 0)), Vector3(0.1, 0.95 - 0.22, th - 0.004), col * 0.95)
-	K.box(st, xf * Transform3D(Basis(), Vector3(0, (h - 0.13 + 1.13) * 0.5, 0)), Vector3(0.1, h - 0.13 - 1.13, th - 0.004), col * 0.95)
-	# the panels, set in (thinner) with a raised field
-	for pr: Array in [[0.22, 0.95], [1.13, h - 0.13]]:
-		for sx: float in [-1.0, 1.0]:
-			var pw := (w - sw * 2.0 - 0.1) * 0.5
-			var c := Vector3(sx * (pw * 0.5 + 0.05), (pr[0] + pr[1]) * 0.5, 0)
-			K.box(st, xf * Transform3D(Basis(), c), Vector3(pw, pr[1] - pr[0], th * 0.4), col * 0.9)
-			K.bevel_box(st, xf * Transform3D(Basis(), c), Vector3(pw - 0.07, pr[1] - pr[0] - 0.07, th * 0.6), 0.01, col)
+const LINING := 0.006     # the plaster's face stands this far in front of the brick inside
+const REVEAL := 0.06      # the frames stand this far back from the street face
+
+const FRONT_MATS := {"leaf": "dk_paint", "frame": "dk_paint", "iron": "dk_iron", "brass": "dk_brass", "glass": "glass"}
+const BACK_MATS := {"leaf": "dk_wood", "frame": "dk_wood", "iron": "dk_iron", "brass": "dk_brass", "glass": "glass"}
 
 
-static func _front_door(k: Dictionary) -> void:
-	var u: float = P.OPENINGS["front"][0][0]
-	var hinge := u + 0.75
-	var w := 1.45
-	var h := 2.22
-	# open right back against the wall inside: its street face now looks into the room
-	var xf := Transform3D(Basis(Vector3.UP, PI), Vector3(hinge + 0.02 + w * 0.5, P.FLOOR + 0.004, P.IZ - 0.065))
-	_panelled(k, xf, w, h, 0.05, _paint)
+static func front_door(look: int) -> Dictionary:
+	var o: Array = P.OPENINGS["front"][0]
+	var paint := Color(load("res://scripts/demon_school.gd").PAINT[clampi(look, 0, 3)])
+	return DK.make({"at": Vector3(o[0], P.FLOOR, P.HD - P.T * 0.5), "along": Vector3.RIGHT, "out": Vector3.BACK,
+			"w": o[1], "h": P.DOOR_TOP - P.FLOOR, "wall": P.T, "z_in": -P.T * 0.5 - LINING, "z_out": P.T * 0.5 - REVEAL,
+			"style": "panel", "panels": 6, "exterior": true, "hinge": 1.0, "swing": -1.0, "open": -1.0, "casing_out": [],
+			"col": paint, "frame_col": paint.darkened(0.12), "metal": DK.BRASS, "mats": FRONT_MATS})
+
+
+static func back_door(_look: int) -> Dictionary:
+	var o: Array = P.OPENINGS["back"][0]
+	return DK.make({"at": Vector3(o[0], P.FLOOR, -P.HD + P.T * 0.5), "along": Vector3.RIGHT, "out": Vector3.FORWARD,
+			"w": o[1], "h": P.DOOR_TOP - P.FLOOR, "wall": P.T, "z_in": -P.T * 0.5 - LINING, "z_out": P.T * 0.5 - REVEAL,
+			"style": "plank", "hinge": -1.0, "swing": -1.0, "open": 0.0,
+			"col": GREY_WOOD, "frame_col": Color(0.36, 0.3, 0.25, 0.3), "metal": IRON, "mats": BACK_MATS})
+
+
+# The doors' frames in the wall's terms for the bands that end in them: [u, half width, top] on the inside face.
+static func door_cuts(look: int) -> Dictionary:
+	var res := {}
+	for pr: Array in [["front", front_door(look)], ["back", back_door(look)]]:
+		var d: Dictionary = pr[1]
+		var c: Array = DK.cut(d, -1)
+		res[pr[0]] = [(d["at"] as Vector3).x, c[0], P.FLOOR + float(c[1])]
+	return res
+
+
+# A frame on a leaf's street face (the face away from its swing): x across, y up from the leaf's foot, z out of it.
+static func _street_face(d: Dictionary, lf: Dictionary, a: float) -> Transform3D:
+	var n := -(lf["rd"] as Vector3)
+	return Transform3D(Basis(Vector3.UP.cross(n).normalized(), Vector3.UP, n), DK._lp(lf, a, 0.0, d["RB"]))
+
+
+static func _front_door(k: Dictionary, look: int) -> void:
+	var d := front_door(look)
+	DK.draw(k, d)
+	var lf: Dictionary = (d["L"] as Array)[0]
+	var mid := (float(d["A0"]) + float(d["A1"])) * 0.5
+	var face := _street_face(d, lf, mid)
 	var brass := K.s(k, "brass")
-	# a knocker (a horned head with a ring in its teeth), the knob, a letter plate, strap hinges
-	var face := xf * Transform3D(Basis(), Vector3(0, 0, 0.026))
-	K.ball(brass, face * Transform3D(Basis(), Vector3(0, 1.5, 0.02)), Vector3(0.06, 0.07, 0.03), BRASS, 4, 8)
+	# a knocker on the muntin (a horned head with a ring in its teeth) and a letter plate in the lock rail
+	K.ball(brass, face * Transform3D(Basis(), Vector3(0, 1.5, 0.02)), Vector3(0.045, 0.055, 0.022), BRASS, 4, 8)
+	K.box(brass, face * Transform3D(Basis(), Vector3(0, 1.5, 0.003)), Vector3(0.07, 0.11, 0.006), BRASS * 0.9)
 	for sx: float in [-1.0, 1.0]:
-		K.tube(brass, [face * Vector3(sx * 0.04, 1.55, 0.02), face * Vector3(sx * 0.08, 1.62, 0.02), face * Vector3(sx * 0.07, 1.67, 0.02)], [0.014, 0.008, 0.001], BRASS, 6)
+		K.tube(brass, [face * Vector3(sx * 0.03, 1.54, 0.02), face * Vector3(sx * 0.065, 1.6, 0.02), face * Vector3(sx * 0.055, 1.65, 0.022)], [0.012, 0.007, 0.001], BRASS, 6)
 	var ring := []
 	for j in 11:
 		var a := TAU * j / 10.0
-		ring.append(face * Vector3(sin(a) * 0.07, 1.39 - (1.0 - cos(a)) * 0.07 + 0.0, 0.045))
-	K.tube(brass, ring, 0.009, BRASS, 5, false)
-	for zz: float in [0.026, -0.026]:
-		var fx := xf * Transform3D(Basis(Vector3.UP, 0.0 if zz > 0.0 else PI), Vector3(-w * 0.5 + 0.12, 1.0, zz))
-		K.lathe(brass, [Vector2(0.03, 0.0), Vector2(0.012, 0.012), Vector2(0.03, 0.05), Vector2(0.0, 0.072)],
-				fx * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), 8, BRASS)
-	K.box(brass, face * Transform3D(Basis(), Vector3(0, 1.04, 0.004)), Vector3(0.3, 0.06, 0.008), BRASS)
-	K.box(K.s(k, "paint"), face * Transform3D(Basis(), Vector3(0, 1.04, 0.0085)), Vector3(0.24, 0.018, 0.002), Color(0.03, 0.02, 0.02))
-	for y: float in [0.3, 1.9]:
-		K.box(K.s(k, "iron"), face * Transform3D(Basis(), Vector3(w * 0.5 - 0.3, y, 0.003)), Vector3(0.6, 0.05, 0.006), IRON)
+		ring.append(face * Vector3(sin(a) * 0.06, 1.43 - (1.0 - cos(a)) * 0.06, 0.03))
+	K.tube(brass, ring, 0.008, BRASS, 5, false)
+	var yl := float(d["knob_h"]) - float(d["bottom"])
+	K.box(brass, face * Transform3D(Basis(), Vector3(0, yl, 0.004)), Vector3(0.28, 0.06, 0.008), BRASS)
+	K.box(K.s(k, "paint"), face * Transform3D(Basis(), Vector3(0, yl, 0.0085)), Vector3(0.22, 0.018, 0.002), Color(0.03, 0.02, 0.02))
+	# ...and its hood on the inside face
+	var inner := Transform3D(face.basis.rotated(Vector3.UP, PI), DK._lp(lf, mid, 0.0, d["RS"]))
+	K.box(brass, inner * Transform3D(Basis(), Vector3(0, yl, 0.012)), Vector3(0.27, 0.07, 0.024), BRASS * 0.85)
 
 
-static func _back_door(k: Dictionary, rng: RandomNumberGenerator) -> void:
+static func _back_door(k: Dictionary, look: int, rng: RandomNumberGenerator) -> void:
+	var d := back_door(look)
+	DK.draw(k, d)
 	var at := wall_at("back")
 	var o: Array = P.OPENINGS["back"][0]
 	var u: float = o[0]
 	var w: float = o[1]
-	var h := P.DOOR_TOP - P.FLOOR
-	var wood := K.s(k, "wood")
-	# boards, ledges and a brace (the brace on the outside), shut
-	var n := 7
-	var bw := (w - 0.004) / n
-	for j in n:
-		var c := GREY_WOOD * rng.randf_range(0.85, 1.1)
-		c.a = GREY_WOOD.a
-		wbox(wood, at, u - w * 0.5 + bw * (j + 0.5), P.FLOOR + h * 0.5 - 0.002, -0.04, Vector3(bw - 0.006, h - 0.006, 0.045), c)
-	for y: float in [0.3, 1.25, 2.05]:
-		wbox(wood, at, u, P.FLOOR + y, -0.003, Vector3(w - 0.08, 0.14, 0.03), GREY_WOOD * 0.9)
-	var bl := Vector2(w - 0.16, 0.85).length()
-	for seg: Array in [[0.3, 1.25], [1.25, 2.05]]:
-		var dy: float = seg[1] - seg[0]
-		var ang := atan2(dy, w - 0.2)
-		wbox(wood, at, u, P.FLOOR + (seg[0] + seg[1]) * 0.5, -0.004, Vector3(Vector2(w - 0.2, dy).length(), 0.12, 0.026), GREY_WOOD * 0.95, ang)
-	var _u := bl
-	# strap hinges, a chain through two staples and a padlock, a plank nailed across the whole doorway
+	var lf: Dictionary = (d["L"] as Array)[0]
 	var iron := K.s(k, "iron")
-	for y: float in [0.45, 1.95]:
-		wbox(iron, at, u - w * 0.5 + 0.35, P.FLOOR + y, 0.016, Vector3(0.7, 0.05, 0.006), IRON)
-		K.cyl(iron, Transform3D(Basis(), wp(at, u - w * 0.5 + 0.01, P.FLOOR + y, 0.0)), 0.018, -0.06, 0.06, 6, IRON)
+	# a chain from the latch's grip to a staple in the latch post's face, padlocked
+	var yy := clampf(float(d["knob_h"]) - float(d["bottom"]), 0.3, float(d["lh"]) - 0.15)
+	var grip := DK._lp(lf, float(d["A1"]) - 0.09, yy, float(d["RB"]) - 0.03)
+	var xl := -float(lf["hs"]) * (w * 0.5 - float(d["jamb"]) * 0.45)
+	var zf: float = d["zfo"]
+	var by := float(d["bottom"]) + yy
+	var staple := DK._dp(d, Vector3(xl, by - 0.05, zf + 0.022))
+	K.box(iron, Transform3D(Basis(), DK._dp(d, Vector3(xl, by - 0.05, zf + 0.002))) * Transform3D(Basis(), Vector3.ZERO), Vector3(0.05, 0.08, 0.004), IRON)
+	K.tube(iron, [DK._dp(d, Vector3(xl - 0.014, by - 0.05, zf)), DK._dp(d, Vector3(xl - 0.014, by - 0.05, zf + 0.026)), DK._dp(d, Vector3(xl + 0.014, by - 0.05, zf + 0.026)), DK._dp(d, Vector3(xl + 0.014, by - 0.05, zf))], 0.005, IRON * 1.3, 5)
 	var chain := []
-	for j in 11:
-		var t := j / 10.0
-		chain.append(wp(at, u - 0.45 + 0.9 * t, P.FLOOR + 1.15 - sin(t * PI) * 0.12, 0.03))
+	for j in 8:
+		var t := j / 7.0
+		chain.append(grip.lerp(staple, t) - Vector3(0, sin(t * PI) * 0.07, 0))
 	for j in chain.size() - 1:
 		var a: Vector3 = chain[j]
 		var b: Vector3 = chain[j + 1]
-		var m := (a + b) * 0.5
-		var d := (b - a)
-		var xf := K.along(m, d) * Transform3D(Basis(Vector3.UP, PI * 0.5 * (j % 2)), Vector3.ZERO)
-		K.box(iron, xf, Vector3(0.03, d.length() * 1.05, 0.008), IRON * 1.3)
-	var lock := wxf(at, u, P.FLOOR + 1.0, 0.05)
-	K.bevel_box(K.s(k, "brass"), lock, Vector3(0.09, 0.1, 0.035), 0.008, BRASS * 0.8)
+		var dd := b - a
+		var xf := K.along((a + b) * 0.5, dd) * Transform3D(Basis(Vector3.UP, PI * 0.5 * (j % 2)), Vector3.ZERO)
+		K.box(iron, xf, Vector3(0.026, dd.length() * 1.05, 0.007), IRON * 1.3)
+	var lock := Transform3D(Basis(Vector3.UP, PI), staple + Vector3(0, -0.075, 0.0))
+	K.bevel_box(K.s(k, "brass"), lock, Vector3(0.08, 0.09, 0.03), 0.007, BRASS * 0.8)
 	var shackle := []
 	for j in 9:
 		var a := PI * j / 8.0
-		shackle.append(lock * Vector3(cos(a) * 0.03, 0.05 + sin(a) * 0.04, 0))
-	K.tube(K.s(k, "iron"), shackle, 0.007, IRON * 1.4, 6)
-	for d: float in [0.025, -0.025]:
-		wbox(K.s(k, "wood"), at, u, P.FLOOR + 1.6 + d * 4.0, P.T * 0.5 + 0.015 + (0.03 if d > 0.0 else 0.0), Vector3(w + 0.45, 0.16, 0.024), GREY_WOOD * 0.85, d * 18.0)
+		shackle.append(lock * Vector3(cos(a) * 0.026, 0.045 + sin(a) * 0.035, 0))
+	K.tube(iron, shackle, 0.006, IRON * 1.4, 6)
+	# two planks nailed across the whole doorway, over the jamb stones
+	for j in 2:
+		var dz := 0.185 + j * 0.026
+		var tilt := 0.1 if j == 0 else -0.08
+		var c := GREY_WOOD * rng.randf_range(0.8, 0.95)
+		c.a = GREY_WOOD.a
+		var y := P.FLOOR + 1.45 + j * 0.28
+		var len := w + 0.75
+		wbox(K.s(k, "wood"), at, u, y, dz, Vector3(len, 0.16, 0.024), c, tilt)
+		for sx: float in [-1.0, 1.0]:
+			var nx := wxf(at, u, y, dz) * Transform3D(Basis(Vector3.BACK, tilt), Vector3(sx * (len * 0.5 - 0.07), 0, 0.013))
+			for ny: float in [-0.045, 0.045]:
+				K.disc(iron, nx * Transform3D(Basis(), Vector3(0, ny, 0.0008)), 0.008, 5, IRON)
 
 
 # ---- windows
@@ -293,8 +333,8 @@ static func _broken(k: Dictionary, at: Array, o: Array, rng: RandomNumberGenerat
 	var glass := K.s(k, "glass")
 	var c := GLASS_COL.srgb_to_linear()
 	var nrm := wnorm(at)
-	# jagged teeth left round the frame: deepest at the foot, short at the top and sides (it stays a door-sized hole)
-	var edges := [[Vector2(ua, y1), Vector2(ub, y1), 0.09], [Vector2(ub, y0), Vector2(ua, y0), 0.12], [Vector2(ua, y0), Vector2(ua, y1), 0.06], [Vector2(ub, y1), Vector2(ub, y0), 0.06]]
+	# jagged teeth left round the frame: deepest at the top, the foot nearly cleared (someone climbed out over it)
+	var edges := [[Vector2(ua, y1), Vector2(ub, y1), 0.09], [Vector2(ub, y0), Vector2(ua, y0), 0.035], [Vector2(ua, y0), Vector2(ua, y1), 0.06], [Vector2(ub, y1), Vector2(ub, y0), 0.06]]
 	for e: Array in edges:
 		var a: Vector2 = e[0]
 		var b: Vector2 = e[1]

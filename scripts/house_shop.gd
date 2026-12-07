@@ -13,6 +13,7 @@ const K = preload("res://scripts/house_kit.gd")
 const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 const W := 10.0
 const D := 8.0
@@ -26,7 +27,7 @@ const CREAM := Color(0.95, 0.93, 0.87)
 const SIGN_DEFAULT := "Corner Shop"
 const SIGN_MAX := 24
 const BAY := [-1.4, 5.2, 2.95]      # the open front: middle x, width, top
-const BACK_DOOR := [2.8, 1.7, 2.65]
+const BACK_DOOR := [2.8, 1.05, 2.65]
 # [side, u, width, sill, head, 0 shut / 1 wide open / 2 ajar]
 const WINDOWS := [["front", 3.4, 1.6, 0.9, 2.5, 1], ["left", 0.0, 1.4, 1.0, 2.5, 1], ["right", -1.8, 1.4, 0.9, 2.5, 0]]
 const PITCH := 0.22
@@ -65,12 +66,13 @@ static func build(b, look: int, HB) -> void:
 	var awn := Color(AWN[look])
 	var white := CREAM
 	var op := ops(HB)
-	b.shell(MS.PLASTERW, W, D, 0.0, H, op, wall, white, null, true, T, true, MS.PAINT)
-	b.shell(MS.BRICKW, W + 0.1, D + 0.1, 0.0, 0.6, op, Color("#8a5a4a"), white, null, false, 0.24, false)
-	b.shell(HB.STONE, W + 0.14, D + 0.14, 0.6, 0.68, MS._wider(op, 0.36), Color("#b4afa4"), white, null, false, 0.23, false)
+	var dd := back_door(look)
+	b.shell(MS.PLASTERW, W, D, 0.0, H, K.holes(op), wall, white, null, true, T, true, MS.PAINT)
+	b.shell(MS.BRICKW, W + 0.12, D + 0.12, 0.0, 0.6, K.bands(op, 0.0, [dd], 1, DK, 0), Color("#8a5a4a"), white, null, false, 0.24, false)
+	b.shell(HB.STONE, W + 0.14, D + 0.14, 0.6, 0.68, K.bands(op, 0.36, [dd], 1, DK, 1), Color("#b4afa4"), white, null, false, 0.23, false)
 	for w: Array in WINDOWS:
-		if w[5] == 0:
-			K.shut_window(b, W, D, w)
+		K.window_collide(b, W, D, w)
+	DK.collide(b, dd)
 	# pilasters at the corners and either side of the bay, capped under the cornice
 	for px: float in [-hw + 0.2, -4.35, 1.55, hw - 0.2]:
 		var ptop := H - 0.42 if absf(px) > 4.5 else 3.24   # (the bay's two stop under the name board)
@@ -119,21 +121,19 @@ static func build(b, look: int, HB) -> void:
 		nrm = -nrm
 	b.cbox(Vector3(-1.4, 3.0, hd + 0.75), Vector3(6.0, 0.06, slope.length()), Basis(Vector3.RIGHT, nrm, Vector3.RIGHT.cross(nrm)))
 	_inside(b, HB, look, op)
-	# the back door, propped wide open outside on a brick (dress() draws it; this is what you bump into)
-	var hx: float = BACK_DOOR[0] - BACK_DOOR[1] * 0.5 + 0.03
-	var dbas := Basis(Vector3.UP, deg_to_rad(-12.0))
-	b.cbox(Vector3(hx, FLOOR, -hd) + dbas * Vector3(-0.8, 1.1, -0.1), Vector3(1.62, 2.2, 0.05), dbas)
 
 
 static func _inside(b, HB, look: int, op: Dictionary) -> void:
 	var hw := W * 0.5
 	var hd := D * 0.5
 	var trim := CREAM
-	# linings: plaster above beadboard, a dado rail, a skirting, a crown moulding (as the bakery's)
-	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, MS._wider(op, 0.06), Color("#efe7d6"), trim, null, false, 0.012, false)
-	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 1.05, MS._wider(op, 0.1), Color(WALL[look]).lightened(0.25), trim, null, false, 0.036, false)
-	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.05, 1.11, MS._wider(op, 0.12), trim, trim, null, false, 0.05, false)
-	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.15, MS._wider(op, 0.14), Color(WALL[look]).darkened(0.35), trim, null, false, 0.065, false)
+	# linings: plaster above beadboard, a dado rail, a skirting, a crown moulding (as the bakery's); each runs 2 mm into
+	# the back door's casing or plinth block (Ted, Dec 7, note 5A)
+	var dk := [back_door(look)]
+	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, K.bands(op, 0.06, dk, -1, DK, 2), Color("#efe7d6"), trim, null, false, 0.012, false)
+	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 1.05, K.bands(op, 0.1, dk, -1, DK, 3), Color(WALL[look]).lightened(0.25), trim, null, false, 0.036, false)
+	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.05, 1.11, K.bands(op, 0.12, dk, -1, DK, 4), trim, trim, null, false, 0.05, false)
+	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.15, K.bands(op, 0.14, dk, -1, DK, 5), Color(WALL[look]).darkened(0.35), trim, null, false, 0.065, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, H - 0.42, H - 0.252, {}, trim, trim, null, false, 0.07, false)
 	# the counter: beadboard sides, a plinth, a thick top (L-shaped; the till and the scale on it are dress()'s)
 	var wood := Color("#8a5e3a")
@@ -197,7 +197,7 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 			K.window(k, W, D, w, frame, Vector2i(2, 4))
 		_awning(k, look)
 		_shutter(k)
-		_back_door(k, look)
+		DK.draw(k, back_door(look))
 		_till(k)
 		_scale(k)
 		_baskets(k, look)
@@ -314,38 +314,16 @@ static func _shutter(k: Dictionary) -> void:
 	P.tube(steel, [tip, tip + Vector3(0, 0.12, 0), tip + Vector3(0.05, 0.16, 0.0), tip + Vector3(0.08, 0.1, 0.0)], 0.006, Color(0.2, 0.2, 0.21), 6)
 
 
-# The back door: a four-panel door with a glazed top, swung right round outside and held there on a brick.
-static func _back_door(k: Dictionary, look: int) -> void:
-	var hd := D * 0.5
-	var hx: float = BACK_DOOR[0] - BACK_DOOR[1] * 0.5 + 0.03
-	var bas := Basis(Vector3.UP, deg_to_rad(-12.0))
-	var o := Vector3(hx, FLOOR + 0.01, -hd)
-	var paint := K.s(k, "paint")
-	var col := Color(AWN[look]).darkened(0.3)
-	var lw := 1.62
-	var lh := 2.46
-	var c := func(x: float, y: float, z: float) -> Vector3:
-		return o + bas * Vector3(-x, y, -0.1 + z)
-	P.hbox(paint, c.call(lw * 0.5, lh * 0.5, 0.0), Vector3(lw, lh, 0.045), col, bas)
-	# raised panels both faces, the glazing up top
-	for fz: float in [-1.0, 1.0]:
-		for p: Array in [[0.4, 0.42, 0.55, 0.62], [1.2, 0.42, 0.55, 0.62], [0.4, 1.15, 0.55, 0.6], [1.2, 1.15, 0.55, 0.6]]:
-			P.hbox(paint, c.call(p[0], p[1], fz * 0.026), Vector3(p[2], p[3], 0.012), col.lightened(0.06), bas)
-		P.hbox(paint, c.call(lw * 0.5, 1.95, fz * 0.026), Vector3(lw - 0.2, 0.06, 0.014), col.darkened(0.1), bas)
-	# the glazed top: dark panes both faces, glazing bars over them
-	var gloss := K.s(k, "gloss")
-	for fz: float in [-1.0, 1.0]:
-		P.hbox(gloss, c.call(lw * 0.5, 2.0, fz * 0.025), Vector3(1.3, 0.62, 0.008), Color(0.2, 0.26, 0.3), bas)
-		for i in range(1, 4):
-			P.hbox(paint, c.call(lw * 0.5 - 0.65 + 1.3 * i / 4.0, 2.0, fz * 0.031), Vector3(0.025, 0.62, 0.012), col, bas)
-	var brass := K.s(k, "brass")
-	P.lathe(brass, [[0.0, 0.0, Color(0.78, 0.62, 0.3)], [0.03, 0.0], [0.03, 0.02], [0.018, 0.05], [0.0, 0.06]], c.call(lw - 0.1, 1.0, 0.03), 10)
-	for y: float in [0.3, 1.2, 2.2]:
-		P.hbox(K.s(k, "iron"), Vector3(hx + 0.0, FLOOR + y, -hd - 0.03), Vector3(0.05, 0.1, 0.06), Color(0.15, 0.15, 0.16))
-	# the brick that holds it, and the door's frame lining inside is the wall's own trim
-	var tipx: Vector3 = c.call(lw + 0.13, 0.0, -0.02)
-	P.hbox(K.s(k, "paint"), Vector3(tipx.x, 0.035 + 0.0, tipx.z), Vector3(0.22, 0.07, 0.11), Color(0.6, 0.3, 0.22), Basis(Vector3.UP, 0.3))
-
+# The back door (DoorKit, the same in build() and dress()): a glazed-top door in a lined frame, a knob, three butts,
+# opening into the shop and folded back against the back wall (clear of the shelving); plinth blocks outside take
+# the brick footing and its stone band, inside the skirting.
+static func back_door(look: int) -> Dictionary:
+	var sp := DK.on_wall("back", W, D, BACK_DOOR[0], FLOOR, T)
+	sp.merge({"side": "back", "u": BACK_DOOR[0], "w": BACK_DOOR[1], "h": float(BACK_DOOR[2]) - FLOOR, "z_in": -T * 0.5 - 0.026,
+		"style": "glazed", "bars": Vector2i(2, 2), "hardware": "knob", "hinge": -1.0, "open": -1.0, "exterior": true,
+		"col": Color(AWN[look]).darkened(0.3), "frame_col": CREAM, "casing_in": [0.085, 0.05], "plinth_in": [0.2, 0.055],
+		"plinth_out": [0.56, 0.08], "clear": [0.05, 0.05]}, true)
+	return DK.make(sp)
 
 # The till: a brass cash register, its keys facing the clerk (-z), the tally flags and the drawer.
 static func _till(k: Dictionary) -> void:
@@ -475,3 +453,8 @@ static func _outside(k: Dictionary, look: int) -> void:
 	var lc := Vector3(BACK_DOOR[0], 3.0, -hd - 0.08)
 	P.hbox(iron, lc, Vector3(0.16, 0.22, 0.08), Color(0.15, 0.15, 0.16))
 	P.blob(K.s(k, "bulb"), lc + Vector3(0, -0.06, -0.06), Vector3(0.05, 0.05, 0.04), Color(1, 0.9, 0.7))
+
+
+# Every window drawn open: [the middle of its clear opening on the sill, out] (building space), for the escape test.
+static func open_windows(_look: int) -> Array:
+	return K.open_list(W, D, WINDOWS)

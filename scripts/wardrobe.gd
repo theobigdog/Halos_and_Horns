@@ -4,6 +4,10 @@
 # options, with thumbnails", and saved looks as "a small, but still very identifiable, frozen image of the total
 # outfit" picked for each team on its own. So: a tab per slot, each option a picture of you wearing it
 # (outfit_thumbs.gd draws them); a Saved looks tab of pictures, no names to remember (they keep one inside).
+# Ted, Dec 7: picking one piece on the Upper body tab put on a whole other character ("I want to be able to
+# customize"). Now a piece changes only that piece. Pieces mix on one body (Characters.body_kind): the head says which,
+# so the Upper and Lower body tabs grey out the pieces made for another body, and a head for another body (marked on
+# its card) brings that body's own upper and lower with it.
 extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
@@ -24,10 +28,8 @@ var _team_buttons := {}
 var _tabs: TabContainer
 var _grids := {}                 # slot (or "looks") -> GridContainer
 var _cards := {}                 # thumbnail key -> [TextureRect...] waiting for it
-var _view: SubViewport
-var _svc: SubViewportContainer
-var _stage: Node3D
-var _model: Node3D
+var _preview: Preview
+var _hints := {}                 # body slot -> the line over its tab saying which pieces fit
 var _note: Label
 
 
@@ -69,39 +71,14 @@ func _ready() -> void:
 		b.pressed.connect(func(): _set_team(tt))
 		top.add_child(b)
 		_team_buttons[t[0]] = b
-	_svc = SubViewportContainer.new()
-	_svc.custom_minimum_size = Vector2(440, 600)
-	_svc.stretch = true
-	_svc.mouse_default_cursor_shape = Control.CURSOR_DRAG
-	_svc.tooltip_text = "Drag to turn it round (up and down to look from above or below); mouse wheel to zoom"
-	_svc.gui_input.connect(_preview_input)
-	left.add_child(_svc)
+	_preview = Preview.new()
+	_preview.custom_minimum_size = Vector2(440, 600)
+	left.add_child(_preview)
 	var hint := Label.new()
 	hint.text = "Drag to turn  ·  wheel to zoom"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.6)
 	left.add_child(hint)
-	_view = SubViewport.new()
-	_view.own_world_3d = true
-	_view.transparent_bg = true
-	_view.msaa_3d = Viewport.MSAA_4X
-	_svc.add_child(_view)
-	_stage = Node3D.new()
-	_view.add_child(_stage)
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_CLEAR_COLOR
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(0.8, 0.78, 0.85)
-	env.environment.ambient_light_energy = 0.8
-	_view.add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35, -30, 0)
-	_view.add_child(sun)
-	_cam = Camera3D.new()
-	_cam.fov = 38.0
-	_view.add_child(_cam)
-	_place_camera()
 	# Right: a tab for every slot, and the saved looks
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
@@ -119,6 +96,13 @@ func _ready() -> void:
 		var box := VBoxContainer.new()
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(box)
+		if s[0] in Characters.BODY_SLOTS:
+			var bh := Label.new()
+			bh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			bh.custom_minimum_size.x = 600
+			bh.modulate = Color(1, 1, 1, 0.7)
+			box.add_child(bh)
+			_hints[s[0]] = bh
 		if s[0] == "looks":
 			var row := HBoxContainer.new()
 			box.add_child(row)
@@ -165,7 +149,7 @@ func open(current: Dictionary, saved: Array) -> void:
 # As big as the window allows (Ted: "much larger").
 func _fit() -> void:
 	var vs := get_viewport_rect().size
-	_svc.custom_minimum_size = Vector2(clampf(vs.x * 0.3, 320.0, 620.0), clampf(vs.y * 0.72, 380.0, 900.0))
+	_preview.custom_minimum_size = Vector2(clampf(vs.x * 0.3, 320.0, 620.0), clampf(vs.y * 0.72, 380.0, 900.0))
 
 
 func _center() -> void:
@@ -183,11 +167,7 @@ func _set_team(t: String) -> void:
 
 
 func _sync() -> void:
-	if is_instance_valid(_model):
-		_model.queue_free()
-	_model = Characters.build(team, outfits[team], 1.7)
-	_stage.add_child(_model)
-	_model.rotation.y = _yaw   # (keeps facing the way you turned it)
+	_preview.show_outfit(team, outfits[team])
 	_fill_tab()
 
 
@@ -209,22 +189,66 @@ func _fill_tab() -> void:
 		_fill_looks(grid)
 		return
 	var cur: Dictionary = outfits[team]
+	var body := slot in Characters.BODY_SLOTS
+	var kind := Characters.body_kind(str(cur["head"]))
+	var own_body := Characters.body_label(kind)
+	if body:
+		_hints[slot].text = ("Heads for %s first. The ones after them are on another body: picking one puts on that body's own upper and lower too." % own_body) \
+				if slot == "head" else ("Pieces made for %s, which your head is on. Pieces for other bodies are greyed: pick a head for that body first (Head tab)." % own_body)
+	var later := []   # (on another body: after the rest, from a new row)
 	for o in Characters.options(slot, team):
-		var wear := cur.duplicate()
-		wear[slot] = o[0]
-		var tex: Texture2D
-		var live: SubViewport = null
-		if slot == "trail" and team == "angel":
-			live = BlessingPreview.new(o[0])   # (the real throw, flying across its card)
-			tex = live.get_texture()
-		elif slot == "trail":
-			tex = OutfitThumbs.swatch(Characters.trail_color(team, wear), true)
+		var fits := not body or Characters.body_kind(str(o[0])) == kind
+		if fits:
+			_option_card(grid, slot, o, cur, true)
 		else:
-			tex = _thumb(wear, "head" if slot in ["crown", "head"] else "body")
-		var value = o[0]
-		var card := _card(grid, tex, o[1], cur.get(slot) == o[0], func(): _pick(slot, value), OutfitThumbs.key(team, wear, "head" if slot in ["crown", "head"] else "body"))
-		if live:
-			card.add_child(live)
+			later.append(o)
+	if later.is_empty():
+		return
+	var gap := grid.get_child_count() % grid.columns
+	if gap != 0:
+		for i in grid.columns - gap:
+			grid.add_child(Control.new())
+	for o in later:
+		_option_card(grid, slot, o, cur, false)
+
+
+# One option's card: a picture of you wearing it. `fits` false: made for another body (a head brings that body with
+# it, marked; an upper or lower piece is greyed and can't be picked).
+func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, fits: bool) -> void:
+	var wear := Characters.with_body(cur, slot, str(o[0]), team) if slot in Characters.BODY_SLOTS else cur.duplicate()
+	wear[slot] = o[0]
+	var tex: Texture2D
+	var live: SubViewport = null
+	var frame := "head" if slot in ["crown", "head"] else "body"
+	if slot == "trail" and team == "angel":
+		live = BlessingPreview.new(o[0])   # (the real throw, flying across its card)
+		tex = live.get_texture()
+	elif slot == "trail":
+		tex = OutfitThumbs.swatch(Characters.trail_color(team, wear), true)
+	else:
+		tex = _thumb(wear, frame)
+	var value = o[0]
+	var on: bool = cur.get(slot) == o[0] or (slot in ["upper", "lower"] and Characters.body_piece(str(cur.get(slot))) == Characters.body_piece(str(o[0])))
+	var card := _card(grid, tex, o[1], on, func(): _pick(slot, value), OutfitThumbs.key(team, wear, frame))
+	if live:
+		card.add_child(live)
+	if fits:
+		return
+	var other := Characters.body_label(Characters.body_kind(str(o[0])))
+	if slot == "head":
+		card.tooltip_text = "%s\nOn %s: picking this head puts on that body's own upper and lower too (pieces only mix on one body)." % [o[1], other]
+		var tag := Label.new()
+		tag.text = "+ its body"
+		tag.add_theme_font_size_override("font_size", 12)
+		tag.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.position = Vector2(8, 4)
+		card.add_child(tag)
+	else:
+		card.disabled = true
+		card.add_theme_stylebox_override("disabled", card.get_theme_stylebox("normal"))
+		card.modulate = Color(1, 1, 1, 0.38)
+		card.tooltip_text = "%s\nMade for %s. Your head is on %s: pick a head for that body first (Head tab)." % [o[1], other, Characters.body_label(Characters.body_kind(str(cur["head"])))]
 
 
 func _fill_looks(grid: GridContainer) -> void:
@@ -306,8 +330,12 @@ func _on_thumb(key: String, tex: Texture2D) -> void:
 
 
 func _pick(slot: String, value) -> void:
-	# (a tall body is whole: picking one puts on all three body slots; leaving one goes back to KayKit pieces)
-	outfits[team] = Characters.with_body(outfits[team], slot, str(value), team)
+	# (only that piece changes; a head for another body brings that body's own upper and lower)
+	var was: Dictionary = outfits[team]
+	outfits[team] = Characters.with_body(was, slot, str(value), team)
+	var moved := Characters.BODY_SLOTS.filter(func(s): return s != slot and outfits[team][s] != was[s])
+	_note.text = "" if moved.is_empty() else "That head is on %s, so its own %s came with it (pieces only mix on one body)." % [
+			Characters.body_label(Characters.body_kind(str(value))), " and ".join(moved.map(func(s): return "upper body" if s == "upper" else ("lower body" if s == "lower" else s)))]
 	_sync()
 	_apply()
 
@@ -351,43 +379,91 @@ func _delete_preset(n: String) -> void:
 	_fill_tab()
 
 
-# The preview turns only when you drag it (Ted, Nov 24: "I'd like to control where I'm looking"):
+# The big preview (the Wardrobe's, and the shrine's: Sara, Dec 7, asked for "the same larger image" there): a character
+# in a world of its own. It turns only when you drag it (Ted, Nov 24: "I'd like to control where I'm looking"):
 # left/right turns the character, up/down looks from higher or lower, the wheel zooms.
-var _cam: Camera3D
-var _yaw := 0.0
-var _pitch := 0.15
-var _dist := 4.1
-var _dragging := false
+class Preview extends SubViewportContainer:
+	const Chars = preload("res://scripts/characters.gd")
+	var model: Node3D
+	var _view: SubViewport
+	var _stage: Node3D
+	var _cam: Camera3D
+	var _shown := ""
+	var _yaw := 0.0
+	var _pitch := 0.15
+	var _dist := 4.1
+	var _dragging := false
 
-
-func _preview_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var mb: InputEventMouseButton = event
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			_dragging = mb.pressed
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_dist = maxf(_dist - 0.25, 1.4)
-			_place_camera()
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_dist = minf(_dist + 0.25, 5.5)
-			_place_camera()
-	elif event is InputEventMouseMotion and _dragging:
-		var mm: InputEventMouseMotion = event
-		_yaw += mm.relative.x * 0.012
-		_pitch = clampf(_pitch + mm.relative.y * 0.006, -0.35, 1.1)
-		if is_instance_valid(_model):
-			_model.rotation.y = _yaw
+	func _init() -> void:
+		stretch = true
+		mouse_default_cursor_shape = Control.CURSOR_DRAG
+		tooltip_text = "Drag to turn it round (up and down to look from above or below); mouse wheel to zoom"
+		gui_input.connect(_on_input)
+		visibility_changed.connect(func(): _dragging = false)
+		_view = SubViewport.new()
+		_view.own_world_3d = true
+		_view.transparent_bg = true
+		_view.msaa_3d = Viewport.MSAA_4X
+		add_child(_view)
+		_stage = Node3D.new()
+		_view.add_child(_stage)
+		var env := WorldEnvironment.new()
+		env.environment = Environment.new()
+		env.environment.background_mode = Environment.BG_CLEAR_COLOR
+		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.environment.ambient_light_color = Color(0.8, 0.78, 0.85)
+		env.environment.ambient_light_energy = 0.8
+		_view.add_child(env)
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-35, -30, 0)
+		_view.add_child(sun)
+		_cam = Camera3D.new()
+		_cam.fov = 38.0
+		_view.add_child(_cam)
 		_place_camera()
 
+	# This team's character in this outfit (built again only when it changes), facing the way it was turned.
+	func show_outfit(role: String, outfit: Dictionary) -> void:
+		var k := role + var_to_str(outfit)
+		if k == _shown and is_instance_valid(model):
+			return
+		clear()
+		_shown = k
+		model = Chars.build(role, outfit, 1.7)
+		_stage.add_child(model)
+		model.rotation.y = _yaw
 
-func _place_camera() -> void:
-	if _cam == null:
-		return
-	var focus := Vector3(0, 1.05, 0)
-	_cam.position = focus + Vector3(0, sin(_pitch), -cos(_pitch)) * _dist
-	_cam.look_at(focus)
+	# How far the camera stands (the wheel still zooms from there).
+	func set_distance(d: float) -> void:
+		_dist = d
+		_place_camera()
 
+	func clear() -> void:
+		if is_instance_valid(model):
+			model.queue_free()
+		model = null
+		_shown = ""
 
-func _process(_delta: float) -> void:
-	if not visible:
-		_dragging = false
+	func _on_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				_dragging = mb.pressed
+			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_dist = maxf(_dist - 0.25, 1.4)
+				_place_camera()
+			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_dist = minf(_dist + 0.25, 5.5)
+				_place_camera()
+		elif event is InputEventMouseMotion and _dragging:
+			var mm: InputEventMouseMotion = event
+			_yaw += mm.relative.x * 0.012
+			_pitch = clampf(_pitch + mm.relative.y * 0.006, -0.35, 1.1)
+			if is_instance_valid(model):
+				model.rotation.y = _yaw
+			_place_camera()
+
+	func _place_camera() -> void:
+		var focus := Vector3(0, 1.05, 0)
+		var at := focus + Vector3(0, sin(_pitch), -cos(_pitch)) * _dist
+		_cam.transform = Transform3D(Basis.looking_at(focus - at, Vector3.UP), at)   # (its parents are all at the origin)

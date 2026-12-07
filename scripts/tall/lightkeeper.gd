@@ -2,7 +2,7 @@
 # This file is everything but her head (lightkeeper_head.gd, same contract as sara_head.gd: add(sk, role, palette),
 # hull(), HEAD_C, ANCHORS, NECK):
 #   - a cream cable-knit fisherman's sweater (a diamond lattice with bobbles down the middle, rope cables and twists
-#     either side, moss stitch between, all carved per pixel in SHADER), a ribbed roll neck and cuffs;
+#     either side, moss stitch between, all carved per pixel in SHADER), a ribbed V-neck and cuffs;
 #   - a sunflower-yellow oilskin coat, belted at the waist: a navy corduroy shawl collar rolling into lapels down a deep
 #     V, set-in sleeves with corduroy turned cuffs, below the belt a cutaway skirt that splits at the front and the
 #     back vent and flares (navy-and-cream check lining inside), patch pockets, brass anchor buttons, topstitching;
@@ -61,7 +61,7 @@ const SEAGLASS := ["#8fd6b9", "#bfe6e4", "#e6f2ea", "#6fae95", "#9fc8e8", "#dcb6
 # Part ids (CUSTOM0.w, SHADER)
 const P_SKIN := 0.0
 const P_SWEATER := 1.0
-const P_KNIT := 2.0       # ribbing: the roll neck (COLOR.r 0) and the cuffs (COLOR.r 1)
+const P_KNIT := 2.0       # ribbing: the cuffs (COLOR.r 1; the V-neck's band is painted on the sweater)
 const P_COAT := 3.0       # oilskin outside, check lining inside; COLOR.a: 1 coat, 0.5 a pocket, 0.6 a flap, 0.3 a sleeve
 const P_CORD := 4.0       # corduroy: COLOR.a 1 the collar (wales from UV2.x), 0.5 a cuff
 const P_BRASS := 5.0      # COLOR.a 0.5: a button (an anchor on its face, from UV)
@@ -101,6 +101,23 @@ static func _skin(skin_hex: String) -> String:
 
 
 static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
+	_figure()
+	_add(sk, slot, role, skin_hex)
+	F.use_cup(F.CUP_C)
+	F.use_open(-1.0)
+
+
+# Her figure (Sara, S5: a fuller bust, a little cleavage showing): a C cup; the sweater a V-neck (NECK_V: its point,
+# half width at the top, shape), ribbed round the V, down between the coat's lapels.
+const NECK_V := [1.68, 0.079, 1.1]
+
+
+static func _figure() -> void:
+	F.use_cup(F.CUP_C)
+	F.use_open(NECK_V[0], NECK_V[1], NECK_V[2])
+
+
+static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
 	var skin := _skin(skin_hex)
 	match slot:
 		"head":
@@ -305,7 +322,7 @@ static func _panel_rule(side: float) -> Callable:
 	return func(p: Vector3) -> Dictionary: return _skirt_w(p, side)
 
 
-# ================================================================ the body: the sweater, wrists, hands, roll neck
+# ================================================================ the body: the sweater, wrists, hands
 
 static func _body_mesh() -> ArrayMesh:
 	if _cache.has("body"):
@@ -333,19 +350,6 @@ static func _body_mesh() -> ArrayMesh:
 				ring.append(F.arm_point(side, float(e[0]), TAU * j / 24.0, float(e[1])))
 			rings.append(ring)
 		b.tube(rings, false)
-	# the roll neck: a thick ribbed roll round her neck, dipping a little under her chin
-	b.group()
-	b.paint(Color(0, 0, 0, 1), P_KNIT)
-	var rings := []
-	for e in [[1.866, 0.008], [1.882, 0.02], [1.902, 0.027], [1.921, 0.031], [1.937, 0.03], [1.948, 0.023], [1.953, 0.013],
-			[1.951, 0.004]]:
-		var ring := []
-		for j in 40:
-			var a := TAU * j / 40.0
-			var y := float(e[0]) - 0.011 * smoothstep(0.35, 1.0, cos(a)) * smoothstep(1.87, 1.9, float(e[0]))
-			ring.append(_neck_pt(y, a, float(e[1])))
-		rings.append(ring)
-	b.tube(rings, false)
 	# (the figure's own normals on the sweater's torso, so it shades as one surface up into the neck)
 	_cache["body"] = F.true_normals(b, b.commit())
 	return _cache["body"]
@@ -355,7 +359,7 @@ static func _body_mesh() -> ArrayMesh:
 
 const COAT_D := 0.013          # the oilskin's distance out from the sweater
 const COAT_LO := 1.385         # the coat's body ends under the belt...
-const COAT_TOP := 1.912        # ...and comes up to here round her neck (the roll neck rises out of it)
+const COAT_TOP := 1.912        # ...and comes up to here round the back of her neck
 const CS_TOP := 1.418          # the coat's skirt starts under the belt
 const ROPE_D := 0.034          # the rope belt's middle, out from the sweater
 const ROPE_R := 0.0115
@@ -762,7 +766,7 @@ static func _trims_mesh() -> ArrayMesh:
 		_button(b, F.torso_out(by, ba, COAT_D + 0.002, 1.0), F.torso_normal(by, ba, 1.0), 0.0105)
 		var cp := F.arm_point(side, 0.858, 1.45, 0.0282)
 		_button(b, cp, cp - F.arm_center(side, 0.858), 0.0075)
-	# ---- the sea-glass necklace, lying on the sweater from under the roll neck
+	# ---- the sea-glass necklace, lying on her skin in the sweater's V
 	_necklace(b)
 	# ---- the knitted gull pin and the starfish brooch on her right lapel (her braid lies over the left)
 	_starfish(b)
@@ -797,7 +801,7 @@ static func _compass(b) -> void:
 
 static func _necklace(b) -> void:
 	b.use(F.rule())
-	# the strand's line over her chest: from under the roll neck's sides down to a point under the hollow of her throat
+	# the strand's line over her chest: from the sides of her neck down to a point under the hollow of her throat
 	var ctrl := []
 	for x: float in [-0.064, -0.058, -0.045, -0.025, 0.0, 0.025, 0.045, 0.058, 0.064]:
 		var ax := absf(x)
@@ -1776,7 +1780,7 @@ static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
 	return K.material("lightkeeper" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER, params)
+			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER.replace("$NECKLINE", F.neckline_code()), params)
 
 
 # The hanging pieces (lantern, key): the same shader, hung from `pivot` by gravity and swinging (HANG).
@@ -1789,7 +1793,7 @@ static func _hang_mat(skin_hex: String, pivot: Vector3, out_dir: Vector3, phase:
 	params["out_dir"] = out_dir
 	params["phase"] = phase
 	params["lamp_c"] = lamp_c
-	return K.material("lightkeeper_hang", "shader_type spatial;\n#define HANG\nrender_mode diffuse_burley;\n" + SHADER, params)
+	return K.material("lightkeeper_hang", "shader_type spatial;\n#define HANG\nrender_mode diffuse_burley;\n" + SHADER.replace("$NECKLINE", F.neckline_code()), params)
 
 
 const SHADER := """
@@ -1809,6 +1813,7 @@ varying vec3 rp;
 varying float part;
 varying vec4 vcol;
 varying vec2 u2;
+$NECKLINE
 
 vec3 rot(vec3 v, vec3 k, float a) {
 	return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a));
@@ -1959,6 +1964,26 @@ void fragment() {
 			float fw = fwidth((rp.y - 0.725) / 0.056) * 6.0;
 			c = mix(cream_col, navy_col, smoothstep(-0.12 - fw, 0.12 + fw, sv));
 			rough = 0.9;
+		} else if (rp.y > 1.9 || (rp.z > 0.02 && neck_d(rp) < 0.0)) {
+			// her skin above the sweater's V-neck
+			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
+			back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
+			rough = 0.55;
+		} else if (rp.z > 0.02 && neck_d(rp) < 0.013) {
+			// the V-neck's ribbed band, its ribs running in from the edge, mitred at the point
+			float nd = neck_d(rp);
+			float a = abs(rp.x) < 0.004 ? rp.y : rp.y + abs(rp.x) * 0.35;
+			float rib = 0.5 + 0.5 * cos(a / 0.0062 * 6.2832);
+			rib = mix(rib, 0.5, smoothstep(0.3, 0.8, fwidth(a / 0.0062)));
+			float kv = knitv(vec2(nd, a), 0.0036, 0.005);
+			h = rib * 0.8 + kv * 0.2;
+			h *= smoothstep(0.0, 0.0025, nd);
+			hk = 0.003;
+			c = mix(sweater_shade_col, sweater_col, 0.35 + 0.65 * h);
+			c *= 1.0 - 0.18 * band(nd - 0.013, 0.0012);
+			rough = 0.95;
+			spec = 0.2;
+			back = sweater_col * 0.15;
 		} else {
 			// the fisherman's sweater
 			float x = rp.x;

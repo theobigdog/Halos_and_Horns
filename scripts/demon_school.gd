@@ -67,8 +67,10 @@ static func kind_of(side: String, u: float, b: float) -> String:
 	return "glass"
 
 
-# Openings cut wider for the linings (a door's to the floor and below).
-static func _wider(ops: Array, by: float) -> Array:
+# Openings cut wider for the linings. A door's is cut where DoorKit says (cuts: side -> [u, half width, top], from
+# OUT.door_cuts): the wainscot runs 2 mm in under its casing or into its frame (Ted, Dec 7, 5A), the plaster behind
+# it `tuck` further (their two ends in one plane would flicker).
+static func _wider(ops: Array, by: float, cut = null, tuck := 0.0) -> Array:
 	var res := []
 	for o: Dictionary in ops:
 		var o2 := o.duplicate()
@@ -77,6 +79,10 @@ static func _wider(ops: Array, by: float) -> Array:
 		if o2["k"] == "door":
 			o2["k"] = "hole"
 			o2["b"] = -1.0
+			if cut != null:
+				o2["u"] = cut[0]
+				o2["w"] = (float(cut[1]) - tuck) * 2.0
+				o2["t"] = float(cut[2]) - tuck
 		else:
 			o2["b"] -= by * 0.5
 		res.append(o2)
@@ -189,13 +195,14 @@ static func build(b, look: int, HB) -> void:
 	# ---- inside the outer walls: plaster over a wainscot, a storey at a time
 	var wall_col := Color(WALLS[look])
 	var up_col := Color(UPWALLS[look])
+	var cuts := OUT.door_cuts(look)
 	for side: String in ["front", "back", "right", "left"]:
 		for fl in [1, 2]:
 			var ops := ops_of(HB, side, fl)
 			var y0 := P.FLOOR if fl == 1 else P.F2
 			var y1 := s0 if fl == 1 else P.CEIL
-			_lining(b, side, y0 + 0.01, y1 - 0.01, 0.012, 0.006, _wider(ops, 0.06), PLASTER, wall_col if fl == 1 else up_col)
-			_lining(b, side, y0 - 0.02, y0 + (0.95 if fl == 1 else 0.9), 0.036, 0.014, _wider(ops, 0.1), PANEL, PANEL_COL)
+			_lining(b, side, y0 + 0.01, y1 - 0.01, 0.012, 0.006, _wider(ops, 0.06, cuts.get(side), 0.012), PLASTER, wall_col if fl == 1 else up_col)
+			_lining(b, side, y0 - 0.02, y0 + (0.95 if fl == 1 else 0.9), 0.036, 0.014, _wider(ops, 0.1, cuts.get(side)), PANEL, PANEL_COL)
 	# (the left wall between the storeys, over the stair: plaster, a few mm in front of the linings it overlaps)
 	b.ab(PLASTER, Vector3(-P.IX - 0.002, s0 - 0.06, P.HOLE_Z0 + 0.01), Vector3(-P.IX + 0.016, P.F2 + 0.03, P.HOLE_Z1 - 0.01), wall_col, false)
 	# ---- the furniture you bump into (its fine work is dress()'s)
@@ -232,13 +239,14 @@ static func _surround(b, at: Array, op: Dictionary, kind: String) -> void:
 	put.call(STONE, u0 - 0.15, u1 + 0.15, t - 0.012, t + 0.22, -0.095, 0.16, col)
 	put.call(STONE, u - 0.11, u + 0.11, t - 0.03, t + 0.28, -0.06, 0.19, col.lightened(0.06))
 	if kind == "door":
-		# jamb stones, long and short in turn, each its own depth (none shares a face's plane with the next)
+		# jamb stones, long and short in turn, each its own depth (none shares a face's plane with the next); the
+		# two at the foot stand proud of the foundation, whose blocks run on into them (Ted, Dec 7, 5A: no gap)
 		var y := 0.0
 		var i := 0
 		while y < t - 0.05:
 			var h := minf(0.32, t - 0.012 - y)
 			var wdt := 0.34 if i % 2 == 0 else 0.22
-			var d := 0.16 if i % 2 == 0 else 0.15
+			var d := (0.16 if i % 2 == 0 else 0.15) + (0.085 if i < 2 else 0.0)
 			for sg: float in [-1.0, 1.0]:
 				var e := u0 - 0.02 if sg < 0.0 else u1 + 0.02
 				put.call(STONE, minf(e, e + sg * wdt), maxf(e, e + sg * wdt), y, y + h, 0.08, d, col.darkened(0.04 * (i % 3)), false)
@@ -345,7 +353,8 @@ static func _shader(key: String, code: String) -> Shader:
 
 # The dressing's buckets: name -> PARTS mode (and a picture for some).
 const PARTS := {"paint": 0, "wood": 1, "iron": 2, "brass": 3, "paper": 4, "pages": 5, "cloth": 6, "board_down": 7, "board_up": 7,
-		"atlas": 8, "sign": 15, "glow": 9, "flame": 10, "gum": 11, "bone": 12, "chalk": 13, "lamp": 14}
+		"atlas": 8, "sign": 15, "glow": 9, "flame": 10, "gum": 11, "bone": 12, "chalk": 13, "lamp": 14,
+		"dk_paint": 0, "dk_wood": 1, "dk_iron": 2, "dk_brass": 3}
 const PICTURES := {"board_down": "board_down", "board_up": "board_up", "atlas": "atlas", "sign": "sign"}
 
 
@@ -390,7 +399,10 @@ static func dress(root: Node3D, look: int) -> void:
 		names.sort()
 		for m: String in names:
 			var st: SurfaceTool = k[m]
-			st.commit(mesh)
+			if m.begins_with("dk_"):
+				_commit_kit(st, mesh)
+			else:
+				st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, part(m, low))
 		_cache[key] = mesh
 	var mi := MeshInstance3D.new()
@@ -408,6 +420,70 @@ static func dress(root: Node3D, look: int) -> void:
 		o.light_volumetric_fog_energy = 0.0
 		o.position = l[0]
 		root.add_child(o)
+
+
+# The doors' buckets (DoorKit draws with smoothing groups and no normals or UV): normals from the groups, and a UV
+# per flat face in metres along its longer side, so the wood shader's grain runs along every board, stile and rail.
+static func _commit_kit(st: SurfaceTool, mesh: ArrayMesh) -> void:
+	st.generate_normals()
+	var a := st.commit_to_arrays()
+	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if vs.is_empty():
+		return
+	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var gs = a[Mesh.ARRAY_TEX_UV2]
+	var groups := {}
+	for i in vs.size():
+		var g := int((gs as PackedVector2Array)[i].x) if gs != null else 0
+		if not groups.has(g):
+			groups[g] = []
+		(groups[g] as Array).append(i)
+	var uv := PackedVector2Array()
+	uv.resize(vs.size())
+	for g in groups:
+		var ids: Array = groups[g]
+		var p0 := vs[ids[0]]
+		var n := ns[ids[0]].normalized()
+		# a side: from the first corner to the nearest other corner (a rectangle's diagonal is always the longer)
+		var e1 := Vector3.ZERO
+		var best := INF
+		for i in ids:
+			var dd := vs[i].distance_to(p0)
+			if dd > 0.0005 and dd < best:
+				best = dd
+				e1 = vs[i] - p0
+		if e1 == Vector3.ZERO or absf(e1.normalized().dot(n)) > 0.9:
+			e1 = n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT)
+		e1 = (e1 - n * e1.dot(n)).normalized()
+		var e2 := n.cross(e1).normalized()
+		var r1 := Vector2(INF, -INF)
+		var r2 := Vector2(INF, -INF)
+		for i in ids:
+			var q1 := vs[i].dot(e1)
+			var q2 := vs[i].dot(e2)
+			r1 = Vector2(minf(r1.x, q1), maxf(r1.y, q1))
+			r2 = Vector2(minf(r2.x, q2), maxf(r2.y, q2))
+		if r2.y - r2.x > r1.y - r1.x:
+			var t := e1
+			e1 = e2
+			e2 = t
+		for i in ids:
+			uv[i] = Vector2(vs[i].dot(e1), vs[i].dot(e2))
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = null
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+
+
+# Every window drawn open (the two broken right out): [the middle of the clear opening on its sill (the sash's
+# bottom rail, which has a box to stand on), out] in building space (Ted, Dec 7, note 3; tests/test_props.gd).
+static func open_windows(_look: int) -> Array:
+	var res := []
+	for side: String in ["front", "back", "right", "left"]:
+		var at := OUT.wall_at(side)
+		for o: Array in P.OPENINGS[side]:
+			if o[4] == "broken":
+				res.append([OUT.wp(at, o[0], float(o[2]) + 0.014 + 0.09, 0.03), OUT.wnorm(at)])
+	return res
 
 
 # A bucket of the dressing (made on first use).

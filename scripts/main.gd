@@ -150,6 +150,7 @@ var _shrine_status: Label
 var _shrine_look: GridContainer  # your saved wardrobe looks, as pictures, put on with the swap (Ted, Nov 26; Dec 2)
 var _shrine_look_pick = null     # the one picked (an outfit), or null: keep what you're wearing
 var _shrine_cards := {}          # picture key -> its TextureRect, while the picture is being made
+var _shrine_preview              # the big picture of you (Wardrobe.Preview): what you wear, or the look you've picked
 var outfit_thumbs                # pictures of outfits for the wardrobe and the shrine (outfit_thumbs.gd)
 var _was_at_shrine := false   # just walked up to the shrine: show how to use it
 var chat_box: VBoxContainer     # recent chat lines, bottom left
@@ -530,14 +531,28 @@ func _build_shrine_panel() -> void:
 		ob.item_selected.connect(func(i): _on_shrine_pick(slot, ob.get_item_metadata(i)))
 		row.add_child(ob)
 		_shrine_buttons.append(ob)
+	# the look: the big picture of you as the Wardrobe has it (Sara, Dec 7: "the same larger image... that shows what
+	# you are currently wearing or will be when you select an option"), beside the looks to pick from
+	var lrow := HBoxContainer.new()
+	lrow.add_theme_constant_override("separation", 12)
+	box.add_child(lrow)
+	_shrine_preview = Wardrobe.Preview.new()
+	_shrine_preview.custom_minimum_size = Vector2(270, 400)
+	_shrine_preview.set_distance(3.5)   # (closer than the Wardrobe's: it's a smaller picture)
+	lrow.add_child(_shrine_preview)
+	var lcol := VBoxContainer.new()
+	lcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lrow.add_child(lcol)
 	var lt := Label.new()
 	lt.text = "Look: pick one of your saved looks (or a matching set), or keep what you're wearing"
 	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(lt)
+	lt.custom_minimum_size.x = 500
+	lcol.add_child(lt)
 	var lscroll := ScrollContainer.new()
 	lscroll.custom_minimum_size = Vector2(0, 250)
+	lscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(lscroll)
+	lcol.add_child(lscroll)
 	_shrine_look = GridContainer.new()
 	outfit_thumbs.made.connect(func(k: String, tex: Texture2D):
 		var tr = _shrine_cards.get(k)
@@ -557,6 +572,9 @@ func _build_shrine_panel() -> void:
 # The shrine's looks (Ted, Dec 2: pick "any of the presets, by thumbnail, as both teams individually"): what you wear
 # now, then your saved looks for the team you're on, then the matching sets.
 func _fill_shrine_looks() -> void:
+	var vs := get_viewport().get_visible_rect().size   # (as big as the screen leaves room for)
+	var ph := clampf(vs.y * 0.5, 300.0, 520.0)
+	_shrine_preview.custom_minimum_size = Vector2(roundf(ph * 0.68), ph)
 	for c in _shrine_look.get_children():
 		c.free()
 	_shrine_look_pick = null
@@ -590,8 +608,11 @@ func _fill_shrine_looks() -> void:
 		var k: String = outfit_thumbs.key(role, shown, "body")
 		_shrine_cards[k] = tr
 		var pick = e[0]
-		b.pressed.connect(func(): _shrine_look_pick = pick)
+		b.pressed.connect(func():
+			_shrine_look_pick = pick
+			_shrine_preview.show_outfit(role, shown))   # (what you'll wear: the look, or what you have on)
 		_shrine_look.add_child(b)
+	_shrine_preview.show_outfit(role, outfits[role])
 
 
 func near_shrine(pos: Vector3) -> bool:
@@ -658,6 +679,7 @@ func _confirm_shrine() -> void:
 func _close_shrine() -> void:
 	_shrine_done = false
 	shrine_panel.visible = false
+	_shrine_preview.clear()   # (no character standing about unseen)
 	_refresh_mouse()
 
 

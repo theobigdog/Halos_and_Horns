@@ -455,6 +455,14 @@ static func build(b, look: int) -> void:
 	b.hi = b.hi.max(SIZE_HI)
 
 
+# The two broken windows are open (Ted, Dec 7, note 3): [the middle of the way through, on the half sill, out], for
+# the lead's escape test. The left one's glass leaves a demon's gap (broken_glass.gd), whose middle drifts this way.
+static func open_windows(_look: int) -> Array:
+	var c := W * 0.5 - T * 0.5
+	var y := 0.75 + 0.012 + 0.004
+	return [[Vector3(-c, y, 2.55), Vector3.LEFT], [Vector3(c, y, -2.66), Vector3.RIGHT]]
+
+
 # The doorway's stone frame (as Bld.frames draws an arch), with two of its stones gone and one shoved out of
 # line: the maw's gum has grown through there (dress() draws it).
 static func _door_frame(b, c: float, op: Dictionary, trim: Color) -> void:
@@ -465,6 +473,12 @@ static func _door_frame(b, c: float, op: Dictionary, trim: Color) -> void:
 	var dep := T + 0.1
 	b.wl(TRIM, 0, c, u - r - fw, u - r + 0.02, op["b"], spring, dep, trim, false)
 	b.wl(TRIM, 0, c, u + r - 0.02, u + r + fw, op["b"], spring, dep, trim, false)
+	# a base stone at each jamb's foot, deeper than the plinth round the walls (Ted, Dec 7, note 5A: the plinth ran
+	# past the jamb, proud of it, and stopped in the open): the plinth now runs into it and ends inside it
+	for sx: float in [-1.0, 1.0]:
+		var a := u + sx * (r - 0.035)
+		var e := u + sx * (r + fw + 0.012)
+		b.wl(TRIM, 0, c, minf(a, e), maxf(a, e), 0.0, 0.58, dep + 0.12, trim.darkened(0.08), false)
 	var n := 9
 	for i in n:
 		var ang := PI * (i + 0.5) / n
@@ -2214,6 +2228,7 @@ static func _prof_r(prof: Array, y: float) -> float:
 
 const MAIDEN := Vector3(2.95, FLOOR + 0.18, -4.0)
 const MAIDEN_TURN := -PI * 0.25
+const MAIDEN_PIN := 0.474     # the doors' hinge pins, this far either side of its middle
 
 # The iron maiden in the back corner, on the dais (Ted, Nov 29: "a bad-ass iron maiden, or something worse"):
 # a riveted iron casket in the shape of a standing figure, both doors hanging open on a hedge of spikes as
@@ -2241,11 +2256,19 @@ static func _maiden(k: Dictionary) -> void:
 	for row in 5:
 		for c in 3:
 			spike.call(body, PI + PI * (c + 0.5 + 0.25 * (row % 2)) / 3.5, 0.4 + row * 0.26, 0.2 + 0.05 * ((row + c) % 2))
-	# the two doors
+	# the two doors (Ted, Dec 7, note 2: hinges where hinges go). Each turns on ONE upright pin per side, just outside
+	# the widest band (MAIDEN_PIN from the middle), so the shut doors close exactly on the casket; at every band a
+	# forged arm from the body's band and one from the door's meet round that pin, the door's knuckle between the body's
+	# two. (The pin used to be at 0.41, inside the casket's curve, with a lump of iron on the body for a hinge.)
+	var arm_move := Vector3.ZERO
 	for sx: float in [-1.0, 1.0]:
 		var open := 1.25 if sx > 0.0 else 0.8
-		var hinge := Vector3(sx * 0.41, 0, 0)
-		var leaf := body * Transform3D(Basis(Vector3.UP, sx * open), hinge) * Transform3D(Basis(), -hinge)
+		var hinge := Vector3(sx * MAIDEN_PIN, 0, 0)
+		var turn := Basis(Vector3.UP, sx * open)
+		var leaf := body * Transform3D(turn, hinge) * Transform3D(Basis(), -hinge)
+		if sx > 0.0:   # (the arm hangs on this door's spikes: it moves with the door, as the pin did)
+			var dh := hinge - Vector3(0.41, 0, 0)
+			arm_move = bas * (dh - turn * dh)
 		var a0 := 0.0 if sx > 0.0 else PI * 0.5
 		var a1 := a0 + PI * 0.5
 		var dprof := prof.slice(1)
@@ -2256,7 +2279,21 @@ static func _maiden(k: Dictionary) -> void:
 		for band: float in [0.32, 0.88, 1.4]:   # (bands, riveted, and a hinge on each)
 			var br := _prof_r(prof, band) + 0.012
 			_shell_part(iron, leaf, [[br, band - 0.045], [br, band + 0.045]], a0, a1, 5, IRON_PALE, dark, 0.0)
-			_box(iron, body * Vector3(sx * (br + 0.012), band, 0.0), Vector3(0.06, 0.13, 0.09), IRON, bas)
+			# the hinge: the body's two knuckles and arm, the door's knuckle and arm, on the one pin
+			var kp := Vector3(sx * MAIDEN_PIN, band, 0.0)
+			for kn: Array in [[body, band - 0.072, band - 0.024], [body, band + 0.024, band + 0.072], [leaf, band - 0.022, band + 0.022]]:
+				var kx: Transform3D = kn[0]
+				_lathe(iron, [[0.0, float(kn[1]) - band], [0.017, float(kn[1]) - band, true], [0.017, float(kn[2]) - band, true], [0.0, float(kn[2]) - band]], kx * kp, 8, IRON, kx.basis.orthonormalized())
+			for side: Array in [[body, -1.0, band - 0.05, band + 0.05], [leaf, 1.0, band - 0.02, band + 0.02]]:
+				var kx: Transform3D = side[0]
+				var zs: float = side[1]
+				var from := Vector3(sx * (br + 0.003), band, zs * 0.06)
+				var to := Vector3(sx * MAIDEN_PIN, band, zs * 0.008)
+				var dir := (to - from).normalized()
+				var hgt: float = float(side[3]) - float(side[2])
+				var nb := Basis(dir, Vector3.UP, dir.cross(Vector3.UP).normalized())
+				_box(iron, kx * ((from + to) * 0.5 + Vector3(0, (float(side[2]) + float(side[3])) * 0.5 - band, 0)), Vector3(from.distance_to(to) + 0.01, hgt, 0.011), IRON, kx.basis * nb)
+				_box(iron, kx * (from + dir * 0.03 + Vector3(0, (float(side[2]) + float(side[3])) * 0.5 - band, 0)), Vector3(0.016, 0.016, 0.017), IRON_PALE, kx.basis * nb)
 	for band: float in [0.32, 0.88, 1.4]:
 		var br := _prof_r(prof, band) + 0.012
 		_shell_part(iron, body, [[br, band - 0.045], [br, band + 0.045]], PI, TAU, 8, IRON_PALE, dark, 0.0)
@@ -2282,7 +2319,7 @@ static func _maiden(k: Dictionary) -> void:
 		var ca := TAU * j / 10.0
 		var cd := Vector3(cos(ca), 0, sin(ca))
 		_point(iron, body * (cd * 0.3 + Vector3(0, 1.72, 0)), bas * Vector3(0, 0.025, 0), bas * cd.cross(Vector3.UP) * 0.025, body * (cd * 0.47 + Vector3(0, 1.8, 0)), IRON_PALE)
-	DenSkeleton.maiden_arm(k, body)   # (what is left inside: den_skeleton.gd)
+	DenSkeleton.maiden_arm(k, Transform3D(Basis(), arm_move) * body)   # (what is left inside: den_skeleton.gd)
 
 
 # An iron pew: slats studded with points to sit on, a back of twisted bars with spikes facing the sitter,

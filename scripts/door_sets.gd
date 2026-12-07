@@ -38,6 +38,9 @@ const FACE := 0.18     # the wall's waist face (refined_masonry HALF): the hinge
 const GAP := 0.012     # round a leaf, inside the dressed stones
 const STOP_W := 0.06   # how far the stop stands in from the stones
 const STOP_Z := Vector2(0.03, 0.1)
+# A hinge's knuckle (the strap's eye round the pintle's pin): on the pin, the axis the leaf turns on, which stands
+# GAP inside the dressed stones. A fatter eye went into the stone it would have to turn against (Ted, Dec 7, note 2).
+const KNUCKLE := 0.0115
 
 # Each door: [opening width, head height, round-headed, kind, leaves], a leaf [hinge side (-1 left, +1 right), style]
 const SPEC := {
@@ -135,7 +138,7 @@ static func _wall(k: Dictionary, sp: Array) -> void:
 	M._run(st, r, -hw, hw, true, false)
 	M._pierced(st, -1.5, 1.5, M._outline(w + 0.03, 0.0, y1 + 0.015, arch))
 	M._dressed(st, w, 0.0, y1, arch, false)
-	_stop(M._s(k, "wood"), w, y1, arch)
+	_stop(M._s(k, "wood"), w, y1, arch, STOP_Z.y + (0.019 if sp[3] == "iron" else 0.0))
 	# the pintles: an iron plate let into the jamb under each knuckle, and the pin the leaf turns on
 	var iron: SurfaceTool = M._s(k, "iron")
 	var rd := w * 0.5 - 0.01
@@ -148,17 +151,17 @@ static func _wall(k: Dictionary, sp: Array) -> void:
 
 
 # The oak stop round the opening, just inside the dressed stones, behind where the leaf shuts.
-static func _stop(st: SurfaceTool, w: float, y1: float, arch: bool) -> void:
+# z1: its face, where the shut leaf's back lies (a cell door's bars stand further forward than an oak leaf's planks).
+static func _stop(st: SurfaceTool, w: float, y1: float, arch: bool, z1: float) -> void:
 	var path := _edge(w, y1, arch, STOP_W)
 	var col := Color(_m().OAK.darkened(0.25))
 	var z0 := STOP_Z.x
-	var z1 := STOP_Z.y
 	for f: float in [z0, z1]:
 		P.grp(st)
 		for i in path.size() - 1:
 			var a: Array = path[i]
 			var b: Array = path[i + 1]
-			CP._quad(st, _v(a[0], f), _v(b[0], f), _v(b[1], f), _v(a[1], f), col, Vector3(0, 0, 1 if f > 0.05 else -1))
+			CP._quad(st, _v(a[0], f), _v(b[0], f), _v(b[1], f), _v(a[1], f), col, Vector3(0, 0, 1 if f > z0 else -1))
 	var last := Vector2.ZERO
 	for i in path.size() - 1:
 		var a: Vector2 = path[i][1]
@@ -302,7 +305,7 @@ static func _oak(k: Dictionary, hx: float, dir: float, w: float, sp: Array, gate
 	# in front: strap hinges from the knuckle out over the leaf, ending in a spearhead, nailed through
 	var reach := w * (0.62 if gate else 0.72)
 	for y: float in hs:
-		rod(iron, Vector3(0, y - 0.06, 0), Vector3(0, y + 0.06, 0), 0.021, ir.lightened(0.05))
+		rod(iron, Vector3(0, y - 0.065, 0), Vector3(0, y + 0.065, 0), KNUCKLE, ir.lightened(0.05))
 		P.hbox(iron, at.call(reach * 0.5, y, -0.0135), Vector3(reach, 0.06, 0.014), ir)
 		P.hbox(iron, at.call(reach + 0.035, y, -0.0135), Vector3(0.07, 0.07, 0.014), ir, Basis(Vector3.BACK, PI * 0.25))
 		for s in int(reach / 0.16):
@@ -355,10 +358,10 @@ static func _bars(k: Dictionary, hx: float, dir: float, w: float, sp: Array) -> 
 			for f: float in [1.0, -1.0]:
 				P.sb(iron, at.call(u, y, zc + f * 0.013), Vector3(0.026, 0.026, 0.01), 0.004, ir.lightened(0.12), Basis(), 1)
 	for y: float in _hinge_heights("bars", sp[1]):
-		rod(iron, Vector3(0, y - 0.06, 0), Vector3(0, y + 0.06, 0), 0.02, ir.lightened(0.05))
+		rod(iron, Vector3(0, y - 0.065, 0), Vector3(0, y + 0.065, 0), KNUCKLE, ir.lightened(0.05))
 		P.hbox(iron, at.call(0.05, y, -0.025), Vector3(0.1, 0.09, 0.016), ir, Basis(Vector3.UP, dir * 0.45))
 	# the lock: a box on the inside face, a keyhole plate on the front, a ring to pull
-	var lu := w - 0.13
+	var lu := w - 0.14   # (its box clear of the stop the leaf shuts against)
 	P.sb(iron, at.call(lu, 1.08, zc - 0.045), Vector3(0.17, 0.22, 0.06), 0.01, ir.darkened(0.15), Basis(), 2)
 	P.sb(iron, at.call(lu, 1.08, zc + 0.016), Vector3(0.1, 0.14, 0.01), 0.006, ir, Basis(), 1)
 	P.hbox(iron, at.call(lu, 1.06, zc + 0.022), Vector3(0.014, 0.04, 0.004), Color(0.02, 0.02, 0.02))

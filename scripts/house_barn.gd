@@ -12,6 +12,7 @@ const K = preload("res://scripts/house_kit.gd")
 const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 const W := 11.0
 const D := 10.0
@@ -39,6 +40,7 @@ const OH := 0.45
 const OHG := 0.35
 const STAIR := [3.85, 5.25, 14, 0.28]   # x0, x1, steps, run
 const BENTS := [-2.5, 0.0, 2.5]
+const GATE_POST := [-2.91, -0.53, -0.31]   # the first stall gate's hinge post: x0, z0, z1 (x1 = x0 + 0.206)
 
 
 static func roof() -> Dictionary:
@@ -75,7 +77,7 @@ static func build(b, look: int, HB) -> void:
 	var wall := Color(WALL[look])
 	var op := ops(HB)
 	b.shell(K.BARNWOOD, W, D, 0.0, H, op, wall, WHITE, null, true, T, true, HB.TRIM)
-	b.shell(K.FIELD, W + 0.1, D + 0.1, 0.0, 0.5, op, Color("#a09888"), WHITE, null, false, 0.24, false)
+	b.shell(K.FIELD, W + 0.12, D + 0.12, 0.0, 0.5, op, Color("#a09888"), WHITE, null, false, 0.24, false)
 	for w: Array in WINDOWS + [HAY_DOOR]:
 		K.shut_window(b, W, D, w, 0.04)
 	for sx: float in [-1.0, 1.0]:
@@ -241,16 +243,11 @@ static func _stalls(b, look: int, HB) -> void:
 	for z: float in [LOFT_EDGE + 0.1, 1.25, SIDE_LOFT[1] - 0.12]:
 		b.ab(K.BARNWOOD, Vector3(x0, FLOOR, z - 0.03), Vector3(x1, 1.4, z + 0.03), bw)
 		HB._timber(b, Vector3(x0, 1.4, z - 0.05), Vector3(x1, 1.48, z + 0.05), WOOD.darkened(0.2), true)
-	# the gates, hung on the posts' line and swung open toward the front
-	for g: Array in [[LOFT_EDGE + 0.2, 1.15], [1.37, SIDE_LOFT[1] - 0.25]]:
-		var gw: float = g[1] - g[0]
-		var hinge := Vector3(SIDE_LOFT[0] - 0.12, FLOOR + 0.1, g[0])
-		var ang := deg_to_rad(-62.0)
-		var bas := Basis(Vector3.UP, ang)
-		var c := hinge + bas * Vector3(0, 0.6, gw * 0.5)
-		b.box(K.BARNWOOD, c, Vector3(0.05, 1.2, gw), bw.lightened(0.05), true, bas)
-		for y: float in [0.15, 1.05]:
-			b.box(HB.TIMBER, hinge + bas * Vector3(0.04, y, gw * 0.5), Vector3(0.03, 0.12, gw - 0.04), WOOD.darkened(0.2), false, bas)
+	# the gates (DoorKit, gates()): each hung on strap hinges and pintles from a post, swung out into the aisle; the
+	# first stall's gate has a post of its own by the partition
+	HB._timber(b, Vector3(GATE_POST[0], FLOOR, GATE_POST[1]), Vector3(GATE_POST[0] + 0.206, LOFT - 0.42, GATE_POST[2]), Color("#5e3e24"), true)
+	for g: Dictionary in gates():
+		DK.collide(b, g)
 	# a trough in each stall against the left wall
 	for z: float in [0.45, 2.1]:
 		b.ab(HB.BOARDS, Vector3(x0 + 0.02, 0.55, z - 0.5), Vector3(x0 + 0.42, 0.85, z + 0.5), WOOD)
@@ -313,6 +310,8 @@ static func dress(root: Node3D, look: int) -> void:
 		_track(k)
 		_racks(k)
 		_doors_hardware(k)
+		for g: Dictionary in gates():
+			DK.draw(k, g)
 		_lanterns(k)
 		_cache[look] = K.commit(k)
 	var mi := MeshInstance3D.new()
@@ -437,9 +436,18 @@ static func _doors_hardware(k: Dictionary) -> void:
 	var iron := K.s(k, "iron")
 	var ic := Color(0.12, 0.12, 0.13)
 	var fz := D * 0.5 + 0.02
+	# (each door hangs from two hangers: a strap bolted down its face, up to a wheel that runs along the track's face on
+	# an axle; a stay at the foot of the wall keeps the door's bottom in line, a stop at each end of the track)
 	for x: float in [-3.85, -2.45, 2.45, 3.85]:
-		P.hbox(iron, Vector3(x, 4.1, fz + 0.21), Vector3(0.08, 0.32, 0.02), ic)
-		P.lathe(iron, [[0.0, -0.02, ic], [0.07, -0.02], [0.07, 0.02], [0.0, 0.02]], Vector3(x, 4.26, fz + 0.24), 12)
+		P.hbox(iron, Vector3(x, 3.98, fz + 0.205), Vector3(0.07, 0.36, 0.014), ic)
+		for y: float in [3.86, 4.06]:
+			P.hbox(iron, Vector3(x, y, fz + 0.214), Vector3(0.02, 0.02, 0.006), ic.lightened(0.1))
+		P.into(iron, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x, 4.21, fz + 0.232)), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[0.0, -0.02, ic], [0.07, -0.02], [0.074, -0.012], [0.074, 0.012], [0.07, 0.02], [0.0, 0.02]], Vector3.ZERO, 16))
+		P.tube(iron, [Vector3(x, 4.21, fz + 0.2), Vector3(x, 4.21, fz + 0.262)], 0.012, ic.lightened(0.15), 6)
+	for sx: float in [-1.0, 1.0]:
+		P.hbox(iron, Vector3(sx * 4.38, 4.21, fz + 0.23), Vector3(0.04, 0.12, 0.05), ic)
+		P.hbox(iron, Vector3(sx * 2.06, 0.08, fz + 0.155), Vector3(0.06, 0.12, 0.05), ic)
 	for x: float in [-2.35, 2.35]:
 		P.tube(iron, [Vector3(x, 1.2, fz + 0.2), Vector3(x, 1.2, fz + 0.27), Vector3(x, 1.5, fz + 0.27), Vector3(x, 1.5, fz + 0.2)], 0.014, ic, 5)
 
@@ -458,3 +466,20 @@ static func _lanterns(k: Dictionary) -> void:
 				P.hbox(iron, lc + Vector3(cx, 0.07, cz), Vector3(0.015, 0.25, 0.015), ic)
 		P.hbox(K.s(k, "glass"), lc + Vector3(0, 0.07, 0), Vector3(0.14, 0.24, 0.14), Color.WHITE)
 		P.blob(K.s(k, "bulb"), lc + Vector3(0, 0.04, 0), Vector3(0.025, 0.045, 0.025), Color(1, 0.85, 0.55))
+
+# The stall gates: ledged-and-braced board gates between the posts (no frame: the posts are the frame), each hung on
+# two strap hinges whose pintles are driven into its post's aisle face, swung 75 degrees out into the aisle.
+static func gates() -> Array:
+	var res := []
+	var px := -2.807   # (the posts' middle, x -2.91 to -2.704)
+	for g: Array in [[float(GATE_POST[2]), 1.14], [1.36, float(SIDE_LOFT[1]) - 0.23]]:
+		var w: float = g[1] - g[0]
+		res.append(DK.make({"at": Vector3(px, FLOOR, (g[0] + g[1]) * 0.5), "along": Vector3.BACK, "out": Vector3.RIGHT,
+			"w": w, "h": 1.3, "wall": 0.206, "frame": "none", "style": "plank", "hinge": -1.0, "swing": 1.0, "open": 75.0,
+			"hardware": "ring", "col": Color("#8a6644").lightened(0.05), "thick": 0.05}))
+	return res
+
+
+# The barn's windows and hay door are shuttered: nothing to climb out of.
+static func open_windows(_look: int) -> Array:
+	return []

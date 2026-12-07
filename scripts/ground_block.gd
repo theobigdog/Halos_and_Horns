@@ -75,6 +75,17 @@ const HELL := ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed"]
 const STREET_KINDS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy",
 		"cobbles", "pavers", "sidewalk", "parking_double"]   # (Street/Road too)
 const PAVINGS := ["paving", "crazy", "cobbles", "pavers"]
+# Kinds with an Appearance (Sara, Dec 7: "Floor tiles have the ability to change their 'Look' (weathered,
+# bloodstained, new, charred, etc). Please add this ability to 'paving: crazy paving' and any structures like it"):
+# every paved, slabbed or tarmacked surface and the stepping stones. A piece's "wear" is its place in
+# Models.LOOK_NAMES; 0 (Weathered) is how they were always drawn, so maps without it look as they did.
+const WEARS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy", "cobbles",
+		"pavers", "sidewalk", "parking_double", "stepping_stones"]
+const WEAR_COUNT := 8
+
+
+static func takes_wear(kind: String) -> bool:
+	return kind in WEARS
 # Edgings: a thin line of rocks, pickets, tiles... along the block's longer side. "size" is still x, y, z: the
 # longer of x and z is the run, the shorter how thick it is, y how tall. No slab under them. Their colour is
 # REPLACED by the block's colour when it has one (white: as they come), so a rock edging can be white marble
@@ -120,6 +131,7 @@ uniform int kind = 0;
 // read another instance's numbers: plain asphalt and concrete came up solid red in Creative. Sara, Nov 28. The
 // size is baked into the mesh now (UV2), and a coloured block gets its own copy of the material.)
 uniform vec3 tint = vec3(1.0);   // Creative's colour for the block (white: as it comes)
+uniform int wear = 0;            // its Appearance: 0 weathered (as always), 1 clean... (wear_top; a material each)
 varying vec2 bs;                 // the block's size across: x and z (parking: where the stalls go)
 global uniform float snow_cover;
 // Where ground meets ground (Ted, Dec 6: "brimstone into ash, each into the grass Land; gravel, dirt likewise", not
@@ -896,6 +908,219 @@ void ground_neighbour(vec2 p, int own, float off, out int nk, out float nw, out 
 }
 
 // ---- sides: layers going down from the top ----
+// ---- Appearance (Sara, Dec 7: floor tiles can be weathered, clean, mossy, charred... and so can paving now) ----
+// The same eight as a structure's look (Models.LOOK_NAMES); 0 "Weathered" is the surface as it was always drawn.
+// Each is painted into the stone's own relief: what gathers in joints and pits does, what lies on the faces does.
+// `cav` is how far down in a joint or pit a point is (1) rather than up on a stone's face (0), read off the
+// height the kind's own top drew there (the AI pictures' height too).
+float cavity(float h) {
+	if (ai_tile > 0.0 && kind != 15) {
+		float r = h / max(ai_depth, 0.0001);
+		if (kind == 11) return 1.0 - smoothstep(0.38, 0.62, r);
+		if (kind == 12) return 1.0 - smoothstep(0.42, 0.62, r);
+		if (kind == 13) return 1.0 - smoothstep(0.12, 0.4, r);
+		if (kind == 10) return (1.0 - smoothstep(0.47, 0.56, r)) * 0.8;
+		return (1.0 - smoothstep(0.14, 0.27, r)) * 0.8;          // asphalt and the parking kinds: the pits
+	}
+	if (kind == 11 || kind == 12) return 1.0 - smoothstep(0.001, 0.0038, h);
+	if (kind == 13) return 1.0 - smoothstep(0.002, 0.008, h);
+	if (kind == 14) return 1.0 - smoothstep(0.0008, 0.0035, h);
+	if (kind == 15) return 1.0 - smoothstep(-0.0026, 0.0003, h);
+	if (kind == 26) return 1.0 - smoothstep(0.004, 0.013, h);
+	return (1.0 - smoothstep(0.0, 0.0011, h)) * 0.7;
+}
+// About how high a stone's face stands (what ice and blood fill the joints up to).
+float face_h() {
+	if (ai_tile > 0.0 && kind != 15) { return ai_depth * 0.7; }
+	return kind == 13 ? 0.014 : kind == 26 ? 0.016 : (kind == 11 || kind == 12) ? 0.005 : kind == 14 ? 0.004 : 0.0015;
+}
+// How light the kind's stone is on average (Clean evens its stains out toward this).
+float face_lum() {
+	return kind == 13 ? 0.17 : kind == 14 ? 0.13 : kind == 26 ? 0.14 : (kind == 10 || kind == 15) ? 0.5 : (kind == 11 || kind == 12) ? 0.33 : 0.16;
+}
+
+// Splashes of blood: here and there a drop that landed hard, stretched the way it was flung, with a trail of smaller
+// drops thrown on past it. 1 inside one.
+float splats(vec2 p) {
+	vec2 g = p * 2.0;                                   // one may start in each half-metre square
+	vec2 i = floor(g);
+	float best = 0.0;
+	for (int y = -1; y <= 1; y++)
+	for (int x = -1; x <= 1; x++) {
+		vec2 cl = i + vec2(float(x), float(y));
+		if (h2(cl + 5.1) < 0.4) { continue; }
+		vec2 ctr = (cl + vec2(h2(cl + 1.7), h2(cl + 9.3)) * 0.8 + 0.1) / 2.0;
+		if (fbm(ctr * 0.45 + 77.0) < 0.36) { continue; }   // (only near where it happened)
+		float ang = h2(cl + 3.3) * 6.2832;
+		vec2 dir = vec2(cos(ang), sin(ang));
+		vec2 side = vec2(-dir.y, dir.x);
+		float rad = 0.025 + 0.045 * h2(cl + 7.7);
+		vec2 d = p - ctr;
+		vec2 q = vec2(dot(d, dir) * 0.72, dot(d, side));
+		float wob = (n2(d * 70.0 + cl * 3.0) - 0.5) * 0.45 * rad + (n2(d * 25.0 + cl) - 0.5) * 0.3 * rad;
+		float m = 1.0 - smoothstep(rad * 0.88, rad, length(q) + wob);
+		for (int s = 0; s < 6; s++) {
+			float fs = float(s);
+			float t = 1.5 + fs * 0.6 + h2(cl + fs * 2.1) * 0.7;          // how far out, in drop radii
+			vec2 sp = ctr + (dir * t + side * (h2(cl + fs * 4.3) - 0.5) * 0.7 * t) * rad;
+			float sr = rad * (0.34 - fs * 0.035) * (0.6 + 0.7 * h2(cl + fs * 6.1));
+			vec2 e = p - sp;
+			m = max(m, 1.0 - smoothstep(sr * 0.8, sr, length(vec2(dot(e, dir) * 0.55, dot(e, side)))));
+		}
+		best = max(best, m);
+	}
+	return best;
+}
+
+void wear_top(vec2 p, float cav, float top, inout vec3 c, inout float h, inout float rough, inout float spec) {
+	vec3 c0 = c;
+	float big = fbm(p * 0.33 + 3.1);
+	float mid = fbm(p * 1.3 + 8.4);
+	float fine = n2(p * 31.0);
+	float lum = dot(c, vec3(0.3, 0.59, 0.11));
+	bool tar = kind == 9 || (kind >= 6 && kind <= 8) || kind == 16;
+	// (a parking lot's paint: Clean and Aged leave its colour alone)
+	float paint = tar ? clamp(smoothstep(0.3, 0.5, lum) + smoothstep(0.12, 0.3, c.b - c.r), 0.0, 1.0) : 0.0;
+	if (wear == 1) {                                    // Clean: newly laid
+		if (tar) {
+			c = c * 0.6 + lin(vec3(0.05, 0.05, 0.055)) * (0.85 + 0.3 * h2(floor(p * 140.0)));   // fresh black tarmac
+			h *= 0.6;
+		} else {
+			float face = 1.0 - smoothstep(0.1, 0.5, cav);
+			c *= mix(1.0, mix(lum, face_lum(), 0.5) / max(lum, 0.01), face);   // stains and grime evened out
+			c = max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.15), vec3(0.0)) * 1.08;   // colour fresh from the yard
+			if (kind == 26) {                           // stepping stones: fresh dark earth between them
+				c = mix(c, lin(vec3(0.2, 0.15, 0.11)) * (0.85 + 0.25 * fine), smoothstep(0.3, 0.8, cav) * 0.8 * top);
+			} else if (kind != 10 && kind != 15) {      // fresh pale mortar (sand between cobbles), not old dirt
+				vec3 mortar = (kind == 13 || kind == 26) ? lin(vec3(0.62, 0.57, 0.48)) : lin(vec3(0.7, 0.68, 0.63));
+				c = mix(c, mortar * (0.88 + 0.16 * fine), smoothstep(0.25, 0.75, cav) * 0.9 * top);
+			}
+		}
+		c = mix(c, c0 * 1.06, paint);
+		rough = 0.8;
+		spec = 0.4;
+	} else if (wear == 2) {                             // Mossy
+		float damp = smoothstep(0.38, 0.72, big);
+		// some joints full and spilling over the edges, some only dirt; cushions spreading over the damp faces
+		float fill = smoothstep(0.35, 0.75, n2(p * 2.2 + 5.0) * 0.7 + damp * 0.5);
+		float m = smoothstep(0.55 - 0.4 * fill, 0.8 - 0.35 * fill, cav) * smoothstep(0.0, 0.35, fill);
+		m = max(m, smoothstep(0.62, 0.86, mid * 0.7 + damp * 0.4 + fine * 0.1));
+		vec3 kc = cells(p * 38.0);                      // the cushions: little domes of moss, packed together
+		float dome = smoothstep(0.75, 0.05, kc.x);
+		m *= smoothstep(0.15, 0.5, n2(p * 21.0) * 0.5 + dome * 0.4 + m * 0.5);   // a ragged, tufted edge
+		vec3 moss = mix(lin(vec3(0.17, 0.25, 0.07)), lin(vec3(0.32, 0.4, 0.12)), smoothstep(0.3, 0.75, fbm(p * 2.0 + 11.0)));
+		moss = mix(moss, lin(vec3(0.42, 0.42, 0.16)), smoothstep(0.6, 0.85, n2(p * 6.0 + 3.0)) * 0.5);   // yellowing, drier
+		moss *= 0.62 + 0.5 * dome;
+		moss = mix(moss, lin(vec3(0.55, 0.6, 0.24)), step(0.975, h2(floor(p * 160.0))) * dome * 0.35);   // fruiting tips
+		c *= 1.0 - 0.3 * damp * (1.0 - cav);            // damp, darker stone
+		c *= mix(vec3(1.0), vec3(0.82, 0.9, 0.72), smoothstep(0.5, 0.8, big) * 0.5);   // a green film of algae
+		// lichen crusts on the faces: irregular, grey-green, a paler rim; the odd orange one
+		vec3 k = cells(p * 3.2 + 2.0 + vec2(n2(p * 9.0), n2(p * 9.0 + 4.0)) * 0.35);
+		float r = 0.2 + 0.18 * fract(k.z * 7.0);
+		float lich = step(0.74, k.z) * (1.0 - smoothstep(r * 0.75, r, k.x + (n2(p * 40.0) - 0.5) * 0.12)) * (1.0 - smoothstep(0.1, 0.35, cav));
+		lich *= 0.55 + 0.45 * n2(p * 110.0);            // crusty, not painted on
+		vec3 lc = k.z > 0.97 ? lin(vec3(0.74, 0.55, 0.22)) : mix(lin(vec3(0.5, 0.55, 0.42)), lin(vec3(0.7, 0.72, 0.6)), smoothstep(r * 0.5, r, k.x));
+		c = mix(c, lc, lich * 0.6);
+		c = mix(c, moss, m);
+		h += m * (0.0015 + 0.003 * dome);
+		rough = mix(rough, 1.0, m);
+	} else if (wear == 3) {                             // Charred
+		float scorch = smoothstep(0.25, 0.62, big * 0.75 + mid * 0.45);
+		vec3 soot = lin(vec3(0.05, 0.045, 0.04)) * (0.75 + 0.5 * fine);
+		c = mix(mix(c, vec3(lum), 0.45) * 0.42, soot, scorch * 0.92);   // smoke-dark everywhere, burnt black where hottest
+		c = mix(c, soot, smoothstep(0.45, 0.75, fbm(p * 1.1 + 13.0)) * 0.6);   // smaller sooty smudges
+		float rim = scorch * (1.0 - scorch) * 4.0;
+		c = mix(c, lin(vec3(0.3, 0.17, 0.08)) * 0.55, rim * 0.3);   // a brown scorch round the burns
+		c *= 0.88 + 0.24 * n2(p * 7.0) * n2(p * 19.0 + 3.0);   // soot laid on unevenly, in smudges
+		// heat crazing: a few fine cracks across the hottest faces, wandering and dying out
+		vec3 k = cells(p * 4.0 + vec2(fbm(p * 3.0), fbm(p * 3.0 + 5.0)) * 0.8);
+		float face = 1.0 - smoothstep(0.1, 0.45, cav);
+		float live = smoothstep(0.55, 0.68, fbm(p * 1.7 + 21.0)) * smoothstep(0.35, 0.6, n2(p * 6.0 + 2.0));
+		float crz = (1.0 - smoothstep(0.0, 0.004 + 0.014 * live, k.y)) * smoothstep(0.5, 0.85, scorch) * face * live;
+		c *= 1.0 - 0.7 * crz;
+		h -= crz * 0.0012;
+		// ash: grey, drifted into the joints and lying in soft heaps
+		float ash = clamp(smoothstep(0.2, 0.65, cav) * (0.3 + 0.4 * scorch) + smoothstep(0.64, 0.82, fbm(p * 2.2 + 41.0)) * 0.6, 0.0, 1.0) * top;
+		ash *= smoothstep(0.25, 0.6, n2(p * 60.0) + ash * 0.4);
+		vec3 ashc = mix(lin(vec3(0.3, 0.29, 0.28)), lin(vec3(0.5, 0.49, 0.47)), n2(p * 90.0) * 0.6 + n2(p * 23.0) * 0.4);
+		c = mix(c, ashc, ash * 0.65);
+		h = mix(h, max(h, face_h() * 0.5), ash * 0.6);
+		rough = 1.0;
+		spec = mix(0.3, 0.12, scorch);
+	} else if (wear == 4) {                             // Aged
+		c = mix(c, vec3(lum) * vec3(1.08, 0.96, 0.8), 0.5);   // faded and yellowed with the years
+		float lost = smoothstep(0.05, 0.5, cav) * top;  // the joints have lost their mortar: deeper, dark old soil
+		c = mix(c, lin(vec3(0.2, 0.16, 0.12)) * (0.7 + 0.5 * fine), lost * 0.7);
+		h -= lost * 0.002;
+		float worn = smoothstep(0.0, 0.25, cav) * (1.0 - smoothstep(0.25, 0.6, cav));
+		c *= 1.0 - 0.18 * worn;                         // edges worn round
+		float st = smoothstep(0.58, 0.8, fbm(p * 0.7 + 31.0));
+		c *= mix(vec3(1.0), vec3(0.78, 0.62, 0.45), st * 0.7);   // old tea-brown and rust stains
+		vec3 k = cells(p * 16.0 + 3.0);
+		float pit = step(0.7, k.z) * (1.0 - smoothstep(0.08, 0.16, k.x)) * (1.0 - cav);
+		c *= 1.0 - 0.35 * pit;
+		h -= pit * 0.0012;
+		float weed = step(0.84, n2(p * 9.0)) * smoothstep(0.45, 0.8, cav) * smoothstep(0.3, 0.7, n2(p * 70.0)) * top;
+		c = mix(c, mix(lin(vec3(0.2, 0.32, 0.1)), lin(vec3(0.42, 0.5, 0.18)), fine), weed);   // weeds in the cracks
+		h += weed * 0.004;
+		c = mix(c, mix(c0, vec3(dot(c0, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 0.98, 0.85), 0.4) * 0.9, paint);
+		rough = 1.0;
+	} else if (wear == 5) {                             // Shadowy
+		vec2 w = vec2(fbm(p * 0.9), fbm(p * 0.9 + 5.2)) * 1.6;
+		float shade = smoothstep(0.42, 0.72, fbm(p * 0.45 + w));   // creeping tendrils of gloom
+		c = mix(c, vec3(lum), 0.45) * vec3(0.52, 0.48, 0.62);       // drained, cold and dim
+		c *= 1.0 - 0.6 * shade;
+		c = mix(c, lin(vec3(0.03, 0.02, 0.05)), smoothstep(0.1, 0.6, cav) * (0.6 + 0.35 * shade) * top);   // black joints
+		float edge = shade * (1.0 - shade) * 4.0;
+		c += lin(vec3(0.16, 0.1, 0.24)) * edge * 0.1;   // a faint violet where the dark gives way
+		rough = mix(rough, 0.5, shade * 0.7);           // dank: a dull sheen where the dark lies thickest
+		spec = 0.35;
+	} else if (wear == 6) {                             // Icy
+		float sheet = smoothstep(0.56, 0.7, big + fine * 0.04) * top;
+		float ice = clamp(max(smoothstep(0.2, 0.7, cav) * top, sheet), 0.0, 1.0);
+		vec3 icec = mix(c * 0.5, lin(vec3(0.55, 0.68, 0.82)), 0.32);   // clear and dark: the stone shows through, blue
+		vec3 kb = cells(p * 11.0 + 1.0);                // trapped bubbles and white flaws in it
+		icec = mix(icec, lin(vec3(0.82, 0.88, 0.95)), (1.0 - smoothstep(0.05, 0.1, kb.x)) * step(0.8, kb.z) * 0.55);
+		icec += lin(vec3(0.8, 0.88, 0.96)) * smoothstep(0.012, 0.0, kb.y) * step(0.55, n2(p * 3.0 + 8.0)) * 0.25;   // fracture lines
+		// rime: a granular white crust, heaviest round the stones' edges and in the colder patches, built of
+		// little plate crystals (the cell edges catch the light), none under the ice
+		float edgef = smoothstep(0.0, 0.3, cav) * (1.0 - smoothstep(0.3, 0.7, cav));
+		float grain = n2(p * 95.0) * 0.55 + n2(p * 210.0) * 0.45;
+		float frost = clamp(smoothstep(0.32, 0.72, mid + edgef * 0.5) * 0.85 + 0.18, 0.0, 1.0) * smoothstep(0.05, 0.75, grain + 0.15);
+		frost *= 1.0 - ice;
+		vec3 kp = cells(p * 26.0 + 4.0);
+		float plate = smoothstep(0.06, 0.0, kp.y) * frost;
+		c = mix(c * vec3(0.8, 0.88, 0.98), lin(vec3(0.84, 0.88, 0.94)) * (0.86 + 0.18 * grain), frost * 0.82);
+		c += lin(vec3(0.95, 0.97, 1.0)) * plate * 0.18;
+		c = mix(c, icec, ice * 0.9);
+		c += vec3(step(0.996, h2(floor(p * 220.0))) * frost * smoothstep(0.5, 0.8, n2(p * 3.0)) * 0.7);   // a crystal catching the light
+		h = mix(h + frost * grain * 0.0007, face_h() + (n2(p * 4.0) - 0.5) * 0.0006, ice);
+		rough = mix(mix(rough, 0.72, frost), 0.05, ice);
+		spec = mix(spec, 0.6, ice);
+	} else if (wear == 7) {                             // Bloodstained
+		float f = fbm(p * 0.45 + 77.0);
+		float zone = smoothstep(0.4, 0.6, f);           // where it happened
+		float near = smoothstep(0.26, 0.48, f);
+		c *= mix(vec3(1.0), vec3(0.86, 0.68, 0.64), smoothstep(0.3, 0.7, fbm(p * 1.6 + 30.0)) * 0.45);   // old stains scrubbed pale
+		float pool = smoothstep(0.25, 0.65, cav) * near * top;   // run into the joints and pooled there
+		float soak = zone * (0.55 + 0.45 * fbm(p * 3.0 + 9.0));  // soaked into the stone
+		// smears where something was dragged through it
+		vec2 dir = vec2(0.8, 0.6);
+		float al = dot(p, dir);
+		float ac = dot(p, vec2(-dir.y, dir.x));
+		float smear = smoothstep(0.55, 0.7, n2(vec2(al * 0.6, ac * 9.0))) * smoothstep(0.5, 0.66, fbm(p * 0.3 + 50.0))
+				* (0.5 + 0.5 * n2(vec2(al * 25.0, ac * 2.0)));
+		float wet = clamp(max(pool, splats(p) * top), 0.0, 1.0);
+		c = mix(c, c * vec3(0.6, 0.16, 0.13), clamp(soak * 0.8 + smear * 0.85, 0.0, 1.0));
+		vec3 blood = mix(lin(vec3(0.3, 0.06, 0.045)), lin(vec3(0.44, 0.02, 0.03)), smoothstep(0.4, 0.9, wet));
+		c = mix(c, blood * (0.78 + 0.28 * fine), wet * 0.93);
+		c *= 1.0 - 0.35 * wet * (1.0 - wet) * 4.0;      // a darker crust round each edge
+		h = mix(h, h * 0.2, smoothstep(0.3, 1.0, wet));   // (lying flat: a raised pool or drop rim was a sharp step that the bump lit white)
+		rough = mix(rough, 0.55, smoothstep(0.6, 1.0, wet));   // wet and sticky: a soft sheen, not a mirror
+		spec = mix(spec, 0.32, smoothstep(0.6, 1.0, wet));
+	}
+}
+
 void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, depth)
 	float d = s.y + (fbm(vec2(s.x * 1.4, s.y * 2.0)) - 0.5) * 0.14;
 	if (kind == 10 || kind == 15) {  // concrete all the way down
@@ -1010,6 +1235,8 @@ void fragment() {
 	float up = on.y;
 	vec3 col;
 	float h;
+	float rough = kind == 2 ? 0.85 : 0.95;
+	float spec = 0.3;
 	float nw = 0.0;       // how much a neighbouring surface shows here (ground_mix.gd), with its own colour
 	vec3 ntint = tint;
 	// A soft block lying low on the land (bent over it, its top within 10 cm): its few centimetres of edge are drawn
@@ -1040,6 +1267,10 @@ void fragment() {
 			} else {
 				vec2 p = up > 0.5 ? ((kind >= 11 && kind <= 14) ? lp.xz : wp.xz) : vec2(along, wp.y);
 				top_mat(p, across, tc, th);
+			}
+			if (wear > 0) {
+				bool face_up = up > 0.5 || low;
+				wear_top(face_up ? wp.xz : vec2(along, wp.y), face_up ? cavity(th) : 0.15, face_up ? 1.0 : 0.0, tc, th, rough, spec);
 			}
 			if (up <= 0.5 && !low) { tc *= 0.8; }
 		}
@@ -1075,7 +1306,14 @@ void fragment() {
 			}
 		}
 #endif
-		if (tw < 0.999) { side_mat(vec2(along, dep), sc, sh); }
+		if (tw < 0.999) {
+			side_mat(vec2(along, dep), sc, sh);
+			if (wear > 0) {   // (the sides take its Appearance too, without what pools on top)
+				float sr = rough; float ss = spec;
+				wear_top(vec2(along, wp.y) + 13.0, 0.15, 0.0, sc, sh, sr, ss);
+				if (tw < 0.5) { rough = sr; spec = ss; }
+			}
+		}
 		col = mix(nw > 0.0 ? sc * tint : sc, tc, tw);
 		if (kind >= 18 && kind <= 21 && tw > 0.5) {
 			EMISSION = hell_glow(gp) * tw * (1.0 - nw);
@@ -1090,8 +1328,8 @@ void fragment() {
 	col = mix(col, vec3(0.85, 0.88, 0.95) * (nw > 0.0 ? ntint : vec3(1.0)), sn);
 	col *= mix(1.0, 0.8, fray);   // (thin, broken stuff at a ragged edge: darker)
 	ALBEDO = nw > 0.0 ? col : col * tint;
-	ROUGHNESS = kind == 2 ? 0.85 : 0.95;
-	SPECULAR = 0.3;
+	ROUGHNESS = wear > 0 ? mix(rough, 0.95, sn) : rough;
+	SPECULAR = spec;
 #ifndef LOW
 	// bump from the painted height (screen-space surface gradient)
 	vec3 dpdx = dFdx(VERTEX);
@@ -1162,7 +1400,7 @@ static var _tuft_mat: ShaderMaterial
 
 
 # A ground block of `size` (x width, y thickness, z depth), bottom-centre at the origin, top at y = size.y.
-static func make(kind: String, size: Vector3, color := Color.WHITE) -> Node3D:
+static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0) -> Node3D:
 	if not KINDS.has(kind):
 		kind = "grass"
 	size = Vector3(maxf(size.x, 0.1), maxf(size.y, 0.02), maxf(size.z, 0.1))
@@ -1184,7 +1422,7 @@ static func make(kind: String, size: Vector3, color := Color.WHITE) -> Node3D:
 		mi.mesh = _mound_mesh(size)
 	elif bevel == 0.0:
 		root.set_meta("box", [size, bevel])   # (its rounded shoulders square off where it butts against other ground)
-	mi.material_override = _mat(kind, q, color)
+	mi.material_override = _mat(kind, q, color, wear)
 	root.add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "Body"
@@ -1235,11 +1473,12 @@ static func from_piece(p: Dictionary) -> Node3D:
 	var cells := str(p.get("cells", ""))
 	var edge := clampf(float(p.get("edge", 0.0)), 0.0, 3.0)
 	var smooth := clampf(float(p.get("smooth", 0.0)), 0.0, MAX_SMOOTH)
+	var wear := clampi(int(p.get("wear", 0)), 0, WEAR_COUNT - 1) if takes_wear(kind) else 0
 	var node: Node3D
 	if (cells == "" and edge <= 0.0 and smooth <= 0.0) or kind in EDGINGS or kind == "grave_mound":
-		node = make(kind, size, color)
+		node = make(kind, size, color, wear)
 	else:
-		node = make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge, smooth)
+		node = make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge, smooth, wear)
 	if p.get("blend", true) == false:   # (a piece set to keep a hard line where it meets other ground)
 		var info: Dictionary = node.get_meta("gmix", {})
 		info["blend"] = false
@@ -1253,7 +1492,7 @@ static func cell_filled(rows: PackedStringArray, cx: int, cz: int) -> bool:
 	return rows[cz][cx] != "0"
 
 
-static func make_shaped(kind: String, size: Vector3, color: Color, cells: String, cell: float, edge: float, smooth := 0.0) -> Node3D:
+static func make_shaped(kind: String, size: Vector3, color: Color, cells: String, cell: float, edge: float, smooth := 0.0, wear := 0) -> Node3D:
 	size = Vector3(maxf(size.x, 0.1), maxf(size.y, 0.02), maxf(size.z, 0.1))
 	var q := _quality()
 	_globals()
@@ -1270,9 +1509,9 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 	var mi := MeshInstance3D.new()
 	mi.name = "Block"
 	mi.mesh = built[0]
-	var mkey := "%s|%d|%s" % [key, 0 if q == 0 else 1, color.to_html(false)]
+	var mkey := "%s|%d|%s|%d" % [key, 0 if q == 0 else 1, color.to_html(false), wear]
 	if not _shaped_mats.has(mkey):
-		var m: ShaderMaterial = _mat(kind, q, color).duplicate()
+		var m: ShaderMaterial = _mat(kind, q, color, wear).duplicate()
 		if built[3] != null:
 			var info: Array = built[4]
 			m.set_shader_parameter("edge_map", built[3])
@@ -1665,9 +1904,11 @@ const AI := {"asphalt": ["asphalt", 2.0, 0.003], "parking": ["asphalt", 2.0, 0.0
 		"paving": ["flagstones", 4.5, 0.008], "crazy": ["crazy", 5.0, 0.008], "cobbles": ["cobbles", 2.0, 0.02]}
 
 
-# One material per kind, quality and colour (nearly every block is uncoloured, so nearly all share one).
-static func _mat(kind: String, q: int, color := Color.WHITE) -> ShaderMaterial:
-	var key := "%s|%d|%s" % [kind, 0 if q == 0 else 1, color.to_html(false)]
+# One material per kind, quality, colour and Appearance (nearly every block is uncoloured and as laid, so nearly
+# all share one). The Appearance is a plain uniform, never a per-instance one (see the shader's header).
+static func _mat(kind: String, q: int, color := Color.WHITE, wear := 0) -> ShaderMaterial:
+	wear = wear if takes_wear(kind) else 0
+	var key := "%s|%d|%s|%d" % [kind, 0 if q == 0 else 1, color.to_html(false), wear]
 	if not _mats.has(key):
 		if _mats.size() > 400:   # (dragging the colour picker makes one per colour passed through)
 			_mats.clear()
@@ -1676,6 +1917,7 @@ static func _mat(kind: String, q: int, color := Color.WHITE) -> ShaderMaterial:
 		m.set_shader_parameter("kind", _KIND_ID[kind])
 		var lc := color.srgb_to_linear()
 		m.set_shader_parameter("tint", Vector3(lc.r, lc.g, lc.b))
+		m.set_shader_parameter("wear", wear)
 		if ai_textures and q != 0 and AI.has(kind):
 			var ai: Array = AI[kind]
 			m.set_shader_parameter("ai_col", load(AI_DIR + ai[0] + ".png"))

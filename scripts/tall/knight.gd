@@ -381,8 +381,11 @@ static func _belt(b) -> void:
 static func _gorget_pt(a: float, t: float) -> Vector3:
 	var yb := lerpf(1.858, 1.9, pow(absf(cos(a)), 1.4))
 	var bottom := M.torso_out(yb, a, 0.03, 1.0)
-	var top := M.neck_point(1.963, a)
-	var zc := M.neck_zc(1.963)
+	# (Dec 7: its top dips in a soft U at the front, clear of the new jaw's underside when he looks down, showing his
+	# throat and Adam's apple, M._adam)
+	var ty := 1.963 - 0.031 * pow(maxf(sin(a), 0.0), 4.0)
+	var top := M.neck_point(ty, a)
+	var zc := M.neck_zc(ty)
 	top += Vector3(top.x, 0.0, top.z - zc).normalized() * 0.013
 	var p := bottom.lerp(top, t)
 	var out := Vector3(p.x, 0.0, p.z - zc).normalized()

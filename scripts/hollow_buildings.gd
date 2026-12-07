@@ -1020,7 +1020,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 	if kind == "cottage" and Graphics.quality > 0:   # (what grows in its window box)
 		load("res://scripts/flora.gd").window_box(root, Vector3(1.6, 0.86, 3.0 + 0.19), 1.36, look)
 	if kind == "music":
-		MusicStore.dress(root)
+		MusicStore.dress(root, look)
 	if kind == "bakery":
 		Bakery.dress(root, look)
 	if kind == "classroom":
@@ -1052,6 +1052,20 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 # Flicker check (tests/test_models.gd; Ted, Nov 26, again: "your eyes are better than mine"): places where two
 # faces facing the same way lie in (almost) one plane and overlap, which flicker as the camera moves.
 # Returns [[where, material a, material b, overlap m2], ...].
+# Every window a walk-in kind draws open (Ted, Dec 7: "any slightly open window must let a demon run out"):
+# [the middle of the clear opening on its sill, out] in building space, from the kind's own `open_windows(look)`.
+static func open_windows(kind: String, look := 0) -> Array:
+	var scr: GDScript = {"bakery": Bakery, "classroom": Classroom, "demon_school": DemonSchool, "demon_store": DemonStore,
+			"shop": HouseShop, "cottage": HouseCottage, "townhouse": HouseTownhouse, "barn": HouseBarn, "music": MusicStore,
+			"ruin": RuinHouse, "den": DemonDen}.get(kind)
+	if scr == null:
+		return []
+	for m: Dictionary in scr.get_script_method_list():
+		if m["name"] == "open_windows":
+			return scr.call("open_windows", look)
+	return []
+
+
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS:
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
@@ -1505,10 +1519,11 @@ class Bld:
 					o2["w"] = o2["w"] + 0.03
 					if o2["b"] <= y0 + FLOOR + 0.01:
 						o2["b"] = y0 - 1.0   # a doorway: no plinth step of its own, its top was in the wall's threshold's plane
-						# ...and it stops just short of the door frame: the plinth's face and the frame's were in one
-						# plane where they met (Ted, Nov 26: the townhouse's baseboard stones and the shop's entry)
+						# ...and it runs 2 mm into the door frame's jamb (0.14 wide): ending in its very side face put
+						# the two in one plane (Ted, Nov 26), and ending short left a gap (Ted, Dec 7: "baseboards must
+						# reach the doorframe")
 						if o2["k"] != "hole":
-							o2["w"] = o["w"] + 2.0 * 0.14 + 0.04
+							o2["w"] = o["w"] + 2.0 * 0.138
 					return o2)
 			ops = wider
 		var f: Array = ops.get("front", [])
@@ -2065,10 +2080,9 @@ static func _chapel(b: Bld, look: int) -> void:
 	b.hi.y = maxf(b.hi.y, 15.34608)
 	# The doorway is a true round arch now (Bld.true_arch), so it needs no lining to hide the wall's steps.
 	# The doors (Ted, Nov 29: they "would open outward, not inward, they need fancy hinges and handles, and they
-	# need to be rounded at the top"): chapel_dress.gd draws the two leaves standing open in the porch, their
-	# hinges, pulls and knocker. Here, what you bump into.
-	for sx in [-1.0, 1.0]:
-		b.cbox(Vector3(sx * ChapelDress.LEAF_X, 1.3, ChapelDress.LEAF_Z + ChapelDress.LEAF_W * 0.5), Vector3(0.07, 2.4, ChapelDress.LEAF_W))
+	# need to be rounded at the top"; Dec 7: hung right, through DoorKit): an oak frame in the arch and a pair of
+	# arched leaves propped open into the porch, all chapel_dress.gd's (`door()`). Here, what you bump into.
+	ChapelDress.collide_door(b)
 	# The sanctuary (Ted, Nov 29: the raised floor "stands out as kinda shitty, and it's in the highlight area"):
 	# two steps of white marble edged in gold, the upper one inlaid (SANCT draws it: a halo and star on lapis,
 	# wings either side, gold lines round it).

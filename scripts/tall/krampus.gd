@@ -377,9 +377,67 @@ static func _fur_tube(b, path: Array, up0: Vector3, sides: int, r: Callable, tuf
 
 # ---------------- the head ----------------
 
-# The head the way `d` points (from HEAD_C): a long goatish face, a heavy brow, a long hooked nose, a wide grin cut
-# into a jutting muzzle, high cheeks pushed up by the grin. The eyes, brows and teeth are painted (SHADER face()).
+# The lower jaw (Dec 7, note S6: the chins "look like they are missing their lower jaw"): his own, a goat-demon's,
+# joined onto the face (_face_r) along each ray from HEAD_C as tall_head_m.gd's man's jaw is (read its notes): a long,
+# heavy jaw squared at the angles under his ears (gonial angle 90 + JAW_MP + JAW_RT, 114 by design, about 120 measured off the side outline), drawing in
+# to a broad, blunt chin that juts a little under his lower teeth (a hint of an underbite: the goat in him), bare between
+# the grin and the beard, which now grows from under it (_beard_line).
+const JAW_G := Vector2(-0.02, -0.1)        # the angle of the jaw in profile (z, y from HEAD_C)
+const JAW_MP := 22.0
+const JAW_RT := 2.0
+const JAW_W := 0.1
+const POG := Vector2(0.114, -0.122)        # the chin's most forward point; above it the jaw's front stands nearly
+                                           # upright under the lower teeth (they are painted there, lower still as
+                                           # the mouth opens: a front that leaned back hid them, seen edge-on)
+const JAW_U := [[-0.06, 1.0], [-0.02, 1.0], [0.03, 0.85], [0.07, 0.62], [0.1, 0.46], [0.125, 0.36], [0.16, 0.24]]
+
+
+static func _smax(a: float, b: float, k: float) -> float:
+	var h := maxf(k - absf(a - b), 0.0) / k
+	return maxf(a, b) + h * h * k * 0.25
+
+
+# The jaw as a solid (< 0 inside, from HEAD_C), HEAD_C inside it, every part convex (so each ray leaves it once).
+static func _jaw_sdf(q: Vector3) -> float:
+	var z := q.z
+	var y := q.y
+	var ax := absf(q.x)
+	var mp := deg_to_rad(JAW_MP)
+	var rt := deg_to_rad(JAW_RT)
+	var d_low := (z - JAW_G.x) * -sin(mp) + (y - JAW_G.y) * -cos(mp)
+	var lo := minf(y - POG.y, 0.0)
+	var d_front := _smax(z - (POG.x - 14.0 * lo * lo), z - (POG.x + 0.002 - 0.25 * (y - POG.y)), 0.016)
+	var zr := JAW_G.x - (y - JAW_G.y) * tan(rt)
+	var w := JAW_W * (0.93 + 0.07 * smoothstep(-0.05, -0.1, y)) * lerpf(0.7, 1.0, smoothstep(zr - 0.02, zr + 0.003, z))
+	var d_lat := (ax - w * K.curve(JAW_U, z)) * 0.9
+	var d := _smax(d_low, d_front, 0.03)
+	d = _smax(d, d_lat, 0.012)
+	return maxf(maxf(d, y - 0.012), -0.1 - z)
+
+
+# The head the way `d` points (from HEAD_C): the face (_face_r) with the jaw joined on.
 static func _head_r(d: Vector3) -> Vector3:
+	var p := _face_r(d)
+	# (the face's old receding lower part drawn in, so the jaw shapes it; and the round head's lower sides behind the
+	# jaw, so its angle stands out under the ears)
+	p *= 1.0 - (0.06 * smoothstep(-0.095, -0.125, p.y) + 0.12 * smoothstep(-0.11, -0.145, p.y)) * smoothstep(-0.05, 0.01, p.z)
+	p.x *= 1.0 - 0.16 * smoothstep(-0.05, -0.11, p.y) * smoothstep(0.0, -0.05, p.z)
+	var t0 := p.length()
+	var u := p / t0
+	var lo := 0.0
+	var hi := 0.3
+	for i in 22:
+		var mid := (lo + hi) * 0.5
+		if _jaw_sdf(u * mid) < 0.0:
+			lo = mid
+		else:
+			hi = mid
+	return u * _smax(t0, (lo + hi) * 0.5, 0.024)
+
+
+# The face the way `d` points (from HEAD_C): a long goatish face, a heavy brow, a long hooked nose, a wide grin cut
+# into a jutting muzzle, high cheeks pushed up by the grin. The eyes, brows and teeth are painted (SHADER face()).
+static func _face_r(d: Vector3) -> Vector3:
 	var p := Vector3(d.x * HEAD_R.x, d.y * HEAD_R.y * (0.95 if d.y < 0.0 else 1.0), d.z * HEAD_R.z)
 	if d.z < 0.0:
 		p.z *= 1.06
@@ -404,7 +462,7 @@ static func _head_r(d: Vector3) -> Vector3:
 		var dm := y - (-0.078 + 1.5 * x * x)
 		z -= 0.008 * exp(-pow(dm / 0.013, 2.0)) * smoothstep(0.09, 0.065, ax)                   # the grin's cut
 		z += 0.005 * exp(-pow((dm - 0.02) / 0.008, 2.0)) * smoothstep(0.08, 0.05, ax)           # upper lip
-		z += 0.012 * g2(x, y + 0.13, 0.035, 0.022)                                               # chin
+		# (the chin is the jaw's: _jaw_sdf)
 		p.z += z * f
 	return p
 
@@ -451,7 +509,10 @@ static func _cap_r(d: Vector3) -> Vector3:
 	var m := smoothstep(line - 0.006, line + 0.012, p.y)
 	var tuft := pow(K.noise2(atan2(p.x, p.z) * 6.0, p.y * 30.0), 2.0)
 	var vol := (0.014 + 0.03 * tuft) * smoothstep(line, line + 0.04, p.y) + 0.006
-	return p + d * lerpf(-0.012, vol, m)
+	# (under the skin it lies 12 mm in; round the jaw a good deal deeper (Dec 7), or the jaw's turn as he opens his mouth
+	# uncovers it in front of the chin)
+	var sunk := -0.012 - 0.05 * smoothstep(-0.04, -0.075, p.y) * smoothstep(0.0, 0.4, d.z)
+	return p + d * lerpf(sunk, vol, m)
 
 
 static func _cap_mesh() -> ArrayMesh:
@@ -483,7 +544,9 @@ static func _beard_weights(p: Vector3) -> Dictionary:
 # Painted as P_BEARD (vertex alpha: 1 the core, 0.8 the moustache, 0.7 clumps, 0.65 wisps): dark brown like his hair up
 # by the face, grizzled grey toward the point, grey strands through it all, fine strands along the hair. The top of it
 # drops with his jaw (mouth_open, in the vertex shader).
-const BEARD_SPINE := [Vector3(0.0, 2.03, 0.112), Vector3(0.0, 1.975, 0.196), Vector3(0.0, 1.9, 0.26), Vector3(0.0, 1.82, 0.274),
+# (Dec 7: it starts under his new chin, which shows bare between the grin and the beard: it was 2.03, 0.112, in front of
+# where the chin is now)
+const BEARD_SPINE := [Vector3(0.0, 1.985, 0.096), Vector3(0.0, 1.962, 0.198), Vector3(0.0, 1.9, 0.26), Vector3(0.0, 1.82, 0.274),
 		Vector3(0.0, 1.74, 0.262), Vector3(0.002, 1.67, 0.254), Vector3(0.008, 1.612, 0.266)]
 const BEARD_CLUMPS := 14.0     # ridges round the core (7 down its front)
 const BEARD_FORK := 0.03       # how far apart the fork's two prongs end (each side of the middle)
@@ -493,10 +556,12 @@ static func _beard_w(t: float) -> float:
 	return K.curve([[0.0, 0.08], [0.12, 0.094], [0.35, 0.084], [0.6, 0.058], [0.85, 0.028], [1.0, 0.005]], t)
 
 
-# The beard line on his face (from HEAD_C): just under the lower lip across the grin, then up past its corners over the
+# The beard line on his face (from HEAD_C): under his chin in the middle (Dec 7), rising past the grin's corners over the
 # cheeks to the sideburns, which meet his hair at the temples.
 static func _beard_line(ax: float) -> float:
 	var lip := -0.078 + 1.5 * ax * ax - 0.0175 * pow(maxf(1.0 - pow(ax / 0.078, 2.0), 0.0), 0.65) - 0.013
+	# (Dec 7: under the chin in the middle, the chin bare above it; back on the old line from past the grin's corners)
+	lip -= 0.04 * (1.0 - smoothstep(0.03, 0.075, ax))
 	if ax < 0.084:
 		return lip
 	return lerpf(-0.078 + 1.5 * 0.084 * 0.084 - 0.013, 0.045, smoothstep(0.084, 0.112, ax))
@@ -1423,7 +1488,9 @@ float face_jaw(vec3 q) {
 }
 // ... and of the beard: its top goes with the chin, the sideburns and the hanging length stay
 float beard_jaw(vec3 q) {
-	return smoothstep(-0.05, -0.1, q.y) * smoothstep(-0.38, -0.16, q.y) * smoothstep(0.115, 0.07, abs(q.x));
+	// (Dec 7: all of the turn from just under the grin's middle line, as the face's own lower lip, and on down under the
+	// new chin; it lagged behind the lip before and its top showed in the open mouth)
+	return smoothstep(0.0, -0.016, q.y - grin_y(q.x)) * smoothstep(-0.4, -0.2, q.y) * smoothstep(0.115, 0.07, abs(q.x));
 }
 // where a point (from HEAD_C) moves, turned with the jaw by `w` of its turn
 vec3 jaw_move(vec3 q, float w) {

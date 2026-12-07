@@ -98,6 +98,20 @@ static func _skin(skin_hex: String) -> String:
 
 
 static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
+	_figure()
+	_add(sk, slot, role, skin_hex)
+	F.use_cup(F.CUP_C)
+	F.use_open(-1.0)
+
+
+# Her figure (Sara, S5: a fuller bust, a little cleavage showing): a D cup; the bodice's cloth (BRIDGE 1) spans her
+# bust and opens above the sweetheart's point (1.672, _neck_line) to a soft cleavage line.
+static func _figure() -> void:
+	F.use_cup(F.CUP_D)
+	F.use_open(1.672, 0.15, 1.0)
+
+
+static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
 	var skin := _skin(skin_hex)
 	match slot:
 		"head":
@@ -312,7 +326,7 @@ static func _along(pts: Array, f: float) -> Vector3:
 
 # ---------------- the figure (tall_figure.gd's hourglass) ----------------
 
-const BRIDGE := 0.65
+const BRIDGE := 1.0
 const BELT_Y := 1.41
 
 

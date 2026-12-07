@@ -7,8 +7,11 @@
 #     so a roof's courses run along its slope whatever its pitch.
 #   - `prism`: a solid from a flat outline (roof planes, gable ends) with its own convex box to bump into.
 #   - The dressing's kit (one cached mesh per look, buckets by material, as the bakery and the music store do):
-#     glazed casement windows (open, ajar or shut: a shut one has a pane to bump into, made by `shut_window` in
-#     build()), board shutters, framed pictures, a shiny material for things that should gleam.
+#     glazed casement windows (thrown wide, open square or shut; each leaf turns about its outer face's corner on two
+#     butts: `casement`; collision `window_collide`, the escape test's `open_list`), board shutters on pintles, framed
+#     pictures, a shiny material for things that should gleam.
+#   - Doors are DoorKit's (door_kit.gd): `holes` leaves a wall's door trim off, `bands` cuts linings, skirtings and
+#     footings so each runs 2 mm into the door's casing or frame.
 extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
@@ -683,24 +686,134 @@ static func window(k: Dictionary, w: float, d: float, win: Array, frame: Color, 
 	P.hbox(paint, o + Vector3.UP * hh * 0.5 - along * (ww * 0.5 - fw * 0.5) + Vector3.UP * 0.01, Vector3(fw, hh, fd), frame, bas)
 	P.hbox(paint, o + Vector3.UP * (hh - fw * 0.5 + 0.01), Vector3(ww - fw * 2.0 + 0.002, fw, fd), frame.darkened(0.03), bas)
 	P.hbox(paint, o + Vector3.UP * (fw * 0.5 + 0.01) + out * 0.01, Vector3(ww - fw * 2.0 + 0.002, fw, fd + 0.02), frame.darkened(0.06), bas)
+	var cm := casement(w, d, win, depth)
+	var iron := s(k, "iron")
+	for lf: Dictionary in cm["leaves"]:
+		var lb: Basis = lf["lb"]
+		_leaf(k, lf["o"], lb, cm["lw"], cm["lh"], bars, frame)
+		# two small butt hinges: the knuckle on the axis, one flap on the leaf's outer face, one on the frame's
+		var pv: Vector3 = lf["pivot"]
+		for y: float in [0.1, float(cm["lh"]) - 0.1]:
+			var at := pv + Vector3.UP * y
+			P.tube(iron, [at - Vector3.UP * 0.035, at + Vector3.UP * 0.035], 0.0055, frame.darkened(0.35), 8)
+			P.hbox(iron, at + lb.x * 0.018 - lb.z * 0.0035, Vector3(0.028, 0.06, 0.002), frame.darkened(0.3), lb)
+			P.hbox(iron, at + (lf["jamb"] as Vector3) * 0.018 - out * 0.0035, Vector3(0.028, 0.06, 0.002), frame.darkened(0.3), Basis(along, Vector3.UP, out))
+
+
+# Where a casement's leaves hang (shared by the drawing and the collision): every leaf turns about a vertical axis at
+# the corner of its hinge edge and its OUTER face (casements open outward), against the frame's jamb, so it stays
+# attached at any angle. state 1 thrown wide (past square), 2 open square-ish (Ted, Dec 7, note 3: no window is drawn
+# "slightly" open any more: a standing demon runs out of every open one, an angel through the wide ones).
+static func casement(w: float, d: float, win: Array, depth := 0.07) -> Dictionary:
+	var f := wall_frame(win[0], w, d, win[1], win[3])
+	var along: Vector3 = f[1]
+	var out: Vector3 = f[2]
+	var o: Vector3 = f[0] + out * (T * 0.5 - depth)
+	var ww := float(win[2]) - 0.03
+	var hh := float(win[4]) - float(win[3]) - 0.02
+	var fw := 0.06
 	var leaves := 2 if ww > 0.95 else 1
-	var lw := (ww - fw * 2.0) / leaves
-	var lh := hh - fw * 2.0
+	var lw := (ww - fw * 2.0) / leaves - 0.002
+	var lh := hh - fw * 2.0 - 0.004
 	var state: int = win[5]
+	var dep := 0.045
+	var list := []
 	for i in leaves:
 		var sgn := -1.0 if i == 0 else 1.0
-		if leaves == 1:
-			sgn = -1.0
-		var hinge := o + along * sgn * (ww * 0.5 - fw) + Vector3.UP * (fw + 0.01) + out * 0.0
 		var ang := 0.0
 		if state == 1:
-			ang = deg_to_rad(96.0 + 6.0 * i)
+			ang = deg_to_rad(100.0 + 5.0 * i)
 		elif state == 2:
-			ang = deg_to_rad(24.0 + 10.0 * i)
-		# the leaf runs from its hinge back across the opening (-sgn along), swung out by ang
+			ang = deg_to_rad(84.0 + 8.0 * i)
+		var pivot := o + along * sgn * (ww * 0.5 - fw) + out * (dep * 0.5 + 0.004) + Vector3.UP * (fw + 0.012)
 		var dir := (-along * sgn) * cos(ang) + out * sin(ang)
 		var lb := Basis(dir, Vector3.UP, dir.cross(Vector3.UP).normalized() * (-sgn))
-		_leaf(k, hinge, lb, lw, lh, bars, frame)
+		list.append({"pivot": pivot, "lb": lb, "o": pivot - lb.z * (dep * 0.5 + 0.004) + dir * 0.001, "jamb": along * sgn})
+	return {"o": o, "along": along, "out": out, "ww": ww, "hh": hh, "fw": fw, "lw": lw, "lh": lh, "dep": dep, "leaves": list}
+
+
+# The collision of a window that is not shut (a shut one is one pane: shut_window): its frame's four members, and each
+# open leaf where it stands.
+static func window_collide(b, w: float, d: float, win: Array, depth := 0.07) -> void:
+	if int(win[5]) == 0:
+		shut_window(b, w, d, win, depth)
+		return
+	var cm := casement(w, d, win, depth)
+	var o: Vector3 = cm["o"]
+	var along: Vector3 = cm["along"]
+	var out: Vector3 = cm["out"]
+	var ww: float = cm["ww"]
+	var hh: float = cm["hh"]
+	var fw: float = cm["fw"]
+	var sz := func(a: float, y: float, z: float) -> Vector3: return along.abs() * a + Vector3.UP * y + out.abs() * z
+	for sx: float in [-1.0, 1.0]:
+		b.cbox(o + along * sx * (ww * 0.5 - fw * 0.5) + Vector3.UP * (hh * 0.5 + 0.01), sz.call(fw, hh, 0.07))
+	b.cbox(o + Vector3.UP * (hh - fw * 0.5 + 0.01), sz.call(ww, fw, 0.07))
+	b.cbox(o + Vector3.UP * (fw * 0.5 + 0.01) + out * 0.01, sz.call(ww, fw, 0.09))
+	for lf: Dictionary in cm["leaves"]:
+		var lb: Basis = lf["lb"]
+		var pb := lb if lb.determinant() > 0.0 else Basis(lb.x, lb.y, -lb.z)
+		b.cbox((lf["o"] as Vector3) + lb.x * float(cm["lw"]) * 0.5 + Vector3.UP * float(cm["lh"]) * 0.5, Vector3(cm["lw"], cm["lh"], 0.05), pb)
+
+
+# For the lead's escape test: [the middle of the clear opening on the sill (building space), out (unit)] for every
+# window drawn open.
+static func open_list(w: float, d: float, wins: Array, depth := 0.07) -> Array:
+	var res := []
+	for win: Array in wins:
+		if int(win[5]) == 0:
+			continue
+		var f := wall_frame(win[0], w, d, win[1], win[3])
+		res.append([(f[0] as Vector3) + (f[2] as Vector3) * (T * 0.5 - depth + 0.01) + Vector3.UP * 0.072, f[2]])
+	return res
+
+
+# Openings for a building's own walls with the doors' trim left off (DoorKit draws each door's frame): door -> hole.
+static func holes(ops: Dictionary) -> Dictionary:
+	var res := {}
+	for side: String in ops:
+		var list := []
+		for o: Dictionary in ops[side]:
+			var o2 := o.duplicate()
+			if o2["k"] == "door":
+				o2["k"] = "hole"
+			list.append(o2)
+		res[side] = list
+	return res
+
+
+# Openings for a band on a wall face (a lining, wainscot, skirting, footing; HollowBuildings' shell with do_frames
+# false): windows widened by `by` as MusicStore._wider does, every door cut exactly where DoorKit.cut says, so the
+# band runs 2 mm into the door's casing or frame and its end is hidden (Ted, Dec 7, note 5A: no gap at the frame).
+# doors: DoorKit dicts carrying "side" and "u"; face -1 the inside, +1 the outside; nth: 0, 1, 2.. for each band of
+# one wall (inside and outside alike), up to 4.
+static func bands(ops: Dictionary, by: float, doors: Array, face: int, DK, nth := 0) -> Dictionary:
+	var res := {}
+	for side: String in ops:
+		var list := []
+		for o: Dictionary in ops[side]:
+			var o2 := o.duplicate()
+			var dd = null
+			for dk: Dictionary in doors:
+				if dk["side"] == side and absf(float(dk["u"]) - float(o["u"])) < 0.01:
+					dd = dk
+			if dd != null:
+				var c: Array = DK.cut(dd, face)
+				# (the shell widens a band's openings by 0.03; the nth band on a wall stops 3.5 mm short of the one before,
+				# still inside the frame, or their end faces would lie in one plane and flicker)
+				o2["w"] = (float(c[0]) - 0.0035 * nth) * 2.0 - 0.03
+				o2["t"] = float(o["b"]) + float(c[1])
+				o2["k"] = "hole"
+			else:
+				o2["w"] += by
+				o2["t"] += by * 0.5
+				if o2["k"] == "win":
+					o2["b"] -= by * 0.5
+				elif o2["k"] == "door":
+					o2["k"] = "hole"
+			list.append(o2)
+		res[side] = list
+	return res
 
 
 # One casement leaf: hinge at `o` (its foot), running along lb.x for lw, up for lh; stiles, rails, glazing bars, glass,
@@ -758,6 +871,11 @@ static func shutters(k: Dictionary, w: float, d: float, win: Array, wood: Color,
 		for y: float in [0.18, hh - 0.18]:
 			P.hbox(paint, o + along * sg * ww * 0.25 + Vector3.UP * (y + 0.01) + out * 0.034, Vector3(ww * 0.5 - 0.08, 0.1, 0.03), wood.darkened(0.12), bas)
 			P.hbox(ironst, o + along * sg * (ww * 0.5 - 0.16) + Vector3.UP * (y + 0.01) + out * 0.052, Vector3(0.3, 0.035, 0.008), iron, bas)
+			# the strap's eye round a pintle at the leaf's outer corner, the pintle's plate driven into the reveal
+			var ax := o + along * sg * (ww * 0.5 - 0.004) + out * 0.058 + Vector3.UP * (y + 0.01)
+			P.tube(ironst, [ax - Vector3.UP * 0.022, ax + Vector3.UP * 0.022], 0.009, iron, 6)
+			P.tube(ironst, [ax - Vector3.UP * 0.045, ax + Vector3.UP * 0.03], 0.0045, iron.lightened(0.1), 5)
+			P.hbox(ironst, ax + along * sg * 0.025 - Vector3.UP * 0.034, Vector3(0.05, 0.022, 0.008), iron, bas)
 		var diag := Vector2(ww * 0.5 - 0.16, hh - 0.46)
 		var ang := atan2(diag.y, diag.x) * sg
 		P.hbox(paint, o + along * sg * ww * 0.25 + Vector3.UP * (hh * 0.5 + 0.01) + out * 0.033, Vector3(diag.length(), 0.09, 0.028), wood.darkened(0.14), bas * Basis(Vector3.BACK, ang))
