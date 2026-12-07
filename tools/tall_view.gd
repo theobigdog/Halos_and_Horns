@@ -47,6 +47,9 @@ const SHOTS := [
 	["bustside", -PI / 2, Vector3(0, 1.22, -0.95), Vector3(0, 1.17, 0), 34.0, "Idle", 0.0],
 	["bust3", -0.9, Vector3(0, 1.3, -0.8), Vector3(0, 1.17, 0), 34.0, "Idle", 0.0],
 	["chest", 0.0, Vector3(0, 1.22, -0.9), Vector3(0, 1.2, 0), 34.0, "Idle", 0.0],
+	# the Wardrobe's big picture zoomed in on her front (Ted's screenshot, Dec 7)
+	["cleave", 0.0, Vector3(0, 1.36, -0.5), Vector3(0, 1.25, 0), 30.0, "Idle", 0.0],
+	["ward", 0.0, Vector3(0, 1.36, -0.7), Vector3(0, 1.14, 0), 40.0, "Idle", 0.0],
 	["crouchis", -PI / 2, Vector3(0, 0.9, -3.0), Vector3(0, 0.75, 0), 30.0, "Idle", 0.0],
 ]
 

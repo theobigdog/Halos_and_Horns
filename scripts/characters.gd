@@ -27,10 +27,12 @@ const TallRig = preload("res://scripts/tall_rig.gd")
 const TALL := {
 	"TallKnight": "res://scripts/tall/knight.gd",
 	"TallKnightBare": "res://scripts/tall/knight_bare.gd",
+	"TallKnightAmari": "res://scripts/tall/knight_amari.gd",
 	"TallBarbarian": "res://scripts/tall/tall_barbarian.gd",
 	"TallBarbarianBare": "res://scripts/tall/tall_barbarian_bare.gd",
 	"TallMage": "res://scripts/tall/tall_mage.gd",
 	"TallMageBare": "res://scripts/tall/tall_mage_bare.gd",
+	"TallMageLiora": "res://scripts/tall/tall_mage_liora.gd",
 	"TallRogue": "res://scripts/tall/tall_rogue.gd",
 	"TallRogueHooded": "res://scripts/tall/tall_rogue_hooded.gd",
 	"TallSkeletonWarrior": "res://scripts/tall/tall_skeleton_warrior.gd",
@@ -51,8 +53,8 @@ const TALL := {
 # The figure each tall character is built on (tall_figure_m.gd, tall_figure.gd, tall_skeleton.gd): its pieces fit any
 # other piece of the same figure. One not listed has a body of its own (Krampus): its pieces only fit each other.
 const TALL_FIGURE := {
-	"TallKnight": "man", "TallKnightBare": "man", "TallBarbarian": "man", "TallBarbarianBare": "man",
-	"TallMage": "woman", "TallMageBare": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
+	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man",
+	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
 	"Treetopper": "woman", "Lightkeeper": "woman", "DeepLure": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
@@ -63,6 +65,7 @@ const BODY_LABELS := {"classic": "the classic body", "man": "the tall men's body
 # A character's other head (bare-headed, hooded): the same upper and lower as the first, so those tabs list the first
 # only (and when the head is the variant, its own upper and lower are drawn: the Hooded Rogue's scarf lies round a hood).
 const TALL_VARIANT := {"TallKnightBare": "TallKnight", "TallBarbarianBare": "TallBarbarian", "TallMageBare": "TallMage",
+	"TallKnightAmari": "TallKnight", "TallMageLiora": "TallMage",
 	"TallRogueHooded": "TallRogue", "TallSkeletonWarriorBare": "TallSkeletonWarrior",
 	"TallSkeletonMageBare": "TallSkeletonMage", "TallSkeletonRogueBare": "TallSkeletonRogue"}
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
@@ -508,7 +511,7 @@ static func _crown_for(kind: String, role: String, hatted: bool, hull: PackedVec
 # A tall character (scripts/tall/): the KayKit skeleton made tall (TallRig), each slot's piece from its own character
 # (clean_outfit has made them fit one figure), the head's crown, the upper body's wings, the legs' crouch.
 static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String, outfit: Dictionary) -> Node3D:
-	TallRig.apply(base)
+	TallRig.apply(base, TallRig.WOMAN_IN if body_kind(str(outfit["head"])) == "woman" else 0.0)
 	base.scale *= TALL_SIZE
 	_helper_bones(sk)
 	var head: String = outfit["head"]

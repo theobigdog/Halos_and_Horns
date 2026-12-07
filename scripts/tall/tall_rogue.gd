@@ -1910,7 +1910,7 @@ void fragment() {
 	vec3 emit = vec3(0.0);
 	float k = vcol.a;
 	if (part < 0.5) {
-		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
+		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
 		rough = 0.55;
 	} else if (part < 1.5 || (part > 11.5 && part < 12.5)) {
 		// emerald cloth: a fine twill, the odd slub
@@ -1919,13 +1919,14 @@ void fragment() {
 		c = mix(green_dark_col, green_col, 0.82 + 0.18 * tw) * (0.94 + 0.1 * n3(rp * vec3(40.0, 300.0, 40.0)));
 		rough = 0.85;
 		spec = 0.2;
-		if (part < 1.5 && abs(rp.x) > 0.935) { c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)); rough = 0.55; }
+		if (part < 1.5 && abs(rp.x) > 0.935) { c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp); rough = 0.55; }
 		// the tunic's V neckline (the figure's own line: skin above it), a gold-stitched edge and a darker facing
 		if (part < 1.5 && rp.z > 0.02 && abs(rp.x) < 0.12) {
 			float nd = neck_d(rp);
 			c = mix(c, green_dark_col * 0.9, (1.0 - smoothstep(0.006, 0.007, nd)) * 0.5);
 			c = mix(c, gold_col * 0.95, max(band(nd - 0.0013, 0.0011), band(nd - 0.0062, 0.0006)));
-			if (nd < 0.0) { c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)); rough = 0.55; spec = 0.4; }
+			c *= fold_ao(rp);
+			if (nd < 0.0) { c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp); rough = 0.55; spec = 0.4; }
 		}
 		// (the figure's hips under the skirt are her leggings: where a lifted thigh's legging meets them, one colour)
 		if (part < 1.5 && rp.y < 1.13) { c = leggings_col * 0.95; }
@@ -2074,7 +2075,7 @@ void fragment() {
 		rough = 0.6;
 	} else {
 		// her hands: a fingerless glove of soft brown leather over the hand, the fingers and thumb's tip bare
-		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
+		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
 		rough = 0.55;
 		float ax = abs(rp.x);
 		if (ax < 1.066 && !(ax > 1.045 && rp.z > 0.035)) {

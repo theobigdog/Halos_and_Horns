@@ -211,7 +211,14 @@ static func put(sk: Skeleton3D, name: String, mesh: Mesh, mat: Material) -> Mesh
 	mi.mesh = mesh
 	mi.material_override = mat
 	if not sk.has_meta("tall_skin"):
-		sk.set_meta("tall_skin", sk.create_skin_from_rest_transforms())
+		var skin := sk.create_skin_from_rest_transforms()
+		# (narrowed shoulders, TallRig._narrow: bound where the pieces were built, so they come in with the joints)
+		for j in skin.get_bind_count():
+			var bi := skin.get_bind_bone(j)
+			var shift := TallRig.narrow_shift(sk, bi if bi >= 0 else sk.find_bone(skin.get_bind_name(j)))
+			if shift != Vector3.ZERO:
+				skin.set_bind_pose(j, skin.get_bind_pose(j) * Transform3D(Basis(), shift))
+		sk.set_meta("tall_skin", skin)
 	mi.skin = sk.get_meta("tall_skin")
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")

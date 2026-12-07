@@ -97,7 +97,7 @@ const TORSO := [
 	[0.955, 0.04, 0.04, -0.012], [0.975, 0.085, 0.065, -0.013], [1.0, 0.13, 0.088, -0.014], [1.04, 0.19, 0.104, -0.015],
 	[1.08, 0.228, 0.116, -0.016], [1.12, 0.243, 0.122, -0.015], [1.17, 0.24, 0.12, -0.012], [1.23, 0.222, 0.114, -0.006],
 	[1.3, 0.19, 0.108, 0.0], [1.36, 0.166, 0.105, 0.004], [1.41, 0.158, 0.104, 0.006], [1.47, 0.161, 0.106, 0.008],
-	[1.54, 0.169, 0.108, 0.01], [1.6, 0.177, 0.108, 0.01], [1.66, 0.178, 0.106, 0.008], [1.72, 0.173, 0.1, 0.004],
+	[1.54, 0.172, 0.108, 0.01], [1.6, 0.184, 0.108, 0.01], [1.66, 0.185, 0.106, 0.008], [1.72, 0.176, 0.1, 0.004],
 	[1.78, 0.17, 0.095, -0.001], [1.82, 0.17, 0.093, -0.004], [1.85, 0.1705, 0.0915, -0.005], [1.868, 0.1665, 0.0893, -0.006],
 	[1.877, 0.1615, 0.0872, -0.007], [1.886, 0.1495, 0.0838, -0.008], [1.894, 0.1335, 0.079, -0.009], [1.901, 0.1165, 0.0735, -0.01],
 	[1.908, 0.0985, 0.0668, -0.011], [1.916, 0.078, 0.058, -0.012], [1.924, 0.059, 0.049, -0.012], [1.932, 0.042, 0.038, -0.012],
@@ -115,8 +115,8 @@ const CUP_C := 1.0
 const CUP_D := 2.0
 # [size, projection, each side's middle x, its radius across, above, below (skin), below (fitted cloth), centre y]
 const CUPS := [
-	[1.0, 0.104, 0.077, 0.093, 0.118, 0.086, 0.152, 1.642],
-	[2.0, 0.124, 0.08, 0.099, 0.124, 0.094, 0.162, 1.634],
+	[1.0, 0.104, 0.083, 0.099, 0.118, 0.086, 0.152, 1.642],
+	[2.0, 0.124, 0.087, 0.106, 0.124, 0.094, 0.162, 1.634],
 ]
 const BUST_X := 0.077         # each side's middle (the C cup's; _bx is the one in use)
 static var cup := CUP_C
@@ -150,22 +150,35 @@ static func use_cup(size: float) -> void:
 # line's lowest (at her middle), w how far out it reaches its top (NECK_Y) and p its shape (1 a V, 2 a scoop, less
 # than 1 a wide plunge). use_open(-1.0) for none (a high neckline: the cloth bridges right up).
 const OPEN_BRIDGE := 0.3
-const OPEN_EASE := 0.006
 static var _oy := -1.0
 static var _ow := 0.1
 static var _op := 1.0
 
 
-static func use_open(y0: float, w := 0.1, p := 1.0) -> void:
+static func use_open(y0: float, w := 0.1, p := 1.0, line := Callable(), span := -1.0) -> void:
 	_oy = y0
 	_ow = w
 	_op = p
+	_oline = line
+	_ospan = span
+
+
+# (how far out from her middle the cloth spans straight across from, each side: -1 from the fullest of each, a plain
+# fitted top; less for a bodice whose cups each hold their own round and only bridge her cleavage, as a sweetheart's)
+static var _ospan := -1.0
+
+
+# (a neckline of another shape: line.call(|x|) its height, y0 still its lowest: Deep Lure's sweetheart. Shaders get
+# neckline_code()'s own V / scoop, so such a skin paints its line itself.)
+static var _oline := Callable()
 
 
 # The neckline's height at x (use_open's line; 9 when there is none).
 static func neckline_y(x: float) -> float:
 	if _oy < 0.0:
 		return 9.0
+	if _oline.is_valid():
+		return _oline.call(absf(x))
 	return _oy + (NECK_Y - _oy) * pow(minf(absf(x) / _ow, 1.0), _op)
 
 
@@ -183,21 +196,80 @@ float neck_d(vec3 p) {
 	float k = (neck_line(ax + 0.002) - neck_line(a0)) / (ax + 0.002 - a0);
 	return (neck_line(ax) - p.y) / sqrt(1.0 + k * k);
 }
-""" % [_oy, _ow, _op, NECK_Y]
+""" % [_oy, _ow, _op, NECK_Y] + cleave_code()
 
 
-# The bridge in use at (y, x). Under a low neckline the cloth cups each breast (CUP_BRIDGE: it follows each round and
-# dips between them, as a camisole or a halter does) down to the bust's fullest, and spans fully CUP_DROP under it; above the neckline's line it eases over OPEN_EASE to OPEN_BRIDGE, the skin the garment gathers.
-const CUP_BRIDGE := 0.62
-const CUP_DROP := 0.05
+# The shade in her cleavage, for a shader (Ted, Dec 7: "the cleavage part is lighter skin than the rest, but shouldn't it
+# be darker?"): the crease's bottom faces straight out, so with no occlusion it caught the most light of anything on her
+# chest. cleave_ao(rp) (rest position) is 1 everywhere except down the line between her breasts, from where they part
+# to under their fullest: darkest on the line itself, a softer shade on the inner slopes either side, deeper lower down.
+# Multiply the skin's colour (and its specular) by it; it is 1 on the head, arms and back, so any skin may take it.
+static func cleave_code() -> String:
+	return """
+float cleave_ao(vec3 p) {
+	float ax = abs(p.x);
+	if (ax > 0.06 || p.z < 0.02) { return 1.0; }
+	float top = %.4f;
+	float fullest = %.4f;
+	float bot = %.4f;
+	float v = smoothstep(top, mix(top, fullest, 0.45), p.y) * smoothstep(bot, mix(bot, fullest, 0.5), p.y);
+	float deep = mix(0.55, 1.0, smoothstep(top, fullest, p.y));
+	float line = exp(-pow(ax / 0.0055, 2.0));
+	float slope = exp(-pow(ax / 0.024, 2.0));
+	return 1.0 - v * deep * (0.42 * line + 0.2 * slope);
+}
+// the fold where a neckline's cloth spans across her cleavage (tall_figure.gd _bridge_at): the cloth drops to the skin
+// there, a narrow face looking up into the shadow between her breasts, so on the cloth just under the line it is dark
+// over the middle and fades out to the sides, where the cloth and the skin meet level. Multiply the cloth by it.
+float fold_ao(vec3 p) {
+	float ax = abs(p.x);
+	if (ax > 0.07 || p.z < 0.02 || NL_Y0 < 0.0) { return 1.0; }
+	float nd = neck_d(p);
+	float f = step(0.0, nd) * (1.0 - smoothstep(0.0015, 0.0055, nd)) * exp(-pow(ax / 0.034, 2.0));
+	return 1.0 - 0.6 * f * smoothstep(%.4f, %.4f, NL_Y0);
+}
+""" % [_by + 0.85 * _bru, _by, _by - 0.55 * _brd, _by + 1.0 * _bru, _by + 0.4 * _bru]
+
+
+# The bridge in use at (y, x). Fitted cloth goes straight across between her breasts (Ted, Dec 7: "the fabric should
+# have gone straight across and not curve with the boob"); the skin above a neckline is the skin the garment holds
+# (OPEN_BRIDGE: pressed together into the cleavage line). The two differ only over the valley between them, and the
+# cloth's edge rolls down to the skin over OPEN_EASE measured across the line, on the cloth's side, so the edge is one
+# clean fold wherever the columns fall (a narrow step along a slanting V came out as a staircase of dark facets with
+# the shader's line painted across them: Ted's "merged texture and miscoloration").
+# (Where the line runs level, along the rings, the fold can be tight: OPEN_EASE_LEVEL; where it slants across the
+# columns it needs OPEN_EASE.)
+const OPEN_EASE := 0.02
+const OPEN_EASE_LEVEL := 0.0035
 static func _bridge_at(y: float, x: float, bridge: float) -> float:
 	if _oy < 0.0 or bridge <= OPEN_BRIDGE:
 		return bridge
-	var b := lerpf(minf(CUP_BRIDGE, bridge), bridge, smoothstep(_by, _by - CUP_DROP, y))
-	var nl := neckline_y(x)
-	if y <= nl:
-		return b
-	return lerpf(b, OPEN_BRIDGE, smoothstep(nl, nl + OPEN_EASE, y))
+	var k := _neck_slope(x)
+	var ease := lerpf(OPEN_EASE_LEVEL, OPEN_EASE, smoothstep(0.3, 1.5, absf(k)))
+	return lerpf(OPEN_BRIDGE, bridge, smoothstep(0.0, ease, neck_dist(y, x)))
+
+
+static func _neck_slope(x: float) -> float:
+	var ax := absf(x)
+	var a0 := maxf(ax - 0.002, 0.0)
+	return (neckline_y(ax + 0.002) - neckline_y(a0)) / (ax + 0.002 - a0)
+
+
+# How far (y, x) is below the neckline, measured across it (negative above it, in the opening). Near the line, the
+# nearest of its points either side (so under a V's or a sweetheart's point it is the way to the point itself: the
+# slope there said a long way down was hardly any distance, and the cloth followed her cleavage down below the point).
+static func neck_dist(y: float, x: float) -> float:
+	var ax := absf(x)
+	var nl := neckline_y(ax)
+	var k := _neck_slope(ax)
+	var d := (nl - y) / sqrt(1.0 + k * k)
+	if absf(nl - y) > 0.05:
+		return d
+	var best := absf(nl - y)
+	for i in 17:
+		var xi := ax + (i - 8) * 0.004
+		best = minf(best, Vector2(ax - xi, y - neckline_y(absf(xi))).length())
+	return best * signf(nl - y)
 
 
 const SEAT := 0.034            # the seat's fullness behind
@@ -251,7 +323,8 @@ static func _bust(y: float, x: float, bridge: float) -> float:
 	var f := _smax(near, far, lerpf(CREASE_BARE, CREASE_HELD, held))
 	if span > 0.0:
 		# cloth spans from one fullest point to the other (each column's own fullest across the middle)
-		var hull := _breast(0.0, dy, ru, rd, _brx, held, span) if ax < c else near
+		var sx := c if _ospan < 0.0 else minf(_ospan, c)
+		var hull := _breast(sx - c, dy, ru, rd, _brx, held, span) if ax < sx else near
 		f = lerpf(f, maxf(f, hull), span)
 	return _bp * f
 
@@ -320,7 +393,15 @@ static func _smin(a: float, b: float, k: float) -> float:
 static func _front(y: float, x: float, bridge: float) -> float:
 	bridge = _bridge_at(y, x, bridge)
 	var bu := _bust(y, x, bridge)
-	var up := _upper_chest(y, absf(x), bridge) * (1.0 - _valley(y, absf(x), bridge))
+	var ax := absf(x)
+	var vl := _valley(y, ax, bridge)
+	var up := _upper_chest(y, ax, bridge)
+	if vl > 0.0:
+		# (the breastbone carries on down between them, level, as the floor the cleavage line rises out of: without it
+		# the valley cut the chest's slope away above the crease and left a dent across her, a T over the line)
+		var top := _by + VALLEY_TOP * _bru
+		var floor_z := _upper_chest(top, ax, bridge) * lerpf(1.0, 0.8, smoothstep(top, _by, y))
+		up = lerpf(up, minf(up, floor_z), vl)
 	return bu if up <= 0.0 else _smax(bu, up, 0.014 * smoothstep(0.0, 0.012, maxf(bu, up)))
 
 
@@ -475,6 +556,7 @@ static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
 		step = minf(step, lerpf(0.022, 0.0078, g(y - BUST_Y, 0.085)))  # the bust
 		if _oy > 0.0:
 			step = minf(step, lerpf(0.022, 0.006, g(y - _oy - 0.01, 0.02)))   # where a neckline's cleavage opens
+			step = minf(step, lerpf(0.022, 0.0028, g(y - _oy - 0.002, 0.006)))  # and its edge's fold across the middle
 		step = minf(step, lerpf(0.022, 0.009, g(y - 0.97, 0.03)))      # the bottom closing
 		y = minf(y + step, y1)
 		out.append(y)
@@ -520,7 +602,7 @@ static func torso_as(segs: int) -> Array:
 		var a := TAU * s / segs - PI * 0.5
 		out.append(a)
 		var k := s - mid
-		var sub := 4 if (k == -1 or k == 0) else (2 if (k == -2 or k == 1) else 1)
+		var sub := 4 if (k == -1 or k == 0) else (3 if (k == -2 or k == 1) else (2 if (k == -3 or k == 2 or k == -4 or k == 3) else 1))
 		for q in range(1, sub):
 			out.append(a + TAU / segs * float(q) / sub)
 	_cache[key] = out

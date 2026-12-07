@@ -1584,7 +1584,7 @@ void fragment() {
 	float tw = 0.7 + 0.3 * sin(TIME * 2.1 + dot(rp, vec3(31.0, 17.0, 23.0)));
 	if (part < 0.5) {
 		// hands
-		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
+		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
 		back = skin_col * vec3(0.55, 0.22, 0.16) * 0.4;
 		rough = 0.55;
 		spec = 0.4;
@@ -1593,7 +1593,7 @@ void fragment() {
 		bool body = part < 1.5;
 		float nd = body && rp.z > 0.02 ? neck_d(rp) : 1.0;
 		if (body && (rp.y > 1.9 || nd < 0.0)) {
-			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
+			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
 			back = skin_col * vec3(0.55, 0.22, 0.16) * 0.4;
 			rough = 0.55;
 			spec = 0.4;

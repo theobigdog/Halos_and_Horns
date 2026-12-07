@@ -1047,7 +1047,7 @@ void fragment() {
 		float neck = mix(mix(1.765, min(neck_line(ax), 1.895), front), 1.895, smoothstep(0.085, 0.1, ax));
 		float d_neck = rp.y - neck;
 		if (d_neck > 0.0) {
-			c = skin_col;
+			c = skin_col * cleave_ao(rp);
 			back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
 			// (her collarbones are the figure's own shape now: tall_figure.gd's _collarbones, no painted line)
 		} else {
@@ -1062,6 +1062,10 @@ void fragment() {
 			c = mix(c, gold_col * (0.82 + 0.35 * n3(rp * 300.0)), g);
 			if (g > 0.5) { metal = 0.75; rough = 0.3; emit = sparkle(rp, v, 900.0) * 2.0; }
 			else { rough = 0.36; spec = 0.5; }
+			float fold = fold_ao(rp);
+			c *= fold;
+			metal *= fold;
+			emit *= fold;
 		}
 	} else if (part < 3.5) {
 		// the skirt: ivory, three gold lines down each side of the front panel, a gold column of embroidery down

@@ -1954,7 +1954,7 @@ void fragment() {
 	float hk = 0.0;
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	if (part < 0.5) {
-		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
+		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
 		back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
 		rough = 0.55;
 	} else if (part < 1.5) {
@@ -1966,7 +1966,7 @@ void fragment() {
 			rough = 0.9;
 		} else if (rp.y > 1.9 || (rp.z > 0.02 && neck_d(rp) < 0.0)) {
 			// her skin above the sweater's V-neck
-			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
+			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
 			back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
 			rough = 0.55;
 		} else if (rp.z > 0.02 && neck_d(rp) < 0.013) {
@@ -1981,6 +1981,7 @@ void fragment() {
 			hk = 0.003;
 			c = mix(sweater_shade_col, sweater_col, 0.35 + 0.65 * h);
 			c *= 1.0 - 0.18 * band(nd - 0.013, 0.0012);
+			c *= fold_ao(rp);
 			rough = 0.95;
 			spec = 0.2;
 			back = sweater_col * 0.15;

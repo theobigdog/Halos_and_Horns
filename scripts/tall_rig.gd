@@ -43,7 +43,13 @@ const IDLE_IN := {"Idle": Vector2(9.0, 7.0), "Unarmed_Idle": Vector2(9.0, 7.0)}
 const TOP := 2.35                 # model height with the head (KayKit units)
 const HEAD := 0.43                # room left for a head, neck base to crown (chibi heads are about 1.0)
 
-static var _library: AnimationLibrary = null
+# The women's shoulders (Ted, Dec 7: "Female shoulders are still too wide"): their shoulder joints sit this much closer
+# in (model units, each side). Every piece is still built on the shared rests (tall_kit.gd's K.at, F.JOINT); the
+# skin binds them there (tall_kit.gd put: "tall_narrow"), so at rest the arms and everything skinned to them come in
+# by this much and the shoulder blends follow their weights. Their own animation copy keeps the joints there.
+const WOMAN_IN := 0.034
+
+static var _libraries := {}       # narrow -> the tall animations for joints that far in
 static var _hips_lift := 0.0
 
 
@@ -67,7 +73,7 @@ static func _shaped(name: String, o: Vector3) -> Vector3:
 	return o * s if s is Vector3 else o * float(s)
 
 
-static func apply(base: Node) -> void:
+static func apply(base: Node, narrow := 0.0) -> void:
 	var sk := _skeleton(base)
 	var lift := _lift(sk)
 	_hips_lift = lift
@@ -82,16 +88,46 @@ static func apply(base: Node) -> void:
 		else:
 			r.origin = _shaped(n, r.origin)
 		sk.set_bone_rest(i, r)
+	if narrow != 0.0:
+		_narrow(sk, narrow)
 	sk.reset_bone_poses()
 	var players := base.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		return
 	var ap: AnimationPlayer = players[0]
-	if _library == null:
-		_library = _tall_library(ap, sk, old)
+	if not _libraries.has(narrow):
+		_libraries[narrow] = _tall_library(ap, sk, old)
 	for lib in ap.get_animation_library_list():
 		ap.remove_animation_library(lib)
-	ap.add_animation_library("", _library)
+	ap.add_animation_library("", _libraries[narrow])
+
+
+# Brings both shoulder joints `by` closer to her middle (model space), and says so for the skin (tall_kit.gd put).
+static func _narrow(sk: Skeleton3D, by: float) -> void:
+	for side in [1.0, -1.0]:
+		var i := sk.find_bone("upperarm.l" if side > 0.0 else "upperarm.r")
+		var parent := sk.get_bone_parent(i)
+		var pb := sk.get_bone_global_rest(parent).basis if parent >= 0 else Basis()
+		var r := sk.get_bone_rest(i)
+		r.origin += pb.inverse() * Vector3(-by * side, 0.0, 0.0)
+		sk.set_bone_rest(i, r)
+	sk.set_meta("tall_narrow", by)
+
+
+# The rest-pose shift a bone has from _narrow (zero for those not on an arm).
+static func narrow_shift(sk: Skeleton3D, bone: int) -> Vector3:
+	if not sk.has_meta("tall_narrow"):
+		return Vector3.ZERO
+	var by: float = sk.get_meta("tall_narrow")
+	var i := bone
+	while i >= 0:
+		var n := sk.get_bone_name(i)
+		if n == "upperarm.l":
+			return Vector3(-by, 0.0, 0.0)
+		if n == "upperarm.r":
+			return Vector3(by, 0.0, 0.0)
+		i = sk.get_bone_parent(i)
+	return Vector3.ZERO
 
 
 static func _tall_library(ap: AnimationPlayer, sk: Skeleton3D, old: Dictionary) -> AnimationLibrary:

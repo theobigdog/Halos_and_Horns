@@ -45,7 +45,12 @@ static func make(spec: String, skin := "natural", crown := "") -> Node3D:
 	base.scale = Vector3.ONE * (Bodies.BODY_HEIGHT / Characters.MODEL_HEIGHT)
 	base.rotation.y = PI
 	rig.add_child(base)
-	TallRig.apply(base)
+	# (a woman's narrower shoulders: by what the script is built on)
+	var woman := false
+	for w in ["tall_figure.gd", "tall_rogue", "tall_mage", "lightkeeper", "treetopper", "deeplure", "sara"]:
+		woman = woman or spec.contains(w) or s.source_code.contains(w)
+	woman = woman and not s.source_code.contains("tall_figure_m.gd")
+	TallRig.apply(base, TallRig.WOMAN_IN if woman else 0.0)
 	Characters._helper_bones(sk)
 	base.scale *= Characters.TALL_SIZE
 	var skin_col := ""

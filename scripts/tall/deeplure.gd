@@ -108,7 +108,14 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 # bust and opens above the sweetheart's point (1.672, _neck_line) to a soft cleavage line.
 static func _figure() -> void:
 	F.use_cup(F.CUP_D)
-	F.use_open(1.672, 0.15, 1.0)
+	F.use_open(1.672, 0.15, 1.0, _front_line, SPAN)
+
+
+# Her sweetheart in front, as the figure's neckline. Its two cups each hold their own round (SPAN: the cloth only
+# bridges her cleavage between them, straight across from SPAN out each side, not from the fullest of each).
+const SPAN := 0.03
+static func _front_line(ax: float) -> float:
+	return _neck_line(ax, 0.1)
 
 
 static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
@@ -589,10 +596,11 @@ static func _bell_pt(tier: int, v: float, th: float, inset := 0.0) -> Vector3:
 	var bk := _back(th)
 	var out: float
 	if tier == 0:
-		out = 0.009 + (0.08 + 0.05 * bk) * pow(sin(v * PI * 0.5), 1.3) - 0.016 * smoothstep(0.78, 1.0, v)
+		# (Ted, Dec 7: her hips "look a little wide": the bell stands out less at her sides, about as far behind)
+		out = 0.009 + (0.06 + 0.065 * bk) * pow(sin(v * PI * 0.5), 1.3) - 0.016 * smoothstep(0.78, 1.0, v)
 		out += 0.009 * pow(absf(sin(th * 6.0)), 2.0) * v
 	else:
-		out = 0.004 + (0.1 + 0.06 * bk) * pow(v, 1.15)
+		out = 0.004 + (0.07 + 0.08 * bk) * pow(v, 1.15)
 		out += 0.011 * sin(th * 26.0 + 0.8 * sin(th * 5.0)) * v * v
 	out -= inset
 	return Vector3(base.x, y, base.z) + dir * out
