@@ -40,7 +40,6 @@ const CASE_LO := 0.72                    # the case's glass starts here...
 const CASE_HI := 1.42                    # ...and its top is here
 const CASE_SHELF := 1.08                 # its glass shelf
 const ISLAND := Vector3(1.9, FLOOR, 3.0)  # the cake plinth in the shop (its middle, on the floor)
-const PILLAR := Vector3(4.3, FLOOR, 3.0)   # (under the shop's beam)
 const ARCH := [0.5, 2.0, 2.95]           # the arch through to the bakery: middle x, width, top
 const VIEW := [4.4, 2.0, 1.0, 2.3]       # the glazed window beside it: middle x, width, sill, head
 const OVEN := [0.4, 4.6, -4.3, 2.3]      # x0, x1, front z, top
@@ -55,17 +54,23 @@ const CAFE := [
 	[Vector3(5.1, FLOOR, 1.75), [[Vector3(4.45, FLOOR, 1.75), Vector3.RIGHT]]],
 	[Vector3(5.1, FLOOR, 4.05), [[Vector3(4.45, FLOOR, 4.05), Vector3.RIGHT]]],
 	[Vector3(2.95, FLOOR, 1.0), [[Vector3(2.3, FLOOR, 1.0), Vector3.RIGHT], [Vector3(3.6, FLOOR, 1.0), Vector3.LEFT]]],
+	# (where the shop's lone pillar stood: Ted, Dec 7, "get rid of the one that's there... room for one more table")
+	[Vector3(3.6, FLOOR, 3.0), [[Vector3(3.6, FLOOR, 2.35), Vector3.BACK], [Vector3(3.6, FLOOR, 3.65), Vector3.FORWARD]]],
 ]
 # The side windows' sashes (Quirky: "window panes, leaving some of these windows in the open position"): [wall (+1
 # right, -1 left), middle along it (z), how far the lower sash is raised]. They fill the frames' clear opening.
-const SASHES := [[1.0, 3.2, 0.0], [1.0, -3.2, 0.62], [-1.0, 4.0, 0.55]]
+# The kitchen's, over the sink, is pushed right up (Ted, Dec 7: a demon, crouched if need be, must fit out of it:
+# test_props tries one).
+const SASHES := [[1.0, 3.2, 0.0], [1.0, -3.2, 0.74], [-1.0, 4.0, 0.55]]
 const SASH_FOOT := 1.034
 const SASH_SIZE := 1.532
-# The doors' leaves, propped all the way open: [the hinge's foot, which way the leaf reaches, width, height, glazed]
+# The doors' leaves, propped all the way open: [the hinge's foot, which way the leaf reaches, width, height, glazed,
+# thickness] (Ted, Dec 7: the back door "too thin" for its frame, the front pair a little thicker too; each leaf's
+# wall-side face stays against the casing)
 const LEAVES := [
-	[Vector3(-0.645, FLOOR + 0.01, 5.6625), Vector3.LEFT, 0.94, 2.68, true],
-	[Vector3(1.245, FLOOR + 0.01, 5.6625), Vector3.RIGHT, 0.94, 2.68, true],
-	[Vector3(-4.695, FLOOR + 0.01, -6.1075), Vector3.LEFT, 1.38, 2.33, false],
+	[Vector3(-0.645, FLOOR + 0.01, 5.655), Vector3.LEFT, 0.94, 2.68, true, 0.06],
+	[Vector3(1.245, FLOOR + 0.01, 5.655), Vector3.RIGHT, 0.94, 2.68, true, 0.06],
+	[Vector3(-4.695, FLOOR + 0.01, -6.12), Vector3.LEFT, 1.38, 2.33, false, 0.07],
 ]
 const DRAINS := [Vector3(5.25, FLOOR, -3.15), Vector3(-1.95, FLOOR, -0.75), Vector3(2.55, FLOOR, -3.45)]
 const BINS := [["FLOUR", -3.4], ["SUGAR", -2.86], ["RYE", -2.32]]
@@ -160,7 +165,7 @@ static func build(b, look: int, HB) -> void:
 	for lf: Array in LEAVES:
 		var hinge: Vector3 = lf[0]
 		var dir: Vector3 = lf[1]
-		b.cbox(hinge + dir * float(lf[2]) * 0.5 + Vector3(0, float(lf[3]) * 0.5, 0), Vector3(float(lf[2]), float(lf[3]), 0.045))
+		b.cbox(hinge + dir * float(lf[2]) * 0.5 + Vector3(0, float(lf[3]) * 0.5, 0), Vector3(float(lf[2]), float(lf[3]), float(lf[5])))
 	for sa: Array in SASHES:
 		var y0: float = SASH_FOOT + float(sa[2])
 		var y1 := SASH_FOOT + SASH_SIZE
@@ -343,11 +348,6 @@ static func _shop(b, HB, look: int) -> void:
 	b.ab(HB.MARBLE, Vector3(c.x - 0.6, 0.86, c.z - 0.6), Vector3(c.x + 0.6, 0.92, c.z + 0.6), marble, false)
 	b.ab(HB.TIMBER, Vector3(c.x - 0.58, FLOOR - 0.02, c.z - 0.58), Vector3(c.x + 0.58, 0.28, c.z + 0.58), base.darkened(0.2), false)
 	b.cbox(Vector3(c.x, 1.25, c.z), Vector3(0.7, 0.66, 0.7))
-	# the pillar: a cased post with a base and a capital, holding the beam over it
-	var p := PILLAR
-	b.ab(HB.PLASTER, Vector3(p.x - 0.21, FLOOR, p.z - 0.21), Vector3(p.x + 0.21, H - 0.47, p.z + 0.21), Color("#f8f0e8"))
-	b.ab(HB.TIMBER, Vector3(p.x - 0.27, FLOOR - 0.02, p.z - 0.27), Vector3(p.x + 0.27, 0.42, p.z + 0.27), Color(WALL[look]).darkened(0.05), false)
-	b.ab(HB.CARVED, Vector3(p.x - 0.28, H - 0.62, p.z - 0.28), Vector3(p.x + 0.28, H - 0.49, p.z + 0.28), Color("#efe6d6"), false)
 	# the window seat along the right wall: a box with a cushion
 	b.ab(HB.TIMBER, Vector3(hw - T - 0.55, FLOOR, 1.0), Vector3(hw - T, 0.46, 4.8), base.darkened(0.1))
 	b.ab(MS.VELVET, Vector3(hw - T - 0.53, 0.46, 1.03), Vector3(hw - T - 0.02, 0.56, 4.77), Color(STRIPE[look]).darkened(0.15), false)
@@ -499,6 +499,34 @@ static func _mat(m: String) -> Material:
 		"brass": out = RM._paint(Color.WHITE, 0.28, 0.55)
 		"iron": out = RM._paint(Color.WHITE, 0.5, 0.45)
 		"chrome": out = RM._paint(Color.WHITE, 0.18, 0.6)
+		"steel":
+			# brushed stainless, smooth (Ted, Dec 7: the shared "metal" read as cheap hammered zinc): a faint grain
+			# drawn out up each face, no relief
+			var bs := StandardMaterial3D.new()
+			bs.vertex_color_use_as_albedo = true
+			bs.vertex_color_is_srgb = true
+			bs.metallic = 0.6
+			bs.roughness = 0.27
+			bs.metallic_specular = 0.55
+			var grain := NoiseTexture2D.new()
+			grain.width = 256
+			grain.height = 256
+			grain.seamless = true
+			var fn := FastNoiseLite.new()
+			fn.noise_type = FastNoiseLite.TYPE_VALUE_CUBIC
+			fn.frequency = 0.08
+			fn.fractal_octaves = 2
+			fn.seed = 31
+			grain.noise = fn
+			var ramp := Gradient.new()
+			ramp.set_color(0, Color(0.97, 0.97, 0.97))
+			ramp.set_color(1, Color.WHITE)
+			grain.color_ramp = ramp
+			bs.albedo_texture = grain
+			bs.uv1_triplanar = true
+			bs.uv1_scale = Vector3(7.0, 0.25, 7.0)
+			bs.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			out = bs
 		"bulb": out = RM._glow(Color(1.0, 0.86, 0.6), 2.0)
 		"led_red": out = RM._glow(Color(1.0, 0.18, 0.12), 1.6)
 		"led_green": out = RM._glow(Color(0.25, 1.0, 0.45), 1.4)
@@ -1092,7 +1120,7 @@ static func _doors(k: Dictionary, look: int) -> void:
 		var glazed: bool = lf[4]
 		var col := Color(STRIPE[look]).lightened(0.1) if glazed else Color(WALL[look]).darkened(0.35)
 		K._place(k, Transform3D(Basis(dir, Vector3.UP, dir.cross(Vector3.UP)), hinge), ["paint", "brass", "glass", "steel"], func(kk: Dictionary) -> void:
-			K.door(kk, float(lf[2]), float(lf[3]), col, glazed))
+			K.door(kk, float(lf[2]), float(lf[3]), col, glazed, float(lf[5])))
 		if glazed:
 			var at := hinge + dir * (float(lf[2]) - 0.1) + Vector3(0, -0.01, -0.07)
 			P.lathe(_s(k, "brass"), [[0.0, 0.0, Color(0.86, 0.68, 0.3)], [0.035, 0.0], [0.03, 0.02], [0.016, 0.03], [0.02, 0.06], [0.0, 0.065]], at, 12)

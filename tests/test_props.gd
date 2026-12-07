@@ -454,5 +454,33 @@ func _run() -> void:
 	check(not player.frozen and not main.blind_rect.visible, "...and let go when it does")
 	main.state = main.State.ENDED
 
+	# ---- The bakery's kitchen window over the sink (Ted, Dec 7): a demon fits out of it, crouched if need be ----
+	var Bk = load("res://scripts/bakery.gd")
+	var bk: Node3D = load("res://scripts/hollow_buildings.gd").make("bakery", 0)
+	bk.position = Vector3(300, 0, 300)
+	root.add_child(bk)
+	await frames(3)
+	var demon_cap := CapsuleShape3D.new()
+	demon_cap.radius = Bodies.BODY_RADIUS * Bodies.scale_for("demon")
+	var tall: float = Bodies.height_for("demon")
+	var low: float = maxf(tall * load("res://scripts/player.gd").CROUCH_SHARE, demon_cap.radius * 2.0 + 0.05)
+	var stand: float = Bk.SASH_FOOT   # (on the sink's top if that is higher: a demon climbs up onto it)
+	for e: Array in Bk.KIT:
+		if absf((e[0] as Vector3).z - float(Bk.SASHES[1][1])) < 0.01 and (e[0] as Vector3).x > 0.0:
+			stand = maxf(stand, (e[0] as Vector3).y + (e[1] as Vector3).y)
+	var fits := func(h: float) -> bool:
+		demon_cap.height = h
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = demon_cap
+		var sa: Array = Bk.SASHES[1]
+		for step in 15:   # (from over the sink, through the wall, to outside)
+			var x := lerpf(Bk.W * 0.5 - 0.75, Bk.W * 0.5 + 0.6, step / 14.0)
+			q.transform = Transform3D(Basis(), bk.position + Vector3(x, stand + 0.015 + h * 0.5, float(sa[1])))
+			if not root.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				return false
+		return true
+	check(fits.call(low) and not fits.call(tall), "a crouched demon fits out of the bakery's kitchen window over the sink (%.2f m), a standing one doesn't (%.2f m)" % [low, tall])
+	bk.queue_free()
+
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)
