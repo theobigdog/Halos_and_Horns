@@ -365,6 +365,17 @@ func _run() -> void:
 	await frames(400)
 	check(player.throw_stamina >= player.THROW_STAMINA_MAX - 1.0,
 			"blessing stamina refills (%.0f)" % player.throw_stamina)
+	# Looking round at yourself with Alt forfeits your aim (Ted, Dec 7): no throw, no swing, no skill, no crosshair.
+	player._throw_cooldown = 0.0
+	player.melee_cd = 0.0
+	player.pivot.rotation.y = PI * 0.8
+	check(player.aim_forfeit() and not player.try_throw() and not player.melee() and not player.use_skill(0),
+			"an angel looking back at itself with Alt can't throw, swing or use a skill")
+	await frames(1)
+	check(not main.crosshair.visible, "...and its crosshair is hidden")
+	player.pivot.rotation.y = 0.0
+	await frames(1)
+	check(not player.aim_forfeit() and main.crosshair.visible and player.try_throw(), "...until its view is back straight ahead")
 	player.apply_powerup("quick_throw")   # the Quick Blessings power-up
 	player.throw_stamina = 0.0
 	var boosted := 0

@@ -21,6 +21,7 @@ const MS = preload("res://scripts/music_store.gd")
 const BP = preload("res://scripts/bakery_props.gd")
 const BG = preload("res://scripts/bakery_goods.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+const K = preload("res://scripts/bakery_kitchen.gd")
 
 const W := 13.0
 const D := 12.0
@@ -49,6 +50,25 @@ const DISPLAYS := [[-6.0, -1.75], [2.35, 5.65]]   # the window displays (x), fro
 const SHOW_Y := 0.62                     # their boards' top
 const SHOW_TOP := 2.5                    # and their ceiling (in line with the windows' transom bar)
 const TRANSOM := 0.5                     # how far down from the front windows' heads their transom bar is
+# Café tables in the shop (Quirky, Dec 7: the seating back): [the table's foot, [[a chair's foot, which way it faces]]]
+const CAFE := [
+	[Vector3(5.1, FLOOR, 1.75), [[Vector3(4.45, FLOOR, 1.75), Vector3.RIGHT]]],
+	[Vector3(5.1, FLOOR, 4.05), [[Vector3(4.45, FLOOR, 4.05), Vector3.RIGHT]]],
+	[Vector3(2.95, FLOOR, 1.0), [[Vector3(2.3, FLOOR, 1.0), Vector3.RIGHT], [Vector3(3.6, FLOOR, 1.0), Vector3.LEFT]]],
+]
+# The side windows' sashes (Quirky: "window panes, leaving some of these windows in the open position"): [wall (+1
+# right, -1 left), middle along it (z), how far the lower sash is raised]. They fill the frames' clear opening.
+const SASHES := [[1.0, 3.2, 0.0], [1.0, -3.2, 0.62], [-1.0, 4.0, 0.55]]
+const SASH_FOOT := 1.034
+const SASH_SIZE := 1.532
+# The doors' leaves, propped all the way open: [the hinge's foot, which way the leaf reaches, width, height, glazed]
+const LEAVES := [
+	[Vector3(-0.645, FLOOR + 0.01, 5.6625), Vector3.LEFT, 0.94, 2.68, true],
+	[Vector3(1.245, FLOOR + 0.01, 5.6625), Vector3.RIGHT, 0.94, 2.68, true],
+	[Vector3(-4.695, FLOOR + 0.01, -6.1075), Vector3.LEFT, 1.38, 2.33, false],
+]
+const DRAINS := [Vector3(5.25, FLOOR, -3.15), Vector3(-1.95, FLOOR, -0.75), Vector3(2.55, FLOOR, -3.45)]
+const BINS := [["FLOUR", -3.4], ["SUGAR", -2.86], ["RYE", -2.32]]
 
 
 static func _ops(HB) -> Dictionary:
@@ -73,7 +93,7 @@ static func build(b, look: int, HB) -> void:
 			var o2 := o.duplicate()
 			o2["k"] = "hole"
 			return o2)
-	b.shell(MS.BRICKW, W, D, 0.0, H, holes, wall, trim, null, true, T, true, HB.TRIM)
+	b.shell(MS.BRICK_CLEAN, W, D, 0.0, H, holes, wall, trim, null, true, T, true, HB.TRIM)
 	# (Ted, Dec 6: the window and outer door frames "need texture like the other white structural pieces... and
 	# better-pieced framing": a carpenter's frame in the painted woodwork, both faces)
 	for side: String in ops:
@@ -90,25 +110,25 @@ static func build(b, look: int, HB) -> void:
 		var u1: float = float(o["u"]) + float(o["w"]) * 0.5
 		var zc := hd - T * 0.5
 		var ty: float = float(o["t"]) - TRANSOM
-		b.ab(MS.PAINT, Vector3(u0 + 0.02, ty - 0.03, zc - 0.035), Vector3(u1 - 0.02, ty + 0.03, zc + 0.035), trim, false, Vector3.ZERO)
+		b.ab(MS.PAINT_CLEAN, Vector3(u0 + 0.02, ty - 0.03, zc - 0.035), Vector3(u1 - 0.02, ty + 0.03, zc + 0.035), trim, false, Vector3.ZERO)
 		var n := 4
 		for i in range(1, n):
 			var x := lerpf(u0, u1, float(i) / n)
-			b.ab(MS.PAINT, Vector3(x - 0.022, ty + 0.03, zc - 0.028), Vector3(x + 0.022, float(o["t"]) - 0.02, zc + 0.028), trim, false, Vector3.ZERO)
+			b.ab(MS.PAINT_CLEAN, Vector3(x - 0.022, ty + 0.03, zc - 0.028), Vector3(x + 0.022, float(o["t"]) - 0.02, zc + 0.028), trim, false, Vector3.ZERO)
 		b.cbox(Vector3(o["u"], (float(o["b"]) + float(o["t"])) * 0.5, zc), Vector3(o["w"], float(o["t"]) - float(o["b"]), 0.03))
 	# flat roof, a cornice, a low parapet, and a raised panel over the door to carry the sign
 	b.ab(MS.SCREED, Vector3(-hw + T, H - 0.25, -hd + T), Vector3(hw - T, H - 0.05, hd - T), Color("#a29f98"))
-	b.shell(MS.PAINT, W + 0.3, D + 0.3, H - 0.3, H + 0.05, {}, trim, trim, null, false, T + 0.15, false)
-	b.shell(MS.BRICKW, W, D, H + 0.05, H + 0.5, {}, wall, trim)
-	b.shell(MS.PAINT, W + 0.12, D + 0.12, H + 0.5, H + 0.62, {}, trim, trim, null, false, T + 0.12, false)
-	b.ab(MS.BRICKW, Vector3(DOOR_X - 2.3, H + 0.62, hd - T - 0.02), Vector3(DOOR_X + 2.3, H + 1.95, hd + 0.02), wall)
-	b.ab(MS.PAINT, Vector3(DOOR_X - 2.39, H + 1.95, hd - T - 0.1), Vector3(DOOR_X + 2.39, H + 2.07, hd + 0.1), trim, false)
+	b.shell(MS.PAINT_CLEAN, W + 0.3, D + 0.3, H - 0.3, H + 0.05, {}, trim, trim, null, false, T + 0.15, false)
+	b.shell(MS.BRICK_CLEAN, W, D, H + 0.05, H + 0.5, {}, wall, trim)
+	b.shell(MS.PAINT_CLEAN, W + 0.12, D + 0.12, H + 0.5, H + 0.62, {}, trim, trim, null, false, T + 0.12, false)
+	b.ab(MS.BRICK_CLEAN, Vector3(DOOR_X - 2.3, H + 0.62, hd - T - 0.02), Vector3(DOOR_X + 2.3, H + 1.95, hd + 0.02), wall)
+	b.ab(MS.PAINT_CLEAN, Vector3(DOOR_X - 2.39, H + 1.95, hd - T - 0.1), Vector3(DOOR_X + 2.39, H + 2.07, hd + 0.1), trim, false)
 	for sx: float in [-1.0, 1.0]:
-		b.ab(MS.PAINT, Vector3(DOOR_X + sx * 2.39, H + 0.63, hd - T - 0.06), Vector3(DOOR_X + sx * 2.22, H + 1.93, hd + 0.07), trim, false)
+		b.ab(MS.PAINT_CLEAN, Vector3(DOOR_X + sx * 2.39, H + 0.63, hd - T - 0.06), Vector3(DOOR_X + sx * 2.22, H + 1.93, hd + 0.07), trim, false)
 	# pilasters between the openings, capped
 	for px: float in [-hw + 0.22, -1.6, 2.2, hw - 0.22]:
-		b.ab(MS.PAINT, Vector3(px - 0.18, 0.62, hd + 0.005), Vector3(px + 0.18, H - 0.42, hd + 0.1), trim, false)
-		b.ab(MS.PAINT, Vector3(px - 0.23, H - 0.42, hd), Vector3(px + 0.23, H - 0.32, hd + 0.16), trim.darkened(0.06), false)
+		b.ab(MS.PAINT_CLEAN, Vector3(px - 0.18, 0.62, hd + 0.005), Vector3(px + 0.18, H - 0.42, hd + 0.1), trim, false)
+		b.ab(MS.PAINT_CLEAN, Vector3(px - 0.23, H - 0.42, hd), Vector3(px + 0.23, H - 0.32, hd + 0.16), trim.darkened(0.06), false)
 	# floors: marble out front; quarry tiles in the bakery (dress() draws them: this is the floor to stand on)
 	b.ab(HB.CHECKER, Vector3(-hw + T, 0.0, 0.0), Vector3(hw - T, FLOOR, hd - T), Color("#ece6da"))
 	b.solid(Vector3(-hw + T, 0.0, -hd + T), Vector3(hw - T, FLOOR, 0.0))
@@ -132,10 +152,26 @@ static func build(b, look: int, HB) -> void:
 	b.true_arch = false
 	_arch(b, HB)
 	_frame(b, 0, 0.0, 1.0, 0.2, HB._op(VIEW[0], VIEW[1], VIEW[2], VIEW[3], "win"), trim)
-	b.ab(MS.PAINT, Vector3(VIEW[0] - 0.022, VIEW[2] + 0.03, -0.026), Vector3(VIEW[0] + 0.022, VIEW[3] - 0.03, 0.026), trim, false, Vector3.ZERO)
+	b.ab(MS.PAINT_CLEAN, Vector3(VIEW[0] - 0.022, VIEW[2] + 0.03, -0.026), Vector3(VIEW[0] + 0.022, VIEW[3] - 0.03, 0.026), trim, false, Vector3.ZERO)
 	b.cbox(Vector3(VIEW[0], (VIEW[2] + VIEW[3]) * 0.5, 0.0), Vector3(VIEW[1], VIEW[3] - VIEW[2], 0.03))
 	_shop(b, HB, look)
 	_back(b, HB)
+	# the doors' leaves, propped open, and the windows' sashes (where they are, glass to bump into); the café tables
+	for lf: Array in LEAVES:
+		var hinge: Vector3 = lf[0]
+		var dir: Vector3 = lf[1]
+		b.cbox(hinge + dir * float(lf[2]) * 0.5 + Vector3(0, float(lf[3]) * 0.5, 0), Vector3(float(lf[2]), float(lf[3]), 0.045))
+	for sa: Array in SASHES:
+		var y0: float = SASH_FOOT + float(sa[2])
+		var y1 := SASH_FOOT + SASH_SIZE
+		b.cbox(Vector3(float(sa[0]) * (W * 0.5 - T * 0.5), (y0 + y1) * 0.5, float(sa[1])), Vector3(0.12, y1 - y0, SASH_SIZE))
+	for t: Array in CAFE:
+		b.cbox((t[0] as Vector3) + Vector3(0, 0.37, 0), Vector3(0.64, 0.74, 0.64))
+		for c: Array in t[1]:
+			var at: Vector3 = c[0]
+			var f: Vector3 = c[1]
+			b.cbox(at + Vector3(0, 0.24, 0), Vector3(0.46, 0.48, 0.46))
+			b.cbox(at - f * 0.2 + Vector3(0, 0.7, 0), Vector3(0.06, 0.44, 0.4) if absf(f.x) > 0.5 else Vector3(0.4, 0.44, 0.06))
 	# inside: kept plaster over a painted wainscot with a chair rail, a boarded ceiling, a beam across each room
 	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, MS._wider(ops, 0.06), Color("#f8f0e8"), trim, null, false, 0.012, false)
 	b.shell(HB.TIMBER, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.98, MS._wider(ops, 0.1), wall.lightened(0.42), trim, null, false, 0.036, false)
@@ -156,9 +192,9 @@ static func _frame(b, axis: int, c: float, sg: float, th: float, o: Dictionary, 
 		var p0 := c + sg * off0
 		var p1 := c + sg * off1
 		if axis == 0:
-			b.ab(MS.PAINT, Vector3(u0, y0, p0), Vector3(u1, y1, p1), tone, false, Vector3.ZERO)
+			b.ab(MS.PAINT_CLEAN, Vector3(u0, y0, p0), Vector3(u1, y1, p1), tone, false, Vector3.ZERO)
 		else:
-			b.ab(MS.PAINT, Vector3(p0, y0, u0), Vector3(p1, y1, u1), tone, false, Vector3.ZERO)
+			b.ab(MS.PAINT_CLEAN, Vector3(p0, y0, u0), Vector3(p1, y1, u1), tone, false, Vector3.ZERO)
 	var u0: float = float(o["u"]) - float(o["w"]) * 0.5
 	var u1: float = float(o["u"]) + float(o["w"]) * 0.5
 	var y0: float = o["b"]
@@ -292,11 +328,11 @@ static func _shop(b, HB, look: int) -> void:
 		b.ab(HB.TIMBER, Vector3(x0 + 0.01, SHOW_Y - 0.09, zs), Vector3(x1 - 0.01, SHOW_Y + 0.008, zs + 0.06), Color("#8d6748"), false)
 		# the screen's posts, head rail and the display's ceiling
 		for px: float in [x0, (x0 + x1) * 0.5, x1]:
-			b.ab(MS.PAINT, Vector3(px - 0.035, SHOW_Y + 0.008, zs + 0.005), Vector3(px + 0.035, SHOW_TOP, zs + 0.055), CREAM, false, Vector3.ZERO)
-		b.ab(MS.PAINT, Vector3(x0 - 0.05, SHOW_TOP, zs - 0.005), Vector3(x1 + 0.05, SHOW_TOP + 0.12, zs + 0.065), CREAM, false, Vector3.ZERO)
-		b.ab(MS.PAINT, Vector3(x0 - 0.035, SHOW_TOP + 0.02, zs + 0.065), Vector3(x1 + 0.035, SHOW_TOP + 0.05, hd - T - 0.06), CREAM.darkened(0.04), false, Vector3.ZERO)
+			b.ab(MS.PAINT_CLEAN, Vector3(px - 0.035, SHOW_Y + 0.008, zs + 0.005), Vector3(px + 0.035, SHOW_TOP, zs + 0.055), CREAM, false, Vector3.ZERO)
+		b.ab(MS.PAINT_CLEAN, Vector3(x0 - 0.05, SHOW_TOP, zs - 0.005), Vector3(x1 + 0.05, SHOW_TOP + 0.12, zs + 0.065), CREAM, false, Vector3.ZERO)
+		b.ab(MS.PAINT_CLEAN, Vector3(x0 - 0.035, SHOW_TOP + 0.02, zs + 0.065), Vector3(x1 + 0.035, SHOW_TOP + 0.05, hd - T - 0.06), CREAM.darkened(0.04), false, Vector3.ZERO)
 		for px: float in [x0, x1]:   # the sides, glass in a frame from the screen to the wall
-			b.ab(MS.PAINT, Vector3(px - 0.03, SHOW_TOP - 0.06, zs + 0.06), Vector3(px + 0.03, SHOW_TOP, hd - T - 0.06), CREAM, false, Vector3.ZERO)
+			b.ab(MS.PAINT_CLEAN, Vector3(px - 0.03, SHOW_TOP - 0.06, zs + 0.06), Vector3(px + 0.03, SHOW_TOP, hd - T - 0.06), CREAM, false, Vector3.ZERO)
 		b.cbox(Vector3((x0 + x1) * 0.5, (SHOW_Y + SHOW_TOP) * 0.5 + 0.06, (zs + hd - T) * 0.5), Vector3(x1 - x0 + 0.1, SHOW_TOP + 0.12 - SHOW_Y, hd - T - zs))
 	# the plinth with its cake under a dome (dress())
 	var c := ISLAND
@@ -342,39 +378,47 @@ static func _back(b, HB) -> void:
 	var mouths := []
 	for mx: float in MOUTHS:
 		mouths.append(HB._op(mx, MOUTH[0], MOUTH[1], MOUTH[2], "hole"))
-	b.wall(MS.BRICKW, 0, OVEN[2] - 0.15, 0.75, 4.25, FLOOR + 0.01, OVEN[3], 0.3, mouths, brick, false)
+	b.wall(MS.BRICK_CLEAN, 0, OVEN[2] - 0.15, 0.75, 4.25, FLOOR + 0.01, OVEN[3], 0.3, mouths, brick, false)
 	for px: Array in [[OVEN[0], 0.75], [4.25, OVEN[1]]]:
-		b.ab(MS.BRICKW, Vector3(px[0], FLOOR, -hd + T), Vector3(px[1], OVEN[3] - 0.03, OVEN[2] + 0.03), brick.darkened(0.06), false)
+		b.ab(MS.BRICK_CLEAN, Vector3(px[0], FLOOR, -hd + T), Vector3(px[1], OVEN[3] - 0.03, OVEN[2] + 0.03), brick.darkened(0.06), false)
 	b.cbox(Vector3((OVEN[0] + OVEN[1]) * 0.5, (FLOOR + OVEN[3] + 0.1) * 0.5, (-hd + T + OVEN[2] + 0.1) * 0.5), Vector3(OVEN[1] - OVEN[0] + 0.1, OVEN[3] + 0.1 - FLOOR, OVEN[2] + 0.1 + hd - T))
-	b.ab(MS.BRICKW, Vector3(2.15, OVEN[3] + 0.1, -hd + T), Vector3(2.85, H - 0.29, -hd + T + 0.62), brick.darkened(0.1))
+	b.ab(MS.BRICK_CLEAN, Vector3(2.15, OVEN[3] + 0.1, -hd + T), Vector3(2.85, H - 0.29, -hd + T + 0.62), brick.darkened(0.1))
 	# the work island: painted cupboards, a thick maple top
 	b.ab(HB.TIMBER, Vector3(-2.4, FLOOR, -3.0), Vector3(1.2, 0.86, -1.8), Color("#ece5d8"))
 	_panels(b, HB, 0, -1.8, 1.0, -2.3, 1.1, 0.26, 0.78, 4, Color("#f4efe6"))
 	_panels(b, HB, 0, -3.0, -1.0, -2.3, 1.1, 0.26, 0.78, 4, Color("#f4efe6"))
 	b.ab(HB.TIMBER, Vector3(-2.46, 0.86, -3.06), Vector3(1.26, 0.95, -1.74), Color("#d2aa78"), false)
 	b.cbox(Vector3(-0.6, 0.9, -2.4), Vector3(3.72, 0.1, 1.32))
-	# the speed rack along the left wall (its sheet pans are dress()'s)
-	var x0 := -hw + T + 0.02
-	var x1 := -hw + T + 0.56
-	for z: float in [-4.6, -3.1, -1.6]:
-		for x: float in [x0, x1 - 0.04]:
-			b.ab(HB.IRON, Vector3(x, FLOOR, z - 0.02), Vector3(x + 0.04, 2.0, z + 0.02), Color(0.7, 0.71, 0.73), false)
-	for i in 5:
-		var y := 0.42 + i * 0.36
-		b.ab(HB.IRON, Vector3(x0 + 0.01, y - 0.02, -4.6), Vector3(x1 - 0.01, y, -1.6), Color(0.72, 0.73, 0.75), false)
-	b.cbox(Vector3((x0 + x1) * 0.5, 1.07, -3.1), Vector3(x1 - x0, 1.86, 3.04))
-	# three flour bins on the right, a shelf of jars over them
-	for i in 3:
-		var z := -2.8 + i * 0.55
-		b.ab(HB.BOARDS, Vector3(hw - T - 0.62, FLOOR, z), Vector3(hw - T - 0.02, 0.82, z + 0.5), Color("#d2bb94"))
-		b.ab(HB.TIMBER, Vector3(hw - T - 0.65, 0.82, z + 0.015), Vector3(hw - T - 0.015, 0.87, z + 0.485), Color("#9b7650"), false)
-	for y: float in [1.55, 2.05]:
-		b.cbox(Vector3(hw - T - 0.19, y - 0.02, -1.65), Vector3(0.36, 0.04, 1.0))
-	# the new kit against the back wall and in the corner (dress() draws them)
-	b.cbox(Vector3(-2.65, (FLOOR + 2.05) * 0.5, -hd + T + 0.38), Vector3(0.9, 2.05 - FLOOR, 0.76))         # proofing cabinet
-	b.cbox(Vector3(-1.1, 0.53, -hd + T + 0.35), Vector3(1.7, 0.92 - FLOOR, 0.7))                          # steel bench
-	b.cbox(Vector3(-5.6, (FLOOR + 1.85) * 0.5, -hd + T + 0.24), Vector3(1.15, 1.85 - FLOOR, 0.46))         # wire shelving
-	b.cbox(Vector3(5.42, 0.75, -hd + T + 0.48), Vector3(0.95, 1.2, 0.95))                                 # spiral mixer
+	# the kitchen's equipment (Quirky, Dec 7: bakery_kitchen.gd draws it, in dress()): boxes to bump into
+	for e: Array in KIT:
+		var c: Vector3 = e[0]
+		var sz: Vector3 = e[1]
+		b.cbox(c + Vector3(0, sz.y * 0.5, 0), sz)
+	# two empty shelves on the right wall by the partition (for the map's own props)
+	for y: float in SHELVES:
+		b.cbox(Vector3(hw - T - 0.19, y - 0.02, -1.0), Vector3(0.36, 0.04, 1.0))
+
+
+# The kitchen's pieces as boxes: [foot of the box's middle, size] (their looks are dress()'s, bakery_kitchen.gd).
+const KIT := [
+	[Vector3(-5.55, FLOOR, -5.32), Vector3(1.3, 2.05, 0.8)],     # the two-door refrigerator, back left
+	[Vector3(-5.82, FLOOR, -0.51), Vector3(0.75, 2.05, 0.8)],    # the one-door refrigerator against the partition
+	[Vector3(-2.65, FLOOR, -5.34), Vector3(0.88, 2.0, 0.76)],    # the proofing cabinet
+	[Vector3(-1.25, FLOOR, -5.32), Vector3(0.9, 0.9, 0.8)],      # the range...
+	[Vector3(-1.25, FLOOR + 0.9, -5.66), Vector3(0.9, 0.58, 0.12)],   # ...its backguard and shelf
+	[Vector3(-1.25, FLOOR + 1.95, -5.22), Vector3(1.2, 0.48, 1.0)],   # the hood over it
+	[Vector3(-0.17, FLOOR, -5.38), Vector3(0.84, 0.95, 0.68)],   # the steel prep table
+	[Vector3(-5.72, FLOOR, -4.25), Vector3(0.88, 1.24, 0.84)],   # the spiral mixer, by the bins
+	[Vector3(-5.86, FLOOR, -3.4), Vector3(0.72, 0.77, 0.44)],    # the three ingredient bins
+	[Vector3(-5.86, FLOOR, -2.86), Vector3(0.72, 0.77, 0.44)],
+	[Vector3(-5.86, FLOOR, -2.32), Vector3(0.72, 0.77, 0.44)],
+	[Vector3(5.0, FLOOR, -5.39), Vector3(0.53, 1.78, 0.66)],     # two rolling racks by the oven
+	[Vector3(5.72, FLOOR, -5.39), Vector3(0.53, 1.78, 0.66)],
+	[Vector3(5.894, FLOOR, -3.2), Vector3(0.66, 0.92, 2.5)],     # the three-bowl sink under the window
+	[Vector3(-1.95, FLOOR + 0.62, -0.29), Vector3(0.44, 0.24, 0.38)],   # the hand sink on the partition
+	[Vector3(-0.6, 1.73, -2.4), Vector3(2.6, 0.55, 0.46)],       # the pot rack and its pans, over the island
+]
+const SHELVES := [1.55, 2.05]
 
 
 # A Cakie lives under the bakery's floor, below the map, where only a demon looking down through the floor finds it
@@ -456,6 +500,10 @@ static func _mat(m: String) -> Material:
 		"iron": out = RM._paint(Color.WHITE, 0.5, 0.45)
 		"chrome": out = RM._paint(Color.WHITE, 0.18, 0.6)
 		"bulb": out = RM._glow(Color(1.0, 0.86, 0.6), 2.0)
+		"led_red": out = RM._glow(Color(1.0, 0.18, 0.12), 1.6)
+		"led_green": out = RM._glow(Color(0.25, 1.0, 0.45), 1.4)
+		"led_blue": out = RM._glow(Color(0.35, 0.8, 1.0), 1.4)
+		"led_amber": out = RM._glow(Color(1.0, 0.62, 0.15), 1.8)
 		"art":
 			var sm := ShaderMaterial.new()
 			sm.shader = Shader.new()
@@ -516,10 +564,13 @@ static func dress(root: Node3D, look: int) -> void:
 		_plinth(k)
 		_register(k)
 		_back_wall(k, look)
-		_rack(k)
 		_oven(k)
 		_peels(k)
 		_kit(k)
+		_doors(k, look)
+		_sashes(k)
+		_coves(k)
+		_cafe(k)
 		_pictures(k)
 		_lamps(k)
 		var mesh := ArrayMesh.new()
@@ -555,6 +606,7 @@ static func dress(root: Node3D, look: int) -> void:
 	glow.light_volumetric_fog_energy = 0.0
 	glow.position = Vector3((OVEN[0] + OVEN[1]) * 0.5, 1.0, OVEN[2] + 0.6)
 	root.add_child(glow)
+	_labels(root)
 
 
 static func _f(c: Color, a: float) -> Color:
@@ -861,51 +913,25 @@ static func _register(k: Dictionary) -> void:
 	BG.register(_s(k, "food"), _t(k, "atlas"), _s(k, "paint"), c, Basis(Vector3.UP, 0.12))
 
 
-# Over the back counter: the chalk menu in a wooden frame, a shelf of striped cake boxes and jars of sprinkles,
-# a cake stand with a glass cloche, ribbon spools. Nothing loose to eat (Ted, Dec 6).
-static func _back_wall(k: Dictionary, look: int) -> void:
+# Over the back counter: the chalk menu in a wooden frame. Its shelf stays bare (Quirky, Dec 7: nothing built onto a
+# shelf a player can reach; the map's props go there).
+static func _back_wall(k: Dictionary, _look: int) -> void:
 	var atlas := _t(k, "atlas")
 	var wood := _s(k, "wood")
 	var c := Vector3(-4.75, 2.05, 0.115)
 	BG._box(wood, Transform3D.IDENTITY, c + Vector3(0, 0, 0.012), Vector3(1.86, 1.22, 0.04), Color(0.5, 0.32, 0.2), Color(0.55, 0.36, 0.22), true)
 	_pic(atlas, c + Vector3(0, 0, 0.035), Vector3(0.83, 0, 0), Vector3(0, 0.55, 0), Vector3.BACK, Rect2(0, 0, 512, 512))
 	BG._box(wood, Transform3D.IDENTITY, c + Vector3(0, -0.66, 0.05), Vector3(1.7, 0.03, 0.1), Color(0.5, 0.32, 0.2), Color(0.55, 0.36, 0.22), true)   # (its chalk ledge)
-	var paint := _s(k, "paint")
-	for i in 3:
-		var chalk: Color = [Color(0.98, 0.98, 0.96), Color(0.98, 0.75, 0.82), Color(0.98, 0.92, 0.6)][i]
-		BG._box(paint, Transform3D.IDENTITY, c + Vector3(-0.5 + i * 0.12, -0.638, 0.06), Vector3(0.07, 0.014, 0.014), chalk, chalk)
-	# the shelf: cake boxes in stacks (their lids printed: the atlas), jars, a cloche
-	var y := 1.76
-	for s: Array in [[-3.15, 2], [-2.75, 1]]:
-		for j in int(s[1]):
-			BG.cake_box(paint, atlas, Vector3(float(s[0]), y + j * 0.13, 0.27), 0.32 - j * 0.02, 0.13, Color(STRIPE[look]))
-	var glass := _s(k, "glass")
-	var food := _s(k, "food")
-	for j in 2:
-		var at := Vector3(-2.2 + j * 0.22, y, 0.26)
-		CP._lathe(glass, [[0.0, 0.0], [0.065, 0.0], [0.065, 0.2], [0.05, 0.22], [0.0, 0.22]], 12, CP._flat(Color.WHITE), at)
-		BG.sprinkle_fill(food, at, 0.058, 0.17, j)
-		P.lathe(_s(k, "china"), [[0.0, 0.22, Color(0.95, 0.82, 0.86)], [0.056, 0.22], [0.056, 0.245], [0.0, 0.25]], at, 12)
-	var china := _s(k, "china")
-	for j in 1:   # a ribbon spool
-		var at := Vector3(-1.45 + j * 0.13, y, 0.25)
-		P.lathe(china, [[0.0, 0.0, Color(0.95, 0.95, 0.93)], [0.05, 0.0], [0.05, 0.01], [0.035, 0.01, [Color(STRIPE[look]), Color(0.98, 0.85, 0.4)][j]], [0.035, 0.07], [0.05, 0.07, Color(0.95, 0.95, 0.93)], [0.05, 0.08], [0.0, 0.08]], at, 14)
 
 
-# The speed rack's sheet pans (empty, clean: Ted wanted no loose food) on their runners.
-static func _rack(k: Dictionary) -> void:
-	var steel := _s(k, "steel")
-	var x := -W * 0.5 + T + 0.29
-	for i in 5:
-		var y := 0.42 + i * 0.36
-		for z: float in [-3.85, -2.35]:
-			BG.sheet_pan(steel, Vector3(x, y + 0.002, z), Vector2(0.46, 1.3), 0.0)
-
-
-# The oven (Ted, Dec 6, his picture: the gold circles over the mouths and the dull windows): each mouth closed by a
-# cast-iron door with a big window, the chamber behind it glowing, loaves and croissants baking on the hearth
-# (sealed: the glass and the oven are one box to bump into). Over each door a proper dial; a soapstone hearth slab
-# for its top and a stone plinth along its foot (STONE: the AI soapstone).
+# The oven (Ted, Dec 6, his picture: the gold circles over the mouths and the dull windows; Quirky, Dec 7: the doors
+# "don't connect in the right places and pieces float about", the readouts' white squares, the goods too small, the
+# mouths' sides flickering). Round each mouth a cast-iron face plate, four bars meeting square; on it a steel deck
+# door hinged along its foot, a big window in it between its rails, a brass bar handle on posts along its top rail.
+# Over each door a round thermometer in a brass bezel and a steam valve. The chamber starts behind the front wall
+# (its sides were in the mouths' own planes, which flickered brick through firebrick). Loaves and croissants baking,
+# full size (sealed: the glass and the oven are one box to bump into). A soapstone hearth slab for its top, a stone
+# plinth along its foot.
 static func _oven(k: Dictionary) -> void:
 	var iron := _s(k, "iron")
 	var brass := _s(k, "brass")
@@ -915,16 +941,19 @@ static func _oven(k: Dictionary) -> void:
 	var warm := _s(k, "food_warm")
 	var steel := _s(k, "steel")
 	var z: float = OVEN[2]
+	var zw := z - 0.3   # (the front wall's back face)
 	var deep := 0.78
+	var black := Color(0.13, 0.13, 0.14)
+	var gold := Color(0.86, 0.68, 0.3)
 	for i in MOUTHS.size():
 		var cx: float = MOUTHS[i]
 		var hw: float = MOUTH[0] * 0.5
 		var yb: float = MOUTH[1]
 		var yt: float = MOUTH[2]
-		var zb := z - 0.3 - deep
+		var zb := zw - deep
 		# the chamber: firebrick all round, glowing from the hearth (its faces look in)
 		var c0 := Vector3(cx - hw, yb, zb)
-		var c1 := Vector3(cx + hw, yt, z - 0.02)
+		var c1 := Vector3(cx + hw, yt, zw)
 		P.grp(cham)
 		CP._quad(cham, Vector3(c0.x, c0.y, c0.z), Vector3(c1.x, c0.y, c0.z), Vector3(c1.x, c1.y, c0.z), Vector3(c0.x, c1.y, c0.z), Color(1, 1, 1, 0.6), Vector3.BACK)
 		P.grp(cham)
@@ -936,39 +965,55 @@ static func _oven(k: Dictionary) -> void:
 			P.grp(cham)
 			CP._quad(cham, Vector3(x, c0.y, c0.z), Vector3(x, c1.y, c0.z), Vector3(x, c1.y, c1.z), Vector3(x, c0.y, c1.z), Color(1, 1, 1, 0.5), Vector3(-sx, 0, 0))
 		P.grp0(cham)
-		# what is baking: three scored loaves on the hearth, a tray of croissants behind them
+		# what is baking: two big scored loaves at the front, a tray of croissants behind them
 		for j in 2:
-			BG.loaf(warm, Transform3D(Basis(Vector3.UP, 0.15 * (j - 1) + i * 0.4).scaled(Vector3.ONE * 0.62), Vector3(cx - 0.2 + j * 0.4, yb + 0.002, z - 0.6)), j + i * 3, 0.5)
-		BG.sheet_pan(steel, Vector3(cx, yb + 0.002, zb + 0.22), Vector2(0.8, 0.32), 0.0)
+			BG.loaf(warm, Transform3D(Basis(Vector3.UP, 0.15 * (j * 2 - 1) + i * 0.4), Vector3(cx - 0.26 + j * 0.52, yb + 0.002, zw - 0.2)), j + i * 3, 0.5)
+		BG.sheet_pan(steel, Vector3(cx, yb + 0.002, zb + 0.22), Vector2(0.92, 0.36), 0.0)
 		for j in 3:
-			BG.croissant(warm, Transform3D(Basis(Vector3.UP, 0.3 * j - 0.3).scaled(Vector3.ONE * 1.0), Vector3(cx - 0.24 + j * 0.24, yb + 0.006, zb + 0.22)))
-		# the door: a cast frame round a big window, a brass bar handle, strap hinges, rivets
-		var dz := z + 0.012
-		var dw := MOUTH[0] + 0.16
-		var dh := yt - yb + 0.14
-		var dc := Vector3(cx, (yb + yt) * 0.5, dz + 0.025)
-		var ww := dw - 0.3
-		var wh := dh - 0.3
-		for e: Array in [[Vector3(0, (dh - (dh - wh) * 0.5) * 0.5 + wh * 0.25, 0), Vector3(dw, (dh - wh) * 0.5, 0.05)], [Vector3(0, -(dh - (dh - wh) * 0.5) * 0.5 - wh * 0.25, 0), Vector3(dw, (dh - wh) * 0.5, 0.05)],
-				[Vector3(-(ww + (dw - ww) * 0.5) * 0.5, 0, 0), Vector3((dw - ww) * 0.5, wh + 0.002, 0.05)], [Vector3((ww + (dw - ww) * 0.5) * 0.5, 0, 0), Vector3((dw - ww) * 0.5, wh + 0.002, 0.05)]]:
-			BG._box(iron, Transform3D.IDENTITY, dc + (e[0] as Vector3), e[1], Color(0.13, 0.13, 0.14), Color(0.16, 0.16, 0.17), true)
-		P.tube(iron, [dc + Vector3(-ww * 0.5, -wh * 0.5, 0.027), dc + Vector3(ww * 0.5, -wh * 0.5, 0.027), dc + Vector3(ww * 0.5, wh * 0.5, 0.027), dc + Vector3(-ww * 0.5, wh * 0.5, 0.027), dc + Vector3(-ww * 0.5, -wh * 0.5, 0.027)], 0.012, Color(0.2, 0.2, 0.21), 5)
-		CP._quad(glass, dc + Vector3(-ww * 0.5, -wh * 0.5, 0), dc + Vector3(ww * 0.5, -wh * 0.5, 0), dc + Vector3(ww * 0.5, wh * 0.5, 0), dc + Vector3(-ww * 0.5, wh * 0.5, 0), Color.WHITE, Vector3.BACK)
-		P.tube(brass, [dc + Vector3(-0.36, -dh * 0.5 + 0.06, 0.025), dc + Vector3(-0.36, -dh * 0.5 + 0.06, 0.08), dc + Vector3(0.36, -dh * 0.5 + 0.06, 0.08), dc + Vector3(0.36, -dh * 0.5 + 0.06, 0.025)], 0.016, Color(0.86, 0.68, 0.3), 8)
-		for sy: float in [-1.0, 1.0]:
-			BG._box(iron, Transform3D.IDENTITY, dc + Vector3(-dw * 0.5 + 0.12, sy * dh * 0.3, 0.031), Vector3(0.36, 0.05, 0.012), Color(0.1, 0.1, 0.11), Color(0.12, 0.12, 0.13), true)
-			P.lathe(iron, [[0.024, -0.05, Color(0.1, 0.1, 0.11)], [0.024, 0.05], [0.0, 0.05]], dc + Vector3(-dw * 0.5 - 0.01, sy * dh * 0.3, 0.02), 8)
-		for rx in 5:
+			BG.croissant(warm, Transform3D(Basis(Vector3.UP, 0.3 * j - 0.3).scaled(Vector3.ONE * 1.7), Vector3(cx - 0.29 + j * 0.29, yb + 0.006, zb + 0.22)))
+		# the face plate: four cast bars meeting square round the mouth, a rivet at each corner
+		var m := 0.1
+		var pz := z + 0.012
+		for e: Array in [[Vector3(cx, yt + m * 0.5, pz), Vector3(MOUTH[0] + 2.0 * m, m, 0.024)], [Vector3(cx, yb - m * 0.5, pz), Vector3(MOUTH[0] + 2.0 * m, m, 0.024)],
+				[Vector3(cx - hw - m * 0.5, (yb + yt) * 0.5, pz), Vector3(m, yt - yb, 0.024)], [Vector3(cx + hw + m * 0.5, (yb + yt) * 0.5, pz), Vector3(m, yt - yb, 0.024)]]:
+			P.hbox(iron, e[0], e[1], black)
+		for sx: float in [-1.0, 1.0]:
 			for sy: float in [-1.0, 1.0]:
-				BG._egg(iron, Transform3D.IDENTITY, dc + Vector3(lerpf(-dw * 0.5 + 0.05, dw * 0.5 - 0.05, rx / 4.0), sy * (dh * 0.5 - 0.04), 0.026), Vector3(0.009, 0.009, 0.005), Color(0.2, 0.2, 0.21), 2, 6)
-		# its dial: a brass bezel round a printed face, a glass over it
-		var dial := Vector3(cx, yt + 0.33, z + 0.01)
+				BG._egg(iron, Transform3D.IDENTITY, Vector3(cx + sx * (hw + m * 0.5), (yb + yt) * 0.5 + sy * ((yt - yb) * 0.5 + m * 0.5), pz + 0.012), Vector3(0.012, 0.012, 0.006), Color(0.2, 0.2, 0.21), 2, 8)
+		# the door, lying on the plate: rails and stiles round its window, the glass in it, a bead round the glass
+		var dw: float = MOUTH[0] + 0.08
+		var dh := yt - yb + 0.08
+		var dz := pz + 0.012 + 0.02
+		var dy0 := yb - 0.04
+		var top_r := 0.16
+		var bot_r := 0.1
+		var side_r := 0.1
+		var wy0 := dy0 + bot_r
+		var wy1 := dy0 + dh - top_r
+		var wx := dw * 0.5 - side_r
+		for e: Array in [[Vector3(cx, dy0 + dh - top_r * 0.5, dz), Vector3(dw, top_r, 0.04)], [Vector3(cx, dy0 + bot_r * 0.5, dz), Vector3(dw, bot_r, 0.04)],
+				[Vector3(cx - wx - side_r * 0.5, (wy0 + wy1) * 0.5, dz), Vector3(side_r, wy1 - wy0, 0.04)], [Vector3(cx + wx + side_r * 0.5, (wy0 + wy1) * 0.5, dz), Vector3(side_r, wy1 - wy0, 0.04)]]:
+			P.hbox(steel, e[0], e[1], Color(0.3, 0.31, 0.33))
+		P.grp(glass)
+		CP._quad(glass, Vector3(cx - wx, wy0, dz), Vector3(cx + wx, wy0, dz), Vector3(cx + wx, wy1, dz), Vector3(cx - wx, wy1, dz), Color.WHITE, Vector3.BACK)
+		P.grp0(glass)
+		P.tube(steel, [Vector3(cx - wx, wy0, dz + 0.02), Vector3(cx + wx, wy0, dz + 0.02), Vector3(cx + wx, wy1, dz + 0.02), Vector3(cx - wx, wy1, dz + 0.02), Vector3(cx - wx, wy0, dz + 0.02)], 0.008, Color(0.22, 0.23, 0.25), 5)
+		P.bar_handle(brass, Vector3(cx - 0.4, dy0 + dh - top_r * 0.5, dz + 0.02), Vector3(cx + 0.4, dy0 + dh - top_r * 0.5, dz + 0.02), Vector3.BACK, 0.06, 0.015, gold)
+		# its hinges along the foot: two barrels on the plate's bottom bar
+		for sx: float in [-0.38, 0.38]:
+			P.into(iron, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(cx + sx, dy0 + 0.01, dz)), func(t: SurfaceTool) -> void:
+				P.lathe(t, [[0.0, -0.07, black], [0.02, -0.07], [0.02, 0.07], [0.0, 0.07]], Vector3.ZERO, 10))
+		# the thermometer: a brass bezel round a round dial (only the round face of the atlas's dial), a steam valve
+		var dial := Vector3(cx, yt + m + 0.14, z + 0.01)
 		P.into(brass, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), dial), func(t: SurfaceTool) -> void:
-			P.lathe(t, [[0.1, -0.03, Color(0.86, 0.68, 0.3)], [0.105, -0.01], [0.1, 0.012], [0.085, 0.016], [0.085, 0.006]], Vector3.ZERO, 16))
-		_pic(atlas, dial + Vector3(0, 0, 0.012), Vector3(0.088, 0, 0), Vector3(0, 0.088, 0), Vector3.BACK, Rect2(516, 484, 248, 248))
+			P.lathe(t, [[0.1, -0.03, gold], [0.105, -0.01], [0.1, 0.012], [0.085, 0.016], [0.085, 0.006]], Vector3.ZERO, 24))
+		_disc(atlas, dial + Vector3(0, 0, 0.012), 0.085, Rect2(516, 484, 248, 248), 24)
+		P.knob(brass, Vector3(cx + 0.3, yt + m + 0.14, z + 0.01), Vector3.BACK, 0.03, gold)
+		P.tube(brass, [Vector3(cx + 0.3, yt + m + 0.14, z + 0.06), Vector3(cx + 0.3, yt + m + 0.05, z + 0.08)], 0.008, gold, 6)
 	# the maker's plate between the dials
-	_pic(atlas, Vector3(2.5, MOUTH[2] + 0.33, z + 0.02), Vector3(0.24, 0, 0), Vector3(0, 0.115, 0), Vector3.BACK, Rect2(768, 612, 256, 122))
-	BG._box(iron, Transform3D.IDENTITY, Vector3(2.5, MOUTH[2] + 0.33, z + 0.008), Vector3(0.52, 0.27, 0.02), Color(0.14, 0.14, 0.15), Color(0.16, 0.16, 0.17), true)
+	var py: float = MOUTH[2] + 0.1 + 0.14
+	_pic(atlas, Vector3(2.5, py, z + 0.02), Vector3(0.24, 0, 0), Vector3(0, 0.115, 0), Vector3.BACK, Rect2(768, 612, 256, 122))
+	BG._box(iron, Transform3D.IDENTITY, Vector3(2.5, py, z + 0.008), Vector3(0.52, 0.27, 0.02), Color(0.14, 0.14, 0.15), Color(0.16, 0.16, 0.17), true)
 	# the hearth slab on top and the plinth along the foot (soapstone)
 	var slab := _s(k, "slab")
 	var sc := Color(0.62, 0.62, 0.63)
@@ -978,6 +1023,17 @@ static func _oven(k: Dictionary) -> void:
 	P.hbox(slab, Vector3((OVEN[0] + OVEN[1]) * 0.5, 0.515, OVEN[2] + 0.08), Vector3(OVEN[1] - OVEN[0] + 0.1, 0.03, 0.16), sc.lightened(0.05))
 	for sx: float in [OVEN[0], OVEN[1]]:   # (and down the sides at the foot)
 		P.hbox(slab, Vector3(sx, (FLOOR + 0.5) * 0.5, (-D * 0.5 + T + OVEN[2]) * 0.5), Vector3(0.1, 0.5 - FLOOR, OVEN[2] + D * 0.5 - T), sc)
+
+
+# A round picture: the circle inscribed in an atlas rect on a disc of radius r round c, facing +z.
+static func _disc(st: SurfaceTool, c: Vector3, r: float, px: Rect2, segs: int) -> void:
+	var uc := (px.position + px.size * 0.5) / 1024.0
+	var ur := px.size * 0.5 / 1024.0
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		_tt(st, c, c + Vector3(cos(a0), sin(a0), 0) * r, c + Vector3(cos(a1), sin(a1), 0) * r, uc, uc + Vector2(cos(a0) * ur.x, -sin(a0) * ur.y),
+				uc + Vector2(cos(a1) * ur.x, -sin(a1) * ur.y), Color.WHITE, Vector3.BACK)
 
 
 # The peels (Ted, Dec 6: the "broom-ish thing" by the ovens "needs a strong look"): a rack on the oven's side with
@@ -993,57 +1049,107 @@ static func _peels(k: Dictionary) -> void:
 	BG.peel(wood, steel, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x - 0.06, 2.0, -4.82)), true)
 
 
-# The rest of the bakery's kit: tools on the island, the proofing cabinet, the steel bench, the wire shelving, the
-# spiral mixer, a shelf of jars over the flour bins.
+# The kitchen's equipment (Quirky, Dec 7; bakery_kitchen.gd), where KIT's boxes are: two refrigerators, the
+# proofing cabinet, the range under its hood, a bare steel prep table, the spiral mixer moved away from the oven to
+# the ingredient bins, two rolling racks of sheet pans by the oven, the three-bowl sink under the window, the hand
+# sink, the pot rack over the island, floor drains, two bare shelves.
 static func _kit(k: Dictionary) -> void:
-	var hd := D * 0.5
 	var hw := W * 0.5
 	var steel := _s(k, "steel")
+	var back := -D * 0.5 + T + 0.03
+	K._place(k, K.xf_at(Vector3(-5.55, FLOOR, back + 0.4), Vector3.BACK), ["steel", "iron", "chrome", "led_blue"], func(kk: Dictionary) -> void: K.fridge(kk, 1.3, 2))
+	K._place(k, K.xf_at(Vector3(-5.82, FLOOR, -0.51), Vector3.FORWARD), ["steel", "iron", "chrome", "led_blue"], func(kk: Dictionary) -> void: K.fridge(kk, 0.75, 1))
+	K._place(k, K.xf_at(Vector3(-2.65, FLOOR, back + 0.38), Vector3.BACK), ["steel", "iron", "chrome", "glass", "food", "led_red", "led_green", "led_amber"], func(kk: Dictionary) -> void: K.proofer(kk))
+	K._place(k, K.xf_at(Vector3(-1.25, FLOOR, back + 0.4), Vector3.BACK), ["steel", "iron", "chrome"], func(kk: Dictionary) -> void: K.range_(kk))
+	var hood_y := FLOOR + 1.95
+	K._place(k, K.xf_at(Vector3(-1.25, hood_y, back + 0.5), Vector3.BACK), ["steel", "iron", "bulb"], func(kk: Dictionary) -> void: K.hood(kk, H - 0.29 - hood_y - 0.48))
+	BG.bench(steel, Vector3(-0.17, FLOOR, -5.38), Vector3(0.84, 0.9, 0.68))
+	K._place(k, K.xf_at(Vector3(-5.72, FLOOR, -4.25), Vector3.RIGHT), ["steel", "paint"], func(kk: Dictionary) -> void: BG.spiral_mixer(K._s(kk, "steel"), K._s(kk, "paint"), Vector3.ZERO))
+	for bn: Array in BINS:
+		K._place(k, K.xf_at(Vector3(-5.86, FLOOR, float(bn[1])), Vector3.RIGHT), ["paint", "glass"], func(kk: Dictionary) -> void: K.bin(kk))
+	for e: Array in [[5.0, [2, 6, 10, 15]], [5.72, [1, 4, 9, 13, 17]]]:
+		K._place(k, K.xf_at(Vector3(float(e[0]), FLOOR, -5.39), Vector3.BACK), ["steel"], func(kk: Dictionary) -> void: K.rolling_rack(kk, e[1]))
+	K._place(k, K.xf_at(Vector3(5.894, FLOOR, -3.2), Vector3.LEFT), ["steel"], func(kk: Dictionary) -> void: K.sink(kk, 2.5))
+	K._place(k, K.xf_at(Vector3(-1.95, FLOOR, -0.102), Vector3.FORWARD), ["steel", "paint"], func(kk: Dictionary) -> void: K.hand_sink(kk))
+	K._place(k, Transform3D(Basis(), Vector3(-0.6, 2.25, -2.4)), ["steel"], func(kk: Dictionary) -> void: K.pot_rack(kk, 2.6, H - 0.29 - 2.25))
+	for at: Vector3 in DRAINS:
+		K._place(k, Transform3D(Basis(), at), ["steel", "iron"], func(kk: Dictionary) -> void: K.drain(kk))
+	# two bare shelves on the right wall by the partition, on brackets
 	var wood := _s(k, "wood")
-	var china := _s(k, "china")
-	var glass := _s(k, "glass")
+	for y: float in SHELVES:
+		BG._box(wood, Transform3D.IDENTITY, Vector3(hw - T - 0.19, y - 0.02, -1.0), Vector3(0.36, 0.035, 1.0), Color(0.6, 0.4, 0.24), Color(0.64, 0.44, 0.26), true)
+		for z: float in [-1.35, -0.65]:
+			BG._box(_s(k, "chrome"), Transform3D.IDENTITY, Vector3(hw - T - 0.06, y - 0.1, z), Vector3(0.08, 0.14, 0.03), Color(0.75, 0.76, 0.78), Color(0.75, 0.76, 0.78), true)
+
+
+# The doors' leaves, propped all the way open (Quirky, Dec 7: "so it at least looks like the place COULD be
+# closed"): the shop's pair glazed, in the awning's colour, each held by a brass floor stop; the back door a
+# panelled one, open against the outside wall.
+static func _doors(k: Dictionary, look: int) -> void:
+	for lf: Array in LEAVES:
+		var hinge: Vector3 = lf[0]
+		var dir: Vector3 = lf[1]
+		var glazed: bool = lf[4]
+		var col := Color(STRIPE[look]).lightened(0.1) if glazed else Color(WALL[look]).darkened(0.35)
+		K._place(k, Transform3D(Basis(dir, Vector3.UP, dir.cross(Vector3.UP)), hinge), ["paint", "brass", "glass", "steel"], func(kk: Dictionary) -> void:
+			K.door(kk, float(lf[2]), float(lf[3]), col, glazed))
+		if glazed:
+			var at := hinge + dir * (float(lf[2]) - 0.1) + Vector3(0, -0.01, -0.07)
+			P.lathe(_s(k, "brass"), [[0.0, 0.0, Color(0.86, 0.68, 0.3)], [0.035, 0.0], [0.03, 0.02], [0.016, 0.03], [0.02, 0.06], [0.0, 0.065]], at, 12)
+
+
+# The side windows' sashes (SASHES): painted, two over two, the lower one up where the window is open.
+static func _sashes(k: Dictionary) -> void:
+	for sa: Array in SASHES:
+		var sg: float = sa[0]
+		K._place(k, K.xf_at(Vector3(sg * (W * 0.5 - T * 0.5), SASH_FOOT, float(sa[1])), Vector3(sg, 0, 0)), ["paint", "glass", "brass"], func(kk: Dictionary) -> void:
+			K.sash(kk, SASH_SIZE, SASH_SIZE, float(sa[2]), CREAM))
+
+
+# A coved skirting round both rooms (Quirky, Dec 7): glazed quarry tile in the kitchen, painted in the shop; it
+# stops short of the doors' casings, the arch's plinths and the oven.
+static func _coves(k: Dictionary) -> void:
+	var x := W * 0.5 - T - 0.021   # (the wainscot's face)
+	var z := D * 0.5 - T - 0.021
+	var p := 0.105                  # (the partition's faces)
+	var y := FLOOR
+	var tile := _s(k, "gloss")
 	var paint := _s(k, "paint")
-	var chrome := _s(k, "chrome")
-	# on the island: a rolling pin, a bench scraper, nested bowls, a stack of proving baskets, a flour sifter
-	var top := 0.95
-	BG.rolling_pin(wood, Vector3(-1.6, top, -2.2), 0.3)
-	BG._box(steel, Transform3D.IDENTITY, Vector3(-1.1, top + 0.004, -2.55), Vector3(0.15, 0.006, 0.11), Color(0.8, 0.81, 0.83), Color(0.82, 0.83, 0.85), false, Basis(Vector3.UP, 0.4))
-	BG._box(wood, Transform3D.IDENTITY, Vector3(-1.1, top + 0.0195, -2.55) + Basis(Vector3.UP, 0.4) * Vector3(0, 0, 0.045), Vector3(0.15, 0.025, 0.03), Color(0.55, 0.36, 0.2), Color(0.6, 0.4, 0.22), false, Basis(Vector3.UP, 0.4))
-	for j in 2:
-		BG.bowl(steel, Vector3(0.2, top + j * 0.03, -2.4), 0.2 - j * 0.05, 0.13 - j * 0.025)
-	for j in 2:
-		BG.banneton(wood, Vector3(0.85, top + j * 0.075, -2.15), 0.13)
-	BG.sifter(steel, Vector3(-0.4, top, -2.1))
-	# the proofing cabinet: stainless, a glass door, racks of empty trays inside, a dial panel, castors
-	var pc := Vector3(-2.65, FLOOR, -hd + T + 0.38)
-	BG.cabinet(steel, glass, chrome, pc, Vector3(0.88, 1.9, 0.74))
-	# the steel bench with an undershelf: bowls on it, a scale, jars of sprinkles, a cup of piping bags
-	var bc := Vector3(-1.1, FLOOR, -hd + T + 0.35)
-	BG.bench(steel, bc, Vector3(1.68, 0.92 - FLOOR, 0.68))
-	BG.scale(steel, china, Vector3(-1.6, 0.92, bc.z + 0.05))
-	BG.bowl(steel, Vector3(-0.55, 0.92, bc.z), 0.22, 0.14)
-	for j in 2:
-		BG.bowl(china, Vector3(-0.9 + j * 0.34, FLOOR + 0.2 + 0.0125, bc.z), 0.12, 0.09, [Color(0.95, 0.72, 0.78), Color(0.72, 0.88, 0.82)][j])
-	BG.piping_cup(china, paint, Vector3(-1.05, 0.92, bc.z - 0.12))
-	# a wall shelf of tins and jars over the bench
-	BG._box(wood, Transform3D.IDENTITY, Vector3(-1.1, 1.62, -hd + T + 0.14), Vector3(1.6, 0.035, 0.28), Color(0.6, 0.4, 0.24), Color(0.64, 0.44, 0.26), true)
-	for sx: float in [-0.65, 0.65]:
-		BG._box(chrome, Transform3D.IDENTITY, Vector3(-1.1 + sx, 1.53, -hd + T + 0.04), Vector3(0.03, 0.14, 0.08), Color(0.75, 0.76, 0.78), Color(0.75, 0.76, 0.78), true)
-	for j in 3:
-		BG.canister(china, paint, Vector3(-1.4 + j * 0.3, 1.64, -hd + T + 0.15), j)
-	# the wire shelving in the back left corner: chrome posts and wire decks, tubs and tins on them
-	BG.wire_shelf(chrome, paint, Vector3(-5.6, FLOOR, -hd + T + 0.24), Vector3(1.12, 1.7, 0.44))
-	# the spiral mixer in the corner right of the oven
-	BG.spiral_mixer(steel, paint, Vector3(5.42, FLOOR, -hd + T + 0.48))
-	# jars on the shelves over the flour bins
-	for y: float in [1.55, 2.05]:
-		BG._box(wood, Transform3D.IDENTITY, Vector3(hw - T - 0.19, y - 0.02, -1.65), Vector3(0.36, 0.035, 1.0), Color(0.6, 0.4, 0.24), Color(0.64, 0.44, 0.26), true)
-		if y < 2.0:
-			BG.canister(china, paint, Vector3(hw - T - 0.19, y, -1.9), 3)
-			BG.canister(china, paint, Vector3(hw - T - 0.19, y, -1.45), 4)
-		else:   # (cake boards, stacked)
-			for j in 2:
-				BG._box(paint, Transform3D.IDENTITY, Vector3(hw - T - 0.19, y + 0.04 + j * 0.0, -1.85 + j * 0.45), Vector3(0.3, 0.08, 0.3), Color(0.97, 0.95, 0.9), Color(0.92, 0.88, 0.8))
+	var qc := Color(0.74, 0.42, 0.32)
+	for r: Array in [
+			[tile, Vector3(-x, y, -z), Vector3(-4.86, y, -z), Vector3.BACK], [tile, Vector3(-3.14, y, -z), Vector3(OVEN[0] - 0.07, y, -z), Vector3.BACK],
+			[tile, Vector3(OVEN[1] + 0.07, y, -z), Vector3(x, y, -z), Vector3.BACK],
+			[tile, Vector3(-x, y, -z), Vector3(-x, y, -p), Vector3.RIGHT], [tile, Vector3(x, y, -z), Vector3(x, y, -p), Vector3.LEFT],
+			[tile, Vector3(-x, y, -p), Vector3(-0.72, y, -p), Vector3.FORWARD], [tile, Vector3(1.72, y, -p), Vector3(x, y, -p), Vector3.FORWARD],
+			[paint, Vector3(-x, y, z), Vector3(-0.8, y, z), Vector3.FORWARD], [paint, Vector3(1.4, y, z), Vector3(x, y, z), Vector3.FORWARD],
+			[paint, Vector3(-x, y, p), Vector3(-x, y, z), Vector3.RIGHT], [paint, Vector3(x, y, p), Vector3(x, y, z), Vector3.LEFT],
+			[paint, Vector3(-x, y, p), Vector3(-0.72, y, p), Vector3.BACK], [paint, Vector3(1.72, y, p), Vector3(x, y, p), Vector3.BACK]]:
+		K.cove(r[0], r[1], r[2], r[3], qc if r[0] == tile else CREAM.darkened(0.03))
+
+
+# Café tables and bistro chairs in the shop (CAFE).
+static func _cafe(k: Dictionary) -> void:
+	for t: Array in CAFE:
+		K._place(k, Transform3D(Basis(), t[0]), ["iron", "china"], func(kk: Dictionary) -> void: K.table(kk))
+		for c: Array in t[1]:
+			K._place(k, K.xf_at(c[0], c[1]), ["iron", "wood"], func(kk: Dictionary) -> void: K.chair(kk, Color(0.8, 0.64, 0.42)))
+
+
+# The ingredient bins' names, printed on their labels.
+static func _labels(root: Node3D) -> void:
+	for bn: Array in BINS:
+		var l := Label3D.new()
+		l.text = bn[0]
+		l.font_size = 64
+		l.pixel_size = 0.0011
+		l.modulate = Color(0.22, 0.27, 0.45)
+		l.outline_size = 0
+		l.shaded = true
+		l.double_sided = false
+		l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+		l.position = Vector3(-5.86 + 0.366, FLOOR + 0.36, float(bn[1]))
+		l.rotation = Vector3(0, PI * 0.5, 0)
+		root.add_child(l)
 
 
 # Framed pictures of desserts: a cupcake, a donut, a slice of cake, an ice-cream cone, macarons, a croissant
@@ -1082,7 +1188,7 @@ static func _lamps(k: Dictionary) -> void:
 	var paint := _s(k, "paint")
 	var bulb := _s(k, "bulb")
 	var brass := _s(k, "brass")
-	for at: Vector3 in [Vector3(-4.3, 0, 2.1), Vector3(-1.2, 0, 4.0), Vector3(1.9, 0, 3.0), Vector3(4.6, 0, 4.0), Vector3(-0.6, 0, -2.4), Vector3(2.6, 0, -2.4)]:
+	for at: Vector3 in [Vector3(-4.3, 0, 2.1), Vector3(-1.2, 0, 4.0), Vector3(1.9, 0, 3.0), Vector3(4.6, 0, 4.0), Vector3(-3.6, 0, -2.4), Vector3(2.6, 0, -2.4)]:   # (the kitchen's first hangs clear of the pot rack)
 		var top := H - 0.29
 		var y := 2.75
 		P.tube(paint, [Vector3(at.x, top, at.z), Vector3(at.x, y + 0.3, at.z)], 0.006, Color(0.12, 0.12, 0.12), 4)

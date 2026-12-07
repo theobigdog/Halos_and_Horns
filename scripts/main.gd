@@ -6084,7 +6084,7 @@ func _update_hud(delta: float) -> void:
 		center_label.text = ""
 	var in_game := mode != "menu" and state != State.LOBBY
 	status_label.visible = in_game
-	crosshair.visible = in_game
+	crosshair.visible = in_game and not (is_instance_valid(player) and player.aim_forfeit())   # (an angel looking back with Alt: Dec 7)
 	controls_label.visible = in_game
 	bar_fills["sprint"][0].get_parent().get_parent().get_parent().visible = in_game
 	var t := maxi(int(ceil(time_left)), 0)

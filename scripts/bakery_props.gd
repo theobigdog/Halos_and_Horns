@@ -32,6 +32,7 @@ const TYPES := {
 	"bakery_buns": {"shape": "box", "size": Vector3(0.72, 0.12, 0.6), "label": "Tray of buns", "hp": 60, "speed": 6.5, "mass": 0.8, "cat": "Bakery"},
 	"bakery_croissants": {"shape": "box", "size": Vector3(0.76, 0.11, 0.5), "label": "Board of croissants", "hp": 60, "speed": 6.5, "mass": 0.7, "cat": "Bakery"},
 	"bakery_macarons": {"shape": "cylinder", "radius": 0.27, "height": 0.8, "label": "Macaron tower", "hp": 70, "speed": 6.0, "mass": 0.8, "cat": "Bakery"},
+	"bakery_rolling_pin": {"shape": "box", "size": Vector3(1.12, 0.17, 0.56), "label": "Rolling pin", "hp": 55, "speed": 7.0, "mass": 0.6, "cat": "Bakery"},
 	"cakie": {"shape": "cylinder", "radius": 0.33, "height": 0.62, "label": "Cakie", "hp": 80, "speed": 6.0, "mass": 1.0, "cat": "Bakery", "through": true},
 }
 
@@ -192,6 +193,7 @@ static func fill(root: Node3D, type_name: String) -> void:
 			"bakery_buns": _buns(k)
 			"bakery_croissants": _croissants(k)
 			"bakery_macarons": _macarons(k)
+			"bakery_rolling_pin": _rolling_pin(k)
 		var out := []
 		var names: Array = k.keys()
 		names.sort()
@@ -842,3 +844,58 @@ static func _croissants(k: Dictionary) -> void:
 # A tower of macarons on a china base: rings of every colour, a sugar rose on top.
 static func _macarons(k: Dictionary) -> void:
 	BG.macaron_tower(_s(k, "food"), _s(k, "china"), _s(k, "brass"), Vector3.ZERO, 0)
+
+
+# A rolling pin (Ted, Dec 7: "We need a rolling pin prop!!"), oversized: a maple barrel on a steel axle, handles
+# that turn on their own with a red band round each, lying on a sheet of dough rolled out on a floured patch.
+# E: the "Pin" rolls across the dough and back, its barrel turning as it goes (prop_animator: "roll").
+static func _rolling_pin(k: Dictionary) -> void:
+	var r := 0.078
+	var half := 0.33
+	var food := _s(k, "food")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	# the flour: a thin, ragged dusting where the dough was rolled, a few drifts of it on the dough too
+	var flour := _c(0.93, 0.91, 0.86, MATT)
+	P.into(food, Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.62)), Vector3.ZERO), func(t: SurfaceTool) -> void:
+		P.slab(t, P.circle(0.5, 0.07, 1.3, 40), 0.0, 0.002, flour))
+	for i in 9:
+		var a := rng.randf() * TAU
+		var rr := 0.44 + rng.randf() * 0.1
+		var at := Vector3(cos(a) * rr, 0.0, sin(a) * rr * 0.62)
+		P.into(food, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 1.0, 0.6)), at), func(t: SurfaceTool) -> void:
+			P.slab(t, P.circle(0.025 + rng.randf() * 0.03, 0.15, rng.randf() * 6.0, 9), 0.0, 0.0015, flour))
+	# the dough: a soft oval sheet, thicker at its rounded edge
+	var dough := _c(0.9, 0.76, 0.52, ICING)
+	P.into(food, Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.66)), Vector3.ZERO), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, 0.002, dough.darkened(0.06)], [0.39, 0.002], [0.395, 0.007, dough], [0.37, 0.014], [0.3, 0.016, dough.lightened(0.05)], [0.0, 0.016]], Vector3.ZERO, 28))
+	for i in 7:
+		var a := rng.randf() * TAU
+		var rr := sqrt(rng.randf()) * 0.28
+		var at := Vector3(cos(a) * rr, 0.016, sin(a) * rr * 0.66)
+		P.into(food, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 1.0, 0.55)), at), func(t: SurfaceTool) -> void:
+			P.slab(t, P.circle(0.03 + rng.randf() * 0.04, 0.2, rng.randf() * 6.0, 10), 0.0, 0.001, flour))
+	# the pin, its own parts so they can roll; built round its axle, lying across x
+	var lie := Basis(Vector3.FORWARD, PI * 0.5)
+	var on := Transform3D(Basis(), Vector3(0, 0.016 + r, 0))
+	var maple := Color(0.86, 0.7, 0.48)
+	var barrel := _s(k, "PinBarrel:wood")
+	k["@PinBarrel:wood"] = {"at": on}
+	P.into(barrel, Transform3D(lie, Vector3.ZERO), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, -half, maple.darkened(0.12)], [r * 0.82, -half], [r * 0.97, -half + 0.012, maple.darkened(0.04)], [r, -half + 0.03, maple],
+				[r, half - 0.03], [r * 0.97, half - 0.012, maple.darkened(0.04)], [r * 0.82, half, maple.darkened(0.12)], [0.0, half]], Vector3.ZERO, 22))
+	var steel := _s(k, "PinAxle:steel")
+	k["@PinAxle:steel"] = {"at": on}
+	var wood := _s(k, "PinHandles:wood")
+	k["@PinHandles:wood"] = {"at": on}
+	var band := _s(k, "PinBands:enamel")
+	k["@PinBands:enamel"] = {"at": on}
+	for s: float in [-1.0, 1.0]:
+		P.into(steel, Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI) * lie, Vector3(s * half, 0, 0)), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[0.0, -0.002, Color(0.72, 0.73, 0.75)], [r * 0.34, -0.002], [r * 0.34, 0.012], [r * 0.14, 0.014], [r * 0.14, 0.03], [0.0, 0.03]], Vector3.ZERO, 12))
+		var h0 := half + 0.03
+		P.into(wood, Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI) * lie, Vector3(s * h0, 0, 0)), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[0.0, 0.0, maple.darkened(0.08)], [r * 0.3, 0.0], [r * 0.36, 0.02, maple], [r * 0.44, 0.07], [r * 0.48, 0.15], [r * 0.46, 0.2],
+					[r * 0.36, 0.215, maple.darkened(0.06)], [0.0, 0.22]], Vector3.ZERO, 14))
+		P.into(band, Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI) * lie, Vector3(s * h0, 0, 0)), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[r * 0.36, 0.019, Color(0.78, 0.12, 0.1)], [r * 0.385, 0.021], [r * 0.405, 0.05], [r * 0.38, 0.052], [r * 0.36, 0.019]], Vector3.ZERO, 14))

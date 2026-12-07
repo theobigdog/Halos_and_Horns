@@ -420,6 +420,13 @@ func _free_looking() -> bool:
 	return Input.is_action_pressed("free_look")
 
 
+# An angel looking round at itself with Alt (Ted, Dec 7: "If you're in alt-spin to look at yourself as a hunter,
+# you just forfeit your aim until you flip it back around"): while the view is swung off straight ahead, no throw,
+# swing or skill goes anywhere, and main.gd hides the crosshair. It comes back once the view has swung home.
+func aim_forfeit() -> bool:
+	return role == "angel" and linger_left <= 0.0 and not pivot.top_level and absf(pivot.rotation.y) > 0.02
+
+
 # Which way the movement keys push: demons move relative to the camera (so you
 # can glide your view while strafing); angels relative to their body.
 func move_basis() -> Basis:
@@ -1361,6 +1368,8 @@ func use_skill(slot: int) -> bool:
 	var id: String = loadout[role][slot]
 	if id == "" or frozen or stunned > 0.0 or skill_cd.get(id, 0.0) > 0.0 or Skills.SKILLS[id].get("hold", false):
 		return false
+	if aim_forfeit():
+		return false
 	if role == "demon" and skill_lock > 0.0:
 		return false
 	if hatred < Skills.hatred_cost(id) and role == "demon":
@@ -1433,7 +1442,7 @@ func use_skill(slot: int) -> bool:
 
 
 func melee() -> bool:
-	if melee_cd > 0.0 or frozen or role != "angel":
+	if melee_cd > 0.0 or frozen or role != "angel" or aim_forfeit():
 		return false
 	melee_cd = Skills.MELEE_COOLDOWN
 	var origin := pivot.global_position   # on the crosshair line in both views, at our own head
@@ -2040,7 +2049,7 @@ static func throw_cost() -> float:
 
 
 func try_throw() -> bool:
-	if stunned > 0.0:
+	if stunned > 0.0 or aim_forfeit():
 		return false
 	if _throw_cooldown > 0.0 or throw_stamina < throw_cost():
 		return false

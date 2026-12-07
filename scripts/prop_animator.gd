@@ -89,6 +89,7 @@ func press(n: int) -> void:
 		"roar": _roar()
 		"poke": _poke()
 		"slide": _slide()
+		"roll": _roll()
 
 
 func _process(delta: float) -> void:
@@ -149,6 +150,12 @@ func _build() -> void:
 				if not is_ancestor_of(c):
 					loaves.append([c, (c as Node3D).transform])
 			_p["loaves"] = loaves
+		"roll":
+			var pin := []
+			for c in holder.find_children("Pin*", "Node3D", true, false):
+				if not is_ancestor_of(c):
+					pin.append([c, (c as Node3D).transform, String(c.name).begins_with("PinBarrel")])
+			_p["pin"] = pin
 		"hop":
 			var picks := []
 			for d in isl:
@@ -319,7 +326,7 @@ func _hand_built() -> Array:
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
 			return []   # (the rebuilt kitchen and dungeon sets are cut into islands like the KayKit ones)
 		return [id]   # (rebuilt in code: its flames are marked, refined_models.gd)
-	return ["stand_mixer", "cheese_grater", "bakery_baguette", "cakie", "honey_pot", "server_rack", "pteranodon_jessique", "pteranodon_father_sky", "pokey_cactus", "medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
+	return ["stand_mixer", "cheese_grater", "bakery_baguette", "bakery_rolling_pin", "cakie", "honey_pot", "server_rack", "pteranodon_jessique", "pteranodon_father_sky", "pokey_cactus", "medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
 			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]
 
 
@@ -1941,6 +1948,23 @@ func _slide_to(f: float) -> void:
 		var nd: Node3D = g[0]
 		if is_instance_valid(nd):
 			nd.transform = Transform3D(Basis(), Vector3(out, 0, 0)) * (g[1] as Transform3D)
+
+
+# The rolling pin (bakery_props.gd, Ted, Dec 7): it rolls a hand's width across its dough and back, the barrel
+# turning as far as it travels (the handles only ride along: they turn on their own axle).
+func _roll() -> void:
+	var t := _tween("roll")
+	t.tween_method(_roll_to, 0.0, 1.0, 1.6)
+
+
+func _roll_to(f: float) -> void:
+	var dz := sin(f * TAU) * 0.13
+	for g: Array in _p.get("pin", []):
+		var nd: Node3D = g[0]
+		if is_instance_valid(nd):
+			var base: Transform3D = g[1]
+			var turn := Basis(Vector3.RIGHT, dz / 0.078) if g[2] else Basis()
+			nd.transform = Transform3D(base.basis * turn, base.origin + Vector3(0, 0, dz))
 
 
 func _poke() -> void:

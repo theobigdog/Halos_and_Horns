@@ -683,7 +683,7 @@ static func stand_cake(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool
 # round each, a big one crowning it.
 static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool, at: Vector3, look: int) -> void:
 	P.lathe(china, [[0.0, 0.0, WHITE], [0.24, 0.0], [0.25, 0.02], [0.2, 0.06], [0.08, 0.1], [0.0, 0.1]], at, 24)
-	var tiers := [[0.46, 0.12, 7], [0.35, 0.44, 5], [0.24, 0.74, 4]]
+	var tiers := [[0.46, 0.12, 14], [0.35, 0.44, 11], [0.24, 0.74, 8]]   # (Quirky, Dec 7: twice the cupcakes, 34 with the top one)
 	P.lathe(brass, [[0.0, 0.09, GOLD], [0.05, 0.09], [0.042, 0.15], [0.064, 0.22], [0.036, 0.3], [0.032, 0.42], [0.036, 0.6], [0.03, 0.7],
 			[0.028, 0.96], [0.055, 0.98], [0.0, 0.995]], at, 10)
 	for ti in tiers.size():
@@ -915,7 +915,8 @@ static func register(food: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, 
 	_tube(food, rope, 0.009, cream, 5, true, 1.0, Vector3.ZERO, 0.22, 5, 1.4)
 	_box(paint, xf, Vector3(0, 0.53, 0.15), Vector3(0.25, 0.125, 0.016), GOLD, GOLD, true)
 	for sg: float in [-1.0, 1.0]:
-		_pic(atlas, xf * Vector3(0, 0.53, 0.15 + sg * 0.0085), bas * Vector3(0.115, 0, 0), bas * Vector3(0, 0.0575, 0), bas * Vector3(0, 0, sg), Rect2(768, 480, 256, 128))
+		# (its right runs the other way on the back, so the price reads true from the till too: Quirky, Dec 7)
+		_pic(atlas, xf * Vector3(0, 0.53, 0.15 + sg * 0.0085), bas * Vector3(0.115 * sg, 0, 0), bas * Vector3(0, 0.0575, 0), bas * Vector3(0, 0, sg), Rect2(768, 480, 256, 128))
 	_tube(paint, [xf * Vector3(-0.1, 0.45, 0.15), xf * Vector3(-0.1, 0.466, 0.15)], 0.006, GOLD, 6)
 	_tube(paint, [xf * Vector3(0.1, 0.45, 0.15), xf * Vector3(0.1, 0.466, 0.15)], 0.006, GOLD, 6)
 	# the name plate on its back, to the customers

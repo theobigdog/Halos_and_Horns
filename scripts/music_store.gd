@@ -29,7 +29,9 @@ const SHOW := 0.64      # the display windows' floors
 # The store's own Bld materials (HollowBuildings._mat sends 300 and up here; Ted, Dec 1: "a pretty clean look, but at
 # least some variability... an appropriate amount for a slightly aging building that has still been pretty well
 # maintained"): brick that differs brick to brick, a cast concrete roof, plaster, painted woodwork, velvet.
-enum { BRICKW = 300, SCREED = 301, PLASTERW = 302, PAINT = 303, VELVET = 304, WOOD = 305, PLINTH = 306 }
+enum { BRICKW = 300, SCREED = 301, PLASTERW = 302, PAINT = 303, VELVET = 304, WOOD = 305, PLINTH = 306, PAINT_CLEAN = 307, BRICK_CLEAN = 308 }
+# PAINT_CLEAN, BRICK_CLEAN: the same paint and brick kept spotless, no chips, cracks, stains or blown faces (the bakery,
+# Dec 7: its owner "is a clean woman").
 # WOOD (Ted, Dec 6: "real wood grain on all wood"): the AI oak picture (assets/textures/music_store/wood.png) laid
 # along each piece. Its colour's ALPHA says which way the grain runs and whether it is boards: see wd(). PLINTH: the
 # AI picture of the base course's stones (plinth.png, plinth_h.png).
@@ -42,6 +44,7 @@ shader_type spatial;
 render_mode diffuse_burley;
 uniform int mode = 0;
 uniform bool detail = true;
+uniform bool clean = false;
 uniform sampler2D wood_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D plinth_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D plinth_h : filter_linear_mipmap, repeat_enable;
@@ -89,26 +92,28 @@ void fragment() {
 			// a corner chipped
 			vec2 cr = vec2(min(fr.x, 1.0 - fr.x) * 0.3, min(fr.y, 1.0 - fr.y) * 0.1);
 			float cut = 0.03 * step(0.9, fract(k * 5.3 + (fr.x > 0.5 ? 0.5 : 0.0) + (fr.y > 0.5 ? 0.27 : 0.0))) - cr.x - cr.y + (fine - 0.5) * 0.01;
-			float nb = smoothstep(0.0, 0.003, cut);
+			float nb = clean ? 0.0 : smoothstep(0.0, 0.003, cut);
 			br = mix(br, col * vec3(1.1, 0.9, 0.78) * 0.85, nb * 0.7);
 			height = face * 0.004 - pit * 0.0012 - nb * 0.004 + fine * 0.001;
-			if (h > 0.955 && px < 0.02) {
+			if (h > 0.955 && px < 0.02 && !clean) {
 				float c = st_crack(q + id * 3.1, 7.0, 0.5, 0.004 + px * 0.4);
 				br *= 1.0 - 0.6 * c * face;
 				height -= c * 0.004;
 			}
-			float spall = step(0.975, g) * smoothstep(0.35, 0.5, vn(q * 22.0)) * face;
+			float spall = (clean ? 0.0 : 1.0) * step(0.975, g) * smoothstep(0.35, 0.5, vn(q * 22.0)) * face;
 			br = mix(br, col * vec3(1.12, 0.86, 0.72) * (0.6 + 0.5 * vn(q * 45.0)), spall);
 			height -= spall * 0.004;
 			vec3 mortar = vec3(0.7, 0.67, 0.61) * (0.72 + 0.32 * fine) * (0.85 + 0.2 * n);
 			mortar *= 0.72 + 0.28 * smoothstep(0.0, 0.005, abs(d));
 			col = mix(mortar, br, face);
 			col *= 0.88 + 0.16 * n;
-			float run = smoothstep(0.55, 0.85, vn(vec2(q.x * 3.1, q.y * 0.35))) * smoothstep(2.6, 4.2, lp.y);
+			float run = (clean ? 0.0 : 1.0) * smoothstep(0.55, 0.85, vn(vec2(q.x * 3.1, q.y * 0.35))) * smoothstep(2.6, 4.2, lp.y);
 			col *= 1.0 - 0.2 * run;
-			col = mix(col, col * vec3(0.8, 0.82, 0.76), smoothstep(1.1, 0.5, lp.y + 0.3 * n) * 0.6);
-			// a bloom of salts, faint
-			col = mix(col, vec3(0.75, 0.72, 0.68), smoothstep(0.7, 0.85, vn(q * 0.8 + 17.0)) * smoothstep(0.4, 0.7, fine) * 0.25 * face);
+			if (!clean) {
+				col = mix(col, col * vec3(0.8, 0.82, 0.76), smoothstep(1.1, 0.5, lp.y + 0.3 * n) * 0.6);
+				// a bloom of salts, faint
+				col = mix(col, vec3(0.75, 0.72, 0.68), smoothstep(0.7, 0.85, vn(q * 0.8 + 17.0)) * smoothstep(0.4, 0.7, fine) * 0.25 * face);
+			}
 		} else if (mode == 1) {
 			// the roof: cast concrete in bays, trowelled, stained where water stands, with cracks and tarred repairs
 			vec2 bay = abs(fract(q / 2.6 + vec2(0.0, 0.5)) - 0.5);
@@ -137,9 +142,9 @@ void fragment() {
 			col *= 0.95 + 0.05 * tr + 0.03 * n;
 			float c = st_crack(q + 3.0, 0.8, 0.28, 0.0025 + px * 0.45) * smoothstep(0.5, 0.62, vn(q * 0.6 + 12.0));
 			col *= 1.0 - 0.4 * c;
-			float scuff = smoothstep(1.75, 1.0, lp.y) * smoothstep(0.55, 0.75, vn(vec2(q.x * 2.0, q.y * 7.0) + 3.0));
+			float scuff = (clean ? 0.0 : 1.0) * smoothstep(1.75, 1.0, lp.y) * smoothstep(0.55, 0.75, vn(vec2(q.x * 2.0, q.y * 7.0) + 3.0));
 			col *= 1.0 - 0.09 * scuff;
-			float damp = smoothstep(0.6, 0.8, vn(q * vec2(0.8, 0.5) + 30.0)) * smoothstep(2.6, 4.0, lp.y);
+			float damp = (clean ? 0.0 : 1.0) * smoothstep(0.6, 0.8, vn(q * vec2(0.8, 0.5) + 30.0)) * smoothstep(2.6, 4.0, lp.y);
 			float tide = damp * (1.0 - smoothstep(0.0, 0.5, damp)) * 1.6;
 			col = mix(col, col * vec3(0.9, 0.84, 0.7), damp * 0.35 + tide * 0.3);
 			// the odd patch, a shade off
@@ -152,12 +157,12 @@ void fragment() {
 		} else if (mode == 3) {
 			// painted woodwork: the grain telegraphs through, brush marks along it, worn through at a few spots
 			float gr = vn(vec2(q.x * 1.6, q.y * 70.0)) * 0.6 + vn(vec2(q.x * 5.0, q.y * 190.0)) * 0.4;
-			float chip = smoothstep(0.78, 0.81, vn(q * vec2(7.0, 19.0)) * 0.75 + fine * 0.25) * smoothstep(0.58, 0.74, vn(q * 1.3 + 8.0));
-			float line = smoothstep(0.03, 0.0, abs(vn(vec2(q.x * 0.8, q.y * 24.0) + 5.0) - 0.5)) * smoothstep(0.55, 0.7, vn(q * vec2(0.7, 5.0) + 2.0));
+			float chip = (clean ? 0.0 : 1.0) * smoothstep(0.78, 0.81, vn(q * vec2(7.0, 19.0)) * 0.75 + fine * 0.25) * smoothstep(0.58, 0.74, vn(q * 1.3 + 8.0));
+			float line = (clean ? 0.3 : 1.0) * smoothstep(0.03, 0.0, abs(vn(vec2(q.x * 0.8, q.y * 24.0) + 5.0) - 0.5)) * smoothstep(0.55, 0.7, vn(q * vec2(0.7, 5.0) + 2.0));
 			col *= (0.9 + 0.14 * gr) * (0.92 + 0.12 * n);
 			col *= 1.0 - 0.28 * line;
 			col = mix(col, vec3(0.42, 0.33, 0.24) * (0.7 + 0.5 * gr), chip * 0.85);
-			col = mix(col, col * vec3(0.85, 0.83, 0.78), smoothstep(0.55, 0.85, vn(q * vec2(0.8, 3.0) + 21.0)) * 0.4);
+			col = mix(col, col * vec3(0.85, 0.83, 0.78), smoothstep(0.55, 0.85, vn(q * vec2(0.8, 3.0) + 21.0)) * (clean ? 0.1 : 0.4));
 			rough = mix(0.55, 0.9, chip);
 			height = gr * 0.0011 - chip * 0.0012 - line * 0.0018;
 		} else if (mode == 5) {
@@ -344,7 +349,8 @@ static func material(m: int, low: bool) -> ShaderMaterial:
 			_mats["sh"] = sh
 		var sm := ShaderMaterial.new()
 		sm.shader = _mats["sh"]
-		sm.set_shader_parameter("mode", m - BRICKW)
+		sm.set_shader_parameter("mode", {PAINT_CLEAN: PAINT, BRICK_CLEAN: BRICKW}.get(m, m) - BRICKW)
+		sm.set_shader_parameter("clean", m in [PAINT_CLEAN, BRICK_CLEAN])
 		sm.set_shader_parameter("detail", not low)
 		if m == WOOD and not low:
 			sm.set_shader_parameter("wood_tex", load(MSP.TEX + "wood.png"))
