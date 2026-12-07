@@ -3,10 +3,14 @@
 # doorway is gone (his word). Outside: worn stucco on a brick base, a stepped false front over the cornice that carries
 # the name board (the map's "sign": the white panel's words), a low corrugated-tin roof behind it (note 25), gutters and
 # downpipes, the striped awning with a scalloped edge, a roll-down steel shutter over the bay (its drum, rails and
-# floor locks inside), the back door propped wide open on a brick. Inside: chequered tiles, beadboard to the dado,
-# a pressed-tin ceiling, the counter with a brass till and a dial scale, wall shelving and a double-sided gondola
-# (shelves for the map's props), a stack of shopping baskets, pictures and posters, pendant lamps. Every window is
-# glazed; the left and front ones stand wide open (an angel can climb out of either), the right one is shut.
+# floor locks inside), the back door propped wide open on a brick. Every window is glazed; the left and front ones stand
+# wide open (an angel can climb out of either), the right one is shut.
+# Inside, laid out to Ted's floor plan (Dec 7) and a little angelic (white, gold and sky blue; the demon store is the
+# other kind): tall shelves behind the clerk and down the whole left wall with low ones under its window; the checkout
+# across the back with a new register (keys and drawer to the clerk, the amount shown both ways); low shelves facing the
+# checkout; four tiered display stands in a block; low shelves under the right window, then produce bins with the dial
+# scale in the last bin's place; baskets either side of the bay (picked up going in, dropped going out); pictures by
+# the doors and over the shelving; pendant lamps. Every shelf is its own to stand props on.
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
@@ -32,9 +36,21 @@ const BACK_DOOR := [2.8, 1.05, 2.65]
 const WINDOWS := [["front", 3.4, 1.6, 0.9, 2.5, 1], ["left", 0.0, 1.4, 1.0, 2.5, 1], ["right", -1.8, 1.4, 0.9, 2.5, 0]]
 const PITCH := 0.22
 const EAVE := 0.19      # the roof's underside clears the walls' tops by this at the wall line
-const SHELF := [-4.6, 0.4]       # the wall shelving along the back: x from, to
-const GONDOLA := [-2.3, -0.5, 0.55, 1.15]   # x0, x1, z0, z1
-const COUNTER_TOP := 1.18
+const IVORY := Color("#f2ede0")
+const GOLD := Color("#c9a24a")
+const SKY := Color("#d2e1ee")
+const WALL_IN := 0.06            # fixtures stand this far in from a wall's inner face (clear of the linings)
+const BACK_SHELF := [-4.24, 1.0, 0.34]    # tall shelving behind the clerk: x from, to, depth
+const SIDE_SHELF := 0.4                   # the side walls' shelving depth
+const CHECKOUT := [-3.3, 0.6, -2.4, -1.8]  # x0, x1, z0, z1 (the clerk stands behind it, at -z)
+const COUNTER_TOP := 0.98
+const REGISTER := Vector3(-2.75, 0.0, -2.1)
+const SHOWCASE := [-2.2, 1.6, -0.8, -0.42]  # the low shelves facing the checkout: x0, x1, z (its shelf side), z (its back)
+const STANDS := [Vector2(-1.55, 0.7), Vector2(0.95, 0.7), Vector2(-1.55, 2.25), Vector2(0.95, 2.25)]   # 1, 2 / 3, 4
+const STAND := Vector2(1.2, 0.7)
+const BINS := [-0.9, 2.45, 4]    # produce bins down the right wall: z from, to, how many
+const SCALE_Z := 2.95            # the scale's table, in the last bin's place
+const BASKETS := [Vector2(-4.38, 3.3), Vector2(1.78, 3.3)]   # either side of the bay
 
 
 static func clean_sign(s: String) -> String:
@@ -135,51 +151,144 @@ static func _inside(b, HB, look: int, op: Dictionary) -> void:
 	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.05, 1.11, K.bands(op, 0.12, dk, -1, DK, 4), trim, trim, null, false, 0.05, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.15, K.bands(op, 0.14, dk, -1, DK, 5), Color(WALL[look]).darkened(0.35), trim, null, false, 0.065, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, H - 0.42, H - 0.252, {}, trim, trim, null, false, 0.07, false)
-	# the counter: beadboard sides, a plinth, a thick top (L-shaped; the till and the scale on it are dress()'s)
-	var wood := Color("#8a5e3a")
-	var body := Color(WALL[look]).darkened(0.25)
-	b.ab(K.BEAD, Vector3(-3.6, FLOOR + 0.1, -0.9), Vector3(0.6, COUNTER_TOP - 0.06, -0.3), body)
-	b.ab(K.BEAD, Vector3(0.6, FLOOR + 0.1, -0.9), Vector3(1.2, COUNTER_TOP - 0.06, 1.6), body)
-	b.ab(HB.TIMBER, Vector3(-3.58, FLOOR, -0.88), Vector3(1.17, FLOOR + 0.1, -0.33), wood.darkened(0.4), false)
-	b.ab(HB.TIMBER, Vector3(0.62, FLOOR, -0.318), Vector3(1.17, FLOOR + 0.1, 1.57), wood.darkened(0.4), false)
-	b.ab(HB.TIMBER, Vector3(-3.7, COUNTER_TOP - 0.06, -0.98), Vector3(1.3, COUNTER_TOP, -0.22), wood, false)
-	b.ab(HB.TIMBER, Vector3(0.58, COUNTER_TOP - 0.06, -0.208), Vector3(1.3, COUNTER_TOP, 1.7), wood.darkened(0.04), false)
-	b.solid(Vector3(-3.7, COUNTER_TOP - 0.06, -0.98), Vector3(1.3, COUNTER_TOP, -0.22))
-	b.solid(Vector3(0.58, COUNTER_TOP - 0.06, -0.22), Vector3(1.3, COUNTER_TOP, 1.7))
-	# the wall shelving: uprights, five shelves with lips (each one its own to stand props on), a beadboard back,
-	# a cornice on top
-	var sz0 := -hd + T + 0.042
-	var sz1 := sz0 + 0.45
-	var dark := Color("#5e4028")
-	b.ab(K.BEAD, Vector3(SHELF[0] + 0.02, FLOOR + 0.17, sz0), Vector3(SHELF[1] - 0.02, 2.4, sz0 + 0.02), Color("#d9cdb4"), false)
-	for x: float in [SHELF[0], -2.95, -1.3, SHELF[1] - 0.06]:
-		b.ab_solid(HB.TIMBER, Vector3(x, FLOOR, sz0 + 0.024), Vector3(x + 0.06, 2.42, sz1), dark)
-	for sy: float in [0.3, 0.8, 1.3, 1.8, 2.3]:
-		b.ab(HB.TIMBER, Vector3(SHELF[0] + 0.07, sy - 0.04, sz0 + 0.032), Vector3(SHELF[1] - 0.07, sy, sz1 - 0.01), Color("#a27a52"), false)
-		b.ab(HB.TIMBER, Vector3(SHELF[0] + 0.07, sy - 0.05, sz1 - 0.01), Vector3(SHELF[1] - 0.07, sy + 0.025, sz1 + 0.012), dark.lightened(0.1), false)
-		b.solid(Vector3(SHELF[0], sy - 0.04, sz0), Vector3(SHELF[1], sy, sz1))
-	b.ab(HB.TIMBER, Vector3(SHELF[0] - 0.04, 2.42, sz0 + 0.02), Vector3(SHELF[1] + 0.04, 2.52, sz1 + 0.05), dark, false)
-	# the gondola: a double-sided island of three shelves, a solid spine (a cover to hide behind)
-	var g := GONDOLA
-	var gm: float = (g[2] + g[3]) * 0.5
-	b.ab(K.BEAD, Vector3(g[0] + 0.05, FLOOR, gm - 0.04), Vector3(g[1] - 0.05, 1.42, gm + 0.04), Color("#d9cdb4"))
-	for x: float in [g[0], g[1] - 0.05]:
-		b.ab_solid(MS.PAINT, Vector3(x, FLOOR, g[2]), Vector3(x + 0.05, 1.46, g[3]), Color(AWN[look]).darkened(0.2))
-	for sy: float in [0.3, 0.78, 1.26]:
-		for sz: float in [-1.0, 1.0]:
-			var z0 := gm + sz * 0.045
-			var z1 := gm + sz * 0.3
-			b.ab(HB.TIMBER, Vector3(g[0] + 0.06, sy - 0.035, minf(z0, z1)), Vector3(g[1] - 0.06, sy, maxf(z0, z1)), Color("#a27a52"), false)
-			b.solid(Vector3(g[0] + 0.05, sy - 0.035, minf(z0, z1)), Vector3(g[1] - 0.05, sy, maxf(z0, z1)))
-	# produce bins by the front: three slatted crates on a stepped stand, tipped toward the street
-	for i in 3:
-		var x := -4.35 + i * 0.78
-		b.ab(HB.TIMBER, Vector3(x - 0.36, FLOOR, 1.3), Vector3(x + 0.36, 0.42, 2.0), dark.lightened(0.15))
-		b.ab(HB.BOARDS, Vector3(x - 0.34, 0.42, 1.34), Vector3(x + 0.34, 0.62, 1.96), Color("#b08a5a"))
+	var hw2 := hw - T - WALL_IN   # (where a fixture's back stands)
+	var hd2 := hd - T - WALL_IN
+	# tall shelving behind the clerk: just shelves, shallow
+	_shelving(b, true, BACK_SHELF[0], BACK_SHELF[1], -hd2, -hd2 + BACK_SHELF[2], 2.36, [0.3, 0.72, 1.14, 1.56, 1.98], 4)
+	# the left wall, all of it: tall either side of the window, low under it, the bay's corner kept for the baskets
+	var lw: Array = WINDOWS[1]
+	var wz0: float = lw[1] - lw[2] * 0.5 - 0.09
+	var wz1: float = lw[1] + lw[2] * 0.5 + 0.09
+	_shelving(b, false, -hd2, wz0, -hw2, -hw2 + SIDE_SHELF, 2.4, [0.32, 0.74, 1.16, 1.58, 2.0], 3)
+	_shelving(b, false, wz0 + 0.02, wz1 - 0.02, -hw2, -hw2 + SIDE_SHELF, float(lw[3]) - 0.08, [0.42], 2)
+	_shelving(b, false, wz1, 2.95, -hw2, -hw2 + SIDE_SHELF, 2.4, [0.32, 0.74, 1.16, 1.58, 2.0], 3)
+	# the right wall: low shelves from the back corner under the shut window, then the produce bins and the scale
+	var rw: Array = WINDOWS[2]
+	_shelving(b, false, -hd2, float(rw[1]) + rw[2] * 0.5 + 0.12, hw2, hw2 - SIDE_SHELF, float(rw[3]) - 0.08, [0.42], 3)
+	_bins(b, hw2)
+	_scale_table(b, hw2)
+	_checkout(b)
+	# the low shelves facing the checkout (their back a cover to duck behind)
+	_shelving(b, true, SHOWCASE[0], SHOWCASE[1], SHOWCASE[3], SHOWCASE[2], 1.3, [0.42, 0.86], 4, true)
+	for c: Vector2 in STANDS:
+		_stand(b, c)
 	# the roll-down shutter's drum over the bay, inside (dress() draws its rails and bar)
 	var bx0: float = BAY[0] - BAY[1] * 0.5
 	var bx1: float = BAY[0] + BAY[1] * 0.5
 	b.ab(HB.IRON, Vector3(bx0 - 0.12, BAY[2] + 0.02, hd - T - 0.34), Vector3(bx1 + 0.12, BAY[2] + 0.46, hd - T - 0.045), Color("#6d7174"))
+
+
+# A run of shelving: along x (`along_x`) or z from a0 to a1, its back at `back` and its shelf side at `face` (either
+# way), a top at `top`, shelves at `rows`, `bays` bays between painted uprights. A beadboard back in sky blue, ivory
+# shelves with gilt lips, a plinth and a capping. `free`: it stands in the room (its back collides, as cover).
+static func _shelving(b, along_x: bool, a0: float, a1: float, back: float, face: float, top: float, rows: Array, bays: int, island := false) -> void:
+	var HB = load("res://scripts/hollow_buildings.gd")
+	var dv := signf(face - back)
+	var at := func(u: float, y: float, v: float) -> Vector3:
+		return Vector3(u, y, v) if along_x else Vector3(v, y, u)
+	var bx := func(m: int, u0: float, u1: float, y0: float, y1: float, v0: float, v1: float, col: Color, collide := true) -> void:
+		b.ab(m, at.call(u0, y0, back + dv * v0), at.call(u1, y1, back + dv * v1), col, collide)
+	var dep := absf(face - back)
+	# (every face kept 4 mm or more from any other facing the same way: the flicker check's 3 mm)
+	bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, FLOOR + 0.1, top - 0.01, 0.0, 0.02, SKY, island)
+	if island:   # the back seen from the room: beadboard on that side too
+		bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, FLOOR + 0.1, top - 0.01, -0.006, 0.0, SKY.darkened(0.04), false)
+	for i in bays + 1:
+		var u := lerpf(a0, a1 - 0.05, float(i) / bays)
+		bx.call(MS.PAINT_CLEAN, u, u + 0.05, FLOOR, top, 0.008, dep, IVORY.darkened(0.04))
+	bx.call(MS.PAINT_CLEAN, a0 + 0.05, a1 - 0.05, FLOOR, FLOOR + 0.1, 0.024, dep - 0.04, IVORY.darkened(0.25), false)
+	for sy: float in rows:
+		bx.call(MS.PAINT_CLEAN, a0 + 0.05, a1 - 0.05, sy - 0.035, sy, 0.024, dep - 0.03, IVORY)
+		bx.call(MS.PAINT_CLEAN, a0 + 0.06, a1 - 0.06, sy - 0.045, sy + 0.012, dep - 0.034, dep - 0.02, GOLD, false)
+	bx.call(MS.PAINT_CLEAN, a0 - 0.015, a1 + 0.015, top, top + 0.045, -0.018 if island else -0.01, dep + 0.02, IVORY.darkened(0.06))
+	bx.call(MS.PAINT_CLEAN, a0 - 0.005, a1 + 0.005, top + 0.045, top + 0.056, dep - 0.03, dep + 0.008, GOLD, false)   # (a gilt front edge)
+	if island:
+		bx.call(MS.PAINT_CLEAN, a0 - 0.005, a1 + 0.005, top + 0.045, top + 0.056, -0.006, 0.026, GOLD, false)
+
+
+# The checkout across the back: a panelled ivory front to the customers (+z) with gilt mouldings, open cubbies to the
+# clerk, a plinth, a thick waxed top.
+static func _checkout(b) -> void:
+	var HB = load("res://scripts/hollow_buildings.gd")
+	var c := CHECKOUT
+	var x0: float = c[0]
+	var x1: float = c[1]
+	var z0: float = c[2]
+	var z1: float = c[3]
+	b.ab(K.BEAD, Vector3(x0 + 0.04, FLOOR + 0.1, z0 + 0.3), Vector3(x1 - 0.04, COUNTER_TOP - 0.06, z1 - 0.03), IVORY.darkened(0.02))
+	b.ab(HB.TIMBER, Vector3(x0 + 0.06, FLOOR, z0 + 0.32), Vector3(x1 - 0.06, FLOOR + 0.1, z1 - 0.06), IVORY.darkened(0.3), false)
+	# the clerk's side: ends, a middle shelf, dividers making cubbies (the back panel is the body's)
+	for x: float in [x0 + 0.04, x1 - 0.08]:
+		b.ab(MS.PAINT_CLEAN, Vector3(x, FLOOR, z0 + 0.03), Vector3(x + 0.04, COUNTER_TOP - 0.06, z0 + 0.3), IVORY.darkened(0.04))
+	b.ab(MS.PAINT_CLEAN, Vector3(x0 + 0.08, FLOOR + 0.02, z0 + 0.05), Vector3(x1 - 0.08, FLOOR + 0.06, z0 + 0.3), IVORY.darkened(0.12))
+	b.ab(MS.PAINT_CLEAN, Vector3(x0 + 0.08, 0.52, z0 + 0.05), Vector3(x1 - 0.08, 0.55, z0 + 0.3), IVORY.darkened(0.06))
+	var n := 4
+	for i in range(1, n):
+		var x := lerpf(x0 + 0.06, x1 - 0.06, float(i) / n)
+		b.ab(MS.PAINT_CLEAN, Vector3(x - 0.015, FLOOR + 0.06, z0 + 0.05), Vector3(x + 0.015, COUNTER_TOP - 0.06, z0 + 0.29), IVORY.darkened(0.08), false)
+	# the customers' face: raised panels in gilt frames
+	var pn := 4
+	for i in pn:
+		var pa := lerpf(x0 + 0.12, x1 - 0.12, float(i) / pn) + 0.04
+		var pb := lerpf(x0 + 0.12, x1 - 0.12, float(i + 1) / pn) - 0.04
+		b.ab(MS.PAINT_CLEAN, Vector3(pa, FLOOR + 0.2, z1 - 0.03), Vector3(pb, COUNTER_TOP - 0.18, z1 - 0.012), GOLD, false)
+		b.ab(MS.PAINT_CLEAN, Vector3(pa + 0.03, FLOOR + 0.23, z1 - 0.025), Vector3(pb - 0.03, COUNTER_TOP - 0.21, z1 - 0.004), IVORY, false)
+	b.ab(HB.TIMBER, Vector3(x0, COUNTER_TOP - 0.06, z0), Vector3(x1, COUNTER_TOP, z1 + 0.04), Color("#b8946a"))
+
+
+# A tiered display stand: three white steps, each edged in gilt (every step a place for a prop).
+static func _stand(b, c: Vector2) -> void:
+	var HB = load("res://scripts/hollow_buildings.gd")
+	var tiers := [[STAND.x, STAND.y, 0.5], [STAND.x - 0.34, STAND.y - 0.24, 0.78], [STAND.x - 0.66, STAND.y - 0.46, 1.02]]
+	var y0 := FLOOR + 0.08
+	b.ab(HB.TIMBER, Vector3(c.x - STAND.x * 0.5 + 0.05, FLOOR, c.y - STAND.y * 0.5 + 0.05), Vector3(c.x + STAND.x * 0.5 - 0.05, y0, c.y + STAND.y * 0.5 - 0.05), IVORY.darkened(0.3), false)
+	for t: Array in tiers:
+		var hx: float = t[0] * 0.5
+		var hz: float = t[1] * 0.5
+		var top: float = t[2]
+		b.ab(MS.PAINT_CLEAN, Vector3(c.x - hx, y0, c.y - hz), Vector3(c.x + hx, top, c.y + hz), IVORY)
+		b.ab(MS.PAINT_CLEAN, Vector3(c.x - hx - 0.008, top - 0.032, c.y - hz - 0.008), Vector3(c.x + hx + 0.008, top - 0.008, c.y + hz + 0.008), GOLD, false)
+		y0 = top - 0.02
+
+
+# Produce bins down the right wall: each a stand with two slatted crates, the back one higher, tipped to the room.
+static func _bins(b, hw2: float) -> void:
+	var HB = load("res://scripts/hollow_buildings.gd")
+	var z0: float = BINS[0]
+	var n: int = BINS[2]
+	var bw := (float(BINS[1]) - z0) / n
+	var frame := IVORY.darkened(0.1)
+	for i in n:
+		var za := z0 + i * bw + 0.03
+		var zb := z0 + (i + 1) * bw - 0.03
+		b.ab(MS.PAINT_CLEAN, Vector3(hw2 - 0.78, FLOOR, za), Vector3(hw2, 0.42, zb), frame)
+		b.ab(MS.PAINT_CLEAN, Vector3(hw2 - 0.4, 0.42, za), Vector3(hw2, 0.68, zb), frame)
+		_crate(b, Vector3(hw2 - 0.76, 0.42, za + 0.03), Vector3(hw2 - 0.42, 0.6, zb - 0.03), Color("#c49a62"))
+		_crate(b, Vector3(hw2 - 0.38, 0.68, za + 0.03), Vector3(hw2 - 0.02, 0.86, zb - 0.03), Color("#b98f58"))
+		b.ab(MS.PAINT_CLEAN, Vector3(hw2 - 0.79, 0.38, za - 0.004), Vector3(hw2 - 0.4, 0.405, zb + 0.004), GOLD, false)
+
+
+# An open slatted crate from p0 to p1: four board sides, its floor a hand down from the rim (what you stand produce on).
+static func _crate(b, p0: Vector3, p1: Vector3, col: Color) -> void:
+	var HB = load("res://scripts/hollow_buildings.gd")
+	var t := 0.022
+	b.ab(HB.BOARDS, p0, Vector3(p1.x, p1.y - 0.11, p1.z), col.darkened(0.25))
+	b.ab(HB.BOARDS, Vector3(p0.x, p1.y - 0.11, p0.z), Vector3(p0.x + t, p1.y, p1.z), col)
+	b.ab(HB.BOARDS, Vector3(p1.x - t, p1.y - 0.11, p0.z), Vector3(p1.x, p1.y, p1.z), col)
+	b.ab(HB.BOARDS, Vector3(p0.x + t, p1.y - 0.11, p0.z), Vector3(p1.x - t, p1.y - 0.02, p0.z + t), col.darkened(0.06))
+	b.ab(HB.BOARDS, Vector3(p0.x + t, p1.y - 0.11, p1.z - t), Vector3(p1.x - t, p1.y - 0.02, p1.z), col.darkened(0.06))
+
+
+# The scale's table, standing where the last bin would: a white top on turned-looking legs, a shelf under it.
+static func _scale_table(b, hw2: float) -> void:
+	var HB = load("res://scripts/hollow_buildings.gd")
+	var z := SCALE_Z
+	var x0 := hw2 - 0.6
+	b.ab(HB.TIMBER, Vector3(x0, 0.82, z - 0.32), Vector3(hw2, 0.86, z + 0.32), IVORY)
+	b.ab(MS.PAINT_CLEAN, Vector3(x0 - 0.006, 0.8, z - 0.326), Vector3(hw2 + 0.004, 0.83, z + 0.326), GOLD, false)
+	for p: Vector2 in [Vector2(x0 + 0.05, z - 0.27), Vector2(x0 + 0.05, z + 0.27), Vector2(hw2 - 0.05, z - 0.27), Vector2(hw2 - 0.05, z + 0.27)]:
+		b.ab(MS.PAINT_CLEAN, Vector3(p.x - 0.025, FLOOR, p.y - 0.025), Vector3(p.x + 0.025, 0.82, p.y + 0.025), IVORY.darkened(0.05))
+	b.ab(MS.PAINT_CLEAN, Vector3(x0 + 0.03, 0.3, z - 0.29), Vector3(hw2 - 0.03, 0.33, z + 0.29), IVORY.darkened(0.08))
 
 
 # ---------------------------------------------------------------- the fine work
@@ -198,20 +307,24 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 		_awning(k, look)
 		_shutter(k)
 		DK.draw(k, back_door(look))
-		_till(k)
+		_register(k)
 		_scale(k)
-		_baskets(k, look)
+		_bell(k)
+		for bk: Vector2 in BASKETS:
+			_baskets(k, look, Vector3(bk.x, FLOOR, bk.y))
 		_lamps(k)
 		_outside(k, look)
 		var hw := W * 0.5
 		var hd := D * 0.5
-		K.picture(k, Vector3(-hw + T + 0.06, 2.05, -2.3), Vector3.RIGHT, 0.7, 0.9, 2, Color("#3a2a1c"))
-		K.picture(k, Vector3(-hw + T + 0.06, 2.0, 2.2), Vector3.RIGHT, 0.9, 0.65, 0, Color("#c7a053"))
-		K.picture(k, Vector3(hw - T - 0.06, 2.0, 1.1), Vector3.LEFT, 1.0, 0.7, 5, Color("#3a2a1c"))
-		K.picture(k, Vector3(hw - T - 0.06, 2.1, 2.85), Vector3.LEFT, 0.45, 0.6, 6, Color("#7a5230"))
-		K.picture(k, Vector3(-3.3, 3.15, -hd + T + 0.06), Vector3.BACK, 0.8, 0.55, 1, Color("#c7a053"))
-		K.picture(k, Vector3(-1.2, 3.15, -hd + T + 0.06), Vector3.BACK, 0.6, 0.6, 7, Color("#3a2a1c"))
-		K.picture(k, Vector3(4.3, 2.0, -hd + T + 0.06), Vector3.BACK, 0.48, 0.7, 4, Color("#7a5230"))
+		var gilt := GOLD.lightened(0.1)
+		# pictures: by the back door, by the bay, over the shelving and the bins
+		K.picture(k, Vector3(4.12, 1.95, -hd + T + 0.06), Vector3.BACK, 0.42, 0.62, 4, gilt)
+		K.picture(k, Vector3(1.9, 1.95, hd - T - 0.06), Vector3.FORWARD, 0.46, 0.62, 0, gilt)
+		K.picture(k, Vector3(-3.0, 3.15, -hd + T + 0.06), Vector3.BACK, 0.8, 0.55, 7, gilt)
+		K.picture(k, Vector3(0.3, 3.15, -hd + T + 0.06), Vector3.BACK, 0.6, 0.6, 2, gilt)
+		K.picture(k, Vector3(-hw + T + 0.06, 3.1, -2.2), Vector3.RIGHT, 0.9, 0.6, 3, gilt)
+		K.picture(k, Vector3(-hw + T + 0.06, 3.1, 1.9), Vector3.RIGHT, 0.9, 0.6, 5, gilt)
+		K.picture(k, Vector3(hw - T - 0.06, 1.75, 0.75), Vector3.LEFT, 1.0, 0.65, 6, gilt)
 		_cache[look] = K.commit(k)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
@@ -234,8 +347,8 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 		sm.mesh = _signs[key]
 		sm.set_meta("no_collide", true)
 		root.add_child(sm)
-	K.light(root, Vector3(-1.8, 3.5, 1.4), Color(1.0, 0.9, 0.72), 0.7, 6.0)
-	K.light(root, Vector3(2.4, 3.5, -1.6), Color(1.0, 0.9, 0.72), 0.6, 6.0)
+	K.light(root, Vector3(-0.3, 3.4, 1.5), Color(1.0, 0.92, 0.76), 0.7, 6.0)
+	K.light(root, Vector3(-1.4, 3.0, -1.4), Color(1.0, 0.92, 0.76), 0.6, 6.0)
 
 
 # The awning: striped cloth with a little sag, a scalloped valance, iron arms.
@@ -281,7 +394,7 @@ static func _awning(k: Dictionary, look: int) -> void:
 
 
 # The roll-down shutter over the bay: rolled up into its drum (build()), its two guide channels down the jambs, the
-# bottom bar just showing under the drum with its pull handles, padlock staples in the floor, the hook pole.
+# bottom bar just showing under the drum with its pull handles, padlock staples in the floor.
 static func _shutter(k: Dictionary) -> void:
 	var steel := K.s(k, "steel")
 	var hd := D * 0.5
@@ -307,11 +420,6 @@ static func _shutter(k: Dictionary) -> void:
 	for x: float in [x0 + 0.5, x1 - 0.5]:
 		P.tube(steel, [Vector3(x - 0.05, FLOOR, z), Vector3(x - 0.05, FLOOR + 0.06, z), Vector3(x + 0.05, FLOOR + 0.06, z), Vector3(x + 0.05, FLOOR, z)], 0.008, Color(0.25, 0.25, 0.26), 6)
 		P.hbox(steel, Vector3(x, FLOOR + 0.002, z), Vector3(0.16, 0.006, 0.08), Color(0.3, 0.3, 0.31))
-	# the hook pole, leaning in the corner by the bay
-	var foot := Vector3(x0 - 0.35, FLOOR + 0.01, hd - T - 0.5)
-	var tip := Vector3(x0 - 0.12, 2.1, hd - T - 0.12)
-	P.tube(K.s(k, "paint"), [foot, tip], 0.014, Color(0.45, 0.3, 0.18), 6)
-	P.tube(steel, [tip, tip + Vector3(0, 0.12, 0), tip + Vector3(0.05, 0.16, 0.0), tip + Vector3(0.08, 0.1, 0.0)], 0.006, Color(0.2, 0.2, 0.21), 6)
 
 
 # The back door (DoorKit, the same in build() and dress()): a glazed-top door in a lined frame, a knob, three butts,
@@ -325,42 +433,90 @@ static func back_door(look: int) -> Dictionary:
 		"plinth_out": [0.56, 0.08], "clear": [0.05, 0.05]}, true)
 	return DK.make(sp)
 
-# The till: a brass cash register, its keys facing the clerk (-z), the tally flags and the drawer.
-static func _till(k: Dictionary) -> void:
-	var brass := K.s(k, "gilt")
+# The register (rebuilt from nothing, Ted, Dec 7: the old till's keys and windows faced the wrong ways). The clerk
+# stands at -z, the customer at +z. White enamel and gilt, a little angelic:
+#   - the cash drawer at the bottom, its front and pull to the clerk;
+#   - the key bed over it, tipped up toward the clerk, rows of round keys standing square to it;
+#   - the amount tower behind the keys, its tally flags showing in a window on each face (the customer's bigger);
+#   - a gilt halo with two small wings on top;
+#   - the crank on the clerk's right (-x), the key lock beside the drawer pull.
+static func _register(k: Dictionary) -> void:
+	var gilt := K.s(k, "gilt")
 	var gloss := K.s(k, "gloss")
-	var at := Vector3(-0.6, COUNTER_TOP + 0.004, -0.6)
-	var bc := Color(0.82, 0.64, 0.32)
-	P.hbox(brass, at + Vector3(0, 0.06, 0), Vector3(0.46, 0.12, 0.5), bc)                 # the drawer box
-	P.hbox(gloss, at + Vector3(0, 0.06, -0.252), Vector3(0.3, 0.05, 0.006), Color(0.12, 0.1, 0.08))  # its pull
-	var kb := Basis(Vector3.RIGHT, deg_to_rad(28.0))
-	P.hbox(brass, at + Vector3(0, 0.19, -0.05), Vector3(0.44, 0.16, 0.38), bc.darkened(0.08), kb)
+	var at := Vector3(REGISTER.x, COUNTER_TOP + 0.004, REGISTER.z)
+	var en := Color(0.95, 0.93, 0.88)
+	var gc := Color(0.86, 0.68, 0.34)
+	# the drawer box, a gilt band round its top, the drawer front and pull facing the clerk
+	P.sb(gloss, at + Vector3(0, 0.06, 0), Vector3(0.46, 0.12, 0.48), 0.012, en)
+	P.hbox(gilt, at + Vector3(0, 0.121, 0), Vector3(0.468, 0.014, 0.488), gc)
+	P.hbox(gloss, at + Vector3(0, 0.058, -0.241), Vector3(0.4, 0.08, 0.008), en.darkened(0.05))
+	P.hbox(gilt, at + Vector3(0, 0.06, -0.248), Vector3(0.16, 0.02, 0.012), gc)
+	P.lathe(gilt, [[0.0, 0.0, gc], [0.012, 0.0], [0.012, 0.01], [0.0, 0.012]], at + Vector3(0.15, 0.06, -0.245), 8)
+	# the key bed, its top tipped up toward the clerk (its normal leans to -z)
+	var tilt := deg_to_rad(24.0)
+	var kb := Basis(Vector3.RIGHT, -tilt)
+	var bed := at + Vector3(0, 0.17, -0.07)
+	P.hbox(gloss, bed, Vector3(0.44, 0.12, 0.32), en.darkened(0.02), kb)
+	P.hbox(gilt, bed + kb * Vector3(0, 0.061, 0), Vector3(0.448, 0.004, 0.328), gc.darkened(0.15), kb)
 	for r in 4:
-		for c in 6:
-			var kp := at + Vector3(-0.17 + c * 0.068, 0.19, -0.05) + kb * Vector3(0, 0.085, -0.13 + r * 0.085)
-			P.lathe(gloss, [[0.0, 0.0, Color(0.95, 0.93, 0.86) if r > 0 else Color(0.85, 0.2, 0.15)], [0.02, 0.0], [0.02, 0.012], [0.0, 0.014]], kp, 8)
-			P.tube(brass, [kp - kb.y * 0.04, kp], 0.004, bc.darkened(0.3), 4)
-	# the tower with its window of tally flags, a scrolled crest
-	P.hbox(brass, at + Vector3(0, 0.36, 0.15), Vector3(0.44, 0.22, 0.18), bc)
-	P.hbox(gloss, at + Vector3(0, 0.37, 0.242), Vector3(0.34, 0.1, 0.004), Color(0.1, 0.1, 0.1))
-	for i in 3:
-		P.hbox(gloss, at + Vector3(-0.1 + i * 0.1, 0.37, 0.246), Vector3(0.07, 0.06, 0.003), Color(0.96, 0.95, 0.9))
-	P.lathe(brass, [[0.0, 0.0, bc], [0.2, 0.0], [0.2, 0.03], [0.12, 0.08], [0.0, 0.1]], at + Vector3(0, 0.47, 0.15), 16, Vector2(1.0, 0.4))
-	# the crank on its side
-	P.tube(brass, [at + Vector3(0.23, 0.1, 0.05), at + Vector3(0.29, 0.1, 0.05), at + Vector3(0.29, 0.2, 0.08)], 0.01, bc.darkened(0.1), 6)
-	P.lathe(gloss, [[0.0, 0.0, Color(0.15, 0.1, 0.06)], [0.015, 0.0], [0.015, 0.06], [0.0, 0.07]], at + Vector3(0.29, 0.2, 0.08), 8)
+		for c in 5:
+			var kp := bed + kb * Vector3(-0.16 + c * 0.08, 0.064, -0.115 + r * 0.075)
+			var cap := Color(0.97, 0.96, 0.92) if r > 0 else Color(0.86, 0.72, 0.42)
+			P.into(gloss, Transform3D(kb, kp), func(t: SurfaceTool) -> void:
+				P.lathe(t, [[0.0, 0.0, cap.darkened(0.3)], [0.006, 0.0], [0.006, 0.012], [0.019, 0.014, cap], [0.019, 0.022], [0.0, 0.025]], Vector3.ZERO, 8))
+	# the amount tower behind the keys, a window of flags on each face
+	var tw := at + Vector3(0, 0.34, 0.15)
+	P.sb(gloss, tw, Vector3(0.44, 0.26, 0.17), 0.01, en)
+	for f: float in [1.0, -1.0]:   # (+z the customer's, -z the clerk's)
+		var wz := tw.z + f * 0.087
+		var ww := 0.32 if f > 0.0 else 0.22
+		P.hbox(gilt, Vector3(tw.x, tw.y + 0.02, wz), Vector3(ww + 0.03, 0.12, 0.004), gc)
+		P.hbox(gloss, Vector3(tw.x, tw.y + 0.02, wz + f * 0.003), Vector3(ww, 0.09, 0.003), Color(0.1, 0.1, 0.12))
+		for i in 3:
+			var fx := tw.x + (i - 1) * ww * 0.3
+			P.hbox(gloss, Vector3(fx, tw.y + 0.02, wz + f * 0.006), Vector3(ww * 0.22, 0.062, 0.003), Color(0.97, 0.96, 0.92))
+			P.hbox(gloss, Vector3(fx, tw.y + 0.02, wz + f * 0.0085), Vector3(ww * 0.05, 0.038, 0.002), Color(0.15, 0.15, 0.18))
+	P.hbox(gilt, tw + Vector3(0, 0.137, 0), Vector3(0.45, 0.016, 0.18), gc)
+	# the crest: a gilt halo standing on a little plinth, a wing either side
+	var crest := tw + Vector3(0, 0.15, 0)
+	P.hbox(gilt, crest + Vector3(0, 0.02, 0), Vector3(0.1, 0.04, 0.05), gc)
+	var hc := crest + Vector3(0, 0.12, 0)
+	var ring := []
+	for i in 17:
+		var a := TAU * i / 16.0
+		ring.append(hc + Vector3(cos(a) * 0.065, sin(a) * 0.065, 0))
+	P.tube(gilt, ring, 0.009, gc.lightened(0.1), 6)
+	for sx: float in [-1.0, 1.0]:
+		for f in 3:
+			var ang := deg_to_rad(10.0 + f * 22.0)
+			var ln := 0.13 - f * 0.025
+			var root := crest + Vector3(sx * 0.05, 0.05, 0)
+			var mid := root + Vector3(sx * cos(ang), sin(ang), 0) * ln * 0.5
+			P.hbox(gilt, mid, Vector3(ln, 0.026, 0.008), gc, Basis(Vector3.BACK, sx * ang))
+	# the crank on the clerk's right (-x)
+	var cr := at + Vector3(-0.24, 0.07, -0.02)
+	P.tube(gilt, [cr, cr + Vector3(-0.04, 0, 0), cr + Vector3(-0.04, 0.09, -0.05)], 0.008, gc.darkened(0.1), 6)
+	P.lathe(gloss, [[0.0, 0.0, en], [0.013, 0.0], [0.013, 0.05], [0.0, 0.06]], cr + Vector3(-0.04, 0.09, -0.05), 8)
 
 
-# A dial scale on the counter's end: a white enamel body, the round dial with its needle, the steel pan on top.
+# A gilt service bell at the checkout's open end.
+static func _bell(k: Dictionary) -> void:
+	var at := Vector3(CHECKOUT[1] - 0.3, COUNTER_TOP + 0.004, -2.0)
+	var gc := Color(0.86, 0.68, 0.34)
+	P.lathe(K.s(k, "gloss"), [[0.0, 0.0, Color(0.95, 0.93, 0.88)], [0.06, 0.0], [0.06, 0.02], [0.0, 0.02]], at, 12)
+	P.lathe(K.s(k, "gilt"), [[0.0, 0.02, gc], [0.05, 0.02], [0.048, 0.04], [0.035, 0.065], [0.012, 0.075], [0.008, 0.09], [0.012, 0.1], [0.0, 0.102]], at, 14)
+
+
+# The dial scale on its table by the produce: a white enamel body, the round dial with its needle, the steel pan on top.
 static func _scale(k: Dictionary) -> void:
 	var gloss := K.s(k, "gloss")
 	var steel := K.s(k, "steel")
-	var at := Vector3(0.9, COUNTER_TOP + 0.004, 1.25)
+	var at := Vector3(W * 0.5 - T - WALL_IN - 0.3, 0.864, SCALE_Z)
 	var en := Color(0.94, 0.93, 0.88)
 	P.sb(gloss, at + Vector3(0, 0.05, 0), Vector3(0.36, 0.1, 0.3), 0.02, en)
 	P.sb(gloss, at + Vector3(0, 0.2, 0.0), Vector3(0.1, 0.22, 0.08), 0.02, en)
 	var face := at + Vector3(0, 0.36, 0.0)
-	var fb := Basis(Vector3.UP, PI * 0.5)   # (the dial faces the shop: +x)
+	var fb := Basis(Vector3.UP, -PI * 0.5)   # (the dial faces the shop: -x)
 	P.into(gloss, Transform3D(fb * Basis(Vector3.RIGHT, PI * 0.5), face), func(t: SurfaceTool) -> void:
 		P.lathe(t, [[0.0, -0.04, en], [0.14, -0.04], [0.15, -0.02], [0.15, 0.03], [0.13, 0.04, Color(0.98, 0.97, 0.93)], [0.0, 0.04]], Vector3.ZERO, 24))
 	for i in 12:   # (the ticks and the needle, on the face)
@@ -372,13 +528,12 @@ static func _scale(k: Dictionary) -> void:
 	P.tube(steel, [at + Vector3(0, 0.45, 0), at + Vector3(0, 0.495, 0)], 0.015, Color(0.6, 0.6, 0.62), 8)
 
 
-# A stack of shopping baskets by the door: tapered plastic baskets nested together, two wire handles each (folded flat
+# A stack of shopping baskets by the bay (one each side): tapered plastic baskets nested together, two wire handles each (folded flat
 # down the sides, the top one's stood up).
-static func _baskets(k: Dictionary, look: int) -> void:
+static func _baskets(k: Dictionary, look: int, base: Vector3) -> void:
 	var gloss := K.s(k, "gloss")
 	var steel := K.s(k, "steel")
 	var col: Color = [Color("#c8322c"), Color("#2c6fb8"), Color("#2f8a4a"), Color("#d8a020")][look]
-	var base := Vector3(-4.32, FLOOR, 2.75)
 	var bw := 0.44
 	var bd := 0.32
 	var bh := 0.22
@@ -413,12 +568,21 @@ static func _baskets(k: Dictionary, look: int) -> void:
 			P.tube(steel, pts, 0.004, Color(0.72, 0.73, 0.75), 5)
 
 
-# Pendant lamps: an enamel shade on a cord, a bulb under it.
+# Pendant lamps: an ivory enamel shade on a cord, a gilt ring round its rim, a bulb under it.
+static func _ring(c: Vector3, r: float) -> Array:
+	var out := []
+	for i in 21:
+		var a := TAU * i / 20.0
+		out.append(c + Vector3(cos(a) * r, 0, sin(a) * r))
+	return out
+
+
 static func _lamps(k: Dictionary) -> void:
 	var gloss := K.s(k, "gloss")
-	for at: Vector3 in [Vector3(-1.8, 3.5, 1.4), Vector3(2.4, 3.5, 1.4), Vector3(-1.6, 3.5, -2.0), Vector3(2.4, 3.5, -1.6)]:
+	for at: Vector3 in [Vector3(-1.55, 3.45, 1.5), Vector3(0.95, 3.45, 1.5), Vector3(-1.4, 3.45, -2.0), Vector3(3.2, 3.45, 0.8)]:
 		P.tube(K.s(k, "iron"), [at, Vector3(at.x, H - 0.25, at.z)], 0.006, Color(0.1, 0.1, 0.1), 5)
-		K.shade(gloss, at, 0.04, 0.23, 0.26, Color(0.15, 0.35, 0.3), Color(0.96, 0.95, 0.9))
+		K.shade(gloss, at, 0.04, 0.23, 0.26, Color(0.93, 0.9, 0.82), Color(0.99, 0.97, 0.92))
+		P.tube(K.s(k, "gilt"), _ring(at + Vector3(0, -0.262, 0), 0.232), 0.008, GOLD, 5)
 		P.blob(K.s(k, "bulb"), at + Vector3(0, -0.26, 0), Vector3(0.045, 0.06, 0.045), Color(1, 0.9, 0.7))
 
 
