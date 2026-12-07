@@ -109,8 +109,10 @@ func _run() -> void:
 		w._tabs.current_tab = t
 		w._fill_tab()
 		var slot: String = (w.SLOTS + [["looks", ""]])[t][0]
-		more = more and w._grids[slot].get_child_count() == counts_off[slot] + 1
-	check(more, "...one more card on each Wardrobe tab (head, upper, lower, skin, saved looks)")
+		# (her tall look and the classic one in the body slots and the sets; one skin)
+		var extra := 2 if slot != "skin" and SaraSet.has_tall("angel") else 1
+		more = more and w._grids[slot].get_child_count() == counts_off[slot] + extra
+	check(more, "...her cards on each Wardrobe tab (head, upper, lower, skin, saved looks: tall and classic)")
 	w.queue_free()
 
 	# ---- both forms build on the shared rig ----

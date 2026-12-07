@@ -149,24 +149,28 @@ static func shaders(camera: Camera3D) -> void:
 		camera.add_child(mmi)
 		mmi.position = Vector3(0, 0, -0.3)
 		dots.append(mmi)
-	# (Sara's hearts, a flame kind: drawn on a MultiMesh in a game, so warm it that way too; the plain quad above
-	# draws it once already, being in Effects.SHADERS)
-	var hearts := MultiMesh.new()
-	hearts.transform_format = MultiMesh.TRANSFORM_3D
-	hearts.use_custom_data = true
-	hearts.mesh = quad
-	hearts.instance_count = 2
-	for i in 2:
-		hearts.set_instance_transform(i, Transform3D.IDENTITY)
-		hearts.set_instance_custom_data(i, Color(0.5, 0.5, float(i), float(i)))
-	var hmi := MultiMeshInstance3D.new()
-	hmi.multimesh = hearts
-	hmi.material_override = Effects._mat("sara_hearts")
-	hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hmi.extra_cull_margin = 4.0
-	camera.add_child(hmi)
-	hmi.position = Vector3(0, 0, -0.3)
-	dots.append(hmi)
+	# (a flying demon's fire and Sara's hearts, its flame kind: drawn on a MultiMesh with colours and custom data in
+	# a game, so warm them that way too; the plain quad above draws them once already, being in Effects.SHADERS.
+	# Ages of 1 and no jet power: compiled and drawn, but nothing shows.)
+	for key in ["fly_fire", "sara_hearts"]:
+		var fire := MultiMesh.new()
+		fire.transform_format = MultiMesh.TRANSFORM_3D
+		fire.use_colors = true
+		fire.use_custom_data = true
+		fire.mesh = quad
+		fire.instance_count = 3
+		for i in 3:
+			fire.set_instance_transform(i, Transform3D.IDENTITY.scaled(Vector3.ONE * 0.01))
+			fire.set_instance_color(i, Color(1.0, 0.45, 0.1))
+			fire.set_instance_custom_data(i, Color(1.0 if i < 2 else 0.0, 0.5, 0.0, [0.0, 0.5, 1.0][i]))
+		var fmi := MultiMeshInstance3D.new()
+		fmi.multimesh = fire
+		fmi.material_override = Effects._mat(key)
+		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fmi.extra_cull_margin = 4.0
+		camera.add_child(fmi)
+		fmi.position = Vector3(0, 0, -0.3)
+		dots.append(fmi)
 	var glass := MeshInstance3D.new()   # (a broken window's hole: main.gd)
 	glass.mesh = quad
 	glass.material_override = load("res://scripts/main.gd").glass_material()

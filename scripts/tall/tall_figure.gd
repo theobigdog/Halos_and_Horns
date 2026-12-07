@@ -1,0 +1,994 @@
+# The tall women's shared figure (Ted, Dec 6: "the taller models are too skinny, and the body-frames curve and bulge
+# inappropriately, especially around the shoulders ... these gals need bigger bosoms and some hips, as well as adjusting
+# the waist"). One body for every tall woman: a stylized hourglass, fully clothed in game (outfits paint or cover it).
+# Shoulders about as wide as the hips, a natural waist clearly narrower than both, a fuller bust, real hips and
+# thighs; arms, hands and legs slim but not skinny. Model space as tall_kit.gd: KayKit units (the figure is 2.35 tall,
+# scaled to 1.7 m in game), feet at 0, +Z her front, +X her left, arms straight out in the rig's rest T-pose.
+#
+# WHY THE OLD SHOULDERS BULGED: the torso's top corners (x 0.15 .. 0.2, inside the shoulder joint at x 0.254) took
+# nearest-bone weights, which gave them ~100% upper arm. Lowering the arm turns it about the joint, and a point INSIDE
+# the joint swings UP as the arm swings down: the corners rose 4 cm into white wedges above the shoulders, and the arm
+# tube's root (inside the torso) did the same. Here every vertex near the shoulder takes `body_weights`: the arm's share
+# goes by the angle round the joint (SHOULDER_CONE), so the trapezius stays put, the cap over the joint rounds over as
+# the arm comes down, and layers on one ray from the joint (skin, the arm's root, clothes) turn together. Clothes over
+# the shoulder MUST use the same rule, or they part from the skin.
+#
+# THE JOINS (Ted, Dec 6: "tinker-toys where the shoulders and arms and neck and chest all meet up"): the arm is not a
+# tube pushed into the torso any more. From ARM_X0 to ARM_JOIN it is its root (_flare): a surface that starts ON the
+# torso round a foot loop (trapezius, chest, armpit, shoulder blade), tangent to it and bending as it does, and runs
+# out to the arm's tube (the bare torso is drawn a hair inside under it: torso(), ROOT_DIP). The neck is the torso's
+# too: the torso runs up into a sheath round her head's neck (NECK_SHEATH, a soft fillet), so the chest and the
+# trapezius flow into the neck; the head's own neck slips inside it at about 1.93 (under a choker, if she wears one).
+# The collarbones are shape (_collarbones), not paint. Build skin bags with F.true_normals(b, b.commit()) so the root
+# and the torso shade as one surface.
+#
+# ---------------------------------------------------------------- HOW TO ADOPT (Sara's outfits, any new tall woman)
+#   const F = preload("res://scripts/tall/tall_figure.gd")
+#   1. Skin: build the bare parts into your Bag and skin them with the figure's rule:
+#        b.use(F.rule()); b.paint(skin_col, P_SKIN)
+#        F.torso(b)            the torso, crotch up into the neck's sheath (y 0.955 .. TOP_Y 1.975), capped inside the
+#                              neck; paint a bodice on it in your shader, or pass bridge = 1.0 to get the fitted-cloth
+#                              surface (no cleavage / underbust crease)
+#        F.arm(b, side, root_part) / F.hand(b, side) / F.leg(b, side) / F.foot(b, side)   (side +1 her left, -1 right;
+#                              root_part: paint the arm's root as the torso's part, so a bodice's straps and neckline
+#                              carry on over the shoulder and round the armpit)
+#      or everything at once: F.add_figure(b, {"torso": P_X, "arm": P_SKIN, "hand": P_SKIN, "leg": P_Y, "foot": P_Z})
+#      then commit with F.true_normals(b, b.commit()) (or b.finish() for a bag that has one).
+#      Her head's neck goes inside the torso's sheath (NECK is sara_head.gd's; F.neck(b) builds the same one); a choker
+#      or collar round the neck fits F.neck_skin_r(y) (the neck or the sheath over it, whichever is outside).
+#   2. Clothes over the body: place points with the surface helpers, never with your own copy of the tables:
+#        F.torso_point(y, a, bridge)       the torso at height y, angle a round it (0 her left, PI/2 her front,
+#                                          PI her right, -PI/2 her back); bridge 0 = skin, 1 = fitted cloth
+#        F.torso_out(y, a, d, bridge)      `d` out from that surface along its normal (a bodice, a belt, piping)
+#        F.torso_th(y, th, d, bridge)      the same by `th` from her front toward her left (the skirt's way round)
+#        F.torso_front(y, x, d) / F.front_a(y, x) / F.back_a(y, x)     the front (back) at x, and its angle
+#        F.torso_normal(y, a, bridge), F.torso_ring(y, n, d, bridge)
+#        F.arm_point(side, x, phi, d)      the arm at x (out from her middle), `phi` from its top toward her front
+#        F.arm_r(x), F.arm_center(side, x), F.arm_tube(b, side, x0, x1, d)       (sleeves, gloves, bracers)
+#        F.leg_point(side, y, a, d)        the leg at height y, `a` from its front toward her outside
+#        F.leg_at(side, y) -> [centre, radius], F.leg_tube(b, side, y0, y1, d)   (leggings, boots)
+#      Landmarks: NECK_Y, SHOULDER_Y, ARMPIT_Y, BUST_Y, UNDERBUST_Y, WAIST_Y, HIP_Y, CROTCH_Y, JOINT, ARM_Y.
+#   3. Skin weights: anything that lies on the body (bodice, sleeve, puff, pauldron, glove, belt, leggings) uses
+#      b.use(F.rule()) too, so it moves exactly as the skin under it. Long skirts: F.skirt_weights (hips, easing
+#      onto the thighs low down). Rigid trinkets: K.hang or a one-bone list as before.
+#   4. A gown or skirt must clear HIP_W (0.243 half width at y 1.12) and the seat behind (z -0.17 at y 1.09), and the
+#      thighs swinging under it (leg radius 0.107 at y 1.05, the outer thigh 0.244 out). Fit it with
+#      torso_th(y, th, ease) down to HIP_Y and hold that width below it (treetopper.gd's _skirt_pt does).
+extends RefCounted
+
+const K = preload("res://scripts/tall/tall_kit.gd")
+
+# ---------------------------------------------------------------- landmarks (model space, at rest)
+const NECK_Y := 1.9            # where her head's neck meets the chest (the torso's front is just inside it from here up)
+const TOP_Y := 1.975           # the torso's top: up the neck in its sheath (NECK_SHEATH), capped inside the neck
+const SHOULDER_Y := 1.87       # the top of the shoulder (trapezius meets the deltoid cap)
+const ARMPIT_Y := 1.73
+const BUST_Y := 1.645          # the bust's fullest
+const UNDERBUST_Y := 1.565
+const WAIST_Y := 1.41          # the natural waist, narrowest
+const HIP_Y := 1.12            # the hips' widest
+const HIP_W := 0.243
+const CROTCH_Y := 0.955        # the torso's bottom
+const JOINT := Vector3(0.254409, 1.821344, 0.0)    # her left shoulder joint (upperarm.l); the right is mirrored
+const ARM_Y := 1.821344
+const ELBOW_X := 0.628734
+const WRIST_X := 0.979294
+const HAND_X := 1.075267
+
+# Her head's neck (sara_head.gd's NECK: [y, radius], depth radius * 1.05, centre z -0.006 + 0.012 * (y - 1.84) / 0.2)
+const NECK := [[1.84, 0.083], [1.9, 0.078], [1.918, 0.0665], [1.95, 0.0635], [2.04, 0.063]]
+# The neck's sheath: the torso never falls inside this (in the neck's own ellipse, radius at height y), so the base of
+# the neck is the torso's: the chest and the trapezius flow up into it in a soft fillet (SHEATH_K), a millimetre or
+# two outside the head's neck (whose flare and ring edges, 1.84 .. 1.94, it covers), and slip inside it at about 1.95,
+# nearly parallel to it, so no line shows where one ends and the other begins. The torso's top (TOP_Y) is inside.
+const NECK_SHEATH := [[1.84, 0.06], [1.86, 0.075], [1.875, 0.0832], [1.89, 0.0818], [1.9, 0.0797], [1.91, 0.0738],
+		[1.92, 0.0685], [1.927, 0.0662], [1.935, 0.0636], [1.945, 0.0618], [1.96, 0.0605], [1.975, 0.06]]
+const SHEATH_K := 0.012
+
+# ---------------------------------------------------------------- the torso
+# [y, half width, half depth, centre z] on a smooth curve (K.curve). Bust, upper chest, seat and spine are shaped on
+# top (_bust, _upper_chest, _seat). Above the shoulders the trapezius slopes up the sides of the neck (staying inside the neck at the front and
+# just outside it behind) to a small cap inside the neck at TOP_Y; the bottom closes between the legs.
+const TORSO := [
+	[0.955, 0.04, 0.04, -0.012], [0.975, 0.085, 0.065, -0.013], [1.0, 0.13, 0.088, -0.014], [1.04, 0.19, 0.104, -0.015],
+	[1.08, 0.228, 0.116, -0.016], [1.12, 0.243, 0.122, -0.015], [1.17, 0.24, 0.12, -0.012], [1.23, 0.222, 0.114, -0.006],
+	[1.3, 0.19, 0.108, 0.0], [1.36, 0.166, 0.105, 0.004], [1.41, 0.158, 0.104, 0.006], [1.47, 0.161, 0.106, 0.008],
+	[1.54, 0.169, 0.108, 0.01], [1.6, 0.177, 0.108, 0.01], [1.66, 0.178, 0.106, 0.008], [1.72, 0.173, 0.1, 0.004],
+	[1.78, 0.17, 0.095, -0.001], [1.82, 0.17, 0.093, -0.004], [1.85, 0.1705, 0.0915, -0.005], [1.868, 0.1665, 0.0893, -0.006],
+	[1.877, 0.1615, 0.0872, -0.007], [1.886, 0.1495, 0.0838, -0.008], [1.894, 0.1335, 0.079, -0.009], [1.901, 0.1165, 0.0735, -0.01],
+	[1.908, 0.0985, 0.0668, -0.011], [1.916, 0.078, 0.058, -0.012], [1.924, 0.059, 0.049, -0.012], [1.932, 0.042, 0.038, -0.012],
+	[1.942, 0.025, 0.025, -0.011], [1.958, 0.012, 0.012, -0.01],
+]
+# the cross-section's squareness (2 = an ellipse): round at the neck and shoulders, softly fuller at the ribs and hips
+const EXP := [[0.955, 2.0], [1.02, 2.15], [1.12, 2.25], [1.41, 2.2], [1.6, 2.25], [1.72, 2.3], [1.8, 2.35], [1.86, 2.3],
+		[1.9, 2.1], [1.958, 2.0]]
+
+const BUST := 0.082           # how far the bust stands out from the chest (at its fullest, each side's middle)
+const BUST_X := 0.074          # each side's middle
+const SEAT := 0.034            # the seat's fullness behind
+
+static var _cache := {}
+
+
+static var _cols := {}
+
+
+# One column of a table as [x, value] rows (for K.curve), made once per table and column.
+static func _col(table: Array, k: int) -> Array:
+	var key := Vector2i(table.size() * 1000 + int(table[0][0] * 1000.0), k)
+	var c = _cols.get(key)
+	if c == null:
+		c = table.map(func(r): return [r[0], r[k]])
+		_cols[key] = c
+	return c
+
+
+static func g(x: float, s: float) -> float:
+	return exp(-(x / s) * (x / s))
+
+
+# The bust's forward fullness at (y, x). bridge 0: skin (a soft cleavage, a crease under); 1: fitted cloth spanning
+# both (no cleavage, falling straight from the fullest point). Smooth max of the two sides and the middle.
+static func _bust(y: float, x: float, bridge: float) -> float:
+	# each side a soft round dome (taller above its middle than below); the cloth hangs straight off the fullest point
+	var dy := y - BUST_Y
+	var ry := 0.115 if dy > 0.0 else lerpf(0.08, 0.15, bridge)
+	var a := _dome(absf(x) - BUST_X, 0.088, dy, ry)
+	# between them: a soft cleavage on the skin, filled by cloth
+	var mid := lerpf(0.42, 0.97, bridge) * _dome(x, 0.07, dy, ry)
+	var lobe := 0.5 * (a + mid + sqrt((a - mid) * (a - mid) + 0.004)) - 0.0316   # (soft max: no crease where they meet)
+	return BUST * clampf(lobe, 0.0, 1.0)
+
+
+static func _dome(dx: float, rx: float, dy: float, ry: float) -> float:
+	var q := (dx / rx) * (dx / rx) + (dy / ry) * (dy / ry)
+	return pow(maxf(1.0 - q, 0.0), 1.25)
+
+
+# The upper chest's fullness at (y, |x|) (Ted, Dec 6 night: "The have some boobs now, but the upper chests are
+# completely flat and unnatural. Fill out the upper chest a tad"). Without it the chest fell straight down from the
+# collarbones and the bust's round top stood out of that flat plane on a shelf. This leaves the collarbones' ridge
+# level, then runs forward and down at about CHEST per unit of height (the pectorals, a little less over the breastbone,
+# their round sitting high and wide toward the shoulder) and rounds over into the bust's own fullest; _front takes
+# whichever of it and the bust stands out more, rounded where they meet, so the slope fills into the top of the bust (a
+# soft ski slope seen from the side). Across her it eases off toward the armpit, where the arm's root (which starts on
+# this surface: _foot) carries the round on into the front of the shoulder. (Dec 6 night, second pass: about 1.7 times
+# the first one's fill, and started on the ridge itself: a second hollow just under it, then the pectorals' round, read
+# as ribs across the Treetopper's bare chest.)
+const CHEST := 0.5             # how fast the upper chest comes forward going down (z per unit of y)
+const PEC := 0.009             # and the pectorals' own round on that slope (so it isn't a tilted plane)
+const CHEST_TOP := 1.874       # where it starts (on the collarbones' ridge, so no second hollow under them)
+const CHEST_R := 0.32          # the dome it rounds over into the bust by: its height above the bust's fullest
+const CHEST_K := 0.012         # how softly the slope hands over to that dome
+static func _upper_chest(y: float, ax: float, bridge: float) -> float:
+	if y >= CHEST_TOP or y <= 1.57:
+		return 0.0
+	var u := CHEST_TOP - y
+	var ramp := sqrt(u * u + 0.012 * 0.012) - 0.012             # (no crease where it starts: it leaves level)
+	var round := PEC * g(y - 1.805, 0.055) * smoothstep(0.0, 0.035, u)
+	var across := lerpf(0.62, 1.0, smoothstep(0.0, 0.065, ax)) * smoothstep(0.195, 0.095, ax)
+	var line := (CHEST * ramp + round) * across
+	# Toward the bust it rounds over into the bust's own fullest (a dome through its peak, CHEST_R tall), so the slope
+	# lands on the bust instead of running into its round top (the hollow there read as a second shelf).
+	var dy := (y - BUST_Y) / CHEST_R
+	var cap := 0.97 * _bust(BUST_Y, ax, bridge) * maxf(1.0 - dy * dy, 0.0)
+	return _smin(line, cap, CHEST_K) * smoothstep(1.57, BUST_Y, y)
+
+
+static func _smin(a: float, b: float, k: float) -> float:
+	return -_smax(-a, -b, k)
+
+
+# The front's fullness: the bust and the upper chest, whichever stands out more, rounded where they cross (a soft max,
+# a few per cent fuller there: it fills the corner that a plain max leaves; nothing where the bust is much fuller).
+static func _front(y: float, x: float, bridge: float) -> float:
+	var bu := _bust(y, x, bridge)
+	var up := _upper_chest(y, absf(x), bridge)
+	if up <= 0.0:
+		return bu
+	return _smax(bu, up, 0.006 * smoothstep(0.0, 0.012, maxf(bu, up)))
+
+
+# The collarbones at (y, |x|): a soft ridge from the notch at the base of her neck out and a little up toward each
+# shoulder (where the arm's root takes it over), a shallow hollow under it. A hint, not bones.
+const CLAVICLE := 0.0018
+static func _collarbones(y: float, ax: float) -> float:
+	var along := smoothstep(0.012, 0.045, ax) * smoothstep(0.175, 0.125, ax)
+	if along <= 0.0:
+		return 0.0
+	var yc := 1.866 + 0.017 * smoothstep(0.02, 0.17, ax)
+	return along * (CLAVICLE * g(y - yc, 0.012) - 0.001 * g(y - yc + 0.026, 0.017))
+
+
+# The seat behind at (y, x): two soft rounds.
+static func _seat(y: float, x: float) -> float:
+	var vy := g(y - 1.09, 0.1 if y > 1.09 else 0.055)
+	var a := maxf(g(x - 0.08, 0.062), g(x + 0.08, 0.062))
+	var mid := 0.55 * g(x, 0.07)
+	var lobe := 0.5 * (a + mid + sqrt((a - mid) * (a - mid) + 0.006)) - 0.039
+	return SEAT * vy * clampf(lobe, 0.0, 1.0)
+
+
+# The neck's centre z at height y, and its sheath's radius (NECK_SHEATH).
+static func neck_zc(y: float) -> float:
+	return -0.006 + 0.012 * (y - 1.84) / 0.2
+
+
+static func neck_base_r(y: float) -> float:
+	return K.curve(NECK_SHEATH, y)
+
+
+# The skin round her neck at height y (radius of the neck's ellipse, depth * 1.05, centre neck_zc): the head's neck or
+# the torso's sheath over it, whichever is outside (for chokers and collars; the trapezius still rises past it at the
+# sides lower down).
+static func neck_skin_r(y: float) -> float:
+	return maxf(K.curve(NECK, y), neck_base_r(y) if y < 1.95 else 0.0)
+
+
+# A smooth max (the fillet's): max(a, b) once they differ by k or more, rounded between.
+static func _smax(a: float, b: float, k: float) -> float:
+	var h := clampf(0.5 + 0.5 * (a - b) / k, 0.0, 1.0)
+	return lerpf(b, a, h) + k * h * (1.0 - h)
+
+
+# The torso's surface at height y, angle a (0 her left, PI / 2 her front). bridge: see _bust. Round the neck it never
+# falls inside the neck's sheath (see NECK_SHEATH): the chest and the trapezius run up into the neck in a soft fillet.
+static func torso_point(y: float, a: float, bridge := 0.0) -> Vector3:
+	var p := _torso_raw(y, a, bridge)
+	if y > 1.835:
+		var zc := neck_zc(y)
+		var v := Vector2(p.x, p.z - zc)
+		var l := v.length()
+		if l > 1e-6:
+			var u := v / l
+			var rho := 1.0 / sqrt(u.x * u.x + (u.y / 1.05) * (u.y / 1.05))     # the neck's ellipse that way, per unit radius
+			var d := _smax(l / rho, neck_base_r(y), SHEATH_K) * rho
+			p = Vector3(u.x * d, y, zc + u.y * d)
+	return p
+
+
+static func _torso_raw(y: float, a: float, bridge: float) -> Vector3:
+	var hw := K.curve(_col(TORSO, 1), y)
+	var hd := K.curve(_col(TORSO, 2), y)
+	var zc := K.curve(_col(TORSO, 3), y)
+	var e := K.curve(EXP, y)
+	var c := cos(a)
+	var s := sin(a)
+	var x := signf(c) * pow(absf(c), 2.0 / e) * hw
+	var z := signf(s) * pow(absf(s), 2.0 / e) * hd
+	if s > 0.0:
+		z += _front(y, x, bridge) * smoothstep(0.0, 0.6, s)
+		z += 0.006 * g(y - 1.2, 0.06) * g(x, 0.09) * s              # a soft lower belly
+		z += _collarbones(y, absf(x)) * smoothstep(0.2, 0.7, s)
+	else:
+		z -= _seat(y, x) * smoothstep(0.0, 0.6, -s)
+		z += 0.006 * g(x, 0.025) * smoothstep(1.2, 1.35, y) * smoothstep(1.85, 1.7, y) * (-s)   # the spine's groove
+		z -= 0.008 * g(y - 1.69, 0.07) * g(absf(x) - 0.075, 0.04) * (-s)                        # shoulder blades
+	return Vector3(x, y, z + zc)
+
+
+# The torso's outward normal there.
+static func torso_normal(y: float, a: float, bridge := 0.0) -> Vector3:
+	var e := 0.002
+	var da := torso_point(y, a + e, bridge) - torso_point(y, a - e, bridge)
+	var dy := torso_point(minf(y + e, TOP_Y), a, bridge) - torso_point(maxf(y - e, CROTCH_Y), a, bridge)
+	var n := da.cross(dy).normalized()
+	var p := torso_point(y, a, bridge)
+	if n.dot(Vector3(p.x, 0.0, p.z - K.curve(_col(TORSO, 3), y))) < 0.0:
+		n = -n
+	return n
+
+
+# `d` out from the torso's surface along its normal: where clothes go.
+static func torso_out(y: float, a: float, d: float, bridge := 1.0) -> Vector3:
+	if d == 0.0:
+		return torso_point(y, a, bridge)
+	return torso_point(y, a, bridge) + torso_normal(y, a, bridge) * d
+
+
+# The same by `th`, measured from her front toward her left (0 front, PI / 2 her left, PI her back).
+static func torso_th(y: float, th: float, d := 0.0, bridge := 1.0) -> Vector3:
+	return torso_out(y, PI * 0.5 - th, d, bridge)
+
+
+# The angle (for torso_point) of the point on her front / back at this x.
+static func front_a(y: float, x: float) -> float:
+	var hw := K.curve(_col(TORSO, 1), y)
+	var e := K.curve(EXP, y)
+	return acos(clampf(signf(x) * pow(minf(absf(x) / hw, 1.0), e * 0.5), -1.0, 1.0))
+
+
+static func back_a(y: float, x: float) -> float:
+	return -front_a(y, x)
+
+
+static func torso_front(y: float, x: float, d := 0.0, bridge := 0.0) -> Vector3:
+	return torso_out(y, front_a(y, x), d, bridge)
+
+
+# A ring of n points round the torso at y (starting at her back, going round through her left), `d` out.
+static func torso_ring(y: float, n: int, d := 0.0, bridge := 0.0) -> Array:
+	var ring := []
+	for s in n:
+		ring.append(torso_out(y, TAU * s / n - PI * 0.5, d, bridge))
+	return ring
+
+
+# The heights the torso's rings sit at: closer together where it curves most (shoulders, bust, waist, hips).
+static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
+	var key := "ys_%.3f_%.3f" % [y0, y1]
+	if _cache.has(key):
+		return _cache[key]
+	var out := [y0]
+	var y := y0
+	while y < y1 - 0.004:
+		var step := 0.022
+		step = minf(step, lerpf(0.022, 0.0075, g(y - 1.9, 0.06)))      # collarbones, the shoulders' top, the neck
+		step = minf(step, lerpf(0.022, 0.012, g(y - BUST_Y, 0.07)))    # the bust
+		step = minf(step, lerpf(0.022, 0.009, g(y - 0.97, 0.03)))      # the bottom closing
+		y = minf(y + step, y1)
+		out.append(y)
+	if out[-1] < y1:
+		out.append(y1)
+	_cache[key] = out
+	return out
+
+
+# The torso as a tube (capped top and bottom), skinned by whatever rule the bag is using. The skin (d = 0) is drawn a
+# hair (ROOT_DIP) inside its true surface under each arm's root, so the root, which starts exactly on the true surface
+# at its foot loop and only rises from there, always lies over it: the join is the foot loop itself, one clean line
+# where the two surfaces meet at the same place and slope (no torso showing through the root in patches).
+static func torso(b, segs := 48, bridge := 0.0, d := 0.0, y0 := CROTCH_Y, y1 := TOP_Y, caps := true) -> void:
+	var rings := []
+	_mark(b, ["t", b.v.size(), torso_ys(y0, y1), segs, bridge])
+	for y: float in torso_ys(y0, y1):
+		if d != 0.0:
+			rings.append(torso_ring(y, segs, d, bridge))
+			continue
+		var ring := []
+		for s in segs:
+			var a := TAU * s / segs - PI * 0.5
+			var p := torso_point(y, a, bridge)
+			var k := _root_dip(y, a)
+			if k > 0.0:
+				p -= torso_normal(y, a, bridge) * k
+			ring.append(p)
+		rings.append(ring)
+	b.tube(rings, caps)
+
+
+# How far the bare torso is drawn inside its surface at (y, a): 0 outside the arms' foot loops (_foot), easing in to
+# ROOT_DIP a little way inside them (where the arm's root covers it).
+const ROOT_DIP := 0.0015
+const ROOT_DIP_IN := 0.008
+static func _root_dip(y: float, a: float) -> float:
+	var aa := wrapf(a, -PI, PI)
+	if absf(aa) > PI * 0.5:
+		aa = signf(aa) * PI - aa        # (her right: the mirror of her left)
+	if absf(aa) >= FOOT_A or y < FOOT_BOT or y > FOOT_TOP:
+		return 0.0
+	var sn := aa / FOOT_A
+	var c := sqrt(maxf(1.0 - sn * sn, 0.0))
+	var half := (FOOT_TOP - FOOT_BOT) * 0.5
+	var mid := (FOOT_TOP + FOOT_BOT) * 0.5 - FOOT_Y
+	var yt := FOOT_Y + c * half + c * c * mid
+	var yb := FOOT_Y - c * half + c * c * mid
+	var m := minf(minf(y - yb, yt - y), (FOOT_A - absf(aa)) * 0.12)
+	if m <= 0.0:
+		return 0.0
+	return ROOT_DIP * smoothstep(0.0, ROOT_DIP_IN, m)
+
+
+# ---------------------------------------------------------------- the arms (straight out, the rest T-pose)
+# [x out from her middle, centre drop, height radius, depth radius]. At the root the arm is the shoulder itself: a
+# broad oval "armhole" (armpit to the top of the shoulder, front to back) rooted inside her at 0.13, that narrows over
+# the joint (x 0.254) to a slim upper arm; then the narrowest at the elbow, the forearm fuller just below it, tapering
+# to a flat fine wrist (wider than deep). Its centre sits a little below the joint near the root, so the shoulder's top
+# runs level (y ~1.875) out to the arm. The muscles' own shapes go on top of this (_arm_shape): the table alone, round
+# and evenly tapered, read as one tube from shoulder to hand.
+const ARM := [
+	[0.13, -0.024, 0.071, 0.06], [0.18, -0.02, 0.07, 0.062], [0.23, -0.012, 0.064, 0.062], [0.28, -0.005, 0.058, 0.06],
+	[0.34, -0.002, 0.0545, 0.0565], [0.4, 0.0, 0.0475, 0.0495], [0.46, 0.0, 0.0445, 0.0465], [0.52, 0.0, 0.0425, 0.0448],
+	[0.58, 0.0, 0.0375, 0.0405], [0.635, 0.0, 0.0332, 0.0372], [0.69, 0.0, 0.0365, 0.042], [0.75, 0.0, 0.036, 0.0415],
+	[0.82, 0.0, 0.0335, 0.0405], [0.88, 0.0, 0.029, 0.0375], [0.94, 0.0, 0.0265, 0.0355], [0.985, 0.0, 0.025, 0.0345],
+]
+const ARM_X0 := 0.13
+# the arm's centre in z (the bones': the elbow a touch back)
+const ARM_ZS := [[0.12, 0.0], [0.254, 0.0], [0.629, -0.0215], [0.979, -0.0028], [1.1, -0.0028]]
+
+
+# The arm's muscles at x, phi (Ted, after round 3: "I think part of the problem is that the arms are the same
+# diameter, from shoulder to hand. Can they be contoured more naturally?"): how far each stands out of the table's
+# oval, along the ray at phi. Straight out in the rest pose, palm down: phi 0 (her arm's top) is its outside, PI/2 its
+# front, PI the inside under it, -PI/2 the back.
+#  - the deltoid: a cap over the shoulder, half grown where the root hands over (ARM_JOIN) and fullest just past it,
+#    then running down the outside to a V about a third of the way to the elbow, ending sooner at the front and back
+#    than on top. (Full already at ARM_JOIN, it pushed the root's end out and deepened the hollow along the root:
+#    tools/_joins_probe2.gd went from 10 to 11; like this it stays at 10.)
+#  The table under them is slimmer than it was (the upper arm about 5 mm, the elbow 9 mm), so the muscles read as
+#  shape rather than as a thicker arm; the wrist and the hand's join (hand()) are as they were. Sleeves, gloves and
+#  bracers built on arm_point / arm_tube follow all of it by themselves.
+#  - the biceps a gentle swell in front, the triceps a fuller one behind and a little under, higher up the arm; both
+#    gone above the elbow, which is the narrowest;
+#  - the elbow's point behind (the olecranon), small;
+#  - the forearm: fullest just below the elbow on its top, toward the thumb (the brachioradialis), and a smaller
+#    swell under and behind it (the flexors), both tapering away over its length to the slim wrist.
+const DELTOID := 0.011
+const BICEPS := 0.0065
+const TRICEPS := 0.009
+const OLECRANON := 0.004
+const FOREARM := 0.012
+const FLEXORS := 0.0055
+static func _arm_shape(x: float, phi: float) -> float:
+	var c := cos(phi)
+	var top := maxf(c, 0.0)
+	var v_end := 0.385 + 0.06 * top * sqrt(top)              # the V: lowest on top
+	var delt := DELTOID * smoothstep(-0.5, 0.5, c) * (lerpf(0.5, 1.0, smoothstep(0.27, 0.33, x)) if x <= 0.33 else smoothstep(v_end, 0.33, x))
+	var bi := BICEPS * g(_ang(phi, PI * 0.5), 0.75) * g(x - 0.48, 0.065)
+	var tri := TRICEPS * g(_ang(phi, -2.05), 0.85) * g(x - 0.44, 0.08)
+	var ole := OLECRANON * g(_ang(phi, -PI * 0.5), 0.55) * g(x - 0.628, 0.02)
+	var fore := smoothstep(0.62, 0.69, x) * smoothstep(0.95, 0.7, x)
+	var brach := FOREARM * g(_ang(phi, 0.45), 0.95) * fore
+	var flex := FLEXORS * g(_ang(phi, -2.4), 0.9) * smoothstep(0.63, 0.69, x) * smoothstep(0.88, 0.7, x)
+	return delt + bi + tri + ole + brach + flex
+
+
+# The angle from b to a, -PI .. PI.
+static func _ang(a: float, b: float) -> float:
+	return wrapf(a - b, -PI, PI)
+
+
+# The arm's radius at x: its fullest way round (what a sleeve or a coat must clear); in the root, the table's mean.
+static func arm_r(x: float) -> float:
+	if x < ARM_JOIN:
+		return 0.5 * (K.curve(_col(ARM, 2), x) + K.curve(_col(ARM, 3), x))
+	var c := arm_center(1.0, x)
+	var r := 0.0
+	for j in 16:
+		r = maxf(r, (_arm_tube_point(1.0, x, TAU * j / 16.0) - c).length())
+	return r
+
+
+# The arm's centre at x (side +1 her left).
+static func arm_center(side: float, x: float) -> Vector3:
+	return Vector3(x * side, ARM_Y + K.curve(_col(ARM, 1), x), K.curve(ARM_ZS, x))
+
+
+# A point on (or `d` off) her arm at x, `phi` round it from the top toward her front. From ARM_JOIN in to ARM_X0 the
+# arm is its root (_flare): it grows out of the torso's surface, tangent to it, so the shoulder, the armpit and the
+# side of the chest are one surface with no crease where the arm meets her.
+static func arm_point(side: float, x: float, phi: float, d := 0.0) -> Vector3:
+	if x < ARM_JOIN:
+		var s := clampf((x - ARM_X0) / (ARM_JOIN - ARM_X0), 0.0, 1.0)
+		var p := _flare(s, phi)
+		if d != 0.0:
+			p += _flare_normal(s, phi) * d
+		p.x *= side
+		return p
+	return _arm_tube_point(side, x, phi, d)
+
+
+# The arm's tube (what the root grows into at ARM_JOIN): the table's oval with the muscles on it (_arm_shape).
+static func _arm_tube_point(side: float, x: float, phi: float, d := 0.0) -> Vector3:
+	var c := arm_center(side, x)
+	var m := _arm_shape(x, phi) + d
+	return c + Vector3(0, cos(phi) * (K.curve(_col(ARM, 2), x) + m), sin(phi) * (K.curve(_col(ARM, 3), x) + m))
+
+
+# ---------------------------------------------------------------- the arm's root (her left; the right mirrors it)
+# The root runs from a loop on the torso (the foot: over the trapezius at the top, down her side to the armpit at the
+# bottom, round onto the chest in front and the shoulder blade behind) out to the arm's tube at ARM_JOIN, on a quintic
+# that leaves the torso along its surface with the torso's own bend and arrives along the arm: the shoulder's cap, the
+# deltoid's front and back and the armpit's hollow, all one surface that starts ON the torso, tangent to it and curving
+# as it does (so the light runs on over the join with no line). Under it the bare torso is drawn a hair inside its
+# surface (torso(), ROOT_DIP), so the root always covers it. Weighted by position like every point on her
+# (body_weights), it bends with the skin under it, so it stays tangent as she moves.
+const ARM_JOIN := 0.3          # the root ends here (x out from her middle); the plain tube from here on
+const FOOT_Y := 1.795          # the foot loop: its middle height,
+const FOOT_TOP := 1.9          #   its top (on the trapezius),
+const FOOT_BOT := 1.72         #   its bottom (the armpit),
+const FOOT_A := 1.1            #   how far round toward her front / back it reaches (torso_point's angle)
+const FOOT_LEAVE := 0.8        # how long the root runs along the torso before lifting off (share of the chord)
+const FOOT_ARRIVE := 0.8       # how long it runs along the arm's line coming in
+# (FOOT_A and FOOT_LEAVE chosen by the bend along the root, tools/_joins_probe2.gd: from the torso's own bend at the
+# foot into the hollow before the deltoid at no more than about 10 per metre, the armpit's real hollow apart. Nearer the
+# side or with a shorter lead the hollow gathered just past the foot and read as a line round the shoulder.)
+static var _feet := {}
+
+
+# The foot at phi: [point, the torso's normal there, the direction the root leaves in, the chord to the arm's tube,
+# its (y, a) on the torso, the step in (y, a) that walks the torso along the leaving direction, per metre, and the
+# torso's second derivative along that walk (per metre squared)].
+static func _foot(phi: float) -> Array:
+	var key := snappedf(fposmod(phi, TAU), 0.00001)
+	var f = _feet.get(key)
+	if f != null:
+		return f
+	var c := cos(phi)
+	var y := FOOT_Y + c * (FOOT_TOP - FOOT_BOT) * 0.5 + c * c * ((FOOT_TOP + FOOT_BOT) * 0.5 - FOOT_Y)
+	var a := FOOT_A * sin(phi)
+	var p := torso_point(y, a, 0.0)
+	var n := torso_normal(y, a, 0.0)
+	var d := _arm_tube_point(1.0, ARM_JOIN, phi) - p
+	var t := (d - n * n.dot(d)).normalized()
+	# the step in (y, a) whose surface tangent is t (least squares on the torso's two tangents there)
+	var e := 0.001
+	var py := (torso_point(y + e, a, 0.0) - torso_point(y - e, a, 0.0)) / (2.0 * e)
+	var pa := (torso_point(y, a + e, 0.0) - torso_point(y, a - e, 0.0)) / (2.0 * e)
+	var m00 := py.dot(py)
+	var m01 := py.dot(pa)
+	var m11 := pa.dot(pa)
+	var det := m00 * m11 - m01 * m01
+	var r0 := py.dot(t)
+	var r1 := pa.dot(t)
+	var step := Vector2((m11 * r0 - m01 * r1) / det, (m00 * r1 - m01 * r0) / det)
+	# the torso's bend walking that way (second derivative per metre walked): the root starts with it
+	var e2 := 0.003
+	var wp := torso_point(y + step.x * e2, a + step.y * e2, 0.0)
+	var wm := torso_point(y - step.x * e2, a - step.y * e2, 0.0)
+	var bend := (wp - 2.0 * p + wm) / (e2 * e2)
+	f = [p, n, t, d.length(), Vector2(y, a), step, bend]
+	_feet[key] = f
+	return f
+
+
+# The root's surface at s (0 the foot, 1 the arm's tube at ARM_JOIN), phi round (her left). (An earlier version eased
+# a walk along the torso into a cubic: the easing itself bent the surface sharply just past the foot, a line in the
+# light. The quintic matches the torso's bend at the foot instead and spreads the hollow toward the arm over the whole
+# root.)
+static func _flare(s: float, phi: float) -> Vector3:
+	var f := _foot(phi)
+	var p1 := _arm_tube_point(1.0, ARM_JOIN, phi)
+	if s >= 1.0:
+		return p1
+	var chord: float = f[3]
+	var l0 := chord * FOOT_LEAVE
+	var t0: Vector3 = (f[2] as Vector3) * l0
+	var t1 := (_arm_tube_point(1.0, ARM_JOIN + 0.004, phi) - _arm_tube_point(1.0, ARM_JOIN - 0.004, phi)).normalized() * chord * FOOT_ARRIVE
+	# a quintic: the foot's place, direction and bend (the torso's own, walking it along t0: a0), the arm's place and
+	# direction with no bend
+	var a0: Vector3 = f[6] * (l0 * l0)
+	var s2 := s * s
+	var s3 := s2 * s
+	var s4 := s3 * s
+	var s5 := s4 * s
+	var h0 := 1.0 - 10.0 * s3 + 15.0 * s4 - 6.0 * s5
+	var h1 := s - 6.0 * s3 + 8.0 * s4 - 3.0 * s5
+	var h2 := 0.5 * s2 - 1.5 * s3 + 1.5 * s4 - 0.5 * s5
+	var h4 := -4.0 * s3 + 7.0 * s4 - 3.0 * s5
+	var h5 := 10.0 * s3 - 15.0 * s4 + 6.0 * s5
+	return h0 * (f[0] as Vector3) + h1 * t0 + h2 * a0 + h4 * t1 + h5 * p1
+
+
+# The root's outward normal (her left).
+static func _flare_normal(s: float, phi: float) -> Vector3:
+	var e := 0.002
+	var s0 := clampf(s - e, 0.0, 1.0)
+	var s1 := clampf(s + e, 0.0, 1.0)
+	var ds := _flare(s1, phi) - _flare(s0, phi)
+	var dp := _flare(s, phi + e) - _flare(s, phi - e)
+	var n := dp.cross(ds).normalized()
+	var ref: Vector3 = ((_foot(phi)[1] as Vector3) * (1.0 - s) + Vector3(0.0, cos(phi), sin(phi)) * s)
+	return n if n.dot(ref) >= 0.0 else -n
+
+
+# The x positions of the arm's rings: close together round the shoulder joint and the elbow (and every 3 cm
+# elsewhere, for the muscles' rises and falls: _arm_shape).
+static func arm_xs(x0 := ARM_X0, x1 := 0.985) -> Array:
+	var out := [x0]
+	var x := x0
+	while x < x1 - 0.004:
+		var step := 0.03
+		step = minf(step, lerpf(0.03, 0.0045, g(x - ARM_X0, 0.025)))  # the root's foot, where it leaves the torso
+		step = minf(step, lerpf(0.03, 0.012, g(x - 0.24, 0.09)))    # the shoulder
+		step = minf(step, lerpf(0.03, 0.016, g(x - ELBOW_X, 0.05)))  # the elbow
+		step = minf(step, lerpf(0.03, 0.02, g(x - WRIST_X, 0.04)))   # the wrist
+		x = minf(x + step, x1)
+		out.append(x)
+	if out[-1] < x1:
+		out.append(x1)     # (always ending on x1: a tube from there on shares its ring)
+	return out
+
+
+# A tube round the arm from x0 to x1, `d` out (the skin with d = 0; sleeves, gloves, bracers further out).
+static func arm_tube(b, side: float, x0 := ARM_X0, x1 := 0.985, d := 0.0, sides := 20, caps := false) -> void:
+	var rings := []
+	_mark(b, ["r", b.v.size(), arm_xs(x0, x1), sides, side])
+	for x: float in arm_xs(x0, x1):
+		var ring := []
+		for j in sides:
+			ring.append(arm_point(side, x, TAU * j / sides, d))
+		rings.append(ring)
+	b.tube(rings, caps)
+
+
+# The bare arm (22 round). root_part >= 0: its root (ARM_X0 .. ARM_JOIN) painted as that part instead (the torso's,
+# so a bodice painted on the torso carries on over the shoulder and round the armpit, the arm's own paint starting
+# at ARM_JOIN); the two meet on one ring and share its normals.
+static func arm(b, side: float, root_part := -1.0, sides := 22) -> void:
+	if root_part < 0.0:
+		arm_tube(b, side, ARM_X0, 0.985, 0.0, sides, false)
+		return
+	var col: Color = b.cur_col
+	var part: float = b.cur_part
+	b.paint(col, root_part)
+	arm_tube(b, side, ARM_X0, ARM_JOIN, 0.0, sides, false)
+	b.paint(col, part)
+	arm_tube(b, side, ARM_JOIN, 0.985, 0.0, sides, false)
+
+
+# ---------------------------------------------------------------- true normals
+# The bag's own normals are averaged from its facets, and two meshes faceted differently disagree by a few degrees
+# where they meet: enough, in a low sun, to draw a line where the arm's root leaves the torso. torso() and arm_tube()
+# note which vertices they made (bag meta "f_true"), and true_normals() gives those the surface's own normals: the
+# torso's (torso_normal) and the root's (_flare_normal, which at the foot is the torso's). Use it on the committed mesh
+# of a bag holding the figure's skin: `F.true_normals(b, b.commit())` (custom channels must be RGBA_FLOAT, as the
+# kit's are). The plain arm beyond the root keeps its own (a simple tube: they are right already).
+static func _mark(b, entry: Array) -> void:
+	var marks: Array = b.get_meta("f_true", [])
+	marks.append(entry)
+	b.set_meta("f_true", marks)
+
+
+static func _neck_normal(y: float, a: float) -> Vector3:
+	var da := neck_point(y, a + 0.002) - neck_point(y, a - 0.002)
+	var dy := neck_point(y + 0.002, a) - neck_point(y - 0.002, a)
+	var n := da.cross(dy).normalized()
+	var p := neck_point(y, a)
+	if n.dot(Vector3(p.x, 0.0, p.z - neck_zc(y))) < 0.0:
+		n = -n
+	return n
+
+
+static func true_normals(b, m: ArrayMesh) -> ArrayMesh:
+	if not b.has_meta("f_true"):
+		return m
+	var arr := m.surface_get_arrays(0)
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for e: Array in b.get_meta("f_true"):
+		var base: int = e[1]
+		var list: Array = e[2]
+		var n_round: int = e[3]
+		if e[0] == "t":
+			var bridge: float = e[4]
+			for i in list.size():
+				for j in n_round:
+					var a := TAU * j / n_round - PI * 0.5
+					var n := torso_normal(list[i], a, bridge)
+					# just under where the sheath dives into the head's neck (~1.933) the torso takes the neck's own
+					# normal, so the two shade alike across the crossing (no ring line round the base of the neck)
+					var to_neck := smoothstep(1.905, 1.932, float(list[i]))
+					if to_neck > 0.0:
+						var p := torso_point(list[i], a, bridge)
+						var an := atan2((p.z - neck_zc(list[i])) / 1.05, p.x)
+						n = n.lerp(_neck_normal(list[i], an), to_neck).normalized()
+					nrm[base + i * n_round + j] = n
+		elif e[0] == "n":
+			for i in list.size():
+				for j in n_round:
+					nrm[base + i * n_round + j] = _neck_normal(list[i], TAU * j / n_round)
+		else:
+			var side: float = e[4]
+			for i in list.size():
+				var x: float = list[i]
+				if x >= ARM_JOIN - 1e-5:
+					break
+				var s := clampf((x - ARM_X0) / (ARM_JOIN - ARM_X0), 0.0, 1.0)
+				for j in n_round:
+					var n := _flare_normal(s, TAU * j / n_round)
+					n.x *= side
+					nrm[base + i * n_round + j] = n
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	var fmt := 0
+	var shifts := [Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT,
+			Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT]
+	for c in 4:
+		if arr[Mesh.ARRAY_CUSTOM0 + c] != null:
+			fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << int(shifts[c])
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt)
+	return out
+
+
+# A slim hand, palm down (the rest pose), fingers a little curled, the thumb forward.
+static func hand(b, side: float) -> void:
+	var z0 := K.curve(ARM_ZS, 1.0) + 0.004
+	var rings := []
+	for i in 7:
+		var t := float(i) / 6.0
+		var x := lerpf(0.972, 1.082, t)
+		var hw := lerpf(0.033, 0.037, smoothstep(0.0, 0.5, t))
+		var hh := lerpf(0.0245, 0.0135, smoothstep(0.0, 0.7, t))
+		var ring := []
+		for j in 14:
+			var a := TAU * j / 14.0
+			ring.append(Vector3(x * side, ARM_Y + sin(a) * hh - 0.002, z0 + cos(a) * hw))
+		rings.append(ring)
+	b.tube(rings, false)
+	for f in 4:
+		var z := z0 + lerpf(0.026, -0.025, f / 3.0)
+		var len: float = [0.08, 0.09, 0.085, 0.068][f]
+		var x0 := 1.072
+		var path := K.spline([Vector3(x0 * side, ARM_Y - 0.001, z), Vector3((x0 + len * 0.55) * side, ARM_Y - 0.006, z),
+				Vector3((x0 + len) * side, ARM_Y - 0.02, z)], 6)
+		var r := 0.0088 if f < 3 else 0.0078
+		b.round_tube(path, Vector3.UP, 8, func(t: float) -> float: return r * (1.0 - 0.3 * t) * sqrt(maxf(1.0 - pow(smoothstep(0.8, 1.0, t), 2.0) * 0.85, 0.0)))
+	var thumb := K.spline([Vector3(0.99 * side, ARM_Y - 0.006, z0 + 0.03), Vector3(1.03 * side, ARM_Y - 0.012, z0 + 0.052),
+			Vector3(1.062 * side, ARM_Y - 0.02, z0 + 0.06)], 6)
+	b.round_tube(thumb, Vector3.UP, 8, func(t: float) -> float: return 0.0108 * (1.0 - 0.3 * t) * sqrt(maxf(1.0 - pow(smoothstep(0.8, 1.0, t), 2.0) * 0.85, 0.0)))
+
+
+# ---------------------------------------------------------------- the legs
+# [y, radius] (from the floor up): into the foot, a fine ankle, a curved calf, a slim knee, full thighs, inside the hips.
+const LEG := [[0.09, 0.033], [0.16, 0.032], [0.21, 0.034], [0.28, 0.041], [0.38, 0.051], [0.47, 0.058], [0.56, 0.055],
+		[0.62, 0.057], [0.67, 0.062], [0.75, 0.075], [0.85, 0.089], [0.95, 0.1], [1.05, 0.107], [1.13, 0.103], [1.2, 0.088]]
+const LEG_TOP := 1.2
+const LEG_BOT := 0.09
+const HIP_X := 0.145303
+const KNEE := Vector3(0.145303, 0.613806, 0.019722)
+const ANKLE := Vector3(0.145303, 0.150525, -0.063673)
+
+
+static func leg_r(y: float) -> float:
+	return K.curve(LEG, y)
+
+
+# The leg's centre at height y: the bones' line, the thigh's top drawn in toward her middle (so the thighs nearly meet).
+static func leg_center(side: float, y: float) -> Vector3:
+	var z: float
+	if y > KNEE.y:
+		z = lerpf(KNEE.z, 0.0, clampf((y - KNEE.y) / (1.181 - KNEE.y), 0.0, 1.0))
+	else:
+		z = lerpf(ANKLE.z, KNEE.z, clampf((y - ANKLE.y) / (KNEE.y - ANKLE.y), 0.0, 1.0))
+	var x := HIP_X - 0.016 * smoothstep(0.72, 1.08, y)
+	return Vector3(x * side, y, z)
+
+
+# A point on (or `d` off) the leg at height y, `a` round it from her front toward her outside.
+static func leg_point(side: float, y: float, a: float, d := 0.0) -> Vector3:
+	var r := leg_r(y)
+	var c := leg_center(side, y)
+	var sx := sin(a)
+	var cz := cos(a)
+	var calf := g(y - 0.47, 0.1)
+	var kf := 1.0 - 0.14 * calf + 0.06 * g(y - 0.6, 0.03)          # the kneecap
+	var kb := 1.0 + 0.22 * calf - 0.06 * g(y - 0.64, 0.04)           # the calf behind, the back of the knee
+	var ko := 1.0 + 0.07 * g(y - 1.04, 0.12)                         # the outer thigh, flowing on from the hip
+	var ki := 1.0 - 0.06 * smoothstep(0.85, 0.5, y)                  # the shin's inside flatter
+	var rx := r * (ko if sx > 0.0 else ki) + d
+	var rz := r * (kf if cz > 0.0 else kb) + d
+	return c + Vector3(sx * rx * side, 0.0, cz * rz)
+
+
+# [centre, radius] at height y (what the outfits' old _leg_at gave).
+static func leg_at(side: float, y: float) -> Array:
+	return [leg_center(side, y), leg_r(y)]
+
+
+static func leg_ys(y0 := LEG_TOP, y1 := LEG_BOT) -> Array:
+	var out := [y0]
+	var y := y0
+	while y > y1 + 0.004:
+		var step := 0.05
+		step = minf(step, lerpf(0.05, 0.022, g(y - KNEE.y, 0.06)))
+		step = minf(step, lerpf(0.05, 0.02, g(y - 0.16, 0.05)))
+		step = minf(step, lerpf(0.05, 0.03, g(y - 1.1, 0.08)))
+		y = maxf(y - step, y1)
+		out.append(y)
+	return out
+
+
+static func leg_tube(b, side: float, y0 := LEG_TOP, y1 := LEG_BOT, d := 0.0, sides := 20, caps := true) -> void:
+	var rings := []
+	for y: float in leg_ys(y0, y1):
+		var ring := []
+		for j in sides:
+			ring.append(leg_point(side, y, TAU * j / sides, d))
+		rings.append(ring)
+	b.tube(rings, caps)
+
+
+static func leg(b, side: float) -> void:
+	leg_tube(b, side, LEG_TOP, LEG_BOT, 0.0, 20, true)
+
+
+# A foot (or a soft shoe over it), heel to toe, flat on the floor. `d` makes it fuller (a shoe over a stocking).
+static func foot(b, side: float, d := 0.0) -> void:
+	var x := HIP_X * side
+	var path := K.spline([Vector3(x, 0.05, -0.1), Vector3(x, 0.058, -0.04), Vector3(x, 0.046, 0.06), Vector3(x, 0.033, 0.14),
+			Vector3(x, 0.026, 0.19)], 14)
+	var n := path.size()
+	b.sweep(path, Vector3.UP, 14, func(i: int, j: int) -> Vector2:
+		var t := float(i) / (n - 1)
+		var w := 0.033 + 0.007 * sin(PI * clampf(t * 1.25 - 0.1, 0.0, 1.0)) - 0.02 * smoothstep(0.8, 1.0, t) + d
+		var h := lerpf(0.05, 0.022, smoothstep(0.2, 1.0, t)) * lerpf(0.7, 1.0, sqrt(smoothstep(0.0, 0.16, t))) + d
+		var a := TAU * j / 14.0
+		var yy := sin(a) * h
+		yy = maxf(yy, -((path[i] as Vector3).y - 0.003))
+		var round_end := (1.0 - 0.35 * smoothstep(0.9, 1.0, t)) * lerpf(0.55, 1.0, sqrt(smoothstep(0.0, 0.16, t)))
+		return Vector2(cos(a) * w * round_end, yy), true)
+
+
+# ---------------------------------------------------------------- the neck (for heads: sara_head.gd builds the same)
+static func neck(b, top := 2.04, rings_n := 17, segs := 20) -> void:
+	var rings := []
+	var ys := []
+	for i in rings_n:
+		var t := float(i) / (rings_n - 1)
+		ys.append(lerpf(1.84, top, t))
+	_mark(b, ["n", b.v.size(), ys, segs, 0.0])
+	for y: float in ys:
+		var ring := []
+		for j in segs:
+			ring.append(neck_point(y, TAU * j / segs))
+		rings.append(ring)
+	b.tube(rings, false)
+
+
+# A point on her head's neck (NECK) at height y, angle a (0 her left, PI / 2 her front).
+static func neck_point(y: float, a: float) -> Vector3:
+	var r := K.curve(NECK, y)
+	return Vector3(cos(a) * r, y, sin(a) * r * 1.05 + neck_zc(y))
+
+
+# ---------------------------------------------------------------- everything at once
+# The bare figure into a bag, skinned by the figure's rule. parts: which to build and each one's part id
+# ({"torso": 0.0, "arm": 0.0, "hand": 0.0, "leg": 0.0, "foot": 0.0}; leave a key out to skip that part).
+static func add_figure(b, parts: Dictionary, col := Color.WHITE, bridge := 0.0) -> void:
+	b.use(rule())
+	if parts.has("torso"):
+		b.group()
+		b.paint(col, parts["torso"])
+		torso(b, 48, bridge)
+	for side: float in [-1.0, 1.0]:
+		if parts.has("arm"):
+			b.group()
+			b.paint(col, parts["arm"])
+			arm(b, side)
+		if parts.has("hand"):
+			b.group()
+			b.paint(col, parts["hand"])
+			hand(b, side)
+		if parts.has("leg"):
+			b.group()
+			b.paint(col, parts["leg"])
+			leg(b, side)
+		if parts.has("foot"):
+			b.group()
+			b.paint(col, parts["foot"])
+			foot(b, side)
+
+
+# ---------------------------------------------------------------- skin weights
+# The shoulder's hand-over, by the angle at the joint between a point and the arm's line: the arm's share is 0 out to
+# SHOULDER_CONE.x (the cosine: about 108 degrees, just inside the joint), whole by .y (about 30 degrees). Every point
+# on one ray from the joint takes the same share, so the skin, the arm's root over it and clothes over that all turn
+# together as the arm moves (a pure turn about the joint keeps each ray straight): layers that lie a few millimetres
+# apart at rest never pass through each other. (By x, as before, a point a few millimetres higher took a few per
+# cent more arm and the torso under the root came out through it when the arm came down.)
+const SHOULDER_CONE := Vector2(-0.31, 0.87)
+static var ramp := SHOULDER_CONE      # (a preview tool may try others)
+
+
+# The figure's one skinning rule, by where a point is at rest (so clothes a little off the skin move with it):
+#  - the trunk by height: hips below 1.2 .. 1.33, spine to 1.5 .. 1.64, chest above (the bust rides the chest);
+#    the neck (inside r 0.12 of its axis above 1.86) as the neck's own chest/head blend, fading out to the shoulders;
+#  - the shoulder: the arm's share by the angle round the joint (SHOULDER_CONE), so the top of the shoulder stays
+#    with the chest, the cap over the joint rounds over as the arm comes down, and the root grown out of the torso
+#    moves exactly as the torso under it;
+#  - down the arm: upper arm, forearm from the elbow, wrist and hand, each a short blend across its joint;
+#  - the hips hand over to the thighs below 1.19 (less behind, so the seat stays round as a thigh swings), the knee,
+#    ankle and toes likewise; left and right part smoothly across the middle.
+static func body_weights(p: Vector3) -> Dictionary:
+	var w := {}
+	var ax := absf(p.x)
+	var sd := "l" if p.x >= 0.0 else "r"
+	# the trunk
+	var hips := smoothstep(1.33, 1.2, p.y)
+	var chest := smoothstep(1.5, 1.64, p.y)
+	var spine := maxf(1.0 - hips - chest, 0.0)
+	# the arm's share
+	var arm := 0.0
+	if p.y > 1.55:
+		var v := Vector3(ax - JOINT.x, p.y - JOINT.y, p.z - JOINT.z)
+		var l := v.length()
+		if l > 1e-5:
+			# (and none at all far down her side: the hips stand about level with the joint's plane)
+			arm = smoothstep(ramp.x, ramp.y, v.x / l) * smoothstep(1.55, 1.65, p.y)
+	# the legs' share
+	var legw := 0.0
+	if p.y < 1.19:
+		legw = smoothstep(1.19, 0.99, p.y)
+		legw *= 1.0 - 0.45 * smoothstep(-0.04, -0.11, p.z) * smoothstep(0.96, 1.08, p.y)
+	var trunk := 1.0 - arm - legw
+	if hips > 0.0:
+		w["hips"] = hips * trunk
+	if spine > 0.0:
+		w["spine"] = spine * trunk
+	if chest > 0.0:
+		var c := chest * trunk
+		# the neck: the head's share as the neck's own rule, fading out toward the shoulders
+		if p.y > 1.84:
+			var rr := Vector2(p.x, (p.z + 0.0024) / 1.05).length()
+			var near := 1.0 - smoothstep(0.085, 0.13, rr)
+			if near > 0.0:
+				var nw := K.auto_weights(p, ["chest", "head"])
+				var hd: float = float(nw.get("head", 0.0)) * near
+				if hd > 0.0:
+					w["head"] = c * hd
+					c *= 1.0 - hd
+		w["chest"] = c
+	if arm > 0.0:
+		var lo := smoothstep(ELBOW_X - 0.035, ELBOW_X + 0.035, ax)
+		var wr := smoothstep(WRIST_X - 0.03, WRIST_X + 0.02, ax)
+		var ha := smoothstep(HAND_X - 0.01, HAND_X + 0.02, ax)
+		var shares := {"upperarm": 1.0 - lo, "lowerarm": lo * (1.0 - wr), "wrist": wr * (1.0 - ha), "hand": ha}
+		for k in shares:
+			if shares[k] > 0.0:
+				w[k + "." + sd] = arm * shares[k]
+	if legw > 0.0:
+		var left := smoothstep(-0.035, 0.035, p.x)
+		var kn := smoothstep(KNEE.y + 0.045, KNEE.y - 0.035, p.y)
+		var an := smoothstep(ANKLE.y + 0.03, ANKLE.y - 0.03, p.y)
+		var to := smoothstep(0.03, 0.1, p.z) * smoothstep(0.09, 0.05, p.y)
+		var shares := {"upperleg": 1.0 - kn, "lowerleg": kn * (1.0 - an), "foot": an * (1.0 - to), "toes": an * to}
+		for k in shares:
+			if shares[k] > 0.0:
+				if left > 0.0:
+					w[k + ".l"] = legw * shares[k] * left
+				if left < 1.0:
+					w[k + ".r"] = legw * shares[k] * (1.0 - left)
+	return _top4(w)
+
+
+# The four strongest, summing to 1.
+static func _top4(w: Dictionary) -> Dictionary:
+	if w.size() <= 4:
+		var s := 0.0
+		for k in w:
+			s += w[k]
+		var o := {}
+		for k in w:
+			if w[k] > 0.0005:
+				o[k] = w[k] / s
+		return o
+	var all := []
+	for k in w:
+		all.append([k, w[k]])
+	all.sort_custom(func(x, y): return x[1] > y[1])
+	var sum := 0.0
+	for i in 4:
+		sum += all[i][1]
+	var out := {}
+	for i in 4:
+		out[all[i][0]] = all[i][1] / sum
+	return out
+
+
+# body_weights as a Callable for Bag.use.
+static func rule() -> Callable:
+	return body_weights
+
+
+# skirt_weights as a Callable for Bag.use.
+static func skirt_rule() -> Callable:
+	return skirt_weights
+
+
+# A long skirt or gown: the trunk's rule at the top, easing onto the nearer thigh lower down (a share of it, so the
+# hem swings with the stride without the cloth tearing between the legs). Around the tops of the thighs (1.18-0.95)
+# the cloth takes a third of the thigh at once, or a thigh lifted by a stride or the Throw pokes through it.
+static func skirt_weights(p: Vector3) -> Dictionary:
+	var t := maxf(smoothstep(1.2, 0.35, p.y) * 0.6, 0.33 * smoothstep(1.2, 1.08, p.y))
+	var s := smoothstep(-0.12, 0.12, p.x)
+	var out := {}
+	if t > 0.0:
+		out["upperleg.l"] = t * s
+		out["upperleg.r"] = t * (1.0 - s)
+	var hips := smoothstep(1.33, 1.2, p.y)
+	var chest := smoothstep(1.5, 1.64, p.y)
+	var spine := maxf(1.0 - hips - chest, 0.0)
+	for k in [["hips", hips], ["spine", spine], ["chest", chest]]:
+		if k[1] > 0.0:
+			out[k[0]] = float(k[1]) * (1.0 - t)
+	return _top4(out)

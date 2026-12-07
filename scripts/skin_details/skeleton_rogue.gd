@@ -22,6 +22,11 @@ extends RefCounted
 
 const CH := "res://scripts/characters.gd"
 const C_NAME := "Skeleton_Rogue"
+# The jaw opens and closes standing about (Ted, Dec 6; scripts/mouth_rig.gd): its hinge (model space at rest) and
+# widest turn (radians).
+const MouthRig = preload("res://scripts/mouth_rig.gd")
+const JAW_HINGE := Vector3(0.0, 1.43, -0.04)
+const JAW_OPEN := 0.42
 
 const LEATHER := Color(0.3, 0.17, 0.11)
 const IRON := Color(0.45, 0.28, 0.18)      # rusted
@@ -37,6 +42,8 @@ static var _cache := {}
 # ================================================================ head
 
 static func head(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: bool) -> void:
+	if role == "demon":
+		MouthRig.kaykit_jaw(sk, att, JAW_HINGE, JAW_OPEN)
 	_place(sk, att, _built("head", bare, func(b: Dictionary) -> void: _head_parts(b, bare)))
 
 

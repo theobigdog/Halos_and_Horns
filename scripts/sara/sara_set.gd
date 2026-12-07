@@ -29,6 +29,15 @@ const TRAILS := {"angel": "sara_pixie", "demon": "sara_hearts"}
 const SLOTS := ["head", "upper", "lower"]
 const ANGEL := "res://scripts/sara/sara_angel.gd"
 const DEMON := "res://scripts/sara/sara_demon.gd"
+# Her tall set (Ted, Dec 6: remodelled on the tall body; scripts/sara/tall/). Each team's is one whole tall body
+# (Characters.TALL) with its own crown; the set above stays as "Sara (classic)", hers to pick either.
+const TALL_BODY := {"angel": "SaraAngel", "demon": "SaraDemon"}
+const TALL_CROWN := {"angel": "sara_tall_halo", "demon": "sara_tall_horns"}
+const TALL_PATHS := {"angel": "res://scripts/sara/tall/sara_angel_tall.gd", "demon": "res://scripts/sara/tall/sara_demon_tall.gd"}
+
+
+static func has_tall(role: String) -> bool:
+	return ResourceLoader.exists(TALL_PATHS[role])
 
 # Her skin, as seen: a warm, natural tone (the angel's). The demon's is sara_demon.gd's call (`palette()["skin"]`),
 # this until it says otherwise.
@@ -55,9 +64,9 @@ static func accepts(slot: String, value, role: String) -> bool:
 		return false
 	match slot:
 		"head", "upper", "lower":
-			return value == NAME
+			return value == NAME or value == TALL_BODY.get(role, "")
 		"crown":
-			return value == CROWN
+			return value == CROWN or value == TALL_CROWN.get(role, "")
 		"skin":
 			return value == SKIN
 		"trail":
@@ -69,11 +78,13 @@ static func accepts(slot: String, value, role: String) -> bool:
 static func options(slot: String, role: String) -> Array:
 	if not owned():
 		return []
+	var tall := has_tall(role)
 	match slot:
 		"head", "upper", "lower":
-			return [[NAME, NAME]]
+			return ([[TALL_BODY[role], NAME]] if tall else []) + [[NAME, NAME + " (classic)"]]
 		"crown":
-			return [[CROWN, "Sara's halo" if role == "angel" else "Sara's horns"]]
+			var classic := "Sara's halo" if role == "angel" else "Sara's horns"
+			return ([[TALL_CROWN[role], classic]] if tall else []) + [[CROWN, classic + " (classic)"]]
 		"skin":
 			return [[SKIN, NAME]]
 		"trail":
@@ -81,14 +92,21 @@ static func options(slot: String, role: String) -> Array:
 	return []
 
 
-# The whole set for a team.
+# The whole set for a team (the classic one), and the tall one.
 static func outfit(role: String) -> Dictionary:
 	return {"crown": CROWN, "head": NAME, "upper": NAME, "lower": NAME, "skin": SKIN, "trail": TRAILS[role]}
 
 
-# The Wardrobe's matching set ([label, outfit]), only in the owner's game.
+static func tall_outfit(role: String) -> Dictionary:
+	var b: String = TALL_BODY[role]
+	return {"crown": TALL_CROWN[role], "head": b, "upper": b, "lower": b, "skin": SKIN, "trail": TRAILS[role]}
+
+
+# The Wardrobe's matching sets ([label, outfit]), only in the owner's game.
 static func matching_sets(role: String) -> Array:
-	return [[NAME, outfit(role)]] if owned() else []
+	if not owned():
+		return []
+	return ([[NAME, tall_outfit(role)]] if has_tall(role) else []) + [[NAME + " (classic)", outfit(role)]]
 
 
 # Does this outfit wear any of it? (OutfitThumbs won't draw such a picture in anyone else's game.)

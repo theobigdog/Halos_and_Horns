@@ -5,6 +5,9 @@ extends SkeletonModifier3D
 
 var amount := 0.0
 var head_scale := 1.0           # demons' heads a bit bigger, so they read at a distance (Ted, Nov 21)
+var hip_drop := HIP_DROP        # (TallRig.crouch sets these two for the tall body)
+var bend := 1.0                 # share of BENDS' angles
+var bends: Dictionary = BENDS   # (a tall body may bring its own: a gown's crouch is a sinking curtsey)
 
 # bone -> [local axis, degrees at a full crouch]
 const BENDS := {
@@ -27,12 +30,12 @@ func _process_modification_with_delta(_delta: float) -> void:
 			sk.set_bone_pose_scale(hb, Vector3.ONE * head_scale)
 	if amount <= 0.001:
 		return
-	for bone in BENDS:
+	for bone in bends:
 		var b := sk.find_bone(bone)
 		if b < 0:
 			continue
-		var turn := Quaternion(BENDS[bone][0], deg_to_rad(BENDS[bone][1] * amount))
+		var turn := Quaternion(bends[bone][0], deg_to_rad(bends[bone][1] * amount * bend))
 		sk.set_bone_pose_rotation(b, sk.get_bone_pose_rotation(b) * turn)
 	var hips := sk.find_bone("hips")
 	if hips >= 0:
-		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) + Vector3.DOWN * HIP_DROP * amount)
+		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) + Vector3.DOWN * hip_drop * amount)

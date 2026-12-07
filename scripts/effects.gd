@@ -396,71 +396,47 @@ void fragment() {
 }
 """
 
-# A flying demon's flames: blobs of fire left behind it...
-const FLAME_BLOB_SHADER := """
+# A flying demon's flames (rebuilt Dec 6; Ted: they looked "low-res"). They were a jet quad plus 6 to 14 little
+# low-poly spheres, each its own draw, with a hard-cut alpha and flat tint shading, shed as separate dots. Now a
+# flier's whole fire is ONE MultiMesh of quads (FlyFlames below) drawn by this shader, every look maths in here:
+#   the jet   (kind 1) licking down from under the flier along its own axis (bent back by its speed): three
+#             octaves of turbulence scrolling down it, ragged tongues at its sides, a white-hot root;
+#   flames    (kind 0) shed into the world: teardrops whose tips lick about on noise rising through them, white-hot
+#             at the heart while young, cooling through the colour to its deep shade and breaking up as they die;
+#             a dark trail colour ("Black smoke") makes billowing puffs with an ember glow in them instead;
+#   embers    (kind 0.5) little sparks drifting up off the fire, twinkling (kept at least ~2 px wide far off,
+#             and dimmed to match, so they never shimmer).
+# Premultiplied blending: the hot parts add light (they bloom), the cooler fringes and smoke cover what's
+# behind, so a flame keeps its colour against a bright sky. Everything melts into whatever it touches (scene
+# depth), so no hard line where the jet meets the ground or the flier's legs.
+# COLOR = the trail colour (MultiMesh colours); INSTANCE_CUSTOM = (age, or the jet's power; seed; heart 0/1; kind).
+# Sizes come from each instance's transform (the jet's: x its width, y its length along -y).
+# "sara_hearts" is this shader with HEARTS on (Sara's set's demon trail, scripts/sara/): violet-rose fire, and now
+# and then a flame that curls into a little heart as it rises, with glittering sparks.
+const FLY_FIRE_SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_back, fog_disabled;
-instance uniform float age = 0.0;
-instance uniform float seed = 0.0;
-instance uniform vec4 tint : source_color = vec4(1.0, 0.45, 0.1, 1.0);
-varying vec3 vn;
-NOISE
-void vertex() {
-	vn = VERTEX;
-	VERTEX *= 0.8 + 0.4 * vnoise(VERTEX * 2.5 + vec3(seed * 3.0, -TIME * 4.0, 0.0));
-}
-void fragment() {
-	float fres = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float n = vnoise(vn * 3.0 + vec3(seed * 3.0, -TIME * 5.0, 0.0));
-	float k = fres * 0.95 + (n - 0.5) * 0.8 + 0.05 - age * 1.0;
-	vec3 c = mix(tint.rgb * 0.12, tint.rgb * 2.0, smoothstep(0.0, 0.45, k));
-	c = mix(c, mix(tint.rgb, vec3(1.0), 0.45) * 2.8, smoothstep(0.7, 1.0, k));
-	ALBEDO = c;
-	ALPHA = smoothstep(0.0, 0.3, k);
-}
-"""
-
-# ...and a jet of flame licking down from under it (a quad turned to the camera around the vertical).
-const FLAME_JET_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled;
-instance uniform vec4 tint : source_color = vec4(1.0, 0.45, 0.1, 1.0);
-instance uniform float power = 1.0;
-varying vec2 uvv;
-NOISE
-void vertex() {
-	vec3 right = transpose(mat3(MODEL_MATRIX)) * INV_VIEW_MATRIX[0].xyz;
-	right.y = 0.0;
-	right = normalize(right + vec3(1e-4, 0.0, 0.0));
-	float y = UV.y;
-	float sway = sin(TIME * 9.0 + y * 4.0) * 0.06 * y;
-	VERTEX = right * ((UV.x - 0.5) * 0.55 + sway) + vec3(0.0, 0.12 - y * 1.0 * (0.6 + 0.4 * power), 0.0);
-	uvv = UV;
-}
-void fragment() {
-	float y = uvv.y;
-	float f = vnoise(vec3(uvv.x * 4.0, y * 3.0 - TIME * 6.0, 0.0));
-	float prof = (1.0 - y * 0.85);
-	float d = abs(uvv.x - 0.5 + (f - 0.5) * 0.3 * y) * 2.0 / max(prof, 0.05);
-	float k = 1.0 - d + (vnoise(vec3(uvv.x * 9.0, y * 6.0 - TIME * 9.0, 3.0)) - 0.5) * 0.5 - y * 0.6;
-	vec3 c = mix(tint.rgb * 0.2, tint.rgb * 1.9, smoothstep(0.0, 0.4, k));
-	c = mix(c, mix(tint.rgb, vec3(1.0), 0.6) * 3.0, smoothstep(0.5, 0.9, k));
-	ALBEDO = c;
-	ALPHA = smoothstep(0.0, 0.35, k) * power * smoothstep(0.0, 0.12, y);
-}
-"""
-
-# Sara's hearts (flame kind "sara_hearts", the Sara set's demon trail; scripts/sara/): violet-rose fire, and
-# now and then a flame that curls into a little heart as it rises. A flier's whole flame is ONE MultiMesh of quads
-# (HeartFlames below): instance 0 the jet licking down from under it, the rest the flames it leaves behind. Each
-# instance's place and size is its transform; INSTANCE_CUSTOM = (age or jet power, seed, heart 0/1, jet 0/1).
-# Every size is in units of the quad's own size, so fx_warmup's tiny quad draws it tiny. (No instance uniforms.)
-const SARA_HEARTS_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+const bool HEARTS = false;
 varying vec2 uvv;
 varying vec4 dat;
+varying vec3 tnt;
+varying float vdim;
+varying float vsz;
 NOISE
+// heat -> the trail colour's own deep shade, the colour, white-hot (HDR, so the hot part blooms)
+vec3 flame_ramp(float h, vec3 t) {
+	vec3 deep = t * t * 0.85 + vec3(0.015);
+	// (the body stays under ~1.5: brighter, the tone mapping bleaches it pale; only the core goes past to bloom)
+	vec3 c = mix(deep * 0.6, deep * 1.15, smoothstep(0.0, 0.3, h));
+	c = mix(c, t * 1.45, smoothstep(0.28, 0.62, h));
+	return mix(c, mix(t, vec3(1.0, 0.93, 0.72), 0.55) * 2.6, smoothstep(0.7, 1.05, h));
+}
+vec3 heart_ramp(float k, float rosy) {
+	vec3 c = mix(vec3(0.25, 0.04, 0.5), vec3(0.5, 0.12, 1.2), smoothstep(0.0, 0.3, k));
+	c = mix(c, vec3(1.4, 0.16, 0.66), smoothstep(0.32, 0.68, k) * (0.55 + 0.45 * rosy));
+	return mix(c, vec3(2.4, 1.1, 1.8), smoothstep(0.7, 1.05, k));
+}
 float sd_heart(vec2 p) {
 	// a heart, point down, about 1.2 across, centred (iq's)
 	p.x = abs(p.x);
@@ -470,69 +446,147 @@ float sd_heart(vec2 p) {
 	}
 	return sqrt(min(dot(p - vec2(0.0, 1.0), p - vec2(0.0, 1.0)), dot(p - 0.5 * max(p.x + p.y, 0.0), p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
 }
-vec3 heart_ramp(float k, float rosy) {
-	vec3 c = mix(vec3(0.22, 0.03, 0.42), vec3(0.5, 0.12, 1.2), smoothstep(-0.05, 0.3, k));
-	c = mix(c, vec3(1.3, 0.16, 0.62), smoothstep(0.35, 0.7, k) * (0.55 + 0.45 * rosy));
-	return mix(c, vec3(1.9, 0.85, 1.45), smoothstep(0.8, 1.1, k));
-}
 void vertex() {
 	dat = INSTANCE_CUSTOM;
+	tnt = COLOR.rgb;
 	uvv = UV;
-	float qs = abs(VERTEX.x) * 2.0;
 	vec3 wc = MODEL_MATRIX[3].xyz;
-	float sz = length(MODEL_MATRIX[0].xyz) * qs;
-	vec3 right = normalize(INV_VIEW_MATRIX[0].xyz);
-	vec3 up = normalize(INV_VIEW_MATRIX[1].xyz);
+	float sx = length(MODEL_MATRIX[0].xyz);
+	vec3 to_cam = INV_VIEW_MATRIX[3].xyz - wc;
+	float dist = max(length(to_cam), 0.01);
+	to_cam /= dist;
+	vec2 o = UV - 0.5;
 	vec3 wp;
-	if (dat.w > 0.5) {
-		// the jet: hanging from under the flier, turned to the camera about the vertical
-		vec3 r = right;
-		r.y = 0.0;
-		r = normalize(r + vec3(1e-4, 0.0, 0.0));
-		float y = UV.y;
-		float sway = sin(TIME * 9.0 + y * 4.0) * 0.06 * y;
-		wp = wc + (r * ((UV.x - 0.5) * 0.5 + sway) + vec3(0.0, 0.12 - y * (0.55 + 0.35 * dat.x), 0.0)) * sz;
+	if (dat.w > 0.75) {
+		// the jet: along its axis, turned to the camera about it; seen end-on it's shorter, never a sliver
+		float len = length(MODEL_MATRIX[1].xyz);
+		vec3 ax = -MODEL_MATRIX[1].xyz / max(len, 1e-5);
+		vec3 along = ax - to_cam * dot(ax, to_cam);
+		float s = length(along);
+		along = s > 1e-3 ? along / s : -normalize(INV_VIEW_MATRIX[1].xyz);
+		vec3 side = normalize(cross(along, to_cam));
+		float l = max(len * s, sx * 0.9);
+		wp = wc + side * (o.x * sx) + along * ((UV.y - 0.08) * l);
+		vsz = sx;
+		vdim = 1.0;
 	} else {
-		// a flame: turned to the camera, leaning a little as it goes (a heart stays upright)
-		vec2 o = UV - 0.5;
-		float lean = ((dat.y - 0.5) * 0.9 + sin(TIME * 3.0 + dat.y * 20.0) * 0.25) * (1.0 - dat.z);
+		// a flame, a puff or an ember: facing the camera, standing upright, a flame leaning a little as it goes
+		vec3 up = vec3(0.0, 1.0, 0.0) - to_cam * to_cam.y;
+		up = length(up) > 1e-3 ? normalize(up) : normalize(INV_VIEW_MATRIX[1].xyz);
+		vec3 right = normalize(cross(up, to_cam));
+		float px = 2.0 * dist / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);   // a pixel, in metres, there
+		float sz = sx > 0.0 ? max(sx, px * 2.5) : 0.0;
+		vdim = sx > 0.0 ? (sx * sx) / (sz * sz) : 0.0;
+		float lean = ((dat.y - 0.5) * 0.7 + sin(TIME * 3.1 + dat.y * 20.0) * 0.2) * step(dat.w, 0.25) * (1.0 - dat.z);
 		o = vec2(o.x * cos(lean) - o.y * sin(lean), o.x * sin(lean) + o.y * cos(lean));
-		wp = wc + (right * o.x + up * o.y) * sz;
+		wp = wc + (right * o.x - up * o.y) * sz;
+		vsz = sz;
 	}
-	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(wp, 1.0));
+	VERTEX = wp;
 }
 void fragment() {
-	if (dat.w > 0.5) {
-		float y = uvv.y;
-		float f = vnoise(vec3(uvv.x * 4.0, y * 3.0 - TIME * 6.0, 0.0));
-		float prof = 1.0 - y * 0.85;
-		float d = abs(uvv.x - 0.5 + (f - 0.5) * 0.3 * y) * 2.0 / max(prof, 0.05);
-		float k = 1.0 - d + (vnoise(vec3(uvv.x * 9.0, y * 6.0 - TIME * 9.0, 3.0)) - 0.5) * 0.5 - y * 0.6;
-		ALBEDO = heart_ramp(k, 0.5);
-		ALPHA = clamp(smoothstep(0.0, 0.35, k) * dat.x * smoothstep(0.0, 0.12, y), 0.0, 1.0);
+	vec3 t = tnt;
+	float smoky = HEARTS ? 0.0 : 1.0 - smoothstep(0.25, 0.4, max(t.r, max(t.g, t.b)));
+	float tm = TIME;
+	float a = 0.0;
+	float h = 0.0;        // heat
+	float lit = 0.5;      // smoke: how pale this bit of it is
+	float rosy = 0.5;     // hearts: how far a flame has curled into a heart
+	if (dat.w > 0.75) {
+		// one big tongue of flame hanging from the flier: round at its root, licking out into ragged forks
+		// downstream, the noise rushing down through it; its reach breathes
+		float pw = dat.x;
+		float reach = (0.55 + 0.45 * pw) * (0.82 + 0.18 * vnoise(vec3(tm * 7.0, 0.0, 5.0)));
+		float y = (uvv.y + 0.04) / reach;      // 0 at the flier, 1 at the far tip
+		float x = (uvv.x - 0.5) * 2.0;
+		float n1 = vnoise(vec3(x * 1.8, uvv.y * 3.2 - tm * 5.2, 0.0));
+		float n2 = vnoise(vec3(x * 4.0 + 4.0, uvv.y * 6.5 - tm * 8.5, 1.7));
+		float n3 = vnoise(vec3(x * 8.0 + 9.0, uvv.y * 13.0 - tm * 13.0, 3.1));
+		float wx = x * 1.15 + (n1 - 0.5) * 1.1 * y;   // it sways and twists more toward its tip
+		float w = 0.95 * pow(sin(3.14159 * pow(clamp(y, 0.0, 1.0), 0.55)), 0.75);
+		float v = 1.0 - abs(wx) / max(w, 0.02) - (n2 - 0.35) * 1.3 * y - (n3 - 0.5) * 0.4;
+		a = smoothstep(0.0, 0.35, v) * pw;
+		// (white-hot only in a narrow core near the root, the colour round it, its deep shade at the ragged sides)
+		h = v * 0.7 + (1.0 - y) * 0.38 + 0.0 + (n3 - 0.5) * 0.22;
+		lit = n1 * 0.6 + n2 * 0.4;
 	} else {
+		vec2 p = vec2(uvv.x - 0.5, 0.5 - uvv.y) * 2.0;     // -1..1, up is up
 		float age = dat.x;
-		float hk = dat.z * smoothstep(0.08, 0.42, age);    // a heart-to-be curls into one as it rises
-		vec2 p = (uvv - 0.5) * 2.0;                          // -1..1, up is up
-		float n = vnoise(vec3(p * 2.2 + vec2(0.0, -TIME * 5.0), dat.y * 9.0));
-		vec2 f = p;
-		f.x += (n - 0.5) * 0.45 * clamp(f.y + 0.6, 0.0, 1.5) * (1.0 - hk);
-		f.y += 0.3;
-		float d_fl = length(vec2(f.x * (1.0 + max(f.y, 0.0) * 1.5), f.y * (f.y > 0.0 ? 0.45 : 1.0))) - 0.48;
-		float d_h = sd_heart(p * 1.3 + vec2(0.0, 0.04)) / 1.3;
-		float d = mix(d_fl, d_h, hk) + (n - 0.5) * 0.12 * (1.0 - hk * 0.75);
-		float k = 0.1 - d * 2.2 - age * (0.55 - 0.3 * hk) + hk * 0.15;
-		ALBEDO = heart_ramp(k, hk);
-		ALPHA = clamp(smoothstep(-0.05, 0.08, k) * (1.0 - smoothstep(0.65, 1.0, age)), 0.0, 1.0);
+		float rnd = dat.y;
+		float box = 1.0 - smoothstep(0.8, 0.98, max(abs(p.x), abs(p.y)));
+		if (dat.w > 0.25) {
+			// an ember: a hot point in a soft glow, twinkling (a star of glitter for the hearts)
+			float r2 = dot(p, p);
+			float tw = 0.6 + 0.4 * sin(tm * (16.0 + rnd * 14.0) + rnd * 40.0);
+			a = exp(-r2 * 7.0) * 0.45 + exp(-r2 * 32.0);
+			if (HEARTS) {
+				a += (exp(-abs(p.x) * 16.0 - abs(p.y) * 2.6) + exp(-abs(p.y) * 16.0 - abs(p.x) * 2.6)) * 0.7;
+			}
+			a *= tw * (1.0 - smoothstep(0.55, 1.0, age)) * smoothstep(0.0, 0.05, age) * box;
+			h = 1.0 - age * 0.5;
+			lit = 1.0;
+		} else {
+			float fade = smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(0.5, 1.0, age));
+			float tt = tm * (1.1 + 0.6 * rnd);
+			if (smoky > 0.5) {
+				// a puff of black smoke, billows turning slowly, a dull ember glow in it while it's young
+				float sp = rnd * 6.2832 + tt * 0.4 * (rnd - 0.5);
+				vec2 q = vec2(p.x * cos(sp) - p.y * sin(sp), p.x * sin(sp) + p.y * cos(sp));
+				float b1 = vnoise(vec3(q * 1.9 + rnd * 20.0, tt * 0.5 + rnd * 3.0)) * 0.62
+						+ vnoise(vec3(q * 4.1 + 7.0, tt * 0.8 + rnd * 5.0)) * 0.38;
+				float edge = length(p) * 1.45 + (b1 - 0.5) * 0.85;
+				a = (1.0 - smoothstep(0.22, 0.95, edge)) * fade * box;
+				h = (1.1 - age * 2.4) * (1.0 - smoothstep(0.0, 0.75, edge)) + (b1 - 0.5) * 0.3;
+				lit = b1;
+			} else {
+				// a tongue of flame: round at its base, drawn up into a point that licks about on noise rising
+				// through it, thinning and breaking up as it burns out
+				float y = (p.y + 0.9) / 1.75;          // 0 at its base, 1 at its tip
+				float n1 = vnoise(vec3(p.x * 1.6 + rnd * 13.0, p.y * 1.4 - tt * 3.2, rnd * 5.0));
+				float n2 = vnoise(vec3(p.x * 3.6 - rnd * 7.0, p.y * 3.0 - tt * 5.4, 2.0 + rnd * 3.0));
+				float n3 = vnoise(vec3(p.x * 7.5 + rnd * 3.0, p.y * 6.0 - tt * 8.5, 4.0 + rnd));
+				float x = p.x * 1.55 + (n1 - 0.5) * 0.9 * y;
+				float w = 0.75 * pow(sin(3.14159 * pow(clamp(y, 0.0, 1.0), 0.6)), 0.8) * (1.0 - 0.15 * age);
+				float v = 1.0 - abs(x) / max(w, 0.02) - (n2 - 0.35) * 1.2 * y - (n3 - 0.5) * 0.35 - age * 0.3;
+				h = v * 0.7 + (1.0 - y) * 0.35 + 0.05 - age * 0.8 + (n3 - 0.5) * 0.2;
+				if (HEARTS) {
+					float hk = dat.z * smoothstep(0.08, 0.42, age);   // a heart-to-be curls into one as it rises
+					float vh = -sd_heart(p * 1.3 + vec2(0.0, 0.04)) / 1.3 * 2.6 - (n2 - 0.5) * 0.15 - age * 0.25;
+					v = mix(v, vh, hk);
+					h = mix(h, vh * 0.8 + 0.45 - age * 0.4, hk);
+					rosy = hk;
+				}
+				a = smoothstep(0.0, 0.35, v) * fade * box;
+			}
+		}
 	}
+	vec3 col;
+	float glow;           // the share of it that adds light rather than covering what's behind
+	if (HEARTS) {
+		col = heart_ramp(h, rosy);
+		glow = 0.55 + 0.4 * smoothstep(0.3, 1.0, h);   // (mostly added: overlapping flames brighten, never outline each other)
+	} else if (smoky > 0.5) {
+		float ember = smoothstep(0.62, 1.05, h - (dat.w > 0.75 ? 0.15 : 0.0));   // (the jet: a glow at its root)
+		col = mix(t * 0.16 + vec3(0.004), t * 0.65 + vec3(0.015), lit) + vec3(2.0, 0.42, 0.06) * ember * 1.3;
+		glow = ember * 0.7;
+		a = min(a * 1.25, 1.0);
+	} else {
+		col = flame_ramp(h, t);
+		glow = 0.55 + 0.4 * smoothstep(0.3, 1.0, h);
+	}
+	// melting into whatever it touches
+	vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+	a *= clamp((-sv.z / sv.w + VERTEX.z) / max(0.35 * vsz, 0.03), 0.0, 1.0);
+	a = clamp(a * vdim, 0.0, 1.0);
+	ALBEDO = col * a;
+	ALPHA = a * (1.0 - glow);
 }
 """
 
 const SHADERS := {
 	"billow": [BILLOW_SHADER, 0], "fireball": [FIREBALL_SHADER, 1], "spark": [SPARK_SHADER, 2],
 	"star": [STAR_SHADER, 3], "flash": [STAR_SHADER, 3], "ring": [RING_SHADER, 1], "debris": [DEBRIS_SHADER, 0],
-	"swing": [SWING_SHADER, 2], "flame_blob": [FLAME_BLOB_SHADER, 1], "flame_jet": [FLAME_JET_SHADER, 1],
-	"sara_hearts": [SARA_HEARTS_SHADER, 1],
+	"swing": [SWING_SHADER, 2], "fly_fire": [FLY_FIRE_SHADER, 1], "sara_hearts": [FLY_FIRE_SHADER, 1],
 }
 
 
@@ -542,6 +596,8 @@ static func _mat(key: String) -> ShaderMaterial:
 		sh.code = (SHADERS[key][0] as String).replace("HEAD", BILLOW_HEAD).replace("NOISE", NOISE)
 		if key == "flash":    # a flash shines over everything, it isn't cut off by the ground
 			sh.code = sh.code.replace("fog_disabled;", "fog_disabled, depth_test_disabled;")
+		elif key == "sara_hearts":
+			sh.code = sh.code.replace("const bool HEARTS = false;", "const bool HEARTS = true;")
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.render_priority = SHADERS[key][1]
@@ -778,7 +834,7 @@ static func puff(parent: Node, pos: Vector3, color: Color, size: float = 1.0) ->
 # Continuous: switch it on and off with `emitting`. Add it as a child of the flier, at its feet.
 # (It's a CPUParticles3D only so the players' code keeps working; it never draws or emits anything itself:
 # it stays hidden, so it never touches the shared random numbers. The flames are a FlyFlames node it
-# hands to its parent, which watches `emitting` and animates hand-made flame blobs and a flame jet.)
+# hands to its parent, which watches `emitting` and runs the fire: FLY_FIRE_SHADER on one MultiMesh.)
 static func fly_flames() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = 1
@@ -788,15 +844,14 @@ static func fly_flames() -> CPUParticles3D:
 		p.set("use_fixed_seed", true)
 	var fx := FlyFlames.new()
 	fx.src = p
-	fx.jet_mat = _mat("flame_jet")
-	fx.blob_mat = _mat("flame_blob")
+	fx.mat = _mat("fly_fire")
 	fx.q = _q()
 	p.set_meta("fx", fx)
 	p.add_child(fx)
 	return p
 
 
-# Flying flames in another colour (a demon's wardrobe choice).
+# Flying flames in another colour (a demon's wardrobe choice). A dark colour ("Black smoke") burns as smoke.
 static func tint_flames(p: CPUParticles3D, c: Color) -> void:
 	if p and p.has_meta("fx"):
 		var fx = p.get_meta("fx")
@@ -812,24 +867,9 @@ static func flame_kind(p: CPUParticles3D, kind: String) -> void:
 	if p == null or not p.has_meta("fx"):
 		return
 	var fx = p.get_meta("fx")
-	var own = p.get_meta("kind_fx") if p.has_meta("kind_fx") else null
-	if kind == "sara_hearts":
-		if own == null or not is_instance_valid(own):
-			var h := HeartFlames.new()
-			h.src = p
-			h.mat = _mat("sara_hearts")
-			h.q = _q()
-			p.set_meta("kind_fx", h)
-			p.add_child(h)
-		if is_instance_valid(fx):
-			fx.visible = false
-	else:
-		if own != null and is_instance_valid(own):
-			own.queue_free()
-		if p.has_meta("kind_fx"):
-			p.remove_meta("kind_fx")
-		if is_instance_valid(fx):
-			fx.visible = true
+	if is_instance_valid(fx):
+		var hearts := kind == "sara_hearts"
+		fx.set_look(hearts, _mat("sara_hearts" if hearts else "fly_fire"))
 
 
 static func _kind_of_tint(c: Color) -> String:
@@ -841,19 +881,40 @@ static func _kind_of_tint(c: Color) -> String:
 	return ""
 
 
+# One flier's fire: ONE MultiMesh of quads (FLY_FIRE_SHADER): instance 0 the jet, then the flames it sheds into
+# the world, then the embers. Flames and embers are moved here each frame (world positions, so the flier leaves
+# them behind), from its own random numbers (never the shared ones). Asleep (hidden, nothing per frame but a
+# check) once the flier has landed and the last flame has burnt out.
 class FlyFlames extends Node3D:
 	var src: CPUParticles3D
-	var jet_mat: Material
-	var blob_mat: Material
+	var mat: Material
 	var q := 1
 	var tint := Color(1.0, 0.45, 0.1)
-	var _blobs := []          # [MeshInstance3D, age, velocity]
-	var _jet: MeshInstance3D
-	var _next := 0
-	var _timer := 0.0
+	var hearts := false
+	var _mm: MultiMesh
+	var _mmi: MultiMeshInstance3D
+	var _flames := []         # [age, world position, velocity, seed, life, size, heart 0/1]
+	var _embers := []         # [age, world position, velocity, seed, life, size]
+	var _nf := 0
+	var _ne := 0
+	var _tf := 0.0
+	var _te := 0.0
 	var _power := 0.0
+	var _last := Vector3.INF
+	var _vel := Vector3.ZERO  # the flier's own speed (smoothed): bends the jet back as it goes
+	var _alive := 0
 	var _rng := RandomNumberGenerator.new()
-	const LIFE := 0.45
+	const LIFE := 0.55          # a flame's life, seconds
+	const SMOKE_LIFE := 1.2     # a puff's (black smoke)
+	const HEART_LIFE := 1.15
+	const HEART_SHARE := 0.28   # how many of the hearts trail's flames curl into hearts
+	const EMBER_LIFE := 1.1
+	const JET_LEN := 1.15       # metres
+	const JET_WIDE := 0.62
+	const LEAN := 0.1           # how far the jet bends back per m/s of flight
+	const FLAMES := [10, 18, 26]   # by graphics quality
+	const EMBERS := [4, 8, 12]
+	const NONE := Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 	func _ready() -> void:
 		_rng.seed = 7171
@@ -868,171 +929,154 @@ class FlyFlames extends Node3D:
 			_adopt.call_deferred()
 			return
 		reparent(src.get_parent(), false)
-		_jet = MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.custom_aabb = AABB(Vector3(-1, -1.6, -1), Vector3(2, 2, 2))
-		_jet.mesh = qm
-		_jet.material_override = jet_mat
-		_jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_jet)
-		var sm := SphereMesh.new()
-		sm.radius = 1.0
-		sm.height = 2.0
-		sm.radial_segments = [8, 10, 12][q]
-		sm.rings = sm.radial_segments / 2
-		for i in [6, 10, 14][q]:
-			var b := MeshInstance3D.new()
-			b.mesh = sm
-			b.material_override = blob_mat
-			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			b.top_level = true
-			b.visible = false
-			b.set_instance_shader_parameter("seed", i * 1.37)
-			add_child(b)
-			_blobs.append([b, 1.0, Vector3.ZERO])
+		var nf: int = FLAMES[clampi(q, 0, 2)]
+		var ne: int = EMBERS[clampi(q, 0, 2)]
+		_mm = MultiMesh.new()
+		_mm.transform_format = MultiMesh.TRANSFORM_3D
+		_mm.use_colors = true
+		_mm.use_custom_data = true
+		_mm.mesh = QuadMesh.new()
+		_mm.instance_count = 1 + nf + ne
+		for i in _mm.instance_count:
+			_mm.set_instance_transform(i, NONE)
+			_mm.set_instance_custom_data(i, Color(1.0, 0.37, 0.0, 1.0 if i == 0 else (0.5 if i > nf else 0.0)))
+		for i in nf:
+			_flames.append([1.0, Vector3.ZERO, Vector3.ZERO, 0.0, LIFE, 1.0, 0.0])
+		for i in ne:
+			_embers.append([1.0, Vector3.ZERO, Vector3.ZERO, 0.0, EMBER_LIFE, 0.04])
+		_mmi = MultiMeshInstance3D.new()
+		_mmi.multimesh = _mm
+		_mmi.material_override = mat
+		_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mmi.custom_aabb = AABB(Vector3(-9, -9, -9), Vector3(18, 18, 18))
+		_mmi.visible = false
+		add_child(_mmi)
 		set_tint(tint)
 
 	func set_tint(c: Color) -> void:
 		tint = c
-		if _jet:
-			_jet.set_instance_shader_parameter("tint", c)
-		for b in _blobs:
-			(b[0] as MeshInstance3D).set_instance_shader_parameter("tint", c)
+		if _mm:
+			for i in _mm.instance_count:
+				_mm.set_instance_color(i, Color(c.r, c.g, c.b, 1.0))
+
+	func set_look(heart_kind: bool, m: Material) -> void:
+		hearts = heart_kind
+		mat = m
+		if _mmi:
+			_mmi.material_override = m
+
+	func _smoky() -> bool:
+		return not hearts and maxf(tint.r, maxf(tint.g, tint.b)) < 0.33
 
 	func _process(delta: float) -> void:
 		if not is_instance_valid(src):
 			queue_free()
 			return
-		if not _jet:
+		if _mm == null:
 			return
 		position = src.position
 		var on := src.emitting
+		var gp := global_position
+		var prev := gp             # where it was last frame (flames due in between are shed along the way)
+		if _last != Vector3.INF and delta > 0.0:
+			var step := (gp - _last) / delta
+			if step.length() < 40.0:   # (not a teleport or a respawn)
+				_vel = _vel.lerp(step, minf(delta * 10.0, 1.0))
+				prev = _last
+		_last = gp
+		if not on and _power <= 0.0 and _alive == 0:
+			if _mmi.visible:
+				_mmi.visible = false
+			return
+		_mmi.visible = true
 		_power = move_toward(_power, 1.0 if on else 0.0, delta * 6.0)
-		_jet.visible = _power > 0.01
-		_jet.set_instance_shader_parameter("power", _power)
-		if on:
-			_timer -= delta
-			if _timer <= 0.0:
-				_timer = LIFE / _blobs.size()
-				var b: Array = _blobs[_next]
-				_next = (_next + 1) % _blobs.size()
-				var mi: MeshInstance3D = b[0]
-				mi.global_position = global_position + Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.1, 0.05), _rng.randf_range(-0.2, 0.2))
-				b[1] = 0.0
-				b[2] = Vector3(_rng.randf_range(-0.6, 0.6), -_rng.randf_range(2.0, 3.5), _rng.randf_range(-0.6, 0.6))
-				mi.visible = true
-		for b in _blobs:
-			var mi: MeshInstance3D = b[0]
-			if not mi.visible:
-				continue
-			b[1] += delta / LIFE
-			if b[1] >= 1.0:
-				mi.visible = false
-				continue
-			var v: Vector3 = b[2]
-			v *= exp(-4.0 * delta)
-			v.y += 3.0 * delta
-			b[2] = v
-			mi.global_position += v * delta
-			mi.scale = Vector3.ONE * lerpf(0.15, 0.04, b[1])
-			mi.set_instance_shader_parameter("age", b[1])
-
-
-# Sara's hearts (flame kind "sara_hearts"): the same job as FlyFlames, drawn as one MultiMesh with
-# SARA_HEARTS_SHADER. Its own random numbers (never the shared ones); hidden FlyFlames stays beside it.
-class HeartFlames extends Node3D:
-	var src: CPUParticles3D
-	var mat: Material
-	var q := 1
-	var _mm: MultiMesh
-	var _sprites := []        # [age, world position, velocity, heart 0/1, seed, life]
-	var _next := 0
-	var _timer := 0.0
-	var _power := 0.0
-	var _rng := RandomNumberGenerator.new()
-	const LIFE := 0.5
-	const HEART_LIFE := 1.15
-	const HEART_SHARE := 0.28
-
-	func _ready() -> void:
-		_rng.seed = 5150
-		_adopt.call_deferred()
-
-	func _adopt() -> void:
-		if not is_instance_valid(src):
-			queue_free()
-			return
-		if src.get_parent() == null:
-			_adopt.call_deferred()
-			return
-		reparent(src.get_parent(), false)
-		var quad := QuadMesh.new()
-		_mm = MultiMesh.new()
-		_mm.transform_format = MultiMesh.TRANSFORM_3D
-		_mm.use_custom_data = true
-		_mm.mesh = quad
-		var n: int = [6, 10, 14][q]
-		_mm.instance_count = n + 1
-		var none := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
-		for i in n + 1:
-			_mm.set_instance_transform(i, none)
-			_mm.set_instance_custom_data(i, Color(1.0, 0.0, 0.0, 1.0 if i == 0 else 0.0))
-		for i in n:
-			_sprites.append([1.0, Vector3.ZERO, Vector3.ZERO, 0.0, fmod(i * 0.377, 1.0), LIFE])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = _mm
-		mmi.material_override = mat
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
-		add_child(mmi)
-
-	func _process(delta: float) -> void:
-		if not is_instance_valid(src):
-			queue_free()
-			return
-		if _mm == null or not visible:
-			return
-		position = src.position
-		var on := src.emitting
-		_power = move_toward(_power, 1.0 if on else 0.0, delta * 6.0)
-		var none := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
-		_mm.set_instance_transform(0, Transform3D.IDENTITY if _power > 0.01 else none)
-		_mm.set_instance_custom_data(0, Color(_power, 0.0, 0.0, 1.0))
-		var n := _sprites.size()
-		if on:
-			_timer -= delta
-			if _timer <= 0.0:
-				_timer = LIFE / n
-				var s: Array = _sprites[_next]
-				_next = (_next + 1) % n
-				var heart := _rng.randf() < HEART_SHARE
-				s[0] = 0.0
-				s[1] = global_position + Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.1, 0.05), _rng.randf_range(-0.2, 0.2))
-				if heart:
-					s[2] = Vector3(_rng.randf_range(-0.5, 0.5), -_rng.randf_range(0.8, 1.4), _rng.randf_range(-0.5, 0.5))
-				else:
-					s[2] = Vector3(_rng.randf_range(-0.6, 0.6), -_rng.randf_range(2.0, 3.5), _rng.randf_range(-0.6, 0.6))
-				s[3] = 1.0 if heart else 0.0
-				s[4] = _rng.randf()
-				s[5] = HEART_LIFE if heart else LIFE
+		var smoky := _smoky()
+		var axis := (Vector3.DOWN - Vector3(_vel.x, 0.0, _vel.z) * LEAN).normalized()
 		var inv := global_transform.affine_inverse()
-		for i in n:
-			var s: Array = _sprites[i]
-			if s[0] < 1.0:
-				s[0] += delta / s[5]
-			if s[0] >= 1.0:
-				_mm.set_instance_transform(i + 1, none)
+		var nf := _flames.size()
+		var ne := _embers.size()
+		if on:
+			# (as many as are due, up to 4 a frame, so a slow frame doesn't leave gaps in the trail)
+			var every := (SMOKE_LIFE if smoky else LIFE) / nf
+			_tf -= delta
+			var k := 0
+			while _tf <= 0.0 and k < 4:
+				_shed(_flames[_nf], gp.lerp(prev, clampf(-_tf / maxf(delta, 0.001), 0.0, 1.0)), axis, smoky)
+				_nf = (_nf + 1) % nf
+				_tf += every
+				k += 1
+			_tf = maxf(_tf, 0.0)
+			_te -= delta
+			if _te <= 0.0:
+				_te = EMBER_LIFE / ne * _rng.randf_range(0.6, 1.4) * (2.0 if smoky else 1.0)
+				var e: Array = _embers[_ne]
+				_ne = (_ne + 1) % ne
+				e[0] = 0.0
+				e[1] = gp + axis * _rng.randf_range(0.15, 0.7) + Vector3(_rng.randf_range(-0.12, 0.12), 0.0, _rng.randf_range(-0.12, 0.12))
+				e[2] = Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.5, 0.4), _rng.randf_range(-1.0, 1.0)) * 1.3 + axis * 0.6
+				e[3] = _rng.randf()
+				e[4] = EMBER_LIFE * _rng.randf_range(0.7, 1.3)
+				e[5] = _rng.randf_range(0.035, 0.06)
+		# the jet
+		var jb := Basis(Quaternion(Vector3.DOWN, axis)) * Basis.from_scale(Vector3(JET_WIDE, JET_LEN, JET_WIDE))
+		_mm.set_instance_transform(0, inv * Transform3D(jb, gp) if _power > 0.01 else NONE)
+		_mm.set_instance_custom_data(0, Color(_power, 0.37, 0.0, 1.0))
+		_alive = 0
+		var ex := exp(-3.5 * delta)
+		for i in nf:
+			var f: Array = _flames[i]
+			if f[0] >= 1.0:
 				continue
-			var v: Vector3 = s[2]
-			v *= exp(-4.0 * delta)
-			v.y += (1.7 if s[3] > 0.5 else 3.0) * delta
-			s[2] = v
-			s[1] += v * delta
-			var size := lerpf(0.34, 0.09, s[0])
-			if s[3] > 0.5:
-				size = 0.13 + 0.11 * sin(PI * minf(s[0] * 1.3, 1.0))
-			_mm.set_instance_transform(i + 1, Transform3D(Basis.from_scale(Vector3.ONE * size), inv * (s[1] as Vector3)))
-			_mm.set_instance_custom_data(i + 1, Color(s[0], s[4], s[3], 0.0))
+			f[0] = minf(f[0] + delta / f[4], 1.0)
+			if f[0] >= 1.0:
+				_mm.set_instance_transform(i + 1, NONE)
+				continue
+			_alive += 1
+			var age: float = f[0]
+			var v: Vector3 = f[2] * ex
+			v.y += (1.4 if f[6] > 0.5 else (1.2 if smoky else 2.6)) * delta   # flames rise (smoke and hearts drift)
+			f[2] = v
+			f[1] += v * delta
+			var size: float
+			if smoky:
+				size = 0.46 * f[5] * (0.5 + 1.1 * age)
+			elif f[6] > 0.5:
+				size = (0.15 + 0.13 * sin(PI * minf(age * 1.3, 1.0))) * f[5]
+			else:
+				size = 0.5 * f[5] * (0.6 + 0.4 * smoothstep(0.0, 0.2, age)) * (1.15 - 0.55 * age)
+			_mm.set_instance_transform(i + 1, inv * Transform3D(Basis.from_scale(Vector3.ONE * size), f[1]))
+			_mm.set_instance_custom_data(i + 1, Color(age, f[3], f[6], 0.0))
+		var ee := exp(-2.0 * delta)
+		for i in ne:
+			var e: Array = _embers[i]
+			if e[0] >= 1.0:
+				continue
+			e[0] = minf(e[0] + delta / e[4], 1.0)
+			if e[0] >= 1.0:
+				_mm.set_instance_transform(1 + nf + i, NONE)
+				continue
+			_alive += 1
+			var v: Vector3 = e[2] * ee
+			v.y += 1.3 * delta
+			v.x += sin(e[0] * 9.0 + e[3] * 30.0) * 2.0 * delta   # (they wander as they float up)
+			v.z += cos(e[0] * 7.0 + e[3] * 20.0) * 2.0 * delta
+			e[2] = v
+			e[1] += v * delta
+			_mm.set_instance_transform(1 + nf + i, inv * Transform3D(Basis.from_scale(Vector3.ONE * (e[5] * (1.0 - 0.4 * e[0]))), e[1]))
+			_mm.set_instance_custom_data(1 + nf + i, Color(e[0], e[3], 0.0, 0.5))
+
+	# A new flame from somewhere down the jet, thrown down (along it) and out a little.
+	func _shed(f: Array, gp: Vector3, axis: Vector3, smoky: bool) -> void:
+		var heart := hearts and _rng.randf() < HEART_SHARE
+		f[0] = 0.0
+		f[1] = gp + axis * _rng.randf_range(0.05, 0.45) + Vector3(_rng.randf_range(-0.1, 0.1), 0.0, _rng.randf_range(-0.1, 0.1))
+		f[2] = axis * _rng.randf_range(1.0, 2.2) + Vector3(_rng.randf_range(-0.45, 0.45), 0.0, _rng.randf_range(-0.45, 0.45))
+		if heart:
+			f[2] *= 0.5
+		f[3] = _rng.randf()
+		f[4] = HEART_LIFE if heart else (SMOKE_LIFE if smoky else LIFE) * _rng.randf_range(0.85, 1.15)
+		f[5] = _rng.randf_range(0.85, 1.2)
+		f[6] = 1.0 if heart else 0.0
 
 
 # Glowing sparks bursting out from a point, streaking, slowing and drifting a little up as they fade.

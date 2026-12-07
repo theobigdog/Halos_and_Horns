@@ -306,7 +306,8 @@ func _on_thumb(key: String, tex: Texture2D) -> void:
 
 
 func _pick(slot: String, value) -> void:
-	outfits[team][slot] = value
+	# (a tall body is whole: picking one puts on all three body slots; leaving one goes back to KayKit pieces)
+	outfits[team] = Characters.with_body(outfits[team], slot, str(value), team)
 	_sync()
 	_apply()
 

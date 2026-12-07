@@ -25,6 +25,7 @@ extends RefCounted
 const SM = preload("res://scripts/skin_details/skeleton_mage.gd")
 const MK = preload("res://scripts/skin_details/mage.gd")
 const DemonWings = preload("res://scripts/demon_wings.gd")
+const WingMotion = preload("res://scripts/wing_motion.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 
 # Colours as seen (the shaders turn them linear).
@@ -662,6 +663,8 @@ static func _wing_mesh(side: float) -> ArrayMesh:
 				[0.009, 0.0075, 0.004, 0.0], gold, m, side, sides - 1)
 	bone.generate_normals()
 	out = bone.commit(out)
+	# (its joints, so wing_motion.gd skins it onto a little skeleton of its own and folds it like a bat's)
+	WingMotion.tag(out, WingMotion.membrane(WS, WE, WW, WFINGERS))
 	_cache[key] = out
 	return out
 
@@ -713,7 +716,10 @@ float sd_heart(vec2 p) {
 void vertex() {
 	pv = UV;
 	thin = COLOR.r;
-	wp = vec2(abs(VERTEX.x), VERTEX.y);
+	// the rest position (wing_motion.gd skins the wing and puts it in CUSTOM0: VERTEX is skinned, the hearts would
+	// slide); a copy that was never skinned (no CUSTOM0) uses VERTEX
+	vec3 rp = dot(CUSTOM0.xyz, CUSTOM0.xyz) > 0.0 ? CUSTOM0.xyz : VERTEX;
+	wp = vec2(abs(rp.x), rp.y);
 }
 void fragment() {
 	float across = fract(pv.y);

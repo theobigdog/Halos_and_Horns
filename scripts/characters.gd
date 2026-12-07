@@ -11,11 +11,41 @@
 extends RefCounted
 
 const DemonWings = preload("res://scripts/demon_wings.gd")
+const WingMotion = preload("res://scripts/wing_motion.gd")
 const HornCrowns = preload("res://scripts/horn_crowns.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 # One person's own set (scripts/sara/): listed in the Wardrobe only on its owner's machine, accepted from anyone.
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
 const SaraBody = preload("res://scripts/sara/sara_body.gd")
+const TallRig = preload("res://scripts/tall_rig.gd")
+# The tall, hand-built characters (Ted, Dec 6: angel/demon pairs, scripts/tall/): name -> its script. Each has NAME,
+# LABEL, ROLE, CROWN (its own crown, which the rest of its team may wear too, or "") and static add(sk, slot, role,
+# skin_hex), hull(), crown(hull), wings(skin). A tall body is whole: head, upper and lower are always the same one.
+# (in Wardrobe order: the rebuilt originals in their team's order, then the new pairs)
+const TALL := {
+	"TallKnight": "res://scripts/tall/knight.gd",
+	"TallKnightBare": "res://scripts/tall/knight_bare.gd",
+	"TallBarbarian": "res://scripts/tall/tall_barbarian.gd",
+	"TallBarbarianBare": "res://scripts/tall/tall_barbarian_bare.gd",
+	"TallMage": "res://scripts/tall/tall_mage.gd",
+	"TallMageBare": "res://scripts/tall/tall_mage_bare.gd",
+	"TallRogue": "res://scripts/tall/tall_rogue.gd",
+	"TallRogueHooded": "res://scripts/tall/tall_rogue_hooded.gd",
+	"TallSkeletonWarrior": "res://scripts/tall/tall_skeleton_warrior.gd",
+	"TallSkeletonWarriorBare": "res://scripts/tall/tall_skeleton_warrior_bare.gd",
+	"TallSkeletonMage": "res://scripts/tall/tall_skeleton_mage.gd",
+	"TallSkeletonMageBare": "res://scripts/tall/tall_skeleton_mage_bare.gd",
+	"TallSkeletonRogue": "res://scripts/tall/tall_skeleton_rogue.gd",
+	"TallSkeletonRogueBare": "res://scripts/tall/tall_skeleton_rogue_bare.gd",
+	"TallSkeletonMinion": "res://scripts/tall/tall_skeleton_minion.gd",
+	"Treetopper": "res://scripts/tall/treetopper.gd",
+	"Krampus": "res://scripts/tall/krampus.gd",
+	"Lightkeeper": "res://scripts/tall/lightkeeper.gd",
+	"DeepLure": "res://scripts/tall/deeplure.gd",
+	# the Sara set's tall bodies (listed, like the rest of that set, only in its owner's game: SaraSet)
+	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
+	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
+}
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
 	"Knight": "adventurers/Knight", "Barbarian": "adventurers/Barbarian", "Mage": "adventurers/Mage",
@@ -23,10 +53,20 @@ const SOURCES := {
 	"Skeleton_Warrior": "skeletons/Skeleton_Warrior", "Skeleton_Mage": "skeletons/Skeleton_Mage",
 	"Skeleton_Rogue": "skeletons/Skeleton_Rogue", "Skeleton_Minion": "skeletons/Skeleton_Minion",
 }
-const NICE := {"Knight": "Knight", "Barbarian": "Barbarian", "Mage": "Mage", "Rogue": "Rogue",
-	"Rogue_Hooded": "Hooded Rogue", "Skeleton_Warrior": "Skeleton Warrior", "Skeleton_Mage": "Skeleton Mage",
-	"Skeleton_Rogue": "Skeleton Rogue", "Skeleton_Minion": "Skeleton Minion"}
+# (the KayKit originals stay in the Wardrobe as "(classic)": Ted, Dec 6, had them rebuilt on the tall body, which
+# takes their plain names)
+const NICE := {"Knight": "Knight (classic)", "Barbarian": "Barbarian (classic)", "Mage": "Mage (classic)",
+	"Rogue": "Rogue (classic)", "Rogue_Hooded": "Hooded Rogue (classic)", "Skeleton_Warrior": "Skeleton Warrior (classic)",
+	"Skeleton_Mage": "Skeleton Mage (classic)", "Skeleton_Rogue": "Skeleton Rogue (classic)",
+	"Skeleton_Minion": "Skeleton Minion (classic)"}
+# The team's default body: the tall rebuilds of the old defaults (the KayKit one if that script isn't there).
+const DEFAULT_TALL := {"angel": "TallKnight", "demon": "TallSkeletonWarrior"}
 const MODEL_HEIGHT := 2.35         # the KayKit characters' height, head included (their units)
+# The tall bodies are drawn this much bigger than the 1.7 m everyone is built to (Ted, Dec 6 night: "the models are
+# slightly too small now, angel and demon - they just look small moving through all the structures... a tad"). A
+# true-proportioned 1.7 m figure reads smaller next to doors and walls than a chibi of the same height. Looks only:
+# the body you bump into (Bodies.make_shape) is unchanged, so every door, window and crawl-space fits as before.
+const TALL_SIZE := 1.08
 
 const CROWNS := {
 	"angel": [["halo", "Golden halo"], ["halo_double", "Double halo"], ["halo_star", "Starry halo"], ["halo_thorn", "Thorny halo"]],
@@ -70,6 +110,16 @@ static var _skin_cell := {}        # texture path -> the palette swatch the skin
 
 
 static func default_outfit(role: String) -> Dictionary:
+	var d := classic_outfit(role)
+	var t: String = DEFAULT_TALL[role]
+	if is_tall(t):
+		for s in ["head", "upper", "lower"]:
+			d[s] = t
+	return d
+
+
+# The old KayKit default (what a body falls back to when a KayKit piece is picked next to a tall body).
+static func classic_outfit(role: String) -> Dictionary:
 	if role == "angel":
 		return {"crown": "halo", "head": "Knight", "upper": "Knight", "lower": "Knight", "skin": "natural", "trail": "holy_light"}
 	# (bone-white skull by default: Ted, Nov 21, couldn't see a head when it was red on red)
@@ -79,7 +129,17 @@ static func default_outfit(role: String) -> Dictionary:
 # Matching sets: every character, whole.
 static func matching_sets(role: String) -> Array:
 	var out := []
-	var d := default_outfit(role)
+	var d := classic_outfit(role)
+	# (the tall characters first: they are the team's own now, the classics after them)
+	for t in tall_names(role):
+		var o := d.duplicate()
+		var s = tall_script(t)
+		o["head"] = t
+		o["upper"] = t
+		o["lower"] = t
+		if s.CROWN != "":
+			o["crown"] = s.CROWN
+		out.append([s.LABEL, o])
 	for c in TEAM_CHARS[role]:
 		if c == "Rogue_Hooded":
 			continue
@@ -97,24 +157,78 @@ static func matching_sets(role: String) -> Array:
 	return out + SaraSet.matching_sets(role)
 
 
+# ---------------- the tall characters ----------------
+
+# (a tall body whose script isn't there yet counts as nothing: one still being built never breaks a build)
+static func is_tall(c: String) -> bool:
+	var n := c.get_slice(":", 0)
+	return TALL.has(n) and ResourceLoader.exists(TALL[n])
+
+
+static func tall_script(c: String):
+	return load(TALL[c.get_slice(":", 0)])
+
+
+# Every tall body of a team that is there, listed or not.
+static func _tall_all(role: String) -> Array:
+	return TALL.keys().filter(func(t): return is_tall(t) and tall_script(t).ROLE == role)
+
+
+# The ones the Wardrobe lists (the Sara set's are SaraSet's to list).
+static func tall_names(role: String) -> Array:
+	return _tall_all(role).filter(func(t): return not SaraSet.accepts("head", t, role))
+
+
+# The crowns the tall characters bring: [id, label, script] (`every`: the Sara set's too, for building).
+static func tall_crowns(role: String, every := false) -> Array:
+	var out := []
+	for t in (_tall_all(role) if every else tall_names(role)):
+		var s = tall_script(t)
+		if s.CROWN != "":
+			out.append([s.CROWN, s.CROWN_LABEL, s])
+	return out
+
+
+# An outfit's body slots after one of them is set to `value`: tall bodies are whole (head, upper and lower the same
+# one), and leaving one for a KayKit piece puts the other two back on KayKit (that character where it has the
+# slot, else the team's default).
+static func with_body(outfit: Dictionary, slot: String, value: String, role: String) -> Dictionary:
+	var o := outfit.duplicate()
+	o[slot] = value
+	if not slot in ["head", "upper", "lower"]:
+		return o
+	if is_tall(value):
+		for s in ["head", "upper", "lower"]:
+			o[s] = value
+		return o
+	var d := classic_outfit(role)
+	var c := value.get_slice(":", 0)
+	for s in ["head", "upper", "lower"]:
+		if s != slot and is_tall(str(o[s])):
+			o[s] = c if options(s, role).any(func(opt): return opt[0] == c) else d[s]
+	return o
+
+
 # Every choice for a slot: [id, label].
 static func options(slot: String, role: String) -> Array:
 	match slot:
 		"crown":
-			return CROWNS[role] + SaraSet.options(slot, role)
+			return CROWNS[role] + tall_crowns(role).map(func(c): return [c[0], c[1]]) + SaraSet.options(slot, role)
 		"skin":
 			return SKINS.filter(func(s): return s[0] in TEAM_SKINS[role]).map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
 		"trail":
 			return TRAILS[role].map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
 	var out := []
+	for t in tall_names(role):
+		out.append([t, tall_script(t).LABEL])
 	for c in TEAM_CHARS[role]:
 		if slot != "head" and c == "Rogue_Hooded":
 			continue
 		out.append([c, NICE[c]])
 		if slot == "head" and not _hat(c).is_empty():
-			out.append([c + ":bare", NICE[c] + " (no hat)"])
+			out.append([c + ":bare", NICE[c].replace(")", ", no hat)")])
 		if slot == "upper" and not _cape(c).is_empty():
-			out.append([c + ":bare", NICE[c] + " (no cape)"])
+			out.append([c + ":bare", NICE[c].replace(")", ", no cape)")])
 	return out + SaraSet.options(slot, role)
 
 
@@ -133,6 +247,12 @@ static func clean_outfit(o, role: String) -> Dictionary:
 					ok = true
 			ok = ok or SaraSet.accepts(slot, v, role)   # (from anyone: only the Wardrobe's lists are its owner's)
 		out[slot] = v if ok else d[slot]
+	# a tall body is whole: the head says which (a mixed outfit from an old file or another player goes by its head)
+	if is_tall(out["head"]):
+		out["upper"] = out["head"]
+		out["lower"] = out["head"]
+	elif is_tall(out["upper"]) or is_tall(out["lower"]):
+		out = with_body(out, "head", out["head"], role)
 	return out
 
 
@@ -233,6 +353,8 @@ static func build(role: String, outfit: Dictionary, height: float) -> Node3D:
 	base.scale = Vector3.ONE * (height / MODEL_HEIGHT)
 	base.rotation.y = PI   # (KayKit characters face +Z; ours face -Z)
 	rig.add_child(base)
+	if is_tall(outfit["head"]):
+		return _build_tall(rig, base, sk, role, outfit)
 	var head: String = outfit["head"]
 	var upper: String = outfit["upper"]
 	var lower: String = outfit["lower"]
@@ -288,34 +410,68 @@ static func build(role: String, outfit: Dictionary, height: float) -> Node3D:
 	sk.add_child(head_att)
 	var hatted := head_c.begins_with("Skeleton") and not head.ends_with(":bare") and not _hat(head_c).is_empty()
 	var hull := head_hull(head_c, hatted)
-	var crown: Node3D = null
-	if outfit["crown"] == SaraSet.CROWN:
-		crown = SaraSet.call_piece(role, "crown", [hull])   # (sara_angel.gd / sara_demon.gd; the team's first until it's there)
-		if crown == null:
-			crown = _crown(default_outfit(role)["crown"], role, hatted, hull)
-	else:
-		crown = _crown(outfit["crown"], role, hatted, hull)
-	head_att.add_child(crown)
+	head_att.add_child(_crown_for(outfit["crown"], role, hatted, hull))
 	var wings: Node3D = null
 	if upper_c == SaraSet.NAME:
 		wings = SaraSet.call_piece(role, "wings", [outfit["skin"]])   # (hers come with her upper body)
 	if wings == null:
 		wings = _wings(role, outfit["skin"])
-	# On the chest bone, so the wings go wherever the body does: bending over in a crouch, leaning while
-	# running (Ted, Nov 27: they floated in place while the demon crouched). They're built in model space
-	# (the back is -Z, the chest about 1.1 up), so the holder undoes the chest's rest pose.
+	_mount_wings(sk, base, wings)
+	rig.setup(base.find_children("*", "AnimationPlayer", true, false)[0], wings, role)
+	return rig
+
+
+# On the chest bone, so the wings go wherever the body does: bending over in a crouch, leaning while running (Ted,
+# Nov 27: they floated in place while the demon crouched). They're built in model space (the back is -Z), so the
+# holder undoes the chest's rest pose.
+static func _mount_wings(sk: Skeleton3D, base: Node3D, wings: Node3D) -> void:
 	var chest := sk.find_bone("chest")
-	if chest >= 0:
-		var att := BoneAttachment3D.new()
-		att.name = "WingMount"
-		att.bone_name = "chest"
-		sk.add_child(att)
-		var holder := Node3D.new()
-		holder.transform = (_to_root(sk, base) * sk.get_bone_global_rest(chest)).affine_inverse()
-		att.add_child(holder)
-		holder.add_child(wings)
-	else:
+	if chest < 0:
 		base.add_child(wings)
+		return
+	var att := BoneAttachment3D.new()
+	att.name = "WingMount"
+	att.bone_name = "chest"
+	sk.add_child(att)
+	var holder := Node3D.new()
+	holder.transform = (_to_root(sk, base) * sk.get_bone_global_rest(chest)).affine_inverse()
+	att.add_child(holder)
+	holder.add_child(wings)
+
+
+# Any crown on any head (Ted, Dec 6: Sara's classic halo on a tall body, and the tall characters' crowns on KayKit
+# heads, fell through to _crown's horns): her classic set's from her team piece, a tall character's from its script
+# (fitted to the hull it's given), the rest from _crown.
+static func _crown_for(kind: String, role: String, hatted: bool, hull: PackedVector3Array) -> Node3D:
+	if kind == SaraSet.CROWN:
+		var c = SaraSet.call_piece(role, "crown", [hull])   # (sara_angel.gd / sara_demon.gd; the team's first until it's there)
+		return c if c != null else _crown(default_outfit(role)["crown"], role, hatted, hull)
+	for t in tall_crowns(role, true):
+		if t[0] == kind:
+			return t[2].crown(hull)
+	return _crown(kind, role, hatted, hull)
+
+
+# A tall character (scripts/tall/): the KayKit skeleton made tall (TallRig), its own body, crown and wings.
+static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String, outfit: Dictionary) -> Node3D:
+	TallRig.apply(base)
+	base.scale *= TALL_SIZE
+	var s = tall_script(outfit["head"])
+	var skin_col := ""
+	for k in SKINS:
+		if k[0] == outfit["skin"]:
+			skin_col = k[2]
+	for slot in ["head", "upper", "lower"]:
+		s.add(sk, slot, role, skin_col)
+	var head_att := BoneAttachment3D.new()
+	head_att.bone_name = "head"
+	sk.add_child(head_att)
+	var hull: PackedVector3Array = s.hull()
+	head_att.add_child(_crown_for(outfit["crown"], role, false, hull))
+	var wings: Node3D = s.wings(outfit["skin"])
+	_mount_wings(sk, base, wings)
+	rig.tall = true
+	rig.tall_body = s
 	rig.setup(base.find_children("*", "AnimationPlayer", true, false)[0], wings, role)
 	return rig
 
@@ -877,6 +1033,19 @@ static func head_hull(c: String, hat: bool) -> PackedVector3Array:
 static func _crown(kind: String, role: String, has_hat: bool, hull := PackedVector3Array()) -> Node3D:
 	var n := Node3D.new()
 	var top := 1.25 if has_hat else 1.15
+	var halo_k := 1.0
+	var horn_k := 1.0
+	if not hull.is_empty():
+		# a head that isn't KayKit's (the tall characters' small heads): its own top, and a halo sized to it
+		var hi := -INF
+		var wide := 0.0
+		for p in hull:
+			hi = maxf(hi, p.y)
+			wide = maxf(wide, absf(p.x))
+		if hi < 0.8:
+			top = hi
+			halo_k = wide / 0.55
+			horn_k = wide / 0.45   # (the horns a touch chunkier than the halo's ratio: it reads cuter)
 	match kind:
 		"halo", "halo_double", "halo_star", "halo_thorn":
 			# (Ted, Dec 2: "refine all the halos... more a glowing golden, rather than pale yellow")
@@ -885,19 +1054,31 @@ static func _crown(kind: String, role: String, has_hat: bool, hull := PackedVect
 			mi.mesh = _halo_mesh(kind)
 			mi.material_override = _halo_mat()
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.position.y = top + 0.25
+			mi.position.y = top + 0.25 * halo_k
+			mi.scale = Vector3.ONE * halo_k
 			n.add_child(mi)
 			var l := OmniLight3D.new()
 			l.light_color = Color(1.0, 0.78, 0.38)
 			l.light_energy = 0.35
 			l.omni_range = 1.4
 			l.light_specular = 0.0
-			l.position.y = top + 0.2
+			l.position.y = top + 0.2 * halo_k
 			n.add_child(l)
 		_:
 			# swept, twisted, ridged horns like the shrine's, each kind its own shape and colouring (horn_crowns.gd),
-			# their roots sunk into the skull (or helmet)
-			n.add_child(HornCrowns.make(kind, top, hull))
+			# their roots sunk into the skull (or helmet). HornCrowns draws at KayKit-head size; on a tall character's
+			# small head they're made for the head grown to KayKit size and the whole crown scaled back down (Dec 7: at
+			# full size a root was as thick as a skeleton's whole skull and sat on it like a turban).
+			if horn_k == 1.0:
+				n.add_child(HornCrowns.make(kind, top, hull))
+			else:
+				var hs := PackedVector3Array()
+				for p in hull:
+					hs.append(p / horn_k)
+				var outer := Node3D.new()
+				outer.scale = Vector3.ONE * horn_k
+				outer.add_child(HornCrowns.make(kind, top / horn_k, hs))
+				n.add_child(outer)
 	return n
 
 
@@ -1236,6 +1417,8 @@ static func _angel_wing_mesh(side: float) -> ArrayMesh:
 			st.add_vertex(origin + p)
 	st.generate_normals()
 	var mesh := st.commit()
+	# its joints, so it folds and beats (wing_motion.gd): the primaries fan from the wrist, so the hand is short
+	WingMotion.tag(mesh, WingMotion.feathered(shoulder, elbow, wrist, wrist + Vector3(0.22, -0.04, 0.0)))
 	_wing_mats[key] = mesh
 	return mesh
 

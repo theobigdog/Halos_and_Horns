@@ -4,7 +4,8 @@
 #           drawn in at the back and gathered into a ponytail (a hand-built swept lock, skinned to the head, that
 #           sways a little in the shader) tied with a satin ribbon bow. The face (green/grey eyes with lashes and a
 #           flick of liner, brows, a closed smiling mouth, a little blush) is painted per pixel in the head's rest
-#           space by SHADER, so it stays crisp at any distance and costs no triangles.
+#           space by SHADER, so it stays crisp at any distance and costs no triangles. As the demon, standing
+#           about, her lips part a little now and then (`mouth_open`, MOUTH_ROLES).
 #   upper - a lofted torso (waist, hips, a modest bust) skinned with the Rogue body's own weights, and the Rogue's
 #           arms reshaped radially into slimmer bare arms; a plain fitted sleeveless top painted on (the base the team
 #           pieces dress over).
@@ -20,6 +21,10 @@
 extends RefCounted
 
 const GLB := "res://assets/kaykit_characters/adventurers/%s.glb"
+const MouthRig = preload("res://scripts/mouth_rig.gd")
+# Which of her teams' lips part now and then standing about (Ted, Dec 6: the demons' mouths; scripts/mouth_rig.gd
+# sets `mouth_open` on her head's own material copy). How wide is SHADER's MOUTH_PART: a small parting, never a gape.
+const MOUTH_ROLES := ["demon"]
 
 # Colours as seen (the shader turns them linear). A team piece's palette() may replace any of them.
 const PALETTE := {
@@ -132,6 +137,14 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 		mi.mesh = m[1]
 		mi.skin = _part("Rogue", m[2]).skin
 		mi.material_override = mat
+		if m[0] == "Sara_Head" and role in MOUTH_ROLES:
+			# her own copy (the shared one would part every Sara's lips at once; the shader is shared, nothing to compile)
+			var own := ShaderMaterial.new()
+			own.shader = mat.shader
+			for u in mat.shader.get_shader_uniform_list():
+				own.set_shader_parameter(u["name"], mat.get_shader_parameter(u["name"]))
+			mi.material_override = own
+			MouthRig.mouth_material(sk, own)
 		sk.add_child(mi)
 		mi.skeleton = NodePath("..")
 
@@ -1017,6 +1030,8 @@ uniform vec3 ribbon_col;
 uniform vec3 ribbon_dots_col;
 uniform bool demon = false;
 uniform vec3 tie_pos = vec3(0.0, 1.86, -0.5);
+uniform float mouth_open = 0.0;   // (0 shut .. 1 her lips parted their widest: scripts/mouth_rig.gd)
+const float MOUTH_PART = 0.016;   // (how far apart her lips are at the middle at their widest; the mouth is 0.116 across)
 uniform bool pigtails = false;   // (the back's strands run to the nearer of two ties at the sides, parted down the middle)
 varying vec3 rp;
 varying float part;
@@ -1229,10 +1244,23 @@ void fragment() {
 			float my = f.y - 1.368;
 			float curve = 0.0135 * mx * mx - 0.002;
 			float lw = mix(0.0042, 0.0019, smoothstep(0.15, 1.0, abs(mx)));
-			float line = band(my - curve, lw) * (1.0 - smoothstep(0.98, 1.08, abs(mx)));
+			// (the demon's lips part a little now and then: mouth_open, from scripts/mouth_rig.gd. Widest in the middle,
+			// shut at the corners, the lower lip going most of the way; shut, this is the closed smile as it was)
+			float hgt = mouth_open * MOUTH_PART * pow(max(1.0 - mx * mx, 0.0), 0.75);
+			float top = curve + 0.3 * hgt;
+			float bot = curve - 0.7 * hgt;
+			float gd = max(my - top, bot - my);   // (inside the parting below 0; shut, the distance from the line)
+			float line = band(gd, lw) * (1.0 - smoothstep(0.98, 1.08, abs(mx)));
 			float tick = inside(seg_d(vec2(abs(f.x), f.y), vec2(0.058, 1.3796), vec2(0.066, 1.3855)) - 0.0012);   // the corners' little curl
-			float lower = exp(-pow(f.x / 0.036, 2.0) - pow((my - curve + 0.012) / 0.008, 2.0));
+			float lower = exp(-pow(f.x / 0.036, 2.0) - pow((my - bot + 0.012) / 0.008, 2.0));
 			c = mix(c, mix(c, lips_col * 1.08, 0.7), lower * 0.55);
+			if (mouth_open > 0.0) {
+				// a soft dark rose inside, the edge of her top teeth just showing in the middle
+				vec3 deep = lips_col * vec3(0.34, 0.15, 0.2);
+				float teeth = smoothstep(top - 0.5 * hgt, top - 0.38 * hgt, my) * (1.0 - smoothstep(0.3, 0.55, abs(mx)));
+				deep = mix(deep, vec3(0.95, 0.91, 0.9), teeth * 0.85);
+				c = mix(c, deep, inside(gd) * (1.0 - smoothstep(0.95, 1.05, abs(mx))));
+			}
 			c = mix(c, lips_col * 0.55, max(line, tick));
 			emit += vec3(0.0);
 		}

@@ -12,6 +12,11 @@ extends RefCounted
 
 const SM = preload("res://scripts/skin_details/skeleton_mage.gd")
 const C := "Skeleton_Warrior"
+# The jaw opens and closes standing about (Ted, Dec 6; scripts/mouth_rig.gd): its hinge (model space at rest) and
+# widest turn (radians).
+const MouthRig = preload("res://scripts/mouth_rig.gd")
+const JAW_HINGE := Vector3(0.0, 1.43, -0.04)
+const JAW_OPEN := 0.38
 const EMBER := Color(1.0, 0.38, 0.06)
 const CHAR := Color(0.2, 0.15, 0.14)
 const SOOT := Color(0.07, 0.055, 0.05)
@@ -56,6 +61,8 @@ static func _jagged(a: Vector2, b: Vector2, n: int, jag: float, w: float, seed: 
 
 # ---------------------------------------------------------------- head
 static func head(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: bool) -> void:
+	if role == "demon":
+		MouthRig.kaykit_jaw(sk, att, JAW_HINGE, JAW_OPEN)
 	var burnt := SM.Geo.new()
 	var hot := SM.Geo.new()
 	if bare:

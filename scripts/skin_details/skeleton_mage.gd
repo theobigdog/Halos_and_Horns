@@ -25,11 +25,18 @@ const LEATHER := Color(0.36, 0.17, 0.1)
 const PAGES := Color(0.8, 0.74, 0.58)
 const BANDAGE := Color(0.62, 0.55, 0.44)
 const C := "Skeleton_Mage"
+# The jaw opens and closes standing about (Ted, Dec 6; scripts/mouth_rig.gd): its hinge (model space at rest) and
+# widest turn (radians).
+const MouthRig = preload("res://scripts/mouth_rig.gd")
+const JAW_HINGE := Vector3(0.0, 1.43, -0.04)
+const JAW_OPEN := 0.34
 
 
 # ---------------------------------------------------------------- head
 
 static func head(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: bool) -> void:
+	if role == "demon":
+		MouthRig.kaykit_jaw(sk, att, JAW_HINGE, JAW_OPEN)
 	var wax := _mat(WAX, 0.45)
 	if bare:
 		var tm := surface(C, "_Skull", rest(sk, "head").affine_inverse())
@@ -143,7 +150,7 @@ static func upper(sk: Skeleton3D, att: BoneAttachment3D, role: String, bare: boo
 	for i in 17:
 		var t := float(i) / 16.0 * 2.0 - 1.0
 		var a := t * 1.2
-		var y := 1.035 + 0.16 * t * t
+		var y := 0.985 + 0.2 * t * t   # (dips 5 cm lower in front than it did: the opening jaw passed through it)
 		var d := Vector3(sin(a), 0.6 * t * t, cos(a)).normalized()
 		var h = hit(body, Vector3(0, y, 0) + d * 2.0, -d)
 		if h:

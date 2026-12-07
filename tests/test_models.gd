@@ -443,13 +443,22 @@ func _run() -> void:
 			far_hats.append(hc)
 	check(far_hats.is_empty(), "horns root on the head or its hat's dome, not on spikes or brims %s" % [far_hats])
 	var junk := Characters.clean_outfit({"head": "Shrek", "skin": 7, "crown": "horns"}, "angel")
-	check(junk["head"] == "Knight" and junk["skin"] == "natural" and junk["crown"] == "halo", "outfits from files or other players are checked (no Shrek heads, no horns on angels)")
+	var def_a := Characters.default_outfit("angel")
+	var def_d := Characters.default_outfit("demon")
+	check(junk["head"] == def_a["head"] and junk["skin"] == "natural" and junk["crown"] == "halo", "outfits from files or other players are checked (no Shrek heads, no horns on angels)")
 	var cross_a := Characters.clean_outfit({"head": "Skeleton_Mage", "upper": "Knight", "skin": "zombie"}, "angel")
 	var cross_d := Characters.clean_outfit({"head": "Knight", "upper": "Skeleton_Rogue", "skin": "gold"}, "demon")
-	check(cross_a["head"] == "Knight" and cross_a["upper"] == "Knight" and cross_a["skin"] == "natural" and cross_d["head"] == "Skeleton_Warrior" and cross_d["upper"] == "Skeleton_Rogue" and cross_d["skin"] == "natural",
+	check(cross_a["head"] == def_a["head"] and cross_a["upper"] == def_a["upper"] and cross_a["skin"] == "natural" and cross_d["head"] == def_d["head"] and cross_d["upper"] == def_d["upper"] and cross_d["skin"] == "natural",
 		"angels and demons each have their own wardrobe (no skeleton heads or zombie skin on angels, no knights on demons)")
+	# (the defaults are tall bodies now; a classic piece next to one puts the rest back on classic pieces)
+	var classic_mix := Characters.clean_outfit({"head": "Mage", "upper": "Skeleton_Rogue", "lower": "Rogue"}, "angel")
+	check(classic_mix["head"] == "Mage" and classic_mix["upper"] == "Mage" and classic_mix["lower"] == "Rogue",
+		"a classic head keeps classic pieces under it (%s/%s/%s)" % [classic_mix["head"], classic_mix["upper"], classic_mix["lower"]])
 	var demon_heads: Array = Characters.options("head", "demon").map(func(o): return o[0])
-	check(demon_heads.all(func(h): return h.begins_with("Skeleton")) and Characters.matching_sets("demon").size() == 4 and Characters.matching_sets("angel").size() == 5,
+	# (stock sets, plus one per tall character: scripts/tall/)
+	var tall_demons: Array = Characters.tall_names("demon")
+	check(demon_heads.all(func(h): return h.begins_with("Skeleton") or h in tall_demons) and Characters.matching_sets("demon").size() == 4 + Characters.tall_names("demon").size()
+			and Characters.matching_sets("angel").size() == 5 + Characters.tall_names("angel").size(),
 		"...with matching sets for each (%d angel, %d demon)" % [Characters.matching_sets("angel").size(), Characters.matching_sets("demon").size()])
 	check(player.visual_root.get_child(0).has_method("play_action"), "your own body is a character now, not a capsule")
 	player.test_input = {"sneak": true}

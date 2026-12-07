@@ -13,6 +13,8 @@
 # the wing's root on the back (characters.gd _wings puts it there).
 extends RefCounted
 
+const WingMotion = preload("res://scripts/wing_motion.gd")
+
 const SKIN_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
@@ -134,6 +136,8 @@ static func mesh(side: float) -> ArrayMesh:
 				[0.011, 0.009, 0.005, 0.0], ivory, m, side, 6)
 	bone.generate_normals()
 	out = bone.commit(out)
+	# its joints, so it folds and beats like a bat's (wing_motion.gd)
+	WingMotion.tag(out, WingMotion.membrane(S, E, W, FINGERS))
 	_cache[key] = out
 	return out
 

@@ -16,6 +16,9 @@ const FEATHER_SHADE := Color(0.86, 0.9, 0.98)
 const GOLD := Color(1.0, 0.76, 0.22)
 const EYE := Color(0.16, 0.11, 0.1)
 
+const WingFlex = preload("res://scripts/wing_flex.gd")
+const WRIST := 0.5                         # how far out along each wing its wrist is
+
 const MOUTH := Vector3(0, 0.745, -0.165)   # where the trumpet meets the lips
 const HORN_TILT := 0.3                     # how far the trumpet points above level
 
@@ -135,7 +138,9 @@ static func make() -> Dictionary:
 		_ball(hip, 0.05, skin, ankle + Vector3(0, -0.02, -0.035), Vector3(0.85, 0.65, 1.35))    # foot
 		legs.append(hip)
 
-	# Wings: a hinge on each shoulder blade with two rows of feathers fanned off it.
+	# Wings: a hinge on each shoulder blade with two rows of feathers fanned off it. The outer half hangs on a wrist
+	# (wing_flex.gd: it folds as the wing rises and opens out as it comes down, the tip trailing; Ted, Dec 6: wings
+	# should flap "like wings").
 	var feather := _mat(FEATHER, 0.8)
 	var feather_shade := _mat(FEATHER_SHADE, 0.8)
 	var wings := []
@@ -147,20 +152,32 @@ static func make() -> Dictionary:
 		fan.rotation.y = -0.35 * side        # swept back a little
 		hinge.add_child(fan)
 		var tip := Vector3(0.3 * side, 0.23, 0)          # the end of the wing's "arm"
+		var wrist_at := tip * WRIST
+		var hand := Node3D.new()
+		hand.name = "Hand"
+		hand.position = wrist_at
+		hand.set_script(WingFlex)
+		hand.set("side", side)
+		fan.add_child(hand)
+		var part := func(t: float) -> Array:   # [which node, the point there] for a spot t along the arm
+			return [hand, tip * t - wrist_at] if t > WRIST + 0.01 else [fan, tip * t]
 		# Long flight feathers: pointing down near the body, out and up at the tip.
 		for i in 8:
 			var t := i / 7.0
-			_feather(fan, tip * t, lerpf(-1.75, 0.35, t * t * 0.4 + t * 0.6), lerpf(0.18, 0.36, t),
+			var at: Array = part.call(t)
+			_feather(at[0], at[1], lerpf(-1.75, 0.35, t * t * 0.4 + t * 0.6), lerpf(0.18, 0.36, t),
 				0.085, 0.004 * i, feather_shade if i % 2 == 0 else feather, side)
 		# A shorter fluffy row over the top of them.
 		for i in 6:
 			var t := i / 5.0
-			_feather(fan, tip * t * 0.92, lerpf(-1.6, 0.25, t), lerpf(0.1, 0.17, t),
+			var at: Array = part.call(t * 0.92)
+			_feather(at[0], at[1], lerpf(-1.6, 0.25, t), lerpf(0.1, 0.17, t),
 				0.075, -0.014 - 0.002 * i, feather, side)
 		# The wing's leading edge.
 		for i in 7:
 			var t := i / 6.0
-			_ball(fan, lerpf(0.05, 0.026, t), feather, tip * t + Vector3(0, 0.005, -0.016), Vector3(1.25, 1.0, 0.7))
+			var at: Array = part.call(t)
+			_ball(at[0], lerpf(0.05, 0.026, t), feather, (at[1] as Vector3) + Vector3(0, 0.005, -0.016), Vector3(1.25, 1.0, 0.7))
 		wings.append(hinge)
 
 	# Halo: glows, floats just above the curls, tipped at a jaunty angle.
