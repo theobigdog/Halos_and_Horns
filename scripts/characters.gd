@@ -53,16 +53,21 @@ const TALL := {
 	"MagmaGolem": "res://scripts/tall/magma_golem.gd",
 	"GlassSaint": "res://scripts/tall/glass_saint.gd",
 	"Gargoyle": "res://scripts/tall/gargoyle.gd",
+	"GuardianPaladin": "res://scripts/tall/guardian_paladin.gd", "FallenPaladin": "res://scripts/tall/fallen_paladin.gd",
+	"ImpBandleader": "res://scripts/tall/imp_bandleader.gd",
+	"HellReceptionist": "res://scripts/tall/hell_receptionist.gd",
+	"PearlyBouncer": "res://scripts/tall/pearly_bouncer.gd",
+	"ChoirCherub": "res://scripts/tall/choir_cherub.gd",
 	# the Sara set's tall bodies (listed, like the rest of that set, only in its owner's game: SaraSet)
 	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
 	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
 }
 # The figure each tall character is built on (tall_figure_m.gd, tall_figure.gd, tall_skeleton.gd): its pieces fit any
-# other piece of the same figure. One not listed has a body of its own (Krampus, MagmaGolem, Gargoyle): its pieces only fit each other.
+# other piece of the same figure. One not listed has a body of its own (Krampus, MagmaGolem, Gargoyle, ImpBandleader): its pieces only fit each other.
 const TALL_FIGURE := {
 	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
@@ -81,7 +86,8 @@ const TALL_VARIANT := {"TallKnightBare": "TallKnight", "TallBarbarianBare": "Tal
 # every body, whoever's pieces it wears. (A new character that adds bones of its own goes on the end of this list.)
 const HELPER_BONES := [["res://scripts/tall/knight.gd", "Sway"], ["res://scripts/tall/tall_barbarian.gd", "FurSway"],
 	["res://scripts/tall/krampus.gd", "CoatPanels"], ["res://scripts/tall/tall_rogue.gd", "Sway"],
-	["res://scripts/tall/tall_skeleton_mage.gd", "RobePanels"], ["res://scripts/tall/tall_skeleton_rogue.gd", "Sway"]]
+	["res://scripts/tall/tall_skeleton_mage.gd", "RobePanels"], ["res://scripts/tall/tall_skeleton_rogue.gd", "Sway"],
+	["res://scripts/tall/hell_receptionist.gd", "Sway"]]
 const BODY_SLOTS := ["head", "upper", "lower"]
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
