@@ -429,7 +429,7 @@ func _run() -> void:
 	# ---- Characters: mix and match parts, skins, the wardrobe ----
 	const Characters = preload("res://scripts/characters.gd")
 	# (Dec 7: the short KayKit classics left the Wardrobe, so the mix is of tall pieces: a head, another upper, another lower)
-	var mix_o := Characters.with_body(Characters.with_body(Characters.with_body(Characters.default_outfit("angel"), "head", "TallRogue", "angel"),
+	var mix_o := Characters.with_body(Characters.with_body(Characters.with_body(Characters.default_outfit("angel"), "head", "TallRogueHooded", "angel"),
 			"upper", "TallMage", "angel"), "lower", "Treetopper", "angel")
 	mix_o["crown"] = "halo_star"
 	mix_o["skin"] = "ocean"
@@ -437,7 +437,7 @@ func _run() -> void:
 	var mixed := Characters.build("angel", mix_o, 1.7)
 	root.add_child(mixed)
 	var mixed_mis: Array = mixed.find_children("*", "MeshInstance3D", true, false)
-	check(Characters.clean_outfit(mix_o, "angel") == mix_o and mix_o["head"] == "TallRogue" and mix_o["upper"] == "TallMage" and mix_o["lower"] == "Treetopper"
+	check(Characters.clean_outfit(mix_o, "angel") == mix_o and mix_o["head"] == "TallRogueHooded" and mix_o["upper"] == "TallMage" and mix_o["lower"] == "Treetopper"
 			and mixed_mis.size() >= 3,
 		"a character mixes parts from different characters (%s/%s/%s, %d meshes)" % [mix_o["head"], mix_o["upper"], mix_o["lower"], mixed_mis.size()])
 	check(mixed_mis.any(func(m): return m.material_override is ShaderMaterial), "...with its skin recoloured")
@@ -496,16 +496,50 @@ func _run() -> void:
 	var demon_heads: Array = Characters.options("head", "demon").map(func(o): return o[0])
 	# (stock sets, plus one per tall character: scripts/tall/)
 	var tall_demons: Array = Characters.tall_names("demon")
-	check(demon_heads.all(func(h): return h.begins_with("Skeleton") or h in tall_demons) and Characters.matching_sets("demon").size() == Characters.tall_names("demon").size() + Characters.SaraSet.matching_sets("demon").size()
-			and Characters.matching_sets("angel").size() == Characters.tall_names("angel").size() + Characters.SaraSet.matching_sets("angel").size(),
+	check(demon_heads.all(func(h): return h.begins_with("Skeleton") or h in tall_demons) and Characters.matching_sets("demon").size() == Characters.listed_pieces("demon").size() + Characters.SaraSet.matching_sets("demon").size()
+			and Characters.matching_sets("angel").size() == Characters.listed_pieces("angel").size() + Characters.SaraSet.matching_sets("angel").size(),
 		"...with matching sets for each (%d angel, %d demon)" % [Characters.matching_sets("angel").size(), Characters.matching_sets("demon").size()])
 	var tk := Characters.default_outfit("angel")
 	var up1 := Characters.with_body(tk, "upper", "TallBarbarian", "angel")
 	check(up1["head"] == tk["head"] and up1["lower"] == tk["lower"], "picking an upper piece keeps the head and lower")
-	var fem := Characters.with_body(up1, "head", "TallRogue", "angel")
-	check(fem["upper"] == "TallRogue" and fem["lower"] == "TallRogue", "a head on another body brings its own pieces")
+	var fem := Characters.with_body(up1, "head", "TallRogueHooded", "angel")
+	check(fem["upper"] == "TallRogueHooded" and fem["lower"] == "TallRogueHooded", "a head on another body brings its own pieces")
 	var mixw := Characters.with_body(Characters.with_body(fem, "upper", "TallMage", "angel"), "lower", "Treetopper", "angel")
 	check(Characters.clean_outfit(mixw, "angel") == mixw, "a mixed outfit survives clean_outfit")
+	# (Ted, Dec 8: the Wardrobe trimmed to his keepers; an upper or lower for another body is a full outfit swap)
+	var swap := Characters.with_body(def_a, "upper", "TallMage", "angel")
+	check(swap["head"] == "TallMageLiora" and Characters.body_piece(swap["upper"]) == "TallMage" and Characters.body_piece(swap["lower"]) == "TallMage",
+		"an upper piece for another body brings its outfit's head and lower (%s/%s/%s)" % [swap["head"], swap["upper"], swap["lower"]])
+	var dropped_a := Characters.clean_outfit({"head": "TallKnight", "upper": "TallBarbarian", "lower": "TallKnight", "crown": "halo"}, "angel")
+	var dropped_d := Characters.clean_outfit({"head": "TallSkeletonWarrior", "upper": "TallSkeletonMage", "lower": "TallSkeletonRogue"}, "demon")
+	var heads_ok := true
+	for role in ["angel", "demon"]:
+		for o in Characters.options("head", role):
+			heads_ok = heads_ok and (o[0] in Characters.tall_names(role) or Characters.SaraSet.accepts("head", o[0], role))
+	check(dropped_a["head"] == def_a["head"] and dropped_a["upper"] == "TallBarbarian" and dropped_d["head"] == def_d["head"] and dropped_d["upper"] == def_d["upper"]
+			and not "TallKnight" in Characters.tall_names("angel") and not "TallRogue" in Characters.tall_names("angel") and heads_ok
+			and Characters.options("upper", "angel").any(func(o): return o[0] == "TallKnight" and o[1] == "Amari"),
+		"dropped pieces come back as the default; a kept variant's pieces are listed under its name (Amari)")
+	var skull := Characters.with_body(def_d, "head", "TallSkeletonRogueBare", "demon")
+	check(Characters.body_piece(skull["upper"]) == "TallSkeletonMinion" and Characters.clean_outfit(skull, "demon") == skull,
+		"a generic skull brings a listed body (%s)" % skull["upper"])
+	var own_skins: Array = Characters.outfit_skins("demon")
+	var lure_id: String = Characters.OWN_SKIN + "DeepLure"   # (lambdas can't see the local const Characters)
+	var lure := Characters.clean_outfit({"head": "TallSkeletonMinion", "upper": "TallSkeletonMinion", "lower": "TallSkeletonMinion", "skin": Characters.OWN_SKIN + "DeepLure"}, "demon")
+	var as_angel := Characters.clean_outfit({"skin": Characters.OWN_SKIN + "TallKnightAmari"}, "angel")
+	check(own_skins.any(func(s): return s[0] == lure_id) and lure["skin"] == Characters.OWN_SKIN + "DeepLure"
+			and Characters.skin_hex_of(lure["skin"]) == Characters.natural_skin_of("DeepLure") and as_angel["skin"] == Characters.OWN_SKIN + "TallKnightAmari"
+			and not Characters.options("skin", "angel").any(func(o): return o[0] == lure_id),
+		"an outfit's own skin colour is a choice for anyone on any body (%d demon outfit colours)" % own_skins.size())
+	var twin := Characters.clean_outfit({"skin": Characters.OWN_SKIN + "TallMage"}, "angel")
+	var skin_ids := []
+	for o in Characters.options("skin", "angel"):
+		skin_ids.append(o[0])
+	var twins_ok := true
+	for k in Characters.SKIN_TWINS:
+		twins_ok = twins_ok and not k in skin_ids and Characters.SKIN_TWINS[k] in skin_ids
+	check(twins_ok and twin["skin"] == Characters.OWN_SKIN + "Treetopper",
+		"near-duplicate outfit colours are hidden and become their twin card (%s)" % twin["skin"])
 	check(player.visual_root.get_child(0).has_method("play_action"), "your own body is a character now, not a capsule")
 	player.test_input = {"sneak": true}
 	await frames(30)

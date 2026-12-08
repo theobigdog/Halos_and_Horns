@@ -5,9 +5,13 @@
 # outfit" picked for each team on its own. So: a tab per slot, each option a picture of you wearing it
 # (outfit_thumbs.gd draws them); a Saved looks tab of pictures, no names to remember (they keep one inside).
 # Ted, Dec 7: picking one piece on the Upper body tab put on a whole other character ("I want to be able to
-# customize"). Now a piece changes only that piece. Pieces mix on one body (Characters.body_kind): the head says which,
-# so the Upper and Lower body tabs grey out the pieces made for another body, and a head for another body (marked on
-# its card) brings that body's own upper and lower with it.
+# customize"). Now a piece changes only that piece. Pieces mix on one body (Characters.body_kind): the head says which.
+# Ted, Dec 8: "I haven't understood how the skin-slot selection process worked... if you click that one, the entire
+# outfit changes", "different colored backgrounds for dudes and chicks", "FULL OUTFIT SWAP... in bold, glowing cyan", and
+# the Upper and Lower body tabs shouldn't grey anything out. So on the Head, Upper and Lower body tabs: the pieces for
+# your body first, then the others, every card tinted by the body it is for (a legend over them), and each one for
+# another body tagged FULL OUTFIT SWAP: picking it puts on that outfit (Characters.with_body). The Skin tab: the team's
+# plain colours, then each listed outfit's own colour by its name ("natural", the head's own, lights that head's card).
 extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
@@ -16,6 +20,12 @@ const BlessingPreview = preload("res://scripts/blessing_preview.gd")
 const SLOTS := [["crown", "Halo / Horns"], ["head", "Head"], ["upper", "Upper body"],
 		["lower", "Lower body"], ["skin", "Skin"], ["trail", "Blessing / Flame"]]
 const MAX_LOOKS := 60
+# A card's background by the body its piece is for (subtle, so the picture still reads): [kind, tint, legend name].
+# Any other tall kind is a character's own body ("own"); the classic body keeps the plain card.
+const BODY_TINTS := [["man", Color(0.12, 0.19, 0.34), "Men's body"], ["woman", Color(0.32, 0.13, 0.25), "Women's body"],
+		["skeleton", Color(0.19, 0.25, 0.12), "Skeletons"], ["own", Color(0.33, 0.2, 0.07), "A character's own body"]]
+const SWAP_TEXT := "FULL OUTFIT SWAP"
+const SWAP_CYAN := Color(0.3, 1.0, 1.0)
 
 var main
 var team := "angel"
@@ -96,13 +106,15 @@ func _ready() -> void:
 		var box := VBoxContainer.new()
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(box)
-		if s[0] in Characters.BODY_SLOTS:
+		if s[0] in Characters.BODY_SLOTS or s[0] == "skin":
 			var bh := Label.new()
 			bh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			bh.custom_minimum_size.x = 600
-			bh.modulate = Color(1, 1, 1, 0.7)
+			bh.modulate = Color(1, 1, 1, 0.75)
 			box.add_child(bh)
 			_hints[s[0]] = bh
+		if s[0] in Characters.BODY_SLOTS:
+			box.add_child(_legend())
 		if s[0] == "looks":
 			var row := HBoxContainer.new()
 			box.add_child(row)
@@ -192,10 +204,14 @@ func _fill_tab() -> void:
 	var body := slot in Characters.BODY_SLOTS
 	var kind := Characters.body_kind(str(cur["head"]))
 	var own_body := Characters.body_label(kind)
+	if slot == "skin":
+		_fill_skins(grid, cur)
+		return
 	if body:
-		_hints[slot].text = ("Heads for %s first. The ones after them are on another body: picking one puts on that body's own upper and lower too." % own_body) \
-				if slot == "head" else ("Pieces made for %s, which your head is on. Pieces for other bodies are greyed: pick a head for that body first (Head tab)." % own_body)
-	var later := []   # (on another body: after the rest, from a new row)
+		var what := "Heads" if slot == "head" else ("Upper bodies" if slot == "upper" else "Lower bodies")
+		var rest := "upper and lower body" if slot == "head" else ("head and lower body" if slot == "upper" else "head and upper body")
+		_hints[slot].text = "%s for %s (yours) first: these change only that piece. The rest are for other bodies: picking one is a FULL OUTFIT SWAP (its outfit's own %s come too)." % [what, own_body, rest]
+	var later := []   # (on another body: after the rest, from a new row, grouped by body)
 	for o in Characters.options(slot, team):
 		var fits := not body or Characters.body_kind(str(o[0])) == kind
 		if fits:
@@ -204,51 +220,182 @@ func _fill_tab() -> void:
 			later.append(o)
 	if later.is_empty():
 		return
+	_new_row(grid)
+	var groups := [[], [], [], []]   # men's, women's, skeletons', the rest (characters' own bodies, classic)
+	for o in later:
+		var k := Characters.body_kind(str(o[0]))
+		groups[["man", "woman", "skeleton"].find(k) if k in ["man", "woman", "skeleton"] else 3].append(o)
+	for g in groups:
+		for o in g:
+			_option_card(grid, slot, o, cur, false)
+
+
+# The rest of the grid's row left empty (what follows starts a new row).
+func _new_row(grid: GridContainer) -> void:
 	var gap := grid.get_child_count() % grid.columns
 	if gap != 0:
 		for i in grid.columns - gap:
 			grid.add_child(Control.new())
-	for o in later:
-		_option_card(grid, slot, o, cur, false)
 
 
-# One option's card: a picture of you wearing it. `fits` false: made for another body (a head brings that body with
-# it, marked; an upper or lower piece is greyed and can't be picked).
-func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, fits: bool) -> void:
+# The Skin tab (Ted, Dec 8): the team's plain colours, then from a new row each listed outfit's own colour by its name,
+# then the owner-only set's. No "As drawn" card: "natural" (the head's own colour, what old settings and other players
+# still send) lights the card of the head you wear's own colour, or none if it hasn't one.
+func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
+	var own_hex := Characters.skin_hex_of(Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))).to_lower()
+	_hints["skin"].text = "The team's plain colours first, then the skin colours of particular outfits (by the outfit's name). Any of them goes on any body."
+	var plain: Array = Characters.SKINS.map(func(s): return s[0])
+	var outfit_ids: Array = Characters.outfit_skins(team).map(func(s): return s[0])
+	var started := false
+	for o in Characters.options("skin", team):
+		var id := str(o[0])
+		if id == "natural":
+			continue
+		if not started and id in outfit_ids:
+			_new_row(grid)
+			started = true
+		var hex := Characters.skin_hex_of(id)
+		if id == Characters.SaraSet.SKIN:
+			hex = Characters.SaraSet.skin_hex(team)
+		var on: bool = cur.get("skin") == id or (cur.get("skin") == "natural" and id in outfit_ids and own_hex != "" and hex.to_lower() == own_hex)
+		_option_card(grid, "skin", o, cur, true, on)
+		var card: Button = grid.get_child(grid.get_child_count() - 1)
+		if hex != "":   # (a dot of the colour itself: a head that ignores skin, Krampus's, still shows which it is)
+			var dot := TextureRect.new()
+			dot.texture = OutfitThumbs.swatch(Color(hex))
+			dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			dot.size = Vector2(26, 26)
+			dot.position = Vector2(6, 6)
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card.add_child(dot)
+		card.tooltip_text = "%s\n%s" % [o[1], "A plain colour" if id in plain else ("An outfit's own skin colour (%s)" % o[1] if id in outfit_ids else "")]
+
+
+# One option's card: a picture of you wearing it. `fits` false: made for another body (marked FULL OUTFIT SWAP:
+# picking it puts on that outfit). On the Head, Upper and Lower body tabs the card is tinted by the body it is for.
+func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, fits: bool, lit = null) -> void:
 	var wear := Characters.with_body(cur, slot, str(o[0]), team) if slot in Characters.BODY_SLOTS else cur.duplicate()
-	wear[slot] = o[0]
+	if not slot in Characters.BODY_SLOTS:
+		wear[slot] = o[0]
 	var tex: Texture2D
 	var live: SubViewport = null
 	var frame := "head" if slot in ["crown", "head"] else "body"
 	if slot == "trail" and team == "angel":
 		live = BlessingPreview.new(o[0])   # (the real throw, flying across its card)
 		tex = live.get_texture()
-	elif slot == "trail":
-		tex = OutfitThumbs.swatch(Characters.trail_color(team, wear), true)
+	elif slot == "trail":   # (the real flame too: blessing_preview.gd's demon form)
+		live = BlessingPreview.new(o[0], "demon", Characters.trail_color(team, wear))
+		tex = live.get_texture()
 	else:
 		tex = _thumb(wear, frame)
 	var value = o[0]
 	var on: bool = cur.get(slot) == o[0] or (slot in ["upper", "lower"] and Characters.body_piece(str(cur.get(slot))) == Characters.body_piece(str(o[0])))
+	if lit != null:
+		on = lit
 	var card := _card(grid, tex, o[1], on, func(): _pick(slot, value), OutfitThumbs.key(team, wear, frame))
 	if live:
 		card.add_child(live)
-	if fits:
+	if not slot in Characters.BODY_SLOTS:
 		return
-	var other := Characters.body_label(Characters.body_kind(str(o[0])))
-	if slot == "head":
-		card.tooltip_text = "%s\nOn %s: picking this head puts on that body's own upper and lower too (pieces only mix on one body)." % [o[1], other]
-		var tag := Label.new()
-		tag.text = "+ its body"
-		tag.add_theme_font_size_override("font_size", 12)
-		tag.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
-		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.position = Vector2(8, 4)
-		card.add_child(tag)
-	else:
-		card.disabled = true
-		card.add_theme_stylebox_override("disabled", card.get_theme_stylebox("normal"))
-		card.modulate = Color(1, 1, 1, 0.38)
-		card.tooltip_text = "%s\nMade for %s. Your head is on %s: pick a head for that body first (Head tab)." % [o[1], other, Characters.body_label(Characters.body_kind(str(cur["head"])))]
+	var k := Characters.body_kind(str(o[0]))
+	OutfitThumbs.dress_card(card, _tint(k))
+	var other := Characters.body_label(k)
+	var piece := "head" if slot == "head" else ("upper body" if slot == "upper" else "lower body")
+	if fits:
+		card.tooltip_text = "%s\nFor %s, like yours: picking it changes only your %s." % [o[1], other, piece]
+		return
+	var comes := []
+	for s in Characters.BODY_SLOTS:
+		if s != slot and wear[s] != cur[s]:
+			comes.append("head" if s == "head" else ("upper body" if s == "upper" else "lower body"))
+	card.tooltip_text = "%s\nFULL OUTFIT SWAP: this %s is for %s, not yours, so picking it changes your whole outfit (its own %s come with it)." % [
+			o[1], piece, other, " and ".join(comes) if not comes.is_empty() else "pieces"]
+	card.add_child(_swap_tag())
+
+
+# The card tint for a body kind (none for the classic body).
+func _tint(kind: String) -> Color:
+	if kind == "classic":
+		return Color(0, 0, 0, 0)
+	for t in BODY_TINTS:
+		if t[0] == kind:
+			return t[1]
+	return BODY_TINTS[3][1]
+
+
+# The FULL OUTFIT SWAP tag (Ted: "in bold, glowing cyan - that works well for me in minecraft on signs"): bold cyan
+# letters with a dark edge and a soft cyan glow, on a dark strip, so it reads over any picture.
+static var _swap_font: FontVariation
+static var _swap_settings: LabelSettings
+
+
+func _swap_tag() -> Control:
+	if _swap_settings == null:
+		_swap_font = FontVariation.new()
+		_swap_font.base_font = ThemeDB.fallback_font
+		_swap_font.variation_embolden = 1.1
+		_swap_settings = LabelSettings.new()
+		_swap_settings.font = _swap_font
+		_swap_settings.font_size = 12
+		_swap_settings.font_color = SWAP_CYAN
+		_swap_settings.outline_size = 3
+		_swap_settings.outline_color = Color(0.0, 0.18, 0.22, 0.95)
+		_swap_settings.shadow_size = 9
+		_swap_settings.shadow_color = Color(0.2, 0.95, 1.0, 0.45)
+		_swap_settings.shadow_offset = Vector2.ZERO
+	var strip := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.07, 0.09, 0.78)
+	sb.border_color = Color(SWAP_CYAN, 0.85)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.shadow_color = Color(SWAP_CYAN, 0.35)
+	sb.shadow_size = 4
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	strip.add_theme_stylebox_override("panel", sb)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.position = Vector2(6, 6)
+	strip.custom_minimum_size.x = 134
+	var l := Label.new()
+	l.text = SWAP_TEXT
+	l.label_settings = _swap_settings
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_child(l)
+	return strip
+
+
+# The legend over the Head, Upper and Lower body tabs: what each card colour means, and the tag.
+func _legend() -> Control:
+	var row := HFlowContainer.new()   # (wraps on a narrow window rather than widening the Wardrobe)
+	row.add_theme_constant_override("h_separation", 6)
+	row.custom_minimum_size.x = 600
+	for t in BODY_TINTS:
+		var sw := Panel.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = t[1]
+		sb.border_color = Color(t[1].lightened(0.45), 0.9)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(3)
+		sw.add_theme_stylebox_override("panel", sb)
+		sw.custom_minimum_size = Vector2(16, 16)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(sw)
+		var l := Label.new()
+		l.text = t[2] + "   "
+		l.add_theme_font_size_override("font_size", 13)
+		row.add_child(l)
+	var tag := _swap_tag()
+	tag.custom_minimum_size.x = 0
+	row.add_child(tag)
+	var l2 := Label.new()
+	l2.text = " = changes your whole outfit"
+	l2.add_theme_font_size_override("font_size", 13)
+	row.add_child(l2)
+	return row
 
 
 func _fill_looks(grid: GridContainer) -> void:
@@ -330,12 +477,13 @@ func _on_thumb(key: String, tex: Texture2D) -> void:
 
 
 func _pick(slot: String, value) -> void:
-	# (only that piece changes; a head for another body brings that body's own upper and lower)
+	# (only that piece changes; a piece for another body is a full outfit swap: its outfit's other pieces come with it)
 	var was: Dictionary = outfits[team]
 	outfits[team] = Characters.with_body(was, slot, str(value), team)
 	var moved := Characters.BODY_SLOTS.filter(func(s): return s != slot and outfits[team][s] != was[s])
-	_note.text = "" if moved.is_empty() else "That head is on %s, so its own %s came with it (pieces only mix on one body)." % [
-			Characters.body_label(Characters.body_kind(str(value))), " and ".join(moved.map(func(s): return "upper body" if s == "upper" else ("lower body" if s == "lower" else s)))]
+	var piece := "head" if slot == "head" else ("upper body" if slot == "upper" else "lower body")
+	_note.text = "" if moved.is_empty() else "Full outfit swap: that %s is for %s, so its own %s came with it (pieces only mix on one body)." % [
+			piece, Characters.body_label(Characters.body_kind(str(value))), " and ".join(moved.map(func(s): return "upper body" if s == "upper" else ("lower body" if s == "lower" else s)))]
 	_sync()
 	_apply()
 

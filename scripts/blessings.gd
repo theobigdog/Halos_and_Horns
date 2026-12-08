@@ -8,6 +8,9 @@ const KINDS := {
 	"halo_ring": {"label": "Halo Ring", "color": Color(1.0, 0.8, 0.2)},
 	"feather": {"label": "Feather", "color": Color(0.95, 0.95, 1.0)},
 	"choir": {"label": "Choir Note", "color": Color(0.85, 0.65, 1.0)},
+	# (Ted, Dec 8: blessings named for the outfits that warrant one, open to every angel, like the plain ones)
+	"stained_glass": {"label": "Stained-glass Saint", "color": Color(0.95, 0.45, 0.6)},
+	"storm_bolt": {"label": "Storm Seraph", "color": Color(0.55, 0.8, 1.0)},
 }
 
 

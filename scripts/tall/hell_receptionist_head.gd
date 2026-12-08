@@ -102,6 +102,7 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var one := material(false, palette)
 	var two := material(true, palette)
 	K.put(sk, "RecepHead_Skin", _skin_mesh(), one)
+	K.put(sk, "RecepHead_Neck", _neck_mesh(), material(false, palette, true))
 	K.put(sk, "RecepHead_Hair", _hair_mesh(), one)
 	K.put(sk, "RecepHead_Gear", _gear_mesh(), two)
 	var lens := K.put(sk, "RecepHead_Lenses", _lens_mesh(), lens_material())
@@ -113,7 +114,7 @@ static func hull() -> PackedVector3Array:
 		return _cache["hull"]
 	var out := PackedVector3Array()
 	var to_bone := K.space("head")
-	for m in [_skin_mesh(), _hair_mesh()]:
+	for m in [_skin_mesh(), _neck_mesh(), _hair_mesh()]:
 		for p: Vector3 in (m as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			if p.y > 1.97:
 				out.append(to_bone * p)
@@ -412,7 +413,16 @@ static func _skin_mesh() -> ArrayMesh:
 		b.group()
 		_ear(b, s)
 	_grow(b, 0)
-	b.group()
+	_cache["skin"] = _renormal(b.commit())
+	return _cache["skin"]
+
+
+# The neck: its own mesh, drawn with the head's shader but taking no shadows (its shade under the jaw painted in the
+# shader instead): the jaw's shadow falling across it filtered into a grey dither, a mesh pattern on the skin.
+static func _neck_mesh() -> ArrayMesh:
+	if _cache.has("neck"):
+		return _cache["neck"]
+	var b := K.Bag.new()
 	b.use(["chest", "head"])
 	# (the neck: not grown, COLOR.a 0.5 so the shader knows; rings close together, so where the body's sheath slips
 	# inside it the line between them is a smooth curve)
@@ -423,14 +433,17 @@ static func _skin_mesh() -> ArrayMesh:
 		var t := lerpf(0.33, 1.0, float(i) / 20.0)
 		var y := lerpf(1.84, 2.04, t)
 		var r := K.curve(NECK, y) * (1.0 - 0.07 * smoothstep(1.96, 2.0, y))   # (slimmer above the body's sheath)
+		# (from where the body's sheath comes near it the neck stands a clear 1.6 mm outside the sheath, eased in so
+		# the two never run level: nearly level, they flickered through each other as a grey mesh)
+		r = lerpf(r, maxf(r, F.neck_base_r(y) if y < 1.975 else 0.0) + 0.0016, smoothstep(1.9, 1.925, y))
 		var ring := []
 		for j in 24:
 			var a := TAU * j / 24.0
 			ring.append(Vector3(cos(a) * r, y, sin(a) * r * 1.05 - 0.006 + 0.012 * t))
 		rings.append(ring)
 	b.tube(rings, false)
-	_cache["skin"] = _renormal(b.commit())
-	return _cache["skin"]
+	_cache["neck"] = _renormal(b.commit())
+	return _cache["neck"]
 
 
 static func _grow(b, from: int) -> void:
@@ -878,15 +891,16 @@ void fragment() {
 
 # ---------------- the material ----------------
 
-static func material(two_sided: bool, palette := {}) -> ShaderMaterial:
+static func material(two_sided: bool, palette := {}, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	for k in palette:
 		if PALETTE.has(k):
 			params[k + "_col"] = Color(palette[k])
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("hell_receptionist_head" + ("2" if two_sided else ""), head + _code(), params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("hell_receptionist_head" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + _code(), params)
 
 
 static func _v3(v: Vector3) -> String:
@@ -1206,6 +1220,12 @@ void fragment() {
 		float nk = 1.0 - smoothstep(1.941, 1.981, rp.y);
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 		back = mix(vec3(0.42, 0.3, 0.3), skin_col * vec3(0.55, 0.22, 0.16) * 0.4, nk);
+		if (vcol.a > 0.4 && vcol.a < 0.6) {
+			// (the neck takes no shadows: the jaw's shade painted on it instead, soft, deepest just under the chin at
+			// the front and fading down the neck)
+			float sh = smoothstep(1.89, 1.95, rp.y) * (0.55 + 0.45 * smoothstep(-0.03, 0.03, q.z));
+			c *= mix(vec3(1.0), vec3(0.84, 0.72, 0.74), sh);
+		}
 		if (vcol.a > 0.95 && q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
 			c = face(c, rp, rough, spec, emit);
 		}

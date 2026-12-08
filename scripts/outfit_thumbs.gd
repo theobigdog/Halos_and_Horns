@@ -11,7 +11,7 @@ signal made(key: String, tex: Texture2D)
 
 const Characters = preload("res://scripts/characters.gd")
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
-const VERSION := 18
+const VERSION := 20
 const SIZE := Vector2i(168, 210)
 const DIR := "user://outfit_thumbs"
 
@@ -154,15 +154,23 @@ static func swatch(c: Color, flame := false) -> Texture2D:
 static var _styles := {}
 
 
-static func dress_card(b: BaseButton) -> void:
-	if _styles.is_empty():
+# `tint`: the card's background (the Wardrobe's colour for the body a piece is for, Ted, Dec 8); none: the plain card.
+static func dress_card(b: BaseButton, tint := Color(0, 0, 0, 0)) -> void:
+	var tk := tint.to_html() if tint.a > 0.0 else ""
+	if not _styles.has(tk):
+		var group := {}
 		for k: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			var s := StyleBoxFlat.new()
 			var on: bool = k.contains("pressed")
-			s.bg_color = Color(0.2, 0.19, 0.16) if on else (Color(0.2, 0.2, 0.24) if k == "hover" else Color(0.16, 0.16, 0.19))
+			if tk == "":
+				s.bg_color = Color(0.2, 0.19, 0.16) if on else (Color(0.2, 0.2, 0.24) if k == "hover" else Color(0.16, 0.16, 0.19))
+				s.border_color = Color(1.0, 0.8, 0.3) if on else Color(1, 1, 1, 0.08 if k == "normal" else 0.3)
+			else:
+				s.bg_color = tint.lightened(0.1 if k == "hover" else (0.06 if on else 0.0))
+				s.border_color = Color(1.0, 0.8, 0.3) if on else Color(tint.lightened(0.4), 0.35 if k == "normal" else 0.7)
 			s.set_border_width_all(3 if on else 1)
-			s.border_color = Color(1.0, 0.8, 0.3) if on else Color(1, 1, 1, 0.08 if k == "normal" else 0.3)
 			s.set_corner_radius_all(6)
-			_styles[k] = s
-	for k in _styles:
-		b.add_theme_stylebox_override(k, _styles[k])
+			group[k] = s
+		_styles[tk] = group
+	for k in _styles[tk]:
+		b.add_theme_stylebox_override(k, _styles[tk][k])

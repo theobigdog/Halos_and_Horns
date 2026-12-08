@@ -80,7 +80,7 @@ func _run() -> void:
 	check(cross["trail"] == "holy_light" and cross["head"] == "Sara", "...the demon's trail isn't an angel's (each team keeps its own)")
 	var own := Characters.own_outfit(SaraSet.outfit("demon"), "demon")
 	check(not SaraSet.worn(own) and own == Characters.default_outfit("demon"), "...and a non-owner's own settings can't wear it (own_outfit gives the default back)")
-	check(Characters.body_kind(Characters.own_outfit({"head": "TallRogue", "upper": "SaraAngel", "lower": "TallMage"}, "angel")["upper"]) == "woman", "a non-owner's mixed look swaps her upper for one that fits")
+	check(Characters.body_kind(Characters.own_outfit({"head": "TallRogueHooded", "upper": "SaraAngel", "lower": "TallMage"}, "angel")["upper"]) == "woman", "a non-owner's mixed look swaps her upper for one that fits")
 	var w = load("res://scripts/wardrobe.gd").new()
 	get_root().add_child(w)
 	w.team = "angel"

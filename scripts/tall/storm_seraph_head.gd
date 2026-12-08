@@ -91,6 +91,7 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var one := material(false, palette)
 	var two := material(true, palette)
 	K.put(sk, "StormSeraphHead_Skin", _skin_mesh(), one)
+	K.put(sk, "StormSeraphHead_Neck", _neck_mesh(), material(false, palette, true))
 	K.put(sk, "StormSeraphHead_Hair", _hair_mesh(), one)
 	K.put(sk, "StormSeraphHead_Fall", _fall_mesh(), two)
 
@@ -100,7 +101,7 @@ static func hull() -> PackedVector3Array:
 		return _cache["hull"]
 	var out := PackedVector3Array()
 	var to_bone := K.space("head")
-	for m in [_skin_mesh(), _hair_mesh(), _fall_mesh()]:
+	for m in [_skin_mesh(), _neck_mesh(), _hair_mesh(), _fall_mesh()]:
 		for p: Vector3 in (m as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			if p.y > 1.97:
 				out.append(to_bone * p)
@@ -397,21 +398,36 @@ static func _skin_mesh() -> ArrayMesh:
 	b.paint(Color(1, 1, 1), P_SKIN)
 	_shell(b, DC, 44, 56, _head_r, 1.6)
 	_grow(b, 0)
-	b.group()
+	_cache["skin"] = _renormal(_soften_jaw(b.commit()))
+	return _cache["skin"]
+
+
+# The neck: its own mesh, drawn with the head's shader but taking no shadows (its shade under the jaw painted in the
+# shader instead): the jaw's shadow falling across it filtered into a grey dither, a mesh pattern on the skin.
+static func _neck_mesh() -> ArrayMesh:
+	if _cache.has("neck"):
+		return _cache["neck"]
+	var b := K.Bag.new()
 	b.use(["chest", "head"])
+	# (not grown, COLOR.a 0.5 so the shader knows; rings close together, so where the body's sheath slips inside it
+	# the line between them is a smooth curve, not a zigzag across long facets)
+	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
 	var rings := []
-	for i in 9:
-		var t := float(i) / 8.0
+	for i in 25:
+		var t := float(i) / 24.0
 		var y := lerpf(1.84, 2.04, t)
 		var r := K.curve(NECK, y)
+		# (from where the body's sheath comes near it the neck stands a clear 1.6 mm outside the sheath, eased in so
+		# the two never run level: nearly level, they flickered through each other as a grey mesh)
+		r = lerpf(r, maxf(r, F.neck_base_r(y) if y < 1.975 else 0.0) + 0.0016, smoothstep(1.9, 1.925, y))
 		var ring := []
-		for j in 20:
-			var a := TAU * j / 20.0
+		for j in 24:
+			var a := TAU * j / 24.0
 			ring.append(Vector3(cos(a) * r, y, sin(a) * r * 1.05 - 0.006 + 0.012 * t))
 		rings.append(ring)
 	b.tube(rings, false)
-	_cache["skin"] = _renormal(_soften_jaw(b.commit()))
-	return _cache["skin"]
+	_cache["neck"] = _renormal(b.commit())
+	return _cache["neck"]
 
 
 # The jaw rises inside the cheeks in a narrow blend, which shaded as a crease from the cheekbone back to the jaw's
@@ -776,15 +792,16 @@ static func _fall_mesh() -> ArrayMesh:
 
 # ---------------- the material ----------------
 
-static func material(two_sided: bool, palette := {}) -> ShaderMaterial:
+static func material(two_sided: bool, palette := {}, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	for k in palette:
 		if PALETTE.has(k):
 			params[k + "_col"] = Color(palette[k])
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("storm_seraph_head" + ("2" if two_sided else ""), head + _code(), params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("storm_seraph_head" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + _code(), params)
 
 
 static func _v3(v: Vector3) -> String:
@@ -842,7 +859,8 @@ float at2(float y, float x) { return atan(y, abs(x) < 1e-12 ? 1e-12 : x); }
 
 void vertex() {
 	part = CUSTOM0.w;
-	bool model_space = part > 1.5 && part < 2.5;   // (the long hair: built where it is, not grown)
+	// (the long hair and the neck: built where they are, not grown)
+	bool model_space = (part > 1.5 && part < 2.5) || (part < 0.5 && COLOR.a < 0.75);
 	rp = model_space ? CUSTOM0.xyz : PIVOT + (CUSTOM0.xyz - PIVOT) / GROW;
 	vcol = COLOR;
 }
@@ -1148,7 +1166,13 @@ void fragment() {
 		c = skin_col * (0.98 + 0.03 * nz);
 		// a soft warm fill on the side away from the sun (the light coming through)
 		back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
-		if (q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
+		if (vcol.a > 0.4 && vcol.a < 0.6) {
+			// (the neck takes no shadows: the jaw's shade painted on it instead, soft, deepest just under the chin at
+			// the front and fading down the neck)
+			float sh = smoothstep(1.89, 1.95, rp.y) * (0.55 + 0.45 * smoothstep(-0.03, 0.03, q.z));
+			c *= mix(vec3(1.0), vec3(0.86, 0.78, 0.8), sh);
+		}
+		if (vcol.a > 0.75 && q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
 			c = face(c, rp, rough, spec, emit);
 		}
 		if (q.y < -0.1) {

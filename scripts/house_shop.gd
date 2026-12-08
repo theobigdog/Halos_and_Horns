@@ -45,6 +45,7 @@ const EAVE := 0.19      # the roof's underside clears the walls' tops by this at
 const IVORY := Color("#f2ede0")
 const GOLD := Color("#c9a24a")
 const SKY := Color("#d2e1ee")
+static var _bead := Color("#d2e1ee")   # (the beadboard's colour for the room being built: _inside sets it)
 const WALL_IN := 0.06            # fixtures stand this far in from a wall's inner face (clear of the linings)
 # Behind the clerk only high shelves, hung over head height (Ted, Dec 7, note 13: "high-value items above the
 # employee's head that would be requested by the customer"): x from, to, depth, the underside (an angel's head
@@ -164,6 +165,9 @@ static func _inside(b, HB, look: int, op: Dictionary) -> void:
 	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.05, 1.11, K.bands(op, 0.12, dk, -1, DK, 4), trim, trim, null, false, 0.05, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.15, K.bands(op, 0.14, dk, -1, DK, 5), Color(WALL[look]).darkened(0.35), trim, null, false, 0.065, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, H - 0.42, H - 0.252, {}, trim, trim, null, false, 0.07, false)
+	# every beadboard in the room one colour, the walls' (Ted, Dec 8: "could they all be the same color? I love the
+	# greens!"): the shelving's backs were sky blue against the walls' look colour
+	_bead = Color(WALL[look]).lightened(0.25)
 	var hw2 := hw - T - WALL_IN   # (where a fixture's back stands)
 	var hd2 := hd - T - WALL_IN
 	# behind the clerk: only high shelves, hung on the back wall over head height (nothing a customer could reach)
@@ -192,7 +196,7 @@ static func _inside(b, HB, look: int, op: Dictionary) -> void:
 
 
 # A run of shelving: along x (`along_x`) or z from a0 to a1, its back at `back` and its shelf side at `face` (either
-# way), a top at `top`, shelves at `rows`, `bays` bays between painted uprights. A beadboard back in sky blue, ivory
+# way), a top at `top`, shelves at `rows`, `bays` bays between painted uprights. A beadboard back in the walls' beadboard colour, ivory
 # shelves with gilt lips, a plinth and a capping. `island`: it stands in the room (its back collides, as cover).
 # `foot` over the floor: hung on the wall from there up (no plinth; its lowest row is its bottom board).
 static func _shelving(b, along_x: bool, a0: float, a1: float, back: float, face: float, top: float, rows: Array, bays: int, island := false, foot := FLOOR) -> void:
@@ -204,9 +208,9 @@ static func _shelving(b, along_x: bool, a0: float, a1: float, back: float, face:
 		b.ab(m, at.call(u0, y0, back + dv * v0), at.call(u1, y1, back + dv * v1), col, collide)
 	var dep := absf(face - back)
 	# (every face kept 4 mm or more from any other facing the same way: the flicker check's 3 mm)
-	bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, foot if hung else FLOOR + 0.1, top - 0.01, 0.0, 0.02, SKY, island)
+	bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, foot if hung else FLOOR + 0.1, top - 0.01, 0.0, 0.02, _bead, island)
 	if island:   # the back seen from the room: beadboard on that side too
-		bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, FLOOR + 0.1, top - 0.01, -0.006, 0.0, SKY.darkened(0.04), false)
+		bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, FLOOR + 0.1, top - 0.01, -0.006, 0.0, _bead.darkened(0.04), false)
 	for i in bays + 1:
 		var u := lerpf(a0, a1 - 0.05, float(i) / bays)
 		bx.call(MS.PAINT_CLEAN, u, u + 0.05, foot - 0.014 if hung else FLOOR, top, 0.008, dep, IVORY.darkened(0.04))
@@ -351,7 +355,8 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 			st.index()
 			st.generate_normals()
 			st.commit(mesh)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, K.dmat(m))
+			# ("ch_*": the chapel's own shader, so the relics' stars twinkle as the chapel's do)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, CD.material(m.substr(3), false) if m.begins_with("ch_") else K.dmat(m))
 		_cache[look] = mesh
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
@@ -495,8 +500,8 @@ static func _register(k: Dictionary, kd: Dictionary) -> void:
 	# the amount tower behind the keys, a window on each face
 	var tw := at + Vector3(0, 0.34, 0.15)
 	P.hbox(gloss, tw, Vector3(0.44, 0.26, 0.17), en)
-	_amount(k, Vector3(tw.x, tw.y + 0.015, tw.z + 0.085), 1.0, 0.33, "2.50")
-	_amount(k, Vector3(tw.x, tw.y + 0.015, tw.z - 0.085), -1.0, 0.25, "2.50")
+	_amount(k, Vector3(tw.x, tw.y + 0.015, tw.z + 0.085), 1.0, 0.33, "7.77")
+	_amount(k, Vector3(tw.x, tw.y + 0.015, tw.z - 0.085), -1.0, 0.25, "7.77")
 	P.hbox(gilt, tw + Vector3(0, 0.137, 0), Vector3(0.45, 0.016, 0.18), gc)
 	# the crest: the relic standing on the tower, a feathered wing either side of its halo
 	var foot := tw + Vector3(0, 0.145, 0)
@@ -596,7 +601,7 @@ static func _relic(kd: Dictionary, at: Vector3, s: float, gold: Color) -> void:
 		var a := TAU * (j + 0.5) / 4.0
 		for f: float in [1.0, -1.0]:
 			DD._blob(DD._st(kd, "gloss"), c + Vector3(cos(a), sin(a), 0) * 0.15 * s + Vector3(0, 0, 0.013 * s * f), Vector3(0.013, 0.013, 0.008) * s, Color(0.15, 0.35, 0.95), {"lat": 3, "lon": 8})
-	CD._starburst(DD._st(kd, "bulb"), c, 0.1 * s, Color(1.0, 0.92, 0.7), Basis(Vector3.BACK, PI * 0.25))
+	CD._starburst(DD._st(kd, "ch_star"), c, 0.1 * s, Color(1.0, 0.92, 0.7), Basis(Vector3.BACK, PI * 0.25), true)   # (twinkles as the chapel's: Ted, Dec 8)
 
 
 # One gilt feather lying in the plane of u (root to tip) and v (across, toward its leading edge), its face toward n:
@@ -882,7 +887,7 @@ static func _heaven(k: Dictionary, kd: Dictionary) -> void:
 		var dir := Vector3(cos(a), sin(a), 0)
 		var ln := 0.15 if j % 2 == 0 else 0.085
 		DD._point(g, c + dir * 0.225 + Vector3(0, 0, 0.004), dir.cross(Vector3.BACK) * (0.024 if j % 2 == 0 else 0.016), Vector3(0, 0, 0.006), c + dir * (0.225 + ln) + Vector3(0, 0, 0.004), gc, 4, gc.lightened(0.2))
-	CD._starburst(DD._st(kd, "bulb"), c + Vector3(0, 0, 0.03), 0.1, Color(1.0, 0.92, 0.7), Basis(Vector3.BACK, PI * 0.25))
+	CD._starburst(DD._st(kd, "ch_star"), c + Vector3(0, 0, 0.03), 0.1, Color(1.0, 0.92, 0.7), Basis(Vector3.BACK, PI * 0.25), true)
 	for sx: float in [-1.0, 1.0]:
 		_wing(g, c + Vector3(sx * 0.2, -0.1, 0.0), sx, 0.6, Vector3.RIGHT, Vector3.UP, Vector3.BACK, gc, true, false)
 	# a halo with rays on each of the counter's panels
@@ -924,7 +929,12 @@ static func _heaven(k: Dictionary, kd: Dictionary) -> void:
 		var dir := Vector3(cos(a), 0, sin(a))
 		var ln := 0.36 if j % 2 == 0 else 0.2
 		DD._point(g, sc + dir * 0.84 + Vector3(0, -0.003, 0), dir.cross(Vector3.UP) * (0.03 if j % 2 == 0 else 0.02), Vector3(0, 0.003, 0), sc + dir * (0.84 + ln) + Vector3(0, -0.003, 0), gc, 4, gc.lightened(0.2))
-	CD._starburst(DD._st(kd, "bulb"), sc + Vector3(0, -0.07, 0), 0.11, Color(1.0, 0.93, 0.74), Basis(Vector3.UP, 0.3))
+	# the star of light, hung under the sky on a gilt rod (Ted, Dec 8: it looked tiny against the big sun round it):
+	# well over twice its old size, twinkling as the chapel's does
+	var sy := -0.42
+	P.tube(g, [sc + Vector3(0, -0.015, 0), sc + Vector3(0, sy + 0.12, 0)], 0.009, gc, 6)
+	DD._ring(g, sc + Vector3(0, -0.02, 0), Vector3.RIGHT, Vector3.BACK, 0.05, 0.012, gc, 16, 4)
+	CD._starburst(DD._st(kd, "ch_star"), sc + Vector3(0, sy, 0), 0.26, Color(1.0, 0.93, 0.74), Basis(Vector3.UP, 0.3), true)
 	# gilt brackets under the high shelves' uprights
 	var bays := 5
 	var foot: float = HIGH_SHELF[3] - 0.016

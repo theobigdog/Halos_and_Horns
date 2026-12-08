@@ -149,10 +149,11 @@ static func shaders(camera: Camera3D) -> void:
 		camera.add_child(mmi)
 		mmi.position = Vector3(0, 0, -0.3)
 		dots.append(mmi)
-	# (a flying demon's fire and Sara's hearts, its flame kind: drawn on a MultiMesh with colours and custom data in
-	# a game, so warm them that way too; the plain quad above draws them once already, being in Effects.SHADERS.
-	# Ages of 1 and no jet power: compiled and drawn, but nothing shows.)
-	for key in ["fly_fire", "sara_hearts"]:
+	# (a flying demon's fire and every flame kind with a look of its own (Effects.FLAME_LOOKS: the hearts, magma, the
+	# deep's glow): drawn on a MultiMesh with colours and custom data in a game, so warm them that way too; the plain
+	# quad above draws them once already, being in Effects.SHADERS. Ages of 1 and no jet power: compiled and drawn,
+	# but nothing shows.)
+	for key in ["fly_fire"] + Effects.FLAME_LOOKS.values():
 		var fire := MultiMesh.new()
 		fire.transform_format = MultiMesh.TRANSFORM_3D
 		fire.use_colors = true

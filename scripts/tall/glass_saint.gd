@@ -99,17 +99,20 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 			H.add(sk, role, pal)
 		"upper":
 			K.put(sk, "Saint_Body", _body_mesh(), material(skin, false))
+			K.put(sk, "Saint_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "Saint_Sleeves", _cloth_mesh(), material(skin, true))
 			K.put(sk, "Saint_Trims", _trims_mesh(), material(skin, false))
 		"lower":
 			K.put(sk, "Saint_Skirt", _skirt_mesh(), material(skin, true))
 			K.put(sk, "Saint_Legs", _legs_mesh(), material(skin, false))
 			# (a floor-length gown: the legs keep less than half their swing, so a knee raised by the run never comes
-			# through the front of the skirt; nobody sees the feet slide under the hem)
+			# through the front of the skirt, and the knees only a little of their bend (almost none of the crouched
+			# creep's), or the heel kicked up behind pokes out through the back of the hem (Ted, Dec 8); nobody sees the
+			# feet slide under the hem)
 			var gown: SkeletonModifier3D = load("res://scripts/tall/gown_modifier.gd").new()
 			gown.name = "Gown"
-			gown.set("keep", {"upperleg.l": 0.42, "upperleg.r": 0.42, "lowerleg.l": 0.5, "lowerleg.r": 0.5})
-			gown.set("crouched", {"upperleg.l": 0.06, "upperleg.r": 0.06, "lowerleg.l": 0.18, "lowerleg.r": 0.18})
+			gown.set("keep", {"upperleg.l": 0.42, "upperleg.r": 0.42, "lowerleg.l": 0.28, "lowerleg.r": 0.28})
+			gown.set("crouched", {"upperleg.l": 0.06, "upperleg.r": 0.06, "lowerleg.l": 0.04, "lowerleg.r": 0.04})
 			sk.add_child(gown)   # (before the rig's crouch: it softens the animation's swing, not the crouch)
 			var lf := _lamp_frame()
 			var att := K.hang(sk, "hips", "Saint_Lantern", _lantern_mesh(), _hang_mat(skin, lf[0], lf[1], 0.7))
@@ -201,8 +204,52 @@ static func _body_mesh() -> ArrayMesh:
 		b.group()
 		b.paint(Color(1, 1, 1), P_SKIN)
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit())
+	_split_bare(F.true_normals(b, b.commit()))
 	return _cache["body"]
+
+
+# Her bare skin (above the neckline and its tracery, round her neck and shoulders) is its own mesh, drawn with the same
+# shader but taking no shadows, as her head's neck is: the jaw's shadow on it filtered into a grey dither, and next to
+# the shadowless neck it drew a ring round the base of her neck. The triangles of the bodice with any corner in that
+# skin or on the tracery band go to it, so where the two meshes part is just under the tracery, in the glass.
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
+
+
+static func _bare_at(p: Vector3) -> bool:
+	if p.y > 1.897:
+		return true
+	var nl: float = NECK_V[0] + (F.NECK_Y - NECK_V[0]) * pow(minf(absf(p.x) / NECK_V[1], 1.0), NECK_V[2])
+	return p.z > 0.0 and nl - p.y < 0.02
+
+
+static func _split_bare(m: ArrayMesh) -> void:
+	var arr := m.surface_get_arrays(0)
+	var custom: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var bare := PackedByteArray()
+	bare.resize(custom.size() / 4)
+	for i in bare.size():
+		var part := custom[i * 4 + 3]
+		var p := Vector3(custom[i * 4], custom[i * 4 + 1], custom[i * 4 + 2])
+		bare[i] = 1 if (part > 0.5 and part < 1.5 and _bare_at(p)) else 0
+	var keep := PackedInt32Array()
+	var skin := PackedInt32Array()
+	for t in idx.size() / 3:
+		var a := idx[t * 3]
+		var b := idx[t * 3 + 1]
+		var c := idx[t * 3 + 2]
+		if bare[a] + bare[b] + bare[c] > 0:
+			skin.append_array([a, b, c])
+		else:
+			keep.append_array([a, b, c])
+	for pair: Array in [["body", keep], ["bare", skin]]:
+		arr[Mesh.ARRAY_INDEX] = pair[1]
+		var out := ArrayMesh.new()
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		_cache[pair[0]] = out
 
 
 # ================================================================ the bell sleeves
@@ -781,12 +828,70 @@ static func wings(_skin := "") -> Node3D:
 
 
 static func _wj(q: Vector2, side: float) -> Vector3:
-	return _wing_warp(Vector3(q.x * side, q.y, 0.0)) * WING_SCALE
+	return _wing_warp(Vector3(q.x * side, q.y, 0.0), side) * WING_SCALE
 
 
-static func _wing_warp(p: Vector3) -> Vector3:
+static func _wing_warp(p: Vector3, side: float) -> Vector3:
 	var out := absf(p.x)
-	return Vector3(p.x, p.y, p.z - 0.12 * out * out - 0.04 * maxf(-p.y, 0.0) * out)
+	var z := -0.12 * out * out - 0.04 * maxf(-p.y, 0.0) * out
+	# (the wing rides the chest, the gown the hips and thighs: where the long inner feathers hang down past her waist
+	# they lie back over the gown, WING_CLEAR behind it, never in it, or they slid in and out of its back as she ran
+	# (Ted, Dec 8). Measured with the wing folded back as wing_motion.gd holds it (WING_FOLD: between standing, 0.55, and
+	# running, 0.82) and moved straight back from there, so the fold never swings the moved feathers in across her spine
+	# into the other wing. The whole thickness of the wing moves together, so the feathers keep their layers.)
+	var root := Vector3(WING_ROOT.x * side, WING_ROOT.y, WING_ROOT.z)
+	var folded := root + Basis(Vector3.UP, side * WING_FOLD) * (Vector3(p.x, p.y, z) * WING_SCALE)
+	var push := _gown_push(folded.x, folded.y, folded.z) / WING_SCALE
+	return Vector3(p.x + side * sin(WING_FOLD) * push, p.y, p.z + z - cos(WING_FOLD) * push)
+
+
+# How far a point of the wing's sheet at (x, y, z) (model space) must move back to be WING_CLEAR behind the gown:
+# a soft ramp (no crease where the push begins), from a grid of the gown's back made once.
+const WING_CLEAR := 0.035
+const WING_FOLD := 0.7
+const CLEAR_SOFT := 0.025
+
+
+static func _gown_push(x: float, y: float, z: float) -> float:
+	if y > 1.44 or y < 0.9:
+		return 0.0
+	# (x -0.45..0.45 every 2 cm, y 0.9..1.44 every 2 cm: the wing never reaches lower)
+	if not _cache.has("gown_back"):
+		var g := PackedFloat32Array()
+		for i in 46:
+			for j in 28:
+				g.append(_gown_back(-0.45 + 0.02 * i, 0.9 + 0.02 * j))
+		_cache["gown_back"] = g
+	var gb: PackedFloat32Array = _cache["gown_back"]
+	var fx := clampf((x + 0.45) / 0.02, 0.0, 44.999)
+	var fy := clampf((y - 0.9) / 0.02, 0.0, 26.999)
+	var i0 := int(fx)
+	var j0 := int(fy)
+	var tx := fx - i0
+	var ty := fy - j0
+	var b := lerpf(lerpf(gb[i0 * 28 + j0], gb[i0 * 28 + j0 + 1], ty), lerpf(gb[(i0 + 1) * 28 + j0], gb[(i0 + 1) * 28 + j0 + 1], ty), tx)
+	var s := z - (b - WING_CLEAR)
+	if s <= -CLEAR_SOFT:
+		return 0.0
+	if s >= CLEAR_SOFT:
+		return s
+	return (s + CLEAR_SOFT) * (s + CLEAR_SOFT) / (4.0 * CLEAR_SOFT)
+
+
+# The gown's back surface (z) behind the point (x, y); 1 (nothing to clear) where x is beyond its side.
+static func _gown_back(x: float, y: float) -> float:
+	var sd := 1.0 if x >= 0.0 else -1.0
+	var lo := PI      # (x 0)
+	var hi := PI - sd * PI * 0.5   # (her side)
+	if absf(_skirt_pt(y, hi).x) < absf(x):
+		return 1.0
+	for k in 12:
+		var m := (lo + hi) * 0.5
+		if absf(_skirt_pt(y, m).x) < absf(x):
+			lo = m
+		else:
+			hi = m
+	return _skirt_pt(y, (lo + hi) * 0.5).z
 
 
 static func _edge(t: float) -> Vector2:
@@ -868,7 +973,7 @@ static func _vane(b, side: float, root: Vector2, dir: Vector2, len: float, hw: f
 			var f := _fields(q)
 			# (COLOR is stored in 8 bits: the width in units of WL_UNIT)
 			b.paint(Color(pos, f.x, f.y, w * (outer if v > 0.0 else 1.0) * WING_SCALE / WL_UNIT), kind)
-			row.append(b.add(_wing_warp(Vector3(q.x * side, q.y, zz)) * WING_SCALE, Vector2(v, u), Vector2(seed, len * WING_SCALE)))
+			row.append(b.add(_wing_warp(Vector3(q.x * side, q.y, zz), side) * WING_SCALE, Vector2(v, u), Vector2(seed, len * WING_SCALE)))
 		idx.append(row)
 	for i in us.size() - 1:
 		for j in vs.size() - 1:
@@ -972,10 +1077,10 @@ static func _edge_tube(bags: Array, side: float) -> void:
 				var ph := TAU * j / sides
 				var q := cen + dn * aw * cos(ph)
 				b.paint(Color(t, 1.0, 0.0, 1.0), 3.0)
-				row.append(b.add(_wing_warp(Vector3(q.x * side, q.y, az * sin(ph))) * WING_SCALE, Vector2(float(j) / sides, t),
+				row.append(b.add(_wing_warp(Vector3(q.x * side, q.y, az * sin(ph)), side) * WING_SCALE, Vector2(float(j) / sides, t),
 						Vector2(0.37 + 0.1 * k, 0.1)))
 			ids.append(row)
-			cens.append(_wing_warp(Vector3(cen.x * side, cen.y, 0.0)) * WING_SCALE)
+			cens.append(_wing_warp(Vector3(cen.x * side, cen.y, 0.0), side) * WING_SCALE)
 		for i in n - 1:
 			for j in sides:
 				var j2 := (j + 1) % sides
@@ -1098,14 +1203,15 @@ void fragment() {
 
 # ================================================================ the materials
 
-static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	return K.material("glass_saint" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + _code(), params)
+	return K.material("glass_saint" + ("2" if two_sided else "") + ("n" if no_shadows else ""),
+			("shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]) + _code(), params)
 
 
 # The lantern: the same shader, hung from `pivot` by gravity and swinging (HANG).

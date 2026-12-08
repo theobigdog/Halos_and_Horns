@@ -6,6 +6,8 @@
 # Holy Light, a wobbling Blessed Water drop, a spinning Halo Ring, a fluttering Feather,
 # a bobbing Choir Note, the Holy Scripture book and the swirling Vacuum Orb, each with a
 # hand-animated ribbon trail, a few trailing motes and its own impact flourish. No particles.
+# Dec 8 (Ted: blessings for the outfits that warrant one): the Stained-glass Saint's rose-window medallion with
+# jewel shards circling it, and the Storm Seraph's crackling ball of lightning with forked arcs jumping off it.
 extends Node3D
 
 const Effects = preload("res://scripts/effects.gd")
@@ -217,6 +219,8 @@ const LOOKS := {
 	"book": {"w": 0.36, "len": 2.2, "style": 0, "tail": Color(1.0, 0.65, 0.25), "motes": 12.0},
 	"vacuum": {"w": 0.42, "len": 2.6, "style": 5, "tail": Color(0.35, 0.65, 1.0), "motes": 24.0},
 	"sara_pixie": {"w": 0.3, "len": 3.0, "style": 6, "tail": Color(1.0, 0.72, 0.88), "motes": 36.0},
+	"stained_glass": {"w": 0.3, "len": 3.0, "style": 7, "tail": Color(0.55, 0.4, 1.0), "motes": 30.0},
+	"storm_bolt": {"w": 0.3, "len": 3.2, "style": 8, "tail": Color(0.35, 0.55, 1.0), "motes": 34.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -250,6 +254,8 @@ func _build_look() -> void:
 		"choir": _make_note()
 		"vacuum": _make_vacuum()
 		"sara_pixie": _make_pixie()
+		"stained_glass": _make_glass()
+		"storm_bolt": _make_storm()
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -385,6 +391,57 @@ func _make_pixie() -> void:
 		_extras.append(_glow_sprite(self, PIXIE_COLOURS[i], 0.11, 1.0, 6))
 
 
+# --- Stained-glass Saint: a little rose window, leaded, the light shining through its jewel-coloured glass, turning
+# as it flies with four shards of glass (ruby, sapphire, emerald, amber) circling it, and a band of coloured light
+# behind. Its glass is that outfit's (scripts/tall/glass_saint.gd), brightened to be seen at a distance.
+const JEWELS := [Color("#d92c48"), Color("#2a5fd9"), Color("#1aa860"), Color("#ef8a2a")]   # glass, as seen
+const JEWEL_LIGHT := [Color("#ff5c78"), Color("#5c8cff"), Color("#43e08f"), Color("#ffb347")]   # its light
+
+
+func _make_glass() -> void:
+	var disc := _mesh_child(_body, _rose_mesh(), _glass_mat(Color.WHITE, 0))
+	disc.scale = Vector3.ONE * 0.18
+	# (its glow hangs just behind the window, so it rings it with light without washing over the glass; far off,
+	# where the window is a few pixels, that glow and a turning glint are what you see)
+	var halo := _glow_sprite(_body, Color(1.0, 0.82, 0.88), 1.0, 0.6)
+	halo.position = Vector3(0, 0, -0.07)
+	var glint := _glow_sprite(_body, Color(1.0, 0.98, 0.92), 0.55, 0.75, 1)
+	glint.position = Vector3(0.06, 0.06, 0.03)
+	for i in 4:
+		var holder := Node3D.new()
+		add_child(holder)
+		var sh := _mesh_child(holder, _shard_mesh(i % 3), _glass_mat(JEWELS[i], 1))
+		sh.scale = Vector3.ONE * 0.055
+		_extras.append(holder)
+	_extras.append(glint)
+
+
+# --- Storm Seraph: a crackling ball of white-blue lightning, small forked arcs jumping off it (new ones many
+# times a second), a thin electric trail behind.
+const STORM_ARC := Color(0.55, 0.78, 1.0)
+var _arcs: MeshInstance3D
+var _arc_bolts := []
+var _arc_next := 0.0
+var _arc_bright := 1.0
+
+
+func _make_storm() -> void:
+	var core := _mesh_child(_body, _cached("storm_core", func():
+		var s := SphereMesh.new()
+		s.radius = 1.0
+		s.height = 2.0
+		s.radial_segments = 12
+		s.rings = 6
+		return s), _glow_mat("storm_core", Color(0.92, 0.97, 1.0), Color(0.7, 0.88, 1.0), 5.0))
+	core.scale = Vector3.ONE * 0.05
+	_extras.append(_glow_sprite(self, Color(0.62, 0.84, 1.0), 0.72, 1.0, 8))
+	_glow_sprite(self, Color(0.4, 0.65, 1.0), 0.95, 0.42)
+	_arcs = MeshInstance3D.new()
+	_arcs.mesh = ImmediateMesh.new()
+	_arcs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_arcs)
+
+
 func _make_plain() -> void:
 	var s := SphereMesh.new()
 	s.radius = size
@@ -446,8 +503,48 @@ func _process(delta: float) -> void:
 				var a := _t * 6.5 + i * TAU / 3.0
 				_extras[3 + i].position = Vector3(cos(a) * 0.17, sin(a * 2.0 + i) * 0.05, sin(a) * 0.17)
 				_extras[3 + i].set_instance_shader_parameter("spin", -_t * 4.0 + i)
+		"stained_glass":
+			# turned to face you (so its window reads), rocking a little and turning round its middle; the four shards
+			# circle it in its own plane, tumbling
+			var face := _face_cam()
+			_body.basis = face * Basis(Vector3.UP, sin(_t * 4.3) * 0.45) * Basis(Vector3.RIGHT, sin(_t * 3.1) * 0.25) \
+					* Basis(Vector3.BACK, _t * 5.0)
+			for i in 4:
+				var a := -_t * 5.5 + i * TAU / 4.0
+				var h: Node3D = _extras[i]
+				h.position = face * Vector3(cos(a) * 0.29, sin(a) * 0.29, sin(a * 2.0 + i) * 0.04)
+				h.basis = face * Basis(Vector3(0.3, 1.0, 0.2).normalized(), _t * (7.0 + i)) * Basis(Vector3.RIGHT, sin(_t * 5.0 + i) * 0.8)
+			var gl: Node3D = _extras[4]
+			gl.set_instance_shader_parameter("spin", _t * 2.0)
+			gl.scale = Vector3.ONE * 0.55 * (0.75 + 0.35 * pow(0.5 + 0.5 * sin(_t * 7.0), 3.0))
+		"storm_bolt":
+			_body.position = _rand_dir() * 0.008
+			_extras[0].set_instance_shader_parameter("spin", _t * 9.0)
+			_arc_next -= delta
+			if _arc_next <= 0.0:
+				_arc_next = _rng.randf_range(0.035, 0.07)
+				_arc_bright = _rng.randf_range(0.55, 1.0)
+				_arc_bolts = []
+				for i in 3:
+					var d := _rand_dir()
+					var reach := _rng.randf_range(0.17, 0.34)
+					_arc_bolts.append([Zap.bolt(_rng, d * 0.04, d * reach + _rand_dir() * 0.05, 6, 0.3, 0.35), 0.026])
+			var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+			var eye := (cam.global_position - global_position) if cam else Vector3(0, 0, 5)
+			Zap.draw(_arcs.mesh, _arc_mat(), _arc_bolts, eye, _arc_bright)
 	_update_trail()
 	_emit_motes(delta)
+
+
+# Turned so its XY plane faces the camera.
+func _face_cam() -> Basis:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return Basis()
+	var to_cam := cam.global_position - global_position
+	if to_cam.length() < 0.01:
+		return Basis()
+	return Basis.looking_at(-to_cam.normalized(), Vector3.UP if absf(to_cam.normalized().y) < 0.98 else Vector3.BACK)
 
 
 func _aim_basis(dir: Vector3) -> Basis:
@@ -582,6 +679,20 @@ func _trail_mote(p: Vector3) -> void:
 			_fly(parent, q, _sprite_mat(6 if star else 1, pc, 1.8), p + jit * 2.5, {
 				"vel": _rand_dir() * 0.35 + Vector3(0, -0.15, 0), "grav": 0.9, "drag": 1.5, "life": _rng.randf_range(0.6, 1.0),
 				"s0": _rng.randf_range(0.07, 0.12) * (1.4 if star else 1.0), "s1": 0.02, "sway": 0.05, "spin": _rng.randf_range(-4.0, 4.0)})
+		"stained_glass":
+			# motes of coloured light, as if shone through its panes, drifting down behind it
+			var jc: Color = JEWEL_LIGHT[_rng.randi() % 4]
+			var spark := _rng.randf() < 0.3
+			_fly(parent, q, _sprite_mat(1 if spark else 0, jc, 2.2), p + jit * 2.5, {
+				"vel": _rand_dir() * 0.3 + Vector3(0, -0.1, 0), "grav": 0.5, "drag": 2.0, "life": _rng.randf_range(0.55, 0.85),
+				"s0": _rng.randf_range(0.1, 0.16) * (1.3 if spark else 1.0), "s1": 0.02, "sway": 0.04, "spin": _rng.randf_range(-3.0, 3.0)})
+		"storm_bolt":
+			# sparks spitting off it, a few dropping away
+			var fall := _rng.randf() < 0.3
+			_fly(parent, q, _sprite_mat(1, Color(0.78, 0.9, 1.0, 1.0), 2.4), p + jit, {
+				"vel": _rand_dir() * (0.8 if fall else 1.6), "grav": 7.0 if fall else 0.0, "drag": 0.0 if fall else 4.0,
+				"life": _rng.randf_range(0.14, 0.26) * (1.6 if fall else 1.0), "s0": _rng.randf_range(0.1, 0.16), "s1": 0.01,
+				"spin": _rng.randf_range(-8.0, 8.0)})
 
 
 # One short-lived bit: flies from `pos` with velocity, gravity and drag, grows or shrinks,
@@ -719,6 +830,38 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 				_fly(parent, q, _sprite_mat(6 if i % 2 == 0 else 1, pc, 1.9), at, {
 					"vel": d * _rng.randf_range(1.6, 3.2), "grav": 1.6, "drag": 2.2, "life": _rng.randf_range(0.9, 1.4),
 					"s0": _rng.randf_range(0.12, 0.2), "s1": 0.03, "sway": 0.1, "spin": _rng.randf_range(-5.0, 5.0)})
+		"stained_glass":
+			# it bursts into tinkling coloured shards, and a soft flash of rainbow-tinted light (lifted off the surface:
+			# a face-on sprite at the very spot is half buried in a floor)
+			_fly(parent, q, _sprite_mat(7, Color(1.0, 1.0, 1.0, 0.75), 1.6), at + n * 0.5, {"life": 0.3, "s0": 0.35, "s1": 1.25, "spin": 0.5})
+			_fly(parent, q, _sprite_mat(0, Color(1.0, 0.96, 0.92, 1.0), 2.3), at + n * 0.3, {"life": 0.16, "s0": 0.9, "s1": 0.25})
+			for i in int(12 * count):
+				var d := (_rand_dir() * 0.85 + n).normalized()
+				_fly(parent, _shard_mesh(i % 3), _glass_mat(JEWELS[i % 4], 1), at + n * 0.05, {
+					"vel": d * _rng.randf_range(1.8, 3.6), "grav": 9.0, "life": _rng.randf_range(0.6, 0.95),
+					"s0": _rng.randf_range(0.035, 0.06), "solid": true,
+					"rot": Vector3(_rng.randf_range(-14, 14), _rng.randf_range(-14, 14), _rng.randf_range(-14, 14)),
+					"basis": Basis.from_euler(_rand_dir() * 3.0)})
+			for i in int(10 * count):
+				_fly(parent, q, _sprite_mat(1 if i % 2 == 0 else 0, JEWEL_LIGHT[i % 4], 2.2), at + n * 0.1, {
+					"vel": (_rand_dir() + n).normalized() * _rng.randf_range(1.2, 2.6), "grav": 1.5, "drag": 2.5,
+					"life": _rng.randf_range(0.45, 0.8), "s0": _rng.randf_range(0.12, 0.2), "s1": 0.02, "spin": _rng.randf_range(-5.0, 5.0)})
+		"storm_bolt":
+			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
+			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
+			_fly(parent, q, _sprite_mat(0, Color(0.92, 0.97, 1.0, 1.0), 2.8), at + n * 0.35, {"life": 0.14, "s0": 1.3, "s1": 0.3})
+			_fly(parent, q, _sprite_mat(3, Color(0.55, 0.78, 1.0, 0.9), 2.0, false), at, {"basis": flat, "life": 0.28, "s0": 0.3, "s1": 1.7})
+			var z := Zap.new()
+			z.mat = _arc_mat()
+			z.normal = n
+			z.rng.seed = _rng.randi()
+			z.count = 4 if on_demon else 6
+			parent.add_child(z)
+			z.global_position = at
+			for i in int(10 * count):
+				_fly(parent, q, _sprite_mat(1, Color(0.8, 0.92, 1.0, 1.0), 2.4), at + n * 0.05, {
+					"vel": (_rand_dir() + n * 0.6).normalized() * _rng.randf_range(2.0, 4.5), "grav": 8.0, "drag": 1.0,
+					"life": _rng.randf_range(0.25, 0.45), "s0": _rng.randf_range(0.12, 0.18), "s1": 0.01, "spin": _rng.randf_range(-8.0, 8.0)})
 		_:
 			if not on_demon:
 				Effects.puff(parent, pos, Color(1.0, 0.95, 0.6, 0.7), 0.6)
@@ -823,6 +966,24 @@ static func _orb_mat(c: Color) -> ShaderMaterial:
 		return m)
 
 
+# The Stained-glass Saint's glass: mode 0 the rose window (its own colours), 1 a shard of `c`.
+static func _glass_mat(c: Color, mode: int) -> ShaderMaterial:
+	return _cached("glass_%d_%s" % [mode, c.to_html()], func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("glass", GLASS_SHADER)
+		m.set_shader_parameter("col", c)
+		m.set_shader_parameter("mode", mode)
+		return m)
+
+
+static func _arc_mat() -> ShaderMaterial:
+	return _cached("arc_mat", func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("arc", ARC_SHADER)
+		m.set_shader_parameter("col", STORM_ARC)
+		return m)
+
+
 static func _feather_mat() -> StandardMaterial3D:
 	return _cached("feather_mat", func():
 		var m := StandardMaterial3D.new()
@@ -857,6 +1018,61 @@ static func _halo_mesh() -> Mesh:
 		t.rings = 20
 		t.ring_segments = 6
 		return t)
+
+
+# The rose window: a disc of radius 1 in its XY plane (UV = the point on it, -1..1), a little thick, its rim a
+# band of lead (UV2.x 1).
+static func _rose_mesh() -> Mesh:
+	return _cached("rose_mesh", func():
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 32
+		var th := 0.07
+		for side in [1.0, -1.0]:
+			for i in n:
+				var a0 := TAU * i / n
+				var a1 := TAU * (i + 1) / n
+				var pts := [Vector2.ZERO, Vector2(cos(a0), sin(a0)), Vector2(cos(a1), sin(a1))]
+				if side < 0.0:
+					pts = [pts[0], pts[2], pts[1]]
+				for q in pts:
+					st.set_normal(Vector3(0, 0, side))
+					st.set_uv(q)
+					st.set_uv2(Vector2.ZERO)
+					st.add_vertex(Vector3(q.x, q.y, side * th))
+		for i in n:
+			var a0 := TAU * i / n
+			var a1 := TAU * (i + 1) / n
+			var e0 := Vector3(cos(a0), sin(a0), 0.0)
+			var e1 := Vector3(cos(a1), sin(a1), 0.0)
+			for v in [[e0, th], [e1, th], [e1, -th], [e0, th], [e1, -th], [e0, -th]]:
+				var e: Vector3 = v[0]
+				st.set_normal(e)
+				st.set_uv(Vector2(e.x, e.y))
+				st.set_uv2(Vector2(1.0, 0.0))
+				st.add_vertex(e + Vector3(0, 0, v[1]))
+		return st.commit())
+
+
+# A shard of glass about 2 across in its XY plane (three shapes): a fan from its middle, UV.x 1 there and 0 at its
+# edge (where the lead is).
+static func _shard_mesh(which: int) -> Mesh:
+	return _cached("shard_mesh_%d" % which, func():
+		var r := RandomNumberGenerator.new()
+		r.seed = 4111 + which * 97
+		var k := 5 + which % 2
+		var rim := []
+		for i in k:
+			var a := TAU * (i + r.randf_range(-0.25, 0.25)) / k
+			rim.append(Vector3(cos(a), sin(a), 0.0) * r.randf_range(0.55, 1.0) * Vector3(1.0, 1.3, 1.0))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in k:
+			for v in [[Vector3.ZERO, 1.0], [rim[i], 0.0], [rim[(i + 1) % k], 0.0]]:
+				st.set_normal(Vector3.BACK)
+				st.set_uv(Vector2(v[1], 0.0))
+				st.add_vertex(v[0])
+		return st.commit())
 
 
 static func _page_mesh() -> Mesh:
@@ -1062,14 +1278,34 @@ void fragment() {
 		float d = r - mix(0.38, 0.92, pow(k, 2.5));
 		a = 1.0 - smoothstep(-0.06, 0.04, d);
 		a = max(a, 0.4 * pow(max(0.0, 1.0 - r), 2.0));
+	} else if (shape == 7) {
+		// a soft flash of rainbow-tinted light (Stained-glass Saint): a pale heart, prism colours round it
+		a = pow(max(0.0, 1.0 - r), 1.5) + 0.35 * pow(max(0.0, 1.0 - abs(r - 0.62) * 4.0), 2.0);
+	} else if (shape == 8) {
+		// a crackling ball of lightning (Storm Seraph): a white-hot heart in a blue glow, jagged filaments flickering
+		// out of it, new ones many times a second
+		float ang = atan(p.y, p.x);
+		float fl = floor(TIME * 22.0);
+		a = pow(max(0.0, 1.0 - r * 1.7), 2.0) * 1.4 + pow(max(0.0, 1.0 - r), 3.0) * 0.45;
+		for (int i = 0; i < 4; i++) {
+			float s1 = fract(sin((fl + float(i) * 7.13) * 12.9898) * 43758.5453);
+			float s2 = fract(s1 * 91.7);
+			float kink = floor(r * 7.0);
+			float th = s1 * 6.2832 + (fract(sin((kink + s2 * 13.0) * 78.233) * 43758.5453) - 0.5) * 0.7 * min(r * 3.0, 1.0);
+			float dd = abs(sin((ang - th) * 0.5)) * 2.0 * r;
+			a += exp(-dd * 34.0) * (1.0 - smoothstep(0.35 + 0.45 * s2, 0.5 + 0.45 * s2, r)) * 0.95;
+		}
 	} else {
 		float ang = atan(p.y, p.x);
 		float rays = pow(abs(cos(ang * 4.0)), 24.0) * 0.9 + pow(abs(cos(ang * 4.0 + 0.39)), 40.0) * 0.6;
 		a = rays * (1.0 - smoothstep(0.15, 1.0, r)) + pow(max(0.0, 1.0 - r * 2.2), 2.0);
 	}
 	vec3 c = col.rgb;
-	if (shape == 1 || shape == 5 || shape == 6) {
+	if (shape == 1 || shape == 5 || shape == 6 || shape == 8) {
 		c = mix(c, vec3(1.0), clamp(1.0 - r * 3.0, 0.0, 1.0));
+	} else if (shape == 7) {
+		vec3 rb = 0.62 + 0.38 * cos(6.2832 * (atan(p.y, p.x) / 6.2832 + r * 0.6 + vec3(0.0, 0.33, 0.67)));
+		c *= mix(vec3(1.0), rb * 1.2, smoothstep(0.1, 0.55, r));
 	}
 	ALBEDO = c * boost;
 	ALPHA = clamp(a * col.a * fade, 0.0, 1.0);
@@ -1086,6 +1322,11 @@ uniform int style = 0;
 instance uniform float fade = 1.0;
 
 float h1(float x) { return fract(sin(x * 91.7) * 43758.5453); }
+// the Stained-glass Saint's jewels, as light: ruby, sapphire, emerald, amber
+vec3 jewel_light(float i) {
+	float k = mod(i, 4.0);
+	return k < 0.5 ? vec3(1.0, 0.16, 0.28) : (k < 1.5 ? vec3(0.2, 0.42, 1.0) : (k < 2.5 ? vec3(0.12, 0.85, 0.42) : vec3(1.0, 0.6, 0.12)));
+}
 
 void fragment() {
 	float t = UV.x;
@@ -1133,6 +1374,35 @@ void fragment() {
 		float spark = tw * exp(-(f.x * f.x * 60.0 + f.y * f.y * 110.0)) * (0.6 + 0.4 * rnd);
 		a = (1.0 - v * v) * 0.35 * (1.0 - t * 0.5) + spark;
 		c = mix(c, vec3(1.0), spark * 0.8);
+	} else if (style == 7) {
+		// Stained-glass Saint: a band of coloured light, pane after pane of ruby, sapphire, emerald and amber, a pale
+		// streak down its middle and glints of light in it
+		float g = t * 7.0 + TIME * 1.5;
+		float k = floor(g);
+		vec3 c0 = jewel_light(k);
+		vec3 c1 = jewel_light(k + 1.0);
+		c = mix(c0, c1, smoothstep(0.7, 1.0, fract(g)));
+		float core = exp(-v * v * 16.0);
+		c = mix(c, vec3(1.0, 0.95, 0.9), core * 0.3 * (1.0 - t));
+		float cell = floor(t * 18.0);
+		float lx = (fract(t * 18.0) - 0.5) * 0.35;
+		float ly = v - (h1(cell * 3.1) * 1.2 - 0.6);
+		float tw = step(0.6, h1(cell + floor(TIME * 12.0) * 3.7)) * exp(-(lx * lx + ly * ly) * 50.0);
+		a = (1.0 - v * v) * 0.5 + core * 0.35 + tw;
+		c = mix(c, vec3(1.0), tw * 0.5);
+	} else if (style == 8) {
+		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
+		float seg = t * 13.0;
+		float f0 = floor(seg);
+		float fl = floor(TIME * 24.0);
+		float o0 = h1(f0 * 1.7 + fl * 3.3) * 2.0 - 1.0;
+		float o1 = h1((f0 + 1.0) * 1.7 + fl * 3.3) * 2.0 - 1.0;
+		float off = mix(o0, o1, fract(seg)) * 0.5 * min(1.0, 0.25 + t * 2.0);
+		float dv = v - off;
+		float core = exp(-dv * dv * 110.0);
+		float halo = exp(-dv * dv * 10.0);
+		a = core + halo * 0.28 + (1.0 - v * v) * 0.05;
+		c = mix(c, vec3(1.0), core * 0.8);
 	} else {
 		float core = exp(-v * v * 20.0);
 		a = a * 0.55 + core * 0.45;
@@ -1199,3 +1469,201 @@ void fragment() {
 	ROUGHNESS = 0.3;
 }
 """
+
+# The Stained-glass Saint's glass. mode 0: the rose window (UV the point on it, -1..1; UV2.x 1 on its leaded rim):
+# a golden heart round a ruby boss, eight petals of ruby, sapphire, emerald and amber with a pale roundel in each, a
+# ring of sixteen small panes, every piece leaded, the light shining through (brightest where a sweep of it passes).
+# mode 1: a shard of `col` (UV.x 1 at its middle, 0 at its edge, where the lead is).
+const GLASS_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+uniform vec4 col : source_color = vec4(1.0);
+uniform int mode = 0;
+varying vec2 pp;
+varying float rim;
+
+void vertex() {
+	pp = UV;
+	rim = UV2.x;
+}
+
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 jewel(float i) {
+	float k = mod(i, 4.0);
+	return k < 0.5 ? lin(vec3(0.85, 0.17, 0.28)) : (k < 1.5 ? lin(vec3(0.17, 0.4, 0.88)) : (k < 2.5 ? lin(vec3(0.1, 0.68, 0.39)) : lin(vec3(0.94, 0.55, 0.17))));
+}
+
+void fragment() {
+	vec3 glass;
+	float shine = 1.0;
+	float lead;
+	if (mode == 0) {
+		vec2 p = pp;
+		float r = length(p);
+		float fw = max(fwidth(p.x) + fwidth(p.y), 1e-4) * 0.7;
+		float a = atan(p.y, p.x);
+		float lw = 0.045;
+		float d = 9.0;
+		if (r < 0.3) {
+			d = min(abs(r - 0.3), abs(r - 0.12));
+			glass = r < 0.12 ? jewel(0.0) * 1.3 : lin(vec3(0.98, 0.78, 0.26));
+			shine = 1.35;
+		} else if (r < 0.74) {
+			float sec = a / 6.28318 * 8.0;
+			float si = floor(sec);
+			float x = (fract(sec) - 0.5) * 6.28318 / 8.0 * r;
+			d = min(abs(r - 0.3), abs(r - 0.74));
+			d = min(d, (0.5 - abs(fract(sec) - 0.5)) * 6.28318 / 8.0 * r);
+			float oc = length(vec2(x, r - 0.52)) - 0.095;
+			d = min(d, abs(oc));
+			glass = oc < 0.0 ? lin(vec3(1.0, 0.94, 0.78)) : jewel(si) * mix(1.15, 0.85, smoothstep(0.3, 0.74, r));
+		} else if (r < 0.92) {
+			float sec = a / 6.28318 * 16.0 + 0.5;
+			d = min(abs(r - 0.74), abs(r - 0.92));
+			d = min(d, (0.5 - abs(fract(sec) - 0.5)) * 6.28318 / 16.0 * r);
+			glass = mod(floor(sec), 2.0) < 0.5 ? lin(vec3(0.98, 0.74, 0.22)) : lin(vec3(0.35, 0.68, 0.95));
+		} else {
+			d = 0.0;
+			glass = vec3(0.0);
+		}
+		lead = max(1.0 - smoothstep(lw - fw, lw + fw, d), rim);
+		// (glass brightest in the middle of each piece, and where the sweep of light is passing)
+		shine *= mix(0.7, 1.1, smoothstep(lw, lw + 0.08, d));
+		shine *= 0.8 + 0.6 * pow(0.5 + 0.5 * cos(a - TIME * 2.4), 6.0);
+	} else {
+		float fw = max(fwidth(pp.x), 1e-4);
+		lead = 1.0 - smoothstep(0.2 - fw, 0.2 + fw, pp.x);
+		glass = col.rgb;
+		shine = 0.8 + 0.5 * pp.x;
+	}
+	ALBEDO = mix(glass * 0.3, vec3(0.03, 0.028, 0.035), lead);
+	METALLIC = lead * 0.6;
+	ROUGHNESS = mix(0.08, 0.4, lead);
+	EMISSION = glass * shine * 3.0 * (1.0 - lead);
+}
+"""
+
+# The Storm Seraph's lightning arcs (Zap.draw): camera-facing strips, UV.y across, vertex colour alpha how bright;
+# a white-hot core in a blue glow, adding light.
+const ARC_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec4 col : source_color = vec4(0.55, 0.78, 1.0, 1.0);
+
+void fragment() {
+	float v = UV.y * 2.0 - 1.0;
+	float core = exp(-v * v * 30.0);
+	float glow = (1.0 - v * v) * (1.0 - v * v) * 0.55;
+	ALBEDO = mix(col.rgb * 1.1, vec3(1.0), core * 0.9) * 2.0;
+	ALPHA = clamp((core + glow) * COLOR.a, 0.0, 1.0);
+}
+"""
+
+
+# Lightning: jagged forked bolts, drawn as camera-facing strips into an ImmediateMesh. The Storm Seraph's blessing
+# makes new ones round itself many times a second (projectile.gd's _process); where it lands, a Zap cracks out
+# across the surface and flickers away (it frees itself). Its own random numbers, never the shared ones.
+class Zap extends MeshInstance3D:
+	const LIFE := 0.3
+	var mat: Material
+	var normal := Vector3.UP
+	var count := 6
+	var rng := RandomNumberGenerator.new()
+	var _t := 0.0
+	var _next := 0.0
+	var _bolts := []
+	var _bright := 1.0
+
+	func _ready() -> void:
+		mesh = ImmediateMesh.new()
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t >= LIFE:
+			queue_free()
+			return
+		_next -= delta
+		if _next <= 0.0:
+			# (it re-forks now and then as it fades, the way a flash of lightning flickers)
+			_next = 0.06
+			_bright = rng.randf_range(0.6, 1.0)
+			_bolts = []
+			var x := normal.cross(Vector3.UP if absf(normal.y) < 0.9 else Vector3.RIGHT).normalized()
+			var y := normal.cross(x)
+			for i in count:
+				var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / count
+				var d := (x * cos(a) + y * sin(a) + normal * rng.randf_range(0.05, 0.4)).normalized()
+				_bolts.append([bolt(rng, normal * 0.03, d * rng.randf_range(0.5, 1.1), 9, 0.24, 0.5), 0.04])
+			_bolts.append([bolt(rng, normal * 0.03, (normal + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))) * 0.55, 6, 0.3, 0.0), 0.035])
+		var cam := get_viewport().get_camera_3d()
+		var eye := (cam.global_position - global_position) if cam else normal * 5.0
+		var f := 1.0 - _t / LIFE
+		draw(mesh, mat, _bolts, eye, _bright * f * f * 1.4)
+
+	# A jagged path from `a` to `b` in `segs` pieces, each kink up to `jag` of the length off the line; with
+	# chance `fork` a branch splits off part way along (its points follow the main path's in the same array, after a
+	# break: a NAN point).
+	static func bolt(r: RandomNumberGenerator, a: Vector3, b: Vector3, segs: int, jag: float, fork: float) -> PackedVector3Array:
+		var pts := PackedVector3Array()
+		var ln := a.distance_to(b)
+		var dir := (b - a) / maxf(ln, 0.0001)
+		var u := dir.cross(Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT).normalized()
+		var w := dir.cross(u)
+		for i in segs + 1:
+			var f := float(i) / segs
+			var off := Vector3.ZERO
+			if i > 0 and i < segs:
+				off = (u * r.randf_range(-1.0, 1.0) + w * r.randf_range(-1.0, 1.0)) * jag * ln * 0.5
+			pts.append(a.lerp(b, f) + off)
+		if r.randf() < fork and segs >= 3:
+			var at := pts[r.randi_range(1, segs - 2)]
+			var bd := (dir + (u * r.randf_range(-1.0, 1.0) + w * r.randf_range(-1.0, 1.0)) * 0.9).normalized()
+			pts.append(Vector3(NAN, NAN, NAN))
+			var sub := bolt(r, at, at + bd * ln * r.randf_range(0.3, 0.5), maxi(2, segs / 2), jag, 0.0)
+			pts.append_array(sub)
+		return pts
+
+	# Draws `bolts` ([points, width] each, in this node's space) facing `eye` (the camera, in this node's space),
+	# `alpha` bright; each strip narrows toward its end.
+	static func draw(im: ImmediateMesh, m: Material, bolts: Array, eye: Vector3, alpha: float) -> void:
+		im.clear_surfaces()
+		if bolts.is_empty() or alpha <= 0.0:
+			return
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, m)
+		var any := false
+		for bl in bolts:
+			var pts: PackedVector3Array = bl[0]
+			var w0: float = bl[1]
+			var run := 0
+			var runs := pts.size()
+			for i in pts.size() - 1:
+				var a := pts[i]
+				var c := pts[i + 1]
+				if is_nan(a.x) or is_nan(c.x):
+					run = 0
+					continue
+				var seg := c - a
+				var side := seg.cross(eye - (a + c) * 0.5)
+				if side.length() < 1e-6:
+					continue
+				side = side.normalized()
+				var ext := seg.normalized() * w0 * 0.25   # (a little overlap, so the kinks don't gap)
+				var wa := w0 * 0.5 * (1.0 - 0.8 * float(run) / runs)
+				var wc := w0 * 0.5 * (1.0 - 0.8 * float(run + 1) / runs)
+				var al := Color(1, 1, 1, alpha)
+				for v in [[a - ext, wa, 0.0], [c + ext, wc, 0.0], [c + ext, wc, 1.0], [a - ext, wa, 0.0], [c + ext, wc, 1.0], [a - ext, wa, 1.0]]:
+					var pv: Vector3 = v[0]
+					var hw: float = v[1]
+					im.surface_set_color(al)
+					im.surface_set_uv(Vector2(0.0, v[2]))
+					im.surface_add_vertex(pv + side * hw * (1.0 if v[2] < 0.5 else -1.0))
+				any = true
+				run += 1
+		if not any:
+			# (a surface needs a vertex: one degenerate triangle)
+			for k in 3:
+				im.surface_set_color(Color(1, 1, 1, 0))
+				im.surface_set_uv(Vector2.ZERO)
+				im.surface_add_vertex(Vector3.ZERO)
+		im.surface_end()

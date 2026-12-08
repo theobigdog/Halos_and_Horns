@@ -1,6 +1,6 @@
-# The tall Hooded Rogue: the tall Rogue (tall_rogue.gd) with her hood up, as the KayKit Rogue_Hooded head goes on the
-# Rogue's body. Everything is built there; this only says "hooded" (the hood fitted over her head in place of the cowl
-# on her back, no ponytail, the feather tuft on the hood) and gives the halos the hood's top to sit on.
+# The tall Hooded Rogue (the Wardrobe's "Hooded Rogue"): the tall Rogue (tall_rogue.gd) as she is now, hood up over
+# her own head (rogue_angel_head.gd), braid out over her shoulder, wings from rogue_wings.gd. Everything is built in
+# tall_rogue.gd; this gives the Wardrobe her name and the halos the hood's top to sit on.
 # (Its own script rather than a subclass: Characters reads NAME, LABEL and ROLE off the script, and a subclass can't
 # give its parent's constants new values.)
 extends RefCounted

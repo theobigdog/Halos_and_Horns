@@ -55,6 +55,10 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 			return _vacuum_throw()
 		"sara_pixie":
 			return _pixie_throw()
+		"stained_glass":
+			return _glass_throw()
+		"storm_bolt":
+			return _storm_throw()
 	return _light_throw()
 
 
@@ -76,6 +80,10 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 			return _vacuum_impact()
 		"sara_pixie":
 			return _pixie_impact()
+		"stained_glass":
+			return _glass_impact()
+		"storm_bolt":
+			return _storm_impact()
 	return _light_impact()
 
 
@@ -231,6 +239,30 @@ static func _choir(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: f
 			out += fb[k] * formants[k][1]
 		var env := sin(minf(t / attack, 1.0) * PI * 0.5) * pow(1.0 - u, power)
 		buf[i0 + j] += out * amp * env
+
+
+# An electric buzz: a raw saw-square tone sliding from hz0 to hz1 (exponentially), chopped at random every
+# millisecond or so by `grit` (0..1: the crackle in it), easing in over `attack` s, fading as (1 - u)^power.
+static func _buzz(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, dur: float, hz0: float, hz1: float,
+		amp: float, attack: float, power: float, grit := 0.0) -> void:
+	var n := buf.size()
+	var i0 := int(start * RATE)
+	var len_n := mini(n - i0, int(dur * RATE))
+	var ph := 0.0
+	var chop := 1.0
+	var hold := 0
+	for j in len_n:
+		var t := float(j) / RATE
+		var u := float(j) / len_n
+		ph += hz0 * pow(hz1 / hz0, u) / RATE
+		ph -= floorf(ph)
+		var s := (2.0 * ph - 1.0) * 0.6 + (0.4 if ph < 0.5 else -0.4)
+		hold -= 1
+		if hold <= 0:
+			hold = rng.randi_range(10, 40)
+			chop = 1.0 - grit * rng.randf()
+		var env := sin(minf(t / attack, 1.0) * PI * 0.5) * pow(1.0 - u, power)
+		buf[i0 + j] += s * chop * amp * env
 
 
 # To 16-bit at loudness `loud` (the RMS of its loudest 50 ms, bass-reduced, so short clicky peaks don't decide how
@@ -518,3 +550,68 @@ static func _pixie_impact() -> AudioStreamWAV:
 	_partial(b, 0.06, 3520.0, 0.05, 9.0, 0.004)
 	_noise(b, rng, 0.05, 0.4, 2400.0, 3000.0, 0.7, 0.12, 0.05, 1.6, 0, 30.0, 0.8)   # glitter settling
 	return _to_wav(b, IMPACT_LOUD * 0.85)
+
+
+# ---------- Stained-glass Saint: a rose window of coloured glass ----------
+
+# A glassy chime: three glass notes struck one after another, rising (each a clear tone, a twin a few Hz off that
+# makes it shimmer, and the high ring a glass bar has), over a soft breath of air.
+static func _glass_throw() -> AudioStreamWAV:
+	var b := _buf(0.55)
+	var rng := _rng(7901)
+	var notes := [1046.0, 1397.0, 1568.0]
+	for k in notes.size():
+		var at := 0.008 + k * 0.05
+		var hz: float = notes[k]
+		_partial(b, at, hz, 0.32, 6.5 + k, 0.002)
+		_partial(b, at, hz + 2.5, 0.18, 7.0 + k, 0.002, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+		_partial(b, at, hz * 2.76, 0.07, 16.0, 0.002)
+	_noise(b, rng, 0.0, 0.42, 1500.0, 2600.0, 0.7, 0.32, 0.05, 1.7)
+	_noise(b, rng, 0.0, 0.3, 600.0, 1100.0, 0.9, 0.18, 0.05, 1.8)
+	return _to_wav(b, THROW_LOUD)
+
+
+# A bright crystalline shatter: a crack, a burst of breaking glass, then the shards tinkling down, thinning out.
+static func _glass_impact() -> AudioStreamWAV:
+	var b := _buf(0.65)
+	var rng := _rng(7902)
+	_tick(b, rng, 0.0, 2600.0, 1.0, 320.0, 0.35)                     # the crack
+	_noise(b, rng, 0.0, 0.1, 3000.0, 2200.0, 0.7, 0.9, 0.001, 2.6)   # the glass giving way
+	_noise(b, rng, 0.0, 0.26, 2400.0, 1600.0, 0.8, 0.3, 0.003, 2.0)
+	_noise(b, rng, 0.0, 0.12, 520.0, 320.0, 1.0, 0.3, 0.002, 2.5, 1)
+	for k in 22:   # shards tinkling down
+		var at := 0.006 + 0.46 * pow(rng.randf(), 1.7)
+		var hz := rng.randf_range(1700.0, 3200.0)
+		var amp := rng.randf_range(0.12, 0.26) * exp(-at * 4.0)
+		_partial(b, at, hz, amp, rng.randf_range(22.0, 40.0), 0.001)
+		_partial(b, at, hz * 1.52, amp * 0.35, rng.randf_range(30.0, 50.0), 0.001)
+		_tick(b, rng, at, hz, amp * 0.5, 900.0, 0.2)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Storm Seraph: a crackling ball of lightning ----------
+
+# An electric zap: a crackling buzz diving down in pitch, a higher one over it, sizzling hiss and a few sparks.
+static func _storm_throw() -> AudioStreamWAV:
+	var b := _buf(0.36)
+	var rng := _rng(7911)
+	_buzz(b, rng, 0.0, 0.3, 1100.0, 150.0, 0.32, 0.002, 1.5, 0.55)
+	_buzz(b, rng, 0.0, 0.2, 2300.0, 520.0, 0.12, 0.002, 2.0, 0.7)
+	_noise(b, rng, 0.0, 0.34, 2400.0, 1300.0, 0.8, 0.45, 0.003, 1.8, 0, 55.0, 0.75, 30.0)
+	for k in 7:
+		_tick(b, rng, rng.randf() * 0.24, rng.randf_range(1500.0, 3000.0), rng.randf_range(0.2, 0.4), 600.0, 0.2)
+	return _to_wav(b, THROW_LOUD)
+
+
+# A small crack of thunder: a sharp snap, crackling, and a short rumble rolling away.
+static func _storm_impact() -> AudioStreamWAV:
+	var b := _buf(0.8)
+	var rng := _rng(7912)
+	_tick(b, rng, 0.0, 1800.0, 1.0, 180.0, 0.25)                        # the crack
+	_noise(b, rng, 0.0, 0.08, 2600.0, 1400.0, 0.7, 1.0, 0.0008, 2.2)    # its snap
+	for k in 8:   # crackling
+		_tick(b, rng, 0.004 + 0.13 * pow(rng.randf(), 1.3), rng.randf_range(1200.0, 2800.0), rng.randf_range(0.25, 0.55), 500.0, 0.15)
+	_noise(b, rng, 0.006, 0.75, 300.0, 70.0, 1.0, 1.6, 0.012, 1.5, 1, 9.0, 0.45, 4.0)   # the rumble, rolling
+	_partial(b, 0.0, 72.0, 0.55, 6.0, 0.004, 0.7, 8.0)
+	_buzz(b, rng, 0.0, 0.1, 600.0, 120.0, 0.12, 0.001, 2.0, 0.8)
+	return _to_wav(b, IMPACT_LOUD)

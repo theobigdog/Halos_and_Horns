@@ -88,6 +88,7 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var one := material(false, palette)
 	var two := material(true, palette)
 	K.put(sk, "SaintHead_Skin", _skin_mesh(), one)
+	K.put(sk, "SaintHead_Neck", _neck_mesh(), material(false, palette, true))
 	K.put(sk, "SaintHead_Hair", _hair_mesh(), one)
 	K.put(sk, "SaintHead_Fall", _fall_mesh(), two)
 
@@ -97,7 +98,7 @@ static func hull() -> PackedVector3Array:
 		return _cache["hull"]
 	var out := PackedVector3Array()
 	var to_bone := K.space("head")
-	for m in [_skin_mesh(), _hair_mesh(), _fall_mesh()]:
+	for m in [_skin_mesh(), _neck_mesh(), _hair_mesh(), _fall_mesh()]:
 		for p: Vector3 in (m as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			if p.y > 1.97:
 				out.append(to_bone * p)
@@ -374,24 +375,101 @@ static func _skin_mesh() -> ArrayMesh:
 	b.paint(Color(1, 1, 1), P_SKIN)
 	_shell(b, DC, 44, 56, _head_r, 1.6)
 	_grow(b, 0)
-	b.group()
-	b.use(["chest", "head"])
-	# (the neck: not grown, COLOR.a 0.5 so the shader knows; rings close together, so where the body's sheath slips
-	# inside it the line between them is a smooth curve, not a zigzag across long facets)
-	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
-	var rings := []
-	for i in 25:
-		var t := float(i) / 24.0
-		var y := lerpf(1.84, 2.04, t)
-		var r := K.curve(NECK, y)
-		var ring := []
-		for j in 24:
-			var a := TAU * j / 24.0
-			ring.append(Vector3(cos(a) * r, y, sin(a) * r * 1.05 - 0.006 + 0.012 * t))
-		rings.append(ring)
-	b.tube(rings, false)
 	_cache["skin"] = _renormal(b.commit())
 	return _cache["skin"]
+
+
+# The neck: its own mesh, drawn with the head's shader but taking no shadows (its shade under the jaw painted in the
+# shader instead): the jaw's shadow falling across it filtered into a grey dither, a mesh pattern on the skin.
+static func _neck_mesh() -> ArrayMesh:
+	if _cache.has("neck"):
+		return _cache["neck"]
+	# (low down it is shaded with the very normals the body gives its skin where the two meet (tall_figure.gd's
+	# _neck_normal, the neck as NECK draws it), easing to its own by 1.975: its steep dive under the body, lit as built,
+	# drew a ridge like a choker's edge, and any other normals there a step in tone round her neck)
+	var m := _neck_build()
+	var arr := m.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for i in v.size():
+		var w := 1.0 - smoothstep(1.95, 1.975, v[i].y)
+		if w > 0.0:
+			var an := atan2((v[i].z - F.neck_zc(v[i].y)) / 1.05, v[i].x)
+			n[i] = n[i].lerp(F._neck_normal(v[i].y, an), w).normalized()
+	arr[Mesh.ARRAY_NORMAL] = n
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_cache["neck"] = out
+	return out
+
+
+static func _neck_build() -> ArrayMesh:
+	var b := K.Bag.new()
+	b.use(["chest", "head"])
+	# (the neck: not grown, COLOR.a 0.5 so the shader knows)
+	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
+	var rings := []
+	# (rings 2.5 mm apart from 1.9 to 1.96, round where it comes out from under the torso's sheath, 10 mm elsewhere)
+	var ys := []
+	for i in 6:
+		ys.append(1.84 + 0.01 * i)
+	for i in 24:
+		ys.append(1.9 + 0.0025 * i)
+	for i in 9:
+		ys.append(1.96 + 0.01 * i)
+	for y: float in ys:
+		var t := (y - 1.84) / 0.2
+		var r := K.curve(NECK, y)
+		# (where the body's skin is outside it, it goes in under it steeply, so the two cross in one clean line where the
+		# body turns its normals to the neck's (~1.93); everywhere above it stands a clear 1.6 mm outside the body's
+		# skin: nearly level, the two flickered through each other as a grey mesh, and crossing at a shallow angle the
+		# line showed in scallops)
+		var round := _torso_round(y) if y < 1.975 else PackedFloat32Array()
+		var ring := []
+		for j in 36:
+			var a := TAU * j / 36.0
+			var rj := r
+			if not round.is_empty():
+				var tr := _round_at(round, a)
+				rj = maxf(r - 0.004, tr + 0.0016 - 3.0 * maxf(tr - r, 0.0))
+			ring.append(Vector3(cos(a) * rj, y, sin(a) * rj * 1.05 - 0.006 + 0.012 * t))
+		rings.append(ring)
+	b.tube(rings, false)
+	return _renormal(b.commit())
+
+
+# The body's torso surface round the neck at height y (tall_figure.gd's torso_point, sheath and fillet included): its
+# radius in the neck's ellipse (x, and z / 1.05 about neck_zc) by direction, one value a degree.
+static func _torso_round(y: float) -> PackedFloat32Array:
+	var zc := F.neck_zc(y)
+	var out := PackedFloat32Array()
+	out.resize(360)
+	out.fill(-1.0)
+	var best := PackedFloat32Array()
+	best.resize(360)
+	best.fill(9.0)
+	for k in 1440:
+		var p := F.torso_point(y, TAU * k / 1440.0)
+		var v := Vector2(p.x, (p.z - zc) / 1.05)
+		var deg := fposmod(atan2(v.y, v.x), TAU) * 360.0 / TAU
+		var bin := int(roundf(deg)) % 360
+		var off := absf(deg - roundf(deg))
+		if off < best[bin]:
+			best[bin] = off
+			out[bin] = v.length()
+	for pass_i in 8:
+		for d in 360:
+			if out[d] < 0.0:
+				var l := out[(d + 359) % 360]
+				var n := out[(d + 1) % 360]
+				out[d] = maxf(l, n) if l < 0.0 or n < 0.0 else 0.5 * (l + n)
+	return out
+
+
+static func _round_at(round: PackedFloat32Array, a: float) -> float:
+	var deg := fposmod(a, TAU) * 360.0 / TAU
+	var i := int(floorf(deg)) % 360
+	return lerpf(round[i], round[(i + 1) % 360], deg - floorf(deg))
 
 
 static func _grow(b, from: int) -> void:
@@ -714,15 +792,16 @@ static func _smooth_path(path: Array, passes: int) -> void:
 
 # ---------------- the material ----------------
 
-static func material(two_sided: bool, palette := {}) -> ShaderMaterial:
+static func material(two_sided: bool, palette := {}, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	for k in palette:
 		if PALETTE.has(k):
 			params[k + "_col"] = Color(palette[k])
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("glass_saint_head" + ("2" if two_sided else ""), head + _code(), params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("glass_saint_head" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + _code(), params)
 
 
 static func _v3(v: Vector3) -> String:
@@ -1064,6 +1143,13 @@ void fragment() {
 		float nk = 1.0 - smoothstep(1.955, 1.995, rp.y);
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 		back = mix(vec3(0.63, 0.55, 0.5), skin_col * vec3(0.55, 0.22, 0.16) * 0.4, nk);
+		if (vcol.a > 0.4 && vcol.a < 0.6) {
+			// (the neck takes no shadows: the jaw's shade painted on it instead, soft, deepest just under the chin at
+			// the front and fading down the neck)
+			// (from nothing where the body's skin takes over, ~1.93, so no step in tone shows at the crossing)
+			float sh = smoothstep(1.932, 1.975, rp.y) * (0.55 + 0.45 * smoothstep(-0.03, 0.03, q.z));
+			c *= mix(vec3(1.0), vec3(0.86, 0.74, 0.7), sh);
+		}
 		if (vcol.a > 0.75 && q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
 			c = face(c, rp, rough, spec, emit);
 		}

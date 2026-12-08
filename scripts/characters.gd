@@ -58,6 +58,10 @@ const TALL := {
 	"HellReceptionist": "res://scripts/tall/hell_receptionist.gd",
 	"PearlyBouncer": "res://scripts/tall/pearly_bouncer.gd",
 	"ChoirCherub": "res://scripts/tall/choir_cherub.gd",
+	"InfernalDragon": "res://scripts/tall/infernal_dragon.gd",
+	"RisingPhoenix": "res://scripts/tall/rising_phoenix.gd",
+	"Hellhound": "res://scripts/tall/hellhound.gd",
+	"PegasusKnight": "res://scripts/tall/pegasus_knight.gd",
 	# the Sara set's tall bodies (listed, like the rest of that set, only in its owner's game: SaraSet)
 	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
 	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
@@ -67,7 +71,7 @@ const TALL := {
 const TALL_FIGURE := {
 	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
@@ -81,13 +85,48 @@ const TALL_VARIANT := {"TallKnightBare": "TallKnight", "TallBarbarianBare": "Tal
 	"DeepLureVesper": "DeepLure", "LightkeeperSolenne": "Lightkeeper",
 	"TallRogueHooded": "TallRogue", "TallSkeletonWarriorBare": "TallSkeletonWarrior",
 	"TallSkeletonMageBare": "TallSkeletonMage", "TallSkeletonRogueBare": "TallSkeletonRogue"}
+# What the Wardrobe lists (Ted, Dec 8: "Can we remove all the unnecessary skins, from all slots and both teams... keep
+# Amari and ditch the Knights, keep Rowan, ditch the Barbarians", and his list of keepers). The rest stay in TALL, so
+# they still build (a kept variant wears its first's pieces, and old outfits still draw on older games), but nothing
+# unlisted can be picked: clean_outfit turns it into the team's default.
+# Heads in Wardrobe order: [id, label] (his keepers first, then a generic head or two: "keep a generic head or two
+# from each team").
+const LISTED_HEADS := {
+	"angel": [["TallKnightAmari", "Amari"], ["TallBarbarianRowan", "Rowan"], ["TallMageLiora", "Liora"],
+		["TallMage", "Angel-Mage"], ["TallRogueHooded", "Hooded Rogue"], ["Treetopper", "Tree-topper"],
+		["Lightkeeper", "Lighthouse Keeper"], ["LightkeeperSolenne", "Solenne"], ["StormSeraph", "Storm Seraph"],
+		["GlassSaint", "Stained-glass Saint"], ["GuardianPaladin", "Guardian Paladin"], ["PearlyBouncer", "Pearly-gates Bouncer"],
+		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
+		["TallKnightBare", "Plain head (man)"], ["TallMageBare", "Plain head (woman)"]],
+	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
+		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
+		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Hell's Receptionist"], ["InfernalDragon", ""], ["Hellhound", ""],
+		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
+}
+# (a label "": its script's LABEL. The Dec 8 pairs still being built are listed whole as soon as their scripts exist;
+# each is listed on the team its script's ROLE says, whichever list it sits in here.)
+# The upper and lower pieces listed, each with the head whose whole outfit it is ([piece, head]): listed under that
+# head's name (Amari wears the Knight's, Rowan the Barbarian's, Liora the Mage's, Solenne the Lighthouse Keeper's,
+# Vesper the Deep Lure's), and that head comes with it when it is picked for another body. One a piece each: these
+# are the matching sets too.
+const LISTED_BODIES := {
+	"angel": [["TallKnight", "TallKnightAmari"], ["TallBarbarian", "TallBarbarianRowan"], ["TallMage", "TallMageLiora"],
+		["TallRogue", "TallRogueHooded"], ["Treetopper", "Treetopper"], ["Lightkeeper", "LightkeeperSolenne"],
+		["StormSeraph", "StormSeraph"], ["GlassSaint", "GlassSaint"], ["GuardianPaladin", "GuardianPaladin"],
+		["PearlyBouncer", "PearlyBouncer"], ["ChoirCherub", "ChoirCherub"], ["RisingPhoenix", "RisingPhoenix"],
+		["PegasusKnight", "PegasusKnight"]],
+	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
+		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
+		["HellReceptionist", "HellReceptionist"], ["InfernalDragon", "InfernalDragon"], ["Hellhound", "Hellhound"]],
+}
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
 # anything is put on it: a piece's mesh is remapped to its bones' indices once and kept, so they must be the same in
 # every body, whoever's pieces it wears. (A new character that adds bones of its own goes on the end of this list.)
 const HELPER_BONES := [["res://scripts/tall/knight.gd", "Sway"], ["res://scripts/tall/tall_barbarian.gd", "FurSway"],
 	["res://scripts/tall/krampus.gd", "CoatPanels"], ["res://scripts/tall/tall_rogue.gd", "Sway"],
 	["res://scripts/tall/tall_skeleton_mage.gd", "RobePanels"], ["res://scripts/tall/tall_skeleton_rogue.gd", "Sway"],
-	["res://scripts/tall/hell_receptionist.gd", "Sway"]]
+	["res://scripts/tall/hell_receptionist.gd", "Sway"], ["res://scripts/tall/pegasus_knight_head.gd", "ManeSway"],
+	["res://scripts/tall/infernal_dragon.gd", "Sway"], ["res://scripts/tall/hellhound.gd", "Sway"]]
 const BODY_SLOTS := ["head", "upper", "lower"]
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
@@ -104,8 +143,9 @@ const NICE := {"Knight": "Knight (classic)", "Barbarian": "Barbarian (classic)",
 	"Rogue": "Rogue (classic)", "Rogue_Hooded": "Hooded Rogue (classic)", "Skeleton_Warrior": "Skeleton Warrior (classic)",
 	"Skeleton_Mage": "Skeleton Mage (classic)", "Skeleton_Rogue": "Skeleton Rogue (classic)",
 	"Skeleton_Minion": "Skeleton Minion (classic)"}
-# The team's default body: the tall rebuilds of the old defaults (the KayKit one if that script isn't there).
-const DEFAULT_TALL := {"angel": "TallKnight", "demon": "TallSkeletonWarrior"}
+# The team's default outfit: one of Ted's keepers, whole, its own crown too (Dec 8; the KayKit one if that script isn't
+# there). Anything saved or received that wears an unlisted piece comes back as this.
+const DEFAULT_TALL := {"angel": "TallKnightAmari", "demon": "Krampus"}
 const LIST_CLASSICS := false
 const MODEL_HEIGHT := 2.35         # the KayKit characters' height, head included (their units)
 # The tall bodies are drawn this much bigger than the 1.7 m everyone is built to (Ted, Dec 6 night: "the models are
@@ -146,8 +186,10 @@ const TEAM_SKINS := {
 const TRAILS := {
 	# angels: which blessing they throw (blessings.gd: same damage, different look)
 	"angel": [["holy_light", "Holy Light", "#ffe566"], ["blessed_water", "Blessed Water", "#73bfff"], ["halo_ring", "Halo Ring", "#ffcc33"],
-		["feather", "Feather", "#f2f2ff"], ["choir", "Choir Note", "#d9a6ff"]],
-	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"], ["smoke", "Black smoke", "#3a3038"]],
+		["feather", "Feather", "#f2f2ff"], ["choir", "Choir Note", "#d9a6ff"], ["stained_glass", "Stained-glass Saint", "#f27399"],
+		["storm_bolt", "Storm Seraph", "#8cccff"]],
+	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"], ["smoke", "Black smoke", "#3a3038"],
+		["magma", "Magma Golem", "#ff8c1a"], ["abyss_glow", "Deep Lure", "#2fe0d8"]],
 }
 
 static var _sources := {}          # name -> an instance of that character, kept to copy parts from
@@ -161,6 +203,8 @@ static func default_outfit(role: String) -> Dictionary:
 	if is_tall(t):
 		for s in ["head", "upper", "lower"]:
 			d[s] = t
+		if tall_script(t).CROWN != "":
+			d["crown"] = tall_script(t).CROWN
 	return d
 
 
@@ -172,12 +216,12 @@ static func classic_outfit(role: String) -> Dictionary:
 	return {"crown": "horns", "head": "Skeleton_Warrior", "upper": "Skeleton_Warrior", "lower": "Skeleton_Warrior", "skin": "natural", "trail": "fire"}
 
 
-# Matching sets: every character, whole.
+# Matching sets: every listed outfit, whole (the heads listed on their own, like the Angel-Mage's, have none).
 static func matching_sets(role: String) -> Array:
 	var out := []
 	var d := classic_outfit(role)
 	# (the tall characters first: they are the team's own now, the classics after them)
-	for t in tall_names(role):
+	for t in listed_pieces(role).map(func(e): return e[2]):
 		var o := d.duplicate()
 		var s = tall_script(t)
 		o["head"] = t
@@ -185,7 +229,7 @@ static func matching_sets(role: String) -> Array:
 		o["lower"] = t
 		if s.CROWN != "":
 			o["crown"] = s.CROWN
-		out.append([s.LABEL, o])
+		out.append([head_label(t, role), o])
 	for c in (TEAM_CHARS[role] if LIST_CLASSICS else []):
 		if c == "Rogue_Hooded":
 			continue
@@ -208,7 +252,15 @@ static func matching_sets(role: String) -> Array:
 # (a tall body whose script isn't there yet counts as nothing: one still being built never breaks a build)
 static func is_tall(c: String) -> bool:
 	var n := c.get_slice(":", 0)
-	return TALL.has(n) and ResourceLoader.exists(TALL[n])
+	if not TALL.has(n) or not ResourceLoader.exists(TALL[n]):
+		return false
+	if not _sound.has(n):   # (one that doesn't load, half-written by an agent, counts as nothing too: once per run)
+		var s = load(TALL[n])
+		_sound[n] = s is GDScript and (s as GDScript).get_script_constant_map().has("ROLE")
+	return _sound[n]
+
+
+static var _sound := {}   # tall name -> its script loads and is a character
 
 
 static func tall_script(c: String):
@@ -220,9 +272,54 @@ static func _tall_all(role: String) -> Array:
 	return TALL.keys().filter(func(t): return is_tall(t) and tall_script(t).ROLE == role)
 
 
-# The ones the Wardrobe lists (the Sara set's are SaraSet's to list).
+# The heads the Wardrobe lists (LISTED_HEADS, those that are there; the Sara set's are SaraSet's to list).
 static func tall_names(role: String) -> Array:
-	return _tall_all(role).filter(func(t): return not SaraSet.accepts("head", t, role))
+	return _listed(LISTED_HEADS, role).map(func(e): return e[0])
+
+
+# A table's entries (LISTED_HEADS, LISTED_BODIES) whose scripts are there and are this team's (its own list first);
+# `n` how many of an entry's first columns name a script.
+static func _listed(table: Dictionary, role: String, n := 1) -> Array:
+	var other := "demon" if role == "angel" else "angel"
+	var out := []
+	for e in table[role] + table[other]:
+		var ok := true
+		for i in n:
+			ok = ok and is_tall(str(e[i])) and tall_script(str(e[i])).ROLE == role
+		if ok:
+			out.append(e)
+	return out
+
+
+# A listed head's name in the Wardrobe (its script's LABEL if it isn't listed, or listed without one).
+static func head_label(t: String, role: String) -> String:
+	for e in LISTED_HEADS[role] + LISTED_HEADS["demon" if role == "angel" else "angel"]:
+		if e[0] == t and e[1] != "":
+			return e[1]
+	return tall_script(t).LABEL if is_tall(t) else t
+
+
+# The upper and lower pieces the Wardrobe lists: [piece, label, the head whose outfit it is].
+static func listed_pieces(role: String) -> Array:
+	return _listed(LISTED_BODIES, role, 2).map(func(e): return [e[0], head_label(e[1], role), e[1]])
+
+
+# An upper or lower value as it may be worn: itself if listed (a piece, or a listed head standing for its first's piece,
+# as the matching sets wear them), the listed piece it is drawn from (a dropped variant's), or "" if none is listed.
+static func _listed_piece(v: String, role: String) -> String:
+	var pieces: Array = listed_pieces(role).map(func(e): return e[0])
+	if v in pieces or (v in tall_names(role) and body_piece(v) in pieces):
+		return v
+	return body_piece(v) if body_piece(v) in pieces else ""
+
+
+# The head a listed upper or lower piece comes with when it is picked for another body (the piece itself if it isn't
+# listed: the Sara set's, its own).
+static func _owner_head(piece: String, role: String) -> String:
+	for e in listed_pieces(role):
+		if e[0] == body_piece(piece):
+			return e[2]
+	return piece
 
 
 # The crowns the tall characters bring: [id, label, script] (`every`: the Sara set's too, for building).
@@ -247,7 +344,7 @@ static func body_kind(piece: String) -> String:
 static func body_label(kind: String) -> String:
 	if BODY_LABELS.has(kind):
 		return BODY_LABELS[kind]
-	return "the %s's own body" % (tall_script(kind).LABEL if is_tall(kind) else kind)
+	return "%s's own body" % (head_label(kind, tall_script(kind).ROLE) if is_tall(kind) else kind)
 
 
 # An upper or lower piece as the Wardrobe lists it (a character's bare or hooded variant wears the same ones).
@@ -256,8 +353,8 @@ static func body_piece(piece: String) -> String:
 
 
 # An outfit after one slot is set to `value`. A piece for the body you have changes only that piece (Ted, Dec 7);
-# one for another body (a head, chiefly: the Wardrobe only offers the upper and lower pieces that fit your head)
-# brings that body's own pieces into the other slots that don't fit it.
+# one for another body is a full outfit swap (Ted, Dec 8: the Wardrobe marks it so): a head brings that body's own
+# upper and lower, an upper or lower piece the head of the outfit it is listed under and that outfit's other piece.
 static func with_body(outfit: Dictionary, slot: String, value: String, role: String) -> Dictionary:
 	var o := outfit.duplicate()
 	o[slot] = value
@@ -267,20 +364,40 @@ static func with_body(outfit: Dictionary, slot: String, value: String, role: Str
 
 
 # The body slots made to fit the one in `by`: each that is for another body becomes the matching piece of that one's
-# body (a tall character's own; on the classic body that character where it has the slot, else the team's default).
+# body (a tall character's own, or the first listed piece for that body when its own isn't listed: the generic skulls
+# wear the Minion's; on the classic body that character where it has the slot, else the team's default).
 static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
 	var v := str(o[by])
 	var kind := body_kind(v)
 	var d := classic_outfit(role)
 	var c := v.get_slice(":", 0)
+	if kind != "classic" and by != "head" and body_kind(str(o["head"])) != kind:
+		var h := _owner_head(c, role)
+		o["head"] = h
+		if body_piece(h) == body_piece(c):
+			o[by] = h   # (the listed outfit's own name in every slot: it stays its matching set)
+		c = h
 	for s in BODY_SLOTS:
 		if s == by or body_kind(str(o[s])) == kind:
 			continue
 		if kind != "classic":
-			o[s] = c   # (a variant too: its upper and lower are its first's, and it stays its matching set)
+			o[s] = c if s == "head" or _piece_ok(s, c, role) else _first_piece(s, kind, role, c)
 		else:
 			o[s] = c if options(s, role).any(func(opt): return opt[0] == c) else d[s]
 	return o
+
+
+# May this upper or lower value be worn (listed, or the Sara set's, which anyone may wear)?
+static func _piece_ok(slot: String, v: String, role: String) -> bool:
+	return _listed_piece(v, role) != "" or SaraSet.accepts(slot, v, role)
+
+
+# The first listed piece for a body (`fallback` if none is).
+static func _first_piece(slot: String, kind: String, role: String, fallback: String) -> String:
+	for e in listed_pieces(role):
+		if body_kind(e[0]) == kind:
+			return e[0]
+	return fallback
 
 
 # Every choice for a slot: [id, label].
@@ -288,14 +405,18 @@ static func options(slot: String, role: String) -> Array:
 	match slot:
 		"crown":
 			return CROWNS[role] + tall_crowns(role).map(func(c): return [c[0], c[1]]) + SaraSet.options(slot, role)
-		"skin":
-			return SKINS.filter(func(s): return s[0] in TEAM_SKINS[role]).map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
+		"skin":   # ("natural" first: the head's own colour; the Wardrobe shows it as that head's card)
+			return SKINS.filter(func(s): return s[0] in TEAM_SKINS[role]).map(func(s): return [s[0], s[1]]) \
+					+ outfit_skins(role).map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
 		"trail":
 			return TRAILS[role].map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
 	var out := []
-	for t in tall_names(role):
-		if slot == "head" or not TALL_VARIANT.has(t):   # (a variant's upper and lower are its first's)
-			out.append([t, tall_script(t).LABEL])
+	if slot == "head":
+		for t in tall_names(role):
+			out.append([t, head_label(t, role)])
+	else:
+		for e in listed_pieces(role):
+			out.append([e[0], e[1]])
 	for c in (TEAM_CHARS[role] if LIST_CLASSICS else []):
 		if slot != "head" and c == "Rogue_Hooded":
 			continue
@@ -307,6 +428,53 @@ static func options(slot: String, role: String) -> Array:
 	return out + SaraSet.options(slot, role)
 
 
+# The skin colours of the listed outfits that have one of their own (Ted, Dec 8: the Skin tab should show "not just the
+# colors we already had... but also the colors specific to each outfit, listed by outfit name"): [id, label, hex], one
+# per distinct colour, in Wardrobe order. The id is "own:" + the head it is drawn from; any player may wear it, on any body.
+const OWN_SKIN := "own:"
+# Outfit colours left off the Skin tab because another card is the same colour to the eye (Ted, Dec 8: "Hide those 8",
+# after a CIEDE2000 check found them under about 2.5 from the card named here). A saved or sent one becomes that card.
+const SKIN_TWINS := {
+	"own:TallMage": "own:Treetopper", "own:Lightkeeper": "own:Treetopper",
+	"own:PegasusKnight": "own:GlassSaint", "own:ChoirCherub": "own:GlassSaint", "own:RisingPhoenix": "pale",
+	"own:TallMageLiora": "own:TallBarbarianRowan", "own:TallKnightBare": "own:TallBarbarianRowan",
+	"own:TallRogueHooded": "own:TallBarbarianRowan",
+}
+
+
+# The card that stands for a skin id (itself unless it is one of the hidden twins).
+static func skin_card(skin: String) -> String:
+	return SKIN_TWINS.get(skin, skin)
+
+
+static func outfit_skins(role: String) -> Array:
+	var out := []
+	var seen := {}
+	for t in tall_names(role):
+		var hex := natural_skin_of(t).to_lower()
+		if hex == "" or seen.has(hex) or SKIN_TWINS.has(OWN_SKIN + t):
+			continue
+		seen[hex] = true
+		out.append([OWN_SKIN + t, head_label(t, role), hex])
+	return out
+
+
+# A head's own skin colour as seen ("" for one with none: skulls, helms, stone).
+static func natural_skin_of(head: String) -> String:
+	return _natural_skin(tall_script(head)) if is_tall(head) else ""
+
+
+# A skin slot's colour as seen: a plain one's (SKINS), an outfit's own ("own:<head>"), "" for "natural" and anything
+# else (the head's own then; the Sara set's is its own pieces' business).
+static func skin_hex_of(skin: String) -> String:
+	for k in SKINS:
+		if k[0] == skin:
+			return k[2]
+	if skin.begins_with(OWN_SKIN):
+		return natural_skin_of(skin.trim_prefix(OWN_SKIN))
+	return ""
+
+
 # Any outfit read from a file or another player is checked against these.
 static func clean_outfit(o, role: String) -> Dictionary:
 	var d := default_outfit(role)
@@ -315,13 +483,18 @@ static func clean_outfit(o, role: String) -> Dictionary:
 	var out := {}
 	for slot in d:
 		var v = o.get(slot)
+		if slot == "skin" and typeof(v) == TYPE_STRING:
+			v = skin_card(v)   # (a hidden twin colour: the card that looks the same)
 		var ok := false
 		if typeof(v) == TYPE_STRING:   # (anything else from a file or another player: the default)
-			for opt in options(slot, role):
-				if opt[0] == v:
-					ok = true
+			if slot in ["upper", "lower"] and _listed_piece(v, role) != "":
+				v = _listed_piece(v, role)   # (a listed head standing for its piece, as matching sets wear it; a dropped variant's: its first's)
+				ok = true
+			else:
+				for opt in options(slot, role):
+					if opt[0] == v:
+						ok = true
 			ok = ok or SaraSet.accepts(slot, v, role)   # (from anyone: only the Wardrobe's lists are its owner's)
-			ok = ok or (slot in BODY_SLOTS and v in _tall_all(role))   # (a variant's upper and lower: older outfits wear them)
 		out[slot] = v if ok else d[slot]
 	# the pieces share one body: the head says which (pieces for another body, from a file or another player, become
 	# that head's own). Older outfits (a tall body whole, or classic pieces) come through as they were.
@@ -433,11 +606,10 @@ static func build(role: String, outfit: Dictionary, height: float) -> Node3D:
 	var lower: String = outfit["lower"]
 	var head_c := head.get_slice(":", 0)
 	var upper_c := upper.get_slice(":", 0)
-	var skin_col := ""
+	var skin_col := skin_hex_of(str(outfit["skin"]))
 	var hair_col := ""
 	for s in SKINS:
 		if s[0] == outfit["skin"]:
-			skin_col = s[2]
 			hair_col = s[3]
 	if outfit["skin"] == SaraSet.SKIN:
 		skin_col = SaraSet.skin_hex(role)
@@ -518,7 +690,7 @@ static func _mount_wings(sk: Skeleton3D, base: Node3D, wings: Node3D) -> void:
 static func _crown_for(kind: String, role: String, hatted: bool, hull: PackedVector3Array) -> Node3D:
 	if kind == SaraSet.CROWN:
 		var c = SaraSet.call_piece(role, "crown", [hull])   # (sara_angel.gd / sara_demon.gd; the team's first until it's there)
-		return c if c != null else _crown(default_outfit(role)["crown"], role, hatted, hull)
+		return c if c != null else _crown(classic_outfit(role)["crown"], role, hatted, hull)
 	for t in tall_crowns(role, true):
 		if t[0] == kind:
 			return t[2].crown(hull)
@@ -536,10 +708,7 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 	for slot in BODY_SLOTS:
 		ps[slot] = tall_script(head if slot == "head" else _piece_on(str(outfit[slot]), head))
 	var s = ps["head"]
-	var skin_col := ""
-	for k in SKINS:
-		if k[0] == outfit["skin"]:
-			skin_col = k[2]
+	var skin_col := skin_hex_of(str(outfit["skin"]))
 	# (pieces of different characters in their own skin tones would part at the neck and wrists: the head's for all)
 	var natural := skin_col if skin_col != "" else _natural_skin(s)
 	for slot in BODY_SLOTS:
@@ -551,7 +720,8 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 	sk.add_child(head_att)
 	var hull: PackedVector3Array = s.hull()
 	head_att.add_child(_crown_for(outfit["crown"], role, false, hull))
-	var wings: Node3D = ps["upper"].wings(outfit["skin"])
+	# (the skin as an id, or an outfit's own colour as its hex: the skeletons' bone wings take either)
+	var wings: Node3D = ps["upper"].wings(skin_col if str(outfit["skin"]).begins_with(OWN_SKIN) else outfit["skin"])
 	_mount_wings(sk, base, wings)
 	rig.tall = true
 	rig.tall_body = ps["lower"]   # (its crouch: the legs and what hangs over them)

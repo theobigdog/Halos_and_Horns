@@ -4,10 +4,15 @@
 # path (projectile.gd's `showcase`): it hits nothing, hurts nothing, makes no sound. Its picture is drawn only
 # while its card is on screen, and nothing is thrown while the card is hidden.
 #   BlessingPreview.new("feather")  -> a SubViewport; put it under the card, show get_texture()
+# A demon's flame works the same way (Dec 8: they were flat swatches; the Magma Golem's and Deep Lure's flames have
+# looks of their own): the real flying fire (Effects.fly_flames), burning under an unseen flier that drifts about
+# the card so its flames trail off it.
+#   BlessingPreview.new("magma", "demon", Characters.trail_color("demon", outfit))
 extends SubViewport
 
 const Projectile = preload("res://scripts/projectile.gd")
 const Blessings = preload("res://scripts/blessings.gd")
+const Effects = preload("res://scripts/effects.gd")
 const FLIGHT := 0.85            # seconds to cross the card
 const PAUSE := 0.3              # then a breath before the next one
 const FROM := Vector3(-0.9, -0.52, -0.25)
@@ -15,13 +20,19 @@ const TO := Vector3(0.9, -0.36, 0.25)
 const ARC := 0.5                # how high it rises on the way (m)
 
 var kind := "holy_light"
+var role := "angel"
+var flame_color := Color(1.0, 0.42, 0.1)
 var _stage: Node3D
 var _shot: Node3D
 var _t := 0.0
+var _flier: Node3D            # (a demon's flame: what it burns under)
+var _flames: CPUParticles3D
 
 
-func _init(k := "holy_light") -> void:
+func _init(k := "holy_light", r := "angel", c := Color(1.0, 0.42, 0.1)) -> void:
 	kind = k
+	role = r
+	flame_color = c
 
 
 func _ready() -> void:
@@ -53,10 +64,27 @@ func _ready() -> void:
 	add_child(cam)
 	cam.look_at(Vector3(0, -0.05, 0))
 	_t = FLIGHT + PAUSE   # (the first throw straight away)
+	if role == "demon":
+		_flier = Node3D.new()
+		_stage.add_child(_flier)
+		_flier.position = Vector3(0, 0.2, 0)
+		_flames = Effects.fly_flames()
+		_flier.add_child(_flames)
+		_flames.position.y = 0.1
+		Effects.tint_flames(_flames, flame_color)
+		if Effects.FLAME_LOOKS.has(kind):
+			Effects.flame_kind(_flames, kind)   # (its own look, whatever its colour)
+		_t = 0.0
 
 
 func _process(delta: float) -> void:
 	var card := get_parent() as CanvasItem
+	if role == "demon":
+		# (hidden: it lands, and its fire goes to sleep once the last flame is out)
+		_flames.emitting = card == null or card.is_visible_in_tree()
+		_t += delta
+		_flier.position = Vector3(sin(_t * 1.3) * 0.2, 0.2 + sin(_t * 2.1) * 0.04, cos(_t * 1.3) * 0.1)
+		return
 	if card != null and not card.is_visible_in_tree():
 		_drop()   # (another tab, or the wardrobe shut: nothing flying unseen)
 		_t = FLIGHT + PAUSE

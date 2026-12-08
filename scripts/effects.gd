@@ -413,11 +413,16 @@ void fragment() {
 # Sizes come from each instance's transform (the jet's: x its width, y its length along -y).
 # "sara_hearts" is this shader with HEARTS on (Sara's set's demon trail, scripts/sara/): violet-rose fire, and now
 # and then a flame that curls into a little heart as it rises, with glittering sparks.
+# Dec 8 (Ted: flames named for the outfits that warrant one), LOOK 1 "magma_fire" (the Magma Golem's): molten rock,
+# orange-yellow lava under a dark crust that cools into plates with glowing cracks, gobs of it and embers dripping
+# off; LOOK 2 "abyss_fire" (the Deep Lure's): the deep sea's glow, bioluminescent teal-cyan light like its lantern,
+# soft glowing bells of it drifting up, motes of light wandering round them.
 const FLY_FIRE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 const bool HEARTS = false;
+const int LOOK = 0;
 varying vec2 uvv;
 varying vec4 dat;
 varying vec3 tnt;
@@ -436,6 +441,41 @@ vec3 heart_ramp(float k, float rosy) {
 	vec3 c = mix(vec3(0.25, 0.04, 0.5), vec3(0.5, 0.12, 1.2), smoothstep(0.0, 0.3, k));
 	c = mix(c, vec3(1.4, 0.16, 0.66), smoothstep(0.32, 0.68, k) * (0.55 + 0.45 * rosy));
 	return mix(c, vec3(2.4, 1.1, 1.8), smoothstep(0.7, 1.05, k));
+}
+vec3 magma_ramp(float k) {
+	vec3 c = mix(vec3(0.12, 0.012, 0.004), vec3(0.75, 0.07, 0.005), smoothstep(0.0, 0.3, k));
+	c = mix(c, vec3(1.9, 0.42, 0.03), smoothstep(0.28, 0.6, k));
+	c = mix(c, vec3(2.6, 1.45, 0.3), smoothstep(0.6, 0.9, k));
+	return mix(c, vec3(3.0, 2.5, 1.2), smoothstep(0.92, 1.15, k));
+}
+vec3 abyss_ramp(float k) {
+	vec3 c = mix(vec3(0.03, 0.05, 0.28), vec3(0.01, 0.36, 0.48), smoothstep(0.0, 0.35, k));
+	c = mix(c, vec3(0.04, 1.0, 1.05), smoothstep(0.35, 0.72, k));
+	c = mix(c, vec3(0.7, 2.1, 2.1), smoothstep(0.8, 1.15, k));
+	return c + vec3(0.2, 0.06, 0.45) * (1.0 - smoothstep(0.0, 0.4, k));   // (a touch of violet at the fringes)
+}
+// crust plates: x how far from the nearest crack between them (0 on one), y the plate's own number 0..1
+vec2 cells(vec2 q) {
+	vec2 i = floor(q);
+	vec2 f = fract(q);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	float id = 0.0;
+	for (int yy = -1; yy <= 1; yy++) {
+		for (int xx = -1; xx <= 1; xx++) {
+			vec2 g = vec2(float(xx), float(yy));
+			vec2 o = vec2(hash3(vec3(i + g, 1.7)), hash3(vec3(i + g, 4.1))) * 0.8 + 0.1;
+			float d = length(g + o - f);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				id = hash3(vec3(i + g, 9.3));
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	return vec2(d2 - d1, id);
 }
 float sd_heart(vec2 p) {
 	// a heart, point down, about 1.2 across, centred (iq's)
@@ -486,12 +526,13 @@ void vertex() {
 }
 void fragment() {
 	vec3 t = tnt;
-	float smoky = HEARTS ? 0.0 : 1.0 - smoothstep(0.25, 0.4, max(t.r, max(t.g, t.b)));
+	float smoky = (HEARTS || LOOK != 0) ? 0.0 : 1.0 - smoothstep(0.25, 0.4, max(t.r, max(t.g, t.b)));
 	float tm = TIME;
 	float a = 0.0;
 	float h = 0.0;        // heat
 	float lit = 0.5;      // smoke: how pale this bit of it is
 	float rosy = 0.5;     // hearts: how far a flame has curled into a heart
+	float crust = 0.0;    // magma: cooled rock here
 	if (dat.w > 0.75) {
 		// one big tongue of flame hanging from the flier: round at its root, licking out into ragged forks
 		// downstream, the noise rushing down through it; its reach breathes
@@ -509,6 +550,18 @@ void fragment() {
 		// (white-hot only in a narrow core near the root, the colour round it, its deep shade at the ragged sides)
 		h = v * 0.7 + (1.0 - y) * 0.38 + 0.0 + (n3 - 0.5) * 0.22;
 		lit = n1 * 0.6 + n2 * 0.4;
+		if (LOOK == 1) {
+			// lava pouring down, plates of crust riding on it toward the tip, glowing cracks between them
+			vec2 cc = cells(vec2(x * 4.0 + 3.0, uvv.y * 7.0 - tm * 2.4));
+			crust = smoothstep(0.4, 0.95, y + (cc.y - 0.5) * 0.5) * smoothstep(0.04, 0.12, cc.x) * smoothstep(0.05, 0.3, v);
+			h += 0.12;
+		} else if (LOOK == 2) {
+			// a soft column of light, ripples of brightness running down it
+			float rip = 0.5 + 0.5 * sin(uvv.y * 16.0 - tm * 8.0 + n1 * 3.0);
+			v = 1.0 - abs(x * 1.1 + (n1 - 0.5) * 0.5 * y) / max(w, 0.02) - (n2 - 0.4) * 0.6 * y;
+			a = smoothstep(0.0, 0.6, v) * pw * 0.9;
+			h = v * 0.55 + (1.0 - y) * 0.4 + rip * 0.18;
+		}
 	} else {
 		vec2 p = vec2(uvv.x - 0.5, 0.5 - uvv.y) * 2.0;     // -1..1, up is up
 		float age = dat.x;
@@ -519,6 +572,16 @@ void fragment() {
 			float r2 = dot(p, p);
 			float tw = 0.6 + 0.4 * sin(tm * (16.0 + rnd * 14.0) + rnd * 40.0);
 			a = exp(-r2 * 7.0) * 0.45 + exp(-r2 * 32.0);
+			if (LOOK == 1) {
+				// a drip of lava falling, drawn out above
+				float r3 = p.x * p.x + p.y * p.y * (p.y > 0.0 ? 0.2 : 1.0);
+				a = exp(-r3 * 7.0) * 0.4 + exp(-r3 * 30.0);
+				tw = 0.85 + 0.15 * tw;
+			} else if (LOOK == 2) {
+				// a mote of light wandering, slowly pulsing
+				tw = 0.5 + 0.5 * sin(tm * (2.5 + rnd * 3.0) + rnd * 40.0);
+				a = exp(-r2 * 5.0) * 0.55 + exp(-r2 * 26.0);
+			}
 			if (HEARTS) {
 				a += (exp(-abs(p.x) * 16.0 - abs(p.y) * 2.6) + exp(-abs(p.y) * 16.0 - abs(p.x) * 2.6)) * 0.7;
 			}
@@ -528,7 +591,30 @@ void fragment() {
 		} else {
 			float fade = smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(0.5, 1.0, age));
 			float tt = tm * (1.1 + 0.6 * rnd);
-			if (smoky > 0.5) {
+			if (LOOK == 1) {
+				// a gob of lava, a little drawn out above (it drips), its skin cooling into dark plates of crust one by one,
+				// the cracks between them glowing
+				vec2 q = vec2(p.x * 1.15, p.y * (p.y > 0.0 ? 0.75 : 1.15));
+				float wob = (vnoise(vec3(p * 2.2 + rnd * 9.0, tt * 1.5)) - 0.5) * 0.35;
+				float v = 1.0 - length(q) / (0.8 * (1.0 - 0.25 * age)) + wob;
+				vec2 cc = cells(p * 2.4 + rnd * 17.0);
+				crust = smoothstep(0.3, 0.85, age * 1.25 + (cc.y - 0.5) * 0.6) * smoothstep(0.05, 0.14 + 0.08 * age, cc.x) * smoothstep(0.0, 0.25, v);
+				h = v * 0.75 + 0.42 - age * 0.45 + (wob) * 0.4;
+				lit = cc.y;
+				a = smoothstep(0.0, 0.18, v) * smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(0.75, 1.0, age)) * box;
+			} else if (LOOK == 2) {
+				// a soft glowing bell of the deep's light drifting up: a bright heart, a paler rim that pulses
+				float pulse = 0.5 + 0.5 * sin(tm * 5.0 + rnd * 30.0);
+				float n1 = vnoise(vec3(p * 1.8 + rnd * 11.0, tt * 1.2));
+				vec2 q = vec2(p.x, p.y * (p.y > 0.0 ? 1.0 : 0.8));
+				float r = length(q) + (n1 - 0.5) * 0.25;
+				float sz = 0.72 * (1.0 - 0.2 * age);
+				float v = 1.0 - r / sz;
+				float ring = exp(-pow((r - sz * 0.72) * 7.0, 2.0)) * (0.4 + 0.6 * pulse);
+				h = v * 1.0 + ring * 0.25 - age * 0.35 + 0.05;
+				a = (smoothstep(0.0, 0.7, v) * 0.85 + ring * 0.25) * fade * box;
+				lit = pulse;
+			} else if (smoky > 0.5) {
 				// a puff of black smoke, billows turning slowly, a dull ember glow in it while it's young
 				float sp = rnd * 6.2832 + tt * 0.4 * (rnd - 0.5);
 				vec2 q = vec2(p.x * cos(sp) - p.y * sin(sp), p.x * sin(sp) + p.y * cos(sp));
@@ -565,6 +651,12 @@ void fragment() {
 	if (HEARTS) {
 		col = heart_ramp(h, rosy);
 		glow = 0.55 + 0.4 * smoothstep(0.3, 1.0, h);   // (mostly added: overlapping flames brighten, never outline each other)
+	} else if (LOOK == 1) {
+		col = mix(magma_ramp(h), mix(vec3(0.022, 0.016, 0.014), vec3(0.09, 0.07, 0.062), lit), crust);
+		glow = (0.5 + 0.45 * smoothstep(0.3, 1.0, h)) * (1.0 - crust);
+	} else if (LOOK == 2) {
+		col = abyss_ramp(h);
+		glow = 0.5 + 0.35 * smoothstep(0.3, 1.0, h);   // (mostly light, but its deep fringes cover a little, so it reads on a bright sky)
 	} else if (smoky > 0.5) {
 		float ember = smoothstep(0.62, 1.05, h - (dat.w > 0.75 ? 0.15 : 0.0));   // (the jet: a glow at its root)
 		col = mix(t * 0.16 + vec3(0.004), t * 0.65 + vec3(0.015), lit) + vec3(2.0, 0.42, 0.06) * ember * 1.3;
@@ -587,7 +679,11 @@ const SHADERS := {
 	"billow": [BILLOW_SHADER, 0], "fireball": [FIREBALL_SHADER, 1], "spark": [SPARK_SHADER, 2],
 	"star": [STAR_SHADER, 3], "flash": [STAR_SHADER, 3], "ring": [RING_SHADER, 1], "debris": [DEBRIS_SHADER, 0],
 	"swing": [SWING_SHADER, 2], "fly_fire": [FLY_FIRE_SHADER, 1], "sara_hearts": [FLY_FIRE_SHADER, 1],
+	"magma_fire": [FLY_FIRE_SHADER, 1], "abyss_fire": [FLY_FIRE_SHADER, 1],
 }
+# Flame kinds with a look of their own -> their material (FLY_FIRE_SHADER variants). The demon's wardrobe ids
+# (Characters.TRAILS["demon"]) for the outfits' own flames, plus the owner-only set's.
+const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "sara_hearts": "sara_hearts"}
 
 
 static func _mat(key: String) -> ShaderMaterial:
@@ -598,6 +694,8 @@ static func _mat(key: String) -> ShaderMaterial:
 			sh.code = sh.code.replace("fog_disabled;", "fog_disabled, depth_test_disabled;")
 		elif key == "sara_hearts":
 			sh.code = sh.code.replace("const bool HEARTS = false;", "const bool HEARTS = true;")
+		elif key == "magma_fire" or key == "abyss_fire":
+			sh.code = sh.code.replace("const int LOOK = 0;", "const int LOOK = %d;" % (1 if key == "magma_fire" else 2))
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.render_priority = SHADERS[key][1]
@@ -860,16 +958,17 @@ static func tint_flames(p: CPUParticles3D, c: Color) -> void:
 		flame_kind(p, _kind_of_tint(c))
 
 
-# Flame kinds with a look of their own (not just a colour): "" the usual fire, "sara_hearts" Sara's hearts.
-# The players' code only tints its flames (Characters.trail_color), so a kind is also picked from its trail's own
-# colour (SaraSet.TRAIL_COLOURS) in tint_flames; calling this directly works too.
+# Flame kinds with a look of their own (not just a colour): "" the usual fire, "sara_hearts" Sara's hearts, "magma"
+# the Magma Golem's, "abyss_glow" the Deep Lure's (FLAME_LOOKS). The players' code only tints its flames
+# (Characters.trail_color), so a kind is also picked from its trail's own colour (Characters.TRAILS, SaraSet.TRAIL_COLOURS)
+# in tint_flames; calling this directly works too.
 static func flame_kind(p: CPUParticles3D, kind: String) -> void:
 	if p == null or not p.has_meta("fx"):
 		return
 	var fx = p.get_meta("fx")
 	if is_instance_valid(fx):
-		var hearts := kind == "sara_hearts"
-		fx.set_look(hearts, _mat("sara_hearts" if hearts else "fly_fire"))
+		var k := kind if FLAME_LOOKS.has(kind) else ""
+		fx.set_look(k, _mat(FLAME_LOOKS[k] if k != "" else "fly_fire"))
 
 
 static func _kind_of_tint(c: Color) -> String:
@@ -878,6 +977,10 @@ static func _kind_of_tint(c: Color) -> String:
 		var hex: String = load(SARA_SET).trail_hex("sara_hearts")
 		if hex != "" and c.is_equal_approx(Color(hex)):
 			return "sara_hearts"
+	# (loaded here, not preloaded: characters.gd is a big script and some of what it loads loads this one)
+	for t in load("res://scripts/characters.gd").TRAILS.get("demon", []):
+		if FLAME_LOOKS.has(t[0]) and c.is_equal_approx(Color(t[2])):
+			return t[0]
 	return ""
 
 
@@ -891,6 +994,7 @@ class FlyFlames extends Node3D:
 	var q := 1
 	var tint := Color(1.0, 0.45, 0.1)
 	var hearts := false
+	var look := ""            # a flame kind with a look of its own (Effects.FLAME_LOOKS), "" the usual fire
 	var _mm: MultiMesh
 	var _mmi: MultiMeshInstance3D
 	var _flames := []         # [age, world position, velocity, seed, life, size, heart 0/1]
@@ -959,14 +1063,15 @@ class FlyFlames extends Node3D:
 			for i in _mm.instance_count:
 				_mm.set_instance_color(i, Color(c.r, c.g, c.b, 1.0))
 
-	func set_look(heart_kind: bool, m: Material) -> void:
-		hearts = heart_kind
+	func set_look(kind: String, m: Material) -> void:
+		look = kind
+		hearts = kind == "sara_hearts"
 		mat = m
 		if _mmi:
 			_mmi.material_override = m
 
 	func _smoky() -> bool:
-		return not hearts and maxf(tint.r, maxf(tint.g, tint.b)) < 0.33
+		return not hearts and look == "" and maxf(tint.r, maxf(tint.g, tint.b)) < 0.33
 
 	func _process(delta: float) -> void:
 		if not is_instance_valid(src):
@@ -997,7 +1102,7 @@ class FlyFlames extends Node3D:
 		var ne := _embers.size()
 		if on:
 			# (as many as are due, up to 4 a frame, so a slow frame doesn't leave gaps in the trail)
-			var every := (SMOKE_LIFE if smoky else LIFE) / nf
+			var every := (SMOKE_LIFE if smoky else LIFE * _life_x()) / nf
 			_tf -= delta
 			var k := 0
 			while _tf <= 0.0 and k < 4:
@@ -1008,15 +1113,21 @@ class FlyFlames extends Node3D:
 			_tf = maxf(_tf, 0.0)
 			_te -= delta
 			if _te <= 0.0:
-				_te = EMBER_LIFE / ne * _rng.randf_range(0.6, 1.4) * (2.0 if smoky else 1.0)
+				_te = EMBER_LIFE * _ember_x() / ne * _rng.randf_range(0.6, 1.4) * (2.0 if smoky else 1.0)
 				var e: Array = _embers[_ne]
 				_ne = (_ne + 1) % ne
 				e[0] = 0.0
 				e[1] = gp + axis * _rng.randf_range(0.15, 0.7) + Vector3(_rng.randf_range(-0.12, 0.12), 0.0, _rng.randf_range(-0.12, 0.12))
 				e[2] = Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.5, 0.4), _rng.randf_range(-1.0, 1.0)) * 1.3 + axis * 0.6
 				e[3] = _rng.randf()
-				e[4] = EMBER_LIFE * _rng.randf_range(0.7, 1.3)
+				e[4] = EMBER_LIFE * _ember_x() * _rng.randf_range(0.7, 1.3)
 				e[5] = _rng.randf_range(0.035, 0.06)
+				if look == "magma":
+					e[2] *= 0.6   # (drips: they fall from it)
+					e[5] *= 1.5
+				elif look == "abyss_glow":
+					e[2] *= 0.45  # (motes: they wander)
+					e[5] *= 1.7
 		# the jet
 		var jb := Basis(Quaternion(Vector3.DOWN, axis)) * Basis.from_scale(Vector3(JET_WIDE, JET_LEN, JET_WIDE))
 		_mm.set_instance_transform(0, inv * Transform3D(jb, gp) if _power > 0.01 else NONE)
@@ -1034,7 +1145,7 @@ class FlyFlames extends Node3D:
 			_alive += 1
 			var age: float = f[0]
 			var v: Vector3 = f[2] * ex
-			v.y += (1.4 if f[6] > 0.5 else (1.2 if smoky else 2.6)) * delta   # flames rise (smoke and hearts drift)
+			v.y += (1.4 if f[6] > 0.5 else (1.2 if smoky else _rise())) * delta   # flames rise (smoke and hearts drift; lava drips)
 			f[2] = v
 			f[1] += v * delta
 			var size: float
@@ -1042,6 +1153,10 @@ class FlyFlames extends Node3D:
 				size = 0.46 * f[5] * (0.5 + 1.1 * age)
 			elif f[6] > 0.5:
 				size = (0.15 + 0.13 * sin(PI * minf(age * 1.3, 1.0))) * f[5]
+			elif look == "magma":
+				size = 0.24 * f[5] * (0.6 + 0.4 * smoothstep(0.0, 0.15, age)) * (1.1 - 0.4 * age)
+			elif look == "abyss_glow":
+				size = 0.36 * f[5] * (0.55 + 0.45 * smoothstep(0.0, 0.3, age)) * (1.05 - 0.3 * age)
 			else:
 				size = 0.5 * f[5] * (0.6 + 0.4 * smoothstep(0.0, 0.2, age)) * (1.15 - 0.55 * age)
 			_mm.set_instance_transform(i + 1, inv * Transform3D(Basis.from_scale(Vector3.ONE * size), f[1]))
@@ -1057,13 +1172,27 @@ class FlyFlames extends Node3D:
 				continue
 			_alive += 1
 			var v: Vector3 = e[2] * ee
-			v.y += 1.3 * delta
-			v.x += sin(e[0] * 9.0 + e[3] * 30.0) * 2.0 * delta   # (they wander as they float up)
-			v.z += cos(e[0] * 7.0 + e[3] * 20.0) * 2.0 * delta
+			if look == "magma":
+				v.y -= 6.0 * delta   # (lava drips fall)
+			else:
+				var wander := 0.8 if look == "abyss_glow" else 2.0
+				v.y += (0.35 if look == "abyss_glow" else 1.3) * delta
+				v.x += sin(e[0] * 9.0 + e[3] * 30.0) * wander * delta   # (they wander as they float up)
+				v.z += cos(e[0] * 7.0 + e[3] * 20.0) * wander * delta
 			e[2] = v
 			e[1] += v * delta
 			_mm.set_instance_transform(1 + nf + i, inv * Transform3D(Basis.from_scale(Vector3.ONE * (e[5] * (1.0 - 0.4 * e[0]))), e[1]))
 			_mm.set_instance_custom_data(1 + nf + i, Color(e[0], e[3], 0.0, 0.5))
+
+	# How long a flame lasts, an ember lasts, and how fast flames rise, for this look.
+	func _life_x() -> float:
+		return 1.5 if look == "magma" else (1.7 if look == "abyss_glow" else 1.0)
+
+	func _ember_x() -> float:
+		return 0.8 if look == "magma" else (2.0 if look == "abyss_glow" else 1.0)
+
+	func _rise() -> float:
+		return -3.5 if look == "magma" else (0.9 if look == "abyss_glow" else 2.6)
 
 	# A new flame from somewhere down the jet, thrown down (along it) and out a little.
 	func _shed(f: Array, gp: Vector3, axis: Vector3, smoky: bool) -> void:
@@ -1074,7 +1203,9 @@ class FlyFlames extends Node3D:
 		if heart:
 			f[2] *= 0.5
 		f[3] = _rng.randf()
-		f[4] = HEART_LIFE if heart else (SMOKE_LIFE if smoky else LIFE) * _rng.randf_range(0.85, 1.15)
+		if look == "abyss_glow":
+			f[2] *= 0.55
+		f[4] = HEART_LIFE if heart else (SMOKE_LIFE if smoky else LIFE * _life_x()) * _rng.randf_range(0.85, 1.15)
 		f[5] = _rng.randf_range(0.85, 1.2)
 		f[6] = 1.0 if heart else 0.0
 
