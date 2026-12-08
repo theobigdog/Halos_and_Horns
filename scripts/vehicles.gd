@@ -15,6 +15,7 @@ const BUILDERS := {
 	"city/car_sedan": "_car", "city/car_hatchback": "_car", "city/car_stationwagon": "_car", "city/car_taxi": "_car",
 	"city/car_police": "_car", "city/car_pickup": "_pickup", "city/car_motorcycle": "_motorcycle", "city/car_bus": "_bus",
 	"city/car_ambulance": "_ambulance", "city/car_firetruck": "_firetruck",
+	"city/car_bus_angel": "_bus", "city/car_bus_demon": "_bus",   # (Dec 7: the schools' own buses, school_buses.gd)
 	"city/car_wreck_old": "_wreck", "city/car_wreck_front": "_wreck", "city/car_wreck_side": "_wreck", "city/car_wreck_burnt": "_wreck",
 }
 
@@ -194,7 +195,8 @@ const GLASS := Color(0.34, 0.46, 0.56)
 const X := Vector3(1, 0, 0)
 const Y := Vector3(0, 1, 0)
 const Z := Vector3(0, 0, 1)
-const BUCKETS := ["body", "glass", "trim", "tyres", "heads", "tails", "marks", "matte", "red", "blue"]
+# (ember, gilt, halo: the school buses' glowing flames, gold and halo; empty on everything else)
+const BUCKETS := ["body", "glass", "trim", "tyres", "heads", "tails", "marks", "matte", "red", "blue", "ember", "gilt", "halo"]
 
 
 static func _buckets() -> Dictionary:
@@ -225,7 +227,10 @@ static func _place(root: Node3D, parts: Array, second := Color(0.12, 0.3, 1.0)) 
 	var mats := [RM._paint(Color.WHITE, 0.28, 0.2), _toy_glass(), RM._paint(Color.WHITE, 0.4, 0.55), RM._paint(Color.WHITE, 0.7, 0.05),
 			RM._glow(Color(1.0, 0.97, 0.85), 0.5), RM._glow(Color(0.9, 0.12, 0.08), 0.5), RM._paint(Color.WHITE, 0.28, 0.2),
 			RM._paint(Color.WHITE, 0.7, 0.05), RM._flasher(Color(1.0, 0.08, 0.06), 0.0), RM._flasher(second, 1.0)]
-	var names := ["Body", "Glass", "Trim", "Tyres", "Headlamps", "Taillamps", "Marks", "Matte", "FlashA", "FlashB"]
+	if parts.size() > 10:
+		var SB = load("res://scripts/school_buses.gd")
+		mats.append_array([SB.ember_mat(), RM._paint(Color.WHITE, 0.3, 0.6), SB.halo_mat()])
+	var names := ["Body", "Glass", "Trim", "Tyres", "Headlamps", "Taillamps", "Marks", "Matte", "FlashA", "FlashB", "Ember", "Gilt", "Halo"]
 	for i in parts.size():
 		var mesh: ArrayMesh = parts[i]
 		if i > 1 and mesh.get_surface_count() == 0:
@@ -731,12 +736,12 @@ static func _text(st: SurfaceTool, fr: Array, at: Vector2, txt: String, h: float
 
 
 # A window: a dark rubber surround and the glass in it.
-static func _window(b: Dictionary, fr: Array, corners: Array) -> PackedVector2Array:
+static func _window(b: Dictionary, fr: Array, corners: Array, glass := GLASS, rim := DARK, rim_b := "matte") -> PackedVector2Array:
 	var pts := _round(corners)
 	var grown := Geometry2D.offset_polygon(pts, 0.016)
 	if not grown.is_empty():
-		_poly(b["matte"], fr, grown[0], 0.0012, DARK)
-	_poly(b["glass"], fr, pts, 0.003, GLASS)
+		_poly(b[rim_b], fr, grown[0], 0.0012, rim)
+	_poly(b["glass"], fr, pts, 0.003, glass)
 	return pts
 
 
@@ -823,7 +828,7 @@ static func _bumper(b: Dictionary, z: float, facing: float, hw: float, y: float,
 const PLATES := {"city/car_sedan": "D3M0N", "city/car_hatchback": "H4L0S", "city/car_stationwagon": "H0RNS", "city/car_taxi": "LYFT",
 		"city/car_police": "FARVA", "city/car_pickup": "HH 4X4", "city/car_ambulance": "WIIU WIIU", "city/car_firetruck": "HOTSTUF",
 		"city/car_wreck_old": "RUST 4U", "city/car_wreck_front": "OOPS", "city/car_wreck_side": "MY BAD", "city/car_wreck_burnt": "TOASTY",
-		"city/car_bus": "SKWLBS", "city/car_motorcycle": "BACK OFF"}
+		"city/car_bus": "SKWLBS", "city/car_motorcycle": "BACK OFF", "city/car_bus_angel": "BLESSED", "city/car_bus_demon": "DETENTN"}
 
 
 static func _plate(b: Dictionary, c: Vector3, facing: float, txt := "HH 042") -> void:
@@ -832,11 +837,11 @@ static func _plate(b: Dictionary, c: Vector3, facing: float, txt := "HH 042") ->
 	_text(b["trim"], [c + Vector3(0, 0, facing * 0.0105), Vector3(facing, 0, 0), Y, Vector3(0, 0, facing)], Vector2.ZERO, txt, h, 0.0, Color(0.1, 0.12, 0.3), 0.0, 0.5)
 
 
-static func _grille(b: Dictionary, c: Vector3, w: float, h: float, bars := 4) -> void:
-	_sb(b["trim"], c, Vector3(w, h, 0.07), 0.05, CHROME)
+static func _grille(b: Dictionary, c: Vector3, w: float, h: float, bars := 4, col := CHROME) -> void:
+	_sb(b["trim"], c, Vector3(w, h, 0.07), 0.05, col)
 	_sb(b["matte"], c + Vector3(0, 0, 0.012), Vector3(w - 0.07, h - 0.07, 0.07), 0.03, DARK, Basis(), 1)
 	for k in bars:
-		_bx(b["trim"], c + Vector3(0, (float(k) + 0.5) / bars * (h - 0.09) - (h - 0.09) * 0.5, 0.045), Vector3(w - 0.1, 0.014, 0.012), CHROME)
+		_bx(b["trim"], c + Vector3(0, (float(k) + 0.5) / bars * (h - 0.09) - (h - 0.09) * 0.5, 0.045), Vector3(w - 0.1, 0.014, 0.012), col)
 
 
 static func _mirror(b: Dictionary, at: Vector3, s: float, col: Color, big := 1.0) -> void:
@@ -1615,13 +1620,18 @@ static func _firetruck_meshes() -> Array:
 
 
 # ---- bus: yellow below the belt, cream above, a row of big windows, the door ahead of the front axle
+# (Dec 7: the same body makes the angel and demon schools' buses; their colours, lettering and everything added on
+# are school_buses.gd's, which also draws the school-bus details all three share.)
 static func _bus(root: Node3D, id: String) -> void:
-	_place(root, RM._cached(_key(id), func() -> Array: return _bus_meshes()))
+	var theme := "angel" if id.ends_with("_angel") else ("demon" if id.ends_with("_demon") else "")
+	_place(root, RM._cached(_key(id), func() -> Array: return _bus_meshes(theme)))
 
 
-static func _bus_meshes() -> Array:
+static func _bus_meshes(theme := "") -> Array:
+	var SB = load("res://scripts/school_buses.gd")
+	var th: Dictionary = SB.THEMES[theme]
 	var b := _buckets()
-	var yellow := _paint(Color(0.93, 0.68, 0.16))
+	var yellow := _paint(th["body"])
 	# (Sara, Nov 29: "School bus should be all yellow. It might look better if there was an engine compartment in
 	# front (so the bus isn't so box shaped)": the body is one yellow, and the engine is out in front under a
 	# bonnet, the front wheels under it. A metre longer for it.)
@@ -1642,7 +1652,10 @@ static func _bus_meshes() -> Array:
 	var uf := zf - hood    # the front of the body proper: the foot of the windscreen
 	var nose := 1.22       # how high the bonnet's front edge is
 	var sh := 0.12
-	var seam := yellow.darkened(0.5)
+	var seam := yellow.darkened(0.5) if yellow.get_luminance() > 0.2 else yellow.lightened(0.18)
+	var glass: Color = th["glass"]
+	var rim: Color = th["rim"]
+	var rim_b: String = th["rim_b"]
 	var arches := [Vector2(ax_r, wr), Vector2(ax_f, wr)]
 	var pts: Array = [[Vector2(zr, sill), 0.1]]
 	pts.append_array(_arch_pts(ax_r, wr, arch, sill))
@@ -1656,30 +1669,29 @@ static func _bus_meshes() -> Array:
 			up_hw, 0.16, cream, {"lean": lean, "yref": belt})
 	var yb := 1.72
 	var yt := 2.58
+	var side_windows := []   # [side, z0, z1] for the demon's bars
 	for s: float in [-1.0, 1.0]:
 		var fr := _side(up, s)
 		for k in 7:
 			var z0 := zr + 0.45 + k * 0.9
-			_window(b, fr, [[Vector2(z0, yb), 0.06], [Vector2(z0 + 0.8, yb), 0.06], [Vector2(z0 + 0.8, yt), 0.06], [Vector2(z0, yt), 0.06]])
+			_window(b, fr, [[Vector2(z0, yb), 0.06], [Vector2(z0 + 0.8, yb), 0.06], [Vector2(z0 + 0.8, yt), 0.06], [Vector2(z0, yt), 0.06]], glass, rim, rim_b)
+			side_windows.append([s, z0, z0 + 0.8])
 		var lf := _side(low, s)
 		if s > 0.0:   # the door: two leaves, glass above and below
 			for z0: float in [uf - 1.46, uf - 0.96]:
-				_window(b, fr, [[Vector2(z0, yb), 0.04], [Vector2(z0 + 0.46, yb), 0.04], [Vector2(z0 + 0.46, yt), 0.04], [Vector2(z0, yt), 0.04]])
-				_window(b, lf, [[Vector2(z0, 0.78), 0.04], [Vector2(z0 + 0.46, 0.78), 0.04], [Vector2(z0 + 0.46, 1.32), 0.04], [Vector2(z0, 1.32), 0.04]])
-			_stroke(b["marks"], lf, [Vector2(uf - 1.52, belt - sh), Vector2(uf - 1.52, sill + 0.08), Vector2(uf - 0.44, sill + 0.08), Vector2(uf - 0.44, belt - sh)], 0.014, 0.002, seam)
-			_stroke(b["marks"], fr, [Vector2(uf - 1.52, belt + 0.02), Vector2(uf - 1.52, yt + 0.07), Vector2(uf - 0.44, yt + 0.07), Vector2(uf - 0.44, belt + 0.02)], 0.014, 0.002, cream.darkened(0.45))
-			_clipped(b["marks"], lf, low, [_box2(zr - 1.0, 1.24, uf - 1.6, 1.3)], 0.0015, DARK)
+				_window(b, fr, [[Vector2(z0, yb), 0.04], [Vector2(z0 + 0.46, yb), 0.04], [Vector2(z0 + 0.46, yt), 0.04], [Vector2(z0, yt), 0.04]], glass, rim, rim_b)
+				_window(b, lf, [[Vector2(z0, 0.78), 0.04], [Vector2(z0 + 0.46, 0.78), 0.04], [Vector2(z0 + 0.46, 1.32), 0.04], [Vector2(z0, 1.32), 0.04]], glass, rim, rim_b)
+			_stroke(b["marks"], lf, [Vector2(uf - 1.52, belt - sh), Vector2(uf - 1.52, sill + 0.08), Vector2(uf - 0.44, sill + 0.08), Vector2(uf - 0.44, belt - sh)], 0.014, 0.0025, seam)
+			_stroke(b["marks"], fr, [Vector2(uf - 1.52, belt + 0.02), Vector2(uf - 1.52, yt + 0.07), Vector2(uf - 0.44, yt + 0.07), Vector2(uf - 0.44, belt + 0.02)], 0.014, 0.0025, seam)
 		else:
-			_window(b, fr, [[Vector2(uf - 1.46, yb), 0.06], [Vector2(uf - 0.5, yb), 0.06], [Vector2(uf - 0.5, yt), 0.06], [Vector2(uf - 1.46, yt), 0.06]])
-			_clipped(b["marks"], lf, low, [_box2(zr - 1.0, 1.24, uf, 1.3)], 0.0015, DARK)
-		_stroke(b["marks"], lf, [Vector2(uf + 0.1, sill + 0.08), Vector2(uf + 0.1, belt - sh - 0.04)], 0.014, 0.002, seam)   # the bonnet's shut line
-		var ink := DARK if yellow.get_luminance() > 0.25 else cream
-		_text(b["marks"], _side(low, s, s > 0.0), Vector2((zr + 4.35) * (-1.0 if s > 0.0 else 1.0), 0.94), "SCHOOL BUS", 0.24, 0.002, ink)
+			_window(b, fr, [[Vector2(uf - 1.46, yb), 0.06], [Vector2(uf - 0.5, yb), 0.06], [Vector2(uf - 0.5, yt), 0.06], [Vector2(uf - 1.46, yt), 0.06]], glass, rim, rim_b)
+			side_windows.append([s, uf - 1.46, uf - 0.5])
+		_stroke(b["marks"], lf, [Vector2(uf + 0.1, sill + 0.08), Vector2(uf + 0.1, belt - sh - 0.04)], 0.014, 0.0025, seam)   # the bonnet's shut line
 		for az: float in [ax_r, ax_f]:
-			_wheel(b["tyres"], Vector3(s * (hw - 0.03 - ww * 0.5), wr, az), wr, ww, s)
-			_arch_lip(b["marks"], az, wr, arch, hw, s, yellow.darkened(0.1), sill, 0.09, 0.04)
+			_wheel(b["tyres"], Vector3(s * (hw - 0.03 - ww * 0.5), wr, az), wr, ww, s, th["hub"])
+			_arch_lip(b["marks"], az, wr, arch, hw, s, th["lip"] if th.has("lip") else yellow.darkened(0.1), sill, 0.09, 0.04)
 			_well(b["matte"], az, wr, arch, hw - WELL_DEPTH, s, sill)
-		_lamp(b, "heads", Vector3(s * 0.9, 0.9, zf - 0.012), Z, 0.13)
+		_lamp(b, th["head_b"], Vector3(s * 0.9, 0.9, zf - 0.012), Z, 0.13)
 		_sb(b["matte"], Vector3(s * 0.9, sill + 0.1, zf + 0.085), Vector3(0.2, 0.07, 0.02), 0.01, AMBER, Basis(), 1)
 		_lamp(b, "tails", Vector3(s * 0.92, 1.0, zr + 0.012), -Z, 0.1)
 		_spin(b["matte"], Vector3(s * 0.92, 1.24, zr + 0.004), -Z, [Vector2(0.055, 0.0), Vector2(0.055, 0.02), Vector2(0.0, 0.028)], 12, AMBER)
@@ -1687,42 +1699,44 @@ static func _bus_meshes() -> Array:
 		_tb(b["matte"], [Vector3(s * (up_hw - 0.15), 2.5, uf - 0.22), Vector3(s * (hw + 0.2), 2.46, uf + 0.04), Vector3(s * (hw + 0.2), 2.08, uf + 0.04)], 0.018, DARK, 6)
 		_sb(b["matte"], Vector3(s * (hw + 0.2), 2.22, uf + 0.04), Vector3(0.07, 0.36, 0.19), 0.025, DARK, Basis(), 1)
 		_bx(b["trim"], Vector3(s * (hw + 0.2), 2.22, uf - 0.057), Vector3(0.05, 0.31, 0.004), CHROME.lightened(0.3))
-	# the windscreen (two panes), the destination board over it, the rear window
+	# the windscreen (two panes) and the rear window; the destination board over the windscreen is school_buses.gd's
 	var fz := uf - 0.03 - 0.13 * 0.2 / (uh + 0.2)
 	var ws := [Vector3(0, belt, fz), X, Vector3(0, uh + 0.2, -0.13).normalized(), Vector3(0, 0.13, uh + 0.2).normalized()]
 	for s: float in [-1.0, 1.0]:
-		_window(b, ws, [[Vector2(s * 0.025, 0.2), 0.04], [Vector2(s * 1.02, 0.2), 0.07], [Vector2(s * 1.0, 0.98), 0.1], [Vector2(s * 0.025, 0.98), 0.04]])
+		_window(b, ws, [[Vector2(s * 0.025, 0.2), 0.04], [Vector2(s * 1.02, 0.2), 0.07], [Vector2(s * 1.0, 0.98), 0.1], [Vector2(s * 0.025, 0.98), 0.04]], glass, rim, rim_b)
 		_stroke(b["matte"], ws, [Vector2(s * 0.5, 0.22), Vector2(s * 0.5 + 0.4, 0.52)], 0.024, 0.007, DARK)
-	_poly(b["marks"], ws, _rrect(Vector2(0, 1.12), Vector2(1.3, 0.17), 0.03), 0.0015, DARK)
-	_text(b["marks"], ws, Vector2(0, 1.12), "SCHOOL", 0.1, 0.003, Color(1.0, 0.8, 0.25))
 	var rz := zr + 0.03 + 0.07 * 0.2 / (uh + 0.2)
 	var rw := [Vector3(0, belt, rz), X, Vector3(0, uh + 0.2, 0.07).normalized(), Vector3(0, 0.07, -(uh + 0.2)).normalized()]
-	_window(b, rw, [[Vector2(-0.9, 0.28), 0.07], [Vector2(0.9, 0.28), 0.07], [Vector2(0.88, 1.02), 0.1], [Vector2(-0.88, 1.02), 0.1]])
+	_window(b, rw, [[Vector2(-0.9, 0.28), 0.07], [Vector2(0.9, 0.28), 0.07], [Vector2(0.88, 1.02), 0.1], [Vector2(-0.88, 1.02), 0.1]], glass, rim, rim_b)
 	# nose and tail
-	_bumper(b, zf, 1.0, hw, sill + 0.1, Color(0.3, 0.31, 0.33), 0.24)
-	_plate(b, Vector3(0, sill + 0.1, zf + 0.078), 1.0, PLATES["city/car_bus"])
-	_grille(b, Vector3(0, 0.9, zf - 0.012), 1.0, 0.3, 5)
+	_bumper(b, zf, 1.0, hw, sill + 0.1, th["bumper"], 0.24)
+	var plate_id := "city/car_bus" + ("" if theme == "" else "_" + theme)
+	_plate(b, Vector3(0, sill + 0.1, zf + 0.078), 1.0, PLATES[plate_id])
+	_grille(b, Vector3(0, 0.9, zf - 0.012), 1.0, 0.3, 5, th["grille"])
 	# the bonnet: a raised spine down its middle, louvres either side of it
 	var hdir := Vector3(0, nose - belt, zf - uf - 0.12).normalized()
 	var hbon := [Vector3(0, belt, uf + 0.12), X, hdir, X.cross(hdir).normalized() * -1.0]
 	if hbon[3].y < 0.0:
 		hbon[3] = -hbon[3]
-	_stroke(b["marks"], hbon, [Vector2(0, 0.1), Vector2(0, 1.02)], 0.05, 0.003, yellow.darkened(0.18))
+	_stroke(b["marks"], hbon, [Vector2(0, 0.1), Vector2(0, 1.02)], 0.05, 0.003, yellow.darkened(0.18) if yellow.get_luminance() > 0.2 else yellow.lightened(0.12))
 	for sx: float in [-0.55, 0.55]:
 		for k in 5:
-			_stroke(b["marks"], hbon, [Vector2(sx - 0.2, 0.3 + k * 0.11), Vector2(sx + 0.2, 0.3 + k * 0.11)], 0.022, 0.002, seam)
-	_bumper(b, zr, -1.0, hw, sill + 0.1, Color(0.3, 0.31, 0.33), 0.24)
-	_plate(b, Vector3(0, 1.0, zr - 0.009), -1.0, PLATES["city/car_bus"])
+			_stroke(b["marks"], hbon, [Vector2(sx - 0.2, 0.3 + k * 0.11), Vector2(sx + 0.2, 0.3 + k * 0.11)], 0.022, 0.003, seam)
+	_bumper(b, zr, -1.0, hw, sill + 0.1, th["bumper"], 0.24)
+	_plate(b, Vector3(0, 1.0, zr - 0.009), -1.0, PLATES[plate_id])
 	var back := [Vector3(0, 0, zr), -X, Y, -Z]
 	for k in 4:
 		_stroke(b["marks"], back, [Vector2(-0.55, 0.74 + k * 0.05), Vector2(-0.3, 0.74 + k * 0.05)], 0.014, 0.002, seam)
 		_stroke(b["marks"], back, [Vector2(0.3, 0.74 + k * 0.05), Vector2(0.55, 0.74 + k * 0.05)], 0.014, 0.002, seam)
 	# roof hatches
 	for hz: float in [-2.2, 1.0]:
-		_sb(b["marks"], Vector3(0, H + 0.015, hz), Vector3(0.9, 0.09, 0.9), 0.035, cream.darkened(0.07))
+		_sb(b["marks"], Vector3(0, H + 0.015, hz), Vector3(0.9, 0.09, 0.9), 0.035, cream.darkened(0.07) if cream.get_luminance() > 0.2 else cream.lightened(0.08))
 	_bx(b["matte"], Vector3(0, sill - 0.04, 0.0), Vector3(hw * 2.0 - 0.7, 0.24, L - 1.0), UNDER)
 	for az: float in [ax_r, ax_f]:
 		_tb(b["matte"], [Vector3(-hw + 0.4, wr, az), Vector3(hw - 0.4, wr, az)], 0.08, DARK, 8, false)
+	SB.dress(b, {"low": low, "up": up, "ws": ws, "rw": rw, "hbon": hbon, "back": back, "hw": hw, "up_hw": up_hw, "L": L, "zf": zf, "zr": zr,
+			"uf": uf, "H": H, "belt": belt, "sill": sill, "nose": nose, "wr": wr, "ww": ww, "arch": arch, "ax_f": ax_f, "ax_r": ax_r, "yb": yb,
+			"yt": yt, "body": yellow, "windows": side_windows}, theme)
 	return _finish(b)
 
 

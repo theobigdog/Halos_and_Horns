@@ -400,13 +400,19 @@ func _run() -> void:
 
 	# ---- Characters: mix and match parts, skins, the wardrobe ----
 	const Characters = preload("res://scripts/characters.gd")
-	var mixed := Characters.build("angel", {"crown": "halo_star", "head": "Mage", "upper": "Barbarian", "lower": "Rogue", "skin": "ocean", "trail": "feather"}, 1.7)
+	# (Dec 7: the short KayKit classics left the Wardrobe, so the mix is of tall pieces: a head, another upper, another lower)
+	var mix_o := Characters.with_body(Characters.with_body(Characters.with_body(Characters.default_outfit("angel"), "head", "TallRogue", "angel"),
+			"upper", "TallMage", "angel"), "lower", "Treetopper", "angel")
+	mix_o["crown"] = "halo_star"
+	mix_o["skin"] = "ocean"
+	mix_o["trail"] = "feather"
+	var mixed := Characters.build("angel", mix_o, 1.7)
 	root.add_child(mixed)
-	var names: Array = mixed.find_children("*", "MeshInstance3D", true, false).map(func(m): return str(m.name))
-	check("Mage_Head" in names and "Barbarian_Body" in names and "Rogue_LegLeft" in names and "Mage_Hat" in names,
-		"a character mixes parts from different characters (%s)" % [names.filter(func(n): return n.contains("_")).slice(0, 6)])
-	var head_mi: MeshInstance3D = mixed.find_children("Mage_Head", "MeshInstance3D", true, false)[0]
-	check(head_mi.material_override is ShaderMaterial, "...with its skin recoloured")
+	var mixed_mis: Array = mixed.find_children("*", "MeshInstance3D", true, false)
+	check(Characters.clean_outfit(mix_o, "angel") == mix_o and mix_o["head"] == "TallRogue" and mix_o["upper"] == "TallMage" and mix_o["lower"] == "Treetopper"
+			and mixed_mis.size() >= 3,
+		"a character mixes parts from different characters (%s/%s/%s, %d meshes)" % [mix_o["head"], mix_o["upper"], mix_o["lower"], mixed_mis.size()])
+	check(mixed_mis.any(func(m): return m.material_override is ShaderMaterial), "...with its skin recoloured")
 	await frames(3)
 	check(mixed.anim != null and mixed.anim.is_playing() and mixed.anim.current_animation == "Idle", "...and it's animated (standing about: %s)" % mixed.anim.current_animation)
 	mixed.queue_free()
@@ -450,15 +456,20 @@ func _run() -> void:
 	var cross_d := Characters.clean_outfit({"head": "Knight", "upper": "Skeleton_Rogue", "skin": "gold"}, "demon")
 	check(cross_a["head"] == def_a["head"] and cross_a["upper"] == def_a["upper"] and cross_a["skin"] == "natural" and cross_d["head"] == def_d["head"] and cross_d["upper"] == def_d["upper"] and cross_d["skin"] == "natural",
 		"angels and demons each have their own wardrobe (no skeleton heads or zombie skin on angels, no knights on demons)")
-	# (the defaults are tall bodies now; a classic piece next to one puts the rest back on classic pieces)
+	# (Ted, Dec 7: the short KayKit classics are out of the Wardrobe; a saved outfit wearing them comes back as the default)
 	var classic_mix := Characters.clean_outfit({"head": "Mage", "upper": "Skeleton_Rogue", "lower": "Rogue"}, "angel")
-	check(classic_mix["head"] == "Mage" and classic_mix["upper"] == "Mage" and classic_mix["lower"] == "Rogue",
-		"a classic head keeps classic pieces under it (%s/%s/%s)" % [classic_mix["head"], classic_mix["upper"], classic_mix["lower"]])
+	var classic_listed := false   # (a loop: a lambda can't see the local const Characters)
+	for o in Characters.options("head", "angel"):
+		if Characters.body_kind(o[0]) == "classic" and not Characters.SaraSet.accepts("head", o[0], "angel"):
+			classic_listed = true
+	check(classic_mix["head"] == def_a["head"] and classic_mix["upper"] == def_a["upper"] and classic_mix["lower"] == def_a["lower"]
+			and not classic_listed,
+		"the old short classics are gone from the Wardrobe; an outfit wearing them comes back as the team's default (%s/%s/%s)" % [classic_mix["head"], classic_mix["upper"], classic_mix["lower"]])
 	var demon_heads: Array = Characters.options("head", "demon").map(func(o): return o[0])
 	# (stock sets, plus one per tall character: scripts/tall/)
 	var tall_demons: Array = Characters.tall_names("demon")
-	check(demon_heads.all(func(h): return h.begins_with("Skeleton") or h in tall_demons) and Characters.matching_sets("demon").size() == 4 + Characters.tall_names("demon").size()
-			and Characters.matching_sets("angel").size() == 5 + Characters.tall_names("angel").size(),
+	check(demon_heads.all(func(h): return h.begins_with("Skeleton") or h in tall_demons) and Characters.matching_sets("demon").size() == Characters.tall_names("demon").size() + Characters.SaraSet.matching_sets("demon").size()
+			and Characters.matching_sets("angel").size() == Characters.tall_names("angel").size() + Characters.SaraSet.matching_sets("angel").size(),
 		"...with matching sets for each (%d angel, %d demon)" % [Characters.matching_sets("angel").size(), Characters.matching_sets("demon").size()])
 	var tk := Characters.default_outfit("angel")
 	var up1 := Characters.with_body(tk, "upper", "TallBarbarian", "angel")

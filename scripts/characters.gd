@@ -86,14 +86,17 @@ const SOURCES := {
 	"Skeleton_Warrior": "skeletons/Skeleton_Warrior", "Skeleton_Mage": "skeletons/Skeleton_Mage",
 	"Skeleton_Rogue": "skeletons/Skeleton_Rogue", "Skeleton_Minion": "skeletons/Skeleton_Minion",
 }
-# (the KayKit originals stay in the Wardrobe as "(classic)": Ted, Dec 6, had them rebuilt on the tall body, which
-# takes their plain names)
+# (the KayKit originals were in the Wardrobe as "(classic)" from Dec 6, when they were rebuilt on the tall body, which
+# took their plain names. Ted, Dec 7: "get rid of all the old, short-squat models", so the Wardrobe no longer lists
+# them (LIST_CLASSICS) and an outfit wearing them comes back as the team's default. Only the owner-only set keeps its
+# classic version, hers to pick. The KayKit parts stay in the game: that set and the tools still build on them.)
 const NICE := {"Knight": "Knight (classic)", "Barbarian": "Barbarian (classic)", "Mage": "Mage (classic)",
 	"Rogue": "Rogue (classic)", "Rogue_Hooded": "Hooded Rogue (classic)", "Skeleton_Warrior": "Skeleton Warrior (classic)",
 	"Skeleton_Mage": "Skeleton Mage (classic)", "Skeleton_Rogue": "Skeleton Rogue (classic)",
 	"Skeleton_Minion": "Skeleton Minion (classic)"}
 # The team's default body: the tall rebuilds of the old defaults (the KayKit one if that script isn't there).
 const DEFAULT_TALL := {"angel": "TallKnight", "demon": "TallSkeletonWarrior"}
+const LIST_CLASSICS := false
 const MODEL_HEIGHT := 2.35         # the KayKit characters' height, head included (their units)
 # The tall bodies are drawn this much bigger than the 1.7 m everyone is built to (Ted, Dec 6 night: "the models are
 # slightly too small now, angel and demon - they just look small moving through all the structures... a tad"). A
@@ -173,7 +176,7 @@ static func matching_sets(role: String) -> Array:
 		if s.CROWN != "":
 			o["crown"] = s.CROWN
 		out.append([s.LABEL, o])
-	for c in TEAM_CHARS[role]:
+	for c in (TEAM_CHARS[role] if LIST_CLASSICS else []):
 		if c == "Rogue_Hooded":
 			continue
 		var o := d.duplicate()
@@ -181,7 +184,7 @@ static func matching_sets(role: String) -> Array:
 		o["upper"] = c
 		o["lower"] = c
 		out.append([NICE[c], o])
-	if role == "angel":
+	if role == "angel" and LIST_CLASSICS:
 		var hooded := d.duplicate()
 		hooded["head"] = "Rogue_Hooded"
 		hooded["upper"] = "Rogue"
@@ -283,7 +286,7 @@ static func options(slot: String, role: String) -> Array:
 	for t in tall_names(role):
 		if slot == "head" or not TALL_VARIANT.has(t):   # (a variant's upper and lower are its first's)
 			out.append([t, tall_script(t).LABEL])
-	for c in TEAM_CHARS[role]:
+	for c in (TEAM_CHARS[role] if LIST_CLASSICS else []):
 		if slot != "head" and c == "Rogue_Hooded":
 			continue
 		out.append([c, NICE[c]])
