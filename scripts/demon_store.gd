@@ -746,6 +746,75 @@ void fragment() {
 """
 
 # Window glass: thin, smoky, grimed at the edges and streaked; alpha under 0.5 in the colour = leaded diamonds.
+# The sign's letters, molten: white-hot down their faces, orange, cooling to a deep red at their edges, the heat
+# crawling up them, a dark crust drifting over it. Shaded as the Den's hot iron is (not the Den's shader: its glow is
+# the plain orange Ted wanted "more fiery").
+const FIRE := """
+shader_type spatial;
+render_mode diffuse_burley;
+varying vec3 lp;
+float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+void vertex() {
+	lp = VERTEX;
+}
+void fragment() {
+	float face = clamp(normalize(NORMAL).z, 0.0, 1.0);
+	float t = TIME;
+	float flick = n3(vec3(lp.x * 6.0, lp.y * 5.0 - t * 2.2, t * 0.7));
+	float crawl = n3(vec3(lp.x * 14.0, lp.y * 12.0 - t * 3.5, 3.0));
+	float heat = clamp(0.18 + 0.62 * pow(face, 1.4) * (0.7 + 0.5 * flick) + 0.35 * (crawl - 0.5), 0.0, 1.0);
+	vec3 c = mix(vec3(0.4, 0.02, 0.0), vec3(1.0, 0.16, 0.0), smoothstep(0.1, 0.45, heat));
+	c = mix(c, vec3(1.0, 0.55, 0.08), smoothstep(0.45, 0.75, heat));
+	c = mix(c, vec3(1.0, 0.9, 0.55), smoothstep(0.86, 1.0, heat));
+	float crust = smoothstep(0.64, 0.74, n3(vec3(lp.x * 24.0, lp.y * 24.0 + t * 0.15, 7.0))) * (1.0 - face * 0.5);
+	ALBEDO = vec3(0.06, 0.03, 0.02);
+	ROUGHNESS = 0.55;
+	SPECULAR = 0.3;
+	EMISSION = c * (1.7 + 0.6 * flick) * (1.0 - crust * 0.85);
+}
+"""
+
+# The flames off the letters: tongues of fire on flat quads (UV y up the flame), added to what is behind them, swaying
+# and licking upward, yellow at their roots and red at their tips. No particles.
+const FLAME := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+varying float ph;
+float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+void vertex() {
+	ph = COLOR.r * 37.0;
+	float sway = sin(TIME * 2.7 + ph) * 0.6 + sin(TIME * 4.3 + ph * 1.9) * 0.4;
+	VERTEX.x += sway * 0.035 * UV.y * UV.y;
+	VERTEX.y += (0.5 + 0.5 * sin(TIME * 3.4 + ph * 1.3)) * 0.06 * UV.y;
+}
+void fragment() {
+	vec2 uv = UV;
+	float t = TIME + ph;
+	float n1 = n3(vec3(uv.x * 3.0, uv.y * 2.4 - t * 2.1, ph));
+	float n2 = n3(vec3(uv.x * 8.0, uv.y * 6.0 - t * 3.6, ph + 5.0));
+	float x = uv.x - 0.5 + (n1 - 0.5) * 0.5 * uv.y;
+	float width = 0.5 * (1.0 - pow(uv.y, 1.3) * 0.9);
+	float body = 1.0 - smoothstep(0.55, 1.0, abs(x) / max(width, 0.02) + (n2 - 0.5) * 0.6);
+	float top = 1.0 - smoothstep(0.3, 1.0, uv.y + (n1 - 0.5) * 0.5 + (n2 - 0.5) * 0.25);
+	float root = smoothstep(0.0, 0.3, uv.y);
+	float a = body * top * root;
+	float core = a * (1.0 - uv.y) * (1.0 - smoothstep(0.0, 0.6, abs(x) / max(width, 0.02)));
+	vec3 col = mix(vec3(0.75, 0.06, 0.0), vec3(1.0, 0.42, 0.04), smoothstep(0.15, 0.6, a));
+	col = mix(col, vec3(1.0, 0.85, 0.45), smoothstep(0.35, 0.8, core));
+	ALBEDO = col * a * 1.3;
+}
+"""
+
 const GLASS := """
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque, diffuse_burley;
@@ -804,6 +873,12 @@ static func _material(m: String, low: bool) -> Material:
 				sm.set_shader_parameter(pre + "_c", load(dir + tex + ".png"))
 				sm.set_shader_parameter(pre + "_h", load(dir + tex + "_h.png"))
 				sm.set_shader_parameter("has_tex", true)
+		mat = sm
+	elif m == "ds_fire" or m == "ds_flame":
+		var sh := Shader.new()
+		sh.code = FIRE if m == "ds_fire" else FLAME
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
 		mat = sm
 	elif m == "ds_glass":
 		var sh := Shader.new()
@@ -1261,6 +1336,11 @@ const GLYPHS := {
 
 static func _sign(k: Dictionary) -> void:
 	var st := _st(k, "iron")
+	var fire := _st(k, "ds_fire")   # (Ted, Dec 7: "add some fire or change it to a more fiery color": molten, and burning)
+	var flames := _st(k, "ds_flame")
+	var frng := RandomNumberGenerator.new()
+	frng.seed = 6617
+	var tongue := 0   # (each tongue a few mm behind its neighbours: none share a plane)
 	var txt := "SIN & SUNDRIES"
 	var h := 0.46
 	var gap := 0.13
@@ -1299,9 +1379,19 @@ static func _sign(k: Dictionary) -> void:
 				var dq: Vector2 = (pts[mini(j + 1, pts.size() - 1)] as Vector2) - (pts[maxi(j - 1, 0)] as Vector2)
 				var nib := 0.3 + 0.7 * absf(sin(atan2(dq.y, dq.x) + 0.6))
 				rr.append(h * 0.08 * nib * (0.3 + 0.7 * sin(PI * clampf(u * 1.12 - 0.06, 0.0, 1.0))))
-			DD._sweep(st, p3, rr, 4, HOT, {"hard": true, "side": Vector3.BACK, "squash": Vector2(1.0, 0.55)})
+			DD._sweep(fire, p3, rr, 4, HOT, {"hard": true, "side": Vector3.BACK, "squash": Vector2(1.0, 0.55)})
 			var mid: Vector3 = p3[p3.size() / 2]
 			DD._sweep(st, [mid + Vector3(0, 0, -0.04), mid], [0.006, 0.006], 4, IRON)
+		# flames licking up off the letter: a few tongues across its width, rooted in its middle, each to its own time
+		var gw := float(g[0]) * h
+		if gw > 0.0 and ch != " ":
+			var nt := maxi(2, int(ceil(gw / 0.1)))
+			for i in nt:
+				var cx := x + gw * (i + 0.5) / nt + frng.randf_range(-0.02, 0.02)
+				var fw := frng.randf_range(0.11, 0.17)
+				var fh := frng.randf_range(0.22, 0.36)
+				_flame(flames, base + Vector3(cx, h * 0.62, -0.005 - 0.004 * (tongue % 3)), fw, fh, frng.randf())
+				tongue += 1
 		x += (float(g[0]) + gap) * h
 	# the gilt bead round the fascia, and a gilt spike-ended bar under the name
 	var gilt := _st(k, "ds_gilt")
@@ -1313,6 +1403,21 @@ static func _sign(k: Dictionary) -> void:
 		var e := Vector3(sx * (total * h * 0.5 + 0.28), (FASCIA[0] + FASCIA[1]) * 0.5, z + 0.01)
 		DD._point(gilt, e, Vector3(0, 0.07, 0), Vector3(0, 0, 0.015), e + Vector3(sx * 0.32, 0, 0), GILT, 4)
 		DD._point(gilt, e, Vector3(0, 0.07, 0), Vector3(0, 0, 0.015), e - Vector3(sx * 0.12, 0, 0), GILT, 4)
+
+
+# One flame tongue: a quad standing in the sign's plane facing the street (FLAME draws the fire on it; the colour's
+# red is its own time, so no two tongues flicker together).
+static func _flame(st: SurfaceTool, at: Vector3, w: float, ht: float, phase: float) -> void:
+	var c := Color(phase, 0.0, 0.0, 1.0)
+	var a := at + Vector3(-w * 0.5, 0, 0)
+	var b := at + Vector3(w * 0.5, 0, 0)
+	var vs := [a, b, b + Vector3(0, ht, 0), a + Vector3(0, ht, 0)]
+	var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	for j: int in [0, 1, 2, 0, 2, 3]:
+		st.set_color(c)
+		st.set_normal(Vector3.BACK)
+		st.set_uv(uvs[j])
+		st.add_vertex(vs[j])
 
 
 # The awnings are bat wings: five finger bones fanning out from a knuckle under the fascia, a leathery membrane
