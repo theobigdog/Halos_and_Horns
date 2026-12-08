@@ -49,16 +49,20 @@ const TALL := {
 	"LightkeeperSolenne": "res://scripts/tall/lightkeeper_solenne.gd",
 	"DeepLure": "res://scripts/tall/deeplure.gd",
 	"DeepLureVesper": "res://scripts/tall/deeplure_vesper.gd",
+	"StormSeraph": "res://scripts/tall/storm_seraph.gd",
+	"MagmaGolem": "res://scripts/tall/magma_golem.gd",
+	"GlassSaint": "res://scripts/tall/glass_saint.gd",
+	"Gargoyle": "res://scripts/tall/gargoyle.gd",
 	# the Sara set's tall bodies (listed, like the rest of that set, only in its owner's game: SaraSet)
 	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
 	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
 }
 # The figure each tall character is built on (tall_figure_m.gd, tall_figure.gd, tall_skeleton.gd): its pieces fit any
-# other piece of the same figure. One not listed has a body of its own (Krampus): its pieces only fit each other.
+# other piece of the same figure. One not listed has a body of its own (Krampus, MagmaGolem, Gargoyle): its pieces only fit each other.
 const TALL_FIGURE := {
 	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
