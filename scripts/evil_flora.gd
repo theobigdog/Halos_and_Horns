@@ -67,6 +67,9 @@ static func material(look := 0) -> ShaderMaterial:
 static func make(type_name: String, root: Node3D) -> bool:
 	if not TYPES.has(type_name) and not GROWING.has(type_name):
 		return false
+	if type_name == "evil_pot_gnasher":
+		_gnasher_parts(root)
+		return true
 	var me: GDScript = load("res://scripts/evil_flora.gd")
 	var mi := MeshInstance3D.new()
 	mi.name = "Plant"
@@ -480,9 +483,12 @@ static func _snapper(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		b.leaf(Vector3(cos(a), 0, sin(a)) * 0.03, Vector3(cos(a), rng.randf_range(0.4, 1.0), sin(a)).normalized(), Vector3.UP, rng.randf_range(0.17, 0.27), 0.085, 10, SICK, Color(0.24, 0.08, 0.06), 3, 0.9, 0.35)
 
 
-static func _jaws(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, face: Vector3, s: float, gape: float, femur := false) -> void:
+# parts (the potted gnasher's, `_gnasher_parts`): the bags its JawUpper, JawLower, Head (the knob) and Tongue go into.
+static func _jaws(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, face: Vector3, s: float, gape: float, femur := false, parts := {}) -> void:
 	var side := face.cross(Vector3.UP).normalized()
+	var own := b
 	for j: float in [1.0, -1.0]:
+		b = _part(own, parts, "JawUpper" if j > 0.0 else "JawLower")
 		var up := side.cross(face).normalized() * j
 		var dir := face.rotated(side, gape * 0.7 * j)
 		var lip := up.rotated(side, gape * 0.7 * j)
@@ -518,8 +524,10 @@ static func _jaws(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, face: V
 			if t >= 0.43 and t <= 0.57:
 				p = (rows[6][int(round((t - 0.43) / 0.14 * 8.0))][0] as Vector3)
 			b.spike(p, (-lip + (p - at).normalized() * 0.25) * s * rng.randf_range(0.2, 0.32), s * 0.04, BONE, -dir * s * 0.05, 5, 14, 2)
+	b = _part(own, parts, "Head")
 	b.ball(at, Vector3.ONE * s * 0.3, Color(0.22, 0.2, 0.09), 9, 5, 13)
 	if not femur:
+		b = _part(own, parts, "Tongue")
 		b.tube([at + face * s * 0.15, at + face * s * 0.6 + Vector3(0, -s * 0.05, 0), at + face * s * 1.05, at + face * s * 1.3 + Vector3(0, s * 0.12, 0)], [s * 0.1, s * 0.12, s * 0.08, s * 0.015], Color(0.55, 0.05, 0.12), 6, 13)
 		return
 	# (Ted, Dec 2: "maybe the tongue could curve around a more-properly-defined angel's femur?") A thigh bone held
@@ -534,6 +542,14 @@ static func _jaws(b: Flora.Bag, rng: RandomNumberGenerator, at: Vector3, face: V
 	var tongue := [at + face * s * 0.15, at + face * s * 0.6 - up * s * 0.08, m - up * (bone_r + s * 0.05) + face * s * 0.02,
 			m + face * (bone_r + s * 0.06), m + up * (bone_r + s * 0.06) + face * s * 0.01, m + up * (bone_r * 0.6) - face * (bone_r + s * 0.05)]
 	b.tube(tongue, [s * 0.1, s * 0.12, s * 0.09, s * 0.075, s * 0.06, s * 0.025], Color(0.55, 0.05, 0.12), 7, 13)
+
+
+# The bag a part goes into (the plant's own when it isn't built in parts), set to sway and glow as the plant is now.
+static func _part(b: Flora.Bag, parts: Dictionary, nm: String) -> Flora.Bag:
+	var p: Flora.Bag = parts.get(nm, b)
+	p.sway = b.sway
+	p.glow = b.glow
+	return p
 
 
 # Brimstone toadstools: caps the colour of a scab, their spots lit from under, gills, some like small skulls.
@@ -676,18 +692,62 @@ static func _pot_watchers(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 		b.leaf(Vector3(cos(a), 0, sin(a)) * 0.05 + Vector3(0, 0.29, 0), Vector3(cos(a), 0.9, sin(a)).normalized(), Vector3.UP, 0.17, 0.06, 10, SICK, Color(0.2, 0.06, 0.06), 3, 0.9, 0.3)
 
 
-static func _pot_gnasher(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+# The potted gnasher (Sara, Dec 8: "make scary noises and open and snap closed its mouth"). As a prop it is built
+# in parts (`_gnasher_parts`) so prop_animator.gd's "gnash" can move them: Plant (pot, soil, leaves), Stem (turns
+# about its foot in the soil), Head (the knob the jaws hinge on), JawUpper / JawLower (each turns about the hinge,
+# GNASH_TOP along GNASH_FACE.cross(UP)), Tongue (shrinks back into the head from its root). Every part's mesh is
+# in the plant's own space and sits at no offset, so at rest it draws (and sways) exactly as the one mesh did.
+const GNASH_TOP := Vector3(0.03, 0.74, 0.02)
+const GNASH_FOOT := Vector3(0, 0.3, 0)
+const GNASH_S := 0.11
+const GNASH_GAPE := 0.6   # (each jaw stands GNASH_GAPE * 0.7 off the face line at rest)
+static var GNASH_FACE := Vector3(0.2, 0.25, 1.0).normalized()
+static var _gnash_meshes := {}
+
+
+static func _pot_gnasher(b: Flora.Bag, rng: RandomNumberGenerator, parts := {}) -> void:
 	_pot(b, 0.23, 0.32)
 	b.glow = 0.0
 	b.sway = 0.3
-	var top := Vector3(0.03, 0.74, 0.02)
-	b.tube([Vector3(0, 0.3, 0), Vector3(-0.04, 0.48, 0.0), Vector3(0.05, 0.62, 0.02), top], [0.024, 0.019, 0.017, 0.02], Color(0.2, 0.22, 0.1), 8, 13, Color(0.34, 0.12, 0.1))
-	_jaws(b, rng, top, Vector3(0.2, 0.25, 1.0).normalized(), 0.11, 0.6)
+	var top := GNASH_TOP
+	var st: Flora.Bag = parts.get("Stem", b)
+	st.glow = b.glow
+	st.sway = b.sway
+	st.tube([GNASH_FOOT, Vector3(-0.04, 0.48, 0.0), Vector3(0.05, 0.62, 0.02), top], [0.024, 0.019, 0.017, 0.02], Color(0.2, 0.22, 0.1), 8, 13, Color(0.34, 0.12, 0.1))
+	_jaws(b, rng, top, GNASH_FACE, GNASH_S, GNASH_GAPE, false, parts)
 	for i in 8:
 		var a := i * 2.4
 		b.glow = 0.6
 		b.sway = 0.35
 		b.leaf(Vector3(cos(a), 0, sin(a)) * 0.05 + Vector3(0, 0.3, 0), Vector3(cos(a), 0.6, sin(a)).normalized(), Vector3.UP, rng.randf_range(0.16, 0.22), 0.075, 10, SICK, Color(0.24, 0.08, 0.06), 3, 0.9, 0.35)
+
+
+# The potted gnasher as its moving parts (same seed, same draws, so the same plant as the one mesh).
+static func _gnasher_parts(root: Node3D) -> void:
+	if _gnash_meshes.is_empty():
+		var parts := {}
+		for nm in ["Stem", "Head", "JawUpper", "JawLower", "Tongue"]:
+			parts[nm] = Flora.Bag.new()
+		var plant := Flora.Bag.new()
+		_pot_gnasher(plant, _rng("evil_pot_gnasher"), parts)
+		_gnash_meshes["Plant"] = plant.mesh()
+		for nm in parts:
+			_gnash_meshes[nm] = (parts[nm] as Flora.Bag).mesh()
+	var side := GNASH_FACE.cross(Vector3.UP).normalized()
+	for nm in ["Plant", "Stem", "Head", "JawUpper", "JawLower", "Tongue"]:
+		var mi := MeshInstance3D.new()
+		mi.name = nm
+		mi.mesh = _gnash_meshes[nm]
+		mi.material_override = material(0)
+		root.add_child(mi)
+		# (what prop_animator.gd's "gnash" turns each part about)
+		match nm:
+			"Stem": mi.set_meta("pivot", GNASH_FOOT)
+			"Head", "JawUpper", "JawLower": mi.set_meta("pivot", GNASH_TOP)
+			"Tongue": mi.set_meta("pivot", GNASH_TOP + GNASH_FACE * GNASH_S * 0.15)
+		mi.set_meta("axis", side)
+		mi.set_meta("face", GNASH_FACE)
+		mi.set_meta("rest", GNASH_GAPE * 0.7)
 
 
 # ---------------------------------------------------------------- bushes

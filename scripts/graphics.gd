@@ -318,6 +318,7 @@ func _apply_look(t: Dictionary) -> void:
 	env.tonemap_exposure = t["exposure"] * w.get("exposure", 1.0)   # (snow was washed out: Nov 21)
 	Lamp.darkness = t["stars"]   # (lamps with a daylight sensor come on from dusk)
 	Decor.set_night(t["stars"])   # (window pictures light up at night)
+	Models.TownFronts.TownWindows.set_night(t["stars"])   # (town buildings' lit windows come on after dark)
 
 
 func _make_fall(kind: String) -> void:

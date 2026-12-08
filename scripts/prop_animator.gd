@@ -90,6 +90,7 @@ func press(n: int) -> void:
 		"poke": _poke()
 		"slide": _slide()
 		"roll": _roll()
+		"gnash": _gnash(n)
 
 
 func _process(delta: float) -> void:
@@ -144,6 +145,7 @@ func _build() -> void:
 		"bite": _build_bite(isl)
 		"mixer", "grate", "frost": _build_bakery()
 		"royal", "storm", "roar", "poke": _build_keepsake()
+		"gnash": _build_gnash()
 		"slide":
 			var loaves := []
 			for c in holder.find_children("Bread*", "Node3D", true, false):
@@ -327,7 +329,7 @@ func _hand_built() -> Array:
 			return []   # (the rebuilt kitchen and dungeon sets are cut into islands like the KayKit ones)
 		return [id]   # (rebuilt in code: its flames are marked, refined_models.gd)
 	return ["stand_mixer", "cheese_grater", "bakery_baguette", "bakery_rolling_pin", "cakie", "honey_pot", "server_rack", "pteranodon_jessique", "pteranodon_father_sky", "pokey_cactus", "medieval/target", "lamp", "pickle", "rocking_chair", "tnt_crate", "dynamite_bundle", "powder_keg",
-			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy"]
+			"jack_o_lantern_grin", "jack_o_lantern_scary", "jack_o_lantern_goofy", "evil_pot_gnasher"]
 
 
 func _height(isl: Array) -> float:
@@ -2031,3 +2033,137 @@ func _poke_pose(f: float) -> void:
 			nd.visible = true   # (a new spine grows on the tip)
 			var g2 := smoothstep(0.8, 1.0, f)
 			nd.transform = Transform3D(Basis.from_scale(Vector3(1.0, maxf(g2, 0.01), 1.0)), rest.origin)
+
+
+# ---------- the potted gnasher (evil_flora.gd, Sara, Dec 8: "make scary noises and open and snap closed its mouth") ----------
+# It rears back with a wet hiss, its jaws gape wide and tremble, then it lunges and SNAPS shut (a woody crunch of teeth,
+# the head and pot shuddering), opens a little and snaps again, and settles. Two snaps, three every third press: all of
+# it from the press count and the time since the press, so every screen plays the same thing. The parts are
+# evil_flora.gd's named meshes (Plant, Stem, Head, JawUpper, JawLower, Tongue), each turned about its "pivot" meta.
+const GNASH_SHUT := 0.035   # rad each jaw stands off the face line when shut (their teeth cross, their lips just apart)
+const GNASH_WIDE := 1.06
+
+
+func _build_gnash() -> void:
+	var parts := {}
+	for nm in ["Plant", "Stem", "Head", "JawUpper", "JawLower", "Tongue"]:
+		var nd := holder.find_child(nm, true, false) as Node3D
+		if nd != null and not is_ancestor_of(nd) and nd.has_meta("axis"):
+			parts[nm] = [nd, nd.transform]
+	_p["gn_parts"] = parts
+
+
+func _gnash(n: int) -> void:
+	var parts: Dictionary = _p.get("gn_parts", {})
+	if not parts.has("JawUpper"):
+		return
+	var rest: float = (parts["JawUpper"][0] as Node3D).get_meta("rest")
+	var snaps := 3 if n % 3 == 0 else 2
+	# keys: [time, rear (stem leans back), pitch (head tips up), jaw (each jaw off the face line), how it eases in]
+	var keys := [[0.0, 0.0, 0.0, rest, "io"], [0.38, 0.2, 0.18, GNASH_WIDE - 0.04, "out"], [0.56, 0.22, 0.2, GNASH_WIDE, "io"]]
+	var t := 0.56
+	var snap_at := []
+	var growl_at := []
+	for i in snaps:
+		if i > 0:
+			growl_at.append(t)
+			t += 0.17
+			keys.append([t, 0.07, 0.09, 0.78, "out"])   # (open again, not so wide)
+		t += 0.07 if i == 0 else 0.06
+		keys.append([t, -0.1, -0.12, GNASH_SHUT, "in"])   # SNAP: a lunge, the jaws shut hard
+		snap_at.append(t)
+		t += 0.17
+		keys.append([t, -0.06, -0.06, GNASH_SHUT + 0.015, "io"])
+	t += 0.12
+	keys.append([t, -0.05, -0.05, GNASH_SHUT + 0.015, "io"])
+	t += 0.5
+	keys.append([t, 0.0, 0.0, rest, "io"])
+	_p["gn_keys"] = keys
+	_p["gn_snaps"] = snap_at
+	_p["gn_growls"] = growl_at
+	_p["gn_from"] = _p.get("gn_now", [0.0, 0.0, rest])   # (pressed again mid-snap: eases over from where it is)
+	_p["gn_last"] = -1.0
+	_sound("gnash_hiss", -9.0, Vector3(0.03, 0.74, 0.1))
+	var tw := _tween("gnash")
+	tw.tween_method(_gnash_pose, 0.0, t, t)
+
+
+func _gnash_ease(x: float, how: String) -> float:
+	match how:
+		"out": return 1.0 - (1.0 - x) * (1.0 - x)
+		"in": return x * x * x
+	return x * x * (3.0 - 2.0 * x)
+
+
+# [rear, pitch, jaw] at time t, and how hard the snaps are still shaking it.
+func _gnash_curve(t: float) -> Array:
+	var keys: Array = _p["gn_keys"]
+	var out: Array = [keys[-1][1], keys[-1][2], keys[-1][3]]
+	for i in range(1, keys.size()):
+		var a: Array = keys[i - 1]
+		var b: Array = keys[i]
+		if t <= b[0]:
+			var w := _gnash_ease(clampf((t - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0), b[4])
+			out = [lerpf(a[1], b[1], w), lerpf(a[2], b[2], w), lerpf(a[3], b[3], w)]
+			break
+	var shake := 0.0
+	for ts: float in _p["gn_snaps"]:
+		if t >= ts:
+			shake += exp(-(t - ts) * 12.0) * sin((t - ts) * 80.0)
+	if t > 0.36 and t < 0.6:   # (trembling, wide open)
+		out[2] += 0.025 * sin(t * 47.0) * smoothstep(0.36, 0.42, t) * (1.0 - smoothstep(0.54, 0.6, t))
+	out.append(shake)
+	return out
+
+
+func _gnash_pose(t: float) -> void:
+	var parts: Dictionary = _p.get("gn_parts", {})
+	if not parts.has("JawUpper"):
+		return
+	var c := _gnash_curve(t)
+	var from: Array = _p["gn_from"]
+	var bw := smoothstep(0.0, 0.12, t)
+	var rear := lerpf(from[0], c[0], bw)
+	var pitch := lerpf(from[1], c[1], bw)
+	var jaw := lerpf(from[2], c[2], bw)
+	var sh: float = c[3]
+	_p["gn_now"] = [rear, pitch, jaw]
+	var last: float = _p["gn_last"]
+	_p["gn_last"] = t
+	for ts: float in _p["gn_snaps"]:
+		if last < ts and t >= ts:
+			_sound("gnash_snap", -6.0, Vector3(0.03, 0.74, 0.12))
+	for tg: float in _p["gn_growls"]:
+		if last < tg and t >= tg:
+			_sound("gnash_growl", -10.0, Vector3(0.03, 0.74, 0.1))
+	var jw: Node3D = parts["JawUpper"][0]
+	var axis: Vector3 = jw.get_meta("axis")
+	var face: Vector3 = jw.get_meta("face")
+	var rest: float = jw.get_meta("rest")
+	# the pot shudders on its foot, the stem leans from the soil, the head tips and shakes on top of it
+	var pot := Transform3D(Basis(Vector3.BACK, 0.03 * sh) * Basis(Vector3.RIGHT, 0.012 * sh), Vector3.ZERO)
+	var about := func(nm: String, b: Basis) -> Transform3D:
+		var p: Vector3 = (parts[nm][0] as Node3D).get_meta("pivot")
+		return Transform3D(b, p) * Transform3D(Basis(), -p)
+	var stem: Transform3D = pot * about.call("Stem", Basis(axis, rear))
+	var head: Transform3D = stem * about.call("Head", Basis(Vector3.UP, 0.09 * sh) * Basis(axis, pitch))
+	# the tongue goes back into the head as the jaws shut on it, and lolls out a little when they gape
+	var sc := 1.0
+	var thin := 1.0
+	var droop := 0.0
+	if jaw <= rest:
+		var k := smoothstep(GNASH_SHUT, rest, jaw)
+		sc = lerpf(0.45, 1.0, k)
+		thin = lerpf(0.8, 1.0, k)
+	else:
+		var w := clampf((jaw - rest) / (GNASH_WIDE - rest), 0.0, 1.0)
+		sc = 1.0 + 0.1 * w
+		droop = (-0.7 + 0.1 * sin(t * 23.0)) * w   # (down along the lower jaw, wagging)
+	var d := sc - thin   # (stretched along the face line only: thin * I + (sc - thin) * face face)
+	var tb := Basis(Vector3(thin, 0, 0) + face * face.x * d, Vector3(0, thin, 0) + face * face.y * d, Vector3(0, 0, thin) + face * face.z * d)
+	var xf := {"Plant": pot, "Stem": stem, "Head": head,
+			"JawUpper": head * about.call("JawUpper", Basis(axis, jaw - rest)),
+			"JawLower": head * about.call("JawLower", Basis(axis, rest - jaw)),
+			"Tongue": head * about.call("Tongue", Basis(axis, droop) * tb)}
+	for nm in parts:
+		(parts[nm][0] as Node3D).transform = (xf[nm] as Transform3D) * (parts[nm][1] as Transform3D)

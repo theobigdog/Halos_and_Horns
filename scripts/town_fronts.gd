@@ -13,8 +13,14 @@
 extends RefCounted
 
 const SHOPS := ["A", "E", "G"]
-const HOUSE_STYLES := ["Panelled door", "Half-glazed door", "Glass shop door", "Boarded door"]
-const SHOP_STYLES := ["Glass shop door", "Half-glazed door", "Panelled door", "Boarded door"]
+# (Sara, Dec 8: "boarded up doors as one of the door options". The old "Boarded door" was a ledged plank door: it's
+# "Plank door" now, at the same number, so older maps keep theirs. "Boarded-up door" is the derelict one.)
+const HOUSE_STYLES := ["Panelled door", "Half-glazed door", "Glass shop door", "Plank door", "Boarded-up door"]
+const SHOP_STYLES := ["Glass shop door", "Half-glazed door", "Panelled door", "Plank door", "Boarded-up door"]
+# How wide the doorways are cut, metres at the model's own size (Sara, Dec 8: "the front doors of each of the Town
+# buildings remains a bit narrow"; the model's houses had 0.74 m doors, its shops 0.92 m).
+const HOUSE_DOOR := 0.96
+const SHOP_DOOR := 1.04
 # Each building's own door paint (shops: the frame), so the row of them isn't all one orange.
 const PAINT := {"A": Color(0.55, 0.24, 0.12), "B": Color(0.42, 0.09, 0.1), "C": Color(0.11, 0.27, 0.18),
 		"D": Color(0.1, 0.17, 0.3), "E": Color(0.3, 0.33, 0.36), "F": Color(0.72, 0.33, 0.16),
@@ -55,8 +61,16 @@ const POSTERS := {
 		[-0.791, 0.378, 0.5426, 0.084, 0.184, 0.0, Color(0.2, 0.45, 0.72), Color(0.98, 0.97, 0.92), [["STORY", 0.09, 0.6], ["TIME", 0.09, 0.6], ["Saturdays", 0.05, 0.2], ["10 am", 0.06, 0.4]]],
 		[-0.7, 0.3, 0.5432, 0.062, 0.068, -6.0, Color(0.97, 0.96, 0.9), Color(0.72, 0.1, 0.08), [["BOOK", 0.24, 0.6], ["SALE", 0.24, 0.6], ["half price", 0.13, 0.2]]]]}
 
-# Set by Models.set_style before a map piece is built (and {} after): its "style", "hours", "sign", "letters".
-static var piece := {}
+# Set by Models.set_style before a map piece is built (and {} after): its "style", "hours", "sign", "letters",
+# "broken", "lit", "pos". Setting it starts the count of copies again (a repeated row's buildings each get their own
+# windows: town_windows.gd).
+static var piece := {}:
+	set(v):
+		piece = v
+		_copy = 0
+static var _copy := 0
+
+const TownWindows = preload("res://scripts/town_windows.gd")
 
 
 static func letter(id: String) -> String:
@@ -207,7 +221,25 @@ static func cut(arrays: Array, metres: float, found: Array) -> void:
 		# How much of the door's width the casing covers on each side: the front faces standing out past the door's
 		# plane across its edges. Handles and stiles keep clear of that (Ted, Dec 6: every handle but the boarded
 		# door's sat behind the casing).
+		# (Sara, Dec 8: the doors were "a bit narrow") the opening is cut wider: every point of the door's surround (its
+		# casing, the reveals, the head over it and the step under it) moves out sideways, so the wall round it closes up
+		# after it with no gap and nothing overlaps (the bricks are drawn from where a face is, so none stretch).
+		var grow := widen_by(box.size.x, metres)
+		if grow > 0.0:
+			var cx := box.get_center().x
+			var reach := box.size.x * 0.5 + 0.05   # (the surround stands 0.045 past the door; the next window 0.19)
+			for i in verts.size():
+				var p := verts[i]
+				var dx := p.x - cx
+				if absf(dx) < 0.001 or absf(dx) > reach or p.y < box.position.y - 0.04 or p.y > box.end.y + 0.045 \
+						or p.z < plane - 0.1 or p.z > plane + 0.11:
+					continue
+				verts[i] = Vector3(p.x + signf(dx) * grow, p.y, p.z)
+			arrays[Mesh.ARRAY_VERTEX] = verts
+			box.position.x -= grow
+			box.size.x += grow * 2.0
 		var inset := Vector2.ZERO
+		var proud := 0.0   # (how far the casing's face stands out in front of the door's)
 		for t in index.size() / 3:
 			var a := verts[index[t * 3]]
 			var b := verts[index[t * 3 + 1]]
@@ -222,11 +254,12 @@ static func cut(arrays: Array, metres: float, found: Array) -> void:
 				continue
 			if bb.position.x < box.position.x + 0.001 and bb.end.x > box.position.x and bb.end.x < box.get_center().x:
 				inset.x = maxf(inset.x, bb.end.x - box.position.x)
+				proud = maxf(proud, bb.end.z - plane)
 			if bb.end.x > box.end.x - 0.001 and bb.position.x < box.end.x and bb.position.x > box.get_center().x:
 				inset.y = maxf(inset.y, box.end.x - bb.position.x)
 		box.position.z = plane
 		box.size.z = 0.0
-		var d := {"knob": knob, "door": box, "inset": inset}
+		var d := {"knob": knob, "door": box, "inset": inset, "proud": proud}
 		found.append(d)
 		doors.append(box)
 	# Blank coloured cards stuck in the shop windows (E's and G's): folded away; dress() puts up real ones.
@@ -238,6 +271,16 @@ static func cut(arrays: Array, metres: float, found: Array) -> void:
 	if not found.is_empty():
 		found[0]["posters"] = posters.size()
 	arrays[Mesh.ARRAY_INDEX] = index
+	# the windows, for broken glass and lit rooms (town_windows.gd)
+	if not found.is_empty():
+		found[0]["windows"] = TownWindows.find(arrays)
+
+
+# How far to move each side of a doorway `width` (mesh units) out, to make it HOUSE_DOOR or SHOP_DOOR wide.
+static func widen_by(width: float, metres: float) -> float:
+	var now := width * metres
+	var want := HOUSE_DOOR if now < 0.85 else SHOP_DOOR
+	return maxf(0.0, (want - now) * 0.5 / maxf(metres, 0.001))
 
 
 # Welded islands of a triangle list: root -> [triangle numbers].
@@ -386,8 +429,14 @@ static func dress(id: String, found: Dictionary, per: Vector3) -> Node3D:
 	holder.scale = Vector3(1.0 / per.x, 1.0 / per.y, 1.0 / per.z)
 	root.add_child(holder)
 	var cover: Vector2 = found.get("inset", Vector2.ZERO) * per.x   # (how far the casing covers the leaf, metres)
-	for part in _door(kind, w, h, PAINT.get(l, PAINT["F"]), hours if kind == "Glass shop door" else 0, maxf(cover.x, cover.y)):
+	var proud := float(found.get("proud", 0.0)) * per.z   # (the casing's face, in front of the door's: boards are nailed to it)
+	for part in _door(kind, w, h, PAINT.get(l, PAINT["F"]), hours if kind == "Glass shop door" else 0, maxf(cover.x, cover.y), proud):
 		holder.add_child(part)
+	# (Sara, Dec 8) some broken windows, lights on at night: the map piece's "broken" and "lit"
+	var wn := TownWindows.dress(found.get("windows", []), per, piece, _copy)
+	_copy += 1
+	if wn != null:
+		root.add_child(wn)
 	if int(found.get("posters", 0)) > 0 and POSTERS.has(l):
 		var pm := _posters(l, per)
 		if pm != null:
@@ -443,6 +492,11 @@ static func _mat(kind: String) -> Material:
 			m.roughness = 0.24
 		"letters":
 			m.roughness = 0.5
+		"board":
+			m.roughness = 0.92
+		"hole":
+			m.roughness = 1.0
+			m.metallic_specular = 0.0
 	_mats[kind] = m
 	return m
 
@@ -454,12 +508,12 @@ static var _doors := {}
 
 # A door `w` x `h` (metres), standing on y = 0, its face in z = 0 (the old door's face; the leaf goes 3 cm back
 # into the wall and its mouldings 1.6 cm forward), hinged on -x, the handle on +x. One MeshInstance3D per surface.
-static func _door(kind: String, w: float, h: float, paint: Color, hours: int, inset := 0.0) -> Array:
-	var key := "%s|%.3f|%.3f|%s|%d|%.3f" % [kind, w, h, paint.to_html(), hours, inset]
+static func _door(kind: String, w: float, h: float, paint: Color, hours: int, inset := 0.0, proud := 0.1) -> Array:
+	var key := "%s|%.3f|%.3f|%s|%d|%.3f|%.3f" % [kind, w, h, paint.to_html(), hours, inset, proud]
 	if not _doors.has(key):
 		var KP = load("res://scripts/kitchen_parts.gd")
 		var b := {}
-		for k in ["paint", "brass", "iron", "glass", "card", "wood"]:
+		for k in ["paint", "brass", "iron", "glass", "card", "wood", "board", "hole"]:
 			b[k] = KP.begin()
 		match kind:
 			"Panelled door":
@@ -468,8 +522,10 @@ static func _door(kind: String, w: float, h: float, paint: Color, hours: int, in
 				_panelled(b, w, h, paint, true, inset)
 			"Glass shop door":
 				_shop(b, w, h, paint, hours, inset)
+			"Boarded-up door":
+				_boarded_up(b, w, h, paint, inset, proud)
 			_:
-				_boarded(b, w, h, paint, inset)
+				_planks(b, w, h, paint, inset)
 		var CP = load("res://scripts/classic_props.gd")
 		var meshes := []
 		for k in b:
@@ -485,7 +541,7 @@ static func _door(kind: String, w: float, h: float, paint: Color, hours: int, in
 		mi.mesh = km[1]
 		mi.material_override = _mat(km[0])
 		mi.set_meta("no_collide", true)
-		mi.set_meta("no_grime", km[0] in ["glass", "brass", "card"])
+		mi.set_meta("no_grime", km[0] in ["glass", "brass", "card", "hole"])
 		out.append(mi)
 	return out
 
@@ -650,8 +706,8 @@ static func _shop(b: Dictionary, w: float, h: float, paint: Color, hours: int, i
 		_card(b, Vector3(-0.02, 1.47, -0.002), hours)   # (on the glass, so it shows)
 
 
-# Ledged boards with black strap hinges, a ring pull and a thumb latch.
-static func _boarded(b: Dictionary, w: float, h: float, paint: Color, inset := 0.0) -> void:
+# Ledged boards with black strap hinges, a ring pull and a thumb latch ("Plank door").
+static func _planks(b: Dictionary, w: float, h: float, paint: Color, inset := 0.0) -> void:
 	var KP = load("res://scripts/kitchen_parts.gd")
 	var st: SurfaceTool = b["wood"]
 	var n := maxi(5, int(round(w / 0.13)))
@@ -686,6 +742,217 @@ static func _boarded(b: Dictionary, w: float, h: float, paint: Color, inset := 0
 	KP.tube(iron, ring, 0.008, black, 10)
 	_box(iron, rx - 0.012, 1.13, rx + 0.012, 1.26, 0.015, 0.022, black)
 	KP.blob(iron, Vector3(rx, 1.13, 0.03), Vector3(0.02, 0.012, 0.016), black)
+
+
+# A derelict house's door (Sara, Dec 8: "boarded up doors... somewhat like the boarded up and broken doors on demon
+# school"): the old door, its paint faded and peeling, a panel kicked in, behind rough grey planks nailed across the
+# doorway at angles onto the casing (`proud`: how far the casing's face stands in front of the door's). One plank has
+# snapped and hangs off its last nail; one has gone, its bent nails left sticking out; rust runs from a few nails.
+static func _boarded_up(b: Dictionary, w: float, h: float, paint: Color, inset := 0.0, proud := 0.1) -> void:
+	var KP = load("res://scripts/kitchen_parts.gd")
+	var CP = load("res://scripts/classic_props.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = roundi(w * 1000.0) * 31 + paint.r8 * 7919 + paint.g8 * 104729 + paint.b8 * 15485863
+	var x0 := -w * 0.5
+	var x1 := w * 0.5
+	# ---- the old door: four panels, the paint faded nearly to grey and flaking off the stiles
+	var old := paint.lerp(Color(0.2, 0.19, 0.18), 0.45).darkened(0.1)
+	var st: SurfaceTool = b["paint"]
+	_box(st, x0, 0.0, x1, h, -0.03, 0.0, old.darkened(0.1))
+	var stile := clampf((w - inset * 2.0) * 0.16, 0.09, 0.14) + inset
+	var top := 0.12
+	var bottom := 0.21
+	var lock_y := h * 0.45
+	var lock := 0.17
+	var mun := 0.09
+	for xs in [[x0, x0 + stile], [x1 - stile, x1]]:
+		_box(st, xs[0], 0.0, xs[1], h, -0.001, 0.016, old)
+	_box(st, x0 + stile, h - top, x1 - stile, h, -0.001, 0.016, old)
+	_box(st, x0 + stile, 0.0, x1 - stile, bottom, -0.001, 0.016, old)
+	_box(st, x0 + stile, lock_y - lock * 0.5, x1 - stile, lock_y + lock * 0.5, -0.001, 0.016, old)
+	_box(st, -mun * 0.5, bottom, mun * 0.5, h - top, -0.001, 0.016, old)
+	var ix0 := x0 + stile
+	var ix1 := x1 - stile
+	_field(st, ix0, bottom, -mun * 0.5, lock_y - lock * 0.5, old)
+	_field(st, ix0, lock_y + lock * 0.5, -mun * 0.5, h - top, old)
+	_field(st, mun * 0.5, lock_y + lock * 0.5, ix1, h - top, old)
+	# the lower right panel kicked in: a ragged hole through it, split further along the grain (up and down), the raw
+	# wood showing round its edge, the room dark behind
+	var hx0 := mun * 0.5
+	var hx1 := ix1
+	var hy0 := bottom
+	var hy1 := lock_y - lock * 0.5
+	_field(st, hx0, hy0, hx1, hy1, old)
+	var hc := Vector2((hx0 + hx1) * 0.5 + rng.randf_range(-0.02, 0.02), hy0 + (hy1 - hy0) * rng.randf_range(0.4, 0.55))
+	var rx := (hx1 - hx0) * 0.5 - 0.03
+	var ry := (hy1 - hy0) * 0.5 - 0.05
+	var rim := PackedVector2Array()
+	var n := 15
+	for k in n:
+		var ang := TAU * k / n + rng.randf_range(-0.12, 0.12)
+		var reach := rng.randf_range(0.7, 1.0)
+		if absf(sin(ang)) > 0.85 and rng.randf() < 0.6:
+			reach = rng.randf_range(1.05, 1.25)   # (a split running on along the grain)
+		rim.append(hc + Vector2(cos(ang) * rx * (0.45 if reach > 1.0 else reach), sin(ang) * ry * reach))
+	var idx := Geometry2D.triangulate_polygon(rim)
+	for q in range(0, idx.size(), 3):
+		var p0 := rim[idx[q]]
+		var p1 := rim[idx[q + 1]]
+		var p2 := rim[idx[q + 2]]
+		CP._tri(b["hole"], Vector3(p0.x, p0.y, 0.0098), Vector3(p1.x, p1.y, 0.0098), Vector3(p2.x, p2.y, 0.0098), Color(0.02, 0.018, 0.016), Vector3.BACK)
+	var raw := Color(0.42, 0.3, 0.17)   # (the wood inside the paint, where it's broken)
+	var wood: SurfaceTool = b["wood"]
+	for k in rim.size():
+		var a := rim[k]
+		var c := rim[(k + 1) % rim.size()]
+		var out := (a + c) * 0.5 - hc
+		out = Vector2(out.x / maxf(rx, 0.01), out.y / maxf(ry, 0.01)).normalized() * rng.randf_range(0.006, 0.014)
+		CP._tri(wood, Vector3(a.x, a.y, 0.0102), Vector3(c.x, c.y, 0.0102), Vector3(c.x + out.x, c.y + out.y, 0.0102), raw.darkened(rng.randf_range(0.0, 0.3)), Vector3.BACK)
+		CP._tri(wood, Vector3(a.x, a.y, 0.0102), Vector3(c.x + out.x, c.y + out.y, 0.0102), Vector3(a.x + out.x, a.y + out.y, 0.0102), raw.darkened(rng.randf_range(0.0, 0.3)), Vector3.BACK)
+	# a splinter of the panel still hanging into the hole, bent inwards
+	var top_pt := rim[int(n * 0.25)]
+	CP._tri(wood, Vector3(top_pt.x - 0.025, top_pt.y, 0.0104), Vector3(top_pt.x + 0.02, top_pt.y, 0.0104),
+			Vector3(top_pt.x + 0.008, top_pt.y - ry * 0.6, 0.002), old.darkened(0.15), Vector3(0, -0.3, 1).normalized())
+	# flaking paint: bare grey wood showing in patches on the stiles and rails
+	var bare := Color(0.22, 0.2, 0.18)
+	for k in 16:
+		var on_stile := k < 10
+		var px: float = (rng.randf_range(x0 + inset + 0.01, x0 + stile - 0.04) if k % 2 == 0 else rng.randf_range(x1 - stile + 0.01, x1 - inset - 0.04)) if on_stile \
+				else rng.randf_range(ix0, ix1 - 0.06)
+		var py: float = rng.randf_range(0.05, h - 0.1) if on_stile else ([0.05, h - top + 0.02, lock_y - lock * 0.4][k % 3] + rng.randf_range(0.0, 0.06))
+		var pw := rng.randf_range(0.015, 0.045)
+		var ph := rng.randf_range(0.02, 0.09)
+		var poly := []
+		for j in 6:
+			var ang := TAU * j / 6.0 + rng.randf_range(-0.3, 0.3)
+			poly.append(Vector3(px + pw * 0.5 + cos(ang) * pw * 0.5 * rng.randf_range(0.6, 1.0), py + ph * 0.5 + sin(ang) * ph * 0.5 * rng.randf_range(0.6, 1.0), 0.0166))
+		for j in range(1, 5):
+			CP._tri(st, poly[0], poly[j], poly[j + 1], bare.darkened(rng.randf_range(0.0, 0.12)), Vector3.BACK)
+	# what's left of the handle: a dull knob and its rose
+	var kx := x1 - inset - (stile - inset) * 0.5
+	KP.into(b["iron"], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(kx, 0.98, 0.016)), func(t: SurfaceTool):
+		KP.lathe(t, [[0.0, 0.0, Color(0.36, 0.3, 0.2)], [0.028, 0.0], [0.028, 0.006], [0.01, 0.012], [0.01, 0.03], [0.026, 0.042], [0.026, 0.06], [0.0, 0.064]], Vector3.ZERO, 18))
+	_keyhole(b["iron"], Vector3(kx, 0.86, 0.016))
+	# ---- the planks, nailed to the casing over the doorway
+	var boards: SurfaceTool = b["board"]
+	var iron: SurfaceTool = b["iron"]
+	var z1 := proud + 0.001          # (on the casing)
+	var z2 := proud + 0.025          # (over the first boards)
+	var grey := Color(0.24, 0.225, 0.2)
+	var rows := [0.3, 0.74, 1.18, 1.58, minf(1.96, h - 0.17)]
+	var gone := 2                    # (this one's been pulled off: its bent nails are still there)
+	for k in rows.size():
+		var y: float = rows[k] + rng.randf_range(-0.04, 0.04)
+		var tilt := rng.randf_range(0.05, 0.13) * (1.0 if k % 2 == 0 else -1.0)
+		var ext := rng.randf_range(0.065, 0.1)
+		var len := (w + ext * 2.0) / cos(tilt)
+		var tall := rng.randf_range(0.13, 0.19)
+		var cx := rng.randf_range(-0.02, 0.02)
+		if k == gone:
+			for dy in [-0.04, 0.04]:   # (its left end is the piece still hanging there: below)
+				var nail := Vector3(cx + w * 0.5 + ext - 0.04, y + dy, z1)
+				KP.tube(iron, [nail, nail + Vector3(0.008, -0.012, 0.03), nail + Vector3(0.02, -0.03, 0.036)], 0.0028, Color(0.22, 0.17, 0.13), 6)
+			continue
+		var col := grey * rng.randf_range(0.8, 1.06)
+		col.a = 1.0
+		if k == 3:
+			col = Color(0.36, 0.27, 0.17)   # (a newer board, not yet gone grey)
+		_board(boards, iron, Vector3(cx, y, z1), len, tall, tilt, col, rng, 0)
+	# one long board corner to corner in front of the rest
+	var d0 := Vector2(x0 - 0.07, 0.42)
+	var d1 := Vector2(x1 + 0.07, minf(1.72, h - 0.35))
+	var dc := (d0 + d1) * 0.5
+	_board(boards, iron, Vector3(dc.x, dc.y, z2), (d1 - d0).length(), 0.17, (d1 - d0).angle(), grey * 0.86, rng, 0)
+	# and one snapped across the middle, hanging off its last nail
+	var pivot := Vector3(x0 - 0.03, rows[gone] + 0.02, z1)
+	var droop := -0.42
+	var piece_len := w * rng.randf_range(0.5, 0.62)
+	var mid := pivot + Vector3(cos(droop), sin(droop), 0.0) * (piece_len * 0.5 - 0.045)
+	_board(boards, iron, Vector3(mid.x, mid.y, z1), piece_len, 0.15, droop, grey * 0.94, rng, 1)
+
+
+# A rough board on the doorway, its back in the plane at.z: `len` long, `tall` high, its middle at (at.x, at.y), turned
+# `tilt` (radians) round the doorway's normal, two nails in each end (rust running from some). `snapped` 1: the right
+# end is broken off jagged and the board hangs by one nail at the left.
+static func _board(st: SurfaceTool, iron: SurfaceTool, at: Vector3, len: float, tall: float, tilt: float, col: Color, rng: RandomNumberGenerator, snapped := 0) -> void:
+	var CP = load("res://scripts/classic_props.gd")
+	var KP = load("res://scripts/kitchen_parts.gd")
+	var thick := 0.022
+	var hl := len * 0.5
+	var ht := tall * 0.5
+	# the outline, counter-clockwise seen from the street; the ends cut a little skew
+	var poly := PackedVector2Array()
+	var ls := rng.randf_range(-0.025, 0.025)
+	var rs := rng.randf_range(-0.025, 0.025)
+	poly.append(Vector2(-hl - ls, -ht))
+	if snapped == 1:
+		var n := rng.randi_range(5, 7)
+		poly.append(Vector2(hl - 0.06, -ht))
+		for k in range(1, n):
+			var f := float(k) / n
+			poly.append(Vector2(hl + rng.randf_range(-0.07, 0.05) * (1.0 if k % 2 == 0 else 0.4), -ht + tall * f))
+		poly.append(Vector2(hl - 0.03, ht))
+	else:
+		poly.append(Vector2(hl + rs, -ht))
+		poly.append(Vector2(hl - rs, ht))
+	poly.append(Vector2(-hl + ls, ht))
+	var xf := Transform3D(Basis(Vector3.BACK, tilt), Vector3(at.x, at.y, at.z))
+	var idx := Geometry2D.triangulate_polygon(poly)
+	for q in range(0, idx.size(), 3):
+		var p := [poly[idx[q]], poly[idx[q + 1]], poly[idx[q + 2]]]
+		CP._tri(st, xf * Vector3(p[0].x, p[0].y, thick), xf * Vector3(p[1].x, p[1].y, thick), xf * Vector3(p[2].x, p[2].y, thick), col, xf.basis * Vector3.BACK)
+		CP._tri(st, xf * Vector3(p[0].x, p[0].y, 0.0), xf * Vector3(p[1].x, p[1].y, 0.0), xf * Vector3(p[2].x, p[2].y, 0.0), col.darkened(0.3), xf.basis * Vector3.FORWARD)
+	for k in poly.size():
+		var a := poly[k]
+		var c := poly[(k + 1) % poly.size()]
+		var e := c - a
+		var out := Vector3(e.y, -e.x, 0.0).normalized()
+		var shade := col.darkened(0.12 + (0.1 if out.y < -0.5 else 0.0))
+		KP.grp(st)
+		CP._quad(st, xf * Vector3(a.x, a.y, 0.0), xf * Vector3(c.x, c.y, 0.0), xf * Vector3(c.x, c.y, thick), xf * Vector3(a.x, a.y, thick), shade, xf.basis * out)
+	KP.grp0(st)
+	# the grain: a few darker streaks along it, and a split running in from one end
+	for g in 2:   # (weathering: broad streaks a shade lighter and darker)
+		var gy := rng.randf_range(-ht * 0.6, ht * 0.6)
+		var gw := rng.randf_range(0.01, 0.025)
+		_flat(st, xf, -hl + 0.02, gy - gw, hl - 0.03, gy + gw, thick + 0.0003, col.lightened(0.08) if g == 0 else col.darkened(0.1))
+	for g in rng.randi_range(5, 8):
+		var gy := rng.randf_range(-ht * 0.85, ht * 0.85)
+		var g0 := rng.randf_range(-hl + 0.02, -hl * 0.2)
+		var g1 := rng.randf_range(hl * 0.1, hl - 0.04)
+		var gw := rng.randf_range(0.0012, 0.0035)
+		_flat(st, xf, g0, gy - gw, g1, gy + gw, thick + 0.0006, col.darkened(rng.randf_range(0.25, 0.45)))
+	# a knot, the grain swirling round it
+	var kx := rng.randf_range(-hl * 0.6, hl * 0.6)
+	var ky := rng.randf_range(-ht * 0.4, ht * 0.4)
+	var kr := rng.randf_range(0.008, 0.016)
+	var CPk = load("res://scripts/classic_props.gd")
+	for j in 8:
+		var a0 := TAU * j / 8.0
+		var a1 := TAU * (j + 1) / 8.0
+		CPk._tri(st, xf * Vector3(kx, ky, thick + 0.0009), xf * Vector3(kx + cos(a0) * kr * 1.6, ky + sin(a0) * kr, thick + 0.0009),
+				xf * Vector3(kx + cos(a1) * kr * 1.6, ky + sin(a1) * kr, thick + 0.0009), col.darkened(0.5), xf.basis * Vector3.BACK)
+	var sy := rng.randf_range(-ht * 0.4, ht * 0.4)
+	_flat(st, xf, -hl + 0.01, sy - 0.0025, -hl + rng.randf_range(0.12, 0.25), sy + 0.0015, thick + 0.0007, Color(0.12, 0.11, 0.1))
+	# the nails
+	var ends := [-1.0] if snapped == 1 else [-1.0, 1.0]
+	for sx: float in ends:
+		var ys := [0.0] if snapped == 1 else [-ht * 0.45, ht * 0.45]
+		for ny: float in ys:
+			var nx := sx * (hl - 0.045)
+			var head: Vector3 = xf * Vector3(nx, ny, thick + 0.002)
+			KP.blob(iron, head, Vector3(0.0075, 0.0075, 0.003), Color(0.12, 0.11, 0.1))
+			if rng.randf() < 0.45:
+				var run := rng.randf_range(0.03, 0.07)
+				var r0: Vector3 = xf * Vector3(nx, ny, thick + 0.0009)
+				var r1 := r0 + Vector3(0, -minf(run, ht + ny - 0.01), 0)
+				var s := Vector3(0.0035, 0, 0)
+				CP._quad(st, r0 - s, r0 + s, r1 + s * 0.4, r1 - s * 0.4, Color(0.4, 0.2, 0.09), Vector3.BACK)
+
+
+# A flat rectangle on a board's face (board space: x along, y across, z out), for grain and splits.
+static func _flat(st: SurfaceTool, xf: Transform3D, x0: float, y0: float, x1: float, y1: float, z: float, col: Color) -> void:
+	load("res://scripts/classic_props.gd")._quad(st, xf * Vector3(x0, y0, z), xf * Vector3(x1, y0, z), xf * Vector3(x1, y1, z), xf * Vector3(x0, y1, z), col, xf.basis * Vector3.BACK)
 
 
 # The heavy lever set: a 28 cm backplate with chamfered edges, a rose, a 2 cm lever 15 cm long ending in a turned

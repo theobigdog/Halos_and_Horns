@@ -500,6 +500,11 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var lt := int(_num(p.get("letters"), 0, TF.LETTERS.size() - 1, 0))
 				if lt > 0:
 					c["letters"] = lt   # how they're lettered
+			if Models.TownFronts.is_town(c["model"]):
+				if p.get("broken", false) == true:
+					c["broken"] = true   # some of its windows smashed or cracked (town_windows.gd)
+				if p.get("lit", false) == true:
+					c["lit"] = true   # lights on in some of its windows at night
 			if str(c["model"]).begins_with("city/trafficlight") and typeof(p.get("streets")) == TYPE_STRING:
 				var ss: String = Models.TownFronts.clean_streets(p["streets"])
 				if ss != "":

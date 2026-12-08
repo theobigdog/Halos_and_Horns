@@ -195,6 +195,8 @@ static func styles(id: String) -> Array:
 		return _furniture().rug_style_names()
 	if id.begins_with("city/") and has(id) and _script_for(id) == town():
 		return town().style_names(id)   # (the water tower's tanks, Dec 6)
+	if id.begins_with("halloween/post_lantern") and has(id):
+		return load("res://scripts/refined_graveyard.gd").post_style_names()   # (the post's wood or iron too: Sara, Dec 7)
 	if id in LANTERN_STYLED and has(id):
 		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
 	return []

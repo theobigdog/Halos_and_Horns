@@ -792,12 +792,34 @@ static func _plaque(root: Node3D, id: String) -> void:
 
 
 const POST_ROPE := 0.2   # (how far under the arm a post's lantern hangs: the top of its bail)
+# What a lantern post is made of (Sara, Dec 7: "style options to change not just the lantern, but the type of wood
+# (or metal) as well"): [name, colour as seen, metal]. A post's style is kind * Lanterns.count() + the lantern's
+# style, so styles 0-15 are the honey timber post every older map has.
+const POSTS := [["Honey timber", Color(0.6, 0.42, 0.22), false], ["Dark oak", Color(0.3, 0.2, 0.13), false],
+		["Grey driftwood", Color(0.56, 0.54, 0.5), false], ["Black iron", Color(0.12, 0.12, 0.13), true]]
+
+
+static func post_style_count() -> int:
+	return POSTS.size() * Lanterns.count()
+
+
+static func post_kind(style: int) -> int:
+	return clampi(style, 0, post_style_count() - 1) / Lanterns.count()
+
+
+static func post_style_names() -> Array:
+	var out := []
+	for pk: Array in POSTS:
+		for n: String in Lanterns.style_names():
+			out.append("%s post, %s" % [pk[0], n.to_lower()])
+	return out
 
 
 # A rough timber post with a bracket arm reaching out (to -z, like the KayKit one), a brace under the arm; lantern:
 # a lantern hangs from the arm; skull: a skull hangs from it on a rope.
 static func _post(root: Node3D, id: String) -> void:
-	var parts := _cached(id, func() -> Array:
+	var kind := post_kind(RM.style) if "lantern" in id else 0
+	var parts := _cached(id + ("" if kind == 0 else "_" + str(kind)), func() -> Array:
 		var st := CP._begin()
 		var iron := CP._begin()
 		var glass := CP._begin()
@@ -809,7 +831,9 @@ static func _post(root: Node3D, id: String) -> void:
 			# cross-arm let through it near the top (long on the lantern's side, a stub out the other), a brace
 			# under the arm, rope lashed round the arm where the lantern hangs from it, and a black lantern
 			# with glowing panes. "_base": the same post stood on a tapering plinth of dressed stone.
-			var wood := Color(0.6, 0.42, 0.22)
+			var wood: Color = POSTS[kind][1]
+			var metal: bool = POSTS[kind][2]
+			var post_st := iron if metal else st   # (an iron post is drawn in the iron material)
 			var based := id.ends_with("_base")
 			var foot := 0.56 if based else 0.0
 			var top := foot + 2.4
@@ -830,15 +854,23 @@ static func _post(root: Node3D, id: String) -> void:
 							x += bw
 							k += 1
 				_slab(stone, Vector3(0, foot - 0.005, 0), Vector3(0.3, 0.03, 0.3), STONE.lightened(0.06))
-			CP._box(st, Vector3(0, (foot + top) * 0.5, 0), Vector3(0.17, top - foot, 0.17), wood)
-			for k in 7:   # checks in the grain
-				CP._box(dark, Vector3(0.086, foot + 0.3 + 0.28 * k, (CP._h(k) - 0.5) * 0.1), Vector3(0.002, 0.16, 0.005), wood.darkened(0.45))
+			CP._box(post_st, Vector3(0, (foot + top) * 0.5, 0), Vector3(0.17, top - foot, 0.17), wood)
+			if metal:   # a cast collar at the foot and a ball finial on top
+				CP._box(post_st, Vector3(0, foot + 0.06, 0), Vector3(0.23, 0.12, 0.23), wood.darkened(0.15))
+				CP._box(post_st, Vector3(0, foot + 0.15, 0), Vector3(0.2, 0.05, 0.2), wood.darkened(0.1))
+				CP._lathe(post_st, [[0.0, top], [0.1, top], [0.1, top + 0.03], [0.05, top + 0.05], [0.06, top + 0.1], [0.0, top + 0.16]], 10, func(_i, _a): return wood.lightened(0.08))
+			else:
+				for k in 7:   # checks in the grain
+					CP._box(dark, Vector3(0.086, foot + 0.3 + 0.28 * k, (CP._h(k) - 0.5) * 0.1), Vector3(0.002, 0.16, 0.005), wood.darkened(0.45))
 			var arm_y := top - 0.2
-			CP._box(st, Vector3(0, arm_y, -0.3), Vector3(0.12, 0.12, 1.15), wood.lightened(0.05))
-			CP._box(st, Vector3(0, arm_y - 0.3, -0.27), Vector3(0.075, 0.075, 0.6), wood.darkened(0.1), Basis(Vector3.RIGHT, -0.82))
+			CP._box(post_st, Vector3(0, arm_y, -0.3), Vector3(0.12, 0.12, 1.15), wood.lightened(0.05))
+			CP._box(post_st, Vector3(0, arm_y - 0.3, -0.27), Vector3(0.075, 0.075, 0.6), wood.darkened(0.1), Basis(Vector3.RIGHT, 0.82))
 			var hang := Vector3(0, arm_y, -0.68)
-			for k in 3:   # the lashing
-				CP._box(st, hang + Vector3(0, 0, (k - 1) * 0.024), Vector3(0.134, 0.134, 0.02), Color(0.78, 0.66, 0.44).darkened(0.08 * k))
+			for k in 3:   # the lashing (on an iron post, a band with a lug)
+				if metal:
+					CP._box(iron, hang + Vector3(0, 0, (k - 1) * 0.024), Vector3(0.136, 0.136, 0.02), wood.lightened(0.12 - 0.04 * k))
+				else:
+					CP._box(st, hang + Vector3(0, 0, (k - 1) * 0.024), Vector3(0.134, 0.134, 0.02), Color(0.78, 0.66, 0.44).darkened(0.08 * k))
 			# a rope down from it, knotted round the lantern's bail (the lantern is Lanterns.put below: any style)
 			CP._tube(st, [hang + Vector3(0, -0.06, 0), hang + Vector3(0, -POST_ROPE + 0.012, 0)], [0.011, 0.011], Color(0.72, 0.6, 0.4), 6)
 			CP._lathe(st, [[0.0, -0.02], [0.014, -0.016], [0.017, 0.0], [0.014, 0.016], [0.0, 0.02]], 8, func(_i, _a): return Color(0.68, 0.56, 0.37), hang + Vector3(0, -POST_ROPE + 0.024, 0))
@@ -846,7 +878,7 @@ static func _post(root: Node3D, id: String) -> void:
 		var x := 0.0
 		CP._box(st, Vector3(x, 1.2, 0.0), Vector3(0.16, 2.4, 0.16), TIMBER)
 		CP._box(st, Vector3(x, 2.3, -0.45), Vector3(0.12, 0.12, 1.0), TIMBER.lightened(0.04))
-		CP._box(st, Vector3(x, 2.05, -0.2), Vector3(0.08, 0.08, 0.55), TIMBER.darkened(0.08), Basis(Vector3.RIGHT, -0.75))
+		CP._box(st, Vector3(x, 2.05, -0.2), Vector3(0.08, 0.08, 0.55), TIMBER.darkened(0.08), Basis(Vector3.RIGHT, 0.75))
 		for k in 8:   # grain splits
 			CP._box(dark, Vector3(x + 0.081, 0.3 + 0.25 * k, (CP._h(k) - 0.5) * 0.1), Vector3(0.002, 0.18, 0.006), TIMBER.darkened(0.4))
 		CP._lathe(st, [[0.0, 2.4], [0.1, 2.4], [0.0, 2.48]], 4, func(_i, _a): return TIMBER.darkened(0.1))   # a little cap
@@ -865,7 +897,7 @@ static func _post(root: Node3D, id: String) -> void:
 	if "lantern" in id:
 		var foot := 0.56 if id.ends_with("_base") else 0.0
 		var hang := Vector3(0, foot + 2.2, -0.68)
-		var spot := Lanterns.put(root, clampi(RM.style, 0, Lanterns.count() - 1), hang + Vector3(0, -POST_ROPE, 0), 0.72, 0.42, true, true)
+		var spot := Lanterns.put(root, posmod(clampi(RM.style, 0, post_style_count() - 1), Lanterns.count()), hang + Vector3(0, -POST_ROPE, 0), 0.72, 0.42, true, true)
 		_flames(root, [spot])
 
 

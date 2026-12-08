@@ -112,7 +112,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets"]
+const SHARE_KEYS := ["look", "wear", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets", "broken", "lit"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -170,6 +170,9 @@ var _style_row: HBoxContainer     # a rug's pattern or a vehicle's paint (Models
 var _style_pick: OptionButton
 var _styles_for := ""
 var _fringe_check: CheckBox
+var _windows_row: HBoxContainer   # a town building's broken windows and lights at night (TownWindows)
+var _broken_check: CheckBox
+var _lit_check: CheckBox
 var _cshop_row: HBoxContainer   # the Corner Shop's name over its windows (Ted, Dec 6)
 var _cshop_edit: LineEdit
 var _streets_row: HBoxContainer   # a traffic light's two street names (Ted, Dec 6)
@@ -4008,6 +4011,23 @@ func _build_ui() -> void:
 	_fringe_check.toggled.connect(func(on): set_value(selected, "fringe", on))
 	_style_row.add_child(_fringe_check)
 	_inspector.add_child(_style_row)
+	# A town building's windows (Sara, Dec 8): some broken, some lit at night
+	_windows_row = HBoxContainer.new()
+	_label(_windows_row, "Windows")
+	_broken_check = CheckBox.new()
+	_broken_check.text = "Some broken"
+	_broken_check.focus_mode = Control.FOCUS_NONE
+	_broken_check.tooltip_text = "A few of its windows smashed or cracked"
+	_broken_check.toggled.connect(func(on): set_value(selected, "broken", on))
+	_windows_row.add_child(_broken_check)
+	_lit_check = CheckBox.new()
+	_lit_check.text = "Lights at night"
+	_lit_check.focus_mode = Control.FOCUS_NONE
+	_lit_check.tooltip_text = "Some windows light up after dark, as if people are home"
+	_lit_check.toggled.connect(func(on): set_value(selected, "lit", on))
+	_windows_row.add_child(_lit_check)
+	_windows_row.visible = false
+	_inspector.add_child(_windows_row)
 	# Paving's Appearance (Sara, Dec 7): its row "Kind" above picks the paving, this one how it has worn
 	_wear_row = HBoxContainer.new()
 	_label(_wear_row, "Appearance")
@@ -4509,6 +4529,11 @@ func _sync_inspector() -> void:
 		_fringe_check.set_pressed_no_signal(p.get("fringe", true) != false)
 		_rows["color"].visible = p.has("color") or Models.TownFronts.is_town(p["model"])   # (styles do this job better for rugs and cars; an older map's tint can still be changed)
 	var shop: bool = t == "model" and Models.TownFronts.is_shop(p["model"])
+	var town: bool = t == "model" and Models.TownFronts.is_town(str(p.get("model", "")))
+	_windows_row.visible = town
+	if town:
+		_broken_check.set_pressed_no_signal(p.get("broken", false) == true)
+		_lit_check.set_pressed_no_signal(p.get("lit", false) == true)
 	_shop_row.visible = shop
 	if shop:
 		var TF = Models.TownFronts

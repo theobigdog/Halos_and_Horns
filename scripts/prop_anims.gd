@@ -33,7 +33,7 @@ const VERBS := {
 	"band": "play / stop (everyone will hear you!)", "arrows": "have it shot at",
 	"mixer": "switch it on / off", "grate": "grate some cheese", "frost": "frost them! (it hits YOUR screen)",
 	"royal": "the Queen's lap of honour", "storm": "PACKET STORM", "roar": "roar", "poke": "poke!", "slide": "slide the loaf out",
-	"roll": "roll out the dough",
+	"roll": "roll out the dough", "gnash": "snap its jaws",
 }
 
 # The explosives (Ted, Nov 26: "they result in the possessed demon exploding and dying as well... it could even
@@ -130,6 +130,7 @@ static func _build() -> Dictionary:
 	t["pteranodon_jessique"] = {"kind": "roar", "fierce": true}
 	t["pteranodon_father_sky"] = {"kind": "roar", "fierce": false}
 	t["pokey_cactus"] = {"kind": "poke"}
+	t["evil_pot_gnasher"] = {"kind": "gnash"}   # (Sara, Dec 8: evil_flora.gd builds it in moving parts)
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)

@@ -53,6 +53,9 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"screech": buf = _roar(rng, true)
 			"croon": buf = _roar(rng, false)
 			"poke": buf = _poke(rng)
+			"gnash_hiss": buf = _gnash_hiss(rng, 0.75, 1.0)
+			"gnash_growl": buf = _gnash_hiss(rng, 0.32, 0.35)
+			"gnash_snap": buf = _gnash_snap(rng)
 			_: buf = PackedFloat32Array([0.0])
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
 		_lock.lock()
@@ -72,7 +75,8 @@ static func warm_up() -> void:
 static func _make_all() -> void:
 	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch", "tinkle",
 			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
-			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke"]:
+			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
+			"gnash_hiss", "gnash_growl", "gnash_snap"]:
 		get_sound(s)
 
 
@@ -543,4 +547,61 @@ static func _poke(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		var boing := (sin(ph2) + 0.3 * sin(ph2 * 2.0) + 0.12 * sin(ph2 * 3.0)) * minf(bt / 0.01, 1.0) * exp(-bt * 5.5) * (1.0 if t > 0.05 else 0.0)
 		b[i] = thwip + boing * 0.55
 	_tick(b, 0.0, 3200.0, 0.8, 120.0, rng)
+	return b
+
+
+# The potted gnasher opening up (Sara, Dec 8: "scary noises"): a wet hiss through its teeth over a low, rattling
+# growl, a few slobbery bubbles. Monster-under-the-bed scary, not nasty. hiss: how much of the hiss (the short
+# growl it gives as it opens again has less).
+static func _gnash_hiss(rng: RandomNumberGenerator, seconds: float, hiss: float) -> PackedFloat32Array:
+	var b := _new(seconds)
+	var last := 0.0
+	var y1 := 0.0
+	var y2 := 0.0
+	var w := TAU * 3400.0 / RATE
+	var r := 0.82
+	var ph := 0.0
+	var lp := 0.0
+	var wet := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var f := t / seconds
+		var n := rng.randf_range(-1.0, 1.0)
+		var hp := n - last
+		last = n
+		var y := hp + 2.0 * r * cos(w) * y1 - r * r * y2   # (the hiss: breath through teeth, sharp but not shrill)
+		y2 = y1
+		y1 = y
+		var hiss_env := minf(t / 0.07, 1.0) * (1.0 - smoothstep(0.55, 1.0, f))
+		# the growl: a low buzz, wobbling, rattled by the throat, rising a little as it opens
+		var hz := 78.0 + 22.0 * f + 6.0 * sin(TAU * 7.0 * t)
+		ph += TAU * hz / RATE
+		var saw := 2.0 * fmod(ph / TAU, 1.0) - 1.0
+		lp = lerpf(lp, saw + sin(ph * 2.0) * 0.4, 0.12)
+		var rattle := 0.55 + 0.45 * absf(sin(TAU * 13.0 * t + sin(TAU * 3.0 * t)))
+		var growl_env := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.6, 1.0, f))
+		# wet: slow, lumpy, low noise (spit)
+		wet = lerpf(wet, rng.randf_range(-1.0, 1.0), 0.05)
+		b[i] = y * 0.1 * hiss * hiss_env + lp * 0.6 * rattle * growl_env + wet * 0.3 * hiss_env * (0.5 + 0.5 * sin(TAU * 9.0 * t))
+	for k in (4 if hiss > 0.5 else 2):   # slobbery bubbles
+		_bubble(b, seconds * (0.15 + 0.2 * k) + rng.randf() * 0.04, rng.randf_range(170.0, 300.0), 0.3)
+	return b
+
+
+# ...and SNAP: a hard woody clack as the jaws meet (a wood block's ring, short), the teeth crunching together just
+# after it, and a soft thud of the head under it.
+static func _gnash_snap(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.45)
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.25)
+		var click := n * exp(-t * 700.0) * 1.2
+		var wood := (sin(TAU * 640.0 * t) * 1.0 * exp(-t * 42.0) + sin(TAU * 1490.0 * t) * 0.6 * exp(-t * 65.0)
+				+ sin(TAU * 2350.0 * t) * 0.3 * exp(-t * 90.0)) * minf(t / 0.0006, 1.0)
+		var thud := sin(TAU * (96.0 - 60.0 * t) * t) * 0.45 * exp(-t * 20.0)
+		b[i] = click + wood + thud + lp * 0.35 * exp(-t * 30.0)
+	for k in 7:   # the teeth grinding home: a quick run of little cracks
+		_tick(b, 0.012 + k * 0.011 + rng.randf() * 0.005, rng.randf_range(1300.0, 3200.0), 0.9 - k * 0.1, 70.0, rng)
 	return b

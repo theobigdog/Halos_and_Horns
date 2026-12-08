@@ -228,6 +228,31 @@ func _run() -> void:
 	check(doors.is_empty(), "every town building has one hand-built front door in every style, true size when stretched (%s)" % ", ".join(doors))
 	check(TF.styles("city/building_A_withoutBase")[0] == "Glass shop door" and TF.styles("city/building_B_withoutBase")[0] == "Panelled door"
 		and TF.styles("city/building_A").is_empty(), "shops default to glass doors, houses to panelled; only the town set has door styles")
+	# Sara, Dec 8: wider front doors, a boarded-up style (the old plank door keeps its place), some windows broken,
+	# some lit at night (town_windows.gd)
+	var tw_bad := []
+	for b in ["A", "B", "C", "D", "E", "F", "G", "H"]:
+		var bid := "city/building_%s_withoutBase" % b
+		Models.set_style({"broken": true, "lit": true, "pos": [1.0, 0.0, 2.0]})
+		var town: Node3D = Models.make_structure(bid)
+		Models.set_style({})
+		var keys: Array = Models._knobs.keys().filter(func(k): return str(k).begins_with(bid))
+		if keys.is_empty():
+			tw_bad.append("%s: no knob record" % b)
+		else:
+			var d: Dictionary = Models._knobs[keys[0]][0]
+			var wide := (d["door"] as AABB).size.x * 4.5
+			if wide < 0.94 or wide > 1.06 or (d["windows"] as Array).size() < 3:
+				tw_bad.append("%s: door %.2f m, %d windows" % [b, wide, (d["windows"] as Array).size()])
+		if town.find_children("Broken", "MeshInstance3D", true, false).size() != 1 or town.find_children("Lit", "MeshInstance3D", true, false).size() != 1:
+			tw_bad.append("%s: no broken or lit windows" % b)
+		town.free()
+	check(tw_bad.is_empty() and TF.HOUSE_STYLES[3] == "Plank door" and TF.HOUSE_STYLES[4] == "Boarded-up door"
+		and TF.SHOP_STYLES[3] == "Plank door" and TF.SHOP_STYLES[4] == "Boarded-up door",
+		"town doors are wider, Boarded-up door is a new style, and buildings can have broken and lit windows %s" % str(tw_bad))
+	var tw_clean: Dictionary = MapData.clean({"pieces": [{"type": "model", "model": "city/building_B_withoutBase", "pos": [0, 0, 0], "broken": true, "lit": true}]})
+	check(tw_clean["pieces"][0].get("broken", false) == true and tw_clean["pieces"][0].get("lit", false) == true,
+		"a saved map keeps a town building's broken and lit windows")
 	var signs := []
 	for b in TF.SHOPS:
 		var bid := "city/building_%s_withoutBase" % b
@@ -351,10 +376,13 @@ func _run() -> void:
 	var D3L = load("res://scripts/lanterns.gd")
 	var d3_bad := []
 	var d3_defaults := []
+	var D3G = load("res://scripts/refined_graveyard.gd")
 	for d3_id: String in D3L.STYLED:
-		if Models.styles(d3_id).size() != D3L.count():
+		# (a lantern post's Style is its post's wood or iron times the lantern: Sara, Dec 8)
+		var d3_want: int = D3G.post_style_count() if d3_id.begins_with("halloween/post_lantern") else D3L.count()
+		if Models.styles(d3_id).size() != d3_want:
 			d3_bad.append("%s: %d styles" % [d3_id, Models.styles(d3_id).size()])
-		for d3_s in D3L.count():
+		for d3_s in d3_want:
 			Models.set_style({"style": d3_s})
 			var d3_n: Node3D = Models.instance(d3_id)
 			Models.set_style({})
