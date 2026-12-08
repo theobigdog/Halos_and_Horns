@@ -552,111 +552,1036 @@ void fragment() {
 }
 """
 
-# Framed pictures and posters (no lettering: a picture tells its story without words). The design is the vertex
-# colour's red times 8 (0 hills and a sun, 1 a bowl of fruit, 2 a big red apple on stripes, 3 a boat on a sea, 4 a
-# jug of flowers, 5 a farm with a red barn, 6 three pears, 7 a lighthouse); UV across the picture 0..1.
+# Framed paintings (no lettering: a picture tells its story without words). Ted, Dec 7 (note 14): the walk-in
+# buildings' paintings repeated from one building to the next, so there are 36 designs now and each kind of building
+# hangs its own (ART_POOLS): a building's pictures are dealt from its kind's pool by a fixed-seed RNG (kind and look),
+# so no two pictures in one building are the same and no design hangs in two kinds of building. Call hang() for that;
+# picture() hangs one design by number. The vertex colour carries the design (red: (n + 0.5) / 64), the frame's
+# shape (green: wide / tall / 4, so round things stay round in any frame) and a mirror flag (blue).
+#  0 summer hills and a sun      1 fruit in a pewter bowl       2 a red apple on stripes      3 a sailing boat
+#  4 a jug of flowers            5 a farm with a red barn       6 three pears                 7 a lighthouse
+#  8 a winter evening, a cottage 9 an autumn wood and a path   10 a spring orchard in bloom  11 a town by moonlight
+# 12 sunset over the sea        13 a storm and a little boat   14 a mountain lake at dawn    15 a lady's silhouette
+# 16 a gentleman in a top hat   17 sunflowers in a pot         18 roses                      19 a bridge over a river
+# 20 bands of colour, a sun     21 circles and lines           22 an angel in the clouds     23 a dove with a sprig
+# 24 a lava river under crags   25 a skull and a candle        26 a windmill in tulip fields 27 a harbour at dusk
+# 28 a cat asleep on a cushion  29 a horned silhouette         30 lemons in a blue bowl      31 a bee skep in a meadow
+# 32 a rainbow over the hills   33 a golden harp               34 a golden gate on clouds    35 white lilies in a vase
+# Painted the same way: shapes whose edges the brush wobbles, strokes laid at turning angles (colour and a little
+# relief), canvas weave close up, a warm varnish darker toward the edges. Everything fine fades out with distance.
 const ART := """
 shader_type spatial;
 render_mode diffuse_burley;
 float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
-float disc(vec2 p, vec2 c, vec2 r) { return 1.0 - smoothstep(0.96, 1.04, length((p - c) / r)); }
-void fragment() {
-	float id = floor(COLOR.r * 8.0 + 0.5);
-	vec2 p = UV;
-	vec3 c = vec3(0.9, 0.86, 0.76);
-	float brush = n2(p * vec2(60.0, 18.0)) * 0.5 + n2(p * 140.0) * 0.5;
-	if (id < 0.5) {
-		c = mix(vec3(0.98, 0.86, 0.62), vec3(0.55, 0.72, 0.9), smoothstep(0.4, 1.0, p.y));
-		c = mix(c, vec3(1.0, 0.85, 0.35), disc(p, vec2(0.7, 0.7), vec2(0.1, 0.13)));
-		float hill1 = 0.42 + 0.08 * sin(p.x * 5.0 + 1.0);
-		float hill2 = 0.28 + 0.06 * sin(p.x * 7.0 + 3.0);
-		c = mix(c, vec3(0.42, 0.55, 0.36), step(p.y, hill1));
-		c = mix(c, vec3(0.3, 0.45, 0.25), step(p.y, hill2));
-		c = mix(c, vec3(0.2, 0.3, 0.16), disc(p, vec2(0.25, hill2 + 0.06), vec2(0.05, 0.09)));
-	} else if (id < 1.5) {
-		c = mix(vec3(0.28, 0.2, 0.16), vec3(0.42, 0.33, 0.25), p.y);
-		c = mix(c, vec3(0.55, 0.38, 0.22), step(p.y, 0.3));
-		c = mix(c, vec3(0.85, 0.15, 0.1), disc(p, vec2(0.38, 0.48), vec2(0.13, 0.15)));
-		c = mix(c, vec3(0.95, 0.65, 0.15), disc(p, vec2(0.6, 0.47), vec2(0.12, 0.13)));
-		c = mix(c, vec3(0.45, 0.62, 0.2), disc(p, vec2(0.5, 0.6), vec2(0.11, 0.12)));
-		c = mix(c, vec3(0.38, 0.2, 0.45), disc(p, vec2(0.7, 0.55), vec2(0.06, 0.06)) + disc(p, vec2(0.76, 0.5), vec2(0.06, 0.06)));
-		c = mix(c, vec3(0.75, 0.73, 0.68), step(abs(p.x - 0.52), 0.3) * step(abs(p.y - 0.36), 0.07) * (1.0 - step(0.0, (p.y - 0.36) - (0.3 - abs(p.x - 0.52)) * 0.2)));
-	} else if (id < 2.5) {
-		float st = step(0.5, fract(p.x * 6.0));
-		c = mix(vec3(0.97, 0.93, 0.82), vec3(0.2, 0.48, 0.36), st);
-		c = mix(c, vec3(0.97, 0.93, 0.82), step(abs(p.y - 0.5), 0.36) * step(abs(p.x - 0.5), 0.4));
-		float apple = max(disc(p, vec2(0.43, 0.5), vec2(0.17, 0.22)), disc(p, vec2(0.57, 0.5), vec2(0.17, 0.22)));
-		c = mix(c, vec3(0.8, 0.1, 0.08) * (0.8 + 0.3 * (p.x - 0.3)), apple);
-		c = mix(c, vec3(1.0, 0.75, 0.7), disc(p, vec2(0.42, 0.58), vec2(0.04, 0.06)) * apple);
-		c = mix(c, vec3(0.35, 0.22, 0.1), step(abs(p.x - 0.5 - (p.y - 0.7) * 0.3), 0.012) * step(0.68, p.y) * step(p.y, 0.8));
-		c = mix(c, vec3(0.3, 0.6, 0.2), disc(p, vec2(0.57, 0.77), vec2(0.07, 0.03)));
-	} else if (id < 3.5) {
-		c = mix(vec3(0.95, 0.88, 0.78), vec3(0.6, 0.75, 0.88), p.y);
-		float sea = 0.42 + 0.015 * sin(p.x * 40.0);
-		c = mix(c, vec3(0.18, 0.36, 0.52) * (0.8 + 0.3 * n2(p * vec2(30.0, 80.0))), step(p.y, sea));
-		c = mix(c, vec3(0.35, 0.2, 0.12), step(abs(p.x - 0.5), 0.15 - (0.44 - p.y) * 0.6) * step(p.y, 0.47) * step(0.39, p.y));
-		c = mix(c, vec3(0.97, 0.95, 0.9), step(abs(p.x - 0.52 + (p.y - 0.47) * 0.4), 0.11 * (0.8 - p.y) / 0.33) * step(0.47, p.y) * step(p.y, 0.8));
-	} else if (id < 4.5) {
-		c = mix(vec3(0.78, 0.72, 0.58), vec3(0.6, 0.55, 0.45), p.y);
-		c = mix(c, vec3(0.3, 0.42, 0.6), disc(p, vec2(0.5, 0.25), vec2(0.13, 0.17)));
-		for (int i = 0; i < 7; i++) {
-			float fi = float(i);
-			vec2 fc = vec2(0.5 + 0.22 * sin(fi * 2.4), 0.55 + 0.15 * cos(fi * 1.7) + 0.05);
-			vec3 fcol = i % 3 == 0 ? vec3(0.9, 0.2, 0.3) : (i % 3 == 1 ? vec3(0.98, 0.8, 0.2) : vec3(0.95, 0.95, 0.9));
-			c = mix(c, vec3(0.2, 0.45, 0.2), step(abs(p.x - mix(0.5, fc.x, (p.y - 0.35) / 0.25)), 0.006) * step(0.35, p.y) * step(p.y, fc.y));
-			c = mix(c, fcol, disc(p, fc, vec2(0.06, 0.06)));
-		}
-	} else if (id < 5.5) {
-		c = mix(vec3(0.95, 0.9, 0.75), vec3(0.62, 0.78, 0.92), smoothstep(0.5, 1.0, p.y));
-		c = mix(c, vec3(0.7, 0.62, 0.3), step(p.y, 0.45 + 0.03 * sin(p.x * 9.0)));
-		c = mix(c, vec3(0.5, 0.6, 0.3) * (0.8 + 0.3 * step(0.5, fract(p.x * 14.0 + p.y * 6.0))), step(p.y, 0.3));
-		float barn = step(abs(p.x - 0.62), 0.12) * step(0.4, p.y) * step(p.y, 0.58);
-		float roof = step(abs(p.x - 0.62), 0.14 - (p.y - 0.58)) * step(0.58, p.y);
-		c = mix(c, vec3(0.7, 0.16, 0.12), barn);
-		c = mix(c, vec3(0.3, 0.28, 0.27), roof);
-		c = mix(c, vec3(0.2, 0.32, 0.18), disc(p, vec2(0.25, 0.52), vec2(0.08, 0.1)));
-	} else if (id < 6.5) {
-		c = mix(vec3(0.35, 0.3, 0.42), vec3(0.5, 0.45, 0.55), p.y);
-		c = mix(c, vec3(0.6, 0.45, 0.3), step(p.y, 0.3));
-		for (int i = 0; i < 3; i++) {
-			vec2 pc = vec2(0.32 + 0.18 * float(i), 0.42 + 0.03 * float(i % 2));
-			float pear = max(disc(p, pc, vec2(0.08, 0.09)), disc(p, pc + vec2(0.0, 0.09), vec2(0.05, 0.07)));
-			c = mix(c, vec3(0.75, 0.72, 0.22) * (0.8 + 0.3 * (p.x - pc.x + 0.1) * 3.0), pear);
-		}
-	} else {
-		c = mix(vec3(0.98, 0.82, 0.6), vec3(0.4, 0.5, 0.75), p.y);
-		c = mix(c, vec3(0.2, 0.3, 0.45), step(p.y, 0.3));
-		float tower = step(abs(p.x - 0.5), 0.05 + (0.75 - p.y) * 0.06) * step(0.3, p.y) * step(p.y, 0.75);
-		float band = step(0.5, fract(p.y * 8.0));
-		c = mix(c, mix(vec3(0.95, 0.94, 0.9), vec3(0.8, 0.15, 0.12), band), tower);
-		c = mix(c, vec3(1.0, 0.95, 0.6), disc(p, vec2(0.5, 0.8), vec2(0.04, 0.05)));
-		c = mix(c, vec3(0.3, 0.28, 0.27), step(abs(p.x - 0.5), 0.12 - (p.y - 0.2) * 0.5) * step(0.2, p.y) * step(p.y, 0.32));
+float fbm(vec2 p) { return n2(p) * 0.55 + n2(p * 2.1 + 5.3) * 0.3 + n2(p * 4.7 + 1.9) * 0.15; }
+float fill(float d, float e) { return 1.0 - smoothstep(-e, e, d); }
+float under(float y, float line) { return 1.0 - smoothstep(line - 0.004, line + 0.004, y); }
+float disc(vec2 p, vec2 c, vec2 r) { return 1.0 - smoothstep(0.94, 1.06, length((p - c) / r)); }
+float sdE(vec2 p, vec2 c, vec2 r) { return (length((p - c) / r) - 1.0) * min(r.x, r.y); }
+float sdB(vec2 p, vec2 c, vec2 b) { vec2 d = abs(p - c) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+float sdS(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a; vec2 ba = b - a; float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * t); }
+vec2 rot(vec2 p, float a) { float s = sin(a); float k = cos(a); return vec2(k * p.x - s * p.y, s * p.x + k * p.y); }
+float cloud(vec2 p, vec2 c, vec2 r) { return smoothstep(1.0, 0.55, length((p - c) / r) + (fbm(p * 14.0) - 0.5) * 0.7); }
+float rays(vec2 p, vec2 c, float n) { vec2 d = p - c; return smoothstep(0.3, 0.9, sin(atan(d.y, d.x) * n) * 0.5 + 0.5); }
+vec3 hue(float x) { return clamp(abs(fract(x + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+// a round thing lit from the upper left: shaded, with a soft highlight
+vec3 ball(vec3 base, vec2 p, vec2 c, vec2 r) {
+	vec2 q = (p - c) / r;
+	vec3 o = base * (0.78 - 0.28 * (q.x - q.y) * 0.7 - 0.12 * dot(q, q));
+	return o + vec3(0.3) * smoothstep(0.32, 0.05, length(q - vec2(-0.38, 0.4)));
+}
+
+vec3 art0(vec2 p) {   // summer hills and a sun
+	vec3 c = mix(vec3(0.99, 0.88, 0.64), vec3(0.5, 0.7, 0.92), smoothstep(0.42, 1.0, p.y));
+	c = mix(c, vec3(1.0, 0.97, 0.9), cloud(p, vec2(0.28, 0.84), vec2(0.18, 0.045)) * 0.85);
+	c += vec3(0.25, 0.18, 0.05) * exp(-length(p - vec2(0.72, 0.72)) * 9.0);
+	c = mix(c, vec3(1.0, 0.93, 0.62), disc(p, vec2(0.72, 0.72), vec2(0.06, 0.06)));
+	c = mix(c, vec3(0.56, 0.66, 0.74), under(p.y, 0.5 + 0.04 * sin(p.x * 6.0 + 2.0)));
+	float hill1 = 0.42 + 0.08 * sin(p.x * 5.0 + 1.0);
+	c = mix(c, vec3(0.52, 0.64, 0.34), under(p.y, hill1));
+	c *= 1.0 - 0.09 * step(0.5, fract((p.x + p.y * 2.0) * 9.0)) * step(p.y, hill1 - 0.02) * step(hill1 - 0.13, p.y);
+	float hill2 = 0.26 + 0.06 * sin(p.x * 7.0 + 3.0);
+	c = mix(c, vec3(0.32, 0.47, 0.24), under(p.y, hill2));
+	c = mix(c, vec3(0.18, 0.3, 0.14), under(abs(p.y - hill2), 0.01 + 0.01 * n2(p * vec2(60.0, 10.0))));
+	c = mix(c, vec3(0.3, 0.2, 0.12), fill(sdB(p, vec2(0.25, hill2 + 0.05), vec2(0.008, 0.05)), 0.003));
+	c = mix(c, vec3(0.2, 0.33, 0.16), fill(sdE(p, vec2(0.25, hill2 + 0.13), vec2(0.07, 0.08)) + (n2(p * 50.0) - 0.5) * 0.02, 0.004));
+	c = mix(c, vec3(0.34, 0.48, 0.22), fill(sdE(p, vec2(0.23, hill2 + 0.15), vec2(0.04, 0.045)) + (n2(p * 50.0) - 0.5) * 0.02, 0.004) * 0.7);
+	c = mix(c, vec3(0.86, 0.16, 0.1), step(0.8, n2(p * 70.0)) * under(p.y, 0.16));
+	return c;
+}
+
+vec3 art1(vec2 p) {   // fruit in a pewter bowl on a dark green drape
+	vec3 c = mix(vec3(0.12, 0.19, 0.15), vec3(0.22, 0.3, 0.22), p.y);
+	c *= 0.85 + 0.2 * sin(p.x * 16.0 + sin(p.y * 5.0) * 1.6);
+	c = mix(c, vec3(0.48, 0.3, 0.17) * (0.85 + 0.2 * n2(p * vec2(3.0, 40.0))), under(p.y, 0.3));
+	c = mix(c, c * 0.6, fill(sdE(p, vec2(0.55, 0.27), vec2(0.36, 0.035)), 0.02));
+	c = mix(c, ball(vec3(0.95, 0.55, 0.12), p, vec2(0.6, 0.48), vec2(0.12, 0.13)), disc(p, vec2(0.6, 0.48), vec2(0.12, 0.13)));
+	c = mix(c, ball(vec3(0.62, 0.78, 0.25), p, vec2(0.5, 0.58), vec2(0.11, 0.12)), disc(p, vec2(0.5, 0.58), vec2(0.11, 0.12)));
+	c = mix(c, ball(vec3(0.85, 0.15, 0.1), p, vec2(0.37, 0.48), vec2(0.13, 0.14)), disc(p, vec2(0.37, 0.48), vec2(0.13, 0.14)));
+	for (int i = 0; i < 7; i++) {
+		vec2 g = vec2(0.7 + 0.05 * float(i % 3) + 0.02 * float(i / 3), 0.56 - 0.045 * float(i / 3) - 0.02 * float(i % 2));
+		c = mix(c, ball(vec3(0.42, 0.18, 0.42), p, g, vec2(0.035)), disc(p, g, vec2(0.035)));
 	}
-	c *= 0.9 + 0.14 * brush;
-	// canvas weave, a varnish
-	c *= 0.96 + 0.05 * step(0.5, fract(p.x * 220.0)) * step(0.5, fract(p.y * 220.0));
-	ALBEDO = pow(c, vec3(2.2));
-	ROUGHNESS = 0.55;
+	c = mix(c, vec3(0.3, 0.2, 0.1), fill(sdS(p, vec2(0.37, 0.61), vec2(0.39, 0.66)) - 0.006, 0.002));
+	float bowl = max(abs(p.x - 0.52) - 0.3 + (0.43 - p.y) * 0.25, abs(p.y - 0.36) - 0.07);
+	vec3 pew = mix(vec3(0.42, 0.46, 0.52), vec3(0.75, 0.78, 0.82), smoothstep(0.7, 0.35, p.x) * smoothstep(0.29, 0.42, p.y));
+	c = mix(c, pew, fill(bowl, 0.003));
+	c = mix(c, vec3(0.85, 0.87, 0.9), fill(sdB(p, vec2(0.52, 0.425), vec2(0.3, 0.008)), 0.002));
+	return c;
+}
+
+vec3 art2(vec2 p) {   // a red apple on stripes
+	float st = step(0.5, fract(p.x * 6.0));
+	vec3 c = mix(vec3(0.97, 0.93, 0.82), vec3(0.2, 0.48, 0.36), st);
+	c = mix(c, vec3(0.97, 0.93, 0.82), step(abs(p.y - 0.5), 0.36) * step(abs(p.x - 0.5), 0.4));
+	c = mix(c, c * 0.75, fill(sdE(p, vec2(0.52, 0.28), vec2(0.22, 0.035)), 0.02));
+	float apple = max(disc(p, vec2(0.43, 0.5), vec2(0.17, 0.22)), disc(p, vec2(0.57, 0.5), vec2(0.17, 0.22)));
+	c = mix(c, ball(vec3(0.85, 0.12, 0.08), p, vec2(0.5, 0.5), vec2(0.3, 0.24)), apple);
+	c = mix(c, vec3(0.35, 0.22, 0.1), step(abs(p.x - 0.5 - (p.y - 0.7) * 0.3), 0.012) * step(0.68, p.y) * step(p.y, 0.8));
+	c = mix(c, vec3(0.3, 0.6, 0.2), disc(p, vec2(0.57, 0.77), vec2(0.07, 0.03)));
+	return c;
+}
+
+vec3 art3(vec2 p) {   // a sailing boat on a calm sea
+	vec3 c = mix(vec3(0.95, 0.88, 0.78), vec3(0.6, 0.75, 0.88), p.y);
+	c = mix(c, vec3(1.0, 0.97, 0.93), cloud(p, vec2(0.25, 0.8), vec2(0.17, 0.045)) * 0.8);
+	float sea = 0.42 + 0.015 * sin(p.x * 40.0);
+	c = mix(c, vec3(0.18, 0.36, 0.52) * (0.8 + 0.3 * n2(p * vec2(30.0, 80.0))), step(p.y, sea));
+	c = mix(c, vec3(0.75, 0.8, 0.82), step(abs(p.x - 0.53), 0.08) * step(0.3, p.y) * step(p.y, 0.39) * step(0.6, n2(vec2(p.x * 40.0, p.y * 150.0))));
+	c = mix(c, vec3(0.35, 0.2, 0.12), step(abs(p.x - 0.5), 0.15 - (0.44 - p.y) * 0.6) * step(p.y, 0.47) * step(0.39, p.y));
+	c = mix(c, vec3(0.3, 0.2, 0.15), fill(sdS(p, vec2(0.5, 0.47), vec2(0.5, 0.84)) - 0.003, 0.001));
+	c = mix(c, vec3(0.97, 0.95, 0.9), step(abs(p.x - 0.52 + (p.y - 0.47) * 0.4), 0.11 * (0.8 - p.y) / 0.33) * step(0.47, p.y) * step(p.y, 0.8));
+	c = mix(c, vec3(0.8, 0.2, 0.15), fill(max(p.x - 0.5 - (0.85 - p.y) * 1.5, abs(p.y - 0.83) - 0.015), 0.002) * step(0.5, p.x));
+	return c;
+}
+
+vec3 art4(vec2 p) {   // a jug of flowers
+	vec3 c = mix(vec3(0.78, 0.72, 0.58), vec3(0.6, 0.55, 0.45), p.y);
+	c = mix(c, vec3(0.5, 0.4, 0.3), under(p.y, 0.1));
+	for (int i = 0; i < 7; i++) {
+		float fi = float(i);
+		vec2 fc = vec2(0.5 + 0.22 * sin(fi * 2.4), 0.55 + 0.15 * cos(fi * 1.7) + 0.05);
+		vec3 fcol = i % 3 == 0 ? vec3(0.9, 0.2, 0.3) : (i % 3 == 1 ? vec3(0.98, 0.8, 0.2) : vec3(0.95, 0.95, 0.9));
+		c = mix(c, vec3(0.2, 0.45, 0.2), step(abs(p.x - mix(0.5, fc.x, (p.y - 0.35) / 0.25)), 0.006) * step(0.35, p.y) * step(p.y, fc.y));
+		c = mix(c, ball(fcol, p, fc, vec2(0.06)), disc(p, fc, vec2(0.06, 0.06)));
+		c = mix(c, vec3(0.45, 0.3, 0.1), disc(p, fc, vec2(0.015, 0.015)));
+	}
+	c = mix(c, ball(vec3(0.3, 0.42, 0.6), p, vec2(0.5, 0.25), vec2(0.13, 0.17)), disc(p, vec2(0.5, 0.25), vec2(0.13, 0.17)));
+	c = mix(c, vec3(0.92, 0.9, 0.85), fill(abs(p.y - 0.26) - 0.008, 0.002) * disc(p, vec2(0.5, 0.25), vec2(0.13, 0.17)));
+	return c;
+}
+
+vec3 art5(vec2 p) {   // a farm with a red barn
+	vec3 c = mix(vec3(0.95, 0.9, 0.75), vec3(0.62, 0.78, 0.92), smoothstep(0.5, 1.0, p.y));
+	c = mix(c, vec3(1.0), cloud(p, vec2(0.7, 0.85), vec2(0.15, 0.04)) * 0.8);
+	c = mix(c, vec3(0.72, 0.64, 0.3), step(p.y, 0.45 + 0.03 * sin(p.x * 9.0)));
+	c = mix(c, vec3(0.5, 0.6, 0.3) * (0.8 + 0.3 * step(0.5, fract(p.x * 14.0 + p.y * 6.0))), step(p.y, 0.3));
+	float barn = step(abs(p.x - 0.62), 0.12) * step(0.4, p.y) * step(p.y, 0.58);
+	float roof = step(abs(p.x - 0.62), 0.14 - (p.y - 0.58)) * step(0.58, p.y);
+	c = mix(c, vec3(0.7, 0.16, 0.12) * (0.9 + 0.15 * step(0.5, fract(p.x * 40.0))), barn);
+	c = mix(c, vec3(0.92, 0.9, 0.85), fill(sdB(p, vec2(0.62, 0.46), vec2(0.04, 0.06)), 0.002) * barn);
+	c = mix(c, vec3(0.3, 0.28, 0.27), roof);
+	c = mix(c, vec3(0.2, 0.32, 0.18), disc(p, vec2(0.25, 0.52), vec2(0.08, 0.1)));
+	c = mix(c, vec3(0.3, 0.22, 0.14), fill(sdB(p, vec2(0.25, 0.42), vec2(0.008, 0.03)), 0.002));
+	return c;
+}
+
+vec3 art6(vec2 p) {   // three pears
+	vec3 c = mix(vec3(0.35, 0.3, 0.42), vec3(0.5, 0.45, 0.55), p.y);
+	c = mix(c, vec3(0.6, 0.45, 0.3), step(p.y, 0.3));
+	for (int i = 0; i < 3; i++) {
+		vec2 pc = vec2(0.32 + 0.18 * float(i), 0.42 + 0.03 * float(i % 2));
+		c = mix(c, c * 0.7, fill(sdE(p, vec2(pc.x + 0.03, 0.31), vec2(0.09, 0.02)), 0.015));
+		float pear = max(disc(p, pc, vec2(0.08, 0.09)), disc(p, pc + vec2(0.0, 0.09), vec2(0.05, 0.07)));
+		c = mix(c, ball(vec3(0.8, 0.75, 0.22), p, pc + vec2(0.0, 0.04), vec2(0.09, 0.14)), pear);
+		c = mix(c, vec3(0.3, 0.2, 0.1), fill(sdS(p, pc + vec2(0.0, 0.15), pc + vec2(0.015, 0.19)) - 0.004, 0.001));
+	}
+	return c;
+}
+
+vec3 art7(vec2 p) {   // a lighthouse on its rocks
+	vec3 c = mix(vec3(0.98, 0.82, 0.6), vec3(0.4, 0.5, 0.75), p.y);
+	c = mix(c, vec3(1.0, 0.95, 0.7), step(abs(p.y - 0.8 - (p.x - 0.5) * 0.15), (p.x - 0.5) * 0.18) * step(0.5, p.x) * 0.35);
+	c = mix(c, vec3(0.2, 0.3, 0.45) * (0.85 + 0.25 * n2(vec2(p.x * 20.0, p.y * 90.0))), step(p.y, 0.3));
+	float tower = step(abs(p.x - 0.5), 0.05 + (0.75 - p.y) * 0.06) * step(0.3, p.y) * step(p.y, 0.75);
+	float band = step(0.5, fract(p.y * 8.0));
+	c = mix(c, mix(vec3(0.95, 0.94, 0.9), vec3(0.8, 0.15, 0.12), band) * (0.85 + 0.25 * smoothstep(0.52, 0.46, p.x)), tower);
+	c = mix(c, vec3(1.0, 0.95, 0.6), disc(p, vec2(0.5, 0.8), vec2(0.04, 0.05)));
+	c = mix(c, vec3(0.2, 0.2, 0.22), fill(sdB(p, vec2(0.5, 0.86), vec2(0.045, 0.012)), 0.002));
+	c = mix(c, vec3(0.3, 0.28, 0.27), step(abs(p.x - 0.5), 0.12 - (p.y - 0.2) * 0.5) * step(0.2, p.y) * step(p.y, 0.32));
+	c = mix(c, vec3(0.9, 0.93, 0.95), step(0.75, n2(vec2(p.x * 30.0, p.y * 60.0))) * step(abs(p.y - 0.3), 0.02));
+	return c;
+}
+
+vec3 art8(vec2 p) {   // a winter evening: snow, bare trees, a cottage with its lamps lit
+	vec3 c = mix(vec3(0.98, 0.74, 0.62), vec3(0.36, 0.4, 0.66), smoothstep(0.4, 1.0, p.y));
+	c += vec3(0.3, 0.16, 0.05) * exp(-length((p - vec2(0.22, 0.5)) * vec2(1.0, 2.2)) * 5.0);
+	for (int i = 0; i < 14; i++) {
+		vec2 s = vec2(h(vec2(float(i), 3.0)), 0.75 + 0.25 * h(vec2(float(i), 4.0)));
+		c = mix(c, vec3(1.0, 0.97, 0.9), fill(length(p - s) - 0.004, 0.002) * smoothstep(0.7, 0.9, p.y));
+	}
+	float far = 0.5 + 0.05 * sin(p.x * 6.0 + 1.0) + 0.015 * sin(p.x * 19.0);
+	c = mix(c, vec3(0.7, 0.72, 0.86), under(p.y, far));
+	c = mix(c, vec3(0.25, 0.27, 0.38), under(abs(p.y - far + 0.025), 0.012 + 0.012 * n2(p * vec2(50.0, 6.0))) * step(0.55, p.x));
+	float near = 0.32 + 0.07 * sin(p.x * 4.0 + 2.5);
+	vec3 snow = mix(vec3(0.72, 0.76, 0.92), vec3(0.97, 0.95, 0.96), smoothstep(0.0, 0.3, p.x) * (0.6 + 0.4 * n2(p * vec2(6.0, 18.0))));
+	c = mix(c, snow, under(p.y, near));
+	float cx = 0.64;
+	float base = 0.32 + 0.07 * sin(cx * 4.0 + 2.5) - 0.015;
+	c = mix(c, vec3(0.42, 0.28, 0.24), fill(sdB(p, vec2(cx, base + 0.055), vec2(0.075, 0.055)), 0.002));
+	float roof = max(abs(p.x - cx) - (0.1 - (p.y - base - 0.11) * 1.2), base + 0.105 - p.y);
+	c = mix(c, vec3(0.3, 0.22, 0.2), fill(sdB(p, vec2(cx + 0.05, base + 0.17), vec2(0.01, 0.03)), 0.002));
+	c = mix(c, vec3(0.93, 0.93, 0.99), fill(roof, 0.002));
+	c = mix(c, vec3(1.0, 0.78, 0.32), fill(sdB(p, vec2(cx + 0.035, base + 0.06), vec2(0.016, 0.02)), 0.002));
+	c = mix(c, vec3(1.0, 0.78, 0.32), fill(sdB(p, vec2(cx - 0.035, base + 0.06), vec2(0.016, 0.02)), 0.002));
+	c += vec3(0.35, 0.22, 0.05) * exp(-length((p - vec2(cx, base)) * vec2(5.0, 10.0)) * 2.5) * 0.5;
+	float sy = p.y - base - 0.2;
+	c = mix(c, vec3(0.82, 0.8, 0.88), smoothstep(0.012, 0.0, abs(p.x - cx - 0.05 - 0.04 * sin(p.y * 30.0) * sy * 6.0) - sy * 0.08) * step(0.0, sy) * step(sy, 0.18) * 0.6);
+	for (int i = 0; i < 3; i++) {
+		float fi = float(i);
+		vec2 b = vec2(0.1 + 0.14 * fi, 0.0);
+		b.y = 0.32 + 0.07 * sin(b.x * 4.0 + 2.5) - 0.01;
+		float ht = 0.3 - 0.06 * fi;
+		float t = sdS(p, b, b + vec2(0.0, ht)) - 0.007 * (1.0 - clamp((p.y - b.y) / ht, 0.0, 1.0));
+		for (int j = 0; j < 5; j++) {
+			float fj = float(j);
+			vec2 a = b + vec2(0.0, ht * (0.35 + 0.13 * fj));
+			float side = mod(fj + fi, 2.0) * 2.0 - 1.0;
+			t = min(t, sdS(p, a, a + vec2(side * ht * (0.35 - 0.05 * fj), ht * 0.22)) - 0.002);
+		}
+		c = mix(c, vec3(0.2, 0.17, 0.2), fill(t, 0.002));
+	}
+	return c;
+}
+
+vec3 art9(vec2 p) {   // an autumn wood and a path through it
+	vec3 c = mix(vec3(0.98, 0.86, 0.6), vec3(0.78, 0.82, 0.82), smoothstep(0.5, 1.0, p.y));
+	for (int i = 0; i < 7; i++) {
+		float x = 0.06 + float(i) * 0.145 + 0.03 * h(vec2(float(i), 9.0));
+		float w = 0.005 + 0.008 * h(vec2(float(i), 2.0));
+		c = mix(c, vec3(0.35, 0.24, 0.18), fill(abs(p.x - x + 0.01 * sin(p.y * 9.0 + float(i))) - w, 0.002) * step(0.3, p.y));
+	}
+	vec3 leaf[4] = vec3[](vec3(0.9, 0.45, 0.12), vec3(0.76, 0.2, 0.1), vec3(0.96, 0.74, 0.22), vec3(0.62, 0.36, 0.12));
+	for (int i = 0; i < 16; i++) {
+		float fi = float(i);
+		vec2 cc = vec2(h(vec2(fi, 1.0)), 0.6 + 0.38 * h(vec2(fi, 2.0)));
+		vec2 rr = vec2(0.1, 0.075) * (0.7 + 0.6 * h(vec2(fi, 3.0)));
+		float m = fill(sdE(p, cc, rr) + (n2(p * 40.0 + fi) - 0.5) * 0.03, 0.004);
+		c = mix(c, leaf[i % 4] * (0.85 + 0.25 * (p.y - cc.y) / rr.y), m);
+	}
+	float g = 0.3 + 0.02 * sin(p.x * 7.0);
+	vec3 gr = mix(vec3(0.55, 0.32, 0.14), vec3(0.78, 0.46, 0.16), n2(p * vec2(30.0, 60.0)));
+	c = mix(c, gr, under(p.y, g));
+	float path = abs(p.x - 0.5 - 0.06 * sin(p.y * 10.0)) - (0.03 + (g - p.y) * 0.9);
+	c = mix(c, vec3(0.88, 0.74, 0.52), fill(path, 0.005) * under(p.y, g));
+	c = mix(c, vec3(0.22, 0.15, 0.11), fill(abs(p.x - 0.09 - 0.01 * sin(p.y * 6.0)) - 0.025, 0.003));
+	c = mix(c, vec3(0.25, 0.17, 0.12), fill(abs(p.x - 0.9) - 0.02, 0.003) * step(0.2, p.y));
+	for (int i = 0; i < 12; i++) {
+		vec2 lc = vec2(h(vec2(float(i), 7.0)), 0.15 + 0.6 * h(vec2(float(i), 8.0)));
+		c = mix(c, leaf[i % 4], fill(sdE(rot(p - lc, float(i)), vec2(0.0), vec2(0.009, 0.005)), 0.002));
+	}
+	return c;
+}
+
+vec3 art10(vec2 p) {   // a spring orchard in blossom
+	vec3 c = mix(vec3(0.93, 0.94, 0.88), vec3(0.6, 0.77, 0.92), smoothstep(0.45, 1.0, p.y));
+	c = mix(c, vec3(1.0), cloud(p, vec2(0.7, 0.86), vec2(0.22, 0.05)) * 0.7);
+	float far = 0.46 + 0.03 * sin(p.x * 5.0 + 0.5);
+	c = mix(c, vec3(0.68, 0.79, 0.52), under(p.y, far));
+	float near = 0.3 + 0.03 * sin(p.x * 3.0 + 2.0);
+	c = mix(c, mix(vec3(0.42, 0.62, 0.28), vec3(0.56, 0.73, 0.33), n2(p * vec2(20.0, 50.0))), under(p.y, near));
+	c = mix(c, vec3(0.98, 0.95, 0.96), step(0.86, n2(p * 110.0)) * under(p.y, near - 0.02));
+	for (int i = 0; i < 4; i++) {
+		float fi = float(i);
+		float x = 0.14 + fi * 0.24 + 0.03 * sin(fi * 3.0);
+		float s = i % 2 == 0 ? 1.0 : 0.62;
+		float by = i % 2 == 0 ? near - 0.04 : far - 0.015;
+		float t = sdS(p, vec2(x, by), vec2(x, by + 0.15 * s)) - 0.011 * s;
+		t = min(t, sdS(p, vec2(x, by + 0.11 * s), vec2(x - 0.06 * s, by + 0.2 * s)) - 0.006 * s);
+		t = min(t, sdS(p, vec2(x, by + 0.12 * s), vec2(x + 0.07 * s, by + 0.21 * s)) - 0.006 * s);
+		c = mix(c, vec3(0.32, 0.22, 0.18), fill(t, 0.002));
+		for (int j = 0; j < 5; j++) {
+			float fj = float(j);
+			vec2 bc = vec2(x + (fj - 2.0) * 0.045 * s, by + (0.22 + 0.04 * sin(fj * 2.1)) * s);
+			float m = fill(sdE(p, bc, vec2(0.065, 0.055) * s) + (n2(p * 60.0 + fi) - 0.5) * 0.025, 0.003);
+			vec3 bl = mix(vec3(0.95, 0.7, 0.78), vec3(1.0, 0.95, 0.96), step(0.5, n2(p * 90.0 + fj)));
+			c = mix(c, bl * (0.85 + 0.2 * (p.y - bc.y) / (0.055 * s)), m);
+		}
+	}
+	return c;
+}
+
+vec3 art11(vec2 p) {   // a town by moonlight
+	vec3 c = mix(vec3(0.16, 0.2, 0.38), vec3(0.04, 0.05, 0.15), smoothstep(0.3, 1.0, p.y));
+	vec2 g = floor(p * 50.0);
+	vec2 f = fract(p * 50.0) - 0.5;
+	c = mix(c, vec3(1.0, 0.95, 0.8), step(0.94, h(g)) * fill(length(f) - 0.1 - 0.1 * h(g + 3.0), 0.05) * step(0.5, p.y));
+	c += vec3(0.2, 0.2, 0.15) * exp(-length(p - vec2(0.75, 0.8)) * 10.0);
+	float moon = fill(length(p - vec2(0.75, 0.8)) - 0.06, 0.003) * (1.0 - fill(length(p - vec2(0.778, 0.818)) - 0.055, 0.003));
+	c = mix(c, vec3(1.0, 0.95, 0.75), moon);
+	float hx = p.x * 7.0;
+	float id = floor(hx);
+	float fx = fract(hx);
+	float top = 0.3 + 0.2 * h(vec2(id, 5.0));
+	float gable = top + 0.07 - abs(fx - 0.5) * 0.14;
+	float flt = step(0.65, h(vec2(id, 6.0)));
+	float roofline = mix(gable, top + 0.02, flt);
+	float chim = step(abs(fx - 0.3), 0.04) * step(0.5, h(vec2(id, 7.0)));
+	roofline = max(roofline, (top + 0.1) * chim);
+	vec3 house = mix(vec3(0.1, 0.1, 0.18), vec3(0.17, 0.15, 0.24), h(vec2(id, 8.0)));
+	c = mix(c, house, under(p.y, roofline));
+	c = mix(c, house * 0.7, step(0.97, fx) * under(p.y, roofline));
+	vec2 wq = vec2(fx * 4.0, p.y * 18.0);
+	vec2 wi = floor(wq);
+	vec2 wf = fract(wq);
+	float win = step(0.3, wf.x) * step(wf.x, 0.7) * step(0.25, wf.y) * step(wf.y, 0.75) * step(0.55, h(wi + vec2(id * 7.0, 1.0))) * step(p.y, top - 0.03) * step(0.06, p.y);
+	c = mix(c, vec3(1.0, 0.8, 0.4), win);
+	c = mix(c, vec3(0.12, 0.1, 0.14), under(p.y, 0.05));
+	return c;
+}
+
+vec3 art12(vec2 p) {   // sunset over the sea
+	float hz = 0.42;
+	vec3 c = mix(vec3(1.0, 0.62, 0.3), vec3(0.45, 0.3, 0.55), smoothstep(hz, 1.0, p.y));
+	c = mix(c, vec3(1.0, 0.85, 0.5), exp(-abs(p.y - hz) * 12.0) * 0.6);
+	for (int i = 0; i < 4; i++) {
+		float fi = float(i);
+		vec2 cc = vec2(0.2 + 0.22 * fi + 0.1 * h(vec2(fi, 1.0)), 0.6 + 0.08 * fi);
+		c = mix(c, mix(vec3(0.97, 0.52, 0.45), vec3(0.55, 0.3, 0.45), fi / 3.0), cloud(p, cc, vec2(0.16, 0.018)) * 0.85);
+	}
+	c = mix(c, vec3(1.0, 0.92, 0.62), fill(length(p - vec2(0.5, hz)) - 0.07, 0.003) * step(hz, p.y));
+	vec3 sea = mix(vec3(0.2, 0.14, 0.3), vec3(0.44, 0.26, 0.36), smoothstep(0.0, hz, p.y));
+	sea *= 0.85 + 0.3 * n2(vec2(p.x * 25.0, p.y * 140.0));
+	float glit = step(abs(p.x - 0.5), 0.03 + (hz - p.y) * 0.35) * smoothstep(0.55, 0.75, n2(vec2(p.x * 40.0, p.y * 160.0)));
+	sea = mix(sea, vec3(1.0, 0.8, 0.45), glit);
+	c = mix(c, sea, under(p.y, hz));
+	float sail = max(max(abs(p.x - 0.22) - (hz + 0.06 - p.y) * 0.25, hz - 0.004 - p.y), p.y - hz - 0.06);
+	c = mix(c, vec3(0.25, 0.15, 0.25), fill(sail, 0.002));
+	return c;
+}
+
+vec3 art13(vec2 p) {   // a storm at sea, a little boat on the crest
+	vec3 c = mix(vec3(0.55, 0.58, 0.56), vec3(0.22, 0.24, 0.28), smoothstep(0.4, 1.0, p.y));
+	c = mix(c, vec3(0.13, 0.14, 0.18), smoothstep(0.45, 0.7, fbm(p * vec2(4.0, 7.0) + 2.0)) * smoothstep(0.5, 0.8, p.y));
+	c = mix(c, vec3(0.82, 0.84, 0.8), smoothstep(0.62, 0.8, fbm(p * vec2(5.0, 9.0))) * 0.45 * smoothstep(0.45, 0.6, p.y));
+	float hz = 0.5;
+	vec3 sea = mix(vec3(0.16, 0.26, 0.26), vec3(0.3, 0.4, 0.38), smoothstep(0.0, hz, p.y));
+	c = mix(c, sea * (0.85 + 0.25 * n2(vec2(p.x * 20.0, p.y * 90.0))), under(p.y, hz));
+	float crest = 0.36 + 0.09 * sin(p.x * 7.0 + 0.8) + 0.03 * sin(p.x * 19.0 + 2.0);
+	float body = under(p.y, crest);
+	c = mix(c, mix(vec3(0.08, 0.2, 0.2), vec3(0.27, 0.47, 0.43), smoothstep(crest - 0.2, crest, p.y)), body);
+	float foam = smoothstep(0.03, 0.0, abs(p.y - crest)) * smoothstep(0.35, 0.6, n2(p * vec2(40.0, 30.0)));
+	foam += step(0.78, n2(p * vec2(30.0, 50.0))) * body * smoothstep(crest - 0.15, crest, p.y) * 0.8;
+	c = mix(c, vec3(0.92, 0.94, 0.9), clamp(foam, 0.0, 1.0));
+	float bx = 0.68;
+	float by = 0.36 + 0.09 * sin(bx * 7.0 + 0.8) + 0.03 * sin(bx * 19.0 + 2.0) + 0.012;
+	vec2 bp = rot(p - vec2(bx, by), 0.35);
+	c = mix(c, vec3(0.25, 0.15, 0.1), fill(max(abs(bp.x) - (0.045 + bp.y * 0.6), abs(bp.y) - 0.015), 0.002));
+	c = mix(c, vec3(0.2, 0.15, 0.12), fill(sdS(bp, vec2(0.0, 0.015), vec2(0.0, 0.12)) - 0.002, 0.001));
+	c = mix(c, vec3(0.75, 0.28, 0.2), step(0.004, bp.x) * step(0.03, bp.y) * step(bp.x, (0.12 - bp.y) / 0.09 * 0.05));
+	return c;
+}
+
+float ridge(float x, float f, float o) { return pow(1.0 - abs(fract(x * f + o) * 2.0 - 1.0), 1.4) + 0.12 * (n2(vec2(x * 18.0, o)) - 0.5); }
+vec3 mtn(vec2 p) {
+	vec3 c = mix(vec3(1.0, 0.8, 0.64), vec3(0.52, 0.66, 0.88), smoothstep(0.45, 1.0, p.y));
+	c += vec3(0.25, 0.12, 0.0) * exp(-length((p - vec2(0.3, 0.55)) * vec2(1.0, 3.0)) * 4.0);
+	float rf = 0.56 + 0.12 * ridge(p.x, 2.3, 0.6);
+	c = mix(c, mix(vec3(0.62, 0.62, 0.76), vec3(0.86, 0.82, 0.88), smoothstep(rf - 0.05, rf - 0.02, p.y)), under(p.y, rf));
+	float r = 0.5 + 0.2 * ridge(p.x, 1.5, 0.15);
+	float lit = step(fract(p.x * 1.5 + 0.15 + (r - p.y) * 0.5), 0.5);
+	vec3 rock = mix(vec3(0.3, 0.31, 0.44), vec3(0.5, 0.46, 0.56), lit);
+	float snow = smoothstep(r - 0.085, r - 0.07, p.y + 0.03 * (n2(vec2(p.x * 30.0, 2.0)) - 0.5)) * step(0.6, p.y);
+	rock = mix(rock, mix(vec3(0.74, 0.77, 0.9), vec3(1.0, 0.93, 0.9), lit), snow);
+	c = mix(c, rock, under(p.y, r));
+	float r2 = 0.47 + 0.04 * sin(p.x * 9.0 + 1.0) + 0.02 * n2(vec2(p.x * 30.0, 0.0));
+	c = mix(c, vec3(0.26, 0.34, 0.33), under(p.y, r2));
+	float tx = fract(p.x * 22.0) - 0.5;
+	float th = 0.04 + 0.05 * h(vec2(floor(p.x * 22.0), 3.0));
+	c = mix(c, vec3(0.1, 0.18, 0.14), step(abs(tx), 0.5 * (1.0 - (p.y - 0.39) / th)) * step(0.39, p.y));
+	return c;
+}
+vec3 art14(vec2 p) {   // a mountain lake at dawn
+	float lake = 0.39;
+	if (p.y >= lake) {
+		return mtn(p);
+	}
+	vec3 c = mtn(vec2(p.x + 0.004 * sin(p.y * 180.0), 2.0 * lake - p.y)) * vec3(0.72, 0.8, 0.9);
+	c = mix(c, vec3(0.88, 0.88, 0.92), smoothstep(0.75, 0.85, n2(vec2(p.x * 10.0, p.y * 200.0))) * 0.4);
+	c = mix(c, vec3(0.22, 0.24, 0.17), under(p.y, 0.08 + 0.03 * sin(p.x * 8.0)));
+	return c;
+}
+
+vec3 cameo(vec2 p, vec3 field, vec3 ground, vec3 rim) {
+	vec3 c = field * (0.88 + 0.2 * n2(p * 8.0));
+	float o = sdE(p, vec2(0.5, 0.5), vec2(0.3, 0.38));
+	c = mix(c, rim * (0.8 + 0.35 * smoothstep(0.6, 0.3, p.x + (0.5 - p.y))), fill(o - 0.022, 0.003));
+	c = mix(c, ground * (1.05 - 0.3 * length(p - vec2(0.45, 0.6))), fill(o, 0.003));
+	return c;
+}
+float in_oval(vec2 p) { return fill(sdE(p, vec2(0.5, 0.5), vec2(0.3, 0.38)), 0.003); }
+// A head and shoulders in profile, facing +x, as a mask: the skull, the face's front edge as a curve (brow, nose n,
+// lips, chin k, the forehead sloping back), the jaw back to the neck, the neck, the shoulders.
+float profile(vec2 p, float n, float k) {
+	float y = p.y;
+	float front = 0.565;
+	front = mix(front, 0.578, smoothstep(0.64, 0.6, y));            // the brow
+	front = mix(front, 0.572, smoothstep(0.6, 0.586, y));           // the bridge of the nose
+	front = mix(front, 0.572 + n, smoothstep(0.586, 0.562, y));     // its tip
+	front = mix(front, 0.584, smoothstep(0.562, 0.549, y));
+	front = mix(front, 0.592, smoothstep(0.549, 0.533, y));         // the lips
+	front = mix(front, 0.584, smoothstep(0.533, 0.523, y));
+	front = mix(front, 0.589, smoothstep(0.523, 0.511, y));
+	front = mix(front, 0.578, smoothstep(0.511, 0.497, y));
+	front = mix(front, 0.578 + k, smoothstep(0.497, 0.479, y));     // the chin
+	front = mix(front, 0.55, smoothstep(0.479, 0.462, y));
+	front -= 12.0 * pow(max(y - 0.64, 0.0), 2.0);
+	float m = fill(p.x - front, 0.002) * step(0.462, y) * step(y, 0.68) * step(0.44, p.x);
+	m = max(m, fill(sdE(p, vec2(0.47, 0.585), vec2(0.1, 0.11)), 0.002));
+	m = max(m, fill(p.x - (0.54 + (y - 0.42) * 0.9), 0.002) * step(0.4, y) * step(y, 0.475) * step(0.44, p.x));
+	m = max(m, fill(sdB(p, vec2(0.485, 0.39), vec2(0.052, 0.07)), 0.002));
+	m = max(m, fill(sdE(p, vec2(0.48, 0.31), vec2(0.11, 0.06)), 0.003));
+	return max(m, fill(sdE(p, vec2(0.47, 0.21), vec2(0.21, 0.11)), 0.003));
+}
+vec3 art15(vec2 p) {   // a lady's silhouette in an oval
+	vec3 c = cameo(p, vec3(0.2, 0.32, 0.26), vec3(0.93, 0.88, 0.76), vec3(0.8, 0.64, 0.3));
+	float m = profile(p, 0.026, 0.006);
+	m = max(m, fill(sdE(p, vec2(0.45, 0.63), vec2(0.115, 0.085)), 0.002));
+	m = max(m, fill(sdE(p, vec2(0.37, 0.68), vec2(0.05, 0.048)), 0.002));
+	m = max(m, fill(sdE(rot(p - vec2(0.4, 0.55), 0.4), vec2(0.0), vec2(0.012, 0.05)), 0.002));
+	c = mix(c, vec3(0.08, 0.07, 0.07), m * in_oval(p));
+	c = mix(c, vec3(0.62, 0.16, 0.2), fill(sdE(p, vec2(0.41, 0.705), vec2(0.022, 0.012)), 0.002) * in_oval(p));
+	return c;
+}
+
+vec3 art16(vec2 p) {   // a gentleman in a top hat
+	vec3 c = cameo(p, vec3(0.18, 0.22, 0.36), vec3(0.9, 0.88, 0.8), vec3(0.76, 0.6, 0.3));
+	float m = profile(p, 0.036, 0.014);
+	m = max(m, fill(sdB(p, vec2(0.475, 0.675), vec2(0.135, 0.008)), 0.002));
+	m = max(m, fill(sdB(p, vec2(0.47, 0.76), vec2(0.08, 0.085)), 0.002));
+	m = max(m, fill(sdE(p, vec2(0.455, 0.52), vec2(0.02, 0.06)), 0.002));
+	c = mix(c, vec3(0.07, 0.07, 0.08), m * in_oval(p));
+	c = mix(c, vec3(0.92, 0.9, 0.86), fill(max(sdB(p, vec2(0.545, 0.385), vec2(0.03, 0.03)), p.y - 0.41 + (p.x - 0.52) * 0.9), 0.0015) * in_oval(p));
+	return c;
+}
+
+vec3 art29(vec2 p) {   // a horned silhouette in an oval
+	vec3 c = cameo(p, vec3(0.3, 0.05, 0.06), vec3(0.86, 0.55, 0.45), vec3(0.22, 0.17, 0.14));
+	float m = profile(p, 0.03, 0.01);
+	m = max(m, fill(sdE(rot(p - vec2(0.585, 0.45), -0.25), vec2(0.0), vec2(0.014, 0.04)), 0.002));
+	m = max(m, fill(sdE(rot(p - vec2(0.43, 0.6), 0.5), vec2(0.0), vec2(0.013, 0.05)), 0.002));
+	vec2 hc = vec2(0.44, 0.665);
+	float a = atan(p.y - hc.y, p.x - hc.x);
+	float t = clamp((a - 0.2) / 2.5, 0.0, 1.0);
+	m = max(m, fill(abs(length(p - hc) - 0.085) - 0.034 * (1.0 - t) - 0.002, 0.002) * step(0.2, a) * step(a, 2.7));
+	c = mix(c, vec3(0.08, 0.02, 0.03), m * in_oval(p));
+	c = mix(c, vec3(1.0, 0.55, 0.1), fill(length(p - vec2(0.545, 0.585)) - 0.007, 0.002) * in_oval(p));
+	return c;
+}
+
+vec3 flower(vec3 c, vec2 p, vec2 cc, float r, float tilt) {
+	vec2 q = rot(p - cc, tilt) / vec2(r, r * 0.85);
+	float a = atan(q.y, q.x);
+	float l = length(q);
+	c = mix(c, mix(vec3(0.92, 0.66, 0.08), vec3(1.0, 0.86, 0.28), abs(sin(a * 7.0))), fill(l - 0.72 - 0.28 * abs(cos(a * 7.0)), 0.04));
+	c = mix(c, vec3(0.35, 0.2, 0.08) * (0.8 + 0.4 * step(0.5, fract(l * 12.0 + a))), fill(l - 0.38, 0.04));
+	return c;
+}
+vec3 art17(vec2 p) {   // sunflowers in a pot
+	vec3 c = mix(vec3(0.4, 0.56, 0.68), vec3(0.3, 0.45, 0.6), p.y);
+	c = mix(c, vec3(0.55, 0.38, 0.22), under(p.y, 0.2));
+	vec3 stem = vec3(0.28, 0.42, 0.18);
+	c = mix(c, stem, fill(sdS(p, vec2(0.5, 0.3), vec2(0.34, 0.66)) - 0.008, 0.002));
+	c = mix(c, stem, fill(sdS(p, vec2(0.5, 0.3), vec2(0.56, 0.76)) - 0.008, 0.002));
+	c = mix(c, stem, fill(sdS(p, vec2(0.5, 0.3), vec2(0.71, 0.55)) - 0.008, 0.002));
+	c = mix(c, vec3(0.32, 0.5, 0.2), fill(sdE(rot(p - vec2(0.41, 0.45), 0.6), vec2(0.0), vec2(0.07, 0.025)), 0.003));
+	c = mix(c, vec3(0.3, 0.46, 0.18), fill(sdE(rot(p - vec2(0.62, 0.42), -0.5), vec2(0.0), vec2(0.07, 0.025)), 0.003));
+	c = flower(c, p, vec2(0.34, 0.66), 0.11, 0.3);
+	c = flower(c, p, vec2(0.56, 0.76), 0.12, -0.1);
+	c = flower(c, p, vec2(0.71, 0.55), 0.1, -0.5);
+	float pot = max(abs(p.x - 0.5) - (0.1 + (p.y - 0.12) * 0.3), abs(p.y - 0.22) - 0.1);
+	c = mix(c, vec3(0.78, 0.4, 0.22) * (0.8 + 0.4 * smoothstep(0.6, 0.4, p.x)), fill(pot, 0.003));
+	c = mix(c, vec3(0.7, 0.34, 0.18), fill(sdB(p, vec2(0.5, 0.33), vec2(0.15, 0.022)), 0.003));
+	return c;
+}
+
+vec3 rose(vec3 c, vec2 p, vec2 cc, float r, vec3 col) {
+	vec2 q = (p - cc) / r;
+	float l = length(q);
+	float a = atan(q.y, q.x);
+	float sp = fract(l * 3.2 - a / 6.2832 + 0.15 * sin(a * 3.0));
+	vec3 rc = col * (0.55 + 0.55 * smoothstep(0.0, 0.5, sp)) * (1.05 - 0.35 * l);
+	return mix(c, rc, fill(l - 1.0 - 0.08 * sin(a * 5.0), 0.06));
+}
+vec3 art18(vec2 p) {   // roses on a dark ground
+	vec3 c = mix(vec3(0.08, 0.1, 0.08), vec3(0.17, 0.19, 0.14), p.y);
+	for (int i = 0; i < 7; i++) {
+		float fi = float(i);
+		float an = fi * 0.9 + 0.3;
+		vec2 q = rot(p - vec2(0.5, 0.48) - 0.25 * vec2(cos(an), sin(an) * 0.8), -an);
+		c = mix(c, vec3(0.16, 0.32, 0.16) * (0.75 + 0.4 * step(0.0, q.y)), fill(sdE(q, vec2(0.0), vec2(0.08, 0.03)), 0.003));
+	}
+	c = rose(c, p, vec2(0.38, 0.56), 0.1, vec3(0.78, 0.08, 0.12));
+	c = rose(c, p, vec2(0.6, 0.6), 0.11, vec3(0.86, 0.12, 0.15));
+	c = rose(c, p, vec2(0.5, 0.4), 0.1, vec3(0.95, 0.58, 0.62));
+	c = rose(c, p, vec2(0.68, 0.38), 0.07, vec3(0.72, 0.06, 0.1));
+	c = rose(c, p, vec2(0.3, 0.36), 0.07, vec3(0.97, 0.88, 0.82));
+	return c;
+}
+
+vec3 art19(vec2 p) {   // a stone bridge over a river, the town beyond
+	vec3 c = mix(vec3(0.93, 0.9, 0.84), vec3(0.58, 0.72, 0.88), smoothstep(0.4, 1.0, p.y));
+	c = mix(c, vec3(1.0), cloud(p, vec2(0.3, 0.85), vec2(0.2, 0.05)) * 0.7);
+	float hx = p.x * 11.0;
+	float id = floor(hx);
+	float fx = fract(hx);
+	float top = 0.5 + 0.08 * h(vec2(id, 2.0));
+	vec3 wallc = mix(vec3(0.88, 0.77, 0.6), vec3(0.82, 0.6, 0.5), h(vec2(id, 3.0)));
+	float tw = fill(sdB(p, vec2(0.3, 0.6), vec2(0.022, 0.14)), 0.002) + fill(max(abs(p.x - 0.3) - (0.84 - p.y) * 0.25, 0.74 - p.y), 0.002);
+	c = mix(c, vec3(0.7, 0.62, 0.52), clamp(tw, 0.0, 1.0));
+	c = mix(c, vec3(0.5, 0.62, 0.55), fill(max(length(p - vec2(0.68, 0.6)) - 0.07, 0.6 - p.y), 0.002));
+	c = mix(c, vec3(0.86, 0.8, 0.7), fill(sdB(p, vec2(0.68, 0.57), vec2(0.075, 0.04)), 0.002));
+	c = mix(c, vec3(0.62, 0.3, 0.22), under(p.y, top + 0.04 - abs(fx - 0.5) * 0.08) * step(top, p.y));
+	c = mix(c, wallc, under(p.y, top));
+	c = mix(c, vec3(0.3, 0.26, 0.28), step(0.4, fx) * step(fx, 0.6) * step(0.5, fract(p.y * 30.0)) * step(p.y, top - 0.02) * step(0.4, p.y));
+	float bank = 0.37;
+	c = mix(c, vec3(0.62, 0.56, 0.48), under(p.y, bank + 0.02));
+	vec3 water = mix(vec3(0.42, 0.56, 0.62), vec3(0.64, 0.72, 0.76), n2(vec2(p.x * 8.0, p.y * 120.0)));
+	water = mix(water, wallc * 0.8, step(0.25, p.y) * 0.4 * n2(vec2(p.x * 30.0, p.y * 90.0)));
+	c = mix(c, water, under(p.y, bank));
+	float arch = 0.0;
+	for (int i = 0; i < 3; i++) {
+		arch = max(arch, fill(sdE(p, vec2(0.22 + 0.28 * float(i), 0.18), vec2(0.105, 0.11)), 0.002));
+	}
+	float br = step(0.12, p.y) * under(p.y, 0.32) * (1.0 - arch);
+	c = mix(c, vec3(0.74, 0.64, 0.52) * (0.9 + 0.2 * n2(p * vec2(40.0, 10.0))), br);
+	c = mix(c, vec3(0.6, 0.5, 0.4), step(0.32, p.y) * under(p.y, 0.345));
+	c = mix(c, c * 0.65, arch * step(0.12, p.y) * smoothstep(0.12, 0.28, p.y));
+	return c;
+}
+
+vec3 art20(vec2 p) {   // bands of colour and a sun
+	vec3 cols[5] = vec3[](vec3(0.12, 0.3, 0.36), vec3(0.2, 0.5, 0.5), vec3(0.86, 0.7, 0.42), vec3(0.88, 0.5, 0.42), vec3(0.96, 0.88, 0.75));
+	float y = p.y + 0.05 * sin(p.x * 6.0 + p.y * 3.0) + 0.02 * sin(p.x * 17.0);
+	int b = int(clamp(floor(y * 5.0), 0.0, 4.0));
+	vec3 c = cols[b];
+	c = mix(c, cols[min(b + 1, 4)], smoothstep(0.8, 1.0, fract(y * 5.0)) * 0.6);
+	c = mix(c, vec3(0.96, 0.76, 0.3), fill(length(p - vec2(0.68, 0.62)) - 0.14, 0.004) * 0.85);
+	c = mix(c, vec3(0.15, 0.15, 0.2), fill(abs(length(p - vec2(0.3, 0.3)) - 0.11) - 0.006, 0.003));
+	return c;
+}
+
+vec3 art21(vec2 p) {   // circles and lines
+	vec3 c = vec3(0.93, 0.89, 0.8);
+	vec3 cols[5] = vec3[](vec3(0.85, 0.3, 0.2), vec3(0.2, 0.35, 0.65), vec3(0.95, 0.75, 0.2), vec3(0.15, 0.5, 0.4), vec3(0.4, 0.2, 0.45));
+	for (int i = 0; i < 9; i++) {
+		float fi = float(i);
+		vec2 cc = vec2(0.15 + 0.7 * h(vec2(fi, 11.0)), 0.15 + 0.7 * h(vec2(fi, 12.0)));
+		float r = 0.05 + 0.13 * h(vec2(fi, 13.0));
+		c = mix(c, c * cols[i % 5] * 1.3, fill(length(p - cc) - r, 0.003) * 0.75);
+	}
+	c = mix(c, vec3(0.1), fill(abs(dot(p - vec2(0.2, 0.1), normalize(vec2(-0.6, 0.8)))) - 0.004, 0.002));
+	c = mix(c, vec3(0.1), fill(sdS(p, vec2(0.15, 0.8), vec2(0.85, 0.55)) - 0.003, 0.002));
+	return c;
+}
+
+vec3 art22(vec2 p) {   // an angel standing in the clouds
+	vec3 c = mix(vec3(1.0, 0.82, 0.5), vec3(0.3, 0.45, 0.78), smoothstep(0.25, 0.95, p.y));
+	vec2 hd = vec2(0.5, 0.63);
+	c = mix(c, vec3(1.0, 0.93, 0.7), rays(p, hd, 12.0) * 0.35 * smoothstep(0.05, 0.3, length(p - hd)));
+	c += vec3(0.35, 0.28, 0.1) * exp(-length(p - hd) * 6.0);
+	for (int s = 0; s < 2; s++) {
+		float sd = float(s) * 2.0 - 1.0;
+		vec2 q = rot(p - vec2(0.5 + sd * 0.11, 0.55), sd * 0.45);
+		float w = sdE(q, vec2(0.0), vec2(0.065, 0.17));
+		float fe = step(0.5, fract((q.y + abs(q.x) * 0.6) * 28.0));
+		vec3 wc = mix(vec3(0.98, 0.96, 0.9), vec3(0.72, 0.74, 0.84), fe * 0.4 + smoothstep(0.1, -0.15, q.y) * 0.35);
+		c = mix(c, vec3(0.62, 0.55, 0.45), fill(w - 0.006, 0.003));
+		c = mix(c, wc, fill(w, 0.003));
+	}
+	float robe = max(abs(p.x - 0.5) - (0.04 + (0.58 - p.y) * 0.22), max(p.y - 0.585, 0.15 - p.y));
+	vec3 rc = mix(vec3(0.99, 0.97, 0.93), vec3(0.6, 0.66, 0.82), smoothstep(-0.03, 0.07, p.x - 0.5)) * (0.88 + 0.12 * sin(p.x * 120.0 + p.y * 10.0));
+	c = mix(c, vec3(0.55, 0.5, 0.45), fill(robe - 0.005, 0.003));
+	c = mix(c, rc, fill(robe, 0.003));
+	c = mix(c, vec3(0.92, 0.72, 0.28), fill(abs(p.y - 0.555) - 0.006, 0.002) * fill(robe, 0.003));
+	c = mix(c, vec3(1.0, 0.82, 0.35), fill(length(p - hd) - 0.054, 0.003));
+	c = mix(c, vec3(0.95, 0.8, 0.65), fill(length(p - hd) - 0.032, 0.002));
+	c = mix(c, vec3(0.86, 0.66, 0.3), fill(max(length(p - hd - vec2(0.0, 0.006)) - 0.034, hd.y + 0.004 - p.y), 0.002));
+	for (int i = 0; i < 6; i++) {
+		float fi = float(i);
+		vec2 cc = vec2(0.08 + 0.17 * fi, 0.16 + 0.04 * sin(fi * 2.0));
+		vec3 cl = mix(vec3(0.82, 0.74, 0.78), vec3(1.0, 0.97, 0.94), smoothstep(cc.y - 0.06, cc.y + 0.04, p.y));
+		c = mix(c, cl, cloud(p, cc, vec2(0.14, 0.08)));
+	}
+	return c;
+}
+
+vec3 art23(vec2 p) {   // a dove with a sprig, flying through sunbeams
+	vec3 c = mix(vec3(0.92, 0.9, 0.8), vec3(0.28, 0.48, 0.8), smoothstep(0.15, 0.95, p.y));
+	c = mix(c, vec3(1.0, 0.96, 0.8), rays(p, vec2(0.5, 1.1), 16.0) * 0.3);
+	c = mix(c, vec3(1.0), cloud(p, vec2(0.25, 0.18), vec2(0.25, 0.08)) * 0.9);
+	c = mix(c, vec3(0.98, 0.97, 0.99), cloud(p, vec2(0.75, 0.12), vec2(0.25, 0.07)) * 0.9);
+	vec2 b = vec2(0.47, 0.52);
+	c = mix(c, vec3(0.78, 0.8, 0.86), fill(sdE(rot(p - b - vec2(0.02, -0.06), -0.5), vec2(0.0), vec2(0.04, 0.12)), 0.003));
+	c = mix(c, vec3(0.96, 0.96, 0.98), fill(sdE(rot(p - b, 0.15), vec2(0.0), vec2(0.13, 0.05)), 0.003));
+	c = mix(c, vec3(0.92, 0.93, 0.95), fill(sdE(rot(p - b - vec2(-0.14, -0.015), 0.35), vec2(0.0), vec2(0.07, 0.03)), 0.003));
+	c = mix(c, vec3(0.97, 0.97, 0.99), fill(length(p - b - vec2(0.12, 0.045)) - 0.036, 0.002));
+	c = mix(c, vec3(0.1), fill(length(p - b - vec2(0.13, 0.055)) - 0.006, 0.001));
+	c = mix(c, vec3(0.95, 0.6, 0.2), fill(max(abs(p.y - b.y - 0.045) - (0.19 + b.x - p.x) * 0.25, p.x - b.x - 0.19), 0.001) * step(b.x + 0.15, p.x));
+	vec2 wq = rot(p - b - vec2(-0.01, 0.1), 0.45);
+	float wing = sdE(wq, vec2(0.0), vec2(0.05, 0.14));
+	c = mix(c, mix(vec3(1.0), vec3(0.86, 0.87, 0.9), step(0.5, fract(wq.y * 24.0)) * 0.6), fill(wing, 0.003));
+	vec2 s0 = b + vec2(0.17, 0.03);
+	c = mix(c, vec3(0.3, 0.4, 0.2), fill(sdS(p, s0, s0 + vec2(0.07, -0.06)) - 0.003, 0.001));
+	for (int i = 0; i < 4; i++) {
+		vec2 lc = s0 + vec2(0.02 + 0.016 * float(i), -0.016 - 0.014 * float(i)) + vec2(0.0, 0.012 * float(i % 2 * 2 - 1));
+		c = mix(c, vec3(0.38, 0.55, 0.28), fill(sdE(rot(p - lc, 0.7), vec2(0.0), vec2(0.014, 0.006)), 0.001));
+	}
+	return c;
+}
+
+vec3 art24(vec2 p) {   // a lava river between black crags
+	vec3 c = mix(vec3(0.95, 0.42, 0.12), vec3(0.18, 0.04, 0.06), smoothstep(0.35, 1.0, p.y));
+	c = mix(c, vec3(0.3, 0.06, 0.06), smoothstep(0.5, 0.7, fbm(p * vec2(4.0, 8.0) + 1.0)) * smoothstep(0.5, 0.75, p.y) * 0.7);
+	float far = 0.42 + 0.08 * abs(sin(p.x * 9.0)) + 0.03 * n2(vec2(p.x * 25.0, 1.0));
+	c = mix(c, vec3(0.28, 0.08, 0.07), under(p.y, far));
+	float cx = 0.5 + 0.1 * sin(p.y * 9.0 + 1.0);
+	float wid = 0.015 + (0.44 - p.y) * 0.35;
+	vec3 lv = mix(vec3(1.0, 0.86, 0.32), vec3(0.95, 0.35, 0.05), smoothstep(0.0, wid, abs(p.x - cx)));
+	lv = mix(lv, vec3(0.25, 0.06, 0.04), smoothstep(0.55, 0.65, n2(p * vec2(30.0, 50.0))) * 0.8);
+	c += vec3(0.5, 0.15, 0.02) * exp(-max(abs(p.x - cx) - wid, 0.0) * 25.0) * under(p.y, 0.44) * 0.6;
+	c = mix(c, lv, fill(abs(p.x - cx) - wid, 0.004) * under(p.y, 0.44));
+	float left = p.x - (0.28 - p.y * 0.25 + 0.04 * (n2(vec2(p.y * 18.0, 3.0)) - 0.5));
+	float right = (0.76 + p.y * 0.2 + 0.04 * (n2(vec2(p.y * 18.0, 5.0)) - 0.5)) - p.x;
+	c = mix(c, vec3(0.1, 0.04, 0.05), fill(left, 0.003) * under(p.y, 0.76 + 0.04 * sin(p.x * 30.0)));
+	c = mix(c, vec3(0.12, 0.05, 0.05), fill(right, 0.003) * under(p.y, 0.66 + 0.03 * sin(p.x * 25.0)));
+	vec2 f = vec2(0.1, 0.78 + 0.04 * sin(3.0));
+	float fig = min(sdE(p, f + vec2(0.0, 0.03), vec2(0.012, 0.03)), length(p - f - vec2(0.0, 0.07)) - 0.011);
+	fig = min(fig, sdS(p, f + vec2(-0.006, 0.078), f + vec2(-0.014, 0.095)) - 0.002);
+	fig = min(fig, sdS(p, f + vec2(0.006, 0.078), f + vec2(0.014, 0.095)) - 0.002);
+	c = mix(c, vec3(0.06, 0.02, 0.03), fill(fig, 0.0015));
+	return c;
+}
+
+vec3 art25(vec2 p) {   // a skull, a book and a candle
+	vec3 c = vec3(0.11, 0.08, 0.06) + vec3(0.26, 0.17, 0.07) * exp(-length(p - vec2(0.7, 0.56)) * 4.0);
+	c = mix(c, vec3(0.3, 0.18, 0.1) * (0.8 + 0.3 * n2(p * vec2(4.0, 60.0))), under(p.y, 0.24));
+	float lit = 0.7 + 0.45 * smoothstep(0.2, 0.6, p.x);
+	c = mix(c, vec3(0.42, 0.12, 0.08) * lit, fill(sdB(p, vec2(0.38, 0.285), vec2(0.21, 0.045)), 0.002));
+	c = mix(c, vec3(0.9, 0.84, 0.7) * lit, fill(sdB(p, vec2(0.395, 0.285), vec2(0.19, 0.03)), 0.002) * step(0.4, fract(p.y * 90.0)));
+	float sk = min(sdE(p, vec2(0.38, 0.47), vec2(0.13, 0.115)), sdB(p, vec2(0.34, 0.385), vec2(0.075, 0.05)) - 0.01);
+	vec3 bone = vec3(0.86, 0.8, 0.66) * (0.6 + 0.5 * smoothstep(0.25, 0.5, p.x));
+	c = mix(c, bone, fill(sk, 0.002));
+	c = mix(c, vec3(0.1, 0.07, 0.05), fill(sdE(p, vec2(0.3, 0.44), vec2(0.03, 0.032)), 0.002));
+	c = mix(c, vec3(0.1, 0.07, 0.05), fill(sdE(p, vec2(0.4, 0.44), vec2(0.03, 0.032)), 0.002));
+	c = mix(c, vec3(0.1, 0.07, 0.05), fill(max(abs(p.x - 0.35) - (0.41 - p.y) * 0.4, max(p.y - 0.41, 0.38 - p.y)), 0.0015));
+	c = mix(c, bone * 0.55, step(0.6, fract(p.x * 70.0)) * step(abs(p.y - 0.352), 0.012) * step(abs(p.x - 0.34), 0.06));
+	c = mix(c, vec3(0.45, 0.35, 0.15), fill(sdE(p, vec2(0.7, 0.245), vec2(0.075, 0.016)), 0.002));
+	c = mix(c, vec3(0.93, 0.88, 0.75) * (0.75 + 0.35 * smoothstep(0.73, 0.68, p.x)), fill(sdB(p, vec2(0.7, 0.36), vec2(0.028, 0.11)), 0.002));
+	c = mix(c, vec3(0.93, 0.88, 0.75), fill(sdE(p, vec2(0.68, 0.43), vec2(0.008, 0.03)), 0.002));
+	c = mix(c, vec3(0.15), fill(sdB(p, vec2(0.7, 0.48), vec2(0.002, 0.012)), 0.001));
+	c += vec3(0.6, 0.4, 0.1) * exp(-length((p - vec2(0.7, 0.52)) * vec2(1.0, 0.6)) * 20.0);
+	c = mix(c, vec3(1.0, 0.92, 0.6), fill(sdE(p, vec2(0.7, 0.52), vec2(0.012, 0.03)), 0.002));
+	return c;
+}
+
+vec3 art26(vec2 p) {   // a windmill over tulip fields
+	vec3 c = mix(vec3(0.9, 0.93, 0.95), vec3(0.5, 0.68, 0.9), smoothstep(0.45, 1.0, p.y));
+	c = mix(c, vec3(1.0), cloud(p, vec2(0.25, 0.8), vec2(0.18, 0.05)) * 0.8);
+	c = mix(c, vec3(1.0), cloud(p, vec2(0.8, 0.9), vec2(0.12, 0.035)) * 0.7);
+	float hz = 0.48;
+	float d = (p.x - 0.42) / max(hz - p.y + 0.03, 0.03);
+	vec3 tul[5] = vec3[](vec3(0.88, 0.15, 0.15), vec3(0.98, 0.8, 0.2), vec3(0.92, 0.45, 0.6), vec3(0.6, 0.25, 0.6), vec3(0.4, 0.6, 0.25));
+	vec3 fc = tul[int(mod(floor(d * 2.5), 5.0))];
+	fc = mix(fc, vec3(0.45, 0.62, 0.32), smoothstep(0.2, hz, p.y) * 0.6);
+	fc *= 0.85 + 0.25 * n2(vec2(d * 3.0, p.y * 80.0));
+	c = mix(c, fc, under(p.y, hz));
+	c = mix(c, vec3(0.3, 0.48, 0.28), under(abs(p.y - hz + 0.005), 0.008));
+	vec2 m = vec2(0.7, hz);
+	float tower = max(abs(p.x - m.x) - (0.045 - (p.y - m.y) * 0.12), max(m.y - 0.01 - p.y, p.y - m.y - 0.17));
+	c = mix(c, vec3(0.45, 0.32, 0.25) * (0.8 + 0.3 * smoothstep(m.x + 0.03, m.x - 0.03, p.x)), fill(tower, 0.002));
+	c = mix(c, vec3(0.2, 0.15, 0.12), fill(sdB(p, m + vec2(0.0, 0.02), vec2(0.012, 0.022)), 0.001));
+	c = mix(c, vec3(0.3, 0.28, 0.3), fill(sdE(p, m + vec2(0.0, 0.17), vec2(0.032, 0.026)), 0.002));
+	vec2 hub = m + vec2(0.0, 0.17);
+	for (int i = 0; i < 4; i++) {
+		vec2 q = rot(p - hub, -(0.4 + float(i) * 1.5708));
+		float arm = sdB(q, vec2(0.1, 0.0), vec2(0.095, 0.0035));
+		float sail = sdB(q, vec2(0.11, 0.012), vec2(0.075, 0.012));
+		vec3 sc = mix(vec3(0.92, 0.88, 0.8), vec3(0.35, 0.3, 0.28), step(0.75, fract(q.x * 70.0)) + step(0.75, fract(q.y * 70.0 + 0.5)) * 0.5);
+		c = mix(c, clamp(sc, 0.0, 1.0), fill(sail, 0.0015));
+		c = mix(c, vec3(0.3, 0.24, 0.2), fill(arm, 0.0015));
+	}
+	return c;
+}
+
+vec3 harbour(vec2 p) {
+	vec3 c = mix(vec3(0.98, 0.7, 0.45), vec3(0.3, 0.42, 0.6), smoothstep(0.4, 1.0, p.y));
+	float hx = (p.x - 0.35) * 8.0;
+	float id = floor(hx);
+	float fx = fract(hx);
+	float top = 0.5 + 0.08 * h(vec2(id, 1.0));
+	float st = top + 0.05 * step(abs(fx - 0.5), 0.17) + 0.025 * step(abs(fx - 0.5), 0.33) + 0.012 * step(abs(fx - 0.5), 0.45);
+	vec3 hc = mix(mix(vec3(0.75, 0.35, 0.25), vec3(0.85, 0.7, 0.45), h(vec2(id, 2.0))), vec3(0.35, 0.45, 0.5), step(0.7, h(vec2(id, 3.0)))) * 0.72;
+	float houses = under(p.y, st) * step(0.35, p.x);
+	c = mix(c, hc * (0.85 + 0.15 * step(0.06, fx)), houses);
+	vec2 wq = vec2(fx * 3.0, p.y * 28.0);
+	float win = step(0.3, fract(wq.x)) * step(fract(wq.x), 0.7) * step(0.3, fract(wq.y)) * step(fract(wq.y), 0.75) * step(0.5, h(floor(wq) + id * 5.0)) * step(p.y, top - 0.02) * houses;
+	return mix(c, vec3(1.0, 0.82, 0.45), win);
+}
+vec3 art27(vec2 p) {   // a harbour at dusk
+	float q = 0.36;
+	vec3 c = harbour(p);
+	c = mix(c, vec3(0.32, 0.28, 0.27), step(0.35, p.x) * step(q - 0.03, p.y) * under(p.y, q));
+	if (p.y < q - 0.03) {
+		float wy = 2.0 * (q - 0.03) - p.y;
+		vec3 r = harbour(vec2(p.x + 0.01 * sin(p.y * 160.0), wy)) * vec3(0.6, 0.65, 0.75);
+		c = mix(r, vec3(0.2, 0.25, 0.35), 0.3 + 0.3 * n2(vec2(p.x * 10.0, p.y * 150.0)));
+	}
+	for (int i = 0; i < 4; i++) {
+		vec2 l = vec2(0.42 + 0.15 * float(i), q + 0.04);
+		c = mix(c, vec3(0.15, 0.12, 0.12), fill(sdB(p, l - vec2(0.0, 0.02), vec2(0.002, 0.02)), 0.001));
+		c = mix(c, vec3(1.0, 0.85, 0.5), fill(length(p - l) - 0.008, 0.002));
+		c += vec3(0.5, 0.35, 0.1) * step(abs(p.x - l.x), 0.006) * step(p.y, q - 0.04) * step(0.08, p.y) * step(0.5, n2(vec2(p.x * 40.0, p.y * 120.0))) * 0.8;
+	}
+	for (int i = 0; i < 2; i++) {
+		vec2 bc = vec2(0.12 + 0.13 * float(i), 0.2 + 0.05 * float(i));
+		c = mix(c, vec3(0.2, 0.14, 0.12), fill(max(abs(p.x - bc.x) - (0.06 + (p.y - bc.y) * 0.8), abs(p.y - bc.y) - 0.015), 0.002));
+		c = mix(c, vec3(0.2, 0.15, 0.12), fill(sdS(p, bc + vec2(0.0, 0.015), bc + vec2(0.0, 0.2)) - 0.002, 0.001));
+		c = mix(c, vec3(0.85, 0.8, 0.7), fill(sdB(p, bc + vec2(0.025, 0.08), vec2(0.022, 0.006)), 0.001));
+	}
+	return c;
+}
+
+vec3 art28(vec2 p) {   // a cat asleep on a cushion
+	vec3 c = mix(vec3(0.62, 0.5, 0.36), vec3(0.72, 0.6, 0.44), p.y) * (0.95 + 0.05 * step(0.5, fract(p.x * 10.0)));
+	c = mix(c, vec3(0.38, 0.26, 0.18), under(p.y, 0.2));
+	float cu = sdE(p, vec2(0.5, 0.3), vec2(0.36, 0.12));
+	c = mix(c, vec3(0.62, 0.12, 0.15) * (0.75 + 0.35 * smoothstep(0.2, 0.42, p.y)), fill(cu, 0.004));
+	c = mix(c, vec3(0.85, 0.66, 0.3), fill(abs(cu) - 0.004, 0.002));
+	c = mix(c, vec3(0.85, 0.66, 0.3), fill(sdE(p, vec2(0.15, 0.24), vec2(0.015, 0.03)), 0.002) + fill(sdE(p, vec2(0.85, 0.24), vec2(0.015, 0.03)), 0.002));
+	vec2 b = vec2(0.53, 0.43);
+	float body = sdE(p, b, vec2(0.2, 0.11));
+	vec3 fur = mix(vec3(0.66, 0.6, 0.55), vec3(0.4, 0.36, 0.33), step(0.6, fract((p.x - b.x) * 16.0 + 0.5 * sin(p.y * 22.0))) * 0.75);
+	c = mix(c, fur * (0.75 + 0.35 * smoothstep(0.35, 0.52, p.y)), fill(body, 0.003));
+	float tail = max(abs(sdE(p, b + vec2(0.0, -0.02), vec2(0.21, 0.1))) - 0.018, p.y - b.y + 0.03);
+	c = mix(c, mix(vec3(0.6, 0.55, 0.5), vec3(0.35, 0.32, 0.3), step(0.5, fract(p.x * 30.0))), fill(tail, 0.002) * step(b.x - 0.05, p.x));
+	vec2 hc = vec2(0.36, 0.46);
+	c = mix(c, vec3(0.6, 0.55, 0.5), fill(max(abs(p.x - hc.x + 0.045) - (0.1 - (p.y - hc.y)) * 0.25, hc.y + 0.02 - p.y), 0.002) * under(p.y, hc.y + 0.1));
+	c = mix(c, vec3(0.6, 0.55, 0.5), fill(max(abs(p.x - hc.x - 0.04) - (0.1 - (p.y - hc.y)) * 0.25, hc.y + 0.02 - p.y), 0.002) * under(p.y, hc.y + 0.1));
+	float head = sdE(p, hc, vec2(0.08, 0.065));
+	c = mix(c, vec3(0.66, 0.6, 0.55) * (0.85 + 0.2 * smoothstep(hc.y - 0.06, hc.y + 0.05, p.y)), fill(head, 0.002));
+	c = mix(c, vec3(0.2, 0.17, 0.15), fill(abs(length(p - hc - vec2(-0.03, 0.012)) - 0.014) - 0.0025, 0.001) * step(p.y, hc.y + 0.01));
+	c = mix(c, vec3(0.2, 0.17, 0.15), fill(abs(length(p - hc - vec2(0.03, 0.012)) - 0.014) - 0.0025, 0.001) * step(p.y, hc.y + 0.01));
+	c = mix(c, vec3(0.85, 0.5, 0.5), fill(sdE(p, hc - vec2(0.0, 0.022), vec2(0.01, 0.007)), 0.001));
+	return c;
+}
+
+vec3 art30(vec2 p) {   // lemons in a blue and white bowl
+	p = (p - vec2(0.5, 0.4)) * 0.82 + vec2(0.5, 0.4);
+	vec3 c = mix(vec3(0.55, 0.72, 0.85), vec3(0.66, 0.79, 0.9), p.y);
+	vec3 cloth = mix(vec3(0.93, 0.93, 0.95), vec3(0.3, 0.45, 0.75), step(0.82, fract(p.x * 7.0 + (0.3 - p.y) * 1.5)));
+	c = mix(c, cloth * (0.85 + 0.15 * sin(p.x * 14.0 + p.y * 30.0)), under(p.y, 0.3));
+	for (int i = 0; i < 4; i++) {
+		vec2 lc = vec2(0.36 + 0.09 * float(i), 0.47 + 0.05 * float(i % 2) + 0.02 * float(i / 2));
+		vec2 q = rot(p - lc, 0.3 - 0.25 * float(i));
+		float lem = fill(sdE(q, vec2(0.0), vec2(0.075, 0.055)) - 0.004 * smoothstep(0.05, 0.075, abs(q.x)), 0.003);
+		c = mix(c, ball(vec3(0.98, 0.84, 0.18), q + lc, lc, vec2(0.075, 0.055)), lem);
+	}
+	c = mix(c, vec3(0.3, 0.52, 0.22), fill(sdE(rot(p - vec2(0.58, 0.58), -0.6), vec2(0.0), vec2(0.06, 0.02)), 0.002));
+	float bowl = max(sdE(p, vec2(0.5, 0.44), vec2(0.27, 0.16)), p.y - 0.44);
+	vec3 bc = vec3(0.95, 0.95, 0.97);
+	bc = mix(bc, vec3(0.22, 0.36, 0.72), step(abs(p.y - 0.37), 0.022));
+	bc = mix(bc, vec3(0.95, 0.95, 0.97), fill(length(vec2(fract(p.x * 18.0) - 0.5, (p.y - 0.37) * 18.0)) - 0.22, 0.05) * step(abs(p.y - 0.37), 0.02));
+	c = mix(c, bc * (0.7 + 0.35 * smoothstep(0.72, 0.32, p.x)), fill(bowl, 0.003));
+	c = mix(c, vec3(0.22, 0.36, 0.72), fill(sdB(p, vec2(0.5, 0.29), vec2(0.09, 0.012)), 0.002));
+	vec2 hc = vec2(0.78, 0.25);
+	c = mix(c, vec3(0.98, 0.86, 0.3), fill(length((p - hc) / vec2(1.0, 0.6)) - 0.055, 0.002));
+	c = mix(c, vec3(1.0, 0.96, 0.7), fill(length((p - hc) / vec2(1.0, 0.6)) - 0.045, 0.002) * (0.6 + 0.4 * step(0.5, fract(atan(p.y - hc.y, p.x - hc.x) * 1.27))));
+	return c;
+}
+
+vec3 art31(vec2 p) {   // a bee skep in a meadow
+	vec3 c = mix(vec3(0.95, 0.93, 0.82), vec3(0.6, 0.76, 0.9), smoothstep(0.4, 1.0, p.y));
+	c = mix(c, vec3(0.62, 0.72, 0.5), under(p.y, 0.45 + 0.02 * sin(p.x * 8.0)));
+	c = mix(c, mix(vec3(0.38, 0.56, 0.26), vec3(0.5, 0.66, 0.3), n2(p * vec2(20.0, 60.0))), under(p.y, 0.34));
+	vec2 g = floor(p * vec2(40.0, 60.0));
+	vec3 fl = mix(vec3(1.0), mix(vec3(0.98, 0.85, 0.2), vec3(0.6, 0.4, 0.8), step(0.5, h(g + 2.0))), step(0.4, h(g + 1.0)));
+	c = mix(c, fl, step(0.9, h(g)) * fill(length(fract(p * vec2(40.0, 60.0)) - 0.5) - 0.3, 0.1) * under(p.y, 0.33));
+	c = mix(c, vec3(0.42, 0.3, 0.2), fill(sdB(p, vec2(0.5, 0.29), vec2(0.15, 0.012)), 0.002));
+	c = mix(c, vec3(0.38, 0.27, 0.18), fill(sdB(p, vec2(0.5, 0.2), vec2(0.015, 0.08)), 0.002));
+	float sk = max(sdE(p, vec2(0.5, 0.3), vec2(0.14, 0.27)), 0.302 - p.y);
+	vec3 straw = mix(vec3(0.85, 0.68, 0.36), vec3(0.62, 0.46, 0.22), smoothstep(0.3, 0.7, fract(p.y * 30.0)));
+	c = mix(c, straw * (0.75 + 0.35 * smoothstep(0.6, 0.4, p.x)), fill(sk, 0.003));
+	c = mix(c, vec3(0.15, 0.1, 0.06), fill(max(length((p - vec2(0.5, 0.302)) / vec2(1.0, 0.8)) - 0.03, 0.302 - p.y), 0.002));
+	for (int i = 0; i < 7; i++) {
+		vec2 bc = vec2(0.3 + 0.4 * h(vec2(float(i), 21.0)), 0.35 + 0.35 * h(vec2(float(i), 22.0)));
+		vec2 q = p - bc;
+		c = mix(c, mix(vec3(0.95, 0.75, 0.15), vec3(0.1), step(0.5, fract(q.x * 140.0))), fill(sdE(q, vec2(0.0), vec2(0.012, 0.007)), 0.001));
+		c = mix(c, vec3(0.95, 0.97, 1.0), fill(sdE(q, vec2(-0.002, 0.009), vec2(0.007, 0.005)), 0.001) * 0.8);
+	}
+	return c;
+}
+
+vec3 art32(vec2 p) {   // a rainbow over the hills after rain
+	vec3 c = mix(vec3(0.85, 0.9, 0.92), vec3(0.5, 0.66, 0.86), smoothstep(0.3, 1.0, p.y));
+	float rc = smoothstep(0.45, 0.7, fbm(p * vec2(3.0, 6.0))) * smoothstep(0.6, 0.25, p.x) * smoothstep(0.5, 0.8, p.y);
+	c = mix(c, vec3(0.5, 0.52, 0.58), rc);
+	c = mix(c, vec3(0.6, 0.63, 0.7), step(0.7, fract((p.x + p.y * 0.3) * 60.0)) * smoothstep(0.4, 0.2, p.x) * step(0.4, p.y) * step(p.y, 0.7) * 0.4);
+	float r = length(p - vec2(0.58, 0.12));
+	float t = (r - 0.5) / 0.12;
+	c = mix(c, hue((1.0 - clamp(t, 0.0, 1.0)) * 0.78), step(0.0, t) * step(t, 1.0) * 0.45 * sin(clamp(t, 0.0, 1.0) * 3.1416) * smoothstep(0.3, 0.45, p.y));
+	c = mix(c, vec3(0.5, 0.66, 0.38), under(p.y, 0.4 + 0.05 * sin(p.x * 6.0 + 1.0)));
+	c = mix(c, vec3(0.36, 0.54, 0.26), under(p.y, 0.25 + 0.05 * sin(p.x * 5.0 + 3.5)));
+	c = mix(c, vec3(0.9, 0.82, 0.62), fill(abs(p.x - 0.45 - 0.08 * sin(p.y * 12.0)) - 0.02 - (0.3 - p.y) * 0.2, 0.003) * under(p.y, 0.3));
+	vec2 hs = vec2(0.72, 0.42 + 0.05 * sin(0.72 * 6.0 + 1.0));
+	c = mix(c, vec3(0.97, 0.95, 0.9), fill(sdB(p, hs + vec2(0.0, 0.02), vec2(0.03, 0.02)), 0.001));
+	c = mix(c, vec3(0.6, 0.3, 0.25), fill(max(abs(p.x - hs.x) - (0.075 - (p.y - hs.y)) * 0.5, hs.y + 0.04 - p.y), 0.001));
+	return c;
+}
+
+vec3 art33(vec2 p) {   // a golden harp before a blue drape
+	vec3 c = vec3(0.45, 0.62, 0.85) * (0.78 + 0.25 * sin(p.x * 40.0 + sin(p.y * 6.0) * 2.0));
+	c = mix(c, vec3(0.9, 0.86, 0.8) * (0.9 + 0.1 * n2(p * vec2(10.0, 40.0))), under(p.y, 0.12));
+	vec3 gold = vec3(0.9, 0.7, 0.3);
+	for (int i = 0; i < 15; i++) {
+		float x = 0.335 + 0.024 * float(i);
+		float yb = 0.14 + (x - 0.34) / 0.36 * 0.64;
+		float yn = 0.8 + 0.06 * sin((x - 0.3) / 0.4 * 6.2832);
+		c = mix(c, vec3(0.95, 0.92, 0.85), fill(abs(p.x - x) - 0.0015, 0.0008) * step(yb, p.y) * step(p.y, yn));
+	}
+	float neck = abs(p.y - 0.8 - 0.06 * sin((p.x - 0.3) / 0.4 * 6.2832)) - 0.02;
+	c = mix(c, gold * (0.8 + 0.3 * step(0.0, p.y - 0.8 - 0.06 * sin((p.x - 0.3) / 0.4 * 6.2832))), fill(max(neck, abs(p.x - 0.5) - 0.2), 0.002));
+	float board = sdS(p, vec2(0.34, 0.14), vec2(0.7, 0.78)) - 0.035 + p.y * 0.02;
+	c = mix(c, gold * (0.7 + 0.4 * smoothstep(0.0, 0.03, p.y - 0.14 - (p.x - 0.34) / 0.36 * 0.64)), fill(board, 0.002));
+	c = mix(c, gold * (0.75 + 0.45 * smoothstep(0.31, 0.29, p.x)), fill(sdS(p, vec2(0.3, 0.14), vec2(0.3, 0.8)) - 0.018, 0.002));
+	c = mix(c, gold, fill(sdE(p, vec2(0.3, 0.83), vec2(0.035, 0.03)), 0.002));
+	c = mix(c, gold * 0.8, fill(sdB(p, vec2(0.42, 0.14), vec2(0.15, 0.02)), 0.002));
+	return c;
+}
+
+vec3 art34(vec2 p) {   // a golden gate standing on the clouds
+	vec3 c = mix(vec3(1.0, 0.84, 0.62), vec3(0.4, 0.56, 0.84), smoothstep(0.3, 1.0, p.y));
+	vec2 g = vec2(0.5, 0.54);
+	c = mix(c, vec3(1.0, 0.96, 0.82), rays(p, g, 20.0) * 0.3 * smoothstep(0.1, 0.5, length(p - g)));
+	c += vec3(0.45, 0.36, 0.14) * exp(-length((p - g) * vec2(1.6, 1.0)) * 5.0);
+	vec3 gold = vec3(0.93, 0.74, 0.3);
+	for (int i = 0; i < 9; i++) {
+		float x = 0.5 + (float(i) - 4.0) * 0.03;
+		float top = 0.6 + sqrt(max(0.0169 - pow(x - 0.5, 2.0), 0.0));
+		c = mix(c, gold * 0.8, fill(abs(p.x - x) - 0.0045, 0.0012) * step(0.36, p.y) * step(p.y, top) * step(0.04, abs(x - 0.5)));
+	}
+	c = mix(c, gold, fill(abs(length(p - vec2(0.5, 0.6)) - 0.14) - 0.012, 0.002) * step(0.6, p.y));
+	c = mix(c, gold, fill(abs(length(p - vec2(0.5, 0.6)) - 0.07) - 0.006, 0.002) * step(0.6, p.y) * step(0.04, abs(p.x - 0.5)));
+	for (int s = 0; s < 2; s++) {
+		float px = 0.5 + (float(s) * 2.0 - 1.0) * 0.155;
+		c = mix(c, gold * (0.75 + 0.4 * smoothstep(px + 0.02, px - 0.02, p.x)), fill(sdB(p, vec2(px, 0.48), vec2(0.022, 0.14)), 0.002));
+		c = mix(c, gold * 1.08, fill(length(p - vec2(px, 0.64)) - 0.03, 0.002));
+	}
+	c = mix(c, vec3(1.0, 0.95, 0.75), fill(length(p - vec2(0.5, 0.78)) - 0.018, 0.002));
+	for (int i = 0; i < 8; i++) {
+		float fi = float(i);
+		vec2 cc = vec2(0.06 + 0.13 * fi, 0.22 + 0.1 * h(vec2(fi, 31.0)));
+		vec3 cl = mix(vec3(0.86, 0.74, 0.8), vec3(1.0, 0.98, 0.95), smoothstep(cc.y - 0.08, cc.y + 0.05, p.y));
+		c = mix(c, cl, cloud(p, cc, vec2(0.16, 0.11)));
+	}
+	return c;
+}
+
+vec3 art35(vec2 p) {   // white lilies in a vase
+	p = (p - vec2(0.5, 0.42)) * 0.8 + vec2(0.5, 0.42);
+	vec3 c = mix(vec3(0.7, 0.8, 0.88), vec3(0.88, 0.9, 0.92), p.y);
+	c = mix(c, vec3(0.78, 0.66, 0.5) * (0.9 + 0.1 * n2(p * vec2(3.0, 50.0))), under(p.y, 0.18));
+	vec3 stem = vec3(0.3, 0.48, 0.24);
+	vec2 fl[3] = vec2[](vec2(0.36, 0.66), vec2(0.62, 0.72), vec2(0.5, 0.55));
+	for (int i = 0; i < 3; i++) {
+		c = mix(c, stem, fill(sdS(p, vec2(0.5, 0.42), fl[i]) - 0.006, 0.002));
+	}
+	c = mix(c, stem, fill(sdS(p, vec2(0.5, 0.42), vec2(0.7, 0.58)) - 0.005, 0.002));
+	c = mix(c, vec3(0.85, 0.9, 0.78), fill(sdE(rot(p - vec2(0.7, 0.6), -0.6), vec2(0.0), vec2(0.016, 0.04)), 0.002));
+	c = mix(c, vec3(0.34, 0.55, 0.26), fill(sdE(rot(p - vec2(0.42, 0.5), 0.9), vec2(0.0), vec2(0.1, 0.018)), 0.002));
+	c = mix(c, vec3(0.3, 0.5, 0.24), fill(sdE(rot(p - vec2(0.6, 0.48), -0.8), vec2(0.0), vec2(0.09, 0.016)), 0.002));
+	for (int i = 0; i < 3; i++) {
+		vec2 fc = fl[i];
+		for (int j = 0; j < 6; j++) {
+			vec2 q = rot(p - fc, -(float(j) * 1.047 + float(i)));
+			float pet = sdE(q, vec2(0.052, 0.0), vec2(0.058, 0.019));
+			vec3 pc = mix(vec3(0.82, 0.88, 0.7), vec3(1.0, 0.99, 0.96), smoothstep(0.0, 0.05, q.x)) * (0.92 + 0.08 * step(0.0, q.y));
+			c = mix(c, pc, fill(pet, 0.002));
+		}
+		for (int j = 0; j < 5; j++) {
+			vec2 sp = fc + 0.03 * vec2(cos(float(j) * 1.3 + 0.4), sin(float(j) * 1.3 + 0.4));
+			c = mix(c, vec3(0.85, 0.42, 0.1), fill(length(p - sp) - 0.006, 0.0015));
+		}
+	}
+	float vase = min(sdE(p, vec2(0.5, 0.3), vec2(0.09, 0.12)), sdB(p, vec2(0.5, 0.41), vec2(0.035, 0.03)));
+	vec3 vc = mix(vec3(0.96, 0.96, 0.98), vec3(0.3, 0.45, 0.75), step(abs(p.y - 0.3), 0.015));
+	c = mix(c, vc * (0.7 + 0.35 * smoothstep(0.56, 0.44, p.x)), fill(vase, 0.002));
+	return c;
+}
+
+void fragment() {
+	vec2 p = UV;
+	float asp = max(COLOR.g * 4.0, 0.25);
+	vec2 k = asp > 1.0 ? vec2(1.0, 1.0 / sqrt(asp)) : vec2(sqrt(asp), 1.0);
+	p = 0.5 + (p - 0.5) * k;
+	if (COLOR.b > 0.5) {
+		p.x = 1.0 - p.x;
+	}
+	int id = int(floor(COLOR.r * 64.0));
+	// the brush wobbles every edge a little
+	vec2 q = p + (vec2(n2(p * 23.0), n2(p * 23.0 + 17.3)) - 0.5) * 0.01;
+	vec3 c;
+	switch (id) {
+		case 1: c = art1(q); break;
+		case 2: c = art2(q); break;
+		case 3: c = art3(q); break;
+		case 4: c = art4(q); break;
+		case 5: c = art5(q); break;
+		case 6: c = art6(q); break;
+		case 7: c = art7(q); break;
+		case 8: c = art8(q); break;
+		case 9: c = art9(q); break;
+		case 10: c = art10(q); break;
+		case 11: c = art11(q); break;
+		case 12: c = art12(q); break;
+		case 13: c = art13(q); break;
+		case 14: c = art14(q); break;
+		case 15: c = art15(q); break;
+		case 16: c = art16(q); break;
+		case 17: c = art17(q); break;
+		case 18: c = art18(q); break;
+		case 19: c = art19(q); break;
+		case 20: c = art20(q); break;
+		case 21: c = art21(q); break;
+		case 22: c = art22(q); break;
+		case 23: c = art23(q); break;
+		case 24: c = art24(q); break;
+		case 25: c = art25(q); break;
+		case 26: c = art26(q); break;
+		case 27: c = art27(q); break;
+		case 28: c = art28(q); break;
+		case 29: c = art29(q); break;
+		case 30: c = art30(q); break;
+		case 31: c = art31(q); break;
+		case 32: c = art32(q); break;
+		case 33: c = art33(q); break;
+		case 34: c = art34(q); break;
+		case 35: c = art35(q); break;
+		default: c = art0(q); break;
+	}
+	// strokes laid at angles that turn across the canvas: colour, and a little relief (impasto)
+	float fw = fwidth(p.x);
+	float near1 = 1.0 - smoothstep(0.004, 0.012, fw);
+	float near2 = 1.0 - smoothstep(0.001, 0.003, fw);
+	// (dabs: patches with ragged edges, each laid at its own angle and a shade lighter or darker)
+	vec2 cell = floor(p * 9.0 + (vec2(n2(p * 31.0), n2(p * 31.0 + 9.1)) - 0.5) * 0.8);
+	float ang = (h(cell + float(id)) - 0.5) * 1.3 + step(0.72, h(cell + 7.7)) * 1.3;
+	vec2 sp = rot(p, ang);
+	float stroke = n2(sp * vec2(10.0, 80.0) + cell * 3.1);
+	float bristle = n2(sp * vec2(30.0, 420.0));
+	c *= (0.95 + 0.1 * stroke) * (0.975 + 0.05 * h(cell + 3.3));
+	c *= 1.0 + (bristle - 0.5) * 0.1 * near2;
+	c += (n2(p * 7.0 + 3.0) - 0.5) * 0.04;
+	// the canvas weave, close up
+	c *= 1.0 - 0.05 * near2 * (0.5 + 0.5 * sin(UV.x * 1250.0) * sin(UV.y * 1250.0));
+	// an old varnish: warm, and a little darker toward the edges
+	vec2 e = min(UV, 1.0 - UV);
+	c *= mix(0.84, 1.0, smoothstep(0.0, 0.12, min(e.x, e.y)));
+	c *= vec3(1.0, 0.975, 0.92);
+	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
+	float hgt = (stroke * 0.7 + bristle * 0.3 * near2) * 0.0009 * near1;
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	vec3 r1 = cross(dpy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpx);
+	float det = dot(dpx, r1);
+	NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2));
+	ROUGHNESS = 0.4 + 0.18 * (1.0 - stroke);
+	SPECULAR = 0.4;
 }
 """
 
+const FRAME_GILT := 0    # gilded: the GILT shader, a raised bead inside
+const FRAME_WOOD := 1    # polished wood, a darker bead
+const FRAME_PAINT := 2   # painted, a gilt slip inside
+const FRAME_EBONY := 3   # black, a gilt slip inside
 
-# A framed picture hung on a wall: `c` its middle in front of the wall face, `out` the way it faces, `wide` x `tall`.
-static func picture(k: Dictionary, c: Vector3, out: Vector3, wide: float, tall: float, design: int, frame: Color) -> void:
+# Each kind's own designs (ART's numbers); a kind's pictures never hang in another kind. A pool must hold at least as
+# many designs as the building hangs pictures (the cottage 3, the townhouse 6, the shop 6 and its produce picture, the
+# demon store 3).
+const ART_POOLS := {
+	"cottage": [0, 5, 8, 9, 10, 17, 26, 28, 31],
+	"townhouse": [3, 7, 11, 12, 14, 15, 16, 18, 19, 20, 21, 27],
+	"shop": [4, 22, 23, 32, 33, 34, 35],
+	"shop_produce": [6, 30, 2, 1],   # (the one over the produce: a still life of fruit, one a look)
+	"demon_store": [13, 24, 25, 29],
+}
+# ...and its frames: [style, colour], dealt out in turn from a shuffled copy.
+const ART_FRAMES := {
+	"cottage": [[FRAME_WOOD, "#6b4428"], [FRAME_PAINT, "#e8e0cc"], [FRAME_WOOD, "#3a2a1c"], [FRAME_PAINT, "#6f8f72"]],
+	"townhouse": [[FRAME_GILT, "#c7a053"], [FRAME_WOOD, "#3a2418"], [FRAME_EBONY, "#1a1614"], [FRAME_GILT, "#b8924a"]],
+	"shop": [[FRAME_GILT, "#d8b860"], [FRAME_PAINT, "#f4f1ea"], [FRAME_GILT, "#c9a24a"]],
+	"shop_produce": [[FRAME_GILT, "#d8b860"]],
+	"demon_store": [[FRAME_EBONY, "#141012"], [FRAME_WOOD, "#2a1712"], [FRAME_GILT, "#8a6a2a"]],
+}
+const ART_SEEDS := {"cottage": 1409, "townhouse": 2711, "shop": 3917, "shop_produce": 4243, "demon_store": 6661}
+
+
+# The i-th picture a `kind` of building hangs in a `look`: [design, mirrored, frame style, frame colour]. The pool and
+# the frames are shuffled by a fixed-seed RNG (kind and look), so one building never hangs a design twice, the looks
+# hang different selections, and every screen agrees.
+static func art_pick(kind: String, look: int, i: int) -> Array:
+	var pool: Array = (ART_POOLS.get(kind, ART_POOLS["cottage"]) as Array).duplicate()
+	var frames: Array = (ART_FRAMES.get(kind, ART_FRAMES["cottage"]) as Array).duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(ART_SEEDS.get(kind, 1409)) * 97 + look * 7919
+	for a: Array in [pool, frames]:
+		for j in range(a.size() - 1, 0, -1):
+			var r := rng.randi_range(0, j)
+			var t = a[j]
+			a[j] = a[r]
+			a[r] = t
+	var flips := []
+	for j in pool.size():
+		flips.append(rng.randf() < 0.4)
+	var f: Array = frames[i % frames.size()]
+	return [pool[i % pool.size()], flips[i % pool.size()], f[0], Color(f[1])]
+
+
+# Hangs the i-th picture of a kind of building (art_pick): see picture().
+static func hang(k: Dictionary, kind: String, look: int, i: int, c: Vector3, out: Vector3, wide: float, tall: float, bead := true) -> void:
+	var a := art_pick(kind, look, i)
+	picture(k, c, out, wide, tall, a[0], a[3], a[2], a[1], bead)
+
+
+# A framed picture hung on a wall: `c` its middle in front of the wall face, `out` the way it faces, `wide` x `tall`
+# the canvas. `style` the frame (FRAME_*: the bead or slip inside it is gilt unless the frame is plain wood); `bead`
+# false leaves the bead out (48 triangles: a building short of them). 98 triangles with the bead, 50 without.
+static func picture(k: Dictionary, c: Vector3, out: Vector3, wide: float, tall: float, design: int, frame: Color, style := FRAME_WOOD, mirror := false, bead := true) -> void:
 	var along := Vector3.UP.cross(out).normalized()
 	var bas := Basis(along, Vector3.UP, out)
-	var fw := 0.05
-	var paint := s(k, "gloss")
-	P.hbox(paint, c + bas * Vector3(0, tall * 0.5 + fw * 0.5, 0), Vector3(wide + fw * 2.0, fw, 0.035), frame, bas)
-	P.hbox(paint, c - bas * Vector3(0, tall * 0.5 + fw * 0.5, 0), Vector3(wide + fw * 2.0, fw, 0.035), frame, bas)
-	P.hbox(paint, c + bas * Vector3(wide * 0.5 + fw * 0.5, 0, 0), Vector3(fw, tall, 0.035), frame.darkened(0.05), bas)
-	P.hbox(paint, c - bas * Vector3(wide * 0.5 + fw * 0.5, 0, 0), Vector3(fw, tall, 0.035), frame.darkened(0.05), bas)
-	P.hbox(paint, c - out * 0.012, Vector3(wide, tall, 0.012), Color(0.3, 0.26, 0.2), bas)   # the backing board
+	var fw := 0.05 if style != FRAME_GILT else 0.06
+	var body := s(k, "gilt" if style == FRAME_GILT else ("paint" if style == FRAME_PAINT else "gloss"))
+	# the frame's four rails (the top and bottom a hair deeper, so the corners never fight)
+	P.hbox(body, c + bas * Vector3(0, tall * 0.5 + fw * 0.5, 0), Vector3(wide + fw * 2.0, fw, 0.036), frame, bas)
+	P.hbox(body, c - bas * Vector3(0, tall * 0.5 + fw * 0.5, 0), Vector3(wide + fw * 2.0, fw, 0.036), frame, bas)
+	P.hbox(body, c + bas * Vector3(wide * 0.5 + fw * 0.5, 0, 0), Vector3(fw, tall, 0.035), frame.darkened(0.04), bas)
+	P.hbox(body, c - bas * Vector3(wide * 0.5 + fw * 0.5, 0, 0), Vector3(fw, tall, 0.035), frame.darkened(0.04), bas)
+	# the bead (gilt frames: brighter gold, proud of the rails) or slip (a gilt band inside a wooden or painted frame)
+	if bead:
+		var bw := 0.014
+		var bst := s(k, "gloss") if style == FRAME_WOOD else s(k, "gilt")
+		var bc := frame.darkened(0.3) if style == FRAME_WOOD else (frame.lightened(0.15) if style == FRAME_GILT else Color("#c9a24a"))
+		var bz := c + out * 0.01
+		P.hbox(bst, bz + bas * Vector3(0, tall * 0.5 - bw * 0.5 + 0.002, 0), Vector3(wide + 0.004, bw, 0.0285), bc, bas)
+		P.hbox(bst, bz - bas * Vector3(0, tall * 0.5 - bw * 0.5 + 0.002, 0), Vector3(wide + 0.004, bw, 0.0285), bc, bas)
+		P.hbox(bst, bz + bas * Vector3(wide * 0.5 - bw * 0.5 + 0.002, 0, 0), Vector3(bw, tall - bw * 2.0 + 0.004, 0.028), bc.darkened(0.04), bas)
+		P.hbox(bst, bz - bas * Vector3(wide * 0.5 - bw * 0.5 + 0.002, 0, 0), Vector3(bw, tall - bw * 2.0 + 0.004, 0.028), bc.darkened(0.04), bas)
 	var st := s(k, "art")
-	var dc := Color(design / 8.0 + 0.01, 0, 0)
-	var a := c + out * 0.0 - along * wide * 0.5 - Vector3.UP * tall * 0.5
+	var dc := Color((design + 0.5) / 64.0, clampf(wide / tall / 4.0, 0.0, 1.0), 1.0 if mirror else 0.0)
+	var a := c - along * wide * 0.5 - Vector3.UP * tall * 0.5
 	var corners := [a, a + along * wide, a + along * wide + Vector3.UP * tall, a + Vector3.UP * tall]
 	var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 	for tri: Array in [[0, 2, 1], [0, 3, 2]]:

@@ -151,7 +151,9 @@ var _dash_dir := Vector3.ZERO  # where the burst is going (any direction, up and
 var _dash_grab := 0.0          # seconds left in which a dash into a wall grabs its top edge from further down
 const DASH_GRAB_TIME := 1.1
 const DASH_LEDGE_REACH := 2.2  # ...this far above your head (an ordinary grab: LEDGE_REACH)
-const DASH_ANIMS := ["Unarmed_Melee_Attack_Punch_A", "Unarmed_Melee_Attack_Punch_B", "1H_Melee_Attack_Stab", "Throw"]
+# (the dash's own flying punch, scripts/dash_punch.gd, which every body has; the rest only if one ever lacks it.
+# main.gd's fx "act" asks everyone else's copy of the dasher for the first of these: character_rig times it.)
+const DASH_ANIMS := ["Dash_Punch", "Unarmed_Melee_Attack_Punch_A", "Unarmed_Melee_Attack_Punch_B", "1H_Melee_Attack_Stab", "Throw"]
 var _momentum := Vector2.ZERO  # sideways speed left over from a dash, on top of walking
 var _momentum_ref := 0.0       # how much momentum the dash gave us (turn costs are a share of this)
 var _steer_local := Vector2.ZERO   # last direction steered, relative to where we face
@@ -1416,7 +1418,11 @@ func use_skill(slot: int) -> bool:
 			_dash_time = tuning["dash_time"]
 			_dash_grab = DASH_GRAB_TIME
 			if _rig:
-				_rig.play_first(DASH_ANIMS, tuning["dash_time"] + 0.2)   # (fist out)
+				# (fist out at the burst's peak, Ted, Dec 7: "a solid punch to occur during the peak of the dash")
+				if _rig.has_method("dash_punch") and _rig.anim != null and _rig.anim.has_animation(DASH_ANIMS[0]):
+					_rig.dash_punch(tuning["dash_time"], true)
+				else:
+					_rig.play_first(DASH_ANIMS, tuning["dash_time"] + 0.2)
 			_momentum = Vector2.ZERO
 			_leaping = false
 			_fall_speed = 0.0

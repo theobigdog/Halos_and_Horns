@@ -5,12 +5,16 @@
 # downpipes, the striped awning with a scalloped edge, a roll-down steel shutter over the bay (its drum, rails and
 # floor locks inside), the back door propped wide open on a brick. Every window is glazed; the left and front ones stand
 # wide open (an angel can climb out of either), the right one is shut.
-# Inside, laid out to Ted's floor plan (Dec 7) and a little angelic (white, gold and sky blue; the demon store is the
-# other kind): tall shelves behind the clerk and down the whole left wall with low ones under its window; the checkout
-# across the back with a new register (keys and drawer to the clerk, the amount shown both ways); low shelves facing the
-# checkout; four tiered display stands in a block; low shelves under the right window, then produce bins with the dial
-# scale in the last bin's place; baskets either side of the bay (picked up going in, dropped going out); pictures by
-# the doors and over the shelving; pendant lamps. Every shelf is its own to stand props on.
+# Inside, laid out to Ted's floor plan (Dec 7) and angelic (white, gold and sky blue; the demon store is the other
+# kind; its default name "Manna from Heaven"): behind the clerk only high shelves, over head height (what a customer
+# asks for); the checkout across the back with a register crowned by the chapel's relic between two feathered wings,
+# its amount shown both ways in gilt-framed windows; a sagging gilt chain with a STAFF ONLY plaque from each end of the
+# counter to the wall (looks only: you run straight through); the left wall's shelving from its window to the front,
+# low under the window; low shelves facing the checkout; four tiered display stands in a block, spread out; low shelves
+# under the right window, then produce bins with the dial scale in the last bin's place; mesh baskets either side of
+# the bay (picked up going in, dropped going out); a winged halo on the back wall, haloes on the counter's panels, a
+# painted sky with clouds and gilt rays on the ceiling, winged haloes on the name board outside; pictures by the doors
+# and over the shelving; pendant lamps. Every shelf is its own to stand props on.
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
@@ -18,6 +22,8 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const DD = preload("res://scripts/demon_den.gd")
+const CD = preload("res://scripts/chapel_dress.gd")
 
 const W := 10.0
 const D := 8.0
@@ -28,7 +34,7 @@ const WALL := ["#7e8fb0", "#e9d3a0", "#d98a7a", "#8cc0a0"]
 const AWN := ["#2f9a7e", "#c8443a", "#3a68b8", "#8a4fb0"]
 const TILES := [["#ece8de", 0.16], ["#e8dfc8", 0.42], ["#eeeae2", 0.3], ["#e4e0d2", 0.2]]   # [colour, how dark the other tile is]
 const CREAM := Color(0.95, 0.93, 0.87)
-const SIGN_DEFAULT := "Corner Shop"
+const SIGN_DEFAULT := "Manna from Heaven"
 const SIGN_MAX := 24
 const BAY := [-1.4, 5.2, 2.95]      # the open front: middle x, width, top
 const BACK_DOOR := [2.8, 1.05, 2.65]
@@ -40,13 +46,20 @@ const IVORY := Color("#f2ede0")
 const GOLD := Color("#c9a24a")
 const SKY := Color("#d2e1ee")
 const WALL_IN := 0.06            # fixtures stand this far in from a wall's inner face (clear of the linings)
-const BACK_SHELF := [-4.24, 1.0, 0.34]    # tall shelving behind the clerk: x from, to, depth
+# Behind the clerk only high shelves, hung over head height (Ted, Dec 7, note 13: "high-value items above the
+# employee's head that would be requested by the customer"): x from, to, depth, the underside (an angel's head
+# is at 1.85).
+const HIGH_SHELF := [-4.68, 0.42, 0.34, 1.955]
+const HIGH_BACK := -(D * 0.5 - T - 0.029)   # (hung, its back against the plaster: 2 mm proud of it)
 const SIDE_SHELF := 0.4                   # the side walls' shelving depth
-const CHECKOUT := [-3.3, 0.6, -2.4, -1.8]  # x0, x1, z0, z1 (the clerk stands behind it, at -z)
+const CHECKOUT := [-3.3, 0.6, -2.75, -2.15]  # x0, x1, z0, z1 (the clerk stands behind it, at -z)
 const COUNTER_TOP := 0.98
-const REGISTER := Vector3(-2.75, 0.0, -2.1)
-const SHOWCASE := [-2.2, 1.6, -0.8, -0.42]  # the low shelves facing the checkout: x0, x1, z (its shelf side), z (its back)
-const STANDS := [Vector2(-1.55, 0.7), Vector2(0.95, 0.7), Vector2(-1.55, 2.25), Vector2(0.95, 2.25)]   # 1, 2 / 3, 4
+const REGISTER := Vector3(-2.75, 0.0, -2.45)
+const CHAIN_Y := 0.86              # where the dissuasion chains hang from
+const SHOWCASE := [-2.1, 1.7, -1.05, -0.67]  # the low shelves facing the checkout: x0, x1, z (its shelf side), z (its back)
+# (spread out with the room the back corner's shelving gave back, note 13.4: a metre or more between everything)
+const STANDS := [Vector2(-1.59, 0.73), Vector2(1.21, 0.73), Vector2(-1.59, 2.43), Vector2(1.21, 2.43)]   # 1, 2 / 3, 4
+const SKY_ROSE := Vector3(-0.19, 0.0, 1.58)   # the painted sky on the ceiling, over the stands
 const STAND := Vector2(1.2, 0.7)
 const BINS := [-0.9, 2.45, 4]    # produce bins down the right wall: z from, to, how many
 const SCALE_Z := 2.95            # the scale's table, in the last bin's place
@@ -153,13 +166,13 @@ static func _inside(b, HB, look: int, op: Dictionary) -> void:
 	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, H - 0.42, H - 0.252, {}, trim, trim, null, false, 0.07, false)
 	var hw2 := hw - T - WALL_IN   # (where a fixture's back stands)
 	var hd2 := hd - T - WALL_IN
-	# tall shelving behind the clerk: just shelves, shallow
-	_shelving(b, true, BACK_SHELF[0], BACK_SHELF[1], -hd2, -hd2 + BACK_SHELF[2], 2.36, [0.3, 0.72, 1.14, 1.56, 1.98], 4)
-	# the left wall, all of it: tall either side of the window, low under it, the bay's corner kept for the baskets
+	# behind the clerk: only high shelves, hung on the back wall over head height (nothing a customer could reach)
+	_shelving(b, true, HIGH_SHELF[0], HIGH_SHELF[1], HIGH_BACK, HIGH_BACK + HIGH_SHELF[2], 2.8, [2.0, 2.4], 5, false, HIGH_SHELF[3])
+	# the left wall: low under the window, tall from there to the bay's corner (kept for the baskets); the tall unit
+	# that backed into the corner by the register is gone (Ted, note 13.2)
 	var lw: Array = WINDOWS[1]
 	var wz0: float = lw[1] - lw[2] * 0.5 - 0.09
 	var wz1: float = lw[1] + lw[2] * 0.5 + 0.09
-	_shelving(b, false, -hd2, wz0, -hw2, -hw2 + SIDE_SHELF, 2.4, [0.32, 0.74, 1.16, 1.58, 2.0], 3)
 	_shelving(b, false, wz0 + 0.02, wz1 - 0.02, -hw2, -hw2 + SIDE_SHELF, float(lw[3]) - 0.08, [0.42], 2)
 	_shelving(b, false, wz1, 2.95, -hw2, -hw2 + SIDE_SHELF, 2.4, [0.32, 0.74, 1.16, 1.58, 2.0], 3)
 	# the right wall: low shelves from the back corner under the shut window, then the produce bins and the scale
@@ -180,23 +193,25 @@ static func _inside(b, HB, look: int, op: Dictionary) -> void:
 
 # A run of shelving: along x (`along_x`) or z from a0 to a1, its back at `back` and its shelf side at `face` (either
 # way), a top at `top`, shelves at `rows`, `bays` bays between painted uprights. A beadboard back in sky blue, ivory
-# shelves with gilt lips, a plinth and a capping. `free`: it stands in the room (its back collides, as cover).
-static func _shelving(b, along_x: bool, a0: float, a1: float, back: float, face: float, top: float, rows: Array, bays: int, island := false) -> void:
-	var HB = load("res://scripts/hollow_buildings.gd")
+# shelves with gilt lips, a plinth and a capping. `island`: it stands in the room (its back collides, as cover).
+# `foot` over the floor: hung on the wall from there up (no plinth; its lowest row is its bottom board).
+static func _shelving(b, along_x: bool, a0: float, a1: float, back: float, face: float, top: float, rows: Array, bays: int, island := false, foot := FLOOR) -> void:
 	var dv := signf(face - back)
+	var hung := foot > FLOOR + 0.01
 	var at := func(u: float, y: float, v: float) -> Vector3:
 		return Vector3(u, y, v) if along_x else Vector3(v, y, u)
 	var bx := func(m: int, u0: float, u1: float, y0: float, y1: float, v0: float, v1: float, col: Color, collide := true) -> void:
 		b.ab(m, at.call(u0, y0, back + dv * v0), at.call(u1, y1, back + dv * v1), col, collide)
 	var dep := absf(face - back)
 	# (every face kept 4 mm or more from any other facing the same way: the flicker check's 3 mm)
-	bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, FLOOR + 0.1, top - 0.01, 0.0, 0.02, SKY, island)
+	bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, foot if hung else FLOOR + 0.1, top - 0.01, 0.0, 0.02, SKY, island)
 	if island:   # the back seen from the room: beadboard on that side too
 		bx.call(K.BEAD, a0 + 0.03, a1 - 0.03, FLOOR + 0.1, top - 0.01, -0.006, 0.0, SKY.darkened(0.04), false)
 	for i in bays + 1:
 		var u := lerpf(a0, a1 - 0.05, float(i) / bays)
-		bx.call(MS.PAINT_CLEAN, u, u + 0.05, FLOOR, top, 0.008, dep, IVORY.darkened(0.04))
-	bx.call(MS.PAINT_CLEAN, a0 + 0.05, a1 - 0.05, FLOOR, FLOOR + 0.1, 0.024, dep - 0.04, IVORY.darkened(0.25), false)
+		bx.call(MS.PAINT_CLEAN, u, u + 0.05, foot - 0.014 if hung else FLOOR, top, 0.008, dep, IVORY.darkened(0.04))
+	if not hung:
+		bx.call(MS.PAINT_CLEAN, a0 + 0.05, a1 - 0.05, FLOOR, FLOOR + 0.1, 0.024, dep - 0.04, IVORY.darkened(0.25), false)
 	for sy: float in rows:
 		bx.call(MS.PAINT_CLEAN, a0 + 0.05, a1 - 0.05, sy - 0.035, sy, 0.024, dep - 0.03, IVORY)
 		bx.call(MS.PAINT_CLEAN, a0 + 0.06, a1 - 0.06, sy - 0.045, sy + 0.012, dep - 0.034, dep - 0.02, GOLD, false)
@@ -301,31 +316,43 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 	look = clampi(look, 0, 3)
 	if not _cache.has(look):
 		var k := {}
+		var kd := {}   # (buckets drawn with the Den's kit, as the chapel's relic is: kept apart, its vertices carry UV)
 		var frame := CREAM
 		for w: Array in WINDOWS:
 			K.window(k, W, D, w, frame, Vector2i(2, 4))
 		_awning(k, look)
 		_shutter(k)
 		DK.draw(k, back_door(look))
-		_register(k)
+		_register(k, kd)
 		_scale(k)
 		_bell(k)
 		for bk: Vector2 in BASKETS:
 			_baskets(k, look, Vector3(bk.x, FLOOR, bk.y))
+		_chains(k, kd)
+		_heaven(k, kd)
 		_lamps(k)
 		_outside(k, look)
+		_outside_heaven(kd)
 		var hw := W * 0.5
 		var hd := D * 0.5
-		var gilt := GOLD.lightened(0.1)
 		# pictures: by the back door, by the bay, over the shelving and the bins
-		K.picture(k, Vector3(4.12, 1.95, -hd + T + 0.06), Vector3.BACK, 0.42, 0.62, 4, gilt)
-		K.picture(k, Vector3(1.9, 1.95, hd - T - 0.06), Vector3.FORWARD, 0.46, 0.62, 0, gilt)
-		K.picture(k, Vector3(-3.0, 3.15, -hd + T + 0.06), Vector3.BACK, 0.8, 0.55, 7, gilt)
-		K.picture(k, Vector3(0.3, 3.15, -hd + T + 0.06), Vector3.BACK, 0.6, 0.6, 2, gilt)
-		K.picture(k, Vector3(-hw + T + 0.06, 3.1, -2.2), Vector3.RIGHT, 0.9, 0.6, 3, gilt)
-		K.picture(k, Vector3(-hw + T + 0.06, 3.1, 1.9), Vector3.RIGHT, 0.9, 0.6, 5, gilt)
-		K.picture(k, Vector3(hw - T - 0.06, 1.75, 0.75), Vector3.LEFT, 1.0, 0.65, 6, gilt)
-		_cache[look] = K.commit(k)
+		K.hang(k, "shop", look, 0, Vector3(4.12, 1.95, -hd + T + 0.06), Vector3.BACK, 0.42, 0.62)
+		K.hang(k, "shop", look, 1, Vector3(1.9, 1.95, hd - T - 0.06), Vector3.FORWARD, 0.46, 0.62)
+		K.hang(k, "shop", look, 2, Vector3(-3.0, 3.27, -hd + T + 0.06), Vector3.BACK, 0.8, 0.55)
+		K.hang(k, "shop", look, 3, Vector3(0.3, 3.27, -hd + T + 0.06), Vector3.BACK, 0.6, 0.6)
+		K.hang(k, "shop", look, 4, Vector3(-hw + T + 0.06, 3.1, -2.2), Vector3.RIGHT, 0.9, 0.6)
+		K.hang(k, "shop", look, 5, Vector3(-hw + T + 0.06, 3.1, 1.9), Vector3.RIGHT, 0.9, 0.6)
+		K.hang(k, "shop_produce", 0, look, Vector3(hw - T - 0.06, 1.75, 0.75), Vector3.LEFT, 1.0, 0.65)
+		var mesh := K.commit(k)
+		var names: Array = kd.keys()
+		names.sort()
+		for m: String in names:
+			var st: SurfaceTool = kd[m]
+			st.index()
+			st.generate_normals()
+			st.commit(mesh)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, K.dmat(m))
+		_cache[look] = mesh
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
@@ -434,20 +461,21 @@ static func back_door(look: int) -> Dictionary:
 	return DK.make(sp)
 
 # The register (rebuilt from nothing, Ted, Dec 7: the old till's keys and windows faced the wrong ways). The clerk
-# stands at -z, the customer at +z. White enamel and gilt, a little angelic:
+# stands at -z, the customer at +z. White enamel and gilt:
 #   - the cash drawer at the bottom, its front and pull to the clerk;
 #   - the key bed over it, tipped up toward the clerk, rows of round keys standing square to it;
-#   - the amount tower behind the keys, its tally flags showing in a window on each face (the customer's bigger);
-#   - a gilt halo with two small wings on top;
+#   - the amount tower behind the keys, the amount in a gilt-framed window on each face (the customer's bigger):
+#     ivory tiles with the figures on them, a gilt point, the cents in red (note 13.2: "pretty those up");
+#   - on top, the chapel's relic, small (foot, knop, halo, sunburst, star), between two feathered wings (note 13.1);
 #   - the crank on the clerk's right (-x), the key lock beside the drawer pull.
-static func _register(k: Dictionary) -> void:
+static func _register(k: Dictionary, kd: Dictionary) -> void:
 	var gilt := K.s(k, "gilt")
 	var gloss := K.s(k, "gloss")
 	var at := Vector3(REGISTER.x, COUNTER_TOP + 0.004, REGISTER.z)
 	var en := Color(0.95, 0.93, 0.88)
 	var gc := Color(0.86, 0.68, 0.34)
 	# the drawer box, a gilt band round its top, the drawer front and pull facing the clerk
-	P.sb(gloss, at + Vector3(0, 0.06, 0), Vector3(0.46, 0.12, 0.48), 0.012, en)
+	P.hbox(gloss, at + Vector3(0, 0.06, 0), Vector3(0.46, 0.12, 0.48), en)   # (crisp boxes: a soft_box here shaded to black in a wedge)
 	P.hbox(gilt, at + Vector3(0, 0.121, 0), Vector3(0.468, 0.014, 0.488), gc)
 	P.hbox(gloss, at + Vector3(0, 0.058, -0.241), Vector3(0.4, 0.08, 0.008), en.darkened(0.05))
 	P.hbox(gilt, at + Vector3(0, 0.06, -0.248), Vector3(0.16, 0.02, 0.012), gc)
@@ -464,44 +492,204 @@ static func _register(k: Dictionary) -> void:
 			var cap := Color(0.97, 0.96, 0.92) if r > 0 else Color(0.86, 0.72, 0.42)
 			P.into(gloss, Transform3D(kb, kp), func(t: SurfaceTool) -> void:
 				P.lathe(t, [[0.0, 0.0, cap.darkened(0.3)], [0.006, 0.0], [0.006, 0.012], [0.019, 0.014, cap], [0.019, 0.022], [0.0, 0.025]], Vector3.ZERO, 8))
-	# the amount tower behind the keys, a window of flags on each face
+	# the amount tower behind the keys, a window on each face
 	var tw := at + Vector3(0, 0.34, 0.15)
-	P.sb(gloss, tw, Vector3(0.44, 0.26, 0.17), 0.01, en)
-	for f: float in [1.0, -1.0]:   # (+z the customer's, -z the clerk's)
-		var wz := tw.z + f * 0.087
-		var ww := 0.32 if f > 0.0 else 0.22
-		P.hbox(gilt, Vector3(tw.x, tw.y + 0.02, wz), Vector3(ww + 0.03, 0.12, 0.004), gc)
-		P.hbox(gloss, Vector3(tw.x, tw.y + 0.02, wz + f * 0.003), Vector3(ww, 0.09, 0.003), Color(0.1, 0.1, 0.12))
-		for i in 3:
-			var fx := tw.x + (i - 1) * ww * 0.3
-			P.hbox(gloss, Vector3(fx, tw.y + 0.02, wz + f * 0.006), Vector3(ww * 0.22, 0.062, 0.003), Color(0.97, 0.96, 0.92))
-			P.hbox(gloss, Vector3(fx, tw.y + 0.02, wz + f * 0.0085), Vector3(ww * 0.05, 0.038, 0.002), Color(0.15, 0.15, 0.18))
+	P.hbox(gloss, tw, Vector3(0.44, 0.26, 0.17), en)
+	_amount(k, Vector3(tw.x, tw.y + 0.015, tw.z + 0.085), 1.0, 0.33, "2.50")
+	_amount(k, Vector3(tw.x, tw.y + 0.015, tw.z - 0.085), -1.0, 0.25, "2.50")
 	P.hbox(gilt, tw + Vector3(0, 0.137, 0), Vector3(0.45, 0.016, 0.18), gc)
-	# the crest: a gilt halo standing on a little plinth, a wing either side
-	var crest := tw + Vector3(0, 0.15, 0)
-	P.hbox(gilt, crest + Vector3(0, 0.02, 0), Vector3(0.1, 0.04, 0.05), gc)
-	var hc := crest + Vector3(0, 0.12, 0)
-	var ring := []
-	for i in 17:
-		var a := TAU * i / 16.0
-		ring.append(hc + Vector3(cos(a) * 0.065, sin(a) * 0.065, 0))
-	P.tube(gilt, ring, 0.009, gc.lightened(0.1), 6)
+	# the crest: the relic standing on the tower, a feathered wing either side of its halo
+	var foot := tw + Vector3(0, 0.145, 0)
+	var rs := 0.33
+	_relic(kd, foot, rs, gc)
+	var hc := foot + Vector3(0, 0.56 * rs, 0)
 	for sx: float in [-1.0, 1.0]:
-		for f in 3:
-			var ang := deg_to_rad(10.0 + f * 22.0)
-			var ln := 0.13 - f * 0.025
-			var root := crest + Vector3(sx * 0.05, 0.05, 0)
-			var mid := root + Vector3(sx * cos(ang), sin(ang), 0) * ln * 0.5
-			P.hbox(gilt, mid, Vector3(ln, 0.026, 0.008), gc, Basis(Vector3.BACK, sx * ang))
+		_wing(DD._st(kd, "gilt"), hc + Vector3(sx * 0.052, -0.055, -0.004), sx, 0.2, Vector3.RIGHT, Vector3.UP, Vector3.BACK, gc, true, true)
 	# the crank on the clerk's right (-x)
 	var cr := at + Vector3(-0.24, 0.07, -0.02)
 	P.tube(gilt, [cr, cr + Vector3(-0.04, 0, 0), cr + Vector3(-0.04, 0.09, -0.05)], 0.008, gc.darkened(0.1), 6)
 	P.lathe(gloss, [[0.0, 0.0, en], [0.013, 0.0], [0.013, 0.05], [0.0, 0.06]], cr + Vector3(-0.04, 0.09, -0.05), 8)
 
 
+# An amount window on the register's tower, its face at `c` looking along f (+1 +z, -1 -z), `ww` wide: a gilt frame
+# with beaded corners round a sky-blue enamel field, on it a gilt "$" and the figures on ivory tiles (dollars dark
+# blue, a gilt point, the cents red), each tile with a line across its middle where the flag folds.
+static func _amount(k: Dictionary, c: Vector3, f: float, ww: float, amount: String) -> void:
+	var gilt := K.s(k, "gilt")
+	var gloss := K.s(k, "gloss")
+	var gc := Color(0.9, 0.72, 0.36)
+	var hh := ww * 0.36
+	var turn := Basis() if f > 0.0 else Basis(Vector3.UP, PI)
+	var o := func(x: float, y: float, z: float) -> Vector3:
+		return c + turn * Vector3(x, y, z)
+	# the frame: a flat bevelled surround, then a fine raised bead inside it
+	var fw := 0.014
+	for e: Array in [[0.0, hh * 0.5 + fw * 0.5, ww + fw * 2.0, fw], [0.0, -hh * 0.5 - fw * 0.5, ww + fw * 2.0, fw], [-ww * 0.5 - fw * 0.5, 0.0, fw, hh], [ww * 0.5 + fw * 0.5, 0.0, fw, hh]]:
+		P.hbox(gilt, o.call(e[0], e[1], 0.004), Vector3(e[2], e[3], 0.008), gc, turn)
+	for e: Array in [[0.0, hh * 0.5 - 0.002, ww, 0.004], [0.0, -hh * 0.5 + 0.002, ww, 0.004], [-ww * 0.5 + 0.002, 0.0, 0.004, hh - 0.008], [ww * 0.5 - 0.002, 0.0, 0.004, hh - 0.008]]:
+		P.hbox(gilt, o.call(e[0], e[1], 0.006), Vector3(e[2], e[3], 0.006), gc.lightened(0.15), turn)
+	for sx: float in [-1.0, 1.0]:   # (a little gilt boss on each corner)
+		for sy: float in [-1.0, 1.0]:
+			P.into(gilt, Transform3D(turn * Basis(Vector3.RIGHT, PI * 0.5), o.call(sx * (ww * 0.5 + fw * 0.5), sy * (hh * 0.5 + fw * 0.5), 0.008)), func(t: SurfaceTool) -> void:
+				P.lathe(t, [[0.0, 0.0, gc], [0.011, 0.0], [0.009, 0.004], [0.004, 0.007], [0.0, 0.008]], Vector3.ZERO, 8))
+	P.hbox(gloss, o.call(0.0, 0.0, 0.002), Vector3(ww, hh, 0.004), Color("#2f5d8f"), turn)
+	# the tiles: "$", then each figure (the point a gilt dot)
+	var th := hh * 0.66
+	var tw := th * 0.72
+	var gap := tw * 0.14
+	var cells := []
+	cells.append("$")
+	for ch in amount:
+		cells.append(ch)
+	var wide := 0.0
+	for ch: String in cells:
+		wide += (tw * 0.36 if ch == "." else (tw * 0.7 if ch == "$" else tw)) + gap
+	wide -= gap
+	var x := -wide * 0.5
+	var cents := false
+	var TF = load("res://scripts/town_fronts.gd")
+	for ch: String in cells:
+		var cw := tw * 0.36 if ch == "." else (tw * 0.7 if ch == "$" else tw)
+		var mx := x + cw * 0.5
+		if ch == ".":
+			cents = true
+			P.into(gilt, Transform3D(turn * Basis(Vector3.RIGHT, PI * 0.5), o.call(mx, -th * 0.36, 0.004)), func(t: SurfaceTool) -> void:
+				P.lathe(t, [[0.0, 0.0, gc.lightened(0.1)], [cw * 0.32, 0.0], [cw * 0.3, 0.004], [0.0, 0.006]], Vector3.ZERO, 8))
+		elif ch == "$":
+			P.into(gilt, Transform3D(turn, o.call(0.0, 0.0, 0.0047)), func(t: SurfaceTool) -> void:
+				TF._text_flat(t, "$", Vector3(mx, -th * 0.4, 0.0), th * 0.72, cw, gc.lightened(0.1)))
+		else:
+			P.hbox(gloss, o.call(mx, 0.0, 0.0055), Vector3(cw, th, 0.003), Color(0.98, 0.96, 0.9), turn)
+			P.hbox(gloss, o.call(mx, 0.0, 0.0075), Vector3(cw * 0.94, 0.0012, 0.001), Color(0.78, 0.74, 0.66), turn)
+			var ink := Color(0.72, 0.1, 0.1) if cents else Color(0.1, 0.16, 0.32)
+			P.into(gloss, Transform3D(turn, o.call(0.0, 0.0, 0.0086)), func(t: SurfaceTool) -> void:
+				TF._text_flat(t, ch, Vector3(mx, -th * 0.33, 0.0), th * 0.66, cw * 0.8, ink))
+		x += cw + gap
+
+
+# The chapel's relic (chapel_dress.gd `_relic`, the monstrance on its altar), `s` times its size, standing on `at`:
+# a stepped foot, a turned stem with a jewelled knop, and on it a halo round a sunburst of long and short rays, four
+# gems on the halo and a star of light in its middle.
+static func _relic(kd: Dictionary, at: Vector3, s: float, gold: Color) -> void:
+	var g := DD._st(kd, "gilt")
+	var prof := [[0.0, 0.385], [0.014, 0.38], [0.012, 0.3, true], [0.03, 0.285, true], [0.04, 0.265], [0.03, 0.245, true], [0.013, 0.23], [0.011, 0.12], [0.02, 0.1, true], [0.03, 0.085],
+			[0.05, 0.05], [0.085, 0.03], [0.1, 0.022, true], [0.1, 0.012], [0.112, 0.01, true], [0.112, 0.0]]
+	var up := []
+	for i in range(prof.size() - 1, -1, -1):
+		var q: Array = prof[i].duplicate()
+		q[0] = float(q[0]) * s
+		q[1] = float(q[1]) * s
+		up.append(q)
+	DD._lathe(g, up, at, 14, gold)
+	for j in 6:   # (jewels round the knop)
+		var a := TAU * j / 6.0
+		DD._blob(DD._st(kd, "gloss"), at + Vector3(cos(a) * 0.04, 0.265, sin(a) * 0.04) * s, Vector3.ONE * 0.009 * s, Color(0.85, 0.1, 0.15) if j % 2 == 0 else Color(0.15, 0.35, 0.95), {"lat": 3, "lon": 6})
+	var c := at + Vector3(0, 0.56, 0) * s
+	DD._ring(g, c, Vector3.RIGHT, Vector3.UP, 0.15 * s, 0.014 * s, gold, 24, 5)
+	DD._ring(g, c, Vector3.RIGHT, Vector3.UP, 0.118 * s, 0.007 * s, gold.darkened(0.15), 20, 4)
+	for j in 24:   # (the sunburst: long and short rays, flat, in the halo's plane)
+		var a := TAU * j / 24.0
+		var dir := Vector3(cos(a), sin(a), 0)
+		var ln := (0.13 if j % 2 == 0 else 0.075) * s
+		DD._point(g, c + dir * 0.16 * s, dir.cross(Vector3.BACK) * (0.017 if j % 2 == 0 else 0.012) * s, Vector3(0, 0, 0.007 * s), c + dir * (0.16 * s + ln), gold, 4, gold.lightened(0.2))
+	for j in 4:
+		var a := TAU * (j + 0.5) / 4.0
+		for f: float in [1.0, -1.0]:
+			DD._blob(DD._st(kd, "gloss"), c + Vector3(cos(a), sin(a), 0) * 0.15 * s + Vector3(0, 0, 0.013 * s * f), Vector3(0.013, 0.013, 0.008) * s, Color(0.15, 0.35, 0.95), {"lat": 3, "lon": 8})
+	CD._starburst(DD._st(kd, "bulb"), c, 0.1 * s, Color(1.0, 0.92, 0.7), Basis(Vector3.BACK, PI * 0.25))
+
+
+# One gilt feather lying in the plane of u (root to tip) and v (across, toward its leading edge), its face toward n:
+# a quill ridge down the middle, each vane thinning to its edge (the leading one narrower), a rounded tip, curling a
+# little toward its trailing edge. `both`: faces both ways (else it lies on a wall, back toward -n).
+static func _feather(st: SurfaceTool, root: Vector3, u: Vector3, v: Vector3, n: Vector3, ln: float, wd: float, th: float, col: Color, segs := 6, both := true) -> void:
+	var rows := []
+	for i in segs + 1:
+		var t := 1.0 - pow(1.0 - float(i) / segs, 1.4)   # (rows closer together toward the rounded tip)
+		var hw := 0.0 if i == segs else wd * 0.5 * minf(1.0, 0.3 + t * 2.6) * sqrt(maxf(0.0, 1.0 - pow((t - 0.42) / 0.58, 2.0)))
+		var c := root + u * (ln * t) - v * (0.06 * ln * t * t)
+		rows.append([c + v * (hw * 0.7), c, c - v * hw])
+	var lift := [th * 0.12, th * 0.5, th * 0.12]
+	var shade := [col.lightened(0.06), col.lightened(0.22), col.darkened(0.05)]
+	var up := func(i: int, j: int) -> float:
+		return th * 0.12 if i == segs else float(lift[j])
+	var uv := Vector2(0, 0.6)
+	for sd: float in ([1.0, -1.0] if both else [1.0]):
+		DD._grp(st)   # (each face of a feather shades as one cast piece)
+		for i in segs:
+			for j in 2:
+				var a: Vector3 = rows[i][j] + n * float(up.call(i, j)) * sd
+				var b: Vector3 = rows[i + 1][j] + n * float(up.call(i + 1, j)) * sd
+				var c2: Vector3 = rows[i + 1][j + 1] + n * float(up.call(i + 1, j + 1)) * sd
+				var d: Vector3 = rows[i][j + 1] + n * float(up.call(i, j + 1)) * sd
+				if i < segs - 1:   # (the last row meets in the tip: one triangle each side)
+					DD._t(st, a, b, c2, shade[j], n * sd, uv, uv, uv, shade[j], shade[j + 1])
+				DD._t(st, a, c2, d, shade[j], n * sd, uv, uv, uv, shade[j + 1], shade[j + 1])
+	# the edges, round the outline (a feather laid on a wall shows none)
+	if not both:
+		return
+	DD._flat(st)
+	for j: int in [0, 2]:
+		var away := v if j == 0 else -v
+		for i in segs:
+			var p0: Vector3 = rows[i][j]
+			var p1: Vector3 = rows[i + 1][j]
+			if p0.distance_to(p1) < 0.00001:
+				continue
+			DD._q(st, p0 + n * lift[j], p1 + n * lift[j], p1 - n * lift[j], p0 - n * lift[j], col.darkened(0.12), away + u * 0.2 * float(i) / segs)
+
+
+# A feathered wing (Ted, note 13.1: the wings "more defined"): its shoulder at `at`, spreading toward ax * sx and up
+# ay, faced toward az; `s` is its span. An arm along the leading edge; seven primaries fanned from the wrist, six
+# secondaries hanging from the forearm, a row of greater coverts over their roots and small marginal coverts along
+# the arm, each row a hair nearer the front. `fine` false: fewer feathers (seen from afar).
+static func _wing(st: SurfaceTool, at: Vector3, sx: float, s: float, ax: Vector3, ay: Vector3, az: Vector3, col: Color, fine := true, both := true) -> void:
+	var th := 0.022 * s
+	var segs := 6 if fine else 4
+	var p := func(x: float, y: float, layer: float) -> Vector3:
+		return at + (ax * (sx * x) + ay * y) * s + az * (layer * th * 0.95 - (1.4 * th if both else -0.3 * th))
+	var dir := func(deg: float) -> Vector3:
+		var a := deg_to_rad(deg)
+		return (ax * (sx * cos(a)) + ay * sin(a)).normalized()
+	var put := func(root: Vector3, d: Vector3, ln: float, wd: float, c: Color, sg: int) -> void:
+		var v := az.cross(d).normalized()
+		if v.dot(ay) < 0.0:
+			v = -v
+		_feather(st, root, d, v, az, ln * s, wd * s, th, c, sg, both)
+	var n1 := 7 if fine else 5
+	for i in n1:   # primaries, the lowest first (the upper ones lie over them)
+		var t := float(i) / (n1 - 1)
+		var ln: float = [0.42, 0.47, 0.52, 0.56, 0.6, 0.62, 0.57][roundi(t * 6.0)]
+		put.call(p.call(lerpf(0.4, 0.53, t), lerpf(0.35, 0.46, t), 0.0), dir.call(lerpf(-22.0, 50.0, t)), ln, 0.16, col.darkened(0.06 * (1.0 - t)), segs)
+	var n2 := 6 if fine else 4
+	for i in n2:   # secondaries, outermost first, so the inner ones overlap them
+		var t := 1.0 - float(i) / (n2 - 1)
+		put.call(p.call(lerpf(0.06, 0.38, t), lerpf(0.06, 0.34, t), 1.0), dir.call(lerpf(-64.0, -26.0, t)), lerpf(0.36, 0.43, t), 0.17, col.darkened(0.03), segs)
+	var n3 := 6 if fine else 4
+	for i in n3:   # greater coverts
+		var t := float(i) / (n3 - 1)
+		put.call(p.call(lerpf(0.07, 0.45, t), lerpf(0.13, 0.43, t), 2.0), dir.call(lerpf(-52.0, -12.0, t)), lerpf(0.2, 0.24, t), 0.14, col, maxi(3, segs - 2))
+	if fine:
+		for i in 5:   # marginal coverts along the arm
+			var t := float(i) / 4.0
+			put.call(p.call(lerpf(0.03, 0.42, t), lerpf(0.19, 0.48, t), 3.0), dir.call(lerpf(-38.0, 4.0, t)), 0.14, 0.11, col.lightened(0.05), 3)
+	# the arm: a rounded leading edge from the shoulder to the wrist, under the small coverts
+	var arm := [p.call(-0.02, 0.15, 1.6), p.call(0.18, 0.34, 1.6), p.call(0.4, 0.46, 1.6), p.call(0.56, 0.5, 1.3)]
+	DD._sweep(st, arm, [0.06 * s, 0.05 * s, 0.04 * s, 0.018 * s], 6, col.lightened(0.04), {"squash": Vector2(1.0, 0.45), "side": ay})
+	# the wing's body behind the feathers, so no light shows between them near the shoulder
+	var body := [Vector2(0.0, 0.08), Vector2(0.2, 0.34), Vector2(0.48, 0.46), Vector2(0.74, 0.34), Vector2(0.62, 0.08), Vector2(0.34, -0.1), Vector2(0.1, -0.08)]
+	var mid: Vector3 = p.call(0.36, 0.16, 0.5)
+	DD._flat(st)
+	for i in body.size():
+		var a: Vector3 = p.call(body[i].x, body[i].y, 0.5)
+		var b: Vector3 = p.call(body[(i + 1) % body.size()].x, body[(i + 1) % body.size()].y, 0.5)
+		for sd: float in ([1.0, -1.0] if both else [1.0]):
+			DD._t(st, mid, a, b, col.darkened(0.15), az * sd)
+
+
 # A gilt service bell at the checkout's open end.
 static func _bell(k: Dictionary) -> void:
-	var at := Vector3(CHECKOUT[1] - 0.3, COUNTER_TOP + 0.004, -2.0)
+	var at := Vector3(CHECKOUT[1] - 0.3, COUNTER_TOP + 0.004, (CHECKOUT[2] + CHECKOUT[3]) * 0.5 + 0.08)
 	var gc := Color(0.86, 0.68, 0.34)
 	P.lathe(K.s(k, "gloss"), [[0.0, 0.0, Color(0.95, 0.93, 0.88)], [0.06, 0.0], [0.06, 0.02], [0.0, 0.02]], at, 12)
 	P.lathe(K.s(k, "gilt"), [[0.0, 0.02, gc], [0.05, 0.02], [0.048, 0.04], [0.035, 0.065], [0.012, 0.075], [0.008, 0.09], [0.012, 0.1], [0.0, 0.102]], at, 14)
@@ -528,8 +716,10 @@ static func _scale(k: Dictionary) -> void:
 	P.tube(steel, [at + Vector3(0, 0.45, 0), at + Vector3(0, 0.495, 0)], 0.015, Color(0.6, 0.6, 0.62), 8)
 
 
-# A stack of shopping baskets by the bay (one each side): tapered plastic baskets nested together, two wire handles each (folded flat
-# down the sides, the top one's stood up).
+# A stack of shopping baskets by the bay (one each side): tapered plastic baskets nested together, their sides a grid
+# of big breathing holes you can see through (Ted, note 13.4), a solid band round the foot, a rolled rim, rounded
+# corners; two wire handles each (folded down the outside, the top one's stood up). Nested, only the bottom basket's
+# sides and the top one's show whole: the others show their rims and the tops of their bars.
 static func _baskets(k: Dictionary, look: int, base: Vector3) -> void:
 	var gloss := K.s(k, "gloss")
 	var steel := K.s(k, "steel")
@@ -537,35 +727,235 @@ static func _baskets(k: Dictionary, look: int, base: Vector3) -> void:
 	var bw := 0.44
 	var bd := 0.32
 	var bh := 0.22
+	var taper := 0.035
+	var step := 0.045
 	for i in 6:
-		var o := base + Vector3(0, i * 0.045, 0)
-		var top := bh + i * 0.045
-		var taper := 0.03
-		# four sides (each its own thin board, leaning out) and a floor
-		for sd: Array in [[Vector3(0, 0, 1), bw], [Vector3(0, 0, -1), bw], [Vector3(1, 0, 0), bd], [Vector3(-1, 0, 0), bd]]:
+		var o := base + Vector3(0, i * step, 0)
+		var c := col.darkened(0.05 * (i % 2))
+		# a point on the basket's skin: x and z from -1 to 1 across it, f from its foot (0) to its rim (1)
+		var at := func(x: float, z: float, f: float) -> Vector3:
+			return o + Vector3(x * lerpf(bw * 0.5 - taper, bw * 0.5, f), f * bh, z * lerpf(bd * 0.5 - taper, bd * 0.5, f))
+		var whole := i == 0 or i == 5
+		for sd: Array in [[Vector3(0, 0, 1), 6], [Vector3(0, 0, -1), 6], [Vector3(1, 0, 0), 4], [Vector3(-1, 0, 0), 4]]:
 			var n: Vector3 = sd[0]
-			var half: float = (bd if absf(n.z) > 0.5 else bw) * 0.5
-			var lean := atan2(taper, bh)
-			var c := o + n * (half - taper * 0.5) + Vector3.UP * bh * 0.5
-			var ax := Vector3.UP.cross(n).normalized()
-			P.hbox(gloss, c, Vector3(float(sd[1]) - 0.01, bh, 0.008), col.darkened(0.04 * (i % 2)), Basis(ax, Vector3.UP, n) * Basis(Vector3.RIGHT, lean))
-			# the rim, rolled
-			P.hbox(gloss, o + n * half + Vector3.UP * (bh - 0.008), Vector3(float(sd[1]) + 0.01, 0.018, 0.018), col.lightened(0.08), Basis(ax, Vector3.UP, n))
-		P.hbox(gloss, o + Vector3(0, 0.006, 0), Vector3(bw - 0.06, 0.012, bd - 0.06), col.darkened(0.1))
+			var cols: int = sd[1]
+			var along_x := absf(n.z) > 0.5
+			var pt := func(u: float, f: float) -> Vector3:   # (u across this side, -1 to 1)
+				return at.call(u, n.z, f) if along_x else at.call(n.x, u, f)
+			var e_up: Vector3 = pt.call(1.0, 1.0) - pt.call(1.0, 0.0)
+			var e_x: Vector3 = pt.call(1.0, 0.0) - pt.call(-1.0, 0.0)
+			var out := e_up.cross(e_x).normalized()
+			if out.dot(n) < 0.0:
+				out = -out
+			# the rim, rolled, and a little lip under it
+			_bar(gloss, pt.call(-1.0, 1.0), pt.call(1.0, 1.0), out, 0.016, 0.016, c.lightened(0.08))
+			if not whole:
+				for j in range(1, cols):   # (the tops of the bars, just over the basket below's rim)
+					var u := lerpf(-1.0, 1.0, float(j) / cols)
+					_bar(gloss, pt.call(u, 0.74), pt.call(u, 0.97), out, 0.012, 0.005, c)
+				continue
+			_bar(gloss, pt.call(-1.0, 0.11), pt.call(1.0, 0.11), out, bh * 0.22, 0.008, c)   # (the solid band round the foot)
+			for f: float in [0.43, 0.68, 0.925]:
+				_bar(gloss, pt.call(-1.0, f), pt.call(1.0, f), out, 0.013 if f < 0.9 else 0.018, 0.008, c)
+			for j in range(1, cols):   # (the bars between the holes: a hair thinner than the rails, so never in their plane)
+				var u := lerpf(-1.0, 1.0, float(j) / cols)
+				_bar(gloss, pt.call(u, 0.0), pt.call(u, 0.97), out, 0.011, 0.005, c)
+		# the corners, rounded posts; the floor
+		if whole:
+			for cx: float in [-1.0, 1.0]:
+				for cz: float in [-1.0, 1.0]:
+					P.tube(gloss, [at.call(cx, cz, 0.0) + Vector3(-cx, 0, -cz) * 0.004, at.call(cx, cz, 1.0) + Vector3(-cx, 0, -cz) * 0.004], 0.011, c, 6)
+		P.hbox(gloss, o + Vector3(0, 0.006, 0), Vector3(bw - taper * 2.0 - 0.01, 0.012, bd - taper * 2.0 - 0.01), c.darkened(0.12))
 		# the handles: wire bows pivoting on the long sides
 		for sz: float in [-1.0, 1.0]:
 			var piv := o + Vector3(0, bh - 0.03, sz * bd * 0.5)
 			var up := i == 5
 			var pts := []
-			for s in 9:
-				var a := PI * s / 8.0
+			for s in 11:
+				var a := PI * s / 10.0
 				var p := Vector3(-cos(a) * bw * 0.36, sin(a) * 0.17, 0.0)
 				if not up:
 					p = Vector3(p.x, -p.y * 0.92, sz * (0.012 + p.y * 0.12))   # (folded down the outside)
 				else:
 					p = Vector3(p.x, p.y, -sz * p.y * 0.25)
-				pts.append(piv + p + Vector3(0, 0, sz * 0.012))
-			P.tube(steel, pts, 0.004, Color(0.72, 0.73, 0.75), 5)
+				pts.append(piv + p + Vector3(0, 0, sz * 0.014))
+			P.tube(steel, pts, 0.004, Color(0.72, 0.73, 0.75), 4)
+
+
+# A bar from a to b: `w` wide across, `t` thick along `out`.
+static func _bar(st: SurfaceTool, a: Vector3, b: Vector3, out: Vector3, w: float, t: float, col: Color) -> void:
+	var x := (b - a).normalized()
+	var z := (out - x * out.dot(x)).normalized()
+	P.hbox(st, (a + b) * 0.5, Vector3(a.distance_to(b), w, t), col, Basis(x, z.cross(x), z))
+
+
+# ---------------------------------------------------------------- the dissuasion chains
+
+# Two gilt chains that keep customers off the clerk's side (Ted, note 13.3): one from the counter's end by the register
+# to the left wall, one from the counter's other end back to the back wall. They sag between gilt eyes on round
+# roses, a sky-blue STAFF ONLY plaque hanging in the middle of each. Looks only: you run straight through them.
+static func _chains(k: Dictionary, kd: Dictionary) -> void:
+	var g := DD._st(kd, "gilt")
+	var gc := Color(0.88, 0.7, 0.36)
+	var hw := W * 0.5
+	var hd := D * 0.5
+	var wall_x := -(W - T * 2.0 + 0.03) * 0.5 + 0.056   # (the beadboard's face: a lining band is 2 cm thicker than asked)
+	var wall_z := -(D - T * 2.0 + 0.03) * 0.5 + 0.056
+	var zc := (CHECKOUT[2] + CHECKOUT[3]) * 0.5
+	# [eye on one end, which way it faces, eye on the other, which way, sag, the plaque's turn about up]
+	var runs := [[Vector3(CHECKOUT[0] + 0.04, CHAIN_Y, zc), Vector3.LEFT, Vector3(wall_x, CHAIN_Y, zc), Vector3.RIGHT, 0.13, 0.0],
+			[Vector3(CHECKOUT[1] - 0.04, CHAIN_Y, CHECKOUT[2] + 0.07), Vector3.RIGHT, Vector3(CHECKOUT[1] + 0.002, CHAIN_Y, wall_z), Vector3.BACK, 0.1, PI * 0.5]]
+	for r: Array in runs:
+		var a: Vector3 = r[0]
+		var b: Vector3 = r[2]
+		var ea := _eye(g, a, r[1], gc)
+		var eb := _eye(g, b, r[3], gc)
+		var sag: float = r[4]
+		_sag_chain(g, ea, eb, sag, gc)
+		# the plaque, hung from the chain's low point by two rings
+		var mid := ea.lerp(eb, 0.5) + Vector3.DOWN * sag
+		var bp := Basis(Vector3.UP, float(r[5]))
+		for sx: float in [-1.0, 1.0]:
+			var hook := mid + bp * Vector3(sx * 0.07, -0.009, 0.0)
+			DD._ring(g, hook, Vector3.UP, bp * Vector3.RIGHT, 0.011, 0.0028, gc, 8, 3)
+		_plaque(k, mid + Vector3(0, -0.056, 0), bp)
+
+
+# A gilt eye on a round rose, the rose on the surface at `at` facing `out`; returns where a chain hooks in.
+static func _eye(st: SurfaceTool, at: Vector3, out: Vector3, gc: Color) -> Vector3:
+	var bas := Basis(out.cross(Vector3.UP).normalized() if absf(out.y) < 0.9 else Vector3.RIGHT, out, Vector3.ZERO)
+	bas.z = bas.x.cross(bas.y)
+	DD._lathe(st, [[0.032, 0.0], [0.032, 0.004], [0.022, 0.009], [0.01, 0.013], [0.006, 0.02], [0.0, 0.022]], at, 14, gc, bas)
+	var c := at + out * 0.034
+	DD._ring(st, c, out, Vector3.UP if absf(out.y) < 0.9 else Vector3.RIGHT, 0.012, 0.0038, gc.lightened(0.08), 10, 4)
+	return c + out * 0.008
+
+
+# A chain of gilt links from a to b, hanging `sag` at its middle (each link turned a quarter to the last).
+static func _sag_chain(st: SurfaceTool, a: Vector3, b: Vector3, sag: float, gc: Color) -> void:
+	var pt := func(t: float) -> Vector3:
+		return a.lerp(b, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t)
+	var n := maxi(3, roundi(a.distance_to(b) * 1.06 / 0.052))
+	var hor := Vector3(b.x - a.x, 0.0, b.z - a.z).normalized()
+	var side := hor.cross(Vector3.UP).normalized()
+	for i in n:
+		var p0: Vector3 = pt.call(float(i) / n)
+		var p1: Vector3 = pt.call(float(i + 1) / n)
+		var d := p1 - p0
+		var stp := d.length()
+		d /= stp
+		DD._ring(st, (p0 + p1) * 0.5, d, side if i % 2 == 0 else d.cross(side).normalized(), stp * 0.3, 0.0042, gc, 6, 3, stp * 0.24)
+
+
+# The STAFF ONLY plaque: sky-blue enamel in a gilt rim, the words in gilt on both faces; `bp` turns its face (+z) to
+# the customers.
+static func _plaque(k: Dictionary, c: Vector3, bp: Basis) -> void:
+	var gilt := K.s(k, "gilt")
+	var gc := Color(0.9, 0.72, 0.36)
+	P.hbox(K.s(k, "gloss"), c, Vector3(0.24, 0.07, 0.006), Color("#2f5d8f"), bp)
+	for e: Array in [[0.0, 0.039, 0.256, 0.008], [0.0, -0.039, 0.256, 0.008], [-0.124, 0.0, 0.008, 0.07], [0.124, 0.0, 0.008, 0.07]]:
+		P.hbox(gilt, c + bp * Vector3(e[0], e[1], 0.0), Vector3(e[2], e[3], 0.009), gc, bp)
+	var TF = load("res://scripts/town_fronts.gd")
+	for f: float in [0.0, PI]:
+		P.into(gilt, Transform3D(bp * Basis(Vector3.UP, f), c + bp * Basis(Vector3.UP, f) * Vector3(0, 0, 0.0045)), func(t: SurfaceTool) -> void:
+			TF._text_flat(t, "STAFF ONLY", Vector3(0, -0.013, 0), 0.026, 0.2, gc.lightened(0.12)))
+
+
+# ---------------------------------------------------------------- heaven, inside
+
+# The heavenly touches (Ted, note 13.5: "more than just the relic on the cash register"): a winged halo on the back
+# wall over the high shelves, a gilt halo with rays on each of the counter's panels, a painted sky on the ceiling
+# over the stands (sky blue glowing paler to its middle, clouds, a gilt rim and rays, a star of light), and gilt
+# brackets under the high shelves.
+static func _heaven(k: Dictionary, kd: Dictionary) -> void:
+	var g := DD._st(kd, "gilt")
+	var gc := Color(0.88, 0.7, 0.36)
+	var hd := D * 0.5
+	var wall := -(D - T * 2.0 + 0.012) * 0.5 + 0.032   # (the plaster's face)
+	# the winged halo on the back wall
+	var c := Vector3(-1.35, 3.38, wall)
+	DD._lathe(DD._st(kd, "gloss"), [[0.19, 0.0], [0.19, 0.012], [0.0, 0.014]], c, 28, Color("#8fb6dc"), Basis(Vector3.RIGHT, PI * 0.5))
+	DD._ring(g, c + Vector3(0, 0, 0.03), Vector3.RIGHT, Vector3.UP, 0.2, 0.021, gc, 32, 6)
+	DD._ring(g, c + Vector3(0, 0, 0.022), Vector3.RIGHT, Vector3.UP, 0.165, 0.008, gc.darkened(0.15), 28, 4)
+	for j in 24:
+		var a := TAU * (j + 0.5) / 24.0
+		var dir := Vector3(cos(a), sin(a), 0)
+		var ln := 0.15 if j % 2 == 0 else 0.085
+		DD._point(g, c + dir * 0.225 + Vector3(0, 0, 0.004), dir.cross(Vector3.BACK) * (0.024 if j % 2 == 0 else 0.016), Vector3(0, 0, 0.006), c + dir * (0.225 + ln) + Vector3(0, 0, 0.004), gc, 4, gc.lightened(0.2))
+	CD._starburst(DD._st(kd, "bulb"), c + Vector3(0, 0, 0.03), 0.1, Color(1.0, 0.92, 0.7), Basis(Vector3.BACK, PI * 0.25))
+	for sx: float in [-1.0, 1.0]:
+		_wing(g, c + Vector3(sx * 0.2, -0.1, 0.0), sx, 0.6, Vector3.RIGHT, Vector3.UP, Vector3.BACK, gc, true, false)
+	# a halo with rays on each of the counter's panels
+	var x0: float = CHECKOUT[0]
+	var x1: float = CHECKOUT[1]
+	var z1: float = CHECKOUT[3]
+	var py := (FLOOR + 0.23 + COUNTER_TOP - 0.21) * 0.5
+	for i in 4:
+		var pa := lerpf(x0 + 0.12, x1 - 0.12, float(i) / 4) + 0.04
+		var pb := lerpf(x0 + 0.12, x1 - 0.12, float(i + 1) / 4) - 0.04
+		var pc := Vector3((pa + pb) * 0.5, py, z1 - 0.004)
+		DD._ring(g, pc + Vector3(0, 0, 0.007), Vector3.RIGHT, Vector3.UP, 0.075, 0.009, gc, 20, 4)
+		for j in 12:
+			var a := TAU * (j + 0.5) / 12.0
+			var dir := Vector3(cos(a), sin(a), 0)
+			DD._point(g, pc + dir * 0.096 + Vector3(0, 0, 0.002), dir.cross(Vector3.BACK) * 0.012, Vector3(0, 0, 0.003), pc + dir * (0.096 + (0.06 if j % 2 == 0 else 0.035)) + Vector3(0, 0, 0.002), gc, 4)
+		DD._blob(g, pc + Vector3(0, 0, 0.004), Vector3(0.018, 0.018, 0.008), gc.lightened(0.1), {"lat": 3, "lon": 8})
+	# the painted sky on the ceiling: three discs, deep sky to a pale middle, under a gilt rim
+	var sc := Vector3(SKY_ROSE.x, H - 0.25, SKY_ROSE.z)
+	var down := Basis(Vector3.RIGHT, PI)   # (its own up is the world's down: the lathe's top faces the floor)
+	var sky := DD._st(kd, "paint")
+	DD._lathe(sky, [[0.8, 0.0], [0.8, 0.012], [0.0, 0.012]], sc, 36, Color("#8db8e0"), down)
+	DD._lathe(sky, [[0.56, 0.008], [0.56, 0.0155], [0.0, 0.0155]], sc, 32, Color("#b4d2ee"), down)
+	DD._lathe(sky, [[0.3, 0.012], [0.3, 0.019], [0.0, 0.019]], sc, 24, Color("#e6eff6"), down)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1313
+	for i in 6:   # clouds: each a few flattened puffs
+		var a := TAU * (i + 0.3) / 6.0 + rng.randf_range(-0.2, 0.2)
+		var rr := rng.randf_range(0.4, 0.6)
+		var cc := sc + Vector3(cos(a) * rr, -0.016, sin(a) * rr)
+		var along := Vector3(-sin(a), 0, cos(a))
+		for p in 3:
+			var o := along * (p - 1) * rng.randf_range(0.07, 0.1) + Vector3(cos(a), 0, sin(a)) * rng.randf_range(-0.03, 0.03)
+			var sz := Vector3(rng.randf_range(0.11, 0.15), 0.02 if p != 1 else 0.028, rng.randf_range(0.065, 0.085))
+			DD._blob(sky, cc + o, sz, Color(0.99, 0.99, 1.0) if p == 1 else Color(0.95, 0.96, 0.99), {"lat": 3, "lon": 9}, Basis(Vector3.UP, -a))
+	DD._ring(g, sc + Vector3(0, -0.01, 0), Vector3.RIGHT, Vector3.BACK, 0.81, 0.016, gc, 40, 4)
+	for j in 32:
+		var a := TAU * (j + 0.5) / 32.0
+		var dir := Vector3(cos(a), 0, sin(a))
+		var ln := 0.36 if j % 2 == 0 else 0.2
+		DD._point(g, sc + dir * 0.84 + Vector3(0, -0.003, 0), dir.cross(Vector3.UP) * (0.03 if j % 2 == 0 else 0.02), Vector3(0, 0.003, 0), sc + dir * (0.84 + ln) + Vector3(0, -0.003, 0), gc, 4, gc.lightened(0.2))
+	CD._starburst(DD._st(kd, "bulb"), sc + Vector3(0, -0.07, 0), 0.11, Color(1.0, 0.93, 0.74), Basis(Vector3.UP, 0.3))
+	# gilt brackets under the high shelves' uprights
+	var bays := 5
+	var foot: float = HIGH_SHELF[3] - 0.016
+	var zw := HIGH_BACK + 0.004
+	for i in bays + 1:
+		var x := lerpf(HIGH_SHELF[0], float(HIGH_SHELF[1]) - 0.05, float(i) / bays) + 0.025
+		var r := 0.2
+		var pts := []
+		var radii := []
+		for s in 9:
+			var a := lerpf(PI, PI * 0.5, s / 8.0)
+			pts.append(Vector3(x, foot - r + sin(a) * r, zw + r + cos(a) * r))
+			radii.append(lerpf(0.011, 0.008, s / 8.0))
+		DD._sweep(g, pts, radii, 6, gc)
+		DD._blob(g, pts[0] + Vector3(0, -0.012, 0.006), Vector3(0.016, 0.016, 0.016), gc.lightened(0.1), {"lat": 3, "lon": 8})
+		DD._box(g, Vector3(x, foot - r * 0.5, zw + 0.004), Vector3(0.03, r + 0.02, 0.008), gc.darkened(0.08))
+
+
+# ---------------------------------------------------------------- heaven, outside
+
+# On the name board, either side of the words: a gilt halo round a star, between two feathered wings.
+static func _outside_heaven(kd: Dictionary) -> void:
+	var g := DD._st(kd, "gilt")
+	var gc := Color(0.9, 0.73, 0.38)
+	var z := D * 0.5 + 0.14
+	for sx: float in [-1.0, 1.0]:
+		var c := Vector3(sx * 3.6, 3.68, z)
+		DD._ring(g, c + Vector3(0, 0, 0.018), Vector3.RIGHT, Vector3.UP, 0.075, 0.011, gc, 24, 5)
+		CD._starburst(g, c + Vector3(0, 0, 0.012), 0.05, gc.lightened(0.15), Basis(Vector3.BACK, PI * 0.25))
+		for wx: float in [-1.0, 1.0]:
+			_wing(g, c + Vector3(wx * 0.085, -0.05, 0.0), wx, 0.25, Vector3.RIGHT, Vector3.UP, Vector3.BACK, gc, false, false)
 
 
 # Pendant lamps: an ivory enamel shade on a cord, a gilt ring round its rim, a bulb under it.
@@ -579,7 +969,7 @@ static func _ring(c: Vector3, r: float) -> Array:
 
 static func _lamps(k: Dictionary) -> void:
 	var gloss := K.s(k, "gloss")
-	for at: Vector3 in [Vector3(-1.55, 3.45, 1.5), Vector3(0.95, 3.45, 1.5), Vector3(-1.4, 3.45, -2.0), Vector3(3.2, 3.45, 0.8)]:
+	for at: Vector3 in [Vector3(STANDS[0].x, 3.45, SKY_ROSE.z), Vector3(STANDS[1].x, 3.45, SKY_ROSE.z), Vector3(-0.1, 3.45, -2.3), Vector3(3.2, 3.45, 0.8)]:
 		P.tube(K.s(k, "iron"), [at, Vector3(at.x, H - 0.25, at.z)], 0.006, Color(0.1, 0.1, 0.1), 5)
 		K.shade(gloss, at, 0.04, 0.23, 0.26, Color(0.93, 0.9, 0.82), Color(0.99, 0.97, 0.92))
 		P.tube(K.s(k, "gilt"), _ring(at + Vector3(0, -0.262, 0), 0.232), 0.008, GOLD, 5)

@@ -40,6 +40,17 @@ static var _strides := {}          # body kind + animation -> planted foot's spe
 # beats, glides and bursts them, from the motion worked out here (and skins tagged wing meshes onto little skeletons).
 const WingMotion = preload("res://scripts/wing_motion.gd")
 
+# The Flying Dash's punch (Ted, Dec 7: "a solid punch to occur during the peak of the dash"): scripts/dash_punch.gd.
+# Asked for by name like any one-off ("Dash_Punch", first in player.DASH_ANIMS), but timed so the fist is fully out in
+# the middle of the burst. Your own body throws it the moment you dash. Anyone else's (the host's fx "act" asks for it
+# as the dash is approved) waits for the burst of speed to show in the motion it sees, so it lands mid-burst there too.
+const DashPunch = preload("res://scripts/dash_punch.gd")
+const PUNCH_FAST := 15.0           # m/s: the burst of speed a dash shows (walking 6, sprinting 9.6, a dash 22)
+const PUNCH_WAIT := 0.4            # seconds someone else's punch waits for that burst before it is thrown anyway
+const PUNCH_LATE := 0.12           # seen late: it starts at most this far in, so the strike itself still shows
+const PUNCH_SEEN := 0.06           # how long after a burst starts the smoothed motion here shows it (_vel's easing)
+const PUNCH_BURST := 0.4           # the burst's length when nothing says otherwise (player.gd tuning dash_time)
+
 var anim: AnimationPlayer
 var wings: Node3D
 var role := "angel"
@@ -64,6 +75,14 @@ var _vel := Vector3.ZERO
 var _vy_was := 0.0
 var _ay := 0.0                     # vertical acceleration: about -13 to -20 in the air, about 0 on the ground
 var _rising := false               # someone else's body on its way up from a launch
+# the dash punch
+var _lean = null                   # DashPunch.Lean: the body turned toward the way the dash goes
+var _punch_wait := -1.0            # when someone else's punch was asked for (waiting for the burst), else -1
+var _punch_burst := PUNCH_BURST
+var _punch_rate := 1.0
+var _fast := false                 # in a burst of speed
+var _fast_at := -100.0             # ...since when
+var _calm := 0.0                   # the speed, slowly followed (a dash from the last one's momentum still jumps above it)
 
 
 func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
@@ -74,6 +93,7 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 		if anim.has_animation(n):
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	SneakGait.add(anim, tall)
+	DashPunch.add(anim)
 	var sk = anim.get_parent().find_children("*", "Skeleton3D", true, false)
 	if not sk.is_empty():
 		_sk = sk[0]
@@ -85,6 +105,8 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 		_sk.add_child(_crouch)
 		_turn = TravelTurn.new()   # (after the crouch: it turns the pose the crouch has bent)
 		_sk.add_child(_turn)
+		_lean = DashPunch.Lean.new()   # (last: it turns the whole posed body)
+		_sk.add_child(_lean)
 		# a mouth that opens and closes standing about (scripts/mouth_rig.gd), if the body registered one
 		if _sk.has_meta("mouth") and not (_sk.get_meta("mouth") as Array).is_empty():
 			add_child(load("res://scripts/mouth_rig.gd").new(_sk.get_meta("mouth"), get_instance_id()))
@@ -127,10 +149,68 @@ func play_first(names: Array, seconds := 0.7) -> void:
 func play_action(name: String, seconds := 0.7) -> void:
 	if anim == null or not anim.has_animation(name):
 		return
+	if name == DashPunch.NAME:
+		dash_punch()
+		return
 	_playing = name
 	anim.speed_scale = 1.0
 	anim.play(name, 0.08)
 	_action_until = Time.get_ticks_msec() / 1000.0 + seconds
+
+
+# The Flying Dash's punch, timed so the fist is fully out halfway through a burst `burst` seconds long. now: your own
+# dash, starting this moment; otherwise someone else's, thrown when their burst of speed shows here.
+func dash_punch(burst := PUNCH_BURST, now := false) -> void:
+	if anim == null or not anim.has_animation(DashPunch.NAME):
+		return
+	_punch_burst = burst if burst > 0.05 else PUNCH_BURST
+	if now:
+		_punch_wait = -1.0
+		_throw_punch(0.0)
+	else:
+		_punch_wait = Time.get_ticks_msec() / 1000.0
+		if _fast and _punch_wait - _fast_at > 0.5:
+			_fast = false   # (still going fast from something before: this dash's own burst is still to show)
+
+
+func _throw_punch(late: float) -> void:
+	_punch_wait = -1.0
+	_punch_rate = clampf(DashPunch.STRIKE / (_punch_burst * 0.5), 0.5, 2.0)
+	_playing = DashPunch.NAME
+	anim.play(DashPunch.NAME, 0.06)
+	anim.speed_scale = _punch_rate
+	var into := clampf(late, 0.0, PUNCH_LATE) * _punch_rate
+	if into > 0.0:
+		anim.seek(into)
+	_action_until = Time.get_ticks_msec() / 1000.0 + (DashPunch.LENGTH - into) / _punch_rate
+	if _lean:
+		_lean.aim = _dash_aim(Quaternion.IDENTITY)
+
+
+# The turn from straight ahead to the way the body is going (skeleton space), if it is going fast enough to tell.
+func _dash_aim(otherwise: Quaternion) -> Quaternion:
+	if _sk == null or _vel.length() < 6.0:
+		return otherwise
+	var d := (_sk.global_basis.orthonormalized().inverse() * _vel).normalized()
+	var yaw := clampf(atan2(d.x, d.z), -deg_to_rad(135.0), deg_to_rad(135.0))   # (the skeleton faces +Z)
+	var up := clampf(asin(clampf(d.y, -1.0, 1.0)), -deg_to_rad(60.0), deg_to_rad(70.0))
+	return Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, -up)
+
+
+# The punch's lean toward the dash: in with the wind-up, held through the strike, out as it goes back to flying.
+func _punch_lean(delta: float) -> void:
+	if _lean == null:
+		return
+	var t := -1.0
+	if anim.current_animation == DashPunch.NAME:
+		t = anim.current_animation_position
+	if t < 0.0:
+		_lean.amount = move_toward(_lean.amount, 0.0, delta * 6.0)
+		_lean.fist = move_toward(_lean.fist, 0.0, delta * 8.0)
+		return
+	_lean.amount = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.36, 0.64, t))
+	_lean.fist = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.46, 0.66, t))
+	_lean.aim = _lean.aim.slerp(_dash_aim(_lean.aim), 1.0 - exp(-14.0 * delta)).normalized()
 
 
 # A wing burst (0..1: about 0.45 a plain jump, 1 a dash or Holy Leap). The rig starts these itself from the motion;
@@ -177,6 +257,20 @@ func _process(delta: float) -> void:
 			_rising = false
 		grounded = not _rising and _ay > -6.0 and _vel.y > -(1.0 + 0.8 * across)
 	_air = 0.0 if grounded else _air + delta
+	# someone else's dash punch, waiting for their burst of speed to show
+	var speed := _vel.length()
+	var t_now := Time.get_ticks_msec() / 1000.0
+	if not _fast and speed > PUNCH_FAST and speed > _calm + 4.0:
+		_fast = true
+		_fast_at = t_now
+	elif _fast and (speed < PUNCH_FAST * 0.7 or speed < _calm + 2.0):
+		_fast = false
+	_calm = lerpf(_calm, speed, minf(1.0, delta * 1.5))
+	if _punch_wait >= 0.0:
+		if _fast and _fast_at > _punch_wait - 0.5:
+			_throw_punch(t_now - _fast_at + PUNCH_SEEN)
+		elif t_now - _punch_wait > PUNCH_WAIT:
+			_throw_punch(0.0)
 	if _wm:
 		_wm.update(delta, grounded, own, pos)
 	if _crouch:
@@ -191,6 +285,7 @@ func _process(delta: float) -> void:
 		else:
 			_play("Idle")
 	_steer(delta, gaiting)
+	_punch_lean(delta)
 
 
 # Which way the legs should run (see BACK_IN): the travel direction against the way the skeleton faces, the hips eased

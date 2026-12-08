@@ -284,9 +284,10 @@ static func dress(root: Node3D, look: int) -> void:
 		_lantern(k)
 		var hw := W * 0.5
 		var hd := D * 0.5
-		K.picture(k, Vector3(-1.9, 1.85, -hd + T + 0.05), Vector3.BACK, 0.5, 0.4, 3, Color("#7a5230"))
-		K.picture(k, Vector3(1.4, 1.8, -hd + T + 0.05), Vector3.BACK, 0.42, 0.55, 2, Color("#c7a053"))
-		K.picture(k, Vector3(hw - T - 0.05, 1.75, 1.9), Vector3.LEFT, 0.55, 0.42, 5, Color("#3a2a1c"))
+		# pictures: the cottage's own designs and frames, dealt by look (HouseKit.ART_POOLS)
+		K.hang(k, "cottage", look, 0, Vector3(-1.9, 1.85, -hd + T + 0.05), Vector3.BACK, 0.5, 0.4)
+		K.hang(k, "cottage", look, 1, Vector3(1.4, 1.8, -hd + T + 0.05), Vector3.BACK, 0.42, 0.55)
+		K.hang(k, "cottage", look, 2, Vector3(hw - T - 0.05, 1.75, 1.9), Vector3.LEFT, 0.55, 0.42)
 		# a peg rail on the right wall
 		var pc := Color(SHUT[look]).darkened(0.2)
 		P.hbox(K.s(k, "paint"), Vector3(hw - T - 0.05, 1.72, -1.2), Vector3(0.025, 0.09, 1.0), pc)

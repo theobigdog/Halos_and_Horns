@@ -30,6 +30,7 @@ const TALL := {
 	"TallKnightAmari": "res://scripts/tall/knight_amari.gd",
 	"TallBarbarian": "res://scripts/tall/tall_barbarian.gd",
 	"TallBarbarianBare": "res://scripts/tall/tall_barbarian_bare.gd",
+	"TallBarbarianRowan": "res://scripts/tall/barbarian_rowan.gd",
 	"TallMage": "res://scripts/tall/tall_mage.gd",
 	"TallMageBare": "res://scripts/tall/tall_mage_bare.gd",
 	"TallMageLiora": "res://scripts/tall/tall_mage_liora.gd",
@@ -45,7 +46,9 @@ const TALL := {
 	"Treetopper": "res://scripts/tall/treetopper.gd",
 	"Krampus": "res://scripts/tall/krampus.gd",
 	"Lightkeeper": "res://scripts/tall/lightkeeper.gd",
+	"LightkeeperSolenne": "res://scripts/tall/lightkeeper_solenne.gd",
 	"DeepLure": "res://scripts/tall/deeplure.gd",
+	"DeepLureVesper": "res://scripts/tall/deeplure_vesper.gd",
 	# the Sara set's tall bodies (listed, like the rest of that set, only in its owner's game: SaraSet)
 	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
 	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
@@ -53,9 +56,9 @@ const TALL := {
 # The figure each tall character is built on (tall_figure_m.gd, tall_figure.gd, tall_skeleton.gd): its pieces fit any
 # other piece of the same figure. One not listed has a body of its own (Krampus): its pieces only fit each other.
 const TALL_FIGURE := {
-	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man",
+	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "DeepLure": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
@@ -65,7 +68,8 @@ const BODY_LABELS := {"classic": "the classic body", "man": "the tall men's body
 # A character's other head (bare-headed, hooded): the same upper and lower as the first, so those tabs list the first
 # only (and when the head is the variant, its own upper and lower are drawn: the Hooded Rogue's scarf lies round a hood).
 const TALL_VARIANT := {"TallKnightBare": "TallKnight", "TallBarbarianBare": "TallBarbarian", "TallMageBare": "TallMage",
-	"TallKnightAmari": "TallKnight", "TallMageLiora": "TallMage",
+	"TallKnightAmari": "TallKnight", "TallMageLiora": "TallMage", "TallBarbarianRowan": "TallBarbarian",
+	"DeepLureVesper": "DeepLure", "LightkeeperSolenne": "Lightkeeper",
 	"TallRogueHooded": "TallRogue", "TallSkeletonWarriorBare": "TallSkeletonWarrior",
 	"TallSkeletonMageBare": "TallSkeletonMage", "TallSkeletonRogueBare": "TallSkeletonRogue"}
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before

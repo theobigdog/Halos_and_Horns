@@ -5,7 +5,8 @@
 # banded fish-scale slates with two dormers that glare like eyes, iron cresting and a pair of horns on top. The
 # awnings are bat wings. Inside, dark and lit by caged candles and a bubbling cauldron: a counter with a register,
 # shelves of potions, jars and horn polish, bins of brimstone, a case of cursed trinkets, pitchforks in a barrel
-# and on a rack. All of it is the building (static, not props); the floor is left wide for play.
+# and on a rack, three paintings of its own (HouseKit.hang). All of it is the building (static, not props); the floor
+# is left wide for play.
 #   build(b, look, HB)  what you bump into, drawn with HollowBuildings' Bld (the Den's and the music store's
 #                       materials), so collision and the flicker check work as for every walk-in kind.
 #   dress(root, look)   the fine work: one cached "Dressing" mesh per look (the Den's PARTS buckets, plus this
@@ -452,7 +453,28 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(m, low))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, m)
+	# the paintings: HouseKit's frames and ART, so their buckets keep HouseKit's materials
+	var pk := {}
+	_pictures(pk, look)
+	var pnames: Array = pk.keys()
+	pnames.sort()
+	for m: String in pnames:
+		var pst: SurfaceTool = pk[m]
+		pst.index()
+		pst.generate_normals()
+		pst.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, HK.dmat(m))
+		mesh.surface_set_name(mesh.get_surface_count() - 1, "pic_" + m)
 	return mesh
+
+
+# Three paintings a demon would hang (Ted, Dec 7, note 14: every kind of building has its own): over the cauldron,
+# on the right wall behind the counter, on the right wall by the front display window. No beads in the frames: this
+# building is within a few hundred triangles of its budget.
+static func _pictures(pk: Dictionary, look: int) -> void:
+	HK.hang(pk, "demon_store", look, 0, Vector3(-W * 0.5 + T + 0.05, 2.2, -3.55), Vector3.RIGHT, 0.5, 0.65, false)
+	HK.hang(pk, "demon_store", look, 1, Vector3(W * 0.5 - T - 0.05, 2.1, 3.05), Vector3.LEFT, 0.62, 0.78, false)
+	HK.hang(pk, "demon_store", look, 2, Vector3(W * 0.5 - T - 0.05, 2.15, -3.1), Vector3.LEFT, 0.55, 0.7, false)
 
 
 static func _st(k: Dictionary, m: String) -> SurfaceTool:

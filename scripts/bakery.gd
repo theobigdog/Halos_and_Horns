@@ -662,7 +662,7 @@ static func dress(root: Node3D, look: int) -> void:
 		_sashes(k)
 		_coves(k)
 		_cafe(k)
-		_pictures(k)
+		_pictures(k, look)
 		_lamps(k)
 		var mesh := ArrayMesh.new()
 		var names: Array = k.keys()
@@ -1561,30 +1561,46 @@ static func _labels(root: Node3D) -> void:
 		root.add_child(l)
 
 
-# Framed pictures of desserts: a cupcake, a donut, a slice of cake, an ice-cream cone, macarons, a croissant
-# (ART draws them; a picture's design is its vertex colour's red, times 8).
+# Framed pictures of desserts (ART draws them; a picture's design is its vertex colour's red, times 8): six of the
+# eight hang, a different six in a different order in each look, from a fixed-seed shuffle (Ted, Dec 7, note 14: the
+# paintings repeated). Frames: brass, or painted in one of the shop's pastels.
 const PICTURES := [
-	[Vector3(6.21, 2.2, 1.4), Vector3.LEFT, 0], [Vector3(6.21, 2.2, 4.95), Vector3.LEFT, 1],
-	[Vector3(-6.21, 2.3, 1.1), Vector3.RIGHT, 2], [Vector3(-6.21, 2.3, 2.45), Vector3.RIGHT, 3],
-	[Vector3(2.7, 1.85, 0.13), Vector3.BACK, 5], [Vector3(-3.6, 2.0, -0.13), Vector3.FORWARD, 4],
+	[Vector3(6.21, 2.2, 1.4), Vector3.LEFT], [Vector3(6.21, 2.2, 4.95), Vector3.LEFT],
+	[Vector3(-6.21, 2.3, 1.1), Vector3.RIGHT], [Vector3(-6.21, 2.3, 2.45), Vector3.RIGHT],
+	[Vector3(2.7, 1.85, 0.13), Vector3.BACK], [Vector3(-3.6, 2.0, -0.13), Vector3.FORWARD],
 ]
+const FRAMES := [Color(0.86, 0.7, 0.4), Color("#f2c9d2"), Color(0.86, 0.7, 0.4), Color("#bfe0cf"), Color("#f6efe0")]
 
 
-static func _pictures(k: Dictionary) -> void:
-	var frame := _s(k, "brass")
+static func _pictures(k: Dictionary, look: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5113 + look * 7919
+	var designs := [0, 1, 2, 3, 4, 5, 6, 7]
+	var frames := FRAMES.duplicate()
+	for a: Array in [designs, frames]:
+		for j in range(a.size() - 1, 0, -1):
+			var r := rng.randi_range(0, j)
+			var t = a[j]
+			a[j] = a[r]
+			a[r] = t
 	var art := _s(k, "art")
-	for p: Array in PICTURES:
+	for i in PICTURES.size():
+		var p: Array = PICTURES[i]
 		var at: Vector3 = p[0]
 		var n: Vector3 = p[1]
 		var side := Vector3.UP.cross(n).normalized()
 		var bas := Basis(side, Vector3.UP, n)
-		BG._box(frame, Transform3D.IDENTITY, at, Vector3(0.78, 0.98, 0.04), Color(0.86, 0.7, 0.4), Color(0.86, 0.7, 0.4), true, bas)
+		var fc: Color = frames[i % frames.size()]
+		var brass := fc == FRAMES[0]
+		var frame := _s(k, "brass" if brass else "gloss")
+		BG._box(frame, Transform3D.IDENTITY, at, Vector3(0.78, 0.98, 0.04), fc, fc, true, bas)
 		for e: Array in [[Vector3(0, 0.45, 0), Vector3(0.78, 0.08, 0.016)], [Vector3(0, -0.45, 0), Vector3(0.78, 0.08, 0.016)], [Vector3(0.355, 0, 0), Vector3(0.07, 0.82, 0.016)], [Vector3(-0.355, 0, 0), Vector3(0.07, 0.82, 0.016)]]:
-			BG._box(frame, Transform3D.IDENTITY, at + bas * ((e[0] as Vector3) + Vector3(0, 0, 0.026)), e[1], Color(0.9, 0.74, 0.42), Color(0.9, 0.74, 0.42), true, bas)
+			var ec := Color(0.9, 0.74, 0.42) if brass else fc.lightened(0.08)
+			BG._box(frame, Transform3D.IDENTITY, at + bas * ((e[0] as Vector3) + Vector3(0, 0, 0.026)), e[1], ec, ec, true, bas)
 		var c := at + n * 0.022
 		var hw := 0.32
 		var hh := 0.42
-		var col := Color(float(p[2]) / 8.0 + 0.01, 0, 0)
+		var col := Color(float(designs[i]) / 8.0 + 0.01, 0, 0)
 		art.set_color(col)
 		art.set_normal(n)
 		for v: Array in [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]:   # (clockwise seen from the front)
@@ -1775,7 +1791,8 @@ void fragment() {
 """
 
 
-# The pictures: UV -1..1 over the canvas, a mat round it, the design by COLOR.r * 8. Flat, cheerful, original.
+# The pictures: UV -1..1 over the canvas, a mat round it, the design by COLOR.r * 8 (0 cupcake, 1 donut, 2 layer cake,
+# 3 ice-cream cone, 4 macarons, 5 croissant, 6 strawberry tart, 7 pancakes). Flat, cheerful, original.
 const ART := """
 shader_type spatial;
 render_mode diffuse_burley;
@@ -1790,8 +1807,8 @@ void fragment() {
 	vec2 p = q * vec2(0.76, 1.0);   // (the canvas is taller than wide: p is in canvas widths)
 	int design = int(COLOR.r * 8.0 + 0.5);
 	float px = fwidth(p.y) * 1.2;
-	vec3 bgs[6] = vec3[](vec3(0.99, 0.86, 0.9), vec3(0.85, 0.94, 0.98), vec3(0.98, 0.94, 0.82), vec3(0.88, 0.96, 0.88), vec3(0.94, 0.89, 0.99), vec3(0.99, 0.91, 0.82));
-	vec3 col = bgs[design % 6];
+	vec3 bgs[8] = vec3[](vec3(0.99, 0.86, 0.9), vec3(0.85, 0.94, 0.98), vec3(0.98, 0.94, 0.82), vec3(0.88, 0.96, 0.88), vec3(0.94, 0.89, 0.99), vec3(0.99, 0.91, 0.82), vec3(0.88, 0.93, 0.99), vec3(0.97, 0.9, 0.95));
+	vec3 col = bgs[clamp(design, 0, 7)];
 	// soft dots on the background
 	vec2 g = fract(p * 5.0) - 0.5;
 	col = mix(col, col * 1.06, fill(length(g) - 0.12, 0.02));
@@ -1847,13 +1864,51 @@ void fragment() {
 			col = mix(col, mc[i], fill(shell, px));
 			col = mix(col, vec3(0.98, 0.95, 0.9), fill(sd_box(p, c, vec2(0.27, 0.018)), px));
 		}
-	} else {                    // a croissant
+	} else if (design == 5) {   // a croissant
 		for (int i = -3; i <= 3; i++) {
 			float t = float(i) / 3.0;
 			vec2 c = vec2(t * 0.34, -0.05 + (1.0 - t * t) * 0.1 - abs(t) * 0.08);
 			float s = 0.16 - abs(t) * 0.07;
 			col = mix(col, mix(vec3(0.86, 0.56, 0.24), vec3(0.95, 0.75, 0.42), 0.5 + 0.5 * cos(float(i) * 1.3)), fill(sd_ell(p, c, vec2(s * 0.7, s)), px));
 		}
+	} else if (design == 6) {   // a strawberry tart
+		vec2 r = p - vec2(0.0, -0.08);
+		col = mix(col, vec3(0.97, 0.97, 0.98), fill(sd_ell(r, vec2(0.0, -0.1), vec2(0.46, 0.14)), px));
+		col = mix(col, vec3(0.8, 0.52, 0.24), fill(sd_ell(r, vec2(0.0, -0.06), vec2(0.4, 0.17)), px));
+		float a = atan(r.y / 0.45, r.x / 0.95);
+		col = mix(col, vec3(0.93, 0.7, 0.38), fill(sd_ell(r, vec2(0.0), vec2(0.4, 0.17)) - 0.012 * cos(a * 26.0), px));
+		col = mix(col, vec3(0.99, 0.9, 0.6), fill(sd_ell(r, vec2(0.0), vec2(0.34, 0.135)), px));
+		for (int i = 0; i < 14; i++) {
+			float fi = float(i);
+			float ring = i < 10 ? 1.0 : 0.45;
+			float an = (i < 10 ? fi / 10.0 : (fi - 10.0) / 4.0 + 0.12) * 6.2832;
+			vec2 c = vec2(cos(an) * 0.25, sin(an) * 0.085) * ring + vec2(0.0, 0.01);
+			float b = sd_ell(r, c, vec2(0.05, 0.045));
+			vec3 berry = mix(vec3(0.62, 0.04, 0.08), vec3(0.92, 0.14, 0.16), smoothstep(-0.04, 0.03, r.y - c.y));
+			col = mix(col, berry, fill(b, px));
+			col = mix(col, vec3(1.0, 0.8, 0.8), fill(sd_ell(r, c + vec2(-0.015, 0.015), vec2(0.012, 0.008)), px) * 0.8);
+			col = mix(col, vec3(0.98, 0.85, 0.35), fill(length(fract((r - c) * 55.0) - 0.5) - 0.12, 0.08) * fill(b + 0.01, px) * 0.7);
+		}
+		col = mix(col, vec3(0.3, 0.62, 0.3), fill(sd_ell(r, vec2(0.04, 0.1), vec2(0.05, 0.022)), px));
+	} else {                    // a stack of pancakes, butter and syrup
+		col = mix(col, vec3(0.97, 0.97, 0.98), fill(sd_ell(p, vec2(0.0, -0.46), vec2(0.44, 0.08)), px));
+		for (int i = 0; i < 5; i++) {
+			vec2 c = vec2(0.01 * sin(float(i) * 2.0), -0.42 + float(i) * 0.085);
+			col = mix(col, vec3(0.72, 0.44, 0.2), fill(sd_ell(p, c, vec2(0.34, 0.075)), px));
+			col = mix(col, vec3(0.9, 0.66, 0.36), fill(sd_ell(p, c + vec2(0.0, 0.02), vec2(0.33, 0.06)), px));
+		}
+		vec2 tc = vec2(0.01 * sin(8.0), -0.42 + 4.0 * 0.085 + 0.02);
+		float syrup = sd_ell(p, tc, vec2(0.27, 0.05));
+		for (int i = 0; i < 5; i++) {
+			float x = -0.22 + float(i) * 0.11;
+			float ln = 0.06 + 0.14 * h21(vec2(float(i), 4.0));
+			syrup = min(syrup, sd_box(p, vec2(x, tc.y - ln * 0.5), vec2(0.018, ln * 0.5)) - 0.004);
+			syrup = min(syrup, sd_circle(p, vec2(x, tc.y - ln), 0.024));
+		}
+		col = mix(col, vec3(0.55, 0.25, 0.06), fill(syrup, px));
+		col = mix(col, vec3(0.85, 0.55, 0.25), fill(syrup + 0.02, px) * step(0.0, p.x + p.y * 0.3 - tc.y * 0.3) * 0.35);
+		col = mix(col, vec3(0.99, 0.92, 0.58), fill(sd_box(p, tc + vec2(0.02, 0.04), vec2(0.07, 0.035)) - 0.008, px));
+		col = mix(col, vec3(1.0, 0.97, 0.78), fill(sd_box(p, tc + vec2(0.02, 0.065), vec2(0.06, 0.01)), px));
 	}
 	// the mat and a thin inner line
 	float edge = max(abs(q.x), abs(q.y));
