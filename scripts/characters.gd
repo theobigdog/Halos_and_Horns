@@ -66,6 +66,7 @@ const TALL := {
 	"SeasonAutumn": "res://scripts/tall/season_autumn.gd", "SeasonWinter": "res://scripts/tall/season_winter.gd",
 	"ElementalFire": "res://scripts/tall/elemental_fire.gd", "ElementalWater": "res://scripts/tall/elemental_water.gd",
 	"ElementalEarth": "res://scripts/tall/elemental_earth.gd", "ElementalAir": "res://scripts/tall/elemental_air.gd",
+	"PrismaticSeraph": "res://scripts/tall/prismatic_seraph.gd", "PrismaticFiend": "res://scripts/tall/prismatic_fiend.gd",
 	# the Sara set's tall bodies (listed, like the rest of that set, only in its owner's game: SaraSet)
 	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
 	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
@@ -75,7 +76,7 @@ const TALL := {
 const TALL_FIGURE := {
 	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
@@ -101,12 +102,12 @@ const LISTED_HEADS := {
 		["Lightkeeper", "Lighthouse Keeper"], ["LightkeeperSolenne", "Solenne"], ["StormSeraph", "Storm Seraph"],
 		["GlassSaint", "Stained-glass Saint"], ["GuardianPaladin", "Guardian Paladin"], ["PearlyBouncer", "Pearly-gates Bouncer"],
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
-		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""],
+		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
 		["TallKnightBare", "Plain head (man)"], ["TallMageBare", "Plain head (woman)"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Hell's Receptionist"], ["InfernalDragon", ""], ["Hellhound", ""],
-		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""],
+		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
 		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
 }
 # (a label "": its script's LABEL. The Dec 8 pairs still being built are listed whole as soon as their scripts exist;
@@ -121,12 +122,12 @@ const LISTED_BODIES := {
 		["StormSeraph", "StormSeraph"], ["GlassSaint", "GlassSaint"], ["GuardianPaladin", "GuardianPaladin"],
 		["PearlyBouncer", "PearlyBouncer"], ["ChoirCherub", "ChoirCherub"], ["RisingPhoenix", "RisingPhoenix"],
 		["PegasusKnight", "PegasusKnight"], ["SeasonSpring", "SeasonSpring"], ["SeasonSummer", "SeasonSummer"],
-		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"]],
+		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
 		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
 		["HellReceptionist", "HellReceptionist"], ["InfernalDragon", "InfernalDragon"], ["Hellhound", "Hellhound"],
 		["ElementalFire", "ElementalFire"], ["ElementalWater", "ElementalWater"], ["ElementalEarth", "ElementalEarth"],
-		["ElementalAir", "ElementalAir"]],
+		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"]],
 }
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
 # anything is put on it: a piece's mesh is remapped to its bones' indices once and kept, so they must be the same in
@@ -136,7 +137,7 @@ const HELPER_BONES := [["res://scripts/tall/knight.gd", "Sway"], ["res://scripts
 	["res://scripts/tall/tall_skeleton_mage.gd", "RobePanels"], ["res://scripts/tall/tall_skeleton_rogue.gd", "Sway"],
 	["res://scripts/tall/hell_receptionist.gd", "Sway"], ["res://scripts/tall/pegasus_knight_head.gd", "ManeSway"],
 	["res://scripts/tall/infernal_dragon.gd", "Sway"], ["res://scripts/tall/hellhound.gd", "Sway"],
-	["res://scripts/tall/elemental_air.gd", "Sway"]]
+	["res://scripts/tall/elemental_air.gd", "Sway"], ["res://scripts/tall/prismatic_fiend.gd", "Sway"]]
 const BODY_SLOTS := ["head", "upper", "lower"]
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
