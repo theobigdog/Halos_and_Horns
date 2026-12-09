@@ -1821,8 +1821,8 @@ static func _counter_top(k: Dictionary) -> void:
 	DD._lathe(iron, [[0.07, 0.0], [0.07, 0.01], [0.02, 0.03], [0.015, 0.1], [0.035, 0.11], [0.03, 0.12]], cs, 8, IRON)
 	_candle(k, cs + Vector3(0, 0.12, 0), 0.16)
 	var bell := Vector3(4.0, y, -1.62)
-	DD._lathe(_st(k, "ds_gilt"), [[0.05, 0.0], [0.05, 0.008], [0.042, 0.02], [0.03, 0.05], [0.012, 0.075], [0.0, 0.08]], bell, 12, GILT)
-	DD._lathe(iron, [[0.055, -0.004], [0.055, 0.0]], bell, 12, IRON)
+	DD._lathe(_st(k, "ds_gilt"), [[0.05, 0.0], [0.05, 0.008], [0.042, 0.02], [0.03, 0.05], [0.012, 0.075], [0.0, 0.08]], bell, 10, GILT)   # (10 sides: 2.4 mm off round, the model standard's 2.5)
+	DD._lathe(iron, [[0.055, -0.004], [0.055, 0.0]], bell, 10, IRON)
 
 
 # The register: a cast-iron till on clawed feet, bone keys in rows, a drawer, a crank with a skull knob, the

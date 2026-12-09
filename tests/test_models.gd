@@ -40,10 +40,13 @@ const PROP_TRIANGLES := 14000
 # Structures, walk-in buildings, trees and ground blocks (Nov 27 audit: a tree grove was 74,000). The biggest now
 # is the oak, about 35,000, nearly all of it leaves.
 const STRUCTURE_TRIANGLES := 40000
-# (Ted, Nov 30: "Raise it to 50,000". For the two showpiece buildings only, the chapel and the Demon Den: a map
-# has one of each, where it has hundreds of ordinary structures. Everything else keeps the 40,000.)
-const SHOWPIECE_TRIANGLES := 50000
-const SHOWPIECES := ["building chapel", "building den", "building classroom", "building bakery"]
+# (Ted, Nov 30: "Raise it to 50,000", for the chapel and the Den; Dec 8, with the door detail: "If you think it could
+# go higher, to make things easier, that's fine. Many places still need tweaks". Every walk-in building: a map has a
+# few of them, where it has hundreds of trees, gates and ordinary structures, which keep the 40,000.)
+const SHOWPIECE_TRIANGLES := 60000
+const SHOWPIECES := ["building cottage", "building townhouse", "building shop", "building music", "building bakery",
+		"building classroom", "building demon_school", "building demon_store", "building barn", "building chapel",
+		"building den", "building ruin"]
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.
 const BAKERY_TRIANGLES := 72000
 const ModelSmooth = preload("res://scripts/model_smooth.gd")
@@ -1581,7 +1584,7 @@ func _run() -> void:
 	print("  biggest prop: %s, %d triangles" % biggest)
 	print("  biggest structure: %s, %d triangles" % biggest_s)
 	check(heavy.is_empty(), "every prop is under %d triangles %s" % [PROP_TRIANGLES, str(heavy)])
-	check(heavy_s.is_empty(), "every structure, tree and ground block is under %d triangles (the chapel and the Den under %d, the bakery %d) %s" % [STRUCTURE_TRIANGLES, SHOWPIECE_TRIANGLES, BAKERY_TRIANGLES, str(heavy_s)])
+	check(heavy_s.is_empty(), "every structure, tree and ground block is under %d triangles (walk-in buildings under %d, the bakery %d) %s" % [STRUCTURE_TRIANGLES, SHOWPIECE_TRIANGLES, BAKERY_TRIANGLES, str(heavy_s)])
 	check(defaults.is_empty(), "no sphere, ring, capsule or small cylinder is left at Godot's default detail %s" % str(defaults))
 
 	# ---- Rounder models (model_smooth.gd): the low-poly KayKit models get the triangles to be properly round ----

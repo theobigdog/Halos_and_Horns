@@ -58,6 +58,8 @@ const SET := 0.004       # the shut leaf's swing-side face is this far inside th
 const REVEAL := 0.012    # the casing stands back from the jamb's face this much (the lining's edge shows)
 const BRASS := Color(0.8, 0.63, 0.3)
 const IRON := Color(0.13, 0.12, 0.11)
+const ASTRAGAL := [0.02, 0.013]   # how far a pair's astragal reaches past the first leaf's meeting edge, how thick
+const STRIKE := [0.013, 0.007, 0.022]   # the strike's hole: half height, half depth across the jamb; the mortise's depth
 
 
 static func on_wall(side: String, w: float, d: float, u: float, y: float, t := 0.25) -> Dictionary:
@@ -132,7 +134,9 @@ static func make(spec: Dictionary) -> Dictionary:
 	d["zface"] = float(d["zfs"]) - s * SET            # the shut leaf's swing-side face
 	# the knuckle's throw (its axis in front of the swing-side face): a plain butt's barrel, a band's eye; more when a
 	# leaf has to fold back over a casing (a projecting butt, as old houses used for just that)
-	var c := {"butt": 0.0095, "strap": 0.016, "heavy": 0.02}.get(d["hinges"], 0.0095) as float
+	# (Ted, Dec 7, Demon Store 1.2: "the pins should be right where the small gap is": a band's eye wraps the leaf's
+	# corner, so its pin stands just in front of that corner, not 16 mm off it with a strip of frame showing between)
+	var c := {"butt": 0.0095, "strap": 0.009, "heavy": 0.011}.get(d["hinges"], 0.0095) as float
 	var opens: Array = d["open"] if d.get("open") is Array else []
 	if opens.is_empty():
 		for i in leaves:
@@ -266,11 +270,15 @@ static func _max_open(d: Dictionary, lf: Dictionary) -> float:
 	var A1: float = d["A1"]
 	var rs: float = float(d["RS"]) + (0.008 if d["hinges"] != "butt" else 0.0)
 	var rb: float = d["RB"]
+	var a1 := A1
+	if int(d["leaves"]) == 2 and int(lf["i"]) == 0:   # (the astragal: on this leaf's swing side, past its meeting edge)
+		rs = maxf(rs, float(d["RS"]) + ASTRAGAL[1] + 0.001)
+		a1 = A1 + MEET + ASTRAGAL[0]
 	var tip := _hw_tip(d)
 	var wall_hw := _rect(hs * outer, hs * (outer + 4.0), zw - s * 0.5, zw + s * float(clr[1]))
 	for k in range(356, 120, -1):
 		var th := deg_to_rad(k * 0.5)
-		var body := _plan(d, lf, th, [Vector2(A0, rs), Vector2(A1, rs), Vector2(A1, rb), Vector2(A0, rb)])
+		var body := _plan(d, lf, th, [Vector2(A0, rs), Vector2(a1, rs), Vector2(a1, rb), Vector2(A0, rb)])
 		var ok := true
 		for o: Array in obst:
 			if _hit(body, o):
@@ -421,8 +429,37 @@ static func _frame(k: Dictionary, d: Dictionary) -> void:
 	var fc: Color = d["frame_col"]
 	var st: float = d["sill_top"]
 	var heavy: bool = d["frame"] == "heavy"
+	var sh := _strike_hole(d)
 	for sx: float in [-1.0, 1.0]:
-		_fb(fr, d, sx * (w * 0.5 - jt), sx * (w * 0.5 + (0.02 if heavy else 0.0)), st, h - (jt if heavy else 0.0) - 0.001, zfi, zfo, fc.darkened(0.03 * (sx + 1.0)))
+		var x0 := sx * (w * 0.5 - jt)
+		var x1 := sx * (w * 0.5 + (0.02 if heavy else 0.0))
+		var ya := st
+		var yb := h - (jt if heavy else 0.0) - 0.001
+		var cj := fc.darkened(0.03 * (sx + 1.0))
+		if sh.is_empty() or sx != float(sh[0]):
+			_fb(fr, d, x0, x1, ya, yb, zfi, zfo, cj)
+			continue
+		# the latch jamb, cut round the strike's mortise (its own faces line the hole) and the mortise's dark end grain
+		var hy0: float = sh[1]
+		var hy1: float = sh[2]
+		var hz0: float = minf(sh[3], sh[4])
+		var hz1: float = maxf(sh[3], sh[4])
+		var xm := x0 + sx * float(STRIKE[2])
+		_fb(fr, d, x0, x1, ya, hy0, zfi, zfo, cj)
+		_fb(fr, d, x0, x1, hy1, yb, zfi, zfo, cj)
+		_fb(fr, d, x0, x1, hy0, hy1, zfi, hz0, cj)
+		_fb(fr, d, x0, x1, hy0, hy1, hz1, zfo, cj)
+		_fb(fr, d, xm, x1, hy0, hy1, hz0, hz1, Color(0.05, 0.04, 0.035))
+		# (the mortise's four walls, a shade lit only near the mouth: a quad each, facing into the hole)
+		var al: Vector3 = d["along"]
+		var ou: Vector3 = d["out"]
+		var xa2 := x0 - sx * 0.0002
+		var dk := Color(0.09, 0.075, 0.06)
+		var e := 0.0002
+		for wy: Array in [[hy0 + e, Vector3.UP], [hy1 - e, Vector3.DOWN]]:
+			CP._quad(fr, _dp(d, Vector3(xa2, wy[0], hz0)), _dp(d, Vector3(xm, wy[0], hz0)), _dp(d, Vector3(xm, wy[0], hz1)), _dp(d, Vector3(xa2, wy[0], hz1)), dk, wy[1])
+		for wz: Array in [[hz0 + e, 1.0], [hz1 - e, -1.0]]:
+			CP._quad(fr, _dp(d, Vector3(xa2, hy0, wz[0])), _dp(d, Vector3(xm, hy0, wz[0])), _dp(d, Vector3(xm, hy1, wz[0])), _dp(d, Vector3(xa2, hy1, wz[0])), dk, ou * float(wz[1]))
 	if heavy:   # (the head runs over the posts and on into the wall, as a frame's head does)
 		_fb(fr, d, -(w * 0.5 + 0.06), w * 0.5 + 0.06, h - jt, h, zfi - 0.002, zfo + 0.002, fc.darkened(0.06))
 	else:
@@ -482,8 +519,10 @@ static func _frame(k: Dictionary, d: Dictionary) -> void:
 			_fb(cst, d, sx * (x1 - 0.018), sx * (x1 + 0.002), foot + 0.001, top - 0.004, zf, zf + face * (ct + 0.009), cc.darkened(0.03))
 		_fb(cst, d, -(x1 + 0.004), x1 + 0.004, y0, top, zf, zf + face * (ct + 0.003), cc.darkened(0.02))
 		_fb(cst, d, -(x1 + 0.006), x1 + 0.006, top - 0.018, top + 0.002, zf, zf + face * (ct + 0.012), cc.darkened(0.05))
-	# the strike plate on the latch jamb (a single leaf that latches into the frame)
-	if int(d["leaves"]) == 1 and d["hardware"] in ["knob", "lever", "push"]:
+	# the strike plate on the latch jamb (a single leaf that latches into the frame): a plate round a real hole
+	# (Ted, Dec 7: "an actual hole being where the latch of the door would slide in. Right now, it's just a black
+	# shape"), the mortise cut into the jamb behind it (above), two screws, the lip toward the swing side
+	if not sh.is_empty():
 		var hs: float = (d["L"][0] as Dictionary)["hs"]
 		var xl: float = -hs * (w * 0.5 - jt)
 		var s: float = d["swing"]
@@ -491,9 +530,31 @@ static func _frame(k: Dictionary, d: Dictionary) -> void:
 		var zf1: float = float(d["zface"]) - s * float(d["thick"])
 		var y := float(d["knob_h"])
 		var br := _st(k, d, "brass")
-		_fb(br, d, xl - hs * 0.0004, xl + hs * 0.0012, y - 0.055, y + 0.055, zf0, zf1, BRASS)
-		var zm := (zf0 + zf1) * 0.5 - s * 0.004
-		_fb(br, d, xl + hs * 0.0012, xl + hs * 0.0018, y - 0.013, y + 0.013, zm - 0.007, zm + 0.007, Color(0.08, 0.07, 0.06))
+		var xa := xl - hs * 0.0004
+		var xb := xl + hs * 0.0012
+		var hy0: float = sh[1]
+		var hy1: float = sh[2]
+		_fb(br, d, xa, xb, y - 0.055, hy0, zf0, zf1, BRASS)
+		_fb(br, d, xa, xb, hy1, y + 0.055, zf0, zf1, BRASS)
+		_fb(br, d, xa, xb, hy0, hy1, zf0, sh[3], BRASS)
+		_fb(br, d, xa, xb, hy0, hy1, sh[4], zf1, BRASS)
+		var zs := (zf0 + zf1) * 0.5
+		for yy: float in [y - 0.038, y + 0.038]:
+			_screw(br, _dp(d, Vector3(xb, yy, zs)), (d["along"] as Vector3) * hs, BRASS, 0.0036)
+
+
+# The strike's hole on the latch jamb: [that jamb's side (sx), y0, y1, z near the lip, z far], or [] for no strike.
+static func _strike_hole(d: Dictionary) -> Array:
+	if int(d["leaves"]) != 1 or not d["hardware"] in ["knob", "lever", "push"] or d["frame"] == "none":
+		return []
+	var s: float = d["swing"]
+	var zf0: float = float(d["zface"]) + s * 0.012
+	var zf1: float = float(d["zface"]) - s * float(d["thick"])
+	var zm := (zf0 + zf1) * 0.5 - s * 0.004
+	var y := float(d["knob_h"])
+	var hy: float = STRIKE[0]
+	var hz: float = STRIKE[1]
+	return [-float((d["L"][0] as Dictionary)["hs"]), y - hy, y + hy, zm + s * hz, zm - s * hz]
 
 
 # ---- leaf styles
@@ -730,6 +791,13 @@ static func _butt(k: Dictionary, d: Dictionary, lf: Dictionary, y: float) -> voi
 	var pz: float = (lf["pl"] as Vector3).z
 	var by: float = d["bottom"]
 	_fb(st, d, xj + hs * 0.0008, xj - hs * 0.0016, by + y0, by + y1, pz - s * rb * 0.4, pz - s * (c + float(d["thick"]) - 0.008), col.darkened(0.05))
+	# screws: two in each flap (the leaf's in its edge, the jamb's in the jamb's face)
+	var rm := (RB + 0.008 - rb * 0.4) * 0.5
+	var zj := pz - s * ((rb * 0.4 + c + float(d["thick"]) - 0.008) * 0.5)
+	var al: Vector3 = d["along"]
+	for yy: float in [y0 + 0.018, y1 - 0.018]:
+		_screw(st, _lp(lf, A0 - 0.0016, yy, rm), -(lf["ad"] as Vector3), col)
+		_screw(st, _dp(d, Vector3(xj - hs * 0.0016, by + yy, zj)), al * -hs, col)
 
 
 # A band (strap) hinge on a pintle: the pintle's plate fixed to the frame's (or post's) face, its arm out to the pin
@@ -749,10 +817,12 @@ static func _strap(k: Dictionary, d: Dictionary, lf: Dictionary, y: float, heavy
 	var cs: Array = d["casing_in"] if s < 0.0 else d["casing_out"]
 	if not cs.is_empty():
 		zm += s * float(cs[1])
-	var er := c - SET - 0.001
+	var er := c - 0.0005   # (the eye reaches the leaf's face, where the band starts)
 	var reach := maxf(0.05, minf(0.075, jt - 0.008)) if jt > 0.03 else 0.06
 	# the pintle (fixed)
 	_fb(ir, d, xj + hs * 0.004, xj + hs * reach, by + y - 0.085, by + y + 0.02, zm, zm + s * 0.006, col.darkened(0.05))
+	for yy: float in [y - 0.072, y + 0.008]:
+		_screw(ir, _dp(d, Vector3(xj + hs * (reach * 0.5 + 0.002), by + yy, zm + s * 0.006)), (d["out"] as Vector3) * s, col, 0.005)
 	_fb(ir, d, pl.x, xj + hs * reach * 0.6, by + y - 0.052, by + y - 0.024, zm + s * 0.002, pl.z + s * 0.005, col)
 	var pin: Vector3 = lf["p"]
 	P.tube(ir, [pin + Vector3.UP * (y - 0.052), pin + Vector3.UP * (y + 0.03)], 0.0055, col.lightened(0.05), 6)
@@ -774,6 +844,29 @@ static func _strap(k: Dictionary, d: Dictionary, lf: Dictionary, y: float, heavy
 		_lb(ir, lf, a - 0.008, a + 0.008, y - 0.008, y + 0.008, RS + 0.005, RS + 0.0095, col.lightened(0.12))
 
 
+# A screw head standing out of a face at `at` along n: a low six-sided dome with a slot across it (10 triangles;
+# Ted, Dec 7: "plates and hinges could use a little more detail with seeing the screw-tops"). The slot's turn comes
+# from where the screw is, so screws don't all line up (as they never do).
+# A round-headed screw: a low five-sided dome with a dark slot across it, 7 triangles (Ted's Demon Store note 1.2
+# asked to see screw-tops; at 10 triangles they took the classroom and Demon Store past their budgets).
+static func _screw(st: SurfaceTool, at: Vector3, n: Vector3, col: Color, r := 0.0042) -> void:
+	var y := n.normalized()
+	var x := (Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).cross(y).normalized()
+	var z := x.cross(y)
+	var h := 0.0011
+	var lit := col.lightened(0.1)
+	var top := at + y * h
+	var t := fposmod(at.x * 731.0 + at.y * 197.0 + at.z * 413.0, PI)
+	for j in 5:
+		var a0 := t + TAU * j / 5.0
+		var a1 := t + TAU * (j + 1) / 5.0
+		CP._tri(st, at + (x * cos(a0) + z * sin(a0)) * r, at + (x * cos(a1) + z * sin(a1)) * r, top, lit, y)
+	var u := (x * cos(t) + z * sin(t)) * r * 0.9
+	var v := (x * -sin(t) + z * cos(t)) * 0.0004
+	var lift := y * (h + 0.00012)   # (flat across the top: a slot pressed into the dome would cost a quad a side)
+	CP._quad(st, at - u + lift - v, at - u + lift + v, at + u + lift + v, at + u + lift - v, col.darkened(0.7), y)
+
+
 # ---- hardware
 
 static func _hardware(k: Dictionary, d: Dictionary, lf: Dictionary) -> void:
@@ -792,16 +885,21 @@ static func _hardware(k: Dictionary, d: Dictionary, lf: Dictionary) -> void:
 				var at := _lp(lf, a, y, face)
 				if d["hardware"] == "knob":
 					_turned(br, at, rd * fs, [[0.0, -0.001, BRASS], [0.029, -0.001], [0.025, 0.008], [0.008, 0.012], [0.008, 0.032],
-							[0.026, 0.05], [0.018, 0.069], [0.0, 0.074]], 10)
+							[0.026, 0.05], [0.018, 0.069], [0.0, 0.074]], 8)
 				else:
 					_lb(br, lf, a - 0.022, a + 0.022, y - 0.12, y + 0.08, face, face + fs * 0.006, BRASS)
-					_turned(br, at + rd * fs * 0.005, rd * fs, [[0.0, 0.0, BRASS], [0.018, 0.0], [0.009, 0.014], [0.009, 0.05], [0.0, 0.052]], 8)
+					for yy: float in [y - 0.108, y + 0.068]:
+						_screw(br, _lp(lf, a, yy, face + fs * 0.006), rd * fs, BRASS, 0.0036)
+					_turned(br, at + rd * fs * 0.005, rd * fs, [[0.0, 0.0, BRASS], [0.018, 0.0], [0.009, 0.014], [0.009, 0.05], [0.0, 0.052]], 6)
 					var e := at + rd * fs * 0.05
-					P.tube(br, [e, e - (lf["ad"] as Vector3) * 0.12 + Vector3.UP * -0.008], 0.0095, BRASS, 7)
+					P.tube(br, [e, e - (lf["ad"] as Vector3) * 0.12 + Vector3.UP * -0.008], 0.0095, BRASS, 6)
 				if d["exterior"] or d["hardware"] == "lever":   # (a keyhole below)
 					var ky := y - 0.085
 					_lb(br, lf, a - 0.013, a + 0.013, ky - 0.022, ky + 0.022, face, face + fs * 0.004, BRASS.darkened(0.05))
-					_lb(br, lf, a - 0.004, a + 0.004, ky - 0.012, ky + 0.008, face + fs * 0.004, face + fs * 0.0048, Color(0.06, 0.05, 0.04))
+					# (the keyhole: one dark quad on the escutcheon's face, 0.8 mm off it: a box there was 10 hidden triangles)
+					var kz := face + fs * 0.0048
+					CP._quad(br, _lp(lf, a - 0.004, ky - 0.012, kz), _lp(lf, a + 0.004, ky - 0.012, kz), _lp(lf, a + 0.004, ky + 0.008, kz),
+							_lp(lf, a - 0.004, ky + 0.008, kz), Color(0.06, 0.05, 0.04), rd * fs)
 		"push":
 			var br := _st(k, d, "brass")
 			var a := A1 - 0.07
@@ -809,8 +907,11 @@ static func _hardware(k: Dictionary, d: Dictionary, lf: Dictionary) -> void:
 				var face := RS if fs > 0.0 else RB
 				P.bar_handle(br, _lp(lf, a, y - 0.22, face), _lp(lf, a, y + 0.26, face), rd * fs, 0.055, 0.012, BRASS)
 				for yy: float in [y - 0.22, y + 0.26]:
-					_turned(br, _lp(lf, a, yy, face), rd * fs, [[0.0, 0.0, BRASS], [0.02, 0.0], [0.0, 0.008]], 8)
+					_turned(br, _lp(lf, a, yy, face), rd * fs, [[0.0, 0.0, BRASS], [0.02, 0.0], [0.0, 0.008]], 6)
 				_lb(br, lf, float(d["A0"]) + 0.02, A1 - 0.02, 0.012, 0.21, face, face + fs * 0.0025, BRASS.darkened(0.04))
+				for ka: float in [float(d["A0"]) + 0.04, A1 - 0.04]:
+					for ky: float in [0.03, 0.192]:
+						_screw(br, _lp(lf, ka, ky, face + fs * 0.0025), rd * fs, BRASS.darkened(0.04), 0.0036)
 		"latch":
 			var ir := _st(k, d, "iron")
 			var ic: Color = d["metal"]
@@ -877,14 +978,25 @@ static func _ring(st: SurfaceTool, lf: Dictionary, a: float, y: float, face: flo
 	P.tube(st, pts, tr, col, 5)
 
 
-# A pair: the astragal on the standing leaf's stop side (the other leaf shuts against it), its flush bolts.
+# A pair: the astragal on the first leaf's SWING side, reaching over the other leaf's meeting edge (Ted, Dec 7: on
+# the stop side it stood in the way of shutting that leaf; this way the second leaf shuts first and the first shuts
+# over it), screwed on; the first leaf's flush bolts in its edge.
 static func _pair(k: Dictionary, d: Dictionary) -> void:
 	var lf: Dictionary = (d["L"] as Array)[0]
 	var st := _st(k, d, "leaf")
 	var A1: float = d["A1"]
 	var RB: float = d["RB"]
+	var RS: float = d["RS"]
 	var lh: float = d["lh"]
-	_lb(st, lf, A1 - 0.014, A1 + MEET + 0.02, 0.0, lh, RB - 0.013, RB + 0.0005, (d["col"] as Color).darkened(0.04))
+	var ac := (d["col"] as Color).darkened(0.04)
+	var aw: float = ASTRAGAL[0]
+	var at: float = ASTRAGAL[1]
+	_lb(st, lf, A1 - 0.016, A1 + MEET + aw, 0.0, lh, RS - 0.0005, RS + at, ac)
+	_lb(st, lf, A1 + MEET + aw - 0.005, A1 + MEET + aw, 0.0, lh, RS + at, RS + at + 0.003, ac.darkened(0.03))   # (its rounded nosing)
+	var sc := _st(k, d, "brass" if (d["metal"] as Color).r > 0.4 else "iron")
+	var n := maxi(3, int(lh / 0.5))
+	for i in n:
+		_screw(sc, _lp(lf, A1 - 0.007, 0.12 + (lh - 0.24) * i / (n - 1), RS + at), lf["rd"], d["metal"])
 	if d["hardware"] != "latch":
 		var br := _st(k, d, "brass")
 		for yy: Array in [[0.04, 0.24], [lh - 0.24, lh - 0.04]]:

@@ -260,6 +260,8 @@ func set_role(new_role: String) -> void:
 
 
 # The wardrobe's last slot: an angel's blessing type, a demon's flame colour.
+# (Ted, Dec 8: no key changes the blessing any more. Whatever an angel starts the round with, they keep, unless the
+# shrine puts them in a saved outfit with another.)
 func _apply_trail() -> void:
 	var o: Dictionary = outfits.get(role, {})
 	if role == "angel" and o.get("trail", "") in Blessings.names():
@@ -456,9 +458,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_view"):
 		toggle_view()
-		return
-	if event.is_action_pressed("cycle_blessing") and role == "angel":
-		cycle_blessing()
 		return
 	# Taunts work even during the hiding period - trash talk is half the game.
 	if event.is_action_pressed("taunt_random"):
@@ -2195,8 +2194,3 @@ func add_hatred(amount: float, reason: String) -> void:
 # Which way our body or prop faces, as everyone else should see it.
 func shown_yaw() -> float:
 	return rotation.y + visual_root.rotation.y
-
-
-func cycle_blessing() -> void:
-	var kinds := Blessings.names()
-	blessing = kinds[(kinds.find(blessing) + 1) % kinds.size()]

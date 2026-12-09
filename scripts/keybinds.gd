@@ -25,7 +25,6 @@ const ACTIONS := [
 	["chat_all", "Chat to everyone", "key:%d" % KEY_ENTER],
 	["chat_team", "Chat to your team", "key:%d" % KEY_BACKSPACE],
 	["scoreboard", "Roster (hold)", "key:%d" % KEY_TAB],
-	["cycle_blessing", "Change blessing type (testing)", "key:%d" % KEY_B],
 	["toggle_tuning", "Movement tuning panel", "key:%d" % KEY_F1],
 	["switch_role", "Practice: switch side", "key:%d" % KEY_F2],
 	["restart", "Practice: restart", "key:%d" % KEY_R],

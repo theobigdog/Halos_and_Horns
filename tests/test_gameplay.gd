@@ -104,9 +104,7 @@ func _run() -> void:
 	check(player.spring.spring_length == 0.0, "T switches back to first person")
 
 	# ---- Blessings ----
-	var first_kind: String = player.blessing
-	player.cycle_blessing()
-	check(player.blessing != first_kind, "B cycles to another blessing (%s)" % player.blessing)
+	check(not InputMap.has_action("cycle_blessing"), "no key changes the blessing mid-round (it is the outfit's)")
 	var thrown := [""]
 	player.threw.connect(func(kind): thrown[0] = kind)
 	player._shoot()

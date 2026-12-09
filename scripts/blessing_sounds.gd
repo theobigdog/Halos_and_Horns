@@ -59,6 +59,8 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 			return _glass_throw()
 		"storm_bolt":
 			return _storm_throw()
+		"holy_fire":
+			return _fire_throw()
 	return _light_throw()
 
 
@@ -84,6 +86,8 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 			return _glass_impact()
 		"storm_bolt":
 			return _storm_impact()
+		"holy_fire":
+			return _fire_impact()
 	return _light_impact()
 
 
@@ -614,4 +618,32 @@ static func _storm_impact() -> AudioStreamWAV:
 	_noise(b, rng, 0.006, 0.75, 300.0, 70.0, 1.0, 1.6, 0.012, 1.5, 1, 9.0, 0.45, 4.0)   # the rumble, rolling
 	_partial(b, 0.0, 72.0, 0.55, 6.0, 0.004, 0.7, 8.0)
 	_buzz(b, rng, 0.0, 0.1, 600.0, 120.0, 0.12, 0.001, 2.0, 0.8)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Rising Phoenix: holy fire ----------
+
+# A rush of flame leaving the hand (a roaring, fluttering whoosh), crackles, and a bird's cry soaring up through it.
+static func _fire_throw() -> AudioStreamWAV:
+	var b := _buf(0.44)
+	var rng := _rng(8011)
+	_noise(b, rng, 0.0, 0.42, 380.0, 1100.0, 0.9, 0.8, 0.03, 1.4, 0, 24.0, 0.55, 14.0)   # the flame's roar
+	_noise(b, rng, 0.0, 0.3, 160.0, 260.0, 1.0, 0.5, 0.02, 1.8, 1)                       # its body
+	_partial(b, 0.02, 740.0, 0.32, 5.5, 0.03, 1.6, 7.0, 9.0, 0.25)                        # the cry, rising
+	_partial(b, 0.05, 1110.0, 0.14, 7.0, 0.03, 1.5, 7.0, 11.0, 0.3)
+	for k in 8:   # crackles
+		_tick(b, rng, rng.randf() * 0.36, rng.randf_range(900.0, 2200.0), rng.randf_range(0.15, 0.35), 550.0, 0.25)
+	return _to_wav(b, THROW_LOUD)
+
+
+# Fire catching ("fwoomp"), crackling as it burns, and a short bright sung "ah" over it.
+static func _fire_impact() -> AudioStreamWAV:
+	var b := _buf(0.62)
+	var rng := _rng(8012)
+	_noise(b, rng, 0.0, 0.5, 240.0, 110.0, 1.0, 1.0, 0.012, 1.6, 1)                       # the fwoomp
+	_noise(b, rng, 0.0, 0.32, 900.0, 600.0, 0.9, 0.5, 0.01, 1.8, 0, 30.0, 0.5, 18.0)      # flame flutter
+	for k in 12:   # crackling, thinning out
+		_tick(b, rng, 0.01 + 0.45 * pow(rng.randf(), 1.5), rng.randf_range(800.0, 2400.0), rng.randf_range(0.2, 0.45), 520.0, 0.2)
+	_choir(b, rng, 0.02, 0.4, [587.0, 740.0, 880.0], 0.55, 0.02, 1.8, 2.0, 0.06)          # D major, bright
+	_partial(b, 0.0, 1480.0, 0.06, 10.0, 0.004)
 	return _to_wav(b, IMPACT_LOUD)

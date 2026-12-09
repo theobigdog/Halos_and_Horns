@@ -11,6 +11,7 @@ const KINDS := {
 	# (Ted, Dec 8: blessings named for the outfits that warrant one, open to every angel, like the plain ones)
 	"stained_glass": {"label": "Stained-glass Saint", "color": Color(0.95, 0.45, 0.6)},
 	"storm_bolt": {"label": "Storm Seraph", "color": Color(0.55, 0.8, 1.0)},
+	"holy_fire": {"label": "Rising Phoenix", "color": Color(1.0, 0.72, 0.25)},
 }
 
 

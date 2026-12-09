@@ -221,6 +221,7 @@ const LOOKS := {
 	"sara_pixie": {"w": 0.3, "len": 3.0, "style": 6, "tail": Color(1.0, 0.72, 0.88), "motes": 36.0},
 	"stained_glass": {"w": 0.3, "len": 3.0, "style": 7, "tail": Color(0.55, 0.4, 1.0), "motes": 30.0},
 	"storm_bolt": {"w": 0.3, "len": 3.2, "style": 8, "tail": Color(0.35, 0.55, 1.0), "motes": 34.0},
+	"holy_fire": {"w": 0.32, "len": 3.0, "style": 9, "tail": Color(0.85, 0.16, 0.06), "motes": 38.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -256,6 +257,7 @@ func _build_look() -> void:
 		"sara_pixie": _make_pixie()
 		"stained_glass": _make_glass()
 		"storm_bolt": _make_storm()
+		"holy_fire": _make_holy_fire()
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -442,6 +444,26 @@ func _make_storm() -> void:
 	add_child(_arcs)
 
 
+# --- Rising Phoenix (Ted, Dec 8: "she looks like she would have her own blessing... some holy fire"): a white-gold
+# fireball, its flames licking off it, beating a little pair of fiery wings as it flies, a ribbon of fire behind and
+# embers rising off it. It bursts into a flare of flame wings where it lands.
+const PHOENIX_EMBERS := [Color(1.0, 0.86, 0.4), Color(1.0, 0.58, 0.16), Color(0.95, 0.3, 0.08)]
+
+
+func _make_holy_fire() -> void:
+	var core := _mesh_child(_body, _cached("fire_core", func():
+		var sm := SphereMesh.new()
+		sm.radius = 1.0
+		sm.height = 2.0
+		sm.radial_segments = 12
+		sm.rings = 6
+		return sm), _glow_mat("fire_core", Color(1.0, 0.96, 0.82), Color(1.0, 0.8, 0.4), 5.0))
+	core.scale = Vector3.ONE * 0.06
+	_extras.append(_glow_sprite(self, Color(1.0, 0.7, 0.25), 0.62, 0.95, 9))    # the fireball
+	_extras.append(_glow_sprite(self, Color(1.0, 0.62, 0.2), 0.95, 0.8, 10))    # its wings
+	_glow_sprite(self, Color(1.0, 0.55, 0.18), 1.05, 0.35)
+
+
 func _make_plain() -> void:
 	var s := SphereMesh.new()
 	s.radius = size
@@ -517,6 +539,13 @@ func _process(delta: float) -> void:
 			var gl: Node3D = _extras[4]
 			gl.set_instance_shader_parameter("spin", _t * 2.0)
 			gl.scale = Vector3.ONE * 0.55 * (0.75 + 0.35 * pow(0.5 + 0.5 * sin(_t * 7.0), 3.0))
+		"holy_fire":
+			_body.basis = aim
+			_extras[0].set_instance_shader_parameter("spin", sin(_t * 3.0) * 0.25)
+			# the wings beat: wide and lifted on the downstroke, narrow on the up
+			var beat := sin(_t * 17.0)
+			(_extras[1] as Node3D).scale = Vector3(0.95 * (0.78 + 0.22 * beat), 0.95 * (0.9 - 0.1 * beat), 0.95)
+			(_extras[1] as Node3D).position = Vector3(0, 0.05 * beat, 0)
 		"storm_bolt":
 			_body.position = _rand_dir() * 0.008
 			_extras[0].set_instance_shader_parameter("spin", _t * 9.0)
@@ -686,6 +715,13 @@ func _trail_mote(p: Vector3) -> void:
 			_fly(parent, q, _sprite_mat(1 if spark else 0, jc, 2.2), p + jit * 2.5, {
 				"vel": _rand_dir() * 0.3 + Vector3(0, -0.1, 0), "grav": 0.5, "drag": 2.0, "life": _rng.randf_range(0.55, 0.85),
 				"s0": _rng.randf_range(0.1, 0.16) * (1.3 if spark else 1.0), "s1": 0.02, "sway": 0.04, "spin": _rng.randf_range(-3.0, 3.0)})
+		"holy_fire":
+			# embers rising off it as it goes, gold to crimson, the odd bright spark
+			var ec: Color = PHOENIX_EMBERS[_rng.randi() % 3]
+			var spark := _rng.randf() < 0.3
+			_fly(parent, q, _sprite_mat(1 if spark else 0, ec, 2.2), p + jit * 2.0, {
+				"vel": _rand_dir() * 0.35 + Vector3(0, 0.7, 0), "grav": -0.6, "drag": 1.8, "life": _rng.randf_range(0.5, 0.85),
+				"s0": _rng.randf_range(0.09, 0.15) * (1.2 if spark else 1.0), "s1": 0.02, "sway": 0.05, "spin": _rng.randf_range(-3.0, 3.0)})
 		"storm_bolt":
 			# sparks spitting off it, a few dropping away
 			var fall := _rng.randf() < 0.3
@@ -846,6 +882,24 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 				_fly(parent, q, _sprite_mat(1 if i % 2 == 0 else 0, JEWEL_LIGHT[i % 4], 2.2), at + n * 0.1, {
 					"vel": (_rand_dir() + n).normalized() * _rng.randf_range(1.2, 2.6), "grav": 1.5, "drag": 2.5,
 					"life": _rng.randf_range(0.45, 0.8), "s0": _rng.randf_range(0.12, 0.2), "s1": 0.02, "spin": _rng.randf_range(-5.0, 5.0)})
+		"holy_fire":
+			# a white-gold flash, a ring of fire spreading over the surface, a pair of flame wings flaring open and fading
+			# upward, tongues of flame and embers rising from the spot (wings and flash lifted off the surface: a face-on
+			# sprite at the very spot is half buried in a floor)
+			_fly(parent, q, _sprite_mat(0, Color(1.0, 0.95, 0.8, 1.0), 2.4), at + n * 0.35, {"life": 0.16, "s0": 1.0, "s1": 0.3})
+			_fly(parent, q, _sprite_mat(10, Color(1.0, 0.66, 0.22, 1.0), 2.2), at + n * 0.5 + Vector3(0, 0.15, 0), {
+				"vel": Vector3(0, 0.9, 0), "drag": 2.0, "life": 0.55, "s0": 0.5, "s1": 2.1})
+			_fly(parent, q, _sprite_mat(9, Color(1.0, 0.7, 0.25, 1.0), 2.2), at + n * 0.3, {"life": 0.35, "s0": 0.5, "s1": 1.3, "spin": 0.4})
+			_fly(parent, q, _sprite_mat(3, Color(1.0, 0.5, 0.15, 0.9), 2.0, false), at, {"basis": flat, "life": 0.4, "s0": 0.3, "s1": 1.9})
+			for i in int(5 * count):
+				_fly(parent, q, _sprite_mat(9, PHOENIX_EMBERS[i % 2], 2.0), at + n * 0.1 + _rand_dir() * 0.15, {
+					"vel": (n * 0.5 + Vector3(0, 1.0, 0) + _rand_dir() * 0.5).normalized() * _rng.randf_range(0.9, 1.8),
+					"grav": -0.5, "drag": 2.2, "life": _rng.randf_range(0.35, 0.6), "s0": _rng.randf_range(0.3, 0.45), "s1": 0.08})
+			for i in int(12 * count):
+				_fly(parent, q, _sprite_mat(1 if i % 3 == 0 else 0, PHOENIX_EMBERS[i % 3], 2.3), at + n * 0.05, {
+					"vel": (_rand_dir() + n * 0.8 + Vector3(0, 0.6, 0)).normalized() * _rng.randf_range(1.5, 3.2), "grav": -0.4,
+					"drag": 2.4, "life": _rng.randf_range(0.6, 1.0), "s0": _rng.randf_range(0.1, 0.17), "s1": 0.02,
+					"sway": 0.06, "spin": _rng.randf_range(-5.0, 5.0)})
 		"storm_bolt":
 			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
 			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
@@ -1240,6 +1294,21 @@ void vertex() {
 	}
 }
 
+// value noise on a whole-number hash (a sin hash breaks along the lattice's edges)
+float hh(vec2 c) {
+	uvec2 u = uvec2(ivec2(c) + ivec2(65536));
+	uint h = (u.x * 1597334677u) ^ (u.y * 3812015801u);
+	h = (h ^ (h >> 16u)) * 2246822519u;
+	h ^= h >> 13u;
+	return float(h) / 4294967295.0;
+}
+float vnoise(vec2 x) {
+	vec2 i = floor(x);
+	vec2 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void fragment() {
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0);
 	float cs = cos(spin);
@@ -1295,6 +1364,44 @@ void fragment() {
 			float dd = abs(sin((ang - th) * 0.5)) * 2.0 * r;
 			a += exp(-dd * 34.0) * (1.0 - smoothstep(0.35 + 0.45 * s2, 0.5 + 0.45 * s2, r)) * 0.95;
 		}
+	} else if (shape == 9) {
+		// a ball of holy fire (Rising Phoenix): a white-gold heart, ragged tongues of flame licking up off it
+		vec2 q = vec2(p.x, p.y < 0.0 ? p.y : p.y * 0.6);
+		float n = vnoise(vec2(p.x * 3.2, p.y * 2.6 - TIME * 5.5)) * 0.65 + vnoise(vec2(p.x * 7.0, p.y * 6.0 - TIME * 9.0)) * 0.35;
+		float rr = length(q) + (n - 0.5) * 0.5 * smoothstep(0.12, 0.45, length(q)) - max(p.y, 0.0) * 0.12;
+		a = (1.0 - smoothstep(0.38, 0.56, rr)) + pow(max(0.0, 1.0 - r), 2.0) * 0.3;
+		r = rr;   // (the colour runs by the flame's own shape)
+	} else if (shape == 10) {
+		// a pair of flame wings spread from the middle (Rising Phoenix): each an arm curving up and out to the wrist and
+		// on to the tip, six feathers of fire hanging down and out from it, longest at the tip, their ends flickering
+		vec2 q = vec2(abs(p.x), p.y + 0.06);   // (every feather ends inside the quad: past it they were cut square)
+		float arm = 9.0;
+		vec2 prev = vec2(0.04, -0.05);
+		for (int i = 1; i <= 8; i++) {
+			float s = float(i) / 8.0;
+			vec2 pt = mix(mix(vec2(0.04, -0.05), vec2(0.3, 0.6), s), mix(vec2(0.3, 0.6), vec2(0.62, 0.5), s), s);
+			vec2 e = pt - prev;
+			float h = clamp(dot(q - prev, e) / dot(e, e), 0.0, 1.0);
+			arm = min(arm, length(q - prev - e * h) - mix(0.075, 0.035, s));
+			prev = pt;
+		}
+		float w0 = 1.0 - smoothstep(-0.01, 0.015, arm);
+		for (int i = 0; i < 6; i++) {
+			float s = mix(0.22, 1.0, float(i) / 5.0);
+			vec2 root = mix(mix(vec2(0.04, -0.05), vec2(0.3, 0.6), s), mix(vec2(0.3, 0.6), vec2(0.62, 0.5), s), s);
+			float th = mix(-1.5, -0.95, s);
+			vec2 dir = vec2(cos(th), sin(th));
+			vec2 d = q - root;
+			float along = dot(d, dir);
+			float side = abs(d.x * dir.y - d.y * dir.x);
+			float len = mix(0.4, 0.6, s) * (0.92 + 0.08 * sin(TIME * 10.0 + s * 9.0));
+			float hw = 0.085 * (1.0 - smoothstep(0.45 * len, len, along)) + 0.004;
+			float f = (1.0 - smoothstep(hw * 0.65, hw, side)) * step(-0.02, along) * step(along, len);
+			w0 = max(w0, f);
+		}
+		float fl = vnoise(vec2(q.x * 6.0, q.y * 6.0 + TIME * 4.0));
+		a = w0 * (0.72 + 0.28 * fl);
+		a = max(a, pow(max(0.0, 1.0 - r * 3.0), 2.0));
 	} else {
 		float ang = atan(p.y, p.x);
 		float rays = pow(abs(cos(ang * 4.0)), 24.0) * 0.9 + pow(abs(cos(ang * 4.0 + 0.39)), 40.0) * 0.6;
@@ -1303,6 +1410,10 @@ void fragment() {
 	vec3 c = col.rgb;
 	if (shape == 1 || shape == 5 || shape == 6 || shape == 8) {
 		c = mix(c, vec3(1.0), clamp(1.0 - r * 3.0, 0.0, 1.0));
+	} else if (shape == 9 || shape == 10) {
+		// white-gold at the heart, the colour in the middle, crimson at the flames' ends
+		c = mix(vec3(1.0, 0.97, 0.86), c, smoothstep(0.02, 0.4, r));
+		c = mix(c, vec3(0.92, 0.2, 0.07), smoothstep(0.5, 0.98, r));
 	} else if (shape == 7) {
 		vec3 rb = 0.62 + 0.38 * cos(6.2832 * (atan(p.y, p.x) / 6.2832 + r * 0.6 + vec3(0.0, 0.33, 0.67)));
 		c *= mix(vec3(1.0), rb * 1.2, smoothstep(0.1, 0.55, r));
@@ -1390,6 +1501,16 @@ void fragment() {
 		float tw = step(0.6, h1(cell + floor(TIME * 12.0) * 3.7)) * exp(-(lx * lx + ly * ly) * 50.0);
 		a = (1.0 - v * v) * 0.5 + core * 0.35 + tw;
 		c = mix(c, vec3(1.0), tw * 0.5);
+	} else if (style == 9) {
+		// Rising Phoenix: a ribbon of fire, tongues flickering along its edges, white-gold down its middle near the head,
+		// burning down to crimson toward the tail
+		float fl = 0.5 + 0.5 * sin(t * 38.0 - TIME * 28.0 + v * 2.5) * sin(t * 21.0 + TIME * 15.0);
+		float wide = (1.0 - t * 0.55) * (0.5 + 0.5 * fl);
+		float body = 1.0 - smoothstep(wide * 0.55, wide, abs(v));
+		float core = exp(-v * v * 16.0);
+		c = mix(col.rgb, col2.rgb, smoothstep(0.0, 0.7, t + (1.0 - fl) * 0.2));
+		c = mix(c, vec3(1.0, 0.95, 0.8), core * (1.0 - t) * 0.6);
+		a = body * 0.7 + core * 0.35 * (1.0 - t * 0.5);
 	} else if (style == 8) {
 		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
 		float seg = t * 13.0;
