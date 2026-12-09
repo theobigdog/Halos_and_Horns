@@ -58,8 +58,8 @@ static func set_outfit(role: String, o: Dictionary) -> Dictionary:
 	out["head"] = h
 	out["upper"] = Characters._piece_on(str(o.get("upper", h)), h)
 	out["lower"] = Characters._piece_on(str(o.get("lower", h)), h)
-	if Characters.is_tall(h) and str(Characters.tall_script(h).CROWN) != "":
-		out["crown"] = Characters.tall_script(h).CROWN
+	if Characters.is_tall(h) and Characters.set_crown(h) != "":
+		out["crown"] = Characters.set_crown(h)
 	return out
 
 
@@ -108,7 +108,7 @@ static func jobs() -> Array:
 	var out := {}
 	for role in ["angel", "demon"]:
 		for o in Characters.options("crown", role):
-			if not SaraSet.accepts("crown", o[0], role):
+			if not SaraSet.accepts("crown", o[0], role) and o[0] != "none":   # (No halo: a drawn card, wardrobe.gd)
 				_job(out, item_id(role, "crown", o[0]), role, piece_outfit(role, "crown", str(o[0])), "crown")
 		for slot in Characters.BODY_SLOTS:
 			for o in Characters.options(slot, role):

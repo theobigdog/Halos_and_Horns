@@ -1,0 +1,630 @@
+# The Lantern Guide's staff and lantern, and his crown (lantern_guide.gd calls these; the lights share one glow).
+#   - the staff (Ted: "L16 style of lantern with more of an L5 handle, but a little more gnarled"): a crooked walking
+#     staff of old wood, knotted and twisted, worn smooth where his fist holds it, its top curling over into a crook;
+#     rigid in his LEFT fist (K.hang on hand.l: the right hand does the throwing), built at rest round GRIP_DIR (up
+#     while he idles, measured for Krampus's right hand and mirrored) and turned in his fist by STAFF_TURN so it
+#     leans out a little and keeps clear of him;
+#   - the lantern hangs from the crook by a ring: a six-sided brass lantern, worn, with a pierced dome cap, warm glass
+#     and a candle flame inside that breathes and flickers (TIME in the shader); it swings a little on its ring
+#     (the shader turns it about the ring), and a small warm OmniLight (no specular, no fog) sits in it;
+#   - the crown ("thorn_lights_halo", "Wayfinder's wreath"; Ted: "Something like H12 but little lights of some kind
+#     instead of the flowers"): a thick floating wreath woven of five gilded thorny twigs, its twig ends and sprigs
+#     poking out, little lanterns hanging under it and firefly glows drifting round it, each twinkling in its own
+#     time (its phase is in its vertex colour). Not the slim braided halo_thorn: this is a nest-thick wreath with
+#     lights in it.
+# Model space at rest (tall_kit.gd); the crown is built in head-bone space round the hull's top.
+extends RefCounted
+
+const K = preload("res://scripts/tall/tall_kit.gd")
+
+const GRIP := Vector3(1.035, 1.792, 0.0)
+const GRIP_DIR := Vector3(-0.913, -0.395, -0.1)
+const STAFF_TURN := Vector3(-16.0, 16.0, -3.0)
+const STAFF_R := 0.021
+const CROOK_R := 0.068
+const TOP_S := 0.66            # where the shaft turns into the crook (metres up it from his fist)
+
+const PALETTE := {
+	"wood": "#6b4a2e", "wood_dark": "#2f2015", "wood_worn": "#a27a52",
+	"brass": "#c9a04e", "brass_dark": "#5e4218", "brass_hi": "#f6dea0",
+	"glass": "#ffcf7a", "flame": "#fff2c2", "glow": "#ffb54d",
+	"gold": "#d8b25a", "gold_dark": "#7c5a22", "gold_hi": "#fff0b8",
+}
+
+# Part ids (CUSTOM0.w)
+const P_WOOD := 0.0
+const P_BRASS := 1.0       # COLOR.a 1 plain, 0.5 the pierced cap
+const P_GLASS := 2.0
+const P_FLAME := 3.0
+const P_GOLD := 4.0        # the wreath's twigs (COLOR.r: 1 a thorn)
+const P_BEAD := 5.0        # a light's glowing heart (COLOR.g: its phase)
+
+static var _cache := {}
+
+
+static func _turn() -> Basis:
+	return Basis.from_euler(STAFF_TURN * PI / 180.0)
+
+
+static func _frame() -> Array:
+	var U := GRIP_DIR.normalized()
+	var E1 := (Vector3.UP - U * U.dot(Vector3.UP)).normalized()    # (outward, away from him, while he idles)
+	var E2 := U.cross(E1).normalized()
+	return [U, E1, E2]
+
+
+# The staff's axis through his fist (turned), for the fist's fingers.
+static func grip_axis() -> Vector3:
+	return _turn() * GRIP_DIR.normalized()
+
+
+# Where the lantern's ring hangs (model space at rest, the staff turned) and its down (his idle's down).
+static func hang_point() -> Vector3:
+	var f := _frame()
+	var U: Vector3 = f[0]
+	var E1: Vector3 = f[1]
+	var c := GRIP + U * TOP_S + E1 * CROOK_R
+	var p := c + (E1 * cos(-0.25) + U * sin(-0.25)) * CROOK_R
+	return GRIP + _turn() * (p - GRIP) - U * 0.01
+
+
+static func add(sk: Skeleton3D) -> void:
+	var mount := K.hang(sk, "hand.l", "LG_Staff", _staff_mesh(), material())
+	var hp := hang_point()
+	var U := GRIP_DIR.normalized()
+	var l := OmniLight3D.new()
+	l.name = "LanternLight"
+	l.light_color = Color(1.0, 0.74, 0.4)
+	l.light_energy = 0.55
+	l.omni_range = 1.4
+	l.light_specular = 0.0
+	l.light_volumetric_fog_energy = 0.0
+	l.shadow_enabled = false
+	l.position = K.space("hand.l") * (hp - U * 0.105)
+	mount.add_child(l)
+
+
+# ================================================================ the staff and the lantern
+
+const LANTERN_H := 0.15
+const LANTERN_R := 0.05
+
+
+static func _staff_mesh() -> ArrayMesh:
+	if _cache.has("staff"):
+		return _cache["staff"]
+	var b := K.Bag.new()
+	b.use(["hand.l"])
+	var f := _frame()
+	var U: Vector3 = f[0]
+	var E1: Vector3 = f[1]
+	var E2: Vector3 = f[2]
+	var at := func(s: float) -> Vector3: return GRIP + U * s
+	# the shaft from the floor (in the idle) up to the crook, wandering and crooked, then the crook curling over
+	var path := []
+	var n := 46
+	for i in n + 1:
+		var s := lerpf(-0.98, TOP_S, float(i) / n)
+		var calm := smoothstep(0.03, 0.16, absf(s))
+		var w := (E1 * (K.noise2(s * 3.2, 1.0) - 0.5) + E2 * (K.noise2(s * 3.2, 7.0) - 0.5)) * 0.05 * calm
+		w += E2 * 0.012 * sin(s * 5.0) * calm
+		w *= smoothstep(TOP_S + 0.02, TOP_S - 0.2, s) * 0.7 + 0.3
+		path.append(at.call(s) + w)
+	var cc: Vector3 = GRIP + U * TOP_S + E1 * CROOK_R
+	for i in range(1, 15):
+		var ph := lerpf(PI, -0.95, float(i) / 14.0)
+		var r := CROOK_R * (1.0 - 0.12 * float(i) / 14.0)
+		path.append(cc + (E1 * cos(ph) + U * sin(ph)) * r + E2 * 0.01 * sin(float(i) * 0.5))
+	var pc := path.size()
+	b.group()
+	b.paint(Color(1, 1, 1, 1), P_WOOD)
+	b.sweep(path, E2, 10, func(i: int, j: int) -> Vector2:
+		var t := float(i) / (pc - 1)
+		var a := TAU * j / 10.0
+		var knots := 0.32 * exp(-pow((t - 0.14) / 0.022, 2.0)) + 0.26 * exp(-pow((t - 0.47) / 0.02, 2.0)) \
+				+ 0.3 * exp(-pow((t - 0.7) / 0.02, 2.0)) + 0.36 * exp(-pow((t - 0.79) / 0.025, 2.0))
+		var r := STAFF_R * (lerpf(0.78, 1.0, smoothstep(0.0, 0.25, t)) + knots * (0.55 + 0.45 * sin(a * 2.0 + t * 11.0)))
+		r *= 1.0 + 0.09 * sin(a * 3.0 + t * 46.0) + 0.04 * sin(a * 5.0 - t * 23.0)    # twisted ridges
+		r *= 1.0 - 0.45 * smoothstep(0.9, 1.0, t)                                     # (the crook's end, cut round)
+		return Vector2(cos(a), sin(a)) * r, true)
+	# a broken-off side shoot below the crook, and a little stub lower down
+	for sh: Array in [[0.42, 0.06, 0.0115, 1.0], [-0.45, 0.04, 0.009, -1.0]]:
+		var s0: float = sh[0]
+		var base: Vector3 = at.call(s0)
+		var dirv: Vector3 = (U * 0.6 + E2 * float(sh[3]) * 0.8 - E1 * 0.2).normalized()
+		var L: float = sh[1]
+		var r0: float = sh[2]
+		b.group()
+		b.round_tube([base, base + dirv * L * 0.5, base + dirv * L], E1, 7, func(t: float) -> float: return r0 * (1.0 - 0.4 * t))
+	# turned in his fist
+	var turn := _turn()
+	for i in b.v.size():
+		b.v[i] = GRIP + turn * (b.v[i] - GRIP)
+	# the lantern: hanging straight down (his idle's down, -U at rest) from the ring on the crook
+	var hp := hang_point()
+	var D := -U
+	var X := E1
+	var Z := E2
+	b.paint(Color(1, 1, 1, 1), P_BRASS)
+	b.group()
+	_torus(b, hp + D * 0.002, Z, 0.012, 0.0028, 12, 5)
+	var top := hp + D * 0.035
+	# the bail: a wire loop from the ring to the cap
+	var bail := []
+	for k in 9:
+		var a := lerpf(-1.25, 1.25, float(k) / 8.0)
+		bail.append(top - D * 0.02 + X * sin(a) * 0.03 + D * (1.0 - cos(a)) * 0.012 - D * 0.012 + D * 0.0)
+	b.group()
+	b.round_tube(bail, Z, 5, func(_t: float) -> float: return 0.0022, false)
+	# the cap: a finial, a dome (pierced: alpha 0.5), a skirt; six posts, a base with a foot ring
+	var H := LANTERN_H
+	var R := LANTERN_R
+	var up := -D
+	b.group()
+	_lathe(b, top, D, X, [[0.0, -0.012], [0.006, -0.012], [0.008, -0.004], [0.012, 0.0]], 8)
+	b.paint(Color(1, 1, 1, 0.5), P_BRASS)
+	b.group()
+	_lathe(b, top, D, X, [[0.012, 0.0], [R * 0.55, 0.008], [R * 0.85, 0.022], [R * 1.08, 0.036], [R * 1.12, 0.042]], 12, 6)
+	b.paint(Color(1, 1, 1, 1), P_BRASS)
+	b.group()
+	_lathe(b, top, D, X, [[R * 1.12, 0.042], [R * 1.12, 0.048], [R * 0.95, 0.05]], 12, 6)
+	var g0 := top + D * 0.05
+	var g1 := top + D * (H - 0.022)
+	for k in 6:
+		var a := TAU * (k + 0.5) / 6.0
+		var o := (X * cos(a) + Z * sin(a)) * R * 0.97
+		b.group()
+		b.round_tube([g0 + o, g1 + o], up, 5, func(_t: float) -> float: return 0.0036, true)
+	b.group()
+	_lathe(b, g1, D, X, [[R * 1.02, 0.0], [R * 1.08, 0.004], [R * 1.08, 0.014], [R * 0.9, 0.02], [R * 0.7, 0.024], [0.0, 0.026]], 12, 6)
+	# the glass: six panes between the posts (a prism a little inside them)
+	b.paint(Color(1, 1, 1, 1), P_GLASS)
+	b.group()
+	var rings := []
+	for e in [g0, g1]:
+		var ring := []
+		for k in 6:
+			var a := TAU * k / 6.0
+			ring.append(e + (X * cos(a) + Z * sin(a)) * R * 0.92)
+		rings.append(ring)
+	b.tube(rings, false)
+	# the candle and its flame
+	b.paint(Color(1, 1, 1, 0.3), P_FLAME)
+	b.group()
+	_lathe(b, g1, D, X, [[0.012, 0.0], [0.012, -0.045], [0.0, -0.047]], 8)
+	b.paint(Color(1, 1, 1, 1), P_FLAME)
+	b.group()
+	var fc := g1 - D * 0.058
+	b.blob(fc, 6, 8, func(d: Vector3) -> Vector3:
+		var u := d.dot(up)
+		var w := 0.0085 * (1.0 - 0.55 * maxf(u, 0.0))
+		return (d - up * u) * w + up * u * (0.019 if u > 0.0 else 0.008))
+	_cache["staff"] = b.commit_rigid()
+	return _cache["staff"]
+
+
+# A ring round c in the plane facing nrm.
+static func _torus(b, c: Vector3, nrm: Vector3, R: float, r: float, n := 12, m := 5) -> void:
+	var a0 := nrm.cross(Vector3.UP if absf(nrm.y) < 0.9 else Vector3.RIGHT).normalized()
+	var a1 := nrm.cross(a0).normalized()
+	var path := []
+	for i in n + 1:
+		var t := TAU * i / n
+		path.append(c + (a0 * cos(t) + a1 * sin(t)) * R)
+	b.round_tube(path, nrm, m, func(_t: float) -> float: return r, false)
+
+
+# Lathe: a profile [radius, distance along axis] round `axis` from c.
+static func _lathe(b, c: Vector3, axis: Vector3, x0: Vector3, prof: Array, segs: int, _flat := 0) -> void:
+	var ax := axis.normalized()
+	var e1 := (x0 - ax * x0.dot(ax)).normalized()
+	var e2 := ax.cross(e1)
+	var rings := []
+	for p: Array in prof:
+		var ring := []
+		for j in segs:
+			var a := TAU * j / segs
+			ring.append(c + ax * float(p[1]) + (e1 * cos(a) + e2 * sin(a)) * maxf(float(p[0]), 0.0002))
+		rings.append(ring)
+	b.tube(rings, false)
+
+
+# ================================================================ the crown: the Wayfinder's wreath
+
+const HALO_R := 0.15           # the wreath's middle line (head-bone units, for a head as wide as his)
+const HALO_CLEAR := 0.075      # its middle over the top of the head
+const HALO_TILT := -0.2
+const N_LIGHTS := 6            # little lanterns hanging under it
+const N_FLIES := 7             # firefly glows round it
+
+
+static func crown(hull_pts: PackedVector3Array) -> Node3D:
+	var n := Node3D.new()
+	n.name = "WayfinderWreath"
+	var top := -INF
+	var rx := 0.0
+	var z0 := INF
+	var z1 := -INF
+	for p in hull_pts:
+		top = maxf(top, p.y)
+	for p in hull_pts:
+		if p.y > top - 0.08:
+			rx = maxf(rx, absf(p.x))
+			z0 = minf(z0, p.z)
+			z1 = maxf(z1, p.z)
+	if hull_pts.is_empty() or rx == 0.0:
+		top = 0.38
+		rx = 0.12
+		z0 = 0.0
+		z1 = 0.0
+	var k := clampf(rx / 0.13, 0.6, 2.2)
+	var holder := Node3D.new()
+	holder.name = "Wreath"
+	holder.position = Vector3(0, top + HALO_CLEAR * k, (z0 + z1) * 0.5 - 0.02 * k)
+	holder.rotation.x = HALO_TILT
+	holder.scale = Vector3.ONE * k
+	n.add_child(holder)
+	var mi := MeshInstance3D.new()
+	mi.name = "Twigs"
+	mi.mesh = _wreath_mesh()
+	mi.material_override = material()
+	holder.add_child(mi)
+	var gl := MeshInstance3D.new()
+	gl.name = "Glows"
+	gl.mesh = _glow_mesh()
+	gl.material_override = glow_material()
+	gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(gl)
+	var l := OmniLight3D.new()
+	l.name = "WreathLight"
+	l.light_color = Color(1.0, 0.8, 0.45)
+	l.light_energy = 0.25
+	l.omni_range = 0.7
+	l.light_specular = 0.0
+	l.light_volumetric_fog_energy = 0.0
+	l.position = Vector3(0, -0.02, 0.05)
+	holder.add_child(l)
+	return n
+
+
+# The wreath's lights: [place round it (radians), kind (0 a hanging lantern, 1 a firefly), phase]
+static func _lights() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261209
+	var out := []
+	for i in N_LIGHTS:
+		out.append([TAU * (i + 0.5) / N_LIGHTS + rng.randf_range(-0.12, 0.12), 0, rng.randf()])
+	for i in N_FLIES:
+		out.append([TAU * (i + 0.15) / N_FLIES + rng.randf_range(-0.2, 0.2), 1, rng.randf()])
+	return out
+
+
+static func _ring_pt(a: float, r := HALO_R) -> Vector3:
+	return Vector3(sin(a) * r, 0.0, cos(a) * r)
+
+
+static func _wreath_mesh() -> ArrayMesh:
+	if _cache.has("wreath"):
+		return _cache["wreath"]
+	var b := K.Bag.new()
+	b.use(["head"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9122026
+	# five twigs woven round the ring, each wandering round its middle line at its own rate
+	b.paint(Color(0, 0, 0, 1), P_GOLD)
+	var npt := 48
+	for t in 5:
+		var ph := TAU * t / 5.0
+		var turns: float = [5.0, -4.0, 6.0, -5.0, 3.0][t]
+		var path := []
+		for i in npt + 1:
+			var a := TAU * i / npt
+			var w := a * turns + ph
+			var rr := 0.0135 + 0.005 * K.noise2(a * 3.0 + t * 5.0, 2.0)
+			var out := Vector3(sin(a), 0.0, cos(a))
+			path.append(_ring_pt(a) + out * cos(w) * rr + Vector3.UP * sin(w) * rr * 0.8)
+		b.group()
+		var r0 := 0.0058 + 0.0014 * float(t % 2)
+		b.round_tube(path, Vector3.UP, 4, func(u: float) -> float: return r0 * (1.0 + 0.18 * sin(u * 97.0 + t)), false)
+	# thorns: little hooked cones off the twigs, pointing every way but in
+	for i in 32:
+		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / 32.0
+		var out := Vector3(sin(a), 0.0, cos(a))
+		var tang := Vector3(cos(a), 0.0, -sin(a))
+		var el := rng.randf_range(-1.2, 1.4)
+		var dirv := (out * cos(el) + Vector3.UP * sin(el) + tang * rng.randf_range(-0.6, 0.6)).normalized()
+		var base := _ring_pt(a) + (out * cos(el) + Vector3.UP * sin(el) * 0.8) * 0.012
+		var L := rng.randf_range(0.009, 0.016)
+		b.paint(Color(1, 0, 0, 1), P_GOLD)
+		b.group()
+		b.round_tube([base - dirv * 0.002, base + dirv * L * 0.55, base + dirv * L + tang * 0.002], tang, 3,
+				func(u: float) -> float: return 0.0028 * (1.0 - u) + 0.0002)
+	# sprigs: twig ends poking out of the weave, forking once, with a curl at the tip
+	b.paint(Color(0, 0, 0, 1), P_GOLD)
+	for i in 12:
+		var a := TAU * (i + 0.5 + rng.randf_range(-0.25, 0.25)) / 12.0
+		var out := Vector3(sin(a), 0.0, cos(a))
+		var tang := Vector3(cos(a), 0.0, -sin(a)) * (1.0 if i % 2 == 0 else -1.0)
+		var el := rng.randf_range(-0.2, 0.9)
+		var d0 := (out * cos(el) * 0.7 + Vector3.UP * sin(el) + tang * 0.7).normalized()
+		var p0 := _ring_pt(a) + out * 0.006
+		var L := rng.randf_range(0.03, 0.05)
+		var pts := []
+		for kk in 6:
+			var u := float(kk) / 5.0
+			var bend := (Vector3.UP * 0.5 + out * 0.5) * u * u * 0.012
+			pts.append(p0 + d0 * L * u + bend)
+		b.group()
+		b.round_tube(pts, Vector3.UP, 4, func(u: float) -> float: return 0.0034 * (1.0 - 0.75 * u))
+		var fk: Vector3 = pts[3]
+		var d1 := (d0 + out * 0.6 - tang * 0.8).normalized()
+		b.group()
+		b.round_tube([fk, fk + d1 * L * 0.25, fk + d1 * L * 0.45 + Vector3.UP * 0.004], Vector3.UP, 4,
+				func(u: float) -> float: return 0.0022 * (1.0 - 0.7 * u))
+	# the little lanterns hanging under it (brass, a glowing bead inside) and the fireflies' glowing bodies
+	for L: Array in _lights():
+		var a: float = L[0]
+		var ph: float = L[2]
+		var out := Vector3(sin(a), 0.0, cos(a))
+		if int(L[1]) == 0:
+			var hp := _ring_pt(a) + Vector3.DOWN * 0.012
+			var c := hp + Vector3.DOWN * 0.03
+			b.paint(Color(1, 1, 1, 1), P_BRASS)
+			b.group()
+			b.round_tube([hp + Vector3.UP * 0.004, c + Vector3.UP * 0.012], out, 4, func(_u: float) -> float: return 0.0012, false)
+			b.group()
+			_lathe(b, c + Vector3.UP * 0.012, Vector3.DOWN, out, [[0.0, -0.003], [0.007, 0.0], [0.0095, 0.004]], 6)
+			b.group()
+			_lathe(b, c + Vector3.DOWN * 0.011, Vector3.DOWN, out, [[0.0095, 0.0], [0.007, 0.003], [0.0, 0.004]], 6)
+			for kk in 3:
+				var aa := TAU * kk / 3.0 + a
+				var o := Vector3(sin(aa), 0.0, cos(aa)) * 0.009
+				b.group()
+				b.round_tube([c + o + Vector3.UP * 0.008, c + o + Vector3.DOWN * 0.011], out, 3, func(_u: float) -> float: return 0.0011, false)
+			b.paint(Color(1, ph, 0, 1), P_BEAD)
+			b.group()
+			b.blob(c, 4, 6, func(d: Vector3) -> Vector3: return d * Vector3(0.0068, 0.009, 0.0068))
+		else:
+			var c := _fly_pt(a, ph)
+			b.paint(Color(1, ph, 1, 1), P_BEAD)
+			b.group()
+			b.blob(c, 4, 6, func(d: Vector3) -> Vector3: return d * 0.0042)
+	_cache["wreath"] = b.commit_rigid()
+	return _cache["wreath"]
+
+
+static func _fly_pt(a: float, ph: float) -> Vector3:
+	var out := Vector3(sin(a), 0.0, cos(a))
+	return _ring_pt(a) + out * (0.022 + 0.014 * ph) + Vector3.UP * lerpf(-0.012, 0.03, fposmod(ph * 7.3, 1.0))
+
+
+# The glows: a camera-facing square round each light (additive), its middle and phase in COLOR / UV2.
+static func _glow_mesh() -> ArrayMesh:
+	if _cache.has("glow"):
+		return _cache["glow"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for L: Array in _lights():
+		var a: float = L[0]
+		var ph: float = L[2]
+		var fly := int(L[1]) == 1
+		var c := _fly_pt(a, ph) if fly else _ring_pt(a) + Vector3.DOWN * 0.042
+		var s := 0.03 if fly else 0.045
+		var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
+		for q: Vector2 in corners:
+			st.set_color(Color(ph, 1.0 if fly else 0.0, s, 1))
+			st.set_uv(q)
+			st.add_vertex(c)
+	var m := st.commit()
+	m.custom_aabb = AABB(Vector3(-0.3, -0.2, -0.3), Vector3(0.6, 0.4, 0.6))
+	_cache["glow"] = m
+	return m
+
+
+static func glow_material() -> ShaderMaterial:
+	var params := {"glow_col": Color(PALETTE["glow"])}
+	return K.material("lantern_guide_glow", GLOW_SHADER, params)
+
+
+const GLOW_SHADER := """
+shader_type spatial;
+render_mode blend_premul_alpha, unshaded, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+uniform vec3 glow_col;
+varying float ph;
+varying float fly;
+void vertex() {
+	ph = COLOR.r;
+	fly = COLOR.g;
+	vec3 c = VERTEX;
+	if (fly > 0.5) {
+		// a firefly drifts a little round its place
+		float t = TIME * 0.6 + ph * 40.0;
+		c += vec3(sin(t * 1.3), sin(t * 0.9 + 1.0) * 0.8, cos(t * 1.1)) * 0.006;
+	}
+	vec3 cv = (MODELVIEW_MATRIX * vec4(c, 1.0)).xyz;
+	float s = COLOR.b * length(MODEL_MATRIX[0].xyz);
+	cv.xy += UV * s;
+	POSITION = PROJECTION_MATRIX * vec4(cv, 1.0);
+}
+void fragment() {
+	float r = length(UV);
+	float tw;
+	if (fly > 0.5) {
+		// a firefly: slow pulses, dark between them, each out of step
+		float t = fract(TIME * 0.23 + ph * 7.0);
+		tw = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.25, 0.55, t));
+	} else {
+		// a little lantern: steady, a candle's flicker in it
+		tw = 0.75 + 0.15 * sin(TIME * 7.0 + ph * 30.0) + 0.1 * sin(TIME * 13.0 + ph * 11.0);
+	}
+	float g = exp(-r * r * 9.0) * (1.0 - smoothstep(0.7, 1.0, r));
+	vec3 c = pow(glow_col, vec3(2.2)) * g * tw * 1.4;
+	// premultiplied, mostly added light: a little alpha so the glow also shows on a see-through
+	// background (the Wardrobe's baked pictures drew black squares with blend_add)
+	ALBEDO = c;
+	ALPHA = clamp(g * tw, 0.0, 1.0) * 0.35;
+}
+"""
+
+
+static func material() -> ShaderMaterial:
+	var params := {}
+	for k in PALETTE:
+		params[k + "_col"] = Color(PALETTE[k])
+	params["hang"] = hang_point()
+	params["down"] = -GRIP_DIR.normalized()
+	return K.material("lantern_guide_staff", SHADER, params)
+
+
+const SHADER := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform vec3 wood_col; uniform vec3 wood_dark_col; uniform vec3 wood_worn_col;
+uniform vec3 brass_col; uniform vec3 brass_dark_col; uniform vec3 brass_hi_col;
+uniform vec3 glass_col; uniform vec3 flame_col; uniform vec3 glow_col;
+uniform vec3 gold_col; uniform vec3 gold_dark_col; uniform vec3 gold_hi_col;
+uniform vec3 hang;
+uniform vec3 down;
+varying vec3 rp;
+varying float part;
+varying vec4 vcol;
+varying float lantern;
+
+vec3 rot(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
+
+void vertex() {
+	rp = CUSTOM0.xyz;
+	part = CUSTOM0.w;
+	vcol = COLOR;
+	// the lantern swings a little on its ring (everything hanging under the ring point)
+	vec3 d = rp - hang;
+	lantern = step(0.5, part) * step(part, 3.5) * step(0.004, dot(d, down)) * step(length(d), 0.25);
+	if (lantern > 0.5) {
+		float a = 0.05 * sin(TIME * 1.7) + 0.025 * sin(TIME * 2.9 + 1.0);
+		float b = 0.04 * sin(TIME * 1.3 + 2.0);
+		vec3 ax1 = normalize(cross(down, vec3(0.0, 0.0, 1.0)));
+		vec3 ax2 = normalize(cross(down, ax1));
+		vec3 q = rot(rot(VERTEX - hang, ax1, a), ax2, b);
+		NORMAL = rot(rot(NORMAL, ax1, a), ax2, b);
+		VERTEX = hang + q;
+	}
+	if (part > 2.5 && part < 3.5 && vcol.a > 0.9) {
+		// the flame breathes and leans
+		float f = 1.0 + 0.12 * sin(TIME * 9.0) + 0.07 * sin(TIME * 15.0 + 1.0);
+		vec3 c = hang + down * 0.113;
+		vec3 dd = VERTEX - c;
+		VERTEX = c + dd + down * dot(dd, down) * (f - 1.0);
+	}
+}
+
+uint hu(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
+float h3(vec3 p) { ivec3 i = ivec3(floor(p)); return float(hu(uint(i.x) * 73856093u ^ hu(uint(i.y) * 19349663u ^ hu(uint(i.z) * 83492791u)))) / 4294967295.0; }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+// polished metal indoors or out: the light faked from the reflected view
+vec3 metalc(vec3 n, vec3 v, mat4 ivm, vec3 lo, vec3 mid, vec3 hi) {
+	vec3 rv = (ivm * vec4(reflect(-v, n), 0.0)).xyz;
+	float sky = smoothstep(-0.3, 0.8, rv.y);
+	float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+	return mix(mix(lo, mid, 0.35 + 0.65 * sky), hi, fres * 0.4 + 0.3 * pow(sky, 6.0));
+}
+
+void fragment() {
+	vec3 nv = normalize(NORMAL);
+	vec3 c;
+	float rough = 0.7;
+	float metal = 0.0;
+	float spec = 0.4;
+	vec3 emit = vec3(0.0);
+	float facing = clamp(dot(nv, VIEW), 0.0, 1.0);
+	// the candle's light on the inside of the lantern (and a warm wash on the brass near it)
+	vec3 flame_at = hang + down * 0.105;
+	float near_flame = lantern * (1.0 - smoothstep(0.03, 0.09, length(rp - flame_at)));
+	if (part < 0.5) {
+		// old wood: grain along the staff, dark in the cracks, worn pale and smooth where his fist holds it
+		vec3 q = rp * vec3(1.0);
+		float grain = n3(vec3(q.x * 40.0, q.y * 40.0, q.z * 40.0) + vec3(n3(q * 9.0) * 3.0));
+		float streak = n3(vec3(rp.x * 260.0, rp.y * 26.0, rp.z * 260.0));
+		c = mix(wood_dark_col, wood_col, 0.45 + 0.55 * smoothstep(0.2, 0.8, grain));
+		c *= 0.82 + 0.25 * streak;
+		float crack = smoothstep(0.62, 0.7, n3(vec3(rp.x * 300.0, rp.y * 60.0, rp.z * 300.0)));
+		c = mix(c, wood_dark_col * 0.6, crack * 0.6);
+		float worn = 1.0 - smoothstep(0.05, 0.12, length(rp - vec3(1.035, 1.792, 0.0)));
+		c = mix(c, wood_worn_col, worn * 0.55);
+		rough = mix(0.78, 0.45, worn);
+		spec = 0.3;
+	} else if (part < 1.5) {
+		// worn brass: darker in the hollows, a patina of age, rubbed bright on the edges
+		vec3 m = metalc(nv, VIEW, INV_VIEW_MATRIX, brass_dark_col, brass_col, brass_hi_col);
+		float pat = smoothstep(0.45, 0.75, n3(rp * 180.0));
+		c = mix(m, brass_dark_col * vec3(0.8, 0.95, 0.8), pat * 0.4);
+		metal = 0.55;
+		rough = mix(0.32, 0.6, pat);
+		if (vcol.a < 0.75) {
+			// the pierced cap: rows of little star holes, lit from inside
+			float ang = atan(dot(rp - hang, vec3(1, 0, 0)), dot(rp - hang, vec3(0, 0, 1)));
+			vec2 g = vec2(ang * 3.0, length(rp - hang) * 110.0);
+			vec2 f = fract(g) - 0.5;
+			float hole = 1.0 - smoothstep(0.16, 0.24, length(f));
+			c = mix(c, vec3(1.0, 0.8, 0.45), hole);
+			emit += glow_col * hole * 1.6;
+			metal *= 1.0 - hole;
+		}
+		emit += brass_col * 0.06 + glow_col * near_flame * 0.4;
+	} else if (part < 2.5) {
+		// warm glass with the candle behind it: brightest round the flame's height, a little bubbly
+		float d = length(rp - flame_at);
+		float g = exp(-d * d * 500.0);
+		float bub = smoothstep(0.7, 0.85, n3(rp * 900.0));
+		float fl = 0.85 + 0.1 * sin(TIME * 7.0) + 0.05 * sin(TIME * 17.0 + 2.0);
+		c = glass_col * (0.6 + 0.4 * g);
+		emit = glass_col * (0.55 + 1.6 * g) * fl + vec3(0.1) * bub;
+		rough = 0.08;
+		spec = 0.7;
+		c = mix(c, vec3(1.0), pow(1.0 - facing, 3.0) * 0.4);
+	} else if (part < 3.5) {
+		if (vcol.a < 0.5) {
+			// the candle's wax, glowing a little through
+			c = vec3(0.96, 0.9, 0.78);
+			emit = glow_col * 0.25;
+			rough = 0.5;
+		} else {
+			c = flame_col;
+			emit = flame_col * 3.0;
+		}
+	} else if (part < 4.5) {
+		// the wreath's gilded twigs: worn gold over dark wood, brighter on the thorns' points
+		vec3 m = metalc(nv, VIEW, INV_VIEW_MATRIX, gold_dark_col, gold_col, gold_hi_col);
+		float wear = smoothstep(0.5, 0.75, n3(rp * 140.0));
+		float bark = n3(vec3(rp.x * 600.0, rp.y * 120.0, rp.z * 600.0));
+		c = mix(m, wood_dark_col * 1.2, wear * 0.45) * (0.88 + 0.2 * bark);
+		metal = mix(0.55, 0.1, wear * 0.45);
+		rough = mix(0.35, 0.7, wear);
+		emit = gold_col * 0.07 + glow_col * 0.05;
+		c = mix(c, gold_hi_col, vcol.r * 0.25);
+	} else {
+		// a light's glowing heart: a little lantern's steady flicker, or a firefly's pulse, each in its own time
+		float ph = vcol.g;
+		float tw;
+		if (vcol.b > 0.5) {
+			float t = fract(TIME * 0.23 + ph * 7.0);
+			tw = 0.15 + 0.85 * smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.25, 0.55, t));
+		} else {
+			tw = 0.8 + 0.12 * sin(TIME * 7.0 + ph * 30.0) + 0.08 * sin(TIME * 13.0 + ph * 11.0);
+		}
+		c = mix(glow_col, flame_col, 0.5);
+		emit = mix(glow_col, flame_col, 0.4) * 2.6 * tw;
+		rough = 0.3;
+	}
+	emit += glow_col * near_flame * 0.25 * step(part, 0.5);
+	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = spec;
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2));
+}
+"""

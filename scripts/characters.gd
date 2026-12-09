@@ -71,6 +71,10 @@ const TALL := {
 	"ZombieDemon": "res://scripts/tall/zombie_demon.gd", "MummyDemon": "res://scripts/tall/mummy_demon.gd",
 	"FrostDemon": "res://scripts/tall/frost_demon.gd", "VenomDemon": "res://scripts/tall/venom_demon.gd",
 	"LanternGhost": "res://scripts/tall/lantern_ghost.gd", "BogBrute": "res://scripts/tall/bog_brute.gd",
+	# Dec 9, later (Ted's picks from the concept sheets: S25, L24, A49, A60, D4): four angels and a demon, 26 v 26
+	"SunPriestess": "res://scripts/tall/sun_priestess.gd", "LanternGuide": "res://scripts/tall/lantern_guide.gd",
+	"Alchemist": "res://scripts/tall/alchemist.gd", "VeiledWarden": "res://scripts/tall/veiled_warden.gd",
+	"PlagueDoctor": "res://scripts/tall/plague_doctor.gd",
 	# the starter sets (Dec 8): four per team on a unisex body of each team's own, every piece swaps with every other
 	"AngelNovice": "res://scripts/tall/starter/angel_novice.gd", "AngelSentinel": "res://scripts/tall/starter/angel_sentinel.gd",
 	"AngelPilgrim": "res://scripts/tall/starter/angel_pilgrim.gd", "AngelHerald": "res://scripts/tall/starter/angel_herald.gd",
@@ -85,7 +89,7 @@ const TALL := {
 const TALL_FIGURE := {
 	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SunPriestess": "woman", "LanternGuide": "man", "Alchemist": "man", "VeiledWarden": "man", "PlagueDoctor": "man", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
@@ -114,13 +118,14 @@ const LISTED_HEADS := {
 		["GlassSaint", "Stained-glass Saint"], ["GuardianPaladin", "Guardian Paladin"], ["PearlyBouncer", "Pearly-gates Bouncer"],
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
 		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
+		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
 		["TallKnightBare", "Plain head (man)"], ["TallMageBare", "Plain head (woman)"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Hell's Receptionist"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
-		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", ""], ["LanternGhost", ""], ["BogBrute", ""],
+		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", ""], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""],
 		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
 }
@@ -137,6 +142,7 @@ const LISTED_BODIES := {
 		["PearlyBouncer", "PearlyBouncer"], ["ChoirCherub", "ChoirCherub"], ["RisingPhoenix", "RisingPhoenix"],
 		["PegasusKnight", "PegasusKnight"], ["SeasonSpring", "SeasonSpring"], ["SeasonSummer", "SeasonSummer"],
 		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"],
+		["SunPriestess", "SunPriestess"], ["LanternGuide", "LanternGuide"], ["Alchemist", "Alchemist"], ["VeiledWarden", "VeiledWarden"],
 		["AngelNovice", "AngelNovice"], ["AngelSentinel", "AngelSentinel"], ["AngelPilgrim", "AngelPilgrim"], ["AngelHerald", "AngelHerald"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
 		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
@@ -145,6 +151,7 @@ const LISTED_BODIES := {
 		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"],
 		["ZombieDemon", "ZombieDemon"], ["MummyDemon", "MummyDemon"], ["FrostDemon", "FrostDemon"],
 		["VenomDemon", "VenomDemon"], ["LanternGhost", "LanternGhost"], ["BogBrute", "BogBrute"],
+		["PlagueDoctor", "PlagueDoctor"],
 		["DemonScamp", "DemonScamp"], ["DemonBrawler", "DemonBrawler"], ["DemonCultist", "DemonCultist"], ["DemonTrickster", "DemonTrickster"]],
 }
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
@@ -185,7 +192,8 @@ const MODEL_HEIGHT := 2.35         # the KayKit characters' height, head include
 const TALL_SIZE := 1.08
 
 const CROWNS := {
-	"angel": [["halo", "Golden halo"], ["halo_double", "Double halo"], ["halo_star", "Starry halo"], ["halo_thorn", "Thorny halo"]],
+	"angel": [["halo", "Golden halo"], ["halo_double", "Double halo"], ["halo_star", "Starry halo"], ["halo_thorn", "Thorny halo"],
+			["none", "No halo"]],
 	"demon": [["horns", "Devil horns"], ["horns_ram", "Ram horns"], ["horns_goat", "Goat horns"], ["horns_nubs", "Little nubs"],
 			["horns_twist", "Corkscrew horns"], ["horns_four", "Four horns"]],
 }
@@ -251,6 +259,18 @@ static func classic_outfit(role: String) -> Dictionary:
 	return {"crown": "horns", "head": "Skeleton_Warrior", "upper": "Skeleton_Warrior", "lower": "Skeleton_Warrior", "skin": "natural", "trail": "fire"}
 
 
+# Outfits whose matching set wears no crown at all (Ted, Dec 9: the Veiled Warden "with just the hood (no halo). I
+# suppose some folks could want to play sans halo so the option of no halo might be good anyway": "none" in CROWNS).
+const BARE_CROWN := ["VeiledWarden"]
+
+
+# The crown a character's matching set wears: its own, "none" for the bare ones, else "" (keep the team's).
+static func set_crown(t: String) -> String:
+	if t in BARE_CROWN:
+		return "none"
+	return str(tall_script(t).CROWN) if is_tall(t) else ""
+
+
 # Matching sets: every listed outfit, whole (the heads listed on their own, like the Angel-Mage's, have none).
 static func matching_sets(role: String) -> Array:
 	var out := []
@@ -262,8 +282,8 @@ static func matching_sets(role: String) -> Array:
 		o["head"] = t
 		o["upper"] = t
 		o["lower"] = t
-		if s.CROWN != "":
-			o["crown"] = s.CROWN
+		if set_crown(t) != "":
+			o["crown"] = set_crown(t)
 		if own_trail(t, role) != "":
 			o["trail"] = own_trail(t, role)
 		out.append([head_label(t, role), o])
@@ -1470,6 +1490,9 @@ static func head_hull(c: String, hat: bool) -> PackedVector3Array:
 # (in the head bone's space, KayKit units: the top of the head is about 1.1 up from the bone)
 static func _crown(kind: String, role: String, has_hat: bool, hull := PackedVector3Array()) -> Node3D:
 	var n := Node3D.new()
+	if kind == "none":   # (No halo: nothing over the head)
+		n.name = "NoCrown"
+		return n
 	var top := 1.25 if has_hat else 1.15
 	var halo_k := 1.0
 	var horn_k := 1.0

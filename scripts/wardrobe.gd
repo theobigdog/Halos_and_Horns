@@ -296,6 +296,8 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	elif slot == "trail":   # (the real flame too: blessing_preview.gd's demon form)
 		live = BlessingPreview.new(o[0], "demon", Characters.trail_color(team, wear))
 		tex = live.get_texture()
+	elif slot == "crown" and o[0] == "none":   # (No halo: nothing to picture, so a faint ring struck through)
+		tex = OutfitThumbs.no_crown()
 	elif slot == "skin":   # (the colour itself, big: Krampus's head ignores skin, so a picture of him wouldn't say)
 		tex = OutfitThumbs.swatch(Color(hex), false, 0.3) if hex != "" else null
 	elif fits:

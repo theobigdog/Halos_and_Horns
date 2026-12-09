@@ -86,6 +86,8 @@ static func _materials() -> Array:
 	var map_fx = load("res://scripts/map_fx.gd")
 	mats.append(map_fx.material("fireworks"))
 	mats.append(map_fx.material("smoke"))
+	# (the Plague Doctor's censer smoke: drawn by every copy of that skin from the first frame it moves)
+	mats.append(load("res://scripts/tall/plague_doctor_censer.gd").smoke_material())
 	return mats
 
 

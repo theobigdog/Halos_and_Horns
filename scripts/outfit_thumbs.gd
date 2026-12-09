@@ -246,6 +246,28 @@ static var _swatches := {}
 
 
 # `pad`: room round the disc (the Skin tab's big cards: 0.3), drawn finer.
+# The No halo card (Dec 9): a faint gold ring seen from a little above, struck through.
+static var _no_crown: Texture2D = null
+static func no_crown() -> Texture2D:
+	if _no_crown != null:
+		return _no_crown
+	var n := 160
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var gold := Color(0.85, 0.68, 0.3)
+	for y in n:
+		for x in n:
+			var p := Vector2(x + 0.5, y + 0.5) / n - Vector2(0.5, 0.5)
+			var e := Vector2(p.x / 0.34, p.y / 0.12).length()   # the ring, an ellipse
+			var ring := clampf(1.0 - absf(e - 1.0) * 9.0, 0.0, 1.0) * 0.45
+			var d := absf(p.x + p.y) / sqrt(2.0)                  # the stroke, corner to corner
+			var slash := clampf(1.0 - d * 40.0, 0.0, 1.0) * float(p.length() < 0.4) * 0.8
+			var a := maxf(ring, slash)
+			var col := gold if slash < ring else Color(0.75, 0.75, 0.78)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	_no_crown = ImageTexture.create_from_image(img)
+	return _no_crown
+
+
 static func swatch(c: Color, flame := false, pad := 0.0) -> Texture2D:
 	var sk := "%s|%s|%s" % [c.to_html(false), flame, pad]
 	if _swatches.has(sk):
