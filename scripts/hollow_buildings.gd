@@ -94,6 +94,7 @@ const KINDS := {
 	"sign_demons": "Demon crossing sign",
 	# (Ted's wife, Nov 27: "a version of dumpster that is open and can be entered by angels and demons")
 	"dumpster_open": "Dumpster (open, climb in)",
+	"waterfall": "Waterfall",   # (Ted, Dec 2 / Dec 8: waterfall.gd)
 	# (Sara, Nov 27: curbs, straight and 90 degree: curbs.gd)
 	"curb": "Curb (straight)",
 	"curb_corner": "Curb (90° corner)",
@@ -120,12 +121,14 @@ const PLANTS := ["bush", "bush_flowering", "flowers_daisies", "flowers_tulips", 
 		"evil_lily", "evil_rose", "evil_snapper", "evil_toadstools", "evil_ooze", "evil_puffballs", "evil_bush_small", "evil_bush_med", "evil_bush_large",
 		"evil_grass_tall", "evil_grass_giant", "flowers_roses_climbing", "flowers_rose_bush", "flowers_wild", "flowers_lavender", "flowers_sunflowers", "flowers_hollyhocks", "flowers_bed_round", "divine_lilies", "divine_gilded_bush", "divine_cloud_blossom", "divine_halo_flowers", "divine_feather_fern", "divine_starbells"]
 const HOOKS := ["hook_wall", "hook_coat", "hook_pegs", "hook_nail", "hook_bracket", "hook_ceiling", "hook_rail"]
+const Waterfall = preload("res://scripts/waterfall.gd")
+const WATERFALLS := ["waterfall"]
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
 # scale on each axis, like a structure's. (Walk-in buildings keep their size: floors and stairs are made to fit.)
 static func scalable(kind: String) -> bool:
-	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS
+	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in WATERFALLS
 const Trees = preload("res://scripts/trees.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const DemonDen = preload("res://scripts/demon_den.gd")
@@ -964,6 +967,8 @@ static func size(kind: String) -> Vector3:
 		return Curbs.size(kind)
 	if kind in HOOKS:
 		return Hooks.size(kind)
+	if kind in WATERFALLS:
+		return Waterfall.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -985,6 +990,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return curb
 	if kind in HOOKS:
 		return Hooks.make(kind)
+	if kind in WATERFALLS:
+		return Waterfall.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1067,7 +1074,7 @@ static func open_windows(kind: String, look := 0) -> Array:
 
 
 static func coplanar_faces(kind: String, look := 0) -> Array:
-	if kind in TREES or kind in SIGNS or kind in CURBS:
+	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS:
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

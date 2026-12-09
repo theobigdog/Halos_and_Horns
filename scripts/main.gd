@@ -1023,6 +1023,7 @@ func load_map(map: Dictionary, path := "") -> void:
 	graphics.set_time_of_day(map_data["time"])
 	graphics.set_weather(map_data["weather"])
 	graphics.set_day_cycle(map_data["cycle"])
+	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
 
 
 # Rain leaves about ten puddles about the place (Wife's notes, Nov 21), in the same spots on every screen

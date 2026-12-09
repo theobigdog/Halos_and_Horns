@@ -23,7 +23,8 @@ const MAX_LOOKS := 60
 # A card's background by the body its piece is for (subtle, so the picture still reads): [kind, tint, legend name].
 # Any other tall kind is a character's own body ("own"); the classic body keeps the plain card.
 const BODY_TINTS := [["man", Color(0.12, 0.19, 0.34), "Men's body"], ["woman", Color(0.32, 0.13, 0.25), "Women's body"],
-		["skeleton", Color(0.19, 0.25, 0.12), "Skeletons"], ["own", Color(0.33, 0.2, 0.07), "A character's own body"]]
+		["skeleton", Color(0.19, 0.25, 0.12), "Skeletons"], ["own", Color(0.33, 0.2, 0.07), "A character's own body"],
+		["starter", Color(0.07, 0.27, 0.26), "Starter body"]]   # (each team's starter sets: Ted, Dec 8)
 const SWAP_TEXT := "FULL OUTFIT SWAP"
 const SWAP_CYAN := Color(0.3, 1.0, 1.0)
 
@@ -317,6 +318,8 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 func _tint(kind: String) -> Color:
 	if kind == "classic":
 		return Color(0, 0, 0, 0)
+	if kind.ends_with("_starter"):
+		kind = "starter"
 	for t in BODY_TINTS:
 		if t[0] == kind:
 			return t[1]

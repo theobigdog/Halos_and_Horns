@@ -1,5 +1,5 @@
 # Scenery past the map's walls (Ted's wife's notes, Nov 21): a map setting, "backdrop":
-#   none, hills, ocean, mountains or city.
+#   none, hills, ocean, mountains, city or rainbow.
 # (Ted, Nov 26: "a nice first attempt, but very basic... not believable as actual scenery. Add a bit more detail
 # and graphical refinement so it feels more immersive.") Now it's real terrain: a ring of ground round the map
 # with its own shape for each kind, coloured by height and steepness, with patchwork fields and hedgerows on the
@@ -12,8 +12,8 @@ extends RefCounted
 
 const Surfaces = preload("res://scripts/surfaces.gd")
 
-const KINDS := ["none", "hills", "ocean", "mountains", "city"]
-const NAMES := ["None", "Rolling hills", "Ocean", "Mountains", "City skyline"]
+const KINDS := ["none", "hills", "ocean", "mountains", "city", "rainbow"]
+const NAMES := ["None", "Rolling hills", "Ocean", "Mountains", "City skyline", "Rainbow valley"]
 
 const SEA_SHADER := """
 shader_type spatial;
@@ -131,6 +131,8 @@ static func make(kind: String, half: float, seed_text: String, hole := 0.0) -> N
 			_mountains(n, half, rng)
 		"city":
 			_city(n, half, rng)
+		"rainbow":
+			_rainbow_valley(n, half, rng)
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
@@ -843,3 +845,115 @@ static func _city(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 			aer.material_override = roof
 			aer.position = top + Vector3.UP * am.height * 0.5
 			n.add_child(aer)
+
+
+# ---------------------------------------------------------------- rainbow valley
+
+# (Ted, Dec 2: "some kind of rainbow background or something with a nice rainbow in it... gentle, not a cartoon
+# stripe"; built Dec 8.) Green hills opening into a valley, a lake at its far end under a tall waterfall, and the
+# rainbow over it: the sky draws the bow (graphics.gd: Graphics.scenery_rainbow, by day), always opposite the sun,
+# so the valley is laid out toward that side. ANTI_SUN is the sun's heading in graphics.gd (yaw 30 degrees) turned
+# round: keep the two together.
+const ANTI_SUN := Vector2(-0.5, -0.866)
+const VALLEY_LAKE := 285.0    # how far out the lake's middle is, along the valley
+const VALLEY_CLIFF := 338.0   # ...and the cliff the waterfall comes down
+
+
+static func _rainbow_valley(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
+	var s := rng.randi()
+	var lump := _noise(s, 0.006, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 4)
+	var detail := _noise(s + 2, 0.08, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
+	var bloom := _noise(s + 5, 0.35, FastNoiseLite.TYPE_CELLULAR, 1)
+	bloom.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+	var a := ANTI_SUN
+	var side := Vector2(-a.y, a.x)
+	var lake := func(x: float, z: float) -> float:   # 1 in the lake, 0 outside it
+		var v := Vector2(x, z)
+		var al := v.dot(a) - VALLEY_LAKE
+		var ac := v.dot(side)
+		return 1.0 - smoothstep(0.75, 1.0, sqrt(pow(al / 40.0, 2.0) + pow(ac / 58.0, 2.0)))
+	var height := func(x: float, z: float) -> float:
+		var v := Vector2(x, z)
+		var al := v.dot(a)
+		var ac := v.dot(side)
+		var hills := (lump.get_noise_2d(x, z) * 0.5 + 0.5) * 44.0 * _ramp(x, z, half, 70.0) + detail.get_noise_2d(x, z) * 1.2 * _ramp(x, z, half, 10.0)
+		var valley := exp(-pow(ac / (42.0 + 0.32 * maxf(al, 0.0)), 2.0)) * smoothstep(half * 1.3, half * 1.3 + 70.0, al)
+		var h := hills * (1.0 - 0.88 * valley) + 6.0 * valley * _ramp(x, z, half, 40.0)
+		# the cliff across the valley's end, and the high ground behind it
+		h += 92.0 * smoothstep(VALLEY_CLIFF - 14.0, VALLEY_CLIFF + 2.0, al) * (0.75 + 0.25 * detail.get_noise_2d(x * 0.3, z * 0.3))
+		var l: float = lake.call(x, z)
+		return lerpf(h, 0.2, l)
+	var colour := func(x: float, z: float, h: float, slope: float) -> Color:
+		var c := Color(0.34, 0.56, 0.22).lerp(Color(0.42, 0.62, 0.26), detail.get_noise_2d(x * 2.0, z * 2.0) * 0.5 + 0.5)
+		# wildflowers in drifts on the gentle slopes
+		var f := bloom.get_noise_2d(x, z) * 0.5 + 0.5
+		var drift := smoothstep(0.1, 0.5, detail.get_noise_2d(x * 0.4 + 30.0, z * 0.4)) * (1.0 - smoothstep(0.15, 0.35, slope))
+		if drift > 0.3 and f > 0.55:
+			var petals := [Color(0.98, 0.86, 0.3), Color(0.97, 0.95, 0.92), Color(0.94, 0.6, 0.72), Color(0.7, 0.58, 0.9)]
+			c = c.lerp(petals[int(f * 37.0) % petals.size()], 0.55 * drift)
+		var rock := Color(0.5, 0.48, 0.45).lerp(Color(0.6, 0.56, 0.5), detail.get_noise_2d(x, z) * 0.5 + 0.5)
+		c = c.lerp(rock, smoothstep(0.35, 0.6, slope))
+		var l: float = lake.call(x, z)
+		c = c.lerp(Color(0.72, 0.66, 0.5), smoothstep(0.02, 0.25, l) * (1.0 - smoothstep(0.6, 0.9, l)))   # a pale shore
+		return c
+	_terrain(n, half, 560.0, height, colour)
+	# the lake
+	var water := MeshInstance3D.new()
+	water.name = "ValleyLake"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(124.0, 88.0)
+	water.mesh = pm
+	var wm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = SEA_SHADER
+	wm.shader = sh
+	wm.set_shader_parameter("shore", 1.0e6)
+	wm.set_shader_parameter("deep", Vector3(0.05, 0.22, 0.3))
+	wm.set_shader_parameter("shallow", Vector3(0.14, 0.42, 0.45))
+	water.material_override = wm
+	var mid := a * VALLEY_LAKE
+	water.position = Vector3(mid.x, 1.1, mid.y)
+	water.rotation.y = atan2(side.x, side.y)
+	n.add_child(water)
+	# the waterfall down the cliff into it (the Creative waterfall's own water, on a big ribbon)
+	n.add_child(_valley_fall(height, a, side))
+	# woods on the hillsides (not in the valley's floor or the lake)
+	var where := _noise(s + 3, 0.012)
+	var spots := _woods(half, rng, 1100, 10.0, 300.0, height, where)
+	spots = spots.filter(func(sp): var v := Vector2(sp[0].x, sp[0].z); return absf(v.dot(side)) > 40.0 + 0.3 * maxf(v.dot(a), 0.0) or v.dot(a) < half * 1.3)
+	_forest(n, spots, false, [Color(1, 1, 1), Color(0.85, 0.98, 0.8), Color(1.05, 1.05, 0.88), Color(0.9, 1.02, 0.85)])
+	_houses(n, half, rng, height, 4, 60.0, 200.0)
+
+
+static func _valley_fall(height: Callable, a: Vector2, side: Vector2) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 30
+	var cols := 6
+	var grid := []
+	for i in rows + 1:
+		var t := float(i) / rows
+		var row := []
+		for j in cols + 1:
+			var u := float(j) / cols
+			var ac := lerpf(-13.0 - 5.0 * t, 13.0 + 5.0 * t, u)
+			# down the cliff face: from just behind its top edge to the lake, held a little off the rock
+			var al := lerpf(VALLEY_CLIFF + 6.0, VALLEY_CLIFF - 16.0, pow(t, 0.7))
+			var v := a * al + side * ac
+			var y: float = maxf(height.call(v.x, v.y), 1.1) + 2.5 * (1.0 - t)
+			row.append([Vector3(v.x, y, v.y) - Vector3(a.x, 0, a.y) * 2.0, Vector2(u, t)])
+		grid.append(row)
+	for i in rows:
+		for j in cols:
+			var q := [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]
+			for k in [0, 2, 1, 0, 3, 2]:
+				st.set_uv(q[k][1])
+				st.add_vertex(q[k][0])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "ValleyFall"
+	mi.mesh = st.commit()
+	var m: ShaderMaterial = load("res://scripts/waterfall.gd")._water_mat(0, 1)
+	m.set_shader_parameter("speed", 0.35)
+	mi.material_override = m
+	return mi

@@ -82,15 +82,22 @@ void sky() {
 	// overcast: a flat grey lid of cloud
 	float lum = dot(col, vec3(0.3, 0.55, 0.15));
 	col = mix(col, vec3(lum) * vec3(0.92, 0.92, 1.0), overcast * smoothstep(-0.05, 0.1, y));
-	// a rainbow arc opposite the sun's side of the sky, after rain in the daytime (Wife's notes, Nov 21)
+	// a rainbow opposite the sun: after the rain in the daytime (Wife's notes, Nov 21), and always by day over the
+	// "Rainbow valley" scenery (Ted, Dec 2: "a nice rainbow... gentle, not a cartoon stripe"). Each colour is its own
+	// soft band at its own angle (red outermost at about 42 degrees, violet inside at 40), so they blend into each
+	// other as a real bow does; the sky is a touch brighter inside it, darker in the band out to the faint second bow
+	// (51-53 degrees, its colours the other way round), and it fades out toward the ground.
 	if (rainbow > 0.0 && y > -0.02) {
 		vec3 anti = normalize(vec3(-LIGHT0_DIRECTION.x, -0.2, -LIGHT0_DIRECTION.z));
 		float ang = degrees(acos(clamp(dot(EYEDIR, anti), -1.0, 1.0)));
-		float k = (ang - 40.0) / 4.0;   // 0 at the inside (violet) .. 1 at the outside (red)
-		if (k > 0.0 && k < 1.0) {
-			vec3 bow = clamp(abs(fract(vec3(0.0, 0.33, 0.67) + (1.0 - k) * 0.8) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
-			col += bow * sin(k * 3.14159) * rainbow * 0.45 * smoothstep(-0.02, 0.15, y);
-		}
+		vec3 peak = vec3(42.0, 41.15, 40.35);
+		vec3 bow = vec3(1.0, 0.85, 0.95) * exp(-pow((vec3(ang) - peak) / 0.75, vec3(2.0)));
+		bow += vec3(0.55, 0.25, 0.6) * exp(-pow((vec3(ang) - vec3(39.2, 39.0, 38.8)) / 0.5, vec3(2.0))) * 0.35;   // a faint pink-violet fringe inside
+		vec3 bow2 = vec3(1.0, 0.85, 0.95) * exp(-pow((vec3(ang) - vec3(51.0, 52.0, 52.9)) / 1.0, vec3(2.0))) * 0.32;
+		float base = smoothstep(-0.02, 0.2, y);
+		float inside = (1.0 - smoothstep(36.0, 40.5, ang)) * smoothstep(10.0, 34.0, ang) * 0.035;
+		float dark = smoothstep(42.5, 44.0, ang) * (1.0 - smoothstep(49.5, 51.0, ang)) * 0.07;
+		col = col * (1.0 - dark * rainbow * base) + (bow + bow2) * rainbow * 0.42 * base + vec3(inside) * rainbow * base;
 	}
 	// the sun: a bright disk with a warm halo around it (hidden by heavy cloud)
 	float sun = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
@@ -249,6 +256,15 @@ func set_time_of_day(name: String) -> void:
 	_apply_look(TIMES[time_of_day])
 
 
+# The "Rainbow valley" scenery (backdrop.gd) keeps a rainbow in the sky by day (main.load_map sets it per map).
+var scenery_rainbow := false
+
+
+func set_scenery_rainbow(on: bool) -> void:
+	scenery_rainbow = on
+	_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
+
+
 func set_weather(name: String) -> void:
 	weather = name if WEATHER.has(name) else "sunny_cloudy"
 	Models.festive = weather == "snow"
@@ -311,7 +327,9 @@ func _apply_look(t: Dictionary) -> void:
 	sky_mat.set_shader_parameter("cloud_amount", w["clouds"])
 	sky_mat.set_shader_parameter("overcast", w["overcast"])
 	sky_mat.set_shader_parameter("puffy", w.get("puffy", 0.0))
-	sky_mat.set_shader_parameter("rainbow", 1.0 if weather == "rain" and t["stars"] < 0.5 else 0.0)
+	var after_rain: float = 1.0 if weather == "rain" and t["stars"] < 0.5 else 0.0
+	var scenery: float = (1.0 - smoothstep(0.1, 0.6, t["stars"])) * (1.0 - 0.75 * w["overcast"]) if scenery_rainbow else 0.0
+	sky_mat.set_shader_parameter("rainbow", maxf(after_rain, scenery))
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25)
 	env.fog_light_color = t["fog"]
 	env.fog_density = 0.0045 * w["fog"]

@@ -556,7 +556,7 @@ static func clean_piece(p) -> Dictionary:
 const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "cycle", "backdrop", "terrain"]
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
-const BACKDROPS := ["none", "hills", "ocean", "mountains", "city"]   # (backdrop.gd)
+const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow"]   # (backdrop.gd)
 const CYCLES := [0, 5, 10, 20, 30]    # minutes for a whole day/night cycle (0: off)
 const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
 

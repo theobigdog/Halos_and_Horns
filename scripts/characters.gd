@@ -67,6 +67,11 @@ const TALL := {
 	"ElementalFire": "res://scripts/tall/elemental_fire.gd", "ElementalWater": "res://scripts/tall/elemental_water.gd",
 	"ElementalEarth": "res://scripts/tall/elemental_earth.gd", "ElementalAir": "res://scripts/tall/elemental_air.gd",
 	"PrismaticSeraph": "res://scripts/tall/prismatic_seraph.gd", "PrismaticFiend": "res://scripts/tall/prismatic_fiend.gd",
+	# the starter sets (Dec 8): four per team on a unisex body of each team's own, every piece swaps with every other
+	"AngelNovice": "res://scripts/tall/starter/angel_novice.gd", "AngelSentinel": "res://scripts/tall/starter/angel_sentinel.gd",
+	"AngelPilgrim": "res://scripts/tall/starter/angel_pilgrim.gd", "AngelHerald": "res://scripts/tall/starter/angel_herald.gd",
+	"DemonScamp": "res://scripts/tall/starter/demon_scamp.gd", "DemonBrawler": "res://scripts/tall/starter/demon_brawler.gd",
+	"DemonCultist": "res://scripts/tall/starter/demon_cultist.gd", "DemonTrickster": "res://scripts/tall/starter/demon_trickster.gd",
 	# the Sara set's tall bodies (listed, like the rest of that set, only in its owner's game: SaraSet)
 	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
 	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
@@ -80,9 +85,11 @@ const TALL_FIGURE := {
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
+	"AngelNovice": "angel_starter", "AngelSentinel": "angel_starter", "AngelPilgrim": "angel_starter", "AngelHerald": "angel_starter",
+	"DemonScamp": "demon_starter", "DemonBrawler": "demon_starter", "DemonCultist": "demon_starter", "DemonTrickster": "demon_starter",
 }
 const BODY_LABELS := {"classic": "the classic body", "man": "the tall men's body", "woman": "the tall women's body",
-		"skeleton": "the tall skeletons' body"}
+		"skeleton": "the tall skeletons' body", "angel_starter": "the angels' starter body", "demon_starter": "the demons' starter body"}
 # A character's other head (bare-headed, hooded): the same upper and lower as the first, so those tabs list the first
 # only (and when the head is the variant, its own upper and lower are drawn: the Hooded Rogue's scarf lies round a hood).
 const TALL_VARIANT := {"TallKnightBare": "TallKnight", "TallBarbarianBare": "TallBarbarian", "TallMageBare": "TallMage",
@@ -103,11 +110,13 @@ const LISTED_HEADS := {
 		["GlassSaint", "Stained-glass Saint"], ["GuardianPaladin", "Guardian Paladin"], ["PearlyBouncer", "Pearly-gates Bouncer"],
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
 		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
+		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
 		["TallKnightBare", "Plain head (man)"], ["TallMageBare", "Plain head (woman)"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Hell's Receptionist"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
+		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""],
 		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
 }
 # (a label "": its script's LABEL. The Dec 8 pairs still being built are listed whole as soon as their scripts exist;
@@ -122,12 +131,14 @@ const LISTED_BODIES := {
 		["StormSeraph", "StormSeraph"], ["GlassSaint", "GlassSaint"], ["GuardianPaladin", "GuardianPaladin"],
 		["PearlyBouncer", "PearlyBouncer"], ["ChoirCherub", "ChoirCherub"], ["RisingPhoenix", "RisingPhoenix"],
 		["PegasusKnight", "PegasusKnight"], ["SeasonSpring", "SeasonSpring"], ["SeasonSummer", "SeasonSummer"],
-		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"]],
+		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"],
+		["AngelNovice", "AngelNovice"], ["AngelSentinel", "AngelSentinel"], ["AngelPilgrim", "AngelPilgrim"], ["AngelHerald", "AngelHerald"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
 		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
 		["HellReceptionist", "HellReceptionist"], ["InfernalDragon", "InfernalDragon"], ["Hellhound", "Hellhound"],
 		["ElementalFire", "ElementalFire"], ["ElementalWater", "ElementalWater"], ["ElementalEarth", "ElementalEarth"],
-		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"]],
+		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"],
+		["DemonScamp", "DemonScamp"], ["DemonBrawler", "DemonBrawler"], ["DemonCultist", "DemonCultist"], ["DemonTrickster", "DemonTrickster"]],
 }
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
 # anything is put on it: a piece's mesh is remapped to its bones' indices once and kept, so they must be the same in

@@ -499,6 +499,8 @@ func _fill_looks(t: String) -> void:
 	var kind := t if t in ["window", "bouncy", "bouncy_once", "bouncy_super", "ground", "building"] else "model"
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.TREES:
 		kind = "hell" if HollowBuildings.Trees.EvilFlora.TREES.has(str(piece(selected).get("kind", ""))) else "tree"   # (seasons, or which fire it burns with; not colour schemes)
+	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.WATERFALLS:
+		kind = "waterfall"   # (clear, glacier, heavenly, lava)
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.CURBS:
 		kind = "model"   # (a curb's condition: the same wear looks as the street pieces)
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.SIGNS:
@@ -518,6 +520,7 @@ func _fill_looks(t: String) -> void:
 		"ground": names = GroundBlock.KINDS.values()
 		"building": names = ["Colors 1", "Colors 2", "Colors 3", "Colors 4"]
 		"tree": names = HollowBuildings.Trees.LOOKS
+		"waterfall": names = HollowBuildings.Waterfall.LOOKS
 		"hell": names = HollowBuildings.Trees.EvilFlora.LOOKS
 		"model_tree": names = load("res://scripts/refined_trees.gd").LOOK_NAMES
 		_:
@@ -3702,6 +3705,8 @@ func _build_ui() -> void:
 			bcats = ["Street/Road"]
 		elif bk in HollowBuildings.HOOKS:
 			bcats = ["Decorations", "Fences/pillars/walls"]
+		elif bk in HollowBuildings.WATERFALLS:
+			bcats = ["Plants/landscaping", "Ground"]
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	# (the old "Sidewalk" piece is the "Sidewalk" ground block now: Nov 28)

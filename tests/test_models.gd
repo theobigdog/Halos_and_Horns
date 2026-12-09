@@ -1412,6 +1412,37 @@ func _run() -> void:
 	var n42_bike: Node3D = Models.car_lights("city/car_motorcycle")
 	check(n42_bike.find_children("*", "SpotLight3D", true, false).size() == 1, "a motorcycle has one headlight")
 	n42_bike.free()
+	# the waterfall (Ted, Dec 2 / Dec 8): four looks, a cliff to bump into, open water, room behind the curtain, a loop of sound
+	var wf_ok := 0
+	var wf_W = HollowBuildings.Waterfall
+	for wf_look in 4:
+		var wf: Node3D = HollowBuildings.make("waterfall", wf_look)
+		var wf_boxes := wf.find_children("*", "CollisionShape3D", true, false)
+		var wf_tris := 0
+		for wf_mi in wf.find_children("*", "MeshInstance3D", true, false):
+			var wf_m: Mesh = (wf_mi as MeshInstance3D).mesh
+			for wf_s in wf_m.get_surface_count():
+				var wf_a := wf_m.surface_get_arrays(wf_s)
+				wf_tris += (wf_a[Mesh.ARRAY_INDEX].size() if wf_a[Mesh.ARRAY_INDEX] != null else wf_a[Mesh.ARRAY_VERTEX].size()) / 3
+		# a standing player fits between the cliff and the falling water, and the pool has nothing to bump into
+		var wf_free := func(p: Vector3) -> bool:
+			for wf_c in wf_boxes:
+				var wf_sz: Vector3 = (wf_c.shape as BoxShape3D).size + Vector3(0.6, 0.0, 0.6)
+				if AABB(wf_c.position - wf_sz * 0.5, wf_sz).has_point(p):
+					return false
+			return true
+		var wf_snd: AudioStreamPlayer3D = wf.get_node("Rush")
+		if wf_boxes.size() == 4 and wf_tris < STRUCTURE_TRIANGLES and wf_free.call(Vector3(0, 1.0, -0.2)) and wf_free.call(Vector3(0, 0.5, wf_W.POOL_Z)) 				and wf_W.fall_z(1.8) > 0.7 and wf_W.fall_z(0.0) < wf_W.POOL_Z + wf_W.POOL_R and (wf_snd.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD:
+			wf_ok += 1
+		wf.free()
+	check(wf_ok == 4 and HollowBuildings.scalable("waterfall") and HollowBuildings.KINDS.has("waterfall"),
+			"the waterfall: four looks, a cliff, room to stand behind the water, a wadeable pool and a looping rush (%d of 4)" % wf_ok)
+	# the Rainbow valley scenery: the lake and the waterfall under the bow, and every scenery a map can pick is one the game draws
+	var rv_B = load("res://scripts/backdrop.gd")
+	var rv: Node3D = rv_B.make("rainbow", 30.0, "Valley test")
+	check(rv.get_node_or_null("ValleyLake") != null and rv.get_node_or_null("ValleyFall") != null and rv_B.KINDS == MapData.BACKDROPS
+			and rv_B.NAMES.size() == rv_B.KINDS.size(), "Rainbow valley: a lake and a waterfall, and the scenery lists agree")
+	rv.free()
 	# trees: the new kinds, eight seasons, fallen leaves, a bare winter, a pine green to its tip
 	var n42_Trees = HollowBuildings.Trees
 	var n42_built := 0
