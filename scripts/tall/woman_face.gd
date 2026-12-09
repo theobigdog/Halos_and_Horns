@@ -5,8 +5,13 @@
 # a face is: a skull, a forehead that rounds back at its sides into the hair, a brow ridge over real eye sockets,
 # temples that hollow in behind the outer brow, high cheekbones that turn back into side planes toward the ears, a
 # midface under them carrying the lips, a jaw from an angle under each ear tapering to a soft rounded U chin, a nose
-# with a real bridge from between the eyes to a tip well forward of the cheeks. Stylized (big eyes, a small nose and
-# mouth, a youthful soft fullness), but with the structure of a real face. General traits only, no one's likeness.
+# with a real bridge to a tip forward of the cheeks. Stylized (big eyes, a small nose and mouth, a youthful soft
+# fullness), but with the structure of a real face. General traits only, no one's likeness.
+# Softened (Dec 8, the lead's round 5: the first version read handsome rather than pretty): the brow barely
+# projects (forehead to bridge one gentle curve), the bridge starts low between the eyes (NASION is where the old one
+# began: the nose now rises 1 cm under it) and runs straight to softly scooped to a small, slightly upturned tip, narrow
+# nostrils' wings, a shorter lower face with a smaller softer chin, rounder jaw angles set higher and further back,
+# apples of the cheeks under the eyes, a fuller lower lip.
 #
 # Everything is in the heads' DESIGN space: units from DC (the head's centre), +X her left, +Y up, +Z her front, before
 # the heads grow it GROW times about PIVOT (as every tall women's head does). A head keeps its own hair, eyes, makeup and
@@ -40,14 +45,14 @@ const EYE := Vector2(0.0398, 0.0056)
 const EYE_W := 0.0258
 const BROW_Y := 0.0301
 const NASION := Vector2(0.0128, 0.1212)     # (y, z) the bridge's top, between the eyes
-const NOSE_Y := -0.034
+const NOSE_Y := -0.032
 const MOUTH_Y := -0.0655
 const MOUTH_W := 0.0222
 const SMILE := 0.0045
-const CHIN_Y := -0.1
+const CHIN_Y := -0.097
 const TEMPLE := Vector3(0.074, 0.034, 0.072)
 const EAR := Vector3(0.088, -0.012, -0.014)
-const GONION := Vector3(0.0615, -0.0705, -0.028)
+const GONION := Vector3(0.06, -0.066, -0.033)
 const EYE_TURN := 0.32
 
 const HAIR_SIDES := [[0.88, 0.03], [1.05, 0.0], [1.25, -0.028], [1.45, -0.052], [1.75, -0.07], [2.2, -0.085],
@@ -57,9 +62,9 @@ const HAIR_SIDES := [[0.88, 0.03], [1.05, 0.0], [1.25, -0.028], [1.45, -0.052], 
 # to the angles of the jaw at the mouth's level, about 0.8 of the cheekbones' width; a smooth taper from there to a
 # broad U chin whose flat front is about 0.35 of it). And the profile: the face's front at the middle by height, before
 # the nose and lips (the upper lip a touch ahead of the lower, the fold under it, the chin forward to the lower lip).
-const FACE_W := [[-0.122, 0.016], [-0.113, 0.022], [-0.103, 0.03], [-0.09, 0.043], [-0.078, 0.056], [-0.066, 0.0645],
-		[-0.052, 0.0675], [-0.036, 0.0712], [-0.02, 0.0745], [-0.005, 0.075], [0.01, 0.074]]
-const FACE_Z := [[-0.124, 0.078], [-0.116, 0.106], [-0.108, 0.121], [-0.1, 0.1255], [-0.09, 0.1235], [-0.083, 0.1232],
+const FACE_W := [[-0.119, 0.015], [-0.11, 0.024], [-0.1, 0.0345], [-0.088, 0.047], [-0.077, 0.0565], [-0.066, 0.0635],
+		[-0.052, 0.0685], [-0.036, 0.072], [-0.02, 0.0745], [-0.005, 0.075], [0.01, 0.074]]
+const FACE_Z := [[-0.121, 0.078], [-0.113, 0.105], [-0.105, 0.1195], [-0.097, 0.1238], [-0.088, 0.1226], [-0.082, 0.1226],
 		[-0.0725, 0.1237], [-0.062, 0.128], [-0.052, 0.1268], [-0.045, 0.125], [-0.038, 0.121], [-0.03, 0.117], [-0.02, 0.112],
 		[-0.005, 0.106], [0.01, 0.103]]
 
@@ -135,8 +140,9 @@ static func sdf(q: Vector3, o: Dictionary) -> float:
 		return f
 	# the forehead: a broad round, sloping back as it rises, its sides turning back into the skull
 	f = _u(f, _el(p, Vector3(0.0, 0.043, 0.044), Vector3(0.068, 0.07, 0.084)), 0.03)
-	# the brow ridge, ending at the outer brow
-	f = _u(f, _el(p, Vector3(0.0, 0.025, 0.094), Vector3(0.064, 0.016, 0.034)), 0.018)
+	# the brow ridge, ending at the outer brow: barely there (a woman's brow hardly projects: forehead to bridge is one
+	# gentle curve in profile, not a shelf)
+	f = _u(f, _el(p, Vector3(0.0, 0.024, 0.087), Vector3(0.062, 0.017, 0.03)), 0.03)
 	# the temples hollow in behind the outer brow, above the cheekbone
 	f = _i(f, -_el(p, Vector3(0.088, 0.03, 0.074), Vector3(0.016, 0.026, 0.03)), 0.022)
 	# the cheekbones: high, the face's widest, standing a little out at the side and turning back into the side plane
@@ -145,6 +151,8 @@ static func sdf(q: Vector3, o: Dictionary) -> float:
 	f = _u(f, _el(p, Vector3(0.068, -0.008, 0.02), Vector3(0.012, 0.01, 0.05)), 0.014)
 	# (between them and the nose, under the eyes: the broad flat front of the upper jaw)
 	f = _u(f, _el(p, Vector3(0.027, -0.01, 0.07), Vector3(0.031, 0.019, 0.038)), 0.02)
+	# (the apples of the cheeks: a young soft fullness just under the eyes toward the front, high above the mouth)
+	f = _u(f, _el(p, Vector3(0.036, -0.019, 0.087), Vector3(0.02, 0.015, 0.021)), 0.022)
 	# (nothing of the skull or the cheekbones may stand out past the lower face's outline below the cheekbones: from
 	# the front the face is widest at the cheekbones, never lower down)
 	var wl := face_w(p.y)
@@ -156,14 +164,15 @@ static func sdf(q: Vector3, o: Dictionary) -> float:
 	# (the profile: the upper lip a touch ahead of the lower, the chin forward to about the lower lip)
 	var ch := float(o["chin"])
 	var zf := face_z(p.y) + ch * smoothstep(-0.075, -0.1, p.y)
-	var dz := wl * wl / 0.062
+	var dz := wl * wl / 0.052
 	# (a horseshoe from above: the front a broad even curve, the sides running straight back from its widest)
 	var lf := _el2(Vector2(p.x, maxf(p.z - (zf - dz), 0.0)), Vector2(wl, dz))
 	# (its back edge: the jaw's ramus, under the ear)
-	lf = _i(lf, p.z + 0.03, 0.01)
-	# (its underside: one straight line in profile from under the chin up to the angle of the jaw under the ear)
-	var yb := lerpf(-0.0735, -0.1175, clampf((p.z + 0.03) / 0.14, 0.0, 1.0))
-	lf = _i(lf, (p.y - yb) * 0.95, 0.016)
+	lf = _i(lf, p.z + 0.036, 0.03)
+	# (its underside: one straight line in profile from under the chin up to the angle of the jaw under the ear; the angle
+	# and the jawline's edge well rounded, so in three-quarter view the jaw turns softly instead of at a corner)
+	var yb := lerpf(-0.069, -0.1145, clampf((p.z + 0.036) / 0.146, 0.0, 1.0))
+	lf = _i(lf, (p.y - yb) * 0.95, 0.032)
 	# (its top hides under the cheekbones and the eyes)
 	lf = _i(lf, 0.004 - p.y, 0.02)
 	f = _u(f, lf, 0.02)
@@ -181,18 +190,31 @@ static func sdf(q: Vector3, o: Dictionary) -> float:
 	var pe := _turn(p - Vector3(ey.x, ey.y, 0.118), EYE_TURN) + Vector3(0.0, 0.0, 0.118)
 	f = _i(f, -_el(pe, Vector3(0.001, 0.002, 0.13), Vector3(ew + 0.006, 0.02, 0.026)), 0.012)
 	f = _u(f, _el(pe, Vector3(0.0, 0.0, 0.096), Vector3(ew * 1.12, 0.019, 0.02)), 0.006)
-	# the nose: a bridge from between the eyes, narrow at the top, to a defined tip well forward; the nostrils' wings
-	# set against the cheeks either side of it
+	# the nose: small, straight to softly scooped in profile; its bridge rises low between the eyes (it doesn't stand
+	# proud at eye level) and runs to a small, slightly upturned tip; narrow nostrils' wings against the cheeks
 	var nk := float(o["nose"])
 	if p.x < 0.032 and p.y < 0.03 and p.y > -0.055:
-		var tip := Vector3(0.0, NOSE_Y + 0.003, 0.1293 + 0.02 * nk)
-		var pn := Vector3(p.x * lerpf(1.55, 1.0, smoothstep(0.01, NOSE_Y, p.y)), p.y, p.z)
-		var nose := _cap(pn, Vector3(0.0, NASION.x, NASION.y - 0.0075), tip + Vector3(0, 0.005, -0.0025), 0.0064, 0.007)
-		nose = maxf(nose, _el(p, tip, Vector3(0.0068, 0.0068, 0.0074)))
-		# (the underside, from the tip back to the lip)
-		nose = maxf(nose, _cap(p, tip + Vector3(0, -0.0035, -0.004), Vector3(0.0, NOSE_Y - 0.0065, 0.123), 0.004, 0.0035))
-		nose = _u(nose, _el(p, Vector3(0.0085, NOSE_Y - 0.0033, 0.119 + 0.004 * nk), Vector3(0.0064, 0.0058, 0.0095)), 0.006)
-		f = _u(f, nose, 0.01)
+		var tip := Vector3(0.0, NOSE_Y + 0.004, 0.1285 + 0.016 * nk)
+		var root := Vector3(0.0, 0.003, NASION.y - 0.0105)
+		var pn := Vector3(p.x * lerpf(1.45, 1.0, smoothstep(0.0, NOSE_Y, p.y)), p.y, p.z)
+		# (the bridge: a rounded ridge whose section only widens going back into the face (a parabola across it), so its
+		# sides never overhang the cheek (round bars did, and faced away from a camera in front: a pinhole beside the
+		# nose) and shade in a soft gradient (flat steep sides drew a thin dark stroke on the side away from the sun))
+		var end := tip + Vector3(0.0, 0.004, -0.002)
+		var t := clampf((p.y - root.y) / (end.y - root.y), 0.0, 1.0)
+		var za := lerpf(root.z, end.z, t) - 0.0072 * t * (1.0 - t) + 0.006
+		var c := lerpf(0.02, 0.0095, smoothstep(0.05, 0.6, t))
+		var nose := ((za - p.z) - pn.x * pn.x / c) / sqrt(1.0 + pow(2.0 * pn.x / c, 2.0))
+		nose = _i(nose, root.y + 0.006 - p.y, 0.012)
+		nose = _i(nose, p.y - end.y + 0.004, 0.005)
+		nose = _u(nose, _el(p, tip, Vector3(0.0064, 0.006, 0.0066)), 0.006)
+		# (the underside, from the tip back and a little down to the lip, the tip turned up: rounded, no ledge)
+		nose = _u(nose, _cap(p, tip + Vector3(0, -0.003, -0.0035), Vector3(0.0, NOSE_Y - 0.0055, 0.1215), 0.0038, 0.0033), 0.0025)
+		# (the lobule: one soft mass from the tip out to the nostrils' wings, so no groove between them catches a line of
+		# shade)
+		nose = _u(nose, _el(p, Vector3(0.0, NOSE_Y - 0.0008, tip.z - 0.0095), Vector3(0.0095, 0.0055, 0.0068)), 0.005)
+		nose = _u(nose, _el(p, Vector3(0.0076, NOSE_Y - 0.0028, 0.1175 + 0.004 * nk), Vector3(0.0056, 0.0052, 0.0088)), 0.009)
+		f = _u(f, nose, 0.013)
 	# the fine forms of the front: lips, philtrum, the fold under the lip
 	if p.z > 0.09 and p.x < 0.045 and p.y < -0.035:
 		f += _mouth(q, o) * smoothstep(0.09, 0.11, p.z)
@@ -257,7 +279,7 @@ static func _mouth(q: Vector3, o: Dictionary) -> float:
 	var bw := bow(x)
 	var wide := 0.0188 * mw / MOUTH_W
 	z += 0.0046 * exp(-pow((y - my - 0.0036 - bw * 0.7) / 0.0032, 2.0)) * exp(-pow(x / wide, 4.0))
-	z += 0.0058 * exp(-pow((y - my + 0.0066) / 0.0045, 2.0)) * exp(-pow(x / (wide * 0.92), 4.0))
+	z += 0.0068 * exp(-pow((y - my + 0.0068) / 0.0048, 2.0)) * exp(-pow(x / (wide * 0.92), 4.0))
 	z -= 0.0011 * exp(-pow((y - my) / 0.0011, 2.0)) * (1.0 - smoothstep(0.85, 1.1, ax / mw))
 	# (the corners tuck in; the smile lifts the cheeks a little beside them)
 	z -= 0.0016 * _g(ax - mw - 0.001, y - smile_y(mw, o), 0.0035, 0.004)
@@ -271,8 +293,11 @@ static func _mouth(q: Vector3, o: Dictionary) -> float:
 
 # The outermost crossing of the solid along d (from DC): marched in from outside, then halved down.
 static func surface(d: Vector3, o: Dictionary) -> Vector3:
-	if not o.has("nose"):
-		o = opts(o)
+	# (any key the dictionary lacks takes its default: one missing key fills them all in)
+	for k in DEFAULTS:
+		if not o.has(k):
+			o = opts(o)
+			break
 	var dir := d.normalized()
 	var t := 0.2
 	var f := sdf(dir * t, o)
@@ -298,8 +323,11 @@ static func surface(d: Vector3, o: Dictionary) -> Vector3:
 
 # From a 1-degree table of the surface's distance (filled as it is asked for), bilinear.
 static func surface_fast(d: Vector3, o: Dictionary) -> Vector3:
-	if not o.has("nose"):
-		o = opts(o)
+	# (any key the dictionary lacks takes its default: one missing key fills them all in)
+	for k in DEFAULTS:
+		if not o.has(k):
+			o = opts(o)
+			break
 	var key := o.hash()
 	if not _cache.has(key):
 		var arr := PackedFloat32Array()

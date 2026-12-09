@@ -4,12 +4,13 @@
 # interface this mirrors exactly), every piece skinned by a Bag. Model space at rest: KayKit units, +Z her front, +X
 # her left.
 #
-# The face: an oval with real contours, unlike Sara's long heart or the Tree-topper's egg: the skull narrowing over the
-# temples, cheekbones, full apples of the cheeks (she is smiling), a jaw tapering gently to an angle under each ear and
-# a natural, softly rounded chin (a U, not a point); a short upturned button nose; soft, tapered, gently arched copper
-# brows painted as fine hairs; slightly close-set almond eyes in sea-green, the lower lids lifted by her smile; a soft
-# smile, just parted on her top teeth, with dimples. Painted per pixel by SHADER in the head's rest space: freckles
-# across her nose and cheeks, rosy wind-bitten cheeks, nose tip and ear tips.
+# The face: an oval with real contours, unlike Sara's long heart or the Tree-topper's egg: the women's shared skull
+# and face (woman_face.gd), narrowing over the temples, cheekbones widest, full apples of the cheeks (she is smiling),
+# a jaw tapering gently to an angle under each ear and a natural, softly rounded chin (a U, not a point); a short
+# upturned button nose; soft, tapered, gently arched copper brows painted as fine hairs; slightly close-set almond
+# eyes in sea-green, the lower lids lifted by her smile; a soft smile, just parted on her top teeth, with dimples.
+# Painted per pixel by SHADER in the head's rest space: freckles across her nose and cheeks, rosy wind-bitten cheeks,
+# nose tip and ear tips.
 # The hair: real locks over an under-layer (the shade of the hair beneath, which shows between them). A parting on her
 # left; her front hair sweeps across her forehead toward her right brow and back over her right temple, tapered locks
 # lying over a soft swept volume; the rest is drawn back in overlapping locks (two layers) along great circles to a low
@@ -30,7 +31,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
-const JS = preload("res://scripts/tall/jaw_sculpt.gd")
+const WF = preload("res://scripts/tall/woman_face.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 
 # As sara_head.gd: everything but the neck and the braid is BUILT in a design space (head centre DC) and grown GROW
@@ -93,27 +94,23 @@ const EYE := Vector2(0.0415, 0.0085)    # an eye's middle from DC (x out from th
 const EYE_W := 0.025                      # an eye's half width
 const PART_X := 0.0                      # (no parting: her hair is swept straight back)
 const TIE_DIR := Vector3(0.6, -0.56, -0.57)   # which way the braid's gather is from DC (her left; tie(-1) mirrors it)
-const EAR := Vector3(0.107, -0.022, -0.026)   # an ear's middle from DC (her left)
+const EAR := Vector3(0.09, -0.014, -0.02)   # an ear's middle from DC (her left), on woman_face.gd's skull
 const CURL_ROOT := Vector3(-0.098, 0.088, 0.03)   # where the lifted curl grows, from DC (her right temple)
 const TEND_ROOT := Vector3(0.098, 0.045, 0.052)  # where a tendril leaves the hair, from DC (her left; x mirrored)
 const WIND := Vector3(0.35, 0.12, -0.93)          # the sea wind's way through her hair (back and to her left)
 
 # The hairline: its height (from DC) by the angle round the head (0 the front, PI the back). A clean swept-back line:
-# high on the forehead, rounding down at the temples to a point in front of each ear, up behind the ear, low at the nape.
-const HAIRLINE := [[0.0, 0.079], [0.45, 0.076], [0.85, 0.062], [1.12, 0.036], [1.3, 0.012], [1.42, 0.006], [1.6, 0.03],
-		[1.85, 0.03], [2.1, 0.0], [2.4, -0.05], [2.75, -0.07], [3.1416, -0.076]]
+# high on the forehead (the face's classic thirds), down over the temples to a point in front of each ear, up over the
+# ear, low at the nape.
+const HAIRLINE := [[0.0, 0.098], [0.25, 0.094], [0.5, 0.083], [0.72, 0.06], [0.88, 0.034], [1.05, 0.008], [1.25, -0.01],
+		[1.42, 0.0], [1.6, 0.03], [1.85, 0.03], [2.1, 0.0], [2.4, -0.05], [2.75, -0.07], [3.1416, -0.076]]
 
 # Where the face's features are (from DC): the nose tip, the line between the lips at the middle, the chin.
-const NOSE_Y := -0.0305
-const MOUTH_Y := -0.0605
+const NOSE_Y := WF.NOSE_Y
+const MOUTH_Y := WF.MOUTH_Y
 const MOUTH_W := 0.0182    # the mouth's half width
 const SMILE := 0.0046      # how far its corners turn up
-const CHIN_Y := -0.1115
-# How much fuller the chin is filled out (see _head_r): its last few centimetres, and the jaw up to the ears; and the
-# chin's lowest point (design space).
-const CHIN_TIP := 0.55
-const CHIN_FILL := 0.12
-const CHIN_LO := -0.117
+const CHIN_Y := WF.CHIN_Y
 
 static var _cache := {}
 
@@ -125,6 +122,7 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var one := material(false, palette)
 	var two := material(true, palette)
 	K.put(sk, "LkHead_Skin", _skin_mesh(), one)
+	K.put(sk, "LkHead_Neck", _neck_mesh(), material(false, palette, true))
 	K.put(sk, "LkHead_Hair", _hair_mesh(), one)
 	K.put(sk, "LkHead_Braid", _braid_mesh(), one)
 	K.put(sk, "LkHead_Wisps", _wisp_mesh(), two)
@@ -227,134 +225,19 @@ static func smile_y(x: float) -> float:
 	return MOUTH_Y + SMILE * m * m
 
 
-# A closed surface round `c`: rows closest together through the face (chin to brow), columns closest at the front.
-static func _shell(b, c: Vector3, lat: int, lon: int, surf: Callable, pts_key := "", front := 1.5) -> void:
-	var rows := []
-	var pts := PackedVector3Array()
-	var dens := func(th: float) -> float: return 1.0 + 2.2 * smoothstep(0.2, 0.42, th) * smoothstep(2.1, 1.8, th)
-	var cum := [0.0]
-	var steps := 400
-	for k in steps:
-		cum.append(float(cum[k]) + float(dens.call(PI * (k + 0.5) / steps)))
-	var total: float = cum[steps]
-	var kk := 0
-	for i in lat + 1:
-		var want := total * i / lat
-		while kk < steps - 1 and float(cum[kk + 1]) < want:
-			kk += 1
-		var th := PI * (kk + clampf((want - float(cum[kk])) / (float(cum[kk + 1]) - float(cum[kk])), 0.0, 1.0)) / steps
-		var row := []
-		for j in lon:
-			var u := -1.0 + 2.0 * j / lon
-			var ph := PI * signf(u) * pow(absf(u), front)
-			var p: Vector3 = c + surf.call(Vector3(sin(th) * sin(ph), -cos(th), sin(th) * cos(ph)))
-			row.append(p)
-			pts.append(p)
-		rows.append(row)
-	b.grid(rows, func(p: Vector3) -> Vector3: return p - c, true)
-	if pts_key != "":
-		_cache[pts_key] = pts
+# The head's surface the way `d` points (from DC): the women's shared skull and face (woman_face.gd), its lips and
+# lids shaped to her own mouth and eyes.
+const FACE := {"mouth_w": MOUTH_W, "smile": SMILE, "eye_w": EYE_W, "eye": EYE,
+		"nose": 0.75}   # (her short button nose)
 
 
-# The head's surface the way `d` points (from DC). A round-cheeked soft oval: the widest through the cheekbones, a
-# full, gently squared jaw with a real angle under each ear, rounding into a natural soft chin (a broad U, not a
-# point); the apples of the cheeks full (she is smiling), a soft hollow under the cheekbones toward the jaw; temples;
-# a brow ridge over shallow sockets; a short button nose (a low scooped bridge, a round upturned tip, broad wings);
-# a wide smile with a thin upper lip, a fuller lower one, the mouth just open between them, a dimple at each corner.
 static func _head_r(d: Vector3) -> Vector3:
-	return JS.sculpt(_head_r0(d), JAW)
+	return WF.surface(d, FACE)
 
 
-# Her lower jaw (Sara, Dec 7: the chins were too weak, the mouth running straight into the neck): a real angle under
-# each ear (about 126 degrees in profile), a jawline tapering from her round cheeks to a soft round chin a little
-# behind her lower lip, a clean under-chin back to the neck. Design units from DC (see jaw_sculpt.gd).
-const JAW := {
-	"gon": Vector2(-0.012, -0.0713), "con": Vector2(-0.0244, -0.0249),
-	"chin": Vector3(0.0, -0.099, 0.107), "chin_r": Vector3(0.023, 0.018, 0.019),
-	"gw": 0.072, "cw": 0.015, "cheek_w": 0.115, "cheek_h": 0.05, "k": 0.01, "kc": 0.016, "ko": 0.01,
-	"top": -0.015, "back": -0.06,
-}
-
-
-static func _head_r0(d: Vector3) -> Vector3:
-	var p := Vector3(d.x * DR.x, d.y * DR.y * (0.85 if d.y < 0.0 else 0.955), d.z * DR.z)
-	var front := smoothstep(-0.3, 0.7, d.z)
-	var back := smoothstep(0.1, -0.7, d.z)
-	# the skull: flatter sides, a full round back of the head, narrowing over the temples to the crown (an oval from
-	# the front, not a moon)
-	var sq := absf(d.x) * absf(d.z) * 4.0
-	p.x *= 1.0 + 0.05 * sq * smoothstep(-0.3, 0.2, d.y) - 0.04 * smoothstep(0.6, 0.95, absf(d.x)) * smoothstep(-0.2, 0.5, d.y)
-	p.x *= 1.0 - 0.075 * smoothstep(0.0, 0.75, d.y)
-	p.z *= 1.0 + 0.07 * back * exp(-pow((d.y - 0.12) / 0.45, 2.0))
-	p.z *= 1.0 - 0.2 * back * smoothstep(-0.25, -0.85, d.y)
-	# the forehead: rounder than Sara's (it shows: her hair is swept off it)
-	p.z *= 1.0 - 0.025 * front * smoothstep(0.3, 0.8, d.y)
-	# temples
-	p.x *= 1.0 - 0.06 * exp(-pow((absf(d.x) - 0.72) / 0.18, 2.0) - pow((d.y - 0.3) / 0.22, 2.0)) * smoothstep(-0.1, 0.4, d.z)
-	# the jaw: tapering gently from the cheekbones, easing off low down into a soft round chin
-	var low := clampf(-d.y / 0.95, 0.0, 1.0)
-	var nar := pow(smoothstep(0.04, 1.0, low), 1.1)
-	p.x *= 1.0 - 0.51 * nar * (0.55 + 0.45 * front) - 0.05 * pow(low, 3.0) * front
-	# (slimmer below the cheekbones from the front, so the face tapers clearly to the chin)
-	p.x *= 1.0 - 0.065 * smoothstep(0.06, 0.42, low) * (0.55 + 0.45 * front)
-	p.z *= 1.0 - 0.08 * pow(low, 2.0) * front
-	# the jaw's underside rises from the chin back to the angle of the jaw under each ear
-	var lift_u := smoothstep(0.66, -0.2, d.z) * (1.0 - 0.55 * smoothstep(0.4, 0.8, absf(d.x)) * smoothstep(-0.15, 0.2, d.z))
-	p.y *= 1.0 - 0.5 * lift_u * smoothstep(-0.2, -0.8, d.y)
-	# the angle of the jaw: a little fuller out under the ear, so the jawline reads from the side and three-quarter
-	var jaw := exp(-pow((d.y + 0.6) / 0.26, 2.0)) * exp(-pow((d.z - 0.15) / 0.45, 2.0))
-	p.x += 0.0045 * signf(d.x) * jaw * smoothstep(0.2, 0.6, absf(d.x))
-	# ... and the chin filled out into a broad U (Ted, Dec 6 night: "the chins are still too pointy - it makes the faces
-	# all look weird. Can we possibly round it out a little more - just not to the extent that it was before?"). Hers
-	# was a small point under a full jaw, so most of it goes to the last few centimetres (CHIN_TIP), a little more up
-	# the jaw toward the ears (CHIN_FILL). Wider only (the chin stays as low, the features keep their places), and only
-	# the front and sides: not under the ears, round the neck or behind; the tip's share only on the chin itself (out
-	# under the jaw it pushed the jaw's underside out past the neck, and from the side she had jowls).
-	# (tools/_r3c_profile.gd prints the outline.)
-	var tip := CHIN_TIP * (1.0 - smoothstep(CHIN_LO, CHIN_LO + 0.07, p.y)) * smoothstep(0.25, 0.65, d.z)
-	p.x *= 1.0 + tip + CHIN_FILL * (1.0 - smoothstep(CHIN_LO, -0.01, p.y)) * smoothstep(-0.3, 0.35, d.z)
-	if d.z > 0.0:
-		p.z *= 1.0 - 0.07 * smoothstep(0.35, 0.95, absf(d.x))
-		var f := smoothstep(0.25, 0.75, d.z)
-		var x := p.x
-		var y := p.y
-		var ax := absf(x)
-		var z := 0.0
-		# the nose: a low bridge scooping from between the eyes to a round tip that turns up; broad soft wings
-		var nb := smoothstep(0.015, -0.001, y) * smoothstep(NOSE_Y - 0.004, NOSE_Y + 0.008, y)
-		var rise := smoothstep(0.001, NOSE_Y + 0.004, y)
-		z += (0.0012 + 0.0046 * rise * rise) * exp(-pow(x / 0.0095, 2.0)) * nb
-		z += 0.0078 * g2(x, y - NOSE_Y - 0.0015, 0.0088, 0.0074)                                    # the round tip
-		z += 0.0034 * (g2(x - 0.0112, y - NOSE_Y + 0.0035, 0.0062, 0.0052) + g2(x + 0.0112, y - NOSE_Y + 0.0035, 0.0062, 0.0052))   # wings
-		z -= 0.0012 * g2(x, y - NOSE_Y + 0.0098, 0.013, 0.0026)                                      # tucked under it
-		# the philtrum: two soft ridges from under the nose to the lip
-		var ph := smoothstep(NOSE_Y - 0.009, NOSE_Y - 0.013, y) * smoothstep(MOUTH_Y + 0.004, MOUTH_Y + 0.009, y)
-		z += 0.0009 * exp(-pow((ax - 0.0036) / 0.0018, 2.0)) * ph - 0.0005 * exp(-pow(x / 0.002, 2.0)) * ph
-		# the smile: lips along its curve, the mouth just open between them, cheeks pushed up at its corners
-		var my := smile_y(x)
-		var mw := 1.0 - smoothstep(0.85, 1.12, ax / MOUTH_W)
-		z += 0.0026 * exp(-pow((y - my - 0.0034) / 0.0026, 2.0)) * exp(-pow(x / 0.017, 4.0))                     # upper lip
-		z += 0.0042 * exp(-pow((y - my + 0.0062) / 0.0036, 2.0)) * exp(-pow(x / 0.0148, 4.0))                    # lower lip
-		z -= 0.0015 * exp(-pow((y - my + 0.0012) / 0.002, 2.0)) * mw                                               # the opening
-		z -= 0.0022 * g2(x, y - my + 0.0165, 0.015, 0.0036)                                                        # under the lip
-		z -= 0.0013 * (g2(ax - MOUTH_W - 0.0035, y - smile_y(MOUTH_W) - 0.001, 0.0028, 0.0034))                   # dimples
-		z += 0.0016 * g2(ax - MOUTH_W - 0.004, y - my - 0.008, 0.008, 0.009)                                       # (the smile's cheek)
-		# the chin: a broad soft round, no point
-		z += 0.0088 * g2(x, y - CHIN_Y, 0.025, 0.017)
-		# the mouth and chin carried forward of the cheeks (a grown woman's profile, not a baby's)
-		z += 0.0085 * g2(x, y + 0.075, 0.04, 0.038)
-		# the eyes: a gentle brow ridge over shallow sockets, the eyeballs rounding the lids out
-		z -= 0.0066 * g2(ax - EYE.x, y - EYE.y, 0.024, 0.016)
-		z += 0.0048 * g2(ax - EYE.x, y - EYE.y, 0.016, 0.0105)
-		z += 0.0036 * g2(ax - EYE.x * 0.9, y - EYE.y - 0.031, 0.034, 0.009)
-		z -= 0.0007 * g2(x, y - EYE.y - 0.006, 0.012, 0.01)
-		# full apples of the cheeks (lifted by the smile), a cheekbone running back to the temple, a soft hollow under
-		z += 0.0056 * g2(ax - 0.053, y + 0.021, 0.022, 0.018)
-		z += 0.0036 * g2(ax - 0.074, y + 0.003, 0.02, 0.011)
-		p.x += 0.0036 * signf(x) * g2(ax - 0.074, y + 0.006, 0.026, 0.02)
-		z -= 0.003 * g2(ax - 0.066, y + 0.06, 0.02, 0.02)
-		p.z += z * f
-	return p
+# The same from woman_face.gd's cached table (sub-millimetre off the face's fine forms): what the hair is built on.
+static func _head_fast(d: Vector3) -> Vector3:
+	return WF.surface_fast(d, FACE)
 
 
 # Hair (1) or skin (0) over the head: the hairline's height by the angle round the head.
@@ -390,13 +273,16 @@ static func _from_polar(th: float, phi: float) -> Vector3:
 # The hair's under-layer (the locks lie on it; it shows between them as the shade of the hair beneath): close at the
 # sides and back, a little fuller over the crown and under the fringe, gathered up at the braid.
 static func _cap_r(d: Vector3) -> Vector3:
-	var p := _head_r(d)
+	var p := _head_fast(d)
 	var line := _hairline(p)
 	var m := smoothstep(line - 0.008, line + 0.008, p.y + 0.0081)
 	var vol := 0.005 + 0.006 * smoothstep(-0.3, 0.9, d.y)
 	vol += 0.006 * smoothstep(0.05, 0.75, d.z) * smoothstep(line, line + 0.026, p.y)
 	vol += 0.011 * exp(-(d - _gather()).length_squared() / 0.06)
-	vol *= lerpf(0.15, 1.0, smoothstep(line, line + 0.03, p.y))
+	# (over the forehead the hair grows from a fine edge; down the sides it lies over the temples and in front of the
+	# ears with a soft rolled edge of its own, standing out past the cheekbones)
+	var side := smoothstep(0.7, 1.05, absf(atan2(d.x, d.z)))
+	vol *= lerpf(lerpf(0.15, 0.62, side), 1.0, smoothstep(line, line + 0.03, p.y))
 	return p + d * lerpf(-0.012, vol, m)
 
 
@@ -414,7 +300,7 @@ static func _cap(b, lat: int, lon: int) -> void:
 		var hi := PI * 0.5
 		for k in 24:
 			var mid := (lo + hi) * 0.5
-			if _head_r(dir * cos(mid) + Vector3.UP * sin(mid)).y < line:
+			if _head_fast(dir * cos(mid) + Vector3.UP * sin(mid)).y < line:
 				lo = mid
 			else:
 				hi = mid
@@ -433,7 +319,7 @@ static func _cap(b, lat: int, lon: int) -> void:
 # A point over the head the way `q` points (from DC), `lift` above the hair (or the skin, where that's further out).
 static func _over(q: Vector3, lift: float) -> Vector3:
 	var d := q.normalized()
-	var a := _head_r(d)
+	var a := _head_fast(d)
 	var c := _cap_r(d)
 	return DC + (a if a.length() > c.length() else c) + d * lift
 
@@ -461,27 +347,108 @@ static func _skin_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(K.HEAD)
 	b.paint(Color(1, 1, 1), P_SKIN)
-	_shell(b, DC, 44, 58, _head_r, "skin_pts", 1.6)
+	var from := b.v.size()
+	WF.shell(b, 52, 56, FACE, DC)
+	var pts := PackedVector3Array()
+	for i in range(from, b.v.size()):
+		pts.append(b.v[i])
+	_cache["skin_pts"] = pts
 	for s: float in [-1.0, 1.0]:
 		b.group()
 		_ear(b, s)
 	_grow(b, 0)
-	# the neck, down into the shoulders (built where it is: not grown), flaring into the torso's top at y 1.9
-	b.group()
-	b.use(["chest", "head"])
-	var rings := []
-	for i in 9:
-		var t := float(i) / 8.0
-		var y := lerpf(1.84, 2.04, t)
-		var r := K.curve(NECK, y)
-		var ring := []
-		for j in 20:
-			var a := TAU * j / 20.0
-			ring.append(Vector3(cos(a) * r, y, sin(a) * r * 1.05 - 0.006 + 0.012 * t))
-		rings.append(ring)
-	b.tube(rings, false)
 	_cache["skin"] = _renormal(b.commit())
 	return _cache["skin"]
+
+
+# The neck: its own mesh, drawn with the head's shader but taking no shadows (its shade under the jaw painted in the
+# shader instead, as the Saint's): the jaw's shadow falling across it read as a dark, bruise-like band, dithered.
+static func _neck_mesh() -> ArrayMesh:
+	if _cache.has("neck"):
+		return _cache["neck"]
+	# (low down it is shaded with the very normals the body gives its skin where the two meet (tall_figure.gd's
+	# _neck_normal), easing to its own by 1.975, so no step in tone shows round her neck)
+	var m := _neck_build()
+	var arr := m.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for i in v.size():
+		var w := 1.0 - smoothstep(1.95, 1.975, v[i].y)
+		if w > 0.0:
+			var an := atan2((v[i].z - F.neck_zc(v[i].y)) / 1.05, v[i].x)
+			n[i] = n[i].lerp(F._neck_normal(v[i].y, an), w).normalized()
+	arr[Mesh.ARRAY_NORMAL] = n
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_cache["neck"] = out
+	return out
+
+
+static func _neck_build() -> ArrayMesh:
+	var b := K.Bag.new()
+	b.use(["chest", "head"])
+	# (the neck: not grown, COLOR.a 0.5 so the shader knows)
+	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
+	var rings := []
+	# (rings 5 mm apart from 1.9 to 1.96, round where it comes out from under the torso's sheath, 2 cm elsewhere)
+	var ys := []
+	for i in 3:
+		ys.append(1.84 + 0.02 * i)
+	for i in 12:
+		ys.append(1.9 + 0.005 * i)
+	for i in 5:
+		ys.append(1.96 + 0.02 * i)
+	for y: float in ys:
+		var t := (y - 1.84) / 0.2
+		var r := K.curve(NECK, y)
+		# (where the body's skin is outside it, it goes in under it steeply, so the two cross in one clean line; above
+		# that it stands a clear 1.6 mm outside the body's skin)
+		var round := _torso_round(y) if y < 1.975 else PackedFloat32Array()
+		var ring := []
+		for j in 24:
+			var a := TAU * j / 24.0
+			var rj := r
+			if not round.is_empty():
+				var tr := _round_at(round, a)
+				rj = maxf(r - 0.004, tr + 0.0016 - 3.0 * maxf(tr - r, 0.0))
+			ring.append(Vector3(cos(a) * rj, y, sin(a) * rj * 1.05 - 0.006 + 0.012 * t))
+		rings.append(ring)
+	b.tube(rings, false)
+	return _renormal(b.commit())
+
+
+# The body's torso round the neck at height y (radius by angle, as the neck's rings measure it).
+static func _torso_round(y: float) -> PackedFloat32Array:
+	var zc := F.neck_zc(y)
+	var out := PackedFloat32Array()
+	out.resize(360)
+	out.fill(-1.0)
+	var best := PackedFloat32Array()
+	best.resize(360)
+	best.fill(9.0)
+	for k in 1440:
+		var p := F.torso_point(y, TAU * k / 1440.0)
+		var v := Vector2(p.x, (p.z - zc) / 1.05)
+		var deg := fposmod(atan2(v.y, v.x), TAU) * 360.0 / TAU
+		var bin := int(roundf(deg)) % 360
+		var off := absf(deg - roundf(deg))
+		if off < best[bin]:
+			best[bin] = off
+			out[bin] = v.length()
+	for pass_i in 8:
+		for d in 360:
+			if out[d] < 0.0:
+				var l := out[(d + 359) % 360]
+				var n := out[(d + 1) % 360]
+				out[d] = maxf(l, n) if l < 0.0 or n < 0.0 else 0.5 * (l + n)
+	return out
+
+
+static func _round_at(round: PackedFloat32Array, a: float) -> float:
+	var deg := fposmod(a, TAU) * 360.0 / TAU
+	var i := int(floorf(deg)) % 360
+	return lerpf(round[i], round[(i + 1) % 360], deg - floorf(deg))
+
 
 
 # Grow a bag's vertices from `from` on out of design space (see GROW).
@@ -657,10 +624,10 @@ static func _wave(b) -> void:
 		for s in 31:
 			var d := _slerp(root, end, float(s) / 30.0)
 			var tries := 0
-			var hp := _head_r(d)
+			var hp := _head_fast(d)
 			while hp.y < _hairline(hp) + 0.002 and tries < 12 and float(s) < 24.0:
 				d = (d + Vector3.UP * 0.04).normalized()
-				hp = _head_r(d)
+				hp = _head_fast(d)
 				tries += 1
 			seg.append(d)
 		_drawn(b, seg, seed, 0.0038, 1.5, 0.0042, all)
@@ -689,10 +656,10 @@ static func _wave(b) -> void:
 				if th > 0.45:
 					var need := -0.004 + 0.007 * K.hash1(phi * 9.0 + k)
 					var tries := 0
-					var hp := _head_r(d)
+					var hp := _head_fast(d)
 					while hp.y < _hairline(hp) + need and tries < 10:
 						d = (d + Vector3.UP * 0.045).normalized()
-						hp = _head_r(d)
+						hp = _head_fast(d)
 						tries += 1
 					if hp.y < _hairline(hp) + need:
 						break
@@ -1045,15 +1012,16 @@ static func _wisp_mesh() -> ArrayMesh:
 
 # ---------------- the material ----------------
 
-static func material(two_sided: bool, palette := {}) -> ShaderMaterial:
+static func material(two_sided: bool, palette := {}, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	for k in palette:
 		if PALETTE.has(k):
 			params[k + "_col"] = Color(palette[k])
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("lk_head" + ("2" if two_sided else ""), head + _code(), params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("lk_head" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + _code(), params)
 
 
 static func _v3(v: Vector3) -> String:
@@ -1286,16 +1254,17 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec) {
 	float side = f.x < 0.0 ? -1.0 : 1.0;
 	vec3 c = base;
 	// soft contour: a shade at the sides of the face and under the jaw line, the temples
-	c *= 1.0 - 0.045 * smoothstep(0.07, 0.105, ax) * smoothstep(0.02, -0.08, f.y) * smoothstep(0.02, 0.06, p.z - DC.z);
+	c *= 1.0 - 0.035 * smoothstep(0.07, 0.105, ax) * smoothstep(0.02, -0.08, f.y) * smoothstep(0.02, 0.06, p.z - DC.z);
 	c *= 1.0 - 0.05 * smoothstep(0.075, 0.1, ax) * smoothstep(0.02, 0.06, f.y);
 	// light on the forehead, the bridge of the nose, the cheekbones and the chin
 	c = mix(c, c * 1.06 + vec3(0.02, 0.015, 0.01), exp(-pw(f.x / 0.03, 2.0) - pw((f.y - 0.06) / 0.022, 2.0)) * 0.4);
 	c = mix(c, c * 1.06 + vec3(0.02), exp(-pw(f.x / 0.005, 2.0) - pw((f.y + 0.007) / 0.02, 2.0)) * 0.35);
-	c = mix(c, c * 1.06 + vec3(0.025, 0.018, 0.012), exp(-pw((ax - 0.06) / 0.018, 2.0) - pw((f.y + 0.005) / 0.009, 2.0)) * 0.5);
+	c = mix(c, c * 1.06 + vec3(0.025, 0.018, 0.012), exp(-pw((ax - 0.064) / 0.014, 2.0) - pw((f.y + 0.004) / 0.005, 2.0)) * 0.3);
 	c = mix(c, c * 1.04 + vec3(0.02), exp(-pw(f.x / 0.014, 2.0) - pw((f.y - CHIN_Y + 0.002) / 0.009, 2.0)) * 0.35);
 	c *= 1.0 - 0.06 * exp(-pw((ax - 0.068) / 0.016, 2.0) - pw((f.y + 0.06) / 0.02, 2.0));
-	// rosy, wind-bitten cheeks: a broad warm flush over the apples, across the bridge of the nose, the tip of it
-	float bl = exp(-pw((ax - 0.055) / 0.025, 2.0) - pw((f.y + 0.021) / 0.017, 2.0));
+	// rosy, wind-bitten cheeks: a warm flush high on the cheekbones (lower, under the eyes, it read as puffy pads on
+	// woman_face.gd's cheeks), across the bridge of the nose, the tip of it
+	float bl = exp(-pw((ax - 0.061) / 0.022, 2.0) - pw((f.y + 0.01) / 0.013, 2.0));
 	c = mix(c, blush_col, bl * 0.33);
 	c = mix(c, blush_col, exp(-pw(f.x / 0.04, 2.0) - pw((f.y + 0.011) / 0.009, 2.0)) * 0.16);
 	c = mix(c, blush_col, exp(-pw(f.x / 0.008, 2.0) - pw((f.y - NOSE_Y - 0.002) / 0.007, 2.0)) * 0.3);
@@ -1400,16 +1369,24 @@ void fragment() {
 	vec3 q = rp - DC;
 	if (part < 0.5) {
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
-		back = skin_col * vec3(0.55, 0.22, 0.16) * 0.45;
-		if (q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
+		// (a soft neutral fill on the face, as the other women's heads have: under woman_face.gd's nose and cheekbones the
+		// warm back-light read as orange-brown marks; down the neck it eases back to her body's own, so the join matches)
+		back = mix(vec3(0.63, 0.55, 0.5), skin_col * vec3(0.55, 0.22, 0.16) * 0.45, 1.0 - smoothstep(1.955, 1.995, rp.y));
+		if (vcol.a > 0.4 && vcol.a < 0.6) {
+			// (the neck takes no shadows: the jaw's shade painted on it instead, soft, deepest just under the chin at
+			// the front and fading down the neck, from nothing where the body's skin takes over, ~1.93)
+			float sh = smoothstep(1.932, 1.975, rp.y) * (0.55 + 0.45 * smoothstep(-0.03, 0.03, q.z));
+			c *= mix(vec3(1.0), vec3(0.86, 0.74, 0.7), sh);
+		}
+		if (vcol.a > 0.75 && q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
 			c = face(c, rp, rough, spec);
 		}
 		// the ears: warm, rosy at the rims (the wind), shaded in their bowls
 		vec3 eq = vec3(abs(rp.x), rp.y, rp.z) - EAR;
-		if (abs(rp.x) > 0.09) {
+		if (abs(rp.x) > 0.073) {
 			float ear = exp(-dot(eq.yz / vec2(0.034, 0.022), eq.yz / vec2(0.034, 0.022)));
 			c = mix(c, blush_col, ear * 0.32);
-			c *= 1.0 - 0.18 * exp(-dot(eq.yz / vec2(0.013, 0.008), eq.yz / vec2(0.013, 0.008))) * smoothstep(0.106, 0.112, abs(rp.x));
+			c *= 1.0 - 0.18 * exp(-dot(eq.yz / vec2(0.013, 0.008), eq.yz / vec2(0.013, 0.008))) * smoothstep(0.089, 0.095, abs(rp.x));
 		}
 		if (q.y < -0.1) {
 			c *= 1.0 - 0.14 * smoothstep(-0.215, -0.165, q.y) * smoothstep(-0.115, -0.15, q.y) * smoothstep(-0.02, 0.04, q.z);
