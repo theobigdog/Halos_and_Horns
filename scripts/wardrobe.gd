@@ -12,10 +12,16 @@
 # your body first, then the others, every card tinted by the body it is for (a legend over them), and each one for
 # another body tagged FULL OUTFIT SWAP: picking it puts on that outfit (Characters.with_body). The Skin tab: the team's
 # plain colours, then each listed outfit's own colour by its name ("natural", the head's own, lights that head's card).
+# Ted, Dec 9 (notes 1 and 4): the cards took ~30 s to appear, and "thumbnails of single-slot swaps... just show the
+# slot-item by itself... and just show full bodies if it will change the whole look". So a card that changes one piece
+# shows that piece alone (a halo, a head, an upper or lower body), a FULL OUTFIT SWAP card shows the whole outfit it
+# puts on (a cyan edge), the Skin tab shows the colours themselves; all baked ahead of time (wardrobe_pieces.gd) and
+# shown at once. Only saved looks are drawn while you play (started as the Wardrobe opens: OutfitThumbs.warm).
 extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
 const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
+const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const BlessingPreview = preload("res://scripts/blessing_preview.gd")
 const SLOTS := [["crown", "Halo / Horns"], ["head", "Head"], ["upper", "Upper body"],
 		["lower", "Lower body"], ["skin", "Skin"], ["trail", "Blessing / Flame"]]
@@ -56,6 +62,9 @@ func _ready() -> void:
 		thumbs = OutfitThumbs.new()
 		add_child(thumbs)
 	thumbs.made.connect(_on_thumb)
+	visibility_changed.connect(func():   # (closed, by Done or Esc: nothing more drawn in the background)
+		if not visible and thumbs != null:
+			thumbs.drop_queue(true))
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 16)
@@ -143,7 +152,7 @@ func _ready() -> void:
 	done.custom_minimum_size = Vector2(0, 42)
 	done.pressed.connect(func():
 		visible = false
-		thumbs.drop_queue()
+		thumbs.drop_queue(true)
 		if on_done.is_valid():
 			on_done.call())
 	right.add_child(done)
@@ -154,6 +163,10 @@ func open(current: Dictionary, saved: Array) -> void:
 	presets = saved.duplicate(true)
 	visible = true
 	_note.text = ""
+	for p in presets:   # (your saved looks are the only pictures drawn here: started now, ready by the time you look)
+		var r := str(p.get("team", ""))
+		if r in ["angel", "demon"]:
+			thumbs.warm(r, Characters.own_outfit(p.get("outfit", {}), r))
 	_fit()
 	_set_team(team)
 	_center.call_deferred()
@@ -184,7 +197,7 @@ func _sync() -> void:
 	_fill_tab()
 
 
-# The open tab's cards: a picture of you in each option (its own frame), the one you wear lit up.
+# The open tab's cards: a picture of each option (the piece alone, or the whole outfit it swaps to), the one you wear lit up.
 func _fill_tab() -> void:
 	if _tabs == null:
 		return
@@ -211,7 +224,7 @@ func _fill_tab() -> void:
 	if body:
 		var what := "Heads" if slot == "head" else ("Upper bodies" if slot == "upper" else "Lower bodies")
 		var rest := "upper and lower body" if slot == "head" else ("head and lower body" if slot == "upper" else "head and upper body")
-		_hints[slot].text = "%s for %s (yours) first: these change only that piece. The rest are for other bodies: picking one is a FULL OUTFIT SWAP (its outfit's own %s come too)." % [what, own_body, rest]
+		_hints[slot].text = "%s for %s (yours) first, each shown on its own: these change only that piece. The rest are for other bodies, shown as the whole outfit you'd get: picking one is a FULL OUTFIT SWAP (its own %s come too)." % [what, own_body, rest]
 	var later := []   # (on another body: after the rest, from a new row, grouped by body)
 	for o in Characters.options(slot, team):
 		var fits := not body or Characters.body_kind(str(o[0])) == kind
@@ -244,9 +257,12 @@ func _new_row(grid: GridContainer) -> void:
 # still send) lights the card of the head you wear's own colour, or none if it hasn't one.
 func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 	var own_hex := Characters.skin_hex_of(Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))).to_lower()
-	_hints["skin"].text = "The team's plain colours first, then the skin colours of particular outfits (by the outfit's name). Any of them goes on any body."
-	var plain: Array = Characters.SKINS.map(func(s): return s[0])
 	var outfit_ids: Array = Characters.outfit_skins(team).map(func(s): return s[0])
+	_hints["skin"].text = ("The team's plain colours first, then the skin colours of particular outfits (by the outfit's name). Any of them goes on any body." if not outfit_ids.is_empty()
+			else "The team's skin colours. Any of them goes on any body.")
+	var plain: Array = Characters.SKINS.map(func(s): return s[0])
+	# ("natural", the head's own colour, also lights the plain card it folds into: Characters.SKIN_TWINS)
+	var folds := Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))
 	var started := false
 	for o in Characters.options("skin", team):
 		var id := str(o[0])
@@ -258,48 +274,48 @@ func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 		var hex := Characters.skin_hex_of(id)
 		if id == Characters.SaraSet.SKIN:
 			hex = Characters.SaraSet.skin_hex(team)
-		var on: bool = cur.get("skin") == id or (cur.get("skin") == "natural" and id in outfit_ids and own_hex != "" and hex.to_lower() == own_hex)
-		_option_card(grid, "skin", o, cur, true, on)
+		var on: bool = cur.get("skin") == id or (cur.get("skin") == "natural" and ((id in outfit_ids and own_hex != "" and hex.to_lower() == own_hex) or id == folds))
+		_option_card(grid, "skin", o, cur, true, on, hex)
 		var card: Button = grid.get_child(grid.get_child_count() - 1)
-		if hex != "":   # (a dot of the colour itself: a head that ignores skin, Krampus's, still shows which it is)
-			var dot := TextureRect.new()
-			dot.texture = OutfitThumbs.swatch(Color(hex))
-			dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			dot.size = Vector2(26, 26)
-			dot.position = Vector2(6, 6)
-			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			card.add_child(dot)
 		card.tooltip_text = "%s\n%s" % [o[1], "A plain colour" if id in plain else ("An outfit's own skin colour (%s)" % o[1] if id in outfit_ids else "")]
 
 
-# One option's card: a picture of you wearing it. `fits` false: made for another body (marked FULL OUTFIT SWAP:
-# picking it puts on that outfit). On the Head, Upper and Lower body tabs the card is tinted by the body it is for.
-func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, fits: bool, lit = null) -> void:
+# One option's card. A piece for your body (and any halo or horns): that piece alone. `fits` false: made for another
+# body (marked FULL OUTFIT SWAP: picking it puts on that outfit), so the card shows that whole outfit. A skin: its colour
+# (`hex`). On the Head, Upper and Lower body tabs the card is tinted by the body it is for.
+func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, fits: bool, lit = null, hex := "") -> void:
 	var wear := Characters.with_body(cur, slot, str(o[0]), team) if slot in Characters.BODY_SLOTS else cur.duplicate()
 	if not slot in Characters.BODY_SLOTS:
 		wear[slot] = o[0]
 	var tex: Texture2D
 	var live: SubViewport = null
-	var frame := "head" if slot in ["crown", "head"] else "body"
+	var key := ""
 	if slot == "trail" and team == "angel":
 		live = BlessingPreview.new(o[0])   # (the real throw, flying across its card)
 		tex = live.get_texture()
 	elif slot == "trail":   # (the real flame too: blessing_preview.gd's demon form)
 		live = BlessingPreview.new(o[0], "demon", Characters.trail_color(team, wear))
 		tex = live.get_texture()
+	elif slot == "skin":   # (the colour itself, big: Krampus's head ignores skin, so a picture of him wouldn't say)
+		tex = OutfitThumbs.swatch(Color(hex), false, 0.3) if hex != "" else null
+	elif fits:
+		tex = thumbs.piece(team, slot, o[0])
+		key = OutfitThumbs.piece_key(team, slot, o[0])
 	else:
-		tex = _thumb(wear, frame)
+		var whole := Pieces.swap_outfit(team, slot, str(o[0]))
+		tex = _thumb(whole, "body")
+		key = OutfitThumbs.key(team, whole, "body")
 	var value = o[0]
 	var on: bool = cur.get(slot) == o[0] or (slot in ["upper", "lower"] and Characters.body_piece(str(cur.get(slot))) == Characters.body_piece(str(o[0])))
 	if lit != null:
 		on = lit
-	var card := _card(grid, tex, o[1], on, func(): _pick(slot, value), OutfitThumbs.key(team, wear, frame))
+	var card := _card(grid, tex, o[1], on, func(): _pick(slot, value), key)
 	if live:
 		card.add_child(live)
 	if not slot in Characters.BODY_SLOTS:
 		return
 	var k := Characters.body_kind(str(o[0]))
-	OutfitThumbs.dress_card(card, _tint(k))
+	OutfitThumbs.dress_card(card, _tint(k), not fits)
 	var other := Characters.body_label(k)
 	var piece := "head" if slot == "head" else ("upper body" if slot == "upper" else "lower body")
 	if fits:
@@ -312,6 +328,11 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	card.tooltip_text = "%s\nFULL OUTFIT SWAP: this %s is for %s, not yours, so picking it changes your whole outfit (its own %s come with it)." % [
 			o[1], piece, other, " and ".join(comes) if not comes.is_empty() else "pieces"]
 	card.add_child(_swap_tag())
+	var gap := Control.new()   # (the whole outfit drawn under the tag, not behind it)
+	gap.custom_minimum_size.y = 22
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.get_child(0).add_child(gap)
+	card.get_child(0).move_child(gap, 0)
 
 
 # The card tint for a body kind (none for the classic body).
@@ -427,7 +448,8 @@ func _fill_looks(grid: GridContainer) -> void:
 			grid.add_child(Control.new())
 	for m in Characters.matching_sets(team):
 		var o: Dictionary = Characters.clean_outfit(m[1], team)
-		o["trail"] = outfits[team].get("trail", o["trail"])   # (a matching set dresses you; your colour stays)
+		if Characters.own_trail(str(o["head"]), team) == "":   # (a matching set dresses you; your colour stays, unless
+			o["trail"] = outfits[team].get("trail", o["trail"])  #  the set has a blessing of its own: Ted, Dec 9, note 5)
 		_card(grid, _thumb(o, "body"), "Matching: " + m[0], o == outfits[team], func(): _wear(o), OutfitThumbs.key(team, o, "body"))
 
 
@@ -466,9 +488,10 @@ func _card(grid: GridContainer, tex: Texture2D, label: String, on: bool, act: Ca
 		l.add_theme_font_size_override("font_size", 13)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(l)
-	if not _cards.has(key):
-		_cards[key] = []
-	_cards[key].append(tr)
+	if key != "":   # (a picture still being made: put in when it is)
+		if not _cards.has(key):
+			_cards[key] = []
+		_cards[key].append(tr)
 	grid.add_child(b)
 	return b
 

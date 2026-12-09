@@ -8,6 +8,8 @@
 # hand-animated ribbon trail, a few trailing motes and its own impact flourish. No particles.
 # Dec 8 (Ted: blessings for the outfits that warrant one): the Stained-glass Saint's rose-window medallion with
 # jewel shards circling it, and the Storm Seraph's crackling ball of lightning with forked arcs jumping off it.
+# Dec 9: the Prismatic Seraph's: a cut crystal full of white light in three crossed rainbow orbits (her halo's), a
+# trail of light splitting into a rainbow behind it; where it lands, a little rainbow rises over a ring of colours.
 extends Node3D
 
 const Effects = preload("res://scripts/effects.gd")
@@ -222,6 +224,7 @@ const LOOKS := {
 	"stained_glass": {"w": 0.3, "len": 3.0, "style": 7, "tail": Color(0.55, 0.4, 1.0), "motes": 30.0},
 	"storm_bolt": {"w": 0.3, "len": 3.2, "style": 8, "tail": Color(0.35, 0.55, 1.0), "motes": 34.0},
 	"holy_fire": {"w": 0.32, "len": 3.0, "style": 9, "tail": Color(0.85, 0.16, 0.06), "motes": 38.0},
+	"prismatic": {"w": 0.36, "len": 3.2, "style": 10, "tail": Color(0.6, 0.4, 1.0), "motes": 34.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -258,6 +261,7 @@ func _build_look() -> void:
 		"stained_glass": _make_glass()
 		"storm_bolt": _make_storm()
 		"holy_fire": _make_holy_fire()
+		"prismatic": _make_prismatic()
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -464,6 +468,45 @@ func _make_holy_fire() -> void:
 	_glow_sprite(self, Color(1.0, 0.55, 0.18), 1.05, 0.35)
 
 
+# --- Prismatic Seraph (Ted, Dec 9: "When I select... the prismatic angel, it should automatically change to the
+# prismatic blessing"): her halo thrown. A cut crystal full of white light, the fire in its facets flashing every colour
+# as it tumbles, a four-pointed star shining out of it with a rainbow corona, three crossed rainbow orbits turning round
+# it (the colour running round each ring, a glint riding each), and its light splitting into a rainbow behind it.
+# The pair's one rainbow (prismatic_fiend_head.gd rainbow_code(): spectrum(t), 0 red .. 1 violet).
+const PRISM_ORBIT_R := 0.2
+
+
+func _make_prismatic() -> void:
+	var gem := _mesh_child(_body, _gem_mesh(), _prism_mat(0))
+	gem.scale = Vector3.ONE * 0.09
+	_extras.append(_glow_sprite(self, Color(1.0, 0.98, 1.0), 0.64, 0.95, 11))   # [0] the star
+	for i in 3:                                                                   # [1..3] the orbits
+		var holder := Node3D.new()
+		add_child(holder)
+		var ring := _mesh_child(holder, _orbit_mesh(), _prism_mat(1))
+		ring.scale = Vector3.ONE * PRISM_ORBIT_R * (1.0 + 0.09 * i)
+		_extras.append(holder)
+	for i in 3:                                                                   # [4..6] a glint riding each
+		_extras.append(_glow_sprite(self, Color(1.0, 1.0, 1.0), 0.14, 1.0, 1))
+	_glow_sprite(self, Color(0.95, 0.85, 1.0), 1.0, 0.3)
+
+
+# The rainbow the Prismatic pair share, as seen (GDScript's copy of the shaders' spectrum(t)): 0 red .. 1 violet.
+static func spectrum(t: float) -> Color:
+	var h := clampf(t, 0.0, 1.0) * 0.8
+	var f := func(o: float) -> float: return clampf(absf(fposmod(h + o, 1.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0)
+	return Color(f.call(0.0), f.call(2.0 / 3.0), f.call(1.0 / 3.0))
+
+
+# Six colours along it (red, orange, yellow, green, blue, violet), for sparkles.
+static func _prism_colours() -> Array:
+	return _cached("prism_colours", func():
+		var a := []
+		for t in [0.0, 0.1, 0.21, 0.42, 0.78, 1.0]:
+			a.append(spectrum(t))
+		return a)
+
+
 func _make_plain() -> void:
 	var s := SphereMesh.new()
 	s.radius = size
@@ -539,6 +582,21 @@ func _process(delta: float) -> void:
 			var gl: Node3D = _extras[4]
 			gl.set_instance_shader_parameter("spin", _t * 2.0)
 			gl.scale = Vector3.ONE * 0.55 * (0.75 + 0.35 * pow(0.5 + 0.5 * sin(_t * 7.0), 3.0))
+		"prismatic":
+			# the crystal tumbles; its star turns slowly, breathing; the three orbits cross at 60 degrees from each other
+			# (as her halo's), each turning in its own plane, the whole cage turning slowly round
+			_body.basis = Basis(Vector3.UP, _t * 4.2) * Basis(Vector3(1, 0, 0.4).normalized(), _t * 2.3)
+			var star: Node3D = _extras[0]
+			star.set_instance_shader_parameter("spin", _t * 1.4)
+			star.scale = Vector3.ONE * 0.64 * (0.9 + 0.12 * sin(_t * 9.0))
+			var cage := Basis(Vector3.UP, _t * 1.3)
+			for i in 3:
+				var ax := Vector3(cos(i * TAU / 3.0), 0.0, sin(i * TAU / 3.0))
+				var b := cage * Basis(ax, 1.05) * Basis(Vector3.UP, _t * (4.0 + i * 0.9) * (1.0 if i != 1 else -1.0))
+				(_extras[1 + i] as Node3D).basis = b
+				var r := PRISM_ORBIT_R * (1.0 + 0.09 * i) * 1.035
+				(_extras[4 + i] as Node3D).position = b * Vector3(r, 0.0, 0.0)
+				_extras[4 + i].set_instance_shader_parameter("spin", _t * 6.0 + i)
 		"holy_fire":
 			_body.basis = aim
 			_extras[0].set_instance_shader_parameter("spin", sin(_t * 3.0) * 0.25)
@@ -722,6 +780,17 @@ func _trail_mote(p: Vector3) -> void:
 			_fly(parent, q, _sprite_mat(1 if spark else 0, ec, 2.2), p + jit * 2.0, {
 				"vel": _rand_dir() * 0.35 + Vector3(0, 0.7, 0), "grav": -0.6, "drag": 1.8, "life": _rng.randf_range(0.5, 0.85),
 				"s0": _rng.randf_range(0.09, 0.15) * (1.2 if spark else 1.0), "s1": 0.02, "sway": 0.05, "spin": _rng.randf_range(-3.0, 3.0)})
+		"prismatic":
+			# sparkles of every colour of the rainbow drifting down behind it, now and then a tiny chip of crystal
+			if _rng.randf() < 0.14:
+				_fly(parent, _gem_mesh(), _prism_mat(0), p + jit, {
+					"vel": _rand_dir() * 0.6, "grav": 3.5, "life": _rng.randf_range(0.5, 0.7), "s0": _rng.randf_range(0.018, 0.026),
+					"solid": true, "rot": _rand_dir() * 12.0, "basis": Basis.from_euler(_rand_dir() * 3.0)})
+			else:
+				var pc: Color = _prism_colours()[_rng.randi() % 6]
+				_fly(parent, q, _sprite_mat(1 if _rng.randf() < 0.6 else 0, pc, 2.2), p + jit * 2.5, {
+					"vel": _rand_dir() * 0.35 + Vector3(0, -0.1, 0), "grav": 0.5, "drag": 2.0, "life": _rng.randf_range(0.5, 0.85),
+					"s0": _rng.randf_range(0.1, 0.16), "s1": 0.02, "sway": 0.04, "spin": _rng.randf_range(-3.0, 3.0)})
 		"storm_bolt":
 			# sparks spitting off it, a few dropping away
 			var fall := _rng.randf() < 0.3
@@ -900,6 +969,27 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 					"vel": (_rand_dir() + n * 0.8 + Vector3(0, 0.6, 0)).normalized() * _rng.randf_range(1.5, 3.2), "grav": -0.4,
 					"drag": 2.4, "life": _rng.randf_range(0.6, 1.0), "s0": _rng.randf_range(0.1, 0.17), "s1": 0.02,
 					"sway": 0.06, "spin": _rng.randf_range(-5.0, 5.0)})
+		"prismatic":
+			# a white flash and a star of light, a ring of the rainbow spreading over the surface, a little rainbow rising
+			# over the spot and fading as it lifts, chips of crystal flying, sparkles of every colour (flash, star and bow
+			# lifted off the surface: a face-on sprite at the very spot is half buried in a floor)
+			var pcs := _prism_colours()
+			_fly(parent, q, _sprite_mat(0, Color(1.0, 0.98, 1.0, 1.0), 2.5), at + n * 0.35, {"life": 0.16, "s0": 1.1, "s1": 0.3})
+			_fly(parent, q, _sprite_mat(11, Color(1.0, 1.0, 1.0, 1.0), 2.0), at + n * 0.4, {"life": 0.42, "s0": 0.5, "s1": 2.0, "spin": 0.6})
+			_fly(parent, q, _sprite_mat(12, Color(1.0, 1.0, 1.0, 0.95), 1.6, false), at, {"basis": flat, "life": 0.55, "s0": 0.3, "s1": 2.3})
+			_fly(parent, q, _sprite_mat(13, Color(1.0, 1.0, 1.0, 1.0), 1.6), at + n * 0.3 + Vector3(0, 0.2, 0), {
+				"vel": Vector3(0, 0.9, 0), "drag": 1.6, "life": 0.85, "s0": 0.6, "s1": 1.9})
+			for i in int(10 * count):
+				var d := (_rand_dir() * 0.85 + n).normalized()
+				_fly(parent, _gem_mesh(), _prism_mat(0), at + n * 0.05, {
+					"vel": d * _rng.randf_range(1.8, 3.6), "grav": 9.0, "life": _rng.randf_range(0.6, 0.95),
+					"s0": _rng.randf_range(0.024, 0.04), "solid": true,
+					"rot": Vector3(_rng.randf_range(-14, 14), _rng.randf_range(-14, 14), _rng.randf_range(-14, 14)),
+					"basis": Basis.from_euler(_rand_dir() * 3.0)})
+			for i in int(14 * count):
+				_fly(parent, q, _sprite_mat(1 if i % 2 == 0 else 0, pcs[i % 6], 2.2), at + n * 0.1, {
+					"vel": (_rand_dir() + n).normalized() * _rng.randf_range(1.2, 2.8), "grav": 1.5, "drag": 2.5,
+					"life": _rng.randf_range(0.5, 0.9), "s0": _rng.randf_range(0.12, 0.2), "s1": 0.02, "spin": _rng.randf_range(-5.0, 5.0)})
 		"storm_bolt":
 			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
 			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
@@ -1036,6 +1126,66 @@ static func _arc_mat() -> ShaderMaterial:
 		m.shader = _shader("arc", ARC_SHADER)
 		m.set_shader_parameter("col", STORM_ARC)
 		return m)
+
+
+# The Prismatic Seraph's crystal (mode 0: the cut stone and its chips) and her orbits (mode 1).
+static func _prism_mat(mode: int) -> ShaderMaterial:
+	return _cached("prism_%d" % mode, func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("prism", PRISM_SHADER)
+		m.set_shader_parameter("mode", mode)
+		return m)
+
+
+# A cut stone about 2 across: an octagonal table on a sloping crown, the girdle, a deep pavilion to a point below.
+# Flat-shaded (each facet its own normal: the shader colours facets by it).
+static func _gem_mesh() -> Mesh:
+	return _cached("gem_mesh", func():
+		var k := 8
+		var girdle := []
+		var table := []
+		for i in k:
+			var a := TAU * (i + 0.5) / k
+			girdle.append(Vector3(cos(a), 0.0, sin(a)))
+			table.append(Vector3(cos(a + PI / k) * 0.55, 0.42, sin(a + PI / k) * 0.55))
+		var top := Vector3(0, 0.42, 0)
+		var point := Vector3(0, -1.15, 0)
+		var tris := []
+		for i in k:
+			var j := (i + 1) % k
+			tris.append([top, table[i], table[j]])                      # the table
+			tris.append([girdle[i], girdle[j], table[i]])               # the crown: kite facets in two triangles
+			tris.append([girdle[j], table[j], table[i]])
+			tris.append([girdle[i], point, girdle[j]])                  # the pavilion
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for t in tris:
+			var a: Vector3 = t[0]
+			var b: Vector3 = t[1]
+			var d: Vector3 = t[2]
+			var nrm := (b - a).cross(d - a).normalized()
+			var mid := (a + b + d) / 3.0
+			if nrm.dot(mid - Vector3(0, -0.2, 0)) < 0.0:
+				nrm = -nrm
+			else:          # Godot's front faces wind clockwise
+				var s := b
+				b = d
+				d = s
+			for v in [a, b, d]:
+				st.set_normal(nrm)
+				st.add_vertex(v)
+		return st.commit())
+
+
+# An orbit: a thin ring of radius ~1 lying in its XZ plane.
+static func _orbit_mesh() -> Mesh:
+	return _cached("orbit_mesh", func():
+		var t := TorusMesh.new()
+		t.inner_radius = 1.0
+		t.outer_radius = 1.07
+		t.rings = 40
+		t.ring_segments = 5
+		return t)
 
 
 static func _feather_mat() -> StandardMaterial3D:
@@ -1308,6 +1458,11 @@ float vnoise(vec2 x) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+// the Prismatic pair's rainbow (prismatic_fiend_head.gd rainbow_code()), as seen: 0 red .. 1 violet
+vec3 spec(float t) {
+	float h = clamp(t, 0.0, 1.0) * 0.8;
+	return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+}
 
 void fragment() {
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0);
@@ -1402,6 +1557,22 @@ void fragment() {
 		float fl = vnoise(vec2(q.x * 6.0, q.y * 6.0 + TIME * 4.0));
 		a = w0 * (0.72 + 0.28 * fl);
 		a = max(a, pow(max(0.0, 1.0 - r * 3.0), 2.0));
+	} else if (shape == 11) {
+		// the Prismatic Seraph's star: four long thin rays and four short ones between, a white heart, a rainbow corona
+		float rays = max(0.0, 1.0 - abs(p.x) * 14.0 - abs(p.y) * 1.05) + max(0.0, 1.0 - abs(p.y) * 14.0 - abs(p.x) * 1.05);
+		vec2 d = vec2(p.x + p.y, p.x - p.y) * 0.7071;
+		rays += 0.5 * (max(0.0, 1.0 - abs(d.x) * 16.0 - abs(d.y) * 1.9) + max(0.0, 1.0 - abs(d.y) * 16.0 - abs(d.x) * 1.9));
+		float corona = exp(-pow((r - 0.5) * 9.0, 2.0)) * 0.32;
+		a = clamp(rays + pow(max(0.0, 1.0 - r * 3.2), 2.0) + corona, 0.0, 1.0);
+	} else if (shape == 12) {
+		// a ring of the rainbow (red outside, violet inside), a faint glow within
+		a = smoothstep(0.6, 0.68, r) * (1.0 - smoothstep(0.9, 0.97, r)) * 0.9 + 0.1 * pow(max(0.0, 1.0 - r), 2.0);
+	} else if (shape == 13) {
+		// a little rainbow: a bow over the middle of the bottom edge, its feet fading out
+		vec2 q = p - vec2(0.0, -0.6);
+		float rr = length(q);
+		a = smoothstep(0.52, 0.6, rr) * (1.0 - smoothstep(0.9, 0.97, rr)) * smoothstep(-0.05, 0.4, q.y) * 0.9;
+		r = rr;   // (the colour runs across the bow)
 	} else {
 		float ang = atan(p.y, p.x);
 		float rays = pow(abs(cos(ang * 4.0)), 24.0) * 0.9 + pow(abs(cos(ang * 4.0 + 0.39)), 40.0) * 0.6;
@@ -1417,6 +1588,12 @@ void fragment() {
 	} else if (shape == 7) {
 		vec3 rb = 0.62 + 0.38 * cos(6.2832 * (atan(p.y, p.x) / 6.2832 + r * 0.6 + vec3(0.0, 0.33, 0.67)));
 		c *= mix(vec3(1.0), rb * 1.2, smoothstep(0.1, 0.55, r));
+	} else if (shape >= 11 && shape <= 13) {
+		// the rainbow's order across a band: red at its outer edge, violet at its inner (made linear here, once)
+		vec2 band = shape == 11 ? vec2(0.64, 0.36) : (shape == 12 ? vec2(0.95, 0.63) : vec2(0.95, 0.56));
+		vec3 rbw = pow(spec((band.x - r) / (band.x - band.y)), vec3(2.2)) * 1.1;
+		c = shape == 11 ? mix(vec3(1.0), rbw, smoothstep(0.33, 0.4, r) * (1.0 - smoothstep(0.64, 0.72, r))) : rbw;
+		c = mix(c, vec3(1.0), clamp(1.0 - r * 3.5, 0.0, 1.0));
 	}
 	ALBEDO = c * boost;
 	ALPHA = clamp(a * col.a * fade, 0.0, 1.0);
@@ -1433,6 +1610,11 @@ uniform int style = 0;
 instance uniform float fade = 1.0;
 
 float h1(float x) { return fract(sin(x * 91.7) * 43758.5453); }
+// the Prismatic pair's rainbow (prismatic_fiend_head.gd rainbow_code()), as seen: 0 red .. 1 violet
+vec3 spec(float t) {
+	float h = clamp(t, 0.0, 1.0) * 0.8;
+	return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+}
 // the Stained-glass Saint's jewels, as light: ruby, sapphire, emerald, amber
 vec3 jewel_light(float i) {
 	float k = mod(i, 4.0);
@@ -1511,6 +1693,23 @@ void fragment() {
 		c = mix(col.rgb, col2.rgb, smoothstep(0.0, 0.7, t + (1.0 - fl) * 0.2));
 		c = mix(c, vec3(1.0, 0.95, 0.8), core * (1.0 - t) * 0.6);
 		a = body * 0.7 + core * 0.35 * (1.0 - t * 0.5);
+	} else if (style == 10) {
+		// Prismatic Seraph: its white light splitting into a rainbow behind it, as through a prism: white and narrow at
+		// the head, fanning out into the colours side by side (red at one edge, violet at the other) toward the tail, a
+		// shimmer running back along it and glints of light in it
+		float sp = smoothstep(0.0, 0.4, t);
+		float x = v / mix(0.3, 1.0, sp);
+		float band = 1.0 - smoothstep(0.78, 1.0, abs(x));
+		vec3 rbw = pow(spec(x * 0.5 + 0.5), vec3(2.2));
+		float sh = 0.85 + 0.15 * sin(t * 30.0 - TIME * 18.0);
+		c = mix(vec3(1.0, 0.97, 1.0), rbw * 1.2 * sh, smoothstep(0.03, 0.32, t));
+		float core = exp(-v * v * 40.0) * (1.0 - sp);
+		float cell = floor(t * 18.0);
+		float lx = (fract(t * 18.0) - 0.5) * 0.35;
+		float ly = v - (h1(cell * 3.1) * 1.2 - 0.6);
+		float tw = step(0.62, h1(cell + floor(TIME * 12.0) * 3.7)) * exp(-(lx * lx + ly * ly) * 55.0);
+		a = band * mix(0.85, 0.65, t) + core * 0.4 + tw;
+		c = mix(c, vec3(1.0), clamp(tw * 0.6 + core * 0.5, 0.0, 1.0));
 	} else if (style == 8) {
 		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
 		float seg = t * 13.0;
@@ -1677,6 +1876,51 @@ void fragment() {
 	float glow = (1.0 - v * v) * (1.0 - v * v) * 0.55;
 	ALBEDO = mix(col.rgb * 1.1, vec3(1.0), core * 0.9) * 2.0;
 	ALPHA = clamp((core + glow) * COLOR.a, 0.0, 1.0);
+}
+"""
+
+# The Prismatic Seraph's crystal and orbits. mode 0, the cut stone: white light inside, each facet flashing its own colour
+# of the rainbow (picked by the facet's own direction and the angle you see it at, so the colours dance as it tumbles), a
+# pale glassy rim. mode 1, an orbit: the rainbow running round the ring (red to violet and back), a glint travelling
+# along it. The pair's rainbow; colours as seen, made linear here.
+const PRISM_SHADER := """
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+uniform int mode = 0;
+varying vec3 lp;
+varying vec3 ln;
+
+vec3 spec(float t) {
+	float h = clamp(t, 0.0, 1.0) * 0.8;
+	return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+}
+vec3 rb(float h) {
+	return spec(abs(fract(h) * 2.0 - 1.0));
+}
+
+void vertex() {
+	lp = VERTEX;
+	ln = NORMAL;
+}
+
+void fragment() {
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	if (mode == 0) {
+		float f = dot(normalize(ln), vec3(0.53, 0.71, 0.46)) * 1.7 + facing * 0.9 + TIME * 0.35;
+		vec3 fire = pow(rb(f), vec3(2.2));
+		float heart = pow(facing, 4.0);
+		ALBEDO = vec3(0.12);
+		ROUGHNESS = 0.04;
+		SPECULAR = 1.0;
+		EMISSION = mix(fire * 1.7, vec3(1.0, 0.97, 1.0) * 2.4, heart * 0.5) + vec3(0.9, 0.95, 1.0) * pow(1.0 - facing, 3.0) * 1.2;
+	} else {
+		float a = atan(lp.z, lp.x) / 6.2832;
+		vec3 c = pow(rb(a - TIME * 0.6), vec3(2.2));
+		float gl = pow(0.5 + 0.5 * cos((a - TIME * 0.9) * 6.2832), 24.0);
+		ALBEDO = c * 0.2;
+		ROUGHNESS = 0.3;
+		EMISSION = c * 2.2 + vec3(1.0) * gl * 2.5;
+	}
 }
 """
 

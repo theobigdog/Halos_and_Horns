@@ -586,7 +586,8 @@ func _fill_shrine_looks() -> void:
 			entries.append([Characters.clean_outfit(p.get("outfit", {}), role), null, ""])
 	for m in Characters.matching_sets(role):
 		var dressed: Dictionary = Characters.clean_outfit(m[1], role)
-		dressed["trail"] = outfits[role].get("trail", "")   # (a matching set dresses you; your colour stays)
+		if Characters.own_trail(str(dressed["head"]), role) == "":   # (a set with its own blessing brings it: Ted, Dec 9)
+			dressed["trail"] = outfits[role].get("trail", "")   # (a matching set dresses you; your colour stays)
 		entries.append([dressed, null, m[0]])
 	for e in entries:
 		var shown: Dictionary = e[0] if e[0] != null else e[1]

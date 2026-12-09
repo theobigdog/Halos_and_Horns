@@ -17,8 +17,10 @@ $mutex = New-Object System.Threading.Mutex($false, 'Global\HalosAndHornsRenderHi
 try { [void]$mutex.WaitOne(900000) } catch [System.Threading.AbandonedMutexException] { }
 # Holding the mutex, no other render is running, so this run writes override.cfg and always removes it after, even
 # when the run is cut short (Dec 6: a killed run left it behind and the game itself opened as a 64 x 64 box).
+# No pipeline cache (Dec 9): every preview compiles new shaders, and the renders had grown the game's own cache
+# (user://vulkan/pipelines...cache, shared with the real game) to the 2 GB limit, where new shaders crash Godot silently.
 try {
-    "[display]`nwindow/size/viewport_width=64`nwindow/size/viewport_height=64`nwindow/size/no_focus=true`nwindow/size/borderless=true`n" | Out-File -Encoding ascii $cfg
+    "[display]`nwindow/size/viewport_width=64`nwindow/size/viewport_height=64`nwindow/size/no_focus=true`nwindow/size/borderless=true`n[rendering]`nrendering_device/pipeline_cache/enable=false`n" | Out-File -Encoding ascii $cfg
     $log = Join-Path $env:TEMP ("hh_render_{0}.log" -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
     $all = @('--path', $proj) + $args
     $p = Start-Process -FilePath $godot -ArgumentList $all -WindowStyle Hidden -PassThru -RedirectStandardOutput $log -RedirectStandardError ($log + '.err')

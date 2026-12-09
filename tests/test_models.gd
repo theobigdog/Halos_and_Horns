@@ -529,9 +529,9 @@ func _run() -> void:
 	var own_skins: Array = Characters.outfit_skins("demon")
 	var lure_id: String = Characters.OWN_SKIN + "DeepLure"   # (lambdas can't see the local const Characters)
 	var lure := Characters.clean_outfit({"head": "TallSkeletonMinion", "upper": "TallSkeletonMinion", "lower": "TallSkeletonMinion", "skin": Characters.OWN_SKIN + "DeepLure"}, "demon")
-	var as_angel := Characters.clean_outfit({"skin": Characters.OWN_SKIN + "TallKnightAmari"}, "angel")
+	var as_angel := Characters.clean_outfit({"head": "Krampus", "upper": "Krampus", "lower": "Krampus", "skin": Characters.OWN_SKIN + "Hellhound"}, "demon")   # (name kept: angels' outfit tones fold into plain ones since Dec 9)
 	check(own_skins.any(func(s): return s[0] == lure_id) and lure["skin"] == Characters.OWN_SKIN + "DeepLure"
-			and Characters.skin_hex_of(lure["skin"]) == Characters.natural_skin_of("DeepLure") and as_angel["skin"] == Characters.OWN_SKIN + "TallKnightAmari"
+			and Characters.skin_hex_of(lure["skin"]) == Characters.natural_skin_of("DeepLure") and as_angel["skin"] == Characters.OWN_SKIN + "Hellhound"
 			and not Characters.options("skin", "angel").any(func(o): return o[0] == lure_id),
 		"an outfit's own skin colour is a choice for anyone on any body (%d demon outfit colours)" % own_skins.size())
 	var twin := Characters.clean_outfit({"skin": Characters.OWN_SKIN + "TallMage"}, "angel")
@@ -541,8 +541,13 @@ func _run() -> void:
 	var twins_ok := true
 	for k in Characters.SKIN_TWINS:
 		twins_ok = twins_ok and not k in skin_ids and Characters.SKIN_TWINS[k] in skin_ids
-	check(twins_ok and twin["skin"] == Characters.OWN_SKIN + "Treetopper",
-		"near-duplicate outfit colours are hidden and become their twin card (%s)" % twin["skin"])
+	var amari := Characters.clean_outfit({"skin": Characters.OWN_SKIN + "TallKnightAmari"}, "angel")
+	check(twins_ok and twin["skin"] == "pale" and amari["skin"] == "bronze" and Characters.outfit_skins("angel").is_empty(),
+		"near-duplicate outfit colours are hidden and become their twin card; angels' outfit tones fold into six plain tones (%s, %s)" % [twin["skin"], amari["skin"]])
+	var saint_set: Dictionary = Characters.matching_sets("angel").filter(func(m): return m[1]["head"] == "GlassSaint")[0][1]
+	var to_magma := Characters.with_body(Characters.default_outfit("demon"), "head", "MagmaGolem", "demon")
+	check(saint_set["trail"] == "stained_glass" and to_magma["trail"] == "magma",
+		"an outfit with its own blessing or flame brings it: matching set and whole-outfit swap (%s, %s)" % [saint_set["trail"], to_magma["trail"]])
 	check(player.visual_root.get_child(0).has_method("play_action"), "your own body is a character now, not a capsule")
 	player.test_input = {"sneak": true}
 	await frames(30)

@@ -417,6 +417,11 @@ void fragment() {
 # orange-yellow lava under a dark crust that cools into plates with glowing cracks, gobs of it and embers dripping
 # off; LOOK 2 "abyss_fire" (the Deep Lure's): the deep sea's glow, bioluminescent teal-cyan light like its lantern,
 # soft glowing bells of it drifting up, motes of light wandering round them.
+# Dec 9, LOOK 3 "prismatic_fire" (the Prismatic Fiend's, Ted's note 5): rainbow fire, as his crest and the torn edges
+# of his wings burn (the pair's one rainbow, `spectrum`): the jet white-gold at his feet running red, orange, yellow,
+# green, blue to violet at its tip, the colours flowing down it; each flame it sheds burns from warm at its foot to
+# violet at its point and cools through the rainbow as it rises, so the trail behind him runs red to violet; dark
+# coloured fringes, not black; sparks of every colour twinkling about it as four-pointed glints.
 const FLY_FIRE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
@@ -447,6 +452,19 @@ vec3 magma_ramp(float k) {
 	c = mix(c, vec3(1.9, 0.42, 0.03), smoothstep(0.28, 0.6, k));
 	c = mix(c, vec3(2.6, 1.45, 0.3), smoothstep(0.6, 0.9, k));
 	return mix(c, vec3(3.0, 2.5, 1.2), smoothstep(0.92, 1.15, k));
+}
+// the Prismatic pair's rainbow (prismatic_fiend_head.gd rainbow_code()), as seen: 0 red .. 1 violet
+vec3 spectrum(float t) {
+	float h = clamp(t, 0.0, 1.0) * 0.8;
+	return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+}
+// heat -> rainbow fire of hue `hu`: a dark shade of that colour at the fringes, the colour, white-hot at the heart
+vec3 prism_ramp(float k, float hu) {
+	vec3 s = pow(spectrum(hu), vec3(2.2));
+	s *= 0.75 / (0.35 + dot(s, vec3(0.3, 0.59, 0.11)));   // (every colour about as bright: yellow doesn't bleach, blue doesn't sink)
+	vec3 c = mix(s * 0.12 + vec3(0.02, 0.0, 0.04), s * 0.75 + vec3(0.02), smoothstep(0.0, 0.3, k));
+	c = mix(c, s * 1.5 + vec3(0.03), smoothstep(0.28, 0.62, k));
+	return mix(c, mix(s, vec3(1.0, 0.95, 0.88), 0.45) * 2.5, smoothstep(0.84, 1.15, k));
 }
 vec3 abyss_ramp(float k) {
 	vec3 c = mix(vec3(0.03, 0.05, 0.28), vec3(0.01, 0.36, 0.48), smoothstep(0.0, 0.35, k));
@@ -533,6 +551,7 @@ void fragment() {
 	float lit = 0.5;      // smoke: how pale this bit of it is
 	float rosy = 0.5;     // hearts: how far a flame has curled into a heart
 	float crust = 0.0;    // magma: cooled rock here
+	float hu = 0.0;       // prismatic: where on the rainbow this bit of fire is
 	if (dat.w > 0.75) {
 		// one big tongue of flame hanging from the flier: round at its root, licking out into ragged forks
 		// downstream, the noise rushing down through it; its reach breathes
@@ -561,6 +580,10 @@ void fragment() {
 			v = 1.0 - abs(x * 1.1 + (n1 - 0.5) * 0.5 * y) / max(w, 0.02) - (n2 - 0.4) * 0.6 * y;
 			a = smoothstep(0.0, 0.6, v) * pw * 0.9;
 			h = v * 0.55 + (1.0 - y) * 0.4 + rip * 0.18;
+		} else if (LOOK == 3) {
+			// the rainbow down the jet from his feet to its tip, bands of it flowing down, wavering with the flame
+			hu = 0.02 + 0.98 * pow(clamp(y, 0.0, 1.0), 0.9) + (n1 - 0.5) * 0.14 + 0.05 * sin(uvv.y * 9.0 - tm * 6.0);
+			h += 0.04;
 		}
 	} else {
 		vec2 p = vec2(uvv.x - 0.5, 0.5 - uvv.y) * 2.0;     // -1..1, up is up
@@ -581,12 +604,17 @@ void fragment() {
 				// a mote of light wandering, slowly pulsing
 				tw = 0.5 + 0.5 * sin(tm * (2.5 + rnd * 3.0) + rnd * 40.0);
 				a = exp(-r2 * 5.0) * 0.55 + exp(-r2 * 26.0);
+			} else if (LOOK == 3) {
+				// a spark of one colour of the rainbow, a four-pointed glint twinkling
+				a = exp(-r2 * 9.0) * 0.4 + exp(-r2 * 40.0) + (exp(-abs(p.x) * 18.0 - abs(p.y) * 2.4) + exp(-abs(p.y) * 18.0 - abs(p.x) * 2.4)) * 0.75;
+				tw = 0.45 + 0.55 * sin(tm * (9.0 + rnd * 8.0) + rnd * 40.0) * sin(tm * (9.0 + rnd * 8.0) + rnd * 40.0);
+				hu = rnd;
 			}
 			if (HEARTS) {
 				a += (exp(-abs(p.x) * 16.0 - abs(p.y) * 2.6) + exp(-abs(p.y) * 16.0 - abs(p.x) * 2.6)) * 0.7;
 			}
 			a *= tw * (1.0 - smoothstep(0.55, 1.0, age)) * smoothstep(0.0, 0.05, age) * box;
-			h = 1.0 - age * 0.5;
+			h = LOOK == 3 ? 0.66 - age * 0.2 + exp(-r2 * 40.0) * 0.35 : 1.0 - age * 0.5;
 			lit = 1.0;
 		} else {
 			float fade = smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(0.5, 1.0, age));
@@ -642,6 +670,11 @@ void fragment() {
 					h = mix(h, vh * 0.8 + 0.45 - age * 0.4, hk);
 					rosy = hk;
 				}
+				if (LOOK == 3) {
+					// warm at its foot, violet at its point, cooling along the rainbow as it rises and burns out
+					hu = 0.55 * clamp(y, 0.0, 1.0) + 0.5 * age * age + (rnd - 0.5) * 0.14 + (n1 - 0.5) * 0.1;
+					h += 0.04 + 0.16 * age;   // (it keeps its colour as it goes instead of darkening to soot)
+				}
 				a = smoothstep(0.0, 0.35, v) * fade * box;
 			}
 		}
@@ -654,6 +687,9 @@ void fragment() {
 	} else if (LOOK == 1) {
 		col = mix(magma_ramp(h), mix(vec3(0.022, 0.016, 0.014), vec3(0.09, 0.07, 0.062), lit), crust);
 		glow = (0.5 + 0.45 * smoothstep(0.3, 1.0, h)) * (1.0 - crust);
+	} else if (LOOK == 3) {
+		col = prism_ramp(h, hu);
+		glow = 0.55 + 0.4 * smoothstep(0.3, 1.0, h);
 	} else if (LOOK == 2) {
 		col = abyss_ramp(h);
 		glow = 0.5 + 0.35 * smoothstep(0.3, 1.0, h);   // (mostly light, but its deep fringes cover a little, so it reads on a bright sky)
@@ -679,11 +715,12 @@ const SHADERS := {
 	"billow": [BILLOW_SHADER, 0], "fireball": [FIREBALL_SHADER, 1], "spark": [SPARK_SHADER, 2],
 	"star": [STAR_SHADER, 3], "flash": [STAR_SHADER, 3], "ring": [RING_SHADER, 1], "debris": [DEBRIS_SHADER, 0],
 	"swing": [SWING_SHADER, 2], "fly_fire": [FLY_FIRE_SHADER, 1], "sara_hearts": [FLY_FIRE_SHADER, 1],
-	"magma_fire": [FLY_FIRE_SHADER, 1], "abyss_fire": [FLY_FIRE_SHADER, 1],
+	"magma_fire": [FLY_FIRE_SHADER, 1], "abyss_fire": [FLY_FIRE_SHADER, 1], "prismatic_fire": [FLY_FIRE_SHADER, 1],
 }
 # Flame kinds with a look of their own -> their material (FLY_FIRE_SHADER variants). The demon's wardrobe ids
 # (Characters.TRAILS["demon"]) for the outfits' own flames, plus the owner-only set's.
-const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "sara_hearts": "sara_hearts"}
+const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "prismatic_flame": "prismatic_fire",
+	"sara_hearts": "sara_hearts"}
 
 
 static func _mat(key: String) -> ShaderMaterial:
@@ -694,8 +731,8 @@ static func _mat(key: String) -> ShaderMaterial:
 			sh.code = sh.code.replace("fog_disabled;", "fog_disabled, depth_test_disabled;")
 		elif key == "sara_hearts":
 			sh.code = sh.code.replace("const bool HEARTS = false;", "const bool HEARTS = true;")
-		elif key == "magma_fire" or key == "abyss_fire":
-			sh.code = sh.code.replace("const int LOOK = 0;", "const int LOOK = %d;" % (1 if key == "magma_fire" else 2))
+		elif key in ["magma_fire", "abyss_fire", "prismatic_fire"]:
+			sh.code = sh.code.replace("const int LOOK = 0;", "const int LOOK = %d;" % {"magma_fire": 1, "abyss_fire": 2, "prismatic_fire": 3}[key])
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.render_priority = SHADERS[key][1]
@@ -959,9 +996,9 @@ static func tint_flames(p: CPUParticles3D, c: Color) -> void:
 
 
 # Flame kinds with a look of their own (not just a colour): "" the usual fire, "sara_hearts" Sara's hearts, "magma"
-# the Magma Golem's, "abyss_glow" the Deep Lure's (FLAME_LOOKS). The players' code only tints its flames
-# (Characters.trail_color), so a kind is also picked from its trail's own colour (Characters.TRAILS, SaraSet.TRAIL_COLOURS)
-# in tint_flames; calling this directly works too.
+# the Magma Golem's, "abyss_glow" the Deep Lure's, "prismatic_flame" the Prismatic Fiend's (FLAME_LOOKS). The players'
+# code only tints its flames (Characters.trail_color), so a kind is also picked from its trail's own colour
+# (Characters.TRAILS, SaraSet.TRAIL_COLOURS) in tint_flames; calling this directly works too.
 static func flame_kind(p: CPUParticles3D, kind: String) -> void:
 	if p == null or not p.has_meta("fx"):
 		return
@@ -1128,6 +1165,8 @@ class FlyFlames extends Node3D:
 				elif look == "abyss_glow":
 					e[2] *= 0.45  # (motes: they wander)
 					e[5] *= 1.7
+				elif look == "prismatic_flame":
+					e[5] *= 2.0   # (glints of every colour: big enough to read their four points)
 		# the jet
 		var jb := Basis(Quaternion(Vector3.DOWN, axis)) * Basis.from_scale(Vector3(JET_WIDE, JET_LEN, JET_WIDE))
 		_mm.set_instance_transform(0, inv * Transform3D(jb, gp) if _power > 0.01 else NONE)
@@ -1186,13 +1225,13 @@ class FlyFlames extends Node3D:
 
 	# How long a flame lasts, an ember lasts, and how fast flames rise, for this look.
 	func _life_x() -> float:
-		return 1.5 if look == "magma" else (1.7 if look == "abyss_glow" else 1.0)
+		return 1.5 if look == "magma" else (1.7 if look == "abyss_glow" else (1.3 if look == "prismatic_flame" else 1.0))
 
 	func _ember_x() -> float:
-		return 0.8 if look == "magma" else (2.0 if look == "abyss_glow" else 1.0)
+		return 0.8 if look == "magma" else (2.0 if look == "abyss_glow" else (1.5 if look == "prismatic_flame" else 1.0))
 
 	func _rise() -> float:
-		return -3.5 if look == "magma" else (0.9 if look == "abyss_glow" else 2.6)
+		return -3.5 if look == "magma" else (0.9 if look == "abyss_glow" else (2.2 if look == "prismatic_flame" else 2.6))
 
 	# A new flame from somewhere down the jet, thrown down (along it) and out a little.
 	func _shed(f: Array, gp: Vector3, axis: Vector3, smoky: bool) -> void:

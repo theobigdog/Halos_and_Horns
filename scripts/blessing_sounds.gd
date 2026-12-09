@@ -61,6 +61,8 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 			return _storm_throw()
 		"holy_fire":
 			return _fire_throw()
+		"prismatic":
+			return _prism_throw()
 	return _light_throw()
 
 
@@ -88,6 +90,8 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 			return _storm_impact()
 		"holy_fire":
 			return _fire_impact()
+		"prismatic":
+			return _prism_impact()
 	return _light_impact()
 
 
@@ -646,4 +650,47 @@ static func _fire_impact() -> AudioStreamWAV:
 		_tick(b, rng, 0.01 + 0.45 * pow(rng.randf(), 1.5), rng.randf_range(800.0, 2400.0), rng.randf_range(0.2, 0.45), 520.0, 0.2)
 	_choir(b, rng, 0.02, 0.4, [587.0, 740.0, 880.0], 0.55, 0.02, 1.8, 2.0, 0.06)          # D major, bright
 	_partial(b, 0.0, 1480.0, 0.06, 10.0, 0.004)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Prismatic Seraph: a crystal of light in rainbow orbits ----------
+
+# A shimmering "shing": an airy sweep rising, a clear tone gliding up an octave through it, and a dreamy chord of six
+# glassy notes, one for each colour of the rainbow, fanning in one after another almost together (light splitting
+# through a prism), each with a twin a few Hz off so it shimmers.
+static func _prism_throw() -> AudioStreamWAV:
+	var b := _buf(0.5)
+	var rng := _rng(8111)
+	_noise(b, rng, 0.0, 0.44, 900.0, 2600.0, 0.8, 0.4, 0.03, 1.6)                     # the sweep
+	_noise(b, rng, 0.0, 0.3, 500.0, 900.0, 0.9, 0.16, 0.04, 1.8)
+	_partial(b, 0.0, 660.0, 0.22, 6.0, 0.015, 2.0, 14.0)                               # the glide
+	var fan := [880.0, 988.0, 1109.0, 1245.0, 1319.0, 1661.0]                           # A lydian
+	for k in fan.size():
+		var at := 0.03 + k * 0.018 + rng.randf_range(-0.002, 0.002)
+		var hz: float = fan[k]
+		var amp := 0.2 * (1.0 - 0.05 * k)
+		_partial(b, at, hz, amp, 7.0 + k * 0.5, 0.004, 1.0, 0.0, 7.0, 0.3)
+		_partial(b, at, hz + 2.0 + k * 0.4, amp * 0.5, 7.5 + k * 0.5, 0.004, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+		_partial(b, at, hz * 2.0, amp * 0.12, 14.0, 0.003)
+	return _to_wav(b, THROW_LOUD)
+
+
+# A crystal bloom: a glassy ping, a soft rush of air, a bell chord left ringing and shimmering, and a cascade of bright
+# notes falling down through it (the rainbow's colours spilling out).
+static func _prism_impact() -> AudioStreamWAV:
+	var b := _buf(0.8)
+	var rng := _rng(8112)
+	_tick(b, rng, 0.0, 2400.0, 0.8, 380.0, 0.45)                                        # the ping
+	_noise(b, rng, 0.0, 0.2, 520.0, 300.0, 1.0, 0.55, 0.004, 2.2, 1)                    # its soft body
+	_noise(b, rng, 0.0, 0.36, 2200.0, 1500.0, 0.8, 0.28, 0.006, 1.8)                    # a rush of light
+	for hz in [880.0, 1109.0, 1319.0, 1661.0]:                                          # A major 7, ringing
+		_partial(b, 0.005, hz, 0.2, 4.5, 0.004, 1.0, 0.0, 6.0, 0.25)
+		_partial(b, 0.005, hz + 3.0, 0.1, 5.0, 0.004, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+	var fall := [2637.0, 2489.0, 2217.0, 1976.0, 1865.0, 1661.0, 1480.0]                # spilling down
+	for k in fall.size():
+		var at := 0.03 + k * 0.042 + rng.randf_range(-0.004, 0.004)
+		var hz: float = fall[k]
+		var amp := 0.16 * exp(-k * 0.12)
+		_partial(b, at, hz, amp, 14.0, 0.002)
+		_partial(b, at, hz + 4.0, amp * 0.4, 15.0, 0.002, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
 	return _to_wav(b, IMPACT_LOUD)

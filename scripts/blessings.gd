@@ -12,6 +12,8 @@ const KINDS := {
 	"stained_glass": {"label": "Stained-glass Saint", "color": Color(0.95, 0.45, 0.6)},
 	"storm_bolt": {"label": "Storm Seraph", "color": Color(0.55, 0.8, 1.0)},
 	"holy_fire": {"label": "Rising Phoenix", "color": Color(1.0, 0.72, 0.25)},
+	# (Ted, Dec 9: the Prismatic Seraph brings her own: a crystal of white light in three rainbow orbits)
+	"prismatic": {"label": "Prismatic Seraph", "color": Color(1.0, 0.61, 0.9)},
 }
 
 

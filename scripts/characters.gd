@@ -67,6 +67,10 @@ const TALL := {
 	"ElementalFire": "res://scripts/tall/elemental_fire.gd", "ElementalWater": "res://scripts/tall/elemental_water.gd",
 	"ElementalEarth": "res://scripts/tall/elemental_earth.gd", "ElementalAir": "res://scripts/tall/elemental_air.gd",
 	"PrismaticSeraph": "res://scripts/tall/prismatic_seraph.gd", "PrismaticFiend": "res://scripts/tall/prismatic_fiend.gd",
+	# Dec 9 (Ted: "I do want 3 more demons to at least balance"): three demons with bodies of their own
+	"ZombieDemon": "res://scripts/tall/zombie_demon.gd", "MummyDemon": "res://scripts/tall/mummy_demon.gd",
+	"FrostDemon": "res://scripts/tall/frost_demon.gd", "VenomDemon": "res://scripts/tall/venom_demon.gd",
+	"LanternGhost": "res://scripts/tall/lantern_ghost.gd", "BogBrute": "res://scripts/tall/bog_brute.gd",
 	# the starter sets (Dec 8): four per team on a unisex body of each team's own, every piece swaps with every other
 	"AngelNovice": "res://scripts/tall/starter/angel_novice.gd", "AngelSentinel": "res://scripts/tall/starter/angel_sentinel.gd",
 	"AngelPilgrim": "res://scripts/tall/starter/angel_pilgrim.gd", "AngelHerald": "res://scripts/tall/starter/angel_herald.gd",
@@ -116,6 +120,7 @@ const LISTED_HEADS := {
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Hell's Receptionist"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
+		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", ""], ["LanternGhost", ""], ["BogBrute", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""],
 		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
 }
@@ -138,6 +143,8 @@ const LISTED_BODIES := {
 		["HellReceptionist", "HellReceptionist"], ["InfernalDragon", "InfernalDragon"], ["Hellhound", "Hellhound"],
 		["ElementalFire", "ElementalFire"], ["ElementalWater", "ElementalWater"], ["ElementalEarth", "ElementalEarth"],
 		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"],
+		["ZombieDemon", "ZombieDemon"], ["MummyDemon", "MummyDemon"], ["FrostDemon", "FrostDemon"],
+		["VenomDemon", "VenomDemon"], ["LanternGhost", "LanternGhost"], ["BogBrute", "BogBrute"],
 		["DemonScamp", "DemonScamp"], ["DemonBrawler", "DemonBrawler"], ["DemonCultist", "DemonCultist"], ["DemonTrickster", "DemonTrickster"]],
 }
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
@@ -148,7 +155,8 @@ const HELPER_BONES := [["res://scripts/tall/knight.gd", "Sway"], ["res://scripts
 	["res://scripts/tall/tall_skeleton_mage.gd", "RobePanels"], ["res://scripts/tall/tall_skeleton_rogue.gd", "Sway"],
 	["res://scripts/tall/hell_receptionist.gd", "Sway"], ["res://scripts/tall/pegasus_knight_head.gd", "ManeSway"],
 	["res://scripts/tall/infernal_dragon.gd", "Sway"], ["res://scripts/tall/hellhound.gd", "Sway"],
-	["res://scripts/tall/elemental_air.gd", "Sway"], ["res://scripts/tall/prismatic_fiend.gd", "Sway"]]
+	["res://scripts/tall/elemental_air.gd", "Sway"], ["res://scripts/tall/prismatic_fiend.gd", "Sway"],
+	["res://scripts/tall/mummy_demon.gd", "Sway"], ["res://scripts/tall/venom_demon.gd", "Sway"]]
 const BODY_SLOTS := ["head", "upper", "lower"]
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
@@ -191,27 +199,32 @@ const TEAM_CHARS := {
 # [id, label, skin colour, hair colour]. Hair (Ted, Nov 26: it took the skin colour, so you couldn't see it):
 # "" keeps the character's own painted hair; the others get a colour that stands out against that skin.
 const SKINS := [
-	["natural", "As drawn", "", ""], ["pale", "Pale", "#f2dcc8", ""], ["tan", "Tan", "#c98e62", ""],
+	["natural", "As drawn", "", ""], ["pale", "Fair", "#f2dcc8", ""], ["tan", "Tan", "#c98e62", ""],
 	["brown", "Brown", "#8a5a3c", "#2b1a10"], ["dark", "Dark", "#5a3a28", "#141010"],
 	["ghost", "Ghostly white", "#e9eef7", "#8fa2c4"], ["gold", "Gold", "#e6b84a", "#6b3410"],
 	["hellred", "Hell red", "#b8281e", ""], ["ash", "Ash gray", "#6c6a70", ""], ["zombie", "Zombie green", "#7fa35a", ""],
 	["ocean", "Ocean blue", "#4a7fc2", "#eef5ff"], ["violet", "Violet", "#8a55c0", ""], ["coal", "Coal black", "#2a2426", ""],
 	["sulfur", "Sulfur yellow", "#c9b33a", ""], ["blood", "Blood", "#6e0f12", ""], ["rose", "Rose", "#e7a5a0", ""],
+	# Dec 9 (Ted: "Way too many similar skin-colors for angels. Let's include skin tones, but not so many. It would be fun
+	# to have a few more color options"): two more tones taken from Rowan and Amari, three more fun colours
+	["peach", "Peach", "#e8bf9f", ""], ["bronze", "Bronze", "#a37c63", ""], ["sky", "Sky blue", "#9cc6ef", ""],
+	["lavender", "Lavender", "#b49ae0", ""], ["seafoam", "Seafoam", "#86cfb4", ""],
 ]
 # The KayKit textures are a palette of 8 x 4 swatches; on the adventurers' heads the hair is swatch (1, 0).
 const SWATCHES := Vector2(8, 4)
 const HAIR_SWATCH := Vector2(1, 0)
 const TEAM_SKINS := {
-	"angel": ["natural", "pale", "tan", "brown", "dark", "rose", "ghost", "gold", "ocean"],
+	"angel": ["natural", "pale", "peach", "tan", "bronze", "brown", "dark", "ghost", "gold", "rose", "ocean", "sky", "lavender", "seafoam"],
 	"demon": ["natural", "hellred", "blood", "ash", "coal", "zombie", "violet", "sulfur"],
 }
 const TRAILS := {
 	# angels: which blessing they throw (blessings.gd: same damage, different look)
 	"angel": [["holy_light", "Holy Light", "#ffe566"], ["blessed_water", "Blessed Water", "#73bfff"], ["halo_ring", "Halo Ring", "#ffcc33"],
 		["feather", "Feather", "#f2f2ff"], ["choir", "Choir Note", "#d9a6ff"], ["stained_glass", "Stained-glass Saint", "#f27399"],
-		["storm_bolt", "Storm Seraph", "#8cccff"], ["holy_fire", "Rising Phoenix", "#ffb840"]],
+		["storm_bolt", "Storm Seraph", "#8cccff"], ["holy_fire", "Rising Phoenix", "#ffb840"],
+		["prismatic", "Prismatic Seraph", "#ff9be6"]],
 	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"], ["smoke", "Black smoke", "#3a3038"],
-		["magma", "Magma Golem", "#ff8c1a"], ["abyss_glow", "Deep Lure", "#2fe0d8"]],
+		["magma", "Magma Golem", "#ff8c1a"], ["abyss_glow", "Deep Lure", "#2fe0d8"], ["prismatic_flame", "Prismatic Fiend", "#d050ff"]],
 }
 
 static var _sources := {}          # name -> an instance of that character, kept to copy parts from
@@ -251,6 +264,8 @@ static func matching_sets(role: String) -> Array:
 		o["lower"] = t
 		if s.CROWN != "":
 			o["crown"] = s.CROWN
+		if own_trail(t, role) != "":
+			o["trail"] = own_trail(t, role)
 		out.append([head_label(t, role), o])
 	for c in (TEAM_CHARS[role] if LIST_CLASSICS else []):
 		if c == "Rogue_Hooded":
@@ -382,7 +397,31 @@ static func with_body(outfit: Dictionary, slot: String, value: String, role: Str
 	o[slot] = value
 	if not slot in BODY_SLOTS:
 		return o
-	return _fit_body(o, slot, role)
+	var was := _whole_of(outfit)
+	o = _fit_body(o, slot, role)
+	var now := _whole_of(o)
+	if now != "" and now != was and own_trail(now, role) != "":
+		o["trail"] = own_trail(now, role)   # (Ted, Dec 9: putting on the Prismatic Seraph brings her blessing)
+	return o
+
+
+# The blessings and flames made for one outfit (Ted, Dec 9: "When I select, for example, the prismatic angel, it should
+# automatically change to the prismatic blessing"). Its matching set and any change that leaves you wearing that whole
+# outfit (head, upper and lower its own) put it on; a single piece doesn't. Anything can still be picked after.
+const OWN_TRAILS := {"GlassSaint": "stained_glass", "StormSeraph": "storm_bolt", "RisingPhoenix": "holy_fire",
+	"PrismaticSeraph": "prismatic", "MagmaGolem": "magma", "DeepLure": "abyss_glow", "PrismaticFiend": "prismatic_flame"}
+
+
+# The blessing or flame of `head`'s own outfit ("" when it has none, or that one isn't in this game yet).
+static func own_trail(head: String, role: String) -> String:
+	var t: String = OWN_TRAILS.get(body_piece(head), "")
+	return t if t != "" and TRAILS.get(role, []).any(func(e): return e[0] == t) else ""
+
+
+# The character whose whole outfit this is (head, upper and lower all its own), or "".
+static func _whole_of(o: Dictionary) -> String:
+	var h := body_piece(str(o.get("head", "")))
+	return h if h != "" and body_piece(str(o.get("upper", ""))) == h and body_piece(str(o.get("lower", ""))) == h else ""
 
 
 # The body slots made to fit the one in `by`: each that is for another body becomes the matching piece of that one's
@@ -428,7 +467,7 @@ static func options(slot: String, role: String) -> Array:
 		"crown":
 			return CROWNS[role] + tall_crowns(role).map(func(c): return [c[0], c[1]]) + SaraSet.options(slot, role)
 		"skin":   # ("natural" first: the head's own colour; the Wardrobe shows it as that head's card)
-			return SKINS.filter(func(s): return s[0] in TEAM_SKINS[role]).map(func(s): return [s[0], s[1]]) \
+			return TEAM_SKINS[role].map(func(id): return [id, SKINS.filter(func(s): return s[0] == id)[0][1]]) \
 					+ outfit_skins(role).map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
 		"trail":
 			return TRAILS[role].map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
@@ -457,10 +496,15 @@ const OWN_SKIN := "own:"
 # Outfit colours left off the Skin tab because another card is the same colour to the eye (Ted, Dec 8: "Hide those 8",
 # after a CIEDE2000 check found them under about 2.5 from the card named here). A saved or sent one becomes that card.
 const SKIN_TWINS := {
-	"own:TallMage": "own:Treetopper", "own:Lightkeeper": "own:Treetopper",
-	"own:PegasusKnight": "own:GlassSaint", "own:ChoirCherub": "own:GlassSaint", "own:RisingPhoenix": "pale",
-	"own:TallMageLiora": "own:TallBarbarianRowan", "own:TallKnightBare": "own:TallBarbarianRowan",
-	"own:TallRogueHooded": "own:TallBarbarianRowan",
+	"own:TallMage": "pale", "own:Lightkeeper": "pale", "own:PegasusKnight": "pale", "own:ChoirCherub": "pale",
+	"own:RisingPhoenix": "pale", "own:TallMageLiora": "peach", "own:TallKnightBare": "peach", "own:TallRogueHooded": "peach",
+	# Dec 9 (Ted: "Way too many similar skin-colors for angels"): every angel outfit's own tone goes to the nearest of the
+	# six plain tones (CIEDE2000 under 6.5 each), so the angels' Skin tab is six tones and seven fun colours
+	"own:TallKnightAmari": "bronze", "own:TallBarbarianRowan": "peach", "own:Treetopper": "pale",
+	"own:LightkeeperSolenne": "pale", "own:StormSeraph": "pale", "own:GlassSaint": "pale", "own:PearlyBouncer": "bronze",
+	"own:SeasonSpring": "pale", "own:SeasonSummer": "peach", "own:SeasonAutumn": "pale", "own:SeasonWinter": "pale",
+	"own:PrismaticSeraph": "pale", "own:AngelNovice": "pale", "own:AngelSentinel": "tan", "own:AngelPilgrim": "bronze",
+	"own:AngelHerald": "brown", "own:TallMageBare": "pale",
 }
 
 
