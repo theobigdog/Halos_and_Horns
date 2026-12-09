@@ -525,6 +525,7 @@ const SKIN_TWINS := {
 	"own:SeasonSpring": "pale", "own:SeasonSummer": "peach", "own:SeasonAutumn": "pale", "own:SeasonWinter": "pale",
 	"own:PrismaticSeraph": "pale", "own:AngelNovice": "pale", "own:AngelSentinel": "tan", "own:AngelPilgrim": "bronze",
 	"own:AngelHerald": "brown", "own:TallMageBare": "pale",
+	"own:SunPriestess": "pale", "own:LanternGuide": "peach", "own:Alchemist": "peach",
 }
 
 
