@@ -30,6 +30,7 @@ const STAMP := "user://cache_guard.cfg"
 const TRIMS := [
 	["user://shader_cache", 30, 512, 384],
 	["user://outfit_thumbs", 21, 64, 48],
+	["user://body_cache", 30, 512, 384],   # (built pieces of characters: piece_cache.gd)
 ]
 
 static var pipeline_cap := PIPELINE_CAP   # (a test may lower it)
@@ -57,6 +58,7 @@ static func pipeline() -> String:
 			# Last run rotated it: this run began empty. Let this run's saves through.
 			DirAccess.remove_absolute(dir.path_join(n))
 			did = "fresh " + n
+			DirAccess.remove_absolute("user://body_cache/drawn.txt")
 			print("[cache] pipeline cache started fresh this run (%s)" % n)
 	for n in DirAccess.get_files_at(dir):
 		if not _is_pipeline_cache(n):
@@ -69,6 +71,7 @@ static func pipeline() -> String:
 			continue
 		DirAccess.make_dir_absolute(p)
 		did = "rotated %s %d" % [n, size / MB]
+		DirAccess.remove_absolute("user://body_cache/drawn.txt")   # (body_builder.gd: which looks' pipelines are in it)
 		print("[cache] pipeline cache %d MB (over %d): cleared; rebuilt from empty next launch (%s)" % [size / MB, pipeline_cap / MB, n])
 	return did
 

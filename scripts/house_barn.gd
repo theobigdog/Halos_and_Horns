@@ -1,7 +1,7 @@
 # The barn (hollow_buildings.gd kind "barn"), its detail pass (Ted, Dec 6, note 45; roof, note 25). The same
 # 11 x 10 m plan, the big front doorway, the back loft and the stair up the right wall as before. Outside: board
 # walls on a fieldstone footing, white corner boards, a gambrel roof of cedar shakes with white rake boards, a louvred
-# cupola with a gilded weathervane, a hay hood and track at the front peak, the sliding doors run back, every window
+# cupola with an old copper weathervane (barn_vane.gd), a hay hood and track at the front peak, the sliding doors run back, every window
 # and the back hay door shut with board shutters. Two ragged holes in the back wall (one at the floor, one at the back
 # loft) where boards have rotted out: a way out for anyone, angel or demon. Inside: timber bents (posts, tie beams,
 # braces), knee purlins, rafters and collar ties, the hay track along the ridge, the back loft and a side loft over two
@@ -13,6 +13,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const BarnVane = preload("res://scripts/barn_vane.gd")
 
 const W := 11.0
 const D := 10.0
@@ -305,7 +306,6 @@ static func dress(root: Node3D, look: int) -> void:
 			K.shutters(k, W, D, w, wood, Color(0.12, 0.11, 0.1), 0.04)
 		K.shutters(k, W, D, HAY_DOOR, wood, Color(0.12, 0.11, 0.1), 0.04)
 		_holes(k, look)
-		_vane(k)
 		_cupola(k)
 		_track(k)
 		_racks(k)
@@ -321,6 +321,7 @@ static func dress(root: Node3D, look: int) -> void:
 	root.add_child(mi)
 	K.light(root, Vector3(0.0, 4.4, 1.6), Color(1.0, 0.82, 0.58), 0.8, 8.0)
 	K.light(root, Vector3(0.0, 4.4, -2.6), Color(1.0, 0.82, 0.58), 0.6, 7.0)
+	BarnVane.add(root, Vector3(0, float(roof()["ridge"]) + 1.5, 0))   # (on the cupola's peak: its own mesh and shader)
 
 
 # Ragged board ends round the holes in the back wall: the boards above and below snapped off short, a couple
@@ -350,49 +351,6 @@ static func _holes(k: Dictionary, look: int) -> void:
 		P.hbox(paint, Vector3(u - w * 0.5 - 0.02, (bot + top) * 0.5 + 0.1, -hd - 0.02), Vector3(0.14, top - bot - 0.1, 0.025), wall.darkened(0.2), Basis(Vector3.BACK, 0.12))
 		if bot < FLOOR + 0.05:
 			P.hbox(paint, Vector3(u + 0.2, 0.02, -hd - 0.7), Vector3(0.14, 0.025, 1.6), wall.darkened(0.3), Basis(Vector3.UP, 0.5))
-
-
-# The weathervane: a gilded arrow over the cardinal arms, on a rod with two balls, turning on the cupola's peak.
-static func _vane(k: Dictionary) -> void:
-	var r := roof()
-	var g := K.s(k, "gilt")
-	var col := Color(0.95, 0.75, 0.3)
-	var base := Vector3(0, float(r["ridge"]) + 1.5, 0)
-	DK.tube(g, [base, base + Vector3(0, 1.25, 0)], 0.016, col, 8)
-	P.blob(g, base + Vector3(0, 0.12, 0), Vector3(0.07, 0.07, 0.07), col)
-	P.blob(g, base + Vector3(0, 0.62, 0), Vector3(0.05, 0.05, 0.05), col)
-	for i in 4:
-		var d := Basis(Vector3.UP, PI * 0.5 * i) * Vector3(0, 0, 1)
-		DK.tube(g, [base + Vector3(0, 0.45, 0), base + Vector3(0, 0.45, 0) + d * 0.42], 0.009, col, 6)
-		P.blob(g, base + Vector3(0, 0.45, 0) + d * 0.44, Vector3(0.025, 0.025, 0.025), col)
-	# the arrow, pointing a little off the ridge
-	var bas := Basis(Vector3.UP, 0.6)
-	var y := base + Vector3(0, 0.95, 0)
-	DK.tube(g, [y - bas.x * 0.62, y + bas.x * 0.55], 0.012, col, 6)
-	# (the head and the two tail feathers are cut from sheet: a face each side and their edges, closed all round; two
-	# faces back to back or 12 mm apart with nothing round the edge showed their insides, Dec 9 face sweep)
-	_sheet(g, [y + bas.x * 0.72, y + bas.x * 0.52 + Vector3.UP * 0.1, y + bas.x * 0.52 - Vector3.UP * 0.1], bas.z, 0.008, col)
-	var t0 := y - bas.x * 0.62
-	_sheet(g, [t0, t0 + bas.x * 0.26 + Vector3.UP * 0.02, t0 + bas.x * 0.18 + Vector3.UP * 0.2, t0 - bas.x * 0.04 + Vector3.UP * 0.2], bas.z, 0.012, col)
-	_sheet(g, [t0, t0 - bas.x * 0.04 - Vector3.UP * 0.2, t0 + bas.x * 0.18 - Vector3.UP * 0.2, t0 + bas.x * 0.26 - Vector3.UP * 0.02], bas.z, 0.012, col)
-
-
-# A flat piece cut from sheet: the convex outline `pts` (in a plane square to n) th thick, both faces and every edge.
-static func _sheet(st: SurfaceTool, pts: Array, n: Vector3, th: float, col: Color) -> void:
-	var c := Vector3.ZERO
-	for p: Vector3 in pts:
-		c += p / pts.size()
-	var h := n.normalized() * th * 0.5
-	P.grp(st)
-	for f: float in [-1.0, 1.0]:
-		for i in range(1, pts.size() - 1):
-			CP._tri(st, pts[0] + h * f, pts[i] + h * f, pts[i + 1] + h * f, col, n * f)
-	for i in pts.size():
-		var a: Vector3 = pts[i]
-		var b: Vector3 = pts[(i + 1) % pts.size()]
-		P.grp(st)
-		CP._quad(st, a - h, b - h, b + h, a + h, col.darkened(0.08), (a + b) * 0.5 - c)
-	P.grp0(st)
 
 
 # The cupola's louvres: slats on all four sides, corner boards.

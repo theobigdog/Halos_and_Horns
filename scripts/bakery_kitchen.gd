@@ -312,7 +312,7 @@ static func range_(k: Dictionary) -> void:
 
 # A box canopy hood over the range (its back at z = -0.5, its bottom edge at y = 0): straight sides and front with a
 # rolled bottom edge, a flat top, a plate on the wall; inside, the bank of baffle filters sloping down from the back
-# into the grease gutter, a light in its ceiling; the duct from its top to the ceiling (`duct` tall).
+# into the grease gutter (no light panel in its ceiling: Ted, Dec 10); the duct from its top to the ceiling (`duct` tall).
 static func hood(k: Dictionary, duct: float) -> void:
 	var st := _s(k, "steel")
 	var ir := _s(k, "iron")
@@ -339,7 +339,7 @@ static func hood(k: Dictionary, duct: float) -> void:
 		P.hbox(st, fc + fb * Vector3(-fw * 0.5 + 0.06 + i * (fw - 0.12) / 8.0, 0, 0.012), Vector3(0.018, fl - 0.02, 0.016), SS.darkened(0.1), fb)
 	P.hbox(st, fc + fb * Vector3(0, 0, 0.012), Vector3(fw - 0.008, 0.025, 0.024), SS.darkened(0.06), fb)   # (4 mm proud of the baffles' fronts: it was in their plane)
 	P.hbox(st, Vector3(0, 0.09, -0.19), Vector3(fw, 0.03, 0.06), SS.darkened(0.05))   # (the gutter)
-	P.hbox(_s(k, "bulb"), Vector3(0.3, hgt - t - 0.006, 0.18), Vector3(0.16, 0.008, 0.08), Color.WHITE)
+	# (no lamp panel up inside it: Ted, Dec 10, "a yellow rectangle up inside the fume hood that can be removed")
 	# the duct
 	P.hbox(st, Vector3(0, hgt + duct * 0.5, -0.28), Vector3(0.44, duct, 0.4), SS)
 
@@ -365,9 +365,12 @@ static func pot_rack(k: Dictionary, L: float, up: float) -> void:
 			[hx - 0.22, hz, 1, 0.085, true, 1.0]]
 	for e: Array in hang:
 		var hook := Vector3(float(e[0]), 0, float(e[1]))
-		# the S-hook: over the rail, down
-		P.tube(st, P.arc(hook + Vector3(0, 0.004, 0), Vector3(0, 0, 1), Vector3(0, 1, 0), 0.016, PI, 0.0, 4), 0.003, SS_D, 3)
-		P.tube(st, [hook + Vector3(0, 0.004, 0.016), hook + Vector3(0, -0.05, 0.016)], 0.003, SS_D, 3)
+		# the S-hook: over the rail, resting on it, and down (Ted, Dec 10: hung things must rest on what holds them,
+		# never go through it). Round the rail's middle at 18.5 mm: its 3 mm wire clears the 14 mm rail even along
+		# the arc's straight chords, and the leg comes down 1.5 mm clear of the rail's side.
+		var hr := 0.0185
+		P.tube(st, P.arc(hook, Vector3(0, 0, 1), Vector3(0, 1, 0), hr, PI, 0.0, 4), 0.003, SS_D, 3)
+		P.tube(st, [hook + Vector3(0, 0.0, hr), hook + Vector3(0, -0.05, hr)], 0.003, SS_D, 3)
 		var r: float = e[3]
 		var copper := bool(e[4])
 		var col: Color = P.COPPER if copper else SS
@@ -376,7 +379,7 @@ static func pot_rack(k: Dictionary, L: float, up: float) -> void:
 		var handle := r * 1.5 + 0.08
 		var hold := _pan(P.begin(), r, h, handle, col, copper)   # (where its hole is, in its own space)
 		var bas := Basis(Vector3.UP, PI if float(e[5]) < 0.0 else 0.0) * Basis(Vector3.RIGHT, -PI * 0.5)
-		var at := hook + Vector3(0, -0.06, 0.016) - bas * hold
+		var at := hook + Vector3(0, -0.06, hr) - bas * hold
 		P.into(st, Transform3D(bas, at), func(t: SurfaceTool) -> void:
 			_pan(t, r, h, handle, col, copper))
 

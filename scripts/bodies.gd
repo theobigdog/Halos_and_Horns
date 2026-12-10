@@ -59,6 +59,11 @@ static func prebuild(role: String, outfit := {}) -> void:
 	BodyBuilder.prebuild(role, outfit, BODY_HEIGHT)
 
 
+# Keeps these looks' pieces on disk, built in the background when nothing else is ([role, outfit] each): body_builder.gd.
+static func warm(list: Array) -> void:
+	BodyBuilder.warm(list, BODY_HEIGHT)
+
+
 # Is this look's body ready to put on at once?
 static func is_ready(role: String, outfit := {}) -> bool:
 	return BodyBuilder.is_ready(role, outfit, BODY_HEIGHT)

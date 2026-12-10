@@ -63,6 +63,11 @@ const KINDS := {
 	"flowers_sunflowers": "Sunflowers",
 	"flowers_hollyhocks": "Hollyhocks",
 	"flowers_bed_round": "Round flower bed",
+	"flowers_roses_red": "Roses (red)",   # (Dec 10: flora_garden.gd)
+	"flowers_roses_pink": "Roses (pink)",
+	"flowers_roses_white": "Roses (white)",
+	"flowers_roses_yellow": "Roses (yellow)",
+	"flowers_rose_arch": "Rose arch (walk under)",
 	"divine_lilies": "Glowing lilies (heavenly)",
 	"divine_gilded_bush": "Gilded bush (golden leaves)",
 	"divine_cloud_blossom": "Cloud-blossom tree",
@@ -116,6 +121,17 @@ const KINDS := {
 	"rope_swing": "Rope swing (hang it under a branch)",
 	"merry_go_round": "Merry-go-round (spins)",
 	"carousel": "Carousel (turns; figures rise and fall)",
+	# (Dec 10, the map builder's S1-S3: disco.gd / dance_floor.gd, both from the wall clock)
+	"disco_ball": "Disco ball (hanging, spins)",
+	"disco_ball_stand": "Disco ball on a stand (spins)",
+	"dance_floor": "Light-up dance floor",
+	# (Dec 10: stackable cabin logs and a log sandbox, log_cabin.gd; labels as in its KINDS)
+	"cabin_log_1": "Cabin log (1 m between notches)",
+	"cabin_log_2": "Cabin log (2 m between notches)",
+	"cabin_log_3": "Cabin log (3 m between notches)",
+	"cabin_log_4": "Cabin log (4 m between notches)",
+	"cabin_log_6": "Cabin log (6 m between notches)",
+	"sandbox": "Sandbox (log frame, sand)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large"]
@@ -129,7 +145,8 @@ const Plants = preload("res://scripts/plants.gd")
 # What grows in the ground (Ted, Dec 2: never a disguise): plants.gd
 const PLANTS := ["bush", "bush_flowering", "flowers_daisies", "flowers_tulips", "fern", "evil_grass", "evil_fingers", "evil_weed", "evil_eyes",
 		"evil_lily", "evil_rose", "evil_snapper", "evil_toadstools", "evil_ooze", "evil_puffballs", "evil_bush_small", "evil_bush_med", "evil_bush_large",
-		"evil_grass_tall", "evil_grass_giant", "flowers_roses_climbing", "flowers_rose_bush", "flowers_wild", "flowers_lavender", "flowers_sunflowers", "flowers_hollyhocks", "flowers_bed_round", "divine_lilies", "divine_gilded_bush", "divine_cloud_blossom", "divine_halo_flowers", "divine_feather_fern", "divine_starbells"]
+		"evil_grass_tall", "evil_grass_giant", "flowers_roses_climbing", "flowers_rose_bush", "flowers_wild", "flowers_lavender", "flowers_sunflowers", "flowers_hollyhocks", "flowers_bed_round", "divine_lilies", "divine_gilded_bush", "divine_cloud_blossom", "divine_halo_flowers", "divine_feather_fern", "divine_starbells",
+		"flowers_roses_red", "flowers_roses_pink", "flowers_roses_white", "flowers_roses_yellow", "flowers_rose_arch"]
 const HOOKS := ["hook_wall", "hook_coat", "hook_pegs", "hook_nail", "hook_bracket", "hook_ceiling", "hook_rail"]
 const Waterfall = preload("res://scripts/waterfall.gd")
 const WATERFALLS := ["waterfall"]
@@ -137,13 +154,18 @@ const Playground = preload("res://scripts/playground.gd")
 const PLAYGROUND := ["fountain", "picnic_table", "slide", "swingset", "jungle_gym", "rope_swing"]
 const Rides = preload("res://scripts/rides.gd")
 const RIDES := ["merry_go_round", "carousel"]
+const Disco = preload("res://scripts/disco.gd")
+const DanceFloor = preload("res://scripts/dance_floor.gd")
+const PARTY := ["disco_ball", "disco_ball_stand", "dance_floor"]
+const LogCabin = preload("res://scripts/log_cabin.gd")
+const LOGS := ["cabin_log_1", "cabin_log_2", "cabin_log_3", "cabin_log_4", "cabin_log_6", "sandbox"]   # (never scalable: the notches)
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
 # scale on each axis, like a structure's. (Walk-in buildings keep their size: floors and stairs are made to fit.)
 static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in WATERFALLS or kind in RIDES \
-		or kind == "fountain" or kind == "picnic_table"
+		or kind == "fountain" or kind == "picnic_table" or kind in PARTY
 const Trees = preload("res://scripts/trees.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const DemonDen = preload("res://scripts/demon_den.gd")
@@ -988,6 +1010,10 @@ static func size(kind: String) -> Vector3:
 		return Playground.size(kind)
 	if kind in RIDES:
 		return Rides.size(kind)
+	if kind in PARTY:
+		return DanceFloor.size() if kind == "dance_floor" else Disco.size(kind)
+	if kind in LOGS:
+		return LogCabin.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -1015,6 +1041,10 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return Playground.make(kind, look)
 	if kind in RIDES:
 		return Rides.make(kind, look)
+	if kind in PARTY:
+		return DanceFloor.make(kind, look) if kind == "dance_floor" else Disco.make(kind, look)
+	if kind in LOGS:
+		return LogCabin.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1100,7 +1130,8 @@ static func open_windows(kind: String, look := 0) -> Array:
 
 
 static func coplanar_faces(kind: String, look := 0) -> Array:
-	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES:
+	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
+			or kind in PARTY or kind in LOGS:
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

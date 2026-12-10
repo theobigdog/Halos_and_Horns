@@ -90,7 +90,7 @@ static func _materials() -> Array:
 	mats.append(load("res://scripts/tall/plague_doctor_censer.gd").smoke_material())
 	# (the Demon School's flying aeroplanes, their smoke and the chalk outline)
 	var school_extras = load("res://scripts/demon_school_extras.gd")
-	for n in ["xs_planes", "xs_smoke", "xs_chalk", "xs_plaster"]:
+	for n in ["xs_planes", "xs_smoke", "xs_chalk", "xs_plaster", "xs_tongue"]:
 		mats.append(school_extras.material(n, false, true))
 	var angel_extras = load("res://scripts/angel_school_extras.gd")   # (the angel school's fliers and holy book)
 	for n in ["ax_fly", "ax_cloud", "ax_book"]:
@@ -107,10 +107,19 @@ static func _materials() -> Array:
 		var n: Node3D = potions.make(id)
 		_potion_mats(n, mats)
 		n.free()
+	var brew = load("res://scripts/demon_store_brew.gd")   # (the Demon Store's stirred cauldron, its bubbles and their rings)
+	for n in brew.BUCKETS:
+		mats.append(brew.material(n))
 	# (the jack-o'-lanterns lit with E: their glowing flesh, wax and flame, Dec 9 night: graveyard_small.gd)
 	var gy_small = load("res://scripts/graveyard_small.gd")
 	for b in ["flesh_lit", "wax_lit", "flame"]:
 		mats.append(gy_small.material(b))
+	# (Dec 10: the mirror balls' tiles, the dance floor's panels, the cabin logs' wood and the sandbox's sand)
+	mats.append(load("res://scripts/disco.gd").mirror_material(Color.WHITE, true))
+	mats.append(load("res://scripts/disco.gd").mirror_material(Color.WHITE, false))
+	mats.append(load("res://scripts/dance_floor.gd").material(0))
+	mats.append(load("res://scripts/log_cabin.gd").material(0))
+	mats.append(load("res://scripts/sandbox_props.gd").material("sand"))
 	return mats
 
 

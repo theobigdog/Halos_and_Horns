@@ -41,11 +41,13 @@ const BakeryProps = preload("res://scripts/bakery_props.gd")
 const KeepsakeProps = preload("res://scripts/keepsake_props.gd")
 const FloraGarden = preload("res://scripts/flora_garden.gd")
 const PotionProps = preload("res://scripts/potion_props.gd")   # (the Demon Store's potions, Ted, Dec 9)
+const Disco = preload("res://scripts/disco.gd")   # (the disco ball prop, Dec 10)
+const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (sandbox toys, Dec 10)
 
 
 static func has(type_name: String) -> bool:
 	return TYPES.has(type_name) or EvilFlora.TYPES.has(type_name) or BakeryProps.has(type_name) or KeepsakeProps.has(type_name) \
-			or FloraGarden.TYPES.has(type_name) or PotionProps.has(type_name)
+			or FloraGarden.TYPES.has(type_name) or PotionProps.has(type_name) or Disco.has(type_name) or SandboxProps.has(type_name)
 
 
 static func make(type_name: String) -> Node3D:
@@ -55,6 +57,10 @@ static func make(type_name: String) -> Node3D:
 		return KeepsakeProps.make(type_name)
 	if PotionProps.has(type_name):
 		return PotionProps.make(type_name)
+	if Disco.has(type_name):
+		return Disco.make_prop(type_name)
+	if SandboxProps.has(type_name):
+		return SandboxProps.make(type_name)
 	var root := Node3D.new()
 	match type_name:
 		"jack_o_lantern_grin": _jack(root, 0)

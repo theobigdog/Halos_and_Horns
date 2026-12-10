@@ -25,6 +25,12 @@ const POUR := 1.0         # half the width of the notch the water pours through
 const POOL_R := 2.7       # the pool's radius
 const POOL_Z := 1.75      # the pool's middle (z)
 const OUT_SPEED := 1.7    # how fast the water leaves the lip (m/s, forward)
+# The stream's surface. The falling sheet starts back ON the stream (RUN metres before the lip, just over its surface)
+# and fades in there as the stream fades out, then bends over the lip along the same path the water takes (level at
+# the lip, so the turn has no corner): Ted, Dec 10 (T16), there was a gap between the stream and the fall.
+const WATER_Y := LIP_Y + 0.02
+const RUN := 0.5
+const RUN_T := 0.08       # how much of the sheet's UV.y the run-up takes (it runs -RUN_T..0, the fall 0..1)
 
 # per look: [deep, light, foam, glow, rock dark, rock light, moss]
 const PALETTE := [
@@ -48,7 +54,7 @@ static func size(_kind := "waterfall") -> Vector3:
 
 # Where the falling water is at height y (its front face, z), as it falls from the lip.
 static func fall_z(y: float) -> float:
-	var t := sqrt(maxf(LIP_Y - y, 0.0) * 2.0 / 9.8)
+	var t := sqrt(maxf(WATER_Y - y, 0.0) * 2.0 / 9.8)
 	return LIP + OUT_SPEED * t
 
 
@@ -243,7 +249,7 @@ static func _rock_colour(p: Vector3, c: Vector3, pal: Array, noise: FastNoiseLit
 static func _stream_mesh(mat: ShaderMaterial) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var y := LIP_Y + 0.02
+	var y := WATER_Y
 	var z0 := BACK + 0.3
 	var quad := [Vector3(-POUR * 0.85, y, z0), Vector3(POUR * 0.85, y, z0), Vector3(POUR, y, LIP), Vector3(-POUR, y, LIP)]
 	var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
@@ -258,25 +264,53 @@ static func _stream_mesh(mat: ShaderMaterial) -> ArrayMesh:
 
 # The falling curtain: a ribbon along the water's path from the lip to the pool, widening as it falls.
 # UV.x across (0..1), UV.y down the fall (0 at the lip, 1 in the pool). `out` pushes a second layer forward.
+# Its rows: three on the run-up (on the stream, before the lip), then down the fall spaced by distance along the
+# water's path, close together over the lip (the bend there is about 0.3 m round) and wider apart lower down.
 static func _fall_mesh(out: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 26
 	var cols := 10
-	var grid := []
+	var lift := 0.004   # (just over the stream's surface)
+	# the path: [y, z, t] finely, then picked out by distance along it
+	var fine := []
+	var n := 400
+	for i in n + 1:
+		var y := lerpf(WATER_Y + lift, 0.02, pow(float(i) / n, 2.0))
+		fine.append(Vector3(y, LIP + OUT_SPEED * sqrt((WATER_Y + lift - y) * 2.0 / 9.8), (WATER_Y + lift - y) / (WATER_Y + lift - 0.02)))
+	var dist := [0.0]
+	for i in n:
+		dist.append(float(dist[-1]) + Vector2(fine[i].x, fine[i].y).distance_to(Vector2(fine[i + 1].x, fine[i + 1].y)))
+	var length: float = dist[-1]
+	var path := []   # [y, z, t]
+	for i in 3:
+		var k := float(i) / 3.0
+		path.append(Vector3(WATER_Y + lift, LIP - RUN * (1.0 - k), -RUN_T * (1.0 - k)))
+	var rows := 34
+	var at := 0
 	for i in rows + 1:
-		var t := float(i) / rows
-		var y := lerpf(LIP_Y, 0.02, t)
-		var z := fall_z(y) + out
-		var w := POUR * (0.95 + 0.25 * t) + out * 0.5
+		var want := length * pow(float(i) / rows, 1.6)
+		while at < n - 1 and float(dist[at + 1]) < want:
+			at += 1
+		var f := clampf((want - float(dist[at])) / maxf(float(dist[at + 1]) - float(dist[at]), 1e-6), 0.0, 1.0)
+		path.append((fine[at] as Vector3).lerp(fine[at + 1], f))
+	var grid := []
+	for pv: Vector3 in path:
+		var t := maxf(pv.z, 0.0)
+		var y := pv.x
+		# the front layer stands off the sheet only once the water has fallen clear of the lip
+		var o := out * smoothstep(0.0, 0.12, t)
+		var z := pv.y + o
+		var w := POUR * (0.97 + 0.23 * t) + o * 0.5
+		var bow := 0.08 * smoothstep(0.0, 0.15, t)
 		var row := []
 		for j in cols + 1:
 			var u := float(j) / cols
 			var x := lerpf(-w, w, u)
-			# (the sheet bows a little: fuller in the middle)
-			row.append([Vector3(x, y, z + 0.08 * (1.0 - pow(2.0 * u - 1.0, 2.0))), Vector2(u, t)])
+			# (the sheet bows a little: fuller in the middle, from a little below the lip)
+			row.append([Vector3(x, y, z + bow * (1.0 - pow(2.0 * u - 1.0, 2.0))), Vector2(u, pv.z)])
 		grid.append(row)
-	for i in rows:
+	var rows_all := grid.size() - 1
+	for i in rows_all:
 		for j in cols:
 			var q := [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]
 			for k in [0, 2, 1, 0, 3, 2]:
@@ -365,6 +399,8 @@ static func _water_mat(look: int, part: int) -> ShaderMaterial:
 		m.set_shader_parameter("layer", part)
 		m.set_shader_parameter("speed", 0.45 if part == 0 else (1.1 if part == 1 else 1.5))
 		m.set_shader_parameter("lava", 1.0 if look == 3 else 0.0)
+		m.set_shader_parameter("runup", RUN_T)
+		m.set_shader_parameter("fade_from", 1.0 - RUN / (LIP - BACK - 0.3) if part == 0 else 2.0)
 	else:
 		m.set_shader_parameter("foot", Vector2(0, fall_z(0.0) - POOL_Z) / POOL_R)
 		m.set_shader_parameter("lava", 1.0 if look == 3 else 0.0)
@@ -398,12 +434,15 @@ uniform float glow = 0.0;
 uniform float lava = 0.0;
 uniform int layer = 1;       // 0 the stream on top, 1 the curtain, 2 its front layer
 uniform float speed = 1.0;
+uniform float runup = 0.08;      // the curtain: UV.y below 0 is its run-up on the stream, fading in toward the lip
+uniform float fade_from = 2.0;   // the stream: it fades out from here (UV.y) to its end at the lip, under the curtain
 """ + _NOISE + """
 void fragment() {
 	vec2 uv = UV;
 	float t = TIME * speed;
-	// streaks running down: noise stretched along the fall, moving faster lower down (the water speeds up)
-	float down = uv.y * uv.y * 2.5 + uv.y;
+	// streaks running down: noise stretched along the fall, moving faster lower down (the water speeds up); on the
+	// run-up (UV.y < 0) the same streaks, level, as the stream slides toward the lip
+	float down = uv.y > 0.0 ? uv.y * uv.y * 2.5 + uv.y : uv.y;
 	float s1 = vn(vec2(uv.x * 16.0, down * 3.0 - t * 3.2));
 	float s2 = vn(vec2(uv.x * 37.0 + 5.0, down * 6.0 - t * 4.6));
 	float streak = s1 * 0.6 + s2 * 0.4;
@@ -412,19 +451,26 @@ void fragment() {
 	vec3 col = mix(deep, light, smoothstep(0.25, 0.85, streak));
 	float white = smoothstep(0.62, 0.9, streak) * 0.6;
 	white += smoothstep(0.7, 1.0, uv.y) * (0.5 + 0.5 * s2);          // churned white where it hits the pool
-	white += (1.0 - smoothstep(0.0, 0.08, uv.y)) * 0.35;              // over the lip
+	// over the lip the water is a smooth glassy tongue; it starts to break up white a little way down
+	white += smoothstep(0.015, 0.07, uv.y) * (1.0 - smoothstep(0.07, 0.2, uv.y)) * 0.3 * (0.6 + 0.8 * s1);
+	white *= smoothstep(-0.02, 0.03, uv.y) * 0.75 + 0.25;
 	white += (1.0 - smoothstep(0.0, 0.12, edge)) * 0.4 * s1;          // thin and broken at the sides
-	if (layer == 0) { white = smoothstep(0.7, 0.95, streak) * 0.35 + smoothstep(0.85, 1.0, uv.y) * 0.4; }
+	if (layer == 0) { white = smoothstep(0.7, 0.95, streak) * 0.35; }
 	white = clamp(white, 0.0, 1.0);
 	col = mix(col, foam, white);
+	// the glassy tongue catches the sky as it rolls over
+	col = mix(col, light, (1.0 - smoothstep(0.0, 0.06, abs(uv.y - 0.005))) * 0.25);
 	float a = (layer == 2) ? white * 0.85 * ragged : (0.62 + 0.3 * streak) * ragged;
 	if (layer == 0) { a = 0.8 * ragged; }
+	// the stream fades out toward the lip as the curtain fades in over it
+	float fade = (layer == 0) ? 1.0 - smoothstep(fade_from, 1.0, uv.y) : smoothstep(-runup, 0.0, uv.y);
 	if (lava > 0.5) {
 		// a lavafall: dark crust in the streaks, the hot stuff showing between
 		float crust = smoothstep(0.55, 0.8, vn(vec2(uv.x * 9.0, down * 2.0 - t * 1.6)));
 		col = mix(col, vec3(0.12, 0.05, 0.04), crust * 0.75);
 		a = (layer == 2) ? a * 0.6 : max(a, 0.92 * ragged);
 	}
+	a *= fade;
 	col = pow(col, vec3(2.2));
 	ALBEDO = col;
 	EMISSION = col * glow * (lava > 0.5 ? (0.6 + 0.6 * streak) : 1.0);

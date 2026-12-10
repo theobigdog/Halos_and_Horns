@@ -20,6 +20,36 @@ const KEEP := 40           # ...and in all (the longest unused go first)
 # (Liora 1.4 s, Amari 0.85 s); built 13 s earlier, the frame it appeared in was 50-300 ms (its set-up). Drawing it
 # tiny first only moved the stall (1.4 s in the lobby instead).
 static var settle_ms := 2000
+# ...unless every shader it draws has been drawn before, this run or an earlier one (Ted, Dec 10: "nearly instantaneous
+# outfit changes"): Godot keeps compiled shaders and pipelines on disk (user://shader_cache, the Vulkan pipeline cache),
+# so what was drawn once comes back quickly. Each shader's code hash goes in DRAWN when a body wearing it is first shown.
+# (Pieces' shaders are shared by their code: piece_cache.gd `_one_shaders`.)
+const DRAWN := "user://body_cache/drawn.txt"
+static var _drawn := {}           # shader code hash -> true (main thread)
+static var _drawn_new := PackedStringArray()   # ...added since DRAWN was last written
+static var _drawn_read := false
+# Looks built only so their pieces are kept on disk (piece_cache.gd), when there is nothing else to build: the game's
+# start queues your outfits, saved looks, every stock set and your outfits in every skin (warm()). Each is built
+# once per set of skins' sources (PieceCache.is_warm), so after the first start (and after an update, the skins it
+# changed) this costs nothing.
+static var _warm := []
+# First draws (Dec 10, T23, measured on Ted's RTX 4090): after the pieces come off disk a body builds in 0.1-0.4 s, but
+# the first frame that draws a look this PC has never drawn froze for 1.0-1.8 s (6-16 pipelines compiled at draw time,
+# ~100 ms each; Godot didn't compile them ahead in the background, out of view or not). Godot keeps every pipeline it
+# builds in its pipeline cache on disk: with Ted's cache in place, Amari and Krampus (looks he had worn) drew in 7-9 ms.
+# So each warm look whose shaders were never drawn here is drawn ONCE, unseen, in two 16 px views set up like the
+# Wardrobe's and a round's: only while main.gd says the menus are idle (`predraw_ok`, no input for `quiet_ms`), one
+# look per PREDRAW_GAP_MS. Each is a short freeze nobody is looking at; then that look never freezes on this PC again.
+static var predraw_ok := false    # main.gd: in the menus or the lobby, not in a round or Creative
+static var last_input_ms := 0     # main.gd _input
+static var quiet_ms := 2500
+const PREDRAW_GAP_MS := 1200
+const PREDRAW_MAX := 2            # warm bodies waiting for their first draw (the worker waits past this)
+static var _predraw := []         # [rig, warm key] (shared with the worker: _mx)
+static var _pd_views := []        # the two little views (main thread)
+static var _pd_now: Array = []    # [rig, warm key, frames] being drawn
+static var _pd_next := 0
+static var predrawn := 0
 
 static var _thread: Thread
 static var _sem: Semaphore
@@ -65,6 +95,7 @@ static func body(role: String, outfit: Dictionary, height: float, stand_in: Call
 	if rig != null:
 		if Characters.finish(rig, false):
 			_seen[k] = true
+			_mark_drawn(rig)
 			if spare:
 				_refill(k, role, outfit, height)
 			return rig
@@ -266,8 +297,17 @@ static func _run() -> void:
 				break
 		if job == null and not _jobs.is_empty():
 			job = _jobs.pop_front()
-		_building = job[0] if job != null else ""
+		var warm_one = null
+		if job == null and not _warm.is_empty() and _predraw.size() < PREDRAW_MAX:
+			warm_one = _warm.pop_front()
+		_building = job[0] if job != null else ("(warm)" if warm_one != null else "")
 		_mx.unlock()
+		if warm_one != null:
+			_warm_up(warm_one)
+			_mx.lock()
+			_building = ""
+			_mx.unlock()
+			continue
 		if job == null:
 			continue
 		var held := 0
@@ -283,6 +323,7 @@ static func _run() -> void:
 			print("[bodies] built %s %s in %.0f ms (in the background)" % [job[1], job[2].get("head", "?"), ms])
 		if rig != null:
 			rig.set_meta("bb_built", Time.get_ticks_msec())   # (still only the worker's: not handed over yet)
+			rig.set_meta("bb_draws", draws(rig))
 		var lib := Characters._library_of(rig)   # (read before it is handed over: it may be gone after)
 		var new_lib := lib != null and not libs.has(lib.get_instance_id())
 		if new_lib:
@@ -296,16 +337,147 @@ static func _run() -> void:
 			_hold = true   # (the main thread primes it, then lets go: _prime_new)
 
 
+# Keeps these looks' pieces on disk, built when the worker has nothing else to do ([role, outfit] each). Main thread.
+static func warm(list: Array, height: float) -> void:
+	if sync or list.is_empty():
+		return
+	_start()
+	var seen := {}
+	var add := []
+	for e in list:
+		var o: Dictionary = Characters.clean_outfit(e[1], str(e[0]))
+		var k := key(str(e[0]), o, height)
+		if seen.has(k):
+			continue
+		seen[k] = true
+		add.append([str(e[0]), o, height, k])
+	_mx.lock()
+	_warm.append_array(add)
+	_mx.unlock()
+	for i in add.size():
+		_sem.post()
+
+
+static func _warm_up(w: Array) -> void:
+	var PieceCache = Characters.PieceCache
+	_mx.lock()
+	var done: bool = PieceCache.is_warm(w[3])
+	_mx.unlock()
+	if done:
+		return
+	var t := Time.get_ticks_usec()
+	var rig := Characters.build_unready(w[0], w[1], w[2])
+	if rig != null:
+		rig.set_meta("bb_draws", draws(rig))
+		_mx.lock()
+		_predraw.append([rig, w[3]])   # (the main thread draws it once if it must, then marks the look warm)
+		_mx.unlock()
+	else:
+		_mx.lock()
+		PieceCache.set_warm(w[3])
+		_mx.unlock()
+	var ms := (Time.get_ticks_usec() - t) / 1000.0
+	if ms > 150.0:
+		print("[bodies] kept the pieces of %s %s (%.0f ms, in the background)" % [w[0], w[1].get("head", "?"), ms])
+
+
 # Every frame on the main thread: finished bodies handed to the rigs waiting for them (a new look once settled).
 static func _tick() -> void:
 	var t0 := Time.get_ticks_usec()
 	_prime_new()
 	_tick_inner()
+	_tick_predraw()
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	if ms > tick_ms:
 		tick_ms = ms
 		if ms > 30.0:
 			print("[bodies] handing over took %.0f ms" % ms)
+
+
+# A warm body: freed if every shader it draws was drawn here before, else drawn once, unseen, when the menus are quiet.
+static func _tick_predraw() -> void:
+	if not _pd_now.is_empty():
+		_pd_now[2] += 1
+		if _pd_now[2] == 3:
+			_pd_now[0].reparent(_pd_views[1].get_child(0), false)   # (two frames in each view)
+		if _pd_now[2] < 6:
+			return
+		var rig: Node = _pd_now[0]
+		_mark_drawn(rig)
+		_warm_done(_pd_now[1])
+		rig.queue_free()
+		for v in _pd_views:
+			v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_pd_now = []
+		predrawn += 1
+		_pd_next = Time.get_ticks_msec() + PREDRAW_GAP_MS
+	_mx.lock()
+	var next = _predraw[0] if not _predraw.is_empty() else null
+	_mx.unlock()
+	if next == null:
+		return
+	var rig: Node3D = next[0]
+	if _all_drawn(rig.get_meta("bb_draws", PackedStringArray(["?"]))):
+		_take_predraw()
+		rig.free()
+		_warm_done(next[1])
+		return
+	var now := Time.get_ticks_msec()
+	if not predraw_ok or now < _pd_next or now - last_input_ms < quiet_ms:
+		return
+	if not Characters.finish(rig, false):
+		return   # (the builder holds the animation library: next frame)
+	_take_predraw()
+	_pd_now = [rig, next[1], 0]
+	var views := _views()
+	views[0].get_child(0).add_child(rig)
+	for v in views:
+		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+static func _take_predraw() -> void:
+	_mx.lock()
+	_predraw.pop_front()
+	_mx.unlock()
+	_sem.post()   # (room for the next warm look)
+
+
+static func _warm_done(k: String) -> void:
+	_mx.lock()
+	Characters.PieceCache.set_warm(k)
+	_mx.unlock()
+
+
+# [Wardrobe-like, round-like]: 16 px views, each its own world with a camera on the body. The Wardrobe's preview is
+# MSAA 4x, see-through, a sun without shadows; a round draws with the main viewport's MSAA and a shadowed sun.
+static func _views() -> Array:
+	if not _pd_views.is_empty() and is_instance_valid(_pd_views[0]):
+		_pd_views[1].msaa_3d = (Engine.get_main_loop() as SceneTree).root.msaa_3d
+		return _pd_views
+	_pd_views = []
+	var root := (Engine.get_main_loop() as SceneTree).root
+	for i in 2:
+		var v := SubViewport.new()
+		v.name = "FirstDraw%d" % i
+		v.size = Vector2i(16, 16)
+		v.own_world_3d = true
+		v.transparent_bg = i == 0
+		v.msaa_3d = Viewport.MSAA_4X if i == 0 else root.msaa_3d
+		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		var stage := Node3D.new()
+		v.add_child(stage)
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-35, -30, 0)
+		sun.shadow_enabled = i == 1
+		v.add_child(sun)
+		var cam := Camera3D.new()
+		cam.position = Vector3(0, 1.0, 3.4)
+		cam.fov = 38.0
+		v.add_child(cam)
+		cam.current = true
+		root.add_child.call_deferred(v)
+		_pd_views.append(v)
+	return _pd_views
 
 
 # A body built on an animation library no body has been set up on yet: what its set-up would add to that shared
@@ -328,9 +500,84 @@ static func _prime_new() -> void:
 static func _settled(k: String) -> bool:
 	_mx.lock()
 	var list: Array = _done.get(k, [])
-	var at: int = int((list[0] as Node).get_meta("bb_built", 0)) if not list.is_empty() and is_instance_valid(list[0]) else -1
+	var first: Node = list[0] if not list.is_empty() and is_instance_valid(list[0]) else null
+	var at: int = int(first.get_meta("bb_built", 0)) if first != null else -1
+	var d: PackedStringArray = first.get_meta("bb_draws", PackedStringArray(["?"])) if first != null else PackedStringArray()
 	_mx.unlock()
-	return at >= 0 and Time.get_ticks_msec() - at >= settle_ms
+	if at < 0:
+		return false
+	return Time.get_ticks_msec() - at >= settle_ms or _all_drawn(d)
+
+
+# The shaders a body draws (hashes of their code): worked out by the worker as it builds.
+static func draws(rig: Node) -> PackedStringArray:
+	var out := {}
+	for g in rig.find_children("*", "GeometryInstance3D", true, false):
+		var mats := [g.material_override, g.material_overlay]
+		if g is MeshInstance3D and g.mesh != null:
+			for i in g.mesh.get_surface_count():
+				mats.append(g.get_surface_override_material(i) if g.get_surface_override_material(i) != null else g.mesh.surface_get_material(i))
+		while not mats.is_empty():
+			var m = mats.pop_back()
+			if m == null:
+				continue
+			if m is ShaderMaterial:
+				out[m.shader.code.md5_text() if m.shader != null else "-"] = true
+			else:
+				out[m.get_class()] = true
+			if m.next_pass != null:
+				mats.append(m.next_pass)
+	return PackedStringArray(out.keys())
+
+
+static func _all_drawn(d: PackedStringArray) -> bool:
+	if not _drawn_read:
+		_drawn_read = true
+		if FileAccess.file_exists(DRAWN):
+			var lines := FileAccess.get_file_as_string(DRAWN).split("\n", false)
+			if _keeps_pipelines() and not lines.is_empty() and lines[0] == _drawn_header():
+				for l in lines:
+					_drawn[l] = true
+			elif _keeps_pipelines():
+				DirAccess.remove_absolute(DRAWN)   # (another card, or written before the header: start again)
+	if d.is_empty():
+		return false
+	for x in d:
+		if not _drawn.has(x):
+			return false
+	return true
+
+
+# A body is on screen: its shaders count as drawn from now on (written to DRAWN now and then).
+static func _mark_drawn(rig: Node) -> void:
+	if not rig.has_meta("bb_draws"):
+		return
+	_all_drawn(PackedStringArray())   # (read the file first)
+	for x in rig.get_meta("bb_draws"):
+		if not _drawn.has(x):
+			_drawn[x] = true
+			_drawn_new.append(x)
+	rig.remove_meta("bb_draws")
+	if not _drawn_new.is_empty() and _keeps_pipelines():
+		DirAccess.make_dir_recursive_absolute(DRAWN.get_base_dir())
+		var fresh := not FileAccess.file_exists(DRAWN)
+		var f := FileAccess.open(DRAWN, FileAccess.WRITE if fresh else FileAccess.READ_WRITE)
+		if f != null:
+			f.seek_end()
+			f.store_string(("%s\n" % _drawn_header() if fresh else "") + "\n".join(_drawn_new) + "\n")
+			_drawn_new.clear()
+
+
+# The list of drawn looks only means something where Godot keeps pipelines on disk: the game itself (the render
+# tools switch the cache off, headless draws nothing), on this graphics card (cache_guard.gd deletes the list when it
+# clears the cache).
+static func _keeps_pipelines() -> bool:
+	return DisplayServer.get_name() != "headless" and RenderingServer.get_rendering_device() != null \
+			and bool(ProjectSettings.get_setting("rendering/rendering_device/pipeline_cache/enable", true))
+
+
+static func _drawn_header() -> String:
+	return "#card " + RenderingServer.get_video_adapter_name()
 
 
 static func _tick_inner() -> void:
@@ -368,6 +615,7 @@ static func _hand_over(p: Node3D, rig: Node3D) -> bool:
 		_hold = true   # (the worker waits for it before its next body)
 		return false
 	rig.remove_meta("bb_key")
+	_mark_drawn(rig)
 	p.adopt(rig)
 	Characters.finish(p)
 	if first:

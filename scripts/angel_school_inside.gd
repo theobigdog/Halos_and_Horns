@@ -32,15 +32,29 @@ const CARDS := {"spelling": [0, 0, 256, 384], "math": [256, 0, 256, 384], "star"
 		"harp": [256, 640, 256, 384], "flap": [0, 768, 256, 256], "note": [512, 640, 256, 192], "choir": [768, 640, 256, 192], "read": [512, 832, 512, 192]}
 const CARD_M := 0.0012   # metres to a pixel
 # the bookshelf's sets, a list a shelf (bottom first): [colour (BOOKS), how many, thickness, height, depth, lettering]
-# (lettering 4: gilt bands only, the title is a Label3D up the spine: `titles`)
+# (the lettering style: book()'s `style`; every spine's title is a Label3D up it: `titles`)
 const SHELF_SETS := [
 	[[1, 12, 0.045, 0.31, 0.24, 3], [0, 3, 0.06, 0.3, 0.25, 4], [3, 4, 0.045, 0.27, 0.22, 0]],
 	[[5, 2, 0.055, 0.28, 0.23, 4], [4, 8, 0.035, 0.26, 0.21, 1], [2, 6, 0.04, 0.25, 0.2, 0], [6, 7, 0.035, 0.24, 0.2, 3]],
 	[[0, 10, 0.03, 0.23, 0.19, 1], [7, 8, 0.032, 0.21, 0.18, 0], [1, 6, 0.04, 0.2, 0.2, 2]],
 ]
-# the titles up the wide spines (lettering 4), in shelf order (invented: nothing here is a real book)
-# (x runs right to left seen from the room: the set is listed last volume first, so it reads I, II, III)
-const TITLES := ["Wings Through the Ages  III", "Wings Through the Ages  II", "Wings Through the Ages  I", "Harps for Little Hands", "Halo Care & Polish"]
+# Each set's titles, as SHELF_SETS (invented: nothing here is a real book). One title for a whole set is every
+# volume's, numbered (style 3: the number in the band; else after the title). x runs right to left seen from the room,
+# so a set is listed (and numbered) last volume first: it reads 1, 2, 3 from the left.
+const SET_TITLES := [
+	[["Encyclopaedia Angelica"], ["Wings Through the Ages  III", "Wings Through the Ages  II", "Wings Through the Ages  I"],
+		["Feather Care", "Stars & Their Names", "Rainbow Science", "Cloud Shapes"]],
+	[["Halo Care & Polish", "Harps for Little Hands"], ["Hymns"], ["Gentle Giants", "The Brave Lamb", "Little Lights", "Kind Words", "Good Deeds", "Sunbeams"],
+		["Flying Lessons"]],
+	[["Songs"], ["Seasons", "Weather", "Telling Time", "Colours", "Shapes", "Sums", "Reading", "Spelling"], ["Atlas"]],
+]
+# Where a style's title runs up the spine (shares of the height) and in what: [from, to, ink (false: gilt)]
+const SPINE_TEXT := {0: [0.14, 0.83, false], 1: [0.52, 0.84, true], 2: [0.47, 0.84, false], 3: [0.3, 0.93, false], 4: [0.13, 0.87, false]}
+const GILT_INK := Color(1.0, 0.86, 0.5)
+const DARK_INK := Color(0.16, 0.12, 0.1)
+# the books lying on the teacher's desk (bottom first) and on the pupils' desks: their titles
+const PILE_TITLES := ["Lesson Plans", "Class Register", "Marking Guide"]
+const DESK_TITLES := ["My First Reader", "Sums & Numbers", "Spelling Words", "Wing Drills", "Harp Studies"]
 
 
 static func _floors() -> Array:
@@ -344,16 +358,39 @@ static func _desk(k: Dictionary, c: Vector3, fi: int, n: int, look: int, gold: C
 		_chair(k, c + Vector3(sx * 0.33, 0, 0.58), SEATS[(n * 2 + (0 if sx < 0.0 else 1) + look) % SEATS.size()], fi, gold)
 	# what's on the desk
 	var at := c + Vector3(0, 0.734, 0.02)
+	var db := _desk_book(c, fi, n)
+	if not db.is_empty():
+		book(k, db[0], db[1], db[2], db[3], true, 0, fi == 1)
 	match (n + fi * 3) % 4:
 		0:
-			book(k, at + Vector3(-0.33, 0.0, 0.0), Vector3(0.22, 0.03, 0.29), BOOKS[n % BOOKS.size()], Basis(Vector3.UP, 0.3), true, 0, fi == 1)
+			pass
 		1:
 			_exercise(k, at + Vector3(0.33, 0, 0), -0.2, fi)
 		2:
-			book(k, at + Vector3(0.3, 0.0, 0.0), Vector3(0.2, 0.025, 0.27), BOOKS[(n + 3) % BOOKS.size()], Basis(Vector3.UP, -0.4), true, 0, fi == 1)
 			_exercise(k, at + Vector3(-0.32, 0, 0), 0.15, fi)
 		_:
 			_pencil_case(k, at + Vector3(-0.3, 0.0, -0.08), BOOKS[(n + 5) % BOOKS.size()])
+
+
+# The book lying on desk n of floor fi (c the desk's foot), if it has one: [at, size, colour, turn] for book().
+static func _desk_book(c: Vector3, fi: int, n: int) -> Array:
+	var at := c + Vector3(0, 0.734, 0.02)
+	match (n + fi * 3) % 4:
+		0: return [at + Vector3(-0.33, 0.0, 0.0), Vector3(0.22, 0.03, 0.29), BOOKS[n % BOOKS.size()], Basis(Vector3.UP, 0.3)]
+		2: return [at + Vector3(0.3, 0.0, 0.0), Vector3(0.2, 0.025, 0.27), BOOKS[(n + 3) % BOOKS.size()], Basis(Vector3.UP, -0.4)]
+	return []
+
+
+# The pile of books on the teacher's desk, bottom first: [at, size, colour, turn] for book().
+static func _pile() -> Array:
+	var top := C.TEACHER + Vector3(0, C.F1, 0) + Vector3(0, 0.78, 0)
+	var res := []
+	var y := 0.0
+	for i in 3:
+		var sz := Vector3(0.22 - i * 0.015, 0.045 - i * 0.006, 0.3 - i * 0.02)
+		res.append([top + Vector3(0.45, y, -0.05), sz, [Color("#7a2e2a"), Color("#28507a"), Color("#3b6e46")][i], Basis(Vector3.UP, 0.12 * (i - 1))])
+		y += sz.y
+	return res
 
 
 static func _chair(k: Dictionary, c: Vector3, seat: Color, fi: int, gold: Color) -> void:
@@ -385,17 +422,21 @@ static func _chair(k: Dictionary, c: Vector3, seat: Color, fi: int, gold: Color)
 static func _exercise(k: Dictionary, at: Vector3, yaw: float, fi: int) -> void:
 	var bas := Basis(Vector3.UP, yaw)
 	var paper := K._st(k, "paper")
-	O.bx(K._st(k, "paint"), at + bas * Vector3(-0.21, 0, -0.15), at + bas * Vector3(0.21, 0.003, 0.15), Color("#5a8fd8") if fi == 0 else Color("#e7c45a"), Basis())
+	# (Ted, Dec 10, T13: no gap down the middle) a card cover flat under both halves, the pages meeting in the fold and
+	# rounding down into it, ruled across the flat of each page
+	var pw := 0.2
+	var h := _spread(k, at, bas, pw, 0.285, 0.0025, 0.0045, 0.02, 0.0, Color("#5a8fd8") if fi == 0 else Color("#e7c45a"), paper, paper,
+			Color(0.98, 0.98, 0.95), Color(0.93, 0.93, 0.9))
 	var lines := K._st(k, "gloss")
+	var ly: float = h.call(pw) + 0.0004
+	K._flat(lines)
 	for s: float in [-1.0, 1.0]:
-		var pb := bas * Basis(Vector3.BACK, s * 0.03)
-		var pc := at + bas * Vector3(s * 0.1, 0.007, 0.0)
-		K._box(paper, pc, Vector3(0.195, 0.008, 0.285), Color(0.98, 0.98, 0.95), pb)
-		K._flat(lines)
+		var x0 := s * 0.026
+		var x1 := s * (pw - 0.012)
 		for i in 8:   # (ruled lines, printed on the page)
 			var z := -0.11 + i * 0.03
-			K._q(lines, pc + pb * Vector3(-0.085, 0.0047, z - 0.0009), pc + pb * Vector3(0.085, 0.0047, z - 0.0009), pc + pb * Vector3(0.085, 0.0047, z + 0.0009), pc + pb * Vector3(-0.085, 0.0047, z + 0.0009), Color(0.6, 0.72, 0.9), pb * Vector3.UP)
-	pencil(k, at + bas * Vector3(0.11, 0.0105, 0.19), bas * Vector3(1.0, 0.0, -0.25).normalized(), 0.15, PENCILS[0], true)
+			K._q(lines, at + bas * Vector3(x0, ly, z - 0.0009), at + bas * Vector3(x1, ly, z - 0.0009), at + bas * Vector3(x1, ly, z + 0.0009), at + bas * Vector3(x0, ly, z + 0.0009), Color(0.6, 0.72, 0.9), bas * Vector3.UP)
+	pencil(k, at + bas * Vector3(0.11, 0.0042, 0.19), bas * Vector3(1.0, 0.0, -0.25).normalized(), 0.15, PENCILS[0], true)
 
 
 # A pencil case on a desk (Ted, Dec 9: "make it look like something"): a soft zipped pouch, unzipped, coloured pencils
@@ -485,26 +526,22 @@ static func book(k: Dictionary, at: Vector3, size: Vector3, col: Color, bas := B
 		var spine_q := func(st: SurfaceTool, x0: float, x1: float, y0: float, y1: float, c: Color, lift := 0.0) -> void:
 			K._flat(st)
 			K._q(st, at + bas * Vector3(t * x0, d * y0, sz + lift), at + bas * Vector3(t * x1, d * y0, sz + lift), at + bas * Vector3(t * x1, d * y1, sz + lift), at + bas * Vector3(t * x0, d * y1, sz + lift), c, bas * Vector3.BACK)
+		# (Ted, Dec 10, T10: every book's spine carries real writing: the titles, and the volume numbers, are Label3D
+		# lines laid over these, `titles`; what is drawn here is only what they sit on: SPINE_TEXT says where)
 		match style:
-			0:   # gilt bands at head and tail, a gilt title between
+			0:   # gilt bands at head and tail, the title between
 				spine_q.call(g, -0.44, 0.44, 0.86, 0.89, gc)
 				spine_q.call(g, -0.44, 0.44, 0.08, 0.11, gc)
-				spine_q.call(g, -0.12, 0.12, 0.42, 0.78, gc)
-			1:   # a paper label with a title and a number
-				spine_q.call(K._st(k, "paint"), -0.38, 0.38, 0.55, 0.82, Color(0.96, 0.93, 0.84))
-				spine_q.call(K._st(k, "gloss"), -0.1, 0.1, 0.59, 0.78, col.darkened(0.55), 0.0006)
-				spine_q.call(K._st(k, "gloss"), -0.16, 0.16, 0.2, 0.24, Color(0.95, 0.92, 0.8))
-			2:   # a dark leather title piece with gilt letters
-				spine_q.call(K._st(k, "paint"), -0.44, 0.44, 0.6, 0.8, col.darkened(0.5))
-				spine_q.call(g, -0.09, 0.09, 0.62, 0.78, gc, 0.0006)
+			1:   # a paper label, the title on it in ink
+				spine_q.call(K._st(k, "paint"), -0.4, 0.4, 0.5, 0.86, Color(0.96, 0.93, 0.84))
+			2:   # a dark leather title piece, gilt letters on it
+				spine_q.call(K._st(k, "paint"), -0.44, 0.44, 0.45, 0.86, col.darkened(0.5))
 				spine_q.call(g, -0.44, 0.44, 0.13, 0.15, gc)
-			4:   # gilt bands only (its title is a Label3D: `titles`)
+			4:   # gilt bands, the title between
 				spine_q.call(g, -0.44, 0.44, 0.9, 0.93, gc)
 				spine_q.call(g, -0.44, 0.44, 0.07, 0.1, gc)
-			_:   # a band of colour near the foot and a gilt number in it, a title up the back
+			_:   # a band of colour near the foot with the volume's number in it, the title up the back
 				spine_q.call(K._st(k, "paint"), -0.44, 0.44, 0.12, 0.26, Color(0.97, 0.94, 0.86))
-				spine_q.call(g, -0.12, 0.12, 0.16, 0.22, gc, 0.0006)
-				spine_q.call(g, -0.07, 0.07, 0.45, 0.85, gc)
 
 
 # ---------------------------------------------------------------- downstairs: the teacher, the shelf, the table, hooks
@@ -545,11 +582,8 @@ static func _teacher(k: Dictionary, gold: Color) -> void:
 	K._blob(gloss, ap + Vector3(0, 0.045, 0), Vector3(0.048, 0.044, 0.048), Color("#c8312a"), {"lat": 5, "lon": 8, "def": func(d: Vector3) -> float: return 1.0 - 0.18 * pow(maxf(d.y, 0.0), 6.0)})
 	K._sweep(K._st(k, "paint"), [ap + Vector3(0, 0.08, 0), ap + Vector3(0.006, 0.11, 0)], [0.004, 0.003], 4, Color("#5a3a1e"))
 	K._blob(gloss, ap + Vector3(0.018, 0.1, 0), Vector3(0.022, 0.005, 0.01), Color("#4c9a3c"), {"lat": 2, "lon": 6})
-	var y := 0.0
-	for i in 3:
-		var sz := Vector3(0.22 - i * 0.015, 0.045 - i * 0.006, 0.3 - i * 0.02)
-		book(k, top + Vector3(0.45, y, -0.05), sz, [Color("#7a2e2a"), Color("#28507a"), Color("#3b6e46")][i], Basis(Vector3.UP, 0.12 * (i - 1)), true)
-		y += sz.y
+	for b: Array in _pile():
+		book(k, b[0], b[1], b[2], b[3], true)
 	var pot := top + Vector3(0.1, 0, -0.18)
 	K._lathe(gloss, [[0.0, 0.0], [0.045, 0.0, true], [0.045, 0.11], [0.04, 0.11, true], [0.04, 0.01], [0.0, 0.01]], pot, 12, Color("#3a6ea5"))
 	for i in 4:   # sharpened pencils, points up (Ted, Dec 9: "no tips")
@@ -712,33 +746,98 @@ static func _bookend(k: Dictionary, at: Vector3) -> void:
 		K._blob(g, at + Vector3(0.012, 0.1, 0.01) + dir * 0.04, Vector3(0.042 - j * 0.006, 0.011, 0.004), gc, {"lat": 2, "lon": 6}, Basis(dir, Vector3(1, 0, 0).cross(dir).normalized(), Vector3(1, 0, 0)).orthonormalized())
 
 
-# The titles up the wide spines on the bookshelf (Label3D, gilt letters; the dressing mesh can't carry text).
+# Every book's title (Ted, Dec 10, T10: "either all the Angel School books should have writing on the bindings, or
+# none of them... I'm in favor of all of them"): Label3D, since the dressing mesh can't carry text. On the shelf, one
+# label a set: a line a spine, the lines spaced exactly one book apart (a set's books are all one thickness), so a
+# whole row of titles costs one draw. The volume numbers in the style-3 bands the same way. The books lying on the
+# desks get one each, along the spine.
 static func titles(root: Node3D) -> void:
+	var font: Font = ThemeDB.fallback_font
 	var z0 := C.FZ - C.T - 0.04 - 0.34
 	var shelves := [C.F1 + 0.08, C.F1 + 0.48, C.F1 + 0.88]
-	var n := 0
+	var px := 0.00029
+	var spine_basis := Basis(Vector3.UP, PI) * Basis(Vector3.BACK, -PI * 0.5)
 	for si in shelves.size():
 		var x: float = SHELF[0] + 0.03
-		for s: Array in SHELF_SETS[si]:
+		for j in SHELF_SETS[si].size():
+			var s: Array = SHELF_SETS[si][j]
+			var n := int(s[1])
 			var th: float = s[2]
 			var hgt: float = s[3]
-			for i in int(s[1]):
-				if int(s[5]) == 4 and n < TITLES.size():
-					var l := Label3D.new()
-					l.text = TITLES[n]
-					n += 1
-					l.font_size = 40
-					l.pixel_size = 0.00029
-					l.modulate = Color(1.0, 0.86, 0.5)
-					l.outline_size = 0
-					l.shaded = true
-					l.double_sided = false
-					l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
-					l.position = Vector3(x + th * 0.5, float(shelves[si]) + hgt * 0.5, z0 + 0.012 - 0.0022)
-					l.basis = Basis(Vector3.UP, PI) * Basis(Vector3.BACK, -PI * 0.5)
-					root.add_child(l)
-				x += th + 0.0025
-			x += 0.004
+			var style := int(s[5])
+			var names: Array = SET_TITLES[si][j]
+			var lines := []
+			var nums := []
+			for i in n:
+				var vol := n - i   # (listed last volume first: they read 1, 2, 3 from the left)
+				if names.size() == n:
+					lines.append(names[i])
+				elif style == 3:
+					lines.append(names[0])
+					nums.append(str(vol))
+				else:
+					lines.append("%s %d" % [names[0], vol])
+			var zone: Array = SPINE_TEXT[style]
+			var mid := Vector3(x + (n - 1) * (th + 0.0025) * 0.5 + th * 0.5, float(shelves[si]), z0 + 0.012 - 0.0022)
+			_spine_label(root, font, lines, th + 0.0025, mid + Vector3(0, hgt * (float(zone[0]) + float(zone[1])) * 0.5, 0), spine_basis,
+					hgt * (float(zone[1]) - float(zone[0])), th, _ink(zone[2], BOOKS[int(s[0])]), px)
+			if not nums.is_empty():
+				_spine_label(root, font, nums, th + 0.0025, mid + Vector3(0, hgt * 0.19, 0), spine_basis, hgt * 0.1, th, DARK_INK, px)
+			x += n * (th + 0.0025) + 0.004
+	# the books lying on desks: along the spine (at the book's -x, rounded), between its raised bands
+	var flat := []
+	for fi in 2:
+		var f: float = _floors()[fi]
+		var n := 0
+		for z: float in C.DESK_Z:
+			for dx: float in _desk_x(fi):
+				var db := _desk_book(Vector3(dx, f, z), fi, n)
+				if not db.is_empty():
+					db.append(DESK_TITLES[flat.size() % DESK_TITLES.size()])
+					flat.append(db)
+				n += 1
+	var pile := _pile()
+	for i in pile.size():
+		var b: Array = pile[i]
+		b.append(PILE_TITLES[i])
+		flat.append(b)
+	for b: Array in flat:
+		var sz: Vector3 = b[1]
+		var bas: Basis = b[3]
+		var t := sz.y
+		var sx := -sz.x * 0.5 + 0.0035 + 0.001 - t * 0.5 * 0.55 - 0.0012
+		var on := Basis(bas * Vector3.BACK, bas * Vector3.UP, bas * Vector3.LEFT)   # (text along the spine, facing out of it)
+		_spine_label(root, font, [b[4]], t, (b[0] as Vector3) + bas * Vector3(sx, t * 0.5, 0.0), on, sz.z * 0.27, t, _ink(false, b[2]), px)
+
+
+# The letters' colour: ink on a paper label; else gilt, or dark where gilt would vanish on a bright cloth (yellow, pink, orange).
+static func _ink(paper: bool, cloth: Color) -> Color:
+	return DARK_INK if paper or cloth.v > 0.8 else GILT_INK
+
+
+# One Label3D: `lines` one under another `pitch` metres apart (the books' spacing), centred on `at`, turned by `bas`,
+# each line no longer than `room` and its letters no taller than suits a spine `th` thick.
+static func _spine_label(root: Node3D, font: Font, lines: Array, pitch: float, at: Vector3, bas: Basis, room: float, th: float, ink: Color, px: float) -> void:
+	var widest := 0.0
+	for s: String in lines:
+		widest = maxf(widest, font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x)
+	var fs := int(minf(40.0 * room / maxf(widest * px, 0.001), th * 0.42 / px))
+	fs = clampi(fs, 8, 48)
+	var l := Label3D.new()
+	l.text = "\n".join(PackedStringArray(lines))
+	l.font_size = fs
+	l.pixel_size = px
+	l.line_spacing = pitch / px - font.get_height(fs)
+	l.modulate = ink
+	l.outline_size = 0
+	l.shaded = true
+	l.double_sided = false
+	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.position = at
+	l.basis = bas
+	root.add_child(l)
 
 
 static func _globe(k: Dictionary, g: Vector3) -> void:
@@ -765,18 +864,71 @@ static func _plant(k: Dictionary, pp: Vector3) -> void:
 	for i in 4:
 		var a := 1.3 + i * 1.7
 		K._blob(K._st(k, "gloss"), pp + Vector3(cos(a) * 0.075, 0.178, sin(a) * 0.075), Vector3(0.008, 0.005, 0.007), Color("#d8d0c2").darkened(0.1 * (i % 3)), {"lat": 2, "lon": 5})
+	# the plant (Ted, Dec 10, T11: the leaves "just look like diamonds"): a peace lily's kind of leaf on each stalk, a
+	# blade wide near its foot and drawn out to a point, folded a little along a paler midrib, arching over and
+	# drooping at the tip; the stalks fan out over the shelf and never reach the walls (x 5.73, z 3.23) or the globe
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 92
 	var paint := K._st(k, "paint")
+	var leaf := K._st(k, "cloth")   # (two-sided)
+	var base := pp + Vector3(0, 0.17, 0)
 	for i in 7:
-		var a := TAU * i / 7.0 + rng.randf() * 0.4
-		var up := rng.randf_range(0.5, 1.1)
-		var base := pp + Vector3(0, 0.17, 0)
-		var tip := base + Vector3(cos(a) * 0.18, 0.14 + up * 0.16, sin(a) * 0.18)
-		K._sweep(paint, [base, base.lerp(tip, 0.5) + Vector3(0, 0.05, 0), tip], [0.005, 0.004, 0.003], 4, Color("#3f7d3a"), {"open": true})
-		var dir := (tip - base).normalized()
-		var dx := dir.cross(Vector3.UP).normalized()
-		K._blob(paint, tip + dir * 0.035, Vector3(0.035, 0.07, 0.008), Color("#4f9a45").darkened(rng.randf() * 0.25), {"lat": 2, "lon": 6}, Basis(dx, dir, dx.cross(dir)))
+		var a := TAU * i / 7.0 + rng.randf() * 0.4 + 0.3
+		var d := Vector3(cos(a), 0.0, sin(a))
+		# how far out this way before a wall or the globe (with a margin)
+		var room := 0.34
+		if d.x > 0.01:
+			room = minf(room, (5.71 - base.x) / d.x)
+		if d.x < -0.01:
+			room = minf(room, (base.x - 5.2) / -d.x)
+		if d.z > 0.01:
+			room = minf(room, (3.21 - base.z) / d.z)
+		var reach := clampf(room, 0.12, 0.34)
+		var up := rng.randf_range(0.55, 1.1)
+		var tip := base + d * reach * 0.3 + Vector3(0, 0.09 + up * 0.1, 0)
+		var mid := base.lerp(tip, 0.5) + Vector3(0, 0.03, 0) - d * 0.01
+		K._sweep(paint, [base, mid, tip], [0.005, 0.0042, 0.0034], 4, Color("#3f7d3a"), {"open": true})
+		var col := Color("#3f8a3a").darkened(rng.randf() * 0.22)
+		_leaf(leaf, tip, (tip - mid).normalized(), reach * 0.64, clampf(reach * 0.27, 0.04, 0.088), rng.randf_range(0.7, 1.1), col)
+
+
+# A leaf on the end of a stalk: from `at`, setting off along the stalk (`dir0`), `ln` long and `wid` across at its
+# widest (a third of the way up), arching over and drooping (`droop`) to a point; its two halves folded up a little
+# along the midrib. Drawn once, two-sided (the cloth bucket), shaded smooth across.
+static func _leaf(st: SurfaceTool, at: Vector3, dir0: Vector3, ln: float, wid: float, droop: float, col: Color) -> void:
+	var hd := Vector3(dir0.x, 0.0, dir0.z).normalized()
+	var side := hd.cross(Vector3.UP).normalized()
+	var e0 := asin(clampf(dir0.y, -1.0, 1.0))
+	var us := [0.0, 0.1, 0.24, 0.4, 0.57, 0.74, 0.89, 1.0]
+	var mids := []
+	var lefts := []
+	var rights := []
+	var ups := []
+	var p := at
+	for j in us.size():
+		var u: float = us[j]
+		if j > 0:
+			var um := (u + float(us[j - 1])) * 0.5
+			var e := lerpf(e0 + 0.1, -0.45 * droop, pow(um, 0.8))
+			p += (hd * cos(e) + Vector3.UP * sin(e)) * (u - float(us[j - 1])) * ln
+		var e1 := lerpf(e0 + 0.1, -0.45 * droop, pow(u, 0.8))
+		var dir := hd * cos(e1) + Vector3.UP * sin(e1)
+		var upb := side.cross(dir).normalized()
+		var w := wid * 0.5 * pow(maxf(sin(PI * pow(u, 0.62)), 0.0), 0.85)
+		mids.append(p)
+		lefts.append(p + side * w + upb * w * 0.28)
+		rights.append(p - side * w + upb * w * 0.28)
+		ups.append(upb)
+	var rib := col.lightened(0.28)
+	var rim := col.darkened(0.1)
+	K._grp(st)
+	for j in us.size() - 1:
+		var out: Vector3 = (ups[j] + ups[j + 1]).normalized()
+		for e: Array in [lefts, rights]:
+			if j < us.size() - 2:
+				K._t(st, mids[j], mids[j + 1], e[j + 1], rib, out, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), rib, rim)
+			if j > 0:
+				K._t(st, mids[j], e[j + 1], e[j], rib, out, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), rim, rim)
 
 
 # The round reading table and the atlas open on it.
@@ -787,20 +939,62 @@ static func _reading_table(k: Dictionary) -> void:
 	K._lathe(gloss, [[0.0, 0.68], [0.55, 0.68, true], [0.56, 0.7], [0.55, 0.72, true], [0.0, 0.72]], c, 24, Color("#c49864"))
 	var top := c + Vector3(0, 0.72, 0)
 	var yaw := Basis(Vector3.UP, 0.5)
+	# the atlas, open (Ted, Dec 10, T13: no gap between the halves): the case flat under both, the page blocks meeting
+	# in the gutter with their maps curving down into it, headbands at the gutter's ends
+	var paper := Color(0.96, 0.94, 0.87, 1.0)
+	_spread(k, top, yaw, 0.375, 0.52, 0.006, 0.014, 0.07, 0.15, Color("#24456e"), K._st(k, "atlas"), K._st(k, "pages"), Color.WHITE, paper, true)
+	for sz: float in [-1.0, 1.0]:
+		K._sweep(K._st(k, "gloss"), [top + yaw * Vector3(-0.012, 0.0095, sz * 0.2615), top + yaw * Vector3(0.0, 0.0085, sz * 0.262), top + yaw * Vector3(0.012, 0.0095, sz * 0.2615)],
+				[0.0028, 0.0028, 0.0028], 4, Color("#b8322a"))
+
+
+# An open book lying flat: `at` the middle of its spine on what it lies on, `bas` turns it (x across the spread, z from
+# the head to the tail). One case under both halves, `bt` thick, as an open book's boards and spine lie; on it two page
+# blocks `pw` wide (gutter to fore-edge), `pd` deep and `th` thick that meet in the gutter: their tops dive down into it
+# over `dip` (to a fifth of their thickness) and ease a little toward the fore-edge (`ease`). The tops go into `top`
+# (with `atlas`, UV x is -1..1 across the spread and y -1..1 head to tail, as the atlas shader reads them), the head,
+# tail and fore-edge into `edges` (alpha 1: the leaves lie flat). Returns the page top's height at a distance x out
+# from the gutter (a Callable), for anything drawn on the pages.
+static func _spread(k: Dictionary, at: Vector3, bas: Basis, pw: float, pd: float, bt: float, th: float, dip: float, ease: float, cover: Color,
+		top: SurfaceTool, edges: SurfaceTool, top_col: Color, edge_col: Color, atlas := false) -> Callable:
+	var h := func(x: float) -> float:
+		var u := clampf(x / dip, 0.0, 1.0)
+		return bt + th * (0.2 + 0.8 * sin(u * PI * 0.5)) * (1.0 - ease * pow(x / pw, 2.0))
+	K._box(K._st(k, "paint"), at + bas * Vector3(0, bt * 0.5, 0), Vector3(pw * 2.0 + 0.012, bt, pd + 0.014), cover, bas)
+	var xs := [0.0, dip * 0.12, dip * 0.32, dip * 0.6, dip, pw] if dip > 0.04 else [0.0, dip * 0.3, dip * 0.65, dip, pw]
+	if atlas:
+		xs.insert(xs.size() - 1, (dip + pw) * 0.5)
+	var hz := pd * 0.5
+	var up := bas * Vector3.UP
 	for s: float in [-1.0, 1.0]:
-		K._box(K._st(k, "paint"), top + yaw * Vector3(s * 0.2, 0.006, 0), Vector3(0.4, 0.012, 0.56), Color("#24456e"), yaw * Basis(Vector3.BACK, s * 0.03))
-		# the page block under each page, its edges showing
-		K._box(K._st(k, "paper"), top + yaw * Vector3(s * 0.19, 0.016, 0), Vector3(0.37, 0.012, 0.52), Color(0.96, 0.94, 0.87), yaw * Basis(Vector3.BACK, s * 0.03))
-	var st := K._st(k, "atlas")
-	var o := top + Vector3(0, 0.0235, 0)
-	for s: float in [-1.0, 1.0]:
-		var a := o + yaw * Vector3(0, -0.004, -0.26)
-		var b := o + yaw * Vector3(s * 0.375, 0.008, -0.26)
-		var cc := o + yaw * Vector3(s * 0.375, 0.008, 0.26)
-		var d := o + yaw * Vector3(0, -0.004, 0.26)
-		K._flat(st)
-		K._t(st, a, b, cc, Color.WHITE, Vector3.UP, Vector2(0, -1), Vector2(s, -1), Vector2(s, 1))
-		K._t(st, a, cc, d, Color.WHITE, Vector3.UP, Vector2(0, -1), Vector2(s, 1), Vector2(0, 1))
+		K._grp(top)
+		for i in xs.size() - 1:
+			var xa: float = xs[i]
+			var xb: float = xs[i + 1]
+			var a := at + bas * Vector3(s * xa, h.call(xa), -hz)
+			var b := at + bas * Vector3(s * xb, h.call(xb), -hz)
+			var c := at + bas * Vector3(s * xb, h.call(xb), hz)
+			var d := at + bas * Vector3(s * xa, h.call(xa), hz)
+			var ua := Vector2(s * xa / pw, -1.0) if atlas else Vector2(0, 0.6)
+			var ub := Vector2(s * xb / pw, -1.0) if atlas else Vector2(0, 0.6)
+			K._t(top, a, b, c, top_col, up, ua, ub, ub + Vector2(0, 2) if atlas else ub)
+			K._t(top, a, c, d, top_col, up, ua, ub + Vector2(0, 2) if atlas else ub, ua + Vector2(0, 2) if atlas else ua)
+		# the head and the tail: the block's section (the leaves' edges), and the fore-edge
+		K._flat(edges)
+		for sz: float in [-1.0, 1.0]:
+			var sec := PackedVector2Array([Vector2(0.0, bt)])
+			for x: float in xs:
+				sec.append(Vector2(x, h.call(x)))
+			sec.append(Vector2(pw, bt))
+			var idx := Geometry2D.triangulate_polygon(sec)
+			for j in range(0, idx.size(), 3):
+				var q := []
+				for e in 3:
+					q.append(at + bas * Vector3(s * sec[idx[j + e]].x, sec[idx[j + e]].y, sz * hz))
+				K._t(edges, q[0], q[1], q[2], edge_col, bas * Vector3(0, 0, sz))
+		var hf: float = h.call(pw)
+		K._q(edges, at + bas * Vector3(s * pw, bt, -hz), at + bas * Vector3(s * pw, bt, hz), at + bas * Vector3(s * pw, hf, hz), at + bas * Vector3(s * pw, hf, -hz), edge_col, bas * Vector3(s, 0, 0))
+	return h
 
 
 # Coat hooks on the front wall by the door, two backpacks and a raincoat on them.
@@ -921,8 +1115,18 @@ static func _raincoat(k: Dictionary, at: Vector3, col: Color) -> void:
 		K._box(K._st(k, "gloss"), Vector3(x, ty, fz - 0.004), Vector3(0.04, 0.012, 0.012), Color("#1f3a6b"))
 		K._sweep(K._st(k, "gloss"), [Vector3(x - 0.03, ty, fz - 0.001), Vector3(x + 0.03, ty, fz - 0.001)], [0.0025, 0.0025], 3, Color(0.2, 0.2, 0.22), {"open": true})
 	O.bx(cloth, Vector3(x - 0.012, y + 0.6, zc - 0.215 * sq - 0.002), Vector3(x + 0.012, y + 1.18, zc - 0.17 * sq + 0.004), col.darkened(0.08))
-	# the hood, hung over the hook
-	K._blob(cloth, Vector3(x, y + 1.33, at.z - 0.065), Vector3(0.1, 0.085, 0.045), col.darkened(0.06), {"lat": 4, "lon": 8})
+	# the hood, hung ON the hook (Ted, Dec 10, T12: the peg went through it): the hook goes in at its open side against
+	# the rail and its crown lies over the hook's raised tip, so the hood falls from there to the collar in a soft
+	# peak with the whole hook inside it (hook: from the rail at y 1.38, z - 0.025, out to its tip at y 1.44,
+	# z - 0.1, 7-8 mm thick; the hood's section stays at least 3 mm outside that, measured on its flat facets)
+	var hz := at.z - 0.085
+	var hood := [[y + 1.25, 0.1], [y + 1.31, 0.106], [y + 1.36, 0.098], [y + 1.41, 0.075], [y + 1.45, 0.045], [y + 1.472, 0.018], [y + 1.478, 0.003]]
+	var hp := []
+	var hr := []
+	for h: Array in hood:
+		hp.append(Vector3(x, h[0], hz))
+		hr.append(h[1])
+	K._sweep(cloth, hp, hr, 8, col.darkened(0.06), {"squash": Vector2(1.0, 0.62), "side": Vector3.RIGHT})
 
 
 # The downstairs lights (Ted, Dec 9: the fluorescent fittings should be "something more heavenly"): still two

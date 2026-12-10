@@ -49,6 +49,8 @@ static func _build_types() -> Dictionary:
 	out.merge(ExtraProps.BakeryProps.TYPES.duplicate(true))   # (the bakery's: Dec 3)
 	out.merge(ExtraProps.KeepsakeProps.TYPES.duplicate(true))   # (the honey pot, the server rack, the pteranodons: Dec 3)
 	out.merge(ExtraProps.PotionProps.types())   # (the Demon Store's jars, vials and tubes, their brew any colour: Dec 9)
+	out.merge(ExtraProps.Disco.types())   # (the disco ball: Dec 10)
+	out.merge(ExtraProps.SandboxProps.types())   # (sandbox toys: Dec 10)
 	out.merge(Armoury.types().duplicate(true))    # (weapons, giant cutlery, firework rockets: Nov 29)
 	out.merge(Band.types().duplicate(true))       # (musical instruments that play together: Nov 29)
 	for id in Models.ids("prop"):

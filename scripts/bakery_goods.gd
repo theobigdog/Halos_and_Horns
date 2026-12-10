@@ -1212,13 +1212,18 @@ static func loaf(st: SurfaceTool, xf: Transform3D, seed: int, bake := 1.0, shape
 static func peel(wood: SurfaceTool, steel: SurfaceTool, xf: Transform3D, metal: bool) -> void:
 	var ash := Color(0.72, 0.55, 0.36)
 	var hl := 1.15
-	_tube(wood, [xf * Vector3(0, -0.03, 0), xf * Vector3(0, -hl * 0.5, 0), xf * Vector3(0, -hl, 0)], [0.019, 0.021, 0.024], ash, 10)
-	# the hanging loop of leather through its end
-	var loop := []
-	for s in 11:
-		var a := TAU * s / 10.0
-		loop.append(xf * Vector3(0, -0.02 + sin(a) * 0.035 + 0.035, cos(a) * 0.014))
-	_tube(wood, loop, 0.005, Color(0.3, 0.18, 0.1), 5, false)
+	_tube(wood, [xf * Vector3(0, -0.012, 0), xf * Vector3(0, -hl * 0.5, 0), xf * Vector3(0, -hl, 0)], [0.019, 0.021, 0.024], ash, 10)
+	# the hanging loop of leather through a hole across its end (Ted, Dec 10: the loops went through the pegs). It
+	# lies square to the peg (local x-y; the peg runs out along local z), so the peg goes through the loop and the
+	# loop's top rests on the peg's top: xf's origin is 17 mm under the peg's middle where the peel hangs, the peg
+	# 14 mm round, the leather 5 mm. Round over the peg, then straight down into the sides of the handle.
+	# (its two ends are hidden inside the handle)
+	var loop := [Vector3(0.011, -0.03, 0), Vector3(0.0215, -0.02, 0), Vector3(0.0235, -0.006, 0)]
+	for s in range(1, 6):
+		var a := PI * 0.5 - PI * s / 6.0
+		loop.append(Vector3(sin(a) * 0.024, 0.0121 + cos(a) * 0.024, 0))
+	loop.append_array([Vector3(-0.0235, -0.006, 0), Vector3(-0.0215, -0.02, 0), Vector3(-0.011, -0.03, 0)])
+	_tube(wood, loop.map(func(p: Vector3) -> Vector3: return xf * p), 0.005, Color(0.3, 0.18, 0.1), 5, false)
 	var by := -hl - 0.02
 	var bw := 0.44 if not metal else 0.4
 	var bl := 0.5 if not metal else 0.46

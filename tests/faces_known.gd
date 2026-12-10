@@ -7,10 +7,6 @@
 extends RefCounted
 
 const LIST := [
-	# The bakery's dormer: the test's camera stands inside the dormer's hollow, behind its glass and dark backing
-	# (looks only, no collision, and the test's flood of reachable air goes by collision). Nobody can stand there;
-	# renders from the street, high front, side and roof show no back faces (_ag_sweep_dormer_final.png).
-	["bakery", "hole", Vector3(-3.80, 4.72, 5.91), 0.06, "false positive: seen only from inside the dormer's closed hollow (no collision there)"],
 	# The caged skeleton's jaw (den_skull.gd variant 1): a 3 cm strip wound against its neighbours, only from the
 	# cage's side at arm's length; the loft and quad winding fixes didn't reach it.
 	["den", "flipped", Vector3(-0.08, 2.79, 0.56), 0.06, "den_skull.gd: 3 cm strip of the caged skeleton's jaw wound the wrong way, cause not found"],

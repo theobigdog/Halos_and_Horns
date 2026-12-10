@@ -70,6 +70,16 @@ static func make(kind: String) -> Node3D:
 	var e := _book(kind)
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
+	if e.has("boxes"):   # (several boxes: the rose arch's two sides, nothing under its top)
+		for bx: Array in e["boxes"]:
+			var bcs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = bx[1]
+			bcs.shape = bs
+			bcs.position = bx[0]
+			body.add_child(bcs)
+		root.add_child(body)
+		return root
 	var cs := CollisionShape3D.new()
 	if e.has("box"):
 		var bx := BoxShape3D.new()

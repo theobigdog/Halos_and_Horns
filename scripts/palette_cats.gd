@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
-		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Playground", "Signs", "Street/Road",
+		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Music", "Party", "Plants/landscaping", "Playground", "Signs", "Street/Road",
 		"Weapons", "Other"]
 
 # name fragment -> categories (checked against the name without its pack)
@@ -33,6 +33,8 @@ const WORDS := [
 	[["fence", "pillar", "column", "wall", "barrier", "post", "arch_gate", "gate", "door_"], ["Fences/pillars/walls"]],
 	[["weaponrack", "sword", "target", "projectile_catapult", "catapult", "weapon_"], ["Weapons"]],
 	[["band_"], ["Music"]],   # (the instruments: band.gd)
+	[["party_"], ["Party"]],   # (Dec 10: the disco ball prop, disco.gd)
+	[["sandbox_"], ["Playground"]],   # (Dec 10: sandbox toys, sandbox_props.gd)
 	[["cake_", "cupcake", "bread_basket", "pie_cherry", "donut_tower", "stand_mixer", "cheese_grater", "flour_sack", "cakie", "bakery_"], ["Bakery", "Food"]],   # (Dec 3)
 	[["potion_", "bottle_"], ["Apothecary"]],   # (Ted, Dec 9: the Demon Store's jars, vials and tubes, potion_props.gd; the dungeon bottles)
 	[["pteranodon_"], ["Creatures"]],

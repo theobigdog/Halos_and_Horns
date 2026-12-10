@@ -28,6 +28,7 @@ const BrokenGlass = preload("res://scripts/broken_glass.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const HK = preload("res://scripts/house_kit.gd")
+const DSB = preload("res://scripts/demon_store_brew.gd")   # (the cauldron's paddle, swirl and bubbles, moved by their shaders)
 
 const W := 11.0
 const D := 9.0
@@ -1007,6 +1008,8 @@ static func _material(m: String, low: bool) -> Material:
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		mat = sm
+	elif m in DSB.BUCKETS:
+		mat = DSB.material(m, low, CAULDRON)
 	elif m == "ds_dpaint":
 		mat = MS.door_paint(low)
 	elif m == "ds_kiron":
@@ -1659,8 +1662,14 @@ static func _awnings(k: Dictionary, look: int) -> void:
 # leaf's free end, a hook back to the right-hand display floor's end.
 static func _door_work(k: Dictionary, look: int) -> void:
 	var doors := _doors(look)
+	# (Ted, Dec 10, T3: "This vertical yellow/golden rectangle on the demon corner shop door can go": the shop pair's
+	# flush bolt plates, the only brass DoorKit draws on a ring-handled pair. Drawn into a bucket of their own here and
+	# thrown away; the standing leaf's edge is whole under them.)
+	(doors[0] as Dictionary)["mats"] = ((doors[0] as Dictionary)["mats"] as Dictionary).duplicate()
+	doors[0]["mats"]["brass"] = "ds_no_brass"
 	for dd: Dictionary in doors:
 		DK.draw(k, dd)
+	k.erase("ds_no_brass")
 	var d: Dictionary = doors[0]
 	var iron := _st(k, "iron")
 	var A0: float = d["A0"]
@@ -2130,6 +2139,10 @@ static func _counter_top(k: Dictionary) -> void:
 	var bell := Vector3(4.0, y, -1.62)
 	DD._lathe(_st(k, "ds_gilt"), [[0.05, 0.0], [0.05, 0.008], [0.042, 0.02], [0.03, 0.05], [0.012, 0.075], [0.0, 0.08]], bell, 10, GILT)   # (10 sides: 2.4 mm off round, the model standard's 2.5)
 	DD._lathe(iron, [[0.055, -0.004], [0.055, 0.0]], bell, 10, IRON)
+	# its plunger (Ted, Dec 10, T5: "some sort of button on top to ring it"): an iron stem up out of the crown, a bone
+	# button on it, as a desk bell's
+	DD._lathe(iron, [[0.0055, 0.066], [0.0055, 0.1]], bell, 6, IRON_PALE)
+	DD._lathe(_st(k, "bone"), [[0.0055, 0.1], [0.016, 0.1015], [0.0175, 0.108], [0.0135, 0.1145], [0.0, 0.1165]], bell, 10, BONE)
 
 
 # The shop's ledger, lying open (Ted, Dec 9, S6: "completely missing the binding... Let's add a binding and
@@ -2280,6 +2293,20 @@ static func _six(st: SurfaceTool, at: Callable, cx: float, cy: float, z: float, 
 	DD._sweep(st, pts, rr, 4, HOT, {"hard": true})
 
 
+# A dollar sign to go with them, 2.4 cm wide: an S, a stroke down through it.
+const DOLLAR := [Vector2(0.88, 0.82), Vector2(0.62, 0.96), Vector2(0.32, 0.93), Vector2(0.12, 0.76), Vector2(0.24, 0.56), Vector2(0.5, 0.49),
+	Vector2(0.78, 0.4), Vector2(0.9, 0.2), Vector2(0.7, 0.05), Vector2(0.38, 0.03), Vector2(0.1, 0.17)]
+
+static func _dollar(st: SurfaceTool, at: Callable, cx: float, cy: float, z: float, m: float) -> void:
+	var pts := []
+	var rr := []
+	for q: Vector2 in DOLLAR:
+		pts.append(at.call(Vector3(cx + (q.x - 0.5) * 0.024 * m, cy + (q.y - 0.5) * 0.046, z)))
+		rr.append(0.0032)
+	DD._sweep(st, pts, rr, 4, HOT, {"hard": true})
+	DD._sweep(st, [at.call(Vector3(cx, cy - 0.03, z)), at.call(Vector3(cx, cy + 0.03, z))], [0.0026, 0.0026], 4, HOT, {"hard": true})
+
+
 # The register: a cast-iron till on clawed feet, bone keys in rows, a drawer, a crank with a skull knob, the
 # amount window under a little arch with horns.
 static func _register(k: Dictionary) -> void:
@@ -2305,13 +2332,17 @@ static func _register(k: Dictionary) -> void:
 			var p: Vector3 = at.call(Vector3(-0.16 + col * 0.08, 0.15 + row * 0.022, 0.08 - row * 0.05))
 			DD._lathe(bone, [[0.0, 0.0], [0.018, 0.0], [0.019, 0.012], [0.0, 0.016]], p + Vector3(0, 0.012, 0), 7, BONE.lightened(0.05), face * slope)
 	# the windows: the clerk's under a gilt arch, and one on the back for the customer; both show the same sum,
-	# 666, in red-hot iron figures (Ted, Dec 9, S6: "something fun with 666")
+	# $6.66, in red-hot iron figures (Ted, Dec 9, S6: "something fun with 666")
 	for side: float in [1.0, -1.0]:
 		var zc := -0.068 if side > 0.0 else -0.172
 		var wc: Vector3 = at.call(Vector3(0, 0.33, zc))
 		DD._box(_st(k, "paint"), wc, Vector3(0.2, 0.07, 0.006), Color(0.07, 0.05, 0.05), face)
-		for i in 3:
-			_six(iron, at, (-0.06 + i * 0.06) * side, 0.33, zc + side * 0.006, side)
+		# "$6.66" (Ted, Dec 10, T7: "needs a decimal place added"): a dollar sign, a six, the point, two sixes
+		var gz := zc + side * 0.006
+		_dollar(iron, at, -0.072 * side, 0.33, gz, side)
+		for gx: float in [-0.028, 0.024, 0.066]:
+			_six(iron, at, gx * side, 0.33, gz, side)
+		DD._blob(iron, at.call(Vector3(-0.002 * side, 0.33 - 0.021, gz)), Vector3.ONE * 0.0042, HOT, {"lat": 3, "lon": 6})
 		DD._sweep(gilt, [wc + face * Vector3(-0.12, -0.05, 0.01 * side), wc + face * Vector3(-0.12, 0.04, 0.01 * side), wc + face * Vector3(0, 0.09, 0.01 * side), wc + face * Vector3(0.12, 0.04, 0.01 * side), wc + face * Vector3(0.12, -0.05, 0.01 * side)], [0.008, 0.008, 0.008, 0.008, 0.008], 4, GILT)
 	for sx: float in [-1.0, 1.0]:
 		var root: Vector3 = at.call(Vector3(sx * 0.17, 0.42, -0.12))
@@ -2349,8 +2380,10 @@ static func _back_shelf(k: Dictionary) -> void:
 	DenSkull.skull(k, Transform3D(Basis(Vector3.UP, 0.25).scaled(Vector3.ONE * 0.9), Vector3(x0 + 2.9, 0.62 - DenSkull.on_surface(Vector3.DOWN, 3).y * 0.9, z)), 1.0, 3)
 	_candle(k, Vector3(x0 + 1.85, 3.02, z), 0.22, 0.035)
 	_candles(k, Vector3(x0 + 0.35, 1.22, z), 0)
-	_candles(k, Vector3(x0 + 2.55, 1.82, z), 1)
-	_candles(k, Vector3(x0 + 1.25, 2.42, z), 2)
+	# (each in the middle of a bay, clear of the uprights at x0 - 0.1, + 1.25, + 2.6: Ted, Dec 10, T4, "nothing pierces
+	# anything"; two of these clusters stood in an upright)
+	_candles(k, Vector3(x0 + 2.0, 1.82, z), 1)
+	_candles(k, Vector3(x0 + 0.6, 2.42, z), 2)
 	# horns on plaques over the shelves
 	for i in 3:
 		var c := Vector3(x0 + 0.4 + i * 1.25, 3.55, -D * 0.5 + T + 0.03)
@@ -2404,8 +2437,15 @@ static func _rack(k: Dictionary) -> void:
 		var foot := Vector3(rx - 0.16, FLOOR, z)
 		var lean := Basis(Vector3.BACK, 0.05) * Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03))
 		_pitchfork(k, foot, lean, 1.95 + 0.1 * (i % 2), i)
+		# the shelf is the rack's board: each shaft goes down through a hole in it, an iron collar round the hole
+		var up := lean.y.normalized()
+		var through := foot + up * ((1.24 - FLOOR) / up.y)
+		DD._ring(_st(k, "iron"), through + Vector3(0, 0.005, 0), Vector3.RIGHT, Vector3.BACK, 0.027, 0.005, IRON_PALE, 10, 3)
+	# each cluster in the middle of a gap between two forks (Ted, Dec 10, T4: the middle one stood right on the middle
+	# fork, its shaft through a lit red candle): the gaps' middles are -1.12, -0.72, -0.32, 0.08; a cluster reaches
+	# ~0.09 m each way and a shaft leans ~0.035 m, so ~0.06 m is left either side
 	for i in 3:
-		_candles(k, Vector3(rx - 0.15, 1.24, -1.12 + i * 0.6), i + 1)
+		_candles(k, Vector3(rx - 0.15, 1.24, [-1.12, -0.32, 0.08][i]), i + 1)
 
 
 # A pitchfork from its butt at `foot`, along bas.y: an ash shaft with its grain (Ted, Dec 9, S2), a forged socket,
@@ -2596,44 +2636,50 @@ static func _vitrine(k: Dictionary) -> void:
 		DD._sweep(gilt, [a + Vector3(0, y0, 0), a + Vector3(0, y1, 0)], [0.014, 0.014], 4, GILT, {"hard": true})
 		DD._lathe(gilt, [[0.025, y1], [0.02, y1 + 0.03], [0.0, y1 + 0.07]], a, 6, GILT)
 	DD._q(gl, c[0] + Vector3(0, y1, 0), c[1] + Vector3(0, y1, 0), c[2] + Vector3(0, y1, 0), c[3] + Vector3(0, y1, 0), g, Vector3.UP)
-	# what is in it
+	# what is in it (Ted, Dec 10, T6: "increase the size of the items in this display case", and the dagger's point
+	# came out through the glass at the right): everything about twice as big as it was, the rings more, laid out again
+	# so each piece stays at least 6 cm inside the glass (the case is 1.65 x 0.9 m inside; front is +z): along the back a
+	# skull, three rings and the caged heart; along the front the dice, the two amulets and the dagger
 	var bed := y0
-	for e: Array in [[Vector3(-2.95, 0, -0.45), 0.3]]:
-		var p: Vector3 = e[0]
-		DenSkull.skull(k, Transform3D(Basis(Vector3.UP, e[1]).scaled(Vector3.ONE * 0.5), Vector3(p.x, bed - DenSkull.on_surface(Vector3.DOWN, 0).y * 0.5, p.z)), 1.0, 0)
+	var S := 1.9
+	var R := 2.4   # (the rings)
+	DenSkull.skull(k, Transform3D(Basis(Vector3.UP, 0.3).scaled(Vector3.ONE * 0.95), Vector3(-2.93, bed - DenSkull.on_surface(Vector3.DOWN, 0).y * 0.95, -0.43)), 1.0, 0)
 	var iron := _st(k, "iron")
-	for e: Array in [[-2.6, -0.5, GILT], [-2.45, -0.38, Color(0.75, 0.75, 0.78)], [-2.25, -0.52, GILT]]:
-		DD._ring(gilt if e[2] == GILT else iron, Vector3(e[0], bed + 0.008, e[1]), Vector3.RIGHT, Vector3.BACK, 0.022, 0.006, e[2], 10, 4)
-		DD._blob(_st(k, "obsidian"), Vector3(float(e[0]) + 0.022, bed + 0.016, e[1]), Vector3.ONE * 0.011, DD.OBSIDIAN, {"lat": 3, "lon": 5})
-	for e: Array in [[-2.7, -0.05, Color(0.8, 0.05, 0.05)], [-2.25, 0.0, Color(0.2, 0.7, 0.2)]]:
+	for e: Array in [[-2.6, -0.56, GILT], [-2.44, -0.4, Color(0.75, 0.75, 0.78)], [-2.27, -0.58, GILT]]:
+		DD._ring(gilt if e[2] == GILT else iron, Vector3(e[0], bed + 0.008 * R, e[1]), Vector3.RIGHT, Vector3.BACK, 0.022 * R, 0.006 * R, e[2], 12, 4)
+		DD._blob(_st(k, "obsidian"), Vector3(float(e[0]) + 0.022 * R, bed + 0.016 * R, e[1]), Vector3.ONE * 0.011 * R, DD.OBSIDIAN, {"lat": 3, "lon": 6})
+	for e: Array in [[-2.7, -0.03, Color(0.8, 0.05, 0.05)], [-2.34, -0.01, Color(0.2, 0.7, 0.2)]]:
 		var p := Vector3(e[0], bed + 0.006, e[1])
-		DD._lathe(gilt, [[0.045, 0.0], [0.045, 0.008], [0.0, 0.01]], p, 10, GILT)
-		DD._blob(_st(k, "ds_potion"), p + Vector3(0, 0.012, 0), Vector3(0.018, 0.01, 0.018), Color(e[2].r, e[2].g, e[2].b, 1.0), {"lat": 3, "lon": 6})
+		DD._lathe(gilt, [[0.045 * S, 0.0], [0.045 * S, 0.008 * S], [0.0, 0.01 * S]], p, 14, GILT)
+		DD._blob(_st(k, "ds_potion"), p + Vector3(0, 0.012 * S, 0), Vector3(0.018, 0.01, 0.018) * S, Color(e[2].r, e[2].g, e[2].b, 1.0), {"lat": 3, "lon": 8})
 		var loop := []
 		var lr := []
-		for j in 11:
-			var a := TAU * j / 10.0
-			loop.append(p + Vector3(0.045 * sin(a), 0.003, -0.1 + 0.055 * cos(a) + 0.03 * cos(a) * cos(a)))
-			lr.append(0.0025)
+		for j in 13:
+			var a := TAU * j / 12.0
+			loop.append(p + Vector3(0.045 * sin(a), 0.003, -0.1 + 0.055 * cos(a) + 0.03 * cos(a) * cos(a)) * S)
+			lr.append(0.0025 * S)
 		DD._sweep(gilt, loop, lr, 3, GILT)
-	# a bone dagger
-	var dg := Vector3(-1.85, bed + 0.012, -0.5)
-	DD._sweep(_st(k, "bone"), [dg, dg + Vector3(0.1, 0, 0.02)], [0.012, 0.014], 6, BONE)
-	DD._point(_st(k, "bone"), dg + Vector3(0.1, 0, 0.02), Vector3(0, 0.008, 0), Vector3(0.0, 0, 0.022), dg + Vector3(0.3, 0, 0.07), BONE.lightened(0.1), 4)
+	# a bone dagger, its point toward the middle of the case
+	var dg := Vector3(-2.2, bed + 0.012 * S, 0.0)
+	var dd := Vector3(1.0, 0.0, -0.45).normalized()
+	var dn := Vector3(-dd.z, 0.0, dd.x)
+	DD._sweep(_st(k, "bone"), [dg, dg + dd * 0.1 * S], [0.012 * S, 0.014 * S], 6, BONE)
+	DD._point(_st(k, "bone"), dg + dd * 0.1 * S, Vector3(0, 0.008 * S, 0), dn * 0.022 * S, dg + dd * 0.29 * S, BONE.lightened(0.1), 4)
 	# dice
-	for e: Vector3 in [Vector3(-3.05, 0, -0.08), Vector3(-2.98, 0, 0.0)]:
-		DD._box(_st(k, "bone"), Vector3(e.x, bed + 0.016, e.z), Vector3(0.032, 0.032, 0.032), BONE.lightened(0.15), Basis(Vector3.UP, e.x * 7.0))
+	for e: Vector3 in [Vector3(-3.06, 0, -0.06), Vector3(-2.95, 0, 0.04)]:
+		DD._box(_st(k, "bone"), Vector3(e.x, bed + 0.016 * S, e.z), Vector3.ONE * 0.032 * S, BONE.lightened(0.15), Basis(Vector3.UP, e.x * 7.0))
 	# a heart in a little iron cage
-	var hc := Vector3(-2.0, bed, -0.42)
-	DD._blob(_st(k, "gum"), hc + Vector3(0, 0.06, 0), Vector3(0.04, 0.05, 0.035), Color(0.45, 0.06, 0.07), {"lat": 5, "lon": 8, "lump": 0.12, "seed": 2.0})
+	var hc := Vector3(-1.94, bed, -0.43)
+	DD._blob(_st(k, "gum"), hc + Vector3(0, 0.06, 0) * S, Vector3(0.04, 0.05, 0.035) * S, Color(0.45, 0.06, 0.07), {"lat": 5, "lon": 8, "lump": 0.12, "seed": 2.0})
 	for i in 6:
 		var a := TAU * i / 6.0
-		DD._sweep(iron, [hc + Vector3(cos(a) * 0.06, 0, sin(a) * 0.06), hc + Vector3(cos(a) * 0.065, 0.07, sin(a) * 0.065), hc + Vector3(0, 0.14, 0)], [0.004, 0.004, 0.004], 3, IRON)
-	DD._ring(iron, hc + Vector3(0, 0.003, 0), Vector3.RIGHT, Vector3.BACK, 0.062, 0.005, IRON, 10, 3)
+		DD._sweep(iron, [hc + Vector3(cos(a) * 0.06, 0, sin(a) * 0.06) * S, hc + Vector3(cos(a) * 0.065, 0.07, sin(a) * 0.065) * S, hc + Vector3(0, 0.14, 0) * S], [0.004 * S, 0.004 * S, 0.004 * S], 3, IRON)
+	DD._ring(iron, hc + Vector3(0, 0.003, 0) * S, Vector3.RIGHT, Vector3.BACK, 0.062 * S, 0.005 * S, IRON, 16, 3)
 
 
 
-# The cauldron: on three clawed legs over a bed of coals, a rolled lip, a green brew bubbling, a bone paddle.
+# The cauldron: on three clawed legs over a bed of coals, a rolled lip, a green brew a bone paddle stirs round, bubbles
+# coming up in it and popping (demon_store_brew.gd).
 static func _cauldron(k: Dictionary) -> void:
 	var at := CAULDRON
 	var iron := _st(k, "iron")
@@ -2646,25 +2692,15 @@ static func _cauldron(k: Dictionary) -> void:
 			DD._point(iron, at + dir * 0.48 + Vector3(0, 0.03, 0), Vector3(0, 0.03, 0), td.cross(Vector3.UP) * 0.025, at + dir * 0.48 + td * 0.13, IRON_PALE, 4)
 	# the pot: outside up from the base, over the lip, down inside to the brew
 	DD._lathe(iron, [[0.0, 0.3], [0.2, 0.3], [0.38, 0.4], [0.47, 0.6], [0.47, 0.8], [0.42, 0.98], [0.42, 1.0, true], [0.47, 1.02], [0.47, 1.05], [0.44, 1.06], [0.4, 1.02], [0.41, 0.95]], at, 24, IRON)
-	var brew := Color(0.3, 0.95, 0.2, 1.0)
-	var pot := _st(k, "ds_potion")
-	_lathe_c(pot, [[0.42, 0.93, brew], [0.2, 0.94, brew], [0.0, 0.945, brew]], at, 24)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 31
-	for i in 9:
-		var a := rng.randf() * TAU
-		var d := sqrt(rng.randf()) * 0.33
-		var r := rng.randf_range(0.015, 0.05)
-		DD._blob(pot, at + Vector3(cos(a) * d, 0.94 + r * 0.2, sin(a) * d), Vector3(r, r * 0.6, r), brew.lightened(0.2), {"lat": 3, "lon": 6})
+	# the brew, its froth, the bone paddle stirring it round and the bubbles that come up and pop (Ted, Dec 10, T21):
+	# demon_store_brew.gd, all moved by their shaders
+	DSB.build(k, at)
 	# ears and a bail handle
 	for s: float in [-1.0, 1.0]:
 		DD._ring(iron, at + Vector3(s * 0.5, 0.92, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), 0.05, 0.012, IRON, 8, 4)
 	# coals under it on a stone hearth
 	DD._lathe(_st(k, "stone"), [[0.52, 0.0], [0.55, 0.02], [0.52, 0.07], [0.0, 0.075]], at, 14, DD.BASALT)
 	DD._coals(k, at + Vector3(0, 0.08, 0), 0.32, 12, 2.0)
-	# a paddle of bone in the brew
-	DD._sweep(_st(k, "bone"), [at + Vector3(0.05, 0.85, 0.1), at + Vector3(0.28, 1.55, 0.3)], [0.022, 0.018], 6, BONE)
-	DD._blob(_st(k, "bone"), at + Vector3(0.29, 1.57, 0.31), Vector3.ONE * 0.032, BONE, {"lat": 4, "lon": 6})
 
 
 # What stands in the display windows (kept to the sides of the broken light, so the way in stays clear): a

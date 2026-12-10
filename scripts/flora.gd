@@ -28,8 +28,32 @@ vec2 oval(vec2 l, float saw) {
 	float v = max(1.0 - smoothstep(0.015, 0.06, abs(l.x)), (1.0 - smoothstep(0.02, 0.1, side)) * 0.55);
 	return vec2(w - abs(l.x), v);
 }
+#ifdef SUN_TURN
+// Sunflowers (sun_material): each head turns on its neck to face the sun, tips up a little by day, droops at night.
+// A head's corners carry its number in COLOR.a (0.1, 0.2...; 1 = not a head); necks[] are where they turn.
+uniform vec3 to_sun = vec3(0.32, 0.77, 0.56);   // world: toward the sun (graphics.gd's sun, set_sun)
+uniform float night = 0.0;                      // 0 by day, about 0.25 at dusk, 1 at night
+uniform vec3 necks[4];
+#endif
 void vertex() {
 	lp = VERTEX;
+#ifdef SUN_TURN
+	if (COLOR.a < 0.95) {
+		int hi = clamp(int(round(COLOR.a * 10.0)) - 1, 0, 3);
+		vec3 s = normalize(transpose(mat3(MODEL_MATRIX)) * to_sun);   // (the plant's own turn and size taken off)
+		float yaw = atan(s.x, s.z);
+		float el = asin(clamp(s.y, -1.0, 1.0));
+		// a head only tips up so far (its stalk is behind it); by night it hangs its head
+		float pitch = mix(clamp(el * 0.3, -0.05, 0.22), -0.85, clamp(night, 0.0, 1.0));
+		float cp = cos(pitch);
+		float sp = sin(pitch);
+		float cy = cos(yaw);
+		float sy = sin(yaw);
+		mat3 r = mat3(vec3(cy, 0.0, -sy), vec3(0.0, 1.0, 0.0), vec3(sy, 0.0, cy)) * mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cp, -sp), vec3(0.0, sp, cp));
+		VERTEX = necks[hi] + r * (VERTEX - necks[hi]);
+		NORMAL = r * NORMAL;
+	}
+#endif
 	vec3 w = MODEL_MATRIX[3].xyz;
 	float a = UV2.x;
 	// (one swing for the whole plant, scaled by how far out each part is: what hangs off a cane moves with it)
@@ -441,6 +465,42 @@ static func material() -> ShaderMaterial:
 	return _mat
 
 
+# The sunflowers' material: the same shader with the heads turning to the sun (SUN_TURN). One material for every
+# stand of them, fed the sun by set_sun() (graphics.gd, whenever the time of day changes: the day cycle runs off the
+# computer's clock, so every screen turns them alike). `necks`: where each head turns (FloraGarden.sun_necks).
+static var _sun_mat: ShaderMaterial
+static var _to_sun := Vector3(0.32, 0.77, 0.56)
+static var _night := 0.0
+
+
+static func sun_material(necks: Array) -> ShaderMaterial:
+	if _sun_mat == null:
+		var sh := Shader.new()
+		sh.code = SHADER.replace("render_mode cull_disabled, diffuse_burley;", "render_mode cull_disabled, diffuse_burley;\n#define SUN_TURN")
+		_sun_mat = ShaderMaterial.new()
+		_sun_mat.shader = sh
+		var pv := PackedVector3Array()
+		for i in 4:
+			pv.append(necks[i] if i < necks.size() else Vector3.ZERO)
+		_sun_mat.set_shader_parameter("necks", pv)
+		_sun_mat.set_shader_parameter("to_sun", _to_sun)
+		_sun_mat.set_shader_parameter("night", _night)
+	return _sun_mat
+
+
+# Where the sun is (a world direction TOWARD it: a DirectionalLight3D's +Z) and how dark it is (Lamp.darkness: 0 day, 1
+# night). Cheap to call every frame: it only writes when something changed.
+static func set_sun(to_sun: Vector3, night: float) -> void:
+	to_sun = to_sun.normalized()
+	if to_sun.is_equal_approx(_to_sun) and is_equal_approx(night, _night):
+		return
+	_to_sun = to_sun
+	_night = night
+	if _sun_mat != null:
+		_sun_mat.set_shader_parameter("to_sun", _to_sun)
+		_sun_mat.set_shader_parameter("night", _night)
+
+
 class Bag:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -765,7 +825,7 @@ static func fern(root: Node3D) -> void:
 # ---------------------------------------------------------------- what grows in the beds (ground_block.gd): one mesh a
 # species, drawn as MultiMeshes. The instance's colour is the petals' (their leaves and eyes keep their own).
 
-const BED := ["pansy", "daisy", "tulip", "marigold", "bell"]
+const BED := ["pansy", "daisy", "tulip", "marigold", "bell", "rose"]   # (rose: Ted, Dec 10, T17)
 
 
 static func bed_flower(kind: String) -> ArrayMesh:
@@ -803,6 +863,29 @@ static func bed_flower(kind: String) -> ArrayMesh:
 						var a := TAU * (i + 0.5 * ring) / n
 						var d := Vector3(cos(a), 0.35 + 0.7 * ring, sin(a)).normalized()
 						b.leaf(lean * 0.6 + Vector3(0, 0.02 * ring, 0), d, Vector3.UP, 0.25 - 0.045 * ring, 0.15, 2, Color(0.7, 0.7, 0.7), Color(1, 1, 1), 1)
+			"rose":   # a bush-rose stem for the beds: a cane, three leaves, a rose of overlapping cupped petals (light: beds hold hundreds)
+				stem.call(1.0)
+				for i in 3:
+					var a := i * 2.3 + 0.4
+					var q := lean * (0.3 + 0.2 * i)
+					b.leaf(q, Vector3(cos(a), 0.5, sin(a)), Vector3.UP, 0.32 - 0.04 * i, 0.15, 9, Color.WHITE, Color.WHITE, 1, 0.3)
+				var top := lean * 1.0
+				var up := lean.normalized()
+				var f1 := up.cross(Vector3.FORWARD).normalized()
+				var f2 := up.cross(f1)
+				var rings := [[3, 0.15, 0.2, 0.17], [5, 0.6, 0.27, 0.2], [5, 1.05, 0.3, 0.22]]
+				for r in rings.size():
+					var ring: Array = rings[r]
+					for i in int(ring[0]):
+						var a := TAU * (i + 0.37 * r) / float(ring[0]) + 0.3 * r
+						var d := f1 * cos(a) + f2 * sin(a)
+						var op: float = ring[1]
+						var along := (up * cos(op) + d * sin(op)).normalized()
+						var out := (-d * cos(op) + up * sin(op)).normalized()
+						b.leaf(top + d * 0.012 * r - up * 0.02, along, out, ring[2], ring[3], 2, Color(0.72, 0.72, 0.72), Color(0.97, 0.97, 0.97), 2, -0.2 + 0.35 * r, 0.7 - 0.15 * r)
+				for i in 4:   # sepals
+					var a := TAU * i / 4.0 + 0.5
+					b.leaf(top - up * 0.03, (f1 * cos(a) + f2 * sin(a) - up * 0.4).normalized(), up, 0.12, 0.04, 9, Color.WHITE, Color.WHITE, 1, 0.3)
 			"bell":   # a spike of little bells
 				b.tube([Vector3.ZERO, Vector3(0.04, 0.6, 0), Vector3(0.1, 1.15, 0.02)], [0.03, 0.022, 0.01], Color.WHITE, 4, 8)
 				for i in 4:

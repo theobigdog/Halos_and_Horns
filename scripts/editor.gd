@@ -1,7 +1,8 @@
 # Creative mode: build your own maps.
 #
-# Fly around: hold the right mouse button to look, WASD to move, Space / E up,
-# Ctrl / Q down, Shift to go faster, mouse wheel to zoom.
+# Fly around: hold the right mouse button to look, WASD to move, Space up, Ctrl (holding the right
+# button) down, Shift to go faster, mouse wheel to zoom. Shift + wheel while moving sets how fast (kept per map).
+# The box along the bottom lists only what the keys do right now (`shortcuts()`, Ted, Dec 10).
 # Pick a piece on the left, then click in the world to put it there.
 # Click a piece to select it, or press on it and drag to move it around (it slides
 # over whatever's under the cursor: ground, roofs, other pieces). Or, once selected:
@@ -15,7 +16,8 @@
 #     hold Shift or Alt for no snapping, click or Enter to finish, Esc or right-click to undo it
 #   Shift + mouse wheel: turn the piece you're about to place (or the selected one) around
 #   Arrow keys nudge the selected piece one snap step (Alt: 1 cm), Page Up / Page Down raise and lower it
-#   Ctrl+D copy   Delete remove   F fly to it   Ctrl+Z / Ctrl+Y undo / redo   Ctrl+S save
+#   Ctrl+C copy (a see-through copy follows the mouse until you click it down, Esc drops it)
+#   Delete remove   F fly to it   Ctrl+Z / Ctrl+Y undo / redo   Ctrl+S save
 # The panel on the right takes exact numbers. 0, 0, 0 is the middle of the map, on the ground.
 #
 # A map is plain data (see map_data.gd). The editor only ever changes that data
@@ -112,7 +114,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets", "broken", "lit"]
+const SHARE_KEYS := ["look", "wear", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "night_only"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -218,6 +220,7 @@ var _fx_amount: SpinBox
 var _fx_palette: OptionButton
 var _fx_color2: ColorPickerButton
 var _fx_color3: ColorPickerButton
+var _fx_night: CheckBox        # (S7: an effect that can go off only after dark, MapFx.has_night_only)
 var _fx_clear: Array = []      # the × beside each of an effect's three colours: [first, second, third]
 var _last_effect := "sparkles"   # (the next effect placed starts as the kind last chosen)
 var _save_button: Button
@@ -285,6 +288,7 @@ func enter(start_map: Dictionary, start_path := "", base_sig := "", was_dirty :=
 	select(-1)
 	_sync_settings()
 	_frame_whole_map()
+	_load_fly_speed()
 	_online_ui()
 	_refresh_open_list()
 	_say("Pick a piece on the left, then click in the world to place it.", 6.0)
@@ -301,6 +305,9 @@ func sleep() -> void:
 	placing = ""
 	_clear_preview()
 	_set_flying(false)
+	_clip.clear()
+	if _speed_save_at > 0:
+		_save_fly_speed()
 	root.visible = false
 	ui.visible = false
 
@@ -458,6 +465,8 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Playground.paint(hbn, Color(p["color"]))
 			elif p.has("color") and p["kind"] in HollowBuildings.RIDES:
 				HollowBuildings.Rides.recolor(hbn, Color(p["color"]))
+			elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
+				HollowBuildings.Disco.recolor(hbn, Color(p["color"]))   # (the light's colour)
 			n.add_child(hbn)
 		"sidewalk":
 			n.add_child(GroundBlock.make("sidewalk", MapData.vec(p["size"])))
@@ -513,6 +522,10 @@ func _fill_looks(t: String) -> void:
 		kind = "play:" + str(piece(selected).get("kind", ""))   # (Sara, Dec 10: wear looks; the rope swing's branch height)
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.RIDES:
 		kind = "ride:" + str(piece(selected).get("kind", ""))   # (colour schemes)
+	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.PARTY:
+		kind = "party:" + str(piece(selected).get("kind", ""))   # (a disco ball's drop or stand; the dance floor's colours)
+	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.LOGS:
+		kind = "logs:" + str(piece(selected).get("kind", ""))   # (the wood: 8 of them)
 	if kind == "model" and load("res://scripts/refined_trees.gd").BUILDERS.has(str(piece(selected).get("model", ""))):
 		kind = "model_tree"   # (cut and dead trees: tree looks, not wear)
 	if kind == _looks_for:
@@ -538,6 +551,10 @@ func _fill_looks(t: String) -> void:
 				names = HollowBuildings.Playground.looks(kind.substr(5))
 			elif kind.begins_with("ride:"):
 				names = HollowBuildings.Rides.looks(kind.substr(5))
+			elif kind.begins_with("party:"):
+				names = HollowBuildings.DanceFloor.LOOKS if kind == "party:dance_floor" else HollowBuildings.Disco.looks(kind.substr(6))
+			elif kind.begins_with("logs:"):
+				names = HollowBuildings.LogCabin.looks(kind.substr(5))
 	for ln in names:
 		_look_pick.add_item(ln)
 
@@ -1256,12 +1273,12 @@ func begin(kind: String) -> void:
 	if kind == "move":
 		_start_move_ray()
 	if kind == "extend":
-		_say("Extending " + piece_name(_drag_piece) + ": move the mouse along it to add copies end to end. Click to finish, Esc to cancel.", 999.0)
+		_say("Extending " + piece_name(_drag_piece) + ": move the mouse along it to add copies end to end.", 999.0)
 		return
 	if kind == "stretch":
-		_say("Extending " + piece_name(_drag_piece) + ": move the mouse along it, or out to the side to turn a corner. Click to finish, Esc to cancel.", 999.0)
+		_say("Extending " + piece_name(_drag_piece) + ": move the mouse along it, or out to the side to turn a corner.", 999.0)
 		return
-	_say({"move": "Moving", "rotate": "Rotating", "scale": "Resizing"}[kind] + " " + piece_name(_drag_piece) + ": X / Y / Z for one axis, L local/world, hold Shift (or Alt) for no snap. Click to finish, Esc to cancel.", 999.0)
+	_say({"move": "Moving", "rotate": "Rotating", "scale": "Resizing"}[kind] + " " + piece_name(_drag_piece) + ".", 999.0)
 
 
 func set_axis(a: String) -> void:
@@ -1339,7 +1356,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 					return   # looking straight along the axis: no sensible answer
 				var t := _along_axis(start, d, ray_from, ray_dir) - _drag_t0
 				if snap:
-					t = snappedf(t, grid)
+					t = snappedf(t, _up_step(p) if axis == "y" else grid)
 				pos = start + d * t
 			# (Ted, Nov 20: pieces sometimes shot to y = -500. A ray almost parallel to the plane or axis
 			# lands absurdly far away; never jump a piece that far in one mouse move.)
@@ -1563,7 +1580,7 @@ func grab(ray_from: Vector3, ray_dir: Vector3) -> void:
 	var start := MapData.vec(_drag_piece["pos"])
 	var on := _surface_point(ray_from, ray_dir)
 	_drag_offset = Vector3(start.x - on.x, 0.0, start.z - on.z)
-	_say("Dragging " + piece_name(_drag_piece) + ": let go to drop it. X / Y / Z lock to one axis, hold Shift (or Alt) to move it smoothly (no snap), Esc or right-click to cancel.", 999.0)
+	_say("Dragging " + piece_name(_drag_piece) + ".", 999.0)
 
 
 # Where the cursor ray lands, ignoring the piece being moved (or the ground if it misses everything).
@@ -1580,6 +1597,14 @@ func _surface_point(ray_from: Vector3, ray_dir: Vector3) -> Vector3:
 		return hit["position"]
 	var g = Plane(Vector3.UP, 0.0).intersects_ray(ray_from, ray_dir)
 	return g if g != null else ray_from + ray_dir * 10.0
+
+
+# A snap step up or down (the Y handle, Page Up / Page Down): the grid, except cabin logs, whose courses climb
+# log_cabin.gd's CROSS (0.15 m) at a corner and PITCH (0.30 m) along a wall.
+func _up_step(p: Dictionary) -> float:
+	if str(p.get("type", "")) == "building" and str(p.get("kind", "")) in HollowBuildings.LOGS:
+		return HollowBuildings.LogCabin.CROSS
+	return grid
 
 
 # How high a piece's position sits above what it's standing on.
@@ -1696,6 +1721,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT] and _mouse_over_ui():
 			pass   # (Ted, Dec 2: scrolling a list past its end went on to zoom the view: the wheel over a panel is the panel's)
+		elif mb.pressed and mb.shift_pressed and not mb.alt_pressed and not mb.ctrl_pressed and _moving() \
+				and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			change_fly_speed(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)   # (while flying about: how fast)
+			get_viewport().set_input_as_handled()
 		elif mb.pressed and mb.ctrl_pressed and drag == "" and selected >= 0 and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			cycle_look(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 			get_viewport().set_input_as_handled()
@@ -1746,13 +1775,17 @@ func _key(ev: InputEventKey) -> void:
 			_leave_holder.visible = false   # (Esc again: keep building)
 		get_viewport().set_input_as_handled()
 		return
+	if k == KEY_ESCAPE and _style_box != null and _style_box.visible:
+		_style_box.visible = false   # (the style chooser shuts first)
+		get_viewport().set_input_as_handled()
+		return
 	var ctrl := ev.ctrl_pressed or ev.meta_pressed
 	var handled := true
 	if ctrl:
 		match k:
 			KEY_Z: (redo() if ev.shift_pressed else undo())
 			KEY_Y: redo()
-			KEY_D: if duplicate_selected() >= 0: begin("move")
+			KEY_C: copy_selected()   # (Ctrl+D, which dropped a copy on the spot, is gone: Ted, Dec 10)
 			KEY_G: (ungroup_selected() if ev.shift_pressed else group_selected())
 			KEY_S: save()
 			_: handled = false
@@ -1767,6 +1800,11 @@ func _key(ev: InputEventKey) -> void:
 			_: handled = false
 	elif flying:
 		handled = false   # (WASD is read every frame)
+	elif placing == COPY and k in NUDGE_KEYS + [KEY_ENTER, KEY_KP_ENTER]:
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			_put_copy(_copy_target(), ev.shift_pressed)
+		else:
+			_clip_nudge += _nudge_dir(k) * (0.01 if ev.alt_pressed else grid)   # (the keyboard moves it on from the mouse)
 	else:
 		match k:
 			KEY_G: begin("move")
@@ -1787,6 +1825,7 @@ func _key(ev: InputEventKey) -> void:
 			KEY_ESCAPE:
 				if placing != "":
 					placing = ""
+					_clip.clear()
 					_say("", 0.0)
 				elif selected >= 0 or not members.is_empty():
 					select(-1)    # (Ted, Nov 29: Esc lets go of what's selected first; a second Esc asks)
@@ -1800,6 +1839,9 @@ func _key(ev: InputEventKey) -> void:
 func _click(at: Vector2) -> void:
 	if drag != "":
 		_end_drag(true)
+		return
+	if placing == COPY:
+		_put_copy(_copy_target(at), Input.is_physical_key_pressed(KEY_SHIFT))
 		return
 	if placing != "":
 		var kind := placing
@@ -2237,9 +2279,9 @@ func _process(delta: float) -> void:
 		return
 	_sculpt_tick(delta)
 	_status_time -= delta
-	if _status_time <= 0.0 and status and drag == "":
-		status.text = _help_text()
-	# Flying about
+	if _status_time <= 0.0 and status and drag == "" and status.text != "":
+		_show_status("")
+	# Flying about (Ted, Dec 10: E and Q no longer go up and down; Space and Ctrl do)
 	if not _typing() and drag == "":
 		var move := Vector3.ZERO
 		if not Input.is_key_pressed(KEY_CTRL) or flying:
@@ -2249,12 +2291,18 @@ func _process(delta: float) -> void:
 			if Input.is_physical_key_pressed(KEY_D): move.x += 1
 		var up := 0.0
 		if flying or not Input.is_key_pressed(KEY_CTRL):
-			if Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_E): up += 1
-			if Input.is_physical_key_pressed(KEY_Q) or (flying and Input.is_physical_key_pressed(KEY_CTRL)): up -= 1
+			if Input.is_physical_key_pressed(KEY_SPACE): up += 1
+			if flying and Input.is_physical_key_pressed(KEY_CTRL): up -= 1
 		if move != Vector3.ZERO or up != 0.0:
-			var speed := FLY_SPEED * (3.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
+			var fast := 3.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0
 			var b := Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, _pitch)
-			camera.position += (b * move.normalized() + Vector3.UP * up) * speed * delta
+			# (across at the speed Shift + wheel set; up and down as they always were)
+			camera.position += (b * move.normalized() * fly_speed + Vector3.UP * up * FLY_SPEED) * fast * delta
+	if _speed_save_at > 0 and Time.get_ticks_msec() >= _speed_save_at:
+		_save_fly_speed()
+	_update_keys_box()
+	if _style_box.visible:
+		_place_style_box()
 	_update_preview()
 	_update_palette_where()
 	_tend_pickers()
@@ -2269,6 +2317,11 @@ func _process(delta: float) -> void:
 	if absf(_left_panel.offset_top - below) > 0.5:
 		_left_panel.offset_top = below
 		_right_panel.offset_top = below
+	# ...and stop above the shortcut box, however many rows it has
+	var above := -(_keys_box.size.y + 10.0)
+	if absf(_left_panel.offset_bottom - above) > 0.5:
+		_left_panel.offset_bottom = above
+		_right_panel.offset_bottom = above
 	_stop_button.visible = PropLib.PropAnims.BandPlayer.any_playing()
 	_draw_lines()
 
@@ -2593,6 +2646,7 @@ func open(file_path: String) -> bool:
 	select(-1)
 	_sync_settings()
 	_frame_whole_map()
+	_load_fly_speed()
 	_say("Opened \"%s\"%s." % [map["name"], _by(map)] + ("" if path != "" else " (A built-in map: saving makes your own copy.)"), 6.0)
 	return true
 
@@ -2615,6 +2669,7 @@ func new_map() -> void:
 	select(-1)
 	_sync_settings()
 	_frame_whole_map()
+	_load_fly_speed()
 
 
 func test_play() -> void:
@@ -2875,6 +2930,7 @@ func load_shared(new_map: Dictionary) -> void:
 	_rebuild_all()
 	select(-1)
 	_sync_settings()
+	_load_fly_speed()
 	_say("The host opened \"%s\"." % map["name"], 5.0)
 
 
@@ -3173,6 +3229,10 @@ func _online_tick(delta: float) -> void:
 # (relative to the map, whatever way it already faces).
 func wheel_turn(degrees: float) -> void:
 	if placing != "":
+		if placing == COPY:
+			_clip_yaw = wrapf(_clip_yaw + degrees, -180.0, 180.0)
+			_say("Turned the copy %d degrees" % roundi(_clip_yaw), 2.0)
+			return
 		place_yaw = wrapf(place_yaw + degrees, -180.0, 180.0)
 		_say("Turned to %d degrees (Shift + wheel; hold Alt for fine)" % roundi(place_yaw), 2.0)
 		return
@@ -3292,7 +3352,7 @@ func _nudge_dir(key: Key) -> Vector3:
 
 
 func nudge(key: Key, fine: bool) -> void:
-	var step := 0.01 if fine else grid
+	var step := 0.01 if fine else (_up_step(piece(selected)) if key in [KEY_PAGEUP, KEY_PAGEDOWN] else grid)
 	var fwd := -camera.global_basis.z
 	fwd.y = 0.0
 	var ax := Vector3.FORWARD
@@ -3308,6 +3368,17 @@ func nudge(key: Key, fine: bool) -> void:
 func _update_preview() -> void:
 	if placing == "" or flying or drag != "" or not can_edit or _mouse_over_ui():
 		_clear_preview()
+		return
+	if placing == COPY:
+		if _clip.is_empty():
+			placing = ""
+			return
+		if _preview_kind != COPY:
+			_clear_preview()
+			_preview = _make_copy_preview()
+			_preview_kind = COPY
+		_preview.position = _copy_target()
+		_preview.rotation = Vector3(0.0, deg_to_rad(_clip_yaw), 0.0)
 		return
 	if _preview_kind != placing:
 		_clear_preview()
@@ -3449,10 +3520,10 @@ func _update_counts() -> void:
 			props += 1
 		elif p.get("type", "") not in ["angel_spawn", "demon_spawn"]:
 			others += 1
-	var text := "Structures %d   ·   Props %d" % [others, props]
+	var text := "   On this map: %d structures, %d props" % [others, props]
 	var extra := int(map.get("random_props", 0))
 	if extra > 0:
-		text += " (+%d random)" % extra
+		text += " (+%d random each round)" % extra
 	if _count_label.text != text:
 		_count_label.text = text
 
@@ -3645,6 +3716,13 @@ func _build_ui() -> void:
 	_exit_button = _small_button(bar2, "Exit", _try_exit)
 	_stop_button = _small_button(bar2, "Stop the music", func(): stop_animating())
 	_stop_button.visible = false
+	# (structures and props on the map, _update_counts: up here with the map's own things since Dec 10, so the
+	# right panel is only ever about what's selected)
+	_count_label = Label.new()
+	_count_label.add_theme_color_override("font_color", Color(0.78, 0.8, 0.86))
+	_count_label.tooltip_text = "Pieces on this map: structures (everything that isn't a prop or a start), placed props, and the random props each round adds"
+	_count_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	bar2.add_child(_count_label)
 
 	# Left: things to place
 	var left := PanelContainer.new()
@@ -3725,6 +3803,10 @@ func _build_ui() -> void:
 			bcats = ["Playground", "Furniture"]
 		elif bk in HollowBuildings.PLAYGROUND or bk in HollowBuildings.RIDES:
 			bcats = ["Playground"]
+		elif bk in HollowBuildings.PARTY:
+			bcats = ["Party"]
+		elif bk in HollowBuildings.LOGS:
+			bcats = ["Buildings", "Playground"] if bk == "sandbox" else ["Buildings", "Fences/pillars/walls"]
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	# (the old "Sidewalk" piece is the "Sidewalk" ground block now: Nov 28)
@@ -3784,12 +3866,6 @@ func _build_ui() -> void:
 	var rcol := VBoxContainer.new()
 	rcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rscroll.add_child(rcol)
-	_count_label = Label.new()   # (structures and props on the map: _update_counts)
-	_count_label.add_theme_color_override("font_color", Color(0.72, 0.74, 0.8))
-	_count_label.add_theme_font_size_override("font_size", 13)
-	_count_label.tooltip_text = "Pieces on this map: structures (everything that isn't a prop or a start), placed props, and the random props each round adds"
-	_count_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	rcol.add_child(_count_label)
 	rcol.add_child(_inspector)
 	_builders_box = VBoxContainer.new()
 	rcol.add_child(_builders_box)
@@ -3965,6 +4041,12 @@ func _build_ui() -> void:
 	_fx_amount.value_changed.connect(func(v): set_value(selected, "amount", v, "effect-amount"))
 	fx_line2.add_child(_fx_amount)
 	fx_box.add_child(fx_line2)
+	_fx_night = CheckBox.new()
+	_fx_night.text = "Only at night"
+	_fx_night.tooltip_text = "Off: non-stop. On: only after dark (the map's time of day or day cycle)"
+	_fx_night.focus_mode = Control.FOCUS_NONE
+	_fx_night.toggled.connect(func(on): set_value(selected, "night_only", on, "effect-night"))
+	fx_box.add_child(_fx_night)
 	# Up to three colours of your own: the Colour row is the first, these the second and third; or a ready-made set.
 	var fx_line3 := HBoxContainer.new()
 	_label(fx_line3, "2nd")
@@ -4028,6 +4110,16 @@ func _build_ui() -> void:
 	_style_pick.tooltip_text = "A rug's pattern and colors, a vehicle's paint, or a lantern's frame and glass"
 	_style_pick.item_selected.connect(func(i): set_value(selected, "style", i, "style"))
 	_style_row.add_child(_style_pick)
+	# (a style made of parts, like a lantern post's post, lantern and glass: a button that opens the chooser)
+	_style_btn = Button.new()
+	_style_btn.focus_mode = Control.FOCUS_NONE
+	_style_btn.clip_text = true
+	_style_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_btn.custom_minimum_size.x = 150
+	_style_btn.pressed.connect(func(): _open_style_box())
+	_style_btn.visible = false
+	_style_row.add_child(_style_btn)
 	_fringe_check = CheckBox.new()
 	_fringe_check.text = "Fringe"
 	_fringe_check.focus_mode = Control.FOCUS_NONE
@@ -4201,20 +4293,20 @@ func _build_ui() -> void:
 	_inspector.add_child(brow)
 	_rows["buttons"] = brow
 	var brow2 := HBoxContainer.new()
-	_small_button(brow2, "Copy (Ctrl+D)", func(): duplicate_selected())
+	_small_button(brow2, "Copy (Ctrl-C)", func(): copy_selected()).tooltip_text = "A see-through copy follows the mouse: click where it goes (Esc: never mind)"
 	_small_button(brow2, "Delete", delete_selected)
 	_inspector.add_child(brow2)
 	_rows["buttons2"] = brow2
 
-	# Bottom: what's going on / what the keys do
-	status = Label.new()
-	status.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	status.offset_top = -38
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.grow_vertical = Control.GROW_DIRECTION_BEGIN   # (big text wraps upward instead of off the bottom)
-	status.add_theme_color_override("font_outline_color", Color.BLACK)
-	status.add_theme_constant_override("outline_size", 6)
-	ui.add_child(status)
+	# (rows only a selected piece has: hidden with nothing selected, like the rest. Ted, Dec 10: with nothing
+	# selected the panel still showed the last lantern's Style)
+	for rk in ["style", "windows", "shop", "cshop", "streets", "paving"]:
+		_rows[rk] = {"style": _style_row, "windows": _windows_row, "shop": _shop_row, "cshop": _cshop_row,
+				"streets": _streets_row, "paving": _paving_row}[rk]
+	_build_style_box()
+
+	# Bottom: what's going on, and what the keys do right now
+	_build_keys_box()
 	_refresh_open_list()
 
 
@@ -4412,7 +4504,8 @@ func _arm(kind: String) -> void:
 		label = HollowBuildings.KINDS.get(kind.substr(9), label)
 	if kind.begins_with("ground:"):
 		label = GroundBlock.KINDS.get(kind.substr(7), label) + " block"
-	_say("Click in the world to place: %s   (Esc cancels, hold Shift to place several)" % label, 999.0)
+	_clip.clear()
+	_say("Placing: %s" % label, 999.0)
 
 
 func _refresh_open_list() -> void:
@@ -4488,6 +4581,7 @@ func _sync_inspector() -> void:
 		_rows[k].visible = has
 	if not has:
 		_insp_title.text = "Nothing selected.\nClick a piece to select it."
+		_sync_style_box([])
 		return
 	var p := piece(selected)
 	var t: String = p["type"]
@@ -4535,19 +4629,28 @@ func _sync_inspector() -> void:
 	_size_title.text = ("Size (m)" if meters else "Size (% of normal)") if scaled else "Size (m)"
 	if scaled and int(p.get("repeat", 1)) * int(p.get("repeat2", 1)) > 1:
 		_size_title.text = "Size of each (m)" if meters else "Size of each (% of normal)"
-	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and (str(p.get("kind", "")) in HollowBuildings.CURBS or str(p.get("kind", "")) in HollowBuildings.PLAYGROUND or str(p.get("kind", "")) in HollowBuildings.RIDES)) or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))))
+	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and (str(p.get("kind", "")) in HollowBuildings.CURBS or str(p.get("kind", "")) in HollowBuildings.PLAYGROUND or str(p.get("kind", "")) in HollowBuildings.RIDES or str(p.get("kind", "")) in ["disco_ball", "disco_ball_stand"])) or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))))
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
 	_style_row.visible = not styles.is_empty()
 	# (Ted, Dec 6: a vehicle's list is only paints, so it says Color)
 	var sid := str(p.get("model", ""))
 	(_style_row.get_child(0) as Label).text = "Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else "Style"
-	if not styles.is_empty():
+	var style_parts := _style_parts(sid, styles.size()) if not styles.is_empty() else []
+	_style_pick.visible = style_parts.is_empty()
+	_style_btn.visible = not style_parts.is_empty()
+	if not style_parts.is_empty():
+		var si := clampi(int(p.get("style", 0)), 0, styles.size() - 1)
+		_style_btn.text = str(styles[si])
+		_style_btn.tooltip_text = "%s\nClick to choose the %s" % [styles[si], _parts_words(style_parts)]
+	elif not styles.is_empty():
 		if _styles_for != str(styles):
 			_styles_for = str(styles)
 			_style_pick.clear()
 			for sn in styles:
 				_style_pick.add_item(sn)
 		_style_pick.select(clampi(int(p.get("style", 0)), 0, styles.size() - 1))
+	_sync_style_box(style_parts)
+	if not styles.is_empty():
 		_fringe_check.visible = Models.is_rug(p["model"])
 		_fringe_check.set_pressed_no_signal(p.get("fringe", true) != false)
 		_rows["color"].visible = p.has("color") or Models.TownFronts.is_town(p["model"])   # (styles do this job better for rugs and cars; an older map's tint can still be changed)
@@ -4600,6 +4703,8 @@ func _sync_inspector() -> void:
 		_fx_color3.color = Color(str(p["color3"])) if p.has("color3") else MapFx.own_color(fx_k, 2)
 		for n in 3:
 			(_fx_clear[n] as Button).disabled = not p.has(["color", "color2", "color3"][n])
+		_fx_night.visible = MapFx.has_night_only(fx_k)
+		_fx_night.set_pressed_no_signal(MapFx.night_only(p))
 	(_fx_clear[0] as Button).visible = t == "effect"
 	_rows["portal"].visible = t == "portal"
 	if t == "portal":
@@ -4843,15 +4948,551 @@ func _set_pref(key: String, value) -> void:
 			(main._settings as ConfigFile).save(main.SETTINGS_PATH)
 
 
+# A message over the shortcut box ("" clears it); the keys themselves are always listed under it.
 func _say(text: String, seconds: float) -> void:
 	if status == null:
 		return
-	status.text = text if text != "" else _help_text()
+	_show_status(text)
 	_status_time = seconds
 
 
+func _show_status(text: String) -> void:
+	status.text = text
+	status.visible = text != ""
+
+
+# Every shortcut listed in the box right now, as one line (for anything that wants it as text).
 func _help_text() -> String:
-	return "Hold right mouse: look   WASD: fly   Space/E up   Q down   Shift faster   Click: select   Ctrl+click or Shift+click: select several   Ctrl+G group (Alt+click one of a group)   Drag: move it   G move   R rotate   T resize   Drag the tabs to extend (swing sideways to turn a corner)   Shift+wheel turn   Alt+wheel size   Ctrl+wheel appearance   Arrows nudge (hold to keep going; Shift: slide up against the next piece)   Ctrl+D copy   Del remove   F fly to it   Ctrl+Z undo   Ctrl+S save"
+	return "   ".join(PackedStringArray(shortcuts().map(func(s): return "%s: %s" % [s[0], s[1]])))
+
+
+# ---- the shortcut box (Ted, Dec 10: the directions were tiny and hard to read; "their own little shortcuts box
+# that constantly updates depending on what's selected... it only ever shows what you can do, given what is
+# currently selected", laid out neatly across his very wide monitor) ----
+const KEYS_FONT := 19
+const KEYS_GAP := 30.0        # the least room between two columns
+const KEY_COLOR := Color(1.0, 0.82, 0.38)
+const KEY_WHAT_COLOR := Color(0.95, 0.96, 0.98)
+var _keys_box: PanelContainer
+var _keys_grid: GridContainer
+var _keys_sig := ""
+var _place_rotates := {}      # palette kind -> whether it can be turned (Shift + wheel) as it's placed
+
+
+# [key, what it does] for everything you can do at this moment, and nothing you can't.
+func shortcuts() -> Array:
+	var view := [["Hold right mouse", "adjust view"], ["Space", "up"], ["Ctrl", "down (holding right mouse)"],
+			["Shift", "fast movement"]]
+	var file := [["Ctrl-Z", "undo"], ["Ctrl-Y", "redo"], ["Ctrl-S", "save"]]
+	if online and not can_edit:
+		return view
+	if drag != "":
+		var out := []
+		if _grabbing:
+			out = [["Let go", "drop it"]]
+		if drag in ["move", "rotate", "scale"]:
+			out += [["X / Y / Z", "one axis only"], ["L", "its own axes / the map's"]]
+		out.append(["Shift or Alt", "no snapping"])
+		if not _grabbing:
+			out.append(["Click or Enter", "done"])
+		out.append(["Esc or right-click", "cancel"])
+		return out
+	var sculpt := []
+	if _sculpt_mode != "":
+		sculpt = [["Hold left mouse", {"raise": "raise the land", "lower": "dig the land", "smooth": "smooth the land",
+				"flatten": "flatten the land"}.get(_sculpt_mode, "shape the land")], ["Alt-wheel", "brush size"]]
+	if placing == COPY:
+		return view + [["Click or Enter", "put the copy down"], ["Shift-click", "put down another"],
+				["Arrows", "nudge it (Alt: 1 cm)"], ["Page Up / Down", "raise / lower it"], ["Shift-wheel", "turn it"],
+				["Esc", "cancel"]] + file
+	if placing != "":
+		if not _place_rotates.has(placing):
+			_place_rotates[placing] = _new_piece(placing, Vector3.ZERO)["type"] in ROTATES
+		var put := [["Click", "place it"], ["Shift-click", "place several"]]
+		if _place_rotates[placing]:
+			put.append(["Shift-wheel", "turn it"])
+		return view + put + [["Esc", "cancel"]] + file
+	if selected < 0:
+		# (Ted's own list for this, word for word but for Alt: Alt + click takes one piece of a group on its own)
+		return view + sculpt + [["Ctrl-C", "copy"], ["Ctrl/Shift-click", "select multiple"], ["Ctrl-G", "group"],
+				["Alt-click", "one piece of a group"]] + file
+	var p := piece(selected)
+	var t: String = p["type"]
+	var out := view.duplicate()
+	if sculpt.is_empty() and _can_paint():
+		out += [["Drag on the ground", "paint squares" if _paint_mode == "paint" else "erase squares"], ["Alt-wheel", "brush size"], ["G", "move"]]
+	elif sculpt.is_empty():
+		out += [["Drag it", "move"], ["G", "move"]]
+	else:
+		out += sculpt + [["G", "move"]]
+	if t in ROTATES:
+		out.append(["R", "rotate"])
+	if _resizable(p) or t == "prop":
+		out.append(["T", "resize"])
+	if t == "model" or t in SLABS:
+		out.append(["V or drag a tab", "extend"])
+	if t in ROTATES:
+		out.append(["Shift-wheel", "turn"])
+	if sculpt.is_empty() and not _can_paint() and (t in ["model", "block", "cylinder", "ice", "sidewalk", "window", "ground", "portal", "effect", "prop"]
+			or (t == "building" and HollowBuildings.scalable(str(p.get("kind", ""))))):
+		out.append(["Alt-wheel", "size"])
+	if _rows.has("look") and (_rows["look"].visible or _rows["wear"].visible):
+		out.append(["Ctrl-wheel", "appearance"])
+	out += [["Arrows", "nudge (Alt: 1 cm)"], ["Shift-arrow", "slide up to the next piece"], ["Page Up / Down", "raise / lower"],
+			["F", "fly to it"], ["Ctrl-C", "copy"], ["Del", "remove"], ["Ctrl/Shift-click", "select multiple"]]
+	var grouped := false
+	for k in [selected] + members:
+		grouped = grouped or piece(k).has("group")
+	if not members.is_empty():
+		out.append(["Ctrl-G", "group"])
+	if grouped:
+		out += [["Ctrl-Shift-G", "ungroup"], ["Alt-click", "one piece of a group"]]
+	return out + [["Esc", "deselect"]] + file
+
+
+func _build_keys_box() -> void:
+	_keys_box = PanelContainer.new()
+	_keys_box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_keys_box.offset_left = 8
+	_keys_box.offset_right = -8
+	_keys_box.offset_top = -6
+	_keys_box.offset_bottom = -6
+	_keys_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_keys_box.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (clicks and the wheel go on through to the world)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.08, 0.9)
+	sb.border_color = Color(1.0, 0.82, 0.38, 0.55)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	_keys_box.add_theme_stylebox_override("panel", sb)
+	ui.add_child(_keys_box)
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 6)
+	_keys_box.add_child(col)
+	status = Label.new()   # (what's going on: "Placed a barrel.", "Moving the wall"...)
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.add_theme_font_size_override("font_size", KEYS_FONT)
+	status.add_theme_color_override("font_color", Color(0.55, 0.9, 1.0))
+	status.visible = false
+	col.add_child(status)
+	_keys_grid = GridContainer.new()
+	_keys_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_keys_grid.add_theme_constant_override("v_separation", 4)
+	col.add_child(_keys_grid)
+
+
+# Lays the shortcuts out in even columns across the box (as many as fit, the same number on every row), spread
+# to its width, and only when they or the width change.
+func _update_keys_box() -> void:
+	if _keys_box == null or not ui.visible:
+		return
+	var items := shortcuts()
+	var width := _keys_box.size.x - 32.0
+	if width < 200.0:
+		width = get_viewport().get_visible_rect().size.x - 48.0
+	var sig := str(items) + str(roundi(width))
+	if sig == _keys_sig:
+		return
+	_keys_sig = sig
+	for c in _keys_grid.get_children():
+		_keys_grid.remove_child(c)
+		c.queue_free()
+	var widths := []
+	for it in items:
+		var cell := HBoxContainer.new()
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_theme_constant_override("separation", 7)
+		var k := Label.new()
+		k.text = str(it[0]) + ":"
+		k.add_theme_font_size_override("font_size", KEYS_FONT)
+		k.add_theme_color_override("font_color", KEY_COLOR)
+		cell.add_child(k)
+		var w := Label.new()
+		w.text = str(it[1])
+		w.add_theme_font_size_override("font_size", KEYS_FONT)
+		w.add_theme_color_override("font_color", KEY_WHAT_COLOR)
+		cell.add_child(w)
+		_keys_grid.add_child(cell)
+		widths.append(k.get_combined_minimum_size().x + 7.0 + w.get_combined_minimum_size().x)
+	var n := items.size()
+	var cols := maxi(n, 1)
+	while cols > 1 and _cols_width(widths, cols) + KEYS_GAP * (cols - 1) > width:
+		cols -= 1
+	var even := ceili(n / float(ceili(n / float(cols))))   # (10 in two rows of 5, not 9 and 1)
+	if _cols_width(widths, even) + KEYS_GAP * (even - 1) <= width:
+		cols = even
+	_keys_grid.columns = maxi(cols, 1)
+	var gap := KEYS_GAP if cols < 2 else clampf((width - _cols_width(widths, cols)) / (cols - 1), KEYS_GAP, 110.0)
+	_keys_grid.add_theme_constant_override("h_separation", int(gap))
+
+
+func _cols_width(widths: Array, cols: int) -> float:
+	var sum := 0.0
+	for c in cols:
+		var widest := 0.0
+		for i in range(c, widths.size(), cols):
+			widest = maxf(widest, widths[i])
+		sum += widest
+	return sum
+
+
+# ---- flying speed (Ted, Dec 10: "shift + mousewheel... while you are already in motion" for a quicker or slower
+# speed, beyond the old limits; kept when you stop and go again, and when you come back to the map). Up and down
+# stay at FLY_SPEED. Kept per map name in the editor prefs. ----
+const FLY_SPEED_MIN := 1.5
+const FLY_SPEED_MAX := 60.0    # (x 3 with Shift: 180 m/s; the old speeds were 12 and 36)
+const FLY_SPEED_STEP := 1.2    # per notch of the wheel
+var fly_speed := FLY_SPEED
+var _speed_save_at := 0        # (msec: save the speed then; 0 = nothing waiting)
+var _speed_key := ""           # the map the speed belongs to
+
+
+func _moving() -> bool:
+	if _typing() or drag != "":
+		return false
+	for k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SPACE]:
+		if Input.is_physical_key_pressed(k):
+			return true
+	return flying and Input.is_physical_key_pressed(KEY_CTRL)
+
+
+func change_fly_speed(dir: int) -> void:
+	fly_speed = clampf(fly_speed * (FLY_SPEED_STEP if dir > 0 else 1.0 / FLY_SPEED_STEP), FLY_SPEED_MIN, FLY_SPEED_MAX)
+	_say("Flying speed: %s m/s (%s with Shift)" % [_speed_words(fly_speed), _speed_words(fly_speed * 3.0)], 2.0)
+	_speed_save_at = Time.get_ticks_msec() + 800
+
+
+func _speed_words(v: float) -> String:
+	return str(snappedf(v, 0.1)) if v < 10.0 else str(roundi(v))
+
+
+func _save_fly_speed() -> void:
+	_speed_save_at = 0
+	if _speed_key == "":
+		return
+	var speeds = _pref("fly_speeds", {})
+	if not speeds is Dictionary:
+		speeds = {}
+	speeds[_speed_key] = snappedf(fly_speed, 0.01)
+	_set_pref("fly_speeds", speeds)
+
+
+func _load_fly_speed() -> void:
+	if _speed_save_at > 0:
+		_save_fly_speed()   # (the last map's, before we change maps)
+	_speed_key = str(map.get("name", "")).strip_edges().to_lower()
+	var speeds = _pref("fly_speeds", {})
+	fly_speed = FLY_SPEED
+	if speeds is Dictionary and speeds.has(_speed_key):
+		fly_speed = clampf(float(speeds[_speed_key]), FLY_SPEED_MIN, FLY_SPEED_MAX)
+
+
+# ---- Ctrl + C: a see-through copy of what's selected follows the mouse, like a piece from the palette, until
+# it's clicked down (Ted, Dec 10: "a ghost copy of whatever you had selected, that you can then move around, with
+# mouse or keyboard, to where you want it"; Ctrl + D put its copy down straight away). Arrows and Page Up / Down
+# move it on from the mouse, Shift + wheel turns it, Shift + click puts down another, Esc lets it go. Nothing is
+# added to the map (or sent to anyone building with you) until it's put down. ----
+const COPY := "copy"           # `placing` while a copy is being carried
+var _clip: Array = []          # copies of the pieces (no ids), as they were
+var _clip_at := Vector3.ZERO   # where the main one stood
+var _clip_lift := 0.0          # how high the main one's position sits over what it stands on
+var _clip_nudge := Vector3.ZERO
+var _clip_yaw := 0.0          # degrees the copy is turned round its main piece (Shift + wheel)
+
+
+func copy_selected() -> void:
+	if selected < 0:
+		_say("Select something first (click it), then Ctrl-C to copy it.", 3.0)
+		return
+	if not _may_edit():
+		return
+	_end_drag(true)
+	_clip.clear()
+	for k in [selected] + members:
+		var q: Dictionary = piece(k).duplicate(true)
+		if q["type"] in ONLY_ONE:
+			continue
+		q.erase("id")
+		_clip.append(q)
+	if _clip.is_empty():
+		_say("A map has just one of those.", 3.0)
+		return
+	_clip_at = MapData.vec(piece(selected)["pos"])
+	_clip_lift = _rest_height(piece(selected))
+	_clip_nudge = Vector3.ZERO
+	_clip_yaw = 0.0
+	_clear_preview()
+	placing = COPY
+	_say(("Copied %s: click where it goes." % piece_name(piece(selected))) if _clip.size() == 1 \
+			else "Copied %d pieces: click where they go." % _clip.size(), 4.0)
+
+
+# Where the copy's main piece would go for the mouse at `at` (and the keyboard's nudges).
+func _copy_target(at = null) -> Vector3:
+	var m: Vector2 = at if at is Vector2 else _mouse()
+	return _place_point(m) + Vector3(0.0, _clip_lift, 0.0) + _clip_nudge
+
+
+# The carried copy, put down with its main piece at `target` (turned by _clip_yaw round it). Keeps carrying it
+# when `again` (Shift + click). Returns the new main piece's index.
+func _put_copy(target: Vector3, again := false) -> int:
+	if _clip.is_empty() or not _may_edit():
+		placing = ""
+		return -1
+	_begin_change()
+	var turn := Basis(Vector3.UP, deg_to_rad(_clip_yaw))
+	var new_groups := {}
+	var added := []
+	for q0: Dictionary in _clip:
+		var q: Dictionary = q0.duplicate(true)
+		var np: Vector3 = target + turn * (MapData.vec(q["pos"]) - _clip_at)
+		q["pos"] = [snappedf(np.x, 0.001), snappedf(np.y, 0.001), snappedf(np.z, 0.001)]
+		if _clip_yaw != 0.0 and q["type"] in ROTATES:
+			var e := (turn * Basis.from_euler(MapData.rot_rad(q))).get_euler()
+			q["rot"] = [snappedf(rad_to_deg(e.x), 0.01), snappedf(rad_to_deg(e.y), 0.01), snappedf(rad_to_deg(e.z), 0.01)]
+		q["id"] = _new_id()
+		if q.has("group"):   # (a copied group is a new group of its own)
+			if not new_groups.has(q["group"]):
+				new_groups[q["group"]] = "g" + _rand_tag()
+			q["group"] = new_groups[q["group"]]
+		map["pieces"].append(_cleaned_piece(q))
+		var k: int = map["pieces"].size() - 1
+		nodes.append(_make_node(piece(k), k))
+		added.append(k)
+	var i: int = added.pop_front()
+	select(i, true)
+	members = added
+	_sync_inspector()
+	_after_change()
+	if not again:
+		placing = ""
+		_clip.clear()
+		_clear_preview()
+	_say("Put the copy down.%s" % ("" if again else " (Shift + click puts down another.)"), 3.0)
+	return i
+
+
+# The see-through copy: one holder, each piece in it where it stands from the main one.
+func _make_copy_preview() -> Node3D:
+	var holder := Node3D.new()
+	root.add_child(holder)
+	for q: Dictionary in _clip:
+		var n := _make_node(q, -1)
+		_boxes.erase(-1)
+		n.reparent(holder, false)
+		n.position = MapData.vec(q["pos"]) - _clip_at
+		_ghostify(n)
+	return holder
+
+
+# ---- choosing a style by its parts (Ted, Dec 10, the lantern posts: "a huge pain in the ass to select the one
+# you want... open a window where you put a check-mark next to the option you want for each component"). A style
+# made of parts is every combination in order (the last part changing fastest), so a style's number is the parts'
+# choices read as a mixed-radix number: a post's is post * 16 + frame * 4 + colours (refined_graveyard.gd POSTS,
+# lanterns.gd FRAMES / COLOURS). ----
+var _style_btn: Button
+var _style_box: PanelContainer
+var _style_box_title: Label
+var _style_cols: HBoxContainer
+var _style_box_for := ""       # what the chooser's ticks were made for (the parts' names)
+var _style_checks := []        # per part: its CheckBoxes
+
+
+# [[part's name, [its options]], ...] for a model whose styles are made of parts, or [] (one plain list).
+# `count`: how many styles the model has; the parts must make exactly that many, or it's a plain list after all.
+func _style_parts(id: String, count: int) -> Array:
+	if not id.begins_with("halloween/"):
+		return []   # (only the lanterns and lantern posts so far)
+	var L = load("res://scripts/lanterns.gd")
+	var colours := []
+	for c in L.COLOURS:
+		var nm := str(c[0])
+		colours.append(nm.substr(0, 1).to_upper() + nm.substr(1))   # ("Black, clear glass")
+	var lantern := [["Lantern", L.FRAMES.duplicate()], ["Metal and glass", colours]]
+	var parts := []
+	if id.begins_with("halloween/post_lantern"):
+		var posts := []
+		for pk in load("res://scripts/refined_graveyard.gd").POSTS:
+			posts.append(str(pk[0]))
+		parts = [["Post", posts]] + lantern
+	elif id in L.STYLED:
+		parts = lantern
+	var n := 1
+	for part in parts:
+		n *= (part[1] as Array).size()
+	return parts if not parts.is_empty() and n == count else []
+
+
+func _parts_words(parts: Array) -> String:
+	var names := parts.map(func(part): return str(part[0]).to_lower())
+	return ", ".join(PackedStringArray(names.slice(0, names.size() - 1))) + " and " + str(names[-1]) if names.size() > 1 else str(names[0])
+
+
+# Each part's choice in a style number (and back).
+func _style_choices(style: int, parts: Array) -> Array:
+	var out := []
+	for k in range(parts.size() - 1, -1, -1):
+		var n: int = (parts[k][1] as Array).size()
+		out.push_front(posmod(style, n))
+		style /= n
+	return out
+
+
+func _style_number(choices: Array, parts: Array) -> int:
+	var s := 0
+	for k in parts.size():
+		s = s * (parts[k][1] as Array).size() + int(choices[k])
+	return s
+
+
+func _build_style_box() -> void:
+	_style_box = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.08, 0.11, 0.97)
+	sb.border_color = Color(1.0, 0.82, 0.38, 0.8)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(14)
+	_style_box.add_theme_stylebox_override("panel", sb)
+	_style_box.visible = false
+	ui.add_child(_style_box)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	_style_box.add_child(col)
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	_style_box_title = Label.new()
+	_style_box_title.add_theme_font_size_override("font_size", 18)
+	_style_box_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_style_box_title)
+	_small_button(head, "×", func(): _style_box.visible = false).tooltip_text = "Close (Esc)"
+	_style_cols = HBoxContainer.new()
+	_style_cols.add_theme_constant_override("separation", 28)
+	col.add_child(_style_cols)
+	var done := _small_button(col, "Done", func(): _style_box.visible = false)
+	done.size_flags_horizontal = Control.SIZE_SHRINK_END
+	done.custom_minimum_size.x = 90
+
+
+func _open_style_box() -> void:
+	if selected < 0:
+		return
+	var p := piece(selected)
+	var parts := _style_parts(str(p.get("model", "")), Models.styles(str(p.get("model", ""))).size()) if p.get("type") == "model" else []
+	if parts.is_empty():
+		return
+	_style_box.visible = true
+	_sync_style_box(parts)
+	_place_style_box()
+
+
+# The chooser sits beside the right panel, level with the Style row (every frame while it's up: the panel
+# changes width as the selection changes).
+func _place_style_box() -> void:
+	_style_box.reset_size()
+	var sz := _style_box.get_combined_minimum_size()
+	var screen := get_viewport().get_visible_rect().size
+	var y := clampf(_style_row.global_position.y - 12.0, 70.0, maxf(70.0, screen.y - sz.y - _keys_box.size.y - 20.0))
+	var at := Vector2(maxf(8.0, _right_panel.global_position.x - sz.x - 10.0), y)
+	if _style_box.position.distance_to(at) > 0.5:
+		_style_box.position = at
+
+
+# Ticks the chooser to the selected piece's style (making its columns when the parts change); shuts it when the
+# selected piece has no such style.
+func _sync_style_box(parts: Array) -> void:
+	if _style_box == null or not _style_box.visible:
+		return
+	if parts.is_empty() or selected < 0:
+		_style_box.visible = false
+		return
+	var sig := str(parts)
+	if sig != _style_box_for:
+		_style_box_for = sig
+		for c in _style_cols.get_children():
+			_style_cols.remove_child(c)
+			c.queue_free()
+		_style_checks.clear()
+		for k in parts.size():
+			var pc := VBoxContainer.new()
+			var h := Label.new()
+			h.text = str(parts[k][0])
+			h.add_theme_color_override("font_color", KEY_COLOR)
+			h.add_theme_font_size_override("font_size", 17)
+			pc.add_child(h)
+			var checks := []
+			for o in (parts[k][1] as Array).size():
+				var cb := CheckBox.new()
+				cb.text = str(parts[k][1][o])
+				cb.focus_mode = Control.FOCUS_NONE
+				cb.add_theme_color_override("font_color", Color(0.74, 0.75, 0.78))
+				cb.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
+				cb.add_theme_color_override("font_hover_pressed_color", Color(1, 1, 1))
+				var part_i := k
+				var opt_i := o
+				cb.toggled.connect(func(_on): _style_ticked(part_i, opt_i))
+				pc.add_child(cb)
+				checks.append(cb)
+			_style_cols.add_child(pc)
+			_style_checks.append(checks)
+	var p := piece(selected)
+	_style_box_title.text = "%s: tick one of each" % piece_name(p)
+	var choices := _style_choices(int(p.get("style", 0)), parts)
+	for k in _style_checks.size():
+		for o in (_style_checks[k] as Array).size():
+			(_style_checks[k][o] as CheckBox).set_pressed_no_signal(o == int(choices[k]))
+
+
+# A box ticked (or its tick clicked off: a part always has one): that part's option, the others as they are.
+func _style_ticked(part_i: int, opt_i: int) -> void:
+	if selected < 0:
+		return
+	var p := piece(selected)
+	var parts := _style_parts(str(p.get("model", "")), Models.styles(str(p.get("model", ""))).size())
+	if parts.is_empty() or part_i >= parts.size():
+		return
+	var choices := _style_choices(int(p.get("style", 0)), parts)
+	choices[part_i] = opt_i
+	var s := _style_number(choices, parts)
+	if s == int(p.get("style", 0)):
+		_sync_style_box(parts)   # (its own tick clicked: it stays ticked)
+		return
+	set_value(selected, "style", s, "style-part%d" % part_i)   # (one undo step per part; syncs the inspector and ticks)
+
+
+# Toggle buttons whose "on" can't be missed (Ted, Dec 10: Paint / Erase squares, "we have a hard time telling which
+# one is selected pretty much always"): bright gold with dark text and a white rim when on, dim grey when off.
+func _mode_button_look(b: Button) -> void:
+	var off := StyleBoxFlat.new()
+	off.bg_color = Color(0.17, 0.18, 0.21)
+	off.border_color = Color(0.36, 0.37, 0.42)
+	off.set_border_width_all(1)
+	off.set_corner_radius_all(5)
+	off.content_margin_left = 10
+	off.content_margin_right = 10
+	off.content_margin_top = 4
+	off.content_margin_bottom = 4
+	var off_hover := off.duplicate() as StyleBoxFlat
+	off_hover.bg_color = Color(0.25, 0.26, 0.3)
+	var on := off.duplicate() as StyleBoxFlat
+	on.bg_color = Color(1.0, 0.74, 0.2)
+	on.border_color = Color(1, 1, 1)
+	on.set_border_width_all(3)
+	var on_hover := on.duplicate() as StyleBoxFlat
+	on_hover.bg_color = Color(1.0, 0.8, 0.34)
+	b.add_theme_stylebox_override("normal", off)
+	b.add_theme_stylebox_override("hover", off_hover)
+	b.add_theme_stylebox_override("pressed", on)
+	b.add_theme_stylebox_override("hover_pressed", on_hover)
+	b.add_theme_color_override("font_color", Color(0.72, 0.73, 0.76))
+	b.add_theme_color_override("font_hover_color", Color(0.9, 0.9, 0.92))
+	b.add_theme_color_override("font_pressed_color", Color(0.1, 0.06, 0.0))
+	b.add_theme_color_override("font_hover_pressed_color", Color(0.1, 0.06, 0.0))
 
 
 # ---- a ground block's shape: paint squares on and off, and a ragged edge (Ted, Dec 2: "pull flooring into
@@ -4919,7 +5560,10 @@ func _build_shape_row() -> void:
 	_erase_btn = _small_button(l2, "Erase squares", func(): _set_paint("" if _paint_mode == "erase" else "erase"))
 	_erase_btn.toggle_mode = true
 	_erase_btn.tooltip_text = "Drag across the block to cut squares out of it: holes for buildings, paths, ponds. Click again to stop."
-	_small_button(l2, "Fill holes", func(): _fill_shape()).tooltip_text = "Back to a plain rectangle"
+	var fill := _small_button(l2, "Fill holes", func(): _fill_shape())
+	fill.tooltip_text = "Back to a plain rectangle"
+	for b in [_paint_btn, _erase_btn, fill]:
+		_mode_button_look(b)   # (on: bright gold; off: dim grey. Fill holes lights only while pressed)
 	_shape_row.add_child(l2)
 	var l3 := HBoxContainer.new()
 	_label(l3, "Squares")

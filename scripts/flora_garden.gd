@@ -6,6 +6,8 @@
 #     flowers_wild            wildflowers: poppies, cornflowers, ox-eye daisies, buttercups, cow parsley, grasses
 #     flowers_lavender        a mound of lavender                      flowers_sunflowers  a stand of sunflowers
 #     flowers_hollyhocks      hollyhocks against nothing in particular flowers_bed_round   a round bed, stones round it
+#     flowers_roses_red / _pink / _white / _yellow   a planted clump of garden roses, one colour each (Dec 10)
+#     flowers_rose_arch       a painted timber arch to walk under, climbing roses over it (Dec 10)
 #   props (potted and cut flowers: demons can be these)
 #     flower_pot_geraniums, flower_vase_roses, flower_bucket_tulips
 extends RefCounted
@@ -13,7 +15,8 @@ extends RefCounted
 const Flora = preload("res://scripts/flora.gd")
 
 # kind -> label, radius, height (the collision cylinder, plants.gd); "box": a box instead (centred, standing on y = 0);
-# "hit": [radius, height] when what you bump into is smaller than the plant.
+# "hit": [radius, height] when what you bump into is smaller than the plant; "boxes": [[middle, size], ...] to bump into
+# instead of the one shape (the rose arch's two sides: you walk through under its top).
 const GROWING := {
 	"flowers_roses_climbing": {"label": "Climbing roses (trellis)", "radius": 0.65, "height": 2.1, "box": Vector3(1.32, 2.1, 0.12)},
 	"flowers_rose_bush": {"label": "Rose bush", "radius": 0.5, "height": 0.95},
@@ -22,6 +25,13 @@ const GROWING := {
 	"flowers_sunflowers": {"label": "Sunflowers", "radius": 0.45, "height": 2.1, "hit": [0.22, 2.0]},
 	"flowers_hollyhocks": {"label": "Hollyhocks", "radius": 0.4, "height": 1.95, "hit": [0.22, 1.85]},
 	"flowers_bed_round": {"label": "Round flower bed", "radius": 0.86, "height": 0.42, "hit": [0.86, 0.1]},
+	# (Ted, Dec 10, T17: "Please add roses to the list of foliage options")
+	"flowers_roses_red": {"label": "Roses (red)", "radius": 0.34, "height": 0.9, "hit": [0.22, 0.85]},
+	"flowers_roses_pink": {"label": "Roses (pink)", "radius": 0.34, "height": 0.9, "hit": [0.22, 0.85]},
+	"flowers_roses_white": {"label": "Roses (white)", "radius": 0.34, "height": 0.9, "hit": [0.22, 0.85]},
+	"flowers_roses_yellow": {"label": "Roses (yellow)", "radius": 0.34, "height": 0.9, "hit": [0.22, 0.85]},
+	"flowers_rose_arch": {"label": "Rose arch (walk under)", "radius": 0.95, "height": 2.7, "box": Vector3(1.9, 2.7, 0.6),
+			"boxes": [[Vector3(-0.8, 0.95, 0), Vector3(0.14, 1.9, 0.52)], [Vector3(0.8, 0.95, 0), Vector3(0.14, 1.9, 0.52)]]},
 }
 # Potted and cut flowers are props (PropLib merges these, as it does EvilFlora.TYPES).
 const TYPES := {
@@ -35,6 +45,8 @@ const ROSE_LEAF := Color(0.16, 0.32, 0.13)
 const CANE := Color(0.3, 0.36, 0.16)
 const PAINT := Color(0.9, 0.9, 0.86)
 
+static var sun_necks := []   # the sunflowers' necks, where each head turns (filled as their mesh is built)
+
 
 static func make(kind: String, root: Node3D) -> bool:
 	if not GROWING.has(kind) and not TYPES.has(kind):
@@ -42,7 +54,7 @@ static func make(kind: String, root: Node3D) -> bool:
 	var mi := MeshInstance3D.new()
 	mi.name = "Plant"
 	mi.mesh = mesh(kind)
-	mi.material_override = Flora.material()
+	mi.material_override = Flora.sun_material(sun_necks) if kind == "flowers_sunflowers" else Flora.material()
 	root.add_child(mi)
 	return true
 
@@ -154,7 +166,7 @@ static func _frame(face: Vector3) -> Array:
 
 # A rose: a tight bud of petals in the middle, cupped ones round it, the outer ones opening and rolling back at their
 # lips, green sepals under it. s = its radius; open 0 (a bud) .. 1 (full).
-static func rose(b: Flora.Bag, at: Vector3, face: Vector3, s: float, col: Color, open := 0.7) -> void:
+static func rose(b: Flora.Bag, at: Vector3, face: Vector3, s: float, col: Color, open := 0.7, green := false) -> void:
 	var f: Array = _frame(face)
 	face = f[0]
 	var rings := [[3, 0.1, 0.5, 0.42], [5, 0.38, 0.72, 0.62], [5, 0.75, 0.88, 0.78], [6, 1.15, 1.0, 0.86]]
@@ -173,19 +185,19 @@ static func rose(b: Flora.Bag, at: Vector3, face: Vector3, s: float, col: Color,
 	for i in 5:   # sepals
 		var a := TAU * i / 5.0 + 0.2
 		var d: Vector3 = f[1] * cos(a) + f[2] * sin(a)
-		b.leaf(at - face * s * 0.1, (d - face * 0.4).normalized(), face, s * 0.7, s * 0.18, 3, LEAF.darkened(0.1), LEAF, 2, 0.4)
-	b.ball(at - face * s * 0.16, Vector3.ONE * s * 0.22, LEAF.darkened(0.05), 6, 3, 6)
+		b.leaf(at - face * s * 0.1, (d - face * 0.4).normalized(), face, s * 0.7, s * 0.18, 9 if green else 3, LEAF.darkened(0.1), LEAF, 2, 0.4)
+	b.ball(at - face * s * 0.16, Vector3.ONE * s * 0.22, LEAF.darkened(0.05), 6, 3, 8 if green else 6)
 
 
 # A rose's leaf: a stalk, a leaflet at its tip and two pairs down it, toothed, dark and glossy.
-static func rose_leaf(b: Flora.Bag, at: Vector3, dir: Vector3, up: Vector3, s: float, col := ROSE_LEAF) -> void:
+static func rose_leaf(b: Flora.Bag, at: Vector3, dir: Vector3, up: Vector3, s: float, col := ROSE_LEAF, kind := 0) -> void:
 	dir = dir.normalized()
 	var side := dir.cross(up).normalized()
-	b.leaf(at + dir * s * 0.9, dir, up, s * 0.55, s * 0.34, 0, col.darkened(0.08), col.lightened(0.08), 2, 0.3, 0.25)
+	b.leaf(at + dir * s * 0.9, dir, up, s * 0.55, s * 0.34, kind, col.darkened(0.08), col.lightened(0.08), 2, 0.3, 0.25)
 	for k in 2:
 		var p := at + dir * s * (0.25 + 0.38 * k)
 		for e: float in [-1.0, 1.0]:
-			b.leaf(p, (side * e + dir * 0.6).normalized(), up, s * (0.42 + 0.05 * k), s * 0.27, 0, col.darkened(0.1), col.lightened(0.06), 1, 0.25, 0.2)
+			b.leaf(p, (side * e + dir * 0.6).normalized(), up, s * (0.42 + 0.05 * k), s * 0.27, kind, col.darkened(0.1), col.lightened(0.06), 1, 0.25, 0.2)
 
 
 # A cup of n broad petals (a poppy, a buttercup, a hollyhock), its eye a dark knob or a gold boss.
@@ -303,6 +315,170 @@ static func _flowers_rose_bush(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 	b.squeeze(1.0)
 
 
+# Garden roses (Ted, Dec 10, T17: "Please add roses to the list of foliage options"): a planted clump of upright
+# roses, one colour to a kind, long canes zigzagging a little at each leaf, thorns, a rose at every tip and buds on
+# side shoots, out of a woody crown in a ring of dark soil.
+const ROSE_COLOURS := {"red": Color(0.74, 0.03, 0.09), "pink": Color(0.95, 0.52, 0.64), "white": Color(0.97, 0.95, 0.89),
+		"yellow": Color(0.99, 0.8, 0.22)}
+
+
+static func _flowers_roses_red(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	_roses(b, rng, ROSE_COLOURS["red"])
+
+
+static func _flowers_roses_pink(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	_roses(b, rng, ROSE_COLOURS["pink"])
+
+
+static func _flowers_roses_white(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	_roses(b, rng, ROSE_COLOURS["white"])
+
+
+static func _flowers_roses_yellow(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	_roses(b, rng, ROSE_COLOURS["yellow"])
+
+
+static func _roses(b: Flora.Bag, rng: RandomNumberGenerator, col: Color) -> void:
+	b.sway = 0.0
+	disc(b, Vector3(0, 0.0, 0), 0.3, 0.035, Color(0.27, 0.19, 0.13), 32, 20)
+	b.ball(Vector3(0, 0.02, 0), Vector3(0.06, 0.035, 0.06), Color(0.2, 0.15, 0.1), 8, 4, 6, Color(-1, 0, 0), Basis(), 0.0, 1.0, 0.35)   # the woody crown
+	for c in 9:
+		var a := c * 2.4 + rng.randf_range(-0.25, 0.25)
+		var d := Vector3(cos(a), 0, sin(a))
+		var h := rng.randf_range(0.46, 0.74) * (1.0 if c > 1 else 1.12)
+		var out := rng.randf_range(0.05, 0.2)
+		var pts := []
+		var radii := []
+		for k in 8:
+			var t := k / 7.0
+			var zig := Vector3(cos(k * 1.9 + c), 0, sin(k * 1.9 + c)) * (0.012 if k > 0 and k < 7 else 0.0)
+			pts.append(d * (0.035 + out * t) + Vector3(0, 0.03 + h * t, 0) + zig)
+			radii.append(lerpf(0.01, 0.0045, t))
+		b.sway = 0.0
+		b.tube(pts, radii, CANE.darkened(0.25), 5, 6, CANE)
+		for k in range(1, 7):   # thorns, hooked down a little
+			var q: Vector3 = pts[k]
+			b.spike(q + Vector3(0, 0.02, 0), (d.rotated(Vector3.UP, k * 2.1) + Vector3(0, 0.25, 0)).normalized() * 0.011, 0.0024, Color(0.5, 0.22, 0.14), Vector3(0, -0.004, 0), 4, 14, 2)
+		for k in range(1, 7):   # leaves at every joint, two to a joint, turning round the cane
+			var q: Vector3 = pts[k]
+			var t := k / 7.0
+			b.sway = 0.35 * t
+			for e in 2:
+				var la := a + k * 2.4 + e * 2.9
+				var ld := (Vector3(cos(la), 0, sin(la)) + Vector3(0, 0.3 + 0.2 * e, 0)).normalized()
+				rose_leaf(b, q, ld, (Vector3.UP - ld * 0.3).normalized(), rng.randf_range(0.075, 0.105) * (1.0 - 0.15 * t))
+		if c % 3 != 2:   # a short leafy twig low down, to fill the clump out
+			var q3: Vector3 = pts[2]
+			var f3 := (d + Vector3.UP * 0.5 + Vector3(-d.z, 0, d.x) * 0.6).normalized()
+			b.sway = 0.2
+			b.tube([q3, q3 + f3 * 0.1], [0.004, 0.003], CANE, 4, 6)
+			for e in 3:
+				var ld3 := (f3 + Vector3(cos(e * 2.1 + a), 0.2, sin(e * 2.1 + a)) * 0.8).normalized()
+				rose_leaf(b, q3 + f3 * (0.04 + 0.03 * e), ld3, (Vector3.UP - ld3 * 0.3).normalized(), rng.randf_range(0.07, 0.09))
+		b.sway = 0.45
+		var tip: Vector3 = pts[7]
+		var face := (d * 0.35 + Vector3.UP + Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2))).normalized()
+		b.tube([tip, tip + face * 0.025], [0.0045, 0.004], CANE, 4, 6)
+		rose(b, tip + face * 0.045, face, rng.randf_range(0.05, 0.064), col.lightened(rng.randf_range(-0.04, 0.06)), rng.randf_range(0.35, 0.85))
+		if c % 2 == 0:   # a side shoot with a bud or a small rose
+			var q2: Vector3 = pts[5]
+			var f2 := (d + Vector3.UP * 0.9 + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))).normalized()
+			b.sway = 0.35
+			b.tube([q2, q2 + f2 * 0.06, q2 + f2 * 0.11 + Vector3(0, 0.02, 0)], [0.004, 0.0035, 0.003], CANE, 4, 6)
+			if c % 4 == 0:
+				rose(b, q2 + f2 * 0.11 + Vector3(0, 0.02, 0) + f2 * 0.03, f2, 0.03, col.darkened(0.05), 0.0)
+			else:
+				rose(b, q2 + f2 * 0.11 + Vector3(0, 0.02, 0) + f2 * 0.035, f2, 0.04, col.lightened(0.04), 0.4)
+
+
+# A rose arch (T17 too): a white-painted timber arch to walk under, ladder-sided, a round top with cross ties, and
+# climbing roses up both sides and over it. 1.5 m clear between the sides, 2.6 m to the crown.
+const ARCH_X := 0.8     # the sides' middles (x)
+const ARCH_Z := 0.22    # the front and back frames (z)
+const ARCH_Y := 1.8     # where the round top starts
+
+
+static func _arch_point(u: float, sx: float) -> Vector3:
+	# along one side and over the top: u 0 at the foot, 1 at the crown (the side's share is its height's)
+	var side := ARCH_Y / (ARCH_Y + ARCH_X * PI * 0.5)
+	if u <= side:
+		return Vector3(sx * ARCH_X, u / side * ARCH_Y, 0)
+	var th := (u - side) / (1.0 - side) * PI * 0.5
+	return Vector3(sx * ARCH_X * cos(th), ARCH_Y + ARCH_X * sin(th), 0)
+
+
+static func _flowers_rose_arch(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
+	b.sway = 0.0
+	var paint := PAINT
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			box(b, Vector3(sx * ARCH_X, -0.03, sz * ARCH_Z), Vector3(sx * ARCH_X, ARCH_Y + 0.02, sz * ARCH_Z), 0.06, 0.06, paint, 31, Vector3.RIGHT)
+		for k in 7:   # the ladder rungs across each side
+			var y := lerpf(0.25, ARCH_Y - 0.1, k / 6.0)
+			box(b, Vector3(sx * ARCH_X, y, -ARCH_Z + 0.03), Vector3(sx * ARCH_X, y, ARCH_Z - 0.03), 0.028, 0.028, paint.darkened(0.03), 31, Vector3.RIGHT)
+	# the round top: a curved rib over each frame (short straight lengths, each running a little into the next)
+	var segs := 14
+	for sz: float in [-1.0, 1.0]:
+		for k in segs:
+			var t0 := PI * float(k) / segs
+			var t1 := PI * float(k + 1) / segs
+			var p0 := Vector3(ARCH_X * cos(t0), ARCH_Y + ARCH_X * sin(t0), sz * ARCH_Z)
+			var p1 := Vector3(ARCH_X * cos(t1), ARCH_Y + ARCH_X * sin(t1), sz * ARCH_Z)
+			var dl := (p1 - p0).normalized() * 0.012
+			box(b, p0 - dl, p1 + dl, 0.06, 0.06, paint, 31, Vector3.BACK)
+	for k in 9:   # cross ties over the top
+		var th := PI * (k + 0.5) / 9.0
+		var p := Vector3(ARCH_X * cos(th), ARCH_Y + ARCH_X * sin(th), 0)
+		box(b, p - Vector3(0, 0, ARCH_Z - 0.03), p + Vector3(0, 0, ARCH_Z - 0.03), 0.028, 0.028, paint.darkened(0.03), 31, Vector3(cos(th), sin(th), 0))
+	# canes: three up each side, winding in and out of the rungs, the longest reaching past the crown
+	var col: Color = (ROSE_COLOURS["pink"] as Color).lerp(ROSE_COLOURS["red"], 0.35)
+	var tips := []
+	for sx: float in [-1.0, 1.0]:
+		for c in 4:
+			var reach := rng.randf_range(0.78, 1.08) if c != 1 else rng.randf_range(0.6, 0.8)
+			var z0 := lerpf(-0.14, 0.14, c / 3.0) + rng.randf_range(-0.03, 0.03)
+			var pts := []
+			var radii := []
+			var steps := 20
+			for k in steps + 1:
+				var u := reach * float(k) / steps
+				var base := _arch_point(minf(u, 1.0), sx)
+				if u > 1.0:   # past the crown: over onto the other side's curve
+					base = _arch_point(2.0 - u, -sx)
+				var outward := Vector3(base.x, base.y - ARCH_Y, 0).normalized() if base.y > ARCH_Y else Vector3(sx, 0, 0)
+				var z := z0 + 0.19 * sin(u * 13.0 + c * 2.1 + sx)
+				pts.append(base + outward * (0.06 + 0.035 * sin(u * 9.0 + c)) + Vector3(0, 0, z))
+				radii.append(lerpf(0.014, 0.005, float(k) / steps))
+			b.sway = 0.0
+			b.tube(pts, radii, CANE.darkened(0.2), 5, 6, CANE)
+			for k in range(2, pts.size(), 3):   # thorns
+				var q: Vector3 = pts[k]
+				b.spike(q, Vector3(cos(k * 2.3), 0.3, sin(k * 2.3)).normalized() * 0.012, 0.0025, Color(0.48, 0.24, 0.15), Vector3(0, -0.003, 0), 4, 14, 2)
+			for k in range(3, pts.size()):
+				var q: Vector3 = pts[k]
+				var t := float(k) / steps
+				b.sway = 0.2 + 0.2 * t
+				var n := 3 if k % 2 == 0 else 2
+				for m in n:
+					var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.4, 0.7), rng.randf_range(-1, 1)).normalized()
+					rose_leaf(b, q, dir, (Vector3.UP + dir * -0.3).normalized(), rng.randf_range(0.075, 0.105))
+				if t > 0.3 and rng.randf() < 0.2 + 0.45 * t:
+					tips.append(q)
+			tips.append(pts[-1])
+	for i in tips.size():
+		var q: Vector3 = tips[i]
+		var face := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.2, 0.8), rng.randf_range(-1, 1))
+		face.z += signf(face.z) * 0.8   # (most face out of the arch's front or back)
+		face = face.normalized()
+		b.sway = 0.35
+		var at := q + face * 0.035
+		b.tube([q, at], [0.004, 0.0035], CANE, 4, 6)
+		if i % 5 == 4:
+			rose(b, at, face, 0.03, col, 0.0)   # a bud
+		else:
+			rose(b, at, face, rng.randf_range(0.042, 0.056), col.lightened(rng.randf_range(-0.06, 0.1)), rng.randf_range(0.55, 1.0))
+
+
 # Wildflowers: a clump of meadow grasses with poppies, cornflowers, ox-eye daisies, buttercups and cow parsley in it.
 static func _flowers_wild(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 	var grass := Color(0.3, 0.48, 0.16)
@@ -409,12 +585,17 @@ static func _flowers_sunflowers(b: Flora.Bag, rng: RandomNumberGenerator) -> voi
 			b.sway = 0.5 * t
 			b.tube([q, q + d * 0.06 + Vector3(0, 0.03, 0)], [0.004, 0.0035], stalk, 4, 6)
 			b.leaf(q + d * 0.06 + Vector3(0, 0.03, 0), (d + Vector3.UP * 0.25).normalized(), Vector3.UP, ls, ls * 0.85, 0, LEAF.darkened(0.1), LEAF.lightened(0.1), 3, 0.7, 0.2, 2)
-		# the head, nodding toward +z (the way the stand faces) and a little down
+		# the head, built facing +z and a little off it (each its own way); the shader turns it on its neck to follow
+		# the sun (Flora.sun_material: Dec 10). Its corners carry the head's number in their colour's
+		# alpha, and its neck (the stalk's top, where it turns) goes in sun_necks.
 		var top: Vector3 = pts[8]
+		var first := b.v.size()
+		if sun_necks.size() <= s_i:
+			sun_necks.append(top)
 		var face := Vector3(rng.randf_range(-0.25, 0.25), rng.randf_range(-0.15, 0.25), 1.0).normalized()
 		var r := lerpf(0.09, 0.14, (h - 1.2) / 0.75)
 		b.sway = 0.6
-		var c := top + face * 0.05 + Vector3(0, -0.02, 0)
+		var c := top + face * 0.065 + Vector3(0, -0.02, 0)   # (held a little out from the stalk: room to tip up)
 		b.tube([top, top + Vector3(0, 0.03, 0) + face * 0.02, c - face * 0.03], [0.009, 0.009, 0.012], stalk, 6, 6)
 		var f: Array = _frame(face)
 		b.ball(c - face * 0.018, Vector3(r * 0.95, 0.022, r * 0.95), stalk.darkened(0.1), 14, 3, 6, Color(-1, 0, 0), Basis(f[1], face, f[2]), 0.0, 0.5)   # the back of the head
@@ -438,6 +619,10 @@ static func _flowers_sunflowers(b: Flora.Bag, rng: RandomNumberGenerator) -> voi
 			ring_ids.append(b.put(c + d * r * 0.9, (face + d * 0.25).normalized(), Color.WHITE, Vector2(50.5 + 0.49 * cos(a), 0.5 + 0.49 * sin(a)), b.sway))
 		for k in 24:
 			b.tri(mid, ring_ids[k], ring_ids[k + 1])
+		for i in range(first, b.v.size()):
+			var cc: Color = b.c[i]
+			cc.a = (s_i + 1) * 0.1
+			b.c[i] = cc
 
 
 # Hollyhocks: five tall spikes, round leaves at their feet, open cups up the stems, buds at the top.

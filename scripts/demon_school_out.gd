@@ -8,6 +8,7 @@ extends RefCounted
 const P = preload("res://scripts/demon_school_plan.gd")
 const K = preload("res://scripts/demon_school_kit.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const EXTRAS = preload("res://scripts/demon_school_extras.gd")
 
 const CHIMNEY := Vector3(3.9, 7.0, -1.2)   # the chimney's foot (it stands in the attic, up through the right slope)
 const BELFRY_Y := 11.75                     # the top of the belfry's base on the ridge
@@ -262,7 +263,7 @@ static func _knocker(k: Dictionary, xf: Transform3D) -> void:
 
 # The letterbox (note 16005: "the mailslot needs something adjusted to make it evil"): a mouth. A black iron plate
 # cut to a pair of lips, the lips themselves raised in brass, the slot a dark gape with fangs down from the top and
-# teeth up from the bottom, and a forked tongue lolling out over the lower lip onto the rail. xf: the street face at
+# teeth up from the bottom, and a snake's forked tongue that flickers out of it now and then. xf: the street face at
 # the lock rail's middle.
 static func _letterbox(k: Dictionary, xf: Transform3D) -> void:
 	var brass := K.s(k, "brass")
@@ -309,14 +310,9 @@ static func _letterbox(k: Dictionary, xf: Transform3D) -> void:
 		var y0: float = lo_y.call(tx / 0.86) * 0.5 - 0.004
 		var y1: float = y0 + 0.011
 		K.tube(bone, [xf * Vector3(tx, y0, 0.0088), xf * Vector3(tx, y1, 0.009)], [0.0034, 0.0004], BONE * 0.94, 6)
-	# the tongue: out of the gape, over the lower lip, down onto the rail, forked
-	var gum := K.s(k, "gum")
-	var tc := Color(0.45, 0.06, 0.08)
-	var tip := Vector3(0.032, -0.074, 0.006)
-	K.tube(gum, [xf * Vector3(0.018, -0.004, 0.006), xf * Vector3(0.026, -0.024, 0.013), xf * Vector3(0.033, -0.05, 0.0175),
-			xf * Vector3(0.035, -0.064, 0.0125), xf * tip], [0.008, 0.0095, 0.0088, 0.0072, 0.0058], tc, 8)
-	for sx: float in [-1.0, 1.0]:
-		K.tube(gum, [xf * tip, xf * (tip + Vector3(sx * 0.008, -0.008, -0.0015)), xf * (tip + Vector3(sx * 0.014, -0.012, -0.002))], [0.004, 0.0028, 0.0005], tc, 6)
+	# the tongue (Ted, Dec 10, T8): no longer lolling over the lip for good; a snake's forked tongue that darts out of
+	# the gape now and then, flickers and slips back in (demon_school_extras.gd: built straight out, moved by its shader)
+	EXTRAS.tongue(K.s(k, "xs_tongue"), xf, Vector3(0.0, -0.004, 0.006))
 
 
 static func _back_door(k: Dictionary, look: int, rng: RandomNumberGenerator) -> void:

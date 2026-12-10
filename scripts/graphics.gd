@@ -174,6 +174,7 @@ const TIME_NAMES := ["day", "dusk", "night"]
 var time_of_day := "day"
 const Lamp = preload("res://scripts/lamp.gd")
 const Decor = preload("res://scripts/decor.gd")
+const Flora = preload("res://scripts/flora.gd")
 var sky_mat: ShaderMaterial
 
 # Weather (a map setting: Ted, Nov 20). Each changes the clouds, sun, haze, and maybe adds snow or rain.
@@ -337,6 +338,7 @@ func _apply_look(t: Dictionary) -> void:
 	Lamp.darkness = t["stars"]   # (lamps with a daylight sensor come on from dusk)
 	Decor.set_night(t["stars"])   # (window pictures light up at night)
 	Models.TownFronts.TownWindows.set_night(t["stars"])   # (town buildings' lit windows come on after dark)
+	Flora.set_sun(sun.transform.basis.z, t["stars"])   # (sunflowers face the sun; +z of the light points at it)
 
 
 func _make_fall(kind: String) -> void:

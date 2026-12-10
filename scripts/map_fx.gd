@@ -9,6 +9,9 @@
 #   "amount"  how many sparks, times normal (0.25 to 3)
 #   "color", "color2", "color3"   optional: its own colours replaced by one, two or three of yours
 #   pos, rot  where it starts and which way it points (the exhaust blows along its -z)
+#   "night_only"  fireworks (mode 4) only: true = they go off only at night (the game's time of day: Lamp.darkness,
+#             which graphics.gd sets from the map's time and its day cycle), left out = non-stop as before
+#             (Dec 10, the map builder's note S7). See NightOnly below.
 # Looks only: nothing to bump into, nothing to possess, the same on every screen. Its marker (a little star
 # and its name) shows only in Creative, like a light's bulb.
 #
@@ -24,7 +27,10 @@
 extends RefCounted
 
 
+const Lamp = preload("res://scripts/lamp.gd")   # (only its `darkness`: lamp.gd preloads nothing)
+
 const MAX_PER_MAP := 150
+const NIGHT := 0.5        # Lamp.darkness from which "only at night" fireworks go off (day 0, dusk about 0.25, night 1)
 const MIN_SIZE := 0.25
 const MAX_SIZE := 8.0
 const MIN_AMOUNT := 0.25
@@ -885,6 +891,13 @@ static func make(p: Dictionary, marker := false) -> Node3D:
 		mmi.visibility_range_end_margin = 10.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	root.add_child(mmi)
+	var nightly := night_only(p)
+	if nightly:
+		var gate := NightOnly.new()
+		gate.name = "NightOnly"
+		gate.sprites = mmi
+		mmi.visible = Lamp.darkness >= NIGHT
+		root.add_child(gate)
 	if d.has("light"):
 		# a fire lights what's round it (a plain lamp, no shadows; its colour is the fire's)
 		var l := OmniLight3D.new()
@@ -906,7 +919,7 @@ static func make(p: Dictionary, marker := false) -> Node3D:
 		root.add_child(star)
 		var tag := Label3D.new()
 		tag.name = "Tag"
-		tag.text = label(kind)
+		tag.text = label(kind) + (" (at night)" if nightly else "")
 		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		tag.no_depth_test = true
 		tag.fixed_size = true
@@ -917,6 +930,34 @@ static func make(p: Dictionary, marker := false) -> Node3D:
 		tag.position.y = 0.4
 		root.add_child(tag)
 	return root
+
+
+# Can this kind be set to go off only at night? (Fireworks: mode 4.)
+static func has_night_only(kind: String) -> bool:
+	return int(KINDS.get(kind, {}).get("mode", -1)) == 4
+
+
+# Does this piece go off only at night? (Its "night_only", for a kind that can.)
+static func night_only(p: Dictionary) -> bool:
+	return p.get("night_only", false) == true and has_night_only(str(p.get("kind", "")))
+
+
+# Shows its effect's sprites only while it is night (Lamp.darkness >= NIGHT), looked at four times a second. Every
+# screen has the same time of day (the map's time, or the day cycle from the system clock), so they agree; the sprites'
+# own clock keeps running while hidden, so they come back mid-show, as everyone else's do. Only made for pieces with
+# "night_only": a non-stop effect is still one MultiMesh and nothing else.
+class NightOnly extends Node:
+	var sprites: Node3D
+	var _wait := 0.0
+
+	func _process(delta: float) -> void:
+		_wait -= delta
+		if _wait > 0.0 or sprites == null:
+			return
+		_wait = 0.25
+		var on := Lamp.darkness >= NIGHT
+		if sprites.visible != on:
+			sprites.visible = on
 
 
 # One firework burst, once, at a place (a rocket prop going off: Ted, Nov 29). `pattern` is a place in PATTERNS;

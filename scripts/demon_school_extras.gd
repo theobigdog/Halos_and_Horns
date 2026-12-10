@@ -129,6 +129,81 @@ static func _aeroplanes(st: SurfaceTool, smoke: SurfaceTool) -> void:
 			_v(smoke, Vector3.ZERO, Vector3.UP, c, Vector2(0, 1), Vector2(i, l1))
 
 
+# ---- the letterbox's tongue (Ted, Dec 10, T8: "get rid of the stationary tongue, and have a snake-tongue that
+# flickers out and back in, every now and then"). A snake's forked tongue, built straight out of the gape at full
+# stretch; the "xs_tongue" shader slides it back into the slot and out again on its own clock (TONGUE_CODE), flicks
+# its tip up and down while it is out and opens the fork. xf: the letterbox's frame (x across, y up, z out of the
+# door's face), `root` where the tongue starts, just behind the gape's dark plate.
+# Each vertex: UV = the tongue's axis (x, z: it is level), UV2 = (how far along the axis from the root, which tine:
+# -1 / +1, 0 the body), COLOR its colour.
+const TONGUE_LEN := 0.11     # root to the tines' tips
+const TONGUE_FORK := 0.082   # where the fork starts
+const TONGUE_COL := Color(0.3, 0.025, 0.05)
+
+static func tongue(st: SurfaceTool, xf: Transform3D, root: Vector3) -> void:
+	var ax := xf.basis.z.normalized()
+	var side := xf.basis.x.normalized()
+	var up := ax.cross(side).normalized()
+	if up.y < 0.0:
+		up = -up
+	var axis_uv := Vector2(ax.x, ax.z)
+	var r0 := xf * root
+	# the body: round, a little flattened, tapering toward the fork
+	var body := [[0.0, 0.0046], [0.015, 0.0045], [0.035, 0.0041], [0.06, 0.0035], [TONGUE_FORK, 0.0029]]
+	_tube_along(st, r0, ax, side, up, body, 6, 0.0, axis_uv, 0.8, TONGUE_COL)
+	# the tines: two fine points from the fork on, laid together (the shader parts them)
+	for tine: float in [-1.0, 1.0]:
+		var tp := [[TONGUE_FORK - 0.005, 0.0022], [TONGUE_FORK + 0.012, 0.0016], [TONGUE_LEN, 0.0003]]
+		_tube_along(st, r0 + side * tine * 0.0012, ax, side, up, tp, 4, tine, axis_uv, 0.85, TONGUE_COL * 0.75)
+
+
+# A tube straight along `ax` from `r0`: rings [along, radius], `n` sides (flattened by `flat` up and down), closed at
+# both ends; every vertex carries the axis (UV) and how far along it is (UV2.x) with the tine (UV2.y).
+static func _tube_along(st: SurfaceTool, r0: Vector3, ax: Vector3, side: Vector3, up: Vector3, rings: Array, n: int, tine: float, axis_uv: Vector2, flat: float, col: Color) -> void:
+	var pt := func(i: int, j: int) -> Array:
+		var a: float = rings[i][0]
+		var r: float = rings[i][1]
+		var ph := TAU * j / n
+		var off := side * cos(ph) * r + up * sin(ph) * r * flat
+		var nrm := (side * cos(ph) + up * sin(ph) / flat).normalized()
+		return [r0 + ax * a + off, nrm, a]
+	var put := func(p: Array) -> void:
+		st.set_color(col)
+		st.set_normal(p[1])
+		st.set_uv(axis_uv)
+		st.set_uv2(Vector2(p[2], tine))
+		st.add_vertex(p[0])
+	for i in rings.size() - 1:
+		for j in n:
+			var a: Array = pt.call(i, j)
+			var b: Array = pt.call(i, (j + 1) % n)
+			var c: Array = pt.call(i + 1, (j + 1) % n)
+			var d: Array = pt.call(i + 1, j)
+			# (clockwise seen from outside: Godot's front face)
+			for q: Array in [[a, c, b], [a, d, c]]:
+				var e1: Vector3 = (q[1][0] as Vector3) - (q[0][0] as Vector3)
+				var e2: Vector3 = (q[2][0] as Vector3) - (q[0][0] as Vector3)
+				var mid: Vector3 = ((q[0][0] as Vector3) + (q[1][0] as Vector3) + (q[2][0] as Vector3)) / 3.0
+				var out := mid - (r0 + ax * ax.dot(mid - r0))
+				if e1.cross(e2).dot(out) > 0.0:
+					q = [q[0], q[2], q[1]]
+				for v: Array in q:
+					put.call(v)
+	# the ends: a fan each (the root's is never seen, it is closed anyway)
+	for end: int in [0, rings.size() - 1]:
+		var a: float = rings[end][0]
+		var cn := r0 + ax * a
+		var face := -ax if end == 0 else ax
+		for j in n:
+			var p: Array = pt.call(end, j)
+			var q: Array = pt.call(end, (j + 1) % n)
+			var tri := [[cn, face, a], [p[0], face, a], [q[0], face, a]]
+			if ((tri[1][0] as Vector3) - cn).cross((tri[2][0] as Vector3) - cn).dot(face) > 0.0:
+				tri = [tri[0], tri[2], tri[1]]
+			for v: Array in tri:
+				put.call(v)
+
+
 # A camera-facing card (the shader places its corners from UV).
 static func _quad_uv(st: SurfaceTool, col: Color, uv2: Vector2) -> void:
 	var c := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
@@ -668,9 +743,10 @@ static func material(name: String, low: bool, still := false) -> Material:
 		"xs_planes": sm.shader = _shader("planes", _planes_code())
 		"xs_smoke": sm.shader = _shader("smoke", _smoke_code())
 		"xs_plaster": sm.shader = _shader("plaster", PLASTER_SHADER)
+		"xs_tongue": sm.shader = _shader("tongue", _tongue_code())
 		_: sm.shader = _shader("chalk", CHALK_SHADER)
 	sm.set_shader_parameter("detail", not low)
-	if name == "xs_planes" or name == "xs_smoke":
+	if name == "xs_planes" or name == "xs_smoke" or name == "xs_tongue":
 		sm.set_shader_parameter("still", still)
 	_mats[key] = sm
 	return sm
@@ -887,6 +963,69 @@ void fragment() {
 	ALBEDO = pow(COLOR.rgb, vec3(2.2));
 	ALPHA = clamp(a * 0.85, 0.0, 1.0);
 	ROUGHNESS = 1.0;
+}
+"""
+
+
+# The letterbox's tongue: in the slot most of the time; now and then (a slot of TONGUE_SLOT seconds, about half of
+# them) it darts out, flickers its tip up and down with the fork spread, slips back in, and often does it twice. The
+# clock is TIME (no network traffic: nothing depends on it), offset by where the building stands so two schools don't
+# flick together. Retracted, every point slides back along the axis and stops in the root's plane, behind the gape.
+const TONGUE_SLOT := 4.3
+
+static func _tongue_code() -> String:
+	return ("""
+shader_type spatial;
+render_mode diffuse_burley, cull_back;
+uniform bool detail = true;
+uniform bool still = false;
+uniform float clock = -1.0;   // (a preview tool sets the time; the game leaves it at -1: TIME)
+const float LEN = %f;
+const float FORK = %f;
+const float SLOT = %f;
+varying float along;
+uint ih(uint h) { h = (h ^ (h >> 16u)) * 2246822519u; h = (h ^ (h >> 13u)) * 3266489917u; return h ^ (h >> 16u); }
+float hf(uint h) { return float(ih(h) & 16777215u) / 16777216.0; }
+""" % [TONGUE_LEN, TONGUE_FORK, TONGUE_SLOT]) + """
+void vertex() {
+	along = UV2.x;
+	if (!still) {
+		vec3 ax = normalize(vec3(UV.x, 0.0, UV.y));
+		vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), ax));
+		float a = UV2.x;
+		float tine = UV2.y;
+		// this building's own offset on the clock (a whole-number hash of where it stands)
+		vec3 w = MODEL_MATRIX[3].xyz;
+		uint seed = uint(int(floor(w.x * 4.0)) * 73856093) ^ uint(int(floor(w.z * 4.0)) * 19349663);
+		float t = (clock >= 0.0 ? clock : TIME) + hf(seed) * 97.0;
+		float n = floor(t / SLOT);
+		float f = t - n * SLOT;                                  // seconds into this slot
+		uint hn = uint(int(n)) * 2654435761u ^ seed;
+		float go = step(0.45, hf(hn));                           // about half the slots
+		float twice = step(0.35, hf(hn + 17u));
+		float e1 = smoothstep(0.0, 0.07, f) * (1.0 - smoothstep(0.38, 0.46, f));
+		float e2 = twice * smoothstep(0.6, 0.67, f) * (1.0 - smoothstep(0.95, 1.03, f));
+		float e = go * max(e1, e2);                              // 0 in the slot, 1 all the way out
+		float held = go * max(smoothstep(0.05, 0.1, f) * (1.0 - smoothstep(0.34, 0.4, f)), e2 * smoothstep(0.66, 0.72, f) * (1.0 - smoothstep(0.92, 0.97, f)));
+		// slide back along the axis, stopping in the root's plane (behind the gape)
+		float an = max(a - LEN * (1.0 - e), 0.0);
+		vec3 p = VERTEX + ax * (an - a);
+		// the flicker: the far part of the tongue whips up and down while it is held out
+		float u = clamp(an / LEN, 0.0, 1.0);
+		float wave = sin(f * 62.0 - u * 2.5) * 0.65 + sin(f * 41.0 + 1.3) * 0.35;
+		p.y += held * wave * 0.011 * u * u;
+		// the fork parts while it flickers, closes to go in and out
+		float fork = max(an - FORK, 0.0);
+		p += side * tine * fork * (0.08 + 0.36 * held);
+		VERTEX = p;
+	}
+}
+void fragment() {
+	// wet and dark red, darkening along the tines to near black at the tips
+	vec3 col = COLOR.rgb * mix(1.0, 0.55, smoothstep(FORK, LEN, along));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
+	ROUGHNESS = 0.28;
+	SPECULAR = 0.55;
 }
 """
 

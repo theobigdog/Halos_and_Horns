@@ -1467,7 +1467,7 @@ static func _valance() -> ArrayMesh:
 # every edge, ball corners, a Dutch-orange bumper along the front, an orange pinstripe and an orange light under the
 # lip), two turntables with a mixer between them, headphones, a laptop on its stand, a monitor speaker on a tripod
 # either side, and the leads between them. Its mascot is a cartoon squirrel in glasses and headphones: painted in a
-# badge on the front, and as a figurine on the desk, under "DJ SQUIRREL" in orange neon. Tulips in a pot, a pair of
+# badge on the front, and as a figurine on the desk, under "DJ Sqrltail" in orange neon. Tulips in a pot, a pair of
 # little clogs, a flag sticker on a speaker and on the laptop. The platters (and the slipmat on the right-hand deck,
 # whose record is a single) and the level meters move in MSP.DJ_SHADER, on TIME only.
 const DJ_AT := Vector3(-2.75, STAGE, -3.5)   # the middle of the desk's footprint, on the stage boards (front: +z)
@@ -1518,7 +1518,7 @@ static func _dj_booth(q: Dictionary) -> void:
 	var face := xf * Transform3D(Basis(), Vector3(0, 0, h.z))
 	MSP.frame(_q(q, "enamel"), face * Transform3D(Basis(), Vector3(0, 0.49, 0)), Vector2(1.86, 0.84), 0.014, 0.0005, 0.0025, ORANGE)
 	_dj_badge(q, face * Transform3D(Basis(), Vector3(0, 0.385, 0)))
-	_dj_name(q, face * Transform3D(Basis(), Vector3(0, 0.755, 0)), 0.11)
+	_dj_name(q, face * Transform3D(Basis(), Vector3(0, 0.76, 0)), 0.12)
 	# what stands on the desk (the decks and mixer turned to face the DJ, behind the booth)
 	var back := Basis(Vector3.UP, PI)
 	_dj_deck(q, xf * Transform3D(back, Vector3(-0.44, DJ_TOP, -0.12)), 0.1505, Color("#ff7a1a"), 0.25)
@@ -1657,10 +1657,14 @@ static func _dj_badge(q: Dictionary, xf: Transform3D) -> void:
 		_decal(st, xf, at.call(_oval(HC + Vector2(sx * 1.05, -0.05), 0.18, 0.26, 0.0, 16)), 11, ORANGE)
 
 
-# "DJ SQUIRREL" in orange neon on the booth's front (xf: the middle of the line's foot; letters h tall).
+# "DJ Sqrltail" in orange neon on the booth's front (xf: the middle of the line's foot; capitals h tall, the small
+# letters 0.62 of that, the q's tail 0.3 under the line). Ted, Dec 10: the name is "DJ Sqrltail", exactly so.
+const DJ_NAME := "DJ Sqrltail"
+
+
 static func _dj_name(q: Dictionary, xf: Transform3D, h: float) -> void:
-	var text := "DJ SQUIRREL"
-	var gap := 0.22
+	var text := DJ_NAME
+	var gap := 0.2
 	var width := 0.0
 	for ch in text:
 		width += (0.45 if ch == " " else float(_glyph(ch)[0])) + gap
@@ -1695,6 +1699,13 @@ static func _glyph(ch: String) -> Array:
 		"S": return [0.58, [[_arc(Vector2(0.29, 0.745), 0.28, 0.255, 25.0, 270.0, 8) + _arc(Vector2(0.29, 0.245), 0.29, 0.245, 90.0, -155.0, 8).slice(1), false]]]
 		"Q": return [0.66, [[_arc(Vector2(0.33, 0.5), 0.33, 0.5, 0.0, 360.0, 14).slice(1), true], [[Vector2(0.4, 0.24), Vector2(0.7, -0.06)], false]]]
 		"U": return [0.6, [[[Vector2(0, 1)] + _arc(Vector2(0.3, 0.3), 0.3, 0.3, 180.0, 360.0, 7) + [Vector2(0.6, 1)], false]]]
+		# small letters (x-height 0.62): one bowl and a stem for q and a, the r's arm, a t with a turned-up foot
+		"q": return [0.5, [[_arc(Vector2(0.24, 0.31), 0.24, 0.31, 0.0, 360.0, 12).slice(1), true], [[Vector2(0.5, 0.62), Vector2(0.5, -0.22)] + _arc(Vector2(0.6, -0.22), 0.1, 0.08, 180.0, 270.0, 2).slice(1), false]]]
+		"r": return [0.36, [[[Vector2(0.0, 0.0), Vector2(0.0, 0.62)], false], [_arc(Vector2(0.22, 0.34), 0.22, 0.24, 180.0, 50.0, 5), false]]]
+		"l": return [0.1, [[[Vector2(0.05, 0), Vector2(0.05, 1)], false]]]
+		"t": return [0.36, [[[Vector2(0.13, 0.9)] + _arc(Vector2(0.29, 0.14), 0.16, 0.14, 180.0, 300.0, 4), false], [[Vector2(0.0, 0.62), Vector2(0.34, 0.62)], false]]]
+		"a": return [0.5, [[_arc(Vector2(0.24, 0.31), 0.24, 0.31, 0.0, 360.0, 12).slice(1), true], [[Vector2(0.5, 0.62), Vector2(0.5, 0.0)], false]]]
+		"i": return [0.1, [[[Vector2(0.05, 0), Vector2(0.05, 0.62)], false], [[Vector2(0.05, 0.8), Vector2(0.05, 0.87)], false]]]
 		"I": return [0.1, [[[Vector2(0.05, 0), Vector2(0.05, 1)], false]]]
 		"R": return [0.58, [[[Vector2(0, 0), Vector2(0, 1)] + _arc(Vector2(0.3, 0.75), 0.26, 0.25, 90.0, -90.0, 6) + [Vector2(0.0, 0.5)], false], [[Vector2(0.24, 0.5), Vector2(0.58, 0)], false]]]
 		"E": return [0.52, [[[Vector2(0.52, 1), Vector2(0, 1), Vector2(0, 0), Vector2(0.52, 0)], false], [[Vector2(0, 0.52), Vector2(0.4, 0.52)], false]]]

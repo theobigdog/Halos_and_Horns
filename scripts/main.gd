@@ -1195,6 +1195,8 @@ func _build_map() -> void:
 					HollowBuildings.Playground.paint(hb, Color(p["color"]))
 				elif p.has("color") and p["kind"] in HollowBuildings.RIDES:
 					HollowBuildings.Rides.recolor(hb, Color(p["color"]))
+				elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
+					HollowBuildings.Disco.recolor(hb, Color(p["color"]))
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
 				structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])
@@ -2131,6 +2133,8 @@ func _start_rebind(action: String) -> void:
 
 # While waiting for a key: the next key or mouse button becomes the binding.
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion or event is InputEventJoypadButton:
+		Bodies.BodyBuilder.last_input_ms = Time.get_ticks_msec()   # (first draws of looks wait for a quiet moment)
 	# Ctrl + / Ctrl - / Ctrl 0: text size, anywhere (menus, rounds, Creative)
 	if event is InputEventKey and event.pressed and not event.echo and (event.ctrl_pressed or event.meta_pressed):
 		var k: Key = event.physical_keycode
@@ -2601,12 +2605,33 @@ func _load_settings() -> void:
 				wardrobe_presets.append({"name": str(p["name"]).substr(0, 30), "team": p["team"], "outfit": Characters.own_outfit(p.get("outfit"), p["team"])})
 	set_outfits(_settings.get_value("wardrobe", "outfits", {}) if typeof(_settings.get_value("wardrobe", "outfits", {})) == TYPE_DICTIONARY else {})
 	_settings_loaded = true
+	_warm_looks.call_deferred()
 	_chat_size_pick.set_value_no_signal(clampi(int(_settings.get_value("options", "chat_size", 22)), 12, 40))
 	_fps_pick.button_pressed = bool(_settings.get_value("options", "show_fps", false))
 	_set_chat_size(int(_chat_size_pick.value))
 
 
 var _settings_loaded := false
+
+
+# Every look the Wardrobe is likely to show, its pieces kept on disk in the background (Ted, Dec 10: the Wardrobe "still
+# takes way too long... I want nearly instantaneous outfit changes"; piece_cache.gd): yours, your saved looks, every
+# stock set, and yours in every skin. Only built the first time (and after an update changed a skin).
+func _warm_looks() -> void:
+	var list := []
+	for team in ["angel", "demon"]:
+		list.append([team, outfits[team]])
+	for p in wardrobe_presets:
+		list.append([p["team"], p["outfit"]])
+	for team in ["angel", "demon"]:
+		for m in Characters.matching_sets(team):
+			list.append([team, m[1]])
+	for team in ["angel", "demon"]:
+		for s in Characters.options("skin", team):
+			var o: Dictionary = outfits[team].duplicate()
+			o["skin"] = s[0]
+			list.append([team, o])
+	Bodies.warm(list)
 
 
 # Whatever closes the game (Quit, the window's X, the updater restarting it), what you chose is kept.
@@ -3287,6 +3312,8 @@ func _rescue_lost_player() -> void:
 
 func _process(delta: float) -> void:
 	_update_fps(delta)
+	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
+	Bodies.BodyBuilder.predraw_ok = state == State.LOBBY and not (editor != null and (editor.active() or editor.testing))
 	_tick_views()
 	if _blind_after_linger and player.linger_left <= 0.0:
 		_blind_after_linger = false

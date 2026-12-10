@@ -18,6 +18,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
 const SaraBody = preload("res://scripts/sara/sara_body.gd")
 const TallRig = preload("res://scripts/tall_rig.gd")
+const PieceCache = preload("res://scripts/piece_cache.gd")
 # The tall, hand-built characters (Ted, Dec 6: angel/demon pairs, scripts/tall/): name -> its script. Each has NAME,
 # LABEL, ROLE, CROWN (its own crown, which the rest of its team may wear too, or "") and static add(sk, slot, role,
 # skin_hex), hull(), crown(hull), wings(skin). Their pieces mix (Ted, Dec 7: picking an upper body put on a whole other
@@ -917,6 +918,24 @@ static func _crown_for(kind: String, role: String, hatted: bool, hull: PackedVec
 	return _crown(kind, role, hatted, hull)
 
 
+# The sources a crown is drawn from, for PieceCache ("" = don't keep it: the owner-only set's).
+static func _crown_source(kind: String, role: String) -> String:
+	if kind == SaraSet.CROWN:
+		return ""
+	for t in tall_crowns(role, true):
+		if t[0] == kind:
+			return PieceCache.source_hash((t[2] as Script).resource_path)
+	return PieceCache.crown_hash()
+
+
+# The skin script a crown comes from (its inner classes are found there when the crown is kept), or null.
+static func _crown_script(kind: String, role: String) -> Script:
+	for t in tall_crowns(role, true):
+		if t[0] == kind:
+			return t[2]
+	return null
+
+
 # A tall character (scripts/tall/): the KayKit skeleton made tall (TallRig), each slot's piece from its own character
 # (clean_outfit has made them fit one figure), the head's crown, the upper body's wings, the legs' crouch.
 static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String, outfit: Dictionary) -> Node3D:
@@ -932,16 +951,22 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 	# (pieces of different characters in their own skin tones would part at the neck and wrists: the head's for all)
 	var natural := skin_col if skin_col != "" else _natural_skin(s)
 	for slot in BODY_SLOTS:
-		ps[slot].add(sk, slot, role, skin_col if ps[slot] == s else natural)
+		PieceCache.add(ps[slot], sk, slot, role, skin_col if ps[slot] == s else natural)
 	_move_legs(sk, role, str(outfit["upper"]), str(outfit["lower"]), skin_col if ps["lower"] == s else natural)
 	_ensure_sway(sk, [ps["upper"], ps["lower"]])
 	var head_att := BoneAttachment3D.new()
 	head_att.bone_name = "head"
 	sk.add_child(head_att)
-	var hull: PackedVector3Array = s.hull()
-	head_att.add_child(_crown_for(outfit["crown"], role, false, hull))
+	var hull: PackedVector3Array = PieceCache.hull(s)
+	var crown: String = outfit["crown"]
+	head_att.add_child(PieceCache.node("crown|%s|%s|%s" % [crown, role, (str(hull.size()) + str(hull)).md5_text()],
+			_crown_source(crown, role), func(): return _crown_for(crown, role, false, hull), _crown_script(crown, role)))
 	# (the skin as an id, or an outfit's own colour as its hex: the skeletons' bone wings take either)
-	var wings: Node3D = ps["upper"].wings(skin_col if str(outfit["skin"]).begins_with(OWN_SKIN) else outfit["skin"])
+	# (crowns, wings and every piece above are kept on disk once built: piece_cache.gd)
+	var up: Script = ps["upper"]
+	var wing_skin = skin_col if str(outfit["skin"]).begins_with(OWN_SKIN) else outfit["skin"]
+	var wings: Node3D = PieceCache.node("wings|%s|%s" % [up.resource_path, wing_skin], PieceCache.source_hash(up.resource_path),
+			func(): return up.wings(wing_skin), up)
 	_mount_wings(sk, base, wings)
 	rig.tall = true
 	rig.tall_body = ps["lower"]   # (its crouch: the legs and what hangs over them)
@@ -974,7 +999,7 @@ static func _move_legs(sk: Skeleton3D, role: String, upper: String, lower: Strin
 	if LEGS_IN_UPPER.has(l):
 		# (its upper put on and taken off again, all but the legs out of its body: they keep its own material and skin)
 		var before := sk.get_children()
-		tall_script(l).add(sk, "upper", role, lower_skin)
+		PieceCache.add(tall_script(l), sk, "upper", role, lower_skin)
 		for n in sk.get_children():
 			if n in before:
 				continue

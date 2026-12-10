@@ -1392,13 +1392,14 @@ static func _detention(k: Dictionary, rng: RandomNumberGenerator) -> void:
 	var on_wall := flat_place(wall_xf("front", 5.05, P.F2 + 1.5, 0.012), 0.0)
 	var hr := RandomNumberGenerator.new()
 	hr.seed = 20041
+	# (Ted, Dec 10, T9: a hidden 6 6 6: three groups, each five upright strokes with the one diagonal across them)
 	var chalk := K.s(k, "chalk")
 	var x := 0.0
-	for g in 4:
-		var n := 5 if g < 3 else 3
+	for g in 3:
+		var n := 6
 		var gx := x
 		var bars := []
-		for j in mini(n, 4):
+		for j in 5:
 			var b := Vector2(x + hr.randf_range(-0.004, 0.004), -0.05 + hr.randf_range(-0.012, 0.01))
 			var t := Vector2(x + hr.randf_range(-0.016, 0.016), 0.055 + hr.randf_range(-0.014, 0.012))
 			var c := CHALK
@@ -1406,7 +1407,7 @@ static func _detention(k: Dictionary, rng: RandomNumberGenerator) -> void:
 			stroke(chalk, on_wall, [b, b.lerp(t, 0.5) + Vector2(hr.randf_range(-0.004, 0.004), 0), t], [hr.randf_range(0.007, 0.009), hr.randf_range(0.004, 0.006)], c, 0.03)
 			bars.append(b)
 			x += hr.randf_range(0.02, 0.03)
-		if n == 5:
+		if n == 6:
 			var c := CHALK
 			c.a = hr.randf_range(0.7, 0.85)
 			stroke(chalk, on_wall, [Vector2(gx - 0.018, hr.randf_range(-0.03, 0.0)), Vector2(x - 0.006 + hr.randf_range(0.0, 0.015), hr.randf_range(0.02, 0.045))],

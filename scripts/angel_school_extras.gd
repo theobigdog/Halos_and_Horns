@@ -165,11 +165,10 @@ static func holy_book(k: Dictionary, at: Vector3, yaw := 0.0, tilt := 0.0, gold 
 	var hd := BOOK_D * 0.5
 	var up := b * Vector3.UP
 	st.set_uv2(Vector2.ZERO)
-	# the boards: red leather, a little larger than the pages (the squares)
+	# the case: red leather, a little larger than the pages (the squares), ONE piece under both halves as an open
+	# book's boards and spine lie (Ted, Dec 10, T13: no slit between the boards under the gutter)
 	var leather := Color(0.44, 0.08, 0.11, LEATHER)
-	for s: float in [-1.0, 1.0]:
-		var w := BOOK_W + 0.008
-		K._box(st, L.call(s * (0.0015 + w * 0.5), (0.001 + COVER_TOP) * 0.5, 0.0), Vector3(w, COVER_TOP - 0.001, BOOK_D + 0.016), leather, b)
+	K._box(st, L.call(0.0, (0.001 + COVER_TOP) * 0.5, 0.0), Vector3((BOOK_W + 0.008) * 2.0 + 0.003, COVER_TOP - 0.001, BOOK_D + 0.016), leather, b)
 	# the page blocks: the top curving down into the gutter (written on), gilt edges all round
 	var vellum := Color(1, 1, 1, PAGE)
 	var edge := Color(0.92, 0.74, 0.34, EDGE)

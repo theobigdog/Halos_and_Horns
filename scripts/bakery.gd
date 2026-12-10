@@ -151,23 +151,33 @@ static func build(b, look: int, HB) -> void:
 			var x := lerpf(u0, u1, float(i) / n)
 			b.ab(MS.PAINT_CLEAN, Vector3(x - 0.022, ty + 0.03, zc - 0.028), Vector3(x + 0.022, float(o["t"]) - 0.02, zc + 0.028), trim, false, Vector3.ZERO)
 		b.cbox(Vector3(o["u"], (float(o["b"]) + float(o["t"])) * 0.5, zc), Vector3(o["w"], float(o["t"]) - float(o["b"]), 0.03))
-	# the ceiling's slab, a cornice, and over it a mansard roof (dress() draws its slates and dormers: these are its
-	# boxes, the moulded curb at the break and the deck on top), a raised panel over the door to carry the sign
+	# the ceiling's slab, a cornice, and over it a mansard roof (dress() draws its slates, dormers, cupola: build()
+	# has the moulded curb at the break, the chimney stack and what you stand on), a raised panel over the door to
+	# carry the sign
 	b.ab(MS.SCREED, Vector3(-hw + T, H - 0.25, -hd + T), Vector3(hw - T, H - 0.05, hd - T), Color("#a29f98"))
 	b.shell(MS.PAINT_CLEAN, W + 0.3, D + 0.3, H - 0.3, H + 0.05, {}, trim, trim, null, false, T + 0.15, false)
 	var tx := hw - ROOF_IN
 	var tz := hd - ROOF_IN
-	var rise := ROOF_CURB - ROOF_EAVE
-	for e: Array in [[Vector3.BACK, hd, hw], [Vector3.FORWARD, hd, hw], [Vector3.RIGHT, hw, hd], [Vector3.LEFT, hw, hd]]:
-		var o: Vector3 = e[0]
-		var along := Vector3.UP.cross(o)
-		var slope := Vector3(0, rise, 0) - o * (ROOF_IN + 0.02)
-		var nrm := along.cross(slope).normalized()
-		if nrm.dot(o) < 0.0:
-			nrm = -nrm
-		var mid := o * (float(e[1]) + 0.02 - (ROOF_IN + 0.02) * 0.5) + Vector3(0, (ROOF_EAVE + ROOF_CURB) * 0.5, 0)
-		b.cbox(mid - nrm * 0.05, Vector3(float(e[2]) * 2.0 + 0.04, 0.1, slope.length()), Basis(along, nrm, along.cross(nrm)).orthonormalized())
-	b.ab(MS.SCREED, Vector3(-tx, ROOF_CURB - 0.2, -tz), Vector3(tx, ROOF_CURB + 0.04, tz), Color("#a29f98"))
+	# (Dec 10, Ted: "the bakery and music store roofs are both the same": from above, both were one big flat deck of the
+	# same cracked concrete, the mansard only a rim round it.) The whole roof is one solid now: the steep slates from
+	# the eaves to the curb, the low hipped top from the curb to the ridge (convex all over, so one hull is exact).
+	var hull := PackedVector3Array()
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			hull.append(Vector3(sx * (hw + 0.02), ROOF_EAVE, sz * (hd + 0.02)))
+			hull.append(Vector3(sx * tx, UP_FOOT, sz * tz))
+		hull.append(Vector3(sx * RIDGE_HALF, RIDGE_Y, 0.0))
+	var rsh := ConvexPolygonShape3D.new()
+	rsh.points = hull
+	b.shapes.append([rsh, Transform3D()])
+	# the cupola on the ridge (its square base, the lantern and dome over it) and the oven's chimney stack, out of
+	# the back slopes over the oven (pastel brick like the walls, a stone cap; dress() puts the pots on)
+	b.cbox(Vector3(0, RIDGE_Y + (CUPOLA_CAP - 0.35) * 0.5, 0), Vector3(CUPOLA_BASE, CUPOLA_CAP + 0.35, CUPOLA_BASE))
+	b.cbox(Vector3(0, RIDGE_Y + CUPOLA_CAP + 0.6, 0), Vector3(1.1, 1.2, 1.1))
+	var ch: Array = CHIMNEY
+	b.ab(MS.BRICK_CLEAN, Vector3(ch[0], H - 0.04, ch[2]), Vector3(ch[1], ch[4], ch[3]), wall)
+	b.ab(MS.PAINT_CLEAN, Vector3(float(ch[0]) - 0.06, float(ch[4]) - 0.03, float(ch[2]) - 0.06), Vector3(float(ch[1]) + 0.06, float(ch[4]) + 0.09, float(ch[3]) + 0.06), trim)
+	b.ab(MS.PAINT_CLEAN, Vector3(float(ch[0]) - 0.035, float(ch[4]) - 0.2, float(ch[2]) - 0.035), Vector3(float(ch[1]) + 0.035, float(ch[4]) - 0.13, float(ch[3]) + 0.035), trim, false)
 	for e: Array in [[Vector3(-tx - 0.06, ROOF_CURB - 0.04, tz - 0.06), Vector3(tx + 0.06, ROOF_CURB + 0.08, tz + 0.06)],
 			[Vector3(-tx - 0.06, ROOF_CURB - 0.04, -tz - 0.06), Vector3(tx + 0.06, ROOF_CURB + 0.08, -tz + 0.06)],
 			[Vector3(-tx - 0.054, ROOF_CURB - 0.035, -tz + 0.05), Vector3(-tx + 0.054, ROOF_CURB + 0.075, tz - 0.05)],
@@ -546,6 +556,10 @@ static func _mat(m: String) -> Material:
 			g.shadow_to_opacity = false
 			out = g
 		"paint": out = RM._paint(Color.WHITE, 0.55, 0.0)
+		"louvre":   # (the cupola's slats: one face each, drawn both sides)
+			var lv: StandardMaterial3D = RM._paint(Color.WHITE, 0.55, 0.0).duplicate()
+			lv.cull_mode = BaseMaterial3D.CULL_DISABLED
+			out = lv
 		"gloss": out = RM._paint(Color.WHITE, 0.25, 0.0)
 		"plastic": out = RM._paint(Color.WHITE, 0.32, 0.0)
 		"brass": out = RM._paint(Color.WHITE, 0.28, 0.55)
@@ -612,6 +626,11 @@ static func _mat(m: String) -> Material:
 			var tx := {"quarry": "terracotta", "slab": "slab", "granite": "granite", "chamber": "terracotta"}
 			sm2.set_shader_parameter("tex", _tex("res://assets/textures/bakery/%s.png" % tx[m]))
 			out = sm2
+		"cresting":
+			var sm6 := ShaderMaterial.new()
+			sm6.shader = Shader.new()
+			sm6.shader.code = CRESTING
+			out = sm6
 		"scales":
 			var sm4 := ShaderMaterial.new()
 			sm4.shader = Shader.new()
@@ -846,14 +865,26 @@ static func _sign(k: Dictionary, look: int) -> void:
 
 # The roof (Ted, Dec 7: Quirky's and the music store's roofs "different from each other"): a mansard, its steep
 # slopes hung with fish-scale slates in the look's own colour with a pastel band, hips capped in zinc, two
-# round-headed dormers on the front slope over the shop windows, a moulded curb at the break with a flat deck on top
-# (build() has the boxes to stand on), turned finials at the front corners. The sign's panel stands up in front.
+# round-headed dormers on the front slope over the shop windows, a moulded curb at the break and over it a low hipped
+# top with a cupola and the oven's chimney (Dec 10: _top; build() has the solid to stand on). The sign's panel
+# stands up in front.
 const ROOF_EAVE := H + 0.05
 const ROOF_CURB := H + 1.55
 const ROOF_IN := 0.7             # the curb's inset from the walls' faces
 const DORMERS := [-4.35, 4.75]   # (x: over the two shop windows)
 const DORMER_W := 1.1
 const SLATE := [Color(0.38, 0.25, 0.33), Color(0.16, 0.33, 0.34), Color(0.42, 0.36, 0.28), Color(0.2, 0.24, 0.37)]
+# (Dec 10, Ted: the bakery's and the music store's roofs looked the same: seen from above both were a flat concrete
+# deck.) Over the curb now a low hipped top in the same fish-scale slates, white iron cresting like a paper doily round
+# the curb, a cupola on the ridge (a louvred lantern under a dome striped like the awning, a cherry on the top), and
+# the oven's chimney out of the back slopes.
+const UP_FOOT := ROOF_CURB + 0.077   # the hipped top's foot, on the curb's moulding
+const UP_RISE := 1.8
+const RIDGE_Y := UP_FOOT + UP_RISE
+const RIDGE_HALF := (W - D) * 0.5    # (a hipped top on a 13 x 12 plan: a ridge 1 m long, under the cupola)
+const CUPOLA_BASE := 1.4
+const CUPOLA_CAP := 0.21     # the cupola base's top, over the ridge (the lantern stands on it)
+const CHIMNEY := [2.15, 2.85, -5.68, -5.12, RIDGE_Y + 0.45]   # x0, x1, z0, z1, top (over the oven's middle)
 
 
 # The front slope's z at a height (the dormers sit into it).
@@ -895,7 +926,7 @@ static func _mansard(k: Dictionary, look: int) -> void:
 		var hn := side.cross(hd).normalized()
 		if hn.y < 0.0:
 			hn = -hn
-		P.hbox(zinc, (h0 + h1) * 0.5 + hn * 0.012, Vector3(0.07, 0.03, (h1 - h0).length()), Color(0.62, 0.64, 0.66), Basis(side, hn, hd).orthonormalized())
+		_roll(zinc, h0, h1, hn, side)
 	# the dormers
 	var cream := CREAM
 	var w := DORMER_W
@@ -970,10 +1001,183 @@ static func _mansard(k: Dictionary, look: int) -> void:
 			var xb := cx + sx * rr
 			CP._quad(paint, Vector3(xa, yt, zf + 0.08), Vector3(xb, yt, zf + 0.08), Vector3(xb, yt, _front_slope_z(yt) - 0.03), Vector3(xa, yt, _front_slope_z(yt) - 0.03), cream.darkened(0.1), Vector3.DOWN)
 		P.grp0(paint)
-	# turned finials on the curb's front corners
-	for sx: float in [-1.0, 1.0]:
-		P.lathe(paint, [[0.0, 0.0, cream], [0.07, 0.0], [0.07, 0.04], [0.04, 0.07], [0.055, 0.16], [0.03, 0.24], [0.045, 0.3], [0.012, 0.42], [0.0, 0.45]],
-				Vector3(sx * (tx - 0.02), ROOF_CURB + 0.08, tz - 0.02), 10)
+	_top(k, look)
+
+
+# The mansard's top (Dec 10): the low hipped slopes from the curb to the ridge (fish scales, their rows meeting at
+# the hips: every slope runs 5.3 m), zinc rolls on the hips, cresting round the curb, the cupola, the chimney's pots.
+static func _top(k: Dictionary, look: int) -> void:
+	var sc := _t(k, "scales")
+	var paint := _s(k, "paint")
+	var col: Color = SLATE[look]
+	col.a = 0.0   # (SCALES: a pastel band every 14th row up here, not every 7th: from above they read as stripes)
+	var tx := W * 0.5 - ROOF_IN
+	var tz := D * 0.5 - ROOF_IN
+	var foot := [Vector3(-tx, UP_FOOT, tz), Vector3(tx, UP_FOOT, tz), Vector3(tx, UP_FOOT, -tz), Vector3(-tx, UP_FOOT, -tz)]
+	var rid := [Vector3(-RIDGE_HALF, RIDGE_Y, 0), Vector3(RIDGE_HALF, RIDGE_Y, 0)]
+	for i in 4:
+		var a: Vector3 = foot[i]
+		var b: Vector3 = foot[(i + 1) % 4]
+		var along := (b - a).normalized()
+		var r0: Vector3 = rid[0] if a.x < 0.0 else rid[1]   # (the ridge's end over each foot corner)
+		var r1: Vector3 = rid[0] if b.x < 0.0 else rid[1]
+		var mid := (a + b) * 0.5
+		var upn := ((r0 + r1) * 0.5 - mid).normalized()
+		var nrm := upn.cross(along).normalized()
+		if nrm.y < 0.0:
+			nrm = -nrm
+		var uv := func(p: Vector3) -> Vector2: return Vector2((p - a).dot(along), (p - a).dot(upn))
+		if r0.is_equal_approx(r1):   # (a hip end: a triangle)
+			_tt(sc, a, b, r0, uv.call(a), uv.call(b), uv.call(r0), col, nrm)
+		else:
+			_tq(sc, a, b, r1, r0, uv.call(a), uv.call(b), uv.call(r1), uv.call(r0), col, nrm)
+	# zinc rolls up the hips, into the cupola's base
+	for i in 4:
+		var h0: Vector3 = foot[i]
+		var h1: Vector3 = rid[0] if h0.x < 0.0 else rid[1]
+		var hd := (h1 - h0).normalized()
+		var side := hd.cross(Vector3.UP).normalized()
+		var hn := side.cross(hd).normalized()
+		if hn.y < 0.0:
+			hn = -hn
+		_roll(paint, h0, h1, hn, side)
+	_cresting(k, tx, tz)
+	_cupola(k, look)
+	# the chimney's two pots, terracotta, on its cap
+	var ch: Array = CHIMNEY
+	var cz := (float(ch[2]) + float(ch[3])) * 0.5
+	for i in 2:
+		var px := lerpf(float(ch[0]), float(ch[1]), 0.3 + 0.4 * i)
+		P.lathe(paint, [[0.13, 0.0, Color(0.7, 0.36, 0.22)], [0.095, 0.3], [0.118, 0.335], [0.118, 0.37], [0.085, 0.37, Color(0.1, 0.08, 0.07)], [0.08, 0.26], [0.0, 0.26]],
+				Vector3(px, float(ch[4]) + 0.09, cz), 8)
+
+
+# A zinc roll up a hip from h0 to h1 (hn: out of the roof, side: across it): its top and two sides only, its ends in
+# the curb and the cupola's base, its underside on the slates (3 faces: the bakery is at its triangle budget).
+static func _roll(st: SurfaceTool, h0: Vector3, h1: Vector3, hn: Vector3, side: Vector3) -> void:
+	var zc := Color(0.62, 0.64, 0.66)
+	var w := side * 0.035
+	var lo := -hn * 0.05   # (its sides go down into the slates: a hip falls away under a flat roll's edges)
+	var hi := hn * 0.027
+	P.grp(st)
+	CP._quad(st, h0 - w + hi, h0 + w + hi, h1 + w + hi, h1 - w + hi, zc, hn)
+	P.grp(st)
+	CP._quad(st, h0 + w + lo, h1 + w + lo, h1 + w + hi, h0 + w + hi, zc.darkened(0.05), side)
+	P.grp(st)
+	CP._quad(st, h0 - w + lo, h1 - w + lo, h1 - w + hi, h0 - w + hi, zc.darkened(0.05), -side)
+	P.grp(st)   # (its foot end closed)
+	CP._quad(st, h0 - w + lo, h0 + w + lo, h0 + w + hi, h0 - w + hi, zc.darkened(0.08), (h0 - h1).normalized())
+	P.grp0(st)
+
+
+# White iron cresting along the curb, all round (one quad a side, both faces drawn: the "cresting" shader cuts the
+# lace out of it, a rail, rings with a boss, spear-topped balusters), stopped either side of the chimney.
+static func _cresting(k: Dictionary, tx: float, tz: float) -> void:
+	var st := _t(k, "cresting")
+	var hgt := 0.17
+	var y0 := ROOF_CURB + 0.08
+	var o := 0.03
+	var col := Color(0.97, 0.95, 0.92)
+	var runs := [[Vector3(-tx - o, y0, tz + o), Vector3(tx + o, y0, tz + o)],
+			[Vector3(tx + o, y0, tz + o), Vector3(tx + o, y0, -tz - o)],
+			[Vector3(-tx - o, y0, -tz - o), Vector3(-tx - o, y0, tz + o)],
+			[Vector3(tx + o, y0, -tz - o), Vector3(float(CHIMNEY[1]) + 0.02, y0, -tz - o)],
+			[Vector3(float(CHIMNEY[0]) - 0.02, y0, -tz - o), Vector3(-tx - o, y0, -tz - o)]]
+	for r: Array in runs:
+		var a: Vector3 = r[0]
+		var b: Vector3 = r[1]
+		var cells := maxf(roundf(a.distance_to(b) / 0.2), 1.0)
+		var up := Vector3(0, hgt, 0)
+		var n := (b - a).cross(Vector3.UP).normalized()
+		_tq(st, a, b, b + up, a + up, Vector2(0, 0), Vector2(cells, 0), Vector2(cells, hgt), Vector2(0, hgt), col, n)
+
+
+# The cupola on the ridge: a square base with a moulded cap, a six-sided lantern of slender posts with louvres
+# between them (a dark core behind), a band, and a bell dome in twelve gores of the awning's stripe and cream over a
+# soffit, a gilt spire and a cherry on top (with its stem).
+static func _cupola(k: Dictionary, look: int) -> void:
+	var paint := _s(k, "paint")
+	var gloss := _s(k, "gloss")
+	var yb := RIDGE_Y
+	var cream := CREAM
+	var cb := CUPOLA_BASE
+	# the base, hung with the roof's own slates (its foot below the slopes), a moulded cap
+	var sc := _t(k, "scales")
+	var scol: Color = SLATE[look]
+	scol.a = 0.0
+	var h := cb * 0.5
+	var b0 := yb - 0.35
+	var b1 := yb + CUPOLA_CAP - 0.06
+	for f: Vector3 in [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT]:
+		var acr := Vector3.UP.cross(f)
+		var c := f * h
+		_tq(sc, c - acr * h + Vector3(0, b0, 0), c + acr * h + Vector3(0, b0, 0), c + acr * h + Vector3(0, b1, 0), c - acr * h + Vector3(0, b1, 0),
+				Vector2(0, 0), Vector2(cb, 0), Vector2(cb, b1 - b0), Vector2(0, b1 - b0), scol, f)
+	P.hbox(paint, Vector3(0, yb + CUPOLA_CAP - 0.03, 0), Vector3(cb + 0.1, 0.06, cb + 0.1), cream)
+	var y0 := yb + CUPOLA_CAP
+	var y1 := y0 + 0.72
+	var R := 0.52
+	for i in 6:
+		var a := TAU * i / 6.0
+		K._box_but(paint, Vector3(cos(a) * R, (y0 + y1) * 0.5, sin(a) * R), Vector3(0.07, y1 - y0, 0.07), cream, [Vector3.UP, Vector3.DOWN])
+	# the dark core, and four louvres a bay tilted out and down (each a single slat face)
+	var dark := Color(0.14, 0.12, 0.14)
+	P.grp(paint)
+	for i in 6:
+		var a0 := TAU * i / 6.0
+		var a1 := TAU * (i + 1) / 6.0
+		var am := (a0 + a1) * 0.5
+		var c0 := Vector3(cos(a0), 0, sin(a0)) * 0.4
+		var c1 := Vector3(cos(a1), 0, sin(a1)) * 0.4
+		CP._quad(paint, c0 + Vector3(0, y0, 0), c1 + Vector3(0, y0, 0), c1 + Vector3(0, y1, 0), c0 + Vector3(0, y1, 0), dark, Vector3(cos(am), 0, sin(am)))
+	P.grp0(paint)
+	var lv := _s(k, "louvre")
+	for i in 6:
+		var a0 := TAU * i / 6.0
+		var a1 := TAU * (i + 1) / 6.0
+		var am := (a0 + a1) * 0.5
+		var outv := Vector3(cos(am), 0, sin(am))
+		var along := Vector3(cos(a1) - cos(a0), 0, sin(a1) - sin(a0)).normalized()
+		var half := R * sin(PI / 6.0) - 0.04
+		var ap := R * cos(PI / 6.0)
+		for j in 4:
+			var yl := y0 + 0.08 + j * 0.16
+			var lo := outv * (ap + 0.02) + Vector3(0, yl, 0)
+			var hi := outv * (ap - 0.06) + Vector3(0, yl + 0.12, 0)
+			P.grp(lv)
+			CP._quad(lv, lo - along * half, lo + along * half, hi + along * half, hi - along * half, cream.darkened(0.06), (outv + Vector3.UP * 0.7).normalized())
+	P.grp0(lv)
+	# the band over the posts, the soffit under the dome's eave, the dome in its gores
+	P.lathe(paint, [[0.0, y1 - 0.01, cream], [0.58, y1 - 0.01], [0.58, y1 + 0.08]], Vector3.ZERO, 12)   # (closed underneath: from between the slats you looked up into the band)
+	var yd := y1 + 0.08
+	var prof := [[0.74, 0.0], [0.66, 0.15], [0.53, 0.3], [0.37, 0.45], [0.22, 0.58], [0.1, 0.69], [0.04, 0.77]]
+	var stripe := Color(STRIPE[look])
+	P.grp(paint)
+	for g in 12:
+		var a0 := TAU * g / 12.0
+		var a1 := TAU * (g + 1) / 12.0
+		CP._tri(paint, Vector3(0, yd, 0), Vector3(cos(a0), 0, sin(a0)) * 0.74 + Vector3(0, yd, 0), Vector3(cos(a1), 0, sin(a1)) * 0.74 + Vector3(0, yd, 0), cream.darkened(0.12), Vector3.DOWN)
+	P.grp(gloss)
+	for g in 12:
+		var a0 := TAU * g / 12.0
+		var a1 := TAU * (g + 1) / 12.0
+		var gc := stripe if g % 2 == 0 else cream
+		for i in prof.size() - 1:
+			var p0: Array = prof[i]
+			var p1: Array = prof[i + 1]
+			var q00 := Vector3(cos(a0) * float(p0[0]), yd + float(p0[1]), sin(a0) * float(p0[0]))
+			var q10 := Vector3(cos(a1) * float(p0[0]), yd + float(p0[1]), sin(a1) * float(p0[0]))
+			var q11 := Vector3(cos(a1) * float(p1[0]), yd + float(p1[1]), sin(a1) * float(p1[0]))
+			var q01 := Vector3(cos(a0) * float(p1[0]), yd + float(p1[1]), sin(a0) * float(p1[0]))
+			var am := (a0 + a1) * 0.5
+			CP._quad(gloss, q00, q10, q11, q01, gc, Vector3(cos(am), 0.6, sin(am)))
+	P.grp0(gloss)
+	# the gilt spire, the cherry on it, its stem
+	var ys := yd + 0.73   # (its foot 3 cm down in the dome's top: no gap under it)
+	P.lathe(_s(k, "brass"), [[0.0, ys, BG.GOLD], [0.055, ys], [0.06, ys + 0.04], [0.03, ys + 0.1], [0.042, ys + 0.15], [0.012, ys + 0.24], [0.0, ys + 0.25]], Vector3.ZERO, 6)
+	var cy := ys + 0.24 + 0.075
+	P.lathe(gloss, [[0.0, cy - 0.08, Color(0.74, 0.04, 0.09)], [0.045, cy - 0.068], [0.075, cy - 0.032], [0.083, cy + 0.008], [0.068, cy + 0.048], [0.035, cy + 0.07], [0.0, cy + 0.058]], Vector3.ZERO, 8)
+	BG._tube(paint, [Vector3(0, cy + 0.055, 0), Vector3(0.012, cy + 0.11, 0), Vector3(0.04, cy + 0.15, 0)], 0.006, Color(0.35, 0.22, 0.1), 4)
 
 
 # The granite footing round the walls (Ted, Dec 6: the footing looked "old-res"): dressed blocks in two courses
@@ -1339,7 +1543,7 @@ static func _kit(k: Dictionary) -> void:
 	K._place(k, K.xf_at(Vector3(-2.65, FLOOR, back + 0.38), Vector3.BACK), ["steel", "iron", "chrome", "glass", "food", "led_red", "led_green", "led_amber"], func(kk: Dictionary) -> void: K.proofer(kk))
 	K._place(k, K.xf_at(Vector3(-1.25, FLOOR, back + 0.4), Vector3.BACK), ["steel", "iron", "chrome"], func(kk: Dictionary) -> void: K.range_(kk))
 	var hood_y := FLOOR + 1.95
-	K._place(k, K.xf_at(Vector3(-1.25, hood_y, back + 0.5), Vector3.BACK), ["steel", "iron", "bulb"], func(kk: Dictionary) -> void: K.hood(kk, H - 0.29 - hood_y - 0.48))
+	K._place(k, K.xf_at(Vector3(-1.25, hood_y, back + 0.5), Vector3.BACK), ["steel", "iron"], func(kk: Dictionary) -> void: K.hood(kk, H - 0.29 - hood_y - 0.48))
 	BG.bench(steel, Vector3(-0.17, FLOOR, -5.38), Vector3(0.84, 0.9, 0.68))
 	# (Ted, Dec 7: the mixer next to the one-door refrigerator, across the kitchen from the two-door one)
 	K._place(k, K.xf_at(Vector3(-4.93, FLOOR, -0.6 + 0.01), Vector3.FORWARD), ["steel", "enamel", "chrome"], func(kk: Dictionary) -> void: K.mixer(kk))
@@ -1446,7 +1650,10 @@ static func _wall_things(k: Dictionary) -> void:
 	var tools := [2.31, 2.46, 2.61, 2.76, 2.92, 3.05]
 	for i in tools.size():
 		var x: float = tools[i]
-		var hk := [Vector3(x, ry + 0.008, rz + 0.008), Vector3(x, ry + 0.014, rz), Vector3(x, ry + 0.006, rz - 0.01), Vector3(x, ry - 0.03, rz - 0.008), Vector3(x, ry - 0.045, rz)]
+		# (Ted, Dec 10: hung things rest on what holds them) the hook's flat top lies on the rod (its 2.5 mm wire's
+		# underside on the 8 mm rod's top), its tip curls down behind, and its leg drops clear in front of the rod
+		var hk := [Vector3(x, ry - 0.0046, rz + 0.0108), Vector3(x, ry + 0.0105, rz + 0.0088), Vector3(x, ry + 0.0105, rz - 0.0088),
+				Vector3(x, ry + 0.0017, rz - 0.0125), Vector3(x, ry - 0.045, rz)]
 		P.tube(steel, hk, 0.0025, SS_C, 3)
 		var top := Vector3(x, ry - 0.045, rz)
 		match i:
@@ -2019,7 +2226,7 @@ void fragment() {
 	vec2 id = vec2(floor(x), row);
 	float v = h21(id + 3.7);
 	vec3 col = COLOR.rgb * (0.86 + 0.24 * v);
-	if (mod(row + 2.0, 7.0) < 1.0) {
+	if (mod(row + 2.0, COLOR.a > 0.5 ? 7.0 : 14.0) < 1.0) {   // (alpha 0: the hipped top and the cupola, fewer bands)
 		col = mix(COLOR.rgb, vec3(0.98, 0.9, 0.92), 0.62) * (0.92 + 0.12 * v);
 	}
 	float shade = 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.16, under)) * step(0.0001, under);
@@ -2029,6 +2236,33 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 0.55 + 0.25 * v;
 	SPECULAR = 0.45;
+}
+"""
+
+
+# The curb's iron cresting, cut out of a plain strip (UV.x: 20 cm cells along it, UV.y: metres up, 0 to 0.17): a
+# bottom rail, a ring a cell with a boss in it and a little finial on top, tied by a bar to the spear-topped baluster
+# at each cell's edge. Painted white; both faces drawn.
+const CRESTING := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+void fragment() {
+	float x = (fract(UV.x) - 0.5) * 0.2;
+	float y = UV.y;
+	float e = 0.1 - abs(x);
+	float d = length(vec2(x, y - 0.07));
+	bool keep = y < 0.016;
+	keep = keep || (d > 0.038 && d < 0.05) || d < 0.014;
+	keep = keep || (abs(y - 0.07) < 0.0045 && abs(x) > 0.048);
+	keep = keep || (abs(x) < 0.0045 && y > 0.118 && y < 0.14) || length(vec2(x, y - 0.144)) < 0.01;
+	keep = keep || (e < 0.0055 && y < 0.135) || length(vec2(e, y - 0.135)) < 0.012;
+	keep = keep || (y > 0.143 && y < 0.17 && e < 0.011 * (1.0 - (y - 0.143) / 0.027));
+	if (!keep) {
+		discard;
+	}
+	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	ROUGHNESS = 0.42;
+	METALLIC = 0.25;
 }
 """
 
