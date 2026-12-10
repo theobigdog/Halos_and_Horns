@@ -34,7 +34,7 @@ const INDEX := {
 	"GuardianPaladin": ["angel", "Guardian Paladin", "sunburst_halo", "Sunburst halo", ""],
 	"FallenPaladin": ["demon", "Fallen Paladin", "horns_fallen_paladin", "Fallen paladin horns", ""],
 	"ImpBandleader": ["demon", "Imp Bandleader", "shako_imp", "Bandleader's shako", "#c8382c"],
-	"HellReceptionist": ["demon", "Hell's Receptionist", "horns_receptionist", "Receptionist horns", "#b86f78"],
+	"HellReceptionist": ["demon", "Karen", "horns_receptionist", "Karen's horns", "#b86f78"],
 	"PearlyBouncer": ["angel", "Pearly-gates Bouncer", "pearly_halo", "Velvet-rope halo", "#b58a70"],
 	"ChoirCherub": ["angel", "Choir Cherub", "choir_halo", "Choir halo", "#f9dccd"],
 	"InfernalDragon": ["demon", "Infernal Dragon", "horns_dragon", "Dragon horns", ""],

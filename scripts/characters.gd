@@ -123,7 +123,7 @@ const LISTED_HEADS := {
 		["TallKnightBare", "Plain head (man)"], ["TallMageBare", "Plain head (woman)"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
-		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Hell's Receptionist"], ["InfernalDragon", ""], ["Hellhound", ""],
+		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Karen"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
 		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""],

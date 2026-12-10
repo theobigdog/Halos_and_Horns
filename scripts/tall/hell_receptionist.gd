@@ -1,4 +1,4 @@
-# Hell's Receptionist (the Pearly-gates bouncer / Hell's receptionist pair's demon; concepts in
+# Karen, Hell's receptionist (Ted, Dec 10: renamed from "Hell's Receptionist"; the Pearly-gates bouncer / Hell's receptionist pair's demon; concepts in
 # tools/previews/concepts/bouncer/recep_*.png, mood only). The bored, unflappable front-desk demon of the underworld:
 # goofy office comedy, not scary. She has seen every soul's excuse twice and filed both.
 #   - head (hell_receptionist_head.gd): warm demon-red skin, heavy-lidded amber eyes, one brow cocked, a deadpan
@@ -24,10 +24,10 @@ const F = preload("res://scripts/tall/tall_figure.gd")
 const H = preload("res://scripts/tall/hell_receptionist_head.gd")
 const DemonWings = preload("res://scripts/demon_wings.gd")
 const NAME := "HellReceptionist"
-const LABEL := "Hell's Receptionist"
+const LABEL := "Karen"
 const ROLE := "demon"
 const CROWN := "horns_receptionist"
-const CROWN_LABEL := "Receptionist horns"
+const CROWN_LABEL := "Karen's horns"
 
 # Her crouch (TallRig.crouch): a prim little dip (the pencil skirt allows no more): the thighs come forward only 26
 # degrees, the hips sinking as far as the bent legs shorten, feet flat.
