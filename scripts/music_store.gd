@@ -10,6 +10,7 @@ extends RefCounted
 const P = preload("res://scripts/kitchen_parts.gd")
 const MSP = preload("res://scripts/music_store_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const BK = preload("res://scripts/bakery_kitchen.gd")   # (its tube_caps)
 const RM = preload("res://scripts/refined_models.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const HK = preload("res://scripts/house_kit.gd")
@@ -502,6 +503,13 @@ static func build(b, look: int, HB) -> void:
 		b.cbox(xf * Vector3(0, sz.y * 0.5, 0), sz, xf.basis)
 	b.cbox(NEON_AT, Vector3(NEON_SIZE.x, NEON_SIZE.y, 0.06))
 	b.cbox(OPEN_AT, Vector3(OPEN_SIZE.x, OPEN_SIZE.y, 0.04))
+	# the DJ booth (dress() draws it): its desk, taken back to the slats so nothing gets stuck behind it (and a hand's
+	# breadth over the desk for what stands on it), and a column for each speaker on its tripod (you step over the legs)
+	var dj_back := -hd + T + 0.08
+	var dj_front := DJ_AT.z + DJ_SIZE.z * 0.5
+	b.cbox(Vector3(DJ_AT.x, STAGE + (DJ_SIZE.y + 0.12) * 0.5, (dj_back + dj_front) * 0.5), Vector3(DJ_SIZE.x + 0.06, DJ_SIZE.y + 0.12, dj_front - dj_back))
+	for e: Array in DJ_STANDS:
+		b.cbox((e[0] as Vector3) + Vector3(0, 0.89, 0), Vector3(0.3, 1.78, 0.3))
 
 
 # The openings (Bld's _op dictionaries), by side.
@@ -531,7 +539,7 @@ const TRANSOM := 2.42
 # The amps on the stage (Ted, Dec 6: "an amp or two"): [where it stands, turned (radians), size to bump into].
 const AMPS := [[Vector3(-4.3, STAGE, -3.55), 0.32, Vector3(0.78, 1.03, 0.38)], [Vector3(-1.1, STAGE, -3.62), -0.38, Vector3(0.62, 0.5, 0.27)]]
 # The neon over the stage, in its frame on chains, and the OPEN sign hung in the right-hand window.
-const NEON_AT := Vector3(-2.85, 2.55, -4.1)
+const NEON_AT := Vector3(-2.85, 2.8, -4.1)   # (raised 25 cm, Dec 9, to clear the DJ booth under it)
 const NEON_SIZE := Vector2(3.3, 1.8)
 const OPEN_AT := Vector3(3.45, 2.0, 4.335)
 const OPEN_SIZE := Vector2(0.9, 0.42)
@@ -812,6 +820,7 @@ static func dress(root: Node3D, look := -1) -> void:
 		_amps(q)
 		_hardware(q)
 		_glazing(q)
+		_dj_booth(q)
 		var mesh := ArrayMesh.new()
 		var glass := ArrayMesh.new()
 		for m: String in k:
@@ -821,12 +830,14 @@ static func dress(root: Node3D, look := -1) -> void:
 			var into := glass if m == "kglass" else mesh
 			st.commit(into)
 			into.surface_set_material(into.get_surface_count() - 1, _mat(m))
+			into.surface_set_name(into.get_surface_count() - 1, str(m))
 		for m: String in q:
 			var st: SurfaceTool = q[m]
 			st.index()
 			var into := glass if m == "glass" else mesh
 			st.commit(into)
 			into.surface_set_material(into.get_surface_count() - 1, _mat(m))
+			into.surface_set_name(into.get_surface_count() - 1, str(m))
 		_cache["mesh%d" % look] = mesh
 		_cache["glass%d" % look] = glass
 		if not _cache.has("discs"):
@@ -860,6 +871,17 @@ static func dress(root: Node3D, look := -1) -> void:
 		l.light_volumetric_fog_energy = 0.0
 		l.position = at
 		root.add_child(l)
+	# the DJ booth's two small coloured lights: orange on its front, blue on the slats behind it (dim, no specular, no fog)
+	for e: Array in [[DJ_AT + Vector3(0, 1.45, 0.95), Color(1.0, 0.55, 0.25), 0.3, 2.4], [DJ_AT + Vector3(0, 1.3, -0.56), Color(0.4, 0.55, 1.0), 0.45, 1.8]]:
+		var dl := OmniLight3D.new()
+		dl.name = "DJLight"
+		dl.light_color = e[1]
+		dl.light_energy = e[2]
+		dl.omni_range = e[3]
+		dl.light_specular = 0.0
+		dl.light_volumetric_fog_energy = 0.0
+		dl.position = e[0]
+		root.add_child(dl)
 
 
 static func _ring(c: Vector3, r: float, n: int, axis := Vector3.UP) -> Array:
@@ -882,7 +904,7 @@ static func _columns(k: Dictionary) -> void:
 		P.sb(st, c + Vector3(0, 0.03, 0), Vector3(0.24, 0.06, 0.24), 0.012, col, Basis(), 2)
 		P.lathe(st, [[0.11, 0.06, col], [0.112, 0.1], [0.085, 0.13], [0.09, 0.16], [0.054, 0.2], [0.05, 0.9], [0.046, h - 0.62], [0.046, h - 0.4]], c, 18)
 		P.lathe(_s(k, "satin"), [[0.046, h - 0.43, GOLD.darkened(0.25)], [0.075, h - 0.42], [0.08, h - 0.4], [0.075, h - 0.38], [0.056, h - 0.37]], c, 18)
-		P.lathe(st, [[0.056, h - 0.38, col], [0.06, h - 0.25], [0.078, h - 0.12], [0.115, h - 0.05], [0.12, h - 0.035]], c, 18)
+		P.lathe(st, [[0.056, h - 0.38, col], [0.06, h - 0.25], [0.078, h - 0.12], [0.115, h - 0.05], [0.12, h - 0.035], [0.0, h - 0.035]], c, 18)   # (its top closed: it showed past the pad, Dec 9 sweep)
 		P.sb(st, c + Vector3(0, h - 0.018, 0), Vector3(0.2, 0.036, 0.26), 0.008, col, Basis(), 2)
 		for j in 8:   # ribs up the shaft
 			var a := TAU * j / 8.0
@@ -951,7 +973,7 @@ static func _lamps(q: Dictionary) -> void:
 		for y: float in [-0.485]:
 			MSP.tube(_q(q, "satin"), _ring(at + Vector3(0, y, 0), 0.0225, 10), 0.0028, BRASS, 4, true)
 		MSP.lathe(_q(q, "satin"), xf, [[0.028, -0.53], [0.032, -0.56], [0.04, -0.6], [0.052, -0.645], [0.075, -0.69], [0.11, -0.73], [0.155, -0.76], [0.2, -0.78], [0.222, -0.787]], BRASS, 22)
-		MSP.lathe(_q(q, "enamel"), xf, [[0.217, -0.791], [0.198, -0.785], [0.153, -0.765], [0.108, -0.736], [0.073, -0.696], [0.049, -0.65], [0.036, -0.6], [0.027, -0.565], [0.022, -0.555]], Color(0.95, 0.92, 0.82), 22)
+		MSP.lathe(_q(q, "enamel"), xf, [[0.222, -0.787], [0.198, -0.785], [0.153, -0.765], [0.108, -0.736], [0.073, -0.696], [0.049, -0.65], [0.036, -0.6], [0.027, -0.565], [0.022, -0.555], [0.028, -0.53]], Color(0.95, 0.92, 0.82), 22)   # (from the brass's own rim back up to its own top: the two were open shells, Dec 9 sweep)
 		MSP.tube(_q(q, "satin"), _ring(at + Vector3(0, -0.789, 0), 0.22, 22), 0.0045, BRASS, 4, true)
 		MSP.lathe(_q(q, "satin"), xf, [[0.0, -0.55], [0.013, -0.55], [0.013, -0.62], [0.0, -0.621]], BRASS.darkened(0.2), 10)
 		MSP.sphere(_q(q, "bulb"), at + Vector3(0, -0.665, 0), Vector3(0.04, 0.048, 0.04), Color.WHITE, 6, 10)
@@ -1003,10 +1025,10 @@ static func _tube_sign(q: Dictionary, glow: String, xf: Transform3D, pts: Array,
 # A neon note: an oval head loop, and a stem (with a flag) as one tube; c = the head's middle.
 static func _neon_note(q: Dictionary, glow: String, xf: Transform3D, c: Vector2, s: float, nz: float, flag := true) -> void:
 	_tube_sign(q, glow, xf, Array(MSP.ellipse(c, s * 0.075, s * 0.052, 0.36, 18)), true, nz, 0.009)
-	var path := [c + Vector2(0.068, 0.02) * s, c + Vector2(0.068, 0.37) * s]
+	var path := [c + Vector2(0.068, 0.02) * s, c + Vector2(0.068, 0.34) * s, c + Vector2(0.068, 0.37) * s]   # (a point just under the corner: with the long stem alone its ring there lay flat and the tube folded)
 	if flag:
 		for i in range(1, 9):
-			path.append(c + MSP._bez(Vector2(0.068, 0.37), Vector2(0.09, 0.28), Vector2(0.2, 0.26), Vector2(0.16, 0.13), i / 8.0) * s)
+			path.append(c + MSP._bez(Vector2(0.068, 0.37), Vector2(0.14, 0.37), Vector2(0.2, 0.26), Vector2(0.16, 0.13), i / 8.0) * s)   # (the flag leaves the stem level: turned straight back down, the tube folded through itself, Dec 9 sweep)
 	_tube_sign(q, glow, xf, path, false, nz, 0.009)
 
 
@@ -1145,7 +1167,7 @@ static func _amps(q: Dictionary) -> void:
 	var path := [sxf * Vector3(-0.29, 0.835, 0.18), sxf * Vector3(-0.29, 0.835, 0.215), sxf * Vector3(-0.3, 0.7, 0.26), sxf * Vector3(-0.28, 0.35, 0.3)]
 	for p: Vector3 in [sxf * Vector3(-0.22, 0, 0.38), sxf * Vector3(0.1, 0, 0.55), Vector3(-3.2, 0, -3.0), Vector3(-2.4, 0, -2.75), Vector3(-1.8, 0, -3.05), cxf * Vector3(-0.3, 0, 0.32)]:
 		path.append(Vector3(p.x, fy, p.z))
-	path += [cxf * Vector3(-0.22, 0.2, 0.24), cxf * Vector3(-0.22, 0.44, 0.19), cxf * Vector3(-0.22, 0.44, 0.18)]
+	path += [cxf * Vector3(-0.22, 0.2, 0.26), cxf * Vector3(-0.22, 0.44, 0.225), cxf * Vector3(-0.22, 0.44, 0.18)]   # (its last bend not tighter than the lead is thick: it folded through itself, Dec 9 sweep)
 	var smooth := []
 	for i in path.size() - 1:
 		for j in 3:
@@ -1329,12 +1351,15 @@ static func _clef(k: Dictionary, c: Vector3, s: float) -> void:
 	line.append(c + Vector3(pts[-1].x, (pts[-1] as Vector2).y - 0.06, 0.0) * s)
 	r.append(0.03 * s)
 	CP._tube(st, line, r, GOLD, 10)
+	BK.tube_caps(st, line, r[0], GOLD, 10, 1)   # (both ends capped: they stood open, Dec 9 sweep)
+	BK.tube_caps(st, line, r[-1], GOLD, 10, 2)
 	P.blob(st, (line[-1] as Vector3) - Vector3(0, 0.045, 0) * s, Vector3(0.05, 0.045, 0.034) * s, GOLD, 0.0, 0.0, Color(-1, 0, 0), 7)
 	# a note either side of it, on the same stone
 	for sx: float in [-1.0, 1.0]:
 		_note(st, c + Vector3(sx * 0.92, -0.2, 0), 0.62 * s, GOLD, sx > 0.0, 0.034)
 	for p: Vector3 in [Vector3(0, 0.3, -0.06), Vector3(0.03, -0.3, -0.06)]:
 		CP._tube(st, [c + p, c + p + Vector3(0, 0, -0.07)], [0.014, 0.014], GOLD.darkened(0.3), 6)
+		BK.tube_caps(st, [c + p, c + p + Vector3(0, 0, -0.07)], 0.014, GOLD.darkened(0.3), 6, 1)
 
 
 # A note (or two joined): its head's middle at c, `h` tall.
@@ -1351,6 +1376,9 @@ static func _note(st: SurfaceTool, c: Vector3, h: float, col: Color, pair: bool,
 	else:
 		CP._tube(st, [c + Vector3(h * 0.16, h * 0.83, 0), c + Vector3(h * 0.26, h * 0.66, 0), c + Vector3(h * 0.4, h * 0.52, 0), c + Vector3(h * 0.36, h * 0.28, 0)],
 				[h * 0.05, h * 0.055, h * 0.04, h * 0.008], col, 8)
+		var flag := [c + Vector3(h * 0.16, h * 0.83, 0), c + Vector3(h * 0.26, h * 0.66, 0), c + Vector3(h * 0.4, h * 0.52, 0), c + Vector3(h * 0.36, h * 0.28, 0)]
+		BK.tube_caps(st, flag, h * 0.05, col, 8, 1)
+		BK.tube_caps(st, flag, h * 0.008, col, 8, 2)
 
 
 # Where the six framed records hang, up on the back wall behind the counter: [middle, metal].
@@ -1431,3 +1459,728 @@ static func _valance() -> ArrayMesh:
 	st.index()
 	st.generate_normals()
 	return st.commit()
+
+
+# ---------------------------------------------------------------- the DJ booth
+
+# A DJ booth on the stage under the neon, its front to the room: a flight-case desk (black tolex, aluminium angle on
+# every edge, ball corners, a Dutch-orange bumper along the front, an orange pinstripe and an orange light under the
+# lip), two turntables with a mixer between them, headphones, a laptop on its stand, a monitor speaker on a tripod
+# either side, and the leads between them. Its mascot is a cartoon squirrel in glasses and headphones: painted in a
+# badge on the front, and as a figurine on the desk, under "DJ SQUIRREL" in orange neon. Tulips in a pot, a pair of
+# little clogs, a flag sticker on a speaker and on the laptop. The platters (and the slipmat on the right-hand deck,
+# whose record is a single) and the level meters move in MSP.DJ_SHADER, on TIME only.
+const DJ_AT := Vector3(-2.75, STAGE, -3.5)   # the middle of the desk's footprint, on the stage boards (front: +z)
+const DJ_SIZE := Vector3(2.0, 1.0, 0.7)
+const DJ_STANDS := [[Vector3(-4.15, STAGE, -2.8), 0.35], [Vector3(-1.4, STAGE, -2.8), -0.05]]   # [foot, turned]
+const DJ_SPEAKER_Y := 1.32   # the speakers' feet above the stage
+const ORANGE := Color("#ff6a13")
+const DJ_TOP := 1.004        # the desk's mat, above the stage
+
+
+static func _dj_booth(q: Dictionary) -> void:
+	var xf := Transform3D(Basis(), DJ_AT)
+	var s := DJ_SIZE - Vector3.ONE * 0.01
+	var tolex := Color(0.06, 0.06, 0.065, 0.25)
+	var alu := Color(0.74, 0.75, 0.77)
+	var mid := xf * Transform3D(Basis(), Vector3(0, s.y * 0.5 + 0.005, 0))
+	MSP.box(_q(q, "amp"), mid, s, tolex, [Vector3.DOWN])
+	# aluminium angle along every edge (stopping short of the corners), a ball corner on each
+	var h := s * 0.5
+	var t := 0.024
+	for i in 3:
+		var i1 := (i + 1) % 3
+		var i2 := (i + 2) % 3
+		for a: float in [-1.0, 1.0]:
+			for b: float in [-1.0, 1.0]:
+				var c := Vector3.ZERO
+				c[i1] = h[i1] * a
+				c[i2] = h[i2] * b
+				var sz := Vector3.ONE * t
+				sz[i] = s[i] - 0.05
+				MSP.box(_q(q, "satin"), mid * Transform3D(Basis(), c), sz, alu)
+	for c: Vector3 in [Vector3(-1, -1, -1), Vector3(1, -1, -1), Vector3(-1, 1, -1), Vector3(1, 1, -1), Vector3(-1, -1, 1), Vector3(1, -1, 1), Vector3(-1, 1, 1), Vector3(1, 1, 1)]:
+		MSP.sphere(_q(q, "chrome"), mid * (c * h), Vector3.ONE * 0.021, alu.lightened(0.1), 4, 8)
+	# a recessed handle in each end
+	for sx: float in [-1.0, 1.0]:
+		var hx := xf * Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * (h.x + 0.005), 0.72, 0))
+		MSP.box(_q(q, "satin"), hx * Transform3D(Basis(), Vector3(0, 0, 0.002)), Vector3(0.22, 0.1, 0.004), alu.darkened(0.15))
+		var grip := [hx * Vector3(-0.07, 0.015, 0.003)]
+		for g: Vector2 in [Vector2(-0.07, 0.009), Vector2(-0.0665, 0.0165), Vector2(-0.059, 0.021), Vector2(0.059, 0.021), Vector2(0.0665, 0.0165), Vector2(0.07, 0.009), Vector2(0.07, 0.003)]:
+			grip.append(hx * Vector3(g.x, 0.015, g.y))
+		MSP.tube(_q(q, "chrome"), grip, 0.006, alu, 8, false, true)
+	# the desk's rubber mat, the orange bumper along its front, the light under the lip, the kick strip
+	MSP.box(_q(q, "rubber"), xf * Transform3D(Basis(), Vector3(0, DJ_TOP - 0.002, -0.01)), Vector3(1.9, 0.004, 0.6), Color(0.09, 0.09, 0.1))
+	MSP.tube(_q(q, "enamel"), [xf * Vector3(-0.955, DJ_TOP + 0.017, 0.336), xf * Vector3(0.955, DJ_TOP + 0.017, 0.336)], 0.014, ORANGE, 12, false, true)
+	MSP.box(_q(q, "neon_orange"), xf * Transform3D(Basis(), Vector3(0, 0.955, h.z + 0.004)), Vector3(1.82, 0.007, 0.004), Color.WHITE)
+	MSP.box(_q(q, "satin"), xf * Transform3D(Basis(), Vector3(0, 0.045, h.z + 0.004)), Vector3(1.9, 0.05, 0.004), alu)
+	# the front: an orange pinstripe round it, the mascot's badge, the name in neon
+	var face := xf * Transform3D(Basis(), Vector3(0, 0, h.z))
+	MSP.frame(_q(q, "enamel"), face * Transform3D(Basis(), Vector3(0, 0.49, 0)), Vector2(1.86, 0.84), 0.014, 0.0005, 0.0025, ORANGE)
+	_dj_badge(q, face * Transform3D(Basis(), Vector3(0, 0.385, 0)))
+	_dj_name(q, face * Transform3D(Basis(), Vector3(0, 0.755, 0)), 0.11)
+	# what stands on the desk (the decks and mixer turned to face the DJ, behind the booth)
+	var back := Basis(Vector3.UP, PI)
+	_dj_deck(q, xf * Transform3D(back, Vector3(-0.44, DJ_TOP, -0.12)), 0.1505, Color("#ff7a1a"), 0.25)
+	_dj_deck(q, xf * Transform3D(back, Vector3(0.44, DJ_TOP, -0.12)), 0.0875, Color("#1d4f9c"), 0.5)
+	_dj_mixer(q, xf * Transform3D(back, Vector3(0, DJ_TOP, -0.12)))
+	_dj_phones(q, xf * Transform3D(Basis(Vector3.UP, 0.1), Vector3(0.0, DJ_TOP, 0.2)), xf * Vector3(-0.11, DJ_TOP + 0.055, 0.0605))
+	_dj_laptop(q, xf * Transform3D(Basis(), Vector3(0.83, DJ_TOP, -0.13)), xf * Vector3(0.162, DJ_TOP + 0.05, -0.2))
+	_dj_figure(q, xf * Transform3D(Basis(Vector3.UP, 0.3), Vector3(-0.83, DJ_TOP, 0.02)), 1.15)
+	_dj_tulips(q, xf * Transform3D(Basis(), Vector3(0.84, DJ_TOP, 0.22)))
+	_dj_clogs(q, xf * Transform3D(Basis(Vector3.UP, -0.35), Vector3(-0.6, DJ_TOP, 0.25)))
+	for i in DJ_STANDS.size():
+		_dj_stand(q, DJ_STANDS[i][0], DJ_STANDS[i][1], i == 0)
+	_dj_leads(q)
+
+
+# A flat, painted shape on a face (xf: x right, y up, z out), `layer` steps of 1.1 mm out from it.
+static func _decal(st: SurfaceTool, xf: Transform3D, poly: PackedVector2Array, layer: int, col: Color) -> void:
+	var z := 0.0008 + layer * 0.0011
+	MSP.prism(st, xf, poly, z - 0.0009, z, col, false, true)
+
+
+# A flat ring (from r0 to r1 round c) on a face, as _decal.
+static func _decal_ring(st: SurfaceTool, xf: Transform3D, c: Vector2, r0: float, r1: float, layer: int, col: Color, n := 24) -> void:
+	var z1 := 0.0008 + layer * 0.0011
+	var z0 := z1 - 0.0009
+	var nz := xf.basis * Vector3.BACK
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var d0 := Vector2(cos(a0), sin(a0))
+		var d1 := Vector2(cos(a1), sin(a1))
+		var p := [c + d0 * r0, c + d0 * r1, c + d1 * r1, c + d1 * r0]
+		var w := func(v: Vector2, z: float) -> Vector3: return xf * Vector3(v.x, v.y, z)
+		MSP.quad(st, w.call(p[0], z1), w.call(p[1], z1), w.call(p[2], z1), w.call(p[3], z1), nz, col)
+		var o := (d0 + d1).normalized()
+		MSP.quad(st, w.call(p[1], z0), w.call(p[2], z0), w.call(p[2], z1), w.call(p[1], z1), xf.basis * Vector3(o.x, o.y, 0), col)
+		MSP.quad(st, w.call(p[0], z0), w.call(p[3], z0), w.call(p[3], z1), w.call(p[0], z1), xf.basis * Vector3(-o.x, -o.y, 0), col)
+
+
+# Unit shapes moved into place: scaled by k, then put at `off`.
+static func _sc(poly: PackedVector2Array, k: float, off: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Vector2 in poly:
+		out.append(p * k + off)
+	return out
+
+
+# The mascot on the booth's front, painted in a badge like a record (xf: the badge's middle on the face): a cartoon
+# squirrel in an orange shirt, round glasses and big headphones, his tail curling up behind him and one paw holding a
+# record up high. Drawn in units of his head's radius (U metres), the head's middle HC above the badge's.
+static func _dj_badge(q: Dictionary, xf: Transform3D) -> void:
+	var U := 0.075
+	var R := 3.45
+	var HC := Vector2(0.0, 0.55)
+	var st := _q(q, "paint")
+	var fur := Color(0.64, 0.33, 0.15)
+	var fur_d := Color(0.36, 0.17, 0.07)
+	var cream := Color(0.98, 0.9, 0.74)
+	var ink := Color(0.06, 0.045, 0.04)
+	var cup := Color(0.16, 0.16, 0.18)
+	var rim_col := Color(0.1, 0.07, 0.06)
+	var at := func(poly: PackedVector2Array) -> PackedVector2Array: return _sc(poly, U, Vector2.ZERO)
+	var zl := func(layer: int) -> float: return 0.0008 + layer * 0.0011
+	# the record he is painted on: black, two grooves, the orange rim
+	_decal(st, xf, at.call(MSP.ellipse(Vector2.ZERO, R, R, 0.0, 40)), 0, Color(0.05, 0.05, 0.055))
+	for r: float in [2.75, 3.1]:
+		_decal_ring(st, xf, Vector2.ZERO, (r - 0.03) * U, (r + 0.03) * U, 1, Color(0.2, 0.2, 0.22), 32)
+	_decal_ring(st, xf, Vector2.ZERO, R * U, (R + 0.28) * U, 1, ORANGE, 40)
+	# his tail, curling up behind him on the right, paler along its curl
+	var tail := [Vector2(0.9, -2.4), Vector2(1.75, -1.75), Vector2(2.3, -0.6), Vector2(2.25, 0.7), Vector2(1.8, 1.75), Vector2(1.15, 2.25), Vector2(0.7, 2.0), Vector2(0.85, 1.55)]
+	var tw := [1.0, 1.35, 1.55, 1.5, 1.25, 0.95, 0.7, 0.45]
+	var tp := []
+	var tws := []
+	var tws2 := []
+	for i in tail.size():
+		tp.append((tail[i] as Vector2) * U)
+		tws.append(float(tw[i]) * U)
+		tws2.append(float(tw[i]) * U * 0.45)
+	MSP.stroke(st, xf, tp, tws, zl.call(2) - 0.0009, zl.call(2), Color(0.72, 0.38, 0.17), 4)
+	MSP.stroke(st, xf, tp.slice(3), tws2.slice(3), zl.call(3) - 0.0009, zl.call(3), Color(0.86, 0.55, 0.28), 4)
+	# the headphones' band, behind his head and ears
+	var band := []
+	var bw := []
+	for i in 9:
+		var a := deg_to_rad(195.0 - 210.0 * i / 8.0)
+		band.append((HC + Vector2(cos(a), sin(a)) * 1.13) * U)
+		bw.append(0.2 * U)
+	MSP.stroke(st, xf, band, bw, zl.call(3) - 0.0009, zl.call(3), cup, 2)
+	# the record held up, the arm holding it, the shirt (kept inside the badge)
+	_decal(st, xf, at.call(MSP.ellipse(Vector2(-2.25, 0.95), 0.62, 0.62, 0.0, 24)), 3, Color(0.03, 0.03, 0.035))
+	_decal(st, xf, at.call(MSP.ellipse(Vector2(-2.25, 0.95), 0.22, 0.22, 0.0, 16)), 4, ORANGE)
+	_decal_ring(st, xf, Vector2(-2.25, 0.95) * U, 0.56 * U, 0.62 * U, 4, Color(0.42, 0.42, 0.45), 20)
+	MSP.stroke(st, xf, [Vector2(-1.25, -1.6) * U, Vector2(-1.85, -0.95) * U, Vector2(-2.05, -0.1) * U, Vector2(-2.08, 0.35) * U], [0.6 * U, 0.5 * U, 0.44 * U, 0.42 * U], zl.call(5) - 0.0009, zl.call(5), fur, 4)
+	_decal(st, xf, at.call(MSP.ellipse(Vector2(-2.05, 0.42), 0.34, 0.38, 0.2, 16)), 6, fur)
+	for poly: PackedVector2Array in Geometry2D.intersect_polygons(MSP.ellipse(Vector2(0, -2.45), 1.6, 1.25, 0.0, 28), MSP.ellipse(Vector2.ZERO, R - 0.02, R - 0.02, 0.0, 40)):
+		_decal(st, xf, at.call(poly), 4, ORANGE)
+	_decal(st, xf, at.call(MSP.ellipse(Vector2(-1.25, -1.62), 0.5, 0.44, 0.5, 16)), 6, ORANGE.darkened(0.08))
+	# head, cheeks and ears in one outline; tufts on the ears, their insides
+	var head: Array = MSP.merged([_oval(HC + Vector2.ZERO, 1.0, 0.9, 0.0, 28), _oval(HC + Vector2(-0.6, -0.42), 0.56, 0.46), _oval(HC + Vector2(0.6, -0.42), 0.56, 0.46),
+			_oval(HC + Vector2(-0.62, 0.82), 0.28, 0.5, 0.35), _oval(HC + Vector2(0.62, 0.82), 0.28, 0.5, -0.35)])
+	for poly: PackedVector2Array in head:
+		_decal(st, xf, at.call(poly), 6, fur)
+	for sx: float in [-1.0, 1.0]:
+		var tip := HC + Vector2(sx * 0.62, 0.82) + Vector2(sx * sin(0.35), cos(0.35)) * 0.45
+		var tuft := PackedVector2Array([tip + Vector2(-0.14 * sx, -0.16), tip + Vector2(0.06 * sx, 0.5), tip + Vector2(0.1 * sx, 0.12), tip + Vector2(0.3 * sx, 0.38), tip + Vector2(0.2 * sx, -0.12)])
+		if sx < 0.0:
+			tuft.reverse()
+		_decal(st, xf, at.call(tuft), 7, fur_d)
+		_decal(st, xf, at.call(_oval(HC + Vector2(sx * 0.6, 0.8), 0.14, 0.3, -sx * 0.35, 14)), 7, Color(0.93, 0.68, 0.58))
+	# a cream muzzle and cheeks
+	for poly: PackedVector2Array in MSP.merged([_oval(HC + Vector2(0, -0.42), 0.56, 0.4), _oval(HC + Vector2(-0.46, -0.38), 0.36, 0.3), _oval(HC + Vector2(0.46, -0.38), 0.36, 0.3)]):
+		_decal(st, xf, at.call(poly), 7, cream)
+	# eyes, behind round glasses
+	for sx: float in [-1.0, 1.0]:
+		_decal(st, xf, at.call(_oval(HC + Vector2(sx * 0.37, 0.1), 0.22, 0.25, 0.0, 16)), 8, Color(0.99, 0.98, 0.95))
+		_decal(st, xf, at.call(_oval(HC + Vector2(sx * 0.33, 0.06), 0.11, 0.14, 0.0, 12)), 9, ink)
+		_decal(st, xf, at.call(_oval(HC + Vector2(sx * 0.29, 0.12), 0.045, 0.045, 0.0, 8)), 10, Color.WHITE)
+		_decal_ring(st, xf, (HC + Vector2(sx * 0.38, 0.1)) * U, 0.27 * U, 0.34 * U, 10, rim_col, 24)
+		_decal(st, xf, at.call(MSP.rect(minf(sx * 0.71, sx * 0.97), HC.y + 0.1, maxf(sx * 0.71, sx * 0.97), HC.y + 0.17)), 10, rim_col)
+	_decal(st, xf, at.call(MSP.rect(-0.12, HC.y + 0.1, 0.12, HC.y + 0.17)), 10, rim_col)
+	# nose, teeth, smile
+	_decal(st, xf, at.call(_oval(HC + Vector2(0, -0.18), 0.15, 0.1, 0.0, 14)), 9, Color(0.24, 0.11, 0.08))
+	_decal(st, xf, at.call(MSP.rect(-0.105, HC.y - 0.62, -0.01, HC.y - 0.44)), 8, Color.WHITE)
+	_decal(st, xf, at.call(MSP.rect(0.01, HC.y - 0.62, 0.105, HC.y - 0.44)), 8, Color.WHITE)
+	var smile := []
+	var sw := []
+	for p: Vector2 in [Vector2(-0.3, -0.36), Vector2(-0.15, -0.47), Vector2(0.0, -0.38), Vector2(0.15, -0.47), Vector2(0.3, -0.36)]:
+		smile.append((HC + p) * U)
+		sw.append(0.055 * U)
+	MSP.stroke(st, xf, smile, sw, zl.call(9) - 0.0009, zl.call(9), Color(0.24, 0.11, 0.08), 3)
+	_decal(st, xf, at.call(MSP.rect(-0.025, HC.y - 0.38, 0.025, HC.y - 0.22)), 9, Color(0.24, 0.11, 0.08))
+	# the headphones' cups, over where his ears would be, with orange caps
+	for sx: float in [-1.0, 1.0]:
+		_decal(st, xf, at.call(MSP.rect(sx * 0.95 - 0.06, HC.y + 0.2, sx * 0.95 + 0.06, HC.y + 0.5)), 9, cup)
+		_decal(st, xf, at.call(_oval(HC + Vector2(sx * 1.02, -0.05), 0.3, 0.4, 0.0, 20)), 10, cup)
+		_decal(st, xf, at.call(_oval(HC + Vector2(sx * 1.05, -0.05), 0.18, 0.26, 0.0, 16)), 11, ORANGE)
+
+
+# "DJ SQUIRREL" in orange neon on the booth's front (xf: the middle of the line's foot; letters h tall).
+static func _dj_name(q: Dictionary, xf: Transform3D, h: float) -> void:
+	var text := "DJ SQUIRREL"
+	var gap := 0.22
+	var width := 0.0
+	for ch in text:
+		width += (0.45 if ch == " " else float(_glyph(ch)[0])) + gap
+	width -= gap
+	var x := -width * 0.5
+	for ch in text:
+		if ch == " ":
+			x += 0.45 + gap
+			continue
+		var g: Array = _glyph(ch)
+		for stroke: Array in g[1]:
+			var pts := []
+			for p: Vector2 in stroke[0]:
+				pts.append(Vector2(x + p.x, p.y) * h)
+			_tube_sign(q, "neon_orange", xf, pts, stroke[1], 0.026, 0.0055, -0.003)
+		x += float(g[0]) + gap
+
+
+static func _arc(c: Vector2, rx: float, ry: float, a0: float, a1: float, n: int) -> Array:
+	var out := []
+	for i in n + 1:
+		var a := deg_to_rad(lerpf(a0, a1, float(i) / n))
+		out.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	return out
+
+
+# A neon letter, one unit tall: [its width, [[points, closed], ...]].
+static func _glyph(ch: String) -> Array:
+	match ch:
+		"D": return [0.62, [[[Vector2(0, 0), Vector2(0, 1)] + _arc(Vector2(0.28, 0.5), 0.34, 0.5, 90.0, -90.0, 7), true]]]
+		"J": return [0.55, [[[Vector2(0.55, 1)] + _arc(Vector2(0.28, 0.3), 0.27, 0.3, 0.0, -180.0, 6) + [Vector2(0.01, 0.38)], false]]]
+		"S": return [0.58, [[_arc(Vector2(0.29, 0.745), 0.28, 0.255, 25.0, 270.0, 8) + _arc(Vector2(0.29, 0.245), 0.29, 0.245, 90.0, -155.0, 8).slice(1), false]]]
+		"Q": return [0.66, [[_arc(Vector2(0.33, 0.5), 0.33, 0.5, 0.0, 360.0, 14).slice(1), true], [[Vector2(0.4, 0.24), Vector2(0.7, -0.06)], false]]]
+		"U": return [0.6, [[[Vector2(0, 1)] + _arc(Vector2(0.3, 0.3), 0.3, 0.3, 180.0, 360.0, 7) + [Vector2(0.6, 1)], false]]]
+		"I": return [0.1, [[[Vector2(0.05, 0), Vector2(0.05, 1)], false]]]
+		"R": return [0.58, [[[Vector2(0, 0), Vector2(0, 1)] + _arc(Vector2(0.3, 0.75), 0.26, 0.25, 90.0, -90.0, 6) + [Vector2(0.0, 0.5)], false], [[Vector2(0.24, 0.5), Vector2(0.58, 0)], false]]]
+		"E": return [0.52, [[[Vector2(0.52, 1), Vector2(0, 1), Vector2(0, 0), Vector2(0.52, 0)], false], [[Vector2(0, 0.52), Vector2(0.4, 0.52)], false]]]
+		"L": return [0.5, [[[Vector2(0, 1), Vector2(0, 0), Vector2(0.5, 0)], false]]]
+	return [0.5, []]
+
+
+# A round, flat-topped thing turned on xf's y (a knob, a foot): radius r, height h.
+static func _knob(st: SurfaceTool, xf: Transform3D, r: float, h: float, col: Color, n := 10) -> void:
+	MSP.lathe(st, xf, [[0.0, h], [r * 0.82, h], [r, h - r * 0.25], [r, 0.0]], col, n)
+
+
+# A transform whose y axis is `axis` (for lathes turned along it).
+static func _along(at: Vector3, axis: Vector3) -> Transform3D:
+	var y := axis.normalized()
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), at)
+
+
+# Where a circle of radius r0 round c0 meets one of r1 round c1: the meeting point nearer `near`.
+static func _meet(c0: Vector2, r0: float, c1: Vector2, r1: float, near: Vector2) -> Vector2:
+	var d := c0.distance_to(c1)
+	var a := (r0 * r0 - r1 * r1 + d * d) / (2.0 * d)
+	var hh := sqrt(maxf(r0 * r0 - a * a, 0.0))
+	var m := c0 + (c1 - c0) * a / d
+	var perp := Vector2(-(c1 - c0).y, (c1 - c0).x) / d
+	var p1 := m + perp * hh
+	var p2 := m - perp * hh
+	return p1 if p1.distance_to(near) < p2.distance_to(near) else p2
+
+
+# A turntable (xf: its middle on the desk, +z its front, toward the DJ): a plinth on four feet, the platter with its
+# strobe dots, a slipmat, the record (radius rec; the colour of its label, its design), the tonearm playing it, the
+# pitch fader, start/stop and the speed buttons.
+static func _dj_deck(q: Dictionary, xf: Transform3D, rec: float, label: Color, design: float) -> void:
+	var body := Color(0.13, 0.13, 0.14)
+	var alu := Color(0.72, 0.73, 0.75)
+	var fh := 0.022
+	var ptop := fh + 0.085
+	for c: Vector2 in [Vector2(-0.18, -0.13), Vector2(0.18, -0.13), Vector2(-0.18, 0.13), Vector2(0.18, 0.13)]:
+		_knob(_q(q, "rubber"), xf * Transform3D(Basis(), Vector3(c.x, 0, c.y)), 0.03, fh + 0.003, Color(0.06, 0.06, 0.065), 12)
+	MSP.box(_q(q, "enamel"), xf * Transform3D(Basis(), Vector3(0, fh + 0.0425, 0)), Vector3(0.45, 0.085, 0.355), body)
+	# the platter: an aluminium top edge, the strobe band round it, a short skirt under
+	var R := 0.166
+	var pc := Vector3(-0.045, ptop, 0.0)
+	var pxf := xf * Transform3D(Basis(), pc)
+	MSP.lathe(_q(q, "satin"), pxf, [[0.0, 0.028], [R - 0.004, 0.028], [R, 0.025]], alu, 28)
+	MSP.lathe(_q(q, "dj_strobe"), pxf, [[R, 0.025], [R, 0.006]], Color.WHITE, 28)
+	MSP.lathe(_q(q, "black"), pxf, [[R, 0.006], [R - 0.012, 0.002]], Color(0.1, 0.1, 0.1), 28)
+	# slipmat and record: unit discs, so UV runs -1..1 over them
+	var slip := 0.152
+	var sb := Basis(Vector3.RIGHT * slip, Vector3.FORWARD * slip, Vector3.UP * slip)
+	MSP.prism(_q(q, "dj_slip"), xf * Transform3D(sb, pc + Vector3(0, 0.028, 0)), MSP.ellipse(Vector2.ZERO, 1.0, 1.0, 0.0, 28), 0.0, 0.003 / slip, Color(ORANGE.r, ORANGE.g, ORANGE.b, design), false, true)
+	var rb := Basis(Vector3.RIGHT * rec, Vector3.FORWARD * rec, Vector3.UP * rec)
+	MSP.prism(_q(q, "dj_vinyl"), xf * Transform3D(rb, pc + Vector3(0, 0.031, 0)), MSP.ellipse(Vector2.ZERO, 1.0, 1.0, 0.0, 28 if rec > 0.12 else 22), 0.0, 0.0018 / rec, Color(label.r, label.g, label.b, design), false, true)
+	var ry := 0.0328
+	MSP.lathe(_q(q, "chrome"), pxf, [[0.0, ry + 0.012], [0.0025, ry + 0.0115], [0.0036, ry + 0.009], [0.0036, ry]], alu, 10)
+	# the tonearm: base, gimbal post, the arm (a gentle S) from its counterweight to the headshell on the record
+	var piv := Vector3(0.165, ptop, -0.105)
+	MSP.lathe(_q(q, "satin"), xf * Transform3D(Basis(), piv), [[0.0, 0.012], [0.032, 0.012], [0.036, 0.008], [0.036, 0.0]], alu.darkened(0.1), 20)
+	_knob(_q(q, "black"), xf * Transform3D(Basis(), piv + Vector3(0, 0.012, 0)), 0.013, 0.036, Color(0.1, 0.1, 0.11), 12)
+	var ya := ptop + 0.052
+	var stylus := _meet(Vector2(pc.x, pc.z), rec * 0.66, Vector2(piv.x, piv.z), 0.235, Vector2(pc.x, pc.z + 0.3))
+	var top_y := ptop + 0.031 + 0.0018
+	var head := Vector3(stylus.x, top_y + 0.017, stylus.y)
+	var pa := Vector3(piv.x, ya, piv.z)
+	var dir := Vector3(head.x - pa.x, 0, head.z - pa.z).normalized()
+	var side := dir.cross(Vector3.UP)
+	var join := head - dir * 0.045 + side * 0.012
+	var arm := [xf * (pa - dir * 0.05)]
+	for i in 9:
+		var f := i / 8.0
+		var p := pa.lerp(join, f) + side * 0.014 * sin(TAU * f) * (1.0 - f)
+		p.y = lerpf(ya, join.y, f * f)
+		arm.append(xf * p)
+	MSP.tube(_q(q, "chrome"), arm, 0.0042, alu.lightened(0.15), 8, false, true)
+	var wxf := _along(xf * (pa - dir * 0.045), xf.basis * -dir)
+	MSP.lathe(_q(q, "satin"), wxf, [[0.0, 0.034], [0.015, 0.034], [0.018, 0.03], [0.018, 0.004], [0.015, 0.0], [0.0, 0.0]], alu.darkened(0.25), 14)
+	var hs := head - join
+	var hz := hs.normalized()
+	var hx := Vector3.UP.cross(hz).normalized()
+	var hb := Basis(hx, hz.cross(hx), hz)
+	MSP.box(_q(q, "black"), xf * Transform3D(hb, (join + head) * 0.5), Vector3(0.017, 0.005, hs.length() + 0.012), Color(0.08, 0.08, 0.085))
+	MSP.box(_q(q, "enamel"), xf * Transform3D(hb, head + hz * 0.004 + Vector3(0, -0.009, 0)), Vector3(0.013, 0.012, 0.02), ORANGE)
+	MSP.tube(_q(q, "chrome"), [xf * (head + hz * 0.008 + Vector3(0, 0.001, 0)), xf * (head + hz * 0.008 + hx * 0.016 + Vector3(0, 0.006, 0))], 0.0015, alu, 5, false, true)
+	# the arm rest, the pitch fader, start/stop and the speed buttons, a little orange light
+	_knob(_q(q, "black"), xf * Transform3D(Basis(), Vector3(0.195, ptop, 0.045)), 0.006, 0.05, Color(0.1, 0.1, 0.11), 8)
+	MSP.box(_q(q, "black"), xf * Transform3D(Basis(), Vector3(0.185, ptop + 0.0012, 0.075)), Vector3(0.012, 0.0024, 0.11), Color(0.02, 0.02, 0.02))
+	MSP.box(_q(q, "satin"), xf * Transform3D(Basis(), Vector3(0.185, ptop + 0.007, 0.088)), Vector3(0.03, 0.012, 0.016), alu)
+	MSP.box(_q(q, "satin"), xf * Transform3D(Basis(), Vector3(-0.17, ptop + 0.004, 0.15)), Vector3(0.055, 0.008, 0.032), alu)
+	for i in 2:
+		MSP.box(_q(q, "satin"), xf * Transform3D(Basis(), Vector3(-0.105 + i * 0.03, ptop + 0.003, 0.155)), Vector3(0.022, 0.006, 0.014), alu.darkened(0.1))
+	MSP.sphere(_q(q, "neon_orange"), xf * Vector3(-0.07, ptop + 0.0015, 0.158), Vector3(0.003, 0.003, 0.003), Color.WHITE, 3, 6)
+
+
+# The mixer between the decks (xf as a deck's): two channels of gain and three-band EQ, master and booth knobs, a
+# level meter per channel and two for the master, channel faders, cue buttons lit orange, the crossfader.
+static func _dj_mixer(q: Dictionary, xf: Transform3D) -> void:
+	var mt := 0.105
+	MSP.box(_q(q, "enamel"), xf * Transform3D(Basis(), Vector3(0, mt * 0.5, 0)), Vector3(0.32, mt, 0.36), Color(0.1, 0.1, 0.11))
+	MSP.box(_q(q, "satin"), xf * Transform3D(Basis(), Vector3(0, mt + 0.0015, 0)), Vector3(0.305, 0.003, 0.345), Color(0.26, 0.26, 0.28))
+	var pt := mt + 0.003
+	var white := Color(0.95, 0.95, 0.92)
+	var knobs := []
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [-0.145, -0.11, -0.075, -0.04]:
+			knobs.append(Vector3(sx * 0.085, pt, z))
+	for z: float in [-0.145, -0.11]:
+		knobs.append(Vector3(0, pt, z))
+	var i := 0
+	for k: Vector3 in knobs:
+		var col := Color(0.55, 0.56, 0.58) if i % 4 == 0 and i < 8 else Color(0.08, 0.08, 0.085)
+		_knob(_q(q, "black"), xf * Transform3D(Basis(), k), 0.0095, 0.016, col, 8)
+		var turn := Basis(Vector3.UP, -1.2 + 0.6 * ((i * 7) % 5))
+		MSP.box(_q(q, "enamel"), xf * Transform3D(turn, k + Vector3(0, 0.0163, 0) + turn * Vector3(0, 0, -0.0045)), Vector3(0.0018, 0.0008, 0.0075), white)
+		i += 1
+	# the meters: one per channel either side of two for the master (UV.y up the meter, away from the DJ)
+	for m in 4:
+		var x := -0.033 + m * 0.022
+		var a := xf * Vector3(x - 0.006, pt + 0.0006, 0.02)
+		var b := xf * Vector3(x + 0.006, pt + 0.0006, 0.02)
+		var c := xf * Vector3(x + 0.006, pt + 0.0006, -0.075)
+		var d := xf * Vector3(x - 0.006, pt + 0.0006, -0.075)
+		MSP.quad(_q(q, "dj_led"), a, b, c, d, xf.basis * Vector3.UP, Color(1, 1, 1, m / 8.0), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+	for sx: float in [-1.0, 1.0]:
+		MSP.box(_q(q, "black"), xf * Transform3D(Basis(), Vector3(sx * 0.085, pt + 0.0008, 0.06)), Vector3(0.006, 0.0016, 0.1), Color(0.02, 0.02, 0.02))
+		MSP.box(_q(q, "satin"), xf * Transform3D(Basis(), Vector3(sx * 0.085, pt + 0.007, 0.035 if sx < 0.0 else 0.06)), Vector3(0.024, 0.014, 0.012), Color(0.75, 0.75, 0.77))
+		MSP.box(_q(q, "neon_orange"), xf * Transform3D(Basis(), Vector3(sx * 0.085, pt + 0.0025, -0.012)), Vector3(0.018, 0.005, 0.012), Color.WHITE)
+	MSP.box(_q(q, "black"), xf * Transform3D(Basis(), Vector3(0, pt + 0.0008, 0.148)), Vector3(0.1, 0.0016, 0.006), Color(0.02, 0.02, 0.02))
+	MSP.box(_q(q, "satin"), xf * Transform3D(Basis(), Vector3(0.014, pt + 0.007, 0.148)), Vector3(0.014, 0.014, 0.024), Color(0.75, 0.75, 0.77))
+	# the headphone socket, round the back (toward the room): where their lead goes in
+	MSP.tube(_q(q, "chrome"), _ring(xf * Vector3(0.11, 0.055, -0.1805), 0.007, 10, xf.basis * Vector3.BACK), 0.002, Color(0.8, 0.8, 0.82), 4, true)
+
+
+# Headphones lying on the desk (xf: between the cups, on the desk), their curly lead to `jack`.
+static func _dj_phones(q: Dictionary, xf: Transform3D, jack: Vector3) -> void:
+	var blk := Color(0.08, 0.08, 0.085)
+	var cr := 0.042
+	for sx: float in [-1.0, 1.0]:
+		var cxf := _along(xf * Vector3(sx * 0.085, cr, 0), xf.basis * Vector3(sx, 0, 0))
+		MSP.lathe(_q(q, "enamel"), cxf, [[0.0, 0.034], [0.03, 0.033], [0.038, 0.027], [0.04, 0.014], [0.038, 0.006], [0.036, 0.004]], blk, 16)
+		MSP.lathe(_q(q, "rubber"), cxf, [[0.036, 0.004], [0.039, -0.004], [0.035, -0.012], [0.026, -0.014], [0.017, -0.01], [0.015, -0.002], [0.0, -0.002]], Color(0.05, 0.05, 0.05), 16)
+		MSP.lathe(_q(q, "enamel"), cxf, [[0.0, 0.037], [0.021, 0.037], [0.023, 0.0335]], ORANGE, 16)
+	var band := []
+	var pad := []
+	for i in 13:
+		var a := PI + PI * i / 12.0
+		var p := xf * Vector3(cos(a) * 0.098, cr + 0.004, sin(a) * 0.098 - 0.005)
+		band.append(p)
+		if i >= 3 and i <= 9:
+			pad.append(p)
+	MSP.tube(_q(q, "satin"), band, 0.0055, Color(0.5, 0.5, 0.52), 8, false, true)
+	MSP.tube(_q(q, "rubber"), pad, 0.011, blk, 10, false, true)
+	# the lead: out of the left cup, a coil, then to the mixer
+	var start := xf * Vector3(-0.13, 0.012, 0.012)
+	var mid := xf * Vector3(-0.21, 0.006, -0.03)
+	var lead := [start]
+	var s1 := (mid - start).normalized().cross(Vector3.UP).normalized()
+	for i in 37:
+		var f := i / 36.0
+		var a := TAU * 6.0 * f
+		lead.append(start.lerp(mid, f) + s1 * cos(a) * 0.006 + Vector3.UP * (0.007 + sin(a) * 0.006))
+	lead += [mid.lerp(jack, 0.35) + Vector3(0, 0.01, 0), jack + (jack - mid).normalized() * -0.02 + Vector3(0, 0.0, 0), jack]
+	MSP.tube(_q(q, "black"), lead, 0.0018, blk, 4, false, true)
+
+
+# The laptop on its stand at the right-hand end (xf: the stand's middle on the desk; the DJ at -z): an aluminium
+# tray tilted up away from the DJ on crossed legs, the laptop open on it, its screen to the DJ, stickers on the lid.
+static func _dj_laptop(q: Dictionary, xf: Transform3D, mixer: Vector3) -> void:
+	var alu := Color(0.7, 0.71, 0.73)
+	var tray := xf * Transform3D(Basis(Vector3.RIGHT, -0.31), Vector3(0, 0.16, 0))
+	MSP.box(_q(q, "satin"), tray, Vector3(0.24, 0.006, 0.25), alu)
+	MSP.box(_q(q, "satin"), tray * Transform3D(Basis(), Vector3(0, 0.012, -0.122)), Vector3(0.24, 0.02, 0.006), alu)
+	for sx: float in [-1.0, 1.0]:
+		var f := tray * Vector3(sx * 0.1, -0.004, -0.11)
+		var b := tray * Vector3(sx * 0.1, -0.004, 0.11)
+		MSP.tube(_q(q, "satin"), [f, xf * Vector3(sx * 0.1, 0.004, 0.1)], 0.006, alu, 8, false, true)
+		MSP.tube(_q(q, "satin"), [b, xf * Vector3(sx * 0.1, 0.004, -0.1)], 0.006, alu, 8, false, true)
+		for z: float in [-0.1, 0.1]:
+			MSP.sphere(_q(q, "rubber"), xf * Vector3(sx * 0.1, 0.004, z), Vector3(0.008, 0.004, 0.008), Color(0.06, 0.06, 0.06), 3, 8)
+	var shell := Color(0.5, 0.51, 0.54)
+	var base := tray * Transform3D(Basis(), Vector3(0, 0.011, 0.005))
+	MSP.box(_q(q, "satin"), base, Vector3(0.25, 0.016, 0.175), shell)
+	MSP.box(_q(q, "black"), base * Transform3D(Basis(), Vector3(0, 0.0085, -0.02)), Vector3(0.22, 0.0015, 0.09), Color(0.06, 0.06, 0.07))
+	var lid := base * Transform3D(Basis(Vector3.RIGHT, 0.31 + 0.28), Vector3(0, 0.008, 0.0875)) * Transform3D(Basis(), Vector3(0, 0.088, 0))
+	MSP.box(_q(q, "satin"), lid, Vector3(0.25, 0.176, 0.006), shell)
+	# its screen (to the DJ) and, on the lid's back (to the room), stickers: the flag, an acorn, a record
+	var scr := lid * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.004, -0.0032))
+	MSP.quad(_q(q, "dj_screen"), scr * Vector3(-0.112, -0.074, 0), scr * Vector3(0.112, -0.074, 0), scr * Vector3(0.112, 0.074, 0), scr * Vector3(-0.112, 0.074, 0), scr.basis * Vector3.BACK, Color.WHITE,
+			Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+	var back := lid * Transform3D(Basis(), Vector3(0, 0, 0.003))
+	_dj_flag(_q(q, "paint"), back * Transform3D(Basis(Vector3.BACK, 0.12), Vector3(-0.06, 0.035, 0)), Vector2(0.07, 0.046))
+	_decal(_q(q, "paint"), back, MSP.ellipse(Vector2(0.065, -0.03), 0.032, 0.032, 0.0, 18), 0, ORANGE)
+	_decal(_q(q, "paint"), back, MSP.ellipse(Vector2(0.065, -0.038), 0.013, 0.017, 0.0, 12), 1, Color(0.42, 0.24, 0.1))
+	_decal(_q(q, "paint"), back, MSP.ellipse(Vector2(0.065, -0.02), 0.017, 0.008, 0.0, 12), 1, Color(0.26, 0.14, 0.06))
+	_decal(_q(q, "paint"), back, MSP.ellipse(Vector2(0.02, 0.05), 0.024, 0.024, 0.0, 16), 0, Color(0.05, 0.05, 0.06))
+	_decal(_q(q, "paint"), back, MSP.ellipse(Vector2(0.02, 0.05), 0.009, 0.009, 0.0, 10), 1, Color(0.92, 0.2, 0.25))
+	# its lead to the mixer
+	var plug := base * Vector3(-0.125, 0.0, 0.03)
+	MSP.tube(_q(q, "black"), [plug, plug + Vector3(-0.03, -0.01, 0), (plug + mixer) * 0.5 + Vector3(0, -0.05, 0), mixer + Vector3(0.02, 0, 0), mixer], 0.0022, Color(0.06, 0.06, 0.06), 5, false, true)
+
+
+# A little flag sticker (xf: its middle on a face): three bands, red, white and blue.
+static func _dj_flag(st: SurfaceTool, xf: Transform3D, size: Vector2) -> void:
+	var cols := [Color("#ae1c28"), Color("#f4f4f0"), Color("#21468b")]
+	for i in 3:
+		var y1 := size.y * 0.5 - size.y * i / 3.0
+		_decal(st, xf, MSP.rect(-size.x * 0.5, y1 - size.y / 3.0, size.x * 0.5, y1), 0, cols[i])
+
+
+# An ellipsoid of radii r round xf's origin (xf only turns and moves it).
+static func _el(st: SurfaceTool, xf: Transform3D, r: Vector3, col: Color, lat := 6, lon := 10) -> void:
+	for i in lat:
+		for j in lon:
+			var pts := []
+			var nrm := []
+			for g: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+				var t := PI * g.x / lat
+				var a := TAU * g.y / lon
+				var d := Vector3(cos(a) * sin(t), -cos(t), sin(a) * sin(t))
+				pts.append(xf * (d * r))
+				nrm.append(xf.basis * Vector3(d.x / r.x, d.y / r.y, d.z / r.z).normalized())
+			var z := Vector2.ZERO
+			if i > 0:
+				MSP.tri_n(st, [pts[0], pts[2], pts[3]], [nrm[0], nrm[2], nrm[3]], col, [z, z, z])
+			if i < lat - 1:
+				MSP.tri_n(st, [pts[0], pts[1], pts[2]], [nrm[0], nrm[1], nrm[2]], col, [z, z, z])
+
+
+# A tube whose radius changes along it (radii, one a point), its ends rounded off.
+static func _taper(st: SurfaceTool, pts: Array, radii: Array, col: Color, sides := 8) -> void:
+	var n := pts.size()
+	var rings := []
+	var tans := []
+	var side := Vector3.ZERO
+	for i in n:
+		var t: Vector3 = ((pts[mini(i + 1, n - 1)] as Vector3) - pts[maxi(i - 1, 0)]).normalized()
+		if side == Vector3.ZERO:
+			side = t.cross(Vector3.UP if absf(t.y) < 0.9 else Vector3.RIGHT)
+		side = (side - t * side.dot(t)).normalized()
+		var up := t.cross(side)
+		var ring := []
+		for j in sides:
+			var a := TAU * j / sides
+			ring.append(side * cos(a) + up * sin(a))
+		rings.append(ring)
+		tans.append(t)
+	var z := Vector2.ZERO
+	for i in n - 1:
+		var o0: Array = rings[i]
+		var o1: Array = rings[i + 1]
+		var r0: float = radii[i]
+		var r1: float = radii[i + 1]
+		for j in sides:
+			var j2 := (j + 1) % sides
+			var p0: Vector3 = (pts[i] as Vector3) + (o0[j] as Vector3) * r0
+			var p1: Vector3 = (pts[i + 1] as Vector3) + (o1[j] as Vector3) * r1
+			var p2: Vector3 = (pts[i + 1] as Vector3) + (o1[j2] as Vector3) * r1
+			var p3: Vector3 = (pts[i] as Vector3) + (o0[j2] as Vector3) * r0
+			MSP.tri_n(st, [p0, p1, p2], [o0[j], o1[j], o1[j2]], col, [z, z, z])
+			MSP.tri_n(st, [p0, p2, p3], [o0[j], o1[j2], o0[j2]], col, [z, z, z])
+	for e: Array in [[0, -1.0], [n - 1, 1.0]]:
+		var i: int = e[0]
+		var t: Vector3 = (tans[i] as Vector3) * float(e[1])
+		var o: Array = rings[i]
+		var r: float = radii[i]
+		var c: Vector3 = pts[i]
+		var m := c + t * r * 0.45
+		var tip := c + t * r * 0.75
+		for j in sides:
+			var j2 := (j + 1) % sides
+			var a0: Vector3 = c + (o[j] as Vector3) * r
+			var a1: Vector3 = c + (o[j2] as Vector3) * r
+			var b0: Vector3 = m + (o[j] as Vector3) * r * 0.72
+			var b1: Vector3 = m + (o[j2] as Vector3) * r * 0.72
+			var n0: Vector3 = ((o[j] as Vector3) + t).normalized()
+			var n1: Vector3 = ((o[j2] as Vector3) + t).normalized()
+			MSP.tri_n(st, [a0, a1, b1], [o[j], o[j2], n1], col, [z, z, z])
+			MSP.tri_n(st, [a0, b1, b0], [o[j], n1, n0], col, [z, z, z])
+			MSP.tri_n(st, [b0, b1, tip], [n0, n1, t], col, [z, z, z])
+
+
+# The mascot as a figurine on the desk (xf: its foot, facing +z; k its size): a squirrel on a round black plinth,
+# standing on his hind paws in an orange shirt, round glasses, headphones with orange caps, one paw holding a cup to
+# his head, the other punched up in the air, ear tufts and a big tail curling up behind him.
+static func _dj_figure(q: Dictionary, xf: Transform3D, k: float) -> void:
+	var fur := Color(0.64, 0.33, 0.15)
+	var fur_d := Color(0.38, 0.18, 0.08)
+	var cream := Color(0.98, 0.9, 0.74)
+	var ink := Color(0.04, 0.035, 0.03)
+	var frame := Color(0.12, 0.08, 0.06)
+	var cupc := Color(0.12, 0.12, 0.13)
+	var st := _q(q, "fur")
+	var L := func(v: Vector3) -> Vector3: return xf * (v * k)
+	var at := func(v: Vector3) -> Transform3D: return Transform3D(xf.basis, xf * (v * k))
+	var atb := func(v: Vector3, b: Basis) -> Transform3D: return Transform3D(xf.basis * b, xf * (v * k))
+	MSP.lathe(_q(q, "enamel"), xf, [[0.0, 0.024], [0.088, 0.024], [0.094, 0.019], [0.094, 0.0]], Color(0.06, 0.06, 0.065), 24)
+	MSP.lathe(_q(q, "enamel"), xf, [[0.0945, 0.0155], [0.0945, 0.0075]], ORANGE, 24)
+	var y0 := 0.024 / k
+	for sx: float in [-1.0, 1.0]:
+		_el(st, at.call(Vector3(sx * 0.034, y0 + 0.012, 0.03)), Vector3(0.024, 0.012, 0.04) * k, fur_d, 5, 10)
+		_el(st, at.call(Vector3(sx * 0.034, y0 + 0.045, 0.0)), Vector3(0.032, 0.038, 0.04) * k, fur, 6, 10)
+	_el(st, at.call(Vector3(0, y0 + 0.115, 0)), Vector3(0.056, 0.072, 0.049) * k, ORANGE, 7, 12)
+	_el(st, at.call(Vector3(0, y0 + 0.225, 0.006)), Vector3(0.06, 0.055, 0.055) * k, fur, 8, 14)
+	for sx: float in [-1.0, 1.0]:
+		_el(st, at.call(Vector3(sx * 0.03, y0 + 0.208, 0.036)), Vector3(0.026, 0.022, 0.022) * k, cream, 5, 9)
+	_el(st, at.call(Vector3(0, y0 + 0.204, 0.043)), Vector3(0.026, 0.02, 0.02) * k, cream, 5, 9)
+	_el(_q(q, "enamel"), at.call(Vector3(0, y0 + 0.216, 0.0625)), Vector3(0.0085, 0.0065, 0.006) * k, Color(0.18, 0.08, 0.07), 4, 8)
+	for sx: float in [-1.0, 1.0]:
+		MSP.box(_q(q, "enamel"), at.call(Vector3(sx * 0.0045, y0 + 0.19, 0.0565)), Vector3(0.008, 0.011, 0.003) * k, IVORY)
+	MSP.tube(_q(q, "black"), [L.call(Vector3(-0.012, y0 + 0.199, 0.0585)), L.call(Vector3(0, y0 + 0.196, 0.0615)), L.call(Vector3(0.012, y0 + 0.199, 0.0585))], 0.0012 * k, ink, 4, false, true)
+	# eyes and round glasses
+	var fwd := (xf.basis * Vector3.BACK).normalized()
+	for sx: float in [-1.0, 1.0]:
+		_el(_q(q, "enamel"), at.call(Vector3(sx * 0.022, y0 + 0.236, 0.05)), Vector3(0.009, 0.012, 0.006) * k, ink, 4, 8)
+		_el(_q(q, "enamel"), at.call(Vector3(sx * 0.022 - 0.003, y0 + 0.24, 0.0555)), Vector3(0.0025, 0.0025, 0.0015) * k, Color.WHITE, 3, 6)
+		MSP.tube(_q(q, "enamel"), _ring(L.call(Vector3(sx * 0.023, y0 + 0.236, 0.061)), 0.017 * k, 14, fwd), 0.0022 * k, frame, 5, true)
+		MSP.tube(_q(q, "enamel"), [L.call(Vector3(sx * 0.04, y0 + 0.238, 0.059)), L.call(Vector3(sx * 0.056, y0 + 0.236, 0.035)), L.call(Vector3(sx * 0.062, y0 + 0.232, 0.008))], 0.0016 * k, frame, 4, false, true)
+	MSP.tube(_q(q, "enamel"), [L.call(Vector3(-0.0065, y0 + 0.238, 0.063)), L.call(Vector3(0, y0 + 0.241, 0.066)), L.call(Vector3(0.0065, y0 + 0.238, 0.063))], 0.0018 * k, frame, 4, false, true)
+	# ears (tilted out), their insides and tufts
+	for sx: float in [-1.0, 1.0]:
+		var tilt := Basis(Vector3.BACK, -sx * 0.32)
+		_el(st, atb.call(Vector3(sx * 0.034, y0 + 0.274, -0.004), tilt), Vector3(0.0145, 0.022, 0.009) * k, fur, 5, 9)
+		_el(_q(q, "paint"), atb.call(Vector3(sx * 0.0345, y0 + 0.273, 0.0035), tilt), Vector3(0.008, 0.014, 0.003) * k, Color(0.93, 0.66, 0.56), 4, 8)
+		var tip := Vector3(sx * (0.034 + 0.019 * sin(0.32)), y0 + 0.274 + 0.019 * cos(0.32), -0.004)
+		_taper(st, [L.call(tip), L.call(tip + Vector3(sx * 0.006, 0.02, 0)), L.call(tip + Vector3(sx * 0.014, 0.038, -0.002))], [0.007 * k, 0.004 * k, 0.0008 * k], fur_d, 6)
+	# headphones: the band over his head (behind the ears), the cups on the sides of his head
+	var band := []
+	for i in 11:
+		var a := deg_to_rad(8.0 + 164.0 * i / 10.0)
+		band.append(L.call(Vector3(cos(a) * 0.068, y0 + 0.225 + sin(a) * 0.068, -0.022)))
+	MSP.tube(_q(q, "enamel"), band, 0.0045 * k, cupc, 6, false, true)
+	for sx: float in [-1.0, 1.0]:
+		var cx := _along(L.call(Vector3(sx * 0.058, y0 + 0.225, -0.006)), xf.basis * Vector3(sx, 0, 0))
+		cx.basis = cx.basis.scaled(Vector3.ONE * k)
+		MSP.lathe(_q(q, "enamel"), cx, [[0.0, 0.024], [0.021, 0.023], [0.026, 0.018], [0.027, 0.006], [0.024, 0.0], [0.0, 0.0]], cupc, 14)
+		MSP.lathe(_q(q, "enamel"), cx, [[0.0, 0.0258], [0.015, 0.0258], [0.016, 0.0232]], ORANGE, 14)
+		MSP.tube(_q(q, "enamel"), [L.call(Vector3(sx * 0.066, y0 + 0.25, -0.012)), L.call(Vector3(sx * 0.068, y0 + 0.27, -0.02))], 0.003 * k, cupc, 5, false, true)
+	# arms: the left punched up (a sleeve, the arm, a fist), the right holding a cup to his head
+	for e: Array in [[-1.0, [Vector3(-0.048, 0.165, 0.0), Vector3(-0.085, 0.205, 0.02), Vector3(-0.08, 0.275, 0.032)], Vector3(-0.078, 0.29, 0.034)],
+			[1.0, [Vector3(0.048, 0.165, 0.0), Vector3(0.095, 0.17, 0.03), Vector3(0.098, 0.22, 0.012)], Vector3(0.092, 0.228, 0.004)]]:
+		var sx: float = e[0]
+		var arm := []
+		for p: Vector3 in e[1]:
+			arm.append(L.call(p + Vector3(0, y0, 0)))
+		_el(st, at.call(Vector3(sx * 0.046, y0 + 0.165, 0)), Vector3(0.022, 0.021, 0.021) * k, ORANGE, 5, 10)
+		_taper(st, arm, [0.0145 * k, 0.012 * k, 0.011 * k], fur, 8)
+		_el(st, at.call((e[2] as Vector3) + Vector3(0, y0, 0)), Vector3(0.014, 0.015, 0.013) * k, fur, 5, 9)
+	# the tail: up behind him, curling over at the top, a paler tip
+	var tail := [Vector3(0, 0.04, -0.03), Vector3(0, 0.06, -0.075), Vector3(0, 0.12, -0.11), Vector3(0, 0.2, -0.118), Vector3(0, 0.28, -0.103), Vector3(0, 0.335, -0.074), Vector3(0, 0.355, -0.04), Vector3(0, 0.343, -0.016)]
+	var tr := [0.022, 0.034, 0.044, 0.049, 0.047, 0.04, 0.03, 0.019]
+	var tp := []
+	var trs := []
+	for i in tail.size():
+		tp.append(L.call((tail[i] as Vector3) + Vector3(0, y0, 0)))
+		trs.append(float(tr[i]) * k)
+	_taper(st, tp, trs, Color(0.7, 0.37, 0.16), 12)
+	_el(st, at.call(Vector3(0, y0 + 0.347, -0.02)), Vector3(0.027, 0.026, 0.032) * k, Color(0.84, 0.56, 0.3), 5, 10)
+
+
+# A pot of tulips (xf: the pot's foot): a terracotta pot, earth, five tulips in Dutch colours with their leaves.
+static func _dj_tulips(q: Dictionary, xf: Transform3D) -> void:
+	MSP.lathe(_q(q, "paint"), xf, [[0.0, 0.075], [0.05, 0.075]], Color(0.24, 0.15, 0.09), 16)
+	MSP.lathe(_q(q, "paint"), xf, [[0.05, 0.075], [0.05, 0.086], [0.058, 0.086], [0.059, 0.074], [0.052, 0.071], [0.042, 0.0], [0.0, 0.0]], Color(0.74, 0.4, 0.25), 16)
+	var green := Color(0.3, 0.52, 0.2)
+	var cols := [Color(0.86, 0.1, 0.12), Color(0.98, 0.8, 0.16), ORANGE, Color(0.95, 0.45, 0.62), Color(0.97, 0.94, 0.88)]
+	var spots := [Vector3(0.0, 0.0, 0.0), Vector3(0.022, 0, 0.012), Vector3(-0.02, 0, 0.016), Vector3(0.012, 0, -0.022), Vector3(-0.016, 0, -0.016)]
+	var tall := [0.25, 0.21, 0.22, 0.2, 0.19]
+	for i in 5:
+		var s: Vector3 = spots[i]
+		var out := Vector3(s.x, 0, s.z).normalized() if s.length() > 0.001 else Vector3(0.2, 0, 0.3).normalized()
+		var lean := 0.25 if i > 0 else 0.05
+		var top: Vector3 = s + Vector3(0, float(tall[i]), 0) + out * float(tall[i]) * lean
+		MSP.tube(_q(q, "paint"), [xf * (s + Vector3(0, 0.07, 0)), xf * (s.lerp(top, 0.5) + out * 0.004), xf * top], 0.0032, green, 6, false, true)
+		# six petals in a cup, three inside three
+		var up := (top - s.lerp(top, 0.6)).normalized()
+		for p in 6:
+			var a := TAU * p / 6.0 + i
+			var radial := Vector3(cos(a), 0, sin(a))
+			radial = (radial - up * radial.dot(up)).normalized()
+			var inner := p % 2 == 1
+			var tilt := 0.18 if inner else 0.32
+			var py := (up * cos(tilt) + radial * sin(tilt)).normalized()
+			var pz := (radial - py * radial.dot(py)).normalized()
+			var b := Basis(py.cross(pz), py, pz)
+			var c := top + py * 0.022 + radial * (0.007 if inner else 0.01)
+			_el(_q(q, "paint"), Transform3D(xf.basis * b, xf * c), Vector3(0.0115 if inner else 0.013, 0.026, 0.0045), cols[i], 3, 6)
+	for j in 4:
+		var a := TAU * j / 4.0 + 0.4
+		var o := Vector3(cos(a), 0, sin(a))
+		var py := (Vector3.UP + o * 0.35).normalized()
+		var px := o.cross(py).normalized()
+		var b := Basis(px, py, px.cross(py))
+		var leaf := PackedVector2Array([Vector2(0, 0), Vector2(0.017, 0.04), Vector2(0.013, 0.09), Vector2(0.0, 0.135), Vector2(-0.013, 0.09), Vector2(-0.017, 0.04)])
+		MSP.prism(_q(q, "paint"), Transform3D(xf.basis * b, xf * (o * 0.018 + Vector3(0, 0.072, 0))), leaf, -0.001, 0.001, green.darkened(0.08))
+
+
+# A pair of little wooden clogs, yellow, a red band painted round each (xf: between them on the desk).
+static func _dj_clogs(q: Dictionary, xf: Transform3D) -> void:
+	var yellow := Color(0.96, 0.78, 0.26)
+	for sx: float in [-1.0, 1.0]:
+		var c := xf * Transform3D(Basis(Vector3.UP, sx * 0.12), Vector3(sx * 0.024, 0, 0))
+		_el(_q(q, "enamel"), c * Transform3D(Basis(), Vector3(0, 0.016, -0.004)), Vector3(0.019, 0.016, 0.036), yellow, 5, 10)
+		_el(_q(q, "enamel"), c * Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0, 0.017, 0.026)), Vector3(0.014, 0.011, 0.016), yellow, 4, 8)
+		_el(_q(q, "black"), c * Transform3D(Basis(), Vector3(0, 0.0315, -0.016)), Vector3(0.012, 0.0012, 0.017), Color(0.12, 0.07, 0.03), 2, 10)
+		MSP.tube(_q(q, "enamel"), _ring(c * Vector3(0, 0.0165, 0.006), 0.0183, 12, (c.basis * Vector3.BACK).normalized()), 0.0018, Color(0.85, 0.12, 0.12), 3, true)
+
+
+# A monitor speaker on a tripod (at: the tripod's foot on the stage; yaw: which way the speaker faces).
+static func _dj_stand(q: Dictionary, at: Vector3, yaw: float, flag: bool) -> void:
+	var blk := Color(0.07, 0.07, 0.075)
+	var alu := Color(0.6, 0.61, 0.63)
+	var hub := at + Vector3(0, 0.62, 0)
+	MSP.tube(_q(q, "black"), [at + Vector3(0, 0.3, 0), at + Vector3(0, 1.2, 0)], 0.018, blk, 10, false, true)
+	MSP.tube(_q(q, "satin"), [at + Vector3(0, 1.17, 0), at + Vector3(0, DJ_SPEAKER_Y - 0.04, 0)], 0.0135, alu, 10, false, true)
+	_knob(_q(q, "black"), Transform3D(Basis(), hub - Vector3(0, 0.03, 0)), 0.03, 0.06, blk, 14)
+	_knob(_q(q, "black"), Transform3D(Basis(), at + Vector3(0, 0.34, 0)), 0.026, 0.04, blk, 14)
+	_knob(_q(q, "black"), Transform3D(Basis(), at + Vector3(0, 1.16, 0)), 0.026, 0.045, blk, 14)
+	MSP.tube(_q(q, "black"), [at + Vector3(0.026, 1.18, 0), at + Vector3(0.06, 1.18, 0)], 0.005, blk, 6, false, true)
+	MSP.sphere(_q(q, "black"), at + Vector3(0.064, 1.18, 0), Vector3(0.012, 0.012, 0.012), blk, 4, 8)
+	for i in 3:
+		var a := TAU * i / 3.0
+		var d := Vector3(sin(a), 0, cos(a))
+		var foot := at + d * 0.34 + Vector3(0, 0.014, 0)
+		MSP.tube(_q(q, "black"), [hub + d * 0.03 - Vector3(0, 0.01, 0), foot], 0.011, blk, 8, false, true)
+		MSP.tube(_q(q, "black"), [at + Vector3(0, 0.36, 0) + d * 0.026, (hub + d * 0.03).lerp(foot, 0.55)], 0.006, blk, 6, false, true)
+		MSP.sphere(_q(q, "rubber"), at + d * 0.345 + Vector3(0, 0.012, 0), Vector3(0.02, 0.012, 0.02), Color(0.05, 0.05, 0.05), 3, 8)
+	# the speaker: a black cabinet, a satin-black baffle, the woofer (an orange dust cap), tweeter, port, a power light
+	var sxf := Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, DJ_SPEAKER_Y, 0))
+	MSP.lathe(_q(q, "black"), sxf, [[0.0, 0.0], [0.03, 0.0], [0.03, -0.05], [0.016, -0.05]], blk, 14)
+	MSP.box(_q(q, "black"), sxf * Transform3D(Basis(), Vector3(0, 0.2, -0.003)), Vector3(0.26, 0.4, 0.28), Color(0.09, 0.09, 0.1))
+	MSP.box(_q(q, "enamel"), sxf * Transform3D(Basis(), Vector3(0, 0.2, 0.14)), Vector3(0.25, 0.39, 0.006), Color(0.05, 0.05, 0.055))
+	var face := sxf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.15, 0.143))
+	MSP.lathe(_q(q, "rubber"), face, [[0.028, 0.004], [0.07, 0.015], [0.074, 0.019], [0.08, 0.021], [0.086, 0.019], [0.09, 0.012], [0.092, 0.0]], Color(0.13, 0.13, 0.14), 20)
+	MSP.lathe(_q(q, "enamel"), face, [[0.0, 0.013], [0.012, 0.012], [0.024, 0.007], [0.028, 0.004]], ORANGE, 20)
+	MSP.tube(_q(q, "satin"), _ring(sxf * Vector3(0, 0.15, 0.146), 0.095, 20, sxf.basis * Vector3.BACK), 0.004, Color(0.3, 0.3, 0.32), 4, true)
+	var tw := sxf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.318, 0.143))
+	MSP.lathe(_q(q, "chrome"), tw, [[0.0, 0.013], [0.008, 0.012], [0.016, 0.007], [0.02, 0.004]], Color(0.7, 0.7, 0.72), 16)
+	MSP.lathe(_q(q, "rubber"), tw, [[0.02, 0.004], [0.032, 0.004], [0.035, 0.0]], Color(0.08, 0.08, 0.085), 16)
+	var front := sxf * Transform3D(Basis(), Vector3(0, 0, 0.143))
+	_decal(_q(q, "black"), front, MSP.ellipse(Vector2(0, 0.04), 0.045, 0.013, 0.0, 16), 0, Color(0.0, 0.0, 0.0))
+	_decal(_q(q, "enamel"), front, MSP.rect(-0.105, 0.02, -0.06, 0.028), 0, ORANGE)
+	MSP.sphere(_q(q, "neon_orange"), sxf * Vector3(0.095, 0.03, 0.1455), Vector3(0.0035, 0.0035, 0.002), Color.WHITE, 3, 8)
+	if flag:
+		_dj_flag(_q(q, "paint"), front * Transform3D(Basis(Vector3.BACK, -0.14), Vector3(0.078, 0.355, 0.0)), Vector2(0.052, 0.035))
+
+
+# The leads: each speaker's, from its back down its pole and over the boards (taped down) to the booth's end.
+static func _dj_leads(q: Dictionary) -> void:
+	var blk := Color(0.05, 0.05, 0.055)
+	var fy := STAGE + 0.006
+	for i in DJ_STANDS.size():
+		var at: Vector3 = DJ_STANDS[i][0]
+		var yaw: float = DJ_STANDS[i][1]
+		var sxf := Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, DJ_SPEAKER_Y, 0))
+		var sx := -1.0 if i == 0 else 1.0
+		var exit := DJ_AT + Vector3(sx * (DJ_SIZE.x * 0.5 - 0.005), 0.08, 0.12)
+		var off := (Vector3(exit.x, 0, exit.z) - Vector3(at.x, 0, at.z)).normalized()
+		var pts := [sxf * Vector3(0.0, 0.12, -0.143), sxf * Vector3(0.0, 0.06, -0.165), at + Vector3(0, DJ_SPEAKER_Y - 0.08, 0) + off * 0.03,
+				at + Vector3(0, 0.75, 0) + off * 0.024, at + Vector3(0, 0.42, 0) + off * 0.03, at + Vector3(0, 0.12, 0) + off * 0.07]
+		var floor_a := at + off * 0.2
+		var floor_b := exit.lerp(floor_a, 0.4)
+		var near := exit + Vector3(sx * 0.07, 0, 0)
+		for p: Vector3 in [floor_a, floor_b, near]:
+			pts.append(Vector3(p.x, fy, p.z))
+		pts += [exit + Vector3(sx * 0.02, -0.04, 0), exit + Vector3(sx * 0.004, 0, 0)]
+		var smooth := []
+		for j in pts.size() - 1:
+			for f in 2:
+				smooth.append((pts[j] as Vector3).cubic_interpolate(pts[j + 1], pts[maxi(j - 1, 0)], pts[mini(j + 2, pts.size() - 1)], f / 2.0))
+		smooth.append(pts[-1])
+		for j in smooth.size():
+			smooth[j] = Vector3(smooth[j].x, maxf(smooth[j].y, fy), smooth[j].z)
+		MSP.tube(_q(q, "rubber"), smooth, 0.0045, blk, 5, false, true)
+		_dj_tape(q, (floor_a + floor_b) * 0.5, floor_b - floor_a)
+
+
+# Gaffer tape over a lead on the boards (at: the lead's place, along: its way).
+static func _dj_tape(q: Dictionary, at: Vector3, along: Vector3) -> void:
+	var z := Vector3(along.x, 0, along.z).normalized()
+	var x := Vector3.UP.cross(z)
+	var xf := Transform3D(Basis(x, Vector3.UP, z), Vector3(at.x, STAGE, at.z))
+	var poly := PackedVector2Array([Vector2(-0.06, 0.001), Vector2(-0.014, 0.001), Vector2(-0.006, 0.0115), Vector2(0.006, 0.0115), Vector2(0.014, 0.001), Vector2(0.06, 0.001),
+			Vector2(0.06, 0.0017), Vector2(0.014, 0.0017), Vector2(0.006, 0.0122), Vector2(-0.006, 0.0122), Vector2(-0.014, 0.0017), Vector2(-0.06, 0.0017)])
+	MSP.prism(_q(q, "rubber"), xf, poly, -0.024, 0.024, Color(0.26, 0.26, 0.28))
+
+
+static func _oval(c: Vector2, rx: float, ry: float, ang := 0.0, n := 20) -> PackedVector2Array:
+	return MSP.ellipse(c, rx, ry, ang, n)

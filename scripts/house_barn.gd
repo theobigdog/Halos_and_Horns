@@ -358,28 +358,41 @@ static func _vane(k: Dictionary) -> void:
 	var g := K.s(k, "gilt")
 	var col := Color(0.95, 0.75, 0.3)
 	var base := Vector3(0, float(r["ridge"]) + 1.5, 0)
-	P.tube(g, [base, base + Vector3(0, 1.25, 0)], 0.016, col, 8)
+	DK.tube(g, [base, base + Vector3(0, 1.25, 0)], 0.016, col, 8)
 	P.blob(g, base + Vector3(0, 0.12, 0), Vector3(0.07, 0.07, 0.07), col)
 	P.blob(g, base + Vector3(0, 0.62, 0), Vector3(0.05, 0.05, 0.05), col)
 	for i in 4:
 		var d := Basis(Vector3.UP, PI * 0.5 * i) * Vector3(0, 0, 1)
-		P.tube(g, [base + Vector3(0, 0.45, 0), base + Vector3(0, 0.45, 0) + d * 0.42], 0.009, col, 6)
+		DK.tube(g, [base + Vector3(0, 0.45, 0), base + Vector3(0, 0.45, 0) + d * 0.42], 0.009, col, 6)
 		P.blob(g, base + Vector3(0, 0.45, 0) + d * 0.44, Vector3(0.025, 0.025, 0.025), col)
 	# the arrow, pointing a little off the ridge
 	var bas := Basis(Vector3.UP, 0.6)
 	var y := base + Vector3(0, 0.95, 0)
-	P.tube(g, [y - bas.x * 0.62, y + bas.x * 0.55], 0.012, col, 6)
-	var tip := y + bas.x * 0.72
-	CP._tri(g, tip, y + bas.x * 0.52 + Vector3.UP * 0.1, y + bas.x * 0.52 - Vector3.UP * 0.1, col, bas.z)
-	CP._tri(g, tip, y + bas.x * 0.52 - Vector3.UP * 0.1, y + bas.x * 0.52 + Vector3.UP * 0.1, col, -bas.z)
-	for s in 2:
-		var o := s * 0.012 - 0.006
-		var t0 := y - bas.x * 0.62 + bas.z * o
-		var pts := [t0, t0 + bas.x * 0.26 + Vector3.UP * 0.02, t0 + bas.x * 0.18 + Vector3.UP * 0.2, t0 - bas.x * 0.04 + Vector3.UP * 0.2]
-		var pts2 := [t0, t0 - bas.x * 0.04 - Vector3.UP * 0.2, t0 + bas.x * 0.18 - Vector3.UP * 0.2, t0 + bas.x * 0.26 - Vector3.UP * 0.02]
-		var out := bas.z if s == 1 else -bas.z
-		CP._quad(g, pts[0], pts[1], pts[2], pts[3], col, out)
-		CP._quad(g, pts2[0], pts2[1], pts2[2], pts2[3], col, out)
+	DK.tube(g, [y - bas.x * 0.62, y + bas.x * 0.55], 0.012, col, 6)
+	# (the head and the two tail feathers are cut from sheet: a face each side and their edges, closed all round; two
+	# faces back to back or 12 mm apart with nothing round the edge showed their insides, Dec 9 face sweep)
+	_sheet(g, [y + bas.x * 0.72, y + bas.x * 0.52 + Vector3.UP * 0.1, y + bas.x * 0.52 - Vector3.UP * 0.1], bas.z, 0.008, col)
+	var t0 := y - bas.x * 0.62
+	_sheet(g, [t0, t0 + bas.x * 0.26 + Vector3.UP * 0.02, t0 + bas.x * 0.18 + Vector3.UP * 0.2, t0 - bas.x * 0.04 + Vector3.UP * 0.2], bas.z, 0.012, col)
+	_sheet(g, [t0, t0 - bas.x * 0.04 - Vector3.UP * 0.2, t0 + bas.x * 0.18 - Vector3.UP * 0.2, t0 + bas.x * 0.26 - Vector3.UP * 0.02], bas.z, 0.012, col)
+
+
+# A flat piece cut from sheet: the convex outline `pts` (in a plane square to n) th thick, both faces and every edge.
+static func _sheet(st: SurfaceTool, pts: Array, n: Vector3, th: float, col: Color) -> void:
+	var c := Vector3.ZERO
+	for p: Vector3 in pts:
+		c += p / pts.size()
+	var h := n.normalized() * th * 0.5
+	P.grp(st)
+	for f: float in [-1.0, 1.0]:
+		for i in range(1, pts.size() - 1):
+			CP._tri(st, pts[0] + h * f, pts[i] + h * f, pts[i + 1] + h * f, col, n * f)
+	for i in pts.size():
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[(i + 1) % pts.size()]
+		P.grp(st)
+		CP._quad(st, a - h, b - h, b + h, a + h, col.darkened(0.08), (a + b) * 0.5 - c)
+	P.grp0(st)
 
 
 # The cupola's louvres: slats on all four sides, corner boards.
@@ -411,12 +424,12 @@ static func _track(k: Dictionary) -> void:
 		P.lathe(iron, [[0.0, -0.02, ic], [0.06, -0.02], [0.06, 0.02], [0.0, 0.02]], tc + Vector3(0.07, 0.1, z), 10)
 	P.lathe(iron, [[0.0, -0.03, ic], [0.14, -0.03], [0.14, 0.03], [0.0, 0.03]], tc + Vector3(0, -0.3, 0), 14)
 	var rope := K.s(k, "cloth")
-	P.tube(rope, [tc + Vector3(0.0, -0.3, 0.14), tc + Vector3(0.02, -2.6, 0.16)], 0.014, Color(0.72, 0.62, 0.42), 5)
-	P.tube(rope, [tc + Vector3(0.0, -0.3, -0.14), tc + Vector3(0.0, -0.4, -1.8), Vector3(0, y - 0.6, -4.4)], 0.014, Color(0.72, 0.62, 0.42), 5)
+	DK.tube(rope, [tc + Vector3(0.0, -0.3, 0.14), tc + Vector3(0.02, -2.6, 0.16)], 0.014, Color(0.72, 0.62, 0.42), 5)
+	DK.tube(rope, [tc + Vector3(0.0, -0.3, -0.14), tc + Vector3(0.0, -0.4, -1.8), Vector3(0, y - 0.6, -4.4)], 0.014, Color(0.72, 0.62, 0.42), 5)
 	var f := tc + Vector3(0.02, -2.6, 0.16)
 	P.hbox(iron, f + Vector3(0, -0.1, 0), Vector3(0.5, 0.05, 0.05), ic)
 	for x: float in [-0.22, 0.22]:
-		P.tube(iron, [f + Vector3(x, -0.1, 0), f + Vector3(x * 1.1, -0.6, 0.06), f + Vector3(x * 0.9, -0.85, 0.16)], 0.015, ic, 5)
+		DK.tube(iron, [f + Vector3(x, -0.1, 0), f + Vector3(x * 1.1, -0.6, 0.06), f + Vector3(x * 0.9, -0.85, 0.16)], 0.015, ic, 5)
 
 
 # A slatted hay rack over each trough.
@@ -444,19 +457,19 @@ static func _doors_hardware(k: Dictionary) -> void:
 			P.hbox(iron, Vector3(x, y, fz + 0.214), Vector3(0.02, 0.02, 0.006), ic.lightened(0.1))
 		P.into(iron, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x, 4.21, fz + 0.232)), func(t: SurfaceTool) -> void:
 			P.lathe(t, [[0.0, -0.02, ic], [0.07, -0.02], [0.074, -0.012], [0.074, 0.012], [0.07, 0.02], [0.0, 0.02]], Vector3.ZERO, 16))
-		P.tube(iron, [Vector3(x, 4.21, fz + 0.2), Vector3(x, 4.21, fz + 0.262)], 0.012, ic.lightened(0.15), 6)
+		DK.tube(iron, [Vector3(x, 4.21, fz + 0.2), Vector3(x, 4.21, fz + 0.262)], 0.012, ic.lightened(0.15), 6)
 	for sx: float in [-1.0, 1.0]:
 		P.hbox(iron, Vector3(sx * 4.38, 4.21, fz + 0.23), Vector3(0.04, 0.12, 0.05), ic)
 		P.hbox(iron, Vector3(sx * 2.06, 0.08, fz + 0.155), Vector3(0.06, 0.12, 0.05), ic)
 	for x: float in [-2.35, 2.35]:
-		P.tube(iron, [Vector3(x, 1.2, fz + 0.2), Vector3(x, 1.2, fz + 0.27), Vector3(x, 1.5, fz + 0.27), Vector3(x, 1.5, fz + 0.2)], 0.014, ic, 5)
+		DK.tube(iron, [Vector3(x, 1.2, fz + 0.2), Vector3(x, 1.2, fz + 0.27), Vector3(x, 1.5, fz + 0.27), Vector3(x, 1.5, fz + 0.2)], 0.014, ic, 5)
 
 
 static func _lanterns(k: Dictionary) -> void:
 	var iron := K.s(k, "iron")
 	var ic := Color(0.1, 0.1, 0.1)
 	for at: Vector3 in [Vector3(0.0, 5.78, 1.6), Vector3(0.0, 5.78, -2.6)]:
-		P.tube(iron, [at, at + Vector3(0, -0.9, 0)], 0.006, ic, 4)
+		DK.tube(iron, [at, at + Vector3(0, -0.9, 0)], 0.006, ic, 4)
 		var lc := at + Vector3(0, -1.2, 0)
 		P.hbox(iron, lc + Vector3(0, 0.2, 0), Vector3(0.2, 0.03, 0.2), ic)
 		P.lathe(iron, [[0.0, 0.215, ic], [0.13, 0.215], [0.0, 0.29]], lc, 4)

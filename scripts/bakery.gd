@@ -467,7 +467,7 @@ const KIT := [
 	[Vector3(-0.6, 1.73, -2.4), Vector3(2.6, 0.55, 0.46)],       # the pot rack and its pans, over the island
 	[Vector3(1.95, 0.6, -0.19), Vector3(0.18, 0.56, 0.18)],      # the fire extinguisher on the partition
 	[Vector3(2.78, 1.1, -0.17), Vector3(0.52, 0.16, 0.14)],      # the parchment roll
-	[Vector3(2.68, 1.35, -0.14), Vector3(0.96, 0.36, 0.08)],     # the utensils on their rail
+	[Vector3(2.67, 1.3, -0.16), Vector3(1.04, 0.55, 0.12)],      # the utensils on their rail, its board
 ]
 const SHELVES := [1.55, 2.05]
 
@@ -617,6 +617,12 @@ static func _mat(m: String) -> Material:
 			sm4.shader = Shader.new()
 			sm4.shader.code = SCALES
 			out = sm4
+		"apron":
+			var sm5 := ShaderMaterial.new()
+			sm5.shader = Shader.new()
+			sm5.shader.code = APRON
+			sm5.set_shader_parameter("detail", Graphics.quality > 0)
+			out = sm5
 		"awning":
 			var sm3 := ShaderMaterial.new()
 			sm3.shader = Shader.new()
@@ -673,6 +679,7 @@ static func dress(root: Node3D, look: int) -> void:
 			st.generate_normals()
 			st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m))
+			mesh.surface_set_name(mesh.get_surface_count() - 1, m)   # (so tests/test_faces.gd can say which bucket)
 		_cache[look] = mesh
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
@@ -834,7 +841,7 @@ static func _sign(k: Dictionary, look: int) -> void:
 	var cups := [[0.0, 6.4, 0, 16], [-1.45, 4.6, 3, 12], [1.45, 4.6, 1, 12]]
 	for cu: Array in cups:
 		var x: float = cu[0]
-		BG.cupcake(food, Transform3D(Basis(Vector3.UP, x * 0.7).scaled(Vector3.ONE * float(cu[1])), Vector3(DOOR_X + x, cap, hd - 0.12)), int(cu[2]), int(cu[3]))
+		BG.cupcake(food, Transform3D(Basis(Vector3.UP, x * 0.7).scaled(Vector3.ONE * float(cu[1])), Vector3(DOOR_X + x, cap, hd - 0.12)), int(cu[2]), int(cu[3]), true)
 
 
 # The roof (Ted, Dec 7: Quirky's and the music store's roofs "different from each other"): a mansard, its steep
@@ -925,14 +932,20 @@ static func _mansard(k: Dictionary, look: int) -> void:
 		P.hbox(paint, Vector3(cx, yt, zf - 0.01), Vector3(wx * 2.0, 0.03, 0.03), cream)
 		for a: float in [PI * 0.25, PI * 0.75]:
 			P.hbox(paint, (c + Vector3(cos(a), sin(a), 0) * r0 * 0.5) + Vector3(0, 0, zf - 0.01), Vector3(0.025, r0, 0.025), cream, Basis(Vector3.BACK, a - PI * 0.5))
-		# the arched band round the window (its face and its soffit), a keystone
+		# the arched band round the window (its face and its soffit), a keystone. The soffit and the jambs under it
+		# line the whole reveal back to the dark behind the glass (Ted, Dec 9: looking in at a slant, the slates
+		# behind showed through the frame's inner side, where there was nothing between the glass and the dark)
 		P.grp(paint)
 		for i in segs:
 			var a0 := PI * i / segs
 			var a1 := PI * (i + 1) / segs
 			var am := (a0 + a1) * 0.5
 			CP._quad(paint, arc.call(r0, a0, zf + 0.04), arc.call(r1, a0, zf + 0.04), arc.call(r1, a1, zf + 0.04), arc.call(r0, a1, zf + 0.04), cream, Vector3.BACK)
-			CP._quad(paint, arc.call(r0, a0, zf - 0.02), arc.call(r0, a1, zf - 0.02), arc.call(r0, a1, zf + 0.04), arc.call(r0, a0, zf + 0.04), cream.darkened(0.08), -Vector3(cos(am), sin(am), 0))
+			CP._quad(paint, arc.call(r0, a0, zf - 0.092), arc.call(r0, a1, zf - 0.092), arc.call(r0, a1, zf + 0.04), arc.call(r0, a0, zf + 0.04), cream.darkened(0.08), -Vector3(cos(am), sin(am), 0))
+		P.grp0(paint)
+		for sx: float in [-1.0, 1.0]:
+			P.grp(paint)
+			CP._quad(paint, Vector3(cx + sx * wx, ys, zf - 0.092), Vector3(cx + sx * wx, yt, zf - 0.092), Vector3(cx + sx * wx, yt, zf - 0.02), Vector3(cx + sx * wx, ys, zf - 0.02), cream.darkened(0.08), Vector3(-sx, 0, 0))
 		P.grp0(paint)
 		P.hbox(paint, Vector3(cx, yt + r1 - 0.03, zf + 0.05), Vector3(0.1, 0.16, 0.05), cream.lightened(0.03))
 		# its barrel roof: slates round the outside, back into the slope; the front edge and soffit painted
@@ -1147,7 +1160,7 @@ static func _window_goods(k: Dictionary, look: int) -> void:
 static func _plinth(k: Dictionary) -> void:
 	var c := ISLAND + Vector3(0, 0.92 - FLOOR, 0)
 	var china := _s(k, "china")
-	P.lathe(china, [[0.0, 0.0, Color(0.97, 0.97, 0.96)], [0.16, 0.0], [0.16, 0.015], [0.04, 0.03], [0.035, 0.1], [0.3, 0.11], [0.3, 0.125], [0.0, 0.125]], c, 22)
+	P.lathe(china, [[0.16, 0.0, Color(0.97, 0.97, 0.96)], [0.16, 0.015], [0.04, 0.03], [0.035, 0.1], [0.3, 0.11], [0.3, 0.125], [0.0, 0.125]], c, 22)
 	var food := _s(k, "food")
 	BG.tiered(food, Vector3(c.x, c.y + 0.125, c.z))
 	var glass := _s(k, "glass")
@@ -1257,7 +1270,10 @@ static func _oven(k: Dictionary) -> void:
 		P.grp(glass)
 		CP._quad(glass, Vector3(cx - wx, wy0, dz), Vector3(cx + wx, wy0, dz), Vector3(cx + wx, wy1, dz), Vector3(cx - wx, wy1, dz), Color.WHITE, Vector3.BACK)
 		P.grp0(glass)
-		P.tube(steel, [Vector3(cx - wx, wy0, dz + 0.02), Vector3(cx + wx, wy0, dz + 0.02), Vector3(cx + wx, wy1, dz + 0.02), Vector3(cx - wx, wy1, dz + 0.02), Vector3(cx - wx, wy0, dz + 0.02)], 0.008, Color(0.22, 0.23, 0.25), 5)
+		# (a bead of four square bars: as one tube bent round the corners its ends folded into each other, Dec 9 sweep)
+		for e: Array in [[Vector3(cx, wy0, dz + 0.02), Vector3(wx * 2.0 + 0.016, 0.016, 0.016)], [Vector3(cx, wy1, dz + 0.02), Vector3(wx * 2.0 + 0.016, 0.016, 0.016)],
+				[Vector3(cx - wx, (wy0 + wy1) * 0.5, dz + 0.019), Vector3(0.016, wy1 - wy0 - 0.016, 0.014)], [Vector3(cx + wx, (wy0 + wy1) * 0.5, dz + 0.019), Vector3(0.016, wy1 - wy0 - 0.016, 0.014)]]:
+			P.hbox(steel, e[0], e[1], Color(0.22, 0.23, 0.25))
 		P.bar_handle(brass, Vector3(cx - 0.4, dy0 + dh - top_r * 0.5, dz + 0.02), Vector3(cx + 0.4, dy0 + dh - top_r * 0.5, dz + 0.02), Vector3.BACK, 0.06, 0.015, gold)
 		# its hinges along the foot: two barrels on the plate's bottom bar
 		for sx: float in [-0.38, 0.38]:
@@ -1305,6 +1321,7 @@ static func _peels(k: Dictionary) -> void:
 	BG._box(wood, Transform3D.IDENTITY, Vector3(x - 0.005, 2.02, -5.1), Vector3(0.03, 0.14, 1.15), Color(0.55, 0.36, 0.2), Color(0.6, 0.4, 0.22), true)
 	for z: float in [-5.4, -4.82]:
 		P.tube(wood, [Vector3(x - 0.02, 2.0, z), Vector3(x - 0.09, 2.03, z)], 0.014, Color(0.5, 0.32, 0.18), 8)
+		K.tube_caps(wood, [Vector3(x - 0.02, 2.0, z), Vector3(x - 0.09, 2.03, z)], 0.014, Color(0.45, 0.29, 0.16), 8, 2)   # (its end: open, Dec 9 sweep)
 	BG.peel(wood, steel, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x - 0.06, 2.0, -5.4)), false)
 	BG.peel(wood, steel, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x - 0.06, 2.0, -4.82)), true)
 
@@ -1396,50 +1413,78 @@ static func _wall_things(k: Dictionary) -> void:
 	P.hbox(en, ex + Vector3(0, 0.565, 0.03), Vector3(0.025, 0.012, 0.12), Color(0.1, 0.1, 0.11), Basis(Vector3.RIGHT, -0.25))
 	P.hbox(en, ex + Vector3(0, 0.535, 0.035), Vector3(0.022, 0.01, 0.1), Color(0.1, 0.1, 0.11))
 	P.tube(_s(k, "rubber"), [ex + Vector3(0.02, 0.5, -0.01), ex + Vector3(0.09, 0.47, -0.02), ex + Vector3(0.095, 0.3, -0.01), ex + Vector3(0.078, 0.18, -0.03)], 0.009, Color(0.08, 0.08, 0.09), 6)
-	P.hbox(en, ex + Vector3(0, 0.25, -0.077), Vector3(0.08, 0.13, 0.002), Color(0.96, 0.94, 0.88))
+	K.tube_caps(_s(k, "rubber"), [ex + Vector3(0.02, 0.5, -0.01), ex + Vector3(0.09, 0.47, -0.02), ex + Vector3(0.095, 0.3, -0.01), ex + Vector3(0.078, 0.18, -0.03)], 0.009, Color(0.08, 0.08, 0.09), 6)
+	# its instructions label, wrapped round the tank (Ted, Dec 9: a flat card stood off the tank's front), a line of
+	# pictograms across it
+	for e: Array in [[0.185, 0.238, Color(0.96, 0.94, 0.88)], [0.238, 0.256, Color(0.2, 0.2, 0.22)], [0.256, 0.315, Color(0.96, 0.94, 0.88)]]:
+		P.grp(en)
+		for i in 3:   # (on the tank's own facets, 1.5 mm proud of them: it has 14 sides, -z is the middle of one)
+			var a0 := TAU * (i - 5) / 14.0
+			var a1 := TAU * (i - 4) / 14.0
+			var am := (a0 + a1) * 0.5
+			var r := 0.0786
+			CP._quad(en, ex + Vector3(cos(a0) * r, e[0], sin(a0) * r), ex + Vector3(cos(a1) * r, e[0], sin(a1) * r), ex + Vector3(cos(a1) * r, e[1], sin(a1) * r),
+					ex + Vector3(cos(a0) * r, e[1], sin(a0) * r), e[2], Vector3(cos(am), 0, sin(am)))
+	P.grp0(en)
 	P.hbox(pl, Vector3(1.95, 1.4, zw - 0.002), Vector3(0.204, 0.104, 0.004), Color(0.75, 0.1, 0.12))
 	_pic(atlas, Vector3(1.95, 1.4, zw - 0.0045), right * 0.1, Vector3.UP * 0.05, out, ATLAS_FIRE)
-	# the utensil rail: a rod on two brackets, and on S-hooks a whisk, a ladle, a turner, a bench scraper, a sieve
-	# and a silicone spatula
-	var ry := 1.74
-	var rz := zw - 0.035
-	for x: float in [2.22, 3.14]:
-		P.hbox(steel, Vector3(x, ry, zw - 0.018), Vector3(0.022, 0.04, 0.036), SS_C)
-	P.tube(steel, [Vector3(2.2, ry, rz), Vector3(3.16, ry, rz)], 0.008, SS_C, 8)
+	# the utensil rail (Ted, Dec 9: the utensils went into the wall and were lost against its paint): a walnut board
+	# on the wall, a rod held off it on two brackets, and on S-hooks a balloon whisk, a ladle, a turner, a bench
+	# scraper, a sieve and a silicone spatula, steel heads against the dark wood, black and red handles against the
+	# paint. Everything hangs clear of the board (the whisk's widest wires 1 cm off it).
 	var wood := _s(k, "wood")
-	var tools := [2.32, 2.47, 2.62, 2.77, 2.92, 3.05]
+	var ry := 1.74
+	var rz := zw - 0.075
+	var x0 := 2.21
+	var x1 := 3.13
+	var walnut := Color(0.27, 0.16, 0.1)
+	var grip := Color(0.09, 0.09, 0.1)
+	P.hbox(wood, Vector3((x0 + x1) * 0.5, 1.575, zw - 0.0105), Vector3(x1 - x0 + 0.12, 0.54, 0.017), walnut)
+	for x: float in [x0 + 0.02, x1 - 0.02]:
+		P.hbox(steel, Vector3(x, ry, zw - 0.0475), Vector3(0.022, 0.04, 0.055), SS_C)
+	BG._tube(steel, [Vector3(x0, ry, rz), Vector3(x1, ry, rz)], 0.008, SS_C, 8)
+	var tools := [2.31, 2.46, 2.61, 2.76, 2.92, 3.05]
 	for i in tools.size():
 		var x: float = tools[i]
 		var hk := [Vector3(x, ry + 0.008, rz + 0.008), Vector3(x, ry + 0.014, rz), Vector3(x, ry + 0.006, rz - 0.01), Vector3(x, ry - 0.03, rz - 0.008), Vector3(x, ry - 0.045, rz)]
-		P.tube(steel, hk, 0.0025, SS_C, 4)
+		P.tube(steel, hk, 0.0025, SS_C, 3)
 		var top := Vector3(x, ry - 0.045, rz)
 		match i:
-			0:   # the whisk: a handle, wires looping down in a balloon
-				P.tube(steel, [top, top + Vector3(0, -0.13, 0)], 0.011, SS_C, 8)
-				for w in 5:
-					var a := PI * w / 5.0
-					var d := Vector3(cos(a), 0, sin(a))
+			0:   # the whisk: a black handle, four loops of wire crossing at the bottom in a balloon
+				BG._tube(pl, [top, top + Vector3(0, -0.13, 0)], 0.011, grip, 8)
+				var foot := top + Vector3(0, -0.13, 0)
+				for w in 4:
+					var d := Vector3(cos(PI * w / 4.0), 0, sin(PI * w / 4.0))
 					var wire := []
-					for q in 7:
-						var f := q / 6.0
-						wire.append(top + Vector3(0, -0.13 - f * 0.18, 0) + d * sin(f * PI) * 0.045)
+					for q in 11:
+						var f := q / 5.0 if q <= 5 else (10 - q) / 5.0
+						var sd := d if q <= 5 else -d
+						wire.append(foot + Vector3(0, -f * 0.19, 0) + sd * (0.008 * (1.0 - f) + 0.037 * sin(PI * pow(f, 1.6))))
 					P.tube(steel, wire, 0.0016, SS_C, 3)
-			1:   # the ladle: a long handle, its bowl
+			1:   # the ladle: a long handle with a black grip, its bowl
 				P.tube(steel, [top, top + Vector3(0, -0.24, 0.006)], 0.006, SS_C, 5)
+				BG._tube(pl, [top + Vector3(0, -0.012, 0), top + Vector3(0, -0.1, 0.002)], 0.0085, grip, 6)
 				P.lathe(steel, [[0.0, -0.045, SS_C], [0.03, -0.04], [0.045, -0.015], [0.047, 0.0], [0.04, 0.0], [0.0, -0.035]], top + Vector3(0, -0.24, -0.04), 10)
-			2:   # the turner: a handle in wood, a slotted blade
-				P.tube(wood, [top, top + Vector3(0, -0.12, 0)], 0.01, Color(0.42, 0.28, 0.17), 6)
+			2:   # the turner: a black handle, a slotted blade
+				BG._tube(pl, [top, top + Vector3(0, -0.12, 0)], 0.01, grip, 6)
 				P.tube(steel, [top + Vector3(0, -0.12, 0), top + Vector3(0, -0.17, 0)], 0.004, SS_C, 4)
 				P.hbox(steel, top + Vector3(0, -0.22, -0.004), Vector3(0.075, 0.1, 0.003), SS_C)
-			3:   # the bench scraper: a steel blade under a rolled wooden grip
-				P.tube(wood, [top + Vector3(-0.07, -0.012, 0), top + Vector3(0.07, -0.012, 0)], 0.012, Color(0.6, 0.42, 0.25), 8)
+				for slot: float in [-0.018, 0.0, 0.018]:   # (its slots)
+					P.hbox(pl, top + Vector3(slot, -0.215, -0.0062), Vector3(0.006, 0.06, 0.001), grip)
+			3:   # the bench scraper: a steel blade under a rolled beech grip
+				BG._tube(wood, [top + Vector3(-0.07, -0.012, 0), top + Vector3(0.07, -0.012, 0)], 0.012, Color(0.8, 0.62, 0.4), 8)
 				P.hbox(steel, top + Vector3(0, -0.07, 0), Vector3(0.15, 0.1, 0.002), SS_C)
-			4:   # the sieve: a ring and its mesh, a handle up to the hook
-				P.tube(steel, [top, top + Vector3(0, -0.1, 0)], 0.005, SS_C, 4)
-				P.into(steel, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), top + Vector3(0, -0.18, -0.01)), func(t: SurfaceTool) -> void:
-					P.lathe(t, [[0.08, -0.012, SS_C], [0.082, 0.0], [0.078, 0.008], [0.06, 0.03, Color(0.45, 0.46, 0.48)], [0.0, 0.04]], Vector3.ZERO, 14))
+			4:   # the sieve: a black handle down to its ring, the mesh bowl bulging out into the room
+				BG._tube(pl, [top, top + Vector3(0, -0.105, 0)], 0.006, grip, 6)
+				var sc := top + Vector3(0, -0.18, -0.004)
+				var ring := []
+				for q in 13:
+					ring.append(sc + Vector3(cos(TAU * q / 12.0), sin(TAU * q / 12.0), 0) * 0.075)
+				P.tube(steel, ring, 0.005, SS_C, 4)
+				P.into(steel, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), sc), func(t: SurfaceTool) -> void:
+					P.lathe(t, [[0.074, 0.0, Color(0.6, 0.61, 0.63)], [0.05, 0.022], [0.0, 0.032]], Vector3.ZERO, 12))
 			5:   # the silicone spatula: a white handle, a red head
-				P.tube(pl, [top, top + Vector3(0, -0.2, 0)], 0.007, white, 6)
+				BG._tube(pl, [top, top + Vector3(0, -0.2, 0)], 0.007, white, 6)
 				P.sb(pl, top + Vector3(0, -0.24, 0), Vector3(0.05, 0.075, 0.008), 0.003, Color(0.85, 0.15, 0.2), Basis(), 2)
 	# the parchment roll: two brackets, the roll, a cutter bar and a sheet pulled over it
 	var py := 1.18
@@ -1458,29 +1503,181 @@ static func _wall_things(k: Dictionary) -> void:
 	P.into(_s(k, "paint"), Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), cc), func(t: SurfaceTool) -> void:
 		P.lathe(t, [[0.17, 0.0, Color(0.16, 0.16, 0.18)], [0.172, 0.03], [0.165, 0.045], [0.152, 0.04], [0.152, 0.014]], Vector3.ZERO, 20))
 	_disc_on(atlas, cc + Vector3(0, 0, -0.014), 0.152, ATLAS_CLOCK, 24, right, Vector3.UP, out)
-	# on the left wall where the mixer stood: a peg rail, two aprons on it, the temperature log on a clipboard
+	# on the left wall where the mixer stood: a peg rail, two aprons on it, the temperature log on a clipboard. (Ted,
+	# Dec 9: the aprons were flat boards and the pegs open tubes from the front.) Turned brass pegs; the aprons are
+	# draped cloth (_apron): folds that deepen to the hem, a frilled hem, a sewn-on pocket, the neck strap over the
+	# peg, the waist ties hanging, both dusted with flour (the "apron" shader) and a floury handprint each.
 	var xw := -W * 0.5 + T + 0.026   # (the plaster's face: a looks-only shell is 2 cm thicker)
 	P.hbox(wood, Vector3(xw + 0.011, 1.86, -4.25), Vector3(0.022, 0.07, 1.0), Color(0.86, 0.82, 0.74))
 	for z: float in [-4.62, -4.25, -3.88]:
-		P.tube(_s(k, "brass"), [Vector3(xw + 0.02, 1.86, z), Vector3(xw + 0.07, 1.87, z)], 0.008, Color(0.86, 0.68, 0.3), 6)
-	for e: Array in [[-4.62, Color(0.96, 0.95, 0.9), Color(0.93, 0.58, 0.68)], [-3.88, Color(0.93, 0.58, 0.68), Color(0.97, 0.94, 0.88)]]:
-		var z: float = e[0]
-		var cl := _s(k, "cloth")
-		var hook := Vector3(xw + 0.06, 1.865, z)
-		var outline := [Vector2(-0.06, -0.07), Vector2(0.06, -0.07), Vector2(0.075, -0.3), Vector2(0.16, -0.34), Vector2(0.165, -0.95),
-				Vector2(-0.165, -0.95), Vector2(-0.16, -0.34), Vector2(-0.075, -0.3)]
-		var lay := Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0))
-		P.into(cl, Transform3D(lay, Vector3(xw + 0.004, 1.86, z)), func(t: SurfaceTool) -> void:
-			P.slab(t, outline, 0.0, 0.008, e[1]))
-		P.into(cl, Transform3D(lay, Vector3(xw + 0.0125, 1.86, z)), func(t: SurfaceTool) -> void:
-			P.slab(t, [Vector2(-0.12, -0.5), Vector2(0.12, -0.5), Vector2(0.12, -0.7), Vector2(-0.12, -0.7)], 0.0, 0.004, e[2]))
-		P.tube(cl, [Vector3(xw + 0.009, 1.79, z - 0.055), hook + Vector3(0, 0.012, -0.01), hook + Vector3(0, 0.012, 0.01), Vector3(xw + 0.009, 1.79, z + 0.055)], 0.005, e[2], 4)
-		for sz: float in [-1.0, 1.0]:
-			P.tube(cl, [Vector3(xw + 0.012, 1.52, z + sz * 0.16), Vector3(xw + 0.02, 1.35, z + sz * 0.14), Vector3(xw + 0.016, 1.16, z + sz * 0.15)], 0.007, e[2], 4)
+		P.into(_s(k, "brass"), Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(xw + 0.02, 1.86, z)), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[0.0085, 0.0, Color(0.86, 0.68, 0.3)], [0.0072, 0.036], [0.0115, 0.05], [0.0105, 0.058], [0.0, 0.062]], Vector3.ZERO, 6))
+	var ap := _t(k, "apron")
+	_apron(ap, Vector3(xw, 1.86, -4.62), Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4)    # a baker's navy butcher stripe, pink frill
+	_apron(ap, Vector3(xw, 1.86, -3.88), Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1)    # pink gingham, cream frill
 	var cb := Vector3(xw + 0.006, 1.6, -4.25)
 	P.hbox(wood, cb, Vector3(0.006, 0.31, 0.23), Color(0.55, 0.36, 0.2))
 	P.hbox(chrome, cb + Vector3(0.006, 0.135, 0), Vector3(0.012, 0.03, 0.09), CHROME_C)
 	_pic(atlas, cb + Vector3(0.0035, -0.01, 0), Vector3.FORWARD * 0.09, Vector3.UP * 0.117, Vector3.RIGHT, ATLAS_TEMPS)
+
+
+
+# A baker's apron hung by its neck strap from a peg on the wall left of the kitchen (Ted, Dec 9: "ruffle them up a
+# little, and give them a little more floury flavor. Bri would not stand for such basic aprons!"). peg: where the
+# peg leaves the wall (the wall faces +x); col the cloth, trim the frill, pocket and ties; pattern 1 butcher stripe,
+# 2 gingham (the "apron" shader); hand 1 or 2: which floury handprint; ph varies the folds. Cloth is one sheet
+# (drawn both sides) with a turned hem along its edges. UV is the apron's own metres (across, down from the peg),
+# UV2 (pattern, handprint), COLOR.a how much flour settled there.
+const APRON_ROWS := [-0.07, -0.19, -0.3, -0.335, -0.37, -0.45, -0.53, -0.61, -0.69, -0.77, -0.85, -0.93]
+const APRON_COLS := 8
+
+
+static func _apron_half(yl: float) -> float:
+	if yl > -0.3:
+		return lerpf(0.06, 0.075, (-0.07 - yl) / 0.23)
+	var s := clampf((-0.3 - yl) / 0.07, 0.0, 1.0)
+	return lerpf(0.075, 0.163, s * s * (3.0 - 2.0 * s)) + 0.012 * clampf((-0.37 - yl) / 0.56, 0.0, 1.0)
+
+
+# How far the cloth stands off the wall at (across, down): folds deepening from the waist to the hem, a bunch where
+# the waist ties gather, soft drag lines in the bib from the strap.
+static func _apron_out(xl: float, yl: float, ph: float) -> float:
+	var t := clampf((-0.37 - yl) / 0.56, 0.0, 1.0)
+	var b := clampf((yl + 0.37) / 0.3, 0.0, 1.0)
+	var u := xl / 0.17
+	var fold := 0.5 + 0.5 * sin(u * 6.3 + ph + t * 0.9)
+	var bunch := exp(-pow((yl + 0.41) / 0.07, 2.0))
+	var s := clampf((-0.66 - yl) / 0.18, 0.0, 1.0)
+	var rail := 0.03 * s * s * (3.0 - 2.0 * s)   # (out over the chair rail, 3 cm proud of the plaster at 1.01 m, and the wainscot under it)
+	var pocket := clampf((0.16 - absf(xl)) / 0.03, 0.0, 1.0) * clampf((-0.42 - yl) / 0.03, 0.0, 1.0) * clampf((yl + 0.72) / 0.03, 0.0, 1.0)   # (sewn flat under the pocket)
+	return 0.005 + rail + (0.006 + 0.042 * t) * fold * (1.0 - b) * (1.0 - 0.8 * pocket) + 0.013 * bunch * (1.0 - absf(u) * 0.6) + 0.008 * b * (0.5 + 0.5 * sin(u * 6.5 + yl * 11.0 + ph))
+
+
+static func _apron_at(peg: Vector3, xl: float, yl: float, ph: float, lift := 0.0) -> Vector3:
+	var t := clampf((-0.37 - yl) / 0.56, 0.0, 1.0)
+	var hem := 0.018 * t * t * sin(xl / 0.17 * 6.3 + ph + t * 0.9)   # (the hem rides up and down with the folds)
+	return peg + Vector3(_apron_out(xl, yl, ph) + lift, yl + hem, xl)
+
+
+static func _apron_v(st: SurfaceTool, p: Vector3, uv: Vector2, uv2: Vector2, col: Color) -> void:
+	st.set_color(col)
+	st.set_uv(uv)
+	st.set_uv2(uv2)
+	st.add_vertex(p)
+
+
+# A quad (a, b, c, d round its edge) facing `out`, its corners' uv and flour.
+static func _apron_q(st: SurfaceTool, v: Array, uv2: Vector2, out: Vector3) -> void:
+	var a: Array = v[0]
+	var b: Array = v[1]
+	var c: Array = v[2]
+	var d: Array = v[3]
+	for tri: Array in [[a, b, c], [a, c, d]]:
+		var p0: Array = tri[0]
+		var p1: Array = tri[1]
+		var p2: Array = tri[2]
+		if ((p1[0] as Vector3) - (p0[0] as Vector3)).cross((p2[0] as Vector3) - (p0[0] as Vector3)).dot(out) > 0.0:
+			var sw := p1
+			p1 = p2
+			p2 = sw
+		for e: Array in [p0, p1, p2]:
+			_apron_v(st, e[0], e[1], uv2, e[2])
+
+
+static func _apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, pattern: int, hand: int, ph: float) -> void:
+	var uv2 := Vector2(pattern, hand)
+	var plain := Vector2(0, 0)
+	var flour := func(xl: float, yl: float) -> float:   # (most where she leans on the bench, on the folds' crests)
+		return clampf(0.3 + 0.6 * exp(-pow((yl + 0.6) / 0.17, 2.0)) * (1.0 - 0.5 * absf(xl) / 0.17) + 0.15 * (_apron_out(xl, yl, ph) - 0.02) / 0.03, 0.15, 1.0)
+	var vert := func(i: int, j: int) -> Array:
+		var yl: float = APRON_ROWS[i]
+		var xl := _apron_half(yl) * (2.0 * j / APRON_COLS - 1.0)
+		return [_apron_at(peg, xl, yl, ph), Vector2(xl, -yl), _f(col, flour.call(xl, yl))]
+	# the sheet
+	st.set_smooth_group(0)
+	for i in APRON_ROWS.size() - 1:
+		for j in APRON_COLS:
+			_apron_q(st, [vert.call(i, j), vert.call(i, j + 1), vert.call(i + 1, j + 1), vert.call(i + 1, j)], uv2, Vector3.RIGHT)
+	# its turned hem down both sides and across the top: a 5 mm edge back toward the wall
+	st.set_smooth_group(-1)
+	var hem := func(v: Array) -> Array: return [(v[0] as Vector3) + Vector3(-0.005, 0, 0), v[1], v[2]]
+	for sj: int in [0, APRON_COLS]:
+		var side := Vector3(0, 0, -1.0 if sj == 0 else 1.0)
+		for i in APRON_ROWS.size() - 1:
+			var a: Array = vert.call(i, sj)
+			var b: Array = vert.call(i + 1, sj)
+			_apron_q(st, [a, b, hem.call(b), hem.call(a)], uv2, side)
+	var t0: Array = vert.call(0, 0)
+	var t1: Array = vert.call(0, APRON_COLS)
+	_apron_q(st, [t0, t1, hem.call(t1), hem.call(t0)], uv2, Vector3.UP)
+	# the frill under the hem: gathered into soft pleats, every other one standing out more toward its edge
+	st.set_smooth_group(0)
+	var yh: float = APRON_ROWS[APRON_ROWS.size() - 1]
+	var n := 20
+	var hw := _apron_half(yh)
+	for q in n:
+		var row := []
+		for e: Array in [[q, 0.0], [q + 1, 0.0], [q + 1, 1.0], [q, 1.0]]:
+			var xl := hw * (2.0 * float(e[0]) / n - 1.0) * (1.0 + 0.06 * float(e[1]))
+			var p := _apron_at(peg, xl, yh, ph)
+			var pleat := 0.012 * (0.5 + 0.5 * cos(float(e[0]) * PI)) * (0.3 + 0.7 * float(e[1]))
+			p += Vector3(pleat, -0.07 * float(e[1]) - 0.004 * float(e[1]) * cos(float(e[0]) * PI), 0)
+			row.append([p, Vector2(xl, -yh + 0.07 * float(e[1])), _f(trim, 0.45)])
+		_apron_q(st, row, plain, Vector3.RIGHT)
+	# the pocket, sewn on below the waist (its mouth gapes a little)
+	var pv := func(xl: float, yl: float) -> Array:
+		var gape := 0.005 if yl > -0.48 else 0.0
+		return [_apron_at(peg, xl, yl, ph, 0.006 + gape), Vector2(xl, -yl), _f(trim, flour.call(xl, yl) * 0.7)]
+	for i in 2:
+		for j in 3:
+			var xa := -0.1 + 0.2 * j / 3.0
+			var xb := -0.1 + 0.2 * (j + 1) / 3.0
+			var ya := -0.47 - 0.085 * i
+			var yb := -0.47 - 0.085 * (i + 1)
+			_apron_q(st, [pv.call(xa, ya), pv.call(xb, ya), pv.call(xb, yb), pv.call(xa, yb)], plain, Vector3.RIGHT)
+	st.set_smooth_group(-1)
+	for j in 3:   # (its mouth's hem)
+		var xa := -0.1 + 0.2 * j / 3.0
+		var xb := -0.1 + 0.2 * (j + 1) / 3.0
+		var a: Array = pv.call(xa, -0.47)
+		var b: Array = pv.call(xb, -0.47)
+		_apron_q(st, [a, b, hem.call(b), hem.call(a)], plain, Vector3.UP)
+	st.set_smooth_group(0)
+	# the neck strap up from the bib's corners and over the peg; the waist ties hanging from the waist's corners
+	var bw := _apron_half(-0.07)
+	var strap := [_apron_at(peg, -bw + 0.01, -0.07, ph), peg + Vector3(0.027, -0.042, -0.036), peg + Vector3(0.037, 0.0, -0.015), peg + Vector3(0.044, 0.0115, 0.0),
+			peg + Vector3(0.037, 0.0, 0.015), peg + Vector3(0.027, -0.042, 0.036), _apron_at(peg, bw - 0.01, -0.07, ph)]
+	var up := [Vector3.RIGHT, Vector3.RIGHT, Vector3(1, 1, 0).normalized(), Vector3.UP, Vector3(1, 1, 0).normalized(), Vector3.RIGHT, Vector3.RIGHT]
+	_ribbon(st, strap, up, 0.02, trim if pattern == 2 else col.darkened(0.04))
+	var ww := _apron_half(-0.37)
+	for s: float in [-1.0, 1.0]:
+		var tie := []
+		var nr := []
+		for q in 6:
+			var f := q / 5.0
+			var xl := s * (ww + 0.012 - 0.03 * f + 0.012 * sin(f * 5.0 + ph * s))
+			var yl := -0.37 - 0.43 * f
+			tie.append(_apron_at(peg, xl, yl, ph, 0.006 + 0.004 * f))
+			nr.append(Vector3(1, 0, s * 0.25 * sin(f * 4.0 + ph)).normalized())
+		_ribbon(st, tie, nr, 0.026, trim)
+
+
+# A ribbon of cloth along pts (its face toward nrm at each), w wide, both sides drawn by the apron shader.
+static func _ribbon(st: SurfaceTool, pts: Array, nrm: Array, w: float, col: Color) -> void:
+	var run := 0.0
+	var rows := []
+	for i in pts.size():
+		var t: Vector3 = ((pts[mini(i + 1, pts.size() - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
+		var side := t.cross(nrm[i] as Vector3).normalized() * w * 0.5
+		if i > 0:
+			run += ((pts[i] as Vector3) - (pts[i - 1] as Vector3)).length()
+		rows.append([(pts[i] as Vector3) - side, (pts[i] as Vector3) + side, run])
+	for i in pts.size() - 1:
+		var a: Array = rows[i]
+		var b: Array = rows[i + 1]
+		var out: Vector3 = ((nrm[i] as Vector3) + (nrm[i + 1] as Vector3))
+		_apron_q(st, [[a[0], Vector2(-w * 0.5, a[2]), _f(col, 0.3)], [a[1], Vector2(w * 0.5, a[2]), _f(col, 0.3)],
+				[b[1], Vector2(w * 0.5, b[2]), _f(col, 0.3)], [b[0], Vector2(-w * 0.5, b[2]), _f(col, 0.3)]], Vector2.ZERO, out)
 
 
 # A printed disc (from the atlas) on a wall: centre, radius, the picture's rect, its sides, the wall's right and up
@@ -1617,10 +1814,88 @@ static func _lamps(k: Dictionary) -> void:
 		var top := H - 0.29
 		var y := 2.75
 		P.tube(paint, [Vector3(at.x, top, at.z), Vector3(at.x, y + 0.3, at.z)], 0.006, Color(0.12, 0.12, 0.12), 4)
-		P.lathe(brass, [[0.0, top - 0.01, Color(0.86, 0.68, 0.3)], [0.05, top - 0.01], [0.05, top - 0.04], [0.0, top - 0.04]], Vector3(at.x, 0, at.z), 8)
+		P.lathe(brass, [[0.0, top - 0.04, Color(0.86, 0.68, 0.3)], [0.05, top - 0.04], [0.05, top - 0.01]], Vector3(at.x, 0, at.z), 8)
 		P.lathe(paint, [[0.0, y + 0.26, CREAM], [0.04, y + 0.25], [0.2, y + 0.005], [0.22, y], [0.2, y + 0.06], [0.05, y + 0.26], [0.0, y + 0.3]],
 				Vector3(at.x, 0, at.z), 10)
 		P.lathe(bulb, [[0.0, y - 0.02, Color.WHITE], [0.035, y - 0.01], [0.05, y + 0.03], [0.03, y + 0.09]], Vector3(at.x, 0, at.z), 8)   # (only its foot shows under the shade)
+
+
+# The aprons' cloth (Ted, Dec 9: more "floury"): COLOR the cloth as seen (COLOR.a how much flour settled there), UV
+# the apron's own metres (across, down), UV2.x its pattern (1 cream pinstripes, 2 white gingham checks), UV2.y which
+# floury handprint (1, 2; 0 none). A fine weave, drifts of flour on lattice noise (whole-number hash), specks, and
+# a handprint where she wiped her hand. Both sides drawn (one sheet of cloth).
+const APRON := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+uniform bool detail = true;
+float hv(ivec2 p) {
+	uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u;
+	h = (h ^ (h >> 13u)) * 1274126177u;
+	h = h ^ (h >> 16u);
+	return float(h & 65535u) / 65535.0;
+}
+float vn(vec2 x) {
+	ivec2 i = ivec2(floor(x));
+	vec2 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hv(i), hv(i + ivec2(1, 0)), f.x), mix(hv(i + ivec2(0, 1)), hv(i + ivec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 x) { return vn(x) * 0.55 + vn(x * 2.03 + 7.1) * 0.3 + vn(x * 4.1 + 3.7) * 0.15; }
+float cap(vec2 p, vec2 a, vec2 b, float r) {
+	vec2 pa = p - a;
+	vec2 ba = b - a;
+	float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+	return length(pa - ba * h) - r;
+}
+// a right hand, palm at the origin, fingers up (-y), in metres
+float hand(vec2 p) {
+	float d = (length(p / vec2(0.04, 0.046)) - 1.0) * 0.04;
+	d = min(d, cap(p, vec2(-0.026, -0.03), vec2(-0.034, -0.085), 0.0085));
+	d = min(d, cap(p, vec2(-0.009, -0.036), vec2(-0.011, -0.1), 0.009));
+	d = min(d, cap(p, vec2(0.009, -0.036), vec2(0.012, -0.095), 0.0088));
+	d = min(d, cap(p, vec2(0.026, -0.03), vec2(0.034, -0.075), 0.0078));
+	d = min(d, cap(p, vec2(0.034, 0.01), vec2(0.068, -0.03), 0.0095));
+	return d;
+}
+void fragment() {
+	vec3 col = COLOR.rgb;
+	vec2 p = UV;
+	int kind = int(UV2.x + 0.5);
+	float aa = max(fwidth(p.x), fwidth(p.y));
+	if (kind == 1) {
+		float s = abs(fract(p.x / 0.022) - 0.5) * 0.022;
+		col = mix(vec3(0.95, 0.93, 0.88), col, mix(smoothstep(0.0011, 0.0011 + max(aa, 0.0008), s), 0.85, smoothstep(0.004, 0.009, aa)));
+	} else if (kind == 2) {
+		vec2 g = smoothstep(0.5 - aa / 0.03, 0.5 + aa / 0.03, abs(fract(p / 0.03) - 0.5) * 2.0);
+		col = mix(col, vec3(0.98, 0.96, 0.95), mix((g.x + g.y) * 0.3, 0.3, smoothstep(0.006, 0.012, aa)));
+	}
+	if (detail) {
+		float weave = vn(p * vec2(240.0, 70.0)) * 0.6 + vn(p * vec2(70.0, 240.0)) * 0.4;
+		col *= mix(0.92 + 0.08 * weave, 0.96, smoothstep(0.002, 0.006, aa));
+	}
+	float w = COLOR.a;
+	float n = fbm(p * 9.0 + UV2.x * 3.1);
+	float dust = 0.08 * w + smoothstep(0.55 - 0.12 * w, 0.86 - 0.12 * w, n) * 0.6 * w * (0.6 + 0.4 * vn(p * 60.0));
+	dust += smoothstep(0.66, 0.86, fbm(p * vec2(7.0, 26.0) + 11.0)) * 0.3 * w;   // (wiped-off streaks across)
+	dust = min(dust, 0.55);
+	if (detail) {
+		dust += step(0.965, hv(ivec2(floor(p * 380.0)))) * 0.45 * w * (1.0 - smoothstep(0.001, 0.003, aa));
+	}
+	int hk = int(UV2.y + 0.5);
+	if (hk > 0) {
+		vec2 c0 = hk == 1 ? vec2(0.06, 0.8) : vec2(-0.065, 0.77);
+		float an = hk == 1 ? 0.45 : -0.6;
+		vec2 q = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an))) * (p - c0);
+		float d = hand(q);
+		float print = (1.0 - smoothstep(-0.003, 0.003, d)) * (0.45 + 0.55 * vn(q * 140.0));
+		dust = max(dust, print * 0.72);
+	}
+	col = mix(col, vec3(0.99, 0.98, 0.95), clamp(dust, 0.0, 0.8));
+	ALBEDO = pow(col, vec3(2.2));
+	ROUGHNESS = 0.93;
+	SPECULAR = 0.2;
+}
+"""
 
 
 # Stone and fired clay for the dressing, the AI-made textures laid out in real units (object space), so they line up

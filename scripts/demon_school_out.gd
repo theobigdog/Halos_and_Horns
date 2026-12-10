@@ -1,7 +1,8 @@
 # Outside the demon school (demon_school.gd): the door leaves' and the belfry's boxes (build) and the fine work
-# (dress): the sign over the door, the doors, every window's sashes and bars or boards (and the two broken right
-# out), the gutters and downpipes (one gutter hanging loose, one pipe gone at the foot), the ridge and hip tiles,
-# the belfry with its cracked bell and pitchfork weathervane, the chimney pots, a lantern, dead ivy.
+# (dress): the sign over the door (horned), the doors (a demon's-head knocker, a letterbox with teeth), every window's
+# sashes and bars or boards (two broken right out, and one with its boards torn off), the gutters and downpipes (one
+# gutter hanging loose, one pipe gone at the foot), the ridge and hip tiles, the belfry with its cracked bell and
+# pitchfork weathervane, the chimney pots, a horned lantern bracket, dead ivy.
 extends RefCounted
 
 const P = preload("res://scripts/demon_school_plan.gd")
@@ -10,8 +11,9 @@ const DK = preload("res://scripts/door_kit.gd")
 
 const CHIMNEY := Vector3(3.9, 7.0, -1.2)   # the chimney's foot (it stands in the attic, up through the right slope)
 const BELFRY_Y := 11.75                     # the top of the belfry's base on the ridge
-const LANTERN := Vector3(4.75, 2.28, P.HD + 0.36)
-const LIGHTS := [[LANTERN + Vector3(0, -0.1, 0.05), Color(1.0, 0.42, 0.16), 0.9, 4.5]]
+const LANTERN := Vector3(5.25, 1.94, P.HD + 0.42)   # the middle of the lantern's glass (it hangs from a horn; right of
+# the sign and its horns and below the board, its curl's top 2.58 under the board's foot 2.62, clear of the door's stones)
+const LIGHTS := [[LANTERN, Color(1.0, 0.36, 0.12), 0.9, 4.5]]
 
 const IRON := Color(0.16, 0.15, 0.15)
 const BRASS := Color(0.78, 0.58, 0.28)
@@ -32,7 +34,7 @@ static func build(b, look: int, _HB) -> void:
 	for side: String in ["front", "right"]:
 		var at := wall_at(side)
 		for o: Array in P.OPENINGS[side]:
-			if o[4] != "broken":
+			if o[4] != "broken" and o[4] != "pried":
 				continue
 			var u: float = o[0]
 			var w: float = o[1]
@@ -97,6 +99,7 @@ static func dress(k: Dictionary, look: int) -> void:
 				"glass": _glazed(k, at, o, rng)
 				"boards": _boarded(k, at, o, rng)
 				"broken": _broken(k, at, o, rng)
+				"pried": _pried(k, at, o, rng)
 	_roof_tiles(k)
 	_gutters(k)
 	_belfry(k, rng)
@@ -105,20 +108,42 @@ static func dress(k: Dictionary, look: int) -> void:
 	_ivy(k, rng)
 
 
-# ---- the sign over the front door: "Pandemonium Prep" (the picture), on iron brackets, two little horns
+# ---- the sign over the front door: "Pandemonium Prep" (the picture), on iron brackets, a ram's horn curling out of
+# each top corner (Ted, Dec 9, note 16646: the old horns stood up into the stone band and didn't sit on the board).
+# The board hangs 2.96 m up (its top 3.30), the band's underside is 3.45: every horn stays under 3.42 and in front of
+# nothing but brick, its root a bone burr clamped over the board's corner.
+
+const SIGN_Y := 2.96
+const SIGN_HALF := Vector2(1.25, 0.34)
+
 
 static func _sign(k: Dictionary) -> void:
 	var at := wall_at("front")
 	var u: float = P.OPENINGS["front"][0][0]
-	var y := 3.05
+	var y := SIGN_Y
 	var xf := wxf(at, u, y, P.T * 0.5 + 0.1)
-	K.bevel_box(K.s(k, "wood"), xf, Vector3(2.5, 0.68, 0.05), 0.012, Color(0.16, 0.1, 0.08))
+	K.bevel_box(K.s(k, "wood"), xf, Vector3(SIGN_HALF.x * 2.0, SIGN_HALF.y * 2.0, 0.05), 0.012, Color(0.16, 0.1, 0.08))
 	K.card(K.s(k, "sign"), xf * Transform3D(Basis(), Vector3(0, 0, 0.0262)), 2.44, 0.61, Color.WHITE)
+	var bone := K.s(k, "bone")
 	for sx: float in [-1.0, 1.0]:
 		wbox(K.s(k, "iron"), at, u + sx * 0.95, y + 0.2, P.T * 0.5 + 0.035, Vector3(0.04, 0.03, 0.09), IRON)
 		wbox(K.s(k, "iron"), at, u + sx * 0.95, y - 0.2, P.T * 0.5 + 0.035, Vector3(0.04, 0.03, 0.09), IRON)
-		var hb := xf * Vector3(sx * 1.15, 0.34, 0.0)
-		K.tube(K.s(k, "bone"), [hb, hb + Vector3(sx * 0.06, 0.1, 0), hb + Vector3(sx * 0.03, 0.2, 0.02)], [0.03, 0.018, 0.001], BONE, 7)
+		# the horn: out of the board's top edge near the corner, up and outward, over and down round a ram's curl
+		# beside the board's end, the tip turned back toward the sign (x along the board, y up, z out of its face)
+		var path := [Vector2(1.12, 0.315), Vector2(1.17, 0.36), Vector2(1.235, 0.392), Vector2(1.31, 0.41), Vector2(1.38, 0.405),
+				Vector2(1.435, 0.38), Vector2(1.475, 0.338), Vector2(1.49, 0.287), Vector2(1.478, 0.24), Vector2(1.448, 0.208),
+				Vector2(1.41, 0.198), Vector2(1.378, 0.212), Vector2(1.362, 0.24)]
+		var pts := []
+		var radii := []
+		for j in path.size():
+			var t := float(j) / (path.size() - 1)
+			var p2: Vector2 = path[j]
+			pts.append(xf * Vector3(sx * p2.x, p2.y, 0.004 + t * 0.03))
+			# a horn's growth rings: a little fatter every other step, all of it tapering to the point
+			radii.append(lerpf(0.048, 0.003, pow(t, 1.2)) * (1.0 if j % 2 == 0 else 0.94))
+		K.tube(bone, pts, radii, BONE, 9)
+		# its root: a rough burr gripping the board's corner from both faces
+		K.ball(bone, xf * Transform3D(Basis(Vector3.BACK, sx * -0.5), Vector3(sx * 1.125, 0.322, 0.0)), Vector3(0.062, 0.04, 0.05), BONE * 0.9, 5, 10)
 
 
 # ---- the doors (DoorKit: the same spec in build() and dress(); Ted, Dec 7, note 2)
@@ -174,22 +199,124 @@ static func _front_door(k: Dictionary, look: int) -> void:
 	var mid := (float(d["A0"]) + float(d["A1"])) * 0.5
 	var face := _street_face(d, lf, mid)
 	var brass := K.s(k, "brass")
-	# a knocker on the muntin (a horned head with a ring in its teeth) and a letter plate in the lock rail
-	K.ball(brass, face * Transform3D(Basis(), Vector3(0, 1.5, 0.02)), Vector3(0.045, 0.055, 0.022), BRASS, 4, 8)
-	K.box(brass, face * Transform3D(Basis(), Vector3(0, 1.5, 0.003)), Vector3(0.07, 0.11, 0.006), BRASS * 0.9)
-	for sx: float in [-1.0, 1.0]:
-		K.tube(brass, [face * Vector3(sx * 0.03, 1.54, 0.02), face * Vector3(sx * 0.065, 1.6, 0.02), face * Vector3(sx * 0.055, 1.65, 0.022)], [0.012, 0.007, 0.001], BRASS, 6)
-	var ring := []
-	for j in 11:
-		var a := TAU * j / 10.0
-		ring.append(face * Vector3(sin(a) * 0.06, 1.43 - (1.0 - cos(a)) * 0.06, 0.03))
-	K.tube(brass, ring, 0.008, BRASS, 5, false)
+	# the knocker on the frieze rail and the muntin, the letterbox in the lock rail (DoorKit's six-panel layout)
 	var yl := float(d["knob_h"]) - float(d["bottom"])
-	K.box(brass, face * Transform3D(Basis(), Vector3(0, yl, 0.004)), Vector3(0.28, 0.06, 0.008), BRASS)
-	K.box(K.s(k, "paint"), face * Transform3D(Basis(), Vector3(0, yl, 0.0085)), Vector3(0.22, 0.018, 0.002), Color(0.03, 0.02, 0.02))
+	var fy := lerpf(yl + 0.09, float(d["lh"]) - 0.115, 0.62)
+	_knocker(k, face * Transform3D(Basis(), Vector3(0, fy, 0)))
+	_letterbox(k, face * Transform3D(Basis(), Vector3(0, yl, 0)))
 	# ...and its hood on the inside face
 	var inner := Transform3D(face.basis.rotated(Vector3.UP, PI), DK._lp(lf, mid, 0.0, d["RS"]))
 	K.box(brass, inner * Transform3D(Basis(), Vector3(0, yl, 0.012)), Vector3(0.27, 0.07, 0.024), BRASS * 0.85)
+
+
+# The knocker (Ted, Dec 9, note 16005: "the demon/horns knocker needs another look... refine that whole setup"):
+# a pointed back plate of black iron screwed over the frieze rail and the muntin; on it a brass demon's head (brow
+# knitted over two ember eyes, a muzzle, pointed ears, horns sweeping out and curling in); the ring hangs from its
+# jaw, passing behind its fangs, and rests on a brass stud near the plate's point, which is what it strikes.
+# xf: the leaf's street face at the frieze rail's middle (x across, y up, z out of the face; the muntin is 1 mm in).
+static func _knocker(k: Dictionary, xf: Transform3D) -> void:
+	var brass := K.s(k, "brass")
+	var iron := K.s(k, "iron")
+	var bone := K.s(k, "bone")
+	var plate := PackedVector2Array([Vector2(0, 0.088), Vector2(0.018, 0.078), Vector2(0.034, 0.058), Vector2(0.044, 0.03),
+			Vector2(0.044, -0.12), Vector2(0.03, -0.16), Vector2(0, -0.195), Vector2(-0.03, -0.16), Vector2(-0.044, -0.12),
+			Vector2(-0.044, 0.03), Vector2(-0.034, 0.058), Vector2(-0.018, 0.078)])
+	K.prism(iron, plate, 0.007, xf * Transform3D(Basis(), Vector3(0, 0, 0.0025)), IRON * 1.2)
+	for sp: Vector2 in [Vector2(0, 0.068), Vector2(0, -0.178)]:
+		K.ball(brass, xf * Transform3D(Basis(), Vector3(sp.x, sp.y, 0.006)), Vector3(0.006, 0.006, 0.003), BRASS, 3, 6)
+	# the head: a skull-like egg pressed flat, the muzzle and jaw below it
+	K.ball(brass, xf * Transform3D(Basis(), Vector3(0, 0.006, 0.02)), Vector3(0.034, 0.04, 0.021), BRASS, 6, 12)
+	K.ball(brass, xf * Transform3D(Basis(), Vector3(0, -0.016, 0.034)), Vector3(0.021, 0.017, 0.013), BRASS, 5, 10)
+	K.ball(brass, xf * Transform3D(Basis(), Vector3(0, -0.034, 0.027)), Vector3(0.019, 0.011, 0.013), BRASS * 0.95, 4, 10)
+	# the brow, knitted down to a point between the eyes, and the eyes under it (embers)
+	K.tube(brass, [xf * Vector3(-0.031, 0.024, 0.03), xf * Vector3(-0.014, 0.016, 0.039), xf * Vector3(0, 0.009, 0.042),
+			xf * Vector3(0.014, 0.016, 0.039), xf * Vector3(0.031, 0.024, 0.03)], [0.004, 0.0065, 0.006, 0.0065, 0.004], BRASS, 6)
+	for sx: float in [-1.0, 1.0]:
+		K.ball(K.s(k, "glow"), xf * Transform3D(Basis(), Vector3(sx * 0.0135, 0.004, 0.0385)), Vector3(0.0065, 0.0048, 0.004), Color(1.0, 0.25, 0.05, 0.55), 3, 8)
+		# pointed ears, laid back
+		K.tube(brass, [xf * Vector3(sx * 0.026, 0.006, 0.022), xf * Vector3(sx * 0.045, 0.014, 0.018), xf * Vector3(sx * 0.058, 0.024, 0.014)], [0.008, 0.005, 0.0008], BRASS, 6)
+		# horns: rooted in the crown, out and up, the points curling in over the head
+		var hp := [Vector3(sx * 0.016, 0.03, 0.024), Vector3(sx * 0.03, 0.046, 0.026), Vector3(sx * 0.046, 0.066, 0.028),
+				Vector3(sx * 0.054, 0.09, 0.029), Vector3(sx * 0.05, 0.112, 0.03), Vector3(sx * 0.038, 0.126, 0.03), Vector3(sx * 0.025, 0.13, 0.03)]
+		var hpts := []
+		for p: Vector3 in hp:
+			hpts.append(xf * p)
+		K.tube(brass, hpts, [0.0105, 0.0095, 0.0085, 0.0068, 0.005, 0.003, 0.0006], BRASS * 0.92, 8)
+		# fangs over the lower jaw
+		K.tube(bone, [xf * Vector3(sx * 0.009, -0.022, 0.042), xf * Vector3(sx * 0.0085, -0.034, 0.043), xf * Vector3(sx * 0.0075, -0.046, 0.041)], [0.0035, 0.0025, 0.0004], BONE, 6)
+	# the ring: from inside the jaw (behind the fangs) down to the stud, tilted so its foot lies on it
+	var top := Vector3(0, -0.032, 0.036)
+	var foot := Vector3(0, -0.156, 0.013)
+	var c := (top + foot) * 0.5
+	var r := top.distance_to(foot) * 0.5
+	var v := (top - foot).normalized()
+	var ring := []
+	var radii := []
+	for j in 17:
+		var a := TAU * j / 16.0
+		ring.append(xf * (c + Vector3.RIGHT * sin(a) * r * 0.92 + v * cos(a) * r))
+		radii.append(0.0062 + 0.0018 * (1.0 - cos(a)) * 0.5)   # (heavier at the foot)
+	K.tube(brass, ring, radii, BRASS, 6, false)
+	K.ball(brass, xf * Transform3D(Basis(), Vector3(0, -0.158, 0.0)), Vector3(0.013, 0.013, 0.009), BRASS, 4, 10)
+
+
+# The letterbox (note 16005: "the mailslot needs something adjusted to make it evil"): a mouth. A black iron plate
+# cut to a pair of lips, the lips themselves raised in brass, the slot a dark gape with fangs down from the top and
+# teeth up from the bottom, and a forked tongue lolling out over the lower lip onto the rail. xf: the street face at
+# the lock rail's middle.
+static func _letterbox(k: Dictionary, xf: Transform3D) -> void:
+	var brass := K.s(k, "brass")
+	var bone := K.s(k, "bone")
+	var hw := 0.15
+	var n := 14
+	var up_y := func(x: float) -> float:
+		var t := clampf(x / hw, -1.0, 1.0)
+		return 0.042 * pow(1.0 - t * t, 0.6) - 0.009 * exp(-pow(x / 0.022, 2.0))
+	var lo_y := func(x: float) -> float:
+		var t := clampf(x / hw, -1.0, 1.0)
+		return -0.046 * pow(1.0 - t * t, 0.7)
+	var outer := PackedVector2Array()
+	var upper := []
+	var lower := []
+	var mouth := PackedVector2Array()
+	for j in n + 1:
+		var x := lerpf(-hw, hw, float(j) / n)
+		outer.append(Vector2(x, up_y.call(x) + (0.012 if absf(x) < hw - 0.001 else 0.0)))
+		upper.append(xf * Vector3(x, up_y.call(x), 0.0085))
+		mouth.append(Vector2(x * 0.86, up_y.call(x) * 0.5))
+	for j in range(n, -1, -1):
+		var x := lerpf(-hw, hw, float(j) / n)
+		lower.append(xf * Vector3(x, lo_y.call(x), 0.0085))
+		if j > 0 and j < n:
+			outer.append(Vector2(x, lo_y.call(x) - 0.012))
+			mouth.append(Vector2(x * 0.86, lo_y.call(x) * 0.5))
+	K.prism(K.s(k, "iron"), outer, 0.008, xf * Transform3D(Basis(), Vector3(0, 0, 0.003)), IRON * 1.2)
+	# (the gape a thin closed plate, its back sunk in the iron: a flat one's edge was open to see behind)
+	K.prism(K.s(k, "paint"), mouth, 0.0008, xf * Transform3D(Basis(), Vector3(0, 0, 0.0071)), Color(0.03, 0.01, 0.01))
+	var lr := []
+	for j in n + 1:
+		var t := absf(float(j) / n * 2.0 - 1.0)
+		lr.append(lerpf(0.0072, 0.0025, t * t))
+	K.tube(brass, upper, lr, BRASS, 6)
+	K.tube(brass, lower, lr, BRASS * 0.95, 6)
+	# teeth: two fangs and four small down from the top, five up from the bottom
+	for tx: float in [-0.075, -0.045, -0.018, 0.018, 0.045, 0.075]:
+		var big := absf(tx) > 0.04 and absf(tx) < 0.05
+		var y0: float = up_y.call(tx / 0.86) * 0.5 + 0.004
+		var y1: float = y0 - (0.028 if big else 0.013)
+		K.tube(bone, [xf * Vector3(tx, y0, 0.0088), xf * Vector3(tx * 0.99, (y0 + y1) * 0.5, 0.0095), xf * Vector3(tx * 0.98, y1, 0.009)], [0.0048 if big else 0.0036, 0.0032 if big else 0.0024, 0.0004], BONE, 6)
+	for tx: float in [-0.09, -0.06, -0.03, 0.06, 0.09]:
+		var y0: float = lo_y.call(tx / 0.86) * 0.5 - 0.004
+		var y1: float = y0 + 0.011
+		K.tube(bone, [xf * Vector3(tx, y0, 0.0088), xf * Vector3(tx, y1, 0.009)], [0.0034, 0.0004], BONE * 0.94, 6)
+	# the tongue: out of the gape, over the lower lip, down onto the rail, forked
+	var gum := K.s(k, "gum")
+	var tc := Color(0.45, 0.06, 0.08)
+	var tip := Vector3(0.032, -0.074, 0.006)
+	K.tube(gum, [xf * Vector3(0.018, -0.004, 0.006), xf * Vector3(0.026, -0.024, 0.013), xf * Vector3(0.033, -0.05, 0.0175),
+			xf * Vector3(0.035, -0.064, 0.0125), xf * tip], [0.008, 0.0095, 0.0088, 0.0072, 0.0058], tc, 8)
+	for sx: float in [-1.0, 1.0]:
+		K.tube(gum, [xf * tip, xf * (tip + Vector3(sx * 0.008, -0.008, -0.0015)), xf * (tip + Vector3(sx * 0.014, -0.012, -0.002))], [0.004, 0.0028, 0.0005], tc, 6)
 
 
 static func _back_door(k: Dictionary, look: int, rng: RandomNumberGenerator) -> void:
@@ -380,6 +507,54 @@ static func _broken(k: Dictionary, at: Array, o: Array, rng: RandomNumberGenerat
 		K.tri(glass, p0, p1, p2, Vector3.UP, c, Vector2(p0.x, p0.z), Vector2(p1.x, p1.z), Vector2(p2.x, p2.z))
 
 
+# A window someone got out of (Ted, Dec 9, note 19662: "Please open this window for ingress/egress"): it was boarded,
+# the boards are torn off. The glass is broken out as in _broken (whose sill rail is what you climb over); one board
+# still hangs by a single nail beside the opening, another lies on the ground under it, and bent nails stick out of
+# the brick down both sides where the rest were.
+static func _pried(k: Dictionary, at: Array, o: Array, rng: RandomNumberGenerator) -> void:
+	_broken(k, at, o, rng)
+	var u: float = o[0]
+	var w: float = o[1]
+	var y0: float = o[2]
+	var y1: float = o[3]
+	var wood := K.s(k, "wood")
+	var iron := K.s(k, "iron")
+	var nrm := wnorm(at)
+	var uv := Vector3.RIGHT if int(at[0]) == 0 else Vector3.BACK
+	var board := func(c: Vector3, dir: Vector3) -> Transform3D:
+		var bx := dir.normalized()
+		var bz := nrm if absf(bx.dot(nrm)) < 0.5 else Vector3.UP
+		var by := bz.cross(bx).normalized()
+		return Transform3D(Basis(bx, by, bx.cross(by)), c)
+	var c := GREY_WOOD * 0.9
+	c.a = GREY_WOOD.a
+	# the hanging one: nailed through its top end beside the opening, swung down past upright, away from the opening
+	var nail := wp(at, u - w * 0.5 - 0.24, y1 - 0.15, P.T * 0.5 + 0.014)
+	var tilt := 0.14
+	var dir := uv * -sin(tilt) + Vector3.DOWN * cos(tilt)
+	var len := 1.45
+	var bxf: Transform3D = board.call(nail + dir * (len * 0.5 - 0.07), dir)
+	K.box(wood, bxf, Vector3(len, 0.19, 0.024), c)
+	K.disc(iron, Transform3D(bxf.basis, nail + nrm * 0.0125), 0.009, 6, IRON)
+	# the one on the ground below, a nail standing up out of it
+	var gp := wp(at, u + 0.35, 0.012, P.T * 0.5 + 0.62)
+	var gd := (uv * cos(0.35) + nrm * sin(0.35))
+	var gxf := Transform3D(Basis(gd, Vector3.UP, gd.cross(Vector3.UP)), gp)
+	K.box(wood, gxf, Vector3(1.55, 0.024, 0.2), c * 0.95)
+	for gx: float in [-0.7, 0.71]:
+		var p := gxf * Vector3(gx, 0.012, 0.03)
+		K.tube(iron, [p - Vector3(0, 0.004, 0), p + Vector3(0, 0.03, 0), p + Vector3(0, 0.042, 0) + gd * 0.012], [0.0035, 0.003, 0.002], IRON * 1.3, 4)
+	# bent nails left in the brick down both sides of the opening
+	for side: float in [-1.0, 1.0]:
+		for j in 4:
+			var yy := lerpf(y0 + 0.25, y1 - 0.25, j / 3.0) + rng.randf_range(-0.06, 0.06)
+			if side < 0.0 and yy > y1 - 0.5:
+				continue   # (the hanging board covers that one)
+			var p := wp(at, u + side * (w * 0.5 + rng.randf_range(0.07, 0.11)), yy, P.T * 0.5)
+			var bend := Vector3.DOWN * 0.01 + uv * rng.randf_range(-0.01, 0.01)
+			K.tube(iron, [p - nrm * 0.004, p + nrm * 0.022, p + nrm * 0.03 + bend], [0.0035, 0.003, 0.002], IRON * 1.3, 4)
+
+
 # ---- the roof's ridge and hip tiles, the gutters, the downpipes
 
 static func _corners() -> Array:
@@ -533,26 +708,89 @@ static func _chimney_pots(k: Dictionary) -> void:
 	K.box(K.s(k, "paint"), Transform3D(lean, mid + lean * Vector3(0, 1.842, 0)), Vector3(0.7, 0.004, 0.86), Color(0.06, 0.05, 0.05))
 
 
+# The lantern by the front door (Ted, Dec 9, note 16421: "Floating lamp and structural pieces, and the lamp isn't
+# rendering properly on top... It flashes on top when you move... I don't think the lantern fits the 'evil' vibe").
+# What was wrong: the old cap was lathed top-down, so it faced inward (from above you saw through it), and its lid
+# lay in the glass's own top plane facing the same way (the flashing); the scroll and the bracket floated free.
+# Now: a pointed iron plate on the brick, a forged horn for the arm (ribbed, tapering, curling up and back at its
+# end) with a second horn under it as the brace, both rooted in the plate; a collar round the arm, a rod and two
+# linked eyes down to the lantern's finial; the lantern a caged box of ember glass widening upward under a spiked,
+# horned roof, a spike under its tray. Every lathe runs bottom to top, every lid has its own plane.
 static func _lantern(k: Dictionary) -> void:
 	var iron := K.s(k, "iron")
-	var wall_z := P.HD
-	var p := LANTERN
-	# a scrolled bracket out of the wall, the lantern hung from it
-	K.tube(iron, [Vector3(p.x, p.y + 0.35, wall_z), Vector3(p.x, p.y + 0.38, wall_z + 0.2), Vector3(p.x, p.y + 0.36, p.z + 0.02), Vector3(p.x, p.y + 0.3, p.z + 0.05)], 0.014, IRON, 6)
-	var sc := []
-	for j in 9:
-		var a := PI * 1.5 * j / 8.0
-		sc.append(Vector3(p.x, p.y + 0.18 + cos(a) * 0.08 * (1.0 - j / 12.0), wall_z + 0.08 + sin(a) * 0.08 * (1.0 - j / 12.0)))
-	K.tube(iron, sc, 0.008, IRON, 5)
-	K.box(iron, Transform3D(Basis(), Vector3(p.x, p.y + 0.3, wall_z + 0.015)), Vector3(0.08, 0.18, 0.03), IRON)
-	var xf := Transform3D(Basis(Vector3.UP, PI * 0.25), p)
-	K.lathe(iron, [Vector2(0.0, 0.18), Vector2(0.12, 0.12), Vector2(0.13, 0.1), Vector2(0.09, 0.1)], xf, 4, IRON)
-	K.lathe(iron, [Vector2(0.09, -0.18), Vector2(0.1, -0.16), Vector2(0.06, -0.2), Vector2(0.0, -0.24)], xf, 4, IRON)
-	K.lathe(K.s(k, "lamp"), [Vector2(0.085, -0.16), Vector2(0.095, 0.0), Vector2(0.085, 0.1)], xf, 4, Color(1.0, 0.4, 0.2, 0.8))
+	var bone := K.s(k, "bone")
+	var x := LANTERN.x
+	var zc := LANTERN.z
+	var w := P.HD                     # the brick's street face
+	var yb := LANTERN.y - 0.13        # the tray's top
+	var yr := yb + 0.263              # the roof's foot
+	var ya := yr + 0.33               # the arm's middle where the lantern hangs
+	var y0 := ya - 0.02               # the arm's root
+	var at := func(y: float, dz: float) -> Vector3: return Vector3(x, y, w + dz)
+	# the plate: pointed top and foot, four rivets
+	var plate := PackedVector2Array([Vector2(0, 0.105), Vector2(0.03, 0.07), Vector2(0.065, 0.055), Vector2(0.065, -0.24),
+			Vector2(0.035, -0.27), Vector2(0, -0.32), Vector2(-0.035, -0.27), Vector2(-0.065, -0.24), Vector2(-0.065, 0.055), Vector2(-0.03, 0.07)])
+	K.prism(iron, plate, 0.014, Transform3D(Basis(), at.call(y0, 0.0075)), IRON * 1.15)
+	for rv: Vector2 in [Vector2(-0.045, 0.035), Vector2(0.045, 0.035), Vector2(-0.045, -0.225), Vector2(0.045, -0.225)]:
+		K.ball(iron, Transform3D(Basis(), Vector3(x + rv.x, y0 + rv.y, w + 0.0145)), Vector3(0.009, 0.009, 0.005), IRON * 1.3, 3, 6)
+	# the arm: a horn out of the plate, the lantern hung two thirds out, its point curled up and back
+	var arm := [[0.0, 0.004], [0.012, 0.1], [0.02, 0.22], [0.022, 0.33], [0.02, 0.42], [0.016, 0.5], [0.03, 0.57], [0.07, 0.615],
+			[0.125, 0.625], [0.17, 0.595], [0.188, 0.548], [0.172, 0.508], [0.14, 0.5], [0.118, 0.522]]
+	var apts := []
+	var arad := []
+	for j in arm.size():
+		var t := float(j) / (arm.size() - 1)
+		apts.append(at.call(y0 + float(arm[j][0]), float(arm[j][1])))
+		arad.append(lerpf(0.03, 0.0025, pow(t, 0.8)) * (1.0 if j % 2 == 0 else 0.9))
+	K.tube(iron, apts, arad, IRON, 8)
+	# the brace: a smaller horn from the plate's foot up into the arm's underside
+	K.tube(iron, [at.call(y0 - 0.25, 0.006), at.call(y0 - 0.235, 0.07), at.call(y0 - 0.17, 0.15), at.call(y0 - 0.08, 0.215), at.call(y0 + 0.018, 0.26)],
+			[0.017, 0.0145, 0.013, 0.0115, 0.011], IRON, 7, false)
+	# a collar round the arm, a rod down from it, two linked eyes
+	var ra := 0.024
+	var col := []
+	for j in 11:
+		var a := TAU * j / 10.0
+		col.append(Vector3(x + sin(a) * ra, ya + cos(a) * ra, zc))
+	K.tube(iron, col, 0.0055, IRON * 1.2, 6, false)
+	var e1 := ya - 0.09
+	var e2 := e1 - 0.03
+	K.tube(iron, [Vector3(x, ya - ra, zc), Vector3(x, e1 + 0.018, zc)], 0.0055, IRON, 6, false)
+	var eye1 := []
+	var eye2 := []
+	for j in 11:
+		var a := TAU * j / 10.0
+		eye1.append(Vector3(x + sin(a) * 0.02, e1 + cos(a) * 0.02, zc))
+		eye2.append(Vector3(x, e2 + cos(a) * 0.02, zc + sin(a) * 0.02))
+	K.tube(iron, eye1, 0.0045, IRON * 1.2, 5, false)
+	K.tube(iron, eye2, 0.0045, IRON * 1.2, 5, false)
+	# the lantern (square, its faces to the street and the wall: the lathe's corners on the diagonals)
+	var xf := Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(x, 0, zc))
+	K.lathe(iron, [Vector2(0.0, yb - 0.11), Vector2(0.025, yb - 0.07), Vector2(0.06, yb - 0.032), Vector2(0.11, yb - 0.008), Vector2(0.11, yb)], xf, 4, IRON)
+	var gr := func(y: float) -> float: return lerpf(0.075, 0.092, (y - yb) / 0.26)
+	K.lathe(K.s(k, "glow"), [Vector2(0.075, yb + 0.003), Vector2(0.092, yb + 0.26)], xf, 4, Color(1.0, 0.22, 0.04, 0.3))
+	K.lathe(iron, [Vector2(0.125, yr), Vector2(0.135, yr + 0.025), Vector2(0.035, yr + 0.135), Vector2(0.0, yr + 0.175)], xf, 4, IRON)
+	var ym := yb + 0.13
+	K.lathe(iron, [Vector2(gr.call(ym) + 0.006, ym - 0.008), Vector2(gr.call(ym) + 0.006, ym + 0.008)], xf, 4, IRON * 1.1)
 	for j in 4:
+		# the corner posts (tray to roof) and a bar down the middle of each pane
 		var a := TAU * j / 4.0
-		K.tube(iron, [xf * Vector3(cos(a) * 0.098, -0.17, sin(a) * 0.098), xf * Vector3(cos(a) * 0.098, 0.11, sin(a) * 0.098)], 0.008, IRON, 4)
-	K.tube(iron, [p + Vector3(0, 0.18, 0), p + Vector3(0, 0.3, 0.05)], 0.006, IRON, 4)
+		var d := Vector3(cos(a), 0, sin(a))
+		K.tube(iron, [xf * (d * (gr.call(yb) + 0.007) + Vector3.UP * (yb - 0.004)), xf * (d * (gr.call(yr) + 0.007) + Vector3.UP * (yr + 0.01))], 0.008, IRON, 5, false)
+		var fd := Basis(Vector3.UP, PI * 0.25) * Vector3(cos(a + PI * 0.25), 0, sin(a + PI * 0.25))
+		var ap := 0.7071
+		K.tube(iron, [Vector3(x, yb - 0.002, zc) + fd * (gr.call(yb) * ap + 0.004), Vector3(x, yr + 0.004, zc) + fd * (gr.call(yr) * ap + 0.004)], 0.0045, IRON, 4, false)
+		# a spike turned up off each corner of the eaves
+		K.tube(iron, [xf * (d * 0.115 + Vector3.UP * (yr + 0.02)), xf * (d * 0.165 + Vector3.UP * (yr + 0.045)), xf * (d * 0.19 + Vector3.UP * (yr + 0.08))], [0.008, 0.005, 0.0005], IRON, 5, false)
+	# the finial up into the lower eye
+	K.tube(iron, [Vector3(x, yr + 0.15, zc), Vector3(x, e2 - 0.018, zc)], 0.0065, IRON, 6, false)
+	# a pair of bone horns out of the roof's sides (along the wall, so the street sees them)
+	for sx: float in [-1.0, 1.0]:
+		var hp := [Vector2(0.04, 0.075), Vector2(0.085, 0.095), Vector2(0.128, 0.13), Vector2(0.152, 0.18), Vector2(0.148, 0.232), Vector2(0.126, 0.262), Vector2(0.104, 0.27)]
+		var pts := []
+		for p: Vector2 in hp:
+			pts.append(Vector3(x + sx * p.x, yr + p.y, zc))
+		K.tube(bone, pts, [0.02, 0.018, 0.015, 0.011, 0.007, 0.004, 0.0006], BONE * 0.9, 8)
 
 
 # ---- dead ivy up the front left corner and along the left wall

@@ -3,7 +3,7 @@
 # structure belongs in, from its name and the model pack it came from. Anything that fits nowhere is "Other".
 extends RefCounted
 
-const ORDER := ["Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
+const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
 		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Signs", "Street/Road",
 		"Weapons", "Other"]
 
@@ -34,6 +34,7 @@ const WORDS := [
 	[["weaponrack", "sword", "target", "projectile_catapult", "catapult", "weapon_"], ["Weapons"]],
 	[["band_"], ["Music"]],   # (the instruments: band.gd)
 	[["cake_", "cupcake", "bread_basket", "pie_cherry", "donut_tower", "stand_mixer", "cheese_grater", "flour_sack", "cakie", "bakery_"], ["Bakery", "Food"]],   # (Dec 3)
+	[["potion_", "bottle_"], ["Apothecary"]],   # (Ted, Dec 9: the Demon Store's jars, vials and tubes, potion_props.gd; the dungeon bottles)
 	[["pteranodon_"], ["Creatures"]],
 	[["honey_pot"], ["Food", "Decorations"]],
 	[["pokey_cactus"], ["Plants/landscaping", "Decorations"]],
@@ -69,6 +70,8 @@ static func cats(id: String, is_ground := false) -> Array:
 	# a few that the words get wrong
 	if name == "arch":
 		out = ["Fences/pillars/walls", "Graveyard"]
+	if name.begins_with("potion_"):
+		out = ["Apothecary", "Decorations"]   # ("jar_" would put the jars in the Kitchen)
 	if name == "pot":
 		out = ["Kitchen"]
 	if name in ["bed_floor"]:

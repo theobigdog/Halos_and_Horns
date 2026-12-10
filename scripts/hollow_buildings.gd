@@ -1164,6 +1164,7 @@ static func _built(kind: String, look: int) -> Dictionary:
 		var st: SurfaceTool = b.sts[m]
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m, low))
+		mesh.surface_set_name(mesh.get_surface_count() - 1, "m%d" % int(m))
 	var sz := Vector3(2.0 * maxf(absf(b.lo.x), absf(b.hi.x)), b.hi.y, 2.0 * maxf(absf(b.lo.z), absf(b.hi.z)))
 	var out := {"mesh": mesh, "shapes": b.shapes, "size": sz, "marks": b.marks}
 	_cache[key] = out
@@ -2120,6 +2121,12 @@ static func _chapel(b: Bld, look: int) -> void:
 	var ry := top + 0.012
 	b.quad(FRONTAL, Vector3(-0.72, ry, -5.03), Vector3(0.72, ry, -5.03), Vector3(0.72, ry, fz), Vector3(-0.72, ry, fz), Vector3.UP, cloth)
 	b.quad(FRONTAL, Vector3(-0.72, ry, -5.042), Vector3(0.72, ry, -5.042), Vector3(0.72, top - 0.12, -5.042), Vector3(-0.72, top - 0.12, -5.042), Vector3.FORWARD, cloth)
+	# its edges closed down to the mensa (the 12 mm under it, and the slits behind the falls, showed the cloth's
+	# back from the side and from below: Dec 9 sweep)
+	for sx in [-1.0, 1.0]:
+		b.quad(FRONTAL, Vector3(sx * 0.72, top, -5.042), Vector3(sx * 0.72, ry, -5.042), Vector3(sx * 0.72, ry, fz), Vector3(sx * 0.72, top, fz), Vector3(sx, 0, 0), cloth)
+	b.quad(FRONTAL, Vector3(-0.72, top, -4.17), Vector3(0.72, top, -4.17), Vector3(0.72, top, fz), Vector3(-0.72, top, fz), Vector3.DOWN, cloth)
+	b.quad(FRONTAL, Vector3(-0.72, top, -5.042), Vector3(0.72, top, -5.042), Vector3(0.72, top, -5.03), Vector3(-0.72, top, -5.03), Vector3.DOWN, cloth)
 	var hem := dy + 0.34
 	for face in [1.0, -1.0]:
 		var zz: float = fz - (0.0 if face > 0.0 else 0.006)

@@ -524,14 +524,168 @@ const NEON_SHADER := """
 shader_type spatial;
 render_mode unshaded;
 uniform vec3 tint = vec3(1.0, 0.3, 0.6);
+uniform float core_white = 0.55;   // how near white the tube's middle burns (orange keeps its colour with less)
+uniform float bright = 1.0;
 void fragment() {
 	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	vec3 core = mix(tint, vec3(1.0), 0.55);
+	vec3 core = mix(tint, vec3(1.0), core_white);
 	vec3 col = mix(tint * 0.75, core, pow(facing, 2.0));
 	ALBEDO = col;
-	EMISSION = col * (1.6 + 1.4 * pow(facing, 3.0));
+	EMISSION = col * (1.6 + 1.4 * pow(facing, 3.0)) * bright;
 }
 """
+
+
+# The DJ booth's moving parts, on TIME alone (no script): `mode` picks what the surface is.
+#   0 a record: UV -1..1 over the disc (its radius 1); it turns at 33 1/3 clockwise seen from above, which only the
+#     label shows (grooves are round); the sheen stays put with the light. COLOR.rgb = the label (as seen), COLOR.a its
+#     design and where it starts round.
+#   1 a platter's rim: the strobe dots going round (UV.x = the lathe's round-the-turn metres, `rim` its radius).
+#   2 a level meter: UV.x across, UV.y up its length (0 = the bottom); COLOR.a * 8 = which meter. Twelve segments
+#     bouncing to a beat at 124 a minute, green, two amber, two red.
+#   3 the laptop's screen: two decks' waveforms scrolling past a play line.
+#   4 a slipmat: orange felt with acorns printed round it, turning with the platter (UV as a record's).
+const DJ_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform int mode = 0;
+uniform float rim = 0.166;
+uint pcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
+float ih(int n) { return float(pcg(uint(n))) / 4294967295.0; }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	ivec2 c = ivec2(i);
+	float a = ih(c.x * 7919 + c.y * 104729);
+	float b = ih((c.x + 1) * 7919 + c.y * 104729);
+	float d = ih(c.x * 7919 + (c.y + 1) * 104729);
+	float e = ih((c.x + 1) * 7919 + (c.y + 1) * 104729);
+	return mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
+}
+vec2 turn(vec2 p, float a) { float c = cos(a); float s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+// an acorn standing on its point at the origin, `s` tall: 1 inside, 0 out
+float acorn(vec2 p, float s) {
+	p /= s;
+	float nut = length((p - vec2(0.0, 0.38)) / vec2(0.3, 0.4));
+	float cap = length((p - vec2(0.0, 0.72)) / vec2(0.38, 0.16));
+	float stalk = step(abs(p.x - 0.03), 0.05) * step(0.75, p.y) * step(p.y, 0.98);
+	return max(max(step(nut, 1.0), step(cap, 1.0) * 2.0), stalk * 2.0);
+}
+void fragment() {
+	vec3 col = vec3(0.0);
+	vec3 glow = vec3(0.0);
+	float rough = 0.5;
+	float metal = 0.0;
+	float spec = 0.5;
+	vec3 tint = max(COLOR.rgb, vec3(0.0));
+	if (mode == 0 || mode == 4) {
+		vec2 p = UV;
+		float r = length(p);
+		float px = fwidth(r);
+		vec2 q = turn(p, TIME * 3.49 + COLOR.a * 6.2832);
+		if (mode == 0) {
+			// the reflected view, flattened onto the record: light streaks across the grooves along it
+			vec3 rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+			vec2 dir = normalize(vec2(rv.x, -rv.z) + 0.0001);
+			vec2 pd = p / max(r, 0.001);
+			float s1 = pow(abs(dot(pd, dir)), 30.0);
+			float groove = 0.5 + 0.5 * sin(r * 520.0);
+			groove = mix(0.5, groove, 1.0 - smoothstep(0.002, 0.008, px));
+			float gap = 1.0 - smoothstep(0.0015, 0.004 + px, abs(fract(r * 5.0 + 0.35) - 0.5) / 5.0);
+			gap *= step(0.37, r) * step(r, 0.95);
+			col = vec3(0.022, 0.022, 0.026) * (0.8 + 0.4 * groove);
+			float shine = s1 * (0.45 + 0.55 * groove) * 0.3 * step(0.36, r) + gap * 0.03;
+			col += vec3(shine) + gap * 0.02;
+			glow = vec3(shine) * 0.2;
+			rough = mix(0.32, 0.18, gap);
+			spec = 0.6;
+			if (r > 0.985) { col = vec3(0.03); glow = vec3(0.0); }   // (the rolled edge)
+			if (r < 0.34) {
+				// the label, which turns: an acorn, a title in bars, the rim of the label a shade darker
+				vec3 lab = tint;
+				float design = floor(COLOR.a * 4.0 + 0.5);
+				float ac = acorn(q - vec2(0.0, 0.05), 0.2);
+				vec3 ink = design < 1.5 ? vec3(0.08, 0.05, 0.03) : vec3(0.98, 0.95, 0.88);
+				lab = mix(lab, ink, step(0.5, ac) * (ac > 1.5 ? 1.0 : 0.85));
+				float bars = step(abs(q.y + 0.13), 0.012) * step(abs(q.x), 0.16) + step(abs(q.y + 0.18), 0.009) * step(abs(q.x + 0.03), 0.1);
+				bars += step(abs(q.y - 0.27), 0.01) * step(abs(q.x), 0.09);
+				lab = mix(lab, ink, min(bars, 1.0) * 0.9);
+				lab *= 1.0 - 0.2 * smoothstep(0.3, 0.32, r);
+				col = lab;
+				glow = vec3(0.0);
+				rough = 0.7;
+				spec = 0.3;
+			}
+			if (r < 0.03) { col = vec3(0.7, 0.7, 0.72); metal = 0.8; rough = 0.25; }
+		} else {
+			// felt: fuzz, then the print, then darker where it's worn round the middle
+			float fuzz = vn(p * 70.0) * 0.6 + vn(p * 190.0) * 0.4;
+			col = tint * (0.82 + 0.3 * fuzz);
+			float ring = step(abs(r - 0.93), 0.018) + step(abs(r - 0.6), 0.01);
+			col = mix(col, vec3(0.05, 0.04, 0.035), min(ring, 1.0) * 0.9);
+			for (int k = 0; k < 3; k++) {
+				vec2 c = turn(vec2(0.0, 0.76), float(k) * 2.0944);
+				vec2 a = turn(q - c, -float(k) * 2.0944);
+				float ac = acorn(a + vec2(0.0, 0.11), 0.24);
+				col = mix(col, vec3(0.06, 0.04, 0.03), step(0.5, ac) * 0.9);
+				vec2 dt = turn(vec2(0.0, 0.76), float(k) * 2.0944 + 1.0472);
+				col = mix(col, vec3(0.97, 0.93, 0.85), (1.0 - step(0.035, length(q - dt))) * 0.9);
+			}
+			rough = 0.95;
+			spec = 0.2;
+		}
+	} else if (mode == 1) {
+		float a = UV.x / rim;
+		float spin = (a - TIME * 3.49) / 6.2832 * 32.0;
+		vec2 d = vec2((fract(spin) - 0.5) * 6.2832 * rim / 32.0, (fract(UV.y / 0.0085) - 0.5) * 0.0085);
+		float dd = 1.0 - smoothstep(0.0022, 0.0029, length(d));
+		float brush = vn(vec2(UV.x * 30.0, UV.y * 2000.0));
+		col = vec3(0.6, 0.61, 0.63) * (0.85 + 0.2 * brush);
+		col = mix(col, vec3(0.92, 0.93, 0.95), dd);
+		metal = 0.75;
+		rough = mix(0.38, 0.2, dd);
+	} else if (mode == 2) {
+		float id = floor(COLOR.a * 8.0 + 0.5);
+		float beat = TIME * 2.0667;
+		float kick = exp(-fract(beat) * 4.5);
+		float st = floor(beat * 4.0);
+		float j = ih(int(st) * 31 + int(id) * 977);
+		float j2 = ih(int(st) * 17 + int(id) * 571 + 3);
+		float lvl = clamp(0.28 + 0.52 * kick + 0.3 * j - 0.12 * j2 - 0.06 * mod(id, 2.0), 0.05, 1.0);
+		float seg = floor(UV.y * 12.0);
+		float inseg = fract(UV.y * 12.0);
+		float lit = step((seg + 0.5) / 12.0, lvl);
+		vec3 led = seg < 8.0 ? vec3(0.25, 1.0, 0.3) : (seg < 10.0 ? vec3(1.0, 0.72, 0.1) : vec3(1.0, 0.15, 0.08));
+		float shape = step(0.16, inseg) * step(inseg, 0.84) * step(0.12, UV.x) * step(UV.x, 0.88);
+		col = mix(vec3(0.02), mix(led * 0.12, led, lit), shape);
+		glow = led * lit * shape * 1.6;
+		rough = 0.3;
+	} else if (mode == 3) {
+		vec2 u = UV;
+		col = vec3(0.02, 0.025, 0.05);
+		for (int k = 0; k < 2; k++) {
+			float yc = k == 0 ? 0.7 : 0.3;
+			float colx = floor(u.x * 90.0 + TIME * (k == 0 ? 24.0 : 18.0));
+			float amp = 0.04 + 0.13 * ih(int(colx) * 13 + k * 7001) * (0.6 + 0.4 * step(0.5, fract(colx / 8.0)));
+			float on = step(abs(u.y - yc), amp) * step(0.2, fract(u.x * 90.0 + TIME * (k == 0 ? 24.0 : 18.0)));
+			vec3 wc = k == 0 ? vec3(1.0, 0.45, 0.08) : vec3(0.2, 0.6, 1.0);
+			col = mix(col, wc, on);
+			glow += wc * on * 0.8;
+		}
+		float play = 1.0 - step(0.004, abs(u.x - 0.5));
+		col = mix(col, vec3(1.0), play);
+		glow += vec3(0.8) * play;
+		glow += col * 0.25;
+		rough = 0.15;
+		spec = 0.6;
+	}
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
+	EMISSION = pow(max(glow, vec3(0.0)), vec3(2.2));
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = spec;
+}
+"""
+const DJ_MODES := ["dj_vinyl", "dj_strobe", "dj_led", "dj_screen", "dj_slip"]
 
 
 static func _sh(code: String, key: String) -> ShaderMaterial:
@@ -562,10 +716,25 @@ static func mat(m: String) -> Material:
 			sm.set_shader_parameter("decal_a", load(TEX + "decal_left.png"))
 			sm.set_shader_parameter("decal_b", load(TEX + "decal_right.png"))
 			return sm
-		"neon_pink", "neon_blue", "neon_red":
+		"neon_pink", "neon_blue", "neon_red", "neon_orange":
 			var sm := _sh(NEON_SHADER, m)
-			sm.set_shader_parameter("tint", {"neon_pink": Vector3(1.0, 0.25, 0.62), "neon_blue": Vector3(0.3, 0.78, 1.0), "neon_red": Vector3(1.0, 0.18, 0.1)}[m])
+			sm.set_shader_parameter("tint", {"neon_pink": Vector3(1.0, 0.25, 0.62), "neon_blue": Vector3(0.3, 0.78, 1.0), "neon_red": Vector3(1.0, 0.18, 0.1), "neon_orange": Vector3(1.0, 0.16, 0.008)}[m])
+			if m == "neon_orange":
+				sm.set_shader_parameter("core_white", 0.12)
+				sm.set_shader_parameter("bright", 0.45)
 			return sm
+		"dj_vinyl", "dj_strobe", "dj_led", "dj_screen", "dj_slip":   # (one shader, a material per mode)
+			if not _mats.has("dj_shader"):
+				var sh := Shader.new()
+				sh.code = DJ_SHADER
+				_mats["dj_shader"] = sh
+			if not _mats.has(m):
+				var sm := ShaderMaterial.new()
+				sm.shader = _mats["dj_shader"]
+				sm.set_shader_parameter("mode", DJ_MODES.find(m))
+				_mats[m] = sm
+			return _mats[m]
+		"fur": return RM._paint(Color.WHITE, 0.82, 0.0)
 		"castiron": return RM._paint(Color.WHITE, 0.86, 0.0)
 		"satin": return RM._paint(Color.WHITE, 0.42, 0.6)
 		"chrome": return RM._paint(Color.WHITE, 0.22, 0.85)

@@ -912,6 +912,19 @@ static func _snapped(b, axis: int, c: float, inn: float, u0: float, dir: float, 
 			if n3.dot(out) < 0.0:
 				n3 = -n3
 			b.tri(BLOCK, e[0], e[1], bump, n3, tone)
+	# its underside and its end against the course it breaks from, closed (from below, past the end of the course
+	# under it, the stump stood open: Dec 9 sweep)
+	var f00: Vector3 = at.call(0, faces[0][0])
+	var f01: Vector3 = at.call(0, faces[0][1])
+	var f05: Vector3 = at.call(0, faces[0][5])
+	var f10: Vector3 = at.call(1, faces[1][0])
+	var f11: Vector3 = at.call(1, faces[1][1])
+	var f15: Vector3 = at.call(1, faces[1][5])
+	b.tri(RUBBLE, f00, f01, f11, Vector3.DOWN, wall)
+	b.tri(RUBBLE, f00, f11, f10, Vector3.DOWN, wall)
+	var back := (Vector3(-dir, 0, 0) if axis == 0 else Vector3(0, 0, -dir))
+	b.tri(RUBBLE, f00, f05, f15, back, wall)
+	b.tri(RUBBLE, f00, f15, f10, back, wall)
 	var lo := u0 + minf(0.0, dir * reach)
 	b.marks["snapped"].append([Vector3(lo + reach * 0.5, (y0 + y1) * 0.5, c) if axis == 0 else Vector3(c, (y0 + y1) * 0.5, lo + reach * 0.5),
 			Vector3(reach, h, TH) if axis == 0 else Vector3(TH, h, reach)])
@@ -1211,7 +1224,12 @@ static func _ivy(K, k: Dictionary, rng: RandomNumberGenerator) -> void:
 				var up := float(i) / line.size()
 				if i % 2 == 1 and up < 0.6:   # the roots it holds on by
 					for e: float in [-1.0, 1.0]:
-						K._block(wood, p - n * 0.004, Vector2(0.004, 0.004), p + side * e * girth * 2.2 - n * girth * 0.6 + Vector3(0, 0.02, 0), Vector2(0.001, 0.001), Color(0.34, 0.27, 0.19), Basis(), false, 0.5)
+						# (the block's own up along the root: with the world's, its section lay along it and the faces turned over, Dec 9 sweep)
+						var r0 := p - n * 0.004
+						var r1 := p + side * e * girth * 2.2 - n * girth * 0.6 + Vector3(0, 0.02, 0)
+						var rd := (r1 - r0).normalized()
+						var rx := rd.cross(n).normalized()
+						K._block(wood, r0, Vector2(0.004, 0.004), r1, Vector2(0.001, 0.001), Color(0.34, 0.27, 0.19), Basis(rx, rd, rx.cross(rd)), false, 0.5)
 				var hands := 1 if up < 0.3 else 2
 				for h in hands:
 					if up < 0.12 and rng.randf() < 0.5:

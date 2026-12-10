@@ -325,7 +325,7 @@ static func dress(root: Node3D, look: int) -> void:
 		var gloss := K.s(k, "gloss")
 		for at: Vector3 in [Vector3(0.6, F2 - 0.25, 0.4), Vector3(1.2, H - 0.25, 1.2), Vector3(1.2, H - 0.25, -2.2)]:
 			P.lathe(K.s(k, "paint"), [[0.0, -0.03, trim], [0.2, -0.012], [0.26, 0.0], [0.0, 0.0]], at, 18)
-			P.tube(K.s(k, "iron"), [at, at + Vector3(0, -0.55, 0)], 0.006, Color(0.1, 0.1, 0.1), 4)
+			DK.tube(K.s(k, "iron"), [at, at + Vector3(0, -0.55, 0)], 0.006, Color(0.1, 0.1, 0.1), 4)
 			K.shade(gloss, at + Vector3(0, -0.55, 0), 0.03, 0.17, 0.2, Color("#e8dcc0"), Color(0.97, 0.95, 0.9))
 			P.blob(K.s(k, "bulb"), at + Vector3(0, -0.74, 0), Vector3(0.04, 0.05, 0.04), Color(1, 0.9, 0.7))
 		# (the townhouse's own designs and frames, dealt by look: HouseKit.ART_POOLS)
@@ -359,10 +359,10 @@ static func _doors(k: Dictionary, look: int) -> void:
 	for i in 9:
 		var ang := PI * i / 8.0
 		arc.append(hub + Vector3(cos(ang) * 0.13, sin(ang) * 0.1, 0))
-	P.tube(K.s(k, "paint"), arc, 0.01, tc, 5)
+	DK.tube(K.s(k, "paint"), arc, 0.01, tc, 5)
 	for i in 7:
 		var ang := PI * (i + 1) / 8.0
-		P.tube(K.s(k, "paint"), [hub + Vector3(cos(ang) * 0.13, sin(ang) * 0.1, 0), hub + Vector3(cos(ang) * 0.76, sin(ang) * 0.3, 0)], 0.008, tc, 4)
+		DK.tube(K.s(k, "paint"), [hub + Vector3(cos(ang) * 0.13, sin(ang) * 0.1, 0), hub + Vector3(cos(ang) * 0.76, sin(ang) * 0.3, 0)], 0.008, tc, 4)
 	var px: float = DOOR[0] + DOOR[1] * 0.5 + 0.26
 	P.hbox(brass, Vector3(px, 1.6, hd + 0.11), Vector3(0.12, 0.16, 0.012), bc)
 	P.hbox(K.s(k, "gloss"), Vector3(px, 1.6, hd + 0.118), Vector3(0.07, 0.1, 0.006), Color(0.1, 0.1, 0.12))
@@ -405,7 +405,7 @@ static func _balusters(k: Dictionary, look: int) -> void:
 			P.hbox(paint, Vector3(x, (y0 + yt) * 0.5, z), Vector3(0.03, yt - y0, 0.03), tc)
 	var a := Vector3(x, FLOOR + 0.9 + rise * 0.5, z0)
 	var c := Vector3(x, F2 + 0.9, z0 - RUN * STEPS)
-	P.tube(paint, [a + Vector3(0, 0.03, 0.15), c + Vector3(0, 0.03, 0)], 0.035, wood, 8)
+	DK.tube(paint, [a + Vector3(0, 0.03, 0.15), c + Vector3(0, 0.03, 0)], 0.035, wood, 8)
 	# the newel
 	var nz := z0 + 0.12
 	P.hbox(paint, Vector3(x, FLOOR + 0.55, nz), Vector3(0.12, 0.9, 0.12), wood)
@@ -434,11 +434,11 @@ static func _outside(k: Dictionary, look: int) -> void:
 	var Z: float = r["z"]
 	var ey: float = r["eave"] - 0.06
 	for sz: float in [-1.0, 1.0]:
-		P.tube(steel, [Vector3(-X - 0.05, ey, sz * (Z + 0.07)), Vector3(X + 0.05, ey, sz * (Z + 0.07))], 0.07, gc, 8)
+		DK.tube(steel, [Vector3(-X - 0.05, ey, sz * (Z + 0.07)), Vector3(X + 0.05, ey, sz * (Z + 0.07))], 0.07, gc, 8)
 	for sx: float in [-1.0, 1.0]:
-		P.tube(steel, [Vector3(sx * (X + 0.07), ey, -Z - 0.05), Vector3(sx * (X + 0.07), ey, Z + 0.05)], 0.07, gc, 8)
+		DK.tube(steel, [Vector3(sx * (X + 0.07), ey, -Z - 0.05), Vector3(sx * (X + 0.07), ey, Z + 0.05)], 0.07, gc, 8)
 		var px: float = sx * (W * 0.5 - 0.35)
-		P.tube(steel, [Vector3(sx * (X + 0.02), ey - 0.05, Z + 0.07), Vector3(px, ey - 0.4, D * 0.5 + 0.1), Vector3(px, 0.1, D * 0.5 + 0.1), Vector3(px, 0.03, D * 0.5 + 0.3)], 0.045, gc, 8)
+		DK.tube(steel, [Vector3(sx * (X + 0.02), ey - 0.05, Z + 0.07), Vector3(px, ey - 0.4, D * 0.5 + 0.1), Vector3(px, 0.1, D * 0.5 + 0.1), Vector3(px, 0.03, D * 0.5 + 0.3)], 0.045, gc, 8)
 		for y: float in [1.2, 2.8, 4.4, 5.8]:
 			P.hbox(steel, Vector3(px, y, D * 0.5 + 0.05), Vector3(0.1, 0.04, 0.1), gc)
 	var pots := K.s(k, "paint")
@@ -450,7 +450,7 @@ static func _outside(k: Dictionary, look: int) -> void:
 	var ic := Color(0.1, 0.1, 0.1)
 	for u: float in [-2.4, 2.4]:
 		for dx: float in [-0.5, 0.5]:
-			P.tube(iron, [Vector3(u + dx, F2 + 0.35, D * 0.5 + 0.01), Vector3(u + dx, F2 + 0.54, D * 0.5 + 0.01), Vector3(u + dx, F2 + 0.54, D * 0.5 + 0.3)], 0.012, ic, 5)
+			DK.tube(iron, [Vector3(u + dx, F2 + 0.35, D * 0.5 + 0.01), Vector3(u + dx, F2 + 0.54, D * 0.5 + 0.01), Vector3(u + dx, F2 + 0.54, D * 0.5 + 0.3)], 0.012, ic, 5)
 	# the hood's two brackets (scrolled consoles)
 	for x: float in [DOOR[0] - DOOR[1] * 0.5 - 0.26, DOOR[0] + DOOR[1] * 0.5 + 0.26]:
 		var tc := Color(TRIM[look]).darkened(0.05)

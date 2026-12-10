@@ -241,11 +241,19 @@ static func _loft(m: Dictionary, s0: Array, s1: Array) -> void:
 		mid += p
 	mid /= s0.size() * 2.0
 	var n := s0.size()
+	# (every quad wound the one way the rings run, which way decided once for the whole loft: each turned on its
+	# own toward the middle, a quad on the inside of the jaw's bend came out wound against its neighbours, Dec 9
+	# sweep)
+	var total := 0.0
 	for j in n:
 		var j1 := (j + 1) % n
 		var hint: Vector3 = (s0[j] + s0[j1] + s1[j] + s1[j1]) * 0.25 - mid
-		_tri(m, s0[j], s0[j1], s1[j1], hint)
-		_tri(m, s0[j], s1[j1], s1[j], hint)
+		total += ((s1[j1] - s0[j]) as Vector3).cross(s1[j] - s0[j1]).dot(hint)
+	var s := 1.0 if total >= 0.0 else -1.0
+	for j in n:
+		var j1 := (j + 1) % n
+		_tri(m, s0[j], s0[j1], s1[j1], ((s0[j1] - s0[j]) as Vector3).cross(s1[j1] - s0[j]) * s)
+		_tri(m, s0[j], s1[j1], s1[j], ((s1[j1] - s0[j]) as Vector3).cross(s1[j] - s0[j]) * s)
 
 
 static func _p(fw: float, x: float, y: float, z: float) -> Vector3:
@@ -499,6 +507,8 @@ static func _face(m: Dictionary, sp: Dictionary, brain: PackedVector3Array) -> v
 			m["warn"].append("the cheekbone's end at %s is not inside the braincase" % str(p * 1000.0))
 	_loft(m, s0, s1)
 	_loft(m, s1, s2)
+	# its front end closed (meant to be buried in the cheek; on the great skull it stood clear: Dec 9 sweep)
+	_tri(m, s0[0], s0[1], s0[2], (s0[0] + s0[1] + s0[2] - s1[0] - s1[1] - s1[2]) / 3.0)
 	_mirror(m, from)
 
 
@@ -632,6 +642,10 @@ static func _jaw(m: Dictionary, sp: Dictionary) -> void:
 	var foot := [secs[3][0], secs[3][1], secs[3][3]]
 	var head := _ring_of(fw, [[46, -29, 35], [50, -22, -12], [42, -25, 10]])
 	_loft(m, foot, head)
+	# its top closed (it was left open under the cheekbone: Dec 9 sweep)
+	_tri(m, head[0], head[1], head[2], (head[0] + head[1] + head[2] - foot[0] - foot[1] - foot[2]) / 3.0)
+	# ...and the rest of the body's end beside the plate's foot (the jaw's angle, left open)
+	_tri(m, secs[3][1], secs[3][2], secs[3][3], (secs[3][1] + secs[3][2] + secs[3][3]) / 3.0 - (secs[2][1] + secs[2][2] + secs[2][3]) / 3.0)
 	_mirror(m, start)
 	for side: float in [1.0, -1.0]:
 		_teeth(m, sp, LOWER, side, 1.0, sp["gone_low"], float(sp["gape"]) >= 1.0, false)

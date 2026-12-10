@@ -95,9 +95,9 @@ void fragment() {
 	COLOR = vec4(c, 1.0);
 }
 """
-const HIDE_CHOICES := [15.0, 30.0, 45.0, 60.0, 90.0]
+const HIDE_CHOICES := [0.0, 15.0, 30.0, 45.0, 60.0]   # (Ted, Dec 9: "0, 15, 30, 45 or 60 seconds")
 const IDLE_CHOICES := [0.0, 120.0, 300.0, 600.0]   # kick angels who haven't moved or looked around for this long (0 = never; demons are never kicked)
-const HUNT_CHOICES := [120.0, 180.0, 300.0, 600.0, 900.0, 1800.0]
+const HUNT_CHOICES := [60.0, 120.0, 180.0, 240.0, 300.0]   # (Ted, Dec 9: "1,2,3,4,5 minutes")
 const BOT_COUNT := 3
 var PROP_COUNT := 45            # random props each round (from the map)
 var MAP_HALF := 28.0
@@ -998,7 +998,7 @@ func load_map(map: Dictionary, path := "") -> void:
 				ONE_USE_BOUNCIES.append(pos)
 				ONE_USE_LOOKS.append(int(p.get("look", 0)))
 			"bouncy_super": SUPER_BOUNCIES.append(pos)
-			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.with_state(PropLib.scaled(p["prop"], p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))),
+			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.with_color(PropLib.with_state(PropLib.scaled(p["prop"], p.get("scale", 1.0), int(p.get("hp", 0))), int(p.get("state", 0))), str(p.get("color", ""))),
 					bool(p.get("fixed", false))), pos, MapData.rot_rad(p), bool(p.get("no_possess", false))])
 			"building":
 				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props
@@ -2185,8 +2185,8 @@ func _build_lobby() -> void:
 		_toast("Home map: %s" % map_data.get("name", "?"), 2.5))
 	map_row.add_child(home)
 	lobby_times.add_child(map_row)
-	_time_choice(lobby_times, "Hiding time", HIDE_CHOICES, 1)
-	_time_choice(lobby_times, "Hunting time", HUNT_CHOICES, 2)
+	_time_choice(lobby_times, "Hiding time", HIDE_CHOICES, 2)   # 0:30
+	_time_choice(lobby_times, "Hunting time", HUNT_CHOICES, 2)   # 3:00
 	_time_choice(lobby_times, "Kick idle angels", IDLE_CHOICES, 0, func(i): if net: net.idle_limit = IDLE_CHOICES[i])
 	var kick_row := HBoxContainer.new()
 	lobby_times.add_child(kick_row)
@@ -2458,7 +2458,7 @@ func _time_choice(parent: Control, label_text: String, choices: Array, default_i
 	row.add_child(lbl)
 	var ob := OptionButton.new()
 	for secs in choices:
-		ob.add_item("Off" if secs == 0 else "%d:%02d" % [int(secs) / 60, int(secs) % 60])
+		ob.add_item(("None" if label_text == "Hiding time" else "Off") if secs == 0 else "%d:%02d" % [int(secs) / 60, int(secs) % 60])
 	ob.select(default_index)
 	_time_pick[label_text] = default_index
 	ob.item_selected.connect(func(i):

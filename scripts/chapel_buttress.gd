@@ -78,3 +78,7 @@ static func _weathering(b, sx: float, hw: float, z: float, out: float, half: flo
 	b.quad(TRIM, Vector3(xa, ya, za), Vector3(xa, ya, zb), Vector3(xb, yb, zb), Vector3(xb, yb, za), n, col)
 	for zz in [za, zb]:
 		b.tri(TRIM, Vector3(xa, ya, zz), Vector3(xb, ya, zz), Vector3(xb, yb, zz), Vector3(0, 0, signf(zz - z)), col.darkened(0.04))
+	# its back and underside, closed (it is wider than the stage above, and past that stage's sides the wedge's
+	# open back showed from along the wall: Dec 9 sweep)
+	b.quad(TRIM, Vector3(xb, ya, za), Vector3(xb, yb, za), Vector3(xb, yb, zb), Vector3(xb, ya, zb), Vector3(-sx, 0, 0), col.darkened(0.06))
+	b.quad(TRIM, Vector3(xa, ya, za), Vector3(xb, ya, za), Vector3(xb, ya, zb), Vector3(xa, ya, zb), Vector3.DOWN, col.darkened(0.06))

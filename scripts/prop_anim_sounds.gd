@@ -56,6 +56,9 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"gnash_hiss": buf = _gnash_hiss(rng, 0.75, 1.0)
 			"gnash_growl": buf = _gnash_hiss(rng, 0.32, 0.35)
 			"gnash_snap": buf = _gnash_snap(rng)
+			"rainbow": buf = _rainbow(rng)
+			"eyes_wake": buf = _eyes_wake(rng)
+			"eyes_stare": buf = _eyes_stare(rng)
 			_: buf = PackedFloat32Array([0.0])
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
 		_lock.lock()
@@ -76,7 +79,7 @@ static func _make_all() -> void:
 	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch", "tinkle",
 			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
 			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
-			"gnash_hiss", "gnash_growl", "gnash_snap"]:
+			"gnash_hiss", "gnash_growl", "gnash_snap", "rainbow", "eyes_wake", "eyes_stare"]:
 		get_sound(s)
 
 
@@ -604,4 +607,53 @@ static func _gnash_snap(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		b[i] = click + wood + thud + lp * 0.35 * exp(-t * 30.0)
 	for k in 7:   # the teeth grinding home: a quick run of little cracks
 		_tick(b, 0.012 + k * 0.011 + rng.randf() * 0.005, rng.randf_range(1300.0, 3200.0), 0.9 - k * 0.1, 70.0, rng)
+	return b
+
+
+# The rack of test tubes running through a rainbow (Ted, Dec 9): a run of glassy chimes up a pentatonic scale, one a
+# tube and a little higher each time round, with bubbles fizzing under it, then two notes falling back.
+static func _rainbow(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(2.9)
+	var scale := [1.0, 1.125, 1.25, 1.5, 1.667]
+	var t := 0.02
+	for k in 12:
+		var hz: float = 660.0 * float(scale[k % 5]) * pow(2.0, floorf(k / 5.0))
+		_ping(b, t, hz, 0.22 - k * 0.008, 6.0)
+		_ping(b, t + 0.004, hz * 2.0, 0.05, 9.0)
+		t += 0.13 - k * 0.003
+	_ping(b, t + 0.15, 1320.0 * 1.25, 0.16, 3.5)
+	_ping(b, t + 0.42, 1320.0, 0.14, 2.5)
+	for k in 22:
+		_bubble(b, rng.randf_range(0.05, 2.3), rng.randf_range(500.0, 1300.0), rng.randf_range(0.04, 0.1))
+	return b
+
+
+# The jar of eyes waking (Ted, Dec 9): a slow wet squelch, eyes rolling in their brew, a few gloopy bubbles rising.
+static func _eyes_wake(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(1.4)
+	var lp := 0.0
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.05)
+		ph += TAU * (70.0 + 45.0 * sin(t * 9.0) + 25.0 * sin(t * 23.0)) / RATE
+		var env := minf(t / 0.08, 1.0) * exp(-t * 2.2)
+		b[i] = (lp * 1.4 * (0.5 + 0.5 * sin(t * 19.0)) + sin(ph) * 0.3) * env
+	for k in 9:
+		_bubble(b, 0.05 + k * 0.13 + rng.randf_range(0.0, 0.06), rng.randf_range(160.0, 320.0), 0.3 - k * 0.02)
+	return b
+
+
+# ...and every eye turning out the front at once: a wet snap and a low, uneasy hum that swells and fades.
+static func _eyes_stare(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(1.1)
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.2)
+		var snap := lp * exp(-t * 40.0) * 1.3
+		var swell := sin(minf(t / 1.1, 1.0) * PI)
+		var hum := (sin(TAU * 98.0 * t) + 0.7 * sin(TAU * 104.0 * t) + 0.35 * sin(TAU * 147.0 * t + sin(t * 30.0))) * 0.22 * swell
+		b[i] = snap + hum
+	_bubble(b, 0.03, 240.0, 0.4)
 	return b

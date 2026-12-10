@@ -18,6 +18,7 @@ const RM = preload("res://scripts/refined_models.gd")
 const ChapelDress = preload("res://scripts/chapel_dress.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const XS = preload("res://scripts/angel_school_extras.gd")
 
 const W := 12.0
 const D := 10.0
@@ -42,6 +43,7 @@ const ST_Z := 2.15       # the first step's front edge
 const ST_N := 15         # steps (the 16th rise is onto the landing)
 const ST_RUN := 0.28
 const ST_TOP := -2.05    # ST_Z - ST_N * ST_RUN: the landing's edge
+const NEWEL := Vector3(-4.48, 0.0, 2.02)  # the newel post at the stair's foot, on the first tread (y: the tread)
 # openings: [middle, width, bottom, top]. Every door is DoorKit's (Ted, Dec 7, note 2): the main door a tall pair under
 # the portico, the hall, side and back doors single leaves, all opening outward in white marble surrounds; the
 # classroom doors through the hall wall glazed, under a glazed transom light, opening into the hall.
@@ -215,7 +217,6 @@ static func build(b, look: int, HB) -> void:
 			var y0 := 0.0 if fl == 1 else F2
 			var y1 := F2 if fl == 1 else WT
 			b.wall(HB.DRESSED, at[0], at[1], at[2], at[3], y0, y1, T, ops, stone)
-			b.frames(at[0], at[1], at[4], T, ops, stone.lightened(0.25), null, HB.CARVED)
 	# glass in the shut windows, the transom lights (and their bar) over the open ones; the open ones' frames, the
 	# sill rail you stand on to climb out, and the casements standing open (what you bump into: what dress() draws)
 	for w: Array in WINDOWS:
@@ -313,13 +314,41 @@ static func build(b, look: int, HB) -> void:
 		b.ab(HB.GOLD, Vector3(ST_X[0] + 0.01, top - 0.025, za - 0.05), Vector3(ST_X[1] - 0.018, top + 0.006, za + 0.012), gold, false)
 	# the stair's side toward the hall, a marble string (looks only) under the balustrade
 	b.ab(HB.CARVED, Vector3(ST_X[1] - 0.004, F1, ST_TOP), Vector3(ST_X[1] + 0.05, F1 + 0.14, ST_Z), stone.lightened(0.2), false)
-	# the balustrades: up the stair (sloped rail), along the gallery's edge over the stairwell (dress() draws them)
-	var foot := Vector3(ST_X[1] - 0.06, F1 + rise, ST_Z - 0.14)
-	var head := Vector3(ST_X[1] - 0.06, F2 - rise * 0.5, ST_TOP + 0.14)
-	var sl := (head - foot)
-	b.cbox((foot + head) * 0.5 + Vector3(0, 0.5, 0), Vector3(0.1, 1.0, sl.length()), Basis(Vector3.RIGHT, atan2(sl.y, -sl.z)))
+	# What you walk on up the stair (Ted, Dec 9: players stuck at its foot and on the first steps, both teams): a
+	# smooth ramp along the line of the nosings, from the hall floor a step's run in front of the first step to the
+	# landing's edge (37 degrees: under the player's 50-degree floor limit). The steps' own boxes are under it. Without
+	# it a body had to step up 16 times, and any step-up made while rubbing the balustrade or the wall failed (the
+	# lifted test move caught on them: tools/_ag_as_in_stairs.gd found every stall there), so it stood on a nosing.
+	var x0: float = ST_X[0]
+	var x1: float = ST_X[1]
+	var nose := func(z: float) -> float:   # (the line of the nosings)
+		return F1 + rise * (1.0 + (ST_Z - z) / ST_RUN)
+	var ramp := PackedVector3Array()
+	for x: float in [x0, x1]:
+		ramp.append_array([Vector3(x, F1, ST_Z + ST_RUN), Vector3(x, F2, ST_TOP), Vector3(x, F1, ST_TOP)])
+	var rs := ConvexPolygonShape3D.new()
+	rs.points = ramp
+	b.shapes.append([rs, Transform3D()])
+	# the balustrades: up the stair, along the gallery's edge over the stairwell (dress() draws them). The stair's
+	# is a slanted slab with upright ends, its foot on the line of the nosings (a sloped box hung its foot below
+	# that, a face looking down-and-out that pinned a body against the floor), from the foot newel to the head's
+	var guard := PackedVector3Array()
+	var gx := [x1 - 0.12, x1 - 0.02]
+	for z: float in [ST_Z - 0.03, ST_TOP + 0.02]:
+		var yb: float = minf(float(nose.call(z)), F2)
+		for x: float in gx:
+			guard.append_array([Vector3(x, yb, z), Vector3(x, yb + 0.95, z)])
+	var gs := ConvexPolygonShape3D.new()
+	gs.points = guard
+	b.shapes.append([gs, Transform3D()])
 	b.cbox(Vector3(ST_X[1] + 0.06, F2 + 0.5, (ST_TOP + 0.3 + zi) * 0.5), Vector3(0.12, 1.0, zi - ST_TOP - 0.3))
-	b.cbox(Vector3(ST_X[1] - 0.07, F1 + 0.55, ST_Z + 0.12), Vector3(0.2, 1.1, 0.2))   # (the newel post)
+	# the newel post: ON the first tread, flush with the stair's side (it stood on the hall floor 2 cm proud of the
+	# side and 22 cm in front of the first step: a pocket by the bottom step that caught anyone coming round it); round,
+	# as it is drawn, so a body brushing past it slides round instead of catching on a square corner
+	var nc := CylinderShape3D.new()
+	nc.radius = 0.075
+	nc.height = 1.06
+	b.shapes.append([nc, Transform3D(Basis(), Vector3(NEWEL.x, F1 + rise + 0.53, NEWEL.z))])
 	# ---- the hall wall, both floors: plaster, two doorways each (DoorKit lines them and hangs their doors)
 	for fl in [1, 2]:
 		var y0 := F1 if fl == 1 else F2
@@ -427,6 +456,7 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.mesh = _cache[key]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	INS.titles(root)   # (the titles on the bookshelf's spines: Label3D)
 	# a few lights: the two classrooms, the hall, the stars in the relic up on the pediment (no glints, no haze)
 	for l: Array in [[Vector3(1.6, F1 + 2.0, -1.2), Color(0.98, 0.98, 1.0), 0.6, 6.5], [Vector3(1.6, F2 + 2.0, -1.0), Color(1.0, 0.96, 0.86), 0.65, 6.5],
 			[Vector3(-3.5, F2 + 2.0, 0.6), Color(1.0, 0.95, 0.84), 0.6, 6.0], [Vector3(0.0, WT + 0.95, D * 0.5 + 0.4), Color(1.0, 0.92, 0.7), 0.35, 2.6]]:
@@ -454,6 +484,8 @@ static func _shader(code: String, key: String) -> ShaderMaterial:
 static func material(m: String, low: bool) -> Material:
 	if m.begins_with("ch_"):
 		return ChapelDress.material(m.substr(3), low)
+	if m.begins_with("ax_"):
+		return XS.material(m, low)
 	match m:
 		"paint": return RM._paint(Color.WHITE, 0.6, 0.0)
 		"gloss": return RM._paint(Color.WHITE, 0.25, 0.0)
@@ -464,7 +496,7 @@ static func material(m: String, low: bool) -> Material:
 			var c := RM._paint(Color.WHITE, 0.9, 0.0)
 			c.cull_mode = BaseMaterial3D.CULL_DISABLED
 			return c
-		"tube": return RM._glow(Color(0.97, 0.99, 1.0), 2.4)
+		"tube": return RM._glow(Color(1.0, 0.97, 0.9), 2.2)   # (a warm soft white: Ted, Dec 9, the lights "more heavenly")
 		"halo_glow": return RM._glow(Color(1.0, 0.9, 0.62), 2.2)
 		"glass": return _shader(INS.GLASS, "glass")
 		"marble": return _tex_mat(INS.MARBLE_SHADER, "marble", ["marble"], low)
@@ -481,6 +513,10 @@ static func material(m: String, low: bool) -> Material:
 		"sky": return _shader(INS.SKY_SHADER, "sky")
 		"banner": return _shader(INS.BANNER_SHADER, "banner")
 		"cloud": return _shader(INS.CLOUD_SHADER, "cloud")
+		"pages": return _shader(INS.PAGES_SHADER, "pages")
+		"soil": return _shader(INS.SOIL_SHADER, "soil")
+		"border": return _shader(INS.BORDER_SHADER, "border")
+		"toss": return _shader(INS.TOSS_SHADER, "toss")
 	return RM._paint(Color.WHITE, 0.5, 0.0)
 
 

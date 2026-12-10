@@ -1168,8 +1168,16 @@ static func _t(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color, 
 
 
 static func _q(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, out: Vector3) -> void:
-	_t(st, a, b, c, col, out)
-	_t(st, a, c, d, col, out)
+	# (both halves turned the way the whole quad faces: each turned on its own, a sliver half of a twisted quad
+	# came out wound against its neighbours, Dec 9 sweep)
+	var qn := (c - a).cross(d - b)
+	if qn.length_squared() < 1e-14:
+		_t(st, a, b, c, col, out)
+		_t(st, a, c, d, col, out)
+		return
+	var s := 1.0 if qn.dot(out) > 0.0 else -1.0
+	_t(st, a, b, c, col, (b - a).cross(c - a) * s)
+	_t(st, a, c, d, col, (c - a).cross(d - a) * s)
 
 
 # A block between two rectangles: c0 and its half size (x, z) at the foot, c1 and its half size at the top,
@@ -1215,6 +1223,13 @@ static func _point(st: SurfaceTool, c: Vector3, ax: Vector3, az: Vector3, tip: V
 		var p0 := c + ax * cos(a0) + az * sin(a0)
 		var p1 := c + ax * cos(a1) + az * sin(a1)
 		_t(st, p0, p1, tip, col, (p0 + p1) * 0.5 - c, Vector2(0, 0.3), Vector2(0, 0.3), Vector2(0, 1), col, tip_col)
+	# its base, closed (Dec 9 sweep: from under the Demon Store's cresting every spike was an open cup); a base
+	# under 1 cm across is left open (nothing shows through one that small, and there are hundreds)
+	if maxf(ax.length(), az.length()) >= 0.01:
+		for i in range(1, sides - 1):
+			var q0 := c + ax * cos(TAU * i / sides) + az * sin(TAU * i / sides)
+			var q1 := c + ax * cos(TAU * (i + 1) / sides) + az * sin(TAU * (i + 1) / sides)
+			_t(st, c + ax, q0, q1, col, c - tip, Vector2(0, 0.3), Vector2(0, 0.3), Vector2(0, 0.3))
 
 
 # A tube swept along a line of points, a radius at each. o: "sec" Callable(angle, u) -> radius factor; "col"
@@ -1409,12 +1424,21 @@ static func _skull_cracks(k: Dictionary, xf: Transform3D, s: float, variant: int
 		return xf * ((p + p.normalized() * lift) * s)
 	_flat(st)
 	var mid: Vector3 = on.call(d0, 0.0016)
+	# (wound one way all round: each turned by d0 alone, a corner where the crown dips turned over, Dec 9 sweep)
+	var rim := []
 	for j in 7:
 		var a0 := TAU * j / 7.0
-		var a1 := TAU * (j + 1) / 7.0
 		var r0 := 0.17 + 0.09 * absf(sin(j * 2.9 + seed))
-		var r1 := 0.17 + 0.09 * absf(sin((j + 1) % 7 * 2.9 + seed))
-		_t(st, mid, on.call(d0 + (t1 * cos(a0) + t2 * sin(a0)) * r0, 0.0012), on.call(d0 + (t1 * cos(a1) + t2 * sin(a1)) * r1, 0.0012), dark, xf.basis * d0)
+		rim.append(on.call(d0 + (t1 * cos(a0) + t2 * sin(a0)) * r0, 0.0012))
+	var turn := 0.0
+	for j in 7:
+		turn += ((rim[j] as Vector3) - mid).cross((rim[(j + 1) % 7] as Vector3) - mid).dot(xf.basis * d0)
+	for j in 7:
+		var p0: Vector3 = rim[j]
+		var p1: Vector3 = rim[(j + 1) % 7]
+		if p0.distance_to(p1) < 0.001:   # (two rim points on one spot of the surface: a sliver with no width)
+			continue
+		_t(st, mid, p0, p1, dark, (p0 - mid).cross(p1 - mid) * signf(turn))
 	for j in 5:
 		var a := TAU * j / 5.0 + 0.5 * sin(j * 1.7 + seed)
 		var ln := 0.55 + 0.4 * absf(sin(j * 2.3 + seed * 1.3))
@@ -1539,6 +1563,7 @@ static func _dressing(look: int, low: bool) -> Dictionary:
 		var into := flat if m.begins_with("decal") else mesh
 		st.commit(into)
 		into.surface_set_material(into.get_surface_count() - 1, part_material(m, low))
+		into.surface_set_name(into.get_surface_count() - 1, m)
 	return {"mesh": mesh, "decals": flat, "drool": _drool_mesh(drips)}
 
 
@@ -1583,7 +1608,7 @@ static func _ridge(k: Dictionary) -> void:
 # A forged spike standing on `base` along bas.y: a collar, a square bar twisted as it tapers to its point, barbs.
 static func _iron_spike(st: SurfaceTool, base: Vector3, ln: float, bas: Basis, seed: float, r := 0.06) -> void:
 	var up := bas.y.normalized()
-	_lathe(st, [[r * 1.9, 0.0], [r * 2.05, 0.5 * r], [r * 1.25, 1.3 * r], [r * 1.05, 1.9 * r]], base, 6, IRON, bas)
+	_lathe(st, [[0.0, 0.0], [r * 1.9, 0.0], [r * 2.05, 0.5 * r], [r * 1.25, 1.3 * r], [r * 1.05, 1.9 * r], [0.0, 1.9 * r]], base, 6, IRON, bas)   # (collar closed on top: round the spike it was an open ring, Dec 9 sweep)
 	var n := (5 if ln < 0.6 else 7) if ln < 0.9 else 10
 	var pts := []
 	var radii := []
@@ -1744,11 +1769,11 @@ static func _chimney(k: Dictionary) -> void:
 	for i in knots.size() - 1:
 		var a: Array = knots[i]
 		var b: Array = knots[i + 1]
-		_block(st, Vector3(a[0], a[1], z + a[3]), Vector2(a[2], a[2]), Vector3(b[0], b[1], z + b[3]), Vector2(b[2], b[2]), BASALT, Basis(Vector3.UP, 0.12 * i), false)
+		_block(st, Vector3(a[0], a[1], z + a[3]), Vector2(a[2], a[2]), Vector3(b[0], b[1], z + b[3]), Vector2(b[2], b[2]), BASALT, Basis(Vector3.UP, 0.12 * i), true)   # (ends closed: from under the roof the stack was open, Dec 9 sweep)
 		if i > 0:
 			_box(iron, Vector3(a[0], a[1], z + a[3]), Vector3(a[2] * 2.0 + 0.09, 0.1, a[2] * 2.0 + 0.09), IRON, Basis(Vector3.UP, 0.12 * i - 0.06) * Basis(Vector3.BACK, 0.12 * sin(i * 2.0)))
 	# where it comes through the slates
-	_block(iron, Vector3(-3.42, 4.72, z), Vector2(0.52, 0.44), Vector3(-3.4, 5.22, z), Vector2(0.37, 0.37), IRON, Basis(), false)
+	_block(iron, Vector3(-3.42, 4.72, z), Vector2(0.52, 0.44), Vector3(-3.4, 5.22, z), Vector2(0.37, 0.37), IRON, Basis(), true)
 	# its crown
 	var top := Vector3(-3.42, 8.15, z)
 	_block(iron, top, Vector2(0.29, 0.29), top + Vector3(0, 0.16, 0), Vector2(0.36, 0.36), IRON, Basis(Vector3.UP, 0.36))
@@ -1863,13 +1888,13 @@ static func _beams(k: Dictionary) -> void:
 			if split and i == 5:
 				# the break: each half ends in splinters, a gap between
 				cb = ca.lerp(b[0], 0.34)
-				_splinters(st, cb, Vector3.RIGHT, a[1], wood, 1.0)
+				_splinters(st, cb, (b[0] as Vector3) - ca, a[1], wood, 1.0)
 				var cc: Vector3 = ca.lerp(b[0], 0.66)
-				_block(st, cc, Vector2(a[1].x, a[1].y), b[0], Vector2(b[1].x, b[1].y), wood, Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), false, bi * 9.0 + cc.x)
-				_splinters(st, cc, Vector3.LEFT, a[1], wood, 2.0)
+				_block(st, cc, Vector2(a[1].x, a[1].y), b[0], Vector2(b[1].x, b[1].y), wood, Basis(Vector3.UP, Vector3.RIGHT, Vector3.BACK), true, bi * 9.0 + cc.x)   # (turned like the rest of the beam: it stood a quarter turn round, its end not the splinters' size, Dec 9 sweep)
+				_splinters(st, cc, ca - (b[0] as Vector3), a[1], wood, 2.0)
 			# (the block's own "up" is the beam's length: x across is the beam's height, z its width)
 			_block(st, ca, Vector2(a[1].x, a[1].y), cb, Vector2(b[1].x, b[1].y) if not (split and i == 5) else Vector2(a[1].x, a[1].y), wood,
-					Basis(Vector3.UP, Vector3.RIGHT, Vector3.BACK), false, bi * 9.0 + ca.x)
+					Basis(Vector3.UP, Vector3.RIGHT, Vector3.BACK), i == 0 or i == n - 1 or (split and i == 5), bi * 9.0 + ca.x)   # (its two far ends capped: they stood open, Dec 9 sweep)
 		# iron bands, riveted
 		for bx: float in ([-3.2, -1.7, 2.3, 3.2] if split else [-3.2, -1.3, 1.3, 3.2]):
 			var sag := -0.16 * maxf(0.0, 1.0 - absf(bx - 0.5) / 3.6) if split else 0.0
@@ -1938,20 +1963,29 @@ static func _beams(k: Dictionary) -> void:
 
 # The torn end of a broken beam: slivers standing out of it along `dir`.
 static func _splinters(st: SurfaceTool, c: Vector3, dir: Vector3, half: Vector2, col: Color, seed: float) -> void:
+	# (across the beam's own run, not the world's x: the sagging beam's end leaned and this sat crooked on it, Dec 9
+	# sweep. `half` is (height, width) as the beam's blocks have it.)
+	dir = dir.normalized()
+	var u := (Vector3.UP - dir * dir.dot(Vector3.UP)).normalized()
+	var w := dir.cross(u).normalized()
 	_flat(st)
 	for i in 9:
 		var oy := (fmod(i * 0.37 + seed * 0.21, 1.0) - 0.5) * 2.0 * half.x * 0.8
 		var oz := (fmod(i * 0.61 + seed * 0.43, 1.0) - 0.5) * 2.0 * half.y * 0.8
 		var ln := 0.06 + 0.22 * fmod(i * 0.73 + seed * 0.3, 1.0)
-		var base := c + Vector3(0, oy, oz)
-		var tip := base + dir * ln + Vector3(0, oy * 0.3, oz * 0.3)
+		var base := c + u * oy + w * oz
+		var tip := base + dir * ln + (u * oy + w * oz) * 0.3
 		for q in 3:
 			var a0 := TAU * q / 3.0
 			var a1 := TAU * (q + 1) / 3.0
-			var p0 := base + Vector3(0, cos(a0), sin(a0)) * 0.035
-			var p1 := base + Vector3(0, cos(a1), sin(a1)) * 0.035
+			var p0 := base + (u * cos(a0) + w * sin(a0)) * 0.035
+			var p1 := base + (u * cos(a1) + w * sin(a1)) * 0.035
 			_t(st, p0, p1, tip, col.lightened(0.25), (p0 + p1) * 0.5 - base, Vector2(c.x, q), Vector2(c.x, q + 0.2), Vector2(c.x + ln, q + 0.1))
-	_q(st, c + Vector3(0, -half.x, -half.y), c + Vector3(0, half.x, -half.y), c + Vector3(0, half.x, half.y), c + Vector3(0, -half.x, half.y), col.darkened(0.3), dir)
+	var f := c + dir * 0.002   # (2 mm proud of the block end it lies on: in its plane the two flickered; 25 mm in from its edges,
+	# or its back showed past the corner)
+	var hx := half.x - 0.025
+	var hy := half.y - 0.025
+	_q(st, f - u * hx - w * hy, f + u * hx - w * hy, f + u * hx + w * hy, f - u * hx + w * hy, col.darkened(0.3), dir)
 
 
 # A meat hook hanging from `top`.
@@ -1965,7 +1999,7 @@ static func _hook(st: SurfaceTool, top: Vector3, turn: float) -> void:
 		pts.append(top + Vector3(0, -0.08 - 0.06 * minf(u * 3.0, 1.0), 0) + (side * (0.065 * (1.0 - cos(a))) + Vector3.UP * (-0.065 * sin(a))) * minf(u * 2.0, 1.0))
 		radii.append(maxf(0.016 * (1.0 - u * u), 0.003))
 	_ring(st, top + Vector3(0, -0.035, 0), Vector3.UP, side, 0.03, 0.01, IRON, 8, 4)
-	_sweep(st, pts, radii, 5, IRON_PALE, {"open": true})
+	_sweep(st, pts, radii, 5, IRON_PALE)   # (capped: its top end was open to anyone looking down on it, Dec 9 sweep)
 
 
 # What hangs over the altar: a gibbet cage on a chain from the middle beam, and what is left of whoever was
@@ -1985,7 +2019,7 @@ static func _gibbet(k: Dictionary) -> void:
 		var a := TAU * i / 8.0 + 0.2
 		var dir := Vector3(cos(a), 0, sin(a))
 		# the cap's ribs, then the bar down to the floor of the cage: one of them bent out
-		_sweep(st, [c + Vector3(0, 3.14, 0) + dir * 0.03, c + Vector3(0, 3.1, 0) + dir * 0.2, c + Vector3(0, y_top, 0) + dir * rr], [0.012, 0.012, 0.012], 4, IRON, {"hard": true, "open": true})
+		_sweep(st, [c + Vector3(0, 3.14, 0) + dir * 0.03, c + Vector3(0, 3.1, 0) + dir * 0.2, c + Vector3(0, y_top, 0) + dir * rr], [0.012, 0.012, 0.012], 4, IRON, {"hard": true})   # (closed: where they meet in the middle their ends were open, Dec 9 sweep)
 		var bow := 0.13 if i == 2 else 0.0
 		var pts := []
 		for j in 6:
@@ -2217,6 +2251,15 @@ static func _shell_part(st: SurfaceTool, xf: Transform3D, prof: Array, a0: float
 			for i in prof.size() - 1:
 				_q(st, at.call(prof[i][0], prof[i][1], e), at.call(prof[i + 1][0], prof[i + 1][1], e), at.call(float(prof[i + 1][0]) - thick, prof[i + 1][1], e),
 						at.call(float(prof[i][0]) - thick, prof[i][1], e), inner.lightened(0.1), out)
+		# and its top and bottom rims (open, the maiden's doors showed their insides from above and below: Dec 9 sweep)
+		for ii: int in [0, prof.size() - 1]:
+			var r: float = prof[ii][0]
+			var y: float = prof[ii][1]
+			var out := xf.basis * (Vector3.DOWN if ii == 0 else Vector3.UP)
+			for j in seg:
+				var b0 := lerpf(a0, a1, float(j) / seg)
+				var b1 := lerpf(a0, a1, float(j + 1) / seg)
+				_q(st, at.call(r, y, b0), at.call(r, y, b1), at.call(r - thick, y, b1), at.call(r - thick, y, b0), inner.lightened(0.1), out)
 
 
 static func _prof_r(prof: Array, y: float) -> float:
@@ -2374,7 +2417,7 @@ static func _pillars(k: Dictionary) -> void:
 			# of pale ashen stone on a black foot under a black head, fire in their cracks: PARTS mode 11)
 			var foot := Vector3(sx * 2.4, FLOOR - 0.02, z)
 			var broken := is_equal_approx(sx * 2.4, BROKEN_PILLAR.x) and is_equal_approx(z, BROKEN_PILLAR.z)
-			_lathe(_st(k, "stone"), [[0.4, 0.0, true], [0.4, 0.2, true], [0.33, 0.3, true]], foot, 8, dark, turn)
+			_lathe(_st(k, "stone"), [[0.4, 0.0, true], [0.4, 0.2, true], [0.33, 0.3, true], [0.0, 0.3, true]], foot, 8, dark, turn)
 			if broken:
 				_lathe(_st(k, "pillar"), [[0.3, 0.3, true], [0.285, 0.36], [0.272, PILLAR_STUMP]], foot, 8, ash, turn)
 				_snapped(k, "pillar", foot, PILLAR_STUMP, 1.0, turn, 0.272, ash, 1.0)

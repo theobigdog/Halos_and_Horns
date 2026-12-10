@@ -19,6 +19,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const DK = preload("res://scripts/door_kit.gd")   # (its keyhole plate: Ted, Dec 9, D1 + D6)
 
 const BUILDERS := {
 	"dungeon/wall_door": "_build", "dungeon/wall_door_scaffold": "_build",
@@ -327,9 +328,8 @@ static func _oak(k: Dictionary, hx: float, dir: float, w: float, sp: Array, gate
 		P.sb(iron, at.call(hu, hy, zf + f * 0.006), Vector3(0.09, 0.09, 0.012), 0.012, ir, Basis(), 2)
 		P.sb(iron, at.call(hu, hy + 0.0, zo + f * 0.004), Vector3(0.03, 0.03, 0.02), 0.008, ir.lightened(0.1), Basis(), 2)
 		P.tube(iron, P.arc(at.call(hu, hy - 0.062, zo + f * 0.006), Vector3.RIGHT, Vector3.UP, 0.058, 0.0, TAU, 20), 0.0085, ir.lightened(0.14), 8)
-	# and a keyhole plate under it, outside
-	P.sb(iron, at.call(hu, hy - 0.2, -0.0135), Vector3(0.05, 0.09, 0.012), 0.006, ir, Basis(), 1)
-	P.hbox(iron, at.call(hu, hy - 0.205, -0.0062), Vector3(0.012, 0.03, 0.004), Color(0.02, 0.02, 0.02))
+	# and a keyhole plate under it, outside: a real keyhole through it (a round over a flared slot), not a slit
+	DK._keyplate(iron, at.call(hu, hy - 0.19, -0.02), Vector3(dir, 0, 0), Vector3.UP, Vector3.BACK, 0.025, -0.055, 0.035, 0.012, ir)
 
 
 # An iron cell door: a flat-bar frame and rails, round bars through them, a lock box on the inside face, hinge
@@ -363,7 +363,6 @@ static func _bars(k: Dictionary, hx: float, dir: float, w: float, sp: Array) -> 
 	# the lock: a box on the inside face, a keyhole plate on the front, a ring to pull
 	var lu := w - 0.14   # (its box clear of the stop the leaf shuts against)
 	P.sb(iron, at.call(lu, 1.08, zc - 0.045), Vector3(0.17, 0.22, 0.06), 0.01, ir.darkened(0.15), Basis(), 2)
-	P.sb(iron, at.call(lu, 1.08, zc + 0.016), Vector3(0.1, 0.14, 0.01), 0.006, ir, Basis(), 1)
-	P.hbox(iron, at.call(lu, 1.06, zc + 0.022), Vector3(0.014, 0.04, 0.004), Color(0.02, 0.02, 0.02))
+	DK._keyplate(iron, at.call(lu, 1.07, zc + 0.011), Vector3(dir, 0, 0), Vector3.UP, Vector3.BACK, 0.05, -0.06, 0.08, 0.01, ir)
 	P.tube(iron, P.arc(at.call(lu - 0.11, 0.98, zc + 0.03), Vector3.RIGHT, Vector3.UP, 0.05, 0.0, TAU, 18), 0.008, ir.lightened(0.14), 8)
 	P.sb(iron, at.call(lu - 0.11, 1.03, zc + 0.02), Vector3(0.03, 0.03, 0.02), 0.006, ir.lightened(0.1), Basis(), 2)

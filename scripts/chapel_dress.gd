@@ -299,6 +299,7 @@ static func _dressing(low: bool) -> Dictionary:
 		st.generate_normals()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
+		mesh.surface_set_name(mesh.get_surface_count() - 1, m)
 	return {"mesh": mesh, "doors": _door_mesh(low)}
 
 
@@ -406,6 +407,7 @@ static func _door_mesh(low: bool, d := {}) -> ArrayMesh:   # (d: another pose of
 		st.generate_normals()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
+		mesh.surface_set_name(mesh.get_surface_count() - 1, m)
 	return mesh
 
 
@@ -645,6 +647,11 @@ static func _chandelier(k: Dictionary) -> void:
 	var blue := Color(0.16, 0.4, 1.0)
 	var girdle := [[0.03, -0.01], [0.066, -0.045], [0.08, -0.085], [0.06, -0.14], [0.0, -0.225]]
 	K._flat(gem)
+	# its table, under the collar (the stone's top was open: Dec 9 sweep)
+	for j in 8:
+		var a0 := TAU * j / 8.0
+		var a1 := TAU * (j + 1) / 8.0
+		K._t(gem, Vector3(c.x, gy - 0.01, c.z), Vector3(c.x + cos(a0) * 0.03, gy - 0.01, c.z + sin(a0) * 0.03), Vector3(c.x + cos(a1) * 0.03, gy - 0.01, c.z + sin(a1) * 0.03), blue, Vector3.UP)
 	for i in girdle.size() - 1:
 		var r0: float = girdle[i][0]
 		var r1: float = girdle[i + 1][0]
@@ -730,7 +737,7 @@ static func _candle(k: Dictionary, foot: Vector3, h: float, r: float, seed: floa
 		radii.append(r * float(q[1]))
 	var glow := func(u: float) -> Color:
 		return Color(WAX.r, WAX.g, WAX.b, u)
-	K._sweep(wax, pts, radii, 9, WAX, {"col": glow, "open": true})
+	K._sweep(wax, pts, radii, 9, WAX, {"col": glow})   # (capped under the rim: its open top showed through the rim's joins, Dec 9 sweep)
 	var top: Vector3 = pts[pts.size() - 1] + Vector3(0, 0.012, 0)   # (the rim's highest side; the wall stops 12 mm under it)
 	# the rim: melted lower on one side, a hollow inside it round the wick
 	var low := seed * 1.7
@@ -749,8 +756,12 @@ static func _candle(k: Dictionary, foot: Vector3, h: float, r: float, seed: floa
 		var i1 := top + d1 * r * 0.5 + Vector3(0, -0.011, 0)
 		K._q(wax, o0, o1, i1, i0, lit, Vector3.UP)
 		K._t(wax, i0, i1, top + Vector3(0, -0.013, 0), lit, Vector3.UP)
-		# (the wall of the candle rises to meet the uneven rim)
-		K._q(wax, top + d0 * r * 0.92 + Vector3(0, -0.012, 0), top + d1 * r * 0.92 + Vector3(0, -0.012, 0), o1, o0, lit, (d0 + d1))
+		# (the wall of the candle rises to meet the uneven rim; its foot is inside the candle, closed underneath:
+		# where it stood on the body's own rim, the two rings never matched and the gaps showed, Dec 9 sweep)
+		var f0 := top + d0 * r * 0.86 + Vector3(0, -0.016, 0)
+		var f1 := top + d1 * r * 0.86 + Vector3(0, -0.016, 0)
+		K._q(wax, f0, f1, o1, o0, lit, (d0 + d1))
+		K._t(wax, f0, f1, top + Vector3(0, -0.016, 0), lit, Vector3.DOWN)
 	# wax that ran over the lip: short, fat, each ending in a bead, hugging the candle
 	for j in 4:
 		var a := low + (j - 1.5) * 0.9 + 0.3 * sin(seed + j * 2.0)
@@ -953,7 +964,7 @@ static func _statue(k: Dictionary) -> void:
 				var bend := -fwd * ln * 0.06 + (up * -sin(th) + sd * s * cos(th)) * ln * 0.07   # (each curves a little, out and back)
 				var w := (0.05 if row == 0 else 0.042) * (0.85 + 0.25 * sin(t * PI))
 				K._sweep(gold, [foot - d * 0.01, foot + d * ln * 0.4 + bend * 0.7, foot + d * ln * 0.8 + bend, foot + d * ln + bend * 0.6],
-						[w * 0.55, w, w * 0.8, 0.004], 4, GOLD if row == 0 else GOLD.lightened(0.08), {"side": d.cross(fwd), "squash": Vector2(1.0, 0.16), "open": true,
+						[w * 0.55, w, w * 0.8, 0.004], 4, GOLD if row == 0 else GOLD.lightened(0.08), {"side": d.cross(fwd), "squash": Vector2(1.0, 0.16),   # (capped: a feather's open end showed from beside the statue, Dec 9 sweep)
 						"col": func(u: float) -> Color: return GOLD_DEEP.lerp(GOLD.lightened(0.12), u)})
 
 
@@ -983,7 +994,7 @@ static func _rose_ring(k: Dictionary) -> void:
 	var stone := Color(0.86, 0.84, 0.79)
 	var face := Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN)   # (turned round +z: the window looks out along it)
 	K._lathe(st, [[0.69, -0.02, true], [0.69, 0.05], [0.665, 0.085], [0.625, 0.095], [0.6, 0.075, true], [0.575, 0.06], [0.55, 0.075, true], [0.525, 0.105], [0.49, 0.105],
-			[0.462, 0.08, true], [0.455, 0.02], [0.455, -0.02]], ROSE, 36, stone, face)
+			[0.462, 0.08, true], [0.455, 0.02], [0.455, -0.02, true], [0.69, -0.02]], ROSE, 36, stone, face)   # (its back closed: Dec 9 sweep)
 	for j in 8:   # (four keystones and four lesser, breaking the ring)
 		var a := TAU * j / 8.0 + PI * 0.5
 		var dir := Vector3(cos(a), sin(a), 0)

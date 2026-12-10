@@ -1,9 +1,11 @@
 # The angel school's outside, the fine work (classroom.gd is the building): the four Ionic columns, the pediment's
-# relief (the chapel's relic, the halo with its sunburst and star, between two great carved wings), the name in
-# gold on the frieze, the cupola with the school bell, the acroteria, the windows (frames, casements with their
-# panes, some standing wide open on their hinges), the doors' marble surrounds (the doors themselves are DoorKit's),
-# the foundation's big bevelled stones (an AI-made picture, assets/textures/angel_school/plinth.png, made on the 4090
-# with SDXL like the street surfaces).
+# relief (the chapel's relic, the halo with its sunburst and star, between two great carved feathered wings), the
+# name in gold on the frieze, the polished gold ridge beam, the cupola with the school bell, the acroteria, the
+# windows (square marble frames, casements with their panes and handles on the room's side, some standing wide open
+# on their hinges), the doors' marble surrounds (the doors themselves are DoorKit's), the foundation's big bevelled
+# stones (an AI-made picture, assets/textures/angel_school/plinth.png, made on the 4090 with SDXL like the street
+# surfaces). Ted's Dec 9 notes on the outside: handles inside, wings that read as wings, a shiny chased ridge beam, no
+# cornice over the main door's sunburst, volutes clear of everything, square marble window frames.
 extends RefCounted
 
 const C = preload("res://scripts/classroom.gd")
@@ -64,6 +66,11 @@ static func _surround(b, HB, d: Dictionary, stone: Color, gold: Color) -> void:
 		put.call(HB.CARVED, sx * xi, sx * xo, pt, hy0, -0.008, C.SURR_OUT, lit)
 	put.call(HB.CARVED, -(xo + 0.03), xo + 0.03, hy0, hy1, -0.016, C.SURR_OUT + 0.012, lit)
 	put.call(HB.CARVED, -xo, xo, hy1, hy1 + 0.14, -0.024, 0.035, lit.lightened(0.1))
+	if int(d.get("leaves", 1)) == 2:
+		# the main door: no cornice (Ted, Dec 9: "the horizontal shelf blocking the sun thing here can please go"),
+		# the frieze capped by its gilt fillet, kept behind the sunburst's face
+		put.call(HB.GOLD, -(xo + 0.05), xo + 0.05, hy1 + 0.14, hy1 + 0.165, -0.032, 0.042, gold)
+		return
 	put.call(HB.GOLD, -(xo + 0.05), xo + 0.05, hy1 + 0.14, hy1 + 0.165, -0.032, 0.09, gold)
 	put.call(HB.CARVED, -(xo + 0.09), xo + 0.09, hy1 + 0.165, hy1 + 0.27, -0.04, 0.15, lit)
 	put.call(HB.CARVED, -(xo + 0.11), xo + 0.11, hy1 + 0.27, hy1 + 0.3, -0.048, 0.17, lit.lightened(0.08))
@@ -94,9 +101,11 @@ static func dress(k: Dictionary, look: int) -> void:
 	_pediment(k, gold, stone)
 	_name(k, gold)
 	_cupola(k, gold, stone)
+	_ridge(k, gold)
 	_plinth(k, stone)
 	for w: Array in C.WINDOWS:
 		_window(k, w, gold)
+		_frame(k, w, stone)
 	_fanlight(k, gold)
 
 
@@ -121,34 +130,43 @@ static func _column(k: Dictionary, foot: Vector3, gold: Color, stone: Color) -> 
 		return 1.0 - 0.06 * pow(absf(sin(a * 8.0)), 0.6)})   # (sixteen flutes, the arrises sharp)
 	var ty := foot.y + top
 	var rt: float = radii[3]
-	K._lathe(m, [[rt, ty, true], [rt + 0.025, ty + 0.02], [rt + 0.02, ty + 0.05, true], [rt - 0.005, ty + 0.07], [rt + 0.06, ty + 0.16, true], [rt + 0.1, ty + 0.22]].map(func(q: Array) -> Array:
+	# (the bell and the echinus flare no wider than rt + 0.07: at rt + 0.1 they reached out through the volutes, Ted's
+	# Dec 9 note: "clipped off by the pillars")
+	K._lathe(m, [[0.0, ty], [rt, ty, true], [rt + 0.025, ty + 0.02], [rt + 0.02, ty + 0.05, true], [rt - 0.005, ty + 0.07], [rt + 0.05, ty + 0.16, true], [rt + 0.07, ty + 0.22, true], [0.0, ty + 0.22]].map(func(q: Array) -> Array:
 		var o := q.duplicate()
 		o[1] = float(o[1]) - foot.y
 		return o), foot, 12, stone)
-	# the cushions, front to back on each side, waisted in the middle
+	# the cushions, front to back on each side, waisted in the middle, and the block between them under the abacus
 	var cy := ty + 0.27
+	bx(m, Vector3(foot.x - 0.27, cy - 0.03, foot.z - 0.31), Vector3(foot.x + 0.27, cy + 0.097, foot.z + 0.31), stone)
 	for sx: float in [-1.0, 1.0]:
 		var cp := []
 		var cr := []
 		for i in 5:
 			var t := i / 4.0
-			cp.append(Vector3(foot.x + sx * 0.25, cy, foot.z - 0.24 + 0.48 * t))
-			cr.append(0.11 * (1.0 - 0.28 * sin(t * PI)))
+			cp.append(Vector3(foot.x + sx * 0.27, cy - 0.02, foot.z - 0.32 + 0.64 * t))
+			cr.append(0.115 * (1.0 - 0.25 * sin(t * PI)))
 		K._sweep(m, cp, cr, 8, stone, {"side": Vector3.UP})
-		# the volutes, one on each face: a flat scroll rolling in from the cushion's top, tightening toward its middle
+		# the volutes, one on each face, wholly in front of everything behind them and under the abacus: a scroll
+		# starting at the canalis' end at the top, rolling outward and down and in, tightening to a boss at its eye
 		for sz: float in [-1.0, 1.0]:
 			var sp := []
 			var sr := []
-			var c0 := Vector3(foot.x + sx * 0.25, cy - 0.01, foot.z + sz * 0.245)
-			for j in 11:
-				var t := j / 10.0
-				var a := PI * 0.5 + sx * (-t * TAU * 1.6)
-				var rad := 0.11 * (1.0 - 0.72 * t)
-				sp.append(c0 + Vector3(cos(a) * rad, sin(a) * rad, sz * 0.012 * t))
-				sr.append(lerpf(0.02, 0.012, t))
-			K._sweep(_st(k, "ch_gold"), sp, sr, 4, gold, {"side": Vector3.BACK})
+			var c0 := Vector3(foot.x + sx * 0.27, cy - 0.05, foot.z + sz * 0.335)
+			var segs := 20 if sz > 0.0 else 12   # (the street's side rounder; the back faces the wall)
+			for j in segs + 1:
+				var t := float(j) / segs
+				var a := PI * 0.5 - sx * t * TAU * 1.75
+				var rad := 0.125 * (1.0 - 0.74 * t)
+				sp.append(c0 + Vector3(cos(a) * rad, sin(a) * rad, sz * 0.008 * t))
+				sr.append(lerpf(0.017, 0.011, t))
+			K._sweep(_st(k, "ch_gold"), sp, sr, 4, gold, {"side": Vector3.BACK * sz})
+			K._blob(_st(k, "ch_gold"), c0 + Vector3(0, 0, sz * 0.012), Vector3(0.03, 0.014, 0.03), gold, {"lat": 2, "lon": 6}, Basis(Vector3.RIGHT, PI * 0.5))
+	# the canalis: a gilt band across each face from one volute's top to the other's
+	for sz: float in [-1.0, 1.0]:
+		bx(_st(k, "ch_gold"), Vector3(foot.x - 0.27, cy + 0.058, foot.z + sz * 0.3), Vector3(foot.x + 0.27, cy + 0.09, foot.z + sz * 0.342), gold)
 	# the echinus between them, and the abacus on top
-	K._lathe(m, [[rt + 0.02, cy - 0.12, true], [rt + 0.07, cy - 0.06], [rt + 0.08, cy - 0.02]].map(func(q: Array) -> Array:
+	K._lathe(m, [[0.0, cy - 0.12], [rt + 0.02, cy - 0.12, true], [rt + 0.05, cy - 0.06], [rt + 0.065, cy - 0.02, true], [0.0, cy - 0.02]].map(func(q: Array) -> Array:
 		var o := q.duplicate()
 		o[1] = float(o[1]) - foot.y
 		return o), foot, 12, stone)
@@ -165,37 +183,108 @@ static func _pediment(k: Dictionary, gold: Color, stone: Color) -> void:
 	var s := 1.7
 	var at := Vector3(0, C.WT + 0.1, face)
 	relic(k, at, s, gold, Basis())
-	# the wings: rows of long flat feathers, the outer ones following the roof's slope
+	# the wings (Ted, Dec 9: the old rows of flat shards didn't read as anything): a great wing spread along each slope,
+	# its leading edge under the raking cornice, the long primaries fanning out into the corner, the secondaries
+	# hanging from the arm, two rows of short coverts over their roots, a gilt line along the leading edge
 	var st := _st(k, "ch_stone")
+	var z0 := face - 0.004   # (every feather's edges let into the tympanum)
+	var lim := func(x: float) -> float: return C.WT + (C.W * 0.5 - absf(x)) * C.PITCH - 0.22   # (under the cornice)
+	var arm := [Vector2(0.72, 1.08), Vector2(1.4, 1.12), Vector2(2.2, 0.9), Vector2(3.0, 0.64), Vector2(3.6, 0.44)]
+	var arm_y := func(x: float) -> float:
+		for i in arm.size() - 1:
+			if x <= arm[i + 1].x or i == arm.size() - 2:
+				return C.WT + lerpf(arm[i].y, arm[i + 1].y, clampf((x - arm[i].x) / (arm[i + 1].x - arm[i].x), 0.0, 1.0))
+		return C.WT
+	# (the way a feather points, by where along the arm it springs: steep near the body, flat along the slope at the tip)
+	var fdir := func(x: float) -> Vector2: return Vector2(0.25, -1.0).lerp(Vector2(1.0, -0.3), smoothstep(0.9, 3.6, x)).normalized()
+	var pale := WHITE.lerp(stone, 0.4)
 	for sx: float in [-1.0, 1.0]:
-		var root := Vector3(sx * 0.62, C.WT + 0.95, face + 0.03)
-		for row in 3:
-			var n := 9 - row * 2
-			for i in n:
-				var t := float(i) / (n - 1)
-				var reach := lerpf(1.25, 4.8, t) * (1.0 - row * 0.22)
-				var ang := lerpf(0.5, 0.18, t) - row * 0.18   # (above level at the root, down the slope at the tip)
-				var dir := Vector3(sx * cos(ang), sin(ang), 0)
-				var c := root + dir * reach * 0.5 + Vector3(0, -row * 0.16, 0.012 * row)
-				var len := reach * (0.62 if row == 0 else 0.52)
-				var wid := 0.11 - row * 0.015
-				var bas := Basis(dir, Vector3.BACK.cross(dir), Vector3.BACK)
-				# (kept under the raking cornice: the slope's line, less a margin)
-				var tip := c + dir * len * 0.5
-				var lim := C.WT + (C.W * 0.5 - absf(tip.x)) * C.PITCH - 0.22
-				if tip.y > lim:
-					c.y -= tip.y - lim
-				K._blob(st, c, Vector3(len * 0.5, wid, 0.035), WHITE.lerp(stone, 0.5), {"lat": 2, "lon": 6}, bas)
-		# the wing's shoulder, a rounded boss where the feathers spring
-		K._blob(st, root + Vector3(sx * 0.12, -0.05, 0.02), Vector3(0.3, 0.2, 0.05), WHITE.lerp(stone, 0.5), {"lat": 4, "lon": 10})
+		var fe := func(root: Vector2, tip: Vector2, hw: float, h: float, col: Color) -> void:
+			_feather(st, Vector2(root.x * sx, root.y), Vector2(tip.x * sx, tip.y), hw, h, z0, col)
+		# the primaries, outermost first: from the wrist out into the corner
+		for i in 6:
+			var f := 1.0 - i / 5.0
+			var rx := lerpf(2.55, 3.55, f)
+			var tx := lerpf(3.25, 4.75, f)
+			var ty: float = minf(lerpf(C.WT + 0.12, lim.call(4.75) - 0.09, f), lim.call(tx) - 0.09)
+			fe.call(Vector2(rx, arm_y.call(rx) - 0.02), Vector2(tx, ty), 0.075, 0.05, stone.darkened(0.03))
+		# the secondaries, hanging from the arm
+		for i in 7:
+			var f := i / 6.0
+			var rx := lerpf(0.95, 2.45, f)
+			fe.call(Vector2(rx, arm_y.call(rx) - 0.03), Vector2(rx + lerpf(0.3, 0.66, f), C.WT + 0.1 + 0.3 * pow(1.0 - f, 1.5)), 0.1, 0.055, stone)   # (the inner ones shorter)
+		# the coverts: two rows of short rounded feathers over the roots (the lower row first: the upper lies on it)
+		for i in 7:
+			var rx := lerpf(1.0, 3.3, i / 6.0)
+			var d: Vector2 = fdir.call(rx)
+			var r := Vector2(rx, arm_y.call(rx) - 0.06) + d * 0.12
+			fe.call(r, r + d * 0.42, 0.09, 0.07, pale)
+		for i in 8:
+			var rx := lerpf(0.85, 3.45, i / 7.0)
+			var d: Vector2 = fdir.call(rx)
+			var r := Vector2(rx, arm_y.call(rx) - 0.01)
+			fe.call(r, r + d * 0.34, 0.085, 0.085, WHITE.lerp(stone, 0.2))
+		# the arm: a rounded leading edge along the top, tapering to the wrist, a gilt line along it
+		var ap := []
+		var ar := []
+		var gp := []
+		for p: Vector2 in arm:
+			ap.append(Vector3(p.x * sx, C.WT + p.y + 0.03, face + 0.02))
+			ar.append(lerpf(0.06, 0.035, (p.x - 0.72) / 2.88))
+			gp.append(Vector3(p.x * sx, C.WT + p.y + 0.03 + 0.8 * float(ar.back()), face + 0.02 + 0.5 * float(ar.back())))
+		K._sweep(st, ap, ar, 6, WHITE.lerp(stone, 0.2), {"side": Vector3.BACK})
+		K._sweep(_st(k, "ch_gold"), gp, [0.011, 0.011, 0.01, 0.009, 0.008], 4, gold)
+		# the wing's shoulder, a rounded boss where it springs
+		K._blob(st, Vector3(sx * 0.74, C.WT + 1.06, face + 0.02), Vector3(0.17, 0.15, 0.06), WHITE.lerp(stone, 0.2), {"lat": 4, "lon": 8})
 	# acroteria: a gilded urn at each corner and a halo with its star at the peak
 	for sx: float in [-1.0, 1.0]:
 		var u := Vector3(sx * (C.W * 0.5 - 0.15), C.WT + 0.28, C.D * 0.5 - 0.05)
 		K._lathe(_st(k, "ch_gilt"), [[0.0, 0.0], [0.13, 0.0, true], [0.13, 0.04], [0.06, 0.08, true], [0.07, 0.12], [0.15, 0.24], [0.13, 0.36], [0.08, 0.4, true], [0.1, 0.43], [0.05, 0.47], [0.0, 0.55]], u, 12, gold)
-	var pk := Vector3(0, C.RIDGE + 0.42, C.D * 0.5 - 0.05)
+	var pk := Vector3(0, _cap_y() + 0.36, C.D * 0.5 - 0.05)   # (its foot let into the ridge beam's roll)
 	K._lathe(_st(k, "ch_gilt"), [[0.0, -0.18], [0.12, -0.18, true], [0.05, -0.1], [0.025, 0.0], [0.0, 0.04]], pk, 12, gold)
 	K._ring(_st(k, "ch_gilt"), pk + Vector3(0, 0.3, 0), Vector3.RIGHT, Vector3.UP, 0.24, 0.022, gold, 22, 4)
 	ChapelDress()._starburst(_st(k, "ch_star"), pk + Vector3(0, 0.3, 0), 0.15, Color(1.0, 0.9, 0.62), Basis(Vector3.BACK, PI * 0.25), true)
+
+
+# One carved feather in relief on the tympanum (a plane of z, the wall's face): from root to tip (x, y), half as wide
+# as hw, standing h proud along its shaft; its edges are let into the wall at z0. A narrow quill, widest a third
+# along, a rounded tip; each half its own smooth face, so the shaft is a crisp ridge down its middle.
+static func _feather(st: SurfaceTool, root: Vector2, tip: Vector2, hw: float, h: float, z0: float, col: Color) -> void:
+	var d := tip - root
+	var ln := d.length()
+	d /= ln
+	var nv := Vector2(-d.y, d.x)
+	var ts := [0.0, 0.35, 0.7, 0.88, 1.0]
+	var wf := [0.45, 1.0, 0.92, 0.66, 0.0]
+	var hf := [0.6, 1.0, 0.85, 0.55, 0.0]
+	var mid := []
+	var halves := [[], []]
+	for i in ts.size():
+		var p: Vector2 = root + d * ln * float(ts[i])
+		var w: float = hw * float(wf[i])
+		halves[0].append(Vector3(p.x + nv.x * w, p.y + nv.y * w, z0))
+		halves[1].append(Vector3(p.x - nv.x * w, p.y - nv.y * w, z0))
+		mid.append(Vector3(p.x, p.y, z0 + h * float(hf[i])))
+	# (shaded in the colour too: the edges, where it meets the stone, a little darker, the shaft lighter, so the shape
+	# reads in flat light)
+	var dk := col.darkened(0.2)
+	var lt := col.lightened(0.08)
+	var uv := Vector2(0, 0.6)
+	for e: Array in halves:
+		K._grp(st)
+		for i in 4:
+			var a: Vector3 = e[i]
+			var b: Vector3 = e[i + 1]
+			var n := (b - a).cross(mid[i] - a)
+			if n.z < 0.0:
+				n = -n
+			if i == 3:
+				K._t(st, a, b, mid[i], dk, n, uv, uv, uv, dk, lt)
+			else:
+				K._t(st, a, b, mid[i + 1], dk, n, uv, uv, uv, dk, lt)
+				K._t(st, a, mid[i + 1], mid[i], dk, n, uv, uv, uv, lt, lt)
+	K._grp(st)
+	K._t(st, halves[0][0], mid[0], halves[1][0], dk, Vector3(-d.x, -d.y, 0.0))   # (the quill's end, closed)
 
 
 static func ChapelDress():
@@ -208,12 +297,13 @@ static func relic(k: Dictionary, at: Vector3, s: float, gold: Color, bas: Basis)
 	var g := _st(k, "ch_gilt")
 	var prof := [[0.0, 0.385], [0.014, 0.38], [0.012, 0.3, true], [0.03, 0.285, true], [0.04, 0.265], [0.03, 0.245, true], [0.013, 0.23], [0.011, 0.12], [0.02, 0.1, true], [0.03, 0.085],
 			[0.05, 0.05], [0.085, 0.03], [0.1, 0.022, true], [0.1, 0.012], [0.112, 0.01, true], [0.112, 0.0]]
-	var up := []
+	var up := [[0.0, 0.0]]   # (its foot closed underneath)
 	for i in range(prof.size() - 1, -1, -1):
 		var q: Array = prof[i].duplicate()
 		q[0] = float(q[0]) * s
 		q[1] = float(q[1]) * s
 		up.append(q)
+	up[1] = [up[1][0], up[1][1], true]   # (a hard edge round the foot)
 	K._lathe(g, up, at, 12, gold, bas)
 	for j in 6:
 		var a := TAU * j / 6.0
@@ -254,12 +344,13 @@ static func _name(k: Dictionary, gold: Color) -> void:
 			K._point(g, c + d * 0.15, d.cross(Vector3.BACK) * 0.014, Vector3(0, 0, 0.004), c + d * 0.21, gold, 3)
 
 
-# Over the main door: the relic's sunburst again in gilt, half of it rising from the cornice of the door's surround.
+# Over the main door: the relic's sunburst again in gilt, its disc whole (the surround's cornice, which hid its lower
+# half, is gone: Ted, Dec 9), set back against the wall and over the frieze, its rays fanning up.
 static func _fanlight(k: Dictionary, gold: Color) -> void:
 	var g := _st(k, "ch_gilt")
 	var h := float(C.DOOR_MAIN[3]) - C.F1
-	var c := Vector3(C.DOOR_MAIN[0], C.F1 + h - 0.05 + C.DK.REVEAL + C.SURR + 0.3 + 0.004, C.FZ + 0.08)
-	K._lathe(g, [[0.0, 0.0], [0.24, 0.0, true], [0.24, 0.02], [0.0, 0.02]], c, 20, gold, Basis(Vector3.RIGHT, PI * 0.5))
+	var c := Vector3(C.DOOR_MAIN[0], C.F1 + h - 0.05 + C.DK.REVEAL + C.SURR + 0.3 + 0.004, C.FZ + 0.05)
+	K._lathe(g, [[0.0, -0.06], [0.24, -0.06, true], [0.24, 0.02], [0.0, 0.02]], c, 20, gold, Basis(Vector3.RIGHT, PI * 0.5))
 	for j in 11:
 		var a := PI * (j + 1) / 12.0
 		var d := Vector3(cos(a), sin(a), 0)
@@ -267,6 +358,99 @@ static func _fanlight(k: Dictionary, gold: Color) -> void:
 		K._point(g, c + d * 0.25, d.cross(Vector3.BACK) * 0.03, Vector3(0, 0, 0.012), c + d * (0.25 + ln), gold, 4, gold.lightened(0.2))
 	K._ring(g, c, Vector3.RIGHT, Vector3.UP, 0.25, 0.02, gold, 24, 5)
 	ChapelDress()._starburst(_st(k, "ch_star"), c + Vector3(0, 0.05, 0.04), 0.09, Color(1.0, 0.9, 0.62), Basis(Vector3.BACK, PI * 0.25), true)
+
+
+# ---------------------------------------------------------------- the ridge beam
+
+# The middle of the builder's gilt ridge cap (HollowBuildings' gable_roof: 0.36 wide, 0.22 tall), which the beam here
+# is drawn round.
+static func _cap_y() -> float:
+	return C.RIDGE + 0.2 / cos(atan(C.PITCH)) + 0.02
+
+
+# The gold ridge beam (Ted, Dec 9: "a bit more shiny, and with a little texture... just a prismatic rectangle"): a
+# polished roll on a fascia, drawn round the builder's plain cap, with chased lines along the roll, a bead-and-reel
+# along each edge, two chased bands near the ends and a small sunburst on its front end, under the halo.
+static func _ridge(k: Dictionary, gold: Color) -> void:
+	var g := _st(k, "ch_gilt")
+	var cy := _cap_y()
+	var z1 := C.D * 0.5 + 0.215
+	var r := 0.22   # (the roll: its chords stay clear of the cap's corners)
+	var right := [Vector2(0.235, cy - 0.12), Vector2(0.235, cy - 0.012), Vector2(r, cy)]
+	for i in range(1, 8):
+		var a := PI * 0.5 * i / 8.0
+		right.append(Vector2(cos(a), sin(a) * 1.0) * r + Vector2(0, cy))
+	var prof := right.duplicate()
+	prof.append(Vector2(0, cy + r))
+	for i in range(right.size() - 1, -1, -1):
+		prof.append(Vector2(-right[i].x, right[i].y))
+	var mid := Vector2(0, cy - 0.04)
+	_extrude(g, prof, -z1, z1, mid, gold, 2)
+	# the bottom, closed (inside the roof)
+	K._grp(g)
+	K._q(g, Vector3(-0.235, cy - 0.12, -z1), Vector3(0.235, cy - 0.12, -z1), Vector3(0.235, cy - 0.12, z1), Vector3(-0.235, cy - 0.12, z1), gold, Vector3.DOWN)
+	# its ends
+	for zs: float in [-1.0, 1.0]:
+		K._grp(g)
+		for i in prof.size():
+			var p: Vector2 = prof[i]
+			var q: Vector2 = prof[(i + 1) % prof.size()]
+			K._t(g, Vector3(mid.x, mid.y, z1 * zs), Vector3(p.x, p.y, z1 * zs), Vector3(q.x, q.y, z1 * zs), gold, Vector3(0, 0, zs))
+	# chased lines along the roll
+	for a: float in [PI / 6.0, PI / 3.0, PI * 2.0 / 3.0, PI * 5.0 / 6.0]:
+		var rd := Vector3(cos(a), sin(a), 0)
+		K._box(g, Vector3(0, cy, 0) + rd * r, Vector3(0.007, 0.006, z1 * 2.0 - 0.06), gold.lightened(0.1), Basis(Vector3(-rd.y, rd.x, 0), rd, Vector3.BACK))
+	# two chased bands, each a little proud of the roll, near the ends
+	var band := []
+	for i in 9:
+		var a := PI * i / 8.0
+		band.append(Vector2(cos(a), sin(a)) * (r + 0.009) + Vector2(0, cy))
+	for zc: float in [z1 - 0.5, -(z1 - 0.5)]:
+		_extrude(g, band, zc - 0.025, zc + 0.025, mid, gold.lightened(0.06), 0)
+		for sx: float in [-1.0, 1.0]:   # (its feet, closed, on the roll's springing)
+			K._q(g, Vector3(sx * (r - 0.004), cy, zc - 0.025), Vector3(sx * (r + 0.009), cy, zc - 0.025), Vector3(sx * (r + 0.009), cy, zc + 0.025), Vector3(sx * (r - 0.004), cy, zc + 0.025), gold, Vector3.DOWN)
+		for zs: float in [-1.0, 1.0]:   # (its two sides: the ring between the roll and the band's edge)
+			K._grp(g)
+			for i in 8:
+				var a0 := PI * i / 8.0
+				var a1 := PI * (i + 1) / 8.0
+				var zz := zc + zs * 0.025
+				K._q(g, Vector3(cos(a0) * (r - 0.004), cy + sin(a0) * (r - 0.004), zz), Vector3(cos(a1) * (r - 0.004), cy + sin(a1) * (r - 0.004), zz),
+						Vector3(cos(a1) * (r + 0.009), cy + sin(a1) * (r + 0.009), zz), Vector3(cos(a0) * (r + 0.009), cy + sin(a0) * (r + 0.009), zz), gold, Vector3(0, 0, zs))
+	# bead-and-reel along both edges of the roll (none inside the cupola's base)
+	var pitch := 0.5
+	var z := -z1 + 0.2
+	while z < z1 - 0.15:
+		if z < -1.25 - 0.2 or z > 0.45 + 0.2:
+			for sx: float in [-1.0, 1.0]:
+				var e := Vector3(sx * 0.236, cy - 0.006, z)
+				K._blob(g, e, Vector3(0.022, 0.17, 0.022), gold, {"lat": 2, "lon": 4}, Basis(Vector3.RIGHT, PI * 0.5))
+				K._blob(g, e + Vector3(0, 0, pitch * 0.5), Vector3(0.027, 0.012, 0.027), gold.darkened(0.05), {"lat": 2, "lon": 4}, Basis(Vector3.RIGHT, PI * 0.5))
+		z += pitch
+	# a sunburst on the front end, under the halo
+	var c := Vector3(0, cy + 0.06, z1 - 0.004)
+	K._lathe(g, [[0.0, 0.0], [0.085, 0.0, true], [0.085, 0.016], [0.05, 0.03], [0.0, 0.034]], c, 12, gold, Basis(Vector3.RIGHT, PI * 0.5))
+	for j in 12:
+		var a := TAU * (j + 0.5) / 12.0
+		var dd := Vector3(cos(a), sin(a), 0)
+		if dd.y < -0.8:
+			continue   # (none straight down off the beam's end)
+		K._point(g, c + Vector3(0, 0, 0.012) + dd * 0.08, dd.cross(Vector3.BACK) * 0.018, Vector3(0, 0, 0.006), c + Vector3(0, 0, 0.012) + dd * (0.17 if j % 2 == 0 else 0.13), gold, 3)
+
+
+# A profile (x, y points, in order) pushed along z from z0 to z1, each side facing away from `mid`; `flat` sides at the
+# start and end of the list are crisp, the rest one smooth face.
+static func _extrude(st: SurfaceTool, prof: Array, z0: float, z1: float, mid: Vector2, col: Color, flat: int) -> void:
+	K._grp(st)
+	for i in prof.size() - 1:
+		var p: Vector2 = prof[i]
+		var q: Vector2 = prof[i + 1]
+		if i < flat or i >= prof.size() - 1 - flat:
+			K._grp(st)
+		elif i == flat:
+			K._grp(st)
+		var m := (p + q) * 0.5 - mid
+		K._q(st, Vector3(p.x, p.y, z0), Vector3(q.x, q.y, z0), Vector3(q.x, q.y, z1), Vector3(p.x, p.y, z1), col, Vector3(m.x, m.y, 0))
 
 
 # ---------------------------------------------------------------- the cupola
@@ -290,6 +474,8 @@ static func _cupola(k: Dictionary, gold: Color, stone: Color) -> void:
 		var a := t * PI * 0.5
 		dome.append([0.74 * cos(a), 0.25 + 0.68 * sin(a)])
 	dome.append([0.0, 0.25 + 0.68])
+	dome[0] = [dome[0][0], dome[0][1], true]
+	dome.push_front([0.0, 0.25])   # (closed underneath, a hard edge round its rim: the rim was open to see up into)
 	K._lathe(_st(k, "ch_gilt"), dome, e, 16, gold)
 	var fin := e + Vector3(0, 0.93, 0)
 	K._lathe(_st(k, "ch_gilt"), [[0.0, 0.0], [0.09, 0.0, true], [0.03, 0.08], [0.06, 0.16], [0.07, 0.2], [0.05, 0.25], [0.015, 0.3], [0.015, 0.42], [0.0, 0.44]], fin, 12, gold)
@@ -371,13 +557,42 @@ static func _window(k: Dictionary, w: Array, gold: Color) -> void:
 	var lh1 := tb - 0.03
 	for s: float in [-1.0, 1.0]:
 		var pl := _place(w, s)
-		_casement(paint, glass, pl[0], pl[1], lh0, lw, lh1 - lh0, s, white, gold, k)
+		# (its handle on the room's side: shut, that is in from the wall; swung open, the face toward the opening's
+		# middle. Ted, Dec 9: on the right and back walls they were all outside, the leaf's own z read as "in")
+		var inn: Vector3 = -out if not w[3] else -along * s
+		_casement(paint, glass, pl[0], pl[1], lh0, lw, lh1 - lh0, s, white, gold, k, inn)
 		if w[3]:   # (its two hinges: their knuckles on the frame's outer corner, the leaves let in out of sight)
 			var g := _st(k, "ch_gold")
 			var pt := func(a: float, yy: float, o: float) -> Vector3: return c0 + along * s * a + Vector3.UP * yy + out * o
 			var e := hw - f   # (the stile's inner face)
 			for yy: float in [lh0 + 0.12, lh1 - 0.12]:
 				K._sweep(g, [pt.call(e + 0.004, yy - 0.05, dep * 0.5 + 0.006), pt.call(e + 0.004, yy + 0.05, dep * 0.5 + 0.006)], [0.007, 0.007], 6, gold)
+
+
+# A window's marble frame (Ted, Dec 9: "squared correctly... a beautiful marble"): one square architrave all round on
+# the room's side, every member the same width, mitre lines meeting at the corners, lining the reveal through the
+# wall; outside the same three sides standing on a sill with short horns. Drawn round the builder's old frames
+# (classroom.gd `b.frames`: jambs, lintel, sill), which it hides wholly, so it looks the same with or without them.
+static func _frame(k: Dictionary, w: Array, stone: Color) -> void:
+	var at: Array = C._wall_at(w[0])
+	var out := (Vector3.BACK if at[0] == 0 else Vector3.RIGHT) * float(at[4])
+	var along := Vector3.RIGHT if at[0] == 0 else Vector3.BACK
+	var c0 := (Vector3(w[1], 0, at[1]) if at[0] == 0 else Vector3(at[1], 0, w[1]))
+	var bas := Basis(along, Vector3.UP, out)   # (x along the wall, z out of the building)
+	var y: Array = C.WIN1 if int(w[2]) == 1 else C.WIN2
+	var b := float(y[0])
+	var t := float(y[1])
+	var h0 := C.WIN_W * 0.5
+	var fw := 0.21     # (every member's width)
+	var lip := 0.018   # (into the opening past the wall's cut)
+	var zf := 0.197    # (both faces 7 cm proud of the wall's)
+	var m := _st(k, "marble")
+	var col := stone.lightened(0.05)
+	for sx: float in [-1.0, 1.0]:   # the sides, through the wall
+		_lbx(m, c0, bas, Vector3(sx * (h0 - lip), b + lip, -zf), Vector3(sx * (h0 + fw), t + fw, zf), col)
+	_lbx(m, c0, bas, Vector3(-(h0 - lip), t - lip, -zf), Vector3(h0 - lip, t + fw, zf), col)   # the head, between them
+	_lbx(m, c0, bas, Vector3(-(h0 + fw), b - fw, -zf), Vector3(h0 + fw, b + lip, 0.0), col)   # the foot, inside
+	_lbx(m, c0, bas, Vector3(-(h0 + 0.23), b - 0.135, 0.0), Vector3(h0 + 0.23, b + 0.03, 0.335), col.darkened(0.02))   # the sill, outside
 
 
 # Where a casement hangs: [its hinge foot, its basis] (x away from the hinge along -s, z through the leaf). Open ones
@@ -424,7 +639,7 @@ static func _glass(st: SurfaceTool, o: Vector3, bas: Basis, a: Vector3, b: Vecto
 
 # One casement leaf hung at `o` (its hinge, at the foot of the opening's height 0) in basis lb: it runs from the
 # hinge along -s * x... drawn as stiles, rails and glazing bars, a pane behind them and a gilt handle.
-static func _casement(paint: SurfaceTool, glass: SurfaceTool, o: Vector3, lb: Basis, y0: float, lw: float, lh: float, s: float, white: Color, gold: Color, k: Dictionary) -> void:
+static func _casement(paint: SurfaceTool, glass: SurfaceTool, o: Vector3, lb: Basis, y0: float, lw: float, lh: float, s: float, white: Color, gold: Color, k: Dictionary, inn: Vector3) -> void:
 	var x0 := -lw if s > 0.0 else 0.0
 	var x1 := 0.0 if s > 0.0 else lw
 	var y1: float = y0 + lh
@@ -440,13 +655,15 @@ static func _casement(paint: SurfaceTool, glass: SurfaceTool, o: Vector3, lb: Ba
 		var yy := lerpf(y0 + 0.075, y1 - st, (j + 1) / 3.0)
 		_lbx(paint, o, lb, Vector3(x0 + st, yy - 0.01, -0.011), Vector3(x1 - st, yy + 0.01, 0.011), white)
 	_glass(glass, o, lb, Vector3(x0 + st, y0 + 0.075, 0), Vector3(x1 - st, y1 - st, 0), lb.z)
-	# a gilt handle on the meeting stile, inside
+	# a gilt lever handle on the meeting stile, on the inside face (`inn`), on its backplate
 	var hx := x0 + st * 0.5 if s > 0.0 else x1 - st * 0.5
 	var hy := y0 + lh * 0.48
 	var g := _st(k, "ch_gold")
 	var p0 := o + lb * Vector3(hx, hy, 0.0)
-	var inn := -lb.z.normalized()
-	K._sweep(g, [p0 + inn * 0.02, p0 + inn * 0.045, p0 + inn * 0.05 + Vector3(0, -0.07, 0)], [0.008, 0.008, 0.007], 4, gold)
+	inn = inn.normalized()
+	var zi := t * signf(lb.z.dot(inn))   # (the inside face, in the leaf's own z)
+	_lbx(g, o, lb, Vector3(hx - 0.013, hy - 0.06, zi), Vector3(hx + 0.013, hy + 0.03, zi * 1.27), gold)
+	K._sweep(g, [p0 + inn * 0.026, p0 + inn * 0.045, p0 + inn * 0.05 + Vector3(0, -0.07, 0)], [0.008, 0.008, 0.007], 4, gold)
 
 
 # ---------------------------------------------------------------- shaders

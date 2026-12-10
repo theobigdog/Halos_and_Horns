@@ -419,7 +419,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			var pt := PropLib.scaled(p["prop"], p.get("scale", 1.0), int(p.get("hp", 0)))
 			# (an instrument that starts a round "playing" is silent while you build: Animate plays it)
 			var st := 0 if PropLib.PropAnims.kind(pt) == "band" else int(p.get("state", 0))
-			body.add_child(PropLib.make_visual(PropLib.with_state(pt, st)))
+			body.add_child(PropLib.make_visual(PropLib.with_color(PropLib.with_state(pt, st), str(p.get("color", "")))))
 			var cs := CollisionShape3D.new()
 			cs.shape = PropLib.make_shape(pt)
 			cs.position.y = PropLib.height(pt) / 2.0
@@ -4517,7 +4517,7 @@ func _sync_inspector() -> void:
 	_size_title.text = ("Size (m)" if meters else "Size (% of normal)") if scaled else "Size (m)"
 	if scaled and int(p.get("repeat", 1)) * int(p.get("repeat2", 1)) > 1:
 		_size_title.text = "Size of each (m)" if meters else "Size of each (% of normal)"
-	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS)
+	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS) or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))))
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
 	_style_row.visible = not styles.is_empty()
 	# (Ted, Dec 6: a vehicle's list is only paints, so it says Color)
@@ -4606,6 +4606,8 @@ func _sync_inspector() -> void:
 		_color_pick.color = Color(0.75, 0.7, 0.65)   # (a rug still in its own colours)
 	elif t == "effect":
 		_color_pick.color = MapFx.own_color(str(p.get("kind", "sparkles")), 0)
+	elif t == "prop" and PropLib.colourable(str(p["prop"])):
+		_color_pick.color = PropLib.own_color(p["prop"])
 	elif t in ["model", "ground", "building"]:
 		_color_pick.color = Color.WHITE   # (white: as it comes)
 	_rows["prop_size"].visible = t == "prop"

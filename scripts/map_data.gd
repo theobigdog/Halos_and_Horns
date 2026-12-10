@@ -528,6 +528,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["fixed"] = true        # nothing shoves it (Ted, Nov 27)
 			if typeof(p.get("no_possess")) == TYPE_BOOL and p["no_possess"]:
 				c["no_possess"] = true   # demons can copy its look but not possess it
+			if PropLib.colourable(c["prop"]) and typeof(p.get("color")) == TYPE_STRING and Color.html_is_valid(p["color"]):
+				c["color"] = p["color"]   # a potion's brew (Ted, Dec 9)
 		elif t == "shrine":
 			shrines += 1
 			if shrines > 1:

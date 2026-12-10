@@ -1,3 +1,4 @@
+# (Also the door to the other hand-built sets: bakery_props, keepsake_props, potion_props, evil_flora, flora_garden.)
 # Hand-built props added from Ted's notes (Nov 26): three jack-o'-lanterns carved from the classic pumpkin
 # (a candle inside, E lights or snuffs it), three explosives (E lights the fuse... and the demon inside goes
 # up with it), a rocking chair (E rocks it) and a weapon rack that actually holds weapons. Their animations
@@ -39,11 +40,12 @@ const Armoury = preload("res://scripts/armoury.gd")
 const BakeryProps = preload("res://scripts/bakery_props.gd")
 const KeepsakeProps = preload("res://scripts/keepsake_props.gd")
 const FloraGarden = preload("res://scripts/flora_garden.gd")
+const PotionProps = preload("res://scripts/potion_props.gd")   # (the Demon Store's potions, Ted, Dec 9)
 
 
 static func has(type_name: String) -> bool:
 	return TYPES.has(type_name) or EvilFlora.TYPES.has(type_name) or BakeryProps.has(type_name) or KeepsakeProps.has(type_name) \
-			or FloraGarden.TYPES.has(type_name)
+			or FloraGarden.TYPES.has(type_name) or PotionProps.has(type_name)
 
 
 static func make(type_name: String) -> Node3D:
@@ -51,6 +53,8 @@ static func make(type_name: String) -> Node3D:
 		return BakeryProps.make(type_name)
 	if KeepsakeProps.has(type_name):
 		return KeepsakeProps.make(type_name)
+	if PotionProps.has(type_name):
+		return PotionProps.make(type_name)
 	var root := Node3D.new()
 	match type_name:
 		"jack_o_lantern_grin": _jack(root, 0)

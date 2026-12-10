@@ -419,10 +419,10 @@ static func _awning(k: Dictionary, look: int) -> void:
 		CP._tri(st, a, c, Vector3(x, lo, hd + 0.03), stripe, Vector3.RIGHT)
 	var iron := K.s(k, "iron")
 	for x: float in [x0 + 0.05, -1.4, x0 + 5.95]:
-		P.tube(iron, [Vector3(x, 2.45, hd + 0.02), Vector3(x, 2.65, hd + out * 0.55), Vector3(x, lo - 0.03, hd + out - 0.02)], 0.016, Color(0.14, 0.14, 0.15), 6)
+		DK.tube(iron, [Vector3(x, 2.45, hd + 0.02), Vector3(x, 2.65, hd + out * 0.55), Vector3(x, lo - 0.03, hd + out - 0.02)], 0.016, Color(0.14, 0.14, 0.15), 6)
 		P.hbox(iron, Vector3(x, 2.45, hd + 0.015), Vector3(0.08, 0.12, 0.02), Color(0.14, 0.14, 0.15))
 	# the roller bar the cloth winds on, in its bracket under the board
-	P.tube(iron, [Vector3(x0, hi + 0.04, hd + 0.06), Vector3(x0 + 6.0, hi + 0.04, hd + 0.06)], 0.035, Color(0.3, 0.3, 0.31), 10)
+	DK.tube(iron, [Vector3(x0, hi + 0.04, hd + 0.06), Vector3(x0 + 6.0, hi + 0.04, hd + 0.06)], 0.035, Color(0.3, 0.3, 0.31), 10)
 
 
 # The roll-down shutter over the bay: rolled up into its drum (build()), its two guide channels down the jambs, the
@@ -442,7 +442,7 @@ static func _shutter(k: Dictionary) -> void:
 		P.hbox(steel, Vector3((x0 + x1) * 0.5, BAY[2] - 0.02 - i * 0.07, z), Vector3(x1 - x0 + 0.05, 0.065, 0.02), grey.lightened(0.05 * (i % 2)))
 	P.hbox(steel, Vector3((x0 + x1) * 0.5, BAY[2] - 0.24, z), Vector3(x1 - x0 + 0.04, 0.05, 0.05), grey.darkened(0.2))
 	for x: float in [x0 + 1.2, x1 - 1.2]:
-		P.tube(steel, [Vector3(x - 0.08, BAY[2] - 0.27, z + 0.03), Vector3(x - 0.08, BAY[2] - 0.33, z + 0.05), Vector3(x + 0.08, BAY[2] - 0.33, z + 0.05), Vector3(x + 0.08, BAY[2] - 0.27, z + 0.03)], 0.008, Color(0.2, 0.2, 0.21), 6)
+		DK.tube(steel, [Vector3(x - 0.08, BAY[2] - 0.27, z + 0.03), Vector3(x - 0.08, BAY[2] - 0.33, z + 0.05), Vector3(x + 0.08, BAY[2] - 0.33, z + 0.05), Vector3(x + 0.08, BAY[2] - 0.27, z + 0.03)], 0.008, Color(0.2, 0.2, 0.21), 6)
 	# the drum's end plates and their bolts
 	for x: float in [x0 - 0.13, x1 + 0.13]:
 		P.hbox(steel, Vector3(x, BAY[2] + 0.24, hd - T - 0.19), Vector3(0.012, 0.46, 0.31), Color(0.38, 0.4, 0.42))
@@ -450,7 +450,7 @@ static func _shutter(k: Dictionary) -> void:
 			P.hbox(steel, Vector3(x + signf(x) * 0.008, BAY[2] + 0.24 + o.y * 1.6, hd - T - 0.19 + o.x * 0.8), Vector3(0.01, 0.02, 0.02), Color(0.25, 0.25, 0.26))
 	# floor staples for the padlocks
 	for x: float in [x0 + 0.5, x1 - 0.5]:
-		P.tube(steel, [Vector3(x - 0.05, FLOOR, z), Vector3(x - 0.05, FLOOR + 0.06, z), Vector3(x + 0.05, FLOOR + 0.06, z), Vector3(x + 0.05, FLOOR, z)], 0.008, Color(0.25, 0.25, 0.26), 6)
+		DK.tube(steel, [Vector3(x - 0.05, FLOOR, z), Vector3(x - 0.05, FLOOR + 0.06, z), Vector3(x + 0.05, FLOOR + 0.06, z), Vector3(x + 0.05, FLOOR, z)], 0.008, Color(0.25, 0.25, 0.26), 6)
 		P.hbox(steel, Vector3(x, FLOOR + 0.002, z), Vector3(0.16, 0.006, 0.08), Color(0.3, 0.3, 0.31))
 
 
@@ -512,7 +512,7 @@ static func _register(k: Dictionary, kd: Dictionary) -> void:
 		_wing(DD._st(kd, "gilt"), hc + Vector3(sx * 0.052, -0.055, -0.004), sx, 0.2, Vector3.RIGHT, Vector3.UP, Vector3.BACK, gc, true, true)
 	# the crank on the clerk's right (-x)
 	var cr := at + Vector3(-0.24, 0.07, -0.02)
-	P.tube(gilt, [cr, cr + Vector3(-0.04, 0, 0), cr + Vector3(-0.04, 0.09, -0.05)], 0.008, gc.darkened(0.1), 6)
+	DK.tube(gilt, [cr, cr + Vector3(-0.04, 0, 0), cr + Vector3(-0.04, 0.09, -0.05)], 0.008, gc.darkened(0.1), 6)
 	P.lathe(gloss, [[0.0, 0.0, en], [0.013, 0.0], [0.013, 0.05], [0.0, 0.06]], cr + Vector3(-0.04, 0.09, -0.05), 8)
 
 
@@ -718,7 +718,7 @@ static func _scale(k: Dictionary) -> void:
 	P.hbox(gloss, face + fb * Vector3(0.03, 0.03, 0.046), Vector3(0.006, 0.1, 0.003), Color(0.8, 0.1, 0.08), fb * Basis(Vector3.BACK, -0.75))
 	# the pan
 	P.lathe(steel, [[0.0, 0.48, Color(0.75, 0.76, 0.78)], [0.2, 0.5], [0.24, 0.56], [0.23, 0.565], [0.19, 0.51], [0.0, 0.495]], at, 24, Vector2(1.0, 0.8))
-	P.tube(steel, [at + Vector3(0, 0.45, 0), at + Vector3(0, 0.495, 0)], 0.015, Color(0.6, 0.6, 0.62), 8)
+	DK.tube(steel, [at + Vector3(0, 0.45, 0), at + Vector3(0, 0.495, 0)], 0.015, Color(0.6, 0.6, 0.62), 8)
 
 
 # A stack of shopping baskets by the bay (one each side): tapered plastic baskets nested together, their sides a grid
@@ -769,7 +769,7 @@ static func _baskets(k: Dictionary, look: int, base: Vector3) -> void:
 		if whole:
 			for cx: float in [-1.0, 1.0]:
 				for cz: float in [-1.0, 1.0]:
-					P.tube(gloss, [at.call(cx, cz, 0.0) + Vector3(-cx, 0, -cz) * 0.004, at.call(cx, cz, 1.0) + Vector3(-cx, 0, -cz) * 0.004], 0.011, c, 6)
+					DK.tube(gloss, [at.call(cx, cz, 0.0) + Vector3(-cx, 0, -cz) * 0.004, at.call(cx, cz, 1.0) + Vector3(-cx, 0, -cz) * 0.004], 0.011, c, 6)
 		P.hbox(gloss, o + Vector3(0, 0.006, 0), Vector3(bw - taper * 2.0 - 0.01, 0.012, bd - taper * 2.0 - 0.01), c.darkened(0.12))
 		# the handles: wire bows pivoting on the long sides
 		for sz: float in [-1.0, 1.0]:
@@ -932,7 +932,7 @@ static func _heaven(k: Dictionary, kd: Dictionary) -> void:
 	# the star of light, hung under the sky on a gilt rod (Ted, Dec 8: it looked tiny against the big sun round it):
 	# well over twice its old size, twinkling as the chapel's does
 	var sy := -0.42
-	P.tube(g, [sc + Vector3(0, -0.015, 0), sc + Vector3(0, sy + 0.12, 0)], 0.009, gc, 6)
+	DK.tube(g, [sc + Vector3(0, -0.015, 0), sc + Vector3(0, sy + 0.12, 0)], 0.009, gc, 6)
 	DD._ring(g, sc + Vector3(0, -0.02, 0), Vector3.RIGHT, Vector3.BACK, 0.05, 0.012, gc, 16, 4)
 	CD._starburst(DD._st(kd, "ch_star"), sc + Vector3(0, sy, 0), 0.26, Color(1.0, 0.93, 0.74), Basis(Vector3.UP, 0.3), true)
 	# gilt brackets under the high shelves' uprights
@@ -980,7 +980,7 @@ static func _ring(c: Vector3, r: float) -> Array:
 static func _lamps(k: Dictionary) -> void:
 	var gloss := K.s(k, "gloss")
 	for at: Vector3 in [Vector3(STANDS[0].x, 3.45, SKY_ROSE.z), Vector3(STANDS[1].x, 3.45, SKY_ROSE.z), Vector3(-0.1, 3.45, -2.3), Vector3(3.2, 3.45, 0.8)]:
-		P.tube(K.s(k, "iron"), [at, Vector3(at.x, H - 0.25, at.z)], 0.006, Color(0.1, 0.1, 0.1), 5)
+		DK.tube(K.s(k, "iron"), [at, Vector3(at.x, H - 0.25, at.z)], 0.006, Color(0.1, 0.1, 0.1), 5)
 		K.shade(gloss, at, 0.04, 0.23, 0.26, Color(0.93, 0.9, 0.82), Color(0.99, 0.97, 0.92))
 		P.tube(K.s(k, "gilt"), _ring(at + Vector3(0, -0.262, 0), 0.232), 0.008, GOLD, 5)
 		P.blob(K.s(k, "bulb"), at + Vector3(0, -0.26, 0), Vector3(0.045, 0.06, 0.045), Color(1, 0.9, 0.7))
@@ -997,7 +997,7 @@ static func _outside(k: Dictionary, look: int) -> void:
 		var gx := sx * (hw + 0.42)
 		P.into(steel, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(gx, ey, 0)), func(t: SurfaceTool) -> void:
 			P.lathe(t, [[0.0, -hd - 0.3, gc], [0.075, -hd - 0.3], [0.075, hd - T - 0.01], [0.0, hd - T - 0.01]], Vector3.ZERO, 10, Vector2(1.0, 1.0)))
-		P.tube(steel, [Vector3(gx, ey, -hd + 0.3), Vector3(gx, ey - 0.25, -hd + 0.3), Vector3(sx * (hw + 0.13), ey - 0.6, -hd + 0.3), Vector3(sx * (hw + 0.13), 0.25, -hd + 0.3), Vector3(sx * (hw + 0.3), 0.05, -hd + 0.3)], 0.045, gc, 10)
+		DK.tube(steel, [Vector3(gx, ey, -hd + 0.3), Vector3(gx, ey - 0.25, -hd + 0.3), Vector3(sx * (hw + 0.13), ey - 0.6, -hd + 0.3), Vector3(sx * (hw + 0.13), 0.25, -hd + 0.3), Vector3(sx * (hw + 0.3), 0.05, -hd + 0.3)], 0.045, gc, 10)
 		for y: float in [1.0, 2.4, 3.6]:
 			P.hbox(steel, Vector3(sx * (hw + 0.06), y, -hd + 0.3), Vector3(0.12, 0.04, 0.1), gc.darkened(0.3))
 	# goosenecks over the board
@@ -1006,17 +1006,80 @@ static func _outside(k: Dictionary, look: int) -> void:
 	for x: float in [-3.0, 0.0, 3.0]:
 		var base := Vector3(x, 4.17, hd + 0.17)
 		P.hbox(iron, base, Vector3(0.1, 0.12, 0.02), Color(0.12, 0.2, 0.16))
-		P.tube(iron, [base, base + Vector3(0, 0.12, 0.1), base + Vector3(0, 0.08, 0.36), base + Vector3(0, -0.02, 0.44)], 0.014, Color(0.12, 0.2, 0.16), 6)
+		DK.tube(iron, [base, base + Vector3(0, 0.12, 0.1), base + Vector3(0, 0.08, 0.36), base + Vector3(0, -0.02, 0.44)], 0.014, Color(0.12, 0.2, 0.16), 6)
 		P.into(gloss, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(28.0)), base + Vector3(0, -0.04, 0.46)), func(t: SurfaceTool) -> void:
 			K.shade(t, Vector3.ZERO, 0.03, 0.14, 0.13, Color(0.12, 0.2, 0.16), Color(0.95, 0.94, 0.88)))
 	# a meter box on the right wall
 	P.hbox(gloss, Vector3(hw + 0.07, 1.5, 1.6), Vector3(0.12, 0.5, 0.36), Color(0.6, 0.62, 0.6))
 	P.lathe(K.s(k, "glass"), [[0.0, 0.0, Color.WHITE], [0.08, 0.0], [0.08, 0.04], [0.0, 0.06]], Vector3(hw + 0.13, 1.55, 1.6), 12)
-	P.tube(steel, [Vector3(hw + 0.07, 1.25, 1.6), Vector3(hw + 0.1, 1.1, 1.6), Vector3(hw + 0.1, 0.0, 1.6)], 0.02, Color(0.3, 0.3, 0.3), 6)
-	# a caged bulkhead lamp over the back door
-	var lc := Vector3(BACK_DOOR[0], 3.0, -hd - 0.08)
-	P.hbox(iron, lc, Vector3(0.16, 0.22, 0.08), Color(0.15, 0.15, 0.16))
-	P.blob(K.s(k, "bulb"), lc + Vector3(0, -0.06, -0.06), Vector3(0.05, 0.05, 0.04), Color(1, 0.9, 0.7))
+	DK.tube(steel, [Vector3(hw + 0.07, 1.25, 1.6), Vector3(hw + 0.1, 1.1, 1.6), Vector3(hw + 0.1, 0.0, 1.6)], 0.02, Color(0.3, 0.3, 0.3), 6)
+	# a caged bulkhead lamp over the back door (Ted's note 20068: the old one read as a black box with a white circle)
+	_bulkhead(k, Vector3(BACK_DOOR[0], 3.02, -hd - 0.002))
+
+
+# A caged bulkhead lamp on the back wall, its back on the wall at `at`, looking out (-z): an oval cast-iron body with
+# a moulded bezel and two fixing lugs, a white reflector, a warm bulb in a brass holder, a dome of ribbed glass
+# (concentric ribs, frosted, "frost") and a cast cage over it (a spine and three bars, each end in the bezel), the
+# conduit up the wall into the eaves' shadow. Built in its own frame: x along the wall, y out of it, z up.
+static func _bulkhead(k: Dictionary, at: Vector3) -> void:
+	var xf := Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), at)
+	var ci := Color(0.13, 0.13, 0.14)
+	var sq := Vector2(1.0, 0.72)   # (oval: 0.31 m across, 0.22 tall)
+	var R := 0.155
+	var gw := 0.046                # where the glass sits in the bezel
+	var gr := 0.118
+	var gh := 0.07                 # the dome's height off its seat
+	P.into(K.s(k, "iron"), xf, func(t: SurfaceTool) -> void:
+		# the body: back on the wall, a rounded side, the bezel stepping in, the reflector's face inside the glass
+		P.lathe(t, [[0.0, 0.0, ci], [R, 0.0], [R + 0.006, 0.012], [R + 0.002, 0.03], [R - 0.008, 0.036, ci.lightened(0.06)],
+				[R - 0.012, gw], [gr + 0.006, gw + 0.004], [gr, gw, Color(0.9, 0.88, 0.82)], [0.0, gw - 0.002]], Vector3.ZERO, 28, sq)
+		# fixing lugs either side, a bolt in each
+		for sx: float in [-1.0, 1.0]:
+			P.hbox(t, Vector3(sx * (R + 0.03), 0.009, 0.0), Vector3(0.05, 0.018, 0.045), ci.darkened(0.05))
+			P.lathe(t, [[0.0, 0.0, ci.lightened(0.08)], [0.011, 0.0], [0.011, 0.006], [0.0, 0.009]], Vector3(sx * (R + 0.036), 0.018, 0.0), 6)
+		# the cage: a spine up the dome and three bars across it, a few mm off the glass, every end in the bezel
+		var dome := func(u: float, v: float) -> float:   # (height of the cage line over the seat at (u, v))
+			return gw + (gh + 0.009) * sqrt(maxf(0.0, 1.0 - pow(u / (gr + 0.004), 2.0) - pow(v / ((gr + 0.004) * sq.y), 2.0)))
+		var lines := [[Vector2(0.0, -1.0), Vector2(0.0, 1.0)]]
+		for v: float in [-0.5, 0.0, 0.5]:
+			var ue := sqrt(1.0 - v * v)
+			lines.append([Vector2(-ue, v), Vector2(ue, v)])
+		for ln: Array in lines:
+			var pts := []
+			for i in 13:
+				var q: Vector2 = (ln[0] as Vector2).lerp(ln[1], i / 12.0) * 0.95   # (short of the rim: it drops sheer there)
+				var u := q.x * (gr + 0.004)
+				var v := q.y * (gr + 0.004) * sq.y
+				pts.append(Vector3(u, dome.call(u, v), v))
+			# (each end runs on out into the bezel's lip)
+			for e: int in [12, 0]:   # (the far end first: pushing the near one shifts the list)
+				var p0: Vector3 = pts[e]
+				var p1 := Vector3(p0.x * 1.12, gw + 0.002, p0.z * 1.12)
+				if e == 0:
+					pts.push_front(p1)
+				else:
+					pts.append(p1)
+			DK.tube(t, pts, 0.0055, ci.lightened(0.04), 6)
+		# the conduit out of the body's top, up the wall, turning into it under the eaves
+		DK.tube(t, [Vector3(0.0, 0.016, R * sq.y - 0.01), Vector3(0.0, 0.016, R * sq.y + 0.06), Vector3(0.0, 0.016, 0.62), Vector3(0.0, -0.03, 0.66)], 0.011, ci, 8))
+	# the bulb in its holder, standing out of the reflector
+	P.into(K.s(k, "brass"), xf, func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, gw - 0.004, Color(0.75, 0.6, 0.32)], [0.017, gw - 0.004], [0.017, gw + 0.012], [0.012, gw + 0.016], [0.0, gw + 0.017]], Vector3.ZERO, 10))
+	P.into(K.s(k, "bulb"), xf, func(t: SurfaceTool) -> void:
+		P.blob(t, Vector3(0.0, gw + 0.012, 0.0), Vector3(0.03, 0.026, 0.03), Color(1.0, 0.9, 0.7)))
+	# the ribbed glass: a half-oval dome in rings, every other ring standing proud (its own shading group: crisp ribs)
+	var prof := []
+	var n := 9
+	for i in n + 1:
+		var ph := PI * 0.5 * i / n
+		var bump := 1.04 if i % 2 == 1 else 1.0
+		var row := [gr * cos(ph) * (bump if i < n else 1.0), gw + gh * sin(ph) * (bump if i < n else 1.0)]
+		if i < n:
+			row.append(Color.WHITE if i % 2 == 0 else Color(0.97, 0.97, 0.97))
+		prof.append(row)
+	prof[n][0] = 0.0
+	P.into(K.s(k, "frost"), xf, func(t: SurfaceTool) -> void:
+		P.lathe(t, prof, Vector3.ZERO, 28, sq))
 
 
 # Every window drawn open: [the middle of its clear opening on the sill, out] (building space), for the escape test.

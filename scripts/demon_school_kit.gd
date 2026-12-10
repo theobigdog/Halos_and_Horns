@@ -12,10 +12,15 @@ static func begin() -> SurfaceTool:
 	return st
 
 
+# While set, every vertex's UV is uv_fn.call(position, uv) instead: how the room marks what its shader moves (a clock
+# hand's pivot, how far along a worm a vertex is). Set it, draw, and clear it again (Callable()).
+static var uv_fn := Callable()
+
+
 static func _v(st: SurfaceTool, p: Vector3, n: Vector3, col: Color, uv: Vector2) -> void:
 	st.set_color(col)
 	st.set_normal(n)
-	st.set_uv(uv)
+	st.set_uv(uv_fn.call(p, uv) if uv_fn.is_valid() else uv)
 	st.add_vertex(p)
 
 
@@ -133,7 +138,7 @@ static func tube(st: SurfaceTool, pts: Array, r, col: Color, sides := 8, caps = 
 		return
 	var radii: Array = []
 	for i in n:
-		radii.append(r[i] if r is Array else float(r))
+		radii.append(float(r[mini(i, r.size() - 1)]) if r is Array else float(r))   # (a short list: its last radius on to the end)
 	var rings := []
 	var norms := []
 	var side := Vector3.RIGHT
@@ -142,9 +147,15 @@ static func tube(st: SurfaceTool, pts: Array, r, col: Color, sides := 8, caps = 
 		side = Vector3.UP
 	var dist := 0.0
 	var dists := [0.0]
+	# a ring (its last point on its first): both ends take the seam's mean direction and the last ring IS the
+	# first, or the two rings at the seam stood apart, slanted, and left a slit with faces crossed in it
+	var loop: bool = n > 3 and (pts[0] as Vector3).distance_to(pts[n - 1]) < 0.00001
+	var seam: Vector3 = ((pts[1] - pts[0]).normalized() + (pts[n - 1] - pts[n - 2]).normalized()).normalized() if loop else Vector3.ZERO
 	for i in n:
 		var t: Vector3
-		if i == 0:
+		if loop and (i == 0 or i == n - 1):
+			t = seam
+		elif i == 0:
 			t = (pts[1] - pts[0]).normalized()
 		elif i == n - 1:
 			t = (pts[i] - pts[i - 1]).normalized()
@@ -167,6 +178,9 @@ static func tube(st: SurfaceTool, pts: Array, r, col: Color, sides := 8, caps = 
 			nr.append(d)
 		rings.append(ring)
 		norms.append(nr)
+	if loop:
+		rings[n - 1] = rings[0]
+		norms[n - 1] = norms[0]
 	for i in n - 1:
 		for j in sides:
 			var j1 := (j + 1) % sides
@@ -214,12 +228,12 @@ static func lathe(st: SurfaceTool, prof: Array, xf: Transform3D, n: int, col: Co
 			var n1 := (xf.basis * (d1 * sn.x + Vector3.UP * sn.y)).normalized()
 			var u0 := float(j) / n
 			var u1 := float(j + 1) / n
-			if p0.x > 0.0001:
-				tri_n(st, v00, v10, v11, n0, n0, n1, c, Vector2(u0, p0.y), Vector2(u0, p1.y), Vector2(u1, p1.y))
+			# (Dec 9, Ted: "doesn't render on top": these two tests were swapped, so a segment closing to the axis,
+			# a bell's or a bottle's top, a cone's point, a bowl's bottom, drew only its degenerate half: a hole)
 			if p1.x > 0.0001:
+				tri_n(st, v00, v10, v11, n0, n0, n1, c, Vector2(u0, p0.y), Vector2(u0, p1.y), Vector2(u1, p1.y))
+			if p0.x > 0.0001:
 				tri_n(st, v00, v11, v01, n0, n1, n1, c, Vector2(u0, p0.y), Vector2(u1, p1.y), Vector2(u1, p0.y))
-			elif p0.x <= 0.0001:
-				pass
 	# lids where an end is open
 	for e in [0, prof.size() - 1]:
 		var p: Vector2 = prof[e]
@@ -240,18 +254,31 @@ static func cyl(st: SurfaceTool, xf: Transform3D, r: float, y0: float, y1: float
 	lathe(st, [Vector2(r, y0), Vector2(r, y1)], xf, n, col)
 
 
-# An egg / ball round xf's origin, radii r, smooth. bump: a callable(dir) -> scale, or null.
-static func ball(st: SurfaceTool, xf: Transform3D, r: Vector3, col: Color, lat := 6, lon := 10, bump: Callable = Callable()) -> void:
-	var pt := func(i: int, j: int) -> Array:
-		var t := PI * i / lat
-		var a := TAU * j / lon
+# An egg / ball round xf's origin, radii r, smooth. bump: a callable(dir) -> scale, or null. tint: a
+# callable(dir) -> Color for a colour of its own at each corner (an apple's bite, its rot), or null.
+# With a bump the normals are worked out from the bumped surface itself (neighbouring points), so it shades as shaped.
+static func ball(st: SurfaceTool, xf: Transform3D, r: Vector3, col: Color, lat := 6, lon := 10, bump: Callable = Callable(), tint: Callable = Callable()) -> void:
+	var at := func(t: float, a: float) -> Vector3:
 		var d := Vector3(cos(a) * sin(t), -cos(t), sin(a) * sin(t))
 		var k := 1.0
 		if bump.is_valid():
 			k = bump.call(d)
-		var p := Vector3(d.x * r.x, d.y * r.y, d.z * r.z) * k
+		return Vector3(d.x * r.x, d.y * r.y, d.z * r.z) * k
+	var pt := func(i: int, j: int) -> Array:
+		var t := PI * i / lat
+		var a := TAU * j / lon
+		var d := Vector3(cos(a) * sin(t), -cos(t), sin(a) * sin(t))
+		var p: Vector3 = at.call(t, a)
 		var nn := Vector3(d.x / r.x, d.y / r.y, d.z / r.z).normalized()
-		return [xf * p, (xf.basis * nn).normalized(), Vector2(float(j) / lon, float(i) / lat)]
+		if bump.is_valid() and i > 0 and i < lat:
+			var e := 0.25
+			var g: Vector3 = (at.call(t + PI / lat * e, a) - at.call(t - PI / lat * e, a)).cross(at.call(t, a + TAU / lon * e) - at.call(t, a - TAU / lon * e))
+			if g.length() > 1e-9:
+				nn = g.normalized() * signf(g.dot(nn))
+		var c := col
+		if tint.is_valid():
+			c = tint.call(d)
+		return [xf * p, (xf.basis * nn).normalized(), Vector2(float(j) / lon, float(i) / lat), c]
 	for i in lat:
 		for j in lon:
 			var a: Array = pt.call(i, j)
@@ -259,9 +286,40 @@ static func ball(st: SurfaceTool, xf: Transform3D, r: Vector3, col: Color, lat :
 			var c: Array = pt.call(i + 1, j + 1)
 			var d: Array = pt.call(i, j + 1)
 			if i > 0:
-				tri_n(st, a[0], b[0], d[0], a[1], b[1], d[1], col, a[2], b[2], d[2])
+				tri_n(st, a[0], b[0], d[0], a[1], b[1], d[1], a[3], a[2], b[2], d[2], b[3], d[3])
 			if i < lat - 1:
-				tri_n(st, b[0], c[0], d[0], b[1], c[1], d[1], col, b[2], c[2], d[2])
+				tri_n(st, b[0], c[0], d[0], b[1], c[1], d[1], b[3], b[2], c[2], d[2], c[3], d[3])
+
+
+# A flat ribbon along pts (each with the normal of the surface it lies on): a stroke of chalk or ink, a thread, a
+# strip of tape. w: its width (one, or one a point). UV: u along it in metres, v 0..1 across. Faces the normals.
+static func strip(st: SurfaceTool, pts: Array, nrms: Array, w, col: Color) -> void:
+	var n := pts.size()
+	if n < 2:
+		return
+	var ls := []
+	var rs := []
+	var us := [0.0]
+	for i in n:
+		var t: Vector3
+		if i == 0:
+			t = pts[1] - pts[0]
+		elif i == n - 1:
+			t = pts[i] - pts[i - 1]
+		else:
+			t = (pts[i + 1] - pts[i]).normalized() + (pts[i] - pts[i - 1]).normalized()
+		var nn: Vector3 = (nrms[i] as Vector3).normalized()
+		var side := t.cross(nn).normalized()
+		var hw := float(w[i] if w is Array else w) * 0.5
+		ls.append(pts[i] + side * hw)
+		rs.append(pts[i] - side * hw)
+		if i > 0:
+			us.append(float(us[i - 1]) + (pts[i] as Vector3).distance_to(pts[i - 1]))
+	for i in n - 1:
+		var n0: Vector3 = nrms[i]
+		var n1: Vector3 = nrms[i + 1]
+		tri_n(st, ls[i], rs[i], rs[i + 1], n0, n0, n1, col, Vector2(us[i], 0), Vector2(us[i], 1), Vector2(us[i + 1], 1))
+		tri_n(st, ls[i], rs[i + 1], ls[i + 1], n0, n1, n1, col, Vector2(us[i], 0), Vector2(us[i + 1], 1), Vector2(us[i + 1], 0))
 
 
 # A flat shape (outline in xf's x/y, counter-clockwise or not) pushed `depth` along xf's z, both faces and sides.

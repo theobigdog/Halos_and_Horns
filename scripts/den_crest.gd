@@ -489,6 +489,10 @@ static func _skull(K, k: Dictionary) -> Array:
 			var mid: Vector3 = (pts[r][c] + pts[r][c + 1] + pts[r + 1][c + 1] + pts[r + 1][c]) * 0.25
 			var out := mid - Vector3(0.0, clampf(mid.y, 6.0, 7.0), 4.5)
 			var tris := [[0, 1, 2], [0, 2, 3]] if c >= MID else [[0, 1, 3], [1, 2, 3]]
+			# (both halves wound in the grid's own order, the way the whole quad faces: each turned on its own, a sliver
+			# half by the nose came out wound against its neighbours, Dec 9 sweep)
+			var qn: Vector3 = (pts[r + 1][c + 1] - pts[r][c]).cross(pts[r + 1][c] - pts[r][c + 1])
+			var qs := 1.0 if qn.dot(out) > 0.0 else -1.0
 			for t: Array in tris:
 				var i0: Array = q[t[0]]
 				var i1: Array = q[t[1]]
@@ -498,7 +502,7 @@ static func _skull(K, k: Dictionary) -> Array:
 				var p2: Vector3 = pts[i2[0]][i2[1]]
 				if (p1 - p0).cross(p2 - p0).length() < 0.00001:
 					continue
-				K._t(st, p0, p1, p2, cols[i0[0]][i0[1]], out, uvs[i0[0]][i0[1]], uvs[i1[0]][i1[1]], uvs[i2[0]][i2[1]], cols[i1[0]][i1[1]], cols[i2[0]][i2[1]])
+				K._t(st, p0, p1, p2, cols[i0[0]][i0[1]], (p1 - p0).cross(p2 - p0) * qs, uvs[i0[0]][i0[1]], uvs[i1[0]][i1[1]], uvs[i2[0]][i2[1]], cols[i1[0]][i1[1]], cols[i2[0]][i2[1]])
 	# under the gum line: the ridge's thickness, then the roof of the mouth back to the wall
 	var last: int = ROWS.size() - 1
 	var dark := old.darkened(0.45)
@@ -515,6 +519,41 @@ static func _skull(K, k: Dictionary) -> Array:
 		K._t(st, pts[last][c], lip[c + 1], lip[c], cols[last][c], Vector3.DOWN, uvs[last][c], uv, uv, old.darkened(0.2), old.darkened(0.2))
 		K._t(st, lip[c], lip[c + 1], roof[c + 1], old.darkened(0.2), Vector3.DOWN, uv, uv, uv, old.darkened(0.2), dark)
 		K._t(st, lip[c], roof[c + 1], roof[c], old.darkened(0.2), Vector3.DOWN, uv, uv, uv, dark, dark)
+	# its back, closed flat against the wall's plane (where the skull stands above the gable there is no wall
+	# behind it, and from the roof the sheet was open: Dec 9 sweep). The rim all round, a skirt back to that
+	# plane where it stands forward of it, then a fan.
+	var ring := []
+	var nc := COLS.size()
+	for c in nc:
+		ring.append(pts[0][c])
+	for r in range(1, ROWS.size()):
+		ring.append(pts[r][nc - 1])
+	for c in range(nc - 1, -1, -1):
+		ring.append(roof[c])
+	for r in range(ROWS.size() - 1, 0, -1):
+		ring.append(pts[r][0])
+	var bz := WALL - 0.03
+	var flat := []
+	var mid := Vector3.ZERO
+	for p: Vector3 in ring:
+		flat.append(Vector3(p.x, p.y, minf(p.z, bz)))
+		mid += Vector3(p.x, p.y, minf(p.z, bz))
+	mid /= ring.size()
+	var uvb := Vector2(0.0, 0.1)
+	K._grp(st)
+	for i in ring.size():
+		var j := (i + 1) % ring.size()
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[j]
+		var fa: Vector3 = flat[i]
+		var fb: Vector3 = flat[j]
+		var away := (a + b) * 0.5 - mid
+		away.z = 0.0
+		if a.distance_to(fa) > 0.005 or b.distance_to(fb) > 0.005:
+			K._t(st, a, b, fb, dark, away, uvb, uvb, uvb, dark, dark)
+			K._t(st, a, fb, fa, dark, away, uvb, uvb, uvb, dark, dark)
+		if (fb - fa).cross(mid - fa).length() > 0.000001:
+			K._t(st, fa, fb, mid, dark, Vector3.FORWARD, uvb, uvb, uvb, dark, dark)
 	return pts
 
 
@@ -558,7 +597,7 @@ static func _socket(K, k: Dictionary, loop: Array, depth: float, shrink: float) 
 		var j := (i + 1) % n
 		var a: Vector3 = loop[i]
 		var b: Vector3 = loop[j]
-		var out: Vector3 = (c - Vector3(0, 0, 0.1)) - (a + b + inner[i] + inner[j]) * 0.25
+		var out: Vector3 = (c + Vector3(0, 0, 0.25)) - (a + b + inner[i] + inner[j]) * 0.25   # (toward a point in FRONT of the hole: aimed behind it, the shallow ones turned over, Dec 9 sweep)
 		K._t(bone, a, b, inner[j], rim, out, uv0, uv0, uv1, rim, pit)
 		K._t(bone, a, inner[j], inner[i], rim, out, uv0, uv1, uv1, pit, pit)
 		var warm := Color(0.6, 0, 0)

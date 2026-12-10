@@ -199,12 +199,13 @@ static func bell_mesh() -> ArrayMesh:
 			var p01 := Vector3(cos(t1) * a[0], -a[1], sin(t1) * a[0])
 			var p10 := Vector3(cos(t0) * b[0], -b[1], sin(t0) * b[0])
 			var p11 := Vector3(cos(t1) * b[0], -b[1], sin(t1) * b[0])
+			# (clockwise seen from outside, Godot's front: it was wound the other way and the bell was inside out, Dec 9 sweep)
 			st.add_vertex(p00)
-			st.add_vertex(p11)
 			st.add_vertex(p10)
-			st.add_vertex(p00)
-			st.add_vertex(p01)
 			st.add_vertex(p11)
+			st.add_vertex(p00)
+			st.add_vertex(p11)
+			st.add_vertex(p01)
 	# the canons on top: a loop it hangs by
 	for k in 10:
 		var a0 := PI * k / 10.0
@@ -222,11 +223,11 @@ static func bell_mesh() -> ArrayMesh:
 			var q10 := c1 + (n1 * cos(b0) + Vector3.BACK * sin(b0)) * r
 			var q11 := c1 + (n1 * cos(b1) + Vector3.BACK * sin(b1)) * r
 			st.add_vertex(q00)
+			st.add_vertex(q11)
 			st.add_vertex(q10)
-			st.add_vertex(q11)
 			st.add_vertex(q00)
-			st.add_vertex(q11)
 			st.add_vertex(q01)
+			st.add_vertex(q11)
 	st.generate_normals()
 	_bell_mesh = st.commit()
 	return _bell_mesh

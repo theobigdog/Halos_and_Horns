@@ -65,13 +65,28 @@ static func _rev(st: SurfaceTool, xf: Transform3D, prof: Array, n: int, col, rad
 				CP._tri(st, xf * v00, xf * v10, xf * v11, cc, out)
 			elif r1 < 0.00001:
 				CP._tri(st, xf * v00, xf * v10, xf * v01, cc, out)
+			elif twist != 0.0:
+				# (a twisted swirl: split on the short diagonal and wind both halves the same way, the way the whole quad
+				# faces: turned one by one to `out`, sheared halves on the tiers turned inside out and the piped tiers
+				# showed their insides: the roof sign's cupcakes, Dec 9 sweep)
+				var tris := [[v00, v01, v10], [v01, v11, v10]]
+				if v00.distance_squared_to(v11) < v01.distance_squared_to(v10):
+					tris = [[v00, v01, v11], [v00, v11, v10]]
+				var ws := []
+				var wsum := Vector3.ZERO
+				for t: Array in tris:
+					ws.append((t[1] - t[0]).cross(t[2] - t[0]))
+					wsum += ws[ws.size() - 1]
+				var sg := 1.0 if (xf.basis * wsum).dot(out) > 0.0 else -1.0
+				for q in 2:
+					CP._tri(st, xf * tris[q][0], xf * tris[q][1], xf * tris[q][2], cc, xf.basis * ws[q] * sg)
 			else:
 				CP._quad(st, xf * v00, xf * v10, xf * v11, xf * v01, cc, out)
 	P.grp0(st)
 
 
-# An egg round its middle c (half sizes r), lumpy if asked, `top` its colour up top, flat underneath below -flat.
-static func _egg(st: SurfaceTool, xf: Transform3D, c: Vector3, r: Vector3, col: Color, lat := 5, lon := 10, top := Color(-1, 0, 0), lump := 0.0, phase := 0.0, flat := 1.0) -> void:
+# An egg round its middle c (half sizes r), lumpy if asked, `top` its colour up top, flat underneath below -flat. (bottom false: no cap under it, for one sat on something)
+static func _egg(st: SurfaceTool, xf: Transform3D, c: Vector3, r: Vector3, col: Color, lat := 5, lon := 10, top := Color(-1, 0, 0), lump := 0.0, phase := 0.0, flat := 1.0, bottom := true) -> void:
 	if top.r < 0.0:
 		top = col
 	var pts := []
@@ -85,6 +100,8 @@ static func _egg(st: SurfaceTool, xf: Transform3D, c: Vector3, r: Vector3, col: 
 		pts.append(row)
 	P.grp(st)
 	for i in lat:
+		if i == 0 and not bottom:
+			continue
 		var cc := col.lerp(top, float(i) / maxf(lat - 1, 1))
 		for j in lon:
 			var v00: Vector3 = pts[i][j]
@@ -216,7 +233,10 @@ static func _sprinkle(st: SurfaceTool, xf: Transform3D, at: Vector3, dir: Vector
 	for j in 3:
 		var p0: Vector3 = ring[j]
 		var p1: Vector3 = ring[(j + 1) % 3]
-		CP._quad(st, a + p0, b + p0, b + p1, a + p1, col, p0 + p1)   # (no end caps: a sprinkle is a millimetre across)
+		CP._quad(st, a + p0, b + p0, b + p1, a + p1, col, p0 + p1)   # (no end caps on a sprinkle a millimetre across...)
+	if r > 0.004:   # (...but the roof sign's are centimetres, and open ends showed: Dec 9 sweep)
+		CP._tri(st, a + ring[0], a + ring[1], a + ring[2], col, -t)
+		CP._tri(st, b + ring[0], b + ring[1], b + ring[2], col, t)
 
 
 # ---------------------------------------------------------------- cupcakes
@@ -242,16 +262,21 @@ const DOME := [[0.033, 0.052], [0.043, 0.058], [0.042, 0.07], [0.032, 0.082], [0
 
 
 # A cupcake 12 cm tall (scale it as wanted): a pleated paper case, its baked top, piped buttercream, a topping.
-static func cupcake(st: SurfaceTool, xf: Transform3D, v: int, n := 12) -> void:
+static func cupcake(st: SurfaceTool, xf: Transform3D, v: int, n := 12, lip := false) -> void:
 	var cu: Array = CUPS[posmod(v, CUPS.size())]
 	var la: Color = cu[0]
 	var lb: Color = cu[1]
 	var nn := maxi(8, n + n % 2)
-	# (a small one, n < 20, stands on something: no floor to its case, and its baked top only where it shows
+	# (a small one, n < 20, stands on something: no floor to its case and no turned foot, and its baked top only where it shows
 	# round the frosting; the frosting hides the middle)
 	var small := n < 20
 	var pleat := 1 if small else 2
-	_rev(st, xf, [[0.03, 0.0], [0.0305, 0.002], [0.0405, 0.044]] if small else [[0.0, 0.0], [0.03, 0.0], [0.0305, 0.002], [0.0405, 0.044]], nn,
+	# (lip: the paper turns over its rim and down inside, for a big one seen from above: between the rim and the cake's
+	# overhang the inside of the case showed, see-through: the roof sign's, Dec 9 sweep)
+	var case_prof: Array = [[0.03, 0.0], [0.0405, 0.044]] if small else [[0.0, 0.0], [0.03, 0.0], [0.0305, 0.002], [0.0405, 0.044]]
+	if lip:
+		case_prof = case_prof + [[0.039, 0.0446], [0.0375, 0.04]]
+	_rev(st, xf, case_prof, nn,
 			func(_i: int, j: int) -> Color: return la if (j / 2) % 2 == 0 else lb,
 			func(i: int, j: int) -> float: return 1.0 + ((0.05 if j % 2 == 0 else -0.05) if i >= pleat else 0.0))
 	var top: Color = cu[2]
@@ -323,12 +348,12 @@ static func _sprinkle_on(st: SurfaceTool, xf: Transform3D, prof: Array, rng: Ran
 
 
 # A macaron standing on its back (its axis local y): two shells with their frilly feet, a filling between.
-# lod 0 for close up, 1 for one in a crowd.
-static func macaron(st: SurfaceTool, xf: Transform3D, shell: Color, fill: Color, lod := 0) -> void:
+# lod 0 for close up, 1 for one in a crowd; back false leaves out the flat of a crowd one's back (stuck on something).
+static func macaron(st: SurfaceTool, xf: Transform3D, shell: Color, fill: Color, lod := 0, back := true) -> void:
 	var foot := shell.lightened(0.12)
 	if lod > 0:
-		_rev(st, xf, [[0.0, 0.0], [0.028, 0.0], [0.0345, 0.006], [0.03, 0.012], [0.0345, 0.018], [0.028, 0.026], [0.0, 0.029]], 7,
-				func(i: int, _j: int) -> Color: return fill if i == 2 or i == 3 else shell)
+		_rev(st, xf, ([[0.0, 0.0]] if back else []) + [[0.028, 0.0], [0.0345, 0.006], [0.03, 0.012], [0.0345, 0.018], [0.028, 0.026], [0.0, 0.029]], 7,
+				func(i: int, _j: int) -> Color: return fill if i + (0 if back else 1) == 2 or i + (0 if back else 1) == 3 else shell)
 		return
 	var prof := [[0.0, 0.0], [0.024, 0.0], [0.032, 0.002], [0.0345, 0.0055], [0.034, 0.009], [0.0305, 0.0095], [0.0315, 0.0125], [0.0305, 0.0155],
 			[0.034, 0.016], [0.0345, 0.0195], [0.032, 0.023], [0.024, 0.0275], [0.012, 0.0295], [0.0, 0.03]]
@@ -684,7 +709,7 @@ static func stand_cake(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool
 # The grand cupcake tower in the left window: three gilded china tiers on a turned brass column, cupcakes all
 # round each, a big one crowning it.
 static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool, at: Vector3, look: int) -> void:
-	P.lathe(china, [[0.0, 0.0, WHITE], [0.24, 0.0], [0.25, 0.02], [0.2, 0.06], [0.08, 0.1], [0.0, 0.1]], at, 18)
+	P.lathe(china, [[0.24, 0.0, WHITE], [0.25, 0.02], [0.2, 0.06], [0.08, 0.1], [0.0, 0.1]], at, 18)
 	var tiers := [[0.46, 0.12, 14], [0.35, 0.44, 11], [0.24, 0.74, 8]]   # (Quirky, Dec 7: twice the cupcakes, 34 with the top one)
 	P.lathe(brass, [[0.0, 0.09, GOLD], [0.05, 0.09], [0.042, 0.15], [0.064, 0.22], [0.036, 0.3], [0.032, 0.42], [0.036, 0.6], [0.03, 0.7],
 			[0.028, 0.96], [0.055, 0.98], [0.0, 0.995]], at, 10)
@@ -724,7 +749,7 @@ static func cupcake_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceT
 
 # A macaron tower: a cone of macarons in rings, every colour, standing on their edges, a sugar rose on top.
 static func macaron_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceTool, at: Vector3, lod := 1) -> void:
-	P.lathe(china, [[0.0, 0.0, WHITE], [0.25, 0.0], [0.26, 0.015], [0.25, 0.025], [0.0, 0.025]], at, 20)
+	P.lathe(china, [[0.25, 0.0, WHITE], [0.26, 0.015], [0.25, 0.025], [0.0, 0.025]], at, 20)
 	P.lathe(brass, [[0.255, 0.003, GOLD], [0.265, 0.012], [0.255, 0.022]], at, 20)
 	var r0 := 0.2
 	var r1 := 0.04
@@ -749,7 +774,7 @@ static func macaron_tower(food: SurfaceTool, china: SurfaceTool, brass: SurfaceT
 			var side := Vector3.UP.cross(o).normalized()
 			var bas := Basis(side, up, side.cross(up)).scaled(Vector3.ONE * 1.7)
 			var sh: Array = shells[(k + ri) % shells.size()]
-			macaron(food, Transform3D(bas, at + o * (r + 0.006) + Vector3(0, y, 0)), sh[0], sh[1], lod)
+			macaron(food, Transform3D(bas, at + o * (r + 0.006) + Vector3(0, y, 0)), sh[0], sh[1], lod, lod == 0)
 			k += 1
 	macaron(food, Transform3D(Basis().scaled(Vector3.ONE * 1.5), at + Vector3(0, y1 - 0.01, 0)), shells[0][0], shells[0][1], lod)
 	rose(food, Transform3D(Basis(), at + Vector3(0, y1 + 0.03, 0)), 0.05, _c(0.98, 0.78, 0.84, ICING))
@@ -904,7 +929,7 @@ static func register(food: SurfaceTool, atlas: SurfaceTool, paint: SurfaceTool, 
 			var p := Af.lerp(Dt, 0.22 + row * 0.27) + Vector3(-0.14 + col * 0.093, 0, 0) - along * 0.0 + Vector3(x1 * 0.0, 0, 0)
 			p.x = -0.14 + col * 0.093
 			var kc: Array = key_cols[(row + col) % 4]
-			macaron(food, Transform3D(bas * kb.scaled(Vector3.ONE * 0.62), xf * (p + slope_n * 0.002)), kc[0], kc[1], 1)
+			macaron(food, Transform3D(bas * kb.scaled(Vector3.ONE * 0.62), xf * (p + slope_n * 0.002)), kc[0], kc[1], 1, false)
 	var ep := Af.lerp(Dt, 0.22)
 	ep.x = 0.095
 	eclair(food, Transform3D(bas * kb * Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * 0.7), xf * (ep + slope_n * 0.001 - kb * Vector3(0, 0.012, 0))), _c(0.3, 0.16, 0.09, GLAZE), 3)
@@ -1039,8 +1064,8 @@ static func sheet_pan(st: SurfaceTool, at: Vector3, size: Vector2, yaw: float) -
 		o.y = 0.0
 		P.grp(st)
 		CP._quad(st, xf * bot[f], xf * bot[g], xf * top[g], xf * top[f], col, xf.basis * o)
-		var ti: Vector3 = (top[f] as Vector3) - Vector3(signf(top[f].x) * 0.004, 0, signf(top[f].z) * 0.004)
-		var tj: Vector3 = (top[g] as Vector3) - Vector3(signf(top[g].x) * 0.004, 0, signf(top[g].z) * 0.004)
+		var ti: Vector3 = top[f]   # (the inside meets the outside at the rim: a 4 mm gap showed between them, Dec 9 sweep)
+		var tj: Vector3 = top[g]
 		CP._quad(st, xf * fl[f], xf * fl[g], xf * tj, xf * ti, col.darkened(0.06), xf.basis * -o)
 	P.grp0(st)
 	var rim := []

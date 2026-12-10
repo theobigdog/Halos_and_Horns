@@ -292,7 +292,7 @@ static func dress(root: Node3D, look: int) -> void:
 		var pc := Color(SHUT[look]).darkened(0.2)
 		P.hbox(K.s(k, "paint"), Vector3(hw - T - 0.05, 1.72, -1.2), Vector3(0.025, 0.09, 1.0), pc)
 		for i in 4:
-			P.tube(K.s(k, "paint"), [Vector3(hw - T - 0.06, 1.72, -1.6 + i * 0.27), Vector3(hw - T - 0.14, 1.75, -1.6 + i * 0.27)], 0.013, pc.darkened(0.2), 6)
+			DK.tube(K.s(k, "paint"), [Vector3(hw - T - 0.06, 1.72, -1.6 + i * 0.27), Vector3(hw - T - 0.14, 1.75, -1.6 + i * 0.27)], 0.013, pc.darkened(0.2), 6)
 		_cache[look] = K.commit(k)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
@@ -329,7 +329,7 @@ static func _shutters_open(k: Dictionary, win: Array, col: Color) -> void:
 		P.hbox(paint, hc + along * 0.03 + Vector3.UP * 0.02, Vector3(0.06, 0.06, 0.004), dark, bas)
 		P.hbox(paint, hc - along * 0.03 + Vector3.UP * 0.02, Vector3(0.06, 0.06, 0.004), dark, bas)
 		P.hbox(paint, hc - Vector3.UP * 0.025, Vector3(0.05, 0.05, 0.004), dark, bas * Basis(Vector3.BACK, PI * 0.25))
-		P.tube(iron, [c + along * sg * sw * 0.5 + out * 0.02 - Vector3.UP * hh * 0.1, c + along * sg * (sw * 0.5 + 0.07) - Vector3.UP * hh * 0.1 - out * 0.05], 0.006, Color(0.12, 0.11, 0.1), 5)
+		DK.tube(iron, [c + along * sg * sw * 0.5 + out * 0.02 - Vector3.UP * hh * 0.1, c + along * sg * (sw * 0.5 + 0.07) - Vector3.UP * hh * 0.1 - out * 0.05], 0.006, Color(0.12, 0.11, 0.1), 5)
 
 
 # The cast-iron stove in the inglenook, its pipe up into the breast, a kettle shelf of stone.
@@ -346,7 +346,7 @@ static func _stove(k: Dictionary) -> void:
 	P.hbox(iron, c + Vector3(0, 0.34, 0.215), Vector3(0.34, 0.28, 0.02), ic.lightened(0.08))
 	P.hbox(K.s(k, "bulb"), c + Vector3(0, 0.33, 0.227), Vector3(0.22, 0.05, 0.004), Color(1.0, 0.45, 0.15))
 	P.blob(brass, c + Vector3(0.14, 0.38, 0.235), Vector3(0.02, 0.02, 0.02), Color(0.8, 0.62, 0.3))
-	P.tube(iron, [c + Vector3(0, 0.66, -0.1), c + Vector3(0, 0.88, -0.1)], 0.07, ic, 10)
+	DK.tube(iron, [c + Vector3(0, 0.66, -0.1), c + Vector3(0, 0.88, -0.1)], 0.07, ic, 10)
 
 
 # The thatch's fine work: hazel spars pinning the ridge, a straw finial, chimney pots.
@@ -359,11 +359,11 @@ static func _roof_bits(k: Dictionary, look: int) -> void:
 	for sz: float in [-1.0, 1.0]:
 		for y_z: Vector2 in [Vector2(R - 0.33, 0.585), Vector2(R + 0.02, 0.47)]:
 			var z := sz * y_z.y + sz * 0.012
-			P.tube(hz, [Vector3(-xr + 0.05, y_z.x, z), Vector3(xr - 0.05, y_z.x, z)], 0.014, hc, 5)
+			DK.tube(hz, [Vector3(-xr + 0.05, y_z.x, z), Vector3(xr - 0.05, y_z.x, z)], 0.014, hc, 5)
 		var n := int((xr * 2.0) / 0.32)
 		for i in n:
 			var x := -xr + 0.1 + i * 0.32
-			P.tube(hz, [Vector3(x, R - 0.33, sz * 0.597), Vector3(x + 0.16, R + 0.02, sz * 0.482), Vector3(x + 0.32, R - 0.33, sz * 0.597)], 0.011, hc.darkened(0.1), 4)
+			DK.tube(hz, [Vector3(x, R - 0.33, sz * 0.597), Vector3(x + 0.16, R + 0.02, sz * 0.482), Vector3(x + 0.32, R - 0.33, sz * 0.597)], 0.011, hc.darkened(0.1), 4)
 	# a pair of terracotta chimney pots
 	var pots := K.s(k, "paint")
 	for i in 2:
@@ -377,13 +377,13 @@ static func _outside(k: Dictionary, look: int) -> void:
 	var ic := Color(0.12, 0.11, 0.1)
 	# iron brackets under the window box
 	for x: float in [1.05, 2.15]:
-		P.tube(iron, [Vector3(x, 0.55, hd + 0.04), Vector3(x, 0.71, hd + 0.04), Vector3(x, 0.71, hd + 0.3)], 0.012, ic, 5)
-		P.tube(iron, [Vector3(x, 0.58, hd + 0.04), Vector3(x, 0.7, hd + 0.24)], 0.009, ic, 5)
+		DK.tube(iron, [Vector3(x, 0.55, hd + 0.04), Vector3(x, 0.71, hd + 0.04), Vector3(x, 0.71, hd + 0.3)], 0.012, ic, 5)
+		DK.tube(iron, [Vector3(x, 0.58, hd + 0.04), Vector3(x, 0.7, hd + 0.24)], 0.009, ic, 5)
 	# the lantern beside the door on a scrolled bracket
 	var lc := Vector3(DOOR[0] - 1.25, 2.15, hd + 0.3)
 	P.hbox(iron, Vector3(lc.x, lc.y + 0.32, hd + 0.03), Vector3(0.08, 0.16, 0.03), ic)
-	P.tube(iron, [Vector3(lc.x, lc.y + 0.36, hd + 0.04), Vector3(lc.x, lc.y + 0.36, lc.z), Vector3(lc.x, lc.y + 0.25, lc.z)], 0.012, ic, 5)
-	P.tube(iron, [Vector3(lc.x, lc.y + 0.24, hd + 0.04), Vector3(lc.x, lc.y + 0.32, lc.z - 0.12)], 0.008, ic, 5)
+	DK.tube(iron, [Vector3(lc.x, lc.y + 0.36, hd + 0.04), Vector3(lc.x, lc.y + 0.36, lc.z), Vector3(lc.x, lc.y + 0.25, lc.z)], 0.012, ic, 5)
+	DK.tube(iron, [Vector3(lc.x, lc.y + 0.24, hd + 0.04), Vector3(lc.x, lc.y + 0.32, lc.z - 0.12)], 0.008, ic, 5)
 	_lamp_box(k, lc, ic)
 
 
@@ -403,7 +403,7 @@ static func _lamp_box(k: Dictionary, lc: Vector3, ic: Color) -> void:
 static func _lantern(k: Dictionary) -> void:
 	var ic := Color(0.1, 0.1, 0.1)
 	var top := Vector3(1.75, H - 0.22, 0.6)
-	P.tube(K.s(k, "iron"), [top, top + Vector3(0, -0.45, 0)], 0.006, ic, 4)
+	DK.tube(K.s(k, "iron"), [top, top + Vector3(0, -0.45, 0)], 0.006, ic, 4)
 	_lamp_box(k, top + Vector3(0, -0.75, 0), ic)
 
 

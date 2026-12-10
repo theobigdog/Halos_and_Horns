@@ -1,7 +1,8 @@
 # The demon school (Ted, Dec 6, notes 17-20 and 22-29): the classroom's footprint, two storeys of worn dark brick
 # under a hipped slate roof with a little belfry, on a foundation of big rough blocks (the AI-made stone). Every
-# window is shut for good (grimy glass behind bars, or boarded over) bar two broken right out, big enough for an
-# angel as well as a demon: one beside the ground floor's desks, one upstairs at the front.
+# window is shut for good (grimy glass behind bars, or boarded over) bar three open: two broken right out and one
+# with its boards torn off (Ted, Dec 9, note 19662), each big enough for an angel as well as a demon: one beside the
+# ground floor's desks, one upstairs at the front, one upstairs at the back by the practice angel.
 #   Ground floor: ordinary lessons, with a twist (the blackboard's sums, the posters, the clock).
 #   Upstairs, up a stair along the left wall: Mischief 101 (taunting, hellfire aim, possession, a practice angel,
 #   a pitchfork rack, the detention corner, paper aeroplanes on fire).
@@ -14,6 +15,7 @@ const P = preload("res://scripts/demon_school_plan.gd")
 const S = preload("res://scripts/demon_school_shaders.gd")
 const ROOM = preload("res://scripts/demon_school_room.gd")
 const OUT = preload("res://scripts/demon_school_out.gd")
+const EXTRAS = preload("res://scripts/demon_school_extras.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 
 # The builder's materials (HollowBuildings._mat hands 600 and up to material() below).
@@ -139,7 +141,7 @@ static func build(b, look: int, HB) -> void:
 		var at := wall_at(side)
 		for o: Array in P.OPENINGS[side]:
 			var k: String = o[4]
-			if k == "door" or k == "broken":
+			if k == "door" or k == "broken" or k == "pried":
 				continue
 			var u: float = o[0]
 			var hw: float = float(o[1]) * 0.5 - 0.003
@@ -359,6 +361,8 @@ const PICTURES := {"board_down": "board_down", "board_up": "board_up", "atlas": 
 
 
 static func part(name: String, low: bool) -> Material:
+	if name.begins_with("xs_"):
+		return EXTRAS.material(name, low)   # the flying aeroplanes, their smoke, the chalk outline (demon_school_extras.gd)
 	var key := "p%s_%d" % [name, int(low)]
 	if _mats.has(key):
 		return _mats[key]
@@ -474,14 +478,14 @@ static func _commit_kit(st: SurfaceTool, mesh: ArrayMesh) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
 
-# Every window drawn open (the two broken right out): [the middle of the clear opening on its sill (the sash's
+# Every window drawn open (the two broken right out, the pried one): [the middle of the clear opening on its sill (the sash's
 # bottom rail, which has a box to stand on), out] in building space (Ted, Dec 7, note 3; tests/test_props.gd).
 static func open_windows(_look: int) -> Array:
 	var res := []
 	for side: String in ["front", "back", "right", "left"]:
 		var at := OUT.wall_at(side)
 		for o: Array in P.OPENINGS[side]:
-			if o[4] == "broken":
+			if o[4] == "broken" or o[4] == "pried":
 				res.append([OUT.wp(at, o[0], float(o[2]) + 0.014 + 0.09, 0.03), OUT.wnorm(at)])
 	return res
 

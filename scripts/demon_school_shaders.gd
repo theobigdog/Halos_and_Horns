@@ -471,7 +471,66 @@ uniform bool detail = true;
 uniform sampler2D tex : filter_linear_mipmap, repeat_disable;
 varying vec3 lp;
 """ + NOISE + """
-void vertex() { lp = VERTEX; }
+// The possessed chair upstairs (demon_school_plan.gd FLOATING; F2 the upper floor's top): everything over the floor in
+// its box bobs and sways, its chains stretching from the floor bolts (Dec 9, Ted's note 19707).
+const vec3 FLOAT_AT = vec3(2.55, 4.65, -1.6);
+const float FLOOR_UP = 3.6;
+
+// Claw marks dragged across a blackboard: m and a..b in metres on the board (v down), four claws spreading.
+float claws(vec2 m, vec2 a, vec2 b, float gap, float pxm, out float core) {
+	vec2 ab = b - a;
+	float len = length(ab);
+	vec2 dir = ab / len;
+	vec2 nrm = vec2(-dir.y, dir.x);
+	vec2 r = m - a;
+	float t = dot(r, dir) / len;
+	core = 0.0;
+	if (t < -0.02 || t > 1.02) { return 0.0; }
+	float s = dot(r, nrm) - sin(clamp(t, 0.0, 1.0) * 3.14159) * len * 0.07;
+	float res = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float fi = float(i);
+		float tt = clamp((t - 0.05 * abs(fi - 1.5)) / (1.0 - 0.1 * abs(fi - 1.5)), 0.0, 1.0);
+		float off = (fi - 1.5) * gap * (0.75 + 0.5 * t) + (h21(vec2(fi, 3.0)) - 0.5) * gap * 0.3;
+		float w = 0.0065 * sqrt(max(sin(tt * 3.14159), 0.0)) * (0.6 + 0.7 * vn(vec2(t * 23.0, fi * 5.0)));
+		float d = abs(s - off);
+		res = max(res, 1.0 - smoothstep(w, w + pxm, d));
+		core = max(core, 1.0 - smoothstep(w * 0.3, w * 0.3 + pxm, d));
+	}
+	return res;
+}
+
+void vertex() {
+	lp = VERTEX;
+	if (mode == 2 && UV.x > 500.0) {
+		// a clock hand (Ted: "slowly going backwards"): it turns backwards about the wall's normal (z: the clock is on
+		// the back wall, facing +z) round its pivot in UV - (1000, 0); vertex alpha says which hand: 0.25 the hour,
+		// 0.5 the minute (once round in ten minutes), 0.75 the second hand (ticking back once a second)
+		vec2 pv = vec2(UV.x - 1000.0, UV.y);
+		float a = COLOR.a < 0.4 ? TIME * TAU / 7800.0 : (COLOR.a < 0.6 ? TIME * TAU / 600.0 : floor(TIME) * TAU / 60.0);
+		float c = cos(a);
+		float s = sin(a);
+		vec2 d = VERTEX.xy - pv;
+		VERTEX.xy = pv + vec2(c * d.x - s * d.y, s * d.x + c * d.y);
+		NORMAL.xy = vec2(c * NORMAL.x - s * NORMAL.y, s * NORMAL.x + c * NORMAL.y);
+	} else if (mode == 11 && UV.x > 500.0) {
+		// the apple's worm: UV.x - 1000 how far along it (0 in the apple), UV.y its sideways heading in xz. Now and then
+		// (a couple of seconds in every seven) it wiggles, the tip most
+		float t = UV.x - 1000.0;
+		float ph = UV.y;
+		float cyc = mod(TIME + ph * 3.7, 7.0);
+		float on = smoothstep(0.0, 0.4, cyc) * (1.0 - smoothstep(1.8, 2.6, cyc));
+		float w = sin(TIME * 8.0 - t * 5.0) * on;
+		VERTEX += (vec3(cos(ph), 0.0, sin(ph)) * w * 0.008 + vec3(0.0, sin(TIME * 5.0 + ph) * on * 0.003, 0.0)) * t * t;
+	}
+	vec3 fd = VERTEX - FLOAT_AT;
+	if (abs(fd.x) < 0.65 && abs(fd.z) < 0.65 && VERTEX.y > FLOOR_UP + 0.02 && VERTEX.y < FLOAT_AT.y + 1.1) {
+		float wgt = smoothstep(FLOOR_UP + 0.35, FLOOR_UP + 0.95, VERTEX.y);
+		VERTEX.y += wgt * 0.045 * sin(TIME * 1.3);
+		VERTEX.x += wgt * 0.012 * sin(TIME * 0.7 + 1.0);
+		VERTEX.z += wgt * 0.01 * sin(TIME * 0.9 + 2.0);
+	}
+}
 void fragment() {
 	vec3 seen = COLOR.rgb;
 	vec3 col = seen;
@@ -540,6 +599,19 @@ void fragment() {
 		col = mix(slate, ch.rgb, ch.a * tooth);
 		rough = mix(0.88, 0.98, ch.a);
 		spec = 0.2;
+		// claw marks (Dec 9, Ted: "the blackboard might need a good scratch or two"): scraped pale, a dark groove down
+		// each one's middle, through the chalk too. Downstairs (4.4 m board) and upstairs (4.2 m) have their own.
+		bool up = lp.y > 3.0;
+		vec2 m = p * (up ? vec2(4.2, 1.1) : vec2(4.4, 1.1));
+		float pxm = max(fwidth(m.x), fwidth(m.y));
+		float c1;
+		float c2;
+		float k1 = up ? claws(m, vec2(3.05, 0.16), vec2(3.62, 0.98), 0.034, pxm, c1) : claws(m, vec2(2.38, 0.12), vec2(3.02, 0.94), 0.036, pxm, c1);
+		float k2 = up ? claws(m, vec2(0.62, 0.62), vec2(0.98, 0.9), 0.022, pxm, c2) : claws(m, vec2(3.95, 0.55), vec2(4.24, 0.92), 0.024, pxm, c2);
+		float sc = max(k1, k2);
+		col = mix(col, vec3(0.66, 0.66, 0.62) * (0.85 + 0.3 * vn(m * 300.0)), sc * 0.92);
+		col = mix(col, vec3(0.06, 0.065, 0.06), max(c1, c2) * 0.8);
+		height = -sc * 0.0012;
 	} else if (mode == 8 || mode == 15) {
 		// posters and drawings (the atlas), the sign over the door
 		vec4 t = texture(tex, q);
@@ -582,6 +654,14 @@ void fragment() {
 	} else if (mode == 13) {
 		// chalk: dusty, matt
 		col *= 0.92 + 0.1 * fine;
+		if (COLOR.a < 0.99) {
+			// a chalk stroke drawn by hand (K.strip: UV.x along it in metres, UV.y across): dry, gappy, ragged at its
+			// edges; vertex alpha is how hard it was pressed (Dec 9, Ted: "this hashing is too clean")
+			float edge = abs(UV.y - 0.5) * 2.0;
+			float g = vn(vec2(UV.x * 230.0, UV.y * 5.0)) * 0.6 + vn(vec2(UV.x * 37.0, UV.y * 2.0 + 7.0)) * 0.4;
+			if (g < 0.16 + 0.62 * edge * edge + (1.0 - COLOR.a) * 0.45) { discard; }
+			col *= 0.82 + 0.25 * g;
+		}
 		rough = 1.0;
 		spec = 0.05;
 	} else if (mode == 14) {

@@ -255,7 +255,7 @@ static func _femur(st: SurfaceTool, hip: Vector3, knee: Vector3, lat: Vector3, f
 	var d := (knee - hip).normalized()
 	var bas := Basis(lat, d, fwd)
 	var lon := 4 if lean else 5
-	_long(st, hip + lat * 0.05 - d * 0.006, knee - d * 0.012, 0.0135, P_FEMUR, {"side": lat, "bow": fwd * 0.012, "flat1": Vector2(1.2, 0.72), "caps": 0})
+	_long(st, hip + lat * 0.05 - d * 0.006, knee - d * 0.012, 0.0135, P_FEMUR, {"side": lat, "bow": fwd * 0.012, "flat1": Vector2(1.2, 0.72), "caps": 3})
 	_tube(st, [hip + lat * 0.008, hip + lat * 0.042 + d * 0.034], [0.0135, 0.016], 4, {"side": fwd, "c0": 0.1, "c1": 0.35, "v0": 0.36, "v1": 0.44})
 	K._blob(st, hip, Vector3(0.023, 0.023, 0.023), K.OLD_BONE, {"lat": 3, "lon": lon}, bas)
 	for s: float in [-1.0, 1.0]:
@@ -271,7 +271,7 @@ static func _femur_fine(st: SurfaceTool, hip: Vector3, knee: Vector3, lat: Vecto
 	var bas := Basis(lat, d, fwd)
 	var top := hip + lat * 0.048 + d * 0.012   # (the top of the shaft, under the great trochanter)
 	var bot := knee - d * 0.014
-	_long(st, top, bot, 0.0135, P_FEMUR_FINE, {"sides": 8, "side": lat, "bow": fwd * 0.012, "flat1": Vector2(1.25, 0.72), "caps": 1})
+	_long(st, top, bot, 0.0135, P_FEMUR_FINE, {"sides": 8, "side": lat, "bow": fwd * 0.012, "flat1": Vector2(1.25, 0.72), "caps": 3})
 	# the neck, waisted, from the shaft up and in to the head
 	var n0 := top + d * 0.03 + lat * 0.002
 	var n1 := hip + lat * 0.012 + d * 0.004
@@ -299,7 +299,7 @@ static func _femur_fine(st: SurfaceTool, hip: Vector3, knee: Vector3, lat: Vecto
 static func _shin(st: SurfaceTool, knee: Vector3, ankle: Vector3, lat: Vector3, fwd: Vector3) -> void:
 	var d := (ankle - knee).normalized()
 	_long(st, knee + d * 0.027, ankle - d * 0.004, 0.0125, P_TIBIA, {"side": lat, "bow": fwd * 0.006, "flat0": Vector2(1.25, 0.95), "shaft": Vector2(0.9, 1.0)})
-	_long(st, knee + d * 0.05 + lat * 0.034 - fwd * 0.012, ankle + lat * 0.03 + d * 0.012, 0.0052, P_FIBULA, {"sides": 3, "side": lat, "bow": lat * 0.004, "caps": 0})
+	_long(st, knee + d * 0.05 + lat * 0.034 - fwd * 0.012, ankle + lat * 0.03 + d * 0.012, 0.0052, P_FIBULA, {"sides": 3, "side": lat, "bow": lat * 0.004, "caps": 3})
 
 
 # A whole leg from hip to knee to ankle, and the foot hanging limp off the ankle (droop: how far its toes
@@ -329,17 +329,17 @@ static func _arm(st: SurfaceTool, sh: Vector3, el: Vector3, wr: Vector3, across:
 	var hinge := d1.cross(f)
 	if head:
 		K._blob(st, sh, Vector3(0.021, 0.021, 0.021), K.OLD_BONE, {"lat": 3, "lon": 4 if lean else 5}, Basis(hinge, d1, f))
-	_long(st, sh + d1 * 0.006, el - d1 * 0.006, 0.0105, P_HUMERUS, {"side": hinge, "bow": -f * 0.005, "flat1": Vector2(1.45, 0.6), "caps": 2 if head else 3})
+	_long(st, sh + d1 * 0.006, el - d1 * 0.006, 0.0105, P_HUMERUS, {"side": hinge, "bow": -f * 0.005, "flat1": Vector2(1.45, 0.6), "caps": 3})
 	var ac := (across - d2 * across.dot(d2)).normalized()
 	# the ulna (little-finger side: its thick hooked end is the point of the elbow) and the radius (thumb
 	# side: a small round head at the elbow, broad at the wrist)
-	_long(st, el - d2 * 0.012 - ac * 0.008, wr - ac * 0.014 - d2 * 0.004, 0.0062, P_ULNA4 if lean else P_ULNA, {"sides": 4, "side": ac, "bow": -ac * 0.003, "caps": 1 if lean else 3})
-	_long(st, el + d2 * 0.016 + ac * 0.013, wr + ac * 0.01 - d2 * 0.004, 0.006, P_RADIUS, {"sides": 4, "side": ac, "bow": ac * 0.005, "flat1": Vector2(1.35, 0.7), "caps": 1 if lean else 3})
+	_long(st, el - d2 * 0.012 - ac * 0.008, wr - ac * 0.014 - d2 * 0.004, 0.0062, P_ULNA4 if lean else P_ULNA, {"sides": 4, "side": ac, "bow": -ac * 0.003, "caps": 3})
+	_long(st, el + d2 * 0.016 + ac * 0.013, wr + ac * 0.01 - d2 * 0.004, 0.006, P_RADIUS, {"sides": 4, "side": ac, "bow": ac * 0.005, "flat1": Vector2(1.35, 0.7), "caps": 3})
 
 
 # One of the little bones of a hand or foot, from its base (p) to its head (q).
 static func _bit(st: SurfaceTool, p: Vector3, q: Vector3, r0: float, r1: float, side: Vector3) -> void:
-	_tube(st, [p, q], [r0, r1], 3, {"side": side, "c0": 0.15, "c1": 1.0, "v0": 0.4, "v1": 0.52})
+	_tube(st, [p, q], [r0, r1], 3, {"side": side, "c0": 0.15, "c1": 1.0, "v0": 0.4, "v1": 0.52, "caps": 3})   # (capped: from below the finger bones were open, Dec 9 sweep)
 
 
 # A hand hanging off a wrist. xf: its origin = the middle of the wrist, -y = toward the fingertips, -z = the
@@ -424,10 +424,12 @@ static func _vert(st: SurfaceTool, c: Vector3, up: Vector3, back: Vector3, r: fl
 		for j in n:
 			var j1 := (j + 1) % n
 			K._q(st, rings[i][j], rings[i][j1], rings[i + 1][j1], rings[i + 1][j], body, dirs[j] + dirs[j1])
-	if under:
-		K._flat(st)
-		for j in range(1, n - 1):
-			K._t(st, rings[0][0], rings[0][j], rings[0][j + 1], K.OLD_BONE, -up)
+	# both ends closed (`under` no longer leaves the foot open: in the stack the gaps between them showed their
+	# hollow insides, Dec 9 sweep)
+	K._flat(st)
+	for j in range(1, n - 1):
+		K._t(st, rings[0][0], rings[0][j], rings[0][j + 1], K.OLD_BONE, -up)
+		K._t(st, rings[2][0], rings[2][j], rings[2][j + 1], K.OLD_BONE, up)
 	if proc > 0.0:
 		_process(st, c + back * r * 0.75, back, (back * proc * 0.58 - up * droop * 0.6), side * r * 0.3, up * h * 0.42)
 	if wings > 0.0:
@@ -521,7 +523,7 @@ static func _rib(st: SurfaceTool, pts: Array, out: Vector3) -> void:
 	var radii := []
 	for j in pts.size():
 		radii.append(0.0058 if j == 0 or j == pts.size() - 1 else 0.009)
-	_tube(st, pts, radii, 3, {"side": out, "squash": Vector2(0.55, 1.0), "c0": 0.0, "c1": 1.8, "v0": 0.22, "v1": 0.72})
+	_tube(st, pts, radii, 3, {"side": out, "squash": Vector2(0.55, 1.0), "c0": 0.0, "c1": 1.8, "v0": 0.22, "v1": 0.72, "caps": 3})   # (capped: a rib's end stood open, Dec 9 sweep)
 
 
 # The rib cage in rf's space, with breastbone, collarbones and shoulder blades (the spine is drawn by caged).
@@ -610,7 +612,7 @@ static func _pelvis(st: SurfaceTool, pf: Transform3D) -> void:
 	var pb := pf.basis
 	# the sacrum: a broad wedge between the blades, curling under to the tail
 	_tube(st, [pf * Vector3(0, 0.108, -0.05), pf * Vector3(0, 0.06, -0.082), pf * Vector3(0, 0.005, -0.096), pf * Vector3(0, -0.04, -0.07)], [0.058, 0.048, 0.024, 0.005], 4,
-			{"side": pb.x, "squash": Vector2(1.0, 0.42), "c0": 0.55, "c1": 0.1, "v0": 0.56, "v1": 0.36})
+			{"side": pb.x, "squash": Vector2(1.0, 0.42), "c0": 0.55, "c1": 0.1, "v0": 0.56, "v1": 0.36, "caps": 3})
 	var axis := pf * Vector3(0, 0.09, -0.01)
 	for sx: float in [-1.0, 1.0]:
 		var m := Vector3(sx, 1, 1)
@@ -641,7 +643,7 @@ static func _pelvis(st: SurfaceTool, pf: Transform3D) -> void:
 			pts.append(pf * ((HIP_RING[j][0] as Vector3) * m))
 			radii.append(HIP_RING[j][1])
 			cols.append(_tone(0.2 + 0.5 * sin(PI * j / 6.0)))
-		_tube(st, pts, radii, 4, {"side": pb.x * sx, "cols": cols, "v0": 0.4, "v1": 0.58})
+		_tube(st, pts, radii, 4, {"side": pb.x * sx, "cols": cols, "v0": 0.4, "v1": 0.58, "caps": 3})   # (both capped: open ends showed, Dec 9 sweep)
 
 
 # A four-cornered patch of a thin plate, facing `out`: colour c0 along its first edge (a, b), c1 along the other.

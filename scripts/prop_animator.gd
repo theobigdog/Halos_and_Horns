@@ -91,6 +91,8 @@ func press(n: int) -> void:
 		"slide": _slide()
 		"roll": _roll()
 		"gnash": _gnash(n)
+		"rainbow": _rainbow()
+		"eyes": _eyes(n)
 
 
 func _process(delta: float) -> void:
@@ -146,6 +148,7 @@ func _build() -> void:
 		"mixer", "grate", "frost": _build_bakery()
 		"royal", "storm", "roar", "poke": _build_keepsake()
 		"gnash": _build_gnash()
+		"rainbow", "eyes": _build_potion()
 		"slide":
 			var loaves := []
 			for c in holder.find_children("Bread*", "Node3D", true, false):
@@ -322,7 +325,7 @@ func _named_parts() -> bool:
 
 
 func _hand_built() -> Array:
-	if id.begins_with("rocket_") or id.begins_with("band_"):
+	if id.begins_with("rocket_") or id.begins_with("band_") or id.begins_with("potion_"):
 		return [id]
 	if Refined.has(id):
 		if id.begins_with("restaurant/") or id.begins_with("dungeon/"):
@@ -2167,3 +2170,99 @@ func _gnash_pose(t: float) -> void:
 			"Tongue": head * about.call("Tongue", Basis(axis, droop) * tb)}
 	for nm in parts:
 		(parts[nm][0] as Node3D).transform = (xf[nm] as Transform3D) * (parts[nm][1] as Transform3D)
+
+
+# ---------- the Demon Store's potions (potion_props.gd; Ted, Dec 9, note S1) ----------
+# "rainbow" (the rack of test tubes): the brews run through a brief rainbow, a wave along the rack from one end to the
+# other, and settle back to their own colours (or the chosen one): the brew shader's `rainbow` 0..1 on this copy's own
+# material. "eyes" (the jar of eyes): every eye wakes and darts about on its own (saccades, a slow bob in the brew),
+# then all of them stare out the front together, swell a little, and drift back to where they were. Everything comes
+# from the press count, so every screen plays the same.
+const RAINBOW_TIME := 2.6
+const EYES_TIME := 3.6
+const EYES_STARE := [1.75, 2.75]   # when they all turn out the front, and when they let go
+
+
+func _build_potion() -> void:
+	var brews := []
+	for c in holder.find_children("*Brew*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = c
+		if is_ancestor_of(mi) or mi.material_override == null:
+			continue
+		mi.material_override = mi.material_override.duplicate()   # (this copy's own: the rainbow runs on it alone)
+		brews.append(mi)
+	_p["pot_brews"] = brews
+	var eyes := []
+	for c in holder.find_children("Eye*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = c
+		if not is_ancestor_of(mi):
+			eyes.append([mi, mi.transform])
+	eyes.sort_custom(func(a: Array, b: Array) -> bool: return String((a[0] as Node).name) < String((b[0] as Node).name))
+	_p["pot_eyes"] = eyes
+
+
+func _rainbow() -> void:
+	_sound("rainbow", -10.0, Vector3(0, 0.4, 0))
+	var tw := _tween("pot_rainbow")
+	tw.tween_method(_rainbow_at, 0.0, 1.0, RAINBOW_TIME)
+	tw.tween_callback(_rainbow_at.bind(-1.0))
+
+
+func _rainbow_at(x: float) -> void:
+	for mi: MeshInstance3D in _p.get("pot_brews", []):
+		if is_instance_valid(mi):
+			(mi.material_override as ShaderMaterial).set_shader_parameter("rainbow", x)
+
+
+func _eyes(n: int) -> void:
+	var eyes: Array = _p.get("pot_eyes", [])
+	if eyes.is_empty():
+		return
+	# each eye: [[when, where it looks (holder space), how fast it gets there], ...]
+	var plans := []
+	for i in eyes.size():
+		var r := RandomNumberGenerator.new()
+		r.seed = n * 7919 + i * 131 + 17
+		var home: Transform3D = eyes[i][1]
+		var keys := []
+		var t := r.randf_range(0.05, 0.3)
+		while t < EYES_STARE[0] - 0.25:
+			var yaw := r.randf_range(-1.5, 1.5)
+			var pitch := r.randf_range(-0.55, 0.6)
+			keys.append([t, Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch) * Vector3.BACK, r.randf_range(0.05, 0.09)])
+			t += r.randf_range(0.22, 0.5)
+		var stare := (Vector3(0.0, 0.3, 2.2) - home.origin).normalized()   # (out the front, all on one spot)
+		keys.append([EYES_STARE[0] + r.randf_range(0.0, 0.06), stare, 0.08])
+		keys.append([EYES_STARE[1] + r.randf_range(0.0, 0.2), home.basis * Vector3.BACK, 0.6])
+		plans.append(keys)
+	_p["pot_plans"] = plans
+	_p["pot_last"] = -1.0
+	_sound("eyes_wake", -9.0, Vector3(0, 0.3, 0))
+	var tw := _tween("pot_eyes")
+	tw.tween_method(_eyes_at, 0.0, EYES_TIME, EYES_TIME)
+
+
+func _eyes_at(t: float) -> void:
+	var eyes: Array = _p.get("pot_eyes", [])
+	var plans: Array = _p.get("pot_plans", [])
+	var last: float = _p.get("pot_last", -1.0)
+	if last < EYES_STARE[0] and t >= EYES_STARE[0]:
+		_sound("eyes_stare", -8.0, Vector3(0, 0.3, 0.2))
+	_p["pot_last"] = t
+	var awake := smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(EYES_TIME - 0.7, EYES_TIME, t))
+	var swell := smoothstep(EYES_STARE[0], EYES_STARE[0] + 0.15, t) * (1.0 - smoothstep(EYES_STARE[1], EYES_STARE[1] + 0.4, t))
+	for i in mini(eyes.size(), plans.size()):
+		var mi: MeshInstance3D = eyes[i][0]
+		if not is_instance_valid(mi):
+			continue
+		var home: Transform3D = eyes[i][1]
+		var q := home.basis.get_rotation_quaternion()
+		for k: Array in plans[i]:
+			if t < float(k[0]):
+				break
+			var to := Basis.looking_at(-(k[1] as Vector3), Vector3.UP).get_rotation_quaternion()
+			var x := clampf((t - float(k[0])) / float(k[2]), 0.0, 1.0)
+			q = q.slerp(to, 1.0 - (1.0 - x) * (1.0 - x))
+		var bob := Vector3(sin(t * 2.3 + i * 1.7) * 0.006, sin(t * 3.1 + i * 2.9) * 0.011, cos(t * 2.0 + i) * 0.005) * awake
+		var shiver := Vector3(sin(t * 61.0 + i), sin(t * 53.0 + i * 3.0), 0.0) * 0.0025 * swell
+		mi.transform = Transform3D(Basis(q).scaled(Vector3.ONE * (1.0 + 0.1 * swell)), home.origin + bob + shiver)

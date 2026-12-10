@@ -19,6 +19,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const G = preload("res://scripts/stone_glsl.gd")
 const WoodGrain = preload("res://scripts/wood_grain.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 enum { THATCH = 400, TIN = 401, SHAKES = 402, SLATE = 403, TILE = 404, PRESSED = 405, RENDER = 406, FIELD = 407,
 		BARNWOOD = 408, BEAD = 409, PAPER = 410, LINO = 411 }
@@ -481,6 +482,17 @@ static func dmat(m: String) -> Material:
 			g.metallic_specular = 0.8
 			g.cull_mode = BaseMaterial3D.CULL_DISABLED
 			out = g
+		"frost":   # (ribbed, frosted lamp glass with the bulb's warmth in it: the shop's bulkhead lamp)
+			var f := StandardMaterial3D.new()
+			f.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			f.albedo_color = Color(1.0, 0.96, 0.88, 0.6)
+			f.roughness = 0.3
+			f.metallic_specular = 0.7
+			f.emission_enabled = true
+			f.emission = Color(1.0, 0.82, 0.55)
+			f.emission_energy_multiplier = 0.35
+			f.cull_mode = BaseMaterial3D.CULL_DISABLED
+			out = f
 		"paint": out = RM._paint(Color.WHITE, 0.62, 0.0)
 		"gloss": out = RM._paint(Color.WHITE, 0.3, 0.0)
 		"iron": out = RM._paint(Color.WHITE, 0.6, 0.35)
@@ -1620,7 +1632,7 @@ static func window(k: Dictionary, w: float, d: float, win: Array, frame: Color, 
 		var pv: Vector3 = lf["pivot"]
 		for y: float in [0.1, float(cm["lh"]) - 0.1]:
 			var at := pv + Vector3.UP * y
-			P.tube(iron, [at - Vector3.UP * 0.035, at + Vector3.UP * 0.035], 0.0055, frame.darkened(0.35), 8)
+			DK.tube(iron, [at - Vector3.UP * 0.035, at + Vector3.UP * 0.035], 0.0055, frame.darkened(0.35), 8)
 			P.hbox(iron, at + lb.x * 0.018 - lb.z * 0.0035, Vector3(0.028, 0.06, 0.002), frame.darkened(0.3), lb)
 			P.hbox(iron, at + (lf["jamb"] as Vector3) * 0.018 - out * 0.0035, Vector3(0.028, 0.06, 0.002), frame.darkened(0.3), Basis(along, Vector3.UP, out))
 
@@ -1768,10 +1780,11 @@ static func _leaf(k: Dictionary, o: Vector3, lb: Basis, lw: float, lh: float, ba
 	P.hbox(brass, o + lb.x * (lw - sw * 0.5 - 0.05) + Vector3.UP * lh * 0.48 - lb.z * (dep * 0.5 + 0.03), Vector3(0.1, 0.018, 0.016), Color(0.8, 0.62, 0.32), lb)
 
 
-# A lamp shade hanging from `at` (its top): an enamel cone, closed at the top, white inside.
+# A lamp shade hanging from `at` (its top): an enamel cone, closed at the top, white inside, the rolled rim between
+# the two closed (it was an open ring 8 mm wide: from below you looked into the shell; Dec 9 face sweep).
 static func shade(st: SurfaceTool, at: Vector3, r_top: float, r_bot: float, h: float, outc: Color, inc: Color) -> void:
 	P.lathe(st, [[r_bot, -h, outc], [r_bot - 0.004, -h + 0.02], [lerpf(r_top, r_bot, 0.35), -h * 0.55], [r_top, -0.02], [r_top * 0.6, 0.0], [0.0, 0.004]], at, 20)
-	P.lathe(st, [[0.0, -0.012, inc], [r_top * 0.95, -0.03], [lerpf(r_top, r_bot, 0.35) - 0.006, -h * 0.55], [r_bot - 0.008, -h + 0.004]], at, 20)
+	P.lathe(st, [[0.0, -0.012, inc], [r_top * 0.95, -0.03], [lerpf(r_top, r_bot, 0.35) - 0.006, -h * 0.55], [r_bot - 0.008, -h + 0.004], [r_bot, -h, outc]], at, 20)
 
 
 # Board shutters shut across an opening (a barn's): two leaves of upright boards on ledges, a Z brace, strap hinges.
@@ -1799,7 +1812,7 @@ static func shutters(k: Dictionary, w: float, d: float, win: Array, wood: Color,
 			# the strap's eye round a pintle at the leaf's outer corner, the pintle's plate driven into the reveal
 			var ax := o + along * sg * (ww * 0.5 - 0.004) + out * 0.058 + Vector3.UP * (y + 0.01)
 			P.tube(ironst, [ax - Vector3.UP * 0.022, ax + Vector3.UP * 0.022], 0.009, iron, 6)
-			P.tube(ironst, [ax - Vector3.UP * 0.045, ax + Vector3.UP * 0.03], 0.0045, iron.lightened(0.1), 5)
+			DK.tube(ironst, [ax - Vector3.UP * 0.045, ax + Vector3.UP * 0.03], 0.0045, iron.lightened(0.1), 5)
 			P.hbox(ironst, ax + along * sg * 0.025 - Vector3.UP * 0.034, Vector3(0.05, 0.022, 0.008), iron, bas)
 		var diag := Vector2(ww * 0.5 - 0.16, hh - 0.46)
 		var ang := atan2(diag.y, diag.x) * sg

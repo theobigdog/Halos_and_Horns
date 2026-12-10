@@ -48,6 +48,7 @@ static func _build_types() -> Dictionary:
 	out.merge(ExtraProps.TYPES.duplicate(true))   # (hand-built ones added later: not in the random scatter)
 	out.merge(ExtraProps.BakeryProps.TYPES.duplicate(true))   # (the bakery's: Dec 3)
 	out.merge(ExtraProps.KeepsakeProps.TYPES.duplicate(true))   # (the honey pot, the server rack, the pteranodons: Dec 3)
+	out.merge(ExtraProps.PotionProps.types())   # (the Demon Store's jars, vials and tubes, their brew any colour: Dec 9)
 	out.merge(Armoury.types().duplicate(true))    # (weapons, giant cutlery, firework rockets: Nov 29)
 	out.merge(Band.types().duplicate(true))       # (musical instruments that play together: Nov 29)
 	for id in Models.ids("prop"):
@@ -201,7 +202,41 @@ static func through_floor(type_name: String) -> bool:
 
 
 static func base_type(type_name: String) -> String:
-	return type_name.get_slice("!", 0).get_slice("#", 0).get_slice("@", 0)
+	return type_name.get_slice("!", 0).get_slice("^", 0).get_slice("#", 0).get_slice("@", 0)
+
+
+# A prop whose brew takes a placed piece's "color" (Creative's Colour row; Ted, Dec 9: the Demon Store's jars, vials
+# and test tubes "with adjustable colors when placing them") is its own type too, "<type>^rrggbb" (after any
+# @scale / #state, before a fixed "!"), registered when the map loads on every screen: a demon who possesses or copies
+# it is the same colour everywhere, with nothing extra sent. White (or no colour) is the prop's own colours.
+static func colourable(type_name: String) -> bool:
+	return bool(TYPES.get(base_type(type_name), {}).get("tint", false))
+
+
+static func with_color(type_name: String, color) -> String:
+	var plain := type_name.get_slice("!", 0).get_slice("^", 0)
+	if typeof(color) != TYPE_STRING or not Color.html_is_valid(str(color)) or not TYPES.has(plain) or not colourable(plain):
+		return plain
+	var hex := Color.html(str(color)).to_html(false).to_lower()
+	if hex == "ffffff":
+		return plain
+	var key := "%s^%s" % [plain, hex]
+	if not TYPES.has(key):
+		var d: Dictionary = TYPES[plain].duplicate(true)
+		d["color"] = hex
+		if not d.has("base"):
+			d["base"] = plain
+		TYPES[key] = d
+	return key
+
+
+# Its chosen colour ("" for its own), and what it shows when none is chosen (Creative's picker).
+static func color_of(type_name: String) -> String:
+	return str(TYPES.get(type_name, {}).get("color", ""))
+
+
+static func own_color(type_name: String) -> Color:
+	return ExtraProps.PotionProps.own_color(base_type(type_name))
 
 
 # A prop placed in Creative as "Fixed in place" (Ted, Nov 27): nothing shoves, knocks, blasts or sucks it
@@ -266,7 +301,7 @@ static func scatter_groups() -> Array:
 	if _scatter.is_empty():
 		var by := {}
 		for t: String in TYPES.keys():
-			if "@" in t or "!" in t or "#" in t or not in_palette(t) or TYPES[t].get("through", false):
+			if "@" in t or "!" in t or "#" in t or "^" in t or not in_palette(t) or TYPES[t].get("through", false):
 				continue   # (Cakie is placed by hand, hidden: never scattered about)
 			var c := category(t)
 			if not by.has(c):
@@ -325,7 +360,7 @@ static func speed(type_name: String) -> float:
 
 
 static func type_names() -> Array:
-	return TYPES.keys().filter(func(t): return not "@" in t and not "!" in t)
+	return TYPES.keys().filter(func(t): return not "@" in t and not "!" in t and not "^" in t)
 
 
 static func label(type_name: String) -> String:
@@ -529,6 +564,10 @@ static func _box(size: Vector3) -> BoxMesh:
 static func make_visual(type_name: String) -> Node3D:
 	if type_name.ends_with("!"):
 		return make_visual(type_name.left(-1))   # (fixed in place: looks the same)
+	if "^" in type_name:
+		var cv := make_visual(type_name.get_slice("^", 0))
+		ExtraProps.PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
+		return cv
 	if "#" in type_name:
 		var sv := make_visual(type_name.get_slice("#", 0))
 		PropAnims.set_state(sv, type_name, state_of(type_name))

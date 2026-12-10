@@ -35,7 +35,9 @@ const UP_RAIL_X := -4.25                  # the balustrade round the stairwell u
 const BEAMS_Z := [-3.0, 0.3, 3.7]         # the ground floor's ceiling beams (the middle one stops at the stairwell)
 const BEAM_Y := F2 - SLAB - 0.25          # their undersides
 
-# Openings: [u (along the wall), width, bottom, top, kind]. kind: "door", "glass" (barred), "boards", "broken".
+# Openings: [u (along the wall), width, bottom, top, kind]. kind: "door", "glass" (barred), "boards", "broken",
+# "pried" (as broken, the boards that were over it torn off: Ted, Dec 9, note 19662: "open this window for
+# ingress/egress"; the upstairs back window by the practice angel).
 const LOW_TOP := 2.6
 const DOOR_TOP := 2.4
 const UP_B := F2 + 0.8
@@ -44,7 +46,7 @@ const OPENINGS := {
 	"front": [[3.4, 1.25, FLOOR, DOOR_TOP, "door"], [-3.4, 1.5, 0.8, LOW_TOP, "glass"], [-0.2, 1.5, 0.8, LOW_TOP, "glass"],
 			[-3.4, 1.5, UP_B, UP_T, "boards"], [-0.2, 1.5, UP_B, UP_T, "glass"], [3.4, 1.3, UP_B, UP_T, "broken"]],
 	"back": [[-4.9, 1.2, FLOOR, DOOR_TOP, "door"], [3.6, 1.5, 0.8, LOW_TOP, "glass"],
-			[-2.6, 1.4, UP_B, UP_T, "glass"], [2.2, 1.4, UP_B, UP_T, "boards"]],
+			[-2.6, 1.4, UP_B, UP_T, "glass"], [2.2, 1.4, UP_B, UP_T, "pried"]],
 	"left": [[-3.0, 1.4, 0.8, LOW_TOP, "glass"], [-3.0, 1.4, UP_B, UP_T, "glass"], [1.4, 1.4, UP_B, UP_T, "boards"]],
 	"right": [[-0.5, 1.3, 0.75, 2.65, "broken"], [2.8, 1.4, 0.8, LOW_TOP, "glass"], [-3.4, 1.4, 0.8, LOW_TOP, "glass"]],
 }

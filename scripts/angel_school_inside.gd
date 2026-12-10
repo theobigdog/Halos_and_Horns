@@ -13,14 +13,16 @@ const C = preload("res://scripts/classroom.gd")
 const O = preload("res://scripts/angel_school_outside.gd")
 const K = preload("res://scripts/demon_den.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
+const XS = preload("res://scripts/angel_school_extras.gd")
 
 const STEEL := Color(0.72, 0.74, 0.77)
 const WHITE := Color(0.97, 0.965, 0.95)
 const SEATS := [Color("#e8483c"), Color("#2f86d6"), Color("#f2b630"), Color("#3fae64"), Color("#9a5ad0"), Color("#f27a2c")]
 const BOOKS := [Color("#c0392b"), Color("#2e6da4"), Color("#e2b33c"), Color("#3e8e5a"), Color("#8e5aa8"), Color("#e07b39"), Color("#2f8a8a"), Color("#d95f8a")]
+const PENCILS := [Color("#f2c230"), Color("#d33"), Color("#36c"), Color("#2a2"), Color("#e90")]
 const SHELF := [4.62, 5.72]    # the bookshelf downstairs, against the front wall (x)
 const TABLE := Vector3(2.9, 0.0, 2.2)   # the reading table downstairs (y: the floor)
-const HARP := Vector3(5.05, 0.0, 2.55)
+const HARP := Vector3(5.05, 0.0, 1.85)   # (moved back to make room for the harp seat in front of it: as_new)
 const TOSS := Vector3(-1.75, 0.0, 3.0)  # the halo toss board, against the front wall upstairs
 const UP_DESK_X := [0.0, 2.6]   # upstairs: fewer desks, room to fly about (downstairs: C.DESK_X)
 const POUFS := [Vector3(2.3, 0.0, 2.55), Vector3(3.15, 0.0, 2.75), Vector3(2.75, 0.0, 1.95)]
@@ -29,6 +31,16 @@ const CARDS := {"spelling": [0, 0, 256, 384], "math": [256, 0, 256, 384], "star"
 		"lost": [512, 192, 256, 192], "rules": [0, 384, 256, 384], "clouds": [256, 384, 512, 256], "polish": [768, 384, 256, 256],
 		"harp": [256, 640, 256, 384], "flap": [0, 768, 256, 256], "note": [512, 640, 256, 192], "choir": [768, 640, 256, 192], "read": [512, 832, 512, 192]}
 const CARD_M := 0.0012   # metres to a pixel
+# the bookshelf's sets, a list a shelf (bottom first): [colour (BOOKS), how many, thickness, height, depth, lettering]
+# (lettering 4: gilt bands only, the title is a Label3D up the spine: `titles`)
+const SHELF_SETS := [
+	[[1, 12, 0.045, 0.31, 0.24, 3], [0, 3, 0.06, 0.3, 0.25, 4], [3, 4, 0.045, 0.27, 0.22, 0]],
+	[[5, 2, 0.055, 0.28, 0.23, 4], [4, 8, 0.035, 0.26, 0.21, 1], [2, 6, 0.04, 0.25, 0.2, 0], [6, 7, 0.035, 0.24, 0.2, 3]],
+	[[0, 10, 0.03, 0.23, 0.19, 1], [7, 8, 0.032, 0.21, 0.18, 0], [1, 6, 0.04, 0.2, 0.2, 2]],
+]
+# the titles up the wide spines (lettering 4), in shelf order (invented: nothing here is a real book)
+# (x runs right to left seen from the room: the set is listed last volume first, so it reads I, II, III)
+const TITLES := ["Wings Through the Ages  III", "Wings Through the Ages  II", "Wings Through the Ages  I", "Harps for Little Hands", "Halo Care & Polish"]
 
 
 static func _floors() -> Array:
@@ -60,6 +72,7 @@ static func build(b, _look: int, _HB) -> void:
 	var l := C.TEACHER + Vector3(0, C.F2, 0)
 	b.cbox(l + Vector3(0, 0.6, 0), Vector3(0.7, 1.2, 0.55))
 	b.cbox(HARP + Vector3(0, C.F2 + 0.85, 0), Vector3(0.36, 1.7, 0.95))
+	b.cbox(Vector3(5.05, C.F2 + 0.26, 2.6), Vector3(0.6, 0.52, 0.44))   # (the harp seat)
 	b.cbox(TOSS + Vector3(0, C.F2 + 0.55, -0.06), Vector3(0.9, 1.1, 0.25))
 	for p: Vector3 in POUFS:
 		b.cbox(p + Vector3(0, C.F2 + 0.22, 0), Vector3(0.75, 0.44, 0.7))
@@ -71,7 +84,7 @@ static func dress(k: Dictionary, look: int) -> void:
 		var f: float = _floors()[fi]
 		_whiteboard(k, f, fi, gold)
 		_bulletin(k, f, fi)
-		_clock(k, f, gold)
+		XS.clock(k, Vector3(C.PX + C.PT * 0.5, f + 2.55, -0.9), Vector3.RIGHT, gold)
 		var n := 0
 		for z: float in C.DESK_Z:
 			for x: float in _desk_x(fi):
@@ -93,6 +106,8 @@ static func dress(k: Dictionary, look: int) -> void:
 	_harp(k, gold)
 	_toss(k, gold)
 	_poufs(k)
+	XS.harp_seat(k, Vector3(5.05, C.F2, 2.6), 0.0, gold)
+	XS.fliers(k, look)
 	_whimsy(k, gold)
 	# the hall
 	_balustrades(k, gold)
@@ -112,7 +127,7 @@ static func _card(k: Dictionary, name: String, c: Vector3, n: Vector3, tilt: flo
 	var h := float(r[3]) * CARD_M
 	var uv0 := Vector2(float(r[0]) / 1024.0, float(r[1]) / 1024.0)
 	var uv1 := Vector2(float(r[0] + r[2]) / 1024.0, float(r[1] + r[3]) / 1024.0)
-	_pic(K._st(k, "tex_postings"), c, n, w, h, uv0, uv1, tilt)
+	_pic(K._st(k, "tex_postings"), c, n, w, h, uv0, uv1, tilt, 0.002)   # (a card 2 mm thick: its edge is closed)
 	if pin:
 		var side := Vector3.UP.cross(n).normalized()
 		var top := c + (Vector3.UP.rotated(n, tilt)) * (h * 0.5 - 0.02) + n * 0.002
@@ -122,7 +137,7 @@ static func _card(k: Dictionary, name: String, c: Vector3, n: Vector3, tilt: flo
 
 
 # A rectangle of picture: c its middle, facing n, w x h, uv0 (top left) to uv1; turned `tilt` in its own plane.
-static func _pic(st: SurfaceTool, c: Vector3, n: Vector3, w: float, h: float, uv0: Vector2, uv1: Vector2, tilt := 0.0) -> void:
+static func _pic(st: SurfaceTool, c: Vector3, n: Vector3, w: float, h: float, uv0: Vector2, uv1: Vector2, tilt := 0.0, back := 0.0) -> void:
 	var side := Vector3.UP.cross(n).normalized()
 	if side.length() < 0.1:
 		side = Vector3.RIGHT
@@ -137,6 +152,16 @@ static func _pic(st: SurfaceTool, c: Vector3, n: Vector3, w: float, h: float, uv
 	K._flat(st)
 	K._t(st, a, b, cc, Color.WHITE, n, uv0, Vector2(uv1.x, uv0.y), uv1)
 	K._t(st, a, cc, d, Color.WHITE, n, uv0, uv1, Vector2(uv0.x, uv1.y))
+	# `back` > 0: a card that thick, its back and its four edges drawn too (a lone sheet's open edge showed its
+	# back to the test's rays; the back and edges take the card's corner colour)
+	if back > 0.0:
+		var o := -n * back
+		K._q(st, a + o, b + o, cc + o, d + o, Color.WHITE, -n)
+		for e: Array in [[a, b], [b, cc], [cc, d], [d, a]]:
+			var p0: Vector3 = e[0]
+			var p1: Vector3 = e[1]
+			K._t(st, p0, p1, p1 + o, Color.WHITE, (p0 + p1) * 0.5 - c, uv0, uv0, uv0)
+			K._t(st, p0, p1 + o, p0 + o, Color.WHITE, (p0 + p1) * 0.5 - c, uv0, uv0, uv0)
 
 
 # ---------------------------------------------------------------- the whiteboards
@@ -207,20 +232,20 @@ static func _bulletin(k: Dictionary, f: float, fi: int) -> void:
 	_quad_n(cork, Vector3(xw + 0.0362, y0, z0), Vector3(xw + 0.0362, y0, z1), Vector3(xw + 0.0362, y1, z1), Vector3(xw + 0.0362, y1, z0), Color("#c0935f"), n)
 	# the border: scallops of paper all round
 	var bc: Color = [Color("#ff6f91"), Color("#4fb3ff")][fi]
-	var paper := K._st(k, "paper")
+	var paper := K._st(k, "border")   # (crepe border paper: BORDER_SHADER; the colour's alpha says which way its ribs run)
 	var xs := xw + 0.0372
 	for e: Array in [[z0, y1 - 0.04, z1, y1 - 0.04], [z0, y0 + 0.04, z1, y0 + 0.04]]:
 		var m := int((z1 - z0) / 0.1)
 		for i in m:
 			var za := lerpf(z0, z1, float(i) / m)
 			var zb := lerpf(z0, z1, float(i + 1) / m)
-			_scallop(paper, Vector3(xs, e[1], (za + zb) * 0.5), n, zb - za, 0.08, bc, e[1] > y0 + 0.5)
+			_scallop(paper, Vector3(xs, e[1], (za + zb) * 0.5), n, zb - za, 0.08, Color(bc, 1.0), e[1] > y0 + 0.5)
 	for zz: float in [z0 + 0.04, z1 - 0.04]:
 		var m := int((y1 - y0 - 0.16) / 0.1)
 		for i in m:
 			var ya := lerpf(y0 + 0.08, y1 - 0.08, float(i) / m)
 			var yb := lerpf(y0 + 0.08, y1 - 0.08, float(i + 1) / m)
-			_quad_n(paper, Vector3(xs, ya, zz - 0.04), Vector3(xs, ya, zz + 0.04), Vector3(xs, yb, zz + 0.04), Vector3(xs, yb, zz - 0.04), bc.lightened(0.1 * (i % 2)), n)
+			_quad_n(paper, Vector3(xs, ya, zz - 0.04), Vector3(xs, ya, zz + 0.04), Vector3(xs, yb, zz + 0.04), Vector3(xs, yb, zz - 0.04), Color(bc.lightened(0.06 * (i % 2)), 0.5), n)
 	var x := xw + 0.039
 	if fi == 0:
 		_card(k, "spelling", Vector3(x, y0 + 0.6, -1.95), n, 0.02)
@@ -278,35 +303,6 @@ static func _drawing(k: Dictionary, c: Vector3, n: Vector3, design: int, tilt: f
 	K._blob(K._st(k, "gloss"), c + up * 0.095 + n * 0.002, Vector3(0.008, 0.008, 0.008), Color("#e33"), {"lat": 3, "lon": 6})
 
 
-# ---------------------------------------------------------------- clocks
-
-# A school clock on the hall wall's classroom face, over the bulletin board: a moulded case, a white dial with its
-# minute and hour marks, two hands and a red second hand, a domed glass.
-static func _clock(k: Dictionary, f: float, gold: Color) -> void:
-	var xw := C.PX + C.PT * 0.5
-	var c := Vector3(xw, f + 2.55, -0.9)
-	var up_b := Basis(Vector3.BACK, Vector3.RIGHT, -Vector3.UP)
-	var gloss := K._st(k, "gloss")
-	K._lathe(gloss, [[0.0, 0.0], [0.2, 0.0, true], [0.205, 0.03], [0.19, 0.055, true], [0.175, 0.04], [0.0, 0.04]], c, 16, Color(0.15, 0.16, 0.2) if f < 1.0 else gold, up_b)
-	K._lathe(K._st(k, "paper"), [[0.174, 0.042], [0.0, 0.042]], c, 16, Color(0.98, 0.98, 0.96), up_b)
-	for i in 60:
-		var a := TAU * i / 60.0
-		var big := i % 5 == 0
-		var d := Vector3(0, cos(a), sin(a))
-		var ln := 0.03 if big else 0.012
-		var wid := 0.008 if big else 0.003
-		var q := Vector3(0, -sin(a), cos(a)) * wid * 0.5
-		var m0 := c + Vector3(0.0432, 0, 0) + d * (0.163 - ln)
-		var m1 := c + Vector3(0.0432, 0, 0) + d * 0.163
-		K._flat(gloss)
-		K._q(gloss, m0 - q, m1 - q, m1 + q, m0 + q, Color(0.08, 0.08, 0.1), Vector3.RIGHT)
-	for hand: Array in [[2.2, 0.1, 0.012, Color(0.08, 0.08, 0.1), 0.046], [0.6, 0.145, 0.008, Color(0.08, 0.08, 0.1), 0.048], [4.0, 0.15, 0.003, Color(0.85, 0.12, 0.1), 0.05]]:
-		var a: float = hand[0]
-		var d := Vector3(0, cos(a), sin(a))
-		K._box(gloss, c + Vector3(hand[4], 0, 0) + d * float(hand[1]) * 0.4, Vector3(0.003, float(hand[1]), float(hand[2])), hand[3], Basis(Vector3.RIGHT, a))
-	K._blob(gloss, c + Vector3(0.052, 0, 0), Vector3(0.008, 0.012, 0.012), Color(0.85, 0.12, 0.1), {"lat": 3, "lon": 6})
-
-
 # ---------------------------------------------------------------- desks and chairs
 
 # A desk for two: a rounded top on four steel legs, a tray under it; two chairs behind, each with its backrest
@@ -320,11 +316,19 @@ static func _desk(k: Dictionary, c: Vector3, fi: int, n: int, look: int, gold: C
 	P.sb(gloss, c + Vector3(0, 0.717, 0), Vector3(1.3, 0.034, 0.56), 0.012, top_c, Basis(), 1)
 	if fi == 1:
 		O.bx(K._st(k, "ch_gold"), c + Vector3(-0.64, 0.703, 0.274), c + Vector3(0.64, 0.722, 0.284), gold)
+		# a gilt line inlaid round the top, a pen groove along the pupils' edge
+		var g := K._st(k, "ch_gold")
+		var ty := 0.7346
+		K._flat(g)
+		for e: Array in [[-0.6, -0.235, 0.6, -0.231], [-0.6, 0.231, 0.6, 0.235], [-0.6, -0.231, -0.596, 0.231], [0.596, -0.231, 0.6, 0.231]]:
+			K._q(g, c + Vector3(e[0], ty, e[1]), c + Vector3(e[2], ty, e[1]), c + Vector3(e[2], ty, e[3]), c + Vector3(e[0], ty, e[3]), gold, Vector3.UP)
+		K._flat(gloss)
+		K._q(gloss, c + Vector3(-0.5, ty, 0.19), c + Vector3(0.5, ty, 0.19), c + Vector3(0.5, ty, 0.212), c + Vector3(-0.5, ty, 0.212), Color(0.86, 0.85, 0.82), Vector3.UP)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var lc := c + Vector3(sx * 0.6, 0, sz * 0.23)
-			K._sweep(steel, [lc + Vector3(0, 0.0, 0), lc + Vector3(0, 0.7, 0)], [0.018, 0.018], 4, STEEL, {"hard": true, "side": Vector3(1, 0, 1)})
-		K._sweep(steel, [c + Vector3(sx * 0.6, 0.12, -0.23), c + Vector3(sx * 0.6, 0.12, 0.23)], [0.012, 0.012], 4, STEEL, {"hard": true, "side": Vector3(1, 1, 0)})
+			K._sweep(steel, [lc + Vector3(0, 0.0, 0), lc + Vector3(0, 0.7, 0)], [0.018, 0.018], 4, STEEL, {"hard": true, "side": Vector3(1, 0, 1), "open": true})
+		K._sweep(steel, [c + Vector3(sx * 0.6, 0.12, -0.23), c + Vector3(sx * 0.6, 0.12, 0.23)], [0.012, 0.012], 4, STEEL, {"hard": true, "side": Vector3(1, 1, 0), "open": true})
 	O.bx(steel, c + Vector3(-0.585, 0.56, -0.22), c + Vector3(0.585, 0.572, 0.17), STEEL.darkened(0.15))
 	O.bx(steel, c + Vector3(-0.585, 0.572, -0.22), c + Vector3(0.585, 0.64, -0.208), STEEL.darkened(0.15))
 	for sx: float in [-1.0, 1.0]:
@@ -332,21 +336,21 @@ static func _desk(k: Dictionary, c: Vector3, fi: int, n: int, look: int, gold: C
 	# gum, under the top, out of sight of the teacher
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7311 + n * 31 + fi * 977
-	for i in 1 + rng.randi() % 2:
+	for i in 1:
 		var gp := c + Vector3(rng.randf_range(-0.55, 0.55), 0.698, rng.randf_range(-0.05, 0.26))
 		var gc: Color = [Color("#ff7eb6"), Color("#7ee0a8"), Color("#8ec8ff"), Color("#f6f1a0")][rng.randi() % 4]
-		K._blob(K._st(k, "gloss"), gp, Vector3(rng.randf_range(0.012, 0.022), 0.007, rng.randf_range(0.012, 0.02)), gc, {"lat": 2, "lon": 6, "lump": 0.25, "seed": float(i)})
+		K._blob(K._st(k, "gloss"), gp, Vector3(rng.randf_range(0.012, 0.022), 0.007, rng.randf_range(0.012, 0.02)), gc, {"lat": 2, "lon": 5, "lump": 0.25, "seed": float(i)})
 	for sx: float in [-1.0, 1.0]:
 		_chair(k, c + Vector3(sx * 0.33, 0, 0.58), SEATS[(n * 2 + (0 if sx < 0.0 else 1) + look) % SEATS.size()], fi, gold)
 	# what's on the desk
 	var at := c + Vector3(0, 0.734, 0.02)
 	match (n + fi * 3) % 4:
 		0:
-			book(k, at + Vector3(-0.33, 0.0, 0.0), Vector3(0.22, 0.03, 0.29), BOOKS[n % BOOKS.size()], Basis(Vector3.UP, 0.3), true)
+			book(k, at + Vector3(-0.33, 0.0, 0.0), Vector3(0.22, 0.03, 0.29), BOOKS[n % BOOKS.size()], Basis(Vector3.UP, 0.3), true, 0, fi == 1)
 		1:
 			_exercise(k, at + Vector3(0.33, 0, 0), -0.2, fi)
 		2:
-			book(k, at + Vector3(0.3, 0.0, 0.0), Vector3(0.2, 0.025, 0.27), BOOKS[(n + 3) % BOOKS.size()], Basis(Vector3.UP, -0.4), true)
+			book(k, at + Vector3(0.3, 0.0, 0.0), Vector3(0.2, 0.025, 0.27), BOOKS[(n + 3) % BOOKS.size()], Basis(Vector3.UP, -0.4), true, 0, fi == 1)
 			_exercise(k, at + Vector3(-0.32, 0, 0), 0.15, fi)
 		_:
 			_pencil_case(k, at + Vector3(-0.3, 0.0, -0.08), BOOKS[(n + 5) % BOOKS.size()])
@@ -360,9 +364,9 @@ static func _chair(k: Dictionary, c: Vector3, seat: Color, fi: int, gold: Color)
 	for sx: float in [-1.0, 1.0]:
 		var fx := c.x + sx * 0.17
 		var sq := {"hard": true, "side": Vector3(1, 0, 1)}
-		K._sweep(steel, [Vector3(fx, c.y, c.z - 0.16), Vector3(fx, c.y + 0.43, c.z - 0.16)], [r, r], 4, STEEL, sq)
+		K._sweep(steel, [Vector3(fx, c.y, c.z - 0.16), Vector3(fx, c.y + 0.44, c.z - 0.16)], [r, r], 4, STEEL, {"hard": true, "side": Vector3(1, 0, 1), "open": true})
 		K._sweep(steel, [Vector3(fx, c.y, c.z + 0.17), Vector3(fx, c.y + 0.43, c.z + 0.16), Vector3(fx, c.y + 0.88, c.z + 0.215)], [r, r, r], 4, STEEL, sq)
-		K._sweep(steel, [Vector3(fx, c.y + 0.2, c.z - 0.16), Vector3(fx, c.y + 0.2, c.z + 0.17)], [0.008, 0.008], 4, STEEL, {"hard": true, "side": Vector3(1, 1, 0)})
+		K._sweep(steel, [Vector3(fx, c.y + 0.2, c.z - 0.16), Vector3(fx, c.y + 0.2, c.z + 0.17)], [0.008, 0.008], 4, STEEL, {"hard": true, "side": Vector3(1, 1, 0), "open": true})
 	# the seat: a moulded shell on the frame
 	K._grp(gloss)
 	P.sb(gloss, c + Vector3(0, 0.449, 0.0), Vector3(0.4, 0.032, 0.38), 0.012, seat, Basis(), 1)
@@ -374,7 +378,7 @@ static func _chair(k: Dictionary, c: Vector3, seat: Color, fi: int, gold: Color)
 	if fi == 1:   # (an angel's chair: a little halo over the back on a gilt stalk)
 		var tip := c + Vector3(0, 0.98, 0.225)
 		K._sweep(K._st(k, "ch_gold"), [bc + Vector3(0, 0.1, 0.0), tip], [0.005, 0.005], 4, gold)
-		K._ring(K._st(k, "ch_gilt"), tip + Vector3(0, 0.04, 0), Vector3.RIGHT, Vector3.BACK, 0.075, 0.009, gold, 10, 3)
+		K._ring(K._st(k, "ch_gilt"), tip + Vector3(0, 0.04, 0), Vector3.RIGHT, Vector3.BACK, 0.075, 0.009, gold, 8, 3)
 
 
 # An exercise book lying open: two pages on a card cover, ruled, a pencil beside it.
@@ -391,47 +395,116 @@ static func _exercise(k: Dictionary, at: Vector3, yaw: float, fi: int) -> void:
 		for i in 8:   # (ruled lines, printed on the page)
 			var z := -0.11 + i * 0.03
 			K._q(lines, pc + pb * Vector3(-0.085, 0.0047, z - 0.0009), pc + pb * Vector3(0.085, 0.0047, z - 0.0009), pc + pb * Vector3(0.085, 0.0047, z + 0.0009), pc + pb * Vector3(-0.085, 0.0047, z + 0.0009), Color(0.6, 0.72, 0.9), pb * Vector3.UP)
-	var pa := at + bas * Vector3(0.12, 0.012, 0.19)
-	var pb := pa + bas * Vector3(0.16, 0, -0.04)
-	K._sweep(K._st(k, "paint"), [pa, pb], [0.0055, 0.0055], 6, Color("#f2c230"), {"side": Vector3.UP})
-	K._sweep(K._st(k, "paint"), [pb, pb + bas * Vector3(0.022, 0, -0.0055)], [0.0055, 0.0008], 6, Color("#d9b58a"))
-	K._sweep(K._st(k, "gloss"), [pa - bas * Vector3(0.016, 0, -0.004), pa], [0.0058, 0.0058], 6, Color("#f08aa0"))
+	pencil(k, at + bas * Vector3(0.11, 0.0105, 0.19), bas * Vector3(1.0, 0.0, -0.25).normalized(), 0.15, PENCILS[0], true)
 
 
+# A pencil case on a desk (Ted, Dec 9: "make it look like something"): a soft zipped pouch, unzipped, coloured pencils
+# fanned out of its open end, a wooden ruler and a rubber beside it.
 static func _pencil_case(k: Dictionary, at: Vector3, col: Color) -> void:
 	var g := K._st(k, "cloth")
+	var bas := Basis(Vector3.UP, 0.2)
+	var c := at + Vector3(0, 0.026, 0)
 	K._grp(g)
-	P.sb(g, at + Vector3(0, 0.03, 0), Vector3(0.22, 0.055, 0.08), 0.025, col.lightened(0.15), Basis(Vector3.UP, 0.2), 2)
-	K._sweep(K._st(k, "steel"), [at + Vector3(-0.09, 0.058, -0.018).rotated(Vector3.UP, 0.2), at + Vector3(0.09, 0.058, -0.018).rotated(Vector3.UP, 0.2)], [0.003, 0.003], 4, STEEL)
+	P.sb(g, c, Vector3(0.21, 0.05, 0.075), 0.022, col.lightened(0.15), bas, 2)
+	# the zip along its top, open from the middle to the right-hand end, the puller there
+	var zt := K._st(k, "gloss")
+	K._sweep(zt, [c + bas * Vector3(-0.09, 0.026, 0.0), c + bas * Vector3(0.0, 0.0262, 0.0)], [0.0035, 0.0035], 4, Color(0.18, 0.18, 0.2), {"squash": Vector2(1.0, 0.4), "side": Vector3.UP})
+	for s: float in [-1.0, 1.0]:
+		K._sweep(zt, [c + bas * Vector3(0.0, 0.0262, 0.0), c + bas * Vector3(0.095, 0.022, s * 0.016)], [0.003, 0.003], 4, Color(0.18, 0.18, 0.2), {"squash": Vector2(1.0, 0.4), "side": Vector3.UP})
+	K._box(K._st(k, "ch_gold"), c + bas * Vector3(0.0, 0.03, 0.0), Vector3(0.022, 0.004, 0.01), Color(0.86, 0.7, 0.36), bas)
+	# coloured pencils fanned out of the open end, points out
+	for i in 3:
+		var d := bas * Vector3(1.0, 0.18, (i - 1) * 0.22).normalized()
+		pencil(k, c + bas * Vector3(0.02, 0.004 + i * 0.004, (i - 1) * 0.012), d, 0.1, PENCILS[(i * 2 + 1) % PENCILS.size()], false)
+	# the ruler and the rubber
+	var rb := Basis(Vector3.UP, -0.1)
+	var rc := at + Vector3(0.02, 0.0015, 0.085)
+	K._box(K._st(k, "paint"), rc, Vector3(0.3, 0.003, 0.032), Color("#e6c98f"), rb)
+	var ink := K._st(k, "gloss")
+	K._flat(ink)
+	for i in 15:
+		var tx := -0.14 + i * 0.02
+		var tl := 0.009 if i % 5 == 0 else 0.005
+		K._q(ink, rc + rb * Vector3(tx - 0.0006, 0.0016, -0.016), rc + rb * Vector3(tx + 0.0006, 0.0016, -0.016), rc + rb * Vector3(tx + 0.0006, 0.0016, -0.016 + tl), rc + rb * Vector3(tx - 0.0006, 0.0016, -0.016 + tl), Color(0.15, 0.15, 0.18), Vector3.UP)
+	K._grp(K._st(k, "gloss"))
+	P.sb(K._st(k, "gloss"), at + Vector3(-0.15, 0.008, 0.06), Vector3(0.045, 0.016, 0.025), 0.004, Color("#f4a3b5"), Basis(Vector3.UP, 0.5), 1)
 
 
 # A book: two cover boards and a spine round a page block that shows at the head, the tail and the fore-edge.
 # at = the middle of its bottom; size = (width across the covers' face, thickness, depth from spine to fore-edge)
-# for a book lying flat; `flat` false stands it up on its tail, spine toward +z of bas.
-static func book(k: Dictionary, at: Vector3, size: Vector3, col: Color, bas := Basis(), flat := false) -> void:
+# for a book lying flat; `flat` false stands it up on its tail, spine toward +z of bas. The page block is drawn
+# with PAGES (a leaf every millimetre or so: the vertex colour's alpha says which way the leaves are stacked).
+# Lying, it is a bound book (Ted, Dec 9: "Book bindings, add please"): a rounded back with raised bands across it,
+# a gilt fillet round the front board, `gilt` adds gilt corners. Standing, `style` says how its spine is lettered
+# (0 gilt bands and a title, 1 a paper label, 2 a dark title piece with gilt letters, 3 a coloured band and a
+# number), so a row of one set reads as a set.
+static func book(k: Dictionary, at: Vector3, size: Vector3, col: Color, bas := Basis(), flat := false, style := 0, gilt := false) -> void:
 	var cov := K._st(k, "paint")
-	var pages := K._st(k, "paper")
+	var pages := K._st(k, "pages")
 	var w := size.x
 	var t := size.y
 	var d := size.z
 	var bt := 0.0035
 	var local := []
-	if flat:   # lying: covers top and bottom, spine at -x
-		local = [[Vector3(0, bt * 0.5, 0), Vector3(w, bt, d)], [Vector3(0, t - bt * 0.5, 0), Vector3(w, bt, d)], [Vector3(-w * 0.5 + bt * 0.5, t * 0.5, 0), Vector3(bt, t, d)]]
-		O._lbx(pages, at, bas, Vector3(-w * 0.5 + bt, bt, -d * 0.5 + 0.004), Vector3(w * 0.5 - 0.004, t - bt, d * 0.5 - 0.004), Color(0.97, 0.95, 0.88))
+	var paper := Color(0.97, 0.95, 0.88, 1.0)
+	var g := K._st(k, "ch_gold")
+	var gc := Color(0.9, 0.75, 0.35)
+	if flat:   # lying: covers top and bottom, spine at -x (rounded, inside the boards' edge)
+		local = [[Vector3(0.002, bt * 0.5, 0), Vector3(w - 0.004, bt, d)], [Vector3(0.002, t - bt * 0.5, 0), Vector3(w - 0.004, bt, d)]]
+		O._lbx(pages, at, bas, Vector3(-w * 0.5 + bt, bt, -d * 0.5 + 0.004), Vector3(w * 0.5 - 0.004, t - bt, d * 0.5 - 0.004), paper)
+		var sx := -w * 0.5 + bt + 0.001
+		var spine := [at + bas * Vector3(sx, t * 0.5, -d * 0.5), at + bas * Vector3(sx, t * 0.5, d * 0.5)]
+		K._sweep(cov, spine, [t * 0.5, t * 0.5], 6, col, {"squash": Vector2(0.55, 1.0), "side": bas * Vector3.RIGHT})
+		for i in 2:   # raised bands across the back
+			var bz := (float(i) - 0.5) * d * 0.4
+			K._sweep(cov, [at + bas * Vector3(sx, t * 0.5, bz - 0.004), at + bas * Vector3(sx, t * 0.5, bz + 0.004)], [t * 0.5 + 0.0018, t * 0.5 + 0.0018], 6, col.darkened(0.12), {"squash": Vector2(0.6, 1.0), "side": bas * Vector3.RIGHT, "open": true})
+		# a gilt fillet round the front board, in from its edges
+		var fy := t + 0.0006
+		var fx0 := -w * 0.5 + 0.022
+		var fx1 := w * 0.5 - 0.014
+		var fz := d * 0.5 - 0.014
+		K._flat(g)
+		for e: Array in [[fx0, -fz, fx1, -fz + 0.003], [fx0, fz - 0.003, fx1, fz], [fx0, -fz, fx0 + 0.003, fz], [fx1 - 0.003, -fz, fx1, fz]]:
+			K._q(g, at + bas * Vector3(e[0], fy, e[1]), at + bas * Vector3(e[2], fy, e[1]), at + bas * Vector3(e[2], fy, e[3]), at + bas * Vector3(e[0], fy, e[3]), gc, bas * Vector3.UP)
+		if gilt:   # gilt corner pieces at the fore-edge
+			for sz: float in [-1.0, 1.0]:
+				var cx := w * 0.5 - 0.002
+				var cz := sz * (d * 0.5)
+				K._t(g, at + bas * Vector3(cx, fy, cz), at + bas * Vector3(cx - 0.035, fy, cz), at + bas * Vector3(cx, fy, cz - sz * 0.035), gc, bas * Vector3.UP)
 	else:   # standing on a shelf (spine facing +z, head up): the binding as one block, the page block's head and
 		# fore-edge showing between the boards (a fore-edge against the wall is never seen, so only the head)
 		local = [[Vector3(0, d * 0.5, 0), Vector3(t, d, w)]]
 		var hy := d + 0.0015
 		K._flat(pages)
-		K._q(pages, at + bas * Vector3(-t * 0.5 + bt, hy, -w * 0.5 + 0.002), at + bas * Vector3(t * 0.5 - bt, hy, -w * 0.5 + 0.002), at + bas * Vector3(t * 0.5 - bt, hy, w * 0.5 - bt), at + bas * Vector3(-t * 0.5 + bt, hy, w * 0.5 - bt), Color(0.97, 0.95, 0.88), bas * Vector3.UP)
+		paper.a = 0.5
+		K._q(pages, at + bas * Vector3(-t * 0.5 + bt, hy, -w * 0.5 + 0.002), at + bas * Vector3(t * 0.5 - bt, hy, -w * 0.5 + 0.002), at + bas * Vector3(t * 0.5 - bt, hy, w * 0.5 - bt), at + bas * Vector3(-t * 0.5 + bt, hy, w * 0.5 - bt), paper, bas * Vector3.UP)
 	for e: Array in local:
 		K._box(cov, at + bas * (e[0] as Vector3), e[1], col, bas)
-	if not flat:   # a gilt band across the spine
-		var g := K._st(k, "ch_gold")
+	if not flat:   # the lettering on the spine
 		var sz := w * 0.5 + 0.0015
-		K._flat(g)
-		K._q(g, at + bas * Vector3(-t * 0.42, d * 0.8, sz), at + bas * Vector3(t * 0.42, d * 0.8, sz), at + bas * Vector3(t * 0.42, d * 0.83, sz), at + bas * Vector3(-t * 0.42, d * 0.83, sz), Color(0.9, 0.75, 0.35), bas * Vector3.BACK)
+		var spine_q := func(st: SurfaceTool, x0: float, x1: float, y0: float, y1: float, c: Color, lift := 0.0) -> void:
+			K._flat(st)
+			K._q(st, at + bas * Vector3(t * x0, d * y0, sz + lift), at + bas * Vector3(t * x1, d * y0, sz + lift), at + bas * Vector3(t * x1, d * y1, sz + lift), at + bas * Vector3(t * x0, d * y1, sz + lift), c, bas * Vector3.BACK)
+		match style:
+			0:   # gilt bands at head and tail, a gilt title between
+				spine_q.call(g, -0.44, 0.44, 0.86, 0.89, gc)
+				spine_q.call(g, -0.44, 0.44, 0.08, 0.11, gc)
+				spine_q.call(g, -0.12, 0.12, 0.42, 0.78, gc)
+			1:   # a paper label with a title and a number
+				spine_q.call(K._st(k, "paint"), -0.38, 0.38, 0.55, 0.82, Color(0.96, 0.93, 0.84))
+				spine_q.call(K._st(k, "gloss"), -0.1, 0.1, 0.59, 0.78, col.darkened(0.55), 0.0006)
+				spine_q.call(K._st(k, "gloss"), -0.16, 0.16, 0.2, 0.24, Color(0.95, 0.92, 0.8))
+			2:   # a dark leather title piece with gilt letters
+				spine_q.call(K._st(k, "paint"), -0.44, 0.44, 0.6, 0.8, col.darkened(0.5))
+				spine_q.call(g, -0.09, 0.09, 0.62, 0.78, gc, 0.0006)
+				spine_q.call(g, -0.44, 0.44, 0.13, 0.15, gc)
+			4:   # gilt bands only (its title is a Label3D: `titles`)
+				spine_q.call(g, -0.44, 0.44, 0.9, 0.93, gc)
+				spine_q.call(g, -0.44, 0.44, 0.07, 0.1, gc)
+			_:   # a band of colour near the foot and a gilt number in it, a title up the back
+				spine_q.call(K._st(k, "paint"), -0.44, 0.44, 0.12, 0.26, Color(0.97, 0.94, 0.86))
+				spine_q.call(g, -0.12, 0.12, 0.16, 0.22, gc, 0.0006)
+				spine_q.call(g, -0.07, 0.07, 0.45, 0.85, gc)
 
 
 # ---------------------------------------------------------------- downstairs: the teacher, the shelf, the table, hooks
@@ -454,12 +527,12 @@ static func _teacher(k: Dictionary, gold: Color) -> void:
 	# the chair: a padded seat and back on a swivel base
 	var cc := c + Vector3(0, 0, -0.78)
 	var gloss := K._st(k, "gloss")
-	K._lathe(gloss, [[0.0, 0.42], [0.025, 0.42], [0.025, 0.1, true], [0.04, 0.08], [0.0, 0.08]], cc, 10, Color(0.2, 0.2, 0.22))
+	K._lathe(gloss, [[0.0, 0.08], [0.04, 0.08, true], [0.025, 0.1, true], [0.025, 0.42, true], [0.0, 0.42]], cc, 10, Color(0.2, 0.2, 0.22))
 	for i in 5:
 		var a := TAU * i / 5.0
 		var d := Vector3(cos(a), 0, sin(a))
 		K._sweep(gloss, [cc + Vector3(0, 0.08, 0), cc + d * 0.27 + Vector3(0, 0.05, 0)], [0.018, 0.014], 5, Color(0.2, 0.2, 0.22))
-		K._blob(gloss, cc + d * 0.27 + Vector3(0, 0.022, 0), Vector3(0.025, 0.022, 0.02), Color(0.1, 0.1, 0.11), {"lat": 3, "lon": 6})
+		K._blob(gloss, cc + d * 0.27 + Vector3(0, 0.022, 0), Vector3(0.025, 0.022, 0.02), Color(0.1, 0.1, 0.11), {"lat": 2, "lon": 5})
 	var cl := K._st(k, "cloth")
 	K._grp(cl)
 	P.sb(cl, cc + Vector3(0, 0.46, 0), Vector3(0.48, 0.08, 0.46), 0.03, Color("#3c4a6c"), Basis(), 2)
@@ -479,19 +552,116 @@ static func _teacher(k: Dictionary, gold: Color) -> void:
 		y += sz.y
 	var pot := top + Vector3(0.1, 0, -0.18)
 	K._lathe(gloss, [[0.0, 0.0], [0.045, 0.0, true], [0.045, 0.11], [0.04, 0.11, true], [0.04, 0.01], [0.0, 0.01]], pot, 12, Color("#3a6ea5"))
-	for i in 5:
-		var a := TAU * i / 5.0
+	for i in 4:   # sharpened pencils, points up (Ted, Dec 9: "no tips")
+		var a := TAU * i / 4.0 + 0.4
 		var base := pot + Vector3(cos(a) * 0.018, 0.02, sin(a) * 0.018)
-		var tip := base + Vector3(cos(a) * 0.03, 0.17, sin(a) * 0.03)
-		K._sweep(K._st(k, "paint"), [base, tip], [0.0055, 0.0055], 6, [Color("#f2c230"), Color("#d33"), Color("#36c"), Color("#2a2"), Color("#e90")][i])
-		K._sweep(K._st(k, "paint"), [tip, tip + (tip - base).normalized() * 0.02], [0.0055, 0.0008], 6, Color("#d9b58a"))
+		pencil(k, base, Vector3(cos(a) * 0.03, 0.17, sin(a) * 0.03).normalized(), 0.15 + 0.012 * (i % 3), PENCILS[i], false)
+	_marking(k, top + Vector3(-0.15, 0.0, -0.05))
+	K._lathe(K._st(k, "ch_gold"), [[0.0, 0.0], [0.06, 0.0, true], [0.05, 0.03], [0.03, 0.06], [0.012, 0.075], [0.012, 0.09], [0.0, 0.095]], top + Vector3(-0.6, 0, -0.2), 12, gold)
+	_coffee(k, top + Vector3(0.62, 0, 0.22), gold)
+
+
+# The teacher's cup of coffee (Ted, Dec 9: "could use a little sprucing up"): a white cup with gilt bands and two
+# little gilt wings on a saucer, a spoon beside it, a heart in the crema.
+static func _coffee(k: Dictionary, at: Vector3, gold: Color) -> void:
+	var gloss := K._st(k, "gloss")
+	var g := K._st(k, "ch_gold")
+	var white := Color("#fbfaf6")
+	K._lathe(gloss, [[0.0, 0.0], [0.06, 0.0, true], [0.074, 0.011], [0.078, 0.0155, true], [0.071, 0.0155, true], [0.05, 0.0075], [0.0, 0.0075]], at, 10, white)
+	var cup := at + Vector3(0, 0.0075, 0)
+	K._lathe(gloss, [[0.0, 0.0], [0.026, 0.0, true], [0.028, 0.008], [0.036, 0.022], [0.042, 0.062], [0.045, 0.08, true], [0.04, 0.08, true], [0.037, 0.064]], cup, 10, white)
+	K._lathe(g, [[0.0452, 0.075], [0.0456, 0.0805]], cup, 10, gold)
+	# the coffee: a ring of crema round a darker middle, a heart poured into it
+	K._lathe(K._st(k, "paint"), [[0.037, 0.064], [0.026, 0.0642], [0.0, 0.0642]], cup, 10, Color("#6b4426"))
+	var crema := Color("#d9b58a")
+	for s: float in [-1.0, 1.0]:
+		K._blob(K._st(k, "paint"), cup + Vector3(-0.004, 0.0646, s * 0.0065), Vector3(0.008, 0.0008, 0.008), crema, {"lat": 2, "lon": 6})
+	K._flat(K._st(k, "paint"))
+	K._t(K._st(k, "paint"), cup + Vector3(-0.009, 0.0649, -0.013), cup + Vector3(-0.009, 0.0649, 0.013), cup + Vector3(0.016, 0.0649, 0.0), crema, Vector3.UP)
+	# the handle, gilt, and a little gilt wing either side
+	K._sweep(g, [cup + Vector3(0.04, 0.062, 0), cup + Vector3(0.066, 0.064, 0), cup + Vector3(0.07, 0.03, 0), cup + Vector3(0.036, 0.02, 0)], [0.0065, 0.0065, 0.0065, 0.0065], 5, gold)
+	for s: float in [-1.0, 1.0]:
+		for j in 2:
+			var dir := Vector3(-0.15 - 0.25 * j, 0.9 - 0.35 * j, s * 0.45).normalized()
+			var root := cup + Vector3(0.0, 0.05, s * 0.041)
+			var side := Vector3(0, 0, s).cross(dir).normalized()
+			K._blob(g, root + dir * 0.018, Vector3(0.02 - j * 0.003, 0.006, 0.0015), gold, {"lat": 2, "lon": 5}, Basis(dir, side, dir.cross(side)))
+	# the spoon on the saucer
+	var sp := at + Vector3(-0.015, 0.017, 0.055)
+	K._sweep(K._st(k, "steel"), [sp + Vector3(-0.045, 0.002, -0.006), sp + Vector3(0.03, 0.0, 0.01)], [0.003, 0.002], 4, STEEL, {"squash": Vector2(1.0, 0.4), "side": Vector3.FORWARD})
+	K._blob(K._st(k, "steel"), sp + Vector3(0.045, 0.0, 0.013), Vector3(0.014, 0.004, 0.009), STEEL, {"lat": 2, "lon": 8}, Basis(Vector3.UP, -0.2))
+
+
+# The stack of marking on the teacher's desk, squared up: the top sheet written in a child's hand, ticked in red,
+# a gold star stuck on it; one more sheet laid beside it, half done.
+static func _marking(k: Dictionary, c: Vector3) -> void:
 	for i in 6:
-		O.bx(K._st(k, "paper"), top + Vector3(-0.27, i * 0.004, -0.21) , top + Vector3(-0.03, i * 0.004 + 0.003, 0.11), Color(0.98, 0.98, 0.96).darkened(0.02 * (i % 2)), Basis(Vector3.UP, 0.04 * sin(i * 2.1)))
-	K._lathe(K._st(k, "ch_gold"), [[0.0, 0.0], [0.06, 0.0, true], [0.05, 0.03], [0.03, 0.06], [0.012, 0.075], [0.012, 0.09], [0.0, 0.095]], top + Vector3(-0.6, 0, -0.2), 14, gold)
-	var mug := top + Vector3(0.62, 0, 0.2)
-	K._lathe(gloss, [[0.0, 0.0], [0.04, 0.0, true], [0.042, 0.1], [0.036, 0.1, true], [0.036, 0.01], [0.0, 0.01]], mug, 12, Color("#fbfaf6"))
-	K._sweep(gloss, [mug + Vector3(0.04, 0.08, 0), mug + Vector3(0.07, 0.075, 0), mug + Vector3(0.072, 0.03, 0), mug + Vector3(0.04, 0.025, 0)], [0.007, 0.007, 0.007, 0.007], 5, Color("#fbfaf6"))
-	K._lathe(K._st(k, "paint"), [[0.0, 0.085], [0.036, 0.085]], mug, 12, Color("#6b3d1f"))
+		K._box(K._st(k, "paper"), c + Vector3(0.002 * sin(i * 2.1), i * 0.004 + 0.0015, 0.002 * cos(i * 1.7)), Vector3(0.24, 0.003, 0.32), Color(0.98, 0.98, 0.96).darkened(0.02 * (i % 2)), Basis(Vector3.UP, 0.015 * sin(i * 2.1)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3302
+	var bas := Basis(Vector3.UP, 0.015 * sin(5 * 2.1))
+	_writing(k, c + Vector3(0, 0.0236, 0), bas, 0.2, 0.28, 10, rng, Color("#22305e"))
+	var ink := K._st(k, "gloss")
+	var red := Color("#d12b2b")
+	var tk := c + Vector3(0, 0.0242, 0) + bas * Vector3(0.07, 0, 0.11)
+	K._ring(ink, tk, bas * Vector3.RIGHT, bas * Vector3.BACK, 0.022, 0.0016, red, 10, 3)
+	K._flat(ink)
+	for e: Array in [[Vector3(-0.012, 0, 0.0), Vector3(-0.003, 0, -0.01)], [Vector3(-0.003, 0, -0.01), Vector3(0.014, 0, 0.012)]]:
+		var a: Vector3 = tk + bas * (e[0] as Vector3)
+		var b2: Vector3 = tk + bas * (e[1] as Vector3)
+		var n := (b2 - a).cross(Vector3.UP).normalized() * 0.0017
+		K._q(ink, a - n, b2 - n, b2 + n, a + n, red, Vector3.UP)
+	# a gold star sticker
+	var st := c + Vector3(0, 0.0242, 0) + bas * Vector3(-0.08, 0, 0.12)
+	var g := K._st(k, "ch_gold")
+	K._flat(g)
+	for i in 5:
+		var a0 := TAU * i / 5.0
+		var p0 := st + Vector3(cos(a0), 0, sin(a0)) * 0.014
+		var pl := st + Vector3(cos(a0 - 0.63), 0, sin(a0 - 0.63)) * 0.006
+		var pr := st + Vector3(cos(a0 + 0.63), 0, sin(a0 + 0.63)) * 0.006
+		K._t(g, st, pl, p0, Color(0.95, 0.78, 0.3), Vector3.UP)
+		K._t(g, st, p0, pr, Color(0.95, 0.78, 0.3), Vector3.UP)
+	# the sheet beside, half written, a pencil on it
+	var c2 := c + Vector3(0.02, 0.0, 0.26)
+	var b2s := Basis(Vector3.UP, 0.2)
+	K._box(K._st(k, "paper"), c2 + Vector3(0, 0.0015, 0), Vector3(0.24, 0.003, 0.32), Color(0.98, 0.98, 0.96), b2s)
+	_writing(k, c2 + Vector3(0, 0.0036, 0), b2s, 0.2, 0.28, 5, rng, Color("#22305e"))
+	pencil(k, c2 + Vector3(0, 0.008, 0) + b2s * Vector3(-0.06, 0, -0.04), (b2s * Vector3(1, 0, 0.35)).normalized(), 0.15, PENCILS[0], true)
+
+
+# Lines of handwriting on a sheet lying flat (c its top's middle, turned by bas; w x h): words of uneven lengths,
+# a stroke of ink each, a title on the first line.
+static func _writing(k: Dictionary, c: Vector3, bas: Basis, w: float, h: float, lines: int, rng: RandomNumberGenerator, ink_col: Color) -> void:
+	var ink := K._st(k, "gloss")
+	K._flat(ink)
+	var up := bas * Vector3.UP
+	for li in lines:
+		var z := -h * 0.5 + 0.03 + li * 0.024 + (0.008 if li > 0 else 0.0)
+		var x := -w * 0.5 + (0.05 if li == 0 else 0.0)
+		var end := w * 0.5 - (0.05 if li == 0 else rng.randf_range(0.0, 0.03))
+		var th := 0.0032 if li == 0 else 0.0022
+		while x < end - 0.01:
+			var ln := minf(rng.randf_range(0.012, 0.04), end - x)
+			var wob := rng.randf_range(-0.0015, 0.0015)
+			var a := c + bas * Vector3(x, 0, z + wob)
+			var b := c + bas * Vector3(x + ln, 0, z - wob)
+			var n := bas * Vector3(0, 0, th * 0.5)
+			K._q(ink, a - n, b - n, b + n, a + n, ink_col, up)
+			x += ln + rng.randf_range(0.006, 0.01)
+
+
+# A sharpened pencil from `base` along `dir`: a painted hexagonal body, the bare wood cone, the lead's point; `ends`
+# a brass ferrule and a pink rubber on the other end.
+static func pencil(k: Dictionary, base: Vector3, dir: Vector3, ln: float, col: Color, ends: bool) -> void:
+	var paint := K._st(k, "paint")
+	var tip := base + dir * ln
+	K._sweep(paint, [base, tip], [0.0045, 0.0045], 6, col, {"hard": true, "open": true})
+	K._sweep(paint, [tip, tip + dir * 0.017], [0.0045, 0.0017], 6, Color("#e2c49a"), {"open": true})
+	K._sweep(K._st(k, "gloss"), [tip + dir * 0.017, tip + dir * 0.0232], [0.0017, 0.0001], 6, Color("#2b2b30"), {"open": true})
+	if ends:
+		K._sweep(K._st(k, "ch_gold"), [base, base - dir * 0.011], [0.0047, 0.0047], 6, Color(0.82, 0.7, 0.42), {"open": true})
+		K._sweep(K._st(k, "gloss"), [base - dir * 0.011, base - dir * 0.02], [0.0044, 0.0036], 6, Color("#f08aa0"), {"open": true})
 
 
 # The bookshelf against the front wall, right of the window: three shelves of books, a globe and a plant on top.
@@ -508,23 +678,67 @@ static func _bookshelf(k: Dictionary) -> void:
 	O.bx(paint, Vector3(x0 - 0.01, f + 1.3, z0 - 0.015), Vector3(x1 + 0.01, f + 1.33, z1), col.lightened(0.02))
 	O.bx(paint, Vector3(x0 + 0.025, f, z0 + 0.02), Vector3(x1 - 0.025, f + 0.08, z0 + 0.04), col.darkened(0.08))
 	O.bx(paint, Vector3(x0 + 0.025, f, z1 - 0.012), Vector3(x1 - 0.025, f + 1.3, z1), col.darkened(0.05))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4410
-	for y: float in [f + 0.08, f + 0.48, f + 0.88]:
+	# kept as a library is (Ted, Dec 9: "make it look organized"): each shelf holds sets, every book of a set the same
+	# colour, size and lettering, tallest set first, spines flush with the shelf's edge, a gilt bookend at the end
+	var shelves := [f + 0.08, f + 0.48, f + 0.88]
+	for si in shelves.size():
+		var y: float = shelves[si]
 		O.bx(paint, Vector3(x0 + 0.025, y - 0.022, z0), Vector3(x1 - 0.025, y, z1 - 0.012), col)
-		var x := x0 + 0.04
-		var stop := x1 - 0.04 - rng.randf_range(0.08, 0.28)
-		while x < stop:
-			var th := rng.randf_range(0.025, 0.05)
-			var hgt := rng.randf_range(0.2, 0.3)
-			var dp := rng.randf_range(0.19, 0.25)
-			book(k, Vector3(x + th * 0.5, y, z0 + 0.01 + dp * 0.5), Vector3(dp, th, hgt), BOOKS[rng.randi() % BOOKS.size()], Basis(Vector3.UP, PI), false)
-			x += th + 0.003
-		# a couple lying flat in the gap
-		var gx := (x + x1 - 0.04) * 0.5
-		book(k, Vector3(gx, y, z0 + 0.15), Vector3(0.18, 0.03, 0.24), BOOKS[rng.randi() % BOOKS.size()], Basis(Vector3.UP, PI * 0.5 + 0.1), true)
+		var x := x0 + 0.03
+		for s: Array in SHELF_SETS[si]:
+			var c: Color = BOOKS[int(s[0])]
+			var th: float = s[2]
+			var hgt: float = s[3]
+			var dp: float = s[4]
+			for i in int(s[1]):
+				book(k, Vector3(x + th * 0.5, y, z0 + 0.012 + dp * 0.5), Vector3(dp, th, hgt), c, Basis(Vector3.UP, PI), false, int(s[5]))
+				x += th + 0.0025
+			x += 0.004
+		_bookend(k, Vector3(x + 0.004, y, z0 + 0.13))
 	_globe(k, Vector3((x0 + x1) * 0.5 - 0.2, f + 1.33, (z0 + z1) * 0.5))
 	_plant(k, Vector3(x1 - 0.18, f + 1.33, (z0 + z1) * 0.5))
+
+
+# A gilt bookend at the end of a row: an upright plate with a little wing standing out of it, on a foot plate.
+static func _bookend(k: Dictionary, at: Vector3) -> void:
+	var g := K._st(k, "ch_gilt")
+	var gc := Color(0.9, 0.74, 0.36)
+	O.bx(g, at + Vector3(-0.004, 0.0, -0.08), at + Vector3(0.006, 0.17, 0.08), gc)
+	O.bx(g, at + Vector3(0.006, 0.0, -0.08), at + Vector3(0.05, 0.006, 0.08), gc)
+	K._ring(g, at + Vector3(0.012, 0.19, 0.0), Vector3.BACK, Vector3.UP, 0.035, 0.005, gc, 8, 3)
+	for j in 2:   # a little wing of two feathers, off the upright, away from the books
+		var a := 0.5 + 0.45 * j
+		var dir := Vector3(0.12, cos(a), -sin(a)).normalized()
+		K._blob(g, at + Vector3(0.012, 0.1, 0.01) + dir * 0.04, Vector3(0.042 - j * 0.006, 0.011, 0.004), gc, {"lat": 2, "lon": 6}, Basis(dir, Vector3(1, 0, 0).cross(dir).normalized(), Vector3(1, 0, 0)).orthonormalized())
+
+
+# The titles up the wide spines on the bookshelf (Label3D, gilt letters; the dressing mesh can't carry text).
+static func titles(root: Node3D) -> void:
+	var z0 := C.FZ - C.T - 0.04 - 0.34
+	var shelves := [C.F1 + 0.08, C.F1 + 0.48, C.F1 + 0.88]
+	var n := 0
+	for si in shelves.size():
+		var x: float = SHELF[0] + 0.03
+		for s: Array in SHELF_SETS[si]:
+			var th: float = s[2]
+			var hgt: float = s[3]
+			for i in int(s[1]):
+				if int(s[5]) == 4 and n < TITLES.size():
+					var l := Label3D.new()
+					l.text = TITLES[n]
+					n += 1
+					l.font_size = 40
+					l.pixel_size = 0.00029
+					l.modulate = Color(1.0, 0.86, 0.5)
+					l.outline_size = 0
+					l.shaded = true
+					l.double_sided = false
+					l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+					l.position = Vector3(x + th * 0.5, float(shelves[si]) + hgt * 0.5, z0 + 0.012 - 0.0022)
+					l.basis = Basis(Vector3.UP, PI) * Basis(Vector3.BACK, -PI * 0.5)
+					root.add_child(l)
+				x += th + 0.0025
+			x += 0.004
 
 
 static func _globe(k: Dictionary, g: Vector3) -> void:
@@ -545,19 +759,24 @@ static func _globe(k: Dictionary, g: Vector3) -> void:
 
 static func _plant(k: Dictionary, pp: Vector3) -> void:
 	var gloss := K._st(k, "gloss")
-	K._lathe(gloss, [[0.0, 0.0], [0.09, 0.0, true], [0.12, 0.16], [0.13, 0.16, true], [0.13, 0.19], [0.11, 0.19, true], [0.11, 0.17], [0.0, 0.17]], pp, 14, Color("#b8623a"))
+	K._lathe(gloss, [[0.0, 0.0], [0.09, 0.0, true], [0.12, 0.16], [0.13, 0.16, true], [0.13, 0.19], [0.11, 0.19, true], [0.11, 0.17]], pp, 14, Color("#b8623a"))
+	# the potting soil (Ted, Dec 9: not the pot's glaze), heaped a little round the stems, a few pebbles on it
+	K._lathe(K._st(k, "soil"), [[0.11, 0.17], [0.07, 0.178], [0.025, 0.184], [0.0, 0.185]], pp, 14, Color("#4a3322"))
+	for i in 4:
+		var a := 1.3 + i * 1.7
+		K._blob(K._st(k, "gloss"), pp + Vector3(cos(a) * 0.075, 0.178, sin(a) * 0.075), Vector3(0.008, 0.005, 0.007), Color("#d8d0c2").darkened(0.1 * (i % 3)), {"lat": 2, "lon": 5})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 92
 	var paint := K._st(k, "paint")
-	for i in 8:
-		var a := TAU * i / 8.0 + rng.randf() * 0.4
+	for i in 7:
+		var a := TAU * i / 7.0 + rng.randf() * 0.4
 		var up := rng.randf_range(0.5, 1.1)
 		var base := pp + Vector3(0, 0.17, 0)
 		var tip := base + Vector3(cos(a) * 0.18, 0.14 + up * 0.16, sin(a) * 0.18)
-		K._sweep(paint, [base, base.lerp(tip, 0.5) + Vector3(0, 0.05, 0), tip], [0.005, 0.004, 0.003], 4, Color("#3f7d3a"))
+		K._sweep(paint, [base, base.lerp(tip, 0.5) + Vector3(0, 0.05, 0), tip], [0.005, 0.004, 0.003], 4, Color("#3f7d3a"), {"open": true})
 		var dir := (tip - base).normalized()
 		var dx := dir.cross(Vector3.UP).normalized()
-		K._blob(paint, tip + dir * 0.035, Vector3(0.035, 0.07, 0.008), Color("#4f9a45").darkened(rng.randf() * 0.25), {"lat": 3, "lon": 6}, Basis(dx, dir, dx.cross(dir)))
+		K._blob(paint, tip + dir * 0.035, Vector3(0.035, 0.07, 0.008), Color("#4f9a45").darkened(rng.randf() * 0.25), {"lat": 2, "lon": 6}, Basis(dx, dir, dx.cross(dir)))
 
 
 # The round reading table and the atlas open on it.
@@ -589,51 +808,157 @@ static func _hooks(k: Dictionary) -> void:
 	var paint := K._st(k, "paint")
 	var z := C.FZ - C.T - 0.04
 	O.bx(paint, Vector3(1.25, C.F1 + 1.32, z - 0.025), Vector3(2.65, C.F1 + 1.44, z), Color("#b88a57"))
-	var cloth := K._st(k, "cloth")
-	var bags := {0: Color("#d0453a"), 2: Color("#3a6fc4"), 4: Color("#e6b833")}
 	for i in 5:
 		var x := 1.4 + i * 0.28
 		var hb := Vector3(x, C.F1 + 1.38, z - 0.025)
 		K._sweep(K._st(k, "ch_gold"), [hb, hb + Vector3(0, 0.01, -0.06), hb + Vector3(0, 0.06, -0.075)], [0.008, 0.008, 0.007], 5, Color(0.86, 0.7, 0.36))
-		if bags.has(i):
-			var col: Color = bags[i]
-			if i == 4:   # a raincoat
-				K._blob(cloth, Vector3(x, C.F1 + 0.95, z - 0.1), Vector3(0.2, 0.36, 0.07), col, {"lat": 5, "lon": 10, "lump": 0.08})
-				K._blob(cloth, Vector3(x, C.F1 + 1.32, z - 0.09), Vector3(0.09, 0.07, 0.06), col.darkened(0.1), {"lat": 3, "lon": 6})
-			else:   # a backpack: the bag, a front pocket, straps up to the hook
-				var bc := Vector3(x, C.F1 + 0.82, z - 0.12)
-				K._grp(cloth)
-				P.sb(cloth, bc + Vector3(0, 0.18, 0), Vector3(0.3, 0.36, 0.15), 0.06, col, Basis(), 1)
-				K._grp(cloth)
-				P.sb(cloth, bc + Vector3(0, 0.1, -0.08), Vector3(0.22, 0.15, 0.05), 0.03, col.darkened(0.15), Basis(), 1)
-				for s: float in [-1.0, 1.0]:
-					K._sweep(cloth, [bc + Vector3(s * 0.08, 0.34, 0.02), Vector3(x + s * 0.02, C.F1 + 1.42, z - 0.09)], [0.012, 0.012], 4, col.darkened(0.3))
+	# what hangs on them (Ted, Dec 9: they must read as what they are): a school rucksack, a satchel, a raincoat
+	_rucksack(k, Vector3(1.4, C.F1, z), Color("#d0453a"))
+	_satchel(k, Vector3(1.96, C.F1, z), Color("#3a6fc4"))
+	_raincoat(k, Vector3(2.52, C.F1, z), Color("#f2c21a"))
 
 
-# A fluorescent fitting hung on two rods from the ceiling at `ceil`: a white steel body with end caps, a parabolic
-# louvre (two reflectors and cross blades) under it, two tubes in their lampholders, the rods' ceiling roses.
+# A school rucksack hung by its grab loop (at = under its hook on the floor, z the wall's face): a soft body with a
+# zip round the top, a zipped front pocket with a halo badge, a bottle in the side pocket, the shoulder straps.
+static func _rucksack(k: Dictionary, at: Vector3, col: Color) -> void:
+	var cloth := K._st(k, "cloth")
+	var gloss := K._st(k, "gloss")
+	var x := at.x
+	var y := at.y
+	var zc := at.z - 0.11
+	var top := y + 1.265
+	K._grp(cloth)
+	P.sb(cloth, Vector3(x, y + 1.075, zc), Vector3(0.3, 0.38, 0.15), 0.065, col, Basis(), 1)
+	# the grab loop over the hook
+	K._sweep(cloth, [Vector3(x - 0.035, top - 0.01, zc + 0.01), Vector3(x - 0.014, y + 1.405, at.z - 0.07), Vector3(x + 0.014, y + 1.405, at.z - 0.07), Vector3(x + 0.035, top - 0.01, zc + 0.01)],
+			[0.008, 0.008, 0.008, 0.008], 4, col.darkened(0.35), {"squash": Vector2(1.0, 0.35), "side": Vector3.BACK})
+	# the main zip, over the top from side to side, two pullers at the top
+	var zip := [Vector3(x - 0.088, y + 0.95, zc - 0.0765)]
+	var zr := []
+	for i in 9:
+		var a := PI * i / 8.0
+		zip.append(Vector3(x - cos(a) * 0.088, y + 1.08 + sin(a) * 0.115, zc - 0.0765))
+	zip.append(Vector3(x + 0.088, y + 0.95, zc - 0.0765))
+	for p: Vector3 in zip:
+		zr.append(0.0045)
+	K._sweep(gloss, zip, zr, 4, Color(0.15, 0.15, 0.17), {"open": true, "squash": Vector2(1.0, 0.5), "side": Vector3.FORWARD})
+	for s: float in [-1.0, 1.0]:
+		var zp: Vector3 = zip[5] + Vector3(s * 0.025, -0.022, -0.006)
+		K._box(K._st(k, "ch_gold"), zp, Vector3(0.012, 0.035, 0.004), Color(0.86, 0.7, 0.36))
+	# the front pocket and its zip, a halo badge pinned on it
+	var pc := Vector3(x, y + 0.99, zc - 0.088)
+	K._grp(cloth)
+	P.sb(cloth, pc, Vector3(0.22, 0.17, 0.05), 0.022, col.darkened(0.12), Basis(), 1)
+	K._sweep(gloss, [pc + Vector3(-0.09, 0.055, -0.026), pc + Vector3(0, 0.07, -0.026), pc + Vector3(0.09, 0.055, -0.026)], [0.0035, 0.0035, 0.0035], 4, Color(0.15, 0.15, 0.17), {"open": true})
+	K._box(K._st(k, "ch_gold"), pc + Vector3(0.07, 0.04, -0.03), Vector3(0.01, 0.03, 0.004), Color(0.86, 0.7, 0.36))
+	K._ring(K._st(k, "ch_gilt"), pc + Vector3(-0.045, -0.02, -0.027), Vector3.RIGHT, Vector3.UP, 0.02, 0.0045, Color(0.92, 0.76, 0.36), 8, 3)
+	# a water bottle in the mesh pocket on its right side
+	var bt := Vector3(x + 0.168, y + 0.9, zc)
+	K._lathe(gloss, [[0.0, 0.0], [0.03, 0.0, true], [0.032, 0.02], [0.032, 0.17], [0.022, 0.2, true], [0.016, 0.205], [0.016, 0.228, true], [0.0, 0.228]], bt, 10, Color("#5fc3e8"))
+	K._grp(cloth)
+	P.sb(cloth, bt + Vector3(-0.006, 0.05, 0), Vector3(0.05, 0.1, 0.085), 0.02, col.darkened(0.3), Basis(), 1)
+	# the shoulder straps, padded, from the top of the back down to the bottom corners
+	for s: float in [-1.0, 1.0]:
+		K._sweep(cloth, [Vector3(x + s * 0.06, top - 0.03, zc + 0.07), Vector3(x + s * 0.13, y + 1.12, zc + 0.05), Vector3(x + s * 0.155, y + 0.97, zc + 0.045), Vector3(x + s * 0.13, y + 0.9, zc + 0.06)],
+				[0.012, 0.014, 0.012, 0.01], 4, col.darkened(0.4), {"squash": Vector2(1.0, 0.45), "side": Vector3.RIGHT})
+
+
+# A satchel hung by its strap: a stiff body, the flap over its front fastened by two straps and buckles.
+static func _satchel(k: Dictionary, at: Vector3, col: Color) -> void:
+	var cloth := K._st(k, "cloth")
+	var gold := Color(0.86, 0.7, 0.36)
+	var x := at.x
+	var y := at.y
+	var zc := at.z - 0.085
+	var leather := Color("#8a5a32")
+	K._grp(cloth)
+	P.sb(cloth, Vector3(x, y + 0.98, zc), Vector3(0.34, 0.26, 0.1), 0.03, col, Basis(), 1)
+	# the flap: over the top and two thirds down the front
+	K._grp(cloth)
+	P.sb(cloth, Vector3(x, y + 1.025, zc - 0.056), Vector3(0.35, 0.19, 0.014), 0.006, col.darkened(0.18), Basis(), 1)
+	K._grp(cloth)
+	P.sb(cloth, Vector3(x, y + 1.112, zc - 0.005), Vector3(0.35, 0.014, 0.11), 0.006, col.darkened(0.18), Basis(), 1)
+	for s: float in [-1.0, 1.0]:   # the straps and their buckles
+		var bx := x + s * 0.09
+		O.bx(K._st(k, "paint"), Vector3(bx - 0.014, y + 0.89, zc - 0.066), Vector3(bx + 0.014, y + 0.975, zc - 0.062), leather)
+		O.bx(K._st(k, "paint"), Vector3(bx - 0.014, y + 0.95, zc - 0.068), Vector3(bx + 0.014, y + 1.02, zc - 0.064), leather.darkened(0.15))
+		K._ring(K._st(k, "ch_gold"), Vector3(bx, y + 0.95, zc - 0.07), Vector3.RIGHT, Vector3.UP, 0.016, 0.003, gold, 8, 3, 0.004)
+	# the strap, from the bag's ends up over the hook
+	K._sweep(cloth, [Vector3(x - 0.17, y + 1.0, zc), Vector3(x - 0.13, y + 1.24, zc + 0.01), Vector3(x - 0.02, y + 1.405, at.z - 0.07), Vector3(x + 0.02, y + 1.405, at.z - 0.07), Vector3(x + 0.13, y + 1.24, zc + 0.01), Vector3(x + 0.17, y + 1.0, zc)],
+			[0.016, 0.016, 0.016, 0.016, 0.016, 0.016], 4, leather, {"squash": Vector2(1.0, 0.2), "side": Vector3.BACK})
+
+
+# A child's raincoat hung by its hood: the body falling from rounded shoulders to the hem, sleeves, toggles down
+# the front, pocket flaps, the hood over the hook.
+static func _raincoat(k: Dictionary, at: Vector3, col: Color) -> void:
+	var cloth := K._st(k, "cloth")
+	var x := at.x
+	var y := at.y
+	var zc := at.z - 0.095
+	var sq := 0.32
+	var prof := [[y + 0.6, 0.215], [y + 0.95, 0.175], [y + 1.17, 0.17], [y + 1.235, 0.12], [y + 1.27, 0.06]]
+	var pts := []
+	var rad := []
+	for p: Array in prof:
+		pts.append(Vector3(x, p[0], zc))
+		rad.append(p[1])
+	K._sweep(cloth, pts, rad, 12, col, {"squash": Vector2(1.0, sq), "side": Vector3.RIGHT})
+	var front := func(yy: float, r: float) -> float:
+		return zc - r * sq - 0.003
+	# the sleeves, hanging at its sides, a cuff each
+	for s: float in [-1.0, 1.0]:
+		K._sweep(cloth, [Vector3(x + s * 0.15, y + 1.16, zc), Vector3(x + s * 0.2, y + 0.95, zc - 0.005), Vector3(x + s * 0.21, y + 0.74, zc - 0.01)], [0.048, 0.046, 0.043], 8, col.darkened(0.04))
+		K._sweep(cloth, [Vector3(x + s * 0.21, y + 0.76, zc - 0.01), Vector3(x + s * 0.212, y + 0.72, zc - 0.01)], [0.046, 0.046], 8, col.darkened(0.15))
+		# a pocket flap
+		var py := y + 0.8
+		var fz: float = front.call(py, 0.2)
+		O.bx(cloth, Vector3(x + s * 0.06, py, fz - 0.006), Vector3(x + s * 0.15, py + 0.035, fz + 0.004), col.darkened(0.12))
+	# the placket and its toggles
+	for i in 4:
+		var ty := y + 0.72 + i * 0.13
+		var r: float = lerpf(0.215, 0.17, clampf((ty - y - 0.6) / 0.57, 0.0, 1.0))
+		var fz: float = front.call(ty, r)
+		K._box(K._st(k, "gloss"), Vector3(x, ty, fz - 0.004), Vector3(0.04, 0.012, 0.012), Color("#1f3a6b"))
+		K._sweep(K._st(k, "gloss"), [Vector3(x - 0.03, ty, fz - 0.001), Vector3(x + 0.03, ty, fz - 0.001)], [0.0025, 0.0025], 3, Color(0.2, 0.2, 0.22), {"open": true})
+	O.bx(cloth, Vector3(x - 0.012, y + 0.6, zc - 0.215 * sq - 0.002), Vector3(x + 0.012, y + 1.18, zc - 0.17 * sq + 0.004), col.darkened(0.08))
+	# the hood, hung over the hook
+	K._blob(cloth, Vector3(x, y + 1.33, at.z - 0.065), Vector3(0.1, 0.085, 0.045), col.darkened(0.06), {"lat": 4, "lon": 8})
+
+
+# The downstairs lights (Ted, Dec 9: the fluorescent fittings should be "something more heavenly"): still two
+# tubes, now a warm soft white, in a white enamel fitting hung on gilt rods from gilt roses; the reflectors either
+# side flare out to gilt lips, the ends are gilt plates, and from each end a little gilt wing sweeps up and out, so
+# every fitting flies.
 static func _fluorescent(k: Dictionary, ceil: Vector3) -> void:
 	var paint := K._st(k, "gloss")   # (white stove enamel)
-	var body := Color(0.95, 0.95, 0.94)
+	var g := K._st(k, "ch_gilt")
+	var gold := Color(0.92, 0.76, 0.38)
+	var body := Color(0.96, 0.96, 0.95)
 	var y := ceil.y - 0.32
 	var c := Vector3(ceil.x, y, ceil.z)
 	var L := 1.24
-	O.bx(paint, c + Vector3(-L * 0.5, 0.0, -0.11), c + Vector3(L * 0.5, 0.075, 0.11), body)
+	O.bx(paint, c + Vector3(-L * 0.5, 0.0, -0.1), c + Vector3(L * 0.5, 0.07, 0.1), body)
+	for sz: float in [-1.0, 1.0]:   # the reflectors, leaning out, and their gilt lips
+		var rb := Basis(Vector3.RIGHT, -sz * 0.5)
+		var rc := c + Vector3(0, -0.028, sz * 0.112)
+		K._box(K._st(k, "paint"), rc, Vector3(L - 0.03, 0.07, 0.008), Color(0.95, 0.95, 0.96), rb)
+		K._box(g, rc + rb * Vector3(0, -0.037, 0), Vector3(L - 0.02, 0.008, 0.014), gold, rb)
 	for sx: float in [-1.0, 1.0]:
-		O.bx(paint, c + Vector3(sx * L * 0.5 - 0.012, -0.065, -0.115), c + Vector3(sx * L * 0.5 + 0.012 * sx * 0.0 + (0.012 if sx > 0.0 else 0.0), 0.082, 0.115), body.darkened(0.04))
+		var ex := c.x + sx * (L * 0.5 + 0.006)
+		O.bx(g, Vector3(ex - 0.008, y - 0.07, c.z - 0.135), Vector3(ex + 0.008, y + 0.082, c.z + 0.135), gold)
+		# a little wing: three gilt feathers sweeping up and out from the end plate
+		for j in 2:
+			var dir := Vector3(sx * (0.75 - 0.2 * j), 0.45 + 0.3 * j, 0.0).normalized()
+			var root := Vector3(ex + sx * 0.008, y + 0.03 - 0.02 * j, c.z)
+			K._blob(g, root + dir * (0.105 - 0.02 * j), Vector3(0.115 - 0.025 * j, 0.03, 0.004), gold, {"lat": 2, "lon": 5}, Basis(dir, Vector3.BACK.cross(dir).normalized(), Vector3.BACK))
 		# the rods and their roses
 		var rx := c.x + sx * L * 0.33
-		K._sweep(paint, [Vector3(rx, y + 0.075, c.z), Vector3(rx, ceil.y - 0.012, c.z)], [0.005, 0.005], 5, STEEL)
-		K._lathe(paint, [[0.0, -0.012], [0.04, -0.012, true], [0.035, 0.0], [0.0, 0.0]], Vector3(rx, ceil.y, c.z), 6, body)
-	# the louvre: side reflectors and a spine along the middle
-	var lv := K._st(k, "paint")
+		K._sweep(g, [Vector3(rx, y + 0.07, c.z), Vector3(rx, ceil.y - 0.012, c.z)], [0.005, 0.005], 5, gold, {"open": true})
+		K._lathe(g, [[0.0, -0.012], [0.045, -0.012, true], [0.035, 0.0], [0.0, 0.0]], Vector3(rx, ceil.y, c.z), 6, gold)
+	# two tubes, end plate to end plate
 	for sz: float in [-1.0, 1.0]:
-		O.bx(lv, c + Vector3(-L * 0.5 + 0.012, -0.065, sz * 0.106 - 0.004), c + Vector3(L * 0.5 - 0.012, 0.0, sz * 0.106 + 0.004), Color(0.93, 0.93, 0.94))
-	O.bx(lv, c + Vector3(-L * 0.5 + 0.012, -0.06, -0.003), c + Vector3(L * 0.5 - 0.012, -0.002, 0.003), Color(0.93, 0.93, 0.94))
-	# two tubes, end cap to end cap
-	for sz: float in [-1.0, 1.0]:
-		var tz := c.z + sz * 0.052
-		K._sweep(K._st(k, "tube"), [Vector3(c.x - L * 0.5 + 0.02, y - 0.018, tz), Vector3(c.x + L * 0.5 - 0.02, y - 0.018, tz)], [0.013, 0.013], 6, Color.WHITE)
+		var tz := c.z + sz * 0.05
+		K._sweep(K._st(k, "tube"), [Vector3(c.x - L * 0.5 + 0.002, y - 0.02, tz), Vector3(c.x + L * 0.5 - 0.002, y - 0.02, tz)], [0.014, 0.014], 6, Color.WHITE, {"open": true})   # (its ends are in the end plates)
 
 
 # ---------------------------------------------------------------- upstairs
@@ -658,12 +983,13 @@ static func _sky(k: Dictionary) -> void:
 # A halo lamp hung from the ceiling at `ceil` on three fine wires: a gilt ring with a glowing ring inside it.
 static func _halo_lamp(k: Dictionary, ceil: Vector3, r: float, gold: Color, drop := 0.55) -> void:
 	var c := ceil - Vector3(0, drop, 0)
-	K._ring(K._st(k, "ch_gilt"), c, Vector3.RIGHT, Vector3.BACK, r, 0.03, gold, 20, 4)
-	K._ring(K._st(k, "halo_glow"), c + Vector3(0, -0.012, 0), Vector3.RIGHT, Vector3.BACK, r - 0.045, 0.02, Color.WHITE, 20, 3)
+	K._ring(K._st(k, "ch_gilt"), c, Vector3.RIGHT, Vector3.BACK, r, 0.03, gold, 16, 4)
+	K._ring(K._st(k, "halo_glow"), c + Vector3(0, -0.012, 0), Vector3.RIGHT, Vector3.BACK, r - 0.045, 0.02, Color.WHITE, 16, 3)
 	K._lathe(K._st(k, "ch_gilt"), [[0.0, -0.03], [0.07, -0.03, true], [0.06, 0.0], [0.0, 0.0]], ceil, 12, gold)
 	for i in 3:
 		var a := TAU * i / 3.0 + 0.3
 		K._sweep(K._st(k, "steel"), [ceil - Vector3(0, 0.03, 0), c + Vector3(cos(a) * r, 0.03, sin(a) * r)], [0.002, 0.002], 3, Color(0.75, 0.75, 0.78))
+	XS.halo_star(k, c, r * 0.22, drop)
 
 
 # The teacher's lectern upstairs: white and gold, a sloped desk with the big book of lessons open on it.
@@ -678,12 +1004,8 @@ static func _lectern(k: Dictionary, gold: Color) -> void:
 	var dc := c + Vector3(0, 1.08, 0)
 	K._box(m, dc, Vector3(0.68, 0.05, 0.5), stone, tilt)
 	K._box(K._st(k, "ch_gold"), dc + tilt * Vector3(0, 0.03, 0.245), Vector3(0.68, 0.04, 0.015), gold, tilt)
-	# the book, open: covers, two page blocks curving up to the spine, a ribbon
-	var bt := dc + tilt * Vector3(0, 0.03, -0.01)
-	K._box(K._st(k, "paint"), bt + tilt * Vector3(0, 0.004, 0), Vector3(0.6, 0.008, 0.42), Color("#7a1f2a"), tilt)
-	for s: float in [-1.0, 1.0]:
-		K._box(K._st(k, "paper"), bt + tilt * Vector3(s * 0.145, 0.022, 0), Vector3(0.28, 0.028, 0.4), Color(0.97, 0.95, 0.88), tilt * Basis(Vector3.BACK, s * 0.06))
-	K._sweep(K._st(k, "cloth"), [bt + tilt * Vector3(0, 0.04, -0.18), bt + tilt * Vector3(0.01, 0.0, -0.24), bt + tilt * Vector3(0.0, -0.18, -0.26)], [0.006, 0.006, 0.006], 3, Color("#d4a020"))
+	# the book of lessons, open (as_new's illuminated holy book)
+	XS.holy_book(k, dc + tilt * Vector3(0, 0.025, -0.01), 0.0, 0.35, gold)
 	# a basket of lost halos beside it
 	var bk := c + Vector3(-0.6, 0, 0.35)
 	K._lathe(K._st(k, "cloth"), [[0.0, 0.01], [0.2, 0.01, true], [0.24, 0.26], [0.22, 0.26, true], [0.18, 0.03], [0.0, 0.03]], bk, 16, Color("#c89a5a"))
@@ -773,17 +1095,23 @@ static func _toss(k: Dictionary, gold: Color) -> void:
 		K._box(paint, c + Vector3(sx * 0.36, 0.03, -0.06), Vector3(0.06, 0.06, 0.32), Color(0.85, 0.84, 0.8))
 	var n := lean * Vector3.BACK
 	var pegs := [Vector2(-0.25, 0.25), Vector2(0.25, 0.25), Vector2(0, 0), Vector2(-0.25, -0.25), Vector2(0.25, -0.25)]
-	var score := [10, 20, 50, 20, 10]
+	# its face: white paint with faded gold smears where halos have struck and slid round the pegs, and a few small
+	# dents (TOSS_SHADER; UV in metres from the board's middle, up the board). The red score dots are gone (Ted, Dec 9).
+	var fs := K._st(k, "toss")
+	var fz := 0.0186
+	K._flat(fs)
+	var fa := bc + lean * Vector3(-0.42, 0.475, fz)
+	var fb := bc + lean * Vector3(0.42, 0.475, fz)
+	var fc := bc + lean * Vector3(0.42, -0.475, fz)
+	var fd := bc + lean * Vector3(-0.42, -0.475, fz)
+	K._t(fs, fa, fb, fc, Color.WHITE, n, Vector2(-0.42, 0.475), Vector2(0.42, 0.475), Vector2(0.42, -0.475))
+	K._t(fs, fa, fc, fd, Color.WHITE, n, Vector2(-0.42, 0.475), Vector2(0.42, -0.475), Vector2(-0.42, -0.475))
 	for i in pegs.size():
 		var pv: Vector2 = pegs[i]
 		var base := bc + lean * Vector3(pv.x, pv.y, 0.018)
 		var tip := base + (n * 0.16 + Vector3(0, 0.07, 0))
 		K._sweep(K._st(k, "ch_gilt"), [base, tip], [0.012, 0.01], 6, gold)
 		K._blob(K._st(k, "ch_gilt"), tip, Vector3(0.016, 0.016, 0.016), gold, {"lat": 3, "lon": 6})
-		# the score under each peg, a ring of dots (one dot a ten)
-		for j in int(score[i] / 10):
-			var a := TAU * j / 5.0
-			K._blob(K._st(k, "gloss"), bc + lean * Vector3(pv.x + cos(a) * 0.05, pv.y - 0.08 + sin(a) * 0.012, 0.019), Vector3(0.008, 0.008, 0.003), Color("#e0475a"), {"lat": 2, "lon": 5})
 		if i in [0, 2, 4]:   # a halo hanging on it
 			var h := base.lerp(tip, 0.55) + Vector3(0, -0.06, 0)
 			K._ring(K._st(k, "ch_gilt"), h, Vector3.RIGHT, (Vector3.UP * 0.9 + n * 0.3).normalized(), 0.1, 0.012, gold, 14, 3)
@@ -800,15 +1128,42 @@ static func _toss(k: Dictionary, gold: Color) -> void:
 
 # Cloud poufs to sit on in the corner: soft white lumps piled into clouds.
 static func _poufs(k: Dictionary) -> void:
+	# (Ted, Dec 9: the lumps of white were anyone's guess) each one a plump cushion cut to a cloud's outline, five
+	# round lobes, a soft domed top: one smooth piece, the creases between the lobes a little shaded (vertex colour)
 	var st := K._st(k, "cloud")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 909
-	for p: Vector3 in POUFS:
-		var c := p + Vector3(0, C.F2, 0)
-		K._blob(st, c + Vector3(0, 0.2, 0), Vector3(0.34, 0.2, 0.3), Color.WHITE, {"lat": 6, "lon": 12, "lump": 0.06, "seed": rng.randf() * 9.0})
-		for i in 3:
-			var a := TAU * i / 3.0 + rng.randf() * 0.6
-			K._blob(st, c + Vector3(cos(a) * 0.2, 0.3 + rng.randf() * 0.06, sin(a) * 0.17), Vector3(0.17, 0.14, 0.15), Color.WHITE, {"lat": 4, "lon": 8, "lump": 0.05, "seed": rng.randf() * 9.0})
+	var prof := [[0.86, 0.0], [0.99, 0.08], [0.97, 0.24], [0.8, 0.35], [0.5, 0.4]]
+	var n := 25
+	for pi in POUFS.size():
+		var c: Vector3 = POUFS[pi] + Vector3(0, C.F2, 0)
+		var yaw := 0.7 + pi * 1.9
+		var size := 0.36 - 0.03 * (pi % 2)
+		var ring := func(s: float, y: float) -> Array:
+			var out := []
+			for j in n:
+				var a := TAU * j / n
+				var lobe := 0.5 + 0.5 * cos(a * 5.0)   # (five round lobes, soft folds between)
+				var r := size * s * (0.76 + 0.24 * lobe)
+				out.append([c + Vector3(cos(a + yaw) * r, y * (0.86 + 0.14 * lobe), sin(a + yaw) * r * 0.88), Color.WHITE.darkened(0.1 * (1.0 - lobe) * s)])
+			return out
+		var rings := []
+		for p: Array in prof:
+			rings.append(ring.call(p[0], p[1]))
+		K._grp(st)
+		for i in rings.size() - 1:
+			for j in n:
+				var j1 := (j + 1) % n
+				var a: Array = rings[i][j]
+				var b: Array = rings[i + 1][j]
+				var cc: Array = rings[i + 1][j1]
+				var d: Array = rings[i][j1]
+				var mid := c + Vector3(0, (float(prof[i][1]) + float(prof[i + 1][1])) * 0.5 - 0.05, 0)
+				var out: Vector3 = ((a[0] as Vector3) + (cc[0] as Vector3)) * 0.5 - mid
+				K._t(st, a[0], b[0], cc[0], a[1], out, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), b[1], cc[1])
+				K._t(st, a[0], cc[0], d[0], a[1], out, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), cc[1], d[1])
+		var top := c + Vector3(0, 0.42, 0)
+		var last: Array = rings[rings.size() - 1]
+		for j in n:
+			K._t(st, last[j][0], last[(j + 1) % n][0], top, last[j][1], Vector3.UP, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), last[(j + 1) % n][1], Color.WHITE)
 
 
 # Upstairs mischief: paper aeroplanes with little feathered wings (on desks, on the board's frame, stuck in the
@@ -873,12 +1228,12 @@ static func _balustrades(k: Dictionary, gold: Color) -> void:
 	var rise := (C.F2 - C.F1) / (C.ST_N + 1)
 	var x: float = float(C.ST_X[1]) - 0.07
 	# a turned baluster 0.74 high: a square-ish foot, a swelling vase, a neck, a flat top under the rail
-	var prof := [[0.036, 0.0, true], [0.036, 0.06], [0.026, 0.08, true], [0.05, 0.3], [0.022, 0.6], [0.034, 0.66, true], [0.034, 0.74]]   # (no end discs: on the tread, under the rail)
+	var prof := [[0.036, 0.0, true], [0.036, 0.06], [0.026, 0.08, true], [0.05, 0.3], [0.022, 0.6], [0.034, 0.66, true], [0.034, 0.74, true], [0.0, 0.74]]   # (no disc at the foot, on the tread; one on top: it is wider than the rail over it)
 	var rail_h := 0.9
 	var rail_at := func(z: float) -> float:   # (the stair's handrail: rail_h over the line of the nosings)
 		return C.F1 + rail_h + (C.ST_Z - z) / C.ST_RUN * rise
 	# up the stair: one baluster a step, from the tread to the rail
-	for i in range(1, C.ST_N + 1):
+	for i in range(2, C.ST_N + 1):   # (the first tread carries the newel)
 		var z := C.ST_Z - C.ST_RUN * (i - 0.5)
 		var y := C.F1 + rise * i
 		var hgt: float = float(rail_at.call(z)) - 0.02 - y
@@ -888,15 +1243,15 @@ static func _balustrades(k: Dictionary, gold: Color) -> void:
 			return o), Vector3(x, y, z), 6, stone)
 	# the newels: one at the foot, one at the head where the gallery's balustrade begins (hanging down past the
 	# gallery's edge in a turned drop)
-	var nw := Vector3(x, C.F1, C.ST_Z + 0.12)
-	K._lathe(m, [[0.0, 0.0], [0.09, 0.0, true], [0.09, 0.12], [0.07, 0.16, true], [0.06, 0.8], [0.08, 0.86, true], [0.08, 0.98], [0.0, 1.02]], nw, 10, stone)
+	var nw := Vector3(C.NEWEL.x, C.F1 + rise, C.NEWEL.z)   # (on the first tread: classroom.gd)
+	K._lathe(m, [[0.0, 0.0], [0.08, 0.0, true], [0.08, 0.12], [0.065, 0.16, true], [0.055, 0.8], [0.075, 0.86, true], [0.075, 0.98], [0.0, 1.02]], nw, 10, stone)
 	K._ring(K._st(k, "ch_gilt"), nw + Vector3(0, 1.12, 0), Vector3.RIGHT, Vector3.UP, 0.09, 0.012, gold, 16, 4)
 	var hz := C.ST_TOP + 0.1
 	var hx: float = float(C.ST_X[1]) + 0.0
 	var top := Vector3(hx, C.F2, hz)
 	K._lathe(m, [[0.0, -0.42], [0.03, -0.38], [0.06, -0.3, true], [0.07, -0.22], [0.07, 0.0, true], [0.065, 0.02], [0.06, 0.85], [0.08, 0.9, true], [0.08, 1.0], [0.0, 1.04]], top, 10, stone)
 	var gx: float = float(C.ST_X[1]) + 0.06
-	var foot := Vector3(x, float(rail_at.call(C.ST_Z + 0.12)), C.ST_Z + 0.12)
+	var foot := Vector3(x, float(rail_at.call(nw.z)), nw.z)
 	var head := Vector3(x, float(rail_at.call(hz + 0.06)), hz + 0.06)
 	K._sweep(K._st(k, "ch_gilt"), [foot, head], [0.03, 0.03], 8, gold, {"squash": Vector2(1.0, 0.7)})
 	# along the gallery, over the stairwell
@@ -1055,11 +1410,12 @@ const CORK_SHADER := "shader_type spatial;\nrender_mode diffuse_burley;\nvarying
 void vertex() { lp = VERTEX; }
 void fragment() {
 	vec3 c = COLOR.rgb;
-	float s = h3(lp * 260.0);
+	// (cork granules: soft rounded flecks, not square pixels)
+	float s = vn(lp * 420.0) * 0.65 + vn(lp * 170.0 + 3.1) * 0.35;
 	float m = vn(lp * 30.0);
 	c *= 0.86 + 0.22 * m;
-	c = mix(c, c * 0.55, step(0.86, s));
-	c = mix(c, c * 1.25, step(s, 0.08));
+	c = mix(c, c * 0.6, smoothstep(0.64, 0.74, s));
+	c = mix(c, c * 1.2, smoothstep(0.36, 0.28, s));
 	ALBEDO = lin(c);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.1;
@@ -1258,12 +1614,134 @@ void fragment() {
 const CLOUD_SHADER := "shader_type spatial;\nrender_mode diffuse_burley;\nvarying vec3 lp;\n" + NOISE + """
 void vertex() { lp = VERTEX; }
 void fragment() {
-	float n = vn(lp * 18.0) * 0.6 + vn(lp * 60.0) * 0.4;
-	vec3 c = mix(vec3(0.86, 0.9, 0.98), vec3(1.0), 0.6 + 0.4 * n);
+	// (a soft velvet: one smooth piece, the creases between its lobes a cool shade from the vertex colour, a
+	// silvery sheen at the edges, no lumps)
+	float crease = 1.0 - COLOR.r;
+	float n = vn(lp * 9.0);
+	vec3 c = mix(vec3(1.0, 0.995, 0.985), vec3(0.8, 0.86, 0.97), clamp(crease * 7.0, 0.0, 1.0) * 0.8);
+	c *= 0.97 + 0.03 * n;
+	float rim = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0);
 	ALBEDO = lin(c);
-	ROUGHNESS = 1.0;
+	ROUGHNESS = 0.95;
 	SPECULAR = 0.05;
 	BACKLIGHT = vec3(0.3);
-	EMISSION = lin(c) * 0.06;
+	EMISSION = lin(c) * 0.05 + vec3(0.9, 0.93, 1.0) * rim * 0.08;
+}
+"""
+
+# A book's page block: a leaf every millimetre or so, each a shade of its own, a darker gap between the sections
+# sewn in; the colour's alpha says which way the leaves are stacked (1 up, 0.5 along x, 0 along z).
+const PAGES_SHADER := "shader_type spatial;\nrender_mode diffuse_burley;\nvarying vec3 lp;\n" + NOISE + """
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float t = COLOR.a > 0.75 ? lp.y : (COLOR.a > 0.25 ? lp.x : lp.z);
+	float s = t / 0.0012;
+	float px = fwidth(s);
+	float leaf = h3(vec3(floor(s), 3.0, 1.0));
+	float f = fract(s);
+	float line = 1.0 - smoothstep(0.0, max(px, 0.15), min(f, 1.0 - f));
+	float fine = clamp(1.0 - px * 0.6, 0.0, 1.0);   // (too fine to see: fade to the average)
+	float sect = smoothstep(0.9, 0.97, abs(fract(t / 0.02 + 0.13) - 0.5) * 2.0) * fine;
+	vec3 c = COLOR.rgb * (0.9 + 0.1 * mix(0.5, leaf, fine));
+	c *= 1.0 - 0.18 * line * fine - 0.12 * sect;
+	c *= 0.95 + 0.05 * vn(lp * 90.0);
+	ALBEDO = lin(c);
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.12;
+}
+"""
+
+# Potting soil: dark crumbly earth, lighter dry crumbs and grit on it.
+const SOIL_SHADER := "shader_type spatial;\nrender_mode diffuse_burley;\nvarying vec3 lp;\n" + NOISE + """
+void vertex() { lp = VERTEX; }
+void fragment() {
+	vec3 c = COLOR.rgb;
+	float big = vn(lp * 60.0);
+	float crumb = vn(lp * 260.0);
+	float grit = h3(floor(lp * 900.0));
+	c *= 0.7 + 0.45 * big;
+	c = mix(c, c * 1.55 + vec3(0.04, 0.03, 0.02), smoothstep(0.62, 0.75, crumb) * 0.7);
+	c = mix(c, c * 0.5, smoothstep(0.35, 0.2, crumb) * 0.6);
+	c = mix(c, vec3(0.62, 0.58, 0.5), step(0.985, grit) * 0.7);
+	ALBEDO = lin(c);
+	ROUGHNESS = 0.97;
+	SPECULAR = 0.05;
+}
+"""
+
+# Crepe border paper round the bulletin boards: fine ribs across the strip catching the light, the fibres of the
+# paper, a soft sheen on the crests (the colour's alpha: 1 ribs along z, 0.5 along y).
+const BORDER_SHADER := "shader_type spatial;\nrender_mode diffuse_burley;\nvarying vec3 lp;\n" + NOISE + """
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float t = COLOR.a > 0.75 ? lp.z : lp.y;
+	float s = t / 0.0035 + 0.6 * vn(lp * 40.0);
+	float px = fwidth(s);
+	float rib = 0.5 + 0.5 * sin(s * 6.28318);
+	float fine = clamp(1.0 - px * 0.7, 0.0, 1.0);
+	float fib = vn(vec3(lp.yz * vec2(900.0, 120.0), 2.0)) * 0.6 + vn(vec3(lp.yz * vec2(120.0, 900.0), 5.0)) * 0.4;
+	vec3 c = COLOR.rgb * (0.86 + 0.2 * mix(0.5, rib, fine)) * (0.93 + 0.12 * fib);
+	ALBEDO = lin(c);
+	ROUGHNESS = mix(0.75, 0.55, rib * fine);
+	SPECULAR = 0.25;
+}
+"""
+
+# The halo toss board's face (UV: metres from its middle, up the board): white paint, faded gold smears in arcs
+# round the pegs where thrown halos struck and slid, a few streaks where they glanced off, and small dents.
+const TOSS_SHADER := "shader_type spatial;\nrender_mode diffuse_burley;\n" + NOISE + """
+float hh(float a, float b) { return h3(vec3(a, b, 17.0)); }
+void fragment() {
+	vec2 p = UV;
+	vec3 c = vec3(0.965, 0.955, 0.93);
+	vec2 pegs[5] = vec2[](vec2(-0.25, 0.25), vec2(0.25, 0.25), vec2(0.0, 0.0), vec2(-0.25, -0.25), vec2(0.25, -0.25));
+	float smear = 0.0;
+	for (int i = 0; i < 5; i++) {
+		vec2 d = p - pegs[i];
+		float r = length(d);
+		float a = atan(d.y, d.x);
+		for (int j = 0; j < 2; j++) {
+			float fi = float(i);
+			float fj = float(j);
+			float a0 = hh(fi, fj) * 6.28318;
+			float span = 0.5 + 1.1 * hh(fi + 5.0, fj);
+			float da = abs(mod(a - a0 + 3.14159, 6.28318) - 3.14159);
+			float along = smoothstep(span, span * 0.25, da);
+			float rr = 0.08 + 0.035 * hh(fi + 9.0, fj);
+			float band = exp(-pow((r - rr) / (0.006 + 0.004 * hh(fi + 3.0, fj)), 2.0));
+			float streak = 0.55 + 0.45 * vn(vec3(a * 24.0, r * 150.0, fj + fi * 3.0));
+			smear = max(smear, band * along * streak * (0.6 + 0.4 * hh(fi + 7.0, fj)));
+		}
+	}
+	for (int i = 0; i < 4; i++) {   // glancing streaks
+		float fi = float(i);
+		vec2 o = vec2(hh(fi, 21.0), hh(fi, 22.0)) * vec2(0.7, 0.8) - vec2(0.35, 0.4);
+		vec2 dir = normalize(vec2(hh(fi, 23.0) - 0.5, hh(fi, 24.0) - 0.5));
+		vec2 q = p - o;
+		float along = dot(q, dir);
+		float across = dot(q, vec2(-dir.y, dir.x));
+		float s = exp(-pow(across / 0.004, 2.0)) * smoothstep(0.07, 0.0, abs(along)) * (0.5 + 0.5 * vn(vec3(along * 300.0, fi, 2.0)));
+		smear = max(smear, s * 0.8);
+	}
+	c = mix(c, vec3(0.86, 0.69, 0.33), clamp(smear, 0.0, 1.0) * 0.42);
+	// dents: shallow round dimples, lit from above, with a fine dark rim
+	float shade = 0.0;
+	for (int i = 0; i < 11; i++) {
+		float fi = float(i);
+		vec2 dc = vec2(hh(fi, 1.0), hh(fi, 2.0)) * vec2(0.74, 0.84) - vec2(0.37, 0.42);
+		float R = 0.006 + 0.01 * hh(fi, 3.0);
+		vec2 d = p - dc;
+		float q = dot(d, d) / (R * R);
+		if (q < 1.0) {
+			vec2 g = 4.0 * (1.0 - q) * d / (R * R) * 0.0012;
+			shade += dot(g, vec2(0.0, 1.0)) * 0.9 - (1.0 - q) * 0.05;
+		}
+		shade -= exp(-pow((sqrt(q) - 1.0) / 0.12, 2.0)) * 0.05;
+	}
+	c *= clamp(1.0 + shade, 0.6, 1.2);
+	ALBEDO = lin(c);
+	ROUGHNESS = mix(0.4, 0.3, smear);
+	METALLIC = smear * 0.35;
+	SPECULAR = 0.45;
 }
 """

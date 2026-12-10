@@ -96,16 +96,16 @@ static func pane(b, axis: int, c: float, op: Dictionary, mat: int, colour: Calla
 		var hb: Array = holes[k + 1]
 		var col: Color = colour.call(rng)
 		if ha.is_empty() and hb.is_empty():
-			_piece(b, mat, at, nrm, [Vector2(-oa, ya), Vector2(oa, ya), Vector2(ob, yb), Vector2(-ob, yb)], col)
+			_piece(b, mat, at, nrm, [Vector2(-oa, ya), Vector2(oa, ya), Vector2(ob, yb), Vector2(-ob, yb)], col, [1, 3])
 			continue
 		var la: float = ha[0] if not ha.is_empty() else (hb[0] + hb[1]) * 0.5
 		var ra: float = ha[1] if not ha.is_empty() else la
 		var lb: float = hb[0] if not hb.is_empty() else (ha[0] + ha[1]) * 0.5
 		var rb: float = hb[1] if not hb.is_empty() else lb
 		if la > -oa + 0.003 or lb > -ob + 0.003:
-			_piece(b, mat, at, nrm, [Vector2(-oa, ya), Vector2(la, ya), Vector2(lb, yb), Vector2(-ob, yb)], col)
+			_piece(b, mat, at, nrm, [Vector2(-oa, ya), Vector2(la, ya), Vector2(lb, yb), Vector2(-ob, yb)], col, [3])
 		if ra < oa - 0.003 or rb < ob - 0.003:
-			_piece(b, mat, at, nrm, [Vector2(ra, ya), Vector2(oa, ya), Vector2(ob, yb), Vector2(rb, yb)], colour.call(rng))
+			_piece(b, mat, at, nrm, [Vector2(ra, ya), Vector2(oa, ya), Vector2(ob, yb), Vector2(rb, yb)], colour.call(rng), [1])
 	# what you bump into: none in a "both" window (as before); in a demons-only one, the glass at the sides, in
 	# bands up to 0.3 m tall, each as narrow as its narrowest row (it never stands into the gap you can see)
 	if both:
@@ -143,7 +143,7 @@ static func _size(axis: int, thick: float, tall: float, wide: float) -> Vector3:
 
 
 # One piece of glass (a quad in the window's own across/up coordinates), both faces.
-static func _piece(b, mat: int, at: Callable, nrm: Vector3, q: Array, col: Color) -> void:
+static func _piece(b, mat: int, at: Callable, nrm: Vector3, q: Array, col: Color, skip: Array = []) -> void:   # skip: edges against the frame
 	var p := []
 	for v: Vector2 in q:
 		p.append(at.call(v.x, v.y, 0.0))
@@ -151,3 +151,14 @@ static func _piece(b, mat: int, at: Callable, nrm: Vector3, q: Array, col: Color
 		var off := nrm * LIFT * sg
 		b.tri(mat, p[0] + off, p[1] + off, p[2] + off, nrm * sg, col)
 		b.tri(mat, p[0] + off, p[2] + off, p[3] + off, nrm * sg, col)
+	var mid: Vector3 = (p[0] + p[1] + p[2] + p[3]) * 0.25   # (the pane's edges, so no gap shows between its faces)
+	for i in 4:
+		if i in skip:
+			continue
+		var a: Vector3 = p[i]
+		var c: Vector3 = p[(i + 1) % 4]
+		var out: Vector3 = (a + c) * 0.5 - mid
+		var side: Vector3 = (c - a).cross(nrm).normalized()   # (the strip's true facing: across the edge, in the pane)
+		out = side if side.dot(out) >= 0.0 else -side
+		b.tri(mat, a + nrm * LIFT, c + nrm * LIFT, c - nrm * LIFT, out, col)   # (tri, not quad: demon_store's shim has only tri)
+		b.tri(mat, a + nrm * LIFT, c - nrm * LIFT, a - nrm * LIFT, out, col)

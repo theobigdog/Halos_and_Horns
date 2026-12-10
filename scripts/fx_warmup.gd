@@ -88,7 +88,40 @@ static func _materials() -> Array:
 	mats.append(map_fx.material("smoke"))
 	# (the Plague Doctor's censer smoke: drawn by every copy of that skin from the first frame it moves)
 	mats.append(load("res://scripts/tall/plague_doctor_censer.gd").smoke_material())
+	# (the Demon School's flying aeroplanes, their smoke and the chalk outline)
+	var school_extras = load("res://scripts/demon_school_extras.gd")
+	for n in ["xs_planes", "xs_smoke", "xs_chalk", "xs_plaster"]:
+		mats.append(school_extras.material(n, false, true))
+	var angel_extras = load("res://scripts/angel_school_extras.gd")   # (the angel school's fliers and holy book)
+	for n in ["ax_fly", "ax_cloud", "ax_book"]:
+		mats.append(angel_extras.material(n, false, true))
+	var classroom = load("res://scripts/classroom.gd")   # (the angel school's page edges, pot soil, crepe borders, ring-toss board)
+	for n in ["pages", "soil", "border", "toss"]:
+		mats.append(classroom.material(n, false))
+	var store = load("res://scripts/music_store.gd")   # (the music store's DJ booth and its orange neon)
+	for n in ["dj_vinyl", "dj_strobe", "dj_led", "dj_screen", "dj_slip", "neon_orange"]:
+		mats.append(store._mat(n))
+	# (the Demon Store's potions: glass, brew, label and eye shaders, first seen when a jar comes into view)
+	var potions = load("res://scripts/potion_props.gd")
+	for id in ["potion_eye_jar", "potion_test_tubes"]:
+		var n: Node3D = potions.make(id)
+		_potion_mats(n, mats)
+		n.free()
 	return mats
+
+
+static func _potion_mats(n: Node, mats: Array) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		if mi.material_override != null and not mats.has(mi.material_override):
+			mats.append(mi.material_override)
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				if m != null and not mats.has(m):
+					mats.append(m)
+	for c in n.get_children():
+		_potion_mats(c, mats)
 
 
 static func shaders(camera: Camera3D) -> void:

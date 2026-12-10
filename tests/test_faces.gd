@@ -1,0 +1,683 @@
+# The see-through check (Ted, Dec 9: "scan structures a little better for missing rendered bits ... perform a
+# more thorough scan for future builds and updates before passing QC and releasing"). Headless, mesh data only:
+#   godot --headless -s res://tests/test_faces.gd [-- --kinds=bakery,den --looks=0,1 --all --verbose --shots]
+# For every walk-in building kind and look it gathers every drawn triangle (the builder's mesh, the dressing,
+# every child mesh and MultiMesh; each with its material's cull mode), welds corners 0.5 mm apart and looks for
+#   hole      an open edge loop of a single-sided surface (a lathe or sweep with no cap, a box with a side
+#             missing, a card whose back shows, a gap round a rim),
+#   flipped   faces turned the other way from their neighbours (a lathe profile traced the wrong way),
+#   inverted  a closed part whose every face points inward.
+# A candidate only counts when a camera could see it: rays are cast through it from 26 directions, from 0.35 m
+# and 1.2 m away, from open air (reachable from outside through a 20 cm voxel flood, not inside the walls'
+# collision, not inside a drawn solid, and at least CAM_CLEAR from anything drawn: a pocket a few cm wide,
+# such as the one behind an arch's lining, is no place for a camera), and the first thing two or more rays meet is the BACK of a single-sided
+# face (what Ted saw as "doesn't render on top": you look through the near side into the far side's back).
+# About 50 s for every kind and look (a look that only changes colours is skipped).
+# What it finds fails the test unless it is on ALLOWED (open on purpose, below) or in tests/faces_known.gd
+# (found on Dec 9 and not fixed yet; take a line out when you fix it: a whole run says "fixed?" for lines that
+# matched nothing). --all prints allowed and known ones too.
+# Looking at one: --near=x,y,z (only what is within 0.5 m, every ray printed); --shots prints a camera and aim
+# per finding, which tools/_den_view.gd draws: --kind=<kind> --look=N '--pos=<cam>' '--at=<aim>'. To see the
+# backs, give single-sided materials a magenta cull_front next_pass (how the Dec 9 sweep checked). --swap=
+# res://path.gd draws the dressing with another copy of the kind's script (an older one out of git: does the
+# check find what Ted saw? It found all four of his Dec 9 cases that way: the Demon Store's cauldron brew and
+# the gap round its downpipe's hopper, the bakery dormers' frames, the Demon School's bell and ink bottle tops).
+extends SceneTree
+
+const HB = preload("res://scripts/hollow_buildings.gd")
+const KNOWN = preload("res://tests/faces_known.gd")
+
+const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", "demon_school", "ruin",
+		"cottage", "townhouse", "shop", "barn"]
+const WELD := 2000.0          # corners closer than 0.5 mm are one corner
+const MIN_AREA := 0.0002      # a hole smaller than ~1.4 x 1.4 cm is not worth a look
+const DIST := [0.35, 1.2]     # how far the test cameras stand from what they look at
+const RAY_LAYER := 1 << 19
+const CAM_CLEAR := 0.06      # (the game's camera is a 0.2 m ball, and no eye stands inside a gap thinner than this)
+
+# Open on purpose: [kind, what ("hole" / "flipped" / "inverted"), where (building space), within m, why].
+const ALLOWED := [
+	# (an open bell: the chapel bell is a turned shell, its inside a single-sided surface you look up into)
+]
+
+var failures := 0
+var verbose := false
+var near := Vector3.INF   # --near=x,y,z: only what is within 0.5 m of there, every ray printed
+var swap := ""   # --swap=res://path.gd: draw the dressing with that copy of the kind's script (e.g. one from git)
+var show_all := false
+var detail := false   # --detail: each finding's loop and the box of the part it is on (to find it in the code)
+var known_hit := {}   # which KNOWN lines matched something this run
+var dirs: Array[Vector3] = []
+
+# One building's triangles.
+var pos := PackedVector3Array()      # welded corners
+var tv := PackedInt32Array()         # 3 corner ids a triangle
+var tcull := PackedByteArray()       # 0 single-sided (cull back), 1 cull front, 2 double-sided
+var tsrc := PackedInt32Array()       # which surface it came from (srcs)
+var tn := PackedVector3Array()       # front-facing normal (unit; zero for a degenerate triangle)
+var srcs: PackedStringArray = []
+var tcomp := PackedInt32Array()      # welded part a triangle belongs to
+var last_cam := []   # the first ray that saw through: [camera, aimed at]
+# The air a camera can reach: a grid of VOX cells over the building, cells a drawn face passes through blocked,
+# flooded from outside (an attic, a wall's cavity, the inside of a closed cabinet are never reached).
+const VOX := 0.2
+var g_org := Vector3.ZERO
+var g_n := Vector3i.ZERO
+var g_cell := PackedByteArray()   # 0 unreached air, 1 drawn face, 2 outside air
+
+
+func _initialize() -> void:
+	for x in [-1, 0, 1]:
+		for y in [-1, 0, 1]:
+			for z in [-1, 0, 1]:
+				if x != 0 or y != 0 or z != 0:
+					dirs.append(Vector3(x, y, z).normalized())
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func _run() -> void:
+	var kinds: Array = KINDS
+	var looks := [0, 1, 2, 3]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--kinds="):
+			kinds = Array(a.substr(8).split(","))
+		elif a.begins_with("--looks="):
+			looks = []
+			for s in a.substr(8).split(","):
+				looks.append(int(s))
+		elif a.begins_with("--near="):
+			var n := a.substr(7).split(",")
+			near = Vector3(float(n[0]), float(n[1]), float(n[2]))
+			verbose = true
+		elif a == "--verbose":
+			verbose = true
+		elif a == "--all":
+			show_all = true
+		elif a == "--detail":
+			detail = true
+		elif a.begins_with("--swap="):
+			swap = a.substr(7)
+	var t_all := Time.get_ticks_msec()
+	for kind in kinds:
+		var seen_geo := {}
+		for look in looks:
+			var t0 := Time.get_ticks_msec()
+			var b: Node3D = HB.make(kind, look)
+			if swap != "":   # (an older copy of the kind's script draws the dressing: does the check find what Ted saw?)
+				for c in b.get_children():
+					if c.name != "Mesh" and c.name != "Body":
+						c.free()
+				load(swap).dress(b, look)
+			root.add_child(b)
+			_gather(b)
+			var geo := "%d_%d_%.3f" % [tv.size(), pos.size(), _pos_sum()]
+			if seen_geo.has(geo):   # (a look that only changes colours: same triangles, nothing new to find)
+				print("  %s look %d: same triangles as look %d" % [kind, look, seen_geo[geo]])
+				b.free()
+				continue
+			seen_geo[geo] = look
+			var found := await _scan(b)
+			var bad := 0
+			var known := 0
+			for f in found:
+				var why := _allowed(kind, f)
+				var tag := "allowed"
+				if why == "":
+					why = _known(kind, f)
+					tag = "known"
+					if why != "":
+						known += 1
+				if why == "":
+					bad += 1
+				if why == "" or show_all:
+					print("  %s %s look %d: %s at %s (%s), %.0f cm across, seen through from %s%s" % ["SEE-THROUGH" if why == "" else tag, kind, look, f["what"],
+							_v(f["at"]), f["src"], f["size"] * 100.0, f["from"], "" if why == "" else " [" + why + "]"])
+					if detail and f.has("comp"):
+						print("      %s; part %s" % [f.get("info", ""), _part_box(f["comp"])])
+					if verbose or OS.get_cmdline_user_args().has("--shots"):
+						print("SHOT %s|%d|%s|%s" % [kind, look, _c(f["cam"][0]), _c(f["cam"][1])])
+			if known > 0:
+				print("  %s look %d: %d known, not fixed yet (tests/faces_known.gd)" % [kind, look, known])
+			check(bad == 0, "%s look %d: nothing to see through (%d triangles, %d candidates, %d ms)" % [kind, look,
+					tv.size() / 3, found.size(), Time.get_ticks_msec() - t0])
+			b.free()
+	if looks.size() >= 4 and near == Vector3.INF and swap == "":   # (a whole run: say which known lines found nothing)
+		for i in KNOWN.LIST.size():
+			var a: Array = KNOWN.LIST[i]
+			if kinds.has(a[0]) and not known_hit.has(i):
+				print("  fixed? tests/faces_known.gd line %d (%s %s at %s) matched nothing: take it out" % [i + 11, a[0], a[1], _v(a[2])])
+	print("faces check took %.1f s" % ((Time.get_ticks_msec() - t_all) / 1000.0))
+	print("FAILURES: %d" % failures)
+	quit(1 if failures > 0 else 0)
+
+
+func _v(p: Vector3) -> String:
+	return "(%.2f, %.2f, %.2f)" % [p.x, p.y, p.z]
+
+
+func _pos_sum() -> float:
+	var s := 0.0
+	for i in range(0, pos.size(), 7):
+		s += pos[i].x + pos[i].y * 1.3 + pos[i].z * 1.7
+	return s
+
+
+func _known(kind: String, f: Dictionary) -> String:
+	for i in KNOWN.LIST.size():
+		var a: Array = KNOWN.LIST[i]
+		if a[0] == kind and a[1] == f["what"] and (f["at"] as Vector3).distance_to(a[2]) <= a[3]:
+			known_hit[i] = true
+			return a[4]
+	return ""
+
+
+func _allowed(kind: String, f: Dictionary) -> String:
+	for a in ALLOWED:
+		if a[0] == kind and a[1] == f["what"] and (f["at"] as Vector3).distance_to(a[2]) <= a[3]:
+			return a[4]
+	return ""
+
+
+# 0 single-sided, 1 cull front, 2 double-sided, -1 not drawn as a surface (billboards, shadow-only)
+static func cull_of(mat: Material) -> int:
+	if mat is BaseMaterial3D:
+		if mat.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
+			return -1
+		return [0, 1, 2][mat.cull_mode]
+	if mat is ShaderMaterial and mat.shader != null:
+		var code: String = mat.shader.code
+		var rm := ""
+		var at := code.find("render_mode")
+		if at >= 0:
+			rm = code.substr(at, code.find(";", at) - at)
+		if rm.contains("cull_disabled"):
+			return 2
+		if code.contains("MODELVIEW_MATRIX =") or code.contains("MODELVIEW_MATRIX=") or rm.contains("billboard"):
+			return -1
+		return 1 if rm.contains("cull_front") else 0
+	return 0
+
+
+func _gather(b: Node3D) -> void:
+	pos = PackedVector3Array()
+	tv = PackedInt32Array()
+	tcull = PackedByteArray()
+	tsrc = PackedInt32Array()
+	srcs = []
+	var weld := {}
+	var inv := b.global_transform.affine_inverse()
+	var lists := []   # [mesh, [transforms], material_override, node]
+	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh != null and mi.is_visible_in_tree() and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			lists.append([mi.mesh, [inv * mi.global_transform], mi])
+	for mm: MultiMeshInstance3D in b.find_children("*", "MultiMeshInstance3D", true, false):
+		var m: MultiMesh = mm.multimesh
+		if m == null or m.mesh == null or not mm.is_visible_in_tree() or m.transform_format != MultiMesh.TRANSFORM_3D:
+			continue
+		var xs := []
+		var n := m.instance_count if m.visible_instance_count < 0 else m.visible_instance_count
+		for i in n:
+			xs.append(inv * mm.global_transform * m.get_instance_transform(i))
+		lists.append([m.mesh, xs, mm])
+	for l in lists:
+		var mesh: Mesh = l[0]
+		var gi: GeometryInstance3D = l[2]
+		for s in mesh.get_surface_count():
+			if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var mat: Material = gi.material_override
+			if mat == null and gi is MeshInstance3D:
+				mat = (gi as MeshInstance3D).get_surface_override_material(s)
+			if mat == null:
+				mat = mesh.surface_get_material(s)
+			var cull := cull_of(mat)
+			if cull < 0:
+				continue
+			var sname: String = (mesh as ArrayMesh).surface_get_name(s) if mesh is ArrayMesh else ""
+			var name := "%s/%s" % [b.get_path_to(gi), sname if sname != "" else "surface %d" % s]
+			srcs.append(name)
+			var si := srcs.size() - 1
+			var arr := mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx = arr[Mesh.ARRAY_INDEX]
+			if idx == null or (idx as PackedInt32Array).size() == 0:
+				idx = PackedInt32Array(range(vs.size()))
+			for xf: Transform3D in l[1]:
+				var flip := xf.basis.determinant() < 0.0
+				var ids := PackedInt32Array()
+				ids.resize(vs.size())
+				for i in vs.size():
+					var p: Vector3 = xf * vs[i]
+					var key := Vector3i(roundi(p.x * WELD), roundi(p.y * WELD), roundi(p.z * WELD))
+					var id = weld.get(key)
+					if id == null:
+						id = pos.size()
+						weld[key] = id
+						pos.append(p)
+					ids[i] = id
+				for t in range(0, idx.size() - 2, 3):
+					var a: int = ids[idx[t]]
+					var c1: int = ids[idx[t + 1]]
+					var c2: int = ids[idx[t + 2]]
+					if a == c1 or a == c2 or c1 == c2:
+						continue
+					if flip:
+						var x := c1
+						c1 = c2
+						c2 = x
+					tv.append(a)
+					tv.append(c1)
+					tv.append(c2)
+					tcull.append(cull)
+					tsrc.append(si)
+	tn = PackedVector3Array()
+	tn.resize(tv.size() / 3)
+	for t in tv.size() / 3:
+		var a := pos[tv[t * 3]]
+		# Godot draws clockwise triangles as front faces: the front is (c - a) x (b - a)
+		var n := (pos[tv[t * 3 + 2]] - a).cross(pos[tv[t * 3 + 1]] - a)
+		tn[t] = n.normalized() if n.length_squared() > 1e-14 else Vector3.ZERO
+
+
+func _find(par: PackedInt32Array, i: int) -> int:
+	while par[i] != i:
+		par[i] = par[par[i]]
+		i = par[i]
+	return i
+
+
+func _scan(b: Node3D) -> Array:
+	var nt := tv.size() / 3
+	# welded parts
+	var par := PackedInt32Array(range(pos.size()))
+	for t in nt:
+		var r0 := _find(par, tv[t * 3])
+		for k in [1, 2]:
+			var r1 := _find(par, tv[t * 3 + k])
+			if r1 != r0:
+				par[r1] = r0
+	tcomp = PackedInt32Array()
+	tcomp.resize(nt)
+	for t in nt:
+		tcomp[t] = _find(par, tv[t * 3])
+	# edges: how many triangles use each, and which way round
+	var cnt := {}
+	var dsum := {}
+	var etri := {}
+	for t in nt:
+		for k in 3:
+			var a := tv[t * 3 + k]
+			var c := tv[t * 3 + (k + 1) % 3]
+			var key := (mini(a, c) << 22) | maxi(a, c)
+			cnt[key] = cnt.get(key, 0) + 1
+			dsum[key] = dsum.get(key, 0) + (1 if a < c else -1)
+			etri[key] = t
+	# the triangles as a ray target (face_index = triangle)
+	var faces := PackedVector3Array()
+	faces.resize(nt * 3)
+	for i in nt * 3:
+		faces[i] = pos[tv[i]]
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	var body := StaticBody3D.new()
+	body.collision_layer = RAY_LAYER
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	b.add_child(body)
+	await physics_frame
+	await physics_frame
+	var space := b.get_world_3d().direct_space_state
+	_flood()
+
+	var found := []
+	# --- holes: open edges of single-sided triangles, chained into loops
+	var bpar := {}
+	var bedges := []
+	for key in cnt:
+		if cnt[key] != 1:
+			continue
+		var t: int = etri[key]
+		if tcull[t] == 2:
+			continue
+		var a: int = key >> 22
+		var c: int = key & 0x3FFFFF
+		# (the way round it runs in its triangle)
+		for k in 3:
+			if tv[t * 3 + k] == c and tv[t * 3 + (k + 1) % 3] == a:
+				var x := a
+				a = c
+				c = x
+				break
+		bedges.append([a, c, t])
+		bpar[a] = bpar.get(a, a)
+		bpar[c] = bpar.get(c, c)
+		var ra := _bfind(bpar, a)
+		var rc := _bfind(bpar, c)
+		if ra != rc:
+			bpar[rc] = ra
+	var chains := {}
+	for e in bedges:
+		var r := _bfind(bpar, e[0])
+		if not chains.has(r):
+			chains[r] = []
+		chains[r].append(e)
+	for r in chains:
+		var es: Array = chains[r]
+		var cen := Vector3.ZERO
+		var wsum := 0.0
+		for e in es:
+			var l := pos[e[0]].distance_to(pos[e[1]])
+			cen += (pos[e[0]] + pos[e[1]]) * 0.5 * l
+			wsum += l
+		if wsum <= 0.0:
+			continue
+		cen /= wsum
+		var nrm := Vector3.ZERO
+		var ext := 0.0
+		for e in es:
+			nrm += (pos[e[0]] - cen).cross(pos[e[1]] - cen)
+			ext = maxf(ext, pos[e[0]].distance_to(cen))
+		var area := nrm.length() * 0.5
+		if area < MIN_AREA or area < 0.05 * ext * ext:
+			continue   # (a crack between parts that meet without sharing corners: no width, nothing to see)
+		var pts := [cen]
+		if ext > 0.03:
+			for k in 4:
+				var e: Array = es[k * es.size() / 4]
+				pts.append(cen.lerp(pos[e[0]], 0.5))
+				if ext > 0.06:   # (just inside the rim: a gap between a lid or a lining and the rim it sits in)
+					pts.append(cen.lerp(pos[e[0]], 0.96))
+		if near != Vector3.INF and cen.distance_to(near) > 0.5:
+			continue
+		if verbose:
+			print("  hole at %s, %d edges, area %.4f, normal %s, src %s, first edge %s - %s" % [_v(cen), es.size(), area, _v(nrm.normalized()), srcs[tsrc[es[0][2]]], _v(pos[es[0][0]]), _v(pos[es[0][1]])])
+		var hit := _look(space, b, pts, nrm.normalized(), tcomp[es[0][2]], ext)
+		if hit != "":
+			found.append({"what": "hole", "at": cen, "size": ext * 2.0, "src": srcs[tsrc[es[0][2]]], "from": hit, "cam": last_cam, "info": "loop normal %s, %d edges, first %s - %s" % [_v(nrm.normalized()), es.size(), _v(pos[es[0][0]]), _v(pos[es[0][1]])], "comp": tcomp[es[0][2]]})
+	# --- flipped: an edge two triangles share, both running it the same way
+	var fpar := {}
+	var fed := []
+	for key in cnt:
+		if cnt[key] == 2 and absi(dsum[key]) == 2 and tcull[etri[key]] != 2:
+			var a: int = key >> 22
+			var c: int = key & 0x3FFFFF
+			fed.append([a, c, etri[key]])
+			fpar[a] = fpar.get(a, a)
+			fpar[c] = fpar.get(c, c)
+			var ra := _bfind(fpar, a)
+			var rc := _bfind(fpar, c)
+			if ra != rc:
+				fpar[rc] = ra
+	var fch := {}
+	for e in fed:
+		var r := _bfind(fpar, e[0])
+		if not fch.has(r):
+			fch[r] = []
+		fch[r].append(e)
+	for r in fch:
+		var es: Array = fch[r]
+		var cen := Vector3.ZERO
+		var ext := 0.0
+		for e in es:
+			cen += (pos[e[0]] + pos[e[1]]) * 0.5
+		cen /= es.size()
+		for e in es:
+			ext = maxf(ext, pos[e[0]].distance_to(cen))
+		if ext < 0.003:
+			continue
+		# aim at the triangles either side of the clash
+		var pts := []
+		for e in es.slice(0, 4):
+			var t: int = e[2]
+			pts.append((pos[tv[t * 3]] + pos[tv[t * 3 + 1]] + pos[tv[t * 3 + 2]]) / 3.0)
+		if near != Vector3.INF and cen.distance_to(near) > 0.5:
+			continue
+		if verbose:
+			for e in es.slice(0, 6):
+				print("  flipped edge %s - %s (tri %s %s %s)" % [_v(pos[e[0]]), _v(pos[e[1]]), _v(pos[tv[e[2] * 3]]), _v(pos[tv[e[2] * 3 + 1]]), _v(pos[tv[e[2] * 3 + 2]])])
+				for t2 in nt:
+					var ids3 := [tv[t2 * 3], tv[t2 * 3 + 1], tv[t2 * 3 + 2]]
+					if ids3.has(e[0]) and ids3.has(e[1]):
+						print("      in %s: %s %s %s" % [srcs[tsrc[t2]], str(pos[ids3[0]]), str(pos[ids3[1]]), str(pos[ids3[2]])])
+		var hit := _look(space, b, pts, Vector3.ZERO, tcomp[es[0][2]], maxf(ext, 0.05))
+		if hit != "":
+			found.append({"what": "flipped", "at": cen, "size": ext * 2.0, "src": srcs[tsrc[es[0][2]]], "from": hit, "cam": last_cam, "comp": tcomp[es[0][2]]})
+	# --- inverted: a closed part (no open edge) whose faces all point inward
+	var vol := {}
+	var org := {}
+	var open := {}
+	var cbox := {}
+	for e in bedges:
+		open[tcomp[e[2]]] = true
+	for t in nt:
+		var cp := tcomp[t]
+		if tcull[t] == 2 or open.has(cp):
+			continue
+		var a := pos[tv[t * 3]]
+		if not cbox.has(cp):
+			cbox[cp] = AABB(a, Vector3.ZERO)
+		# (measured from the part's own first corner: from the building's origin a 1 cm part's volume was lost in
+		# float32 rounding and a sound gem read as "inverted")
+		var o: Vector3 = (cbox[cp] as AABB).position if not org.has(cp) else org[cp]
+		org[cp] = o
+		var ra := a - o
+		var rb := pos[tv[t * 3 + 1]] - o
+		var rc := pos[tv[t * 3 + 2]] - o
+		vol[cp] = vol.get(cp, 0.0) + ra.dot(rc.cross(rb)) / 6.0
+		cbox[cp] = (cbox[cp] as AABB).expand(a)
+	for cp in vol:
+		if vol[cp] < -1e-7:
+			var bx: AABB = cbox[cp]
+			var t0 := tcomp.find(cp)
+			var hit := _look(space, b, [bx.get_center()], Vector3.ZERO, cp, bx.size.length())
+			if hit != "":
+				found.append({"what": "inverted", "at": bx.get_center(), "size": bx.size.length(), "src": srcs[tsrc[t0]], "from": hit, "cam": last_cam})
+	body.free()
+	return found
+
+
+func _bfind(par: Dictionary, i: int) -> int:
+	while par[i] != i:
+		par[i] = par[par[i]]
+		i = par[i]
+	return i
+
+
+# Cast rays at each point from all round. Returns where a camera sees the back of a single-sided face of this
+# part (or any back face close to the point) first: "" if nowhere.
+func _look(space: PhysicsDirectSpaceState3D, b: Node3D, pts: Array, n: Vector3, comp: int, ext: float) -> String:
+	var hits := []
+	last_cam = []
+	for d in dirs:
+		if n != Vector3.ZERO and absf(d.dot(n)) < 0.3:
+			continue   # (along the hole's own plane)
+		var seen := false
+		for p: Vector3 in pts:
+			for L in DIST:
+				var o: Vector3 = p + d * L
+				if o.y < 0.03:
+					continue   # (under the ground)
+				var q := PhysicsRayQueryParameters3D.create(o, p - d * maxf(ext * 2.0, 0.3), RAY_LAYER)
+				q.hit_back_faces = true
+				var r := space.intersect_ray(q)
+				if r.is_empty() or (r["position"] as Vector3).y < 0.0:
+					continue
+				var t: int = r["face_index"]
+				var front := tn[t].dot(d)   # > 0: the ray (going -d) meets the front
+				var cull := tcull[t]
+				if cull == 2 or (cull == 0 and front >= 0.0) or (cull == 1 and front <= 0.0):
+					continue
+				if tcomp[t] != comp and (r["position"] as Vector3).distance_to(p) > maxf(ext * 1.5, 0.05):
+					continue
+				# the camera must stand in open air: not inside the building's walls, not inside a solid
+				if not _open_air(space, o, d, comp):
+					continue
+				if verbose:
+					print("    ray from %s at %s meets the back of %s at %s (tri %s %s %s, same part %s)" % [_v(o), _v(p), srcs[tsrc[t]], _v(r["position"]), _v(pos[tv[t * 3]]), _v(pos[tv[t * 3 + 1]]), _v(pos[tv[t * 3 + 2]]), tcomp[t] == comp])
+				if last_cam.is_empty():
+					last_cam = [o, p]
+				seen = true
+				break
+			if seen:
+				break
+		if seen:
+			hits.append(_dir_name(d))
+	if hits.size() < 2:
+		return ""   # (one stray ray down a seam is not a hole)
+	return ", ".join(hits)
+
+
+static func _dir_name(d: Vector3) -> String:
+	var s := []
+	if d.y > 0.3:
+		s.append("above")
+	elif d.y < -0.3:
+		s.append("below")
+	if d.x > 0.3:
+		s.append("+x")
+	elif d.x < -0.3:
+		s.append("-x")
+	if d.z > 0.3:
+		s.append("+z")
+	elif d.z < -0.3:
+		s.append("-z")
+	return "/".join(s)
+
+
+# A test camera at `o` stands in open air: not inside the building's walls (its collision), and not inside a
+# drawn solid or shell: no two opposite rays from it both meet the back of a single-sided face first (a camera
+# above an open pot sees backs only downward). The ground closes a box that has no bottom.
+func _open_air(space: PhysicsDirectSpaceState3D, o: Vector3, _d: Vector3, _comp: int) -> bool:
+	var pq := PhysicsPointQueryParameters3D.new()
+	pq.position = o
+	pq.collision_mask = 1
+	if not space.intersect_point(pq, 1).is_empty():
+		return false
+	if not _reachable(o):
+		return false
+	var sq := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = CAM_CLEAR
+	sq.shape = ball
+	sq.transform = Transform3D(Basis(), o)
+	sq.collision_mask = RAY_LAYER
+	if not space.intersect_shape(sq, 1).is_empty():
+		return false
+	for i in 13:
+		var both := true
+		for a: Vector3 in [dirs[i], -dirs[i]]:
+			var q := PhysicsRayQueryParameters3D.create(o, o + a * 4.0, RAY_LAYER)
+			q.hit_back_faces = true
+			var r := space.intersect_ray(q)
+			var back := false
+			if not r.is_empty() and (r["position"] as Vector3).y >= 0.0:
+				var t: int = r["face_index"]
+				back = tcull[t] != 2 and (tn[t].dot(a) > 0.0) == (tcull[t] == 0)
+			elif not r.is_empty() or a.y < 0.0:
+				back = false   # (the ground, seen from above)
+			if not back:
+				both = false
+				break
+		if both:
+			return false
+	return true
+
+
+func _c(p: Vector3) -> String:
+	return "%.3f,%.3f,%.3f" % [p.x, p.y, p.z]
+
+
+func _flood() -> void:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for p in pos:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	lo -= Vector3.ONE * 0.8
+	hi += Vector3.ONE * 0.8
+	g_org = lo
+	g_n = Vector3i(ceili((hi.x - lo.x) / VOX), ceili((hi.y - lo.y) / VOX), ceili((hi.z - lo.z) / VOX))
+	g_cell = PackedByteArray()
+	g_cell.resize(g_n.x * g_n.y * g_n.z)
+	g_cell.fill(0)
+	var step := VOX * 0.5
+	for t in tv.size() / 3:
+		var a := pos[tv[t * 3]]
+		var u := pos[tv[t * 3 + 1]] - a
+		var v := pos[tv[t * 3 + 2]] - a
+		var nu := maxi(1, ceili(u.length() / step))
+		var nv := maxi(1, ceili(v.length() / step))
+		for i in nu + 1:
+			for j in nv + 1 - (i * nv) / nu:
+				var p := a + u * (float(i) / nu) + v * (float(j) / nv)
+				var c := Vector3i(int((p.x - lo.x) / VOX), int((p.y - lo.y) / VOX), int((p.z - lo.z) / VOX))
+				g_cell[(c.y * g_n.z + c.z) * g_n.x + c.x] = 1
+	# the ground: nothing under y = 0 is air
+	for y in g_n.y:
+		if lo.y + (y + 0.5) * VOX < 0.0:
+			for z in g_n.z:
+				for x in g_n.x:
+					g_cell[(y * g_n.z + z) * g_n.x + x] = 1
+	var todo := PackedInt32Array()
+	for y in g_n.y:
+		for z in g_n.z:
+			for x in g_n.x:
+				if x == 0 or z == 0 or x == g_n.x - 1 or z == g_n.z - 1 or y == g_n.y - 1:
+					var i := (y * g_n.z + z) * g_n.x + x
+					if g_cell[i] == 0:
+						g_cell[i] = 2
+						todo.append(i)
+	var sx := 1
+	var sz := g_n.x
+	var sy := g_n.x * g_n.z
+	var k := 0
+	while k < todo.size():
+		var i := todo[k]
+		k += 1
+		var x := i % g_n.x
+		var z := (i / sx / g_n.x) % g_n.z
+		var y := i / sy
+		for e in [[x > 0, -sx], [x < g_n.x - 1, sx], [z > 0, -sz], [z < g_n.z - 1, sz], [y > 0, -sy], [y < g_n.y - 1, sy]]:
+			if e[0] and g_cell[i + e[1]] == 0:
+				g_cell[i + e[1]] = 2
+				todo.append(i + e[1])
+
+
+# A camera here stands in air reached from outside (in it, or beside it if its own cell holds a face).
+func _reachable(o: Vector3) -> bool:
+	var c := Vector3i(int((o.x - g_org.x) / VOX), int((o.y - g_org.y) / VOX), int((o.z - g_org.z) / VOX))
+	if c.x < 0 or c.y < 0 or c.z < 0 or c.x >= g_n.x or c.y >= g_n.y or c.z >= g_n.z:
+		return true
+	var v := g_cell[(c.y * g_n.z + c.z) * g_n.x + c.x]
+	if v != 1:
+		return v == 2
+	for dy in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				var q := c + Vector3i(dx, dy, dz)
+				if q.x >= 0 and q.y >= 0 and q.z >= 0 and q.x < g_n.x and q.y < g_n.y and q.z < g_n.z and g_cell[(q.y * g_n.z + q.z) * g_n.x + q.x] == 2:
+					return true
+	return false
+
+
+# The box round one welded part and its triangle count (for --detail).
+func _part_box(comp: int) -> String:
+	var bx := AABB()
+	var n := 0
+	for t in tcomp.size():
+		if tcomp[t] != comp:
+			continue
+		for c in 3:
+			var p := pos[tv[t * 3 + c]]
+			bx = AABB(p, Vector3.ZERO) if n == 0 and c == 0 else bx.expand(p)
+		n += 1
+	return "%s to %s, %d triangles" % [_v(bx.position), _v(bx.end), n]
