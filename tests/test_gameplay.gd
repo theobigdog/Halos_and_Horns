@@ -34,6 +34,12 @@ func frames(n: int) -> void:
 # Stand the player a few meters from target with a clear line of sight, aimed at it.
 func aim_at(player: CharacterBody3D, target: Node3D, aim_height: float) -> bool:
 	var aim_point := target.global_position + Vector3.UP * aim_height
+	# a flat disguise (a cake server is 8 cm tall) is aimed at the middle of its own shape, not 0.3 m up: the
+	# disguise a seeded round hands a bot changes whenever props are added to the game
+	for cs in target.find_children("*", "CollisionShape3D", true, false):
+		if cs.shape is BoxShape3D and (cs.shape as BoxShape3D).size.y * cs.global_basis.get_scale().y < aim_height * 2.0:
+			aim_point = cs.global_position
+			break
 	for i in 16:
 		var angle := TAU * i / 16.0
 		var spot := target.global_position + Vector3(cos(angle), 0, sin(angle)) * 3.5
