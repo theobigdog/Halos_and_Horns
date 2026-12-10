@@ -47,7 +47,7 @@ static var _cache := {}
 
 static func add(sk: Skeleton3D, slot: String, role: String, _skin_hex: String) -> void:
 	var tail := Sway.ensure_bones(sk)   # (before the first K.put makes the skin)
-	var m := EAH.material()
+	var m := material()
 	match slot:
 		"head":
 			var hm := m
@@ -76,7 +76,55 @@ static func hull() -> PackedVector3Array:
 
 
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
-	return EAH.crown(hull_pts, EAH.material())
+	return EAH.crown(hull_pts, material())
+
+
+# ---------------- his material: the head file's shader, its lightning calmed ----------------
+
+# Ted, Dec 10 (T13): "The Air Elemental is bad-ass, but the lightning is too frequent/chaotic. Can we slow it down a
+# bit?" The shader is elemental_air_head.gd's (EAH); every piece of him draws it through here, with the lines that time
+# the lightning swapped for calmer ones (CALM: each [what EAH has, what he draws]). Measured in code (the shaders'
+# timing ported, run over 600 s): the skin's crackle re-rolls 4 times a second, not 9, over fewer patches, each strike
+# flaring and fading over its quarter second (15.2 -> 5.6 strikes a second over his chest); the horn arcs 4.6 slots a
+# second, not 11, two in five empty, each flaring and fading (6.1 -> 2.2); the flicker over it all slower and
+# shallower; the storm in his smoke 2.5 a second, not 6. If EAH's lines change so one no longer matches, he draws EAH's
+# shader unchanged and says so (push_error) rather than half of it.
+const CALM := [
+	["\tfloat beat = floor(TIME * 9.0);\n\tvec3 w = p",
+		"\tfloat tt = TIME * 4.0;\n\tfloat beat = floor(tt);\n\tfloat ph = fract(tt);\n\tfloat env = smoothstep(0.0, 0.05, ph) * (1.0 - smoothstep(0.35, 0.95, ph)) * (0.85 + 0.15 * cos(ph * 25.0));\n\tvec3 w = p"],
+	["\tfloat on = smoothstep(0.42, 0.52, n3(p * 2.3", "\tfloat on = smoothstep(0.47, 0.57, n3(p * 2.3"],
+	["1.0 - smoothstep(0.0, 0.14, edge)) * mask * on;", "1.0 - smoothstep(0.0, 0.14, edge)) * mask * on * env;"],
+	["\tfloat flick = 0.75 + 0.25 * sin(TIME * 23.0) * sin(TIME * 7.3 + 1.0);",
+		"\tfloat flick = 0.86 + 0.14 * sin(TIME * 9.0) * sin(TIME * 3.1 + 1.0);"],
+	["floor(TIME * 6.0 + seed * 3.0)", "floor(TIME * 2.5 + seed * 3.0)"],
+	["\t\tfloat slot = floor(TIME * 11.0);\n\t\tfloat pick = floor(h3(vec3(slot, 5.0, 2.0)) * 4.0);\n\t\tfloat id = floor(vc.a * 3.0 + 0.5);\n\t\tif (abs(pick - id) > 0.5) { discard; }\n\t\tc = bolt_hot_col;\n\t\temit = lin(bolt_hot_col) * 5.0 + lin(bolt_col) * 3.0;",
+		"\t\tfloat st = TIME * 4.6;\n\t\tfloat slot = floor(st);\n\t\tfloat sp = fract(st);\n\t\tfloat pick = floor(h3(vec3(slot, 5.0, 2.0)) * 5.0);\n\t\tfloat id = floor(vc.a * 3.0 + 0.5);\n\t\tfloat env = smoothstep(0.0, 0.04, sp) * (1.0 - smoothstep(0.45, 0.92, sp)) * (0.8 + 0.2 * cos(sp * 30.0));\n\t\tif (abs(pick - id) > 0.5 || env < 0.04) { discard; }\n\t\tc = bolt_hot_col * env;\n\t\temit = (lin(bolt_hot_col) * 5.0 + lin(bolt_col) * 3.0) * env;"],
+]
+
+
+static func material() -> ShaderMaterial:
+	if _cache.has("calm_mat"):
+		return _cache["calm_mat"]
+	var code := calm_code()
+	if code == "":
+		_cache["calm_mat"] = EAH.material()
+		return _cache["calm_mat"]
+	var params := {}
+	for k in PALETTE:
+		params[k + "_col"] = Color(PALETTE[k])
+	_cache["calm_mat"] = K.material("elemental_air_calm", "shader_type spatial;\nrender_mode diffuse_burley;\n" + code, params)
+	return _cache["calm_mat"]
+
+
+# EAH's shader code with CALM's lines swapped in ("" if any of them is missing from it).
+static func calm_code() -> String:
+	var code: String = EAH._code()
+	for pair in CALM:
+		if not code.contains(pair[0]):
+			push_error("elemental_air.gd: EAH's shader no longer has \"%s\": he draws EAH's lightning unchanged" % str(pair[0]).left(50))
+			return ""
+		code = code.replace(pair[0], pair[1])
+	return code
 
 
 # ---------------- small tools ----------------
@@ -776,16 +824,19 @@ void fragment() {
 	c = mix(c, smoke_lit_col, 0.35 * smoothstep(0.55, 0.85, cl));
 	c = mix(c, skin_dark_col, (1.0 - smoothstep(0.0, 0.3, thin)) * 0.6);
 	c = mix(c, smoke_lit_col * 0.9, (1.0 - smoothstep(0.0, 0.07, edge)) * 0.5);
-	// lightning out along the fingers, jagged, each panel crackling on its own beat
-	float beat = floor(TIME * 8.0 + panel * 1.37);
-	float on = step(0.5, h2(vec2(beat, panel * 3.0 + 1.0)));
+	// lightning out along the fingers, jagged, each panel striking on its own beat (Ted, Dec 10: calmer. 3.6 beats a
+	// second, not 8, two in five struck, each flaring and fading over its beat: 31.9 -> 12.0 strikes a second, both wings)
+	float bt = TIME * 3.6 + panel * 1.37;
+	float beat = floor(bt);
+	float bp = fract(bt);
+	float on = step(0.58, h2(vec2(beat, panel * 3.0 + 1.0))) * smoothstep(0.0, 0.05, bp) * (1.0 - smoothstep(0.4, 0.92, bp));
 	float nb = floor(2.0 + pv.x * 3.0);
 	float w = across * nb + (n2(vec2(pv.x * 10.0 + beat * 3.1, panel * 3.1 + across * 2.0)) - 0.5) * 0.7;
 	float core = 1.0 - smoothstep(0.0, 0.035, abs(fract(w) - 0.5) * 2.0);
 	float halo = 1.0 - smoothstep(0.0, 0.22, abs(fract(w) - 0.5) * 2.0);
 	float vein = smoothstep(0.05, 0.2, pv.x) * smoothstep(0.0, 0.15, thin) * smoothstep(0.0, 0.08, edge) * on;
 	c = mix(c, bolt_hot_col, core * vein * 0.8);
-	float flick = 0.7 + 0.3 * sin(TIME * 31.0 + panel);
+	float flick = 0.85 + 0.15 * sin(TIME * 11.0 + panel);
 	ALBEDO = lin(c);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;

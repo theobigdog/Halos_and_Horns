@@ -13,7 +13,9 @@
 #   - fins: a fan on the back of each forearm and the outside of each calf (spiny rays, a see-through membrane between
 #     that ripples: the VEIL material), webbed hands with long clawed fingers, webbed three-toed feet with a heel spur;
 #   - wings: demon_wings.gd's wings made fins (glassy rays, a rippling see-through membrane), tagged for wing_motion;
-#   - the head, its jaw, gill fans, tendrils and coral horns: elemental_water_head.gd.
+#   - the head, its jaw, gill fans, tendrils and coral horns: elemental_water_head.gd;
+#   - water dripping off him now and then (Ted, Dec 10): drops swell at his fingertips, fin and ribbon ends and chin,
+#     fall and ring on the ground (drip_fx.gd: one MultiMesh a slot, moved by a script, no particles).
 # Model space at rest (tall_kit.gd), skinned by the Bag. Two shaders: SHADER (everything solid) and VEIL (fins, webs,
 # the window's glass); everything moves from TIME, no particles, no instance uniforms.
 extends RefCounted
@@ -23,6 +25,7 @@ const M = preload("res://scripts/tall/tall_figure_m.gd")
 const WH = preload("res://scripts/tall/elemental_water_head.gd")
 const DemonWings = preload("res://scripts/demon_wings.gd")
 const MouthRig = preload("res://scripts/mouth_rig.gd")
+const DripFx = preload("res://scripts/tall/drip_fx.gd")
 
 const MOUTH_ROLES := ["demon"]
 const NAME := "ElementalWater"
@@ -72,12 +75,56 @@ static func add(sk: Skeleton3D, slot: String, role: String, _skin_hex: String) -
 			if role in MOUTH_ROLES:
 				MouthRig.hinge_jaw(sk, jaw, WH.JAW_HINGE, WH.JAW_OPEN)
 			jaw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			DripFx.attach(sk, "WaterDrips_head", [[_chin_drip(), jaw]], 1, Vector2(3.0, 6.5))
 		"upper":
 			K.put(sk, "Water_Upper", _upper_mesh(), m)
 			K.put(sk, "Water_UpperFins", _upper_veil(), v).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			DripFx.attach(sk, "WaterDrips_upper", _upper_drips(), 2, Vector2(0.9, 2.4))
 		"lower":
 			K.put(sk, "Water_Lower", _lower_mesh(), m)
 			K.put(sk, "Water_LowerFins", _lower_veil(), v).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			DripFx.attach(sk, "WaterDrips_lower", _lower_drips(), 3, Vector2(1.1, 2.8))
+
+
+# ---------------- water dripping off him (Ted, Dec 10, T12: drip_fx.gd draws and moves the drops) ----------------
+
+# Where drops form, at rest in model space, each with the bones it rides (the figure's own rule there, so it moves with
+# the skin under it): the tip of each finger, just behind the claw (they hang down a little), and the longest rays of
+# each forearm's fin; the free end of each hip ribbon and the calf fins' longest rays; under his chin (on the jaw, so it
+# goes with the jaw). A node a slot, each its own gap: about one drop every 1.6 s from his hands, 2 s from his legs,
+# 5 s from his chin.
+static func _upper_drips() -> Array:
+	var out := []
+	for side: float in [-1.0, 1.0]:
+		for f in 4:
+			var pts := _finger_pts(side, f)
+			var last: Vector3 = pts[pts.size() - 1]
+			var dir: Vector3 = (last - (pts[pts.size() - 2] as Vector3)).normalized()
+			var p := last + dir * 0.008 + Vector3.DOWN * 0.008
+			out.append([WH.bulk(p), M.body_weights(p)])
+		var fin := _arm_fin(side)
+		for k in [3, 5]:
+			var tip: Vector3 = fin[k][2]
+			out.append([tip, M.body_weights(tip)])
+	return out
+
+
+static func _lower_drips() -> Array:
+	var out := []
+	for side: float in [-1.0, 1.0]:
+		for k in RIBBONS.size():
+			var r: Array = RIBBONS[k]
+			var p := _leg_pt(side, 1.0 - float(r[1]), float(r[0]) + 0.12 * (1.0 if k % 2 == 0 else -1.0), 0.017)
+			out.append([p, M.body_weights(p)])
+		var fin := _calf_fin(side)
+		for k in [2, 4]:
+			var tip: Vector3 = fin[k][2]
+			out.append([tip, M.body_weights(tip)])
+	return out
+
+
+static func _chin_drip() -> Vector3:
+	return WH.HEAD_C + WH.JAW_C + WH._jaw_r(Vector3(0.0, -0.62, 0.78).normalized())
 
 
 static func hull() -> PackedVector3Array:

@@ -106,6 +106,8 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 			H.add(sk, role, pal)
 		"upper":
 			K.put(sk, "Phoenix_Body", _body_mesh(), material(skin, false))
+			# (the skin above the neckline: its own piece taking no shadows, as her head's neck does (F.split_bare))
+			K.put(sk, "Phoenix_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "Phoenix_Gold", _gold_mesh(), material(skin, true))
 			K.put(sk, "Phoenix_Plumes", _plumes_mesh(), H.feather_material())
 		"lower":
@@ -139,8 +141,16 @@ static func _body_mesh() -> ArrayMesh:
 		F.arm(b, side, P_BODICE)
 		b.group()
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit(), true)
+	var both := F.split_bare(F.true_normals(b, b.commit(), true), P_BODICE, NECK_V)
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
+
+
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
 
 
 # ================================================================ gold: bracers, belt, gem, choker
@@ -305,7 +315,6 @@ static func _gold_mesh() -> ArrayMesh:
 		_bracer(b, side)
 	_belt(b)
 	_gem(b)
-	_choker(b)
 	_cache["gold"] = b.commit()
 	return _cache["gold"]
 
@@ -1080,14 +1089,15 @@ static func _edge_tube(bags: Array, side: float) -> void:
 
 # ================================================================ the body's material and shader
 
-static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("rising_phoenix" + ("2" if two_sided else ""), head + SHADER.replace("$NECKLINE", _neckline_code()), params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("rising_phoenix" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + SHADER.replace("$NECKLINE", _neckline_code()), params)
 
 
 # The bodice's neckline for the shader (the figure's line for NECK_V, whatever is set when this is asked).

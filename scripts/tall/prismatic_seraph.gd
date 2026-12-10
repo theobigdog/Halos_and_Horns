@@ -677,17 +677,70 @@ static func _legs_mesh() -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_QUILT)
-		# (the hose: thigh and knee, and a short piece at the ankle; under the greave nothing is drawn: it never shows)
+		# (the hose: thigh and knee; under the greave and the sabaton nothing is drawn: it never shows)
 		F.leg_tube(b, side, F.LEG_TOP, 0.54, 0.0, 14, false)
-		F.leg_tube(b, side, 0.17, F.LEG_BOT, 0.0, 12, true)
 		_cuisse(b, side)
 		_poleyn(b, side)
 		_greave(b, side)
-		b.group()
-		b.paint(Color(1, 1, 1, A_SABATON), P_PLATE)
-		F.foot(b, side, 0.008)
+		_sabaton(b, side)
 	_cache["legs"] = b.commit()
 	return _cache["legs"]
+
+
+# The sabaton (Ted, Dec 10: "The Prismatic Seraph's feet look weird and don't connect properly to the legs": they were
+# the figure's bare foot swept a little fuller, a capsule under the greave with the hose showing between it and the heel).
+# Now one armoured shoe from the heel cup to a softly pointed toe: stations heel to toe, each a section flat on the sole
+# and rounded over the top; round the ankle it rises into a dome (SAB_ANK) that runs up INSIDE the greave's flared foot,
+# so the greave's rim laps over it all the way round (no gap, no step, no hose showing); the instep falls from under the
+# rim to the toe. Skinned by F.rule like the foot it replaces (the toe bends with the toes, the top eases onto the shin as
+# the greave's foot does). The shader draws the lames across the instep, a gold sole edge and a gold toe cap.
+const SAB_Z0 := -0.108        # the back of the heel
+const SAB_Z1 := 0.207         # the toe's point
+const SAB_ZC := -0.062        # the ankle dome's middle (over the ankle bone, F.ANKLE.z)
+const SAB_ANK := Vector3(0.04, 0.045, 0.08)   # the dome's half width, its reach behind, its reach forward
+const SAB_SOLE := 0.0025
+# [z, half width of the foot part]: the heel, the ball, the toe drawn to a soft point
+const SAB_W := [[-0.108, 0.008], [-0.102, 0.019], [-0.09, 0.028], [-0.06, 0.033], [0.0, 0.0355], [0.06, 0.0405], [0.1, 0.0405],
+		[0.14, 0.0365], [0.172, 0.0295], [0.19, 0.0215], [0.2, 0.0125], [0.207, 0.004]]
+# [z, the top]: the heel cup up the back of the ankle, the dome inside the greave, the instep falling to the toe
+const SAB_TOP := [[-0.108, 0.132], [-0.09, 0.147], [-0.062, 0.152], [-0.035, 0.14], [-0.015, 0.121], [0.005, 0.103], [0.04, 0.082],
+		[0.08, 0.065], [0.12, 0.052], [0.16, 0.042], [0.19, 0.035], [0.207, 0.029]]
+
+
+static func _sab_ank(z: float) -> float:
+	var q := (z - SAB_ZC) / (SAB_ANK.y if z < SAB_ZC else SAB_ANK.z)
+	return SAB_ANK.x * sqrt(maxf(0.0, 1.0 - q * q))
+
+
+static func _sabaton(b, side: float) -> void:
+	var x0 := F.HIP_X * side
+	var n_st := 30
+	var n_r := 22
+	var rings := []
+	for i in n_st:
+		# (stations closer together at the heel and the toe, where the shoe rounds off)
+		var t := 0.5 - 0.5 * cos(PI * float(i) / (n_st - 1))
+		var z := lerpf(SAB_Z0 + 0.0015, SAB_Z1 - 0.0015, t)
+		var wf := K.curve(SAB_W, z)
+		var wa := minf(wf, _sab_ank(z))
+		var yt := K.curve(SAB_TOP, z)
+		# (the sole curls up a little round the back of the heel, so the heel is round from the side, not a block)
+		var sole := SAB_SOLE + 0.014 * pow(smoothstep(-0.084, SAB_Z0, z), 2.0)
+		var mid := (yt + sole) * 0.5
+		var hh := (yt - sole) * 0.5
+		var ring := []
+		for j in n_r:
+			var a := TAU * j / n_r
+			var cs := cos(a)
+			var sn := sin(a)
+			# a flat sole with firm edges, a rounded top
+			var y := mid + signf(sn) * pow(absf(sn), 0.42 if sn < 0.0 else 0.85) * hh
+			var w := lerpf(wf, wa, smoothstep(0.07, 0.11, y))
+			ring.append(Vector3(x0 + signf(cs) * pow(absf(cs), 0.78) * w, y, z))
+		rings.append(ring)
+	b.group()
+	b.paint(Color(1, 1, 1, A_SABATON), P_PLATE)
+	b.tube(rings, true)
 
 
 # The cuisse: a shaped plate over the front and outside of the thigh, a soft crease down its middle, a gold rim along its
@@ -1611,10 +1664,11 @@ void fragment() {
 		} else if (kind > 0.37) {
 			// a knee cop
 		} else if (kind > 0.32) {
-			// a sabaton: lames across the instep, a gold toe cap
+			// a sabaton: lames across the instep, a gold toe cap, a fine gold edge round the sole
 			float lz = (rp.z - 0.02) / 0.038;
-			gl = band(fract(lz) - 0.5, 0.05) * step(0.0, lz) * step(rp.z, 0.16) * 0.8;
+			gl = band(fract(lz) - 0.5, 0.05) * step(0.0, lz) * step(rp.z, 0.16) * step(0.011, rp.y) * 0.8;
 			gl = max(gl, smoothstep(0.172, 0.176, rp.z));
+			gl = max(gl, band(rp.y - 0.0085, 0.0013));
 		} else if (kind > 0.27) {
 			// the tasset: a gold chevron over the diamond, a fine line down its middle below it
 			gl = band(UV.y - (1.352 - 0.6 * abs(UV.x)), 0.0016) + band(UV.x, 0.0013) * step(UV.y, 1.29);

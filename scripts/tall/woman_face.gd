@@ -439,3 +439,99 @@ static func _split(m: ArrayMesh, cut: float) -> Array:
 		mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		out.append(mm)
 	return out
+
+
+# ---------------- the neck (the women's heads' own shadowless *Head_Neck mesh) ----------------
+
+# A head's neck as its own mesh, not grown (model space; COLOR.a 0.5 marks it for the heads' shaders), the one Liora's and
+# the Pegasus's heads drew first. (Dec 10, Ted: "Solenne, Storm Seraph, Rising Phoenix, Pegasus Maiden, Mother Nature,
+# and Sun Priestess all still have the grey rectangle across their necks": on five of them it was the choker, which in
+# the Wardrobe's light, its sun behind her, read as a dull grey bar across the neck; the chokers are gone, so the join
+# they hid must not show.) Where the body's skin (tall_figure.gd's torso and its neck sheath) is outside the neck it goes
+# in under it steeply, so the two cross in one clean line where the body turns its normals to the neck's (~1.93), and
+# down there it is shaded with those very normals (F._neck_normal), easing to its own by 1.975; everywhere above it
+# stands a clear 1.6 mm outside the body's skin (nearly level, the two flickered through each other as a grey mesh;
+# crossing at a shallow angle the line showed in scallops). `renormal`: the head's own normal fix-up (or an empty
+# Callable). Rings 2.5 mm apart from 1.9 to 1.96, 1 cm elsewhere.
+static func neck_mesh(neck: Array, part: float, renormal := Callable(), around := 24) -> ArrayMesh:
+	var key := "neck_%s_%.1f_%d" % [str(neck.hash()), part, around]
+	if _cache.has(key):
+		return _cache[key]
+	var K = load("res://scripts/tall/tall_kit.gd")
+	var F = load("res://scripts/tall/tall_figure.gd")
+	var b = K.Bag.new()
+	b.use(["chest", "head"])
+	b.paint(Color(1, 1, 1, 0.5), part)
+	var ys := []
+	for i in 6:
+		ys.append(1.84 + 0.01 * i)
+	for i in 24:
+		ys.append(1.9 + 0.0025 * i)
+	for i in 9:
+		ys.append(1.96 + 0.01 * i)
+	var rings := []
+	for y: float in ys:
+		var t := (y - 1.84) / 0.2
+		var r: float = K.curve(neck, y)
+		var round := torso_round(y) if y < 1.975 else PackedFloat32Array()
+		var ring := []
+		for j in around:
+			var a := TAU * j / around
+			var rj := r
+			if not round.is_empty():
+				var tr := _round_at(round, a)
+				rj = maxf(r - 0.004, tr + 0.0016 - 3.0 * maxf(tr - r, 0.0))
+			ring.append(Vector3(cos(a) * rj, y, sin(a) * rj * 1.05 - 0.006 + 0.012 * t))
+		rings.append(ring)
+	b.tube(rings, false)
+	var m: ArrayMesh = b.commit()
+	if renormal.is_valid():
+		m = renormal.call(m)
+	var arr := m.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for i in v.size():
+		var w := 1.0 - smoothstep(1.95, 1.975, v[i].y)
+		if w > 0.0:
+			var an := atan2((v[i].z - F.neck_zc(v[i].y)) / 1.05, v[i].x)
+			n[i] = n[i].lerp(F._neck_normal(v[i].y, an), w).normalized()
+	arr[Mesh.ARRAY_NORMAL] = n
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_cache[key] = out
+	return out
+
+
+# The body's torso surface round the neck at height y (tall_figure.gd's torso_point, sheath and fillet included): its
+# radius in the neck's ellipse (x, and z / 1.05 about neck_zc) by direction, one value a degree.
+static func torso_round(y: float) -> PackedFloat32Array:
+	var F = load("res://scripts/tall/tall_figure.gd")
+	var zc: float = F.neck_zc(y)
+	var out := PackedFloat32Array()
+	out.resize(360)
+	out.fill(-1.0)
+	var best := PackedFloat32Array()
+	best.resize(360)
+	best.fill(9.0)
+	for k in 1440:
+		var p: Vector3 = F.torso_point(y, TAU * k / 1440.0)
+		var v := Vector2(p.x, (p.z - zc) / 1.05)
+		var deg := fposmod(atan2(v.y, v.x), TAU) * 360.0 / TAU
+		var bin := int(roundf(deg)) % 360
+		var off := absf(deg - roundf(deg))
+		if off < best[bin]:
+			best[bin] = off
+			out[bin] = v.length()
+	for pass_i in 8:
+		for d in 360:
+			if out[d] < 0.0:
+				var l := out[(d + 359) % 360]
+				var nn := out[(d + 1) % 360]
+				out[d] = maxf(l, nn) if l < 0.0 or nn < 0.0 else 0.5 * (l + nn)
+	return out
+
+
+static func _round_at(round: PackedFloat32Array, a: float) -> float:
+	var deg := fposmod(a, TAU) * 360.0 / TAU
+	var i := int(floorf(deg)) % 360
+	return lerpf(round[i], round[(i + 1) % 360], deg - floorf(deg))

@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ORDER := ["Apothecary", "Bakery", "Buildings", "Castle", "Creatures", "Decorations", "Dungeon", "Explosives", "Fences/pillars/walls", "Food",
-		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Signs", "Street/Road",
+		"Furniture", "Graveyard", "Ground", "Heavenly garden", "Hell garden", "Kitchen", "Lighting", "Music", "Plants/landscaping", "Playground", "Signs", "Street/Road",
 		"Weapons", "Other"]
 
 # name fragment -> categories (checked against the name without its pack)

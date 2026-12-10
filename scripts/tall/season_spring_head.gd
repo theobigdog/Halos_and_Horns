@@ -290,29 +290,9 @@ static func _skin_mesh() -> ArrayMesh:
 # The neck: its own mesh, drawn with the head's shader but taking no shadows (its shade under the jaw painted in the
 # shader instead): the jaw's shadow falling across it filtered into a grey-mauve dither, a mesh pattern on the skin.
 static func _neck_mesh() -> ArrayMesh:
-	if _cache.has("neck"):
-		return _cache["neck"]
-	var b := K.Bag.new()
-	b.use(["chest", "head"])
-	# (the neck: not grown, COLOR.a 0.5 so the shader knows; rings close together, so where the body's sheath slips
-	# inside it the line between them is a smooth curve, not a zigzag across long facets)
-	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
-	var rings := []
-	for i in 25:
-		var t := float(i) / 24.0
-		var y := lerpf(1.84, 2.04, t)
-		var r := K.curve(NECK, y)
-		# (above the choker the neck stands a clear 1.6 mm outside the body's sheath, which slips in under it there:
-		# nearly level with it, the two flickered through each other as a grey mesh)
-		r = maxf(r, F.neck_base_r(y) if y < 1.975 else 0.0) + 0.0016 * smoothstep(1.912, 1.93, y)
-		var ring := []
-		for j in 24:
-			var a := TAU * j / 24.0
-			ring.append(Vector3(cos(a) * r, y, sin(a) * r * 1.05 - 0.006 + 0.012 * t))
-		rings.append(ring)
-	b.tube(rings, false)
-	_cache["neck"] = _renormal(b.commit())
-	return _cache["neck"]
+	# (Dec 10: the shared one, woman_face.gd neck_mesh: goes in under the body steeply, shaded with the body's own normals
+	# where they meet, so with no choker over the join there is no line round her neck)
+	return WF.neck_mesh(NECK, P_SKIN, _renormal)
 
 
 static func _grow(b, from: int) -> void:
@@ -1430,8 +1410,9 @@ void fragment() {
 	float fres = pow(1.0 - ndv, 2.0);
 	if (part < 0.5) {
 		// her skin: warm pale, as her body draws it (season_spring.gd), a soft warm fill on the side away from the sun
-		// (her neck is the face's skin, its warm fill too, all the way down to her choker, which hides where the body's
-		// skin takes over (model y ~1.92): easing to the body's fill up the neck drew a dull mauve band in shade)
+		// (her neck is the face's skin, its warm fill too, all the way down to where the body's
+		// skin takes over (~1.93, in one clean line: woman_face.gd neck_mesh; no choker since Dec 10): easing to the
+		// body's fill up the neck drew a dull mauve band in shade)
 		float nk = 1.0 - smoothstep(1.935, 1.95, rp.y);
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 		back = vec3(0.63, 0.55, 0.5);

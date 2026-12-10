@@ -1,9 +1,9 @@
 # The Trickster: a demon STARTER set (Dec 8 night; on demon_body.gd, so every piece goes with any other starter set's).
 # A grinning prankster with a jester's flair: a half mask over the eyes, one side violet and one gold, edged in gold
 # and swept up to points at the temples; short glossy plum-black hair with a curl over the brow; a patchwork vest of
-# diamonds (the shader's paint) piped in gold, gold cord at its hem and armholes, two little gold bells at its front
-# points; baggy striped violet pantaloons gathered at the ankles, a bright marigold sash knotted at the hip, teal
-# slippers with long curled toes and gold bells on the tips; rose-red skin; plum wings.
+# diamonds (real cloth over the shader's paint since Dec 10, bound in thick gold, hanging in folds), gold cord at its hem
+# and armholes, two little gold bells at its front points; baggy striped violet pantaloons gathered at the ankles, a
+# bright marigold sash knotted at the hip, teal slippers with long curled toes and gold bells on the tips; rose-red skin; plum wings.
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
@@ -41,6 +41,7 @@ static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -
 			K.put(sk, "DTrickster_Neck", DB.neck_mesh(), mat(skin_hex, {"no_shadows": true}))
 		"upper":
 			K.put(sk, "DTrickster_Body", DB.upper_body_mesh(), mat(skin_hex))
+			K.put(sk, "DTrickster_Vest", _vest_mesh(), mat(skin_hex))
 			K.put(sk, "DTrickster_Trim", _trim_mesh(), mat(skin_hex))
 		"lower":
 			K.put(sk, "DTrickster_Legs", _legs_mesh(), mat(skin_hex))
@@ -153,33 +154,274 @@ static func _mask(b) -> void:
 				b.uv[base + i * (n_a + 1) + k] = Vector2(float(k) / n_a, clampf(float(ts[i]), 0.0, 1.0))
 
 
-# ---------------- the upper: gold cord at the vest's hem and armholes, two bells ----------------
+# ---------------- the upper: the vest, real cloth; gold cords at its hem and armholes, two bells ----------------
+# (Ted, Dec 10: "The shirt of the Trickster is slightly too flimsy looking, can you make the fabric look slightly more
+# substantial?" It was only the shader's paint on his skin.) Now a cloth shell standing VEST_D off the body over all the
+# shader paints as the vest (so that paint is never seen): the same patchwork of diamonds (DB's P_CLOTH patchwork, matte
+# wool), falling in soft folds that deepen toward a hem standing a little out from him; every edge (the hem, down the V,
+# round the back of his neck, the armholes) bound in a thick roll of gold cloth (VEST_BIND); a seam down each side and
+# down his back. The shell is the torso's surface and the arms' roots (M's, through DB.bulked, as the body itself is),
+# clipped along the V and the neckline where `_vest_e` crosses 0, so the cut is a clean line the binding follows.
+const VEST_HEM := 1.288
+const VEST_ARM := 0.292
+const VEST_D := 0.006
+const VEST_BIND := 0.0062
+const VEST_SEGS := 64
+const VEST_SIDES := 24
+const SEAM := Color("#3e1450")
 
-const HEM_Y := 1.298
 
+static func _vest_vw(y: float) -> float:
+	return 0.012 + 0.2 * smoothstep(1.3, 1.92, y)
+
+
+# In the vest (> 0) or not, at a point of the bulked body: the V down his front (the paint's V drawn 4 mm narrower, so the
+# paint's edge stays under the cloth) and the neckline round the back of his neck rising up its sides (over all the
+# paint), blended at his sides just in front of where the paint's front and back meet.
+static func _vest_e(p: Vector3) -> float:
+	var ax := absf(p.x)
+	var e_v := ax - (_vest_vw(p.y) - 0.004)
+	var e_n := 1.883 + 0.09 * smoothstep(0.1, 0.135, ax) - p.y
+	return lerpf(e_n, e_v, smoothstep(-0.004, 0.02, p.z))
+
+
+# How far the cloth stands off the torso at (y, a): a little further toward the hem, and folds hanging down from the
+# chest, deepening toward the hem.
+static func _vest_d(y: float, a: float) -> float:
+	var low := smoothstep(1.6, 1.33, y)
+	return VEST_D + 0.0032 * smoothstep(1.42, 1.29, y) + 0.0026 * low * (0.5 + 0.5 * sin(a * 9.0 + 0.6 + 0.8 * sin(a * 2.0)))
+
+
+static func _vest_mesh() -> ArrayMesh:
+	if _cache.has("vest"):
+		return _cache["vest"]
+	var b := K.Bag.new()
+	b.use(M.rule())
+	b.group()
+	b.paint(Color(1, 1, 1, 0.25), DB.P_CLOTH)
+	# the torso's shell, round from his back (the seam down his back is where its columns meet)
+	var rows := []
+	var uvs := []
+	for y: float in _vest_ys():
+		var row := []
+		var ru := []
+		for s in VEST_SEGS + 1:
+			var a := TAU * s / VEST_SEGS - PI * 0.5
+			row.append(M.torso_out(y, a, _vest_d(y, a), 0.0))
+			# (DB's patchwork reads UV x 16 across, x 6 up: diamonds the size of the paint's, 10 round him)
+			ru.append(Vector2(float(s) / VEST_SEGS * 10.0 / 16.0, y * 3.0))
+		rows.append(row)
+		uvs.append(ru)
+	b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z), false, uvs)
+	# the arms' roots over the shoulders' caps (each ring from the armpit round, so the pattern's join is under the arm)
+	var inner := {}
+	for side: float in [-1.0, 1.0]:
+		b.group()
+		var rings := []
+		for x: float in M.arm_xs(M.ARM_X0, VEST_ARM):
+			var ring := []
+			for j in VEST_SIDES:
+				ring.append(M.arm_point(side, x, PI + TAU * j / VEST_SIDES, VEST_D))
+			rings.append(ring)
+		var base: int = b.v.size()
+		b.tube(rings, false)
+		for i in rings.size():
+			for j in VEST_SIDES:
+				var x: float = absf((rings[i][j] as Vector3).x)
+				b.uv[base + i * VEST_SIDES + j] = Vector2(float(j) / VEST_SIDES * 5.0 / 16.0, x * 3.0)
+				if i == 0:
+					inner[base + j] = true
+	# cut along the V and the neckline
+	var f := PackedFloat32Array()
+	for i in b.v.size():
+		f.append(_vest_e(DB.bulk(b.v[i])))
+	_clip(b, f, inner)
+	# bind every edge in gold cloth; the seams
+	for path: Array in _borders(b, inner):
+		b.group()
+		b.paint(Color(GOLD.r, GOLD.g, GOLD.b, 1.0), DB.P_CLOTH)
+		var t := ((path[1] as Vector3) - (path[0] as Vector3)).normalized()
+		b.round_tube(path, Vector3.UP if absf(t.y) < 0.7 else Vector3.RIGHT, 6, func(_t: float) -> float: return VEST_BIND, false)
+	for a0: float in [-PI * 0.5, 0.0, PI]:
+		var pts := []
+		var top := 1.875 if a0 < -1.0 else 1.69
+		for k in 14:
+			var y := lerpf(VEST_HEM + 0.004, top, float(k) / 13.0)
+			pts.append(M.torso_out(y, a0, _vest_d(y, a0) + 0.0003, 0.0))
+		b.group()
+		b.paint(Color(SEAM.r, SEAM.g, SEAM.b, 1.0), DB.P_CLOTH)
+		b.round_tube(pts, Vector3(0, 0, 1) if a0 > -1.0 else Vector3.RIGHT, 4, func(_t: float) -> float: return 0.0013, true)
+	var m := DB.bulked(b)
+	_cache["vest"] = m
+	return m
+
+
+# Keep the triangles where f >= 0; those crossing it are cut where f is 0 along their edges (each crossing made once,
+# shared by the triangles on either side; its parents' weights rule, colour and part, the UVs between theirs).
+# `inner` marks the arms' roots' first rings (where they rise out of the torso): a crossing between two of them is too.
+static func _clip(b, f: PackedFloat32Array, inner: Dictionary) -> void:
+	var old: PackedInt32Array = b.idx
+	b.idx = PackedInt32Array()
+	var cross := {}
+	var cut := func(i: int, j: int) -> int:
+		var key := Vector2i(mini(i, j), maxi(i, j))
+		if cross.has(key):
+			return cross[key]
+		var t := f[i] / (f[i] - f[j])
+		var k: int = b.v.size()
+		b.v.append(b.v[i].lerp(b.v[j], t))
+		b.col.append(b.col[i])
+		b.uv.append(b.uv[i].lerp(b.uv[j], t))
+		b.uv2.append(b.uv2[i])
+		b.part.append(b.part[i])
+		b.grp.append(b.grp[i])
+		b.wfn.append(b.wfn[i])
+		if inner.has(i) and inner.has(j):
+			inner[k] = true
+		cross[key] = k
+		return k
+	for t in old.size() / 3:
+		var tr := [old[t * 3], old[t * 3 + 1], old[t * 3 + 2]]
+		var ins := 0
+		for q in tr:
+			if f[q] >= 0.0:
+				ins += 1
+		if ins == 3:
+			b.idx.append_array(PackedInt32Array(tr))
+			continue
+		if ins == 0:
+			continue
+		# turn the triangle round (keeping its winding) so the odd one out comes first
+		var odd_in := ins == 1
+		while (f[tr[0]] >= 0.0) != odd_in or (f[tr[1]] >= 0.0) == odd_in or (f[tr[2]] >= 0.0) == odd_in:
+			tr = [tr[1], tr[2], tr[0]]
+		var p01: int = cut.call(tr[0], tr[1])
+		var p02: int = cut.call(tr[0], tr[2])
+		if odd_in:
+			b.idx.append_array(PackedInt32Array([tr[0], p01, p02]))
+		else:
+			b.idx.append_array(PackedInt32Array([p01, tr[1], tr[2]]))
+			b.idx.append_array(PackedInt32Array([p01, tr[2], p02]))
+
+
+# The shell's open edges (welded by place, so the seam down the back is not one; not the arms' roots' first rings) as
+# paths, each smoothed a little and closed if it is a loop.
+static func _borders(b, inner: Dictionary) -> Array:
+	var key_of := func(i: int) -> Vector3i:
+		var p: Vector3 = b.v[i] * 20000.0
+		return Vector3i(roundi(p.x), roundi(p.y), roundi(p.z))
+	var at := {}
+	var count := {}
+	for t in b.idx.size() / 3:
+		for e in 3:
+			var i: int = b.idx[t * 3 + e]
+			var j: int = b.idx[t * 3 + (e + 1) % 3]
+			var ki: Vector3i = key_of.call(i)
+			var kj: Vector3i = key_of.call(j)
+			at[ki] = b.v[i]
+			at[kj] = b.v[j]
+			var ek := [ki, kj] if str(ki) < str(kj) else [kj, ki]
+			var sk := str(ek)
+			if not count.has(sk):
+				count[sk] = [0, ek, inner.has(i) and inner.has(j)]
+			count[sk][0] += 1
+	var nbr := {}
+	for sk in count:
+		var c: Array = count[sk]
+		if c[0] != 1 or c[2]:
+			continue
+		for q in 2:
+			var a: Vector3i = c[1][q]
+			var o: Vector3i = c[1][1 - q]
+			if not nbr.has(a):
+				nbr[a] = []
+			nbr[a].append(o)
+	var used := {}
+	var out := []
+	# (open paths first, from their ends; then the loops)
+	var starts := []
+	for k in nbr:
+		if (nbr[k] as Array).size() == 1:
+			starts.append(k)
+	for k in nbr:
+		starts.append(k)
+	for s in starts:
+		if used.has(s):
+			continue
+		var path := [s]
+		used[s] = true
+		var cur = s
+		while true:
+			var nxt = null
+			for o in nbr[cur]:
+				if not used.has(o):
+					nxt = o
+					break
+			if nxt == null:
+				break
+			used[nxt] = true
+			path.append(nxt)
+			cur = nxt
+		if path.size() < 3:
+			continue
+		var closed: bool = path.size() > 3 and (nbr[path[-1]] as Array).has(path[0])
+		var pts := []
+		for k in path:
+			pts.append(at[k])
+		for it in 3:
+			var sm := pts.duplicate()
+			for i in pts.size():
+				if not closed and (i == 0 or i == pts.size() - 1):
+					continue
+				var a: Vector3 = pts[(i - 1 + pts.size()) % pts.size()]
+				var c: Vector3 = pts[(i + 1) % pts.size()]
+				sm[i] = (pts[i] as Vector3) * 0.5 + (a + c) * 0.25
+			pts = sm
+		if closed:
+			pts.append(pts[0])
+		out.append(_resample(pts, 0.015))
+	return out
+
+
+# The gold cords over the hem and round the armholes, on the cloth just inside its binding; a bell at each of the V's
+# points at the hem.
 static func _trim_mesh() -> ArrayMesh:
 	if _cache.has("trim"):
 		return _cache["trim"]
 	var b := K.Bag.new()
 	b.use(M.rule())
-	# the hem (the vest's front is open in a narrow V there: the cord stops either side of it)
+	var yc := VEST_HEM + 0.012
 	for s: float in [1.0, -1.0]:
+		var av := _v_angle(VEST_HEM, s)
+		var ac := _v_angle(yc, s) - s * 0.06
 		var pts := []
-		for k in 25:
-			var t := float(k) / 24.0
-			var a := PI * 0.5 - s * lerpf(0.09, PI, t)
-			pts.append(DB.tp(HEM_Y, a, 0.004))
-		DB.rope(b, pts, 0.0045, GOLD, 40, 6)
-		var bell := DB.tp(HEM_Y - 0.004, PI * 0.5 - s * 0.09, 0.008)
-		_bell(b, bell + Vector3(0, -0.016, 0.004), 0.011)
-	# the armholes: a ring of cord round each shoulder where the vest stops
+		for k in 33:
+			var a := lerpf(ac, -PI * 0.5 + (0.0 if s > 0.0 else TAU), float(k) / 32.0)
+			pts.append(DB.bulk(M.torso_out(yc, a, _vest_d(yc, a) + 0.0026, 0.0)))
+		DB.rope(b, pts, 0.0038, GOLD, 30, 6)
+		var bell := DB.bulk(M.torso_out(VEST_HEM, av, _vest_d(VEST_HEM, av) + 0.004, 0.0))
+		_bell(b, bell + Vector3(0, -0.017, 0.006), 0.011)
 	for side: float in [-1.0, 1.0]:
 		var ring := []
 		for j in 29:
-			ring.append(DB.ap(side, 0.29, TAU * j / 28.0, 0.004))
-		DB.rope(b, ring, 0.0042, GOLD, 36, 6)
+			ring.append(DB.bulk(M.arm_point(side, VEST_ARM - 0.012, TAU * j / 28.0, VEST_D + 0.0026)))
+		DB.rope(b, ring, 0.0036, GOLD, 24, 6)
 	_cache["trim"] = b.commit()
 	return _cache["trim"]
+
+
+# The torso angle (M's) at height y where the V's edge is on side s (+1 his left), the bulked body's x there.
+static func _v_angle(y: float, s: float) -> float:
+	var want := _vest_vw(y) - 0.004
+	var lo := PI * 0.5
+	var hi := PI * 0.5 - s * 1.2
+	for k in 24:
+		var mid := (lo + hi) * 0.5
+		if absf(DB.bulk(M.torso_out(y, mid, VEST_D, 0.0)).x) < want:
+			lo = mid
+		else:
+			hi = mid
+	return (lo + hi) * 0.5
 
 
 # A little gold jingle bell: a ball with a slot, a loop on top.
@@ -307,3 +549,32 @@ static func _slipper(b, side: float) -> void:
 	for j in 25:
 		ring.append(DB.lp(side, 0.1, TAU * j / 24.0, 0.012))
 	DB.rope(b, ring, 0.0045, GOLD, 32, 6)
+
+
+# The torso's ring heights for the vest: M's, but none closer than 12 mm (its fine steps at the neck are cut away).
+static func _vest_ys() -> Array:
+	var out := []
+	for y: float in M.torso_ys(VEST_HEM, M.TOP_Y):
+		if out.is_empty() or y - float(out[-1]) >= 0.012:
+			out.append(y)
+	return out
+
+
+# A path redrawn with its points `ds` apart along it (its ends kept; a loop stays closed).
+static func _resample(pts: Array, ds: float) -> Array:
+	var total := 0.0
+	for i in range(1, pts.size()):
+		total += (pts[i] as Vector3).distance_to(pts[i - 1])
+	var n := maxi(int(ceil(total / ds)), 2)
+	var out := [pts[0]]
+	var seg := 1
+	var run := 0.0
+	for k in range(1, n):
+		var want := total * k / n
+		while seg < pts.size() - 1 and run + (pts[seg] as Vector3).distance_to(pts[seg - 1]) < want:
+			run += (pts[seg] as Vector3).distance_to(pts[seg - 1])
+			seg += 1
+		var l := maxf((pts[seg] as Vector3).distance_to(pts[seg - 1]), 1e-9)
+		out.append((pts[seg - 1] as Vector3).lerp(pts[seg], clampf((want - run) / l, 0.0, 1.0)))
+	out.append(pts[-1])
+	return out

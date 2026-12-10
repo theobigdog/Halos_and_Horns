@@ -84,7 +84,12 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var two := material(true, palette)
 	# (her face casts no shadow of its own: the jaw's shadow lay across her neck as a grey-violet smudge; the hair
 	# over and round her head still casts the head's shadow)
-	var skin := K.put(sk, "SolenneHead_Skin", _skin_mesh(), one)
+	# (Dec 10: her neck is its own piece, drawn alike but taking no shadows, as the Lighthouse Keeper's bare skin under
+	# it does (LK_Bare): one receiving shadows and the other not, the two parted in a line in sun. No extra triangles.)
+	var parts := _neck_split()
+	var skin := K.put(sk, "SolenneHead_Skin", parts[0], one)
+	var neck := K.put(sk, "SolenneHead_Neck", parts[1], material(false, palette, true))
+	neck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	K.put(sk, "SolenneHead_Hair", _hair_mesh(), one)
 	K.put(sk, "SolenneHead_Fall", _fall_mesh(), two)
@@ -389,6 +394,33 @@ static func _skin_mesh() -> ArrayMesh:
 	b.tube(rings, false)
 	_cache["skin"] = _renormal(b.commit())
 	return _cache["skin"]
+
+
+# Her skin as [the face, the neck] (the neck's triangles: every corner marked by its colour's alpha 0.5).
+static func _neck_split() -> Array:
+	if _cache.has("split"):
+		return _cache["split"]
+	var arr := _skin_mesh().surface_get_arrays(0)
+	var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var face := PackedInt32Array()
+	var neck := PackedInt32Array()
+	for t in idx.size() / 3:
+		var a := idx[t * 3]
+		var b := idx[t * 3 + 1]
+		var c := idx[t * 3 + 2]
+		if absf(col[a].a - 0.5) < 0.1 and absf(col[b].a - 0.5) < 0.1 and absf(col[c].a - 0.5) < 0.1:
+			neck.append_array([a, b, c])
+		else:
+			face.append_array([a, b, c])
+	var out := []
+	for part in [face, neck]:
+		arr[Mesh.ARRAY_INDEX] = part
+		var mm := ArrayMesh.new()
+		mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		out.append(mm)
+	_cache["split"] = out
+	return out
 
 
 static func _grow(b, from: int) -> void:
@@ -812,15 +844,16 @@ static func _fall_mesh() -> ArrayMesh:
 
 # ---------------- the material ----------------
 
-static func material(two_sided: bool, palette := {}) -> ShaderMaterial:
+static func material(two_sided: bool, palette := {}, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	for k in palette:
 		if PALETTE.has(k):
 			params[k + "_col"] = Color(palette[k])
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("solenne_head" + ("2" if two_sided else ""), head + _code(), params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("solenne_head" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + _code(), params)
 
 
 static func _v3(v: Vector3) -> String:
@@ -1216,7 +1249,11 @@ void fragment() {
 		float nk = smoothstep(-0.104, -0.127, q.y);
 		vec3 mp = PIVOT + (rp - PIVOT) * GROW;
 		c = mix(c, skin_col * (0.98 + 0.03 * n3(mp * 140.0)), nk);
-		back = mix(back, skin_col * vec3(0.5, 0.2, 0.15) * 0.4, nk);
+		// (Dec 10, Ted: "the grey rectangle across their necks": down here her neck still took the body's OLD fill, a dark
+		// red-brown, while the Lighthouse Keeper's body has eased its skin's fill up to the face's (0.63, 0.55, 0.5) since
+		// Dec 9. In the Wardrobe, its sun behind her, the fill is most of what lights her front: the bottom of her neck
+		// came out a grey-brown band between a bright throat and a bright chest. Now the same fill as the body's there.)
+		back = mix(back, vec3(0.63, 0.55, 0.5), nk);
 		rough = mix(rough, 0.55, nk);
 		spec = mix(spec, 0.4, nk);
 		if (q.y > -0.14) {

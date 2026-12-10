@@ -40,6 +40,16 @@ const ARM_IN := 24.0
 # little"): the idles' arms come this much further in, and this far forward (degrees about the chest's side axis), so
 # the hands hang beside the thighs, just in front of a coat or skirt's flare, instead of out past it.
 const IDLE_IN := {"Idle": Vector2(9.0, 7.0), "Unarmed_Idle": Vector2(9.0, 7.0)}
+# ...and the knees (Ted, Dec 10, T18: "leg clipping that pops through their outfits in front, as they perform their idle
+# activity"). KayKit's idle breathes by bending both knees and sinking the hips; on the tall legs (that sink x LEGS) the
+# knees came about 10 cm forward at the bottom of every breath, out through every skirt, robe, coat and tabard front.
+# The tall idles keep their pose at the top of the breath (where the Wardrobe's pictures are taken) and only this share
+# of the bend from there; the hips sink only as far as those legs shorten, so the feet stay planted (_soften_idle).
+# At 0.3 the hips sink about 1 cm a breath (was 5) and no gown, robe or tabard is pierced; the coats on krampus.gd's
+# CoatPanels still let the outside of the left knee 1.5-3 cm past the panel at the bottom of the breath.
+const IDLE_BEND := {"Idle": 0.3, "Unarmed_Idle": 0.3}
+const IDLE_LEGS := ["upperleg.l", "lowerleg.l", "foot.l", "upperleg.r", "lowerleg.r", "foot.r"]
+static var soften_idle := true    # (preview tools turn it off to show the old idle; set before the first body is built)
 const TOP := 2.35                 # model height with the head (KayKit units)
 const HEAD := 0.43                # room left for a head, neck base to crown (chibi heads are about 1.0)
 
@@ -176,8 +186,90 @@ static func _tall_library(ap: AnimationPlayer, sk: Skeleton3D, old: Dictionary) 
 				if low < INF:
 					d.y = low * k + ((v - was).y - low) * float(BOB_GAITS[name])
 				a.track_set_key_value(t, key, now + d)
+		if soften_idle and IDLE_BEND.has(name):
+			_soften_idle(a, sk, IDLE_BEND[name])
 		lib.add_animation(name, a)
 	return lib
+
+
+# The idle's legs keep `keep` of their bend from the clip's first pose (the top of the breath), and the hips' sink is
+# worked out again from those legs so both feet stay where the clip put them. The leg and hips tracks are resampled
+# evenly (their keys don't line up). Measured on the skeleton's rests, so call with the tall rests in place.
+static func _soften_idle(a: Animation, sk: Skeleton3D, keep: float) -> void:
+	var rot := {}
+	var hips_t := -1
+	var tracks := {}   # bone -> [rotation track, position track] (-1: none)
+	for t in a.get_track_count():
+		var bone := str(a.track_get_path(t)).get_slice(":", 1)
+		var ty := a.track_get_type(t)
+		if ty != Animation.TYPE_ROTATION_3D and ty != Animation.TYPE_POSITION_3D:
+			continue
+		if not tracks.has(bone):
+			tracks[bone] = [-1, -1]
+		tracks[bone][0 if ty == Animation.TYPE_ROTATION_3D else 1] = t
+		if ty == Animation.TYPE_ROTATION_3D and bone in IDLE_LEGS and a.track_get_key_count(t) > 1:
+			rot[bone] = t
+		elif ty == Animation.TYPE_POSITION_3D and bone == "hips":
+			hips_t = t
+	if rot.is_empty() or hips_t < 0:
+		return
+	var hips := sk.find_bone("hips")
+	var n := 32
+	var times: Array[float] = []
+	for i in n + 1:
+		times.append(a.length * i / float(n))
+	var top := {}
+	for bone in rot:
+		top[bone] = a.rotation_track_interpolate(rot[bone], 0.0)
+	var new_rot := {}
+	for bone in rot:
+		new_rot[bone] = []
+	var new_hips: Array[Vector3] = []
+	for time in times:
+		var soft := {}
+		for bone in rot:
+			soft[bone] = (top[bone] as Quaternion).slerp(a.rotation_track_interpolate(rot[bone], time), keep)
+			new_rot[bone].append(soft[bone])
+		# the feet's height in the clip's own pose and with the softer legs; the hips move (in their parent's
+		# space) by the difference, so the feet come back to where the clip put them
+		var hp: Vector3 = a.position_track_interpolate(hips_t, time)
+		var was := 0.0
+		var now := 0.0
+		for foot in ["foot.l", "foot.r"]:
+			was += _posed(sk, a, tracks, {}, sk.find_bone(foot), time).origin.y * 0.5
+			now += _posed(sk, a, tracks, soft, sk.find_bone(foot), time).origin.y * 0.5
+		var parent := sk.get_bone_parent(hips)
+		var pb := _posed(sk, a, tracks, {}, parent, time).basis if parent >= 0 else Basis()
+		new_hips.append(hp + pb.inverse() * Vector3(0.0, was - now, 0.0))
+	for bone in rot:
+		var t: int = rot[bone]
+		while a.track_get_key_count(t) > 0:
+			a.track_remove_key(t, 0)
+		for i in times.size():
+			a.rotation_track_insert_key(t, times[i], new_rot[bone][i])
+	while a.track_get_key_count(hips_t) > 0:
+		a.track_remove_key(hips_t, 0)
+	for i in times.size():
+		a.position_track_insert_key(hips_t, times[i], new_hips[i])
+
+
+# A bone's model-space transform at `time` in clip `a` (rests where it has no track; `swap` overrides rotations).
+static func _posed(sk: Skeleton3D, a: Animation, tracks: Dictionary, swap: Dictionary, bone: int, time: float) -> Transform3D:
+	var xf := Transform3D()
+	var i := bone
+	while i >= 0:
+		var name := sk.get_bone_name(i)
+		var r := sk.get_bone_rest(i)
+		var tr: Array = tracks.get(name, [-1, -1])
+		var b := r.basis
+		if swap.has(name):
+			b = Basis(swap[name] as Quaternion)
+		elif tr[0] >= 0:
+			b = Basis(a.rotation_track_interpolate(tr[0], time))
+		var o := a.position_track_interpolate(tr[1], time) if tr[1] >= 0 else r.origin
+		xf = Transform3D(b, o) * xf
+		i = sk.get_bone_parent(i)
+	return xf
 
 
 # The tall body's crouch (crouch_modifier.gd's numbers are for chibi legs): shallower, the joints bent this share of

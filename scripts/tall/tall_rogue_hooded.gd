@@ -7,7 +7,7 @@ extends RefCounted
 
 const R = preload("res://scripts/tall/tall_rogue.gd")
 const NAME := "TallRogueHooded"
-const LABEL := "Hooded Rogue"
+const LABEL := "Rogue"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""

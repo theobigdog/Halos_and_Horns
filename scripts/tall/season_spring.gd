@@ -6,7 +6,7 @@
 #     the sweetheart neckline, a cream stomacher embroidered with a gold vine below; a fine gold choker with a cherry
 #     blossom at its front; leaf sleeves over each shoulder (rows of leaves over a row of pale petals) with blossoms at
 #     their roots and a little blue butterfly resting on her right shoulder; gold vines twining round her forearms, leaves
-#     on them;
+#     on them; a fine living green vine up each arm from the wrist to under the sleeve (Dec 10), tiny leaves, buds, blossoms;
 #   - a slim gold belt engraved with a running vine, a primrose and a cherry blossom at its front; under it an overskirt
 #     like an upturned flower: long green leaves under a layer of broad cream-gold petals;
 #   - a long gown of spring green deepening to moss at the hem, a cream front panel with a gold vine climbing it, a meadow
@@ -105,6 +105,8 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 			H.add(sk, role, pal)
 		"upper":
 			K.put(sk, "Spring_Body", _body_mesh(), material(skin, false))
+			# (the skin above the neckline: its own piece taking no shadows, as her head's neck does (F.split_bare))
+			K.put(sk, "Spring_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "Spring_Gold", _gold_mesh(), material(skin, true))
 			K.put(sk, "Spring_Sleeves", _sleeves_mesh(), H.flora_material())
 		"lower":
@@ -140,8 +142,16 @@ static func _body_mesh() -> ArrayMesh:
 		F.arm(b, side, P_BODICE)
 		b.group()
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit(), true)
+	var both := F.split_bare(F.true_normals(b, b.commit(), true), P_BODICE, NECK_V)
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
+
+
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
 
 
 # ================================================================ gold: forearm vines, belt, choker
@@ -212,7 +222,6 @@ static func _gold_mesh() -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		_arm_vine(b, side)
 	_belt(b)
-	_choker(b)
 	_cache["gold"] = b.commit()
 	return _cache["gold"]
 
@@ -266,11 +275,11 @@ static func _sleeves_mesh() -> ArrayMesh:
 			var c2 := F.arm_point(side, 0.19, 0.05, 0.034)
 			H.blossom(b, c2, (c2 - F.arm_center(side, 0.19)).normalized(), 0.016, H.FLOWER_PRIMROSE, 0.7, 0.25)
 		_vine_leaves(b, side)
+		_arm_greenery(b, side)
 	# a little blue butterfly resting on her right shoulder's leaves, facing forward
 	var bc := F.arm_point(-1.0, 0.212, 0.15, 0.05)
 	var bn := (bc - F.arm_center(-1.0, 0.215)).normalized()
 	H.butterfly(b, bc, Vector3(0.25, 0.0, 1.0), bn, 0.052, 0.0, 0.31)
-	_choker_bloom(b)
 	_belt_blooms(b)
 	_cache["sleeves"] = b.commit()
 	return _cache["sleeves"]
@@ -289,6 +298,131 @@ static func _vine_leaves(b, side: float) -> void:
 		var dir := (tg + tg.cross(out) * sd * 0.9).normalized()
 		H.leaf(b, p + out * 0.0015, dir, out, 0.026, 0.0075, 0.55 + 0.1 * k, K.hash1(k * 1.7 + side), 0.04,
 				func(q: Vector3) -> Vector3: return _off_arm(side, q, 0.0045))
+
+
+# ---------------------------------------------------------------- living vines up her arms
+# (Ted, Dec 10: "some 'greenery' added to the skin? Maybe some tiny vines or something going up the arms") A fine green
+# vine on each arm from the wrist to under the leaf sleeve: on the forearm it winds with the gold vine half a turn behind
+# it (the same pitch, so the two never cross), easing to a looser wind up the upper arm; tiny leaves alternating along
+# it, two or three buds and small blossoms, a few curling tendrils. In the sleeves' flora mesh (the flora shader's stem,
+# leaf and blossom), skinned by F.rule like the arm under it. Nothing but the stem in the elbow's crease (its front, where
+# it folds), and nothing on the upper arm's inner side, which lies against her when her arms hang.
+const GVINE_X0 := 0.3         # its top, tucked under the sleeve's petals
+const GVINE_X1 := 0.962       # its foot, at the wrist
+const GVINE_UP := 0.55        # the upper arm's wind, as a share of the forearm's
+const GVINE_N := 84
+const GVINE_D := 0.0031       # the stem's middle off the skin
+const GVINE_R := 0.0019
+
+
+# [points, way out from the arm at each, x at each, phi at each], wrist to shoulder.
+static func _gvine(side: float) -> Array:
+	var key := "gvine_%d" % int(side)
+	if _cache.has(key):
+		return _cache[key]
+	var rate := TAU * VINE_TURNS / (VINE_X1 - VINE_X0)    # the gold vine's radians per unit along the arm
+	var pts := []
+	var outs := []
+	var xs := []
+	var phis := []
+	var w := (VINE_X1 - GVINE_X1) * rate
+	var x_prev := GVINE_X1
+	for i in GVINE_N:
+		var x := lerpf(GVINE_X1, GVINE_X0, float(i) / (GVINE_N - 1))
+		# (on the forearm exactly the gold vine's wind; above it a looser one, eased in over the gold vine's last few cm)
+		w += (x_prev - x) * rate * lerpf(GVINE_UP, 1.0, smoothstep(0.7, 0.76, x))
+		x_prev = x
+		var phi := 0.6 + PI + w * side + 0.07 * sin(x * 55.0)
+		var p := F.arm_point(side, x, phi, GVINE_D)
+		pts.append(p)
+		outs.append((p - F.arm_point(side, x, phi, 0.0)).normalized())
+		xs.append(x)
+		phis.append(phi)
+	_cache[key] = [pts, outs, xs, phis]
+	return _cache[key]
+
+
+# May a leaf or a flower grow here? Not in the elbow's crease, not on the upper arm's inner side.
+static func _gvine_room(x: float, phi: float) -> bool:
+	if absf(x - F.ELBOW_X) < 0.055 and sin(phi) > -0.25:
+		return false
+	if x < F.ELBOW_X and cos(phi) < -0.45:
+		return false
+	return true
+
+
+static func _arm_greenery(b, side: float) -> void:
+	var g := _gvine(side)
+	var pts: Array = g[0]
+	var outs: Array = g[1]
+	var xs: Array = g[2]
+	var phis: Array = g[3]
+	var cnt := pts.size()
+	b.group()
+	b.paint(Color(0.0, 0.0, 0.0, 1.0), H.FK_STEM)
+	b.round_tube(pts, Vector3.UP, 4, func(t: float) -> float:
+		return GVINE_R * (0.45 + 0.55 * smoothstep(0.0, 0.04, t)) * (1.0 - 0.35 * t), true)
+	# tiny leaves, alternating sides, pointing on up the vine; a little smaller toward the shoulder
+	var sd := 1.0 if side > 0.0 else -1.0
+	var k := 0
+	var i := 3
+	while i < cnt - 4:
+		var x: float = xs[i]
+		if _gvine_room(x, phis[i]):
+			var p: Vector3 = pts[i]
+			var tg: Vector3 = ((pts[i + 1] as Vector3) - (pts[i - 1] as Vector3)).normalized()
+			var out: Vector3 = outs[i]
+			var dir := (tg * 0.75 + tg.cross(out).normalized() * sd).normalized()
+			var len := lerpf(0.0195, 0.015, float(i) / cnt) * (0.85 + 0.3 * K.hash1(k * 2.3 + side * 3.0))
+			H.leaf(b, p + out * 0.0008, dir, out, len, len * 0.38, 0.45 + 0.45 * K.hash1(k * 1.9 + side), K.hash1(k * 4.1 + side * 7.0),
+					0.03, func(q: Vector3) -> Vector3: return _off_arm(side, q, 0.0026), 3)
+			sd = -sd
+			k += 1
+		i += 4
+	# a few tendrils: fine green curls off the vine, coiling flat against the arm
+	for e in [[0.12, 1.0], [0.47, -1.0], [0.8, 1.0]]:
+		var j := _gvine_near(side, float(e[0]))
+		if j < 0:
+			continue
+		var p: Vector3 = pts[j]
+		var out: Vector3 = outs[j]
+		var tg: Vector3 = ((pts[j + 1] as Vector3) - (pts[j - 1] as Vector3)).normalized()
+		var s := tg.cross(out).normalized() * float(e[1])
+		var path := []
+		for m in 9:
+			var t := float(m) / 8.0
+			var a := t * 4.2
+			var r := 0.0055 * (1.0 - 0.7 * t)
+			path.append(p + s * (0.002 + r * sin(a) + 0.003 * t) + tg * (r * (1.0 - cos(a)) * 0.9 + 0.002 * t) + out * 0.0004 * t)
+		b.group()
+		b.paint(Color(0.0, 0.0, 0.0, 1.0), H.FK_STEM)
+		b.round_tube(path, out, 3, func(t: float) -> float: return 0.00062 * (1.0 - 0.6 * t), true)
+	# blossoms and buds in her spring colours (a cherry blossom and a violet or primrose; buds of cherry and apricot)
+	var flowers := [[0.2, H.FLOWER_CHERRY, false], [0.36, H.FLOWER_APRICOT, true], [0.62, H.FLOWER_VIOLET if side > 0.0 else H.FLOWER_PRIMROSE, false],
+			[0.78, H.FLOWER_CHERRY, true], [0.93, H.FLOWER_CHERRY, false]]
+	for fi in flowers.size():
+		var f: Array = flowers[fi]
+		var j := _gvine_near(side, float(f[0]))
+		if j < 0:
+			continue
+		var p: Vector3 = pts[j]
+		var out: Vector3 = outs[j]
+		var bud: bool = f[2]
+		var r := 0.0042 if bud else 0.0078 - 0.0012 * float(f[0])
+		H.blossom(b, p + out * (0.0016 if bud else 0.0022), out, r, float(f[1]), K.hash1(fi * 3.3 + side * 11.0), 1.9 if bud else 0.3)
+
+
+# The vine's point nearest `s` of the way along it (0 the wrist .. 1 the shoulder) that has room for a flower, or -1.
+static func _gvine_near(side: float, s: float) -> int:
+	var g := _gvine(side)
+	var cnt: int = (g[0] as Array).size()
+	var i0 := clampi(int(s * (cnt - 1)), 2, cnt - 3)
+	for dd in 14:
+		for sg: int in [1, -1]:
+			var i := i0 + dd * sg
+			if i >= 2 and i < cnt - 2 and _gvine_room(g[2][i], g[3][i]) and cos(float(g[3][i])) > -0.35:
+				return i
+	return -1
 
 
 # Keep a point at least `d` off her arm.
@@ -1005,14 +1139,15 @@ static func _edge_tube(bags: Array, side: float) -> void:
 
 # ================================================================ the body's material and shader
 
-static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("season_spring" + ("2" if two_sided else ""), head + SHADER.replace("$NECKLINE", _neckline_code()), params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("season_spring" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + SHADER.replace("$NECKLINE", _neckline_code()), params)
 
 
 # The bodice's neckline for the shader (the figure's line for NECK_V, whatever is set when this is asked).

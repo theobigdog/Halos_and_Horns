@@ -113,7 +113,7 @@ const TALL_VARIANT := {"TallKnightBare": "TallKnight", "TallBarbarianBare": "Tal
 # from each team").
 const LISTED_HEADS := {
 	"angel": [["TallKnightAmari", "Amari"], ["TallBarbarianRowan", "Rowan"], ["TallMageLiora", "Liora"],
-		["TallMage", "Angel-Mage"], ["TallRogueHooded", "Hooded Rogue"], ["Treetopper", "Tree-topper"],
+		["TallMage", "Angel-Mage"], ["TallRogueHooded", "Rogue"], ["Treetopper", "Tree-topper"],
 		["Lightkeeper", "Lighthouse Keeper"], ["LightkeeperSolenne", "Solenne"], ["StormSeraph", "Storm Seraph"],
 		["GlassSaint", "Stained-glass Saint"], ["GuardianPaladin", "Guardian Paladin"], ["PearlyBouncer", "Pearly-gates Bouncer"],
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
@@ -125,7 +125,7 @@ const LISTED_HEADS := {
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Hell's Receptionist"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
-		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", ""], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""],
+		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""],
 		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
 }

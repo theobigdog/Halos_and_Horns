@@ -5,6 +5,9 @@
 #   - a dragon's head on a thick scaled neck: a domed, armoured skull, a long snout with a ridge down its bridge and
 #     flared nostrils that glow and breathe embers, heavy brow ridges slanting down over molten eyes (slit pupils, a
 #     slow blink), a row of ivory teeth hanging over the lower jaw with two long fangs, spikes swept back off the cheeks;
+#   - the muzzle (rebuilt Dec 10, Ted's T9: "a little too flat, especially the lower jaw... more like a crocodile's"):
+#     a deep, arched nasal bridge to two nostril bosses at a blunt, rounded tip, a thick upper lip; under it a heavy
+#     lower jaw, deepest under the eye, one convex curve forward into a deep rounded chin;
 #   - the lower jaw is its own rigid piece on a hinge (scripts/mouth_rig.gd drops it now and then standing about): open,
 #     it shows a dark red mouth and a throat glowing like a furnace (brighter the wider it opens);
 #   - his crown (horns_dragon): two great ridged horns swept back over his skull, a smaller pair below them, and a frill
@@ -47,17 +50,23 @@ const Z_TIP := 0.32            # the tip of his snout
 const HINGE := Vector3(0.0, 2.042, -0.065)    # the jaw's hinge: the back corner of the mouth, under and behind the eye
 const JAW_OPEN := 0.28         # radians, its widest
 # the top of the head (y) along z
-const TOP := [[-0.13, 2.105], [-0.1, 2.145], [-0.06, 2.166], [-0.01, 2.17], [0.04, 2.16], [0.09, 2.136], [0.14, 2.104],
-		[0.19, 2.088], [0.25, 2.083], [0.29, 2.08], [0.32, 2.062]]
+# (Dec 10, Ted's T9: "a little too flat, especially the lower jaw... more like a crocodile's mouth": the muzzle in front
+# of the eyes rebuilt as a dragon's: a short stop under the brows, then a deep, arched nasal bridge that stays high to
+# the nostril bosses, a blunt rounded tip; the lower jaw below is a heavy one of its own)
+const TOP := [[-0.13, 2.105], [-0.1, 2.145], [-0.06, 2.166], [-0.01, 2.17], [0.04, 2.16], [0.09, 2.136], [0.13, 2.113],
+		[0.17, 2.104], [0.21, 2.098], [0.25, 2.093], [0.28, 2.089], [0.305, 2.08], [0.32, 2.066]]
 # the bottom of the upper head (y) behind the snout (in front of it the palate, just under the mouth line)
 const BOT := [[-0.13, 2.08], [-0.1, 2.02], [-0.06, 1.988], [-0.01, 1.985], [0.03, 2.0], [0.07, 2.024], [0.11, 2.032]]
 # its half width along z
-const WID := [[-0.13, 0.042], [-0.1, 0.064], [-0.06, 0.079], [-0.01, 0.085], [0.03, 0.084], [0.08, 0.074], [0.13, 0.061],
-		[0.18, 0.052], [0.23, 0.049], [0.28, 0.048], [0.32, 0.036]]
-# the lower jaw: its bottom (y) and half width along z
-const JAW_BOT := [[-0.088, 2.03], [-0.05, 2.002], [-0.01, 1.98], [0.05, 1.978], [0.12, 1.984], [0.2, 1.992], [0.27, 2.0], [0.31, 2.018]]
-const JAW_Z0 := -0.088
-const JAW_Z1 := 0.312
+const WID := [[-0.13, 0.042], [-0.1, 0.064], [-0.06, 0.079], [-0.01, 0.085], [0.03, 0.084], [0.08, 0.074], [0.13, 0.062],
+		[0.18, 0.055], [0.23, 0.053], [0.27, 0.054], [0.3, 0.05], [0.32, 0.04]]
+# the lower jaw: its bottom (y) along z (smooth through the points): a heavy mandible, deepest under the eye where the
+# jaw muscles pull, its underside one long convex curve forward into a deep, rounded chin (a dragon's, not a
+# crocodile's flat strap); its back rising to the hinge
+const JAW_BOT := [[-0.09, 2.03], [-0.065, 1.992], [-0.03, 1.968], [0.02, 1.954], [0.08, 1.95], [0.14, 1.953], [0.2, 1.96],
+		[0.245, 1.968], [0.28, 1.979], [0.302, 1.993], [0.317, 2.014]]
+const JAW_Z0 := -0.09
+const JAW_Z1 := 0.317
 # the eye (his left; the right mirrors it): where on the head, and its half sizes (along, up, out)
 const EYE_Z := 0.09
 const EYE_A := 0.5             # the angle round the head's section (0 his left side, PI/2 the top)
@@ -105,7 +114,7 @@ static func web_mesh() -> ArrayMesh:
 					var r := lerpf(0.02, reach * (1.0 - 0.3 * sin(PI * u)), f)
 					var y := HINGE.y - sin(ph) * r
 					var z := HINGE.z + cos(ph) * r
-					row.append(Vector3(s * _c(WID, z) * 0.7, y, z))
+					row.append(Vector3(s * _wid(z) * 0.7, y, z))
 				rows.append(row)
 			b.paint(Color(0.0 if face == 0 else 0.6, 0, 0, 1), P_HEAD)
 			b.group()
@@ -141,6 +150,42 @@ static func g2(x: float, y: float, sx: float, sy: float) -> float:
 
 static func _c(table: Array, x: float) -> float:
 	return K.curve(table, x)
+
+
+# The same table read smoothly (Catmull-Rom through its points: no creases where the profile turns).
+static func _cs(table: Array, x: float) -> float:
+	var n := table.size()
+	if x <= float(table[0][0]):
+		return table[0][1]
+	if x >= float(table[n - 1][0]):
+		return table[n - 1][1]
+	var i := 0
+	while x > float(table[i + 1][0]):
+		i += 1
+	var x0: float = table[i][0]
+	var x1: float = table[i + 1][0]
+	var t := (x - x0) / (x1 - x0)
+	var p0: float = table[maxi(i - 1, 0)][1]
+	var p1: float = table[i][1]
+	var p2: float = table[i + 1][1]
+	var p3: float = table[mini(i + 2, n - 1)][1]
+	# (tangents scaled to the knots' own spacing, so uneven steps don't overshoot)
+	var xa: float = table[maxi(i - 1, 0)][0]
+	var xb: float = table[mini(i + 2, n - 1)][0]
+	var m1 := (p2 - p0) / maxf(x1 - xa, 1e-6) * (x1 - x0)
+	var m2 := (p3 - p1) / maxf(xb - x0, 1e-6) * (x1 - x0)
+	var t2 := t * t
+	var t3 := t2 * t
+	return (2.0 * t3 - 3.0 * t2 + 1.0) * p1 + (t3 - 2.0 * t2 + t) * m1 + (-2.0 * t3 + 3.0 * t2) * p2 + (t3 - t2) * m2
+
+
+# The muzzle's tables read smoothly in front of the eyes (behind them exactly as before).
+static func _top(z: float) -> float:
+	return lerpf(_c(TOP, z), _cs(TOP, z), smoothstep(0.1, 0.14, z))
+
+
+static func _wid(z: float) -> float:
+	return lerpf(_c(WID, z), _cs(WID, z), smoothstep(0.1, 0.14, z))
 
 
 # A mesh with its rest normals in CUSTOM1 (the shader reads which way a surface faced at rest: the belly plates, the
@@ -265,16 +310,20 @@ static func _end_k(z: float) -> float:
 # A point on the upper head at z, angle a round its section (0 his left, PI/2 the top, -PI/2 the palate underneath).
 static func head_point(z: float, a: float) -> Vector3:
 	var ym := mouth_y(z)
-	var top := _c(TOP, z)
+	var top := _top(z)
 	var snout := smoothstep(0.04, 0.11, z)
 	var bot := lerpf(_c(BOT, clampf(z, Z_BACK, 0.11)), ym - 0.012, snout)
-	var w := _c(WID, z)
+	var w := _wid(z)
 	var c := cos(a)
 	var s := sin(a)
-	var et := 2.9
+	# (the muzzle's section a rounded arch, not a box: its sides fall steeply to the lips, its top a full curve)
+	var muz := smoothstep(0.12, 0.18, z)
+	var et := lerpf(2.9, 2.35, muz)
 	var eb := lerpf(2.2, 6.0, snout)
 	var e := et if s > 0.0 else eb
 	var x := signf(c) * pow(absf(c), 2.0 / e) * w
+	# (the bridge narrower than the lips: an arch, not a box)
+	x *= 1.0 - 0.14 * pow(maxf(s, 0.0), 1.5) * muz
 	var y := ym + (top - ym) * pow(absf(s), 2.0 / et) if s > 0.0 else ym - (ym - bot) * pow(absf(s), 2.0 / eb)
 	# the jaw muscles: the lower sides fuller just in front of the hinge
 	x *= 1.0 + 0.045 * g(z - 0.0, 0.05) * smoothstep(0.4, -0.5, s)
@@ -290,9 +339,15 @@ static func head_point(z: float, a: float) -> Vector3:
 	# the ridge down the bridge of the snout, a low crest over the skull
 	y += 0.0055 * g(x, 0.011) * smoothstep(0.1, 0.14, z) * smoothstep(0.3, 0.26, z) * up
 	y += 0.007 * g(x, 0.022) * smoothstep(0.08, 0.0, z) * smoothstep(-0.12, -0.06, z) * up
-	# the nostrils: two flared mounds on top at the tip
-	y += 0.01 * g2(ax - 0.025, z - 0.29, 0.012, 0.014) * up
-	x += signf(x) * 0.006 * g2(ax - 0.04, z - 0.284, 0.02, 0.016) * smoothstep(-0.3, 0.3, s)
+	# the nostril bosses: two rounded knobs of bone on top at the tip, a shallow saddle between them, flaring the snout's
+	# sides out under them
+	y += 0.015 * g2(ax - 0.026, z - 0.288, 0.013, 0.016) * up
+	y -= 0.003 * g2(x, z - 0.29, 0.008, 0.02) * up
+	x += signf(x) * 0.007 * g2(ax - 0.042, z - 0.284, 0.02, 0.02) * smoothstep(-0.3, 0.3, s)
+	# the upper lip: a thick rim of scale along the mouth's edge, overhanging the lower jaw a little
+	x += signf(x) * 0.0035 * g(s + 0.12, 0.2) * snout * smoothstep(0.32, 0.27, z)
+	# the cheeks of the muzzle: full under the eye, toward the jaw muscles
+	x += signf(x) * 0.004 * g2(z - 0.13, s + 0.1, 0.05, 0.35) * snout
 	# the ends rounded off
 	var k := _end_k(z)
 	var cy := (top + bot) * 0.5
@@ -407,7 +462,7 @@ static func _upper_teeth(b) -> void:
 		var n := 12
 		for k in n:
 			var z := lerpf(0.05, 0.292, float(k) / (n - 1))
-			var w := _c(WID, z)
+			var w := _wid(z)
 			var fang := g(z - 0.232, 0.013)
 			var len := lerpf(0.011, 0.016, float(k) / (n - 1)) + 0.02 * fang
 			var x := (w * 0.86) * s
@@ -422,24 +477,39 @@ static func _upper_teeth(b) -> void:
 
 static func jaw_point(z: float, a: float) -> Vector3:
 	var ym := mouth_y(z) - 0.0125
-	var bot := _c(JAW_BOT, z)
-	var w := _c(WID, z) * lerpf(0.86, 0.8, smoothstep(0.0, 0.1, z))
+	var bot := _cs(JAW_BOT, z)
+	var w := _wid(z) * lerpf(0.86, 0.8, smoothstep(0.0, 0.1, z))
 	var c := cos(a)
 	var s := sin(a)
-	var e := 5.0 if s > 0.0 else 2.3
-	var x := signf(c) * pow(absf(c), 2.0 / e) * w
-	var y := ym + 0.006 * pow(absf(s), 2.0 / e) if s > 0.0 else ym - (ym - bot) * pow(absf(s), 2.0 / e)
+	var x := 0.0
+	var y := 0.0
+	if s > 0.0:
+		x = signf(c) * pow(absf(c), 0.4) * w
+		y = ym + 0.006 * pow(absf(s), 0.4)
+	else:
+		# below the lips: the jaw's walls drop steeply (under the upper teeth), swell out a little lower down where the
+		# jaw muscles and the bone are thickest, and turn under in a broad, full U (not a flat strap)
+		var e := 2.6
+		x = signf(c) * pow(absf(c), 2.0 / e) * w * (1.0 + 0.075 * smoothstep(0.15, 0.6, -s))
+		y = ym - (ym - bot) * pow(absf(s), 2.0 / e)
 	# the floor of the mouth sunk between the tooth rows, a tongue lying along it
 	var xn := absf(x) / maxf(w, 0.001)
 	var inner := smoothstep(0.2, 0.6, s) * smoothstep(0.02, 0.06, z) * smoothstep(0.3, 0.26, z)
 	y -= inner * (0.013 * (1.0 - smoothstep(0.5, 0.78, xn)) - 0.008 * g(x, 0.016) * smoothstep(0.26, 0.2, z))
-	# a chin knob and a ridge along the jaw's lower edge
-	y -= 0.006 * g(z - 0.265, 0.03) * smoothstep(0.0, -0.6, s) * g(x, 0.03)
-	x += signf(x) * 0.004 * g(s + 0.5, 0.25) * smoothstep(0.02, 0.12, z)
+	# the chin: a broad, rounded boss under the front (the two halves of the jaw fused), and a ridge along each side of
+	# the jaw's lower edge running back to the angle of the jaw
+	var under := smoothstep(-0.2, -0.7, s)
+	y -= 0.007 * g(z - 0.255, 0.04) * under * g(x, 0.026)
+	x += signf(x) * 0.004 * g(s + 0.55, 0.25) * smoothstep(0.0, 0.1, z) * smoothstep(0.3, 0.22, z)
+	# the jaw muscle bulging over the back of the jaw, below and in front of the hinge
+	x += signf(x) * 0.006 * g2(z + 0.03, s + 0.25, 0.045, 0.45)
+	# the ends rounded: the back into the hinge, the front a round chin curling up into the lip
 	var tb := clampf((z - JAW_Z0) / 0.03, 0.0, 1.0)
-	var tf := clampf((JAW_Z1 - z) / 0.03, 0.0, 1.0)
-	var k := sqrt(maxf(1.0 - (1.0 - tb) * (1.0 - tb), 0.0)) * sqrt(maxf(1.0 - (1.0 - tf) * (1.0 - tf), 0.0))
-	var cy := (ym + bot) * 0.5
+	var tf := clampf((JAW_Z1 - z) / 0.042, 0.0, 1.0)
+	var kb := sqrt(maxf(1.0 - (1.0 - tb) * (1.0 - tb), 0.0))
+	var kf := sqrt(maxf(1.0 - (1.0 - tf) * (1.0 - tf), 0.0))
+	var k := kb * kf
+	var cy := lerpf((ym + bot) * 0.5, ym - 0.008, 1.0 - kf)
 	return Vector3(x * k, cy + (y - cy) * k, z)
 
 
@@ -469,7 +539,7 @@ static func jaw_mesh() -> ArrayMesh:
 	for s: float in [-1.0, 1.0]:
 		for k in 8:
 			var z := lerpf(0.07, 0.285, float(k) / 7.0)
-			var w := _c(WID, z) * 0.8
+			var w := _wid(z) * 0.8
 			var fang := g(z - 0.265, 0.012)
 			spike(b, Vector3(w * 0.8 * s, mouth_y(z) - 0.012, z), Vector3(0.05 * s, 1.0, 0.1), 0.009 + 0.012 * fang, 0.0036 + 0.0015 * fang, Vector3.ZERO, 6, 3)
 	# two short spikes under the chin

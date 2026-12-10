@@ -1,6 +1,6 @@
 # The Pearly-gates Bouncer (angel; Dec 8, the Pearly-gates Bouncer / Hell's Receptionist pair). An ORIGINAL design
 # from Ted's to-do ("goofy: shades and a clipboard"; the SDXL pictures in tools/previews/concepts/bouncer/ were mood
-# only): heaven's big, broad, good-natured doorman. Not menacing: he smirks, he checks the list, he lets you in.
+# only): heaven's big, broad, good-natured doorman. Not menacing: he smirks, he checks your pass, he lets you in.
 #   - his head (pearly_bouncer_head.gd): a shaved, polished head on the men's face (amari_head.gd's), a calm closed half-smile, wraparound
 #     shades with a gold brow bar, a security earpiece with a coiled wire down the back of his neck;
 #   - a crisp white dinner jacket on the tall men's figure (tall_figure_m.gd, M), cut broad: it stands off his chest
@@ -11,10 +11,10 @@
 #   - a white shirt with a stand collar and points, a gold satin tie, white cuffs with gold cufflinks;
 #   - white trousers with a pressed crease, falling straight to a break over two-tone spectator shoes (polished white,
 #     gold wingtip caps and heels, brogue dots, dark soles with a raised heel);
-#   - the guest list: a pearl clipboard in his left hand (rigid on the wrist, part of the upper), its gold clip holding
-#     a list of names (checked off in gold, one crossed out in red) and a white quill with a gold nib;
-#   - his crown (crown(), "pearly_halo"): a neat gold halo with two tiny stanchions and a red velvet rope across its
-#     front (no entry without a reservation);
+#   - his pass (Dec 10, in place of the clipboard Ted let go): a red velvet lanyard down either side of his tie to a
+#     gold clip, a pearl all-access card on it (a velvet band, a winged gold halo, VIP); both hands empty and relaxed;
+#   - his crown (crown(), "pearly_halo"): a big gold halo (Dec 10: over twice as wide, the rope twice as thick) with
+#     two brass stanchions and a swag of red velvet cord across its front (no entry without a reservation);
 #   - feathered white angel wings tipped and veined in gold, in span sections (Arm, Forearm, Hand) for the articulated
 #     wing system (the structure of the Lighthouse Keeper's, copied: a smooth leading edge, rows of coverts, the flight
 #     feathers hanging from just behind the bones), broader and rounder.
@@ -41,7 +41,7 @@ const PALETTE := {
 	"board": "#efe9de", "paper": "#fdfcf7", "ink": "#3a3f55", "red": "#c8323c",
 	"feather": "#fffdf6",
 	"lens": "#101219", "lens_tint": "#4a2f18", "wire": "#e4ddcf",
-	"velvet": "#a0162a", "velvet_hi": "#e0485a",
+	"velvet": "#b8142e", "velvet_hi": "#ff5c70",
 }
 
 # Part ids (CUSTOM0.w, SHADER). The head module's shades and earpiece use H.P_LENS, H.P_FRAME, H.P_WIRE.
@@ -52,8 +52,8 @@ const P_GOLD := 3.0        # COLOR.a: 1 polished, 0.5 a button (UV its face), 0.
 const P_TIE := 4.0
 const P_TROUSER := 5.0     # UV.x round the leg (0 / 1 its front: the crease)
 const P_SHOE := 6.0        # COLOR.a: 1 the upper, 0.5 the sole
-const P_BOARD := 7.0       # COLOR.a: 1 the board, 0.5 the paper (UV)
-const P_FEATHER := 8.0     # UV (across 0..1, along 0..1)
+const P_BOARD := 7.0       # the pass: COLOR.a 1 its back and edges, 0.5 its face (UV)
+const P_FEATHER := 8.0     # the lanyard (UV.x across 0..1, UV.y along)
 const P_SILK := 9.0
 
 static var _cache := {}
@@ -76,7 +76,7 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			K.put(sk, "PB_Body", _body_mesh(), m)
 			K.put(sk, "PB_Jacket", _jacket_mesh(), material(skin, true))
 			K.put(sk, "PB_Trims", _trims_mesh(), m)
-			K.put(sk, "PB_Clipboard", _clipboard_mesh(), material(skin, true))
+			K.put(sk, "PB_Pass", _pass_mesh(), material(skin, true))
 		"lower":
 			K.put(sk, "PB_Legs", _legs_mesh(), m)
 
@@ -811,123 +811,108 @@ static func _shoe(b, side: float) -> void:
 	b.tube(srings, true)
 
 
-# ================================================================ the guest list: a clipboard in his left hand
+# ================================================================ his pass: a velvet lanyard and an all-access card
 
-# Built in the rest pose about his left hand (palm down, fingers out along +X): the board lies flat just over his
-# thumb, in front of his fingers, so hanging at his side it stands upright beside his leg, held by its back edge.
-# Its outer face (+Y here) carries the list. Rigid on the wrist (the palm's bone).
-const CB_X := Vector2(0.952, 1.222)     # along the arm (hanging: top .. bottom)
-const CB_Z := Vector2(0.052, 0.252)     # from his hand forward
-const CB_T := 0.0065
-
-
-static func _cb_y() -> float:
-	return M.ARM_Y + 0.0015
-
-
-static func _round_rect(x0: float, x1: float, z0: float, z1: float, r: float, y: float, n := 4) -> Array:
-	var out := []
-	var cs := [Vector2(x1 - r, z1 - r), Vector2(x0 + r, z1 - r), Vector2(x0 + r, z0 + r), Vector2(x1 - r, z0 + r)]
-	for k in 4:
-		for i in n + 1:
-			var a := PI * 0.5 * k + PI * 0.5 * float(i) / n
-			var c: Vector2 = cs[k]
-			out.append(Vector3(c.x + cos(a) * r, y, c.y + sin(a) * r))
-	return out
+# (Dec 10, Ted: "he can lose the clipboard. Is there anything else we can give him for the look?") Heaven's door staff
+# wear their pass: a red velvet lanyard (the halo's rope, gold-edged) from under his shirt collar down either side of
+# his tie to a gold swivel clip, and on it a pearl card in the open V of his jacket, a velvet band across its top, a
+# gold halo with little wings on it and VIP in red. Both hands are empty now (M.hand's relaxed hands, nothing to hold).
+const PASS_TOP := 1.647        # the card's top edge (on his chest, inside the jacket's V)
+const PASS_BOT := 1.566
+const PASS_W := 0.025          # its half width
+const PASS_D := 0.0175         # how far its top stands off his shirt (in front of the tie)
+const RIBBON_W := 0.0062       # the lanyard's half width
 
 
-static func _clipboard_mesh() -> ArrayMesh:
-	if _cache.has("clipboard"):
-		return _cache["clipboard"]
+# The card's corner at (u across -1..1, v down 0..1), `off` toward its back: hanging straight down from its top.
+static func _pass_pt(u: float, v: float, off := 0.0) -> Vector3:
+	var top := M.torso_front(PASS_TOP, 0.0, PASS_D, 1.0)
+	return Vector3(u * PASS_W, lerpf(PASS_TOP, PASS_BOT, v), top.z + 0.0035 * v - off)
+
+
+static func _pass_mesh() -> ArrayMesh:
+	if _cache.has("pass"):
+		return _cache["pass"]
 	var b := K.Bag.new()
-	b.use(["wrist.l"])
-	var y0 := _cb_y()
-	var y1 := y0 + CB_T
-	# the board: pearl-white, rounded corners, its edge gilt
-	b.group()
-	b.paint(Color(1, 1, 1, 1), P_BOARD)
-	var lo := _round_rect(CB_X.x, CB_X.y, CB_Z.x, CB_Z.y, 0.014, y0)
-	var hi := _round_rect(CB_X.x, CB_X.y, CB_Z.x, CB_Z.y, 0.014, y1)
-	var mid := _round_rect(CB_X.x, CB_X.y, CB_Z.x, CB_Z.y, 0.014, (y0 + y1) * 0.5)
-	b.tube([lo, mid, hi], true)
-	# the list: a sheet on its outer face (UV: u across, v down from the top)
-	b.group()
-	b.paint(Color(1, 1, 1, 0.5), P_BOARD)
-	var rows := []
-	var uvs := []
-	for i in 7:
-		var v := float(i) / 6.0
-		var row := []
-		var ur := []
-		for j in 5:
-			var u := float(j) / 4.0
-			var curl := 0.004 * pow(smoothstep(0.75, 1.0, v), 2.0) * smoothstep(0.6, 1.0, u)   # (a dog-eared corner)
-			row.append(Vector3(lerpf(CB_X.x + 0.024, CB_X.y - 0.012, v), y1 + 0.0007 + curl, lerpf(CB_Z.x + 0.012, CB_Z.y - 0.012, u)))
-			ur.append(Vector2(u, v))
-		rows.append(row)
-		uvs.append(ur)
-	b.grid(rows, func(_p: Vector3) -> Vector3: return Vector3.UP, false, uvs)
-	# the clip: a gold plate along the top edge, a rolled bar over the sheet
-	var zc := (CB_Z.x + CB_Z.y) * 0.5
-	b.paint(Color(1, 1, 1, 1), P_GOLD)
-	b.group()
-	var plate_lo := _round_rect(CB_X.x + 0.004, CB_X.x + 0.03, zc - 0.034, zc + 0.034, 0.006, y1 + 0.0004, 3)
-	var plate_hi := _round_rect(CB_X.x + 0.004, CB_X.x + 0.03, zc - 0.034, zc + 0.034, 0.006, y1 + 0.0032, 3)
-	b.tube([plate_lo, plate_hi], true)
-	var bar := []
-	for k in 9:
-		bar.append(Vector3(CB_X.x + 0.034, y1 + 0.0034, zc - 0.03 + 0.06 * k / 8.0))
-	b.group()
-	b.round_tube(bar, Vector3.RIGHT, 8, func(_t: float) -> float: return 0.0034)
-	# the lever: a little wire loop standing off the plate
-	var loop := []
-	for k in 9:
-		var a := PI * float(k) / 8.0
-		loop.append(Vector3(CB_X.x + 0.017 - sin(a) * 0.004, y1 + 0.0045 + sin(a) * 0.006, zc - cos(a) * 0.018))
-	b.group()
-	b.round_tube(loop, Vector3.UP, 5, func(_t: float) -> float: return 0.0016)
-	# the quill: a white feather tucked under the clip by its front corner, leaning up and out, a gold nib below
-	var qroot := Vector3(CB_X.x + 0.042, y1 + 0.0055, CB_Z.y - 0.032)
-	var qpath := K.spline([qroot, Vector3(CB_X.x - 0.02, y1 + 0.009, CB_Z.y - 0.012), Vector3(CB_X.x - 0.085, y1 + 0.016, CB_Z.y + 0.012),
-			Vector3(CB_X.x - 0.135, y1 + 0.024, CB_Z.y + 0.04)], 16)
-	var qn := qpath.size()
-	b.group()
-	b.paint(Color(1, 1, 1, 1), P_GOLD)
-	b.round_tube([qroot + Vector3(0.026, -0.0015, -0.012), qroot], Vector3.UP, 6, func(t: float) -> float: return lerpf(0.0004, 0.0021, t))
-	b.round_tube(qpath, Vector3.UP, 5, func(t: float) -> float: return 0.0016 * (1.0 - 0.6 * t))
-	for face: float in [1.0, -1.0]:
-		var rws := []
-		var fuv := []
-		for i in qn:
-			var t := float(i) / (qn - 1)
-			var p: Vector3 = qpath[i]
-			var tg := ((qpath[mini(i + 1, qn - 1)] as Vector3) - (qpath[maxi(i - 1, 0)] as Vector3)).normalized()
-			var side := tg.cross(Vector3.UP).normalized()
-			var w := 0.017 * pow(smoothstep(0.08, 0.5, t), 0.7) * sqrt(maxf(1.0 - pow(smoothstep(0.7, 1.0, t), 2.0), 0.0)) + 0.0004
+	b.use(M.rule())
+	# ---- the lanyard: two velvet ribbons lying on his shirt either side of the tie, from under the collar to the clip
+	var clip := _pass_pt(0.0, 0.0) + Vector3(0, 0.017, 0.001)
+	for side: float in [-1.0, 1.0]:
+		var ctrl := [M.torso_front(1.872, 0.06 * side, 0.002, 1.0), M.torso_front(1.83, 0.051 * side, 0.0042, 1.0),
+				M.torso_front(1.77, 0.039 * side, 0.0052, 1.0), M.torso_front(1.71, 0.026 * side, 0.0085, 1.0),
+				clip + Vector3(0.011 * side, 0.016, -0.0025), clip + Vector3(0.002 * side, 0.002, 0.0)]
+		var path := K.spline(ctrl, 30)
+		var rows := []
+		var uvs := []
+		for i in path.size():
+			var p: Vector3 = path[i]
+			var tg := ((path[mini(i + 1, path.size() - 1)] as Vector3) - (path[maxi(i - 1, 0)] as Vector3)).normalized()
+			var nrm := M.torso_normal(clampf(p.y, 1.5, 1.9), M.front_a(clampf(p.y, 1.5, 1.9), p.x), 1.0)
+			var acr := tg.cross(nrm).normalized()
+			var w := RIBBON_W * (1.0 - 0.35 * smoothstep(0.85, 1.0, float(i) / (path.size() - 1)))
 			var row := []
-			var ur := []
-			for j in 5:
-				var u := float(j) / 4.0 * 2.0 - 1.0
-				var ww := w * (0.55 if u < 0.0 else 1.0)
-				row.append(p + side * u * ww + Vector3.UP * (0.0012 * (1.0 - u * u)) * face)
-				ur.append(Vector2(u * 0.5 + 0.5, t))
-			rws.append(row)
-			fuv.append(ur)
+			var uvr := []
+			for j in 3:
+				var u := float(j) - 1.0
+				row.append(p + acr * u * w + nrm * 0.0007 * (1.0 - u * u))
+				uvr.append(Vector2(u * 0.5 + 0.5, float(i) / (path.size() - 1) * 18.0))
+			rows.append(row)
+			uvs.append(uvr)
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_FEATHER)
-		b.grid(rws, func(_p: Vector3) -> Vector3: return Vector3.UP * face, false, fuv)
-	_cache["clipboard"] = b.commit()
-	return _cache["clipboard"]
+		b.grid(rows, func(p: Vector3) -> Vector3: return M.torso_normal(clampf(p.y, 1.5, 1.9), M.front_a(clampf(p.y, 1.5, 1.9), p.x), 1.0), false, uvs)
+	# ---- the clip: a gold swivel ring the ribbons meet in, a hook down through the card's slot
+	b.paint(Color(1, 1, 1, 1), P_GOLD)
+	_torus(b, clip, Vector3(0, 0, 1), 0.0048, 0.0014, 12, 5)
+	b.group()
+	var hook := [clip + Vector3(0, -0.004, 0), clip + Vector3(0, -0.011, 0.0005), _pass_pt(0.0, 0.07) + Vector3(0, 0, 0.0012),
+			_pass_pt(0.0, 0.1, 0.0024)]
+	b.round_tube(K.spline(hook, 8), Vector3(0, 0, 1), 6, func(_t: float) -> float: return 0.0017)
+	# ---- the card: a face (UV for the shader's design), a back, and its edges
+	var nu := 6
+	var nv := 8
+	for face: float in [0.0, 1.0]:
+		var rows := []
+		var uvs := []
+		for i in nv + 1:
+			var v := float(i) / nv
+			var row := []
+			var uvr := []
+			for j in nu + 1:
+				var u := -1.0 + 2.0 * j / nu
+				row.append(_pass_pt(u, v, 0.0022 * face))
+				uvr.append(Vector2(u * 0.5 + 0.5, v))
+			rows.append(row)
+			uvs.append(uvr)
+		b.group()
+		b.paint(Color(1, 1, 1, 0.5 if face == 0.0 else 1.0), P_BOARD)
+		b.grid(rows, func(_p: Vector3) -> Vector3: return Vector3(0, 0.045, 1) * (1.0 if face == 0.0 else -1.0), false, uvs)
+	var rim0 := []
+	var rim1 := []
+	for k in 4:
+		var cs := [Vector2(-1, 0), Vector2(1, 0), Vector2(1, 1), Vector2(-1, 1)]
+		var c: Vector2 = cs[k]
+		rim0.append(_pass_pt(c.x, c.y, 0.0))
+		rim1.append(_pass_pt(c.x, c.y, 0.0022))
+	b.group()
+	b.paint(Color(1, 1, 1, 1), P_BOARD)
+	b.tube([rim0, rim1], false)
+	_cache["pass"] = b.commit()
+	return _cache["pass"]
 
 
 # ================================================================ his crown: a gold halo with a velvet rope
+# (Dec 10, Ted: "Pearly-gates Bouncer's halo is way too small. You can barely even see the rope thing on it. Please make
+# the halo bigger, and the rope thing stand out a little more.") Over twice as wide, a thicker ring; the two brass
+# stanchions taller with gold balls; the rope twice as thick, hanging in a deeper swag, a twisted cord of bright red
+# velvet (its colour now goes in as seen), held by gold snap hooks.
 
-const HALO_R := 0.088
-const HALO_TUBE := 0.0072
-const HALO_CLEAR := 0.036
+const HALO_R := 0.185
+const HALO_TUBE := 0.0122
+const HALO_CLEAR := 0.042
 const HALO_TILT := 0.12
-const POST_A := 0.52           # the stanchions' angle either side of his front
-const POST_H := 0.034
+const POST_A := 0.56           # the stanchions' angle either side of his front
+const POST_H := 0.072
 
 
 static func crown(hull: PackedVector3Array) -> Node3D:
@@ -958,7 +943,8 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 	n.add_child(holder)
 	var pal := {}
 	for key in ["gold", "gold_dark", "gold_hi", "velvet", "velvet_hi"]:
-		pal[key + "_col"] = Color(PALETTE[key])
+		# (the velvet as seen: linear_to_srgb, or it is darkened twice and the rope reads near black)
+		pal[key + "_col"] = Color(PALETTE[key]).linear_to_srgb() if key.begins_with("velvet") else Color(PALETTE[key])
 	var mi := MeshInstance3D.new()
 	mi.name = "Ring"
 	mi.mesh = _halo_mesh()
@@ -983,38 +969,42 @@ static func _halo_mesh() -> ArrayMesh:
 	b.use(["head"])
 	# the ring (part 0: gold, glowing)
 	b.paint(Color(1, 1, 1, 1), 0.0)
-	_torus(b, Vector3.ZERO, Vector3.UP, HALO_R, HALO_TUBE, 56, 10)
+	_torus(b, Vector3.ZERO, Vector3.UP, HALO_R, HALO_TUBE, 56, 8)
 	# the stanchions (part 1: polished gold): a round foot on the ring, a slim post, a ball on top
 	var tops := []
 	for s: float in [-1.0, 1.0]:
 		var c := Vector3(sin(POST_A * s) * HALO_R, HALO_TUBE * 0.6, cos(POST_A * s) * HALO_R)
 		b.paint(Color(1, 1, 1, 1), 1.0)
 		b.group()
-		_lathe(b, c, Vector3.UP, Vector3.BACK, [[0.0, 0.0], [0.0078, 0.0], [0.0082, 0.0016], [0.0062, 0.0034], [0.0026, 0.0052],
-				[0.0022, POST_H - 0.004], [0.0032, POST_H - 0.002], [0.0001, POST_H - 0.0018]], 12)
+		_lathe(b, c, Vector3.UP, Vector3.BACK, [[0.0, 0.0], [0.0118, 0.0], [0.0124, 0.0024], [0.0094, 0.005], [0.0042, 0.008],
+				[0.0036, POST_H - 0.006], [0.005, POST_H - 0.003], [0.0001, POST_H - 0.0025]], 12)
 		b.group()
-		_ellipsoid(b, c + Vector3(0, POST_H + 0.002, 0), Basis(), Vector3(0.0052, 0.0052, 0.0052), 6, 10)
-		tops.append(c + Vector3(0, POST_H - 0.004, 0))
-	# the rope (part 2: red velvet) hanging between them, gold hooks at its ends
+		_ellipsoid(b, c + Vector3(0, POST_H + 0.003, 0), Basis(), Vector3(0.0085, 0.0085, 0.0085), 7, 12)
+		tops.append(c + Vector3(0, POST_H - 0.007, 0))
+	# the rope (part 2: red velvet) swagged between them, bellying forward, gold snap hooks at its ends
 	var a: Vector3 = tops[0]
 	var c2: Vector3 = tops[1]
 	var rope := []
-	for k in 17:
-		var t := float(k) / 16.0
+	var nr := 25
+	for k in nr:
+		var t := float(k) / (nr - 1)
 		var p := a.lerp(c2, t)
-		p.y -= 0.017 * (1.0 - pow(2.0 * t - 1.0, 2.0))
-		p.z += 0.006 * (1.0 - pow(2.0 * t - 1.0, 2.0))
+		var sag := 1.0 - pow(2.0 * t - 1.0, 2.0)
+		p.y -= 0.04 * sag
+		p.z += 0.016 * sag
 		rope.append(p)
 	b.paint(Color(1, 1, 1, 1), 2.0)
 	b.group()
-	b.round_tube(rope, Vector3.UP, 8, func(t: float) -> float: return 0.0038 * lerpf(0.8, 1.0, smoothstep(0.0, 0.1, minf(t, 1.0 - t))))
+	b.round_tube(rope, Vector3.UP, 8, func(t: float) -> float: return 0.0095 * lerpf(0.8, 1.0, smoothstep(0.0, 0.08, minf(t, 1.0 - t))))
 	b.paint(Color(1, 1, 1, 1), 1.0)
-	for e: Array in [[rope[0], rope[1]], [rope[16], rope[15]]]:
+	for e: Array in [[rope[0], rope[1]], [rope[nr - 1], rope[nr - 2]]]:
 		var p0: Vector3 = e[0]
 		var p1: Vector3 = e[1]
 		var dirv := (p1 - p0).normalized()
 		b.group()
-		b.round_tube([p0 - dirv * 0.003, p0 + dirv * 0.009], Vector3.UP, 8, func(_t: float) -> float: return 0.0046)
+		b.round_tube([p0 - dirv * 0.005, p0 + dirv * 0.006, p0 + dirv * 0.016], Vector3.UP, 10, func(t: float) -> float: return lerpf(0.0068, 0.0092, smoothstep(0.0, 0.5, t)))
+		b.group()
+		_torus(b, p0 + Vector3(0, 0.004, 0), dirv.cross(Vector3.UP).normalized(), 0.006, 0.0022, 12, 5)
 	_cache["halo"] = b.commit_rigid()
 	return _cache["halo"]
 
@@ -1057,13 +1047,15 @@ void fragment() {
 		emit = gold_col * 0.12;
 		rough = 0.2;
 	} else {
-		// red velvet: dark face-on, its nap catching the light at the edges
+		// red velvet cord: three strands twisting along it, dark face-on, its nap catching the light at the edges
 		float nap = 0.94 + 0.06 * h3(floor(rp * 3000.0));
-		c = mix(velvet_col * 0.75, velvet_hi_col, pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 2.2) * 0.8) * nap;
+		float strand = 0.5 + 0.5 * sin((UV.x + UV.y * 7.0) * 6.2832 * 3.0);
+		c = mix(velvet_col * 0.8, velvet_hi_col, pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 2.2) * 0.75) * nap;
+		c *= 0.78 + 0.3 * smoothstep(0.15, 0.85, strand);
 		rough = 0.85;
 		metal = 0.0;
 		spec = 0.25;
-		emit = velvet_col * 0.08;
+		emit = velvet_col * 0.16;
 	}
 	ALBEDO = pow(c, vec3(2.2));
 	ROUGHNESS = rough;
@@ -1408,11 +1400,16 @@ void fragment() {
 
 # ================================================================ the material
 
+const TRUE_COLS := ["velvet", "velvet_hi", "red", "board", "paper"]
+
+
 static func material(skin: String, two_sided: bool) -> ShaderMaterial:
 	var params := {"skin_col": Color(skin)}
 	for k in PALETTE:
 		if k != "skin":
-			params[k + "_col"] = Color(PALETTE[k])
+			# (the pass's and the velvet's colours go in as seen: through linear_to_srgb(), or Godot's linear Color is
+			# darkened twice in the shader and the red reads near black)
+			params[k + "_col"] = Color(PALETTE[k]).linear_to_srgb() if k in TRUE_COLS else Color(PALETTE[k])
 	return K.material("pearly_bouncer" + ("2" if two_sided else ""),
 			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER, params)
 
@@ -1479,47 +1476,28 @@ vec3 cloth(vec3 p, vec3 n, vec3 view, mat4 ivm) {
 // soft creases: a shadowed fold with a lit ridge beside it, d the distance across it
 float crease(float d, float w) { return exp(-pow(d / w, 2.0)) - 0.5 * exp(-pow((d - w * 1.6) / w, 2.0)); }
 
-// the guest list (px across, read left to right; py down from the top)
-vec3 guest_list(vec2 q) {
+// the pass's face (q.x across 0..1, q.y down 0..1; the card is 1.5 times as tall as it is wide): a velvet band over
+// the top with the clip's slot, a gold halo with little wings, VIP in red under it
+vec3 pass_face(vec2 q) {
 	vec3 c = paper_col;
-	float asp = 1.4;
-	// faint blue rules
-	for (int i = 0; i < 9; i++) {
-		float y = 0.245 + float(i) * 0.083;
-		c = mix(c, vec3(0.72, 0.8, 0.92), band(q.y - y - 0.02, 0.0025) * 0.6);
-	}
-	// the heading: a little gold halo and two words
-	vec2 hq = vec2((q.x - 0.13) / asp, q.y - 0.085);
-	float ring = band(length(hq / vec2(1.0, 0.45)) - 0.04, 0.008);
-	c = mix(c, gold_dark_col, ring);
-	float w1 = inside(abs(q.y - 0.085) - 0.022) * inside(abs(q.x - 0.38) - 0.12);
-	float w2 = inside(abs(q.y - 0.085) - 0.022) * inside(abs(q.x - 0.7) - 0.14);
-	c = mix(c, ink_col, max(w1, w2) * 0.9);
-	c = mix(c, gold_col * 0.9, band(q.y - 0.15, 0.006) * step(0.06, q.x) * step(q.x, 0.94));
-	// the names: a box, a name (two words), checked off in gold; one crossed out in red
-	for (int i = 0; i < 8; i++) {
-		float y = 0.245 + float(i) * 0.083;
-		float hsh = h1(float(i) * 7.31 + 2.0);
-		vec2 bq = vec2(q.x - 0.11, q.y - y);
-		float box = inside(max(abs(bq.x), abs(bq.y) * 0.75) - 0.032) * (1.0 - inside(max(abs(bq.x), abs(bq.y) * 0.75) - 0.02));
-		c = mix(c, ink_col, box * 0.7);
-		float l1 = 0.2 + 0.18 * hsh;
-		float l2 = 0.12 + 0.2 * h1(float(i) * 3.7 + 9.0);
-		float name = inside(abs(q.y - y) - 0.014) * (inside(abs(q.x - 0.21 - l1 * 0.5) - l1 * 0.5)
-				+ inside(abs(q.x - 0.25 - l1 - l2 * 0.5) - l2 * 0.5));
-		c = mix(c, ink_col, clamp(name, 0.0, 1.0) * 0.85);
-		if (i == 5) {
-			// the one who tried his luck: crossed out, an X in his box
-			c = mix(c, red_col, band(q.y - y + (q.x - 0.5) * 0.03, 0.006) * step(0.19, q.x) * step(q.x, 0.3 + l1 + l2));
-			float x1 = band(seg_d(vec2(bq.x, bq.y * 0.75), vec2(-0.03, -0.03), vec2(0.03, 0.03)), 0.007);
-			float x2 = band(seg_d(vec2(bq.x, bq.y * 0.75), vec2(-0.03, 0.03), vec2(0.03, -0.03)), 0.007);
-			c = mix(c, red_col, max(x1, x2));
-		} else if (hsh > 0.25) {
-			vec2 cq = vec2(bq.x, -bq.y * 0.75);
-			float ck = min(seg_d(cq, vec2(-0.032, 0.004), vec2(-0.008, -0.026)), seg_d(cq, vec2(-0.008, -0.026), vec2(0.045, 0.04)));
-			c = mix(c, gold_dark_col, band(ck, 0.008));
-		}
-	}
+	float asp = 1.62;
+	c = mix(c, velvet_col * 0.95, inside(q.y - 0.27));
+	c = mix(c, gold_col, band(q.y - 0.27, 0.012));
+	vec2 sq = vec2((q.x - 0.5) * 1.0, (q.y - 0.09) * asp);
+	c = mix(c, vec3(0.12, 0.04, 0.05), inside(max(abs(sq.x) - 0.13, abs(sq.y) - 0.03)));
+	// the halo, tilted (an ellipse), and a wing either side of it
+	vec2 hq = vec2(q.x - 0.5, (q.y - 0.5) * asp);
+	float ring = band(length(hq / vec2(1.0, 0.42)) - 0.2, 0.032);
+	vec2 wq = vec2(abs(q.x - 0.5) - 0.27, (q.y - 0.56) * asp);
+	float wing = inside(length(wq / vec2(0.15, 0.06)) - 1.0) * step(0.0, wq.x + 0.1);
+	c = mix(c, gold_dark_col, max(ring, wing * 0.9));
+	// VIP
+	vec2 tq = vec2(q.x, (q.y - 0.83) * asp);
+	float lw = 0.028;
+	float v1 = min(seg_d(tq, vec2(0.17, -0.11), vec2(0.27, 0.11)), seg_d(tq, vec2(0.27, 0.11), vec2(0.37, -0.11)));
+	float i1 = seg_d(tq, vec2(0.5, -0.11), vec2(0.5, 0.11));
+	float p1 = min(seg_d(tq, vec2(0.64, -0.11), vec2(0.64, 0.11)), abs(length((tq - vec2(0.69, -0.055)) / vec2(1.0, 1.05)) - 0.055) + step(tq.x, 0.64) * 1.0);
+	c = mix(c, red_col, band(min(min(v1, i1), p1), lw));
 	return c;
 }
 
@@ -1683,36 +1661,30 @@ void fragment() {
 		}
 	} else if (part < 7.5) {
 		if (a > 0.75) {
-			// the board: pearl, a faint rainbow at a glancing angle, its edge gilt
-			float lx = rp.x;
-			float ed = min(min(lx - 0.952, 1.222 - lx), min(rp.z - 0.052, 0.252 - rp.z));
+			// the pass's back and edges: pearl, a faint rainbow at a glancing angle
 			c = board_col * (0.96 + 0.04 * n3(rp * 300.0));
 			vec3 bow = 0.5 + 0.5 * cos(6.2832 * (fres * 1.2 + vec3(0.0, 0.33, 0.67)));
 			c = mix(c, c * (0.85 + 0.3 * bow), 0.25 * fres);
-			float g = 1.0 - smoothstep(0.004, 0.0055, ed);
-			c = mix(c, goldc(nv, VIEW, INV_VIEW_MATRIX), g);
-			metal = 0.45 * g;
-			rough = mix(0.35, 0.25, g);
+			rough = 0.3;
 			spec = 0.55;
 		} else {
-			c = guest_list(vec2(1.0 - UV.x, UV.y));
-			rough = 0.85;
-			spec = 0.2;
-			back = vec3(0.25);
+			// its face, a little glossy
+			c = pass_face(UV);
+			rough = 0.32;
+			spec = 0.5;
+			back = vec3(0.2);
 		}
 	} else if (part < 8.5) {
-		// the quill's feather: white barbs angled along it, a gold quill down the middle, a touch of gold at the tip
+		// the lanyard: red velvet ribbon (the halo's rope), a fine gold thread down each edge, a soft woven rib
 		float across = abs(UV.x - 0.5) * 2.0;
-		float bp = UV.y * 90.0 - across * 6.0;
-		float barbs = 0.5 + 0.5 * sin(bp);
-		barbs = mix(barbs, 0.5, smoothstep(0.3, 1.0, fwidth(bp)));
-		c = feather_col * (0.92 + 0.07 * barbs);
-		c = mix(c, c * vec3(0.93, 0.92, 0.9), smoothstep(0.6, 1.0, across) * 0.4);
-		float quill = (1.0 - smoothstep(0.06, 0.14, across)) * (1.0 - smoothstep(0.8, 0.95, UV.y));
-		c = mix(c, gold_col, max(quill * 0.8, smoothstep(0.9, 1.0, UV.y) * 0.5));
-		rough = 0.75;
-		back = vec3(0.3, 0.29, 0.27);
-		rim = 0.3;
+		float rib = 0.5 + 0.5 * sin(UV.y * 40.0);
+		rib = mix(rib, 0.5, smoothstep(0.3, 1.0, fwidth(UV.y * 40.0)));
+		c = mix(velvet_col * 0.8, velvet_hi_col, fres * 0.6) * (0.93 + 0.07 * rib);
+		c = mix(c, gold_col, band(across - 0.8, 0.07));
+		rough = 0.8;
+		spec = 0.25;
+		emit = velvet_col * 0.05;
+		rim = 0.35;
 	} else if (part < 9.5) {
 		// the pocket square: gold silk
 		c = mix(tie_col, tie_hi_col, fres * 0.7) * (0.85 + 0.15 * n3(rp * 400.0));

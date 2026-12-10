@@ -1191,6 +1191,10 @@ func _build_map() -> void:
 				hb.scale = bscale
 				if p.has("color") and p["kind"] in HollowBuildings.CURBS:
 					Models.tint(hb, Color(p["color"]), int(p.get("look", 0)))
+				elif p.has("color") and p["kind"] in HollowBuildings.PLAYGROUND:
+					HollowBuildings.Playground.paint(hb, Color(p["color"]))
+				elif p.has("color") and p["kind"] in HollowBuildings.RIDES:
+					HollowBuildings.Rides.recolor(hb, Color(p["color"]))
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
 				structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])

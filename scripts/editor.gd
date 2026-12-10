@@ -454,6 +454,10 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				hbn.scale = MapData.vec(p["size"])   # (gates, trees and signs can be resized)
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
 				Models.tint(hbn, Color(p["color"]), int(p.get("look", 0)))
+			elif p.has("color") and p["kind"] in HollowBuildings.PLAYGROUND:
+				HollowBuildings.Playground.paint(hbn, Color(p["color"]))
+			elif p.has("color") and p["kind"] in HollowBuildings.RIDES:
+				HollowBuildings.Rides.recolor(hbn, Color(p["color"]))
 			n.add_child(hbn)
 		"sidewalk":
 			n.add_child(GroundBlock.make("sidewalk", MapData.vec(p["size"])))
@@ -505,6 +509,10 @@ func _fill_looks(t: String) -> void:
 		kind = "model"   # (a curb's condition: the same wear looks as the street pieces)
 	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.SIGNS:
 		kind = "sign:" + str(piece(selected).get("kind", ""))   # (wear, or a speed limit's speed)
+	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.PLAYGROUND:
+		kind = "play:" + str(piece(selected).get("kind", ""))   # (Sara, Dec 10: wear looks; the rope swing's branch height)
+	if kind == "building" and str(piece(selected).get("kind", "")) in HollowBuildings.RIDES:
+		kind = "ride:" + str(piece(selected).get("kind", ""))   # (colour schemes)
 	if kind == "model" and load("res://scripts/refined_trees.gd").BUILDERS.has(str(piece(selected).get("model", ""))):
 		kind = "model_tree"   # (cut and dead trees: tree looks, not wear)
 	if kind == _looks_for:
@@ -526,6 +534,10 @@ func _fill_looks(t: String) -> void:
 		_:
 			if kind.begins_with("sign:"):
 				names = HollowBuildings.RoadSigns.looks(kind.substr(5))
+			elif kind.begins_with("play:"):
+				names = HollowBuildings.Playground.looks(kind.substr(5))
+			elif kind.begins_with("ride:"):
+				names = HollowBuildings.Rides.looks(kind.substr(5))
 	for ln in names:
 		_look_pick.add_item(ln)
 
@@ -3707,6 +3719,12 @@ func _build_ui() -> void:
 			bcats = ["Decorations", "Fences/pillars/walls"]
 		elif bk in HollowBuildings.WATERFALLS:
 			bcats = ["Plants/landscaping", "Ground"]
+		elif bk == "fountain":
+			bcats = ["Playground", "Decorations"]
+		elif bk == "picnic_table":
+			bcats = ["Playground", "Furniture"]
+		elif bk in HollowBuildings.PLAYGROUND or bk in HollowBuildings.RIDES:
+			bcats = ["Playground"]
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	# (the old "Sidewalk" piece is the "Sidewalk" ground block now: Nov 28)
@@ -4517,7 +4535,7 @@ func _sync_inspector() -> void:
 	_size_title.text = ("Size (m)" if meters else "Size (% of normal)") if scaled else "Size (m)"
 	if scaled and int(p.get("repeat", 1)) * int(p.get("repeat2", 1)) > 1:
 		_size_title.text = "Size of each (m)" if meters else "Size of each (% of normal)"
-	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and str(p.get("kind", "")) in HollowBuildings.CURBS) or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))))
+	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and (str(p.get("kind", "")) in HollowBuildings.CURBS or str(p.get("kind", "")) in HollowBuildings.PLAYGROUND or str(p.get("kind", "")) in HollowBuildings.RIDES)) or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))))
 	var styles: Array = Models.styles(p["model"]) if t == "model" else []
 	_style_row.visible = not styles.is_empty()
 	# (Ted, Dec 6: a vehicle's list is only paints, so it says Color)

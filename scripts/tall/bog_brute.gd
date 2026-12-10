@@ -232,10 +232,47 @@ static func _torso_f(p: Vector3) -> Vector3:
 	q.z += 0.03 * g(y - 1.56, 0.025) * front
 	# (and the chest falls away under his jaw)
 	q.z -= 0.04 * g(y - 1.9, 0.05) * front
+	q = _muscles(q, q.y, dz)
 	q.x *= 1.0 - 0.08 * smoothstep(1.86, 1.975, y) * smoothstep(0.12, 0.25, ax)
 	# a great hump over his shoulder blades rising behind his head, and the shoulders' top line pushed up beside it
 	q.z -= 0.14 * g(y - 1.8, 0.13) * g(p.x, 0.24) * back
 	q.y += 0.11 * smoothstep(1.68, 1.94, y) * smoothstep(0.4, 0.1, ax) * (1.0 if dz < 0.0 else 0.5)
+	return q
+
+
+# (Dec 10, Ted's T17: "The Bog Brute's chest and groin are just a little too dark, especially the chest. You can't see
+# any definition there.") The forms under the mud, in his own (bulked) space, so the light finds them: two broad
+# slabs of pectoral with a hard lower edge (a shadow line under each), the breastbone's groove between them, the upper
+# abdominals as two rows of soft blocks on the top of his belly either side of a centre line, the edge of the belly
+# muscle and the obliques rolling over his hips, and a loincloth of matted peat hung from a thick roll of mud under the
+# belly, falling in folds (bog_brute_head.gd's `forms()` paints the same shapes: keep the two together).
+static func _muscles(q: Vector3, y: float, dz: float) -> Vector3:
+	var fr := smoothstep(0.0, 0.05, dz)
+	if fr <= 0.0:
+		return q
+	var px := absf(q.x)
+	var sx := signf(q.x)
+	# the pectorals: full under the collarbone, fullest low, then a crisp fold into the shadow under them
+	var pec := g(px - 0.098, 0.062) * smoothstep(1.85, 1.69, y) * smoothstep(1.592, 1.63, y)
+	q.z += 0.03 * pec * fr
+	q.x += sx * 0.006 * pec * smoothstep(0.06, 0.14, px) * fr
+	# the breastbone's groove between them
+	q.z -= 0.008 * g(q.x, 0.013) * smoothstep(1.57, 1.62, y) * smoothstep(1.86, 1.78, y) * fr
+	# the upper abdominals: a centre groove and two rows of blocks on the top of the belly
+	var rect := smoothstep(0.15, 0.115, px)
+	q.z -= 0.006 * g(q.x, 0.011) * smoothstep(1.22, 1.32, y) * smoothstep(1.56, 1.5, y) * fr
+	for yl: float in [1.47, 1.395]:
+		q.z -= 0.0045 * g(y - yl - 0.6 * px * px, 0.011) * smoothstep(0.006, 0.02, px) * rect * fr
+	# the belly muscle's outer edge, and the obliques swelling over the hips beside it
+	q.z -= 0.006 * g(px - 0.14, 0.014) * smoothstep(1.12, 1.22, y) * smoothstep(1.56, 1.46, y) * fr
+	q.x += sx * 0.012 * g(y - 1.16, 0.07) * smoothstep(0.12, 0.2, px) * fr
+	# the loincloth: a roll of mud under the belly (its belt), the matted peat below it standing off him a little and
+	# falling in folds, its hem uneven
+	var belt := g(y - 1.07, 0.016) * smoothstep(0.26, 0.18, px)
+	q.z += 0.01 * belt * fr
+	var cloth := smoothstep(1.075, 1.04, y) * smoothstep(0.22, 0.15, px)
+	var fold := 0.5 + 0.5 * sin(q.x * 70.0 + 0.8 * sin(q.x * 31.0))
+	q.z += (0.008 + 0.007 * fold) * cloth * fr
 	return q
 
 

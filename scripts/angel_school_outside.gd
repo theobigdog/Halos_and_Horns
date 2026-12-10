@@ -462,7 +462,7 @@ static func _cupola(k: Dictionary, gold: Color, stone: Color) -> void:
 	var c := Vector3(0, C.RIDGE + 0.68, -0.4)
 	K._lathe(m, [[0.8, 0.0, true], [0.8, 0.06], [0.74, 0.1], [0.0, 0.1]], c, 16, stone)   # (no disc under: it sits on its pedestal)
 	for i in 6:
-		var a := TAU * (i + 0.5) / 6.0
+		var a := TAU * i / 6.0   # (two of them carry the bell's bar; it swings out between the others, front and back)
 		var f := c + Vector3(cos(a) * 0.62, 0.1, sin(a) * 0.62)
 		K._lathe(m, [[0.075, 0.0, true], [0.075, 0.05], [0.045, 0.1, true], [0.038, 0.95], [0.075, 1.04, true]], f, 8, stone)
 	var e := c + Vector3(0, 1.14, 0)
@@ -480,13 +480,16 @@ static func _cupola(k: Dictionary, gold: Color, stone: Color) -> void:
 	var fin := e + Vector3(0, 0.93, 0)
 	K._lathe(_st(k, "ch_gilt"), [[0.0, 0.0], [0.09, 0.0, true], [0.03, 0.08], [0.06, 0.16], [0.07, 0.2], [0.05, 0.25], [0.015, 0.3], [0.015, 0.42], [0.0, 0.44]], fin, 12, gold)
 	K._ring(_st(k, "ch_gilt"), fin + Vector3(0, 0.62, 0), Vector3.RIGHT, Vector3.BACK.rotated(Vector3.RIGHT, -0.25), 0.2, 0.022, gold, 20, 4)
-	# the bell, hung from a bar across the top
+	# the bar across the top, between two columns: the bell's axle. The bell itself is the chapel's (chapel_bell.gd,
+	# hung by classroom.gd's dress() at bell_at()): it swings and rings when someone bumps it, and is solid (Dec 10:
+	# it was drawn into the building's mesh, so it neither rang nor stopped anyone).
 	var bar_y := e.y - 0.06
 	bx(_st(k, "steel"), Vector3(-0.62, bar_y - 0.04, c.z - 0.03), Vector3(0.62, bar_y, c.z + 0.03), Color(0.2, 0.2, 0.22))
-	var bell := Vector3(0, bar_y - 0.52, c.z)
-	K._lathe(_st(k, "ch_gilt"), [[0.0, 0.05], [0.19, 0.05, true], [0.22, 0.0], [0.24, 0.0, true], [0.2, 0.06], [0.15, 0.2], [0.13, 0.38], [0.11, 0.47], [0.06, 0.5, true], [0.0, 0.5]], bell, 14, gold.darkened(0.05))
-	K._blob(_st(k, "steel"), bell + Vector3(0, 0.02, 0), Vector3(0.04, 0.04, 0.04), Color(0.25, 0.25, 0.27), {"lat": 3, "lon": 6})
-	K._sweep(_st(k, "steel"), [bell + Vector3(0, 0.45, 0), bell + Vector3(0, 0.06, 0)], [0.01, 0.01], 5, Color(0.25, 0.25, 0.27))
+
+
+# Where the school bell's pivot is (building space): on the cupola's bar, in the middle.
+static func bell_at() -> Vector3:
+	return Vector3(0, C.RIDGE + 0.68 + 1.14 - 0.06 - 0.02, -0.4)
 
 
 # ---------------------------------------------------------------- the foundation

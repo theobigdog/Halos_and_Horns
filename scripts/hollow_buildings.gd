@@ -107,6 +107,15 @@ const KINDS := {
 	"hook_bracket": "Wall bracket (arm with a hook)",
 	"hook_ceiling": "Ceiling hook on a chain",
 	"hook_rail": "Butcher's rail (three S-hooks)",
+	# (Sara, Dec 10: playground pieces, playground.gd / fountain.gd; rides.gd turns the two rides from the wall clock)
+	"fountain": "Fountain (tiered stone)",
+	"picnic_table": "Picnic table",
+	"slide": "Playground slide",
+	"swingset": "Swingset",
+	"jungle_gym": "Jungle gym (climbing frame)",
+	"rope_swing": "Rope swing (hang it under a branch)",
+	"merry_go_round": "Merry-go-round (spins)",
+	"carousel": "Carousel (turns; figures rise and fall)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large"]
@@ -124,12 +133,17 @@ const PLANTS := ["bush", "bush_flowering", "flowers_daisies", "flowers_tulips", 
 const HOOKS := ["hook_wall", "hook_coat", "hook_pegs", "hook_nail", "hook_bracket", "hook_ceiling", "hook_rail"]
 const Waterfall = preload("res://scripts/waterfall.gd")
 const WATERFALLS := ["waterfall"]
+const Playground = preload("res://scripts/playground.gd")
+const PLAYGROUND := ["fountain", "picnic_table", "slide", "swingset", "jungle_gym", "rope_swing"]
+const Rides = preload("res://scripts/rides.gd")
+const RIDES := ["merry_go_round", "carousel"]
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
 # scale on each axis, like a structure's. (Walk-in buildings keep their size: floors and stairs are made to fit.)
 static func scalable(kind: String) -> bool:
-	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in WATERFALLS
+	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in WATERFALLS or kind in RIDES \
+		or kind == "fountain" or kind == "picnic_table"
 const Trees = preload("res://scripts/trees.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const DemonDen = preload("res://scripts/demon_den.gd")
@@ -970,6 +984,10 @@ static func size(kind: String) -> Vector3:
 		return Hooks.size(kind)
 	if kind in WATERFALLS:
 		return Waterfall.size(kind)
+	if kind in PLAYGROUND:
+		return Playground.size(kind)
+	if kind in RIDES:
+		return Rides.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -993,6 +1011,10 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return Hooks.make(kind)
 	if kind in WATERFALLS:
 		return Waterfall.make(kind, look)
+	if kind in PLAYGROUND:
+		return Playground.make(kind, look)
+	if kind in RIDES:
+		return Rides.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1078,7 +1100,7 @@ static func open_windows(kind: String, look := 0) -> Array:
 
 
 static func coplanar_faces(kind: String, look := 0) -> Array:
-	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS:
+	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES:
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

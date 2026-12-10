@@ -415,8 +415,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var bsc := _vec(p.get("size"), 0.1, 10.0, Vector3.ONE)
 				if not bsc.is_equal_approx(Vector3.ONE):
 					c["size"] = _scale_arr(bsc)   # resized (a scale on each axis)
-			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons)
-			if p["kind"] in HollowBuildings.CURBS and typeof(p.get("color")) == TYPE_STRING:
+			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons)
+			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 			if p["kind"] == "shop" and typeof(p.get("sign")) == TYPE_STRING:
 				c["sign"] = HollowBuildings.HouseShop.clean_sign(p["sign"])   # the shop's name ("" = a blank sign)

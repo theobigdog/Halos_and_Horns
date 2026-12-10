@@ -18,7 +18,9 @@
 #   - wings of ice: demon_wings.gd's skin made panes of frosted ice cracked into cells (lilac in some, glowing along
 #     the cracks, frosted white at the trailing edge), on bones of faceted crystal with crystals bristling at the
 #     elbow and wrist and crystal points for claws; tagged for wing_motion.gd as the demon wings are;
-#   - his head, jaw, mane and crown: frost_demon_head.gd.
+#   - his head, jaw, mane and crown: frost_demon_head.gd;
+#   - (Ted, Dec 10, T15) a quickly-fading trail of frost and meltwater at his footfalls as he moves: frost_trail.gd
+#     (one top-level MultiMesh; never while he is disguised, invisible or hidden, nor in the Wardrobe or in the air).
 # Model space at rest (tall_kit.gd), skinned by the Bag. Shaders: FH's main one (fur, ice, skin), its veil (snow), and
 # the wings' panes; everything moves from TIME, no particles, no instance uniforms.
 extends RefCounted
@@ -29,6 +31,7 @@ const FH = preload("res://scripts/tall/frost_demon_head.gd")
 const DemonWings = preload("res://scripts/demon_wings.gd")
 const WingMotion = preload("res://scripts/wing_motion.gd")
 const MouthRig = preload("res://scripts/mouth_rig.gd")
+const FrostTrail = preload("res://scripts/tall/frost_trail.gd")
 
 const MOUTH_ROLES := ["demon"]
 const NAME := "FrostDemon"
@@ -77,6 +80,7 @@ static func add(sk: Skeleton3D, slot: String, role: String, _skin_hex: String) -
 			K.put(sk, "Frost_Lower", _lower_mesh(), m)
 			K.put(sk, "Frost_Kilt", _kilt_mesh(), m)
 			_unshadowed(K.put(sk, "Frost_Snow", _snow_mesh(), FH.veil()))
+			FrostTrail.attach(sk)   # (frost at his footfalls as he moves: never while hidden or disguised)
 
 
 static func _unshadowed(mi: MeshInstance3D) -> void:

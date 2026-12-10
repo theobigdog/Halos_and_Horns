@@ -2827,6 +2827,10 @@ static func _log() -> Mesh:
 			_tri(st, [p0, p1 + Vector3.UP, p0 + Vector3.UP], [n0, n1, n0], [bark, bark, bark], n0 + n1)
 			_tri(st, [Vector3.UP, p0 + Vector3.UP, p1 + Vector3.UP], [Vector3.UP, Vector3.UP, Vector3.UP],
 					[Color(0.8, 0.76, 0.7), Color.WHITE, Color.WHITE], Vector3.UP)
+			# (Dec 10, "the underside is see-through": the log was open at its foot, so from below, or anywhere the
+			# edging stands off the ground, you looked up through it into the backs of its bark and top. Capped: a
+			# sawn end, in the bark's shade)
+			_tri(st, [Vector3.ZERO, p0, p1], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN], [bark * 0.8, bark * 0.8, bark * 0.8], Vector3.DOWN)
 		_edge_meshes["log"] = st.commit()
 	return _edge_meshes["log"]
 

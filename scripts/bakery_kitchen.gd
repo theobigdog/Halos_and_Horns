@@ -284,7 +284,9 @@ static func range_(k: Dictionary) -> void:
 	var top := 0.9
 	P.hbox(st, Vector3(0, (0.15 + top - 0.04) * 0.5, 0), Vector3(w, top - 0.04 - 0.15, d), SS)
 	P.hbox(ir, Vector3(0, top - 0.02, 0.02), Vector3(w - 0.04, 0.04, d - 0.08), Color(0.1, 0.1, 0.11))   # (the hob)
-	P.hbox(st, Vector3(0, top - 0.06, d * 0.5 - 0.02), Vector3(w, 0.12, 0.06), SS.lightened(0.04))      # (the knob rail)
+	# (the knob rail. Dec 10, "the stove is flickery": its top was in the hob's top plane and its ends in the body's
+	# sides, overlapping, and flickered as the camera moved; it stops 5 mm under the hob and 4 mm in from each side)
+	P.hbox(st, Vector3(0, top - 0.0625, d * 0.5 - 0.02), Vector3(w - 0.008, 0.115, 0.06), SS.lightened(0.04))
 	for i in 6:
 		_knob(ch, Vector3(-w * 0.5 + 0.1 + i * (w - 0.2) / 5.0, top - 0.06, d * 0.5 + 0.01), 0.022, Color(0.14, 0.14, 0.15))
 	for sx: float in [-1.0, 1.0]:
@@ -302,7 +304,7 @@ static func range_(k: Dictionary) -> void:
 	P.bar_handle(ch, Vector3(-w * 0.5 + 0.1, dy1 - 0.05, dz + 0.015), Vector3(w * 0.5 - 0.1, dy1 - 0.05, dz + 0.015), Vector3.BACK, 0.05, 0.011, CHROME)
 	# the backguard and its shelf
 	P.hbox(st, Vector3(0, top + 0.28, -d * 0.5 + 0.03), Vector3(w, 0.56, 0.06), SS)
-	P.hbox(st, Vector3(0, top + 0.56, -d * 0.5 + 0.13), Vector3(w, 0.025, 0.26), SS.lightened(0.03))
+	P.hbox(st, Vector3(0, top + 0.56, -d * 0.5 + 0.132), Vector3(w + 0.008, 0.025, 0.256), SS.lightened(0.03))   # (4 mm past the backguard's sides and off its back: no faces in one plane)
 	for sx: float in [-1.0, 1.0]:
 		P.lathe(st, [[0.0, 0.0, SS_D], [0.028, 0.0], [0.028, 0.03, SS], [0.024, 0.04], [0.024, 0.15], [0.0, 0.15]], Vector3(sx * (w * 0.5 - 0.06), 0, d * 0.5 - 0.08), 10)
 		P.lathe(st, [[0.0, 0.0, SS_D], [0.028, 0.0], [0.028, 0.03, SS], [0.024, 0.04], [0.024, 0.15], [0.0, 0.15]], Vector3(sx * (w * 0.5 - 0.06), 0, -d * 0.5 + 0.08), 10)
@@ -335,7 +337,7 @@ static func hood(k: Dictionary, duct: float) -> void:
 	P.hbox(ir, fc, Vector3(fw, fl, 0.012), Color(0.36, 0.37, 0.39), fb)
 	for i in 9:
 		P.hbox(st, fc + fb * Vector3(-fw * 0.5 + 0.06 + i * (fw - 0.12) / 8.0, 0, 0.012), Vector3(0.018, fl - 0.02, 0.016), SS.darkened(0.1), fb)
-	P.hbox(st, fc + fb * Vector3(0, 0, 0.01), Vector3(fw, 0.025, 0.02), SS.darkened(0.06), fb)
+	P.hbox(st, fc + fb * Vector3(0, 0, 0.012), Vector3(fw - 0.008, 0.025, 0.024), SS.darkened(0.06), fb)   # (4 mm proud of the baffles' fronts: it was in their plane)
 	P.hbox(st, Vector3(0, 0.09, -0.19), Vector3(fw, 0.03, 0.06), SS.darkened(0.05))   # (the gutter)
 	P.hbox(_s(k, "bulb"), Vector3(0.3, hgt - t - 0.006, 0.18), Vector3(0.16, 0.008, 0.08), Color.WHITE)
 	# the duct

@@ -16,6 +16,14 @@ const PUSH := 5.5                 # rad/s^2 per m/s someone is moving into it
 const RING_FROM := 0.28           # rad: a swing must reach this far to ring
 const MAX_SWING := 1.35           # rad
 
+# Set before it enters the tree (the chapel's keeps the defaults): `solid` gives the bell a body that swings with it, so
+# no one walks through it (the angel school's cupola bell, Dec 10); `segments` how many sides the bell is turned with.
+var solid := false
+var segments := 36
+# `gilt`: a satin gold that reads gold under any sky (not a mirror, a little light of its own) on a white marble headstock
+# with gold caps, to match the angel school's cupola. The chapel's stays polished gold on oak.
+var gilt := false
+
 var angle := 0.0
 var spin := 0.0
 var rings := 0                    # (tests)
@@ -29,6 +37,7 @@ var _armed := false
 
 static var _bell_mesh: ArrayMesh
 static var _gold: StandardMaterial3D
+static var _satin: StandardMaterial3D
 static var _sound: AudioStreamWAV
 
 
@@ -46,11 +55,49 @@ func _ready() -> void:
 	hs.material_override = wood
 	hs.position.y = -0.03
 	_pivot.add_child(hs)
+	if gilt:
+		var marble := StandardMaterial3D.new()
+		marble.albedo_color = Color(0.93, 0.92, 0.9)
+		marble.roughness = 0.4
+		hs.material_override = marble
+		hm.size = Vector3(0.68, 0.13, 0.17)
+		# gold caps on the beam's ends, where its gudgeons rest
+		var cm := BoxMesh.new()
+		cm.size = Vector3(0.06, 0.15, 0.19)
+		for sx in [-1.0, 1.0]:
+			var cap := MeshInstance3D.new()
+			cap.mesh = cm
+			cap.material_override = satin_gold()
+			cap.position = Vector3(sx * 0.37, -0.03, 0.0)
+			_pivot.add_child(cap)
 	var bell := MeshInstance3D.new()
-	bell.mesh = bell_mesh()
-	bell.material_override = gold()
+	bell.mesh = bell_mesh(segments)
+	bell.material_override = satin_gold() if gilt else gold()
 	bell.position.y = -0.1
 	_pivot.add_child(bell)
+	if solid:
+		# what you bump into: the bell's own shape (its outside, round 12 sides) and the headstock, swinging with it
+		var body := AnimatableBody3D.new()
+		body.name = "BellBody"
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var hull := PackedVector3Array()
+		for p: Array in PROFILE.slice(0, 17):
+			for k in 12:
+				var t := TAU * k / 12.0
+				hull.append(Vector3(cos(t) * float(p[0]), -0.1 - float(p[1]), sin(t) * float(p[0])))
+		var bs := ConvexPolygonShape3D.new()
+		bs.points = hull
+		var bc := CollisionShape3D.new()
+		bc.shape = bs
+		body.add_child(bc)
+		var hb := BoxShape3D.new()
+		hb.size = Vector3(0.8, 0.13, 0.17)
+		var hc := CollisionShape3D.new()
+		hc.shape = hb
+		hc.position.y = -0.03
+		body.add_child(hc)
+		_pivot.add_child(body)
 	# the clapper: an iron rod and ball, hanging inside, swinging a little behind the bell
 	_clapper = Node3D.new()
 	_clapper.position.y = -0.2
@@ -171,6 +218,21 @@ static func gold() -> StandardMaterial3D:
 	return _gold
 
 
+# Gold like the builder's GOLD (metallic about half, a touch of its own light): full metal only mirrors the sky and
+# goes black where there is nothing to mirror.
+static func satin_gold() -> StandardMaterial3D:
+	if _satin == null:
+		_satin = StandardMaterial3D.new()
+		_satin.albedo_color = Color(1.0, 0.78, 0.3)
+		_satin.metallic = 0.55
+		_satin.roughness = 0.3
+		_satin.metallic_specular = 0.6
+		_satin.emission_enabled = true
+		_satin.emission = Color(1.0, 0.72, 0.25)
+		_satin.emission_energy_multiplier = 0.12
+	return _satin
+
+
 # The bell, turned on a lathe: [radius, height below the crown] down the outside, then back up the inside.
 const PROFILE := [
 	[0.0, 0.0], [0.05, 0.0], [0.1, 0.012], [0.135, 0.045],          # crown and shoulder
@@ -183,12 +245,22 @@ const PROFILE := [
 ]
 
 
-static func bell_mesh() -> ArrayMesh:
-	if _bell_mesh != null:
-		return _bell_mesh
+static func bell_mesh(seg := 36) -> ArrayMesh:
+	if seg != 36:
+		if not _bell_meshes.has(seg):
+			_bell_meshes[seg] = _make_bell(seg)
+		return _bell_meshes[seg]
+	if _bell_mesh == null:
+		_bell_mesh = _make_bell(36)
+	return _bell_mesh
+
+
+static var _bell_meshes := {}   # (other numbers of sides)
+
+
+static func _make_bell(seg: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var seg := 36
 	for i in PROFILE.size() - 1:
 		var a: Array = PROFILE[i]
 		var b: Array = PROFILE[i + 1]
@@ -229,5 +301,4 @@ static func bell_mesh() -> ArrayMesh:
 			st.add_vertex(q01)
 			st.add_vertex(q11)
 	st.generate_normals()
-	_bell_mesh = st.commit()
-	return _bell_mesh
+	return st.commit()

@@ -1164,6 +1164,12 @@ void fragment() {
 			tipc = h.y < 0.2 ? amethyst_col : tipc;
 			g = mix(h.x < 0.75 ? ivory_col : goldglass_col, tipc, smoothstep(0.4, 0.95, tp) * 0.85);
 		}
+		// (Ted, Dec 10: "a slight bit of the green, same color as the front of the dress") a scattered few panes of the
+		// gown's own emerald, the green either side of its golden lancet: most among the gold coverts (green beside gold,
+		// as on the gown), fewer down the flight feathers. Its own hash, so every other pane keeps its colour; the seeds
+		// are the same on both sides, so the two wings mirror each other.
+		vec3 hg = hi3(seed, int(pi), int(kind + 0.5) + 53);
+		if (hg.x < (kind > 1.5 ? 0.16 : (kind > 0.5 ? 0.12 : 0.07))) { g = emerald_col; }
 		g *= 0.88 + 0.22 * h.z;
 		// the lead: round the feather's outline, down its quill, across at each cut
 		float ed = (1.0 - abs(v)) * wl;

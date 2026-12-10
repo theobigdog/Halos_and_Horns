@@ -101,7 +101,11 @@ static func _mesh(kind: String) -> ArrayMesh:
 			var p0: Vector2 = prof[k]
 			var p1: Vector2 = prof[k + 1]
 			var e := (p1 - p0).normalized()
-			var n2 := Vector2(e.y, -e.x)   # this face's normal, in the section
+			# this face's OUTWARD normal, in the section (the profile runs clockwise in (across, up)). (Dec 10, "Curb
+			# (straight) will not recolor ... other curbs have the same issue": it was the inward one, so every face
+			# was wound inside out. The two-sided material hid that, but Creative's colour and the wear looks are an
+			# overlay drawn on front faces only (Models.tint / grime_for: cull_back), so they never showed.)
+			var n2 := Vector2(-e.y, e.x)
 			var col := top if k == 1 else face
 			var pts := []
 			var nrm := []
@@ -125,7 +129,8 @@ static func _mesh(kind: String) -> ArrayMesh:
 	for e in [[0, -1.0], [path.size() - 1, 1.0]]:
 		var at: Vector3 = path[e[0]]
 		var ac: Vector3 = acr[e[0]]
-		var dir := Vector3(-ac.z, 0, ac.x) * float(e[1]) * (-1.0 if kind == "curb_corner" else 1.0)
+		# (outward: back along the path at its start, on along it at its end; the corner's were turned inward too)
+		var dir := Vector3(-ac.z, 0, ac.x) * float(e[1])
 		if kind != "curb_corner":
 			dir = Vector3(float(e[1]), 0, 0)
 		var pts := []

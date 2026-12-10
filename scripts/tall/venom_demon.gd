@@ -31,10 +31,10 @@ const MouthRig = preload("res://scripts/mouth_rig.gd")
 
 const MOUTH_ROLES := ["demon"]
 const NAME := "VenomDemon"
-const LABEL := "Venom Demon"
+const LABEL := "Poison Arrow Demon"
 const ROLE := "demon"
 const CROWN := "horns_venom"
-const CROWN_LABEL := "Venom horns"
+const CROWN_LABEL := "Poison Arrow horns"
 const PALETTE := VH.PALETTE
 
 const P_SKIN := VH.P_SKIN

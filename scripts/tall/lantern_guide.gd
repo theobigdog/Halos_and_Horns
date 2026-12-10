@@ -14,7 +14,8 @@
 #   - a falconer's leather pad strapped over his right shoulder (stitched, a strap under his left arm), and on it his
 #     hunting companion, a golden eagle (lantern_guide_eagle.gd: rigid on the chest bone, alive in its shader);
 #   - a gnarled crooked staff in his left fist with a glowing brass lantern hanging from its crook
-#     (lantern_guide_staff.gd), kept out of the right hand's throws;
+#     (lantern_guide_staff.gd), kept out of the right hand's throws; since Dec 10 his left arm holds it upright at
+#     his side (the staff's ArmHold) in a real fist, his right hand relaxed (both hands on the staff file's fingers);
 #   - his crown (crown(), "thorn_lights_halo", "Wayfinder's wreath"): a halo of woven gold thorny twigs with little
 #     lantern lights and firefly glows set round it, twinkling out of step (lantern_guide_staff.gd builds it too: the
 #     glows are the lantern's);
@@ -85,6 +86,8 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			# his eagle on the pad over his right shoulder, his staff and lantern in his left fist
 			EG.add(sk, perch())
 			ST.add(sk)
+			# (his left arm holds the staff upright at his side: ArmHold, after the animation, before the rig's crouch)
+			sk.add_child(ST.hold())
 			if panels:
 				var cp: SkeletonModifier3D = KR.CoatPanels.new()
 				cp.name = "CoatPanels"
@@ -243,54 +246,37 @@ static func _body_mesh() -> ArrayMesh:
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_SKIN)
 		M.arm_tube(b, side, 0.86, 0.985, 0.0, 16, false)
-		b.group()
-		if side < 0.0:
-			M.hand(b, side)
-		else:
-			_fist(b)
+	# (Dec 10, Ted: "The Lantern Guide's hands are bizarre": both rebuilt on lantern_guide_staff.gd's hand, the
+	# fingers three bones each)
+	b.use(["wrist.r", "hand.r"])
+	_open_hand(b, -1.0)
+	b.use(["wrist.l", "hand.l"])
+	b.group()
+	ST.fist(b)
 	_cache["body"] = M.true_normals(b, b.commit())
 	return _cache["body"]
 
 
-# His left fist round the staff (lantern_guide_staff.gd: GRIP, the staff's axis turned in his fist): the palm, four
-# fingers each wrapped round the wood, the thumb over them.
-static func _fist(b) -> void:
-	b.use(["wrist.l", "hand.l"])
-	var z0 := K.curve(M.ARM_ZS, 1.0) + 0.004
-	var rings := []
-	for i in 7:
-		var t := float(i) / 6.0
-		var x := lerpf(0.972, 1.07, t)
-		var hw := lerpf(0.0395, 0.043, smoothstep(0.0, 0.45, t))
-		var hh := lerpf(0.0285, 0.018, smoothstep(0.0, 0.7, t))
-		var ring := []
-		for j in 16:
-			var a := TAU * j / 16.0
-			ring.append(Vector3(x, M.ARM_Y + sin(a) * hh - 0.002 - 0.006 * smoothstep(0.6, 1.0, t), z0 + cos(a) * hw))
-		rings.append(ring)
-	b.tube(rings, true)
-	var dax := ST.grip_axis()
-	var palm := Vector3(1.03, M.ARM_Y + 0.01, z0)
-	var d0 := (palm - ST.GRIP) - dax * (palm - ST.GRIP).dot(dax)
-	d0 = d0.normalized()
-	var d1 := dax.cross(d0)
-	var rf := ST.STAFF_R * 1.12 + 0.0105
-	for fi in 4:
-		var c := ST.GRIP + dax * (0.033 - 0.022 * fi)
-		var pts := []
-		for k in 8:
-			var th := lerpf(0.0, -4.7, float(k) / 7.0)
-			pts.append(c + (d0 * cos(th) + d1 * sin(th)) * rf)
-		var r := 0.0098 if fi < 3 else 0.0088
-		b.round_tube(K.spline(pts, 12), d0, 8, func(t: float) -> float:
-			return r * (1.0 - 0.2 * t) * sqrt(maxf(1.0 - pow(smoothstep(0.85, 1.0, t), 2.0) * 0.85, 0.0)))
-	var tc := ST.GRIP + dax * 0.052
-	var tp := []
-	for k in 6:
-		var th := lerpf(-0.4, 2.4, float(k) / 5.0)
-		tp.append(tc + (d0 * cos(th) + d1 * sin(th)) * rf)
-	b.round_tube(K.spline(tp, 10), d0, 8, func(t: float) -> float:
-		return 0.0118 * (1.0 - 0.25 * t) * sqrt(maxf(1.0 - pow(smoothstep(0.85, 1.0, t), 2.0) * 0.85, 0.0)))
+# His right hand, empty and relaxed at his side: the fingers in a soft cascade (a little more curl toward the little
+# finger), the thumb resting forward along the index.
+const OPEN_BENDS := [Vector3(14, 26, 14), Vector3(18, 30, 16), Vector3(22, 34, 18), Vector3(26, 38, 20)]
+const OPEN_SPREAD := [5.0, 1.5, -2.0, -6.0]
+
+
+static func _open_hand(b, side: float) -> void:
+	b.group()
+	ST.palm(b, side, 0.0, 0.002)
+	for f in 4:
+		b.group()
+		ST.digit(b, ST.curled(side, f, OPEN_BENDS[f], OPEN_SPREAD[f]), ST.FINGER_R[f], Vector3(0, 1, 0))
+	var tr := ST.thumb_root(side)
+	var z0 := ST.hand_z0()
+	var tl: Array = ST.THUMB_LEN
+	var j1 := tr + Vector3(0.68 * side, -0.4, 0.62).normalized() * float(tl[0])
+	var j2 := j1 + Vector3(0.8 * side, -0.42, 0.3).normalized() * float(tl[1])
+	var j3 := j2 + Vector3(0.78 * side, -0.58, 0.1).normalized() * float(tl[2])
+	b.group()
+	ST.digit(b, [tr, j1, j2, j3], ST.THUMB_R, Vector3(-0.3 * side, 1, 0.4).normalized())
 	b.use(M.rule())
 
 

@@ -19,6 +19,7 @@ const ChapelDress = preload("res://scripts/chapel_dress.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const XS = preload("res://scripts/angel_school_extras.gd")
+const ChapelBell = preload("res://scripts/chapel_bell.gd")
 
 const W := 12.0
 const D := 10.0
@@ -312,6 +313,7 @@ static func build(b, look: int, HB) -> void:
 		var top := F1 + rise * i
 		b.ab(HB.MARBLE, Vector3(ST_X[0], F1, zb), Vector3(ST_X[1], top, za), stone.lightened(0.15))
 		b.ab(HB.GOLD, Vector3(ST_X[0] + 0.01, top - 0.025, za - 0.05), Vector3(ST_X[1] - 0.018, top + 0.006, za + 0.012), gold, false)
+	_top_riser(b, HB, F1 + rise * ST_N, stone)
 	# the stair's side toward the hall, a marble string (looks only) under the balustrade
 	b.ab(HB.CARVED, Vector3(ST_X[1] - 0.004, F1, ST_TOP), Vector3(ST_X[1] + 0.05, F1 + 0.14, ST_Z), stone.lightened(0.2), false)
 	# What you walk on up the stair (Ted, Dec 9: players stuck at its foot and on the first steps, both teams): a
@@ -385,6 +387,36 @@ static func build(b, look: int, HB) -> void:
 # Every window drawn open (Ted, Dec 7, note 3: a demon, and an angel too, can climb out of each): [the middle of the
 # clear opening on its sill rail, out] in building space. The casements stand open square to the wall, 1.25 m apart,
 # with 1.34 m from the rail to the transom bar: room for a crouched angel.
+# The stair's top riser (Dec 10: "the pattern from the top should continue down the face of that top stair"): the
+# landing's front is its box's side, whose tiles ran up the wall's way, so they broke off at the edge. A looks-only
+# skin 4 mm in front of it carries the landing's own marble tiles on down its face, as if the floor were folded over
+# the edge (the face's uv is the landing's (x, z) unfolded: z + how far down), with a 4 mm lip over the gap and its
+# ends closed. Straight into the builder's CHECKER surface, so it is drawn with the floor's own material.
+static func _top_riser(b, HB, y0: float, col: Color) -> void:
+	var s: SurfaceTool = b._st(HB.CHECKER)
+	var lc := col.srgb_to_linear()
+	var x0: float = ST_X[0]
+	var x1: float = ST_X[1]
+	var zf := ST_TOP + 0.004
+	var quad := func(p: Array, n: Vector3, uv: Callable) -> void:
+		for t: Array in [[0, 1, 2], [0, 2, 3]]:
+			var o: Array = t
+			if ((p[o[1]] as Vector3) - (p[o[0]] as Vector3)).cross((p[o[2]] as Vector3) - (p[o[0]] as Vector3)).dot(n) > 0.0:
+				o = [o[0], o[2], o[1]]
+			for i: int in o:
+				s.set_color(lc)
+				s.set_normal(n)
+				s.set_uv(uv.call(p[i]))
+				s.add_vertex(p[i])
+	var fold := func(p: Vector3) -> Vector2:   # (down the face: the floor's z, carried on past the edge)
+		return Vector2(p.x, zf + (F2 - p.y))
+	var flat := func(p: Vector3) -> Vector2:
+		return Vector2(p.x, p.z)
+	quad.call([Vector3(x0, y0, zf), Vector3(x1, y0, zf), Vector3(x1, F2, zf), Vector3(x0, F2, zf)], Vector3.BACK, fold)
+	quad.call([Vector3(x0, F2, ST_TOP), Vector3(x1, F2, ST_TOP), Vector3(x1, F2, zf), Vector3(x0, F2, zf)], Vector3.UP, flat)
+	quad.call([Vector3(x1, y0, ST_TOP), Vector3(x1, y0, zf), Vector3(x1, F2, zf), Vector3(x1, F2, ST_TOP)], Vector3.RIGHT, flat)
+
+
 static func open_windows(_look: int) -> Array:
 	var res := []
 	for w: Array in WINDOWS:
@@ -457,6 +489,17 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
 	INS.titles(root)   # (the titles on the bookshelf's spines: Label3D)
+	# the school bell in the cupola (Dec 10: "make it work like the bell on the chapel"): the chapel's own bell, smaller,
+	# swinging and ringing when someone visible bumps it (each screen swings its copy from what it sees, as the chapel's
+	# does), and solid
+	var bell := ChapelBell.new()
+	bell.name = "Bell"
+	bell.solid = true
+	bell.segments = 16
+	bell.gilt = true   # (satin gold on a marble headstock: reads gold in any light, matches the cupola)
+	bell.position = OUT.bell_at()
+	bell.scale = Vector3.ONE * 0.75
+	root.add_child(bell)
 	# a few lights: the two classrooms, the hall, the stars in the relic up on the pediment (no glints, no haze)
 	for l: Array in [[Vector3(1.6, F1 + 2.0, -1.2), Color(0.98, 0.98, 1.0), 0.6, 6.5], [Vector3(1.6, F2 + 2.0, -1.0), Color(1.0, 0.96, 0.86), 0.65, 6.5],
 			[Vector3(-3.5, F2 + 2.0, 0.6), Color(1.0, 0.95, 0.84), 0.6, 6.0], [Vector3(0.0, WT + 0.95, D * 0.5 + 0.4), Color(1.0, 0.92, 0.7), 0.35, 2.6]]:

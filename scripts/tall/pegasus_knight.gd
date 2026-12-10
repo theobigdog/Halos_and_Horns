@@ -115,6 +115,9 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String, t
 			H.add(sk, role, pal)
 		"upper":
 			K.put(sk, "Pegasus_Body", _body_mesh(), material(skin, false))
+			# (the skin above the neckline is its own piece taking no shadows, as her head's neck does (F.split_bare). Dec 10:
+			# with the choker gone, a shadowless neck over a chest in its own shadow (sun behind her) met in a line)
+			K.put(sk, "Pegasus_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "Pegasus_Armour", _armour_mesh(), material(skin, true))
 			K.put(sk, "Pegasus_Spear", _spear_mesh(), material(skin, false))
 		"lower":
@@ -277,8 +280,16 @@ static func _body_mesh() -> ArrayMesh:
 		F.arm(b, side, P_BODICE, 16)
 		b.group()
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit(), true)
+	var both := F.split_bare(F.true_normals(b, b.commit(), true), P_BODICE, NECK_V)
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
+
+
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
 
 
 # ================================================================ armour on the upper body: choker, gem, pauldrons, bracers
@@ -288,7 +299,9 @@ static func _armour_mesh() -> ArrayMesh:
 		return _cache["armour"]
 	var b := K.Bag.new()
 	b.use(F.rule())
-	_choker(b)
+	# (no choker any more: Ted, Dec 10, "still have the grey rectangle across their necks". In the Wardrobe's light the
+	# thin gold band read as a dull grey bar across her neck; the neck is one piece of skin down to her chest now, its
+	# join hidden by matched shading in the head (pegasus_knight_head.gd _neck_mesh). _choker() is kept, unused.)
 	_breast_gem(b)
 	_belt(b)
 	for side: float in [-1.0, 1.0]:
@@ -300,7 +313,7 @@ static func _armour_mesh() -> ArrayMesh:
 	return _cache["armour"]
 
 
-# Her choker: a slim gold band round her neck where the head meets the body (it also covers that join), a gold star
+# Her choker (unused since Dec 10): a slim gold band round her neck where the head meets the body, a gold star
 # hanging from it at her throat with a teal gem at its heart.
 const CHOKER_Y := 1.921
 
@@ -1714,19 +1727,20 @@ void fragment() {
 
 # ================================================================ the body's material and shader
 
-static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
 	var sl := []
 	for e in SLIT:
 		sl.append("vec2(%.4f, %.4f)" % [float(e[0]), float(e[1])])
 	var code := SHADER.replace("$NECKLINE", _neckline_code()).replace("$SLIT_N", str(SLIT.size())).replace("$SLIT", ", ".join(sl)) \
 			.replace("$GARTER", "%.4f" % GARTER_Y).replace("$GEM_Y", "%.4f" % BREAST_GEM_Y).replace("$BELT_Y", "%.4f" % BELT_Y)
-	return K.material("pegasus_knight" + ("2" if two_sided else ""), head + code, params)
+	return K.material("pegasus_knight" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + code, params)
 
 
 # The bodice's neckline for the shader (the figure's line for NECK_V, whatever is set when this is asked).

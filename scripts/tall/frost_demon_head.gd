@@ -3,14 +3,15 @@
 # (tools/previews/concepts/dec9/icy.png, Dec 9: "just ideas", the brief for the look and the mood): a white-furred
 # yeti of a demon out of a frozen cave, ice-blue eyes glaring over a big toothy grin, crowned with ice. Goofy-spooky:
 # a snowman's grin on a monster.
-#   - a broad, round yeti's head under a shaggy white mane: angry fur brows slanting down to a frown, a broad short
-#     muzzle of blue-grey skin with a navy nose pad, glowing ice-blue eyes (no pupils, a cold glint; a blink now and
-#     then), pointed ears sticking out sideways with a tuft on each tip;
-#   - a wide grin (the line rising toward the cheeks), two long upper fangs and a row of small teeth; the lower jaw
-#     a piece of its own on the head bone, hinged (scripts/mouth_rig.gd drops it now and then standing about), its
-#     own teeth, two little lower fangs poking up outside the upper lip (the whimsy), and a beard of fur under it;
-#   - locks of fur (`lock`: pointed blades, the strands drawn along them in the shader) in a ruff round the cheeks,
-#     a crest swept back over the skull, the nape;
+#   - the head rebuilt Dec 10 (Ted's T15: "a Polar-Bear style of head/face"), an original design, no film or game bear:
+#     a broad, round bear's skull under thick white fur pushed up in clumps, full cheeks, a heavy brow over glowing
+#     ice-blue eyes (no pupils, a cold glint, dark rims; a blink now and then), a short, deep muzzle with a black
+#     leather nose pad and black lips, small round ears set wide on top;
+#   - the lower jaw a piece of its own on the head bone, short and deep with a rounded chin, hinged (scripts/mouth_rig.gd
+#     drops it now and then standing about): two lower canines stand up past the upper lip (the demon's tusks), small
+#     incisors, upper canines that show as it drops, fur under the chin;
+#   - locks of fur (`lock`: pointed blades, the strands drawn along them in the shader) in a ruff round the cheeks and
+#     jowls, tufts on the brow, short shaggy locks between the ears, the nape;
 #   - the crown (CROWN "frost_crown"): ram's horns of ice curling round from the temples, two antlers of ice crystal
 #     rising from the brow, and a big diamond of ice floating over the forehead between two small ones, turning
 #     slowly and bobbing (the shader).
@@ -27,7 +28,7 @@ const M = preload("res://scripts/tall/tall_figure_m.gd")
 # Colours as seen (the shaders turn them linear).
 const PALETTE := {
 	"fur": "#dbe1f0", "fur_dark": "#9ea6cf", "fur_tip": "#f6f9fd", "sheen": "#cfeeff",
-	"skin": "#7d90b4", "skin_dark": "#3e4c78", "nose": "#4d5b80", "lip": "#232b50", "maw": "#0b0b26", "tongue": "#5d7fd0",
+	"skin": "#7d90b4", "skin_dark": "#3e4c78", "nose": "#1c2032", "lip": "#181c2e", "maw": "#0b0b26", "tongue": "#5d7fd0",
 	"tooth": "#eef7ff",
 	"ice_deep": "#1c4f9a", "ice": "#4fa8e6", "ice_edge": "#dcf7ff", "glow": "#6fe6ff", "glow_hot": "#eaffff",
 	"lilac": "#a596ea", "snow": "#f6f9ff", "snow_shade": "#b5b6e4",
@@ -51,20 +52,14 @@ const P_ICEB := 13.0        # smooth ice (the hands)
 const V_SNOW := 0.0         # a ribbon of snow: UV.x along (0 top .. 1 end), UV.y across (0..1); COLOR.r its phase
 const V_SWIRL := 1.0        # the snow whirling round a foot: UV.x round, UV.y out (0 inside .. 1 rim)
 
-# The head (from HEAD_C; not scaled)
+# The head (from HEAD_C; not scaled): the polar bear's (Dec 10; its shape is under "the head's surface")
 const HEAD_C := Vector3(0.0, 2.07, 0.05)
-const HEAD_R := Vector3(0.088, 0.086, 0.088)
-const EYE_X := 0.035
-const EYE_Y := 0.016
-const EYE_SLANT := 0.3          # the eyes rise toward the outside
-const MOUTH_Y := -0.048         # the grin's middle line at the centre
-const MOUTH_K := 3.2            # rising toward the corners
-const MOUTH_W := 0.056          # its half width
-const GAP := 0.003              # the jaw's top this far under the grin
-const JAW_C := Vector3(0.0, -0.068, 0.02)
-const JAW_R := Vector3(0.056, 0.022, 0.064)
-const JAW_HINGE := HEAD_C + Vector3(0.0, -0.032, -0.045)
-const JAW_OPEN := 0.34
+const EYE_SLANT := 0.22         # the eyes rise toward the outside
+const MOUTH_Y := -0.049         # the upper lip's line along the muzzle (from HEAD_C)
+const MOUTH_K := 0.007          # dropping this much more toward the mouth's corners
+const GAP := 0.003              # the jaw's top this far under the lip
+const JAW_HINGE := HEAD_C + Vector3(0.0, -0.046, -0.036)
+const JAW_OPEN := 0.32
 
 static var _cache := {}
 
@@ -75,10 +70,6 @@ static func g(x: float, s: float) -> float:
 
 static func g2(x: float, y: float, sx: float, sy: float) -> float:
 	return exp(-(x / sx) * (x / sx) - (y / sy) * (y / sy))
-
-
-static func grin(x: float) -> float:
-	return MOUTH_Y + MOUTH_K * x * x
 
 
 # An integer hash, 0..1 (lumps in the geometry: never the sin hash).
@@ -336,110 +327,155 @@ static func lock_at(b, root: Vector3, nrm: Vector3, dir: Vector3, len: float, wi
 	lock(b, pts, n, wid, thick, part)
 
 
-# ---------------- the head's surface ----------------
-
-# The head the way `d` points (from HEAD_C).
-static func _head_r(d: Vector3) -> Vector3:
-	var n := 2.35
-	var rx := HEAD_R.x * (1.1 if d.y < 0.0 else 1.0)
-	var ry := HEAD_R.y * (1.0 if d.y > 0.0 else 0.92)
-	var rz := HEAD_R.z * (1.0 + 0.12 * smoothstep(0.2, 0.95, d.z))
-	var r := 1.0 / pow(pow(absf(d.x) / rx, n) + pow(absf(d.y) / ry, n) + pow(absf(d.z) / rz, n), 1.0 / n)
-	var p := d * r
-	# a low brow and a flatter top (a yeti's sloping forehead), the back of the skull fuller
-	p.y -= 0.01 * smoothstep(0.2, 0.9, d.y) * smoothstep(-0.2, 0.6, d.z)
-	p.z -= 0.012 * smoothstep(0.0, -0.9, d.z) * smoothstep(-0.2, 0.6, d.y)
-	var f := smoothstep(0.15, 0.6, d.z)
-	if f > 0.0:
-		var x := p.x
-		var y := p.y
-		var ax := absf(x)
-		var z := 0.0
-		# the brows: heavy, slanting DOWN toward the middle (a scowl), a furrow between
-		var yb := EYE_Y + 0.013 + 0.34 * (ax - EYE_X)
-		z += 0.025 * exp(-pow((y - yb) / 0.012, 2.0)) * smoothstep(0.09, 0.035, ax) * smoothstep(0.002, 0.014, ax)
-		z += 0.005 * g2(x, y - EYE_Y - 0.004, 0.01, 0.012)
-		# the sockets
-		var ey := y - EYE_Y - EYE_SLANT * (ax - EYE_X)
-		z -= 0.013 * g2(ax - EYE_X, ey, 0.021, 0.012)
-		# cheekbones, wide
-		z += 0.006 * g2(ax - 0.056, y + 0.008, 0.024, 0.014)
-		# the muzzle: broad and short, its top a ridge down from between the eyes to the nose pad
-		z += 0.028 * g2(x, y + 0.03, 0.05, 0.032)
-		z += 0.008 * g2(x, y + 0.004, 0.016, 0.02)
-		# whisker pads either side of the nose, over the grin's corners
-		z += 0.007 * g2(ax - 0.026, y + 0.034, 0.018, 0.013)
-		# the nose pad
-		z += 0.011 * g2(x, y + 0.014, 0.019, 0.012)
-		z -= 0.003 * g2(ax - 0.009, y + 0.02, 0.005, 0.003)                              # its nostrils
-		var ym := grin(x)
-		var inside := smoothstep(MOUTH_W + 0.014, MOUTH_W - 0.006, ax)
-		z -= 0.05 * smoothstep(ym + 0.001, ym - 0.012, y) * inside                     # the maw
-		z += 0.004 * exp(-pow((y - ym - 0.005) / 0.005, 2.0)) * inside                  # the upper lip
-		p.z += z * f
-	# under the jaw's sides the head draws in (the jaw is the face's lower half)
-	p.x *= 1.0 - 0.1 * smoothstep(-0.045, -0.085, p.y) * smoothstep(-0.03, 0.06, p.z)
-	return p
+# ---------------- the head's surface: a polar bear's (Dec 10, Ted's T15) ----------------
+# Lofted front to back like the Infernal Dragon's: rings across him at each z (from HEAD_C), each a superellipse
+# between a top, a bottom and a half width read smoothly off the tables below. A broad, round skull with full cheeks;
+# a short stop under a heavy brow; a short, deep muzzle, a little broader at the lips than over its bridge, its end
+# rounded off round the nose pad; the upper lip a level line low on the muzzle (mouth_y). Thick fur pushed up into
+# clumps over the skull and cheeks (`_clumps`), none on the muzzle's end or round the eyes.
+const ZB := -0.108             # the back of the skull (behind the neck's top: it must cover it)
+const ZF := 0.152              # the end of the muzzle
+const TOP := [[-0.108, -0.005], [-0.095, 0.04], [-0.07, 0.066], [-0.04, 0.079], [-0.01, 0.084], [0.02, 0.083], [0.045, 0.074],
+		[0.062, 0.058], [0.078, 0.04], [0.092, 0.028], [0.11, 0.02], [0.13, 0.012], [0.145, 0.003], [0.152, -0.008]]
+const BOT := [[-0.108, -0.035], [-0.095, -0.06], [-0.07, -0.08], [-0.04, -0.09], [-0.01, -0.093], [0.02, -0.09], [0.045, -0.08],
+		[0.065, -0.068], [0.09, -0.06]]
+const WID := [[-0.108, 0.04], [-0.095, 0.07], [-0.07, 0.089], [-0.04, 0.098], [-0.01, 0.103], [0.02, 0.101], [0.045, 0.092],
+		[0.062, 0.077], [0.078, 0.06], [0.092, 0.05], [0.11, 0.046], [0.13, 0.044], [0.145, 0.039], [0.152, 0.03]]
+const EYE_Z := 0.071           # the eyes sit on the slope between brow and muzzle
+const NOSE := Vector3(0.0, -0.011, 0.141)        # the nose pad's middle (from HEAD_C) and its half sizes
+const NOSE_R := Vector3(0.025, 0.016, 0.015)
 
 
-# A closed surface round `c`, rows and columns closest together at the front (the face).
-static func _shell(b, c: Vector3, lat: int, lon: int, surf: Callable) -> void:
-	var rows := []
-	for i in lat + 1:
-		var w := -1.0 + 2.0 * i / lat
-		var th := PI * 0.5 + PI * 0.5 * signf(w) * pow(absf(w), 1.25)
-		var row := []
-		for j in lon:
-			var u := -1.0 + 2.0 * j / lon
-			var ph := PI * signf(u) * pow(absf(u), 1.5)
-			row.append(c + surf.call(Vector3(sin(th) * sin(ph), -cos(th), sin(th) * cos(ph))))
-		rows.append(row)
-	b.grid(rows, func(p: Vector3) -> Vector3: return p - c, true)
+# A table read smoothly (Catmull-Rom through its points, tangents scaled to the knots' spacing).
+static func _cs(table: Array, x: float) -> float:
+	var n := table.size()
+	if x <= float(table[0][0]):
+		return table[0][1]
+	if x >= float(table[n - 1][0]):
+		return table[n - 1][1]
+	var i := 0
+	while x > float(table[i + 1][0]):
+		i += 1
+	var x0: float = table[i][0]
+	var x1: float = table[i + 1][0]
+	var t := (x - x0) / (x1 - x0)
+	var p0: float = table[maxi(i - 1, 0)][1]
+	var p1: float = table[i][1]
+	var p2: float = table[i + 1][1]
+	var p3: float = table[mini(i + 2, n - 1)][1]
+	var xa: float = table[maxi(i - 1, 0)][0]
+	var xb: float = table[mini(i + 2, n - 1)][0]
+	var m1 := (p2 - p0) / maxf(x1 - xa, 1e-6) * (x1 - x0)
+	var m2 := (p3 - p1) / maxf(xb - x0, 1e-6) * (x1 - x0)
+	var t2 := t * t
+	var t3 := t2 * t
+	return (2.0 * t3 - 3.0 * t2 + 1.0) * p1 + (t3 - 2.0 * t2 + t) * m1 + (-2.0 * t3 + 3.0 * t2) * p2 + (t3 - t2) * m2
 
 
-# The point of a shape fn(d) whose x and y are (x, y), on its front (Newton on a direction).
-static func _front_at(fn: Callable, x: float, y: float, r: Vector3) -> Vector3:
-	var a := x / r.x
-	var bb := y / r.y
-	for it in 10:
-		var p: Vector3 = fn.call(Vector3(a, bb, 1.0).normalized())
-		var ex := x - p.x
-		var ey := y - p.y
-		if absf(ex) + absf(ey) < 1e-5:
-			break
-		var pa: Vector3 = fn.call(Vector3(a + 0.001, bb, 1.0).normalized())
-		var pb: Vector3 = fn.call(Vector3(a, bb + 0.001, 1.0).normalized())
-		var j00 := (pa.x - p.x) / 0.001
-		var j10 := (pa.y - p.y) / 0.001
-		var j01 := (pb.x - p.x) / 0.001
-		var j11 := (pb.y - p.y) / 0.001
-		var det := j00 * j11 - j01 * j10
-		if absf(det) < 1e-8:
-			break
-		a += (j11 * ex - j01 * ey) / det
-		bb += (-j10 * ex + j00 * ey) / det
-	return fn.call(Vector3(a, bb, 1.0).normalized())
+# The upper lip's line (y from HEAD_C) at z: level along the muzzle, dropping a little toward the corners.
+static func mouth_y(z: float) -> float:
+	return MOUTH_Y - MOUTH_K * smoothstep(0.12, 0.04, z)
 
 
-# A point on the face (x, y from HEAD_C), model space.
-static func surface(x: float, y: float) -> Vector3:
-	return HEAD_C + _front_at(_head_r, x, y, HEAD_R)
+# How much of the ring at z is muzzle (0 the skull .. 1 the muzzle).
+static func _muz(z: float) -> float:
+	return smoothstep(0.05, 0.092, z)
 
 
-# The head's surface the way d points, and its outward normal there (model space).
-static func on_head(d: Vector3) -> Vector3:
-	return HEAD_C + _head_r(d.normalized())
+static func _end_k(z: float) -> float:
+	var tb := clampf((z - ZB) / 0.026, 0.0, 1.0)
+	var tf := clampf((ZF - z) / 0.022, 0.0, 1.0)
+	return sqrt(maxf(1.0 - (1.0 - tb) * (1.0 - tb), 0.0)) * sqrt(maxf(1.0 - (1.0 - tf) * (1.0 - tf), 0.0))
 
 
-static func head_normal(d: Vector3) -> Vector3:
-	var dn := d.normalized()
-	var t0 := dn.cross(Vector3.UP if absf(dn.y) < 0.9 else Vector3.RIGHT).normalized()
-	var t1 := dn.cross(t0).normalized()
-	var p := _head_r(dn)
-	var pa := _head_r((dn + t0 * 0.01).normalized()) - p
-	var pb := _head_r((dn + t1 * 0.01).normalized()) - p
-	var nn := pa.cross(pb).normalized()
-	return nn if nn.dot(dn) > 0.0 else -nn
+# A point of the upper head (from HEAD_C) at z, angle a round its section (0 his left, PI/2 the top), before the fur's
+# clumps; and the middle of its section (y), which the ends round toward.
+static func _hp(z: float, a: float) -> Vector3:
+	var muz := _muz(z)
+	var top := _cs(TOP, z)
+	var ym := mouth_y(z)
+	var bot := lerpf(_cs(BOT, z), ym - 0.003, smoothstep(0.045, 0.085, z))
+	var w := _cs(WID, z)
+	var mid := lerpf((top + bot) * 0.5, bot + (top - bot) * 0.4, muz)
+	var c := cos(a)
+	var s := sin(a)
+	var et := lerpf(2.3, 2.7, muz)
+	var eb := lerpf(2.2, 5.0, muz)
+	var x := signf(c) * pow(absf(c), 2.0 / (et if s > 0.0 else eb)) * w
+	var y := mid + (top - mid) * pow(absf(s), 2.0 / et) if s > 0.0 else mid - (mid - bot) * pow(absf(s), 2.0 / eb)
+	# full, round cheeks low on the skull's sides (a bear's jowls), the muzzle broader at the lips than its bridge
+	x *= 1.0 + 0.075 * exp(-pow((s + 0.3) / 0.45, 2.0)) * (1.0 - muz) * smoothstep(-0.08, -0.03, z)
+	x *= 1.0 - 0.14 * maxf(s, 0.0) * muz
+	var ax := absf(x)
+	# the heavy brow: a ridge over each eye, jutting, a furrow between
+	var brow := g(z - 0.066, 0.014) * g(ax - 0.04, 0.024) * smoothstep(0.1, 0.5, s)
+	y += 0.012 * brow
+	x += signf(x) * 0.004 * brow
+	y -= 0.004 * g(z - 0.068, 0.02) * g(x, 0.011) * smoothstep(0.3, 0.8, s)
+	# the eye's hollow under it
+	var ey := g2(z - EYE_Z, s - 0.42, 0.014, 0.22)
+	x -= signf(x) * 0.004 * ey
+	# the ends rounded off: the back toward the section's middle, the muzzle's end toward its lip (so the upper lip
+	# stays down over the jaw to the very front, and the end rounds back from the nose above it)
+	var k := _end_k(z)
+	var cy := lerpf(mid, bot + 0.003, smoothstep(0.1, 0.14, z))
+	return Vector3(x * k, cy + (y - cy) * k, z)
+
+
+# The fur's clumps: lumps drawn out along the fur's flow (back over the skull), the surface pushed out over them.
+static func _clump(p: Vector3) -> float:
+	var q := Vector3(p.x * 62.0, p.y * 62.0, p.z * 26.0)
+	var v := vn(q + Vector3(3.0, 7.0, 1.0)) * 0.7 + vn(q * 2.1 + Vector3(9.0, 2.0, 5.0)) * 0.3
+	return smoothstep(0.38, 0.78, v)
+
+
+# A point on the head (model space) at z, angle a: with the clumps (none on the muzzle's end, the nose or round the
+# eyes; most on the skull and the cheeks).
+static func head_point(z: float, a: float) -> Vector3:
+	var p := _hp(z, a)
+	var amt := (1.0 - 0.9 * smoothstep(0.07, 0.11, z)) * (1.0 - 0.85 * g2(z - EYE_Z, sin(a) - 0.4, 0.022, 0.35))
+	if amt > 0.01:
+		var n := _hn(z, a)
+		p += n * 0.0095 * _clump(p) * amt
+	return HEAD_C + p
+
+
+# The outward normal of the upper head at z, a (before the clumps).
+static func _hn(z: float, a: float) -> Vector3:
+	var pa := _hp(z, a + 0.01) - _hp(z, a - 0.01)
+	var pz := _hp(minf(z + 0.003, ZF), a) - _hp(maxf(z - 0.003, ZB), a)
+	var n := pz.cross(pa).normalized()
+	var o := _hp(z, a) - Vector3(0.0, mouth_y(z) + 0.03, z - 0.05)
+	return n if n.dot(o) > 0.0 else -n
+
+
+# The angle on the ring at z whose point is at height y (from HEAD_C) on his left (0 .. PI/2).
+static func _angle_at(z: float, y: float) -> float:
+	var lo := -0.6
+	var hi := PI * 0.5
+	for it in 30:
+		var m := (lo + hi) * 0.5
+		if _hp(z, m).y < y:
+			lo = m
+		else:
+			hi = m
+	return (lo + hi) * 0.5
+
+
+# The left eye's middle (model space) and the head's outward normal there.
+static func eye_frame() -> Array:
+	if _cache.has("eye"):
+		return _cache["eye"]
+	var a := _angle_at(EYE_Z, 0.021)
+	var p := HEAD_C + _hp(EYE_Z, a)
+	var n := _hn(EYE_Z, a)
+	_cache["eye"] = [p, n]
+	return _cache["eye"]
+
+
+# How much of the head's surface there is mouth (the palate under the muzzle): COLOR.r.
+static func _mouthness(z: float, a: float) -> float:
+	return smoothstep(-0.6, -0.9, sin(a)) * smoothstep(0.03, 0.07, z) * smoothstep(0.97, 0.85, absf(cos(a)))
 
 
 static func head_mesh() -> ArrayMesh:
@@ -447,11 +483,26 @@ static func head_mesh() -> ArrayMesh:
 		return _cache["head"]
 	var b := K.Bag.new()
 	b.use(K.HEAD)
-	b.paint(Color(1, 1, 1, 1), P_HEAD)
-	_shell(b, HEAD_C, 36, 56, _head_r)
+	b.paint(Color(0, 0, 0, 1), P_HEAD)
+	var zs := _spread(54, ZB, ZF, func(z: float) -> float:
+		return 1.0 + 1.3 * g(z - EYE_Z, 0.03) + 1.4 * g(z - ZF, 0.025) + 1.0 * g(z - ZB, 0.025))
+	var na := 56
+	var ang := []
+	for j in na:
+		ang.append(TAU * float(j) / na - PI * 0.5)
+	var rings := []
+	for z: float in zs:
+		var ring := []
+		for j in na:
+			ring.append(head_point(z, ang[j]))
+		rings.append(ring)
+	b.group()
+	_loft(b, rings, func(i: int, j: int) -> Color: return Color(_mouthness(zs[i], ang[j]), 0, 0, 1))
 	var pts := PackedVector3Array(b.v)
 	_cache["head_pts"] = pts
-	# the neck, thickening up into the jowls; its foot flares over the torso's sheath (the Water Elemental's)
+	# the neck, thickening up into the jowls; its foot flares over the torso's sheath (the Water Elemental's); its top
+	# goes up under the back of the skull, the front pulled back behind the jaw's hinge (nothing of it stands in the
+	# open mouth)
 	b.group()
 	b.use(M.rule())
 	b.paint(Color(1, 1, 1, 1), P_FUR)
@@ -463,22 +514,94 @@ static func head_mesh() -> ArrayMesh:
 			var a := TAU * j / 26.0
 			var r := K.curve(M.NECK, y) + 0.02 * smoothstep(1.95, 2.04, y)
 			r = maxf(r + 0.0125 * smoothstep(1.952, 1.914, y) * smoothstep(1.84, 1.87, y), M.neck_base_r(y) + 0.0045)
-			ring.append(bulk(Vector3(cos(a) * r, y, sin(a) * r * 1.05 + M.neck_zc(y))))
+			var up := smoothstep(1.97, 2.03, y)
+			var kf := lerpf(1.0, 0.3, up) if sin(a) > 0.0 else 1.0
+			ring.append(bulk(Vector3(cos(a) * r, y, sin(a) * r * 1.05 * kf + M.neck_zc(y))))
 		nr.append(ring)
 	b.tube(nr, false)
 	b.use(K.HEAD)
-	# the eyes: glowing almonds in the sockets, slanting up toward the outside
+	# the eyes: glowing almonds set in under the brow, slanting up toward the outside
 	b.paint(Color(1, 1, 1, 1), P_EYE)
+	var ef := eye_frame()
 	for side: float in [-1.0, 1.0]:
-		var c := surface(EYE_X * side, EYE_Y) + Vector3(0.0, 0.0, -0.007)
-		var ang := EYE_SLANT * side
+		var c: Vector3 = (ef[0] as Vector3) * Vector3(side, 1.0, 1.0) - (ef[1] as Vector3) * Vector3(side, 1.0, 1.0) * 0.0055
+		var ang2 := EYE_SLANT * side
 		b.group()
 		b.blob(c, 10, 16, func(d: Vector3) -> Vector3:
-			var q := d * Vector3(0.0175, 0.0105, 0.01)
+			var q := d * Vector3(0.0145, 0.0085, 0.0085)
 			q.y *= 1.0 - 0.3 * absf(d.x) * absf(d.x)
-			return Vector3(q.x * cos(ang) - q.y * sin(ang), q.x * sin(ang) + q.y * cos(ang), q.z))
+			return Vector3(q.x * cos(ang2) - q.y * sin(ang2), q.x * sin(ang2) + q.y * cos(ang2), q.z))
+	# the nose pad: a broad, rounded wedge of black leather on the muzzle's end (COLOR.g 1)
+	b.paint(Color(0, 1, 0, 1), P_HEAD)
+	b.group()
+	b.blob(HEAD_C + NOSE, 12, 20, func(d: Vector3) -> Vector3:
+		var q := d * NOSE_R
+		# (a rounded triangle seen from the front: broad on top, narrowing under, its top edge rolled forward)
+		q.x *= 1.0 - 0.32 * smoothstep(0.2, -1.0, d.y)
+		q.z += 0.004 * smoothstep(-0.2, 0.8, d.y) * smoothstep(-0.2, 0.6, d.z)
+		return q)
 	_cache["head"] = finish(b.commit())
 	return _cache["head"]
+
+
+# n + 1 values from lo to hi, spaced 1 / dens(value) apart.
+static func _spread(n: int, lo: float, hi: float, dens: Callable) -> Array:
+	var steps := 600
+	var cum := [0.0]
+	for k in steps:
+		cum.append(float(cum[k]) + float(dens.call(lerpf(lo, hi, (k + 0.5) / steps))))
+	var total: float = cum[steps]
+	var out := []
+	var kk := 0
+	for i in n + 1:
+		var want := total * i / n
+		while kk < steps - 1 and float(cum[kk + 1]) < want:
+			kk += 1
+		var f := clampf((want - float(cum[kk])) / maxf(float(cum[kk + 1]) - float(cum[kk]), 1e-9), 0.0, 1.0)
+		out.append(lerpf(lo, hi, (kk + f) / steps))
+	return out
+
+
+# Rings (closed loops, all the same length) joined with ONE winding for all of them, each end closed with a fan.
+# Vertex colours from col(i, j).
+static func _loft(b, rings: Array, col: Callable) -> void:
+	var n: int = rings[0].size()
+	var base: int = b.v.size()
+	var cen := []
+	for r in rings:
+		var c := Vector3.ZERO
+		for p in r:
+			c += p / n
+		cen.append(c)
+	for i in rings.size():
+		for j in n:
+			b.paint(col.call(i, j), b.cur_part)
+			b.add(rings[i][j], Vector2(float(j) / n, float(i) / maxf(rings.size() - 1, 1)))
+	var vote := 0.0
+	for i in rings.size() - 1:
+		var mid: Vector3 = (cen[i] + cen[i + 1]) * 0.5
+		for j in n:
+			var a: int = base + i * n + j
+			var bb: int = base + i * n + (j + 1) % n
+			var c: int = base + (i + 1) * n + (j + 1) % n
+			var o: Vector3 = (b.v[a] + b.v[c]) * 0.5 - mid
+			vote += signf((b.v[bb] - b.v[a]).cross(b.v[c] - b.v[a]).dot(o))
+	for i in rings.size() - 1:
+		for j in n:
+			var a: int = base + i * n + j
+			var bb: int = base + i * n + (j + 1) % n
+			var c: int = base + (i + 1) * n + (j + 1) % n
+			var d: int = base + (i + 1) * n + j
+			if vote > 0.0:
+				b.idx.append_array([a, c, bb, a, d, c])
+			else:
+				b.idx.append_array([a, bb, c, a, c, d])
+	for e in [0, rings.size() - 1]:
+		b.paint(col.call(e, 0), b.cur_part)
+		var m: int = b.add(cen[e], Vector2(0.5, 0.5))
+		var out: Vector3 = (cen[e] as Vector3) - (cen[1 if e == 0 else rings.size() - 2] as Vector3)
+		for j in n:
+			b.tri(m, base + e * n + j, base + e * n + (j + 1) % n, out)
 
 
 # A plain egg inside the head that throws its shadow (the head's fur and crown cast none: they broke up into a blot).
@@ -488,30 +611,28 @@ static func shadow_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(K.HEAD)
 	b.paint(Color(1, 1, 1, 1), P_HEAD)
-	b.blob(HEAD_C + Vector3(0.0, 0.0, -0.01), 8, 12, func(d: Vector3) -> Vector3: return d * Vector3(0.11, 0.1, 0.1))
+	b.blob(HEAD_C + Vector3(0.0, -0.005, 0.0), 8, 12, func(d: Vector3) -> Vector3:
+		return d * Vector3(0.1, 0.085, 0.11) + Vector3(0.0, 0.0, 0.035 * smoothstep(0.3, 1.0, d.z)))
 	_cache["shadow"] = finish(b.commit())
 	return _cache["shadow"]
 
 
-# What sticks off the head on its bone (teeth, ears, the mane's locks): its own mesh, casting no shadow.
+# What sticks off the head on its bone (teeth, ears, the fur's locks): its own mesh, casting no shadow.
 static func bits_mesh() -> ArrayMesh:
 	if _cache.has("bits"):
 		return _cache["bits"]
 	var b := K.Bag.new()
 	b.use(K.HEAD)
-	# small teeth along the upper lip, and two long fangs
+	# small incisors across the front of the upper lip and two upper canines behind them (inside the lower jaw while it
+	# is shut: they show as it drops)
 	b.paint(Color(1, 1, 1, 1), P_TOOTH)
-	for k in 10:
-		var u := lerpf(-1.0, 1.0, (k + 0.5) / 10.0)
-		var x := u * (MOUTH_W - 0.012)
-		if absf(absf(x) - 0.029) < 0.006:
-			continue
-		var root := surface(x, grin(x) + 0.004) + Vector3(0.0, 0.0, -0.005)
-		_tooth(b, root, Vector3(0.0, -1.0, 0.12).normalized(), 0.0085, 0.0042)
+	for k in 6:
+		var x := lerpf(-0.017, 0.017, (k + 0.5) / 6.0)
+		var z := ZF - 0.018 - 0.006 * pow(absf(x) / 0.017, 2.0)
+		_tooth(b, HEAD_C + Vector3(x, mouth_y(z) + 0.003, z), Vector3(0.0, -1.0, 0.1).normalized(), 0.0065, 0.0028)
 	for side: float in [-1.0, 1.0]:
-		var x := 0.029 * side
-		var root := surface(x, grin(x) + 0.005) + Vector3(0.0, 0.0, -0.005)
-		_tooth(b, root, Vector3(0.0, -1.0, 0.18).normalized(), 0.024, 0.0062)
+		var z := 0.122
+		_tooth(b, HEAD_C + Vector3(0.03 * side, mouth_y(z) + 0.004, z), Vector3(side * 0.05, -1.0, 0.08).normalized(), 0.012, 0.0045)
 	for side: float in [-1.0, 1.0]:
 		_ear(b, side)
 	_mane(b)
@@ -527,77 +648,77 @@ static func _tooth(b, root: Vector3, dir: Vector3, ln: float, r: float) -> void:
 		return r * (1.0 - 0.9 * pow(t, 1.1)), true)
 
 
-# A pointed ear sticking out sideways and a little up and back from the side of the head: a leaf cupped forward,
-# furred outside, blue-grey skin inside (the shader, by the rest normal), a tuft of fur on its tip.
+# A small, round bear's ear set wide on the top of the skull: a thick rounded leaf standing up and out, cupped forward
+# (furred outside, dark skin in the hollow: the shader, by the rest normal), a ruff of fur round its foot.
 static func _ear(b, side: float) -> void:
-	var d := Vector3(side, 0.18, -0.12).normalized()
-	var root := on_head(d) - d * 0.008
-	var tip := root + Vector3(side * 0.088, 0.05, -0.032)
-	var path := K.spline([root, root.lerp(tip, 0.45) + Vector3(0.0, -0.004, 0.006), tip], 12)
+	var z := -0.03
+	var a := 0.6 if side > 0.0 else PI - 0.6
+	var root := head_point(z, a)
+	var n := _hn(z, a) * Vector3(1.0, 1.0, 1.0)
+	var up := (n + Vector3(0.0, 0.55, 0.0)).normalized()
+	var tip := root + up * 0.03 + Vector3(0.0, 0.0, -0.004)
+	var path := K.spline([root - up * 0.006, root.lerp(tip, 0.5), tip], 10)
 	var cnt := path.size()
 	b.group()
 	b.paint(Color(1, 1, 1, 1), P_EAR)
-	b.sweep(path, Vector3(0.0, 0.2, 1.0).normalized(), 12, func(i: int, j: int) -> Vector2:
+	b.sweep(path, Vector3(0.0, 0.0, 1.0), 12, func(i: int, j: int) -> Vector2:
 		var t := float(i) / (cnt - 1)
-		var a := TAU * j / 12.0
-		var w := 0.027 * pow(1.0 - t, 0.8) * (0.85 + 0.25 * sin(PI * minf(t * 1.6, 1.0))) + 0.0008
-		var th := 0.0075 * pow(1.0 - t, 0.5) + 0.0006
-		# cupped: its middle pressed back (the hollow faces forward)
-		var yy := sin(a) * th - 0.007 * (1.0 - t) * (1.0 - cos(a) * cos(a))
-		return Vector2(cos(a) * w, yy), true)
-	# a tuft off the tip, and a fringe along its back edge
-	var tdir := (tip - (path[cnt - 3] as Vector3)).normalized()
-	lock_at(b, tip - tdir * 0.012, Vector3(0.0, 1.0, 0.0), tdir + Vector3(0.0, 0.25, 0.0), 0.038, 0.009, 0.003, 0.2)
-	lock_at(b, root.lerp(tip, 0.35) + Vector3(0.0, 0.012, -0.004), Vector3(0.0, 1.0, -0.3), Vector3(side * 0.7, 0.55, -0.4), 0.034, 0.008, 0.0028, 0.3)
+		var aa := TAU * j / 12.0
+		# round: a half disc (widest low, closing in a semicircle at the top)
+		var w := 0.021 * sqrt(maxf(1.0 - pow(maxf(t - 0.25, 0.0) / 0.75, 2.0), 0.0)) * lerpf(0.85, 1.0, smoothstep(0.0, 0.25, t)) + 0.0008
+		var th := 0.0085 * (1.0 - 0.6 * t) + 0.0008
+		var yy := sin(aa) * th - 0.006 * (1.0 - t * 0.6) * (1.0 - cos(aa) * cos(aa))
+		return Vector2(cos(aa) * w, yy), true)
+	# a ruff of fur round the ear's foot (two short locks)
+	for k in 2:
+		var o := Vector3(side * (0.008 - 0.016 * k), -0.004, 0.006 - 0.014 * k)
+		lock_at(b, root + o, n, up * 0.4 + Vector3(side * (0.5 - k), 0.0, -0.6), 0.03, 0.012, 0.004, 0.3)
 
 
-# The mane: a ruff of locks round the cheeks sweeping back, a crest from the brow back over the skull, the nape.
+# The fur: thick white locks in clumps. A ruff round the cheeks and jowls sweeping back and down (fullest at the jaw's
+# corners), tufts on the brow, short shaggy locks over the crown between the ears, the nape over the neck.
 static func _mane(b) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9091
 	for side: float in [-1.0, 1.0]:
-		# the cheek ruff: from the cheeks behind the grin's corners, back, out and down, longest at the jowls
-		for k in 9:
-			var t := float(k) / 8.0
-			var d := Vector3(side * lerpf(0.75, 0.95, t), lerpf(-0.62, 0.22, t), lerpf(0.42, -0.12, t))
-			var root := on_head(d)
-			var nrm := head_normal(d)
-			var dir := Vector3(side * 0.55, lerpf(-0.55, 0.05, t), -0.75) + Vector3(0.0, 0.0, rng.randf_range(-0.1, 0.1))
-			var ln := lerpf(0.085, 0.05, t) * rng.randf_range(0.85, 1.1)
-			lock_at(b, root, nrm, dir, ln, 0.017, 0.0055, 0.35, Vector3(0.0, -0.15, 0.0))
-		# a second, shorter row on the cheekbones, over the first's roots
-		for k in 5:
-			var t := float(k) / 4.0
-			var d := Vector3(side * 0.8, lerpf(-0.35, 0.12, t), lerpf(0.5, 0.2, t))
-			var root := on_head(d)
-			var nrm := head_normal(d)
-			var dir := Vector3(side * 0.7, lerpf(-0.45, -0.1, t), -0.6)
-			lock_at(b, root, nrm, dir, 0.042 * rng.randf_range(0.85, 1.1), 0.013, 0.0045, 0.25)
-		# the brows: a few short locks up and out off the brow ridge (white, shaggy, angry)
+		var sa := func(a: float) -> float: return a if side > 0.0 else PI - a
+		# the cheek ruff: two rows from behind the mouth's corner up toward the ear, back, out and down
+		for row in 2:
+			var nk := 7 - row
+			for k in nk:
+				var t := float(k) / (nk - 1)
+				var z := lerpf(0.035, -0.055, t) - 0.012 * row
+				var a: float = sa.call(lerpf(-0.75, 0.15, t) + 0.12 * row)
+				var root := head_point(z, a)
+				var nrm := _hn(z, a)
+				var dir := Vector3(side * 0.6, lerpf(-0.7, -0.15, t), -0.65) + Vector3(0.0, rng.randf_range(-0.1, 0.1), rng.randf_range(-0.12, 0.12))
+				var ln := lerpf(0.075, 0.05, t) * lerpf(1.0, 0.85, row) * rng.randf_range(0.85, 1.12)
+				lock_at(b, root, nrm, dir, ln, 0.027 - 0.004 * row, 0.009, 0.42, Vector3(0.0, -0.12, 0.0))
+		# tufts on the brow, up and out (shaggy, scowling)
 		for k in 3:
 			var t := float(k) / 2.0
-			var ax := lerpf(0.018, 0.058, t)
-			var y := EYE_Y + 0.017 + 0.34 * (ax - EYE_X)
-			var root := surface(ax * side, y) + Vector3(0.0, 0.0, -0.004)
-			var dir := Vector3(side * 0.85, 0.5 + 0.15 * t, 0.15)
-			lock_at(b, root, Vector3(0.0, 0.3, 1.0), dir, lerpf(0.024, 0.034, t), 0.011, 0.004, 0.2)
-	# the crest: from the hairline back over the skull, longer toward the back
-	for row in 3:
-		var nk := 7 - row
+			var z := lerpf(0.068, 0.056, t)
+			var a: float = sa.call(lerpf(0.95, 0.6, t))
+			var root := head_point(z, a)
+			var dir := Vector3(side * (0.45 + 0.4 * t), 0.55, -0.35)
+			lock_at(b, root, _hn(z, a), dir, lerpf(0.022, 0.03, t), 0.011, 0.0042, 0.25)
+	# the crown: short shaggy locks in two rows between the ears, lying back
+	for row in 2:
+		var nk := 5 - row
 		for k in nk:
 			var u := (float(k) / (nk - 1)) * 2.0 - 1.0
-			var d := Vector3(u * lerpf(0.55, 0.75, row / 2.0), lerpf(0.75, 0.85, row / 2.0), lerpf(0.45, -0.35, row / 2.0))
-			var root := on_head(d)
-			var nrm := head_normal(d)
-			var dir := Vector3(u * 0.35, lerpf(0.3, -0.1, row / 2.0), -1.0)
-			lock_at(b, root, nrm, dir, lerpf(0.06, 0.085, row / 2.0) * rng.randf_range(0.85, 1.1), 0.02, 0.006, 0.4)
-	# the nape: hanging down the back of the neck
-	for k in 7:
-		var u := (float(k) / 6.0) * 2.0 - 1.0
-		var d := Vector3(u * 0.7, lerpf(-0.05, 0.15, absf(u)), -1.0)
-		var root := on_head(d)
-		var nrm := head_normal(d)
-		lock_at(b, root, nrm, Vector3(u * 0.35, -1.0, -0.4), 0.085 * rng.randf_range(0.85, 1.1), 0.02, 0.006, 0.2)
+			var z := lerpf(0.02, -0.03, float(row))
+			var a := PI * 0.5 - u * lerpf(0.55, 0.65, float(row))
+			var root := head_point(z, a)
+			var dir := Vector3(u * 0.35, 0.15, -1.0) + Vector3(rng.randf_range(-0.1, 0.1), 0.0, 0.0)
+			lock_at(b, root, _hn(z, a), dir, lerpf(0.045, 0.06, float(row)) * rng.randf_range(0.85, 1.1), 0.02, 0.006, 0.45)
+	# the nape: hanging over the back of the neck
+	for k in 5:
+		var u := (float(k) / 4.0) * 2.0 - 1.0
+		var z := ZB + 0.022 + 0.01 * absf(u)
+		var a := -PI * 0.5 + (PI * 0.5) * (1.0 + u * 0.75)
+		var root := head_point(z, a)
+		lock_at(b, root, _hn(z, a), Vector3(u * 0.35, -1.0, -0.45), 0.08 * rng.randf_range(0.85, 1.1), 0.022, 0.0065, 0.2)
 
 
 # His head's points in head-bone space (horns and halos sit on them): the top of the skull.
@@ -608,27 +729,51 @@ static func hull() -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var to_bone := K.space("head")
 	for p: Vector3 in (_cache["head_pts"] as PackedVector3Array):
-		if p.y > HEAD_C.y + 0.015:
+		if p.y > HEAD_C.y + 0.015 and p.z < HEAD_C.z + 0.07:
 			out.append(to_bone * p)
 	_cache["hull"] = out
 	return out
 
 
-# ---------------- the jaw ----------------
+# ---------------- the jaw: a bear's, short and deep ----------------
+# Lofted like the head: from just in front of the hinge to a deep, rounded chin under the nose. Its top a flat floor
+# (the tongue in a dark mouth), a dark lower lip round its edge; it widens a little below the lip and turns under in a
+# full U. Two lower canines stand up past the upper lip at the front corners (the demon's tusks), short incisors
+# between, a tuft of fur under the chin.
+const JZ0 := -0.042
+const JZ1 := 0.146
+const JAW_BOT := [[-0.042, -0.05], [-0.02, -0.072], [0.01, -0.085], [0.05, -0.09], [0.09, -0.089], [0.12, -0.083], [0.136, -0.074],
+		[0.146, -0.06]]
+const JAW_W := [[-0.042, 0.05], [0.0, 0.064], [0.04, 0.062], [0.08, 0.051], [0.11, 0.0455], [0.13, 0.042], [0.146, 0.032]]
+const TUSK_Z := 0.118
 
-static func _jaw_r(d: Vector3) -> Vector3:
-	var n := 2.3
-	var rz := JAW_R.z * (1.0 if d.z > 0.0 else 0.8)
-	var r := 1.0 / pow(pow(absf(d.x) / JAW_R.x, n) + pow(absf(d.y) / JAW_R.y, n) + pow(absf(d.z) / rz, n), 1.0 / n)
-	var p := d * r
-	var fz := smoothstep(0.0, 1.0, d.z)
-	p.x *= 1.0 - 0.25 * fz * fz
-	# the chin: a soft U, a little full and forward
-	p.y -= 0.006 * smoothstep(0.4, 1.0, d.z) * smoothstep(0.0, -0.6, d.y)
-	var top := grin(p.x) - GAP - JAW_C.y
-	if p.y > top:
-		p.y = top + (p.y - top) * 0.1
-	return p
+
+static func jaw_point(z: float, a: float) -> Vector3:
+	var yt := mouth_y(z) - GAP
+	var bot := _cs(JAW_BOT, z)
+	var w := _cs(JAW_W, z)
+	var c := cos(a)
+	var s := sin(a)
+	var x := 0.0
+	var y := 0.0
+	if s > 0.0:
+		x = signf(c) * pow(absf(c), 0.4) * w
+		y = yt - 0.0015 * pow(absf(s), 0.4)
+		# the floor of the mouth sunk between the lips, the tongue lying in it
+		var xn := absf(x) / maxf(w, 0.001)
+		y -= smoothstep(0.25, 0.6, s) * smoothstep(-0.01, 0.03, z) * smoothstep(0.14, 0.11, z) * (0.01 * (1.0 - smoothstep(0.55, 0.8, xn)) - 0.006 * g(x, 0.014))
+	else:
+		x = signf(c) * pow(absf(c), 2.0 / 2.5) * w * (1.0 + 0.08 * smoothstep(0.1, 0.55, -s))
+		y = yt - (yt - bot) * pow(absf(s), 2.0 / 2.5)
+	# a rounded chin
+	y -= 0.006 * g(z - 0.12, 0.03) * smoothstep(-0.3, -0.8, s) * g(x, 0.025)
+	var tb := clampf((z - JZ0) / 0.028, 0.0, 1.0)
+	var tf := clampf((JZ1 - z) / 0.03, 0.0, 1.0)
+	var kb := sqrt(maxf(1.0 - (1.0 - tb) * (1.0 - tb), 0.0))
+	var kf := sqrt(maxf(1.0 - (1.0 - tf) * (1.0 - tf), 0.0))
+	var k := kb * kf
+	var cy := lerpf((yt + bot) * 0.5, yt - 0.006, 1.0 - kf)
+	return Vector3(x * k, cy + (y - cy) * k, z)
 
 
 static func jaw_mesh() -> ArrayMesh:
@@ -636,43 +781,42 @@ static func jaw_mesh() -> ArrayMesh:
 		return _cache["jaw"]
 	var b := K.Bag.new()
 	b.use(K.HEAD)
-	var c := HEAD_C + JAW_C
-	b.paint(Color(1, 1, 1, 0.5), P_HEAD)
-	_shell(b, c, 22, 40, _jaw_r)
-	# small teeth up from the jaw's front edge, and two little fangs poking up outside the upper lip
+	b.paint(Color(0, 0, 0, 0.5), P_HEAD)
+	var zs := _spread(26, JZ0, JZ1, func(z: float) -> float: return 1.0 + 1.2 * g(z - JZ1, 0.025) + 0.8 * g(z - JZ0, 0.025))
+	var na := 36
+	var ang := []
+	for j in na:
+		ang.append(TAU * float(j) / na - PI * 0.5)
+	var rings := []
+	for z: float in zs:
+		var ring := []
+		for j in na:
+			ring.append(HEAD_C + jaw_point(z, ang[j]))
+		rings.append(ring)
+	b.group()
+	_loft(b, rings, func(i: int, j: int) -> Color:
+		var s := sin(ang[j])
+		return Color(smoothstep(0.45, 0.8, s) * smoothstep(0.97, 0.82, absf(cos(ang[j]))) * smoothstep(-0.03, 0.0, zs[i]) * smoothstep(0.135, 0.12, zs[i]), 0, 0, 0.5))
+	# the lower canines: up past the upper lip at the front corners, turned out a little; small incisors between
 	b.paint(Color(1, 1, 1, 1), P_TOOTH)
-	for k in 8:
-		var u := lerpf(-1.0, 1.0, (k + 0.5) / 8.0)
-		var x := u * (MOUTH_W - 0.02)
-		var top := grin(x) - GAP - JAW_C.y
-		var root := c + _front_at(_jaw_r, x, top - 0.003, JAW_R) + Vector3(0.0, 0.0, -0.005)
-		_tooth(b, root, Vector3(0.0, 1.0, 0.1).normalized(), 0.0065, 0.0036)
 	for side: float in [-1.0, 1.0]:
-		var x := 0.041 * side
-		var top := grin(x) - GAP - JAW_C.y
-		var root := c + _front_at(_jaw_r, x, top - 0.003, JAW_R) + Vector3(0.0, 0.0, -0.002)
-		_tooth(b, root, Vector3(side * 0.12, 1.0, 0.2).normalized(), 0.017, 0.0052)
-	# a beard of fur under the chin, hanging down and a little forward
+		var w := _cs(JAW_W, TUSK_Z)
+		var root := HEAD_C + Vector3(side * (w - 0.004), mouth_y(TUSK_Z) - GAP - 0.004, TUSK_Z)
+		_tooth(b, root, Vector3(side * 0.42, 1.0, 0.12).normalized(), 0.027, 0.0058)
+	for k in 4:
+		var x := lerpf(-0.014, 0.014, (k + 0.5) / 4.0)
+		var z := JZ1 - 0.016
+		_tooth(b, HEAD_C + Vector3(x, mouth_y(z) - GAP - 0.002, z), Vector3(0.0, 1.0, 0.12).normalized(), 0.006, 0.0026)
+	# fur under the chin and along the jaw's lower edge, hanging back and down
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4417
-	for k in 9:
-		var u := (float(k) / 8.0) * 2.0 - 1.0
-		var d := Vector3(u * 0.8, -0.85, 0.35 + 0.25 * (1.0 - absf(u))).normalized()
-		var root := c + _jaw_r(d)
-		lock_at(b, root, d, Vector3(u * 0.35, -1.0, 0.12), lerpf(0.11, 0.07, absf(u)) * rng.randf_range(0.9, 1.1),
-				0.024, 0.007, 0.25)
-	# the chin's beard: a shaggy tuft over the whole front of the chin, hanging down forward of the ruff and
-	# drawing to a point (the longest locks in the middle), in two layers so no smooth chin shows between them
-	for layer in 2:
-		var nk := 10 - layer * 2
-		for k in nk:
-			var u := (float(k) / (nk - 1)) * 2.0 - 1.0
-			var d := Vector3(u * lerpf(0.7, 0.5, layer), lerpf(-0.2, -0.5, layer) - 0.15 * absf(u), 0.95).normalized()
-			var root := c + _jaw_r(d)
-			var ln := lerpf(0.11, 0.075, absf(u)) * lerpf(1.0, 0.8, layer) * rng.randf_range(0.8, 1.15)
-			var dir := Vector3(u * 0.22 + rng.randf_range(-0.12, 0.12), -1.0, 0.42 - 0.1 * layer)
-			lock_at(b, root, d, dir, ln, lerpf(0.03, 0.026, layer), 0.008, 0.3,
-					Vector3(rng.randf_range(-0.15, 0.15), 0.0, 0.25))
+	for k in 7:
+		var u := (float(k) / 6.0) * 2.0 - 1.0
+		var z := lerpf(0.11, 0.06, absf(u))
+		var a := -PI * 0.5 + u * 0.9
+		var root := HEAD_C + jaw_point(z, a)
+		var nrm := (jaw_point(z, a) - Vector3(0.0, mouth_y(z) - 0.03, z)).normalized()
+		lock_at(b, root, nrm, Vector3(u * 0.4, -0.75, -0.55), lerpf(0.05, 0.035, absf(u)) * rng.randf_range(0.9, 1.1), 0.02, 0.0065, 0.3)
 	_cache["jaw"] = finish_rigid(b.commit())
 	return _cache["jaw"]
 
@@ -806,9 +950,10 @@ static func _v3(p: Vector3) -> String:
 
 
 static func code(src: String) -> String:
-	return src.replace("$HC", _v3(HEAD_C)).replace("$EX", "%.4f" % EYE_X).replace("$EY", "%.4f" % EYE_Y) \
+	var e: Vector3 = (eye_frame()[0] as Vector3) - HEAD_C
+	return src.replace("$HC", _v3(HEAD_C)).replace("$EX", "%.4f" % e.x).replace("$EY", "%.4f" % e.y) \
 			.replace("$ES", "%.4f" % EYE_SLANT).replace("$MY", "%.4f" % MOUTH_Y).replace("$MK", "%.4f" % MOUTH_K) \
-			.replace("$MW", "%.4f" % MOUTH_W).replace("$GEM", _v3(gem_c())).replace("$AY", "%.4f" % M.ARM_Y)
+			.replace("$NC", _v3(NOSE)).replace("$NR", _v3(NOSE_R)).replace("$GEM", _v3(gem_c())).replace("$AY", "%.4f" % M.ARM_Y)
 
 
 static func material() -> ShaderMaterial:
@@ -915,7 +1060,8 @@ const vec2 EYE = vec2($EX, $EY);
 const float SLANT = $ES;
 const float MOUTH_Y = $MY;
 const float MOUTH_K = $MK;
-const float MOUTH_W = $MW;
+const vec3 NOSE_C = vec3($NC);
+const vec3 NOSE_R = vec3($NR);
 const vec3 GEM_C = vec3($GEM);
 const float ARM_Y = $AY;
 
@@ -1136,7 +1282,8 @@ void fragment() {
 			float belly = smoothstep(0.02, 0.07, rp.z - 0.0) * smoothstep(0.17, 0.08, abs(rp.x)) * smoothstep(1.22, 1.3, rp.y) * smoothstep(1.78, 1.68, rp.y);
 			shag = mix(0.8, 0.15, belly);
 		} else if (abs(part - 10.0) < 0.5) {
-			shag = 0.55;
+			// (shorter and closer over the muzzle)
+			shag = mix(0.6, 0.2, smoothstep(0.075, 0.11, rp.z - HEAD_C.z));
 		}
 		float h;
 		vec3 base = fur(rp, normalize(rn), flow, tip, graze, shag, h);
@@ -1200,62 +1347,62 @@ void fragment() {
 			h *= 1.0 - inner;
 		}
 		if (abs(part - 10.0) < 0.5) {
-			// the face: blue-grey skin round the eyes and over the muzzle, the nose pad, the lips, the maw
+			// the face (a polar bear's, Dec 10): short white fur over the muzzle, a black leather nose and lips, dark
+			// rims of bare skin round the glowing eyes, a cool shade under the heavy brow, the dark mouth inside
 			vec3 q = rp - HEAD_C;
 			float ax = abs(q.x);
-			float front = smoothstep(0.02, 0.06, q.z);
-			vec2 e = vec2(ax - EYE.x, q.y - EYE.y - SLANT * (ax - EYE.x));
-			float eyes = exp(-pow(e.x / 0.027, 2.0) - pow(e.y / 0.017, 2.0));
-			float muzzle = exp(-pow(q.x / 0.038, 2.0) - pow((q.y + 0.03) / 0.03, 4.0));
-			float ridge = exp(-pow(q.x / 0.012, 2.0)) * smoothstep(0.03, 0.0, q.y) * smoothstep(-0.03, -0.01, q.y);
-			float skin = clamp(max(max(eyes, muzzle), ridge) * front * 1.25 - 0.15, 0.0, 1.0);
-			skin *= 1.0 - smoothstep(0.45, 1.0, n3(rp * 180.0)) * 0.5 * (1.0 - skin);
-			vec3 sk = mix(skin_col, skin_dark_col, 0.4 * (1.0 - smoothstep(0.0, 0.03, q.y + 0.04)));
-			sk = mix(sk, skin_dark_col, exp(-pow(e.x / 0.022, 2.0) - pow(e.y / 0.013, 2.0)) * 0.6);
-			c = mix(c, sk, skin);
-			rough = mix(rough, 0.5, skin);
-			spec = mix(spec, 0.35, skin);
-			h *= 1.0 - skin;
-			// the eyes' glow on the skin round them
-			emit += lin(glow_col) * exp(-pow(e.x / 0.024, 2.0) - pow(e.y / 0.016, 2.0)) * 0.12 * front;
-			// under the heavy brow: a deep cool shade over the eyes' sockets
-			float under = exp(-pow((ax - 0.042) / 0.035, 2.0) - pow((q.y - EYE.y - 0.006 - 0.34 * (ax - EYE.x)) / 0.008, 2.0)) * front;
-			c *= mix(vec3(1.0), vec3(0.55, 0.58, 0.8), under * 0.7);
-			// the nose: a rounded beast's nose, dark blue-grey and glossy, wider than tall, two nostrils under it
-			vec2 nq = vec2(q.x / 0.021, (q.y + 0.014) / 0.0125);
-			float nr = length(nq * vec2(1.0, 1.0 + 0.25 * step(0.0, nq.y)));
-			float nose = (1.0 - smoothstep(0.85, 1.0, nr)) * front;
-			float nostril = exp(-pow((ax - 0.009) / 0.0045, 2.0) - pow((q.y + 0.02) / 0.0028, 2.0)) * front;
-			float shine = exp(-pow(q.x / 0.008, 2.0) - pow((q.y + 0.008) / 0.004, 2.0));
-			vec3 nc = mix(nose_col, nose_col * 1.5 + vec3(0.06), smoothstep(-0.6, 0.8, nq.y) * 0.5);
-			nc = mix(nc, vec3(0.02, 0.025, 0.06), nostril);
-			c = mix(c, nc, nose);
-			emit += lin(sheen_col) * shine * nose * 0.08;
-			rough = mix(rough, 0.22, nose);
-			spec = mix(spec, 0.65, nose);
 			bool jaw = vc.a < 0.75;
-			float ym = MOUTH_Y + MOUTH_K * q.x * q.x;
+			float ym = MOUTH_Y - MOUTH_K * smoothstep(0.12, 0.04, q.z);
+			float onm = smoothstep(0.075, 0.1, q.z);
+			vec2 e = vec2(ax - EYE.x, q.y - EYE.y - SLANT * (ax - EYE.x));
+			float near_eye = smoothstep(0.03, 0.06, q.z) * (1.0 - step(0.5, vc.g));
+			float erim = exp(-pow(e.x / 0.019, 2.0) - pow(e.y / 0.0125, 2.0)) * near_eye;
+			c = mix(c, skin_dark_col * 0.5, clamp(erim * 1.35 - 0.2, 0.0, 1.0));
+			h *= 1.0 - erim;
+			emit += lin(glow_col) * exp(-pow(e.x / 0.022, 2.0) - pow(e.y / 0.015, 2.0)) * 0.14 * near_eye;
+			float under = exp(-pow((ax - 0.04) / 0.03, 2.0) - pow((q.y - EYE.y - 0.009 - 0.25 * (ax - EYE.x)) / 0.008, 2.0)) * near_eye;
+			c *= mix(vec3(1.0), vec3(0.55, 0.58, 0.8), under * 0.6);
 			if (!jaw) {
-				// the philtrum: a dark line down from the nose to the lip
-				float phil = (1.0 - smoothstep(0.0012, 0.0025, abs(q.x))) * smoothstep(ym + 0.002, ym + 0.006, q.y) * smoothstep(-0.02, -0.026, q.y) * front;
-				c = mix(c, lip_col, phil * 0.8);
-				float maw = smoothstep(ym + 0.0015, ym - 0.004, q.y) * smoothstep(MOUTH_W + 0.012, MOUTH_W - 0.004, ax) * step(0.03, q.z);
-				float lip = exp(-pow((q.y - ym - 0.003) / 0.003, 2.0)) * smoothstep(MOUTH_W + 0.012, MOUTH_W - 0.01, ax) * step(0.03, q.z);
-				c = mix(c, lip_col, lip * 0.85);
+				// the nose pad (its own blob, COLOR.g): black leather, pebbled, glossy over its top, two comma nostrils
+				float nose = vc.g;
+				if (nose > 0.01) {
+					vec3 nq = (q - NOSE_C) / NOSE_R;
+					float pebble = n3(rp * 900.0);
+					vec3 nc = mix(nose_col, nose_col * 1.8 + vec3(0.03), smoothstep(-0.2, 0.9, nq.y) * 0.4) * (0.85 + 0.3 * pebble);
+					float nst = exp(-pow((abs(nq.x) - 0.42) / 0.15, 2.0) - pow((nq.y + 0.12 + 0.4 * (abs(nq.x) - 0.42)) / 0.16, 2.0)) * smoothstep(0.2, 0.7, nq.z);
+					nc = mix(nc, vec3(0.004, 0.005, 0.012), nst);
+					c = mix(c, nc, nose);
+					h = mix(h, pebble * 0.00015, nose);
+					rough = mix(rough, mix(0.22, 0.5, nst), nose);
+					spec = mix(spec, 0.7, nose);
+					rim = mix(rim, 0.05, nose);
+					back *= 1.0 - nose;
+					emit = mix(emit, lin(sheen_col) * smoothstep(0.4, 0.95, nq.y) * smoothstep(0.2, 0.9, nq.z) * 0.04, nose);
+				}
+				// the upper lip: a black edge along the mouth's line; a dark line down from the nose to it
+				float lip = smoothstep(ym + 0.0075, ym + 0.0025, q.y) * smoothstep(0.04, 0.07, q.z) * (1.0 - vc.r) * (1.0 - nose);
+				float phil = exp(-pow(q.x / 0.0022, 2.0)) * smoothstep(ym, ym + 0.004, q.y) * smoothstep(NOSE_C.y - NOSE_R.y * 0.4, NOSE_C.y - NOSE_R.y - 0.003, q.y) * onm * (1.0 - nose);
+				c = mix(c, lip_col, max(lip, phil * 0.85));
+				h *= 1.0 - lip;
+				rough = mix(rough, 0.35, lip);
+				back *= 1.0 - lip;
+				// the palate, dark, glowing cold as he opens
+				float maw = vc.r;
 				c = mix(c, maw_col, maw);
 				emit = mix(emit, lin(glow_col) * (0.04 + 0.5 * mouth_open), maw);
 				rough = mix(rough, 0.4, maw);
+				h *= 1.0 - maw;
 			} else {
-				// the jaw: the floor of the mouth (its flat top) a blue tongue in the dark, a dark lip round it
-				float top = ym - 0.003;
-				float floor_m = smoothstep(0.35, 0.7, rn.y) * smoothstep(top - 0.01, top - 0.003, q.y);
-				float tongue = floor_m * (1.0 - smoothstep(0.022, 0.03, ax)) * smoothstep(0.0, 0.03, q.z);
-				float gum = exp(-pow((q.y - top + 0.003) / 0.003, 2.0)) * step(0.02, q.z);
-				c = mix(c, lip_col, gum * 0.8);
+				// the jaw: the floor of the mouth (COLOR.r) a blue tongue in the dark, a black lower lip round its edge
+				float floor_m = vc.r;
+				float lipl = smoothstep(ym - 0.012, ym - 0.0075, q.y) * (1.0 - floor_m) * smoothstep(0.0, 0.03, q.z);
+				float tongue = floor_m * (1.0 - smoothstep(0.018, 0.026, ax)) * smoothstep(0.0, 0.03, q.z) * smoothstep(0.125, 0.105, q.z);
+				c = mix(c, lip_col, lipl);
 				c = mix(c, maw_col, floor_m);
 				c = mix(c, tongue_col * 0.7, tongue);
 				emit = mix(emit, lin(glow_col) * (0.03 + 0.4 * mouth_open), floor_m);
-				// the chin: fur
+				h *= 1.0 - max(lipl, floor_m);
+				back *= 1.0 - lipl;
 			}
 		}
 		NORMAL = bumped(NORMAL, VERTEX, h);

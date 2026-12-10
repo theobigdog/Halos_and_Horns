@@ -289,29 +289,9 @@ static func _skin_mesh() -> ArrayMesh:
 # The neck: its own mesh, drawn with the head's shader but taking no shadows (its shade under the jaw painted in the
 # shader instead): the jaw's shadow falling across it filtered into a grey-mauve dither, a mesh pattern on the skin.
 static func _neck_mesh() -> ArrayMesh:
-	if _cache.has("neck"):
-		return _cache["neck"]
-	var b := K.Bag.new()
-	b.use(["chest", "head"])
-	# (the neck: not grown, COLOR.a 0.5 so the shader knows; rings close together, so where the body's sheath slips
-	# inside it the line between them is a smooth curve, not a zigzag across long facets)
-	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
-	var rings := []
-	for i in 25:
-		var t := float(i) / 24.0
-		var y := lerpf(1.84, 2.04, t)
-		var r := K.curve(NECK, y)
-		# (above the choker the neck stands a clear 1.6 mm outside the body's sheath, which slips in under it there:
-		# nearly level with it, the two flickered through each other as a grey mesh)
-		r = maxf(r, F.neck_base_r(y) if y < 1.975 else 0.0) + 0.0016 * smoothstep(1.912, 1.93, y)
-		var ring := []
-		for j in 24:
-			var a := TAU * j / 24.0
-			ring.append(Vector3(cos(a) * r, y, sin(a) * r * 1.05 - 0.006 + 0.012 * t))
-		rings.append(ring)
-	b.tube(rings, false)
-	_cache["neck"] = _renormal(b.commit())
-	return _cache["neck"]
+	# (Dec 10: the shared one, woman_face.gd neck_mesh: goes in under the body steeply, shaded with the body's own normals
+	# where they meet, so with no choker over the join there is no line round her neck)
+	return WF.neck_mesh(NECK, P_SKIN, _renormal)
 
 
 static func _grow(b, from: int) -> void:
@@ -811,9 +791,40 @@ static func _code() -> String:
 			.replace("$SMILE", "%.4f" % SMILE).replace("$CHIN_Y", "%.4f" % CHIN_Y) \
 			.replace("$PIVOT", _v3(PIVOT)).replace("$GROW", "%.5f" % GROW).replace("$HL_N", str(HAIRLINE.size())) \
 			.replace("$HL_A", ", ".join(ha)).replace("$HL_Y", ", ".join(hy)) \
-			.replace("$WAVE_S", "%.4f" % (WAVE_A / TAU * 220.0)).replace("$WAVE_K", "%.3f" % WAVE_K)
+			.replace("$WAVE_S", "%.4f" % (WAVE_A / TAU * 220.0)).replace("$WAVE_K", "%.3f" % WAVE_K).replace("$HALTER", HALTER_GLSL)
 	_cache["code"] = code
 	return code
+
+
+# Her halter's two gold straps (Dec 10: the sun collar they ran up to is gone, a band at the neck read as a grey bar in
+# the Wardrobe): from each cup's top up the base of her neck, then on round the side of her neck and behind it, rising
+# under her hair. Painted where they fall, by her body (sun_priestess.gd) and by this head's neck (which covers the body
+# from the base of the neck up), with the same lines. halter(p): x the distance from a strap's middle line, y its half
+# width (model space).
+const HALTER_GLSL := """
+vec2 halter(vec3 p) {
+	float ax = abs(p.x);
+	// up the chest, in front
+	vec2 s0 = vec2(0.07, 1.7152);
+	vec2 s1 = vec2(0.047, 1.906);
+	vec2 sq = vec2(ax, p.y) - s0;
+	vec2 sd = s1 - s0;
+	float st = clamp(dot(sq, sd) / dot(sd, sd), 0.0, 1.0);
+	float d = p.z > 0.0 ? length(sq - sd * st) : 1.0;
+	float w = mix(0.0095, 0.0068, st);
+	// round the neck (its middle a little behind as it rises, as tall_figure.gd's neck_zc): from the front strap's end
+	// (~0.6 rad round from her front), going on up as it turns (steep at first, as the strap comes up her chest, then
+	// easing) to ~5 cm higher at the side and behind, under her hair; only on the neck itself, not out over the shoulders
+	float zc = -0.006 + 0.06 * (p.y - 1.84);
+	float a = atan(ax, p.z - zc);
+	float rh = length(vec2(ax, (p.z - zc) / 1.05));
+	float t = max(a - 0.6, 0.0);
+	float yp = 1.906 + 0.05 * (1.0 - exp(-3.2 * t));
+	float slope = 0.16 * exp(-3.2 * t) / max(rh, 0.05);   // (its climb per metre round: the distance across it, not up)
+	float d2 = (a > 0.55 && rh < 0.088 && p.y > 1.87) ? abs(p.y - yp) / sqrt(1.0 + slope * slope) : 1.0;
+	return d2 - 0.0068 < d - w ? vec2(d2, 0.0068) : vec2(d, w);
+}
+"""
 
 
 const SHADER := """
@@ -864,6 +875,7 @@ float n3(vec3 p) {
 }
 float band(float d, float w) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(w - fw, w + fw, abs(d)); }
 float inside(float d) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(-fw, fw, d); }
+$HALTER
 // (a soft-edged inside: fades over `s` as well as the pixel)
 float soft_in(float d, float s) { float fw = max(fwidth(d), 1e-5) + s; return 1.0 - smoothstep(-fw, fw, d); }
 float seg_d(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
@@ -1133,9 +1145,11 @@ void fragment() {
 		rim = 0.1;
 	} else if (part < 0.5) {
 		// her skin: warm pale, as her body draws it (sun_priestess.gd), a soft warm fill on the side away from the sun
-		// (her neck is the face's skin, its warm fill too, all the way down to her choker, which hides where the body's
-		// skin takes over (model y ~1.92): easing to the body's fill up the neck drew a dull mauve band in shade)
+		// (her neck is the face's skin, its warm fill too, all the way down to where the body's
+		// skin takes over (~1.93, in one clean line: woman_face.gd neck_mesh; no choker since Dec 10): easing to the
+		// body's fill up the neck drew a dull mauve band in shade)
 		float nk = 1.0 - smoothstep(1.935, 1.95, rp.y);
+		float strap_k = 0.0;
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 		back = vec3(0.63, 0.55, 0.5);
 		if (vcol.a > 0.4 && vcol.a < 0.6) {
@@ -1146,6 +1160,21 @@ void fragment() {
 			float my = PIVOT.y + (rp.y - PIVOT.y) * GROW;
 			float sh = smoothstep(1.962, 1.992, my) * (0.45 + 0.55 * smoothstep(-0.03, 0.03, q.z));
 			c *= mix(vec3(1.0), vec3(0.93, 0.9, 0.89), sh);
+			// her halter's straps where the neck covers her body (as sun_priestess.gd draws them: polished gold, edges
+			// rolled), round the side of her neck and behind it
+			vec2 hz = halter(rp);
+			float hs = inside(hz.x - hz.y);
+			if (hs > 0.0) {
+				vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+				vec3 wv = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+				float env = smoothstep(-0.45, 0.75, reflect(-wv, wn).y);
+				float e = hz.x / hz.y;
+				vec3 gc = mix(gold_col, gold_hi_col, 0.3 * env) * (0.84 + 0.22 * env);
+				gc = mix(gc, gold_hi_col, smoothstep(0.55, 0.95, e) * 0.35);
+				gc = mix(gc, gold_dark_col, band(e - 0.55, 0.06) * 0.35);
+				c = mix(c, gc, hs);
+				strap_k = hs;
+			}
 		}
 		if (vcol.a > 0.75 && q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
 			c = face(c, rp, rough, spec, emit);
@@ -1167,6 +1196,12 @@ void fragment() {
 		rough = mix(rough, 0.55, nk);
 		spec = mix(spec, 0.4, nk);
 		rim = 0.15 * (1.0 - nk);
+		if (strap_k > 0.0) {
+			c = mix(c, c * 1.1, strap_k);
+			rough = mix(rough, 0.26, strap_k);
+			spec = mix(spec, 0.6, strap_k);
+			metal = 0.55 * strap_k;
+		}
 	} else {
 		// glossy golden-blonde hair: fine strands along each lock, each lock its own tone, a warm sheen across it; paler
 		// honey-gold coming up through the lengths toward the ends; soft bands of light and shade across the waves

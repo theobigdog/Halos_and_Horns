@@ -91,7 +91,9 @@ static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return MH.crown(hull_pts, MH.material())
 
 
-# Demon wings in his own materials: demon_wings.gd's mesh (tagged for wing_motion), drawn a little tauter.
+# Demon wings in his own materials: demon_wings.gd's mesh (tagged for wing_motion), drawn a little tauter, with real
+# bandage wound round its bones in three places (surface 2, his linen) and three loose strips hanging off them, swinging
+# on bones of their own (Tatters).
 static func wings(_skin := "") -> Node3D:
 	var n := Node3D.new()
 	n.name = "Wings"
@@ -107,7 +109,9 @@ static func wings(_skin := "") -> Node3D:
 		mi.scale = Vector3.ONE * WING_SCALE
 		mi.set_surface_override_material(0, mats[0])
 		mi.set_surface_override_material(1, mats[1])
+		mi.set_surface_override_material(2, MH.material())
 		wing.add_child(mi)
+		wing.add_child(Tatters.make(side))
 	return n
 
 
@@ -165,10 +169,290 @@ static func _taut(side: float) -> ArrayMesh:
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	for s in range(1, src.get_surface_count()):
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s))
+	# the bandage wound round its bones (his linen: a third surface)
+	var wr := _wing_wraps(side).surface_get_arrays(0)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wr, [], {}, _CUSTOM_FMT)
 	for m in src.get_meta_list():
 		out.set_meta(m, src.get_meta(m))
 	_cache[key] = out
 	return out
+
+
+# ---------------- the wings' wraps and tatters (Dec 10, Ted: "Does the Mummy Demon need wrapping, or loose wrapping
+# hanging from any part of his wings?" Yes.) ----------------
+# Wing space as demon_wings.gd's (x out times the side, y up, z toward his front, the root at the origin), before
+# WING_SCALE. The wraps are his own bands (MH.bands, in his linen material), round the bones demon_wings.gd draws: wing_motion
+# skins them onto the wing's joints with the rest. The strips hang from the wraps.
+
+const _CUSTOM_FMT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+
+# [the bone (0 the arm, 1 the forearm, 2.. a finger), the stretch wound (fractions along it), seed, how tipped its bands are]
+const WING_WRAPS := [[0, 0.56, 0.86, 0.13, 0.7], [1, 0.6, 0.83, 0.41, 0.9], [3, 0.08, 0.24, 0.67, 0.8]]
+# [the wrap it hangs from, where along its bone (fraction), length, width, seed, the wing joint it rides]
+const WING_STRIPS := [[0, 0.8, 0.2, 0.032, 0.29, "arm"], [1, 0.74, 0.27, 0.034, 0.58, "fore"], [2, 0.2, 0.16, 0.028, 0.84, "hand"]]
+
+
+# A wing bone as demon_wings.gd draws it: [points along it, radius at each of them].
+static func _wing_bone(which: int) -> Array:
+	var E: Vector3 = DemonWings.E
+	var W: Vector3 = DemonWings.W
+	var pts: Array
+	var r0: float
+	var r1: float
+	var kn: float
+	if which == 0:
+		pts = DemonWings._curve([E * 0.4, E * 0.75, E], 6)
+		r0 = 0.06
+		r1 = 0.042
+		kn = 0.0
+	elif which == 1:
+		pts = DemonWings._curve([E, E.lerp(W, 0.5) + Vector3(0, 0.02, 0.01), W], 8)
+		r0 = 0.048
+		r1 = 0.036
+		kn = 0.012
+	else:
+		var fg: Array = DemonWings.FINGERS[which - 2]
+		pts = DemonWings._curve([W, W + (fg[0] as Vector3), W + (fg[1] as Vector3)], 10)
+		r0 = 0.03
+		r1 = 0.009
+		kn = 0.008
+	var rs := []
+	for i in pts.size():
+		var t := float(i) / maxf(pts.size() - 1, 1)
+		rs.append(lerpf(r0, r1, t) + kn * exp(-pow((t - 0.5) * 6.0, 2.0)))
+	return [pts, rs]
+
+
+# A point along a wing bone, u (0..1) of the way along its length: [centre, radius, across (e1, e2: round it), along]
+static func _on_bone(bone: Array, u: float) -> Array:
+	var pts: Array = bone[0]
+	var rs: Array = bone[1]
+	var cum := [0.0]
+	for i in range(1, pts.size()):
+		cum.append(float(cum[-1]) + (pts[i] as Vector3).distance_to(pts[i - 1]))
+	var s := clampf(u, 0.0, 1.0) * float(cum[-1])
+	var i := 0
+	while i < pts.size() - 2 and float(cum[i + 1]) < s:
+		i += 1
+	var f := clampf((s - float(cum[i])) / maxf(float(cum[i + 1]) - float(cum[i]), 1e-6), 0.0, 1.0)
+	var c := (pts[i] as Vector3).lerp(pts[i + 1], f)
+	var r := lerpf(rs[i], rs[i + 1], f)
+	var t := ((pts[i + 1] as Vector3) - (pts[i] as Vector3)).normalized()
+	var e1 := t.cross(Vector3.BACK).normalized()
+	var e2 := e1.cross(t).normalized()
+	return [c, r, e1, e2, t]
+
+
+# The wraps, in wing space (mirrored for the side, before WING_SCALE); his linen material's channels, CUSTOM0 his model
+# space at rest (for the shader's weave and grime).
+static func _wing_wraps(side: float) -> ArrayMesh:
+	var key := "wraps_%d" % int(side)
+	if _cache.has(key):
+		return _cache[key]
+	var m := Vector3(side, 1, 1)
+	var b := K.Bag.new()
+	b.use(["chest"])
+	for wrp: Array in WING_WRAPS:
+		var bone := _wing_bone(int(wrp[0]))
+		var length := 0.0
+		for i in range((bone[0] as Array).size() - 1):
+			length += ((bone[0] as Array)[i + 1] as Vector3).distance_to((bone[0] as Array)[i])
+		var surf := func(t: float, a: float, h: float) -> Vector3:
+			var on := _on_bone(bone, t / length)
+			var r: float = float(on[1]) + 0.0035 + 0.0055 * h
+			return ((on[0] as Vector3) + ((on[2] as Vector3) * cos(a) + (on[3] as Vector3) * sin(a)) * r) * m
+		var inside := func(t: float, _a: float) -> Vector3: return (_on_bone(bone, t / length)[0] as Vector3) * m
+		MH.bands(b, surf, inside, float(wrp[1]) * length, float(wrp[2]) * length, 0.024, MH.even(8), float(wrp[3]), float(wrp[4]),
+				Callable(), 0.6, MH.BAND4)
+	var out := _model_rest(MH.finish(b.commit_rigid()), side, 1.0)
+	_cache[key] = out
+	return out
+
+
+# A mesh with CUSTOM0's rest position moved from the wing's space (times `scale`) to his model space at rest.
+static func _model_rest(mesh: ArrayMesh, side: float, scale: float) -> ArrayMesh:
+	var arr := mesh.surface_get_arrays(0)
+	var c0: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var root := Vector3(WING_ROOT.x * side, WING_ROOT.y, WING_ROOT.z)
+	for i in v.size():
+		var p := root + v[i] * (WING_SCALE / scale)
+		c0[i * 4] = p.x
+		c0[i * 4 + 1] = p.y
+		c0[i * 4 + 2] = p.z
+	arr[Mesh.ARRAY_CUSTOM0] = c0
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _CUSTOM_FMT)
+	return out
+
+
+# The loose strips hanging off the wings' wraps, on a little skeleton of their own under the wing node (beside the
+# "Wing" mesh, in the same space: WING_SCALE baked in). Each strip is two bones (root and middle), so it bends as it
+# swings. Every frame (after the rig has moved the wing) its root rides the wing joint it hangs from, once wing_motion
+# has made its "WingBones" (before that, standing still in a picture, the wing's rest), and each bone turns to hang DOWN
+# on a damped spring, as his other loose ends do (Sway): they trail as he moves and the wings beat, sway standing about.
+class Tatters extends Skeleton3D:
+	const K = preload("res://scripts/tall/tall_kit.gd")
+	const MD = preload("res://scripts/tall/mummy_demon.gd")
+	const MH = preload("res://scripts/tall/mummy_demon_head.gd")
+	# (the rig's bones the mesh is written with, two a strip, swapped for this skeleton's own after commit)
+	const STAND_IN := ["hips", "spine", "chest", "head", "upperarm.l", "upperarm.r"]
+
+	var side := 1.0
+	var _strips := []          # per strip: [joint name, pivot a, pivot b, rest dir a, rest dir b]
+	var _wb: Skeleton3D = null
+	var _ji := []
+	var _dir := []
+	var _om := []
+	var _last := {}
+	var _t := 0.0
+	var _ph := 0.0
+	var _known := false
+
+	static func make(s: float) -> Tatters:
+		var sk := Tatters.new()
+		sk.name = "Tatters"
+		sk.side = s
+		sk.process_priority = 50
+		var made: Array = _mesh(s)
+		var info: Array = made[1]
+		for i in info.size():
+			var e: Array = info[i]
+			var a := sk.add_bone("tat%da" % i)
+			sk.set_bone_rest(a, Transform3D(Basis(), e[1]))
+			var b2 := sk.add_bone("tat%db" % i)
+			sk.set_bone_parent(b2, a)
+			sk.set_bone_rest(b2, Transform3D(Basis(), (e[2] as Vector3) - (e[1] as Vector3)))
+			sk._strips.append(e)
+		sk.reset_bone_poses()
+		var skin := Skin.new()
+		for bi in sk.get_bone_count():
+			skin.add_bind(bi, Transform3D(Basis(), -sk.get_bone_global_rest(bi).origin))
+		var mi := MeshInstance3D.new()
+		mi.name = "Strips"
+		mi.mesh = made[0]
+		mi.material_override = MH.material()
+		mi.skin = skin
+		sk.add_child(mi)
+		mi.skeleton = NodePath("..")
+		return sk
+
+	# The strips' mesh (wing-node space, mirrored, WING_SCALE baked in) and each strip's [joint, pivot a, pivot b,
+	# rest dir a, rest dir b]. Cached per side.
+	static func _mesh(s: float) -> Array:
+		var key := "tatters_%d" % int(s)
+		if MD._cache.has(key):
+			return MD._cache[key]
+		var m := Vector3(s, 1, 1) * MD.WING_SCALE
+		var b := K.Bag.new()
+		var info := []
+		for i in MD.WING_STRIPS.size():
+			var st: Array = MD.WING_STRIPS[i]
+			var wrp: Array = MD.WING_WRAPS[int(st[0])]
+			var on: Array = MD._on_bone(MD._wing_bone(int(wrp[0])), float(st[1]))
+			# (from the wrap's front underside, so it hangs clear in front of the membrane, which billows back)
+			var out := (-(on[3] as Vector3) * 0.55 + Vector3.BACK * 0.85).normalized()
+			if out.y > 0.0:
+				out.y = -out.y
+			var root: Vector3 = (on[0] as Vector3) + out * (float(on[1]) + 0.008)
+			var length: float = st[2]
+			var p0 := root * m
+			var dir := Vector3.DOWN
+			var p1 := p0 + dir * length * MD.WING_SCALE * 0.5
+			info.append([st[5], p0, p1, dir, dir])
+			var sa: String = STAND_IN[i * 2]
+			var sb: String = STAND_IN[i * 2 + 1]
+			var len_m: float = length * MD.WING_SCALE
+			b.use(func(p: Vector3) -> Dictionary:
+				var t := clampf((p0.y - p.y) / len_m, 0.0, 1.0)
+				var k := smoothstep(0.38, 0.62, t)
+				return {sa: 1.0 - k, sb: k})
+			var pts := []
+			for k in 6:
+				var t := float(k) / 5.0
+				pts.append(p0 + dir * len_m * t + Vector3(0.006 * sin(t * 4.0 + float(st[4]) * 7.0) * t, 0.0, 0.0))
+			MH.strip(b, pts, Vector3(0.25 * s, 0.0, 1.0).normalized(), float(st[3]) * MD.WING_SCALE, float(st[4]), 8, 1.4)
+			# a knot where it leaves the wrap
+			b.group()
+			b.paint(Color(float(st[4]), 0.0, 1.0, 0.45), MH.P_WRAP)
+			b.blob(p0 + Vector3(0, -0.003, 0), 4, 8, func(d: Vector3) -> Vector3: return d * Vector3(0.011, 0.01, 0.011) * (1.0 + 0.15 * sin(d.x * 9.0 + d.y * 5.0)))
+		var mesh: ArrayMesh = MD._model_rest(MH.finish(b.commit()), s, MD.WING_SCALE)
+		# the stand-in bones -> this skeleton's (bone a of strip i is 2i, its b 2i + 1)
+		var arr := mesh.surface_get_arrays(0)
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var swap := {}
+		for i in STAND_IN.size():
+			swap[K.bone_index(STAND_IN[i])] = i
+		for i in bones.size():
+			bones[i] = swap.get(bones[i], 0)
+		arr[Mesh.ARRAY_BONES] = bones
+		var outm := ArrayMesh.new()
+		outm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, MD._CUSTOM_FMT)
+		MD._cache[key] = [outm, info]
+		return MD._cache[key]
+
+	func _process(delta: float) -> void:
+		if _strips.is_empty() or not is_inside_tree():
+			return
+		if _wb == null or not is_instance_valid(_wb):
+			_wb = get_parent().get_node_or_null("WingBones") as Skeleton3D
+			_ji.clear()
+			if _wb != null:
+				for e: Array in _strips:
+					_ji.append(_wb.find_bone(e[0]))
+		if _dir.is_empty():
+			for i in _strips.size() * 2:
+				_dir.append(Vector3.ZERO)
+				_om.append(Vector3.ZERO)
+			_ph = float(get_instance_id() % 1000) * 0.37
+		var dt := clampf(delta, 0.0, 1.0 / 20.0)
+		_t += dt
+		var gx := global_transform
+		var gb := gx.basis.orthonormalized()
+		var down := (gb.inverse() * Vector3.DOWN).normalized()
+		for si in _strips.size():
+			var e: Array = _strips[si]
+			# where the joint it hangs from has carried its root (this skeleton and WingBones share the wing node's space)
+			var follow := Transform3D.IDENTITY
+			if _wb != null and si < _ji.size() and int(_ji[si]) >= 0:
+				var j: int = _ji[si]
+				follow = _wb.transform * _wb.get_bone_global_pose(j) * _wb.get_bone_global_rest(j).affine_inverse()
+			var base := follow
+			var pose_a := Transform3D.IDENTITY
+			for h in 2:
+				var i := si * 2 + h
+				var piv: Vector3 = e[1 + h]
+				var rd: Vector3 = e[3 + h]
+				var pw := base * piv
+				var cur := (base.basis * rd).normalized()
+				var wpos := gx * pw
+				var vel := Vector3.ZERO
+				if _known and _last.has(i) and dt > 0.0:
+					vel = (wpos - (_last[i] as Vector3)) / dt
+					if not vel.is_finite() or vel.length() > 40.0:
+						vel = Vector3.ZERO
+				_last[i] = wpos
+				var vl := gb.inverse() * vel
+				var sway := Vector3(sin(_t * 1.4 + _ph + i * 0.9), 0.0, cos(_t * 1.0 + _ph * 1.3 + i * 0.6)) * 0.07
+				var want := (down - vl * 0.1 + sway).normalized()
+				if not _known or (_dir[i] as Vector3) == Vector3.ZERO:
+					_dir[i] = want
+				var d: Vector3 = _dir[i]
+				var om: Vector3 = _om[i]
+				om += ((22.0 if h == 0 else 26.0) * (want - d) - (3.4 if h == 0 else 3.0) * om) * dt
+				d = (d + om * dt).normalized()
+				_dir[i] = d
+				_om[i] = om
+				var q := MD.Sway._arc(cur, d)
+				var swing := Transform3D(Basis(q), pw - Basis(q) * pw) * base
+				var g := swing * get_bone_global_rest(i)
+				var local := g if h == 0 else pose_a.affine_inverse() * g
+				set_bone_pose_position(i, local.origin)
+				set_bone_pose_rotation(i, local.basis.get_rotation_quaternion())
+				if h == 0:
+					pose_a = g
+				base = swing
+		_known = true
 
 
 # ---------------- small tools ----------------
@@ -946,7 +1230,9 @@ static func _ends_mesh(upper: bool) -> ArrayMesh:
 			# (a little twist and flutter in it, as cloth hangs)
 			pts.append(p0 + dir * len * t + face.cross(dir).normalized() * 0.008 * sin(t * 4.0 + float(e[7]) * 7.0) * t)
 		MH.strip(b, pts, face, w, float(e[7]), 10, 1.9)
-		# a knot where it leaves the body
+		# a knot where it leaves the body (low down, on the belt's own weights: it rides the belt with no gap)
+		if not upper:
+			b.use(_fixed(p0))
 		b.group()
 		b.paint(Color(float(e[7]), 0.0, 1.0, 0.45), P_WRAP)
 		b.blob(p0 + dir * 0.004, 4, 8, func(d: Vector3) -> Vector3: return d * Vector3(0.012, 0.011, 0.012) * (1.0 + 0.15 * sin(d.x * 9.0 + d.y * 5.0)))
@@ -967,10 +1253,10 @@ class Sway extends SkeletonModifier3D:
 		["mummy.end0b", "mummy.end0a", "kneeIK.r", Vector3(0.63, 1.867, -0.035), 30.0, 3.4],
 		["mummy.end1a", "upperarm.r", "heelIK.l", Vector3(-0.5, 1.8756, -0.0632), 26.0, 4.0],
 		["mummy.end1b", "mummy.end1a", "heelIK.r", Vector3(-0.553, 1.872, -0.0491), 30.0, 3.4],
-		["mummy.end2a", "hips", "IK-foot.l", Vector3(-0.285, 1.14, 0.05), 22.0, 3.6],
-		["mummy.end2b", "mummy.end2a", "IK-foot.r", Vector3(-0.3, 0.991, 0.055), 26.0, 3.0],
-		["mummy.end3a", "hips", "control-foot-roll.l", Vector3(0.28, 1.13, -0.07), 22.0, 3.6],
-		["mummy.end3b", "mummy.end3a", "control-foot-roll.r", Vector3(0.291, 0.996, -0.075), 26.0, 3.0],
+		["mummy.end2a", "hips", "IK-foot.l", Vector3(-0.263, 1.124, 0.022), 22.0, 3.6],
+		["mummy.end2b", "mummy.end2a", "IK-foot.r", Vector3(-0.2747, 0.9945, 0.022), 26.0, 3.0],
+		["mummy.end3a", "hips", "control-foot-roll.l", Vector3(0.262, 1.124, -0.03), 22.0, 3.6],
+		["mummy.end3b", "mummy.end3a", "control-foot-roll.r", Vector3(0.2732, 0.9995, -0.03), 26.0, 3.0],
 		["mummy.end4a", "upperleg.l", "control-heel-roll.l", Vector3(0.245, 0.9, 0.0), 26.0, 4.0],
 		["mummy.end4b", "mummy.end4a", "control-heel-roll.r", Vector3(0.25, 0.82, 0.0), 30.0, 3.4],
 	]
@@ -978,10 +1264,14 @@ class Sway extends SkeletonModifier3D:
 	const ENDS := [
 		[0, 0, Vector3(0.941, -0.072, 0.33), 0.17, 0.044, Vector3(0, 0.776, -0.631), true, 0.23],
 		[2, 0, Vector3(-0.964, -0.066, 0.256), 0.11, 0.04, Vector3(0, 0.776, -0.631), true, 0.61],
-		[4, 0, Vector3(-0.1, -1.0, 0.03), 0.3, 0.05, Vector3(-0.35, 0, 1), false, 0.37],
-		[6, 0, Vector3(0.08, -1.0, -0.04), 0.27, 0.046, Vector3(0.35, 0, -1), false, 0.79],
+		[4, 0, Vector3(-0.09, -1.0, 0.0), 0.26, 0.05, Vector3(-1, 0, 0.25), false, 0.37],
+		[6, 0, Vector3(0.09, -1.0, 0.0), 0.25, 0.046, Vector3(1, 0, -0.2), false, 0.79],
 		[8, 0, Vector3(0.05, -1.0, 0.0), 0.15, 0.04, Vector3(1, 0, 0.2), false, 0.48],
 	]
+	# The two hanging from his belt at his hips (Dec 10, Ted: they floated above his hips): tucked under the belt's lower edge
+	# at his sides, a knot on the belt over each, and leaning a little out (in his hips' frame) so they hang down the outside
+	# of his thighs instead of into them. [bone index] -> the lean
+	const LEAN := {4: Vector3(-0.1, 0.0, 0.0), 5: Vector3(-0.1, 0.0, 0.0), 6: Vector3(0.1, 0.0, 0.0), 7: Vector3(0.1, 0.0, 0.0)}
 
 	var _b := []                   # [bone index, parent index (-1: a helper above it in the chain), pivot, rest dir]
 	var _dir := []                 # each bone's hanging direction now (skeleton space), and its rate of change
@@ -1089,7 +1379,7 @@ class Sway extends SkeletonModifier3D:
 			_last[i] = wpos
 			var vl := gb.inverse() * vel
 			var sway := Vector3(sin(_t * 1.3 + _ph + i * 0.7), 0.0, cos(_t * 0.9 + _ph * 1.3 + i * 0.5)) * 0.06
-			var want := (down - vl * 0.11 + sway).normalized()
+			var want := (down + skin.basis * (LEAN.get(i, Vector3.ZERO) as Vector3) - vl * 0.11 + sway).normalized()
 			if not _known or (_dir[i] as Vector3) == Vector3.ZERO:
 				_dir[i] = want
 			var d: Vector3 = _dir[i]
@@ -1138,12 +1428,14 @@ static func _wing_materials() -> Array:
 
 
 # The membrane (demon_wings.gd's mesh: UV.x along the fingers, UV.y panel + across, COLOR.r 1 mid-panel): old, thin,
-# wine-dark leather gone dusty mauve toward the edge, veined; moth-eaten: holes here and there and a ragged, notched
-# trailing edge (cut away), the light coming through it a dull red.
+# dried leather the colour of his wrappings gone old (Dec 10, Ted: the wine red didn't go with his outfit): umber at the
+# bones, dusty tan out in the panels, faded to old linen at the edge, darker veins; moth-eaten: holes here and there and
+# a ragged, notched trailing edge (cut away), the light coming through it a dull amber.
 const WING_SKIN := """
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley;
 uniform vec3 horn_col; uniform vec3 horn_dark_col; uniform vec3 linen_col; uniform vec3 linen_old_col; uniform vec3 stain_col;
+uniform vec3 wing_col; uniform vec3 wing_deep_col; uniform vec3 wing_vein_col; uniform vec3 wing_bone_dark_col;
 varying vec2 pv;
 varying float thin;
 void vertex() {
@@ -1171,22 +1463,23 @@ void fragment() {
 	float w = across * n + (n2(vec2(pv.x * 6.0, panel * 3.1 + across * 2.0)) - 0.5) * 0.9;
 	float vein = (1.0 - smoothstep(0.0, 0.06 + 0.05 * (1.0 - pv.x), abs(fract(w) - 0.5) * 2.0)) * smoothstep(0.02, 0.15, pv.x);
 	float mott = n2(vec2(pv.x * 11.0, across * 7.0 + panel * 5.0));
-	vec3 deep = vec3(0.3, 0.085, 0.13);
-	vec3 dusty = vec3(0.5, 0.25, 0.31);
+	vec3 deep = wing_deep_col;
+	vec3 dusty = wing_col;
 	vec3 c = mix(deep, dusty, smoothstep(0.2, 1.0, pv.x + 0.3 * (mott - 0.5)));
+	c = mix(c, linen_old_col * 0.92, smoothstep(0.7, 1.0, pv.x + 0.2 * (mott - 0.5)) * 0.45);
 	c *= 0.8 + 0.3 * n2(vec2(pv.x * 60.0, across * 40.0 + panel * 13.0));
 	// wrinkles across the stretch
 	float wr = sin(pv.x * 80.0 + n2(vec2(across * 9.0, panel)) * 6.0) * 0.5 + 0.5;
 	c *= 0.92 + 0.1 * wr;
-	c = mix(c, vec3(0.16, 0.05, 0.08), vein * 0.7);
+	c = mix(c, wing_vein_col, vein * 0.75);
 	// dark and thick at the bones, darker round every hole and along the torn edge
-	c = mix(c, horn_dark_col * 1.6, (1.0 - smoothstep(0.0, 0.3, thin)) * 0.6);
-	c = mix(c, vec3(0.12, 0.04, 0.06), smoothstep(-0.02, -0.12, -hole) * 0.0 + smoothstep(0.08, 0.0, rag - pv.x) * 0.6);
-	c = mix(c, vec3(0.14, 0.05, 0.07), smoothstep(0.32, 0.24, hn) * smoothstep(0.25, 0.6, thin) * step(0.3, pv.x) * 0.7);
+	c = mix(c, wing_bone_dark_col * 1.5, (1.0 - smoothstep(0.0, 0.3, thin)) * 0.6);
+	c = mix(c, wing_vein_col * 0.8, smoothstep(-0.02, -0.12, -hole) * 0.0 + smoothstep(0.08, 0.0, rag - pv.x) * 0.6);
+	c = mix(c, wing_vein_col, smoothstep(0.32, 0.24, hn) * smoothstep(0.25, 0.6, thin) * step(0.3, pv.x) * 0.7);
 	ALBEDO = lin(c);
 	ROUGHNESS = 0.62 + 0.2 * wr;
 	SPECULAR = 0.35;
-	BACKLIGHT = lin(vec3(0.6, 0.16, 0.12)) * thin * (1.0 - vein * 0.8);
+	BACKLIGHT = lin(vec3(0.55, 0.36, 0.17)) * thin * (1.0 - vein * 0.8);
 }
 """
 
@@ -1195,6 +1488,7 @@ shader_type spatial;
 render_mode diffuse_burley;
 uniform vec3 horn_col; uniform vec3 horn_dark_col; uniform vec3 claw_col; uniform vec3 linen_col; uniform vec3 linen_old_col;
 uniform vec3 stain_col;
+uniform vec3 wing_bone_col; uniform vec3 wing_bone_dark_col;
 varying vec3 lp;
 varying vec4 vc;
 void vertex() {
@@ -1203,8 +1497,8 @@ void vertex() {
 }
 """
 
-# The wings' bones: dark, leathery, and bound in old linen near the root (bands round the bone, each with a shadowed
-# edge); the claws near black.
+# The wings' bones: dark umber leather over the bone, and bound in old linen near the root (bands round the bone, each
+# with a shadowed edge; the wraps further out are real bands, _wing_wraps); the claws near black.
 const WING_BONE_FRAG := """
 vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 void fragment() {
@@ -1214,7 +1508,7 @@ void fragment() {
 		c = claw_col * (0.85 + 0.3 * n3(lp * 60.0));
 		rough = 0.28;
 	} else {
-		c = mix(horn_dark_col * 1.8, horn_col * 0.7, n3(lp * 9.0)) * (0.8 + 0.3 * n3(lp * 70.0));
+		c = mix(wing_bone_dark_col * 1.2, wing_bone_col, n3(lp * 9.0)) * (0.8 + 0.3 * n3(lp * 70.0));
 		c *= 0.75 + 1.2 * (vc.r - 0.13);
 		rough = 0.6;
 		// the bandage: wound round the bones near the shoulder, out to about a third of the arm

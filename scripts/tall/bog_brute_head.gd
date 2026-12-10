@@ -806,6 +806,64 @@ void mud(vec3 p, vec3 n, vec3 T, float tone, float wb, out vec3 c, out float h, 
 	rough = mix(rough, 0.92, moss);
 }
 
+// (Dec 10, Ted: his chest and groin read as one dark mass.) The forms bog_brute.gd's _muscles() builds into his chest,
+// belly and groin, painted to match: the mud there a lighter, drier earth-brown so the light can model it, palest on
+// the fullest part of each form, cool dark shade in the grooves and the fold under each pectoral; the loincloth matted
+// peat-and-reed, paler on the tops of its folds, dark between them, a darker roll of a belt.
+void forms(vec3 p, vec3 n, inout vec3 c, inout float h, inout float rough, inout float wet) {
+	float front = smoothstep(0.1, 0.5, n.z) * step(0.0, p.z) * smoothstep(0.92, 0.98, p.y) * smoothstep(1.92, 1.84, p.y);
+	if (front <= 0.0) {
+		return;
+	}
+	float px = abs(p.x);
+	float zone = smoothstep(0.27, 0.19, px);
+	// the masses: the pectorals, the upper abdominal blocks, the obliques
+	float pec = exp(-pow((px - 0.098) / 0.062, 2.0)) * smoothstep(1.86, 1.69, p.y) * smoothstep(1.592, 1.63, p.y);
+	float rect = smoothstep(0.15, 0.115, px);
+	float abs_ = rect * smoothstep(1.2, 1.32, p.y) * smoothstep(1.56, 1.5, p.y);
+	float obl = exp(-pow((p.y - 1.17) / 0.08, 2.0)) * smoothstep(0.13, 0.19, px) * smoothstep(0.27, 0.2, px);
+	float mass = max(max(pec, abs_ * 0.8), obl * 0.7);
+	// the grooves between them
+	float under = exp(-pow((px - 0.1) / 0.075, 2.0)) * exp(-pow((p.y - 1.585) / 0.013, 2.0));
+	float stern = exp(-pow(p.x / 0.016, 2.0)) * smoothstep(1.57, 1.62, p.y) * smoothstep(1.86, 1.78, p.y);
+	float linea = exp(-pow(p.x / 0.014, 2.0)) * smoothstep(1.22, 1.32, p.y) * smoothstep(1.56, 1.5, p.y);
+	float rows = 0.0;
+	for (int k = 0; k < 2; k++) {
+		float yl = (k == 0 ? 1.47 : 1.395) + 0.6 * px * px;
+		rows = max(rows, exp(-pow((p.y - yl) / 0.014, 2.0)) * smoothstep(0.006, 0.02, px) * rect);
+	}
+	float edge = exp(-pow((px - 0.14) / 0.02, 2.0)) * smoothstep(1.12, 1.22, p.y) * smoothstep(1.56, 1.46, p.y);
+	float groove = max(max(stern, linea), max(rows, edge));
+	// the loincloth: its belt (a roll of darker, wetter mud) and the matted peat below in folds
+	float belt = exp(-pow((p.y - 1.07) / 0.013, 2.0)) * smoothstep(0.26, 0.18, px);
+	float cloth = smoothstep(1.062, 1.045, p.y) * smoothstep(0.23, 0.16, px);
+	float fold = 0.5 + 0.5 * sin(p.x * 70.0 + 0.8 * sin(p.x * 31.0));
+	float hem = smoothstep(0.93, 0.97, p.y + 0.02 * (n3(vec3(p.x * 60.0, 0.0, 1.0)) - 0.5));
+	// lighter, drier, warmer mud over the whole chest and belly (the dark peat blotches and the wet sheen held back)
+	vec3 lifted = mix(c, mud_col * (0.95 + 0.2 * n3(p * 9.0)), 0.55) * 1.18;
+	c = mix(c, lifted, zone * front);
+	// the full part of each form palest (as if the mud on it had dried), the grooves dark and cool
+	c = mix(c, mix(c, mud_light_col, 0.42), mass * front * smoothstep(0.15, 0.6, n.y + 0.3));
+	c = mix(c, mix(c, mud_dark_col, 0.5) * 0.85, (groove * 0.4 + under * 0.6) * front);
+	wet = mix(wet, wet * 0.35, zone * front * (1.0 - under));
+	rough = mix(rough, 0.72, zone * front * (1.0 - under) * 0.7);
+	h += (mass * 0.45 - groove * 0.7 - under * 0.8) * front;
+	// the loincloth
+	float lc = cloth * front * hem;
+	if (lc > 0.001) {
+		float fib = n3(vec3(p.x * 420.0, p.y * 40.0, p.z * 420.0));
+		vec3 peat = mix(vec3(0.3, 0.23, 0.14), vec3(0.47, 0.39, 0.24), 0.35 + 0.4 * fold) * (0.85 + 0.25 * fib);
+		peat = mix(peat, mix(moss_col, peat, 0.6), smoothstep(0.55, 0.8, n3(p * 30.0)) * 0.5);
+		peat = mix(peat * 0.7, peat, smoothstep(0.0, 0.5, fold));
+		c = mix(c, peat, lc);
+		h = mix(h, fold * 0.8 + fib * 0.3, lc);
+		rough = mix(rough, 0.85, lc);
+		wet *= 1.0 - lc;
+	}
+	c = mix(c, mud_wet_col * 0.8, belt * front * 0.6);
+	h += belt * front * 0.4;
+}
+
 void fragment() {
 	vec3 c = vec3(0.5);
 	float rough = 0.8;
@@ -823,6 +881,9 @@ void fragment() {
 		bool vent = part > 7.5;
 		float wet;
 		mud(rp, rn, T, tone, drip ? 0.8 : (vent ? -0.2 : (part > 0.5 ? 0.04 : 0.0)), c, h, rough, wet);
+		if (part < 0.5) {
+			forms(rp, rn, c, h, rough, wet);
+		}
 		bk = 0.0036;
 		if (part > 0.5 && part < 1.5) {
 			// the head: no crust over the face (the eyes and the lips stay wet), soot-dark round the eyes

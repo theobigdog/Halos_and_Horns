@@ -65,7 +65,7 @@ func _go() -> void:
 		var model: Node3D = Pieces.build(js[0]["role"], js[0]["outfit"], "all")
 		for j in js:
 			Pieces.show_only(model, j["show"])
-			var img: Image = await thumbs.shoot(model, j["show"])
+			var img: Image = await thumbs.shoot(model, j["show"], j["show"] == "head" and str(j["outfit"]["head"]) in thumbs.TRIM_NECK)
 			if img == null or img.is_empty():
 				print("FAILED %s" % j["id"])
 				continue

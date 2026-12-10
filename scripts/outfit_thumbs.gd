@@ -18,6 +18,7 @@ signal made(key: String, tex: Texture2D)
 const Characters = preload("res://scripts/characters.gd")
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
+const Builder = preload("res://scripts/body_builder.gd")
 # Pictures drawn here of pieces that aren't baked (the owner-only set, a skin not baked yet) are drawn again when this
 # goes up. Baked pieces don't need it: their hashes name the pictures (wardrobe_pieces.gd).
 const VERSION := 24
@@ -28,6 +29,14 @@ const FILL := {"crown": 0.8, "head": 0.86, "upper": 0.78, "lower": 0.9, "all": 0
 const YAW := {"crown": 0.45, "head": 0.4, "upper": 0.35, "lower": 0.35, "all": 0.35}
 const LIFT := {"crown": 0.5, "head": 0.08, "upper": 0.1, "lower": 0.14, "all": 0.12}
 const DIR := "user://outfit_thumbs"
+# Heads whose picture is trimmed to the head and a sliver of neck (Ted, Dec 10: "The Wardrobe's Head previews, for both
+# teams, for the very basic models, has WAY too much neck showing"): the starter heads and the other plain heads on a
+# long bare neck. (Hair, a beard or a collar below the chin keeps a picture whole anyway: neck_cut.)
+const TRIM_NECK := ["AngelNovice", "AngelSentinel", "AngelHerald", "TallKnightBare", "TallKnightAmari",
+	"TallBarbarianRowan", "PearlyBouncer", "SeasonSummer", "SeasonWinter", "Alchemist",
+	"DemonScamp", "DemonBrawler", "DemonTrickster", "ElementalFire", "FallenPaladin", "PrismaticFiend"]
+const TRIM_FILL := 0.8            # (a trimmed head's share of the card: a little room round it)
+const TRIM_SLIVER := 0.09         # (the neck left under the chin, of the head's height)
 
 var use_disk := true              # (false: never read or keep pictures in user://: the bake tool, timing)
 var _view: SubViewport
@@ -186,9 +195,36 @@ func _process(_delta: float) -> void:
 	_make(q[0], q[1], q[2], q[3])
 
 
+# Is a picture being made, or next to be made, built right here on the main thread (a piece alone: wardrobe_pieces.gd)?
+# The background builder must not build at the same time (wardrobe.gd pauses it). A whole outfit (saved looks) is
+# built by the background builder itself (Dec 10: built here, each one froze the game for a second or more, mid-round
+# too, every time a release changed a piece's picture).
+func wants_main() -> bool:
+	if _busy:
+		return _busy_main
+	var q: Array = _queue if not _queue.is_empty() else _later
+	return not q.is_empty() and (q[0][3] != "all" or Builder.sync)
+
+
+var _busy_main := false
+
+
 func _make(k: String, team: String, outfit: Dictionary, show: String) -> void:
-	var model := Pieces.build(team, outfit, show)
-	var img: Image = await shoot(model, show)
+	var model: Node3D
+	_busy_main = show != "all" or Builder.sync
+	if _busy_main:
+		model = Pieces.build(team, outfit, show)
+	else:
+		model = Builder.body(team, outfit, 1.7, Callable(), false, false)
+		_stage.add_child(model)
+		model.visible = false
+		if str(model.get("pending")) != "":
+			await model.body_ready
+		if not is_instance_valid(model):
+			_busy = false
+			return
+		model.visible = true
+	var img: Image = await shoot(model, show, show == "head" and str(outfit.get("head", "")) in TRIM_NECK)
 	if img != null and not img.is_empty():
 		if use_disk:
 			img.save_png("%s/%s.png" % [DIR, k])
@@ -202,7 +238,8 @@ func _make(k: String, team: String, outfit: Dictionary, show: String) -> void:
 # from afar, then the camera moves so what was drawn fills the frame, twice (any size of thing: a halo, a dragon).
 # show: "crown", "head", "upper", "lower" or "all" (its camera, YAW / LIFT / FILL). An upper body is framed on
 # itself, its wings left out of the reckoning (they may run off the card: the clothes are what the card is about).
-func shoot(model: Node3D, show: String) -> Image:
+# `trim`: a head picture cut under the chin (TRIM_NECK).
+func shoot(model: Node3D, show: String, trim := false) -> Image:
 	for c in _stage.get_children():
 		if c != model:
 			c.free()
@@ -234,11 +271,87 @@ func shoot(model: Node3D, show: String) -> Image:
 		var b := _cam.global_transform.basis
 		focus += b.x * c.x * half_w - b.y * c.y * half_h
 		dist = maxf(dist * maxf(box.size.x / vs.x, box.size.y / vs.y) / float(FILL.get(show, 0.9)), 0.15)
+	if trim and show == "head" and img != null and not img.is_empty():
+		# (Ted, Dec 10: "WAY too much neck showing" on the plain heads: a bare neck below the chin is framed out, a
+		# sliver left; hair, a beard, a hood or a collar below the chin keeps the whole picture)
+		var cut := neck_cut(img)
+		if cut.size.y > 1:
+			# (cut out of the picture drawn, at twice the card's size: the frame round the head, its foot on the cut,
+			# the room left going above)
+			var fh := maxf(float(cut.size.y), cut.size.x * vs.y / vs.x) / TRIM_FILL
+			var fw := fh * vs.x / vs.y
+			var frame := Rect2i(roundi(cut.position.x + cut.size.x * 0.5 - fw * 0.5), roundi(cut.end.y - fh), roundi(fw), roundi(fh))
+			var out := Image.create(frame.size.x, frame.size.y, false, img.get_format())
+			var src := frame.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+			out.blit_rect(img, src, src.position - frame.position)
+			img = out
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if img != null and not img.is_empty():
 		img.convert(Image.FORMAT_RGBA8)
 		img.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
 	return img
+
+
+# A head picture's frame without its bare neck (Ted, Dec 10): the head from its top to just under the chin, or an
+# empty Rect2i when there is no long bare neck to trim. Read off the picture's silhouette, row by row: a neck is a long
+# narrow run reaching the bottom; the chin is where the outline widens above it. Long hair, a beard, a hood or a cloak
+# below the chin are as wide as the head, so those pictures stay whole.
+static func neck_cut(img: Image) -> Rect2i:
+	var box := img.get_used_rect()
+	if box.size.y < 16:
+		return Rect2i()
+	var lo := PackedInt32Array()   # each row's leftmost and rightmost solid pixel
+	var hi := PackedInt32Array()
+	var widest := 0
+	for y in range(box.position.y, box.end.y):
+		var l := -1
+		var r := -1
+		for x in range(box.position.x, box.end.x):
+			if img.get_pixel(x, y).a > 0.5:
+				if l < 0:
+					l = x
+				r = x
+		lo.append(l)
+		hi.append(r)
+		widest = maxi(widest, r - l + 1 if l >= 0 else 0)
+	var n := lo.size()
+	var width := func(i: int) -> int: return hi[i] - lo[i] + 1 if lo[i] >= 0 else 0
+	# the narrowest row in the bottom half (not its last rows: a neck's rounded foot): the neck, if narrow enough
+	var at := -1
+	var w_min := widest
+	for i in range(n / 2, n * 9 / 10):
+		var wi: int = width.call(i)
+		if wi > 0 and wi < w_min:
+			w_min = wi
+			at = i
+	if at < 0 or w_min > widest * 0.6 or w_min < widest * 0.3:   # (narrower than a neck: a braid, a tail)
+		return Rect2i()
+	# below it only the neck and its foot: nothing as wide as the head (no hair, beard, hood or cloak)
+	for i in range(at, n):
+		if width.call(i) > widest * 0.75:
+			return Rect2i()
+	# the chin: going up from the neck's narrowest, the first row where the face's side of the outline leaves the
+	# neck's (the face's side: the edge that moves most between the neck and the head's widest row, near its top)
+	var top_row := 0
+	for i in n / 4:
+		if width.call(i) > width.call(top_row):
+			top_row = i
+	var side := lo if absi(lo[at] - lo[top_row]) >= absi(hi[at] - hi[top_row]) else hi
+	var tol := maxi(2, int(widest * 0.02))
+	var chin := at
+	while chin > 0 and lo[chin - 1] >= 0 and absi(side[chin - 1] - side[at]) <= tol:
+		chin -= 1
+	chin -= 1
+	if chin < 0 or float(n - chin) < n * 0.14:
+		return Rect2i()   # (hardly any neck showing)
+	var keep := mini(n, chin + 1 + int(chin * TRIM_SLIVER))   # (a sliver of neck under the chin)
+	var l2 := box.end.x
+	var r2 := box.position.x
+	for i in keep:
+		if lo[i] >= 0:
+			l2 = mini(l2, lo[i])
+			r2 = maxi(r2, hi[i])
+	return Rect2i(l2, box.position.y, r2 - l2 + 1, keep)
 
 
 # A swatch for a colour (skin, a blessing's or a flame's): a soft disc with a shine.

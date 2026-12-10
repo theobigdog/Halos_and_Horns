@@ -292,29 +292,9 @@ static func _skin_mesh() -> ArrayMesh:
 # The neck: its own mesh, drawn with the head's shader but taking no shadows (its shade under the jaw painted in the
 # shader instead): the jaw's shadow falling across it filtered into a grey dither, a mesh pattern on the skin.
 static func _neck_mesh() -> ArrayMesh:
-	if _cache.has("neck"):
-		return _cache["neck"]
-	var b := K.Bag.new()
-	b.use(["chest", "head"])
-	# (not grown, COLOR.a 0.5 so the shader knows; rings close together, so where the body's sheath slips inside it
-	# the line between them is a smooth curve, not a zigzag across long facets)
-	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
-	var rings := []
-	for i in 25:
-		var t := float(i) / 24.0
-		var y := lerpf(1.84, 2.04, t)
-		var r := K.curve(NECK, y)
-		# (from where the body's sheath comes near it the neck stands a clear 1.6 mm outside the sheath, eased in so
-		# the two never run level: nearly level, they flickered through each other as a grey mesh)
-		r = lerpf(r, maxf(r, F.neck_base_r(y) if y < 1.975 else 0.0) + 0.0016, smoothstep(1.9, 1.925, y))
-		var ring := []
-		for j in 24:
-			var a := TAU * j / 24.0
-			ring.append(Vector3(cos(a) * r, y, sin(a) * r * 1.05 - 0.006 + 0.012 * t))
-		rings.append(ring)
-	b.tube(rings, false)
-	_cache["neck"] = _renormal(b.commit())
-	return _cache["neck"]
+	# (Dec 10: the shared one, woman_face.gd neck_mesh: goes in under the body steeply, shaded with the body's own normals
+	# where they meet, so with no choker over the join there is no line round her neck)
+	return WF.neck_mesh(NECK, P_SKIN, _renormal)
 
 
 static func _grow(b, from: int) -> void:

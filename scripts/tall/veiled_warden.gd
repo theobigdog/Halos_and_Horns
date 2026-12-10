@@ -16,8 +16,12 @@
 #  - a short white cape, gold-hemmed and lined in the blue, on the Knight's cape helpers (cape.l / cape.r);
 #  - the legs: the dark suit, steel cuisses, white-and-gold knee cops, white greaves with a gold ridge and a glowing gem
 #    on each shin, steel sabatons with white toe caps and gold bands;
-#  - his orb: a deep blue glowing sphere with a lighter swirl turning inside it, floating just off the back of his left
-#    hand (riding the hand bone, bobbing gently; out of the way of throws), in its own shaders (ORB_SHADER, GLOW_SHADER);
+#  - his orb: a deep blue glowing sphere with a lighter swirl turning inside it, carried in his cupped left hand, palm
+#    up at his hip (since Dec 10: the arm held by lantern_guide_staff.gd's ArmHold; out of the way of throws), in its
+#    own shaders (ORB_SHADER, GLOW_SHADER);
+#  - (Dec 10, Ted: "make the Veiled Warden's pectoral muscles a bit bigger... this angel needs to be intimidating
+#    looking") the front plate is a muscle cuirass: big sculpted pectorals (_pec_relief), a heavier, broader upper
+#    chest, the cowl draped over them, the pauldrons a little bigger;
 #  - long white wings with dark grey tips, in span sections (Arm, Forearm, Hand) for the articulated wing system;
 #  - no crown of his own (CROWN ""): his matching set wears "none" (Characters.BARE_CROWN).
 # THE BLUE: BLUE (#002055, the lead's pick; BLUE_ALT #001944 kept; `blue` switches it for previews).
@@ -31,6 +35,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const H = preload("res://scripts/tall/veiled_warden_head.gd")
 const Sway = preload("res://scripts/tall/knight_cape.gd")
+const ST = preload("res://scripts/tall/lantern_guide_staff.gd")    # (the hand and the arm's hold)
 const NAME := "VeiledWarden"
 const LABEL := "Veiled Warden"
 const ROLE := "angel"
@@ -96,6 +101,8 @@ static func add(sk: Skeleton3D, slot: String, _role: String, _skin_hex: String) 
 			orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var glow := K.put(sk, "Warden_OrbGlow", _glow_mesh(), glow_material())
 			glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# (his left arm carries the orb: after the animation, before the rig's crouch)
+			sk.add_child(orb_hold())
 			if helpers and not sk.get_children().any(func(n: Node) -> bool: return n.get_script() == Sway):
 				var sway: SkeletonModifier3D = Sway.new()
 				sway.name = "WardenCloth"
@@ -165,7 +172,10 @@ static func _body_mesh() -> ArrayMesh:
 		M.arm(b, side, -1.0, 16)
 		b.group()
 		b.paint(Color(1, 1, 1), P_GLOVE)
-		M.hand(b, side, 0.0022)
+		if side < 0.0:
+			M.hand(b, side, GLOVE_D)
+		else:
+			_orb_hand(b)
 	_cache["body"] = M.true_normals(b, b.commit())
 	return _cache["body"]
 
@@ -203,10 +213,35 @@ static func _cui_half(y: float) -> float:
 	return lerpf(0.98, 1.16, smoothstep(1.44, 1.66, y))
 
 
-# How far out a plate stands at (y, a): a soft keel down his front, flaring a little over the belly.
+# How far out a plate stands at (y, a): a soft keel down his front, flaring a little over the belly; the muscle
+# cuirass's pectorals on the front, and over his flanks at the chest the plates stand out further (a broader chest,
+# the lats behind).
 static func _cui_d(y: float, a: float) -> float:
 	var keel := g(wrapf(a - PI * 0.5, -PI, PI), 0.16) * smoothstep(1.45, 1.6, y)
-	return 0.013 + 0.0045 * keel + 0.004 * smoothstep(1.5, 1.43, y)
+	var d := 0.013 + 0.0045 * keel * (1.0 - 0.6 * smoothstep(1.62, 1.72, y)) + 0.004 * smoothstep(1.5, 1.43, y)
+	var front := smoothstep(0.15, 0.55, sin(a))
+	if front > 0.0:
+		d += _pec_relief(y, M.torso_point(y, a, 1.0).x) * front
+	d += BROAD * pow(absf(cos(a)), 1.5) * smoothstep(1.48, 1.64, y) * smoothstep(1.9, 1.74, y)
+	return d
+
+
+# The muscle cuirass's chest, out from the plate's old line at (y, x across his front): two big pectorals, broad and
+# heavy, fullest high on the chest; each has a crisp lower edge rising toward the armpit along the gold trim's line
+# (_crest's first trim sits right under it, so the gold outlines the muscle), a valley down the breastbone (under the
+# crest), and the whole upper chest a little fuller between and above them.
+const PEC_D := 0.03
+const BROAD := 0.009
+static func _pec_relief(y: float, x: float) -> float:
+	var ax := absf(x)
+	var t := clampf((ax - 0.05) / 0.15, 0.0, 1.0)
+	var lo := 1.6 + 0.012 * sin(PI * t) + 0.12 * pow(t, 2.2)
+	var under := smoothstep(lo - 0.016, lo + 0.026, y)
+	var top := smoothstep(1.92, 1.76, y)
+	var across := smoothstep(0.006, 0.046, ax) * smoothstep(0.245, 0.165, ax)
+	var dome := 1.0 + 0.3 * g(ax - 0.1, 0.055) * g(y - 1.685, 0.065)
+	var fill := 0.008 * smoothstep(1.52, 1.66, y) * smoothstep(1.95, 1.8, y) * smoothstep(0.27, 0.14, ax)
+	return PEC_D * under * top * across * dome + fill
 
 
 const CUI_Y0 := 1.432
@@ -460,7 +495,7 @@ const PAUL_X1 := 0.37
 const PAUL_PHI := 2.05
 static func _paul_d(x: float, phi: float) -> float:
 	var s := clampf((x - PAUL_X0) / (PAUL_X1 - PAUL_X0), 0.0, 1.0)
-	return 0.032 + 0.024 * pow(sin(PI * minf(s * 0.85 + 0.1, 1.0)), 0.7) * (1.0 - 0.25 * pow(absf(phi) / PAUL_PHI, 2.0)) - 0.004 * s
+	return 0.036 + 0.026 * pow(sin(PI * minf(s * 0.85 + 0.1, 1.0)), 0.7) * (1.0 - 0.25 * pow(absf(phi) / PAUL_PHI, 2.0)) - 0.004 * s
 
 
 static func _pauldron(b, side: float) -> void:
@@ -663,7 +698,14 @@ static func _cowl_d(th: float, v: float) -> float:
 # A point of the cowl: th round him from his front toward his left, v 0 (the top, at the neck) .. 1 (its hem).
 static func _cowl_pt(th: float, v: float) -> Vector3:
 	var y := lerpf(COWL_TOP, _cowl_hem(th), v)
-	return M.torso_th(y, th, _cowl_d(th, v), 1.0)
+	# (lying over the muscle cuirass's chest: the same fullness under it)
+	var front := smoothstep(0.15, 0.55, cos(th))
+	var lift := BROAD * pow(absf(sin(th)), 1.5) * smoothstep(1.48, 1.64, y) * smoothstep(1.9, 1.74, y)
+	if front > 0.0:
+		var x := M.torso_th(y, th, 0.0, 1.0).x
+		# (and a little more over his breastbone, so the crest's top stays under it)
+		lift += (_pec_relief(y, x) + 0.011 * g(x, 0.1) * smoothstep(1.9, 1.8, y)) * front
+	return M.torso_th(y, th, _cowl_d(th, v) + lift, 1.0)
 
 
 static func _cowl(b) -> void:
@@ -1042,13 +1084,70 @@ static func _knee_cop(b, side: float) -> void:
 			0.002, 1.0, 0.008, 0.0, 8, 5)
 
 
-# ---------------- the orb (rides his left hand, floating off the back of it) ----------------
+# ---------------- the orb, carried in his left hand ----------------
+# (Dec 10, Ted: "Both the preview and game-play show the new Veiled Warden's glowing sphere just floating to the side of
+# his left-hand. Can we fix that so he's actually carrying it?") His left arm holds it (lantern_guide_staff.gd's
+# ArmHold: the elbow bent, the forearm forward, the palm up at his hip, in every gait, the jump, the crouch and the
+# Wardrobe's turn; a throw or a cheer lets go and the orb goes with his hand). The orb lies in the cupped palm of his
+# glove, the fingers curled up round its front (each a chord round it, never into it), the thumb round its side;
+# everything rides the hand bone, so it never drifts. The glow round it is not drawn over his hand (GLOW_SHADER reads
+# the depth: where something solid lies within reach of the orb, the halo isn't laid over it).
+const ORB_R := 0.072
+const GLOW_R := 0.112
+const ORB_X := 1.04            # (along his hand at rest: under the middle of the palm)
+const GLOVE_D := 0.0022        # the glove over his skin
 
-# Its middle at rest (the T-pose: his left arm out along +x, the back of the hand up): a hand's breadth above the back
-# of his hand and a little toward his fingers, so as the arm hangs it floats beside his hand on its outside.
-const ORB_C := Vector3(1.04, 2.0, 0.03)
-const ORB_R := 0.08
-const GLOW_R := 0.13
+const HOLD_WRIST := Vector3(0.345, 1.345, 0.19)
+const HOLD_FINGERS := Vector3(0.12, 0.1, 1.0)
+const HOLD_PALM := Vector3(-0.22, 1.0, -0.1)
+const HOLD_POLE := Vector3(0.45, -0.25, -1.0)
+
+
+# The orb's middle at rest: just under his palm (palm down at rest; up in the hold), resting in its cup.
+static func orb_c() -> Vector3:
+	return Vector3(ORB_X, ST.palm_bottom(ORB_X, GLOVE_D) + 0.0035 - ORB_R - 0.0008, ST.hand_z0())
+
+
+static func orb_hold() -> SkeletonModifier3D:
+	var h := ST.ArmHold.new()
+	h.name = "OrbHold"
+	h.side = 1.0
+	h.wrist = HOLD_WRIST
+	h.fingers = HOLD_FINGERS
+	h.palm = HOLD_PALM
+	h.pole = HOLD_POLE
+	return h
+
+
+# His left glove cupped round the orb (built with the body: M's rule, so it joins the cuff like his right).
+static func _orb_hand(b) -> void:
+	var c := orb_c()
+	b.group()
+	ST.palm(b, 1.0, GLOVE_D, 0.0035)
+	for f in 4:
+		var root := ST.finger_root(1.0, f)
+		var L: float = ST.FINGER_LEN[f]
+		var r: float = ST.FINGER_R[f] + GLOVE_D
+		var dz := root.z - c.z
+		var rs := ORB_R + r + 0.0014
+		var rc := sqrt(maxf(rs * rs - dz * dz, 0.0001))
+		var pts := ST.wrapped(root, [L * ST.PHALANX[0], L * ST.PHALANX[1], L * ST.PHALANX[2]], Vector3(c.x, c.y, root.z),
+				Vector3(0, 0, 1), rc, -1.0, Vector3(0, 0, dz * 0.12))
+		b.group()
+		ST.digit(b, pts, r, Vector3(0, 0, 1))
+	# the thumb: from the ball of the thumb down round the orb's side, its tip toward his fingers
+	var tr := ST.thumb_root(1.0)
+	var rt := ST.THUMB_R + GLOVE_D
+	var rs := ORB_R + rt + 0.004
+	var tl: Array = ST.THUMB_LEN
+	var d1 := ((tr + Vector3(0.03, -0.03, 0.022)) - c).normalized()
+	var d_end := Vector3(0.55, -0.18, 0.82).normalized()
+	var ax := d1.cross(d_end).normalized()
+	var a1 := float(tl[1]) / rs
+	var a2 := a1 + float(tl[2]) / rs
+	var tp := [tr, c + d1 * rs, c + d1.rotated(ax, a1) * rs, c + d1.rotated(ax, a2) * rs]
+	b.group()
+	ST.digit(b, tp, rt, (tr - c).normalized())
 
 
 static func _orb_mesh() -> ArrayMesh:
@@ -1058,7 +1157,7 @@ static func _orb_mesh() -> ArrayMesh:
 	b.use(["hand.l"])
 	b.group()
 	b.paint(Color(1, 1, 1), 0.0)
-	b.blob(ORB_C, 14, 24, func(d: Vector3) -> Vector3: return d * ORB_R)
+	b.blob(orb_c(), 14, 24, func(d: Vector3) -> Vector3: return d * ORB_R)
 	_cache["orb"] = b.commit()
 	return _cache["orb"]
 
@@ -1070,14 +1169,14 @@ static func _glow_mesh() -> ArrayMesh:
 	b.use(["hand.l"])
 	b.group()
 	b.paint(Color(1, 1, 1), 1.0)
-	b.blob(ORB_C, 10, 18, func(d: Vector3) -> Vector3: return d * GLOW_R)
+	b.blob(orb_c(), 10, 18, func(d: Vector3) -> Vector3: return d * GLOW_R)
 	_cache["glow"] = b.commit()
 	return _cache["glow"]
 
 
 static func _orb_params() -> Dictionary:
 	return {"blue_col": Color(blue).linear_to_srgb(), "glow_col": Color(PALETTE["glow"]).linear_to_srgb(),
-			"hot_col": Color(PALETTE["glow_hot"]).linear_to_srgb(), "centre": ORB_C, "radius": ORB_R}
+			"hot_col": Color(PALETTE["glow_hot"]).linear_to_srgb(), "centre": orb_c(), "radius": ORB_R}
 
 
 static func orb_material() -> ShaderMaterial:
@@ -1087,6 +1186,7 @@ static func orb_material() -> ShaderMaterial:
 static func glow_material() -> ShaderMaterial:
 	var p := _orb_params()
 	p["radius"] = GLOW_R
+	p["orb_r"] = ORB_R
 	return K.material("warden_orb_glow", GLOW_SHADER, p)
 
 
@@ -1094,8 +1194,6 @@ const ORB_COMMON := """
 varying vec3 rp;
 uniform vec3 blue_col; uniform vec3 glow_col; uniform vec3 hot_col; uniform vec3 centre; uniform float radius;
 vec3 L(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
-// the orb floats: a slow bob and a little drift, the same for the orb and its glow
-vec3 bob() { return vec3(0.004 * sin(TIME * 0.9), 0.011 * sin(TIME * 1.55), 0.005 * sin(TIME * 1.2 + 1.0)); }
 // the swirl inside it: bands winding round its upright, turning, twisting with height (q on the unit sphere)
 float swirl(vec3 q, float t) {
 	float a = atan(q.z, q.x);
@@ -1112,7 +1210,6 @@ render_mode diffuse_burley, specular_schlick_ggx;
 """ + ORB_COMMON + """
 void vertex() {
 	rp = CUSTOM0.xyz;
-	VERTEX += bob();
 }
 void fragment() {
 	vec3 q = normalize(rp - centre);
@@ -1139,19 +1236,30 @@ const GLOW_SHADER := """
 shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, cull_back, fog_disabled, shadows_disabled;
 """ + ORB_COMMON + """
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform float orb_r;
+varying vec3 cv;
+varying float rv;
 void vertex() {
 	rp = CUSTOM0.xyz;
-	VERTEX += bob();
+	// the orb's middle and radius in view space (the shell is a sphere: in from each point along its normal)
+	vec3 nv = (MODELVIEW_MATRIX * vec4(normalize(NORMAL), 0.0)).xyz;
+	cv = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - nv * radius;
+	rv = orb_r * length(nv);
 }
 void fragment() {
 	// a soft halo round the orb: brightest just outside its edge, fading out to the shell's rim, wisps turning in it
 	vec3 q = normalize(rp - centre);
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float inner = 0.63;     // (the orb's radius over the shell's, about)
+	float inner = orb_r / radius;
 	float r = sqrt(max(1.0 - facing * facing, 0.0));    // how far out from the middle this point looks, 0..1
 	float halo = smoothstep(1.0, inner, r) * smoothstep(inner * 0.75, inner * 1.05, r);
 	float w = swirl(q, TIME * 0.7 + 5.0);
 	halo *= 0.65 + 0.5 * smoothstep(0.55, 0.95, w);
+	// only over what lies well behind the orb (the sky, the ground, his far side): never over the hand holding it
+	vec4 sp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+	float behind = cv.z - sp.z / sp.w;
+	halo *= smoothstep(rv * 1.1, rv * 1.7, behind);
 	ALBEDO = L(glow_col) * halo * 0.55 * (0.85 + 0.15 * sin(TIME * 2.1));
 }
 """

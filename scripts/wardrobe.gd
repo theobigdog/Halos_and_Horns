@@ -17,6 +17,10 @@
 # shows that piece alone (a halo, a head, an upper or lower body), a FULL OUTFIT SWAP card shows the whole outfit it
 # puts on (a cyan edge), the Skin tab shows the colours themselves; all baked ahead of time (wardrobe_pieces.gd) and
 # shown at once. Only saved looks are drawn while you play (started as the Wardrobe opens: OutfitThumbs.warm).
+# Ted, Dec 10: the wording over the tabs was "too bulky/ugly" (the Head, Upper and Lower body tabs keep only their
+# card colours, the Skin tab no statement, no "Full outfit swap: that..." line, no "Matching: " on the stock looks),
+# and a stock look took seconds to show: each look on the Saved looks tab is built ahead in the background, the one
+# clicked jumps the builder's queue, and its picture stands in the preview until its body is ready.
 extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
@@ -47,8 +51,9 @@ var _tabs: TabContainer
 var _grids := {}                 # slot (or "looks") -> GridContainer
 var _cards := {}                 # thumbnail key -> [TextureRect...] waiting for it
 var _preview: Preview
-var _hints := {}                 # body slot -> the line over its tab saying which pieces fit
 var _note: Label
+var _pic: Texture2D              # the clicked card's picture: the preview shows it until the body is ready
+var _prebuilt := []              # [team, outfit] looks built ahead while the Saved looks tab is open (Dec 10)
 
 
 func _ready() -> void:
@@ -63,9 +68,11 @@ func _ready() -> void:
 		thumbs = OutfitThumbs.new()
 		add_child(thumbs)
 	thumbs.made.connect(_on_thumb)
-	visibility_changed.connect(func():   # (closed, by Done or Esc: nothing more drawn in the background)
-		if not visible and thumbs != null:
-			thumbs.drop_queue(true))
+	visibility_changed.connect(func():   # (closed, by Done or Esc: nothing more drawn or built in the background)
+		if not visible:
+			_unqueue_looks()
+			if thumbs != null:
+				thumbs.drop_queue(true))
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 16)
@@ -93,6 +100,7 @@ func _ready() -> void:
 		top.add_child(b)
 		_team_buttons[t[0]] = b
 	_preview = Preview.new()
+	_preview.spares = false   # (the builder free for the next look clicked; the one you close on is built then: main.gd)
 	_preview.custom_minimum_size = Vector2(440, 600)
 	left.add_child(_preview)
 	var hint := Label.new()
@@ -117,15 +125,6 @@ func _ready() -> void:
 		var box := VBoxContainer.new()
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(box)
-		if s[0] in Characters.BODY_SLOTS or s[0] == "skin":
-			var bh := Label.new()
-			bh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			bh.custom_minimum_size.x = 600
-			bh.modulate = Color(1, 1, 1, 0.75)
-			box.add_child(bh)
-			_hints[s[0]] = bh
-		if s[0] in Characters.BODY_SLOTS:
-			box.add_child(_legend())
 		if s[0] == "looks":
 			var row := HBoxContainer.new()
 			box.add_child(row)
@@ -159,15 +158,16 @@ func _ready() -> void:
 	right.add_child(done)
 
 
-# The pictures (outfit_thumbs.gd, through wardrobe_pieces.gd) build characters right here on the main thread, with
-# the same skin scripts the background builder (scripts/body_builder.gd) uses, whose caches aren't safe to share at
-# once: while pictures wait, the builder starts nothing new, and the pictures are only drawn once it is between bodies.
+# A piece's picture (outfit_thumbs.gd, through wardrobe_pieces.gd: only the owner-only set's, or one not baked yet) is
+# built right here on the main thread, with the same skin scripts the background builder (scripts/body_builder.gd)
+# uses, whose caches aren't safe to share at once: while one waits, the builder starts nothing new, and it is only
+# drawn once the builder is between bodies. A saved look's picture is built by the builder itself (Dec 10).
 func _process(_delta: float) -> void:
 	if thumbs == null or not is_instance_valid(thumbs) or DisplayServer.get_name() == "headless":
 		return
-	var wants: bool = thumbs._busy or not thumbs._queue.is_empty() or not thumbs._later.is_empty()
-	Builder.set_paused(wants)
-	thumbs.set_process(wants and Builder.idle())
+	var main_build: bool = thumbs.wants_main()
+	Builder.set_paused(main_build)
+	thumbs.set_process(not main_build or Builder.idle())
 
 
 func open(current: Dictionary, saved: Array) -> void:
@@ -196,6 +196,7 @@ func _center() -> void:
 
 
 func _set_team(t: String) -> void:
+	_unqueue_looks()
 	team = t
 	for k in _team_buttons:
 		_team_buttons[k].set_pressed_no_signal(k == t)
@@ -204,9 +205,22 @@ func _set_team(t: String) -> void:
 	_sync()
 
 
-func _sync() -> void:
-	_preview.show_outfit(team, outfits[team])
+func _sync(clicked_look := false) -> void:
+	_preview.show_outfit(team, outfits[team], _pic)
+	_pic = null
+	if clicked_look and _tabs.current_tab == SLOTS.size() and _relight_looks():
+		return   # (Dec 10: a look clicked only moves the gold frame; refilling the tab was ~50 ms of the click)
 	_fill_tab()
+
+
+# The Saved looks tab's cards as they are, the gold frame moved to the look you wear. False if the tab isn't filled.
+func _relight_looks() -> bool:
+	var any := false
+	for c in _grids["looks"].get_children():
+		if c is Button and c.has_meta("look"):
+			any = true
+			c.set_pressed_no_signal(c.get_meta("look") == outfits[team])
+	return any
 
 
 # The open tab's cards: a picture of each option (the piece alone, or the whole outfit it swaps to), the one you wear lit up.
@@ -229,14 +243,9 @@ func _fill_tab() -> void:
 	var cur: Dictionary = outfits[team]
 	var body := slot in Characters.BODY_SLOTS
 	var kind := Characters.body_kind(str(cur["head"]))
-	var own_body := Characters.body_label(kind)
 	if slot == "skin":
 		_fill_skins(grid, cur)
 		return
-	if body:
-		var what := "Heads" if slot == "head" else ("Upper bodies" if slot == "upper" else "Lower bodies")
-		var rest := "upper and lower body" if slot == "head" else ("head and lower body" if slot == "upper" else "head and upper body")
-		_hints[slot].text = "%s for %s (yours) first, each shown on its own: these change only that piece. The rest are for other bodies, shown as the whole outfit you'd get: picking one is a FULL OUTFIT SWAP (its own %s come too)." % [what, own_body, rest]
 	var later := []   # (on another body: after the rest, from a new row, grouped by body)
 	for o in Characters.options(slot, team):
 		var fits := not body or Characters.body_kind(str(o[0])) == kind
@@ -270,8 +279,6 @@ func _new_row(grid: GridContainer) -> void:
 func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 	var own_hex := Characters.skin_hex_of(Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))).to_lower()
 	var outfit_ids: Array = Characters.outfit_skins(team).map(func(s): return s[0])
-	_hints["skin"].text = ("The team's plain colours first, then the skin colours of particular outfits (by the outfit's name). Any of them goes on any body." if not outfit_ids.is_empty()
-			else "The team's skin colours. Any of them goes on any body.")
 	var plain: Array = Characters.SKINS.map(func(s): return s[0])
 	# ("natural", the head's own colour, also lights the plain card it folds into: Characters.SKIN_TWINS)
 	var folds := Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))
@@ -323,7 +330,8 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	var on: bool = cur.get(slot) == o[0] or (slot in ["upper", "lower"] and Characters.body_piece(str(cur.get(slot))) == Characters.body_piece(str(o[0])))
 	if lit != null:
 		on = lit
-	var card := _card(grid, tex, o[1], on, func(): _pick(slot, value), key)
+	var whole_pic: Texture2D = tex if slot in Characters.BODY_SLOTS and not fits else null   # (a FULL OUTFIT SWAP's)
+	var card := _card(grid, tex, o[1], on, func(): _pick(slot, value, whole_pic), key)
 	if live:
 		card.add_child(live)
 	if not slot in Characters.BODY_SLOTS:
@@ -406,36 +414,6 @@ func _swap_tag() -> Control:
 	return strip
 
 
-# The legend over the Head, Upper and Lower body tabs: what each card colour means, and the tag.
-func _legend() -> Control:
-	var row := HFlowContainer.new()   # (wraps on a narrow window rather than widening the Wardrobe)
-	row.add_theme_constant_override("h_separation", 6)
-	row.custom_minimum_size.x = 600
-	for t in BODY_TINTS:
-		var sw := Panel.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = t[1]
-		sb.border_color = Color(t[1].lightened(0.45), 0.9)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(3)
-		sw.add_theme_stylebox_override("panel", sb)
-		sw.custom_minimum_size = Vector2(16, 16)
-		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(sw)
-		var l := Label.new()
-		l.text = t[2] + "   "
-		l.add_theme_font_size_override("font_size", 13)
-		row.add_child(l)
-	var tag := _swap_tag()
-	tag.custom_minimum_size.x = 0
-	row.add_child(tag)
-	var l2 := Label.new()
-	l2.text = " = changes your whole outfit"
-	l2.add_theme_font_size_override("font_size", 13)
-	row.add_child(l2)
-	return row
-
-
 func _fill_looks(grid: GridContainer) -> void:
 	var mine := 0
 	for p in presets:
@@ -444,7 +422,9 @@ func _fill_looks(grid: GridContainer) -> void:
 		mine += 1
 		var o: Dictionary = Characters.own_outfit(p["outfit"], team)
 		var pname: String = p["name"]
-		var card := _card(grid, _thumb(o, "body"), "", o == outfits[team], func(): _wear(o), OutfitThumbs.key(team, o, "body"))
+		var card := _card(grid, _thumb(o, "body"), "", o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"))
+		_build_ahead(card, o)
+		card.set_meta("look", o)
 		card.gui_input.connect(func(e):
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
 				_delete_preset(pname))
@@ -464,7 +444,34 @@ func _fill_looks(grid: GridContainer) -> void:
 		var o: Dictionary = Characters.clean_outfit(m[1], team)
 		if Characters.own_trail(str(o["head"]), team) == "":   # (a matching set dresses you; your colour stays, unless
 			o["trail"] = outfits[team].get("trail", o["trail"])  #  the set has a blessing of its own: Ted, Dec 9, note 5)
-		_card(grid, _thumb(o, "body"), "Matching: " + m[0], o == outfits[team], func(): _wear(o), OutfitThumbs.key(team, o, "body"))
+		var card := _card(grid, _thumb(o, "body"), m[0], o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"))
+		card.tooltip_text = "Matching set: " + m[0]   # (the card says just the name: Ted, Dec 10)
+		card.set_meta("look", o)
+		_build_ahead(card, o)
+
+
+# Ted, Dec 10: "It certainly takes a long time for the wardrobe to update the preview when I click on the stock saved
+# looks. Especially if it is mid-round". A click shows the look's picture at once (Preview.show_outfit) and its body
+# is built before anything else; a look the mouse rests on is built ahead, so it is often ready by the click. Not
+# every look on the tab: the builder does one body at a time (1-9 s each), so a click would wait for whichever it was
+# on (measured: 10.5 s on average that way, against 7.4 s before). Dropped, if not started, at a click or on closing.
+const AHEAD_MS := 250   # (resting this long on a card: passing over it on the way to another builds nothing)
+
+
+func _build_ahead(card: Button, o: Dictionary) -> void:
+	var t := team
+	card.mouse_entered.connect(func():
+		get_tree().create_timer(AHEAD_MS / 1000.0).timeout.connect(func():
+			if is_instance_valid(card) and card.is_hovered() and visible and team == t:
+				if not _prebuilt.any(func(e): return e[0] == t and e[1] == o):
+					_prebuilt.append([t, o])
+				Builder.prebuild(t, o, 1.7, true)))
+
+
+func _unqueue_looks() -> void:
+	for e in _prebuilt:
+		Builder.unqueue(e[0], e[1], 1.7)
+	_prebuilt.clear()
 
 
 func _thumb(o: Dictionary, frame: String) -> Texture2D:
@@ -516,21 +523,20 @@ func _on_thumb(key: String, tex: Texture2D) -> void:
 			tr.texture = tex
 
 
-func _pick(slot: String, value) -> void:
+func _pick(slot: String, value, pic: Texture2D = null) -> void:
 	# (only that piece changes; a piece for another body is a full outfit swap: its outfit's other pieces come with it)
-	var was: Dictionary = outfits[team]
-	outfits[team] = Characters.with_body(was, slot, str(value), team)
-	var moved := Characters.BODY_SLOTS.filter(func(s): return s != slot and outfits[team][s] != was[s])
-	var piece := "head" if slot == "head" else ("upper body" if slot == "upper" else "lower body")
-	_note.text = "" if moved.is_empty() else "Full outfit swap: that %s is for %s, so its own %s came with it (pieces only mix on one body)." % [
-			piece, Characters.body_label(Characters.body_kind(str(value))), " and ".join(moved.map(func(s): return "upper body" if s == "upper" else ("lower body" if s == "lower" else s)))]
+	outfits[team] = Characters.with_body(outfits[team], slot, str(value), team)
+	_note.text = ""   # (no line saying what a FULL OUTFIT SWAP brought: Ted, Dec 10, "remove the 'Full outfit swap: that...' line")
+	_pic = pic
 	_sync()
 	_apply()
 
 
-func _wear(o: Dictionary) -> void:
+func _wear(o: Dictionary, pic: Texture2D = null) -> void:
+	_unqueue_looks()   # (the looks the mouse passed over: this one now comes first)
 	outfits[team] = o.duplicate()
-	_sync()
+	_pic = pic
+	_sync(true)
 	_apply()
 
 
@@ -581,6 +587,8 @@ class Preview extends SubViewportContainer:
 	var _stage: Node3D
 	var _cam: Camera3D
 	var _shown := ""
+	var _stand: TextureRect   # the look's picture, on show the moment it is clicked until its body is ready (Dec 10)
+	var spares := true        # false: no spare body of each look shown built behind it (the Wardrobe: body_builder.gd)
 	var _yaw := 0.0
 	var _pitch := 0.15
 	var _dist := 4.1
@@ -612,26 +620,49 @@ class Preview extends SubViewportContainer:
 		_cam = Camera3D.new()
 		_cam.fov = 38.0
 		_view.add_child(_cam)
+		_stand = TextureRect.new()
+		_stand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_stand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_stand.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stand.visible = false
+		_view.add_child(_stand)
 		_place_camera()
 
 	# This team's character in this outfit (built again only when it changes), facing the way it was turned. Built in
-	# the background (scripts/body_builder.gd, Dec 9: a click used to freeze the game for a second or more): the one
-	# on show stays until the new one is ready.
-	func show_outfit(role: String, outfit: Dictionary) -> void:
+	# the background (scripts/body_builder.gd, Dec 9: a click used to freeze the game for a second or more), ahead of
+	# anything else being built (Dec 10, Ted: "It certainly takes a long time for the wardrobe to update the preview
+	# when I click on the stock saved looks... mid-round, we can't have that process take so long"). `picture`: the
+	# look's own picture (a card's), shown in its place at once until the body is ready; without one, the body on show
+	# stays until then.
+	func show_outfit(role: String, outfit: Dictionary, picture: Texture2D = null) -> void:
 		var k := role + var_to_str(outfit)
 		if k == _shown and (is_instance_valid(model) or is_instance_valid(_next)):
 			return
 		_shown = k
 		if is_instance_valid(_next):
 			_next.queue_free()   # (a look clicked past before it was ready: its build is dropped if not started)
-		_next = BodyBuilder.body(role, outfit, 1.7, Callable())
+		_next = BodyBuilder.body(role, outfit, 1.7, Callable(), true, spares)
 		_stage.add_child(_next)
 		_next.rotation.y = _yaw
-		if str(_next.get("pending")) == "" or not is_instance_valid(model):
+		var ready := str(_next.get("pending")) == ""
+		if not ready:
+			_next.body_ready.connect(_show_next.bind(_next), CONNECT_ONE_SHOT)
+		if ready or (not is_instance_valid(model) and not _picture(picture)):
 			_show_next(_next)   # (ready, or nothing on show yet: this one, filling itself in when it's built)
 		else:
 			_next.visible = false
-			_next.body_ready.connect(_show_next.bind(_next), CONNECT_ONE_SHOT)
+			if _picture(picture) and is_instance_valid(model):
+				model.visible = false   # (the picture stands where it will stand)
+		if not ready and _picture(picture):
+			_stand.texture = picture
+			_place_stand()
+			_stand.visible = true
+		elif ready:
+			_stand.visible = false
+
+	func _picture(t: Texture2D) -> bool:
+		return t != null and t.get_width() > 8   # (not a blank one still being drawn)
 
 	func _show_next(m: Node3D) -> void:
 		if m != _next:
@@ -642,6 +673,17 @@ class Preview extends SubViewportContainer:
 		_next = null
 		model.visible = true
 		model.rotation.y = _yaw
+		_stand.visible = false
+
+	# The picture about where the body will stand: its height about the body's, its middle on the body's.
+	func _place_stand() -> void:
+		var vs := Vector2(_view.size)
+		if vs.y < 2.0:
+			return
+		var h := vs.y * clampf(0.8 * 4.1 / _dist, 0.3, 1.6)
+		var mid := _cam.unproject_position(Vector3(0, 1.0, 0)) if _cam.is_inside_tree() else vs * 0.5
+		_stand.size = Vector2(h * 0.8, h)
+		_stand.position = mid - _stand.size * 0.5
 
 	# How far the camera stands (the wheel still zooms from there).
 	func set_distance(d: float) -> void:
@@ -656,6 +698,7 @@ class Preview extends SubViewportContainer:
 		model = null
 		_next = null
 		_shown = ""
+		_stand.visible = false
 
 	func _on_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -665,9 +708,11 @@ class Preview extends SubViewportContainer:
 			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 				_dist = maxf(_dist - 0.25, 1.4)
 				_place_camera()
+				_place_stand()
 			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				_dist = minf(_dist + 0.25, 5.5)
 				_place_camera()
+				_place_stand()
 		elif event is InputEventMouseMotion and _dragging:
 			var mm: InputEventMouseMotion = event
 			_yaw += mm.relative.x * 0.012

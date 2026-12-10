@@ -842,9 +842,13 @@ static func _braid(b) -> void:
 
 const EAR_DIR := Vector3(0.6, 0.74, -0.14)    # where each ear stands out of her hair (from DC; x by side)
 const EAR_LEN := 0.088
-const HORN_LEN := 0.15
-const HORN_R := 0.0165
-const HORN_TURNS := 3.2
+# (Ted, Dec 10: the horn was "small, insubstantial, and points too much upwards and not quite enough outwards": it is
+# longer and much thicker at the root, its spiral two deep grooves winding together (a twisted rope, darker lavender in the
+# grooves: it reads at game distance), and it leans HORN_TILT from upright out over her brow, not ~22 degrees)
+const HORN_LEN := 0.25
+const HORN_R := 0.0275
+const HORN_TURNS := 2.6                       # turns of each of the two grooves, root to tip
+const HORN_TILT := 0.68                       # radians from upright, forward (about 39 degrees)
 const CIRCLET_Y := 0.089                      # the circlet's height over DC at her brow (design units), lower round the sides
 # Flowers on her left, over and behind her ear: [direction from DC, radius, turn]; star pins: [direction, radius]
 const FLOWERS := [[Vector3(0.86, 0.44, 0.16), 0.0185, 0.1], [Vector3(0.84, 0.52, -0.2), 0.016, 0.6],
@@ -937,7 +941,7 @@ static func _ear(b, side: float) -> void:
 			b.col[b0 + i * nn + k] = Color(1, 1, 1, float(ins[i][k]))
 
 
-# The horn: a slender spiral of pearl rising from her brow, leaning a little forward. COLOR.r: how deep in the spiral
+# The horn: a stout spiral of pearl rising from her brow, leaning forward out over it. COLOR.r: how deep in the spiral
 # groove (the shader's shade), UV.y along it.
 static func _horn_root() -> Vector3:
 	return _head_at(0.0, CIRCLET_Y + 0.017, -0.003)
@@ -945,24 +949,28 @@ static func _horn_root() -> Vector3:
 
 static func _horn(b) -> void:
 	var root := _horn_root()
-	var axis := Vector3(0.0, 1.0, 0.4).normalized()
+	var axis := Vector3(0.0, cos(HORN_TILT), sin(HORN_TILT))
 	var s1 := Vector3.RIGHT
 	var s2 := s1.cross(axis).normalized()
-	var nr := 30
-	var ns := 12
+	var nr := 40
+	var ns := 16
+	var u0 := -0.12   # (the root goes on into her head along the axis, so its underside never stands off her brow)
 	var rings := []
 	var grooves := []
 	for i in nr + 1:
-		var u := lerpf(-0.07, 1.0, float(i) / nr)
+		var u := lerpf(u0, 1.0, float(i) / nr)
 		var uu := maxf(u, 0.0)
-		var c := root + axis * HORN_LEN * u + Vector3(0.0, 0.0, 0.008) * uu * uu
-		var r0 := HORN_R * (1.0 - 0.93 * pow(uu, 1.05))
+		# (straight out over her brow, the last third lifting very slightly, as a horn's tip does)
+		var c := root + axis * HORN_LEN * u + Vector3(0.0, 0.012, -0.004) * uu * uu * uu
+		var r0 := HORN_R * (1.0 - 0.94 * pow(uu, 1.12))
 		var ring := []
 		var gr := []
 		for j in ns:
 			var ph := TAU * j / ns
-			var groove := pow(0.5 + 0.5 * cos(ph - uu * TAU * HORN_TURNS), 3.0) * smoothstep(0.0, 0.08, uu)
-			ring.append(c + (s1 * cos(ph) + s2 * sin(ph)) * r0 * (1.0 - 0.17 * groove))
+			# two spiral grooves winding up together (a twisted rope: the horn stays straight, where one groove made it look
+			# bent), fading in from the root
+			var groove := pow(0.5 + 0.5 * cos(2.0 * ph - uu * TAU * HORN_TURNS), 1.3) * smoothstep(0.0, 0.1, uu)
+			ring.append(c + (s1 * cos(ph) + s2 * sin(ph)) * r0 * (1.0 - 0.3 * groove))
 			gr.append(groove)
 		rings.append(ring)
 		grooves.append(gr)
@@ -973,7 +981,7 @@ static func _horn(b) -> void:
 	for i in nr + 1:
 		for j in ns:
 			b.col[b0 + i * ns + j] = Color(float(grooves[i][j]), 0, 0, 1)
-			b.uv[b0 + i * ns + j] = Vector2(float(j) / ns, clampf(lerpf(-0.07, 1.0, float(i) / nr), 0.0, 1.0))
+			b.uv[b0 + i * ns + j] = Vector2(float(j) / ns, clampf(lerpf(u0, 1.0, float(i) / nr), 0.0, 1.0))
 	for k in range(b0 + (nr + 1) * ns, b.v.size()):
 		b.col[k] = Color(0, 0, 0, 1)
 		b.uv[k] = Vector2(0.0, 0.0 if k == b0 + (nr + 1) * ns else 1.0)
@@ -1634,13 +1642,15 @@ void fragment() {
 			// the horn: pearl, a spiral groove winding up it, a soft rainbow play of light seen glancingly, glowing a
 			// little toward its tip
 			float gr = vcol.r;
-			vec3 pc = pearl_col * (1.0 - 0.2 * gr);
+			// (Dec 10: the grooves a deep lavender pearl, as seen, between ivory ridges, so the twist reads from across a
+			// map; the ridges a touch under white, or a sunlit horn burns out to one white shape)
+			vec3 pc = mix(pearl_col * 0.86, vec3(0.46, 0.38, 0.72), 0.9 * gr);
 			vec3 irid = 0.5 + 0.5 * cos(6.2832 * (fres * 1.3 + UV.y * 0.7 + gr * 0.3 + vec3(0.0, 0.33, 0.67)));
 			c = mix(pc, pc * mix(vec3(1.0), irid, 0.55), 0.18 + 0.5 * fres);
 			c = mix(c, vec3(1.0), 0.2 * pow(max(dot(nv, unit(VIEW, vec3(0.0, 0.0, 1.0))), 0.0), 8.0));
-			emit = pearl_col * 0.1 * smoothstep(0.55, 1.0, UV.y) + vec3(0.55, 0.5, 0.7) * fres * 0.08;
-			rough = 0.2;
-			spec = 0.7;
+			emit = (pearl_col * 0.1 * smoothstep(0.55, 1.0, UV.y) + vec3(0.55, 0.5, 0.7) * fres * 0.08) * (1.0 - 0.6 * gr);
+			rough = 0.24;
+			spec = 0.5;
 			rim = 0.3;
 			back = vec3(0.35, 0.32, 0.38);
 		} else if (part < 5.5) {

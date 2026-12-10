@@ -9,6 +9,9 @@
 #     swells (geometry) with streaks running with them (the shader), billowing slowly (the vertex shader); veins of
 #     lightning flicker inside it now and then and big bolts crawl and flicker along the hem (the shader, from TIME:
 #     no particles);
+#     (Ted, Dec 10, T21: "Lightning of the Storm Seraph can slow down slightly too": every lightning clock here, the
+#     gown's veins and hem bolts, the halo's arcs and core flicker, the quill sparks, runs at two-thirds its old rate.
+#     Measured in code over 600 s: hem bolts 17.7 -> 11.8 strikes a second, veins 2.75 -> 1.85, halo arcs 121 -> 81.)
 #   - legs in pale silver stockings and silver slippers, hidden by the gown (gown_modifier.gd keeps the knees in);
 #   - crown (crown()): her own halo, a ring of crackling electric-blue lightning floating over her head;
 #   - wings (wings()): big storm-grey angel wings in span sections (Arm, Forearm, Hand) for the articulated wing system
@@ -96,6 +99,8 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 			H.add(sk, role, pal)
 		"upper":
 			K.put(sk, "Storm_Body", _body_mesh(), material(skin, false))
+			# (the skin above the neckline: its own piece taking no shadows, as her head's neck does (F.split_bare))
+			K.put(sk, "Storm_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "Storm_Armour", _armour_mesh(), material(skin, true))
 		"lower":
 			K.put(sk, "Storm_Gown", _gown_mesh(), material(skin, true))
@@ -131,8 +136,16 @@ static func _body_mesh() -> ArrayMesh:
 		F.arm(b, side, P_BODICE)
 		b.group()
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit(), true)
+	var both := F.split_bare(F.true_normals(b, b.commit(), true), P_BODICE, NECK_V)
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
+
+
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
 
 
 # ================================================================ the armour: pauldrons, bracers, belt, gem, fauld
@@ -429,7 +442,6 @@ static func _armour_mesh() -> ArrayMesh:
 		_bracer(b, side)
 	_belt(b)
 	_gem(b)
-	_choker(b)
 	b.use(F.skirt_rule())
 	_fauld(b)
 	_cache["armour"] = b.commit()
@@ -712,7 +724,7 @@ static func _halo_mesh(k: float) -> ArrayMesh:
 
 const HALO_SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform vec3 glow_col; uniform vec3 hot_col;
 varying vec2 who;
 
@@ -723,7 +735,7 @@ void vertex() {
 	// an arc jumps to a new shape several times a second: its middle shoved about, its ends held on the ring
 	if (UV2.x > 0.9) {
 		float id = floor(UV2.x);
-		float tick = floor(TIME * (9.0 + 5.0 * h3(vec3(id, 1.0, 2.0))) + id * 3.1);
+		float tick = floor(TIME * (6.0 + 3.35 * h3(vec3(id, 1.0, 2.0))) + id * 3.1);
 		float t = UV2.y;
 		float hold = sin(3.14159 * t);
 		vec3 j = vec3(h3(vec3(id, tick, floor(t * 8.0 + 0.5))), h3(vec3(id, tick, 7.0 + floor(t * 8.0 + 0.5))),
@@ -738,7 +750,7 @@ void fragment() {
 	vec3 c = glow_col;
 	if (who.x < 0.25) {
 		// the core: white-hot, a soft flicker along it
-		float f = 0.8 + 0.2 * h3(vec3(floor(UV.x * 40.0), floor(TIME * 14.0), 3.0));
+		float f = 0.8 + 0.2 * h3(vec3(floor(UV.x * 40.0), floor(TIME * 9.5), 3.0));
 		c = mix(glow_col, hot_col, 0.75);
 		a = 1.6 * f;
 	} else if (who.x < 0.75) {
@@ -748,7 +760,7 @@ void fragment() {
 	} else {
 		// an arc: on for a moment, off for a moment; bright down its middle, fading to its ends
 		float id = floor(who.x);
-		float tick = floor(TIME * (9.0 + 5.0 * h3(vec3(id, 1.0, 2.0))) + id * 3.1);
+		float tick = floor(TIME * (6.0 + 3.35 * h3(vec3(id, 1.0, 2.0))) + id * 3.1);
 		float on = step(0.42, h3(vec3(id, tick, 5.0)));
 		float core = 1.0 - smoothstep(0.0, 1.0, abs(UV.x));
 		float ends = smoothstep(0.0, 0.12, who.y) * smoothstep(1.0, 0.88, who.y);
@@ -1148,9 +1160,9 @@ void fragment() {
 		float rl = (1.0 - smoothstep(rw, rw + 1.5 * fwidth(v), av)) * (1.0 - smoothstep(0.85, 0.98, u));
 		col = mix(col, mix(col * 0.75 + 0.2, glow_col, glow), rl * 0.6);
 		if (kind < 1.5) {
-			float tick = floor(TIME * 3.0 + seed * 17.0);
+			float tick = floor(TIME * 2.0 + seed * 17.0);
 			float spark = step(0.9, h3(vec3(seed * 91.0, tick, 2.0)));
-			float head = fract(TIME * 3.0 + seed * 17.0);
+			float head = fract(TIME * 2.0 + seed * 17.0);
 			glow = max(glow, spark * rl * smoothstep(0.25, 0.0, abs(u - (1.0 - head))) * 1.5);
 		}
 		// soft shading: the covered root darker, each feather's edge a touch darker, each a hair different
@@ -1169,14 +1181,15 @@ void fragment() {
 
 # ================================================================ the body's material and shader
 
-static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("storm_seraph" + ("2" if two_sided else ""), head + SHADER.replace("$NECKLINE", _neckline_code()), params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("storm_seraph" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + SHADER.replace("$NECKLINE", _neckline_code()), params)
 
 
 # The plate's neckline for the shader (the figure's line for NECK_V, whatever is set when this is asked).
@@ -1399,7 +1412,7 @@ void fragment() {
 		float vglow = 0.0;
 		for (int k = -1; k <= 1; k++) {
 			float vi = mod(vi0 + float(k), 8.0);
-			float rate = 0.55 + 0.5 * h3(vec3(vi, 1.0, 15.0));
+			float rate = 0.37 + 0.33 * h3(vec3(vi, 1.0, 15.0));
 			float ph = TIME * rate + h3(vec3(vi, 2.0, 15.0)) * 9.0;
 			float tick = floor(ph);
 			float f = fract(ph);
@@ -1432,7 +1445,7 @@ void fragment() {
 		float halo = 0.0;
 		for (int k = -1; k <= 1; k++) {
 			float ci = mod(ci0 + float(k), 12.0);
-			float rate = 1.1 + 1.3 * h3(vec3(ci, 1.0, 5.0));
+			float rate = 0.74 + 0.87 * h3(vec3(ci, 1.0, 5.0));
 			float ph = TIME * rate + h3(vec3(ci, 2.0, 5.0)) * 9.0;
 			float tick = floor(ph);
 			float f = fract(ph);

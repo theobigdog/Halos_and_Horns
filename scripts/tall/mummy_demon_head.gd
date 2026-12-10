@@ -10,7 +10,7 @@
 #     grin the skull's own teeth (narrow, uneven, yellowed, fangs at the corners) stand in ridges of bare bone, a glow at
 #     the back of the throat as it opens;
 #   - the neck: wrapped too, from inside the gold collar up into the skull;
-#   - the crown "horns_mummy": great ram horns curling out and down past his cheeks, dark wine-red, ridged all the way
+#   - the crown "horns_mummy": great ram horns curling out and down past his cheeks, aged tan horn going dark at the tips, ridged all the way
 #     round, a bandage tied round the root of each (whimsy: he wrapped those too);
 #   - bands(): the bandage builder the body uses for his trunk, arms and legs;
 #   - the shader: linen (weave, frayed edges, the shadow under each band's edge, tea stains, grime low down), gold
@@ -33,7 +33,10 @@ const PALETTE := {
 	"bone": "#c9b083", "bone_dark": "#5e4a30", "mouth": "#2a0808", "gum": "#6e1a1c",
 	"tooth": "#e2cf98", "tooth_dark": "#7a5c2e",
 	"eye": "#ffae1a", "eye_hot": "#fff6cc", "eye_rim": "#e0340a",
-	"horn": "#4e1420", "horn_hi": "#8e3036", "horn_dark": "#1a0a10",
+	# (Dec 10, Ted: the wine-red horns and wings "don't match very well with the outfit": aged ram's horn now, tan and ivory
+	# going dark umber at the tips; the wings dusty tan and umber, faded linen at the edge, darker veins)
+	"horn": "#a2865c", "horn_hi": "#e0cda4", "horn_dark": "#3a2a1b",
+	"wing": "#9c8461", "wing_deep": "#5a4430", "wing_vein": "#35261a", "wing_bone": "#7a5f40", "wing_bone_dark": "#2e2117",
 	"claw": "#1b1412", "cloth": "#958a72", "cloth_dark": "#4a4034",
 }
 
@@ -1311,7 +1314,7 @@ void fragment() {
 		}
 		emit += lin(eye_rim_col) * mouth_open * 0.02 * (1.0 - t);
 	} else if (part < 5.5) {
-		// horn: dark wine-red, ridged rings proud and lighter, the grooves between near black, darkest at the tip
+		// horn: aged tan, ridged rings proud and ivory, the grooves between dark, umber at the tip
 		float t = uv2v.x;
 		float rid = pow(0.5 + 0.5 * cos(t * 6.2831853 * 21.0), 3.0) * smoothstep(0.92, 0.6, t);
 		float fine = 0.5 + 0.5 * sin(t * 6.2831853 * 120.0 + n3(rp * 40.0) * 4.0);

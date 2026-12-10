@@ -1,12 +1,18 @@
-# The Lantern Guide's staff and lantern, and his crown (lantern_guide.gd calls these; the lights share one glow).
+# The Lantern Guide's staff and lantern, and his crown (lantern_guide.gd calls these; the lights share one glow); and
+# the hands and the held arm that his left fist (and the Veiled Warden's orb hand, veiled_warden.gd) are built with.
+#   - his hold (Dec 10, Ted: "The Lantern Guide's hands are bizarre and do some weird clipping shit especially against
+#     the lantern staff"): his left arm no longer hangs with the staff jammed along his forearm. ArmHold (a
+#     SkeletonModifier3D) bends his elbow and brings his fist forward to his waist, thumb up, the way an old walker holds
+#     a tall staff; the fist is a real fist (palm on the wood, each finger three phalanges wrapped round it, the thumb
+#     over the front), and the staff is built straight up through it, planted by his left foot while he stands;
 #   - the staff (Ted: "L16 style of lantern with more of an L5 handle, but a little more gnarled"): a crooked walking
-#     staff of old wood, knotted and twisted, worn smooth where his fist holds it, its top curling over into a crook;
-#     rigid in his LEFT fist (K.hang on hand.l: the right hand does the throwing), built at rest round GRIP_DIR (up
-#     while he idles, measured for Krampus's right hand and mirrored) and turned in his fist by STAFF_TURN so it
-#     leans out a little and keeps clear of him;
-#   - the lantern hangs from the crook by a ring: a six-sided brass lantern, worn, with a pierced dome cap, warm glass
-#     and a candle flame inside that breathes and flickers (TIME in the shader); it swings a little on its ring
-#     (the shader turns it about the ring), and a small warm OmniLight (no specular, no fog) sits in it;
+#     staff of old wood, knotted and twisted, worn smooth where his fist holds it, its top curling out into a crook
+#     above his shoulder; rigid in his LEFT fist (K.hang on hand.l: the right hand does the throwing). Built upright
+#     in "held space" (model space with his arm in the hold) and carried back into the hand's rest pose;
+#   - the lantern (Dec 10, Ted: "Can we make the lantern itself slightly larger?": LANTERN_K, a quarter bigger)
+#     hangs from the crook by a ring: a six-sided brass lantern, worn, with a pierced dome cap, warm glass and a candle
+#     flame inside that breathes and flickers (TIME in the shader); it swings a little on its ring (the shader turns
+#     it about the ring), and a small warm OmniLight (no specular, no fog) sits in it;
 #   - the crown ("thorn_lights_halo", "Wayfinder's wreath"; Ted: "Something like H12 but little lights of some kind
 #     instead of the flowers"): a thick floating wreath woven of five gilded thorny twigs, its twig ends and sprigs
 #     poking out, little lanterns hanging under it and firefly glows drifting round it, each twinkling in its own
@@ -16,13 +22,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
-
-const GRIP := Vector3(1.035, 1.792, 0.0)
-const GRIP_DIR := Vector3(-0.913, -0.395, -0.1)
-const STAFF_TURN := Vector3(-16.0, 16.0, -3.0)
-const STAFF_R := 0.021
-const CROOK_R := 0.068
-const TOP_S := 0.66            # where the shaft turns into the crook (metres up it from his fist)
+const M = preload("res://scripts/tall/tall_figure_m.gd")
 
 const PALETTE := {
 	"wood": "#6b4a2e", "wood_dark": "#2f2015", "wood_worn": "#a27a52",
@@ -42,165 +42,479 @@ const P_BEAD := 5.0        # a light's glowing heart (COLOR.g: its phase)
 static var _cache := {}
 
 
-static func _turn() -> Basis:
-	return Basis.from_euler(STAFF_TURN * PI / 180.0)
+# ================================================================ hands (rigid on the hand bone: no finger bones)
+# Built in the rest pose (palm down, the fingers out along +x * side, the thumb toward +z). The palm is the men's
+# figure's (M.hand's block, capped at the knuckles); each finger and the thumb are three phalanges laid joint to joint
+# (a curled finger bends AT its knuckles, it isn't a bent sausage), a knuckle's swell at each joint, a rounded tip.
+
+const KNUCKLE_X := 1.076
+const FINGER_LEN := [0.088, 0.098, 0.093, 0.074]       # index, middle, ring, little
+const FINGER_R := [0.0098, 0.0098, 0.0095, 0.0086]
+const PHALANX := [0.46, 0.31, 0.23]                    # of a finger's length: proximal, middle, distal
+const THUMB_LEN := [0.042, 0.031, 0.026]               # metacarpal (in the ball of the thumb), proximal, distal
+const THUMB_R := 0.0118
 
 
-static func _frame() -> Array:
-	var U := GRIP_DIR.normalized()
-	var E1 := (Vector3.UP - U * U.dot(Vector3.UP)).normalized()    # (outward, away from him, while he idles)
-	var E2 := U.cross(E1).normalized()
-	return [U, E1, E2]
+static func g(x: float, s: float) -> float:
+	return exp(-(x / s) * (x / s))
 
 
-# The staff's axis through his fist (turned), for the fist's fingers.
-static func grip_axis() -> Vector3:
-	return _turn() * GRIP_DIR.normalized()
+static func hand_z0() -> float:
+	return K.curve(M.ARM_ZS, 1.0) + 0.004
 
 
-# Where the lantern's ring hangs (model space at rest, the staff turned) and its down (his idle's down).
+static func finger_root(side: float, f: int) -> Vector3:
+	return Vector3(KNUCKLE_X * side, M.ARM_Y - 0.001, hand_z0() + lerpf(0.029, -0.028, f / 3.0))
+
+
+static func thumb_root(side: float) -> Vector3:
+	return Vector3(0.985 * side, M.ARM_Y - 0.006, hand_z0() + 0.032)
+
+
+# The palm's underside (y) at x along the hand, its middle (no cup): where something held in it can lie.
+static func palm_bottom(x: float, d := 0.0) -> float:
+	var t := clampf((absf(x) - 0.972) / 0.114, 0.0, 1.0)
+	return M.ARM_Y - 0.002 - lerpf(0.0285, 0.016, smoothstep(0.0, 0.7, t)) - d
+
+
+# The palm: M.hand's block, closed at the knuckles. cup: how far the middle of its underside rises (a cupped hand).
+# Its heel runs back into the wrist and narrows there (a flat cap at the wrist's own size stood out of the sleeve's
+# skin whenever the wrist bent).
+static func palm(b, side: float, d := 0.0, cup := 0.0) -> void:
+	var z0 := hand_z0()
+	var rings := []
+	for i in 10:
+		var t := float(i - 1) / 8.0
+		var x := lerpf(0.97, 1.086, t) if i > 0 else 0.948
+		var shrink := 0.68 if i == 0 else 1.0
+		t = maxf(t, 0.0)
+		var hw := (lerpf(0.0395, 0.0445, smoothstep(0.0, 0.45, t)) - 0.003 * smoothstep(0.85, 1.0, t)) * shrink + d
+		var hh := lerpf(0.0285, 0.016, smoothstep(0.0, 0.7, t)) * shrink + d
+		var knuck := 0.0025 * g(t - 0.86, 0.1)
+		var ring := []
+		for j in 16:
+			var a := TAU * j / 16.0
+			var up := sin(a)
+			var yy := up * (hh + (knuck if up > 0.0 else 0.0))
+			if up < 0.0:
+				yy += cup * up * up * sin(PI * clampf(t * 1.15, 0.0, 1.0))
+			ring.append(Vector3(x * side, M.ARM_Y + yy - 0.002, z0 + cos(a) * hw))
+		rings.append(ring)
+	b.tube(rings, true)
+
+
+# A finger or the thumb through its joints [root, j1, j2, tip] (three phalanges): straight between the joints, a
+# swell at each knuckle, tapering a little, the tip rounded. r: its radius at the root; up: about the back of it.
+static func digit(b, joints: Array, r: float, up: Vector3) -> void:
+	var j0: Vector3 = joints[0]
+	var lead: Vector3 = j0 - ((joints[1] as Vector3) - j0).normalized() * 0.007    # (from inside the palm)
+	var pts := [lead]
+	for i in joints.size() - 1:
+		var a: Vector3 = joints[i]
+		var c: Vector3 = joints[i + 1]
+		pts.append(a)
+		pts.append(a.lerp(c, 0.5))
+	pts.append(joints[joints.size() - 1])
+	var path := K.spline(pts, 11)
+	var n := pts.size() - 1
+	var k1 := 3.0 / n
+	var k2 := 5.0 / n
+	b.round_tube(path, up, 7, func(t: float) -> float:
+		var knuckle := 1.0 + 0.09 * g(t - k1, 0.045) + 0.07 * g(t - k2, 0.04)
+		var tip := sqrt(maxf(1.0 - pow(smoothstep(0.88, 1.0, t), 2.0) * 0.9, 0.0))
+		return r * (1.0 - 0.2 * t) * knuckle * tip)
+
+
+# A finger's joints curled by `bends` (degrees at its three knuckles, toward the palm), spread (degrees, toward the
+# thumb's side) at its root.
+static func curled(side: float, f: int, bends: Vector3, spread := 0.0) -> Array:
+	var p := finger_root(side, f)
+	var out := [p]
+	var th := 0.0
+	var sp := deg_to_rad(spread)
+	for k in 3:
+		th += deg_to_rad(bends[k])
+		var dirv := Vector3(cos(th) * cos(sp) * side, -sin(th), cos(th) * sin(sp))
+		p += dirv * float(FINGER_LEN[f]) * float(PHALANX[k])
+		out.append(p)
+	return out
+
+
+# The joints of a digit wrapped round a cylinder (axis through c along `axis`, radius rc out to the digit's middle
+# line), in the plane through its root across the axis, starting from `root` and going round by `turn` (+1 or -1 seen
+# along the axis): its first bone reaches the round, then each bone is a chord of it, laid far enough out that none
+# cuts into what it holds.
+static func wrapped(root: Vector3, lens: Array, c: Vector3, axis: Vector3, rc: float, turn: float, drift := Vector3.ZERO) -> Array:
+	var ax := axis.normalized()
+	var rel := root - c
+	var along := rel.dot(ax)
+	var q := rel - ax * along
+	var e1 := q.normalized()
+	var e2 := ax.cross(e1) * turn
+	var R := 0.0
+	for l in lens.slice(1):
+		R = maxf(R, sqrt(rc * rc + float(l) * float(l) * 0.25))
+	var dq := q.length()
+	var l0: float = lens[0]
+	# (the first bone: from the root to the round, a circle-circle meeting in the plane)
+	var ang := 0.0
+	if dq > 1e-5:
+		var ca := (dq * dq + R * R - l0 * l0) / (2.0 * dq * R)
+		ang = acos(clampf(ca, -1.0, 1.0))
+	var pts := [root]
+	for i in lens.size():
+		if i > 0:
+			ang += 2.0 * asin(clampf(float(lens[i]) / (2.0 * R), -1.0, 1.0))
+		var w := float(i + 1) / lens.size()
+		pts.append(c + ax * along + (e1 * cos(ang) + e2 * sin(ang)) * R + drift * w)
+	return pts
+
+
+# ================================================================ an arm held in a pose (his staff; the Warden's orb)
+# One arm posed to hold something, as a SkeletonModifier3D after the animation and before the rig's crouch
+# (choir_cherub.gd's HoldBook, for one arm and any grip): the upper arm, forearm and wrist turned (two-bone IK from the
+# skeleton's own rests) so the wrist joint lands on `wrist`, the fingers point along `fingers` and the palm faces
+# `palm` (model space, the chest at rest), the elbow toward `pole`. The pose is kept as each bone's turn from its
+# parent, so it rides the chest through every gait, the jump and the crouch, and the Wardrobe's turn. One-off actions
+# (throws, cheers, punches, hits) let go for their length, easing out and back in.
+class ArmHold extends SkeletonModifier3D:
+	const HOLDS := ["Idle", "Unarmed_Idle", "Walking", "Running", "Sprint", "Sneak", "Jump"]
+	const EASE := 7.0
+	const CHAIN := ["upperarm", "lowerarm", "wrist", "hand"]
+
+	var side := 1.0
+	var wrist := Vector3.ZERO
+	var fingers := Vector3.FORWARD
+	var palm := Vector3.UP
+	var pole := Vector3(0.3, -0.3, -1.0)
+	var _local := {}
+	var _w := 1.0
+	var _ap: AnimationPlayer = null
+	var _looked := false
+
+	static func rests_of(sk: Skeleton3D) -> Dictionary:
+		var out := {}
+		for n in ["chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r"]:
+			var i := sk.find_bone(n) if sk else -1
+			out[n] = sk.get_bone_global_rest(i) if i >= 0 else K.rest(n)
+		return out
+
+	# Each bone's turn (model space, the chest at rest) for the hold.
+	static func deltas(rests: Dictionary, sd: float, W: Vector3, fing: Vector3, palm_n: Vector3, pole_d: Vector3) -> Dictionary:
+		var sfx := ".l" if sd > 0.0 else ".r"
+		var S: Vector3 = (rests["upperarm" + sfx] as Transform3D).origin
+		var E0: Vector3 = (rests["lowerarm" + sfx] as Transform3D).origin
+		var W0: Vector3 = (rests["wrist" + sfx] as Transform3D).origin
+		var H0: Vector3 = (rests["hand" + sfx] as Transform3D).origin
+		var fingers_d := fing.normalized()
+		var pl := (palm_n - fingers_d * palm_n.dot(fingers_d)).normalized()
+		var a := S.distance_to(E0)
+		var bl := E0.distance_to(W0)
+		var sw := W - S
+		var d := clampf(sw.length(), absf(a - bl) + 0.001, a + bl - 0.001)
+		var u := sw.normalized()
+		var pn := pole_d.normalized()
+		var v := (pn - u * pn.dot(u)).normalized()
+		var ca := (a * a + d * d - bl * bl) / (2.0 * a * d)
+		var E := S + u * a * ca + v * a * sqrt(maxf(1.0 - ca * ca, 0.0))
+		var du := (E - S).normalized()
+		var dl := (W - E).normalized()
+		var qu := Quaternion((E0 - S).normalized(), du)
+		var ql := Quaternion((qu * (W0 - E0).normalized()).normalized(), dl) * qu
+		# (the forearm takes most of the palm's turn, so the wrist doesn't wring)
+		var pd := Vector3.DOWN
+		var p0 := ql * pd
+		p0 = (p0 - dl * p0.dot(dl)).normalized()
+		var pt := (pl - dl * pl.dot(dl)).normalized()
+		var tw := atan2(dl.dot(p0.cross(pt)), p0.dot(pt))
+		ql = Quaternion(dl, tw * 0.65) * ql
+		var qw := Quaternion((ql * (H0 - W0).normalized()).normalized(), fingers_d) * ql
+		var p1 := qw * pd
+		p1 = (p1 - fingers_d * p1.dot(fingers_d)).normalized()
+		var pt2 := (pl - fingers_d * pl.dot(fingers_d)).normalized()
+		qw = Quaternion(fingers_d, atan2(fingers_d.dot(p1.cross(pt2)), p1.dot(pt2))) * qw
+		return {"upperarm" + sfx: qu, "lowerarm" + sfx: ql, "wrist" + sfx: qw, "hand" + sfx: qw, "elbow": E}
+
+	# Where a point on the hand at rest goes in the hold (model space, the chest at rest).
+	static func hand_map(rests: Dictionary, sd: float, W: Vector3, fing: Vector3, palm_n: Vector3, pole_d: Vector3) -> Transform3D:
+		var q: Dictionary = deltas(rests, sd, W, fing, palm_n, pole_d)
+		var W0: Vector3 = (rests["wrist" + (".l" if sd > 0.0 else ".r")] as Transform3D).origin
+		return Transform3D(Basis(q["hand" + (".l" if sd > 0.0 else ".r")] as Quaternion), W) * Transform3D(Basis(), -W0)
+
+	func _setup(sk: Skeleton3D) -> void:
+		var rests := rests_of(sk)
+		var q := deltas(rests, side, wrist, fingers, palm, pole)
+		var sfx := ".l" if side > 0.0 else ".r"
+		var parent_b := (rests["chest"] as Transform3D).basis
+		for c in CHAIN:
+			var n: String = c + sfx
+			var bi := sk.find_bone(n)
+			if bi < 0:
+				return
+			var gb := Basis(q[n] as Quaternion) * (rests[n] as Transform3D).basis
+			_local[bi] = (parent_b.inverse() * gb).get_rotation_quaternion()
+			parent_b = gb
+
+	func _holding() -> bool:
+		if not _looked:
+			_looked = true
+			var n: Node = get_skeleton()
+			while n != null and _ap == null:
+				for c in n.get_children():
+					if c is AnimationPlayer:
+						_ap = c
+				n = n.get_parent()
+		if _ap == null or _ap.current_animation == "":
+			return true
+		var a := _ap.current_animation
+		for h: String in HOLDS:
+			if a.begins_with(h):
+				return true
+		return false
+
+	func _process_modification_with_delta(delta: float) -> void:
+		var sk := get_skeleton()
+		if sk == null:
+			return
+		if _local.is_empty():
+			_setup(sk)
+		_w = move_toward(_w, 1.0 if _holding() else 0.0, clampf(delta, 0.0, 0.1) * EASE)
+		if _w <= 0.001:
+			return
+		for bi: int in _local:
+			sk.set_bone_pose_rotation(bi, sk.get_bone_pose_rotation(bi).slerp(_local[bi], _w))
+
+
+# ================================================================ his hold, his fist, and the staff in it
+
+# His left arm's hold (model space, the chest at rest): the fist at his waist out by his side, a little forward,
+# the forearm sloping down to it from an elbow kept back by his side, the thumb straight up (fingers and palm level).
+const HOLD_WRIST := Vector3(0.375, 1.5, 0.16)       # (forearm level and the wrist straight: no bend for the sleeve to show)
+const HOLD_FINGERS := Vector3(0.1, 0.0, 1.0)
+const HOLD_PALM := Vector3(-1.0, 0.0, 0.1)
+const HOLD_POLE := Vector3(0.3, -1.0, -0.3)
+
+# The grip at rest: the shaft runs across his palm (along +z, the thumb's way), just under it, near the knuckles.
+const STAFF_R := 0.0205        # the shaft where he holds it (worn round and smooth)
+const GRIP_X := 1.047
+
+
+static func grip_c() -> Vector3:
+	return Vector3(GRIP_X, palm_bottom(GRIP_X) - STAFF_R - 0.0012, hand_z0())
+
+
+static func hold() -> ArmHold:
+	var h := ArmHold.new()
+	h.name = "StaffHold"
+	h.side = 1.0
+	h.wrist = HOLD_WRIST
+	h.fingers = HOLD_FINGERS
+	h.palm = HOLD_PALM
+	h.pole = HOLD_POLE
+	return h
+
+
+# Rest (his left hand at rest) -> held space (model space with the arm in the hold): the staff is built upright there.
+static func held() -> Transform3D:
+	if not _cache.has("held"):
+		_cache["held"] = ArmHold.hand_map(ArmHold.rests_of(null), 1.0, HOLD_WRIST, HOLD_FINGERS, HOLD_PALM, HOLD_POLE)
+	return _cache["held"]
+
+
+# The fist round the staff (lantern_guide.gd's body, skinned to the hand): the palm lying on the wood, four fingers
+# each wrapped round it in three bones, the little finger nearest his wrist's side of the grip; the thumb round the
+# front of the shaft above the index finger, its tip over the index's middle bone.
+static func fist(b, d := 0.0) -> void:
+	palm(b, 1.0, d, 0.002)
+	var c := grip_c()
+	var ax := Vector3(0, 0, 1)
+	for f in 4:
+		var root := finger_root(1.0, f)
+		var L: float = FINGER_LEN[f]
+		var lens := [L * PHALANX[0], L * PHALANX[1], L * PHALANX[2]]
+		var r: float = FINGER_R[f] + d
+		var pts := wrapped(root, lens, c, ax, STAFF_R + r + 0.0012, -1.0, Vector3(0, 0, lerpf(0.002, -0.002, f / 3.0)))
+		digit(b, pts, r, Vector3(0, 0, 1))
+	# the thumb: from the ball of his thumb over the top of the shaft, then down round its front beside the index
+	var tr := thumb_root(1.0)
+	var rt := THUMB_R + d
+	var tc := c + Vector3(0, 0, 0.046 - c.z + hand_z0())
+	var tpts := wrapped(tr, THUMB_LEN, Vector3(c.x, c.y, tr.z), ax, STAFF_R + rt + 0.0015, 1.0)
+	# (it sits beyond the index finger along the shaft, its tip turning in over the index's middle bone)
+	for i in tpts.size():
+		var w := float(i) / (tpts.size() - 1)
+		var p: Vector3 = tpts[i]
+		p.z = lerpf(tr.z, tc.z, smoothstep(0.0, 0.5, w)) - 0.006 * smoothstep(0.6, 1.0, w)
+		tpts[i] = p
+	digit(b, tpts, rt, Vector3(0, 0, 1))
+
+
+# The staff's foot and top in held space (model units; the ground is 0).
+const FOOT_Y := 0.045           # (his idle stands a little lower than the rest pose: this meets the ground)
+const TOP_Y := 2.2             # where the shaft turns into the crook (over his shoulder)
+const CROOK_R := 0.072
+const LANTERN_K := 1.25        # the lantern a quarter bigger than v0.12.19's
+const LANTERN_H := 0.15 * LANTERN_K
+const LANTERN_R := 0.05 * LANTERN_K
+
+
+# The shaft's line in held space: straight up through his fist.
+static func _axis_w() -> Vector3:
+	return held() * grip_c()
+
+
+# The shaft at height y in held space: wandering and crooked, but straight through his fist (and less so near the top).
+static func _shaft_pt(y: float) -> Vector3:
+	var A := _axis_w()
+	var s := y - A.y
+	var calm := smoothstep(0.05, 0.2, absf(s))
+	var wx := (K.noise2(s * 3.2, 1.0) - 0.5) * 0.05 * calm
+	var wz := ((K.noise2(s * 3.2, 7.0) - 0.5) * 0.05 + 0.012 * sin(s * 5.0)) * calm
+	var k := smoothstep(TOP_Y - A.y + 0.02, TOP_Y - A.y - 0.22, s) * 0.7 + 0.3
+	return Vector3(A.x + wx * k, y, A.z + wz * k)
+
+
+# Where the lantern's ring hangs, in held space (the crook's end, out from him).
+static func _hang_w() -> Vector3:
+	var cc := _shaft_pt(TOP_Y) + Vector3.RIGHT * CROOK_R
+	var ph := -0.25
+	return cc + Vector3(cos(ph), sin(ph), 0.0) * CROOK_R * 0.9 + Vector3.DOWN * 0.012
+
+
+# Where the lantern's ring hangs and its down, at rest on his hand (for the shader and the light).
 static func hang_point() -> Vector3:
-	var f := _frame()
-	var U: Vector3 = f[0]
-	var E1: Vector3 = f[1]
-	var c := GRIP + U * TOP_S + E1 * CROOK_R
-	var p := c + (E1 * cos(-0.25) + U * sin(-0.25)) * CROOK_R
-	return GRIP + _turn() * (p - GRIP) - U * 0.01
+	return held().affine_inverse() * _hang_w()
+
+
+static func hang_down() -> Vector3:
+	return (held().affine_inverse().basis * Vector3.DOWN).normalized()
 
 
 static func add(sk: Skeleton3D) -> void:
 	var mount := K.hang(sk, "hand.l", "LG_Staff", _staff_mesh(), material())
-	var hp := hang_point()
-	var U := GRIP_DIR.normalized()
 	var l := OmniLight3D.new()
 	l.name = "LanternLight"
 	l.light_color = Color(1.0, 0.74, 0.4)
-	l.light_energy = 0.55
-	l.omni_range = 1.4
+	l.light_energy = 0.6
+	l.omni_range = 1.5
 	l.light_specular = 0.0
 	l.light_volumetric_fog_energy = 0.0
 	l.shadow_enabled = false
-	l.position = K.space("hand.l") * (hp - U * 0.105)
+	l.position = K.space("hand.l") * (hang_point() + hang_down() * 0.105 * LANTERN_K)
 	mount.add_child(l)
 
 
 # ================================================================ the staff and the lantern
-
-const LANTERN_H := 0.15
-const LANTERN_R := 0.05
-
 
 static func _staff_mesh() -> ArrayMesh:
 	if _cache.has("staff"):
 		return _cache["staff"]
 	var b := K.Bag.new()
 	b.use(["hand.l"])
-	var f := _frame()
-	var U: Vector3 = f[0]
-	var E1: Vector3 = f[1]
-	var E2: Vector3 = f[2]
-	var at := func(s: float) -> Vector3: return GRIP + U * s
-	# the shaft from the floor (in the idle) up to the crook, wandering and crooked, then the crook curling over
+	var A := _axis_w()
+	var gy := A.y
+	var U := Vector3.UP
+	var E1 := Vector3.RIGHT        # (out, away from him)
+	var E2 := Vector3.BACK         # (his front)
+	# the shaft from the floor up to the crook, wandering and crooked (straight and smooth through his fist), then
+	# the crook curling over and out
 	var path := []
-	var n := 46
+	var n := 30
 	for i in n + 1:
-		var s := lerpf(-0.98, TOP_S, float(i) / n)
-		var calm := smoothstep(0.03, 0.16, absf(s))
-		var w := (E1 * (K.noise2(s * 3.2, 1.0) - 0.5) + E2 * (K.noise2(s * 3.2, 7.0) - 0.5)) * 0.05 * calm
-		w += E2 * 0.012 * sin(s * 5.0) * calm
-		w *= smoothstep(TOP_S + 0.02, TOP_S - 0.2, s) * 0.7 + 0.3
-		path.append(at.call(s) + w)
-	var cc: Vector3 = GRIP + U * TOP_S + E1 * CROOK_R
+		path.append(_shaft_pt(lerpf(FOOT_Y, TOP_Y, float(i) / n)))
+	var top: Vector3 = path[path.size() - 1]
+	var cc := top + E1 * CROOK_R
 	for i in range(1, 15):
 		var ph := lerpf(PI, -0.95, float(i) / 14.0)
 		var r := CROOK_R * (1.0 - 0.12 * float(i) / 14.0)
 		path.append(cc + (E1 * cos(ph) + U * sin(ph)) * r + E2 * 0.01 * sin(float(i) * 0.5))
 	var pc := path.size()
+	var t_grip := float(n) * (gy - FOOT_Y) / (TOP_Y - FOOT_Y) / (pc - 1)
 	b.group()
 	b.paint(Color(1, 1, 1, 1), P_WOOD)
 	b.sweep(path, E2, 10, func(i: int, j: int) -> Vector2:
 		var t := float(i) / (pc - 1)
 		var a := TAU * j / 10.0
-		var knots := 0.32 * exp(-pow((t - 0.14) / 0.022, 2.0)) + 0.26 * exp(-pow((t - 0.47) / 0.02, 2.0)) \
-				+ 0.3 * exp(-pow((t - 0.7) / 0.02, 2.0)) + 0.36 * exp(-pow((t - 0.79) / 0.025, 2.0))
-		var r := STAFF_R * (lerpf(0.78, 1.0, smoothstep(0.0, 0.25, t)) + knots * (0.55 + 0.45 * sin(a * 2.0 + t * 11.0)))
-		r *= 1.0 + 0.09 * sin(a * 3.0 + t * 46.0) + 0.04 * sin(a * 5.0 - t * 23.0)    # twisted ridges
-		r *= 1.0 - 0.45 * smoothstep(0.9, 1.0, t)                                     # (the crook's end, cut round)
+		var smooth := smoothstep(0.035, 0.075, absf(t - t_grip))       # (worn round where he holds it)
+		var knots := 0.3 * exp(-pow((t - 0.12) / 0.018, 2.0)) + 0.26 * exp(-pow((t - 0.58) / 0.016, 2.0)) \
+				+ 0.3 * exp(-pow((t - 0.74) / 0.016, 2.0)) + 0.36 * exp(-pow((t - 0.82) / 0.02, 2.0))
+		var r := STAFF_R * (lerpf(0.8, 1.0, smoothstep(0.0, 0.2, t)) + knots * smooth * (0.55 + 0.45 * sin(a * 2.0 + t * 11.0)))
+		r *= 1.0 + (0.09 * sin(a * 3.0 + t * 56.0) + 0.04 * sin(a * 5.0 - t * 28.0)) * smooth    # twisted ridges
+		r *= 1.0 - 0.45 * smoothstep(0.92, 1.0, t)                                                # (the crook's end, cut round)
 		return Vector2(cos(a), sin(a)) * r, true)
 	# a broken-off side shoot below the crook, and a little stub lower down
-	for sh: Array in [[0.42, 0.06, 0.0115, 1.0], [-0.45, 0.04, 0.009, -1.0]]:
-		var s0: float = sh[0]
-		var base: Vector3 = at.call(s0)
+	for sh: Array in [[0.42, 0.06, 0.0115, 1.0], [-0.5, 0.04, 0.009, -1.0]]:
+		var base := Vector3(A.x, gy + float(sh[0]), A.z)
 		var dirv: Vector3 = (U * 0.6 + E2 * float(sh[3]) * 0.8 - E1 * 0.2).normalized()
 		var L: float = sh[1]
 		var r0: float = sh[2]
 		b.group()
 		b.round_tube([base, base + dirv * L * 0.5, base + dirv * L], E1, 7, func(t: float) -> float: return r0 * (1.0 - 0.4 * t))
-	# turned in his fist
-	var turn := _turn()
+	_lantern(b, _hang_w(), Vector3.DOWN, E1, E2, LANTERN_K)
+	# back into the hand's rest pose (the mesh rides hand.l)
+	var back := held().affine_inverse()
 	for i in b.v.size():
-		b.v[i] = GRIP + turn * (b.v[i] - GRIP)
-	# the lantern: hanging straight down (his idle's down, -U at rest) from the ring on the crook
-	var hp := hang_point()
-	var D := -U
-	var X := E1
-	var Z := E2
+		b.v[i] = back * b.v[i]
+	_cache["staff"] = b.commit_rigid()
+	return _cache["staff"]
+
+
+# The lantern hanging from hp along D (down), X and Z across, k its size (1: v0.12.19's).
+static func _lantern(b, hp: Vector3, D: Vector3, X: Vector3, Z: Vector3, k: float) -> void:
 	b.paint(Color(1, 1, 1, 1), P_BRASS)
 	b.group()
-	_torus(b, hp + D * 0.002, Z, 0.012, 0.0028, 12, 5)
-	var top := hp + D * 0.035
+	_torus(b, hp + D * 0.002 * k, Z, 0.012 * k, 0.0028 * k, 12, 5)
+	var top := hp + D * 0.035 * k
 	# the bail: a wire loop from the ring to the cap
 	var bail := []
-	for k in 9:
-		var a := lerpf(-1.25, 1.25, float(k) / 8.0)
-		bail.append(top - D * 0.02 + X * sin(a) * 0.03 + D * (1.0 - cos(a)) * 0.012 - D * 0.012 + D * 0.0)
+	for i in 9:
+		var a := lerpf(-1.25, 1.25, float(i) / 8.0)
+		bail.append(top - D * 0.032 * k + X * sin(a) * 0.03 * k + D * (1.0 - cos(a)) * 0.012 * k)
 	b.group()
-	b.round_tube(bail, Z, 5, func(_t: float) -> float: return 0.0022, false)
+	b.round_tube(bail, Z, 5, func(_t: float) -> float: return 0.0022 * k, false)
 	# the cap: a finial, a dome (pierced: alpha 0.5), a skirt; six posts, a base with a foot ring
-	var H := LANTERN_H
-	var R := LANTERN_R
+	var H := 0.15 * k
+	var R := 0.05 * k
 	var up := -D
 	b.group()
-	_lathe(b, top, D, X, [[0.0, -0.012], [0.006, -0.012], [0.008, -0.004], [0.012, 0.0]], 8)
+	_lathe(b, top, D, X, [[0.0, -0.012 * k], [0.006 * k, -0.012 * k], [0.008 * k, -0.004 * k], [0.012 * k, 0.0]], 8)
 	b.paint(Color(1, 1, 1, 0.5), P_BRASS)
 	b.group()
-	_lathe(b, top, D, X, [[0.012, 0.0], [R * 0.55, 0.008], [R * 0.85, 0.022], [R * 1.08, 0.036], [R * 1.12, 0.042]], 12, 6)
+	_lathe(b, top, D, X, [[0.012 * k, 0.0], [R * 0.55, 0.008 * k], [R * 0.85, 0.022 * k], [R * 1.08, 0.036 * k], [R * 1.12, 0.042 * k]], 14, 6)
 	b.paint(Color(1, 1, 1, 1), P_BRASS)
 	b.group()
-	_lathe(b, top, D, X, [[R * 1.12, 0.042], [R * 1.12, 0.048], [R * 0.95, 0.05]], 12, 6)
-	var g0 := top + D * 0.05
-	var g1 := top + D * (H - 0.022)
-	for k in 6:
-		var a := TAU * (k + 0.5) / 6.0
+	_lathe(b, top, D, X, [[R * 1.12, 0.042 * k], [R * 1.12, 0.048 * k], [R * 0.95, 0.05 * k]], 14, 6)
+	var g0 := top + D * 0.05 * k
+	var g1 := top + D * (H - 0.022 * k)
+	for i in 6:
+		var a := TAU * (i + 0.5) / 6.0
 		var o := (X * cos(a) + Z * sin(a)) * R * 0.97
 		b.group()
-		b.round_tube([g0 + o, g1 + o], up, 5, func(_t: float) -> float: return 0.0036, true)
+		b.round_tube([g0 + o, g1 + o], up, 5, func(_t: float) -> float: return 0.0036 * k, true)
 	b.group()
-	_lathe(b, g1, D, X, [[R * 1.02, 0.0], [R * 1.08, 0.004], [R * 1.08, 0.014], [R * 0.9, 0.02], [R * 0.7, 0.024], [0.0, 0.026]], 12, 6)
+	_lathe(b, g1, D, X, [[R * 1.02, 0.0], [R * 1.08, 0.004 * k], [R * 1.08, 0.014 * k], [R * 0.9, 0.02 * k], [R * 0.7, 0.024 * k], [0.0, 0.026 * k]], 14, 6)
 	# the glass: six panes between the posts (a prism a little inside them)
 	b.paint(Color(1, 1, 1, 1), P_GLASS)
 	b.group()
 	var rings := []
 	for e in [g0, g1]:
 		var ring := []
-		for k in 6:
-			var a := TAU * k / 6.0
+		for i in 6:
+			var a := TAU * i / 6.0
 			ring.append(e + (X * cos(a) + Z * sin(a)) * R * 0.92)
 		rings.append(ring)
 	b.tube(rings, false)
 	# the candle and its flame
 	b.paint(Color(1, 1, 1, 0.3), P_FLAME)
 	b.group()
-	_lathe(b, g1, D, X, [[0.012, 0.0], [0.012, -0.045], [0.0, -0.047]], 8)
+	_lathe(b, g1, D, X, [[0.012 * k, 0.0], [0.012 * k, -0.045 * k], [0.0, -0.047 * k]], 8)
 	b.paint(Color(1, 1, 1, 1), P_FLAME)
 	b.group()
-	var fc := g1 - D * 0.058
+	var fc := g1 - D * 0.058 * k
 	b.blob(fc, 6, 8, func(d: Vector3) -> Vector3:
 		var u := d.dot(up)
-		var w := 0.0085 * (1.0 - 0.55 * maxf(u, 0.0))
-		return (d - up * u) * w + up * u * (0.019 if u > 0.0 else 0.008))
-	_cache["staff"] = b.commit_rigid()
-	return _cache["staff"]
+		var w := 0.0085 * k * (1.0 - 0.55 * maxf(u, 0.0))
+		return (d - up * u) * w + up * u * (0.019 * k if u > 0.0 else 0.008 * k))
 
 
 # A ring round c in the plane facing nrm.
@@ -472,7 +786,12 @@ static func material() -> ShaderMaterial:
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	params["hang"] = hang_point()
-	params["down"] = -GRIP_DIR.normalized()
+	params["down"] = hang_down()
+	var back := held().affine_inverse().basis
+	params["sw1"] = (back * Vector3.RIGHT).normalized()
+	params["sw2"] = (back * Vector3.BACK).normalized()
+	params["ls"] = LANTERN_K
+	params["grip_pt"] = grip_c()
 	return K.material("lantern_guide_staff", SHADER, params)
 
 
@@ -485,6 +804,10 @@ uniform vec3 glass_col; uniform vec3 flame_col; uniform vec3 glow_col;
 uniform vec3 gold_col; uniform vec3 gold_dark_col; uniform vec3 gold_hi_col;
 uniform vec3 hang;
 uniform vec3 down;
+uniform vec3 sw1;
+uniform vec3 sw2;
+uniform float ls;
+uniform vec3 grip_pt;
 varying vec3 rp;
 varying float part;
 varying vec4 vcol;
@@ -498,12 +821,12 @@ void vertex() {
 	vcol = COLOR;
 	// the lantern swings a little on its ring (everything hanging under the ring point)
 	vec3 d = rp - hang;
-	lantern = step(0.5, part) * step(part, 3.5) * step(0.004, dot(d, down)) * step(length(d), 0.25);
+	lantern = step(0.5, part) * step(part, 3.5) * step(0.004, dot(d, down)) * step(length(d), 0.25 * ls);
 	if (lantern > 0.5) {
 		float a = 0.05 * sin(TIME * 1.7) + 0.025 * sin(TIME * 2.9 + 1.0);
 		float b = 0.04 * sin(TIME * 1.3 + 2.0);
-		vec3 ax1 = normalize(cross(down, vec3(0.0, 0.0, 1.0)));
-		vec3 ax2 = normalize(cross(down, ax1));
+		vec3 ax1 = sw1;
+		vec3 ax2 = sw2;
 		vec3 q = rot(rot(VERTEX - hang, ax1, a), ax2, b);
 		NORMAL = rot(rot(NORMAL, ax1, a), ax2, b);
 		VERTEX = hang + q;
@@ -511,7 +834,7 @@ void vertex() {
 	if (part > 2.5 && part < 3.5 && vcol.a > 0.9) {
 		// the flame breathes and leans
 		float f = 1.0 + 0.12 * sin(TIME * 9.0) + 0.07 * sin(TIME * 15.0 + 1.0);
-		vec3 c = hang + down * 0.113;
+		vec3 c = hang + down * 0.113 * ls;
 		vec3 dd = VERTEX - c;
 		VERTEX = c + dd + down * dot(dd, down) * (f - 1.0);
 	}
@@ -542,8 +865,8 @@ void fragment() {
 	vec3 emit = vec3(0.0);
 	float facing = clamp(dot(nv, VIEW), 0.0, 1.0);
 	// the candle's light on the inside of the lantern (and a warm wash on the brass near it)
-	vec3 flame_at = hang + down * 0.105;
-	float near_flame = lantern * (1.0 - smoothstep(0.03, 0.09, length(rp - flame_at)));
+	vec3 flame_at = hang + down * 0.105 * ls;
+	float near_flame = lantern * (1.0 - smoothstep(0.03 * ls, 0.09 * ls, length(rp - flame_at)));
 	if (part < 0.5) {
 		// old wood: grain along the staff, dark in the cracks, worn pale and smooth where his fist holds it
 		vec3 q = rp * vec3(1.0);
@@ -553,7 +876,7 @@ void fragment() {
 		c *= 0.82 + 0.25 * streak;
 		float crack = smoothstep(0.62, 0.7, n3(vec3(rp.x * 300.0, rp.y * 60.0, rp.z * 300.0)));
 		c = mix(c, wood_dark_col * 0.6, crack * 0.6);
-		float worn = 1.0 - smoothstep(0.05, 0.12, length(rp - vec3(1.035, 1.792, 0.0)));
+		float worn = 1.0 - smoothstep(0.05, 0.12, length(rp - grip_pt));
 		c = mix(c, wood_worn_col, worn * 0.55);
 		rough = mix(0.78, 0.45, worn);
 		spec = 0.3;
@@ -566,8 +889,8 @@ void fragment() {
 		rough = mix(0.32, 0.6, pat);
 		if (vcol.a < 0.75) {
 			// the pierced cap: rows of little star holes, lit from inside
-			float ang = atan(dot(rp - hang, vec3(1, 0, 0)), dot(rp - hang, vec3(0, 0, 1)));
-			vec2 g = vec2(ang * 3.0, length(rp - hang) * 110.0);
+			float ang = atan(dot(rp - hang, sw1), dot(rp - hang, sw2));
+			vec2 g = vec2(ang * 3.0, length(rp - hang) * 110.0 / ls);
 			vec2 f = fract(g) - 0.5;
 			float hole = 1.0 - smoothstep(0.16, 0.24, length(f));
 			c = mix(c, vec3(1.0, 0.8, 0.45), hole);
@@ -578,7 +901,7 @@ void fragment() {
 	} else if (part < 2.5) {
 		// warm glass with the candle behind it: brightest round the flame's height, a little bubbly
 		float d = length(rp - flame_at);
-		float g = exp(-d * d * 500.0);
+		float g = exp(-d * d * 500.0 / (ls * ls));
 		float bub = smoothstep(0.7, 0.85, n3(rp * 900.0));
 		float fl = 0.85 + 0.1 * sin(TIME * 7.0) + 0.05 * sin(TIME * 17.0 + 2.0);
 		c = glass_col * (0.6 + 0.4 * g);

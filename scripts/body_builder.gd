@@ -51,8 +51,10 @@ static func key(role: String, outfit: Dictionary, height: float) -> String:
 
 
 # A body for this look: a finished one if there is one, else a rig showing `stand_in` (a Callable -> Node3D) that
-# becomes the body when it is built. Main thread.
-static func body(role: String, outfit: Dictionary, height: float, stand_in: Callable) -> Node3D:
+# becomes the body when it is built. Main thread. `urgent`: built before anything else waiting (the Wardrobe's big
+# preview, a look just clicked: Ted, Dec 10, it waited behind every other player's body mid-round). `spare` false: no
+# other body of the look is built behind this one (the Wardrobe's: the next look clicked would wait for that).
+static func body(role: String, outfit: Dictionary, height: float, stand_in: Callable, urgent := false, spare := true) -> Node3D:
 	if sync:
 		return Characters.build(role, outfit, height)
 	_start()
@@ -63,12 +65,15 @@ static func body(role: String, outfit: Dictionary, height: float, stand_in: Call
 	if rig != null:
 		if Characters.finish(rig, false):
 			_seen[k] = true
-			_refill(k, role, outfit, height)
+			if spare:
+				_refill(k, role, outfit, height)
 			return rig
 		_put_back(k, rig)
 	var pending: Node3D = load("res://scripts/character_rig.gd").new()
 	pending.pending = k
 	pending.role = role
+	if not spare:
+		pending.set_meta("bb_no_spare", true)
 	var s: Node3D = stand_in.call() if stand_in.is_valid() else null
 	if s != null:
 		s.set_meta("stand_in", true)
@@ -80,19 +85,22 @@ static func body(role: String, outfit: Dictionary, height: float, stand_in: Call
 	var coming: int = _done.get(k, []).size() + (1 if _building == k else 0) + _jobs.filter(func(j): return j[0] == k).size()
 	_mx.unlock()
 	if want > coming:
-		_queue(k, role, outfit, height, true)
+		_queue(k, role, outfit, height, true, urgent)
 	else:
 		_mx.lock()
-		for j in _jobs:   # (one already on its way for later: someone waits for it now)
-			if j[0] == k:
-				j[4] = true
+		for i in _jobs.size():   # (one already on its way for later: someone waits for it now)
+			if _jobs[i][0] == k:
+				_jobs[i][4] = true
+				if urgent:
+					_jobs.push_front(_jobs.pop_at(i))
 				break
 		_mx.unlock()
 	return pending
 
 
 # Builds a look in the background so it's ready when someone wears it (nothing if it's ready or on its way).
-static func prebuild(role: String, outfit: Dictionary, height: float) -> void:
+# `soon`: ahead of the other looks built for later (still after any a rig waits for): the Wardrobe card under the mouse.
+static func prebuild(role: String, outfit: Dictionary, height: float, soon := false) -> void:
 	if sync:
 		return
 	_start()
@@ -100,10 +108,30 @@ static func prebuild(role: String, outfit: Dictionary, height: float) -> void:
 	var k := key(role, outfit, height)
 	_touch(k)
 	_mx.lock()
-	var known: bool = not _done.get(k, []).is_empty() or _building == k or _jobs.any(func(j): return j[0] == k)
+	var known: bool = not _done.get(k, []).is_empty() or _building == k
+	var at := -1
+	for i in _jobs.size():
+		if _jobs[i][0] == k:
+			at = i
+			break
+	if soon and at > 0 and not _jobs[at][4]:
+		_jobs.push_front(_jobs.pop_at(at))
 	_mx.unlock()
-	if not known:
-		_queue(k, role, outfit, height, false)
+	if not known and at < 0:
+		_queue(k, role, outfit, height, false, soon)
+
+
+# A look queued by prebuild and not started yet is dropped (the Wardrobe closed: its stock looks aren't built
+# mid-round for nobody). One a rig waits for stays.
+static func unqueue(role: String, outfit: Dictionary, height: float) -> void:
+	if sync or _thread == null:
+		return
+	var k := key(role, Characters.clean_outfit(outfit, role), height)
+	_mx.lock()
+	for i in range(_jobs.size() - 1, -1, -1):
+		if _jobs[i][0] == k and not _jobs[i][4]:
+			_jobs.remove_at(i)
+	_mx.unlock()
 
 
 # Is a body of this look ready to hand out at once?
@@ -179,9 +207,12 @@ static func _start() -> void:
 			tree.root.add_child.call_deferred(_poller)
 
 
-static func _queue(k: String, role: String, outfit: Dictionary, height: float, wanted: bool) -> void:
+static func _queue(k: String, role: String, outfit: Dictionary, height: float, wanted: bool, front := false) -> void:
 	_mx.lock()
-	_jobs.append([k, role, outfit.duplicate(true), height, wanted])
+	if front:
+		_jobs.push_front([k, role, outfit.duplicate(true), height, wanted])
+	else:
+		_jobs.append([k, role, outfit.duplicate(true), height, wanted])
 	_mx.unlock()
 	_sem.post()
 
@@ -345,7 +376,7 @@ static func _hand_over(p: Node3D, rig: Node3D) -> bool:
 	p.pending = ""
 	p.body_ready.emit()
 	var parts := k.split("|", true, 2)
-	if parts.size() == 3:
+	if parts.size() == 3 and not p.has_meta("bb_no_spare"):
 		var o = JSON.parse_string(parts[2])
 		if o is Dictionary:
 			_refill(k, parts[0], o, float(parts[1]))

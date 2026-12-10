@@ -1,28 +1,25 @@
-# The Sun Priestess angel (Ted, Dec 9: "Sun Priestess S25 with H34"; his picks in
-# tools/previews/concepts/batch_dec9b/S25_sun_priestess.png and H34_sunburst_halo.png, the pictures are the brief). An
-# angel of the sun, serene and radiant:
-#   - head (sun_priestess_head.gd): fair skin, blue-grey eyes, long wavy golden-blonde hair from a centre parting, a
-#     slim gold circlet with a little rayed sun at her brow;
-#   - a sculpted gold bodice (the figure's torso, painted and relief-shaded in SHADER): sweeping arcs round the bust,
-#     a ridge down her breastbone, ribbed bands narrowing to her waist, a high neckline with a small V and a glowing
-#     sun-stone under it; a slim gold collar; layered gold pauldrons over each shoulder (three lames, each scalloped into
-#     three points, the inner over the outer); sheer white sleeves; gold cuffs engraved with rays at the wrists;
-#   - a gold belt with a sun medallion; gold tassets over her hips (a long pointed plate down her front, pointed lames
-#     round her hips, shorter behind);
-#   - a flowing white-and-silver satin gown, soft flutes widening to the hem and a train behind, a gold underskirt
-#     showing down the front between the white panels, long gold bands down the panels' edges, a gold hem of rays;
-#   - pale-blue glowing ribbons of light falling at her sides from under the tassets to the floor, swaying gently, light
-#     streaming down them (RIBBON_SHADER, from TIME);
-#   - legs in white stockings and gold slippers, hidden by the gown (gown_modifier.gd keeps the knees in);
-#   - crown (crown()): her own "sun-star" halo, a radiant star standing upright behind her head: long sharp gold rays
-#     round a gold ring with a glowing rim and a dark polished centre, dark steel points between the rays, turning very
-#     slowly; it stands upright where the Guardian Paladin's sunburst halo lies flat over his head;
-#   - wings (wings()): great golden feather wings, spread wide, built as rising_phoenix.gd's (Arm, Forearm, Hand
-#     sections for the articulated wing system), rich gold along the leading edge, pale sunlit gold at every tip.
+# The Sun Priestess angel (Ted, Dec 9: "Sun Priestess S25 with H34"; Dec 10, T27: "I was hoping for a bit more of a sexy
+# angel": her outfit redone as a glamorous priestess of the sun, still an angel, still elegant). sun_priestess_head.gd
+# is her face and hair (fair skin, long wavy golden-blonde hair, a slim gold circlet with a little rayed sun); this is
+# everything else:
+#   - a gold bodice with a sweetheart top (the figure's D cup, a little cleavage above the sweetheart's point), a sun
+#     rising at its pointed lower edge with its rays fanning up over both cups, gold piping along its edges, a sun-stone
+#     at the sweetheart's point; halter straps from the cups up to her collar; a bare midriff;
+#   - bare shoulders, arms and back; gold armlets on the upper arms (two rolled bands, a little sun on the outside) and
+#     long gold cuffs engraved with rays at the wrists; a slim gold collar with a tiny sun at the base of her neck;
+#   - a jewelled gold belt with sun discs, festoons of fine gold chain over the skirt and sun-disc pendants hanging;
+#   - a flowing skirt of white silk deepening to saffron toward a gold hem of rays, saffron-lined, in two wrap halves
+#     (her left over her right at her front), each riding its own thigh below the hips, so it follows her legs; high
+#     slits (gold-edged) show her legs; a saffron silk under-slip under it all;
+#   - bare legs in gold sandals: soles, a T-strap and a toe strap, and gold straps laced criss-cross up each calf to a
+#     band under the knee;
+#   - glowing ribbons of light at her sides behind the slits, from under the belt to trails on the floor (RIBBON_SHADER);
+#   - crown (crown()): her own "sun-star" halo, a radiant star standing upright behind her head;
+#   - wings (wings()): great golden feather wings, spread wide (Arm, Forearm, Hand sections).
 # Her figure is tall_figure.gd's (F): everything on the body is placed with F's surface helpers and skinned by F.rule;
-# the gown, tassets and ribbons by F.skirt_rule. Model space at rest (tall_kit.gd: KayKit units, +Z her front, +X her
-# left, the T-pose), skinned by K's Bag. One shader paints the body from each vertex's rest position and part id; the
-# feathers are FEATHER_SHADER, the ribbons RIBBON_SHADER, the halo SUNSTAR_SHADER.
+# the skirt, the chains and the ribbons by _skirt_w (each half of the skirt its own thigh). Model space at rest
+# (tall_kit.gd: KayKit units, +Z her front, +X her left, the T-pose). One shader paints the body from each vertex's rest
+# position and part id (the bodice, skin, the under-slip and the midriff are all paint on the figure's torso).
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
@@ -34,8 +31,8 @@ const ROLE := "angel"
 const CROWN := "sun_star_halo"
 const CROWN_LABEL := "Sun-star halo"
 
-# Her crouch (TallRig.crouch): a sinking curtsey (the Tree-topper's and the Phoenix's): the thighs come forward only
-# 22 degrees, so the knees stay inside the gown; the hips drop as far as the bent legs shorten, feet flat.
+# Her crouch (TallRig.crouch): a sinking curtsey: the thighs come forward only 22 degrees; the hips drop as far as the
+# bent legs shorten, feet flat.
 const CROUCH := {
 	"bends": {
 		"upperleg.l": [Vector3.RIGHT, -22.0], "upperleg.r": [Vector3.RIGHT, -22.0],
@@ -50,26 +47,33 @@ const CROUCH := {
 const PALETTE := {
 	"skin": "#f7dfcf", "gilt": "#ffd36a",
 	"gold": "#e6b446", "gold_dark": "#7a4c12", "gold_hi": "#fff1c4",
-	"white": "#f6f5f2", "silver": "#cdd2dc", "silver_dark": "#8e96a6",
-	"sleeve": "#f4f3f6",
+	"white": "#fbf8f1", "silk_shade": "#e6d8c6", "saffron": "#f5a93c", "saffron_deep": "#d8701e",
 	"gem": "#ffa62a", "glow": "#ffc85a", "glow_hot": "#fff3c8",
-	"stockings": "#ece8e2",
 }
+
+# Her look (Dec 10: two were mocked up for Ted; this "halter" one was picked over a strapless top with a sheer saffron
+# midriff, the belt at her waist, one slit and a broad sun collar): a halter top (gold straps from the cups up to her
+# collar), a bare midriff, the belt slung low on her hips dipping in front, a high slit over the front of each thigh.
+const BELT_F := 1.282     # the belt's middle at her front
+const BELT_S := 1.318     # and at her sides and back
+const SLIT_U := 0.62      # each slit's place in its half (radians round from her front)
+const SLIT_TOP := 1.07
+const OV := 0.32          # how far each half runs past her front middle
+const BACK_Y := 1.6       # the bodice's top behind
 
 # Part ids (CUSTOM0.w)
 const P_SKIN := 0.0
 const P_GOLD := 1.0       # gold: COLOR.a says which (A_*); UV across / along it
-const P_BODICE := 2.0     # the torso: the sculpted gold bodice below the neckline, skin above
+const P_BODICE := 2.0     # the torso: the bodice, skin above it, her midriff, the under-slip below the belt
 const P_GOWN := 3.0
 const P_GEM := 4.0
-const P_STOCK := 5.0
-const P_SLEEVE := 6.0     # the sheer white sleeves (the figure's arms)
+const P_LEG := 5.0        # bare legs, the under-slip over the tops of the thighs
+const P_FOOT := 6.0       # bare feet in sandals (sole, T-strap, toe strap painted)
 
-const A_PLATE := 0.8      # a pauldron's or tasset's plate (UV: across -1..1, along 0..1 to its points)
 const A_CUFF := 0.6
 const A_BELT := 0.4
-const A_SLIPPER := 0.2
-const A_RIM := 0.1        # rims, settings, the collar, a medallion's rays
+const A_CHAIN := 0.25     # fine chain and laced straps (UV.y along it, UV2.x its length)
+const A_RIM := 0.1        # rims, settings, piping, discs and their rays
 
 # The feather kinds (FEATHER_SHADER)
 const FK_PRIMARY := 0.0
@@ -82,11 +86,10 @@ static var _cache := {}
 
 # ================================================================ the pieces Characters asks for
 
-# No open neckline: the bodice's cloth bridges right up to her collarbones (a high neckline, as in the picture); the
-# shader paints the skin above its line (a small V at her middle).
+# A D cup; the bodice's cloth (bridge 1) spans her bust and opens above the sweetheart's point to a soft cleavage line.
 static func _figure() -> void:
-	F.use_cup(F.CUP_C)
-	F.use_open(-1.0)
+	F.use_cup(F.CUP_D)
+	F.use_open(NL_MID, 0.15, 1.0, _front_line, SPAN)
 
 
 static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
@@ -106,18 +109,20 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 			H.add(sk, role, pal)
 		"upper":
 			K.put(sk, "Sun_Body", _body_mesh(), material(skin, false))
+			# (the skin above her neckline: its own piece taking no shadows, as her head's neck does (Dec 10: without the
+			# collar, a shadowless neck over a chest in its own shadow met in a line when the sun was behind her))
+			K.put(sk, "Sun_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "Sun_Gold", _gold_mesh(), material(skin, false))
-			K.put(sk, "Sun_Pauldrons", _pauldron_mesh(), material(skin, true))
 		"lower":
-			K.put(sk, "Sun_Gown", _gown_mesh(), material(skin, true))
+			K.put(sk, "Sun_Skirt", _skirt_mesh(), material(skin, true))
 			K.put(sk, "Sun_Legs", _legs_mesh(), material(skin, false))
-			K.put(sk, "Sun_Tassets", _tasset_mesh(), material(skin, true))
+			K.put(sk, "Sun_Belt", _belt_mesh(), material(skin, false))
 			var rib := K.put(sk, "Sun_Ribbons", _ribbon_mesh(), ribbon_material())
 			rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var gown: SkeletonModifier3D = load("res://scripts/tall/gown_modifier.gd").new()
 			gown.name = "Gown"
-			# (her heel kicked back through the train in a sprint at the usual 0.55: the knees fold less under this gown)
-			gown.keep = {"upperleg.l": 0.4, "upperleg.r": 0.4, "lowerleg.l": 0.3, "lowerleg.r": 0.3}
+			# (the long skirt rides the thighs; the knees fold a little less, so a heel never kicks back through it)
+			gown.keep = {"upperleg.l": 0.6, "upperleg.r": 0.6, "lowerleg.l": 0.4, "lowerleg.r": 0.4}
 			sk.add_child(gown)   # (before the rig's crouch: it softens the animation's swing, not the crouch)
 
 
@@ -125,115 +130,188 @@ static func hull() -> PackedVector3Array:
 	return H.hull()
 
 
-# ================================================================ the body: bodice (torso), sleeves, hands
+# ================================================================ the bodice's lines
+
+# The sweetheart: its point at her middle (NL_MID), round over each cup to NL_TOP, easing down under her arms; behind,
+# straight across at BACK_Y. SHADER draws the same lines (_shader_consts).
+const NL_MID := 1.668
+const NL_TOP := 1.716
+const SPAN := 0.03
+
+
+static func _neck_line(x: float, z: float) -> float:
+	var ax := absf(x)
+	var front := smoothstep(-0.03, 0.05, z)
+	var nf: float
+	if ax < 0.085:
+		var t := ax / 0.085
+		nf = NL_MID + (NL_TOP - NL_MID) * sqrt(maxf(1.0 - (1.0 - t) * (1.0 - t), 0.0))
+	else:
+		nf = NL_TOP - 0.014 * smoothstep(0.085, 0.17, ax)
+	return lerpf(BACK_Y, nf, front)
+
+
+static func _front_line(ax: float) -> float:
+	return _neck_line(ax, 0.1)
+
+
+# The bodice's lower edge: a point at her middle (where its sun rises), level under the cups (low enough to hold them:
+# the fitted cloth drapes off the bust to about 1.47), a little higher round her sides and back.
+static func _bodice_lo(x: float, z: float) -> float:
+	var ax := absf(x)
+	var front := smoothstep(-0.03, 0.05, z)
+	var lf := 1.452 + 0.02 * smoothstep(0.0, 0.05, ax) + 0.012 * smoothstep(0.12, 0.2, ax)
+	return lerpf(1.49, lf, front)
+
+
+# The belt's middle at th (round from her front toward her left): slung on her hips and dipping in front.
+static func _belt_y(th: float) -> float:
+	var f := pow(maxf(cos(th), 0.0), 1.5)
+	return lerpf(BELT_S, BELT_F, f)
+
+
+# A loop round her torso along a line (y_of(x, z)), `d` out from the fitted cloth (from her left, round by the front).
+static func _line_loop(y_of: Callable, y_guess: float, d: float, n := 128) -> Array:
+	var out := []
+	for i in n:
+		var a := TAU * i / n
+		var p0 := F.torso_point(y_guess, a, 1.0)
+		var y: float = y_of.call(p0.x, p0.z)
+		var p1 := F.torso_point(y, a, 1.0)
+		y = y_of.call(p1.x, p1.z)
+		out.append(F.torso_out(y, a, d, 1.0))
+	return out
+
+
+# ================================================================ the body: torso, bare arms, hands
 
 static func _body_mesh() -> ArrayMesh:
 	if _cache.has("body"):
 		return _cache["body"]
 	var b := K.Bag.new()
 	b.use(F.rule())
-	# the torso, one piece: the figure's fitted-cloth surface; the shader paints the bodice and the skin above it
+	# the torso, one piece: the shader paints the bodice, the skin above it, her midriff and the under-slip
 	b.paint(Color(PALETTE["gold"]), P_BODICE)
-	F.torso(b, 48, 1.0)
-	# the arms in sheer sleeves, root and all (the pauldrons cover where they meet the bodice); bare hands
+	F.torso(b, 40, 1.0)
 	for side: float in [-1.0, 1.0]:
 		b.group()
-		b.paint(Color(PALETTE["sleeve"]), P_SLEEVE)
-		F.arm(b, side, P_SLEEVE)
-		b.group()
 		b.paint(Color(PALETTE["skin"]), P_SKIN)
+		F.arm(b, side, P_BODICE, 18)    # (its root is the torso's: the bodice's side under the arm, skin over the shoulder)
+		b.group()
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit(), true)
+	var both := _split_bare(F.true_normals(b, b.commit(), true))
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
 
 
-# ================================================================ gold: cuffs, belt, medallions, collar
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
+
+
+# F.split_bare for her own sweetheart line (_neck_line): the torso's skin above 1.897 all round, or on her front above
+# the sweetheart less 5 mm (so the two meshes part under the line the shader paints). Returns [the rest, the bare skin].
+static func _split_bare(m: ArrayMesh) -> Array:
+	var arr := m.surface_get_arrays(0)
+	var custom: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var bare := PackedByteArray()
+	bare.resize(custom.size() / 4)
+	for i in bare.size():
+		var p := Vector3(custom[i * 4], custom[i * 4 + 1], custom[i * 4 + 2])
+		var front := p.z > 0.04 and _neck_line(p.x, p.z) - p.y < 0.005
+		bare[i] = 1 if absf(custom[i * 4 + 3] - P_BODICE) < 0.5 and (p.y > 1.897 or front) else 0
+	var keep := PackedInt32Array()
+	var skin := PackedInt32Array()
+	for t in idx.size() / 3:
+		var tri := PackedInt32Array([idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]])
+		if bare[tri[0]] + bare[tri[1]] + bare[tri[2]] > 0:
+			skin.append_array(tri)
+		else:
+			keep.append_array(tri)
+	var out := []
+	for list: PackedInt32Array in [keep, skin]:
+		arr[Mesh.ARRAY_INDEX] = list
+		var mm := ArrayMesh.new()
+		mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		out.append(mm)
+	return out
+
+
+# ================================================================ gold on the body
 
 # A cuff's profile along the forearm: [x, off the arm]: a rolled lip at its top, slim and swelling to a flared rim over
 # the wrist, rolled back in at its end.
 const CUFF := [[0.8, 0.002], [0.803, 0.009], [0.809, 0.012], [0.816, 0.011], [0.87, 0.0095], [0.92, 0.0105],
 		[0.945, 0.0155], [0.958, 0.021], [0.966, 0.022], [0.971, 0.016], [0.972, 0.006]]
+# An armlet round the upper arm: two rolled bands with a flat band between.
+const ARMLET := [[0.383, 0.0012], [0.385, 0.0052], [0.39, 0.0068], [0.395, 0.0052], [0.398, 0.0042], [0.42, 0.0042],
+		[0.423, 0.0052], [0.428, 0.0068], [0.433, 0.0052], [0.435, 0.0012]]
 
 
-static func _cuff(b, side: float) -> void:
+static func _arm_ring(b, side: float, prof: Array, kind: float, n := 20) -> void:
 	b.group()
-	b.paint(Color(1, 1, 1, A_CUFF), P_GOLD)
+	b.paint(Color(1, 1, 1, kind), P_GOLD)
 	var rings := []
-	var n := 18
-	for e: Array in CUFF:
+	for e: Array in prof:
 		var ring := []
 		for j in n:
-			var phi := TAU * j / n
-			ring.append(F.arm_point(side, float(e[0]), phi, float(e[1])))
+			ring.append(F.arm_point(side, float(e[0]), TAU * j / n, float(e[1])))
 		rings.append(ring)
 	b.tube(rings, false)
 
 
-static func _belt(b) -> void:
-	b.group()
-	b.paint(Color(1, 1, 1, A_BELT), P_GOLD)
-	var belt := []
-	var segs := 64
-	for yg in [[-0.019, 0.006], [-0.016, 0.012], [0.014, 0.012], [0.017, 0.006]]:
-		belt.append(F.torso_ring(F.WAIST_Y + float(yg[0]), segs, float(yg[1]), 1.0))
-	b.tube(belt, false)
-
-
-# A sun medallion on her front at height y: a domed gold disc, its rays standing on the cloth round it (long and short
-# by turns; those that would point down into what hangs below are left out when `up_only`), a round cabochon in the
-# middle. `d` how far out from the bodice's surface it sits, `s` its size.
-static func _medallion(b, y: float, d: float, s: float, up_only: bool) -> void:
-	var c := F.torso_front(y, 0.0, d, 1.0)
-	var n := Vector3(0, 0, 1)
-	var ax := Vector3.RIGHT
-	var ay := Vector3.UP
-	var r := 0.019 * s
+# A little sun: a domed gold disc of radius r at c facing n (ay its up), `nr` rays round it (long and short by turns)
+# lying just behind its rim, a round cabochon in its middle when `gem`.
+static func _sun(b, c: Vector3, n: Vector3, ay: Vector3, r: float, nr: int, gem: bool, ray_k := 1.0, segs := 20) -> void:
+	n = n.normalized()
+	var ax := ay.cross(n).normalized()
+	ay = n.cross(ax).normalized()
 	b.group()
 	b.paint(Color(1, 1, 1, A_RIM), P_GOLD)
 	var disc := []
-	for e in [[1.04, -0.002], [1.12, 0.002], [1.06, 0.0055], [0.86, 0.0075]]:
+	var prof := [[0.0, -0.18], [1.08, -0.08], [0.98, 0.2], [0.72, 0.3]]
+	if not gem:
+		prof += [[0.4, 0.36], [0.0, 0.38]]
+	for e in prof:
 		var ring := []
-		for j in 28:
-			var a := TAU * j / 28.0
-			ring.append(c + (ax * cos(a) + ay * sin(a)) * r * float(e[0]) + n * float(e[1]) * s)
+		for j in segs:
+			var a := TAU * j / segs
+			ring.append(c + (ax * cos(a) + ay * sin(a)) * r * float(e[0]) + n * float(e[1]) * r)
 		disc.append(ring)
 	b.tube(disc, false)
-	for i in 16:
-		var a := TAU * i / 16.0 + PI * 0.5
+	for i in nr:
+		var a := TAU * i / nr + PI * 0.5
 		var dv := ax * cos(a) + ay * sin(a)
-		if up_only and dv.y < -0.3:
-			continue
 		var long := i % 2 == 0
-		var r1 := r * (2.05 if long else 1.6)
-		var hw := r * (0.2 if long else 0.15)
-		var side := dv.cross(n).normalized()
-		# (each ray a little blade lying on the cloth: two sloping faces up to a ridge, flat underneath; its root under the
-		# disc's rim, on the cloth's own curve)
-		var pts := [r * 0.85, r1]
-		var root := F.torso_front(y + dv.y * float(pts[0]), dv.x * float(pts[0]), d - 0.001, 1.0)
-		var tip := F.torso_front(y + dv.y * float(pts[1]), dv.x * float(pts[1]), d - 0.003, 1.0)
-		var mid := F.torso_front(y + dv.y * (r * 1.15), dv.x * (r * 1.15), d - 0.001, 1.0)
+		var r1 := r * (2.0 if long else 1.6) * ray_k
+		var hw := r * (0.24 if long else 0.18)
+		var sd := dv.cross(n).normalized()
+		var root := c + dv * r * 0.85 - n * 0.05 * r
+		var tip := c + dv * r1 - n * 0.12 * r
+		var mid := c + dv * r * 1.2 + n * 0.08 * r
 		b.group()
-		var iv := [b.add(root + side * hw, Vector2(1, 0)), b.add(root + n * 0.0026 * s, Vector2(0, 0)),
-				b.add(root - side * hw, Vector2(-1, 0)), b.add(tip, Vector2(0, 1)), b.add(mid + n * 0.0024 * s, Vector2(0, 0.3)),
-				b.add(root - n * 0.0015, Vector2(0, 0))]
-		b.tri(iv[0], iv[1], iv[4], n + side)
-		b.tri(iv[0], iv[4], iv[3], n + side)
-		b.tri(iv[1], iv[2], iv[4], n - side)
-		b.tri(iv[2], iv[3], iv[4], n - side)
-		b.tri(iv[0], iv[3], iv[5], side - n)
-		b.tri(iv[2], iv[5], iv[3], -side - n)
-	# the stone: a round cabochon, lit from within
-	b.group()
-	b.paint(Color(PALETTE["gem"]), P_GEM)
-	var st := []
-	for e in [[0.7, 0.006], [0.56, 0.0095], [0.32, 0.0118], [0.0, 0.0124]]:
-		var ring := []
-		for j in 20:
-			var a := TAU * j / 20.0
-			ring.append(c + (ax * cos(a) + ay * sin(a)) * r * float(e[0]) + n * float(e[1]) * s)
-		st.append(ring)
-	b.tube(st, false)
+		var iv := [b.add(root + sd * hw), b.add(root + n * 0.14 * r), b.add(root - sd * hw), b.add(tip), b.add(mid),
+				b.add(root - n * 0.16 * r)]
+		b.tri(iv[0], iv[1], iv[4], n + sd)
+		b.tri(iv[0], iv[4], iv[3], n + sd)
+		b.tri(iv[1], iv[2], iv[4], n - sd)
+		b.tri(iv[2], iv[3], iv[4], n - sd)
+		b.tri(iv[0], iv[3], iv[5], sd - n)
+		b.tri(iv[2], iv[5], iv[3], -sd - n)
+	if gem:
+		b.group()
+		b.paint(Color(PALETTE["gem"]), P_GEM)
+		var st := []
+		for e in [[0.6, 0.29], [0.36, 0.47], [0.0, 0.53]]:
+			var ring := []
+			for j in segs:
+				var a := TAU * j / segs
+				ring.append(c + (ax * cos(a) + ay * sin(a)) * r * float(e[0]) + n * float(e[1]) * r)
+			st.append(ring)
+		b.tube(st, false)
 
 
 # Her collar: a slim gold band round her neck where the head meets the body (it also covers that join), a tiny sun disc
@@ -259,31 +337,18 @@ static func _collar(b) -> void:
 			ring.append(Vector3(sin(a) * (n.x + float(e[1])), y, n.y + cos(a) * (n.z + float(e[1]))))
 		rings.append(ring)
 	b.tube(rings, false)
-	# the little sun: a disc on the band's front, a warm stone in it
 	var nf := _neck_at(COLLAR_Y)
-	var c := Vector3(0.0, COLLAR_Y - 0.001, nf.y + nf.z + 0.0031)
-	var fwd := Vector3(0, 0, 1)
-	var disc := []
-	for e in [[0.0, -0.0012], [1.0, -0.0004], [1.0, 0.0012], [0.7, 0.0022]]:
-		var ring := []
-		for j in 16:
-			var a := TAU * j / 16.0
-			ring.append(c + Vector3(cos(a), sin(a), 0.0) * 0.0072 * float(e[0]) + fwd * float(e[1]))
-		disc.append(ring)
-	b.tube(disc, false)
-	b.paint(Color(PALETTE["gem"]), P_GEM)
-	var st := []
-	for e in [[0.62, 0.0018], [0.45, 0.0033], [0.0, 0.0041]]:
-		var ring := []
-		for j in 12:
-			var a := TAU * j / 12.0
-			ring.append(c + Vector3(cos(a), sin(a), 0.0) * 0.0072 * float(e[0]) + fwd * float(e[1]))
-		st.append(ring)
-	b.tube(st, false)
+	_sun(b, Vector3(0.0, COLLAR_Y - 0.001, nf.y + nf.z + 0.0034), Vector3(0, 0, 1), Vector3.UP, 0.0068, 0, true, 1.0, 14)
 
 
-# The sun-stone under the neckline's V (as in the picture: a glowing stone at the top of the breastplate).
-const CHEST_GEM_Y := 1.792
+# Gold piping along a loop round her: a little round rope `r` thick.
+static func _piping(b, loop: Array, r: float) -> void:
+	b.group()
+	b.paint(Color(1, 1, 1, A_RIM), P_GOLD)
+	loop.append(loop[0])
+	b.sweep(loop, Vector3.UP, 5, func(_i: int, j: int) -> Vector2:
+		var a := TAU * j / 5.0
+		return Vector2(cos(a), sin(a)) * r, false)
 
 
 static func _gold_mesh() -> ArrayMesh:
@@ -292,140 +357,52 @@ static func _gold_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(F.rule())
 	for side: float in [-1.0, 1.0]:
-		_cuff(b, side)
-	_belt(b)
-	_medallion(b, F.WAIST_Y, 0.0135, 1.0, true)
-	_medallion(b, CHEST_GEM_Y, 0.002, 0.62, false)
-	_collar(b)
-	_cache["gold"] = b.commit()
-	return _cache["gold"]
+		_arm_ring(b, side, CUFF, A_CUFF, 18)
+		_arm_ring(b, side, ARMLET, A_BELT, 16)
+		# (the armlet's little sun on the outside of her arm: the top of it at rest)
+		var c := F.arm_point(side, 0.409, 0.0, 0.0072)
+		var nn := (c - F.arm_center(side, 0.409)).normalized()
+		_sun(b, c, nn, Vector3(side, 0, 0), 0.0085, 10, true, 1.0, 14)
+	# (no collar: Ted, Dec 10, note 3: a band at the neck reads as a grey bar in the Wardrobe; the halter ties behind her hair)
+	_piping(b, _line_loop(_neck_line, 1.7, 0.0026, 72), 0.0028)
+	_piping(b, _line_loop(_bodice_lo, 1.47, 0.0026, 56), 0.0028)
+	# the sun-stone at the sweetheart's point; the sun rising at the bodice's lower point
+	_sun(b, F.torso_front(NL_MID - 0.006, 0.0, 0.006, 1.0), Vector3(0, 0.15, 1), Vector3.UP, 0.0075, 0, true, 1.0, 16)
+	_sun(b, F.torso_front(1.462, 0.0, 0.007, 1.0), Vector3(0, 0.05, 1), Vector3.UP, 0.0135, 14, true, 1.15, 20)
+	var m := b.commit()
+	_cache["gold"] = m
+	return m
 
 
-# ================================================================ plates: pauldrons and tassets
+# ================================================================ the skirt: white silk to saffron, in two wrap halves
 
-# One gold plate with thickness: at(u, v) -> where its outer face is (u 0 its root .. 1 its points, v -1..1 across),
-# out(p) -> its outward way there; its inner face `thick` in from that, the two joined round the edge. UV (v, u);
-# COLOR.a A_PLATE; UV2.x the plate's own seed. Rows close together toward the points (they curve and narrow there).
-static func _plate(b, at: Callable, out: Callable, nu: int, nv: int, thick: float, seed: float) -> void:
-	b.group()
-	b.paint(Color(1, 1, 1, A_PLATE), P_GOLD)
-	var outer := []
-	var inner := []
-	for i in nu + 1:
-		var u := 1.0 - pow(1.0 - float(i) / nu, 1.25)
-		var ro := []
-		var ri := []
-		for j in nv + 1:
-			var v := -1.0 + 2.0 * j / nv
-			var p: Vector3 = at.call(u, v)
-			var o: Vector3 = out.call(p)
-			ro.append(b.add(p, Vector2(v, u), Vector2(seed, 0.0)))
-			ri.append(b.add(p - o * thick, Vector2(v, u), Vector2(seed, 1.0)))
-		outer.append(ro)
-		inner.append(ri)
-	for i in nu:
-		for j in nv:
-			var o: Vector3 = out.call(b.v[outer[i][j]])
-			b.tri(outer[i][j], outer[i][j + 1], outer[i + 1][j + 1], o)
-			b.tri(outer[i][j], outer[i + 1][j + 1], outer[i + 1][j], o)
-			b.tri(inner[i][j], inner[i][j + 1], inner[i + 1][j + 1], -o)
-			b.tri(inner[i][j], inner[i + 1][j + 1], inner[i + 1][j], -o)
-	# the edge round it: a band joining the faces (its own smoothing group, so the rim catches the light)
-	b.group()
-	var loop := []
-	for j in nv + 1:
-		loop.append([0, j])
-	for i in range(1, nu + 1):
-		loop.append([i, nv])
-	for j in range(nv - 1, -1, -1):
-		loop.append([nu, j])
-	for i in range(nu - 1, 0, -1):
-		loop.append([i, 0])
-	var oi := []
-	var ii := []
-	for e: Array in loop:
-		var po: Vector3 = b.v[outer[e[0]][e[1]]]
-		var pi: Vector3 = b.v[inner[e[0]][e[1]]]
-		oi.append(b.add(po, Vector2(-2.0, 0.0), Vector2(seed, 0.5)))
-		ii.append(b.add(pi, Vector2(-2.0, 0.0), Vector2(seed, 0.5)))
-	var cen := Vector3.ZERO
-	for k in oi:
-		cen += b.v[k] / oi.size()
-	for k in loop.size():
-		var k2 := (k + 1) % loop.size()
-		var o: Vector3 = (b.v[oi[k]] + b.v[oi[k2]]) * 0.5 - cen
-		b.tri(oi[k], oi[k2], ii[k2], o)
-		b.tri(oi[k], ii[k2], ii[k], o)
+# The silk below the hips: [y, half width, half depth], falling softly, flaring a little to the floor. Above it the
+# skirt is fitted: her own hips, eased out.
+const BELL := [[0.0, 0.37, 0.34], [0.15, 0.35, 0.32], [0.4, 0.318, 0.288], [0.7, 0.3, 0.266], [0.95, 0.295, 0.256],
+		[1.1, 0.284, 0.24], [1.2, 0.272, 0.222], [1.3, 0.262, 0.205]]
+const EASE := [[1.12, 0.03], [1.25, 0.014], [1.35, 0.008], [1.42, 0.007]]
+const FLUTES := 11.0
+const TRAIN := 0.12
 
 
-# A plate's points along its lower edge: three (a middle one and one either side), the middle longest; `pts` how many.
-static func _points(v: float, pts: float) -> float:
-	return pow(0.5 + 0.5 * cos(v * PI * (pts - 1.0) / 1.0), 1.6)
-
-
-# Pauldrons: three lames over each shoulder cap, laid like roof tiles down the arm (the inner over the outer, so they
-# stand off further), each scalloped into three points: [where along the arm it roots (x out from her middle), length,
-# how far round from the top it reaches either way (radians), how high it stands off the arm].
-const PAULDRON := [
-	[0.172, 0.102, 1.3, 0.03],
-	[0.212, 0.108, 1.6, 0.021],
-	[0.252, 0.112, 1.85, 0.012],
-]
-
-
-static func _pauldron_mesh() -> ArrayMesh:
-	if _cache.has("pauldrons"):
-		return _cache["pauldrons"]
-	var b := K.Bag.new()
-	b.use(F.rule())
-	for side: float in [-1.0, 1.0]:
-		for ri in PAULDRON.size():
-			var r: Array = PAULDRON[ri]
-			var x0: float = r[0]
-			var len: float = r[1]
-			var spread: float = r[2]
-			var stand: float = r[3]
-			var seed := K.hash1(ri * 7.1 + side * 3.3)
-			_plate(b, func(u: float, v: float) -> Vector3:
-				var l := len * (0.84 + 0.2 * _points(v, 3.0))
-				var d := lerpf(0.0045, stand, smoothstep(0.0, 0.35, u)) + 0.013 * u * u + 0.0025 * (1.0 - v * v)
-				return F.arm_point(side, x0 + l * u, v * spread * (1.0 + 0.06 * u), d),
-				func(p: Vector3) -> Vector3: return (p - F.arm_center(side, absf(p.x))).normalized(), 6, 14, 0.0032, seed)
-	_cache["pauldrons"] = b.commit()
-	return _cache["pauldrons"]
-
-
-# ================================================================ the gown: white and silver satin, a train behind
-
-# The bell below the hips: [y, half width, half depth], flaring gently to the hem on the floor. Above it the gown is
-# fitted: her own waist and hips, eased out.
-const BELL := [[0.0, 0.58, 0.52], [0.12, 0.55, 0.49], [0.3, 0.49, 0.43], [0.6, 0.42, 0.36], [0.9, 0.355, 0.3],
-		[1.05, 0.318, 0.263], [1.15, 0.292, 0.236], [1.25, 0.265, 0.205]]
-const GOWN_TOP := 1.4
-const GOWN_EASE := [[1.12, 0.032], [1.25, 0.017], [1.35, 0.009], [1.42, 0.007]]
-const FLUTES := 14.0         # soft flutes round her, widening and deepening toward the hem
-const TRAIN := 0.36          # how much longer the gown is behind, at the floor
-
-
-# How far the flutes stand out at height y, th round from her front.
 static func _flute(y: float, th: float) -> float:
-	var k := smoothstep(1.12, 0.25, y)
-	return 0.013 * k * (0.5 + 0.5 * cos(th * FLUTES + 0.5 * sin(th * 3.0)))
+	var k := smoothstep(1.15, 0.2, y)
+	return 0.012 * k * (0.5 + 0.5 * cos(th * FLUTES + 0.6 * sin(th * 3.0)))
 
 
-# The gown's surface at height y, `th` round from her front toward her left: fitted to her waist and hips, easing into
-# a bell that falls from just under them; a train behind, lying out along the floor.
+# The skirt's surface at height y, `th` round from her front toward her left: fitted to her hips, easing into the
+# silk's fall below them, sweeping back a little along the floor behind. (_gown_pt: the wings and ribbons keep clear of it.)
 static func _gown_pt(y: float, th: float, flutes := true) -> Vector3:
 	var hw := K.curve(F._col(BELL, 1), y)
 	var hd := K.curve(F._col(BELL, 2), y)
-	var bell := Vector3(sin(th) * hw, y, cos(th) * hd - 0.02 - 0.03 * pow(1.0 - y / 1.25, 2.0))
+	var bell := Vector3(sin(th) * hw, y, cos(th) * hd - 0.02 - 0.02 * pow(maxf(1.0 - y / 1.25, 0.0), 2.0))
 	if cos(th) < 0.0:
-		bell.z *= 1.0 + TRAIN * pow(smoothstep(0.75, 0.0, y), 1.4) * smoothstep(0.0, -0.85, cos(th))
+		bell.z *= 1.0 + TRAIN * pow(smoothstep(0.6, 0.0, y), 1.4) * smoothstep(0.0, -0.85, cos(th))
 	var k := smoothstep(1.2, 1.0, y)
 	var p := bell
 	if k < 1.0:
 		var yf := maxf(y, F.HIP_Y)
-		var fit := F.torso_th(yf, th, K.curve(GOWN_EASE, yf), 1.0)
+		var fit := F.torso_th(yf, th, K.curve(EASE, yf), 1.0)
 		fit.y = y
 		p = fit.lerp(bell, k)
 	if not flutes:
@@ -434,115 +411,302 @@ static func _gown_pt(y: float, th: float, flutes := true) -> Vector3:
 	return p + out * _flute(y, th)
 
 
-static func _gown_mesh() -> ArrayMesh:
-	if _cache.has("gown"):
-		return _cache["gown"]
+static func _skirt_top(th: float) -> float:
+	return _belt_y(th) - 0.006
+
+
+# The hem: at her ankles in front (her sandals show), to the floor behind.
+static func _hem_y(th: float) -> float:
+	return lerpf(0.03, 0.115, pow(maxf(cos(th), 0.0), 1.5))
+
+
+# A slit's half opening (radians round her) at height y: closed at its top, opening toward the hem.
+const SLIT_OPEN := 0.36
+static func _gap(y: float) -> float:
+	var top := SLIT_TOP
+	return SLIT_OPEN * pow(clampf((top - y) / (top - 0.05), 0.0, 1.0), 0.42)
+
+
+# The halves: each from OV past her front middle (u, her own way round) round her side to OVB past her back middle; her
+# left half lies over her right where they overlap. Below the hips each rides its own thigh (_skirt_w).
+const OVB := 0.2
+const SLIT_Y := 1.25      # where the halves start to ride the thighs
+
+
+# The skirt's weights by half (side +1 her left): the hips above SLIT_Y, below it nearly all its own thigh; the part of
+# a half that runs over the other half's side follows that thigh halfway.
+static func _skirt_w(p: Vector3, side: float) -> Dictionary:
+	var ov := OV
+	var t := 0.88 * smoothstep(SLIT_Y, SLIT_Y - 0.09, p.y)
+	var out := {}
+	var u := side * atan2(p.x, p.z)
+	if u < -PI * 0.5:
+		u += TAU
+	var own := minf(lerpf(0.5, 1.0, smoothstep(-ov, ov * 0.6, u)), lerpf(0.5, 1.0, smoothstep(-OVB, OVB * 0.6, PI - u)))
+	if t * own > 0.0005:
+		out["upperleg.l" if side > 0.0 else "upperleg.r"] = t * own
+	if t * (1.0 - own) > 0.0005:
+		out["upperleg.r" if side > 0.0 else "upperleg.l"] = t * (1.0 - own)
+	var hips := smoothstep(1.36, 1.24, p.y)
+	var chest := smoothstep(1.5, 1.64, p.y)
+	var spine := maxf(1.0 - hips - chest, 0.0)
+	for k in [["hips", hips], ["spine", spine], ["chest", chest]]:
+		if float(k[1]) * (1.0 - t) > 0.0005:
+			out[k[0]] = float(k[1]) * (1.0 - t)
+	return out
+
+
+
+# Things over the skirt's middle (the chains): halfway between the halves at her middle, each half's own off it.
+static func _deco_w(p: Vector3) -> Dictionary:
+	var s := smoothstep(-0.04, 0.04, p.x)
+	var a := _skirt_w(p, 1.0)
+	var c := _skirt_w(p, -1.0)
+	var out := {}
+	for k in a:
+		out[k] = out.get(k, 0.0) + a[k] * s
+	for k in c:
+		out[k] = out.get(k, 0.0) + c[k] * (1.0 - s)
+	var all := []
+	for k in out:
+		all.append([k, out[k]])
+	all.sort_custom(func(x, y): return x[1] > y[1])
+	var top := {}
+	for i in mini(4, all.size()):
+		top[all[i][0]] = all[i][1]
+	return top
+
+
+const SK_ROWS := 30
+const SK_COLS := 36
+
+
+static func _skirt_mesh() -> ArrayMesh:
+	if _cache.has("skirt"):
+		return _cache["skirt"]
 	var b := K.Bag.new()
-	b.use(F.skirt_rule())
-	var rings := []
-	var m := 72
-	var ys := []
-	for i in 7:
-		ys.append(lerpf(GOWN_TOP, 1.15, float(i) / 6.0))
-	var n_low := 29
-	for i in range(1, n_low + 1):
-		ys.append(lerpf(1.15, 0.03, pow(float(i) / n_low, 0.92)))
-	for y: float in ys:
-		var ring := []
-		for j in m:
-			ring.append(_gown_pt(y, TAU * j / m))
-		rings.append(ring)
-	# the hem rolls under onto the floor, so its edge is round, not a cut
-	for e in [[0.012, 0.985], [0.004, 0.94]]:
-		var ring := []
-		for j in m:
-			var p := _gown_pt(0.03, TAU * j / m)
-			ring.append(Vector3(p.x * float(e[1]), float(e[0]), (p.z + 0.02) * float(e[1]) - 0.02))
-		rings.append(ring)
 	b.paint(Color(PALETTE["white"]), P_GOWN)
-	var base := b.v.size()
-	b.tube(rings, false)
-	# (COLOR.a: how far out on a flute, for the shader's light on them)
-	for i in rings.size():
-		var y: float = ys[i] if i < ys.size() else 0.03
-		for j in m:
-			var f := _flute(maxf(y, 0.03), TAU * j / m) / 0.013
-			b.col[base + i * m + j] = Color(1, 1, 1, f)
-	_cache["gown"] = b.commit()
-	return _cache["gown"]
-
-
-# ================================================================ the tassets: gold plates from the belt
-
-# Where something hangs on the gown: rooted at th0 under the belt, `len` down, u along it, `w` (metres) across, `off`
-# out from the gown (clear of its flutes), flaring out a little toward the tip.
-const TAS_Y := 1.392
-
-
-static func _tas_pt(th0: float, len: float, w: float, u: float, off: float) -> Vector3:
-	var y := TAS_Y - len * u
-	var c := _gown_pt(y, th0, false)
-	var rad := maxf(Vector2(c.x, c.z).length(), 0.1)
-	var th := th0 + w / rad
-	var p := _gown_pt(y, th, false)
-	var out := Vector3(p.x, 0.0, p.z).normalized()
-	return p + out * (off + _flute(y, th) + 0.01 * u * u)
-
-
-static func _gown_out(p: Vector3) -> Vector3:
-	return Vector3(p.x, 0.0, p.z).normalized()
-
-
-# The lames round her hips: [th (round from her front), length, half width at the root, stand-off]; alternate ones
-# stand a little further out (they overlap their neighbours). Shorter behind (her wings hang there). Then the long
-# pointed plate down her front over them all.
-const TASSETS := [
-	[0.62, 0.25, 0.068, 0.012], [1.1, 0.23, 0.07, 0.0165], [1.62, 0.2, 0.068, 0.012], [2.15, 0.16, 0.066, 0.0165],
-	[2.7, 0.13, 0.07, 0.012],
-]
-const FRONT_PLATE := [0.31, 0.085, 0.022]     # length, half width at the root, stand-off
-
-
-static func _tasset_mesh() -> ArrayMesh:
-	if _cache.has("tassets"):
-		return _cache["tassets"]
-	var b := K.Bag.new()
-	b.use(F.skirt_rule())
+	var ov := OV
+	# the right half first (it is under), then the left
 	for side: float in [-1.0, 1.0]:
-		for ti in TASSETS.size():
-			var t: Array = TASSETS[ti]
-			var th0: float = float(t[0]) * side
-			var len: float = t[1]
-			var hw: float = t[2]
-			var off: float = t[3]
-			_plate(b, func(u: float, v: float) -> Vector3:
-				# (a long leaf: full at the root, narrowing to one point, its sides curving in)
-				var w := hw * (1.0 - 0.15 * u) * sqrt(maxf(0.0, 1.0 - pow(maxf(u - 0.45, 0.0) / 0.55, 1.6)))
-				var uu := u * (1.0 - 0.1 * v * v)
-				return _tas_pt(th0, len, w * v, uu, off + 0.003 * (1.0 - v * v)),
-				_gown_out, 5, 6, 0.003, K.hash1(ti * 5.3 + side * 2.1 + 9.0))
-	# the long plate down her front: a pointed shield from under the belt's medallion
-	_plate(b, func(u: float, v: float) -> Vector3:
-		var w: float = float(FRONT_PLATE[1]) * (1.0 - 0.25 * u) * sqrt(maxf(0.0, 1.0 - pow(maxf(u - 0.35, 0.0) / 0.65, 1.5)))
-		var uu := u * (1.0 - 0.08 * v * v)
-		return _tas_pt(0.0, float(FRONT_PLATE[0]), w * v, uu, float(FRONT_PLATE[2]) + 0.004 * (1.0 - v * v)),
-		_gown_out, 8, 8, 0.0035, 0.77)
-	_cache["tassets"] = b.commit()
-	return _cache["tassets"]
+		b.use(_skirt_w.bind(side))
+		# (two pieces: in front of the slit, and round her side to her back; one above the slit's top)
+		var n1 := int(round(SK_COLS * (SLIT_U + ov) / (PI + OVB + ov)))
+		_skirt_piece(b, side, -ov, SLIT_U, 0, 1, n1, ov)
+		_skirt_piece(b, side, SLIT_U, PI + OVB, -1, 0, SK_COLS - n1, ov)
+	var m := b.commit()
+	_cache["skirt"] = m
+	return m
+
+
+# One piece of a half: u from u0 to u1 (its own way round); a slit at its start (s0 -1) or end (s1 1) opens by _gap
+# below the slit's top. COLOR.a how far out on a flute (the shader's light on them); UV.x how far (m) from an open edge
+# (the slits, the wrap's edge), UV.y how far above the hem.
+static func _skirt_piece(b, side: float, u0: float, u1: float, s0: int, s1: int, nc: int, ov: float) -> void:
+	var grid := []
+	var uvs := []
+	var fl := []
+	for i in SK_ROWS + 1:
+		var v := pow(float(i) / SK_ROWS, 0.9)
+		var row := []
+		var urow := []
+		var frow := []
+		for j in nc + 1:
+			var f := float(j) / nc
+			var un := lerpf(u0, u1, f)
+			var y := lerpf(_skirt_top(side * un), _hem_y(side * un), v)
+			var g := _gap(y)
+			var a := u0 + (g if s0 != 0 else 0.0)
+			var e := u1 - (g if s1 != 0 else 0.0)
+			var u := lerpf(a, e, f)
+			var th := side * u
+			y = lerpf(_skirt_top(th), _hem_y(th), v)
+			var at := absf(wrapf(th, -PI, PI))
+			var lay := maxf(1.0 - smoothstep(ov, ov + 0.35, at), smoothstep(PI - OVB - 0.3, PI - OVB, at))
+			var p := _gown_pt(y, th)
+			var out := Vector3(p.x, 0.0, p.z).normalized()
+			p += out * side * 0.0035 * lay * smoothstep(0.0, 0.03, v)
+			var r := Vector2(p.x, p.z).length()
+			var d_edge := 10.0
+			var open_top := SLIT_TOP - 0.01
+			if s0 != 0 and y < open_top:
+				d_edge = minf(d_edge, (u - a) * r)
+			if s1 != 0 and y < open_top:
+				d_edge = minf(d_edge, (e - u) * r)
+			# (the wrap's edges: the left half's front edge lies on top, gold-edged; the right half's is under it)
+			if s0 == 0:
+				d_edge = minf(d_edge, (u - a) * r + (0.0 if side > 0.0 else 0.03))
+			if s1 == 0:
+				d_edge = minf(d_edge, (e - u) * r + (0.0 if side > 0.0 else 0.03))
+			row.append(p)
+			urow.append(Vector2(d_edge, y - _hem_y(th)))
+			frow.append(_flute(maxf(y, 0.03), th) / 0.012)
+		grid.append(row)
+		uvs.append(urow)
+		fl.append(frow)
+	var base: int = b.v.size()
+	b.grid(grid, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - 0.01), false, uvs)
+	for i in SK_ROWS + 1:
+		for j in nc + 1:
+			b.col[base + i * (nc + 1) + j] = Color(1, 1, 1, fl[i][j])
+
+
+# ================================================================ the belt, its chains and sun discs
+
+static func _belt_pt(th: float, dy: float, d: float) -> Vector3:
+	var y := _belt_y(th) + dy
+	return F.torso_th(y, th, K.curve(EASE, maxf(y, F.HIP_Y)) + d, 1.0)
+
+
+# The skirt's surface `d` out from it at (y, th).
+static func _on_skirt(y: float, th: float, d: float) -> Vector3:
+	var p := _gown_pt(y, th)
+	return p + Vector3(p.x, 0.0, p.z).normalized() * d
+
+
+# The discs on the belt: [th, radius]; a big one at her front.
+const DISCS := [[0.0, 0.026], [0.55, 0.013], [-0.55, 0.013], [1.1, 0.012], [-1.1, 0.012]]
+
+
+static func _belt_mesh() -> ArrayMesh:
+	if _cache.has("belt"):
+		return _cache["belt"]
+	var b := K.Bag.new()
+	b.use(F.rule())
+	# the band: a slim gold belt, rolled edges
+	b.group()
+	b.paint(Color(1, 1, 1, A_BELT), P_GOLD)
+	var rings := []
+	for e in [[-0.016, 0.003], [-0.0135, 0.0075], [0.0135, 0.0075], [0.016, 0.003]]:
+		var ring := []
+		for j in 56:
+			ring.append(_belt_pt(TAU * j / 56.0, float(e[0]), float(e[1])))
+		rings.append(ring)
+	b.tube(rings, false)
+	# its sun discs
+	for dsc: Array in DISCS:
+		var th: float = dsc[0]
+		var r: float = dsc[1]
+		var c := _belt_pt(th, 0.0, 0.0105)
+		var nn := Vector3(sin(th), 0.0, cos(th))
+		_sun(b, c, nn, Vector3.UP, r, 16 if r > 0.02 else 10, true, 1.0 if r > 0.02 else 0.85, 18 if r > 0.02 else 12)
+	# festoons of fine chain between the discs, over the skirt, and a pendant from each
+	b.use(_deco_w)
+	var ths := [0.0, 0.55, 1.1]
+	for row in [[0.06, 0.0065]]:
+		var sag: float = row[0]
+		for k in 2:
+			for s: float in [-1.0, 1.0]:
+				var t0: float = ths[k] * s
+				var t1: float = ths[k + 1] * s
+				var pts := []
+				for i in 9:
+					var f := float(i) / 8.0
+					var th := lerpf(t0, t1, f)
+					var y := lerpf(_belt_y(t0), _belt_y(t1), f) - 0.012 - sag * sin(f * PI) * (1.0 - 0.2 * k)
+					pts.append(_on_skirt(y, th, float(row[1]) + 0.004))
+				_chain(b, pts, 0.0021)
+	# pendants: a chain straight down from each disc to a little sun; a long one at her front
+	for dsc: Array in DISCS:
+		var th: float = dsc[0]
+		var long := absf(th) < 0.01
+		var drop := 0.15 if long else (0.07 if absf(th) < 0.6 else 0.05)
+		var y0 := _belt_y(th) - (0.03 if long else 0.014)
+		var y1 := y0 - drop
+		var pts := []
+		for i in 6:
+			pts.append(_on_skirt(lerpf(y0, y1, float(i) / 5.0), th, 0.008))
+		_chain(b, pts, 0.0021)
+		var pr := 0.017 if long else 0.008
+		var c := _on_skirt(y1 - pr * 1.1, th, 0.009)
+		_sun(b, c, Vector3(sin(th), 0.0, cos(th)), Vector3.UP, pr, 12 if long else 8, true, 0.9, 14 if long else 10)
+	var m := b.commit()
+	_cache["belt"] = m
+	return m
+
+
+# A fine chain along a path (a thin round strand; the shader draws its links).
+static func _chain(b, pts: Array, r: float) -> void:
+	b.group()
+	b.paint(Color(1, 1, 1, A_CHAIN), P_GOLD)
+	var path := K.spline(pts, maxi(pts.size() * 2, 8))
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += (path[i] as Vector3).distance_to(path[i - 1])
+	var base: int = b.v.size()
+	b.round_tube(path, Vector3.FORWARD, 3, func(_t: float) -> float: return r, false)
+	for i in range(base, b.v.size()):
+		b.uv2[i] = Vector2(total, 0.0)
+
+
+# ================================================================ legs and sandals
+
+# Laced straps: two gold straps wound criss-cross up each calf from the ankle band to a band under her knee.
+const LACE_Y := [0.158, 0.5]
+const LACE_TURNS := 2.0
+
+
+static func _legs_mesh() -> ArrayMesh:
+	if _cache.has("legs"):
+		return _cache["legs"]
+	var b := K.Bag.new()
+	b.use(F.rule())
+	for side: float in [-1.0, 1.0]:
+		b.group()
+		b.paint(Color(PALETTE["skin"]), P_LEG)
+		F.leg_tube(b, side, F.LEG_TOP, F.LEG_BOT, 0.0, 16, true)
+		b.group()
+		b.paint(Color(PALETTE["skin"]), P_FOOT)
+		F.foot(b, side, 0.0)
+		# the ankle band and the band under her knee
+		for yb: float in LACE_Y:
+			b.group()
+			b.paint(Color(1, 1, 1, A_RIM), P_GOLD)
+			var rings := []
+			for e in [[-0.007, 0.0012], [-0.005, 0.0042], [0.005, 0.0042], [0.007, 0.0012]]:
+				var ring := []
+				for j in 14:
+					ring.append(F.leg_point(side, yb + float(e[0]), TAU * j / 14.0, float(e[1])))
+				rings.append(ring)
+			b.tube(rings, false)
+		# the laces: flat straps lying on the leg
+		for dir: float in [-1.0, 1.0]:
+			b.group()
+			b.paint(Color(1, 1, 1, A_CHAIN), P_GOLD)
+			var n := 28
+			var ids := []
+			for i in n + 1:
+				var t := float(i) / n
+				var y := lerpf(LACE_Y[0] + 0.004, LACE_Y[1] - 0.004, t)
+				var a := dir * LACE_TURNS * TAU * t
+				var hw := 0.0042
+				var row := [b.add(F.leg_point(side, y - hw, a, 0.0022), Vector2(-1, t), Vector2(-1.0, 0.0)),
+						b.add(F.leg_point(side, y, a, 0.0034), Vector2(0, t), Vector2(-1.0, 0.0)),
+						b.add(F.leg_point(side, y + hw, a, 0.0022), Vector2(1, t), Vector2(-1.0, 0.0))]
+				ids.append(row)
+			for i in n:
+				for j in 2:
+					var o: Vector3 = b.v[ids[i][1]] - F.leg_center(side, b.v[ids[i][1]].y)
+					b.tri(ids[i][j], ids[i][j + 1], ids[i + 1][j + 1], o)
+					b.tri(ids[i][j], ids[i + 1][j + 1], ids[i + 1][j], o)
+		# a little sun on the outside of the band under her knee, where the laces tie
+		var kc := F.leg_point(side, LACE_Y[1], PI * 0.5, 0.006)
+		_sun(b, kc, kc - F.leg_center(side, LACE_Y[1]), Vector3.UP, 0.0075, 8, true, 0.9, 12)
+	var m := b.commit()
+	_cache["legs"] = m
+	return m
 
 
 # ================================================================ ribbons of light at her sides
 
-# Glowing ribbons from under the tassets at her sides, falling down the gown a little off it and out across the floor
-# behind her: [th at the top, how far round they drift toward her back by the hem, width, how far they trail on the
-# floor, which way the trail curls, how long (1 to the floor)]. Behind her hands (they hang at her sides), well clear of
-# the gown (the shader sways them).
+# Glowing ribbons from under the belt behind her hips, falling down the skirt a little off it (behind the slits) and
+# out across the floor behind her: [th at the top, how far round they drift toward her back by the hem, width, how far
+# they trail on the floor, which way the trail curls, how long (1 to the floor)]. They ride the skirt's halves.
 const RIBBONS := [
-	[1.8, 0.3, 0.1, 0.32, 1.0, 1.0], [2.25, 0.24, 0.064, 0.0, 1.0, 0.62],
-	[-1.8, -0.3, 0.1, 0.32, -1.0, 1.0], [-2.25, -0.24, 0.064, 0.0, -1.0, 0.62],
+	[2.15, 0.3, 0.095, 0.32, 1.0, 1.0], [2.6, 0.2, 0.06, 0.0, 1.0, 0.62],
+	[-2.15, -0.3, 0.095, 0.32, -1.0, 1.0], [-2.6, -0.2, 0.06, 0.0, -1.0, 0.62],
 ]
-const RIB_N := 44
-const RIB_TOP := 1.33
+const RIB_N := 38
 
 
 static func _ribbon_path(r: Array) -> Array:
@@ -553,16 +717,16 @@ static func _ribbon_path(r: Array) -> Array:
 	var reach: float = r[5]
 	var pts := []
 	var nrm := []
-	var y_end := lerpf(RIB_TOP, 0.035, reach)
-	var nd := 34 if trail > 0.0 else RIB_N - 1
+	var top := _belt_y(th0) - 0.022
+	var y_end := lerpf(top, 0.035, reach)
+	var nd := 29 if trail > 0.0 else RIB_N - 1
 	for i in nd + 1:
 		var t := float(i) / nd
-		var y := lerpf(RIB_TOP, y_end, t)
+		var y := lerpf(top, y_end, t)
 		var th := th0 + wind * smoothstep(0.0, 1.0, t)
 		var p := _gown_pt(y, th)
 		var out := Vector3(p.x, 0.0, p.z).normalized()
-		# (out from under the tassets, then standing further off the gown as it falls: light, not cloth lying on it)
-		var off := 0.026 + 0.036 * smoothstep(1.25, 0.5, y)
+		var off := 0.022 + 0.034 * smoothstep(1.2, 0.5, y)
 		if trail > 0.0:
 			off *= 1.0 - 0.75 * smoothstep(0.3, 0.06, y)
 		pts.append(p + out * off)
@@ -586,9 +750,9 @@ static func _ribbon_mesh() -> ArrayMesh:
 	if _cache.has("ribbons"):
 		return _cache["ribbons"]
 	var b := K.Bag.new()
-	b.use(F.skirt_rule())
 	for ri in RIBBONS.size():
 		var r: Array = RIBBONS[ri]
+		b.use(_skirt_w.bind(signf(float(r[0]))))
 		var pn := _ribbon_path(r)
 		var pts: Array = pn[0]
 		var nrm: Array = pn[1]
@@ -608,13 +772,11 @@ static func _ribbon_mesh() -> ArrayMesh:
 			var tg: Vector3 = ((pts[mini(i + 1, n - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
 			var nn: Vector3 = nrm[i]
 			var ac := nn.cross(tg).normalized()
-			# (gathered narrow under the tassets, opening out down the gown, drawn out to a point at its end)
 			var w: float = float(r[2]) * (0.45 + 0.55 * smoothstep(0.0, 0.25, t)) * (1.0 - 0.9 * pow(smoothstep(0.7, 1.0, t), 1.2))
 			var row := []
 			for j in 5:
 				var v := float(j - 2) / 2.0
 				var p: Vector3 = (pts[i] as Vector3) + ac * w * 0.5 * v + nn * 0.004 * (1.0 - v * v)
-				# (UV: across -1..1, along 0..1; UV2: its seed and length; NORMAL: out from the gown, for the sway)
 				row.append(b.add(p, Vector2(v, t), Vector2(seed, total)))
 			idx.append(row)
 		for i in n - 1:
@@ -622,19 +784,19 @@ static func _ribbon_mesh() -> ArrayMesh:
 				var o: Vector3 = nrm[i]
 				b.tri(idx[i][j], idx[i][j + 1], idx[i + 1][j + 1], o)
 				b.tri(idx[i][j], idx[i + 1][j + 1], idx[i + 1][j], o)
-	_cache["ribbons"] = b.commit()
-	return _cache["ribbons"]
+	var m := b.commit()
+	_cache["ribbons"] = m
+	return m
 
 
 static func ribbon_material() -> ShaderMaterial:
-	return K.material("sun_priestess_ribbon", RIBBON_SHADER, {"light_col": Color("#86c2ff"), "core_col": Color("#ffffff"),
-			"deep_col": Color("#4a86e0")})
+	return K.material("sun_priestess_ribbon", RIBBON_SHADER, {"light_col": Color("#ffd27a"), "core_col": Color("#fffaf0"),
+			"deep_col": Color("#f0902a")})
 
 
-# Light, not cloth: drawn unshaded and premultiplied (it glows over whatever is behind it and covers a little), no fog
-# (a premultiplied shader sits in a box of fog in a real map otherwise), no shadows. Each ribbon sways on its own clock,
-# most toward its end (never as far as it stands off the gown); a bright core runs down its middle, its edges soft;
-# pulses of light stream down it.
+# Light, not cloth: drawn unshaded and premultiplied (it glows over whatever is behind it and covers a little), no fog,
+# no shadows. Each ribbon sways on its own clock, most toward its end; a bright core runs down its middle, its edges
+# soft; pulses of light stream down it.
 const RIBBON_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
@@ -659,14 +821,11 @@ void fragment() {
 	float t = UV.y;
 	float s = sl.x * 13.0;
 	float len = sl.y;
-	// soft edges, a bright core
 	float body = 1.0 - smoothstep(0.55, 1.0, v);
 	float core = exp(-pow(v / 0.22, 2.0));
-	// light streaming down it: soft pulses, each ribbon its own pace
 	float flow = 0.5 + 0.5 * sin((t * len * 9.0 - TIME * (1.4 + 0.3 * sl.x)) * 6.2832 * 0.5 + s);
 	float fine = 0.5 + 0.5 * sin(t * len * 70.0 - TIME * 3.0 + v * 2.0 + s);
 	float shimmer = 0.85 + 0.15 * fine;
-	// it fades in out from under the tassets, and toward its point
 	float ends = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.82, 1.0, t) * 0.7);
 	vec3 col = mix(deep_col, light_col, body);
 	col = mix(col, core_col, core * (0.65 + 0.35 * flow));
@@ -677,23 +836,6 @@ void fragment() {
 	ALPHA = a * 0.8;
 }
 """
-
-
-# Legs in white stockings and gold slippers (the figure's legs and feet): hidden by the gown until she runs.
-static func _legs_mesh() -> ArrayMesh:
-	if _cache.has("legs"):
-		return _cache["legs"]
-	var b := K.Bag.new()
-	b.use(F.rule())
-	for side: float in [-1.0, 1.0]:
-		b.group()
-		b.paint(Color(PALETTE["stockings"]), P_STOCK)
-		F.leg_tube(b, side, F.LEG_TOP, F.LEG_BOT, 0.0, 12, true)
-		b.group()
-		b.paint(Color(1, 1, 1, A_SLIPPER), P_GOLD)
-		F.foot(b, side, 0.003)
-	_cache["legs"] = b.commit()
-	return _cache["legs"]
 
 
 # ================================================================ her crown: the sun-star halo
@@ -722,6 +864,7 @@ static func _rays() -> Array:
 	for i in 16:
 		out.append([PI * 0.0625 + i * PI * 0.125, 0.115, 0.0072, 4])
 	return out
+
 
 
 static func crown(hull: PackedVector3Array) -> Node3D:
@@ -1211,6 +1354,7 @@ static func _wing_meshes(side: float) -> Array:
 	return out
 
 
+
 # The wing's leading edge: a soft rounded edge over the bones, one per section, from just in front of the edge line
 # back over the marginal coverts' roots (above and beneath), slimmer toward the tip. COLOR.a: 1 its upper side.
 static func _edge_tube(bags: Array, side: float) -> void:
@@ -1338,24 +1482,32 @@ void fragment() {
 """
 
 
+
 # ================================================================ the body's material and shader
 
-static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	var head := "shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")
-	return K.material("sun_priestess" + ("2" if two_sided else ""), head + SHADER, params)
+	var head := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "",
+			", shadows_disabled" if no_shadows else ""]
+	return K.material("sun_priestess" + ("2" if two_sided else "") + ("n" if no_shadows else ""), head + _shader_consts() + F.neckline_code() + SHADER.replace("$HALTER", H.HALTER_GLSL),
+			params)
+
+
+# The lines the shader paints by (the same as the geometry's: _neck_line, _bodice_lo, _belt_y).
+static func _shader_consts() -> String:
+	return "const float NL_MID = %.4f;\nconst float NL_TOP = %.4f;\nconst float NL_BACK = %.4f;\nconst float BELT_F = %.4f;\nconst float BELT_S = %.4f;\n" % [
+			NL_MID, NL_TOP, BACK_Y, BELT_F, BELT_S]
 
 
 const SHADER := """
 uniform vec3 skin_col; uniform vec3 gilt_col;
 uniform vec3 gold_col; uniform vec3 gold_dark_col; uniform vec3 gold_hi_col;
-uniform vec3 white_col; uniform vec3 silver_col; uniform vec3 silver_dark_col; uniform vec3 sleeve_col;
+uniform vec3 white_col; uniform vec3 silk_shade_col; uniform vec3 saffron_col; uniform vec3 saffron_deep_col;
 uniform vec3 gem_col; uniform vec3 glow_col; uniform vec3 glow_hot_col;
-uniform vec3 stockings_col;
 varying vec3 rp;
 varying float part;
 varying vec4 vcol;
@@ -1364,12 +1516,12 @@ void vertex() {
 	rp = CUSTOM0.xyz;
 	part = CUSTOM0.w;
 	vcol = COLOR;
-	// the gown sways a little: slow swells running round it, strongest low down and on the flutes
+	// the silk sways a little: slow swells running round it, strongest low down and on the flutes
 	if (part > 2.5 && part < 3.5) {
-		float k = smoothstep(1.15, 0.15, rp.y);
+		float k = smoothstep(1.1, 0.15, rp.y);
 		float a = atan(rp.x, rp.z);
 		float w = 0.6 * sin(TIME * 0.8 + rp.y * 8.0 + a * 2.0) + 0.4 * sin(TIME * 1.23 - rp.y * 11.0 + a * 3.0 + 1.3);
-		VERTEX += NORMAL * w * 0.005 * k * (0.4 + 0.6 * COLOR.a);
+		VERTEX += NORMAL * w * 0.004 * k * (0.4 + 0.6 * COLOR.a);
 	}
 }
 
@@ -1381,11 +1533,10 @@ float n3(vec3 p) {
 }
 float band(float d, float w) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(w - fw, w + fw, abs(d)); }
 float inside(float d) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(-fw, fw, d); }
-// (a soft ridge of half width w: 1 on its line, falling smoothly to 0; for relief, where a hard band would alias)
+$HALTER
 float ridge(float d, float w) { return exp(-pow(d / w, 2.0)); }
 
-// Relief from a height field h (model units) on the surface: the normal tipped by h's slope across the screen
-// (screen-space bump), faded out where it would shimmer.
+// Relief from a height field h (model units) on the surface: the normal tipped by h's slope across the screen.
 vec3 bump(vec3 n, vec3 pos, float h, float k) {
 	vec3 dpx = dFdx(pos);
 	vec3 dpy = dFdy(pos);
@@ -1399,36 +1550,63 @@ vec3 bump(vec3 n, vec3 pos, float h, float k) {
 	return length(nn) > 1e-12 ? normalize(nn) : n;
 }
 
-// The bodice's sculpted relief and its engraved lines at (ax, y) on her front (fr 1) or back: returns (height, groove).
+// the bodice's lines (as _neck_line, _bodice_lo, _belt_y)
+float sp_neck(vec3 p) {
+	float ax = abs(p.x);
+	float front = smoothstep(-0.03, 0.05, p.z);
+	float nf;
+	if (ax < 0.085) {
+		float t = ax / 0.085;
+		nf = NL_MID + (NL_TOP - NL_MID) * sqrt(max(1.0 - (1.0 - t) * (1.0 - t), 0.0));
+	} else {
+		nf = NL_TOP - 0.014 * smoothstep(0.085, 0.17, ax);
+	}
+	return mix(NL_BACK, nf, front);
+}
+float sp_lo(vec3 p) {
+	float ax = abs(p.x);
+	float front = smoothstep(-0.03, 0.05, p.z);
+	float lf = 1.452 + 0.02 * smoothstep(0.0, 0.05, ax) + 0.012 * smoothstep(0.12, 0.2, ax);
+	return mix(1.49, lf, front);
+}
+float sp_belt(vec3 p) {
+	float th = atan(p.x, p.z);
+	return mix(BELT_S, BELT_F, pow(max(cos(th), 0.0), 1.5));
+}
+
+// The bodice's relief at (ax, y) on her front (fr 1) or back: returns (height, groove). A sun rising at its lower
+// point: its rays fanning up over both cups (long and short by turns, tapering), a sculpted seam round each cup.
 vec2 bodice_relief(float ax, float y, float fr) {
 	float h = 0.0;
 	float groove = 0.0;
-	// a ridge down her breastbone, from under the sun-stone to her waist
-	h += 0.0016 * ridge(ax, 0.0055) * smoothstep(1.43, 1.47, y) * (1.0 - smoothstep(1.74, 1.77, y)) * fr;
-	// a sculpted arc round each breast: from beside the breastbone, under the fullest and up to the armpit
-	vec2 bq = vec2(ax - 0.079, (y - 1.648) * 1.12);
+	vec2 q = vec2(ax, y - 1.462);
+	float d = length(q);
+	float ang = atan(q.x, q.y);                 // 0 straight up, PI/2 across
+	float k = ang / 1.5708 * 8.0;               // eight rays a side up to level
+	float ri = floor(k + 0.5);
+	float off = (k - ri) * 1.5708 / 8.0 * d;    // across the ray (model units)
+	float longr = mod(ri, 2.0) < 0.5 ? 1.0 : 0.0;
+	float reach = mix(0.15, 0.24, longr);
+	float t = clamp(d / reach, 0.0, 1.0);
+	float w = mix(0.0075, 0.0012, t);
+	float on = smoothstep(0.022, 0.03, d) * (1.0 - smoothstep(0.85, 1.0, t)) * fr;
+	h += 0.0013 * ridge(off, w) * on;
+	groove += (ridge(abs(off) - w * 1.1, 0.0011)) * on;
+	// the seam round each cup, under it and up its outer side
+	vec2 bq = vec2(ax - 0.087, (y - 1.634) * 1.1);
 	float bd = length(bq);
-	float arc = smoothstep(0.03, -0.04, bq.y + 0.4 * bq.x) * smoothstep(0.005, 0.02, ax);
-	h += 0.0019 * ridge(bd - 0.074, 0.0042) * arc * fr;
-	groove += ridge(bd - 0.083, 0.0016) * arc * fr;
-	// sweeping lines up over her upper chest toward the shoulders, like the strokes of rays
-	if (y > 1.66) {
-		for (int i = 0; i < 3; i++) {
-			float y0 = 1.722 + 0.03 * float(i);
-			float l = y - (y0 + 0.62 * ax - 0.9 * ax * ax);
-			float on = smoothstep(0.02, 0.035, ax) * (1.0 - smoothstep(0.16, 0.2, ax)) * smoothstep(1.68, 1.7, y);
-			h += 0.0011 * ridge(l, 0.0035) * on * fr;
-			groove += ridge(l + 0.006, 0.0013) * on * fr;
-		}
-	}
-	// ribbed bands under the bust, dipping to a point at her middle, narrowing to the waist
-	for (int i = 0; i < 4; i++) {
-		float y0 = 1.552 - 0.031 * float(i);
-		float l = y - (y0 + mix(0.42, 0.22, float(i) / 3.0) * min(ax, 0.12));
-		h += 0.0013 * ridge(l, 0.0042) * smoothstep(1.43, 1.445, y);
-		groove += ridge(l - 0.0078, 0.0013) * smoothstep(1.43, 1.445, y);
-	}
+	float arc = smoothstep(0.03, -0.04, bq.y + 0.4 * bq.x) * smoothstep(0.004, 0.02, ax);
+	h += 0.0012 * ridge(bd - 0.1, 0.004) * arc * fr;
+	groove += ridge(bd - 0.108, 0.0015) * arc * fr;
+	// behind: ribs across her back
+	float back = 1.0 - fr;
+	float rib = fract((y - 1.49) / 0.028);
+	h += 0.0008 * ridge(rib - 0.5, 0.12) * back;
 	return vec2(h, clamp(groove, 0.0, 1.0));
+}
+
+vec3 skin_shade(vec3 p) {
+	return mix(skin_col * vec3(0.55, 0.3, 0.18) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, p.y) * (1.0 - smoothstep(0.14, 0.22, abs(p.x))));
 }
 
 void fragment() {
@@ -1445,39 +1623,22 @@ void fragment() {
 	vec3 wv = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float ndv = clamp(dot(nv, normalize(VIEW)), 0.0, 1.0);
 	float fres = pow(1.0 - ndv, 2.0);
-	// polished gold: the sky's light from the reflected direction (so it reads as gold indoors too)
 	float env = smoothstep(-0.45, 0.75, reflect(-wv, wn).y);
 	vec3 gold = mix(gold_col, gold_hi_col, 0.3 * env) * (0.84 + 0.22 * env) * (0.97 + 0.05 * n3(rp * vec3(40.0, 700.0, 40.0)));
+	float relief_k = 1.0 - smoothstep(0.002, 0.006, length(fwidth(rp)));
+	vec3 sk = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 	bool is_gold = false;
 	if (part < 0.5) {
-		// skin (her hands; her head draws its own the same), a faint sunlit warmth at its edges
-		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
-		// (up her chest and neck the skin's fill eases to her face's, so face, neck and chest share one shade tone:
-		// Ted, Dec 9, "in shade the base of the neck and upper chest go dark/mauve")
-		back = mix(skin_col * vec3(0.55, 0.3, 0.18) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
-		c = mix(c, gilt_col, fres * 0.1);
+		// skin (arms, hands; her head draws its own the same), a faint sunlit warmth at its edges
+		c = mix(sk, gilt_col, fres * 0.1);
+		back = skin_shade(rp);
 		rough = 0.5;
 		spec = 0.4;
 	} else if (part < 1.5) {
 		is_gold = true;
 		c = gold;
 		float kind = vcol.a;
-		if (kind > 0.7) {
-			// a plate (pauldron, tasset): polished, a raised rim round it, an engraved line just inside the rim, fine rays
-			// fanning down it to its points; its inside a shade darker
-			float inner = step(0.75, UV2.y);
-			float rimband = UV.x < -1.5 ? 1.0 : 0.0;
-			float ins = min(1.0 - abs(UV.x), (1.0 - UV.y) * 1.6);
-			float line = band(ins - 0.13, 0.012) * (1.0 - rimband);
-			float edge = (1.0 - smoothstep(0.0, 0.08, ins)) * (1.0 - rimband);
-			float rays = band(fract(UV.x * 2.0 + 0.5) - 0.5, 0.025) * smoothstep(0.25, 0.5, UV.y) * step(0.2, ins);
-			float h = 0.0012 * (1.0 - smoothstep(0.0, 0.1, ins)) - 0.0006 * ridge(ins - 0.13, 0.012);
-			NORMAL = bump(NORMAL, VERTEX, h, 1.0 - smoothstep(0.002, 0.006, length(fwidth(rp))));
-			c = mix(c, gold_hi_col, edge * 0.35 + rimband * 0.3);
-			c = mix(c, gold_dark_col, line * 0.55 + rays * 0.25);
-			c *= mix(1.0, 0.72, inner);
-			c *= 0.97 + 0.06 * h3(vec3(UV2.x * 31.0, 2.0, 2.0));
-		} else if (kind > 0.5) {
+		if (kind > 0.5) {
 			// a cuff: rays engraved round it, pointing down toward her hand, a polished ring near each end
 			float ax = abs(rp.x);
 			float s = fract(UV.x * 18.0);
@@ -1489,109 +1650,141 @@ void fragment() {
 			float rings = band(ax - 0.816, 0.0012) + band(ax - 0.948, 0.0012);
 			c = mix(c, gold_hi_col, clamp(rings, 0.0, 1.0) * 0.6);
 		} else if (kind > 0.3) {
-			// the belt: a run of small engraved rays all the way round, bright edges
-			float s = atan(rp.x, rp.z) * 0.2;
-			float f = fract(s / 0.016);
-			float yy = (rp.y - 1.395) / 0.026;
-			float tri = abs(f - 0.5) * 2.0;
-			c = mix(c, gold_dark_col, band(tri - yy, 0.035) * step(0.0, yy) * step(yy, 1.0) * 0.5);
-			c = mix(c, gold_hi_col, (band(rp.y - 1.4245, 0.0012) + band(rp.y - 1.3935, 0.0012)) * 0.5);
+			// the belt and the armlets: a fine engraved line along the middle, small chevrons round it, bright edges
+			float mid = band(UV.y - 0.5, 0.03);
+			float ch = band(abs(fract(UV.x * 90.0) - 0.5) - abs(UV.y - 0.5) * 1.2, 0.05) * (1.0 - smoothstep(0.2, 0.45, abs(UV.y - 0.5)));
+			ch *= 1.0 - smoothstep(0.3, 0.8, fwidth(UV.x * 90.0));
+			c = mix(c, gold_dark_col, mid * 0.4 + ch * 0.3);
+			c = mix(c, gold_hi_col, smoothstep(0.35, 0.5, abs(UV.y - 0.5)) * 0.3);
 		} else if (kind > 0.15) {
-			// the slippers: plain gold
+			if (UV2.x > 0.0) {
+				// fine chain: links catching the light by turns
+				float l = UV.y * UV2.x / 0.0055;
+				float lk = abs(fract(l) - 0.5) * 2.0;
+				float fade = 1.0 - smoothstep(0.3, 0.8, fwidth(l));
+				c = mix(c, mix(gold_dark_col, gold_hi_col, step(0.5, fract(l * 0.5))), (1.0 - lk) * 0.35 * fade);
+				c *= mix(1.0, 0.75 + 0.35 * lk, fade);
+			} else {
+				// a laced strap: bright edges, a stitched line along it
+				c = mix(c, gold_hi_col, smoothstep(0.6, 1.0, abs(UV.x)) * 0.3);
+				c = mix(c, gold_dark_col, band(abs(UV.x) - 0.45, 0.06) * 0.35);
+			}
 		} else {
-			// rims, settings, the collar, a medallion's rays: brighter, more polished
+			// rims, settings, piping, discs and their rays: brighter, more polished
 			c = mix(gold, gold_hi_col, 0.22);
 			emit += gold_hi_col * 0.03;
 		}
 		rough = kind > 0.15 ? 0.28 : 0.22;
 		spec = 0.6;
 	} else if (part < 2.5) {
-		// the bodice: sculpted gold below the neckline, skin above it. The neckline: round the base of her neck, just
-		// outside where the head's own neck comes up out of the body (r_n), dipping to a small V at her front.
+		// the torso: skin above the bodice (and the halter's straps round her neck), the gold bodice, her midriff (bare,
+		// or the sheer saffron panel), the saffron under-slip below the belt
 		float ax = abs(rp.x);
-		float front = smoothstep(-0.01, 0.03, rp.z);
-		float r_n = length(vec2(rp.x, (rp.z - 0.006) / 1.05));
-		float v_y = 1.842 + 0.03 * min(ax / 0.03, 1.0);
-		float skin_here = max(step(1.872, rp.y) * (1.0 - smoothstep(0.092, 0.095, r_n)), step(v_y, rp.y) * front * step(ax, 0.03));
-		float dn = rp.y - mix(1.872, v_y, front * step(ax, 0.035));
-		if (skin_here > 0.5) {
-			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
-			back = mix(skin_col * vec3(0.55, 0.3, 0.18) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
-			c = mix(c, gilt_col, fres * 0.1);
+		float fr = smoothstep(-0.04, 0.04, rp.z);
+		float nl = sp_neck(rp);
+		float lo = sp_lo(rp);
+		float bl = sp_belt(rp) - 0.012;
+		// the halter straps: from each cup's top up the base of her neck and on round behind it (halter(): her head's
+		// neck paints the same straps where it covers the body)
+		vec2 hz = halter(rp);
+		float sdist = hz.x;
+		float sw = hz.y;
+		float strap = inside(sdist - sw);
+		if (rp.y > nl && strap < 0.5) {
+			c = mix(sk, gilt_col, fres * 0.1);
+			c *= cleave_ao(rp);
+			back = skin_shade(rp);
 			rough = 0.5;
 			spec = 0.4;
-		} else {
+		} else if (rp.y > nl) {
+			// a strap: polished gold, its edges rolled
 			is_gold = true;
-			float fr = smoothstep(-0.04, 0.04, rp.z);
+			float e = sdist / sw;
+			NORMAL = bump(NORMAL, VERTEX, 0.0009 * (1.0 - e * e), relief_k);
+			c = mix(gold, gold_hi_col, smoothstep(0.55, 0.95, e) * 0.35);
+			c = mix(c, gold_dark_col, band(e - 0.55, 0.06) * 0.35);
+			rough = 0.26;
+			spec = 0.6;
+		} else if (rp.y > lo) {
+			is_gold = true;
 			vec2 rel = bodice_relief(ax, rp.y, fr);
-			// (a raised rim just under the neckline)
-			float rim_d = min(abs(dn + 0.005), max(r_n - 0.098, 0.0) + abs(rp.y - 1.866) * 2.0);
-			float rimh = ridge(rim_d, 0.0035) * (1.0 - step(1.0, rp.y - 1.9 + (r_n - 0.11) * 4.0));
-			float h = rel.x + 0.0016 * ridge(dn + 0.005, 0.0032) * step(r_n, 0.13);
-			NORMAL = bump(NORMAL, VERTEX, h, 1.0 - smoothstep(0.002, 0.006, length(fwidth(rp))));
+			float h = rel.x;
+			NORMAL = bump(NORMAL, VERTEX, h, relief_k);
 			vec3 wn2 = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 			float env2 = smoothstep(-0.45, 0.75, reflect(-wv, wn2).y);
 			c = mix(gold_col, gold_hi_col, 0.3 * env2) * (0.84 + 0.22 * env2) * (0.97 + 0.05 * n3(rp * vec3(40.0, 700.0, 40.0)));
 			c = mix(c, gold_dark_col, rel.y * 0.5);
-			c = mix(c, gold_hi_col, smoothstep(0.0006, 0.0016, h) * 0.18);
-			// (her back: plain polished gold with the ribs, under her hair and wings)
+			c = mix(c, gold_hi_col, smoothstep(0.0005, 0.0013, h) * 0.2);
+			// (a soft shade just under the sweetheart's line over her cleavage, where the cloth spans it)
+			c *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.006, nl - rp.y)) * exp(-pow(ax / 0.03, 2.0)) * fr;
 			rough = 0.26;
 			spec = 0.6;
+		} else if (rp.y > bl) {
+			// her midriff: bare skin, a soft navel
+			vec2 nq = vec2(rp.x / 0.0055, (rp.y - 1.384) / 0.0085);
+			float nav = exp(-dot(nq, nq)) * fr;
+			NORMAL = bump(NORMAL, VERTEX, -0.0016 * nav, relief_k);
+			c = mix(sk, gilt_col, fres * 0.1) * (1.0 - 0.22 * nav);
+			back = skin_shade(rp);
+			rough = 0.5;
+			spec = 0.4;
+		} else {
+			// the under-slip: saffron silk, soft folds
+			float a = atan(rp.x, rp.z);
+			float f = 0.5 + 0.5 * sin(a * 14.0 + 3.0 * sin(rp.y * 9.0));
+			c = mix(saffron_deep_col, saffron_col, 0.75 + 0.25 * f);
+			c = mix(c, gold, band(rp.y - bl, 0.004) * 0.6);
+			rough = 0.4;
+			spec = 0.45;
+			back = c * 0.25;
 		}
 	} else if (part < 3.5) {
-		// the gown: white satin, silvery in the folds and lit on the flutes' crowns, a soft sheen at grazing angles; a gold
-		// underskirt showing down her front between the white panels; long gold bands down the panels' edges; a gold hem
-		// of rays; now and then a tiny glint of sunlight in the satin
+		// the skirt: white silk, a little shade in its folds and light on their crowns, deepening to saffron toward a gold
+		// hem of rays; gold-edged where it opens (the slits, the wrap's edge); lined in saffron; a soft sheen at grazing
+		// angles, now and then a tiny glint of sunlight in the silk
 		float fl = vcol.a;
 		float a = atan(rp.x, rp.z);
-		float aa = abs(a);
-		float hgt = clamp((rp.y - 0.02) / 1.15, 0.0, 1.0);
-		vec3 base = mix(silver_col, white_col, smoothstep(0.1, 0.9, fl) * 0.7 + 0.3);
-		base = mix(base, silver_dark_col, (1.0 - smoothstep(0.0, 0.35, fl)) * 0.35 * smoothstep(1.1, 0.4, rp.y));
-		c = base * (0.95 + 0.05 * n3(vec3(a * 30.0, rp.y * 3.0, 1.0)));
-		c = mix(c, vec3(1.0), fres * 0.25);
+		float hh = UV.y;
+		vec3 base = mix(silk_shade_col, white_col, smoothstep(0.05, 0.8, fl) * 0.75 + 0.25);
+		float dawn = smoothstep(0.62, 0.05, hh);
+		base = mix(base, mix(saffron_col, saffron_deep_col, smoothstep(0.3, 0.0, hh) * 0.6), dawn * 0.88);
+		c = base * (0.96 + 0.04 * n3(vec3(a * 30.0, rp.y * 3.0, 1.0)));
+		c = mix(c, vec3(1.0), fres * 0.18 * (1.0 - dawn));
 		float sheen = pow(clamp(1.0 - abs(dot(wn, wv)), 0.0, 1.0), 3.0);
-		c += silver_col * sheen * 0.12;
-		// the gold underskirt down her front (opening wider toward the hem), the white panels' edges over it
-		float pw = mix(0.32, 0.12, smoothstep(0.05, 1.0, hgt));
-		float panel = inside(aa - pw);
+		c += mix(white_col, saffron_col, dawn) * sheen * 0.12;
 		vec3 g = mix(gold_col, gold_hi_col, 0.25 * env) * (0.86 + 0.22 * env);
-		// (fine vertical pleats in it, a lattice of small diamonds)
-		float pl = 0.5 + 0.5 * sin(a * 240.0);
-		pl = mix(pl, 0.5, smoothstep(0.3, 0.8, fwidth(a * 240.0) / 6.2832));
-		g *= 0.95 + 0.06 * pl;
-		vec2 dq = vec2(a * 0.45 / 0.03, rp.y / 0.045);
-		float dia = abs(fract(dq.x + dq.y) - 0.5) + abs(fract(dq.x - dq.y) - 0.5);
-		g = mix(g, gold_dark_col, band(dia - 0.5, 0.02) * 0.12 * (1.0 - smoothstep(0.004, 0.012, length(fwidth(rp)))));
-		c = mix(c, g, panel);
-		// (the panels' edges: a gold band each, a soft shade on the underskirt beside it)
-		float pe = band(aa - pw - 0.012, 0.011);
-		c = mix(c, g * 1.08, pe);
-		c *= 1.0 - 0.18 * panel * (1.0 - smoothstep(0.0, 0.06, pw - aa));
-		// long gold bands down the white panels
-		float lb = band(aa - (pw + 0.55 + 0.1 * (1.0 - hgt)), 0.008) * smoothstep(0.02, 0.1, rp.y);
-		c = mix(c, g, lb * 0.9);
 		// the hem: a gold band, rays rising from it
-		float hb = inside(rp.y - 0.055);
+		float hb = inside(hh - 0.03);
 		float s = fract(a * 0.3 / 0.035);
 		float tri = abs(s - 0.5) * 2.0;
-		float rayh = 0.055 + 0.06 * (1.0 - tri) * (0.6 + 0.4 * step(0.5, fract(a * 0.3 / 0.07)));
-		float hr = inside(rp.y - rayh) * inside(tri - 0.85 + (rp.y - 0.055) * 4.0) * (1.0 - hb);
-		c = mix(c, g, max(hb, hr * 0.85));
-		c = mix(c, gold_hi_col, band(rp.y - 0.055, 0.0015) * 0.6);
-		is_gold = panel > 0.5 || hb > 0.5;
-		// a tiny glint of sunlight here and there in the satin, each on its own clock
+		float rayh = 0.03 + 0.055 * (1.0 - tri) * (0.6 + 0.4 * step(0.5, fract(a * 0.3 / 0.07)));
+		float hr = inside(hh - rayh) * inside(tri - 0.85 + (hh - 0.03) * 4.5) * (1.0 - hb);
+		// the open edges: a slim gold band, a fine line inside it
+		float trim = inside(UV.x - 0.009);
+		float tline = band(UV.x - 0.0135, 0.0012);
+		float gk = max(max(hb, hr * 0.85), trim);
+		c = mix(c, g, gk);
+		c = mix(c, gold_hi_col, band(hh - 0.03, 0.0015) * 0.6 + band(UV.x - 0.009, 0.001) * 0.5);
+		c = mix(c, g, tline * 0.7);
+		is_gold = hb > 0.5 || trim > 0.5;
+		float ep_k = 1.0 - max(gk, dawn * 0.5);
 		vec2 ep = vec2(a * 0.45 / 0.03, rp.y / 0.04);
 		vec2 ec = floor(ep);
 		float eh = h3(vec3(ec, 11.0));
 		vec2 eo = vec2(h3(vec3(ec, 12.0)), h3(vec3(ec, 13.0))) * 0.6 + 0.2;
 		float tw = pow(0.5 + 0.5 * sin(TIME * (0.7 + eh) + eh * 40.0), 12.0);
-		float glint = (1.0 - smoothstep(0.03, 0.09, length(fract(ep) - eo))) * step(0.9, eh) * tw * (1.0 - panel);
-		emit += glow_hot_col * glint * 0.7;
-		rough = mix(0.42, 0.32, panel);
-		spec = mix(0.45, 0.6, panel);
+		float glint = (1.0 - smoothstep(0.03, 0.09, length(fract(ep) - eo))) * step(0.9, eh) * tw * ep_k;
+		emit += glow_hot_col * glint * 0.6;
+		rough = mix(0.4, 0.3, gk);
+		spec = mix(0.45, 0.6, gk);
 		back = c * 0.3;
-		if (!FRONT_FACING) { c *= 0.62; emit *= 0.3; }
+		if (!FRONT_FACING) {
+			// the saffron lining
+			c = mix(mix(saffron_col, white_col, 0.4), c, gk) * 0.85;
+			back = c * 0.45;
+			emit *= 0.3;
+			is_gold = false;
+		}
 	} else if (part < 4.5) {
 		// a sun-stone: warm amber fire, lit from within, its surface flashing as she turns
 		float f = pow(ndv, 4.0);
@@ -1601,25 +1794,35 @@ void fragment() {
 		rough = 0.06;
 		spec = 0.9;
 	} else if (part < 5.5) {
-		// white stockings, a soft sheen
-		c = stockings_col * (0.96 + 0.04 * n3(rp * 200.0));
-		rough = 0.45;
+		// bare legs; the saffron under-slip over the tops of her thighs (higher on the outside)
+		float ox = abs(rp.x);
+		float line = 1.035 + 0.035 * smoothstep(0.13, 0.23, ox);
+		c = mix(sk, gilt_col, fres * 0.1);
+		back = skin_shade(rp);
+		rough = 0.5;
 		spec = 0.4;
-		c = mix(c, vec3(1.0), fres * 0.2);
+		float slip = inside(line - rp.y);
+		if (slip > 0.5) {
+			float f = 0.5 + 0.5 * sin(atan(rp.x - sign(rp.x) * 0.145, rp.z) * 9.0 + rp.y * 30.0);
+			c = mix(saffron_deep_col, saffron_col, 0.75 + 0.25 * f);
+			back = c * 0.25;
+			rough = 0.4;
+			spec = 0.45;
+		}
+		c = mix(c, gold, band(rp.y - line - 0.003, 0.0025) * 0.85);
 	} else {
-		// sheer white sleeves: her arm's warmth showing faintly through, more opaque toward the edges (seen through more
-		// cloth there), soft folds along the arm, a silvery sheen
-		float ang = atan(rp.z, rp.y - 1.82);
-		float ax = abs(rp.x);
-		float folds = 0.5 + 0.5 * sin(ang * 7.0 + ax * 22.0 + 0.6 * sin(ax * 40.0));
-		vec3 sk = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
-		float cover = mix(0.62, 0.95, fres) + 0.1 * folds;
-		c = mix(sk, sleeve_col, clamp(cover, 0.0, 1.0));
-		c *= 0.93 + 0.07 * folds;
-		c += silver_col * pow(clamp(1.0 - ndv, 0.0, 1.0), 3.0) * 0.12;
-		back = mix(skin_col, sleeve_col, 0.5) * 0.35;
-		rough = 0.55;
-		spec = 0.35;
+		// bare feet in gold sandals: the sole, a T-strap down the instep to a toe strap, a strap round the heel
+		float lx = abs(rp.x) - 0.145303;
+		float sole = inside(rp.y - 0.013);
+		float tstrap = inside(abs(lx) - 0.0055) * step(-0.03, rp.z) * step(rp.z, 0.125) * step(0.03, rp.y);
+		float toe = inside(abs(rp.z - 0.122) - 0.0065) * step(0.012, rp.y);
+		float heel = inside(abs(rp.y - 0.04) - 0.005) * step(rp.z, -0.05);
+		float gk = clamp(sole + tstrap + toe + heel, 0.0, 1.0);
+		c = mix(mix(sk, gilt_col, fres * 0.1), gold, gk);
+		back = skin_shade(rp) * (1.0 - gk);
+		is_gold = gk > 0.5;
+		rough = mix(0.5, 0.28, gk);
+		spec = mix(0.4, 0.6, gk);
 	}
 	if (is_gold) {
 		c *= 1.1;

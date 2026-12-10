@@ -217,6 +217,12 @@ static func shaders(camera: Camera3D) -> void:
 	camera.add_child(glass)
 	glass.position = Vector3(0, 0, -0.3)
 	dots.append(glass)
+	# (Dec 10: the Frost Demon's trail and the Water Elemental's drips, on MultiMeshes as in a game)
+	for fx_path in ["res://scripts/tall/frost_trail.gd", "res://scripts/tall/drip_fx.gd"]:
+		var w: Node3D = load(fx_path).warm_node()
+		camera.add_child(w)
+		w.position = Vector3(0, 0, -0.3)
+		dots.append(w)
 	var tree := camera.get_tree()
 	for i in 4:
 		await tree.process_frame
