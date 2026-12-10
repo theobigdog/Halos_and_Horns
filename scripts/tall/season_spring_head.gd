@@ -84,7 +84,8 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var _r := role
 	var one := material(false, palette)
 	var two := material(true, palette)
-	K.put(sk, "SpringHead_Skin", _skin_mesh(), one)
+	# (the lower face casts no shadow on the neck and the chest under it: woman_face.gd put_skin)
+	WF.put_skin(sk, "SpringHead_Skin", _skin_mesh(), one)
 	K.put(sk, "SpringHead_Neck", _neck_mesh(), material(false, palette, true))
 	K.put(sk, "SpringHead_Hair", _hair_mesh(), one)
 	K.put(sk, "SpringHead_Fall", _fall_mesh(), two)
@@ -1429,19 +1430,24 @@ void fragment() {
 	float fres = pow(1.0 - ndv, 2.0);
 	if (part < 0.5) {
 		// her skin: warm pale, as her body draws it (season_spring.gd), a soft warm fill on the side away from the sun
-		float nk = 1.0 - smoothstep(1.955, 1.995, rp.y);
+		// (her neck is the face's skin, its warm fill too, all the way down to her choker, which hides where the body's
+		// skin takes over (model y ~1.92): easing to the body's fill up the neck drew a dull mauve band in shade)
+		float nk = 1.0 - smoothstep(1.935, 1.95, rp.y);
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
-		back = mix(vec3(0.63, 0.55, 0.5), skin_col * vec3(0.6, 0.28, 0.16) * 0.5, nk);
+		back = vec3(0.63, 0.55, 0.5);
 		if (vcol.a > 0.4 && vcol.a < 0.6) {
-			// (the neck takes no shadows: the jaw's shade painted on it instead, soft and warm, deepest just under the
-			// chin at the front and fading down toward the choker)
-			float sh = smoothstep(1.89, 1.95, rp.y) * (0.55 + 0.45 * smoothstep(-0.03, 0.03, q.z));
-			c *= mix(vec3(1.0), vec3(0.86, 0.74, 0.7), sh);
+			// (the neck takes no shadows. Its skin is the face's own tone all the way down to the chest (Ted, Dec 9: the
+			// jaw's shade painted here before, (0.86, 0.74, 0.7) deep, read as a darker, more orange band than both the face
+			// and the chest, ending in a line where the body's skin takes over): only a soft, light, neutral shade just
+			// under the jaw, from model y ~1.96 up (the body's skin takes over at ~1.93 .. 1.95))
+			float my = PIVOT.y + (rp.y - PIVOT.y) * GROW;
+			float sh = smoothstep(1.962, 1.992, my) * (0.45 + 0.55 * smoothstep(-0.03, 0.03, q.z));
+			c *= mix(vec3(1.0), vec3(0.93, 0.9, 0.89), sh);
 		}
 		if (vcol.a > 0.75 && q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
 			c = face(c, rp, rough, spec, emit);
 		}
-		if (q.y < -0.1) {
+		if (q.y < -0.1 && vcol.a > 0.75) {
 			c *= 1.0 - 0.08 * smoothstep(-0.215, -0.165, q.y) * smoothstep(-0.115, -0.15, q.y) * smoothstep(-0.02, 0.04, q.z) * (1.0 - nk) * smoothstep(1.95, 1.97, rp.y);
 		}
 		if (q.y > -0.14) {

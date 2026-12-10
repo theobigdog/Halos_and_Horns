@@ -892,7 +892,58 @@ static func _neck_normal(y: float, a: float) -> Vector3:
 	return n
 
 
-static func true_normals(b, m: ArrayMesh) -> ArrayMesh:
+# The bare skin above a neckline as its own mesh, to be drawn with the same shader taking no shadows (as the head's neck
+# is; glass_saint.gd and season_autumn.gd do this their own way). Returns [the rest, the bare skin]. With the head's neck
+# shadowless and the body's skin under it not, the two met in a scalloped line round the base of her neck whenever the
+# body's own shadow fell on her front (sun behind her), and a head's shadow on the chest filtered into a dither under the
+# fill (Dec 9). Bare: `part` (the torso's part number) above 1.897 all round, or in front above the neckline of
+# neck_v ([point, half width, shape], as use_open) less `below`, so the two meshes part just under the neckline's band.
+static func split_bare(m: ArrayMesh, part: float, neck_v: Array, below := 0.005) -> Array:
+	var arr := m.surface_get_arrays(0)
+	var custom: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var bare := PackedByteArray()
+	bare.resize(custom.size() / 4)
+	for i in bare.size():
+		var p := Vector3(custom[i * 4], custom[i * 4 + 1], custom[i * 4 + 2])
+		var nl: float = neck_v[0] + (NECK_Y - neck_v[0]) * pow(minf(absf(p.x) / neck_v[1], 1.0), neck_v[2])
+		var ok := absf(custom[i * 4 + 3] - part) < 0.5 and (p.y > 1.897 or (p.z > 0.0 and nl - p.y < below))
+		bare[i] = 1 if ok else 0
+	var keep := PackedInt32Array()
+	var skin := PackedInt32Array()
+	for t in idx.size() / 3:
+		var a := idx[t * 3]
+		var b := idx[t * 3 + 1]
+		var c := idx[t * 3 + 2]
+		if bare[a] + bare[b] + bare[c] > 0:
+			skin.append_array([a, b, c])
+		else:
+			keep.append_array([a, b, c])
+	var out := []
+	for list: PackedInt32Array in [keep, skin]:
+		arr[Mesh.ARRAY_INDEX] = list
+		var mm := ArrayMesh.new()
+		mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		out.append(mm)
+	return out
+
+
+# soft_collar (the women's skins pass true; Ted, Dec 9: "a blurry dark horizontal smudge across the collarbones"): round
+# the top of her chest the shading normals are averaged up and down over ~5 cm. The shape is unchanged, but the shading
+# no longer shows the ledge where the chest's slope leaves level under the collarbones (1.86 .. 1.9, front facing straight
+# out between two up-facing slopes). In sun that ledge read as a dirty band a few cm below the neck. What is left is a
+# soft hint of collarbones.
+static func _soft_collar_normal(y: float, a: float, bridge: float, n: Vector3) -> Vector3:
+	var w := g(y - 1.877, 0.03) * smoothstep(0.0, 0.5, sin(a))
+	if w < 0.02:
+		return n
+	var avg := Vector3.ZERO
+	for k in range(-3, 4):
+		avg += torso_normal(y + k * 0.008, a, bridge) * g(k, 2.2)
+	return n.lerp(avg.normalized(), w).normalized()
+
+
+static func true_normals(b, m: ArrayMesh, soft_collar := false) -> ArrayMesh:
 	if not b.has_meta("f_true"):
 		return m
 	var arr := m.surface_get_arrays(0)
@@ -908,6 +959,8 @@ static func true_normals(b, m: ArrayMesh) -> ArrayMesh:
 				for j in n_round:
 					var a: float = angs[j]
 					var n := torso_normal(list[i], a, bridge)
+					if soft_collar:
+						n = _soft_collar_normal(list[i], a, bridge, n)
 					# just under where the sheath dives into the head's neck (~1.933) the torso takes the neck's own
 					# normal, so the two shade alike across the crossing (no ring line round the base of the neck)
 					var to_neck := smoothstep(1.905, 1.932, float(list[i]))

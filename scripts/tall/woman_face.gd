@@ -389,3 +389,53 @@ static func shader_consts(o := {}) -> String:
 			"const float MOUTH_Y = %.5f;\nconst float MOUTH_W = %.5f;\nconst float SMILE = %.5f;\nconst float CHIN_Y = %.5f;\n" +
 			"const float BROW_Y = %.5f;\n") % [oo["eye"].x, oo["eye"].y, float(oo["eye_w"]), NOSE_Y, MOUTH_Y, float(oo["mouth_w"]),
 			float(oo["smile"]), CHIN_Y, BROW_Y]
+
+
+# ---------------- the skin on the skeleton ----------------
+
+# The model-space height (after GROW about PIVOT) below which the skin is the lower face: under the nose.
+static func jaw_cut() -> float:
+	return PIVOT.y + (DC.y + NOSE_Y - 0.01 - PIVOT.y) * GROW
+
+
+# Puts a head's skin (its finished mesh, model space) on the skeleton as two pieces drawn alike: the lower face (every
+# triangle under cut: the lips, the chin, the jaw and its underside) casts no shadow, the rest does. (Dec 9, Ted: "the
+# neck and just below the neckline now has shadow": the neck mesh takes no shadows, so the chin's shadow began exactly
+# where the body's skin takes over from it, a ragged dark band round the base of the neck. The brow and nose still
+# shade the face, the hair still casts the head's shadow.) Returns the upper piece (named name); the lower one is
+# name with "_Skin" made "_Jaw".
+static func put_skin(sk: Skeleton3D, name: String, mesh: ArrayMesh, mat: Material, cut := -1.0) -> MeshInstance3D:
+	var K = load("res://scripts/tall/tall_kit.gd")
+	if cut < 0.0:
+		cut = jaw_cut()
+	var key := "split_%d_%.4f" % [mesh.get_instance_id(), cut]
+	if not _cache.has(key):
+		_cache[key] = _split(mesh, cut)
+	var pair: Array = _cache[key]
+	var mi: MeshInstance3D = K.put(sk, name, pair[0], mat)
+	var jaw: MeshInstance3D = K.put(sk, name.replace("_Skin", "_Jaw") if name.contains("_Skin") else name + "Jaw", pair[1], mat)
+	jaw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func _split(m: ArrayMesh, cut: float) -> Array:
+	var arr := m.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var up := PackedInt32Array()
+	var lo := PackedInt32Array()
+	for t in idx.size() / 3:
+		var a := idx[t * 3]
+		var b := idx[t * 3 + 1]
+		var c := idx[t * 3 + 2]
+		if v[a].y < cut and v[b].y < cut and v[c].y < cut:
+			lo.append_array([a, b, c])
+		else:
+			up.append_array([a, b, c])
+	var out := []
+	for part in [up, lo]:
+		arr[Mesh.ARRAY_INDEX] = part
+		var mm := ArrayMesh.new()
+		mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		out.append(mm)
+	return out

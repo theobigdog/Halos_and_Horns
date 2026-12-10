@@ -121,7 +121,8 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var _r := role   # (the same head for both teams)
 	var one := material(false, palette)
 	var two := material(true, palette)
-	K.put(sk, "LkHead_Skin", _skin_mesh(), one)
+	# (the lower face casts no shadow on the neck and the chest under it: woman_face.gd put_skin)
+	WF.put_skin(sk, "LkHead_Skin", _skin_mesh(), one)
 	K.put(sk, "LkHead_Neck", _neck_mesh(), material(false, palette, true))
 	K.put(sk, "LkHead_Hair", _hair_mesh(), one)
 	K.put(sk, "LkHead_Braid", _braid_mesh(), one)
@@ -1371,12 +1372,17 @@ void fragment() {
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 		// (a soft neutral fill on the face, as the other women's heads have: under woman_face.gd's nose and cheekbones the
 		// warm back-light read as orange-brown marks; down the neck it eases back to her body's own, so the join matches)
-		back = mix(vec3(0.63, 0.55, 0.5), skin_col * vec3(0.55, 0.22, 0.16) * 0.45, 1.0 - smoothstep(1.955, 1.995, rp.y));
+		// (the face's fill all the way down the neck: her body's skin eases to this same fill up her chest and neck, so
+		// face, neck and chest share one shade tone; Dec 9)
+		back = vec3(0.63, 0.55, 0.5);
 		if (vcol.a > 0.4 && vcol.a < 0.6) {
-			// (the neck takes no shadows: the jaw's shade painted on it instead, soft, deepest just under the chin at
-			// the front and fading down the neck, from nothing where the body's skin takes over, ~1.93)
-			float sh = smoothstep(1.932, 1.975, rp.y) * (0.55 + 0.45 * smoothstep(-0.03, 0.03, q.z));
-			c *= mix(vec3(1.0), vec3(0.86, 0.74, 0.7), sh);
+			// (the neck takes no shadows. Its skin is the face's own tone all the way down to the chest (Ted, Dec 9: the
+			// jaw's shade painted here before, (0.86, 0.74, 0.7) deep, read as a darker, more orange band than both the face
+			// and the chest, ending in a line where the body's skin takes over): only a soft, light, neutral shade just
+			// under the jaw, from model y ~1.96 up (the body's skin takes over at ~1.93 .. 1.95))
+			float my = PIVOT.y + (rp.y - PIVOT.y) * GROW;
+			float sh = smoothstep(1.962, 1.992, my) * (0.45 + 0.55 * smoothstep(-0.03, 0.03, q.z));
+			c *= mix(vec3(1.0), vec3(0.93, 0.9, 0.89), sh);
 		}
 		if (vcol.a > 0.75 && q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
 			c = face(c, rp, rough, spec);
@@ -1388,7 +1394,7 @@ void fragment() {
 			c = mix(c, blush_col, ear * 0.32);
 			c *= 1.0 - 0.18 * exp(-dot(eq.yz / vec2(0.013, 0.008), eq.yz / vec2(0.013, 0.008))) * smoothstep(0.089, 0.095, abs(rp.x));
 		}
-		if (q.y < -0.1) {
+		if (q.y < -0.1 && vcol.a > 0.75) {
 			c *= 1.0 - 0.14 * smoothstep(-0.215, -0.165, q.y) * smoothstep(-0.115, -0.15, q.y) * smoothstep(-0.02, 0.04, q.z);
 		}
 		// the hairline: fine roots, all running back

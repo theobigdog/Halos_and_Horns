@@ -378,8 +378,8 @@ static func window_cards(verts: PackedVector3Array, index: PackedInt32Array, doo
 # A town building's collision faces (Models.faces: a triangle list in the model's holder space) without the back
 # bars and patches, so nothing solid is left where nothing is drawn.
 static func solid_faces(id: String, f: PackedVector3Array) -> PackedVector3Array:
-	if not is_town(id):
-		return f
+	if not is_town(id) or load("res://scripts/refined_models.gd").has(id):
+		return f   # (the hand-built ones, town_buildings.gd, have no junk to cut away)
 	var e: Dictionary = load("res://scripts/models.gd").entry(id)
 	var s := float(e.get("scale", 1.0))
 	var o: Array = e.get("offset", [0.0, 0.0, 0.0])
@@ -437,14 +437,16 @@ static func dress(id: String, found: Dictionary, per: Vector3) -> Node3D:
 	_copy += 1
 	if wn != null:
 		root.add_child(wn)
-	if int(found.get("posters", 0)) > 0 and POSTERS.has(l):
-		var pm := _posters(l, per)
+	# (the hand-built buildings, town_buildings.gd, bring their own card and lettering places: "poster_list", "signs")
+	var cards: Array = found.get("poster_list", POSTERS.get(l, []))
+	if int(found.get("posters", 0)) > 0 and not cards.is_empty():
+		var pm := _posters(l, per, cards)
 		if pm != null:
 			root.add_child(pm)
 	if is_shop(id):
 		var text := clean_sign(str(piece.get("sign", SIGN_FOR.get(l, ""))))
 		var style := clampi(int(piece.get("letters", 0)), 0, LETTERS.size() - 1)
-		var spots: Array = SIGN_SPOTS.get(l, [])
+		var spots: Array = found.get("signs", SIGN_SPOTS.get(l, []))
 		var halves := text.split("|")
 		for i in spots.size():
 			var t: String = halves[mini(i, halves.size() - 1)].strip_edges() if halves.size() > 1 else text.replace("|", " ")
@@ -1344,8 +1346,10 @@ static var _poster_meshes := {}
 
 
 # A shop's window cards (POSTERS) as one mesh, in mesh units round the building's own origin.
-static func _posters(l: String, per: Vector3) -> Node3D:
-	var key := "%s|%s" % [l, str(per.snapped(Vector3.ONE * 0.001))]
+static func _posters(l: String, per: Vector3, cards: Array = []) -> Node3D:
+	if cards.is_empty():
+		cards = POSTERS.get(l, [])
+	var key := "%s|%s|%d" % [l, str(per.snapped(Vector3.ONE * 0.001)), hash(str(cards))]
 	var holder := Node3D.new()
 	holder.name = "Posters"
 	holder.scale = Vector3(1.0 / per.x, 1.0 / per.y, 1.0 / per.z)
@@ -1353,7 +1357,7 @@ static func _posters(l: String, per: Vector3) -> Node3D:
 		var KP = load("res://scripts/kitchen_parts.gd")
 		var CP = load("res://scripts/classic_props.gd")
 		var st: SurfaceTool = KP.begin()
-		for spec: Array in POSTERS[l]:
+		for spec: Array in cards:
 			var xf := Transform3D(Basis(Vector3.BACK, deg_to_rad(spec[5])), Vector3(spec[0] * per.x, spec[1] * per.y, spec[2] * per.z))
 			KP.into(st, xf, func(t: SurfaceTool): _poster_card(t, spec, per))
 		_poster_meshes[key] = CP._end(st, false)

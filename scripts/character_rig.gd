@@ -85,12 +85,39 @@ var _fast_at := -100.0             # ...since when
 var _calm := 0.0                   # the speed, slowly followed (a dash from the last one's momentum still jumps above it)
 
 
+# A body still being built in the background (scripts/body_builder.gd): this rig shows a stand-in until then, then
+# takes the finished body's place (adopt) and says so.
+signal body_ready
+var pending := ""                  # the look it waits for ("" once it has its body)
+
+
+func adopt(built: Node3D) -> void:
+	for c in get_children():
+		if c.has_meta("stand_in"):
+			remove_child(c)
+			c.queue_free()
+	tall = built.get("tall")
+	tall_body = built.get("tall_body")
+	if built.has_meta("setup"):
+		set_meta("setup", built.get_meta("setup"))
+	for c in built.get_children():
+		built.remove_child(c)
+		add_child(c)
+	built.free()
+
+
 func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		# (built in the background, scripts/body_builder.gd: the animation libraries are shared with every body in the
+		# game, so this waits for Characters.finish on the main thread)
+		set_meta("setup", [player, wing_node, team])
+		return
 	anim = player
 	wings = wing_node
 	role = team
 	for n in LOOPING:
-		if anim.has_animation(n):
+		# (only when it isn't already: setting it tells every body sharing that animation to re-read it)
+		if anim.has_animation(n) and anim.get_animation(n).loop_mode != Animation.LOOP_LINEAR:
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	SneakGait.add(anim, tall)
 	DashPunch.add(anim)

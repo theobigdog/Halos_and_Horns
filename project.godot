@@ -31,6 +31,10 @@ window/size/viewport_height=900
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
+; Godot rewrites the WHOLE pipeline cache file each time it has grown by this much (default 3 MB: with a 700 MB cache,
+; a first round with new skins rewrote it dozens of times: each save copies the whole cache out of the graphics driver
+; and writes it to disk). It is always saved in full at exit. scripts/cache_guard.gd caps the file's size.
+rendering_device/pipeline_cache/save_chunk_size_mb=32.0
 
 [physics]
 

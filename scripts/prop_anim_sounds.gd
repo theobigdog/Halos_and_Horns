@@ -72,7 +72,7 @@ static func warm_up() -> void:
 	if _warming:
 		return
 	_warming = true
-	WorkerThreadPool.add_task(_make_all)
+	preload("res://scripts/bg_tasks.gd").add(_make_all, "prop sounds")
 
 
 static func _make_all() -> void:

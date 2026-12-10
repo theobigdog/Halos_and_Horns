@@ -6,6 +6,7 @@ extends RefCounted
 const PropLib = preload("res://scripts/prop_library.gd")
 const Characters = preload("res://scripts/characters.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
+const BodyBuilder = preload("res://scripts/body_builder.gd")
 
 const BODY_HEIGHT := 1.7       # angel height
 const BODY_RADIUS := 0.35
@@ -28,14 +29,39 @@ static func make_shape(role: String) -> CapsuleShape3D:
 	return capsule
 
 
-# A player's body: a KayKit character dressed in their outfit (characters.gd). Demons are smaller.
+# A player's body: a character dressed in their outfit (characters.gd). Demons are smaller. Built in the background
+# (Dec 9: building one on the spot froze the game for a second or more, and players were dropped): a body already built
+# comes at once; otherwise a rig that shows the old capsule until its body is ready (body_builder.gd, `pending`).
 static func make(role: String, outfit := {}) -> Node3D:
+	var c := BodyBuilder.body(role, outfit, BODY_HEIGHT, func() -> Node3D:
+		var s := make_capsule(role)
+		s.scale = Vector3.ONE   # (the rig itself is scaled below)
+		return s)
+	if c == null:
+		return make_capsule(role)
+	if scale_for(role) != 1.0:
+		c.scale = Vector3.ONE * scale_for(role)
+	return c
+
+
+# The same, built right here and now (tests and tools: the game itself never waits for a body).
+static func make_now(role: String, outfit := {}) -> Node3D:
 	var c := Characters.build(role, outfit, BODY_HEIGHT)
 	if c != null and c.get_child_count() > 0:
 		if scale_for(role) != 1.0:
 			c.scale = Vector3.ONE * scale_for(role)
 		return c
 	return make_capsule(role)
+
+
+# Builds this look in the background now, so it is there at once when someone wears it.
+static func prebuild(role: String, outfit := {}) -> void:
+	BodyBuilder.prebuild(role, outfit, BODY_HEIGHT)
+
+
+# Is this look's body ready to put on at once?
+static func is_ready(role: String, outfit := {}) -> bool:
+	return BodyBuilder.is_ready(role, outfit, BODY_HEIGHT)
 
 
 # The original placeholder (vertical Tylenol), kept as a fallback.

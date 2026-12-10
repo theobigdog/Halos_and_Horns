@@ -157,7 +157,10 @@ const FACE := {"mouth_w": MW, "smile": 0.0, "eye_w": 0.0285, "eye": EYE, "nose":
 
 
 static func _head_r(d: Vector3) -> Vector3:
-	return WF.surface(d, FACE) * FS
+	# (FACE with every default filled in once: WF.surface would copy the defaults over on every call otherwise)
+	if not _cache.has("face_opts"):
+		_cache["face_opts"] = WF.opts(FACE)
+	return WF.surface(d, _cache["face_opts"]) * FS
 
 
 # The same from woman_face.gd's cached table (sub-millimetre off the face's fine forms): what the hair is built on.
@@ -177,17 +180,42 @@ static func _th_mouth() -> float:
 	return _cache["th_mouth"]
 
 
-# The theta at which the skin in column ph stands at the lips' line (y = MOUTH_Y).
+# The theta at which the skin in column ph stands at the lips' line (y = MOUTH_Y). (Remembered per column: the lips'
+# points below ask for the same columns hundreds of times; Dec 9, the head took 49 s to build without it.)
 static func _th_level(ph: float) -> float:
-	var lo := 0.3
-	var hi := 1.6
-	for k in 30:
+	var memo: Dictionary = _cache.get_or_add("th_level", {})
+	if memo.has(ph):
+		return memo[ph]
+	var th := _th_level_find(ph)
+	memo[ph] = th
+	return th
+
+
+static func _th_level_find(ph: float) -> float:
+	return _cross(func(th: float) -> float: return _head_r(_dir(th, ph)).y, 0.3, 1.6, MOUTH_Y * FS, 14)
+
+
+# Where f (rising) crosses `want` between lo and hi: halved `steps` times, then read off the straight line between the
+# last two ends (the same point a 30-step halving finds, to well under a micrometre, in half the face marches or less).
+static func _cross(f: Callable, lo: float, hi: float, want: float, steps: int) -> float:
+	var flo := NAN
+	var fhi := NAN
+	for k in steps:
 		var mid := (lo + hi) * 0.5
-		if _head_r(_dir(mid, ph)).y < MOUTH_Y * FS:
+		var fm: float = f.call(mid)
+		if fm < want:
 			lo = mid
+			flo = fm
 		else:
 			hi = mid
-	return (lo + hi) * 0.5
+			fhi = fm
+	if is_nan(flo):
+		flo = f.call(lo)
+	if is_nan(fhi):
+		fhi = f.call(hi)
+	if flo >= want or fhi < want or fhi - flo < 1e-12:
+		return (lo + hi) * 0.5   # (no crossing inside: where the halving was heading)
+	return lo + (hi - lo) * (want - flo) / (fhi - flo)
 
 
 # The split row's theta in column ph: level along the lips (the shell parts exactly on their line), easing back to the
@@ -257,15 +285,16 @@ static func _face_shell(b, lat: int, lon: int) -> void:
 
 # A point on the line between the lips at face-unit x (design space).
 static func _mouth_pt(x: float) -> Vector3:
-	var lo := -PI * 0.5
-	var hi := PI * 0.5
-	for k in 30:
-		var mid := (lo + hi) * 0.5
-		if _head_r(_dir(_mouth_th(mid), mid)).x / FS < x:
-			lo = mid
-		else:
-			hi = mid
-	var ph := (lo + hi) * 0.5
+	var memo: Dictionary = _cache.get_or_add("mouth_pt", {})
+	if memo.has(x):
+		return memo[x]
+	var p := _mouth_pt_find(x)
+	memo[x] = p
+	return p
+
+
+static func _mouth_pt_find(x: float) -> Vector3:
+	var ph := _cross(func(a: float) -> float: return _head_r(_dir(_mouth_th(a), a)).x / FS, -PI * 0.5, PI * 0.5, x, 12)
 	return DC + _head_r(_dir(_mouth_th(ph), ph))
 
 

@@ -77,7 +77,8 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var _r := role
 	var one := material(false, palette)
 	var two := material(true, palette)
-	K.put(sk, "LioraHead_Skin", _skin_mesh(), one)
+	# (the lower face casts no shadow on the neck and the chest under it: woman_face.gd put_skin)
+	WF.put_skin(sk, "LioraHead_Skin", _skin_mesh(), one)
 	K.put(sk, "LioraHead_Neck", _neck_mesh(), material(false, palette, true))
 	K.put(sk, "LioraHead_Hair", _hair_mesh(), one)
 	K.put(sk, "LioraHead_Fall", _fall_mesh(), two)
@@ -1020,17 +1021,22 @@ void fragment() {
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
 		// a soft warm fill on the side away from the sun (linear about 0.36, 0.27, 0.22): the shadow side of the face
 		// reads as skin in shade, not a muddy brown patch
+		// (Dec 9: the same fill all the way down the neck; her body (tall_mage.gd) eases its skin's fill to it up her chest,
+		// so face, neck and chest share one shade tone)
 		back = vec3(0.63, 0.55, 0.5);
 		if (vcol.a > 0.4 && vcol.a < 0.6) {
-			// (the neck takes no shadows: the jaw's shade painted on it instead, soft, deepest just under the chin at
-			// the front and fading down the neck, from nothing where the body's skin takes over, ~1.93)
-			float sh = smoothstep(1.932, 1.975, rp.y) * (0.55 + 0.45 * smoothstep(-0.03, 0.03, q.z));
-			c *= mix(vec3(1.0), vec3(0.86, 0.74, 0.7), sh);
+			// (the neck takes no shadows. Its skin is the face's own tone all the way down to the chest (Ted, Dec 9: the
+			// jaw's shade painted here before, (0.86, 0.74, 0.7) deep, read as a darker, more orange band than both the face
+			// and the chest, ending in a line where the body's skin takes over): only a soft, light, neutral shade just
+			// under the jaw, from model y ~1.96 up (the body's skin takes over at ~1.93 .. 1.95))
+			float my = PIVOT.y + (rp.y - PIVOT.y) * GROW;
+			float sh = smoothstep(1.962, 1.992, my) * (0.45 + 0.55 * smoothstep(-0.03, 0.03, q.z));
+			c *= mix(vec3(1.0), vec3(0.93, 0.9, 0.89), sh);
 		}
 		if (vcol.a > 0.75 && q.y > -0.175 && q.z > 0.02 && abs(q.x) < 0.135) {
 			c = face(c, rp, rough, spec);
 		}
-		if (q.y < -0.1) {
+		if (q.y < -0.1 && vcol.a > 0.75) {
 			c *= 1.0 - 0.14 * smoothstep(-0.215, -0.165, q.y) * smoothstep(-0.115, -0.15, q.y) * smoothstep(-0.02, 0.04, q.z);
 		}
 		if (q.y > -0.14) {

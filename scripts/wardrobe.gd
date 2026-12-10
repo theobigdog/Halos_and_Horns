@@ -22,6 +22,7 @@ extends PanelContainer
 const Characters = preload("res://scripts/characters.gd")
 const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
+const Builder = preload("res://scripts/body_builder.gd")
 const BlessingPreview = preload("res://scripts/blessing_preview.gd")
 const SLOTS := [["crown", "Halo / Horns"], ["head", "Head"], ["upper", "Upper body"],
 		["lower", "Lower body"], ["skin", "Skin"], ["trail", "Blessing / Flame"]]
@@ -156,6 +157,17 @@ func _ready() -> void:
 		if on_done.is_valid():
 			on_done.call())
 	right.add_child(done)
+
+
+# The pictures (outfit_thumbs.gd, through wardrobe_pieces.gd) build characters right here on the main thread, with
+# the same skin scripts the background builder (scripts/body_builder.gd) uses, whose caches aren't safe to share at
+# once: while pictures wait, the builder starts nothing new, and the pictures are only drawn once it is between bodies.
+func _process(_delta: float) -> void:
+	if thumbs == null or not is_instance_valid(thumbs) or DisplayServer.get_name() == "headless":
+		return
+	var wants: bool = thumbs._busy or not thumbs._queue.is_empty() or not thumbs._later.is_empty()
+	Builder.set_paused(wants)
+	thumbs.set_process(wants and Builder.idle())
 
 
 func open(current: Dictionary, saved: Array) -> void:
@@ -523,8 +535,10 @@ func _wear(o: Dictionary) -> void:
 
 
 func _apply() -> void:
+	# (your own body, and everyone else's copy of it, change when the Wardrobe closes: main._close_wardrobe. Dec 9:
+	# every click rebuilt your body and made every other game build it too)
 	if main:
-		main.set_outfits(outfits)
+		main.set_outfits(outfits, false)
 		main.wardrobe_presets = presets
 		main._save_settings()
 
@@ -560,7 +574,9 @@ func _delete_preset(n: String) -> void:
 # left/right turns the character, up/down looks from higher or lower, the wheel zooms.
 class Preview extends SubViewportContainer:
 	const Chars = preload("res://scripts/characters.gd")
+	const BodyBuilder = preload("res://scripts/body_builder.gd")
 	var model: Node3D
+	var _next: Node3D       # the look being built to replace it
 	var _view: SubViewport
 	var _stage: Node3D
 	var _cam: Camera3D
@@ -598,15 +614,33 @@ class Preview extends SubViewportContainer:
 		_view.add_child(_cam)
 		_place_camera()
 
-	# This team's character in this outfit (built again only when it changes), facing the way it was turned.
+	# This team's character in this outfit (built again only when it changes), facing the way it was turned. Built in
+	# the background (scripts/body_builder.gd, Dec 9: a click used to freeze the game for a second or more): the one
+	# on show stays until the new one is ready.
 	func show_outfit(role: String, outfit: Dictionary) -> void:
 		var k := role + var_to_str(outfit)
-		if k == _shown and is_instance_valid(model):
+		if k == _shown and (is_instance_valid(model) or is_instance_valid(_next)):
 			return
-		clear()
 		_shown = k
-		model = Chars.build(role, outfit, 1.7)
-		_stage.add_child(model)
+		if is_instance_valid(_next):
+			_next.queue_free()   # (a look clicked past before it was ready: its build is dropped if not started)
+		_next = BodyBuilder.body(role, outfit, 1.7, Callable())
+		_stage.add_child(_next)
+		_next.rotation.y = _yaw
+		if str(_next.get("pending")) == "" or not is_instance_valid(model):
+			_show_next(_next)   # (ready, or nothing on show yet: this one, filling itself in when it's built)
+		else:
+			_next.visible = false
+			_next.body_ready.connect(_show_next.bind(_next), CONNECT_ONE_SHOT)
+
+	func _show_next(m: Node3D) -> void:
+		if m != _next:
+			return
+		if is_instance_valid(model):
+			model.queue_free()
+		model = m
+		_next = null
+		model.visible = true
 		model.rotation.y = _yaw
 
 	# How far the camera stands (the wheel still zooms from there).
@@ -617,7 +651,10 @@ class Preview extends SubViewportContainer:
 	func clear() -> void:
 		if is_instance_valid(model):
 			model.queue_free()
+		if is_instance_valid(_next):
+			_next.queue_free()
 		model = null
+		_next = null
 		_shown = ""
 
 	func _on_input(event: InputEvent) -> void:
@@ -637,6 +674,8 @@ class Preview extends SubViewportContainer:
 			_pitch = clampf(_pitch + mm.relative.y * 0.006, -0.35, 1.1)
 			if is_instance_valid(model):
 				model.rotation.y = _yaw
+			if is_instance_valid(_next):
+				_next.rotation.y = _yaw
 			_place_camera()
 
 	func _place_camera() -> void:

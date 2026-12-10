@@ -1,0 +1,415 @@
+# Characters built in the background (Ted, Dec 9: "my siblings were freezing and crashing a lot, at least at first").
+# Every tall character is made in code the first time a game sees that look: about a second each, some several, all on
+# the main thread at round start, on every Wardrobe click and at the shrine. A freeze of 7-8 s got players dropped by
+# the relay. Now one worker thread builds them, one at a time (the pieces' scripts share static caches:
+# Characters.build_lock), and the main thread only puts finished ones in:
+#   Bodies.make -> body(): a finished one at once if there is one, else a rig that shows a stand-in (the old capsule)
+#                  and fills itself in when its body is ready (character_rig.gd `adopt`, signal `body_ready`)
+#   prebuild():    builds a look nobody wears yet (everyone's looks in the lobby, your own at start-up), kept ready
+# A finished body is kept for its look (SPARES of each, KEEP in all), so the next one is there at once; one handed out
+# is built again behind it. Nothing here is sent anywhere: it only changes when a body appears on this screen.
+extends RefCounted
+
+const Characters = preload("res://scripts/characters.gd")
+
+const SPARES := 1          # finished bodies kept ready per look
+const KEEP := 40           # ...and in all (the longest unused go first)
+# A body of a look new to this run is shown only once it has been built this long. The graphics card makes a new
+# body's pipelines in the background once its meshes exist; drawn sooner, the frame waits for them. Measured Dec 9
+# (no pipeline cache, tools render): a tall body shown the moment it was built stalled that frame 150-1400 ms
+# (Liora 1.4 s, Amari 0.85 s); built 13 s earlier, the frame it appeared in was 50-300 ms (its set-up). Drawing it
+# tiny first only moved the stall (1.4 s in the lobby instead).
+static var settle_ms := 2000
+
+static var _thread: Thread
+static var _sem: Semaphore
+static var _mx := Mutex.new()     # guards _jobs, _done, _building, _stop (shared with the worker)
+static var _jobs := []            # [key, role, outfit, height, wanted]: wanted ones (a rig waits) go first
+static var _done := {}            # key -> [rig, ...]: built, not set up, not handed out
+static var _building := ""        # the look the worker is on
+static var _stop := false
+static var _hold := false         # the main thread needs the lock for a moment: the worker waits before its next body
+# Something on the main thread builds characters itself (the Wardrobe's pictures, wardrobe_pieces.gd: not under
+# Characters.build_lock): the worker starts nothing while this is up (wardrobe.gd sets it, and waits for idle()).
+static var paused := false
+static var _seen := {}            # key -> true: a body of this look has been drawn this run (main thread)
+static var _used := []            # keys, least recently wanted first (main thread: which spares go first)
+static var _waiting := []         # rigs waiting for their bodies, in the order they asked (main thread)
+static var _poller: Node
+static var tick_ms := 0.0        # the longest _tick so far (for the log and tests)
+static var built := 0             # bodies built (the worker)
+static var built_ms := 0.0        # ...and the time it spent on them
+# Headless (the test suites, bots) or a tool script (-s: previews, renders): built on the spot as before, so a test or
+# tool sees a body the moment it asks. The environment variable HH_ASYNC_BODIES=1 builds in the background there too.
+static var sync := (DisplayServer.get_name() == "headless" or "-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args()) \
+		and not OS.has_environment("HH_ASYNC_BODIES")
+
+
+# The key a look is built and kept under (the outfit cleaned for its team first).
+static func key(role: String, outfit: Dictionary, height: float) -> String:
+	return "%s|%.3f|%s" % [role, height, JSON.stringify(outfit, "", true)]
+
+
+# A body for this look: a finished one if there is one, else a rig showing `stand_in` (a Callable -> Node3D) that
+# becomes the body when it is built. Main thread.
+static func body(role: String, outfit: Dictionary, height: float, stand_in: Callable) -> Node3D:
+	if sync:
+		return Characters.build(role, outfit, height)
+	_start()
+	outfit = Characters.clean_outfit(outfit, role)
+	var k := key(role, outfit, height)
+	_touch(k)
+	var rig := _take(k) if _seen.has(k) or _settled(k) else null
+	if rig != null:
+		if Characters.finish(rig, false):
+			_seen[k] = true
+			_refill(k, role, outfit, height)
+			return rig
+		_put_back(k, rig)
+	var pending: Node3D = load("res://scripts/character_rig.gd").new()
+	pending.pending = k
+	pending.role = role
+	var s: Node3D = stand_in.call() if stand_in.is_valid() else null
+	if s != null:
+		s.set_meta("stand_in", true)
+		pending.add_child(s)
+	_waiting.append(pending)
+	# (one build for each rig waiting for this look, less those built or on their way)
+	var want := _waiting.filter(func(p): return is_instance_valid(p) and p.pending == k).size()
+	_mx.lock()
+	var coming: int = _done.get(k, []).size() + (1 if _building == k else 0) + _jobs.filter(func(j): return j[0] == k).size()
+	_mx.unlock()
+	if want > coming:
+		_queue(k, role, outfit, height, true)
+	else:
+		_mx.lock()
+		for j in _jobs:   # (one already on its way for later: someone waits for it now)
+			if j[0] == k:
+				j[4] = true
+				break
+		_mx.unlock()
+	return pending
+
+
+# Builds a look in the background so it's ready when someone wears it (nothing if it's ready or on its way).
+static func prebuild(role: String, outfit: Dictionary, height: float) -> void:
+	if sync:
+		return
+	_start()
+	outfit = Characters.clean_outfit(outfit, role)
+	var k := key(role, outfit, height)
+	_touch(k)
+	_mx.lock()
+	var known: bool = not _done.get(k, []).is_empty() or _building == k or _jobs.any(func(j): return j[0] == k)
+	_mx.unlock()
+	if not known:
+		_queue(k, role, outfit, height, false)
+
+
+# Is a body of this look ready to hand out at once?
+static func is_ready(role: String, outfit: Dictionary, height: float) -> bool:
+	if sync:
+		return true
+	var k := key(role, Characters.clean_outfit(outfit, role), height)
+	_mx.lock()
+	var n: int = _done.get(k, []).size()
+	_mx.unlock()
+	return n > 0 and (_seen.has(k) or _settled(k))
+
+
+static func set_paused(on: bool) -> void:
+	_mx.lock()
+	paused = on
+	_mx.unlock()
+
+
+# Is the worker between bodies (nothing being built this moment)?
+static func idle() -> bool:
+	_mx.lock()
+	var out := _building == ""
+	_mx.unlock()
+	return out
+
+
+# Looks still to build (for the log and tests).
+static func busy() -> int:
+	_mx.lock()
+	var n := _jobs.size() + (1 if _building != "" else 0)
+	_mx.unlock()
+	return n
+
+
+# Stops the worker (waits for the body it is on). The game calls this as it closes (Characters.release).
+static func stop() -> void:
+	if _thread == null:
+		return
+	_mx.lock()
+	_stop = true
+	_jobs.clear()
+	_mx.unlock()
+	_sem.post()
+	if _thread.is_started():
+		_thread.wait_to_finish()
+	_thread = null
+	_mx.lock()
+	for k in _done:
+		for r in _done[k]:
+			if is_instance_valid(r):
+				r.free()
+	_done.clear()
+	_stop = false
+	_mx.unlock()
+	_waiting.clear()
+
+
+# ---------------- inside ----------------
+
+static func _start() -> void:
+	if _thread == null:
+		Characters.check_tall()   # (the tables the worker reads, filled here on the main thread)
+		_sem = Semaphore.new()
+		_thread = Thread.new()
+		_thread.start(_run, Thread.PRIORITY_LOW)
+	if not is_instance_valid(_poller):
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree != null and tree.root != null:
+			_poller = Poller.new()
+			_poller.tick = _tick
+			_poller.name = "BodyBuilder"
+			tree.root.add_child.call_deferred(_poller)
+
+
+static func _queue(k: String, role: String, outfit: Dictionary, height: float, wanted: bool) -> void:
+	_mx.lock()
+	_jobs.append([k, role, outfit.duplicate(true), height, wanted])
+	_mx.unlock()
+	_sem.post()
+
+
+# After a finished body is handed out: another of that look is built behind it (unless one is on its way).
+static func _refill(k: String, role: String, outfit: Dictionary, height: float) -> void:
+	_mx.lock()
+	var known: bool = not _done.get(k, []).is_empty() or _building == k or _jobs.any(func(j): return j[0] == k)
+	_mx.unlock()
+	if not known:
+		_queue(k, role, outfit, height, false)
+
+
+static func _take(k: String) -> Node3D:
+	_mx.lock()
+	var list: Array = _done.get(k, [])
+	var rig: Node3D = list.pop_front() if not list.is_empty() else null
+	_mx.unlock()
+	return rig
+
+
+static func _put_back(k: String, rig: Node3D) -> void:
+	_mx.lock()
+	_done.get_or_add(k, []).push_front(rig)
+	_mx.unlock()
+
+
+static func _touch(k: String) -> void:
+	_used.erase(k)
+	_used.append(k)
+
+
+# The worker: one look at a time, the ones a rig is waiting for first.
+static func _run() -> void:
+	var libs := {}   # animation libraries it has built bodies on (a new one: the main thread primes it before the next)
+	while true:
+		_sem.wait()
+		_mx.lock()
+		if _stop:
+			_mx.unlock()
+			return
+		if paused:
+			_mx.unlock()
+			_sem.post()   # (the job is still there: look again in a moment)
+			OS.delay_msec(20)
+			continue
+		var job = null
+		for i in _jobs.size():
+			if _jobs[i][4]:
+				job = _jobs.pop_at(i)
+				break
+		if job == null and not _jobs.is_empty():
+			job = _jobs.pop_front()
+		_building = job[0] if job != null else ""
+		_mx.unlock()
+		if job == null:
+			continue
+		var held := 0
+		while _hold and not _stop and held < 2000:   # (the main thread wants the lock for a moment: Characters.prime)
+			OS.delay_msec(2)
+			held += 2
+		var t := Time.get_ticks_usec()
+		var rig := Characters.build_unready(job[1], job[2], job[3])
+		var ms := (Time.get_ticks_usec() - t) / 1000.0
+		built_ms += ms
+		built += 1
+		if ms > 150.0:
+			print("[bodies] built %s %s in %.0f ms (in the background)" % [job[1], job[2].get("head", "?"), ms])
+		if rig != null:
+			rig.set_meta("bb_built", Time.get_ticks_msec())   # (still only the worker's: not handed over yet)
+		var lib := Characters._library_of(rig)   # (read before it is handed over: it may be gone after)
+		var new_lib := lib != null and not libs.has(lib.get_instance_id())
+		if new_lib:
+			libs[lib.get_instance_id()] = true
+		_mx.lock()
+		_building = ""
+		if rig != null:
+			_done.get_or_add(job[0], []).append(rig)
+		_mx.unlock()
+		if new_lib:
+			_hold = true   # (the main thread primes it, then lets go: _prime_new)
+
+
+# Every frame on the main thread: finished bodies handed to the rigs waiting for them (a new look once settled).
+static func _tick() -> void:
+	var t0 := Time.get_ticks_usec()
+	_prime_new()
+	_tick_inner()
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	if ms > tick_ms:
+		tick_ms = ms
+		if ms > 30.0:
+			print("[bodies] handing over took %.0f ms" % ms)
+
+
+# A body built on an animation library no body has been set up on yet: what its set-up would add to that shared
+# library is added now (Characters.prime), while the worker waits, so no body waits for the worker later.
+static func _prime_new() -> void:
+	if not _hold:
+		return
+	_mx.lock()
+	var rigs := []
+	for k in _done:
+		rigs.append_array(_done[k])
+	_mx.unlock()
+	for r in rigs:
+		if is_instance_valid(r) and Characters.first_on_library(r) and not Characters.prime(r):
+			return   # (the builder is still on that body: next frame)
+	_hold = false
+
+
+# Has the first finished body of this look been built settle_ms ago (or is this look already shown this run)?
+static func _settled(k: String) -> bool:
+	_mx.lock()
+	var list: Array = _done.get(k, [])
+	var at: int = int((list[0] as Node).get_meta("bb_built", 0)) if not list.is_empty() and is_instance_valid(list[0]) else -1
+	_mx.unlock()
+	return at >= 0 and Time.get_ticks_msec() - at >= settle_ms
+
+
+static func _tick_inner() -> void:
+	var later := []   # [rig, body] the builder's lock kept from being set up this frame
+	var i := 0
+	while i < _waiting.size():
+		var p = _waiting[i]
+		if not is_instance_valid(p) or str(p.pending) == "":
+			_waiting.remove_at(i)
+			if not is_instance_valid(p):
+				_cancel_one()
+			continue
+		var k: String = p.pending
+		var rig := _take(k) if _seen.has(k) or _settled(k) else null
+		if rig == null:
+			i += 1
+			continue
+		_waiting.remove_at(i)
+		rig.set_meta("bb_key", k)
+		_seen[k] = true
+		if not _hand_over(p, rig):
+			later.append([p, rig])
+	for e in later:   # (back in line for the next frame)
+		_waiting.push_front(e[0])
+		_put_back(str(e[1].get_meta("bb_key")), e[1])
+	_trim()
+
+
+# A rig takes over its finished body and is set up. False (nothing done) if that needs the builder's lock and the
+# builder holds it (the first body on an animation library: Characters.finish).
+static func _hand_over(p: Node3D, rig: Node3D) -> bool:
+	var k := str(rig.get_meta("bb_key"))
+	var first: bool = Characters.first_on_library(rig)
+	if first and not Characters.build_lock.try_lock():
+		_hold = true   # (the worker waits for it before its next body)
+		return false
+	rig.remove_meta("bb_key")
+	p.adopt(rig)
+	Characters.finish(p)
+	if first:
+		Characters.build_lock.unlock()
+		_hold = false
+	p.pending = ""
+	p.body_ready.emit()
+	var parts := k.split("|", true, 2)
+	if parts.size() == 3:
+		var o = JSON.parse_string(parts[2])
+		if o is Dictionary:
+			_refill(k, parts[0], o, float(parts[1]))
+	return true
+
+
+# One wanted build nobody waits for any more (its rig went before it was built): dropped if not started.
+static func _cancel_one() -> void:
+	var keys := {}
+	for p in _waiting:
+		if is_instance_valid(p):
+			keys[p.pending] = int(keys.get(p.pending, 0)) + 1
+	_mx.lock()
+	var want := {}
+	for j in _jobs:
+		if j[4]:
+			want[j[0]] = int(want.get(j[0], 0)) + 1
+	for k in want:
+		if want[k] > int(keys.get(k, 0)):
+			for i in range(_jobs.size() - 1, -1, -1):
+				if _jobs[i][0] == k and _jobs[i][4]:
+					_jobs.remove_at(i)
+					break
+			break
+	_mx.unlock()
+
+
+# Finished bodies beyond SPARES a look, and KEEP in all (the longest unused first), are let go.
+static func _trim() -> void:
+	var waiting := {}
+	for p in _waiting:
+		if is_instance_valid(p):
+			waiting[p.pending] = int(waiting.get(p.pending, 0)) + 1
+	var gone := []
+	_mx.lock()
+	var total := 0
+	for k in _done:
+		var keep: int = SPARES + int(waiting.get(k, 0))
+		while (_done[k] as Array).size() > keep:
+			gone.append((_done[k] as Array).pop_back())
+		total += (_done[k] as Array).size()
+	for k in _used.duplicate():
+		if total <= KEEP:
+			break
+		if _done.has(k) and not waiting.has(k):
+			total -= (_done[k] as Array).size()
+			gone.append_array(_done[k])
+			_done.erase(k)
+	_mx.unlock()
+	for r in gone:
+		if is_instance_valid(r):
+			r.free()
+
+
+class Poller extends Node:
+	var tick: Callable
+
+	func _init() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _process(_delta: float) -> void:
+		if tick.is_valid():
+			tick.call()
+
+	func _exit_tree() -> void:
+		# (the game closing without Characters.release: the worker must not outlive the scene)
+		load("res://scripts/body_builder.gd").stop()

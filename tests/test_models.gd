@@ -1192,9 +1192,14 @@ func _run() -> void:
 		if is_equal_approx(absf(n29_cp.x), 2.4) and (is_equal_approx(n29_cp.z, -1.6) or is_equal_approx(n29_cp.z, 2.8)) and (cs as CollisionShape3D).shape is BoxShape3D:
 			n29_pillars += 1
 	var n29_modes := []
-	var n29_dress: Mesh = (s28_den.get_node("Dressing") as MeshInstance3D).mesh
-	for n29_i in n29_dress.get_surface_count():
-		n29_modes.append((n29_dress.surface_get_material(n29_i) as ShaderMaterial).get_shader_parameter("mode"))
+	for n29_part in ["Dressing", "DressingInside"]:   # (perf.gd: what is inside the walls is its own mesh)
+		var n29_dn := s28_den.get_node_or_null(n29_part) as MeshInstance3D
+		if n29_dn == null:
+			continue
+		for n29_i in n29_dn.mesh.get_surface_count():
+			var n29_md = (n29_dn.mesh.surface_get_material(n29_i) as ShaderMaterial).get_shader_parameter("mode")
+			if not (n29_md in n29_modes):
+				n29_modes.append(n29_md)
 	# (fourth look: one pillar is broken off half way up: a stump, no hanging top, no rubble)
 	check(s28_den.get_node_or_null("Chimney") != null and s28_den.get_node_or_null("FireL") != null and n29_pillars == 4
 			and 11 in n29_modes and 12 in n29_modes and not (13 in n29_modes),
@@ -1264,10 +1269,16 @@ func _run() -> void:
 	# (third look: the leaves, their ironwork, the chandelier, the relics, the finial and the rose's ring are fine
 	# work in nodes of their own, as the Den's dressing is: chapel_dress.gd)
 	var n29_fine := []
-	var n29_dm := n29_chapel.get_node_or_null("Dressing") as MeshInstance3D
-	if n29_dm != null:
+	var n29_fmats := []
+	for n29_part in ["Dressing", "DressingInside"]:   # (perf.gd: what is inside the walls is its own mesh)
+		var n29_dm := n29_chapel.get_node_or_null(n29_part) as MeshInstance3D
+		if n29_dm == null:
+			continue
 		for n29_j in n29_dm.mesh.get_surface_count():
-			n29_fine.append((n29_dm.mesh.surface_get_material(n29_j) as ShaderMaterial).get_shader_parameter("mode"))
+			var n29_fmat := n29_dm.mesh.surface_get_material(n29_j) as ShaderMaterial
+			if not (n29_fmat in n29_fmats):
+				n29_fmats.append(n29_fmat)
+				n29_fine.append(n29_fmat.get_shader_parameter("mode"))
 	var n29_doors := n29_chapel.get_node_or_null("Doors") as MeshInstance3D
 	check(n29_leaves == 2 and n29_font and HollowBuildings.WATER in n29_cm and HollowBuildings.SANCT in n29_cm and HollowBuildings.TAPESTRY in n29_cm and HollowBuildings.STAINED in n29_cm
 			and n29_doors != null and n29_doors.mesh.surface_get_material(0) != null and n29_fine.size() == 8 and n29_chapel.get_node_or_null("Candles") is OmniLight3D
@@ -1285,8 +1296,10 @@ func _run() -> void:
 	for n29_id: String in N29Vehicles.BUILDERS:
 		n29_plates[N29Vehicles.PLATES.get(n29_id, "")] = true
 	check(n29_plates.size() == N29Vehicles.BUILDERS.size() and not n29_plates.has(""), "every vehicle has a number plate of its own (%d)" % n29_plates.size())
-	check(not S28Refined.has("halloween/bench") and S28Refined.has("halloween/post_lantern")
-			and S28Refined.has("halloween/lantern_standing"), "the graveyard's props are the KayKit models again; the lanterns and posts stay hand-built (the gravestones were rebuilt again on Dec 6: flora_graves.gd)")
+	check(S28Refined.has("halloween/bench") and S28Refined.has("halloween/crypt") and S28Refined.has("halloween/pumpkin_orange")
+			and not S28Refined.has("halloween/bone_B") and not S28Refined.has("halloween/path_A")
+			and S28Refined.has("halloween/post_lantern") and S28Refined.has("halloween/lantern_standing"),
+			"the graveyard is hand-built again (Dec 9 night: graveyard_stone/props/small.gd; the loose bones and Paths A-D stay KayKit)")
 	check(HollowBuildings.size("curb").is_equal_approx(Vector3(2.0, 0.45, 0.45)), "a curb is the road pieces' own kerb: 0.45 m wide and tall (%s)" % HollowBuildings.size("curb"))
 	check(MapData.MAX_GRID >= 1600 and MapData.MAX_REPEAT >= 200, "floors pull out further (%d in a row, %d in a floor)" % [MapData.MAX_REPEAT, MapData.MAX_GRID])
 	# Esc in Creative asks before leaving (Ted, Nov 28)
@@ -1630,7 +1643,8 @@ func _run() -> void:
 			if (part as MeshInstance3D).mesh != null:
 				total += (part as MeshInstance3D).mesh.get_faces().size() / 3
 		return total
-	# (the examples are KayKit models nobody has rebuilt: the kitchen's bowl and crate were, on Nov 28)
+	# (the examples are KayKit models nobody has rebuilt: the kitchen's bowl and crate were, on Nov 28; Dec 9 night only
+	# a few KayKit models are left: the loose bones, Paths A-D, some city pieces)
 	var bowl_raw := Models._raw("halloween/bone_B")
 	var bowl := Models.instance("halloween/bone_B")
 	check(count.call(bowl) >= count.call(bowl_raw) * 2, "a bone is rounded out (%d triangles, from %d)" % [count.call(bowl), count.call(bowl_raw)])
@@ -1686,7 +1700,7 @@ func _run() -> void:
 			if why != "":
 				torn.append("%s: %s" % [id, why])
 		holder.free()
-	check(rounded > 25 and torn.is_empty(), "rounding %d model meshes opens no seams and changes no shapes %s" % [rounded, str(torn.slice(0, 5))])
+	check(rounded >= 4 and torn.is_empty(), "rounding %d model meshes opens no seams and changes no shapes %s" % [rounded, str(torn.slice(0, 5))])
 
 	# Road signs (Ted, Nov 27): every one builds, solid, in a handful of draw calls, and every speed is a look
 	var RoadSigns = load("res://scripts/road_signs.gd")

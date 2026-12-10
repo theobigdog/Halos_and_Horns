@@ -213,7 +213,7 @@ static func _body_mesh() -> ArrayMesh:
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_GLOVE)
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit())
+	_cache["body"] = F.true_normals(b, b.commit(), true)
 	return _cache["body"]
 
 
@@ -1585,7 +1585,9 @@ void fragment() {
 		c = skin_col;
 		rough = 0.5;
 		spec = 0.4;
-		back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
+		// (up her chest and neck the skin's fill eases to her face's, so face, neck and chest share one shade tone:
+		// Ted, Dec 9, "in shade the base of the neck and upper chest go dark/mauve")
+		back = mix(skin_col * vec3(0.5, 0.2, 0.15) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 	} else if (part < 1.5) {
 		// the plates (COLOR.a says which)
 		plate = 1.0;

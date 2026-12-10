@@ -131,6 +131,7 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 				load(STAND_IN).add(sk, "head", role, skin_hex)
 		"upper":
 			K.put(sk, "LK_Body", _body_mesh(), material(skin, false))
+			K.put(sk, "LK_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "LK_Coat", _coat_mesh(), material(skin, true))
 			K.put(sk, "LK_Trims", _trims_mesh(), material(skin, false))
 		"lower":
@@ -351,8 +352,17 @@ static func _body_mesh() -> ArrayMesh:
 			rings.append(ring)
 		b.tube(rings, false)
 	# (the figure's own normals on the sweater's torso, so it shades as one surface up into the neck)
-	_cache["body"] = F.true_normals(b, b.commit())
+	# (the skin above the V is its own mesh, taking no shadows as her head's neck does: F.split_bare)
+	var both := F.split_bare(F.true_normals(b, b.commit(), true), P_SWEATER, NECK_V)
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
+
+
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
 
 
 # ================================================================ the coat
@@ -1773,14 +1783,14 @@ void fragment() {
 
 # ================================================================ the materials
 
-static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	return K.material("lightkeeper" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER.replace("$NECKLINE", F.neckline_code()), params)
+	return K.material("lightkeeper" + ("2" if two_sided else "") + ("n" if no_shadows else ""),
+			("shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "", ", shadows_disabled" if no_shadows else ""]) + SHADER.replace("$NECKLINE", F.neckline_code()), params)
 
 
 # The hanging pieces (lantern, key): the same shader, hung from `pivot` by gravity and swinging (HANG).
@@ -1955,7 +1965,9 @@ void fragment() {
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	if (part < 0.5) {
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
-		back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
+		// (up her chest and neck the skin's fill eases to her face's, so face, neck and chest share one shade tone:
+		// Ted, Dec 9, "in shade the base of the neck and upper chest go dark/mauve")
+		back = mix(skin_col * vec3(0.5, 0.2, 0.15) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 		rough = 0.55;
 	} else if (part < 1.5) {
 		if (rp.y < 1.39) {
@@ -1967,7 +1979,7 @@ void fragment() {
 		} else if (rp.y > 1.9 || (rp.z > 0.02 && neck_d(rp) < 0.0)) {
 			// her skin above the sweater's V-neck
 			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
-			back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
+			back = mix(skin_col * vec3(0.5, 0.2, 0.15) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 			rough = 0.55;
 		} else if (rp.z > 0.02 && neck_d(rp) < 0.013) {
 			// the V-neck's ribbed band, its ribs running in from the edge, mitred at the point

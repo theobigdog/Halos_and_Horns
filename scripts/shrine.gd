@@ -20,9 +20,8 @@ var _voice: AudioStreamPlayer3D
 var _glow := 0.0
 var _runes: Node3D
 var _rings := []               # the orb's two turning rings
-var _halos := []               # the halos over the angel pillars
 var _rune_mats := []
-var _motes := []               # [mesh, base, speed, phase, drift]
+var _motes := []               # [multimesh, index, base, speed, phase, drift]
 
 static var _chime: AudioStreamWAV
 
@@ -38,16 +37,15 @@ func _ready() -> void:
 	shape.shape = cyl
 	shape.position.y = 0.125
 	dais.add_child(shape)
-	var dm := MeshInstance3D.new()
 	var dmesh := CylinderMesh.new()
 	dmesh.top_radius = 1.6
 	dmesh.bottom_radius = 1.75
 	dmesh.height = 0.25
-	dm.mesh = dmesh
-	dm.material_override = PropLib.mat(Color(0.75, 0.72, 0.68), "stone")
-	dm.position.y = 0.125
-	dais.add_child(dm)
 	add_child(dais)
+	# (Dec 9 night, frame cost: the shrine was 134 separate things to draw, 106 draw calls and 205 more in the
+	# shadows. Its fixed parts are now one mesh with a surface per material (`_merge`), the turning rune ring one
+	# mesh, the two bobbing halos one, the d20's numbers one, the motes two MultiMeshes. The same look.)
+	_put(_static, dmesh, PropLib.mat(Color(0.75, 0.72, 0.68), "stone"), Vector3(0, 0.125, 0))
 	_build_ornaments()
 
 	_crystal = Node3D.new()
@@ -338,6 +336,14 @@ func _d20(r: float) -> Node3D:
 	var sc := r / sqrt(1.0 + t * t)
 	var gold_c := Color(0.8, 0.52, 0.08)
 	var ruby_c := Color(0.5, 0.01, 0.03)
+	# the numbers: flat text meshes in two colours, merged (they were 20 Label3Ds: 20 draws, all see-through)
+	var nums_parts := []
+	var ink := {}
+	for upper_face: bool in [true, false]:
+		var im := StandardMaterial3D.new()
+		im.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		im.albedo_color = Color(0.3, 0.1, 0.02) if upper_face else Color(1.0, 0.9, 0.6)
+		ink[upper_face] = im
 	for fi in faces.size():
 		var f: Array = faces[fi]
 		var c: Vector3 = (f[0] + f[1] + f[2]) / 3.0
@@ -359,18 +365,15 @@ func _d20(r: float) -> Node3D:
 			st.set_color(col)
 			st.set_uv(Vector2(float(fi), 0.0))
 			st.add_vertex(q * sc)
-		# its number, flat on the face
-		var lbl := Label3D.new()
-		lbl.text = str(nums.get(fi, fi + 1))
-		lbl.font_size = 64
-		lbl.pixel_size = 0.0022
-		lbl.outline_size = 0
-		lbl.modulate = Color(0.3, 0.1, 0.02) if upper else Color(1.0, 0.9, 0.6)
-		lbl.double_sided = false
-		lbl.shaded = false
-		lbl.basis = Basis.looking_at(-nrm, Vector3.UP if absf(nrm.y) < 0.95 else Vector3.FORWARD)
-		lbl.position = c * sc * 1.03
-		n.add_child(lbl)
+		# its number, flat on the face (as the Label3D it was: 64 px font at 0.0022 m a pixel, unlit)
+		var tm := TextMesh.new()
+		tm.text = str(nums.get(fi, fi + 1))
+		tm.font_size = 64
+		tm.pixel_size = 0.0022
+		tm.depth = 0.0
+		tm.curve_step = 2.0   # (coarser curves than the default: these are a few centimetres tall)
+		var face_xf := Transform3D(Basis.looking_at(-nrm, Vector3.UP if absf(nrm.y) < 0.95 else Vector3.FORWARD), c * sc * 1.03)
+		_put(nums_parts, tm, ink[upper], face_xf)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()
@@ -379,7 +382,89 @@ func _d20(r: float) -> Node3D:
 	mat.shader = sh
 	mi.material_override = mat
 	n.add_child(mi)
+	var nmi := MeshInstance3D.new()
+	nmi.name = "Numbers"
+	nmi.mesh = _merge(nums_parts)
+	nmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(nmi)
 	return n
+
+
+# Parts gathered to be drawn as one mesh: [[mesh, material, transform], ...].
+var _static := []        # the dais, steps, band and pillars (casting shadows)
+var _static_flat := []   # the horns' necks (no shadow, as before)
+var _halo_parts := []    # the two halos (bob together)
+var _halo_node: MeshInstance3D
+
+
+static func _put(into: Array, mesh: Mesh, mat: Material, at, scale := Vector3.ONE) -> void:
+	var xf: Transform3D = at if at is Transform3D else Transform3D(Basis.from_scale(scale), at)
+	into.append([mesh, mat, xf])
+
+
+# One ArrayMesh, a surface per material (in the order first met), every part moved by its transform. Positions,
+# normals (by the inverse transpose, for the squashed tori), UVs and colours; no tangents (no material here
+# needs them: the stone and metal ones are triplanar).
+static func _merge(parts: Array) -> ArrayMesh:
+	var order := []
+	var by := {}
+	for p: Array in parts:
+		var id: int = (p[1] as Material).get_instance_id()
+		if not by.has(id):
+			by[id] = []
+			order.append(id)
+		by[id].append(p)
+	var out := ArrayMesh.new()
+	for id: int in order:
+		var list: Array = by[id]
+		var vs := PackedVector3Array()
+		var ns := PackedVector3Array()
+		var us := PackedVector2Array()
+		var cs := PackedColorArray()
+		var ix := PackedInt32Array()
+		var with_col := false
+		for p: Array in list:
+			var m: Mesh = p[0]
+			for s in m.get_surface_count():
+				if m.surface_get_arrays(s)[Mesh.ARRAY_COLOR] != null:
+					with_col = true
+		for p: Array in list:
+			var m: Mesh = p[0]
+			var xf: Transform3D = p[2]
+			var nb := xf.basis.inverse().transposed()
+			var flip := xf.basis.determinant() < 0.0
+			for s in m.get_surface_count():
+				var a := m.surface_get_arrays(s)
+				var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var pn = a[Mesh.ARRAY_NORMAL]
+				var pu = a[Mesh.ARRAY_TEX_UV]
+				var pc = a[Mesh.ARRAY_COLOR]
+				var base := vs.size()
+				for i in pv.size():
+					vs.append(xf * pv[i])
+					ns.append((nb * (pn[i] as Vector3)).normalized() if pn != null and (pn as PackedVector3Array).size() > i else Vector3.UP)
+					us.append(pu[i] if pu != null and (pu as PackedVector2Array).size() > i else Vector2.ZERO)
+					if with_col:
+						cs.append(pc[i] if pc != null and (pc as PackedColorArray).size() > i else Color.WHITE)
+				var pi = a[Mesh.ARRAY_INDEX]
+				if pi == null or (pi as PackedInt32Array).is_empty():
+					pi = PackedInt32Array(range(pv.size()))
+				var pix: PackedInt32Array = pi
+				for t in range(0, pix.size() - 2, 3):
+					ix.append(base + pix[t])
+					ix.append(base + (pix[t + 2] if flip else pix[t + 1]))
+					ix.append(base + (pix[t + 1] if flip else pix[t + 2]))
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = vs
+		arr[Mesh.ARRAY_NORMAL] = ns
+		arr[Mesh.ARRAY_TEX_UV] = us
+		if with_col:
+			arr[Mesh.ARRAY_COLOR] = cs
+		arr[Mesh.ARRAY_INDEX] = ix
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(out.get_surface_count() - 1, (list[0] as Array)[1])
+	return out
 
 const HELL := Color(0.95, 0.15, 0.08)
 
@@ -416,13 +501,13 @@ func _build_ornaments() -> void:
 	var dark := PropLib.mat(Color(0.22, 0.18, 0.2), "stone")
 	var gold := PropLib.mat(Color(0.95, 0.75, 0.3), "metal")
 	# A smaller second step on top, and a gold band around the edge
-	_mesh(_cyl(1.15, 1.25, 0.12), stone, Vector3(0, 0.31, 0))
+	_put(_static, _cyl(1.15, 1.25, 0.12), stone, Vector3(0, 0.31, 0))
 	var band := TorusMesh.new()
 	band.rings = 32   # (Godot's default 64 x 32 is ~4000 triangles; Nov 26 audit)
 	band.ring_segments = 12
 	band.inner_radius = 1.62
 	band.outer_radius = 1.72
-	_mesh(band, gold, Vector3(0, 0.24, 0)).scale.y = 0.5
+	_put(_static, band, gold, Vector3(0, 0.24, 0), Vector3(1, 0.5, 1))
 	# The sigil rug under the d20 (Ted, Nov 25, from a picture he liked): a charred, ragged-edged cloth,
 	# two worn gold rings studded with gold dots, a crimson field, a gold pentagram with the star filled
 	# in, and a gold rune in each of the five panels between its points. All drawn by a shader.
@@ -448,29 +533,32 @@ func _build_ornaments() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1777   # the same runes on every screen
 	var count := 14
+	var rune_parts := []
+	var hell := _glow_mat(HELL, 1.3)   # (one for all seven: they pulse together)
+	_rune_mats.append(hell)
 	for i in count:
 		var a := TAU * (i + 0.5) / count
 		var holy := i < count / 2
-		var mat := _gold_mat() if holy else _glow_mat(HELL, 1.3)
-		if not holy:
-			_rune_mats.append(mat)
-		var glyph := Node3D.new()
-		glyph.position = Vector3(cos(a), 0, sin(a)) * 1.38
-		glyph.rotation.y = -a + PI / 2
-		_runes.add_child(glyph)
+		var mat := _gold_mat() if holy else hell
+		var glyph := Transform3D(Basis(Vector3.UP, -a + PI / 2), Vector3(cos(a), 0, sin(a)) * 1.38)
 		# Each rune: a stem and two or three strokes, a different shape every time
-		_mesh(_box(Vector3(0.035, 0.01, 0.26)), mat, Vector3.ZERO, glyph)
+		_put(rune_parts, _box(Vector3(0.035, 0.01, 0.26)), mat, glyph)
 		for k in rng.randi_range(2, 3):
-			var stroke := _mesh(_box(Vector3(0.03, 0.01, rng.randf_range(0.1, 0.18))), mat,
-					Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.1, 0.1)), glyph)
-			stroke.rotation.y = rng.randf_range(-1.2, 1.2)
+			var stroke_box := _box(Vector3(0.03, 0.01, rng.randf_range(0.1, 0.18)))
+			var stroke_at := Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.1, 0.1))
+			var stroke_turn := rng.randf_range(-1.2, 1.2)
+			_put(rune_parts, stroke_box, mat, glyph * Transform3D(Basis(Vector3.UP, stroke_turn), stroke_at))
 		if holy and i % 2 == 0:   # some holy runes get a little ring
 			var ring := TorusMesh.new()
 			ring.rings = 32   # (Godot's default 64 x 32 is ~4000 triangles; Nov 26 audit)
 			ring.ring_segments = 12
 			ring.inner_radius = 0.06
 			ring.outer_radius = 0.085
-			_mesh(ring, mat, Vector3(0, 0, -0.17), glyph).scale.y = 0.2
+			_put(rune_parts, ring, mat, glyph * Transform3D(Basis.from_scale(Vector3(1, 0.2, 1)), Vector3(0, 0, -0.17)))
+	var rune_mi := MeshInstance3D.new()
+	rune_mi.name = "Runes"
+	rune_mi.mesh = _merge(rune_parts)
+	_runes.add_child(rune_mi)
 	# Four pillars at the corners of the dais, angels and demons facing each other across it (Ted, Nov 20):
 	# ivory angel pillars with a floating halo, dark demon pillars topped with horns and a trident.
 	var ivory := PropLib.mat(Color(1.0, 0.96, 0.86), "marble")
@@ -479,28 +567,23 @@ func _build_ornaments() -> void:
 		var a := TAU * k / 4.0 + PI / 4.0
 		var at := Vector3(cos(a), 0, sin(a)) * 1.45
 		var holy := k % 2 == 0   # opposite corners match
-		var pil := Node3D.new()
-		pil.position = at + Vector3(0, 0.25, 0)
-		add_child(pil)
-		_mesh(_cyl(0.11, 0.15, 0.12, 12 if holy else 8), gold if holy else dark, Vector3(0, 0.06, 0), pil)
-		_mesh(_cyl(0.08, 0.1, 1.1, 12 if holy else 8), ivory if holy else dark, Vector3(0, 0.67, 0), pil)
-		_mesh(_cyl(0.13, 0.1, 0.1, 12 if holy else 8), gold if holy else dark, Vector3(0, 1.27, 0), pil)
+		var pil := at + Vector3(0, 0.25, 0)
+		_put(_static, _cyl(0.11, 0.15, 0.12, 12 if holy else 8), gold if holy else dark, pil + Vector3(0, 0.06, 0))
+		_put(_static, _cyl(0.08, 0.1, 1.1, 12 if holy else 8), ivory if holy else dark, pil + Vector3(0, 0.67, 0))
+		_put(_static, _cyl(0.13, 0.1, 0.1, 12 if holy else 8), gold if holy else dark, pil + Vector3(0, 1.27, 0))
 		if holy:
 			var halo := TorusMesh.new()
 			halo.rings = 32   # (Godot's default 64 x 32 is ~4000 triangles; Nov 26 audit)
 			halo.ring_segments = 12
 			halo.inner_radius = 0.1
 			halo.outer_radius = 0.135
-			var h := _mesh(halo, _gold_mat(), Vector3(0, 1.55, 0), pil)
-			h.rotation.x = 0.25
-			_halos.append(h)
+			_put(_halo_parts, halo, _gold_mat(), Transform3D(Basis(Vector3.RIGHT, 0.25), pil + Vector3(0, 1.55, 0)))
 		else:
 			# big curved horns sweeping out and up from the top (Wife's notes, Nov 21: instead of a trident).
 			# Ted, Nov 25: "more wicked, cruel twisting": gnarled, spiralling horns with ridged rings,
 			# a twisting keel, little barbs, and a hooked tip glowing ember-hot (see _horn_mesh)
 			for side in [-1.0, 1.0]:
-				_mesh(_horn_mesh(side), _horn_mat(), Vector3.ZERO, pil).cast_shadow = \
-						GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				_put(_static, _horn_mesh(side), _horn_mat(), pil)
 			# The horns grow out of one gnarled knot of horn sitting on the pillar's top, so pillar, knot and
 			# horns read as one piece (playtest, Nov 26: the horns didn't look continuous with the pillar;
 			# they used to stick out of the side of an iron collar).
@@ -509,9 +592,21 @@ func _build_ornaments() -> void:
 			knot.height = 0.2
 			knot.radial_segments = 16
 			knot.rings = 8
-			_mesh(knot, _horn_mat(), Vector3(0, 1.36, 0), pil)
-			var neck := _mesh(_cyl(0.135, 0.1, 0.08, 16), _horn_mat(), Vector3(0, 1.3, 0), pil)
-			neck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_put(_static, knot, _horn_mat(), pil + Vector3(0, 1.36, 0))
+			_put(_static_flat, _cyl(0.135, 0.1, 0.08, 16), _horn_mat(), pil + Vector3(0, 1.3, 0))
+	var whole := MeshInstance3D.new()
+	whole.name = "Stone"
+	whole.mesh = _merge(_static)
+	add_child(whole)
+	var necks := MeshInstance3D.new()
+	necks.name = "Necks"
+	necks.mesh = _merge(_static_flat)
+	necks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(necks)
+	_halo_node = MeshInstance3D.new()
+	_halo_node.name = "Halos"
+	_halo_node.mesh = _merge(_halo_parts)
+	add_child(_halo_node)
 	# Gold sparkles rising on the holy side, red embers on the hellish side
 	_add_motes(HOLY, Vector3(0, 0.4, -0.7), 0.3)
 	_add_motes(HELL, Vector3(0, 0.4, 0.7), -0.3)
@@ -728,21 +823,27 @@ func _add_motes(color: Color, at: Vector3, drift: float) -> void:
 	mesh.radial_segments = 6
 	mesh.rings = 3
 	mesh.material = _glow_mat(color, 3.0)
+	# (one MultiMesh for the 14: they were 14 nodes)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = 14
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.custom_aabb = AABB(at + Vector3(-1.6, -0.2, -1.0), Vector3(3.2, 2.6, 2.0))   # (where they can get to)
+	add_child(mmi)
 	for i in 14:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
 		var base := at + Vector3(rng.randf_range(-1.2, 1.2), 0.0, rng.randf_range(-0.6, 0.6))
-		_motes.append([mi, base, rng.randf_range(0.3, 0.7), rng.randf(), drift])
+		_motes.append([mm, i, base, rng.randf_range(0.3, 0.7), rng.randf(), drift])
 
 
 func _move_motes() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	for m in _motes:
-		var k := fmod(t * m[2] / 1.8 + m[3], 1.0)   # 0 -> 1 as it rises, then starts over
-		m[0].position = m[1] + Vector3(m[4] * k + sin(t * 2.0 + m[3] * 9.0) * 0.05, k * 1.8, 0.0)
-		m[0].scale = Vector3.ONE * sin(k * PI)
+		var k := fmod(t * m[3] / 1.8 + m[4], 1.0)   # 0 -> 1 as it rises, then starts over
+		var at: Vector3 = m[2] + Vector3(m[5] * k + sin(t * 2.0 + m[4] * 9.0) * 0.05, k * 1.8, 0.0)
+		(m[0] as MultiMesh).set_instance_transform(m[1], Transform3D(Basis.from_scale(Vector3.ONE * maxf(sin(k * PI), 0.001)), at))
 
 
 # Someone started swapping here: light it up for everyone to see and hear.
@@ -754,8 +855,7 @@ func flare() -> void:
 
 func _process(delta: float) -> void:
 	_crystal.rotation.y += delta * (4.0 if _glow > 0.0 else 0.6)
-	for h in _halos:
-		h.position.y = 1.55 + sin(Time.get_ticks_msec() / 500.0) * 0.04
+	_halo_node.position.y = sin(Time.get_ticks_msec() / 500.0) * 0.04   # (both halos bob together, as before)
 	for i in _rings.size():
 		_rings[i].rotation.x += delta * (1.1 if i == 0 else -0.8) * (3.0 if _glow > 0.0 else 1.0)
 	_runes.rotation.y -= delta * (1.5 if _glow > 0.0 else 0.15)

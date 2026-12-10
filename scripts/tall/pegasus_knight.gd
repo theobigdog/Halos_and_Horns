@@ -277,7 +277,7 @@ static func _body_mesh() -> ArrayMesh:
 		F.arm(b, side, P_BODICE, 16)
 		b.group()
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit())
+	_cache["body"] = F.true_normals(b, b.commit(), true)
 	return _cache["body"]
 
 
@@ -1834,7 +1834,9 @@ void fragment() {
 	if (part < 0.5) {
 		// skin (her head's: pegasus_knight_head.gd draws it the same), a faint rosy glow at its edges
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
-		back = skin_col * vec3(0.55, 0.25, 0.16) * 0.4;
+		// (up her chest and neck the skin's fill eases to her face's, so face, neck and chest share one shade tone:
+		// Ted, Dec 9, "in shade the base of the neck and upper chest go dark/mauve")
+		back = mix(skin_col * vec3(0.55, 0.25, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 		c = mix(c, c * vec3(1.04, 0.98, 1.02) + vec3(0.02, 0.0, 0.02), fres * 0.3);
 		rough = 0.5;
 		spec = 0.4;
@@ -1862,7 +1864,7 @@ void fragment() {
 		float dn = rp.y - neck;
 		if (dn > 0.0) {
 			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
-			back = skin_col * vec3(0.55, 0.25, 0.16) * 0.4;
+			back = mix(skin_col * vec3(0.55, 0.25, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 			rough = 0.5;
 			spec = 0.4;
 		} else {
@@ -1969,7 +1971,7 @@ void fragment() {
 		// pale stockings, a soft sheen; a lace scallop at the top under the gold band; skin above it
 		if (rp.y > GARTER + 0.006) {
 			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
-			back = skin_col * vec3(0.55, 0.25, 0.16) * 0.4;
+			back = mix(skin_col * vec3(0.55, 0.25, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 			rough = 0.5;
 			spec = 0.4;
 		} else {

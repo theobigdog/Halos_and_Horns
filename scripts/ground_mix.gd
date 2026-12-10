@@ -43,7 +43,9 @@ static func globals() -> void:
 	if _ready:
 		return
 	_ready = true
-	var have := RenderingServer.global_shader_parameter_get_list()
+	# (global_shader_parameter_get_list() is editor-only: outside the editor it logs an error and returns nothing.
+	# No project setting declares these four, and `_ready` keeps this to once a run, so they are always new here.)
+	var have: Array[StringName] = []
 	var img := Image.create(1, 2, false, Image.FORMAT_RGBAH)
 	_tex = ImageTexture.create_from_image(img)
 	if not have.has(&"ground_mix"):

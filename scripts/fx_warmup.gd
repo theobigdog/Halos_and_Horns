@@ -30,7 +30,7 @@ static func sounds() -> void:
 	var kinds: Array = Blessings.names() + ["book", "vacuum"]
 	if not "sara_pixie" in kinds:
 		kinds.append("sara_pixie")   # (Pixie Dust: a blessing not in the everyday list)
-	WorkerThreadPool.add_task(func():
+	preload("res://scripts/bg_tasks.gd").add(func():
 		# (only the pure _make functions run here; the caches are filled back on the main thread)
 		var made := []
 		made.append([FireSounds._cache, "whoosh", FireSounds._make_whoosh()])
@@ -107,6 +107,10 @@ static func _materials() -> Array:
 		var n: Node3D = potions.make(id)
 		_potion_mats(n, mats)
 		n.free()
+	# (the jack-o'-lanterns lit with E: their glowing flesh, wax and flame, Dec 9 night: graveyard_small.gd)
+	var gy_small = load("res://scripts/graveyard_small.gd")
+	for b in ["flesh_lit", "wax_lit", "flame"]:
+		mats.append(gy_small.material(b))
 	return mats
 
 

@@ -246,8 +246,8 @@ static func default_outfit(role: String) -> Dictionary:
 	if is_tall(t):
 		for s in ["head", "upper", "lower"]:
 			d[s] = t
-		if tall_script(t).CROWN != "":
-			d["crown"] = tall_script(t).CROWN
+		if str(tall_info(t)[2]) != "":
+			d["crown"] = tall_info(t)[2]
 	return d
 
 
@@ -268,7 +268,7 @@ const BARE_CROWN := ["VeiledWarden"]
 static func set_crown(t: String) -> String:
 	if t in BARE_CROWN:
 		return "none"
-	return str(tall_script(t).CROWN) if is_tall(t) else ""
+	return str(tall_info(t)[2]) if is_tall(t) else ""
 
 
 # Matching sets: every listed outfit, whole (the heads listed on their own, like the Angel-Mage's, have none).
@@ -278,7 +278,6 @@ static func matching_sets(role: String) -> Array:
 	# (the tall characters first: they are the team's own now, the classics after them)
 	for t in listed_pieces(role).map(func(e): return e[2]):
 		var o := d.duplicate()
-		var s = tall_script(t)
 		o["head"] = t
 		o["upper"] = t
 		o["lower"] = t
@@ -309,15 +308,52 @@ static func matching_sets(role: String) -> Array:
 # (a tall body whose script isn't there yet counts as nothing: one still being built never breaks a build)
 static func is_tall(c: String) -> bool:
 	var n := c.get_slice(":", 0)
-	if not TALL.has(n) or not ResourceLoader.exists(TALL[n]):
+	if not TALL.has(n):
 		return false
-	if not _sound.has(n):   # (one that doesn't load, half-written by an agent, counts as nothing too: once per run)
-		var s = load(TALL[n])
-		_sound[n] = s is GDScript and (s as GDScript).get_script_constant_map().has("ROLE")
-	return _sound[n]
+	if not _checked:
+		check_tall()
+	return _sound.get(n, false)
 
 
-static var _sound := {}   # tall name -> its script loads and is a character
+static var _sound := {}   # tall name -> its script is there and is a character
+static var _infos := {}   # tall name -> [ROLE, LABEL, CROWN, CROWN_LABEL, natural skin] (tall_info)
+static var _checked := false
+const INDEX_PATH := "res://scripts/tall_index.gd"
+
+
+# Which tall characters are there, and what the Wardrobe needs to know of each, all at once (on the main thread, before
+# anything is built in the background: after this the tables are only read). From scripts/tall_index.gd
+# (tools/make_tall_index.gd) without loading the 69 scripts (Dec 9: that was 3.5 s of every start-up); one missing from
+# it is loaded to check it, as before (one that doesn't load, half-written by an agent, counts as nothing).
+static func check_tall() -> void:
+	if _checked:
+		return
+	var index: Dictionary = load(INDEX_PATH).INDEX if ResourceLoader.exists(INDEX_PATH) else {}
+	var sound := {}
+	var infos := {}
+	for n in TALL:
+		if not ResourceLoader.exists(TALL[n]):
+			sound[n] = false
+		elif index.has(n):
+			sound[n] = true
+			infos[n] = index[n]
+		else:
+			var s = load(TALL[n])
+			sound[n] = s is GDScript and (s as GDScript).get_script_constant_map().has("ROLE")
+			if sound[n]:
+				var cm: Dictionary = (s as GDScript).get_script_constant_map()
+				infos[n] = [str(cm["ROLE"]), str(cm.get("LABEL", n)), str(cm.get("CROWN", "")), str(cm.get("CROWN_LABEL", "")),
+						_natural_skin(s)]
+	_sound = sound
+	_infos = infos
+	_checked = true
+
+
+# [ROLE, LABEL, CROWN, CROWN_LABEL, natural skin colour or ""] of a tall character that is there.
+static func tall_info(c: String) -> Array:
+	if not _checked:
+		check_tall()
+	return _infos.get(c.get_slice(":", 0), ["", c, "", "", ""])
 
 
 static func tall_script(c: String):
@@ -326,7 +362,7 @@ static func tall_script(c: String):
 
 # Every tall body of a team that is there, listed or not.
 static func _tall_all(role: String) -> Array:
-	return TALL.keys().filter(func(t): return is_tall(t) and tall_script(t).ROLE == role)
+	return TALL.keys().filter(func(t): return is_tall(t) and tall_info(t)[0] == role)
 
 
 # The heads the Wardrobe lists (LISTED_HEADS, those that are there; the Sara set's are SaraSet's to list).
@@ -342,7 +378,7 @@ static func _listed(table: Dictionary, role: String, n := 1) -> Array:
 	for e in table[role] + table[other]:
 		var ok := true
 		for i in n:
-			ok = ok and is_tall(str(e[i])) and tall_script(str(e[i])).ROLE == role
+			ok = ok and is_tall(str(e[i])) and tall_info(str(e[i]))[0] == role
 		if ok:
 			out.append(e)
 	return out
@@ -353,7 +389,7 @@ static func head_label(t: String, role: String) -> String:
 	for e in LISTED_HEADS[role] + LISTED_HEADS["demon" if role == "angel" else "angel"]:
 		if e[0] == t and e[1] != "":
 			return e[1]
-	return tall_script(t).LABEL if is_tall(t) else t
+	return str(tall_info(t)[1]) if is_tall(t) else t
 
 
 # The upper and lower pieces the Wardrobe lists: [piece, label, the head whose outfit it is].
@@ -382,11 +418,14 @@ static func _owner_head(piece: String, role: String) -> String:
 # The crowns the tall characters bring: [id, label, script] (`every`: the Sara set's too, for building).
 static func tall_crowns(role: String, every := false) -> Array:
 	var out := []
-	for t in (_tall_all(role) if every else tall_names(role)):
-		var s = tall_script(t)
-		if s.CROWN != "":
-			out.append([s.CROWN, s.CROWN_LABEL, s])
+	for t in _crown_owners(role, every):
+		out.append([tall_info(t)[2], tall_info(t)[3], tall_script(t)])
 	return out
+
+
+# The tall characters that bring a crown, in tall_crowns' order (nothing loaded: the Wardrobe's list is made from these).
+static func _crown_owners(role: String, every := false) -> Array:
+	return (_tall_all(role) if every else tall_names(role)).filter(func(t): return str(tall_info(t)[2]) != "")
 
 
 # Which body a piece is made for: "classic" (every KayKit piece fits every other), a tall figure (TALL_FIGURE), or a
@@ -401,7 +440,7 @@ static func body_kind(piece: String) -> String:
 static func body_label(kind: String) -> String:
 	if BODY_LABELS.has(kind):
 		return BODY_LABELS[kind]
-	return "%s's own body" % (head_label(kind, tall_script(kind).ROLE) if is_tall(kind) else kind)
+	return "%s's own body" % (head_label(kind, tall_info(kind)[0]) if is_tall(kind) else kind)
 
 
 # An upper or lower piece as the Wardrobe lists it (a character's bare or hooded variant wears the same ones).
@@ -485,7 +524,7 @@ static func _first_piece(slot: String, kind: String, role: String, fallback: Str
 static func options(slot: String, role: String) -> Array:
 	match slot:
 		"crown":
-			return CROWNS[role] + tall_crowns(role).map(func(c): return [c[0], c[1]]) + SaraSet.options(slot, role)
+			return CROWNS[role] + _crown_owners(role).map(func(t): return [tall_info(t)[2], tall_info(t)[3]]) + SaraSet.options(slot, role)
 		"skin":   # ("natural" first: the head's own colour; the Wardrobe shows it as that head's card)
 			return TEAM_SKINS[role].map(func(id): return [id, SKINS.filter(func(s): return s[0] == id)[0][1]]) \
 					+ outfit_skins(role).map(func(s): return [s[0], s[1]]) + SaraSet.options(slot, role)
@@ -548,7 +587,7 @@ static func outfit_skins(role: String) -> Array:
 
 # A head's own skin colour as seen ("" for one with none: skulls, helms, stone).
 static func natural_skin_of(head: String) -> String:
-	return _natural_skin(tall_script(head)) if is_tall(head) else ""
+	return str(tall_info(head)[4]) if is_tall(head) else ""
 
 
 # A skin slot's colour as seen: a plain one's (SKINS), an outfit's own ("own:<head>"), "" for "natural" and anything
@@ -616,10 +655,14 @@ static func trail_color(role: String, outfit: Dictionary) -> Color:
 # Free the characters kept to copy parts from. Called when the game closes: left until the engine's own
 # shutdown, they're freed after the renderer is gone, which crashed the Linux build on exit (v0.6.8).
 static func release() -> void:
+	load("res://scripts/body_builder.gd").stop()   # (its worker first: it may be building from these)
 	for n in _sources.values():
 		if is_instance_valid(n):
 			n.free()
 	_sources.clear()
+	if is_instance_valid(_base):
+		_base.free()
+	_base = null
 	SaraBody.release()
 
 
@@ -675,14 +718,104 @@ static func _cape(c: String) -> Array:
 
 # A character for this role and outfit, standing with its feet at y = 0, facing -Z, the right height
 # for the role (Bodies scales demons down). The root has character_rig.gd, which plays its animations.
+# (In a game, bodies are built in the background instead: scripts/body_builder.gd, through Bodies.make.)
 static func build(role: String, outfit: Dictionary, height: float) -> Node3D:
+	var rig := build_unready(role, outfit, height)
+	finish(rig)
+	return rig
+
+
+# Held while anything is built: the pieces' scripts share static caches (meshes, materials, the figure being built), so
+# one body at a time, whichever thread builds it (BodyBuilder's worker, or anything building on the main thread).
+static var build_lock := Mutex.new()
+
+
+# The body, its rig not set up yet (safe away from the main thread, as long as it isn't in the tree): finish() it on the
+# main thread before it goes in.
+static func build_unready(role: String, outfit: Dictionary, height: float) -> Node3D:
+	build_lock.lock()
+	var rig := _build(role, outfit, height)
+	build_lock.unlock()
+	return rig
+
+
+# Sets up a body's rig (its animations, crouch, wings' motion): on the main thread (the animation libraries it adds to
+# are shared with every body already in the game). The first body on each animation library adds the sneak and the
+# dash punch to that library, which a body being built in the background may be taking up at that moment: that one
+# waits for the builder (wait false: false if the builder is busy, to be tried again).
+static var _primed := {}   # animation library id -> a body on it has been set up
+
+
+static func finish(rig: Node3D, wait := true) -> bool:
+	if rig == null or not rig.has_meta("setup"):
+		return true
+	var a: Array = rig.get_meta("setup")
+	var lib := _library_of(rig)
+	var first := first_on_library(rig)
+	if first:
+		if wait:
+			build_lock.lock()
+		elif not build_lock.try_lock():
+			return false
+	rig.remove_meta("setup")
+	rig.setup(a[0], a[1], a[2])
+	if first:
+		_primed[lib.get_instance_id()] = true
+		build_lock.unlock()
+	return true
+
+
+# What the first set-up on a body's animation library adds to that library (the sneak, the dash punch, the gaits
+# looping), done ahead from a body not set up yet: BodyBuilder does it as soon as a body on a new library is built, so
+# no body waits for the builder's lock later. Main thread; false (nothing done) if the builder is busy.
+static func prime(rig: Node3D) -> bool:
+	var lib := _library_of(rig)
+	if lib == null or _primed.has(lib.get_instance_id()):
+		return true
+	if not build_lock.try_lock():
+		return false
+	var ap := (rig.get_meta("setup") as Array)[0] as AnimationPlayer
+	load("res://scripts/sneak_gait.gd").add(ap, bool(rig.get("tall")))
+	load("res://scripts/dash_punch.gd").add(ap)
+	for n in load("res://scripts/character_rig.gd").LOOPING:
+		if ap.has_animation(n) and ap.get_animation(n).loop_mode != Animation.LOOP_LINEAR:
+			ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	_primed[lib.get_instance_id()] = true
+	build_lock.unlock()
+	return true
+
+
+# Would setting this body up be the first on its animation library (and so need the builder's lock)?
+static func first_on_library(rig: Node3D) -> bool:
+	var lib := _library_of(rig)
+	return lib != null and not _primed.has(lib.get_instance_id())
+
+
+static func _library_of(rig: Node3D) -> AnimationLibrary:
+	if rig == null or not rig.has_meta("setup"):
+		return null
+	var ap := (rig.get_meta("setup") as Array)[0] as AnimationPlayer
+	return ap.get_animation_library("") if ap != null and ap.has_animation_library("") else null
+
+
+# The Knight stripped down to his skeleton and animations, copied for every body (Dec 9: instancing the .glb and
+# throwing its meshes away was ~30 ms of every return to a body).
+static var _base: Node3D
+
+
+static func _new_base() -> Node3D:
+	if _base == null:
+		_base = (load(DIR + SOURCES["Knight"] + ".glb") as PackedScene).instantiate() as Node3D
+		for ch in _skeleton_of(_base).get_children():
+			ch.free()
+	return _base.duplicate(Node.DUPLICATE_SIGNALS | Node.DUPLICATE_GROUPS | Node.DUPLICATE_SCRIPTS) as Node3D
+
+
+static func _build(role: String, outfit: Dictionary, height: float) -> Node3D:
 	outfit = clean_outfit(outfit, role)
 	var rig: Node3D = load("res://scripts/character_rig.gd").new()
-	var base := (load(DIR + SOURCES["Knight"] + ".glb") as PackedScene).instantiate() as Node3D
+	var base := _new_base()
 	var sk := _skeleton_of(base)
-	# Strip the base down to just its skeleton and animations
-	for ch in sk.get_children():
-		ch.free()
 	base.scale = Vector3.ONE * (height / MODEL_HEIGHT)
 	base.rotation.y = PI   # (KayKit characters face +Z; ours face -Z)
 	rig.add_child(base)

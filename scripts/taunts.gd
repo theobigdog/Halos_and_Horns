@@ -79,6 +79,6 @@ static func warm_up() -> void:
 		for k in TAUNTS[role]:
 			names.append(role + ":" + k)
 		names.append(signature(role))
-	WorkerThreadPool.add_task(func():
+	preload("res://scripts/bg_tasks.gd").add(func():
 		for n in names:
 			stream(n))

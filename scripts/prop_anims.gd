@@ -67,6 +67,8 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": "light"}
 	t["dungeon/torch"] = {"kind": "light", "at": [Vector3(0.0, 0.7, 0.0)], "flame": 2.6}
 	t["halloween/skull_candle"] = {"kind": "light", "on": true}
+	for id in ["halloween/pumpkin_orange_jackolantern", "halloween/pumpkin_yellow_jackolantern"]:   # (hand-built Dec 9 night: a candle inside)
+		t[id] = {"kind": "light", "on": true}
 	t["halloween/shrine_candles"] = {"kind": "light", "on": true}
 	for id in ["halloween/lantern_standing", "halloween/lantern_standing_victorian", "halloween/lantern_standing_gothic",
 			"halloween/lantern_standing_carriage"]:

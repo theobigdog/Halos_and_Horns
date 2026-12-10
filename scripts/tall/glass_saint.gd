@@ -204,7 +204,7 @@ static func _body_mesh() -> ArrayMesh:
 		b.group()
 		b.paint(Color(1, 1, 1), P_SKIN)
 		F.hand(b, side)
-	_split_bare(F.true_normals(b, b.commit()))
+	_split_bare(F.true_normals(b, b.commit(), true))
 	return _cache["body"]
 
 
@@ -1416,7 +1416,9 @@ void fragment() {
 	if (part < 0.5) {
 		// hands
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
-		back = skin_col * vec3(0.55, 0.22, 0.16) * 0.4;
+		// (up her chest and neck the skin's fill eases to her face's, so face, neck and chest share one shade tone:
+		// Ted, Dec 9, "in shade the base of the neck and upper chest go dark/mauve")
+		back = mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 		rough = 0.55;
 		spec = 0.4;
 	} else if (part < 2.5) {
@@ -1427,7 +1429,7 @@ void fragment() {
 		if (body) { nd = rp.z > 0.0 ? neck_d(rp) : (1.9 - rp.y); }
 		if (body && (rp.y > 1.905 || nd < 0.0)) {
 			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
-			back = skin_col * vec3(0.55, 0.22, 0.16) * 0.4;
+			back = mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 			rough = 0.55;
 			spec = 0.4;
 		} else if (body && nd < 0.017) {

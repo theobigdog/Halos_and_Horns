@@ -230,7 +230,8 @@ static func dress(windows: Array, per: Vector3, piece: Dictionary, copy: int) ->
 	if windows.is_empty() or not (broken or lit):
 		return null
 	var seed := seed_of(piece, copy)
-	var key := "%s|%s|%d|%s|%s" % [str(windows.size()), str(per.snapped(Vector3.ONE * 0.001)), seed, broken, lit]
+	# (keyed by the windows themselves, not just how many: two buildings with as many windows got each other's glass)
+	var key := "%d|%s|%d|%s|%s" % [hash(str(windows)), str(per.snapped(Vector3.ONE * 0.001)), seed, broken, lit]
 	if not _meshes.has(key):
 		var which := pick(windows, seed, broken, lit)
 		_meshes[key] = [_broken_mesh(windows, which[0], per, seed), _lit_mesh(windows, which[1], per)]

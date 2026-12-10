@@ -14,6 +14,7 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const WoodGrain = preload("res://scripts/wood_grain.gd")
 const BrokenGlass = preload("res://scripts/broken_glass.gd")
+const Perf = preload("res://scripts/perf.gd")
 
 const KINDS := {
 	"cottage": "Cottage",
@@ -1053,6 +1054,9 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		# that now, in a cote built tall and wide enough for it to hang clear of the ridge.)
 		bell.scale = Vector3.ONE * 1.9
 		root.add_child(bell)
+	# (Dec 9 night, frame cost: the furniture and fittings inside the outer walls are their own mesh, which fades
+	# out past 40 m and casts no sun shadow on Low: perf.gd)
+	Perf.split_inside(root, kind)
 	return root
 
 

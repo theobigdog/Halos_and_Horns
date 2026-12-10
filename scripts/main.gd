@@ -1508,6 +1508,7 @@ func _open_wardrobe() -> void:
 	_wardrobe_hid = menu_panel if menu_panel.visible else (lobby_panel if lobby_panel.visible else (pause_panel if pause_panel.visible else null))
 	if _wardrobe_hid:
 		_wardrobe_hid.visible = false
+	_outfits_at_open = outfits.duplicate(true)
 	wardrobe.open(outfits, wardrobe_presets)
 	_refresh_mouse()
 
@@ -1517,17 +1518,45 @@ func _close_wardrobe() -> void:
 	if _wardrobe_hid and _still_wanted(_wardrobe_hid):
 		_wardrobe_hid.visible = true
 		_wardrobe_hid = null
+	if outfits != _outfits_at_open:
+		set_outfits(outfits)   # (your body in its new look, and everyone told, once: not on every click)
+	_outfits_at_open = {}
 	_save_settings()
 	_refresh_mouse()
 
 
-func set_outfits(o: Dictionary) -> void:
+var _outfits_at_open := {}     # what you wore when the Wardrobe opened
+var _look_ticket := 0          # the newest look waiting for its body (_apply_own_look)
+
+
+# What you wear. `now` false (the Wardrobe, click by click): only remembered; your body changes and everyone hears of it
+# when the Wardrobe closes (Dec 9: every click rebuilt it here and on every other screen).
+func set_outfits(o: Dictionary, now := true) -> void:
 	outfits = {"angel": Characters.own_outfit(o.get("angel"), "angel"), "demon": Characters.own_outfit(o.get("demon"), "demon")}
 	player.outfits = outfits
+	if not now:
+		return
+	for team in ["angel", "demon"]:
+		Bodies.prebuild(team, outfits[team])   # (built in the background, ready for the next round: body_builder.gd)
 	if player.possessed_type == "" and player.visual_root.visible:
-		player._apply_form()
+		_apply_own_look()
 	if net:
 		net.send_outfits(outfits)
+
+
+# Your body in its new look once it's built (scripts/body_builder.gd): the one you have stays on till then.
+func _apply_own_look(tries := 0) -> void:
+	if tries == 0:
+		_look_ticket += 1
+		Bodies.prebuild(player.role, outfits[player.role])
+	var ticket := _look_ticket
+	if Bodies.is_ready(player.role, outfits[player.role]) or tries >= 150:   # (15 s at most: then it shows its stand-in)
+		if player.possessed_type == "" and player.visual_root.visible:
+			player._apply_form()
+		return
+	get_tree().create_timer(0.1, true).timeout.connect(func():
+		if ticket == _look_ticket:
+			_apply_own_look(tries + 1))
 var round_theme := "hunt"
 
 
@@ -1955,6 +1984,7 @@ func _build_options(box: VBoxContainer) -> void:
 	_quality_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_quality_pick.item_selected.connect(func(i): graphics.apply(i))
 	grid.add_child(_quality_pick)
+	load("res://scripts/perf.gd").settings_row(grid, _settings)   # (Render scale, for slower PCs: Dec 9 night)
 	var cl := Label.new()
 	cl.text = "Chat text size"
 	grid.add_child(cl)
@@ -2581,10 +2611,15 @@ func _exit_tree() -> void:
 		editor.let_go()   # (Quit, or the updater restarting: no close request, but the map's lock goes too)
 	if _settings_loaded:
 		_save_settings()
+	# Every background task is waited for here, while GDScript still exists: one left to the engine's own shutdown
+	# crashed every Quit (scripts/bg_tasks.gd says why). Before release(): a task may still be using a source body.
+	preload("res://scripts/bg_tasks.gd").finish_all()
 	Characters.release()
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:
+		preload("res://scripts/cache_guard.gd").on_start()   # (the pipeline cache's size cap; old cache files)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and editor != null:
 		editor.let_go()   # (the lock on a shared map we had open in Creative)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _settings_loaded:
@@ -5161,6 +5196,26 @@ static var _atlas_images := {}
 
 
 static func window_panes(body: Node3D) -> Array:
+	# (the hand-built town buildings, Dec 9 night: their meshes say where each window's glass is, town_buildings.gd)
+	var made := []
+	var world := body.global_transform if body.is_inside_tree() else body.transform
+	for c in body.find_children("*", "MeshInstance3D", true, false):
+		if not c.has_meta("town"):
+			continue
+		var xf := Transform3D.IDENTITY
+		var at: Node = c
+		while at != null and at != body:
+			if at is Node3D:
+				xf = (at as Node3D).transform * xf
+			at = at.get_parent()
+		var g: Transform3D = world * xf
+		for w: Array in (c.get_meta("town") as Dictionary).get("windows", []):
+			var mid := Vector3((float(w[0]) + float(w[2])) * 0.5, (float(w[1]) + float(w[3])) * 0.5, float(w[4]))
+			var n: Vector3 = (g.basis * Vector3.BACK).normalized()
+			made.append([g * mid, n, n.cross(Vector3.UP).normalized(), (float(w[2]) - float(w[0])) * 0.5 * g.basis.x.length(),
+					(float(w[3]) - float(w[1])) * 0.5 * g.basis.y.length()])
+	if not made.is_empty():
+		return made
 	var boxes := []   # the solid core, in the body's own space
 	for c in body.get_children():
 		if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
@@ -6077,6 +6132,9 @@ func alert(text: String, seconds: float) -> void:
 			_alert_panel.visible = false)
 
 
+var _hud_hit_mark := true   # (the crosshair's look last set: true so the first frame sets the plain "+")
+
+
 func _update_hud(delta: float) -> void:
 	# Standing at the shrine: say how to use it.
 	var at_shrine := (state == State.HIDING or state == State.HUNTING) and near_shrine(player.global_position) \
@@ -6131,14 +6189,19 @@ func _update_hud(delta: float) -> void:
 		hurt_rect.color = Color(0.9, 0.05, 0.05, hurt_rect.color.a)
 
 	_hitmarker_time -= delta
-	if _hitmarker_time > 0.0:
-		crosshair.text = "X"
-		crosshair.add_theme_color_override("font_color", Color(1.0, 0.2, 0.15))
-		crosshair.add_theme_font_size_override("font_size", 40)
-	else:
-		crosshair.text = "+"
-		crosshair.remove_theme_color_override("font_color")
-		crosshair.add_theme_font_size_override("font_size", 28)
+	# (Dec 9 night, frame cost: theme overrides only when the mark changes; re-adding them every frame made the
+	# label recompute its theme and size each frame)
+	var hit_mark := _hitmarker_time > 0.0
+	if hit_mark != _hud_hit_mark:
+		_hud_hit_mark = hit_mark
+		if hit_mark:
+			crosshair.text = "X"
+			crosshair.add_theme_color_override("font_color", Color(1.0, 0.2, 0.15))
+			crosshair.add_theme_font_size_override("font_size", 40)
+		else:
+			crosshair.text = "+"
+			crosshair.remove_theme_color_override("font_color")
+			crosshair.add_theme_font_size_override("font_size", 28)
 
 	_taunt_label_time -= delta
 	if _taunt_label_time <= 0.0:

@@ -75,6 +75,8 @@ func _ready() -> void:
 func set_crouch(on: bool) -> void:
 	if _visual and _visual.get("crouching") != null:
 		_visual.crouching = on
+	if is_instance_valid(_old_visual) and _old_visual.get("crouching") != null:
+		_old_visual.crouching = on
 
 
 # The host told us how this player (or minion) looks.
@@ -90,6 +92,8 @@ func set_flying(on: bool) -> void:
 	on = on and not _vanished
 	if _visual and _visual.get("flying") != null:
 		_visual.flying = on
+	if is_instance_valid(_old_visual) and _old_visual.get("flying") != null:
+		_old_visual.flying = on
 	if on and _wings == null:
 		if _wing_loop == null:
 			_wing_loop = Sfx.fly_loop()
@@ -141,6 +145,8 @@ func vanish(seconds := 7.0) -> void:
 		_aura.set_kind("")
 	if _visual:
 		_visual.visible = false
+	if is_instance_valid(_old_visual):
+		_old_visual.visible = false
 	_nameplate.visible = false
 	if not snap:
 		_shape.disabled = true   # nothing there to bump into on this screen
@@ -190,14 +196,26 @@ func show_again() -> void:
 func _unvanish() -> void:
 	_vanished = false
 	if _visual:
-		_visual.visible = true
+		_visual.visible = not is_instance_valid(_old_visual)   # (still waiting for its body: the old one shows)
+	if is_instance_valid(_old_visual):
+		_old_visual.visible = true
 	_nameplate.visible = true
 	_shape.disabled = false
 
 
 func _rebuild() -> void:
-	if _visual:
-		_visual.queue_free()
+	# (a new look for the same body: the body on show stays until the new one is built, scripts/body_builder.gd)
+	var same_body := form == "" and role != "" and _visual_role == role and is_instance_valid(_visual) \
+			and _visual.get("pending") != null
+	if same_body and is_instance_valid(_old_visual):
+		_visual.queue_free()   # (the one before was still waiting for its body, hidden: the old body stays on show)
+	elif same_body and str(_visual.get("pending")) == "":
+		_old_visual = _visual
+	else:
+		_drop_old()
+		if is_instance_valid(_visual):
+			_visual.queue_free()
+	_visual = null
 	if role == "":
 		return
 	var h: float
@@ -209,6 +227,13 @@ func _rebuild() -> void:
 		_visual = Bodies.make(role, outfit)
 		_shape.shape = Bodies.make_shape(role)
 		h = Bodies.height_for(role)
+		if str(_visual.get("pending")) != "" and _visual.has_signal("body_ready"):
+			if _old_visual != null:
+				_visual.visible = false   # (its stand-in isn't shown: the old body is, until this one is ready)
+			_visual.body_ready.connect(_on_body_ready.bind(_visual), CONNECT_ONE_SHOT)
+		else:
+			_drop_old()
+	_visual_role = role if form == "" else ""
 	_shape.position.y = h / 2.0
 	# (Ted, Nov 28: "weird size distribution". Every other player's demon was drawn angel-sized: the pose
 	# below was written over the body's whole transform each frame, and a demon's body is built scaled down
@@ -219,6 +244,23 @@ func _rebuild() -> void:
 	_nameplate.position = Vector3(0, _plate_h, 0)
 	_nameplate.text = player_name
 	_nameplate.modulate = Color(1.0, 0.92, 0.6) if role == "angel" else Color(1.0, 0.5, 0.45)
+
+
+var _old_visual: Node3D          # the body on show while its new look is still being built
+var _visual_role := ""           # the team _visual's body was made for ("" for a prop)
+
+
+func _drop_old() -> void:
+	if is_instance_valid(_old_visual):
+		_old_visual.queue_free()
+	_old_visual = null
+
+
+func _on_body_ready(v: Node3D) -> void:
+	if v != _visual:
+		return
+	_drop_old()
+	_visual.visible = not _vanished
 
 
 # Where this player was INTERP_DELAY seconds ago, between the two updates around then.
@@ -244,6 +286,8 @@ func _physics_process(delta: float) -> void:
 			_unvanish()
 		elif _visual:
 			_visual.visible = false
+			if is_instance_valid(_old_visual):
+				_old_visual.visible = false
 	if not _has_state or _snaps.is_empty():
 		return
 	var sm := _smoothed()
@@ -253,12 +297,18 @@ func _physics_process(delta: float) -> void:
 		if _visual:
 			_visual.top_level = true
 			_visual.global_transform = Transform3D(Basis(Vector3.UP, sm[1]), sm[0]) * _pose * _built
+			if is_instance_valid(_old_visual):
+				_old_visual.top_level = true
+				_old_visual.global_transform = _visual.global_transform
 			_nameplate.global_position = sm[0] + Vector3.UP * _plate_h
 		return
 	global_position = sm[0]
 	rotation.y = sm[1]
 	if _visual and not _visual.top_level:
 		_visual.transform = _pose * _built
+		if is_instance_valid(_old_visual):
+			_old_visual.top_level = false
+			_old_visual.transform = _visual.transform
 
 
 # Their disguise did its thing (E): the n-th press since they became it.

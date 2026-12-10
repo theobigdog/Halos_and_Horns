@@ -52,5 +52,12 @@ func _process(delta: float) -> void:
 		e *= 0.35 + 0.65 * lerpf(a, b, smoothstep(0.0, 1.0, ft - floorf(ft)))
 		if flicker >= 2.0 and _hash(floorf(ft * 1.7) + 3.0) < 0.22:
 			e *= 0.04   # a bad bulb: it cuts out now and then
-	light.light_energy = e
-	light.visible = e > 0.01
+	# (Dec 9 night, frame cost: only tell the renderer when something changed; a steady lamp used to rewrite its
+	# light every frame, ~75 of them on Muffy's Town)
+	if e != _last_e:
+		_last_e = e
+		light.light_energy = e
+		light.visible = e > 0.01
+
+
+var _last_e := -1.0

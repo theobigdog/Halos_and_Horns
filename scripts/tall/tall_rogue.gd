@@ -559,7 +559,7 @@ static func _body_mesh() -> ArrayMesh:
 		b.paint(Color(1, 1, 1), P_LEGGINGS)
 		# (only down into the boot: the rest of the leg is never seen)
 		F.leg_tube(b, side, 1.06, BOOT_TOP - 0.07, 0.0, 20, true)
-	_split_bare(F.true_normals(b, b.commit()))
+	_split_bare(F.true_normals(b, b.commit(), true))
 	return _cache["body"]
 
 
@@ -1976,8 +1976,13 @@ void fragment() {
 	vec3 emit = vec3(0.0);
 	float k = vcol.a;
 	vec3 skin = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
+	// (her skin's fill: as the other women's, easing up her chest and neck to her face's, so face, neck and chest share one
+	// shade tone: Ted, Dec 9, "in shade the base of the neck and upper chest go dark/mauve")
+	vec3 skin_bk = mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
+	vec3 bk = vec3(0.0);
 	if (part < 0.5) {
 		c = skin;
+		bk = skin_bk;
 		rough = 0.55;
 	} else if (part < 1.5 || (part > 11.5 && part < 12.5)) {
 		// emerald cloth: a fine twill, the odd slub
@@ -1994,7 +1999,7 @@ void fragment() {
 			c = mix(c, green_dark_col * 0.9, (1.0 - smoothstep(0.006, 0.007, nd)) * 0.5);
 			c = mix(c, gold_col * 0.95, max(band(nd - 0.0013, 0.0011), band(nd - 0.0062, 0.0006)));
 			c *= fold_ao(rp);
-			if (nd < 0.0) { c = skin; rough = 0.55; spec = 0.4; }
+			if (nd < 0.0) { c = skin; rough = 0.55; spec = 0.4; bk = skin_bk; }
 		}
 		// (the figure's hips under the skirt are her leggings: where a lifted thigh's legging meets them, one colour)
 		if (part < 1.5 && rp.y < 1.13) { c = leggings_col * 0.95; }
@@ -2225,5 +2230,6 @@ void fragment() {
 	SPECULAR = spec;
 	METALLIC = metal;
 	EMISSION = pow(clamp(emit, 0.0, 4.0), vec3(2.2));
+	BACKLIGHT = pow(clamp(bk, 0.0, 1.0), vec3(2.2));
 }
 """

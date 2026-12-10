@@ -11,6 +11,12 @@
 extends RefCounted
 
 const Surfaces = preload("res://scripts/surfaces.gd")
+const Graphics = preload("res://scripts/graphics.gd")
+
+# (Dec 9 night, frame cost: the backdrop was 185k-316k triangles, nearly all distant trees. On Low it's plainer:
+# every other tree, each about half the triangles, and a coarser ring of ground. The same layout otherwise.)
+static func _low() -> bool:
+	return Graphics.quality <= 0
 
 const KINDS := ["none", "hills", "ocean", "mountains", "city", "rainbow"]
 const NAMES := ["None", "Rolling hills", "Ocean", "Mountains", "City skyline", "Rainbow valley"]
@@ -175,8 +181,8 @@ static func _noise(seed: int, freq: float, kind := FastNoiseLite.TYPE_SIMPLEX_SM
 # decide its shape and look. Returns the mesh's node.
 static func _terrain(n: Node3D, half: float, outer: float, height: Callable, colour: Callable, kind := "ground") -> MeshInstance3D:
 	var inner := half * 1.42 + 2.0
-	var around := 180
-	var radial := 46
+	var around := 120 if _low() else 180
+	var radial := 32 if _low() else 46
 	var pts := []
 	for i in radial + 1:
 		var t := float(i) / radial
@@ -251,21 +257,22 @@ static var _tree_meshes := {}
 # A low-poly tree for the distance: a trunk and a few lumpy blobs of leaves (round), or a stack of drooping
 # cones (pine). Vertex colours, shaded a little darker underneath; instances tint it.
 static func _tree_mesh(pine: bool) -> ArrayMesh:
-	var key := "pine" if pine else "round"
+	var low := _low()
+	var key := ("pine" if pine else "round") + ("_low" if low else "")
 	if _tree_meshes.has(key):
 		return _tree_meshes[key]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var trunk := Color(0.32, 0.22, 0.14)
-	_cone(st, Vector3.ZERO, 0.22, 0.12, 1.6 if not pine else 1.2, 6, trunk, trunk)
+	_cone(st, Vector3.ZERO, 0.22, 0.12, 1.6 if not pine else 1.2, 4 if low else 6, trunk, trunk)
 	if pine:
 		for k in 4:
 			var y := 0.9 + k * 1.05
 			var r := 1.5 - k * 0.32
-			_cone(st, Vector3(0, y, 0), r, 0.0, 1.7, 9, Color(0.1, 0.26, 0.14), Color(0.18, 0.38, 0.2))
+			_cone(st, Vector3(0, y, 0), r, 0.0, 1.7, 6 if low else 9, Color(0.1, 0.26, 0.14), Color(0.18, 0.38, 0.2))
 	else:
 		for b in [[Vector3(0, 2.6, 0), 1.5], [Vector3(0.7, 2.2, 0.3), 1.0], [Vector3(-0.6, 2.3, -0.4), 1.05], [Vector3(0.1, 3.3, -0.2), 1.0]]:
-			_blob(st, b[0], b[1], Color(0.16, 0.34, 0.12), Color(0.3, 0.5, 0.2))
+			_blob(st, b[0], b[1], Color(0.16, 0.34, 0.12), Color(0.3, 0.5, 0.2), 3 if low else 5, 6 if low else 8)
 	st.generate_normals()
 	_tree_meshes[key] = st.commit()
 	return _tree_meshes[key]
@@ -295,9 +302,7 @@ static func _cone(st: SurfaceTool, base: Vector3, r0: float, r1: float, h: float
 			st.add_vertex(b1)
 
 
-static func _blob(st: SurfaceTool, c: Vector3, r: float, dark: Color, light: Color) -> void:
-	var rings := 5
-	var sides := 8
+static func _blob(st: SurfaceTool, c: Vector3, r: float, dark: Color, light: Color, rings := 5, sides := 8) -> void:
 	var pts := []
 	for i in rings + 1:
 		var t := -PI * 0.5 + PI * i / rings
@@ -325,15 +330,16 @@ static func _blob(st: SurfaceTool, c: Vector3, r: float, dark: Color, light: Col
 static func _forest(n: Node3D, spots: Array, pine: bool, tints: Array) -> void:
 	if spots.is_empty():
 		return
+	var step := 2 if _low() else 1   # (Low: every other tree; the tints still go by the tree's own place in the list)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = _tree_mesh(pine)
-	mm.instance_count = spots.size()
-	for i in spots.size():
+	mm.instance_count = (spots.size() + step - 1) / step
+	for i in range(0, spots.size(), step):
 		var s: Array = spots[i]
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * float(s[1])), s[0]))
-		mm.set_instance_color(i, tints[i % tints.size()])
+		mm.set_instance_transform(i / step, Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * float(s[1])), s[0]))
+		mm.set_instance_color(i / step, tints[i % tints.size()])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	var m := StandardMaterial3D.new()

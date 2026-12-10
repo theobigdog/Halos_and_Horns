@@ -407,3 +407,4 @@ func apply(level: int) -> void:
 	if vp:
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	load("res://scripts/perf.gd").apply(self, quality)   # (shadow reach, fades, render scale: Dec 9 night)

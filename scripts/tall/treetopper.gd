@@ -88,11 +88,13 @@ static func _add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) 
 	var two := material(skin_hex, true)
 	match slot:
 		"head":
-			K.put(sk, "Topper_Head", _head_mesh(), m)
+			# (the lower face casts no shadow on the neck and the bodice: woman_face.gd put_skin, cut under her nose)
+			WF.put_skin(sk, "Topper_Head", _head_mesh(), m, HEAD_C.y + (WF.NOSE_Y - 0.01 - FACE["eye"].y) * TS + EYE.y)
 			K.put(sk, "Topper_Head_Neck", _neck_mesh(), material(skin_hex, false, true))
 			K.put(sk, "Topper_Hair", _hair_mesh(), two)
 		"upper":
 			K.put(sk, "Topper_Body", _body_mesh(), m)
+			K.put(sk, "Topper_Bare", _bare_mesh(), material(skin_hex, false, true))
 			K.put(sk, "Topper_Sleeves", _sleeve_mesh(), two)
 		"lower":
 			K.put(sk, "Topper_Skirt", _skirt_mesh(), two)
@@ -369,8 +371,17 @@ static func _body_mesh() -> ArrayMesh:
 		belt.append(F.torso_ring(F.WAIST_Y + float(yg[0]), segs, float(yg[1]), 1.0))
 	b.tube(belt, false)
 	# (the torso's and the arm roots' normals from their true surfaces: no shading step where a root leaves the torso)
-	_cache["body"] = F.true_normals(b, b.commit())
+	# (the skin above the neckline is its own mesh, taking no shadows as her head's neck does: F.split_bare)
+	var both := F.split_bare(F.true_normals(b, b.commit(), true), P_BODICE, NECK_V)
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
+
+
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
 
 
 # The puff sleeve's stand off the arm at u (0 its inner edge on the shoulder, 1 the band), phi round from the arm's top
@@ -1005,13 +1016,15 @@ void fragment() {
 		c = skin_col;
 		// (a soft neutral fill on the face, as the other women's heads have: under woman_face.gd's nose and cheekbones the
 		// warm back-light read as orange-brown marks; below the jaw it is her body's own, so the neck and bodice match)
-		back = mix(vec3(0.63, 0.55, 0.5), skin_col * vec3(0.5, 0.2, 0.15) * 0.4, 1.0 - smoothstep(1.975, 2.01, rp.y) * smoothstep(0.0, 0.04, rp.z));
+		// (Dec 9: the same fill all the way down the neck; her body eases its skin's fill to it up her chest)
+		back = vec3(0.63, 0.55, 0.5);
 		c *= 0.98 + 0.03 * n3(rp * 140.0);
 		if (vcol.a > 0.4 && vcol.a < 0.6) {
-			// (the neck takes no shadows: the jaw's shade painted on it instead, soft and warm, deepest just under the chin
-			// at the front, gone by the bodice)
-			float sh = smoothstep(1.95, 1.995, rp.y) * (0.55 + 0.45 * smoothstep(-0.03, 0.03, rp.z - HEAD_C.z));
-			c *= mix(vec3(1.0), vec3(0.9, 0.8, 0.77), sh);
+			// (the neck takes no shadows. It is the face's own tone down to the bodice (Ted, Dec 9: the warm jaw's shade
+			// painted here read as a darker, more orange band): only a soft, light, neutral shade just under her chin,
+			// whose underside is at about 2.01 on her bigger head)
+			float sh = smoothstep(1.985, 2.02, rp.y) * (0.45 + 0.55 * smoothstep(-0.03, 0.03, rp.z - HEAD_C.z));
+			c *= mix(vec3(1.0), vec3(0.93, 0.9, 0.89), sh);
 		}
 		if (rp.y > 1.97 && rp.z > 0.02) {
 			c = face(c, rp, rough, spec);
@@ -1052,7 +1065,9 @@ void fragment() {
 		float d_neck = rp.y - neck;
 		if (d_neck > 0.0) {
 			c = skin_col * cleave_ao(rp);
-			back = skin_col * vec3(0.5, 0.2, 0.15) * 0.4;
+			// (up her chest and neck the skin's fill eases to her face's, so face, neck and chest share one shade tone:
+			// Ted, Dec 9, "in shade the base of the neck and upper chest go dark/mauve")
+			back = mix(skin_col * vec3(0.5, 0.2, 0.15) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 			// (her collarbones are the figure's own shape now: tall_figure.gd's _collarbones, no painted line)
 		} else {
 			c = dress_col;

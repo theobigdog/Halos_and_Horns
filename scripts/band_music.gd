@@ -99,7 +99,7 @@ static func want(inst: String) -> void:
 	_lock.unlock()
 	if start:
 		_hook_quit()
-		WorkerThreadPool.add_task(_work, false, "band stems")
+		preload("res://scripts/bg_tasks.gd").add(_work, "band stems")
 
 
 # The stem if it is ready (null until then: the instrument simply comes in when it is).

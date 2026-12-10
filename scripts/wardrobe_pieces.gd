@@ -276,7 +276,16 @@ static func _chunk(src: String, name: String) -> String:
 # A character built as the game builds it (characters.gd `_build_tall`), each node marked with the slot that put it
 # there ("wslot": head, upper with the wings, lower, crown), so a picture can show one piece alone (`show_only`).
 # A classic (KayKit) body is built whole.
+# (under Characters.build_lock: the background body builder shares the skin scripts' static state. Godot's Mutex
+# is recursive, so Characters.build locking again inside is fine.)
 static func build(role: String, outfit: Dictionary, show := "all") -> Node3D:
+	Characters.build_lock.lock()
+	var rig := _build(role, outfit, show)
+	Characters.build_lock.unlock()
+	return rig
+
+
+static func _build(role: String, outfit: Dictionary, show := "all") -> Node3D:
 	outfit = Characters.clean_outfit(outfit, role)
 	var head := str(outfit["head"])
 	if not Characters.is_tall(head):

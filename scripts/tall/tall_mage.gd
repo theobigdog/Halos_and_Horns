@@ -130,6 +130,7 @@ static func _add_body(sk: Skeleton3D, slot: String, role: String, skin_hex: Stri
 				att = K.hang(sk, "head", "Mage_Circlet", _circlet_mesh(), material(skin, false))
 		"upper":
 			K.put(sk, "Mage_Body", _body_mesh(), material(skin, false))
+			K.put(sk, "Mage_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "Mage_Cloth", _cloth_mesh(), material(skin, true))
 			K.put(sk, "Mage_Trims", _trims_mesh(), material(skin, false))
 		"lower":
@@ -357,8 +358,17 @@ static func _body_mesh() -> ArrayMesh:
 		b.group()
 		b.paint(Color(1, 1, 1), P_SKIN)
 		F.hand(b, side)
-	_cache["body"] = F.true_normals(b, b.commit())
+	# (the skin above the collar is its own mesh, taking no shadows as her head's neck does: F.split_bare)
+	var both := F.split_bare(F.true_normals(b, b.commit(), true), P_ROBE, NECK_V)
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
+
+
+static func _bare_mesh() -> ArrayMesh:
+	if not _cache.has("bare"):
+		_body_mesh()
+	return _cache["bare"]
 
 
 # ================================================================ the cloth: bell sleeves and the petal collar
@@ -1383,14 +1393,14 @@ void fragment() {
 
 # ================================================================ the materials
 
-static func material(skin_hex: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "":
 		params["skin_col"] = Color(skin_hex)
-	return K.material("tall_mage" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + _code(), params)
+	return K.material("tall_mage" + ("2" if two_sided else "") + ("n" if no_shadows else ""),
+			("shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "", ", shadows_disabled" if no_shadows else ""]) + _code(), params)
 
 
 # The hanging pieces: the same shader, hung from `pivot` by gravity and swinging (HANG).
@@ -1585,7 +1595,9 @@ void fragment() {
 	if (part < 0.5) {
 		// hands
 		c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
-		back = skin_col * vec3(0.55, 0.22, 0.16) * 0.4;
+		// (up her chest and neck the skin's fill eases to her face's, so face, neck and chest share one shade tone:
+		// Ted, Dec 9, "in shade the base of the neck and upper chest go dark/mauve")
+		back = mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 		rough = 0.55;
 		spec = 0.4;
 	} else if (part < 2.5) {
@@ -1594,7 +1606,7 @@ void fragment() {
 		float nd = body && rp.z > 0.02 ? neck_d(rp) : 1.0;
 		if (body && (rp.y > 1.9 || nd < 0.0)) {
 			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cleave_ao(rp);
-			back = skin_col * vec3(0.55, 0.22, 0.16) * 0.4;
+			back = mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, abs(rp.x))));
 			rough = 0.55;
 			spec = 0.4;
 		} else {

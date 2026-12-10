@@ -137,6 +137,10 @@ static func _script_for(id: String) -> GDScript:
 		return kitchen() if kitchen().live and kitchen().BUILDERS.has(id) else null
 	if id.begins_with("furniture/") and _furniture().BUILDERS.has(id):
 		return _furniture()
+	if id.begins_with("city/building_"):   # (the town buildings A-H, hand-built: town_buildings.gd, Dec 9 night)
+		var tb := _late("town_buildings")
+		if tb.live and tb.BUILDERS.has(id):
+			return tb
 	if id.begins_with("city/"):   # (boxes, trash bags, roads, traffic lights: refined_city.gd, Dec 6)
 		if _city == null:
 			_city = load("res://scripts/refined_city.gd")
@@ -150,9 +154,23 @@ static func _script_for(id: String) -> GDScript:
 		var fg = load("res://scripts/flora_graves.gd")
 		if fg.live and fg.BUILDERS.has(id):
 			return fg
+	if id.begins_with("halloween/"):   # (the graveyard's last KayKit pieces, rebuilt: Dec 9 night, each file a switch)
+		for f in ["graveyard_stone", "graveyard_props", "graveyard_small"]:
+			var g := _late(f)
+			if g.live and g.BUILDERS.has(id):
+				return g
 	if id.begins_with("halloween/") and _graveyard().BUILDERS.has(id):
 		return _graveyard()
 	return null
+
+
+static var _late_scripts := {}
+
+
+static func _late(f: String) -> GDScript:
+	if not _late_scripts.has(f):
+		_late_scripts[f] = load("res://scripts/%s.gd" % f)
+	return _late_scripts[f]
 
 
 # (for looking at the KayKit model a hand-built one replaced: tools/contact_sheet.gd --kaykit)

@@ -226,6 +226,11 @@ static var _knobs := {}   # the same key -> the door knobs cut out of that mesh 
 static func _mark_windows(id: String, holder: Node3D, extra_scale := Vector3.ONE) -> void:
 	if not id.begins_with("city/building"):
 		return
+	if Refined.has(id):
+		# (the hand-built town buildings, Dec 9 night: town_buildings.gd knows where its doors, windows and solid core
+		# are, so nothing is read off the mesh; the same records and the same dressing as the KayKit ones get)
+		load("res://scripts/town_buildings.gd").mark(id, holder, extra_scale, _cores, _knobs)
+		return
 	if not _cores.has(id + "@" + str(Vector3.ONE)):
 		var f := PackedVector3Array()
 		var bare := _raw(id)   # (not faces(): that builds an instance, which would come back here)
@@ -1518,6 +1523,14 @@ static var _core_parts := {}
 
 static func _building_core(id: String, extra_scale: Vector3) -> Array:
 	var key := "%s@%s" % [id, extra_scale]
+	if Refined.has(id) and not _core_parts.has(key):
+		# (hand-built: its own boxes, flush with its walls, open where its doorways are set back: town_buildings.gd)
+		var parts: Array = load("res://scripts/town_buildings.gd").core(id, extra_scale)
+		_core_parts[key] = parts
+		var all := AABB()
+		for i in parts.size():
+			all = parts[i] if i == 0 else all.merge(parts[i])
+		_cores[key] = all
 	if not _cores.has(key):
 		_cores[key] = _measure_core(faces(id, extra_scale))
 	var box: AABB = _cores[key]

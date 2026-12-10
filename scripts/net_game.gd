@@ -23,6 +23,7 @@ const RelayPeer = preload("res://scripts/relay_peer.gd")
 const Aura = preload("res://scripts/aura.gd")
 const RP = preload("res://relay/relay_protocol.gd")
 const Characters = preload("res://scripts/characters.gd")
+const Bodies = preload("res://scripts/bodies.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const Ladders = preload("res://scripts/ladders.gd")
 
@@ -401,6 +402,7 @@ func _broadcast_lobby() -> void:
 	for id in _client_ids():
 		s_lobby.rpc_id(id, names, phase)
 	_send_scoreboards()
+	_send_prebuild()
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -449,6 +451,7 @@ func start_round() -> void:
 		_place(rec, main.spawn_point(rec["role"], i))
 	phase = "hiding"
 	phase_time = 3.0 if test_round else hide_time   # (a test round from Creative skips the wait)
+	looks = _looks()   # (before the host's own copies of everyone are made: built once, in the right look)
 	for id in ids:
 		_send_round_start(id)
 	for id in ids:
@@ -516,7 +519,8 @@ func _send_round_start(id: int) -> void:
 		main.online_round_start(round_seed, rec["role"], rec["pos"], phase, phase_time)
 		_apply_roster(_roster_for(1))
 	else:
-		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id))
+		# (everyone's looks come with it: each body is built once, in the right look, from the start: Dec 9)
+		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id), _looks())
 		# (which doors stand open: after a moment, once the joiner's map is built)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			if peers.has(id):
@@ -588,7 +592,7 @@ func send_map(id: int) -> void:
 	if peers[id].get("has_map", "") == print_now:
 		return
 	peers[id]["has_map"] = print_now
-	s_map.rpc_id(id, MapData.to_text(main.map_data))
+	s_map.rpc_id(id, pack_map(MapData.to_text(main.map_data)))
 
 
 func send_map_to_all() -> void:
@@ -598,7 +602,8 @@ func send_map_to_all() -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_map(text: String) -> void:
+func s_map(packed: Array) -> void:
+	var text := unpack_map(packed)
 	var m := MapData.from_text(text)
 	if m.is_empty():
 		push_warning("The host's map couldn't be read.")
@@ -606,6 +611,28 @@ func s_map(text: String) -> void:
 	if MapData.fingerprint(m) != MapData.fingerprint(main.map_data):
 		main.load_map(m)
 	print("[net] map: %s" % m["name"])
+
+
+# A map's text squeezed for sending (Dec 9: a big map went as plain text, close to the relay's 256 KB a packet):
+# [original size, zstd bytes]. Both ends are the same build.
+const MAP_MAX_BYTES := 8 * 1024 * 1024   # (nothing bigger is unpacked)
+
+
+static func pack_map(text: String) -> Array:
+	var raw := text.to_utf8_buffer()
+	return [raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD)]
+
+
+static func unpack_map(packed: Array) -> String:
+	if packed.size() != 2 or typeof(packed[0]) != TYPE_INT or typeof(packed[1]) != TYPE_PACKED_BYTE_ARRAY:
+		return ""
+	var n: int = packed[0]
+	if n <= 0 or n > MAP_MAX_BYTES:
+		return ""
+	var raw: PackedByteArray = (packed[1] as PackedByteArray).decompress(n, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != n:
+		return ""
+	return raw.get_string_from_utf8()
 
 
 # ---- how everyone looks ----
@@ -623,6 +650,7 @@ func send_outfits(o: Dictionary) -> void:
 		if peers.has(1):
 			peers[1]["outfits"] = _clean_outfits(o)
 			_send_looks()
+			_send_prebuild()
 	elif multiplayer.multiplayer_peer:
 		c_outfits.rpc_id(1, o)
 
@@ -635,11 +663,20 @@ func c_outfits(o: Dictionary) -> void:
 	if not peers.has(id):
 		return
 	var t := now()
-	if t - peers[id].get("outfit_time", -10.0) < 0.5:
-		return   # (no flooding)
-	peers[id]["outfit_time"] = t
 	peers[id]["outfits"] = _clean_outfits(o)
+	if t - peers[id].get("outfit_time", -10.0) < 0.5:
+		if not peers[id].get("outfit_later", false):   # (no flooding: the newest goes out in a moment)
+			peers[id]["outfit_later"] = true
+			get_tree().create_timer(0.5).timeout.connect(func():
+				if peers.has(id):
+					peers[id]["outfit_later"] = false
+					peers[id]["outfit_time"] = now()
+					_send_looks()
+					_send_prebuild())
+		return
+	peers[id]["outfit_time"] = t
 	_send_looks()
+	_send_prebuild()
 
 
 func _looks() -> Dictionary:
@@ -667,15 +704,68 @@ func s_looks(l: Dictionary) -> void:
 	print("[net] outfits for %d players" % l.size())
 
 
+# Lobby: every look anyone here might wear (both teams'), with nothing to say whose, deduplicated and shuffled, so
+# each game builds them in the background before the round (scripts/body_builder.gd; Dec 9: building them all at
+# round start froze games for seconds and got players dropped). Sent only when the set changes.
+var _prebuilt_sig := ""
+
+
+func _send_prebuild() -> void:
+	if not is_host or phase != "lobby":
+		return
+	var seen := {}
+	var all := []
+	for id in peers:
+		var o: Dictionary = peers[id].get("outfits", _clean_outfits({}))
+		for team in ["angel", "demon"]:
+			var k: String = team + JSON.stringify(o[team], "", true)
+			if not seen.has(k):
+				seen[k] = true
+				all.append([team, o[team]])
+	var keys := seen.keys()
+	keys.sort()
+	var sig := str(hash("|".join(PackedStringArray(keys))))
+	var rng := RandomNumberGenerator.new()   # (its own: the global one lays out seeded test maps)
+	rng.randomize()
+	for i in range(all.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = all[i]
+		all[i] = all[j]
+		all[j] = tmp
+	if sig != _prebuilt_sig:
+		_prebuilt_sig = sig
+		_prebuild(all)
+	for id in _client_ids():
+		if peers[id].get("prebuilt", "") != sig:
+			peers[id]["prebuilt"] = sig
+			s_prebuild.rpc_id(id, all)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_prebuild(all: Array) -> void:
+	_prebuild(all)
+
+
+func _prebuild(all: Array) -> void:
+	for e in all.slice(0, 2 * MAX_PLAYERS):
+		if e is Array and e.size() == 2 and str(e[0]) in ["angel", "demon"] and e[1] is Dictionary:
+			Bodies.prebuild(str(e[0]), e[1])
+
+
 var looks := {}                  # entity id -> outfit
 
 
 func _apply_looks(l: Dictionary) -> void:
 	looks = l
 	for eid in l:
-		if remotes.has(int(eid)):
-			var role: String = remotes[int(eid)].role if remotes[int(eid)].role != "" else "angel"
-			remotes[int(eid)].set_outfit(Characters.clean_outfit(l[eid], role))
+		if remotes.has(int(eid)) and typeof(l[eid]) == TYPE_DICTIONARY:
+			# (as sent: its body is made, and the outfit checked, for its own team when that is known. It was cleaned
+			# here as an angel's while the team wasn't known yet, which turned a demon's look into the default)
+			var r: RemotePlayer = remotes[int(eid)]
+			r.set_outfit(l[eid])
+			var team: String = r.role if r.role != "" else r.team
+			if team in ["angel", "demon"]:
+				Bodies.prebuild(team, l[eid])
 
 
 func _send_rosters() -> void:
@@ -960,9 +1050,11 @@ func _minion_aura(owner: int) -> String:
 
 @rpc("authority", "call_remote", "reliable")
 func s_round_start(seed_value: int, role: String, pos: Vector3, host_phase: String,
-		seconds: float, eid: int, roster: Array) -> void:
+		seconds: float, eid: int, roster: Array, round_looks = {}) -> void:
 	_clear_remotes()
 	my_eid = eid
+	if typeof(round_looks) == TYPE_DICTIONARY:
+		looks = round_looks   # (so each body is made in its own look from the start, not the last round's)
 	main.online_round_start(seed_value, role, pos, host_phase, seconds)
 	_apply_roster(roster)
 
@@ -978,6 +1070,9 @@ func _apply_roster(roster: Array) -> void:
 		var r := _get_or_make_remote(entry[0])
 		r.team = entry[2]
 		r.set_name_for_teammate(entry[1])
+		# (each look built in the background now, before the first word of where they are arrives)
+		if looks.has(entry[0]) and typeof(looks[entry[0]]) == TYPE_DICTIONARY and str(entry[2]) in ["angel", "demon"]:
+			Bodies.prebuild(str(entry[2]), looks[entry[0]])
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -2579,11 +2674,12 @@ func _build_color(id: int) -> int:
 
 func _send_build_start(id: int) -> void:
 	peers[id].erase("has_map")   # (Creative shows them a bare copy of the ground: the round's map must go again after)
-	s_build_start.rpc_id(id, MapData.to_text(main.editor.map), build_can.get(id, true))
+	s_build_start.rpc_id(id, pack_map(MapData.to_text(main.editor.map)), build_can.get(id, true))
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_build_start(text: String, allowed: bool) -> void:
+func s_build_start(packed: Array, allowed: bool) -> void:
+	var text := unpack_map(packed)
 	var m := MapData.from_text(text)
 	if m.is_empty():
 		return
@@ -2788,13 +2884,14 @@ func build_reset() -> void:
 	if not is_host or phase != "building":
 		return
 	build_claims.clear()
-	var text := MapData.to_text(main.editor.map)
+	var text := pack_map(MapData.to_text(main.editor.map))
 	for id in _client_ids():
 		s_build_map.rpc_id(id, text)
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_build_map(text: String) -> void:
+func s_build_map(packed: Array) -> void:
+	var text := unpack_map(packed)
 	var m := MapData.from_text(text)
 	if not m.is_empty() and main.editor != null:
 		main.editor.load_shared(m)

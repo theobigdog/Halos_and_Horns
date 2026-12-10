@@ -78,7 +78,8 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	var _r := role
 	var one := material(false, palette)
 	var two := material(true, palette)
-	K.put(sk, "VesperHead_Skin", _skin_mesh(), one)
+	# (the lower face casts no shadow on her neck and chest, as the other women's heads: woman_face.gd put_skin)
+	WF.put_skin(sk, "VesperHead_Skin", _skin_mesh(), one)
 	K.put(sk, "VesperHead_Hair", _hair_mesh(), one)
 	K.put(sk, "VesperHead_Fall", _fall_mesh(), two)
 
