@@ -143,6 +143,7 @@ const KINDS := {
 	"cabin_log_4": "Cabin log (4 m between notches)",
 	"cabin_log_6": "Cabin log (6 m between notches)",
 	"sandbox": "Sandbox (log frame, sand)",
+	"sand_pile": "Sand pile (resizable)",   # (Dec 11, a map builder's note: sand_pile.gd)
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large"]
@@ -175,13 +176,15 @@ const DanceFloor = preload("res://scripts/dance_floor.gd")
 const PARTY := ["disco_ball", "disco_ball_stand", "dance_floor"]
 const LogCabin = preload("res://scripts/log_cabin.gd")
 const LOGS := ["cabin_log_1", "cabin_log_2", "cabin_log_3", "cabin_log_4", "cabin_log_6", "sandbox"]   # (never scalable: the notches)
+const SandPile = preload("res://scripts/sand_pile.gd")
+const SANDPILES := ["sand_pile"]
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
 # scale on each axis, like a structure's. (Walk-in buildings keep their size: floors and stairs are made to fit.)
 static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in WATERFALLS or kind in RIDES \
-		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY
+		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES
 const Trees = preload("res://scripts/trees.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const DemonDen = preload("res://scripts/demon_den.gd")
@@ -1031,6 +1034,8 @@ static func size(kind: String) -> Vector3:
 		return DanceFloor.size() if kind == "dance_floor" else Disco.size(kind)
 	if kind in LOGS:
 		return LogCabin.size(kind)
+	if kind in SANDPILES:
+		return SandPile.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -1062,6 +1067,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return DanceFloor.make(kind, look) if kind == "dance_floor" else Disco.make(kind, look)
 	if kind in LOGS:
 		return LogCabin.make(kind, look)
+	if kind in SANDPILES:
+		return SandPile.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1150,7 +1157,7 @@ static func open_windows(kind: String, look := 0) -> Array:
 
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
-			or kind in PARTY or kind in LOGS:
+			or kind in PARTY or kind in LOGS or kind in SANDPILES:
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

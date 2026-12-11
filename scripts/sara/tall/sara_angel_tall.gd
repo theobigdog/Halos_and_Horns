@@ -33,7 +33,7 @@ const ROLE := "angel"
 const CROWN := "sara_tall_halo"
 const CROWN_LABEL := "Sara's halo"
 
-const HEAD_SCRIPT := "res://scripts/sara/tall/sara_head.gd"
+const HEAD_SCRIPT := "res://scripts/sara/tall/angel_head.gd"
 const FALLBACK := "res://scripts/tall/treetopper.gd"
 
 # Colours as seen (the shaders turn them linear).
@@ -335,11 +335,14 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 				var anchors: Dictionary = hs.get_script_constant_map().get("ANCHORS", {})
 				if anchors.has("tie_l") and anchors.has("tie_r"):
 					var hc: Vector3 = hs.get_script_constant_map().get("HEAD_C", Vector3(0.0, 2.127, 0.014))
-					K.hang(sk, "head", "SaraA_Posies", _posy_mesh(anchors["tie_l"], anchors["tie_r"], hc), two)
+					var bf: Vector3 = hs.get_script_constant_map().get("BOW_FACE", Vector3(0.38, 0.3, 0.87))
+					K.hang(sk, "head", "SaraA_Posies", _posy_mesh(anchors["tie_l"], anchors["tie_r"], hc, bf), two)
 			else:
 				load(FALLBACK).add(sk, "head", role, skin_hex)
 		"upper":
 			K.put(sk, "SaraA_Body", _body_mesh(), one)
+			# (the skin above the neckline takes no shadows, as her head's neck: F.split_bare's way)
+			K.put(sk, "SaraA_Bare", _bare_mesh(), material(skin_hex, false, 0.0, false, true))
 			K.put(sk, "SaraA_Dress", _dress_mesh(), two)
 			K.put(sk, "SaraA_Chiffon", _chiffon_mesh(), material(skin_hex, false, 0.0, true))
 			K.hang(sk, "lowerarm.l", "SaraA_Tendril", _tendril_mesh(), two)
@@ -380,8 +383,54 @@ static func _body_mesh() -> ArrayMesh:
 		b.group()
 		F.hand(b, side)
 	# (the torso's and the roots' normals from their true surfaces: no shading step where the root leaves the torso)
-	_cache["body"] = F.true_normals(b, b.finish())
+	var both := _split_bare(F.true_normals(b, b.finish()))
+	_cache["body"] = both[0]
+	_cache["bare"] = both[1]
 	return _cache["body"]
+
+
+static func _bare_mesh() -> ArrayMesh:
+	_body_mesh()
+	return _cache["bare"]
+
+
+# The skin above her neckline as its own mesh (F.split_bare, on SHADER's own line: the sweetheart in front, the low
+# straight one behind), drawn taking no shadows as her head's neck is, so the two never meet in a shadowed line round
+# the base of her neck. Returns [the rest, the bare skin]; the bodice's piping stays on the rest.
+static func _split_bare(m: ArrayMesh, below := 0.005) -> Array:
+	var arr := m.surface_get_arrays(0)
+	var custom: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var bare := PackedByteArray()
+	bare.resize(custom.size() / 4)
+	for i in bare.size():
+		var p := Vector3(custom[i * 4], custom[i * 4 + 1], custom[i * 4 + 2])
+		var ax := absf(p.x)
+		var nf := 1.69 + 0.05 * sin(minf(ax / 0.07, 1.0) * PI * 0.5) - 0.02 * smoothstep(0.08, 0.16, ax)
+		var neck := lerpf(1.742, nf, smoothstep(-0.015, 0.025, p.z))
+		bare[i] = 1 if absf(custom[i * 4 + 3] - P_BODICE) < 0.5 and p.y - neck > -below else 0
+	var keep := PackedInt32Array()
+	var skin := PackedInt32Array()
+	for t in idx.size() / 3:
+		var a := idx[t * 3]
+		var b := idx[t * 3 + 1]
+		var c := idx[t * 3 + 2]
+		if bare[a] + bare[b] + bare[c] == 3:
+			skin.append_array([a, b, c])
+		else:
+			keep.append_array([a, b, c])
+	var fmt := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if arr[Mesh.ARRAY_CUSTOM1] != null:
+		fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+	if arr[Mesh.ARRAY_CUSTOM2] != null:
+		fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+	var out := []
+	for list: PackedInt32Array in [keep, skin]:
+		arr[Mesh.ARRAY_INDEX] = list
+		var mm := ArrayMesh.new()
+		mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt)
+		out.append(mm)
+	return out
 
 
 # ================================================================ the skirt's shape (the sash and tails sit on it)
@@ -1032,8 +1081,8 @@ static func _bell_mesh(side: float) -> ArrayMesh:
 
 # ================================================================ the posies at her pigtail ties
 
-static func _posy_mesh(tie_l: Vector3, tie_r: Vector3, head_c := Vector3(0.0, 2.127, 0.014)) -> ArrayMesh:
-	var key := "posy_%s_%s_%s" % [tie_l, tie_r, head_c]
+static func _posy_mesh(tie_l: Vector3, tie_r: Vector3, head_c := Vector3(0.0, 2.127, 0.014), bow_face := Vector3(0.38, 0.3, 0.87)) -> ArrayMesh:
+	var key := "posy_%s_%s_%s_%s" % [tie_l, tie_r, head_c, bow_face]
 	if _cache.has(key):
 		return _cache[key]
 	var b := MBag.new()
@@ -1042,7 +1091,7 @@ static func _posy_mesh(tie_l: Vector3, tie_r: Vector3, head_c := Vector3(0.0, 2.
 		# the bow's own frame (as the head builds it): its face out, up a little and to the front; the loops rise in
 		# a V either side of the knot, so the posy is tucked into the knot and sprouts up through the V
 		var N := (t - head_c).normalized()
-		var Bn := Vector3(0.38 * side, 0.3, 0.87).normalized()
+		var Bn := (bow_face * Vector3(side, 1, 1)).normalized()   # (the head's BOW_FACE)
 		var kc := t + N * 0.018 + Bn * 0.012
 		var at := kc + Vector3.UP * 0.009 - Bn * 0.004
 		var up := (Vector3.UP + N * 0.35).normalized()
@@ -1474,7 +1523,7 @@ void fragment() {
 
 # ================================================================ the material
 
-static func material(skin_hex: String, two_sided: bool, bob := 0.0, sheer := false) -> ShaderMaterial:
+static func material(skin_hex: String, two_sided: bool, bob := 0.0, sheer := false, no_shadows := false) -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
@@ -1483,9 +1532,23 @@ static func material(skin_hex: String, two_sided: bool, bob := 0.0, sheer := fal
 	params["bob"] = bob
 	if sheer:
 		# (the chiffon: see-through, outer faces only so it never sorts against itself)
-		return K.material("sara_tall_sheer", "shader_type spatial;\n#define SHEER\nrender_mode diffuse_burley, cull_back, depth_draw_opaque;\n" + SHADER, params)
-	return K.material("sara_tall" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER, params)
+		return K.material("sara_tall_sheer", "shader_type spatial;\n#define SHEER\nrender_mode diffuse_burley, cull_back, depth_draw_opaque;\n" + _neckline_code() + SHADER, params)
+	return K.material("sara_tall" + ("2" if two_sided else "") + ("n" if no_shadows else ""),
+			("shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "", ", shadows_disabled" if no_shadows else ""])
+			+ _neckline_code() + SHADER, params)
+
+
+# The figure's neckline and cleavage shade for the shader (tall_figure.gd neckline_code: cleave_ao, fold_ao), built
+# for her own figure whatever is set when it is asked (as the Pegasus Maiden's).
+static func _neckline_code() -> String:
+	var was := [F._oy, F._ow, F._op]
+	var cup_was: float = F.cup
+	F.use_cup(F.CUP_C)
+	F.use_open(1.69, 0.19, 1.0)
+	var code := F.neckline_code()
+	F.use_open(was[0], was[1], was[2])
+	F.use_cup(cup_was)
+	return code
 
 
 const SHADER := """
@@ -1681,8 +1744,13 @@ void fragment() {
 		float neck = mix(1.742, nf, front);
 		float dn = rp.y - neck;
 		if (dn > 0.0) {
-			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0));
-			back = skin_col * vec3(0.55, 0.22, 0.16) * 0.45;
+			// (shaded down her cleavage as every women's skin is: cleave_ao, Dec 7)
+			// (a touch deeper than the figure's own: on her warmer skin the plain shade hardly showed beside the Pegasus
+			// Maiden's)
+			float cao = cleave_ao(rp);
+			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cao * mix(1.0, cao, 0.6);
+			// (the fill eases to her head's neutral one up her chest, so there is no step at her neck)
+			back = mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.45, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, ax)));
 			rough = 0.55;
 			rim_k = 0.2;
 			// (her collarbones are the figure's own shape now: tall_figure.gd's _collarbones, no painted line)
@@ -1743,6 +1811,8 @@ void fragment() {
 			spec = mix(0.25, 0.6, g);
 			metal = g * 0.6;
 			emit += sparkle(rp, v, 900.0) * g * 1.5;
+			// (the fold where the bodice spans her cleavage: dark just under the line over the middle)
+			c *= fold_ao(rp);
 		}
 	} else if (P == 2) {
 		// plum leggings: a fine rib, a soft sheen

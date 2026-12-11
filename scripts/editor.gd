@@ -3823,6 +3823,8 @@ func _build_ui() -> void:
 			bcats = ["Party"]
 		elif bk in HollowBuildings.LOGS:
 			bcats = ["Buildings", "Playground"] if bk == "sandbox" else ["Buildings", "Fences/pillars/walls"]
+		elif bk in HollowBuildings.SANDPILES:
+			bcats = ["Playground", "Ground", "Plants/landscaping"]   # (Dec 11: sand_pile.gd)
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	# (the old "Sidewalk" piece is the "Sidewalk" ground block now: Nov 28)
