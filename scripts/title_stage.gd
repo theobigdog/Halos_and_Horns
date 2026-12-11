@@ -16,6 +16,7 @@ var demon: Node3D
 var cam: Camera3D
 var _ember: OmniLight3D
 var _pumpkin: Node3D
+var _prop_rng := RandomNumberGenerator.new()
 var _puff: MeshInstance3D
 var _t := 0.0
 var _gag_at := 9.0
@@ -245,6 +246,15 @@ func _poof(at: Vector3) -> void:
 func _disguise() -> void:
 	if not is_instance_valid(demon) or _pumpkin == null:
 		return
+	# Ted, Dec 11: a different classic prop each time, not always the pumpkin (own RNG: never the global one).
+	var kinds: Array = PropLib.CLASSIC.keys()
+	_prop_rng.randomize()
+	var pick: String = kinds[_prop_rng.randi() % kinds.size()]
+	var fresh := PropLib.make_visual(pick)
+	fresh.visible = false
+	add_child(fresh)
+	_pumpkin.queue_free()
+	_pumpkin = fresh
 	var tw := create_tween()
 	tw.tween_callback(func():
 		_poof(DEMON_SPOT)

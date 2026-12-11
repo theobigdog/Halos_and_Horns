@@ -124,7 +124,7 @@ class Logo extends Control:
 			queue_redraw()
 			if _fg != null:
 				_fg.queue_redraw()
-	var show_tagline := true
+	var show_tagline := false  # Ted, Dec 11: no "ANGELS HUNT / DEMONS HIDE" anywhere
 	var animate := true
 	var align := 0.5                # where the picture sits across the rect (0 left, 0.5 centred)
 	var _t := 0.0

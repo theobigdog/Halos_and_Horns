@@ -68,7 +68,7 @@ const HASHES := {
 	"res://scripts/tall/vixen.gd": "9ceb516a3e2019608c86cac0aaa3358bd480a541",
 	"res://scripts/tall/friskers.gd": "0b14839e7851015c07fe6cf83accce404861ddb1",
 	"res://scripts/tall/boop.gd": "0be29581dcc637903519425c531486e24e922e47",
-	"res://scripts/tall/jess.gd": "d786b5ec73837056c0915703c286e7e4072235d2",
+	"res://scripts/tall/jess.gd": "0cc66f2ea923cbdf39548bf3a369e87f2c58b4cd",
 	"res://scripts/tall/starter/angel_novice.gd": "d92c555b778cbf18b77774568e4e6f2c43280218",
 	"res://scripts/tall/starter/angel_sentinel.gd": "284b14f5104c32066b11c1b7a8c5e1dc565fc272",
 	"res://scripts/tall/starter/angel_pilgrim.gd": "8864b804e9470a32f8070252edeec063ba25ec6e",
