@@ -422,6 +422,17 @@ void fragment() {
 # green, blue to violet at its tip, the colours flowing down it; each flame it sheds burns from warm at its foot to
 # violet at its point and cools through the rainbow as it rises, so the trail behind him runs red to violet; dark
 # coloured fringes, not black; sparks of every colour twinkling about it as four-pointed glints.
+# Dec 11 (Ted: "The demons do not have enough options for Flames"), shared by type, not one per outfit:
+# LOOK 4 "coin_fire" (Coin Toss, the Foxfire Swindler's): a gold flame tossing out spinning gold coins that fall,
+# and now and then a fluttering banknote, gold glints about it; LOOK 5 "bubble_fire" (Bubbles & Spray, the Water
+# Elemental's): a gush of streaky water, bubbles wobbling up off it, spray drops falling; LOOK 6 "swamp_fire" (Swamp
+# Gas, the Bog Brute's and the Skunk Diva's): murky green clouds rolling off it with a sickly glow inside; LOOK 7
+# "frost_fire" (Frostfire, the Frost Demon's): ice-blue fire with splintered edges, snowflakes drifting down;
+# LOOK 8 "venom_fire" (Venom, the Poison Arrow Demon's): toxic green-yellow fire with dark blisters bubbling in it,
+# glowing drips falling; LOOK 9 "ghost_fire" (Ghostfire, the Lantern Ghost's): pale see-through wisps swaying
+# up; LOOK 10 "chroma_fire" (Chroma Cycle): the whole fire turning through every colour, each flame keeping the
+# colour it was born in, so the trail behind runs in bands; LOOK 11 "aurora_fire" (Aurora): flames born green
+# that turn teal, blue and violet as they rise, shimmering in curtains.
 const FLY_FIRE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
@@ -471,6 +482,45 @@ vec3 abyss_ramp(float k) {
 	c = mix(c, vec3(0.04, 1.0, 1.05), smoothstep(0.35, 0.72, k));
 	c = mix(c, vec3(0.7, 2.1, 2.1), smoothstep(0.8, 1.15, k));
 	return c + vec3(0.2, 0.06, 0.45) * (1.0 - smoothstep(0.0, 0.4, k));   // (a touch of violet at the fringes)
+}
+vec3 gold_ramp(float k) {
+	vec3 c = mix(vec3(0.16, 0.05, 0.0), vec3(0.95, 0.42, 0.02), smoothstep(0.0, 0.3, k));
+	c = mix(c, vec3(1.75, 1.05, 0.12), smoothstep(0.3, 0.65, k));
+	return mix(c, vec3(2.6, 2.2, 1.1), smoothstep(0.75, 1.1, k));
+}
+vec3 water_ramp(float k) {
+	vec3 c = mix(vec3(0.01, 0.06, 0.25), vec3(0.06, 0.38, 0.95), smoothstep(0.0, 0.35, k));
+	c = mix(c, vec3(0.45, 1.05, 1.6), smoothstep(0.35, 0.7, k));
+	return mix(c, vec3(1.9, 2.15, 2.3), smoothstep(0.75, 1.1, k));
+}
+vec3 swamp_ramp(float k) {
+	vec3 c = mix(vec3(0.03, 0.05, 0.015), vec3(0.12, 0.3, 0.04), smoothstep(0.0, 0.4, k));
+	c = mix(c, vec3(0.45, 1.0, 0.1), smoothstep(0.4, 0.75, k));
+	return mix(c, vec3(1.3, 1.9, 0.45), smoothstep(0.8, 1.15, k));
+}
+vec3 frost_ramp(float k) {
+	vec3 c = mix(vec3(0.04, 0.08, 0.32), vec3(0.15, 0.5, 1.2), smoothstep(0.0, 0.35, k));
+	c = mix(c, vec3(0.65, 1.35, 1.9), smoothstep(0.35, 0.7, k));
+	return mix(c, vec3(2.1, 2.4, 2.6), smoothstep(0.75, 1.05, k));
+}
+vec3 venom_ramp(float k) {
+	vec3 c = mix(vec3(0.1, 0.01, 0.14), vec3(0.08, 0.45, 0.04), smoothstep(0.05, 0.35, k));
+	c = mix(c, vec3(0.45, 1.5, 0.05), smoothstep(0.35, 0.65, k));
+	c = mix(c, vec3(1.7, 1.9, 0.12), smoothstep(0.65, 0.9, k));
+	return mix(c, vec3(2.4, 2.5, 1.2), smoothstep(0.95, 1.2, k));
+}
+vec3 ghost_ramp(float k) {
+	vec3 c = mix(vec3(0.02, 0.07, 0.1), vec3(0.08, 0.5, 0.5), smoothstep(0.0, 0.4, k));
+	c = mix(c, vec3(0.3, 1.3, 1.05), smoothstep(0.4, 0.8, k));
+	return mix(c, vec3(1.5, 2.3, 2.0), smoothstep(0.9, 1.25, k));
+}
+// heat -> fire of any hue round the colour wheel (0..1 and on round again), every colour about as bright
+vec3 cyc_ramp(float k, float hu) {
+	vec3 s = pow(clamp(abs(fract(hu + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0), vec3(2.2));
+	s *= 0.75 / (0.35 + dot(s, vec3(0.3, 0.59, 0.11)));
+	vec3 c = mix(s * 0.12 + vec3(0.02, 0.0, 0.04), s * 0.75 + vec3(0.02), smoothstep(0.0, 0.3, k));
+	c = mix(c, s * 1.5 + vec3(0.03), smoothstep(0.28, 0.62, k));
+	return mix(c, mix(s, vec3(1.0, 0.95, 0.88), 0.45) * 2.5, smoothstep(0.84, 1.15, k));
 }
 // crust plates: x how far from the nearest crack between them (0 on one), y the plate's own number 0..1
 vec2 cells(vec2 q) {
@@ -552,6 +602,8 @@ void fragment() {
 	float rosy = 0.5;     // hearts: how far a flame has curled into a heart
 	float crust = 0.0;    // magma: cooled rock here
 	float hu = 0.0;       // prismatic: where on the rainbow this bit of fire is
+	float bill = 0.0;     // coin toss: a banknote, not a coin
+	float soft = 0.35;    // how softly a shed flame's edge fades
 	if (dat.w > 0.75) {
 		// one big tongue of flame hanging from the flier: round at its root, licking out into ragged forks
 		// downstream, the noise rushing down through it; its reach breathes
@@ -584,6 +636,38 @@ void fragment() {
 			// the rainbow down the jet from his feet to its tip, bands of it flowing down, wavering with the flame
 			hu = 0.02 + 0.98 * pow(clamp(y, 0.0, 1.0), 0.9) + (n1 - 0.5) * 0.14 + 0.05 * sin(uvv.y * 9.0 - tm * 6.0);
 			h += 0.04;
+		} else if (LOOK == 4) {
+			h += 0.08;   // (gold fire, a little hotter)
+		} else if (LOOK == 5) {
+			// a gush of water: streaks of spray rushing down it, white foam at its root and its ragged edges
+			float st = vnoise(vec3(x * 11.0, uvv.y * 2.5 - tm * 14.0, 6.0));
+			v = 1.0 - abs(x * 1.05 + (n1 - 0.5) * 0.35 * y) / max(w * (0.75 + 0.35 * y), 0.02) - (n2 - 0.4) * 0.8 * y;
+			a = smoothstep(0.0, 0.3, v) * pw * (0.55 + 0.45 * st);
+			h = 0.35 + st * 0.35 + (1.0 - y) * 0.3 + (1.0 - smoothstep(0.0, 0.25, v)) * 0.25;
+		} else if (LOOK == 6) {
+			// a murky gush of gas, billowing out wider toward its tip
+			v = 1.0 - abs(x * 0.9 + (n1 - 0.5) * 0.8 * y) / max(w * (0.8 + 0.5 * y), 0.02) - (n2 - 0.4) * 0.9 * y;
+			a = smoothstep(0.0, 0.55, v) * pw * 0.85;
+			h = v * 0.45 + (1.0 - y) * 0.35 + (n2 - 0.5) * 0.3;
+		} else if (LOOK == 7) {
+			// splintered like ice: the noise stepped, so its edges break into shards
+			float nq = floor(n2 * 5.0) / 5.0;
+			v = 1.0 - abs(wx) / max(w, 0.02) - (nq - 0.35) * 1.3 * y - (n3 - 0.5) * 0.25;
+			a = smoothstep(0.0, 0.12, v) * pw;
+			h = v * 0.7 + (1.0 - y) * 0.38 + (n3 - 0.5) * 0.18;
+		} else if (LOOK == 8) {
+			// bubbling poison: darker blisters rising through the flame
+			h -= smoothstep(0.58, 0.72, vnoise(vec3(x * 5.0, uvv.y * 5.0 - tm * 3.0, 8.0))) * 0.3 - 0.05;
+		} else if (LOOK == 9) {
+			a *= 0.75;   // (pale, see-through)
+			h = h * 0.9 + 0.05;
+		} else if (LOOK == 10) {
+			hu = tm * 0.3 - y * 0.06 + (n1 - 0.5) * 0.05;   // (the whole fire turning round the colour wheel)
+			h += 0.04;
+		} else if (LOOK == 11) {
+			hu = 0.33 + 0.5 * clamp(y, 0.0, 1.0) + (n1 - 0.5) * 0.1;   // green at his feet, teal, blue, violet at its tip
+			a *= 0.7 + 0.3 * vnoise(vec3(x * 9.0, tm * 1.6, 2.0));
+			h += 0.04;
 		}
 	} else {
 		vec2 p = vec2(uvv.x - 0.5, 0.5 - uvv.y) * 2.0;     // -1..1, up is up
@@ -609,12 +693,38 @@ void fragment() {
 				a = exp(-r2 * 9.0) * 0.4 + exp(-r2 * 40.0) + (exp(-abs(p.x) * 18.0 - abs(p.y) * 2.4) + exp(-abs(p.y) * 18.0 - abs(p.x) * 2.4)) * 0.75;
 				tw = 0.45 + 0.55 * sin(tm * (9.0 + rnd * 8.0) + rnd * 40.0) * sin(tm * (9.0 + rnd * 8.0) + rnd * 40.0);
 				hu = rnd;
+			} else if (LOOK == 4) {
+				// a glint of gold, four-pointed
+				a = exp(-r2 * 9.0) * 0.35 + exp(-r2 * 40.0) + (exp(-abs(p.x) * 18.0 - abs(p.y) * 2.4) + exp(-abs(p.y) * 18.0 - abs(p.x) * 2.4)) * 0.7;
+				tw = 0.45 + 0.55 * tw * tw;
+			} else if (LOOK == 5 || LOOK == 8) {
+				// a drop falling (spray; poison), drawn out above
+				float r3 = p.x * p.x + p.y * p.y * (p.y > 0.0 ? 0.3 : 1.0);
+				a = exp(-r3 * 8.0) * 0.35 + exp(-r3 * 30.0);
+				tw = 0.85 + 0.15 * tw;
+			} else if (LOOK == 6 || LOOK == 9) {
+				// a fleck of glowing gas, a wisp: slowly pulsing
+				tw = 0.5 + 0.5 * sin(tm * (2.5 + rnd * 3.0) + rnd * 40.0);
+				a = exp(-r2 * 5.0) * 0.55 + exp(-r2 * 26.0);
+			} else if (LOOK == 7) {
+				// a snowflake: six fine arms, turning
+				float ang = tm * (0.8 + rnd) + rnd * 6.0;
+				a = exp(-r2 * 30.0) * 0.6;
+				for (int i = 0; i < 3; i++) {
+					vec2 d = vec2(cos(ang + float(i) * 1.0472), sin(ang + float(i) * 1.0472));
+					a += exp(-abs(dot(p, vec2(-d.y, d.x))) * 22.0 - abs(dot(p, d)) * 2.2) * 0.8;
+				}
+				tw = 0.8 + 0.2 * tw;
+			} else if (LOOK == 10) {
+				hu = (tm - age * 1.5) * 0.3 + rnd * 0.1;
+			} else if (LOOK == 11) {
+				hu = 0.33 + 0.5 * rnd;
 			}
 			if (HEARTS) {
 				a += (exp(-abs(p.x) * 16.0 - abs(p.y) * 2.6) + exp(-abs(p.y) * 16.0 - abs(p.x) * 2.6)) * 0.7;
 			}
 			a *= tw * (1.0 - smoothstep(0.55, 1.0, age)) * smoothstep(0.0, 0.05, age) * box;
-			h = LOOK == 3 ? 0.66 - age * 0.2 + exp(-r2 * 40.0) * 0.35 : 1.0 - age * 0.5;
+			h = (LOOK == 3 || LOOK >= 10) ? 0.66 - age * 0.2 + exp(-r2 * 40.0) * 0.35 : 1.0 - age * 0.5;
 			lit = 1.0;
 		} else {
 			float fade = smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(0.5, 1.0, age));
@@ -642,6 +752,49 @@ void fragment() {
 				h = v * 1.0 + ring * 0.25 - age * 0.35 + 0.05;
 				a = (smoothstep(0.0, 0.7, v) * 0.85 + ring * 0.25) * fade * box;
 				lit = pulse;
+			} else if (LOOK == 4) {
+				if (rnd < 0.22) {
+					// now and then a banknote, fluttering as it tumbles: a border, a darker oval in the middle
+					bill = 1.0;
+					float fl = sin(tt * 7.0 + rnd * 40.0);
+					float ang = rnd * 28.0 + tt * (rnd - 0.1) * 2.0;
+					vec2 q = vec2(p.x * cos(ang) - p.y * sin(ang), p.x * sin(ang) + p.y * cos(ang));
+					q.y /= max(abs(fl), 0.2);
+					float inner = (1.0 - smoothstep(0.5, 0.55, abs(q.x))) * (1.0 - smoothstep(0.2, 0.24, abs(q.y)));
+					float oval = 1.0 - smoothstep(0.12, 0.16, length(q * vec2(1.0, 1.6)));
+					a = (1.0 - smoothstep(0.62, 0.67, abs(q.x))) * (1.0 - smoothstep(0.3, 0.35, abs(q.y))) * fade * box;
+					lit = clamp(0.35 + 0.35 * inner - 0.3 * oval + 0.3 * fl, 0.0, 1.0);
+				} else {
+					// a gold coin spinning end over end: a raised rim and a mark in the middle, flashing as its face turns to you
+					float sp = tt * (5.0 + rnd * 5.0) + rnd * 20.0;
+					float cx = max(abs(cos(sp)), 0.12);
+					float r = length(vec2(p.x / cx, p.y)) / 0.6;
+					float rim = smoothstep(0.72, 0.8, r) * (1.0 - smoothstep(0.9, 0.98, r));
+					float mark = 1.0 - smoothstep(0.3, 0.38, r);
+					float flash = pow(abs(cos(sp)), 8.0);
+					a = (1.0 - smoothstep(0.92, 1.0, r)) * fade * box;
+					h = 0.46 + rim * 0.22 + mark * 0.12 + flash * 0.45 + p.y * 0.1;
+				}
+			} else if (LOOK == 5) {
+				// a bubble: a thin bright skin, all but clear inside, a highlight up one side; it wobbles as it rises
+				float wb = sin(tt * 6.0 + rnd * 30.0) * 0.06;
+				vec2 q = vec2(p.x * (1.0 + wb), p.y * (1.0 - wb));
+				float r = length(q);
+				float rim = exp(-pow((r - 0.62) * 10.0, 2.0));
+				float hl = exp(-dot(q - vec2(-0.24, 0.26), q - vec2(-0.24, 0.26)) * 45.0);
+				float fill = (1.0 - smoothstep(0.58, 0.62, r)) * 0.12;
+				a = (rim * 0.75 + fill + hl * 0.9) * smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(0.85, 1.0, age)) * box;
+				h = 0.45 + rim * 0.3 + hl * 0.6;
+			} else if (LOOK == 6) {
+				// a cloud of swamp gas rolling over itself, a sickly glow deep in it
+				float sp = rnd * 6.2832 + tt * 0.35 * (rnd - 0.5);
+				vec2 q = vec2(p.x * cos(sp) - p.y * sin(sp), p.x * sin(sp) + p.y * cos(sp));
+				float b1 = vnoise(vec3(q * 1.8 + rnd * 20.0, tt * 0.45 + rnd * 3.0)) * 0.62
+						+ vnoise(vec3(q * 4.0 + 7.0, tt * 0.7 + rnd * 5.0)) * 0.38;
+				float edge = length(p) * 1.4 + (b1 - 0.5) * 0.9;
+				a = (1.0 - smoothstep(0.2, 0.95, edge)) * fade * box * 0.85;
+				h = (0.78 - age * 0.7) * (1.0 - smoothstep(0.0, 0.95, edge)) + (b1 - 0.5) * 0.2 + 0.08;
+				lit = b1;
 			} else if (smoky > 0.5) {
 				// a puff of black smoke, billows turning slowly, a dull ember glow in it while it's young
 				float sp = rnd * 6.2832 + tt * 0.4 * (rnd - 0.5);
@@ -674,8 +827,33 @@ void fragment() {
 					// warm at its foot, violet at its point, cooling along the rainbow as it rises and burns out
 					hu = 0.55 * clamp(y, 0.0, 1.0) + 0.5 * age * age + (rnd - 0.5) * 0.14 + (n1 - 0.5) * 0.1;
 					h += 0.04 + 0.16 * age;   // (it keeps its colour as it goes instead of darkening to soot)
+				} else if (LOOK == 7) {
+					// splintered like ice: its edges stepped into shards, crisp, not soft
+					v = 1.0 - abs(x) / max(w, 0.02) - (floor(n2 * 5.0) / 5.0 - 0.35) * 1.2 * y - (n3 - 0.5) * 0.2 - age * 0.3;
+					h = v * 0.7 + (1.0 - y) * 0.35 + 0.1 - age * 0.7;
+					soft = 0.1;
+				} else if (LOOK == 8) {
+					// darker blisters bubbling up through the poison
+					h -= smoothstep(0.6, 0.75, vnoise(vec3(p * 3.0 + rnd * 7.0, tt * 1.5))) * 0.35 * (1.0 - 0.5 * y) - 0.06;
+				} else if (LOOK == 9) {
+					// a wisp: drawn tall and thin, swaying slowly, see-through, cooling to nothing
+					float y2 = (p.y + 0.95) / 1.9;
+					float sw = sin(tt * 2.2 + y2 * 4.0 + rnd * 9.0) * 0.35 * y2;
+					float w9 = 0.5 * pow(sin(3.14159 * pow(clamp(y2, 0.0, 1.0), 0.5)), 1.2) * (1.0 - 0.3 * age);
+					v = 1.0 - abs(p.x * 1.4 + sw + (n1 - 0.5) * 0.5 * y2) / max(w9, 0.02) - (n2 - 0.4) * 0.8 * y2 - age * 0.35;
+					h = v * 0.6 + (1.0 - y2) * 0.3 + 0.15 - age * 0.45;
+					soft = 0.5;
+				} else if (LOOK == 10) {
+					// the colour it was born in (the fire turns round the wheel; each flame keeps its own as it goes)
+					hu = (tm - age * 0.75) * 0.3 + (n1 - 0.5) * 0.06;
+					h += 0.04 + 0.16 * age;
+				} else if (LOOK == 11) {
+					// born green, turning teal, blue and violet as it rises, shimmering in curtains
+					hu = 0.33 + 0.55 * clamp(age * 1.1 + y * 0.2, 0.0, 1.0) + (n1 - 0.5) * 0.06;
+					h += 0.04 + 0.16 * age;
+					v *= 0.75 + 0.35 * vnoise(vec3(p.x * 8.0 + rnd * 5.0, tt * 1.5, 3.0));
 				}
-				a = smoothstep(0.0, 0.35, v) * fade * box;
+				a = smoothstep(0.0, soft, v) * fade * box * (LOOK == 9 ? 0.8 : 1.0);
 			}
 		}
 	}
@@ -693,6 +871,28 @@ void fragment() {
 	} else if (LOOK == 2) {
 		col = abyss_ramp(h);
 		glow = 0.5 + 0.35 * smoothstep(0.3, 1.0, h);   // (mostly light, but its deep fringes cover a little, so it reads on a bright sky)
+	} else if (LOOK == 4) {
+		// (coins are metal: mostly solid, their flash blooms; the notes are paper)
+		col = bill > 0.5 ? mix(vec3(0.03, 0.1, 0.03), vec3(0.32, 0.62, 0.26), lit) : gold_ramp(h);
+		glow = bill > 0.5 ? 0.04 : 0.3 + 0.6 * smoothstep(0.5, 1.0, h);
+	} else if (LOOK == 5) {
+		col = water_ramp(h);
+		glow = 0.45 + 0.45 * smoothstep(0.4, 1.0, h);
+	} else if (LOOK == 6) {
+		col = swamp_ramp(h);
+		glow = 0.15 + 0.6 * smoothstep(0.45, 1.0, h);   // (murky clouds that cover, glowing where it's thick)
+	} else if (LOOK == 7) {
+		col = frost_ramp(h);
+		glow = 0.5 + 0.4 * smoothstep(0.3, 1.0, h);
+	} else if (LOOK == 8) {
+		col = venom_ramp(h);
+		glow = 0.5 + 0.4 * smoothstep(0.3, 1.0, h);
+	} else if (LOOK == 9) {
+		col = ghost_ramp(h);
+		glow = 0.7 + 0.25 * smoothstep(0.3, 1.0, h);
+	} else if (LOOK >= 10) {
+		col = cyc_ramp(h, hu);
+		glow = 0.55 + 0.4 * smoothstep(0.3, 1.0, h);
 	} else if (smoky > 0.5) {
 		float ember = smoothstep(0.62, 1.05, h - (dat.w > 0.75 ? 0.15 : 0.0));   // (the jet: a glow at its root)
 		col = mix(t * 0.16 + vec3(0.004), t * 0.65 + vec3(0.015), lit) + vec3(2.0, 0.42, 0.06) * ember * 1.3;
@@ -716,11 +916,19 @@ const SHADERS := {
 	"star": [STAR_SHADER, 3], "flash": [STAR_SHADER, 3], "ring": [RING_SHADER, 1], "debris": [DEBRIS_SHADER, 0],
 	"swing": [SWING_SHADER, 2], "fly_fire": [FLY_FIRE_SHADER, 1], "sara_hearts": [FLY_FIRE_SHADER, 1],
 	"magma_fire": [FLY_FIRE_SHADER, 1], "abyss_fire": [FLY_FIRE_SHADER, 1], "prismatic_fire": [FLY_FIRE_SHADER, 1],
+	"coin_fire": [FLY_FIRE_SHADER, 1], "bubble_fire": [FLY_FIRE_SHADER, 1], "swamp_fire": [FLY_FIRE_SHADER, 1],
+	"frost_fire": [FLY_FIRE_SHADER, 1], "venom_fire": [FLY_FIRE_SHADER, 1], "ghost_fire": [FLY_FIRE_SHADER, 1],
+	"chroma_fire": [FLY_FIRE_SHADER, 1], "aurora_fire": [FLY_FIRE_SHADER, 1],
 }
+# (Dec 11, the type-shared flames: their LOOK in FLY_FIRE_SHADER)
+const NEW_FLAME_LOOK := {"coin_fire": 4, "bubble_fire": 5, "swamp_fire": 6, "frost_fire": 7, "venom_fire": 8,
+	"ghost_fire": 9, "chroma_fire": 10, "aurora_fire": 11}
 # Flame kinds with a look of their own -> their material (FLY_FIRE_SHADER variants). The demon's wardrobe ids
 # (Characters.TRAILS["demon"]) for the outfits' own flames, plus the owner-only set's.
 const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "prismatic_flame": "prismatic_fire",
-	"sara_hearts": "sara_hearts"}
+	"sara_hearts": "sara_hearts",
+	"coin_toss": "coin_fire", "bubble_spray": "bubble_fire", "swamp_gas": "swamp_fire", "frostfire": "frost_fire",
+	"venom_flame": "venom_fire", "ghostfire": "ghost_fire", "chroma_cycle": "chroma_fire", "aurora_flame": "aurora_fire"}
 
 
 static func _mat(key: String) -> ShaderMaterial:
@@ -733,6 +941,8 @@ static func _mat(key: String) -> ShaderMaterial:
 			sh.code = sh.code.replace("const bool HEARTS = false;", "const bool HEARTS = true;")
 		elif key in ["magma_fire", "abyss_fire", "prismatic_fire"]:
 			sh.code = sh.code.replace("const int LOOK = 0;", "const int LOOK = %d;" % {"magma_fire": 1, "abyss_fire": 2, "prismatic_fire": 3}[key])
+		elif NEW_FLAME_LOOK.has(key):
+			sh.code = sh.code.replace("const int LOOK = 0;", "const int LOOK = %d;" % NEW_FLAME_LOOK[key])
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.render_priority = SHADERS[key][1]
@@ -1056,6 +1266,18 @@ class FlyFlames extends Node3D:
 	const FLAMES := [10, 18, 26]   # by graphics quality
 	const EMBERS := [4, 8, 12]
 	const NONE := Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
+	# (Dec 11, the type-shared flames) look -> [flame life x, ember life x, flame rise (m/s², negative falls),
+	# ember fall (m/s², 0: they float up and wander), shed speed x, ember size x, ember speed x]
+	const MOTION := {
+		"coin_toss": [1.7, 1.2, -6.0, 0.0, 1.0, 1.8, 0.8],      # coins tossed out, falling; gold glints
+		"bubble_spray": [2.0, 0.9, 1.0, 5.0, 0.45, 1.0, 1.5],    # bubbles drifting up; spray drops falling
+		"swamp_gas": [2.6, 2.0, 0.5, 0.0, 0.4, 1.5, 0.45],      # lazy clouds; glowing flecks
+		"frostfire": [1.2, 2.2, 1.6, 0.7, 0.8, 2.2, 0.5],       # snowflakes drifting down
+		"venom_flame": [1.1, 0.9, 2.4, 6.0, 1.0, 1.4, 0.6],     # poison drips falling
+		"ghostfire": [1.8, 2.0, 1.2, 0.0, 0.6, 1.6, 0.45],      # slow wisps
+		"chroma_cycle": [1.3, 1.5, 2.2, 0.0, 1.0, 2.0, 1.0],
+		"aurora_flame": [1.6, 1.6, 1.8, 0.0, 0.8, 1.6, 0.7],
+	}
 
 	func _ready() -> void:
 		_rng.seed = 7171
@@ -1167,6 +1389,9 @@ class FlyFlames extends Node3D:
 					e[5] *= 1.7
 				elif look == "prismatic_flame":
 					e[5] *= 2.0   # (glints of every colour: big enough to read their four points)
+				elif MOTION.has(look):
+					e[2] *= MOTION[look][6]
+					e[5] *= MOTION[look][5]
 		# the jet
 		var jb := Basis(Quaternion(Vector3.DOWN, axis)) * Basis.from_scale(Vector3(JET_WIDE, JET_LEN, JET_WIDE))
 		_mm.set_instance_transform(0, inv * Transform3D(jb, gp) if _power > 0.01 else NONE)
@@ -1196,6 +1421,12 @@ class FlyFlames extends Node3D:
 				size = 0.24 * f[5] * (0.6 + 0.4 * smoothstep(0.0, 0.15, age)) * (1.1 - 0.4 * age)
 			elif look == "abyss_glow":
 				size = 0.36 * f[5] * (0.55 + 0.45 * smoothstep(0.0, 0.3, age)) * (1.05 - 0.3 * age)
+			elif look == "coin_toss":
+				size = 0.17 * f[5]
+			elif look == "bubble_spray":
+				size = 0.22 * f[5] * (0.45 + 0.55 * smoothstep(0.0, 0.3, age))
+			elif look == "swamp_gas":
+				size = 0.42 * f[5] * (0.5 + 1.1 * age)
 			else:
 				size = 0.5 * f[5] * (0.6 + 0.4 * smoothstep(0.0, 0.2, age)) * (1.15 - 0.55 * age)
 			_mm.set_instance_transform(i + 1, inv * Transform3D(Basis.from_scale(Vector3.ONE * size), f[1]))
@@ -1211,11 +1442,12 @@ class FlyFlames extends Node3D:
 				continue
 			_alive += 1
 			var v: Vector3 = e[2] * ee
-			if look == "magma":
-				v.y -= 6.0 * delta   # (lava drips fall)
+			var fall: float = MOTION[look][3] if MOTION.has(look) else 0.0
+			if look == "magma" or fall > 1.0:
+				v.y -= (6.0 if look == "magma" else fall) * delta   # (lava drips, spray and poison fall)
 			else:
-				var wander := 0.8 if look == "abyss_glow" else 2.0
-				v.y += (0.35 if look == "abyss_glow" else 1.3) * delta
+				var wander := 0.8 if look == "abyss_glow" or fall > 0.0 else 2.0
+				v.y += (-fall if fall > 0.0 else (0.35 if look == "abyss_glow" else 1.3)) * delta   # (snowflakes drift down)
 				v.x += sin(e[0] * 9.0 + e[3] * 30.0) * wander * delta   # (they wander as they float up)
 				v.z += cos(e[0] * 7.0 + e[3] * 20.0) * wander * delta
 			e[2] = v
@@ -1225,12 +1457,18 @@ class FlyFlames extends Node3D:
 
 	# How long a flame lasts, an ember lasts, and how fast flames rise, for this look.
 	func _life_x() -> float:
+		if MOTION.has(look):
+			return MOTION[look][0]
 		return 1.5 if look == "magma" else (1.7 if look == "abyss_glow" else (1.3 if look == "prismatic_flame" else 1.0))
 
 	func _ember_x() -> float:
+		if MOTION.has(look):
+			return MOTION[look][1]
 		return 0.8 if look == "magma" else (2.0 if look == "abyss_glow" else (1.5 if look == "prismatic_flame" else 1.0))
 
 	func _rise() -> float:
+		if MOTION.has(look):
+			return MOTION[look][2]
 		return -3.5 if look == "magma" else (0.9 if look == "abyss_glow" else (2.2 if look == "prismatic_flame" else 2.6))
 
 	# A new flame from somewhere down the jet, thrown down (along it) and out a little.
@@ -1244,6 +1482,11 @@ class FlyFlames extends Node3D:
 		f[3] = _rng.randf()
 		if look == "abyss_glow":
 			f[2] *= 0.55
+		elif look == "coin_toss":
+			# (coins tossed up and out, to fall away)
+			f[2] = axis * 0.3 + Vector3(_rng.randf_range(-1.8, 1.8), _rng.randf_range(1.4, 3.0), _rng.randf_range(-1.8, 1.8))
+		elif MOTION.has(look):
+			f[2] *= MOTION[look][4]
 		f[4] = HEART_LIFE if heart else (SMOKE_LIFE if smoky else LIFE * _life_x()) * _rng.randf_range(0.85, 1.15)
 		f[5] = _rng.randf_range(0.85, 1.2)
 		f[6] = 1.0 if heart else 0.0

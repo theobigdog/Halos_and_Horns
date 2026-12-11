@@ -88,6 +88,8 @@ static func _materials() -> Array:
 	mats.append(map_fx.material("smoke"))
 	# (the Plague Doctor's censer smoke: drawn by every copy of that skin from the first frame it moves)
 	mats.append(load("res://scripts/tall/plague_doctor_censer.gd").smoke_material())
+	# (Jess's fire, snorted out of her nose every few seconds: jess_head.gd)
+	mats.append(load("res://scripts/tall/jess_head.gd").fire_material())
 	# (the Demon School's flying aeroplanes, their smoke and the chalk outline)
 	var school_extras = load("res://scripts/demon_school_extras.gd")
 	for n in ["xs_planes", "xs_smoke", "xs_chalk", "xs_plaster", "xs_tongue"]:

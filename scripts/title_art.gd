@@ -1,11 +1,12 @@
 # The game's look on its opening screens (Ted, Dec 10: "something incredible (and more up-to-date)" for the splash,
 # the loading wait and the title screen). Shared by the boot splash renderer (tools/make_splash.gd), the loading
 # screen (loading_screen.gd) and the title screen (title_screen.gd):
-#   Logo         the wordmark: HALOS in gold, HORNS in ember, a floating halo over the O, horns growing out of the H,
-#                and the tagline. Drawn live from the bundled fonts, so the halo bobs and the horns smoulder.
+#   Logo         the wordmark (Sara's brief, Dec 11): the picture tools/make_wordmark.py bakes (gold script "Halos",
+#                a flaming "&", cracked-stone "HORNS" with lava and horns), animated by a shader (lava breathes,
+#                flames flicker, a shine crosses the gold), the live halo with the chapel's star in it, the tagline.
 #   Motes        halo sparkles drifting up on the left, embers rising on the right (drawn by hand: no particles).
 #   menu_theme() buttons, panels and fields for the title menu.
-# Fonts (assets/fonts, SIL Open Font License, licences beside them): New Rocker for the lettering, Inter for the UI.
+# Fonts (assets/fonts, SIL Open Font License, licences beside them): New Rocker (HORNS, baked), Inter for the UI.
 # (No class_name: use it through `const TitleArt = preload("res://scripts/title_art.gd")`.)
 extends RefCounted
 
@@ -17,7 +18,7 @@ const TAGLINE_2 := "DEMONS HIDE"
 
 # Where the logo sits on the splash picture (fractions of it): the boot splash has it baked in here, and the loading
 # screen draws the live one on the same spot, so the hand-over from one to the other doesn't jump.
-const SPLASH_LOGO := Rect2(0.15, 0.015, 0.7, 0.33)
+const SPLASH_LOGO := Rect2(0.27, 0.0, 0.46, 0.6)
 # The loading screen's chase: sprite strips drawn by tools/make_splash.gd (FRAMES run frames, then one standing).
 const RUN_FRAMES := 8
 const SPRITE_SIZE := Vector2i(320, 400)
@@ -56,262 +57,215 @@ static func spaced(base: Font, glyph_px: int) -> FontVariation:
 	return v
 
 
-# The lettering's colours: the fills are drawn in two code colours that this shader turns into gradients
-# (magenta = HALOS's gold, cyan = HORNS's ember), with a shine sweeping across now and then. Everything else passes.
+# The wordmark is a picture baked by tools/make_wordmark.py (Sara, Dec 11): "Halos" in gold script with swashes, a
+# flaming gold "&", "HORNS" in cracked stone with lava and a pair of ridged horns. wordmark_fx.png says what the shader
+# animates: R the lava and flame glow (it breathes, and blooms past the letters), G the gold (a shine sweeps across),
+# B the flames (they flicker and waver). The halo over it, with the chapel's star inside, is drawn live.
+const WORDMARK_PATH := "res://assets/splash/wordmark.png"
+const WORDMARK_FX_PATH := "res://assets/splash/wordmark_fx.png"
+const WORDMARK_ASPECT := 1600.0 / 1150.0
+const HALO_C := Vector2(0.5, 0.085)    # the halo's centre and half-width, as fractions of the picture
+const HALO_RX := 0.115                 # (make_wordmark.py HALO_C / HALO_RX: keep the two in step)
+const STAR := Color(1.0, 0.9, 0.62)    # the chapel's star colour
 const LOGO_SHADER := """
 shader_type canvas_item;
-uniform float y_top = 0.0;
-uniform float y_bot = 100.0;
-uniform float sweep_w = 1000.0;
+render_mode blend_premul_alpha;
+uniform sampler2D fx : filter_linear_mipmap;
 uniform float shine = 1.0;
-varying vec2 lp;
-void vertex() { lp = VERTEX; }
-float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+varying vec4 vc;
+void vertex() { vc = COLOR; }
 void fragment() {
-	vec4 c = COLOR;
-	float t = clamp((lp.y - y_top) / max(y_bot - y_top, 1.0), 0.0, 1.0);
-	bool angel = c.r > 0.9 && c.g < 0.1 && c.b > 0.9;
-	bool demon = c.r < 0.1 && c.g > 0.9 && c.b > 0.9;
-	if (angel || demon) {
-		vec3 col;
-		if (angel) {
-			col = mix(vec3(1.0, 0.99, 0.93), vec3(1.0, 0.83, 0.4), smoothstep(0.0, 0.55, t));
-			col = mix(col, vec3(0.78, 0.47, 0.14), smoothstep(0.55, 1.0, t));
-			// the bevel: a bright lip just under the top of each letter
-			col += vec3(0.25, 0.2, 0.1) * smoothstep(0.12, 0.0, abs(t - 0.1));
-		} else {
-			col = mix(vec3(1.0, 0.74, 0.3), vec3(0.93, 0.22, 0.07), smoothstep(0.05, 0.55, t));
-			col = mix(col, vec3(0.38, 0.03, 0.05), smoothstep(0.55, 1.0, t));
-			// slow ember flicker in the lower half
-			float n = h21(floor(lp / 6.0) + floor(TIME * 7.0));
-			col += vec3(0.35, 0.1, 0.0) * n * smoothstep(0.5, 1.0, t) * 0.5;
-		}
-		float pos = fract(TIME * 0.16) * sweep_w * 1.8 - sweep_w * 0.4;
-		float s = exp(-pow((lp.x + (lp.y - y_top) * 0.45 - pos) / 26.0, 2.0));
-		col += vec3(1.0, 0.95, 0.8) * s * 0.75 * shine;
-		c.rgb = col;
-	}
-	COLOR = c;
+	vec2 uv = UV;
+	float fb = texture(fx, uv).b;
+	uv += vec2(sin(uv.y * 90.0 - TIME * 9.0), sin(uv.x * 70.0 + TIME * 6.0)) * 0.0022 * fb;
+	vec4 c = texture(TEXTURE, uv);
+	vec3 f = texture(fx, uv).rgb;
+	float a = c.a * vc.a;
+	vec3 rgb = c.rgb * a;
+	float pos = fract(TIME * 0.12) * 1.8 - 0.4;
+	float s = exp(-pow((uv.x + uv.y * 0.45 - pos) / 0.03, 2.0));
+	rgb += vec3(1.0, 0.95, 0.8) * s * 0.55 * f.g * a * shine;
+	float breathe = 0.7 + 0.3 * sin(TIME * 1.9 + uv.x * 7.0);
+	float flick = 0.8 + 0.2 * sin(TIME * 17.0 + uv.x * 50.0) * sin(TIME * 11.0 + uv.y * 40.0);
+	rgb += (vec3(1.0, 0.36, 0.06) * f.r * 0.7 * breathe + vec3(1.0, 0.62, 0.18) * f.b * 0.3 * flick) * vc.a;
+	COLOR = vec4(rgb, a);
 }
 """
 
 
 class Logo extends Control:
-	# 0..1: how far the logo has arrived (letters fade/scale in, the halo drops on, the horns grow).
+	# 0..1: how far the logo has arrived (it fades and grows in, the halo drops on).
 	var reveal := 1.0:
 		set(v):
 			reveal = v
 			queue_redraw()
+			if _fg != null:
+				_fg.queue_redraw()
 	var show_tagline := true
 	var animate := true
-	var align := 0.5                # where the lettering sits across the rect (0 left, 0.5 centred)
+	var align := 0.5                # where the picture sits across the rect (0 left, 0.5 centred)
 	var _t := 0.0
-	var _mat: ShaderMaterial
+	var _fg: Control                # the halo and the tagline, drawn over the picture (without its shader)
+	var _xf := Transform2D.IDENTITY
+	var _art := Rect2()
+	var _tex: Texture2D             # (held here: a texture only loaded inside _draw is freed before it's drawn)
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_mat = ShaderMaterial.new()
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var mat := ShaderMaterial.new()
 		var sh := Shader.new()
 		sh.code = LOGO_SHADER
-		_mat.shader = sh
-		material = _mat
+		mat.shader = sh
+		if ResourceLoader.exists(WORDMARK_FX_PATH):
+			mat.set_shader_parameter("fx", load(WORDMARK_FX_PATH))
+		material = mat
+		if ResourceLoader.exists(WORDMARK_PATH):
+			_tex = load(WORDMARK_PATH)
+		_fg = Control.new()
+		_fg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_fg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_fg)
+		_fg.draw.connect(_draw_fg)
 		resized.connect(queue_redraw)
 
 	func _process(delta: float) -> void:
 		if animate and is_visible_in_tree():
 			_t += delta
 			queue_redraw()
+			_fg.queue_redraw()
 
-	# The lettering's size for this rect (the font size of HALOS / HORNS).
-	func _big() -> float:
-		var f := TitleArt_font()
-		var w100: float = f.get_string_size("HALOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x \
-				+ f.get_string_size("HORNS", HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x \
-				+ f.get_string_size("&", HORIZONTAL_ALIGNMENT_LEFT, -1, 62).x + 2.0 * 100.0 * 0.14
-		var by_w := 100.0 * size.x * 0.96 / maxf(w100, 1.0)
-		var by_h := size.y / (1.75 if show_tagline else 1.45)
-		return maxf(8.0, minf(by_w, by_h))
-
-	func TitleArt_font() -> Font:
-		return load("res://scripts/title_art.gd").logo_font()
+	func _layout() -> void:
+		var h := minf(size.y, size.x / WORDMARK_ASPECT)
+		var w := h * WORDMARK_ASPECT
+		_art = Rect2(Vector2((size.x - w) * align, (size.y - h) * 0.5), Vector2(w, h))
+		var e := 1.0 - pow(1.0 - clampf(reveal, 0.0, 1.0), 3.0)
+		var grow := lerpf(0.86, 1.0, e)
+		var pivot := _art.get_center()
+		_xf = Transform2D(0.0, Vector2.ONE * grow, 0.0, pivot - pivot * grow + Vector2(0, (1.0 - e) * h * 0.06))
 
 	func _draw() -> void:
-		var f := TitleArt_font()
-		var big := _big()
-		var amp_px := big * 0.62
-		var gap := big * 0.14
-		var bi := int(big)
-		var ai := int(amp_px)
-		var w_halos: float = f.get_string_size("HALOS", HORIZONTAL_ALIGNMENT_LEFT, -1, bi).x
-		var w_amp: float = f.get_string_size("&", HORIZONTAL_ALIGNMENT_LEFT, -1, ai).x
-		var w_horns: float = f.get_string_size("HORNS", HORIZONTAL_ALIGNMENT_LEFT, -1, bi).x
-		var total := w_halos + gap + w_amp + gap + w_horns
-		var ascent: float = f.get_ascent(bi)
-		var cap := ascent * 0.74            # (New Rocker's capitals stand about this much of the ascent)
-		var block_h := big * (1.75 if show_tagline else 1.45)
-		var top := (size.y - block_h) * 0.5
-		var base := top + big * 0.42 + ascent
-		var x0 := (size.x - total) * align
-		var r := clampf(reveal, 0.0, 1.0)
-		var ease_in := 1.0 - pow(1.0 - r, 3.0)
-		# the whole wordmark rises a little and grows into place as it arrives
-		var grow := lerpf(0.86, 1.0, ease_in)
-		var pivot := Vector2(size.x * 0.5, base - cap * 0.5)
-		_xf = Transform2D(0.0, Vector2.ONE * grow, 0.0, pivot - pivot * grow + Vector2(0, (1.0 - ease_in) * big * 0.25))
+		_layout()
+		if _tex == null:
+			return
 		draw_set_transform_matrix(_xf)
-		var a := clampf(r * 1.6, 0.0, 1.0)
-		_mat.set_shader_parameter("y_top", base - cap - big * 0.04)
-		_mat.set_shader_parameter("y_bot", base + big * 0.05)
-		_mat.set_shader_parameter("sweep_w", size.x)
-		var x_amp := x0 + w_halos + gap
-		var x_horns := x_amp + w_amp + gap
-		var amp_base := base - cap * 0.5 + f.get_ascent(ai) * 0.36
-		var words := [["HALOS", x0, base, bi, Color(1, 0, 1, a)], ["&", x_amp, amp_base, ai, Color(1.0, 0.94, 0.86, a)],
-				["HORNS", x_horns, base, bi, Color(0, 1, 1, a)]]
-		# a soft dark glow behind everything (reads over any backdrop), then a drop shadow, then the ink outline
-		for w in words:
-			draw_string_outline(f, Vector2(w[1], w[2]), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[3], int(big * 0.34), Color(0.02, 0.0, 0.02, 0.22 * a))
-		for w in words:
-			draw_string_outline(f, Vector2(w[1], w[2]) + Vector2(big * 0.03, big * 0.06), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[3], int(big * 0.09), Color(0, 0, 0, 0.55 * a))
-		# the horns go behind the H's outline, so they look rooted in the letter
-		var w_h: float = f.get_string_size("H", HORIZONTAL_ALIGNMENT_LEFT, -1, bi).x
-		var grow_h := clampf((r - 0.45) / 0.55, 0.0, 1.0)
-		for side in [-1.0, 1.0]:
-			var stem := x_horns + w_h * (0.24 if side < 0 else 0.76)
-			_horn(Vector2(stem, base - cap + big * 0.04), side, big, grow_h, a)
-		for w in words:
-			draw_string_outline(f, Vector2(w[1], w[2]), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[3], int(big * 0.085), Color(INK, a))
-		for w in words:
-			draw_string(f, Vector2(w[1], w[2]), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[3], w[4])
-		# the halo over the O, dropped on as the logo arrives, then bobbing
-		var w_hal: float = f.get_string_size("HAL", HORIZONTAL_ALIGNMENT_LEFT, -1, bi).x
-		var w_o: float = f.get_string_size("O", HORIZONTAL_ALIGNMENT_LEFT, -1, bi).x
-		var drop := clampf((r - 0.3) / 0.7, 0.0, 1.0)
-		var bounce := 1.0 - pow(1.0 - drop, 3.0) * cos(drop * 9.0) if drop < 1.0 else 1.0
-		var hy := base - cap - big * 0.2 - (1.0 - bounce) * big * 1.4 + sin(_t * 1.7) * big * 0.035
-		_halo(Vector2(x0 + w_hal + w_o * 0.5, hy), w_o * 0.6, big, a * clampf(drop * 3.0, 0.0, 1.0))
-		if show_tagline:
-			_tagline(base + big * 0.42, big, a, x0, total)
+		draw_texture_rect(_tex, _art, false, Color(1, 1, 1, clampf(reveal * 1.6, 0.0, 1.0)))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	func _halo(c: Vector2, rx: float, big: float, a: float) -> void:
+	func _draw_fg() -> void:
+		_layout()
+		var r := clampf(reveal, 0.0, 1.0)
+		var a := clampf(r * 1.6, 0.0, 1.0)
+		_fg.draw_set_transform_matrix(_xf)
+		# the halo: dropped on as the logo arrives, then bobbing
+		var drop := clampf((r - 0.3) / 0.7, 0.0, 1.0)
+		var bounce := 1.0 - pow(1.0 - drop, 3.0) * cos(drop * 9.0) if drop < 1.0 else 1.0
+		var c := _art.position + _art.size * HALO_C
+		c.y += -(1.0 - bounce) * _art.size.y * 0.3 + sin(_t * 1.7) * _art.size.y * 0.008
+		_halo(c, _art.size.x * HALO_RX, a * clampf(drop * 3.0, 0.0, 1.0))
+		if show_tagline:
+			_tagline(a)
+		_fg.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# a gold ring seen a little from above, the chapel's star floating inside it (the ring's back half behind it)
+	func _halo(c: Vector2, rx: float, a: float) -> void:
 		if a <= 0.0:
 			return
-		var tilt := sin(_t * 0.8) * 0.07
-		var squash := 0.27
-		var wdt := big * 0.05
-		draw_set_transform_matrix(_xf * Transform2D(tilt, Vector2(1.0, squash), 0.0, c))
-		for g in [[3.4, 0.10], [2.2, 0.18], [1.4, 0.35]]:
-			draw_arc(Vector2.ZERO, rx, 0.0, TAU, 72, Color(1.0, 0.85, 0.45, g[1] * a), wdt * g[0], true)
-		draw_arc(Vector2.ZERO, rx, 0.0, TAU, 72, Color(0.98, 0.78, 0.32, a), wdt, true)
-		draw_arc(Vector2.ZERO, rx, PI * 0.05, PI * 0.95, 40, Color(1.0, 1.0, 0.9, 0.9 * a), wdt * 0.35, true)
-		draw_set_transform_matrix(_xf_now())
-		# five twinkling stars riding the ring (as the game's own halo)
-		for i in 5:
-			var ang := _t * 0.55 + TAU * i / 5.0
+		var tilt := sin(_t * 0.8) * 0.05
+		var squash := 0.26
+		var wdt := rx * 0.07
+		var ring := _xf * Transform2D(tilt, Vector2(1.0, squash), 0.0, c)
+		_fg.draw_set_transform_matrix(ring)
+		for g in [[3.6, 0.08], [2.3, 0.14], [1.5, 0.3]]:
+			_fg.draw_arc(Vector2.ZERO, rx, 0.0, TAU, 72, Color(1.0, 0.85, 0.45, g[1] * a), wdt * g[0], true)
+		_fg.draw_arc(Vector2.ZERO, rx, PI, TAU, 40, Color(0.78, 0.55, 0.2, a), wdt, true)
+		_fg.draw_set_transform_matrix(_xf)
+		_star(c + Vector2(0, -rx * 0.02), rx * 0.36, a)
+		_fg.draw_set_transform_matrix(ring)
+		_fg.draw_arc(Vector2.ZERO, rx, 0.0, PI, 40, Color(0.98, 0.78, 0.32, a), wdt, true)
+		_fg.draw_arc(Vector2.ZERO, rx, PI * 0.12, PI * 0.88, 32, Color(1.0, 1.0, 0.9, 0.9 * a), wdt * 0.35, true)
+		_fg.draw_set_transform_matrix(_xf)
+		# a few twinkles riding the ring (as the game's own halo)
+		for i in 4:
+			var ang := _t * 0.55 + TAU * i / 4.0
 			var p := c + Vector2(cos(ang) * rx, sin(ang) * rx * squash).rotated(tilt)
 			var tw := 0.5 + 0.5 * sin(_t * 3.1 + i * 1.7)
-			_star(p, big * (0.035 + 0.03 * tw), Color(1.0, 0.98, 0.85, a * (0.45 + 0.55 * tw)))
+			_sparkle(p, rx * (0.04 + 0.04 * tw), Color(1.0, 0.98, 0.85, a * (0.4 + 0.6 * tw)))
 
-	# the transform _draw set for the whole wordmark (grow and rise)
-	var _xf := Transform2D.IDENTITY
-	func _xf_now() -> Transform2D:
-		return _xf
+	# ChapelDress._starburst face-on: four long rays (the upright ones longer), four short ones between, a bright
+	# heart, and the twelve hair-fine needles (here eight) flaring each in its own time.
+	func _star(c: Vector2, r: float, a: float) -> void:
+		var pulse := 1.0 + 0.05 * sin(_t * 2.3)
+		r *= pulse
+		for g in 5:   # a soft glow (stacked faint discs)
+			_fg.draw_circle(c, r * (0.3 + 0.22 * g), Color(1.0, 0.9, 0.6, 0.05 * a))
+		for j in 8:
+			var ang := PI * 0.125 + PI * 0.25 * j
+			var fl := clampf(sin(_t * 1.6 + j * 2.1) * 1.4 - 0.2, 0.0, 1.0)
+			if fl > 0.0:
+				var d := Vector2(cos(ang), sin(ang))
+				var len := r * (1.55 + 0.5 * absf(sin(j * 1.7))) * (0.6 + 0.4 * fl)
+				_ray(c, d, len, r * 0.03, Color(1.0, 0.97, 0.85, 0.85 * fl * a))
+		for k in 4:
+			var d := Vector2(cos(PI * 0.5 * k), sin(PI * 0.5 * k))
+			_ray(c, d, r * (1.2 if k % 2 == 1 else 1.0), r * 0.2, Color(STAR, a))
+			var dd := Vector2(cos(PI * 0.25 + PI * 0.5 * k), sin(PI * 0.25 + PI * 0.5 * k))
+			_ray(c, dd, r * 0.56, r * 0.2, Color(STAR, a))
+		for k in 4:
+			var d := Vector2(cos(PI * 0.5 * k), sin(PI * 0.5 * k))
+			_ray(c, d, r * (1.05 if k % 2 == 1 else 0.85), r * 0.07, Color(1.0, 1.0, 0.94, a))
+		_fg.draw_circle(c, r * 0.14, Color(1.0, 1.0, 0.95, a))
 
-	func _star(p: Vector2, s: float, col: Color) -> void:
+	func _ray(c: Vector2, d: Vector2, length: float, w: float, col: Color) -> void:
+		var n := Vector2(-d.y, d.x) * w
+		_fg.draw_colored_polygon(PackedVector2Array([c + n, c + d * length, c - n, c - d * w]), col)
+
+	func _sparkle(p: Vector2, s: float, col: Color) -> void:
 		var pts := PackedVector2Array()
 		for k in 8:
 			var rr := s if k % 2 == 0 else s * 0.28
 			var ang := PI * 0.25 * k
 			pts.append(p + Vector2(cos(ang), sin(ang)) * rr)
-		draw_colored_polygon(pts, col)
-		draw_circle(p, s * 0.9, Color(col, col.a * 0.18))
+		_fg.draw_colored_polygon(pts, col)
+		_fg.draw_circle(p, s * 0.9, Color(col, col.a * 0.18))
 
-	func _horn(root: Vector2, side: float, big: float, grow: float, a: float) -> void:
-		if grow <= 0.0:
-			return
-		# a curved, tapering horn: out and up from the top of a stem, tip turned in a touch
-		var p0 := root
-		var p1 := root + Vector2(side * big * 0.34, -big * 0.02)
-		var p2 := root + Vector2(side * big * 0.27, -big * 0.5)
-		var n := 18
-		var spine := PackedVector2Array()
-		for i in n + 1:
-			var t := float(i) / n * grow
-			spine.append(p0.lerp(p1, t).lerp(p1.lerp(p2, t), t))
-		var left := PackedVector2Array()
-		var right := PackedVector2Array()
-		var lc := PackedColorArray()
-		var rc := PackedColorArray()
-		var base_w := big * 0.075
-		for i in spine.size():
-			var t := float(i) / n
-			var d := (spine[mini(i + 1, n)] - spine[maxi(i - 1, 0)]).normalized()
-			var nrm := Vector2(-d.y, d.x)
-			var w := base_w * (1.0 - t * 0.94) * (0.9 + 0.1 * sin(t * 40.0))   # (ridged)
-			left.append(spine[i] + nrm * w)
-			right.append(spine[i] - nrm * w)
-			var col := Color(0.18, 0.03, 0.04).lerp(Color(0.62, 0.1, 0.05), t).lerp(Color(1.0, 0.62, 0.2), maxf(t - 0.6, 0.0) * 2.5)
-			lc.append(Color(col, a))
-			rc.append(Color(col.darkened(0.35), a))
-		var poly := PackedVector2Array()
-		var cols := PackedColorArray()
-		for i in left.size():
-			poly.append(left[i])
-			cols.append(lc[i])
-		for i in range(right.size() - 1, -1, -1):
-			poly.append(right[i])
-			cols.append(rc[i])
-		var outline := poly.duplicate()
-		outline.append(poly[0])
-		draw_polyline(outline, Color(INK, a), big * 0.05, true)
-		draw_polygon(poly, cols)
-		# a sheen along the outer curve, and an ember at the tip
-		var sheen := PackedVector2Array()
-		for i in range(2, left.size() - 2):
-			sheen.append(spine[i].lerp(left[i] if side > 0 else right[i], 0.55))
-		if sheen.size() > 1:
-			draw_polyline(sheen, Color(1.0, 0.7, 0.5, 0.35 * a), big * 0.012, true)
-		var tip := spine[spine.size() - 1]
-		var fl := 0.7 + 0.3 * sin(_t * 9.0 + side * 2.0) * sin(_t * 5.3)
-		draw_circle(tip, big * 0.05 * fl, Color(1.0, 0.45, 0.1, 0.25 * a * grow))
-		draw_circle(tip, big * 0.022 * fl, Color(1.0, 0.8, 0.4, 0.7 * a * grow))
-
-	func _tagline(y: float, big: float, a: float, x0: float, total: float) -> void:
-		var tf: Font = load("res://scripts/title_art.gd").spaced(load("res://scripts/title_art.gd").ui_font(), int(big * 0.045))
-		var px := int(big * 0.2)
+	# ANGELS HUNT (tiny halo over horns) DEMONS HIDE, under HORNS, with rules running out either side
+	func _tagline(a: float) -> void:
+		var ta = load("res://scripts/title_art.gd")
+		var u := _art.size.y
+		var px := maxi(8, int(u * 0.036))
+		var tf: Font = ta.spaced(ta.ui_font(), int(px * 0.22))
 		var w1: float = tf.get_string_size(TAGLINE, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var w2: float = tf.get_string_size(TAGLINE_2, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		var mid := x0 + total * 0.5
-		var gapc := big * 0.32
-		var base := y + tf.get_ascent(px)
+		var mid := _art.get_center().x
+		var gapc := px * 1.5
+		var base := _art.position.y + u * 0.935
 		var pa := Vector2(mid - gapc - w1, base)
 		var pb := Vector2(mid + gapc, base)
 		for p in [[pa, TAGLINE, Color(1.0, 0.93, 0.74, a)], [pb, TAGLINE_2, Color(1.0, 0.66, 0.45, a)]]:
-			draw_string_outline(tf, p[0], p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px, int(big * 0.05), Color(INK, 0.85 * a))
-			draw_string(tf, p[0], p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px, p[2])
-		# the centre mark: a tiny halo over a pair of horns, and rules running out to the lettering's ends
+			_fg.draw_string_outline(tf, p[0], p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(2, int(px * 0.25)), Color(INK, 0.85 * a))
+			_fg.draw_string(tf, p[0], p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px, p[2])
 		var cy := base - px * 0.36
 		var c := Vector2(mid, cy)
-		draw_set_transform_matrix(_xf * Transform2D(0.0, Vector2(1, 0.35), 0.0, c + Vector2(0, -big * 0.07)))
-		draw_arc(Vector2.ZERO, big * 0.07, 0, TAU, 32, Color(1.0, 0.85, 0.45, a), big * 0.03, true)
-		draw_set_transform_matrix(_xf_now())
+		var k := px * 0.35
+		_fg.draw_set_transform_matrix(_xf * Transform2D(0.0, Vector2(1, 0.35), 0.0, c + Vector2(0, -k)))
+		_fg.draw_arc(Vector2.ZERO, k, 0, TAU, 32, Color(1.0, 0.85, 0.45, a), k * 0.4, true)
+		_fg.draw_set_transform_matrix(_xf)
 		for s in [-1.0, 1.0]:
-			var hp := PackedVector2Array([c + Vector2(s * big * 0.02, big * 0.05), c + Vector2(s * big * 0.1, -big * 0.0),
-					c + Vector2(s * big * 0.075, big * 0.06)])
-			draw_colored_polygon(hp, Color(1.0, 0.45, 0.15, a))
-		var lw := maxf(1.5, big * 0.012)
-		var l_end := x0 + big * 0.1
-		var r_end := x0 + total - big * 0.1
-		if pa.x - big * 0.12 > l_end:
-			_rule(Vector2(pa.x - big * 0.12, cy), Vector2(l_end, cy), lw, Color(1.0, 0.85, 0.5, 0.85 * a))
-		if pb.x + w2 + big * 0.12 < r_end:
-			_rule(Vector2(pb.x + w2 + big * 0.12, cy), Vector2(r_end, cy), lw, Color(1.0, 0.5, 0.25, 0.85 * a))
+			_fg.draw_colored_polygon(PackedVector2Array([c + Vector2(s * k * 0.3, k * 0.7), c + Vector2(s * k * 1.4, -k * 0.1),
+					c + Vector2(s * k, k * 0.8)]), Color(1.0, 0.45, 0.15, a))
+		var lw := maxf(1.5, px * 0.07)
+		var l_end := _art.position.x + _art.size.x * 0.17
+		var r_end := _art.end.x - _art.size.x * 0.17
+		if pa.x - px * 0.6 > l_end:
+			_rule(Vector2(pa.x - px * 0.6, cy), Vector2(l_end, cy), lw, Color(1.0, 0.85, 0.5, 0.85 * a))
+		if pb.x + w2 + px * 0.6 < r_end:
+			_rule(Vector2(pb.x + w2 + px * 0.6, cy), Vector2(r_end, cy), lw, Color(1.0, 0.5, 0.25, 0.85 * a))
 
 	func _rule(from: Vector2, to: Vector2, w: float, col: Color) -> void:
-		var pts := PackedVector2Array([from + Vector2(0, -w), to, from + Vector2(0, w)])
-		draw_colored_polygon(pts, col)
-		draw_circle(from, w * 1.6, col)
+		_fg.draw_colored_polygon(PackedVector2Array([from + Vector2(0, -w), to, from + Vector2(0, w)]), col)
+		_fg.draw_circle(from, w * 1.6, col)
 
 
 # Halo sparkles drifting up on the left, embers rising on the right. `density` scales how many.
@@ -456,3 +410,94 @@ static func style_update_button(b: Button) -> void:
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(k, Color(0.2, 0.08, 0.03))
 	b.add_theme_font_size_override("font_size", 18)
+
+
+# The lobby in the title menu's style (Ted, Dec 11: "can we make it look nicer/fancier like the main menu?"): the
+# themed panel with a gold inner frame and corner scrolls, its heading in the logo's lettering over a gold rule with
+# the little halo-over-horns mark, and a soft vignette over the live map behind it (shown only while the panel is).
+# Looks only: nothing is added to or moved in the panel's box, so every control and its path stay as they were.
+static func dress_lobby(panel: PanelContainer, title: Label) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	panel.theme = menu_theme()
+	title.add_theme_font_override("font", logo_font())
+	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.48))
+	title.add_theme_color_override("font_outline_color", Color(0.14, 0.05, 0.02))
+	title.add_theme_constant_override("outline_size", 8)
+	title.add_theme_color_override("font_shadow_color", Color(1.0, 0.5, 0.12, 0.35))
+	title.add_theme_constant_override("shadow_offset_x", 0)
+	title.add_theme_constant_override("shadow_offset_y", 0)
+	title.add_theme_constant_override("shadow_outline_size", 18)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	title.custom_minimum_size.y = 76
+	var rule := Control.new()
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title.add_child(rule)
+	rule.draw.connect(func(): _lobby_rule(rule))
+	var frame := Control.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(frame)
+	frame.draw.connect(func(): _lobby_frame(frame))
+	var vig := TextureRect.new()
+	var vg := Gradient.new()
+	vg.set_color(0, Color(0.03, 0.01, 0.02, 0.05))
+	vg.set_color(1, Color(0.03, 0.01, 0.02, 0.62))
+	vg.set_offset(0, 0.35)
+	var vt := GradientTexture2D.new()
+	vt.gradient = vg
+	vt.fill = GradientTexture2D.FILL_RADIAL
+	vt.fill_from = Vector2(0.5, 0.5)
+	vt.fill_to = Vector2(1.08, 1.08)
+	vig.texture = vt
+	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vig.stretch_mode = TextureRect.STRETCH_SCALE
+	vig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var host := panel.get_parent()
+	host.add_child(vig)
+	host.move_child(vig, panel.get_index())
+	vig.visible = panel.visible
+	panel.visibility_changed.connect(func(): vig.visible = panel.visible)
+
+
+# Under the lobby's heading: gold rules running out from a tiny halo over a pair of horns.
+static func _lobby_rule(c: Control) -> void:
+	var y := c.size.y - 14.0
+	var mid := c.size.x * 0.5
+	var reach := minf(c.size.x * 0.42, 190.0)
+	for s in [-1.0, 1.0]:
+		var col := Color(1.0, 0.84, 0.5, 0.85) if s < 0 else Color(1.0, 0.55, 0.25, 0.85)
+		c.draw_colored_polygon(PackedVector2Array([Vector2(mid + s * 22, y - 1.5), Vector2(mid + s * reach, y),
+				Vector2(mid + s * 22, y + 1.5)]), col)
+		var e := Vector2(mid + s * (reach + 6), y)
+		c.draw_colored_polygon(PackedVector2Array([e + Vector2(-4, 0), e + Vector2(0, -4), e + Vector2(4, 0), e + Vector2(0, 4)]), col)
+		c.draw_colored_polygon(PackedVector2Array([Vector2(mid + s * 3, y + 5), Vector2(mid + s * 13, y - 3),
+				Vector2(mid + s * 9, y + 6)]), Color(1.0, 0.45, 0.15))
+	c.draw_set_transform(Vector2(mid, y - 6), 0.0, Vector2(1, 0.35))
+	c.draw_arc(Vector2.ZERO, 9.0, 0, TAU, 28, Color(1.0, 0.85, 0.45), 3.0, true)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# A thin gold frame inside the panel's edge, with a scroll curling at each corner.
+static func _lobby_frame(c: Control) -> void:
+	var r := Rect2(Vector2(7, 7), c.size - Vector2(14, 14))
+	if r.size.x < 40 or r.size.y < 40:
+		return
+	var col := Color(1.0, 0.8, 0.45, 0.32)
+	c.draw_rect(r.grow(-1), col, false, 1.0, true)
+	for k in 4:
+		var corner := Vector2(r.position.x if k % 2 == 0 else r.end.x, r.position.y if k < 2 else r.end.y)
+		var sx := 1.0 if k % 2 == 0 else -1.0
+		var sy := 1.0 if k < 2 else -1.0
+		var pts := PackedVector2Array()
+		for i in 25:
+			var t := float(i) / 24.0
+			var ang := t * PI * 1.6
+			var rad := 11.0 * (1.0 - 0.6 * t)
+			pts.append(corner + Vector2(sx, sy) * (Vector2(12, 12) + Vector2(-cos(ang), -sin(ang)) * rad))
+		c.draw_polyline(pts, Color(1.0, 0.82, 0.48, 0.75), 2.0, true)
+		c.draw_line(corner + Vector2(sx * 24, sy * 1), corner + Vector2(sx * 60, sy * 1), Color(1.0, 0.82, 0.48, 0.6), 2.0, true)
+		c.draw_line(corner + Vector2(sx * 1, sy * 24), corner + Vector2(sx * 1, sy * 60), Color(1.0, 0.82, 0.48, 0.6), 2.0, true)

@@ -29,7 +29,8 @@ const PALETTE := {
 	"eye": "#a6e22e", "eye_hot": "#f4ffa0", "eye_ring": "#2f5a0a", "pupil": "#050806", "shadow": "#6a2a6e",
 	"nose": "#141216", "lip": "#08070a", "tooth": "#f4efe4", "lash": "#060507",
 	"claw": "#2a2630", "claw_tip": "#d8d2dc", "pad": "#3a2a32", "bean": "#c4808e", "ear_in": "#c4949f",
-	"satin": "#2a1430", "satin_hi": "#8a4ca0", "tulle": "#151218", "tulle_hi": "#6b3a8a", "sparkle": "#c8ff7a",
+	"satin": "#2a1430", "satin_hi": "#8a4ca0", "top": "#e0268a", "top_hi": "#ff79c6", "sequin": "#fff2fb",
+	"tulle": "#151218", "tulle_hi": "#6b3a8a", "sparkle": "#c8ff7a",
 	"band": "#ff6a10", "band_dark": "#c2400a", "band_stripe": "#fff4e8",
 	"gem": "#8a1a8a", "gem_hot": "#ff7ae6", "metal": "#c9cbd6", "metal_dark": "#4a4c58",
 	"horn": "#e9dfcd", "horn_dark": "#9a8c78", "horn_tip": "#5a2a62",
@@ -586,6 +587,7 @@ uniform vec3 white_col; uniform vec3 white_dark_col; uniform vec3 white_tip_col;
 uniform vec3 eye_col; uniform vec3 eye_hot_col; uniform vec3 eye_ring_col; uniform vec3 pupil_col; uniform vec3 shadow_col;
 uniform vec3 nose_col; uniform vec3 lip_col; uniform vec3 tooth_col; uniform vec3 lash_col;
 uniform vec3 claw_col; uniform vec3 claw_tip_col; uniform vec3 pad_col; uniform vec3 bean_col; uniform vec3 ear_in_col;
+uniform vec3 top_col; uniform vec3 top_hi_col; uniform vec3 sequin_col;
 uniform vec3 satin_col; uniform vec3 satin_hi_col; uniform vec3 tulle_col; uniform vec3 tulle_hi_col; uniform vec3 sparkle_col;
 uniform vec3 band_col; uniform vec3 band_dark_col; uniform vec3 band_stripe_col;
 uniform vec3 gem_col; uniform vec3 gem_hot_col; uniform vec3 metal_col; uniform vec3 metal_dark_col;
@@ -741,21 +743,41 @@ void fragment() {
 		spec = mix(0.3, 0.24, wt);
 		if (abs(part - 11.0) < 0.5) { rough = 0.86; spec = 0.2; }
 		if (part < 0.5) {
-			// the bandeau round her bust: plum-black satin, softly ruched, a fine piping at both edges
-			float yb0 = 1.552;
-			float yb1 = 1.705 - 0.025 * smoothstep(0.0, -0.1, p.z);
+			// her top (Dec 11, Ted: the plum bandeau barely showed on her dark fur): a hot-pink sequinned halter round
+			// her bust, a silver piping at both edges, two straps up from its top to tie behind her neck under the ruff
+			float yb0 = 1.545;
+			float yb1 = 1.71 - 0.025 * smoothstep(0.0, -0.1, p.z);
 			float band = smoothstep(yb0 - 0.002, yb0 + 0.002, p.y) * smoothstep(yb1 + 0.002, yb1 - 0.002, p.y) * step(abs(p.x), 0.27);
+			// the halter straps: from the top's edge over each breast in toward the neck (front only)
+			float sy = clamp((p.y - 1.69) / 0.2, 0.0, 1.0);
+			float sx = mix(0.085, 0.042, sy);
+			float strap = (1.0 - smoothstep(0.011, 0.014, abs(abs(p.x) - sx))) * step(1.69, p.y) * step(p.y, 1.92)
+					* smoothstep(-0.01, 0.03, p.z);
+			band = max(band, strap);
 			if (band > 0.0) {
-				float ruche = 0.5 + 0.5 * sin(p.y * 520.0 + sin(p.x * 60.0) * 2.0);
-				ruche = aa(ruche, p.y * 520.0 / 6.2832);
-				vec3 sc = mix(satin_col, satin_hi_col, pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0) * 0.6 + 0.15 * ruche);
+				// sequins: rows of small round discs, each tilted its own way so a few catch the light
+				vec2 sq = vec2(atan(p.x, p.z) * 0.14, p.y) / 0.0055;
+				sq.x += 0.5 * mod(floor(sq.y), 2.0);
+				vec2 cell = floor(sq);
+				vec2 f = fract(sq) - 0.5;
+				float disc = 1.0 - smoothstep(0.36, 0.46, length(f));
+				float rnd = h3(vec3(cell, 7.0));
+				float far = smoothstep(0.25, 0.7, max(fwidth(sq.x), fwidth(sq.y)));
+				float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
+				vec3 sc = mix(top_col, top_hi_col, 0.25 + 0.5 * rnd * disc);
+				float glint = pow(rnd, 6.0) * disc * (1.0 - far);
+				sc = mix(sc, sequin_col, glint * 0.8 + rim * 0.25);
+				sc = mix(sc, top_col * (0.85 + 0.3 * rnd), (1.0 - disc) * 0.35 * (1.0 - far));
+				sc = mix(sc, mix(top_col, top_hi_col, 0.45), far);
 				float pipe = max(1.0 - smoothstep(0.002, 0.004, abs(p.y - yb0 - 0.003)), 1.0 - smoothstep(0.002, 0.004, abs(p.y - yb1 + 0.003)));
-				sc = mix(sc, satin_hi_col * 1.2, pipe * 0.7);
+				pipe *= 1.0 - strap;
+				sc = mix(sc, metal_col, pipe * 0.85);
 				c = mix(c, sc, band);
-				h = mix(h, 0.0004 * ruche, band);
+				emit += sequin_col * glint * 0.35 * band;
+				h = mix(h, 0.0005 * disc * (1.0 - far), band);
 				fuzz *= 1.0 - band;
-				rough = mix(rough, 0.3, band);
-				spec = mix(spec, 0.6, band);
+				rough = mix(rough, 0.22, band);
+				spec = mix(spec, 0.75, band);
 			}
 			// pads under her hands and paws, toe beans
 			if ((abs(p.x) > 0.975 && n0.y < -0.55) || (p.y < 0.035 && n0.y < -0.4)) {

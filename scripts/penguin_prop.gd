@@ -1,5 +1,7 @@
 # Sarge the penguin (Ted, Dec 10: "A super cute penguin named 'Sarge'. It can flap its wings a little and squeak or
-# something for an animation"). A round little penguin about 57 cm tall to the top of his cap: a navy egg of a body
+# something for an animation"; Dec 11: "remove the hat... just name her Sarge. Her feet/legs are not currently
+# attached": no cap now, and short legs run from her feet up into her belly). A round little penguin about 53 cm
+# tall (the old cap's code is kept below, unused): a navy egg of a body
 # with a cream heart-shaped face and belly, big glossy eyes with two sparkles each, rosy cheeks, a small orange beak
 # (the lower half opens), stubby flippers with cream undersides and three gold sergeant's chevrons on each, orange
 # webbed feet, a little tail, and an olive patrol cap with a gold chevron badge, worn at a jaunty tilt.
@@ -17,7 +19,7 @@ extends RefCounted
 
 const ID := "sarge_penguin"
 const TYPES := {
-	ID: {"shape": "cylinder", "radius": 0.22, "height": 0.58, "label": "Sarge the penguin", "hp": 60, "speed": 7.0, "mass": 0.7, "cat": "Creatures"},
+	ID: {"shape": "cylinder", "radius": 0.22, "height": 0.53, "label": "Sarge", "hp": 60, "speed": 7.0, "mass": 0.7, "cat": "Creatures"},
 }
 
 const INK := Color(0.11, 0.14, 0.23)      # his back: navy, nearly black
@@ -72,7 +74,7 @@ static func make(_type_name := ID) -> Node3D:
 	if _meshes.is_empty():
 		_build_all()
 	var root := Node3D.new()
-	for nm: String in ["Body", "Feet", "EyeL", "EyeR", "HappyL", "HappyR", "BeakUpper", "BeakLower", "FlipperL", "FlipperR", "Cap"]:
+	for nm: String in ["Body", "Feet", "EyeL", "EyeR", "HappyL", "HappyR", "BeakUpper", "BeakLower", "FlipperL", "FlipperR"]:
 		var mi := MeshInstance3D.new()
 		mi.name = nm
 		mi.mesh = _meshes[nm]
@@ -230,7 +232,7 @@ static func _frame_at(t: float, a: float) -> Basis:
 
 static func _build_all() -> void:
 	var bags := {}
-	for nm in ["Body", "Feet", "EyeL", "EyeR", "HappyL", "HappyR", "BeakUpper", "BeakLower", "FlipperL", "FlipperR", "Cap"]:
+	for nm in ["Body", "Feet", "EyeL", "EyeR", "HappyL", "HappyR", "BeakUpper", "BeakLower", "FlipperL", "FlipperR"]:
 		bags[nm] = Bag.new()
 	var piv := {}
 	# the body
@@ -292,11 +294,13 @@ static func _build_all() -> void:
 	var feet: Bag = bags["Feet"]
 	for s: float in [-1.0, 1.0]:
 		var fb := Basis(Vector3.UP, s * 0.28)
-		feet.ellipsoid(Vector3(s * 0.072, 0.016, 0.1), fb, Vector3(0.05, 0.016, 0.08), FOOT, 8, 24,
+		feet.ellipsoid(Vector3(s * 0.07, 0.016, 0.095), fb, Vector3(0.05, 0.016, 0.08), FOOT, 8, 24,
 				func(p: Vector3, r: Vector3) -> Vector3: return _toes(p, r))
+		# (Dec 11: a short stout leg from the foot's heel up into her belly, its top ~6 cm inside her, so no gap
+		# shows from any side, hopping or rocking: the feet rise only 0.6 of her hop)
+		feet.ellipsoid(Vector3(s * 0.066, 0.064, 0.066), Basis(Vector3.RIGHT, -0.25), Vector3(0.031, 0.056, 0.03), FOOT.darkened(0.08), 8, 16)
 	piv["Feet"] = Vector3.ZERO
 	piv["Body"] = Vector3.ZERO
-	piv["Cap"] = _cap(bags["Cap"])
 	for nm: String in bags:
 		_meshes[nm] = (bags[nm] as Bag).mesh()
 		_meshes["pivot:" + nm] = piv[nm]

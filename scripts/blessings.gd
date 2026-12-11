@@ -14,6 +14,11 @@ const KINDS := {
 	"holy_fire": {"label": "Rising Phoenix", "color": Color(1.0, 0.72, 0.25)},
 	# (Ted, Dec 9: the Prismatic Seraph brings her own: a crystal of white light in three rainbow orbits)
 	"prismatic": {"label": "Prismatic Seraph", "color": Color(1.0, 0.61, 0.9)},
+	# (Ted, Dec 11: "one for the Pegasus Maiden... one for the Lantern Guide (a lantern) and one for the Veiled Warden
+	# (his cool orb thing)")
+	"unicorn_horn": {"label": "Pegasus Maiden", "color": Color(0.97, 0.84, 0.94)},
+	"lantern": {"label": "Lantern Guide", "color": Color(1.0, 0.75, 0.4)},
+	"warden_orb": {"label": "Veiled Warden", "color": Color(0.25, 0.53, 1.0)},
 }
 
 

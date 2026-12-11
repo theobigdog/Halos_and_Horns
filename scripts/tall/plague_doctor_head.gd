@@ -40,6 +40,18 @@ const BEAK := [Vector3(0.0, 2.066, 0.125), Vector3(0.0, 2.062, 0.19), Vector3(0.
 		Vector3(0.0, 1.979, 0.372), Vector3(0.0, 1.94, 0.398)]
 const BEAK_W := 0.05
 const BEAK_H := 0.06
+# Dec 11 (Ted: "The Plague Doctor's nose-thingy is a little too small. Can we make it a tad bigger?"): the beak is
+# drawn BEAK_GROW_LEN longer out from its root (the root stays where it was, clear of the lenses) and its section
+# grows to BEAK_GROW_SEC times past the root.
+const BEAK_GROW_LEN := 1.22
+const BEAK_GROW_SEC := 1.22
+
+
+static func beak_line() -> Array:
+	var out := []
+	for p: Vector3 in BEAK:
+		out.append(BEAK[0] + (p - BEAK[0]) * BEAK_GROW_LEN)
+	return out
 const JAW_HINGE := Vector3(0.0, 2.028, 0.14)
 const JAW_OPEN := 0.3
 
@@ -350,7 +362,8 @@ static func _split(t: float) -> float:
 
 
 static func _beak_sec(t: float) -> Vector2:
-	return Vector2(BEAK_W * pow(1.0 - t, 0.75) + 0.0022, BEAK_H * pow(1.0 - t, 0.8) + 0.0024)
+	var k := lerpf(1.0, BEAK_GROW_SEC, smoothstep(0.0, 0.35, t))
+	return Vector2(BEAK_W * pow(1.0 - t, 0.75) + 0.0022, BEAK_H * pow(1.0 - t, 0.8) + 0.0024) * k
 
 
 # A point on the beak's section at angle phi (0 his left side, PI / 2 the top): a rounded diamond, a ridge on top.
@@ -369,7 +382,7 @@ static func _beak_mesh(jaw: bool) -> ArrayMesh:
 		return _cache[key]
 	var b := K.Bag.new()
 	b.use(K.HEAD)
-	var path := K.spline(BEAK, 34)
+	var path := K.spline(beak_line(), 34)
 	var n := path.size()
 	var fr := K.frames(path, Vector3.UP)
 	var t_end := 0.9 if jaw else 1.0

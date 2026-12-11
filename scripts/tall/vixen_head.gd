@@ -75,6 +75,27 @@ static func add(sk: Skeleton3D, mat: ShaderMaterial) -> void:
 	K.put(sk, "Vixen_Head", head_mesh(), mat)
 
 
+# Dec 11 (Ted: "The Foxfire Swindler's snout is just a little too long and narrow, please widen and shorten a little"):
+# past the eyes the drawn muzzle (head shell, nose, teeth) is drawn SNOUT_K shorter and up to SNOUT_W wider about its
+# middle, below the eyes only. Drawn points only (finish(), before grow): CUSTOM0 keeps the built ones, so every mask
+# in the shader still lines up.
+const SNOUT_Z0 := 0.09
+const SNOUT_EASE := 0.04
+const SNOUT_K := 0.84
+const SNOUT_W := 1.17
+
+static func snout(p: Vector3) -> Vector3:
+	var q := p - C
+	var w := (SNOUT_W - 1.0) * smoothstep(SNOUT_Z0, SNOUT_Z0 + 0.08, q.z) * (1.0 - smoothstep(0.05, 0.085, q.y)) \
+		* (1.0 - smoothstep(0.055, 0.095, absf(q.x)))
+	var x := q.z - SNOUT_Z0
+	if x > 0.0:
+		var r := x * x / (2.0 * SNOUT_EASE) if x < SNOUT_EASE else x - SNOUT_EASE * 0.5
+		q.z -= (1.0 - SNOUT_K) * r
+	q.x *= 1.0 + w
+	return C + q
+
+
 static func hull() -> PackedVector3Array:
 	if _cache.has("hull"):
 		return _cache["hull"]
@@ -172,7 +193,7 @@ static func finish(m: ArrayMesh, grown := false) -> ArrayMesh:
 	if grown:
 		var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for i in vv.size():
-			vv[i] = grow(vv[i])
+			vv[i] = grow(snout(vv[i]))
 		arr[Mesh.ARRAY_VERTEX] = vv
 	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var c1 := PackedFloat32Array()
@@ -183,6 +204,17 @@ static func finish(m: ArrayMesh, grown := false) -> ArrayMesh:
 		c1[i * 4 + 2] = nrm[i].z
 		c1[i * 4 + 3] = 1.0
 	arr[Mesh.ARRAY_CUSTOM1] = c1
+	if grown:
+		# the drawn normals follow the snout's squeeze (wider: x leans in; shorter: z leans out)
+		var src: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var dn := nrm.duplicate()
+		for i in dn.size():
+			var q := src[i] - C
+			var w := (SNOUT_W - 1.0) * smoothstep(SNOUT_Z0, SNOUT_Z0 + 0.08, q.z) * (1.0 - smoothstep(0.05, 0.085, q.y)) \
+				* (1.0 - smoothstep(0.055, 0.095, absf(q.x)))
+			var kz := 1.0 - (1.0 - SNOUT_K) * clampf((q.z - SNOUT_Z0) / SNOUT_EASE, 0.0, 1.0)
+			dn[i] = Vector3(dn[i].x / (1.0 + w), dn[i].y, dn[i].z / kz).normalized()
+		arr[Mesh.ARRAY_NORMAL] = dn
 	var fmt := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt)

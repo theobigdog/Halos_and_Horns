@@ -39,6 +39,7 @@ const WORDS := [
 	[["potion_", "bottle_"], ["Apothecary"]],   # (Ted, Dec 9: the Demon Store's jars, vials and tubes, potion_props.gd; the dungeon bottles)
 	[["pteranodon_"], ["Creatures"]],
 	[["sarge_penguin"], ["Creatures", "Decorations"]],   # (Dec 10: Sarge the penguin, penguin_prop.gd)
+	[["printer_hp"], ["Furniture", "Decorations"]],   # (Dec 11: "HP" the printer, printer_prop.gd)
 	[["honey_pot"], ["Food", "Decorations"]],
 	[["pokey_cactus"], ["Plants/landscaping", "Decorations"]],
 	[["server_rack"], ["Decorations"]],

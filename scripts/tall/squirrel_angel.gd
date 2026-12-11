@@ -24,7 +24,7 @@ const HH = preload("res://scripts/tall/hellhound_head.gd")
 const Knight = preload("res://scripts/tall/knight.gd")
 
 const NAME := "SquirrelAngel"
-const LABEL := "Squirrel Angel"
+const LABEL := "DJ Sqrltail_"
 const ROLE := "angel"
 const CROWN := "acorn_halo"
 const CROWN_LABEL := "Acorn halo"
@@ -33,6 +33,12 @@ const PALETTE := SH.PALETTE
 const BELT_Y := 1.165
 
 static var _cache := {}
+
+# Dec 11 (Ted: "since she has a top, should we give Squirrel anything more to wear? I'm ok with it as-is, but seeing an
+# option or two might be nice"): OPTIONS, off unless set. "" = as shipped (bare-chested); "vest" = an open black DJ
+# vest with gold edging; "shirt" = an open short-sleeved bowling shirt, white with Dutch-orange panels and gold trim.
+# Nothing sets it in the game: to ship one, set it here (and regenerate the piece hashes and Wardrobe pictures).
+static var OPT := ""
 
 
 # ---------------- the pieces Characters asks for ----------------
@@ -46,6 +52,8 @@ static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -
 		"upper":
 			K.put(sk, "SquirrelAngel_Body", _upper_mesh(), m)
 			K.put(sk, "SquirrelAngel_Gear", _gear_mesh(), m)
+			if OPT != "":
+				K.put(sk, "SquirrelAngel_Top", _top_mesh(OPT), m)
 		"lower":
 			K.put(sk, "SquirrelAngel_Legs", _lower_mesh(), m)
 			K.put(sk, "SquirrelAngel_Kilt", _kilt_mesh(), m)
@@ -58,6 +66,94 @@ static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -
 
 static func hull() -> PackedVector3Array:
 	return SH.hull()
+
+
+# ---------------- the optional tops (OPT; unregistered, off) ----------------
+
+const TOP_D := 0.011         # how far the cloth stands off his fur
+const TOP_Y0 := 1.178        # its hem, tucked under the sash
+
+# The vest's top edge at th (0 his front, PI his back): a V down the front, over the shoulders, an armhole at the side.
+static func _vest_top(th: float) -> float:
+	var x := absf(M.torso_th(1.8, th, 0.0, 0.0).x)
+	var front := th < PI * 0.5
+	var t := 1.9
+	if front and x < 0.075:
+		t = lerpf(1.47, 1.9, smoothstep(0.012, 0.075, x))
+	return lerpf(t, 1.6, smoothstep(0.112, 0.15, x))
+
+
+# The open front's half angle at y for the shirt (the collar open wider toward the top).
+static func _shirt_open(y: float) -> float:
+	return lerpf(0.07, 0.36, smoothstep(1.5, 1.88, y))
+
+
+# One side's panel (side 1 his left) between th_a and th_b (shares of the way from the open edge to his back), two
+# layers (the inside a hair under), UV.y `v` for the kilt cloth's stripe and hem.
+static func _panel(b, side: float, kind: String, ua: float, ub: float, v: float, cols: int) -> void:
+	var rows_n := 16
+	for layer in 2:
+		var d := TOP_D - 0.0025 * layer
+		var rows := []
+		var uvs := []
+		for i in rows_n + 1:
+			var row := []
+			var urow := []
+			for j in cols + 1:
+				var u := lerpf(ua, ub, float(j) / cols)
+				var th0 := 0.12 if kind == "vest" else 0.0
+				var th := lerpf(th0, PI, u)
+				var y: float
+				if kind == "vest":
+					y = lerpf(TOP_Y0, _vest_top(th), float(i) / rows_n)
+				else:
+					y = lerpf(TOP_Y0, 1.905, float(i) / rows_n)
+					th = lerpf(_shirt_open(y), PI, u)
+				row.append(M.torso_th(y, th * side, d, 0.0))
+				urow.append(Vector2(0.25, v))
+			rows.append(row)
+			uvs.append(urow)
+		var sg := 1.0 if layer == 0 else -1.0
+		b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z) * sg, false, uvs)
+
+
+static func _top_mesh(kind: String) -> ArrayMesh:
+	var key := "top_" + kind
+	if _cache.has(key):
+		return _cache[key]
+	var b := K.Bag.new()
+	b.use(M.rule())
+	for side: float in [-1.0, 1.0]:
+		if kind == "vest":
+			b.group()
+			b.paint(Color(0, 0, 0, 1), SH.P_DARK)
+			_panel(b, side, kind, 0.0, 1.0, 0.5, 22)
+			# gold edging up the open front and round the V
+			var edge := []
+			for i in 25:
+				edge.append(M.torso_th(lerpf(TOP_Y0 + 0.01, 1.47, i / 24.0), 0.12 * side, TOP_D + 0.002, 0.0))
+			for j in range(1, 13):
+				var th := lerpf(0.12, 0.5, j / 12.0)
+				var x := absf(M.torso_th(1.8, th, 0.0, 0.0).x)
+				if x > 0.075:
+					break
+				edge.append(M.torso_th(_vest_top(th) - 0.004, th * side, TOP_D + 0.002, 0.0))
+			b.group()
+			b.paint(Color(0, 0, 0, 1), SH.P_GOLD)
+			b.round_tube(edge, Vector3.FORWARD, 6, func(_t: float) -> float: return 0.0032, true)
+		else:
+			# white with a gold placket and a Dutch-orange panel down each front
+			b.group()
+			b.paint(Color(0, 0, 0, 1), SH.P_CLOTH)
+			_panel(b, side, kind, 0.0, 0.025, 0.95, 3)
+			_panel(b, side, kind, 0.025, 0.085, 0.5, 3)
+			_panel(b, side, kind, 0.085, 0.16, 0.83, 4)
+			_panel(b, side, kind, 0.16, 1.0, 0.5, 20)
+			# short sleeves, an orange stripe over a gold hem at the cuff (the tube's own UV.y runs root to cuff)
+			b.group()
+			M.arm_tube(b, side, M.ARM_X0, 0.42, 0.012, 16, false)
+	_cache[key] = HH.finish(b.commit())
+	return _cache[key]
 
 
 # ---------------- small tools ----------------

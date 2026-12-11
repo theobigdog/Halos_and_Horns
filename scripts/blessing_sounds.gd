@@ -63,6 +63,12 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 			return _fire_throw()
 		"prismatic":
 			return _prism_throw()
+		"unicorn_horn":
+			return _horn_throw()
+		"lantern":
+			return _lantern_throw()
+		"warden_orb":
+			return _warden_throw()
 	return _light_throw()
 
 
@@ -92,6 +98,12 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 			return _fire_impact()
 		"prismatic":
 			return _prism_impact()
+		"unicorn_horn":
+			return _horn_impact()
+		"lantern":
+			return _lantern_impact()
+		"warden_orb":
+			return _warden_impact()
 	return _light_impact()
 
 
@@ -693,4 +705,112 @@ static func _prism_impact() -> AudioStreamWAV:
 		var amp := 0.16 * exp(-k * 0.12)
 		_partial(b, at, hz, amp, 14.0, 0.002)
 		_partial(b, at, hz + 4.0, amp * 0.4, 15.0, 0.002, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Pegasus Maiden: a little unicorn horn ----------
+
+# A quick harp run rising (plucked notes, each with a twin a few Hz off so it glimmers), the horn's spin humming up
+# through the air it parts, a few twinkles.
+static func _horn_throw() -> AudioStreamWAV:
+	var b := _buf(0.48)
+	var rng := _rng(8211)
+	_noise(b, rng, 0.0, 0.4, 700.0, 2000.0, 0.8, 0.32, 0.03, 1.6)                      # the air it parts
+	_partial(b, 0.0, 520.0, 0.14, 7.0, 0.01, 1.5, 10.0, 18.0, 0.4)                      # the spin, humming up
+	var harp := [784.0, 988.0, 1175.0, 1319.0, 1568.0, 1976.0]                          # G major, rising
+	for k in harp.size():
+		var at := 0.005 + k * 0.024 + rng.randf_range(-0.002, 0.002)
+		var hz: float = harp[k]
+		_partial(b, at, hz, 0.22, 9.0 + k, 0.002)
+		_partial(b, at, hz + 2.0, 0.08, 10.0 + k, 0.002, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+		_partial(b, at, hz * 2.0, 0.06, 18.0, 0.002)
+	for k in 5:
+		_tick(b, rng, 0.05 + rng.randf() * 0.3, rng.randf_range(2000.0, 3000.0), rng.randf_range(0.12, 0.22), 700.0, 0.4)
+	return _to_wav(b, THROW_LOUD)
+
+
+# Two hoofbeats (a hollow clip and clop, a soft thump under each) and a shimmer of bright notes ringing out after.
+static func _horn_impact() -> AudioStreamWAV:
+	var b := _buf(0.72)
+	var rng := _rng(8212)
+	for k in 2:
+		var at := k * 0.11
+		var p := 1.0 if k == 0 else 0.82
+		_partial(b, at, 1250.0 * p, 0.45, 60.0, 0.0008)                                  # the hollow knock
+		_partial(b, at, 830.0 * p, 0.42, 45.0, 0.0008)
+		_partial(b, at, 190.0 * p, 0.4, 28.0, 0.001)                                     # its thump
+		_noise(b, rng, at, 0.05, 1700.0, 900.0, 1.0, 0.5, 0.0008, 3.0)
+		_tick(b, rng, at, 1500.0 * p, 0.5, 500.0, 0.3)
+	var bells := [1319.0, 1568.0, 1976.0, 2637.0]                                       # the shimmer
+	for k in bells.size():
+		var at := 0.16 + k * 0.03
+		var hz: float = bells[k]
+		_partial(b, at, hz, 0.16 * (1.0 - 0.1 * k), 6.0 + k, 0.003, 1.0, 0.0, 7.0, 0.3)
+		_partial(b, at, hz + 3.0, 0.07, 6.5 + k, 0.003, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+	_noise(b, rng, 0.15, 0.45, 2000.0, 2600.0, 0.7, 0.14, 0.05, 1.6)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Lantern Guide: his lantern ----------
+
+# The lantern swung out of the hand: its handle clinking twice, the flame fluttering as it rushes through the air, a
+# warm low hum of light.
+static func _lantern_throw() -> AudioStreamWAV:
+	var b := _buf(0.45)
+	var rng := _rng(8311)
+	_noise(b, rng, 0.0, 0.4, 300.0, 700.0, 0.9, 0.6, 0.03, 1.5, 0, 12.0, 0.45, 7.0)    # the swing, the flame fluttering
+	_noise(b, rng, 0.0, 0.25, 140.0, 220.0, 1.0, 0.35, 0.02, 1.8, 1)                  # the flame's soft body
+	for at in [0.012, 0.19]:                                                          # the handle clinking
+		_partial(b, at, 1870.0, 0.22, 26.0, 0.001)
+		_partial(b, at, 2490.0, 0.12, 34.0, 0.001)
+		_tick(b, rng, at, 2200.0, 0.35, 650.0, 0.3)
+	_partial(b, 0.0, 392.0, 0.12, 4.0, 0.04, 1.0, 0.0, 5.0, 0.2)                       # the warm hum
+	_partial(b, 0.0, 588.0, 0.05, 5.0, 0.04)
+	return _to_wav(b, THROW_LOUD)
+
+
+# The glass rattling down, a soft "fwoom" as its light blooms out, a warm chord ringing like a little lantern bell, and
+# moths fluttering off.
+static func _lantern_impact() -> AudioStreamWAV:
+	var b := _buf(0.75)
+	var rng := _rng(8312)
+	_tick(b, rng, 0.0, 2100.0, 0.7, 400.0, 0.35)                                       # the glass
+	_partial(b, 0.0, 2300.0, 0.12, 30.0, 0.001)
+	_noise(b, rng, 0.0, 0.4, 280.0, 140.0, 1.0, 0.85, 0.01, 1.6, 1)                    # the fwoom
+	var bell := [392.0, 494.0, 587.0, 784.0]                                            # G major, warm
+	for k in bell.size():
+		var hz: float = bell[k]
+		_partial(b, 0.01 + k * 0.014, hz, 0.2, 4.0 + k * 0.4, 0.004, 1.0, 0.0, 5.0, 0.2)
+		_partial(b, 0.01 + k * 0.014, hz * 2.76, 0.03, 12.0, 0.003)
+	_noise(b, rng, 0.06, 0.5, 1200.0, 900.0, 0.9, 0.16, 0.05, 1.4, 0, 38.0, 0.8, 28.0) # moths fluttering off
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Veiled Warden: his orb ----------
+
+# A deep arcane hum swelling as it leaves the hand, a slow shimmer of two tones beating against each other over it, and
+# a rush of air rising.
+static func _warden_throw() -> AudioStreamWAV:
+	var b := _buf(0.48)
+	var rng := _rng(8411)
+	_partial(b, 0.0, 98.0, 0.42, 4.5, 0.02, 1.7, 9.0)                                   # the hum, swelling up
+	_partial(b, 0.0, 196.0, 0.2, 5.0, 0.02, 1.7, 9.0)
+	_partial(b, 0.01, 330.0, 0.14, 6.0, 0.03, 1.0, 0.0, 6.0, 0.4)                      # the shimmer
+	_partial(b, 0.01, 333.5, 0.12, 6.0, 0.03, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+	_noise(b, rng, 0.0, 0.42, 250.0, 900.0, 1.2, 0.45, 0.04, 1.5)                      # the whoom
+	_noise(b, rng, 0.0, 0.35, 1400.0, 2200.0, 0.7, 0.12, 0.05, 1.8)
+	return _to_wav(b, THROW_LOUD)
+
+
+# A deep pulse ("vwomm"), its push of air wobbling outward, and a tone ringing on like a struck singing bowl.
+static func _warden_impact() -> AudioStreamWAV:
+	var b := _buf(0.85)
+	var rng := _rng(8412)
+	_partial(b, 0.0, 130.0, 0.6, 5.0, 0.004, 0.55, 14.0)                                # the pulse, dropping
+	_noise(b, rng, 0.0, 0.3, 600.0, 160.0, 1.0, 0.8, 0.003, 2.0, 1)                     # its push of air
+	_noise(b, rng, 0.0, 0.5, 900.0, 400.0, 1.4, 0.3, 0.005, 1.6, 0, 8.0, 0.5, 4.0)     # wobbling out
+	_tick(b, rng, 0.0, 1500.0, 0.45, 300.0, 0.3)
+	_partial(b, 0.005, 523.0, 0.22, 3.0, 0.006, 1.0, 0.0, 4.0, 0.35)                    # the bowl
+	_partial(b, 0.005, 526.0, 0.1, 3.2, 0.006, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+	_partial(b, 0.005, 1386.0, 0.08, 5.0, 0.006)
 	return _to_wav(b, IMPACT_LOUD)

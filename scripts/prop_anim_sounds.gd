@@ -61,6 +61,7 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"sarge_squeak": buf = _sarge_squeak(rng, false)   # (Sarge the penguin: Dec 10)
 			"sarge_squeak2": buf = _sarge_squeak(rng, true)
 			"sarge_flap": buf = _sarge_flap(rng)
+			"print_run": buf = _print_run(rng)   # ("HP" the printer: Dec 11)
 			"eyes_stare": buf = _eyes_stare(rng)
 			_: buf = PackedFloat32Array([0.0])
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
@@ -84,7 +85,7 @@ static func _make_all() -> void:
 			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
 			"gnash_hiss", "gnash_growl", "gnash_snap", "rainbow", "eyes_wake", "eyes_stare"]:
 		get_sound(s)
-	for s in ["sarge_squeak", "sarge_squeak2", "sarge_flap"]:   # (Sarge the penguin: Dec 10)
+	for s in ["sarge_squeak", "sarge_squeak2", "sarge_flap", "print_run"]:   # (Sarge the penguin: Dec 10; the printer: Dec 11)
 		get_sound(s)
 
 
@@ -700,4 +701,33 @@ static func _sarge_flap(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		var pat := exp(-k * 9.0) * smoothstep(0.0, 0.02, k / 5.2)
 		var fade := 1.0 - smoothstep(0.5, 0.95, t)
 		b[i] = (lp - lp2 * 0.5) * pat * fade
+	return b
+
+
+# "HP" the printer (Ted, Dec 11): a desk laser printer's job. A clunk as it wakes and the pickup roller grabs a
+# page, the motor's whirr with a little gear whine and the paper path's soft ticking while the page goes through,
+# a papery slide and a soft chunk as it lands in the tray, then the motor winding down. ~2.3 s (printer_prop.gd's
+# PRINT_TIME: the page lands at FEED_TO, 1.85 s).
+static func _print_run(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(2.4)
+	var ph := 0.0
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var run := smoothstep(0.08, 0.4, t) * (1.0 - smoothstep(1.9, 2.3, t))
+		var hz := 96.0 * (0.7 + 0.3 * run)
+		ph += TAU * hz / RATE
+		var motor := (sin(ph) * 0.5 + 0.3 * sin(ph * 2.0) + 0.18 * sin(ph * 3.0 + 0.4) + 0.06 * sin(ph * 9.4)) * run
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.5)
+		lp2 = lerpf(lp2, lp, 0.25)
+		var hiss := (lp - lp2) * run * 0.35   # (the fan)
+		var feed := smoothstep(0.5, 0.6, t) * (1.0 - smoothstep(1.75, 1.85, t))
+		var k := fmod(t, 1.0 / 9.0) * 9.0   # (the paper path's ticking, nine a second while the page goes through)
+		var tick := exp(-k * 30.0) * feed * lp * 0.6
+		var slide := lp * 0.25 * smoothstep(1.45, 1.75, t) * (1.0 - smoothstep(1.78, 1.86, t))   # (paper on the tray)
+		b[i] = (motor * 0.32 + hiss + tick + slide) * 0.8
+	_tick(b, 0.04, 220.0, 2.2, 60.0, rng)    # (waking: a clunk)
+	_tick(b, 0.48, 340.0, 3.0, 45.0, rng)    # (the pickup roller grabs the page)
+	_tick(b, 1.85, 180.0, 2.6, 50.0, rng)    # (the page lands)
 	return b

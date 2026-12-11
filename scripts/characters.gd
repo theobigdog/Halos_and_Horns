@@ -83,6 +83,10 @@ const TALL := {
 	"FoxfireSwindler": "res://scripts/tall/vixen.gd",
 	# Dec 10 (Ted: "An animal-keeper/lover Angel named 'Friskers'"; then "Friskers aka Sarge is female"): the women's figure, a kitten, a bunny and a bluebird
 	"Friskers": "res://scripts/tall/friskers.gd",
+	# Dec 11 (Ted: "1 more" skin set: Boop, a messenger angel in his wedding best): the men's figure
+	"Boop": "res://scripts/tall/boop.gd",
+	# Dec 11 (Ted: "Jess is definitely the demon ... maybe even shoot it out her nose"): the women's figure, fire from her nostrils
+	"Jess": "res://scripts/tall/jess.gd",
 	# the starter sets (Dec 8): four per team on a unisex body of each team's own, every piece swaps with every other
 	"AngelNovice": "res://scripts/tall/starter/angel_novice.gd", "AngelSentinel": "res://scripts/tall/starter/angel_sentinel.gd",
 	"AngelPilgrim": "res://scripts/tall/starter/angel_pilgrim.gd", "AngelHerald": "res://scripts/tall/starter/angel_herald.gd",
@@ -97,7 +101,7 @@ const TALL := {
 const TALL_FIGURE := {
 	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SunPriestess": "woman", "LanternGuide": "man", "Alchemist": "man", "VeiledWarden": "man", "PlagueDoctor": "man", "Friskers": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SunPriestess": "woman", "LanternGuide": "man", "Alchemist": "man", "Boop": "man", "VeiledWarden": "man", "PlagueDoctor": "man", "Friskers": "woman", "Jess": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
@@ -126,14 +130,14 @@ const LISTED_HEADS := {
 		["GlassSaint", "Stained-glass Saint"], ["GuardianPaladin", "Guardian Paladin"], ["PearlyBouncer", "Pearly-gates Bouncer"],
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
 		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
-		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""],
+		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""], ["Boop", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
 		["TallKnightBare", "Plain head (man)"], ["TallMageBare", "Plain head (woman)"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Karen"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
-		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""],
+		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""], ["Jess", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""],
 		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
 }
@@ -151,7 +155,7 @@ const LISTED_BODIES := {
 		["PegasusKnight", "PegasusKnight"], ["SeasonSpring", "SeasonSpring"], ["SeasonSummer", "SeasonSummer"],
 		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"],
 		["SunPriestess", "SunPriestess"], ["LanternGuide", "LanternGuide"], ["Alchemist", "Alchemist"], ["VeiledWarden", "VeiledWarden"],
-		["SquirrelAngel", "SquirrelAngel"], ["Friskers", "Friskers"],
+		["SquirrelAngel", "SquirrelAngel"], ["Friskers", "Friskers"], ["Boop", "Boop"],
 		["AngelNovice", "AngelNovice"], ["AngelSentinel", "AngelSentinel"], ["AngelPilgrim", "AngelPilgrim"], ["AngelHerald", "AngelHerald"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
 		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
@@ -160,7 +164,7 @@ const LISTED_BODIES := {
 		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"],
 		["ZombieDemon", "ZombieDemon"], ["MummyDemon", "MummyDemon"], ["FrostDemon", "FrostDemon"],
 		["VenomDemon", "VenomDemon"], ["LanternGhost", "LanternGhost"], ["BogBrute", "BogBrute"],
-		["PlagueDoctor", "PlagueDoctor"], ["FoxfireSwindler", "FoxfireSwindler"], ["SkunkDemon", "SkunkDemon"],
+		["PlagueDoctor", "PlagueDoctor"], ["FoxfireSwindler", "FoxfireSwindler"], ["SkunkDemon", "SkunkDemon"], ["Jess", "Jess"],
 		["DemonScamp", "DemonScamp"], ["DemonBrawler", "DemonBrawler"], ["DemonCultist", "DemonCultist"], ["DemonTrickster", "DemonTrickster"]],
 }
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
@@ -174,7 +178,7 @@ const HELPER_BONES := [["res://scripts/tall/knight.gd", "Sway"], ["res://scripts
 	["res://scripts/tall/elemental_air.gd", "Sway"], ["res://scripts/tall/prismatic_fiend.gd", "Sway"],
 	["res://scripts/tall/mummy_demon.gd", "Sway"], ["res://scripts/tall/venom_demon.gd", "Sway"],
 	["res://scripts/tall/squirrel_angel.gd", "Sway"], ["res://scripts/tall/vixen.gd", "Sway"],
-	["res://scripts/tall/skunk_demon.gd", "Sway"]]
+	["res://scripts/tall/skunk_demon.gd", "Sway"], ["res://scripts/tall/jess.gd", "Sway"]]
 const BODY_SLOTS := ["head", "upper", "lower"]
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
@@ -206,7 +210,7 @@ const CROWNS := {
 	"angel": [["halo", "Golden halo"], ["halo_double", "Double halo"], ["halo_star", "Starry halo"], ["halo_thorn", "Thorny halo"],
 			["none", "No halo"]],
 	"demon": [["horns", "Devil horns"], ["horns_ram", "Ram horns"], ["horns_goat", "Goat horns"], ["horns_nubs", "Little nubs"],
-			["horns_twist", "Corkscrew horns"], ["horns_four", "Four horns"]],
+			["horns_twist", "Corkscrew horns"], ["horns_four", "Four horns"], ["horns_title", "Title horns"]],
 }
 # Each team has its own wardrobe (Ted, Nov 20): angels dress from the adventurers, demons from the
 # skeletons, with matching themes across the two (Knight / Skeleton Warrior, Mage / Skeleton Mage,
@@ -241,9 +245,16 @@ const TRAILS := {
 	"angel": [["holy_light", "Holy Light", "#ffe566"], ["blessed_water", "Blessed Water", "#73bfff"], ["halo_ring", "Halo Ring", "#ffcc33"],
 		["feather", "Feather", "#f2f2ff"], ["choir", "Choir Note", "#d9a6ff"], ["stained_glass", "Stained-glass Saint", "#f27399"],
 		["storm_bolt", "Storm Seraph", "#8cccff"], ["holy_fire", "Rising Phoenix", "#ffb840"],
-		["prismatic", "Prismatic Seraph", "#ff9be6"]],
-	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"], ["smoke", "Black smoke", "#3a3038"],
-		["magma", "Magma Golem", "#ff8c1a"], ["abyss_glow", "Deep Lure", "#2fe0d8"], ["prismatic_flame", "Prismatic Fiend", "#d050ff"]],
+		["prismatic", "Prismatic Seraph", "#ff9be6"],
+		["unicorn_horn", "Pegasus Maiden", "#f7d6f0"], ["lantern", "Lantern Guide", "#ffcf7a"], ["warden_orb", "Veiled Warden", "#3f86ff"]],
+	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"],
+		["crimson", "Crimson flame", "#e8203a"], ["gold", "Gold flame", "#ffc21a"], ["white_hot", "White-hot flame", "#fff3dc"], ["pink", "Pink flame", "#ff4fb8"],
+		["smoke", "Black smoke", "#3a3038"],
+		["magma", "Magma Golem", "#ff8c1a"], ["abyss_glow", "Abyssal Glow", "#2fe0d8"], ["prismatic_flame", "Prismatic Fiend", "#d050ff"],
+		# (Dec 11, Ted: more flames, with effects, shared by type rather than one per outfit; Effects.FLAME_LOOKS)
+		["coin_toss", "Coin Toss", "#f2c230"], ["bubble_spray", "Bubbles & Spray", "#5ab8ff"], ["swamp_gas", "Swamp Gas", "#7fb03a"],
+		["frostfire", "Frostfire", "#bfeaff"], ["venom_flame", "Venom", "#a8e01c"], ["ghostfire", "Ghostfire", "#a8ffe8"],
+		["chroma_cycle", "Chroma Cycle", "#ff60c0"], ["aurora_flame", "Aurora", "#40f0a0"]],
 }
 
 static var _sources := {}          # name -> an instance of that character, kept to copy parts from
@@ -273,12 +284,17 @@ static func classic_outfit(role: String) -> Dictionary:
 # Outfits whose matching set wears no crown at all (Ted, Dec 9: the Veiled Warden "with just the hood (no halo). I
 # suppose some folks could want to play sans halo so the option of no halo might be good anyway": "none" in CROWNS).
 const BARE_CROWN := ["VeiledWarden"]
+# Outfits whose matching set wears another character's crown (Ted, Dec 11: the Angler's lure "I don't think anything
+# uses it by default, but Vesper should use it").
+const SET_CROWNS := {"DeepLureVesper": "anglers_lure"}
 
 
 # The crown a character's matching set wears: its own, "none" for the bare ones, else "" (keep the team's).
 static func set_crown(t: String) -> String:
 	if t in BARE_CROWN:
 		return "none"
+	if SET_CROWNS.has(t):
+		return SET_CROWNS[t]
 	return str(tall_info(t)[2]) if is_tall(t) else ""
 
 
@@ -479,7 +495,10 @@ static func with_body(outfit: Dictionary, slot: String, value: String, role: Str
 # automatically change to the prismatic blessing"). Its matching set and any change that leaves you wearing that whole
 # outfit (head, upper and lower its own) put it on; a single piece doesn't. Anything can still be picked after.
 const OWN_TRAILS := {"GlassSaint": "stained_glass", "StormSeraph": "storm_bolt", "RisingPhoenix": "holy_fire",
-	"PrismaticSeraph": "prismatic", "MagmaGolem": "magma", "DeepLure": "abyss_glow", "PrismaticFiend": "prismatic_flame"}
+	"PegasusKnight": "unicorn_horn", "LanternGuide": "lantern", "VeiledWarden": "warden_orb",
+	"PrismaticSeraph": "prismatic", "MagmaGolem": "magma", "DeepLure": "abyss_glow", "PrismaticFiend": "prismatic_flame",
+	"FoxfireSwindler": "coin_toss", "ElementalWater": "bubble_spray", "BogBrute": "swamp_gas", "SkunkDemon": "swamp_gas",
+	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire"}
 
 
 # The blessing or flame of `head`'s own outfit ("" when it has none, or that one isn't in this game yet).
@@ -578,6 +597,7 @@ const SKIN_TWINS := {
 	"own:SunPriestess": "pale", "own:LanternGuide": "peach", "own:Alchemist": "peach",
 	"own:SquirrelAngel": "tan",
 	"own:Friskers": "peach",
+	"own:Boop": "peach",
 }
 
 

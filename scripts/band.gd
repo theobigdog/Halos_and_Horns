@@ -2,7 +2,7 @@
 # the same time, so if multiple demons were instruments, everything is still on beat and in-tune together. But
 # with different instruments, including some percussion if possible").
 #
-# Eleven instruments, hand-built with the kitchen's kit (kitchen_parts.gd) like the armoury. A demon disguised as
+# Twelve instruments, hand-built with the kitchen's kit (kitchen_parts.gd) like the armoury. A demon disguised as
 # one presses E to play and E again to stop (prop_anims.gd kind "band"); what it plays is its own part of the
 # band's current song (band_music.gd), and band_player.gd keeps it on the wall clock and moves its sticks,
 # bow, bellows, valves... in time.
@@ -59,6 +59,7 @@ const SPECS := {
 	"band_snare": ["Snare drum", "box", Vector3(0.4, 0.74, 0.52), "Music"],
 	"band_bassdrum": ["Bass drum and cymbal", "box", Vector3(0.72, 0.96, 0.76), "Music"],
 	"band_tambourine": ["Tambourine", "cylinder", Vector3(0.31, 0.06, 0.31), "Music"],
+	"band_synth": ["Odd Cadet synthesizer", "box", Vector3(0.94, 0.99, 0.41), "Music"],   # (Dec 11: band_synth.gd)
 }
 
 # What moves while it plays (band_player.gd): each line is a part, what it does ("do"), about or along which
@@ -87,6 +88,10 @@ const ANIMS := {
 	"band_bassdrum": [{"part": "stick1", "do": "tap", "axis": Vector3(1, 0, 0), "amt": 0.5, "voice": 0},
 			{"part": "cymbal", "do": "rock", "axis": Vector3(0, 0, 1), "amt": 0.22, "voice": 1}],
 	"band_tambourine": [{"part": "shake", "do": "shake", "amt": 0.16}],
+	"band_synth": [{"part": "lights", "do": "glow", "amt": 1.0}, {"part": "wheel", "do": "rock", "axis": Vector3(1, 0, 0), "amt": 0.25},
+			{"part": "key1", "do": "press", "axis": Vector3(0, -1, 0), "amt": 0.007, "of": [3, 0]},
+			{"part": "key2", "do": "press", "axis": Vector3(0, -1, 0), "amt": 0.007, "of": [3, 1]},
+			{"part": "key3", "do": "press", "axis": Vector3(0, -1, 0), "amt": 0.007, "of": [3, 2]}],
 }
 
 static var _types := {}
@@ -146,7 +151,36 @@ static func _mat(m: String) -> Material:
 		"iron": return RM._paint(Color.WHITE, 0.5, 0.55)
 		"paint": return RM._paint(Color.WHITE, 0.4, 0.0)
 		"cloth": return CP._vmat("cloth", 0.95)
+		"led": return led_material()                          # (band_synth.gd: lit, and flashed by band_player.gd)
 	return CP._vmat("", 0.85)                                  # "matte": skins, felt, keys
+
+
+# The synth's lights: they glow softly by themselves; band_player.gd gives a playing one its own copy and sets
+# `pulse` (1 on a note, dying away) and `note_i` (which note of the loop it is on). A vertex alpha under 1 marks
+# a step light, its place in the row being alpha * 32: the one the count has reached lights up.
+static var _led: ShaderMaterial
+static func led_material() -> ShaderMaterial:
+	if _led == null:
+		var sh := Shader.new()
+		sh.code = """shader_type spatial;
+uniform float pulse = 0.0;
+uniform float note_i = -1.0;
+varying float glow;
+void vertex() {
+	float idx = floor(COLOR.a * 32.0 + 0.5);
+	float on_step = (COLOR.a < 0.99 && note_i >= 0.0 && abs(mod(note_i, 16.0) - idx) < 0.5) ? 1.0 : 0.0;
+	glow = 0.6 + 0.8 * pulse + 2.4 * on_step;
+}
+void fragment() {
+	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = c * 0.3;
+	ROUGHNESS = 0.35;
+	EMISSION = c * glow;
+}
+"""
+		_led = ShaderMaterial.new()
+		_led.shader = sh
+	return _led
 
 
 # Build `id` into root: one mesh a bucket, stood on the ground and centred.
@@ -895,3 +929,4 @@ static func _compose(k: Dictionary, id: String) -> void:
 		"band_snare": g_snare(k)
 		"band_bassdrum": g_bassdrum(k)
 		"band_tambourine": g_tambourine(k)
+		"band_synth": load("res://scripts/band_synth.gd").g_synth(k)

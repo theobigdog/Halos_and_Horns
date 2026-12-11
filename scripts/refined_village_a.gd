@@ -371,38 +371,68 @@ void fragment() {
 
 const MODES := {"stone": 0, "plaster": 1, "lime": 1, "oak": 2, "glass": 3, "canvas": 4, "planks": 5, "slate": 6, "shakes": 7, "stoneuv": 0}
 
-# The tavern's leaking tap (Dec 10). UV.x >= 0: the trickle, UV.y metres fallen; it leaves the spout whole and breaks
-# into runs that speed up as they fall (each released at TIME - fall time). UV.x < 0: the puddle, -UV.x - 1 how far out
-# to its rim, UV.y metres from where the trickle lands (froth there, rings running out). Colours as seen, linear once.
+# The tavern's leaking tap (Dec 10; Dec 11, Ted: "much slower/less frequent... more light yellow with a little foam...
+# no permanent buildup... Just when it drips, and then it should fade away"). Single drops of pale lager, about one a
+# second (a slot every DRIP_P s, a quarter of them skipped, so the rhythm isn't a metronome), each a short golden
+# bead with a white froth cap that stretches as it speeds up; the next one swells at the lip. UV2.y = 1: the fall,
+# UV.y metres below the mouth (a drop let go at k * DRIP_P is at 0.5 g s^2). UV2.y = -1: the splash disc, -UV.x - 1 how far
+# out to its rim; UV2.x is the fall's height, so the disc knows when each drop lands: a foamy ring spreads out from
+# there and the whole splash fades to nothing in SPLASH_LIFE, before the next. Nothing stays on the ground. Each tap
+# keeps its own clock (from where it stands). Colours as seen, linear once.
 const BEER_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
+const float DRIP_P = 0.75;
+const float SKIP = 0.25;
+const float SPLASH_LIFE = 0.7;
+const float G = 9.8;
+varying float clock_off;
+varying vec3 lp;
 uint uh(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
 float h1(float k) { return float(uh(uint(int(k) + 100000)) & 65535u) / 65535.0; }
+void vertex() {
+	clock_off = fract(dot(MODEL_MATRIX[3].xz, vec2(0.37, 0.71))) * 17.0;
+	lp = VERTEX;
+}
 void fragment() {
-	vec3 beer = vec3(0.86, 0.62, 0.24);
+	vec3 lager = vec3(0.99, 0.86, 0.46);
+	vec3 foam = vec3(1.0, 0.98, 0.92);
+	float T = TIME + clock_off;
 	vec3 col;
 	float a;
-	if (UV.x >= 0.0) {
-		float d = UV.y;
-		float ph = (TIME - sqrt(2.0 * max(d, 0.0) / 9.8)) * 6.0;
-		float k = floor(ph);
-		float duty = mix(1.06, 0.3 + 0.4 * h1(k), smoothstep(0.12, 1.0, d));
-		a = 0.72 * (1.0 - smoothstep(duty - 0.06, duty, fract(ph)));
-		col = beer * (0.85 + 0.3 * h1(k + 7.0));
+	if (UV2.y > 0.0) {
+		float d = max(UV.y, 0.0);
+		float k = floor((T - sqrt(2.0 * d / G)) / DRIP_P);   // (the last drop to have passed this height)
+		float s = T - k * DRIP_P;
+		float L = 0.028 + 0.011 * G * s;                       // (a drop stretches as it speeds up)
+		float u = (0.5 * G * s * s - d) / L;                   // (0 at its leading end, 1 at its tail)
+		float on = step(SKIP, h1(k)) * (1.0 - step(1.0, u));
+		float g = fract(T / DRIP_P);                           // (the next one swelling at the lip)
+		float bead = step(SKIP, h1(floor(T / DRIP_P) + 1.0)) * step(0.3, g) * (1.0 - step(0.008 + 0.026 * g * g, d));
+		a = max(on * 0.88 * (1.0 - smoothstep(0.8, 1.0, u)), bead * 0.9);
+		float cap = on > 0.5 ? smoothstep(0.42, 0.75, u) : 0.15;
+		col = mix(lager, foam, cap * 0.9);
 	} else {
-		float e = -UV.x - 1.0;
-		float r = UV.y;
-		float rip = sin(r * 90.0 - TIME * 11.0) * exp(-r * 14.0);
-		col = mix(vec3(0.52, 0.33, 0.1), vec3(0.3, 0.2, 0.08), e) * (1.0 + 0.12 * rip);
-		col = mix(col, vec3(0.92, 0.86, 0.7), (1.0 - smoothstep(0.0, 0.03, r)) * 0.5);
-		a = 0.94 * (1.0 - smoothstep(0.6, 1.0, e));
+		float e = -UV.x - 1.0;   // (0 middle .. 1 the disc's ragged rim)
+		float q = UV.y / 0.15;    // (out from where the drop hit: the ring is round, whatever the disc's facets)
+		float tl = T - sqrt(2.0 * max(UV2.x, 0.0) / G);
+		float k = floor(tl / DRIP_P);
+		float s = tl - k * DRIP_P;   // (since drop k landed)
+		if (h1(k) < SKIP || s > SPLASH_LIFE) { discard; }
+		float front = 0.15 + 0.85 * (1.0 - exp(-s * 7.0));
+		float ring = exp(-pow((q - front) / 0.08, 2.0));
+		float film = 1.0 - smoothstep(front - 0.08, front, q);
+		uvec2 c = uvec2(ivec2(floor(lp.xz * 160.0)) + 4096);
+		float bub = float(uh(c.x * 7919u + c.y * 104729u) & 255u) / 255.0;
+		float froth = clamp(ring + (1.0 - smoothstep(0.0, 0.3, q)) * (1.0 - smoothstep(0.0, 0.25, s)), 0.0, 1.0);
+		col = mix(lager * 0.96, foam, froth * 0.9) * (0.93 + 0.07 * bub);
+		a = (1.0 - smoothstep(0.12, SPLASH_LIFE, s)) * (1.0 - smoothstep(0.85, 1.0, e)) * max(film * 0.5 * (1.0 - 0.5 * q), froth * (0.6 + 0.3 * bub));
 	}
 	if (a < 0.01) { discard; }
 	ALBEDO = pow(col, vec3(2.2));
 	ALPHA = a;
-	ROUGHNESS = 0.07;
-	SPECULAR = 0.7;
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.65;
 }
 """
 const STONE_TEX := "res://assets/textures/castle/stone.png"
@@ -1944,9 +1974,12 @@ static func _tun(k: Dictionary, TC: Vector3, TL: float, RM_: float, RE: float, r
 		P.lathe(t, [[0.0, 0.0, IRON], [0.32, 0.0], [0.32, 0.04], [0.24, 0.07], [0.1, 0.08], [0.0, 0.08]], Vector3.ZERO, 20))
 
 
-# The leak: a thin trickle from a spout's mouth down to a puddle on the ground (y = 0), in the "beer" bucket.
+# The leak (Dec 11: drops, not a trickle): a thin tube from a spout's mouth down to a splash disc on the ground (y = 0), in
+# the "beer" bucket. The shader draws only the drops falling down it and the splash each one makes (see BEER_SHADER);
+# every vertex carries the fall's height in UV2.x.
 static func _leak(k: Dictionary, mouth: Vector3, rng: RandomNumberGenerator) -> void:
 	var bs := _s(k, "beer")
+	var fall := mouth.y - 0.006
 	var ring := []
 	var drops := [0.0, 0.02, 0.06, 0.14, 0.28, 0.5, 0.8, 1.2, 1.7, 2.3, 3.0, 3.7]
 	while float(drops[-1]) + 0.8 < mouth.y - 0.004:   # (a longer fall: rings every 0.8 m on down)
@@ -1954,7 +1987,7 @@ static func _leak(k: Dictionary, mouth: Vector3, rng: RandomNumberGenerator) -> 
 	drops.append(mouth.y - 0.004)
 	for d: float in drops:
 		var c := mouth + Vector3(0, -d, 0.22 * sqrt(2.0 * d / 9.8))
-		var r := maxf(0.011, 0.018 * pow(1.0 + 2.0 * d, -0.25))
+		var r := maxf(0.013, 0.02 * pow(1.0 + 2.0 * d, -0.2))   # (a drop's girth)
 		var pts := []
 		for j in 7:
 			var a := TAU * j / 6.0
@@ -1964,19 +1997,21 @@ static func _leak(k: Dictionary, mouth: Vector3, rng: RandomNumberGenerator) -> 
 				for e: Array in [ring[j], pts[j], pts[j + 1], ring[j], pts[j + 1], ring[j + 1]]:
 					bs.set_normal(e[1])
 					bs.set_uv(e[2])
+					bs.set_uv2(Vector2(fall, 1))   # (y 1: the fall; MSAA can sample a hair past an edge, so the UV.x sign is no flag)
 					bs.add_vertex(e[0])
 		ring = pts
 	var hit := mouth + Vector3(0, -mouth.y + 0.006, 0.22 * sqrt(2.0 * (mouth.y - 0.004) / 9.8))
-	var pc := hit + Vector3(-0.04, 0, 0.05)
+	var pc := hit   # (the splash spreads from where the drops land)
 	var rim := []
 	for j in 23:
 		var a := TAU * j / 22.0
-		var rr := 0.3 * (0.9 + 0.08 * sin(a * 2.0 + 0.7) + 0.06 * sin(a * 5.0 + 2.1) + rng.randf_range(-0.05, 0.05))
+		var rr := 0.22 * (0.9 + 0.08 * sin(a * 2.0 + 0.7) + 0.06 * sin(a * 5.0 + 2.1) + rng.randf_range(-0.05, 0.05))
 		rim.append(pc + Vector3(cos(a) * rr * 1.15, 0, sin(a) * rr))
 	rim[22] = rim[0]
 	var pv := func(p: Vector3, e: float) -> void:
 		bs.set_normal(Vector3.UP)
 		bs.set_uv(Vector2(-1.0 - e, Vector2(p.x - hit.x, p.z - hit.z).length()))
+		bs.set_uv2(Vector2(fall, -1))   # (y -1: the splash)
 		bs.add_vertex(p)
 	for j in 22:
 		var m0: Vector3 = pc.lerp(rim[j], 0.55)

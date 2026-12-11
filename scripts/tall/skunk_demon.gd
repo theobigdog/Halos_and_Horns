@@ -5,7 +5,7 @@
 #     (tall_figure.gd, F: its torso, arms, hands, legs and feet, so every joint bends as theirs do), all in glossy
 #     blue-black fur; the white stripe runs from her brow over her head and down her nape, splits into two down her back
 #     that carry on up her tail (the shader's, skunk_demon_head.gd);
-#   - a fluffy ruff round her neck, a plum-black satin bandeau round her bust (painted), a black satin belt on her hips
+#   - a fluffy ruff round her neck, a hot-pink sequinned halter top round her bust (painted; Dec 11, was plum-black), a black satin belt on her hips
 #     with a plum heart gem in a silver rim, a short two-tier tutu of black tulle with a plum glow and green sparkles;
 #   - little dark claws on her fingers and her paws, fluffy tufts round her ankles, pink toe beans;
 #   - DJ orange (the couple's nod): a terry wristband on her right wrist, a satin bow tied round the root of her tail;

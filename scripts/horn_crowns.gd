@@ -25,6 +25,11 @@ const LOOKS := {
 			"rings": 0.0, "heat": 0.5, "cracks": 0.7, "gloss": 0.8, "streaks": 2.25},
 	"horns_four": {"base": Color(0.03, 0.02, 0.035), "crest": Color(0.2, 0.08, 0.22), "tip": Color(0.75, 0.15, 1.0),
 			"rings": 7.0, "heat": 0.8, "cracks": 0.5, "gloss": 0.6},
+	# the pair on the game's wordmark (Sara, Dec 11: "a set of horns in game to match the horns on the new... splash
+	# screen"): thick, deeply ringed, charcoal-brown with worn grey-brown crests, an ember smoulder in the grooves at
+	# the root; they bow out and sweep up, the tips curling in toward each other
+	"horns_title": {"base": Color(0.085, 0.06, 0.052), "crest": Color(0.36, 0.29, 0.25), "tip": Color(0.07, 0.055, 0.05),
+			"rings": 15.0, "heat": 0.0, "cracks": 0.15, "gloss": 0.5, "root_ember": 1.0},
 }
 
 const SHADER := """
@@ -37,6 +42,7 @@ uniform float heat_amount = 1.0;
 uniform float crack_glow = 0.5;
 uniform float gloss = 0.5;
 uniform float streaks = 0.0;   // >0: glowing streaks spiralling round the horn this many turns
+uniform float root_ember = 0.0;   // >0: an ember-red undertone at the root, smouldering in its grooves
 varying vec3 lp;
 void vertex() { lp = VERTEX; }
 float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -72,8 +78,10 @@ void fragment() {
 		col = mix(col, tip_col * 0.35, streak * 0.8);
 		glow += streak * 1.6;
 	}
+	float rootw = (1.0 - smoothstep(0.0, 0.38, u)) * root_ember;
+	col = mix(col, col * 0.55 + vec3(0.32, 0.045, 0.015), rootw * 0.85);
 	ALBEDO = col;
-	EMISSION = tip_col * glow * flick;
+	EMISSION = tip_col * glow * flick + vec3(0.9, 0.16, 0.03) * rootw * (groove * 0.3 + crack * 0.8 + 0.03) * flick;
 	ROUGHNESS = mix(0.9, 0.35, gloss * (0.5 + 0.5 * ridge));
 	SPECULAR = 0.25 + 0.3 * gloss;
 	// bump (Nov 26: "bump maps" for detail without more triangles): growth lines, grooves and cracks given
@@ -119,6 +127,7 @@ static func material(kind: String) -> ShaderMaterial:
 		m.set_shader_parameter("crack_glow", look["cracks"])
 		m.set_shader_parameter("gloss", look["gloss"])
 		m.set_shader_parameter("streaks", look.get("streaks", 0.0))
+		m.set_shader_parameter("root_ember", look.get("root_ember", 0.0))
 		_cache[key] = m
 	return _cache[key]
 
@@ -202,6 +211,11 @@ static func _path(kind: String, part: int, u: float) -> Vector3:
 			if part == 1:   # the smaller pair on the brow, jutting forward and up (in the head bone's space the face is toward +Z)
 				return Vector3(0.15 + 0.07 * u, -0.17 + 0.15 * u + 0.05 * u * u, 0.2 + 0.13 * u - 0.03 * u * u)
 			return _devil(u) * Vector3(1.0, 1.15, 1.0) + Vector3(0.02, 0.0, -0.04)
+		"horns_title":
+			# bowing out from the crown of the head, sweeping up, the tip curling back in over the head
+			var t := clampf((u - 0.62) / 0.38, 0.0, 1.0)
+			return Vector3(0.22 + 0.22 * sin(PI * 0.9 * u) - 0.07 * t * t, -0.1 + 0.62 * u - 0.05 * u * u * u - 0.02 * t * t,
+					0.03 - 0.07 * u + 0.06 * u * u * u)
 	return _devil(u)
 
 
@@ -225,6 +239,8 @@ static func _radius(kind: String, part: int, u: float) -> float:
 			return 0.07 * pow(1.0 - u, 0.9) + 0.004
 		"horns_four":
 			return (0.05 if part == 1 else 0.085) * pow(1.0 - u, 0.9) + 0.004
+		"horns_title":
+			return 0.125 * pow(1.0 - u, 0.8) + 0.004
 	return 0.095 * pow(1.0 - u, 0.9) + 0.004
 
 
@@ -241,6 +257,8 @@ static func _section(kind: String) -> Array:
 			return [0.0, 2.25, 0.32, 0.18, 0.0]    # a sharp keel twisting with the spiral
 		"horns_four":
 			return [0.1, 0.8, 0.15, 0.08, 0.0]
+		"horns_title":
+			return [0.16, 0.0, 0.05, 0.1, 0.0]      # thick round rings all the way up
 	return [0.12, 1.2, 0.18, 0.1, 0.0]
 
 
@@ -252,7 +270,7 @@ static func _mesh(kind: String, part: int, side: float) -> ArrayMesh:
 	var look: Dictionary = LOOKS[kind]
 	var sec := _section(kind)
 	var ring_count: float = look["rings"]
-	var segs: int = [14, 26, 36][q] if kind != "horns_ram" else [20, 40, 56][q]
+	var segs: int = [14, 26, 36][q] if not kind in ["horns_ram", "horns_title"] else [20, 40, 56][q]
 	if kind == "horns_nubs" or part == 1:
 		segs = [8, 12, 16][q]
 	var sides: int = [7, 10, 12][q]

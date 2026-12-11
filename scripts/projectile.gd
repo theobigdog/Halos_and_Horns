@@ -225,6 +225,9 @@ const LOOKS := {
 	"storm_bolt": {"w": 0.3, "len": 3.2, "style": 8, "tail": Color(0.35, 0.55, 1.0), "motes": 34.0},
 	"holy_fire": {"w": 0.32, "len": 3.0, "style": 9, "tail": Color(0.85, 0.16, 0.06), "motes": 38.0},
 	"prismatic": {"w": 0.36, "len": 3.2, "style": 10, "tail": Color(0.6, 0.4, 1.0), "motes": 34.0},
+	"unicorn_horn": {"w": 0.36, "len": 3.2, "style": 11, "tail": Color(0.8, 0.7, 1.0), "motes": 30.0},
+	"lantern": {"w": 0.34, "len": 2.8, "style": 12, "tail": Color(1.0, 0.5, 0.16), "motes": 22.0},
+	"warden_orb": {"w": 0.3, "len": 3.0, "style": 13, "tail": Color(0.1, 0.25, 0.85), "motes": 28.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -262,6 +265,9 @@ func _build_look() -> void:
 		"storm_bolt": _make_storm()
 		"holy_fire": _make_holy_fire()
 		"prismatic": _make_prismatic()
+		"unicorn_horn": _make_horn()
+		"lantern": _make_lantern()
+		"warden_orb": _make_warden_orb()
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -507,6 +513,69 @@ static func _prism_colours() -> Array:
 		return a)
 
 
+# --- Pegasus Maiden (Ted, Dec 11: "She could throw little horns or something?"): a little unicorn horn, pearl twisted
+# with gold down its spiral groove, spinning about its length as it flies tip first, a twinkle at its tip, a flowing mane
+# of pastel light behind it and pastel stars drifting down. Where it lands: a starburst, two golden hoof prints pressed
+# into the surface, the horn spinning up and away, stars. Her colours (pegasus_knight.gd): pearl, gold, a pearly rainbow.
+const MANE_COLOURS := [Color(0.86, 0.72, 1.0), Color(1.0, 0.74, 0.9), Color(0.68, 0.96, 0.94), Color(1.0, 0.88, 0.58)]
+const HORN_LEN := 0.32
+
+
+func _make_horn() -> void:
+	var horn := _mesh_child(_body, _horn_mesh(), _horn_mat())
+	horn.scale = Vector3.ONE * HORN_LEN
+	_extras.append(_glow_sprite(self, Color(1.0, 0.97, 0.9), 0.3, 1.0, 1))   # [0] the twinkle at its tip
+	_glow_sprite(self, Color(0.98, 0.88, 0.97), 0.7, 0.4)
+
+
+# --- Lantern Guide (Ted: "a lantern"): his six-sided brass lantern (lantern_guide_staff.gd), thrown, swinging on its
+# ring as it flies, the candle glowing warm through its glass, a haze of lantern light behind it with sparks and moths of
+# light fluttering off it. Where it lands it bursts into a ring of little lantern lights spreading and floating up.
+const LANTERN_WARM := Color(1.0, 0.71, 0.3)
+const LANTERN_HANG := 0.13         # the ring above the lantern's middle: it swings about that
+
+
+func _make_lantern() -> void:
+	var piv := Node3D.new()
+	piv.position = Vector3(0, LANTERN_HANG, 0)
+	_body.add_child(piv)
+	var lamp := Node3D.new()
+	lamp.position = Vector3(0, -LANTERN_HANG, 0)
+	piv.add_child(lamp)
+	_mesh_child(lamp, _lantern_mesh(false), _lantern_brass_mat())
+	_mesh_child(lamp, _lantern_mesh(true), _lantern_glass_mat())
+	var ring := _mesh_child(lamp, _cached("lantern_ring", func():
+		var t := TorusMesh.new()
+		t.inner_radius = 0.016
+		t.outer_radius = 0.023
+		t.rings = 14
+		t.ring_segments = 5
+		return t), _lantern_brass_mat())
+	ring.position = Vector3(0, 0.168, 0)
+	ring.basis = Basis(Vector3.RIGHT, PI * 0.5)
+	_extras.append(piv)                                                          # [0] the swing
+	_extras.append(_glow_sprite(lamp, LANTERN_WARM, 0.75, 0.55))                 # [1] its glow, flickering
+	_glow_sprite(self, Color(1.0, 0.62, 0.25), 1.15, 0.22)
+
+
+# --- Veiled Warden (Ted: "his cool orb thing"): his orb (veiled_warden.gd ORB_SHADER: deep blue, a lighter swirl
+# turning inside it at two depths), thrown, its halo of blue light with wisps winding round it, four motes of light
+# orbiting it, a deep-blue arcane ribbon behind with two strands of light braiding along it. Where it lands: a pulse,
+# rings of blue light spreading over the surface.
+const WARDEN_GLOW := Color("#3f86ff")
+const WARDEN_HOT := Color("#d4e8ff")
+const WARDEN_R := 0.085
+
+
+func _make_warden_orb() -> void:
+	var orb := _mesh_child(_body, _warden_orb_mesh(), _warden_orb_mat())
+	orb.scale = Vector3.ONE * WARDEN_R
+	_extras.append(_glow_sprite(self, WARDEN_GLOW, 0.5, 0.95, 16))               # [0] its halo
+	for i in 4:                                                                  # [1..4] the motes
+		_extras.append(_glow_sprite(self, Color(0.72, 0.86, 1.0) if i % 2 == 0 else WARDEN_HOT, 0.11, 1.0, 1))
+	_glow_sprite(self, Color(0.2, 0.4, 1.0), 0.95, 0.3)
+
+
 func _make_plain() -> void:
 	var s := SphereMesh.new()
 	s.radius = size
@@ -604,6 +673,30 @@ func _process(delta: float) -> void:
 			var beat := sin(_t * 17.0)
 			(_extras[1] as Node3D).scale = Vector3(0.95 * (0.78 + 0.22 * beat), 0.95 * (0.9 - 0.1 * beat), 0.95)
 			(_extras[1] as Node3D).position = Vector3(0, 0.05 * beat, 0)
+		"unicorn_horn":
+			# tip first, spinning fast about its length (the gold spiral running down it), a twinkle at the tip
+			_body.basis = aim * Basis(Vector3.FORWARD, _t * 17.0)
+			var tw: Node3D = _extras[0]
+			tw.position = aim * Vector3(0, 0, -HORN_LEN * 0.52)
+			tw.set_instance_shader_parameter("spin", _t * 3.0)
+			tw.scale = Vector3.ONE * 0.3 * (0.8 + 0.35 * pow(0.5 + 0.5 * sin(_t * 9.0), 2.0))
+		"lantern":
+			# hanging upright from its ring, turned along its flight, swinging forward and back and a little sideways
+			var yaw := atan2(-dir.x, -dir.z) if Vector2(dir.x, dir.z).length() > 0.05 else 0.0
+			_body.basis = Basis(Vector3.UP, yaw + sin(_t * 1.7) * 0.5)
+			(_extras[0] as Node3D).basis = Basis(Vector3.RIGHT, sin(_t * 7.5) * 0.55) * Basis(Vector3.FORWARD, sin(_t * 4.1) * 0.15)
+			var fl := 0.9 + 0.07 * sin(_t * 23.0) + 0.05 * sin(_t * 37.0 + 1.3)
+			(_extras[1] as Node3D).scale = Vector3.ONE * 0.75 * fl
+		"warden_orb":
+			# the orb turning slowly; its halo's wisps winding; four motes on their own tilted orbits round it
+			_body.basis = Basis(Vector3.UP, _t * 2.4) * Basis(Vector3.RIGHT, 0.35)
+			_extras[0].set_instance_shader_parameter("spin", _t * 0.8)
+			for i in 4:
+				var a := _t * (5.5 + i * 0.9) * (1.0 if i % 2 == 0 else -1.0) + i * TAU / 4.0
+				var tilt := Basis(Vector3(cos(i * 1.6), 0.0, sin(i * 1.6)), 0.5 + 0.35 * i)
+				var m: Node3D = _extras[1 + i]
+				m.position = tilt * Vector3(cos(a), 0.0, sin(a)) * (0.16 + 0.025 * i)
+				m.set_instance_shader_parameter("spin", _t * 4.0 + i)
 		"storm_bolt":
 			_body.position = _rand_dir() * 0.008
 			_extras[0].set_instance_shader_parameter("spin", _t * 9.0)
@@ -791,6 +884,29 @@ func _trail_mote(p: Vector3) -> void:
 				_fly(parent, q, _sprite_mat(1 if _rng.randf() < 0.6 else 0, pc, 2.2), p + jit * 2.5, {
 					"vel": _rand_dir() * 0.35 + Vector3(0, -0.1, 0), "grav": 0.5, "drag": 2.0, "life": _rng.randf_range(0.5, 0.85),
 					"s0": _rng.randf_range(0.1, 0.16), "s1": 0.02, "sway": 0.04, "spin": _rng.randf_range(-3.0, 3.0)})
+		"unicorn_horn":
+			# little pastel stars and golden twinkles shaken out of its mane, drifting down
+			var star := _rng.randf() < 0.5
+			var mc: Color = MANE_COLOURS[_rng.randi() % 4] if star else Color(1.0, 0.9, 0.6)
+			_fly(parent, q, _sprite_mat(6 if star else 1, mc, 2.0), p + jit * 2.5, {
+				"vel": _rand_dir() * 0.3 + Vector3(0, -0.12, 0), "grav": 0.7, "drag": 1.8, "life": _rng.randf_range(0.6, 0.95),
+				"s0": _rng.randf_range(0.08, 0.13) * (1.3 if star else 1.0), "s1": 0.02, "sway": 0.05, "spin": _rng.randf_range(-4.0, 4.0)})
+		"lantern":
+			# moths of light fluttering off it and lingering, and warm sparks rising
+			if _rng.randf() < 0.4:
+				_fly(parent, q, _sprite_mat(15, Color(1.0, 0.86, 0.55, 1.0), 2.0), p + jit * 2.0, {
+					"vel": _rand_dir() * 0.4 + Vector3(0, 0.25, 0), "drag": 1.5, "life": _rng.randf_range(0.8, 1.2),
+					"s0": _rng.randf_range(0.11, 0.15), "s1": 0.08, "sway": 0.12, "spin": _rng.randf_range(-0.6, 0.6)})
+			else:
+				_fly(parent, q, _sprite_mat(1 if _rng.randf() < 0.5 else 0, Color(1.0, 0.72, 0.32, 1.0), 2.3), p + jit * 2.0, {
+					"vel": _rand_dir() * 0.3 + Vector3(0, 0.6, 0), "grav": -0.4, "drag": 1.8, "life": _rng.randf_range(0.45, 0.75),
+					"s0": _rng.randf_range(0.08, 0.13), "s1": 0.02, "sway": 0.04, "spin": _rng.randf_range(-3.0, 3.0)})
+		"warden_orb":
+			# motes of blue light shed off it, drifting and dimming
+			var pale := _rng.randf() < 0.35
+			_fly(parent, q, _sprite_mat(1 if pale else 0, WARDEN_HOT if pale else Color(0.3, 0.55, 1.0, 1.0), 2.2), p + jit * 2.0, {
+				"vel": _rand_dir() * 0.4, "drag": 2.0, "life": _rng.randf_range(0.5, 0.8),
+				"s0": _rng.randf_range(0.09, 0.14), "s1": 0.02, "sway": 0.05, "spin": _rng.randf_range(-3.0, 3.0)})
 		"storm_bolt":
 			# sparks spitting off it, a few dropping away
 			var fall := _rng.randf() < 0.3
@@ -990,6 +1106,68 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 				_fly(parent, q, _sprite_mat(1 if i % 2 == 0 else 0, pcs[i % 6], 2.2), at + n * 0.1, {
 					"vel": (_rand_dir() + n).normalized() * _rng.randf_range(1.2, 2.8), "grav": 1.5, "drag": 2.5,
 					"life": _rng.randf_range(0.5, 0.9), "s0": _rng.randf_range(0.12, 0.2), "s1": 0.02, "spin": _rng.randf_range(-5.0, 5.0)})
+		"unicorn_horn":
+			# a pearly flash and a starburst, a ring of her pastel light over the surface, two golden hoof prints pressed
+			# into it (a stamp and its pair), the horn spinning up and away, pastel stars bursting out (flash and burst
+			# lifted off the surface: a face-on sprite at the very spot is half buried in a floor)
+			_fly(parent, q, _sprite_mat(0, Color(1.0, 0.97, 0.98, 1.0), 2.4), at + n * 0.35, {"life": 0.16, "s0": 1.0, "s1": 0.3})
+			_fly(parent, q, _sprite_mat(5, Color(1.0, 0.9, 0.62, 1.0), 2.2), at + n * 0.4, {"life": 0.4, "s0": 0.4, "s1": 2.3, "spin": 0.7})
+			_fly(parent, q, _sprite_mat(3, Color(0.88, 0.76, 1.0, 0.9), 1.8, false), at, {"basis": flat, "life": 0.45, "s0": 0.3, "s1": 1.8})
+			var fwd := flat.y.rotated(n, _rng.randf_range(-0.6, 0.6))
+			var side := fwd.cross(n).normalized()
+			var hb := Basis(side, fwd, n)
+			for h in 2:
+				_fly(parent, q, _sprite_mat(14, Color(1.0, 0.84, 0.42, 1.0), 2.0, false), at + n * 0.01 + side * (0.13 if h == 0 else -0.13) + fwd * (0.1 if h == 0 else -0.12), {
+					"basis": hb, "life": 1.0 - 0.15 * h, "s0": 0.3, "s1": 0.33})
+			_fly(parent, _horn_mesh(), _horn_mat(), at + n * 0.15, {
+				"vel": n * 2.8 + side * 0.8, "grav": 7.0, "life": 0.6, "s0": HORN_LEN, "s1": HORN_LEN * 0.9, "solid": true,
+				"rot": Vector3(_rng.randf_range(6, 10), _rng.randf_range(12, 20), _rng.randf_range(-4, 4))})
+			for i in int(14 * count):
+				var d := (_rand_dir() * 0.8 + n).normalized()
+				_fly(parent, q, _sprite_mat(6 if i % 2 == 0 else 1, MANE_COLOURS[i % 4] if i % 2 == 0 else Color(1.0, 0.92, 0.65), 2.0), at + n * 0.05, {
+					"vel": d * _rng.randf_range(1.6, 3.2), "grav": 1.6, "drag": 2.2, "life": _rng.randf_range(0.8, 1.2),
+					"s0": _rng.randf_range(0.13, 0.2), "s1": 0.03, "sway": 0.08, "spin": _rng.randf_range(-5.0, 5.0)})
+		"lantern":
+			# a warm flash, a ring of lantern light spreading over the surface, then a ring of little lights rising off it
+			# and drifting outward like lanterns let go, moths of light fluttering up, sparks
+			_fly(parent, q, _sprite_mat(0, Color(1.0, 0.92, 0.7, 1.0), 2.5), at + n * 0.35, {"life": 0.18, "s0": 1.1, "s1": 0.35})
+			_fly(parent, q, _sprite_mat(3, Color(1.0, 0.72, 0.3, 0.95), 2.0, false), at, {"basis": flat, "life": 0.5, "s0": 0.3, "s1": 2.2})
+			_fly(parent, q, _sprite_mat(0, Color(1.0, 0.6, 0.2, 0.6), 1.8, false), at, {"basis": flat, "life": 0.6, "s0": 1.0, "s1": 2.4})
+			var lights := 10 if not on_demon else 7
+			var a0 := _rng.randf() * TAU
+			for i in lights:
+				var a := a0 + TAU * i / lights
+				var out := (flat.x * cos(a) + flat.y * sin(a))
+				_fly(parent, q, _sprite_mat(0, Color(1.0, 0.8, 0.42, 1.0), 2.6), at + n * 0.12 + out * 0.15, {
+					"vel": out * 2.4 + n * 0.5 + Vector3(0, 0.5, 0), "drag": 2.2, "life": _rng.randf_range(1.0, 1.25),
+					"s0": 0.26, "s1": 0.16, "sway": 0.04})
+				_fly(parent, q, _sprite_mat(1, Color(1.0, 0.95, 0.8, 1.0), 2.4), at + n * 0.12 + out * 0.15, {
+					"vel": out * 2.4 + n * 0.5 + Vector3(0, 0.5, 0), "drag": 2.2, "life": 0.7,
+					"s0": 0.14, "s1": 0.05, "sway": 0.04, "spin": 1.5})
+			for i in int(5 * count):
+				_fly(parent, q, _sprite_mat(15, Color(1.0, 0.86, 0.55, 1.0), 2.0), at + n * 0.15 + _rand_dir() * 0.2, {
+					"vel": (_rand_dir() * 0.6 + n + Vector3(0, 0.6, 0)).normalized() * _rng.randf_range(0.8, 1.6), "drag": 1.4,
+					"life": _rng.randf_range(1.0, 1.4), "s0": 0.16, "s1": 0.1, "sway": 0.14, "spin": _rng.randf_range(-0.5, 0.5)})
+			for i in int(10 * count):
+				_fly(parent, q, _sprite_mat(1, Color(1.0, 0.75, 0.35, 1.0), 2.3), at + n * 0.05, {
+					"vel": (_rand_dir() + n).normalized() * _rng.randf_range(1.5, 3.0), "grav": 1.0, "drag": 2.4,
+					"life": _rng.randf_range(0.4, 0.7), "s0": _rng.randf_range(0.1, 0.16), "s1": 0.02, "spin": _rng.randf_range(-5.0, 5.0)})
+		"warden_orb":
+			# a pulse: the orb swelling and gone in a flash, a ring of blue light with wisps winding in it sweeping out
+			# over the surface and a second, deeper one after it, a pulse of the halo face-on, motes flung out low
+			_fly(parent, q, _sprite_mat(0, Color(0.83, 0.91, 1.0, 1.0), 2.5), at + n * 0.35, {"life": 0.16, "s0": 1.0, "s1": 0.3})
+			_fly(parent, _warden_orb_mesh(), _warden_orb_mat(), at + n * 0.2, {
+				"life": 0.22, "s0": WARDEN_R, "s1": WARDEN_R * 2.2, "solid": true})
+			_fly(parent, q, _sprite_mat(16, Color(0.3, 0.58, 1.0, 1.0), 2.2), at + n * 0.4, {"life": 0.4, "s0": 0.4, "s1": 2.0, "spin": 0.8})
+			_fly(parent, q, _sprite_mat(16, Color(0.3, 0.58, 1.0, 1.0), 2.2, false), at, {"basis": flat, "life": 0.55, "s0": 0.3, "s1": 2.8, "spin": -0.6})
+			_fly(parent, q, _sprite_mat(3, Color(0.12, 0.3, 0.95, 0.9), 2.0, false), at, {"basis": flat, "life": 0.8, "s0": 0.05, "s1": 1.9})
+			for i in int(12 * count):
+				var a := TAU * i / maxf(12.0 * count, 1.0) + _rng.randf_range(-0.2, 0.2)
+				var out := flat.x * cos(a) + flat.y * sin(a)
+				var pale := i % 3 == 0
+				_fly(parent, q, _sprite_mat(1 if pale else 0, WARDEN_HOT if pale else Color(0.3, 0.55, 1.0, 1.0), 2.3), at + n * 0.08, {
+					"vel": out * _rng.randf_range(2.5, 3.6) + n * 0.6, "drag": 2.6, "life": _rng.randf_range(0.5, 0.8),
+					"s0": _rng.randf_range(0.12, 0.18), "s1": 0.02, "spin": _rng.randf_range(-5.0, 5.0)})
 		"storm_bolt":
 			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
 			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
@@ -1186,6 +1364,144 @@ static func _orbit_mesh() -> Mesh:
 		t.rings = 40
 		t.ring_segments = 5
 		return t)
+
+
+# The Pegasus Maiden's unicorn horn, 1 long down -Z (base at +0.5, tip at -0.5): a slim cone twisted with two ridges
+# winding three and a half turns to the tip, the groove between them gilded (HORN_SHADER; UV: x round it, y base to tip).
+static func _horn_mesh() -> Mesh:
+	return _cached("horn_mesh", func():
+		var na := 18
+		var ns := 28
+		var pos := func(a: float, s: float) -> Vector3:
+			var ridge := 0.5 + 0.5 * cos(2.0 * a - s * TAU * 3.5)
+			var r := 0.15 * pow(maxf(1.0 - s, 0.0), 0.85) * (0.9 + 0.17 * ridge) * (1.12 - 0.12 * smoothstep(0.0, 0.08, s))
+			return Vector3(cos(a) * r, sin(a) * r, 0.5 - s)
+		var nrm := func(a: float, s: float) -> Vector3:
+			if s > 0.97:
+				return Vector3.FORWARD
+			var e := 0.01
+			var da: Vector3 = pos.call(a + e, s) - pos.call(a - e, s)
+			var ds: Vector3 = pos.call(a, s + e) - pos.call(a, maxf(s - e, 0.0))
+			var nn := da.cross(ds).normalized()
+			return nn if nn.dot(Vector3(cos(a), sin(a), 0.0)) > 0.0 else -nn
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var put := func(a: float, s: float, n: Vector3) -> void:
+			st.set_normal(n)
+			st.set_uv(Vector2(a / TAU, s))
+			st.add_vertex(pos.call(a, s))
+		for j in ns:
+			var s0 := float(j) / ns
+			var s1 := float(j + 1) / ns
+			for i in na:
+				var a0 := TAU * i / na
+				var a1 := TAU * (i + 1) / na
+				# (clockwise seen from outside: Godot's front faces)
+				for v in [[a0, s0], [a1, s1], [a0, s1], [a0, s0], [a1, s0], [a1, s1]]:
+					put.call(v[0], v[1], nrm.call(v[0], v[1]))
+		for i in na:   # the base, closed
+			var a0 := TAU * i / na
+			var a1 := TAU * (i + 1) / na
+			for v in [[a1, 0.0], [a0, 0.0]]:
+				put.call(v[0], v[1], Vector3.BACK)
+			st.set_normal(Vector3.BACK)
+			st.set_uv(Vector2(0.0, 0.0))
+			st.add_vertex(Vector3(0, 0, 0.5))
+		return st.commit())
+
+
+static func _horn_mat() -> ShaderMaterial:
+	return _cached("horn_mat", func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("horn", HORN_SHADER)
+		return m)
+
+
+# The Lantern Guide's lantern, about 0.3 tall round its middle: the brass (a pierced dome cap, a base with a foot) or
+# the glass (a six-sided prism, the candle's light in it: LANTERN_GLASS_SHADER). Flat-shaded, six sides.
+static func _lantern_mesh(glass: bool) -> Mesh:
+	return _cached("lantern_mesh_%s" % glass, func():
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if glass:
+			_lathe(st, [[0.0, -0.07], [0.07, -0.07], [0.07, 0.07], [0.0, 0.07]], 6, 0.0)
+		else:
+			_lathe(st, [[0.0, 0.068], [0.076, 0.068], [0.086, 0.072], [0.088, 0.081], [0.072, 0.089], [0.047, 0.11],
+					[0.024, 0.127], [0.021, 0.14], [0.013, 0.149], [0.0, 0.152]], 6, 0.11)
+			_lathe(st, [[0.0, -0.068], [0.08, -0.068], [0.088, -0.076], [0.085, -0.089], [0.062, -0.097], [0.0, -0.1]], 6, -0.084)
+			for i in 6:   # its six posts, at the glass's corners
+				var a := TAU * i / 6.0
+				var c := Vector3(cos(a), 0.0, sin(a)) * 0.072
+				_lathe(st, [[0.0, -0.07], [0.0075, -0.07], [0.0075, 0.07], [0.0, 0.07]], 4, 0.0, c)
+		return st.commit())
+
+
+# A solid of revolution about Y into st: profile [[radius, y], ...], n sides (corners from angle 0), flat-shaded, each
+# face turned out from the axis point at height yc (both from `at`).
+static func _lathe(st: SurfaceTool, profile: Array, n: int, yc: float, at := Vector3.ZERO) -> void:
+	var centre := at + Vector3(0, yc, 0)
+	for k in profile.size() - 1:
+		for i in n:
+			var pts := []
+			for c in [[k, i], [k, i + 1], [k + 1, i + 1], [k + 1, i]]:
+				var a: float = TAU * c[1] / n
+				var pr: Array = profile[c[0]]
+				pts.append(at + Vector3(cos(a) * pr[0], pr[1], sin(a) * pr[0]))
+			for t in [[pts[0], pts[1], pts[2]], [pts[0], pts[2], pts[3]]]:
+				var a: Vector3 = t[0]
+				var b: Vector3 = t[1]
+				var d: Vector3 = t[2]
+				var nrm := (b - a).cross(d - a)
+				if nrm.length() < 1e-9:
+					continue
+				nrm = nrm.normalized()
+				if nrm.dot((a + b + d) / 3.0 - centre) < 0.0:
+					nrm = -nrm
+				else:          # Godot's front faces wind clockwise
+					var s := b
+					b = d
+					d = s
+				for v in [a, b, d]:
+					st.set_normal(nrm)
+					st.add_vertex(v)
+
+
+static func _lantern_brass_mat() -> StandardMaterial3D:
+	return _cached("lantern_brass", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("#c9a04e")
+		m.metallic = 0.75
+		m.roughness = 0.35
+		m.emission_enabled = true
+		m.emission = Color("#7a5520")
+		m.emission_energy_multiplier = 0.5
+		m.rim_enabled = true
+		m.rim = 0.4
+		return m)
+
+
+static func _lantern_glass_mat() -> ShaderMaterial:
+	return _cached("lantern_glass", func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("lantern_glass", LANTERN_GLASS_SHADER)
+		return m)
+
+
+static func _warden_orb_mesh() -> Mesh:
+	return _cached("warden_orb_mesh", func():
+		var s := SphereMesh.new()
+		s.radius = 1.0
+		s.height = 2.0
+		s.radial_segments = 24
+		s.rings = 12
+		return s)
+
+
+static func _warden_orb_mat() -> ShaderMaterial:
+	return _cached("warden_orb_mat", func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("warden_orb", WARDEN_ORB_SHADER)
+		return m)
 
 
 static func _feather_mat() -> StandardMaterial3D:
@@ -1471,6 +1787,7 @@ void fragment() {
 	p = vec2(cs * p.x - sn * p.y, sn * p.x + cs * p.y);
 	float r = length(p);
 	float a = 0.0;
+	float k16 = 0.0;   // (shape 16's wisps, for its colour)
 	if (shape == 0) {
 		a = pow(max(0.0, 1.0 - r), 2.2);
 	} else if (shape == 1) {
@@ -1573,14 +1890,51 @@ void fragment() {
 		float rr = length(q);
 		a = smoothstep(0.52, 0.6, rr) * (1.0 - smoothstep(0.9, 0.97, rr)) * smoothstep(-0.05, 0.4, q.y) * 0.9;
 		r = rr;   // (the colour runs across the bow)
+	} else if (shape == 14) {
+		// a hoof print (Pegasus Maiden): a glowing gold horseshoe, its toe up, open at the heel, three nail holes a side
+		vec2 q = vec2(p.x, p.y * 1.08 - 0.04);
+		float rq = length(q);
+		float ang = atan(q.x, -q.y);   // 0 straight down: the heel's opening
+		float open = 1.0 - smoothstep(0.5, 0.68, abs(ang));
+		float d = abs(rq - 0.56) - 0.15;
+		float shoe = (1.0 - smoothstep(-0.02, 0.03, d)) * (1.0 - open);
+		float holes = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float h = 1.25 + float(i) * 0.6;
+			holes += 1.0 - smoothstep(0.035, 0.06, length(vec2(abs(q.x), q.y) - 0.56 * vec2(sin(h), -cos(h))));
+		}
+		a = shoe * (1.0 - 0.75 * clamp(holes, 0.0, 1.0)) + 0.3 * pow(max(0.0, 1.0 - abs(d) * 3.0), 2.0) * (1.0 - open);
+		a *= 1.0 - smoothstep(0.85, 1.0, r);
+	} else if (shape == 15) {
+		// a moth of light (Lantern Guide): a bright little body, two pairs of soft wings beating (out of step: `spin`)
+		float flap = 0.3 + 0.7 * abs(sin(TIME * 22.0 + spin * 7.0));
+		vec2 q = vec2(abs(p.x) / flap, p.y);
+		float up = length((q - vec2(0.4, 0.16)) * vec2(1.0, 1.3)) - 0.34;
+		float lo = length((q - vec2(0.3, -0.3)) * vec2(1.2, 1.4)) - 0.22;
+		float body = length(p * vec2(5.0, 1.5)) - 0.45;
+		a = (1.0 - smoothstep(-0.05, 0.05, min(up, lo))) * 0.7 + 0.3 * pow(max(0.0, 1.0 - r), 2.0);
+		a = max(a, 1.0 - smoothstep(-0.03, 0.04, body));
+		a *= 1.0 - smoothstep(0.85, 1.0, r);
+	} else if (shape == 16) {
+		// the Veiled Warden's halo (and his pulse): a soft ring of blue light, wisps winding round in it
+		float ang = atan(p.y, p.x);
+		k16 = 0.5 + 0.5 * sin(ang * 3.0 + r * 9.0 - TIME * 3.0) * sin(-ang * 2.0 + r * 5.0 + TIME * 1.7 + 2.0);
+		float ring = exp(-pow((r - 0.52) * 5.5, 2.0));
+		a = ring * (0.5 + 0.65 * smoothstep(0.35, 0.95, k16)) + 0.22 * pow(max(0.0, 1.0 - r), 2.0);
+		a *= 1.0 - smoothstep(0.82, 1.0, r);
+		k16 *= ring;
 	} else {
 		float ang = atan(p.y, p.x);
 		float rays = pow(abs(cos(ang * 4.0)), 24.0) * 0.9 + pow(abs(cos(ang * 4.0 + 0.39)), 40.0) * 0.6;
 		a = rays * (1.0 - smoothstep(0.15, 1.0, r)) + pow(max(0.0, 1.0 - r * 2.2), 2.0);
 	}
 	vec3 c = col.rgb;
-	if (shape == 1 || shape == 5 || shape == 6 || shape == 8) {
+	if (shape == 1 || shape == 5 || shape == 6 || shape == 8 || shape == 15) {
 		c = mix(c, vec3(1.0), clamp(1.0 - r * 3.0, 0.0, 1.0));
+	} else if (shape == 14) {
+		c = mix(c, vec3(1.0, 0.96, 0.85), 0.35 * (1.0 - smoothstep(0.0, 0.08, abs(length(vec2(p.x, p.y * 1.08 - 0.04)) - 0.56))));
+	} else if (shape == 16) {
+		c = mix(c, vec3(0.68, 0.82, 1.0), smoothstep(0.3, 0.9, k16) * 0.6);
 	} else if (shape == 9 || shape == 10) {
 		// white-gold at the heart, the colour in the middle, crimson at the flames' ends
 		c = mix(vec3(1.0, 0.97, 0.86), c, smoothstep(0.02, 0.4, r));
@@ -1710,6 +2064,57 @@ void fragment() {
 		float tw = step(0.62, h1(cell + floor(TIME * 12.0) * 3.7)) * exp(-(lx * lx + ly * ly) * 55.0);
 		a = band * mix(0.85, 0.65, t) + core * 0.4 + tw;
 		c = mix(c, vec3(1.0), clamp(tw * 0.6 + core * 0.5, 0.0, 1.0));
+	} else if (style == 11) {
+		// Pegasus Maiden: a flowing mane of pastel light, four strands (lilac, pink, aqua, pale gold) rippling along it
+		// and fanning out toward the tail, pearl-white at the head, glitter twinkling through
+		float x = v + sin(t * 9.0 - TIME * 10.0) * 0.22 * t;
+		float strands = 0.0;
+		vec3 sc = vec3(0.0);
+		for (int i = 0; i < 4; i++) {
+			float y = (-0.6 + float(i) * 0.4) * mix(0.45, 1.0, smoothstep(0.0, 0.5, t)) + sin(t * 14.0 + float(i) * 1.7 - TIME * 7.0) * 0.1 * t;
+			float k = exp(-pow((x - y) * 6.5, 2.0));
+			vec3 pc = i == 0 ? vec3(0.86, 0.72, 1.0) : (i == 1 ? vec3(1.0, 0.72, 0.9) : (i == 2 ? vec3(0.62, 0.96, 0.94) : vec3(1.0, 0.88, 0.55)));
+			strands += k;
+			sc += pc * k;
+		}
+		c = mix(vec3(1.0, 0.97, 0.99), sc / max(strands, 0.001), smoothstep(0.0, 0.08, t));
+		vec2 g = vec2(t * 30.0, v * 4.0 + 4.0);
+		vec2 cell = floor(g);
+		float rnd = h1(cell.x * 7.3 + cell.y * 31.1);
+		vec2 f = fract(g) - 0.5 - (vec2(h1(rnd * 13.1), h1(rnd * 7.7)) - 0.5) * 0.6;
+		float tw = step(0.72, h1(cell.x * 3.7 + cell.y * 11.3 + floor(TIME * 12.0 + rnd * 5.0)));
+		float spark = tw * exp(-(f.x * f.x * 60.0 + f.y * f.y * 110.0)) * (0.6 + 0.4 * rnd);
+		a = clamp(strands, 0.0, 1.0) * 0.72 + (1.0 - v * v) * 0.12 + spark;
+		c = mix(c, vec3(1.0), spark * 0.8);
+	} else if (style == 12) {
+		// Lantern Guide: a soft warm haze of lantern light, a golden thread down its middle, sparks flickering in it
+		float x = v + sin(t * 10.0 - TIME * 6.0) * 0.15 * t;
+		float core = exp(-x * x * 26.0);
+		c = mix(col.rgb, col2.rgb, smoothstep(0.0, 0.85, t));
+		c = mix(c, vec3(1.0, 0.92, 0.72), core * (1.0 - t) * 0.7);
+		vec2 g = vec2(t * 22.0, v * 3.0 + 3.0);
+		vec2 cell = floor(g);
+		float rnd = h1(cell.x * 5.1 + cell.y * 17.3);
+		vec2 f = fract(g) - 0.5 - (vec2(h1(rnd * 11.3), h1(rnd * 5.9)) - 0.5) * 0.6;
+		float tw = step(0.62, h1(cell.x * 2.9 + cell.y * 13.7 + floor(TIME * 9.0 + rnd * 4.0)));
+		float spark = tw * exp(-(f.x * f.x + f.y * f.y) * 45.0);
+		a = max(1.0 - x * x, 0.0) * 0.32 + core * 0.45 + spark * 0.9;
+		c = mix(c, vec3(1.0, 0.95, 0.8), spark * 0.6);
+	} else if (style == 13) {
+		// Veiled Warden: a deep-blue arcane band, two strands of brighter blue light braiding along it, glints kindling
+		float ph = t * 15.0 - TIME * 9.0;
+		float s1 = v - sin(ph) * 0.5;
+		float s2 = v + sin(ph) * 0.5;
+		float strands = exp(-s1 * s1 * 38.0) + exp(-s2 * s2 * 38.0);
+		c = mix(vec3(0.0, 0.025, 0.12), col.rgb * 1.25, clamp(strands, 0.0, 1.0));
+		float core = exp(-v * v * 14.0) * (1.0 - t);
+		c = mix(c, vec3(0.72, 0.85, 1.0), core * 0.45);
+		float cell = floor(t * 18.0);
+		float lx = (fract(t * 18.0) - 0.5) * 0.35;
+		float ly = v - (h1(cell * 3.1) * 1.2 - 0.6);
+		float tw = step(0.64, h1(cell + floor(TIME * 10.0) * 3.7)) * exp(-(lx * lx + ly * ly) * 55.0);
+		a = (1.0 - v * v) * 0.5 + strands * 0.45 + core * 0.3 + tw;
+		c = mix(c, vec3(0.8, 0.9, 1.0), tw * 0.7);
 	} else if (style == 8) {
 		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
 		float seg = t * 13.0;
@@ -1787,6 +2192,97 @@ void fragment() {
 	ALBEDO = c * 0.2;
 	EMISSION = c * 1.15;
 	ROUGHNESS = 0.3;
+}
+"""
+
+# The Pegasus Maiden's horn (UV.x round it, UV.y 0 base .. 1 tip): pearl, a pearly rainbow (lilac, pink, aqua) where it
+# turns away, the groove winding round it gilded, a gold band at its base, the tip shining. Colours as seen, made
+# linear once here.
+const HORN_SHADER := """
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+void fragment() {
+	float ang = UV.x * 6.2832;
+	float s = UV.y;
+	float ridge = 0.5 + 0.5 * cos(2.0 * ang - s * 6.2832 * 3.5);
+	float gold = max(1.0 - smoothstep(0.1, 0.24, ridge), 1.0 - smoothstep(0.06, 0.08, s));
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float fr = pow(1.0 - facing, 2.0);
+	vec3 pearl = mix(lin(vec3(0.99, 0.97, 0.97)), lin(vec3(0.84, 0.81, 0.9)), (1.0 - ridge) * 0.6);
+	vec3 sheen = lin(0.78 + 0.22 * cos(6.2832 * (fr * 0.8 + s * 0.7 + vec3(0.0, 0.33, 0.67))));
+	vec3 c = mix(pearl, sheen, fr * 0.8);
+	vec3 g = lin(vec3(0.94, 0.77, 0.36));
+	ALBEDO = mix(c, g, gold);
+	METALLIC = gold * 0.8;
+	ROUGHNESS = mix(0.28, 0.22, gold);
+	float tip = smoothstep(0.7, 1.0, s);
+	EMISSION = mix(c * 0.5 + sheen * fr * 0.45, g * 0.75, gold) + lin(vec3(1.0, 0.97, 0.9)) * tip * 1.4;
+}
+"""
+
+# The Lantern Guide's lantern glass (a six-sided prism round its middle, 0.07 out, 0.14 tall): warm glass with the
+# candle behind it, a flame seen through every pane, the posts' shadows at the corners, flickering.
+const LANTERN_GLASS_SHADER := """
+shader_type spatial;
+render_mode cull_back, unshaded;
+varying vec3 lp;
+void vertex() {
+	lp = VERTEX;
+}
+void fragment() {
+	float k = fract(atan(lp.z, lp.x) / 6.2832 * 6.0 + 1.0);   // across one pane: 0 and 1 at the posts
+	float h = lp.y / 0.07;                                      // -1 at the bottom .. 1 at the top
+	float cap = step(0.995, abs(h));
+	float fl = 0.9 + 0.06 * sin(TIME * 23.0) + 0.05 * sin(TIME * 37.0 + 1.3);
+	float fx = (k - 0.5) * 2.0 + 0.06 * sin(TIME * 11.0);
+	float fy = h + 0.15;
+	float flame = exp(-(fx * fx * 7.0 + max(fy, 0.0) * max(fy, 0.0) * 3.2 + min(fy, 0.0) * min(fy, 0.0) * 22.0)) * fl;
+	float glow = exp(-pow(fy * 1.2, 2.0)) * fl;
+	vec3 glass = pow(vec3(1.0, 0.78, 0.42), vec3(2.2));
+	vec3 hot = pow(vec3(1.0, 0.95, 0.78), vec3(2.2));
+	vec3 c = glass * (0.55 + 0.9 * glow) + hot * flame * 2.2;
+	ALBEDO = mix(c, glass * 0.5, cap);
+}
+"""
+
+# The Veiled Warden's orb, thrown (after veiled_warden.gd ORB_SHADER, on a plain sphere): deep blue, a lighter swirl
+# turning inside it at two depths, a hot heart, his glow round its rim. Colours as seen (BLUE, glow, glow_hot), made
+# linear once here.
+const WARDEN_ORB_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 lp;
+vec3 L(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+float swirl(vec3 q, float t) {
+	float a = atan(q.z, q.x);
+	float h = q.y;
+	float s1 = sin(3.0 * a + 5.0 * h - t * 1.7 + 1.6 * sin(t * 0.6 + h * 3.0));
+	float s2 = sin(-2.0 * a + 7.0 * h + t * 1.1 + 2.0);
+	return 0.5 + 0.35 * s1 + 0.15 * s2;
+}
+void vertex() {
+	lp = VERTEX;
+}
+void fragment() {
+	vec3 blue_col = vec3(0.0, 0.125, 0.333);
+	vec3 glow_col = vec3(0.247, 0.525, 1.0);
+	vec3 hot_col = vec3(0.831, 0.91, 1.0);
+	vec3 q = normalize(lp);
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float s_out = swirl(q, TIME * 2.0);
+	vec3 qi = vec3(q.x * cos(0.8) - q.z * sin(0.8), q.y, q.x * sin(0.8) + q.z * cos(0.8));
+	float s_in = swirl(qi * 1.3, -TIME * 1.6 + 3.0);
+	float band = smoothstep(0.62, 0.95, s_out) * 0.8 + smoothstep(0.7, 1.0, s_in) * 0.6 * facing;
+	float core = pow(facing, 2.5);
+	vec3 lighter = mix(blue_col, glow_col, 0.55);
+	vec3 c = mix(blue_col, lighter, band * 0.8);
+	c = mix(c, hot_col, core * 0.35 + band * core * 0.3);
+	ALBEDO = L(blue_col) * 0.4;
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.7;
+	float pulse = 0.85 + 0.15 * sin(TIME * 2.1);
+	EMISSION = L(c) * (1.6 + 2.4 * core + 1.8 * band) * pulse + L(glow_col) * pow(1.0 - facing, 3.0) * 1.4;
 }
 """
 

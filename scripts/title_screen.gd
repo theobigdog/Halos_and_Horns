@@ -138,8 +138,8 @@ func _process(delta: float) -> void:
 		_refresh_bodies.call_deferred()   # (cheap: only rebuilds when the looks changed)
 	# the logo: top left, as big as the room beside the menu allows; it fades back when another panel is open
 	var lw := clampf(right_edge - s.x * 0.03, 200.0, s.x * 0.62)
-	_logo.position = Vector2(s.x * 0.03, s.y * 0.04)
-	_logo.size = Vector2(lw, minf(s.y * 0.36, lw * 0.42))
+	_logo.position = Vector2(s.x * 0.03, s.y * 0.02)
+	_logo.size = Vector2(lw, minf(s.y * 0.6, lw / TitleArt.WORDMARK_ASPECT))
 	_logo.modulate.a = move_toward(_logo.modulate.a, 1.0 if panel.visible else 0.18, delta * 3.0)
 	# a newer version waiting: its gold button breathes
 	var ub: Control = main.update_button

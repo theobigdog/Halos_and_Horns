@@ -48,6 +48,7 @@ var _wait := 0.0
 var _base := 0.0              # this machine's standing offset between sound card and clock
 var _based := false
 var _clock := 0.0
+var _glow: Array = []        # the synth's lights: this one's own copies of their shader (band.gd led_material)
 
 
 func setup(type_id: String, visual: Node3D) -> void:
@@ -75,6 +76,9 @@ func set_on(v: bool) -> void:
 		_notes.visible = false
 		for part: String in _parts:
 			(_parts[part] as Node3D).transform = _rest[part]
+		for m: ShaderMaterial in _glow:
+			m.set_shader_parameter("pulse", 0.0)
+			m.set_shader_parameter("note_i", -1.0)
 	set_process(on)
 	set_physics_process(on)
 
@@ -104,6 +108,10 @@ func _build() -> void:
 			mi.transform = pv.transform.affine_inverse() * xf
 		_parts[part] = pv
 		_rest[part] = pv.transform
+	for c in find_children("m_*__led", "MeshInstance3D", true, false):   # (its own, so only it flashes)
+		var lit: MeshInstance3D = c
+		lit.material_override = lit.material_override.duplicate()
+		_glow.append(lit.material_override)
 	var at: Vector3 = holder.get_meta("band_notes", Vector3(0.0, 0.5, 0.0))
 	_asp = AudioStreamPlayer3D.new()
 	_asp.name = "Sound"
@@ -332,3 +340,7 @@ func _move(sg: int, pos: float) -> void:
 				pv.position = rest.origin + Vector3.UP * 0.03 * p
 			"shimmer":
 				pv.position = rest.origin + axis * amt * exp(-since / 0.25) * sin(_clock * 95.0)
+			"glow":     # the synth's lights flash on each note, the step light counting along the row
+				for m: ShaderMaterial in _glow:
+					m.set_shader_parameter("pulse", amt * exp(-since / 0.16))
+					m.set_shader_parameter("note_i", float(hit[2]))

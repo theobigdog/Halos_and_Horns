@@ -29,6 +29,7 @@ const LABEL := "Deep Lure"
 const ROLE := "demon"
 const CROWN := "anglers_lure"
 const CROWN_LABEL := "Angler's lure"
+const LURE_LIFT := 0.075     # bulb lift on a head without ANCHORS (Vesper)
 
 const HEAD_SCRIPT := "res://scripts/tall/deeplure_head.gd"
 const STAND_IN := "res://scripts/tall/treetopper.gd"   # (a head until hers is there)
@@ -883,6 +884,10 @@ static func _lure_fit(hl: PackedVector3Array) -> Dictionary:
 	fit["top"] = top
 	fit["k"] = k
 	fit["bulb"] = Vector3(0.01 * k, brow.y - 0.012 * k, maxf(front, brow.z) + 0.108 * k)
+	if anchors.is_empty():
+		# another head (Vesper's set wears it since Dec 11): the guessed brow lands near the nose, so the bulb
+		# hangs above the eyes instead of over the face
+		fit["bulb"].y += LURE_LIFT * k
 	for s in ["temple_l", "temple_r"]:
 		var side := 1.0 if s == "temple_l" else -1.0
 		var t: Vector3

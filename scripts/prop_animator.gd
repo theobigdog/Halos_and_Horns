@@ -94,6 +94,7 @@ func press(n: int) -> void:
 		"rainbow": _rainbow()
 		"eyes": _eyes(n)
 		"squeak": _squeak(n)
+		"print": _print()   # ("HP" the printer: Dec 11)
 
 
 func _process(delta: float) -> void:
@@ -150,6 +151,7 @@ func _build() -> void:
 		"royal", "storm", "roar", "poke": _build_keepsake()
 		"gnash": _build_gnash()
 		"squeak": _build_squeak()
+		"print": _build_print()
 		"rainbow", "eyes": _build_potion()
 		"slide":
 			var loaves := []
@@ -327,7 +329,7 @@ func _named_parts() -> bool:
 
 
 func _hand_built() -> Array:
-	if id == "sarge_penguin":
+	if id == "sarge_penguin" or id == "printer_hp":
 		return [id]   # (penguin_prop.gd: named parts, nothing to cut into islands)
 	if id.begins_with("rocket_") or id.begins_with("band_") or id.begins_with("potion_"):
 		return [id]
@@ -2306,3 +2308,41 @@ func _squeak_pose(t: float) -> void:
 		if last < float(s[0]) and t >= float(s[0]):
 			_sound(s[1], s[2], s[3])
 	PenguinProp.pose(_p["sg_parts"], t, n)
+
+
+# ---------- "HP" the printer (printer_prop.gd, Ted, Dec 11: "it will say HP on it") ----------
+# The page in the tray goes back inside, the printer whirrs, and a fresh one slides out of the slot and lands in the
+# tray while the status light blinks. All from the time since the press (printer_prop.gd's sheet_at / led_on).
+const PrinterProp = preload("res://scripts/printer_prop.gd")
+
+
+func _build_print() -> void:
+	var sheets := []
+	for c in holder.find_children("Sheet*", "Node3D", true, false):
+		if not is_ancestor_of(c):
+			sheets.append([c, (c as Node3D).transform])
+	_p["pr_sheets"] = sheets
+	var leds := []
+	for c in holder.find_children("Led*", "Node3D", true, false):
+		if not is_ancestor_of(c):
+			leds.append(c)
+	_p["pr_leds"] = leds
+
+
+func _print() -> void:
+	var tw := _tween("print")
+	tw.tween_method(_print_at, 0.0, PrinterProp.PRINT_TIME, PrinterProp.PRINT_TIME)
+	tw.tween_callback(_print_at.bind(PrinterProp.PRINT_TIME))
+	_sound("print_run", -9.0)
+
+
+func _print_at(t: float) -> void:
+	var off := PrinterProp.sheet_at(t)
+	for g: Array in _p.get("pr_sheets", []):
+		var nd: Node3D = g[0]
+		if is_instance_valid(nd):
+			nd.transform = Transform3D(Basis(), off) * (g[1] as Transform3D)
+	var lit := PrinterProp.led_on(t)
+	for nd: Node3D in _p.get("pr_leds", []):
+		if is_instance_valid(nd):
+			nd.visible = lit

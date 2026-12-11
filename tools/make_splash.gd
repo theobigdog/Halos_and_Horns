@@ -7,7 +7,8 @@
 #   tools\render_hidden.ps1 -s res://tools/make_splash.gd
 #   tools\render_hidden.ps1 -s res://tools/make_splash.gd '--' --only=splash --dir=res://tools/_ag_splash
 # Options: --only=splash|sprites, --dir=<folder> (somewhere else, for trying things), --anims (animation names).
-# Re-run it when the chapel, the Den or the default outfits change a lot.
+# Re-run it when the chapel, the Den or the default outfits change a lot, and after `py tools/make_wordmark.py`
+# (the wordmark picture, Dec 11) since the boot splash has the logo baked in.
 extends SceneTree
 
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")

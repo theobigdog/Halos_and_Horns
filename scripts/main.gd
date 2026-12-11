@@ -784,6 +784,8 @@ func _build_lobby_chat() -> void:
 	lobby_chat.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	lobby_chat.position += Vector2(16, -16)
 	hud_layer.add_child(lobby_chat)
+	if DisplayServer.get_name() != "headless":
+		lobby_chat.theme = TitleArt.menu_theme()   # (Dec 11: dressed like the lobby beside it)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
@@ -2235,6 +2237,7 @@ func _build_lobby() -> void:
 	title.text = "Lobby"
 	title.add_theme_font_size_override("font_size", 30)
 	box.add_child(title)
+	TitleArt.dress_lobby(lobby_panel, title)   # (Dec 11: the title menu's look; headless keeps the plain one)
 	lobby_players = Label.new()
 	box.add_child(lobby_players)
 	lobby_info = Label.new()
@@ -2308,7 +2311,7 @@ func _build_lobby() -> void:
 	_rules_summary = Label.new()
 	_rules_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rules_summary.custom_minimum_size.x = 400
-	_rules_summary.add_theme_color_override("font_color", Color(0.8, 0.85, 1.0))
+	_rules_summary.add_theme_color_override("font_color", Color(1.0, 0.85, 0.66))
 	lobby_times.add_child(_rules_summary)
 	_solo_row = HBoxContainer.new()
 	var solo_lbl := Label.new()

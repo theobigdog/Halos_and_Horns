@@ -1,7 +1,7 @@
-# The Hooded Rogue's wings (scripts/tall/tall_rogue.gd's wings()): an angel's, white, built in span sections for the
+# The Hooded Rogue's wings (scripts/tall/tall_rogue.gd's wings()): an angel's, built in span sections for the
 # articulated wing system as lightkeeper.gd's gull wings are (the same layout and feather tools, copied here so either
-# can change alone), coloured her own way: snow white above and beneath, the coverts warmed with a soft gilt sheen
-# toward the leading edge (a halo's gold), the flight feathers dipped sky blue at their tips (her old scarf's colour),
+# can change alone), coloured her own way (Dec 11, Ted: no blue, no white): a woodland tan, barred brown, a soft gilt sheen
+# toward the leading edge, the flight feathers dipped in her cloak's forest green at their tips,
 # the primaries' tips a shade deeper.
 #
 # Three sections: "Arm" (from the shoulder: the tertials and the inner coverts), its child "Forearm" (pivot at the
@@ -26,8 +26,10 @@ const T_WRIST := 2.0 / 3.0
 static func wings(_skin := "") -> Node3D:
 	var n := Node3D.new()
 	n.name = "Wings"
-	var mat := K.material("rogue_wing", WING_SHADER, {"white_col": Color("#fbfbf7"), "shade_col": Color("#dfe3ea"),
-			"gold_col": Color("#f2c86a"), "sky_col": Color("#7cc3f3"), "sky_deep_col": Color("#3f86c8")})
+	# (Dec 11, Ted: "The blue does not go well with her colours... brown/tan and green instead of blue? Probably no
+	# white in the wings, if she's supposed to be a rogue!": a woodland hawk's tan and brown, barred, the flight feathers
+	# dipped in her cloak's forest green. The colours are constants in the shader, written as seen.)
+	var mat := K.material("rogue_wing_wood", WING_SHADER, {})
 	for side: float in [-1.0, 1.0]:
 		var wing := Node3D.new()
 		wing.name = "L" if side < 0 else "R"
@@ -273,7 +275,13 @@ static func _edge_tube(bags: Array, side: float) -> void:
 const WING_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
-uniform vec3 white_col; uniform vec3 shade_col; uniform vec3 gold_col; uniform vec3 sky_col; uniform vec3 sky_deep_col;
+// her colours, as seen (sRGB): tan above, a darker brown beneath, brown bars, gilt, forest-green tips
+const vec3 base_col = vec3(0.690, 0.541, 0.369);
+const vec3 shade_col = vec3(0.486, 0.365, 0.243);
+const vec3 bar_col = vec3(0.353, 0.243, 0.149);
+const vec3 gold_col = vec3(0.851, 0.663, 0.282);
+const vec3 tip_col = vec3(0.247, 0.416, 0.251);
+const vec3 tip_deep_col = vec3(0.129, 0.251, 0.165);
 varying float kind;
 varying vec2 sl;
 varying vec4 vc;
@@ -295,11 +303,11 @@ void fragment() {
 	float lead = vc.g;
 	float deep = vc.b;
 	bool dorsal = FRONT_FACING;
-	vec3 col = white_col;
+	vec3 col = base_col;
 	float gilt = 0.0;
 	if (kind > 2.5) {
-		// the leading edge: white, a soft gilt along its top
-		col = mix(white_col, shade_col, 0.12 * (1.0 - vc.a));
+		// the leading edge: tan, a soft gilt along its top
+		col = mix(base_col, shade_col, 0.12 * (1.0 - vc.a));
 		gilt = 0.35 * vc.a;
 		vec2 sp = vec2(UV.y * 150.0, UV.x * 14.0);
 		sp.x += 0.5 * floor(sp.y);
@@ -307,18 +315,26 @@ void fragment() {
 		float scf = smoothstep(0.25, 0.9, fwidth(sp.x));
 		col *= mix(0.94 + 0.07 * smoothstep(0.15, 0.5, sc), 0.98, scf);
 	} else {
+		// soft brown bars across the flight feathers (a hawk's), chevroned a little toward the shaft, faded out when tiny
+		float bp = (u * len + abs(v) * 0.012) * 26.0 + seed * 3.0;
+		float bar = smoothstep(0.55, 0.8, 0.5 + 0.5 * sin(bp * 6.2832));
+		bar = mix(bar, 0.3, smoothstep(0.15, 0.6, fwidth(bp)));
 		if (kind < 0.5) {
-			// primaries: white, dipped sky blue toward the tip (deeper on the outer ones and on the leading vane)
+			// primaries: tan, barred, dipped forest green toward the tip (deeper on the outer ones and the leading vane)
 			float dip = smoothstep(mix(0.72, 0.5, pos) - 0.06, mix(0.72, 0.5, pos) + 0.1, u + 0.05 * smoothstep(-0.2, -0.9, v));
-			col = mix(dorsal ? white_col : mix(white_col, shade_col, 0.35), mix(sky_col, sky_deep_col, 0.35 + 0.4 * pos), dip * 0.92);
+			col = dorsal ? base_col : mix(base_col, shade_col, 0.35);
+			col = mix(col, bar_col, bar * 0.55 * smoothstep(0.1, 0.3, u));
+			col = mix(col, mix(tip_col, tip_deep_col, 0.35 + 0.4 * pos), dip * 0.92);
 		} else if (kind < 1.5) {
-			// secondaries and tertials: white, the trailing tip washed sky blue
-			col = dorsal ? white_col : mix(white_col, shade_col, 0.3 * deep);
-			col = mix(col, sky_col, smoothstep(0.78, 0.97, u) * 0.75 * smoothstep(0.05, 0.4, pos));
+			// secondaries and tertials: tan, barred, the trailing tip washed green
+			col = dorsal ? base_col : mix(base_col, shade_col, 0.3 * deep);
+			col = mix(col, bar_col, bar * 0.45 * smoothstep(0.1, 0.3, u));
+			col = mix(col, tip_col, smoothstep(0.74, 0.95, u) * 0.85 * smoothstep(0.05, 0.4, pos));
 		} else {
-			// coverts: white, a gilt sheen near the leading edge above (each feather's own share)
-			col = dorsal ? white_col : mix(white_col, shade_col, 0.45 * deep);
-			if (dorsal) { gilt = lead * (0.35 + 0.45 * h1(seed * 13.0)) * smoothstep(0.15, 0.6, u); }
+			// coverts: tan with a dark brown streak down each shaft, a gilt sheen near the leading edge above
+			col = dorsal ? base_col : mix(base_col, shade_col, 0.45 * deep);
+			col = mix(col, bar_col, 0.5 * (1.0 - smoothstep(0.08, 0.3, abs(v))) * smoothstep(0.2, 0.6, u));
+			if (dorsal) { gilt = lead * (0.25 + 0.35 * h1(seed * 13.0)) * smoothstep(0.15, 0.6, u); }
 		}
 		float av = abs(v);
 		float ph = (u * len - av * 0.025) * 650.0;

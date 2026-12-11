@@ -23,7 +23,7 @@
 extends RefCounted
 
 const RATE := 22050
-const VERSION := 2                    # bump after changing any song or instrument
+const VERSION := 3                    # bump after changing any song or instrument
 const CACHE_DIR := "user://band_cache"
 const SONG_LENGTH := 32.0             # s: every song, exactly
 const SLOT_LOOPS := 4                 # times a song goes round before the band moves on (first guess)
@@ -33,11 +33,11 @@ const TOLERANCE := 0.04               # s an instrument may be off the clock bef
 const TABLE := 1024
 
 const INSTRUMENTS := ["bass", "guitar", "violin", "trumpet", "tuba", "accordion", "organ", "xylophone", "snare",
-		"bassdrum", "tambourine"]
+		"bassdrum", "tambourine", "synth"]
 const PERCUSSION := ["snare", "bassdrum", "tambourine"]
 # How loud each stem's loudest moment is (first guesses: nobody has heard these yet).
 const PEAK := {"bass": 0.7, "guitar": 0.66, "violin": 0.5, "trumpet": 0.45, "tuba": 0.55, "accordion": 0.7,
-		"organ": 0.42, "xylophone": 0.62, "snare": 0.7, "bassdrum": 0.85, "tambourine": 0.62}
+		"organ": 0.42, "xylophone": 0.62, "snare": 0.7, "bassdrum": 0.85, "tambourine": 0.62, "synth": 0.5}
 
 const NOTE := {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 const QUALITY := {"": [0, 4, 7], "m": [0, 3, 7], "7": [0, 4, 7, 10], "m7": [0, 3, 7, 10], "dim": [0, 3, 6, 9],
@@ -405,7 +405,9 @@ static func render_buffer(inst: String, song: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s/%d" % [inst, song])
 	var tables := {"rng": rng}
-	for e: Array in events(song, inst):
+	if inst == "synth" and not _synth(song, out, tables):
+		return PackedFloat32Array()
+	for e: Array in (events(song, inst) if inst != "synth" else []):
 		if _stop:
 			return PackedFloat32Array()
 		var start := int(round(float(e[0]) * RATE))
@@ -851,6 +853,172 @@ static func _jingle(vel: float, hit: bool, rng: RandomNumberGenerator) -> Packed
 	return out
 
 
+# ---------------------------------------------------------------- the synth
+# (Ted, Dec 11: a tribute to a friend whose true passion is making synth music; the prop is band_synth.gd.) An
+# analogue-style polysynth, two layers in one stem. Its written part is an arpeggio: two saws a few cents apart
+# through a resonant low-pass that opens on every note and snaps shut again (the squelch), echoed a dotted eighth
+# behind. Under it, spelled from the song's own chords, a slow pad: each note two saws drifting against each
+# other with a slow seasick wobble of its own (the spooky part), swelling in and out, all through one filter
+# that opens and closes over the loop.
+const SYNTH_PAD := 0.6       # the pad against the arpeggio
+const PAD_ATT := 0.35        # s
+const PAD_REL := 0.6         # s
+const ARP_REL := 0.1         # s
+
+
+# Into out (FRAMES long); false if the game is quitting.
+static func _synth(song: int, out: PackedFloat32Array, tables: Dictionary) -> bool:
+	var s: Dictionary = SONGS[song]
+	var part: Dictionary = s["parts"]["synth"]
+	var beat := 60.0 / float(s["bpm"])
+	var arp := PackedFloat32Array()
+	arp.resize(FRAMES)
+	for e: Array in events(song, "synth"):
+		if _stop:
+			return false
+		for p in e[2]:
+			_add(arp, _arp_note(int(p), float(e[1]), float(e[3]), tables), int(round(float(e[0]) * RATE)))
+	# the echo: a dotted eighth behind (two thirds of a beat when the song swings), twice, round the loop
+	var d := int(round(beat * (2.0 / 3.0 if int(s["steps"]) == 3 else 0.75) * RATE))
+	for i in FRAMES:
+		var j := i - d
+		var j2 := j - d
+		out[i] = arp[i] + 0.3 * arp[j if j >= 0 else j + FRAMES] + 0.1 * arp[j2 if j2 >= 0 else j2 + FRAMES]
+	# the pad: one chord after another, a chord that carries on into the next bar held, not struck again
+	var bar := beat * int(s["beats"])
+	var plo: int = part.get("plo", 52)
+	var chords: Array = s["chords"]
+	var segs := []
+	for b in int(s["bars"]):
+		var names := (chords[b % chords.size()] as String).split("/")
+		for j in names.size():
+			var seg := bar / names.size()
+			if not segs.is_empty() and segs[segs.size() - 1][2] == names[j]:
+				segs[segs.size() - 1][1] += seg
+			else:
+				segs.append([b * bar + j * seg, seg, names[j]])
+	var pad := PackedFloat32Array()
+	pad.resize(FRAMES)
+	for sg: Array in segs:
+		if _stop:
+			return false
+		var ch := _chord(sg[2])
+		var notes := voiced(ch, plo)
+		notes.append(voiced([ch[0], [0]], plo - 12)[0])   # (and the root underneath)
+		for m in notes:
+			_add(pad, _pad_note(int(m), float(sg[1]), 0.8 if int(m) >= plo else 0.6, tables), int(round(float(sg[0]) * RATE)))
+	# its filter: opening and closing once every quarter of the loop (so it meets itself at the seam), run in
+	# over the end of the loop first so it starts settled
+	var low := 0.0
+	var band := 0.0
+	var f := 0.0
+	var per := SONG_LENGTH / 4.0 * RATE
+	for pass_i in 2:
+		for i in range(FRAMES - 8000 if pass_i == 0 else 0, FRAMES):
+			if i % 64 == 0:
+				var fc := 420.0 + 1500.0 * (0.5 - 0.5 * cos(TAU * i / per))
+				f = 2.0 * sin(PI * fc / RATE)
+			low += f * band
+			band += f * (pad[i] - low - 0.8 * band)
+			if pass_i == 1:
+				out[i] += low * SYNTH_PAD
+	return true
+
+
+# One cycle of a saw with every harmonic up to 7 kHz (built from a shared sine table: quick).
+static func _saw_table(m: int, tables: Dictionary) -> PackedFloat32Array:
+	var key := "ssaw%d" % m
+	if not tables.has(key):
+		if not tables.has("sine"):
+			var sn := PackedFloat32Array()
+			sn.resize(TABLE)
+			for i in TABLE:
+				sn[i] = sin(TAU * i / TABLE)
+			tables["sine"] = sn
+		var sine: PackedFloat32Array = tables["sine"]
+		var t := PackedFloat32Array()
+		t.resize(TABLE)
+		for n in range(1, maxi(int(7000.0 / hz_of(m)), 1) + 1):
+			var a := 0.6 / n
+			for i in TABLE:
+				t[i] += a * sine[(n * i) & (TABLE - 1)]
+		tables[key] = t
+	return tables[key]
+
+
+# An arpeggio note: struck hard, the filter snapping shut, settling to a held buzz.
+static func _arp_note(m: int, dur: float, vel: float, tables: Dictionary) -> PackedFloat32Array:
+	var saw := _saw_table(m, tables)
+	var hz := hz_of(m)
+	var held := int(maxf(dur * 0.8, 0.06) * RATE)
+	var n := held + int(ARP_REL * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var a := hz / RATE
+	var b := a * 1.006
+	var p1 := 0.0
+	var p2 := 0.25
+	var amp := 1.0
+	var ak := exp(-1.0 / (0.2 * RATE))
+	var fenv := 1.0
+	var fk := exp(-1.0 / (0.07 * RATE))
+	var base := minf(hz * 1.5, 1200.0) + 300.0
+	var top := 2400.0 * (0.6 + 0.4 * vel)
+	var low := 0.0
+	var band := 0.0
+	var rel_n := ARP_REL * RATE
+	for i in n:
+		p1 += a
+		if p1 >= 1.0:
+			p1 -= 1.0
+		p2 += b
+		if p2 >= 1.0:
+			p2 -= 1.0
+		fenv *= fk
+		amp = 0.45 + (amp - 0.45) * ak
+		var x := PI * minf(base + top * fenv, 3300.0) / RATE
+		var f := 2.0 * (x - x * x * x / 6.0)
+		low += f * band
+		band += f * ((saw[int(p1 * TABLE)] + saw[int(p2 * TABLE)]) * 0.5 - low - 0.35 * band)
+		var e := amp * minf(i / 60.0, 1.0)
+		if i > held:
+			e *= 1.0 - (i - held) / rel_n
+		out[i] = low * e * vel
+	return out
+
+
+# A pad note: two saws a hair apart, each wobbling slowly its own way, swelling in and fading out.
+static func _pad_note(m: int, dur: float, vel: float, tables: Dictionary) -> PackedFloat32Array:
+	var saw := _saw_table(m, tables)
+	var held := int(dur * RATE)
+	var n := held + int(PAD_REL * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inc := hz_of(m) / RATE
+	var p1 := 0.0
+	var p2 := 0.5
+	var a := inc
+	var b := inc
+	var att_n := PAD_ATT * RATE
+	var rel_n := PAD_REL * RATE
+	var w := TAU * 0.23 / RATE
+	for i in n:
+		if i % 128 == 0:
+			a = inc * (0.9965 + 0.003 * sin(w * i + m))
+			b = inc * (1.0035 + 0.003 * sin(w * 1.3 * i - m))
+		p1 += a
+		if p1 >= 1.0:
+			p1 -= 1.0
+		p2 += b
+		if p2 >= 1.0:
+			p2 -= 1.0
+		var e := minf(i / att_n, 1.0)
+		if i > held:
+			e *= 1.0 - (i - held) / rel_n
+		out[i] = (saw[int(p1 * TABLE)] + saw[int(p2 * TABLE)]) * e * e * vel
+	return out
+
+
 # ---------------------------------------------------------------- the songs
 
 static func _rep(line: String, n: int) -> Array:
@@ -895,6 +1063,7 @@ static func _songs() -> Array:
 				"over": {7: ". . g . s s", 15: ". . s . r -", 23: "s . s . r -"}},
 			"bassdrum": {"bars": ["k . h' k' h' .", "k . h' . h' k'"], "over": {0: "k+c . h' . h' .", 8: "k+c . h' . h' .", 16: "k+c . h' . h' ."}},
 			"tambourine": {"bars": ["j j t j t j", "j . t j t j"]},
+			"synth": {"clo": 57, "plo": 50, "bars": ["a! c d c b c", "a! d c^ d c b"]},
 		}})
 
 	# 2. "Pitchfork Parade": G minor, a brass-band march that brightens to B flat. The trumpet leads here.
@@ -923,6 +1092,7 @@ static func _songs() -> Array:
 						11: "g . . g s! . g g s! . s! . r - - -", 15: "s! . g g s! . g g s! . s! . r - - -"}},
 			"bassdrum": {"res": 2, "bars": ["k . h k k . h k"], "over": {0: "k+c . h . k . h .", 8: "k+c . h . k . h ."}},
 			"tambourine": {"bars": ["t j j j t j t j t j j j t j t j"]},
+			"synth": {"res": 4, "clo": 55, "plo": 50, "bars": ["a! . c a^ . c a . b! . d . c . b .", "a! . c a^ . c a . d! . c^ . a^ . c ."]},
 		}})
 
 	# 3. "Slink": a twelve-bar minor blues in A, swung, on tiptoe. Trumpet calls, fiddle answers, the bass walks.
@@ -952,6 +1122,7 @@ static func _songs() -> Array:
 			"snare": {"bars": ["g . g s . g g . g s . g"], "over": {11: "g . g s . g s . s r - -"}},
 			"bassdrum": {"bars": ["k' . . h . k' k' . . h . k'"], "over": {0: "k+c . . h . . k' . . h . ."}},
 			"tambourine": {"bars": ["j . j t . j j . j t . j"]},
+			"synth": {"clo": 57, "plo": 52, "bars": ["a! . c d . c b! . d a^ . d", "d^! . c b . a c! . b a . ."]},
 		}})
 
 	# 4. "Pandemonium Polka": C major and far too fast, with a turn through A minor. The fiddle saws away.
@@ -984,5 +1155,6 @@ static func _songs() -> Array:
 				"over": {7: "s! g s! g s! s! s! s!", 15: "s! g s! g s! s! s! s!", 23: "s! g s! g s! . s! ."}},
 			"bassdrum": {"bars": ["k . h k k . h ."], "over": {0: "k+c . h . k . h .", 8: "k+c . h . k . h .", 16: "k+c . h . k . h ."}},
 			"tambourine": {"bars": ["j j t j j j t j"]},
+			"synth": {"clo": 60, "plo": 52, "bars": ["a_! a b_ b c_! c b_ b", "a_! a c b a_! a c b"]},
 		}})
 	return songs

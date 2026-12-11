@@ -35,6 +35,7 @@ const VERBS := {
 	"royal": "the Queen's lap of honour", "storm": "PACKET STORM", "roar": "roar", "poke": "poke!", "slide": "slide the loaf out",
 	"roll": "roll out the dough", "gnash": "snap its jaws", "rainbow": "run the brews through a rainbow", "eyes": "wake the eyes",
 	"squeak": "flap and squeak",   # (Sarge the penguin: Dec 10)
+	"print": "print a page",   # ("HP" the printer: Dec 11)
 }
 
 # The explosives (Ted, Nov 26: "they result in the possessed demon exploding and dying as well... it could even
@@ -137,6 +138,7 @@ static func _build() -> Dictionary:
 	t["potion_test_tubes"] = {"kind": "rainbow"}   # (Ted, Dec 9: potion_props.gd)
 	t["potion_eye_jar"] = {"kind": "eyes"}
 	t["sarge_penguin"] = {"kind": "squeak"}   # (Ted, Dec 10: penguin_prop.gd builds him in moving parts)
+	t["printer_hp"] = {"kind": "print"}   # (Ted, Dec 11: printer_prop.gd, a page slides out of the tray)
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)
