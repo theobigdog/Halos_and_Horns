@@ -457,9 +457,19 @@ static func _bib_pt(u: float, v: float, lift: float) -> Vector3:
 	return F.torso_front(y, lerpf(-hw, hw, u), BIB_D + lift, 1.0)
 
 
+# The bunny's pocket's outline at (u, v): sewn by hand (Dec 11, Ted: the pockets were "sewn in too perfect of straight
+# lines"): its bottom a little lower on her right, its sides leaning and bowing a few millimetres; the top kept level
+# (the bunny sits on it, and the shader's dark inside stops at it).
+static func _pk_xy(u: float, v: float) -> Vector2:
+	var y := lerpf(POCKET_Y.x - 0.0045 * (1.0 - u) + 0.0012 * sin(u * 9.0 + 1.3), POCKET_Y.y, v)
+	var x := lerpf(POCKET_X.x, POCKET_X.y, u) + (u - 0.5) * 0.004 * sin(PI * v) + 0.0025 * (1.0 - v) * (1.0 - u)
+	return Vector2(x, y)
+
+
 static func _pocket_pt(u: float, v: float, lift: float) -> Vector3:
-	var y := lerpf(POCKET_Y.x, POCKET_Y.y, v)
-	var x := lerpf(POCKET_X.x, POCKET_X.y, u)
+	var xy := _pk_xy(u, v)
+	var y := xy.y
+	var x := xy.x
 	var open := POCKET_OPEN * pow(v, 1.4) * pow(maxf(1.0 - pow(2.0 * u - 1.0, 4.0), 0.0), 0.6) + 0.006 * sin(PI * u) * sin(PI * v)
 	return F.torso_front(y, x, BIB_D + 0.0035 + open + lift, 1.0)
 
@@ -486,7 +496,8 @@ static func _bib_mesh() -> ArrayMesh:
 		for k in 9:
 			var v := float(k) / 8.0
 			rows[0].append(_pocket_pt(u, v, 0.0))
-			rows[1].append(_bib_pt(inverse_lerp(-0.158, 0.158, lerpf(POCKET_X.x, POCKET_X.y, u)), inverse_lerp(WAIST, BIB_TOP, lerpf(POCKET_Y.x, POCKET_Y.y, v)), 0.0005))
+			var xy := _pk_xy(u, v)
+			rows[1].append(_bib_pt(inverse_lerp(-0.158, 0.158, xy.x), inverse_lerp(WAIST, BIB_TOP, xy.y), 0.0005))
 		b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(-1.0 if u == 0.0 else 1.0, 0.0, 0.0), false)
 	# the straps: from the bib's top corners over her shoulders, crossing on her back to the belt
 	b.paint(Color(1, 1, 1, 1), P_LEATHER)
@@ -566,16 +577,11 @@ static func _skirt_mesh() -> ArrayMesh:
 	b.group()
 	b.paint(Color(0.4, SKIRT_TOP - HEM_Y, 1.0, 0.9), P_APRON)
 	_plate(b, 20, 20, _skirt_pt, _front_out, 0.0035, [false, true, true, true])
-	# the two patch pockets: [u0, u1] across, v0 (their top) .. v1
-	for pk: Array in [[0.58, 0.88], [0.12, 0.42]]:
-		var u0: float = pk[0]
-		var u1: float = pk[1]
-		var v0 := 0.36
-		var v1 := 0.58
-		var f := func(pu: float, pv: float, lift: float) -> Vector3:
-			return _skirt_pt(lerpf(u0, u1, pu), lerpf(v1, v0, pv), 0.0035 + 0.006 * sin(PI * pu) * pow(pv, 0.6) + lift)
-		var a := _skirt_pt(u0, v0, 0.0)
-		var e := _skirt_pt(u1, v1, 0.0)
+	# the two patch pockets (SKIRT_POCKETS), sewn by hand: a little crooked, their mouths standing open
+	for pk: Array in SKIRT_POCKETS:
+		var f := func(pu: float, pv: float, lift: float) -> Vector3: return _skirt_pocket_pt(pk, pu, pv, lift)
+		var a := _skirt_pt(pk[0], pk[2], 0.0)
+		var e := _skirt_pt(pk[1], pk[3], 0.0)
 		b.group()
 		b.paint(Color(absf(e.x - a.x), absf(a.y - e.y), 1.0, 0.8), P_APRON)
 		_plate(b, 8, 8, f, _front_out, 0.0028)
@@ -584,63 +590,107 @@ static func _skirt_mesh() -> ArrayMesh:
 	return _cache["skirt"]
 
 
-# The treats in her skirt pockets: a carrot with its greens (her left), a bone-shaped biscuit and a little fish treat
-# (her right), each standing up out of a pocket's mouth.
+# The skirt's patch pockets: [u0, u1 across, v0 their top, v1 their bottom, tilt (how much lower the top is at u1 than
+# at u0), seed]. The left one (her left, +x) holds the carrot, the right one the bone biscuit and the fish.
+const SKIRT_POCKETS := [[0.58, 0.88, 0.36, 0.58, 0.012, 1.7], [0.12, 0.42, 0.365, 0.585, -0.009, 4.1]]
+const SKIRT_POCKET_OPEN := 0.02     # how far its mouth stands off the skirt at its middle (the treats sit in there)
+
+
+# Where its top is at pu (the skirt's v), so the shader and the treats agree with the mesh.
+static func _skirt_pocket_top(pk: Array, pu: float) -> float:
+	return float(pk[2]) + float(pk[4]) * (pu - 0.5)
+
+
+static func _skirt_pocket_pt(pk: Array, pu: float, pv: float, lift: float) -> Vector3:
+	var sd: float = pk[5]
+	var vt := _skirt_pocket_top(pk, pu)
+	var vb: float = float(pk[3]) + 0.35 * float(pk[4]) * (pu - 0.5) + 0.004 * sin(pu * 6.0 + sd)
+	# its sides bow and lean a little (hand-sewn), the bottom corners eased round
+	var u := lerpf(float(pk[0]), float(pk[1]), pu) + 0.006 * sin(PI * pv) * (pu - 0.5) * 2.0 * sin(sd) \
+			+ 0.004 * (1.0 - pv) * (0.5 - pu)
+	var open := SKIRT_POCKET_OPEN * pow(sin(PI * pu), 0.7) * pow(pv, 1.4) + 0.004 * sin(PI * pu) * sin(PI * pv)
+	return _skirt_pt(u, lerpf(vb, vt, pv), 0.0035 + open + lift)
+
+
+# A point in a pocket's mouth: across at pu, `depth` (skirt v) down from its top, `into` (0 the skirt .. 1 the pocket's
+# front) between the two.
+static func _in_pocket(pk: Array, pu: float, depth: float, into: float) -> Vector3:
+	var vt := _skirt_pocket_top(pk, pu)
+	var v_pk := clampf(1.0 - depth / (float(pk[3]) - float(pk[2])), 0.0, 1.0)
+	var open := SKIRT_POCKET_OPEN * pow(sin(PI * pu), 0.7) * pow(v_pk, 1.4) + 0.004 * sin(PI * pu) * sin(PI * v_pk)
+	return _skirt_pt(lerpf(float(pk[0]), float(pk[1]), pu), vt + depth, 0.0035 + open * into)
+
+
+# The treats in her skirt pockets (Dec 11, Ted: "I'm unclear of what the bone, fish and carrot are supposed to be...
+# They're just floating there"): each sits down IN a pocket, between the skirt and the pocket's front, and peeks out of
+# its mouth, so the pocket's front hides its lower half: a carrot with its greens (her left), a bone-shaped dog biscuit
+# and a little fish treat (her right).
 static func _treats(b) -> void:
-	# ---- the carrot
-	var top := _skirt_pt(0.75, 0.36, 0.011)
-	var ax := Vector3(0.25, 1.0, 0.18).normalized()
-	var base := top - ax * 0.045
+	var pl: Array = SKIRT_POCKETS[0]
+	var pr: Array = SKIRT_POCKETS[1]
+	var out := Vector3(0, 0, 1)
+	# ---- the carrot: deep in the pocket, its shoulders and greens out of the mouth
+	var mouth := _in_pocket(pl, 0.55, 0.0, 0.5)
+	var ax := Vector3(0.2, 1.0, 0.04).normalized()
+	var L := 0.052
+	var cc := mouth - ax * 0.012
+	var cx := ax.cross(out).normalized()
+	var cz := cx.cross(ax).normalized()
 	b.group()
 	b.paint(Color("#ef7f22"), P_PAINT)
-	var prof := [[0.0, -0.035], [0.006, -0.02], [0.0105, 0.01], [0.0135, 0.045], [0.0128, 0.058], [0.008, 0.064], [0.0, 0.065]]
-	_lathe(b, base, ax, Vector3(1, 0, 0), prof, 12)
+	b.blob(cc, 7, 10, func(d: Vector3) -> Vector3:
+		# widest near its top, tapering to a point; a little flattened front to back (it lies in the pocket)
+		var t := (d.y + 1.0) * 0.5
+		var w := 0.019 * (0.12 + 0.88 * pow(smoothstep(0.0, 0.85, t), 0.8))
+		var ring := 1.0 + 0.04 * sin(t * 40.0)
+		return cx * d.x * w * ring + ax * d.y * L + cz * d.z * w * 0.62 * ring)
 	b.paint(Color("#4f9a2e"), P_PAINT)
-	var tip := base + ax * 0.064
-	var side0 := ax.cross(Vector3(0, 0, 1)).normalized()
+	var tip := cc + ax * L * 0.97
 	for k in 5:
 		b.group()
-		var ang := -0.9 + 0.45 * k
-		var dir := (ax * cos(ang) + side0 * sin(ang) + Vector3(0, 0, 0.15 * (k % 2))).normalized()
-		var len := 0.05 + 0.012 * (k % 3)
-		var across := dir.cross(Vector3(0, 0, 1)).normalized()
+		var ang := -0.85 + 0.425 * k
+		var dir := (ax * cos(ang) + cx * sin(ang) + out * 0.12 * float(k % 2)).normalized()
+		var len := 0.058 + 0.014 * float(k % 3)
+		var across := dir.cross(out).normalized()
 		var rows := []
 		for i in 6:
 			var t := float(i) / 5.0
-			var c := tip + dir * len * t + Vector3(0, -0.012 * t * t, 0) * absf(ang)
-			var w := 0.0055 * sin(PI * minf(t * 1.1 + 0.05, 1.0))
-			rows.append([c - across * w, c + Vector3(0, 0, 0.0015), c + across * w])
-		b.grid(rows, func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1), false)
-	# ---- the bone biscuit (a tan, baked look)
-	var bt := _skirt_pt(0.22, 0.36, 0.012)
-	var bax := Vector3(-0.45, 1.0, 0.1).normalized()
-	var bc := bt + bax * 0.004
-	var bs := Basis(bax.cross(Vector3(0, 0, 1)).normalized(), bax, Vector3(0, 0, 1))
+			var c := tip + dir * len * t + Vector3(0, -0.014 * t * t, 0) * absf(ang) + out * 0.004 * t
+			var w := 0.0065 * sin(PI * minf(t * 1.1 + 0.05, 1.0))
+			rows.append([c - across * w, c + out * 0.0015, c + across * w])
+		b.grid(rows, func(_p: Vector3) -> Vector3: return out, false)
+	# ---- the bone biscuit (a tan, baked look): half out of the right pocket, leaning out to her right
+	var bm := _in_pocket(pr, 0.3, 0.0, 0.5)
+	var bax := Vector3(-0.38, 1.0, 0.04).normalized()
+	var bc := bm + bax * 0.012
+	var bs := Basis(bax.cross(out).normalized(), bax, out)
 	b.paint(Color("#d9a866"), P_PAINT)
 	b.group()
-	_ellipsoid(b, bc, bs, Vector3(0.0085, 0.032, 0.006), 6, 10)
+	_ellipsoid(b, bc, bs, Vector3(0.013, 0.046, 0.0072), 6, 10)
 	for e: float in [-1.0, 1.0]:
 		for s: float in [-1.0, 1.0]:
 			b.group()
-			_ellipsoid(b, bc + bax * 0.032 * e + bs.x * 0.0075 * s, bs, Vector3(0.0095, 0.0095, 0.0075), 6, 10)
-	# ---- the fish treat (salmon pink), leaning the other way
-	var ft := _skirt_pt(0.33, 0.36, 0.011)
-	var fax := Vector3(0.35, 1.0, 0.12).normalized()
-	var fs := Basis(fax.cross(Vector3(0, 0, 1)).normalized(), fax, Vector3(0, 0, 1))
+			_ellipsoid(b, bc + bax * 0.046 * e + bs.x * 0.0115 * s, bs, Vector3(0.0145, 0.0145, 0.0082), 5, 8)
+	# ---- the fish treat (salmon pink): head up out of the pocket, an eye and a mouth, its tail down inside
+	var fm := _in_pocket(pr, 0.7, 0.0, 0.5)
+	var fax := Vector3(0.3, 1.0, 0.03).normalized()
+	var fs := Basis(fax.cross(out).normalized(), fax, out)
+	var fc := fm + fax * 0.01
 	b.paint(Color("#f08f78"), P_PAINT)
 	b.group()
-	var fc := ft + fax * 0.006
-	_ellipsoid(b, fc, fs, Vector3(0.011, 0.022, 0.0045), 6, 10)
+	_ellipsoid(b, fc, fs, Vector3(0.017, 0.034, 0.0058), 6, 10)
 	b.group()
-	var t0 := fc + fax * 0.02
+	var t0 := fc - fax * 0.03
 	var i0: int = b.add(t0)
-	var i1: int = b.add(t0 + fax * 0.016 + fs.x * 0.011)
-	var i2: int = b.add(t0 + fax * 0.016 - fs.x * 0.011)
-	b.tri(i0, i1, i2, Vector3(0, 0, 1))
-	# (an eye on it)
+	var i1: int = b.add(t0 - fax * 0.02 + fs.x * 0.014)
+	var i2: int = b.add(t0 - fax * 0.02 - fs.x * 0.014)
+	b.tri(i0, i2, i1, out)
+	# (an eye, and a little dark line of a mouth at its nose)
 	b.group()
 	b.paint(Color("#3a1d14"), P_PAINT)
-	_ellipsoid(b, fc - fax * 0.012 + fs.x * 0.003 + Vector3(0, 0, 0.0042), fs, Vector3(0.0018, 0.0018, 0.0012), 4, 6)
+	_ellipsoid(b, fc + fax * 0.017 + fs.x * 0.005 + out * 0.0054, fs, Vector3(0.0022, 0.0022, 0.0013), 4, 6)
+	b.group()
+	_ellipsoid(b, fc + fax * 0.032 + out * 0.004, fs, Vector3(0.0035, 0.0009, 0.0012), 4, 6)
 
 
 # ================================================================ the belt, its buckle, the treat pouch
@@ -729,7 +779,7 @@ static func _legs_mesh() -> ArrayMesh:
 		for y: float in F.leg_ys(F.LEG_TOP, BOOT_TOP - 0.05):
 			var ring := []
 			for j in 18:
-				ring.append(F.leg_point(side, y, TAU * j / 18.0, (0.01 + 0.008 * smoothstep(0.9, 0.6, y)) * lerpf(0.6, 1.0, smoothstep(BOOT_TOP - 0.01, BOOT_TOP + 0.01, y)) + 0.014 * g(y - BOOT_TOP - 0.04, 0.03) * smoothstep(BOOT_TOP, BOOT_TOP + 0.02, y)))
+				ring.append(F.leg_point(side, y, TAU * j / 18.0, (lerpf(0.0055, 0.01, smoothstep(1.03, 0.9, y)) + 0.008 * smoothstep(0.9, 0.6, y)) * lerpf(0.6, 1.0, smoothstep(BOOT_TOP - 0.01, BOOT_TOP + 0.01, y)) + 0.014 * g(y - BOOT_TOP - 0.04, 0.03) * smoothstep(BOOT_TOP, BOOT_TOP + 0.02, y)))
 			rings.append(ring)
 		b.tube(rings, false)
 		b.group()
@@ -953,6 +1003,10 @@ static func _code() -> String:
 		return _cache["code"]
 	var s := SHADER.replace("$SLEEVE_X", "%.4f" % SLEEVE_X)
 	s = s.replace("$POCKET", "vec4(%.4f, %.4f, %.4f, %.4f)" % [POCKET_X.x, POCKET_X.y, POCKET_Y.x, POCKET_Y.y])
+	for i in 2:
+		var pk: Array = SKIRT_POCKETS[i]
+		s = s.replace("$SKPK%d" % i, "vec4(%.4f, %.4f, %.4f, %.4f)" % [pk[0], pk[1], pk[2], pk[3]])
+		s = s.replace("$SKTILT%d" % i, "%.4f" % float(pk[4]))
 	_cache["code"] = s
 	return s
 
@@ -970,6 +1024,11 @@ varying vec4 vcol;
 
 const float SLEEVE_X = $SLEEVE_X;
 const vec4 POCKET = $POCKET;
+// the skirt's patch pockets: u0, u1, v0 (top), v1; and how much lower the top is at u1
+const vec4 SKPK0 = $SKPK0;
+const vec4 SKPK1 = $SKPK1;
+const float SKTILT0 = $SKTILT0;
+const float SKTILT1 = $SKTILT1;
 
 void vertex() {
 	rp = CUSTOM0.xyz;
@@ -1065,6 +1124,18 @@ float stitches(vec2 uv, vec2 sz, float in_) {
 	return band(d - in_, 0.0009) * mix(dash, 0.5, far_);
 }
 
+// the same, sewn by hand (Dec 11): the line wanders a millimetre or so in and out, the stitches a little uneven
+float hand_stitches(vec2 uv, vec2 sz, float in_, float seed) {
+	vec2 e = min(uv, 1.0 - uv) * sz;
+	float d = min(e.x, e.y);
+	float along = e.x < e.y ? uv.y * sz.y + seed : uv.x * sz.x + seed * 1.7;
+	float wob = 0.0009 * sin(along * 260.0 + seed * 3.0) + 0.0006 * sin(along * 610.0 + seed);
+	float ph = along / 0.008 + 0.18 * sin(along * 900.0 + seed * 5.0);
+	float dash = smoothstep(0.22, 0.34, fract(ph)) * (1.0 - smoothstep(0.68, 0.8, fract(ph)));
+	float far_ = smoothstep(0.2, 0.6, fwidth(ph));
+	return band(d - in_ - wob, 0.0009) * mix(dash, 0.5, far_);
+}
+
 void fragment() {
 	vec3 c = vec3(1.0);
 	float rough = 0.85;
@@ -1086,7 +1157,31 @@ void fragment() {
 	} else if (part < 1.5) {
 		// the shirt, the placket down its front, the skin above its neckline (under the collar's band)
 		float th = atan(rp.x, rp.z);
-		c = shade(flannel(vec2(th * 0.16, rp.y), rp), shirt_shade_col, nv, VIEW, INV_VIEW_MATRIX);
+		// (Dec 11, Ted: "the armpit-shoulder-chest-merging area of the shirt looks stretched and distorted": the check
+		// was measured straight up and round her middle everywhere, so over the shoulders and round the arm's root it
+		// smeared. Now it is cut as a shirt is: set-in sleeves (past the armhole seam the check runs round the arm, as
+		// on the arm itself) and a yoke over the shoulders (the check measured over the shoulder), each seam stitched.)
+		float ax0 = abs(rp.x);
+		float ph = atan(rp.y - 1.821, rp.z);
+		float rr = length(vec2(rp.y - 1.821, rp.z));
+		float seam_x = 0.19 + 0.016 * sin(ph);
+		float in_sl = step(seam_x, ax0) * step(rr, 0.17);
+		float yoke_y = mix(1.795, 1.775, step(rp.z, 0.0));
+		float in_yk = step(yoke_y, rp.y) * (1.0 - in_sl);
+		vec2 fuv = vec2(th * 0.16, rp.y);
+		if (in_sl > 0.5) {
+			fuv = vec2(ax0, ph * mix(0.07, rr, smoothstep(0.3, 0.2, ax0)));
+		} else if (in_yk > 0.5) {
+			fuv = vec2(rp.x, atan(rp.y - 1.68, rp.z) * 0.2);
+		}
+		c = shade(flannel(fuv, rp), shirt_shade_col, nv, VIEW, INV_VIEW_MATRIX);
+		// the seams: a shaded fold and a line of topstitching beside each
+		float sm_s = (ax0 - seam_x) * step(rr, 0.17);
+		float sm_y = (rp.y - yoke_y) * step(ax0, seam_x);
+		float seam = max(band(sm_s, 0.0008), band(sm_y, 0.0008));
+		float sst = max(band(sm_s - 0.004, 0.0005), band(sm_y - 0.004, 0.0005));
+		c = mix(c, shirt_shade_col * 0.7, seam * 0.6);
+		c = mix(c, shirt_shade_col * 0.85, sst * 0.5);
 		float plk = (1.0 - smoothstep(0.0095, 0.0115, abs(rp.x))) * step(0.0, rp.z) * step(1.74, rp.y);
 		c = mix(c, shade(shirt_col * 0.97, shirt_shade_col, nv, VIEW, INV_VIEW_MATRIX), plk);
 		c = mix(c, shirt_shade_col * 0.8, band(abs(rp.x) - 0.0105, 0.0006) * step(0.0, rp.z) * step(1.74, rp.y));
@@ -1094,6 +1189,7 @@ void fragment() {
 		// tucked in: below the belt, her trousers
 		float tr = 1.0 - smoothstep(1.356, 1.364, rp.y);
 		c = mix(c, shade(canvas(rp * vec3(1.0, 1.3, 1.0), trouser_col), trouser_col * 0.55, nv, VIEW, INV_VIEW_MATRIX), tr);
+		back = mix(back, trouser_col * 0.08, tr);
 		float sk = smoothstep(neck_y(th) - 0.002, neck_y(th) + 0.002, rp.y);
 		if (sk > 0.0) {
 			// (the same warm shade as her head's neck: the two overlap up there and must match; friskers_head.gd)
@@ -1136,13 +1232,28 @@ void fragment() {
 			c = mix(c, apron_dark_col * 0.35, inpk);
 		}
 		if (a > 0.75 && a < 0.85) {
-			// a pocket: a turned hem across its top (a double line of stitching), its edge a touch lighter
-			st = max(st, band((1.0 - UV.y) * sz.y - 0.0125, 0.0009) * step(0.012, min(UV.x, 1.0 - UV.x) * sz.x));
+			// a pocket, sewn by hand: its topstitching wanders and the stitches are uneven; a turned hem across its top
+			// (a double line of stitching, not quite level), its edge a touch lighter
+			float sd = floor(sz.x * 997.0);
+			st = hand_stitches(UV, sz, 0.0065, sd);
+			float hy = (1.0 - UV.y) * sz.y - 0.0125 - 0.0018 * (UV.x - 0.5) + 0.0007 * sin(UV.x * sz.x * 240.0 + sd);
+			float hph = UV.x * sz.x / 0.008 + 0.15 * sin(UV.x * sz.x * 800.0 + sd);
+			float hdash = smoothstep(0.22, 0.34, fract(hph)) * (1.0 - smoothstep(0.68, 0.8, fract(hph)));
+			st = max(st, band(hy, 0.0009) * mix(hdash, 0.5, smoothstep(0.2, 0.6, fwidth(hph))) * step(0.012, min(UV.x, 1.0 - UV.x) * sz.x));
 			c *= 1.0 + 0.06 * smoothstep(0.9, 1.0, UV.y);
 		}
 		if (a > 0.85 && a < 0.95) {
 			// the skirt: a deeper hem band near its bottom
 			c = mix(c, c * 0.86, band((1.0 - UV.y) * sz.y - 0.018, 0.0012));
+			// the dark inside of each patch pocket, seen down its open mouth
+			for (int i = 0; i < 2; i++) {
+				vec4 pk = i == 0 ? SKPK0 : SKPK1;
+				float tl = i == 0 ? SKTILT0 : SKTILT1;
+				float pu = (UV.x - pk.x) / (pk.y - pk.x);
+				float vt = pk.z + tl * (pu - 0.5);
+				float ins = step(0.03, pu) * step(pu, 0.97) * smoothstep(vt + 0.001, vt + 0.012, UV.y) * step(UV.y, pk.w);
+				c = mix(c, apron_dark_col * 0.3, ins);
+			}
 		}
 		c = mix(c, stitch_col, st * 0.85);
 		back = apron_col * 0.12;

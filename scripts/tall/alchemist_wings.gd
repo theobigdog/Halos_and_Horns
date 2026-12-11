@@ -12,7 +12,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 static var _cache := {}
 
 
-const WING_ROOT := Vector3(0.09, 1.72, -0.2)
+const WING_ROOT := Vector3(0.09, 1.72, -0.152)   # (Dec 11: was -0.2, 6 cm behind his coat: the wings floated)
 const WING_SCALE := 1.32
 const G_ELBOW := Vector2(0.2, 0.32)
 const G_WRIST := Vector2(0.44, 0.68)

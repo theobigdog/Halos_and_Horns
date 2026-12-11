@@ -52,6 +52,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _potion < 0 and kind == "potion":
+		_potion_pick()   # (before anything changes the launch velocity it is picked from)
 	if showcase:
 		return
 	if book:
@@ -228,6 +230,8 @@ const LOOKS := {
 	"unicorn_horn": {"w": 0.36, "len": 3.2, "style": 11, "tail": Color(0.8, 0.7, 1.0), "motes": 30.0},
 	"lantern": {"w": 0.34, "len": 2.8, "style": 12, "tail": Color(1.0, 0.5, 0.16), "motes": 22.0},
 	"warden_orb": {"w": 0.3, "len": 3.0, "style": 13, "tail": Color(0.1, 0.25, 0.85), "motes": 28.0},
+	"potion": {"w": 0.26, "len": 2.6, "style": 14, "tail": Color(0.93, 0.92, 1.0), "motes": 26.0},
+	"acorn": {"w": 0.2, "len": 1.8, "style": 15, "tail": Color(1.0, 0.78, 0.4), "motes": 12.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -268,6 +272,8 @@ func _build_look() -> void:
 		"unicorn_horn": _make_horn()
 		"lantern": _make_lantern()
 		"warden_orb": _make_warden_orb()
+		"potion": _make_potion()
+		"acorn": _make_acorn()
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -576,6 +582,68 @@ func _make_warden_orb() -> void:
 	_glow_sprite(self, Color(0.2, 0.4, 1.0), 0.95, 0.3)
 
 
+# --- Alchemist (Ted, Dec 11: "little potion bottles, which are different colors, which splash appropriately on contact
+# with any surface"): a corked bottle tumbling end over end, its potion sloshing inside (the liquid keeps to the bottom
+# whichever way the bottle turns: POTION_SHADER), a wisp of its vapour curling behind with bubbles in it, drips and
+# bubbles shed off it. Its colour (his own six potions, alchemist.gd POTION) and its bottle (round flask, cone flask,
+# tall bottle) are picked from the launch velocity, which every screen is sent exactly, so everyone sees the same one.
+# Where it lands it shatters: shards of glass and the cork flying, a crown of drops, the potion splashed over the
+# surface as a puddle that fades, a puff of its vapour rising.
+const POTIONS := [Color(0.22, 1.0, 0.45), Color(1.0, 0.3, 0.82), Color(1.0, 0.55, 0.16), Color(0.2, 0.86, 1.0),
+		Color(0.66, 0.42, 1.0), Color(1.0, 0.88, 0.25)]
+const POTION_CORK_Y := 0.089      # the cork's middle, above the bottle's (every bottle has the same neck)
+var _potion := -1                 # which potion this throw is (POTIONS), picked on its first frame
+var _potion_axis := Vector3.RIGHT # what it tumbles about
+
+
+func _make_potion() -> void:
+	var b := _mesh_child(_body, _potion_mesh(0), _potion_mat(0, 0))
+	var cork := _mesh_child(_body, _potion_mesh(3), _potion_cork_mat())
+	cork.position = Vector3(0, POTION_CORK_Y, 0)
+	_extras.append(b)                                                            # [0] the bottle (shape, colour: _potion_pick)
+	_extras.append(_glow_sprite(self, Color.WHITE, 0.5, 0.3))                    # [1] its glow, in its colour
+	_extras.append(_glow_sprite(self, Color.WHITE, 0.17, 0.9, 1))                # [2] a glint off the glass
+
+
+# Its potion (0..5) and bottle (0..2) from the launch velocity (exactly what every screen is sent): potion + 6 * bottle.
+static func potion_pick(v: Vector3) -> int:
+	var h := 0
+	for c in [v.x, v.y, v.z]:
+		h = (h * 1000003 + int(roundf(c * 100.0)) + 7919) & 0x7fffffff
+	h ^= h >> 15
+	h = (h * 2246822519) & 0x7fffffff
+	h ^= h >> 13
+	return h % 18
+
+
+func _potion_pick() -> void:
+	var i := potion_pick(velocity)
+	_potion = i % 6
+	var pc: Color = POTIONS[_potion]
+	color = pc
+	(_extras[0] as MeshInstance3D).mesh = _potion_mesh(i / 6)
+	(_extras[0] as MeshInstance3D).material_override = _potion_mat(_potion, 0)
+	(_extras[1] as MeshInstance3D).material_override = _sprite_mat(0, Color(pc.r, pc.g, pc.b, 0.3), 1.4)
+	_potion_axis = Vector3(cos(i * 2.3), 0.4 * sin(i * 1.7), sin(i * 2.3)).normalized()
+	for c in get_children():
+		if c is OmniLight3D:
+			(c as OmniLight3D).light_color = pc
+
+
+# --- DJ Sqrltail_ (Ted, Dec 11: "Please add an acorn Blessing for squirrel"): a glossy acorn in its scaly cap,
+# spinning end over end, a short haze of the DJ's orange behind it with a waveform pulsing to a beat in it and little
+# music notes shed off it. Where it lands it bonks and splits: a cartoon bonk burst, the cap popping off, the nut in
+# two halves flying apart, crumbs, a puff of dust. Meshes: _acorn_mesh; surfaces: ACORN_SHADER (_acorn_mat).
+var _acorn_axis := Vector3.RIGHT
+
+
+func _make_acorn() -> void:
+	_mesh_child(_body, _acorn_mesh(0), _acorn_mat(0))
+	_mesh_child(_body, _acorn_mesh(1), _acorn_mat(1))
+	_extras.append(_glow_sprite(self, Color(1.0, 0.55, 0.15), 0.34, 0.16))   # [0] a hint of orange round it
+	_acorn_axis = Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-1.0, 1.0)).normalized()
+
+
 func _make_plain() -> void:
 	var s := SphereMesh.new()
 	s.radius = size
@@ -697,6 +765,18 @@ func _process(delta: float) -> void:
 				var m: Node3D = _extras[1 + i]
 				m.position = tilt * Vector3(cos(a), 0.0, sin(a)) * (0.16 + 0.025 * i)
 				m.set_instance_shader_parameter("spin", _t * 4.0 + i)
+		"potion":
+			# tumbling end over end about its own tilted axis, a wobble in it; a glint flashing on the glass now and then
+			if _potion < 0:
+				_potion_pick()
+			_body.basis = Basis(_potion_axis, _t * 10.0) * Basis(Vector3.FORWARD, sin(_t * 6.0) * 0.3)
+			var gl: Node3D = _extras[2]
+			gl.position = _body.basis * Vector3(0.035, 0.02, 0.0) + Vector3(0, 0, 0.02)
+			gl.set_instance_shader_parameter("spin", _t * 2.0)
+			gl.scale = Vector3.ONE * 0.17 * (0.35 + 0.9 * pow(0.5 + 0.5 * sin(_t * 10.0), 6.0))
+		"acorn":
+			# spinning end over end about its own tilted axis, wobbling a little
+			_body.basis = Basis(_acorn_axis, _t * 13.0) * Basis(Vector3.FORWARD, sin(_t * 5.0) * 0.25)
 		"storm_bolt":
 			_body.position = _rand_dir() * 0.008
 			_extras[0].set_instance_shader_parameter("spin", _t * 9.0)
@@ -907,6 +987,31 @@ func _trail_mote(p: Vector3) -> void:
 			_fly(parent, q, _sprite_mat(1 if pale else 0, WARDEN_HOT if pale else Color(0.3, 0.55, 1.0, 1.0), 2.2), p + jit * 2.0, {
 				"vel": _rand_dir() * 0.4, "drag": 2.0, "life": _rng.randf_range(0.5, 0.8),
 				"s0": _rng.randf_range(0.09, 0.14), "s1": 0.02, "sway": 0.05, "spin": _rng.randf_range(-3.0, 3.0)})
+		"potion":
+			# drips of the potion falling off it, little bubbles of it drifting, the odd glint
+			var pc: Color = POTIONS[maxi(_potion, 0)]
+			var r := _rng.randf()
+			if r < 0.45:
+				_fly(parent, q, _sprite_mat(4, Color(pc.r, pc.g, pc.b, 0.95), 1.5), p + jit, {
+					"vel": _rand_dir() * 0.3 + velocity * 0.03, "grav": 9.0, "life": _rng.randf_range(0.35, 0.55),
+					"s0": _rng.randf_range(0.06, 0.1), "s1": 0.04})
+			elif r < 0.72:
+				_fly(parent, q, _sprite_mat(3, Color(pc.r * 0.5 + 0.5, pc.g * 0.5 + 0.5, pc.b * 0.5 + 0.5, 0.9), 1.6), p + jit * 2.0, {
+					"vel": _rand_dir() * 0.25 + Vector3(0, 0.35, 0), "drag": 1.6, "life": _rng.randf_range(0.5, 0.8),
+					"s0": _rng.randf_range(0.04, 0.07), "s1": 0.08, "sway": 0.05})
+			else:
+				_fly(parent, q, _sprite_mat(1, Color(1.0, 1.0, 1.0, 1.0), 2.0), p + jit, {
+					"vel": _rand_dir() * 0.3, "life": 0.3, "s0": 0.1, "s1": 0.02, "spin": 4.0})
+		"acorn":
+			# tiny music notes bobbing up off it (orange, the odd white one), now and then a warm speck
+			if _rng.randf() < 0.7:
+				var nc := Color(1.0, 0.95, 0.85, 1.0) if _rng.randf() < 0.3 else Color(1.0, 0.55, 0.14, 1.0)
+				_fly(parent, q, _sprite_mat(2, nc, 1.5), p + jit * 2.0, {
+					"vel": _rand_dir() * 0.2 + Vector3(0, 0.45, 0), "drag": 1.6, "life": _rng.randf_range(0.55, 0.8),
+					"s0": _rng.randf_range(0.07, 0.1), "s1": 0.05, "sway": 0.05, "spin": _rng.randf_range(-0.8, 0.8)})
+			else:
+				_fly(parent, q, _sprite_mat(0, Color(1.0, 0.62, 0.22, 1.0), 1.8), p + jit, {
+					"vel": _rand_dir() * 0.25, "drag": 1.5, "life": 0.4, "s0": 0.07, "s1": 0.02})
 		"storm_bolt":
 			# sparks spitting off it, a few dropping away
 			var fall := _rng.randf() < 0.3
@@ -1168,6 +1273,73 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 				_fly(parent, q, _sprite_mat(1 if pale else 0, WARDEN_HOT if pale else Color(0.3, 0.55, 1.0, 1.0), 2.3), at + n * 0.08, {
 					"vel": out * _rng.randf_range(2.5, 3.6) + n * 0.6, "drag": 2.6, "life": _rng.randf_range(0.5, 0.8),
 					"s0": _rng.randf_range(0.12, 0.18), "s1": 0.02, "spin": _rng.randf_range(-5.0, 5.0)})
+		"potion":
+			# it shatters: a flash and a glint, shards of glass and the cork flung off and falling, a crown of drops, the
+			# potion splashed out flat over whatever it hit (a ring racing out, a puddle that spreads a little and fades),
+			# and a puff of its vapour curling up
+			if _potion < 0:
+				_potion_pick()
+			var pc: Color = POTIONS[_potion]
+			var pale := Color(pc.r * 0.45 + 0.55, pc.g * 0.45 + 0.55, pc.b * 0.45 + 0.55, 1.0)
+			_fly(parent, q, _sprite_mat(0, pale, 2.4), at + n * 0.12, {"life": 0.14, "s0": 0.9, "s1": 0.25})
+			_fly(parent, q, _sprite_mat(1, Color(1.0, 1.0, 1.0, 1.0), 2.4), at + n * 0.1, {"life": 0.2, "s0": 0.55, "s1": 0.05, "spin": 2.0})
+			for i in int(9 * count) + 2:
+				_fly(parent, _shard_mesh(i % 3), _potion_mat(_potion, 1), at + _rand_dir() * 0.04, {
+					"vel": (_rand_dir() + n * 1.3).normalized() * _rng.randf_range(1.4, 3.0), "grav": 9.8,
+					"life": _rng.randf_range(0.4, 0.6), "s0": _rng.randf_range(0.016, 0.03), "solid": true,
+					"rot": _rand_dir() * 15.0, "basis": Basis.from_euler(_rand_dir() * 3.0)})
+			_fly(parent, _potion_mesh(3), _potion_cork_mat(), at + n * 0.08, {
+				"vel": n * 2.6 + _rand_dir() * 0.7, "grav": 9.8, "life": 0.55, "s0": 1.0, "solid": true, "rot": _rand_dir() * 16.0})
+			for i in int(16 * count):
+				var a := TAU * i / maxf(16.0 * count, 1.0) + _rng.randf_range(-0.2, 0.2)
+				var out := flat.x * cos(a) + flat.y * sin(a)
+				_fly(parent, q, _sprite_mat(4, Color(pc.r, pc.g, pc.b, 0.95), 1.5), at, {
+					"vel": out * _rng.randf_range(1.0, 2.4) + n * _rng.randf_range(1.6, 3.4), "grav": 9.8,
+					"life": _rng.randf_range(0.4, 0.62), "s0": _rng.randf_range(0.07, 0.12), "s1": 0.04})
+			if not on_demon:
+				_fly(parent, q, _sprite_mat(3, Color(pc.r, pc.g, pc.b, 0.8), 1.3, false), pos + n * 0.02, {
+					"basis": flat, "life": 0.35, "s0": 0.15, "s1": 1.4})
+				_fly(parent, q, _sprite_mat(17, Color(pc.r, pc.g, pc.b, 0.92), 1.0, false), pos + n * 0.012, {
+					"basis": flat, "life": 3.2, "s0": 0.9, "s1": 1.15, "spin": 0.0001, "spin0": _rng.randf() * TAU})
+			for i in 3:
+				_fly(parent, q, _sprite_mat(18, Color(pale.r, pale.g, pale.b, 0.5), 1.15), at + n * 0.15 + _rand_dir() * 0.08, {
+					"vel": n * 0.4 + Vector3(0, 0.55, 0) + _rand_dir() * 0.2, "drag": 1.2, "life": _rng.randf_range(1.0, 1.4),
+					"s0": 0.3, "s1": 0.85, "spin": _rng.randf_range(-0.6, 0.6)})
+			for i in int(6 * count):
+				_fly(parent, q, _sprite_mat(1, pale, 2.2), at + n * 0.05, {
+					"vel": (_rand_dir() + n).normalized() * _rng.randf_range(1.2, 2.6), "grav": 2.0, "drag": 2.2,
+					"life": _rng.randf_range(0.3, 0.5), "s0": 0.13, "s1": 0.02, "spin": _rng.randf_range(-5.0, 5.0)})
+		"acorn":
+			# BONK: a cartoon burst and a ring on the surface, the cap popping off, the nut split in two halves flying
+			# apart, crumbs, a puff of dust, a couple of notes knocked loose
+			_fly(parent, q, _sprite_mat(0, Color(1.0, 0.93, 0.75, 1.0), 2.0), at + n * 0.1, {"life": 0.1, "s0": 0.5, "s1": 0.2})
+			_fly(parent, q, _sprite_mat(19, Color(1.0, 0.92, 0.45, 1.0), 1.5), at + n * 0.2, {
+				"life": 0.3, "s0": 0.35, "s1": 0.9, "spin": 0.0001, "spin0": _rng.randf() * TAU})
+			_fly(parent, q, _sprite_mat(3, Color(1.0, 0.58, 0.18, 0.85), 1.4, false), at + n * 0.01, {"basis": flat, "life": 0.3, "s0": 0.1, "s1": 1.0})
+			_fly(parent, _acorn_mesh(1), _acorn_mat(1), at + n * 0.07, {
+				"vel": n * 3.0 + _rand_dir() * 0.8, "grav": 9.8, "life": 0.7, "s0": 1.0, "solid": true, "rot": _rand_dir() * 14.0})
+			var side := flat.x.rotated(n, _rng.randf() * TAU)
+			for s in [1.0, -1.0]:
+				_fly(parent, _acorn_mesh(2), _acorn_mat(2), at + n * 0.05 + side * s * 0.015, {
+					"vel": side * s * _rng.randf_range(1.2, 1.8) + n * _rng.randf_range(1.6, 2.3), "grav": 9.8, "life": 0.65,
+					"s0": 1.0, "solid": true, "rot": _rand_dir() * 10.0,
+					"basis": Basis.looking_at(-side * s, n)})   # (a half's round side is its +z: outward)
+			for i in int(7 * count) + 2:
+				_fly(parent, _shard_mesh(i % 3), _acorn_mat(3), at + n * 0.03 + _rand_dir() * 0.02, {
+					"vel": (_rand_dir() + n * 1.2).normalized() * _rng.randf_range(0.9, 2.2), "grav": 9.8,
+					"life": _rng.randf_range(0.35, 0.55), "s0": _rng.randf_range(0.006, 0.011), "solid": true,
+					"rot": _rand_dir() * 15.0, "basis": Basis.from_euler(_rand_dir() * 3.0)})
+			if not on_demon:
+				for i in 4:
+					var a := TAU * i / 4.0 + _rng.randf_range(-0.4, 0.4)
+					var out := flat.x * cos(a) + flat.y * sin(a)
+					_fly(parent, q, _sprite_mat(18, Color(0.74, 0.62, 0.45, 0.5), 1.0), at + n * 0.08, {
+						"vel": out * _rng.randf_range(0.5, 0.9) + n * 0.25, "drag": 2.2, "life": _rng.randf_range(0.6, 0.9),
+						"s0": 0.18, "s1": 0.6, "spin": _rng.randf_range(-0.6, 0.6)})
+			for i in 2:
+				_fly(parent, q, _sprite_mat(2, Color(1.0, 0.55, 0.14, 1.0), 1.5), at + n * 0.15 + _rand_dir() * 0.06, {
+					"vel": n * 0.5 + Vector3(0, 0.6, 0) + _rand_dir() * 0.25, "drag": 1.4, "life": 0.7, "s0": 0.11, "s1": 0.06,
+					"sway": 0.05})
 		"storm_bolt":
 			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
 			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
@@ -1501,6 +1673,120 @@ static func _warden_orb_mat() -> ShaderMaterial:
 	return _cached("warden_orb_mat", func():
 		var m := ShaderMaterial.new()
 		m.shader = _shader("warden_orb", WARDEN_ORB_SHADER)
+		return m)
+
+
+# The Alchemist's bottles, about 0.19 tall round their middle, all with the same neck and lip (so one cork fits):
+# 0 a round flask, 1 a cone flask, 2 a tall shouldered bottle; 3 the cork (round its own middle). Smooth, 16 sides.
+const POTION_NECK := [[0.0185, 0.072], [0.0235, 0.0755], [0.0235, 0.083], [0.017, 0.0855], [0.0, 0.0855]]
+
+
+static func _potion_mesh(which: int) -> Mesh:
+	return _cached("potion_mesh_%d" % which, func():
+		var prof := []
+		match which:
+			0:
+				prof = [[0.0, -0.0848]]
+				for k in 13:
+					var a := deg_to_rad(lerpf(-62.0, 70.0, k / 12.0))
+					prof.append([0.062 * cos(a), -0.03 + 0.062 * sin(a)])
+				prof += [[0.019, 0.036]]
+			1:
+				prof = [[0.0, -0.085], [0.046, -0.085], [0.052, -0.082], [0.0545, -0.075], [0.036, -0.022], [0.021, 0.025],
+						[0.019, 0.036]]
+			2:
+				prof = [[0.0, -0.088], [0.03, -0.088], [0.034, -0.085], [0.0355, -0.076], [0.0355, -0.002], [0.033, 0.016],
+						[0.025, 0.03], [0.019, 0.04]]
+			_:
+				prof = [[0.0, -0.016], [0.0155, -0.016], [0.0165, 0.008], [0.019, 0.011], [0.0185, 0.0145], [0.0, 0.0155]]
+		if which < 3:
+			prof += POTION_NECK
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_lathe_smooth(st, prof, 16)
+		return st.commit())
+
+
+# A smooth solid of revolution about Y: profile [[radius, y], ...] from the bottom up, n sides, normals across the
+# profile's own slope (so it shades round), faces turned outward.
+static func _lathe_smooth(st: SurfaceTool, prof: Array, n: int, arc := TAU) -> void:   # (arc < TAU: part way round, the acorn's halves)
+	var nr := []
+	for k in prof.size():
+		var a: Array = prof[maxi(k - 1, 0)]
+		var b: Array = prof[mini(k + 1, prof.size() - 1)]
+		var d := Vector2(b[0] - a[0], b[1] - a[1]).normalized()
+		nr.append(Vector2(d.y, -d.x))   # (outward: the profile runs bottom to top)
+	for k in prof.size() - 1:
+		for i in n:
+			var q := []
+			for c in [[k, i], [k, i + 1], [k + 1, i + 1], [k + 1, i]]:
+				var ang: float = arc * c[1] / n
+				var pr: Array = prof[c[0]]
+				var nn: Vector2 = nr[c[0]]
+				q.append([Vector3(cos(ang) * pr[0], pr[1], sin(ang) * pr[0]), Vector3(cos(ang) * nn.x, nn.y, sin(ang) * nn.x).normalized()])
+			for t in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]:
+				var face: Vector3 = (t[1][0] - t[0][0]).cross(t[2][0] - t[0][0])
+				if face.length() < 1e-10:
+					continue
+				var out: Vector3 = t[0][1] + t[1][1] + t[2][1]
+				var tri: Array = [t[0], t[2], t[1]] if face.dot(out) > 0.0 else t   # (Godot's front faces wind clockwise)
+				for v in tri:
+					st.set_normal(v[1])
+					st.add_vertex(v[0])
+
+
+# mode 0 a bottle and its potion, 1 a shard of its glass (two-sided).
+static func _potion_mat(i: int, mode: int) -> ShaderMaterial:
+	return _cached("potion_%d_%d" % [i, mode], func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("potion" if mode == 0 else "potion_shard",
+				POTION_SHADER if mode == 0 else POTION_SHADER.replace("cull_back", "cull_disabled"))
+		m.set_shader_parameter("liq", POTIONS[i])
+		m.set_shader_parameter("mode", mode)
+		return m)
+
+
+static func _potion_cork_mat() -> StandardMaterial3D:
+	return _cached("potion_cork", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("#b08355")
+		m.roughness = 0.85
+		return m)
+
+
+# The acorn, ACORN_K times these sizes (m): 0 the nut (a blunt point at the bottom, a flat scar on top), 1 its cap (a
+# scaly cup with a stalk, its underside closed), 2 one half of the split nut (the nut's +z half, open: drawn two-sided).
+const ACORN_K := 1.25
+const ACORN_NUT := [[0.0, -0.067], [0.0035, -0.0655], [0.009, -0.061], [0.018, -0.052], [0.028, -0.039], [0.036, -0.024],
+		[0.0415, -0.009], [0.044, 0.004], [0.0435, 0.014], [0.041, 0.02], [0.0, 0.022]]
+
+
+static func _acorn_mesh(which: int) -> Mesh:
+	return _cached("acorn_mesh_%d" % which, func():
+		var prof: Array = ACORN_NUT
+		if which == 1:
+			prof = [[0.0, 0.019], [0.03, 0.013], [0.044, 0.0075], [0.0485, 0.0065], [0.0515, 0.011], [0.051, 0.02],
+					[0.046, 0.029], [0.036, 0.037], [0.021, 0.042], [0.0075, 0.0445], [0.0055, 0.047], [0.005, 0.058],
+					[0.0, 0.0595]]
+		var sc := []
+		for pr in prof:
+			sc.append([pr[0] * ACORN_K, pr[1] * ACORN_K])
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if which == 2:
+			_lathe_smooth(st, sc, 9, PI)
+		else:
+			_lathe_smooth(st, sc, 18)
+		return st.commit())
+
+
+# mode 0 the nut, 1 the cap, 2 a half (its inside pale), 3 a crumb of the kernel.
+static func _acorn_mat(mode: int) -> ShaderMaterial:
+	return _cached("acorn_%d" % mode, func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("acorn", ACORN_SHADER)
+		m.set_shader_parameter("mode", mode)
+		m.set_shader_parameter("k", ACORN_K)
 		return m)
 
 
@@ -1923,6 +2209,47 @@ void fragment() {
 		a = ring * (0.5 + 0.65 * smoothstep(0.35, 0.95, k16)) + 0.22 * pow(max(0.0, 1.0 - r), 2.0);
 		a *= 1.0 - smoothstep(0.82, 1.0, r);
 		k16 *= ring;
+	} else if (shape == 17) {
+		// a splash of potion lying on whatever it hit (Alchemist): a ragged pool, runs reaching out of it, drops flung
+		// round it; `spin` (fixed for each splash) is its shape. Darker inside, a bright wet rim and a sheen.
+		float ang = atan(p.y, p.x);
+		vec2 dirn = vec2(cos(ang), sin(ang));
+		float rad = 0.46 + 0.1 * (vnoise(dirn * 2.2 + vec2(spin * 3.1, spin * 1.7)) - 0.5) * 2.0
+				+ 0.05 * sin(ang * 7.0 + spin * 5.0);
+		float runs = 0.0;
+		for (int i = 0; i < 5; i++) {
+			float th = float(i) * 1.2566 + sin(spin * (1.3 + float(i))) * 0.5;
+			float dd = abs(sin((ang - th) * 0.5)) * 2.0;
+			runs = max(runs, (0.1 + 0.05 * sin(spin * 2.0 + float(i))) * exp(-dd * dd * 90.0));
+		}
+		float d = r - rad - runs;
+		float drops = 0.0;
+		for (int i = 0; i < 5; i++) {
+			float th = float(i) * 1.2566 + sin(spin * (2.1 + float(i) * 0.7)) * 0.6;
+			float rr = 0.74 + 0.12 * sin(spin * 3.0 + float(i) * 2.3);
+			float s = 0.03 + 0.025 * (0.5 + 0.5 * sin(spin * 4.0 + float(i)));
+			drops = max(drops, 1.0 - smoothstep(s - 0.012, s + 0.008, length(p - rr * vec2(cos(th), sin(th)))));
+		}
+		a = max(1.0 - smoothstep(-0.02, 0.012, d), drops) * 0.92;
+		k16 = smoothstep(-0.12, -0.01, d) + drops * 0.6;   // (the rim, for its colour)
+		a *= 1.0 - smoothstep(0.9, 1.0, r);
+	} else if (shape == 18) {
+		// a puff of potion vapour (Alchemist): a soft lumpy cloud
+		float n = vnoise(p * 3.0 + vec2(7.3, 2.1)) * 0.65 + vnoise(p * 6.5 + vec2(1.7, 9.4)) * 0.35;
+		a = (1.0 - smoothstep(0.25, 0.85, r + (n - 0.5) * 0.55)) * (0.55 + 0.45 * n);
+		a *= 1.0 - smoothstep(0.85, 1.0, r);
+	} else if (shape == 19) {
+		// a cartoon "bonk" (DJ Sqrltail_'s acorn): a jagged nine-pointed burst, its edge an orange outline, the
+		// fill bright toward the edge and hollow in the middle; `spin` (fixed for each) tilts it
+		float ang = atan(p.y, p.x);
+		float tri = abs(fract(ang * 9.0 / 6.2832 + 0.25) - 0.5) * 2.0;
+		float rs = 0.5 + 0.36 * pow(tri, 1.4) + 0.04 * sin(ang * 5.0 + spin * 3.0);
+		float d = r - rs;
+		float edge = 1.0 - smoothstep(0.025, 0.055, abs(d + 0.035));
+		float fill = (1.0 - smoothstep(-0.03, 0.0, d)) * smoothstep(0.12, 0.45, r) * 0.55;
+		a = max(edge, fill);
+		k16 = edge;
+		a *= 1.0 - smoothstep(0.92, 1.0, r);
 	} else {
 		float ang = atan(p.y, p.x);
 		float rays = pow(abs(cos(ang * 4.0)), 24.0) * 0.9 + pow(abs(cos(ang * 4.0 + 0.39)), 40.0) * 0.6;
@@ -1935,6 +2262,11 @@ void fragment() {
 		c = mix(c, vec3(1.0, 0.96, 0.85), 0.35 * (1.0 - smoothstep(0.0, 0.08, abs(length(vec2(p.x, p.y * 1.08 - 0.04)) - 0.56))));
 	} else if (shape == 16) {
 		c = mix(c, vec3(0.68, 0.82, 1.0), smoothstep(0.3, 0.9, k16) * 0.6);
+	} else if (shape == 17) {
+		float sheen = exp(-pow((p.x + p.y) * 2.2 - 0.5, 2.0) * 3.0) * (1.0 - k16);
+		c = mix(c * 0.62, c * 1.15 + 0.08, clamp(k16, 0.0, 1.0)) + vec3(0.18) * sheen;
+	} else if (shape == 19) {
+		c = mix(mix(vec3(1.0, 0.98, 0.9), c, smoothstep(0.2, 0.6, r)), vec3(1.0, 0.42, 0.06), k16);
 	} else if (shape == 9 || shape == 10) {
 		// white-gold at the heart, the colour in the middle, crimson at the flames' ends
 		c = mix(vec3(1.0, 0.97, 0.86), c, smoothstep(0.02, 0.4, r));
@@ -2115,6 +2447,29 @@ void fragment() {
 		float tw = step(0.64, h1(cell + floor(TIME * 10.0) * 3.7)) * exp(-(lx * lx + ly * ly) * 55.0);
 		a = (1.0 - v * v) * 0.5 + strands * 0.45 + core * 0.3 + tw;
 		c = mix(c, vec3(0.8, 0.9, 1.0), tw * 0.7);
+	} else if (style == 14) {
+		// Alchemist: a wisp of the potion's vapour curling behind it, paling toward the tail, little bubbles in it
+		float x = v + sin(t * 12.0 - TIME * 7.0) * 0.3 * t;
+		float body = exp(-x * x * 4.0);
+		c = mix(col.rgb, mix(col.rgb, col2.rgb, 0.65), smoothstep(0.0, 0.8, t));
+		vec2 g = vec2(t * 34.0, v * 2.0 + 2.0);
+		vec2 cell = floor(g);
+		float rnd = h1(cell.x * 5.7 + cell.y * 19.1);
+		vec2 f = fract(g) - 0.5 - (vec2(h1(rnd * 9.7), h1(rnd * 4.3)) - 0.5) * 0.4;
+		float br = 0.16 + 0.12 * rnd;
+		float bub = step(0.82, rnd) * (exp(-pow((length(f) - br) * 20.0, 2.0)) + 0.25 * step(length(f), br));
+		a = body * 0.5 * (1.0 - 0.3 * t) + bub * 0.85 * (1.0 - t);
+		c = mix(c, vec3(1.0), bub * 0.45);
+	} else if (style == 15) {
+		// DJ Sqrltail_: a soft haze of Dutch orange with a waveform running down it, swelling on every beat (~128 a minute)
+		float beat = pow(1.0 - fract(TIME * 2.133), 3.0);
+		float amp = (0.25 + 0.45 * beat) * (0.4 + 0.6 * sin(t * 3.14159));
+		float wv = v - sin(t * 38.0 - TIME * 16.0) * amp * (0.6 + 0.4 * sin(t * 9.0 + 1.3));
+		float line = exp(-wv * wv * 70.0);
+		float haze = exp(-v * v * 3.5);
+		c = mix(col.rgb, col2.rgb, smoothstep(0.0, 0.9, t));
+		c = mix(c, vec3(1.0, 0.93, 0.8), line * 0.55);
+		a = haze * 0.32 + line * (0.55 + 0.35 * beat);
 	} else if (style == 8) {
 		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
 		float seg = t * 13.0;
@@ -2528,3 +2883,143 @@ class Zap extends MeshInstance3D:
 				im.surface_set_uv(Vector2.ZERO)
 				im.surface_add_vertex(Vector3.ZERO)
 		im.surface_end()
+
+
+# The Alchemist's bottle (mode 0): clear glass, the potion in it glowing softly and keeping to the bottom in the world's
+# own down whichever way the bottle tumbles, its surface sloshing, a bright line at the surface, bubbles rising, a tall
+# glint down one side. Mode 1: a shard of the broken glass (drawn two-sided). `liq` arrives linear (source_color).
+const POTION_SHADER := """
+shader_type spatial;
+render_mode blend_mix, cull_back, depth_draw_opaque, specular_schlick_ggx;
+uniform vec4 liq : source_color = vec4(1.0);
+uniform int mode = 0;
+varying vec3 rel;   // from its middle, in the world's directions
+varying vec3 lp;
+vec3 L(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+void vertex() {
+	lp = VERTEX;
+	rel = mat3(MODEL_MATRIX) * VERTEX;
+}
+void fragment() {
+	vec3 pc = liq.rgb;
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float fres = pow(1.0 - facing, 3.0);
+	float streak = exp(-pow((NORMAL.x + 0.45) * 7.0, 2.0)) * smoothstep(-0.6, 0.2, NORMAL.y);
+	vec3 glass = L(vec3(0.86, 0.92, 0.97));
+	vec3 c;
+	vec3 em;
+	float a;
+	if (mode == 0) {
+		float sc = max(length(MODEL_MATRIX[1].xyz), 1e-5);
+		vec3 rw = rel / sc;
+		float lv = -0.004 + 0.007 * sin(TIME * 9.0 + rw.x * 70.0) + 0.005 * sin(TIME * 13.0 + rw.z * 90.0);
+		float inl = 1.0 - smoothstep(lv - 0.0025, lv + 0.0025, rw.y);
+		float men = exp(-pow((rw.y - lv) / 0.004, 2.0));
+		float bub = 0.0;
+		float ang = atan(lp.z, lp.x);
+		float rr = length(lp.xz);
+		for (int k = 0; k < 6; k++) {
+			float fk = float(k);
+			float th = fk * 2.39996 - 3.14159;
+			float yb = -0.08 + fract(TIME * (0.5 + 0.13 * fk) + fk * 0.37) * 0.1;
+			float da = abs(mod(ang - th + 3.14159, 6.28318) - 3.14159) * rr;
+			float d = length(vec2(da, lp.y - yb)) - (0.0035 + 0.0015 * fract(fk * 0.618));
+			bub = max(bub, exp(-pow(d / 0.0012, 2.0)) + 0.35 * step(d, 0.0));
+		}
+		vec3 lc = pc * (0.5 + 0.5 * facing);
+		lc = mix(lc, mix(pc, vec3(1.0), 0.6), clamp(bub, 0.0, 1.0));
+		c = mix(glass * 0.18 + pc * 0.05, lc, inl);
+		c = mix(c, mix(pc, vec3(1.0), 0.5), men * 0.8);
+		em = pc * (0.85 * inl + 0.6 * men + 0.5 * bub * inl) + pc * 0.06;
+		a = mix(0.2 + 0.65 * fres, 0.9, inl);
+	} else {
+		c = glass * 0.5 + pc * 0.25;
+		em = pc * 0.25;
+		a = 0.5 + 0.45 * fres;
+	}
+	c = mix(c, vec3(1.0), streak * 0.7);
+	em += vec3(0.9) * streak * 0.5;
+	ALBEDO = c;
+	EMISSION = em;
+	ALPHA = clamp(max(a, streak * 0.85), 0.0, 1.0);
+	ROUGHNESS = 0.06;
+	SPECULAR = 0.8;
+	RIM = 0.3;
+	RIM_TINT = 0.4;
+}
+"""
+
+
+# DJ Sqrltail_'s acorn (_acorn_mat): mode 0 the nut (glossy chestnut, darker to the point, faint streaks along it, a
+# pale scar on top), 1 the cap (overlapping scales in rows, dark between them, a stalk, a smoother pale underside),
+# 2 a split half (outside the nut, inside the pale kernel), 3 a crumb of kernel. Colours as seen, made linear once.
+const ACORN_SHADER := """
+shader_type spatial;
+render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx;
+uniform int mode = 0;
+uniform float k = 1.25;
+varying vec3 lp;
+varying vec3 ln;
+vec3 L(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+float hh(vec2 c) {
+	uvec2 u = uvec2(ivec2(c) + ivec2(65536));
+	uint h = (u.x * 1597334677u) ^ (u.y * 3812015801u);
+	h = (h ^ (h >> 16u)) * 2246822519u;
+	h ^= h >> 13u;
+	return float(h & 65535u) / 65535.0;
+}
+void vertex() {
+	lp = VERTEX / k;
+	ln = NORMAL;
+}
+void fragment() {
+	float ang = atan(lp.z, lp.x);
+	float y = lp.y;
+	vec3 c;
+	float rough = 0.24;
+	float spec = 0.65;
+	bool inner = (mode == 2 && !FRONT_FACING) || mode == 3;
+	if (inner) {
+		float g = hh(floor(lp.xy * 900.0) + floor(lp.z * 900.0));
+		c = mix(vec3(0.86, 0.76, 0.52), vec3(0.95, 0.88, 0.66), g * 0.6 + 0.2);
+		rough = 0.85;
+		spec = 0.3;   // (a back face's NORMAL already arrives turned round: cull_disabled)
+	} else if (mode == 1) {
+		if (y > 0.0445 && length(lp.xz) < 0.0075) {
+			c = vec3(0.4, 0.29, 0.16) * (0.85 + 0.15 * sin(ang * 5.0));
+			rough = 0.85;
+		} else if (ln.y < -0.4) {
+			c = vec3(0.62, 0.5, 0.31);
+			rough = 0.6;
+		} else {
+			// shingled scales: each a rounded tongue pointing to the rim, pale at its tip, shaded where the row above
+			// laps over it
+			vec2 g = vec2(ang / 6.2832 * 24.0, (0.047 - y) / 0.005);
+			float row = floor(g.y);
+			g.x += 0.5 * mod(row, 2.0);
+			vec2 cell = floor(g);
+			vec2 f = fract(g) - vec2(0.5, 0.2);
+			float d = length(vec2(f.x * 1.05, max(f.y, 0.0) * 1.3));
+			float sc = 1.0 - smoothstep(0.42, 0.56, d);
+			float tone = hh(cell + vec2(row * 7.0, 3.0));
+			float lap = smoothstep(-0.2, 0.25, f.y);
+			vec3 sk = mix(vec3(0.42, 0.32, 0.19), vec3(0.74, 0.62, 0.42), lap) * (0.85 + 0.3 * tone);
+			c = mix(vec3(0.3, 0.21, 0.12), sk, sc);
+			rough = 0.78;
+			spec = 0.4;
+		}
+	} else {
+		float st = 0.5 + 0.5 * sin(ang * 11.0 + sin(y * 120.0 + ang * 3.0) * 0.6);
+		c = mix(vec3(0.32, 0.18, 0.07), vec3(0.6, 0.36, 0.15), smoothstep(-0.066, -0.03, y));
+		c *= 0.86 + 0.14 * st;
+		c = mix(c, vec3(0.6, 0.48, 0.22), smoothstep(-0.002, 0.016, y) * 0.45);
+		c = mix(c, vec3(0.2, 0.12, 0.06), 1.0 - smoothstep(-0.0665, -0.062, y));
+		c = mix(c, vec3(0.78, 0.66, 0.44), smoothstep(0.0195, 0.021, y));
+	}
+	ALBEDO = L(c);
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+	RIM = 0.15;
+	RIM_TINT = 0.5;
+}
+"""

@@ -78,11 +78,12 @@ static func add(sk: Skeleton3D, mat: ShaderMaterial) -> void:
 # Dec 11 (Ted: "The Foxfire Swindler's snout is just a little too long and narrow, please widen and shorten a little"):
 # past the eyes the drawn muzzle (head shell, nose, teeth) is drawn SNOUT_K shorter and up to SNOUT_W wider about its
 # middle, below the eyes only. Drawn points only (finish(), before grow): CUSTOM0 keeps the built ones, so every mask
-# in the shader still lines up.
+# in the shader still lines up. Dec 11, again (Ted: "still too long"): SNOUT_K 0.84 -> 0.66, a touch wider so it
+# stays a fox's wedge.
 const SNOUT_Z0 := 0.09
 const SNOUT_EASE := 0.04
-const SNOUT_K := 0.84
-const SNOUT_W := 1.17
+const SNOUT_K := 0.66
+const SNOUT_W := 1.2
 
 static func snout(p: Vector3) -> Vector3:
 	var q := p - C
@@ -838,10 +839,12 @@ static func horn_mesh() -> ArrayMesh:
 	var to_bone := K.space("head")
 	var down := (to_bone.basis * Vector3.DOWN).normalized()
 	for side: float in [-1.0, 1.0]:
-		var rel := [Vector3(0.03, 0.112, 0.018), Vector3(0.037, 0.138, 0.01), Vector3(0.045, 0.158, -0.012),
-				Vector3(0.05, 0.168, -0.042), Vector3(0.052, 0.178, -0.064), Vector3(0.05, 0.196, -0.072)]
-		# (rooted on his crown, whatever the skull's shape)
-		var d0 := Vector3(0.03, 0.12, 0.012).normalized()
+		# Dec 11 (Ted: "his horns pierce his ears"): rooted further forward on his brow and kept in front of the ears'
+		# inner edges all the way up, curling back and hooking up at the tip (they ran back through the ears' roots)
+		var rel := [Vector3(0.026, 0.108, 0.046), Vector3(0.031, 0.134, 0.05), Vector3(0.036, 0.157, 0.044),
+				Vector3(0.039, 0.174, 0.03), Vector3(0.037, 0.186, 0.016), Vector3(0.032, 0.2, 0.016)]
+		# (rooted on his brow, whatever the skull's shape)
+		var d0 := Vector3(0.026, 0.11, 0.046).normalized()
 		var shift: Vector3 = d0 * _radius(d0) * 0.95 - (rel[0] as Vector3)
 		var pts := []
 		for q: Vector3 in rel:
@@ -908,11 +911,16 @@ static func material(skin_hex := "") -> ShaderMaterial:
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	if skin_hex != "" and not Color(skin_hex).is_equal_approx(Color(PALETTE["fur"])):
-		# a skin colour from the Wardrobe tints his red fur (a silver, an arctic or a sooty fox); the white and the socks stay
+		# a skin colour from the Wardrobe recolours his fur alone (a silver, an arctic, a sooty or a violet fox): each fur
+		# tone takes the colour's hue, keeping its own offset from the base red, and its saturation and brightness scaled
+		# by how the colour stands to that red; the white, the socks, the clothes stay. (Ted, Dec 11: the old tint
+		# multiplied by a luminance ratio, so saturated colours blew past white and halfway mixes went muddy.)
 		var tint := Color(skin_hex)
-		for k in ["fur", "fur_dark", "fur_tip", "fur_light"]:
+		var base := Color(PALETTE["fur"])
+		for k in ["fur", "fur_dark", "fur_tip", "fur_light", "sheen"]:
 			var c0: Color = params[k + "_col"]
-			params[k + "_col"] = c0.lerp(tint * (c0.get_luminance() / maxf(tint.get_luminance(), 0.05)) * 1.4, 0.5)
+			params[k + "_col"] = Color.from_hsv(fposmod(tint.h + c0.h - base.h, 1.0),
+					clampf(tint.s * c0.s / base.s, 0.0, 1.0), clampf(c0.v * tint.v / base.v, 0.0, 1.0))
 	# (Godot turns a Color sent to a vec3 uniform linear, and the shader does it again: send them as seen, pre-undone)
 	for k in params:
 		params[k] = (params[k] as Color).linear_to_srgb()

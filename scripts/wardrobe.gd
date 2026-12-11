@@ -334,6 +334,8 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	var card := _card(grid, tex, o[1], on, func(): _pick(slot, value, whole_pic), key)
 	if live:
 		card.add_child(live)
+	if slot == "trail" and Characters.locked_trail(cur, team) != "":
+		_lock_card(card, o[0] == Characters.locked_trail(cur, team))
 	if not slot in Characters.BODY_SLOTS:
 		return
 	var k := Characters.body_kind(str(o[0]))
@@ -355,6 +357,49 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.get_child(0).add_child(gap)
 	card.get_child(0).move_child(gap, 0)
+
+
+# The Blessing tab while an outfit with a blessing of its own is worn (Ted, Dec 11: the Veiled Warden always throws his
+# orb, Characters.LOCKED_TRAILS): his card carries a small drawn padlock and "the Warden's own"; the others can't be picked.
+func _lock_card(card: Button, mine: bool) -> void:
+	if not mine:
+		card.disabled = true
+		card.modulate = Color(1, 1, 1, 0.38)
+		card.tooltip_text += "\nLocked: the Veiled Warden always throws his own orb (take off his hood or robes to choose)."
+		return
+	card.tooltip_text += "\nThe Warden's own: his set always throws it."
+	var tag := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.06, 0.16, 0.82)
+	sb.border_color = Color(0.45, 0.65, 1.0, 0.9)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 6
+	tag.add_theme_stylebox_override("panel", sb)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = Vector2(6, 6)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_child(row)
+	var lock := Control.new()   # (drawn, not a glyph: the fallback font has no padlock)
+	lock.custom_minimum_size = Vector2(12, 16)
+	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lock.draw.connect(func():
+		var c := Color(0.85, 0.92, 1.0)
+		lock.draw_arc(Vector2(6, 7), 3.2, PI, TAU, 10, c, 1.6, true)
+		lock.draw_line(Vector2(2.8, 7), Vector2(2.8, 8.5), c, 1.6)
+		lock.draw_line(Vector2(9.2, 7), Vector2(9.2, 8.5), c, 1.6)
+		lock.draw_rect(Rect2(1, 8.5, 10, 6.5), c)
+		lock.draw_rect(Rect2(5.2, 10.5, 1.6, 2.6), Color(0.03, 0.06, 0.16)))
+	row.add_child(lock)
+	var l := Label.new()
+	l.text = "the Warden's own"
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(l)
+	card.add_child(tag)
 
 
 # The card tint for a body kind (none for the classic body).

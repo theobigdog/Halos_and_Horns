@@ -19,6 +19,10 @@ const KINDS := {
 	"unicorn_horn": {"label": "Pegasus Maiden", "color": Color(0.97, 0.84, 0.94)},
 	"lantern": {"label": "Lantern Guide", "color": Color(1.0, 0.75, 0.4)},
 	"warden_orb": {"label": "Veiled Warden", "color": Color(0.25, 0.53, 1.0)},
+	# (Ted, Dec 11: "The Alchemist MUST have a Blessing in the form of little potion bottles, which are different colors")
+	"potion": {"label": "Alchemist", "color": Color(0.66, 0.42, 1.0)},
+	# (Ted, Dec 11: "Please add an acorn Blessing for squirrel": DJ Sqrltail_'s acorn, bonking and splitting where it lands)
+	"acorn": {"label": "DJ Sqrltail_", "color": Color(1.0, 0.54, 0.12)},
 }
 
 

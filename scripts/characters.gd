@@ -139,7 +139,7 @@ const LISTED_HEADS := {
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
 		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""], ["Jess", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""],
-		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
+		["TallSkeletonRogueBare", "Swashbuckler's skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
 }
 # (a label "": its script's LABEL. The Dec 8 pairs still being built are listed whole as soon as their scripts exist;
 # each is listed on the team its script's ROLE says, whichever list it sits in here.)
@@ -232,13 +232,16 @@ const SKINS := [
 	# to have a few more color options"): two more tones taken from Rowan and Amari, three more fun colours
 	["peach", "Peach", "#e8bf9f", ""], ["bronze", "Bronze", "#a37c63", ""], ["sky", "Sky blue", "#9cc6ef", ""],
 	["lavender", "Lavender", "#b49ae0", ""], ["seafoam", "Seafoam", "#86cfb4", ""],
+	# Dec 11 (Ted): Jess's first skin, kept for demons as what a demon calls human flesh (for one passing as an angel),
+	# and a lighter purple for the demons, magenta
+	["meatsuit", "Meatsuit", "#e7a796", ""], ["magenta", "Magenta", "#d24fb4", ""],
 ]
 # The KayKit textures are a palette of 8 x 4 swatches; on the adventurers' heads the hair is swatch (1, 0).
 const SWATCHES := Vector2(8, 4)
 const HAIR_SWATCH := Vector2(1, 0)
 const TEAM_SKINS := {
 	"angel": ["natural", "pale", "peach", "tan", "bronze", "brown", "dark", "ghost", "gold", "rose", "ocean", "sky", "lavender", "seafoam"],
-	"demon": ["natural", "hellred", "blood", "ash", "coal", "zombie", "violet", "sulfur"],
+	"demon": ["natural", "hellred", "blood", "ash", "coal", "zombie", "violet", "magenta", "sulfur", "meatsuit"],
 }
 const TRAILS := {
 	# angels: which blessing they throw (blessings.gd: same damage, different look)
@@ -246,7 +249,8 @@ const TRAILS := {
 		["feather", "Feather", "#f2f2ff"], ["choir", "Choir Note", "#d9a6ff"], ["stained_glass", "Stained-glass Saint", "#f27399"],
 		["storm_bolt", "Storm Seraph", "#8cccff"], ["holy_fire", "Rising Phoenix", "#ffb840"],
 		["prismatic", "Prismatic Seraph", "#ff9be6"],
-		["unicorn_horn", "Pegasus Maiden", "#f7d6f0"], ["lantern", "Lantern Guide", "#ffcf7a"], ["warden_orb", "Veiled Warden", "#3f86ff"]],
+		["unicorn_horn", "Pegasus Maiden", "#f7d6f0"], ["lantern", "Lantern Guide", "#ffcf7a"], ["warden_orb", "Veiled Warden", "#3f86ff"],
+		["potion", "Alchemist", "#a86bff"], ["acorn", "DJ Sqrltail_", "#ff8a1f"]],
 	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"],
 		["crimson", "Crimson flame", "#e8203a"], ["gold", "Gold flame", "#ffc21a"], ["white_hot", "White-hot flame", "#fff3dc"], ["pink", "Pink flame", "#ff4fb8"],
 		["smoke", "Black smoke", "#3a3038"],
@@ -482,12 +486,54 @@ static func with_body(outfit: Dictionary, slot: String, value: String, role: Str
 	var o := outfit.duplicate()
 	o[slot] = value
 	if not slot in BODY_SLOTS:
-		return o
+		return _lock_trail(o, role)
 	var was := _whole_of(outfit)
 	o = _fit_body(o, slot, role)
 	var now := _whole_of(o)
 	if now != "" and now != was and own_trail(now, role) != "":
 		o["trail"] = own_trail(now, role)   # (Ted, Dec 9: putting on the Prismatic Seraph brings her blessing)
+	# (Ted, Dec 11: in Jess's set, a click on Karen's head changed the skin too. "natural" is the head's own colour and
+	# the Skin tab lights that head's card, so it reads as the colour you chose: a new head keeps it, as that card.
+	# Only a matching set or the shrine's looks put "natural" back on, by design.)
+	if str(o.get("skin", "")) == "natural" and body_piece(str(o["head"])) != body_piece(str(outfit.get("head", ""))):
+		var keep := natural_card(str(outfit.get("head", "")), role)
+		if keep != "":
+			o["skin"] = keep
+	return _lock_trail(o, role)
+
+
+# The Skin card "natural" lights while `head` is worn (its own colour's card, the plain card it folds into, or the
+# listed outfit card of that colour); "" for a head with no colour of its own (skulls, stone).
+static func natural_card(head: String, role: String) -> String:
+	var hex := natural_skin_of(head).to_lower()
+	if hex == "":
+		return ""
+	var c := skin_card(OWN_SKIN + head)
+	if options("skin", role).any(func(s): return s[0] == c):
+		return c
+	for s in outfit_skins(role):
+		if s[2] == hex:
+			return s[0]
+	return ""
+
+
+# Blessings an outfit is never without (Ted, Dec 11: the Veiled Warden always throws his orb). While his head or robes
+# are worn the Blessing is his (the Wardrobe locks its card); any other angel may still pick it.
+const LOCKED_TRAILS := {"VeiledWarden": "warden_orb"}
+
+
+static func locked_trail(o: Dictionary, role: String) -> String:
+	for s in ["head", "upper"]:
+		var t: String = LOCKED_TRAILS.get(body_piece(str(o.get(s, ""))), "")
+		if t != "" and TRAILS.get(role, []).any(func(e): return e[0] == t):
+			return t
+	return ""
+
+
+static func _lock_trail(o: Dictionary, role: String) -> Dictionary:
+	var t := locked_trail(o, role)
+	if t != "":
+		o["trail"] = t
 	return o
 
 
@@ -495,7 +541,7 @@ static func with_body(outfit: Dictionary, slot: String, value: String, role: Str
 # automatically change to the prismatic blessing"). Its matching set and any change that leaves you wearing that whole
 # outfit (head, upper and lower its own) put it on; a single piece doesn't. Anything can still be picked after.
 const OWN_TRAILS := {"GlassSaint": "stained_glass", "StormSeraph": "storm_bolt", "RisingPhoenix": "holy_fire",
-	"PegasusKnight": "unicorn_horn", "LanternGuide": "lantern", "VeiledWarden": "warden_orb",
+	"PegasusKnight": "unicorn_horn", "LanternGuide": "lantern", "VeiledWarden": "warden_orb", "Alchemist": "potion", "SquirrelAngel": "acorn",
 	"PrismaticSeraph": "prismatic", "MagmaGolem": "magma", "DeepLure": "abyss_glow", "PrismaticFiend": "prismatic_flame",
 	"FoxfireSwindler": "coin_toss", "ElementalWater": "bubble_spray", "BogBrute": "swamp_gas", "SkunkDemon": "swamp_gas",
 	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire"}
@@ -657,7 +703,7 @@ static func clean_outfit(o, role: String) -> Dictionary:
 		out[slot] = v if ok else d[slot]
 	# the pieces share one body: the head says which (pieces for another body, from a file or another player, become
 	# that head's own). Older outfits (a tall body whole, or classic pieces) come through as they were.
-	return _fit_body(out, "head", role)
+	return _lock_trail(_fit_body(out, "head", role), role)   # (a saved Warden with another blessing: his orb)
 
 
 # What this machine's own player may wear (its settings, its saved looks): clean_outfit, but the Sara set only on its
@@ -669,7 +715,7 @@ static func own_outfit(o, role: String) -> Dictionary:
 		for slot in out:
 			if SaraSet.accepts(slot, out[slot], role):
 				out[slot] = d[slot]
-		out = _fit_body(out, "head", role)   # (a default piece next to pieces of another body)
+		out = _lock_trail(_fit_body(out, "head", role), role)   # (a default piece next to pieces of another body)
 	return out
 
 

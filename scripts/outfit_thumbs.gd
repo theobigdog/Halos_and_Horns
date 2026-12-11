@@ -29,14 +29,26 @@ const FILL := {"crown": 0.8, "head": 0.86, "upper": 0.78, "lower": 0.9, "all": 0
 const YAW := {"crown": 0.45, "head": 0.4, "upper": 0.35, "lower": 0.35, "all": 0.35}
 const LIFT := {"crown": 0.5, "head": 0.08, "upper": 0.1, "lower": 0.14, "all": 0.12}
 const DIR := "user://outfit_thumbs"
-# Heads whose picture is trimmed to the head and a sliver of neck (Ted, Dec 10: "The Wardrobe's Head previews, for both
-# teams, for the very basic models, has WAY too much neck showing"): the starter heads and the other plain heads on a
-# long bare neck. (Hair, a beard or a collar below the chin keeps a picture whole anyway: neck_cut.)
-const TRIM_NECK := ["AngelNovice", "AngelSentinel", "AngelHerald", "TallKnightBare", "TallKnightAmari",
-	"TallBarbarianRowan", "PearlyBouncer", "SeasonSummer", "SeasonWinter", "Alchemist",
-	"DemonScamp", "DemonBrawler", "DemonTrickster", "ElementalFire", "FallenPaladin", "PrismaticFiend"]
-const TRIM_FILL := 0.8            # (a trimmed head's share of the card: a little room round it)
-const TRIM_SLIVER := 0.09         # (the neck left under the chin, of the head's height)
+# Head cards (Ted, Dec 10: "WAY too much neck showing"; Dec 11: "crazy-long necks", "the Warden is zoomed out more
+# than the others", "More weirdly-shaped head-shots"): every head is framed on ITSELF from the chin up, never on the
+# whole piece (a long neck, hair down the back, a capelet). The chin is found on the head's own mesh (`chin_point`: the
+# lowest point the head bone alone carries along the front of the face: a chin, a jaw, a beard's tip, a helmet's edge),
+# carried by the head bone's pose; CHIN gives a head's chin height by hand (the rig's model space) where that misreads.
+# The card is cut a sliver under it (CHIN_SLIVER), and every head is drawn at one scale (HEAD_VIEW: the card's height
+# in metres), so faces match from card to card; only a head that wouldn't fit (tall horns, a hat, big ears) is drawn
+# smaller, down to HEAD_VIEW_MAX. Any change here: bump wardrobe_pieces.gd HEAD_STYLE.
+const CHIN := {}
+const CHIN_DEFAULT := 1.96        # (no mesh to read: the men's chin)
+const CHIN_SLIVER := 0.035        # (model units of neck left under the chin)
+const CHIN_MID := 0.035           # (how far either side of the middle the chin is looked for, model units)
+const CHIN_FACE_DEPTH := 0.055   # (women's heads: how far behind the nose's tip the chin may be, model units)
+const CHIN_FACE_TOP := 2.075     # (and no higher than the nose: the face's front is looked for under it)
+const HEAD_VIEW := 0.36           # (metres the card's height spans at a head's own scale)
+const HEAD_VIEW_MAX := 0.5
+const HEAD_FILL := Vector2(0.9, 0.86)  # (the share of the card's width / height a head may take)
+const HEAD_SOLID := 0.12          # (solid_box)
+# Heads held at the common scale whatever is round them (Deep Lure: her fan of lure-lit strands would shrink her face).
+const HEAD_VIEW_OF := {"DeepLure": HEAD_VIEW}
 
 var use_disk := true              # (false: never read or keep pictures in user://: the bake tool, timing)
 var _view: SubViewport
@@ -224,7 +236,7 @@ func _make(k: String, team: String, outfit: Dictionary, show: String) -> void:
 			_busy = false
 			return
 		model.visible = true
-	var img: Image = await shoot(model, show, show == "head" and str(outfit.get("head", "")) in TRIM_NECK)
+	var img: Image = await shoot(model, show, str(outfit.get("head", "")))
 	if img != null and not img.is_empty():
 		if use_disk:
 			img.save_png("%s/%s.png" % [DIR, k])
@@ -238,8 +250,8 @@ func _make(k: String, team: String, outfit: Dictionary, show: String) -> void:
 # from afar, then the camera moves so what was drawn fills the frame, twice (any size of thing: a halo, a dragon).
 # show: "crown", "head", "upper", "lower" or "all" (its camera, YAW / LIFT / FILL). An upper body is framed on
 # itself, its wings left out of the reckoning (they may run off the card: the clothes are what the card is about).
-# `trim`: a head picture cut under the chin (TRIM_NECK).
-func shoot(model: Node3D, show: String, trim := false) -> Image:
+# `head`: the head's id, for a head picture (framed from its chin up at one scale: CHIN, HEAD_VIEW).
+func shoot(model: Node3D, show: String, head := "") -> Image:
 	for c in _stage.get_children():
 		if c != model:
 			c.free()
@@ -253,7 +265,9 @@ func shoot(model: Node3D, show: String, trim := false) -> Image:
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	await RenderingServer.frame_post_draw   # (the pose: the idle animation has run a frame)
 	var wings: Node3D = model.find_child("WingMount", true, false) if show == "upper" else null
+	var chin = chin_point(model, head) if show == "head" else null   # (the cut under the chin, world space)
 	var img: Image = null
+	var cut_row := -1
 	for pass_i in 3:
 		if wings != null:
 			wings.visible = pass_i == 2
@@ -263,28 +277,36 @@ func shoot(model: Node3D, show: String, trim := false) -> Image:
 		await RenderingServer.frame_post_draw
 		img = _view.get_texture().get_image()
 		var box := img.get_used_rect()
+		cut_row = -1
+		if chin != null:
+			cut_row = roundi(_cam.unproject_position(chin).y)
+			if cut_row > box.position.y + 4 and cut_row < box.end.y:   # (else nothing to cut: framed whole)
+				box = solid_box(img.get_region(Rect2i(0, 0, int(vs.x), cut_row)))
+			else:
+				cut_row = -1
 		if pass_i == 2 or box.size.x < 2 or box.size.y < 2:
 			break
 		var half_h := tan(deg_to_rad(_cam.fov) * 0.5) * dist
 		var half_w := half_h * vs.x / vs.y
-		var c := (Vector2(box.position) + Vector2(box.size) * 0.5) / vs * 2.0 - Vector2.ONE   # (-1..1, y down)
 		var b := _cam.global_transform.basis
+		if cut_row >= 0:
+			# a head: the card spans HEAD_VIEW metres (more only if what is above the chin wouldn't fit), the cut on
+			# its bottom edge, the head's middle across
+			var per_px := 2.0 * half_h / vs.y
+			var need := maxf((cut_row - box.position.y) * per_px / HEAD_FILL.y, box.size.x * per_px / HEAD_FILL.x * vs.y / vs.x)
+			var view_h := clampf(need, HEAD_VIEW, HEAD_VIEW_OF.get(head, HEAD_VIEW_MAX))
+			var cx := (box.position.x + box.size.x * 0.5) / vs.x * 2.0 - 1.0
+			var cut_x := _cam.unproject_position(chin).x / vs.x * 2.0 - 1.0
+			dist = view_h * 0.5 / tan(deg_to_rad(_cam.fov) * 0.5)
+			focus = chin + b.x * (cx - cut_x) * half_w + b.y * view_h * 0.5
+			continue
+		var c := (Vector2(box.position) + Vector2(box.size) * 0.5) / vs * 2.0 - Vector2.ONE   # (-1..1, y down)
 		focus += b.x * c.x * half_w - b.y * c.y * half_h
 		dist = maxf(dist * maxf(box.size.x / vs.x, box.size.y / vs.y) / float(FILL.get(show, 0.9)), 0.15)
-	if trim and show == "head" and img != null and not img.is_empty():
-		# (Ted, Dec 10: "WAY too much neck showing" on the plain heads: a bare neck below the chin is framed out, a
-		# sliver left; hair, a beard, a hood or a collar below the chin keeps the whole picture)
-		var cut := neck_cut(img)
-		if cut.size.y > 1:
-			# (cut out of the picture drawn, at twice the card's size: the frame round the head, its foot on the cut,
-			# the room left going above)
-			var fh := maxf(float(cut.size.y), cut.size.x * vs.y / vs.x) / TRIM_FILL
-			var fw := fh * vs.x / vs.y
-			var frame := Rect2i(roundi(cut.position.x + cut.size.x * 0.5 - fw * 0.5), roundi(cut.end.y - fh), roundi(fw), roundi(fh))
-			var out := Image.create(frame.size.x, frame.size.y, false, img.get_format())
-			var src := frame.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
-			out.blit_rect(img, src, src.position - frame.position)
-			img = out
+	if cut_row >= 0 and cut_row < img.get_height():
+		# (nothing under the cut: a neck, a beard's or hair's length, a collar end at the card's edge)
+		img.convert(Image.FORMAT_RGBA8)
+		img.fill_rect(Rect2i(0, cut_row, img.get_width(), img.get_height() - cut_row), Color(0, 0, 0, 0))
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if img != null and not img.is_empty():
 		img.convert(Image.FORMAT_RGBA8)
@@ -292,66 +314,109 @@ func shoot(model: Node3D, show: String, trim := false) -> Image:
 	return img
 
 
-# A head picture's frame without its bare neck (Ted, Dec 10): the head from its top to just under the chin, or an
-# empty Rect2i when there is no long bare neck to trim. Read off the picture's silhouette, row by row: a neck is a long
-# narrow run reaching the bottom; the chin is where the outline widens above it. Long hair, a beard, a hood or a cloak
-# below the chin are as wide as the head, so those pictures stay whole.
-static func neck_cut(img: Image) -> Rect2i:
+# What a head picture frames on, above the cut: its used rect, across only as wide as the columns that are solid for
+# HEAD_SOLID of its height (stray locks and strands may run off the card's sides; a head, ears, horns may not).
+static func solid_box(img: Image) -> Rect2i:
 	var box := img.get_used_rect()
-	if box.size.y < 16:
-		return Rect2i()
-	var lo := PackedInt32Array()   # each row's leftmost and rightmost solid pixel
-	var hi := PackedInt32Array()
-	var widest := 0
-	for y in range(box.position.y, box.end.y):
-		var l := -1
-		var r := -1
-		for x in range(box.position.x, box.end.x):
+	if box.size.y < 4:
+		return box
+	var need := box.size.y * HEAD_SOLID
+	var l := box.end.x
+	var r := box.position.x - 1
+	for x in range(box.position.x, box.end.x):
+		var n := 0
+		for y in range(box.position.y, box.end.y, 2):
 			if img.get_pixel(x, y).a > 0.5:
-				if l < 0:
-					l = x
-				r = x
-		lo.append(l)
-		hi.append(r)
-		widest = maxi(widest, r - l + 1 if l >= 0 else 0)
-	var n := lo.size()
-	var width := func(i: int) -> int: return hi[i] - lo[i] + 1 if lo[i] >= 0 else 0
-	# the narrowest row in the bottom half (not its last rows: a neck's rounded foot): the neck, if narrow enough
-	var at := -1
-	var w_min := widest
-	for i in range(n / 2, n * 9 / 10):
-		var wi: int = width.call(i)
-		if wi > 0 and wi < w_min:
-			w_min = wi
-			at = i
-	if at < 0 or w_min > widest * 0.6 or w_min < widest * 0.3:   # (narrower than a neck: a braid, a tail)
-		return Rect2i()
-	# below it only the neck and its foot: nothing as wide as the head (no hair, beard, hood or cloak)
-	for i in range(at, n):
-		if width.call(i) > widest * 0.75:
-			return Rect2i()
-	# the chin: going up from the neck's narrowest, the first row where the face's side of the outline leaves the
-	# neck's (the face's side: the edge that moves most between the neck and the head's widest row, near its top)
-	var top_row := 0
-	for i in n / 4:
-		if width.call(i) > width.call(top_row):
-			top_row = i
-	var side := lo if absi(lo[at] - lo[top_row]) >= absi(hi[at] - hi[top_row]) else hi
-	var tol := maxi(2, int(widest * 0.02))
-	var chin := at
-	while chin > 0 and lo[chin - 1] >= 0 and absi(side[chin - 1] - side[at]) <= tol:
-		chin -= 1
-	chin -= 1
-	if chin < 0 or float(n - chin) < n * 0.14:
-		return Rect2i()   # (hardly any neck showing)
-	var keep := mini(n, chin + 1 + int(chin * TRIM_SLIVER))   # (a sliver of neck under the chin)
-	var l2 := box.end.x
-	var r2 := box.position.x
-	for i in keep:
-		if lo[i] >= 0:
-			l2 = mini(l2, lo[i])
-			r2 = maxi(r2, hi[i])
-	return Rect2i(l2, box.position.y, r2 - l2 + 1, keep)
+				n += 2
+		if n >= need:
+			l = mini(l, x)
+			r = x
+	if r < l:
+		return box
+	return Rect2i(l, box.position.y, r - l + 1, box.size.y)
+
+
+# Where a head picture is cut (world space): CHIN_SLIVER under the head's chin, moved with the head bone's pose; null
+# for a body without a "head" bone (a classic). The chin: of every shown vertex the head bone alone carries (>= 90%,
+# or anything hung on a head BoneAttachment3D), within CHIN_MID of the face's middle and in front of the head bone, the
+# lowest (rest pose, the rig's model space: +y up, +z the face's front). Hair down the back or the sides, a neck (a
+# mesh named *Neck* is never read), a collar or a capelet ride other bones or lie outside that strip.
+static var last_chin := NAN   # (the chin height found, model space: for tools)
+static func chin_point(model: Node3D, head: String):
+	var found := model.find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return null
+	var sk: Skeleton3D = found[0]
+	var hb := sk.find_bone("head")
+	if hb < 0:
+		return null
+	var rest := sk.get_bone_global_rest(hb)
+	var pose := sk.get_bone_global_pose(hb)
+	var to_sk := sk.global_transform.affine_inverse()
+	var front := rest.origin.z + 0.03
+	var pts := PackedVector3Array()   # (the candidates)
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree() or mi.name.contains("Neck"):
+			continue   # (the women's heads draw their neck as its own mesh, `*Head_Neck`, partly on the head bone)
+		var on_head := false   # (hung on the head bone: all of it rides the head)
+		var p := mi.get_parent()
+		while p != null and p != sk:
+			if p is BoneAttachment3D:
+				on_head = (p as BoneAttachment3D).bone_name == "head"
+				break
+			p = p.get_parent()
+		var xf := to_sk * mi.global_transform
+		if on_head:
+			xf = rest * pose.affine_inverse() * xf
+		for s in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones = arr[Mesh.ARRAY_BONES]
+			var wts = arr[Mesh.ARRAY_WEIGHTS]
+			var skinned: bool = not on_head and bones != null and wts != null and (bones as PackedInt32Array).size() > 0
+			if not on_head and not skinned:
+				continue
+			var per := (bones as PackedInt32Array).size() / maxi(1, v.size()) if skinned else 0
+			var head_ids := {}   # (skin bind index -> is it the head bone)
+			for k in v.size():
+				if skinned:
+					var w := 0.0
+					for m in per:
+						var bi: int = bones[k * per + m]
+						if not head_ids.has(bi):
+							var b := bi
+							if mi.skin != null and bi < mi.skin.get_bind_count():
+								b = mi.skin.get_bind_bone(bi)
+								if b < 0:
+									b = sk.find_bone(mi.skin.get_bind_name(bi))
+							head_ids[bi] = b == hb
+						if head_ids[bi]:
+							w += wts[k * per + m]
+					if w < 0.9:
+						continue
+				var q := xf * v[k]
+				if absf(q.x) < CHIN_MID and q.z > front:
+					pts.append(q)
+	# the women's face (woman_face.gd) carries its throat on the head bone too: there only the face's front counts (the
+	# chin ~0.03 behind the nose's tip, the throat 0.07 or more)
+	var woman := Characters.body_kind(head) == "woman"
+	var reach := CHIN_FACE_DEPTH if woman else INF
+	var tip := -INF
+	for q in pts:
+		if not woman or q.y < CHIN_FACE_TOP:   # (a hat's brim, a horn, a lure over the eyes: not the face)
+			tip = maxf(tip, q.z)
+	var low := INF
+	var low_z := front
+	for q in pts:
+		if q.z > tip - reach and q.y < low:
+			low = q.y
+			low_z = q.z
+	if head != "" and CHIN.has(head):
+		low = CHIN[head]
+	elif low == INF:
+		low = CHIN_DEFAULT
+	last_chin = low
+	return sk.global_transform * (pose * (rest.affine_inverse() * Vector3(0.0, low - CHIN_SLIVER, low_z)))
 
 
 # A swatch for a colour (skin, a blessing's or a flame's): a soft disc with a shine.

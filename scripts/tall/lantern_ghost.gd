@@ -361,10 +361,11 @@ const CLOAK_W := 0.97        # its half spread round its back (radians either si
 const CLOAK_RAGS := 8
 const CLOAK_FADE := 0.5      # how far up from each rag's end it thins away into the glow (metres)
 
-# Its top edge at u (-1 .. 1 across its back): low between the wings' roots (well clear of them), up under the cowl
-# behind each shoulder.
+# Its top edge at u (-1 .. 1 across its back): tucked up under the cowl's hem all the way across (Dec 11, Ted: "close
+# the hole in his cape, and just make the wings pop through, ethereally": it used to dip low between the wings' roots).
+# The wings now come out THROUGH the cloth, which glows where they pass (lantern_ghost_head.gd, RAG: WING_HOLE).
 static func _cloak_top(u: float) -> float:
-	return 1.47 + 0.33 * pow(absf(u), 3.0)
+	return 1.705 + 0.09 * u * u
 
 
 # A point of the cloak at height y round th: off the back, then hanging free (never caving in at the small of the back),
@@ -901,5 +902,9 @@ void fragment() {
 	ROUGHNESS = 0.35;
 	SPECULAR = 0.45;
 	EMISSION = lin(sk) * (0.3 + 0.3 * m) + lin(core) * smoothstep(0.4, 1.0, fr) * 0.8;
+	// (where it comes out through the cloak, near its root, it is all glow: it passes through the cloth like a ghost)
+	float rootg = 1.0 - smoothstep(0.12, 0.34, length(lp));
+	ALBEDO = mix(ALBEDO, lin(core), rootg * 0.6);
+	EMISSION += lin(core) * rootg * (0.9 + 0.3 * sin(TIME * 2.0 + lp.x * 20.0));
 }
 """

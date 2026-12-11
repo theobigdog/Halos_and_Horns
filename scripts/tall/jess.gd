@@ -3,7 +3,7 @@
 # definitely the demon. She should breathe fire once in a while, if possible, maybe even shoot it out her nose"). Her
 # husband's angel is Boop (boop*.gd). A NOD to a real woman through theme only, never her likeness: an ORIGINAL
 # smart-ass diva of a demon. On the tall women's figure (tall_figure.gd, F):
-#   - her head (jess_head.gd, on woman_face.gd): big blonde hair up in a high messy ponytail with a red scrunchie, one
+#   - her head (jess_head.gd, on woman_face.gd): super long blonde hair down her back to the small of it, one
 #     brow cocked high over a lopsided red smirk, green demon eyes, gold hoops; every 6-12 s she snorts fire out of her
 #     nostrils (now and then a puff out of her mouth) and a wisp of smoke curls up after (all in the head's shader);
 #   - a cropped red leather moto jacket worn open: wide lapels with silver studs at their points, a stand-up collar at
@@ -26,15 +26,16 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 const H = preload("res://scripts/tall/jess_head.gd")
 const DemonWings = preload("res://scripts/demon_wings.gd")
+const WingMotion = preload("res://scripts/wing_motion.gd")
 const NAME := "Jess"
-const LABEL := "Jess"
+const LABEL := "Street Rat"   # (Ted named her, Dec 11; NAME stays "Jess" so saved looks still work)
 const ROLE := "demon"
 const CROWN := "horns_sass"
 const CROWN_LABEL := "Sass horns"
 
 # Colours as seen (the shaders turn them linear). Her skin is her head's (H.PALETTE).
 const PALETTE := {
-	"skin": "#e7a796",
+	"skin": "#eec4a6",   # (Dec 11: a natural fair tone; her first, rosier one is the demons' "Meatsuit" skin now)
 	"leather": "#b8141f", "leather_dark": "#4c060c", "leather_hi": "#ff7a6a",
 	"tee": "#1a181c", "ink": "#f2ece0",
 	"denim": "#4a6a99", "denim_dark": "#1f3053", "denim_light": "#a9c0dc", "thread": "#d99a3c", "fray": "#eef0f2",
@@ -433,6 +434,7 @@ static func _boot_foot(b, side: float) -> void:
 const TAIL := [Vector3(0.0, 1.31, -0.096), Vector3(0.0, 1.283, -0.166), Vector3(-0.022, 1.198, -0.243), Vector3(-0.06, 1.058, -0.293),
 		Vector3(-0.11, 0.933, -0.308), Vector3(-0.17, 0.863, -0.29), Vector3(-0.218, 0.878, -0.256), Vector3(-0.24, 0.948, -0.233)]
 const TAIL_SPLIT := [0.3, 0.62]     # where along it the second and third bones take over
+const SPADE_K := 1.35     # the spade's size (Ted, Dec 11: "about 25%, or whatever might look good with the horn-size increase")
 
 
 static func _tail_path() -> Array:
@@ -468,7 +470,7 @@ static func _tail_mesh() -> ArrayMesh:
 	for i in range(1, cnt):
 		total += (path[i] as Vector3).distance_to(path[i - 1])
 	# (the spade's length on top, for the along coordinate)
-	var spade_len := 0.075
+	var spade_len := 0.075 * SPADE_K
 	var full := total + spade_len
 	var along := []
 	var acc := 0.0
@@ -507,11 +509,11 @@ static func _tail_mesh() -> ArrayMesh:
 	var su2 := []
 	for i in sp.size():
 		var t := float(i) / spn
-		var w := 0.006 + 0.032 * sin(PI * clampf(t / 0.42, 0.0, 1.0) * 0.5) * (1.0 - smoothstep(0.3, 1.0, t))
+		var w := (0.006 + 0.032 * sin(PI * clampf(t / 0.42, 0.0, 1.0) * 0.5) * (1.0 - smoothstep(0.3, 1.0, t))) * SPADE_K
 		w = maxf(w * (1.0 - pow(smoothstep(0.55, 1.0, t), 0.8)), 0.0005)
 		# (the barbs: rounded lobes either side near its base)
-		w += 0.008 * exp(-pow((t - 0.28) / 0.12, 2.0))
-		var th := 0.0062 * (1.0 - 0.75 * t) + 0.0008
+		w += 0.008 * SPADE_K * exp(-pow((t - 0.28) / 0.12, 2.0))
+		var th := (0.0062 * (1.0 - 0.75 * t) + 0.0008) * lerpf(1.0, SPADE_K, 0.6)
 		var ring := []
 		for j in sides:
 			var an := TAU * j / sides
@@ -710,6 +712,10 @@ static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return n
 
 
+const HORN_LEN := 1.22     # (Dec 11: longer ...)
+const HORN_THICK := 1.16   # (... and a little thicker; the look, colour and bend as they were)
+
+
 static func _horn_mesh() -> ArrayMesh:
 	if _cache.has("horns"):
 		return _cache["horns"]
@@ -731,6 +737,9 @@ static func _horn_mesh() -> ArrayMesh:
 		else:
 			pts = [root - d * 0.012, root + d * 0.01, root + d * 0.03 + outv * 0.005, root + d * 0.048 + outv * 0.004,
 					root + d * 0.062 + inv * 0.002, root + d * 0.07 + inv * 0.009]
+		# (Ted, Dec 11: "a tiny bit thicker and a bit longer": the same line drawn HORN_LEN longer from its root)
+		for i in pts.size():
+			pts[i] = root + ((pts[i] as Vector3) - root) * HORN_LEN
 		var path := K.spline(pts, 22)
 		var cnt := path.size()
 		var acc := []
@@ -744,7 +753,7 @@ static func _horn_mesh() -> ArrayMesh:
 		var u2 := []
 		for i in cnt:
 			var t := float(acc[i]) / tot
-			var r := 0.0165 * pow(1.0 - t, 0.72) + 0.0006
+			var r := 0.0165 * HORN_THICK * pow(1.0 - t, 0.72) + 0.0006
 			var ring := []
 			for j in 14:
 				var an := TAU * j / 14.0
@@ -767,7 +776,7 @@ static func _horn_mesh() -> ArrayMesh:
 static func _bow(b, c: Vector3, up: Vector3, outv: Vector3) -> void:
 	var fwd := outv.cross(up).normalized()
 	var side := up.cross(fwd).normalized()
-	var at := c + fwd * 0.016
+	var at := c + fwd * 0.016 * HORN_THICK
 	b.paint(Color(0, 0, 0), 0.0)
 	b.group()
 	b.blob(at, 6, 8, func(d: Vector3) -> Vector3: return side * d.x * 0.0045 + up * d.y * 0.004 + fwd * d.z * 0.0035)
@@ -828,9 +837,13 @@ static func wings(_skin := "") -> Node3D:
 	var n := Node3D.new()
 	n.name = "Wings"
 	var R = load("res://scripts/tall/hell_receptionist.gd")
-	var mats := [K.material("jess_wing_skin", R.WING_SKIN_SHADER, {"skin_col": Color("#2a0c12"), "edge_col": Color("#0c0306"),
-			"vein_col": Color("#5a0a16"), "through_col": Color("#ff3a2a")}),
-			K.material("jess_wing_bone", R.WING_BONE_SHADER, {"bone_col": Color("#a8182a"), "bone_dark_col": Color("#4a0610"), "claw_col": Color("#0c0a0c")})]
+	# (Dec 11, Ted: "more bad-ass ... Maybe they just kinda cinder and smoke a little? And they have meaner claws": the
+	# membrane's trailing edge charred and eaten ragged with a live ember line along it (WING_SKIN_SHADER), wisps of smoke
+	# curling up off it (WISP_SHADER), a big hooked thumb, an elbow spur, forearm spines and long talons (_wing_mesh))
+	var mats := [K.material("jess_wing_skin", WING_SKIN_SHADER, {"skin_col": Color("#2a0c12"), "edge_col": Color("#0c0306"),
+			"vein_col": Color("#5a0a16"), "through_col": Color("#ff3a2a"), "ember_col": Color("#ff6a1c")}),
+			K.material("jess_wing_bone", R.WING_BONE_SHADER, {"bone_col": Color("#a8182a"), "bone_dark_col": Color("#4a0610"), "claw_col": Color("#0c0a0c")}),
+			K.material("jess_wing_wisp", WISP_SHADER, {"smoke_col": Color("#3a3436"), "ember_col": Color("#ff6a1c")})]
 	for side: float in [-1.0, 1.0]:
 		var wing := Node3D.new()
 		wing.name = "L" if side < 0 else "R"
@@ -838,12 +851,262 @@ static func wings(_skin := "") -> Node3D:
 		n.add_child(wing)
 		var mi := MeshInstance3D.new()
 		mi.name = "Wing"
-		mi.mesh = DemonWings.mesh(side)
+		mi.mesh = _wing_mesh(side)
 		mi.scale = Vector3.ONE * WING_SCALE
 		mi.set_surface_override_material(0, mats[0])
 		mi.set_surface_override_material(1, mats[1])
+		mi.set_surface_override_material(2, mats[2])
 		wing.add_child(mi)
 	return n
+
+
+# demon_wings.gd's wing (its skin, its bones) with meaner claws added to the bones and a third surface of smoke wisps, tagged
+# the same way for wing_motion (the claws and wisps ride the nearest bone line like the rest). Wing space: x out (times
+# side), y up, z to the front.
+const WISPS := 7          # smoke wisps along each wing's trailing edge
+const WISP_ROWS := 8      # rows along a wisp (the shader lays them out)
+
+
+static func _wing_mesh(side: float) -> ArrayMesh:
+	var key := "wing_%d" % int(side)
+	if _cache.has(key):
+		return _cache[key]
+	var src: ArrayMesh = DemonWings.mesh(side)
+	var out := ArrayMesh.new()
+	var skin := src.surface_get_arrays(0)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, skin)
+	# the bones, and the claws added to them (a claw is vertex colour r > 0.4 in the bone shader)
+	var bone := src.surface_get_arrays(1)
+	var bv: PackedVector3Array = bone[Mesh.ARRAY_VERTEX]
+	var bn: PackedVector3Array = bone[Mesh.ARRAY_NORMAL]
+	var bc: PackedColorArray = bone[Mesh.ARRAY_COLOR]
+	var m := Vector3(side, 1.0, 1.0)
+	var S: Vector3 = DemonWings.S
+	var E: Vector3 = DemonWings.E
+	var W: Vector3 = DemonWings.W
+	var claw := Color(0.8, 0.7, 0.6)
+	# a big hooked thumb at the wrist, curling forward and down like a meat hook
+	_claw(bv, bn, bc, [W + Vector3(0.0, 0.02, 0.015), W + Vector3(0.015, 0.12, 0.06), W + Vector3(0.07, 0.21, 0.07),
+			W + Vector3(0.14, 0.23, 0.04), W + Vector3(0.18, 0.19, 0.01)], 0.04, claw, m)
+	# a spur out of the back of the elbow (away from the fold), raking back toward the shoulder
+	var out_e := -((S - E).normalized() + (W - E).normalized()).normalized()
+	_claw(bv, bn, bc, [E - out_e * 0.01, E + out_e * 0.06, E + out_e * 0.12 + Vector3(-0.04, 0.0, -0.01),
+			E + out_e * 0.15 + Vector3(-0.11, -0.01, -0.02)], 0.034, claw, m)
+	# spines along the top of the forearm, leaning toward the wrist
+	for k in 3:
+		var t := 0.3 + 0.2 * k
+		var at := E.lerp(W, t) + Vector3(0, 0.025, 0)
+		var lean := (W - E).normalized()
+		_claw(bv, bn, bc, [at - Vector3(0, 0.02, 0), at + Vector3(0, 0.05, 0) + lean * 0.02, at + Vector3(0, 0.085, 0) + lean * 0.07],
+				0.016 - 0.003 * k, claw, m)
+	# long talons hooking down off each finger tip
+	for f in DemonWings.FINGERS:
+		var tip: Vector3 = W + f[1]
+		var dir: Vector3 = (f[1] - f[0]).normalized()
+		_claw(bv, bn, bc, [tip - dir * 0.015, tip + dir * 0.05, tip + dir * 0.09 + Vector3(0, -0.025, -0.01),
+				tip + dir * 0.1 + Vector3(0, -0.07, -0.02)], 0.017, claw, m)
+	bone[Mesh.ARRAY_VERTEX] = bv
+	bone[Mesh.ARRAY_NORMAL] = bn
+	bone[Mesh.ARRAY_COLOR] = bc
+	for k in Mesh.ARRAY_MAX:
+		if k != Mesh.ARRAY_VERTEX and k != Mesh.ARRAY_NORMAL and k != Mesh.ARRAY_COLOR:
+			bone[k] = null   # (whatever else rode on the bones, tangents, is not grown with the claws: dropped)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bone)
+	# the smoke: each wisp a ribbon whose every corner sits on one point of the membrane's trailing edge (UV.x 1); the
+	# shader stands it up from there (UV: across -1..1, along 0..1; UV2: its seed, its phase)
+	var sv: PackedVector3Array = skin[Mesh.ARRAY_VERTEX]
+	var su: PackedVector2Array = skin[Mesh.ARRAY_TEX_UV]
+	var edge := []
+	for i in sv.size():
+		if su[i].x > 0.985 and (sv[i] * m).distance_to(S) > 0.25:
+			edge.append(sv[i])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7311 + int(side)
+	var picks := []
+	for tries in 400:
+		if picks.size() >= WISPS or edge.is_empty():
+			break
+		var p: Vector3 = edge[rng.randi() % edge.size()]
+		var ok := true
+		for q: Vector3 in picks:
+			if q.distance_to(p) < 0.17:
+				ok = false
+		if ok:
+			picks.append(p)
+	var wv := PackedVector3Array()
+	var wn := PackedVector3Array()
+	var wu := PackedVector2Array()
+	var wu2 := PackedVector2Array()
+	var wi := PackedInt32Array()
+	for k in picks.size():
+		var base := wv.size()
+		var sd := rng.randf()
+		var ph := rng.randf()
+		for r in WISP_ROWS:
+			for s: float in [-1.0, 1.0]:
+				wv.append(picks[k])
+				wn.append(Vector3.UP)
+				wu.append(Vector2(s, float(r) / (WISP_ROWS - 1)))
+				wu2.append(Vector2(sd, ph))
+		for r in WISP_ROWS - 1:
+			var a := base + r * 2
+			wi.append_array([a, a + 2, a + 1, a + 1, a + 2, a + 3])
+	var wa := []
+	wa.resize(Mesh.ARRAY_MAX)
+	wa[Mesh.ARRAY_VERTEX] = wv
+	wa[Mesh.ARRAY_NORMAL] = wn
+	wa[Mesh.ARRAY_TEX_UV] = wu
+	wa[Mesh.ARRAY_TEX_UV2] = wu2
+	wa[Mesh.ARRAY_INDEX] = wi
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wa)
+	WingMotion.tag(out, src.get_meta(WingMotion.META))
+	_cache[key] = out
+	return out
+
+
+# A claw: a tapering, curving horn of rings along `pts` (wing space, right wing; `m` mirrors it), its root `r0` thick,
+# closed to a point, appended as plain triangles with smooth normals.
+static func _claw(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, pts: Array, r0: float, col: Color, m: Vector3) -> void:
+	var path := K.spline(pts, 5)
+	var cnt := path.size()
+	var sides := 8
+	var rings := []
+	var norms := []
+	var fr: Array = K.frames(path, Vector3(0, 0, 1))
+	for i in cnt:
+		var t := float(i) / (cnt - 1)
+		var r := r0 * pow(1.0 - t, 0.85)
+		var ring := []
+		var nr := []
+		for j in sides + 1:
+			var an := TAU * j / sides
+			var d: Vector3 = (fr[i][0] as Vector3) * cos(an) + (fr[i][1] as Vector3) * sin(an)
+			ring.append(((path[i] as Vector3) + d * r) * m)
+			nr.append((d * m).normalized())
+		rings.append(ring)
+		norms.append(nr)
+	for i in cnt - 1:
+		for j in sides:
+			var q := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
+			for tri in [[0, 1, 2], [0, 2, 3]]:
+				var pa: Vector3 = rings[q[tri[0]][0]][q[tri[0]][1]]
+				var pb: Vector3 = rings[q[tri[1]][0]][q[tri[1]][1]]
+				var pc: Vector3 = rings[q[tri[2]][0]][q[tri[2]][1]]
+				var nn: Vector3 = norms[q[tri[0]][0]][q[tri[0]][1]]
+				var order := [tri[0], tri[1], tri[2]]
+				# (Godot's front faces wind clockwise: the cross product of a front face points in)
+				if (pb - pa).cross(pc - pa).dot(nn) > 0.0:
+					order = [tri[0], tri[2], tri[1]]
+				for o in order:
+					v.append(rings[q[o][0]][q[o][1]])
+					n.append(norms[q[o][0]][q[o][1]])
+					c.append(col)
+
+
+# The membrane: hell_receptionist.gd's WING_SKIN_SHADER, plus the smoulder. Toward the trailing edge (pv.x -> 1) the skin
+# chars black, the very edge is eaten away in a ragged burnt line (discard), and along that line a live ember glows and
+# crawls; a few cinders glow in the char. All from the membrane's own coordinates and TIME (looks only).
+const WING_SKIN_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque, diffuse_burley;
+uniform vec3 skin_col; uniform vec3 edge_col; uniform vec3 vein_col; uniform vec3 through_col; uniform vec3 ember_col;
+varying vec2 pv;     // x: along the fingers (0 at the wrist, 1 at the edge), y: panel + across (0..1)
+varying float thin;  // 1 in the middle of a panel, 0 at the bones
+float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n2(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h3(vec3(i, 1.0)), h3(vec3(i + vec2(1, 0), 1.0)), f.x), mix(h3(vec3(i + vec2(0, 1), 1.0)), h3(vec3(i + vec2(1, 1), 1.0)), f.x), f.y);
+}
+void vertex() {
+	pv = UV;
+	thin = COLOR.r;
+}
+void fragment() {
+	float across = fract(pv.y);
+	float panel = floor(pv.y);
+	float n = floor(2.0 + pv.x * 4.0);
+	float w = across * n + (n2(vec2(pv.x * 6.0, panel * 3.1 + across * 2.0)) - 0.5) * 0.9;
+	float vein = 1.0 - smoothstep(0.0, 0.07 + 0.05 * (1.0 - pv.x), abs(fract(w) - 0.5) * 2.0);
+	vein *= smoothstep(0.02, 0.15, pv.x) * smoothstep(0.0, 0.12, thin);
+	float wr = sin(pv.x * 90.0 + n2(vec2(across * 9.0, panel)) * 6.0) * 0.5 + 0.5;
+	float mott = n2(vec2(pv.x * 18.0, across * 14.0 + panel * 7.0));
+	vec3 c = skin_col * (0.8 + 0.3 * mott) * (0.92 + 0.08 * wr);
+	c = mix(c, edge_col, (1.0 - smoothstep(0.0, 0.35, thin)) * 0.7);
+	c = mix(c, edge_col, smoothstep(0.88, 1.0, pv.x) * 0.65);
+	c = mix(c, vein_col, vein * 0.6);
+	// the burn: how far in from the edge, wandering along it (two scales of noise across the panel)
+	float u = across * 7.0 + panel * 5.3;
+	float wob = (n2(vec2(u, 0.5)) - 0.5) * 0.09 + (n2(vec2(u * 4.3, 3.5)) - 0.5) * 0.035;
+	float bx = pv.x + wob;
+	if (bx > 0.985 && thin > 0.02) { discard; }
+	float charred = smoothstep(0.8, 0.95, bx);
+	c = mix(c, vec3(0.018, 0.012, 0.012), charred * 0.85);
+	// the ember along the burnt line, crawling and breathing; cinders glowing in the char behind it
+	float flick = 0.55 + 0.45 * n2(vec2(u * 3.0 - TIME * 0.9, TIME * 1.7));
+	float line = smoothstep(0.935, 0.975, bx) * (1.0 - smoothstep(0.975, 0.985, bx));
+	vec3 cell = floor(vec3(across * 70.0 + panel * 13.0, pv.x * 55.0, panel));
+	float cind = step(0.9, h3(cell)) * smoothstep(0.82, 0.92, bx) * (1.0 - line);
+	cind *= 0.5 + 0.5 * sin(TIME * (1.5 + 2.0 * h3(cell + 7.0)) + h3(cell + 3.0) * 6.2832);
+	float hot = line * flick * 2.2 + cind * 1.3;
+	hot *= smoothstep(0.02, 0.1, thin);
+	ALBEDO = pow(c, vec3(2.2));
+	ROUGHNESS = mix(0.5 + 0.25 * wr, 0.9, charred);
+	SPECULAR = 0.4 * (1.0 - charred);
+	EMISSION = pow(ember_col, vec3(2.2)) * hot;
+	BACKLIGHT = pow(through_col, vec3(2.2)) * thin * (1.0 - vein * 0.8) * 0.8 * (1.0 - charred);
+}
+"""
+
+
+# The smoke off the smouldering edge: each wisp's corners all sit on one point of the edge (the skinned position, so it
+# goes wherever the wing goes); here they are stood up into a thin ribbon rising in WORLD up, turned to the camera,
+# curling as it climbs and widening, born again every few seconds on its own phase. Faint, dark grey, a hot ember tint
+# at its foot. Premultiplied alpha (fog_disabled), no shadows.
+const WISP_SHADER := """
+shader_type spatial;
+render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec3 smoke_col; uniform vec3 ember_col;
+varying float va;
+varying float vx;
+varying float vlife;
+varying float vseed;
+float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n2(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h3(vec3(i, 2.0)), h3(vec3(i + vec2(1, 0), 2.0)), f.x), mix(h3(vec3(i + vec2(0, 1), 2.0)), h3(vec3(i + vec2(1, 1), 2.0)), f.x), f.y);
+}
+void vertex() {
+	float sd = UV2.x;
+	float life = fract(TIME / (2.6 + 1.4 * sd) + UV2.y);
+	float a = UV.y;
+	float sc = length(MODEL_MATRIX[0].xyz);           // metres a wing unit
+	float len = (0.2 + 0.12 * sd) * sc * (0.45 + 0.8 * life);
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 side = normalize(INV_VIEW_MATRIX[0].xyz);
+	vec3 fwd = normalize(cross(side, vec3(0.0, 1.0, 0.0)));
+	float t = TIME * (1.1 + 0.6 * sd);
+	float curl = (sin(a * 5.0 - t + sd * 6.2832) * 0.45 + sin(a * 9.0 - t * 1.7 + sd * 3.0) * 0.2) * a * len;
+	float wide = (0.02 + 0.08 * a) * sc * (0.7 + 0.6 * life);
+	wp += vec3(0.0, 1.0, 0.0) * a * len + side * (curl + UV.x * wide) + fwd * cos(a * 4.0 - t) * 0.25 * a * len;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
+	va = a;
+	vx = UV.x;
+	vlife = life;
+	vseed = sd;
+}
+void fragment() {
+	float edge = 1.0 - smoothstep(0.25, 1.0, abs(vx));
+	float puff = n2(vec2(vx * 1.6 + vseed * 9.0, va * 3.5 - TIME * 0.7 + vseed * 5.0));
+	float a = edge * smoothstep(0.0, 0.12, va) * (1.0 - smoothstep(0.45, 1.0, va)) * sin(3.1416 * vlife);
+	a *= 0.3 + 0.7 * puff;
+	a = clamp(a * 0.6, 0.0, 1.0);
+	vec3 col = mix(ember_col * 1.2, smoke_col, smoothstep(0.0, 0.22, va));
+	ALBEDO = pow(col, vec3(2.2)) * a;
+	ALPHA = a;
+}
+"""
 
 
 # ================================================================ the body's material and shader

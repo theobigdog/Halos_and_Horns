@@ -2,9 +2,10 @@
 # pearly_bouncer_head.gd's face, which passed review: skull, jaw, soft U chin and the calm closed half-smile kept
 # exactly; an ORIGINAL face, no one's likeness). His own layer on top:
 #   - fair young skin, no freckles or crow's-feet;
-#   - spiky blue hair swept up: the short crop shell over the scalp (one smooth hairline curve, HAIRLINE, shared by
-#     mesh and shader) cropped close at the sides, and on top of it a crest of tapered spikes (_spike) sweeping up and
-#     back, tallest over his brow; root a deep #0E408F, tips the clear fade's lighter blues (Ted's #002766 family);
+#   - spiky blue hair swept up: ONE surface (Dec 11 rebuild, _hair_mesh): the short crop shell over the scalp (one
+#     smooth hairline curve, HAIRLINE, shared by mesh and shader), cropped close at the sides, its spiky locks pulled up
+#     out of it over the top, sweeping up and back, tallest over his brow; the crop's blues up to the clear fade's
+#     lighter blues at the tips (Ted's #002766 family);
 #   - dark round tinted goggles over his eyes: two gold-rimmed eyecups (each cup's back follows his face), a gold
 #     bridge, dark blue-black lenses that catch the sky, a dark leather strap round his head over the hair.
 # Model space at rest, KayKit units, +Z his front, +X his left; skinned by tall_kit.gd's Bag.
@@ -38,7 +39,7 @@ const PALETTE := {
 
 const P_SKIN := 0.0
 const P_HAIR := 1.0
-const P_SPIKE := 2.0          # COLOR.r: 0 the spike's root .. 1 its tip
+const P_SPIKE := 2.0          # the hair (_hair_mesh): COLOR.r 0 the shell .. 1 a lock's tip, COLOR.g its crease shade
 const P_LENS := 20.0
 const P_GOLD := 21.0
 const P_STRAP := 22.0
@@ -418,41 +419,36 @@ static func _cap_r(d: Vector3) -> Vector3:
 	return p + d * lerpf(-0.006, vol, m)
 
 
-static func _hair_mesh() -> ArrayMesh:
-	if _cache.has("hair"):
-		return _cache["hair"]
-	var b := K.Bag.new()
-	b.use(K.HEAD)
-	b.paint(Color(1, 1, 1, 1), P_HAIR)
-	var pts := PackedVector3Array()
-	var lat := 18
-	var lon := 64
-	var rows := []
-	for i in lat + 1:
-		rows.append([])
-	for j in lon:
-		var ph := TAU * j / lon
-		var dir := Vector3(sin(ph), 0, cos(ph))
-		var want := K.curve(HAIRLINE, ph if ph <= PI else ph - TAU) - 0.008
-		var lo := -PI * 0.5
-		var hi := PI * 0.5
-		for k in 24:
-			var mid := (lo + hi) * 0.5
-			if _head_r(dir * cos(mid) + Vector3.UP * sin(mid)).y < want:
-				lo = mid
-			else:
-				hi = mid
-		var e0 := (lo + hi) * 0.5
-		for i in lat + 1:
-			var v := float(i) / lat
-			var e := lerpf(e0, PI * 0.5, pow(v, 1.3))
-			var p: Vector3 = DC + _cap_r(dir * cos(e) + Vector3.UP * sin(e))
-			rows[i].append(p)
-			pts.append(p)
-	b.grid(rows, func(p: Vector3) -> Vector3: return p - DC, true)
-	_cache["hair_pts"] = pts
-	# ---- the crest: tapered spikes over the top, swept up and back, tallest over his brow
-	var sp := PackedVector3Array()
+# (Dec 11, Ted: "his spikey hair looks more like he had plastic surgery to install them, rather than being hair".)
+# The hair is ONE surface: the shell over his skull (the crop's _cap_r, a little fuller over the top) with his spiky locks
+# pulled up out of it, not stuck into it. Each lock gathers its hair from a wide, flat foot streaming up from in front of
+# it (the hair combed up into it), narrows with hollow flanks to a point, swept up and back and curling back a little at
+# the tip; where locks meet, their feet merge. The grid runs round his ear-to-ear axis (its poles at his ears, under the
+# skin: no pole over the top), finest over the crest, and each lock's tip is a grid point, so every lock comes to a point.
+# Below the hairline the shell sinks under the skin as the crop's did. COLOR.r how far up a lock (0 the shell .. 1 its
+# tip), COLOR.g the shade in the creases at the locks' feet; UV.x across the lock (m, from its middle, offset per lock),
+# UV.y up it (m).
+const HAIR_NL := 56
+const HAIR_NP := 84
+const HAIR_P0 := -0.5
+const HAIR_P1 := PI + 0.75
+const HAIR_CURL := Vector3(0.0, -0.25, -1.0)
+
+
+static func _hair_dir(i: int, j: int) -> Vector3:
+	var u := float(i) / HAIR_NL * 2.0 - 1.0
+	var lam := PI * 0.5 * (0.55 * u + 0.45 * u * u * u)
+	var ph := lerpf(HAIR_P0, HAIR_P1, float(j) / HAIR_NP)
+	return Vector3(sin(lam), cos(lam) * sin(ph), cos(lam) * cos(ph))
+
+
+static func _hair_base(d: Vector3) -> Vector3:
+	return DC + _cap_r(d) + d * 0.006 * smoothstep(0.35, 0.8, d.y)
+
+
+# The locks, front to back in rows: [grid i, grid j, sweep, length, half width across, foot reach in front, behind].
+static func _locks() -> Array:
+	var out := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90417
 	var rows_n := [5, 6, 6, 6, 5, 4]
@@ -466,53 +462,113 @@ static func _hair_mesh() -> ArrayMesh:
 			var dz := lerpf(0.55, -0.7, v) + rng.randf_range(-0.04, 0.04)
 			var dir := Vector3(u * 0.7, lerpf(0.62, 0.6, v) + 0.25 * (1.0 - absf(u)), dz).normalized()
 			var mid := 1.0 - absf(u)
+			var target := asin(dir.x) / (PI * 0.5)
+			var uu := target
+			for k in 10:
+				uu -= (0.55 * uu + 0.45 * uu * uu * uu - target) / (0.55 + 1.35 * uu * uu)
+			var gi := clampi(roundi((uu + 1.0) * 0.5 * HAIR_NL), 1, HAIR_NL - 1)
+			var gj := clampi(roundi((atan2(dir.y, dir.z) - HAIR_P0) / (HAIR_P1 - HAIR_P0) * HAIR_NP), 1, HAIR_NP - 1)
 			var L := (0.05 + 0.045 * pow(mid, 1.2)) * lerpf(1.15, 0.78, v) * rng.randf_range(0.88, 1.1)
-			var rad := (0.016 + 0.007 * mid) * lerpf(1.1, 0.9, v) * rng.randf_range(0.9, 1.1)
-			_spike(b, dir, L, rad, u, v, rng.randf_range(-0.12, 0.12), sp)
-	_cache["spike_pts"] = sp
+			var sweep := Vector3(u * 0.45, 1.0, lerpf(-0.3, -1.25, v)).normalized()
+			var wa := (0.017 + 0.006 * mid) * rng.randf_range(0.9, 1.1)
+			out.append([gi, gj, sweep, L, wa, wa * 2.3, wa * 1.2])
+	return out
+
+
+static func _hair_mesh() -> ArrayMesh:
+	if _cache.has("hair"):
+		return _cache["hair"]
+	var b := K.Bag.new()
+	b.use(K.HEAD)
+	b.paint(Color(0, 1, 1, 1), P_SPIKE)
+	# the shell's points
+	var bp := []
+	for i in HAIR_NL + 1:
+		var row := []
+		for j in HAIR_NP + 1:
+			row.append(_hair_base(_hair_dir(i, j)))
+		bp.append(row)
+	# each lock's foot: its root, the shell's normal there, along its sweep, across it
+	var locks := _locks()
+	var lk := []
+	for l in locks:
+		var gi: int = l[0]
+		var gj: int = l[1]
+		var r: Vector3 = bp[gi][gj]
+		var n := ((bp[gi + 1][gj] as Vector3) - (bp[gi - 1][gj] as Vector3)).cross((bp[gi][gj + 1] as Vector3) - (bp[gi][gj - 1] as Vector3)).normalized()
+		if n.dot(r - DC) < 0.0:
+			n = -n
+		var sw: Vector3 = l[2]
+		var t := (sw - n * sw.dot(n)).normalized()
+		lk.append([r, t, n.cross(t).normalized()])
+	var curl := HAIR_CURL.normalized()
+	var deep := []   # (a point well under the skin: quads with all four corners so are left out, unseen)
+	var pts := PackedVector3Array()
+	var idx := []
+	for i in HAIR_NL + 1:
+		var row := []
+		for j in HAIR_NP + 1:
+			var p: Vector3 = bp[i][j]
+			var q := p - DC
+			var up := smoothstep(0.0, 0.025, q.y - _hairline(q))
+			deep.append(q.y < _hairline(q) - 0.01)
+			var acc := Vector3.ZERO
+			var wsum := 0.0
+			var cover := 0.0
+			var best := -1
+			var best_h := 0.0
+			var best_x := 0.0
+			for k in locks.size():
+				var dv: Vector3 = p - (lk[k][0] as Vector3)
+				var along: float = dv.dot(lk[k][1])
+				var across: float = dv.dot(lk[k][2])
+				var wa: float = locks[k][4]
+				var wl: float = locks[k][5] if along < 0.0 else locks[k][6]
+				var f := 1.0 - sqrt(pow(across / wa, 2.0) + pow(along / wl, 2.0))
+				if f <= 0.0:
+					continue
+				var L: float = locks[k][3]
+				var h := L * f * f
+				var w := h * h + 1e-9
+				acc += ((locks[k][2] as Vector3) * h + curl * (h * h / L) * 0.3) * w
+				wsum += w
+				cover += f
+				if h / L > best_h:
+					best_h = h / L
+					best = k
+					best_x = across
+			var pp := p
+			if wsum > 0.0:
+				pp += acc / wsum * up
+			var tl := best_h * up
+			var shade := 1.0 - 0.3 * clampf(cover * 1.5, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.45, tl)) * up
+			b.paint(Color(tl, shade, 1, 1), P_SPIKE)
+			var uvx := best_x + 0.37 * best if best >= 0 else 0.0
+			var uvy := best_h * float(locks[best][3]) if best >= 0 else 0.0
+			row.append(b.add(pp, Vector2(uvx, uvy)))
+			pts.append(pp)
+		idx.append(row)
+	# triangles wound as the grid runs (the shell's outward side out), so a lock's overhanging underside still faces out
+	var a0: Vector3 = bp[HAIR_NL / 2][HAIR_NP / 2]
+	var sgn := signf(((bp[HAIR_NL / 2 + 1][HAIR_NP / 2] as Vector3) - a0).cross((bp[HAIR_NL / 2][HAIR_NP / 2 + 1] as Vector3) - a0).dot(a0 - DC))
+	for i in HAIR_NL:
+		for j in HAIR_NP:
+			if deep[i * (HAIR_NP + 1) + j] and deep[(i + 1) * (HAIR_NP + 1) + j] and deep[(i + 1) * (HAIR_NP + 1) + j + 1] \
+					and deep[i * (HAIR_NP + 1) + j + 1]:
+				continue
+			var ia: int = idx[i][j]
+			var ib: int = idx[i + 1][j]
+			var ic: int = idx[i + 1][j + 1]
+			var id: int = idx[i][j + 1]
+			for tr in [[ia, ib, ic], [ia, ic, id]]:
+				var o: Vector3 = (b.v[tr[1]] - b.v[tr[0]]).cross(b.v[tr[2]] - b.v[tr[0]]) * sgn
+				if o.length_squared() < 1e-14:
+					continue
+				b.tri(tr[0], tr[1], tr[2], o)
+	_cache["hair_pts"] = pts
+	_cache["spike_pts"] = PackedVector3Array()
 	_cache["hair"] = b.commit()
 	return _cache["hair"]
-
-
-# One spike of hair: its root sunk into the crop's shell the way `dir` points (from DC), rising up and back along a
-# gentle curve (front ones nearly upright, the later rows lying back over the crown), tapering to a point; a flattened
-# section (wider across the head than its depth), so it reads as a stiffened lock, not a cone. COLOR.r: 0 root .. 1 tip.
-static func _spike(b, dir: Vector3, L: float, rad: float, u: float, v: float, twist: float, pts: PackedVector3Array,
-		sw := Vector3.ZERO, n := 6) -> void:
-	var root := DC + _cap_r(dir) - dir * 0.006
-	var nrm := dir if sw == Vector3.ZERO else (dir * 0.3 + sw.normalized()).normalized()
-	var sweep := Vector3(u * 0.45, 1.0, lerpf(-0.3, -1.25, v)).normalized() if sw == Vector3.ZERO else sw.normalized()
-	var path := []
-	for i in n:
-		var t := float(i) / (n - 1)
-		# out of the scalp along its normal first, then bending into the sweep, the tip curling back a little more
-		var d := nrm.lerp(sweep, smoothstep(0.0, 0.55, t)).normalized()
-		var p := root + d * L * t + Vector3(0, -0.15, -0.35).normalized() * L * 0.18 * t * t * t
-		path.append(p)
-	var fr: Array = K.frames(path, Vector3(-dir.z, 0.0, dir.x) if absf(dir.x) + absf(dir.z) > 0.01 else Vector3.RIGHT)
-	var rings := []
-	for i in n:
-		var t := float(i) / (n - 1)
-		var w := rad * pow(maxf(1.0 - t, 0.0), 0.85) + 0.0004
-		var th := w * 0.55
-		var ring := []
-		for j in 5:
-			var a := TAU * j / 5.0 + twist
-			var side: Vector3 = fr[i][0]
-			var up: Vector3 = fr[i][1]
-			ring.append((path[i] as Vector3) + side * cos(a) * th + up * sin(a) * w)
-		rings.append(ring)
-	b.group()
-	var base: int = b.v.size()
-	b.paint(Color(0, 1, 1, 1), P_SPIKE)
-	b.tube(rings, true)
-	for i in n:
-		for j in 5:
-			b.col[base + i * 5 + j] = Color(float(i) / (n - 1), 1, 1, 1)
-			pts.append(b.v[base + i * 5 + j])
-	# (the caps' middles: root, then tip)
-	b.col[b.v.size() - 2] = Color(0, 1, 1, 1)
-	b.col[b.v.size() - 1] = Color(1, 1, 1, 1)
 
 
 # ---------------- the goggles ----------------
@@ -1055,19 +1111,23 @@ void fragment() {
 		RIM = rim;
 		RIM_TINT = 0.5;
 	} else if (part > 1.5) {
-		// a spike: deep blue at its root, through the clear fade's blues to a pale tip; fine strands along it
+		// the hair (Dec 11): the shell painted as the scalp's hair is (so it meets the skin's paint without a seam), the
+		// locks pulled up out of it: the crop's blues up their feet, through the clear fade's lighter blues to a pale
+		// tip, fine strands running up each lock and gathering at its point, a shade in the creases where they meet
 		float t = vcol.r;
-		vec3 sc = mix(hair_dark_col, hair_col, smoothstep(0.0, 0.45, t));
-		sc = mix(sc, hair_tip_col, smoothstep(0.4, 0.9, t));
-		sc = mix(sc, hair_light_col, smoothstep(0.82, 1.0, t) * 0.55);
-		float st = 0.5 + 0.5 * sin(UV2.y * 6.2832 * 3.0 + t * 2.0 + rp.x * 300.0);
-		st = mix(st, 0.5, smoothstep(0.3, 1.0, fwidth(UV2.y * 18.0)));
-		sc *= 0.92 + 0.12 * st;
+		vec3 base = scalp(rp, q).rgb;
+		vec3 sc = mix(hair_col, hair_tip_col, smoothstep(0.3, 0.92, t));
+		sc = mix(sc, hair_light_col, smoothstep(0.85, 1.0, t) * 0.22);
+		float fx = UV.x * 900.0;
+		float st = mix(n3(vec3(fx, UV.y * 30.0, 2.0)), 0.5, smoothstep(0.35, 1.1, fwidth(fx)));
+		float clump = n3(vec3(UV.x * 160.0, UV.y * 8.0, 6.0));
+		sc *= (0.9 + 0.12 * clump) * (0.93 + 0.12 * st);
+		vec3 hc = mix(base, sc, smoothstep(0.03, 0.35, t)) * vcol.g;
 		float fuzz = pw(1.0 - clamp(dot(nv, vv), 0.0, 1.0), 2.5);
-		ALBEDO = pow(clamp(sc + hair_light_col * fuzz * 0.14, 0.0, 1.0), vec3(2.2));
-		ROUGHNESS = 0.55;
-		SPECULAR = 0.35;
-		BACKLIGHT = pow(hair_col * 0.25, vec3(2.2));
+		ALBEDO = pow(clamp(hc + hair_light_col * fuzz * 0.12, 0.0, 1.0), vec3(2.2));
+		ROUGHNESS = mix(0.8, 0.55, smoothstep(0.1, 0.5, t));
+		SPECULAR = mix(0.2, 0.35, t);
+		BACKLIGHT = pow(hair_col * 0.22, vec3(2.2));
 		RIM = 0.4;
 		RIM_TINT = 0.5;
 	} else {

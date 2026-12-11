@@ -4,7 +4,7 @@
 #   Logo         the wordmark (Sara's brief, Dec 11): the picture tools/make_wordmark.py bakes (gold script "Halos",
 #                a flaming "&", cracked-stone "HORNS" with lava and horns), animated by a shader (lava breathes,
 #                flames flicker, a shine crosses the gold), the live halo with the chapel's star in it, the tagline.
-#   Motes        halo sparkles drifting up on the left, embers rising on the right (drawn by hand: no particles).
+#   Motes        halos falling on the left, embers rising on the right (drawn by hand: no particles).
 #   menu_theme() buttons, panels and fields for the title menu.
 # Fonts (assets/fonts, SIL Open Font License, licences beside them): New Rocker (HORNS, baked), Inter for the UI.
 # (No class_name: use it through `const TitleArt = preload("res://scripts/title_art.gd")`.)
@@ -67,13 +67,30 @@ const WORDMARK_ASPECT := 1600.0 / 1150.0
 const HALO_C := Vector2(0.5, 0.085)    # the halo's centre and half-width, as fractions of the picture
 const HALO_RX := 0.115                 # (make_wordmark.py HALO_C / HALO_RX: keep the two in step)
 const STAR := Color(1.0, 0.9, 0.62)    # the chapel's star colour
+# Sparks in HORNS (Ted, Dec 11: "Little sparks of fire going through them every here and there"): wordmark_flow.png
+# (make_wordmark.py) says how far along its lava crack each crack pixel is; a spark's head runs down every crack (and on
+# into its branches) at FLOW speed, trailing a short tail, and each pass lights or not by a hash of the pass and the
+# picture's column band, so a few at a time are running. Read unfiltered (a blend of two places means nothing).
+const WORDMARK_FLOW_PATH := "res://assets/splash/wordmark_flow.png"
 const LOGO_SHADER := """
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 uniform sampler2D fx : filter_linear_mipmap;
+uniform sampler2D flow : filter_nearest, hint_default_black;
 uniform float shine = 1.0;
 varying vec4 vc;
 void vertex() { vc = COLOR; }
+float hash1(float n) { uint h = uint(int(n) + 1000000) * 747796405u + 2891336453u; h = ((h >> 16u) ^ h) * 73244475u; h = (h >> 16u) ^ h; return float(h & 65535u) / 65535.0; }
+// a spark on the crack pixel at uv: its head runs on at 0.85 flow periods a second, about one pass in three lit
+float spark(vec2 uv) {
+	float v = texture(flow, uv).r;
+	if (v < 0.5 / 255.0) return 0.0;
+	float p = (v * 255.0 - 1.0) / 254.0;
+	float h = TIME * 0.85 - p;
+	float d = fract(h);
+	float on = step(0.6, hash1(floor(h) * 7.0 + floor(uv.x * 9.0) * 131.0));
+	return on * exp(-d / 0.07) * smoothstep(0.0, 0.006, d);
+}
 void fragment() {
 	vec2 uv = UV;
 	float fb = texture(fx, uv).b;
@@ -88,6 +105,12 @@ void fragment() {
 	float breathe = 0.7 + 0.3 * sin(TIME * 1.9 + uv.x * 7.0);
 	float flick = 0.8 + 0.2 * sin(TIME * 17.0 + uv.x * 50.0) * sin(TIME * 11.0 + uv.y * 40.0);
 	rgb += (vec3(1.0, 0.36, 0.06) * f.r * 0.7 * breathe + vec3(1.0, 0.62, 0.18) * f.b * 0.3 * flick) * vc.a;
+	// sparks: the white-hot head on the crack, a flare of orange round it (the four neighbours 3 texels out)
+	vec2 px = 4.0 / vec2(textureSize(flow, 0));
+	float sp = spark(UV);
+	float fl = spark(UV + vec2(px.x, 0.0)) + spark(UV - vec2(px.x, 0.0)) + spark(UV + vec2(0.0, px.y)) + spark(UV - vec2(0.0, px.y));
+	rgb += (vec3(1.0, 0.95, 0.7) * sp * 2.4 + vec3(1.0, 0.52, 0.12) * fl * 0.55) * vc.a;
+	a = max(a, clamp(fl * 0.5, 0.0, 1.0) * vc.a);
 	COLOR = vec4(rgb, a);
 }
 """
@@ -119,6 +142,8 @@ class Logo extends Control:
 		mat.shader = sh
 		if ResourceLoader.exists(WORDMARK_FX_PATH):
 			mat.set_shader_parameter("fx", load(WORDMARK_FX_PATH))
+		if ResourceLoader.exists(WORDMARK_FLOW_PATH):
+			mat.set_shader_parameter("flow", load(WORDMARK_FLOW_PATH))
 		material = mat
 		if ResourceLoader.exists(WORDMARK_PATH):
 			_tex = load(WORDMARK_PATH)
@@ -268,7 +293,9 @@ class Logo extends Control:
 		_fg.draw_circle(from, w * 1.6, col)
 
 
-# Halo sparkles drifting up on the left, embers rising on the right. `density` scales how many.
+# Halos falling from heaven on the left, embers rising from the ashes on the right. `density` scales how many.
+# (Ted, Dec 11: "remove the star from those" so they read as halos, "and make them fall from the sky (heaven), while
+# the embers still rise": each halo is a plain gold ring, tumbling a little as it drifts down, back half dimmer.)
 class Motes extends Control:
 	var density := 1.0
 	var _p: Array = []      # [pos, vel, age, life, kind, size, phase]
@@ -285,9 +312,10 @@ class Motes extends Control:
 	func _add(anywhere: bool) -> void:
 		var ember := _rng.randf() < 0.5
 		var x := _rng.randf_range(0.52, 1.0) if ember else _rng.randf_range(0.0, 0.48)
-		var y := _rng.randf_range(0.0, 1.0) if anywhere else 1.03
-		var life := _rng.randf_range(5.0, 11.0)
-		var vel := Vector2(_rng.randf_range(-0.01, 0.01), -_rng.randf_range(0.05, 0.12) * (1.5 if ember else 0.8))
+		var y := _rng.randf_range(0.0, 1.0) if anywhere else (1.03 if ember else -0.03)
+		var life := _rng.randf_range(5.0, 11.0) if ember else _rng.randf_range(9.0, 16.0)
+		var vel := Vector2(_rng.randf_range(-0.01, 0.01), -_rng.randf_range(0.05, 0.12) * 1.5) if ember \
+				else Vector2(_rng.randf_range(-0.006, 0.006), _rng.randf_range(0.045, 0.09))
 		_p.append([Vector2(x, y), vel, _rng.randf_range(0.0, life * 0.8) if anywhere else 0.0, life,
 				1 if ember else 0, _rng.randf_range(0.6, 1.4), _rng.randf() * TAU])
 
@@ -302,9 +330,9 @@ class Motes extends Control:
 		var keep: Array = []
 		for p in _p:
 			p[2] += delta
-			var sway := sin(_t * (1.3 if p[4] == 1 else 0.7) + p[6]) * (0.02 if p[4] == 1 else 0.012)
+			var sway := sin(_t * (1.3 if p[4] == 1 else 0.6) + p[6]) * (0.02 if p[4] == 1 else 0.016)
 			p[0] += (p[1] + Vector2(sway, 0.0)) * delta
-			if p[2] < p[3] and p[0].y > -0.05:
+			if p[2] < p[3] and p[0].y > -0.05 and p[0].y < 1.06:
 				keep.append(p)
 		_p = keep
 		queue_redraw()
@@ -321,12 +349,20 @@ class Motes extends Control:
 				draw_circle(at, r * 3.2, Color(1.0, 0.35, 0.05, 0.12 * life_a * fl))
 				draw_circle(at, r, Color(1.0, 0.62 + 0.2 * fl, 0.25, 0.85 * life_a))
 			else:
+				# a halo seen a little from above, rocking as it falls (the squash breathes, the ring tilts)
 				var tw := 0.5 + 0.5 * sin(_t * 2.3 + p[6] * 3.0)
-				var r: float = 5.5 * p[5] * unit
-				draw_set_transform(at, 0.0, Vector2(1.0, 0.36))
-				draw_arc(Vector2.ZERO, r, 0.0, TAU, 20, Color(1.0, 0.88, 0.5, 0.55 * life_a * (0.5 + 0.5 * tw)), 2.2 * unit, true)
+				var r: float = 8.0 * p[5] * unit
+				var squash := 0.3 + 0.12 * sin(_t * 1.1 + p[6] * 2.0)
+				var tilt := sin(_t * 0.9 + p[6]) * 0.35
+				var a := life_a * (0.75 + 0.25 * tw)
+				var w: float = 2.0 * unit * p[5]
+				draw_set_transform(at, tilt, Vector2(1.0, squash))
+				draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(1.0, 0.8, 0.4, 0.16 * a), w * 3.2, true)
+				draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(0.45, 0.26, 0.06, 0.45 * a), w * 1.9, true)   # (a dark edge: reads on a bright sky)
+				draw_arc(Vector2.ZERO, r, PI, TAU, 16, Color(0.85, 0.6, 0.25, 0.6 * a), w, true)
+				draw_arc(Vector2.ZERO, r, 0.0, PI, 16, Color(1.0, 0.9, 0.55, 0.95 * a), w * 1.15, true)
+				draw_arc(Vector2.ZERO, r, PI * 0.2, PI * 0.8, 10, Color(1.0, 1.0, 0.9, 0.7 * a * tw), w * 0.45, true)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				draw_circle(at, r * 0.35 * tw, Color(1.0, 1.0, 0.9, 0.5 * life_a))
 
 
 static func _box(bg: Color, border: Color, bw: int, radius: int, pad := Vector2(14, 8)) -> StyleBoxFlat:

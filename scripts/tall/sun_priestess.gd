@@ -122,7 +122,8 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 			var gown: SkeletonModifier3D = load("res://scripts/tall/gown_modifier.gd").new()
 			gown.name = "Gown"
 			# (the long skirt rides the thighs; the knees fold a little less, so a heel never kicks back through it)
-			gown.keep = {"upperleg.l": 0.6, "upperleg.r": 0.6, "lowerleg.l": 0.4, "lowerleg.r": 0.4}
+			# (Dec 11: the thighs keep a little less of the run's swing, so the silk over them sways rather than kicks out)
+			gown.keep = {"upperleg.l": 0.5, "upperleg.r": 0.5, "lowerleg.l": 0.4, "lowerleg.r": 0.4}
 			sk.add_child(gown)   # (before the rig's crouch: it softens the animation's swing, not the crouch)
 
 
@@ -381,6 +382,9 @@ static func _gold_mesh() -> ArrayMesh:
 const BELL := [[0.0, 0.37, 0.34], [0.15, 0.35, 0.32], [0.4, 0.318, 0.288], [0.7, 0.3, 0.266], [0.95, 0.295, 0.256],
 		[1.1, 0.284, 0.24], [1.2, 0.272, 0.222], [1.3, 0.262, 0.205]]
 const EASE := [[1.12, 0.03], [1.25, 0.014], [1.35, 0.008], [1.42, 0.007]]
+# the front's half depth by height (the bell's in front): close over her thighs, a soft flare only near the hem
+const FRONT_D := [[0.0, 0.25], [0.15, 0.225], [0.4, 0.2], [0.7, 0.185], [0.95, 0.18], [1.1, 0.19], [1.2, 0.205],
+		[1.3, 0.205]]
 const FLUTES := 11.0
 const TRAIN := 0.12
 
@@ -395,6 +399,10 @@ static func _flute(y: float, th: float) -> float:
 static func _gown_pt(y: float, th: float, flutes := true) -> Vector3:
 	var hw := K.curve(F._col(BELL, 1), y)
 	var hd := K.curve(F._col(BELL, 2), y)
+	# (Dec 11, Ted: the front "sticks out, firmly, like it's been starched": in front the silk hangs from her hips
+	# nearly straight down over her thighs, easing out only toward the hem; the sides and back keep their fall)
+	if cos(th) > 0.0:
+		hd = lerpf(hd, K.curve(FRONT_D, y), pow(cos(th), 1.5))
 	var bell := Vector3(sin(th) * hw, y, cos(th) * hd - 0.02 - 0.02 * pow(maxf(1.0 - y / 1.25, 0.0), 2.0))
 	if cos(th) < 0.0:
 		bell.z *= 1.0 + TRAIN * pow(smoothstep(0.6, 0.0, y), 1.4) * smoothstep(0.0, -0.85, cos(th))
@@ -443,6 +451,12 @@ static func _skirt_w(p: Vector3, side: float) -> Dictionary:
 	if u < -PI * 0.5:
 		u += TAU
 	var own := minf(lerpf(0.5, 1.0, smoothstep(-ov, ov * 0.6, u)), lerpf(0.5, 1.0, smoothstep(-OVB, OVB * 0.6, PI - u)))
+	# (Dec 11: the front panel between the slits hangs: at her front middle it follows both thighs equally and her hips
+	# for nearly half, so a stride doesn't swing it out like a board; toward each slit it follows its own thigh)
+	# (only the strip between her thighs: over a thigh the silk must go where the knee goes, or the knee comes through)
+	var front := 1.0 - smoothstep(0.04, 0.26, absf(atan2(p.x, p.z)))
+	own = lerpf(own, 0.5, front)
+	t *= lerpf(1.0, 0.7, front)
 	if t * own > 0.0005:
 		out["upperleg.l" if side > 0.0 else "upperleg.r"] = t * own
 	if t * (1.0 - own) > 0.0005:
@@ -1609,6 +1623,16 @@ vec3 skin_shade(vec3 p) {
 	return mix(skin_col * vec3(0.55, 0.3, 0.18) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, p.y) * (1.0 - smoothstep(0.14, 0.22, abs(p.x))));
 }
 
+// Her brief's silk (Dec 11): the skirt's white, soft folds, a faint woven ray pattern in saffron, deepening to saffron
+// (`dawn` 0..1) toward its edges as the skirt does toward its hem.
+vec3 brief_silk(float a, float y, float dawn) {
+	float f = 0.5 + 0.5 * sin(a * 12.0 + 2.5 * sin(y * 11.0));
+	vec3 c = mix(silk_shade_col, white_col, 0.72 + 0.28 * f);
+	float ray = band(fract(a * 3.8 + y * 9.0) - 0.5, 0.06) * band(fract(a * 3.8 - y * 9.0) - 0.5, 0.18);
+	c = mix(c, saffron_col, 0.16 * ray);
+	return mix(c, mix(saffron_col, saffron_deep_col, 0.35), dawn * 0.8);
+}
+
 void fragment() {
 	vec3 c = vcol.rgb;
 	float rough = 0.6;
@@ -1729,14 +1753,15 @@ void fragment() {
 			rough = 0.5;
 			spec = 0.4;
 		} else {
-			// the under-slip: saffron silk, soft folds
+			// her brief (Dec 11, Ted: "they should at least match"): the skirt's own white silk, a faint woven ray of
+			// saffron, deepening to saffron toward the gold-trimmed leg openings (on her legs, part 5); a gold edge under the belt
 			float a = atan(rp.x, rp.z);
-			float f = 0.5 + 0.5 * sin(a * 14.0 + 3.0 * sin(rp.y * 9.0));
-			c = mix(saffron_deep_col, saffron_col, 0.75 + 0.25 * f);
+			c = brief_silk(a, rp.y, smoothstep(1.0, 0.955, rp.y));
 			c = mix(c, gold, band(rp.y - bl, 0.004) * 0.6);
-			rough = 0.4;
+			c = mix(c, vec3(1.0), fres * 0.12);
+			rough = 0.38;
 			spec = 0.45;
-			back = c * 0.25;
+			back = c * 0.3;
 		}
 	} else if (part < 3.5) {
 		// the skirt: white silk, a little shade in its folds and light on their crowns, deepening to saffron toward a gold
@@ -1803,13 +1828,26 @@ void fragment() {
 		spec = 0.4;
 		float slip = inside(line - rp.y);
 		if (slip > 0.5) {
-			float f = 0.5 + 0.5 * sin(atan(rp.x - sign(rp.x) * 0.145, rp.z) * 9.0 + rp.y * 30.0);
-			c = mix(saffron_deep_col, saffron_col, 0.75 + 0.25 * f);
-			back = c * 0.25;
-			rough = 0.4;
+			// her brief's leg: white silk deepening to saffron toward its opening
+			float d = rp.y - line;
+			c = brief_silk(atan(rp.x, rp.z), rp.y, smoothstep(0.045, 0.004, d));
+			c = mix(c, vec3(1.0), fres * 0.12);
+			back = c * 0.3;
+			rough = 0.38;
 			spec = 0.45;
 		}
-		c = mix(c, gold, band(rp.y - line - 0.003, 0.0025) * 0.85);
+		// the leg opening's trim: a polished gold band, a bright line along its top, a darker one under it
+		float tb = inside(abs(rp.y - line - 0.0025) - 0.0035);
+		NORMAL = bump(NORMAL, VERTEX, 0.0006 * tb, relief_k);
+		c = mix(c, gold, tb);
+		c = mix(c, gold_hi_col, band(rp.y - line - 0.0055, 0.0008) * 0.7);
+		c = mix(c, gold_dark_col, band(rp.y - line + 0.001, 0.0008) * 0.5);
+		if (tb > 0.5) {
+			is_gold = true;
+			rough = 0.28;
+			spec = 0.6;
+			back = vec3(0.0);
+		}
 	} else {
 		// bare feet in gold sandals: the sole, a T-strap down the instep to a toe strap, a strap round the heel
 		float lx = abs(rp.x) - 0.145303;

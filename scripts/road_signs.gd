@@ -25,6 +25,7 @@ const SPEEDS := [10, 15, 20, 25, 35, 45, 55, 65]
 # the face fought for the same pixels at a distance and the signs flickered as you moved (Ted, Dec 2).
 const LAYER := 3.0
 const POST_H := 2.1         # the plate's bottom edge sits about this high
+const STOP_W := 0.57        # how wide STOP is drawn: the red between the border's flats is 0.632
 
 const RED := Color(0.72, 0.05, 0.06)
 const WHITE := Color(0.95, 0.95, 0.93)
@@ -62,7 +63,9 @@ static func make(kind: String, look: int) -> Node3D:
 	match kind:
 		"sign_stop":
 			top = _shape_plate(plate, _ngon(8, 0.38, PI / 8.0), RED, WHITE, wear, 0.38)
-			_text(plate, "STOP", Vector3(0, 0.38, 0), 0.23, WHITE)   # (Sara, Nov 28: larger)
+			# (Sara, Nov 28: larger; Dec 11: "too wide", it should NEARLY fill the red side to side: the red is 0.632
+			# across between the white border's flats, the word squeezed to 0.57 of it, keeping its height)
+			_text(plate, "STOP", Vector3(0, 0.38, 0), 0.23, WHITE, STOP_W)
 		"sign_yield":
 			var tri := [Vector2(-0.45, 0.78), Vector2(0.45, 0.78), Vector2(0, 0.0)]
 			top = _shape_plate(plate, tri, WHITE, RED, wear, 0.0, 0.12)
@@ -84,10 +87,14 @@ static func make(kind: String, look: int) -> Node3D:
 			_text(plate, "ONE WAY", Vector3(-0.06, 0.15, 0), 0.075, BLACK)
 			top += 0.35
 		"sign_noparking":
-			top = _rect_plate(plate, 0.46, 0.6, WHITE, RED, wear)
-			_text(plate, "P", Vector3(0, 0.3, 0), 0.28, BLACK)
-			_flat(plate, _ring(0.18, 0.025, Vector2(0, 0.3)), RED, 0.016)
-			_flat(plate, _rect(0.38, 0.045, Vector2(0, 0.3), -PI / 4.0), RED, 0.018)
+			# Its paint lies ON the face (a sign's friend, Dec 11: "the paint ... is not attached to the sign"; it stood
+			# 3-5 cm off it): the border line and the P 1.5 mm up, the ring 3 mm, the slash 4.5 mm (each coat's z is
+			# times LAYER), and the face shader keeps the coats from fighting at a distance. The P is drawn in the
+			# paint (a Label3D can't lie that close without flickering).
+			top = _rect_plate(plate, 0.46, 0.6, WHITE, RED, wear, Vector2.ZERO, 0.0025)
+			_flat(plate, _letter_p(Vector2(0, 0.3), 0.2), BLACK, 0.0025, Color(0, 0, 0, 0), 0.0, 1)
+			_flat(plate, _ring(0.18, 0.025, Vector2(0, 0.3)), RED, 0.003, Color(0, 0, 0, 0), 0.0, 2)
+			_flat(plate, _rect(0.38, 0.045, Vector2(0, 0.3), -PI / 4.0), RED, 0.0035, Color(0, 0, 0, 0), 0.0, 3)
 		"sign_crossing", "sign_demons", "sign_deadend":
 			var diamond := _ngon(4, 0.42, 0.0)
 			top = _shape_plate(plate, diamond, YELLOW, BLACK, wear, 0.42)
@@ -202,17 +209,18 @@ static func _shape_plate(plate: Node3D, outline: Array, face: Color, border: Col
 	return top
 
 
-static func _rect_plate(plate: Node3D, w: float, h: float, face: Color, border: Color, wear: int, centre := Vector2.ZERO) -> float:
+static func _rect_plate(plate: Node3D, w: float, h: float, face: Color, border: Color, wear: int, centre := Vector2.ZERO,
+		line_z := 0.011) -> float:
 	var c := centre if centre != Vector2.ZERO else Vector2(0, h * 0.5)
 	var outer := _rect(w, h, c)
 	_flat(plate, outer, face, 0.0, _metal_back(wear), 0.006)
 	# a thin border line just inside the edge
-	_flat(plate, _ring_rect(w - 0.05, h - 0.05, 0.016, c), border, 0.011)
-	_bolts(plate, Vector2(0, c.y - h * 0.5), c.y + h * 0.5)
+	_flat(plate, _ring_rect(w - 0.05, h - 0.05, 0.016, c), border, line_z, Color(0, 0, 0, 0), 0.0, 1 if line_z < 0.005 else 0)
+	_bolts(plate, Vector2(0, c.y - h * 0.5), c.y + h * 0.5, 0.0112 if line_z < 0.005 else 0.032)   # (paint on the face: bolt heads on it too)
 	return c.y + h * 0.5
 
 
-static func _bolts(plate: Node3D, bottom: Vector2, top: float) -> void:
+static func _bolts(plate: Node3D, bottom: Vector2, top: float, z := 0.032) -> void:
 	for y in [bottom.y + (top - bottom.y) * 0.2, bottom.y + (top - bottom.y) * 0.8]:
 		var b := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
@@ -224,7 +232,7 @@ static func _bolts(plate: Node3D, bottom: Vector2, top: float) -> void:
 		b.mesh = cm
 		b.material_override = _flat_mat(Color(0.7, 0.7, 0.7), 0.6)
 		b.rotation.x = PI / 2.0
-		b.position = Vector3(0, y, 0.032)
+		b.position = Vector3(0, y, z)
 		plate.add_child(b)
 
 
@@ -234,10 +242,10 @@ static func _metal_back(wear: int) -> Color:
 
 # A flat polygon facing +z at depth `z`; with a `back` colour it gets a back face (and edge) too, `thick` deep.
 # A list of polygons does each. Everything goes into the sign's one mesh (_st).
-static func _flat(parent: Node3D, pts: Array, col: Color, z: float, back := Color(0, 0, 0, 0), thick := 0.0) -> void:
+static func _flat(parent: Node3D, pts: Array, col: Color, z: float, back := Color(0, 0, 0, 0), thick := 0.0, coat := 0) -> void:
 	if not pts.is_empty() and pts[0] is Array:
 		for q in pts:
-			_flat(parent, q, col, z, back, thick)
+			_flat(parent, q, col, z, back, thick, coat)
 		return
 	var st := _st
 	var c := Vector2.ZERO
@@ -249,7 +257,7 @@ static func _flat(parent: Node3D, pts: Array, col: Color, z: float, back := Colo
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[(i + 1) % n]
 		st.set_normal(Vector3.BACK)
-		st.set_color(col)
+		st.set_color(Color(col, 1.0 - coat * 0.1))   # (alpha: which coat of paint, for the shader)
 		for v in [c, b, a] if _ccw(pts) else [c, a, b]:
 			st.set_uv(v)
 			st.add_vertex(Vector3(v.x, v.y, z * LAYER + thick))
@@ -287,6 +295,18 @@ uniform int wear = 0;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+// Coats of paint lying close on the face (the No Parking sign's, 1.5 mm apart; COLOR.a = 1 - coat / 10) are
+// drawn, seen from the front, a little nearer the camera than they are, along the view ray (so the picture doesn't
+// move), more for each coat and more with distance: they never fight for the same pixels however far off.
+void vertex() {
+	vec4 vv = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vec3 front = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
+	float coat = floor((1.0 - COLOR.a) * 10.0 + 0.5);
+	if (PROJECTION_MATRIX[3][3] < 0.5 && coat > 0.0 && dot(front, -vv.xyz) > 0.0) {
+		vv.xyz *= 1.0 - coat * 0.0001;   // (at 50 m: 5 mm a coat, on top of the 1.5 mm they really are apart)
+	}
+	POSITION = PROJECTION_MATRIX * vv;
+}
 void fragment() {
 	vec3 c = pow(COLOR.rgb, vec3(2.2));   // (the colours are given in sRGB)
 	float rough = 0.35;
@@ -339,7 +359,7 @@ static func _flat_mat(c: Color, rough := 0.8) -> StandardMaterial3D:
 	return _mats[key]
 
 
-static func _text(plate: Node3D, s: String, at: Vector3, height: float, col: Color) -> Label3D:
+static func _text(plate: Node3D, s: String, at: Vector3, height: float, col: Color, fit_w := 0.0) -> Label3D:
 	var l := Label3D.new()
 	l.text = s
 	l.font_size = 96
@@ -352,6 +372,11 @@ static func _text(plate: Node3D, s: String, at: Vector3, height: float, col: Col
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	l.position = at + Vector3(0, 0, 0.065)
 	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS   # (blended text was sorted against the plate, and flickered)
+	if fit_w > 0.0:
+		# squeezed (or stretched) across to just fit_w wide, its height kept: the glyphs' ink, outline included
+		var f: Font = l.font if l.font != null else ThemeDB.fallback_font
+		var w := (f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x + l.outline_size) * l.pixel_size
+		l.scale.x = fit_w / w
 	plate.add_child(l)
 	return l
 
@@ -412,6 +437,31 @@ static func _arrow(len: float, h: float, c: Vector2) -> Array:
 	# the shaft, then the head (two convex pieces)
 	return [[Vector2(x0, c.y - h * 0.25), Vector2(xs, c.y - h * 0.25), Vector2(xs, c.y + h * 0.25), Vector2(x0, c.y + h * 0.25)],
 			[Vector2(xs, c.y - h * 0.5), Vector2(x1, c.y), Vector2(xs, c.y + h * 0.5)]]
+
+
+# A sign-lettering capital P `h` tall centred on c, as convex pieces: the stem, the bowl's two straight runs and its
+# round end (a half ring of quads). Stroke a fifth of its height.
+static func _letter_p(c: Vector2, h: float) -> Array:
+	var t := h * 0.2
+	var ro := h * 0.325                 # the bowl's outer radius (the bowl is the top 0.65 of the letter)
+	var ri := ro - t * 0.9
+	var w := t + ro * 1.35              # stem, straight run (ro * 0.35), round end
+	var x0 := c.x - w * 0.5
+	var y0 := c.y - h * 0.5
+	var y1 := c.y + h * 0.5
+	var xb := x0 + t + ro * 0.35        # where the round end starts
+	var yc := y1 - ro
+	var out := [_rect(t, h, Vector2(x0 + t * 0.5, c.y)),
+			[Vector2(x0 + t, y1 - (ro - ri)), Vector2(xb, y1 - (ro - ri)), Vector2(xb, y1), Vector2(x0 + t, y1)],
+			[Vector2(x0 + t, yc - ro), Vector2(xb, yc - ro), Vector2(xb, yc - ri), Vector2(x0 + t, yc - ri)]]
+	for i in 12:
+		var a0 := -PI * 0.5 + PI * i / 12.0
+		var a1 := -PI * 0.5 + PI * (i + 1) / 12.0
+		var d0 := Vector2(cos(a0), sin(a0))
+		var d1 := Vector2(cos(a1), sin(a1))
+		var cc := Vector2(xb, yc)
+		out.append([cc + d0 * ri, cc + d0 * ro, cc + d1 * ro, cc + d1 * ri])
+	return out
 
 
 # A walking figure (a person, or a little horned demon with a pitchfork-ish tail) in black on the diamond.

@@ -22,6 +22,9 @@ const SaraSet = preload("res://scripts/sara/sara_set.gd")
 const DIR := "res://assets/wardrobe_thumbs"
 const MANIFEST := "res://assets/wardrobe_thumbs/manifest.tres"
 const STYLE := 1
+# Head pictures alone (Dec 11: framed from the chin up at one scale, outfit_thumbs.gd `chin_point`): bump when the way a
+# head card is framed changes (CHIN, HEAD_VIEW...), so only the head pictures are made again.
+const HEAD_STYLE := 2
 const PIECE_SLOTS := ["crown", "head", "upper", "lower"]
 # The parts of characters.gd that draw a tall body, and a crown (the rest of it is lists the lead edits every day: a
 # change there must not mark every picture stale).
@@ -222,6 +225,8 @@ static func source_hash(j: Dictionary) -> String:
 	var names := files.keys()
 	names.sort()
 	var all := PackedStringArray(["style %d" % STYLE, "show %s" % show])
+	if show == "head":
+		all.append("head style %d" % HEAD_STYLE)
 	for n in names:
 		all.append(n)
 		all.append(_source(n))

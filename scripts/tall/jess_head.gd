@@ -8,9 +8,9 @@
 # The face: warm rosy skin; wide-awake, mischievous green eyes with slim demon pupils, a bold black winged liner over
 # warm bronze lids; honey-brown brows, her left one cocked high (the "oh, really?"), her right flat and low; a lopsided
 # smirk in bright red lipstick, her left corner pulled well up; small pointed ears with gold hoops.
-# The hair: big blonde, swept up off her face with a lift over the crown into a high, messy ponytail (ONE smooth shell
-# over the head, its strands flowing to the tie, drawn by the shader), a red velvet scrunchie, the tail a fat swept
-# tube arcing back and falling behind her head, three flicked locks at its end.
+# The hair (Dec 11, Ted: "her super long blonde hair is one of her defining features"): big blonde, swept back off her
+# face with a lift over the crown (ONE smooth shell over the head, its strands drawn by the shader from the crown), tucked
+# behind her ears, and one long continuous fall from the crown down her back to the small of it (_fall_mesh).
 # The fire (_fire_mesh, FIRE_SHADER): every 6-12 s (each Jess on her own clock: the material's `seed`) she snorts a jet
 # of flame out of each nostril, or now and then one round puff out of her mouth, and a wisp of smoke curls up after.
 # All in one shader on the head bone, from TIME: looks only, nothing sent. The mesh's own vertices all sit on one point
@@ -50,7 +50,7 @@ static func grow(p: Vector3) -> Vector3:
 
 # Colours as seen (the shader turns them linear).
 const PALETTE := {
-	"skin": "#e7a796",
+	"skin": "#eec4a6",   # (Dec 11: a natural fair tone; her first, rosier one is the demons' "Meatsuit" skin now)
 	"hair": "#e9c77a", "hair_dark": "#9a6a2e", "hair_light": "#fff4cf",
 	"eyes": "#3fae5e", "eyes_ring": "#0f4a2a", "amber": "#c8f06a",
 	"brows": "#7a5532", "lashes": "#0b0508", "lids": "#9a5a44",
@@ -61,8 +61,8 @@ const PALETTE := {
 # Part ids (CUSTOM0.w)
 const P_SKIN := 0.0      # COLOR.a 1 the head (grown), 0.9 an ear (grown), 0.5 the neck (model space)
 const P_HAIR := 1.0      # the smooth shell over her head
-const P_PONY := 2.0      # the ponytail and its locks (UV.x round it, UV.y along it)
-const P_SCRUNCH := 3.0   # the scrunchie (UV.x round its tube, UV.y round the ring)
+const P_PONY := 2.0      # the long hair down her back (model space; UV.x across it, UV.y down it)
+const P_SCRUNCH := 3.0   # (unused since Dec 11: the scrunchie went with the ponytail)
 const P_GOLD := 4.0      # the hoops
 
 const EYE := Vector2(0.0398, 0.0056)    # an eye's middle from DC (x out from the nose)
@@ -100,6 +100,7 @@ static func add(sk: Skeleton3D, role: String, palette := {}) -> void:
 	WF.put_skin(sk, "JessHead_Skin", _skin_mesh(), one)
 	K.put(sk, "JessHead_Neck", _neck_mesh(), material(false, palette, true))
 	K.put(sk, "JessHead_Hair", _hair_mesh(), one)
+	K.put(sk, "JessHead_Fall", _fall_mesh(), material(true, palette))
 	# the fire: rigid on the head bone (as K.hang), its node keeps its own clock (FireClock)
 	var att := BoneAttachment3D.new()
 	att.bone_name = "head"
@@ -375,8 +376,6 @@ static func _hair_mesh() -> ArrayMesh:
 	b.use(K.HEAD)
 	b.paint(Color(0, 0, 0, 0), P_HAIR)
 	_cap(b, 28, 128)
-	_pony(b)
-	_scrunchie(b)
 	for s: float in [-1.0, 1.0]:
 		b.group()
 		_hoop(b, s)
@@ -392,6 +391,175 @@ static func _hair_mesh() -> ArrayMesh:
 	return _cache["hair"]
 
 
+# ---------------- the long hair (model space, not grown): down her back to the small of it ----------------
+# (Ted, Dec 11: "her super long blonde hair is one of her defining features".) Built the way pegasus_knight_head.gd's
+# long hair is: ONE continuous surface (a thin slab, outer face then back up its inner face) coming out of the hair over
+# her crown, lying along it behind her ears (they and the hoops still show: it is tucked behind them), spilling over the
+# tops of her shoulders and falling down her back in long soft waves to the small of her back, its lower edge in soft
+# points. The locks are soft ridges across it; the strands and sheen are the shader's (P_PONY, UV.x across, UV.y down).
+# Skinned head -> chest -> spine by height, so it rides her head and lies on her back as she moves.
+
+static func _fall_mesh() -> ArrayMesh:
+	if _cache.has("fall"):
+		return _cache["fall"]
+	var b := K.Bag.new()
+	b.use(_fall_weights)
+	_mantle(b)
+	_cache["fall"] = _renormal(b.commit())
+	return _cache["fall"]
+
+
+# The hair-over-the-head's point at model height y, `a` round from her front toward her left (grown).
+static func _cap_at(y: float, a: float) -> Vector3:
+	var lo := -PI * 0.5
+	var hi := PI * 0.5
+	var dir := Vector3(sin(a), 0.0, cos(a))
+	for k in 22:
+		var mid := (lo + hi) * 0.5
+		var p := grow(_over(dir * cos(mid) + Vector3.UP * sin(mid), 0.0))
+		if p.y < y:
+			lo = mid
+		else:
+			hi = mid
+	return grow(_over(dir * cos((lo + hi) * 0.5) + Vector3.UP * sin((lo + hi) * 0.5), 0.0))
+
+
+static func _fall_weights(p: Vector3) -> Dictionary:
+	var h := smoothstep(1.89, 2.05, p.y)
+	if h > 0.999:
+		return {"head": 1.0}
+	var s := (1.0 - h) * smoothstep(1.62, 1.4, p.y) * 0.55
+	return {"head": h, "chest": (1.0 - h) - s, "spine": s}
+
+
+# Keep a point at least `clr` out from her torso (and so from her jacket over it, its collar and her wings' roots).
+static func _clear(p: Vector3, clr: float) -> Vector3:
+	if p.y > 1.95 or p.y < 1.2:
+		return p
+	var y := p.y
+	var hw := K.curve(F._col(F.TORSO, 1), y)
+	var hd := K.curve(F._col(F.TORSO, 2), y)
+	var zc := K.curve(F._col(F.TORSO, 3), y)
+	var a := atan2((p.z - zc) / hd, p.x / hw)
+	var s := F.torso_out(y, a, clr, 1.0)
+	var c := Vector2(0.0, zc)
+	var pr := Vector2(p.x, p.z) - c
+	var sr := Vector2(s.x, s.z) - c
+	if pr.length() < sr.length():
+		return Vector3(s.x, y, s.z)
+	return p
+
+
+const FALL_Y := 2.045 - HEAD_DROP     # above it the long hair hugs her head; below it, falls
+const MANTLE_TOP := 2.245 - HEAD_DROP # where it comes out of the hair over her head, on the crown
+const MANTLE_COLS := 34
+const MANTLE_ROWS := 40
+const RIDGES := 15.0                  # the locks across it (ridges a full turn round would hold)
+const FALL_END := 1.345               # its lower edge down the middle: the small of her back (her tail comes out below)
+const FALL_OUT := 0.03                # how far it lies off her back (clear of the jacket, the collar, the wings' roots)
+
+
+# How far round from straight back it reaches at height y: behind her ears and hoops beside her head, spilling wider
+# over the tops of her shoulders, then hanging down her back no wider than her shoulder blades (clear of her arms).
+static func _msp(y: float) -> float:
+	var head := lerpf(1.05, 1.12, smoothstep(MANTLE_TOP, 2.06, y))
+	var sh := lerpf(head, 1.42, smoothstep(1.99, 1.88, y))
+	return lerpf(sh, 1.02, smoothstep(1.86, 1.68, y))
+
+
+# The long hair's back at height y, `a` round from straight back (+ her left), `out` beyond its under side.
+static func _back_at(y: float, a: float, out: float) -> Vector3:
+	var az := PI - a
+	var dir := Vector3(sin(az), 0, cos(az))
+	if y > FALL_Y:
+		var c := _cap_at(y, az)
+		var dv := Vector2(c.x, c.z - HEAD_C.z).normalized()
+		return Vector3(c.x, y, c.z) + Vector3(dv.x, 0, dv.y) * (0.005 + out)
+	var c0 := _cap_at(FALL_Y, az)
+	var r0 := Vector2(c0.x, c0.z - HEAD_C.z).length() + 0.005
+	var k := smoothstep(FALL_Y, 1.82, y)
+	var r := lerpf(r0, Vector2(dir.x * 0.19, dir.z * 0.112).length() + 0.062, k) + out
+	var p := Vector3(dir.x * r, y, HEAD_C.z * (1.0 - k) + dir.z * r)
+	return _clear(p, FALL_OUT + out)
+
+
+# Its lower edge at u (-1 her right .. 1 her left): longest down the middle, a soft point under each lock.
+static func _mantle_end(u: float, sp: float) -> float:
+	var r := 0.5 + 0.5 * cos(u * sp * RIDGES)
+	return FALL_END + 0.06 * u * u - 0.028 * r * r
+
+
+# A point of it: u across (-1..1), t down (0 the top .. 1 the lower edge), `inner` for its inner face.
+static func _mantle_pt(u: float, t: float, inner: bool) -> Vector3:
+	var y := lerpf(MANTLE_TOP, _mantle_end(u, _msp(FALL_END)), t)
+	var sp := _msp(y)
+	var a0 := u * sp
+	# (long soft waves, growing as it falls)
+	var lat := 0.024 * smoothstep(1.95, 1.62, y)
+	var ph := (2.0 - y) * 17.0 + 0.7 * u
+	var a := a0 + lat / 0.2 * sin(ph)
+	# (the ridges of the locks, from where it leaves her head; they fade toward its edges)
+	var rg := 0.5 + 0.5 * cos(a0 * RIDGES)
+	var ridge := 0.009 * rg * smoothstep(2.12, 1.95, y)
+	var out := lerpf(-0.008, 0.004, smoothstep(MANTLE_TOP, MANTLE_TOP - 0.1, y))
+	out += 0.4 * lat * (1.0 + cos(ph)) + 0.02 * smoothstep(1.8, 1.45, y)
+	# (only where it comes out of the hair on the crown are its sides sunk; lower down they lie on it, past its edge)
+	var e := smoothstep(0.8, 1.0, absf(u)) * smoothstep(2.12, 2.18, y)
+	out = lerpf(out + ridge, -0.008, e)
+	var th := lerpf(0.028, 0.004, smoothstep(1.75, FALL_END, y) * 0.6 + 0.4 * smoothstep(0.85, 1.0, t))
+	th *= 1.0 - 0.4 * smoothstep(0.8, 1.0, absf(u))
+	# (its side edges rounded: the outer face curls in to meet the inner, no flat strip along the edge)
+	out -= th * 0.55 * pow(smoothstep(0.82, 1.0, absf(u)), 2.0)
+	if inner:
+		out -= th * (1.0 - 0.55 * pow(smoothstep(0.82, 1.0, absf(u)), 2.0))
+	var p := _back_at(y, a, out)
+	# (high up, never inside the hair over her head where it should lie on it)
+	if y > 1.95 and y < FALL_Y and not inner:
+		var c := _cap_at(y, PI - a)
+		var rc := Vector2(c.x, c.z - HEAD_C.z).length() + 0.005 + out
+		var v := Vector2(p.x, p.z - HEAD_C.z)
+		if v.length() < rc:
+			v = v.normalized() * rc
+			p = Vector3(v.x, y, v.y + HEAD_C.z)
+	# (the ends turn in a touch)
+	var dvv := Vector2(p.x, p.z - lerpf(HEAD_C.z, 0.0, smoothstep(FALL_Y, 1.8, y))).normalized()
+	p -= Vector3(dvv.x, 0.0, dvv.y) * 0.006 * pow(smoothstep(0.82, 1.0, t), 1.5)
+	return p
+
+
+static func _mantle(b) -> void:
+	var rows := []
+	var shade := []
+	for i in MANTLE_ROWS + 1:
+		var t := float(i) / MANTLE_ROWS
+		var outer := []
+		var inner := []
+		var so := []
+		for j in MANTLE_COLS:
+			var u := lerpf(-1.0, 1.0, float(j) / (MANTLE_COLS - 1))
+			outer.append(_mantle_pt(u, t, false))
+			inner.append(_mantle_pt(u, t, true))
+			var yy: float = (outer[j] as Vector3).y
+			so.append(lerpf(1.0, 0.5 + 0.5 * cos(u * _msp(yy) * RIDGES), smoothstep(2.14, 1.98, yy)))
+		inner.reverse()
+		var si := so.duplicate()
+		si.reverse()
+		rows.append(outer + inner)
+		shade.append(so + si)
+	b.group()
+	b.paint(Color(0.5, 0.5, 1.0, 1.0), P_PONY)
+	var base: int = b.v.size()
+	b.tube(rows, false)
+	# (each corner's ridge shade in COLOR.b, its tone in COLOR.r, smooth across it)
+	var n: int = MANTLE_COLS * 2
+	for i in rows.size():
+		for j in n:
+			var k := base + i * n + j
+			var jj := j if j < MANTLE_COLS else n - 1 - j
+			var uu := lerpf(-1.0, 1.0, float(jj) / (MANTLE_COLS - 1))
+			b.col[k] = Color(0.5 + 0.5 * sin(uu * 5.3 + 1.1), 0.5, shade[i][j], 1.0)
+
+
 # The tie's frame (design space): its place on the hair (base), the way it faces (n), and two ways across it.
 static func _pony_frame() -> Array:
 	var n := PONY_D.normalized()
@@ -400,104 +568,6 @@ static func _pony_frame() -> Array:
 	var e2 := n.cross(e1).normalized()
 	e1 = e2.cross(n).normalized()
 	return [base, n, e1, e2]
-
-
-# The ponytail's line from the tie (design space, from the tie's place): up and back out of the scrunchie, arcing
-# over, then falling behind her head to the nape, a little to her right (swept, not hanging straight).
-const PONY := [Vector3(0.0, -0.012, 0.008), Vector3(0.0, 0.012, -0.012), Vector3(0.0, 0.034, -0.045), Vector3(-0.004, 0.038, -0.085),
-		Vector3(-0.01, 0.012, -0.122), Vector3(-0.016, -0.04, -0.14), Vector3(-0.02, -0.1, -0.138), Vector3(-0.022, -0.16, -0.12),
-		Vector3(-0.018, -0.21, -0.098)]
-# Its half thickness along it (0 the tie .. 1 the tip): pinched in the scrunchie, full over the arc, tapering.
-const PONY_W := [[0.0, 0.017], [0.06, 0.016], [0.16, 0.026], [0.35, 0.036], [0.55, 0.036], [0.75, 0.029], [0.9, 0.018], [1.0, 0.004]]
-
-
-static func _pony_path() -> Array:
-	if _cache.has("pony_path"):
-		return _cache["pony_path"]
-	var base: Vector3 = _pony_frame()[0]
-	var pts := []
-	for p: Vector3 in PONY:
-		pts.append(base + p)
-	var path := K.spline(pts, 48)
-	_cache["pony_path"] = path
-	return path
-
-
-# The tail: one fat tube of hair along the line, its section a soft lens a little flatter across than deep, with a
-# few lumps round it (bunches, not a hose); then three flicked locks out of its end.
-static func _pony(b) -> void:
-	var path := _pony_path()
-	var cnt := path.size()
-	var fr: Array = K.frames(path, Vector3(1, 0, 0))
-	var sides := 20
-	var rings := []
-	for i in cnt:
-		var t := float(i) / (cnt - 1)
-		var w: float = K.curve(PONY_W, t)
-		var ring := []
-		for j in sides:
-			var an := TAU * j / sides
-			var lump := 1.0 + 0.1 * sin(an * 3.0 + t * 7.0) * smoothstep(0.08, 0.3, t) + 0.06 * sin(an * 5.0 - t * 11.0)
-			var q := Vector2(cos(an) * 1.1, sin(an) * 0.92) * w * lump
-			ring.append((path[i] as Vector3) + (fr[i][0] as Vector3) * q.x + (fr[i][1] as Vector3) * q.y)
-		rings.append(ring)
-	b.group()
-	b.paint(Color(0, 0, 0, 1), P_PONY)
-	b.tube(rings, true)
-	# the locks: from inside the tail at 0.72 of its length, each flicking out and curling up at its end
-	var at: Vector3 = path[int(cnt * 0.72)]
-	var tip: Vector3 = path[cnt - 1]
-	var down := (tip - at).normalized()
-	for k in 3:
-		var s: float = [-1.0, 0.15, 1.0][k]
-		var side := Vector3(1, 0, 0) * s * 0.9 + Vector3(0, 0, -0.5) * (1.0 - absf(s))
-		var pts := [at + side * 0.004, at + down * 0.03 + side * 0.012, at + down * 0.06 + side * 0.026,
-				at + down * (0.08 + 0.008 * k) + side * 0.042 + Vector3(0, 0.006, 0), at + down * 0.085 + side * 0.056 + Vector3(0, 0.02, -0.004)]
-		var lp := K.spline(pts, 14)
-		var lfr: Array = K.frames(lp, Vector3(0, 0, -1))
-		var lr := []
-		for i in lp.size():
-			var t := float(i) / (lp.size() - 1)
-			var w := lerpf(0.012, 0.0015, pow(t, 0.8))
-			var ring := []
-			for j in 8:
-				var an := TAU * j / 8.0
-				ring.append((lp[i] as Vector3) + ((lfr[i][0] as Vector3) * cos(an) * 1.2 + (lfr[i][1] as Vector3) * sin(an) * 0.7) * w)
-			lr.append(ring)
-		b.group()
-		b.tube(lr, true)
-
-
-# The scrunchie round the tie: a fat ring of gathered velvet, its tube ruffled all the way round.
-static func _scrunchie(b) -> void:
-	var fr := _pony_frame()
-	var n: Vector3 = fr[1]
-	var e1: Vector3 = fr[2]
-	var e2: Vector3 = fr[3]
-	var c: Vector3 = (fr[0] as Vector3) + n * 0.004
-	var R := 0.021
-	var segs := 36
-	var sides := 10
-	var rows := []
-	var uvs := []
-	for i in segs + 1:
-		var a := TAU * i / segs
-		var rad := e1 * cos(a) + e2 * sin(a)
-		var row := []
-		var uvr := []
-		for j in sides + 1:
-			var bphi := TAU * j / sides
-			var r := 0.0085 * (1.0 + 0.22 * sin(a * 11.0 + bphi * 0.5) * cos(bphi))
-			row.append(c + rad * (R + cos(bphi) * r) + n * sin(bphi) * r * 1.1)
-			uvr.append(Vector2(float(j) / sides, float(i) / segs))
-		rows.append(row)
-		uvs.append(uvr)
-	b.group()
-	b.paint(Color(0, 0, 0, 1), P_SCRUNCH)
-	b.grid(rows, func(p: Vector3) -> Vector3:
-		var q := p - c
-		var rr := (q - n * q.dot(n)).normalized()
-		return q - (c + rr * R - c), false, uvs)
 
 
 # A small gold hoop through each earlobe, hanging free of the jaw.
@@ -535,7 +605,9 @@ static func _jets() -> Array:
 		var x := 0.0058 * s
 		var y := NOSE_Y - 0.0062
 		var root := grow(DC + Vector3(x, y, _face_z(x, y) - 0.0015))
-		out.append([root, Vector3(0.2 * s, -0.3, 1.0).normalized()])
+		# (Ted, Dec 11: "directed more downward": a dragon's snort, down past her lips, splaying a little; forward enough to
+		# clear her lips and chin)
+		out.append([root, Vector3(0.3 * s, -0.8, 0.6).normalized()])
 	var my := MOUTH_Y - 0.001
 	out.append([grow(DC + Vector3(0.006, my, _face_z(0.006, my) - 0.002)), Vector3(0.05, -0.12, 1.0).normalized()])
 	_cache["jets"] = out
@@ -581,7 +653,7 @@ static func _fire_mesh() -> ArrayMesh:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	m.custom_aabb = AABB(at + Vector3(-0.12, -0.12, -0.04), Vector3(0.24, 0.34, 0.24))
+	m.custom_aabb = AABB(at + Vector3(-0.12, -0.18, -0.04), Vector3(0.24, 0.4, 0.24))
 	_cache["fire"] = m
 	return m
 
@@ -660,7 +732,7 @@ void vertex() {
 	vec3 p = ROOT[2];
 	if (on && env > 0.002 && age > 0.0) {
 		if (!smoke) {
-			float L = (mouth ? 0.08 : 0.16) * (0.3 + 0.7 * smoothstep(0.0, 0.14, age));
+			float L = (mouth ? 0.08 : 0.135) * (0.3 + 0.7 * smoothstep(0.0, 0.14, age));
 			float r = mouth ? (0.006 + 0.03 * sqrt(t)) * sqrt(max(1.0 - t * t, 0.0))
 					: (0.0024 + 0.017 * pow(t, 0.6)) * sqrt(max(1.0 - pow(t, 2.5), 0.0));
 			r *= mix(0.45, 1.0, env) * (0.9 + 0.2 * n3(vec3(t * 4.0 - TIME * 9.0, a, float(j) * 5.0)));
@@ -781,7 +853,7 @@ float at2(float y, float x) { return atan(y, abs(x) < 1e-12 ? 1e-12 : x); }
 void vertex() {
 	part = CUSTOM0.w;
 	// (the neck and the chain: built where they are, not grown)
-	bool model_space = part < 0.5 && COLOR.a < 0.75;
+	bool model_space = (part < 0.5 && COLOR.a < 0.75) || (part > 1.5 && part < 2.5);
 	rp = model_space ? CUSTOM0.xyz : PIVOT + (CUSTOM0.xyz - PIVOT) / GROW;
 	vcol = COLOR;
 }
@@ -1108,23 +1180,30 @@ void fragment() {
 			float hl0 = hairline(at2(q.x, q.z));
 			// (a soft front edge: the fine hairs there let a little of her skin through, no hard fringe line)
 			hc = mix(hc, mix(hair_col, skin_col * 0.5, 0.4), (1.0 - smoothstep(0.0, 0.008, q.y - hl0)) * 0.55);
-			// (where it gathers into the tie: a little shade)
-			hc *= 1.0 - 0.25 * smoothstep(0.86, 0.97, latb);
+			// (the crown, where they part from: a little shade)
+			hc *= 1.0 - 0.12 * smoothstep(0.9, 0.98, latb);
 			tf = strand_dir(VERTEX, nv, latb);
 		} else {
-			// the ponytail and its locks: strands along it, a slow twist, bunches catching the light, darker underneath
-			float s = UV.x * 44.0 + UV.y * 3.0;
-			float g1 = h3(vec3(floor(s), 4.0, 8.0)) * (0.8 + 0.2 * sin(fract(s) * 3.1416));
-			float g2 = h3(vec3(floor(s * 2.6 + 0.3), 7.0, 1.0));
-			g1 = mix(g1, 0.5, smoothstep(0.3, 0.9, fwidth(s)));
-			g2 = mix(g2, 0.5, smoothstep(0.15, 0.45, fwidth(s * 2.6)));
+			// the long hair down her back: fine strands down it (wandering a little with the waves), the locks' ridges
+			// lit and their valleys shaded (COLOR.b), a slow tone across it (COLOR.r), lighter toward the ends
+			float along = UV.y;
+			float s = UV.x * 190.0;
+			float wob = 0.3 * sin(along * 7.0) + 0.1 * sin(along * 17.0 + 1.3);
+			float sw = s + wob * 0.25;
+			float si = floor(sw);
+			float sf = fract(sw);
+			float sv = mix(h3(vec3(si, 8.5, 1.0)), h3(vec3(si + 1.0, 8.5, 1.0)), smoothstep(0.75, 1.0, sf)) * (0.82 + 0.18 * sin(sf * 3.1416));
+			float g1 = mix(sv, 0.5, smoothstep(0.3, 0.9, fwidth(s)));
+			float g2 = h3(vec3(floor(s * 2.0 - wob * 0.4), 3.0, 4.0));
+			g2 = mix(g2, 0.5, smoothstep(0.15, 0.45, fwidth(s * 2.0)));
 			fine = 0.65 * g1 + 0.35 * g2;
-			float bunch = 0.5 + 0.5 * cos(UV.x * 6.2832 * 5.0 + UV.y * 4.0);
-			hc = mix(hair_dark_col, hair_col, 0.62 + 0.3 * bunch) * (0.7 + 0.5 * fine);
-			// (the underside of the arc and the inside of the fall turned from the light)
-			vec3 wn0 = (INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz;
-			hc *= 0.82 + 0.18 * smoothstep(-0.6, 0.5, wn0.y);
-			tf = strand_dir(VERTEX, nv, UV.y * 30.0);
+			float expo = mix(0.45, 1.0, vcol.b);
+			hc = mix(hair_dark_col, hair_col, 0.55 + 0.45 * expo) * (0.91 + 0.12 * vcol.r);
+			hc *= (0.86 + 0.22 * fine) * mix(0.74, 1.0, expo);
+			hc = mix(hc, hair_light_col * 0.92, 0.22 * smoothstep(1.7, 1.38, rp.y));
+			// (the sheen runs down the hair: its own downward direction on the surface)
+			vec3 dn = (VIEW_MATRIX * (MODEL_MATRIX * vec4(0.0, -1.0, 0.0, 0.0))).xyz;
+			tf = unit(dn - nv * dot(dn, nv), strand_dir(VERTEX, nv, along));
 		}
 		shine = (kk(tf, nv, vv, lv, -0.05, 70.0) * 0.75 + kk(tf, nv, vv, lv, 0.08, 18.0) * 0.3) * (0.75 + 0.5 * fine);
 		hc += hair_light_col * shine * 0.6;

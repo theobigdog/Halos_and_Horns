@@ -27,7 +27,7 @@ const M = preload("res://scripts/tall/tall_figure_m.gd")
 const H = preload("res://scripts/tall/boop_head.gd")
 
 const NAME := "Boop"
-const LABEL := "Boop"
+const LABEL := "Delivery Boy"
 const ROLE := "angel"
 const CROWN := "messenger_halo"
 const CROWN_LABEL := "Special-delivery halo"

@@ -27,6 +27,7 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const SKF = preload("res://scripts/tall/tall_skeleton.gd")
+const M = preload("res://scripts/tall/tall_skeleton_minion.gd")   # the skull, its teeth and the bone colouring
 const NAME := "TallSkeletonRogue"
 const LABEL := "Skeleton Rogue"
 const ROLE := "demon"
@@ -82,7 +83,11 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 static func add_as(sk: Skeleton3D, slot: String, role: String, skin_hex: String, bare: bool) -> void:
 	var sway := Sway.ensure_bones(sk)   # (before SKF's first K.put makes the skin)
 	var remap := func(m: ArrayMesh) -> ArrayMesh: return Sway.remapped(m, sk, sway)
-	SKF.add(sk, slot, role, skin_hex, OPTS)
+	# the Minion's skull, jaw and teeth, and its old-bone colouring on every bone (Ted, Dec 11: all the skulls alike)
+	if slot == "head":
+		M.add_head(sk, role, skin_hex, OPTS)
+	else:
+		(SKF.add(sk, slot, role, skin_hex, OPTS)["mesh"] as MeshInstance3D).material_override = M.bone_material(skin_hex, OPTS)
 	var cloth := material(true, bare)
 	var gear := material(false, bare)
 	match slot:
@@ -114,7 +119,7 @@ static func hull_as(bare: bool) -> PackedVector3Array:
 		return _cache[key]
 	var out := PackedVector3Array()
 	if bare:
-		out.append_array(SKF.hull(OPTS))
+		out.append_array(M.hull(OPTS))
 	var to_bone := K.space("head")
 	var rows: Array = _cap(bare)["rows"]
 	for i in rows.size():
@@ -133,7 +138,11 @@ static func crown(hull_pts: PackedVector3Array) -> Node3D:
 
 # SKF's skeletal bat wings, the demons' crimson membrane between bone struts.
 static func wings(skin := "") -> Node3D:
-	return SKF.wings(skin, OPTS)
+	var n := SKF.wings(skin, OPTS)
+	var bm: ShaderMaterial = M.bone_material(SKF.skin_hex(skin), OPTS)   # (the Minion's old bone, as the rest of him)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).set_surface_override_material(0, bm)
+	return n
 
 
 # ================================================================ what sways: bones of its own
@@ -315,7 +324,7 @@ static func _skull_tm() -> TriangleMesh:
 	if _cache.has("skull_tm"):
 		return _cache["skull_tm"]
 	var faces := PackedVector3Array()
-	for m: ArrayMesh in [SKF.skull_mesh(OPTS), SKF.jaw_mesh(OPTS)]:
+	for m: ArrayMesh in [M.skull_mesh(OPTS), M.jaw_mesh(OPTS)]:
 		var arr := m.surface_get_arrays(0)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
@@ -331,7 +340,7 @@ static func _skull_tm() -> TriangleMesh:
 static func _head_c() -> Vector3:
 	if _cache.has("head_c"):
 		return _cache["head_c"]
-	var v: PackedVector3Array = SKF.skull_mesh(OPTS).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var v: PackedVector3Array = M.skull_mesh(OPTS).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var box := AABB(v[0], Vector3.ZERO)
 	for p in v:
 		box = box.expand(p)
@@ -725,15 +734,13 @@ static func _head_gear(bare: bool) -> ArrayMesh:
 	var kn: Vector3 = sp["knife"][1]
 	var out := (kn + Vector3(0.1, 0.22, 0.0)).normalized()
 	_knife(b, kp + out * 0.095, -out, Vector3.UP.cross(out).normalized(), 0.055, 0.068, 1.35)
-	# the gold tooth: a cap over his upper teeth's third from the middle on his right (SKF._teeth's numbers)
+	# the gold tooth: a cap over his upper right lateral incisor (the Minion's teeth, M.upper_tooth)
 	var k: float = SKF.SKULL_K * float(OPTS.get("skull_k", 1.0))
 	var xf := Transform3D(Basis().scaled(Vector3.ONE * k), SKF.SKULL_BASE - SKF.SKULL_BASE * k)
-	var x := (2 - 3.5) * 0.0142
-	var z := 0.116 - 2.3 * x * x + SKF.SKULL_ZC + 0.004
-	var hy := 0.0125 * (1.0 + 0.06 * sin(2 * 2.7))
-	var cc := Vector3(x, SKF.TEETH_Y + hy * 0.82, z + 0.0012)
+	var gt: Array = M.upper_tooth(1, -1.0, OPTS)
+	var gb: Basis = gt[1]
 	b.paint(Color(1, 1, 1, 1), P_GOLD)
-	SKF.knob(b, xf * cc, Vector3(0.0068, hy * 1.04, 0.0064) * k, xf.basis.orthonormalized() * Basis(Vector3.UP, atan(-4.6 * x)), 4, 6, 0.55)
+	SKF.knob(b, gt[0], Vector3(gb.x.length() * 1.16, gb.y.length() * 1.04, gb.z.length() * 1.22), gb.orthonormalized(), 4, 6, 0.55)
 	if bare:
 		_eye_patch(b, xf, k)
 	if not bare:
@@ -759,8 +766,8 @@ static func _head_gear(bare: bool) -> ArrayMesh:
 static func _eye_patch(b, xf: Transform3D, k: float) -> void:
 	var tm := _skull_tm()
 	var c := _head_c()
-	var sc := xf * Vector3(SKF.SOCKET.x, SKF.SOCKET.y, 0.0)
-	var rr := SKF.SOCKET_R * k * 1.22
+	var sc: Vector3 = xf * Vector3(M.ORB.x, M.ORB.y, 0.0)   # (the Minion's skull's left orbit: a rounded square, so a little wider)
+	var rr: float = (M.ORB_H as Vector2).length() * k * 1.12
 	# its edge lies on the bone all round the socket (each point cast from in front), the middle domes over the hole
 	var NA := 24
 	var rim := []
@@ -772,7 +779,7 @@ static func _eye_patch(b, xf: Transform3D, k: float) -> void:
 		var h := _hit(tm, Vector3(q.x, q.y, 1.0), Vector3.FORWARD)
 		if h.is_empty():
 			return
-		rim.append((h[0] as Vector3) + (h[1] as Vector3) * 0.0012)
+		rim.append((h[0] as Vector3) + (h[1] as Vector3) * 0.0028)
 		ns += h[1] as Vector3
 		cen += h[0] as Vector3
 	var nrm := (ns / NA).normalized()
@@ -783,12 +790,19 @@ static func _eye_patch(b, xf: Transform3D, k: float) -> void:
 	b.paint(_col("leather_dark", 0.8), P_LEATHER)
 	b.group()
 	var base: int = b.v.size()
-	b.add(cen + nrm * 0.006)
-	var NR := 4
+	# (each point kept just proud of whatever bone is in front of it: the Minion's skull falls away steeply at the
+	# temple, so a plain dome sank behind the brow and the nose's bridge)
+	var proud := func(p: Vector3) -> Vector3:
+		var hh := _hit(tm, Vector3(p.x, p.y, 1.0), Vector3.FORWARD)
+		if not hh.is_empty() and (hh[0] as Vector3).z + 0.0042 > p.z:
+			p.z = (hh[0] as Vector3).z + 0.0042
+		return p
+	b.add(proud.call(cen + nrm * 0.006))
+	var NR := 7
 	for ri in range(1, NR + 1):
 		var f := float(ri) / NR
 		for i in NA:
-			b.add(cen.lerp(rim[i], f) + nrm * 0.006 * (1.0 - f * f))
+			b.add(proud.call(cen.lerp(rim[i], f) + nrm * 0.006 * (1.0 - f * f)))
 	for i in NA:
 		var i2 := (i + 1) % NA
 		b.tri(base, base + 1 + i, base + 1 + i2, nrm)

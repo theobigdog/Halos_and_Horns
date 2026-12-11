@@ -29,7 +29,7 @@ const PALETTE := {
 	"eye": "#a6e22e", "eye_hot": "#f4ffa0", "eye_ring": "#2f5a0a", "pupil": "#050806", "shadow": "#6a2a6e",
 	"nose": "#141216", "lip": "#08070a", "tooth": "#f4efe4", "lash": "#060507",
 	"claw": "#2a2630", "claw_tip": "#d8d2dc", "pad": "#3a2a32", "bean": "#c4808e", "ear_in": "#c4949f",
-	"satin": "#2a1430", "satin_hi": "#8a4ca0", "top": "#e0268a", "top_hi": "#ff79c6", "sequin": "#fff2fb",
+	"satin": "#2a1430", "satin_hi": "#8a4ca0", "top": "#5a2370", "top_hi": "#a45ec8", "sequin": "#f2e2ff",   # (her halter: HALTERS[HALTER_OPT] below)
 	"tulle": "#151218", "tulle_hi": "#6b3a8a", "sparkle": "#c8ff7a",
 	"band": "#ff6a10", "band_dark": "#c2400a", "band_stripe": "#fff4e8",
 	"gem": "#8a1a8a", "gem_hot": "#ff7ae6", "metal": "#c9cbd6", "metal_dark": "#4a4c58",
@@ -554,10 +554,25 @@ static func horn_mesh() -> ArrayMesh:
 
 # ---------------- the materials ----------------
 
+# Her halter's colours (Dec 11, Ted: "The pink of Skunk Diva's top is far too loud. Please make it match the skirt, or
+# at least complement it a lot more... make me a few versions"): HALTER_OPT picks one, a static switch for Ted's call.
+#   0 plum: deep plum sequins, the skirt's own plum glow brought up to a jewel tone (the default)
+#   1 jet: black sequins with violet and the skirt's green sparkle in their glints (matches it outright)
+#   2 mauve: a smoky orchid, softer than the old pink, beside the skirt's plum
+const HALTER_OPT := 0
+const HALTERS := [
+	{"top": "#5a2370", "top_hi": "#a45ec8", "sequin": "#f2e2ff"},
+	{"top": "#1e1924", "top_hi": "#6b3a8a", "sequin": "#d4ff8a"},
+	{"top": "#8a4d84", "top_hi": "#c792c2", "sequin": "#fff0fa"},
+]
+
 static func material(skin_hex := "") -> ShaderMaterial:
 	var params := {}
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
+	var ht: Dictionary = HALTERS[HALTER_OPT]
+	for k in ht:
+		params[k + "_col"] = Color(ht[k])
 	if skin_hex != "" and not Color(skin_hex).is_equal_approx(Color(PALETTE["fur"])):
 		# a skin colour from the Wardrobe tints her dark fur (the white stays white)
 		var tint := Color(skin_hex)
@@ -743,7 +758,7 @@ void fragment() {
 		spec = mix(0.3, 0.24, wt);
 		if (abs(part - 11.0) < 0.5) { rough = 0.86; spec = 0.2; }
 		if (part < 0.5) {
-			// her top (Dec 11, Ted: the plum bandeau barely showed on her dark fur): a hot-pink sequinned halter round
+			// her top (Dec 11, Ted: the plum bandeau barely showed on her dark fur): a sequinned halter (HALTER_OPT) round
 			// her bust, a silver piping at both edges, two straps up from its top to tie behind her neck under the ruff
 			float yb0 = 1.545;
 			float yb1 = 1.71 - 0.025 * smoothstep(0.0, -0.1, p.z);

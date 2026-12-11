@@ -55,7 +55,7 @@
 #   3. Skin weights: anything that lies on the body (bodice, sleeve, puff, pauldron, glove, belt, leggings) uses
 #      b.use(F.rule()) too, so it moves exactly as the skin under it. Long skirts: F.skirt_weights (hips, easing
 #      onto the thighs low down). Rigid trinkets: K.hang or a one-bone list as before.
-#   4. A gown or skirt must clear HIP_W (0.243 half width at y 1.12) and the seat behind (z -0.17 at y 1.09), and the
+#   4. A gown or skirt must clear HIP_W (0.243 half width at y 1.12) and the seat behind (z -0.165 at y 1.06; the fold under it at 0.975), and the
 #      thighs swinging under it (leg radius 0.107 at y 1.05, the outer thigh 0.244 out). Fit it with
 #      torso_th(y, th, ease) down to HIP_Y and hold that width below it (treetopper.gd's _skirt_pt does).
 extends RefCounted
@@ -272,8 +272,6 @@ static func neck_dist(y: float, x: float) -> float:
 	return best * signf(nl - y)
 
 
-const SEAT := 0.034            # the seat's fullness behind
-
 static var _cache := {}
 
 
@@ -429,13 +427,94 @@ static func _collarbones(y: float, ax: float) -> float:
 	return along * (CLAVICLE * g(y - yc, 0.012) - 0.001 * g(y - yc + 0.026, 0.017))
 
 
-# The seat behind at (y, x): two soft rounds.
-static func _seat(y: float, x: float) -> float:
-	var vy := g(y - 1.09, 0.1 if y > 1.09 else 0.055)
-	var a := maxf(g(x - 0.08, 0.062), g(x + 0.08, 0.062))
-	var mid := 0.55 * g(x, 0.07)
-	var lobe := 0.5 * (a + mid + sqrt((a - mid) * (a - mid) + 0.006)) - 0.039
-	return SEAT * vy * clampf(lobe, 0.0, 1.0)
+# ---------------------------------------------------------------- the seat and the thighs' tops (rebuilt Dec 11)
+# Ted, Dec 11: "a barbie doll wearing depends": the old seat was a soft pad on a torso that tapered to the crotch, and
+# the thighs (plain tubes; trousers fatter still) came out of it along a slanting "leg hole" from the hip down to the
+# crotch, front and back. Now (shape_lower, on the torso's lower part, by rays from its middle at each height):
+#  - each buttock is its own round (an egg, GLUTE), joined to the torso (GLUTE_K) and to the other (a soft cleft,
+#    shallower in fitted cloth: CLEFT_K by bridge), its underside tucking in to the back of the thigh along a level
+#    gluteal fold at about y 0.975;
+#  - at her sides and behind, the torso wraps the thighs' tops (their outer surface + HUG_EPS), fading out just above
+#    the fold (hug_w) and toward her front (hug_dir), so the hip runs on into the outer thigh with no line; the thighs'
+#    tops are drawn HUG_PULL inside there (leg_point), so leggings and trousers up to ~1.5 cm thick stay under it;
+#  - her front is as it was (the groin's own line).
+# tall_figure_m.gd uses the same helpers with his own numbers.
+# [x, y, z, radius across, up, down, depth]
+const GLUTE := [0.07, 1.07, -0.046, 0.116, 0.17, 0.106, 0.12]
+const GLUTE_K := 0.02
+const CLEFT_K := [0.045, 0.1]     # the cleft's rounding: skin, fitted cloth
+const HUG_EPS := 0.004
+const HUG_PULL := 0.016
+const HUG_K := 0.012
+
+
+# How much the torso wraps the thighs' tops at height y, and by direction (u.y: the ray's z, +1 her front).
+# (Behind, it lets go over the gluteal fold; toward her sides over a longer, gentler run, so no line goes round the leg.)
+static func hug_w(y: float, uz := -1.0) -> float:
+	return smoothstep(0.958, lerpf(0.99, 1.07, smoothstep(-0.9, -0.6, uz)), y) * smoothstep(1.215, 1.17, y)
+
+
+static func hug_dir(uz: float) -> float:
+	return smoothstep(0.55, 0.15, uz)
+
+
+# Where the ray from the origin along u (unit) leaves the ellipse round c (radii rx, rz); past a miss it falls away
+# smoothly instead (so a surface built from it never jumps).
+static func ray_out(u: Vector2, c: Vector2, rx: float, rz: float) -> float:
+	var a := Vector2(u.x / rx, u.y / rz)
+	var cc := Vector2(c.x / rx, c.y / rz)
+	var aa := a.dot(a)
+	var bb := a.dot(cc)
+	var dd := bb * bb - aa * (cc.dot(cc) - 1.0)
+	if dd >= 0.0:
+		return (bb + sqrt(dd)) / aa
+	return (bb - 2.0 * sqrt(-dd)) / aa
+
+
+# The torso's lower part reshaped (see above): p on the plain torso, zc its middle's z at p.y, thighs = _thighs(p.y).
+static func shape_lower(p: Vector3, zc: float, bridge: float, glute: Array, cleft: Array, thighs: Array) -> Vector3:
+	var v := Vector2(p.x, p.z - zc)
+	var r := v.length()
+	if r < 1e-6:
+		return p
+	var u := v / r
+	var y := p.y
+	var dy := y - float(glute[1])
+	var ry: float = glute[4] if dy > 0.0 else glute[5]
+	var q := 1.0 - (dy / ry) * (dy / ry)
+	if q > 0.0004:
+		var s := sqrt(q)
+		# below its middle each round draws in toward her middle (a peach, not a ball): the fold is lowest on the inside
+		# and rises toward her side, and the cleft deepens down to a notch between the folds
+		var lo := clampf(-dy / ry, 0.0, 1.0)
+		var bx := float(glute[0]) * (1.0 - 0.45 * lo)
+		var rx := float(glute[3]) * s * (1.0 - 0.12 * lo)
+		var rz := float(glute[6]) * s
+		var cz := float(glute[2]) - zc
+		var ck := lerpf(cleft[0], cleft[1], clampf(bridge, 0.0, 1.0)) * lerpf(0.45, 1.0, smoothstep(1.0, 1.12, y))
+		var both := _smax(ray_out(u, Vector2(bx, cz), rx, rz), ray_out(u, Vector2(-bx, cz), rx, rz), ck)
+		r = _smax(r, both, GLUTE_K)
+	if not thighs.is_empty():
+		var wy := hug_w(y, u.y)
+		var wd := hug_dir(u.y)
+		if wy * wd > 0.0:
+			for t: Array in thighs:
+				var th := ray_out(u, Vector2(t[0], float(t[1]) - zc), t[2], t[3] if u.y > 0.0 else t[4])
+				r = _smax(r, th + HUG_EPS - (1.0 - wy) * 0.012 - (1.0 - wd) * 0.1, HUG_K)
+	return Vector3(u.x * r, y, zc + u.y * r)
+
+
+# Both thighs at height y as [centre x, centre z, radius out, front, back] (the leg's own shape, before its pull), or
+# [] where the torso doesn't wrap them.
+static func _thighs(y: float) -> Array:
+	if hug_w(y) <= 0.0:
+		return []
+	var out := []
+	var r := leg_r(y)
+	for side: float in [-1.0, 1.0]:
+		var c := leg_center(side, y)
+		out.append([c.x, c.z, r * (1.0 + 0.07 * g(y - 1.04, 0.12)), r * (1.0 + 0.06 * g(y - 0.6, 0.03)), r])
+	return out
 
 
 # The neck's centre z at height y, and its sheath's radius (NECK_SHEATH).
@@ -464,6 +543,8 @@ static func _smax(a: float, b: float, k: float) -> float:
 # falls inside the neck's sheath (see NECK_SHEATH): the chest and the trapezius run up into the neck in a soft fillet.
 static func torso_point(y: float, a: float, bridge := 0.0) -> Vector3:
 	var p := _torso_raw(y, a, bridge)
+	if y < 1.26:
+		p = shape_lower(p, K.curve(_col(TORSO, 3), y), bridge, GLUTE, CLEFT_K, _thighs(y))
 	if y > 1.835:
 		var zc := neck_zc(y)
 		var v := Vector2(p.x, p.z - zc)
@@ -490,7 +571,6 @@ static func _torso_raw(y: float, a: float, bridge: float) -> Vector3:
 		z += 0.006 * g(y - 1.2, 0.06) * g(x, 0.09) * s              # a soft lower belly
 		z += _collarbones(y, absf(x)) * smoothstep(0.2, 0.7, s)
 	else:
-		z -= _seat(y, x) * smoothstep(0.0, 0.6, -s)
 		z += 0.006 * g(x, 0.025) * smoothstep(1.2, 1.35, y) * smoothstep(1.85, 1.7, y) * (-s)   # the spine's groove
 		z -= 0.008 * g(y - 1.69, 0.07) * g(absf(x) - 0.075, 0.04) * (-s)                        # shoulder blades
 	return Vector3(x, y, z + zc)
@@ -558,6 +638,7 @@ static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
 			step = minf(step, lerpf(0.022, 0.006, g(y - _oy - 0.01, 0.02)))   # where a neckline's cleavage opens
 			step = minf(step, lerpf(0.022, 0.0028, g(y - _oy - 0.002, 0.006)))  # and its edge's fold across the middle
 		step = minf(step, lerpf(0.022, 0.009, g(y - 0.97, 0.03)))      # the bottom closing
+		step = minf(step, lerpf(0.022, 0.0065, g(y - 0.99, 0.028)))    # the buttocks' round under, the gluteal fold
 		y = minf(y + step, y1)
 		out.append(y)
 	if out[-1] < y1:
@@ -1063,7 +1144,13 @@ static func leg_point(side: float, y: float, a: float, d := 0.0) -> Vector3:
 	var ki := 1.0 - 0.06 * smoothstep(0.85, 0.5, y)                  # the shin's inside flatter
 	var rx := r * (ko if sx > 0.0 else ki) + d
 	var rz := r * (kf if cz > 0.0 else kb) + d
-	return c + Vector3(sx * rx * side, 0.0, cz * rz)
+	var p := c + Vector3(sx * rx * side, 0.0, cz * rz)
+	# its top drawn a little inside where the torso wraps it (see shape_lower), on its outer side and behind
+	if hug_w(y) > 0.0:
+		var u := Vector2(p.x, p.z - K.curve(_col(TORSO, 3), y)).normalized()
+		var pw := HUG_PULL * hug_w(y, u.y) * hug_dir(u.y) * maxf(smoothstep(0.0, 0.5, sx), smoothstep(0.0, 0.5, -cz))
+		p -= Vector3(sx * side, 0.0, cz) * pw
+	return p
 
 
 # [centre, radius] at height y (what the outfits' old _leg_at gave).
@@ -1079,6 +1166,7 @@ static func leg_ys(y0 := LEG_TOP, y1 := LEG_BOT) -> Array:
 		step = minf(step, lerpf(0.05, 0.022, g(y - KNEE.y, 0.06)))
 		step = minf(step, lerpf(0.05, 0.02, g(y - 0.16, 0.05)))
 		step = minf(step, lerpf(0.05, 0.03, g(y - 1.1, 0.08)))
+		step = minf(step, lerpf(0.05, 0.016, g(y - 0.975, 0.025)))   # where the torso stops wrapping it
 		y = maxf(y - step, y1)
 		out.append(y)
 	return out

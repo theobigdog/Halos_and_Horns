@@ -85,6 +85,7 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			K.put(sk, "AL_Skirt", KR.CoatPanels.remapped(_skirt_mesh(), sk, panels), material(skin, true))
 			K.put(sk, "AL_Trims", _trims_mesh(), m)
 			K.put(sk, "AL_Bandolier", _bandolier_mesh(), m)
+			K.put(sk, "AL_WingMounts", _wing_mounts_mesh(), m)
 			if panels:
 				var cp: SkeletonModifier3D = KR.CoatPanels.new()
 				cp.name = "CoatPanels"
@@ -959,6 +960,136 @@ static func _vial(b, c: Vector3, axis: Vector3, nn: Vector3, potion: int, r: flo
 	b.group()
 	b.paint(Color(1, 1, 1, 1), P_CORK)
 	_lathe(b, bot + ax * (L * 0.8), ax, xa, [[r * 0.5, 0.0], [r * 0.6, L * 0.06], [r * 0.56, L * 0.16], [r * 0.3, L * 0.2], [0.0, L * 0.205]], 9)
+
+
+# ================================================================ the wings' mounts (Dec 11)
+# Ted: "his model's wings are not actually attached". The wings' roots (alchemist_wings.gd WING_ROOT) sit just under his
+# coat's back now, and each comes out of a mount on it: a domed leather pad (stitched round, gold piping, four rivets),
+# riding over the bandolier where that crosses it, a gold cup round the wing's leading edge where it leaves the pad, and a
+# leather strap across his back joining the two pads.
+const MOUNT_R := Vector2(0.05, 0.062)   # the pad's half width, half height
+const MOUNT_H := 0.009                  # its dome
+
+
+# How far off the coat (along its normal n at q) something must stand to clear the bandolier there, faded out across
+# `fade` past the strap's edge (0 where the strap isn't).
+static func _band_clear(q: Vector3, n: Vector3, fade: float) -> float:
+	var path: Array = _band_path()[0]
+	var best := 0.0
+	for i in path.size():
+		var bp: Vector3 = path[i]
+		var dv := bp - q
+		var side := (dv - n * dv.dot(n)).length()
+		if side > BAND_W + fade:
+			continue
+		var k := smoothstep(BAND_W + fade, BAND_W, side)
+		best = maxf(best, (dv.dot(n) + BAND_T + 0.0015) * k)
+	return best
+
+
+# A point on the coat's back at (x, y) (x along his width), `off` out along its normal; [point, normal].
+static func _back_pt(x: float, y: float, off: float) -> Array:
+	var a := -PI * 0.5
+	for i in 30:   # (the back angle whose point is at x)
+		var p := coat_pt(y, a)
+		a += (x - p.x) * 3.0
+	var n := M.torso_normal(minf(y, 1.94), a, 1.0)
+	return [coat_pt(y, a) + n * off, n]
+
+
+static func _wing_mounts_mesh() -> ArrayMesh:
+	if _cache.has("mounts"):
+		return _cache["mounts"]
+	var AW = load("res://scripts/tall/alchemist_wings.gd")
+	var b := K.Bag.new()
+	b.use(M.rule())
+	var root0: Vector3 = AW.WING_ROOT
+	var segs := 20
+	var rhos := [0.0, 0.3, 0.55, 0.75, 0.88, 0.95, 1.0]
+	var dome := [1.0, 0.97, 0.88, 0.72, 0.5, 0.3, 0.0]
+	for side: float in [-1.0, 1.0]:
+		var c := Vector2(root0.x * side + 0.012 * side, root0.y + 0.006)
+		var at := func(rho: float, th: float, lift: float) -> Array:
+			var x := c.x + cos(th) * MOUNT_R.x * rho
+			var y := c.y + sin(th) * MOUNT_R.y * rho
+			var s: Array = _back_pt(x, y, 0.0)
+			var q: Vector3 = s[0]
+			var n: Vector3 = s[1]
+			var off := maxf(lift, _band_clear(q, n, 0.012) + lift * 0.5)
+			return [q + n * off, n]
+		# the pad (UV.x its radius 0..1: the stitching runs round at 0.78; UV.y round it in metres)
+		b.group()
+		b.paint(Color(1, 1, 1, 1), P_LEATHER)
+		var rows := []
+		var uvs := []
+		for i in rhos.size():
+			var row := []
+			var urow := []
+			for j in segs + 1:
+				var th := TAU * j / segs
+				var e: Array = at.call(maxf(float(rhos[i]), 0.0005), th, 0.0012 + MOUNT_H * float(dome[i]))
+				row.append(e[0])
+				urow.append(Vector2(float(rhos[i]), th * 0.056))
+			rows.append(row)
+			uvs.append(urow)
+		var cen: Vector3 = _back_pt(c.x, c.y, -0.05)[0]
+		b.grid(rows, func(p: Vector3) -> Vector3: return p - cen, false, uvs)
+		# the gold piping round its edge
+		b.group()
+		b.paint(Color(1, 1, 1, 1), P_GOLD)
+		var ring := []
+		for j in segs + 1:
+			var th := TAU * j / segs
+			var e: Array = at.call(0.93, th, 0.0012 + MOUNT_H * 0.4)
+			var p: Vector3 = e[0]
+			var n: Vector3 = e[1]
+			var tg := Vector3(-sin(th) * MOUNT_R.x, cos(th) * MOUNT_R.y, 0.0).normalized()
+			var sd := tg.cross(n).normalized()
+			var r5 := []
+			for k in 5:
+				var ph := TAU * k / 5.0
+				r5.append(p + (n * sin(ph) + sd * cos(ph)) * 0.0026)
+			ring.append(r5)
+		b.tube(ring, false)
+		# four rivets
+		for k in 4:
+			var th := PI * 0.25 + PI * 0.5 * k
+			var e: Array = at.call(0.8, th, 0.0012 + MOUNT_H * 0.62)
+			_button(b, e[0], e[1], 0.0052)
+		# the cup round the wing's leading edge, where it leaves the pad: its floor hides the edge's root
+		var ax: Vector3 = (AW._wj(AW.G_ELBOW, side) as Vector3).normalized()
+		var dn0: Vector2 = AW._edge_dn(0.0)
+		var root: Vector3 = Vector3(root0.x * side, root0.y, root0.z) + (AW._wing_warp(Vector3(dn0.x * 0.012 * side, dn0.y * 0.012, 0.0)) as Vector3) * AW.WING_SCALE
+		var x0 := Vector3(0, 0, -1).cross(ax).normalized()
+		b.group()
+		b.paint(Color(1, 1, 1, 1), P_GOLD)
+		_lathe(b, root + ax * 0.004, ax, x0, [[0.0, -0.016], [0.047, -0.016], [0.052, -0.004], [0.05, 0.01], [0.046, 0.016],
+				[0.042, 0.014], [0.042, -0.004], [0.0, -0.004]], 16)
+	# the strap across his back between the pads
+	b.group()
+	b.paint(Color(1, 1, 1, 1), P_LEATHER)
+	var n_s := 18
+	var srows := []
+	var suvs := []
+	var x_end := root0.x + 0.012 - MOUNT_R.x * 0.7
+	for i in n_s + 1:
+		var x := lerpf(-x_end, x_end, float(i) / n_s)
+		var y := root0.y + 0.006 - 0.012 * (1.0 - pow(x / x_end, 2.0))
+		var row := []
+		var urow := []
+		for v: float in [-1.0, -0.85, 0.85, 1.0]:
+			var e: Array = _back_pt(x, y + v * 0.011, 0.0)
+			var q: Vector3 = e[0]
+			var n: Vector3 = e[1]
+			var off := maxf(0.0025, _band_clear(q, n, 0.01) + 0.001) + (0.002 if absf(v) < 0.9 else 0.0005)
+			row.append(q + n * off)
+			urow.append(Vector2(v, x))
+		srows.append(row)
+		suvs.append(urow)
+	var sc: Vector3 = _back_pt(0.0, root0.y, -0.05)[0]
+	b.grid(srows, func(p: Vector3) -> Vector3: return p - sc, false, suvs)
+	_cache["mounts"] = b.commit()
+	return _cache["mounts"]
 
 
 # ================================================================ trousers and boots

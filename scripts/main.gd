@@ -377,6 +377,7 @@ func _ready() -> void:
 		title_screen.main = self
 		add_child(title_screen)
 		await title_screen.build_stage()
+		title_screen.stage.add_child(load("res://scripts/title_chase.gd").new(self))   # (Dec 11: the angel chases the demon now and then)
 		await _boot_step(0.88, "settle")
 	_handle_command_line()
 	updater = Updater.new()

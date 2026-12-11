@@ -48,6 +48,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const FW = preload("res://scripts/tall/tall_figure.gd")
 
 # ---------------------------------------------------------------- landmarks (model space, at rest)
 const NECK_Y := 1.9            # where his head's neck meets the chest
@@ -97,7 +98,10 @@ const TORSO := [
 const EXP := [[0.955, 2.0], [1.02, 2.2], [1.12, 2.35], [1.41, 2.35], [1.6, 2.45], [1.72, 2.5], [1.8, 2.45], [1.86, 2.3],
 		[1.9, 2.1], [1.958, 2.0]]
 
-const SEAT := 0.022            # the seat's fullness behind (less than F's)
+# The seat (Dec 11, with F's rebuild: Ted, "males could use a touch-up too"): F.shape_lower with his own buttocks
+# (flatter, higher, a shallower cleft) and his thighs; see tall_figure.gd. [x, y, z, across, up, down, depth]
+const GLUTE := [0.068, 1.075, -0.042, 0.11, 0.17, 0.1, 0.103]
+const CLEFT_K := [0.06, 0.12]
 
 static var _cache := {}
 static var _cols := {}
@@ -162,13 +166,16 @@ static func _collarbones(y: float, ax: float) -> float:
 	return along * (CLAVICLE * g(y - yc, 0.012) - 0.0009 * g(y - yc + 0.024, 0.015))
 
 
-# The seat behind at (y, x): two soft, flatter rounds.
-static func _seat(y: float, x: float) -> float:
-	var vy := g(y - 1.09, 0.09 if y > 1.09 else 0.05)
-	var a := maxf(g(x - 0.075, 0.06), g(x + 0.075, 0.06))
-	var mid := 0.55 * g(x, 0.065)
-	var lobe := 0.5 * (a + mid + sqrt((a - mid) * (a - mid) + 0.006)) - 0.039
-	return SEAT * vy * clampf(lobe, 0.0, 1.0)
+# Both thighs at height y for F.shape_lower ([centre x, centre z, radius out, front, back]), or [] where not wrapped.
+static func _thighs(y: float) -> Array:
+	if FW.hug_w(y) <= 0.0:
+		return []
+	var out := []
+	var r := leg_r(y)
+	for side: float in [-1.0, 1.0]:
+		var c := leg_center(side, y)
+		out.append([c.x, c.z, r * (1.0 + 0.03 * g(y - 1.0, 0.12)), r * (1.0 + 0.07 * g(y - 0.6, 0.03) + 0.04 * g(y - 0.86, 0.12)), r])
+	return out
 
 
 # The neck's centre z at height y, and its sheath's radius (NECK_SHEATH).
@@ -196,6 +203,8 @@ static func _smax(a: float, b: float, k: float) -> float:
 # falls inside the neck's sheath: the chest and the trapezius run up into the neck in a soft fillet.
 static func torso_point(y: float, a: float, bridge := 0.0) -> Vector3:
 	var p := _torso_raw(y, a, bridge)
+	if y < 1.26:
+		p = FW.shape_lower(p, K.curve(_col(TORSO, 3), y), bridge, GLUTE, CLEFT_K, _thighs(y))
 	if y > 1.835:
 		var zc := neck_zc(y)
 		var v := Vector2(p.x, p.z - zc)
@@ -221,7 +230,6 @@ static func _torso_raw(y: float, a: float, bridge: float) -> Vector3:
 		z += _front(y, x, bridge) * smoothstep(0.0, 0.6, s)
 		z += _collarbones(y, absf(x)) * smoothstep(0.2, 0.7, s)
 	else:
-		z -= _seat(y, x) * smoothstep(0.0, 0.6, -s)
 		z += 0.007 * g(x, 0.026) * smoothstep(1.2, 1.35, y) * smoothstep(1.86, 1.7, y) * (-s)   # the spine's groove
 		z -= 0.011 * g(y - 1.7, 0.075) * g(absf(x) - 0.085, 0.045) * (-s)                       # shoulder blades
 		z -= 0.006 * g(y - 1.5, 0.12) * g(absf(x) - 0.06, 0.035) * (-s)                         # the long back muscles
@@ -289,6 +297,7 @@ static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
 		step = minf(step, lerpf(0.022, 0.0075, g(y - 1.9, 0.06)))      # collarbones, the shoulders' top, the neck
 		step = minf(step, lerpf(0.022, 0.011, g(y - 1.6, 0.05)))       # the pectorals' lower edge
 		step = minf(step, lerpf(0.022, 0.009, g(y - 0.97, 0.03)))      # the bottom closing
+		step = minf(step, lerpf(0.022, 0.0065, g(y - 0.99, 0.028)))    # the buttocks' round under, the gluteal fold
 		y = minf(y + step, y1)
 		out.append(y)
 	if out[-1] < y1:
@@ -682,7 +691,13 @@ static func leg_point(side: float, y: float, a: float, d := 0.0) -> Vector3:
 	var ki := 1.0 - 0.05 * smoothstep(0.85, 0.5, y) + 0.04 * g(y - 0.44, 0.06)   # the shin's inside, the calf's inner head
 	var rx := r * (ko if sx > 0.0 else ki) + d
 	var rz := r * (kf if cz > 0.0 else kb) + d
-	return c + Vector3(sx * rx * side, 0.0, cz * rz)
+	var p := c + Vector3(sx * rx * side, 0.0, cz * rz)
+	# its top drawn a little inside where the torso wraps it (F.shape_lower), on its outer side and behind
+	if FW.hug_w(y) > 0.0:
+		var u := Vector2(p.x, p.z - K.curve(_col(TORSO, 3), y)).normalized()
+		var pw := FW.HUG_PULL * FW.hug_w(y, u.y) * FW.hug_dir(u.y) * maxf(smoothstep(0.0, 0.5, sx), smoothstep(0.0, 0.5, -cz))
+		p -= Vector3(sx * side, 0.0, cz) * pw
+	return p
 
 
 # [centre, radius] at height y.
@@ -698,6 +713,7 @@ static func leg_ys(y0 := LEG_TOP, y1 := LEG_BOT) -> Array:
 		step = minf(step, lerpf(0.05, 0.022, g(y - KNEE.y, 0.06)))
 		step = minf(step, lerpf(0.05, 0.02, g(y - 0.16, 0.05)))
 		step = minf(step, lerpf(0.05, 0.03, g(y - 1.1, 0.08)))
+		step = minf(step, lerpf(0.05, 0.016, g(y - 0.975, 0.025)))   # where the torso stops wrapping it
 		y = maxf(y - step, y1)
 		out.append(y)
 	return out

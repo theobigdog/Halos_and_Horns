@@ -95,6 +95,40 @@ func _run() -> void:
 			w._tabs.current_tab = 6
 			w._fill_tab()
 	check(own_ok and any_own, "a matching set with its own blessing or flame brings it; one without keeps yours")
+	# a head click keeps the skin you see (Ted, Dec 11: in Jess's set, Karen's head changed the skin colour too)
+	var jess: Dictionary = Characters.clean_outfit(Characters.matching_sets("demon").filter(func(m): return m[1]["head"] == "Jess")[0][1], "demon")
+	w.team = "demon"
+	w.open({"angel": Characters.default_outfit("angel"), "demon": jess}, [])
+	w._tabs.current_tab = 1
+	w._pick("head", "HellReceptionist")
+	var karen: Dictionary = w.outfits["demon"].duplicate()
+	w._pick("head", "Jess")
+	var back: String = w.outfits["demon"]["skin"]
+	var picked := Characters.with_body(Characters.with_body(jess, "skin", "violet", "demon"), "head", "HellReceptionist", "demon")
+	var garg: Dictionary = Characters.clean_outfit(Characters.matching_sets("demon").filter(func(m): return m[1]["head"] == "Gargoyle")[0][1], "demon")
+	var bare := Characters.with_body(garg, "head", "Jess", "demon")
+	check(jess["skin"] == "natural" and karen["head"] == "HellReceptionist" and karen["skin"] == Characters.natural_card("Jess", "demon")
+			and Characters.skin_hex_of(str(karen["skin"])).to_lower() == Characters.natural_skin_of("Jess").to_lower() and back == karen["skin"]
+			and picked["skin"] == "violet" and bare["skin"] == "natural",
+		"a head click never changes the skin: \"natural\" stays the colour its card showed (%s), a picked one stays picked, none from a head with none" % karen["skin"])
+	# the Veiled Warden always throws his orb (Ted's call, Dec 11); other angels may still pick it
+	var warden: Dictionary = Characters.clean_outfit(Characters.matching_sets("angel").filter(func(m): return m[1]["head"] == "VeiledWarden")[0][1], "angel")
+	var saved := warden.duplicate()
+	saved["trail"] = "feather"
+	var off := Characters.with_body(Characters.with_body(warden, "head", "TallKnightAmari", "angel"), "upper", "TallKnightAmari", "angel")
+	var amari_orb := Characters.with_body(Characters.default_outfit("angel"), "trail", "warden_orb", "angel")
+	w.team = "angel"
+	w.open({"angel": warden, "demon": Characters.default_outfit("demon")}, [])
+	w._tabs.current_tab = 5
+	w._fill_tab()
+	var tcards: Array = w._grids["trail"].get_children().filter(func(c): return c is Button)
+	var locked_ok := tcards.size() > 1 and tcards.all(func(c): return c.disabled != str(c.tooltip_text).contains("The Warden's own")) \
+			and tcards.filter(func(c): return not c.disabled).size() == 1
+	check(warden["trail"] == "warden_orb" and Characters.with_body(warden, "trail", "feather", "angel")["trail"] == "warden_orb"
+			and Characters.clean_outfit(saved, "angel")["trail"] == "warden_orb" and Characters.own_outfit(saved, "angel")["trail"] == "warden_orb"
+			and Characters.with_body(warden, "lower", "TallKnightAmari", "angel")["trail"] == "warden_orb"
+			and Characters.with_body(off, "trail", "feather", "angel")["trail"] == "feather" and amari_orb["trail"] == "warden_orb" and locked_ok,
+		"the Veiled Warden's head or robes lock his orb blessing (Wardrobe card locked, saved looks load with it); other angels pick it freely")
 	w.queue_free()
 	await process_frame
 	quit(1 if failures > 0 else 0)

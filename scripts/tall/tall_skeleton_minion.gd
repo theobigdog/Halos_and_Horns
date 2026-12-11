@@ -68,12 +68,7 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 	match slot:
 		"head":
 			# its own skull and jaw (built from a real skull's parts, below) on SKF's neck
-			K.hang(sk, "head", "Skull", skull_mesh(), bm)
-			var jaw := K.hang(sk, "head", "SkullJaw", jaw_mesh(), bm).get_child(0) as MeshInstance3D
-			if role == "demon":
-				# standing about, its jaw drops now and then (scripts/mouth_rig.gd), hinged on its condyles
-				MouthRig.hinge_jaw(sk, jaw, _xf() * Vector3(0.0, HINGE.y, HINGE.z), OPTS["jaw_open"])
-			K.put(sk, "SkeletonNeck", SKF.neck_mesh(OPTS), bm)
+			add_head(sk, role, skin_hex, OPTS)
 			K.hang(sk, "head", "MinionCrest", crest_mesh(), gm)
 		"upper":
 			(SKF.add(sk, slot, role, skin_hex, OPTS)["mesh"] as MeshInstance3D).material_override = bm
@@ -84,19 +79,35 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			K.put(sk, "MinionTail", tail_mesh(), bm)
 
 
+# This skull, its jaw (hinged on its condyles for a demon) and SKF's neck, in this file's bone material, drawn at the
+# size `o` asks for (SKF's opts: skull_k, crack, jaw_open). Every skeleton head shares it (Ted, Dec 11: "make all the
+# skulls the same coloring as the Minion", and their teeth the same): the Minion, the Skeleton Rogue (bandana or hood)
+# and the Skeleton Warrior (mended or helmed). Returns the bone material.
+static func add_head(sk: Skeleton3D, role: String, skin_hex: String, o: Dictionary) -> ShaderMaterial:
+	var bm := bone_material(skin_hex, o)
+	K.hang(sk, "head", "Skull", skull_mesh(o), bm)
+	var jaw := K.hang(sk, "head", "SkullJaw", jaw_mesh(o), bm).get_child(0) as MeshInstance3D
+	if role == "demon":
+		# standing about, its jaw drops now and then (scripts/mouth_rig.gd), hinged on its condyles
+		MouthRig.hinge_jaw(sk, jaw, _xf(o) * Vector3(0.0, HINGE.y, HINGE.z), float(o.get("jaw_open", SKF.JAW_OPEN)))
+	K.put(sk, "SkeletonNeck", SKF.neck_mesh(o), bm)
+	return bm
+
+
 # The bare skull's points (head-bone space): the team horns grow from it.
-static func hull() -> PackedVector3Array:
-	if _cache.has("hull"):
-		return _cache["hull"]
+static func hull(o := OPTS) -> PackedVector3Array:
+	var key := "hull%.3f" % float(o.get("skull_k", 1.0))
+	if _cache.has(key):
+		return _cache[key]
 	var out := PackedVector3Array()
 	var to_bone := K.space("head")
-	var xf := _xf()
+	var xf := _xf(o)
 	for i in 6:
 		var y := lerpf(2.1, TOP, float(i) / 5.0)
 		for j in 24:
 			out.append(to_bone * (xf * _base(y, TAU * j / 24.0)))
 	out.append(to_bone * (xf * Vector3(0, TOP, ZC)))
-	_cache["hull"] = out
+	_cache[key] = out
 	return out
 
 
@@ -316,8 +327,8 @@ const P_SKULL := 4.0
 
 
 # Tables -> model space (the skull's size, about the base of the skull).
-static func _xf() -> Transform3D:
-	return SKF._skull_xf(OPTS)
+static func _xf(o := OPTS) -> Transform3D:
+	return SKF._skull_xf(o)
 
 
 static func _g(x: float, s: float) -> float:
@@ -566,7 +577,7 @@ static func _feat(p: Vector3) -> Array:
 
 # The skull's surface (features carved) at `yaw` round from its face and height y (tables): [model-space point, its
 # outward normal]. For things that sit on it (the crest's spikes).
-static func skull_surface(yaw: float, y: float) -> Array:
+static func skull_surface(yaw: float, y: float, o := OPTS) -> Array:
 	var lo := -PI * 0.5
 	var hi := PI * 1.5
 	for i in 30:   # (yaw falls as a rises: the left side, the face, then round the right)
@@ -577,7 +588,7 @@ static func skull_surface(yaw: float, y: float) -> Array:
 		else:
 			hi = mid
 	var p: Vector3 = _feat(_base(y, (lo + hi) * 0.5))[0]
-	return [_xf() * p, (p - Vector3(0.0, 2.17, ZC)).normalized()]
+	return [_xf(o) * p, (p - Vector3(0.0, 2.17, ZC)).normalized()]
 
 
 # An eye's middle (tables): the ember deep in the orbit.
@@ -585,10 +596,11 @@ static func eye_c() -> Vector3:
 	return Vector3(ORB.x, ORB.y - 0.002, _front(ORB.x, ORB.y) - ORB_DEPTH * 0.88 + 0.015)
 
 
-static func skull_mesh() -> ArrayMesh:
-	if _cache.has("skull"):
-		return _cache["skull"]
-	var xf := _xf()
+static func skull_mesh(o := OPTS) -> ArrayMesh:
+	var ck := "skull%.3f" % float(o.get("skull_k", 1.0))
+	if _cache.has(ck):
+		return _cache[ck]
+	var xf := _xf(o)
 	var k := xf.basis.get_scale().x
 	var b := K.Bag.new()
 	b.use(SKF.rigid("head"))
@@ -631,8 +643,8 @@ static func skull_mesh() -> ArrayMesh:
 		b.group()
 		var c := xf * Vector3(ec.x * sx, ec.y, ec.z)
 		b.blob(c, 7, 12, func(d: Vector3) -> Vector3: return d * Vector3(EYE_R, EYE_R * 1.04, EYE_R * 0.55) * k)
-	_cache["skull"] = b.commit_rigid()
-	return _cache["skull"]
+	_cache[ck] = b.commit_rigid()
+	return _cache[ck]
 
 
 # The zygomatic arches: a flat bar of bone each side from the cheekbone back to just in front of the ear, the temporal
@@ -680,6 +692,24 @@ static func _teeth(b, xf: Transform3D, lower: bool) -> void:
 			var chip := 0.0045 if (not lower and sx < 0.0 and i == 0) else 0.0
 			var cavity := (lower and sx < 0.0 and i == 5) or (not lower and sx > 0.0 and i == 4) or (not lower and sx < 0.0 and i == 6)
 			_tooth(b, xf, kind, neck, ax, along, out, float(r[1]), float(r[2]), float(r[3]), seed, chip, cavity)
+
+
+# Upper tooth i (middle out) on side sx (+1 its left) as drawn at `o`'s size, for something fitted over it (the Rogue's
+# gold cap): [its crown's middle (model space), a basis (x along the arch, y toward the tip, z its lip side, each as long
+# as half the crown's width, length and depth)].
+static func upper_tooth(i: int, sx: float, o := OPTS) -> Array:
+	var xf := _xf(o)
+	var r: Array = UPPER[i]
+	var a: Array = _arch(float(_tooth_s(false)[i]), false)
+	var c: Vector3 = a[0]
+	var along := Vector3((a[1] as Vector3).x * sx, 0.0, (a[1] as Vector3).z).normalized()
+	var out := Vector3((a[2] as Vector3).x * sx, 0.0, (a[2] as Vector3).z).normalized()
+	var lean: float = [0.24, 0.12, 0.06, 0.02][int(r[0])]
+	var ax := (Vector3.DOWN + out * lean).normalized()
+	var L: float = r[3]
+	var mid := Vector3(c.x * sx, float(r[4]), c.z) + ax * L * 0.5
+	var bs := xf.basis * Basis(along * float(r[1]) * 0.5, ax * L * 0.5, along.cross(ax).normalized() * float(r[2]) * 0.5)
+	return [xf * mid, bs]
 
 
 # One tooth: rings round its long axis from its root (hidden in the bone) out to its tip, each its kind's section.
@@ -752,10 +782,11 @@ static func _tooth(b, xf: Transform3D, kind: int, neck: Vector3, ax: Vector3, md
 #     hinge, in front of the ear hole; the angle rounded and turned out a little; the oblique ridge running down from
 #     the ramus's front edge onto the body.
 # Paint: COLOR.r lit (the tongue side and the underside in shade), g how prominent.
-static func jaw_mesh() -> ArrayMesh:
-	if _cache.has("jaw"):
-		return _cache["jaw"]
-	var xf := _xf()
+static func jaw_mesh(opts := OPTS) -> ArrayMesh:
+	var ck := "jaw%.3f" % float(opts.get("skull_k", 1.0))
+	if _cache.has(ck):
+		return _cache[ck]
+	var xf := _xf(opts)
 	var k := xf.basis.get_scale().x
 	var b := K.Bag.new()
 	b.use(SKF.rigid("head"))
@@ -886,19 +917,19 @@ static func jaw_mesh() -> ArrayMesh:
 		# the condyle: wide side to side, on the hinge, in its socket in front of the ear
 		SKF.knob(b, xf * (Vector3(0.089, HINGE.y, HINGE.z) * Vector3(sx, 1, 1)), Vector3(0.0115, 0.0068, 0.0082) * k, Basis(), 5, 10)
 	_teeth(b, xf, true)
-	_cache["jaw"] = b.commit_rigid()
-	return _cache["jaw"]
+	_cache[ck] = b.commit_rigid()
+	return _cache[ck]
 
 
 # The bone's material: the skin slot recolours it ("" = SKF's bone white); the Minion's skull, its jaw and teeth, and
 # SKF's bones under it (they are painted the same way: part ids and COLOR.r as SKF's).
-static func bone_material(skin_hex := "") -> ShaderMaterial:
+static func bone_material(skin_hex := "", o := OPTS) -> ShaderMaterial:
 	var bone := Color(skin_hex) if skin_hex != "" else Color(SKF.BONE_WHITE)
 	var ec := eye_c()
 	var e := SKF.EYE_DEMON
 	return K.material("tall_skel_minion_bone", "shader_type spatial;\nrender_mode diffuse_burley;\n" + MSKULL_SHADER,
 			{"bone_col": bone, "eye_col": Vector3(e.r, e.g, e.b), "eye_c": ec, "eye_r": EYE_R,
-			"skull_k": _xf().basis.get_scale().x, "skull_base": SKF.SKULL_BASE, "crack": float(OPTS["crack"])})
+			"skull_k": _xf(o).basis.get_scale().x, "skull_base": SKF.SKULL_BASE, "crack": float(o.get("crack", 0.0))})
 
 
 # ---------------------------------------------------------------- the head: the crest down the back of the skull

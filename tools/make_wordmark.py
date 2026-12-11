@@ -2,6 +2,10 @@
 #   assets/splash/wordmark.png     the lettering, RGBA (straight alpha), 1600 x 1150
 #   assets/splash/wordmark_fx.png  what the live shader animates: R = lava/flame glow, G = gold (the shine sweep),
 #                                  B = flame (the flicker)
+#   assets/splash/wordmark_flow.png  (Dec 11, Ted: "little sparks of fire going through" the HORNS streaks) grey: 0 off
+#                                  the lava cracks; on them 1..255 = how far along its crack a pixel is (wrapping every
+#                                  FLOW_PERIOD px, each crack starting at its own random place), so the shader can run
+#                                  a spark down every crack and on into its branches. Sampled unfiltered.
 # "Halos" in a gold calligraphic script with swashes, a gold "&" licked by flames, "HORNS" in cracked dark stone with
 # lava in the cracks and a pair of ridged horns rising from the H. The halo ring (with the chapel's star inside it)
 # is NOT baked: title_art.gd's Logo draws it live at HALO_* below (keep the two in step).
@@ -274,11 +278,19 @@ def chip(mask, seed):
     return mask * keep.astype(np.float32)
 
 
+FLOW_PERIOD = 260.0         # px (output size) a spark travels between one start of the flow values and the next
+FLOW = None                 # cracks() leaves the flow picture here (W x H, uint8: see wordmark_flow.png above)
+
+
 def cracks(mask, box, seed):
     """lava cracks: jittered walks from the letters' edges inward, branching. Returns (core, width map)"""
+    global FLOW
     r = random.Random(seed)
+    fr = random.Random(seed + 991)   # (its own stream: the cracks themselves come out exactly as before)
     im = Image.new("L", (W2, H2), 0)
     d = ImageDraw.Draw(im)
+    fim = Image.new("I", (W, H), 0)
+    fd = ImageDraw.Draw(fim)
     x0, y0, x1, y1 = box
     m8 = mask > 0.5
     tries = 0
@@ -292,20 +304,29 @@ def cracks(mask, box, seed):
         made += 1
         ang = r.uniform(0, math.tau)
         w = r.uniform(2.5, 5.5)
-        stack = [(x, y, ang, w, r.randint(6, 16))]
+        stack = [(x, y, ang, w, r.randint(6, 16), fr.uniform(0.0, FLOW_PERIOD))]
         while stack:
-            x, y, ang, w, steps = stack.pop()
+            x, y, ang, w, steps, run = stack.pop()
             for _ in range(steps):
                 ang += r.uniform(-0.7, 0.7)
                 nx, ny = x + math.cos(ang) * 9, y + math.sin(ang) * 9
                 d.line([(x * S, y * S), (nx * S, ny * S)], fill=255, width=max(1, int(w * S)))
+                # the flow: this step's place along the crack (a branch carries on from where it leaves)
+                for k in range(3):
+                    v = 1 + int(((run + 3.0 * k) % FLOW_PERIOD) / FLOW_PERIOD * 254.0)
+                    ax, ay = x + (nx - x) * k / 3.0, y + (ny - y) * k / 3.0
+                    bx, by = x + (nx - x) * (k + 1) / 3.0, y + (ny - y) * (k + 1) / 3.0
+                    fd.line([(ax, ay), (bx, by)], fill=v, width=max(2, int(round(w))))
+                run += 9.0
                 x, y = nx, ny
                 w *= 0.9
                 if w < 0.8:
                     break
                 if r.random() < 0.12:
-                    stack.append((x, y, ang + r.choice([-1, 1]) * r.uniform(0.6, 1.2), w * 0.75, r.randint(3, 8)))
+                    stack.append((x, y, ang + r.choice([-1, 1]) * r.uniform(0.6, 1.2), w * 0.75, r.randint(3, 8), run))
     c = from_img(im.filter(ImageFilter.GaussianBlur(0.8 * S)))
+    inside = erode(mask, 2 * S).reshape(H, S, W, S).mean(axis=(1, 3)) > 0.5
+    FLOW = np.where(inside, np.asarray(fim, np.int32), 0).clip(0, 255).astype(np.uint8)
     return c * erode(mask, 2 * S)
 
 
@@ -491,6 +512,7 @@ def main():
     gmask = np.clip(np.maximum(m_gold_top, m_amp), 0, 1)
     fx = np.dstack([glow, gmask, np.clip(fl_a * 1.2, 0, 1)])
     Image.fromarray((fx * 255).astype(np.uint8), "RGB").resize((W, H), Image.LANCZOS).save(os.path.join(OUT, "wordmark_fx.png"))
+    Image.fromarray(FLOW, "L").save(os.path.join(OUT, "wordmark_flow.png"))
     print("wordmark written", L["halos_box"], L["horns_box"], L["amp_box"])
 
 

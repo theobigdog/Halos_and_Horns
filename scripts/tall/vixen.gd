@@ -15,7 +15,7 @@
 #   - slim clawed hands (four fingers and a thumb, small black claws), neat fox paws high on their toes;
 #   - a big bushy tail with a white tip ending in a flicker of flame: out from under the waistcoat's back, on helper
 #     bones of its own (Sway: a lazy swish, trailing as he sets off, streaming back as he runs);
-#   - small demon wings (demon_wings.gd's, scaled down, their own shader: soot-dark with ember veins);
+#   - demon wings dressed like his waistcoat (harlequin, card suits, gold coins, fox-fire edge; Dec 11);
 #   - his head and crown (small ringed horns with a bell): vixen_head.gd.
 # Model space at rest (tall_kit.gd), skinned by the Bag; one material (the head file's) for all of him but his flame
 # and his wings. Started from a copy of hellhound.gd (its body tools); nothing is shared at run time.
@@ -1117,10 +1117,15 @@ static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return n
 
 
-# ---------------- wings: small, soot-dark, ember-veined ----------------
+# ---------------- wings: a swindler's (Dec 11, Ted: "his wings just don't match his seeming personality, or other
+# clothing") ----------------
+# demon_wings.gd's wing, a little bigger, dressed like his waistcoat: the membrane in its plum-and-black harlequin with
+# gold hairlines, a card suit on every panel (spade, heart, diamond, club, gold-edged), gold piping down every bone, the
+# trailing edge hemmed with a row of gold coins and, past them, fox-fire licking off the edge; the bones black lacquer,
+# the claws gold. Showy and sleek: a con man's cape, not a bat's.
 
 const WING_ROOT := Vector3(0.095, 1.71, -0.142)
-const WING_SCALE := 0.58
+const WING_SCALE := 0.64
 
 static func wings(_skin := "") -> Node3D:
 	var n := Node3D.new()
@@ -1144,26 +1149,29 @@ static func wings(_skin := "") -> Node3D:
 static func wing_materials() -> Array:
 	if _cache.has("wing_mats"):
 		return _cache["wing_mats"]
-	var skin := K.material("vixen_wing", WING_SHADER, {
-		"skin_col": Color("#3c1a16"), "edge_col": Color("#140a0a"), "vein_col": Color("#7a2810"),
-		"ember_col": Color(PALETTE["ember"]), "through_col": Color("#ff6a1a")})
-	var bone := StandardMaterial3D.new()
-	bone.vertex_color_use_as_albedo = true
-	bone.vertex_color_is_srgb = true
-	bone.albedo_color = Color(0.42, 0.36, 0.36)
-	bone.roughness = 0.5
-	bone.metallic_specular = 0.5
+	# (Godot turns a Color sent to a vec3 uniform linear, and the shader does it again: send them as seen, pre-undone)
+	var cols := {
+		"vest_col": PALETTE["vest"], "vest_dark_col": PALETTE["vest_dark"], "gold_col": PALETTE["iron"],
+		"gold_dark_col": PALETTE["iron_dark"], "velvet_col": PALETTE["velvet"], "ink_col": PALETTE["card_black"],
+		"fire_deep_col": PALETTE["ember_deep"], "fire_col": PALETTE["ember"], "fire_hot_col": PALETTE["ember_hot"],
+		"ebony_col": PALETTE["horn"]}
+	var params := {}
+	for k in cols:
+		params[k] = Color(cols[k]).linear_to_srgb()
+	var skin := K.material("vixen_wing2", WING_SHADER, params)
+	var bone := K.material("vixen_wing_bone", WING_BONE_SHADER, params)
 	_cache["wing_mats"] = [skin, bone]
 	return _cache["wing_mats"]
 
 
-# demon_wings.gd's membrane (UV.x along the fingers, 0 at the wrist; UV.y panel + across; COLOR.r how far from a
-# bone), dark and leathery, its trailing edge torn into ragged notches between the finger tips and a hole or two
-# burnt through, every torn edge singed and smouldering.
+# demon_wings.gd's membrane: UV.x along the fingers (0 at the wrist, 1 at the trailing edge), UV.y panel + across,
+# COLOR.r how far from a bone (0 on one).
 const WING_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
-uniform vec3 skin_col; uniform vec3 edge_col; uniform vec3 vein_col; uniform vec3 ember_col; uniform vec3 through_col;
+uniform vec3 vest_col; uniform vec3 vest_dark_col; uniform vec3 gold_col; uniform vec3 gold_dark_col;
+uniform vec3 velvet_col; uniform vec3 ink_col;
+uniform vec3 fire_deep_col; uniform vec3 fire_col; uniform vec3 fire_hot_col;
 varying vec2 pv;
 varying float thin;
 uint ih(uint x) { x ^= x >> 16u; x *= 2146121005u; x ^= x >> 15u; x *= 2221713035u; x ^= x >> 16u; return x; }
@@ -1176,6 +1184,25 @@ float n2(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
 }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+// a playing card's suits in a unit box (q from the middle, y up): < 0 inside (as vixen_head.gd's cards)
+float pip(vec2 q, float suit) {
+	if (suit < 0.5) {
+		vec2 s = vec2(abs(q.x), -q.y + 0.12) * 1.25;
+		float hr = pow(s.x * s.x + s.y * s.y - 0.25, 3.0) - s.x * s.x * s.y * s.y * s.y * 0.6;
+		float stem = max(abs(q.x) - 0.03 - 0.12 * smoothstep(-0.15, -0.42, q.y), max(q.y + 0.05, -q.y - 0.42));
+		return min(hr * 40.0, stem);
+	} else if (suit < 1.5) {
+		vec2 s = vec2(abs(q.x), q.y + 0.05) * 1.2;
+		return (pow(s.x * s.x + s.y * s.y - 0.25, 3.0) - s.x * s.x * s.y * s.y * s.y * 0.6) * 40.0;
+	} else if (suit < 2.5) {
+		return abs(q.x) / 0.62 + abs(q.y) - 0.42;
+	}
+	float a = length(q - vec2(0.0, 0.17)) - 0.15;
+	float b = length(vec2(abs(q.x) - 0.15, q.y + 0.04)) - 0.15;
+	float stem = max(abs(q.x) - 0.03 - 0.1 * smoothstep(-0.1, -0.4, q.y), max(q.y, -q.y - 0.42));
+	return min(min(a, b), stem);
+}
 void vertex() {
 	pv = UV;
 	thin = COLOR.r;
@@ -1183,29 +1210,109 @@ void vertex() {
 void fragment() {
 	float across = fract(pv.y);
 	float panel = floor(pv.y);
-	float mid = sin(3.1416 * across);
-	// the trailing edge scalloped between the finger tips (a clean, dandy wing: no holes)
-	float tear = 1.0 - mid * (0.07 + 0.05 * n2(vec2(across * 6.0 + panel * 3.7, panel * 1.3)));
-	// a hole or two burnt through the middle of a panel
-	float hole = 0.0;
-	float edge = min(tear - pv.x, (0.62 - hole) * 0.25);
-	if (edge < 0.0) { discard; }
-	float singe = 1.0 - smoothstep(0.0, 0.035, edge);
-	float n = floor(2.0 + pv.x * 4.0);
-	float w = across * n + (n2(vec2(pv.x * 6.0, panel * 3.1 + across * 2.0)) - 0.5) * 0.9;
-	float vein = 1.0 - smoothstep(0.0, 0.07 + 0.05 * (1.0 - pv.x), abs(fract(w) - 0.5) * 2.0);
-	vein *= smoothstep(0.02, 0.15, pv.x) * smoothstep(0.0, 0.12, thin);
-	float wr = sin(pv.x * 90.0 + n2(vec2(across * 9.0, panel)) * 6.0) * 0.5 + 0.5;
-	float mott = n2(vec2(pv.x * 18.0, across * 14.0 + panel * 7.0));
-	vec3 c = skin_col * (0.75 + 0.35 * mott) * (0.9 + 0.1 * wr);
-	c = mix(c, edge_col, (1.0 - smoothstep(0.0, 0.35, thin)) * 0.75);
-	c = mix(c, vein_col, vein * 0.7);
-	c = mix(c, vec3(0.015), singe * 0.85);
-	float flick = 0.75 + 0.25 * sin(TIME * 3.0 + pv.x * 20.0 + across * 13.0);
+	float x = pv.x;
+	vec3 c;
+	vec3 emit = vec3(0.0);
+	float metal = 0.0;
+	float rough = 0.42;
+	float spec = 0.5;
+	// where the cloth ends: a row of coins hangs across it; past them, to the mesh's own end, fox-fire
+	float hem = 0.83;
+	float cu = across * 8.0 + 0.5 * mod(panel, 2.0);
+	vec2 cq = vec2(fract(cu) - 0.5, (x - hem) / 0.075);
+	float cd = length(cq);
+	float far_ = smoothstep(0.15, 0.5, fwidth(cu));
+	if (cd < 0.47) {
+		// ---- a gold coin: a raised milled rim, a diamond pip struck in its face, worn bright on the high spots
+		float rim = smoothstep(0.33, 0.37, cd);
+		float mill = 0.5 + 0.5 * sin(atan(cq.y, cq.x) * 28.0);
+		float dia = 1.0 - step(0.0, pip(cq / 0.42, 2.0));
+		float wear = n2(vec2(floor(cu) * 7.1, panel * 3.3) + cq * 9.0);
+		c = mix(gold_dark_col, gold_col, 0.55 + 0.3 * wear);
+		c = mix(c, gold_col * 1.15, rim * (0.6 + 0.4 * mill * (1.0 - far_)));
+		c = mix(c, gold_col * 1.2, dia * 0.7);
+		c *= 1.0 - 0.35 * smoothstep(0.42, 0.47, cd);
+		metal = 0.6;
+		rough = 0.32;
+		spec = 0.65;
+		emit = lin(gold_col) * 0.05;
+	} else if (x > hem) {
+		// ---- fox-fire: tongues of flame licking off the edge, each its own height, flickering and swaying
+		float f = (x - hem) / (1.0 - hem);
+		float t = across * 11.0 + panel * 3.3;
+		float wav = sin(f * 4.5 - TIME * 5.0 + floor(t) * 1.9) * 0.2 * f;
+		float k = floor(t + wav);
+		float col = fract(t + wav) - 0.5;
+		float hgt = 0.55 + 0.45 * n2(vec2(k * 1.7, TIME * 1.6));
+		float hw = 0.48 * (1.0 - f / hgt);
+		if (f > hgt || abs(col) > hw) { discard; }
+		float heat = (1.0 - f / hgt) * (0.55 + 0.45 * (1.0 - abs(col) / max(hw, 0.001)));
+		c = mix(fire_deep_col, fire_col, smoothstep(0.05, 0.5, heat));
+		c = mix(c, fire_hot_col, smoothstep(0.55, 0.95, heat));
+		emit = lin(c) * (1.6 + 0.4 * sin(TIME * 9.0 + k * 2.3));
+		c *= 0.4;
+		rough = 0.9;
+		spec = 0.1;
+	} else {
+		// ---- the cloth: his waistcoat's harlequin (plum and black diamonds, gold hairlines), satin
+		vec2 dd = vec2(across * 4.0, x * 7.0);
+		float da = dd.x + dd.y;
+		float db = dd.x - dd.y;
+		float chk = mod(floor(da) + floor(db), 2.0);
+		float fw = max(fwidth(da), fwidth(db));
+		chk = mix(chk, 0.5, smoothstep(0.3, 0.9, fw));
+		float ed = min(min(fract(da), 1.0 - fract(da)), min(fract(db), 1.0 - fract(db)));
+		float gl = (1.0 - smoothstep(0.025, 0.06, ed)) * (1.0 - smoothstep(0.25, 0.7, fw));
+		float sat = n2(vec2(x * 14.0, across * 9.0 + panel * 5.0));
+		c = mix(vest_col, vest_dark_col, chk) * (0.88 + 0.2 * sat);
+		c = mix(c, gold_col * 0.85, gl * 0.65);
+		// a card suit on every panel, gold-edged (hearts and diamonds crimson, spades and clubs ink)
+		float suit = mod(panel, 4.0);
+		float w = max(0.4 * x, 0.05);
+		vec2 sq = vec2((across - 0.5) * w, (0.56 - x) * 0.7) / 0.11;
+		float s_in = pip(sq, suit);
+		float s_out = pip(sq * 0.8, suit);
+		bool red = suit > 0.5 && suit < 2.5;
+		if (s_out < 0.0) {
+			c = gold_col * 0.95;
+			metal = 0.55;
+			rough = 0.35;
+			if (s_in < 0.0) {
+				c = red ? velvet_col : ink_col;
+				metal = 0.0;
+				rough = 0.3;
+				spec = 0.6;
+			}
+		}
+		// gold piping down every bone, and a gold hem line just above the coins
+		float pipe = 1.0 - smoothstep(0.035, 0.06, thin);
+		float hl = 1.0 - smoothstep(0.004, 0.008, abs(x - hem + 0.045));
+		float g = max(pipe, hl);
+		c = mix(c, mix(gold_dark_col, gold_col, 0.7), g);
+		metal = mix(metal, 0.6, g);
+		rough = mix(rough, 0.3, g);
+	}
+	ALBEDO = lin(c);
+	METALLIC = metal;
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+	EMISSION = emit;
+	BACKLIGHT = lin(velvet_col) * 0.15 * thin;
+}
+"""
+
+# The bones (demon_wings.gd: COLOR its shade, the claws pale): black lacquer, the claws gold.
+const WING_BONE_SHADER := """
+shader_type spatial;
+uniform vec3 ebony_col; uniform vec3 gold_col; uniform vec3 gold_dark_col;
+varying vec3 vc;
+void vertex() { vc = COLOR.rgb; }
+void fragment() {
+	bool claw = vc.r > 0.4;
+	vec3 c = claw ? mix(gold_dark_col, gold_col, 0.75) : ebony_col;
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = 0.55 + 0.25 * wr;
-	SPECULAR = 0.4;
-	BACKLIGHT = pow(through_col, vec3(2.2)) * thin * (1.0 - vein * 0.8) * 0.5;
-	EMISSION = pow(ember_col, vec3(2.2)) * (smoothstep(0.55, 1.0, singe) * 1.6 * flick + vein * 0.12);
+	METALLIC = claw ? 0.6 : 0.0;
+	ROUGHNESS = claw ? 0.32 : 0.2;
+	SPECULAR = claw ? 0.6 : 0.7;
 }
 """

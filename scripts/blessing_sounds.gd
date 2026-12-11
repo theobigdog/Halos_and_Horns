@@ -69,6 +69,10 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 			return _lantern_throw()
 		"warden_orb":
 			return _warden_throw()
+		"potion":
+			return _potion_throw()
+		"acorn":
+			return _acorn_throw()
 	return _light_throw()
 
 
@@ -104,6 +108,10 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 			return _lantern_impact()
 		"warden_orb":
 			return _warden_impact()
+		"potion":
+			return _potion_impact()
+		"acorn":
+			return _acorn_impact()
 	return _light_impact()
 
 
@@ -813,4 +821,79 @@ static func _warden_impact() -> AudioStreamWAV:
 	_partial(b, 0.005, 523.0, 0.22, 3.0, 0.006, 1.0, 0.0, 4.0, 0.35)                    # the bowl
 	_partial(b, 0.005, 526.0, 0.1, 3.2, 0.006, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
 	_partial(b, 0.005, 1386.0, 0.08, 5.0, 0.006)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Alchemist: a corked potion bottle ----------
+
+# A bottle tumbling through the air: a whoosh, the potion sloshing and glugging inside, a clink of the glass and the
+# cork knocking in its neck.
+static func _potion_throw() -> AudioStreamWAV:
+	var b := _buf(0.4)
+	var rng := _rng(8511)
+	_noise(b, rng, 0.0, 0.36, 700.0, 1500.0, 0.8, 0.5, 0.04, 1.7)                      # the whoosh
+	_noise(b, rng, 0.0, 0.3, 300.0, 520.0, 1.3, 0.4, 0.02, 1.5, 1, 14.0, 0.6, 9.0)     # the potion sloshing
+	_partial(b, 0.0, 1975.0, 0.18, 26.0, 0.001)                                         # a clink of the glass
+	_partial(b, 0.0, 2960.0, 0.08, 34.0, 0.001)
+	_bubble(b, 0.05, 420.0, 0.4, 0.06, 2.2)                                             # glugs inside
+	_bubble(b, 0.14, 560.0, 0.28, 0.05, 2.0)
+	_bubble(b, 0.22, 480.0, 0.18, 0.05, 2.2)
+	_tick(b, rng, 0.1, 900.0, 0.2, 500.0, 0.4)                                          # the cork knocking
+	return _to_wav(b, THROW_LOUD)
+
+
+# It smashes: the glass breaking, a wet slap and splash of the potion, shards tinkling down, drops plinking round it
+# and the spilled potion fizzing a moment.
+static func _potion_impact() -> AudioStreamWAV:
+	var b := _buf(0.72)
+	var rng := _rng(8512)
+	_tick(b, rng, 0.0, 2300.0, 0.9, 300.0, 0.35)                                        # the bottle breaking
+	_noise(b, rng, 0.0, 0.09, 2800.0, 2000.0, 0.7, 0.75, 0.001, 2.6)
+	_partial(b, 0.0, 160.0, 0.5, 20.0, 0.002, 0.6, 30.0)                                # the wet slap
+	_noise(b, rng, 0.004, 0.3, 1700.0, 800.0, 1.1, 0.8, 0.004, 2.3)                     # the splash
+	_noise(b, rng, 0.0, 0.12, 560.0, 380.0, 1.2, 0.5, 0.002, 2.0, 1)
+	for k in 14:   # shards tinkling down
+		var at := 0.01 + 0.4 * pow(rng.randf(), 1.6)
+		var hz := rng.randf_range(1800.0, 3200.0)
+		var amp := rng.randf_range(0.1, 0.22) * exp(-at * 4.0)
+		_partial(b, at, hz, amp, rng.randf_range(24.0, 40.0), 0.001)
+		_tick(b, rng, at, hz, amp * 0.5, 900.0, 0.2)
+	for k in 8:    # drops
+		var at := 0.03 + 0.35 * pow(rng.randf(), 1.3)
+		_bubble(b, at, rng.randf_range(600.0, 1200.0), rng.randf_range(0.12, 0.28) * exp(-at * 4.0),
+				rng.randf_range(0.025, 0.045), rng.randf_range(1.5, 2.2))
+	_noise(b, rng, 0.08, 0.6, 2600.0, 3000.0, 0.6, 0.12, 0.08, 1.2, 0, 30.0, 0.5)      # the fizz
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- DJ Sqrltail_: an acorn ----------
+
+# An acorn spinning through the air: a short whoosh, a quick record-scratch "wicka" and the acorn rattling in its cap.
+static func _acorn_throw() -> AudioStreamWAV:
+	var b := _buf(0.38)
+	var rng := _rng(8611)
+	_noise(b, rng, 0.0, 0.34, 600.0, 1300.0, 0.8, 0.45, 0.04, 1.7)                     # the whoosh
+	_noise(b, rng, 0.0, 0.07, 700.0, 1900.0, 2.6, 0.32, 0.004, 1.4)                    # the scratch: forward...
+	_noise(b, rng, 0.07, 0.08, 1900.0, 650.0, 2.6, 0.28, 0.004, 1.6)                   # ...and back
+	_tick(b, rng, 0.05, 1150.0, 0.22, 650.0, 0.55)                                     # rattling in its cap
+	_tick(b, rng, 0.17, 1250.0, 0.16, 650.0, 0.55)
+	return _to_wav(b, THROW_LOUD)
+
+
+# It bonks: a hollow woody tok with a cartoon drop in pitch, the shell cracking a beat later, the cap clattering
+# away and crumbs pattering down.
+static func _acorn_impact() -> AudioStreamWAV:
+	var b := _buf(0.55)
+	var rng := _rng(8612)
+	_partial(b, 0.0, 760.0, 0.55, 38.0, 0.001)                                          # the tok
+	_partial(b, 0.0, 1210.0, 0.25, 55.0, 0.001)
+	_tick(b, rng, 0.0, 1400.0, 0.7, 520.0, 0.6)
+	_partial(b, 0.0, 420.0, 0.42, 11.0, 0.002, 0.62, 14.0)                              # the "bonk", dropping
+	_tick(b, rng, 0.022, 2300.0, 0.65, 320.0, 0.3)                                      # the crack
+	_noise(b, rng, 0.02, 0.06, 2700.0, 1900.0, 0.8, 0.6, 0.001, 2.6)
+	_tick(b, rng, 0.21, 1050.0, 0.26, 600.0, 0.5)                                       # the cap landing
+	_tick(b, rng, 0.27, 1150.0, 0.14, 600.0, 0.5)
+	for k in 7:    # crumbs
+		var at := 0.06 + 0.32 * pow(rng.randf(), 1.3)
+		_tick(b, rng, at, rng.randf_range(1600.0, 2800.0), rng.randf_range(0.06, 0.14) * exp(-at * 3.0), 900.0, 0.25)
 	return _to_wav(b, IMPACT_LOUD)

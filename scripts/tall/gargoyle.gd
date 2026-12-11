@@ -43,8 +43,8 @@ static var _cache := {}
 
 # ---------------- the pieces Characters asks for ----------------
 
-static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
-	var m := GH.material(skin_hex)
+static func add(sk: Skeleton3D, slot: String, role: String, _skin_hex: String) -> void:
+	var m := GH.material()   # (Ted, Dec 11: "he'll always look the same": stone takes no Wardrobe skin, like Krampus)
 	match slot:
 		"head":
 			var mat := m

@@ -17,6 +17,7 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const SKF = preload("res://scripts/tall/tall_skeleton.gd")
+const M = preload("res://scripts/tall/tall_skeleton_minion.gd")   # the skull, its teeth and the bone colouring
 
 const NAME := "TallSkeletonWarrior"
 const LABEL := "Skeleton Warrior"
@@ -74,7 +75,12 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 
 # The warrior with its helm on, or bare-headed (the bare variant's add).
 static func add_body(sk: Skeleton3D, slot: String, role: String, skin_hex: String, helmet: bool) -> void:
-	SKF.add(sk, slot, role, skin_hex, OPTS if helmet else OPTS_BARE)
+	# the Minion's skull, jaw and teeth, and its old-bone colouring on every bone (Ted, Dec 11: all the skulls alike)
+	var o: Dictionary = OPTS if helmet else OPTS_BARE
+	if slot == "head":
+		M.add_head(sk, role, skin_hex, o)
+	else:
+		(SKF.add(sk, slot, role, skin_hex, o)["mesh"] as MeshInstance3D).material_override = M.bone_material(skin_hex, o)
 	var gm := gear_material()
 	match slot:
 		"head":
@@ -95,7 +101,7 @@ static func hull() -> PackedVector3Array:
 
 static func hull_for(helmet: bool) -> PackedVector3Array:
 	if not helmet:
-		return SKF.hull(OPTS_BARE)
+		return M.hull(OPTS_BARE)
 	if _cache.has("hull"):
 		return _cache["hull"]
 	var out := PackedVector3Array()
@@ -114,7 +120,11 @@ static func crown(h: PackedVector3Array) -> Node3D:
 
 
 static func wings(skin := "") -> Node3D:
-	return SKF.wings(skin, OPTS)
+	var n := SKF.wings(skin, OPTS)
+	var bm: ShaderMaterial = M.bone_material(SKF.skin_hex(skin), OPTS)   # (the Minion's old bone, as the rest of it)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).set_surface_override_material(0, bm)
+	return n
 
 
 static func gear_material() -> ShaderMaterial:
@@ -367,10 +377,10 @@ static func staples_mesh() -> ArrayMesh:
 	b.use(SKF.rigid("head"))
 	_pp(b, "rust", G_RUST)
 	for y: float in [2.232, 2.272, 2.315, 2.344]:
-		var on: Array = SKF.skull_surface(SKF.crack_yaw(0, y), y, OPTS_BARE)
+		var on: Array = M.skull_surface(SKF.crack_yaw(0, y), y, OPTS_BARE)
 		var p: Vector3 = on[0]
 		var n: Vector3 = on[1]
-		var up: Array = SKF.skull_surface(SKF.crack_yaw(0, y + 0.006), y + 0.006, OPTS_BARE)
+		var up: Array = M.skull_surface(SKF.crack_yaw(0, y + 0.006), y + 0.006, OPTS_BARE)
 		var along := ((up[0] as Vector3) - p).normalized()
 		var across := along.cross(n).normalized()
 		# a U of wire: two legs into the bone either side of the crack, its back standing just proud across it
@@ -378,7 +388,7 @@ static func staples_mesh() -> ArrayMesh:
 				p + across * 0.009 + n * 0.0055, p + across * 0.013 + n * 0.0035, p + across * 0.013 - n * 0.006]
 		SKF.shaft(b, legs, along, func(_t: float) -> float: return 0.0022, 5, 1.0, 10)
 	# the nail: its head bent a little, driven in at a slant near the top of the crown
-	var on2: Array = SKF.skull_surface(-0.5, 2.36, OPTS_BARE)
+	var on2: Array = M.skull_surface(-0.5, 2.36, OPTS_BARE)
 	var np: Vector3 = on2[0]
 	var nn: Vector3 = (on2[1] as Vector3 + Vector3(-0.25, 0.3, 0.1)).normalized()
 	_pp(b, "rust_dark", G_RUST)

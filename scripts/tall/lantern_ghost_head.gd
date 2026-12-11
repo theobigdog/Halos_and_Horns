@@ -471,6 +471,8 @@ varying float part;
 varying vec4 vc;
 varying vec2 uvv;
 varying vec2 uv2v;
+// where its wings pass through its cloak (rest space: |x|, y of the middle, half width, half height)
+const vec4 WING_HOLE = vec4(0.15, 1.69, 0.1, 0.085);
 
 const vec3 HC = $HC;
 const float EYE_X = $EYE_X;
@@ -687,6 +689,20 @@ void fragment() {
 			c = mix(ghost * 0.85, c, fd);
 			em += lin(sk) * (1.0 - fd) * (0.3 + 0.25 * wv2);
 			ra = mix(0.08, 1.0, fd * fd * (3.0 - 2.0 * fd));
+		}
+		// the wings pass through the cloak (no hole): round each, the cloth thins into a cold glow that ripples outward
+		if (rp.z < -0.05) {
+			vec2 wq = vec2((abs(rp.x) - WING_HOLE.x) / WING_HOLE.z, (rp.y - WING_HOLE.y) / WING_HOLE.w);
+			float wd = length(wq);
+			float rip = n2(vec2(atan(wq.y, wq.x) * 3.0, wd * 4.0 - TIME * 0.9));
+			float wg = 1.0 - smoothstep(0.35, 1.0 + 0.25 * rip, wd);
+			if (wg > 0.0) {
+				vec3 ghost2 = mix(sk, vec3(1.0), 0.45);
+				c = mix(c, ghost2 * 0.9, wg * 0.75);
+				float ring = 0.5 + 0.5 * sin(wd * 18.0 - TIME * 2.4);
+				em += lin(sk) * wg * (0.45 + 0.35 * ring * (1.0 - wd)) + lin(ghost2) * pow(wg, 3.0) * 0.6;
+				ra *= mix(1.0, 0.45, wg * wg);
+			}
 		}
 		ALPHA = ra;
 #endif
