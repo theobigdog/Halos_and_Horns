@@ -81,7 +81,7 @@ const TALL := {
 	"SkunkDemon": "res://scripts/tall/skunk_demon.gd",
 	# Dec 10 (Ted: "...maybe some Trickster demon to match?" the animal keeper): a fox trickster, a body of its own
 	"FoxfireSwindler": "res://scripts/tall/vixen.gd",
-	# Dec 10 (Ted: "An animal-keeper/lover Angel named 'Friskers'"): the men's figure, a kitten, a bunny and a bluebird
+	# Dec 10 (Ted: "An animal-keeper/lover Angel named 'Friskers'"; then "Friskers aka Sarge is female"): the women's figure, a kitten, a bunny and a bluebird
 	"Friskers": "res://scripts/tall/friskers.gd",
 	# the starter sets (Dec 8): four per team on a unisex body of each team's own, every piece swaps with every other
 	"AngelNovice": "res://scripts/tall/starter/angel_novice.gd", "AngelSentinel": "res://scripts/tall/starter/angel_sentinel.gd",
@@ -97,7 +97,7 @@ const TALL := {
 const TALL_FIGURE := {
 	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SunPriestess": "woman", "LanternGuide": "man", "Alchemist": "man", "VeiledWarden": "man", "PlagueDoctor": "man", "Friskers": "man", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SunPriestess": "woman", "LanternGuide": "man", "Alchemist": "man", "VeiledWarden": "man", "PlagueDoctor": "man", "Friskers": "woman", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",

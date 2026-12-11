@@ -1,6 +1,6 @@
 # Friskers' crown, "pawprint_halo" ("Paw-print halo"; Dec 10, Ted's note: an animal-keeper angel). A thin gold halo
 # floating over the head, set round with five little paw prints in rose-pink enamel on gold discs (none straight in
-# front of his face), sprigs of green enamel leaves twining between them, and a bluebird perched on its left side.
+# front of her face), sprigs of green enamel leaves twining between them, and a bluebird perched on its left side.
 #   - Everything moves in its shader from TIME (no script): the halo bobs gently; the bird (on its own clock) looks
 #     about in quick turns and holds, cocks its head, flicks its tail, now and then flutters its wings and gives a
 #     little hop on the ring. Every move is a rotation of a part about its own pivot, so nothing comes apart.
@@ -15,7 +15,7 @@ const RING_R := 0.13
 const RING_TUBE := 0.0048
 const CLEAR := 0.095           # the ring this far over the top of the head (and its hair)
 const TILT := 0.1
-const PAWS := [0.75, 1.65, 2.6, -2.6, -1.65, -0.75]   # their angles round the ring (0 his front, + his left)
+const PAWS := [0.75, 1.65, 2.6, -2.6, -1.65, -0.75]   # their angles round the ring (0 her front, + her left)
 const BIRD_TH := 1.25          # where the bird perches
 const BIRD_SIZE := 1.25
 
@@ -70,7 +70,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 	return n
 
 
-# A point on the ring's circle at angle th (0 his front, + his left), its outward direction.
+# A point on the ring's circle at angle th (0 her front, + her left), its outward direction.
 static func ring_pt(th: float) -> Vector3:
 	return Vector3(sin(th), 0.0, cos(th)) * RING_R
 

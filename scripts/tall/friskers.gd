@@ -1,35 +1,39 @@
-# Friskers (angel; Dec 10, Ted's note: "An animal-keeper/lover Angel named 'Friskers' and maybe some Trickster demon to
-# match?"). An ORIGINAL design: heaven's cheerful animal keeper, never without a pocketful of treats and a friend or
-# three riding along. On the tall men's figure (tall_figure_m.gd, M):
-#   - his head (friskers_head.gd, from season_summer_head.gd's men's face): a warm open smile, leaf-green eyes, a mop of
-#     chestnut curls and a short trimmed beard;
+# Friskers (angel; Dec 10, Ted's note: "An animal-keeper/lover Angel named 'Friskers'"; then, the same night: "Friskers
+# aka Sarge is female IRL ... Can you make a cute female version?": rebuilt as a woman, replacing the man). An ORIGINAL
+# design (a tribute through theme only, never anyone's likeness): heaven's cheerful animal keeper, never without a
+# pocketful of treats and a friend or three riding along. On the tall women's figure (tall_figure.gd, F):
+#   - her head (friskers_head.gd, on woman_face.gd): a big warm grin, leaf-green eyes, freckles, a bouncy bob of auburn
+#     curls with a little moss-green bow;
 #   - a soft cream flannel shirt in a rust-and-sage check, a henley neck (a rolled band round it, two brass buttons),
 #     its sleeves rolled up above the elbows (two fat rolls, the check's lighter inside showing) over bare forearms;
-#   - a moss-green canvas keeper's apron: a bib on his chest on leather straps that cross over his back, a knee-length
-#     skirt on Krampus's coat panels (krampus.gd CoatPanels: it swings off his thighs as the Lantern Guide's skirt
-#     does), cream topstitching all round; a deep chest pocket on his right with a bunny peeking out of it, a paw print
-#     stitched on his left breast, two patch pockets on the skirt full of treats (a carrot with its greens, a bone-shaped
-#     biscuit and a little fish treat poking out);
-#   - a leather belt with a brass buckle over the apron's waist, a leather treat pouch on his left hip (a paw print
-#     tooled in its flap);
+#   - a moss-green canvas keeper's apron: a bib on her chest on leather straps that cross over her back, a knee-length
+#     skirt on Krampus's coat panels (krampus.gd CoatPanels: it swings off her thighs), cream topstitching all round;
+#     a deep pocket in the middle of the bib (straight across her bust, as fitted cloth goes) with a bunny peeking
+#     out of it, a little paw print stitched high on her left, two patch pockets on the skirt full of treats (a carrot with its greens, a bone-shaped biscuit
+#     and a little fish treat poking out);
+#   - a leather belt with a brass buckle at her waist over the apron, a leather treat pouch on her left hip (a paw
+#     print tooled in its flap);
 #   - sturdy brown work trousers (a darker patch on each knee) tucked into laced leather boots with a chunky sole;
-#   - his companions (friskers_pets.gd: rigid on the chest bone, alive in their shader on their own clock, as the
-#     Lantern Guide's eagle): a ginger kitten sitting on his left shoulder, tail curled round behind his neck, and the
-#     bunny in his pocket; a little songbird rides his crown;
-#   - his crown (crown(), "pawprint_halo", "Paw-print halo": friskers_halo.gd): a gold halo set with paw prints and
+#   - her companions (friskers_pets.gd: rigid on the chest bone, alive in their shader on their own clock): a ginger
+#     kitten sitting on her left shoulder (re-seated where her narrower shoulder is: TallRig.WOMAN_IN), tail curled
+#     round behind her neck, and the bunny in her pocket;
+#   - her crown (crown(), "pawprint_halo", "Paw-print halo": friskers_halo.gd): a gold halo set with paw prints and
 #     little leaves, a bluebird perched on it;
-#   - soft feathered wings, cream with warm honey bars and caramel tips (season_summer.gd's feather layout, his own
-#     paint: WING_SHADER).
-# Model space at rest (tall_kit.gd: KayKit units, +Z his front, +X his left, the T-pose), skinned by K's Bag; one
-# shader (SHADER) paints everything but his face, his pets, his crown and his wings from the rest position, part id,
+#   - soft feathered wings, cream with warm honey bars and caramel tips (season_summer.gd's feather layout, rooted on
+#     her back where the women's wings are, her own paint: WING_SHADER).
+# The skin above her neckline is its own shadowless piece (Friskers_Bare, as F.split_bare: the head's neck takes no
+# shadows either, so the two meet without a line), shaded as her head's neck is.
+# Model space at rest (tall_kit.gd: KayKit units, +Z her front, +X her left, the T-pose), skinned by K's Bag; one
+# shader (SHADER) paints everything but her face, her pets, her crown and her wings from the rest position, part id,
 # COLOR and UVs.
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
-const M = preload("res://scripts/tall/tall_figure_m.gd")
+const F = preload("res://scripts/tall/tall_figure.gd")
 const H = preload("res://scripts/tall/friskers_head.gd")
 const KR = preload("res://scripts/tall/krampus.gd")
 const SS = preload("res://scripts/tall/season_summer.gd")
+const TallRigS = preload("res://scripts/tall_rig.gd")
 const PETS = preload("res://scripts/tall/friskers_pets.gd")
 const HALO = preload("res://scripts/tall/friskers_halo.gd")
 
@@ -39,9 +43,9 @@ const ROLE := "angel"
 const CROWN := "pawprint_halo"
 const CROWN_LABEL := "Paw-print halo"
 
-# Colours as seen (the shaders turn them linear). His skin is his head's.
+# Colours as seen (the shaders turn them linear). Her skin is her head's.
 const PALETTE := {
-	"skin": "#e7b896",
+	"skin": "#efcaac",
 	"shirt": "#f2e4c4", "shirt_shade": "#c9ae86", "check_a": "#b4532c", "check_b": "#6f8752",
 	"apron": "#5d8a4c", "apron_dark": "#3b5e31", "stitch": "#f3e6c2",
 	"leather": "#8a5530", "leather_dark": "#4e2d16",
@@ -72,9 +76,9 @@ const SKIRT_TOP := 1.405
 const HEM_Y := 0.7
 const BOOT_TOP := 0.37
 const BIB_D := 0.007
-# the bunny's pocket on his right breast (x from his middle, y)
-const POCKET_X := Vector2(-0.138, -0.02)
-const POCKET_Y := Vector2(1.5, 1.628)
+# the bunny's pocket on her right breast (x from her middle, y)
+const POCKET_X := Vector2(-0.058, 0.058)
+const POCKET_Y := Vector2(1.548, 1.652)
 const POCKET_OPEN := 0.026     # how far its top stands off the bib
 
 # The legs keep a little less of their swing under the apron (as the Lantern Guide's coat skirt).
@@ -89,6 +93,14 @@ static var _cache := {}
 # ================================================================ the pieces Characters asks for
 
 static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
+	F.use_cup(F.CUP_C)
+	F.use_open(-1.0)
+	_add(sk, slot, role, skin_hex)
+	F.use_cup(F.CUP_C)
+	F.use_open(-1.0)
+
+
+static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
 	var skin: String = skin_hex if skin_hex != "" else str(H.PALETTE["skin"])
 	var m := material(skin, false)
 	var panels: bool = KR.CoatPanels.ensure_bones(sk)    # (before the first K.put makes the skin)
@@ -100,11 +112,12 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			H.add(sk, role, pal)
 		"upper":
 			K.put(sk, "Friskers_Body", _body_mesh(), m)
+			K.put(sk, "Friskers_Bare", _bare_mesh(), material(skin, false, true))
 			K.put(sk, "Friskers_Rolls", _rolls_mesh(), m)
 			K.put(sk, "Friskers_Bib", _bib_mesh(), m)
 			K.put(sk, "Friskers_Skirt", KR.CoatPanels.remapped(_skirt_mesh(), sk, panels), material(skin, true))
 			K.put(sk, "Friskers_Belt", _belt_mesh(), m)
-			# his kitten on his left shoulder, the bunny in his pocket
+			# her kitten on her left shoulder, the bunny in her pocket
 			PETS.add(sk, perch(), pocket_seat())
 			if panels:
 				var cp: SkeletonModifier3D = KR.CoatPanels.new()
@@ -123,16 +136,19 @@ static func hull() -> PackedVector3Array:
 	return H.hull()
 
 
-# Where the kitten sits (the top of his left shoulder, a little back of its ridge) and the bunny's pocket's middle
+# Where the kitten sits (the top of her left shoulder, a little back of its ridge) and the bunny's pocket's middle
 # at its opening (model space at rest).
 static func perch() -> Vector3:
-	return M.arm_point(1.0, 0.205, -0.2, 0.0)
+	var p := F.arm_point(1.0, 0.2, -0.2, 0.0)
+	# (her shoulders are drawn WOMAN_IN nearer her middle than they are built: the skin there comes in by its arm share)
+	var w: Dictionary = F.body_weights(p)
+	return p - Vector3(TallRigS.WOMAN_IN * float(w.get("upperarm.l", 0.0)), 0.0, 0.0)
 
 
 static func pocket_seat() -> Array:
 	var x := (POCKET_X.x + POCKET_X.y) * 0.5
-	var p := M.torso_front(POCKET_Y.y, x, BIB_D + POCKET_OPEN * 0.5, 1.0)
-	var n := M.torso_normal(POCKET_Y.y, M.front_a(POCKET_Y.y, x), 1.0)
+	var p := F.torso_front(POCKET_Y.y, x, BIB_D + POCKET_OPEN * 0.5, 1.0)
+	var n := F.torso_normal(POCKET_Y.y, F.front_a(POCKET_Y.y, x), 1.0)
 	return [p, n]
 
 
@@ -318,18 +334,18 @@ static func _band(b, pts: Array, nrms: Array, w: float, h: float) -> void:
 	b.tube(rings, true)
 
 
-# The neckline's height by the angle round him (0 his front): the henley's soft scoop. The shader's neck_y is the same.
+# The neckline's height by the angle round her (0 her front): the henley's soft scoop. The shader's neck_y is the same.
 static func neck_y(th: float) -> float:
-	return 1.902 - 0.05 * exp(-(th / 0.46) * (th / 0.46))
+	return 1.902 - 0.042 * exp(-(th / 0.62) * (th / 0.62))
 
 
-# The torso's point at height y that lies at the plain angle th round him (atan2(x, z): what the shader measures).
+# The torso's point at height y that lies at the plain angle th round her (atan2(x, z): what the shader measures).
 static func _at_angle(y: float, th: float, d: float) -> Vector3:
 	var t := th
 	for i in 5:
-		var p := M.torso_th(y, t, d, 1.0)
+		var p := F.torso_th(y, t, d, 1.0)
 		t += wrapf(th - atan2(p.x, p.z), -PI, PI)
-	return M.torso_th(y, t, d, 1.0)
+	return F.torso_th(y, t, d, 1.0)
 
 
 # ================================================================ the body: shirt, arms, hands, rolled cuffs, collar
@@ -338,21 +354,23 @@ static func _body_mesh() -> ArrayMesh:
 	if _cache.has("body"):
 		return _cache["body"]
 	var b := K.Bag.new()
-	b.use(M.rule())
+	b.use(F.rule())
 	b.group()
 	b.paint(Color(1, 1, 1, 1), P_SHIRT)
-	M.torso(b, 48, 1.0)
+	F.torso(b, 48, 1.0)
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_ARM)
-		M.arm(b, side, P_SHIRT)
+		F.arm(b, side, P_SHIRT)
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_SKIN)
-		M.hand(b, side)
-	var body := M.true_normals(b, b.commit())
+		F.hand(b, side)
+	var both := _split_bare(F.true_normals(b, b.commit(), true))
+	var body: ArrayMesh = both[0]
+	_cache["bare"] = both[1]
 	# the rolled sleeves, the collar's band and the buttons (their own bag: true_normals is for the figure's surface)
 	var c := K.Bag.new()
-	c.use(M.rule())
+	c.use(F.rule())
 	c.paint(Color(1, 1, 1, 1), P_ROLL)
 	for side: float in [-1.0, 1.0]:
 		c.group()
@@ -367,7 +385,7 @@ static func _body_mesh() -> ArrayMesh:
 			for j in 22:
 				var phi := TAU * j / 22.0
 				# (a little looser under the arm, where the cloth bunches)
-				ring.append(M.arm_point(side, x, phi, d + 0.002 * smoothstep(0.3, -0.9, cos(phi)) * maxf(r1, r2)))
+				ring.append(F.arm_point(side, x, phi, d + 0.002 * smoothstep(0.3, -0.9, cos(phi)) * maxf(r1, r2)))
 			rings.append(ring)
 		c.tube(rings, false)
 	# the collar's band: a soft rolled edge round the neckline
@@ -384,13 +402,46 @@ static func _body_mesh() -> ArrayMesh:
 	for y: float in [1.818, 1.793]:
 		c.group()
 		c.paint(Color(1, 1, 1, 1), P_BRASS)
-		var p := M.torso_front(y, 0.0, 0.002, 1.0)
-		_boss(c, p, M.torso_normal(y, PI * 0.5, 1.0), 0.0058, 0.0032, 12)
+		var p := F.torso_front(y, 0.0, 0.002, 1.0)
+		_boss(c, p, F.torso_normal(y, PI * 0.5, 1.0), 0.0058, 0.0032, 12)
 	var extra := c.commit()
 	# (two meshes: Friskers_Body and Friskers_Rolls)
 	_cache["body"] = body
 	_cache["body_extra"] = extra
 	return body
+
+
+static func _bare_mesh() -> ArrayMesh:
+	_body_mesh()
+	return _cache["bare"]
+
+
+# The shirt's skin above its neckline (and the torso's top up the neck) as its own mesh (F.split_bare's way, on the
+# henley's own line): [the rest, the bare skin].
+static func _split_bare(m: ArrayMesh) -> Array:
+	var arr := m.surface_get_arrays(0)
+	var custom: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var bare := PackedByteArray()
+	bare.resize(custom.size() / 4)
+	for i in bare.size():
+		var p := Vector3(custom[i * 4], custom[i * 4 + 1], custom[i * 4 + 2])
+		var ok := absf(custom[i * 4 + 3] - P_SHIRT) < 0.5 and (p.y > 1.897 or neck_y(atan2(p.x, p.z)) - p.y < 0.005)
+		bare[i] = 1 if ok else 0
+	var keep := PackedInt32Array()
+	var skin := PackedInt32Array()
+	for t in idx.size() / 3:
+		if bare[idx[t * 3]] + bare[idx[t * 3 + 1]] + bare[idx[t * 3 + 2]] > 0:
+			skin.append_array([idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]])
+		else:
+			keep.append_array([idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]])
+	var out := []
+	for list: PackedInt32Array in [keep, skin]:
+		arr[Mesh.ARRAY_INDEX] = list
+		var mm := ArrayMesh.new()
+		mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		out.append(mm)
+	return out
 
 
 static func _rolls_mesh() -> ArrayMesh:
@@ -403,14 +454,14 @@ static func _rolls_mesh() -> ArrayMesh:
 static func _bib_pt(u: float, v: float, lift: float) -> Vector3:
 	var y := lerpf(WAIST, BIB_TOP, v)
 	var hw := lerpf(0.158, 0.1, smoothstep(0.0, 0.9, v))
-	return M.torso_front(y, lerpf(-hw, hw, u), BIB_D + lift, 1.0)
+	return F.torso_front(y, lerpf(-hw, hw, u), BIB_D + lift, 1.0)
 
 
 static func _pocket_pt(u: float, v: float, lift: float) -> Vector3:
 	var y := lerpf(POCKET_Y.x, POCKET_Y.y, v)
 	var x := lerpf(POCKET_X.x, POCKET_X.y, u)
 	var open := POCKET_OPEN * pow(v, 1.4) * pow(maxf(1.0 - pow(2.0 * u - 1.0, 4.0), 0.0), 0.6) + 0.006 * sin(PI * u) * sin(PI * v)
-	return M.torso_front(y, x, BIB_D + 0.0035 + open + lift, 1.0)
+	return F.torso_front(y, x, BIB_D + 0.0035 + open + lift, 1.0)
 
 
 static func _front_out(p: Vector3) -> Vector3:
@@ -421,7 +472,7 @@ static func _bib_mesh() -> ArrayMesh:
 	if _cache.has("bib"):
 		return _cache["bib"]
 	var b := K.Bag.new()
-	b.use(M.rule())
+	b.use(F.rule())
 	b.group()
 	b.paint(Color(0.3, BIB_TOP - WAIST, 1.0, 0.97), P_APRON)
 	_plate(b, 16, 18, _bib_pt, _front_out, 0.0032)
@@ -437,7 +488,7 @@ static func _bib_mesh() -> ArrayMesh:
 			rows[0].append(_pocket_pt(u, v, 0.0))
 			rows[1].append(_bib_pt(inverse_lerp(-0.158, 0.158, lerpf(POCKET_X.x, POCKET_X.y, u)), inverse_lerp(WAIST, BIB_TOP, lerpf(POCKET_Y.x, POCKET_Y.y, v)), 0.0005))
 		b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(-1.0 if u == 0.0 else 1.0, 0.0, 0.0), false)
-	# the straps: from the bib's top corners over his shoulders, crossing on his back to the belt
+	# the straps: from the bib's top corners over her shoulders, crossing on her back to the belt
 	b.paint(Color(1, 1, 1, 1), P_LEATHER)
 	var ctrl := [Vector2(BIB_TOP - 0.022, 0.62), Vector2(1.83, 0.72), Vector2(1.885, 0.95), Vector2(1.912, 1.3),
 			Vector2(1.912, 1.8), Vector2(1.87, 2.22), Vector2(1.78, 2.58), Vector2(1.66, 3.14),
@@ -448,11 +499,11 @@ static func _bib_mesh() -> ArrayMesh:
 			c3.append(Vector3(cp.x, cp.y * side, 0.0))
 		var pts := []
 		var nrms := []
-		var dd := 0.0085 if side > 0.0 else 0.0115     # (his left strap under the right where they cross)
+		var dd := 0.0085 if side > 0.0 else 0.0115     # (her left strap under the right where they cross)
 		for s: Vector3 in K.spline(c3, 48):
 			var p := _at_angle(s.x, s.y, dd)
 			pts.append(p)
-			nrms.append(M.torso_normal(s.x, PI * 0.5 - s.y, 1.0))
+			nrms.append(F.torso_normal(s.x, PI * 0.5 - s.y, 1.0))
 		b.group()
 		_band(b, pts, nrms, 0.0125, 0.0022)
 		# a brass rivet where it meets the bib
@@ -467,20 +518,21 @@ static func _bib_mesh() -> ArrayMesh:
 
 # ================================================================ the apron's skirt (on the coat panels), pockets, treats
 
-const RX := 0.27
-const RZ := 0.16
+const RX := 0.3
+const RZ := 0.17
 const Z0 := -0.015
 
 
 static func _skirt_hw(y: float) -> float:
-	return lerpf(0.168, 0.222, smoothstep(1.4, 0.95, y))
+	# (most of the way round her front: her torso's own half width down to her hips, held below them)
+	return F.torso_point(clampf(y, F.HIP_Y, 1.4), 0.0, 1.0).x * 0.9 + 0.012 * smoothstep(F.HIP_Y, 0.8, y)
 
 
 static func _skirt_pt(u: float, v: float, lift: float) -> Vector3:
 	var y := lerpf(SKIRT_TOP, HEM_Y, v)
 	var x := lerpf(-1.0, 1.0, u) * _skirt_hw(y)
 	var yt := maxf(y, 1.0)
-	var pt := M.torso_front(yt, x, 0.0095, 1.0)
+	var pt := F.torso_front(yt, x, 0.0095, 1.0)
 	var ze := Z0 + RZ * sqrt(maxf(1.0 - (x / RX) * (x / RX), 0.0))
 	var t := smoothstep(1.34, 1.05, y)
 	var z := lerpf(pt.z, ze, t)
@@ -497,13 +549,13 @@ static func _skirt_weights(p: Vector3) -> Dictionary:
 	var h := smoothstep(1.36, 1.02, p.y)
 	var sl := smoothstep(-0.16, 0.16, p.x)
 	var out := {}
-	var base := M.body_weights(p)
+	var base := F.body_weights(p)
 	for k in base:
 		out[k] = base[k] * (1.0 - h)
 	var st: Array = KR.CoatPanels.STANDINS
 	out[st[0]] = h * sl + 0.0001
 	out[st[1]] = h * (1.0 - sl) + 0.0001
-	return M._top4(out)
+	return F._top4(out)
 
 
 static func _skirt_mesh() -> ArrayMesh:
@@ -513,7 +565,7 @@ static func _skirt_mesh() -> ArrayMesh:
 	b.use(_skirt_weights)
 	b.group()
 	b.paint(Color(0.4, SKIRT_TOP - HEM_Y, 1.0, 0.9), P_APRON)
-	_plate(b, 22, 22, _skirt_pt, _front_out, 0.0035, [false, true, true, true])
+	_plate(b, 20, 20, _skirt_pt, _front_out, 0.0035, [false, true, true, true])
 	# the two patch pockets: [u0, u1] across, v0 (their top) .. v1
 	for pk: Array in [[0.58, 0.88], [0.12, 0.42]]:
 		var u0: float = pk[0]
@@ -532,8 +584,8 @@ static func _skirt_mesh() -> ArrayMesh:
 	return _cache["skirt"]
 
 
-# The treats in his skirt pockets: a carrot with its greens (his left), a bone-shaped biscuit and a little fish treat
-# (his right), each standing up out of a pocket's mouth.
+# The treats in her skirt pockets: a carrot with its greens (her left), a bone-shaped biscuit and a little fish treat
+# (her right), each standing up out of a pocket's mouth.
 static func _treats(b) -> void:
 	# ---- the carrot
 	var top := _skirt_pt(0.75, 0.36, 0.011)
@@ -593,7 +645,7 @@ static func _treats(b) -> void:
 
 # ================================================================ the belt, its buckle, the treat pouch
 
-const POUCH_TH := 1.2          # round from his front toward his left
+const POUCH_TH := 1.2          # round from her front toward her left
 const POUCH_Y := 1.29
 
 
@@ -601,7 +653,7 @@ static func _belt_mesh() -> ArrayMesh:
 	if _cache.has("belt"):
 		return _cache["belt"]
 	var b := K.Bag.new()
-	b.use(M.rule())
+	b.use(F.rule())
 	b.group()
 	b.paint(Color(1, 1, 1, 1), P_LEATHER)
 	var prof := [[0.0, -0.003], [0.08, -0.0005], [0.2, 0.0], [0.8, 0.0], [0.92, -0.0005], [1.0, -0.003]]
@@ -614,15 +666,15 @@ static func _belt_mesh() -> ArrayMesh:
 		var uvr := []
 		for j in segs:
 			var a := TAU * j / segs - PI * 0.5
-			row.append(M.torso_out(y, a, BELT_D + float(prof[k][1]), 1.0))
+			row.append(F.torso_out(y, a, BELT_D + float(prof[k][1]), 1.0))
 			uvr.append(Vector2(float(j) / segs, float(prof[k][0])))
 		rows.append(row)
 		uvs.append(uvr)
 	b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z), true, uvs)
 	# the buckle: a brass frame and its prong, the belt's end through it
 	var yc := (BELT_LO + BELT_HI) * 0.5
-	var c := M.torso_out(yc, PI * 0.5, BELT_D + 0.004, 1.0)
-	var n := M.torso_normal(yc, PI * 0.5, 1.0)
+	var c := F.torso_out(yc, PI * 0.5, BELT_D + 0.004, 1.0)
+	var n := F.torso_normal(yc, PI * 0.5, 1.0)
 	var sx := Vector3(1, 0, 0)
 	var sy := n.cross(sx).normalized() * -1.0
 	b.paint(Color(1, 1, 1, 1), P_BRASS)
@@ -634,11 +686,11 @@ static func _belt_mesh() -> ArrayMesh:
 	_box(b, c + sx * (hw - t), sx * t, sy * hh, n * 0.0028)
 	_box(b, c - sx * (hw - t), sx * t, sy * hh, n * 0.0028)
 	_box(b, c + sx * 0.002, sx * 0.0018, sy * (hh - 0.004), n * 0.0034)
-	# the pouch on his left hip: a stiff leather box, its flap over the front with a tooled paw print, a brass stud
+	# the pouch on her left hip: a stiff leather box, its flap over the front with a tooled paw print, a brass stud
 	b.use(["hips"])
-	var pn := M.torso_normal(POUCH_Y, PI * 0.5 - POUCH_TH, 1.0)
+	var pn := F.torso_normal(POUCH_Y, PI * 0.5 - POUCH_TH, 1.0)
 	pn = Vector3(pn.x, 0.0, pn.z).normalized()
-	var pc := M.torso_th(POUCH_Y, POUCH_TH, 0.0, 1.0) + pn * 0.04
+	var pc := F.torso_th(POUCH_Y, POUCH_TH, 0.0, 1.0) + pn * 0.04
 	var pside := Vector3.UP.cross(pn).normalized()
 	var pb := Basis(pside, Vector3.UP, pn)
 	b.group()
@@ -669,15 +721,15 @@ static func _legs_mesh() -> ArrayMesh:
 	if _cache.has("legs"):
 		return _cache["legs"]
 	var b := K.Bag.new()
-	b.use(M.rule())
+	b.use(F.rule())
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_TROUSER)
 		var rings := []
-		for y: float in M.leg_ys(M.LEG_TOP, BOOT_TOP - 0.05):
+		for y: float in F.leg_ys(F.LEG_TOP, BOOT_TOP - 0.05):
 			var ring := []
 			for j in 18:
-				ring.append(M.leg_point(side, y, TAU * j / 18.0, (0.01 + 0.008 * smoothstep(0.9, 0.6, y)) * lerpf(0.6, 1.0, smoothstep(BOOT_TOP - 0.01, BOOT_TOP + 0.01, y)) + 0.014 * g(y - BOOT_TOP - 0.04, 0.03) * smoothstep(BOOT_TOP, BOOT_TOP + 0.02, y)))
+				ring.append(F.leg_point(side, y, TAU * j / 18.0, (0.01 + 0.008 * smoothstep(0.9, 0.6, y)) * lerpf(0.6, 1.0, smoothstep(BOOT_TOP - 0.01, BOOT_TOP + 0.01, y)) + 0.014 * g(y - BOOT_TOP - 0.04, 0.03) * smoothstep(BOOT_TOP, BOOT_TOP + 0.02, y)))
 			rings.append(ring)
 		b.tube(rings, false)
 		b.group()
@@ -691,7 +743,7 @@ static func _legs_mesh() -> ArrayMesh:
 			for j in 18:
 				var a := TAU * j / 18.0
 				var yy := y + (0.012 * (0.5 + 0.5 * cos(a)) if k < 3 else 0.0)
-				ring.append(M.leg_point(side, yy, a, float(dd[k])))
+				ring.append(F.leg_point(side, yy, a, float(dd[k])))
 			shaft.append(ring)
 		b.tube(shaft, false)
 		_boot_foot(b, side)
@@ -703,8 +755,8 @@ static func _legs_mesh() -> ArrayMesh:
 # The boot's foot (the Pearly-gates Bouncer's shoe, a touch fuller): rings round it, the sole a slab under it with a
 # raised heel and a gap under the arch.
 const SHOE_Z0 := -0.13
-const SHOE_Z1 := 0.224
-const SHOE_W := [[0.0, 0.036], [0.2, 0.04], [0.45, 0.048], [0.62, 0.051], [0.78, 0.048], [0.9, 0.04], [1.0, 0.027]]
+const SHOE_Z1 := 0.212
+const SHOE_W := [[0.0, 0.033], [0.2, 0.037], [0.45, 0.044], [0.62, 0.047], [0.78, 0.044], [0.9, 0.037], [1.0, 0.025]]
 const SHOE_TOP := [[0.0, 0.11], [0.1, 0.12], [0.28, 0.122], [0.42, 0.11], [0.58, 0.082], [0.74, 0.064], [0.88, 0.055], [1.0, 0.042]]
 const SOLE_TOP := [[0.0, 0.03], [0.22, 0.03], [0.3, 0.022], [0.45, 0.017], [0.6, 0.014], [1.0, 0.013]]
 
@@ -714,7 +766,7 @@ static func _shoe_end(t: float) -> float:
 
 
 static func _boot_foot(b, side: float) -> void:
-	var x0 := M.HIP_X * side
+	var x0 := F.HIP_X * side
 	var nr := 24
 	var ns := 18
 	var rings := []
@@ -757,14 +809,14 @@ static func _boot_foot(b, side: float) -> void:
 	b.paint(Color(1, 1, 1, 0.5), P_BOOT)
 
 
-# ================================================================ his crown: the paw-print halo (friskers_halo.gd)
+# ================================================================ her crown: the paw-print halo (friskers_halo.gd)
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	return HALO.crown(hull)
 
 
-# ================================================================ his wings: soft feathers, cream, honey bars, caramel tips
-# (season_summer.gd's feather layout and joints, clear of his back; his own paint)
+# ================================================================ her wings: soft feathers, cream, honey bars, caramel tips
+# (season_summer.gd's feather layout and joints, clear of her back; her own paint)
 
 static func wings(_skin := "") -> Node3D:
 	var n := Node3D.new()
@@ -777,7 +829,7 @@ static func wings(_skin := "") -> Node3D:
 	for side: float in [-1.0, 1.0]:
 		var wing := Node3D.new()
 		wing.name = "L" if side < 0 else "R"
-		wing.position = Vector3(SS.WING_ROOT.x * side, SS.WING_ROOT.y, SS.WING_ROOT.z)
+		wing.position = Vector3(WING_ROOT.x * side, WING_ROOT.y, WING_ROOT.z)
 		n.add_child(wing)
 		var meshes: Array = SS._wing_meshes(side)
 		var joints := [Vector3.ZERO, SS._wj(SS.G_ELBOW, side), SS._wj(SS.G_WRIST, side)]
@@ -799,6 +851,7 @@ static func wings(_skin := "") -> Node3D:
 	return n
 
 
+const WING_ROOT := Vector3(0.085, 1.7, -0.14)    # (the women's: choir_cherub.gd's, season_spring.gd's)
 const WING_PALETTE := {
 	"cream": "#f8ebd4", "honey": "#dca460", "caramel": "#a0663a", "tip": "#764628", "under": "#fdf3e2",
 }
@@ -886,13 +939,13 @@ void fragment() {
 
 # ================================================================ the material
 
-static func material(skin: String, two_sided: bool) -> ShaderMaterial:
+static func material(skin: String, two_sided: bool, no_shadows := false) -> ShaderMaterial:
 	var params := {"skin_col": Color(skin)}
 	for k in PALETTE:
 		if k != "skin":
 			params[k + "_col"] = Color(PALETTE[k])
-	return K.material("friskers" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + _code(), params)
+	return K.material("friskers_w" + ("2" if two_sided else "") + ("n" if no_shadows else ""),
+			("shader_type spatial;\nrender_mode diffuse_burley%s%s;\n" % [", cull_disabled" if two_sided else "", ", shadows_disabled" if no_shadows else ""]) + _code(), params)
 
 
 static func _code() -> String:
@@ -933,7 +986,7 @@ float n3(vec3 p) {
 float band(float d, float w) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(w - fw, w + fw, abs(d)); }
 float inside(float d) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(-fw, fw, d); }
 
-float neck_y(float th) { return 1.902 - 0.05 * exp(-(th / 0.46) * (th / 0.46)); }
+float neck_y(float th) { return 1.902 - 0.042 * exp(-(th / 0.62) * (th / 0.62)); }
 
 vec3 skin(vec3 p) { return skin_col * (0.97 + 0.05 * n3(p * 120.0)); }
 
@@ -1038,14 +1091,21 @@ void fragment() {
 		c = mix(c, shade(shirt_col * 0.97, shirt_shade_col, nv, VIEW, INV_VIEW_MATRIX), plk);
 		c = mix(c, shirt_shade_col * 0.8, band(abs(rp.x) - 0.0105, 0.0006) * step(0.0, rp.z) * step(1.74, rp.y));
 		back = shirt_col * 0.1;
-		// tucked in: below the belt, his trousers
+		// tucked in: below the belt, her trousers
 		float tr = 1.0 - smoothstep(1.356, 1.364, rp.y);
 		c = mix(c, shade(canvas(rp * vec3(1.0, 1.3, 1.0), trouser_col), trouser_col * 0.55, nv, VIEW, INV_VIEW_MATRIX), tr);
 		float sk = smoothstep(neck_y(th) - 0.002, neck_y(th) + 0.002, rp.y);
 		if (sk > 0.0) {
-			c = mix(c, skn, sk);
-			rough = mix(rough, 0.5, sk);
-			spec = mix(spec, 0.42, sk);
+			// (the same warm shade as her head's neck: the two overlap up there and must match; friskers_head.gd)
+			vec3 wn = normalize((INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz);
+			float w = max(0.5, smoothstep(0.35, -0.25, dot(wn, normalize(vec3(0.3, 0.9, 0.35)))));
+			vec3 nk = skn * mix(vec3(1.0), vec3(1.04, 0.84, 0.76), 0.6 * w);
+			c = mix(c, nk, sk);
+			emit = mix(emit, skin_col * vec3(1.0, 0.62, 0.5) * pow(0.13 * w, 1.0 / 2.2), sk);
+			back = mix(back, vec3(0.66, 0.52, 0.5), sk);
+			rough = mix(rough, 0.55, sk);
+			spec = mix(spec, 0.4, sk);
+			rim = mix(rim, 0.0, sk);
 		}
 	} else if (part < 2.5) {
 		// the arm: the sleeve's check in to SLEEVE_X, bare forearms beyond
@@ -1063,13 +1123,13 @@ void fragment() {
 		c = shade(mix(fc, shirt_col, 0.45), shirt_shade_col, nv, VIEW, INV_VIEW_MATRIX);
 		back = shirt_col * 0.1;
 	} else if (part < 4.5) {
-		// the apron's canvas; cream topstitching round each panel; the pocket's inside dark; the paw print on his breast
+		// the apron's canvas; cream topstitching round each panel; the pocket's inside dark; the paw print on her breast
 		c = shade(canvas(rp, apron_col), apron_dark_col, nv, VIEW, INV_VIEW_MATRIX);
 		vec2 sz = vcol.rg;
 		float st = stitches(UV, sz, 0.0065);
 		if (a > 0.95 && a < 0.99 && rp.y > 1.38) {
-			// the bib: a paw print stitched in cream on his left breast; behind the pocket's mouth, the dark inside
-			vec2 pq = (vec2(rp.x, rp.y) - vec2(0.062, 1.664)) / 0.0145;
+			// the bib: a paw print stitched in cream on her left breast; behind the pocket's mouth, the dark inside
+			vec2 pq = (vec2(rp.x, rp.y) - vec2(0.07, 1.737)) / 0.012;
 			float pw = paw(pq);
 			c = mix(c, stitch_col * (0.92 + 0.08 * n3(rp * 900.0)), pw * 0.92);
 			float inpk = step(POCKET.x + 0.004, rp.x) * step(rp.x, POCKET.y - 0.004) * step(POCKET.z + 0.02, rp.y) * step(rp.y, POCKET.w + 0.002);

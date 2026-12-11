@@ -1,10 +1,10 @@
-# Friskers' companions (Dec 10; Ted: "An animal-keeper/lover Angel named 'Friskers'"): a ginger kitten sitting on his
-# left shoulder and a lop-eared bunny peeking out of his apron's chest pocket. ORIGINAL designs, stylized (big heads,
+# Friskers' companions (Dec 10; Ted: "An animal-keeper/lover Angel named 'Friskers'"): a ginger kitten sitting on her
+# left shoulder and a lop-eared bunny peeking out of the pocket in the middle of her apron's bib. ORIGINAL designs, stylized (big heads,
 # big eyes, so they read from across the arena).
 #   - Each is built in its own frame (y up, +z its front) from smooth-unioned ellipsoids (an SDF sampled along rays
 #     from a middle, _sdf_blob: one smooth surface per body and per head, no seams), with tubes for the kitten's legs
 #     and tail and flat swept blades for the bunny's ears, then hung rigid on the chest bone (as the Lantern Guide's
-#     eagle, lantern_guide_eagle.gd): his shoulder and pocket are all chest there, so neither sinks in as he runs.
+#     eagle, lantern_guide_eagle.gd): her shoulder and pocket are all chest there, so neither sinks in as she runs.
 #   - Alive in their shader, from TIME on their own clock (`phase`: a fixed-seed RandomNumberGenerator stepped once a
 #     pet, a material per phase, six at most): the kitten breathes, looks about in quick turns and holds, cocks its
 #     head, flicks an ear now and then, blinks, and swishes and curls its tail; the bunny wiggles its nose, twitches
@@ -18,15 +18,15 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 
 const KITTEN_SIZE := 1.35
-const KITTEN_YAW := 0.35       # turned this much toward his left (radians about up)
-const KITTEN_ROLL := -0.18     # leaning in a little toward his neck, sat on the slope of his shoulder
+const KITTEN_YAW := 0.35       # turned this much toward her left (radians about up)
+const KITTEN_ROLL := -0.18     # leaning in a little toward her neck, sat on the slope of her shoulder
 const KITTEN_SHIFT := Vector3(0.004, -0.006, -0.008)
 const BUNNY_SIZE := 1.25
 
 # Part ids (CUSTOM0.w)
 const KP_BODY := 0.0
 const KP_TAIL := 1.0           # UV2.x along it (0 root .. 1 tip)
-const KP_EAR := 2.0            # COLOR.r its side (0 his left .. 1 right): fur outside
+const KP_EAR := 2.0            # COLOR.r its side (0 her left .. 1 right): fur outside
 const KP_EAR_IN := 3.0
 const KP_EYE := 4.0
 const KP_NOSE := 5.0
@@ -42,7 +42,7 @@ const K_NECK := Vector3(0.0, 0.092, 0.012)
 const K_EYE := Vector3(0.0118, 0.1135, 0.0405)
 const K_EAR := Vector3(0.0185, 0.131, 0.012)
 const K_TAIL := Vector3(0.0, 0.022, -0.046)
-# The bunny's frame: the pocket's mouth at the origin, +z out of his chest
+# The bunny's frame: the pocket's mouth at the origin, +z out of her chest
 const B_NECK := Vector3(0.0, 0.006, 0.006)
 const B_EYE := Vector3(0.0168, 0.0345, 0.0275)
 const B_EAR := Vector3(0.0105, 0.05, 0.004)
@@ -158,7 +158,7 @@ static func _kitten_mesh() -> ArrayMesh:
 		b.group()
 		_sdf_blob(b, Vector3(0.027 * s, 0.006, 0.012), 6, 10, func(p: Vector3) -> float:
 			return _ell(p, Vector3(0.027 * s, 0.006, 0.014), Vector3(0.0098, 0.0062, 0.017)), 0.03)
-	# the tail: back from the haunches, hanging down behind his shoulder, its tip curling up
+	# the tail: back from the haunches, hanging down behind her shoulder, its tip curling up
 	b.group()
 	b.paint(Color(1, 1, 1, 1), KP_TAIL)
 	var tp := K.spline([K_TAIL, Vector3(0.002, 0.008, -0.064), Vector3(0.006, -0.03, -0.074), Vector3(0.004, -0.068, -0.068),
@@ -232,7 +232,7 @@ static func _bunny_mesh() -> ArrayMesh:
 	b.group()
 	b.paint(Color(1, 1, 1, 1), BP_HEAD)
 	_sdf_blob(b, Vector3(0, 0.027, 0.016), 16, 22, _bunny_head)
-	# the ears: long flat blades, his left one up, the other flopped over sideways
+	# the ears: long flat blades, her left one up, the other flopped over sideways
 	for s: float in [-1.0, 1.0]:
 		var base := Vector3(B_EAR.x * s, B_EAR.y, B_EAR.z)
 		var path: Array
