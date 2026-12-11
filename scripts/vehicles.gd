@@ -195,8 +195,9 @@ const GLASS := Color(0.34, 0.46, 0.56)
 const X := Vector3(1, 0, 0)
 const Y := Vector3(0, 1, 0)
 const Z := Vector3(0, 0, 1)
-# (ember, gilt, halo: the school buses' glowing flames, gold and halo; empty on everything else)
-const BUCKETS := ["body", "glass", "trim", "tyres", "heads", "tails", "marks", "matte", "red", "blue", "ember", "gilt", "halo"]
+# (ember, gilt, halo: the school buses' glowing flames, gold and halo; mirror: the buses' mirror glass; flame: the
+# demon bus's exhaust flames, moved in their shader; empty on everything else)
+const BUCKETS := ["body", "glass", "trim", "tyres", "heads", "tails", "marks", "matte", "red", "blue", "ember", "gilt", "halo", "mirror", "flame"]
 
 
 static func _buckets() -> Dictionary:
@@ -229,8 +230,8 @@ static func _place(root: Node3D, parts: Array, second := Color(0.12, 0.3, 1.0)) 
 			RM._paint(Color.WHITE, 0.7, 0.05), RM._flasher(Color(1.0, 0.08, 0.06), 0.0), RM._flasher(second, 1.0)]
 	if parts.size() > 10:
 		var SB = load("res://scripts/school_buses.gd")
-		mats.append_array([SB.ember_mat(), RM._paint(Color.WHITE, 0.3, 0.6), SB.halo_mat()])
-	var names := ["Body", "Glass", "Trim", "Tyres", "Headlamps", "Taillamps", "Marks", "Matte", "FlashA", "FlashB", "Ember", "Gilt", "Halo"]
+		mats.append_array([SB.ember_mat(), RM._paint(Color.WHITE, 0.3, 0.6), SB.halo_mat(), RM._paint(Color.WHITE, 0.04, 1.0), SB.flame_mat()])
+	var names := ["Body", "Glass", "Trim", "Tyres", "Headlamps", "Taillamps", "Marks", "Matte", "FlashA", "FlashB", "Ember", "Gilt", "Halo", "Mirror", "Flame"]
 	for i in parts.size():
 		var mesh: ArrayMesh = parts[i]
 		if i > 1 and mesh.get_surface_count() == 0:
@@ -1624,7 +1625,14 @@ static func _firetruck_meshes() -> Array:
 # are school_buses.gd's, which also draws the school-bus details all three share.)
 static func _bus(root: Node3D, id: String) -> void:
 	var theme := "angel" if id.ends_with("_angel") else ("demon" if id.ends_with("_demon") else "")
-	_place(root, RM._cached(_key(id), func() -> Array: return _bus_meshes(theme)))
+	var parts: Array = RM._cached(_key(id), func() -> Array: return _bus_meshes(theme))
+	_place(root, parts.slice(0, BUCKETS.size()))
+	if parts.size() > BUCKETS.size():   # (the angel's sparkly relics: their own materials, school_buses.gd `_relics`)
+		var mi := MeshInstance3D.new()
+		mi.name = "Relics"
+		mi.mesh = parts[BUCKETS.size()]
+		mi.set_meta("no_collide", true)
+		root.add_child(mi)
 
 
 static func _bus_meshes(theme := "") -> Array:
@@ -1677,7 +1685,7 @@ static func _bus_meshes(theme := "") -> Array:
 			_window(b, fr, [[Vector2(z0, yb), 0.06], [Vector2(z0 + 0.8, yb), 0.06], [Vector2(z0 + 0.8, yt), 0.06], [Vector2(z0, yt), 0.06]], glass, rim, rim_b)
 			side_windows.append([s, z0, z0 + 0.8])
 		var lf := _side(low, s)
-		if s > 0.0:   # the door: two leaves, glass above and below
+		if s < 0.0:   # the door: two leaves, glass above and below (on -x, the bus's right: Ted, Dec 10)
 			for z0: float in [uf - 1.46, uf - 0.96]:
 				_window(b, fr, [[Vector2(z0, yb), 0.04], [Vector2(z0 + 0.46, yb), 0.04], [Vector2(z0 + 0.46, yt), 0.04], [Vector2(z0, yt), 0.04]], glass, rim, rim_b)
 				_window(b, lf, [[Vector2(z0, 0.78), 0.04], [Vector2(z0 + 0.46, 0.78), 0.04], [Vector2(z0 + 0.46, 1.32), 0.04], [Vector2(z0, 1.32), 0.04]], glass, rim, rim_b)
@@ -1695,16 +1703,27 @@ static func _bus_meshes(theme := "") -> Array:
 		_sb(b["matte"], Vector3(s * 0.9, sill + 0.1, zf + 0.085), Vector3(0.2, 0.07, 0.02), 0.01, AMBER, Basis(), 1)
 		_lamp(b, "tails", Vector3(s * 0.92, 1.0, zr + 0.012), -Z, 0.1)
 		_spin(b["matte"], Vector3(s * 0.92, 1.24, zr + 0.004), -Z, [Vector2(0.055, 0.0), Vector2(0.055, 0.02), Vector2(0.0, 0.028)], 12, AMBER)
-		# mirrors on arms
-		_tb(b["matte"], [Vector3(s * (up_hw - 0.15), 2.5, uf - 0.22), Vector3(s * (hw + 0.2), 2.46, uf + 0.04), Vector3(s * (hw + 0.2), 2.08, uf + 0.04)], 0.018, DARK, 6)
-		_sb(b["matte"], Vector3(s * (hw + 0.2), 2.22, uf + 0.04), Vector3(0.07, 0.36, 0.19), 0.025, DARK, Basis(), 1)
-		_bx(b["trim"], Vector3(s * (hw + 0.2), 2.22, uf - 0.057), Vector3(0.05, 0.31, 0.004), CHROME.lightened(0.3))
+		# mirrors on arms, their glass facing back and turned a little in toward the driver (Ted, Dec 10: they faced
+		# sideways, a sliver of chrome at the back), real mirror glass ("mirror": metallic, smooth)
+		var mb := Basis(Y, s * 0.26)
+		var mc := Vector3(s * (hw + 0.27), 2.24, uf + 0.02)
+		_tb(b["matte"], [Vector3(s * (up_hw - 0.16), 2.5, uf - 0.22), Vector3(s * (hw + 0.18), 2.5, uf + 0.0), mc + Vector3(0, 0.17, 0)], 0.018, DARK, 6)
+		_tb(b["matte"], [Vector3(s * (up_hw - 0.08), 2.0, uf - 0.18), Vector3(s * (hw + 0.2), 2.04, uf + 0.0), mc + Vector3(0, -0.17, 0)], 0.015, DARK, 6)
+		_sb(b["matte"], mc, Vector3(0.24, 0.38, 0.07), 0.025, DARK, mb, 1)
+		_bx(b["mirror"], mc + mb * Vector3(0, 0, -0.036), Vector3(0.2, 0.33, 0.004), Color(0.86, 0.89, 0.93), mb)
 	# the windscreen (two panes) and the rear window; the destination board over the windscreen is school_buses.gd's
 	var fz := uf - 0.03 - 0.13 * 0.2 / (uh + 0.2)
 	var ws := [Vector3(0, belt, fz), X, Vector3(0, uh + 0.2, -0.13).normalized(), Vector3(0, 0.13, uh + 0.2).normalized()]
 	for s: float in [-1.0, 1.0]:
 		_window(b, ws, [[Vector2(s * 0.025, 0.2), 0.04], [Vector2(s * 1.02, 0.2), 0.07], [Vector2(s * 1.0, 0.98), 0.1], [Vector2(s * 0.025, 0.98), 0.04]], glass, rim, rim_b)
-		_stroke(b["matte"], ws, [Vector2(s * 0.5, 0.22), Vector2(s * 0.5 + 0.4, 0.52)], 0.024, 0.007, DARK)
+		# a wiper standing off the glass (Ted, Dec 10: "clearly drawn on"): spindle, arm, blade with its rubber
+		var piv := Vector2(s * 0.42, 0.13)
+		_spin(b["matte"], _at(ws, piv, 0.0), ws[3], [Vector2(0.035, -0.01), Vector2(0.035, 0.02), Vector2(0.02, 0.035), Vector2(0.0, 0.037)], 8, DARK)
+		var b0 := Vector2(s * 0.36, 0.3)
+		var b1 := Vector2(s * 0.92, 0.66)
+		_tb(b["matte"], [_at(ws, piv, 0.03), _at(ws, piv.lerp((b0 + b1) * 0.5, 0.6), 0.04), _at(ws, (b0 + b1) * 0.5, 0.032)], 0.011, DARK, 5)
+		_tb(b["matte"], [_at(ws, b0, 0.022), _at(ws, b1, 0.022)], 0.012, DARK.lightened(0.08), 4)
+		_tb(b["matte"], [_at(ws, b0, 0.009), _at(ws, b1, 0.009)], 0.006, Color(0.05, 0.05, 0.05), 4)
 	var rz := zr + 0.03 + 0.07 * 0.2 / (uh + 0.2)
 	var rw := [Vector3(0, belt, rz), X, Vector3(0, uh + 0.2, 0.07).normalized(), Vector3(0, 0.07, -(uh + 0.2)).normalized()]
 	_window(b, rw, [[Vector2(-0.9, 0.28), 0.07], [Vector2(0.9, 0.28), 0.07], [Vector2(0.88, 1.02), 0.1], [Vector2(-0.88, 1.02), 0.1]], glass, rim, rim_b)
@@ -1737,7 +1756,10 @@ static func _bus_meshes(theme := "") -> Array:
 	SB.dress(b, {"low": low, "up": up, "ws": ws, "rw": rw, "hbon": hbon, "back": back, "hw": hw, "up_hw": up_hw, "L": L, "zf": zf, "zr": zr,
 			"uf": uf, "H": H, "belt": belt, "sill": sill, "nose": nose, "wr": wr, "ww": ww, "arch": arch, "ax_f": ax_f, "ax_r": ax_r, "yb": yb,
 			"yt": yt, "body": yellow, "windows": side_windows}, theme)
-	return _finish(b)
+	var out := _finish(b)
+	if b.has("relics"):
+		out.append(b["relics"])
+	return out
 
 
 # ---- motorcycle: fat tyres on orange rims, a round tank, a stepped seat, forks, bars and a big round headlamp

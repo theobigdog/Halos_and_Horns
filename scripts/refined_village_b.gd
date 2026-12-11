@@ -2143,7 +2143,7 @@ static func _destroyed_body(k: Dictionary) -> void:
 	# and a broken top; the wall's thickness closed along the top and the ends
 	var walls := [
 		# [outer corner a, direction u, length, out normal, top outline [[u, v], ...] (left to right seen from outside), openings]
-		[Vector3(x1, 1.3, z1), Vector3.LEFT, x1 - x0, Vector3.BACK, [[0.0, 4.663], [1.3, 4.663], [1.42, 3.9], [1.7, 3.4], [2.0, 2.65], [2.4, 2.75], [2.84, 2.6]], [_opening(1.12, 1.0, 0.0, 2.1, "square"), _opening(2.15, 0.55, 3.25, 4.2, "square")]],
+		[Vector3(x1, 1.3, z1), Vector3.LEFT, x1 - x0, Vector3.BACK, [[0.0, 4.663], [1.3, 4.663], [1.42, 3.9], [1.7, 3.4], [2.0, 2.65], [2.4, 2.75], [2.84, 2.6]], [_opening(1.12, 1.0, 0.0, 2.1, "square")]],   # (Dec 10: its upper window stood above the broken top, a frame in mid-air)
 		[Vector3(x0, 1.3, z0), Vector3.RIGHT, x1 - x0, Vector3.FORWARD, [[0.0, 2.6], [0.45, 2.55], [0.7, 3.4], [0.95, 4.663], [2.84, 4.663]], [_opening(1.7, 0.55, 3.3, 4.2, "square"), _opening(0.55, 0.5, 0.9, 1.8, "square")]],
 		[Vector3(x1, 1.3, z0), Vector3.BACK, z1 - z0, Vector3.RIGHT, [[0.0, 4.663], [3.85, 4.663]], [_opening(1.0, 0.6, 0.9, 2.0, "square"), _opening(2.6, 0.6, 0.9, 2.0, "square"), _opening(1.9, 0.6, 3.1, 4.1, "square")]],
 		[Vector3(x0, 1.3, z1), Vector3.FORWARD, z1 - z0, Vector3.LEFT, [[0.0, 2.6], [0.9, 2.45], [1.5, 2.6], [2.3, 2.5], [3.0, 2.6], [3.85, 2.6]], [_opening(1.9, 0.6, 0.9, 2.0, "square")]],

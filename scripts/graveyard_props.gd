@@ -598,7 +598,9 @@ static func _block(b: Flora.Bag, rng: RandomNumberGenerator, c: Vector3, s: Vect
 		for j in cuts:
 			pts.append(a.lerp(e, float(j) / cuts))
 	if chips > 0:
-		pts = FG._chip(pts, rng, chips, minf(bev * 0.9, 0.015))
+		# (never deeper than what the bevel leaves of a thin block: a chip past it crossed the outline over and the
+		# block lost its front and back faces, e.g. the candle shrine's 7 cm cap)
+		pts = FG._chip(pts, rng, chips, minf(minf(bev * 0.9, 0.015), maxf(0.0, (minf(s.x, s.y) * 0.5 - bev) * 0.5)))
 	FG._slab(b, pts, -s.z * 0.5, s.z * 0.5, bev, col, Transform3D(Basis(), c))
 
 
@@ -677,16 +679,19 @@ static func _shaft(b: Flora.Bag, rng: RandomNumberGenerator, hw: float, courses:
 		_block(b, rng, Vector3((hw + nw) * 0.5, cy, 0), Vector3(hw - nw, hy, hw * 2.0), 0.012, c.darkened(0.02), 1)
 		_block(b, rng, Vector3(0, cy, (zb - hw) * 0.5), Vector3(nw * 2.0, hy, zb + hw), 0.006, Color(c.r, c.g, c.b, 0.6), 0)
 		if y1 > spring:
-			var pts := [Vector2(-nw, maxf(spring, y0))]
-			if y0 < spring:
-				pts = [Vector2(-nw, spring)]
+			# (the arch's curve meets the jambs' straight faces tangentially: an outline running down the side and
+			# straight back up the curve has a zero-angle point there, and the bevel's mitre crossed the outline over,
+			# so the piece had no front or back faces. It starts one facet up the curve, on the jamb's line.)
 			var arc := 14
-			for j in arc + 1:
+			var y_s := spring + sin(PI / arc) * nw
+			var pts := [Vector2(-nw, y_s)]
+			for j in range(2, arc - 1):
 				var a := PI - PI * j / arc
 				pts.append(Vector2(cos(a) * nw, spring + sin(a) * nw))
+			pts.append(Vector2(nw, y_s))
 			pts.append(Vector2(nw, y1))
 			pts.append(Vector2(-nw, y1))
-			_piece(b, pts, zb, hw, 0.008, c)
+			_piece(b, pts, zb, hw, 0.003, c)
 			if y0 < spring:   # (the bit of the jambs' inner faces under the springing is the jambs' own)
 				pass
 	# the niche is darker inside: a thin dark lining on its floor and back where the weather never reaches

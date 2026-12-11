@@ -1204,12 +1204,13 @@ static func _lectern(k: Dictionary, gold: Color) -> void:
 	O.bx(m, c + Vector3(-0.33, 0.0, -0.26), c + Vector3(0.33, 0.08, 0.26), stone)
 	K._lathe(m, [[0.0, 0.08], [0.16, 0.08, true], [0.12, 0.14], [0.1, 0.2, true], [0.085, 0.95], [0.13, 1.0, true], [0.0, 1.0]], c, 16, stone)
 	K._ring(K._st(k, "ch_gold"), c + Vector3(0, 0.5, 0), Vector3.RIGHT, Vector3.BACK, 0.095, 0.012, gold, 16, 4)
-	var tilt := Basis(Vector3.RIGHT, 0.35)
+	# turned half round (Ted, Dec 10: "rotate the lectern/book 180 degrees"): read from -z, the lip on that side
+	var tilt := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.35)
 	var dc := c + Vector3(0, 1.08, 0)
 	K._box(m, dc, Vector3(0.68, 0.05, 0.5), stone, tilt)
 	K._box(K._st(k, "ch_gold"), dc + tilt * Vector3(0, 0.03, 0.245), Vector3(0.68, 0.04, 0.015), gold, tilt)
 	# the book of lessons, open (as_new's illuminated holy book)
-	XS.holy_book(k, dc + tilt * Vector3(0, 0.025, -0.01), 0.0, 0.35, gold)
+	XS.holy_book(k, dc + tilt * Vector3(0, 0.025, -0.01), PI, 0.35, gold)
 	# a basket of lost halos beside it
 	var bk := c + Vector3(-0.6, 0, 0.35)
 	K._lathe(K._st(k, "cloth"), [[0.0, 0.01], [0.2, 0.01, true], [0.24, 0.26], [0.22, 0.26, true], [0.18, 0.03], [0.0, 0.03]], bk, 16, Color("#c89a5a"))

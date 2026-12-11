@@ -145,11 +145,45 @@ void fragment() {
 			d = (d2 - d1) * 0.5;
 			id = h21(best);
 			s2 = h21(best + 7.0);
+		} else {
+			// DRESSED (Dec 10, Ted: the tavern's steps and the top of its foundation "blurred or just way too smooth"):
+			// slabs 0.55-1 m long in rows 0.68 m deep on a level face, courses 0.62 m high on an upright one, tight
+			// joints. Rows come from the piece's own x / z just inside the face, so a riser takes its tread's row and
+			// their joints meet at the nosing.
+			vec3 pin = lp - n0 * 0.01;
+			bool lvl = abs(n0.y) > 0.6;
+			bool alongx = lvl || abs(n0.z) >= abs(n0.x);
+			float rw = floor((alongx ? pin.z : pin.x) / 0.68);
+			float cy = lvl ? 0.0 : floor(pin.y / 0.62);
+			vec2 rid = vec2(rw * 13.0 + cy, cy);
+			float w = 0.55 + 0.45 * h21(rid + 2.0);
+			float x = ((alongx ? pin.x : pin.z) + ws * 37.0) / w + h21(rid + 9.0) * 7.0 + (vn(qs * 3.1) - 0.5) * 0.012;
+			float fx = fract(x);
+			float ch = lvl ? 0.68 : 0.62;
+			float fy = fract((lvl ? (alongx ? pin.z : pin.x) : pin.y) / ch);
+			d = min(min(fx, 1.0 - fx) * w, min(fy, 1.0 - fy) * ch);
+			id = h21(vec2(floor(x), rid.x) + 3.0);
+			s2 = h21(vec2(floor(x), rid.x) + 19.0);
 		}
 		float chip = ((fine - 0.5) * 0.006 + (vn(qs * 13.0) - 0.5) * 0.01) * fk;
-		float face = kind > 0.4 ? smoothstep(0.003, 0.012 + px, d + chip) : 1.0;
-		face = mix(face, 0.86, smoothstep(0.01, 0.04, px) * step(0.4, kind));
+		if (kind <= 0.4) { chip -= smoothstep(0.62, 0.78, vn(qs * 16.0 + id * 7.0)) * 0.012; }   // (arrises knocked here and there)
+		float face = kind > 0.4 ? smoothstep(0.003, 0.012 + px, d + chip) : smoothstep(0.0015, 0.004 + px, d + chip);
+		face = mix(face, kind > 0.4 ? 0.86 : 0.94, smoothstep(0.01, 0.04, px));
 		vec3 stone = col * (0.84 + 0.3 * id) * (0.84 + 0.26 * n) * (0.92 + 0.14 * fine) * (0.8 + 0.4 * tx);
+		float dress_h = 0.0;
+		if (kind <= 0.4) {
+			// a drafted margin 3 cm wide round each slab, and inside it a pecked field struck with chisel lines that run
+			// one way per slab; the castle texture again at a third of a metre for grain you can see from the street
+			float tx2 = has_tex > 0.5 ? texture(stone_tex, (qs + vec2(id * 5.3, s2 * 3.1)) / 0.36).r : 0.5;
+			float peck = vn(qs * 34.0 + id * 11.0) * 0.65 + mix(0.5, vn(qs * 85.0), fk) * 0.35;
+			vec2 sd = vec2(cos(s2 * 6.2832), sin(s2 * 6.2832));
+			float sk = fract(dot(qs, sd) / 0.024 + vn(qs * 5.0 + id) * 0.9);
+			float groove = (1.0 - smoothstep(0.0, 0.3, sk)) * (1.0 - smoothstep(0.004, 0.01, px));
+			float mg = 1.0 - smoothstep(0.026, 0.034 + px, d);
+			stone *= mix((0.86 + 0.28 * tx2) * (0.9 + 0.2 * peck) * (1.0 - 0.09 * groove), 1.05, mg);
+			stone *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.012, d));
+			dress_h = (1.0 - mg) * ((peck - 0.5) * 0.004 + (tx2 - 0.5) * 0.003 - groove * 0.0012) + mg * 0.0008;
+		}
 		stone *= mix(vec3(1.0), vec3(1.06, 1.0, 0.9), step(0.72, fract(id * 7.7)) * 0.6);
 		stone *= mix(vec3(1.0), vec3(0.94, 0.97, 1.04), step(0.7, fract(id * 13.1)) * 0.5);
 		stone *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.08, d)) * step(0.4, kind);
@@ -157,7 +191,7 @@ void fragment() {
 		stone *= 1.0 - 0.18 * pit;
 		vec3 mortar = mix(col, vec3(0.6, 0.57, 0.5), 0.6) * 0.6 * (0.8 + 0.4 * fine);
 		col = mix(mortar, stone, face);
-		height = face * 0.012 + smoothstep(0.01, 0.06, d) * 0.004 + (tx - 0.5) * 0.003 * fk - pit * 0.002;
+		height = face * 0.012 + smoothstep(0.01, 0.06, d) * 0.004 + (tx - 0.5) * 0.003 * fk - pit * 0.002 + dress_h;
 		if (px < 0.03) {
 			float want = kind > 0.8 ? step(0.88, h21(vec2(id * 91.0, s2 * 37.0))) : smoothstep(0.64, 0.7, vn(qs * 0.9 + 31.0));
 			if (want > 0.0) {
@@ -334,6 +368,41 @@ void fragment() {
 """
 
 const MODES := {"stone": 0, "plaster": 1, "oak": 2, "glass": 3, "canvas": 4, "planks": 5, "slate": 6, "shakes": 7, "stoneuv": 0}
+
+# The tavern's leaking tap (Dec 10). UV.x >= 0: the trickle, UV.y metres fallen; it leaves the spout whole and breaks
+# into runs that speed up as they fall (each released at TIME - fall time). UV.x < 0: the puddle, -UV.x - 1 how far out
+# to its rim, UV.y metres from where the trickle lands (froth there, rings running out). Colours as seen, linear once.
+const BEER_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, specular_schlick_ggx;
+uint uh(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
+float h1(float k) { return float(uh(uint(int(k) + 100000)) & 65535u) / 65535.0; }
+void fragment() {
+	vec3 beer = vec3(0.86, 0.62, 0.24);
+	vec3 col;
+	float a;
+	if (UV.x >= 0.0) {
+		float d = UV.y;
+		float ph = (TIME - sqrt(2.0 * max(d, 0.0) / 9.8)) * 6.0;
+		float k = floor(ph);
+		float duty = mix(1.06, 0.3 + 0.4 * h1(k), smoothstep(0.12, 1.0, d));
+		a = 0.72 * (1.0 - smoothstep(duty - 0.06, duty, fract(ph)));
+		col = beer * (0.85 + 0.3 * h1(k + 7.0));
+	} else {
+		float e = -UV.x - 1.0;
+		float r = UV.y;
+		float rip = sin(r * 90.0 - TIME * 11.0) * exp(-r * 14.0);
+		col = mix(vec3(0.52, 0.33, 0.1), vec3(0.3, 0.2, 0.08), e) * (1.0 + 0.12 * rip);
+		col = mix(col, vec3(0.92, 0.86, 0.7), (1.0 - smoothstep(0.0, 0.03, r)) * 0.5);
+		a = 0.94 * (1.0 - smoothstep(0.6, 1.0, e));
+	}
+	if (a < 0.01) { discard; }
+	ALBEDO = pow(col, vec3(2.2));
+	ALPHA = a;
+	ROUGHNESS = 0.07;
+	SPECULAR = 0.7;
+}
+"""
 const STONE_TEX := "res://assets/textures/castle/stone.png"
 static var _mats := {}
 
@@ -342,7 +411,13 @@ static func _mat(m: String) -> Material:
 	if _mats.has(m):
 		return _mats[m]
 	var out: Material
-	if MODES.has(m):
+	if m == "beer":
+		var bsh := Shader.new()
+		bsh.code = BEER_SHADER
+		var bm := ShaderMaterial.new()
+		bm.shader = bsh
+		out = bm
+	elif MODES.has(m):
 		var sh := Shader.new()
 		sh.code = SHADER if m != "canvas" else SHADER.replace("render_mode diffuse_burley;", "render_mode diffuse_burley, cull_disabled;")
 		var sm := ShaderMaterial.new()
@@ -377,7 +452,7 @@ static func _mat(m: String) -> Material:
 
 static func _s(k: Dictionary, m: String) -> SurfaceTool:
 	if not k.has(m):
-		if m == "oak":   # (RM._board writes its own normals and UV: never smoothed)
+		if m in ["oak", "beer"]:   # (RM._board writes its own normals and UV: never smoothed; the beer its own UV)
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			k[m] = st
@@ -391,7 +466,7 @@ static func _finish(k: Dictionary) -> Array:
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
-		var mesh: ArrayMesh = (k[m] as SurfaceTool).commit() if m == "oak" else CP._end(k[m], true)
+		var mesh: ArrayMesh = (k[m] as SurfaceTool).commit() if m in ["oak", "beer"] else CP._end(k[m], true)
 		if mesh.get_surface_count() > 0:
 			out.append([m, mesh])
 	return out
@@ -407,8 +482,11 @@ static func _build(root: Node3D, id: String, make: Callable) -> void:
 	for e: Array in made:
 		var mi := RM._put(root, e[1], _mat(e[0]))
 		mi.name = str(e[0]).capitalize()
-		if e[0] in ["glass", "water", "glow", "gold"]:
+		if e[0] in ["glass", "water", "glow", "gold", "beer"]:
 			mi.set_meta("no_grime", true)
+		if e[0] == "beer":   # (the tavern's trickle and puddle: walked through)
+			mi.set_meta("no_collide", true)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fit(root, id)
 
 
@@ -1792,13 +1870,46 @@ static func _tavern(root: Node3D, id: String) -> void:
 			_band(k, Vector3(TC.x, TC.y, z), Vector3.BACK, ra, rb, w, 72)
 		# the tap in its head, low and to one side, a boss in the middle
 		var hz := TC.z + TL * 0.5 - 0.12
-		var tp := Vector3(TC.x + 0.55, TC.y - 1.35, hz)
-		_rod(pl, tp, tp + Vector3(0, 0, 0.42), 0.11, Color(0.55, 0.4, 0.27, 0.8), 10)
-		P.into(pl, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), tp), func(t: SurfaceTool) -> void:
-			P.lathe(t, [[0.0, -0.01, Color(0.5, 0.37, 0.25, 0.8)], [0.2, -0.01], [0.2, 0.07], [0.15, 0.11], [0.0, 0.11]], Vector3.ZERO, 14))
-		_rod(pl, tp + Vector3(0, 0, 0.42), tp + Vector3(0, -0.28, 0.46), 0.07, Color(0.5, 0.37, 0.25, 0.8), 8)
-		_rod(pl, tp + Vector3(0, 0.02, 0.34), tp + Vector3(0, 0.3, 0.34), 0.035, Color(0.45, 0.33, 0.22, 0.8), 6)
-		_rod(pl, tp + Vector3(-0.16, 0.3, 0.34), tp + Vector3(0.16, 0.3, 0.34), 0.03, Color(0.45, 0.33, 0.22, 0.8), 6)
+		# (Dec 10, Ted: "needs some detail-work AND... 'leaked' a little beer right there onto the ground": moved left of
+		# the steps so the trickle reaches the ground, not the doorstep)
+		var tp := Vector3(TC.x - 1.3, TC.y - 1.25, hz)
+		_tap(k, tp)
+		# the leak: a thin trickle from the spout's mouth to a puddle on the ground
+		var mouth := tp + Vector3(0, -0.3, 0.69)
+		var bs := _s(k, "beer")
+		var ring := []
+		for d: float in [0.0, 0.02, 0.06, 0.14, 0.28, 0.5, 0.8, 1.2, 1.7, 2.3, 3.0, 3.7, mouth.y - 0.004]:
+			var c := mouth + Vector3(0, -d, 0.22 * sqrt(2.0 * d / 9.8))
+			var r := maxf(0.011, 0.018 * pow(1.0 + 2.0 * d, -0.25))
+			var pts := []
+			for j in 7:
+				var a := TAU * j / 6.0
+				pts.append([c + Vector3(cos(a), 0, sin(a)) * r, Vector3(cos(a), 0, sin(a)), Vector2(j / 6.0, d)])
+			if not ring.is_empty():
+				for j in 6:
+					for e: Array in [ring[j], pts[j], pts[j + 1], ring[j], pts[j + 1], ring[j + 1]]:
+						bs.set_normal(e[1])
+						bs.set_uv(e[2])
+						bs.add_vertex(e[0])
+			ring = pts
+		var hit := mouth + Vector3(0, -mouth.y + 0.006, 0.22 * sqrt(2.0 * (mouth.y - 0.004) / 9.8))
+		var pc := hit + Vector3(-0.04, 0, 0.05)
+		var rim := []
+		for j in 23:
+			var a := TAU * j / 22.0
+			var rr := 0.3 * (0.9 + 0.08 * sin(a * 2.0 + 0.7) + 0.06 * sin(a * 5.0 + 2.1) + rng.randf_range(-0.05, 0.05))
+			rim.append(pc + Vector3(cos(a) * rr * 1.15, 0, sin(a) * rr))
+		rim[22] = rim[0]
+		var pv := func(p: Vector3, e: float) -> void:
+			bs.set_normal(Vector3.UP)
+			bs.set_uv(Vector2(-1.0 - e, Vector2(p.x - hit.x, p.z - hit.z).length()))
+			bs.add_vertex(p)
+		for j in 22:
+			var m0: Vector3 = pc.lerp(rim[j], 0.55)
+			var m1: Vector3 = pc.lerp(rim[j + 1], 0.55)
+			pv.call(pc, 0.0); pv.call(m0, 0.55); pv.call(m1, 0.55)
+			pv.call(m0, 0.55); pv.call(rim[j], 1.0); pv.call(rim[j + 1], 1.0)
+			pv.call(m0, 0.55); pv.call(rim[j + 1], 1.0); pv.call(m1, 0.55)
 		P.into(_s(k, "iron"), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(TC.x, TC.y, hz)), func(t: SurfaceTool) -> void:
 			P.lathe(t, [[0.0, 0.0, IRON], [0.32, 0.0], [0.32, 0.04], [0.24, 0.07], [0.1, 0.08], [0.0, 0.08]], Vector3.ZERO, 20))
 		# the lean-to on the right
@@ -1852,6 +1963,44 @@ static func _tavern(root: Node3D, id: String) -> void:
 		for dz: float in [0.42, 0.72]:
 			_rod(ir, bp + Vector3(0, 0, dz), bp + Vector3(0, -0.3, dz), 0.008, IRON, 4)
 		_cask(k, bp + Vector3(0, -0.48, 0.57), Vector3.BACK, 0.48, 0.18, 0.15, 12, Color(0.55, 0.4, 0.26), 66.0, [0.15, 0.85]))
+
+
+# The tun's tap, out of its head along +z from `tp`: an oak boss, a brass nut and turned barrel swelling into the key's
+# housing, the key through it with an oak lever handle and a knob, a spout bending down to a flared mouth whose bore is
+# dark. The mouth ends at tp + (0, -0.3, 0.69).
+static func _tap(k: Dictionary, tp: Vector3) -> void:
+	var pl := _s(k, "planks")
+	var br := _s(k, "iron")
+	var brass := Color(0.66, 0.5, 0.26)
+	var oak := Color(0.45, 0.32, 0.21, 0.8)
+	var along := Basis(Vector3.RIGHT, PI * 0.5)   # (a lathe's up turned to +z)
+	P.into(pl, Transform3D(along, tp), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, -0.01, Color(0.5, 0.37, 0.25, 0.8)], [0.21, -0.01], [0.21, 0.05], [0.18, 0.09], [0.12, 0.1], [0.0, 0.1]], Vector3.ZERO, 16))
+	P.into(br, Transform3D(along, tp + Vector3(0, 0, 0.1)), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, 0.0, brass.darkened(0.1)], [0.1, 0.0], [0.1, 0.07], [0.0, 0.07]], Vector3.ZERO, 6))
+	P.into(br, Transform3D(along, tp + Vector3(0, 0, 0.17)), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, 0.0, brass], [0.075, 0.0], [0.085, 0.02], [0.085, 0.04], [0.065, 0.06], [0.06, 0.17], [0.092, 0.2], [0.1, 0.26], [0.092, 0.32], [0.068, 0.345], [0.064, 0.4], [0.0, 0.4]], Vector3.ZERO, 14))
+	# the key through the housing, a collar on top, the lever leaning back toward the cask, a knob
+	var kc := tp + Vector3(0, 0, 0.43)
+	_rod(br, kc + Vector3(0, -0.14, 0), kc + Vector3(0, 0.12, 0), 0.04, brass.darkened(0.05), 10)
+	P.into(br, Transform3D(Basis(), kc + Vector3(0, 0.1, 0)), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, 0.0, brass], [0.062, 0.0], [0.062, 0.03], [0.046, 0.05], [0.0, 0.05]], Vector3.ZERO, 12))
+	P.into(br, Transform3D(Basis(Vector3.RIGHT, PI), kc + Vector3(0, -0.13, 0)), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, 0.0, brass], [0.05, 0.0], [0.05, 0.025], [0.0, 0.035]], Vector3.ZERO, 6))
+	_rod(br, kc + Vector3(0, 0.14, 0), kc + Vector3(0, 0.2, -0.008), 0.038, brass, 10)
+	_rod(pl, kc + Vector3(0, 0.19, -0.006), kc + Vector3(0, 0.35, -0.04), 0.03, oak, 8)
+	_rod(pl, kc + Vector3(0, 0.34, -0.038), kc + Vector3(0, 0.5, -0.075), 0.04, oak, 8)
+	P.into(pl, Transform3D(Basis(Vector3.RIGHT, -0.22), kc + Vector3(0, 0.52, -0.08)), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, -0.05, oak], [0.04, -0.045], [0.06, -0.01], [0.056, 0.03], [0.032, 0.055], [0.0, 0.062]], Vector3.ZERO, 10))
+	# the spout: bending down from the housing, then a flared mouth
+	var sp := [Vector3(0, 0, 0.55), Vector3(0, -0.015, 0.61), Vector3(0, -0.055, 0.655), Vector3(0, -0.12, 0.682), Vector3(0, -0.245, 0.69)]
+	for i in sp.size() - 1:
+		_rod(br, tp + sp[i], tp + sp[i + 1], 0.05 - i * 0.003, brass, 12, i == 0)
+		if i > 0:
+			P.into(br, Transform3D(Basis(), tp + sp[i]), func(t: SurfaceTool) -> void:
+				P.lathe(t, [[0.0, -0.047, brass], [0.03, -0.044], [0.047, -0.02], [0.047, 0.02], [0.03, 0.044], [0.0, 0.047]], Vector3.ZERO, 12))
+	P.into(br, Transform3D(Basis(Vector3.RIGHT, PI), tp + Vector3(0, -0.245, 0.69)), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0, -0.01, brass], [0.044, -0.01], [0.05, 0.02], [0.062, 0.05], [0.058, 0.058], [0.036, 0.056, Color(0.06, 0.04, 0.02)], [0.0, 0.03]], Vector3.ZERO, 12))
 
 
 # A hipped roof over the rectangle x0..x1, z0..z1 (eaves at ye, ridge or apex at yr), lead rolls on the hips.

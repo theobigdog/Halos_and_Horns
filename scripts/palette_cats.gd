@@ -51,7 +51,20 @@ const WORDS := [
 const PACKS := {"halloween": ["Graveyard"], "dungeon": ["Dungeon"], "city": ["Street/Road"]}
 
 
+# Kept as types (old maps load and look the same) but no longer offered (Ted, Dec 10: "remove all the oddly-colored
+# pine trees. Just keep the 3 green ones": evergreens are green; a Colour can still make one any shade).
+const NOT_LISTED := ["halloween/tree_pine_orange_large", "halloween/tree_pine_orange_medium", "halloween/tree_pine_orange_small",
+		"halloween/tree_pine_yellow_large", "halloween/tree_pine_yellow_medium", "halloween/tree_pine_yellow_small"]
+
+
+static func listed(id: String) -> bool:
+	return not id in NOT_LISTED
+
+
+# (A piece not listed() is in no category: the palette shows it nowhere.)
 static func cats(id: String, is_ground := false) -> Array:
+	if not listed(id):
+		return []
 	var pack := id.get_slice("/", 0) if "/" in id else ""
 	var name := (id.get_slice("/", 1) if "/" in id else id).to_lower()
 	var out := []

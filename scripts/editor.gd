@@ -114,7 +114,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "night_only"]
+const SHARE_KEYS := ["look", "wear", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "night_only", "still", "dry"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -175,6 +175,8 @@ var _fringe_check: CheckBox
 var _windows_row: HBoxContainer   # a town building's broken windows and lights at night (TownWindows)
 var _broken_check: CheckBox
 var _lit_check: CheckBox
+var _motion_row: HBoxContainer   # a ride's "Turning" / the fountain's "Flowing" (Ted, Dec 10): keys "still" / "dry"
+var _motion_check: CheckBox
 var _cshop_row: HBoxContainer   # the Corner Shop's name over its windows (Ted, Dec 6)
 var _cshop_edit: LineEdit
 var _streets_row: HBoxContainer   # a traffic light's two street names (Ted, Dec 6)
@@ -467,6 +469,10 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Rides.recolor(hbn, Color(p["color"]))
 			elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
 				HollowBuildings.Disco.recolor(hbn, Color(p["color"]))   # (the light's colour)
+			if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
+				HollowBuildings.Rides.set_still(hbn, true)   # (the "Turning" box off)
+			if p.get("dry", false) == true and p["kind"] == "fountain":
+				HollowBuildings.Playground.set_flowing(hbn, false)   # (the "Flowing" box off)
 			n.add_child(hbn)
 		"sidewalk":
 			n.add_child(GroundBlock.make("sidewalk", MapData.vec(p["size"])))
@@ -917,6 +923,14 @@ func _cleaned_piece(p: Dictionary) -> Dictionary:
 		if q["type"] == p["type"]:
 			return q
 	return m["pieces"][0]
+
+
+# Creative's "Turning" / "Flowing" box (Ted, Dec 10): stored as the opposite, "still" / "dry": true, only when off.
+func _set_moving(on: bool) -> void:
+	if selected < 0:
+		return
+	var fk := str(piece(selected).get("kind", "")) == "fountain"
+	set_value(selected, "dry" if fk else "still", not on)
 
 
 func set_value(i: int, key: String, value, tag := "") -> void:
@@ -3830,7 +3844,7 @@ func _build_ui() -> void:
 		for t in group[1]:
 			if group[2] == "prop:":
 				entries.append([PropLib.label(t), "prop:" + t, PaletteCats.cats(t)])
-			else:
+			elif PaletteCats.listed(t):   # (some kept only so old maps load: the odd-coloured pines)
 				entries.append([Models.label(t), "model:" + t, PaletteCats.cats(t, Models.is_ground(t))])
 		if group[2] == "model:":
 			entries = built_in + entries
@@ -4143,6 +4157,16 @@ func _build_ui() -> void:
 	_windows_row.add_child(_lit_check)
 	_windows_row.visible = false
 	_inspector.add_child(_windows_row)
+	# A ride turning or standing still, a fountain flowing or off (Ted, Dec 10): ticked = moving (the default)
+	_motion_row = HBoxContainer.new()
+	_label(_motion_row, "Moving")
+	_motion_check = CheckBox.new()
+	_motion_check.text = "Turning"
+	_motion_check.focus_mode = Control.FOCUS_NONE
+	_motion_check.toggled.connect(_set_moving)
+	_motion_row.add_child(_motion_check)
+	_motion_row.visible = false
+	_inspector.add_child(_motion_row)
 	# Paving's Appearance (Sara, Dec 7): its row "Kind" above picks the paving, this one how it has worn
 	_wear_row = HBoxContainer.new()
 	_label(_wear_row, "Appearance")
@@ -4657,6 +4681,14 @@ func _sync_inspector() -> void:
 	var shop: bool = t == "model" and Models.TownFronts.is_shop(p["model"])
 	var town: bool = t == "model" and Models.TownFronts.is_town(str(p.get("model", "")))
 	_windows_row.visible = town
+	var bkind: String = str(p.get("kind", "")) if t == "building" else ""
+	_motion_row.visible = bkind == "fountain" or bkind in HollowBuildings.RIDES
+	if _motion_row.visible:
+		var fk := bkind == "fountain"
+		_motion_check.text = "Flowing" if fk else "Turning"
+		_motion_check.tooltip_text = "Water running, splashing and sound; untick to turn the fountain off" if fk \
+				else "The ride turns (the same on every screen); untick and it stands still"
+		_motion_check.set_pressed_no_signal(p.get("dry" if fk else "still", false) != true)
 	if town:
 		_broken_check.set_pressed_no_signal(p.get("broken", false) == true)
 		_lit_check.set_pressed_no_signal(p.get("lit", false) == true)

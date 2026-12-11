@@ -1752,18 +1752,23 @@ static func _hopper(k: Dictionary, top: Vector3, s: float, pc: Color) -> void:
 
 # The demon's tail out the back (Ted, Dec 9, S12: "a little 'demon tail' sticking out the back... functional/
 # structural as well?"): the rainwater downpipe from the back cornice. It comes down the wall on iron brackets like
-# any other, then at knee height it leaves the wall, swings out and down in an S, ridged with iron vertebrae and a
-# row of spines along its back, tapering, and its spade tip is the spout: it pours into a stone splash basin, so the
-# water runs off away from the foundation. Always downhill, so it would really drain.
+# any other, then at knee height it curls along the wall (down, up and over, Dec 10 c), ridged with iron vertebrae
+# and a row of spines along its back, tapering, and its spade tip is the spout, turned out from the wall: it pours
+# into a stone splash basin, so the water runs off away from the foundation.
 const TAIL_X := 1.4
 
 # The tail's middle line from the hopper down (building space) and its radius at each point.
 static func _tail_curve() -> Array:
 	var x := TAIL_X
 	var z0 := -D * 0.5 - 0.16
+	# (Ted, Dec 10 c: it stuck out "a small amount of foot print": so at knee height it stays flat on the wall, swings
+	# down and sideways, curls back up, over and down again, and only the last hand's breadth turns out from the wall
+	# so the spade still points out over a basin close in. The curl is a trap, not a hill: the head of water above
+	# it still pushes it through.)
 	var ctrl := [Vector3(x, H - 0.44, z0), Vector3(x, 3.1, z0), Vector3(x, 2.0, z0), Vector3(x, 1.25, z0),
-		Vector3(x, 1.0, z0 - 0.06), Vector3(x + 0.08, 0.84, z0 - 0.3), Vector3(x + 0.26, 0.74, z0 - 0.6),
-		Vector3(x + 0.24, 0.7, z0 - 0.9), Vector3(x + 0.06, 0.63, z0 - 1.1), Vector3(x - 0.05, 0.52, z0 - 1.15)]
+		Vector3(x, 0.92, z0), Vector3(x + 0.1, 0.62, z0), Vector3(x + 0.32, 0.52, z0), Vector3(x + 0.52, 0.64, z0),
+		Vector3(x + 0.6, 0.86, z0), Vector3(x + 0.72, 0.95, z0), Vector3(x + 0.85, 0.87, z0),
+		Vector3(x + 0.9, 0.69, z0 - 0.06), Vector3(x + 0.9, 0.52, z0 - 0.16)]
 	var pts := []
 	for i in ctrl.size() - 1:
 		var a: Vector3 = ctrl[maxi(i - 1, 0)]
@@ -1835,6 +1840,15 @@ static func _tail(k: Dictionary, look: int) -> void:
 		DD._ring(iron, c, Vector3.RIGHT, Vector3.BACK, 0.066, 0.011, IRON_PALE, 10, 3)
 		DD._box(iron, c + Vector3(0, 0, 0.1), Vector3(0.03, 0.04, 0.1), IRON)
 		DD._box(iron, Vector3(TAIL_X, y, -D * 0.5 - 0.009), Vector3(0.1, 0.13, 0.018), IRON_PALE)
+	# and one strap round the bottom of its curl, holding it to the wall
+	var lo := 0
+	for i in pts.size():
+		if (pts[i] as Vector3).x < TAIL_X + 0.45 and (pts[i] as Vector3).y < (pts[lo] as Vector3).y:
+			lo = i
+	var lc: Vector3 = pts[lo]
+	DD._ring(iron, lc, Vector3.UP, Vector3.BACK, float(radii[lo]) + 0.008, 0.011, IRON_PALE, 10, 3)
+	DD._box(iron, Vector3(lc.x, lc.y, (lc.z - D * 0.5) * 0.5), Vector3(0.04, 0.03, absf(lc.z + D * 0.5) - 0.02), IRON)
+	DD._box(iron, Vector3(lc.x, lc.y, -D * 0.5 - 0.009), Vector3(0.13, 0.1, 0.018), IRON_PALE)
 	# its back: a spine every 26 cm, raked toward the tip; once it leaves the wall an iron vertebra between each
 	var s := 0.18
 	var n := 0
@@ -2665,9 +2679,25 @@ static func _vitrine(k: Dictionary) -> void:
 	var dn := Vector3(-dd.z, 0.0, dd.x)
 	DD._sweep(_st(k, "bone"), [dg, dg + dd * 0.1 * S], [0.012 * S, 0.014 * S], 6, BONE)
 	DD._point(_st(k, "bone"), dg + dd * 0.1 * S, Vector3(0, 0.008 * S, 0), dn * 0.022 * S, dg + dd * 0.29 * S, BONE.lightened(0.1), 4)
-	# dice
-	for e: Vector3 in [Vector3(-3.06, 0, -0.06), Vector3(-2.95, 0, 0.04)]:
-		DD._box(_st(k, "bone"), Vector3(e.x, bed + 0.016 * S, e.z), Vector3.ONE * 0.032 * S, BONE.lightened(0.15), Basis(Vector3.UP, e.x * 7.0))
+	# a pair of bone dice, black pips on every face you can see (Ted, Dec 10 c: "What are the white cubes...?": they
+	# were plain cubes); opposite faces add to seven. [where, top, +x, +z]
+	var pips := {1: [Vector2.ZERO], 2: [Vector2(-1, -1), Vector2(1, 1)], 3: [Vector2(-1, -1), Vector2.ZERO, Vector2(1, 1)],
+		4: [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]}
+	pips[5] = pips[4] + [Vector2.ZERO]
+	pips[6] = pips[4] + [Vector2(-1, 0), Vector2(1, 0)]
+	var soot := _st(k, "soot")
+	for e: Array in [[Vector3(-3.06, 0, -0.06), 5, 3, 1], [Vector3(-2.95, 0, 0.04), 6, 2, 4]]:
+		var dc: Vector3 = e[0]
+		var rb := Basis(Vector3.UP, dc.x * 7.0)
+		var h := 0.016 * S
+		var mid := Vector3(dc.x, bed + h, dc.z)
+		DD._box(_st(k, "bone"), mid, Vector3.ONE * 2.0 * h, BONE.lightened(0.15), rb)
+		for f: Array in [[Vector3.UP, e[1]], [Vector3.RIGHT, e[2]], [Vector3.LEFT, 7 - int(e[2])], [Vector3.BACK, e[3]], [Vector3.FORWARD, 7 - int(e[3])]]:
+			var n: Vector3 = rb * (f[0] as Vector3)
+			var ta: Vector3 = rb * (Vector3.RIGHT if absf((f[0] as Vector3).x) < 0.5 else Vector3.BACK)
+			var tb := n.cross(ta)
+			for q: Vector2 in pips[f[1]]:
+				DD._lathe(soot, [[0.0062, 0.0], [0.0, 0.0]], mid + n * (h + 0.0008) + (ta * q.x + tb * q.y) * h * 0.52, 8, Color(0.04, 0.02, 0.02), Basis(ta, n, ta.cross(n)))
 	# a heart in a little iron cage
 	var hc := Vector3(-1.94, bed, -0.43)
 	DD._blob(_st(k, "gum"), hc + Vector3(0, 0.06, 0) * S, Vector3(0.04, 0.05, 0.035) * S, Color(0.45, 0.06, 0.07), {"lat": 5, "lon": 8, "lump": 0.12, "seed": 2.0})

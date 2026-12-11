@@ -89,6 +89,14 @@ static func _m() -> GDScript:
 	return _models
 
 
+# The fountain flowing or off (a piece's "dry": true; fountain.gd set_flowing). Other kinds: nothing.
+static func set_flowing(root: Node, on: bool) -> void:
+	if root != null and root.name == "Fountain":
+		if _fountain == null:
+			_fountain = load("res://scripts/fountain.gd")
+		_fountain.set_flowing(root, on)
+
+
 static func make(kind: String, look := 0) -> Node3D:
 	if not KINDS.has(kind):
 		kind = "picnic_table"

@@ -268,6 +268,8 @@ static func _slab(b: Flora.Bag, pts: Array, z0: float, z1: float, bev: float, co
 	b.sway0 = mat
 	# front and back faces (concave outlines are fine)
 	var tris := Geometry2D.triangulate_polygon(PackedVector2Array(inner))
+	if tris.is_empty():
+		push_error("flora_graves: a slab outline crosses itself (no front or back faces)")
 	for e in 2:
 		var z := z1 if e == 0 else z0
 		var n := Vector3(0, 0, 1 if e == 0 else -1)
@@ -530,9 +532,12 @@ static func _plinth(b: Flora.Bag, rng: RandomNumberGenerator, broken: bool) -> v
 	cut.insert(2, Vector2(0.75, -0.24))
 	cut.insert(2, Vector2(0.66, -0.3))
 	if broken:
-		cut.insert(cut.size(), Vector2(-0.75, -0.2))
+		# the back left corner knocked off too, its points in outline order (Ted, Dec 10: the plinth had no top or
+		# underside: (-0.69, -0.31) went in after (-0.62, -0.375), the outline crossed itself and the triangulation
+		# of its faces came back empty, leaving only the sides)
+		cut.append(Vector2(-0.75, -0.2))
+		cut.append(Vector2(-0.69, -0.31))
 		cut[0] = Vector2(-0.62, -0.375)
-		cut.insert(1, Vector2(-0.69, -0.31))
 	_slab(b, _chip(cut, rng, 6, 0.02), 0.0, 0.12, 0.015, STONE_DARK, Transform3D(lay, Vector3.ZERO))
 	_slab(b, _chip([Vector2(-0.62, 0.02), Vector2(0.62, 0.02), Vector2(0.62, 0.36), Vector2(-0.62, 0.36)], rng, 3, 0.015), 0.12, 0.2, 0.012, STONE_DARK.lightened(0.04), Transform3D(lay, Vector3.ZERO))
 

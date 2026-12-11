@@ -1283,12 +1283,18 @@ static func _pair(k: Dictionary, d: Dictionary) -> void:
 	var ac := (d["col"] as Color).darkened(0.04)
 	var aw: float = ASTRAGAL[0]
 	var at: float = ASTRAGAL[1]
-	_lb(st, lf, A1 - 0.016, A1 + MEET + aw, 0.0, lh, RS - 0.0005, RS + at, ac, 0.0)
-	_lb(st, lf, A1 + MEET + aw - 0.005, A1 + MEET + aw, 0.0, lh, RS + at, RS + at + 0.003, ac.darkened(0.03), 0.0, ZN)   # (its rounded nosing)
+	# (on a ledged-and-braced leaf the swing face RS is the ledges' face: the boards stop bt short of it and the
+	# ledges stop 3 cm short of the edge, so an astragal at RS floated beside the leaf, a long strip in the air:
+	# Ted, Dec 10. There it lies on the boards.)
+	var rs := RS
+	if d["style"] == "plank":
+		rs = RB + maxf(0.032, float(d["thick"]) * 0.55)
+	_lb(st, lf, A1 - 0.016, A1 + MEET + aw, 0.0, lh, rs - 0.0005, rs + at, ac, 0.0)
+	_lb(st, lf, A1 + MEET + aw - 0.005, A1 + MEET + aw, 0.0, lh, rs + at, rs + at + 0.003, ac.darkened(0.03), 0.0, ZN)   # (its rounded nosing)
 	var sc := _st(k, d, "brass" if (d["metal"] as Color).r > 0.4 else "iron")
 	var n := maxi(3, int(lh / 0.85))
 	for i in n:
-		_screw(sc, _lp(lf, A1 - 0.007, 0.12 + (lh - 0.24) * i / (n - 1), RS + at), lf["rd"], d["metal"])
+		_screw(sc, _lp(lf, A1 - 0.007, 0.12 + (lh - 0.24) * i / (n - 1), rs + at), lf["rd"], d["metal"])
 	if d["hardware"] == "latch":
 		return
 	var br := _st(k, d, "brass")

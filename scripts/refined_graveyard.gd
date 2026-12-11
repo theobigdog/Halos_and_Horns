@@ -815,6 +815,14 @@ static func post_style_names() -> Array:
 	return out
 
 
+# A post's diagonal brace (Ted, Dec 10: "does not embed into both vertical and horizontal beams"): a square timber
+# `t` thick from `a` (its end's middle INSIDE the post) to `b` (inside the arm), both in the x = const plane, so
+# its whole end faces are buried in the post and the arm and it reads as holding the arm up.
+static func _brace(st: SurfaceTool, a: Vector3, b: Vector3, t: float, col: Color) -> void:
+	var d := a - b
+	CP._box(st, (a + b) * 0.5, Vector3(t, t, d.length()), col, Basis(Vector3.RIGHT, atan2(-d.y, d.z)))
+
+
 # A rough timber post with a bracket arm reaching out (to -z, like the KayKit one), a brace under the arm; lantern:
 # a lantern hangs from the arm; skull: a skull hangs from it on a rope.
 static func _post(root: Node3D, id: String) -> void:
@@ -864,7 +872,7 @@ static func _post(root: Node3D, id: String) -> void:
 					CP._box(dark, Vector3(0.086, foot + 0.3 + 0.28 * k, (CP._h(k) - 0.5) * 0.1), Vector3(0.002, 0.16, 0.005), wood.darkened(0.45))
 			var arm_y := top - 0.2
 			CP._box(post_st, Vector3(0, arm_y, -0.3), Vector3(0.12, 0.12, 1.15), wood.lightened(0.05))
-			CP._box(post_st, Vector3(0, arm_y - 0.3, -0.27), Vector3(0.075, 0.075, 0.6), wood.darkened(0.1), Basis(Vector3.RIGHT, 0.82))
+			_brace(post_st, Vector3(0, arm_y - 0.43, -0.03), Vector3(0, arm_y, -0.46), 0.075, wood.darkened(0.1))
 			var hang := Vector3(0, arm_y, -0.68)
 			for k in 3:   # the lashing (on an iron post, a band with a lug)
 				if metal:
@@ -878,7 +886,7 @@ static func _post(root: Node3D, id: String) -> void:
 		var x := 0.0
 		CP._box(st, Vector3(x, 1.2, 0.0), Vector3(0.16, 2.4, 0.16), TIMBER)
 		CP._box(st, Vector3(x, 2.3, -0.45), Vector3(0.12, 0.12, 1.0), TIMBER.lightened(0.04))
-		CP._box(st, Vector3(x, 2.05, -0.2), Vector3(0.08, 0.08, 0.55), TIMBER.darkened(0.08), Basis(Vector3.RIGHT, 0.75))
+		_brace(st, Vector3(x, 1.91, -0.03), Vector3(x, 2.3, -0.42), 0.08, TIMBER.darkened(0.08))
 		for k in 8:   # grain splits
 			CP._box(dark, Vector3(x + 0.081, 0.3 + 0.25 * k, (CP._h(k) - 0.5) * 0.1), Vector3(0.002, 0.18, 0.006), TIMBER.darkened(0.4))
 		CP._lathe(st, [[0.0, 2.4], [0.1, 2.4], [0.0, 2.48]], 4, func(_i, _a): return TIMBER.darkened(0.1))   # a little cap

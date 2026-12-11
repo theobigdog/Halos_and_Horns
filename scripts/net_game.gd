@@ -900,8 +900,10 @@ func _end_round(message: String) -> void:
 func _check_round_over() -> void:
 	if phase != "hiding" and phase != "hunting":
 		return
-	if (test_round or solo_round) and peers.size() < 2:
-		return   # alone: nothing to win, just play (Esc, "Back to Creative" ends a test)
+	if test_round:
+		return   # a test from Creative never ends by itself (Ted, Dec 10): "Back to Creative" ends it
+	if solo_round and peers.size() < 2:
+		return   # alone: nothing to win, just play
 	if _demons_left() == 0:
 		_end_round("Every demon was redeemed! Angels win!")
 	elif _angels_left() == 0:
@@ -936,10 +938,12 @@ func _host_tick(delta: float) -> void:
 		_score_accum = 0.0
 		_send_scoreboards()
 	if phase in ["hiding", "hunting", "ended"]:   # (not "lobby" or "building")
-		phase_time -= delta
-		if phase_time <= 0.0:
+		var untimed := test_round and phase == "hunting"   # (a test hunt runs until Back to Creative: Ted, Dec 10)
+		if not untimed:
+			phase_time -= delta
+		if phase_time <= 0.0 and not untimed:
 			if phase == "hiding":
-				_set_phase("hunting", hunt_time)
+				_set_phase("hunting", -1.0 if test_round else hunt_time)   # (-1: untimed, no clock shown)
 			elif phase == "hunting":
 				var n := _demons_left()
 				_end_round("Time's up! %d demon%s survived. Demons win!" % [n, "" if n == 1 else "s"])

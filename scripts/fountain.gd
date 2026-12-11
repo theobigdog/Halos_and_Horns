@@ -72,6 +72,35 @@ static func make(_look := 0) -> Node3D:
 	return root
 
 
+# Flowing or not (Ted, Dec 10: "toggle the fountain flowing or not"; Creative's "Flowing" box, the map piece's
+# "dry": true). Off: the falls and the spout are hidden, the sound stops, and the three pools lie calm (the same
+# water with flow 0: no rings, churn or lapping foam). Looks only, so every screen matches with nothing sent.
+static var _calm := {}
+
+static func set_flowing(root: Node, on: bool) -> void:
+	if root == null or _built.is_empty():
+		return
+	for w: Array in _built["water"]:
+		var mi := root.get_node_or_null(NodePath(str(w[0]))) as MeshInstance3D
+		if mi == null:
+			continue
+		if str(w[0]).ends_with("Water"):
+			if not _calm.has(w[0]):
+				var m: ShaderMaterial = (w[2] as ShaderMaterial).duplicate()
+				m.set_shader_parameter("flow", 0.0)
+				_calm[w[0]] = m
+			mi.material_override = w[2] if on else _calm[w[0]]
+		else:
+			mi.visible = on
+	var asp := root.get_node_or_null("Splash") as AudioStreamPlayer3D
+	if asp != null:
+		asp.autoplay = on
+		if not on:
+			asp.stop()
+		elif asp.is_inside_tree() and not asp.playing:
+			asp.play()
+
+
 static func _build() -> Dictionary:
 	var k := PG.Kit.new()
 	var s := k.st("stone")
@@ -275,6 +304,7 @@ uniform vec3 light;
 uniform vec3 foam;
 uniform float radius = 2.0;
 uniform float land = 1.0;
+uniform float flow = 1.0;   // 0: the fountain is off, the water lies calm
 """ + _NOISE + """
 void fragment() {
 	vec2 p = UV;
@@ -282,9 +312,9 @@ void fragment() {
 	float d = abs(r - land);
 	float ang = atan(p.y, p.x);
 	float ring = sin(d * 38.0 - TIME * 4.5 + vn(vec2(ang * 8.0, TIME * 0.3)) * 1.5) * 0.5 + 0.5;
-	ring *= 1.0 - smoothstep(0.0, radius * 0.6, d);
-	float churn = (1.0 - smoothstep(0.03, 0.2, d + (vn(p * 5.0 + TIME * 0.6) - 0.5) * 0.08)) * smoothstep(0.25, 0.8, vn(p * 14.0 + vec2(TIME * 1.3, -TIME)) * 0.6 + vn(p * 31.0 - TIME * 2.1) * 0.4);
-	float lap = smoothstep(radius - 0.08, radius - 0.01, r) * (0.5 + 0.5 * vn(vec2(ang * 20.0, TIME * 0.7)));
+	ring *= (1.0 - smoothstep(0.0, radius * 0.6, d)) * flow;
+	float churn = (1.0 - smoothstep(0.03, 0.2, d + (vn(p * 5.0 + TIME * 0.6) - 0.5) * 0.08)) * smoothstep(0.25, 0.8, vn(p * 14.0 + vec2(TIME * 1.3, -TIME)) * 0.6 + vn(p * 31.0 - TIME * 2.1) * 0.4) * flow;
+	float lap = smoothstep(radius - 0.08, radius - 0.01, r) * (0.5 + 0.5 * vn(vec2(ang * 20.0, TIME * 0.7))) * flow;
 	vec3 col = mix(light, deep, 0.55 + 0.4 * smoothstep(0.0, radius, radius - r));
 	col = mix(col, light, ring * 0.3);
 	col = mix(col, foam, clamp(churn * 0.85 + lap * 0.4, 0.0, 1.0));
@@ -294,7 +324,7 @@ void fragment() {
 	ROUGHNESS = 0.04 + churn * 0.4;
 	SPECULAR = 0.7;
 	vec2 g = vec2(vn(p * 9.0 + TIME * 0.35) - vn(p * 9.0 + vec2(0.4, 0.0) + TIME * 0.35), vn(p * 9.0 + vec2(0.0, 0.4) - TIME * 0.25) - 0.5);
-	NORMAL_MAP = normalize(vec3(g * 0.5 + vec2(cos(ang), sin(ang)) * (ring - 0.5) * 0.35, 1.0)) * 0.5 + 0.5;
+	NORMAL_MAP = normalize(vec3(g * 0.5 + vec2(cos(ang), sin(ang)) * (ring - 0.5 * flow) * 0.35, 1.0)) * 0.5 + 0.5;
 }
 """
 

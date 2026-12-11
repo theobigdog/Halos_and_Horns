@@ -418,6 +418,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
 			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES or p["kind"] in ["disco_ball", "disco_ball_stand"]) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
+			if p["kind"] in HollowBuildings.RIDES and p.get("still", false) == true:
+				c["still"] = true   # the ride stands still (Ted, Dec 10; rides.gd set_still)
+			if p["kind"] == "fountain" and p.get("dry", false) == true:
+				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
 			if p["kind"] == "shop" and typeof(p.get("sign")) == TYPE_STRING:
 				c["sign"] = HollowBuildings.HouseShop.clean_sign(p["sign"])   # the shop's name ("" = a blank sign)
 		elif t == "sidewalk":

@@ -1197,6 +1197,10 @@ func _build_map() -> void:
 					HollowBuildings.Rides.recolor(hb, Color(p["color"]))
 				elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
 					HollowBuildings.Disco.recolor(hb, Color(p["color"]))
+				if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
+					HollowBuildings.Rides.set_still(hb, true)   # (Ted, Dec 10: a ride that stands still)
+				if p.get("dry", false) == true and p["kind"] == "fountain":
+					HollowBuildings.Playground.set_flowing(hb, false)   # (Ted, Dec 10: a fountain turned off)
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
 				structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])
@@ -3136,7 +3140,7 @@ func _controls_text() -> String:
 
 func _start_hunting() -> void:
 	state = State.HUNTING
-	time_left = HUNT_TIME
+	time_left = -1.0 if _test_play() else HUNT_TIME   # (-1: untimed, no clock: a Creative test runs till you go back)
 	player.frozen = false
 	blind_rect.visible = false
 	if role == "angel":
@@ -3145,7 +3149,16 @@ func _start_hunting() -> void:
 		_toast("The hunt is on!", 2.0)
 
 
+# Testing a map from Creative on your own (Ted, Dec 10: "completely untimed... toggle whenever you want"): nothing
+# ends it, no clock; Back to Creative (or its key) is the only way out. Online test rounds: net.test_round.
+func _test_play() -> bool:
+	return mode == "practice" and editor != null and editor.testing
+
+
 func _end_round(message: String) -> void:
+	if _test_play():
+		_toast(message + "\n(Testing: play on. Back to Creative when you're done.)", 4.0)
+		return
 	state = State.ENDED
 	_hush_cherubs()
 	_round_sting(message)
@@ -3328,7 +3341,7 @@ func _process(delta: float) -> void:
 			print("[sound] the effects bus went bad: made fresh")
 	_tick_waiting_game()
 	_rescue_lost_player()
-	if mode == "practice" and state != State.ENDED:
+	if mode == "practice" and state != State.ENDED and not (state == State.HUNTING and time_left < 0.0):   # (-1: untimed)
 		time_left -= delta
 		if time_left <= 0.0:
 			if state == State.HIDING:
@@ -3336,7 +3349,8 @@ func _process(delta: float) -> void:
 			else:
 				_end_round("Time's up! The demons win." if role == "angel" else "Time's up! You survived!")
 	elif mode == "online":
-		time_left = maxf(time_left - delta, 0.0)   # the host decides when phases change
+		if time_left >= 0.0:   # (-1: an untimed test hunt from Creative, no clock)
+			time_left = maxf(time_left - delta, 0.0)   # the host decides when phases change
 	if is_authority():
 		_check_cherubs(delta)
 		_check_naughty(delta)
@@ -6204,7 +6218,9 @@ func _update_hud(delta: float) -> void:
 	var clock := "%d:%02d" % [t / 60, t % 60]
 	var phase := "Hiding" if state == State.HIDING else ("Hunting" if state == State.HUNTING else "Round over")
 	var side := "ANGEL" if role == "angel" else "DEMON"
-	var text := "%s   |   %s  %s" % [side, phase, clock if state != State.ENDED else ""]
+	if time_left < 0.0 and state == State.HUNTING:
+		phase = "Testing"   # (an untimed test from Creative: no clock)
+	var text := "%s   |   %s  %s" % [side, phase, clock if state != State.ENDED and time_left >= 0.0 else ""]
 	if role == "angel":
 		text += "   |   Demons left: %d   |   %s" % [bots_left, Blessings.label(player.blessing)]
 	status_label.text = text

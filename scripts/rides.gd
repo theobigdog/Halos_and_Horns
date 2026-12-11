@@ -27,6 +27,7 @@ static var _clock_frame := -1
 var period := 10.0
 var bob_period := 3.0
 var bob := 0.0
+var still := false        # a piece's "still": true (Ted, Dec 10: "a toggle for whether they are actively moving"): posed at t = 0
 var _spin: Node3D
 var _figs: Array = []     # [node, rest y, phase]
 
@@ -139,9 +140,18 @@ static func recolor(root: Node, color: Color) -> void:
 		RideGeo.dress(mi, mi.mesh, tint, wear)
 
 
+# Turning or standing still (Creative's "Turning" box; the map piece's "still": true). A still ride stands at its
+# t = 0 pose, so it's the same on every screen. Its bulbs still chase (lights, not motion).
+static func set_still(root, on: bool) -> void:
+	if root is Node and root.get_script() == load("res://scripts/rides.gd"):
+		root.still = on
+		root._pose(0.0 if on else now())
+
+
 func _process(_delta: float) -> void:
 	var t := now()
-	_pose(t)
+	if not still:
+		_pose(t)
 	var fr := Engine.get_process_frames()
 	if fr != _clock_frame:   # (one write a frame for every ride on the map: they share their materials)
 		_clock_frame = fr

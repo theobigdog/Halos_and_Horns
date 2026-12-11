@@ -110,6 +110,9 @@ static func _materials() -> Array:
 	var brew = load("res://scripts/demon_store_brew.gd")   # (the Demon Store's stirred cauldron, its bubbles and their rings)
 	for n in brew.BUCKETS:
 		mats.append(brew.material(n))
+	# (Dec 10 night: the demon bus's exhaust flames, the Tavern tap's beer and puddle)
+	mats.append(load("res://scripts/school_buses.gd").flame_mat())
+	mats.append(load("res://scripts/refined_village_a.gd")._mat("beer"))
 	# (the jack-o'-lanterns lit with E: their glowing flesh, wax and flame, Dec 9 night: graveyard_small.gd)
 	var gy_small = load("res://scripts/graveyard_small.gd")
 	for b in ["flesh_lit", "wax_lit", "flame"]:
