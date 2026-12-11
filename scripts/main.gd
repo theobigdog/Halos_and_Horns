@@ -294,6 +294,16 @@ func _ready() -> void:
 		SETTINGS_PATH = "user://settings_headless.cfg"
 		if FileAccess.file_exists(SETTINGS_PATH):
 			DirAccess.remove_absolute(SETTINGS_PATH)
+	else:
+		# (Dec 10: startup takes ~15 s on Ted's PC. The loading screen takes over from the boot splash on the first
+		# frame and gets frames between the steps below; nothing of the game runs until they're all done.
+		# Headless (the tests) never awaits: _boot_step returns at once and all of this runs in one go, as before.)
+		loading = LoadingScreen.new()
+		add_child(loading)
+		for f in [set_process, set_physics_process, set_process_input, set_process_unhandled_input]:
+			f.call(false)
+		_boot_ms = Time.get_ticks_msec()
+	await _boot_step(0.03, "start")
 	_build_fps_label()
 	if DisplayServer.get_name() != "headless":
 		Taunts.warm_up()   # (synthesized in the background, so the first taunt doesn't stall the game)
@@ -311,7 +321,9 @@ func _ready() -> void:
 	add_child(music)
 	Projectile.prop_hit = _on_blessing_hit_prop
 	Projectile.world_hit = _on_world_hit
+	await _boot_step(0.08, "map")
 	load_map(MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0])
+	await _boot_step(0.35, "player")
 	_build_hud()
 	_build_sounds()
 	player = Player.new()
@@ -344,6 +356,7 @@ func _ready() -> void:
 	add_child(powerups)
 	player.melee_used.connect(_on_player_melee)
 	player.released_possessed.connect(_on_player_released)
+	await _boot_step(0.5, "menus")
 	_build_tuning_panel()
 	_build_menu()
 	_build_pause_menu()
@@ -354,41 +367,64 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_panels)
 	_build_chat()
 	_build_lobby_chat()
+	await _boot_step(0.66, "settings")
 	_load_settings()
 	_open_remembered_map()
 	_show_menu("")
+	if loading != null:
+		await _boot_step(0.82, "title")
+		title_screen = TitleScreen.new()
+		title_screen.main = self
+		add_child(title_screen)
+		await title_screen.build_stage()
+		await _boot_step(0.88, "settle")
 	_handle_command_line()
 	updater = Updater.new()
 	add_child(updater)
 	updater.changed.connect(_refresh_update_row)
 	updater.check(game_version)
-	_splash_fade()
+	if loading != null:
+		for f in [set_process, set_physics_process, set_process_input, set_process_unhandled_input]:
+			f.call(true)
+		_finish_loading()
+	booted = true
+	boot_done.emit()
 
 
-# The boot splash (project setting application/boot_splash/image, drawn by tools/make_splash.gd) vanishes at the
-# first frame; this lays the same picture over everything and fades it into the menu instead.
-func _splash_fade() -> void:
-	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists("res://assets/splash/splash.png"):
+# ---- the opening (Dec 10): loading_screen.gd while the game starts, then title_screen.gd behind the main menu ----
+const LoadingScreen = preload("res://scripts/loading_screen.gd")
+const TitleScreen = preload("res://scripts/title_screen.gd")
+const TitleArt = preload("res://scripts/title_art.gd")
+signal boot_done                    # _ready has finished (a windowed _ready waits between its steps)
+var booted := false
+var loading: CanvasLayer = null      # the loading screen, while it's up (never headless)
+var title_screen: CanvasLayer = null # the title screen's backdrop and logo (never headless)
+var _boot_ms := 0
+
+
+# One startup step done: the loading screen gets a couple of frames and its bar moves. Headless: nothing, no wait.
+func _boot_step(fraction: float, what: String) -> void:
+	if loading == null:
 		return
-	var layer := CanvasLayer.new()
-	layer.layer = 128
-	add_child(layer)
-	var back := ColorRect.new()
-	back.color = Color(0.05, 0.035, 0.04)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(back)
-	var pic := TextureRect.new()
-	pic.texture = load("res://assets/splash/splash.png")
-	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	back.add_child(pic)
-	var tw := create_tween()
-	tw.tween_interval(0.35)
-	tw.tween_property(back, "modulate:a", 0.0, 0.9)
-	tw.tween_callback(layer.queue_free)
+	print("boot: %s at %d ms" % [what, Time.get_ticks_msec() - _boot_ms])
+	loading.step(fraction, what)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+# The game is ready; the sounds made in the background (taunts, effects) get a few more seconds while the chase plays,
+# then the loading screen fades into the title screen (or into whatever the command line started).
+func _finish_loading() -> void:
+	loading.step(0.9, "warm")
+	var until := Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < until and preload("res://scripts/bg_tasks.gd").pending() > 0:
+		await get_tree().process_frame
+	print("boot: ready at %d ms" % (Time.get_ticks_msec() - _boot_ms))
+	if loading != null:
+		loading.finish()
+		loading = null
+		if title_screen != null and title_screen.visible:
+			title_screen.reveal()
 
 
 # ---------- input ----------
@@ -1717,18 +1753,28 @@ func _field(parent: Control, label_text: String, placeholder: String) -> LineEdi
 func _build_menu() -> void:
 	var parts := _panel(420)
 	menu_panel = parts[0]
+	# (Dec 10: the title screen's look: themed panel and buttons; the logo is title_screen.gd's, beside the panel.
+	# Headless keeps Godot's plain theme: nothing there is drawn.)
+	if DisplayServer.get_name() != "headless":
+		menu_panel.theme = TitleArt.menu_theme()
 	var box: VBoxContainer = parts[1]
 	var title := Label.new()
-	title.text = "HALOS & HORNS"
-	title.add_theme_font_size_override("font_size", 40)
+	title.text = "MAIN MENU"
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.45, 0.9))
+	if DisplayServer.get_name() != "headless":
+		title.add_theme_font_override("font", TitleArt.spaced(TitleArt.ui_font(), 4))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var version := Label.new()
 	version.text = "version %s" % game_version   # (the old "(Power-ups)" nickname was stale)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	version.add_theme_font_size_override("font_size", 13)
+	version.add_theme_color_override("font_color", Color(1.0, 0.92, 0.8, 0.55))
 	box.add_child(version)
-	# Hidden unless a newer version is out (see _refresh_update_row).
+	# Hidden unless a newer version is out (see _refresh_update_row): gold, and it breathes (title_screen.gd).
 	update_button = _button(box, "", func(): updater.install())
+	TitleArt.style_update_button(update_button)
 	update_button.visible = false
 	update_note = Label.new()
 	update_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

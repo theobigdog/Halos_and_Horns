@@ -12,6 +12,8 @@ func _initialize() -> void:
 
 
 func _go() -> void:
+	if not main.booted:   # (a windowed main.gd starts up over several frames: Dec 10)
+		await main.boot_done
 	var args := {}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)

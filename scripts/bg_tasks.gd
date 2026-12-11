@@ -44,3 +44,14 @@ static func finish_all() -> void:
 			return
 		for id in ids:
 			WorkerThreadPool.wait_for_task_completion(id)
+
+
+# How many tasks added here are still running (the loading screen waits for the startup ones: main._finish_loading).
+static func pending() -> int:
+	_lock.lock()
+	var n := 0
+	for id in _ids:
+		if not WorkerThreadPool.is_task_completed(id):
+			n += 1
+	_lock.unlock()
+	return n
