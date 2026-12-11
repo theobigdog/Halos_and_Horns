@@ -420,7 +420,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 			if p["kind"] in HollowBuildings.RIDES and p.get("still", false) == true:
 				c["still"] = true   # the ride stands still (Ted, Dec 10; rides.gd set_still)
-			if p["kind"] == "fountain" and p.get("dry", false) == true:
+			if p["kind"] in HollowBuildings.FOUNTAINS and p.get("dry", false) == true:
 				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
 			if p["kind"] == "shop" and typeof(p.get("sign")) == TYPE_STRING:
 				c["sign"] = HollowBuildings.HouseShop.clean_sign(p["sign"])   # the shop's name ("" = a blank sign)

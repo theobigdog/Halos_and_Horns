@@ -76,6 +76,13 @@ const TALL := {
 	"SunPriestess": "res://scripts/tall/sun_priestess.gd", "LanternGuide": "res://scripts/tall/lantern_guide.gd",
 	"Alchemist": "res://scripts/tall/alchemist.gd", "VeiledWarden": "res://scripts/tall/veiled_warden.gd",
 	"PlagueDoctor": "res://scripts/tall/plague_doctor.gd",
+	# Dec 10 (Ted: "A squirrel angel and a matching skunk demon"): a body of its own
+	"SquirrelAngel": "res://scripts/tall/squirrel_angel.gd",
+	"SkunkDemon": "res://scripts/tall/skunk_demon.gd",
+	# Dec 10 (Ted: "...maybe some Trickster demon to match?" the animal keeper): a fox trickster, a body of its own
+	"FoxfireSwindler": "res://scripts/tall/vixen.gd",
+	# Dec 10 (Ted: "An animal-keeper/lover Angel named 'Friskers'"): the men's figure, a kitten, a bunny and a bluebird
+	"Friskers": "res://scripts/tall/friskers.gd",
 	# the starter sets (Dec 8): four per team on a unisex body of each team's own, every piece swaps with every other
 	"AngelNovice": "res://scripts/tall/starter/angel_novice.gd", "AngelSentinel": "res://scripts/tall/starter/angel_sentinel.gd",
 	"AngelPilgrim": "res://scripts/tall/starter/angel_pilgrim.gd", "AngelHerald": "res://scripts/tall/starter/angel_herald.gd",
@@ -90,7 +97,7 @@ const TALL := {
 const TALL_FIGURE := {
 	"TallKnight": "man", "TallKnightBare": "man", "TallKnightAmari": "man", "TallBarbarian": "man", "TallBarbarianBare": "man", "TallBarbarianRowan": "man",
 	"TallMage": "woman", "TallMageBare": "woman", "TallMageLiora": "woman", "TallRogue": "woman", "TallRogueHooded": "woman",
-	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SunPriestess": "woman", "LanternGuide": "man", "Alchemist": "man", "VeiledWarden": "man", "PlagueDoctor": "man", "SaraAngel": "woman", "SaraDemon": "woman",
+	"Treetopper": "woman", "Lightkeeper": "woman", "LightkeeperSolenne": "woman", "DeepLure": "woman", "DeepLureVesper": "woman", "StormSeraph": "woman", "GlassSaint": "woman", "GuardianPaladin": "man", "FallenPaladin": "man", "HellReceptionist": "woman", "PearlyBouncer": "man", "ChoirCherub": "woman", "RisingPhoenix": "woman", "PegasusKnight": "woman", "SeasonSpring": "woman", "SeasonSummer": "man", "SeasonAutumn": "woman", "SeasonWinter": "man", "PrismaticSeraph": "woman", "SunPriestess": "woman", "LanternGuide": "man", "Alchemist": "man", "VeiledWarden": "man", "PlagueDoctor": "man", "Friskers": "man", "SaraAngel": "woman", "SaraDemon": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
@@ -119,14 +126,14 @@ const LISTED_HEADS := {
 		["GlassSaint", "Stained-glass Saint"], ["GuardianPaladin", "Guardian Paladin"], ["PearlyBouncer", "Pearly-gates Bouncer"],
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
 		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
-		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""],
+		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
 		["TallKnightBare", "Plain head (man)"], ["TallMageBare", "Plain head (woman)"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Karen"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
-		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""],
+		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""],
 		["TallSkeletonRogueBare", "Bare skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
 }
@@ -144,6 +151,7 @@ const LISTED_BODIES := {
 		["PegasusKnight", "PegasusKnight"], ["SeasonSpring", "SeasonSpring"], ["SeasonSummer", "SeasonSummer"],
 		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"],
 		["SunPriestess", "SunPriestess"], ["LanternGuide", "LanternGuide"], ["Alchemist", "Alchemist"], ["VeiledWarden", "VeiledWarden"],
+		["SquirrelAngel", "SquirrelAngel"], ["Friskers", "Friskers"],
 		["AngelNovice", "AngelNovice"], ["AngelSentinel", "AngelSentinel"], ["AngelPilgrim", "AngelPilgrim"], ["AngelHerald", "AngelHerald"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
 		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
@@ -152,7 +160,7 @@ const LISTED_BODIES := {
 		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"],
 		["ZombieDemon", "ZombieDemon"], ["MummyDemon", "MummyDemon"], ["FrostDemon", "FrostDemon"],
 		["VenomDemon", "VenomDemon"], ["LanternGhost", "LanternGhost"], ["BogBrute", "BogBrute"],
-		["PlagueDoctor", "PlagueDoctor"],
+		["PlagueDoctor", "PlagueDoctor"], ["FoxfireSwindler", "FoxfireSwindler"], ["SkunkDemon", "SkunkDemon"],
 		["DemonScamp", "DemonScamp"], ["DemonBrawler", "DemonBrawler"], ["DemonCultist", "DemonCultist"], ["DemonTrickster", "DemonTrickster"]],
 }
 # The helper bones a swaying piece hangs from ([script, its class]), added to every tall skeleton in this order before
@@ -164,7 +172,9 @@ const HELPER_BONES := [["res://scripts/tall/knight.gd", "Sway"], ["res://scripts
 	["res://scripts/tall/hell_receptionist.gd", "Sway"], ["res://scripts/tall/pegasus_knight_head.gd", "ManeSway"],
 	["res://scripts/tall/infernal_dragon.gd", "Sway"], ["res://scripts/tall/hellhound.gd", "Sway"],
 	["res://scripts/tall/elemental_air.gd", "Sway"], ["res://scripts/tall/prismatic_fiend.gd", "Sway"],
-	["res://scripts/tall/mummy_demon.gd", "Sway"], ["res://scripts/tall/venom_demon.gd", "Sway"]]
+	["res://scripts/tall/mummy_demon.gd", "Sway"], ["res://scripts/tall/venom_demon.gd", "Sway"],
+	["res://scripts/tall/squirrel_angel.gd", "Sway"], ["res://scripts/tall/vixen.gd", "Sway"],
+	["res://scripts/tall/skunk_demon.gd", "Sway"]]
 const BODY_SLOTS := ["head", "upper", "lower"]
 const DIR := "res://assets/kaykit_characters/"
 const SOURCES := {
@@ -566,6 +576,8 @@ const SKIN_TWINS := {
 	"own:PrismaticSeraph": "pale", "own:AngelNovice": "pale", "own:AngelSentinel": "tan", "own:AngelPilgrim": "bronze",
 	"own:AngelHerald": "brown", "own:TallMageBare": "pale",
 	"own:SunPriestess": "pale", "own:LanternGuide": "peach", "own:Alchemist": "peach",
+	"own:SquirrelAngel": "tan",
+	"own:Friskers": "peach",
 }
 
 

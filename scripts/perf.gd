@@ -32,7 +32,7 @@ const RENDER_NAMES := ["100% (sharpest)", "85%", "75%", "67%", "50% (fastest)"]
 # front), up to its eaves. The ruin is open to the sky: not split. Checked on renders (Dec 9): only rooms seen through windows and doors change.
 const INSIDE := {
 	"cottage": [-3.3, 3.3, -2.8, 2.8, 3.1], "townhouse": [-3.8, 3.8, -3.3, 3.3, 6.7], "shop": [-4.8, 4.8, -3.8, 3.8, 4.3],
-	"music": [-5.3, 5.3, -4.3, 4.3, 4.4], "bakery": [-6.3, 6.3, -5.8, 5.8, 4.2], "classroom": [-5.8, 5.8, -4.8, 3.3, 7.2],
+	"music": [-5.3, 5.3, -4.3, 4.3, 4.4], "bakery": [-6.3, 6.3, -5.8, 5.8, 4.2], "tavern": [-4.7, 4.7, -3.7, 3.7, 6.5], "classroom": [-5.8, 5.8, -4.8, 3.3, 7.2],
 	"demon_school": [-5.8, 5.8, -4.8, 4.8, 7.0], "demon_store": [-5.3, 5.3, -4.3, 4.3, 4.6], "barn": [-5.3, 5.3, -4.8, 4.8, 5.0],
 	"chapel": [-3.3, 3.3, -5.8, 5.8, 4.4], "den": [-3.8, 3.8, -4.8, 4.8, 3.8],
 }

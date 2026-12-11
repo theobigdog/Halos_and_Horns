@@ -38,6 +38,7 @@ const WORDS := [
 	[["cake_", "cupcake", "bread_basket", "pie_cherry", "donut_tower", "stand_mixer", "cheese_grater", "flour_sack", "cakie", "bakery_"], ["Bakery", "Food"]],   # (Dec 3)
 	[["potion_", "bottle_"], ["Apothecary"]],   # (Ted, Dec 9: the Demon Store's jars, vials and tubes, potion_props.gd; the dungeon bottles)
 	[["pteranodon_"], ["Creatures"]],
+	[["sarge_penguin"], ["Creatures", "Decorations"]],   # (Dec 10: Sarge the penguin, penguin_prop.gd)
 	[["honey_pot"], ["Food", "Decorations"]],
 	[["pokey_cactus"], ["Plants/landscaping", "Decorations"]],
 	[["server_rack"], ["Decorations"]],

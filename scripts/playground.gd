@@ -65,9 +65,18 @@ static var _mats := {}
 static var _shaders := {}
 static var _models: GDScript
 static var _fountain: GDScript
+static var _fountains: GDScript
+
+
+static func _fs() -> GDScript:
+	if _fountains == null:
+		_fountains = load("res://scripts/fountains.gd")
+	return _fountains
 
 
 static func size(kind: String, look := 0) -> Vector3:
+	if kind.begins_with("fountain_"):
+		return _fs().size(kind)   # (the nine fountains, fountains.gd)
 	if kind == "rope_swing":
 		return Vector3(1.1, _branch_y(look) + 0.1, 0.3)
 	return SIZES.get(kind, Vector3.ONE)
@@ -95,9 +104,15 @@ static func set_flowing(root: Node, on: bool) -> void:
 		if _fountain == null:
 			_fountain = load("res://scripts/fountain.gd")
 		_fountain.set_flowing(root, on)
+	elif root != null and root.has_meta("fountains"):
+		_fs().set_flowing(root, on)
 
 
 static func make(kind: String, look := 0) -> Node3D:
+	if kind.begins_with("fountain_"):   # (Ted, Dec 10: nine more fountains, fountains.gd)
+		var ff: Node3D = _fs().make(kind, look)
+		_m()._add_grime(ff, clampi(look, 0, 7))
+		return ff
 	if not KINDS.has(kind):
 		kind = "picnic_table"
 	if kind == "fountain":
@@ -181,7 +196,8 @@ static func paint(node: Node, color: Color) -> void:
 		var col := own
 		if not color.is_equal_approx(Color.WHITE):
 			col = color if key in ["paint", "plastic"] else Color(own.r * color.r, own.g * color.g, own.b * color.b)
-		mi.material_override = mat(key, col)
+		# (the nine fountains' stone has its own shader: fountains.gd mat(), its mode in "fmode")
+		mi.material_override = _fs().mat(int(mi.get_meta("fmode")), col) if mi.has_meta("fmode") else mat(key, col)
 
 
 # ---------------------------------------------------------------- materials

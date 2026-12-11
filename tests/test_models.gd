@@ -44,7 +44,7 @@ const STRUCTURE_TRIANGLES := 40000
 # go higher, to make things easier, that's fine. Many places still need tweaks". Every walk-in building: a map has a
 # few of them, where it has hundreds of trees, gates and ordinary structures, which keep the 40,000.)
 const SHOWPIECE_TRIANGLES := 60000
-const SHOWPIECES := ["building cottage", "building townhouse", "building shop", "building music", "building bakery",
+const SHOWPIECES := ["building tavern", "building cottage", "building townhouse", "building shop", "building music", "building bakery",
 		"building classroom", "building demon_school", "building demon_store", "building barn", "building chapel",
 		"building den", "building ruin"]
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.

@@ -26,6 +26,7 @@ const KINDS := {
 	"demon_school": "Demon School",   # (Ted, Dec 6: demon_school.gd)
 	"demon_store": "Demon Store",   # (Ted, Dec 6: demon_store.gd)
 	"barn": "Barn",
+	"tavern": "Tavern",   # (Ted, Dec 10: "we should be able to enter a Tavern": tavern.gd)
 	"chapel": "Chapel",
 	"den": "Demon Den",   # (Sara, Nov 28: "The angels have a chapel. The demons don't have any building.")
 	"ruin": "Ruined House",
@@ -119,6 +120,16 @@ const KINDS := {
 	"swingset": "Swingset",
 	"jungle_gym": "Jungle gym (climbing frame)",
 	"rope_swing": "Rope swing (hang it under a branch)",
+	# (Ted, Dec 10: nine more fountains, three sizes x holy / evil / neutral: fountains.gd; labels as in its KINDS)
+	"fountain_small_neutral": "Fountain, small (octagonal stone)",
+	"fountain_small_holy": "Fountain, small, holy (shell and golden dove)",
+	"fountain_small_evil": "Fountain, small, evil (horned skull, blood)",
+	"fountain_medium_neutral": "Fountain, medium (square pool, tall jet)",
+	"fountain_medium_holy": "Fountain, medium, holy (winged golden halo)",
+	"fountain_medium_evil": "Fountain, medium, evil (skull totem, black ichor)",
+	"fountain_large_neutral": "Fountain, large (quatrefoil, bronze frogs)",
+	"fountain_large_holy": "Fountain, large, holy (angel, marble and gold)",
+	"fountain_large_evil": "Fountain, large, evil (demon skull, blood cauldron)",
 	"merry_go_round": "Merry-go-round (spins)",
 	"carousel": "Carousel (turns; figures rise and fall)",
 	# (Dec 10, the map builder's S1-S3: disco.gd / dance_floor.gd, both from the wall clock)
@@ -151,7 +162,12 @@ const HOOKS := ["hook_wall", "hook_coat", "hook_pegs", "hook_nail", "hook_bracke
 const Waterfall = preload("res://scripts/waterfall.gd")
 const WATERFALLS := ["waterfall"]
 const Playground = preload("res://scripts/playground.gd")
-const PLAYGROUND := ["fountain", "picnic_table", "slide", "swingset", "jungle_gym", "rope_swing"]
+const PLAYGROUND := ["fountain", "picnic_table", "slide", "swingset", "jungle_gym", "rope_swing",
+		"fountain_small_neutral", "fountain_small_holy", "fountain_small_evil", "fountain_medium_neutral", "fountain_medium_holy",
+		"fountain_medium_evil", "fountain_large_neutral", "fountain_large_holy", "fountain_large_evil"]
+# Every fountain: what takes the "dry" key and Creative's "Flowing" box (fountain.gd, fountains.gd set_flowing)
+const FOUNTAINS := ["fountain", "fountain_small_neutral", "fountain_small_holy", "fountain_small_evil", "fountain_medium_neutral",
+		"fountain_medium_holy", "fountain_medium_evil", "fountain_large_neutral", "fountain_large_holy", "fountain_large_evil"]
 const Rides = preload("res://scripts/rides.gd")
 const RIDES := ["merry_go_round", "carousel"]
 const Disco = preload("res://scripts/disco.gd")
@@ -165,7 +181,7 @@ const LOGS := ["cabin_log_1", "cabin_log_2", "cabin_log_3", "cabin_log_4", "cabi
 # scale on each axis, like a structure's. (Walk-in buildings keep their size: floors and stairs are made to fit.)
 static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in WATERFALLS or kind in RIDES \
-		or kind == "fountain" or kind == "picnic_table" or kind in PARTY
+		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY
 const Trees = preload("res://scripts/trees.gd")
 const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const DemonDen = preload("res://scripts/demon_den.gd")
@@ -182,6 +198,7 @@ const HouseShop = preload("res://scripts/house_shop.gd")
 const HouseCottage = preload("res://scripts/house_cottage.gd")
 const HouseTownhouse = preload("res://scripts/house_townhouse.gd")
 const HouseBarn = preload("res://scripts/house_barn.gd")
+const Tavern = preload("res://scripts/tavern.gd")
 
 const T := 0.25 # wall thickness
 const FLOOR := 0.15 # ground floor top
@@ -1097,6 +1114,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		HouseTownhouse.dress(root, look)
 	if kind == "barn":
 		HouseBarn.dress(root, look)
+	if kind == "tavern":
+		Tavern.dress(root, look)
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
@@ -1119,7 +1138,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 # [the middle of the clear opening on its sill, out] in building space, from the kind's own `open_windows(look)`.
 static func open_windows(kind: String, look := 0) -> Array:
 	var scr: GDScript = {"bakery": Bakery, "classroom": Classroom, "demon_school": DemonSchool, "demon_store": DemonStore,
-			"shop": HouseShop, "cottage": HouseCottage, "townhouse": HouseTownhouse, "barn": HouseBarn, "music": MusicStore,
+			"shop": HouseShop, "cottage": HouseCottage, "townhouse": HouseTownhouse, "barn": HouseBarn, "tavern": Tavern, "music": MusicStore,
 			"ruin": RuinHouse, "den": DemonDen}.get(kind)
 	if scr == null:
 		return []
@@ -1145,6 +1164,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 		"demon_school": DemonSchool.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"demon_store": DemonStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
+		"tavern": Tavern.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"chapel": _chapel(b, look)
 		"den": _den(b, look)
 		"ruin": _ruin(b, look)
@@ -1208,6 +1228,7 @@ static func _built(kind: String, look: int) -> Dictionary:
 		"demon_school": DemonSchool.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"demon_store": DemonStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
+		"tavern": Tavern.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"chapel": _chapel(b, look)
 		"den": _den(b, look)
 		"ruin": _ruin(b, look)

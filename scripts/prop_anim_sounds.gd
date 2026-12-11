@@ -58,6 +58,9 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"gnash_snap": buf = _gnash_snap(rng)
 			"rainbow": buf = _rainbow(rng)
 			"eyes_wake": buf = _eyes_wake(rng)
+			"sarge_squeak": buf = _sarge_squeak(rng, false)   # (Sarge the penguin: Dec 10)
+			"sarge_squeak2": buf = _sarge_squeak(rng, true)
+			"sarge_flap": buf = _sarge_flap(rng)
 			"eyes_stare": buf = _eyes_stare(rng)
 			_: buf = PackedFloat32Array([0.0])
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
@@ -80,6 +83,8 @@ static func _make_all() -> void:
 			"glug", "squirt", "scribble", "rush", "ding", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
 			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
 			"gnash_hiss", "gnash_growl", "gnash_snap", "rainbow", "eyes_wake", "eyes_stare"]:
+		get_sound(s)
+	for s in ["sarge_squeak", "sarge_squeak2", "sarge_flap"]:   # (Sarge the penguin: Dec 10)
 		get_sound(s)
 
 
@@ -656,4 +661,43 @@ static func _eyes_stare(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		var hum := (sin(TAU * 98.0 * t) + 0.7 * sin(TAU * 104.0 * t) + 0.35 * sin(TAU * 147.0 * t + sin(t * 30.0))) * 0.22 * swell
 		b[i] = snap + hum
 	_bubble(b, 0.03, 240.0, 0.4)
+	return b
+
+
+# Sarge the penguin (Ted, Dec 10: "squeak or something"): a little rubbery chirp, like a squeezed bath toy crossed
+# with a baby bird. A reedy tone (a few harmonics, the second strong: nasal) leaps up, wobbles and droops off, with a
+# hint of breath. hi: the second, higher, shorter squeak.
+static func _sarge_squeak(rng: RandomNumberGenerator, hi: bool) -> PackedFloat32Array:
+	var dur := 0.22 if hi else 0.3
+	var b := _new(dur + 0.04)
+	var base := 1480.0 if hi else 1150.0
+	var ph := 0.0
+	var air := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var f := clampf(t / dur, 0.0, 1.0)
+		var hz := base * (0.78 + 0.55 * smoothstep(0.0, 0.22, f) - 0.28 * smoothstep(0.35, 1.0, f))
+		hz *= 1.0 + 0.025 * sin(TAU * 31.0 * t)   # (the rubber wobble)
+		ph += TAU * hz / RATE
+		var tone := sin(ph) + 0.62 * sin(ph * 2.0) + 0.3 * sin(ph * 3.0) + 0.12 * sin(ph * 4.0)
+		air = lerpf(air, rng.randf_range(-1.0, 1.0), 0.35)
+		var env := smoothstep(0.0, 0.025, t) * (1.0 - smoothstep(0.62, 1.0, f))
+		var trem := 0.85 + 0.15 * sin(TAU * 31.0 * t + 1.0)
+		b[i] = (tone * 0.5 * trem + air * 0.06) * env
+	return b
+
+
+# ...and his flippers patting his sides: soft, low, feathery pats, about five a second, fading out.
+static func _sarge_flap(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.95)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.22)
+		lp2 = lerpf(lp2, lp, 0.3)
+		var k := fmod(t, 1.0 / 5.2) * 5.2   # (where in a flap: each pat as the flipper comes back in)
+		var pat := exp(-k * 9.0) * smoothstep(0.0, 0.02, k / 5.2)
+		var fade := 1.0 - smoothstep(0.5, 0.95, t)
+		b[i] = (lp - lp2 * 0.5) * pat * fade
 	return b

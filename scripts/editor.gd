@@ -471,7 +471,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Disco.recolor(hbn, Color(p["color"]))   # (the light's colour)
 			if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
 				HollowBuildings.Rides.set_still(hbn, true)   # (the "Turning" box off)
-			if p.get("dry", false) == true and p["kind"] == "fountain":
+			if p.get("dry", false) == true and p["kind"] in HollowBuildings.FOUNTAINS:
 				HollowBuildings.Playground.set_flowing(hbn, false)   # (the "Flowing" box off)
 			n.add_child(hbn)
 		"sidewalk":
@@ -929,7 +929,7 @@ func _cleaned_piece(p: Dictionary) -> Dictionary:
 func _set_moving(on: bool) -> void:
 	if selected < 0:
 		return
-	var fk := str(piece(selected).get("kind", "")) == "fountain"
+	var fk := str(piece(selected).get("kind", "")) in HollowBuildings.FOUNTAINS
 	set_value(selected, "dry" if fk else "still", not on)
 
 
@@ -3813,6 +3813,8 @@ func _build_ui() -> void:
 			bcats = ["Plants/landscaping", "Ground"]
 		elif bk == "fountain":
 			bcats = ["Playground", "Decorations"]
+		elif bk.begins_with("fountain_"):   # (the nine fountains: the holy ones in the heavenly garden, the evil in hell's)
+			bcats = ["Playground", "Decorations"] + (["Heavenly garden"] if bk.ends_with("_holy") else (["Hell garden"] if bk.ends_with("_evil") else []))
 		elif bk == "picnic_table":
 			bcats = ["Playground", "Furniture"]
 		elif bk in HollowBuildings.PLAYGROUND or bk in HollowBuildings.RIDES:
@@ -4682,9 +4684,9 @@ func _sync_inspector() -> void:
 	var town: bool = t == "model" and Models.TownFronts.is_town(str(p.get("model", "")))
 	_windows_row.visible = town
 	var bkind: String = str(p.get("kind", "")) if t == "building" else ""
-	_motion_row.visible = bkind == "fountain" or bkind in HollowBuildings.RIDES
+	_motion_row.visible = bkind in HollowBuildings.FOUNTAINS or bkind in HollowBuildings.RIDES
 	if _motion_row.visible:
-		var fk := bkind == "fountain"
+		var fk := bkind in HollowBuildings.FOUNTAINS
 		_motion_check.text = "Flowing" if fk else "Turning"
 		_motion_check.tooltip_text = "Water running, splashing and sound; untick to turn the fountain off" if fk \
 				else "The ride turns (the same on every screen); untick and it stands still"

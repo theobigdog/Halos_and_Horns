@@ -93,6 +93,7 @@ func press(n: int) -> void:
 		"gnash": _gnash(n)
 		"rainbow": _rainbow()
 		"eyes": _eyes(n)
+		"squeak": _squeak(n)
 
 
 func _process(delta: float) -> void:
@@ -148,6 +149,7 @@ func _build() -> void:
 		"mixer", "grate", "frost": _build_bakery()
 		"royal", "storm", "roar", "poke": _build_keepsake()
 		"gnash": _build_gnash()
+		"squeak": _build_squeak()
 		"rainbow", "eyes": _build_potion()
 		"slide":
 			var loaves := []
@@ -325,6 +327,8 @@ func _named_parts() -> bool:
 
 
 func _hand_built() -> Array:
+	if id == "sarge_penguin":
+		return [id]   # (penguin_prop.gd: named parts, nothing to cut into islands)
 	if id.begins_with("rocket_") or id.begins_with("band_") or id.begins_with("potion_"):
 		return [id]
 	if Refined.has(id):
@@ -2266,3 +2270,39 @@ func _eyes_at(t: float) -> void:
 		var bob := Vector3(sin(t * 2.3 + i * 1.7) * 0.006, sin(t * 3.1 + i * 2.9) * 0.011, cos(t * 2.0 + i) * 0.005) * awake
 		var shiver := Vector3(sin(t * 61.0 + i), sin(t * 53.0 + i * 3.0), 0.0) * 0.0025 * swell
 		mi.transform = Transform3D(Basis(q).scaled(Vector3.ONE * (1.0 + 0.1 * swell)), home.origin + bob + shiver)
+
+
+# ---------- Sarge the penguin (penguin_prop.gd, Ted, Dec 10: "flap its wings a little and squeak") ----------
+# He bobs down, pops up onto his toes with a squeak (beak open, eyes squeezed happy), flaps his flippers and settles;
+# every third press he squeaks twice. penguin_prop.gd's pose() places every named part from the press count and the
+# time since the press, and sounds() says when each sound goes, so every screen plays the same thing.
+const PenguinProp = preload("res://scripts/penguin_prop.gd")
+
+
+func _build_squeak() -> void:
+	var parts := {}
+	for nm in ["Body", "Feet", "EyeL", "EyeR", "HappyL", "HappyR", "BeakUpper", "BeakLower", "FlipperL", "FlipperR", "Cap"]:
+		var nd := holder.find_child(nm, true, false) as Node3D
+		if nd != null and not is_ancestor_of(nd) and nd.has_meta("pivot"):
+			parts[nm] = nd
+	_p["sg_parts"] = parts
+
+
+func _squeak(n: int) -> void:
+	if (_p.get("sg_parts", {}) as Dictionary).is_empty():
+		return
+	_p["sg_n"] = n
+	_p["sg_last"] = -1.0
+	var t := PenguinProp.length(n)
+	var tw := _tween("squeak")
+	tw.tween_method(_squeak_pose, 0.0, t, t)
+
+
+func _squeak_pose(t: float) -> void:
+	var n: int = _p.get("sg_n", 1)
+	var last: float = _p.get("sg_last", -1.0)
+	_p["sg_last"] = t
+	for s: Array in PenguinProp.sounds(n):
+		if last < float(s[0]) and t >= float(s[0]):
+			_sound(s[1], s[2], s[3])
+	PenguinProp.pose(_p["sg_parts"], t, n)

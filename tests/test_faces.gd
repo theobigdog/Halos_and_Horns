@@ -28,7 +28,7 @@ const HB = preload("res://scripts/hollow_buildings.gd")
 const KNOWN = preload("res://tests/faces_known.gd")
 
 const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", "demon_school", "ruin",
-		"cottage", "townhouse", "shop", "barn"]
+		"cottage", "townhouse", "shop", "barn", "tavern"]
 const WELD := 2000.0          # corners closer than 0.5 mm are one corner
 const MIN_AREA := 0.0002      # a hole smaller than ~1.4 x 1.4 cm is not worth a look
 const DIST := [0.35, 1.2]     # how far the test cameras stand from what they look at

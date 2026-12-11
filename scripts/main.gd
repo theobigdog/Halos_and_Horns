@@ -1199,7 +1199,7 @@ func _build_map() -> void:
 					HollowBuildings.Disco.recolor(hb, Color(p["color"]))
 				if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
 					HollowBuildings.Rides.set_still(hb, true)   # (Ted, Dec 10: a ride that stands still)
-				if p.get("dry", false) == true and p["kind"] == "fountain":
+				if p.get("dry", false) == true and p["kind"] in HollowBuildings.FOUNTAINS:
 					HollowBuildings.Playground.set_flowing(hb, false)   # (Ted, Dec 10: a fountain turned off)
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
