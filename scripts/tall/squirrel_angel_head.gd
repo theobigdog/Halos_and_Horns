@@ -39,7 +39,7 @@ const P_TOOTH := 4.0
 const P_CLAW := 5.0       # UV.y along it
 const P_SASH := 6.0       # Dutch orange cloth (UV2.x metres along a strap)
 const P_GOLD := 7.0       # COLOR.g 1: an acorn cap's scales
-const P_CLOTH := 8.0      # the white kilt (UV.y down it: an orange stripe and a gold hem)
+const P_CLOTH := 8.0      # the black trousers (COLOR.r metres from the outside seam x 8: its gold stripe; COLOR.g 1 a cuff)
 const P_DARK := 9.0       # black: the glasses, the headphones' band and cushions, whiskers
 const P_EAR := 10.0       # UV.x round it: the front quarter its pink inside
 const P_LOCK := 11.0      # a lock of fur: COLOR.rgb its direction, COLOR.a its tone (0 russet, 0.5 dark, 1 cream)
@@ -629,15 +629,17 @@ void fragment() {
 		rough = 0.3;
 		spec = 0.5;
 	} else if (pk(8.0)) {
-		// the kilt: white, softly pleated, an orange stripe above a gold hem
-		float pleat = 0.5 + 0.5 * sin(uvv.x * 6.2832 * 16.0);
-		c = mix(cloth_shade_col, cloth_col, 0.72 + 0.28 * pleat) * (0.96 + 0.05 * n3(p * 800.0));
-		float hem = smoothstep(0.895, 0.905, uvv.y);
-		float stripe = smoothstep(0.8, 0.81, uvv.y) * (1.0 - smoothstep(0.855, 0.865, uvv.y));
-		c = mix(c, sash_col, stripe);
-		c = mix(c, gold_col * (0.92 + 0.1 * n3(p * 300.0)), hem);
-		metal = hem * 0.8;
-		rough = mix(0.85, 0.35, hem);
+		// the trousers: matte black twill (a shade above the vest's black), a gold stripe down each outside seam
+		// (COLOR.r: metres from it x 8), the cuffs' rolled hem gold (COLOR.g 1, UV.y up the cuff)
+		float tw = 0.5 + 0.5 * sin((p.x + p.z) * 900.0 + p.y * 1300.0);
+		tw = mix(tw, 0.5, smoothstep(0.2, 0.6, fwidth((p.x + p.z) * 900.0 + p.y * 1300.0) / 6.2832));
+		c = dark_col * (1.25 + 0.1 * tw + 0.12 * n3(p * 600.0));
+		float gold = 1.0 - smoothstep(0.034, 0.046, vcol.r);
+		if (vcol.g > 0.5) { gold = max(gold, 1.0 - smoothstep(0.24, 0.3, uvv.y)); }
+		c = mix(c, gold_col * (0.9 + 0.12 * n3(p * 300.0)), gold);
+		metal = gold * 0.8;
+		rough = mix(0.82, 0.35, gold);
+		spec = mix(0.25, 0.5, gold);
 	} else if (pk(9.0)) {
 		c = dark_col * (0.9 + 0.2 * n3(p * 500.0));
 		rough = 0.4;

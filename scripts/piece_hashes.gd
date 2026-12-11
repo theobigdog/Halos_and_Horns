@@ -63,7 +63,7 @@ const HASHES := {
 	"res://scripts/tall/alchemist.gd": "f85834c43b6a47142e0c28858fe4b0d871cbee42",
 	"res://scripts/tall/veiled_warden.gd": "5e7e96094726f4cd02ba2f0ecb9bce0a4e0660b0",
 	"res://scripts/tall/plague_doctor.gd": "722ebd379151b68cf5d4b118338c34d83a1ba5ff",
-	"res://scripts/tall/squirrel_angel.gd": "1bf081e74034ea991c01dbfe730d0ec937b9af04",
+	"res://scripts/tall/squirrel_angel.gd": "f9ca4ffbbccbde70113b44959ba65d0fb39dabc9",
 	"res://scripts/tall/skunk_demon.gd": "7ab350a0113b0803e015442421ad8cad1aa0fa54",
 	"res://scripts/tall/vixen.gd": "f23dd5ae05f23f14494583dff70217d5b6a31f67",
 	"res://scripts/tall/friskers.gd": "5e08c11463af007a0fa53382239a6dcf6e7d4351",
