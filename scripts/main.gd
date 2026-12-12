@@ -1132,6 +1132,25 @@ func _add_puddles(half: float) -> void:
 		placed += 1
 
 
+# Ted's #28 (Dec 12): building a big map the first time (nothing cached yet) can take longer than the connection
+# waits; a frozen game sent nothing and was dropped back to the menu. Called from long loops: at most every 100 ms
+# it services the connection without acting on anything (the relay holds what came in; ENet only queues packets).
+var _net_kept_ms := 0
+
+func keep_net_alive() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _net_kept_ms < 100:
+		return
+	_net_kept_ms = now
+	var mp := multiplayer.multiplayer_peer
+	if mp == null or mp is OfflineMultiplayerPeer:
+		return
+	if mp.has_method("keep_alive"):
+		mp.keep_alive()
+	elif mp is ENetMultiplayerPeer and mp.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		mp.poll()
+
+
 func _build_map() -> void:
 	if world_root:
 		world_root.free()
@@ -1193,6 +1212,7 @@ func _build_map() -> void:
 	# The map's own pieces
 	var permanent_bouncies := 0
 	for p in map_data["pieces"]:
+		keep_net_alive()
 		var pos := MapData.vec(p["pos"])
 		match p["type"]:
 			"block", "cylinder":

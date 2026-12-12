@@ -66,10 +66,24 @@ func ping_to(id: int) -> int:
 
 # ---------- MultiplayerPeer ----------
 
+# Ted's #28 (Dec 12): a first join of a big map froze the game long enough for the relay to drop it. During long
+# loads main.keep_net_alive() calls this: the relay is serviced (acks, pings) but nothing is acted on; what came in
+# waits in _held for the next real poll.
+var _held: Array = []
+
+func keep_alive() -> void:
+	if _status == CONNECTION_DISCONNECTED:
+		return
+	_held.append_array(_relay.poll())
+
+
 func _poll() -> void:
 	if _status == CONNECTION_DISCONNECTED:
 		return
-	for ev: Array in _relay.poll():
+	var evs: Array = _held
+	_held = []
+	evs.append_array(_relay.poll())
+	for ev: Array in evs:
 		match ev[0]:
 			"room":
 				room_code = ev[1]
