@@ -43,6 +43,7 @@ var on_moved: Callable    # (key, {"to", "offset", "keys"}): each prop as soon a
 var budget_ms := 0.0                     # 0: all at once; else work this long each frame...
 var first_ms := 0.0                      # ...after this long at once to start with
 var edge := 0.0                          # m: the inner faces of the map's walls are this far from the middle (0: no walls)
+var outline: RefCounted = null           # map_edge.gd: on a map that isn't square, where they are
 var stop := false                        # (set by the caller: give up)
 var steps := 0                           # (how many steps it took in all: for the tests)
 
@@ -289,6 +290,8 @@ func _breathe() -> void:
 func _inward(k: Dictionary, xf: Transform3D) -> Transform3D:
 	if edge <= 0.0:
 		return xf
+	if outline != null and outline.shaped():
+		return _inward_shaped(k, xf)
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	for p: Vector3 in k["points"]:
@@ -304,6 +307,27 @@ func _inward(k: Dictionary, xf: Transform3D) -> Transform3D:
 		elif lo[j] < -edge - 0.005:
 			d[j] = -edge + 0.002 - lo[j]
 	return xf if d == Vector2.ZERO else xf.translated(Vector3(d.x, 0.0, d.y))
+
+
+# The same inside a shaped wall: in off whichever stretch it reaches furthest into, and again if that isn't enough.
+func _inward_shaped(k: Dictionary, xf: Transform3D) -> Transform3D:
+	var to := xf
+	for turn in 6:
+		var worst := 0.005 if turn == 0 else 0.0
+		var at := Vector3.ZERO
+		for p: Vector3 in k["points"]:
+			var q := to * p
+			if outline.within(q.x, q.z, -outline.FACE):
+				continue
+			var d: float = outline.past(q.x, q.z) - outline.FACE
+			if d > worst:
+				worst = d
+				at = q
+		if at == Vector3.ZERO:
+			break
+		var way: Vector2 = outline.inward(at.x, at.z) * (worst + 0.002)
+		to = to.translated(Vector3(way.x, 0.0, way.y))
+	return to
 
 
 func _lowest(b: Dictionary) -> float:

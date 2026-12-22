@@ -427,6 +427,8 @@ func _rebuild_ground() -> void:
 	var shell := map.duplicate(true)
 	shell["pieces"] = []
 	main.load_map(shell, "")
+	if main.EDGE.shaped():   # (the way to see where it runs from anywhere; a round only has the shimmer)
+		main.world_root.add_child(main.MapBarrier.line(main.EDGE, main.terrain_height))
 
 
 func _rebuild_all() -> void:
@@ -1312,6 +1314,7 @@ func redo() -> void:
 # Online, undo only puts back the things we changed in that step (touched), leaving everyone else's work alone.
 func _restore(text: String, touched := {}) -> void:
 	var was_size: float = map["size"]
+	var was_outline: Array = map.get("outline", [])
 	var was_ground: String = map["ground_color"] + map["wall_color"]
 	if online:
 		_restore_parts(MapData.clean(JSON.parse_string(text)), touched)
@@ -1321,7 +1324,7 @@ func _restore(text: String, touched := {}) -> void:
 	dirty = true
 	var keep := selected if selected < map["pieces"].size() else -1
 	_rebuild_all()
-	if map["size"] != was_size or map["ground_color"] + map["wall_color"] != was_ground:
+	if map["size"] != was_size or map.get("outline", []) != was_outline or map["ground_color"] + map["wall_color"] != was_ground:
 		_rebuild_ground()
 	_sync_settings()
 	select(keep)
@@ -1339,7 +1342,7 @@ func set_setting(key: String, value) -> void:
 		var tt: Dictionary = map["terrain"]
 		_move_onto_terrain(Terrain.resample(tt, float(map["size"])) if tt.get("shaped", false) else Terrain.generate(str(tt["biome"]), float(map["size"]), int(tt.get("seed", 1))))
 		_rebuild_all()
-	if key in ["size", "ground_color", "wall_color", "time", "weather", "cycle", "backdrop"]:
+	if key in ["size", "outline", "ground_color", "wall_color", "time", "weather", "cycle", "backdrop"]:
 		_rebuild_ground()
 	_after_change()
 	if key == "size":
@@ -3569,7 +3572,7 @@ func _shared_view(m: Dictionary) -> Dictionary:
 		ps[p.get("id", "")] = p.duplicate(true)
 	var st := {}
 	for k in MapData.SETTING_KEYS:
-		st[k] = m[k]
+		st[k] = m.get(k, [])   # ([]: a square map has no outline)
 	return {"pieces": ps, "settings": st}
 
 
@@ -3667,8 +3670,10 @@ func apply_remote(ops: Array) -> void:
 				if v == null:
 					continue
 				map[op["k"]] = v
+				if op["k"] == "outline" and v.is_empty():
+					map.erase("outline")   # (square)
 				settings = true
-				if op["k"] in ["size", "ground_color", "wall_color", "terrain"]:
+				if op["k"] in ["size", "ground_color", "wall_color", "terrain", "outline"]:
 					ground = true
 				clean_op = {"o": "set", "k": op["k"], "v": v}
 			"put":
@@ -3725,8 +3730,10 @@ func _restore_parts(old: Dictionary, touched: Dictionary) -> void:
 	for key in touched:
 		if key.begins_with("setting:"):
 			var k: String = key.substr(8)
-			map[k] = old[k]
-			if k in ["size", "ground_color", "wall_color", "terrain"]:
+			map[k] = old.get(k, [])
+			if k == "outline" and map[k].is_empty():
+				map.erase(k)   # (square)
+			if k in ["size", "ground_color", "wall_color", "terrain", "outline"]:
 				ground = true
 			continue
 		if _claimed_by_other(key) != 0:
@@ -5875,6 +5882,7 @@ func settle_selected() -> void:
 	var s: RefCounted = Settle.new(root.get_world_3d(), get_tree())
 	s.ignore(_soft_bodies())   # (a prop falls through foam and clouds)
 	s.edge = float(map["size"]) + 0.5   # (the inner faces of the map's walls, as a round builds them)
+	s.outline = MapData.MapEdge.of(map)
 	var was := {}
 	for i in mini(nodes.size(), map["pieces"].size()):
 		var p := piece(i)

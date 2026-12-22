@@ -1575,10 +1575,9 @@ func _send_state() -> void:
 # ---------------- movement checks (host) ----------------
 
 func _in_bounds(pos: Vector3) -> bool:
-	var limit: float = main.MAP_HALF + 0.4
 	# (up to the map's own ceiling: it was a fixed 25 m, so on a map with a higher one the host kept snapping
 	# joined players back down as soon as they flew or bounced past 25 m)
-	return absf(pos.x) <= limit and absf(pos.z) <= limit and pos.y > -3.0 and pos.y < maxf(float(main.CEILING), 24.0) + 1.0
+	return main.EDGE.within(pos.x, pos.z, -0.4) and pos.y > -3.0 and pos.y < maxf(float(main.CEILING), 24.0) + 1.0
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -3542,7 +3541,7 @@ func _build_refuse(id: int, ops: Array, why: String) -> void:
 		if typeof(op) != TYPE_DICTIONARY:
 			continue
 		if op.get("o") == "set" and op.get("k") in MapData.SETTING_KEYS:
-			fix.append({"o": "set", "k": op["k"], "v": ed.map[op["k"]]})
+			fix.append({"o": "set", "k": op["k"], "v": ed.map.get(op["k"], [])})
 			continue
 		var pid := str(op.get("id", ""))
 		if pid == "" or seen.has(pid):
