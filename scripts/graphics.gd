@@ -326,21 +326,26 @@ var scenery_hell := false
 const HELL_LOOK := {"top": Color(0.1, 0.02, 0.018), "mid": Color(0.4, 0.07, 0.035), "horizon": Color(0.95, 0.3, 0.08),
 		"ground": Color(0.22, 0.05, 0.02), "cloud": Color(0.07, 0.025, 0.025), "fog": Color(0.55, 0.17, 0.08),
 		"sun": Color(1.0, 0.8, 0.68)}   # (the sun stays near white: demons and dark props keep their own colours)
+# ...and the "Lava swamp" scenery (lava_swamp.gd, Dec 22) its own: smoke-brown overhead, a sullen red glow low down.
+const SWAMP_LOOK := {"top": Color(0.055, 0.042, 0.04), "mid": Color(0.15, 0.07, 0.052), "horizon": Color(0.58, 0.17, 0.075),
+		"ground": Color(0.14, 0.05, 0.03), "cloud": Color(0.05, 0.036, 0.034), "fog": Color(0.36, 0.125, 0.075), "sun": Color(1.0, 0.88, 0.8)}
+var hell_look := HELL_LOOK
 
 
-func set_scenery_hell(on: bool) -> void:
+func set_scenery_hell(on: bool, look := HELL_LOOK) -> void:
 	scenery_hell = on
+	hell_look = look
 	_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
 
 
-static func _hellish(t: Dictionary) -> Dictionary:
+static func _hellish(t: Dictionary, look := HELL_LOOK) -> Dictionary:
 	var o := t.duplicate()
 	var k := lerpf(1.0, 0.35, float(t["stars"]))
 	for key in ["top", "mid", "horizon", "ground", "cloud", "fog"]:
-		var c: Color = HELL_LOOK[key] * k
+		var c: Color = look[key] * k
 		c.a = 1.0
 		o[key] = c
-	o["sun_color"] = (t["sun_color"] as Color) * HELL_LOOK["sun"]
+	o["sun_color"] = (t["sun_color"] as Color) * look["sun"]
 	return o
 
 
@@ -454,7 +459,7 @@ func _apply_look(t: Dictionary) -> void:
 	if scenery_ash:
 		t = _ashen(t)
 	if scenery_hell:
-		t = _hellish(t)
+		t = _hellish(t, hell_look)
 		w = w.duplicate()
 		w["clouds"] = maxf(w["clouds"], 0.85)
 		w["overcast"] = minf(w["overcast"], 0.15)

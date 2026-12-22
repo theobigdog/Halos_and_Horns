@@ -1,5 +1,6 @@
 # Scenery past the map's walls (Ted's wife's notes, Nov 21): a map setting, "backdrop":
-#   none, hills, ocean, mountains, city, rainbow, island, hellscape (hellscape.gd), battleground (battleground_scenery.gd) or ash_day (ash_day.gd).
+#   none, hills, ocean, mountains, city, rainbow, island, hellscape (hellscape.gd), battleground (battleground_scenery.gd), ash_day (ash_day.gd)
+#   or lava_swamp (lava_swamp.gd).
 # (Ted, Nov 26: "a nice first attempt, but very basic... not believable as actual scenery. Add a bit more detail
 # and graphical refinement so it feels more immersive.") Now it's real terrain: a ring of ground round the map
 # with its own shape for each kind, coloured by height and steepness, with patchwork fields and hedgerows on the
@@ -18,8 +19,8 @@ const Graphics = preload("res://scripts/graphics.gd")
 static func _low() -> bool:
 	return Graphics.quality <= 0
 
-const KINDS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day"]   # (new kinds go last: maps store the name)
-const NAMES := ["None", "Rolling hills", "Ocean", "Mountains", "City skyline", "Rainbow valley", "Floating island (Heaven's Gate)", "Hellscape (lava moat)", "Battleground (medieval and hell)", "Ash daylight (ruined towers)"]
+const KINDS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (new kinds go last: maps store the name)
+const NAMES := ["None", "Rolling hills", "Ocean", "Mountains", "City skyline", "Rainbow valley", "Floating island (Heaven's Gate)", "Hellscape (lava moat)", "Battleground (medieval and hell)", "Ash daylight (ruined towers)", "Lava swamp"]
 
 const SEA_SHADER := """
 shader_type spatial;
@@ -148,6 +149,8 @@ static func make(kind: String, half: float, seed_text: String, hole := 0.0, grou
 			load("res://scripts/battleground_scenery.gd").build(n, half, _hole, load("res://scripts/backdrop.gd"))
 		"ash_day":
 			load("res://scripts/ash_day.gd").build(n, half, rng, ground, _hole, load("res://scripts/backdrop.gd"))
+		"lava_swamp":   # (Dec 22; its own file too)
+			load("res://scripts/lava_swamp.gd").build(n, half, rng, ground, _hole, load("res://scripts/backdrop.gd"))
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n

@@ -1362,7 +1362,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	graphics.set_weather(map_data["weather"])
 	graphics.set_day_cycle(map_data["cycle"])
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
-	graphics.set_scenery_hell(map_data["backdrop"] == "hellscape")
+	graphics.set_scenery_hell(map_data["backdrop"] in ["hellscape", "lava_swamp"], graphics.SWAMP_LOOK if map_data["backdrop"] == "lava_swamp" else graphics.HELL_LOOK)
 	graphics.set_scenery_ash(map_data["backdrop"] == "ash_day")
 
 

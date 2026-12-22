@@ -22,8 +22,9 @@ const BIOMES := {
 	"heaven": "Heaven's Gate: cloud hills",
 	"lake": "Lakeside: a lake with a sandy beach",
 	"river": "River valley: a wide shallow river",
+	"swamp": "Lava swamp: cracked crust and slow lava",
 }
-const _BIOME_ID := {"meadow": 0, "highlands": 1, "snowfield": 2, "dunes": 3, "hell": 4, "heaven": 5, "lake": 6, "river": 7}
+const _BIOME_ID := {"meadow": 0, "highlands": 1, "snowfield": 2, "dunes": 3, "hell": 4, "heaven": 5, "lake": 6, "river": 7, "swamp": 4}   # (the swamp has its own look (SWAMP_MAIN); blocks laid on it blend as on hell's ground)
 const MAX_N := 161             # heights per side at most (a big map gets a coarser step)
 const CLEAR := 5.0             # the middle stays gentle for this far (the starts and the shrine usually go there)
 const WALL_BAND := 5.0         # ...and the ground comes back to level this far inside the walls
@@ -80,6 +81,11 @@ static func generate(biome: String, half: float, seed := 1) -> Dictionary:
 			fn.frequency = 1.0 / 40.0
 			amp = 2.0
 			water = -0.35
+		"swamp":
+			fn.frequency = 1.0 / 26.0
+			amp = 2.4
+			slope = 0.55
+			water = LavaSwamp().LAVA_Y
 	var warp := FastNoiseLite.new()
 	warp.seed = seed + 101
 	warp.frequency = 1.0 / 60.0
@@ -105,6 +111,8 @@ static func generate(biome: String, half: float, seed := 1) -> Dictionary:
 					y = (absf(v) * 1.4 + v * 0.3) * amp   # (billows)
 				"lake", "river":
 					y = v * amp + amp * 0.3
+				"swamp":
+					y = maxf(v * amp, v * amp * 0.25) + 0.12   # (low hummocks; the lava lies in the channels dug below)
 				_:
 					y = v * amp
 			# gentle in the middle, and level again by the walls
@@ -120,10 +128,12 @@ static func generate(biome: String, half: float, seed := 1) -> Dictionary:
 			elif biome == "river":
 				var bend := sin(x / 17.0) * 6.0 + warp.get_noise_2d(x, 0.0) * 10.0
 				bed = 1.0 - smoothstep(0.45, 1.6, absf(z - half * 0.3 - bend) / 5.0)
+			elif biome == "swamp":
+				bed = (1.0 - smoothstep(0.10, 0.34, absf(warp.get_noise_2d(x * 1.7 + 40.0, z * 1.7)))) * smoothstep(CLEAR, CLEAR + 4.0, r)
 			if biome == "lake" or biome == "river":
 				y = maxf(y, 0.08)   # (dry land stays above the beach: no sandy hollows far from the water)
 			if bed > 0.0:
-				y = lerpf(y, -1.15, bed * smoothstep(0.0, 2.0, edge))
+				y = lerpf(y, -1.15, bed * (smoothstep(1.5, 5.0, edge) if biome == "swamp" else smoothstep(0.0, 2.0, edge)))
 			h[j * n + i] = y
 	_relax(h, n, step, slope)
 	var out := {"biome": biome, "seed": seed, "step": step, "n": n, "h": pack(h)}
@@ -280,7 +290,7 @@ static func make(t: Dictionary, snow := false, heights := PackedFloat32Array()) 
 	root.add_child(body)
 	_collide(root, t, h)
 	if t.has("water"):
-		root.add_child(_water(float(t["water"]), (n - 1) * step))
+		root.add_child(_water(float(t["water"]), (n - 1) * step) if t["biome"] != "swamp" else _lava(float(t["water"]), (n - 1) * step))
 	# the land the ground blocks blend into (ground_mix.gd), while this one is the map's
 	var biome_id: int = _BIOME_ID.get(str(t["biome"]), 0)
 	var wat := float(t.get("water", -999.0))
@@ -429,8 +439,10 @@ static func _collide(root: Node3D, t: Dictionary, h: PackedFloat32Array) -> void
 	var o := -(n - 1) * step * 0.5
 	var hs := PackedFloat32Array()
 	hs.resize(n * n)
+	# (you walk on the lava, not in it: it can't be seen through, and a small disguised demon would vanish under it)
+	var least := float(t["water"]) if t["biome"] == "swamp" and t.has("water") else -INF
 	for k in n * n:
-		hs[k] = h[k] / step
+		hs[k] = maxf(h[k], least) / step
 	var faces := PackedVector3Array()
 	if not _holes.is_empty():
 		# the squares under a hole lose their corners; every square touching one of those is drawn as a mesh
@@ -557,7 +569,7 @@ static func material(biome: String, water: float, snow: bool) -> ShaderMaterial:
 	if not _mats.has(key):
 		GroundBlock._globals()
 		var m := ShaderMaterial.new()
-		m.shader = _shader(GroundBlock._quality() == 0)
+		m.shader = _shader(GroundBlock._quality() == 0, biome == "swamp")
 		m.set_shader_parameter("biome", _BIOME_ID.get(biome, 0))
 		m.set_shader_parameter("water", water)
 		m.set_shader_parameter("snowy", 1.0 if biome == "snowfield" else 0.0)
@@ -570,14 +582,16 @@ static var _shaders := {}
 
 
 # The ground blocks' own surfaces (everything above their vertex()), mixed by slope and height for each biome.
-static func _shader(low: bool) -> Shader:
-	var k := "low" if low else "full"
+static func _shader(low: bool, swamp := false) -> Shader:
+	var k := ("low" if low else "full") + ("_swamp" if swamp else "")
 	if not _shaders.has(k):
 		var src: String = GroundBlock.SHADER
 		var helpers := src.substr(0, src.find("void vertex()"))
 		helpers = helpers.replace("render_mode cull_back;", "render_mode cull_back;\nuniform int biome = 0;\nuniform float water = -999.0;\nuniform float snowy = 0.0;\nvarying float slope;" + ("\n#define LOW" if low else ""))
 		var sh := Shader.new()
 		sh.code = helpers + _TERRAIN_MAIN
+		if swamp:   # (Dec 22: the ground the lava swamp's scenery has, so the two run together)
+			sh.code = helpers + LavaSwamp().GROUND + _TERRAIN_MAIN.replace("land_top(biome, water, p, y, slope, c, h, em);", "sw_ground(p, y - water, slope, pxm, c, h, em);")
 		_shaders[k] = sh
 	return _shaders[k]
 
@@ -645,6 +659,24 @@ void fragment() {
 #endif
 }
 """
+
+
+# The lava swamp's own (loaded only for a map that has one).
+static func LavaSwamp() -> GDScript:
+	return load("res://scripts/lava_swamp.gd")
+
+
+# Slow lava over the low ground (it does no harm, like the moat's).
+static func _lava(level: float, size: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "Lava"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(size, size)
+	mi.mesh = pm
+	mi.position.y = level
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.material_override = LavaSwamp().lava_material()
+	return mi
 
 
 # Still water over the low ground: a sheet, a little see-through near the shore, with slow ripples.
