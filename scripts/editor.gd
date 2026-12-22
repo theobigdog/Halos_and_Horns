@@ -7540,7 +7540,7 @@ func _cells_resized(cells: String, ai: int, side: int, n: int) -> String:
 var _terrain_pick: OptionButton
 # Scenery and weather that suit each kind of land (set when that land is first picked; change them after if you like).
 const _TERRAIN_SCENERY := {"meadow": ["hills", ""], "highlands": ["mountains", ""], "snowfield": ["mountains", "snow"],
-		"dunes": ["none", "clear"], "hell": ["hellscape", "fog"], "heaven": ["island", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""]}
+		"dunes": ["none", "clear"], "hell": ["hellscape", "fog"], "heaven": ["island", "sunny_cloudy"], "lake": ["hills", ""], "river": ["hills", ""], "swamp": ["lava_swamp", "clear"]}
 
 
 func set_terrain(biome: String, reroll := false) -> void:

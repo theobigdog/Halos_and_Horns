@@ -179,7 +179,7 @@ class Clay:
             self.hulls.append(hull)
 
     # An egg: middle c, half sizes r, turned by the 3 x 3 matrix B (its columns the egg's own axes).
-    def egg(self, c, r, B=None, k=0.05, mat=0.0, cutit=False, pw=2.0, solid=False):
+    def egg(self, c, r, B=None, k=0.05, mat=0.0, cutit=False, pw=2.0, solid=False, flat=False):
         c, r = np.asarray(c, dtype=np.float64), np.asarray(r, dtype=np.float64)
         B = np.eye(3) if B is None else np.asarray(B)
         reach = np.abs(B) @ r + max(k, self.h * 3) + 0.05
@@ -194,7 +194,8 @@ class Clay:
         if cutit:
             self.cut(d, s, k)
         else:
-            self.add(d, [L[..., 0], L[..., 2], L[..., 1], np.full(X.shape, mat)], s, k)
+            z0 = np.zeros(X.shape)   # (flat: wood with no trunk to run round)
+            self.add(d, [z0, z0, L[..., 1], z0] if flat else [L[..., 0], L[..., 2], L[..., 1], np.full(X.shape, mat)], s, k)
         if solid:
             hull = []
             for la in (-0.8, 0.0, 0.8):
@@ -385,11 +386,11 @@ def vertebra(cl, c, B, s=1.0, spine=1.0, wing=1.0, broken="", solid=True, lean=0
 
     X, Y, Z = B[:, 0], B[:, 1], B[:, 2]
     thin = cl.h * 1.15
-    zz = [-0.46, -0.40, -0.30, -0.12, 0.0, 0.12, 0.30, 0.40, 0.46]
-    rr = [0.40, 0.465, 0.42, 0.355, 0.34, 0.355, 0.42, 0.465, 0.40]
+    zz = [-0.365, -0.32, -0.24, -0.10, 0.0, 0.10, 0.24, 0.32, 0.365]   # (well short of the next one's: smoothing closes small gaps)
+    rr = [0.41, 0.475, 0.43, 0.325, 0.30, 0.325, 0.43, 0.475, 0.41]
     cl.sweep([P(0, 0, z) for z in zz], [r * 1.12 * s for r in rr], [r * s for r in rr], X, k=0.03 * s, solid=1 if solid else 0)
     for e in (-1, 1):   # the dished end plates
-        cl.egg(P(0, 0, e * 0.60), V(0.34, 0.32, 0.17) * s, B, k=0.05 * s, cutit=True)
+        cl.egg(P(0, 0, e * 0.50), V(0.34, 0.32, 0.18) * s, B, k=0.05 * s, cutit=True)
     for sx in (-1, 1):
         # pedicle, then the lamina leaning in to the spine
         cl.sweep([P(sx * 0.27, 0.26, 0.05), P(sx * 0.31, 0.52, 0.03), P(sx * 0.27, 0.74, -0.02), P(sx * 0.08, 0.94, -0.10)],
@@ -399,7 +400,7 @@ def vertebra(cl, c, B, s=1.0, spine=1.0, wing=1.0, broken="", solid=True, lean=0
             cl.sweep([P(sx * 0.28, 0.62, 0.0), P(sx * (0.28 + 0.28 * w), 0.72, -0.04), P(sx * (0.28 + 0.56 * w), 0.80, -0.10), P(sx * (0.28 + 0.74 * w), 0.84, -0.13)],
                      [0.17 * s, 0.12 * s, 0.115 * s, 0.15 * s], [max(0.12 * s, thin), max(0.095 * s, thin), max(0.095 * s, thin), max(0.13 * s, thin)], Z, k=0.12 * s, solid=1 if solid else 0)
         for e in (-1, 1):   # the joint faces, growing out of the arch to over and under the next one's
-            cl.sweep([P(sx * 0.25, 0.70, e * 0.02), P(sx * 0.25, 0.76 + 0.02 * e, e * 0.24), P(sx * 0.24, 0.80 + 0.04 * e, e * 0.47)],
+            cl.sweep([P(sx * 0.25, 0.70, e * 0.02), P(sx * 0.25, 0.76 + 0.02 * e, e * 0.24), P(sx * 0.24, 0.80 + 0.05 * e, e * 0.46)],
                      [0.13 * s, 0.12 * s, 0.125 * s], [max(0.10 * s, thin), max(0.085 * s, thin), max(0.06 * s, thin)], X, k=0.10 * s)
     n = 7
     h = 1.15 * spine * (0.35 if broken == "spine" else 1.0)
@@ -818,11 +819,13 @@ def wood(name, clay, trunk, soot=0.5, floor=-0.3, extra=None, heart=None, ash=0.
 
 # A crack with fire in it, down a trunk: a groove along pts (on the surface), `w` half as wide, going `deep` m in; marks
 # how deep in it each spot is (UV2.y) for the shader to light.
-def fissure(cl, pts, w, deep, inward):
+def fissure(cl, pts, w, deep, inward, broken=0.0, seed=3.0):
     pts = np.asarray(pts, dtype=np.float64)
     n = len(pts)
     u = np.linspace(0, 1, n)
     ww = w * np.sin(np.clip(u * 1.04 + 0.02, 0, 1) * math.pi) ** 0.55 * (0.75 + 0.5 * noise1(u * 7, 3.0))
+    if broken:   # (pinched shut here and there)
+        ww = ww * step01(broken - 0.12, broken + 0.12, noise1(u * n * 0.42 + seed, seed))
     inw = np.asarray(inward, dtype=np.float64)
     m = deep + 0.4
     s, (X, Y, Z) = cl._box(pts.min(0) - m, pts.max(0) + m)
@@ -842,7 +845,7 @@ def fissure(cl, pts, w, deep, inward):
         near = d < best
         best = np.where(near, d, best)
         g = np.clip(0.5 + dep / deep * 1.1, 0, 1) * np.clip(1.6 - rest / np.maximum(half + 0.10, 1e-3), 0, 1)
-        glow = np.maximum(glow, np.where(ww[i] > 0.01, g, 0))
+        glow = np.maximum(glow, np.where(ww[i] > 0.015, g, 0))
     cl.cut(best, s, 0.05)
     cl.Q[(*s, 3)] = np.maximum(cl.Q[(*s, 3)], glow)
 
@@ -878,7 +881,7 @@ def round_wood(cl, line, r, k=0.15, ridges=6, rough=0.12, solid=0, seed=0.0, sin
         best = np.where(near, d, best)
         ca, sa, qs = np.where(near, np.cos(an), ca), np.where(near, np.sin(an), sa), np.where(near, at + u * L, qs)
         at += L
-    cl.add(best, [ca, sa, qs, None], s, k)
+    cl.add(best, [ca * 0.5, sa * 0.5, qs, None], s, k)   # (half as long: a limb, few slabs round it)
     n = len(line)
     for g in range(solid):
         i0, i1 = round(g * (n - 1) / solid), round((g + 1) * (n - 1) / solid)
@@ -893,7 +896,7 @@ def round_wood(cl, line, r, k=0.15, ridges=6, rough=0.12, solid=0, seed=0.0, sin
 # The great stump's own measures (metres). Its door is toward +z; the way out at the back is low; a broken-out hole over
 # the steps opens onto what is left of a limb.
 ST_H = 13.2          # about how high its tallest splinters stand
-ST_FLOOR = 0.10      # what you stand on inside
+ST_FLOOR = 0.17      # what you stand on inside
 DOOR_W, DOOR_H = 2.5, 4.9       # the split at the front: its width at the ground, where it closes
 BACK_A = math.radians(-118)     # the low way in: its direction from the middle (0 = +x, 90 = +z)
 BACK_W, BACK_H = 1.9, 2.35
@@ -967,7 +970,7 @@ def make_stump():
         cl.egg((math.cos(a) * r0, 0.62, math.sin(a) * r0), (1.05, hgt - 0.55, w), np.stack([V(math.cos(a), 0, math.sin(a)), V(0, 1, 0), V(-math.sin(a), 0, math.cos(a))], -1), k=0.15, cutit=True, pw=2.6)
     # (their floors, and the whole floor: level again)
     fl = np.maximum(rad - 5.0, Y - ST_FLOOR - 0.04 * (noise3(X * 1.1, Y * 0, Z * 1.1) - 0.5) * 2)
-    cl.add(fl, [X * 0.3, Z * 0.3, rad, np.zeros(Y.shape)], s, 0.0)
+    cl.add(fl, [np.zeros(Y.shape), np.zeros(Y.shape), rad, np.zeros(Y.shape)], s, 0.0)
     # the hole over the ledge
     B = np.stack([V(math.cos(LEDGE_A), 0, math.sin(LEDGE_A)), V(0, 1, 0), V(-math.sin(LEDGE_A), 0, math.cos(LEDGE_A))], -1)
     cl.egg((math.cos(LEDGE_A) * 3.7, LEDGE_Y + 1.12, math.sin(LEDGE_A) * 3.7), (1.9, 1.35, 0.92), B, k=0.12, cutit=True, pw=2.8)
@@ -983,11 +986,11 @@ def make_stump():
         c = V(math.cos(a) * (ri - 0.32), y - 0.22, math.sin(a) * (ri - 0.32))
         B = np.stack([V(math.cos(a), 0, math.sin(a)), V(0, 1, 0), V(-math.sin(a), 0, math.cos(a))], -1)
         r = (0.95, 0.22, 0.62) if not last else (1.05, 0.24, 0.85)
-        cl.egg(c, r, B, k=0.05, pw=7.0)
+        cl.egg(c, r, B, k=0.05, pw=7.0, flat=True)
         # (a knee of wood under each, back to the wall: not the low ones, you hide under these)
-        cl.egg(c + V(math.cos(a) * 0.55, -0.35, math.sin(a) * 0.55), (0.45, 0.5, 0.25), B, k=0.12)
+        cl.egg(c + V(math.cos(a) * 0.55, -0.35, math.sin(a) * 0.55), (0.45, 0.5, 0.25), B, k=0.12, flat=True)
     c = V(math.cos(LEDGE_A) * 2.75, LEDGE_Y - 0.24, math.sin(LEDGE_A) * 2.75)
-    cl.egg(c, (1.25, 0.24, 1.25), np.stack([V(math.cos(LEDGE_A), 0, math.sin(LEDGE_A)), V(0, 1, 0), V(-math.sin(LEDGE_A), 0, math.cos(LEDGE_A))], -1), k=0.05, pw=6.0)
+    cl.egg(c, (1.25, 0.24, 1.25), np.stack([V(math.cos(LEDGE_A), 0, math.sin(LEDGE_A)), V(0, 1, 0), V(-math.sin(LEDGE_A), 0, math.cos(LEDGE_A))], -1), k=0.05, pw=6.0, flat=True)
     # ... and what is left of the limb outside it: a stub you can stand on, broken off
     d2 = V(math.cos(LEDGE_A), 0.0, math.sin(LEDGE_A))
     n2 = V(-d2[2], 0, d2[0])
@@ -1053,12 +1056,17 @@ def make_stump():
     # the heart of it still burning: cracks across the floor and up the inside of the walls (what lights it in there)
     for line, w in [([(-1.9, -0.9), (-1.0, -0.5), (-0.3, 0.15), (0.5, 0.1), (1.2, 0.7), (1.9, 0.8)], 0.15), ([(-0.35, 0.1), (-0.5, 0.9), (-0.1, 1.7)], 0.10), ([(0.4, 0.1), (0.8, -0.8), (0.6, -1.7)], 0.11)]:
         ln = spline([(x, ST_FLOOR + 0.03, z) for x, z in line], 16)
-        fissure(cl, ln, w, 0.24, np.tile(V(0, -1.0, 0), (16, 1)))
+        fissure(cl, ln, w, 0.13, np.tile(V(0, -1.0, 0), (16, 1)))
     for a, y0, y1, w in [(262, 2.2, 7.2, 0.13), (80, 5.4, 9.0, 0.12), (200, 6.0, 9.4, 0.12), (330, 2.0, 5.6, 0.12)]:
         ys = np.linspace(y0, y1, 14)
         an = math.radians(a) + 0.10 * np.sin(ys * 1.9 + a)
         r = st_in(ys) - 0.04
         fissure(cl, np.stack([np.cos(an) * r, ys, np.sin(an) * r], -1), w, 0.4, np.stack([np.cos(an), np.zeros(14), np.sin(an)], -1))
+
+    # (the floor is floor all the way across, whichever cut last touched it)
+    on_floor = (Y < ST_FLOOR + 0.16) & (rad < st_in(np.zeros(1)) - 0.12)
+    cl.Q[..., 0][on_floor] = 0.0
+    cl.Q[..., 1][on_floor] = 0.0
 
     def heart(p):
         rr = np.hypot(p[:, 0], p[:, 2])
@@ -1115,11 +1123,11 @@ def trunk(cl, H, r0, r1, lean, N, seed, flare=1.0, slab=1.0, jag=0.9, hollow=Non
 
 def burn(cl, mid, rad, splits, deep=0.3):
     for a, y0, y1, w in splits:
-        ys = np.linspace(y0, y1, 12)
-        an = math.radians(a) + 0.10 * np.sin(ys * 2.3 + a) + 0.06 * np.sin(ys * 5 + a)
+        ys = np.linspace(y0, y1, 22)
+        an = math.radians(a) + 0.10 * np.sin(ys * 2.3 + a) + 0.08 * np.sin(ys * 5 + a) + 0.05 * np.sin(ys * 9 + a * 2)
         mx, mz = mid(ys)
         r = rad(ys) * 1.02
-        fissure(cl, np.stack([mx + np.cos(an) * r, ys, mz + np.sin(an) * r], -1), w, deep, np.stack([-np.cos(an), np.zeros(12), -np.sin(an)], -1))
+        fissure(cl, np.stack([mx + np.cos(an) * r, ys, mz + np.sin(an) * r], -1), w, deep, np.stack([-np.cos(an), np.zeros(22), -np.sin(an)], -1), 0.36, a * 0.1 + 40)
 
 
 def limb(cl, mid, rad, y, a, L, r, up, seed, forks=2, solid=1):
@@ -1177,7 +1185,7 @@ def make_trees():
     tree_roots(cl, 1.15, 1.4, 5.0, 7)
     limb(cl, mid, rad, 3.6, 20, 1.6, 0.2, 0.9, 1.1, 1)
     limb(cl, mid, rad, 2.9, 215, 1.2, 0.17, 0.7, 2.1, 0)
-    burn(cl, mid, rad, [(90, 0.1, 4.2, 0.2), (190, 0.3, 3.0, 0.12), (-40, 1.0, 4.1, 0.13)], 0.42)
+    burn(cl, mid, rad, [(84, 0.1, 4.3, 0.13), (190, 0.3, 3.0, 0.10), (-40, 1.0, 4.1, 0.11), (131, 0.8, 2.6, 0.08)], 0.4)
     wood("swamp_tree_split", cl, None, far=3)
     # c: a low burnt stump, its middle rotted out: low cover, and a bowl to crouch in
     cl = Clay((-2.9, -0.4, -2.9), (2.9, 3.0, 2.9), 0.05)

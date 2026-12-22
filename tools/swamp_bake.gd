@@ -22,6 +22,8 @@ const TARGET := {
 	"swamp_tree_stump": [5000, 2200, 0, 1400],
 }
 
+const FIRE_DEPTH := 0.35
+
 
 func _initialize() -> void:
 	var only := []
@@ -58,8 +60,8 @@ func _bake(name: String) -> void:
 		if t[k] == 0:
 			continue
 		var a: Array = full[0] if k < 2 else _read(name + "_far")[0]
-		var idx := _thin(a, t[k])
-		var part := _only(a, idx)
+		var idx := _thin(a, t[k], not name.begins_with("bone_"))
+		var part := _only(a, idx, not name.begins_with("bone_"))
 		var lods := {}
 		if k < 2:
 			# (how far off the true surface each plainer version is, in metres, near enough: the engine shows it once that's under a pixel)
@@ -115,17 +117,27 @@ func _area(a: Array) -> float:
 
 
 # The corners to keep for about `tris` triangles.
-func _thin(a: Array, tris: int) -> PackedInt32Array:
+# burning: more of them kept where a crack glows (the thinning is shown those cracks half a metre deeper than they are,
+# so it won't flatten them: the fire's edge would smear over big triangles).
+func _thin(a: Array, tris: int, burning := false) -> PackedInt32Array:
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	if idx.size() <= tris * 3:
 		return idx
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if burning:
+		v = v.duplicate()
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var q: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+		for i in v.size():
+			v[i] -= n[i] * q[i * 4 + 3] * FIRE_DEPTH
 	var st := SurfaceTool.new()
-	st.create_from_arrays([a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], null, null, null, null, null, null, null, null, null, null, idx], Mesh.PRIMITIVE_TRIANGLES)
+	st.create_from_arrays([v, a[Mesh.ARRAY_NORMAL], null, null, null, null, null, null, null, null, null, null, idx], Mesh.PRIMITIVE_TRIANGLES)
 	return st.generate_lod(0.5, tris * 3)
 
 
 # The arrays with only the corners `idx` uses.
-func _only(a: Array, idx: PackedInt32Array) -> Array:
+# wood: a triangle between trunk, limb and floor belongs to one of them (its bark would run crooked across it).
+func _only(a: Array, idx: PackedInt32Array, wood := false) -> Array:
 	var now := {}
 	var v0: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n0: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
@@ -136,15 +148,31 @@ func _only(a: Array, idx: PackedInt32Array) -> Array:
 	var c := PackedColorArray()
 	var q := PackedFloat32Array()
 	var x := PackedInt32Array()
-	for i in idx:
-		if not now.has(i):
-			now[i] = v.size()
+	for at in idx.size():
+		var i := idx[at]
+		var part := Vector4(q0[i * 4], q0[i * 4 + 1], q0[i * 4 + 2], q0[i * 4 + 3])
+		var key: Variant = i
+		if wood:
+			var kinds := []      # 0 floor or step, 1 limb or root, 2 trunk
+			for k in 3:
+				var o := idx[at - at % 3 + k]
+				kinds.append(roundi(Vector2(q0[o * 4], q0[o * 4 + 1]).length() * 2.0))
+			var most: int = kinds[1] if kinds[1] == kinds[2] else kinds[0]
+			if kinds[at % 3] != most:
+				var o := idx[at - at % 3 + kinds.find(most)]
+				part.x = q0[o * 4] if most > 0 else 0.0
+				part.y = q0[o * 4 + 1] if most > 0 else 0.0
+				if most > 0:
+					part.z = v0[i].y if most == 2 else q0[o * 4 + 2]
+				key = Vector3i(i, most, o if most > 0 else 0)
+		if not now.has(key):
+			now[key] = v.size()
 			v.append(v0[i])
 			nn.append(n0[i])
 			c.append(c0[i])
 			for k in 4:
-				q.append(q0[i * 4 + k])
-		x.append(now[i])
+				q.append(part[k])
+		x.append(now[key])
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	out[Mesh.ARRAY_VERTEX] = v

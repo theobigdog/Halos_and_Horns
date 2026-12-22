@@ -8,7 +8,8 @@
 #   swamp_tree_*       burnt trees with fire in their cracks: a tall snag, a thick split trunk, a low rotted-out stump.
 # They're sculpted (tools/swamp_sculpt.py, then tools/swamp_bake.gd) and loaded from assets/swamp/ the first time a map has one.
 # Every corner carries a colour (alpha: how open it is) and CUSTOM0, where it is in its own part (bones: across, across, along in
-# metres, 0 bone / 1 horn / 2 tooth / 3 packed ash; wood: cos and sin round the trunk, metres along, how deep in a burning crack).
+# metres, 0 bone / 1 horn / 2 tooth / 3 packed ash; wood: cos and sin round the trunk, half as long on a limb, 0 on a
+# floor; metres along; how deep in a burning crack).
 # Every number here is a first guess.
 extends RefCounted
 
@@ -32,6 +33,8 @@ const WOOD_LOOKS := ["Burning inside", "Gone cold", "Ashen, embers"]
 const BONE_LOOK := [[Color(1, 1, 1), 0.0, 0.0, 0.0], [Color(0.66, 0.58, 0.5), 0.1, 2.2, 0.0], [Color(0.86, 0.87, 0.9), 0.72, 0.4, 0.0], [Color(0.82, 0.74, 0.66), 0.0, 1.6, 1.0]]
 # wood: [tint, how bright its cracks burn, ash lying on it]
 const WOOD_LOOK := [[Color(1, 1, 1), 1.0, 0.0], [Color(0.92, 0.95, 1.0), 0.0, 0.15], [Color(1.25, 1.24, 1.22), 0.45, 0.7]]
+# the bark's slabs as swamp_sculpt.py carved them: how many round, how tall (m), the seed
+const SLABS := {"swamp_stump": Vector3(30, 2.1, 1), "swamp_tree_snag": Vector3(12, 1.1, 2), "swamp_tree_split": Vector3(15, 1.25, 5), "swamp_tree_stump": Vector3(18, 0.7, 8)}
 const STUMP_LIGHT := Vector3(0.1, 1.0, 0.1)    # the glow inside, over the crack in the floor
 const STUMP_REACH := 7.5
 const STUMP_LUX := 1.7
@@ -120,7 +123,7 @@ static func material(kind: String, look: int, low: bool) -> ShaderMaterial:
 		m.set_shader_parameter("tint", l[0])
 		m.set_shader_parameter("fire", l[1])
 		m.set_shader_parameter("ash", l[2])
-		m.set_shader_parameter("around", 26.0 if kind == "swamp_stump" else 7.0)
+		m.set_shader_parameter("slabs", SLABS[kind])
 	_mats[key] = m
 	return m
 
@@ -161,11 +164,22 @@ float n3(vec3 p) {
 	return mix(mix(mix(hv(i), hv(i + vec3(1, 0, 0)), f.x), mix(hv(i + vec3(0, 1, 0)), hv(i + vec3(1, 1, 0)), f.x), f.y),
 			mix(mix(hv(i + vec3(0, 0, 1)), hv(i + vec3(1, 0, 1)), f.x), mix(hv(i + vec3(0, 1, 1)), hv(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-// fine lines where a noise crosses its middle, thinned out before they get finer than a pixel (no shimmer)
-float veins(vec3 p, float wide) {
-	float v = abs(n3(p) - 0.5);
-	float px = fwidth(v) + 0.0001;
-	return (1.0 - smoothstep(wide, wide + px * 1.5, v)) * (1.0 - smoothstep(0.08, 0.3, px));
+// straight cracks: how far from the seam between two cells (0 on it), in cells
+float seam(vec3 p) {
+	vec3 i = floor(p - 0.5);
+	float a = 9.0, b = 9.0;
+	for (int k = 0; k < 8; k++) {
+		vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2));
+		float d = distance(c + 0.2 + 0.6 * vec3(hv(c), hv(c + 17.0), hv(c + 31.0)), p);
+		b = d < a ? a : min(b, d);
+		a = min(a, d);
+	}
+	return b - a;
+}
+// (a corner's colour can come out a hair under nothing past the edge of its triangle, and pow() of that is no number at all:
+// each such dot bloomed into a white blob)
+vec3 corner(vec3 c) {
+	return pow(max(c, vec3(0.0)), vec3(2.2));
 }
 vec3 bump(vec3 vtx, vec3 nrm, float h) {
 	vec3 dx = dFdx(vtx);
@@ -176,7 +190,7 @@ vec3 bump(vec3 vtx, vec3 nrm, float h) {
 	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	vec3 b = abs(det) * nrm - g;
 	float l = length(b);
-	return l > 1e-12 ? b / l : nrm;   // (a sliver of a triangle has no slope to go by: it drew as a white blob)
+	return l > 1e-12 ? b / l : nrm;   // (a sliver of a triangle has no slope to go by)
 }
 """
 
@@ -191,7 +205,9 @@ void vertex() {
 	part = CUSTOM0;
 }
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = corner(COLOR.rgb) * 1.12;
+	c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.10);
+	float open = clamp(COLOR.a, 0.0, 1.0);
 	float is_horn = smoothstep(0.3, 0.7, part.w) * (1.0 - smoothstep(1.3, 1.7, part.w));
 	float is_dirt = smoothstep(2.4, 2.7, part.w);
 	float px = length(fwidth(op));
@@ -202,7 +218,12 @@ void fragment() {
 	grain = grain * 0.6 + n3(g * vec3(2.3, 2.3, 2.6) + 11.0) * 0.4;
 	float pores = n3(op * 34.0);
 	float fine = 1.0 - smoothstep(0.012, 0.05, px);      // (the fine things go before they'd shimmer)
-	float crack = veins(vec3(part.xy * 5.0, part.z * 0.55) + n3(op * 3.0) * 0.5, 0.006) * smoothstep(0.45, 0.65, n3(op * 0.9 + 3.0)) * (1.0 - is_horn) * (1.0 - is_dirt);
+	float crack = smoothstep(0.42, 0.62, n3(op * 0.8 + 3.0)) * (1.0 - is_horn) * (1.0 - is_dirt);   // (only in places)
+	if (crack > 0.0) {
+		float e = seam(vec3(part.xy * 1.5, part.z * 0.5) + (n3(op * 5.0) - 0.5) * 0.12);
+		crack *= 1.0 - smoothstep(0.008, 0.014 + px * 2.0, e);
+		crack *= 1.0 - smoothstep(0.02, 0.06, px);
+	}
 	c *= 1.0 - 0.22 * fine * smoothstep(0.62, 0.85, pores) * (1.0 - is_horn);
 	c *= 1.0 - 0.62 * crack;
 	h = (grain * 0.006 - crack * 0.008 - smoothstep(0.6, 0.85, pores) * 0.002) * fine;
@@ -213,12 +234,12 @@ void fragment() {
 	float n = n3(op * 1.6);
 	float low = soot > 0.0 ? (1.0 - smoothstep(0.0, soot, op.y + (n - 0.5) * soot)) : 0.0;
 	c = mix(c, vec3(0.018, 0.014, 0.012), low * 0.82);
-	float ember = scorch * low * low * smoothstep(0.5, 0.75, n3(op * 2.6 + 5.0)) * (0.4 + 0.6 * veins(op * 3.1, 0.05));
+	float ember = scorch * low * low * smoothstep(0.5, 0.75, n3(op * 2.6 + 5.0)) * (0.4 + 0.6 * smoothstep(0.3, 0.0, seam(op * 2.2)));
 	ALBEDO = c;
 	EMISSION = vec3(1.0, 0.16, 0.02) * ember * 0.7;
 	ROUGHNESS = mix(0.86, 0.55, is_horn);
 	SPECULAR = mix(0.22, 0.4, is_horn);
-	AO = 0.35 + 0.65 * COLOR.a;
+	AO = 0.45 + 0.55 * open;
 	AO_LIGHT_AFFECT = 0.35;
 #ifndef LOW
 	NORMAL = bump(VERTEX, NORMAL, h);
@@ -226,48 +247,110 @@ void fragment() {
 }
 """
 
-# Burnt bark: slabs split finely along the trunk, ash lying where it faces up, fire at the bottom of the deep cracks.
+# Burnt bark: the slabs it was sculpted in (bark() in tools/swamp_sculpt.py, the same sums, so the dark gaps drawn here lie in
+# the ones carved there), split finely along the grain, ash lying where it faces up, fire at the bottom of the deep cracks.
+# CUSTOM0's cos and sin are 1 long on a trunk, half that on a limb or root, 0 on a floor or step.
 const BARK_SHADER := """
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float fire = 1.0;
 uniform float ash = 0.0;
-uniform float around = 8.0;      // how many grains round it (about 1/6 of them)
+uniform vec3 slabs = vec3(12.0, 1.1, 2.0);      // round it, how tall each (m), the sculpt's seed
 void vertex() {
 	op = VERTEX;
 	part = CUSTOM0;
 }
+float hb(vec3 p) {
+	uvec3 u = uvec3(ivec3(floor(p + 0.5)));
+	uint h = u.x * 1597334677u ^ u.y * 3812015801u ^ u.z * 2798796415u;
+	h = (h ^ (h >> 15u)) * 2246822519u;
+	h ^= h >> 13u;
+	h *= 3266489917u;
+	h ^= h >> 16u;
+	return float(h & 16777215u) / 16777215.0;
+}
+float nb(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hb(i), hb(i + vec3(1, 0, 0)), f.x), mix(hb(i + vec3(0, 1, 0)), hb(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(hb(i + vec3(0, 0, 1)), hb(i + vec3(1, 0, 1)), f.x), mix(hb(i + vec3(0, 1, 1)), hb(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// [which slab 0..1, how far from the gap beside it, in slabs]
+vec2 slab(vec2 at, float n, float seed) {
+	vec2 i = floor(at);
+	float f1 = 9.0, f2 = 9.0, who = 0.0;
+	for (int k = 0; k < 9; k++) {
+		vec2 c = i + vec2(float(k % 3) - 1.0, float(k / 3) - 1.0);
+		float w = n > 0.0 ? mod(c.x, n) : c.x;
+		vec2 q = abs(c + vec2(hb(vec3(w, c.y, seed)) * 0.7 + 0.15, hb(vec3(w, c.y, seed + 7.0)) * 0.8 + 0.1) - at);
+		float d = max(q.x, q.y) * 0.75 + length(q) * 0.25;
+		if (d < f1) {
+			f2 = f1;
+			f1 = d;
+			who = hb(vec3(w, c.y, seed + 13.0));
+		} else {
+			f2 = min(f2, d);
+		}
+	}
+	return vec2(who, f2 - f1);
+}
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2)) * tint;
+	vec3 c = corner(COLOR.rgb) * tint;
+	float open = clamp(COLOR.a, 0.0, 1.0);
 	vec3 up3 = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float px = length(fwidth(op));
-	vec3 g = vec3(part.xy * around, part.z * 0.9);
+	float n = n3(op * 1.3);
+	float round_ = length(part.xy);
+	vec2 dir = round_ > 0.01 ? part.xy / round_ : vec2(1.0, 0.0);
+	float turn = atan(dir.y, dir.x) / TAU;
+	vec2 s;
+	float wide;                   // (a slab's width, m)
+	vec3 g;                       // (the grain's own space: squeezed across it, long along it)
+	if (round_ > 0.75) {
+		vec2 at = vec2(turn * slabs.x, part.z / slabs.y);
+		at.x += (nb(vec3(dir.x * 2.0 + 5.0, part.z * 0.5, dir.y * 2.0 + slabs.z)) - 0.5) * 0.7;
+		at.y += (nb(vec3(dir.x * 5.0, part.z * 0.4 + 3.0, dir.y * 5.0 + slabs.z)) - 0.5) * 0.35;
+		s = slab(at, slabs.x, slabs.z);
+		wide = TAU * length(op.xz) / slabs.x;
+		g = vec3(dir * slabs.x * 0.9, part.z * 0.8);
+	} else if (round_ > 0.25) {
+		s = slab(vec2(turn * 6.0 + (n - 0.5) * 0.5, part.z * 1.3), 6.0, 3.0);
+		wide = 0.3;
+		g = vec3(dir * 4.0, part.z * 0.8);
+	} else {
+		s = slab(vec2(op.x * 1.5 + op.y * 0.7 + (n - 0.5) * 0.5, op.z * 1.0 + op.y * 0.7), 0.0, 5.0);
+		wide = 0.65;
+		g = vec3(op.x * 5.0, op.y * 5.0, op.z * 0.9);
+	}
+	float aa = px / max(wide, 0.05);
+	float gap = 1.0 - smoothstep(0.03, 0.075 + aa * 1.5, s.y);
+	gap = mix(gap, 0.12, smoothstep(0.15, 0.6, aa));      // (far off: just a little darker, nothing left to shimmer)
 	float fib = n3(g * vec3(1.6, 1.6, 1.0));
 	float h = 0.0;
-	float n = n3(op * 1.3);
 #ifndef LOW
 	float fine = 1.0 - smoothstep(0.02, 0.08, px);
-	fib = fib * 0.55 + n3(g * vec3(4.2, 4.2, 2.2) + 7.0) * 0.45;
-	float split = veins(vec3(part.xy * around * 0.9, part.z * 0.7) + n * 0.6, 0.02) + veins(vec3(part.xy * around * 0.35, part.z * 2.1) + n * 1.2, 0.012);   // along, and across into blocks
-	split = min(split, 1.0);
-	c *= 1.0 - 0.6 * split;
-	h = (fib * 0.03 - split * 0.03) * fine;
+	fib = mix(fib, n3(g * vec3(4.6, 4.6, 2.0) + 7.0), 0.45);
+	h = (fib * 0.022 + smoothstep(0.0, 0.16, s.y) * 0.035) * fine;
 #endif
-	c *= 0.62 + 0.76 * fib;
-	float lie = smoothstep(0.35, 0.8, up3.y + (n - 0.5) * 0.5) * smoothstep(0.35, 0.7, COLOR.a);
+	c *= (0.70 + 0.55 * s.x) * (0.72 + 0.56 * fib);
+	c *= 1.0 + 0.35 * smoothstep(0.05, 0.12, s.y) * smoothstep(0.26, 0.12, s.y);      // (a slab's worn edge)
+	c *= 1.0 - 0.8 * gap;
+	float lie = smoothstep(0.35, 0.8, up3.y + (n - 0.5) * 0.5) * smoothstep(0.35, 0.7, open);
 	c = mix(c, vec3(0.19, 0.175, 0.16) * (0.7 + 0.6 * n3(op * 7.0)), lie * ash);
-	// the fire: from how deep in a crack it is, breathing very slowly, cooler and crusted here and there
-	float deep = part.w;
-	float cool = smoothstep(0.35, 0.75, n3(op * 2.3 + 9.0));
-	float e = smoothstep(0.22, 0.85, deep - 0.22 * cool) * fire;
+	// the fire: from how deep in a crack it is, and in the gaps between the slabs beside one; breathing very slowly, crusted here and there
+	float deep = clamp(part.w, 0.0, 1.0);
+	float near = smoothstep(0.06, 0.3, deep);
+	float cool = smoothstep(0.4, 0.8, n3(op * vec3(3.0, 1.6, 3.0) + 9.0));
+	float e = smoothstep(0.46, 0.86, deep + (gap - 0.35 * fib) * 0.30 * near - 0.25 * cool) * fire;
 	e *= 0.9 + 0.1 * sin(TIME * 0.7 + op.y * 1.5 + op.x);
-	float lit = smoothstep(0.02, 0.4, deep) * fire;       // (the wood beside it catches the light)
-	vec3 hot = mix(vec3(0.55, 0.035, 0.004), vec3(1.0, 0.22, 0.025), smoothstep(0.15, 0.6, e));
-	hot = mix(hot, vec3(1.0, 0.52, 0.12), smoothstep(0.7, 1.0, e));
+	float lit = smoothstep(0.05, 0.6, deep) * fire;       // (the wood beside it catches the light)
+	vec3 hot = mix(vec3(0.55, 0.035, 0.004), vec3(1.0, 0.20, 0.02), smoothstep(0.15, 0.6, e));
+	hot = mix(hot, vec3(1.0, 0.46, 0.09), smoothstep(0.75, 1.0, e));
 	ALBEDO = c * (1.0 - 0.7 * e);
-	EMISSION = hot * e * 1.9 + vec3(0.35, 0.045, 0.006) * lit * 0.35;
+	EMISSION = hot * e * 1.7 + vec3(0.35, 0.045, 0.006) * lit * 0.16;
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.18;
-	AO = 0.3 + 0.7 * COLOR.a;
+	AO = 0.35 + 0.65 * open;
 	AO_LIGHT_AFFECT = 0.4;
 #ifndef LOW
 	NORMAL = bump(VERTEX, NORMAL, h);
