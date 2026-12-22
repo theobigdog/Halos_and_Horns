@@ -24,7 +24,7 @@
 #                RANGE), turning once every PERIOD seconds by the WALL CLOCK (as rides.gd's rides do: the same angle on
 #                every screen with nothing sent). The piece's "beam" picks its kind: "dark" (default; an inky, smoky
 #                cone, blend_mix, DARK_BEAM) or "flame" (a cone of fire, premultiplied, FLAME_BEAM). Both thin out
-#                near the camera, toward their edges and where they meet the ground, so nothing flashes as one sweeps
+#                near the camera, to nothing at their sides (BEAM_ACROSS) and where they meet the ground, so nothing flashes as one sweeps
 #                over you.
 #   blinding     main.gd `_tick_darkhouses` -> tick_blind(): OUR OWN angel's head in a beam (hits(): the cone, then a
 #                line of sight that only scenery blocks) puts dark_blind.gd over this screen for BLIND_TIME, eased in
@@ -1521,6 +1521,30 @@ void fragment() {
 }
 """
 
+# How squarely a line of sight crosses the beam (both beam shaders): 1 through its middle, 0 along its outline, so its
+# sides fade to nothing. Worked out in the beam's own cross-section, so it is the same seen from the side, from under
+# it or nearly end-on, and the near and the far wall agree. (The angle to the wall alone never took the strength to 0,
+# which drew the outline as a hard line on a bright sky, Dec 22.) _beam_shape() hands it the cone's numbers.
+const BEAM_ACROSS := """varying vec3 cam;
+uniform vec3 axis = vec3(1.0, 0.0, 0.0);
+uniform vec2 spread = vec2(0.12, 0.21);
+uniform float r0 = 0.35;
+float across() {
+	vec3 r = normalize(lp - cam);
+	vec3 up = vec3(-axis.y, axis.x, 0.0);
+	vec2 h = vec2(r0) + dot(lp, axis) * spread;
+	vec2 u = vec2(lp.z, dot(lp, up)) / h;
+	vec2 w = (vec2(r.z, dot(r, up)) - u * spread * dot(r, axis)) / h;
+	float c = dot(u, w);
+	return clamp(c * c / max(dot(u, u) * dot(w, w), 1e-9), 0.0, 1.0);
+}
+void vertex() {
+	uvv = UV;
+	lp = VERTEX;
+	cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
+"""
+
 # The darkness: an inky, smoky cone (it darkens what is behind it; it adds no light). Faint toward its edges and
 # seen end-on, thin near the camera (a camera inside it never goes dark at once), soft where it meets the ground.
 const DARK_BEAM := """
@@ -1539,17 +1563,16 @@ float nn(vec3 p) {
 	return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y),
 			mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-void vertex() { uvv = UV; lp = VERTEX; }
-void fragment() {
+""" + BEAM_ACROSS + """void fragment() {
 	float along = uvv.x;
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	vec3 q = lp * 0.42 - vec3(TIME * 0.6, 0.0, 0.0);
 	float sm = nn(q) * 0.55 + nn(q * 2.3 + 7.0) * 0.3 + nn(q * 5.1 + 3.0) * 0.15;
-	float a = strength * smoothstep(0.0, 0.08, along) * pow(clamp(1.0 - along, 0.0, 1.0), 0.8) * mix(0.25, 1.0, face * face);
+	float a = strength * smoothstep(0.0, 0.08, along) * pow(clamp(1.0 - along, 0.0, 1.0), 0.8) * mix(0.25, 1.0, face * face) * smoothstep(0.0, 1.0, across());
 	a *= 0.35 + 1.0 * smoothstep(0.3, 0.75, sm);
 	a *= smoothstep(1.5, 8.0, -VERTEX.z);
 	vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
-	a *= smoothstep(0.0, 1.6, -sv.z / sv.w + VERTEX.z);
+	a *= smoothstep(0.0, max(1.6, dot(lp, axis) * spread.y * 1.6), -sv.z / sv.w + VERTEX.z);   // (longer where the beam is wider)
 	ALBEDO = tint;
 	ALPHA = clamp(a, 0.0, 0.75);
 }
@@ -1575,8 +1598,7 @@ float nn(vec3 p) {
 	return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y),
 			mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-void vertex() { uvv = UV; lp = VERTEX; }
-void fragment() {
+""" + BEAM_ACROSS + """void fragment() {
 	float along = uvv.x;
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	vec3 q = vec3(lp.x * 0.35 - TIME * 2.2, lp.y * 0.9, lp.z * 0.9);
@@ -1584,10 +1606,10 @@ void fragment() {
 	float fire = smoothstep(0.32, 0.78, f * (1.05 - along * 0.55) + face * 0.18);
 	vec3 col = mix(cool, mid, fire);
 	col = mix(col, hot, smoothstep(0.75, 1.0, fire) * (1.0 - smoothstep(0.1, 0.5, along)));
-	float a = strength * fire * smoothstep(0.0, 0.06, along) * pow(clamp(1.0 - along, 0.0, 1.0), 1.1) * mix(0.3, 1.0, face * face);
+	float a = strength * fire * smoothstep(0.0, 0.06, along) * pow(clamp(1.0 - along, 0.0, 1.0), 1.1) * mix(0.3, 1.0, face * face) * smoothstep(0.0, 1.0, across());
 	a *= smoothstep(1.5, 8.0, -VERTEX.z);
 	vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
-	a *= smoothstep(0.0, 1.2, -sv.z / sv.w + VERTEX.z);
+	a *= smoothstep(0.0, max(1.2, dot(lp, axis) * spread.y * 1.6), -sv.z / sv.w + VERTEX.z);   // (longer where the beam is wider)
 	ALBEDO = pow(col, vec3(2.2)) * a;
 	ALPHA = clamp(a * 0.3, 0.0, 0.4);
 }
@@ -1625,12 +1647,14 @@ static func material(m: String, look := 0) -> Material:
 	elif m == "dk_beam_dark":
 		var sm := ShaderMaterial.new()
 		sm.shader = _shader(m, DARK_BEAM)
+		_beam_shape(sm)
 		sm.set_shader_parameter("strength", float(pl["dark_k"]))
 		sm.set_shader_parameter("tint", _v3(pl["dark"]))
 		out = sm
 	elif m == "dk_beam_flame":
 		var sm := ShaderMaterial.new()
 		sm.shader = _shader(m, FLAME_BEAM)
+		_beam_shape(sm)
 		sm.set_shader_parameter("strength", float(pl["flame_k"]))
 		if look == 1:   # (the bile look spits green fire)
 			sm.set_shader_parameter("hot", Vector3(0.85, 1.0, 0.45))
@@ -1651,6 +1675,13 @@ static func material(m: String, look := 0) -> Material:
 		out = RV._mat(m)
 	_mats[key] = out
 	return out
+
+
+# (The cone's own numbers, for across() in both beam shaders.)
+static func _beam_shape(sm: ShaderMaterial) -> void:
+	sm.set_shader_parameter("axis", AXIS)
+	sm.set_shader_parameter("spread", Vector2(tan(H_HALF), tan(V_HALF)))
+	sm.set_shader_parameter("r0", R0)
 
 
 # (A colour into a vec3 uniform as the numbers written: the shaders convert to linear themselves.)
