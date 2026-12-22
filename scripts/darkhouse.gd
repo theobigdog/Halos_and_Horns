@@ -104,6 +104,13 @@ const RANGE := 30.0          # metres along the axis
 const R0 := 0.35             # the cone's radius at the heart
 const BLIND_TIME := 2.0      # seconds (dark_blind.gd eases in and out inside it)
 const COOLDOWN := 12.0       # seconds before the same angel can be blinded again (about once a sweep)
+# "Drinks daylight" (Ted, Dec 22: "a circling 'beam of darkness'... I want the beam to be the real killer"): the same beam,
+# wider and longer, drawn by darkhouse_gloom.gd. hits() counts exactly this. First guesses.
+const DAY_H := deg_to_rad(12.0)
+const DAY_V := deg_to_rad(17.0)   # (its top edge is nearly level: from the ground it stands up against the sky)
+const DAY_RANGE := 42.0
+const DAY_BACK := 1.6        # (its cone comes to a point this far behind the heart: 34 cm across at the heart, as R0)
+const START := 2.4           # metres out from the heart that walls begin to count (clear of its own lantern)
 const AXIS := Vector3(0.9396926, -0.3420201, 0.0)   # (cos TILT, -sin TILT, 0): the cone's axis in the beam node
 const UPV := Vector3(0.3420201, 0.9396926, 0.0)     # (sin TILT, cos TILT, 0): its "up", square to the axis
 
@@ -640,12 +647,17 @@ static func set_beam(root: Node, kind) -> void:
 	root.get_node("DarkBeam").set_kind(str(kind) if str(kind) in BEAMS else "dark")
 
 
-# A placed piece's "gloom": the tower drinks the daylight round it (darkhouse_gloom.gd; Ted, Dec 22). Off = nothing added.
-static func set_gloom(root: Node, on: bool) -> void:
+# A placed piece's "gloom": the tower drinks the daylight (darkhouse_gloom.gd; Ted, Dec 22): its beam becomes a wider,
+# longer shaft of night (the DAY_ numbers), in what is drawn and in what it blinds alike. Off = nothing added or changed.
+# `building`: in Creative, where walls come and go, it keeps looking for them (darkhouse_walls.gd).
+static func set_gloom(root: Node, on: bool, building := false) -> void:
 	if root == null or not root.has_node("DarkBeam") or root.has_node("Gloom") == on:
 		return
+	root.get_node("DarkBeam").set_deep(on)
 	if on:
-		root.add_child(load("res://scripts/darkhouse_gloom.gd").make())
+		var g: Node3D = load("res://scripts/darkhouse_gloom.gd").make()
+		g.walls.keep_asking = building
+		root.add_child(g)
 	else:
 		root.get_node("Gloom").free()
 
@@ -1248,6 +1260,8 @@ static var _synced_at := -1.0e9
 
 var _look := 0
 var beam_kind := "dark"
+var deep := false            # "Drinks daylight": the DAY_ beam
+var reach := RANGE
 
 
 # Wall-clock seconds, smooth from frame to frame (the system clock read every 20 s, the steady tick in between), as
@@ -1266,11 +1280,19 @@ static func angle_at(t: float) -> float:
 	return TAU * fposmod(t, PERIOD) / PERIOD
 
 
+func set_deep(on: bool) -> void:
+	deep = on
+	reach = DAY_RANGE if on else RANGE
+	set_kind(beam_kind)
+
+
 func set_kind(kind: String) -> void:
 	beam_kind = "flame" if kind == "flame" else "dark"
 	var pl := pal(_look)
-	if has_node("BeamCone"):
-		(get_node("BeamCone") as MeshInstance3D).material_override = material("dk_beam_" + beam_kind, _look)
+	if has_node("BeamCone"):   # (the shaft of night takes the smoky cone's place; the flames burn on down its middle)
+		var cone := get_node("BeamCone") as MeshInstance3D
+		cone.layers = 0 if deep and beam_kind == "dark" else 1   # (not `visible`: Creative measures the piece by what is visible)
+		cone.material_override = material("dk_beam_" + beam_kind + ("_deep" if deep and beam_kind == "flame" else ""), _look)
 	if has_node("HeartLight"):
 		var l := get_node("HeartLight") as OmniLight3D
 		l.light_color = Color(1.0, 0.45, 0.12) if beam_kind == "flame" and _look != 1 else pl["lamp"]
@@ -1289,40 +1311,66 @@ func _process(_delta: float) -> void:
 func hits(head: Vector3, space: PhysicsDirectSpaceState3D, who: CollisionObject3D = null) -> bool:
 	if not is_visible_in_tree():
 		return false
-	var gb := global_basis.orthonormalized()
-	var f := (gb * AXIS).normalized()
-	var u := (gb * UPV).normalized()
-	var s := (gb * Vector3.BACK).normalized()
-	var v := head - global_position
-	var along := v.dot(f)
-	if along < 1.5 or along > RANGE:
-		return false
-	var x := v.dot(s) / (along * tan(H_HALF) + R0)
-	var y := v.dot(u) / (along * tan(V_HALF) + R0)
-	if x * x + y * y > 1.0:
-		return false
+	if deep:
+		if inside_deep(turned(get_parent().global_transform.affine_inverse() * head - position, rotation.y)) >= 1.0:
+			return false
+	else:
+		var gb := global_basis.orthonormalized()
+		var f := (gb * AXIS).normalized()
+		var u := (gb * UPV).normalized()
+		var s := (gb * Vector3.BACK).normalized()
+		var v := head - global_position
+		var along := v.dot(f)
+		if along < 1.5 or along > RANGE:
+			return false
+		var x := v.dot(s) / (along * tan(H_HALF) + R0)
+		var y := v.dot(u) / (along * tan(V_HALF) + R0)
+		if x * x + y * y > 1.0:
+			return false
 	if space == null:
 		return true
-	var from := global_position + v.normalized() * 2.4
-	var exclude: Array[RID] = []
-	var root := get_parent()
-	if root != null and root.has_node("Body"):
-		exclude.append((root.get_node("Body") as CollisionObject3D).get_rid())
+	var exclude := _own_body()
 	if who != null:
 		exclude.append(who.get_rid())
+	return _blocker(space, global_position + (head - global_position).normalized() * START, head, exclude).is_empty()
+
+
+func _own_body() -> Array[RID]:
+	var out: Array[RID] = []
+	var root := get_parent()
+	if root != null and root.has_node("Body"):
+		out.append((root.get_node("Body") as CollisionObject3D).get_rid())
+	return out
+
+
+# The first thing from `from` to `to` that stops a beam (empty: nothing does). darkhouse_walls.gd asks with this too.
+func _blocker(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID]) -> Dictionary:
 	for i in 8:
-		var q := PhysicsRayQueryParameters3D.create(from, head)
+		var q := PhysicsRayQueryParameters3D.create(from, to)
 		q.collision_mask = 1
 		q.exclude = exclude
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
-			return true
+			return hit
 		var c = hit["collider"]
 		if c is CharacterBody3D or c is AnimatableBody3D or (c is Node and (c as Node).is_in_group("prop")) or not (c is StaticBody3D):
 			exclude.append(hit["rid"])
 			continue
-		return false
-	return true
+		return hit
+	return {}
+
+
+# A point (the tower's own metres, from the heart) as the beam sees it when it has turned `a`: x out along level, z across.
+static func turned(v: Vector3, a: float) -> Vector3:
+	return Vector3(v.x * cos(a) - v.z * sin(a), v.y, v.x * sin(a) + v.z * cos(a))
+
+
+# Where in the DAY_ beam a turned() point is: 0 along its middle, 1 on its outline and past its ends.
+static func inside_deep(v: Vector3) -> float:
+	var along := v.dot(AXIS)
+	if along < 1.5 or along > DAY_RANGE:
+		return 1.0
+	return minf(Vector2(v.z / tan(DAY_H), v.dot(UPV) / tan(DAY_V)).length() / (along + DAY_BACK), 1.0)
 
 
 # main.gd, every frame of a hunt, for OUR OWN angel only: blinded if their head is in a beam. Returns true when it
@@ -1346,6 +1394,7 @@ static func tick_blind(host: Node, pl: Node3D) -> bool:
 			var o = load("res://scripts/dark_blind.gd").new()
 			o.flame = bm.beam_kind == "flame"
 			o.life = BLIND_TIME
+			o.night = bm.get_node_or_null("../Gloom")
 			o.name = "DarkBlind"
 			host.add_child(o)
 			return true
@@ -1651,9 +1700,11 @@ static func material(m: String, look := 0) -> Material:
 		sm.set_shader_parameter("strength", float(pl["dark_k"]))
 		sm.set_shader_parameter("tint", _v3(pl["dark"]))
 		out = sm
-	elif m == "dk_beam_flame":
+	elif m == "dk_beam_flame" or m == "dk_beam_flame_deep":
 		var sm := ShaderMaterial.new()
-		sm.shader = _shader(m, FLAME_BEAM)
+		sm.shader = _shader("dk_beam_flame", FLAME_BEAM)
+		if m == "dk_beam_flame_deep":
+			sm.render_priority = 5   # (after the dark of darkhouse_gloom.gd, 4: the fire burns in it, not under it)
 		_beam_shape(sm)
 		sm.set_shader_parameter("strength", float(pl["flame_k"]))
 		if look == 1:   # (the bile look spits green fire)

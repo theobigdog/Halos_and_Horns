@@ -535,7 +535,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Playground.set_flowing(hbn, false)   # (the "Flowing" box off)
 			if p["kind"] == "darkhouse":
 				HollowBuildings.Darkhouse.set_beam(hbn, p.get("beam", "dark"))   # (the "Flames" box: Dec 15)
-				HollowBuildings.Darkhouse.set_gloom(hbn, p.get("gloom", false) == true)   # (its "Drinks daylight" box: Dec 22)
+				HollowBuildings.Darkhouse.set_gloom(hbn, p.get("gloom", false) == true, true)   # (its "Drinks daylight" box: Dec 22)
 			if p["kind"] == "dance_floor":
 				hbn.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (its Speed slider: Dec 21)
 			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
@@ -5023,7 +5023,7 @@ func _build_ui() -> void:
 	_motion_row.add_child(_motion_check)
 	_gloom_check = CheckBox.new()
 	_gloom_check.text = "Drinks daylight"
-	_gloom_check.tooltip_text = "By day, everything round the tower sinks into an ember-lit dusk, deepest at its foot (about 28 m out)"
+	_gloom_check.tooltip_text = "By day its beam is a turning shaft of night, wider and longer (42 m), with a touch of dusk round the tower"
 	_gloom_check.focus_mode = Control.FOCUS_NONE
 	_gloom_check.toggled.connect(func(on: bool): set_value(selected, "gloom", on))
 	_motion_row.add_child(_gloom_check)
