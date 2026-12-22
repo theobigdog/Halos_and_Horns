@@ -90,7 +90,7 @@ const INDEX := {
 	"CamoSootMan": ["demon", "Sootsayer", "", "", "#2e2828"],
 	"CamoSootWoman": ["demon", "Smudge", "", "", "#2e2828"],
 	"CamoSandMan": ["demon", "Dune Goon", "", "", "#cdae70"],
-	"CamoSandWoman": ["demon", "Sand Witch", "", "", "#cdae70"],
+	"CamoSandWoman": ["demon", "Sand Succubus", "", "", "#cdae70"],
 	"CamoPlasterMan": ["demon", "Plastered", "", "", "#d9d2c6"],
 	"CamoPlasterWoman": ["demon", "Faux Finish", "", "", "#d9d2c6"],
 	"AngelNovice": ["angel", "Novice", "", "", "#efcfb4"],

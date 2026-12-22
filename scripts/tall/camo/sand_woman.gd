@@ -1,4 +1,4 @@
-# Sand Witch (demon; Dec 22, Ted: "some solid color demon options for people who want to camouflage, rather than hide as a
+# Sand Succubus (demon; Dec 22, Ted: "some solid color demon options for people who want to camouflage, rather than hide as a
 # prop"): a woman of courses of cut sandstone, head to toe. Everything is drawn by the shared builder,
 # camo_body.gd (the look "sand"), on the shared women's figure. No aura and no set bonus, on purpose: they would
 # give away someone who is hiding.
@@ -7,7 +7,7 @@ extends RefCounted
 const CB = preload("res://scripts/tall/camo/camo_body.gd")
 
 const NAME := "CamoSandWoman"
-const LABEL := "Sand Witch"
+const LABEL := "Sand Succubus"
 const ROLE := "demon"
 const CROWN := ""                 # (they share the Camo horns: Characters.SET_CROWNS, HEAD_CROWNS)
 const CROWN_LABEL := ""

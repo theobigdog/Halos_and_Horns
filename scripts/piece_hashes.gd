@@ -91,7 +91,7 @@ const HASHES := {
 	"res://scripts/tall/camo/soot_man.gd": "5aa847cfb97a7dffa7f5dcea6edaeee67935105f",
 	"res://scripts/tall/camo/soot_woman.gd": "3821d3b20e3125d8c25d2937c95965d3e31dc286",
 	"res://scripts/tall/camo/sand_man.gd": "790b9d2387893c7151b73aedf6135e46abf237db",
-	"res://scripts/tall/camo/sand_woman.gd": "94c4389c9d72c93024326fc6ab86ae11fd357dd8",
+	"res://scripts/tall/camo/sand_woman.gd": "2853bced7f58d9cdd3ef411358d97a0d0f549246",
 	"res://scripts/tall/camo/plaster_man.gd": "d2b3753533c3d4ff031fb131453df5e4fedcf996",
 	"res://scripts/tall/camo/plaster_woman.gd": "e6be62db1df3ccba204d41097e876cf8bf6fe4ee",
 	"res://scripts/tall/starter/angel_novice.gd": "e32ba1707330c817dbf72e162fc5ab39696764bd",
