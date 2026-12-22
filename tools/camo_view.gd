@@ -2,6 +2,9 @@
 # game: its matching one, or a wrong one. Run hidden:
 #   tools\render_hidden.ps1 -s res://tools/camo_view.gd '--' --shots=stone:man:stone:1:4,... --out=c1
 #   a shot: <look>:<man|woman>:<wall>:<level 0-2>:<metres away>[:back|side|three][:low][:night|dusk][:none][:nofig]
+#   <look> may also be a registered skin (CamoMossMan) or a mix, <head>+<upper>+<lower> (CamoMossMan+PanTrickster+CamoMossMan):
+#   both are built the way the game builds them.
+#   --sheet=N  also puts every shot in one picture, N across (camo_<out>_sheet.png), and --nosingles saves only that
 #   --w= --h=  the picture's size (default 700 x 900)   --fov= (default 40; the game's own view is about 75)
 # Writes tools/previews/camo_<out>_<n>.png
 extends SceneTree
@@ -30,6 +33,7 @@ var cam: Camera3D
 var args := {}
 var body: Node3D
 var made := ""
+var shots: Array[Image] = []
 
 
 func _initialize() -> void:
@@ -84,6 +88,14 @@ func _go() -> void:
 	for s: String in str(args.get("shots", "stone:man:stone:1:4")).split(","):
 		await _shot(s, n)
 		n += 1
+	if args.has("sheet") and not shots.is_empty():
+		var cols := int(args["sheet"])
+		var sz := shots[0].get_size()
+		var all := Image.create(sz.x * mini(cols, shots.size()), sz.y * ceili(shots.size() / float(cols)), false, Image.FORMAT_RGB8)
+		for i in shots.size():
+			shots[i].convert(Image.FORMAT_RGB8)
+			all.blit_rect(shots[i], Rect2i(Vector2i.ZERO, sz), Vector2i(i % cols, i / cols) * sz)
+		all.save_png("res://tools/previews/camo_%s_sheet.png" % str(args.get("out", "x")))
 	OS.kill(OS.get_process_id())
 
 
@@ -92,12 +104,13 @@ func _shot(s: String, n: int) -> void:
 	graphics.set_time_of_day("night" if "night" in m else "dusk" if "dusk" in m else "day")
 	graphics.set_weather("clear" if "clear" in m else "sunny_cloudy")
 	graphics.apply(0 if "low" in m else 2)
-	if made != ":".join([m[0], m[1], m[3]]):
+	var fresh := made != ":".join([m[0], m[1], m[3]])
+	if fresh:
 		made = ":".join([m[0], m[1], m[3]])
 		if body:
 			body.free()
 		CB.level = int(m[3]) if m[3].is_valid_int() else 1
-		body = skin_body(m[0]) if Characters.TALL.has(m[0]) else make_body(m[0], m[1] == "woman")
+		body = mix_body(m[0]) if "+" in m[0] else skin_body(m[0]) if Characters.TALL.has(m[0]) else make_body(m[0], m[1] == "woman")
 		vp.add_child(body)
 	body.visible = not "nofig" in m
 	if m[2] == "over":   # a look over the buildings, to choose walls by
@@ -127,19 +140,31 @@ func _shot(s: String, n: int) -> void:
 		cam.look_at(at + Vector3(side, y, 0))
 	var t0 := Time.get_ticks_msec()
 	var slow := 0
-	for f in int(args.get("frames", "20")):
+	for f in (int(args.get("frames", "20")) if fresh else 12):   # (the same body again: only the camera or the light changed)
 		var t1 := Time.get_ticks_msec()
 		await process_frame
 		slow = maxi(slow, Time.get_ticks_msec() - t1)
 	print("  drawn in %d ms, slowest frame %d ms" % [Time.get_ticks_msec() - t0, slow])
 	var path := "res://tools/previews/camo_%s_%d.png" % [str(args.get("out", "x")), n]
-	vp.get_texture().get_image().save_png(path)
+	var img := vp.get_texture().get_image()
+	if args.has("sheet"):
+		shots.append(img)
+	if not args.has("nosingles"):
+		img.save_png(path)
 	print("saved %s %s at %d ms" % [path.get_file(), s, Time.get_ticks_msec()])
 
 
 # A skin already in the game, to compare with.
 static func skin_body(c: String) -> Node3D:
 	return load("res://tools/tall_build.gd").make(c)
+
+
+# Pieces of different skins together, as a player would mix them (the head's own set crown).
+static func mix_body(c: String) -> Node3D:
+	var p := c.split("+")
+	var crown: String = Characters.set_crown(p[0])
+	return Bodies.make("demon", {"head": p[0], "upper": p[1], "lower": p[2], "skin": "natural", "trail": "fire",
+			"crown": crown if crown != "" else "horns"})
 
 
 # A whole one, straight from the builder (Characters._build_tall's steps), whether or not it is registered yet.
