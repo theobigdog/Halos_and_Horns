@@ -331,7 +331,7 @@ float stars(vec2 p, float cell, float r, float dens, int salt, float points) {
 	vec3 h2 = hi3(int(ip.x), int(ip.y), salt + 977);
 	float rr = r * (0.55 + 0.45 * h2.x);
 	vec2 q = (g - ip - mix(vec2(0.32), vec2(0.68), h.xy)) * cell;
-	float re = max(rr, fw * 1.1);
+	float re = max(rr, fw * 1.6);
 	float d;
 	if (points > 0.5) {
 		// (a four-pointed star: |x|^k + |y|^k with k under 1; round again once it is only a few pixels wide)

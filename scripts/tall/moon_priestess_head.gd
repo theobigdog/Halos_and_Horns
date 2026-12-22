@@ -360,14 +360,14 @@ const WAVE_K := 34.0
 #   - in front of each shoulder two full soft-waved locks (_lock): thick, rounded, lobed along their length like
 #     brushed-out waves, lying on her chest and falling to a point under her waist;
 #   - behind her neck a layer of hair close round it (_nape), so nothing dark shows between her neck and the falls.
-const LONG := {"front": false, "back_end": 1.18, "back_side_end": 1.88, "rows": 30, "cols": 28, "wave": 0.014, "wave_l": 0.24,
+const LONG := {"front": false, "back_end": 1.2, "back_side_end": 1.88, "rows": 30, "cols": 28, "wave": 0.014, "wave_l": 0.24,
 		"hang": 0.036}
 # How far behind her the lengths down her back hang: [y, z of their outer face at the middle]. Off her shoulder blades, then nearly
 # plumb, clear of the back of every gown and coat it was measured against (they stand out most at her hips).
 const HANG_Z := [[1.0, -0.325], [1.08, -0.31], [1.15, -0.284], [1.25, -0.246], [1.4, -0.214], [1.55, -0.2], [1.7, -0.2], [1.85, -0.195]]
 # How wide they are there (a share of the sheet's own width): drawn in as they fall, so they hang in the gap between a
 # pair of folded wings instead of through their inner feathers.
-const HANG_W := [[1.0, 0.3], [1.15, 0.38], [1.25, 0.48], [1.4, 0.58], [1.55, 0.66], [1.7, 0.82], [1.82, 1.0]]
+const HANG_W := [[1.0, 0.26], [1.15, 0.32], [1.25, 0.41], [1.4, 0.54], [1.55, 0.66], [1.7, 0.82], [1.82, 1.0]]
 
 # The locks in front (her left; mirrored): "path" [y, x, z] of the middle, "hw" [y, half width], "th" [y, thickness], "ph" its
 # waves' phase, "top" and "end" its height. The first comes off her head at "az" (a lock without one grows out from
