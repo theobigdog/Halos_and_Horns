@@ -532,11 +532,21 @@ const MORE_CROWNS := {
 		["halo_honeycomb", "Honeycomb", "res://scripts/tall/crowns/halo_honeycomb.gd"],
 		["halo_fern", "Ferns and fireflies", "res://scripts/tall/crowns/halo_fern.gd"],
 		["halo_peacock", "Peacock", "res://scripts/tall/crowns/halo_peacock.gd"],
+		["halo_armillary", "Armillary sphere", "res://scripts/tall/crowns/halo_armillary.gd"],
+		["halo_chandelier", "Chandelier", "res://scripts/tall/crowns/halo_chandelier.gd"],
+		["halo_keys", "Keyring of Heaven", "res://scripts/tall/crowns/halo_keys.gd"],
+		["halo_aurora", "Northern lights", "res://scripts/tall/crowns/halo_aurora.gd"],
+		["halo_eyes", "Wheel of eyes", "res://scripts/tall/crowns/halo_eyes.gd"],
 	],
 	"demon": [
 		["horns_kudu", "Gilded kudu", "res://scripts/tall/crowns/horns_kudu.gd"],
 		["horns_hands", "Bone hands", "res://scripts/tall/crowns/horns_hands.gd"],
 		["horns_crow", "Dead tree and crow", "res://scripts/tall/crowns/horns_crow.gd"],
+		["horns_candle", "Black candles", "res://scripts/tall/crowns/horns_candle.gd"],
+		["horns_spire", "Dark spires", "res://scripts/tall/crowns/horns_spire.gd"],
+		["horns_scorpion", "Scorpion tails", "res://scripts/tall/crowns/horns_scorpion.gd"],
+		["horns_serpent", "Twin serpents", "res://scripts/tall/crowns/horns_serpent.gd"],
+		["horns_croissant", "Croissants", "res://scripts/tall/crowns/horns_croissant.gd"],
 	],
 }
 

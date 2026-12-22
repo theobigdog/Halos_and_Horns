@@ -228,6 +228,24 @@ static func cloth(b, rows: Array, uvs: Array, uv2s := []) -> void:
 			b.idx.append_array(q)
 
 
+# A candle's flame standing on `p`, h tall, for a mesh of its own with flame_mat(). phase: 0..1, so no two sway together.
+static func flame(b, p: Vector3, h: float, phase := 0.0) -> void:
+	var rad := [[0.0, 0.05], [0.1, 0.15], [0.27, 0.2], [0.46, 0.17], [0.68, 0.095], [0.88, 0.032], [1.0, 0.004]]
+	stem(b, [p, p + Vector3(0, h * 0.33, 0), p + Vector3(0, h * 0.67, 0), p + Vector3(0, h, 0)], 9, 7,
+			func(t: float) -> float: return K.curve(rad, t) * h, Color(phase, 0, 0), 0.0)
+
+
+# A soft round light at `p` that always faces whoever is looking (one square), for a mesh of its own with glow_mat(). Give the
+# node an extra_cull_margin of its size.
+static func glow(b, p: Vector3, size: float, phase := 0.0, strength := 1.0) -> void:
+	b.group()
+	b.paint(Color(phase, strength, 0), 0.0)
+	var v := []
+	for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+		v.append(b.add(p, c, Vector2(size, 0)))
+	b.idx.append_array([v[0], v[1], v[2], v[0], v[2], v[3]])
+
+
 # ---------------- shaders ----------------
 
 # A colour as a shader takes it here: sRGB numbers in a vec3 (K.material hands a Color over linear), turned linear at the end.
@@ -243,6 +261,63 @@ static func mat(key: String, code: String, params := {}, modes := "diffuse_burle
 	for k in params:
 		p[k] = c3(params[k]) if params[k] is String else params[k]
 	return K.material("crown_" + key, "shader_type spatial;\nrender_mode " + modes + ";\n" + LIB + VARY + ("" if "void vertex()" in code else VERT) + code, p)
+
+
+# The flames' material: h is how tall flame() made them.
+static func flame_mat(key: String, h: float) -> ShaderMaterial:
+	return mat(key, FLAME, {"h": h, "rim": "#ff6a12", "body": "#ffb436", "core": "#fff2bd", "root": "#3f55e0"}, "unshaded, shadows_disabled, depth_draw_never")
+
+
+# The soft lights' material: `tint` round about, `core` in the middle; breathe is how much they swell and fade (0..1).
+static func glow_mat(key: String, tint: String, core: String, breathe := 0.14) -> ShaderMaterial:
+	return mat(key, GLOW, {"tint": tint, "core": core, "breathe": breathe}, "unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled")
+
+
+const FLAME := """
+uniform float h; uniform vec3 rim; uniform vec3 body; uniform vec3 core; uniform vec3 root;
+void vertex() {
+	rp = CUSTOM0.xyz;
+	pt = CUSTOM0.w;
+	vc = COLOR.rgb;
+	float t = UV2.x;
+	float a = vc.r * TAU;
+	VERTEX.x += t * t * h * (0.1 * sin(TIME * 1.9 + a) + 0.07 * sin(TIME * 3.0 - t * 3.0 + a * 2.0));
+	VERTEX.z += t * t * h * (0.09 * sin(TIME * 1.6 + a * 1.7) + 0.05 * sin(TIME * 2.7 - t * 3.0 + a));
+	VERTEX.y += t * h * 0.07 * sin(TIME * 2.2 + a * 3.0);
+}
+void fragment() {
+	float t = UV2.x;
+	float face = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+	// orange at its edge, yellow, palest in its lower middle; at the foot thin and blue, so the wick shows through
+	vec3 c = mix(rim, body, smoothstep(0.12, 0.58, face));
+	c = mix(c, core, smoothstep(0.5, 0.95, face) * smoothstep(0.08, 0.3, t) * smoothstep(0.92, 0.42, t));
+	float foot = smoothstep(0.3, 0.05, t);
+	c = mix(c, root, 0.7 * foot);
+	ALBEDO = lin(c) * mix(1.4, 0.6, foot);
+	ALPHA = smoothstep(0.02, 0.4, face) * mix(1.0, 0.27, foot) * smoothstep(1.02, 0.86, t);
+}
+"""
+
+const GLOW := """
+uniform vec3 tint; uniform vec3 core; uniform float breathe;
+varying float bright;
+void vertex() {
+	vc = COLOR.rgb;
+	mat3 inv = inverse(mat3(MODEL_MATRIX));
+	vec3 right = normalize(inv * INV_VIEW_MATRIX[0].xyz);
+	vec3 up = normalize(inv * INV_VIEW_MATRIX[1].xyz);
+	VERTEX += (right * (UV.x - 0.5) + up * (UV.y - 0.5)) * 2.0 * UV2.x;
+	bright = vc.g * (1.0 - breathe + breathe * sin(TIME * 1.2 + vc.r * TAU));
+}
+void fragment() {
+	float d = length(UV - 0.5) * 2.0;
+	float soft = pow(max(1.0 - d, 0.0), 2.6);
+	// (partly laid over what is behind it: light only added turns pink against a blue sky)
+	float over = min(soft * bright * 0.6, 1.0);
+	ALBEDO = (lin(tint) * soft * 0.7 + lin(core) * pow(soft, 5.0) * 0.6) * bright / max(over, 0.0001);
+	ALPHA = over;
+}
+"""
 
 
 const VARY := "\nvarying vec3 rp;\nvarying float pt;\nvarying vec3 vc;\n"
