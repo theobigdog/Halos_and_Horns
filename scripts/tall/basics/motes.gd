@@ -1,0 +1,231 @@
+# Little particles coming off a head (basics, RL #5: "a few heads with team-fitting particles coming off them"):
+#   "light"   soft gold-white motes and a few tiny feathers of light, drifting up off his hair and from beside his
+#             shoulders, fading out (the angels')
+#   "ember"   embers flying up off his hair, cooling from yellow to a dull red, and thin dark curls of smoke (the demons')
+# ONE MultiMesh of camera-facing quads (under 60) hung on the head bone, every one placed and moved in the shader from
+# TIME and its own numbers (INSTANCE_CUSTOM), as set_auras.gd does: no particle systems, no script on the node, nothing a
+# frame, and nothing the piece cache can't save. Each quad's own transform is its root on the hair (so it follows the head),
+# from there it rises straight up in the world whatever way the head is tilted. They never cover the face: one that would
+# come between the camera and it fades (the vertex shader knows where the face is: COLOR.rgb, from the quad's root). Small
+# ones never shrink below ~5 px, they dim instead. (They go with a running body: leaving them behind needs the body's
+# past places every frame, which is set_auras.gd's job, for full sets.)
+#
+#   attach(sk, kind, points, look)   points: where they rise from (model space at rest: the head's own roots(), so they
+#                                    leave the hair itself). look: {"n": [how many of each part], "a": colour, "b": colour}
+extends RefCounted
+
+const K = preload("res://scripts/tall/tall_kit.gd")
+
+const FACE := Vector3(0.0, 2.07, 0.15)       # the face's middle (model space)
+# kind -> how many of each part, their colours (as seen)
+const KINDS := {
+	"light": {"part": 0, "n": [32, 7], "a": "#fff3cf", "b": "#ffc648"},
+	"ember": {"part": 2, "n": [36, 9], "a": "#ffb03a", "b": "#ff4a12"},
+}
+
+static var _shader: Shader
+
+
+static func attach(sk: Skeleton3D, kind: String, points: PackedVector3Array, look := {}) -> void:
+	var spec: Dictionary = (KINDS[kind] as Dictionary).duplicate()
+	for k in look:
+		spec[k] = look[k]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7341
+	var to_bone := K.space("head")
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	mm.mesh = quad
+	var n: Array = spec["n"]
+	mm.instance_count = int(n[0]) + int(n[1])
+	var i := 0
+	for part in n.size():
+		for j in int(n[part]):
+			var p: Vector3 = points[int(float(j) / n[part] * points.size() + 3 * part) % points.size()]
+			mm.set_instance_transform(i, Transform3D(to_bone.basis, to_bone * p))
+			mm.set_instance_custom_data(i, Color((j * 0.618034 + 0.13 * part) - floorf(j * 0.618034 + 0.13 * part), rng.randf(), rng.randf(), (int(spec["part"]) + part) / 8.0))
+			var f := FACE - p
+			mm.set_instance_color(i, Color(f.x, f.y, f.z, 1.0))
+			i += 1
+	var mat := ShaderMaterial.new()
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
+	mat.shader = _shader
+	mat.render_priority = 1
+	mat.set_shader_parameter("col_a", Color(spec["a"]))
+	mat.set_shader_parameter("col_b", Color(spec["b"]))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Motes"
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mmi.custom_aabb = to_bone * AABB(Vector3(-0.6, 1.6, -0.6), Vector3(1.2, 1.4, 1.2))
+	var att := BoneAttachment3D.new()
+	att.bone_name = "head"
+	att.name = "MotesMount"
+	sk.add_child(att)
+	att.add_child(mmi)
+
+
+# Points beside and behind his shoulders (model space): where some of the angels' motes and feathers rise from.
+static func shoulders(n: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in n:
+		var s := 1.0 if i % 2 == 0 else -1.0
+		var k := fposmod(i * 0.618034, 1.0)
+		out.append(Vector3(s * lerpf(0.2, 0.31, k), lerpf(1.86, 1.95, fposmod(i * 0.414, 1.0)), lerpf(-0.13, 0.05, fposmod(i * 0.732, 1.0))))
+	return out
+
+
+const SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
+uniform vec4 col_a : source_color = vec4(1.0, 0.95, 0.8, 1.0);
+uniform vec4 col_b : source_color = vec4(1.0, 0.75, 0.3, 1.0);
+varying vec2 uvv;          // -1..1 across the sprite, y up
+varying vec4 md;           // x its age 0..1, y a random number for this life, z its own, w how much shows
+varying flat int part;     // 0 a mote, 1 a feather, 2 an ember, 3 a curl of smoke
+
+uint ih(uint x) { x ^= x >> 16u; x *= 2146121005u; x ^= x >> 15u; x *= 2221713035u; x ^= x >> 16u; return x; }
+float hf(float cy, float s) { return float(ih(uint(int(cy) + 7919) ^ ih(uint(int(s * 65536.0)) + 2654435769u)) & 16777215u) / 16777215.0; }
+float h2(vec2 p) { ivec2 c = ivec2(floor(p)); return float(ih(uint(c.x) ^ ih(uint(c.y) + 374761393u)) & 16777215u) / 16777215.0; }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	vec4 c = INSTANCE_CUSTOM;
+	part = int(c.w * 8.0 + 0.5);
+	float sc = length(MODEL_MATRIX[1].xyz);
+	vec3 o = MODEL_MATRIX[3].xyz;
+	vec3 fc = (MODEL_MATRIX * vec4(COLOR.rgb, 1.0)).xyz;
+	vec3 fwd = normalize(MODEL_MATRIX[2].xyz);
+	vec3 out_ = o - (fc - fwd * 0.15 * sc);
+	out_.y = 0.0;
+	out_ = length(out_) > 1e-4 ? normalize(out_) : vec3(1.0, 0.0, 0.0);
+	vec3 across = cross(vec3(0.0, 1.0, 0.0), out_);
+	float P = part == 0 ? mix(3.4, 5.4, c.y) : part == 1 ? mix(5.5, 8.0, c.y) : part == 2 ? mix(1.5, 2.8, c.y) : mix(3.6, 5.2, c.y);
+	float t = TIME / P + c.x;
+	float cy = floor(t);
+	float age = fract(t);
+	float rnd = hf(cy, c.z);
+	float r2 = hf(cy, c.z + 0.31);
+	float r3 = hf(cy, c.z + 0.62);
+	vec3 w = vec3(0.0);        // from its root, in his own units
+	float sz = 0.02;
+	vec2 asp = vec2(1.0);
+	float rot = 0.0;
+	float fade = 1.0;
+	if (part == 0) {
+		float sw = age * 5.0 + rnd * 6.28;
+		w = vec3(0.0, 1.0, 0.0) * (0.01 + (0.13 + 0.2 * r2) * age) + out_ * (0.012 + 0.07 * r3 * age) + (across * sin(sw) + out_ * cos(sw)) * 0.018 * age;
+		sz = mix(0.015, 0.031, r3 * r3);
+		fade = smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.55, 1.0, age)) * (0.8 + 0.2 * sin(TIME * 2.4 + rnd * 30.0));
+	} else if (part == 1) {
+		float sw = age * 9.0 + rnd * 6.28;
+		w = vec3(0.0, 1.0, 0.0) * (0.02 + (0.16 + 0.14 * r2) * age + 0.008 * cos(sw * 2.0)) + out_ * (0.03 + 0.07 * age) + across * 0.035 * sin(sw);
+		sz = mix(0.028, 0.04, r3);
+		rot = (rnd - 0.5) * 2.2 + 0.7 * cos(sw);
+		asp = vec2(0.62, 1.0);
+		fade = smoothstep(0.0, 0.2, age) * (1.0 - smoothstep(0.6, 1.0, age));
+	} else if (part == 2) {
+		float sw = age * 7.0 + rnd * 6.28;
+		w = vec3(0.0, 1.0, 0.0) * (0.004 + (0.12 + 0.3 * r2) * pow(age, 0.85)) + out_ * (0.004 + 0.05 * r3 * age) + (across * sin(sw) + out_ * cos(sw * 0.7)) * 0.026 * age;
+		sz = mix(0.007, 0.0145, r3 * r3) * (1.0 - 0.45 * age);
+		rot = 0.7 * sin(sw);
+		asp = vec2(0.75, 1.25);
+		fade = smoothstep(0.0, 0.08, age) * (1.0 - smoothstep(0.62, 1.0, age));
+	} else {
+		sz = mix(0.17, 0.26, r2);
+		w = vec3(0.0, 1.0, 0.0) * (sz * 0.44 + 0.05 * age) + out_ * 0.02 * age;
+		asp = vec2(0.42, 1.0);
+		fade = smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(0.55, 1.0, age));
+	}
+	vec3 pv = (VIEW_MATRIX * vec4(o + w * sc, 1.0)).xyz;
+	vec3 fv = (VIEW_MATRIX * vec4(fc, 1.0)).xyz;
+	// never over the face: one between the camera and it fades out (only while the face is toward the camera)
+	vec2 off = (pv.xy / max(-pv.z, 0.01) - fv.xy / max(-fv.z, 0.01)) * -fv.z / sc;
+	float facing = smoothstep(-0.1, 0.25, dot(fwd, normalize(CAMERA_POSITION_WORLD - fc)));
+	float infront = smoothstep(-0.12, -0.04, (pv.z - fv.z) / sc);
+	float rad = length(off / vec2(1.0, 1.3)) - sz * asp.x * 0.4;
+	fade *= mix(1.0, smoothstep(0.1, 0.135, rad), facing * infront);
+	// never under a few px: dimmer instead
+	float px = sz * sc * PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y * 0.5 / max(-pv.z, 0.01);
+	float want = part == 1 ? 9.0 : part == 2 ? 5.0 : 7.0;
+	float grow = max(want / max(px, 0.01), 1.0);
+	fade *= mix(1.0, 1.0 / grow, 0.4) * (1.0 - smoothstep(26.0, 36.0, -pv.z));
+	sz *= min(grow, 5.0);
+	uvv = VERTEX.xy * 2.0;
+	vec2 a = VERTEX.xy * asp * sz * sc;
+	float cr = cos(rot);
+	float sr = sin(rot);
+	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz * vec3(1.0, 1.0, 0.0) + vec3(0.0, 1e-4, 0.0));
+	vec3 rt = vec3(up.y, -up.x, 0.0);
+	pv += rt * (a.x * cr - a.y * sr) + up * (a.x * sr + a.y * cr);
+	if (fade < 0.004) { pv = vec3(0.0, 0.0, 10.0); }
+	VERTEX = pv;
+	NORMAL = vec3(0.0, 0.0, 1.0);
+	md = vec4(age, rnd, r2, fade);
+}
+
+void fragment() {
+	vec3 col = vec3(0.0);
+	float a = 0.0;
+	float r = length(uvv);
+	if (part == 0) {
+		// a mote: a small bright heart in a soft gold glow, some with a faint four-pointed glint
+		float heart = smoothstep(0.3, 0.12, r);
+		float halo = pow(max(1.0 - r, 0.0), 2.2);
+		float ray = md.y > 0.72 ? pow(max(1.0 - r, 0.0), 1.6) * 0.8 * max(smoothstep(0.09, 0.0, abs(uvv.x)), smoothstep(0.09, 0.0, abs(uvv.y))) : 0.0;
+		col = col_a.rgb * 1.7 * heart + col_b.rgb * 1.15 * halo + col_a.rgb * ray * 0.9;
+		a = clamp(heart * 0.9 + halo * 0.55 + ray * 0.4, 0.0, 1.0);
+	} else if (part == 1) {
+		// a feather of light: a curved vane with a fine shaft, notched barbs, softer and downy at its foot
+		vec2 p = uvv;
+		p.x += 0.22 * p.y * p.y - 0.1;
+		float y = (p.y + 0.86) / 1.72;
+		float w = 0.62 * pow(clamp(sin(3.14159 * pow(clamp(y, 0.0, 1.0), 0.72)), 0.0, 1.0), 0.75);
+		float barb = 0.5 + 0.5 * sin((p.y - abs(p.x) * 1.1) * 26.0);
+		float notch = smoothstep(0.7, 0.8, vn(vec2((p.y - abs(p.x) * 0.9) * 3.2 + md.y * 20.0, sign(p.x) * 3.0))) * 0.25;
+		float vane = smoothstep(0.0, 0.16, w * (1.0 - notch * smoothstep(0.2, 0.5, abs(p.x) / max(w, 0.05))) - abs(p.x));
+		float shaft = smoothstep(0.05, 0.015, abs(p.x)) * smoothstep(-0.98, -0.9, p.y) * smoothstep(0.8, 0.5, p.y);
+		float glow = pow(max(1.0 - r, 0.0), 2.0) * 0.4;
+		float body = vane * (0.88 + 0.12 * barb);
+		col = mix(col_a.rgb, col_b.rgb, 0.3 * (1.0 - y)) * 1.25 * body + col_a.rgb * shaft * 0.5 + col_b.rgb * glow * 0.8;
+		a = clamp(body * 0.8 + shaft * 0.2 + glow * 0.35, 0.0, 1.0);
+	} else if (part == 2) {
+		// an ember: yellow-white as it leaves, orange, then a dull red
+		float heart = smoothstep(0.5, 0.24, r);
+		float halo = pow(max(1.0 - r, 0.0), 2.4);
+		float fl = 0.8 + 0.2 * sin(TIME * 7.0 + md.y * 50.0);
+		vec3 hot = mix(vec3(2.4, 1.7, 0.7), col_a.rgb * 2.1, smoothstep(0.0, 0.3, md.x));
+		hot = mix(hot, col_b.rgb * 1.5, smoothstep(0.25, 0.65, md.x));
+		hot = mix(hot, col_b.rgb * vec3(0.45, 0.25, 0.2), smoothstep(0.65, 1.0, md.x));
+		col = (hot * heart + col_b.rgb * halo * 0.6 * (1.0 - md.x)) * fl;
+		a = clamp(heart * 0.95 + halo * 0.25, 0.0, 1.0);
+	} else {
+		// a thin curl of smoke: a line that winds more the higher it gets, spreading and thinning
+		float y = (uvv.y + 1.0) * 0.5;
+		float tt = TIME * 0.5 + md.y * 20.0;
+		float bend = (sin(y * 6.5 - tt * 2.6 + md.y * 9.0) * 0.34 + (vn(vec2(y * 3.2 - tt * 1.5, md.y * 40.0)) - 0.5) * 0.7) * smoothstep(0.0, 0.75, y);
+		float d = uvv.x - bend;
+		float w = mix(0.05, 0.17, y);
+		float wisp = exp(-(d / w) * (d / w));
+		float d2 = uvv.x - bend * 0.35 - 0.2 * sin(y * 9.0 - tt * 3.0) * y;
+		wisp = max(wisp, 0.65 * exp(-(d2 / (w * 0.55)) * (d2 / (w * 0.55))));
+		wisp *= 0.55 + 0.75 * vn(vec2(uvv.x * 3.0 + md.y * 9.0, y * 6.0 - tt * 2.4));
+		wisp *= smoothstep(0.0, 0.1, y) * (1.0 - smoothstep(0.45, 1.0, y)) * smoothstep(1.0, 0.75, abs(uvv.x));
+		a = clamp(wisp * 0.95, 0.0, 0.8);
+		col = mix(vec3(0.01, 0.007, 0.009), vec3(0.03, 0.024, 0.027), y) * a;
+	}
+	ALBEDO = col * md.w;
+	ALPHA = clamp(a * md.w, 0.0, 1.0);
+}
+"""
