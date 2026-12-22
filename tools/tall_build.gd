@@ -10,6 +10,8 @@ const TallRig = preload("res://scripts/tall_rig.gd")
 
 
 static func role_of(spec: String, def := "angel") -> String:
+	if spec.begins_with("mix:"):
+		return Characters.tall_info(spec.trim_prefix("mix:").get_slice("+", 0))[0]
 	if spec.begins_with("kk:"):
 		return "angel" if spec.get_slice(":", 1) in Characters.TEAM_CHARS["angel"] else "demon"
 	if spec.begins_with("res://"):
@@ -21,6 +23,10 @@ static func role_of(spec: String, def := "angel") -> String:
 
 static func make(spec: String, skin := "natural", crown := "") -> Node3D:
 	var role := role_of(spec)
+	if spec.begins_with("mix:"):   # mix:Head+Upper+Lower (Wardrobe names; an outfit the Wardrobe could make)
+		var p := spec.trim_prefix("mix:").split("+")
+		return Bodies.make(role, {"head": p[0], "upper": p[1], "lower": p[2], "skin": skin, "trail": "",
+				"crown": crown if crown != "" else Characters.default_outfit(role)["crown"]})
 	if spec.begins_with("kk:"):
 		var c := spec.get_slice(":", 1)
 		var bare := spec.ends_with(":bare")

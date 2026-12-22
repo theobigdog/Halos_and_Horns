@@ -56,6 +56,8 @@ static func add(s: Script, sk: Skeleton3D, slot: String, role: String, skin_hex:
 		s.add(sk, slot, role, skin_hex)
 		return
 	var k := "piece|%s|%s|%s|%s|%s|%s" % [s.resource_path, slot, role, skin_hex, _skeleton_sig(sk), src]
+	if s.resource_path.contains("/basics/"):
+		k += "|" + str(sk.get_meta("hh_body", ""))   # (a basic piece is cut for the body it goes on)
 	var t := Time.get_ticks_usec()
 	var ps := _kept(k)
 	if ps != null:

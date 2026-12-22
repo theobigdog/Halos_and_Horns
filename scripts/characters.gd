@@ -104,6 +104,20 @@ const TALL := {
 	# the Sara set's tall bodies (listed, like the rest of that set, only in its owner's game: SaraSet)
 	"SaraAngel": "res://scripts/sara/tall/sara_angel_tall.gd",
 	"SaraDemon": "res://scripts/sara/tall/sara_demon_tall.gd",
+	"BasicManAngel": "res://scripts/tall/basics/man_angel_1.gd",
+	"BasicWomanAngel": "res://scripts/tall/basics/woman_angel_1.gd",
+	"BasicGlowAngel": "res://scripts/tall/basics/glow_angel.gd",
+	"BasicManDemon": "res://scripts/tall/basics/man_demon_1.gd",
+	"BasicWomanDemon": "res://scripts/tall/basics/woman_demon_1.gd",
+	"BasicEmberDemon": "res://scripts/tall/basics/ember_demon.gd",
+	"TeeAngel": "res://scripts/tall/basics/tee_angel.gd",
+	"HoodieAngel": "res://scripts/tall/basics/hoodie_angel.gd",
+	"JeansAngel": "res://scripts/tall/basics/jeans_angel.gd",
+	"ShortsAngel": "res://scripts/tall/basics/shorts_angel.gd",
+	"TeeDemon": "res://scripts/tall/basics/tee_demon.gd",
+	"HoodieDemon": "res://scripts/tall/basics/hoodie_demon.gd",
+	"JeansDemon": "res://scripts/tall/basics/jeans_demon.gd",
+	"ShortsDemon": "res://scripts/tall/basics/shorts_demon.gd",
 }
 # The figure each tall character is built on (tall_figure_m.gd, tall_figure.gd, tall_skeleton.gd): its pieces fit any
 # other piece of the same figure. One not listed has a body of its own (Krampus, MagmaGolem, Gargoyle, InfernalDragon,
@@ -124,8 +138,18 @@ const TALL_FIGURE := {
 	"AngelNovice": "angel_starter", "AngelSentinel": "angel_starter", "AngelPilgrim": "angel_starter", "AngelHerald": "angel_starter",
 	"DemonScamp": "demon_starter", "DemonBrawler": "demon_starter", "DemonCultist": "demon_starter", "DemonTrickster": "demon_starter",
 	"DemonDerpy": "demon_starter",
+	"BasicManAngel": "man", "BasicWomanAngel": "woman", "BasicGlowAngel": "man", "BasicManDemon": "man", "BasicWomanDemon": "woman", "BasicEmberDemon": "man",
+	"TeeAngel": "any", "HoodieAngel": "any", "JeansAngel": "any", "ShortsAngel": "any", "TeeDemon": "any", "HoodieDemon": "any", "JeansDemon": "any", "ShortsDemon": "any",
 }
-const BODY_LABELS := {"classic": "the classic body", "man": "the tall men's body", "woman": "the tall women's body",
+# Basics (Ted, Dec 22: "where we're lacking is ease of mixing outfit pieces"): tops and bottoms that belong to no set and
+# go with EVERY body of CUT_BODIES. One script each (scripts/tall/basics/), which cuts itself for the body it is put on:
+# the skeleton's meta "hh_body" says which (worn_body). Their TALL_FIGURE is ANY_BODY. [id, slot], in Wardrobe order;
+# a team's first top and bottom are what a basic head from another body comes with. Never a matching set, never an aura.
+const ANY_BODY := "any"
+const CUT_BODIES := ["man", "woman", "angel_starter", "demon_starter"]
+const BASICS := {"angel": [["TeeAngel", "upper"], ["HoodieAngel", "upper"], ["JeansAngel", "lower"], ["ShortsAngel", "lower"]], "demon": [["TeeDemon", "upper"], ["HoodieDemon", "upper"], ["JeansDemon", "lower"], ["ShortsDemon", "lower"]]}
+const BASIC_HEADS := ["BasicManAngel", "BasicWomanAngel", "BasicGlowAngel", "BasicManDemon", "BasicWomanDemon", "BasicEmberDemon"]   # the ordinary heads that go with them (LISTED_HEADS lists them; on a man's or woman's body)
+const BODY_LABELS := {"any": "any body but a creature's own", "classic": "the classic body", "man": "the tall men's body", "woman": "the tall women's body",
 		"skeleton": "the tall skeletons' body", "angel_starter": "the angels' starter body", "demon_starter": "the demons' starter body"}
 # A character's other head (bare-headed, hooded): the same upper and lower as the first, so those tabs list the first
 # only (and when the head is the variant, its own upper and lower are drawn: the Hooded Rogue's scarf lies round a hood).
@@ -149,14 +173,16 @@ const LISTED_HEADS := {
 		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
 		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""], ["Boop", ""], ["SysopSeraph", ""], ["SugarwingSeraph", ""], ["DoomHerald", ""], ["RainbowKeeper", ""], ["TheoAngel", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
-		["TallKnightBare", "Plain head"], ["TallMageBare", "Plain head"]],
+		["TallKnightBare", "Plain head"], ["TallMageBare", "Plain head"],
+			["BasicManAngel", ""], ["BasicWomanAngel", ""], ["BasicGlowAngel", ""]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Karen"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
 		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""], ["Jess", ""], ["GloatImp", ""], ["BrimstoneSaucier", ""], ["PanTrickster", ""], ["FerretWitch", ""], ["TheoDemon", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""], ["DemonDerpy", ""],
-		["TallSkeletonRogueBare", "Swashbuckler's skull"], ["TallSkeletonWarriorBare", "Mended skull"]],
+		["TallSkeletonRogueBare", "Swashbuckler's skull"], ["TallSkeletonWarriorBare", "Mended skull"],
+			["BasicManDemon", ""], ["BasicWomanDemon", ""], ["BasicEmberDemon", ""]],
 }
 # (a label "": its script's LABEL. The Dec 8 pairs still being built are listed whole as soon as their scripts exist;
 # each is listed on the team its script's ROLE says, whichever list it sits in here.)
@@ -467,6 +493,8 @@ static func listed_pieces(role: String) -> Array:
 # An upper or lower value as it may be worn: itself if listed (a piece, or a listed head standing for its first's piece,
 # as the matching sets wear them), the listed piece it is drawn from (a dropped variant's), or "" if none is listed.
 static func _listed_piece(v: String, role: String) -> String:
+	if is_basic(v):
+		return v if tall_info(v)[0] == role else ""
 	var pieces: Array = listed_pieces(role).map(func(e): return e[0])
 	if v in pieces or (v in tall_names(role) and body_piece(v) in pieces):
 		return v
@@ -511,11 +539,38 @@ static func body_kind(piece: String) -> String:
 	return TALL_FIGURE.get(n, n)
 
 
+# A basic top or bottom (BASICS: no set of its own, cut for whatever body it is put on)?
+static func is_basic(piece: String) -> bool:
+	return TALL_FIGURE.get(piece.get_slice(":", 0), "") == ANY_BODY
+
+
+# The basics of a team that are there, for a slot ("upper" / "lower").
+static func basics(slot: String, role: String) -> Array:
+	return BASICS[role].filter(func(e): return e[1] == slot and is_tall(e[0])).map(func(e): return e[0])
+
+
+# Do an upper or lower made for `piece_kind` and a body of `kind` go together (a basic: with any body it is cut for)?
+static func piece_fits(piece_kind: String, kind: String) -> bool:
+	return piece_kind == kind or (piece_kind == ANY_BODY and kind in CUT_BODIES)
+
+
+# The body an outfit is really on: its head's, but a skull with anything other than bones under it is on the men's
+# (head_fits), and so is a skull with only basics.
+static func worn_body(o: Dictionary) -> String:
+	var kind := body_kind(str(o["head"]))
+	if kind == "skeleton":
+		for s in ["upper", "lower"]:
+			if body_kind(str(o.get(s, ""))) in ["man", ANY_BODY]:
+				return "man"
+	return kind
+
+
 # May a head made for body `head_kind` sit on body `body_kind`? Its own, and (v0.15, Dec 17: the owner-only set's note,
 # Ted's yes) one way across: a skull on any men's body (the bones' own body keeps skulls only: a man's head on it took
 # the bones' colour and looked wrong).
 static func head_fits(head_kind: String, kind: String) -> bool:
-	return head_kind == kind or (head_kind == "skeleton" and kind == "man")
+	return head_kind == kind or (head_kind == "skeleton" and kind == "man") \
+			or (kind == ANY_BODY and (head_kind == "skeleton" or head_kind in CUT_BODIES))
 
 
 static func body_label(kind: String) -> String:
@@ -624,6 +679,12 @@ static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
 		var bu := body_kind(str(o["upper"]))
 		if bu != kind and bu == body_kind(str(o["lower"])) and head_fits(kind, bu):
 			return o
+	if kind == ANY_BODY:   # (a basic: it takes the body of the head worn; no head it can go under: a basic head's)
+		if not head_fits(body_kind(str(o["head"])), kind):
+			o["head"] = _basic_head(role)
+		kind = worn_body(o)
+	elif kind == "skeleton" and by == "head":
+		kind = worn_body(o)
 	if kind != "classic" and by != "head" and not head_fits(body_kind(str(o["head"])), kind):
 		var h := _owner_head(c, role)
 		o["head"] = h
@@ -631,13 +692,22 @@ static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
 			o[by] = h   # (the listed outfit's own name in every slot: it stays its matching set)
 		c = h
 	for s in BODY_SLOTS:
-		if s == by or body_kind(str(o[s])) == kind or (s == "head" and head_fits(body_kind(str(o[s])), kind)):
+		if s == by or (s == "head" and head_fits(body_kind(str(o[s])), kind)) \
+				or (s != "head" and piece_fits(body_kind(str(o[s])), kind)):
 			continue
 		if kind != "classic":
-			o[s] = c if s == "head" or _piece_ok(s, c, role) else _first_piece(s, kind, role, c)
+			o[s] = c if s == "head" or (_piece_ok(s, c, role) and not is_basic(c)) else _first_piece(s, kind, role, c)
 		else:
 			o[s] = c if options(s, role).any(func(opt): return opt[0] == c) else d[s]
 	return o
+
+
+# The head a basic top or bottom comes with over a creature's own body (Krampus...): the team's first basic head.
+static func _basic_head(role: String) -> String:
+	for t in tall_names(role):
+		if t in BASIC_HEADS:
+			return t
+	return DEFAULT_TALL["angel"] if role == "angel" else "DeepLureVesper"
 
 
 # May this upper or lower value be worn (listed, or the Sara set's, which anyone may wear)?
@@ -647,6 +717,8 @@ static func _piece_ok(slot: String, v: String, role: String) -> bool:
 
 # The first listed piece for a body (`fallback` if none is).
 static func _first_piece(slot: String, kind: String, role: String, fallback: String) -> String:
+	if (is_basic(fallback) or fallback in BASIC_HEADS) and kind in CUT_BODIES and not basics(slot, role).is_empty():
+		return basics(slot, role)[0]   # (a basic head or piece brings basics, not half of someone's armour)
 	for e in listed_pieces(role):
 		if body_kind(e[0]) == kind:
 			return e[0]
@@ -671,6 +743,8 @@ static func options(slot: String, role: String) -> Array:
 	else:
 		for e in listed_pieces(role):
 			out.append([e[0], e[1]])
+		for b in basics(slot, role):
+			out.append([b, str(tall_info(b)[1])])
 	for c in (TEAM_CHARS[role] if LIST_CLASSICS else []):
 		if slot != "head" and c == "Rogue_Hooded":
 			continue
@@ -1122,6 +1196,7 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 	TallRig.apply(base, TallRig.WOMAN_IN if body_kind(str(outfit["head"])) == "woman" else 0.0)
 	base.scale *= TALL_SIZE
 	_helper_bones(sk)
+	sk.set_meta("hh_body", worn_body(outfit))   # (what a basic piece cuts itself for)
 	var head: String = outfit["head"]
 	var ps := {}
 	for slot in BODY_SLOTS:
