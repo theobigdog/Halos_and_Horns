@@ -232,6 +232,7 @@ var _status_time := 0.0
 var _name_edit: LineEdit
 var _author_edit: LineEdit
 var _setting_spins := {}       # "size" / "ceiling" / "random_props" -> SpinBox
+var _size_note: Label          # under Size: how far across the map is, amber once it's too big (MapData.too_big)
 var _ground_pick: ColorPickerButton
 var _wall_pick: ColorPickerButton
 var _open_pick: OptionButton
@@ -1339,6 +1340,10 @@ func set_setting(key: String, value) -> void:
 	if key in ["size", "ground_color", "wall_color", "time", "weather", "cycle", "backdrop"]:
 		_rebuild_ground()
 	_after_change()
+	if key == "size":
+		_sync_size_note()
+		if MapData.too_big(float(map["size"])) != "":
+			_say(MapData.too_big(float(map["size"])), 7.0)
 
 
 # ---------------- selecting ----------------
@@ -3352,7 +3357,8 @@ func open(file_path: String) -> bool:
 	_sync_settings()
 	_frame_whole_map()
 	_load_fly_speed()
-	_say("Opened \"%s\"%s." % [map["name"], _by(map)] + ("" if path != "" else " (A built-in map: saving makes your own copy.)"), 6.0)
+	_say("Opened \"%s\"%s." % [map["name"], _by(map)] + ("" if path != "" else " (A built-in map: saving makes your own copy.)")
+			+ ("" if MapData.too_big(float(map["size"])) == "" else "\n" + MapData.too_big(float(map["size"]))), 6.0)
 	return true
 
 
@@ -4328,6 +4334,8 @@ func _build_ui() -> void:
 		spin.value_changed.connect(func(v): set_setting(key, int(v) if key == "random_props" else float(v)))
 		_drawer_row(map_box, s[1] + ":").add_child(spin)
 		_setting_spins[key] = spin
+		if key == "size":   # (Ted, Dec 22: no gigantic maps)
+			_size_note = _label(_drawer_row(map_box, " "), "")
 	var crow0 := _drawer_row(map_box, "Ground:")
 	_ground_pick = ColorPickerButton.new()
 	_ground_pick.custom_minimum_size = Vector2(46, 28)
@@ -5934,6 +5942,14 @@ func _refresh_open_list() -> void:
 	_open_pick.select(0)
 
 
+func _sync_size_note() -> void:
+	if _size_note == null:
+		return
+	var big := MapData.too_big(float(map["size"])) != ""
+	_size_note.text = "%d m across%s" % [roundi(float(map["size"]) * 2.0), " - too big?" if big else ""]
+	_size_note.modulate = Color(1.0, 0.72, 0.3) if big else Color(1, 1, 1, 0.7)
+
+
 func _sync_settings() -> void:
 	if _name_edit == null:
 		return
@@ -5945,6 +5961,7 @@ func _sync_settings() -> void:
 		_author_edit.text = map["author"]
 	for k in _setting_spins:
 		_setting_spins[k].set_value_no_signal(map[k])
+	_sync_size_note()
 	_ground_pick.color = Color(map["ground_color"])
 	_wall_pick.color = Color(map["wall_color"])
 	if _terrain_pick:
