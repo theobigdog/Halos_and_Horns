@@ -1,0 +1,219 @@
+# What the crowns that belong to no skin share (Characters.MORE_CROWNS; Ted, Dec 9: "They're the name of the game after all,
+# so they should have lots of options"): how a halo is set over any head and how horns are planted in any head, tubes for
+# building them, and the bits of shader every one of them wants. Each crown is a script of its own in this folder with
+# CROWN, CROWN_LABEL, ROLE and `static crown(hull) -> Node3D`, in the head bone's space (+Y up, +Z the face, +X the left).
+# A halo is built round the origin (the ring in the xz plane, RING its usual radius); a horn with its root at the origin,
+# for his left side (x mirrored for the right). Nothing random: every computer draws the same crown.
+extends RefCounted
+
+const K = preload("res://scripts/tall/tall_kit.gd")
+
+const RING := 0.158            # a halo's usual radius, on a head of HEAD_W
+const HEAD_W := 0.13           # the half-width near the top of the head the crowns are drawn for
+
+
+# ---------------- on the head ----------------
+
+# A head from its hull: its top, half-width and depth near the top, its middle, and how much bigger it is than HEAD_W.
+static func head(hull: PackedVector3Array) -> Dictionary:
+	var top := -INF
+	for p in hull:
+		top = maxf(top, p.y)
+	var rx := 0.0
+	var z0 := INF
+	var z1 := -INF
+	for p in hull:
+		if p.y > top - 0.08:
+			rx = maxf(rx, absf(p.x))
+			z0 = minf(z0, p.z)
+			z1 = maxf(z1, p.z)
+	if hull.is_empty() or rx == 0.0:
+		return {"top": 0.38, "z": 0.0, "k": 1.0, "centre": Vector3(0, 0.22, 0)}
+	var box := AABB(hull[0], Vector3.ZERO)
+	for p in hull:
+		box = box.expand(p)
+	return {"top": top, "z": (z0 + z1) * 0.5, "k": clampf(rx / HEAD_W, 0.6, 2.2), "centre": box.get_center()}
+
+
+# [the crown's node, the holder its meshes go in]: a halo floating `clear` over the head, leaning back by `tilt`.
+static func halo(name: String, hull: PackedVector3Array, clear := 0.072, tilt := -0.2) -> Array:
+	var h := head(hull)
+	var n := Node3D.new()
+	n.name = name
+	var holder := Node3D.new()
+	holder.name = "Ring"
+	holder.position = Vector3(0, h["top"] + clear * h["k"], h["z"] - 0.02 * h["k"])
+	holder.rotation.x = tilt
+	holder.scale = Vector3.ONE * h["k"]
+	n.add_child(holder)
+	return [n, holder]
+
+
+# Where a horn's root goes: the head's surface in direction `dir` from its middle (his left; `side` -1 the right), sunk in by
+# `sink`. Each side finds its own spot: a head with hair or a helmet isn't quite the same on both sides.
+static func root(hull: PackedVector3Array, dir: Vector3, side: float, sink: float) -> Vector3:
+	var h := head(hull)
+	var d := Vector3(dir.x * side, dir.y, dir.z).normalized()
+	var reach := -1.0
+	for p in hull:
+		var q := p - (h["centre"] as Vector3)
+		var along := q.dot(d)
+		if along > 0.0 and along > q.length() * 0.95 and along > reach:
+			reach = along
+	if reach < 0.0:
+		reach = 0.16 * h["k"]
+	return (h["centre"] as Vector3) + d * (reach - sink * h["k"])
+
+
+# A pair of horns: mesh(side) built with its root at the origin, planted in direction `dir`.
+static func pair(name: String, hull: PackedVector3Array, dir: Vector3, sink: float, mesh: Callable, mat: Material) -> Node3D:
+	var n := Node3D.new()
+	n.name = name
+	for side: float in [1.0, -1.0]:
+		var mi := put(n, "HornL" if side > 0.0 else "HornR", mesh.call(side), mat)
+		mi.position = root(hull, dir, side, sink)
+		mi.scale = Vector3.ONE * head(hull)["k"]
+	return n
+
+
+static func put(to: Node3D, name: String, mesh: Mesh, mat: Material, shadow := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	to.add_child(mi)
+	return mi
+
+
+# ---------------- shapes ----------------
+
+static func bag():
+	var b = K.Bag.new()
+	b.use(["head"])
+	return b
+
+
+static func radial(a: float) -> Vector3:
+	return Vector3(cos(a), 0.0, sin(a))
+
+
+static func around(a: float) -> Vector3:
+	return Vector3(-sin(a), 0.0, cos(a))
+
+
+# A ring round the upright: radius rr, its section r wide and r * squash tall. off(a) -> Vector2 (out, up) moves it about.
+# UV.x once round the ring, UV.y round the section.
+static func torus(b, rr: float, r: float, segs: int, sides: int, col: Color, part: float, squash := 1.0, off := Callable()) -> void:
+	var rows := []
+	var uvs := []
+	var mids := []
+	for j in segs + 1:
+		var ph := TAU * j / segs
+		var o: Vector2 = off.call(ph) if off.is_valid() else Vector2.ZERO
+		mids.append(radial(ph) * (rr + o.x) + Vector3(0, o.y, 0))
+	for i in sides + 1:
+		var a := TAU * i / sides
+		var row := []
+		var uvr := []
+		for j in segs + 1:
+			row.append((mids[j] as Vector3) + radial(TAU * j / segs) * cos(a) * r + Vector3(0, sin(a) * r * squash, 0))
+			uvr.append(Vector2(float(j) / segs, float(i) / sides))
+		rows.append(row)
+		uvs.append(uvr)
+	b.group()
+	b.paint(col, part)
+	b.grid(rows, func(p: Vector3) -> Vector3:
+		var ph := atan2(p.z, p.x)
+		var o: Vector2 = off.call(ph) if off.is_valid() else Vector2.ZERO
+		return p - radial(ph) * (rr + o.x) - Vector3(0, o.y, 0), false, uvs)
+
+
+# A horn or stem along a smooth curve through `pts`: r(t) its radius, section(t, a) -> how far out it stands there (1 = round).
+# UV.x round it, UV.y and UV2.x along it by length (0 root .. 1 tip).
+static func stem(b, pts: Array, n: int, sides: int, r: Callable, col: Color, part: float, section := Callable(), up0 := Vector3(0, 0, 1)) -> Array:
+	var path: Array = K.spline(pts, n)
+	var fr: Array = K.frames(path, up0)
+	var acc := [0.0]
+	for i in range(1, path.size()):
+		acc.append(float(acc[i - 1]) + (path[i] as Vector3).distance_to(path[i - 1]))
+	var rings := []
+	var uv2s := []
+	for i in path.size():
+		var t := float(acc[i]) / maxf(acc[-1], 1e-6)
+		var rad: float = r.call(t)
+		var ring := []
+		for j in sides:
+			var a := TAU * j / sides
+			var s: float = section.call(t, a) if section.is_valid() else 1.0
+			ring.append((path[i] as Vector3) + ((fr[i][0] as Vector3) * cos(a) + (fr[i][1] as Vector3) * sin(a)) * rad * s)
+		rings.append(ring)
+		uv2s.append(Vector2(t, 0.0))
+	b.group()
+	b.paint(col, part)
+	b.tube(rings, true, uv2s, true)
+	return path
+
+
+# A leaf, petal, feather or fin: `f(u, v)` -> a point (u 0 root .. 1 tip, v 0..1 across), seen from both sides.
+static func sheet(b, nu: int, nv: int, f: Callable, col: Color, part: float) -> void:
+	var rows := []
+	var uvs := []
+	for i in nu + 1:
+		var row := []
+		var uvr := []
+		for j in nv + 1:
+			row.append(f.call(float(i) / nu, float(j) / nv))
+			uvr.append(Vector2(float(j) / nv, float(i) / nu))
+		rows.append(row)
+		uvs.append(uvr)
+	b.group()
+	b.paint(col, part)
+	b.grid(rows, func(_p: Vector3) -> Vector3: return Vector3.UP, false, uvs)
+
+
+# ---------------- shaders ----------------
+
+# A colour as a shader takes it here: sRGB numbers in a vec3 (K.material hands a Color over linear), turned linear at the end.
+static func c3(hex: String) -> Vector3:
+	var c := Color(hex)
+	return Vector3(c.r, c.g, c.b)
+
+
+# Pasted at the top of a crown's shader: noise that is the same on every graphics card, relief without tangents, and a
+# metal that carries its own painted reflections (a real metallic surface only mirrors a flat sky and reads as plastic).
+const LIB := """
+uint _hu(uvec3 v) {
+	v = v * 1664525u + 1013904223u;
+	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+	v.x ^= v.x >> 16u; v.y ^= v.y >> 16u; v.z ^= v.z >> 16u;
+	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+	return v.x ^ v.y ^ v.z;
+}
+float rnd(ivec3 c) { return float(_hu(uvec3(c)) & 16777215u) / 16777215.0; }
+float n3(vec3 p) {
+	ivec3 i = ivec3(floor(p));
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(rnd(i), rnd(i + ivec3(1, 0, 0)), f.x), mix(rnd(i + ivec3(0, 1, 0)), rnd(i + ivec3(1, 1, 0)), f.x), f.y),
+			mix(mix(rnd(i + ivec3(0, 0, 1)), rnd(i + ivec3(1, 0, 1)), f.x), mix(rnd(i + ivec3(0, 1, 1)), rnd(i + ivec3(1, 1, 1)), f.x), f.y), f.z);
+}
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+vec3 relief(vec3 vtx, vec3 nrm, float h) {
+	vec3 dpx = dFdx(vtx);
+	vec3 dpy = dFdy(vtx);
+	vec3 r1 = cross(dpy, nrm);
+	vec3 r2 = cross(nrm, dpx);
+	float det = dot(dpx, r1);
+	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+	vec3 n = abs(det) * nrm - g;
+	return dot(n, n) > 1e-20 ? normalize(n) : nrm;
+}
+// dark, body and light tones of a metal by the way its reflection looks (up: sky, down: ground, a hard horizon between)
+vec3 metal(vec3 dark, vec3 body, vec3 light, vec3 refl) {
+	float y = refl.y + 0.12 * refl.x;
+	vec3 c = mix(dark, body, smoothstep(-0.55, 0.0, y));
+	c = mix(c, light, smoothstep(0.12, 0.62, y) * 0.8);
+	return mix(c, dark, 0.35 * smoothstep(0.1, 0.0, abs(y - 0.04)));
+}
+"""
