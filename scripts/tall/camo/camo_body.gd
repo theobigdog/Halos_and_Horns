@@ -24,7 +24,7 @@ const DemonWings = preload("res://scripts/demon_wings.gd")
 const LOOKS := {
 	"stone": {"kind": 0, "base": "#928a7e", "dark": "#625b52", "light": "#ada598", "rough": 0.92},
 	"wood": {"kind": 1, "base": "#785a42", "dark": "#4a3425", "light": "#967454", "rough": 0.85},
-	"moss": {"kind": 2, "base": "#35592a", "dark": "#1d3517", "light": "#557a3a", "rough": 0.97},
+	"moss": {"kind": 2, "base": "#426e34", "dark": "#24411c", "light": "#668e46", "rough": 0.97},   # (lighter than the hedge: at 20 m the hedge's own colour was all but impossible to find)
 	"brick": {"kind": 3, "base": "#9a4b38", "dark": "#652f25", "light": "#b98f7e", "rough": 0.92},
 	"soot": {"kind": 4, "base": "#2e2828", "dark": "#171313", "light": "#48403f", "rough": 0.7},
 	"sand": {"kind": 5, "base": "#cdae70", "dark": "#8f7443", "light": "#e2ca92", "rough": 0.95},
@@ -417,13 +417,13 @@ static func _lower_mesh(look: String, woman: bool) -> ArrayMesh:
 
 # ---------------- the horns and the wings ----------------
 
-static func crown(look: String, hull_pts: PackedVector3Array) -> Node3D:
+static func crown(look: String, hull_pts: PackedVector3Array, woman := false) -> Node3D:   # (woman: whose shader the horns share)
 	var n := Node3D.new()
 	n.name = "CamoHorns"
 	var mi := MeshInstance3D.new()
 	mi.name = "Horns"
 	mi.mesh = _horns()
-	mi.material_override = material(look, false)
+	mi.material_override = material(look, woman)
 	var own := hull(look, false)
 	var ext := func(h: PackedVector3Array) -> Vector2:
 		var o := Vector2(-INF, 0.0)
@@ -485,6 +485,8 @@ static func _lin(hex: String) -> String:
 	return "vec3(%.5f, %.5f, %.5f)" % [c.r, c.g, c.b]
 
 
+# (Few shaders on purpose: each one compiles the first time a body is seen. A whole demon is three: the body and its
+# horns, the neck without shadows, the wings.)
 # wing: 1 its skin, 2 its bones (wing_motion.gd leaves the resting position in their CUSTOM0 too, so the same stuff runs over them)
 static func material(look: String, woman: bool, shadowless := false, wing := 0) -> ShaderMaterial:
 	var L: Dictionary = LOOKS[look]
@@ -493,7 +495,7 @@ static func material(look: String, woman: bool, shadowless := false, wing := 0) 
 	var hc := _hc(woman)
 	var k := WF.GROW if woman else 1.0
 	var c := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n#define KIND %d\n#define WING %d\n" % [
-			", shadows_disabled" if shadowless else "", ", cull_disabled" if wing == 1 else "", int(L["kind"]), wing]
+			", shadows_disabled" if shadowless else "", ", cull_disabled" if wing > 0 else "", int(L["kind"]), mini(wing, 1)]
 	c += "const vec3 BASE = %s;\nconst vec3 DARK = %s;\nconst vec3 PALE = %s;\n" % [_lin(L["base"]), _lin(L["dark"]), _lin(L["light"])]
 	c += "const float ROUGH = %.3f;\nconst float TONE = %.4f;\nconst float EYE_GLOW = %.3f;\nconst float TIP = %.3f;\n" % [L["rough"],
 			pow(float(lv["tone"]), 2.2), lv["eye"], lv["tip"]]
@@ -501,7 +503,8 @@ static func material(look: String, woman: bool, shadowless := false, wing := 0) 
 			eye.x * k, eye.y * k, (WF.EYE_W if woman else MF.EYE_W) * k]
 	c += "const float MOUTH_Y = %.5f;\nconst float MOUTH_W = %.5f;\nconst float NOSE_Y = %.5f;\n" % [
 			(WF.MOUTH_Y if woman else MF.MOUTH_Y) * k, (WF.MOUTH_W if woman else MF.MOUTH_W) * k, (WF.NOSE_Y if woman else MF.NOSE_Y) * k]
-	return K.material("camo_%s_%s_%s_%d_%d" % [look, woman, shadowless, wing, level], c + SHADER)
+	return K.material("camo_%s_%s_%s_%d_%d" % [look, woman, shadowless, mini(wing, 1), level], c + SHADER,
+			{"wing_bone": float(wing == 2)} if wing > 0 else {})
 
 
 const SHADER := """
@@ -509,6 +512,9 @@ varying vec3 rp;
 varying float part;
 varying float tint;
 varying float along;
+#if WING > 0
+uniform float wing_bone = 0.0;   // 1 the wing's bones, 0 its skin
+#endif
 
 void vertex() {
 	rp = CUSTOM0.xyz;
@@ -648,12 +654,10 @@ void fragment() {
 	if (abs(part - 3.0) < 0.5) t += (tint - 0.5) * 0.7;
 	if (abs(part - 4.0) < 0.5) { t = -0.8; h = 0.0; rough = 0.55; }
 	if (abs(part - 5.0) < 0.5) t = mix(t * 0.5 - 0.5, 1.4, TIP * smoothstep(0.35, 1.0, along));
-#if WING == 1
-	t = t * 0.7 - 0.35 * (1.0 - smoothstep(0.0, 0.5, tint)) - 0.3 * smoothstep(0.8, 1.0, along);   // (darker at the bones and the edge)
-	h *= 0.6;
-#elif WING == 2
-	t = t * 0.6 - 0.1;
-	h *= 0.4;
+#if WING > 0
+	float skin_t = t * 0.7 - 0.35 * (1.0 - smoothstep(0.0, 0.5, tint)) - 0.3 * smoothstep(0.8, 1.0, along);   // (darker at the bones and the edge)
+	t = mix(skin_t, t * 0.6 - 0.1, wing_bone);
+	h *= mix(0.6, 0.4, wing_bone);
 #endif
 	vec3 col = t < 0.0 ? mix(BASE, DARK, min(-t, 1.15)) : mix(BASE, PALE, min(t, 1.6));
 	if (abs(part - 1.0) < 0.5 && rp.z > HC.z + 0.03) {

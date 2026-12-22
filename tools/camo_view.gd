@@ -88,15 +88,22 @@ func _go() -> void:
 	for s: String in str(args.get("shots", "stone:man:stone:1:4")).split(","):
 		await _shot(s, n)
 		n += 1
-	if args.has("sheet") and not shots.is_empty():
-		var cols := int(args["sheet"])
-		var sz := shots[0].get_size()
-		var all := Image.create(sz.x * mini(cols, shots.size()), sz.y * ceili(shots.size() / float(cols)), false, Image.FORMAT_RGB8)
-		for i in shots.size():
-			shots[i].convert(Image.FORMAT_RGB8)
-			all.blit_rect(shots[i], Rect2i(Vector2i.ZERO, sz), Vector2i(i % cols, i / cols) * sz)
-		all.save_png("res://tools/previews/camo_%s_sheet.png" % str(args.get("out", "x")))
+		if n % 8 == 0:
+			_sheet()   # (as it goes: render_hidden.ps1 stops a run at 5 minutes)
+	_sheet()
 	OS.kill(OS.get_process_id())
+
+
+func _sheet() -> void:
+	if not args.has("sheet") or shots.is_empty():
+		return
+	var cols := int(args["sheet"])
+	var sz := shots[0].get_size()
+	var all := Image.create(sz.x * mini(cols, shots.size()), sz.y * ceili(shots.size() / float(cols)), false, Image.FORMAT_RGB8)
+	for i in shots.size():
+		shots[i].convert(Image.FORMAT_RGB8)
+		all.blit_rect(shots[i], Rect2i(Vector2i.ZERO, sz), Vector2i(i % cols, i / cols) * sz)
+	all.save_png("res://tools/previews/camo_%s_sheet.png" % str(args.get("out", "x")))
 
 
 func _shot(s: String, n: int) -> void:
@@ -187,7 +194,7 @@ static func make_body(look: String, woman: bool) -> Node3D:
 	var att := BoneAttachment3D.new()
 	att.bone_name = "head"
 	sk.add_child(att)
-	att.add_child(CB.crown(look, CB.hull(look, woman)))
+	att.add_child(CB.crown(look, CB.hull(look, woman), woman))
 	var wings: Node3D = CB.wings(look)
 	Characters._mount_wings(sk, base, wings)
 	rig.tall = true

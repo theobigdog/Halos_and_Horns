@@ -13,7 +13,7 @@ const CROWN := ""                 # (they share the Camo horns: Characters.SET_C
 const CROWN_LABEL := ""
 const LOOK := "moss"
 const WOMAN := false
-const PALETTE := {"skin": "#35592a"}   # (camo_body.gd's base: what bare skin on another outfit's pieces takes under this head)
+const PALETTE := {"skin": "#426e34"}   # (camo_body.gd's base: what bare skin on another outfit's pieces takes under this head)
 
 
 static func add(sk: Skeleton3D, slot: String, _role: String, _skin_hex: String) -> void:
@@ -25,7 +25,7 @@ static func hull() -> PackedVector3Array:
 
 
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
-	return CB.crown(LOOK, hull_pts)
+	return CB.crown(LOOK, hull_pts, WOMAN)
 
 
 static func wings(_skin := "") -> Node3D:
