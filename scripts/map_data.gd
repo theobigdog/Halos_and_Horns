@@ -24,7 +24,9 @@ const Models = preload("res://scripts/models.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
 
 const FORMAT := 1
-const BUILT_IN := ["res://maps/playground.json"]
+# The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
+# it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
+const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"

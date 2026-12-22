@@ -1,0 +1,182 @@
+# The maps that come with the game (MapData.BUILT_IN): the Playground, the Lava Swamp and the Ash Island. Each is there
+# and whole, is listed, can be picked in the lobby (Practice plays the one picked last), plays a practice round from
+# both sides, and opens in Creative, where saving makes a copy and leaves the original alone.
+#   godot --headless --fixed-fps 60 -s res://tests/test_builtin_maps.gd
+# (Online, a joiner getting them from the host: tests/test_maps.sh)
+extends SceneTree
+
+const MapData = preload("res://scripts/map_data.gd")
+const NetGame = preload("res://scripts/net_game.gd")
+
+var main: Node
+var fails := 0
+var passes := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if ok:
+		passes += 1
+	else:
+		fails += 1
+	print(("PASS  " if ok else "FAIL  ") + what)
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+	await process_frame
+
+
+func _go() -> void:
+	_files()
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	while main.world_root == null or main.player == null or main._map_pick == null or not main._settings_loaded:
+		await process_frame
+	await ticks(5)
+	check(main.map_path == MapData.BUILT_IN[0], "the game starts on the Playground")
+	var last_was = main._settings.get_value("maps", "last", "")
+	for path: String in MapData.BUILT_IN:
+		await _play(path)
+	main._settings.set_value("maps", "last", "res://maps/not_there_any_more.json")
+	check(main._remembered_map() == MapData.BUILT_IN[0], "a remembered map that is gone falls back to the Playground")
+	main._settings.set_value("maps", "last", last_was)
+	for path: String in MapData.BUILT_IN:
+		await _build(path)
+	print("%d passed, %d failed" % [passes, fails])
+	print("ALL PASSED" if fails == 0 else "FAILED")
+	quit(1 if fails > 0 else 0)
+
+
+# The files themselves: all there, nothing in them that the game throws away, and packed into the game.
+func _files() -> void:
+	check(MapData.BUILT_IN[0] == "res://maps/playground.json", "the Playground is first: the small map the game starts on and falls back to")
+	var names := {}
+	for path: String in MapData.BUILT_IN:
+		var raw = JSON.parse_string(MapData.read_text(path))
+		var m := MapData.load_file(path)
+		var file := path.get_file()
+		check(typeof(raw) == TYPE_DICTIONARY and not m.is_empty(), "%s loads" % file)
+		if typeof(raw) != TYPE_DICTIONARY or m.is_empty():
+			continue
+		names[m["name"]] = true
+		check(m["pieces"].size() == raw["pieces"].size() and m.get("outline", []).size() == raw.get("outline", []).size(),
+				"...all %d pieces of it, and its outline if it has one" % raw["pieces"].size())
+		check(MapData.clean(m) == m, "...the same however often it is checked")
+		check(m["author"] == "Halos & Horns" and str(m.get("saved_by", "")) == "", "...by the game, no player's name in it")
+		check(MapData.too_big(m["size"]) == "", "...and not too big (%d m across)" % roundi(m["size"] * 2.0))
+		var starts: Array = m["pieces"].map(func(p): return p["type"])
+		check(starts.has("angel_spawn") and starts.has("demon_spawn"), "...with a start for each side")
+		var packed: Array = NetGame.pack_map(MapData.to_text(m))
+		check(packed[1].size() < 200000 and NetGame.unpack_map(packed) == MapData.to_text(m), "...small enough to send to a joiner in one go (%d KB)" % (packed[1].size() / 1024))
+	check(names.size() == MapData.BUILT_IN.size(), "each has a name of its own: %s" % ", ".join(PackedStringArray(names.keys())))
+	var listed: Array = MapData.list_maps().filter(func(e): return e["built_in"]).map(func(e): return e["path"])
+	check(listed == Array(MapData.BUILT_IN), "all of them are listed, in order")
+	var ex := ConfigFile.new()
+	var presets := 0
+	if ex.load("res://export_presets.cfg") == OK:
+		while ex.has_section("preset.%d" % presets):
+			var takes := str(ex.get_value("preset.%d" % presets, "include_filter", "")).split(",")
+			check(Array(takes).map(func(s): return s.strip_edges()).has("maps/*.json"), "the %s build packs the maps" % ex.get_value("preset.%d" % presets, "name", "?"))
+			presets += 1
+	check(presets >= 2, "(both builds were looked at)")
+
+
+# Picked in the lobby, then a practice round from each side.
+func _play(path: String) -> void:
+	var title := str(MapData.load_file(path)["name"])
+	main.refresh_map_list()
+	var at := -1
+	for i in main._map_pick.item_count:
+		if main._map_pick.get_item_metadata(i) == path:
+			at = i
+	check(at >= 0 and main._map_pick.get_item_text(at) == title, "%s: in the lobby's list" % title)
+	if at < 0:
+		return
+	main._map_pick.select(at)
+	main._map_pick.item_selected.emit(at)
+	await ticks(3)
+	check(main.map_path == path and main.map_data["name"] == title, "...picking it loads it")
+	check(main._remembered_map() == path, "...and the game remembers it")
+	var out := []
+	for p in main.map_data["pieces"]:
+		if p["type"] in ["prop", "shrine", "angel_spawn", "demon_spawn"] and not main.EDGE.within(p["pos"][0], p["pos"][2], 0.0):
+			out.append(p["type"])
+	check(out.is_empty(), "...nothing to hide as, and no start, past its edge (%s)" % [out])
+	for side in ["angel", "demon"]:
+		main.role = side
+		main.start_practice()
+		await ticks(90)
+		var pl: Node3D = main.player
+		check(main.mode == "practice" and main.map_path == path and main.state == main.State.HIDING, "...a practice round starts as %s" % side)
+		check(pl.is_on_floor() and not main.lost_at(pl.global_position) and Vector2(pl.global_position.x, pl.global_position.z).distance_to(
+				Vector2(main.spawn_point(side, 0).x, main.spawn_point(side, 0).z)) < 0.5, "......standing at the start (%s)" % pl.global_position.snapped(Vector3.ONE * 0.01))
+		for i in 8:
+			var s: Vector3 = main.spawn_point(side, i)
+			if not main.EDGE.within(s.x, s.z, 0.4):
+				check(false, "......start %d is inside" % i)
+		var lost := 0
+		var live := 0
+		for prop in main.props:
+			if is_instance_valid(prop):
+				live += 1
+				lost += int(main.lost_at(prop.global_position))
+		check(live >= 40 and lost == 0, "......%d props to hide as, none lost (%d)" % [live, lost])
+		var bots: Array = main.round_root.get_children().filter(func(n): return n.has_signal("caught"))
+		if side == "angel":
+			var hidden := 0
+			for b in bots:
+				var at_b: Vector3 = b.global_position
+				hidden += int(b.position != Vector3.ZERO and main.EDGE.within(at_b.x, at_b.z, 0.3) and not main.lost_at(at_b))
+			check(bots.size() == main.BOT_COUNT and hidden == bots.size(), "......%d test demons, %d of them found somewhere to hide" % [bots.size(), hidden])
+		main.time_left = 0.0
+		await ticks(3)
+		check(main.state == main.State.HUNTING, "......the hunt begins")
+		if side == "angel":
+			for b in bots:
+				b.take_hit(100000, pl)
+			await ticks(3)
+		else:
+			main.time_left = 0.01
+			await ticks(3)
+		check(main.state == main.State.ENDED, "......and the round ends")
+	main._show_menu("")
+	await ticks(2)
+	check(main.map_path == path, "...back at the menu it is still the map Practice will play")
+
+
+# Creative opens it, and saving (or an autosave) goes in the player's own folder.
+func _build(path: String) -> void:
+	var before := FileAccess.get_md5(path)
+	var m := MapData.load_file(path)
+	var title := str(m["name"])
+	check(not MapData.is_saveable(path), "%s: can't be saved over" % title)
+	var mine := MapData.user_path_for(title)
+	DirAccess.remove_absolute(mine)
+	if not (main.editor and main.editor.active()):
+		main.open_editor()
+		await ticks(2)
+	var ed = main.editor
+	ed._refresh_open_list()
+	var offered := []
+	for i in ed._open_pick.item_count:
+		offered.append(ed._open_pick.get_item_metadata(i))
+	check(path in offered, "...in Creative's list")
+	for how in ["save", "autosave"]:
+		check(ed.open(path) and ed.path == "" and ed.map["pieces"].size() == m["pieces"].size(), "...Creative opens it as a map with no file yet")
+		check(main.EDGE.shaped() == m.has("outline"), "...with its own edge")
+		ed.map["pieces"].append({"type": "prop", "prop": "crate", "pos": [1.0, 3.0, 1.0], "rot": [0.0, 0.0, 0.0]})
+		ed.dirty = true
+		check(ed.save() if how == "save" else ed.autosave(), "...%s works" % how)
+		check(ed.path == mine and MapData.load_file(mine)["pieces"].size() == m["pieces"].size() + 1 and MapData.load_file(mine).get("outline", []) == m.get("outline", []),
+				"......into the player's own maps folder")
+		check(FileAccess.get_md5(path) == before, "......and the original is untouched")
+		if how == "save":
+			var called: Array = MapData.list_maps().filter(func(e): return e["path"] in [path, mine]).map(func(e): return e["name"])
+			check(called.size() == 2 and called[0] == title and called[1] != title, "......the two can be told apart (%s)" % ", ".join(PackedStringArray(called)))
+		DirAccess.remove_absolute(mine)
+		await ticks(1)
