@@ -1469,6 +1469,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Playground.set_flowing(hb, false)   # (Ted, Dec 10: a fountain turned off)
 			if p["kind"] == "darkhouse":
 				HollowBuildings.Darkhouse.set_beam(hb, p.get("beam", "dark"))   # (Ted, Dec 15: darkness or flames)
+				HollowBuildings.Darkhouse.set_gloom(hb, p.get("gloom", false) == true)   # (Ted, Dec 22: it darkens the day)
 			if p["kind"] == "dance_floor":
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)

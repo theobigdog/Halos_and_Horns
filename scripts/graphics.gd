@@ -482,6 +482,7 @@ func _apply_look(t: Dictionary) -> void:
 	env.fog_density = 0.0045 * w["fog"]
 	env.tonemap_exposure = t["exposure"] * w.get("exposure", 1.0)   # (snow was washed out: Nov 21)
 	load("res://scripts/cloud_bank.gd").set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
+	load("res://scripts/darkhouse_gloom.gd").set_light(t, w, scenery_hell)   # (how much daylight a darkhouse can drink)
 	Lamp.darkness = t["stars"]   # (lamps with a daylight sensor come on from dusk)
 	Decor.set_night(t["stars"])   # (window pictures light up at night)
 	Models.TownFronts.TownWindows.set_night(t["stars"])   # (town buildings' lit windows come on after dark)
