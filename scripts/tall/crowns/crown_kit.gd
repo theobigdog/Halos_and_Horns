@@ -10,6 +10,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const RING := 0.158            # a halo's usual radius, on a head of HEAD_W
 const HEAD_W := 0.13           # the half-width near the top of the head the crowns are drawn for
+const HORNS := 1.5             # horns stand this much bigger than they are drawn (a demon's head is smaller than HEAD_W)
 
 
 # ---------------- on the head ----------------
@@ -55,11 +56,18 @@ static func root(hull: PackedVector3Array, dir: Vector3, side: float, sink: floa
 	var h := head(hull)
 	var d := Vector3(dir.x * side, dir.y, dir.z).normalized()
 	var reach := -1.0
-	for p in hull:
-		var q := p - (h["centre"] as Vector3)
-		var along := q.dot(d)
-		if along > 0.0 and along > q.length() * 0.95 and along > reach:
-			reach = along
+	# (the narrowest cone with a few points in it: a wide one took a hair bun beside the spot for the head's own surface)
+	for cone: float in [0.992, 0.98, 0.95]:
+		var found := 0
+		for p in hull:
+			var q := p - (h["centre"] as Vector3)
+			var along := q.dot(d)
+			if along > 0.0 and along > q.length() * cone:
+				found += 1
+				reach = maxf(reach, along)
+		if found >= 3:
+			break
+		reach = -1.0 if cone > 0.95 else reach
 	if reach < 0.0:
 		reach = 0.16 * h["k"]
 	return (h["centre"] as Vector3) + d * (reach - sink * h["k"])
@@ -71,8 +79,8 @@ static func pair(name: String, hull: PackedVector3Array, dir: Vector3, sink: flo
 	n.name = name
 	for side: float in [1.0, -1.0]:
 		var mi := put(n, "HornL" if side > 0.0 else "HornR", mesh.call(side), mat)
-		mi.position = root(hull, dir, side, sink)
-		mi.scale = Vector3.ONE * head(hull)["k"]
+		mi.position = root(hull, dir, side, sink * HORNS)
+		mi.scale = Vector3.ONE * head(hull)["k"] * HORNS
 	return n
 
 
@@ -155,6 +163,36 @@ static func stem(b, pts: Array, n: int, sides: int, r: Callable, col: Color, par
 	return path
 
 
+# A band round a stem (a gold cuff, a cap's rim): from t0 to t1 of the path stem() gave back, standing `fat` proud of the
+# stem's own radius r(t) and section(t, a), its edges rounded over. UV.x round it, UV.y across it; UV2.x where on the stem.
+static func cuff(b, path: Array, t0: float, t1: float, fat: float, sides: int, r: Callable, col: Color, part: float, section := Callable(), up0 := Vector3(0, 0, 1)) -> void:
+	var fr: Array = K.frames(path, up0)
+	var acc := [0.0]
+	for i in range(1, path.size()):
+		acc.append(float(acc[i - 1]) + (path[i] as Vector3).distance_to(path[i - 1]))
+	var rings := []
+	var uv2s := []
+	for st: Array in [[0.0, -0.4], [0.0, 0.55], [0.12, 1.0], [0.5, 1.0], [0.88, 1.0], [1.0, 0.55], [1.0, -0.4]]:
+		var t := lerpf(t0, t1, st[0])
+		var i := 0
+		while i < path.size() - 2 and float(acc[i + 1]) < t * float(acc[-1]):
+			i += 1
+		var f := clampf((t * float(acc[-1]) - float(acc[i])) / maxf(float(acc[i + 1]) - float(acc[i]), 1e-6), 0.0, 1.0)
+		var c: Vector3 = (path[i] as Vector3).lerp(path[i + 1], f)
+		var sd: Vector3 = (fr[i][0] as Vector3).lerp(fr[i + 1][0], f).normalized()
+		var up: Vector3 = (fr[i][1] as Vector3).lerp(fr[i + 1][1], f).normalized()
+		var ring := []
+		for j in sides:
+			var a := TAU * j / sides
+			var s: float = section.call(t, a) if section.is_valid() else 1.0
+			ring.append(c + (sd * cos(a) + up * sin(a)) * (float(r.call(t)) * s + fat * float(st[1])))
+		rings.append(ring)
+		uv2s.append(Vector2(t, 0.0))
+	b.group()
+	b.paint(col, part)
+	b.tube(rings, false, uv2s, true)
+
+
 # A leaf, petal, feather or fin: `f(u, v)` -> a point (u 0 root .. 1 tip, v 0..1 across), seen from both sides.
 static func sheet(b, nu: int, nv: int, f: Callable, col: Color, part: float) -> void:
 	var rows := []
@@ -169,7 +207,25 @@ static func sheet(b, nu: int, nv: int, f: Callable, col: Color, part: float) -> 
 		uvs.append(uvr)
 	b.group()
 	b.paint(col, part)
-	b.grid(rows, func(_p: Vector3) -> Vector3: return Vector3.UP, false, uvs)
+	cloth(b, rows, uvs)
+
+
+# A grid of rows with nothing inside it (a leaf, a fin): every triangle wound the same way, the front mostly upward. (Bag.grid
+# picks each triangle's side by itself, and one standing upright came out in facets.)
+static func cloth(b, rows: Array, uvs: Array, uv2s := []) -> void:
+	var n: int = rows[0].size()
+	var base: int = b.v.size()
+	var up := 0.0
+	for i in rows.size():
+		for j in n:
+			b.add(rows[i][j], uvs[i][j], uv2s[i][j] if i < uv2s.size() else Vector2.ZERO)
+			if i > 0 and j > 0:
+				up += ((rows[i][j] as Vector3) - (rows[i - 1][j - 1] as Vector3)).cross((rows[i - 1][j] as Vector3) - (rows[i - 1][j - 1] as Vector3)).y
+	for i in rows.size() - 1:
+		for j in n - 1:
+			var a := base + i * n + j
+			var q := [a, a + 1, a + n + 1, a, a + n + 1, a + n] if up >= 0.0 else [a, a + n + 1, a + 1, a, a + n, a + n + 1]
+			b.idx.append_array(q)
 
 
 # ---------------- shaders ----------------
@@ -179,6 +235,18 @@ static func c3(hex: String) -> Vector3:
 	var c := Color(hex)
 	return Vector3(c.r, c.g, c.b)
 
+
+# A crown's material: `code` with LIB, the usual varyings (rp where the vertex was built, pt its part, vc its color) and VERT's
+# plain vertex() in front of it unless it has its own. A String among params is a color.
+static func mat(key: String, code: String, params := {}, modes := "diffuse_burley") -> ShaderMaterial:
+	var p := {}
+	for k in params:
+		p[k] = c3(params[k]) if params[k] is String else params[k]
+	return K.material("crown_" + key, "shader_type spatial;\nrender_mode " + modes + ";\n" + LIB + VARY + ("" if "void vertex()" in code else VERT) + code, p)
+
+
+const VARY := "\nvarying vec3 rp;\nvarying float pt;\nvarying vec3 vc;\n"
+const VERT := "void vertex() { rp = CUSTOM0.xyz; pt = CUSTOM0.w; vc = COLOR.rgb; }\n"
 
 # Pasted at the top of a crown's shader: noise that is the same on every graphics card, relief without tangents, and a
 # metal that carries its own painted reflections (a real metallic surface only mirrors a flat sky and reads as plastic).
@@ -198,6 +266,12 @@ float n3(vec3 p) {
 	return mix(mix(mix(rnd(i), rnd(i + ivec3(1, 0, 0)), f.x), mix(rnd(i + ivec3(0, 1, 0)), rnd(i + ivec3(1, 1, 0)), f.x), f.y),
 			mix(mix(rnd(i + ivec3(0, 0, 1)), rnd(i + ivec3(1, 0, 1)), f.x), mix(rnd(i + ivec3(0, 1, 1)), rnd(i + ivec3(1, 1, 1)), f.x), f.y), f.z);
 }
+// turned about the upright by a (a halo turning slowly: a = TIME * something small)
+void spin(inout vec3 v, inout vec3 n, float a) {
+	mat2 m = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+	v.xz = m * v.xz;
+	n.xz = m * n.xz;
+}
 vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 vec3 relief(vec3 vtx, vec3 nrm, float h) {
 	vec3 dpx = dFdx(vtx);
@@ -215,5 +289,19 @@ vec3 metal(vec3 dark, vec3 body, vec3 light, vec3 refl) {
 	vec3 c = mix(dark, body, smoothstep(-0.55, 0.0, y));
 	c = mix(c, light, smoothstep(0.12, 0.62, y) * 0.8);
 	return mix(c, dark, 0.35 * smoothstep(0.1, 0.0, abs(y - 0.04)));
+}
+// which way a surface's reflection looks, in the world
+vec3 mirror(mat4 inv_view, vec3 view, vec3 nrm) { return (inv_view * vec4(reflect(-view, nrm), 0.0)).xyz; }
+// the crowns' gold and silver
+vec3 gilt(vec3 refl) { return metal(vec3(0.44, 0.26, 0.07), vec3(0.87, 0.62, 0.21), vec3(1.0, 0.93, 0.66), refl); }
+vec3 silver(vec3 refl) { return metal(vec3(0.3, 0.33, 0.4), vec3(0.7, 0.74, 0.8), vec3(0.97, 0.98, 1.0), refl); }
+// a hexagon grid's cell under p: xy its middle, z how far p is from the cell's edge (0 at it .. 0.5 in the middle)
+vec3 hexes(vec2 p) {
+	vec2 s = vec2(1.0, 1.7320508);
+	vec4 hc = floor(vec4(p, p - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
+	vec4 h = vec4(p - hc.xy * s, p - (hc.zw + 0.5) * s);
+	vec4 g = dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hc.xy) : vec4(h.zw, hc.zw + 0.5);
+	vec2 q = abs(g.xy);
+	return vec3(g.zw * s, 0.5 - max(dot(q, s * 0.5), q.x));
 }
 """

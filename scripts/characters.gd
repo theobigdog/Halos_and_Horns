@@ -524,7 +524,21 @@ static func _owner_head(piece: String, role: String) -> String:
 
 # Crowns no skin wears any more, kept in the Wardrobe: [id, label, script with crown(hull)] (Dec 13: DJ Sqrltail_ took
 # the equalizer halo; his acorn halo stays for everyone).
-const MORE_CROWNS := {"angel": [["acorn_halo", "Acorn halo", "res://scripts/tall/squirrel_angel_acorn.gd"]], "demon": []}
+const MORE_CROWNS := {
+	"angel": [
+		["acorn_halo", "Acorn halo", "res://scripts/tall/squirrel_angel_acorn.gd"],
+		["halo_doughnut", "Glazed doughnut", "res://scripts/tall/crowns/halo_doughnut.gd"],
+		["halo_koi", "Koi in water", "res://scripts/tall/crowns/halo_koi.gd"],
+		["halo_honeycomb", "Honeycomb", "res://scripts/tall/crowns/halo_honeycomb.gd"],
+		["halo_fern", "Ferns and fireflies", "res://scripts/tall/crowns/halo_fern.gd"],
+		["halo_peacock", "Peacock", "res://scripts/tall/crowns/halo_peacock.gd"],
+	],
+	"demon": [
+		["horns_kudu", "Gilded kudu", "res://scripts/tall/crowns/horns_kudu.gd"],
+		["horns_hands", "Bone hands", "res://scripts/tall/crowns/horns_hands.gd"],
+		["horns_crow", "Dead tree and crow", "res://scripts/tall/crowns/horns_crow.gd"],
+	],
+}
 
 
 # The crowns the tall characters bring: [id, label, script] (`every`: the Sara set's too, for building).

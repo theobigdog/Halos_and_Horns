@@ -1,8 +1,8 @@
-# Crowns up close, one sheet each: from the front, three-quarter, side and back, from above, on two other heads, in the dark
-# and at game distance.
+# Crowns up close, one sheet each: from the front, three-quarter, side and back, from above, on two other heads, in the dark,
+# at game distance and right up close.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/render_hidden.ps1 -s res://tools/crown_view.gd '--' --only=halo_koi,horns_kudu --out=E:/.../built
 #   --only   crown ids (default: every crown in Characters.MORE_CROWNS)
-#   --out    a folder (default tools/previews/crowns)      --big   one large three-quarter picture each instead of the sheet
+#   --out    a folder (default tools/previews/crowns)      --big   only the large close-up (<id>_close.png), no sheet
 #   --time   seconds to let it move before the pictures (default 0.4)
 extends SceneTree
 
@@ -13,13 +13,14 @@ const Bodies = preload("res://scripts/bodies.gd")
 const HEADS := {"angel": ["AngelNovice", "PrismaticSeraph", "TallRogueHooded"], "demon": ["DemonBrawler", "HellReceptionist", "TallSkeletonWarrior"]}
 const TILE := 480
 
-# [name, which head, body yaw, camera distance, height over the head's bone, look-at height, fov, dark]
+# [name, which head, body yaw, camera distance, height over the head's bone, look-at height, fov, dark]; a camera distance of
+# 0 frames the head and the crown whatever their size, -1 the crown alone (the height is then a share of the distance)
 const SHOTS := [
-	["front", 0, 0.0, 1.5, 0.35, 0.27, 30.0, false], ["three", 0, -0.65, 1.5, 0.5, 0.27, 30.0, false],
-	["side", 0, -PI / 2, 1.5, 0.35, 0.27, 30.0, false], ["back", 0, PI + 0.45, 1.5, 0.45, 0.27, 30.0, false],
-	["above", 0, -0.4, 1.0, 0.85, 0.33, 30.0, false], ["head2", 1, -0.4, 1.6, 0.4, 0.25, 30.0, false],
-	["head3", 2, -0.4, 1.6, 0.4, 0.25, 30.0, false], ["dark", 0, -0.4, 1.5, 0.4, 0.27, 30.0, true],
-	["game", 0, -0.5, 7.0, 0.6, -0.55, 24.0, false],
+	["front", 0, 0.0, 0.0, 0.05, 0.0, 30.0, false], ["three", 0, -0.65, 0.0, 0.16, 0.0, 30.0, false],
+	["side", 0, -PI / 2, 0.0, 0.05, 0.0, 30.0, false], ["back", 0, PI + 0.45, 0.0, 0.14, 0.0, 30.0, false],
+	["above", 0, -0.4, 0.0, 0.7, 0.0, 30.0, false], ["head2", 1, -0.4, 0.0, 0.1, 0.0, 30.0, false],
+	["head3", 2, -0.4, 0.0, 0.1, 0.0, 30.0, false], ["dark", 0, -0.4, 0.0, 0.1, 0.0, 30.0, true],
+	["game", 0, -0.5, 7.0, 0.6, -0.55, 24.0, false], ["close", 0, -0.5, -1.0, 0.3, 0.0, 30.0, false],
 ]
 
 
@@ -42,7 +43,7 @@ func _go() -> void:
 	var only := _arg("only", "")
 	var big := _arg("big", "") != ""
 	var vp := SubViewport.new()
-	vp.size = Vector2i(1100, 1100) if big else Vector2i(TILE, TILE)
+	vp.size = Vector2i(TILE, TILE)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.own_world_3d = true
@@ -96,40 +97,58 @@ func _go() -> void:
 			for mi in made.find_children("*", "MeshInstance3D", true, false):
 				for s in (mi as MeshInstance3D).mesh.get_surface_count():
 					tris += (mi as MeshInstance3D).mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3
+			var crown_name := str(made.name)
 			made.free()
 			await create_timer(float(_arg("time", "0.4"))).timeout
-			var tiles := []
-			for shot: Array in SHOTS:
-				if big and shot[0] != "three":
-					continue
-				var b: Node3D = bodies[shot[1]]
-				for o2: Node3D in bodies:
-					o2.visible = o2 == b
-				b.rotation.y = shot[2]
-				var dark: bool = shot[7]
-				e.background_color = Color(0.02, 0.022, 0.035) if dark else Color(0.33, 0.36, 0.42)
-				e.ambient_light_energy = 0.12 if dark else 0.8
-				sun.light_energy = 0.05 if dark else 1.1
-				await process_frame
-				var at := Vector3(0, 1.55, 0)
-				for ba in b.find_children("*", "BoneAttachment3D", true, false):
-					if (ba as BoneAttachment3D).bone_name == "head":
-						at = (ba as Node3D).global_position
-				at.x = 0.0
-				at.z = 0.0
-				cam.fov = shot[6]
-				cam.position = at + Vector3(0, shot[4], -float(shot[3]))
-				cam.look_at(at + Vector3(0, shot[5], 0))
-				for f in 4:
+			for closeup: bool in ([true] if big else [false, true]):
+				vp.size = Vector2i(1000, 1000) if closeup else Vector2i(TILE, TILE)
+				var tiles := []
+				for shot: Array in SHOTS:
+					if closeup and shot[0] != "close":
+						continue
+					var b: Node3D = bodies[shot[1]]
+					for o2: Node3D in bodies:
+						o2.visible = o2 == b
+					b.rotation.y = shot[2]
+					var dark: bool = shot[7]
+					e.background_color = Color(0.02, 0.022, 0.035) if dark else Color(0.33, 0.36, 0.42)
+					e.ambient_light_energy = 0.12 if dark else 0.8
+					sun.light_energy = 0.05 if dark else 1.1
 					await process_frame
-				await RenderingServer.frame_post_draw
-				tiles.append(vp.get_texture().get_image())
-			var w: int = vp.size.x
-			var cols := 1 if big else 5
-			var sheet := Image.create(w * cols, w * int(ceil(float(tiles.size()) / cols)), false, tiles[0].get_format())
-			for i in tiles.size():
-				sheet.blit_rect(tiles[i], Rect2i(0, 0, w, w), Vector2i(i % cols * w, i / cols * w))
-			sheet.save_png("%s/%s%s.png" % [out, id, "_big" if big else ""])
+					var at := Vector3(0, 1.55, 0)
+					for ba in b.find_children("*", "BoneAttachment3D", true, false):
+						if (ba as BoneAttachment3D).bone_name == "head":
+							at = (ba as Node3D).global_position
+					at.x = 0.0
+					at.z = 0.0
+					cam.fov = shot[6]
+					cam.position = at + Vector3(0, shot[4], -float(shot[3]))
+					cam.look_at(at + Vector3(0, shot[5], 0))
+					var worn: Node3D = b.find_child(crown_name, true, false)
+					if float(shot[3]) <= 0.0 and worn != null:
+						var box := AABB()
+						for mi: MeshInstance3D in worn.find_children("*", "MeshInstance3D", true, false):
+							var g := mi.global_transform * mi.mesh.get_aabb()
+							box = g if box.size == Vector3.ZERO else box.merge(g)
+						if float(shot[3]) == 0.0:
+							box = box.expand(at + Vector3(0, 0.02, 0))
+						var mid := box.get_center()
+						var wide := maxf(box.size.y, maxf(box.size.x, box.size.z) * 0.95) * 1.16
+						if float(shot[3]) < 0.0:
+							wide = maxf(box.size.y * 1.12, maxf(box.size.x, box.size.z) * 0.82)
+						var far := wide * 0.5 / tan(deg_to_rad(float(shot[6]) * 0.5)) + box.size.z * 0.3
+						cam.position = mid + Vector3(0, shot[4], -1.0).normalized() * far
+						cam.look_at(mid)
+					for f in 4:
+						await process_frame
+					await RenderingServer.frame_post_draw
+					tiles.append(vp.get_texture().get_image())
+				var w: int = vp.size.x
+				var cols := 1 if closeup else 5
+				var sheet := Image.create(w * cols, w * int(ceil(float(tiles.size()) / cols)), false, tiles[0].get_format())
+				for i in tiles.size():
+					sheet.blit_rect(tiles[i], Rect2i(0, 0, w, w), Vector2i(i % cols * w, i / cols * w))
+				sheet.save_png("%s/%s%s.png" % [out, id, "_close" if closeup else ""])
 			print("%s  %d triangles" % [id, tris])
 			for b: Node3D in bodies:
 				b.queue_free()
