@@ -98,7 +98,8 @@ func _trails_and_ground() -> void:
 	var fiend: String = SetAuras.material("PrismaticFiend").shader.code
 	check(fiend.contains("patch = (0.36") and fiend.contains("ground = 1.0;"), "the Prismatic Fiend's oil slicks are ground marks laid flat")
 	var ground_auras := ["PrismaticFiend", "PegasusKnight", "ElementalWater", "Alchemist", "PrismaticSeraph", "InfernalDragon",
-			"TheoDemon", "RainbowKeeper", "VeiledWarden", "LanternGuide", "SquirrelAngel", "BogBrute", "VenomDemon", "MagmaGolem"]
+			"TheoDemon", "RainbowKeeper", "VeiledWarden", "LanternGuide", "SquirrelAngel", "BogBrute", "VenomDemon", "MagmaGolem",
+			"MoonPriestess", "RoadCaptain", "DiscoAngel", "SnowAngel"]
 	var no_ground := ground_auras.filter(func(a): return not SetAuras.material(a).shader.code.contains("ground = 1.0;"))
 	check(no_ground.is_empty(), "every aura with marks on the ground (slicks, prints, puddles, rings, splats) gates them %s" % str(no_ground))
 	check(SetAuras.material("SugarwingSeraph").shader.code.contains("aura_ground(tt)") and SetAuras.material("PegasusKnight").shader.code.contains("aura_ground(tl)"),
@@ -126,7 +127,8 @@ func _run() -> void:
 	print("angels with a full set: ", ", ".join(SetAuras.qualifying("angel").map(func(e): return e[1])))
 	print("demons with a full set: ", ", ".join(SetAuras.qualifying("demon").map(func(e): return e[1])))
 	for t in ["StormSeraph", "GlassSaint", "RisingPhoenix", "PegasusKnight", "PrismaticSeraph", "LanternGuide", "Alchemist",
-			"SquirrelAngel", "DoomHerald", "VeiledWarden"]:
+			"SquirrelAngel", "DoomHerald", "VeiledWarden", "Harpist", "MoonPriestess", "NightGuardian", "RoadCaptain", "DiscoAngel",
+			"SnowAngel"]:
 		check(t in angels, "%s's matching set is a full set" % t)
 	for t in ["MagmaGolem", "DeepLure", "PrismaticFiend", "FoxfireSwindler", "ElementalWater", "BogBrute", "SkunkDemon",
 			"FrostDemon", "VenomDemon", "LanternGhost", "InfernalDragon"]:
