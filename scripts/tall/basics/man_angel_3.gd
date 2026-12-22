@@ -1,6 +1,6 @@
-# STUB (a copy of man_angel_1.gd): not built yet.
-# An ordinary, friendly young man (basics, RL #5): warm tan skin, short textured brown hair, green eyes, an easy smile. No
-# costume, no crown of his own. Everything about him is the options below, on man_head.gd's men's head.
+# An ordinary man with a buzz cut (basics, RL #5): golden tan skin, broad high cheekbones, a broad soft nose with a low
+# bridge, dark eyes, full lips closed in a friendly smile, black hair clipped to one short length. In profile: an upright
+# round forehead, a short nose, a small round chin. Everything about him is the options below, on man_head.gd's men's head.
 extends RefCounted
 
 const H = preload("res://scripts/tall/basics/man_head.gd")
@@ -10,15 +10,22 @@ const LABEL := "Buzz Cut"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""
-const PALETTE := {"skin": "#cb9068", "tan": "#b97c54", "lids": "#9c6549", "lips": "#96493d", "lips_low": "#a55649", "blush": "#cc7558",
-	"hair": "#58392a", "hair_dark": "#22140d", "hair_light": "#ab8258", "eyes": "#7d8a4c", "eyes_ring": "#2c2f16", "hazel": "#a07434"}
+const PALETTE := {
+	"skin": "#d09b6b", "tan": "#bd8353", "lids": "#a5714c", "lips": "#a5594a", "lips_low": "#b76c5b", "blush": "#d07c58",
+	"hair": "#2b2421", "hair_dark": "#120e0d", "hair_light": "#6f625a",
+	"eyes": "#4a2e1b", "eyes_ring": "#170d07", "hazel": "#6e4524",
+	"brows": "#1d1613", "lashes": "#0e0908", "stubble": "#3a2c25", "beard": "#2b2421",
+}
 
 const MAN := {
 	"id": "man_angel_3", "pal": PALETTE,
-	"age": 0.12, "brow_y": 0.0214, "brow_arch": 0.0014,
-	"m_xr": -0.0325, "m_yr": 0.0052, "m_xl": 0.0335, "m_yl": 0.006, "m_y0": -0.0026, "gap": 0.0052, "g0": 0.1, "g1": 0.92,
-	"cheek_l": 0.0026, "cheek_r": 0.0024, "fold_l": 0.42, "fold_r": 0.38,
-	"hair": "crop",
+	"slope": -0.001, "dome": 0.011, "nose_out": -0.0075, "nose": 0.8, "nasion": 0.0022, "scoop": 0.0022, "tip": 0.0018, "tip_up": 0.001, "nose_l": -0.0025, "nose_w": 0.0018, "nose_x": 0.0034,
+	"face_l": -0.003, "lips_out": 0.0022, "jaw": 0.075, "chin": -0.002, "jaw_drop": 0.004, "cheek": 0.003, "cheek_x": 0.0042, "age": 0.1, "contour": 0.35,
+	"eye_w": 0.0238, "eye_up": 0.0076, "eye_lo": 0.0037, "eye_tilt": 0.0013, "eye_round": 0.66, "iris": 0.0106, "crease": 0.35,
+	"brow_y": 0.0222, "brow_tilt": 0.0006, "brow_arch": 0.0004, "brow_w": 0.0058, "brow_w2": 0.0026, "brow_l": 0.0275,
+	"m_xr": -0.0345, "m_yr": 0.0062, "m_xl": 0.0345, "m_yl": 0.0066, "m_y0": -0.003, "lip_up": 0.0062, "lip_low": 0.0082,
+	"cheek_l": 0.0036, "cheek_r": 0.0036, "fold_l": 0.4, "fold_r": 0.4,
+	"ear_k": 0.95, "ear_out": 0.0034, "hair": "buzz",
 }
 
 

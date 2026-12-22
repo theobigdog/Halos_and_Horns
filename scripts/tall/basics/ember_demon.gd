@@ -20,7 +20,8 @@ const PALETTE := {
 
 const MAN := {
 	"id": "ember_demon", "pal": PALETTE,
-	"jaw": -0.035, "chin": 0.003, "nose": 1.12, "bump": 0.0014, "ridge": 0.0012, "cheek": 0.0022, "hollow": 0.0022, "age": 0.3, "contour": 0.8,
+	"slope": 0.003, "nose_l": 0.007, "face_l": 0.0085, "tip_up": -0.004, "nasion": 0.0022, "tip": 0.0008, "lips_out": -0.0008, "ear_lean": 0.6,
+	"jaw": -0.05, "chin": -0.0025, "nose_out": 0.004, "chin_out": -0.003, "nose": 1.24, "bump": 0.0026, "bump_y": -0.008, "ridge": 0.0012, "cheek": 0.0022, "hollow": 0.0022, "age": 0.3, "contour": 0.8,
 	"eye_up": 0.0074, "eye_lo": 0.0046, "eye_tilt": 0.001, "eye_round": 0.5, "slit": 0.85, "eye_glow": 0.6, "socket": 0.7, "lash": 1.2,
 	"brow_y": 0.0188, "brow_tilt": 0.0022, "brow_arch": 0.0006, "brow_w": 0.007, "brow_w2": 0.0026, "brow_cock": -0.5,
 	"m_xr": -0.036, "m_yr": 0.0074, "m_xl": 0.0305, "m_yl": 0.001, "m_y0": -0.0024, "gap": 0.0, "lip_up": 0.0044, "lip_low": 0.0066,

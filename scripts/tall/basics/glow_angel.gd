@@ -20,7 +20,8 @@ const PALETTE := {
 
 const MAN := {
 	"id": "glow_angel", "pal": PALETTE,
-	"jaw": -0.02, "nose": 0.98, "nose_w": 0.0024, "cheek": 0.0014, "age": 0.1, "sun": 0.1, "contour": 0.2,
+	"slope": -0.003, "dome": 0.01, "nose_out": -0.0045, "nose": 0.86, "nose_w": 0.0024, "nose_x": 0.0026, "tip": 0.0022, "nasion": 0.0012, "lips_out": 0.0074, "chin": -0.001, "chin_out": -0.001,
+	"jaw": -0.02, "cheek": 0.0018, "age": 0.1, "sun": 0.1, "contour": 0.2, "ear_k": 0.9,
 	"eye_up": 0.0093, "eye_lo": 0.0043, "eye_round": 0.58, "brow_y": 0.0218, "brow_w": 0.0056, "brow_arch": 0.0018,
 	"m_xr": -0.0345, "m_yr": 0.0056, "m_xl": 0.0345, "m_yl": 0.0058, "m_y0": -0.003, "gap": 0.0, "lip_up": 0.0066, "lip_low": 0.0088,
 	"cheek_l": 0.0024, "cheek_r": 0.0024, "fold_l": 0.35, "fold_r": 0.35,

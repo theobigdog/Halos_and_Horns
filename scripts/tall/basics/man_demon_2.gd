@@ -1,7 +1,7 @@
-# STUB (a copy of man_demon_1.gd): not built yet.
-# An ordinary demon guy (basics, RL #5): a handsome face in red skin, slightly pointed ears, amber eyes with slit pupils
-# under a sharp brow, small fangs in a smirk, dark hair swept back off a widow's peak. His horns are the crown slot's.
-# Everything about him is the options below, on man_head.gd's men's head.
+# An ordinary demon bruiser (basics, RL #5): bald, terracotta skin, a heavy brow, a wide jaw on a thick neck, a nose that has
+# been broken once, an old scar through one brow, and two small tusks out of an underbite, one of them chipped. He looks like
+# trouble and is pleased to see you. In profile: a low forehead that leans back, the brow over it all, the jaw in front.
+# His horns are the crown slot's. Everything about him is the options below, on man_head.gd's men's head.
 extends RefCounted
 
 const H = preload("res://scripts/tall/basics/man_head.gd")
@@ -12,20 +12,22 @@ const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""
 const PALETTE := {
-	"skin": "#a23a30", "tan": "#8c2c26", "lids": "#571c1c", "lips": "#571a20", "lips_low": "#68232a", "blush": "#ab2c2c",
-	"hair": "#2b1f24", "hair_dark": "#0e090b", "hair_light": "#8a6a72",
-	"eyes": "#f0a51e", "eyes_ring": "#6a2c06", "hazel": "#ffd35a", "white": "#efe0c4",
-	"brows": "#1b1013", "lashes": "#12080a", "mouth": "#3a0f10", "stubble": "#4a1a1a",
+	"skin": "#b5593c", "tan": "#9d472e", "lids": "#6d2b20", "lips": "#79322a", "lips_low": "#8d4034", "blush": "#c04a34",
+	"hair": "#2b1a16", "hair_dark": "#120908", "hair_light": "#80584a",
+	"eyes": "#e8b02a", "eyes_ring": "#5e2c08", "hazel": "#ffdc6a", "white": "#efe0c4",
+	"brows": "#2a1410", "lashes": "#170a08", "mouth": "#3a1410", "stubble": "#5a2a20", "beard": "#3a1c16", "teeth": "#f0e2c2",
 }
 
 const MAN := {
 	"id": "man_demon_2", "pal": PALETTE,
-	"jaw": 0.01, "chin": 0.002, "ridge": 0.0016, "cheek": 0.0016, "hollow": 0.0014, "age": 0.16, "contour": 0.75, "nose": 1.08,
-	"eye_up": 0.0078, "eye_lo": 0.0042, "eye_tilt": 0.0017, "eye_round": 0.56, "slit": 1.0, "eye_glow": 0.35, "socket": 0.55, "lash": 1.15,
-	"brow_y": 0.0196, "brow_tilt": 0.0034, "brow_arch": 0.0022, "brow_w": 0.0056, "brow_w2": 0.0018, "brow_l": 0.03, "brow_cock": 0.6,
-	"m_xr": -0.03, "m_yr": 0.0006, "m_xl": 0.0365, "m_yl": 0.0094, "m_y0": -0.0028, "gap": 0.0018, "g0": 0.35, "g1": 0.95,
-	"cheek_l": 0.0032, "cheek_r": 0.0006, "fold_l": 0.75, "fold_r": 0.25, "fang": 0.8,
-	"ear": 0.85, "hair": "swept",
+	"slope": 0.008, "dome": 0.004, "ridge": 0.012, "nasion": 0.003, "nose_out": -0.0045, "nose": 0.9, "bump": 0.003, "bump_y": 0.002, "crook": 0.006, "nose_w": 0.002, "nose_x": 0.0036, "tip": 0.0014, "nose_l": -0.0015,
+	"jaw": 0.17, "jaw_drop": 0.009, "chin": 0.0075, "chin_out": 0.008, "lip_lo_out": 0.0032, "cheek": 0.002, "cheek_x": 0.0015, "jowl": 0.002, "neck": 0.014, "knobs": 1.0,
+	"age": 0.4, "contour": 0.7,
+	"eye_w": 0.0222, "eye_up": 0.007, "eye_lo": 0.0044, "eye_tilt": 0.0006, "eye_round": 0.5, "iris": 0.0102, "slit": 0.8, "eye_glow": 0.3, "socket": 0.5, "lash": 1.0,
+	"brow_y": 0.0172, "brow_tilt": 0.0014, "brow_arch": 0.0004, "brow_w": 0.0082, "brow_w2": 0.0042, "brow_l": 0.029, "brow_cock": 0.75,
+	"m_xr": -0.0365, "m_yr": 0.0044, "m_xl": 0.0385, "m_yl": 0.0074, "m_y0": -0.0014, "lip_up": 0.004, "lip_low": 0.0078,
+	"cheek_l": 0.0034, "cheek_r": 0.0022, "fold_l": 0.7, "fold_r": 0.5, "tusk": 1.0, "scar": 1.0,
+	"ear": 0.5, "ear_k": 0.86, "ear_out": 0.003, "ear_y": -0.002, "hair": "bald",
 }
 
 
