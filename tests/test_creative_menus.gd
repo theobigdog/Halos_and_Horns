@@ -429,5 +429,12 @@ func _run() -> void:
 	ed.select(si)
 	check(not ed._rows["buttons2"].get_node("Drop").visible, "...no Drop button for a street light")
 
+	# a map that's getting too big says so, and is still allowed (Ted, Dec 22)
+	ed.set_setting("size", 50.0)
+	check(ed._size_note.text == "100 m across" and MapData.too_big(50.0) == "", "100 m across is fine (%s)" % ed._size_note.text)
+	ed.set_setting("size", 60.0)
+	check(ed.map["size"] == 60.0 and "too big" in ed._size_note.text and ed.status.text == MapData.too_big(60.0) and "120 m" in ed.status.text,
+			"120 m across warns but still works (%s / %s)" % [ed._size_note.text, ed.status.text])
+
 	print("\n%s: %d failure(s)" % ["FAILED" if failures else "ALL PASS", failures])
 	quit(1 if failures else 0)
