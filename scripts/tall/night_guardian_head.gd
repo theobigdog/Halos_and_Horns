@@ -68,9 +68,10 @@ static var _cache := {}
 
 static func add(sk: Skeleton3D, _role: String, palette := {}) -> void:
 	var one := material(palette)
-	K.put(sk, "Night_Skin", _skin_mesh(), one)
-	K.put(sk, "Night_Hair", _hair_mesh(), one)
-	K.put(sk, "Night_Locks", _locks_mesh(), one)
+	# (no cast shadow off the face itself: the jaw drew a hard dark edge across his neck; SHADER paints a soft one there)
+	K.put(sk, "NightGuardian_Skin", _skin_mesh(), one).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	K.put(sk, "NightGuardian_Hair", _hair_mesh(), one)
+	K.put(sk, "NightGuardian_Locks", _locks_mesh(), one)
 
 
 static func hull() -> PackedVector3Array:
@@ -160,6 +161,8 @@ static func _head_r(d: Vector3) -> Vector3:
 	var nz := p.z + DC.z - M.neck_zc(p.y + DC.y)
 	if p.y < -0.118 and Vector2(p.x, nz).length() < 0.071:
 		p *= -0.118 / p.y
+	# (the outline runs in one curve from jaw to chin: MF's own dips in just above the chin's corners)
+	p.x *= 1.0 + 0.11 * exp(-pow((p.y + 0.106) / 0.013, 2.0)) * smoothstep(-0.03, 0.03, p.z)
 	if d.z > 0.0:
 		p.z += _mouth_z(p) * smoothstep(0.25, 0.75, d.z)
 	return p
@@ -772,9 +775,9 @@ vec3 stubble(vec3 c, vec3 p) {
 	float dl = max(max(y - lip_top(q.x), lip_bot(q.x) - y), ax - MOUTH_W - 0.0006);
 	s *= smoothstep(0.0, 0.0024, dl);
 	s *= smoothstep(-0.15, -0.115, y);
-	float k = 3600.0;
+	float k = 2300.0;
 	float dots = mix(smoothstep(0.56, 0.8, n3(p * k)), 0.2, smoothstep(0.35, 1.1, length(fwidth(p)) * k));
-	c = mix(c, stubble_col, s * 0.27);
+	c = mix(c, stubble_col, s * 0.16);
 	return mix(c, stubble_col, dots * s * 0.5);
 }
 

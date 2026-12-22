@@ -250,6 +250,21 @@ static func cloth_h(p: Vector3, cut := true) -> Vector2:
 	return Vector2(maxf(h, 0.0), clampf(0.5 + f / 0.0105, 0.0, 1.0))
 
 
+# Where his dark hips (under the jacket's hem) are drawn in to, so no stride brings them through the trousers: a raised
+# thigh shears the middle of the crotch into a steep fold and closes the groin's crease, and there anything lying close
+# under the cloth comes out through it. Another set's legs start inside him at M.LEG_TOP, so above that he keeps his size.
+static func _tuck(p: Vector3) -> Vector3:
+	var ax := absf(p.x)
+	var mid := smoothstep(0.1, 0.045, ax)
+	var low := smoothstep(1.17, 1.08, p.y)
+	var fore := 0.05 * maxf(mid * low, (1.0 - mid) * smoothstep(1.17, 1.11, p.y))
+	var aft := 0.024 * low * smoothstep(0.14, 0.09, ax)
+	var q := p
+	q.z -= lerpf(-aft, fore, smoothstep(-0.07, 0.07, p.z))
+	q.y += 0.03 * mid * smoothstep(1.05, 0.97, p.y)       # (and its underside up, off the arch between the legs)
+	return q
+
+
 # The finished figure mesh with its cloth pushed out by cloth_h (vertices of P_CLOTH), its normals turned to match.
 static func _dress(m: ArrayMesh) -> ArrayMesh:
 	var arr := m.surface_get_arrays(0)
@@ -264,8 +279,7 @@ static func _dress(m: ArrayMesh) -> ArrayMesh:
 		var p := v[i]
 		var n := nr[i]
 		if p.y < 1.33:
-			# (drawn in at the groin, so no stride brings it through the trousers)
-			v[i] = p - n * 0.013 * smoothstep(1.13, 1.06, p.y) * smoothstep(0.14, 0.09, absf(p.x))
+			v[i] = _tuck(p)
 			continue
 		var a := cloth_h(p)
 		var gx := Vector3(cloth_h(p + Vector3(e, 0, 0), false).x - cloth_h(p - Vector3(e, 0, 0), false).x,
@@ -884,6 +898,8 @@ static func _legs_mesh() -> ArrayMesh:
 					q = _hip_pt(side, y, a, j == 0 or j == SEAM_B or j == LEG_N, j > SEAM_B and j < LEG_N)
 				else:
 					q = _flare_pt(side, e[0], a, e[1])
+				if y == SPLIT_Y and (j == 0 or j >= SEAM_B):
+					q[0].x = 0.0          # (the halves meet all along the arch between the legs)
 				var inset := 0.048 * clampf((float(e[0]) - 0.69) / 0.31, 0.0, 1.0)
 				b.paint(Color(q[1], 1, 1, 1.0 if float(e[1]) == 0.0 else 0.4), P_LEG)
 				row.append(b.add(q[0], Vector2(a / TAU, maxf(e[0], 0.0)), Vector2(inset, (q[0] as Vector3).y)))
@@ -903,6 +919,7 @@ static func _legs_mesh() -> ArrayMesh:
 					o = Vector3.DOWN
 				b.tri(ids[i][j], ids[i][j + 1], ids[i + 1][j + 1], o)
 				b.tri(ids[i][j], ids[i + 1][j + 1], ids[i + 1][j], o)
+	_soften_crotch(b)
 	b.group()
 	b.use(M.rule())
 	_belt(b)
@@ -911,6 +928,46 @@ static func _legs_mesh() -> ArrayMesh:
 		_boot(b, side)
 	_cache["legs"] = b.commit()
 	return _cache["legs"]
+
+
+# The crotch: where the two legs, the hips and the arch between them meet, the cloth is let settle into one smooth fold
+# (each point drawn toward its neighbours', the halves' seam as one), easing out to nothing over the thighs and the fly.
+static func _soften_crotch(b) -> void:
+	var node := {}                            # place -> node
+	var of := PackedInt32Array()              # vertex -> node
+	var at := PackedVector3Array()
+	for p: Vector3 in b.v:
+		var key := Vector3i((p * 20000.0).round())
+		if not node.has(key):
+			node[key] = at.size()
+			at.append(p)
+		of.append(node[key])
+	var near := []
+	var soft := PackedFloat32Array()
+	for p in at:
+		near.append({})
+		soft.append(0.5 * smoothstep(0.86, 0.93, p.y) * smoothstep(1.09, 1.02, p.y) * smoothstep(0.115, 0.05, absf(p.x)))
+	for t in b.idx.size() / 3:
+		for k in 3:
+			var i := of[b.idx[t * 3 + k]]
+			var j := of[b.idx[t * 3 + (k + 1) % 3]]
+			if i != j:
+				near[i][j] = true
+				near[j][i] = true
+	for step in 12:
+		var next := at.duplicate()
+		for i in at.size():
+			if soft[i] > 0.0 and not near[i].is_empty():
+				var s := Vector3.ZERO
+				for j: int in near[i]:
+					s += at[j]
+				next[i] = at[i].lerp(s / near[i].size(), soft[i])
+		at = next
+	for i in of.size():
+		var p := at[of[i]]
+		# (and hung a little lower than it was, clear of him)
+		p.y -= 0.02 * smoothstep(0.88, 0.93, p.y) * smoothstep(1.05, 0.96, p.y) * smoothstep(0.1, 0.03, absf(p.x))
+		b.v[i] = p
 
 
 # A point of the trousers over the thighs, a round the leg: the thigh and the hips in one soft surface (a smooth
