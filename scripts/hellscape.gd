@@ -1,14 +1,15 @@
 # The "Hellscape" scenery (backdrop kind "hellscape"; an RL note, built from the mock-up Ted picked on Dec 19: "I like A
 # and D best. Lava falls in the distance would be a nice touch, but no green slime pools, please. If the lava moat could
 # have lava bubbles that come up periodically and pop (like the moat is slowly boiling), that'd be amazing.").
-# The map's square floor is a platform of rock standing in lava: its top carries on a couple of metres past the walls
-# (iron posts with chains between them along the edge, a brazier on each corner), then a cliff drops LAVA_DROP metres to
-# a lava moat, which boils now and then (bubbles rise, swell and pop: one MultiMesh, none on Low). Past the moat: broken
-# banks of basalt with lava channels and a few horn-like spires, then a lava sea crusting over as it goes, mesas with
-# lava falls pouring off them, smoking volcanoes, a gothic castle with fires on its towers, and jagged mountains round
+# The map's square floor is a platform of rock standing in lava: its top carries on past the walls to a jagged, uneven
+# rim like the floating island's (a brazier on each corner), then a cliff drops LAVA_DROP metres to a lava moat, which
+# boils now and then (bubbles rise, swell and pop: one MultiMesh, none on Low). Past the moat: broken banks of basalt
+# with lava channels and a few horn-like spires, then a lava sea crusting over as it goes, small volcanoes with lava
+# pouring down toward the middle, big smoking volcanoes with lava running down their faces, and jagged mountains round
 # the horizon, all in a glowing haze. The sky turns stormy dark red (Graphics.set_scenery_hell; main.gd sets it).
-# Looks only: nothing collides (the walls stop you, as on every map). No drips or runs on anything (Ted, Dec 19).
-# Every number here is a first guess.
+# Dec 21 (RL note): the posts and chains round the edge, the castle and the mesas went; the rim, the small volcanoes and
+# the lava on the volcanoes came in (the one place lava runs down anything: Ted's Dec 19 "no drips or runs" otherwise).
+# Looks only: nothing collides (the walls stop you, as on every map). Every number here is a first guess.
 extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
@@ -16,10 +17,11 @@ const Surfaces = preload("res://scripts/surfaces.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 
 const LAVA_DROP := 4.0      # m from the floor down to the lava
-const EDGE := 3.2           # the platform's edge, past half (the walls' outer faces are at half + 1.5)
-const POSTS_AT := 2.3       # the posts and braziers stand this far past half
+const EDGE := 3.2           # about where the platform's edge is, past half (the moat and banks are measured from here)
+const RIM_MIN := 1.6        # the rim is never nearer than this past the walls' outer faces (half + 1.5)...
+const RIM_CORNER := 2.8     # ...nor than this at the corners, where the braziers stand
+const BRAZIERS_AT := 2.3    # the braziers stand this far past half, on the corners
 const MOAT := 14.0          # m of lava between the platform's edge and the banks
-const POST_GAP := 3.2       # m between posts (about)
 
 static func _low() -> bool:
 	return Graphics.quality <= 0
@@ -63,12 +65,106 @@ void fragment() {
 	c *= 0.68 + 0.64 * n;
 	float heat = 1.0 - smoothstep(0.0, 1.8, wp.y - lava_y);
 	heat *= heat;
-	ALBEDO = c * (1.0 - 0.55 * heat);
 	float glow = max(1.0 - COLOR.a, heat * (0.5 + 0.5 * n));
-	EMISSION = mix(vec3(0.3, 0.03, 0.006), vec3(1.0, 0.36, 0.06), glow) * glow * 1.1;
+	vec3 lava_e = vec3(0.0);
+	//LAVA
+	//CRACKS
+	ALBEDO = c * (1.0 - 0.55 * heat);
+	EMISSION = mix(vec3(0.3, 0.03, 0.006), vec3(1.0, 0.36, 0.06), glow) * glow * 1.1 + lava_e;
 	ROUGHNESS = 0.93;
 	//FOG
 }
+"""
+
+# The platform's rocky rim (pasted into ROCK_SHADER at //CRACKS for the platform's rock): lava glowing in a net of
+# cracks across its top, in patches, the rock scorched darker beside them. Cracks finer than a pixel fade to nothing.
+const PLATFORM_CRACKS := """
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float up = smoothstep(0.5, 0.8, wn.y) * smoothstep(-1.4, -0.9, wp.y);
+	if (up > 0.0) {
+		vec2 q = wp.xz * 0.75 + (vec2(n3(wp * 0.6), n3(wp * 0.6 + 9.0)) - 0.5) * 0.7;
+		vec2 i0 = floor(q);
+		vec2 f0 = fract(q);
+		float d1 = 9.0;
+		float d2 = 9.0;
+		for (int j = -1; j <= 1; j++) {
+			for (int i = -1; i <= 1; i++) {
+				vec2 g = vec2(float(i), float(j));
+				vec2 o = vec2(hv(vec3(i0 + g, 1.0)), hv(vec3(i0 + g, 2.0))) * 0.8 + 0.1;
+				float dd = length(g + o - f0);
+				if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+			}
+		}
+		float px = fwidth(q.x) + fwidth(q.y);
+		float wide = 0.008 + 0.03 * n3(wp * 1.3 + 4.0) * n3(wp * 0.4 + 1.0);   // (thin, opening up here and there)
+		float patch = smoothstep(0.42, 0.62, n3(wp * 0.3 + 2.0));
+		float e = d2 - d1;
+		float crack = (1.0 - smoothstep(wide, wide + px + 0.012, e)) * up * patch * (1.0 - smoothstep(0.08, 0.2, px));
+		float hot = 1.0 - smoothstep(0.0, wide + px + 0.012, e);   // (hottest in the middle of the crack)
+		c *= 1.0 - 0.6 * (1.0 - smoothstep(0.0, 0.18, e)) * up * patch;
+		glow = max(glow, crack * (0.45 + 0.35 * hot) * (0.85 + 0.15 * sin(TIME * 1.1 + n * 9.0)));
+	}
+"""
+
+# Lava running down the volcanoes' faces (pasted into ROCK_SHADER at //LAVA for the volcanoes' mesh). UV.x: radians
+# round the cone from the side facing the middle (unwrapped: the seam's quad runs on past TAU); UV.y: 0 at the foot to 1
+# at the crater's rim, more inside the crater (no streams there), +2 on the big volcanoes; UV2: the volcano's centre.
+# Each volcano throws its own dice from its centre: a few streams leave the rim, wind down the slope and stop at
+# different heights, cooling and crusting toward their toes; bright streaks run down them (~3 m a second). A small
+# volcano's first stream pours out of the notch in its rim facing the middle and runs all the way into the lava sea.
+# Edges finer than a pixel blur instead of shimmering. On Low the streaks are one cheap wave instead of noise.
+const VOLCANO_LAVA := """
+	float big = step(1.5, UV.y);
+	float v = UV.y - 2.0 * big;
+	if (v < 1.02) {
+		float r = max(length(wp.xz - UV2), 1.0);
+		float sd = hv(vec3(floor(UV2 * 0.5), 7.0));
+		float down = (1.0 - v) * mix(50.0, 150.0, big);   // m down from the rim (about)
+		int streams = big > 0.5 ? 6 : 4;
+		float lava = 0.0;
+		float hot = 0.0;
+		for (int k = 0; k < 6; k++) {
+			if (k >= streams) {
+				break;
+			}
+			float fk = float(k);
+			float d1 = hv(vec3(fk, sd * 997.0, 3.0));
+			float d2 = hv(vec3(fk, sd * 997.0, 5.0));
+			bool main_flow = big < 0.5 && k == 0;
+			float a0 = main_flow ? 0.0 : (big > 0.5 && k < 3 ? (fk - 1.0) * 0.6 + (d1 - 0.5) * 0.35 : (fk + 0.15 + d1 * 0.7) / float(streams) * 6.2832 + sd * 6.2832);   // (three on a big one's side facing the middle)
+			float reach = main_flow ? 1.1 : mix(0.3, 0.92, d2);           // share of the slope it runs down
+			float w = big > 0.5 ? mix(3.5, 15.0, 1.0 - v) : (main_flow ? mix(4.0, 9.0, 1.0 - v) : mix(1.4, 3.5, 1.0 - v));
+			w *= 0.75 + 0.5 * d2;
+			float wind = (sin(down * 0.05 + d1 * 20.0) * 6.0 + sin(down * 0.14 + d2 * 9.0) * 2.2) * (1.0 - v) * mix(0.5, 1.0, big);
+			float da = mod(UV.x - a0 + 3.14159 - wind / r, 6.28318) - 3.14159;
+			float x = da * r + (n3(vec3(down * 0.3, fk * 13.0, sd * 50.0)) - 0.5) * w * 0.55;   // m across it, ragged banks
+			float px = fwidth(x) * 0.8 + 0.02;
+			float along = 1.0 - v;
+			float toe = 1.0 - smoothstep(reach - 0.1, reach, along + (n3(vec3(x * 0.3, fk, sd * 30.0)) - 0.5) * 0.06);
+			float body = (1.0 - smoothstep(w * 0.5 - px, w * 0.5 + px, abs(x))) * toe;
+			if (body <= 0.0) {
+				continue;
+			}
+			float st;
+			if (detail > 0.5) {
+				st = n3(vec3(x / w * 2.5 + fk * 31.0, down * 0.12 - TIME * 0.35, sd * 40.0)) * 0.65
+						+ n3(vec3(x / w * 6.0, down * 0.4 - TIME * 1.1, fk * 7.0)) * 0.35;
+			} else {
+				st = 0.5 + 0.4 * sin(down * 0.35 - TIME * 1.1 + x * 0.6 + fk * 2.0);
+			}
+			float core = 1.0 - smoothstep(0.0, w * 0.5, abs(x));
+			float cool = smoothstep(reach * 0.45, reach, along);              // cooler, crusting toward the toe
+			float h = (0.35 + 0.65 * st) * (0.55 + 0.45 * core) * (1.0 - 0.55 * cool);
+			float crust = smoothstep(0.62, 0.78, n3(vec3(x / w * 3.0 + fk * 5.0, down * 0.2 - TIME * 0.2, sd * 70.0)) + cool * 0.25 - core * 0.15);
+			h *= 1.0 - 0.8 * crust;
+			hot = max(hot, h * body);
+			lava = max(lava, body * (1.0 - 0.5 * crust));
+		}
+		vec3 lc = mix(vec3(0.5, 0.05, 0.01), vec3(1.0, 0.4, 0.05), smoothstep(0.2, 0.65, hot));
+		lc = mix(lc, vec3(1.0, 0.78, 0.32), smoothstep(0.72, 0.95, hot));
+		c = mix(c, vec3(0.012, 0.006, 0.004), lava);
+		lava_e = pow(lc, vec3(2.2)) * lava * (0.5 + 1.3 * hot);
+	}
 """
 
 # The lava, one big sheet at LAVA_Y under everything (no UV: world places). Molten near the platform: slow swirling
@@ -232,73 +328,6 @@ void fragment() {
 }
 """
 
-# A lava fall: a ribbon from the lip down into the lava sea (UV.x across 0..1, UV.y metres down from the lip). Bright
-# streaks run down it (noise stretched along the fall, moving down ~2.5 m a second), its edges cooler and darker,
-# fading out at its sides. Hazed like the far rock.
-const FALL_SHADER := """
-shader_type spatial;
-render_mode cull_disabled, specular_disabled, shadows_disabled;
-uniform vec3 haze : source_color = vec3(0.85, 0.62, 0.62);
-uniform float haze_density = 0.0;
-float hh(vec2 p) {
-	uvec2 q = uvec2(ivec2(floor(p)) + 32768);
-	uint h = q.x * 1597334677u ^ q.y * 3812015801u;
-	h = (h ^ (h >> 16u)) * 2246822519u;
-	return float(h ^ (h >> 13u)) / 4294967295.0;
-}
-float vn(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-void fragment() {
-	float x = UV.x;
-	float edge = smoothstep(0.0, 0.12, x) * smoothstep(1.0, 0.88, x);
-	float s = vn(vec2(x * 9.0 + COLOR.r * 50.0, UV.y * 0.12 - TIME * 0.3)) * 0.6 + vn(vec2(x * 23.0, UV.y * 0.3 - TIME * 0.75)) * 0.4;
-	float heat = clamp(s * 1.2 * (0.55 + 0.45 * edge), 0.0, 1.0);
-	if (edge * (0.6 + 0.6 * s) < 0.25) {
-		discard;
-	}
-	vec3 c = mix(vec3(0.45, 0.05, 0.01), vec3(1.0, 0.42, 0.06), smoothstep(0.25, 0.7, heat));
-	c = mix(c, vec3(1.0, 0.75, 0.3), smoothstep(0.8, 1.0, heat));
-	ALBEDO = pow(vec3(0.12, 0.04, 0.02), vec3(2.2));
-	EMISSION = pow(c, vec3(2.2)) * 1.3;
-	ROUGHNESS = 0.6;
-	FOG = vec4(haze, 1.0 - exp(-haze_density * length(VERTEX)));
-}
-"""
-
-# A chain as two crossed ribbons (one lying flat, one on edge) with the links drawn on them: each ribbon draws every
-# other link (UV.x metres along, UV.y metres across, COLOR.r 1 on the upright ribbon: its links sit between the flat
-# one's). Two triangles a segment instead of a mesh per link. Far off (links under a couple of pixels) it becomes a
-# plain strip, never a shimmer.
-const CHAIN_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-const float PITCH = 0.1;
-void fragment() {
-	float s = UV.x + COLOR.r * PITCH;
-	float c = (floor(s / (2.0 * PITCH)) + 0.5) * 2.0 * PITCH;
-	vec2 q = vec2(s - c, UV.y);
-	float a = PITCH * 0.98;
-	float b = 0.03;
-	float w = 0.011;
-	float o = length(q / vec2(a, b));
-	float i = length(q / vec2(a - w, b - w));
-	float ring = step(o, 1.0) * step(1.0, i);
-	float strip = step(abs(UV.y), b * 0.45);
-	float px = fwidth(UV.x);
-	float keep = mix(ring, strip, smoothstep(0.004, 0.012, px));
-	if (keep < 0.5) {
-		discard;
-	}
-	ALBEDO = pow(vec3(0.075, 0.065, 0.06), vec3(2.2));
-	METALLIC = 0.55;
-	ROUGHNESS = 0.5;
-}
-"""
-
 static var _shaders := {}
 
 
@@ -310,10 +339,13 @@ static func _shader(key: String, code: String) -> Shader:
 	return _shaders[key]
 
 
-static func _rock_mat(far: bool, haze, haze_k: float) -> ShaderMaterial:
+# `lava`: the volcanoes' streams (VOLCANO_LAVA); `cracks`: the platform's (PLATFORM_CRACKS).
+static func _rock_mat(far: bool, haze, haze_k: float, lava := false, cracks := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	var fog := "FOG = vec4(haze, 1.0 - exp(-haze_density * length(VERTEX)));" if far else ""
-	m.shader = _shader("rock_far" if far else "rock", ROCK_SHADER.replace("//FOG", fog))
+	var key := ("rock_far" if far else "rock") + ("_lava" if lava else "") + ("_cracks" if cracks else "")
+	m.shader = _shader(key, ROCK_SHADER.replace("//FOG", fog).replace("//LAVA", VOLCANO_LAVA if lava else "")
+			.replace("//CRACKS", PLATFORM_CRACKS if cracks else ""))
 	m.set_shader_parameter("lava_y", -LAVA_DROP)
 	m.set_shader_parameter("detail", 0.0 if _low() else 1.0)
 	if far:
@@ -333,12 +365,14 @@ static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Co
 	var haze = B.Haze.new()
 	haze.name = "Haze"
 	n.add_child(haze)
-	_platform(n, half, s, y0, sq, edge, ground, B)
-	_posts(n, half, y0, low)
+	var around := 200 if low else 320
+	var rim := outline(half, s, around, B)
+	_platform(n, half, s, y0, sq, rim, ground, B)
+	_braziers(n, half, y0, low)
 	var bank_in := edge + MOAT
 	var bank_out := maxf(150.0, bank_in + 95.0)
 	_banks(n, rng, s, bank_in, bank_out, low, B, haze)
-	_moat_bubbles(n, rng, half, edge, low, haze)
+	_moat_bubbles(n, rng, half, edge, rim, low, haze)
 	# the lava, under everything (the platform's cliff and the banks stand in it)
 	var lava := MeshInstance3D.new()
 	lava.name = "Lava"
@@ -347,35 +381,42 @@ static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Co
 	lava.mesh = lp
 	var lm := ShaderMaterial.new()
 	lm.shader = _shader("lava", LAVA_SHADER)
-	lm.set_shader_parameter("plat", edge)
+	lm.set_shader_parameter("plat", half + 1.5 + RIM_MIN)   # (the rim's nearest: the hot band under its cliff)
 	lm.set_shader_parameter("moat", MOAT)
 	lm.set_shader_parameter("detail", 0.0 if low else 1.0)
 	lava.material_override = lm
 	lava.position.y = lava_y
 	n.add_child(lava)
 	haze.mats.append([lm, 0.35])
-	# far off: mesas with lava falls, volcanoes, the castle, mountains round the horizon (one hazed rock mesh)
+	# far off: small volcanoes with lava pouring down toward the middle, big smoking volcanoes with lava running down
+	# their faces (one mesh, VOLCANO_LAVA), and mountains round the horizon (hazed rock)
 	var far := SurfaceTool.new()
 	far.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var falls := SurfaceTool.new()
-	falls.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var volc := SurfaceTool.new()
+	volc.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var smoke := []
-	var fires := FlameFX.begin()
+	# (RL note, Dec 21: no castle. Its dice are still thrown, the angle it stood at kept clear, so everything else stays
+	# where it was on maps already made.)
 	var castle_a := rng.randf() * TAU
-	var castle_d := maxf(215.0, bank_out + 65.0)
-	_castle(far, fires, Vector3(cos(castle_a) * castle_d, lava_y, sin(castle_a) * castle_d), castle_a, rng, low)
-	n.set_meta("castle_at", Vector3(cos(castle_a) * castle_d, lava_y, sin(castle_a) * castle_d))   # (for previews and tests)
+	for k in 3:
+		rng.randf()
 	var used := [castle_a]
-	for k in 3:   # mesas with a lava fall each, away from the castle
+	var smalls := []
+	var bigs := []
+	for k in 3:   # small volcanoes (they were mesas with lava falls)
 		var a := _free_angle(rng, used, 0.75)
 		used.append(a)
 		var d := rng.randf_range(bank_out + 25.0, bank_out + 110.0)
-		_mesa_fall(far, falls, Vector3(cos(a) * d, lava_y, sin(a) * d), rng, s + k, low, B)
+		_small_volcano(volc, smoke, Vector3(cos(a) * d, lava_y, sin(a) * d), rng, s + k, low, B)
+		smalls.append(Vector3(cos(a) * d, lava_y, sin(a) * d))
 	for k in 3:   # volcanoes, further out
 		var a := _free_angle(rng, used, 0.6)
 		used.append(a)
 		var d := rng.randf_range(330.0, 470.0)
-		_volcano(far, smoke, Vector3(cos(a) * d, lava_y, sin(a) * d), rng, s + 10 + k, low, B)
+		_volcano(volc, smoke, Vector3(cos(a) * d, lava_y, sin(a) * d), rng, s + 10 + k, low, B)
+		bigs.append(Vector3(cos(a) * d, lava_y, sin(a) * d))
+	n.set_meta("small_volcano_at", smalls)   # (for previews and tests)
+	n.set_meta("volcano_at", bigs)
 	_far_ring(far, s, low, B)
 	far.index()
 	far.generate_normals()
@@ -384,17 +425,13 @@ static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Co
 	far_mi.mesh = far.commit()
 	far_mi.material_override = _rock_mat(true, haze, 0.22)
 	n.add_child(far_mi)
-	var falls_mi := MeshInstance3D.new()
-	falls_mi.name = "LavaFalls"
-	falls_mi.mesh = falls.commit()
-	var fm := ShaderMaterial.new()
-	fm.shader = _shader("fall", FALL_SHADER)
-	falls_mi.material_override = fm
-	n.add_child(falls_mi)
-	haze.mats.append([fm, 0.3])
-	var tower_fires: MeshInstance3D = FlameFX.commit(fires, "hell", "CastleFires")
-	if tower_fires != null:
-		n.add_child(tower_fires)
+	volc.index()
+	volc.generate_normals()
+	var volc_mi := MeshInstance3D.new()
+	volc_mi.name = "Volcanoes"
+	volc_mi.mesh = volc.commit()
+	volc_mi.material_override = _rock_mat(true, haze, 0.22, true)
+	n.add_child(volc_mi)
 	B._billow_field(n, "Smoke", smoke, haze, 0.3, true)
 
 
@@ -410,18 +447,6 @@ static func _free_angle(rng: RandomNumberGenerator, used: Array, gap: float) -> 
 		if ok:
 			return a
 	return a
-
-
-# Points round a square of half-size 1, `per_side` to a side (corners included once), counter-clockwise from (1, -1).
-static func _square_ring(per_side: int) -> Array:
-	var out := []
-	var corners := [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]
-	for c in 4:
-		var a: Vector2 = corners[c]
-		var b: Vector2 = corners[(c + 1) % 4]
-		for i in per_side:
-			out.append(a.lerp(b, float(i) / per_side))
-	return out
 
 
 # Emits a, b, c facing `out` (Godot's front faces wind clockwise as seen: see Backdrop._terrain).
@@ -491,58 +516,115 @@ static func _prism(st: SurfaceTool, c: Vector3, r0: float, r1: float, h: float, 
 
 # ---------------------------------------------------------------- the platform
 
-# Its top from the floor's edge out to a crumbling edge, in the floor's own colour and ground texture, scorched
-# darker toward the edge; then the cliff down into the lava (rows pulled in and out by noise, wider under the lava).
-static func _platform(n: Node3D, half: float, s: int, y0: float, sq: float, edge: float, ground: Color, B) -> void:
-	var per := clampi(int(edge * 2.0 / 1.1), 24, 110)
-	var ring := _square_ring(per)
-	var cnt := ring.size()
-	var jag: FastNoiseLite = B._noise(s + 21, 0.35, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
+# The platform's rim (RL note, Dec 21: "jagged edged and uneven like the Floating Island"): for `around` rays from +x
+# toward +z (a multiple of 8, so the square's corners fall on rays), how far out the edge is. Built like the floating
+# island's (Backdrop.island_outline): a rounded square past the walls with headlands and bays, the rim broken in chunks
+# (Backdrop._rim_chunk), some bitten in, a few standing out; shallower, so the moat stays a moat on every map size.
+# Never nearer than RIM_MIN past the walls' outer faces, nor RIM_CORNER at the corners (the braziers stand there).
+static func outline(half: float, seed: int, around: int, B) -> PackedFloat32Array:
+	var big_n: FastNoiseLite = B._noise(seed + 23, 1.0, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
+	var fine: FastNoiseLite = B._noise(seed + 24, 6.0, FastNoiseLite.TYPE_SIMPLEX, 2)
+	var warp: FastNoiseLite = B._rim_warp(seed)
+	var out := PackedFloat32Array()
+	for i in around:
+		var a := TAU * i / around
+		var c := Vector2(cos(a), sin(a))
+		var big := big_n.get_noise_2d(c.x * 1.3, c.y * 1.3) * 0.5 + 0.5
+		var lobe := fine.get_noise_2d(c.x * 0.35, c.y * 0.35)
+		var v: float = B._chunk_rand(seed, B._rim_chunk(half, a, warp), 1)
+		var step := -1.4 if v < 0.3 else (1.0 if v > 0.82 else 0.0)
+		var m := 2.1 + 2.6 * smoothstep(0.25, 0.85, big) + 0.7 * lobe + step
+		var corner := 1.0 - smoothstep(0.04, 0.16, absf(absf(c.x) - absf(c.y)))
+		out.append(B._rounded_square(c, half + 1.5, maxf(m, lerpf(RIM_MIN, RIM_CORNER, corner))))
+	return out
+
+
+# Its top from the floor's edge out to the rim: in the floor's own colour and ground texture, flat to just past the
+# walls and scorched darker, then a band of rough basalt (uneven, lava glowing in its cracks: PLATFORM_CRACKS) out to the
+# lip, each chunk of the rim's lip at its own height; on about one chunk in five (not a bitten one) the lip stops short
+# and the rest is a slumped shelf lower down. Then a crumbling basalt cliff into the lava (rows pulled in and out by
+# noise, spreading under the lava), lava glowing in its cracks low down. Looks only: the map's own floor and walls are
+# unchanged, so nothing here is ever stood on.
+static func _platform(n: Node3D, half: float, s: int, y0: float, sq: float, rim: PackedFloat32Array, ground: Color, B) -> void:
+	var around := rim.size()
+	var warp: FastNoiseLite = B._rim_warp(s)
+	var bump: FastNoiseLite = B._noise(s + 21, 0.35, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
 	var crag: FastNoiseLite = B._noise(s + 22, 0.25, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
-	var edges := PackedFloat32Array()
-	for i in cnt:
-		var u: Vector2 = ring[i]
-		edges.append(edge + jag.get_noise_2d(u.x * edge, u.y * edge) * 0.45)
+	var strata: FastNoiseLite = B._noise(s + 25, 0.03, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
+	var vein: FastNoiseLite = B._noise(s + 26, 0.5, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
+	var wide: FastNoiseLite = B._noise(s + 27, 0.12, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
+	var lump: FastNoiseLite = B._noise(s + 28, 0.9, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
+	var tops := []    # per ring, per ray: [point, colour]
+	var rocks := []   # per row, per ray
+	for j in 4:
+		tops.append([])
+	var profile := [[0.15, -1.3], [-0.12, -1.9], [0.25, -2.6], [0.0, -3.2], [0.4, -3.8], [1.0, -4.5], [2.4, -6.5]]
+	for j in profile.size() + 7:
+		rocks.append([])
+	for i in around:
+		var a := TAU * i / around
+		var d := Vector3(cos(a), 0, sin(a))
+		var sqd := d / maxf(absf(d.x), absf(d.z))   # (out to the square of half-size 1 along this ray)
+		var r: float = rim[i]
+		var ch: int = B._rim_chunk(half, a, warp)
+		var cw := 1.0 - smoothstep(0.05, 0.2, absf(absf(d.x) - absf(d.z)))   # (near a corner: level, for the brazier)
+		var wall_r := (sqd * (half + 1.5)).length()
+		var lip_y: float = y0 - 0.08 - 0.5 * B._chunk_rand(s, ch, 6) * (1.0 - cw)
+		var w := 0.0
+		var dp := 0.0
+		if B._chunk_rand(s, ch, 2) < 0.22 and B._chunk_rand(s, ch, 1) >= 0.3 and cw < 0.01:
+			w = minf(lerpf(0.8, 1.6, B._chunk_rand(s, ch, 3)), r - wall_r - 1.2)
+			dp = lerpf(0.35, 0.9, B._chunk_rand(s, ch, 4))
+			if w < 0.5:
+				w = 0.0
+		var te := r - w   # (where the lip is)
+		var r1 := maxf(wall_r + 0.3, (sqd * sq).length() + 0.05)
+		var rb := maxf(te - lerpf(1.2, 3.0, wide.get_noise_2d(d.x * 60.0, d.z * 60.0) * 0.5 + 0.5) - bump.get_noise_2d(d.x * 400.0, d.z * 400.0) * 0.45, r1 + 0.3)   # (where the basalt starts)
+		var bmp := func(rr: float, k: float) -> float:
+			var p := d * rr
+			return (bump.get_noise_2d(p.x, p.z) * 0.3 - 0.05) * k * (1.0 - 0.8 * cw)
+		tops[0].append([sqd * sq + Vector3(0, y0, 0), Color.WHITE])
+		tops[1].append([d * r1 + Vector3(0, y0, 0), Color(0.95, 0.92, 0.9)])
+		tops[2].append([d * lerpf(r1, rb, 0.55) + Vector3(0, y0, 0), Color(0.78, 0.7, 0.66)])
+		tops[3].append([d * rb + Vector3(0, y0, 0), Color(0.5, 0.42, 0.39)])
+		# the basalt band: up and down a little, down to the lip
+		var rockc := Color(0.24, 0.19, 0.17).lerp(Color(0.32, 0.26, 0.23), bump.get_noise_2d(d.x * 90.0, d.z * 90.0) * 0.5 + 0.5)
+		rocks[0].append([d * rb + Vector3(0, y0, 0), rockc])
+		var lumps := func(rr: float) -> float:   # (knobbly: the basalt's own bumps, finer than the top's)
+			var p := d * rr
+			return lump.get_noise_2d(p.x, p.z) * 0.22 * (1.0 - 0.8 * cw)
+		var rm1 := lerpf(rb, te - 0.3, 0.33)
+		var rm2 := lerpf(rb, te - 0.3, 0.67)
+		rocks[1].append([d * rm1 + Vector3(0, y0 + bmp.call(rm1, 0.7) + maxf(lumps.call(rm1), -0.05), 0), rockc])
+		rocks[2].append([d * rm2 + Vector3(0, y0 + bmp.call(rm2, 1.0) + lumps.call(rm2), 0), rockc.lightened(0.04)])
+		rocks[3].append([d * (te - 0.3) + Vector3(0, lerpf(y0, lip_y, 0.4) + bmp.call(te - 0.3, 0.6), 0), rockc.darkened(0.08)])
+		var lipc := Color(0.28, 0.22, 0.19)
+		rocks[4].append([d * te + Vector3(0, lip_y, 0), lipc])
+		# a slumped shelf, or the cliff's crumbling top
+		if w > 0.0:
+			rocks[5].append([d * (te + 0.06) + Vector3(0, lip_y - dp + 0.05, 0), Color(0.25, 0.2, 0.18)])
+			rocks[6].append([d * (r - 0.04) + Vector3(0, lip_y - dp - 0.06 + bmp.call(r, 0.6), 0), Color(0.27, 0.21, 0.19)])
+		else:
+			rocks[5].append([d * (r + 0.1) + Vector3(0, lip_y - 0.3, 0), lipc])
+			rocks[6].append([d * (r + 0.02 + crag.get_noise_2d(d.x * 40.0, d.z * 40.0) * 0.15) + Vector3(0, lip_y - 0.75, 0), Color(0.22, 0.17, 0.15)])
+		var last_y: float = (rocks[6][i][0] as Vector3).y
+		for k in profile.size():
+			var y := minf(float(profile[k][1]), last_y - 0.3)
+			last_y = y
+			var p := d * r + Vector3(0, y, 0)
+			var o: float = profile[k][0] + crag.get_noise_3d(p.x, p.y * 1.6, p.z) * 0.6
+			p = d * (r + o) + Vector3(0, y, 0)
+			var band := 0.5 + 0.5 * sin(y * 2.3 + strata.get_noise_2d(p.x, p.z) * 4.0)
+			var c := Color(0.12, 0.095, 0.09).lerp(Color(0.25, 0.2, 0.18), band * band)
+			# lava in the cracks low down: a glow where a noise runs high, more of it near the lava
+			var g := smoothstep(0.42, 0.62, vein.get_noise_3d(p.x, p.y * 0.6, p.z)) * smoothstep(-1.6, -3.0, y)
+			if g > 0.0:
+				c = c.lerp(Color(0.5, 0.12, 0.04), g)
+				c.a = 1.0 - g * 0.85
+			rocks[k + 7].append([p, c])
 	var top := SurfaceTool.new()
 	top.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# rings: the floor's edge, past the posts, just short of the edge (scorched), the edge itself (a little lower)
-	var rows := []
-	for j in 4:
-		var row := []
-		for i in cnt:
-			var u: Vector2 = ring[i]
-			var e: float = edges[i]
-			var r: float
-			var y := y0
-			var col := Color.WHITE
-			match j:
-				0: r = sq
-				1: r = lerpf(sq, e, 0.62)
-				2:
-					r = e - 0.4
-					y = y0 - 0.03
-					col = Color(0.62, 0.55, 0.52)
-				_:
-					r = e
-					y = y0 - 0.16
-					col = Color(0.4, 0.33, 0.3)
-			row.append([Vector3(u.x * r, y, u.y * r), col])
-		rows.append(row)
-	for j in 3:
-		for i in cnt:
-			var i1 := (i + 1) % cnt
-			var q := [rows[j][i], rows[j][i1], rows[j + 1][i1], rows[j + 1][i]]
-			for k in [[0, 1, 2], [0, 2, 3]]:
-				var a: Array = q[k[0]]
-				var b: Array = q[k[1]]
-				var c: Array = q[k[2]]
-				var order := [a, b, c]
-				if ((b[0] as Vector3) - (a[0] as Vector3)).cross((c[0] as Vector3) - (a[0] as Vector3)).y > 0.0:
-					order = [a, c, b]
-				for e: Array in order:
-					top.set_color(e[1])
-					top.set_normal(Vector3.UP)
-					top.add_vertex(e[0])
+	_rings(top, tops, true)
 	var tm := StandardMaterial3D.new()
 	tm.albedo_color = ground
 	Surfaces.apply(tm, "ground")
@@ -554,97 +636,50 @@ static func _platform(n: Node3D, half: float, s: int, y0: float, sq: float, edge
 	top_mi.mesh = top.commit()
 	top_mi.material_override = tm
 	n.add_child(top_mi)
-	# the cliff: [how far out past the edge, height] going down; under the lava it spreads out
-	var profile := [[0.0, y0 - 0.16], [0.12, -0.75], [-0.1, -1.5], [0.2, -2.3], [0.05, -3.1], [0.3, -3.75], [0.9, -4.5], [2.2, -6.5]]
-	var cl := []
-	for j in profile.size():
-		var row := []
-		for i in cnt:
-			var u: Vector2 = ring[i]
-			var dir := Vector3(u.x, 0, u.y)
-			var e: float = edges[i]
-			var y: float = profile[j][1]
-			var p := dir * e + Vector3(0, y, 0)
-			var o: float = profile[j][0]
-			if j > 0:
-				o += crag.get_noise_3d(p.x, p.y * 1.6, p.z) * 0.55
-			p = dir * (e + o) + Vector3(0, y, 0)
-			var band := 0.5 + 0.5 * sin(y * 2.3 + crag.get_noise_2d(p.x * 0.5, p.z * 0.5) * 3.0)
-			var c := Color(0.13, 0.1, 0.095).lerp(Color(0.24, 0.19, 0.17), band * band)
-			if j == 0:
-				c = Color(0.3, 0.25, 0.22)
-			row.append([p, c])
-		cl.append(row)
 	var cliff := SurfaceTool.new()
 	cliff.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in cl.size() - 1:
-		for i in cnt:
-			var i1 := (i + 1) % cnt
-			var u: Vector2 = ring[i]
-			var out := Vector3(u.x, 0, u.y)
-			var q := [cl[j][i], cl[j][i1], cl[j + 1][i1], cl[j + 1][i]]
-			for k in [[0, 1, 2], [0, 2, 3]]:
-				var a: Array = q[k[0]]
-				var b: Array = q[k[1]]
-				var c: Array = q[k[2]]
-				var order := [a, b, c]
-				if ((b[0] as Vector3) - (a[0] as Vector3)).cross((c[0] as Vector3) - (a[0] as Vector3)).dot(out) > 0.0:
-					order = [a, c, b]
-				for e: Array in order:
-					cliff.set_color(e[1])
-					cliff.add_vertex(e[0])
+	_rings(cliff, rocks, false)
 	cliff.index()
 	cliff.generate_normals()
 	var cliff_mi := MeshInstance3D.new()
 	cliff_mi.name = "PlatformCliff"
 	cliff_mi.mesh = cliff.commit()
-	cliff_mi.material_override = _rock_mat(false, null, 0.0)
+	cliff_mi.material_override = _rock_mat(false, null, 0.0, false, true)
 	n.add_child(cliff_mi)
 
 
-# Iron-capped stone posts along the edge with chains slung between them, and a brazier on each corner.
-static func _posts(n: Node3D, half: float, y0: float, low: bool) -> void:
-	var P := half + POSTS_AT
+# Quads between rings of [point, colour] (rays from +x toward +z, the rings going outward or down: this winds them
+# clockwise seen from above or outside, Godot's front faces). `up`: normals straight up (the top).
+static func _rings(st: SurfaceTool, rows: Array, up: bool) -> void:
+	for j in rows.size() - 1:
+		var cnt: int = rows[j].size()
+		for i in cnt:
+			var i1 := (i + 1) % cnt
+			var q := [rows[j][i], rows[j][i1], rows[j + 1][i1], rows[j + 1][i]]
+			for k in [0, 2, 1, 0, 3, 2]:
+				st.set_color(q[k][1])
+				if up:
+					st.set_normal(Vector3.UP)
+				st.add_vertex(q[k][0])
+
+
+# A brazier on each corner of the platform, with its fire and, above Low, a light (the posts and chains that ran
+# between them are gone: RL note, Dec 21).
+static func _braziers(n: Node3D, half: float, y0: float, low: bool) -> void:
+	var P := half + BRAZIERS_AT
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var chain := SurfaceTool.new()
-	chain.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stone := Color(0.17, 0.14, 0.13)
 	var iron := Color(0.07, 0.06, 0.06)
-	var count := maxi(int(ceil(P * 2.0 / POST_GAP)), 2)
-	var hook := 0.86   # (where the chains hang from)
 	var corners := [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]
 	for c in 4:
 		var a: Vector2 = corners[c] * P
-		var b: Vector2 = corners[(c + 1) % 4] * P
-		var prev := Vector3(a.x, y0 + 1.25, a.y)   # (the first span hangs from the brazier's column)
-		for k in range(1, count + 1):
-			var at2 := a.lerp(b, float(k) / count)
-			var at := Vector3(at2.x, y0, at2.y)
-			var hang := at + Vector3(0, hook, 0)
-			if k < count:
-				# a post: a plinth, a tapering shaft, an iron collar and a pointed iron cap
-				_box(st, at + Vector3(0, 0.08, 0), Vector3(0.2, 0.08, 0.2), stone)
-				_prism(st, at + Vector3(0, 0.16, 0), 0.19, 0.15, 0.72, 4, stone, PI / 4.0, false)
-				_prism(st, at + Vector3(0, 0.82, 0), 0.155, 0.155, 0.08, 4, iron, PI / 4.0, false)
-				_prism(st, at + Vector3(0, 0.9, 0), 0.17, 0.0, 0.2, 4, iron, PI / 4.0)
-			else:
-				hang = Vector3(at2.x, y0 + 1.25, at2.y)
-			_chain(chain, prev, hang, 0.22)
-			prev = hang
 		_brazier(st, Vector3(a.x, y0, a.y), stone, iron)
 	var mi := MeshInstance3D.new()
-	mi.name = "EdgePosts"
+	mi.name = "Braziers"
 	mi.mesh = st.commit()
 	mi.material_override = _rock_mat(false, null, 0.0)
 	n.add_child(mi)
-	var cm := MeshInstance3D.new()
-	cm.name = "Chains"
-	cm.mesh = chain.commit()
-	var mat := ShaderMaterial.new()
-	mat.shader = _shader("chain", CHAIN_SHADER)
-	cm.material_override = mat
-	n.add_child(cm)
 	# the corner fires (FlameFX's hell palette, like every fire in the game) and, above Low, a light each
 	var fire := FlameFX.begin()
 	for c in 4:
@@ -666,40 +701,9 @@ static func _posts(n: Node3D, half: float, y0: float, low: bool) -> void:
 		n.add_child(fm)
 
 
-# A catenary-ish sag from a to b, two crossed ribbons.
-static func _chain(st: SurfaceTool, a: Vector3, b: Vector3, sag: float) -> void:
-	var segs := 10
-	var along := b - a
-	along.y = 0.0
-	var side := along.normalized().cross(Vector3.UP)
-	var w := 0.03
-	var run := 0.0
-	var pts := []
-	for i in segs + 1:
-		var t := float(i) / segs
-		pts.append(a.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0))
-	for i in segs:
-		var p0: Vector3 = pts[i]
-		var p1: Vector3 = pts[i + 1]
-		var l0 := run
-		run += p0.distance_to(p1)
-		var dirv := (p1 - p0).normalized()
-		var upv := side.cross(dirv).normalized()
-		for rb in 2:
-			var acr: Vector3 = side if rb == 0 else upv
-			var nrm: Vector3 = upv if rb == 0 else side
-			var col := Color(float(rb), 0, 0)
-			var q := [[p0 - acr * w, Vector2(l0, -w)], [p1 - acr * w, Vector2(run, -w)], [p1 + acr * w, Vector2(run, w)], [p0 + acr * w, Vector2(l0, w)]]
-			for k in [0, 1, 2, 0, 2, 3]:
-				st.set_color(col)
-				st.set_normal(nrm)
-				st.set_uv(q[k][1])
-				st.add_vertex(q[k][0])
-
-
 # A corner brazier: a stepped plinth, an eight-sided column, an iron bowl full of glowing coals.
 static func _brazier(st: SurfaceTool, at: Vector3, stone: Color, iron: Color) -> void:
-	_box(st, at + Vector3(0, 0.14, 0), Vector3(0.5, 0.14, 0.5), stone)
+	_box(st, at + Vector3(0, -0.06, 0), Vector3(0.5, 0.34, 0.5), stone)   # (its foot well down: the rim round it is uneven)
 	_box(st, at + Vector3(0, 0.36, 0), Vector3(0.38, 0.08, 0.38), stone)
 	_prism(st, at + Vector3(0, 0.44, 0), 0.24, 0.2, 0.86, 8, stone, PI / 8.0, false)
 	_prism(st, at + Vector3(0, 1.3, 0), 0.24, 0.26, 0.1, 8, iron, PI / 8.0, false)
@@ -842,8 +846,9 @@ static func _horn(st: SurfaceTool, base: Vector3, h: float, r: float, lean: Vect
 				_tri(st, a, c, d, out)
 
 
-# The moat's bubbles: spots round the moat (kept off the cliff's foot and the bank), each its own clock and size.
-static func _moat_bubbles(n: Node3D, rng: RandomNumberGenerator, half: float, edge: float, low: bool, haze) -> void:
+# The moat's bubbles: spots round the moat (kept off the cliff's foot, wherever the rim runs, and the bank), each its own
+# clock and size.
+static func _moat_bubbles(n: Node3D, rng: RandomNumberGenerator, half: float, edge: float, rim: PackedFloat32Array, low: bool, haze) -> void:
 	if low:
 		return
 	var count := 60 if Graphics.quality >= 2 else 32
@@ -865,6 +870,9 @@ static func _moat_bubbles(n: Node3D, rng: RandomNumberGenerator, half: float, ed
 			1: p = Vector2(out, along)
 			2: p = Vector2(-along, out)
 			3: p = Vector2(-out, -along)
+		var ri: float = rim[posmod(roundi(atan2(p.y, p.x) / TAU * rim.size()), rim.size())]
+		if p.length() < ri + 3.0:   # (a headland of the rim reaches out here: further out, the same share of the way to the bank)
+			p = p.normalized() * lerpf(ri + 3.0, edge + MOAT - 3.0, (out - edge - 3.2) / (MOAT - 6.7))
 		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(p.x, -LAVA_DROP, p.y)))
 		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(5.0, 10.0), rng.randf_range(0.5, 1.0), rng.randf()))
 	var mmi := MultiMeshInstance3D.new()
@@ -915,73 +923,94 @@ static func _dome_mesh() -> ArrayMesh:
 	return _dome
 
 
-# A mesa of basalt standing out of the lava sea, with a lava fall pouring off its face toward the middle.
-static func _mesa_fall(st: SurfaceTool, falls: SurfaceTool, at: Vector3, rng: RandomNumberGenerator, s: int, low: bool, B) -> void:
-	var sides := 16 if low else 24
+# A small volcano standing out of the lava sea (RL note, Dec 21: they were mesas, "smaller volcanos frustum shaped vs.
+# cylindrical"): a broad foot, steep sides to a wide crater, a notch in the rim facing the middle with the lava pouring
+# out of it and down the face into the sea (VOLCANO_LAVA's first stream), a few thinner ones elsewhere.
+static func _small_volcano(st: SurfaceTool, smoke: Array, at: Vector3, rng: RandomNumberGenerator, s: int, low: bool, B) -> void:
+	# (the four dice the mesa threw, in its order: everything thrown after them stays where it was)
 	var r := rng.randf_range(16.0, 26.0)
 	var h := rng.randf_range(24.0, 42.0)
-	var jag: FastNoiseLite = B._noise(s + 41, 0.4, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
+	var notch := rng.randf_range(4.0, 7.0)
+	rng.randf()
+	var sides := 18 if low else 28
+	var R := r * 1.75   # (the foot)
+	var H := h * 0.85
 	var face := atan2(-at.z, -at.x)   # (toward the platform)
-	var prof := [[1.35, -3.0], [1.12, 0.4], [1.0, h * 0.35], [0.96, h * 0.75], [0.9, h]]
+	var rough: FastNoiseLite = B._noise(s + 41, 0.5, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
+	# [radius share, height share]: a frustum, a little concave, its top a wide crater
+	var prof := [[1.1, -0.08], [1.0, 0.0], [0.84, 0.2], [0.69, 0.45], [0.56, 0.72], [0.48, 0.92], [0.45, 1.0], [0.37, 0.93], [0.24, 0.83]]
+	var rim_r := R * 0.45
 	var rings := []
 	for j in prof.size():
 		var ring := []
 		for i in sides:
-			var a := face + TAU * i / sides
-			var rr: float = r * float(prof[j][0]) * (1.0 + jag.get_noise_2d(float(i) * 3.0, float(j) * 5.0) * 0.18)
-			ring.append(at + Vector3(cos(a) * rr, float(prof[j][1]), sin(a) * rr))
+			var a := TAU * i / sides
+			var nz := rough.get_noise_2d(float(i) * 1.9, float(j) * 2.1)
+			var rr: float = R * float(prof[j][0]) * (1.0 + nz * (0.1 if j < 6 else 0.04))
+			var y: float = H * float(prof[j][1]) + nz * H * 0.035 * (1.0 if j > 0 and j < 6 else 0.0)
+			if j >= 6:   # (the notch the lava pours out of)
+				var off := absf(angle_difference(a, 0.0)) * rim_r
+				y -= H * 0.09 * (1.0 - smoothstep(notch * 0.3, notch * 0.9, off))
+			ring.append(at + Vector3(cos(a + face) * rr, y, sin(a + face) * rr))
 		rings.append(ring)
-	var rock := Color(0.14, 0.11, 0.1)
+	_cone(st, at, rings, prof, false, at + Vector3(0, H * 0.8, 0))
+	# a thin wisp of smoke (its own dice: the scenery's are all spoken for)
+	var lr := RandomNumberGenerator.new()
+	lr.seed = s * 7919 + 17
+	var wind := Vector3(1.0, 0, 0.35).normalized()
+	var puffs := 4 if low else 7
+	for k in puffs:
+		var t := float(k) / puffs
+		var c := at + Vector3(0, H + 2.0 + t * 26.0, 0) + wind * t * t * 30.0
+		B._heap(smoke, c, rim_r * (0.13 + t * 0.2), 3, 0.8, Color(0.26, 0.13, 0.09).lerp(Color(0.2, 0.17, 0.17), t), lr, 1.2)
+
+
+# The rings of a volcano into `st` with what VOLCANO_LAVA needs (see there): rings of points going up the cone from its
+# foot (ring index j, prof[j][1] its height share; the rim is ring 6, the crater below it), ray i at TAU * i / sides
+# round from the side facing the middle. Rock darkening down the slope, the crater's inside glowing, its floor at `floor_c`.
+static func _cone(st: SurfaceTool, at: Vector3, rings: Array, prof: Array, big: bool, floor_c: Vector3) -> void:
+	var sides: int = rings[0].size()
+	var plus := 2.0 if big else 0.0
+	var vs := []
+	for j in prof.size():
+		vs.append((clampf(float(prof[j][1]), 0.0, 1.0) if j <= 6 else 1.0 + 0.1 * (j - 6)) + plus)
+	var c2 := Vector2(at.x, at.z)
 	for j in prof.size() - 1:
+		var glow := 0.0 if j < 6 else (0.6 if j == 6 else 1.0)
+		var col := Color(0.13, 0.1, 0.095).lerp(Color(0.2, 0.14, 0.12), float(j) / 6.0)
+		if j >= 6:
+			col = Color(0.4, 0.12, 0.05)
+		col.a = 1.0 - glow
 		for i in sides:
 			var i1 := (i + 1) % sides
-			var a: Vector3 = rings[j][i]
-			var b: Vector3 = rings[j][i1]
-			var c: Vector3 = rings[j + 1][i1]
-			var d: Vector3 = rings[j + 1][i]
-			var out := ((a + b) * 0.5 - at)
+			var u0 := TAU * i / sides
+			var u1 := TAU * (i + 1) / sides   # (past TAU on the seam: the lava's streams run on across it)
+			var q := [[rings[j][i], Vector2(u0, vs[j])], [rings[j][i1], Vector2(u1, vs[j])],
+					[rings[j + 1][i1], Vector2(u1, vs[j + 1])], [rings[j + 1][i], Vector2(u0, vs[j + 1])]]
+			var out := ((q[0][0] as Vector3) + (q[1][0] as Vector3)) * 0.5 - at
 			out.y = 0.0
-			for tri in [[a, b, c], [a, c, d]]:
-				_colored_tri(st, tri[0], tri[1], tri[2], out, rock.lerp(Color(0.24, 0.18, 0.15), float(j) / prof.size()))
-	var top_c := at + Vector3(0, h + 0.5, 0)
+			if j >= 6:
+				out = -out + Vector3(0, 100.0, 0)   # (inside the crater: facing in and up)
+			_uv_tri(st, q[0], q[1], q[2], out, col, c2)
+			_uv_tri(st, q[0], q[2], q[3], out, col, c2)
 	var last: Array = rings[prof.size() - 1]
+	var fv := 1.5 + plus
 	for i in sides:
-		_colored_tri(st, top_c, last[i], last[(i + 1) % sides], Vector3.UP, Color(0.2, 0.15, 0.13))
-	# the fall: off the lip facing the platform, a parabola out from the face and down into the lava
-	var lip: Vector3 = last[0]
-	var outd := Vector3(cos(face), 0, sin(face))
-	var across := outd.cross(Vector3.UP)
-	var w := rng.randf_range(4.0, 7.0)
-	var segs := 10 if low else 16
-	var drop := h + 4.0
-	var prev_l := 0.0
-	var pts := []
-	for k in segs + 1:
-		var t := float(k) / segs
-		var y := -drop * t
-		var o := 1.2 + sqrt(t) * 4.5   # (it leaves the lip and falls clear of the face)
-		pts.append(lip + outd * o + Vector3(0, y, 0))
-	var sd := rng.randf()
-	for k in segs:
-		var p0: Vector3 = pts[k]
-		var p1: Vector3 = pts[k + 1]
-		var l1 := prev_l + p0.distance_to(p1)
-		var ww0 := w * (1.0 + float(k) / segs * 0.35)
-		var ww1 := w * (1.0 + float(k + 1) / segs * 0.35)
-		var q := [[p0 - across * ww0 * 0.5, Vector2(0, prev_l)], [p0 + across * ww0 * 0.5, Vector2(1, prev_l)],
-				[p1 + across * ww1 * 0.5, Vector2(1, l1)], [p1 - across * ww1 * 0.5, Vector2(0, l1)]]
-		for e in [0, 1, 2, 0, 2, 3]:
-			falls.set_color(Color(sd, 0, 0))
-			falls.set_normal(outd)
-			falls.set_uv(q[e][1])
-			falls.add_vertex(q[e][0])
-		prev_l = l1
-	# a glowing channel across the top to the lip (the fall's source): a strip just over the top, glowing
-	var ch0 := top_c + Vector3(0, 0.15, 0)
-	var ch1 := lip + Vector3(0, 0.6, 0) - outd * 0.5
-	var ca := (ch1 - ch0).cross(Vector3.UP).normalized() * w * 0.4
-	_colored_tri(st, ch0 - ca, ch1 - ca, ch1 + ca, Vector3.UP, _glow(Color(0.5, 0.15, 0.05)))
-	_colored_tri(st, ch0 - ca, ch1 + ca, ch0 + ca, Vector3.UP, _glow(Color(0.5, 0.15, 0.05)))
+		var i1 := (i + 1) % sides
+		_uv_tri(st, [floor_c, Vector2(TAU * (i + 0.5) / sides, fv)], [last[i], Vector2(TAU * i / sides, fv)],
+				[last[i1], Vector2(TAU * (i + 1) / sides, fv)], Vector3.UP, _glow(Color(0.6, 0.2, 0.06)), c2)
+
+
+# A triangle of [point, UV] facing `out`, with UV2 (a volcano's centre).
+static func _uv_tri(st: SurfaceTool, a: Array, b: Array, c: Array, out: Vector3, col: Color, uv2: Vector2) -> void:
+	var order := [a, b, c]
+	if ((b[0] as Vector3) - (a[0] as Vector3)).cross((c[0] as Vector3) - (a[0] as Vector3)).dot(out) > 0.0:
+		order = [a, c, b]
+	for e: Array in order:
+		st.set_color(col)
+		st.set_uv(e[1])
+		st.set_uv2(uv2)
+		st.add_vertex(e[0])
 
 
 # A colour that glows (ROCK_SHADER: 1 - alpha is the glow).
@@ -1002,6 +1031,7 @@ static func _volcano(st: SurfaceTool, smoke: Array, at: Vector3, rng: RandomNumb
 	var H := rng.randf_range(80.0, 135.0)
 	var cr := R * rng.randf_range(0.12, 0.17)
 	var rough: FastNoiseLite = B._noise(s + 51, 0.5, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
+	var face := atan2(-at.z, -at.x)   # (ray 0 toward the platform: VOLCANO_LAVA puts streams on that side)
 	# profile: [radius share, height share]: a concave cone to the rim, down into the crater
 	var prof := [[1.05, -0.03], [0.8, 0.08], [0.6, 0.22], [0.42, 0.45], [0.27, 0.72], [0.17, 0.92], [0.13, 1.0], [0.1, 0.93], [0.05, 0.86]]
 	var rings := []
@@ -1016,30 +1046,9 @@ static func _volcano(st: SurfaceTool, smoke: Array, at: Vector3, rng: RandomNumb
 			var nz := rough.get_noise_2d(float(i) * 1.7, float(j) * 2.3)
 			rr *= 1.0 + nz * (0.12 if j < 6 else 0.05)
 			var y: float = H * float(prof[j][1]) + nz * H * 0.03 * (1.0 if j > 0 and j < 6 else 0.0)
-			ring.append(at + Vector3(cos(a) * rr, y, sin(a) * rr))
+			ring.append(at + Vector3(cos(a + face) * rr, y, sin(a + face) * rr))
 		rings.append(ring)
-	for j in prof.size() - 1:
-		var glow := 0.0 if j < 6 else (0.6 if j == 6 else 1.0)
-		var col := Color(0.13, 0.1, 0.095).lerp(Color(0.2, 0.14, 0.12), float(j) / 6.0)
-		if j >= 6:
-			col = Color(0.4, 0.12, 0.05)
-		col.a = 1.0 - glow
-		for i in sides:
-			var i1 := (i + 1) % sides
-			var a: Vector3 = rings[j][i]
-			var b: Vector3 = rings[j][i1]
-			var c: Vector3 = rings[j + 1][i1]
-			var d: Vector3 = rings[j + 1][i]
-			var out := ((a + b) * 0.5 - at)
-			out.y = 0.0
-			if j >= 6:
-				out = -out + Vector3(0, R, 0)   # (inside the crater: facing in and up)
-			_colored_tri(st, a, b, c, out, col)
-			_colored_tri(st, a, c, d, out, col)
-	var floor_c := at + Vector3(0, H * 0.84, 0)
-	var last: Array = rings[prof.size() - 1]
-	for i in sides:
-		_colored_tri(st, floor_c, last[i], last[(i + 1) % sides], Vector3.UP, _glow(Color(0.6, 0.2, 0.06)))
+	_cone(st, at, rings, prof, true, at + Vector3(0, H * 0.84, 0))
 	# the smoke: billows rising out of the crater, growing and leaning off with the wind
 	var wind := Vector3(1.0, 0, 0.35).normalized()
 	var puffs := 10 if low else 18
@@ -1050,126 +1059,6 @@ static func _volcano(st: SurfaceTool, smoke: Array, at: Vector3, rng: RandomNumb
 		var sz := cr * (0.7 + t * 0.9) * rng.randf_range(0.85, 1.15)
 		var tint := Color(0.3, 0.12, 0.08).lerp(Color(0.2, 0.17, 0.17), smoothstep(0.0, 0.35, t))
 		B._heap(smoke, c, sz, 3, 0.8, tint, rng, 1.2)
-
-
-# The castle (D): a dark gothic pile on a rock plinth out of the lava, facing the platform: a curtain wall with a
-# gatehouse (a pointed doorway glowing red), round towers with spires, a great hall with a steep roof, and a tall
-# central tower with a spire; narrow windows glow red. Fires burn on three tower tops.
-static func _castle(st: SurfaceTool, fires: SurfaceTool, at: Vector3, ang: float, rng: RandomNumberGenerator, low: bool) -> void:
-	var yaw := -ang - PI * 0.5   # (its front, +z, faces the middle)
-	var bs := Basis(Vector3.UP, yaw)
-	var face := bs * Vector3(0, 0, 1)
-	var P := func(x: float, y: float, z: float) -> Vector3: return at + bs * Vector3(x, y, z)
-	var dark := Color(0.085, 0.075, 0.08)
-	var mid := Color(0.12, 0.1, 0.105)
-	var roof := Color(0.06, 0.05, 0.055)
-	var win := _glow(Color(0.6, 0.12, 0.04))
-	# the plinth: a rough block of rock out of the lava
-	_prism(st, P.call(0, -3, -6), 72.0, 62.0, 15.0, 10, Color(0.13, 0.1, 0.095), yaw + 0.1)
-	var g := 12.0   # (ground level on the plinth)
-	# the curtain wall: front, two sides, with merlons
-	for w: Array in [[Vector3(0, 0, 22), 46.0, 0.0], [Vector3(-44, 0, -4), 26.0, PI * 0.5], [Vector3(44, 0, -4), 26.0, PI * 0.5]]:
-		var c: Vector3 = w[0]
-		var hl: float = w[1]
-		var wy: float = w[2]
-		var lo := 0.0 if wy == 0.0 else 0.12   # (the side walls a little lower: their tops and merlons met the front's in one plane)
-		_box(st, P.call(c.x, g + 7.0 - lo * 0.5, c.z), Vector3(hl, 7.0 - lo * 0.5, 2.2), mid, yaw + wy)
-		var mn := int(hl * 2.0 / 3.0)
-		if not low:
-			for k in mn:
-				var x := -hl + (k + 0.5) * hl * 2.0 / mn
-				var lp := Vector3(x, 0, 0).rotated(Vector3.UP, -wy) if wy != 0.0 else Vector3(x, 0, 0)
-				_box(st, P.call(c.x + lp.x, g + 14.8 - lo, c.z + lp.z), Vector3(0.7, 0.8, 1.9), mid, yaw + wy)
-	# the gatehouse: a tall block in the front wall, its pointed doorway glowing
-	_box(st, P.call(0, g + 13.0, 23.0), Vector3(10.0, 13.0, 4.0), dark, yaw)
-	_prism(st, P.call(-8.5, g + 26.0, 23.0), 2.4, 0.0, 9.0, 8, roof, yaw)
-	_prism(st, P.call(8.5, g + 26.0, 23.0), 2.4, 0.0, 9.0, 8, roof, yaw)
-	var door := []   # (a pointed arch, 7.2 m wide: two arcs, each centred on the other side's springing at 8 m)
-	for k in 7:
-		var th := PI - (PI / 3.0) * k / 6.0
-		door.append(Vector3(3.6 + 7.2 * cos(th), 8.0 + 7.2 * sin(th), 0))
-	for k in range(5, -1, -1):
-		var th := PI - (PI / 3.0) * k / 6.0
-		door.append(Vector3(-3.6 - 7.2 * cos(th), 8.0 + 7.2 * sin(th), 0))
-	var dc: Vector3 = P.call(0, g, 27.1)
-	for k in door.size() - 1:
-		var a: Vector3 = door[k]
-		var b: Vector3 = door[k + 1]
-		_ftri(st, dc + bs * Vector3(a.x, a.y, 0), dc + bs * Vector3(b.x, b.y, 0), dc + bs * Vector3(0, 8.0, 0), face, win)
-	_fquad(st, dc + bs * Vector3(-3.6, 0, 0), dc + bs * Vector3(3.6, 0, 0), dc + bs * Vector3(3.6, 8.0, 0), dc + bs * Vector3(-3.6, 8.0, 0), face, win)
-	# round towers on the corners, taller at the back, each with a spire (8 sides)
-	var towers := [[-46, 22, 5.5, 32], [46, 22, 5.5, 32], [-46, -30, 6.0, 44], [46, -30, 6.0, 44]]
-	for tw: Array in towers:
-		var c: Vector3 = P.call(tw[0], g - 2.0, tw[1])
-		var th: float = tw[3]
-		var tr: float = tw[2]
-		_prism(st, c, tr, tr * 0.92, th, 8, dark, yaw)
-		_prism(st, c + Vector3(0, th, 0), tr * 1.15, tr * 1.15, 2.2, 8, mid, yaw)
-		if tw[1] > 0:   # (the front two have spires; the back two burn: their fires are below)
-			_prism(st, c + Vector3(0, th + 2.2, 0), tr * 1.1, 0.0, th * 0.6, 8, roof, yaw)
-		else:
-			_prism(st, c + Vector3(0, th + 2.2, 0), tr * 0.8, tr * 0.8, 0.6, 8, _glow(Color(0.4, 0.12, 0.05)), yaw)
-		for k in (3 if low else 5):
-			var a := yaw + PI * 0.5 + TAU * k / 5.0
-			var wp: Vector3 = c + Vector3(0, th * (0.35 + 0.12 * k), 0) + Vector3(cos(a), 0, sin(a)) * (tr + 0.15)
-			if (wp - c).dot(face) > -0.5:
-				_window(st, wp, Vector3(cos(a), 0, sin(a)), 0.8, 3.4, win)
-	# the great hall behind: a long block with a steep roof and buttresses with pinnacles
-	_box(st, P.call(0, g + 14.0, -12.0), Vector3(22.0, 14.0, 14.0), dark, yaw)
-	_fquad(st, P.call(-22.5, g + 28.0, 2.5), P.call(22.5, g + 28.0, 2.5), P.call(22.5, g + 44.0, -12.0), P.call(-22.5, g + 44.0, -12.0), face + Vector3(0, 1, 0), roof)
-	_fquad(st, P.call(-22.5, g + 28.0, -26.5), P.call(22.5, g + 28.0, -26.5), P.call(22.5, g + 44.0, -12.0), P.call(-22.5, g + 44.0, -12.0), -face + Vector3(0, 1, 0), roof)
-	for sx in [-1.0, 1.0]:
-		_ftri(st, P.call(sx * 22.0, g + 28.0, 2.0), P.call(sx * 22.0, g + 28.0, -26.0), P.call(sx * 22.0, g + 43.5, -12.0), bs * Vector3(sx, 0, 0), dark)
-	for k in 5:
-		var x := -18.0 + k * 9.0
-		_box(st, P.call(x, g + 11.0, 3.2), Vector3(1.3, 11.0, 1.4), mid, yaw)
-		_prism(st, P.call(x, g + 22.0, 3.2), 1.3, 0.0, 9.0, 4, roof, yaw + PI / 4.0)
-		if k < 4:
-			_window(st, P.call(x + 4.5, g + 10.0, 2.15), face, 1.2, 9.0, win)
-			_window(st, P.call(x + 4.5, g + 21.0, 2.15), face, 0.9, 4.0, win)
-	# the great tower in the middle at the back: square, an eight-sided lantern on top and a tall spire, pinnacles
-	var tc: Vector3 = P.call(0, g, -16.0)
-	_box(st, tc + Vector3(0, 30.0, 0), Vector3(8.0, 30.0, 8.0), dark, yaw)
-	for k in 4:
-		var cx := 7.5 if k % 2 == 0 else -7.5
-		var cz := 7.5 if k < 2 else -7.5
-		_prism(st, tc + bs * Vector3(cx, 60.0, cz), 1.2, 0.0, 10.0, 6, roof, yaw)
-	_prism(st, tc + Vector3(0, 60.0, 0), 5.5, 5.0, 12.0, 8, mid, yaw + PI / 8.0)
-	_prism(st, tc + Vector3(0, 72.0, 0), 5.6, 0.0, 30.0, 8, roof, yaw + PI / 8.0)
-	for k in 4:
-		var wy := g + 22.0 + k * 9.0
-		_window(st, tc + bs * Vector3(0, wy - g, 8.15), face, 1.0, 5.0, win)
-	_window(st, tc + bs * Vector3(0, 64.0, 4.95), face, 1.2, 5.0, win)
-	# gothic spikes: pinnacles along the curtain wall, two slender towers by the great one, spirelets on the hall's ridge
-	var nk := 5 if low else 9
-	for k in nk:
-		var x := -40.0 + k * 80.0 / (nk - 1)
-		if absf(x) > 11.0:
-			_prism(st, P.call(x, g + 14.0, 22.0), 0.9, 0.0, 6.0, 4, roof, yaw + PI / 4.0)
-	for sx in [-1.0, 1.0]:
-		var c2: Vector3 = P.call(sx * 15.0, g, -24.0)
-		_prism(st, c2, 3.2, 3.0, 52.0, 8, dark, yaw)
-		_prism(st, c2 + Vector3(0, 52.0, 0), 3.6, 3.6, 1.5, 8, mid, yaw)
-		_prism(st, c2 + Vector3(0, 53.5, 0), 3.4, 0.0, 26.0, 8, roof, yaw)
-		for k in 3:
-			_window(st, c2 + bs * Vector3(0, 20.0 + k * 10.0, 3.2), face, 0.7, 3.6, win)
-	for k in 3:
-		_prism(st, P.call(-12.0 + k * 12.0, g + 43.0, -12.0), 1.0, 0.0, 8.0, 4, roof, yaw + PI / 4.0)
-	# fires on the two back towers and the gatehouse's top
-	for tw: Array in [towers[2], towers[3]]:
-		var c: Vector3 = P.call(tw[0], g - 2.0, tw[1])
-		FlameFX.add(fires, c + Vector3(0, float(tw[3]) + 2.6, 0), 9.0, 2.6, {"seed": rng.randf(), "wild": 1.0})
-	FlameFX.add(fires, P.call(0, g + 26.2, 23.0), 7.0, 2.4, {"seed": rng.randf(), "wild": 1.0})
-
-
-# A glowing lancet window (a tall pointed slit) standing just off a face: `out` the face's outward direction.
-static func _window(st: SurfaceTool, c: Vector3, out: Vector3, w: float, h: float, col: Color) -> void:
-	var o := out.normalized()
-	var across := o.cross(Vector3.UP).normalized() * w * 0.5
-	var p := c + o * 0.15
-	var up := Vector3(0, h * 0.5, 0)
-	_fquad(st, p - across - up, p + across - up, p + across + up * 0.7, p - across + up * 0.7, o, col)
-	_ftri(st, p - across + up * 0.7, p + across + up * 0.7, p + up, o, col)
 
 
 # Jagged mountains round the horizon, 520 to 950 m out, black against the glow (hazed).
