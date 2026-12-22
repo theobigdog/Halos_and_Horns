@@ -625,6 +625,12 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["no_copy"] = true   # demons can't change into it (copy its look; Sara, Dec 13)
 			if PropLib.colourable(c["prop"]) and typeof(p.get("color")) == TYPE_STRING and Color.html_is_valid(p["color"]):
 				c["color"] = p["color"]   # a potion's brew (Ted, Dec 9)
+			if c["prop"] == PropLib.Paintings.PROP:   # a painting's size, frame and picture (Ted 3, Dec 21): kept only when not the default
+				var pc := PropLib.Paintings.choices({"canvas": int(_num(p.get("canvas"), 0.0, 99.0, PropLib.Paintings.DEF_CANVAS)),
+						"frame": int(_num(p.get("frame"), 0.0, 99.0, PropLib.Paintings.DEF_FRAME)), "picture": int(_num(p.get("picture"), 0.0, 999.0, PropLib.Paintings.DEF_PICTURE))})
+				for ki in 3:
+					if pc[ki] != [PropLib.Paintings.DEF_CANVAS, PropLib.Paintings.DEF_FRAME, PropLib.Paintings.DEF_PICTURE][ki]:
+						c[PropLib.Paintings.KEYS[ki]] = pc[ki]
 		elif t == "shrine":
 			shrines += 1
 			if shrines > 1:
