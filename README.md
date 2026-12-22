@@ -50,6 +50,8 @@ update key for that exact version and file.
 Room codes go through [game-relay](https://github.com/drewburr-labs/game-relay), a relay Drew runs. It passes
 packets between players without reading them, so nobody forwards ports and nobody sees anyone else's IP address.
 `relay/` is a pinned copy of its scripts: update it with `tools/update_relay.sh <tag>`, never by hand.
+When the relay server restarts, a game in progress pauses for a moment and carries on in the same room. If it crashes
+instead, or some of the game is lost on the way, the game ends and says why, as before.
 
 ## Controls
 

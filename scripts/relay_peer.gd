@@ -103,6 +103,9 @@ func _log_end(ev: Array) -> void:
 # The relay hangs up on a joined player for one reason only: the host's own connection to it has ended (or the relay
 # itself is shut down). A line that died is noticed by our own end, after a long quiet.
 func _why_ended(what: String, quiet: int) -> String:
+	if what == "resumed":
+		return "The relay server restarted, and some of the game was lost on the way, so it ended. %s" % [
+				"Host again to get a new room code." if _server else "You can join again when the host hosts again."]
 	if what != "closed":
 		return ""
 	if _goodbye:
@@ -133,7 +136,7 @@ func _poll() -> void:
 	if _line.stood_ms > maxi(stood, 3000):
 		push_warning("[relay] this game stood still for %.1f s (the line to the relay was kept going)" % (_line.stood_ms / 1000.0))
 	for ev: Array in evs:
-		if ev[0] in ["refused", "failed", "closed"]:
+		if ev[0] in ["refused", "failed", "closed"] or ev == ["resumed", false]:
 			_log_end(ev)
 		match ev[0]:
 			"room":
@@ -163,6 +166,13 @@ func _poll() -> void:
 					peer_disconnected.emit(ev[1])
 			"data":
 				_receive(ev[1], ev[2], ev[3])
+			"resuming":   # (the relay is restarting: what we send waits; Godot sees nothing)
+				push_warning("[relay] the relay server is restarting; getting back into room %s" % room_code)
+			"resumed":
+				if ev[1]:
+					push_warning("[relay] back in room %s, nothing lost" % room_code)
+				else:
+					_shut_down()   # (something may be lost, which Godot's multiplayer can't carry on from: relay_line.gd)
 			"refused":
 				refusal = _refusal_text(ev[1], ev[2])
 				_shut_down()

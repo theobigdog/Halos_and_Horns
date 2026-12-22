@@ -1311,7 +1311,7 @@ func _process(delta: float) -> void:
 
 
 # Nothing at all has come from the host for a while (their game or somebody's internet stands still): said on screen,
-# so it doesn't look like our own game has broken. The line is kept until relay_line.gd's DROP_AFTER_MS.
+# so it doesn't look like our own game has broken. The line is kept until the relay's DROP_AFTER_MSEC (relay/relay_protocol.gd).
 const QUIET_SAY_MS := 4000
 var _quiet_said := 0
 

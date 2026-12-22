@@ -18,10 +18,8 @@ const RelayClient = preload("res://relay/relay_client.gd")
 const COVER_AFTER_MS := 60
 const THREAD_NAP_MS := 15
 const GIVE_UP_MS := 150000
-# How long our own end waits for an answer before it calls the line dead (ENet's own: 5 s at least, usually 6-8).
-# (The relay has its own patience; that one is set on the relay.)
-const DROP_AFTER_MS := 20000
-const DROP_AFTER_MAX_MS := 30000
+# (How long our own end waits for an answer before it calls the line dead is the relay's DROP_AFTER_MSEC, 20-30 s, in
+# relay/relay_protocol.gd; the relay waits as long.)
 # Positions sent while the game stood still are old news: past this many waiting, only the newest are kept.
 # (Never the reliable messages, channel 0: those are all kept, in order. And never at the host: it checks every step a
 # player took, so with some of them missing an honest player's next one looked like a cheat's leap.)
@@ -29,47 +27,32 @@ const MAX_LOOSE := 400
 const KEEP_LOOSE := 120
 
 
-# Drew's client as it is, with two differences (his files in relay/ are never edited here): it waits longer for an
-# answer, and a packet Windows refuses to send is a lost packet, not a lost connection (his PR 1 does the same; every
-# drop logged Dec 18-20 while building alone was one of those: "Sending failed!", then closed at once).
+# Drew's client (his files in relay/ are never edited here), counting the packets the system refused to send for the
+# log (every drop logged Dec 18-20 while building alone was one of those; since relay v1.1.1 they no longer end the
+# connection), and never trying to get back in after a connection broke on its own.
+#
+# Since relay v1.2.0 the client finds its way back into the room when the relay restarts. After a planned restart
+# nothing is lost and the game carries on. After a line that broke, something may have been: Godot's multiplayer can't
+# carry on from a lost reliable packet (its path caches no longer agree), so then the game ends as it always did.
 class Client extends RelayClient:
 	var send_errors := 0
 
-	func _connect(address: String, port: int, channel_count: int) -> Error:
-		var err := super(address, port, channel_count)
-		if err == OK:
-			_server.set_timeout(32, DROP_AFTER_MS, DROP_AFTER_MAX_MS)
-		return err
+	func _init() -> void:
+		resume_after_loss_ms = 0   # (a broken line always loses something: see above)
 
-	func poll() -> Array:
-		if _conn == null or _closed:
-			return []
-		var ev: Array = _service()
-		while ev[0] != ENetConnection.EVENT_NONE and not _closed:
-			match ev[0]:
-				ENetConnection.EVENT_CONNECT:
-					_server.send(0, _hello, ENetPacketPeer.FLAG_RELIABLE)
-				ENetConnection.EVENT_RECEIVE:
-					_receive(_server.get_packet(), ev[3])
-				ENetConnection.EVENT_DISCONNECT:
-					_end("closed" if _linked else "failed")
-				ENetConnection.EVENT_ERROR:
-					send_errors += 1
-					if _server.is_active() and _server.get_state() != ENetPacketPeer.STATE_DISCONNECTED:
-						break   # (try again at the next poll; if it goes on, the timeout above ends it)
-					_end("closed" if _linked else "failed")
-			if not _closed:
-				ev = _service()
-		if not _closed and not _linked and Time.get_ticks_msec() - _started_ms > CONNECT_TIMEOUT_MS:
-			_end("failed")
-		var out := _events
-		_events = []
-		return out
+	func _service() -> Array:
+		var ev := _next_event()
+		if ev[0] == ENetConnection.EVENT_ERROR:
+			send_errors += 1
+		return ev
+
+	func _next_event() -> Array:   # (on its own so a test can make it fail)
+		return _conn.service(0)
 
 	# Hang up once everything said has been heard at the other end. (Hanging up at once could wipe the last words: the
 	# relay forgets what it hasn't read yet from somebody who has gone, and "I'm leaving" was lost half the time.)
 	func close_after(ms: int) -> void:
-		if is_linked() and _server.is_active():
+		if is_linked() and _server != null and _server.is_active():
 			_server.peer_disconnect_later()
 			var end := Time.get_ticks_msec() + ms
 			while Time.get_ticks_msec() < end:
@@ -81,9 +64,6 @@ class Client extends RelayClient:
 				else:
 					OS.delay_msec(2)
 		close()
-
-	func _service() -> Array:   # (on its own so a test can make it fail)
-		return _conn.service(0)
 
 
 var client: RelayClient = Client.new()
@@ -191,7 +171,7 @@ func _seen() -> void:
 
 func _take() -> void:
 	for ev: Array in client.poll():
-		if not ev[0] in ["failed", "closed"]:   # (its ending isn't hearing from it)
+		if not ev[0] in ["failed", "closed", "resuming"]:   # (its ending isn't hearing from it)
 			heard_ms = Time.get_ticks_msec()
 		_held.append(ev)
 		if ev[0] == "data" and ev[3] != 0:
