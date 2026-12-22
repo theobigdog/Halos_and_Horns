@@ -138,6 +138,17 @@ static func mult(key: String) -> float:
 	return m
 
 
+# The most a number could ever be multiplied by: every set that raises it, together (1.0 with the rule off). For a
+# limit on what the network sends; a limit at the plain number would cut the bonus off.
+static func most(key: String) -> float:
+	var m := 1.0
+	if not enabled():
+		return m
+	for id in BONUSES:
+		m *= maxf(1.0, float(BONUSES[id].get("mult", {}).get(key, 1.0)))
+	return m
+
+
 # What a number has added this round (0 with nothing in play).
 static func plus(key: String) -> float:
 	var a := 0.0
