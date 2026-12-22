@@ -44,6 +44,7 @@ const WORDS := [
 	[["sarge_penguin"], ["Creatures", "Decorations"]],   # (Dec 10: Sarge the penguin, penguin_prop.gd)
 	[["printer_hp"], ["Furniture", "Decorations"]],   # (Dec 11: "HP" the printer, printer_prop.gd)
 	[["bookshelf_", "bookcase_"], ["Furniture"]],   # (Dec 20: bookshelves.gd)
+	[["painting"], ["Decorations"]],   # (Dec 21, Ted 3: paintings.gd)
 	[["bookshelf_low_medieval", "bookcase_tall_medieval"], ["Castle"]],
 	[["tool_"], ["Tools"]],   # (Dec 20: tool_props.gd; the medieval ones in Castle too: cats())
 	[["fire_extinguisher"], ["Decorations", "Kitchen"]],   # (Dec 16: fire_extinguisher.gd)

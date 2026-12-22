@@ -124,7 +124,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright", "canvas", "frame", "picture"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -480,7 +480,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			n.add_child(body)
 		"prop":
 			var body := StaticBody3D.new()
-			var pt := PropLib.scaled(p["prop"], p.get("scale", 1.0), int(p.get("hp", 0)))
+			var pt := PropLib.scaled(PropLib.of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0)))
 			# (an instrument that starts a round "playing" is silent while you build: Animate plays it)
 			var st := 0 if PropLib.PropAnims.kind(pt) == "band" else int(p.get("state", 0))
 			body.add_child(PropLib.make_visual(PropLib.with_color(PropLib.with_state(pt, st), str(p.get("color", "")))))
@@ -971,6 +971,8 @@ func place(kind: String, at: Vector3) -> int:
 		return -1
 	var p := _new_piece(kind, at)
 	p["id"] = _new_id()
+	if _is_painting(p):
+		p.merge(_painting_last, true)   # (the next painting comes as the last one was chosen)
 	if not _cloud_room([p]):
 		return -1
 	if kind in ONLY_ONE:
@@ -992,7 +994,12 @@ func place(kind: String, at: Vector3) -> int:
 	nodes.append(_make_node(piece(i), i))
 	select(i)
 	_after_change()
+	if _is_painting(piece(i)):
+		_open_style_box.call_deferred()   # (Ted 3: choosing its size, frame and picture opens as it is placed)
 	return i
+
+
+var _painting_last := {}   # the size, frame and picture last chosen for a painting
 
 
 # Is there room on the map for these pieces' walk-through clouds? Says so if not.
@@ -5855,7 +5862,7 @@ func settle_selected() -> void:
 		if p.get("type") != "prop" or b == null or not PropLib.TYPES.has(PropLib.base_type(str(p.get("prop", "")))):
 			continue
 		was[i] = (nodes[i] as Node3D).global_transform
-		s.add(i, PropLib.scaled(p["prop"], p.get("scale", 1.0), int(p.get("hp", 0))), was[i], b.get_rid(), i in ids)
+		s.add(i, PropLib.scaled(PropLib.of_piece(p), p.get("scale", 1.0), int(p.get("hp", 0))), was[i], b.get_rid(), i in ids)
 	s.budget_ms = SETTLE_FRAME_MS
 	s.first_ms = SETTLE_NOW_MS
 	_settling = s
@@ -6047,14 +6054,22 @@ func _sync_inspector() -> void:
 	_color_label.text = color_words
 	_rows["color"].visible = t in ["block", "cylinder", "light", "model", "ground", "portal", "effect"] or (t == "building" and color_words != "") or (t == "prop" and PropLib.colourable(str(p.get("prop", ""))))
 	var styles: Array = Models.styles(p["model"]) if t == "model" else GroundBlock.styles(GroundBlock.kind_of(p))   # (a tile floor's stone)
+	var painting := _is_painting(p)
+	if painting:
+		styles = [""]   # (its size, frame and picture: the chooser, paintings.gd)
 	_style_row.visible = not styles.is_empty()
 	# (Ted, Dec 6: a vehicle's list is only paints, so it says Color)
 	var sid := str(p.get("model", ""))
 	(_style_row.get_child(0) as Label).text = "Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if t == "ground" else "Style")
-	var style_parts := _style_parts(sid, styles.size()) if not styles.is_empty() else []
+	var style_parts := _piece_parts(p) if not styles.is_empty() else []
 	_style_pick.visible = style_parts.is_empty()
 	_style_btn.visible = not style_parts.is_empty()
-	if not style_parts.is_empty():
+	if painting:
+		(_style_row.get_child(0) as Label).text = "Painting"
+		var pc := PropLib.Paintings.choices(p)
+		_style_btn.text = "%s, %s" % [str(PropLib.Paintings.PICTURES[pc[2]][1]), str(PropLib.Paintings.FRAMES[pc[1]]).to_lower()]
+		_style_btn.tooltip_text = "%s\n%s frame, %s\nClick to choose its size, frame and picture" % [PropLib.Paintings.PICTURES[pc[2]][1], PropLib.Paintings.FRAMES[pc[1]], str(PropLib.Paintings.SIZES[pc[0]][0]).to_lower()]
+	elif not style_parts.is_empty():
 		var si := clampi(int(p.get("style", 0)), 0, styles.size() - 1)
 		_style_btn.text = str(styles[si])
 		_style_btn.tooltip_text = "%s\nClick to choose the %s" % [styles[si], _parts_words(style_parts)]
@@ -6206,7 +6221,7 @@ func _sync_inspector() -> void:
 	_rows["prop_size"].visible = t == "prop"
 	if t == "prop":
 		_prop_size.set_value_no_signal(float(p.get("scale", 1.0)) * 100.0)
-		var pt := PropLib.scaled(str(p["prop"]), float(p.get("scale", 1.0)), int(p.get("hp", 0)))
+		var pt := PropLib.scaled(PropLib.of_piece(p), float(p.get("scale", 1.0)), int(p.get("hp", 0)))
 		var pd := PropLib.dims(pt)
 		_prop_dims.text = "%.2f × %.2f × %.2f m (wide, tall, deep)" % [pd.x, pd.y, pd.z]
 		_prop_hp.set_value_no_signal(int(PropLib.TYPES.get(pt, {}).get("hp", 100)))
@@ -6288,7 +6303,7 @@ func animate(i: int) -> bool:
 	var p := piece(i)
 	if p.get("type", "") != "prop" or i >= nodes.size() or not is_instance_valid(nodes[i]):
 		return false
-	var pt := PropLib.scaled(str(p["prop"]), float(p.get("scale", 1.0)))
+	var pt := PropLib.scaled(PropLib.of_piece(p), float(p.get("scale", 1.0)))
 	if not PropLib.PropAnims.can_animate(pt):
 		return false
 	var n: Node3D = nodes[i]
@@ -6857,6 +6872,19 @@ func _style_parts(id: String, count: int) -> Array:
 	return parts if not parts.is_empty() and n == count else []
 
 
+# The chooser's parts for any piece: a model's style made of parts, or a painting's size, frame and picture.
+func _piece_parts(p: Dictionary) -> Array:
+	if _is_painting(p):
+		return PropLib.Paintings.parts()
+	if p.get("type") != "model":
+		return []
+	return _style_parts(str(p.get("model", "")), Models.styles(str(p.get("model", ""))).size())
+
+
+func _is_painting(p: Dictionary) -> bool:
+	return p.get("type") == "prop" and str(p.get("prop", "")) == PropLib.Paintings.PROP
+
+
 func _parts_words(parts: Array) -> String:
 	var names := parts.map(func(part): return str(part[0]).to_lower())
 	return ", ".join(PackedStringArray(names.slice(0, names.size() - 1))) + " and " + str(names[-1]) if names.size() > 1 else str(names[0])
@@ -6912,7 +6940,7 @@ func _open_style_box() -> void:
 	if selected < 0:
 		return
 	var p := piece(selected)
-	var parts := _style_parts(str(p.get("model", "")), Models.styles(str(p.get("model", ""))).size()) if p.get("type") == "model" else []
+	var parts := _piece_parts(p)
 	if parts.is_empty():
 		return
 	_style_box.visible = true
@@ -6955,6 +6983,34 @@ func _sync_style_box(parts: Array) -> void:
 			h.add_theme_font_size_override("font_size", 17)
 			pc.add_child(h)
 			var checks := []
+			if str(parts[k][0]) == "Picture" and selected >= 0 and _is_painting(piece(selected)):
+				# (a painting's pictures: a grid of the pictures themselves, the name on hovering)
+				var grid := GridContainer.new()
+				grid.columns = 6
+				grid.add_theme_constant_override("h_separation", 4)
+				grid.add_theme_constant_override("v_separation", 4)
+				pc.add_child(grid)
+				for o in (parts[k][1] as Array).size():
+					var tb := Button.new()
+					tb.toggle_mode = true
+					tb.focus_mode = Control.FOCUS_NONE
+					tb.icon = PropLib.Paintings.picture_texture(o)
+					tb.expand_icon = true
+					tb.custom_minimum_size = Vector2(62, 62)
+					tb.tooltip_text = str(parts[k][1][o])
+					var on := StyleBoxFlat.new()
+					on.bg_color = Color(1.0, 0.82, 0.38)
+					on.set_content_margin_all(4)
+					tb.add_theme_stylebox_override("pressed", on)
+					tb.add_theme_stylebox_override("hover_pressed", on)
+					var part_p := k
+					var opt_p := o
+					tb.toggled.connect(func(_on): _style_ticked(part_p, opt_p))
+					grid.add_child(tb)
+					checks.append(tb)
+				_style_cols.add_child(pc)
+				_style_checks.append(checks)
+				continue
 			for o in (parts[k][1] as Array).size():
 				var cb := CheckBox.new()
 				cb.text = str(parts[k][1][o])
@@ -6971,10 +7027,10 @@ func _sync_style_box(parts: Array) -> void:
 			_style_checks.append(checks)
 	var p := piece(selected)
 	_style_box_title.text = "%s: tick one of each" % piece_name(p)
-	var choices := _style_choices(int(p.get("style", 0)), parts)
+	var choices := PropLib.Paintings.choices(p) if _is_painting(p) else _style_choices(int(p.get("style", 0)), parts)
 	for k in _style_checks.size():
 		for o in (_style_checks[k] as Array).size():
-			(_style_checks[k][o] as CheckBox).set_pressed_no_signal(o == int(choices[k]))
+			(_style_checks[k][o] as BaseButton).set_pressed_no_signal(o == int(choices[k]))
 
 
 # A box ticked (or its tick clicked off: a part always has one): that part's option, the others as they are.
@@ -6982,8 +7038,15 @@ func _style_ticked(part_i: int, opt_i: int) -> void:
 	if selected < 0:
 		return
 	var p := piece(selected)
-	var parts := _style_parts(str(p.get("model", "")), Models.styles(str(p.get("model", ""))).size())
+	var parts := _piece_parts(p)
 	if parts.is_empty() or part_i >= parts.size():
+		return
+	if _is_painting(p):   # (each part its own key: canvas, frame, picture)
+		if int(PropLib.Paintings.choices(p)[part_i]) == opt_i:
+			_sync_style_box(parts)
+			return
+		set_value(selected, PropLib.Paintings.KEYS[part_i], opt_i, "painting-%s" % PropLib.Paintings.KEYS[part_i])
+		_painting_last[PropLib.Paintings.KEYS[part_i]] = opt_i
 		return
 	var choices := _style_choices(int(p.get("style", 0)), parts)
 	choices[part_i] = opt_i

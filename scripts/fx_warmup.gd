@@ -151,6 +151,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/pearly_checkpoint.gd").materials())   # (the Pearly Gates checkpoint, Dec 13)
 	mats.append_array(load("res://scripts/hell_gate.gd").materials())   # (the Gate to Hell, Dec 20)
 	mats.append_array(load("res://scripts/bookshelves.gd").materials())   # (Dec 20)
+	mats.append_array(load("res://scripts/paintings.gd").materials())   # (a painting's canvas: Dec 21)
 	mats.append_array(load("res://scripts/fine_kit.gd").materials())   # (food, bottles, tableware close up: Dec 20)
 	mats.append(load("res://scripts/fine_kit.gd").material("x_cloth"))   # (cloth, straw, rope, clay: medieval_props.gd, Dec 21: the same shader)
 	mats.append(load("res://scripts/tool_props.gd").material("x_label"))   # (the tools' print: Dec 20)

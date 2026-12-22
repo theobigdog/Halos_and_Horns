@@ -27,6 +27,7 @@ const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21: the outhouse 
 const FireExtinguisher = preload("res://scripts/fire_extinguisher.gd")   # (Dec 16: foam on E)
 const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five styles, low and tall)
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
+const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 
 const CLASSIC := {
 	"barrel": {"shape": "cylinder", "radius": 0.45, "height": 1.0, "label": "Barrel", "hp": 120, "speed": 5.0, "mass": 2.5},
@@ -71,6 +72,7 @@ static func _build_types() -> Dictionary:
 	out.merge(FireExtinguisher.types())   # (Dec 16: the fire extinguisher)
 	out.merge(Bookshelves.types())   # (Dec 20)
 	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
+	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
 			continue   # (no longer a prop: an old map's piece of one loads as the model, a structure: MapData.clean)
@@ -250,6 +252,20 @@ static func base_type(type_name: String) -> String:
 	return type_name.get_slice("!", 0).get_slice("^", 0).get_slice("#", 0).get_slice("@", 0)
 
 
+# The prop a placed piece is, before any scale, state, colour or fixing: a painting's size, frame and picture (its map keys
+# "canvas", "frame", "picture": paintings.gd) make it a type of its own, "painting=c-f-p", registered here when the map
+# loads on every screen (as with_color's are), so a demon who copies or possesses it is the same painting everywhere.
+static func of_piece(p: Dictionary) -> String:
+	var t := str(p.get("prop", ""))
+	if t != Paintings.PROP:
+		return t
+	var key := Paintings.type_of(Paintings.choices(p))
+	if not TYPES.has(key):
+		var c := Paintings.parse(key)
+		TYPES[key] = Paintings.entry(c[0], c[1])
+	return key
+
+
 # A prop whose brew takes a placed piece's "color" (Creative's Colour row; Ted, Dec 9: the Demon Store's jars, vials
 # and test tubes "with adjustable colors when placing them") is its own type too, "<type>^rrggbb" (after any
 # @scale / #state, before a fixed "!"), registered when the map loads on every screen: a demon who possesses or copies
@@ -405,7 +421,7 @@ static func speed(type_name: String) -> float:
 
 
 static func type_names() -> Array:
-	return TYPES.keys().filter(func(t): return not "@" in t and not "!" in t and not "^" in t)
+	return TYPES.keys().filter(func(t): return not "@" in t and not "!" in t and not "^" in t and not Paintings.MARK in t)
 
 
 static func label(type_name: String) -> String:
@@ -469,7 +485,7 @@ static func angel_shove(type_name: String) -> float:
 # they stay where they were put until something knocks them, like a palm's coconuts.
 static func hangs(type_name: String) -> bool:
 	var id := str(TYPES.get(type_name, {}).get("model", type_name))
-	return "hanging" in id or "mounted" in id
+	return "hanging" in id or "mounted" in id or bool(TYPES.get(type_name, {}).get("hangs", false))   # (a painting: Dec 21)
 
 
 # The nearest way a prop leaning like `b` can lie at rest. A ball rests any way up. A barrel (round, but not a
@@ -745,6 +761,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var fv := FireExtinguisher.make(type_name)
 		PropAnims.dress(fv, type_name)
 		return fv
+	if Paintings.has(type_name):   # (Dec 21)
+		var pnv := Paintings.make(type_name)
+		PropAnims.dress(pnv, type_name)
+		return pnv
 	if Bookshelves.has(type_name):   # (Dec 20)
 		var bsv := Bookshelves.make(type_name)
 		PropAnims.dress(bsv, type_name)
