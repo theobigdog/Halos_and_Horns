@@ -235,6 +235,12 @@ const KINDS := {
 	"coconut": "Coconut",
 	"sandbox_sifter": "Sand sifter",
 	"sandbox_shovel": "Toy shovel",
+	# (Dec 22: the ash daylight pieces, ash_stone.gd: a great tree of stacked stone, slabs, a pillar, flame-grass)
+	"stone_tree": "Great stone tree (ember seams)",
+	"slab_mound_small": "Slab mound, small", "slab_mound_large": "Slab mound, large (climbable, hollow)",
+	"slab_ledge_low": "Slab ledge, low", "slab_ledge_mid": "Slab ledge, middle", "slab_ledge_high": "Slab ledge, high",
+	"stone_pillar_leaning": "Leaning rock pillar",
+	"flame_grass": "Flame-grass (patch)", "flame_grass_strip": "Flame-grass (strip)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope"]
@@ -275,6 +281,7 @@ const LOGS := ["cabin_log_1", "cabin_log_2", "cabin_log_3", "cabin_log_4", "cabi
 const SandPile = preload("res://scripts/sand_pile.gd")
 const SANDPILES := ["sand_pile"]
 const PowerTriggers = preload("res://scripts/power_triggers.gd")   # (powerables: kinds power_*, never scalable)
+const AshStone = preload("res://scripts/ash_stone.gd")
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
@@ -282,7 +289,8 @@ const PowerTriggers = preload("res://scripts/power_triggers.gd")   # (powerables
 static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in SmallThings.KINDS or kind in WATERFALLS or kind in RIDES \
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
-		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS
+		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS \
+		or kind in AshStone.KINDS
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")
@@ -1230,6 +1238,8 @@ static func size(kind: String) -> Vector3:
 		return LogCabin.size(kind)
 	if kind in SANDPILES:
 		return SandPile.size(kind)
+	if kind in AshStone.KINDS:
+		return AshStone.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -1291,6 +1301,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return LogCabin.make(kind, look)
 	if kind in SANDPILES:
 		return SandPile.make(kind, look)
+	if kind in AshStone.KINDS:
+		return AshStone.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1409,7 +1421,8 @@ static func open_windows(kind: String, look := 0) -> Array:
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
-			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind):
+			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) \
+			or kind in AshStone.KINDS:
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

@@ -24,7 +24,7 @@
 #                RANGE), turning once every PERIOD seconds by the WALL CLOCK (as rides.gd's rides do: the same angle on
 #                every screen with nothing sent). The piece's "beam" picks its kind: "dark" (default; an inky, smoky
 #                cone, blend_mix, DARK_BEAM) or "flame" (a cone of fire, premultiplied, FLAME_BEAM). Both thin out
-#                near the camera, toward their edges and where they meet the ground, so nothing flashes as one sweeps
+#                near the camera, to nothing at their sides (BEAM_ACROSS) and where they meet the ground, so nothing flashes as one sweeps
 #                over you.
 #   blinding     main.gd `_tick_darkhouses` -> tick_blind(): OUR OWN angel's head in a beam (hits(): the cone, then a
 #                line of sight that only scenery blocks) puts dark_blind.gd over this screen for BLIND_TIME, eased in
@@ -104,6 +104,13 @@ const RANGE := 30.0          # metres along the axis
 const R0 := 0.35             # the cone's radius at the heart
 const BLIND_TIME := 2.0      # seconds (dark_blind.gd eases in and out inside it)
 const COOLDOWN := 12.0       # seconds before the same angel can be blinded again (about once a sweep)
+# "Drinks daylight" (Ted, Dec 22: "a circling 'beam of darkness'... I want the beam to be the real killer"): the same beam,
+# wider and longer, drawn by darkhouse_gloom.gd. hits() counts exactly this. First guesses.
+const DAY_H := deg_to_rad(12.0)
+const DAY_V := deg_to_rad(17.0)   # (its top edge is nearly level: from the ground it stands up against the sky)
+const DAY_RANGE := 42.0
+const DAY_BACK := 1.6        # (its cone comes to a point this far behind the heart: 34 cm across at the heart, as R0)
+const START := 2.4           # metres out from the heart that walls begin to count (clear of its own lantern)
 const AXIS := Vector3(0.9396926, -0.3420201, 0.0)   # (cos TILT, -sin TILT, 0): the cone's axis in the beam node
 const UPV := Vector3(0.3420201, 0.9396926, 0.0)     # (sin TILT, cos TILT, 0): its "up", square to the axis
 
@@ -638,6 +645,21 @@ static func set_beam(root: Node, kind) -> void:
 	if root == null or not root.has_node("DarkBeam"):
 		return
 	root.get_node("DarkBeam").set_kind(str(kind) if str(kind) in BEAMS else "dark")
+
+
+# A placed piece's "gloom": the tower drinks the daylight (darkhouse_gloom.gd; Ted, Dec 22): its beam becomes a wider,
+# longer shaft of night (the DAY_ numbers), in what is drawn and in what it blinds alike. Off = nothing added or changed.
+# `building`: in Creative, where walls come and go, it keeps looking for them (darkhouse_walls.gd).
+static func set_gloom(root: Node, on: bool, building := false) -> void:
+	if root == null or not root.has_node("DarkBeam") or root.has_node("Gloom") == on:
+		return
+	root.get_node("DarkBeam").set_deep(on)
+	if on:
+		var g: Node3D = load("res://scripts/darkhouse_gloom.gd").make()
+		g.walls.keep_asking = building
+		root.add_child(g)
+	else:
+		root.get_node("Gloom").free()
 
 
 static func clean_beam(kind) -> String:
@@ -1238,6 +1260,8 @@ static var _synced_at := -1.0e9
 
 var _look := 0
 var beam_kind := "dark"
+var deep := false            # "Drinks daylight": the DAY_ beam
+var reach := RANGE
 
 
 # Wall-clock seconds, smooth from frame to frame (the system clock read every 20 s, the steady tick in between), as
@@ -1256,11 +1280,19 @@ static func angle_at(t: float) -> float:
 	return TAU * fposmod(t, PERIOD) / PERIOD
 
 
+func set_deep(on: bool) -> void:
+	deep = on
+	reach = DAY_RANGE if on else RANGE
+	set_kind(beam_kind)
+
+
 func set_kind(kind: String) -> void:
 	beam_kind = "flame" if kind == "flame" else "dark"
 	var pl := pal(_look)
-	if has_node("BeamCone"):
-		(get_node("BeamCone") as MeshInstance3D).material_override = material("dk_beam_" + beam_kind, _look)
+	if has_node("BeamCone"):   # (the shaft of night takes the smoky cone's place; the flames burn on down its middle)
+		var cone := get_node("BeamCone") as MeshInstance3D
+		cone.layers = 0 if deep and beam_kind == "dark" else 1   # (not `visible`: Creative measures the piece by what is visible)
+		cone.material_override = material("dk_beam_" + beam_kind + ("_deep" if deep and beam_kind == "flame" else ""), _look)
 	if has_node("HeartLight"):
 		var l := get_node("HeartLight") as OmniLight3D
 		l.light_color = Color(1.0, 0.45, 0.12) if beam_kind == "flame" and _look != 1 else pl["lamp"]
@@ -1279,40 +1311,66 @@ func _process(_delta: float) -> void:
 func hits(head: Vector3, space: PhysicsDirectSpaceState3D, who: CollisionObject3D = null) -> bool:
 	if not is_visible_in_tree():
 		return false
-	var gb := global_basis.orthonormalized()
-	var f := (gb * AXIS).normalized()
-	var u := (gb * UPV).normalized()
-	var s := (gb * Vector3.BACK).normalized()
-	var v := head - global_position
-	var along := v.dot(f)
-	if along < 1.5 or along > RANGE:
-		return false
-	var x := v.dot(s) / (along * tan(H_HALF) + R0)
-	var y := v.dot(u) / (along * tan(V_HALF) + R0)
-	if x * x + y * y > 1.0:
-		return false
+	if deep:
+		if inside_deep(turned(get_parent().global_transform.affine_inverse() * head - position, rotation.y)) >= 1.0:
+			return false
+	else:
+		var gb := global_basis.orthonormalized()
+		var f := (gb * AXIS).normalized()
+		var u := (gb * UPV).normalized()
+		var s := (gb * Vector3.BACK).normalized()
+		var v := head - global_position
+		var along := v.dot(f)
+		if along < 1.5 or along > RANGE:
+			return false
+		var x := v.dot(s) / (along * tan(H_HALF) + R0)
+		var y := v.dot(u) / (along * tan(V_HALF) + R0)
+		if x * x + y * y > 1.0:
+			return false
 	if space == null:
 		return true
-	var from := global_position + v.normalized() * 2.4
-	var exclude: Array[RID] = []
-	var root := get_parent()
-	if root != null and root.has_node("Body"):
-		exclude.append((root.get_node("Body") as CollisionObject3D).get_rid())
+	var exclude := _own_body()
 	if who != null:
 		exclude.append(who.get_rid())
+	return _blocker(space, global_position + (head - global_position).normalized() * START, head, exclude).is_empty()
+
+
+func _own_body() -> Array[RID]:
+	var out: Array[RID] = []
+	var root := get_parent()
+	if root != null and root.has_node("Body"):
+		out.append((root.get_node("Body") as CollisionObject3D).get_rid())
+	return out
+
+
+# The first thing from `from` to `to` that stops a beam (empty: nothing does). darkhouse_walls.gd asks with this too.
+func _blocker(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID]) -> Dictionary:
 	for i in 8:
-		var q := PhysicsRayQueryParameters3D.create(from, head)
+		var q := PhysicsRayQueryParameters3D.create(from, to)
 		q.collision_mask = 1
 		q.exclude = exclude
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
-			return true
+			return hit
 		var c = hit["collider"]
 		if c is CharacterBody3D or c is AnimatableBody3D or (c is Node and (c as Node).is_in_group("prop")) or not (c is StaticBody3D):
 			exclude.append(hit["rid"])
 			continue
-		return false
-	return true
+		return hit
+	return {}
+
+
+# A point (the tower's own metres, from the heart) as the beam sees it when it has turned `a`: x out along level, z across.
+static func turned(v: Vector3, a: float) -> Vector3:
+	return Vector3(v.x * cos(a) - v.z * sin(a), v.y, v.x * sin(a) + v.z * cos(a))
+
+
+# Where in the DAY_ beam a turned() point is: 0 along its middle, 1 on its outline and past its ends.
+static func inside_deep(v: Vector3) -> float:
+	var along := v.dot(AXIS)
+	if along < 1.5 or along > DAY_RANGE:
+		return 1.0
+	return minf(Vector2(v.z / tan(DAY_H), v.dot(UPV) / tan(DAY_V)).length() / (along + DAY_BACK), 1.0)
 
 
 # main.gd, every frame of a hunt, for OUR OWN angel only: blinded if their head is in a beam. Returns true when it
@@ -1336,6 +1394,7 @@ static func tick_blind(host: Node, pl: Node3D) -> bool:
 			var o = load("res://scripts/dark_blind.gd").new()
 			o.flame = bm.beam_kind == "flame"
 			o.life = BLIND_TIME
+			o.night = bm.get_node_or_null("../Gloom")
 			o.name = "DarkBlind"
 			host.add_child(o)
 			return true
@@ -1511,6 +1570,30 @@ void fragment() {
 }
 """
 
+# How squarely a line of sight crosses the beam (both beam shaders): 1 through its middle, 0 along its outline, so its
+# sides fade to nothing. Worked out in the beam's own cross-section, so it is the same seen from the side, from under
+# it or nearly end-on, and the near and the far wall agree. (The angle to the wall alone never took the strength to 0,
+# which drew the outline as a hard line on a bright sky, Dec 22.) _beam_shape() hands it the cone's numbers.
+const BEAM_ACROSS := """varying vec3 cam;
+uniform vec3 axis = vec3(1.0, 0.0, 0.0);
+uniform vec2 spread = vec2(0.12, 0.21);
+uniform float r0 = 0.35;
+float across() {
+	vec3 r = normalize(lp - cam);
+	vec3 up = vec3(-axis.y, axis.x, 0.0);
+	vec2 h = vec2(r0) + dot(lp, axis) * spread;
+	vec2 u = vec2(lp.z, dot(lp, up)) / h;
+	vec2 w = (vec2(r.z, dot(r, up)) - u * spread * dot(r, axis)) / h;
+	float c = dot(u, w);
+	return clamp(c * c / max(dot(u, u) * dot(w, w), 1e-9), 0.0, 1.0);
+}
+void vertex() {
+	uvv = UV;
+	lp = VERTEX;
+	cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
+"""
+
 # The darkness: an inky, smoky cone (it darkens what is behind it; it adds no light). Faint toward its edges and
 # seen end-on, thin near the camera (a camera inside it never goes dark at once), soft where it meets the ground.
 const DARK_BEAM := """
@@ -1529,17 +1612,16 @@ float nn(vec3 p) {
 	return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y),
 			mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-void vertex() { uvv = UV; lp = VERTEX; }
-void fragment() {
+""" + BEAM_ACROSS + """void fragment() {
 	float along = uvv.x;
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	vec3 q = lp * 0.42 - vec3(TIME * 0.6, 0.0, 0.0);
 	float sm = nn(q) * 0.55 + nn(q * 2.3 + 7.0) * 0.3 + nn(q * 5.1 + 3.0) * 0.15;
-	float a = strength * smoothstep(0.0, 0.08, along) * pow(clamp(1.0 - along, 0.0, 1.0), 0.8) * mix(0.25, 1.0, face * face);
+	float a = strength * smoothstep(0.0, 0.08, along) * pow(clamp(1.0 - along, 0.0, 1.0), 0.8) * mix(0.25, 1.0, face * face) * smoothstep(0.0, 1.0, across());
 	a *= 0.35 + 1.0 * smoothstep(0.3, 0.75, sm);
 	a *= smoothstep(1.5, 8.0, -VERTEX.z);
 	vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
-	a *= smoothstep(0.0, 1.6, -sv.z / sv.w + VERTEX.z);
+	a *= smoothstep(0.0, max(1.6, dot(lp, axis) * spread.y * 1.6), -sv.z / sv.w + VERTEX.z);   // (longer where the beam is wider)
 	ALBEDO = tint;
 	ALPHA = clamp(a, 0.0, 0.75);
 }
@@ -1565,8 +1647,7 @@ float nn(vec3 p) {
 	return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y),
 			mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-void vertex() { uvv = UV; lp = VERTEX; }
-void fragment() {
+""" + BEAM_ACROSS + """void fragment() {
 	float along = uvv.x;
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	vec3 q = vec3(lp.x * 0.35 - TIME * 2.2, lp.y * 0.9, lp.z * 0.9);
@@ -1574,10 +1655,10 @@ void fragment() {
 	float fire = smoothstep(0.32, 0.78, f * (1.05 - along * 0.55) + face * 0.18);
 	vec3 col = mix(cool, mid, fire);
 	col = mix(col, hot, smoothstep(0.75, 1.0, fire) * (1.0 - smoothstep(0.1, 0.5, along)));
-	float a = strength * fire * smoothstep(0.0, 0.06, along) * pow(clamp(1.0 - along, 0.0, 1.0), 1.1) * mix(0.3, 1.0, face * face);
+	float a = strength * fire * smoothstep(0.0, 0.06, along) * pow(clamp(1.0 - along, 0.0, 1.0), 1.1) * mix(0.3, 1.0, face * face) * smoothstep(0.0, 1.0, across());
 	a *= smoothstep(1.5, 8.0, -VERTEX.z);
 	vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
-	a *= smoothstep(0.0, 1.2, -sv.z / sv.w + VERTEX.z);
+	a *= smoothstep(0.0, max(1.2, dot(lp, axis) * spread.y * 1.6), -sv.z / sv.w + VERTEX.z);   // (longer where the beam is wider)
 	ALBEDO = pow(col, vec3(2.2)) * a;
 	ALPHA = clamp(a * 0.3, 0.0, 0.4);
 }
@@ -1615,12 +1696,16 @@ static func material(m: String, look := 0) -> Material:
 	elif m == "dk_beam_dark":
 		var sm := ShaderMaterial.new()
 		sm.shader = _shader(m, DARK_BEAM)
+		_beam_shape(sm)
 		sm.set_shader_parameter("strength", float(pl["dark_k"]))
 		sm.set_shader_parameter("tint", _v3(pl["dark"]))
 		out = sm
-	elif m == "dk_beam_flame":
+	elif m == "dk_beam_flame" or m == "dk_beam_flame_deep":
 		var sm := ShaderMaterial.new()
-		sm.shader = _shader(m, FLAME_BEAM)
+		sm.shader = _shader("dk_beam_flame", FLAME_BEAM)
+		if m == "dk_beam_flame_deep":
+			sm.render_priority = 5   # (after the dark of darkhouse_gloom.gd, 4: the fire burns in it, not under it)
+		_beam_shape(sm)
 		sm.set_shader_parameter("strength", float(pl["flame_k"]))
 		if look == 1:   # (the bile look spits green fire)
 			sm.set_shader_parameter("hot", Vector3(0.85, 1.0, 0.45))
@@ -1643,6 +1728,13 @@ static func material(m: String, look := 0) -> Material:
 	return out
 
 
+# (The cone's own numbers, for across() in both beam shaders.)
+static func _beam_shape(sm: ShaderMaterial) -> void:
+	sm.set_shader_parameter("axis", AXIS)
+	sm.set_shader_parameter("spread", Vector2(tan(H_HALF), tan(V_HALF)))
+	sm.set_shader_parameter("r0", R0)
+
+
 # (A colour into a vec3 uniform as the numbers written: the shaders convert to linear themselves.)
 static func _v3(c: Color) -> Vector3:
 	return Vector3(c.r, c.g, c.b)
@@ -1656,6 +1748,7 @@ static func materials() -> Array:
 			var mm := material(m, look)
 			if not out.has(mm):
 				out.append(mm)
+	out.append(load("res://scripts/darkhouse_gloom.gd").material())
 	return out
 
 

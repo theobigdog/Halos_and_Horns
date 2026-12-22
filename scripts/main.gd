@@ -1363,6 +1363,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	graphics.set_day_cycle(map_data["cycle"])
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
 	graphics.set_scenery_hell(map_data["backdrop"] == "hellscape")
+	graphics.set_scenery_ash(map_data["backdrop"] == "ash_day")
 
 
 # Rain leaves about ten puddles about the place (Wife's notes, Nov 21), in the same spots on every screen
@@ -1468,6 +1469,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Playground.set_flowing(hb, false)   # (Ted, Dec 10: a fountain turned off)
 			if p["kind"] == "darkhouse":
 				HollowBuildings.Darkhouse.set_beam(hb, p.get("beam", "dark"))   # (Ted, Dec 15: darkness or flames)
+				HollowBuildings.Darkhouse.set_gloom(hb, p.get("gloom", false) == true)   # (Ted, Dec 22: it darkens the day)
 			if p["kind"] == "dance_floor":
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
