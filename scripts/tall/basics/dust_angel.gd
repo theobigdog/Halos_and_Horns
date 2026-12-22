@@ -1,33 +1,37 @@
-# STUB (a copy of woman_angel_1.gd): not built yet.
-# A basic women's head (Ted, Dec 22: ordinary faces that go with anything). An ordinary, friendly young woman: light brown
-# skin, warm brown eyes, an easy smile, almost no makeup; dark wavy hair to just above her shoulders, tucked behind her left
-# ear. All options of woman_head.gd; no costume, no crown.
+# A women's head with golden dust drifting off her hair (basics, RL #5): warm brown skin, large dark kohl-lined eyes under
+# strong brows, a fine straight nose, a calm closed smile; long loose black-brown hair over her shoulders and down her
+# back, fine grains of gold light hanging round it and sinking away (motes.gd). All options of woman_head.gd.
 extends RefCounted
 
 const W = preload("res://scripts/tall/basics/woman_head.gd")
+const MO = preload("res://scripts/tall/basics/motes.gd")
 
 const NAME := "BasicDustAngel"
-const LABEL := "Glowing Dust"
+const LABEL := "Golden Dust"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""
-const PALETTE := {"skin": "#dfb89e"}
+const PALETTE := {"skin": "#c8ab92"}
 
 const LOOK := {
-	"skin": "#dfb89e",
-	"hair": "#725645", "hair_dark": "#412b20", "hair_light": "#d8ab84", "hair_tip": "#94694c",
-	"eyes": "#8a5c34", "eyes_ring": "#22120a", "amber": "#b07a3c",
-	"brows": "#4a2f20", "lashes": "#170c07", "lids": "#b98468",
-	"lips": "#d08478", "lips_dark": "#984f46", "blush": "#e8907c",
-	"ears": 1, "style": "waves",
-	"smile": 0.0062, "mouth_w": 0.0226, "cheeks": 0.15, "soft": 0.9, "face_w": 0.97, "nose": 0.8, "nose_w": 1.06, "lip_up": 1.05, "lip_lo": 1.05,
-	"lift": 0.0014, "shadow": 0.22, "liner": 0.1, "lip_k": 0.55, "blush_k": 0.16,
+	"skin": "#c8ab92",
+	"hair": "#6e5a50", "hair_dark": "#3c2f29", "hair_light": "#d8b294", "hair_tip": "#7a5c48",
+	"eyes": "#5e3c22", "eyes_ring": "#170b05", "amber": "#96642e",
+	"brows": "#2a1c16", "lashes": "#0a0504", "lids": "#8a6454",
+	"lips": "#b97c78", "lips_dark": "#784442", "blush": "#cf8c74",
+	"ears": 0, "style": "long",
+	"eye": Vector2(0.0396, 0.0058), "eye_w": 0.0272, "lid_h": 0.0108, "lid_p": 0.66, "lid_lo": 0.0062, "lift": 0.0026, "iris": 0.015,
+	"smile": 0.0044, "mouth_w": 0.0212, "cheeks": 0.0, "soft": 0.5, "face_w": 0.965, "jaw_w": 0.96, "face_l": 1.035, "chin": 0.0012,
+	"nose": 0.72, "nose_w": 0.98, "bridge": 0.0024, "tip": -0.0008, "lip_up": 1.1, "lip_lo": 1.18,
+	"brow_w": 0.0054, "brow_arch": 0.0056, "brow_len": 0.0276, "brow_k": 0.95, "brow_y": -0.0006,
+	"shadow": 0.42, "liner": 0.5, "lip_k": 0.7, "blush_k": 0.14,
 }
 
 
 static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -> void:
 	if slot == "head":
 		W.add(sk, NAME, LOOK, skin_hex)
+		MO.attach(sk, "dust", W.roots(LOOK, 59, 1.62))
 
 
 static func hull() -> PackedVector3Array:

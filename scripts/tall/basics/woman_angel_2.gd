@@ -1,7 +1,6 @@
-# STUB (a copy of woman_angel_1.gd): not built yet.
-# A basic women's head (Ted, Dec 22: ordinary faces that go with anything). An ordinary, friendly young woman: light brown
-# skin, warm brown eyes, an easy smile, almost no makeup; dark wavy hair to just above her shoulders, tucked behind her left
-# ear. All options of woman_head.gd; no costume, no crown.
+# A basic women's head: an open, cheerful young woman, fair and freckled over a small turned-up nose, blue-green eyes, a
+# round face and a wide smile showing her teeth; blonde hair drawn back into a ponytail, wisps loose at her temples. All
+# options of woman_head.gd.
 extends RefCounted
 
 const W = preload("res://scripts/tall/basics/woman_head.gd")
@@ -11,17 +10,20 @@ const LABEL := "Blonde Ponytail"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""
-const PALETTE := {"skin": "#dfb89e"}
+const PALETTE := {"skin": "#e6d5ca"}
 
 const LOOK := {
-	"skin": "#dfb89e",
-	"hair": "#725645", "hair_dark": "#412b20", "hair_light": "#d8ab84", "hair_tip": "#94694c",
-	"eyes": "#8a5c34", "eyes_ring": "#22120a", "amber": "#b07a3c",
-	"brows": "#4a2f20", "lashes": "#170c07", "lids": "#b98468",
-	"lips": "#d08478", "lips_dark": "#984f46", "blush": "#e8907c",
-	"ears": 1, "style": "waves",
-	"smile": 0.0062, "mouth_w": 0.0226, "cheeks": 0.15, "soft": 0.9, "face_w": 0.97, "nose": 0.8, "nose_w": 1.06, "lip_up": 1.05, "lip_lo": 1.05,
-	"lift": 0.0014, "shadow": 0.22, "liner": 0.1, "lip_k": 0.55, "blush_k": 0.16,
+	"skin": "#e6d5ca",
+	"hair": "#dcc8a4", "hair_dark": "#b09a78", "hair_light": "#fff4dc", "hair_tip": "#ecdfc0", "tie": "#8fb4cf",
+	"eyes": "#6aa0a4", "eyes_ring": "#1f3a44", "amber": "#a9c4a0",
+	"brows": "#8a6a48", "lashes": "#4a3020", "lids": "#d8b0a0", "freckle": "#b98460",
+	"lips": "#dc9690", "lips_dark": "#a35c58", "blush": "#ee9f92",
+	"ears": 3, "ear_out": 0.12, "style": "pony",
+	"eye": Vector2(0.0405, 0.0052), "lid_h": 0.0106, "lid_p": 0.78, "lift": 0.0006, "iris": 0.0146,
+	"smile": 0.0078, "open": 0.0052, "mouth_w": 0.0248, "cheeks": 0.7, "soft": 1.0, "face_w": 1.03, "jaw_w": 1.03, "face_l": 0.965, "chin": -0.0026,
+	"nose": 0.24, "nose_w": 1.0, "ball": 0.96, "bridge": -0.0018, "tip": 0.0015, "fore": 0.003, "lip_up": 0.86, "lip_lo": 0.92,
+	"brow_w": 0.0042, "brow_arch": 0.0048, "brow_slant": -0.0006, "brow_k": 0.8,
+	"shadow": 0.14, "liner": 0.05, "lip_k": 0.5, "blush_k": 0.24, "freckles": 1.0,
 }
 
 

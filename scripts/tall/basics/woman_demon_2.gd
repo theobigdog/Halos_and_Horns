@@ -1,7 +1,6 @@
-# STUB (a copy of woman_demon_1.gd): not built yet.
-# A basic women's head for the demons (Ted, Dec 22: ordinary faces that go with anything). An ordinary demon woman: dusky
-# rose-red skin, golden slit-pupilled eyes a little narrowed, brows angled down to her nose, small fangs over a half smile,
-# pointed ears through a sleek black bob with a straight fringe. All options of woman_head.gd; her horns are a separate slot.
+# A basic women's head for the demons: sea-green skin, a sly sideways look out of bright amber slit-pupilled eyes, one brow up,
+# a long fanged grin to one side, a sharp little nose, pointed ears; huge wild curls of dark wine red. All options of
+# woman_head.gd; her horns are a separate slot.
 extends RefCounted
 
 const W = preload("res://scripts/tall/basics/woman_head.gd")
@@ -11,19 +10,20 @@ const LABEL := "Wild Curls"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""
-const PALETTE := {"skin": "#cb8d90"}
+const PALETTE := {"skin": "#9dbbb4"}
 
 const LOOK := {
-	"skin": "#cb8d90",
-	"hair": "#5a505e", "hair_dark": "#342c38", "hair_light": "#b4aac0", "hair_tip": "#5a505e",
-	"eyes": "#e0a020", "eyes_ring": "#5a2c08", "amber": "#ffe07a", "white": "#efe3cc",
-	"brows": "#3a2028", "lashes": "#0c0508", "lids": "#8c4a5c",
-	"lips": "#a83a50", "lips_dark": "#6a1a2c", "blush": "#d8606c",
-	"ears": 3, "ear_tip": 1.0, "ear_out": 0.9, "fangs": 0.0048, "style": "bob",
-	"smile": 0.0022, "smirk": 0.0058, "mouth_w": 0.0222, "nose": 0.84, "nose_w": 0.94, "soft": 0.55, "face_w": 0.975, "jaw_w": 0.97, "lip_lo": 1.08,
-	"lift": 0.0042, "lid_h": 0.0086, "lid_p": 0.58, "pupil": 0.36, "gaze": Vector2(0.0012, 0.0), "eye_glow": 0.3,
-	"shadow": 0.62, "liner": 0.75, "brow_slant": 0.0026, "brow_arch": 0.0062, "brow_cock": 0.0012, "brow_w": 0.0042,
-	"lip_k": 0.8, "gloss": 0.5, "blush_k": 0.12,
+	"skin": "#9dbbb4",
+	"hair": "#865460", "hair_dark": "#3e2730", "hair_light": "#dca6a4", "hair_tip": "#a85a60",
+	"eyes": "#f0a030", "eyes_ring": "#5a2408", "amber": "#fff08a", "white": "#f0ead0",
+	"brows": "#4a2430", "lashes": "#100a10", "lids": "#5a7c84",
+	"lips": "#8a4a68", "lips_dark": "#4c2038", "blush": "#7a9a9c", "freckle": "#5c8c88",
+	"ears": 3, "ear_tip": 1.25, "ear_out": 1.0, "fangs": 0.0062, "style": "wild",
+	"eye": Vector2(0.0394, 0.0056), "eye_w": 0.0264, "lid_h": 0.0082, "lid_p": 0.56, "lift": 0.0048, "pupil": 0.32, "gaze": Vector2(0.0034, 0.0002), "eye_glow": 0.35,
+	"smile": 0.0026, "smirk": -0.0074, "mouth_w": 0.0252, "cheeks": 0.0, "soft": 0.35, "face_w": 0.96, "jaw_w": 0.94, "face_l": 1.02, "chin": 0.003,
+	"nose": 0.56, "nose_w": 0.9, "ball": 0.86, "bridge": -0.0016, "tip": 0.0015, "brow_r": 0.0008, "lip_up": 0.9, "lip_lo": 1.0,
+	"shadow": 0.55, "liner": 0.7, "brow_slant": 0.003, "brow_arch": 0.0074, "brow_cock": -0.0026, "brow_w": 0.0046,
+	"lip_k": 0.75, "gloss": 0.45, "blush_k": 0.08, "freckles": 0.6, "back": Vector3(0.24, 0.36, 0.34),
 }
 
 
