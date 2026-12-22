@@ -17,6 +17,7 @@ const CPP = preload("res://scripts/classic_props.gd")
 const ToolProps = preload("res://scripts/tool_props.gd")
 const MedievalProps = preload("res://scripts/medieval_props.gd")
 const Outhouse = preload("res://scripts/outhouse.gd")
+const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
 
 var id := ""
 var e := {}
@@ -104,7 +105,7 @@ func press(n: int) -> void:
 		"foam": _foam()   # (Dec 16: the fire extinguisher)
 		"flutter", "chomp", "secret", "topple", "rattle": _shelf_act()   # (Dec 20: the bookshelves)
 		_:
-			if ToolProps.TIME.has(e["kind"]) or MedievalProps.TIME.has(e["kind"]) or Outhouse.TIME.has(e["kind"]):
+			if ToolProps.TIME.has(e["kind"]) or MedievalProps.TIME.has(e["kind"]) or Outhouse.TIME.has(e["kind"]) or SportsProps.TIME.has(e["kind"]):
 				_tool_act()   # (Dec 20: tool_props.gd)
 
 
@@ -353,6 +354,8 @@ func _hand_built() -> Array:
 		return [id]   # (medieval_props.gd: the same; the candle stand is a light)
 	if id.begins_with(Outhouse.PROP):
 		return [id]   # (outhouse.gd: the same)
+	if id.begins_with("sport_"):
+		return [id]   # (sports_props.gd: the same, Dec 21)
 	if id == "sarge_penguin" or id == "printer_hp":
 		return [id]   # (penguin_prop.gd: named parts, nothing to cut into islands)
 	if id.begins_with("rocket_") or id.begins_with("band_") or id.begins_with("potion_"):
@@ -2401,6 +2404,8 @@ func _tool_act() -> void:
 
 
 func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
+	if id.begins_with("sport_"):
+		return SportsProps   # (Dec 21)
 	if id.begins_with(Outhouse.PROP):
 		return Outhouse   # (Dec 21)
 	return MedievalProps if id.begins_with("med_") else ToolProps

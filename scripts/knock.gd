@@ -27,6 +27,13 @@ const WOBBLE_DAMP := 7.0
 const WOBBLE_MAX := 0.3         # radians
 const CHAIN_SPEED := 2.5        # sliding into another prop this fast shoves it too
 const MAX_TIME := 8.0           # give up and settle after this long, whatever happens
+# Bouncy things (Dec 21, the beach ball: PropLib.TYPES "bouncy", the share of a fall's speed it keeps). All first guesses.
+const BOUNCY_LIFT := 0.55        # a shove pops it up by this share of its speed along the ground (more or less: wild())
+const BOUNCY_SPREAD := 0.6       # radians either side of the shove it may go off
+const BOUNCY_TOP := 6.5          # m/s along the ground at most
+const BOUNCY_DRAG := 0.5         # share of its speed lost a second in the air
+const BOUNCY_WALL := 0.75        # share of its speed kept off a wall
+const BOUNCY_MIN := 0.9          # m/s falling onto the floor and it bounces again
 
 const Brush = preload("res://scripts/brush.gd")
 const Settle = preload("res://scripts/prop_settle.gd")
@@ -201,6 +208,8 @@ func hit(impulse: Vector3) -> void:
 		basis = now.basis
 		ground_offset = Settle.offset_of(type_name, basis)
 	var dv := impulse * GameRules.f("knock") / PropLib.shove_mass(type_name)
+	if bouncy(type_name) > 0.0:
+		dv = wild(type_name, dv, index)   # (Dec 21: the beach ball pops up and goes off to one side)
 	vel += dv
 	_still = 0.0
 	_life = 0.0
@@ -265,6 +274,8 @@ func _physics_process(delta: float) -> void:
 			hit = _sweep(move)
 		if hit.is_empty():
 			pos += move
+			if bouncy(type_name) > 0.0:
+				_keep_inside()
 		else:
 			var n: Vector3 = hit["normal"]
 			n.y = 0.0
@@ -272,7 +283,7 @@ func _physics_process(delta: float) -> void:
 			var other: Object = hit["collider"]
 			if other is StaticBody3D and other.is_in_group("prop") and speed > CHAIN_SPEED:
 				_shove_other(other, flat)
-			flat = (flat - 2.0 * flat.dot(n) * n) * WALL_BOUNCE   # bounce off
+			flat = (flat - 2.0 * flat.dot(n) * n) * (BOUNCY_WALL if bouncy(type_name) > 0.0 else WALL_BOUNCE)   # bounce off
 			vel.x = flat.x
 			vel.z = flat.z
 			if speed > 1.5:
@@ -296,9 +307,9 @@ func _physics_process(delta: float) -> void:
 	var on_ground := false
 	if bottom <= floor_y:
 		bottom = floor_y
-		if vel.y < -3.0:
+		if vel.y < (-BOUNCY_MIN if bouncy(type_name) > 0.0 else -3.0):
 			_thump(minf(-vel.y / 10.0, 1.0))
-			vel.y = -vel.y * 0.25   # a little hop
+			vel.y = -vel.y * (bouncy(type_name) if bouncy(type_name) > 0.0 else 0.25)   # a little hop (a beach ball: a big one)
 		else:
 			vel.y = 0.0
 			on_ground = true
@@ -321,6 +332,9 @@ func _physics_process(delta: float) -> void:
 		var slowed := maxf(speed - f * delta, 0.0)
 		vel.x *= slowed / speed
 		vel.z *= slowed / speed
+	elif not on_ground and bouncy(type_name) > 0.0:   # (a beach ball slows in the air)
+		vel.x *= 1.0 - BOUNCY_DRAG * delta
+		vel.z *= 1.0 - BOUNCY_DRAG * delta
 
 	# Flopping onto the nearest face it can rest on, its lowest point kept on the floor all the way.
 	if _flop > 0.0 and on_ground:
@@ -558,3 +572,69 @@ func _floor_below() -> float:
 	var top := Vector3(pos.x, pos.y - ground_offset + 0.4, pos.z)
 	var hit := _cast(top, top + Vector3.DOWN * 30.0)
 	return hit["position"].y if not hit.is_empty() else -50.0
+
+
+# ---------------------------------------------------------------- bouncy things (Dec 21: the beach ball)
+# A shove pops it up off the floor and sends it off a little to one side of the push; it bounces on, slows in the air, rolls
+# on far. No random numbers: the turn comes from the shove itself and which prop it is, so every screen works out the same.
+
+static func bouncy(t: String) -> float:
+	return float(PropLib.TYPES.get(t, {}).get("bouncy", 0.0))
+
+
+static func wild(t: String, dv: Vector3, salt: int) -> Vector3:
+	var flat := Vector3(dv.x, 0.0, dv.z)
+	if flat.length() < 0.05 or bouncy(t) <= 0.0:
+		return dv
+	var h := fposmod(dv.x * 3.731 + dv.z * 7.113 + dv.y * 1.37 + salt * 0.618, 1.0)
+	flat = flat.rotated(Vector3.UP, (h * 2.0 - 1.0) * BOUNCY_SPREAD).limit_length(BOUNCY_TOP)
+	return flat + Vector3.UP * (maxf(dv.y, 0.0) + flat.length() * BOUNCY_LIFT * (0.7 + 0.6 * fposmod(h * 7.0, 1.0)))
+
+
+# Where a bouncy thing shoved by dv comes to rest, from where it was, on open flat ground (the same steps as _physics_process,
+# no walls): main.bump sends a demon disguised as one that far, so the two go alike.
+static func reach(t: String, dv: Vector3, salt := 0) -> Vector3:
+	var v := wild(t, dv, salt)
+	var b := bouncy(t)
+	var p := Vector3.ZERO
+	var y := 0.0
+	var dt := 1.0 / 60.0
+	var life := 0.0
+	while life < MAX_TIME:
+		life += dt
+		var flat := Vector3(v.x, 0.0, v.z)
+		var speed := flat.length()
+		p += flat * dt
+		v.y -= GRAVITY * dt
+		y += v.y * dt
+		var on_ground := false
+		if y <= 0.0:
+			y = 0.0
+			if v.y < -BOUNCY_MIN:
+				v.y = -v.y * b
+			else:
+				v.y = 0.0
+				on_ground = true
+		if on_ground and speed > 0.0:
+			var slowed := maxf(speed - ROLL_FRICTION * dt, 0.0)
+			v.x *= slowed / speed
+			v.z *= slowed / speed
+		elif not on_ground:
+			v.x *= 1.0 - BOUNCY_DRAG * dt
+			v.z *= 1.0 - BOUNCY_DRAG * dt
+		if on_ground and Vector2(v.x, v.z).length() < 0.05:
+			break
+	return p
+
+
+# Never out past the map's wall (its walls stand tall, but a ball bounced high comes down beyond nothing else).
+func _keep_inside() -> void:
+	var half = main.get("MAP_HALF") if main else null
+	if half == null:
+		return
+	var lim := float(half) - _radius() - 0.05
+	for a: int in [0, 2]:
+		if absf(pos[a]) > lim:
+			pos[a] = signf(pos[a]) * lim
+			if signf(vel[a]) == signf(pos[a]):
+				vel[a] = -vel[a] * BOUNCY_WALL

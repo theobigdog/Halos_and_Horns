@@ -6193,6 +6193,7 @@ func _pull_props(center: Vector3, v: Node3D) -> void:
 const PROP_SWAT := 3.0          # a melee swing that hits furniture instead of a demon (first guess)
 const PROP_KICK := 7.0          # Holy Kick with no demon in reach (first guess)
 const BLESSING_SHOVE := 0.05    # share of a blessing's speed that shoves a prop (first guess)
+const BOUNCY_PULL := 9.0       # (Dec 21) furthest a bump sends a demon disguised as a beach ball: as far as a 0.4 s pull goes
 const STOMP_PUSH := 2.0         # m a Cloud Stomp shoves the demons it hurts (first guess)
 const STOMP_STUN := 1.0         # s the demons it hurts can't use skills ("STUNNED!", Sara, Nov 25; first guess)
 const StompSounds = preload("res://scripts/stomp_sounds.gd")
@@ -6229,9 +6230,13 @@ func bump(thing: Node, push: Vector3, by: Node) -> void:
 		return   # (a demon disguised as a fixed-in-place prop doesn't budge either)
 	var dv := push * (PropLib.angel_shove(form) if by_angel else 1.0) / PropLib.shove_mass(form)
 	var slide := dv.length() * dv.length() / (2.0 * Knock.FRICTION)
+	var off := dv.normalized() * slide
+	if Knock.bouncy(form) > 0.0:   # (Dec 21: a beach ball flies off; a demon as one goes as far, off to the same side)
+		off = Knock.reach(form, dv * GameRules.f("knock")).limit_length(BOUNCY_PULL)
+		slide = off.length()
 	if slide < 0.05 or thing == by:
 		return
-	var to := ground_below(thing.global_position + dv.normalized() * slide + Vector3.UP * 1.0)
+	var to := ground_below(thing.global_position + off + Vector3.UP * 1.0)
 	_affect_demon(thing, to, 0.0, 0.0, "")
 
 

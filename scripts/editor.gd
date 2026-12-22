@@ -4578,6 +4578,8 @@ func _build_ui() -> void:
 			bcats = ["Buildings", "Heavenly garden", "Hell garden"]
 		elif bk in HollowBuildings.GallowsStocks.KINDS:
 			bcats = ["Buildings", "Graveyard", "Hell garden"]
+		elif HollowBuildings.Hoops.has(bk):   # (Dec 21: basketball hoops)
+			bcats = ["Playground", "Street/Road"]
 		elif bk == "bone_bridge":
 			bcats = ["Buildings", "Hell garden", "Heavenly garden"]
 		elif bk == "lava_moat" or bk == "lava_moat_corner":

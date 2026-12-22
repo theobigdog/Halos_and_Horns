@@ -103,6 +103,8 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = load("res://scripts/medieval_props.gd").cats(name)   # (Dec 21)
 	if name == "outhouse_prop":
 		out = ["Buildings"]   # (Dec 21: outhouse.gd)
+	if name.begins_with("sport_"):
+		out = load("res://scripts/sports_props.gd").cats(name)   # (Dec 21)
 	if name == "pot":
 		out = ["Kitchen"]
 	if name in ["bed_floor"]:
