@@ -87,10 +87,10 @@ func _run() -> void:
 	w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}, [])
 	var counts_off := {}
 	var named := false
-	for t in [0, 1, 2, 3, 4, 6]:
+	for t in [0, 1, 2, 3, 4, 6, 7]:   # (6: Sets, 7: Saved looks, Dec 21)
 		w._tabs.current_tab = t
 		w._fill_tab()
-		var slot: String = (w.SLOTS + [["looks", ""]])[t][0]
+		var slot: String = w.TABS[t][0]
 		counts_off[slot] = w._grids[slot].get_child_count()
 		named = named or texts(w).any(func(s): return str(s).contains("Sara"))
 	check(not named, "...and the Wardrobe shows no word of it on any tab")
@@ -106,14 +106,14 @@ func _run() -> void:
 	check(listed, "the owner: her option in every slot and a matching set, both teams")
 	check(Characters.own_outfit(SaraSet.outfit("angel"), "angel") == SaraSet.outfit("angel"), "...and can wear it")
 	var more := true
-	for t in [1, 2, 3, 4, 6]:
+	for t in [1, 2, 3, 4, 6]:   # (her built-in sets are on the Sets tab since Dec 21, not Saved looks)
 		w._tabs.current_tab = t
 		w._fill_tab()
-		var slot: String = (w.SLOTS + [["looks", ""]])[t][0]
+		var slot: String = w.TABS[t][0]
 		# (her tall look and the classic one in the body slots and the sets; one skin)
 		var extra := 2 if slot != "skin" and SaraSet.has_tall("angel") else 1
 		more = more and w._grids[slot].get_child_count() == counts_off[slot] + extra
-	check(more, "...her cards on each Wardrobe tab (head, upper, lower, skin, saved looks: tall and classic)")
+	check(more, "...her cards on each Wardrobe tab (head, upper, lower, skin, sets: tall and classic)")
 	w.queue_free()
 
 	# ---- both forms build on the shared rig ----
