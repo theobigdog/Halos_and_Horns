@@ -84,6 +84,8 @@ const KINDS := {
 	"edge_books": "Row of books (stretchable)",   # (Dec 21: book_row.gd; for shelves and tables)
 	# (a map builder, Dec 21: "Please add marble and granite tile as flooring options"; its stone is the key "style")
 	"marble": "Floor: marble tile", "granite": "Floor: granite tile",
+	"lava_flags": "Hell: pale flagstones, lava in the cracks",   # (Dec 22: the ash daylight map's path)
+	"lava_pool": "Hell: molten lava, flame-orange",   # (...and what spills beside it)
 }
 # The dirt and path models each of those stands in for ("Turn into paintable ground"). Left out: the corner piece
 # (half stone tiles) and the grave with its hole.
@@ -94,7 +96,7 @@ const FROM_MODEL := {"dungeon/floor_dirt_large": "earth", "dungeon/floor_dirt_sm
 		"halloween/path_A": "stepping_stones", "halloween/path_B": "stepping_stones", "halloween/path_C": "stepping_stones",
 		"halloween/path_D": "stepping_stones", "medieval/building_dirt": "red_earth"}
 const NATURAL := ["earth", "earth_rocky", "earth_weeds", "grave_earth", "stepping_stones", "red_earth"]
-const HELL := ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed"]
+const HELL := ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed", "lava_flags", "lava_pool"]
 const STREET_KINDS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy",
 		"cobbles", "pavers", "sidewalk", "parking_double"]   # (Street/Road too)
 const PAVINGS := ["paving", "crazy", "cobbles", "pavers"]
@@ -178,7 +180,7 @@ const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flower
 		"pavers": 14, "sidewalk": 15, "parking_double": 16, "grave_mound": 17,
 		"hell_cinders": 18, "hell_lava": 19, "hell_brimstone": 20, "hell_bed": 21,
 		"earth": 22, "earth_rocky": 23, "earth_weeds": 24, "grave_earth": 25, "stepping_stones": 26, "red_earth": 27,
-		"grass_messy": 0, "grass_meadow": 0, "marble": 28, "granite": 29}
+		"grass_messy": 0, "grass_meadow": 0, "marble": 28, "granite": 29, "lava_flags": 30, "lava_pool": 31}
 const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls (Ted's wife, Nov 27)
 # Default sizes for new pieces of these kinds
 const RunBend = preload("res://scripts/run_bend.gd")   # (edgings and borders that turn a corner: Dec 21)
@@ -200,7 +202,7 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 		"edge_quartz": Vector3(2, 0.3, 0.22), "edge_hellfire": Vector3(2, 0.2, 0.3),
 		"foam_falls": Vector3(3, 0.2, 1.4), "foam_suds": Vector3(2, 0.3, 1.2),
 		"cloud_white": Vector3(6, 2.4, 3), "cloud_sunset": Vector3(6, 2.4, 3), "cloud_storm": Vector3(6, 2.4, 3),
-		"edge_books": Vector3(0.6, 0.28, 0.2)}   # (edgings_holy.gd; first guesses)
+		"edge_books": Vector3(0.6, 0.28, 0.2), "lava_flags": Vector3(4, 0.1, 4), "lava_pool": Vector3(3, 0.08, 3)}   # (edgings_holy.gd; first guesses)
 # The world-border kinds (Ted, Dec 14): tall, stretchable edgings built by world_border.gd, and Creative's "World border"
 # palette section (with the other sections each is listed in).
 const BORDERS := ["hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "border_wall", "border_palisade",
@@ -1058,6 +1060,122 @@ void red_earth_top(vec2 p, out vec3 c, out float h) {
 	h += gr * 0.002;
 #endif
 }
+// ---- pale flagstones with lava in the cracks (30, Dec 22: the ash daylight map) ----
+// (whole-number hashes: the same on every graphics card)
+float fh(ivec2 i, int s) {
+	uvec2 q = uvec2(i + ivec2(32768));
+	uint h = q.x * 1597334677u ^ q.y * 3812015801u ^ uint(s) * 2798796415u;
+	h = (h ^ (h >> 16u)) * 2246822519u;
+	return float(h ^ (h >> 13u)) / 4294967295.0;
+}
+float fn2(vec2 p, int s) {
+	ivec2 i = ivec2(floor(p));
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(fh(i, s), fh(i + ivec2(1, 0), s), f.x), mix(fh(i + ivec2(0, 1), s), fh(i + ivec2(1, 1), s), f.x), f.y);
+}
+// Stone or gap: the ONE place that says (the surface and its glow both ask). x: metres in from the stone's edge (below 0
+// in the lava), y: the stone's own number, z, w: from its middle, metres. Thin cracks mostly; where it opens up they widen
+// and whole stones are gone.
+const float FLAG = 0.66;        // metres between the stones' middles (first guesses, all of these)
+const float FLAG_GAP = 0.011;   // half a crack
+// (wide: how far the ground has opened up there, 0..1)
+vec4 flags_at(vec2 p, out float wide) {
+	vec2 q = p / FLAG + (vec2(fn2(p * 2.3, 3), fn2(p * 2.3, 4)) - 0.5) * 0.14;
+	ivec2 i = ivec2(floor(q));
+	vec2 f = q - vec2(i);
+	vec2 o[9];
+	int n = 0;
+	int best = 0;
+	float d1 = 9.0;
+	for (int y = -1; y <= 1; y++)
+	for (int x = -1; x <= 1; x++) {
+		ivec2 g = ivec2(x, y);
+		o[n] = vec2(g) + vec2(fh(i + g, 1), fh(i + g, 2)) * 0.76 + 0.12 - f;
+		float d = dot(o[n], o[n]);
+		if (d < d1) { d1 = d; best = n; }
+		n++;
+	}
+	float e = 9.0;
+	for (int k = 0; k < 9; k++) {
+		if (k != best) { e = min(e, dot(0.5 * (o[k] + o[best]), normalize(o[k] - o[best]))); }
+	}
+	ivec2 id = i + ivec2(best % 3 - 1, best / 3 - 1);
+	float own = fh(id, 5);
+	vec2 mid = (vec2(id) + 0.5) * FLAG;
+	float opens = smoothstep(0.47, 0.68, fn2(mid * 0.42, 6) * 0.66 + fn2(mid * 1.15, 7) * 0.34);
+	wide = opens;
+	float gap = FLAG_GAP + 0.012 * own + opens * (0.02 + 0.09 * fh(id, 8));
+	float d = e * FLAG - gap + (fn2(p * 13.0, 9) - 0.5) * 0.016;
+	if (opens > 0.72 && fh(id, 10) < opens * 0.62) { d = -0.12 - e * FLAG * 0.3; }
+	return vec4(d, own, -o[best] * FLAG);
+}
+void flags_top(vec2 p, out vec3 c, out float h) {
+	float wide;
+	vec4 s = flags_at(p, wide);
+	float px = max(pxm, 0.0005);
+	float on_it = smoothstep(-px * 0.5, max(px * 0.5, 0.003), s.x);
+	float n = fn2(p * 4.0, 11);
+	float fine = mix(fn2(p * 55.0, 12), 0.5, smoothstep(0.005, 0.02, px));
+	c = mix(lin(vec3(0.735, 0.67, 0.6)), lin(vec3(0.655, 0.61, 0.57)), fract(s.y * 7.3)) * (0.78 + 0.26 * fract(s.y * 3.7));
+	c *= 0.9 + 0.14 * n + 0.08 * fine;
+	// scorched rims, uneven, darkest at the lip; a paler worn arris just inside
+	float rim = s.x + (n - 0.5) * 0.03;
+	c = mix(lin(vec3(0.17, 0.115, 0.095)), c, smoothstep(-0.004, 0.034, rim) * 0.75 + 0.25 * smoothstep(0.02, 0.1, rim));
+	float bev = smoothstep(0.0, 0.03, s.x);
+	h = on_it * (0.008 + 0.008 * bev + 0.0012 * fine);
+	// a crack across some of them
+	if (s.y > 0.42) {
+		float a = s.y * 41.0;
+		vec2 dir = vec2(cos(a), sin(a));
+		float off = dot(s.zw, dir) + (fn2(p * 6.0, 13) - 0.5) * 0.12 + (fn2(p * 19.0, 14) - 0.5) * 0.03;
+		float cr = (1.0 - smoothstep(0.002, 0.004 + px, abs(off))) * clamp(0.005 / px, 0.0, 1.0) * smoothstep(-0.05, 0.12, dot(s.zw, vec2(-dir.y, dir.x)) + 0.1);
+		c *= 1.0 - 0.6 * cr;
+		h -= cr * 0.003;
+	}
+	c = mix(mix(lin(vec3(0.15, 0.1, 0.085)), lin(vec3(0.32, 0.1, 0.05)), smoothstep(0.1, 0.4, wide)), c, on_it);
+}
+// Molten lava, the same wherever it shows (between the flagstones and in a pool beside them, so the two join): clear
+// orange, slow darker swirls, a few small plates of cooled crust. rgb: its glow; a: 1 on a plate.
+vec4 molten(vec2 p) {
+	float t = TIME * 0.02;
+	vec2 w = vec2(fn2(p * 0.9 + vec2(t, 0.0), 15), fn2(p * 0.9 - vec2(0.0, t * 1.2), 16)) - 0.5;
+	float n = fn2(p * 1.5 + w * 2.6 + vec2(t, 0.0), 18);
+	float m = fn2(p * vec2(4.6, 3.8) + w * 4.0 - vec2(0.0, t), 19);
+	float v = n * 0.62 + m * 0.38;
+	vec3 hot = mix(lin(vec3(0.965, 0.315, 0.13)), lin(vec3(1.0, 0.415, 0.16)), smoothstep(0.5, 0.8, v));
+	float swirl = (1.0 - smoothstep(0.02, 0.085, abs(n - 0.4 + (m - 0.5) * 0.16))) * smoothstep(0.35, 0.65, fn2(p * 0.8 + 5.0, 20));
+	hot = mix(hot, lin(vec3(0.706, 0.27, 0.122)), swirl * 0.75);
+	// (the plates: small, angular, drifting along in a few places)
+	vec2 q = p * 3.1 + w * 1.8;
+	ivec2 i = ivec2(floor(q));
+	vec2 f = q - vec2(i) - 0.5 - (vec2(fh(i, 21), fh(i, 22)) - 0.5) * 0.3;
+	float a = fh(i, 23) * 3.1416;
+	f = vec2(cos(a) * f.x + sin(a) * f.y, cos(a) * f.y - sin(a) * f.x);
+	float r = max(max(abs(f.x), abs(f.y) * 1.5), abs(f.x + f.y) * 0.85) + (m - 0.5) * 0.12;
+	float size = 0.07 + 0.27 * fh(i, 24) * fh(i, 27);
+	float here = step(0.66, fh(i, 25)) * step(0.56, fn2(vec2(i) * 0.22, 26));
+	float px = max(pxm, 0.0005) * 3.1;
+	float plate = here * (1.0 - smoothstep(size - px, size + px, r));
+	hot = mix(hot, lin(vec3(0.62, 0.2, 0.09)), here * (1.0 - smoothstep(size, size + 0.1 + px, r)) * 0.7);
+	return vec4(hot * (1.0 - plate) * 1.4, plate);   // (1.4: as the film curve wants it to come out orange)
+}
+void pool_top(vec2 p, out vec3 c, out float h) {
+	float plate = molten(p).a;
+	c = mix(lin(vec3(0.3, 0.1, 0.05)), lin(vec3(0.22, 0.18, 0.17)) * (0.8 + 0.4 * fn2(p * 21.0, 23)), plate);
+	h = plate * 0.006;
+}
+// the lava between the stones: bright where the ground has opened, elsewhere a dull ember deep in a scorched crack
+vec3 flags_glow(vec2 p) {
+	float wide;
+	vec4 s = flags_at(p, wide);
+	float px = max(pxm, 0.0005);
+	float gap = 1.0 - smoothstep(-px * 0.5, max(px * 0.5, 0.003), s.x);
+	vec3 ember = lin(vec3(0.6, 0.2, 0.09)) * (0.08 + 0.6 * smoothstep(0.4, 0.75, fn2(p * 2.6, 24)));
+	vec3 hot = mix(ember, molten(p).rgb, smoothstep(0.12, 0.42, wide));
+	return hot * gap * (0.72 + 0.28 * smoothstep(0.0, -0.03, s.x));
+}
+
 // where it glows (emission), for the hell kinds: coals in the ash, the lava's seams, a vent's heat
 vec3 hell_glow(vec2 p) {
 	float beat = 0.8 + 0.2 * sin(TIME * 1.3 + p.x * 0.7 + p.y * 0.5);
@@ -1077,6 +1195,8 @@ vec3 hell_glow(vec2 p) {
 		float vent = smoothstep(0.8, 0.88, fbm(p * 0.9 + 7.0));
 		return vec3(1.0, 0.5, 0.05) * vent * 0.6 * beat;
 	}
+	if (kind == 30) { return flags_glow(p); }
+	if (kind == 31) { return molten(p).rgb; }
 	return vec3(0.0);
 }
 
@@ -1104,6 +1224,8 @@ void top_mat_k(int k, float gr, vec2 p, float ac, out vec3 c, out float h) {   /
 	else if (k == 25) grave_earth_top(p, c, h);
 	else if (k == 26) stones_path_top(p, c, h);
 	else if (k == 27) red_earth_top(p, c, h);
+	else if (k == 30) flags_top(p, c, h);
+	else if (k == 31) pool_top(p, c, h);
 	else if (k >= 28) tile_top(k, c, h);
 	else sand_top(p, c, h);
 }
@@ -1268,13 +1390,14 @@ float cavity(float h) {
 	if (kind == 14) return 1.0 - smoothstep(0.0008, 0.0035, h);
 	if (kind == 15) return 1.0 - smoothstep(-0.0026, 0.0003, h);
 	if (kind == 26) return 1.0 - smoothstep(0.004, 0.013, h);
-	if (kind >= 28) return 1.0 - smoothstep(TILE_FACE - 0.0008, TILE_FACE - 0.0001, h);
+	if (kind == 30) return 1.0 - smoothstep(0.004, 0.012, h);
+	if (kind == 28 || kind == 29) return 1.0 - smoothstep(TILE_FACE - 0.0008, TILE_FACE - 0.0001, h);
 	return (1.0 - smoothstep(0.0, 0.0011, h)) * 0.7;
 }
 // About how high a stone's face stands (what ice and blood fill the joints up to).
 float face_h() {
 	if (ai_tile > 0.0 && kind != 15) { return ai_depth * 0.7; }
-	return kind >= 28 ? TILE_FACE : kind == 13 ? 0.014 : kind == 26 ? 0.016 : (kind == 11 || kind == 12) ? 0.005 : kind == 14 ? 0.004 : 0.0015;
+	return kind == 30 ? 0.014 : kind >= 28 ? TILE_FACE : kind == 13 ? 0.014 : kind == 26 ? 0.016 : (kind == 11 || kind == 12) ? 0.005 : kind == 14 ? 0.004 : 0.0015;
 }
 // How light the kind's stone is on average (Clean evens its stains out toward this).
 float face_lum() {
@@ -1467,6 +1590,18 @@ void wear_top(vec2 p, float cav, float top, inout vec3 c, inout float h, inout f
 
 void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, depth)
 	float d = s.y + (fbm(vec2(s.x * 1.4, s.y * 2.0)) - 0.5) * 0.14;
+	if (kind == 31) {                // a crust, scorched black
+		c = lin(vec3(0.15, 0.1, 0.085)) * (0.8 + 0.4 * n2(s * vec2(18.0, 30.0)));
+		h = 0.0;
+		return;
+	}
+	if (kind == 30) {                // pale flags over scorched black earth
+		float sj = fh(ivec2(floor(vec2(s.x / 0.5, 0.0))), 17);
+		c = mix(lin(vec3(0.42, 0.35, 0.31)) * (0.75 + 0.4 * sj), lin(vec3(0.12, 0.085, 0.075)), smoothstep(0.045, 0.065, d));
+		c *= 0.85 + 0.25 * n2(s * vec2(18.0, 30.0));
+		h = 0.0;
+		return;
+	}
 	if (kind >= 28) {                // a tile floor's edge: faced with the same stone, no joint but one under the top tile
 		c = tile_stone(kind, s + vec2(5.3, 2.1), 1.0, px_m(s)) * 0.92;
 		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0008, 0.0025, abs(s.y - 0.022)));
@@ -1686,7 +1821,7 @@ void fragment() {
 			tc /= max(tot, 0.0001);
 			th /= max(tot, 0.0001);
 		}
-		if (kind >= 28) {   // polished stone, matt grout
+		if (kind == 28 || kind == 29) {   // polished stone, matt grout
 			rough = tw > 0.5 ? mix(kind == 28 ? 0.24 : 0.3, 0.85, cavity(th)) : 0.4;
 			spec = 0.5;
 		}
@@ -1718,7 +1853,7 @@ void fragment() {
 			}
 		}
 		col = mix(nw > 0.0 ? sc * tint : sc, tc, tw);
-		if (kind >= 18 && kind <= 21 && tw > 0.5) {
+		if (((kind >= 18 && kind <= 21) || kind == 30 || kind == 31) && tw > 0.5) {
 			EMISSION = hell_glow(gp) * tw * (1.0 - nw);
 		}
 		EMISSION += nem;
@@ -1829,7 +1964,7 @@ static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, r
 	# (Sara, Nov 28: "The edges of the asphalt and parking lot pieces all seem to be slightly rounded. It makes it
 	# so when two are butted up together you can see a seam. Please do not round the edges." Street surfaces and
 	# paving are square-edged; a sidewalk keeps its tooled edge; the earthy blocks keep their rounded shoulder.)
-	var bevel := 0.0015 if (kind in STREET_KINDS or TILES.has(kind)) and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0)
+	var bevel := 0.0015 if (kind in STREET_KINDS or TILES.has(kind) or kind in ["lava_flags", "lava_pool"]) and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0)
 	mi.mesh = _box_mesh(size, bevel)
 	if kind == "grave_mound":
 		mi.mesh = _mound_mesh(size)

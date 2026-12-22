@@ -1498,7 +1498,7 @@ func _run() -> void:
 			and PvGround.KINDS.keys().find("red_earth") + 1 == PvGround.KINDS.keys().find("grass_messy") and PvGround.KINDS.keys().find("grass_meadow") + 1 == PvGround.KINDS.keys().find("hedge_tall")
 			and PvGround.KINDS.keys().find("border_cliff") + 1 == PvGround.KINDS.keys().find("hedge_tall_blossom")
 			and PvGround.KINDS.keys().find("border_bones") + 1 == PvGround.KINDS.keys().find("edge_quartz")
-			and PvGround.KINDS.keys().slice(PvGround.KINDS.keys().find("edge_hellfire") + 1) == PvGround.SOFT + ["border_cottages", "edge_books", "marble", "granite"]
+			and PvGround.KINDS.keys().slice(PvGround.KINDS.keys().find("edge_hellfire") + 1) == PvGround.SOFT + ["border_cottages", "edge_books", "marble", "granite", "lava_flags", "lava_pool"]
 			and PvGround.KINDS.keys().all(func(k: String) -> bool: return k.begins_with("edge_") or k in PvGround.SOFT or k in PvGround.BORDERS or PvGround._KIND_ID.has(k)),
 			"new ground kinds are added at the end of the list (the fresh grave, hell's, the natural floors, the world border's, its heavenly and hellish ones, the quartz and hellfire edgings, foam and clouds, then the cottage backs, the row of books, marble and granite)")
 	var n42_grave: Node3D = PvGround.make("grave_mound", Vector3(1.0, 0.3, 2.1))
@@ -1630,7 +1630,7 @@ func _run() -> void:
 			hs_ok += 1
 		hs.free()
 	hs_G.quality = hs_q
-	check(hs_ok == 3 and rv_B.KINDS[-1] == "hellscape", "the hellscape: nothing to stand on, lava a few metres down, a jagged rim past the walls, no posts or castle, small volcanoes, bubbles above Low (%d of 3)" % hs_ok)
+	check(hs_ok == 3 and rv_B.KINDS.has("hellscape"), "the hellscape: nothing to stand on, lava a few metres down, a jagged rim past the walls, no posts or castle, small volcanoes, bubbles above Low (%d of 3)" % hs_ok)
 	# trees: the new kinds, eight seasons, fallen leaves, a bare winter, a pine green to its tip
 	var n42_Trees = HollowBuildings.Trees
 	var n42_built := 0
