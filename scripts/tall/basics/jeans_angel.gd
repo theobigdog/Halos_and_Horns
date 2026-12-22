@@ -1,4 +1,5 @@
-# Pale blue jeans with a small turn-up and plain white sneakers, for any angel.
+# Pale blue jeans for any angel: a honey leather belt with a winged gold buckle, gold topstitching, feathers embroidered up his
+# left leg, cream turn-ups corded in gold, white sneakers.
 # A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
 # options (cloth.gd's JEANS lists them all).
 extends RefCounted
@@ -12,12 +13,21 @@ const CROWN := ""
 const CROWN_LABEL := ""
 const LOOK := {
 	"cut": "jeans",
-	"cloth": "#7fa3c8",
-	"stitch": "#f0e2c0",
-	"turnup": 0.034,
+	"cloth": "#7aa2cc",
+	"worn": "#a9c8e4",
+	"stitch": "#e2a838",
+	"stitch_w": 0.0009,
+	"metal": "#e0a83c",
+	"turnup": 0.05,
+	"turnup_col": "#f4ead2",
+	"turnup_edge": "#d9a036",
 	"hem": 0.112,
 	"shoe": "#f6f3ea",
+	"toe": "#d8b26a",
 	"sole": "#fdfcf8",
+	"belt": {"kind": "leather", "col": "#b8702c", "buckle": "wings", "metal": "#f0b840", "gem": "#7fc4f0"},
+	"pocket_edge": "#e2b45a",
+	"feather": {"col": "#fdf6e4", "col2": "#eab84e", "rib": "#d9982a"},
 }
 
 

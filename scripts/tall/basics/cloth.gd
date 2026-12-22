@@ -1,21 +1,24 @@
 # The basics' sewing room (Dec 22, RL #5): the shared builders for plain clothes and their one shader. A piece (tee_angel.gd
-# and the others) is a short list of options over these; cut.gd gives each body's shape, fit.gd settles a top over
-# whatever lower is worn with it. More versions: copy a piece, change its options.
+# and the others) is a short list of options over these; cut.gd gives each body's shape, trim.gd the trims (belts, piping,
+# patches, layers, buckles), fit.gd settles a top over whatever lower is worn with it. More versions: copy a piece,
+# change its options.
 #   top(sk, prefix, skin_hex, o)      a T-shirt ("cut": "tee") or a hoodie ("cut": "hoodie") on the body sk is getting
 #   bottom(sk, prefix, skin_hex, o)   jeans ("cut": "jeans") or shorts ("cut": "shorts"), with what is on the feet
-# TEE, HOODIE, JEANS and SHORTS below list every option with its default.
+# TEE, HOODIE, JEANS and SHORTS below list every option with its default; TRIMS those any garment may take.
 # The cloth is geometry, not paint: a top is one skin of cloth lying on the shoulders that hangs from the chest and the
 # shoulder blades (Shell), its folds, hems, collar, hood and pocket all shaped. Everything is a smooth function of position
 # (no RNG), the same mesh on every screen. Model space at rest (tall_kit.gd), skinned by the body's own rule.
+# For a trim of your own: on_top, on_sleeve, on_hips and on_leg give a garment's surface as trim.gd wants it.
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const Cut = preload("res://scripts/tall/basics/cut.gd")
 const Fit = preload("res://scripts/tall/basics/fit.gd")
+const T = preload("res://scripts/tall/basics/trim.gd")
 const GK = preload("res://scripts/tall/garment_kit.gd")
 const DT = preload("res://scripts/tall/demon_tail.gd")
 
-# What a vertex is made of (CUSTOM0.w).
+# What a vertex is made of (CUSTOM0.w). trim.gd has the trims' own (leather, rope, check, stars, satin, thread).
 const P_JERSEY := 0.0
 const P_RIB := 1.0
 const P_FLEECE := 2.0
@@ -28,6 +31,17 @@ const P_RUBBER := 8.0
 const P_LACE := 9.0
 const P_SOCK := 10.0
 
+# What the shader paints, for any garment (look_mat). "" or null: none.
+const TRIMS := {
+	"stitch_w": 0.00055,         # half a row of topstitching's width
+	"print": "",                 # on the chest: "halo" (a ring of light over spread wings), "flame" (a horned flame)
+	"print_at": [0.0, 1.6, 0.1], # its middle and its size (half its width)
+	"print_cols": ["#7fb0dc", "#d79a2c", "#fbf7ea"],
+	"flat": "",                  # flat-lock seams at the sides (and along a raglan) in this colour
+	"raglan": "",                # the sleeves' colour, cut up to the collar
+	"stripe": null,              # down the outside of a leg: {"col", "edge", "w": half its width}
+	"rope2": "#ffffff", "check2": "#e0b080", "star": "#d79a2c",     # second colours of ropes, checks, starry linings
+}
 const TEE := {
 	"cut": "tee",
 	"cloth": "#f4ecdc",          # the body and sleeves
@@ -39,6 +53,11 @@ const TEE := {
 	"sleeve_ease": 0.017,
 	"neck": [1.857, 1.904, 1.89, 0.0],    # the collar's seam: in front, at the sides, behind, a V's depth
 	"fold": 1.35,                # how deep the folds are
+	"band": 1.0,                 # the collar's width
+	"neck_edge": "",             # a cord round the collar's seam in this colour
+	"cuff": null,                # turned sleeve cuffs: {"col", "edge": a cord along its top, "h"}
+	"hem_cut": "straight",       # or "tail" (a shirt-tail: up at the sides) or "torn" (notched)
+	"under": null,               # a second layer below the hem: {"col", "drop": how far below, "edge"}
 }
 const HOODIE := {
 	"cut": "hoodie",
@@ -46,15 +65,24 @@ const HOODIE := {
 	"rib": "",
 	"stitch": "",
 	"lining": "",                # inside the hood ("": the cloth, darker)
+	"stars": false,              # stars on it ("star")
 	"cord": "#f6f1e6",           # the drawstrings
 	"tip": "#d9d4c8",            # their ends (metal)
+	"cord_r": 0.0036,
 	"hem": 1.095,
 	"sleeve": 0.93,              # where the sleeve meets its cuff
 	"ease": 0.021,
 	"sleeve_ease": 0.02,
 	"neck": [1.862, 1.897, 1.884, 0.024],
 	"pocket": true,
+	"pocket_col": "", "pocket_edge": "",
+	"feather": null,             # an embroidered feather on the pocket: {"col", "rib"}
 	"hood": 1.0,                 # the hood's size
+	"hood_edge": "",             # a cord round its open edge
+	"horns": null,               # two stuffed horns on it: {"col", "tip"}
+	"stripes": "",               # two stripes round the ribbed hem and cuffs
+	"yoke": null,                # shoulders and chest in another cloth, its edge a cloud's: {"col", "edge", "y", "x"}
+	"flames": null,              # flames of cloth up from the hem and cuffs: {"col", "edge"}
 	"fold": 1.0,
 }
 const JEANS := {
@@ -67,12 +95,27 @@ const JEANS := {
 	"hem": 0.1,
 	"turnup": 0.0,               # a turned-up cuff this deep (0: none)
 	"turnup_col": "#dbe6ee",
+	"turnup_edge": "",           # a cord along its top
 	"ease": 0.016,               # room at the knee
-	"feet": "sneaker",           # "sneaker", "sandal" or "bare"
+	"stack": -1.0,               # folds piled up over the shoe (-1: as the hem asks)
+	"fray": "",                  # loose threads at the hem in this colour
+	"feet": "sneaker",           # "sneaker", "boot", "sandal" or "bare"
 	"shoe": "#f5f2ea", "toe": "", "sole": "#fbfaf6", "lace": "#ffffff",   # ("toe": as the sole)
+	"welt": "#c8a24a",                                                    # boots: the stitched line round the sole
+	"boot_top": 0.27,
 	"sock": "#f7f5ef", "sock_top": 0.19,
+	"sock_stripes": [],                                                   # [[how far below its top, how wide, colour], ...]
 	"strap": "#8a6a48", "footbed": "#b08f66",                             # sandals
 	"tail": null,                # demons: {} or demon_tail.gd's keys, over TAIL below
+	# trims. The belt is a mesh of its own, hidden when a long top covers it (fit.gd).
+	"belt": null,                # {"kind": "leather" or "rope", "col", "buckle": "wings" / "horns" / "frame", "metal", "gem", "studs", "chain"}
+	"pocket_edge": "",           # the front pockets' mouths in this colour
+	"flaps": null,               # flaps over the back pockets: {"col", "edge", "button"}
+	"pipes": [],                 # cords down the outside of each leg: [{"x": off the seam, "r", "col"}, ...]
+	"feather": null,             # an embroidered feather up his left leg: {"col", "rib"}
+	"patch": null,               # a check patch on his right knee: {"col", "stitch"}
+	"straps": null,              # buckled straps round his right thigh: {"col", "metal", "ys"}
+	"cargo": null,               # thigh pockets: {"sides", "a", "y", "w", "h", "col", "edge", "stud" / "button"}
 }
 const SHORTS := {
 	"cut": "shorts",
@@ -101,47 +144,79 @@ static func g(x: float, s: float) -> float:
 static func col(c, other := Color.WHITE) -> Color:
 	return other if c is String and c == "" else Color(c)
 
-
 static func mat(stitch: Color) -> ShaderMaterial:
-	return K.material("basics_cloth", SHADER, {"stitch_col": Vector3(stitch.r, stitch.g, stitch.b)})
+	return look_mat({}, stitch)
 
 
-# ================================================================ a grid of cloth
+static func v3(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)
 
-# rows of points (all as long), joined; wrap: each row's end meets its start (its first column is repeated at the end, so
-# UV runs on). uv(i, j) and uv2(i, j) -> Vector2, tint(i, j) -> Color (a: how open to the light), part(i) -> its cloth.
-# Faces turn toward out(p), decided once for the whole sheet: a hem's turned-in lip keeps facing its own way.
+
+# The one shader with a look's own paint (TRIMS).
+static func look_mat(o: Dictionary, stitch: Color) -> ShaderMaterial:
+	var u := {"stitch_col": v3(stitch)}
+	if o.has("stitch_w"):
+		u["stitch_w"] = float(o["stitch_w"])
+	var pr := str(o.get("print", ""))
+	if pr != "":
+		var at: Array = o.get("print_at", TRIMS["print_at"])
+		var pc: Array = o.get("print_cols", TRIMS["print_cols"])
+		u.merge({"print_kind": {"halo": 1, "flame": 2}[pr], "print_at": Vector3(at[0], at[1], at[2]), "pr1": v3(Color(pc[0])), "pr2": v3(Color(pc[1])), "pr3": v3(Color(pc[2]))})
+	if str(o.get("flat", "")) != "":
+		u.merge({"flat_on": 1.0, "flat_col": v3(Color(o["flat"]))})
+	if str(o.get("raglan", "")) != "":
+		u.merge({"rag_on": 1.0, "rag_col": v3(Color(o["raglan"]))})
+	if o.get("stripe") != null:
+		u.merge({"stripe_w": float(o["stripe"].get("w", 0.017)), "stripe_col": v3(Color(o["stripe"]["col"])), "stripe_edge": v3(Color(o["stripe"]["edge"]))})
+	if str(o.get("stripes", "")) != "":
+		u.merge({"ribs_on": 1.0, "ribs_col": v3(Color(o["stripes"]))})
+	for k: String in ["rope2", "check2", "star"]:
+		if o.has(k):
+			u[k] = v3(Color(o[k]))
+	return K.material("basics_cloth", SHADER, u)
+
+
 static func sheet(b, rows: Array, wrap: bool, out: Callable, uv: Callable, uv2: Callable, tint: Callable, part: Callable) -> int:
-	var n: int = rows[0].size()
-	var cols := n + 1 if wrap else n
-	var base: int = b.v.size()
-	for i in rows.size():
-		var pt: float = part.call(i)
-		for j in cols:
-			b.paint(tint.call(i, j), pt)
-			b.add(rows[i][j % n], uv.call(i, j), uv2.call(i, j))
-	var vote := 0.0
-	for i in range(0, rows.size() - 1):
-		for j in range(0, cols - 1, 3):
-			var a: Vector3 = b.v[base + i * cols + j]
-			var nn: Vector3 = ((b.v[base + (i + 1) * cols + j] as Vector3) - a).cross((b.v[base + i * cols + j + 1] as Vector3) - a)
-			vote += signf(nn.dot(out.call(a))) * nn.length()
-	for i in rows.size() - 1:
-		for j in cols - 1:
-			var a := base + i * cols + j
-			var a1 := a + 1
-			var c := a + cols
-			var c1 := c + 1
-			# (Godot's front is clockwise seen from outside)
-			if vote > 0.0:
-				b.idx.append_array([a, a1, c1, a, c1, c])
-			else:
-				b.idx.append_array([a, c1, a1, a, c, c1])
-	return base
+	return T.sheet(b, rows, wrap, out, uv, uv2, tint, part)
 
 
 static func flat2(_i: int, _j: int) -> Vector2:
 	return Vector2(1.0, 1.0)
+
+
+# ================================================================ a garment's surfaces, for the trims (trim.gd)
+
+const ROUND := TAU * 0.17        # a torso's girth in the trims' measure
+const ARM_ROUND := TAU * 0.07
+const LEG_ROUND := TAU * 0.08
+
+
+# A top's body: x 0 his front's middle, + toward his left, ROUND / 2 his back's; y the height.
+static func on_top(sh: Shell) -> Callable:
+	return func(q: Vector2, d: float) -> Vector3: return sh.at(q.y, PI * 0.5 - q.x / 0.17, d)
+
+
+# A sleeve: x 0 along its top, + toward the front; y up the arm (minus how far out along it).
+static func on_sleeve(sh: Shell, side: float) -> Callable:
+	return func(q: Vector2, d: float) -> Vector3:
+		var phi := q.x / 0.07
+		return sh.sloped(sh.c.arm(side, -q.y, phi, _sleeve_d(sh, -q.y, phi, side) + d))
+
+
+# A bottom's hips: as on_top.
+static func on_hips(c) -> Callable:
+	return func(q: Vector2, d: float) -> Vector3:
+		var a := PI * 0.5 - q.x / 0.17
+		var p: Vector3 = c.torso(q.y, a, c.jeans_d + d)
+		var r := Vector2(p.x, p.z - Cut.AXIS_Z)
+		r += r.normalized() * 0.006 * smoothstep(1.12, 1.02, q.y)
+		return Vector3(r.x, p.y, r.y + Cut.AXIS_Z)
+
+
+# One leg: x 0 its front, + toward its outside, y the height.
+static func on_leg(c, side: float, o: Dictionary) -> Callable:
+	var pt := _leg_pt(c, side, o)
+	return func(q: Vector2, d: float) -> Vector3: return pt.call(q.y, q.x / 0.08, d)
 
 
 # ================================================================ the hanging body of a top
@@ -156,8 +231,10 @@ class Shell:
 	var o := {}
 	var hem := 1.085
 	var lie := 0.0065
+	var woman := false
 	var hoodie := false
 	var y_lo := 1.0
+	var cols := COLS
 	var r := []                  # [height][direction] radii round (0, AXIS_Z)
 	var folds := []              # [th, y it starts at, how deep, how wide, slant]
 	var tucks := []              # [th, y, how deep, half its length round, half its height, tilt]
@@ -169,7 +246,9 @@ class Shell:
 		hoodie = str(o["cut"]) == "hoodie"
 		if hoodie:
 			lie = 0.0095
-		y_lo = hem - 0.03
+			cols = 48
+		woman = c.kind == "woman"
+		y_lo = hem - 0.065
 		_hang()
 		_fold()
 
@@ -186,7 +265,7 @@ class Shell:
 			for k in n:
 				var th := TAU * k / n
 				# (how fast it may draw in as it falls, in metres a metre: straightest behind and over a bust)
-				var fall := lerpf(0.24, 0.17, maxf(cos(th), 0.0)) if c.kind == "woman" else 0.2
+				var fall := lerpf(0.4, 0.3, maxf(cos(th), 0.0)) if woman else 0.21
 				if hoodie:
 					fall *= 0.6
 				var e := ease * (0.75 + 0.25 * absf(sin(th))) * lerpf(0.55, 1.0, smoothstep(1.7, 1.55, y))
@@ -197,7 +276,7 @@ class Shell:
 			prev = row
 			rows.append(row)
 		# cloth pulled between the chest and the hips bridges the waist part of the way
-		var span := 0.6 if hoodie else 0.38
+		var span := (0.42 if woman else 0.6) if hoodie else (0.14 if woman else 0.38)
 		var i0 := int((TOP + 0.02 - 1.62) / DY)
 		for k in n:
 			var best := i0
@@ -239,7 +318,7 @@ class Shell:
 		r = rows
 
 	func _fold() -> void:
-		var k := float(o["fold"])
+		var k := float(o["fold"]) * (0.72 if woman else 1.0)
 		var seed := 3.7 if hoodie else 1.3
 		var n := 9 if hoodie else 12
 		for i in n:
@@ -259,9 +338,10 @@ class Shell:
 			tucks.append([s * 1.45, 1.485 - q, 0.006 * k, 0.55, 0.015, -0.1 * s])
 			tucks.append([s * 1.75, 1.40 + q * 0.6, 0.007 * k, 0.48, 0.017, 0.05 * s])
 			tucks.append([s * 1.5, 1.325 + q, 0.0055 * k, 0.55, 0.015, -0.055 * s])
-			# (from under the arm across the chest, and down from the shoulder blade)
-			tucks.append([s * 0.95, 1.665 - q * 0.6, 0.0045 * k, 0.42, 0.017, 0.11 * s])
-			tucks.append([s * 0.8, 1.6 + q * 0.4, 0.004 * k, 0.45, 0.018, 0.15 * s])
+			# (from under the arm across the chest, and down from the shoulder blade; a bust draws the cloth smooth there)
+			if not woman:
+				tucks.append([s * 0.95, 1.655 - q * 0.6, 0.0035 * k, 0.42, 0.018, 0.11 * s])
+				tucks.append([s * 0.8, 1.6 + q * 0.4, 0.004 * k, 0.45, 0.018, 0.15 * s])
 			tucks.append([s * 2.2, 1.63 - q, 0.005 * k, 0.45, 0.018, -0.12 * s])
 			tucks.append([s * 2.45, 1.435 - q, 0.006 * k, 0.42, 0.016, 0.06 * s])
 			tucks.append([s * 2.3, 1.355 + q * 0.5, 0.0055 * k, 0.5, 0.015, -0.04 * s])
@@ -325,11 +405,39 @@ class Shell:
 			var n: Vector3 = c.torso_n(y, a)
 			var f := fold(y, atan2(p.x, p.z - Cut.AXIS_Z)) if y < 1.84 else 0.0
 			p += n * (lie + e - c.dip(y, a) + f + yoke(p, n))
+			p = sloped(p)
 			if k <= 0.0:
 				return p
 		var q0: Vector3 = c.torso(maxf(y, 1.45), a)
 		var q := at_th(y, atan2(q0.x, q0.z - Cut.AXIS_Z), e)
 		return q if k >= 1.0 else p.lerp(q, k)
+
+	# The shoulder's slope: nothing of the body is drawn under a top there, so its cloth falls from the neck into the
+	# sleeve in one line instead of standing square over the joint (a bare shoulder's cap looks stuffed under cloth).
+	func sloped(p: Vector3) -> Vector3:
+		var ax := absf(p.x)
+		if ax < 0.115 or ax > 0.5 or p.y < 1.78:
+			return p
+		var end := minf(0.5, float(o["sleeve"]) - 0.05)       # (where the bare arm begins under a short sleeve)
+		var k := smoothstep(0.115, 0.27, ax) * smoothstep(end, minf(0.34, end - 0.1), ax) * smoothstep(1.79, 1.88, p.y)
+		return Vector3(p.x, p.y - (0.015 if hoodie else 0.019) * k, p.z)
+
+	# How far the hem's cut takes a point of it at angle a up (or down) from a straight hem.
+	func low(a: float) -> float:
+		match str(o.get("hem_cut", "straight")):
+			"tail":
+				return lerpf(0.052, -0.016, smoothstep(0.12, 0.8, absf(sin(a))))
+			"torn":
+				var out := 0.0
+				var step := TAU / COLS
+				for t: Array in TORN:
+					var d := absf(wrapf(a - step * float(t[0]), -PI, PI)) / step
+					out = maxf(out, float(t[1]) * maxf(1.0 - d / float(t[2]), 0.0))
+				return out - 0.004 * sin(a * 9.0)
+		return 0.0
+
+	func drop(y: float, a: float) -> float:
+		return y + low(a) * smoothstep(hem + 0.19, hem, y)
 
 	# Over the dip between the neck and the shoulder the cloth is pulled straight: how far up it stands at p (n: which way
 	# the body faces there).
@@ -343,7 +451,10 @@ class Shell:
 
 
 const RIB_H := 0.044             # a hoodie's ribbed hem
-const COLS := 58
+const COLS := 60
+const YOKE_TH := 0.0045         # how far a yoke's edge stands off the cloth under it
+# A torn hem's notches: [column, how high, how many columns wide each side]
+const TORN := [[3, 0.03, 1.0], [8, 0.05, 1.6], [12, 0.024, 1.0], [17, 0.058, 1.8], [22, 0.034, 1.2], [28, 0.046, 1.6], [33, 0.026, 1.0], [38, 0.055, 1.8], [43, 0.03, 1.0], [48, 0.05, 1.7], [54, 0.036, 1.3]]
 
 
 static func _rows_of(sh: Shell, nl) -> Array:
@@ -355,7 +466,7 @@ static func _rows_of(sh: Shell, nl) -> Array:
 			ys.append(float(top[i]))
 	var y := 1.62 - 0.014
 	var end := sh.hem + (RIB_H if sh.hoodie else 0.0)
-	var n := int(ceil((1.62 - end) / 0.0165))
+	var n := int(ceil((1.62 - end) / (0.0215 if sh.hoodie else 0.0195)))
 	for i in range(1, n + 1):
 		ys.append(lerpf(1.62, end, float(i) / n))
 	return ys
@@ -384,29 +495,62 @@ static func _soft_n(c, y: float, a: float) -> Vector3:
 	return n.normalized()
 
 
-static func _body(b, sh: Shell, nl, tint: Color, fix: Array) -> void:
+# In front of the armpit the arm coming down crowds the cloth: it is shaded as one soft fold, not a dark dent.
+static func _armpit(fix: Array, i: int, p: Vector3, woman: bool) -> void:
+	if p.z < 0.0:
+		return
+	var w := g(absf(p.x) - 0.2, 0.06) * g(p.y - 1.72, 0.055) * smoothstep(0.0, 0.045, p.z) * (0.85 if woman else 0.6)
+	if w > 0.02:
+		fix.append([i, Vector3(0.0, 0.12, 1.0).normalized(), w])
+	if woman:
+		# (and the hollow above the bust, beside the arm)
+		var w2 := g(absf(p.x) - 0.155, 0.06) * g(p.y - 1.785, 0.04) * smoothstep(0.0, 0.045, p.z) * 0.85
+		if w2 > 0.02:
+			fix.append([i, Vector3(0.12 * signf(p.x), 0.3, 1.0).normalized(), w2])
+
+
+static func _body(b, sh: Shell, nl, tint: Color, fix: Array, yoke = null) -> void:
 	var c = sh.c
 	var ys := _rows_of(sh, nl)
+	var tints := []
+	var cut := float(yoke["y"]) if yoke != null else -1.0
+	if yoke != null:
+		# (the two cloths meet in a doubled row, under the yoke's edge)
+		for i in ys.size():
+			if float(ys[i]) < cut:
+				ys.insert(i, cut)
+				ys.insert(i, cut)
+				break
+		var second := false
+		for y: float in ys:
+			tints.append(col(yoke["col"]) if y > cut or (y == cut and not second) else tint)
+			second = second or y == cut
 	var rows := []
-	var us := []
-	for y: float in ys:
+	var lift := []
+	for i in ys.size():
+		# (a yoke's cloth comes out to its edge's height)
+		lift.append(YOKE_TH * smoothstep(cut + 0.055, cut + 0.004, ys[i]) if yoke != null and (float(ys[i]) > cut or (ys[i] == cut and ys[i - 1] != cut)) else 0.0)
+	for i in ys.size():
+		var y: float = ys[i]
 		var row := []
-		for j in COLS:
-			var a := TAU * j / COLS
-			row.append(sh.at(_row_y(y, a, nl), a))
+		for j in sh.cols:
+			var a := TAU * j / sh.cols
+			row.append(sh.at(sh.drop(_row_y(y, a, nl), a), a, lift[i]))
 		rows.append(row)
 	var part := P_FLEECE if sh.hoodie else P_JERSEY
 	var parts := []
 	var hems := []
+	var torn := str(sh.o.get("hem_cut", "")) == "torn"
 	for y: float in ys:
 		parts.append(part)
-		hems.append(y - sh.hem if not sh.hoodie else 1.0)
+		hems.append(y - sh.hem if not sh.hoodie and not torn else 1.0)
 	if not sh.hoodie:
 		# the hem, turned up inside
 		for e: Array in [[-0.0012, -0.0014], [0.0004, -0.0034], [0.018, -0.0042]]:
 			var row := []
-			for j in COLS:
-				row.append(sh.at(sh.hem + float(e[0]), TAU * j / COLS, float(e[1])))
+			for j in sh.cols:
+				var a := TAU * j / sh.cols
+				row.append(sh.at(sh.drop(sh.hem, a) + float(e[0]), a, float(e[1])))
 			rows.append(row)
 			parts.append(part)
 			hems.append(1.0)
@@ -417,36 +561,70 @@ static func _body(b, sh: Shell, nl, tint: Color, fix: Array) -> void:
 		var y: float = ys[i]
 		var ao := 1.0
 		if y < Shell.FREE:
-			var f := sh.fold(y, sh.th_of(TAU * j / COLS))
+			var f := sh.fold(y, sh.th_of(TAU * j / sh.cols))
 			ao = 0.8 + 0.2 * smoothstep(0.0, 0.0055, f)
 			ao = lerpf(1.0, ao, smoothstep(Shell.FREE, 1.5, y))
-		return Color(tint.r, tint.g, tint.b, ao)
+		var cc: Color = tints[i] if yoke != null else tint
+		return Color(cc.r, cc.g, cc.b, ao)
 	var base := sheet(b, rows, true, func(p: Vector3) -> Vector3: return p - Vector3(0.0, minf(p.y, 1.62), Cut.AXIS_Z),
-			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / COLS * 0.17, float(ys[mini(i, ys.size() - 1)])),
-			func(i: int, _j: int) -> Vector2: return Vector2(float(hems[i]), 1.0), shade, func(i: int) -> float: return parts[i])
+			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / sh.cols * 0.17, float(ys[mini(i, ys.size() - 1)])),
+			func(i: int, j: int) -> Vector2:
+				var s := minf(j, sh.cols - j) if j < sh.cols / 4 or j > sh.cols * 3 / 4 else absf(j - sh.cols * 0.5)
+				var d := s * TAU / sh.cols * 0.17
+				return Vector2(float(hems[i]), d if d < 0.055 and not sh.hoodie and float(ys[mini(i, ys.size() - 1)]) < 1.7 else 1.0), shade, func(i: int) -> float: return parts[i])
 	for i in ys.size():
 		var w := smoothstep(1.7, 1.76, float(ys[i])) * 0.9
-		if w > 0.0:
-			for j in COLS + 1:
-				var a := TAU * (j % COLS) / COLS
-				fix.append([base + i * (COLS + 1) + j, _soft_n(c, _row_y(ys[i], a, nl), a), w * lerpf(smoothstep(0.06, 0.11, absf(rows[i][j % COLS].x)), 1.0, smoothstep(1.78, 1.83, float(ys[i])))])
+		for j in sh.cols + 1:
+			if w > 0.0:
+				var a := TAU * (j % sh.cols) / sh.cols
+				fix.append([base + i * (sh.cols + 1) + j, _soft_n(c, _row_y(ys[i], a, nl), a), w * lerpf(smoothstep(0.06, 0.11, absf(rows[i][j % sh.cols].x)), 1.0, smoothstep(1.78, 1.83, float(ys[i])))])
+			_armpit(fix, base + i * (sh.cols + 1) + j, rows[i][j % sh.cols], sh.woman)
 	if sh.hoodie:
 		_rib_hem(b, sh, tint)
+
+
+# A second layer of cloth showing below the hem: {"col", "drop", "edge"}. A torn hem's is cut straight.
+static func _under(b, sh: Shell, u: Dictionary) -> void:
+	var tc := col(u["col"])
+	var dr := float(u.get("drop", 0.026))
+	var torn := str(sh.o["hem_cut"]) == "torn"
+	var rows := []
+	var prof := [[0.085, -0.0052, 0.5], [0.05, -0.005, 0.6], [0.014, -0.0046, 0.72], [-0.004, -0.004, 0.8], [-dr * 0.6, -0.003, 0.96], [-dr, -0.0025, 1.0], [-dr - 0.0012, -0.004, 0.8], [-dr, -0.006, 0.6], [-dr + 0.016, -0.0068, 0.5]]
+	for e: Array in prof:
+		var row := []
+		for j in COLS:
+			var a := TAU * j / COLS
+			var y := sh.hem + float(e[0]) + (0.0 if torn else sh.low(a))
+			row.append(sh.at(y, a, float(e[1])))
+		rows.append(row)
+	b.group()
+	sheet(b, rows, true, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - Cut.AXIS_Z),
+			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / COLS * 0.17, float(prof[i][0])),
+			func(i: int, _j: int) -> Vector2: return Vector2(float(prof[i][0]) + dr if i < 6 else 1.0, 1.0),
+			func(i: int, _j: int) -> Color: return Color(tc.r, tc.g, tc.b, prof[i][2]),
+			func(_i: int) -> float: return P_JERSEY)
+	if str(u.get("edge", "")) != "":
+		var on := func(q: Vector2, d: float) -> Vector3:
+			var a := PI * 0.5 - q.x / 0.17
+			return sh.at(sh.hem - dr + 0.002 + (0.0 if torn else sh.low(a)), a, d - 0.0025)
+		T.piping(b, T.ring(on, ROUND, 0.0, COLS), 0.0021, col(u["edge"]), T.P_SATIN, true)
 
 
 # A hoodie's ribbed hem: a snug band under the bagging fleece.
 static func _rib_hem(b, sh: Shell, tint: Color) -> void:
 	var rows := []
-	var prof := [[RIB_H + 0.003, -0.002], [RIB_H, 0.0018], [0.003, 0.0018], [0.0, 0.0004], [0.0004, -0.0036], [0.02, -0.005]]
+	var prof := [[RIB_H + 0.003, -0.002, 0.72], [RIB_H, 0.0018, 0.9], [0.003, 0.0018, 1.0], [0.0, 0.0004, 1.0], [0.0004, -0.0036, 0.7], [0.02, -0.005, 0.5]]
+	tint = col(sh.o["rib"], tint)
 	for e: Array in prof:
 		var row := []
-		for j in COLS:
-			row.append(sh.at(sh.hem + float(e[0]), TAU * j / COLS, float(e[1])))
+		for j in sh.cols:
+			row.append(sh.at(sh.hem + float(e[0]), TAU * j / sh.cols, float(e[1])))
 		rows.append(row)
 	b.group()
 	sheet(b, rows, true, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - Cut.AXIS_Z),
-			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / COLS * 0.17, float(prof[i][0])), flat2,
-			func(i: int, _j: int) -> Color: return Color(tint.r, tint.g, tint.b, [0.72, 0.9, 1.0, 1.0, 0.7, 0.5][i]),
+			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / sh.cols * 0.17, float(prof[i][0])),
+			func(i: int, _j: int) -> Vector2: return Vector2(1.0, float([1.0, 0.98, 0.0, 1.0, 1.0, 1.0][i])),
+			func(i: int, _j: int) -> Color: return T.shade(tint, prof[i][2]),
 			func(_i: int) -> float: return P_RIB)
 
 
@@ -483,32 +661,49 @@ static func _sleeve_d(sh: Shell, x: float, phi: float, side: float) -> float:
 		d = lerpf(d, 0.0095, smoothstep(x1 - 0.022, x1, x))
 	else:
 		# a tee's sleeve opens a little toward its hem and hangs in two or three soft waves
-		d += 0.007 * smoothstep(0.36, x1, x) * (0.6 + 0.4 * under)
-		d += 0.0026 * k * smoothstep(0.34, x1, x) * sin(phi * 3.0 + 0.7 * side)
+		var free := 0.45 if sh.o.get("cuff") != null else 1.0
+		d += 0.007 * free * smoothstep(0.36, x1, x) * (0.6 + 0.4 * under)
+		d += 0.0026 * free * k * smoothstep(0.34, x1, x) * sin(phi * 3.0 + 0.7 * side)
 	return d
 
 
-static func _sleeve(b, sh: Shell, side: float, tint: Color, fix: Array) -> void:
+static func _sleeve(b, sh: Shell, side: float, tint: Color, fix: Array, yoke = null) -> void:
 	var c = sh.c
 	var x1 := float(sh.o["sleeve"])
 	var sides := 20 if not sh.hoodie else 18
 	var xs := []
 	for x: float in c.fig.arm_xs(c.fig.ARM_X0, 0.32):
 		xs.append(x)
-	var step := 0.0165 if not sh.hoodie else 0.017
+	var step := 0.0165 if not sh.hoodie else 0.0225
 	var n := int(ceil((x1 - 0.32) / step))
 	for i in range(1, n + 1):
 		xs.append(lerpf(0.32, x1, float(i) / n))
+	var tints := []
+	if yoke != null:
+		var cut := float(yoke["x"])
+		for i in xs.size():
+			if float(xs[i]) > cut:
+				xs.insert(i, cut)
+				xs.insert(i, cut)
+				break
+		var second := false
+		for x: float in xs:
+			tints.append(col(yoke["col"]) if x < cut or (x == cut and not second) else tint)
+			second = second or x == cut
 	var tab: Array = c.arm_table(side, sides)
 	var rows := []
-	for x: float in xs:
+	for i in xs.size():
+		var x: float = xs[i]
+		var lift := 0.0
+		if yoke != null and (x < float(yoke["x"]) or (x == float(yoke["x"]) and xs[i - 1] != x)):
+			lift = YOKE_TH * smoothstep(float(yoke["x"]) - 0.06, float(yoke["x"]) - 0.004, x)
 		var row := []
 		for j in sides:
 			var phi := TAU * j / sides
 			var up := 0.0
 			if x < 0.34:
 				up = sh.yoke(c.arm(side, x, phi), Cut.arm_nrm(tab, x, j)) * smoothstep(0.34, 0.2, x)
-			row.append(c.arm(side, x, phi, _sleeve_d(sh, x, phi, side) + up))
+			row.append(sh.sloped(c.arm(side, x, phi, _sleeve_d(sh, x, phi, side) + up + lift)))
 		rows.append(row)
 	var hem := []
 	for x: float in xs:
@@ -518,17 +713,16 @@ static func _sleeve(b, sh: Shell, side: float, tint: Color, fix: Array) -> void:
 			var row := []
 			for j in sides:
 				var phi := TAU * j / sides
-				row.append(c.arm(side, x1 + float(e[0]), phi, _sleeve_d(sh, x1, phi, side) + float(e[1])))
+				row.append(sh.sloped(c.arm(side, x1 + float(e[0]), phi, _sleeve_d(sh, x1, phi, side) + float(e[1]))))
 			rows.append(row)
 			hem.append(1.0)
 	b.group()
 	var part := P_FLEECE if sh.hoodie else P_JERSEY
-	var seam_x := 0.262 if sh.hoodie else 0.232
 	var base := sheet(b, rows, true, func(p: Vector3) -> Vector3:
 			var cc: Vector3 = c.arm_c(side, maxf(absf(p.x), 0.3))
 			return Vector3(0.0, p.y - cc.y, p.z - cc.z),
 			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / sides * 0.07, float(xs[mini(i, xs.size() - 1)])),
-			func(i: int, _j: int) -> Vector2: return Vector2(float(hem[i]), float(xs[mini(i, xs.size() - 1)]) - seam_x),
+			func(i: int, _j: int) -> Vector2: return Vector2(float(hem[i]), 1.0),
 			func(i: int, j: int) -> Color:
 				if i >= xs.size():
 					return Color(tint.r, tint.g, tint.b, 0.6)
@@ -536,16 +730,22 @@ static func _sleeve(b, sh: Shell, side: float, tint: Color, fix: Array) -> void:
 				var x: float = xs[i]
 				var d := _sleeve_d(sh, x, phi, side)
 				var dd := (_sleeve_d(sh, x + 0.012, phi, side) + _sleeve_d(sh, x - 0.012, phi, side)) * 0.5 - d
-				return Color(tint.r, tint.g, tint.b, clampf(1.0 - 60.0 * maxf(dd, 0.0) * smoothstep(0.26, 0.34, x), 0.72, 1.0)),
+				var cc: Color = tints[i] if yoke != null else tint
+				if sh.hoodie:
+					# (a forearm bent forward faces the light and showed paler than the upper arm)
+					cc = cc.darkened(0.09 * smoothstep(c.fig.ELBOW_X - 0.05, c.fig.ELBOW_X + 0.03, x) * smoothstep(-0.9, 0.3, sin(phi) + cos(phi)))
+				return Color(cc.r, cc.g, cc.b, clampf(1.0 - 60.0 * maxf(dd, 0.0) * smoothstep(0.26, 0.34, x), 0.72, 1.0) if yoke == null or absf(x - float(yoke["x"])) > 0.05 else 1.0),
 			func(_i: int) -> float: return part)
 	for i in xs.size():
 		var w := 1.0 - smoothstep(0.15, 0.25, float(xs[i]))
-		if w > 0.0:
-			for j in sides + 1:
+		for j in sides + 1:
+			if w > 0.0:
 				fix.append([base + i * (sides + 1) + j, Cut.arm_nrm(tab, xs[i], j % sides), w])
+			_armpit(fix, base + i * (sides + 1) + j, rows[i][j % sides], sh.woman)
 	if sh.hoodie:
 		# the ribbed cuff
-		var prof := [[-0.004, 0.0068], [0.0, 0.0085], [0.012, 0.0088], [0.044, 0.0072], [0.0475, 0.0052], [0.046, 0.003], [0.03, 0.0024]]
+		var rib := col(sh.o["rib"], tint)
+		var prof := [[-0.004, 0.0068, 0.7], [0.0, 0.0085, 0.85], [0.012, 0.0088, 1.0], [0.044, 0.0072, 1.0], [0.0475, 0.0052, 1.0], [0.046, 0.003, 0.7], [0.03, 0.0024, 0.5]]
 		var cr := []
 		for e: Array in prof:
 			var row := []
@@ -556,9 +756,37 @@ static func _sleeve(b, sh: Shell, side: float, tint: Color, fix: Array) -> void:
 		sheet(b, cr, true, func(p: Vector3) -> Vector3:
 				var cc: Vector3 = c.arm_c(side, absf(p.x))
 				return Vector3(0.0, p.y - cc.y, p.z - cc.z),
-				func(i: int, j: int) -> Vector2: return Vector2(TAU * j / 20.0 * 0.045, float(prof[i][0])), flat2,
-				func(i: int, _j: int) -> Color: return Color(tint.r, tint.g, tint.b, [0.7, 0.85, 1.0, 1.0, 1.0, 0.7, 0.5][i]),
+				func(i: int, j: int) -> Vector2: return Vector2(TAU * j / 20.0 * 0.045, float(prof[i][0])),
+				func(i: int, _j: int) -> Vector2: return Vector2(1.0, clampf(float(prof[i][0]) / 0.044, 0.0, 0.98) if i in [2, 3] else 1.0),
+				func(i: int, _j: int) -> Color: return T.shade(rib, prof[i][2]),
 				func(_i: int) -> float: return P_RIB)
+	elif sh.o["cuff"] != null:
+		_cuff(b, sh, side, sh.o["cuff"])
+
+
+# A tee's sleeve end turned up in a band: {"col", "edge", "h"}.
+static func _cuff(b, sh: Shell, side: float, cf: Dictionary) -> void:
+	var c = sh.c
+	var x1 := float(sh.o["sleeve"])
+	var h := float(cf.get("h", 0.034))
+	var tc := col(cf["col"])
+	var prof := [[h, 0.0002, 0.6], [h + 0.0012, 0.0028, 0.8], [h - 0.0014, 0.0052, 1.0], [h * 0.5, 0.0062, 1.0], [0.002, 0.0056, 1.0], [-0.0022, 0.0034, 0.9], [-0.0014, -0.001, 0.6], [0.014, -0.0034, 0.5]]
+	var rows := []
+	for e: Array in prof:
+		var row := []
+		for j in 24:
+			var phi := TAU * j / 24.0
+			row.append(c.arm(side, x1 - float(e[0]), phi, _sleeve_d(sh, x1 - float(e[0]), phi, side) + float(e[1])))
+		rows.append(row)
+	b.group()
+	sheet(b, rows, true, func(p: Vector3) -> Vector3:
+			var cc: Vector3 = c.arm_c(side, absf(p.x))
+			return Vector3(0.0, p.y - cc.y, p.z - cc.z),
+			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / 24.0 * 0.07, float(prof[i][0])), flat2,
+			func(i: int, _j: int) -> Color: return T.shade(tc, prof[i][2]),
+			func(_i: int) -> float: return P_RIB)
+	if str(cf.get("edge", "")) != "":
+		T.piping(b, T.ring(on_sleeve(sh, side), ARM_ROUND, -(x1 - h - 0.0005), 24, 0.0032), 0.0024, col(cf["edge"]), T.P_SATIN, true)
 
 
 # ================================================================ a crew collar
@@ -568,19 +796,29 @@ static func _crew(b, sh: Shell, nl, tint: Color) -> void:
 	var n := 42
 	# [how far up the neck from the seam, how far off the skin]
 	var prof := [[-0.0035, sh.lie - 0.001], [-0.001, sh.lie + 0.0016], [0.003, sh.lie + 0.0024], [0.01, sh.lie + 0.0022], [0.0155, sh.lie + 0.001], [0.0175, sh.lie - 0.0012],
-			[0.0165, sh.lie - 0.0034], [0.011, 0.0008]]
+			[0.0165, sh.lie - 0.0034], [0.011, -0.0005], [0.004, -0.007]]
+	# (its inside runs down into the neck: no gap beside it)
+	var wide := float(sh.o.get("band", 1.0))
 	var rows := []
 	for e: Array in prof:
 		var row := []
 		for j in n:
 			var a := TAU * j / n
-			row.append(c.torso(c.along(a, nl.y(a), float(e[0])), a, float(e[1])))
+			row.append(c.torso(c.along(a, nl.y(a), float(e[0]) * wide), a, float(e[1])))
 		rows.append(row)
 	b.group()
 	sheet(b, rows, true, func(p: Vector3) -> Vector3: return p - Vector3(0.0, 1.8, Cut.AXIS_Z),
 			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / n * 0.1, float(prof[i][0])), flat2,
-			func(i: int, _j: int) -> Color: return Color(tint.r, tint.g, tint.b, [0.7, 0.85, 1.0, 1.0, 1.0, 0.9, 0.85, 0.8][i]),
+			func(i: int, _j: int) -> Color: return Color(tint.r, tint.g, tint.b, [0.7, 0.85, 1.0, 1.0, 1.0, 0.9, 0.85, 0.8, 0.7][i]),
 			func(_i: int) -> float: return P_RIB)
+	if str(sh.o.get("neck_edge", "")) != "":
+		var line := [[], []]
+		for j in 48:
+			var a := TAU * j / 48.0
+			var y: float = c.along(a, nl.y(a), -0.0025)
+			line[0].append(c.torso(y, a, sh.lie + 0.0012))
+			line[1].append(c.torso_n(y, a))
+		T.piping(b, line, 0.0024, col(sh.o["neck_edge"]), T.P_SATIN, true)
 
 
 # ================================================================ a hood, down
@@ -599,7 +837,7 @@ const HOOD_FRONT := [[0.003, 0.004], [-0.003, 0.008], [-0.005, 0.0135], [-0.002,
 static func _hood(b, sh: Shell, nl, tint: Color, lining: Color) -> void:
 	var c = sh.c
 	var size := float(sh.o["hood"])
-	var n := 44
+	var n := 40
 	var m := HOOD_BACK.size()
 	var rows := []           # one a step round, from his left of the throat, behind, to his right
 	var u := []
@@ -637,19 +875,56 @@ static func _hood(b, sh: Shell, nl, tint: Color, lining: Color) -> void:
 				var cc := tint.lerp(lining, hollow)
 				return Color(cc.r, cc.g, cc.b, clampf((1.0 - 0.25 * hollow) * (0.6 if j == 0 or j == m - 1 else (0.8 if j == 1 or j == m - 2 else 1.0)), 0.0, 1.0)),
 			func(_i: int) -> float: return P_FLEECE)
+	# its lining: a thin second cloth in the hollow, starred if asked
+	if sh.o["stars"] or str(sh.o["lining"]) != "":
+		var i0 := int(n * 0.1)
+		var i1 := n - i0
+		var at := func(i: int, j: int) -> Vector3: return rows[i][j]
+		var sgn := signf(((at.call(n / 2 + 1, 11) as Vector3) - at.call(n / 2 - 1, 11)).cross((at.call(n / 2, 12) as Vector3) - at.call(n / 2, 10)).dot(Vector3(0, 0.2, -1)))
+		var lr := []
+		for i in range(i0, i1 + 1):
+			var row := []
+			var wide := smoothstep(-0.03, 0.12, minf(float(i - i0), float(i1 - i)) / n)
+			for jj in range(3, 9):
+				var fj := lerpf(8.0, jj, wide)
+				var j := clampi(int(round(fj)), 1, 9)
+				var nn: Vector3 = ((at.call(i + 1, j) as Vector3) - at.call(i - 1, j)).cross((at.call(i, j + 1) as Vector3) - at.call(i, j - 1)).normalized() * sgn
+				var rim: bool = jj == 3 or jj == 8 or i == i0 or i == i1
+				var f0 := mini(int(fj), 8)
+				row.append((rows[i][f0] as Vector3).lerp(rows[i][f0 + 1], fj - f0) + nn * (-0.0006 if rim else 0.0014))
+			lr.append(row)
+		b.group()
+		sheet(b, lr, false, func(p: Vector3) -> Vector3: return p - Vector3(0.0, 1.8, Cut.AXIS_Z),
+				func(i: int, j: int) -> Vector2: return Vector2(float(u[i + i0]) * 1.3, 0.013 * j), func(_i: int, _j: int) -> Vector2: return Vector2(1.0, Fit.LINING),
+				func(_i: int, j: int) -> Color: return T.shade(lining, [0.95, 0.85, 0.74, 0.78, 0.92, 1.0][j]),
+				func(_i: int) -> float: return T.P_STARS if sh.o["stars"] else P_FLEECE)
+	if sh.o["horns"] != null:
+		var hc := col(sh.o["horns"]["col"])
+		for s: float in [-1.0, 1.0]:
+			var p: Vector3 = (rows[int(n * (0.5 - 0.17 * s))][9] as Vector3).lerp(rows[int(n * (0.5 - 0.17 * s))][8], 0.3)
+			var sx := signf(p.x)
+			var path := K.spline([p - Vector3(0.0, 0.007, 0.0), p + Vector3(0.009 * sx, 0.016, -0.006), p + Vector3(0.024 * sx, 0.034, -0.01), p + Vector3(0.031 * sx, 0.056, -0.008), p + Vector3(0.025 * sx, 0.077, -0.002)], 7)
+			T.cone(b, path, 0.0165, hc, col(sh.o["horns"]["tip"]), P_FLEECE)
+			var ring := [[], []]
+			for i in 12:
+				var a := TAU * i / 12.0
+				ring[0].append(p + Vector3(cos(a) * 0.0172, 0.003, sin(a) * 0.0172))
+				ring[1].append(Vector3(cos(a), 0.4, sin(a)).normalized())
+			T.piping(b, ring, 0.003, col(sh.o["horns"]["tip"]), T.P_SATIN, true)
 	# the hood's open edge: a stitched hem rolled round its lip
 	var lip := []
-	for i in range(int(n * 0.16), int(n * 0.84) + 1):
+	for i in range(int(n * 0.05), n - int(n * 0.05) + 1):
 		lip.append((rows[i][8] as Vector3).lerp(rows[i][9], 0.35))
 	b.group()
-	b.paint(Color(tint.r, tint.g, tint.b, 0.95), P_FLEECE)
+	var ec := col(sh.o["hood_edge"], tint)
+	b.paint(Color(ec.r, ec.g, ec.b, 0.95), P_FLEECE if str(sh.o["hood_edge"]) == "" else T.P_SATIN)
 	b.round_tube(lip, Vector3.UP, 4, func(t: float) -> float: return 0.0046 * smoothstep(0.0, 0.12, minf(t, 1.0 - t)) + 0.0004, true)
 
 
 # ================================================================ a kangaroo pocket and drawstrings
 
 static func _pocket(b, sh: Shell, tint: Color) -> void:
-	var lo := sh.hem + RIB_H + 0.012
+	var lo := sh.hem + RIB_H + 0.002
 	var hi := lo + 0.168
 	var nu := 16
 	var nv := 11
@@ -685,9 +960,31 @@ static func _pocket(b, sh: Shell, tint: Color) -> void:
 			func(i: int, j: int) -> Color:
 				return Color(tint.r, tint.g, tint.b, 0.55 if i == 0 or i == nv + 1 else (0.86 if edge.call(i, j) < 0.001 else 1.0)),
 			func(_i: int) -> float: return P_FLEECE)
+	var on := func(q: Vector2, d: float) -> Vector3: return sh.at_th(q.y, q.x / 0.142, d)
+	if str(sh.o["pocket_edge"]) != "":
+		var ec := col(sh.o["pocket_edge"])
+		var pts := []
+		var ds := []
+		for i in 25:
+			# up one mouth, across the top, down the other
+			var t := i / 24.0
+			var v := lerpf(0.27, 1.0, minf(minf(t, 1.0 - t) / 0.4, 1.0))
+			var sx := clampf((t - 0.4) / 0.2, 0.0, 1.0) * 2.0 - 1.0
+			pts.append(Vector2(half.call(v) * sx, lerpf(lo, hi, v)))
+			ds.append(0.004 + 0.0062 * smoothstep(0.25, 0.4, v) * smoothstep(1.0, 0.86, v))
+		var line := [[], []]
+		for i in pts.size():
+			line[0].append(on.call(pts[i], ds[i]))
+			line[1].append(T.nrm(on, pts[i]))
+		T.piping(b, line, 0.0032, ec)
+	if sh.o["feather"] != null:
+		var fc: Dictionary = sh.o["feather"]
+		T.feather(b, func(q: Vector2, d: float) -> Vector3: return on.call(q, d + 0.0046 + 0.002 * g(q.y - lerpf(lo, hi, 0.28), 0.06)), [Vector2(0.03, lo + 0.022), Vector2(0.021, lo + 0.06), Vector2(0.001, lo + 0.1), Vector2(-0.03, lo + 0.138)], 0.0185, col(fc["col"]), col(fc["rib"]), 0.0004, 30)
 
 
 static func _strings(b, sh: Shell, nl, cord: Color, tip: Color) -> void:
+	var cr := float(sh.o["cord_r"])
+	var big := cr / 0.0036
 	for side: float in [-1.0, 1.0]:
 		var pts := []
 		var x0 := 0.026 * side
@@ -701,17 +998,17 @@ static func _strings(b, sh: Shell, nl, cord: Color, tip: Color) -> void:
 			var y := y0 - 0.012 - len * t
 			var x := x0 + side * (0.011 * t + 0.004 * sin(t * 4.0))
 			var a: float = sh.c.a_at(y, x)
-			var p := sh.at(y, a, 0.0045 + 0.008 * (1.0 - t) * (1.0 - t))
+			var p := sh.at(y, a, 0.0045 * big + 0.008 * (1.0 - t) * (1.0 - t))
 			pts.append(p)
 		var path := K.spline(pts, 11)
 		b.group()
 		b.paint(Color(cord.r, cord.g, cord.b, 1.0), P_CORD)
-		b.round_tube(path, Vector3.RIGHT, 5, func(_t: float) -> float: return 0.0036, true)
+		b.round_tube(path, Vector3.RIGHT, 5, func(_t: float) -> float: return cr, true)
 		var e: Vector3 = path[path.size() - 1]
 		var d: Vector3 = (e - (path[path.size() - 3] as Vector3)).normalized()
 		b.group()
 		b.paint(Color(tip.r, tip.g, tip.b, 1.0), P_METAL)
-		b.round_tube([e - d * 0.001, e + d * 0.006, e + d * 0.013, e + d * 0.018], Vector3.RIGHT, 8, func(t: float) -> float: return 0.0044 - 0.0008 * t, true)
+		b.round_tube([e - d * 0.001, e + d * 0.003, e + d * 0.013 * big, e + d * 0.02 * big], Vector3.RIGHT, 8, func(t: float) -> float: return (0.0048 - 0.0012 * t) * big, true)
 		# (the eyelet it comes out of)
 		var ring := []
 		var c0: Vector3 = sh.c.torso(y0, a0, sh.lie + 0.0165)
@@ -720,9 +1017,9 @@ static func _strings(b, sh: Shell, nl, cord: Color, tip: Color) -> void:
 		var up := sx.cross(nn)
 		for i in 11:
 			var an := TAU * i / 10.0
-			ring.append(c0 + (sx * cos(an) + up * sin(an)) * 0.0056)
+			ring.append(c0 + (sx * cos(an) + up * sin(an)) * 0.0056 * minf(big, 1.35))
 		b.group()
-		b.round_tube(ring, nn, 4, func(_t: float) -> float: return 0.0014, false)
+		b.round_tube(ring, nn, 4, func(_t: float) -> float: return 0.0014 * big, false)
 
 
 # ================================================================ a top
@@ -735,8 +1032,8 @@ static func top(sk: Skeleton3D, prefix: String, skin_hex: String, opts: Dictiona
 	var cloth := col(o["cloth"])
 	if not _cache.has(key):
 		_cache[key] = _top_mesh(c, o, nl)
-	c.put_skin_top(sk, prefix, skin_hex, nl, float(o["sleeve"]) + (0.04 if o["cut"] == "hoodie" else 0.0))
-	K.put(sk, prefix + "Cloth", _cache[key], mat(col(o["stitch"], cloth.darkened(0.16))))
+	c.put_skin_top(sk, prefix, skin_hex, nl, float(o["sleeve"]) + (0.04 if o["cut"] == "hoodie" else 0.028))
+	K.put(sk, prefix + "Cloth", _cache[key], look_mat(o, col(o["stitch"], cloth.darkened(0.16))))
 	Fit.attach(sk, prefix)
 
 
@@ -756,19 +1053,63 @@ static func _hem_rule(base: Callable) -> Callable:
 		return out
 
 
+# Where a yoke's edge goes on from the yoke's own cloth the two are lit as one.
+static func _one_light(b, sh: Shell, yoke: Dictionary, fix: Array) -> void:
+	var yc := col(yoke["col"])
+	var y0 := float(yoke["y"])
+	var x0 := float(yoke["x"])
+	var ons := {0: on_top(sh), 1: on_sleeve(sh, 1.0), -1: on_sleeve(sh, -1.0)}
+	for i in b.v.size():
+		var cc: Color = b.col[i]
+		if absf(cc.r - yc.r) + absf(cc.g - yc.g) + absf(cc.b - yc.b) > 0.002:
+			continue
+		var p: Vector3 = b.v[i]
+		var u: Vector2 = b.uv[i]
+		# (an edge's UV is its place on the surface; the cloth's own runs the other way round)
+		var arm := absf(p.x) > 0.27
+		var away := absf(absf(u.y) - x0) if arm else absf(u.y - y0)
+		var w := smoothstep(0.034, 0.012, away)
+		if w <= 0.0 or b.part[i] != P_FLEECE:
+			continue
+		var on: Callable = ons[int(signf(p.x)) if arm else 0]
+		var q := Vector2(u.x, -absf(u.y))
+		if not arm:
+			q = Vector2((PI * 0.5 - atan2(p.z - Cut.AXIS_Z, p.x)) * 0.17, u.y)
+		fix.append([i, T.nrm(on, q), w])
+
+
 static func _top_mesh(c, o: Dictionary, nl) -> ArrayMesh:
 	var sh := Shell.new(c, o)
 	var cloth := col(o["cloth"])
 	var rib := col(o["rib"], cloth)
 	var b := K.Bag.new()
 	var fix := []
+	var yoke = o.get("yoke")
 	b.use(_hem_rule(c.rule()))
-	_body(b, sh, nl, cloth, fix)
+	_body(b, sh, nl, cloth, fix, yoke)
+	if o.get("under") != null:
+		_under(b, sh, o["under"])
+	if sh.hoodie and o["flames"] != null:
+		# (the pocket lies over the front's middle)
+		var y0 := sh.hem + RIB_H
+		T.applique(b, on_top(sh), y0 - 0.002, T.flames(0.126, ROUND - 0.126, y0 + 0.014, 0.075, 0.2, 9, 1.7, 0.5, 5), 0.0034, col(o["flames"]["col"]), P_FLEECE, 0.0032, col(o["flames"]["edge"]), false, true)
 	if sh.hoodie and o["pocket"]:
-		_pocket(b, sh, cloth)
+		_pocket(b, sh, col(o["pocket_col"], cloth))
 	b.use(c.rule())
 	for side: float in [-1.0, 1.0]:
-		_sleeve(b, sh, side, cloth, fix)
+		_sleeve(b, sh, side, cloth, fix, yoke)
+		if sh.hoodie and o["flames"] != null:
+			var y1 := -(float(o["sleeve"]) + 0.002)
+			T.applique(b, on_sleeve(sh, side), y1, T.flames(0.0, ARM_ROUND, y1 + 0.02, 0.06, 0.16, 4, 4.0 + side, 0.5, 5), 0.0056, col(o["flames"]["col"]), P_FLEECE, 0.003, col(o["flames"]["edge"]), true, true)
+	if yoke != null:
+		var yc := col(yoke["col"])
+		var ye := col(yoke["edge"])
+		var r := float(yoke.get("deep", 0.05))
+		T.applique(b, on_top(sh), float(yoke["y"]) + 0.003, T.scallops(-ROUND * 0.5, ROUND * 0.5, float(yoke["y"]) - 0.004, r, 10, 6), YOKE_TH, yc, P_FLEECE, 0.0036, ye, true, true)
+		for side: float in [-1.0, 1.0]:
+			T.applique(b, on_sleeve(sh, side), -float(yoke["x"]) + 0.003, T.scallops(0.0, ARM_ROUND, -float(yoke["x"]) - 0.003, r * 0.8, 5, 6), YOKE_TH, yc, P_FLEECE, 0.0034, ye, true, true)
+	if yoke != null:
+		_one_light(b, sh, yoke, fix)
 	if sh.hoodie:
 		_hood(b, sh, nl, cloth, col(o["lining"], cloth.darkened(0.3)))
 		_strings(b, sh, nl, col(o["cord"]), col(o["tip"]))
@@ -832,20 +1173,67 @@ static func _weave(o: Dictionary) -> float:
 	return P_DENIM if str(o["weave"]) == "denim" else P_TWILL
 
 
+# The figure's own rings lie closer over the hips than plain cloth needs: every other one there is passed over.
+static func _thin(b, c, at: int, segs: int) -> void:
+	# (a woman's own rings may have more points than asked for)
+	var tris := 0
+	for q in range(b.idx.size() - 1, -1, -3):
+		if b.idx[q] < at:
+			break
+		tris += 1
+	segs = b.v.size() - at - tris / 2
+	var n: int = (b.v.size() - at) / maxi(segs, 1)
+	if segs < 12 or n * segs != b.v.size() - at:
+		return
+	var keep := []
+	for i in n:
+		var y: float = b.v[at + i * segs + segs / 4].y
+		if keep.is_empty() or i == n - 1 or y < 1.0 or y - float(b.v[at + int(keep[-1]) * segs + segs / 4].y) > 0.0185:
+			keep.append(i)
+	var first := at
+	var k := 0
+	while k < b.idx.size() and (b.idx[k] < at):
+		k += 1
+	b.idx.resize(k)
+	for r in keep.size() - 1:
+		for j in segs:
+			var a: int = first + int(keep[r]) * segs + j
+			var a1: int = first + int(keep[r]) * segs + (j + 1) % segs
+			var e: int = first + int(keep[r + 1]) * segs + j
+			var e1: int = first + int(keep[r + 1]) * segs + (j + 1) % segs
+			var m: Vector3 = (b.v[a] + b.v[a1] + b.v[e] + b.v[e1]) * 0.25
+			var out: Vector3 = c.torso_n(maxf(m.y, 0.97), atan2(m.z - Cut.AXIS_Z, m.x))
+			b.tri(a, a1, e1, out)
+			b.tri(a, e1, e, out)
+
+
+# How worn the cloth is at p on the hips and the top of the thighs, and how open to the light it is there.
+static func _rubbed(p: Vector3) -> float:
+	var seat := smoothstep(-0.03, -0.1, p.z) * g(p.y - 1.08, 0.09) * smoothstep(0.02, 0.06, absf(p.x))
+	var thigh := smoothstep(0.03, 0.09, p.z) * smoothstep(1.16, 1.02, p.y) * smoothstep(0.03, 0.08, absf(p.x))
+	return clampf(0.4 * seat + 0.55 * thigh, 0.0, 1.0)
+
+
+static func _groin(p: Vector3) -> float:
+	return 1.0 - 0.3 * smoothstep(1.03, 0.97, p.y) * smoothstep(0.07, 0.0, absf(p.x))
+
+
 static func _hips(b, c, o: Dictionary, tint: Color, worn: Color) -> void:
 	var part := _weave(o)
 	var top: float = c.jeans_top
 	var d: float = c.jeans_d
 	b.group()
 	b.paint(tint, part)
-	var at: int = c.hips(b, d, top - 0.004, 34 if c.kind == "woman" else 38)
+	var segs := 36 if c.kind == "woman" else 40
+	var at: int = c.hips(b, d, top - 0.004, segs)
+	_thin(b, c, at, segs)
 	# Every upper has its own hips under these, down to the same crotch: lowest down the cloth stands off further, and hangs
 	# lower between the legs, so they never come through; it also laps over the thighs in one clean fold.
 	# Each point moves with the body's own point under it (not with where it was moved to: at the groin that is another
 	# thigh's share, and a sprint's lifted knee opened it).
 	var skin := K.Bag.new()
 	skin.use(c.rule())
-	c.hips(skin, 0.0008, top - 0.004, 34 if c.kind == "woman" else 38)
+	c.hips(skin, 0.0008, top - 0.004, 36 if c.kind == "woman" else 40)
 	var rule: Callable = c.rule()
 	var same: bool = skin.v.size() == b.v.size() - at
 	for i in range(at, b.v.size()):
@@ -865,11 +1253,9 @@ static func _hips(b, c, o: Dictionary, tint: Color, worn: Color) -> void:
 		b.uv[i] = Vector2(a * 0.17, p.y)
 		# plain seams: down each side, the middle of the back and the front
 		var s := minf(minf(absf(a), PI - absf(a)) * 0.19, absf(absf(a) - PI * 0.5) * 0.12)
-		b.uv2[i] = Vector2(1.0, s if s < 0.03 else 1.0)
-		var seat := smoothstep(-0.03, -0.1, p.z) * g(p.y - 1.08, 0.09) * smoothstep(0.02, 0.06, absf(p.x))
-		var thigh := smoothstep(0.03, 0.09, p.z) * smoothstep(1.16, 1.02, p.y) * smoothstep(0.03, 0.08, absf(p.x))
-		var cc := tint.lerp(worn, clampf(0.4 * seat + 0.55 * thigh, 0.0, 1.0))
-		b.col[i] = Color(cc.r, cc.g, cc.b, 1.0 - 0.3 * smoothstep(1.03, 0.97, p.y) * smoothstep(0.07, 0.0, absf(p.x)))
+		b.uv2[i] = Vector2(1.0, s if s < 0.056 else 1.0)
+		var cc := tint.lerp(worn, _rubbed(p))
+		b.col[i] = Color(cc.r, cc.g, cc.b, _groin(p))
 	# the waistband
 	var bh := 0.036
 	var bd: float = d + c.waist_out
@@ -895,17 +1281,30 @@ static func _hips(b, c, o: Dictionary, tint: Color, worn: Color) -> void:
 	for s: float in [-1.0, 1.0]:
 		var hw: float = c.torso(y0 - 0.09, 0.0).x
 		var pk := _on_hips(c, [[y0 + 0.002, 0.083 * s], [y0 - 0.03, 0.094 * s], [y0 - 0.062, 0.118 * s], [y0 - 0.086, (hw * 0.93) * s]], d + 0.0004, 12)
-		ribbon(b, pk[0], pk[1], 0.0115, 0.0022, tint, part)
+		ribbon(b, pk[0], pk[1], 0.0115, 0.0022, col(o["pocket_edge"], tint), part)
 		var yk := _on_hips(c, [[y0 - 0.05, 0.002 * s], [y0 - 0.036, 0.06 * s], [y0 - 0.026, hw * 0.92 * s]], d + 0.0002, 12, true)
 		ribbon(b, yk[0], yk[1], 0.0075, 0.0009, tint, part)
 		_back_pocket(b, c, o, s, y0 - 0.066, d, tint, worn)
 		if str(o["cut"]) == "jeans" or str(o["weave"]) == "denim":
 			for q: Array in [[pk[0][1], pk[1][1]], [pk[0][10], pk[1][10]]]:
 				_rivet(b, q[0], q[1], 0.0034, col(o["metal"]), 0.0024)
+		if o["flaps"] != null:
+			var fl2: Dictionary = o["flaps"]
+			var on := on_hips(c)
+			var fa := Vector2(ROUND * 0.5 - 0.094 * s, y0 - 0.078)
+			T.patch(b, on, fa, 0.108, 0.04, 0.0034, col(fl2["col"]), part, {"point": 0.014, "cut": 0.004, "nu": 8, "nv": 4, "puff": 0.001})
+			if str(fl2.get("edge", "")) != "":
+				var e := []
+				for u: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+					e.append(fa + Vector2(u * 0.054, -0.02 + 0.004 * u * u - 0.014 * (1.0 - absf(u))))
+				T.piping(b, T.run(on, e, 0, 0.002, false), 0.0024, col(fl2["edge"]))
+			T.button(b, on, fa + Vector2(0, -0.016), 0.0085, col(fl2["button"]), P_METAL, 0.0038)
 	# belt loops
-	for e: Array in [[0.075, false], [-0.075, false], [0.13, true], [-0.13, true], [0.0, true]]:
+	for e: Array in [] if o["belt"] != null else [[0.075, false], [-0.075, false], [0.13, true], [-0.13, true], [0.0, true]]:
 		var lp := _on_hips(c, [[top + 0.0015, e[0]], [top - 0.006, e[0]], [top - bh * 0.6, e[0]], [top - bh - 0.004, e[0]], [top - bh - 0.009, e[0]]], bd + 0.0003, 7, e[1])
 		ribbon(b, lp[0], lp[1], 0.0125, 0.0018, tint, part)
+	if o["belt"] != null:
+		return
 	# the button
 	var ab: float = c.a_at(top - bh * 0.5, 0.004)
 	_rivet(b, c.torso(top - bh * 0.5 - 0.006, ab, bd + 0.0006), c.torso_n(top - bh * 0.5, ab), 0.0085, col(o["metal"]), 0.004)
@@ -953,23 +1352,19 @@ static func _back_pocket(b, c, _o: Dictionary, s: float, y1: float, d: float, ti
 			func(_i: int) -> float: return part)
 
 
-# One leg, falling straight (garment_kit.gd's trouser_pt, on this body).
-static func _leg(b, c, side: float, o: Dictionary, tint: Color, worn: Color) -> void:
+# One leg's cloth, falling straight (garment_kit.gd's trouser_pt, on this body): (y, angle from the front toward the
+# outside, off the cloth) -> the point.
+static func _leg_pt(c, side: float, o: Dictionary) -> Callable:
 	var jeans := str(o["cut"]) == "jeans"
 	var hem := float(o["hem"])
-	var part := _weave(o)
 	var ease := float(o["ease"])
 	var kr: float = c.leg_point(side, c.KNEE.y, PI * 0.5).distance_to(c.leg_center(side, c.KNEE.y))
 	var turn := float(o["turnup"])
 	var t := {"hem": hem, "ease_top": 0.008, "ease_knee": ease, "phase": 0.9 if side > 0.0 else 2.4}
 	if jeans:
-		t.merge({"hang": kr + ease + 0.004, "taper": 0.94, "stack": 0.0045 if turn <= 0.0 else 0.0025, "knee": 0.0024, "drop": 0.012 if turn <= 0.0 else 0.0, "fold_h": 0.15})
-	var n := 18 if c.kind == "woman" else 20
-	var ys := []
-	for y: float in GK.trouser_ys(c, c.LEG_TOP - 0.02, hem, 0.15, jeans):
-		if ys.is_empty() or y <= hem + 0.0001 or (float(ys[-1]) - y > 0.019 and y > hem + 0.009):
-			ys.append(y)
-	var pt := func(y: float, a: float, e: float) -> Vector3:
+		var stack := float(o["stack"])
+		t.merge({"hang": kr + ease + 0.004, "taper": 0.94, "stack": stack if stack >= 0.0 else (0.0045 if turn <= 0.0 else 0.0025), "knee": 0.0024, "drop": 0.012 if turn <= 0.0 else 0.0, "fold_h": 0.15})
+	return func(y: float, a: float, e: float) -> Vector3:
 		var yy := y
 		if float(t.get("drop", 0.0)) != 0.0 and y < hem + 0.06:
 			yy -= float(t["drop"]) * smoothstep(hem + 0.06, hem, y) * (0.5 - 0.5 * cos(a))
@@ -981,6 +1376,20 @@ static func _leg(b, c, side: float, o: Dictionary, tint: Color, worn: Color) -> 
 		else:
 			ex += 0.003 * g(y - 0.93, 0.06) * (0.5 + 0.5 * sin((y + 0.06 * a * signf(cos(a))) / 0.042 * TAU)) * smoothstep(0.1, 0.8, cos(a))
 		return GK.trouser_pt(c, side, yy, a, t, ex)
+
+
+static func _leg(b, c, side: float, o: Dictionary, tint: Color, worn: Color) -> void:
+	var jeans := str(o["cut"]) == "jeans"
+	var hem := float(o["hem"])
+	var part := _weave(o)
+	var turn := float(o["turnup"])
+	# (a multiple of four, so a row of points runs down each seam)
+	var n := 20
+	var ys := []
+	for y: float in GK.trouser_ys(c, c.LEG_TOP - 0.02, hem, 0.15, jeans):
+		if ys.is_empty() or y <= hem + 0.0001 or (float(ys[-1]) - y > 0.0265 and y > hem + 0.009):
+			ys.append(y)
+	var pt := _leg_pt(c, side, o)
 	var rows := []
 	for y: float in ys:
 		var row := []
@@ -1000,7 +1409,7 @@ static func _leg(b, c, side: float, o: Dictionary, tint: Color, worn: Color) -> 
 			func(i: int, j: int) -> Vector2:
 				var a := TAU * (j % n) / n
 				var s := absf(absf(wrapf(a, -PI, PI)) - PI * 0.5) * 0.08
-				return Vector2(float(ys[i]) - hem if i < ys.size() and turn <= 0.0 else 1.0, s if s < 0.03 and i < ys.size() else 1.0),
+				return Vector2(float(ys[i]) - hem if i < ys.size() and turn <= 0.0 and str(o["fray"]) == "" else 1.0, s if s < 0.056 and i < ys.size() else 1.0),
 			func(i: int, j: int) -> Color:
 				if i >= ys.size():
 					return Color(tint.r, tint.g, tint.b, 0.5)
@@ -1008,9 +1417,10 @@ static func _leg(b, c, side: float, o: Dictionary, tint: Color, worn: Color) -> 
 				var y: float = ys[i]
 				var f := smoothstep(0.2, 0.95, cos(a)) * (0.75 * g(y - 0.86, 0.17) + 0.8 * g(y - 0.615, 0.06))
 				f += 0.35 * smoothstep(-0.4, -0.95, cos(a)) * g(y - 0.95, 0.12)
-				var cc := tint.lerp(worn, clampf(f, 0.0, 1.0))
-				var inn := smoothstep(0.92, 1.02, y) * smoothstep(-0.5, -0.95, sin(a))
 				var p0: Vector3 = rows[i][j % n]
+				var hip := smoothstep(0.9, 0.99, y)
+				var cc := tint.lerp(worn, lerpf(clampf(f, 0.0, 1.0), _rubbed(p0), hip))
+				var inn := smoothstep(0.92, 1.02, y) * smoothstep(-0.5, -0.95, sin(a))
 				var q: Vector3 = c.leg_center(side, p0.y)
 				var r := Vector2(p0.x - q.x, p0.z - q.z).length()
 				var dent := 0.0
@@ -1018,7 +1428,7 @@ static func _leg(b, c, side: float, o: Dictionary, tint: Color, worn: Color) -> 
 					var p1: Vector3 = rows[i - 2][j % n]
 					var p2: Vector3 = rows[i + 2][j % n]
 					dent = maxf((Vector2(p1.x - q.x, p1.z - q.z).length() + Vector2(p2.x - q.x, p2.z - q.z).length()) * 0.5 - r, 0.0)
-				return Color(cc.r, cc.g, cc.b, clampf(1.0 - 0.35 * inn - 90.0 * dent, 0.62, 1.0)),
+				return Color(cc.r, cc.g, cc.b, lerpf(clampf(1.0 - 0.35 * inn - 90.0 * dent, 0.62, 1.0), _groin(p0), hip)),
 			func(_i: int) -> float: return part)
 	if turn > 0.0:
 		var tc := col(o["turnup_col"])
@@ -1039,6 +1449,179 @@ static func _leg(b, c, side: float, o: Dictionary, tint: Color, worn: Color) -> 
 					return Vector2(1.0, s if s < 0.03 else 1.0),
 				func(i: int, _j: int) -> Color: return Color(tc.r, tc.g, tc.b, [0.6, 0.8, 1.0, 1.0, 1.0, 0.9, 0.7, 0.5][i]),
 				func(_i: int) -> float: return part)
+		if str(o["turnup_edge"]) != "":
+			T.piping(b, T.ring(on_leg(c, side, o), LEG_ROUND, hem + turn + 0.0004, 28, 0.0036), 0.0026, col(o["turnup_edge"]), T.P_SATIN, true)
+	_leg_trims(b, c, side, o, tint)
+
+
+# A point down the outside of a leg, `x` in front of its seam: on the hips' cloth high up, the leg's lower down.
+static func _outside(c, side: float, o: Dictionary) -> Callable:
+	var hips := on_hips(c)
+	var leg := on_leg(c, side, o)
+	return func(q: Vector2, d: float) -> Vector3:
+		var p: Vector3 = leg.call(Vector2(0.08 * PI * 0.5 - q.x, q.y), d)
+		if q.y < 0.94:
+			return p
+		var h: Vector3 = hips.call(Vector2(side * (0.17 * PI * 0.5 - q.x), q.y), d)
+		# (above the thigh there is no leg: only the hips)
+		return p.lerp(h, maxf(clampf(0.5 + (h.x - p.x) * side / 0.006, 0.0, 1.0), smoothstep(1.07, 1.13, q.y)))
+
+
+static func _leg_trims(b, c, side: float, o: Dictionary, tint: Color) -> void:
+	var part := _weave(o)
+	var hem := float(o["hem"])
+	var on := on_leg(c, side, o)
+	for e: Dictionary in o["pipes"]:
+		var line := []
+		var y := float(c.jeans_top) - 0.042
+		var end := hem + float(o["turnup"]) + 0.002
+		var n := int(ceil((y - end) / 0.026))
+		for i in n + 1:
+			line.append(Vector2(float(e.get("x", 0.0)), lerpf(y, end, float(i) / n)))
+		T.piping(b, T.run(_outside(c, side, o), line, 0, 0.0006, false), float(e.get("r", 0.0026)), col(e["col"]))
+	if str(o["fray"]) != "":
+		var pt := _leg_pt(c, side, o)
+		var line := [[], []]
+		for i in 56:
+			var a := TAU * i / 56.0
+			line[0].append(pt.call(hem + 0.001, a, -0.001))
+			line[1].append((pt.call(hem + 0.02, a, 0.01) as Vector3) - (pt.call(hem + 0.02, a, 0.0) as Vector3))
+			line[1][-1] = (line[1][-1] as Vector3).normalized()
+		T.fringe(b, line, 0.017, Vector3.DOWN, 0.0042, col(o["fray"]), T.P_SATIN, side * 3.0)
+		T.fringe(b, line, 0.011, Vector3.DOWN, 0.006, tint, T.P_SATIN, side * 7.0 + 1.0)
+	if o["feather"] != null and side > 0.0:
+		var f: Dictionary = o["feather"]
+		var y0 := hem + float(o["turnup"]) + 0.012
+		T.feather(b, on, [Vector2(0.066, y0), Vector2(0.058, y0 + 0.14), Vector2(0.034, y0 + 0.3), Vector2(0.044, y0 + 0.47), Vector2(0.074, y0 + 0.6)], 0.037, col(f["col"]), col(f["rib"]), 0.0016, 40)
+		T.feather(b, on, [Vector2(0.076, y0 + 0.01), Vector2(0.1, y0 + 0.09), Vector2(0.108, y0 + 0.18), Vector2(0.1, y0 + 0.27)], 0.021, col(f.get("col2", f["col"])), col(f["rib"]), 0.0016, 20)
+	if o["patch"] != null and side < 0.0:
+		var q: Dictionary = o["patch"]
+		var at := Vector2(0.008, c.KNEE.y + 0.012)
+		T.patch(b, on, at, 0.112, 0.122, 0.0026, col(q["col"]), T.P_CHECK, {"nu": 8, "nv": 9, "tilt": 0.09, "puff": 0.001})
+		var ring := []
+		for e: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]:
+			ring.append(at + Vector2(0.056 * e[0], 0.061 * e[1]).rotated(0.09))
+		T.stitches(b, func(p: Vector2, d: float) -> Vector3: return on.call(p, d + 0.0028), ring, 0.016, 0.0085, 0.0021, col(q["stitch"]), PI * 0.5 - 0.35)
+	if o["straps"] != null and side < 0.0:
+		var s: Dictionary = o["straps"]
+		var prof := [[-0.0135, 0.0, 0.7], [-0.0128, 0.0032, 0.95], [0.0, 0.004, 1.0], [0.0128, 0.0032, 0.95], [0.0135, 0.0, 0.7]]
+		for i in s["ys"].size():
+			var y := float(s["ys"][i])
+			var tilt := 0.05 if i % 2 == 0 else -0.04
+			var up := func(x: float) -> float: return y + tilt * 0.35 * sin(x / 0.08)
+			T.band(b, T.ring(on, LEG_ROUND, up, 26, 0.0008), prof, col(s["col"]), T.P_LEATHER, true, true)
+			# (the buckle, and the strap's loose end through it)
+			var bx := 0.045
+			var by: float = up.call(bx)
+			T.frame(b, on, Vector2(bx, by), 0.03, 0.036, 0.0031, col(s["metal"]), 0.0044)
+			T.band(b, T.run(on, [Vector2(bx - 0.008, by), Vector2(bx - 0.035, by - 0.001), Vector2(bx - 0.056, by - 0.007)], 5, 0.0042), prof, col(s["col"]), T.P_LEATHER, false, true, 0.86)
+			for k in 2:
+				T.stud(b, on, Vector2(bx - 0.026 - 0.013 * k, by - 0.001 - 0.002 * k), 0.0024, 0.0016, col(s["metal"]), true, 0.0076)
+	if o["cargo"] != null and side in o["cargo"]["sides"]:
+		var q: Dictionary = o["cargo"]
+		var w := float(q.get("w", 0.1))
+		var h := float(q.get("h", 0.12))
+		var at := Vector2(float(q.get("a", 0.9)) * 0.08, float(q.get("y", 0.8)))
+		var pc := col(q["col"])
+		T.patch(b, on, at, w, h, 0.0058, pc, part, {"nu": 8, "nv": 7, "puff": 0.004, "cut": 0.01})
+		var fa := at + Vector2(0.0, h * 0.5 - 0.018)
+		T.patch(b, func(p: Vector2, d: float) -> Vector3: return on.call(p, d + 0.0066), fa, w * 1.07, 0.044, 0.0036, col(q.get("flap", ""), pc), part, {"nu": 8, "nv": 4, "point": 0.013, "puff": 0.0015})
+		if str(q.get("edge", "")) != "":
+			var e := []
+			for p: Array in [[-1.0, 1.0], [-1.0, -1.0], [-0.5, -1.3], [0.0, -1.59], [0.5, -1.3], [1.0, -1.0], [1.0, 1.0]]:
+				e.append(fa + Vector2(float(p[0]) * w * 0.535, float(p[1]) * 0.022))
+			T.piping(b, T.run(on, e, 0, 0.0086, false), 0.0025, col(q["edge"]))
+		if q.has("stud"):
+			T.stud(b, on, fa + Vector2(0, -0.017), 0.0105, 0.007, col(q["stud"]), true, 0.0102)
+		if q.has("button"):
+			T.button(b, on, fa + Vector2(0, -0.017), 0.0098, col(q["button"]), P_METAL, 0.0104)
+
+
+# ================================================================ belts
+
+# A belt of its own mesh over the waistband: {"kind": "leather" or "rope", "col", "col2", "metal", "gem", "buckle", "studs",
+# "chain", "tassel"}. At most about 7 mm proud, its buckle a little more; fit.gd hides it under a long top.
+static func _belt_mesh(c, o: Dictionary) -> ArrayMesh:
+	var e: Dictionary = o["belt"]
+	var b := K.Bag.new()
+	b.use(c.rule())
+	var top: float = c.jeans_top
+	var dip := 0.0 if c.demon() else 0.006
+	# (q.y from the waistband's middle)
+	var on := func(q: Vector2, d: float) -> Vector3:
+		var a := PI * 0.5 - q.x / 0.17
+		return c.torso(top - 0.018 + q.y - dip * maxf(sin(a), 0.0), a, c.jeans_d + c.waist_out + d)
+	var tc := col(e["col"])
+	var metal := col(e.get("metal", "#d9a640"))
+	var rope := str(e["kind"]) == "rope"
+	var prof := [[-0.0175, -0.0008, 0.65], [-0.0166, 0.0024, 0.92], [-0.0135, 0.0032, 1.0], [0.0, 0.0034, 1.0], [0.0135, 0.0032, 1.0], [0.0166, 0.0024, 0.92], [0.0175, -0.0008, 0.65]]
+	if rope:
+		T.rope(b, T.ring(on, ROUND, 0.0, 60, 0.0036), 0.0092, tc, true)
+	else:
+		T.band(b, T.ring(on, ROUND, 0.0, 48, 0.0), prof, tc, T.P_LEATHER, true, true)
+	# the loops it runs through
+	var cloth := col(o["cloth"])
+	var over := 0.0118 if rope else 0.0036
+	for x: float in [0.088, -0.088, 0.235, -0.235, 0.39, -0.39, ROUND * 0.5]:
+		var line := T.run(on, [Vector2(x, 0.0225), Vector2(x, 0.019), Vector2(x, 0.0), Vector2(x, -0.019), Vector2(x, -0.0235)], 0, over, false)
+		line[0][0] = on.call(Vector2(x, 0.021), 0.0)
+		line[0][4] = on.call(Vector2(x, -0.022), 0.0)
+		T.band(b, line, [[-0.0072, -0.0005, 0.7], [-0.0066, 0.0018, 1.0], [0.0, 0.0021, 1.0], [0.0066, 0.0018, 1.0], [0.0072, -0.0005, 0.7]], cloth, _weave(o), false, true)
+	var hips := on_hips(c)
+	var drop := top - 0.018 - dip
+	if rope:
+		# knotted in front, its two ends hanging
+		var kx := 0.03
+		for s: float in [-1.0, 1.0]:
+			T.rope(b, T.run(on, [Vector2(kx - 0.012 * s, 0.011 * s), Vector2(kx + 0.006 * s, 0.006), Vector2(kx + 0.013 * s, -0.007 * s), Vector2(kx - 0.004 * s, -0.013)], 7, 0.0095), 0.0088, tc)
+			var len := 0.115 if s > 0.0 else 0.075
+			var x1 := kx + 0.018 * s
+			var line := T.run(hips, [Vector2(kx + 0.003 * s, drop - 0.004), Vector2(kx + 0.012 * s, drop - 0.03), Vector2(x1, drop - len * 0.6), Vector2(x1 + 0.003 * s, drop - len)], 9, 0.013)
+			T.rope(b, line, 0.0072, tc)
+			T.tassel(b, (line[0][-1] as Vector3) + Vector3(0, 0.008, 0.0), 0.062 if s > 0.0 else 0.05, 0.0125, col(e.get("tassel", e["col"])), metal)
+		return b.commit()
+	if e.get("studs", false):
+		var m := 36
+		for i in m:
+			var x := ROUND * (float(i) / m - 0.5) + ROUND * 0.5 / m
+			var near := absf(x) < 0.05
+			for l: float in [0.088, 0.235, 0.39, ROUND * 0.5]:
+				near = near or absf(absf(x) - l) < 0.013
+			if not near:
+				T.stud(b, on, Vector2(x, 0.0), 0.0098, 0.0062, metal, false, 0.0034)
+	match str(e.get("buckle", "frame")):
+		"wings":
+			for s: float in [-1.0, 1.0]:
+				for f: Array in [[-0.5, 0.034, 0.0055], [-0.18, 0.045, 0.0064], [0.12, 0.056, 0.007], [0.42, 0.064, 0.0072]]:
+					var u := Vector2(cos(f[0]) * s, sin(f[0]))
+					var a := u * 0.011
+					var q := a + u * float(f[1])
+					var hw := float(f[2])
+					T.blade(b, on, [a, a.lerp(q, 0.5) + Vector2(0.0, 0.0035), q], 7, func(t: float) -> float: return hw * smoothstep(-0.1, 0.35, t) * sqrt(maxf(1.0 - pow(t, 4.0), 0.0)) + 0.0004, 0.0034 + 0.0006 * float(f[0]), metal, P_METAL, metal.darkened(0.25), 0.0036)
+			T.plate(b, on, T.oval(Vector2.ZERO, 0.0195, 0.0195, 18), 0.0052, metal, P_METAL, 0.0016, 0.0034)
+			T.piping(b, T.run(on, T.oval(Vector2.ZERO, 0.0145, 0.0145, 16), 0, 0.0088, false), 0.0021, metal.lightened(0.25), P_METAL, true)
+			T.button(b, on, Vector2.ZERO, 0.0098, col(e.get("gem", "#7fc0ee")), P_RUBBER, 0.0084)
+		"horns":
+			for s: float in [-1.0, 1.0]:
+				T.blade(b, on, [Vector2(0.017 * s, 0.006), Vector2(0.034 * s, 0.013), Vector2(0.043 * s, 0.029), Vector2(0.036 * s, 0.047)], 9, func(t: float) -> float: return 0.0088 * pow(1.0 - t, 0.75) + 0.0003, 0.0052, metal, P_METAL, metal.darkened(0.3), 0.0036)
+			var face := []
+			for q: Array in [[0.0, -0.027], [0.012, -0.022], [0.022, -0.009], [0.026, 0.006], [0.021, 0.018], [0.009, 0.0165], [0.0, 0.014], [-0.009, 0.0165], [-0.021, 0.018], [-0.026, 0.006], [-0.022, -0.009], [-0.012, -0.022]]:
+				face.append(Vector2(q[0], q[1]))
+			T.plate(b, on, face, 0.0062, metal, P_METAL, 0.0018, 0.0034)
+			for s: float in [-1.0, 1.0]:
+				T.blade(b, on, [Vector2(0.0045 * s, -0.0015), Vector2(0.011 * s, 0.0025), Vector2(0.0175 * s, 0.0085)], 6, func(t: float) -> float: return 0.0044 * sin(PI * clampf(t, 0.03, 0.97)), 0.0012, col(e.get("gem", "#ff6a1e")), P_RUBBER, null, 0.0097)
+		"frame":
+			T.frame(b, on, Vector2(0.0, 0.0), 0.05, 0.044, 0.0038, metal, 0.004)
+	if e.get("chain", false):
+		for f: Array in [[-0.115, -0.33, 0.13]]:
+			var path := []
+			for i in 7:
+				var t := i / 6.0
+				var q := Vector2(lerpf(f[0], f[1], t), drop - 0.012 - float(f[2]) * 4.0 * t * (1.0 - t))
+				var p: Vector3 = hips.call(q, 0.0105)
+				path.append(p)
+			T.chain(b, path, 0.0215, 0.0027, metal.lightened(0.1))
+	return b.commit()
 
 
 # ================================================================ feet
@@ -1075,12 +1658,12 @@ static func _sneaker(b, c, side: float, o: Dictionary) -> void:
 	var lace := col(o["lace"])
 	b.use(c.rule())
 	var ts := []
-	for i in 17:
-		var t := i / 16.0
+	for i in 14:
+		var t := i / 13.0
 		ts.append(lerpf(t, 0.5 - 0.5 * cos(t * PI), 0.75))
 	ts.append_array([0.846, 0.852])
 	ts.sort()
-	var ns := 13
+	var ns := 11
 	var rows := []
 	for t: float in ts:
 		var row := []
@@ -1129,8 +1712,8 @@ static func _sneaker(b, c, side: float, o: Dictionary) -> void:
 	var cx := float(c.HIP_X) * side * (0.985 if c.demon() else 1.0)
 	var ring := []
 	var k := float(sh[2])
-	for i in 19:
-		var a := TAU * i / 18.0
+	for i in 15:
+		var a := TAU * i / 14.0
 		var y := 0.0865 + 0.012 * maxf(-cos(a), 0.0) + 0.007 * maxf(cos(a), 0.0) - 0.002 * absf(sin(a))
 		ring.append(Vector3(cx + sin(a) * 0.0385 * k, y, -0.066 + cos(a) * 0.0455))
 	b.group()
@@ -1160,25 +1743,131 @@ static func _sneaker(b, c, side: float, o: Dictionary) -> void:
 			var th := lerpf(PI * 0.27, PI * 0.73, u)
 			pts.append(_shoe_pt(c, side, zt.call(z + 0.006 * (u - 0.5) * (1.0 if i % 2 == 0 else -1.0)), th, 0.0052 + 0.0028 * sin(PI * u)))
 		b.group()
-		b.round_tube(pts, Vector3.UP, 5, func(_t: float) -> float: return 0.0027, true)
+		b.round_tube(pts, Vector3.UP, 4, func(_t: float) -> float: return 0.0028, true)
 	var kn := _shoe_pt(c, side, zt.call(0.002), PI * 0.5, 0.012)
 	for s: float in [-1.0, 1.0]:
 		var loop := [kn, kn + Vector3(0.012 * s, 0.006, 0.002), kn + Vector3(0.025 * s, 0.0, 0.007), kn + Vector3(0.026 * s, -0.007, 0.014), kn + Vector3(0.013 * s, -0.003, 0.009), kn]
 		b.group()
-		b.round_tube(K.spline(loop, 8), Vector3.FORWARD, 4, func(_t: float) -> float: return 0.0022, true)
+		b.round_tube(K.spline(loop, 7), Vector3.FORWARD, 3, func(_t: float) -> float: return 0.0022, true)
 		var tail := [kn, kn + Vector3(0.008 * s, -0.001, 0.011), kn + Vector3(0.019 * s, -0.013, 0.024), kn + Vector3(0.024 * s, -0.021, 0.03)]
 		b.group()
-		b.round_tube(K.spline(tail, 4), Vector3.UP, 4, func(_t: float) -> float: return 0.002, true)
+		b.round_tube(K.spline(tail, 4), Vector3.UP, 3, func(_t: float) -> float: return 0.002, true)
 	b.group()
 	b.blob(kn, 4, 6, func(d: Vector3) -> Vector3: return Vector3(d.x * 0.006, d.y * 0.0045, d.z * 0.005))
 
 
-static func _sock(b, c, side: float, tint: Color, y1: float) -> void:
+# A chunky boot: a thick lugged sole with a stitched welt, a capped toe, laces up its front, a padded top at "boot_top".
+static func _boot(b, c, side: float, o: Dictionary) -> void:
+	var shoe := col(o["shoe"])
+	var sole := col(o["sole"])
+	var lace := col(o["lace"])
+	var metal := col(o["metal"])
+	var y1 := float(o["boot_top"])
+	var sz: Array = SHOE[c.kind]
+	var cx := float(c.HIP_X) * side * (0.985 if c.demon() else 1.0)
+	b.use(c.rule())
+	# the foot
+	var ts := []
+	for i in 13:
+		var t := i / 12.0
+		ts.append(lerpf(t, 0.5 - 0.5 * cos(t * PI), 0.75))
+	ts.append_array([0.752, 0.76])
+	ts.sort()
+	var ns := 11
+	var rows := []
+	for t: float in ts:
+		var row := []
+		for j in ns:
+			row.append(_shoe_pt(c, side, t, PI * j / (ns - 1), 0.005 + (0.0035 if t > 0.755 else 0.0)) + Vector3(0, 0.006, 0))
+		rows.append(row)
+	b.group()
+	sheet(b, rows, false, func(p: Vector3) -> Vector3: return p - Vector3(cx, 0.03, clampf(p.z, -0.07, 0.15)),
+			func(i: int, j: int) -> Vector2: return Vector2(0.009 * j, 0.33 * float(ts[i])),
+			func(i: int, _j: int) -> Vector2: return Vector2(absf(float(ts[i]) - 0.756) * 0.33, 1.0),
+			func(i: int, j: int) -> Color: return T.shade(shoe, 0.65 if j == 0 or j == ns - 1 or absf(float(ts[i]) - 0.752) < 0.001 else 1.0),
+			func(_i: int) -> float: return T.P_LEATHER)
+	# the shaft, spreading over the instep
+	var on := func(q: Vector2, d: float) -> Vector3:
+		var a := q.x / 0.05
+		var e := 0.0085 + 0.004 * smoothstep(0.17, y1, q.y) + 0.034 * smoothstep(0.155, 0.075, q.y) * smoothstep(0.1, 0.95, cos(a)) + 0.0016 * sin(q.y * 190.0 + 1.2 * cos(a)) * g(q.y - 0.135, 0.03)
+		return c.leg_point(side, q.y, a, e + d)
+	var prof := []
+	for y: float in [0.05, 0.075, 0.1, 0.124, 0.145, 0.175, 0.215]:
+		if y < y1 - 0.02:
+			prof.append([y, 0.0, 1.0])
+	prof.append_array([[y1 - 0.014, 0.0, 0.7], [y1 - 0.012, 0.0036, 0.95], [y1 - 0.003, 0.0052, 1.0], [y1 + 0.004, 0.0032, 1.0], [y1 + 0.004, -0.001, 0.8], [y1 - 0.012, -0.0045, 0.5]])
+	rows = []
+	for e: Array in prof:
+		var row := []
+		for j in 16:
+			row.append(on.call(Vector2(TAU * j / 16.0 * 0.05, e[0]), e[1]))
+		rows.append(row)
+	b.group()
+	sheet(b, rows, true, func(p: Vector3) -> Vector3:
+			var q: Vector3 = c.leg_center(side, p.y)
+			return Vector3(p.x - q.x, 0.0, p.z - q.z),
+			func(i: int, j: int) -> Vector2: return Vector2(TAU * j / 16.0 * 0.05, float(prof[i][0])), flat2,
+			func(i: int, _j: int) -> Color: return T.shade(shoe, prof[i][2]), func(_i: int) -> float: return T.P_LEATHER)
+	# laces across, between two rows of eyelets, and a bow
+	var y := 0.122
+	var k := 0
+	while y < y1 - 0.018:
+		for s: float in [-1.0, 1.0]:
+			T.stud(b, on, Vector2(0.0165 * s, y), 0.004, 0.0024, metal, false, 0.0002)
+		T.piping(b, T.run(on, [Vector2(-0.0165, y + 0.003 * (k % 2)), Vector2(0.0, y + 0.002), Vector2(0.0165, y + 0.003 * ((k + 1) % 2))], 4, 0.0018), 0.0029, lace, P_LACE)
+		y += 0.0185
+		k += 1
+	y -= 0.012
+	for s: float in [-1.0, 1.0]:
+		T.piping(b, T.run(on, [Vector2(0.0, y), Vector2(0.013 * s, y + 0.008), Vector2(0.023 * s, y - 0.001), Vector2(0.012 * s, y - 0.006), Vector2(0.0, y)], 9, 0.0062), 0.0025, lace, P_LACE)
+		T.piping(b, T.run(on, [Vector2(0.0, y), Vector2(0.01 * s, y - 0.014), Vector2(0.014 * s, y - 0.03)], 4, 0.005), 0.0023, lace, P_LACE)
+	# the sole
+	var srows := []
+	var hh := 0.036
+	var sp := [[0.98, 0.0], [1.0, 0.4], [0.965, 0.5], [1.02, 0.62], [1.02, 0.93], [0.985, 1.0], [0.8, 1.0]]
+	var nr := 28
+	for q in sp.size():
+		var e: Array = sp[q]
+		var row := []
+		for i in nr:
+			var a := TAU * i / nr
+			var t := 0.5 - 0.5 * cos(a)
+			var re := sqrt(maxf(1.0 - pow(absf(2.0 * t - 1.0), 5.0), 0.0))
+			var lug := 0.94 if q < 2 and i % 2 == 0 else 1.0
+			var w := (K.curve(SHOE_W, t) * float(sz[2]) + 0.0125) * re * float(e[0]) * lug
+			var zz := lerpf(float(sz[0]) - 0.012, float(sz[1]) + 0.013, 0.5 + (t - 0.5) * float(e[0]) * lug)
+			row.append(Vector3(cx + side * (w * signf(sin(a)) - 0.004 * smoothstep(0.55, 0.9, t)), float(e[1]) * hh + 0.006 * smoothstep(0.88, 1.0, t) * (1.0 - float(e[1])), zz))
+		srows.append(row)
+	b.group()
+	sheet(b, srows, true, func(p: Vector3) -> Vector3: return Vector3(p.x - cx, 0.0, p.z - clampf(p.z, -0.06, 0.14)),
+			func(i: int, j: int) -> Vector2: return Vector2(0.02 * j, 0.004 * i), flat2,
+			func(i: int, j: int) -> Color: return T.shade(sole, [0.4, 0.8, 0.45, 1.0, 1.0, 0.9, 0.6][i] * (0.6 if i < 2 and j % 2 == 0 else 1.0)),
+			func(_i: int) -> float: return P_RUBBER)
+	var weltl := [[], []]
+	for i in nr:
+		var p: Vector3 = srows[5][i]
+		weltl[0].append(p)
+		weltl[1].append((Vector3(p.x - cx, 0.0, p.z - clampf(p.z, -0.06, 0.14)).normalized() + Vector3.UP).normalized())
+	T.piping(b, weltl, 0.0024, col(o["welt"]), T.P_ROPE if o.has("rope2") else T.P_SATIN, true)
+
+
+# stripes: [[how far below its top, how wide, colour], ...]
+static func _sock(b, c, side: float, tint: Color, y1: float, stripes := []) -> void:
 	var prof := []
 	for y: float in [0.07, 0.1, 0.14, 0.19, 0.24, 0.3, 0.36]:
 		if y < y1 - 0.012:
-			prof.append([y, 0.0034])
-	prof.append_array([[y1 - 0.008, 0.0036], [y1 - 0.0015, 0.0036], [y1, 0.0022], [y1 - 0.001, 0.0004]])
+			prof.append([y, 0.0034, tint])
+	prof.append_array([[y1 - 0.008, 0.0036, tint], [y1 - 0.0015, 0.0036, tint], [y1, 0.0022, tint], [y1 - 0.001, 0.0004, tint]])
+	for s: Array in stripes:
+		# (a doubled row at each edge: crisp)
+		var hi := y1 - float(s[0])
+		var lo := hi - float(s[1])
+		var sc := col(s[2])
+		prof = prof.filter(func(e: Array) -> bool: return e[0] < lo - 0.002 or e[0] > hi + 0.002)
+		var at := 0
+		while at < prof.size() and float(prof[at][0]) < lo:
+			at += 1
+		prof = prof.slice(0, at) + [[lo, 0.0035, tint], [lo, 0.0042, sc], [hi, 0.0042, sc], [hi, 0.0035, tint]] + prof.slice(at)
 	var rows := []
 	for e: Array in prof:
 		var row := []
@@ -1191,7 +1880,7 @@ static func _sock(b, c, side: float, tint: Color, y1: float) -> void:
 			var q: Vector3 = c.leg_center(side, p.y)
 			return Vector3(p.x - q.x, 0.0, p.z - q.z),
 			func(i: int, j: int) -> Vector2: return Vector2(j / 16.0, float(prof[i][0])), flat2,
-			func(i: int, _j: int) -> Color: return Color(tint.r, tint.g, tint.b, 1.0 if i < prof.size() - 1 else 0.7), func(_i: int) -> float: return P_SOCK)
+			func(i: int, _j: int) -> Color: return T.shade(prof[i][2], 1.0 if i < prof.size() - 1 else 0.7), func(_i: int) -> float: return P_SOCK)
 
 
 # The bare foot's outline over its top at z: `n` points from its outside round to its inside, `e` off it.
@@ -1314,10 +2003,15 @@ static func bottom(sk: Skeleton3D, prefix: String, skin_hex: String, opts: Dicti
 	var key := "%s %s" % [c.kind, str(o)]
 	if not _cache.has(key):
 		_cache[key] = _bottom_mesh(c, o)
-	var bare := str(o["feet"]) != "sneaker"
+	var bare := not str(o["feet"]) in ["sneaker", "boot"]
 	var y_top := float(o["hem"]) + 0.075 if str(o["cut"]) == "shorts" else (float(o["hem"]) + 0.06 if bare else 0.0)
 	c.put_skin_low(sk, prefix, skin_hex, y_top, bare, tail)
-	K.put(sk, prefix + "Cloth", _cache[key], mat(col(o["stitch"])))
+	var m := look_mat(o, col(o["stitch"]))
+	K.put(sk, prefix + "Cloth", _cache[key], m)
+	if o["belt"] != null:
+		if not _cache.has(key + " belt"):
+			_cache[key + " belt"] = _belt_mesh(c, o)
+		K.put(sk, prefix + "Belt", _cache[key + " belt"], m)
 	if tail and not c.demon():
 		# (white where the skin's own shader paints it)
 		var spec: Dictionary = TAIL.merged({"mat": Cut.skin_mat_of(c.kind + "_tail", Color(skin_hex))}, true).merged(o["tail"], true)
@@ -1335,8 +2029,11 @@ static func _bottom_mesh(c, o: Dictionary) -> ArrayMesh:
 		_leg(b, c, side, o, cloth, worn)
 		match str(o["feet"]):
 			"sneaker":
-				_sock(b, c, side, col(o["sock"]), float(o["sock_top"]))
+				_sock(b, c, side, col(o["sock"]), float(o["sock_top"]), o["sock_stripes"])
 				_sneaker(b, c, side, o)
+			"boot":
+				_sock(b, c, side, col(o["sock"]), float(o["sock_top"]), o["sock_stripes"])
+				_boot(b, c, side, o)
 			"sandal":
 				_sandal(b, c, side, o)
 	return _blend_hips(c, b.commit(), _weave(o))
@@ -1366,11 +2063,27 @@ static func _blend_hips(c, m: ArrayMesh, part: float) -> ArrayMesh:
 
 # ================================================================ the cloth's shader
 # COLOR.rgb the cloth's own colour as seen, COLOR.a how open to the light (folds, hollows). UV in metres (round, along).
-# UV2.x how far from a stitched edge, UV2.y how far from a plain seam (1: none).
+# UV2.x how far from a stitched edge, UV2.y how far from a plain seam (1: none). The rest are a look's own paint (look_mat):
+# a print on the chest, a raglan's sleeves, a stripe down the leg; all anti-aliased by their own width on the screen.
 const SHADER := """
 shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
 uniform vec3 stitch_col;
+uniform float stitch_w = 0.00055;
+uniform int print_kind = 0;
+uniform vec3 print_at = vec3(0.0, 1.6, 0.1);
+uniform vec3 pr1; uniform vec3 pr2; uniform vec3 pr3;
+uniform float flat_on = 0.0;
+uniform vec3 flat_col;
+uniform float rag_on = 0.0;
+uniform vec3 rag_col;
+uniform float stripe_w = 0.0;
+uniform vec3 stripe_col; uniform vec3 stripe_edge;
+uniform vec3 rope2 = vec3(1.0);
+uniform vec3 check2 = vec3(0.88, 0.7, 0.5);
+uniform vec3 star = vec3(0.84, 0.6, 0.17);
+uniform float ribs_on = 0.0;
+uniform vec3 ribs_col;
 varying vec3 rp;
 varying float part;
 varying vec4 vc;
@@ -1401,6 +2114,88 @@ float stitch(float d, float u, float w) {
 	float dash = smoothstep(0.1, 0.22, k) * smoothstep(0.92, 0.8, k);
 	return line * mix(0.65, dash, fine(u, 0.0042));
 }
+// how much of a pixel lies inside d < 0
+float cover(float d) { float w = max(fwidth(d) * 0.75, 1e-5); return 1.0 - smoothstep(-w, w, d); }
+// a tapered leaf from a to b: w its half width, bent sideways by `bend`; sharp 0 a round tip, 1 a point
+float leaf(vec2 p, vec2 a, vec2 b, float w, float bend, float sharp) {
+	vec2 u = b - a;
+	float L = length(u);
+	u /= L;
+	vec2 q = p - a;
+	float t = dot(q, u) / L;
+	float s = dot(q, vec2(-u.y, u.x));
+	float tc = clamp(t, 0.0, 1.0);
+	s -= bend * 4.0 * tc * (1.0 - tc);
+	float k = min(tc * 4.0, 1.0);
+	float prof = w * sqrt(max(k * (2.0 - k), 0.0)) * mix(sqrt(max(1.0 - tc * tc * tc * tc, 0.0)), pow(max(1.0 - tc, 0.0), 0.8), sharp);
+	return max(abs(s) - prof, max(-t, t - 1.0) * L);
+}
+// ink laid on the cloth: a touch raised
+void ink(inout vec3 c, inout float h, vec3 col, float d) {
+	float k = cover(d);
+	c = mix(c, col, k);
+	h = mix(h, h * 0.5 + 0.00045, k);
+}
+// a ring of light over a pair of spread wings (q: 1 = half the print's width)
+void halo_print(vec2 q, inout vec3 c, inout float h) {
+	vec2 m = vec2(abs(q.x), q.y);
+	for (int i = 0; i < 5; i++) {
+		float f = float(i);
+		float an = -0.72 + 0.36 * f;
+		vec2 dir = vec2(cos(an), sin(an));
+		vec2 a = vec2(0.055, -0.3) + dir * 0.05;
+		vec2 b = a + dir * (0.4 + 0.135 * f);
+		float d = leaf(m, a, b, 0.085 + 0.006 * f, 0.05, 0.0);
+		ink(c, h, pr2, d - 0.03);
+		vec3 fe = mix(pr1, pr3, smoothstep(0.35, 0.95, length(m - a) / length(b - a)) * 0.75);
+		ink(c, h, fe, d);
+		ink(c, h, mix(pr1, pr2, 0.35), leaf(m, a, mix(a, b, 0.8), 0.011, 0.05, 1.0));
+	}
+	ink(c, h, pr2, length((q - vec2(0.0, -0.33)) / vec2(0.8, 1.25)) - 0.105);
+	ink(c, h, pr3, length((q - vec2(0.0, -0.33)) / vec2(0.8, 1.25)) - 0.055);
+	// the ring, seen a little from below, and its rays
+	vec2 e = (q - vec2(0.0, 0.3)) / vec2(0.36, 0.15);
+	float r = (length(e) - 1.0) * mix(0.15, 0.36, smoothstep(0.2, 1.0, abs(normalize(e + vec2(1e-4)).x)));
+	ink(c, h, pr2, abs(r) - 0.052);
+	ink(c, h, mix(pr2, pr3, 0.75), abs(r + 0.006) - 0.017);
+	for (int i = 0; i < 4; i++) {
+		float an = 1.5708 - 0.42 * float(i);
+		vec2 dir = vec2(cos(an), sin(an));
+		vec2 o = vec2(0.0, 0.3) + dir * vec2(0.46, 0.27);
+		ink(c, h, pr2, leaf(m, o, o + dir * (i == 0 ? 0.24 : (i == 2 ? 0.2 : 0.14)), 0.026, 0.0, 1.0));
+	}
+}
+float flame_d(vec2 q, float k) {
+	float d = leaf(q, vec2(0.0, -0.86), vec2(0.07, 0.98), 0.36 * k, -0.1, 1.0);
+	d = min(d, leaf(q, vec2(-0.12, -0.8), vec2(-0.4, 0.42), 0.24 * k, 0.1, 1.0));
+	d = min(d, leaf(q, vec2(0.12, -0.8), vec2(0.45, 0.3), 0.23 * k, -0.09, 1.0));
+	return min(d, length((q - vec2(0.0, -0.44)) / vec2(1.0, 0.86)) * 0.93 - 0.44 * k);
+}
+// a grinning flame with horns
+void flame_print(vec2 q, inout vec3 c, inout float h) {
+	float sx = q.x < 0.0 ? -1.0 : 1.0;
+	vec2 m = vec2(abs(q.x), q.y);
+	float hd = leaf(m, vec2(0.3, -0.34), vec2(0.8, 0.5), 0.135, -0.17, 1.0);
+	ink(c, h, pr3, hd);
+	ink(c, h, mix(pr3, vec3(0.25, 0.1, 0.06), 0.55), max(hd + 0.02, 0.016 - abs(fract(dot(m, vec2(3.2, 5.6))) - 0.5) * 0.12));
+	ink(c, h, pr1, flame_d(q, 1.0));
+	ink(c, h, mix(pr1, pr2, 0.75), flame_d(q * vec2(1.22, 1.3) + vec2(0.0, 0.2), 1.0) );
+	ink(c, h, mix(pr2, vec3(1.0, 0.86, 0.4), 0.75), flame_d(q * vec2(1.85, 1.95) + vec2(0.0, 0.62), 1.0));
+	vec3 dk = vec3(0.09, 0.03, 0.03);
+	ink(c, h, dk, leaf(m, vec2(0.07, -0.43), vec2(0.29, -0.25), 0.07, 0.025, 0.4));
+	float gr = length((q - vec2(0.0, -0.45)) / vec2(1.0, 0.92)) - 0.25;
+	ink(c, h, dk, max(abs(gr) - 0.03, q.y + 0.56));
+	ink(c, h, pr3, leaf(m, vec2(0.13, -0.63), vec2(0.115, -0.77), 0.032, 0.0, 1.0));
+}
+float star5(vec2 p, float r) {
+	float a = atan(p.x, p.y);
+	float k = 6.28318 / 5.0;
+	a = abs(mod(a + k * 0.5, k) - k * 0.5);
+	vec2 q = length(p) * vec2(cos(a), sin(a));
+	vec2 e = vec2(0.45 * r * cos(k * 0.5), 0.45 * r * sin(k * 0.5)) - vec2(r, 0.0);
+	vec2 w = q - vec2(r, 0.0);
+	return (w.x * -e.y + w.y * e.x) * -1.0 / length(e);
+}
 void fragment() {
 	vec3 c = vc.rgb;
 	vec3 n = normalize(NORMAL);
@@ -1429,7 +2224,10 @@ void fragment() {
 		c *= 0.985 + 0.03 * n3(rp * 60.0);
 		sheen = 0.12;
 	} else if (part < 1.5) {
-		// ribbing: raised lines the long way
+		// ribbing: raised lines the long way, two stripes across it (UV2.y 0 .. 1 over the band)
+		if (ribs_on > 0.5 && UV2.y < 0.99) {
+			c = mix(c, ribs_col * mix(0.7, 1.0, vc.a), cover(min(abs(UV2.y - 0.27), abs(UV2.y - 0.7)) - 0.1));
+		}
 		float u = UV.x / 0.0046;
 		float f = fine(UV.x, 0.0046);
 		float k = smoothstep(0.15, 0.6, 0.5 + 0.5 * cos(TAU * u));
@@ -1491,6 +2289,83 @@ void fragment() {
 		float k = abs(sin(UV2.x * 90.0));
 		c *= 0.86 + 0.14 * k;
 		rough = 0.85;
+	} else if (part > 10.5) {
+		if (part < 11.5) {
+			// leather: a fine grain, a soft shine, a line stitched inside each edge
+			float gr = n3(rp * 520.0) * 0.6 + n3(rp * 210.0) * 0.4;
+			h += gr * 0.00022 * (1.0 - smoothstep(0.3, 1.0, length(fwidth(rp)) * 260.0));
+			c *= 0.9 + 0.16 * n3(rp * 55.0);
+			float e = UV2.x;
+			if (e < 0.03) {
+				c *= mix(0.72, 1.0, smoothstep(0.0, 0.0022, e));
+				st = max(st, stitch(e - 0.0042, UV.x + UV.y, stitch_w));
+				h -= 0.0003 * exp(-pow((e - 0.0042) / 0.0012, 2.0));
+			}
+			rough = 0.48;
+			spec = 0.45;
+		} else if (part < 12.5) {
+			// a rope of two colours, twisted
+			float t = UV.x / 0.03 + UV.y * 0.36;
+			float w = max(fwidth(t), 1e-4);
+			float k = abs(fract(t) - 0.5) * 2.0;
+			c = mix(c, rope2, smoothstep(0.5 - w, 0.5 + w, k));
+			float r = abs(sin(TAU * t));
+			h += r * 0.0016;
+			c *= 0.72 + 0.28 * sqrt(r);
+			c *= 0.94 + 0.06 * sin((UV.x * 900.0 - UV.y * 4.0) * 1.0) * fine(UV.x, 0.007);
+			rough = 0.7;
+			sheen = 0.2;
+		} else if (part < 13.5) {
+			// a woven check
+			vec2 k = UV / 0.028;
+			vec2 w = max(fwidth(k), vec2(1e-4));
+			vec2 b2 = smoothstep(vec2(0.25) - w, vec2(0.25) + w, abs(fract(k) - 0.5));
+			vec2 ln = 1.0 - smoothstep(vec2(0.045) - w * 0.5, vec2(0.045) + w, abs(fract(k + 0.0) - 0.5));
+			float tw = 0.5 + 0.5 * sin((UV.x + UV.y) * 2400.0);
+			tw = mix(0.5, tw, fine(UV.x + UV.y, 0.0026));
+			c = mix(c, vec3(0.07, 0.05, 0.06), 0.42 * (b2.x + b2.y) * (0.85 + 0.3 * tw));
+			c = mix(c, check2, 0.6 * max(ln.x, ln.y));
+			h += tw * 0.00012 + wr * 0.0012;
+			float e = UV2.x;
+			c *= mix(0.7, 1.0, smoothstep(0.0, 0.003, e));
+			rough = 0.9;
+			sheen = 0.15;
+		} else if (part < 14.5) {
+			// a brushed lining strewn with stars, every other row between
+			c *= 0.97 + 0.05 * n3(rp * 260.0);
+			vec2 k = UV / 0.021;
+			k.x += 0.5 * mod(floor(k.y), 2.0);
+			vec2 id = floor(k);
+			vec2 f = fract(k) - 0.5;
+			float a = h3(vec3(id, 1.0)) * 1.2 - 0.6;
+			f = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * f;
+			float d = star5(f, 0.3) * 0.021;
+			float in_s = cover(d);
+			c = mix(c, star, in_s);
+			h += 0.0004 * in_s;
+			rough = 0.9;
+			sheen = 0.2;
+		} else if (part < 15.5) {
+			c *= 0.96 + 0.05 * n3(rp * 300.0);
+			rough = 0.5;
+			spec = 0.4;
+			sheen = 0.25;
+		} else {
+			// satin stitch: threads slanting back from the rib, darker where they dive in
+			float u = UV.x;
+			float t = UV.y + abs(u) * -0.012;
+			float s = t / 0.0032;
+			float f = fine(t, 0.0032);
+			float k = 0.5 + 0.5 * sin(TAU * s);
+			h += k * 0.00035 * f;
+			c *= mix(0.95, 0.82 + 0.22 * k, f);
+			float barb = 0.5 + 0.5 * sin(TAU * t / 0.021);
+			c *= 0.9 + 0.12 * barb;
+			c *= 1.0 - 0.22 * exp(-pow(u / 0.07, 2.0)) - 0.16 * smoothstep(0.8, 1.0, abs(u));
+			rough = 0.42;
+			spec = 0.45;
+			sheen = 0.2;
+		}
 	} else {
 		float u = UV.x * 34.0;
 		float f = 1.0 - smoothstep(0.2, 0.5, fwidth(u));
@@ -1500,24 +2375,63 @@ void fragment() {
 		rough = 0.95;
 		sheen = 0.2;
 	}
+	// a raglan's sleeves run up to the collar, front and back, in their own colour
+	if (part < 2.5 && (part < 0.5 || part > 1.5)) {
+		if (rag_on > 0.5 && rp.y > 1.63) {
+			vec2 a = vec2(0.098, 1.9);
+			vec2 u = normalize(vec2(0.226, 1.64) - a);
+			vec2 q2 = vec2(abs(rp.x), rp.y) - a;
+			float d = dot(q2, vec2(-u.y, u.x)) + 0.012 * sin(clamp(dot(q2, u) / 0.29, 0.0, 1.0) * PI);
+			float w = max(fwidth(d), 1e-5);
+			c = mix(c, rag_col * (0.985 + 0.03 * n3(rp * 60.0)), smoothstep(-w, w, d));
+			if (flat_on > 0.5) {
+				float s = dot(q2, u);
+				float k = cover(abs(d) - 0.0042);
+				float z = 0.5 + 0.5 * sin(TAU * s / 0.0052);
+				c = mix(c, flat_col * mix(0.85, 0.7 + 0.35 * z, fine(s, 0.0052)), k);
+				h += k * (0.0009 + 0.0003 * z * fine(s, 0.0052));
+			}
+		}
+		if (print_kind > 0 && rp.z > 0.0 && abs(rp.x) < 0.2 && rp.y > 1.3) {
+			vec2 q2 = (rp.xy - print_at.xy) / print_at.z;
+			if (abs(q2.x) < 1.25 && abs(q2.y) < 1.3) {
+				if (print_kind == 1) { halo_print(q2, c, h); }
+				else { flame_print(q2, c, h); }
+			}
+		}
+		if (flat_on > 0.5 && abs(UV2.y) < 0.02) {
+			float k = cover(abs(UV2.y) - 0.0042);
+			float z = 0.5 + 0.5 * sin(TAU * UV.y / 0.0052);
+			c = mix(c, flat_col * mix(0.85, 0.7 + 0.35 * z, fine(UV.y, 0.0052)), k);
+			h += k * 0.0009 * fine(UV2.y, 0.008);
+		}
+	}
+	// a stripe down the outside of a leg, corded at its edges
+	if (stripe_w > 0.0 && part > 2.5 && part < 4.5 && abs(rp.x) > 0.115 && UV2.y < 0.05) {
+		float d = UV2.y;
+		c = mix(c, stripe_col * (0.96 + 0.05 * n3(rp * 90.0)), cover(d - stripe_w));
+		float e = abs(d - stripe_w);
+		c = mix(c, stripe_edge, cover(e - 0.0024));
+		h += 0.0014 * exp(-pow(e / 0.0024, 2.0));
+	}
 	// hems: two rows of stitching, the turned cloth a little thicker inside them
 	if (part < 4.5) {
 		float e = UV2.x;
 		if (e < 0.05) {
 			float s1 = part < 2.5 ? 0.0165 : 0.0085;
 			float s2 = part < 2.5 ? 0.0135 : 0.0035;
-			st = max(stitch(e - s1, UV.x + (part > 2.5 ? UV.y : 0.0), 0.00055), stitch(e - s2, UV.x + (part > 2.5 ? UV.y : 0.0) + 0.0021, 0.00055));
+			st = max(stitch(e - s1, UV.x + (part > 2.5 ? UV.y : 0.0), stitch_w), stitch(e - s2, UV.x + (part > 2.5 ? UV.y : 0.0) + 0.0021, stitch_w));
 			h += 0.0006 * (1.0 - smoothstep(s1 + 0.0004, s1 + 0.0018, e));
 			h -= 0.0005 * exp(-pow((e - s1) / 0.0012, 2.0));
 			c *= 1.0 - 0.13 * exp(-pow((e - s1 - 0.0012) / 0.0016, 2.0));
 		}
 		float d = UV2.y;
-		if (abs(d) < 0.02) {
+		if (abs(d) < 0.02 && flat_on < 0.5) {
 			// a sewn seam: a fine valley, its two lips
 			float v = exp(-pow(d / 0.0011, 2.0));
-			h += -0.0011 * v + 0.0005 * exp(-pow((abs(d) - 0.003) / 0.002, 2.0));
+			h += (-0.0011 * v + 0.0005 * exp(-pow((abs(d) - 0.003) / 0.002, 2.0))) * fine(d, 0.004);
 			c *= 1.0 - 0.2 * v * min(1.0, 0.0022 / max(fwidth(d), 1e-5));
-			if (part > 2.5) { st = max(st, stitch(d - 0.0045, UV.y, 0.00055)); }
+			if (part > 2.5) { st = max(st, stitch(d - 0.0045, UV.y, stitch_w)); }
 		}
 	}
 	if (st > 0.0) {
@@ -1533,7 +2447,7 @@ void fragment() {
 		c *= 0.84 + 0.16 * pow(face, 0.6);
 		c += c * sheen * pow(1.0 - face, 3.0);
 	}
-	if (fr < 0.5) { c *= 0.55; back = vec3(0.0); }
+	if (fr < 0.5) { c *= 0.7; back = vec3(0.0); }
 	NORMAL = n;
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = rough;

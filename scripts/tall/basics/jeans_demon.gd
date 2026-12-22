@@ -1,4 +1,5 @@
-# Black jeans over charcoal sneakers, for any demon, with a plain tail in the wearer's own skin.
+# Black jeans for any demon: a studded belt with a horned buckle and a chain at one hip, ember-red piping and stitching, a red check
+# patch sewn on one knee, frayed hems piled over charcoal sneakers. A plain tail in the wearer's own skin.
 # A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
 # options (cloth.gd's JEANS lists them all).
 extends RefCounted
@@ -12,15 +13,23 @@ const CROWN := ""
 const CROWN_LABEL := ""
 const LOOK := {
 	"cut": "jeans",
-	"cloth": "#202127",
-	"worn": "#30323b",
-	"stitch": "#5f5146",
-	"metal": "#8a8078",
+	"cloth": "#24252c",
+	"worn": "#3c3f4b",
+	"stitch": "#e04a20",
+	"stitch_w": 0.0009,
+	"metal": "#b8b4b0",
+	"stack": 0.0085,
+	"fray": "#a09aa0",
+	"belt": {"kind": "leather", "col": "#1a171a", "buckle": "horns", "metal": "#c4c0bc", "gem": "#ff6a1e", "studs": true, "chain": true},
+	"pocket_edge": "#a82a22",
+	"pipes": [{"x": 0.0, "col": "#cc3420", "r": 0.0034}],
+	"patch": {"col": "#c42a24", "stitch": "#f0d8a8"},
+	"check2": "#f0c070",
 	"shoe": "#2a282c",
 	"toe": "#d8d0c4",
 	"sole": "#d8d0c4",
-	"lace": "#cfc7bb",
-	"sock": "#38343a",
+	"lace": "#d8401e",
+	"sock": "#8a2020",
 	"tail": {},
 }
 

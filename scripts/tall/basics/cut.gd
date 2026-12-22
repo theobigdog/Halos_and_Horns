@@ -355,8 +355,9 @@ func _drop(m: ArrayMesh, nl: Neckline) -> ArrayMesh:
 	keep.resize(v.size())
 	for i in v.size():
 		var p := v[i]
+		# (and nothing past the collar on the shoulders, where the cloth slopes under the bare shoulder's line)
 		var ok := absf(p.x) > 0.24
-		if not ok:
+		if not ok and absf(p.x) < 0.15:
 			var a := atan2(p.z - neck_zc(p.y), p.x)
 			ok = p.y > nl.y(a) - 0.05
 		keep[i] = 1 if ok else 0

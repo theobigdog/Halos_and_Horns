@@ -1,4 +1,5 @@
-# A soft oxblood hoodie for any demon, its hood down, with dark leathery wings.
+# An oxblood hoodie for any demon, its hood down: flames of black cloth corded in ember orange up from the hem and cuffs, a black lining,
+# two soft cloth horns sewn on the hood, a black pocket, black cords with metal ends. Dark leathery wings.
 # A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
 # options (cloth.gd's HOODIE lists them all).
 extends RefCounted
@@ -13,11 +14,18 @@ const CROWN := ""
 const CROWN_LABEL := ""
 const LOOK := {
 	"cut": "hoodie",
-	"cloth": "#4a161d",
-	"lining": "#2a0e13",
-	"cord": "#d8cbbd",
-	"tip": "#8d8580",
-	"stitch": "#6e2a31",
+	"cloth": "#6a1a24",
+	"stitch": "#8e3a40",
+	"lining": "#1c1a1f",
+	"rib": "#1f1d22",
+	"cord": "#1f1d22",
+	"tip": "#c8c4c0",
+	"cord_r": 0.0056,
+	"hood_edge": "#e0601c",
+	"pocket_col": "#1f1d22",
+	"pocket_edge": "#ee6c1e",
+	"horns": {"col": "#26242a", "tip": "#e0601c"},
+	"flames": {"col": "#1f1d22", "edge": "#ee6c1e"},
 }
 
 

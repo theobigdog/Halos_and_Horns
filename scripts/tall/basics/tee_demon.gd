@@ -1,4 +1,5 @@
-# A plain charcoal T-shirt for any demon, with dark leathery wings.
+# A black baseball T-shirt for any demon: oxblood raglan sleeves, orange flat-lock seams, a grinning horned flame on the chest, a torn
+# hem with an oxblood layer showing through it. Dark leathery wings.
 # A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
 # options (cloth.gd's TEE lists them all).
 extends RefCounted
@@ -13,8 +14,19 @@ const CROWN := ""
 const CROWN_LABEL := ""
 const LOOK := {
 	"cut": "tee",
-	"cloth": "#2c2b30",
+	"cloth": "#26252b",
 	"stitch": "#47454b",
+	"rib": "#7c1f28",
+	"band": 1.2,
+	"neck_edge": "#e0601c",
+	"raglan": "#7c1f28",
+	"flat": "#d8581c",
+	"cuff": {"col": "#26252b", "edge": "#e0601c", "h": 0.032},
+	"print": "flame",
+	"print_at": [0.0, 1.58, 0.15],
+	"print_cols": ["#cf2a1a", "#ff8a1e", "#efe0c0"],
+	"hem_cut": "torn",
+	"under": {"col": "#7c1f28", "drop": 0.026, "edge": "#e0601c"},
 }
 
 

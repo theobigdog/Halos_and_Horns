@@ -1,4 +1,5 @@
-# A plain cream T-shirt for any angel, with plain white wings.
+# A cream ringer T-shirt for any angel: sky-blue ribbed collar and turned cuffs corded in gold, a ring of light over a pair of
+# spread wings printed on the chest, a shirt-tail hem with a pale blue layer under it. Plain white wings.
 # A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
 # options (cloth.gd's TEE lists them all).
 extends RefCounted
@@ -13,8 +14,17 @@ const CROWN := ""
 const CROWN_LABEL := ""
 const LOOK := {
 	"cut": "tee",
-	"cloth": "#e8dabd",
-	"stitch": "#c9b78f",
+	"cloth": "#eee0c2",
+	"stitch": "#c39a4a",
+	"rib": "#6fa6d8",
+	"band": 1.35,
+	"neck_edge": "#d9a036",
+	"cuff": {"col": "#6fa6d8", "edge": "#d9a036", "h": 0.036},
+	"print": "halo",
+	"print_at": [0.0, 1.595, 0.15],
+	"print_cols": ["#5f9fd8", "#d2942a", "#fffaf0"],
+	"hem_cut": "tail",
+	"under": {"col": "#a4cbe8", "drop": 0.032},
 }
 
 

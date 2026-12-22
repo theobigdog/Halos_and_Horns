@@ -9,6 +9,11 @@
 #     cloth, the cloth is drawn in under it as far as the body allows;
 #   - a man's or woman's hands, neck and shins take the very skin colour the head's own shader was given (some heads pass it one
 #     way, some another, and the same colour then shows lighter or darker: skin(), which a bottom uses too);
+#   - a bottom's belt (its own mesh) is hidden where the upper worn over it covers it: a coat 8 mm off the hips has no room
+#     for a buckle, and nobody would see it. A basic top never measures it;
+#   - most uppers bring hips of their own, painted down to the crotch. Over a basic bottom they are inside its cloth when
+#     standing, but a lifted knee opened them through the groin: those triangles are left out (a copy of the mesh, kept
+#     per look; the shared one is never touched);
 #   - it runs when the whole body is in the tree, so the piece itself changes nothing it did not add (the piece cache).
 extends Node
 
@@ -24,6 +29,11 @@ const TONE := {"Zombie": 0.74}
 
 @export var prefix := ""
 @export var fits := false          # a top: its cloth is fitted too
+
+const TUCK_Y := 1.42             # as high as a waistband comes (each body's own: jeans_top)
+
+# Creatures' bare bodies, bulkier than the trousers are cut for: from the waistband down they are drawn in under the cloth.
+const DRAW_IN := ["Frost_Upper", "Zombie_Upper"]
 
 static var _cache := {}
 
@@ -52,6 +62,8 @@ func _ready() -> void:
 	_done = true
 	_skin(sk)
 	if not fits:
+		_belt(sk)
+		_tuck(sk)
 		return
 	var ms := OF._meshes(sk, PackedStringArray([prefix + "Cloth"]), prefix)
 	if ms[0].is_empty():
@@ -59,7 +71,7 @@ func _ready() -> void:
 	var cloth: MeshInstance3D = ms[0][0]
 	var under := []
 	for mi: MeshInstance3D in ms[1]:
-		if not str(mi.name).to_lower().contains("tail"):
+		if not str(mi.name).to_lower().contains("tail") and not str(mi.name).ends_with("Belt"):
 			under.append(mi)
 	var hair := []
 	for n in sk.get_children():
@@ -85,6 +97,175 @@ func _ready() -> void:
 			mi.mesh = got[1]
 			mi.material_override = (under[got[2]] as MeshInstance3D).material_override
 			mi.visible = true
+
+
+# The other upper's own hips that lie inside this bottom's cloth, left out.
+func _tuck(sk: Skeleton3D) -> void:
+	var who := str(sk.get_meta("hh_body", "man"))
+	var belt := sk.get_node_or_null(prefix + "Belt") as MeshInstance3D
+	var bare := belt != null and belt.visible
+	var over: Array = OF._meshes(sk, PackedStringArray(), prefix)[1]
+	for n: String in DRAW_IN:
+		# (spiked shoulders reach as high as a head: over_fit.gd passes such a body over)
+		var mi := sk.get_node_or_null(n) as MeshInstance3D
+		if mi != null and mi.mesh != null and not mi in over:
+			over.append(mi)
+	for mi: MeshInstance3D in over:
+		var box := mi.mesh.get_aabb()
+		if box.end.y < 1.5 or box.position.y > (1.3 if bare else 1.17):
+			continue
+		# (where our belt shows, one of the upper's own round the hips would be a second one below it)
+		var key := "tuck %s %d %d" % [who, mi.mesh.get_instance_id(), int(bare)]
+		if not _cache.has(key):
+			_cache[key] = _tucked(who, mi.mesh, bare, str(mi.name) in DRAW_IN)
+		if _cache[key] != null:
+			mi.mesh = _cache[key]
+
+
+static func _tucked(who: String, m: Mesh, belts: bool, draw_in: bool) -> Mesh:
+	var c = Cut.of(who)
+	# (the hips' outline every 2 cm, and how far off it their cloth stands)
+	var y0 := 0.92
+	var dy := 0.02
+	var tab := []
+	for i in int((TUCK_Y - y0) / dy) + 2:
+		tab.append(c.slice(y0 + i * dy)[0])
+	var out := ArrayMesh.new()
+	var cut := 0
+	for s in m.get_surface_count():
+		var arr := m.surface_get_arrays(s)
+		if m.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES or arr[Mesh.ARRAY_INDEX] == null:
+			return null
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var inside := PackedByteArray()
+		inside.resize(v.size())
+		var loose := _hip_belts(v, idx, c) if belts else PackedByteArray()
+		for i in v.size():
+			var p := v[i]
+			if p.y > c.jeans_top + (0.07 if draw_in else -0.02) or p.y > TUCK_Y or p.y < y0 or absf(p.x) > 0.3:
+				continue
+			var r := Vector2(p.x, p.z - Cut.AXIS_Z)
+			var k := int(fposmod(atan2(r.x, r.y), TAU) / TAU * Cut.NTH + 0.5) % Cut.NTH
+			var f := (p.y - y0) / dy
+			var t := int(f)
+			var body := lerpf(tab[t][k], tab[t + 1][k], f - t)
+			if draw_in and r.length() < body + 0.13:
+				var most: float = lerpf(r.length(), minf(r.length(), body + c.jeans_d - 0.0015), smoothstep(c.jeans_top + 0.07, c.jeans_top, p.y))
+				r *= most / maxf(r.length(), 0.001)
+				v[i] = Vector3(r.x, p.y, r.y + Cut.AXIS_Z)
+				if p.y > c.jeans_top - 0.02:
+					continue
+			inside[i] = int(r.length() < body + c.jeans_d - 0.0004 + 0.005 * smoothstep(1.12, 1.02, p.y))
+		var keep := PackedInt32Array()
+		for t in idx.size() / 3:
+			if inside[idx[t * 3]] + inside[idx[t * 3 + 1]] + inside[idx[t * 3 + 2]] == 3 or (belts and loose[idx[t * 3]] == 1):
+				cut += 1
+			else:
+				keep.append_array([idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]])
+		if keep.is_empty():
+			continue
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.surface_get_format(s) & (0xFFF << Mesh.ARRAY_FORMAT_CUSTOM_BASE))
+		if m.surface_get_material(s) != null:
+			out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
+	return out if cut > 0 and out.get_surface_count() > 0 else null
+
+
+# Which points belong to a belt round the hips: pieces of the mesh joined to nothing else, lying wholly below our waistband's
+# top and close to the body (the strap itself, its buckle, its studs), if one of them goes all the way round.
+static func _hip_belts(v: PackedVector3Array, idx: PackedInt32Array, c) -> PackedByteArray:
+	var up := PackedInt32Array()
+	up.resize(v.size())
+	var at := {}
+	for i in v.size():
+		var k := Vector3i((v[i] * 5000.0).round())
+		up[i] = at.get_or_add(k, i)
+	for t in range(0, idx.size(), 3):
+		var a := _root(up, idx[t])
+		for q in [idx[t + 1], idx[t + 2]]:
+			var e := _root(up, q)
+			if e != a:
+				up[maxi(a, e)] = mini(a, e)
+				a = mini(a, e)
+	var boxes := {}
+	for i in v.size():
+		var r := _root(up, i)
+		boxes[r] = (boxes[r] as AABB).expand(v[i]) if boxes.has(r) else AABB(v[i], Vector3.ZERO)
+	var out := PackedByteArray()
+	out.resize(v.size())
+	var round := false
+	var ok := {}
+	var wide: Array = c.slice(1.2)[0]
+	var most := 0.0
+	for w: float in wide:
+		most = maxf(most, w)
+	for r: int in boxes:
+		var b: AABB = boxes[r]
+		ok[r] = b.position.y > 1.1 and b.end.y < c.jeans_top - 0.012 and maxf(absf(b.position.x), absf(b.end.x)) < most + 0.04
+		round = round or (ok[r] and b.size.x > 0.25 and b.size.z > 0.16 and b.size.y < 0.1)
+	if round:
+		for i in v.size():
+			out[i] = int(ok[_root(up, i)])
+	return out
+
+
+static func _root(up: PackedInt32Array, i: int) -> int:
+	while up[i] != i:
+		i = up[i]
+	return i
+
+
+# The belt shows if the upper leaves the waistband bare.
+func _belt(sk: Skeleton3D) -> void:
+	var belt := sk.get_node_or_null(prefix + "Belt") as MeshInstance3D
+	if belt == null:
+		return
+	var who := str(sk.get_meta("hh_body", "man"))
+	# (a basic top always hangs over it)
+	for n in sk.get_children():
+		if n != self and n.get_script() == get_script() and n.fits:
+			var cl := sk.get_node_or_null(n.prefix + "Cloth") as MeshInstance3D
+			if cl != null and cl.mesh.get_aabb().position.y < 1.2:
+				belt.visible = false
+				return
+	var over := []
+	var key := "belt " + who
+	for mi: MeshInstance3D in OF._meshes(sk, PackedStringArray(), prefix)[1]:
+		var box := mi.mesh.get_aabb()
+		if box.end.y > 1.5 and box.position.y < 1.39:
+			over.append(mi)
+			key += " %d" % mi.mesh.get_instance_id()
+	if over.is_empty():
+		return
+	if not _cache.has(key):
+		_cache[key] = _covered(who, over)
+	belt.visible = not _cache[key]
+
+
+static func _covered(who: String, over: Array) -> bool:
+	var c = Cut.of(who)
+	var ny := OF._ny()
+	var y0 := int((c.jeans_top - 0.03 - OF.Y0) / OF.DY)
+	var y1 := int((c.jeans_top - 0.006 - OF.Y0) / OF.DY)
+	var want := PackedByteArray()
+	want.resize(OF.NA * ny)
+	for a in OF.NA:
+		for y in range(y0, y1 + 1):
+			want[a * ny + y] = 1
+	var reach := OF._under_reach(over, want)
+	var hid := 0
+	var tight := 0
+	var s: PackedFloat32Array = c.slice(c.jeans_top - 0.018)[0]
+	for a in OF.NA:
+		var r := -1.0
+		for y in range(y0, y1 + 1):
+			r = maxf(r, reach[a * ny + y])
+		var band: float = s[int((a + 0.5) / OF.NA * Cut.NTH) % Cut.NTH] + c.jeans_d + c.waist_out
+		hid += int(r > band - 0.001)
+		tight += int(r > band - 0.001 and r < band + 0.01)
+	return hid > OF.NA * 0.6 or tight > OF.NA * 0.2
 
 
 # The head's own skin colour, as its material holds it, given to this piece's bare skin.
@@ -155,14 +336,11 @@ static func _work(who: String, cloth: MeshInstance3D, under: Array, hair: Array)
 		mi.free()
 	for i in g.size():
 		g[i] = minf(g[i], MOST)
-	var pull := _under_hair(who, cloth, hair)
-	if not pull.is_empty():
-		if g.is_empty():
-			g.resize(pull.size())
-		for i in g.size():
-			g[i] -= pull[i]
 	if not g.is_empty():
 		out[0] = OF._pushed_mesh(cloth.mesh, g)
+	var pull := _under_hair(who, cloth, hair)
+	if not pull.is_empty():
+		out[0] = _drawn_in(who, out[0] if out[0] != null else cloth.mesh, pull, hair)
 	if not middle and at >= 0:
 		out[1] = _hips(who, under[at])
 	return out
@@ -219,7 +397,8 @@ static func _under_hair(who: String, cloth: MeshInstance3D, hair: Array) -> Pack
 				continue
 			var s: PackedFloat32Array = c.slice(yy)[0]
 			var body := s[int(th / TAU * Cut.NTH) % Cut.NTH]
-			room[i] = maxf(lo[i] - body - 0.0045, 0.0)
+			# (below the collar no skin is drawn under a top: there it may go in a little further)
+			room[i] = maxf(lo[i] - body - 0.0045 + 0.008 * smoothstep(1.79, 1.74, yy), 0.0)
 			if near[i] < INF and hi[i] > near[i] - 0.003:
 				need[i] = minf(hi[i] - near[i] + 0.003, room[i])
 				any = any or need[i] > 0.0
@@ -229,6 +408,156 @@ static func _under_hair(who: String, cloth: MeshInstance3D, hair: Array) -> Pack
 	for i in n:
 		need[i] = minf(need[i], room[i])
 	return OF._blur(need, ny, 1, 1)
+
+
+# How deep the cloth goes in at p (`pull`: per bin, measured level, straight out from the axis), and which way: along the
+# body's own normal. High on the chest the cloth lies nearly flat: moved level it slid over itself there, and its faces
+# turned over in dark specks.
+static func _depth(pull: PackedFloat32Array, n: Vector3, p: Vector3) -> float:
+	var ny := OF._ny()
+	var d := Vector2(p.x, p.z) - OF.AXIS
+	var fa := fposmod(atan2(d.x, d.y), TAU) / TAU * OF.NA - 0.5
+	var fy := clampf((p.y - OF.Y0) / OF.DY - 0.5, 0.0, ny - 1.001)
+	var a0 := int(floor(fa))
+	var y0 := int(fy)
+	var row := func(a: int) -> float: return lerpf(pull[posmod(a, OF.NA) * ny + y0], pull[posmod(a, OF.NA) * ny + y0 + 1], fy - y0)
+	var k := smoothstep(1.84, 1.79, p.y) * smoothstep(0.25, 0.2, absf(p.x))
+	return lerpf(row.call(a0), row.call(a0 + 1), fa - a0) * k * maxf(n.dot(Vector3(d.x, 0.0, d.y).normalized()), 0.0)
+
+
+# Where p stands on the body: [the point on the skin below it, the skin's normal there, how far off it p is].
+static func _foot(c, p: Vector3) -> Array:
+	var y := p.y
+	var a := atan2(p.z - Cut.AXIS_Z, p.x)
+	var n := Vector3.ZERO
+	var t := Vector3.ZERO
+	var e := 0.0
+	for i in 4:
+		n = c.torso_n(y, a)
+		t = c.torso(y, a, 0.0)
+		e = (p - t).dot(n)
+		var q := p - n * e
+		y = clampf(y + (q.y - t.y) * 0.8, 1.6, 1.86)
+		a = atan2(q.z - Cut.AXIS_Z, q.x)
+	return [p - n * e, n, e]
+
+
+const HOOD_OFF := 0.014         # what stands further off the body than this, up by the neck, is a hood (or a big collar)
+const LINING := 1.002           # UV2.y of a hood's lining (cloth.gd's _hood marks it so; to the shader it's 1)
+
+# The points of a top's hood, lining, lip and horns, each with its foot on the body: the pieces of the mesh that lie wholly
+# up by the neck (the body of the top, its sleeves and its cords all reach lower).
+static func _hood_feet(c, arr: Array) -> Dictionary:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var feet := {}
+	if arr[Mesh.ARRAY_INDEX] == null:
+		return feet
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var up := PackedInt32Array(range(v.size()))
+	for t in range(0, idx.size(), 3):
+		var a := _root(up, idx[t])
+		for q in [idx[t + 1], idx[t + 2]]:
+			var e := _root(up, q)
+			if e != a:
+				up[maxi(a, e)] = mini(a, e)
+				a = mini(a, e)
+	var low := {}
+	for i in v.size():
+		var r := _root(up, i)
+		# (an arm, held straight out, is as high up: too far aside)
+		low[r] = minf(float(low.get(r, INF)), v[i].y if absf(v[i].x) < 0.27 else 0.0)
+	var off := {}
+	for i in v.size():
+		var r := _root(up, i)
+		if float(low[r]) > 1.62:
+			feet[i] = _foot(c, v[i])
+			off[r] = maxf(float(off.get(r, 0.0)), feet[i][2])
+	for i: int in feet.keys():
+		# (a flat collar isn't one)
+		if float(off[_root(up, i)]) < HOOD_OFF + 0.004:
+			feet.erase(i)
+	return feet
+
+
+# How much of its height a hood keeps, per step round the neck, to lie under the hair that falls over it there.
+static func _hood_room(c, v: PackedVector3Array, feet: Dictionary, hair: Array) -> PackedFloat32Array:
+	var n := OF.NA
+	var hood := PackedFloat32Array()
+	var lock := PackedFloat32Array()
+	hood.resize(n)
+	lock.resize(n)
+	lock.fill(INF)
+	for i: int in feet:
+		var f: Array = feet[i]
+		if (f[0] as Vector3).y > 1.74:
+			var b := OF._bin(f[0]).x
+			hood[b] = maxf(hood[b], f[2])
+	for mi: MeshInstance3D in hair:
+		for s in mi.mesh.get_surface_count():
+			for p: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				if p.y < 1.72 or p.y > 1.9 or absf(p.x) > 0.24:
+					continue
+				var f := _foot(c, p)
+				if (f[0] as Vector3).y > 1.74 and f[2] < 0.08:
+					var b := OF._bin(f[0]).x
+					lock[b] = minf(lock[b], f[2])
+	var keep := PackedFloat32Array()
+	keep.resize(n)
+	for i in n:
+		keep[i] = 1.0
+		for d in range(-1, 2):
+			var k := posmod(i + d, n)
+			if hood[k] > HOOD_OFF + 0.002 and lock[k] < hood[k] + 0.003:
+				keep[i] = minf(keep[i], clampf((lock[k] - 0.003 - HOOD_OFF) / (hood[k] - HOOD_OFF), 0.15, 1.0))
+	for r in 2:
+		var was := keep.duplicate()
+		for i in n:
+			keep[i] = (was[posmod(i - 1, n)] + was[i] * 2.0 + was[(i + 1) % n]) * 0.25
+	return keep
+
+
+static func _drawn_in(who: String, m: Mesh, pull: PackedFloat32Array, hair: Array) -> Mesh:
+	var c = Cut.of(who)
+	var out := ArrayMesh.new()
+	var h := 0.004
+	for s in m.get_surface_count():
+		var arr := m.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nv: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var feet := _hood_feet(c, arr)
+		var lined = arr[Mesh.ARRAY_TEX_UV2]
+		var keep := _hood_room(c, v, feet, hair)
+		for i in v.size():
+			var p := v[i]
+			if feet.has(i):
+				# (a hood: its layers go in together, by what the cloth below them does, and it's pressed flat under a lock)
+				var f: Array = feet[i]
+				var fa := fposmod(atan2(f[0].x - OF.AXIS.x, f[0].z - OF.AXIS.y), TAU) / TAU * OF.NA - 0.5
+				var a0 := int(floor(fa))
+				var k := lerpf(keep[posmod(a0, OF.NA)], keep[posmod(a0 + 1, OF.NA)], fa - a0)
+				var fn: Vector3 = f[1]
+				# (its lining sinks out of sight there: pressed as flat as that, the two would show through each other)
+				var sink := 0.005 * smoothstep(0.95, 0.6, k) if lined != null and absf(lined[i].y - LINING) < 0.0005 else 0.0
+				v[i] = p - fn * (sink + maxf(f[2] - HOOD_OFF, 0.0) * (1.0 - k) + _depth(pull, fn, f[0] + fn * 0.008))
+				if f[2] > HOOD_OFF:
+					nv[i] = (nv[i] + fn * nv[i].dot(fn) * (1.0 / k - 1.0)).normalized()
+				continue
+			if p.y < 1.15 or p.y > 1.84 or absf(p.x) > 0.25:
+				continue
+			var n: Vector3 = c.torso_n(p.y, atan2(p.z - Cut.AXIS_Z, p.x))
+			var d := _depth(pull, n, p)
+			var grad := Vector3(_depth(pull, n, p + Vector3(h, 0, 0)), _depth(pull, n, p + Vector3(0, h, 0)), _depth(pull, n, p + Vector3(0, 0, h))) - Vector3(d, d, d)
+			if d <= 0.0 and grad == Vector3.ZERO:
+				continue
+			v[i] = p - n * d
+			grad /= h
+			nv[i] = (nv[i] + (grad - nv[i] * grad.dot(nv[i])).limit_length(0.8)).normalized()
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = nv
+		out.add_surface_from_arrays(m.surface_get_primitive_type(s), arr, [], {}, m.surface_get_format(s) & (0xFFF << Mesh.ARRAY_FORMAT_CUSTOM_BASE))
+		if m.surface_get_material(s) != null:
+			out.surface_set_material(s, m.surface_get_material(s))
+	return out
 
 
 # A mesh's triangles as loose points, without a starter's tail.
@@ -264,6 +593,12 @@ static func _hips(who: String, legs: MeshInstance3D) -> ArrayMesh:
 	b.use(c.rule())
 	b.group()
 	c.hips(b, 0.0035, 1.36, 40)
+	# (lowest down they stand off further, and lap over the thighs in one clean fold, as cloth.gd's own do)
+	for i in b.v.size():
+		var p: Vector3 = b.v[i]
+		var r := Vector2(p.x, p.z - Cut.AXIS_Z)
+		r += r.normalized() * minf(r.length() * 0.2, 0.0055) * smoothstep(1.13, 1.03, p.y)
+		b.v[i] = Vector3(r.x, p.y, r.y + Cut.AXIS_Z)
 	var near := []
 	for i in v.size():
 		if v[i].y > top - 0.2 and v[i].y < top + 0.001:
