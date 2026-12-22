@@ -121,7 +121,7 @@ static var _hole := 0.0
 
 
 # `ground`: the map's floor colour (the floating island's top carries the floor on out to its edge).
-static func make(kind: String, half: float, seed_text: String, hole := 0.0, ground := Color(0.36, 0.52, 0.26)) -> Node3D:
+static func make(kind: String, half: float, seed_text: String, hole := 0.0, ground := Color(0.36, 0.52, 0.26), edge: RefCounted = null) -> Node3D:
 	_hole = hole
 	var n := Node3D.new()
 	n.name = "Backdrop"
@@ -147,10 +147,17 @@ static func make(kind: String, half: float, seed_text: String, hole := 0.0, grou
 		"battleground":   # (made for Ted's map Battleground, Dec 22; loaded only when a map uses it)
 			load("res://scripts/battleground_scenery.gd").build(n, half, _hole, load("res://scripts/backdrop.gd"))
 		"ash_day":
-			load("res://scripts/ash_day.gd").build(n, half, rng, ground, _hole, load("res://scripts/backdrop.gd"))
+			load("res://scripts/ash_day.gd").build(n, half, rng, ground, _hole, load("res://scripts/backdrop.gd"), edge if takes_edge(kind, _hole) and edge != null and edge.shaped() else null)
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
+
+
+# Does this scenery follow the edge of a map that isn't square (map_edge.gd)? Then it draws the map's bare floor too, cut to
+# that shape, and what lies round it. The rest start at the map's square, with its floor plain up to there. On land
+# (`hole`) none does: the land is square, and hides whatever would lie beside the outline.
+static func takes_edge(kind: String, hole: float) -> bool:
+	return kind == "ash_day" and hole <= 0.0
 
 
 static func _mat(c: Color, rough := 0.9) -> StandardMaterial3D:

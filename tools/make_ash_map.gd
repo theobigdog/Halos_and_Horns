@@ -9,7 +9,16 @@ const MapData = preload("res://scripts/map_data.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 
-const HALF := 37.0            # 74 m across
+const MapEdge = preload("res://scripts/map_edge.gd")
+
+const HALF := 42.0            # 84 m across, for the island to fit in (the island itself: about 3,800 m2, where the first, square one had 5,476)
+# The island (Ted, Dec 22, from the previews: "Build it"): how far out its brink is by angle (0 = east, 90 = south): three
+# bays, and headlands between. [degrees, metres in (-) or out, how wide in degrees]
+const ISLE := 36.0
+const BUMPS := [[67.0, -10.0, 8.5], [122.0, -11.0, 9.5], [-109.0, -9.5, 8.5], [-62.0, -3.5, 9.0], [-160.0, -4.0, 7.0],
+	[92.0, 3.0, 12.0], [30.0, 2.0, 16.0], [-140.0, 3.5, 12.0], [-86.0, 1.5, 9.0]]
+const POINTS := 180           # corners of the outline saved in the map
+const WALL_IN := 0.3          # the wall stands this far in from the brink (ash_isle.gd BRINK)
 const TREE := Vector2(3, -3)
 const DARKHOUSE := Vector2(-23, -19)
 const CELL := 0.5
@@ -49,9 +58,12 @@ func _initialize() -> void:
 	_slabs()
 	_plants()
 	_props()
+	var outline := []
+	for i in POINTS:
+		outline.append((_brink(TAU * i / POINTS) - WALL_IN) / HALF)
 	var m := {"format": 1, "name": "Ash Daylight (starter)", "author": "Halos & Horns", "size": HALF, "ceiling": 26,
 			"ground_color": "#6b625e", "wall_color": "#7d726c", "random_props": 30, "time": "day", "weather": "cloudy",
-			"backdrop": "ash_day", "cycle": 0, "pieces": pieces}
+			"backdrop": "ash_day", "cycle": 0, "outline": outline, "pieces": pieces}
 	var clean: Dictionary = MapData.clean(m)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out.get_base_dir()))
 	var f := FileAccess.open(out, FileAccess.WRITE)
@@ -59,6 +71,30 @@ func _initialize() -> void:
 	f.close()
 	print("wrote %s: %d pieces (%d asked for), %d m across" % [out, clean["pieces"].size(), pieces.size(), int(HALF * 2)])
 	quit()
+
+
+# ---------------------------------------------------------------- the island
+
+func _brink(a: float) -> float:
+	var v := ISLE
+	for b: Array in BUMPS:
+		var d := rad_to_deg(angle_difference(deg_to_rad(b[0]), a)) / float(b[2])
+		v += float(b[1]) * exp(-0.5 * d * d)
+	return v + 0.7 * sin(5.0 * a + 1.0) + 0.6 * sin(9.0 * a + 2.3) + 0.35 * sin(19.0 * a)
+
+
+# Metres past the brink (minus: on the island).
+func _past(x: float, z: float) -> float:
+	var a := atan2(z, x)
+	var s := (_brink(a + 0.01) - _brink(a - 0.01)) / 0.02 / _brink(a)
+	return (Vector2(x, z).length() - _brink(a)) / sqrt(1.0 + s * s)
+
+
+# The spot `back` metres in from the brink at `deg` degrees.
+func _by_edge(deg: float, back: float) -> Vector2:
+	var a := deg_to_rad(deg)
+	var t := Vector2.from_angle(a + 0.01) * _brink(a + 0.01) - Vector2.from_angle(a - 0.01) * _brink(a - 0.01)
+	return Vector2.from_angle(a) * _brink(a) - Vector2(t.y, -t.x).normalized() * back
 
 
 # ---------------------------------------------------------------- helpers
@@ -88,6 +124,9 @@ func _to_path(p: Vector2) -> float:
 
 
 func _b(kind: String, x: float, z: float, yaw := 0.0, y := 0.0, look := 0, scale := Vector3.ONE) -> void:
+	# (what the square map had out where the lava is now is left out)
+	if _past(x, z) > (-1.0 if kind.begins_with("stone_pillar") else -2.9 if kind.begins_with("slab_ledge") else -1.9):
+		return
 	var p := {"type": "building", "kind": kind, "look": look, "pos": [x, y, z], "rot": [0, yaw, 0]}
 	if scale != Vector3.ONE:
 		p["size"] = [scale.x, scale.y, scale.z]
@@ -95,6 +134,8 @@ func _b(kind: String, x: float, z: float, yaw := 0.0, y := 0.0, look := 0, scale
 
 
 func _prop(type: String, x: float, z: float, yaw := 0.0, y := 0.0) -> void:
+	if _past(x, z) > -1.5:
+		return
 	pieces.append({"type": "prop", "prop": type, "pos": [x, y, z], "rot": [0, yaw, 0]})
 
 
@@ -116,20 +157,25 @@ func _grounds() -> void:
 	var n := int(HALF * 2 / CELL)
 	var flags := PackedStringArray()
 	var lava := PackedStringArray()
+	var paving := PackedStringArray()
 	for cz in n:
 		var fr := ""
 		var lr := ""
+		var pr := ""
 		for cx in n:
 			var p := Vector2((cx + 0.5) * CELL - HALF, (cz + 0.5) * CELL - HALF)
 			var d := _to_path(p)
 			var w := PATH_W + noise.get_noise_2d(p.x * 1.7, p.y * 1.7) * 0.7
-			var inside := d < w
+			var e := _past(p.x, p.y)
+			var inside := d < w and e < -2.0
+			pr += "1" if e < 0.1 else "0"
 			var spill := noise.get_noise_2d(p.x + 90.0, p.y) * 2.6 + 0.35   # (-: none here; up to LAVA_W and more in pools)
 			fr += "1" if inside else "0"
-			lr += "1" if (d < w + minf(spill * LAVA_W, 3.4) or _round_tree(p)) and absf(p.x) < HALF - 1.0 and absf(p.y) < HALF - 1.0 else "0"   # (under the flags too)
+			lr += "1" if (d < w + minf(spill * LAVA_W, 3.4) or _round_tree(p)) and e < -3.5 else "0"   # (under the flags too)
 		flags.append(fr)
 		lava.append(lr)
-	_ground("crazy", -0.07, "", FLOOR)
+		paving.append(pr)
+	_ground("crazy", -0.07, "/".join(paving), FLOOR, 0.0, 1.5)
 	_ground("lava_pool" if GroundBlock.KINDS.has("lava_pool") else "lava_flags", -0.04, "/".join(lava), "#ffffff", 0.25, 1.5)
 	_ground("lava_flags", 0.0, "/".join(flags))
 
@@ -160,6 +206,14 @@ func _slabs() -> void:
 			["mid", 9, -32.5, 0], ["high", 15.5, -32.5, 4], ["high", -33.5, -10, 88], ["mid", -33.3, 0, 92], ["high", 33.5, 24, 90], ["mid", 26, 30, -20],
 			["high", -20, 32.5, 6], ["mid", -13.5, 33, 0], ["low", 9, 31.5, 10]]:
 		_b("slab_ledge_" + str(l[0]), l[1], l[2], l[3])
+	# what marks the edge from across the map: ledges and pillars on the headlands beside each bay [degrees round, metres in]
+	for l: Array in [["high", 82, 3.4], ["mid", 50, 3.4], ["high", 106, 3.4], ["mid", 140, 3.4], ["high", -124, 3.3], ["mid", -95, 3.3],
+			["high", 8, 3.3], ["mid", 17, 3.3], ["high", -45, 3.3], ["mid", -28, 3.3], ["high", 176, 3.3], ["mid", -152, 3.3]]:
+		var q := _by_edge(l[1], l[2])
+		_b("slab_ledge_" + str(l[0]), q.x, q.y, 90.0 - float(l[1]) + rng.randf_range(-12, 12))
+	for deg: float in [57, 77, 111, 133, -99, -119, -54, -8, 160, 28, -168]:
+		var q := _by_edge(deg, 1.7)
+		_b("stone_pillar_leaning", q.x, q.y, rng.randf() * 360.0)
 	for l: Array in [[-6, 25, 20], [9.2, 4.6, 100], [-15, -11.5, 200], [19.5, 27, 60], [-25.5, 21, 300], [21, -26.5, 140], [-15, -31, 80],
 			[31.5, -19, 20], [-31, 28, 160], [17.5, 7.8, 250], [-28.5, -29, 45]]:
 		_b("slab_mound_large", l[0], l[1], l[2])
