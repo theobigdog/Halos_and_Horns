@@ -241,6 +241,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/refined_village_a.gd",
 	"res://scripts/sandbox_props.gd",
 	"res://scripts/school_buses.gd",
+	"res://scripts/swamp_pieces.gd",
 	"res://scripts/tall/eq_halo.gd",
 	"res://scripts/tall/jess_head.gd",
 	"res://scripts/tall/plague_doctor_censer.gd",
