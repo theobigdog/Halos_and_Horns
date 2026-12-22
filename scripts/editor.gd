@@ -197,6 +197,7 @@ var _plate_row: HBoxContainer     # a vehicle's number plate words (Sara, Dec 13
 var _plate_edit: LineEdit
 var _broken_check: CheckBox
 var _lit_check: CheckBox
+var _gloom_check: CheckBox   # the darkhouse's "Drinks daylight" (Ted, Dec 22): key "gloom"
 var _motion_row: HBoxContainer   # a ride's "Turning" / the fountain's "Flowing" (Ted, Dec 10): keys "still" / "dry"
 var _motion_check: CheckBox
 var _rough_row: HBoxContainer    # a border row's "Rough neighborhood" (Ted, Dec 21): key "rough"
@@ -534,6 +535,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Playground.set_flowing(hbn, false)   # (the "Flowing" box off)
 			if p["kind"] == "darkhouse":
 				HollowBuildings.Darkhouse.set_beam(hbn, p.get("beam", "dark"))   # (the "Flames" box: Dec 15)
+				HollowBuildings.Darkhouse.set_gloom(hbn, p.get("gloom", false) == true)   # (its "Drinks daylight" box: Dec 22)
 			if p["kind"] == "dance_floor":
 				hbn.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (its Speed slider: Dec 21)
 			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
@@ -5019,6 +5021,12 @@ func _build_ui() -> void:
 	_motion_check.focus_mode = Control.FOCUS_NONE
 	_motion_check.toggled.connect(_set_moving)
 	_motion_row.add_child(_motion_check)
+	_gloom_check = CheckBox.new()
+	_gloom_check.text = "Drinks daylight"
+	_gloom_check.tooltip_text = "By day, everything round the tower sinks into an ember-lit dusk, deepest at its foot (about 28 m out)"
+	_gloom_check.focus_mode = Control.FOCUS_NONE
+	_gloom_check.toggled.connect(func(on: bool): set_value(selected, "gloom", on))
+	_motion_row.add_child(_gloom_check)
 	_motion_row.visible = false
 	_inspector.add_child(_motion_row)
 	# A row of house or cottage backs, normal or run down (Ted, Dec 21)
@@ -6101,6 +6109,8 @@ func _sync_inspector() -> void:
 			_motion_check.text = "Flames"
 			_motion_check.tooltip_text = "The beam spits flames instead of darkness (it blinds angels either way)"
 			_motion_check.set_pressed_no_signal(p.get("beam", "dark") == "flame")
+			_gloom_check.set_pressed_no_signal(p.get("gloom", false) == true)
+		_gloom_check.visible = bkind == "darkhouse"
 	if town:
 		_broken_check.set_pressed_no_signal(p.get("broken", false) == true)
 		_lit_check.set_pressed_no_signal(p.get("lit", false) == true)

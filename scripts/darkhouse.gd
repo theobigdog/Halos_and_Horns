@@ -640,6 +640,16 @@ static func set_beam(root: Node, kind) -> void:
 	root.get_node("DarkBeam").set_kind(str(kind) if str(kind) in BEAMS else "dark")
 
 
+# A placed piece's "gloom": the tower drinks the daylight round it (darkhouse_gloom.gd; Ted, Dec 22). Off = nothing added.
+static func set_gloom(root: Node, on: bool) -> void:
+	if root == null or not root.has_node("DarkBeam") or root.has_node("Gloom") == on:
+		return
+	if on:
+		root.add_child(load("res://scripts/darkhouse_gloom.gd").make())
+	else:
+		root.get_node("Gloom").free()
+
+
 static func clean_beam(kind) -> String:
 	return "flame" if str(kind) == "flame" else "dark"
 
@@ -1656,6 +1666,7 @@ static func materials() -> Array:
 			var mm := material(m, look)
 			if not out.has(mm):
 				out.append(mm)
+	out.append(load("res://scripts/darkhouse_gloom.gd").material())
 	return out
 
 

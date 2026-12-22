@@ -500,6 +500,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
 			if p["kind"] == "darkhouse" and p.get("beam") == "flame":
 				c["beam"] = "flame"   # the darkhouse spits flames, not darkness (Ted, Dec 15; darkhouse.gd set_beam)
+			if p["kind"] == "darkhouse" and typeof(p.get("gloom")) == TYPE_BOOL and p["gloom"]:
+				c["gloom"] = true   # it drinks the daylight round it (Ted, Dec 22; darkhouse_gloom.gd)
 			if p["kind"] == "shop" and typeof(p.get("sign")) == TYPE_STRING:
 				c["sign"] = HollowBuildings.HouseShop.clean_sign(p["sign"])   # the shop's name ("" = a blank sign)
 		elif t == "sidewalk":

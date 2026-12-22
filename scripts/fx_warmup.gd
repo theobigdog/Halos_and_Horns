@@ -212,6 +212,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/crooked_crypt.gd",
 	"res://scripts/dance_floor.gd",
 	"res://scripts/darkhouse.gd",
+	"res://scripts/darkhouse_gloom.gd",
 	"res://scripts/demon_school_extras.gd",
 	"res://scripts/demon_store_brew.gd",
 	"res://scripts/disco.gd",

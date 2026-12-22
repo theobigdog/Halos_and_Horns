@@ -1,0 +1,657 @@
+{
+ "format": 1,
+ "name": "Darkhouse by day (test)",
+ "author": "tests",
+ "size": 40,
+ "ceiling": 30,
+ "random_props": 0,
+ "ground_color": "#6f8f4e",
+ "wall_color": "#5a5148",
+ "time": "day",
+ "weather": "sunny_cloudy",
+ "cycle": 0,
+ "backdrop": "hills",
+ "pieces": [
+  {
+   "type": "building",
+   "kind": "darkhouse",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "gloom": true
+  },
+  {
+   "type": "building",
+   "kind": "cottage",
+   "pos": [
+    -19,
+    0,
+    10
+   ],
+   "rot": [
+    0,
+    70,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "barn",
+   "pos": [
+    22,
+    0,
+    -14
+   ],
+   "rot": [
+    0,
+    -60,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "townhouse",
+   "pos": [
+    -20,
+    0,
+    -16
+   ],
+   "rot": [
+    0,
+    40,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "shop",
+   "pos": [
+    24,
+    0,
+    14
+   ],
+   "rot": [
+    0,
+    -110,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "oak",
+   "pos": [
+    -10,
+    0,
+    24
+   ],
+   "rot": [
+    0,
+    -106,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "oak",
+   "pos": [
+    31,
+    0,
+    30
+   ],
+   "rot": [
+    0,
+    37,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "birch",
+   "pos": [
+    12,
+    0,
+    27
+   ],
+   "rot": [
+    0,
+    21,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "maple",
+   "pos": [
+    -31,
+    0,
+    -2
+   ],
+   "rot": [
+    0,
+    -89,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "birch",
+   "pos": [
+    -30,
+    0,
+    27
+   ],
+   "rot": [
+    0,
+    -93,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "oak",
+   "pos": [
+    8,
+    0,
+    -24
+   ],
+   "rot": [
+    0,
+    32,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "maple",
+   "pos": [
+    -6,
+    0,
+    -32
+   ],
+   "rot": [
+    0,
+    -214,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "birch",
+   "pos": [
+    33,
+    0,
+    -2
+   ],
+   "rot": [
+    0,
+    119,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "evil_tree_med",
+   "pos": [
+    -9,
+    0,
+    -6
+   ],
+   "rot": [
+    0,
+    -39,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "evil_tree_small",
+   "pos": [
+    8,
+    0,
+    8
+   ],
+   "rot": [
+    0,
+    24,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "bush",
+   "pos": [
+    14,
+    0,
+    18
+   ],
+   "rot": [
+    0,
+    280,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "bush_flowering",
+   "pos": [
+    -14,
+    0,
+    17
+   ],
+   "rot": [
+    0,
+    -280,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "bush",
+   "pos": [
+    -24,
+    0,
+    2
+   ],
+   "rot": [
+    0,
+    -480,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "bush_flowering",
+   "pos": [
+    17,
+    0,
+    4
+   ],
+   "rot": [
+    0,
+    340,
+    0
+   ]
+  },
+  {
+   "type": "building",
+   "kind": "bush",
+   "pos": [
+    5,
+    0,
+    -15
+   ],
+   "rot": [
+    0,
+    100,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "barrel",
+   "pos": [
+    3.2,
+    0,
+    6
+   ],
+   "rot": [
+    0,
+    54,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "crate",
+   "pos": [
+    -3.4,
+    0,
+    6.5
+   ],
+   "rot": [
+    0,
+    30,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "pumpkin",
+   "pos": [
+    2.2,
+    0,
+    5.1
+   ],
+   "rot": [
+    0,
+    78,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "hay",
+   "pos": [
+    -4.6,
+    0,
+    5.2
+   ],
+   "rot": [
+    0,
+    18,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "barrel",
+   "pos": [
+    3.2,
+    0,
+    12
+   ],
+   "rot": [
+    0,
+    108,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "crate",
+   "pos": [
+    -3.4,
+    0,
+    12.5
+   ],
+   "rot": [
+    0,
+    60,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "pumpkin",
+   "pos": [
+    2.2,
+    0,
+    11.1
+   ],
+   "rot": [
+    0,
+    156,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "hay",
+   "pos": [
+    -4.6,
+    0,
+    11.2
+   ],
+   "rot": [
+    0,
+    36,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "barrel",
+   "pos": [
+    3.2,
+    0,
+    18
+   ],
+   "rot": [
+    0,
+    162,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "crate",
+   "pos": [
+    -3.4,
+    0,
+    18.5
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "pumpkin",
+   "pos": [
+    2.2,
+    0,
+    17.1
+   ],
+   "rot": [
+    0,
+    234,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "hay",
+   "pos": [
+    -4.6,
+    0,
+    17.2
+   ],
+   "rot": [
+    0,
+    54,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "barrel",
+   "pos": [
+    3.2,
+    0,
+    24
+   ],
+   "rot": [
+    0,
+    216,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "crate",
+   "pos": [
+    -3.4,
+    0,
+    24.5
+   ],
+   "rot": [
+    0,
+    120,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "pumpkin",
+   "pos": [
+    2.2,
+    0,
+    23.1
+   ],
+   "rot": [
+    0,
+    312,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "hay",
+   "pos": [
+    -4.6,
+    0,
+    23.2
+   ],
+   "rot": [
+    0,
+    72,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "barrel",
+   "pos": [
+    3.2,
+    0,
+    32
+   ],
+   "rot": [
+    0,
+    288,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "crate",
+   "pos": [
+    -3.4,
+    0,
+    32.5
+   ],
+   "rot": [
+    0,
+    160,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "pumpkin",
+   "pos": [
+    2.2,
+    0,
+    31.1
+   ],
+   "rot": [
+    0,
+    416,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "hay",
+   "pos": [
+    -4.6,
+    0,
+    31.2
+   ],
+   "rot": [
+    0,
+    96,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "bench",
+   "pos": [
+    9,
+    0,
+    -4
+   ],
+   "rot": [
+    0,
+    30,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "lamp",
+   "pos": [
+    -6,
+    0,
+    3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "barrel",
+   "pos": [
+    -12,
+    0,
+    -9
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "prop",
+   "prop": "crate",
+   "pos": [
+    11,
+    0,
+    11
+   ],
+   "rot": [
+    0,
+    20,
+    0
+   ]
+  },
+  {
+   "type": "angel_spawn",
+   "pos": [
+    4,
+    0.1,
+    37
+   ]
+  },
+  {
+   "type": "demon_spawn",
+   "pos": [
+    -4,
+    0.1,
+    -37
+   ]
+  },
+  {
+   "type": "shrine",
+   "pos": [
+    -14,
+    0,
+    -4
+   ]
+  }
+ ]
+}
