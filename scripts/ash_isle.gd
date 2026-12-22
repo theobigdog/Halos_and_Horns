@@ -305,9 +305,9 @@ static func _grass(n: Node3D, isle: Isle, s: int, low: bool, haze, B) -> void:
 		var far := rng.randf() < 0.45
 		var o := isle.far_at(b, -rng.randf_range(0.1, 1.5)) if far else isle.at(b, rng.randf_range(-0.7, 0.5))
 		var v := clump.get_noise_2d(o.x, o.y)
-		if v < -0.02:
+		if v < (-0.02 if far else 0.08):   # (thinner and lower on the island's side: the lava shows over it from a way off)
 			continue
-		var h := rng.randf_range(0.4, 0.8) * (1.0 + 1.6 * smoothstep(0.0, 0.4, v)) * (1.35 if far else 0.85)
+		var h := rng.randf_range(0.4, 0.8) * (1.0 + 1.6 * smoothstep(0.0, 0.4, v)) * (1.35 if far else 0.6)
 		var w := (0.7 + h * 0.4) * thick
 		xf.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w, h, w)), Vector3(o.x, -0.3 if far else -0.02, o.y)), Color(rng.randf(), rng.randf(), 0, 0)])
 	Ash.tufts(n, "BankGrass", xf, rng, 4 if low else 7, haze)

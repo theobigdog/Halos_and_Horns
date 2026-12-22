@@ -117,7 +117,7 @@ func _shots(world: Node, graphics: Node) -> void:
 				shot = [Vector3(27, 6.0, 0), Vector3(42, -1.0, 0), 80.0]
 			"brink":     # behind someone at the edge, who looks out over the lava
 				var m := _at(121.0, -1.4)
-				var e := _at(113.0, -6.4)
+				var e := _at(117.0, -5.6)
 				var l := _at(123.5, 5.0)
 				man = Vector3(m.x, 0.08, m.y)
 				face = Vector3(l.x, 0, l.y)
@@ -142,7 +142,7 @@ func _shots(world: Node, graphics: Node) -> void:
 		who.visible = man != null
 		if man != null:
 			who.position = man
-			who.look_at(Vector3(face.x, man.y, face.z), Vector3.UP, true)
+			who.look_at(Vector3(face.x, man.y, face.z), Vector3.UP)
 		MapBarrier.set_focus(barrier, foc)
 		for h in vp.find_children("Haze", "", true, false):
 			h._wait = 0.0
