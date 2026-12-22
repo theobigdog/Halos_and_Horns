@@ -96,6 +96,10 @@ uniform vec4 col_a : source_color = vec4(1.0, 0.95, 0.8, 1.0);
 uniform vec4 col_b : source_color = vec4(1.0, 0.75, 0.3, 1.0);
 varying vec2 uvv;          // -1..1 across the sprite, y up
 varying vec4 md;           // x its age 0..1, y a random number for this life, z its own, w how much shows
+varying flat vec3 egg_c;   // (dust only) her head: its middle, up and forward in view space, its size
+varying flat vec3 egg_u;
+varying flat vec3 egg_f;
+varying flat float egg_s;
 varying flat int part;     // 0 a mote, 1 a feather, 2 an ember, 3 a curl of smoke, 4 a pinch of dust, 5 a bright grain, 6 a tongue of fire
 uniform float phase = 0.0; // (each body's own: motes_phase.gd)
 
@@ -165,9 +169,10 @@ void vertex() {
 			fade *= 0.62 + 0.38 * sin(tm * mix(1.6, 3.8, r3) + rnd * 40.0);
 		}
 	} else if (part == 6) {
-		// a tongue of fire: stands on the end of a lock, leans a little out, stretches as it burns
-		sz = mix(0.022, 0.046, r2 * r2) * mix(0.75, 1.15, age);
-		w = vec3(0.0, 1.0, 0.0) * (sz * 0.42 - 0.004 + 0.012 * age) + out_ * (0.002 + 0.008 * age);
+		// a tongue of fire: stands on the end of a lock, leans a little out, stretches as it burns (its foot on its root: none of it
+		// hangs below the hair)
+		sz = mix(0.0105, 0.023, r2 * r2) * mix(0.75, 1.15, age);
+		w = vec3(0.0, 1.0, 0.0) * (sz * 5.0 * 0.46 + 0.012 * age) + out_ * (0.002 + 0.008 * age);
 		rot = 0.16 * sin(tm * 5.0 + rnd * 20.0);
 		asp = vec2(0.56, 1.0);
 		fade = smoothstep(0.0, 0.2, age) * (1.0 - smoothstep(0.55, 1.0, age));
@@ -181,18 +186,32 @@ void vertex() {
 	vec3 fv = (VIEW_MATRIX * vec4(fc, 1.0)).xyz;
 	// never over the face: one between the camera and it fades out (only while the face is toward the camera)
 	vec2 off = (pv.xy / max(-pv.z, 0.01) - fv.xy / max(-fv.z, 0.01)) * -fv.z / sc;
-	float facing = smoothstep(part == 4 || part == 5 ? -0.5 : -0.1, part == 4 || part == 5 ? -0.15 : 0.25, dot(fwd, normalize(CAMERA_POSITION_WORLD - fc)));
+	float facing = smoothstep(-0.1, 0.25, dot(fwd, normalize(CAMERA_POSITION_WORLD - fc)));
 	float infront = smoothstep(-0.3, -0.22, (pv.z - fv.z) / sc);
-	float rad = length(off / vec2(1.0, 1.3)) - sz * asp.x * (part == 4 ? 0.62 : 0.4);
-	fade *= mix(1.0, smoothstep(0.112, 0.145, rad), facing * infront);
+	float rad = length(off / vec2(1.0, 1.3)) - sz * asp.x * 0.4;
+	if (part == 4 || part == 5) {
+		// (dust hangs all round her, a quad of it wider than her head: each grain is held off her face in fragment() instead)
+		mat3 mv = mat3(VIEW_MATRIX);
+		egg_c = fv - mv * (fwd * 0.13 + normalize(MODEL_MATRIX[1].xyz) * 0.005) * sc;
+		egg_u = mv * normalize(MODEL_MATRIX[1].xyz);
+		egg_f = mv * fwd;
+		egg_s = sc;
+	} else {
+		fade *= mix(1.0, smoothstep(0.112, 0.145, rad), facing * infront);
+	}
+	// (Every sprite is drawn five times `sz`. That was first an accident: Vulkan's PROJECTION_MATRIX[1][1] is negative, so the
+	// test below took every one for under a pixel and grew it as far as it may; the looks were chosen that way, so the size and
+	// the dimming it gave are kept here as they were.)
+	fade *= part == 2 ? 0.88 : 0.6;
+	sz *= 5.0;
 	// never under a few px: dimmer instead
-	float px = sz * sc * PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y * 0.5 / max(-pv.z, 0.01);
+	float px = sz * sc * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-pv.z, 0.01);
 	float want = part == 1 ? 8.0 : part == 2 ? 7.5 : part == 4 ? 16.0 : 6.0;
 	float grow = max(want / max(px, 0.01), 1.0);
-	fade *= mix(1.0, 1.0 / grow, part == 2 ? 0.12 : 0.4) * (1.0 - smoothstep(26.0, 36.0, -pv.z));
+	fade *= mix(1.0, 1.0 / grow, 0.4) * (1.0 - smoothstep(26.0, 36.0, -pv.z));
 	sz *= min(grow, 5.0);
 	// (fire stands in front of the lock it burns on, not half inside it)
-	if (part == 6) { pv += normalize(-pv) * 0.02 * sc; }
+	if (part == 6) { pv += normalize(-pv) * 0.035 * sc; }
 	uvv = VERTEX.xy * 2.0;
 	vec2 a = VERTEX.xy * asp * sz * sc;
 	float cr = cos(rot);
@@ -294,7 +313,22 @@ void fragment() {
 		a = clamp(wisp * 0.95, 0.0, 0.8);
 		col = mix(vec3(0.01, 0.007, 0.009), vec3(0.03, 0.024, 0.027), y) * a;
 	}
-	ALBEDO = col * md.w;
-	ALPHA = clamp(a * md.w, 0.0, 1.0);
+	float show = md.w;
+	if (part == 4 || part == 5) {
+		// never a grain between the camera and her face, from anywhere: the sight line through it is followed on, and if it meets the
+		// front half of her head (an egg a little bigger than her face) the grain isn't drawn. In the egg's own space: c the camera,
+		// p the grain, h where the line first meets the egg or passes closest.
+		mat3 to = transpose(mat3(cross(egg_u, egg_f), egg_u, egg_f));
+		vec3 egg = vec3(0.112, 0.152, 0.158) * egg_s;
+		vec3 c = to * -egg_c / egg;
+		vec3 p = to * (VERTEX - egg_c) / egg;
+		vec3 ray = normalize(p - c);
+		float along = -dot(c, ray);
+		float miss = sqrt(max(dot(c, c) - along * along, 0.0));
+		vec3 h = c + ray * (along - sqrt(max(1.0 - miss * miss, 0.0)));
+		show *= 1.0 - smoothstep(1.2, 1.04, miss) * smoothstep(-0.25, -0.02, h.z) * step(length(p - c), along + 0.6);
+	}
+	ALBEDO = col * show;
+	ALPHA = clamp(a * show, 0.0, 1.0);
 }
 """

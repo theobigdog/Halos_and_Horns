@@ -123,6 +123,11 @@ const LINE_EARS := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.35, 
 		[-1.6, 0.014], [-1.4, 0.003], [-1.2, 0.008], [-0.95, 0.027], [-0.65, 0.062], [-0.35, 0.085], [0.0, 0.092],
 		[0.35, 0.085], [0.65, 0.062], [0.95, 0.027], [1.2, 0.008], [1.4, 0.003], [1.6, 0.014], [1.85, 0.03],
 		[2.0, 0.012], [2.12, -0.035], [2.35, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
+# (drawn back: LINE_EARS with a slight widow's peak and the temples a little higher, so it never runs round in one even curve)
+const LINE_BACK := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.35, -0.072], [-2.12, -0.035], [-2.0, 0.012], [-1.85, 0.03],
+		[-1.6, 0.014], [-1.4, 0.003], [-1.2, 0.007], [-0.95, 0.027], [-0.66, 0.07], [-0.48, 0.088], [-0.3, 0.0935], [-0.12, 0.0905], [0.0, 0.0865],
+		[0.11, 0.0905], [0.3, 0.0945], [0.5, 0.087], [0.67, 0.068], [0.95, 0.027], [1.2, 0.007], [1.4, 0.003], [1.6, 0.014], [1.85, 0.03],
+		[2.0, 0.012], [2.12, -0.035], [2.35, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
 # (covering her right side, tucked behind her left ear)
 const LINE_TUCK := [[-4.08, -0.085], [-3.1416, -0.092], [-2.2, -0.085], [-1.75, -0.07], [-1.45, -0.052], [-1.25, -0.028],
 		[-1.05, 0.0], [-0.88, 0.028], [-0.7, 0.053], [-0.5, 0.071], [-0.25, 0.087], [0.0, 0.096], [0.25, 0.096], [0.45, 0.086],
@@ -157,6 +162,9 @@ const HAIR := {   # what a style leaves out
 	"sheen": 0.55,         # the strands' shine
 	"ring": 0.0,           # a soft band of light round the crown (sleek hair)
 	"wisps": [],           # loose locks: [bearing, length, width] each
+	"baby": 0,             # fine short hairs along the front hairline of hair drawn back: how many (_babies)
+	"cleft": 0.0,          # how deep the partings between the locks are cut behind her head
+	"hem_back": 1.0,       # how much of `hem` the hair behind her head has
 	"long": {},            # drape_hair.gd options (style "long")
 	"tail": "",            # "bun" or "pony" at `tie`
 	"rows": 34, "cols": 132,
@@ -195,9 +203,12 @@ const STYLES := {
 			[-0.81, 0.005], [-0.72, 0.035], [-0.5, 0.043], [0.0, 0.046], [0.5, 0.043], [0.72, 0.035], [0.81, 0.005], [0.88, -0.05],
 			[0.95, -0.108], [1.06, -0.13], [1.25, -0.126], [1.7, -0.1], [2.1, -0.072], [2.6, -0.054], [3.1416, -0.05]],
 		"vol": 0.82, "side": 0.55, "turn": 0.012, "taper": 0.004, "sheen": 0.6, "ring": 0.42, "locks": 17, "lock_d": 0.009, "lock_w": 1.0,
-		"hem": 0.016, "hem_front": 0.42, "wave_y": 0.12, "rows": 28, "cols": 120,
-		"under": [
-			{"mode": "skin", "from": 1.75, "to": 4.53, "n": 21, "y0": -0.034, "y1": -0.108, "jit": 0.02, "off": [0.007, 0.009], "flick": 0.004, "shade0": 0.5, "w": 0.018, "t": 0.005, "from_t": 0.35, "sides": 6}]},
+		"hem": 0.016, "hem_front": 0.42, "hem_back": 1.7, "cleft": 0.0075, "wave_y": 0.12, "rows": 28, "cols": 140,
+		"under": [   # (two loose layers down her nape, few and wide, no two alike)
+			{"mode": "skin", "from": 1.72, "to": 4.56, "n": 9, "y0": -0.018, "y1": -0.1, "jit": 0.012, "off": [0.002, 0.005], "flick": 0.003, "shade0": 0.4,
+				"w": 0.027, "t": 0.005, "from_t": 0.3, "tip": 2.3, "uneven": 1.0, "sides": 8},
+			{"mode": "skin", "from": 1.86, "to": 4.36, "n": 7, "y0": -0.018, "y1": -0.083, "jit": 0.015, "off": [0.003, 0.0115], "flick": 0.004, "shade0": 0.25,
+				"w": 0.024, "t": 0.006, "from_t": 0.3, "tip": 2.1, "uneven": 1.0, "sides": 8}]},
 	# a sleek chin-length bob from a deep side parting, swept across her forehead
 	"sidebob": {"line": LINE_TUCK, "part_x": 0.05,
 		"free": [[-0.8, 1.0], [-0.68, 0.0], [2.03, 0.0], [2.17, 1.0]],
@@ -229,15 +240,16 @@ const STYLES := {
 	"bun": {"line": LINE_EARS, "flow": 2, "part_k": 0.0, "tail": "bun", "vol": 0.8, "side": 0.35, "lift": 0.005,
 		"tie": Vector3(0.0, 0.52, -0.85), "wisps": [[0.98, 0.075, 0.006], [-1.0, 0.085, 0.006]]},
 	# drawn back into a ponytail high at the back of her head, its hair in sections toward the tie; wisps by her temples
-	"pony": {"line": LINE_EARS, "flow": 2, "part_k": 0.0, "tail": "pony", "vol": 0.86, "side": 0.3, "lift": 0.008,
-		"tie": Vector3(0.0, 0.56, -0.83), "locks": 19, "lock_d": 0.0042, "sheen": 0.55, "tips": 0.4,
+	"pony": {"line": LINE_BACK, "cols": 124, "baby": 40, "flow": 2, "part_k": 0.0, "tail": "pony", "vol": 0.86, "side": 0.3, "lift": 0.008,
+		"tie": Vector3(0.0, 0.56, -0.83), "locks": 19, "lock_d": 0.005, "sheen": 0.55, "tips": 0.4,
 		"wisps": [[0.93, 0.105, 0.0036], [0.99, 0.08, 0.0026], [1.16, 0.06, 0.0022], [-0.95, 0.09, 0.0034], [-1.02, 0.068, 0.0025], [-1.18, 0.05, 0.002]],
 		"tail_o": {"len": 0.27, "r": 0.036, "out": 0.095, "n": 11, "wave": 0.012}},
 	# a high ponytail, her right side cut close over the ear
 	"undercut": {"line": [[-4.08, -0.086], [-3.1416, -0.086], [-2.75, -0.05], [-2.45, 0.02], [-2.2, 0.054], [-1.9, 0.064], [-1.5, 0.066], [-1.15, 0.066],
-			[-0.9, 0.07], [-0.65, 0.079], [-0.35, 0.088], [0.0, 0.092], [0.35, 0.085], [0.65, 0.062], [0.95, 0.027], [1.2, 0.008], [1.4, 0.003],
+			[-0.9, 0.071], [-0.66, 0.081], [-0.46, 0.09], [-0.3, 0.094], [-0.12, 0.0905], [0.0, 0.0865], [0.11, 0.09], [0.3, 0.094], [0.5, 0.0865], [0.67, 0.068],
+			[0.95, 0.027], [1.2, 0.008], [1.4, 0.003],
 			[1.6, 0.014], [1.85, 0.03], [2.0, 0.012], [2.12, -0.035], [2.35, -0.072], [2.7, -0.088], [3.1416, -0.086], [4.08, -0.086]],
-		"flow": 2, "part_k": 0.0, "tail": "pony", "shave": -1.0, "vol": 1.0, "side": 0.3, "lift": 0.012,
+		"flow": 2, "part_k": 0.0, "tail": "pony", "shave": -1.0, "cols": 124, "baby": 38, "vol": 1.0, "side": 0.3, "lift": 0.012,
 		"tie": Vector3(0.0, 0.8, -0.6), "locks": 17, "lock_d": 0.005, "sheen": 0.55, "tips": 0.5,
 		"wisps": [[0.93, 0.115, 0.0036], [0.99, 0.09, 0.0026]],
 		"tail_o": {"len": 0.34, "r": 0.04, "out": 0.125, "n": 12, "wave": 0.018}},
@@ -246,12 +258,12 @@ const STYLES := {
 		"free": [[-0.98, 1.0], [-0.84, 0.0], [0.84, 0.0], [0.98, 1.0]],
 		"bottom": [[-3.1416, -0.112], [-1.9, -0.112], [-1.35, -0.12], [-1.16, -0.112], [-1.04, -0.08], [-0.96, -0.04], [-0.86, 0.02], [0.86, 0.02], [0.96, -0.04],
 			[1.04, -0.08], [1.16, -0.112], [1.35, -0.12], [1.9, -0.112], [3.1416, -0.112]],
-		"lift": 0.01, "side": 0.9, "taper": -0.012, "turn": 0.0, "wave": 0.008, "wave_l": 0.1, "wave_y": 0.04, "locks": 15, "lock_d": 0.007, "hem": 0.026,
-		"burn": Vector2(-0.05, -0.155), "sheen": 0.5, "cols": 104,
+		"lift": 0.01, "side": 0.9, "taper": -0.012, "turn": 0.0, "wave": 0.008, "wave_l": 0.1, "wave_y": 0.04, "locks": 15, "lock_d": 0.007, "hem": 0.02,
+		"burn": Vector2(-0.042, -0.142), "sheen": 0.5, "cols": 104,
 		"sweeps": CURTAIN,
 		"under": [
-			{"mode": "hem", "from": 1.12, "to": 5.163, "n": 23, "up": 0.06, "down": 0.034, "jit": 0.02, "in": 0.004, "flick": 0.014, "w": 0.0145, "t": 0.006},
-			{"mode": "skin", "from": 1.7, "to": 4.58, "n": 10, "y0": -0.03, "y1": -0.142, "jit": 0.016, "off": [0.03, 0.03], "flick": 0.01, "w": 0.016, "t": 0.006}]},
+			{"mode": "hem", "from": 1.12, "to": 5.163, "n": 23, "up": 0.066, "down": 0.012, "jit": 0.012, "in": 0.004, "flick": 0.014, "w": 0.0145, "t": 0.006},
+			{"mode": "skin", "from": 1.7, "to": 4.58, "n": 10, "y0": -0.03, "y1": -0.122, "jit": 0.012, "off": [0.03, 0.03], "flick": 0.01, "w": 0.016, "t": 0.006}]},
 	# long, over her shoulders and down her back (drape_hair.gd)
 	"long": {"line": LINE_COVER, "part_x": 0.012, "long": {"on": true, "top": 2.21, "wave": 0.026, "wave_l": 0.17}, "tips": 0.3, "lift": 0.006, "cols": 92,
 		"twist": [[0.2, 2.229], [0.5, 2.213], [0.87, 2.192], [1.2, 2.182], [1.8, 2.173], [3.1416, 2.166]]},
@@ -283,6 +295,9 @@ static func full(opts: Dictionary) -> Dictionary:
 			"lip_up", "lip_lo", "age", "bridge", "ball", "tip", "brow_r", "fore"]:
 		solid.append(o[s])
 	o["_face"] = "f%d" % str(solid).hash()
+	if not _tabs.has(o["_face"]):
+		_tabs[o["_face"]] = Table.new(91 * 181)
+	o["_surf"] = _tabs[o["_face"]]
 	o["_key"] = k
 	_cache[k] = o
 	return o
@@ -305,7 +320,7 @@ static func add(sk: Skeleton3D, name: String, opts: Dictionary, skin_hex := "") 
 	var pal := palette(o, skin_hex)
 	var one := material(o, pal)
 	WF.put_skin(sk, name + "_Skin", _skin_mesh(o), one)
-	K.put(sk, name + "_Neck", WF.neck_mesh(NECK, P_SKIN, DH.renormal), material(o, pal, false, true))
+	K.put(sk, name + "_Neck", _neck_mesh(), material(o, pal, false, true))
 	var two := material(o, pal, true)
 	K.put(sk, name + "_Hair", _hair_mesh(o), two)
 	if not (o["_h"]["long"] as Dictionary).is_empty():
@@ -313,6 +328,86 @@ static func add(sk: Skeleton3D, name: String, opts: Dictionary, skin_hex := "") 
 	if float(o["fangs"]) > 0.0:
 		var t := K.put(sk, name + "_Fangs", _fang_mesh(o), one)
 		t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+# woman_face.gd's neck_mesh() for NECK (read its header: where it goes in under the body's skin), the same mesh. Built here
+# because there each of its lower rings looks the body up 1440 times, each time with the search for the fold under her seat
+# (woman_hair.gd's _body): 1.8 s for whichever woman's head was built first in a run.
+static func _neck_mesh() -> ArrayMesh:
+	if _cache.has("neck"):
+		return _cache["neck"]
+	const AROUND := 24
+	var b := K.Bag.new()
+	b.use(["chest", "head"])
+	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
+	var ys := []
+	for i in 6:
+		ys.append(1.84 + 0.01 * i)
+	for i in 24:
+		ys.append(1.9 + 0.0025 * i)
+	for i in 9:
+		ys.append(1.96 + 0.01 * i)
+	var rings := []
+	for y: float in ys:
+		var t := (y - 1.84) / 0.2
+		var r: float = K.curve(NECK, y)
+		var round := _torso_round(y, AROUND) if y < 1.975 else PackedFloat32Array()
+		var ring := []
+		for j in AROUND:
+			var a := TAU * j / AROUND
+			var rj := r
+			if not round.is_empty():
+				var tr := round[j]
+				rj = maxf(r - 0.004, tr + 0.0016 - 3.0 * maxf(tr - r, 0.0))
+			ring.append(Vector3(cos(a) * rj, y, sin(a) * rj * 1.05 - 0.006 + 0.012 * t))
+		rings.append(ring)
+	b.tube(rings, false)
+	var arr := renormal(b.commit()).surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for i in v.size():
+		var w := 1.0 - smoothstep(1.95, 1.975, v[i].y)
+		if w > 0.0:
+			n[i] = n[i].lerp(F._neck_normal(v[i].y, atan2((v[i].z - F.neck_zc(v[i].y)) / 1.05, v[i].x)), w).normalized()
+	arr[Mesh.ARRAY_NORMAL] = n
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_cache["neck"] = out
+	return out
+
+
+# The body's radius round the neck at height y, in the neck's ellipse, at n bearings (woman_face.gd's torso_round).
+static func _torso_round(y: float, n: int) -> PackedFloat32Array:
+	var zc := F.neck_zc(y)
+	var out := PackedFloat32Array()
+	var at := func(a: float) -> Vector2:
+		var p := H._body(y, a)
+		return Vector2(p.x, (p.z - zc) / 1.05)
+	for j in n:
+		# (the torso's own angle isn't the bearing: closed in on from either side)
+		var want := TAU * j / n
+		var lo := want - 0.7
+		var hi := want + 0.7
+		var fl := angle_difference(want, (at.call(lo) as Vector2).angle())
+		var fh := angle_difference(want, (at.call(hi) as Vector2).angle())
+		var r := 0.0
+		for k in 16:
+			var m := lo + (hi - lo) * clampf(fl / (fl - fh), 0.02, 0.98)
+			var q: Vector2 = at.call(m)
+			var off := angle_difference(want, q.angle())
+			r = q.length()
+			if absf(off) < 0.0005:
+				break
+			if off < 0.0:
+				lo = m
+				fl = off
+				fh *= 0.5
+			else:
+				hi = m
+				fh = off
+				fl *= 0.5
+		out.append(r)
+	return out
 
 
 static func hull(opts: Dictionary) -> PackedVector3Array:
@@ -341,6 +436,64 @@ static func hull(opts: Dictionary) -> PackedVector3Array:
 			var a := (i - 4) * 0.09
 			out.append(to_bone * grow(DC + (g["c"] as Vector3) + Vector3(0.0, cos(a), sin(a)) * (g["e"] as Vector3) * 0.98))
 	_cache[k] = out
+	return out
+
+
+# (every part of a head rides one bone: the same weights as K.HEAD's, without measuring each point's way to it)
+static func _on_head(_p: Vector3) -> Dictionary:
+	return {"head": 1.0}
+
+
+# drape_hair.gd's renormal(), the same normals out of it: it looked at 45 places of every triangle to see whether its blended
+# normal shrinks away anywhere; where no two of a triangle's normals are far apart it can't, and nearly every triangle is so.
+static func renormal(m: ArrayMesh) -> ArrayMesh:
+	var arr := m.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var own := PackedVector3Array()
+	own.resize(v.size())
+	for t in range(0, idx.size(), 3):
+		var a := idx[t]
+		var b := idx[t + 1]
+		var c := idx[t + 2]
+		var fn := (v[c] - v[a]).cross(v[b] - v[a])
+		own[a] += fn
+		own[b] += fn
+		own[c] += fn
+	for i in v.size():
+		var o := own[i]
+		if o.length_squared() > 1e-24:
+			o = o.normalized()
+			if n[i].dot(o) < 0.3:
+				n[i] = o
+	for pass_i in 6:
+		var fixed := 0
+		for t in range(0, idx.size(), 3):
+			var a := idx[t]
+			var b := idx[t + 1]
+			var c := idx[t + 2]
+			var na := n[a]
+			var nb := n[b]
+			var nc := n[c]
+			# (unit normals no two of which are more than ~111 degrees apart blend to 0.3 or more everywhere)
+			if na.dot(nb) > -0.35 and nb.dot(nc) > -0.35 and nc.dot(na) > -0.35:
+				continue
+			if DH._hull_min(na, nb, nc) > 0.3:
+				continue
+			var fn := (v[c] - v[a]).cross(v[b] - v[a])
+			if fn.length_squared() < 1e-24:
+				continue
+			fn = fn.normalized()
+			n[a] = (na + fn * 2.0).normalized()
+			n[b] = (nb + fn * 2.0).normalized()
+			n[c] = (nc + fn * 2.0).normalized()
+			fixed += 1
+		if fixed == 0:
+			break
+	arr[Mesh.ARRAY_NORMAL] = n
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return out
 
 
@@ -450,63 +603,99 @@ static func _fold_d(p: Vector2, o: Dictionary) -> float:
 	return (p - a.lerp(b, t) - Vector2(0.0025, 0.001) * sin(t * PI)).length()
 
 
-# The skin the way d points from DC (the outermost crossing: woman_face.gd's surface() on her solid).
+# The skin the way d points from DC (the outermost crossing: woman_face.gd's surface() on her solid). The crossing itself is
+# found by false position (Illinois), a few looks at the solid instead of thirteen halvings.
 static func _head_r(d: Vector3, o: Dictionary) -> Vector3:
 	var dir := d.normalized()
 	var t := 0.2
 	var f := _sdf(dir * t, o)
-	var out_t := t
+	if f >= 0.0:
+		return dir * t
+	var hi := t
+	var fh := f
 	var n := 0
 	while f < 0.0 and n < 80:
-		out_t = t
+		hi = t
+		fh = f
 		t -= maxf(-f * 0.8, 0.0012)
 		if t < 0.02:
 			return dir * 0.02
 		f = _sdf(dir * t, o)
 		n += 1
 	var lo := t
-	var hi := out_t
-	for i in 13:
-		var mid := (lo + hi) * 0.5
-		if _sdf(dir * mid, o) >= 0.0:
-			lo = mid
+	var fl := f
+	for i in 12:
+		if hi - lo < 1e-6 or fl - fh < 1e-9:
+			break
+		var m := lo + (hi - lo) * fl / (fl - fh)
+		var fm := _sdf(dir * m, o)
+		if absf(fm) < 1e-6:
+			return dir * m
+		if fm >= 0.0:
+			lo = m
+			fl = fm
+			fh *= 0.5
 		else:
-			hi = mid
+			hi = m
+			fh = fm
+			fl *= 0.5
 	return dir * ((lo + hi) * 0.5)
 
 
-# The same from a 2-degree table (filled as it is asked for), bilinear: what the hair is built on.
+# Her surface as a 2-degree table of distances from DC (rows by elevation, columns by bearing), filled as it is asked for:
+# what the hair is built on. (One table a face, kept in her options: looked up tens of thousands of times a head.)
+class Table:
+	var a := PackedFloat32Array()
+	var b := PackedFloat32Array()
+
+	func _init(n: int) -> void:
+		a.resize(n)
+		a.fill(-1.0)
+		b.resize(n)
+
+	func keep(i: int, x: float, y := 0.0) -> void:
+		a[i] = x
+		b[i] = y
+
+
+static func _node(s: Table, i: int, j: int, o: Dictionary) -> float:
+	var at := i * 181 + j
+	var x := s.a[at]
+	if x > 0.0:
+		return x
+	var e2 := i * 2 - 90
+	# (over the top and round the back, where the skull is one even egg, every other one is measured and the ones between are
+	# halfway; near the crown, where the bearings crowd together, one in four)
+	if e2 > 26 or (absi(j - 90) > 50 and e2 > -30):
+		var gap := 3 if i >= 80 else 1
+		if i & 1:
+			x = (_node(s, i - 1, j, o) + _node(s, i + 1, j, o)) * 0.5
+		elif j & gap:
+			var j0 := j - (j & gap)
+			x = lerpf(_node(s, i, j0, o), _node(s, i, j0 + gap + 1, o), float(j & gap) / (gap + 1))
+	if x <= 0.0:
+		var e := deg_to_rad(e2)
+		var a := deg_to_rad(j * 2.0 - 180.0)
+		x = _head_r(Vector3(cos(e) * sin(a), sin(e), cos(e) * cos(a)), o).length()
+	s.keep(at, x)
+	return x
+
+
+# Her surface's distance from DC at bearing az (-PI .. PI) and elevation e, between the table's places.
+static func _rad(az: float, e: float, o: Dictionary) -> float:
+	var s: Table = o["_surf"]
+	var el := (rad_to_deg(e) + 90.0) * 0.5
+	var bz := (rad_to_deg(az) + 180.0) * 0.5
+	var i := clampi(int(el), 0, 89)
+	var j := clampi(int(bz), 0, 179)
+	var fe := clampf(el - i, 0.0, 1.0)
+	var fa := clampf(bz - j, 0.0, 1.0)
+	return lerpf(lerpf(_node(s, i, j, o), _node(s, i, j + 1, o), fa), lerpf(_node(s, i + 1, j, o), _node(s, i + 1, j + 1, o), fa), fe)
+
+
 static func _fast(d: Vector3, o: Dictionary) -> Vector3:
-	var key: String = o["_face"]
-	if not _tabs.has(key):
-		var arr := PackedFloat32Array()
-		arr.resize(91 * 181)
-		arr.fill(-1.0)
-		_tabs[key] = [arr]
-	var box: Array = _tabs[key]
-	var tab: PackedFloat32Array = box[0]
 	var dir := d.normalized()
-	var el := (rad_to_deg(asin(clampf(dir.y, -1.0, 1.0))) + 90.0) * 0.5
-	var az := (rad_to_deg(atan2(dir.x, dir.z)) + 180.0) * 0.5
-	var i0 := clampi(int(el), 0, 89)
-	var j0 := clampi(int(az), 0, 179)
-	var fe := clampf(el - i0, 0.0, 1.0)
-	var fa := clampf(az - j0, 0.0, 1.0)
-	var r := [0.0, 0.0, 0.0, 0.0]
-	var wrote := false
-	for k in 4:
-		var i := i0 + (k >> 1)
-		var j := j0 + (k & 1)
-		var idx := i * 181 + j
-		if tab[idx] < 0.0:
-			var e := deg_to_rad(i * 2.0 - 90.0)
-			var a := deg_to_rad(j * 2.0 - 180.0)
-			tab[idx] = _head_r(Vector3(cos(e) * sin(a), sin(e), cos(e) * cos(a)), o).length()
-			wrote = true
-		r[k] = tab[idx]
-	if wrote:
-		box[0] = tab
-	return dir * lerpf(lerpf(r[0], r[1], fa), lerpf(r[2], r[3], fa), fe)
+	return dir * _rad(atan2(dir.x, dir.z), asin(clampf(dir.y, -1.0, 1.0)), o)
 
 
 # Her face's front at (x, y): the z where a ray from in front meets it.
@@ -532,7 +721,7 @@ static func _skin_mesh(o: Dictionary) -> ArrayMesh:
 	if _cache.has(key):
 		return _cache[key]
 	var b := K.Bag.new()
-	b.use(K.HEAD)
+	b.use(_on_head)
 	b.paint(Color(1, 1, 1), P_SKIN)
 	_shell(b, 54, 58, o)
 	b.paint(Color(1, 1, 1, 0.9), P_SKIN)
@@ -541,7 +730,7 @@ static func _skin_mesh(o: Dictionary) -> ArrayMesh:
 			b.group()
 			_ear(b, s, float(o["ear_tip"]), float(o["ear_out"]))
 	_grow(b)
-	_cache[key] = DH.renormal(b.commit())
+	_cache[key] = renormal(b.commit())
 	return _cache[key]
 
 
@@ -597,7 +786,7 @@ static func _fang_mesh(o: Dictionary) -> ArrayMesh:
 	if _cache.has(key):
 		return _cache[key]
 	var b := K.Bag.new()
-	b.use(K.HEAD)
+	b.use(_on_head)
 	var L := float(o["fangs"])
 	var sx := float(o["face_w"]) * float(o["jaw_w"])
 	for s: float in [-1.0, 1.0]:
@@ -613,7 +802,7 @@ static func _fang_mesh(o: Dictionary) -> ArrayMesh:
 			path.append(DC + Vector3(xx, y, _front_z(xx, y, o) + lerpf(-0.0014, 0.0004, smoothstep(0.0, 0.4, t))))
 		b.round_tube(path, Vector3.BACK, 8, func(t: float) -> float: return 0.00185 * pow(1.0 - t, 0.62) + 0.00012)
 	_grow(b)
-	_cache[key] = DH.renormal(b.commit())
+	_cache[key] = renormal(b.commit())
 	return _cache[key]
 
 
@@ -626,17 +815,39 @@ static func _dir(ph: float, e: float) -> Vector3:
 	return Vector3(sin(ph) * cos(e), sin(e), cos(ph) * cos(e))
 
 
-# The elevation where her skin is at height y, at bearing ph.
+# The elevation where her skin is at height y, at bearing ph (read straight out of the table: the two rows it is between, then
+# the place between them).
 static func _elev_at(ph: float, y: float, o: Dictionary) -> float:
-	var lo := -PI * 0.5
-	var hi := PI * 0.5
-	for k in 18:
-		var mid := (lo + hi) * 0.5
-		if _fast(_dir(ph, mid), o).y < y:
+	var s: Table = o["_surf"]
+	var bz := (rad_to_deg(wrapf(ph, -PI, PI)) + 180.0) * 0.5
+	var j := clampi(int(bz), 0, 179)
+	var fa := clampf(bz - j, 0.0, 1.0)
+	var lo := 0
+	var hi := 90
+	var r0 := -1.0
+	var r1 := -1.0
+	while hi - lo > 1:
+		var mid := (lo + hi) >> 1
+		var r := lerpf(_node(s, mid, j, o), _node(s, mid, j + 1, o), fa)
+		if sin(deg_to_rad(mid * 2.0 - 90.0)) * r < y:
 			lo = mid
+			r0 = r
 		else:
 			hi = mid
-	return (lo + hi) * 0.5
+			r1 = r
+	if r0 < 0.0:
+		r0 = lerpf(_node(s, lo, j, o), _node(s, lo, j + 1, o), fa)
+	if r1 < 0.0:
+		r1 = lerpf(_node(s, hi, j, o), _node(s, hi, j + 1, o), fa)
+	var e0 := deg_to_rad(lo * 2.0 - 90.0)
+	var step := deg_to_rad(2.0)
+	var y0 := sin(e0) * r0
+	var f := clampf((y - y0) / maxf(sin(e0 + step) * r1 - y0, 1e-7), 0.0, 1.0)
+	for k in 2:
+		var r := lerpf(r0, r1, f)
+		var e := e0 + step * f
+		f = clampf(f + (y - sin(e) * r) / maxf(cos(e) * r * step + sin(e) * (r1 - r0), 1e-5), 0.0, 1.0)
+	return e0 + step * f
 
 
 static func _part_dir(h: Dictionary, f: float) -> Vector3:
@@ -675,8 +886,8 @@ static func _cap_pt(ph: float, e: float, fr: float, o: Dictionary) -> Vector3:
 	var side := smoothstep(0.7, 1.05, absf(ph)) * smoothstep(1.75, 1.5, absf(ph) if ph < 0.0 or h["line"] != LINE_TUCK else absf(ph) + 0.25)
 	var tap := lerpf(lerpf(0.07, 0.5, side), 1.0, smoothstep(line, line + lerpf(0.024, 0.032, side), s.y))
 	if int(h["flow"]) == 2:
-		# (drawn back: it lies flat where it leaves her forehead and swells slowly, or it reads as a headband)
-		tap = lerpf(0.12, 1.0, smoothstep(line - 0.004, line + 0.075, s.y))
+		# (drawn back: it comes out of her skin with no edge, lifts at once a little way off it, then swells slowly)
+		tap = 0.03 + 0.3 * smoothstep(line + 0.001, line + 0.024, s.y) + 0.67 * smoothstep(line + 0.004, line + 0.08, s.y)
 	return s + d * _vol(d, h) * lerpf(tap, 1.0, fr)
 
 
@@ -689,7 +900,7 @@ static func _column(ph: float, o: Dictionary) -> Array:
 		# (each lock ends in a soft point of its own length)
 		var lc := _lock_ph(ph, h)
 		var own := K.hash1(floorf((lc + PI) / TAU) * 1.7 + 0.3)
-		bot -= float(h["hem"]) * (pow(0.5 + 0.5 * cos(lc), 0.6) - 0.5) * lerpf(0.5, 1.4, own) * lerpf(float(h["hem_front"]), 1.0, smoothstep(0.8, 1.0, absf(ph)))
+		bot -= float(h["hem"]) * (pow(0.5 + 0.5 * cos(lc), 0.6) - 0.5) * lerpf(0.5, 1.4, own) * lerpf(float(h["hem_front"]), lerpf(1.0, float(h["hem_back"]), smoothstep(1.8, 2.3, absf(ph))), smoothstep(0.8, 1.0, absf(ph)))
 	var sweep: float = K.profile(h["sweep"], ph)
 	var e_hl := _elev_at(ph, K.curve(h["line"], ph), o)
 	var e_fr := maxf(E_W, _elev_at(ph, bot, o))
@@ -721,8 +932,8 @@ static func _column(ph: float, o: Dictionary) -> Array:
 static func _skin_rh(ph: float, y: float, o: Dictionary) -> float:
 	if y < -0.118:
 		return 0.056
-	var p := _fast(_dir(ph, _elev_at(ph, y, o)), o)
-	return Vector2(p.x, p.z).length()
+	var e := _elev_at(ph, y, o)
+	return _rad(wrapf(ph, -PI, PI), e, o) * cos(e)
 
 
 # The bearings of the columns: even round her head, closer where the hair's edge climbs (beside her face, behind an ear).
@@ -760,7 +971,7 @@ static func _relief_tie(d: Vector3, h: Dictionary) -> Array:
 	var far := acos(clampf(d.dot(n), -1.0, 1.0))
 	var lc := _lock_ph(a + 0.1 * sin(far * 4.0), h)
 	var lock := pow(0.5 + 0.5 * cos(lc), 0.5)
-	var k := smoothstep(0.16, 0.45, far) * smoothstep(2.3, 1.0, far)
+	var k := smoothstep(0.16, 0.45, far) * smoothstep(2.7, 1.3, far)
 	return [float(h["lock_d"]) * (lock - 0.7) * k, 0.0, clampf(lerpf(0.72, 0.42 + 0.5 * lock, k), 0.0, 1.0)]
 
 
@@ -793,6 +1004,11 @@ static func _relief(ph: float, al: float, y: float, h: Dictionary) -> Array:
 		var lock := pow(0.5 + 0.5 * cos(lc), 0.6)
 		out += float(h["lock_d"]) * (lock - 0.6) * (0.25 + 0.75 * grow_k)
 		shade *= lerpf(1.0, 0.5 + 0.6 * lock, 0.45 + 0.55 * grow_k)
+		if float(h["cleft"]) > 0.0:
+			# (behind her head each lock lies apart from the next, a narrow dark parting between them)
+			var gap := pow(0.5 - 0.5 * cos(lc), 4.0) * grow_k * smoothstep(1.7, 2.2, absf(ph))
+			out -= float(h["cleft"]) * gap
+			shade *= lerpf(1.0, 1.25 - 1.0 * gap, smoothstep(1.7, 2.2, absf(ph)))
 	return [out, side, clampf(shade, 0.0, 1.0)]
 
 
@@ -831,7 +1047,7 @@ static func _hair_mesh(o: Dictionary) -> ArrayMesh:
 			var p: Vector3 = (pts[k] as Vector3).lerp(pts[k + 1], clampf((want - float(cum[k])) / seg, 0.0, 1.0))
 			var rel := _relief(ph, want, p.y, h) if int(h["flow"]) != 2 or int(h["locks"]) == 0 else _relief_tie(p.normalized(), h)
 			# (none at the very crown; none where it tucks into her hairline)
-			var fade := (smoothstep(0.03, 0.1, want) if int(h["flow"]) != 2 else 1.0) * lerpf(smoothstep(total, total - 0.05, want), 1.0, fr)
+			var fade := (smoothstep(0.03, 0.1, want) if int(h["flow"]) != 2 else 1.0) * lerpf(smoothstep(total, total - (0.05 if int(h["flow"]) != 2 else 0.024), want), 1.0, fr)
 			var on := p.normalized().lerp(Vector3(p.x, 0.0, p.z).normalized(), smoothstep(0.03, -0.03, p.y)).normalized()
 			var tan := Vector3(cos(ph), 0.0, -sin(ph))
 			var q := p + on * float(rel[0]) * fade + tan * float(rel[1]) * fade
@@ -860,7 +1076,7 @@ static func _hair_mesh(o: Dictionary) -> ArrayMesh:
 			uv2s[nr + 1 + j].append(Vector2(lerpf(0.7, 0.42 - 0.1 * j, fr), fr))
 			hangs[nr + 1 + j].append(Color(fr, fr * smoothstep(0.08, -0.03, edge.y), 0.0, 0.0))
 	var b := K.Bag.new()
-	b.use(K.HEAD)
+	b.use(_on_head)
 	b.paint(Color(0, 0, 0, 0), P_HAIR)
 	b.grid(rows, func(p: Vector3) -> Vector3: return p - DC, false, uvs, uv2s)
 	var nc := az.size()
@@ -875,6 +1091,8 @@ static func _hair_mesh(o: Dictionary) -> ArrayMesh:
 		_wisp(b, w, o)
 	for w in h["sweeps"]:
 		_sweep(b, w, o)
+	if int(h["baby"]) > 0:
+		_babies(b, o)
 	if not (h["twist"] as Array).is_empty():
 		_twists(b, o)
 	var tips := PackedVector3Array()
@@ -890,7 +1108,7 @@ static func _hair_mesh(o: Dictionary) -> ArrayMesh:
 	for i in tips.size():
 		tips[i] = grow(tips[i])
 	_cache[o["_key"] + "tips"] = tips
-	_cache[key] = _soft_edge(DH.renormal(b.commit()), nr, nc)
+	_cache[key] = _soft_edge(renormal(b.commit()), nr, nc)
 	return _cache[key]
 
 
@@ -953,6 +1171,38 @@ static func _wisp(b, w: Array, o: Dictionary) -> void:
 			func(t: float) -> float: return 0.0016 * (1.0 - 0.9 * t), func(_t: float) -> float: return 0.85, 0.3 + 0.2 * s + ph * 0.1, P_HAIR, 6)
 
 
+# Fine short hairs growing out of her skin all along the front hairline and lying back over the hair behind it, each its own
+# length and a little its own way, a hair's breadth off it: what breaks the line of hair that is drawn back.
+static func _babies(b, o: Dictionary) -> void:
+	var h: Dictionary = o["_h"]
+	var tie := (h["tie"] as Vector3).normalized()
+	var n: int = h["baby"]
+	for i in n:
+		var r1 := K.hash1(i * 1.43 + 2.0)
+		var r2 := K.hash1(i * 2.29 + 5.0)
+		var r3 := K.hash1(i * 3.61 + 8.0)
+		var ph := lerpf(-1.12, 1.12, (i + 0.5 + (r1 - 0.5) * 0.9) / n)
+		if float(h["shave"]) * ph > 0.6:
+			continue
+		var d0 := _dir(ph, _elev_at(ph, float(K.curve(h["line"], ph)) + lerpf(-0.0045, 0.004, r2), o))
+		var back := (tie - d0 * tie.dot(d0)).normalized().rotated(d0, (r3 - 0.5) * 1.1)
+		var turn := lerpf(0.13, 0.3, r2 * r2)
+		var lift := lerpf(0.0008, 0.0034, r1)
+		var path := []
+		var outs := []
+		for k in 6:
+			var t := k / 5.0
+			var d := (d0 * cos(turn * t) + back.rotated(d0, (r1 - 0.5) * 0.9 * t) * sin(turn * t)).normalized()
+			path.append(DC + _cap_pt(atan2(d.x, d.z), asin(clampf(d.y, -1.0, 1.0)), 0.0, o) + d * (lift * sin(t * 2.6) - 0.0003 * (1.0 - t)))
+			outs.append(d)
+		var hw := lerpf(0.00045, 0.0009, r3)
+		var from: int = b.v.size()
+		H.leaf(b, path, outs, func(t: float) -> float: return hw * (0.35 + 0.65 * smoothstep(0.0, 0.3, t)) * (1.0 - 0.9 * smoothstep(0.35, 1.0, t)),
+				func(t: float) -> float: return 0.00045 * (1.0 - 0.8 * t), func(_t: float) -> float: return lerpf(0.75, 1.0, r2), r1, P_HAIR, 3)
+		for k in range(from, b.col.size()):
+			b.col[k].b = 1.0   # (the shader's mark: lit as the hair they lie on, not as little sticks)
+
+
 static func _tie_at(o: Dictionary) -> Array:
 	var d := (o["_h"]["tie"] as Vector3).normalized()
 	return [_fast(d, o) + d * _vol(d, o["_h"]), d]
@@ -995,7 +1245,8 @@ static func _sweep(b, w: Array, o: Dictionary) -> void:
 # Locks coming out from under her hair, a row of them (bearings `from` .. `to`, `n` of them):
 #   mode "hem"   down the inside of the hair's surface from `up` above its edge to `down` past it
 #   mode "skin"  down her nape from y0 to y1, `off` [at the top, at the end] off her skin
-#   jit (their lengths' spread), in (how far under), flick (their ends out + / in -), w, t (half width and thickness)
+#   jit (their lengths' spread), in (how far under), flick (their ends out + / in -), w, t (half width and thickness),
+#   uneven (0 much alike .. 1 wide and narrow, near and far), tip (1.5 a sharp point .. 2.5 a soft round one)
 static func _under(b, g: Dictionary, o: Dictionary, tips: PackedVector3Array) -> void:
 	var n: int = g["n"]
 	var m := 13
@@ -1003,16 +1254,21 @@ static func _under(b, g: Dictionary, o: Dictionary, tips: PackedVector3Array) ->
 		var r1 := K.hash1(i * 1.71 + n)
 		var r2 := K.hash1(i * 2.37 + n * 3.0)
 		var r3 := K.hash1(i * 3.13 + n * 7.0)
-		var ph := wrapf(lerpf(float(g["from"]), float(g["to"]), (i + 0.5 + (r1 - 0.5) * 0.5) / n), -PI, PI)
+		var un := float(g.get("uneven", 0.0))
+		var ph := wrapf(lerpf(float(g["from"]), float(g["to"]), (i + 0.5 + (r1 - 0.5) * lerpf(0.5, 0.95, un)) / n), -PI, PI)
 		var more := (r2 - 0.5) * 2.0 * float(g["jit"])
 		var path := []
 		var outs := []
 		if g["mode"] == "skin":
+			var rh := 0.0
+			var fall := (float(g["y0"]) - float(g["y1"]) - more) / m
 			for k in m + 1:
 				var t := float(k) / m
 				var y := lerpf(float(g["y0"]), float(g["y1"]) + more, t)
 				var a := ph + 0.07 * (r3 - 0.5) * 2.0 * sin(t * 2.6)
-				var r := _skin_rh(a, y, o) + lerpf(g["off"][0], g["off"][1], t) + float(g["flick"]) * pow(t, 3.0) * lerpf(0.4, 1.6, r3)
+				# (it hangs: where her jaw ends over her neck it doesn't tuck in under it)
+				rh = maxf(_skin_rh(a, y, o), rh - 0.3 * fall)
+				var r := rh + lerpf(g["off"][0], g["off"][1], t) + float(g["flick"]) * pow(t, 3.0) * lerpf(0.4, 1.6, r3)
 				path.append(Vector3(sin(a) * r, y, cos(a) * r))
 				outs.append(Vector3(sin(a), 0.25, cos(a)).normalized())
 		else:
@@ -1042,14 +1298,17 @@ static func _under(b, g: Dictionary, o: Dictionary, tips: PackedVector3Array) ->
 				outs.append(Vector3(sin(a), 0.1, cos(a)))
 			var _z := az
 		# (a little up from the very end, which is as fine as a hair)
-		tips.append(DC + (path[m - 3] as Vector3))
+		# (not of those lying in under the rest: a flame on one stood half inside the hair over it)
+		if g["mode"] != "skin":
+			tips.append(DC + (path[m - 3] as Vector3))
 		for k in path.size():
 			path[k] = DC + (path[k] as Vector3)
-		var hw := float(g["w"]) * lerpf(0.75, 1.25, r1)
+		var hw := float(g["w"]) * lerpf(0.75 - 0.2 * un, 1.25 + 0.1 * un, r3 if un > 0.0 else r1)
 		var th := float(g["t"])
+		var tip := float(g.get("tip", 1.5))
 		var tf: float = g.get("from_t", 0.42)
 		H.leaf(b, path, outs,
-				func(t: float) -> float: return hw * lerpf(0.5, 1.0, smoothstep(0.0, 0.35, t)) * (1.0 - 0.97 * pow(clampf((t - tf) / (1.0 - tf), 0.0, 1.0), 1.5)),
+				func(t: float) -> float: return hw * lerpf(0.5, 1.0, smoothstep(0.0, 0.35, t)) * (1.0 - 0.97 * pow(clampf((t - tf) / (1.0 - tf), 0.0, 1.0), tip)),
 				func(t: float) -> float: return th * lerpf(0.12, 1.0, smoothstep(0.1, 0.65, t)) * (1.0 - 0.95 * pow(smoothstep(0.6, 1.0, t), 1.4)),
 				func(t: float) -> float: return lerpf(float(g.get("shade0", 0.28)), 0.9, smoothstep(0.1, 0.75, t)) * lerpf(0.82, 1.0, r2), r3, P_HAIR, g.get("sides", 8), 0.12)
 
@@ -1212,22 +1471,42 @@ static func ends(opts: Dictionary) -> PackedVector3Array:
 	return _cache[o["_key"] + "tips"]
 
 
-# The hair's surface at model height y, bearing a (drape_hair.gd's cap_at).
-static func _cap_at(y: float, a: float, o: Dictionary) -> Vector3:
-	var lo := -PI * 0.5
-	var hi := PI * 0.5
-	a = wrapf(a, -PI, PI)
-	var p := Vector3.ZERO
-	for k in 18:
-		var mid := (lo + hi) * 0.5
-		var s := _fast(_dir(a, mid), o)
-		var c := _cap_pt(a, mid, 0.0, o)
-		p = grow(DC + (c if c.length() > s.length() and s.y > float(K.curve(o["_h"]["line"], a)) else s))
-		if p.y < y:
+# The hair's surface at model height y, bearing a (drape_hair.gd's cap_at). It is asked for some ten thousand times by the long
+# sheet, so it is kept as a table too: every 2 degrees round her, every 2.5 up, [how far from her upright axis, how high].
+static func _cap_node(s: Table, i: int, j: int, o: Dictionary) -> int:
+	var at := i * 181 + j
+	if s.a[at] < 0.0:
+		var a := deg_to_rad(j * 2.0 - 180.0)
+		var e := deg_to_rad(i * 2.5 - 90.0)
+		var sk := _dir(a, e) * _rad(a, e, o)
+		var c := _cap_pt(a, e, 0.0, o)
+		var p := grow(DC + (c if c.length() > sk.length() and sk.y > float(K.curve(o["_h"]["line"], a)) else sk))
+		s.keep(at, Vector2(p.x, p.z - HEAD_C.z).length(), p.y)
+	return at
+
+
+static func _cap_r(s: Table, j: int, y: float, o: Dictionary) -> float:
+	var lo := 0
+	var hi := 72
+	while hi - lo > 1:
+		var mid := (lo + hi) >> 1
+		if s.b[_cap_node(s, mid, j, o)] < y:
 			lo = mid
 		else:
 			hi = mid
-	return p
+	var p := _cap_node(s, lo, j, o)
+	var q := _cap_node(s, hi, j, o)
+	return lerpf(s.a[p], s.a[q], clampf((y - s.b[p]) / maxf(s.b[q] - s.b[p], 1e-6), 0.0, 1.0))
+
+
+static func _cap_at(y: float, a: float, o: Dictionary) -> Vector3:
+	if not o.has("_caps"):
+		o["_caps"] = Table.new(73 * 181)
+	var s: Table = o["_caps"]
+	var bz := (rad_to_deg(wrapf(a, -PI, PI)) + 180.0) * 0.5
+	var j := clampi(int(bz), 0, 179)
+	var r := lerpf(_cap_r(s, j, y, o), _cap_r(s, j + 1, y, o), clampf(bz - j, 0.0, 1.0))
+	return Vector3(sin(a) * r, y, HEAD_C.z + cos(a) * r)
 
 
 # The long sheet's upper edge moved to run right along under her twists (it starts at one height round her head, lower beside
@@ -1286,8 +1565,8 @@ static func _fall_mesh(o: Dictionary) -> ArrayMesh:
 		var lo: Dictionary = (o["_h"]["long"] as Dictionary).duplicate()
 		lo.erase("on")
 		lo["part"] = P_FALL
-		var m: ArrayMesh = DH.sheet(func(y: float, a: float) -> Vector3: return _cap_at(y, a, o), HEAD_C, lo)
-		_cache[key] = DH.renormal(_top_under_twist(m, float(lo["top"]), o)) if not (o["_h"]["twist"] as Array).is_empty() else m
+		var m: ArrayMesh = renormal(H.sheet(func(y: float, a: float) -> Vector3: return _cap_at(y, a, o), HEAD_C, lo))
+		_cache[key] = renormal(_top_under_twist(m, float(lo["top"]), o)) if not (o["_h"]["twist"] as Array).is_empty() else m
 	return _cache[key]
 
 
@@ -1450,6 +1729,26 @@ float earline(float az) {
 	return ear_y[26];
 }
 
+// Hair drawn back: how much of the skin is covered `d` above the hairline, q from DC. Every strand (they run to the tie) starts at
+// its own height, in finer and finer ones, some a centimetre before the line: 0 bare skin .. 1 hair. The skin before the line
+// and the hair behind it are both painted with it, so neither the eye nor the light finds an edge between them.
+float roots(vec3 q, float d, out float strand) {
+	strand = 0.5;
+	if (d > 0.04) { return 1.0; }
+	if (d < -0.02) { return 0.0; }
+	vec3 nq = unit(q, vec3(0.0, 1.0, 0.0));
+	vec3 pr = nq - tie_n * dot(nq, tie_n);
+	float s = at2(dot(pr, cross(tie_n, tie_e)), dot(pr, tie_e)) / 6.2832 * 280.0;
+	float fw = length(fwidth(pr)) / max(length(pr), 1e-3) * 44.6;
+	float a = mix(n3(vec3(s * 1.5 + 40.0, d * 34.0 + 3.0, 4.0)), 0.5, smoothstep(0.3, 0.9, fw * 1.5));
+	float b = mix(n3(vec3(s * 3.6 + 90.0, d * 60.0 + 5.0, 9.0)), 0.5, smoothstep(0.3, 0.9, fw * 3.6));
+	float c = n3(vec3(s * 0.2 + 9.0, 1.0, 6.0));
+	float g = n3(vec3(s * 0.55 + 9.0, d * 12.0, 2.0));
+	strand = clamp(0.5 + (a - 0.5) * 0.9 + (b - 0.5) * 0.7, 0.0, 1.0);
+	float st = -0.0005 + (0.5 - a) * 0.011 + (0.5 - b) * 0.01 + (0.5 - g) * 0.008 + (0.5 - c) * 0.011;
+	return smoothstep(st - 0.007, st + 0.0095, d);
+}
+
 // The hairline's height at bearing az (K.curve over the style's `line`).
 float hairline(float az) {
 	int i = 0;
@@ -1467,6 +1766,12 @@ float hairline(float az) {
 	float t2 = t * t;
 	float t3 = t2 * t;
 	return (2.0 * t3 - 3.0 * t2 + 1.0) * v0 + (t3 - 2.0 * t2 + t) * h * m0 + (-2.0 * t3 + 3.0 * t2) * v1 + (t3 - t2) * h * m1;
+}
+
+// (how far a place `dy` over the line at bearing az is from it straight across: before the ears and at the temples it runs steeply)
+float off_line(float az, float dy) {
+	float sl = (hairline(az + 0.03) - hairline(az - 0.03)) / (0.06 * 0.1);
+	return dy / sqrt(1.0 + sl * sl);
 }
 
 float smile_y(float x) {
@@ -1752,18 +2057,24 @@ void fragment() {
 			float line = hairline(az);
 			float wisp = n3(vec3(az * 210.0, q.y * 70.0, 3.0));
 			float hl = smoothstep(line - 0.008, line + 0.003, q.y + 0.011 * (wisp - 0.62));
-			c = mix(c, mix(c, mix(hair_dark_col, hair_col, 0.6), 0.8), hl * hl * 0.85);
-			c *= 1.0 - 0.07 * smoothstep(line - 0.026, line - 0.002, q.y) * (1.0 - hl);
+			float strand = 0.5;
+			if (flow == 2) {
+				hl = q.y > line - 0.05 ? roots(q, off_line(az, q.y - line), strand) : 0.0;
+			} else {
+				c = mix(c, mix(c, mix(hair_dark_col, hair_col, 0.6), 0.8), hl * hl * 0.85);
+				c *= 1.0 - 0.07 * smoothstep(line - 0.026, line - 0.002, q.y) * (1.0 - hl);
+			}
 			if (abs(shave) > 0.5 && az * shave > 0.0) {
 				// cut close: short dark stubble over the scalp, thinning out at its edge, one fine razored line through it
 				float el = earline(az);
-				float sm = smoothstep(el - 0.006, el + 0.007, q.y + 0.003 * (n3(rp * 700.0) - 0.5)) * (1.0 - hl);
+				float sm = smoothstep(el - 0.006, el + 0.007, q.y + 0.003 * (n3(rp * 700.0) - 0.5)) * (flow == 2 ? 1.0 : 1.0 - hl);
 				float dots = mix(n3(vec3(rp.x, rp.y * 0.6, rp.z) * 1500.0), 0.5, smoothstep(0.3, 1.0, fwidth(rp.y) * 1500.0));
 				float a1 = az * shave;
 				float raz = band(q.y - 0.043 + 0.016 * (a1 - 1.6), 0.0011) * smoothstep(1.02, 1.08, a1) * smoothstep(2.25, 2.15, a1);
 				c = mix(c, mix(hair_dark_col * 0.75, skin_col * 0.55, 0.3), sm * (0.66 + 0.32 * dots) * (1.0 - 0.8 * raz));
 				rough = mix(rough, 0.75, sm);
 			}
+			if (flow == 2) { c = mix(c, mix(hair_dark_col, hair_col, 0.62) * (0.84 + 0.3 * strand), hl * 0.92); }
 		}
 		c = mix(c, c * vec3(1.06, 1.0, 0.94) + 0.02 * skin_col, fres * 0.35 * (1.0 - nk));
 		rough = mix(rough, 0.55, nk);
@@ -1783,6 +2094,8 @@ void fragment() {
 		bool fall = part > 1.5;
 		vec3 hc;
 		float fine;
+		float cover = 1.0;         // (hair drawn back: how much hides the skin at its roots)
+		vec3 bare = skin_col;
 		vec3 tf = t2;
 		float shade = UV2.x;
 		float end_k = 0.0;
@@ -1793,15 +2106,19 @@ void fragment() {
 			vec3 nq = unit(q, vec3(0.0, 1.0, 0.0));
 			float wb;
 			float s1;
+			float w1;
 			vec3 t1;
 			if (flow == 2) {
 				vec3 pr = nq - tie_n * dot(nq, tie_n);
 				vec3 e2 = cross(tie_n, tie_e);
 				s1 = at2(dot(pr, e2), dot(pr, tie_e)) / 6.2832 * 280.0;
+				// (not fwidth(s1): the angle jumps a whole turn up the middle of her forehead, and drew a dotted line there)
+				w1 = length(fwidth(pr)) / max(length(pr), 1e-3) * 44.6;
 				t1 = strand_dir(VERTEX, nv, dot(nq, tie_n));
 				wb = 0.0;
 			} else {
 				s1 = at2(dot(nq, cross(part_n, part_a)), dot(nq, part_a)) / 6.2832 * 300.0;
+				w1 = fwidth(s1);
 				t1 = strand_dir(VERTEX, nv, asin(clamp(dot(nq, part_n), -1.0, 1.0)));
 				wb = max(smoothstep(-0.15, -0.55, nq.z) * smoothstep(0.2, -0.2, dot(nq, part_b) - 0.85), vcol.g);
 				// (behind the parting's end it falls straight down, both sides alike: the light broke there in a hard wedge)
@@ -1812,7 +2129,7 @@ void fragment() {
 			// (how far along its strands: round from the parting, out from the tie, or down the column)
 			float l1 = flow == 2 ? acos(clamp(dot(nq, tie_n), -1.0, 1.0)) * 0.13 : asin(clamp(dot(nq, part_n), -1.0, 1.0)) * 0.13;
 			float s2 = UV.x * 300.0;
-			fine = mix(wisps(s1, l1, fwidth(s1)), wisps(s2 + 50.0, UV.y * 0.36, fwidth(s2)), wb);
+			fine = mix(wisps(s1, l1, w1), wisps(s2 + 50.0, UV.y * 0.36, fwidth(s2)), wb);
 			// (broad soft sections among the fine strands)
 			float sc = mix(s1 / 300.0 * 34.0, UV.x * 40.0, wb);
 			float sec = n3(vec3(sc, 3.0, UV.y * 1.5));
@@ -1828,7 +2145,22 @@ void fragment() {
 				shade = 0.25 + 0.25 * ring;
 			}
 			float hl0 = hairline(at2(q.x, q.z));
-			hc = mix(hc, mix(hair_col, skin_col * 0.6, 0.3), (1.0 - smoothstep(0.0, 0.012, q.y - hl0)) * 0.6 * (1.0 - vcol.r));
+			if (flow == 2) {
+				float strand;
+				float az = at2(q.x, q.z);
+				float up = q.y > hl0 + 0.1 ? 0.1 : off_line(az, q.y - hl0);
+				cover = roots(q, up, strand);
+				// (the roots lie in each other's shade)
+				float in_ = smoothstep(0.0, 0.028, up);
+				hc = mix(mix(hair_dark_col, hair_col, 0.62) * (0.84 + 0.3 * strand), hc, in_);
+				shade *= 0.35 + 0.65 * in_;
+				if (abs(shave) > 0.5 && az * shave > 0.0) {
+					// (over the cut side: its stubble, not bare skin)
+					bare = mix(bare, mix(hair_dark_col * 0.75, skin_col * 0.55, 0.3), smoothstep(-0.006, 0.007, q.y - earline(az)) * 0.82);
+				}
+			} else {
+				hc = mix(hc, mix(hair_col, skin_col * 0.6, 0.3), (1.0 - smoothstep(0.0, 0.012, q.y - hl0)) * 0.6 * (1.0 - vcol.r));
+			}
 			float pd = abs(dot(nq, part_n));
 			float on_part = smoothstep(-0.02, 0.04, dot(cross(part_a, nq), part_n)) * smoothstep(-0.02, 0.04, dot(cross(nq, part_b), part_n)) * part_k;
 			hc = mix(hc, hair_dark_col, (1.0 - smoothstep(0.004, 0.03, pd)) * on_part * 0.5);
@@ -1862,6 +2194,16 @@ void fragment() {
 			tf = strand_dir(VERTEX, nv, UV.x);
 			hc = mix(hair_dark_col * 0.8, hair_col, 0.25 + 0.7 * shade) * (0.8 + 0.36 * fine) * (0.93 + 0.14 * vcol.r);
 			end_k = smoothstep(0.35, 1.0, UV.y);
+			if (vcol.b > 0.5) {
+				vec3 rad = (VIEW_MATRIX * (MODEL_MATRIX * vec4(q, 0.0))).xyz;
+				nv = unit(rad, nv);
+				tf = unit(tf - nv * dot(tf, nv), t2);
+				fine = 0.5;
+				shade = 0.15;
+				hc = mix(hair_dark_col, hair_col, 0.5 + 0.45 * vcol.r) * (0.75 + 0.25 * UV2.x);
+				end_k = 0.0;
+				cover = 0.88;
+			}
 		} else {
 			// a loose lock, the bun (UV.x round it, UV.y along it), or the long sheet (UV.x across in metres)
 			float s = fall ? UV.x * 230.0 : UV.x * (vcol.b > 0.5 ? 60.0 : 34.0) + (vcol.b > 0.5 ? UV.y * 26.0 : 0.0);
@@ -1901,6 +2243,12 @@ void fragment() {
 		}
 		// the sheen: a soft band across the strands (Kajiya-Kay along them), broken by them, never a hot spot
 		float shine = (kk(tf, nv, vv, lv, -0.05, 60.0) * 0.75 + kk(tf, nv, vv, lv, 0.08, 16.0) * 0.25) * (0.7 + 0.6 * fine) * mix(0.35, 1.0, shade);
+		float deep = 1.0;
+		if (flow == 1 && curly < 0.5 && !fall && vcol.a < 0.15) {
+			// (the partings between a bob's locks and the turned-under edge of it catch no light)
+			deep = smoothstep(0.3, 0.6, shade);
+			shine *= deep;
+		}
 		if (ring_k > 0.0 && !fall && vcol.a < 0.15) {
 			vec3 nr = unit(q, vec3(0.0, 1.0, 0.0));
 			float rj = h3(vec3(floor(UV.x * 62.0), 4.0, 2.0)) * 0.5 + fine * 0.5 - 0.5;
@@ -1909,12 +2257,13 @@ void fragment() {
 		}
 		hc += hair_light_col * shine * sheen_k * mix(1.0, 0.75, curly) * (1.0 - fire);
 		// (each strand turned a little its own way: the light breaks up along them, never one smooth shell's hot spot)
-		NORMAL = unit(nv + cross(nv, tf) * (fine - 0.5) * 0.5, nv);
+		NORMAL = unit(nv + cross(nv, tf) * (fine - 0.5) * 0.5 * cover, nv);
 		c = min(hc, max(max(hair_light_col, hair_col) * 1.02, hc * fire));
-		rough = 0.6;
-		spec = 0.12;
-		back = hair_col * 0.3;
-		rim = 0.28;
+		c = mix(bare, c, cover);
+		rough = mix(0.5, 0.6, cover);
+		spec = mix(0.38, 0.12, cover);
+		back = mix(o_back, hair_col * 0.3, cover);
+		rim = mix(0.15, flow == 2 ? 0.2 : 0.28 * deep, cover);
 	}
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
