@@ -95,7 +95,9 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"restaurant/towelrail",
 		"disco_ball_stand", "hook_bracket", "hook_ceiling", "hook_coat", "hook_rail", "hook_wall", "power_pull_medieval",
 		"power_wheel_medieval", "power_wheel_modern", "outhouse",   # (outhouse: Dec 21)
-		"hoop_wall", "hoop_pole"]   # (Dec 21: hoops.gd)
+		"hoop_wall", "hoop_pole",   # (Dec 21: hoops.gd)
+		"swamp_stump", "bone_rib", "bone_ribcage", "bone_spine", "bone_skull", "bone_heap",   # (Dec 22: swamp_pieces.gd, sculpted meshes)
+		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump"]
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)

@@ -899,9 +899,11 @@ ST_H = 13.2          # about how high its tallest splinters stand
 ST_FLOOR = 0.17      # what you stand on inside
 DOOR_W, DOOR_H = 2.5, 4.9       # the split at the front: its width at the ground, where it closes
 BACK_A = math.radians(-118)     # the low way in: its direction from the middle (0 = +x, 90 = +z)
-BACK_W, BACK_H = 1.9, 2.35
-LEDGE_Y = 4.15       # the ledge at the top of the broken steps
-LEDGE_A = math.radians(20)
+BACK_W, BACK_H = 2.1, 2.85       # (headroom to step up over the sill)
+LEDGE_Y = 3.7        # the ledge at the top of the broken steps
+LEDGE_A = math.radians(28)
+STEPS, STEPS_FROM, STEPS_TO = 9, 268, 362      # how many steps, and round from where to where (degrees: from just past the
+# low way in to the ledge's near edge. Any further and you'd climb into the ledge's underside)
 
 
 def st_out(y):
@@ -965,7 +967,7 @@ def make_stump():
     q = [cs, sn, Y, np.zeros(Y.shape)]
     cl.add(d, q, s)
     # niches in the thick of the wall, at the ground: out of sight from either door
-    for a, r0, w, hgt in [(-20, 3.75, 0.85, 1.9), (171, 3.8, 0.9, 1.8), (-72, 3.7, 0.75, 1.7)]:
+    for a, r0, w, hgt in [(-20, 3.75, 0.85, 1.9), (178, 3.8, 0.9, 1.8), (138, 3.7, 0.75, 1.7)]:
         a = math.radians(a)
         cl.egg((math.cos(a) * r0, 0.62, math.sin(a) * r0), (1.05, hgt - 0.55, w), np.stack([V(math.cos(a), 0, math.sin(a)), V(0, 1, 0), V(-math.sin(a), 0, math.cos(a))], -1), k=0.15, cutit=True, pw=2.6)
     # (their floors, and the whole floor: level again)
@@ -974,23 +976,23 @@ def make_stump():
     # the hole over the ledge
     B = np.stack([V(math.cos(LEDGE_A), 0, math.sin(LEDGE_A)), V(0, 1, 0), V(-math.sin(LEDGE_A), 0, math.cos(LEDGE_A))], -1)
     cl.egg((math.cos(LEDGE_A) * 3.7, LEDGE_Y + 1.12, math.sin(LEDGE_A) * 3.7), (1.9, 1.35, 0.92), B, k=0.12, cutit=True, pw=2.8)
-    # broken steps of heartwood up the inside wall, from beside the front door round the back to the ledge
-    nst = 10
-    a0 = math.radians(128)
-    a1 = LEDGE_A + math.radians(360) + 0.42
+    # broken steps of heartwood up the inside wall, from just past the low way in, round to the ledge (over neither
+    # doorway: a step used to cross the low one at head height)
+    nst = STEPS - 1
+    a0, a1 = math.radians(STEPS_FROM), math.radians(STEPS_TO)
     for i in range(nst + 1):
         a = a0 + (a1 - a0) * i / nst
-        y = 0.45 + (LEDGE_Y - 0.45) * i / nst
-        last = i == nst
+        y = 0.5 + (LEDGE_Y - 0.38 - 0.5) * i / nst
         ri = float(st_in(np.array(y)))
-        c = V(math.cos(a) * (ri - 0.32), y - 0.22, math.sin(a) * (ri - 0.32))
+        c = V(math.cos(a) * (ri - 0.60), y - 0.22, math.sin(a) * (ri - 0.60))   # (well out: the wall leans in over your head)
         B = np.stack([V(math.cos(a), 0, math.sin(a)), V(0, 1, 0), V(-math.sin(a), 0, math.cos(a))], -1)
-        r = (0.95, 0.22, 0.62) if not last else (1.05, 0.24, 0.85)
+        r = (1.22, 0.22, 0.44)
         cl.egg(c, r, B, k=0.05, pw=7.0, flat=True)
         # (a knee of wood under each, back to the wall: not the low ones, you hide under these)
-        cl.egg(c + V(math.cos(a) * 0.55, -0.35, math.sin(a) * 0.55), (0.45, 0.5, 0.25), B, k=0.12, flat=True)
+        if i > 3 and i % 2:
+            cl.egg(c + V(math.cos(a) * 0.83, -0.35, math.sin(a) * 0.83), (0.45, 0.5, 0.25), B, k=0.12, flat=True)
     c = V(math.cos(LEDGE_A) * 2.75, LEDGE_Y - 0.24, math.sin(LEDGE_A) * 2.75)
-    cl.egg(c, (1.25, 0.24, 1.25), np.stack([V(math.cos(LEDGE_A), 0, math.sin(LEDGE_A)), V(0, 1, 0), V(-math.sin(LEDGE_A), 0, math.cos(LEDGE_A))], -1), k=0.05, pw=6.0, flat=True)
+    cl.egg(c, (1.25, 0.24, 1.0), np.stack([V(math.cos(LEDGE_A), 0, math.sin(LEDGE_A)), V(0, 1, 0), V(-math.sin(LEDGE_A), 0, math.cos(LEDGE_A))], -1), k=0.05, pw=6.0, flat=True)
     # ... and what is left of the limb outside it: a stub you can stand on, broken off
     d2 = V(math.cos(LEDGE_A), 0.0, math.sin(LEDGE_A))
     n2 = V(-d2[2], 0, d2[0])
@@ -1038,7 +1040,7 @@ def make_stump():
         round_wood(cl, spline(fk, 7), np.linspace(rs[j] * 0.75, 0.09, 7), k=0.25, ridges=4, seed=i)
     # fire deep in the cracks: long wandering splits down the outside, a few inside
     rng = np.random.default_rng(3)
-    for a, y0, y1, w in [(35, 0.5, 4.4, 0.17), (104, 5.2, 10.0, 0.16), (141, 0.3, 5.6, 0.2), (185, 3.4, 9.6, 0.17), (225, 0.6, 4.6, 0.18), (247, 5.4, 10.4, 0.15), (-52, 0.4, 6.4, 0.2), (-22, 5.8, 9.4, 0.15), (68, 1.0, 5.2, 0.15), (-95, 3.6, 8.0, 0.16)]:
+    for a, y0, y1, w in [(40, 0.5, 2.5, 0.17), (104, 5.2, 10.0, 0.16), (141, 0.3, 5.6, 0.2), (185, 3.4, 9.6, 0.17), (225, 0.6, 4.6, 0.18), (247, 5.4, 10.4, 0.15), (-52, 0.4, 6.4, 0.2), (-22, 5.8, 9.4, 0.15), (68, 1.0, 5.2, 0.15), (-95, 3.6, 8.0, 0.16)]:
         ys = np.linspace(y0, y1, 16)
         an = math.radians(a) + 0.07 * np.sin(ys * 1.7 + a) + 0.05 * np.sin(ys * 3.9 + a * 2)
         an = an + np.cumsum(rng.normal(0, 0.012, 16))
@@ -1057,7 +1059,7 @@ def make_stump():
     for line, w in [([(-1.9, -0.9), (-1.0, -0.5), (-0.3, 0.15), (0.5, 0.1), (1.2, 0.7), (1.9, 0.8)], 0.15), ([(-0.35, 0.1), (-0.5, 0.9), (-0.1, 1.7)], 0.10), ([(0.4, 0.1), (0.8, -0.8), (0.6, -1.7)], 0.11)]:
         ln = spline([(x, ST_FLOOR + 0.03, z) for x, z in line], 16)
         fissure(cl, ln, w, 0.13, np.tile(V(0, -1.0, 0), (16, 1)))
-    for a, y0, y1, w in [(262, 2.2, 7.2, 0.13), (80, 5.4, 9.0, 0.12), (200, 6.0, 9.4, 0.12), (330, 2.0, 5.6, 0.12)]:
+    for a, y0, y1, w in [(262, 2.2, 7.2, 0.13), (80, 5.4, 9.0, 0.12), (200, 6.0, 9.4, 0.12), (330, 2.0, 5.6, 0.12), (22, 0.5, 2.3, 0.13)]:
         ys = np.linspace(y0, y1, 14)
         an = math.radians(a) + 0.10 * np.sin(ys * 1.9 + a)
         r = st_in(ys) - 0.04
@@ -1067,6 +1069,14 @@ def make_stump():
     on_floor = (Y < ST_FLOOR + 0.16) & (rad < st_in(np.zeros(1)) - 0.12)
     cl.Q[..., 0][on_floor] = 0.0
     cl.Q[..., 1][on_floor] = 0.0
+    # (and so are the ledge, its underside, the hole over it and the top of the stub: bark runs up and down, and smeared there)
+    al = X * d2[0] + Z * d2[2]
+    ac = np.abs(-X * d2[2] + Z * d2[0])
+    ledge = (al > 1.0) & (al < 4.5) & (ac < 1.75) & (Y > LEDGE_Y - 1.9) & (Y < LEDGE_Y + 0.25)
+    ledge |= (al > 2.0) & (al < 5.6) & (ac < 1.25) & (Y > LEDGE_Y - 0.2) & (Y < LEDGE_Y + 2.7)
+    ledge |= (al >= 4.4) & (al < 7.6) & (ac < 1.3) & (Y > LEDGE_Y - 0.16) & (Y < LEDGE_Y + 0.4)
+    cl.Q[..., 0][ledge] = 0.0
+    cl.Q[..., 1][ledge] = 0.0
 
     def heart(p):
         rr = np.hypot(p[:, 0], p[:, 2])

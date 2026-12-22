@@ -17,13 +17,15 @@ const LAVA_Y := -0.55         # the lava's level, here and on a swamp map's own 
 const GROUND_OUT := 190.0     # m from the middle where the last of the mud has sunk
 const CLEAR := 5.0            # nothing stands nearer the walls than this
 # how much stands out there: [Low, Medium and High]
-const TREES := [16, 30]
-const POLES := [45, 110]
-const STUMPS := [3, 5]
+const TREES := [14, 24]
+const POLES := [36, 80]
+const STUMPS := [2, 4]
 const RIBS := [8, 14]
 const SPINES := [2, 4]
 const BUBBLES := 36
-const HAZE := 0.9             # its share of the map's fog (far off, everything sinks into the smoke)
+# (The mud, lava, trees and bones take the map's own fog, all of it: with a FOG of their own they missed the fog that hangs in the air
+# on High, and the map's square stood out darker than the ground round it.)
+const HAZE := 0.7             # the bubbles' share of the map's fog
 
 # What a swamp's ground looks like at p (world x and z), `up` metres over the lava, slope s (1 - the normal's y), px metres to a pixel:
 # black mud down by the lava with its edge glowing, plates of cracked grey crust above that, pale ash on the rises, dark rock where
@@ -94,8 +96,6 @@ void sw_ground(vec2 p, float up, float s, float px, out vec3 c, out float h, out
 const GROUND_SHADER := """
 shader_type spatial;
 uniform float lava_y = -0.55;
-uniform vec3 haze : source_color = vec3(0.5, 0.2, 0.1);
-uniform float haze_density = 0.0;
 varying vec3 wp;
 varying float slope;
 //GROUND
@@ -114,7 +114,6 @@ void fragment() {
 	SPECULAR = 0.3;
 	AO = clamp(0.55 + h * 30.0, 0.0, 1.0);   // (as terrain.gd shades the map's own land: no seam at the walls)
 	AO_LIGHT_AFFECT = 0.3;
-	FOG = vec4(haze, 1.0 - exp(-haze_density * length(VERTEX)));
 }
 """
 
@@ -125,8 +124,6 @@ render_mode specular_disabled;
 uniform float lava_y = -0.55;
 uniform float fire = 1.0;
 uniform vec3 tint : source_color = vec3(1.0);
-uniform vec3 haze : source_color = vec3(0.5, 0.2, 0.1);
-uniform float haze_density = 0.0;
 varying vec3 wp;
 varying float burn;
 void vertex() {
@@ -140,7 +137,6 @@ void fragment() {
 	ALBEDO = c * (1.0 - 0.6 * e);
 	EMISSION = mix(vec3(0.7, 0.05, 0.006), vec3(1.0, 0.17, 0.02), e) * e * 0.9 + c * vec3(1.0, 0.17, 0.03) * under * 1.3;
 	ROUGHNESS = 0.95;
-	FOG = vec4(haze, 1.0 - exp(-haze_density * length(VERTEX)));
 }
 """
 
@@ -162,7 +158,7 @@ static func _shader(key: String, code: String) -> Shader:
 # The hellscape's lava sea, set for a swamp: more of it crusted over, no hot band under a cliff (there is none), molten well out past
 # the map. Flat, opaque, at LAVA_Y. `hole`: it stays out of a square this far from the middle (a land map draws its own there).
 static func lava_shader() -> Shader:
-	return _shader("lava", Hellscape.LAVA_SHADER
+	return _shader("lava", Hellscape.LAVA_SHADER.replace("\r\n", "\n")   # (as Windows checks the file out)
 			.replace("uniform float detail = 1.0;", "uniform float detail = 1.0;\nuniform float hole = 0.0;")
 			.replace("	vec2 p = wp.xz;\n", "	if (max(abs(wp.x), abs(wp.z)) < hole) { discard; }\n	vec2 p = wp.xz;\n")
 			.replace("+ 0.25 * (1.0 - smoothstep(0.0, 3.0, d))", "+ 0.02")
@@ -170,7 +166,8 @@ static func lava_shader() -> Shader:
 			.replace("mix(2.4, 6.5, far)", "mix(3.6, 6.5, far)")
 			.replace("vec3(1.0, 0.38, 0.04), smoothstep(0.35, 0.8, heat)", "vec3(0.93, 0.25, 0.03), smoothstep(0.35, 0.95, heat)")
 			.replace("vec3(1.0, 0.72, 0.2), smoothstep(0.85, 1.15, heat)", "vec3(1.0, 0.46, 0.08), smoothstep(0.82, 1.1, heat)")
-			.replace("mix(1.25, 0.95, far)", "mix(1.05, 0.7, far)"))
+			.replace("mix(1.25, 0.95, far)", "mix(1.05, 0.7, far)")
+			.replace("	FOG = vec4(haze, 1.0 - exp(-haze_density * length(VERTEX)));\n", "	float gone = smoothstep(70.0, 380.0, length(p));   // (sinks into the smoke, far out)\n	ALBEDO *= 1.0 - gone;\n	EMISSION = mix(EMISSION, haze, gone * 0.93);\n"))
 
 
 static func lava_material(hole := 0.0) -> ShaderMaterial:
@@ -204,7 +201,7 @@ static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Co
 		var h := lerpf(land, LAVA_Y - 0.7, river)
 		h = lerpf(y0, h, smoothstep(2.0, 11.0, past))
 		return h - smoothstep(GROUND_OUT * 0.5, GROUND_OUT, r) * 4.0
-	_ground(n, sq, ground, hole <= 0.0, low, height, haze)
+	_ground(n, sq, ground, hole <= 0.0, low, height)
 	var lava := MeshInstance3D.new()
 	lava.name = "Lava"
 	var lp := PlaneMesh.new()
@@ -214,15 +211,15 @@ static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Co
 	lava.material_override = lm
 	lava.position.y = LAVA_Y
 	n.add_child(lava)
-	haze.mats.append([lm, HAZE * 0.8])
-	_things(n, half, sq, rng, q, height, haze)
+	haze.mats.append([lm, 0.0])   # (for the smoke's colour)
+	_things(n, half, sq, rng, q, height)
 	if not low:
 		_bubbles(n, sq, rng, height, haze)
 	_smoke(n, rng, low, haze, B)
 
 
 # The mud: rings from the walls out to where it has all sunk, close together near the map.
-static func _ground(n: Node3D, sq: float, floor_c: Color, flat: bool, low: bool, height: Callable, haze) -> void:
+static func _ground(n: Node3D, sq: float, floor_c: Color, flat: bool, low: bool, height: Callable) -> void:
 	var around := 136 if low else 216      # (a multiple of 8: the square's corners fall on a ray)
 	var radial := 15 if low else 26
 	var dirs := []
@@ -261,16 +258,14 @@ static func _ground(n: Node3D, sq: float, floor_c: Color, flat: bool, low: bool,
 	m.set_shader_parameter("lava_y", LAVA_Y)
 	mi.material_override = m
 	n.add_child(mi)
-	haze.mats.append([m, HAZE])
 
 
-static func _thing_mat(bone: bool, haze) -> ShaderMaterial:
+static func _thing_mat(bone: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shader("thing", THING_SHADER)
 	m.set_shader_parameter("lava_y", LAVA_Y)
 	m.set_shader_parameter("fire", 0.0 if bone else 1.0)
 	m.set_shader_parameter("tint", Color(0.86, 0.80, 0.74) if bone else Color(0.95, 0.92, 0.95))
-	haze.mats.append([m, HAZE])
 	return m
 
 
@@ -288,10 +283,11 @@ static func _many(n: Node3D, name: String, mesh: Mesh, at: Array, mat: Material)
 	mi.name = name
 	mi.multimesh = mm
 	mi.material_override = mat
+	mi.set_meta("at", at.map(func(x: Transform3D): return x.origin))   # (for the test: headless, a MultiMesh forgets)
 	n.add_child(mi)
 
 
-static func _things(n: Node3D, half: float, sq: float, rng: RandomNumberGenerator, q: int, height: Callable, haze) -> void:
+static func _things(n: Node3D, half: float, sq: float, rng: RandomNumberGenerator, q: int, height: Callable) -> void:
 	var taken := []      # [where, how far round it is spoken for]
 	var spot := func(near: float, far: float, room: float) -> Vector3:
 		# near, far: m past the walls
@@ -353,8 +349,8 @@ static func _things(n: Node3D, half: float, sq: float, rng: RandomNumberGenerato
 		var p: Vector3 = spot.call(CLEAR + 2.0, 140.0, 1.0)
 		if p != Vector3.INF:
 			poles.append(stand.call(p, rng.randf() * TAU, rng.randf_range(0.7, 1.9), rng.randf_range(-0.14, 0.14)))
-	var wood := _thing_mat(false, haze)
-	var bone := _thing_mat(true, haze)
+	var wood := _thing_mat(false)
+	var bone := _thing_mat(true)
 	_many(n, "Stumps", load(Pieces.DIR + "swamp_stump_far.res"), stumps, wood)
 	_many(n, "Snags", load(Pieces.DIR + "swamp_tree_snag_far.res"), snags, wood)
 	_many(n, "SplitTrunks", load(Pieces.DIR + "swamp_tree_split_far.res"), splits, wood)
@@ -430,7 +426,7 @@ static func _bubbles(n: Node3D, sq: float, rng: RandomNumberGenerator, height: C
 	m.shader = Hellscape._shader("bubble", Hellscape.BUBBLE_SHADER)
 	mi.material_override = m
 	n.add_child(mi)
-	haze.mats.append([m, HAZE * 0.8])
+	haze.mats.append([m, HAZE])
 
 
 # Banks of smoke lying behind it all, lit from below: big round billows, thinning upward.

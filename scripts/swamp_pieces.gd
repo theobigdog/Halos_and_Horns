@@ -35,9 +35,9 @@ const BONE_LOOK := [[Color(1, 1, 1), 0.0, 0.0, 0.0], [Color(0.66, 0.58, 0.5), 0.
 const WOOD_LOOK := [[Color(1, 1, 1), 1.0, 0.0], [Color(0.92, 0.95, 1.0), 0.0, 0.15], [Color(1.25, 1.24, 1.22), 0.45, 0.7]]
 # the bark's slabs as swamp_sculpt.py carved them: how many round, how tall (m), the seed
 const SLABS := {"swamp_stump": Vector3(30, 2.1, 1), "swamp_tree_snag": Vector3(12, 1.1, 2), "swamp_tree_split": Vector3(15, 1.25, 5), "swamp_tree_stump": Vector3(18, 0.7, 8)}
-const STUMP_LIGHT := Vector3(0.1, 1.0, 0.1)    # the glow inside, over the crack in the floor
-const STUMP_REACH := 7.5
-const STUMP_LUX := 1.7
+const STUMP_LIGHT := Vector3(0.1, 1.7, 0.1)    # the glow inside, over the crack in the floor
+const STUMP_REACH := 9.5
+const STUMP_LUX := 3.6
 
 static var _res := {}
 static var _mats := {}
@@ -141,7 +141,9 @@ static func shader(bone: bool, low: bool) -> Shader:
 	var key := "%s%s" % [bone, low]
 	if not _shaders.has(key):
 		var sh := Shader.new()
-		var head := "shader_type spatial;\nrender_mode cull_back;\n" + ("#define LOW\n" if low else "")
+		# (both sides drawn: here and there the thinning folds a sliver over, and you saw through it. fragment() turns the
+		# normal back outward, so a folded one is lit like what's round it)
+		var head := "shader_type spatial;\nrender_mode cull_disabled;\n" + ("#define LOW\n" if low else "")
 		sh.code = head + NOISE + (BONE_SHADER if bone else BARK_SHADER)
 		_shaders[key] = sh
 	return _shaders[key]
@@ -205,6 +207,7 @@ void vertex() {
 	part = CUSTOM0;
 }
 void fragment() {
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	vec3 c = corner(COLOR.rgb) * 1.12;
 	c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.10);
 	float open = clamp(COLOR.a, 0.0, 1.0);
@@ -295,6 +298,7 @@ vec2 slab(vec2 at, float n, float seed) {
 	return vec2(who, f2 - f1);
 }
 void fragment() {
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	vec3 c = corner(COLOR.rgb) * tint;
 	float open = clamp(COLOR.a, 0.0, 1.0);
 	vec3 up3 = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
@@ -330,6 +334,9 @@ void fragment() {
 #ifndef LOW
 	float fine = 1.0 - smoothstep(0.02, 0.08, px);
 	fib = mix(fib, n3(g * vec3(4.6, 4.6, 2.0) + 7.0), 0.45);
+	float thin = smoothstep(0.35, 1.1, length(fwidth(g)) * 4.6);      // (grain finer than a few pixels, as on a trunk's edge: it drew as steps)
+	fib = mix(fib, 0.5, thin);
+	fine *= 1.0 - thin;
 	h = (fib * 0.022 + smoothstep(0.0, 0.16, s.y) * 0.035) * fine;
 #endif
 	c *= (0.70 + 0.55 * s.x) * (0.72 + 0.56 * fib);

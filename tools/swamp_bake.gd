@@ -10,8 +10,10 @@ extends SceneTree
 const RAW := "res://tools/previews/swamp_raw/"
 const OUT := "res://assets/swamp/"
 # triangles: [High, Low, far (0 none), solid mesh (0: the hulls)]   (all first guesses)
+# (Asked for too few, the thinning gives up early and leaves big faces slung right across a hollow: the great stump's solid
+# mesh at 7,000 had a slanted wall you couldn't see across its back door and stairs. Hence STUCK, and these numbers.)
 const TARGET := {
-	"swamp_stump": [30000, 13000, 1500, 7000],
+	"swamp_stump": [30000, 13000, 1500, 14000],
 	"bone_rib": [3600, 1500, 260, 0],
 	"bone_ribcage": [20000, 8000, 1600, 0],
 	"bone_spine": [14000, 6000, 1100, 0],
@@ -19,10 +21,11 @@ const TARGET := {
 	"bone_heap": [19000, 8000, 0, 0],
 	"swamp_tree_snag": [6500, 2600, 420, 0],
 	"swamp_tree_split": [7000, 2800, 420, 0],
-	"swamp_tree_stump": [5000, 2200, 0, 1400],
+	"swamp_tree_stump": [6500, 4200, 0, 4200],
 }
 
 const FIRE_DEPTH := 0.35
+const STUCK := 1.15      # got this many times what it asked for: it gave up, and the result isn't to be trusted
 
 
 func _initialize() -> void:
@@ -66,8 +69,11 @@ func _bake(name: String) -> void:
 		if k < 2:
 			# (how far off the true surface each plainer version is, in metres, near enough: the engine shows it once that's under a pixel)
 			var edge := sqrt(_area(part) / (idx.size() / 3.0))
-			lods[edge * 0.16] = _thin(part, t[k] / 3)
-			lods[edge * 0.48] = _thin(part, t[k] / 9)
+			for l: Array in [[0.16, t[k] / 3], [0.48, t[k] / 9]]:
+				var plainer := _thin(part, l[1])
+				if plainer.size() / 3 <= l[1] * STUCK:
+					lods[edge * l[0]] = plainer
+			said += " (%d plainer)" % lods.size()
 		var m := ArrayMesh.new()
 		var custom: PackedFloat32Array = part[Mesh.ARRAY_CUSTOM0]
 		var half := PackedByteArray()
@@ -83,6 +89,8 @@ func _bake(name: String) -> void:
 	var a: Array = full[0]
 	if t[3] > 0:
 		var idx := _thin(a, t[3])
+		if idx.size() / 3 > t[3] * STUCK:
+			push_error("%s: the solid mesh came out torn, ask for more than %d" % [name, t[3]])
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var faces := PackedVector3Array()
 		for i in idx:
@@ -158,8 +166,19 @@ func _only(a: Array, idx: PackedInt32Array, wood := false) -> Array:
 				var o := idx[at - at % 3 + k]
 				kinds.append(roundi(Vector2(q0[o * 4], q0[o * 4 + 1]).length() * 2.0))
 			var most: int = kinds[1] if kinds[1] == kinds[2] else kinds[0]
+			if most == 1:
+				# (where two roots meet, the corners count round and along different ones: that drew as fine stripes, so it's
+				# marked as floor, which goes by where it is)
+				for k in 3:
+					var ca := idx[at - at % 3 + k]
+					var cb := idx[at - at % 3 + (k + 1) % 3]
+					if kinds[k] != 1 or kinds[(k + 1) % 3] != 1:
+						continue
+					var turned := Vector2(q0[ca * 4], q0[ca * 4 + 1]).normalized().dot(Vector2(q0[cb * 4], q0[cb * 4 + 1]).normalized())
+					if turned < 0.35 or absf(q0[ca * 4 + 2] - q0[cb * 4 + 2]) > v0[ca].distance_to(v0[cb]) * 1.6 + 0.02:
+						most = 0
 			if kinds[at % 3] != most:
-				var o := idx[at - at % 3 + kinds.find(most)]
+				var o := idx[at - at % 3 + maxi(kinds.find(most), 0)]
 				part.x = q0[o * 4] if most > 0 else 0.0
 				part.y = q0[o * 4 + 1] if most > 0 else 0.0
 				if most > 0:

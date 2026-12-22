@@ -133,7 +133,7 @@ static func generate(biome: String, half: float, seed := 1) -> Dictionary:
 			if biome == "lake" or biome == "river":
 				y = maxf(y, 0.08)   # (dry land stays above the beach: no sandy hollows far from the water)
 			if bed > 0.0:
-				y = lerpf(y, -1.15, bed * smoothstep(0.0, 2.0, edge))
+				y = lerpf(y, -1.15, bed * (smoothstep(1.5, 5.0, edge) if biome == "swamp" else smoothstep(0.0, 2.0, edge)))
 			h[j * n + i] = y
 	_relax(h, n, step, slope)
 	var out := {"biome": biome, "seed": seed, "step": step, "n": n, "h": pack(h)}

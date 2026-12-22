@@ -1,0 +1,197 @@
+# The lava swamp (Ted, Dec 22; lava_swamp.gd, swamp_pieces.gd, terrain.gd's "swamp" land): the scenery (looks only, how much of it, its lava
+# shader's changes to the hellscape's still taking), the land (nobody can get under the lava), every piece in every look on Low and High, and the
+# great stump: walk in by both ways, and places in it to hide from both.
+#   godot --headless -s res://tests/test_lava_swamp.gd
+extends SceneTree
+
+const Backdrop = preload("res://scripts/backdrop.gd")
+const MapData = preload("res://scripts/map_data.gd")
+const Swamp = preload("res://scripts/lava_swamp.gd")
+const Pieces = preload("res://scripts/swamp_pieces.gd")
+const HB = preload("res://scripts/hollow_buildings.gd")
+const Terrain = preload("res://scripts/terrain.gd")
+const Graphics = preload("res://scripts/graphics.gd")
+const SCENERY_TRIANGLES := [20500, 42000]    # Low, High (first guesses)
+const BACK := -118.0                         # the stump's low way in (degrees; BACK_A in tools/swamp_sculpt.py)
+
+var failures := 0
+var world: Node3D
+
+
+func _initialize() -> void:
+	world = Node3D.new()
+	root.add_child(world)
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func triangles(n: Node) -> int:
+	var t := 0
+	for g in n.find_children("*", "GeometryInstance3D", true, false):
+		if g is MeshInstance3D and g.mesh != null:
+			t += g.mesh.get_faces().size() / 3
+		elif g is MultiMeshInstance3D:
+			t += g.multimesh.mesh.get_faces().size() / 3 * g.multimesh.instance_count
+	return t
+
+
+func _run() -> void:
+	_scenery()
+	_land()
+	_pieces()
+	await _stump()
+	print("lava swamp: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
+	quit(1 if failures else 0)
+
+
+func _scenery() -> void:
+	check(Backdrop.KINDS == MapData.BACKDROPS and Backdrop.NAMES.size() == Backdrop.KINDS.size() and "lava_swamp" in Backdrop.KINDS, "the scenery is in every list, in the same order")
+	var was: int = Graphics.quality
+	for q in [0, 2]:
+		Graphics.quality = q
+		for c in [[20.0, 0.0], [38.0, 39.5], [50.0, 0.0]]:
+			var n: Node3D = Backdrop.make("lava_swamp", c[0], "Swamp test", c[1])
+			var t := triangles(n)
+			var shadows := n.find_children("*", "GeometryInstance3D", true, false).filter(func(g): return g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF).size()
+			var solid := n.find_children("*", "CollisionObject3D", true, false).size()
+			var near := INF       # how near the walls anything stands
+			for k in ["Stumps", "Snags", "SplitTrunks", "Poles", "Spines", "Ribs", "RibCage"]:
+				var m := n.get_node_or_null(k) as MultiMeshInstance3D
+				for p: Vector3 in (m.get_meta("at") if m != null else []):
+					near = minf(near, maxf(absf(p.x), absf(p.z)) - float(c[0]))
+			check(solid == 0 and shadows == 0 and t <= SCENERY_TRIANGLES[0 if q == 0 else 1] and near > 4.0 and is_equal_approx(n.get_node("Lava").position.y, Swamp.LAVA_Y) \
+					and (n.get_node_or_null("LavaBubbles") != null) == (q > 0),
+					"%s, %d m map: %d triangles, nothing solid, no shadows, nothing nearer the walls than %.1f m" % [["Low", "", "High"][q], int(c[0] * 2), t, near])
+			n.free()
+	Graphics.quality = was
+	var code: String = Swamp.lava_shader().code
+	var want := ["uniform float hole = 0.0;", "< hole) { discard; }", "+ 0.02;", "mix(0.46, 0.0, far)", "mix(3.6, 6.5, far)", "vec3(0.93, 0.25, 0.03)", "vec3(1.0, 0.46, 0.08)", "mix(1.05, 0.7, far)", "float gone ="]
+	var took := want.filter(func(w): return w in code).size()
+	check(took == want.size(), "every change to the hellscape's lava shader takes (%d of %d)" % [took, want.size()])
+
+
+func _land() -> void:
+	var t: Dictionary = Terrain.generate("swamp", 30.0, 7)
+	var h: PackedFloat32Array = Terrain.unpack(t)
+	var low := 0
+	for y in h:
+		low += 1 if y < Swamp.LAVA_Y else 0
+	var n: Node3D = Terrain.make(t)
+	var shape := (n.get_node("Body/Land") as CollisionShape3D).shape as HeightMapShape3D
+	var least := INF
+	for y in shape.map_data:
+		least = minf(least, y * float(t["step"]))
+	check(low > h.size() / 25 and low < h.size() * 2 / 3 and n.get_node_or_null("Lava") != null and n.get_node_or_null("Water") == null, "the swamp land has lava lying in it (%d%% of it)" % (100 * low / h.size()))
+	check(least >= Swamp.LAVA_Y - 0.001, "nobody can stand under the lava's surface (lowest %.2f m, lava at %.2f)" % [least, Swamp.LAVA_Y])
+	check(is_equal_approx(MapData.clean({"terrain": t})["terrain"].get("water", 0.0), Swamp.LAVA_Y), "a saved map keeps the land and its lava")
+	n.free()
+
+
+func _pieces() -> void:
+	var was: int = Graphics.quality
+	for kind: String in Pieces.KINDS:
+		var tris := []
+		var ok := true
+		for q in [0, 2]:
+			Graphics.quality = q
+			for look in Pieces.looks(kind).size():
+				var b: Node3D = HB.make(kind, look)
+				ok = ok and b.find_children("*", "CollisionShape3D", true, false).size() > 0
+				var mi := b.find_child("Shape", true, false) as MeshInstance3D
+				ok = ok and mi != null and mi.material_override != null
+				if look == 0:
+					tris.append(triangles(b))
+				b.free()
+		var s: Vector3 = HB.size(kind)
+		var bad := 0
+		for c: Color in (Pieces.mesh(kind).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray):
+			bad += 1 if is_nan(c.r) or is_nan(c.a) else 0
+		check(ok and HB.KINDS.has(kind) and bad == 0 and tris[0] < tris[1] and tris[1] < 32000 and s.y > 1.0 and s.y < 15.0,
+				"%s: %d looks, %d triangles on Low, %d on High, %.1f m tall" % [kind, Pieces.looks(kind).size(), tris[0], tris[1], s.y])
+	Graphics.quality = was
+
+
+# Walks a body of radius r and height `tall` along `line`, stepping up 0.5 m as a player does. [did it get there, how far short, where it ended]
+func _walk(line: Array, r: float, tall: float) -> Array:
+	var b := CharacterBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = r
+	cap.height = tall
+	cs.shape = cap
+	cs.position.y = tall * 0.5
+	b.add_child(cs)
+	b.floor_max_angle = deg_to_rad(50)
+	world.add_child(b)
+	b.global_position = line[0] + Vector3(0, 0.05, 0)
+	var at := 1
+	for i in 900:
+		await physics_frame
+		var to: Vector3 = line[at] - b.global_position
+		to.y = 0
+		if to.length() < 0.25:
+			at += 1
+			if at == line.size():
+				break
+			continue
+		var on := b.is_on_floor()
+		b.velocity = to.normalized() * 4.0 + Vector3(0, -0.5 if on else b.velocity.y - 0.35, 0)
+		var step := to.normalized() * 0.12
+		if on and b.test_move(b.global_transform, step) and not b.test_move(b.global_transform, Vector3(0, 0.5, 0)) \
+				and not b.test_move(b.global_transform.translated(Vector3(0, 0.5, 0)), step):
+			b.global_position += step + Vector3(0, 0.5, 0)
+			b.move_and_collide(Vector3(0, -0.5, 0))
+		b.move_and_slide()
+	var end: Vector3 = b.global_position
+	b.free()
+	return [at == line.size(), Vector2(end.x - line[-1].x, end.z - line[-1].z).length(), end]
+
+
+func _stump() -> void:
+	world.add_child(HB.make("swamp_stump", 0))
+	var ground := StaticBody3D.new()
+	var gs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	gs.shape = box
+	gs.position.y = -0.5
+	ground.add_child(gs)
+	world.add_child(ground)
+	for i in 3:
+		await physics_frame
+	var back := Vector3(cos(deg_to_rad(BACK)), 0, sin(deg_to_rad(BACK)))
+	var a: Array = await _walk([Vector3(0.1, 0, 12), Vector3(0.1, 0, 7), Vector3(0.2, 0, 3), Vector3.ZERO], 0.35, 1.8)
+	check(a[0], "an angel walks in at the front (%.2f m short of the middle, at %s)" % [a[1], a[2]])
+	var c: Array = await _walk([back * 12.0, back * 7.0, back * 3.0, Vector3.ZERO], 0.35, 1.8)
+	check(c[0], "...and in by the low way at the back (%.2f m short, at %s)" % [c[1], c[2]])
+	var up := [Vector3(-0.3, 0.2, -1.0), Vector3(-0.5, 0.2, -2.0)]     # the steps (tools/swamp_sculpt.py: 9 of them, 268 to 362 degrees), then the ledge at 28
+	for i in 9:
+		var an := deg_to_rad(lerpf(268.0, 362.0, i / 8.0))
+		up.append(Vector3(cos(an), 0, sin(an)) * 2.2)
+	up.append(Vector3(cos(deg_to_rad(28)), 0, sin(deg_to_rad(28))) * 2.7)
+	var s: Array = await _walk(up, 0.35, 1.8)
+	check(s[0] and s[2].y > 3.5, "...and up the broken steps to the ledge (%.2f m short, at %s)" % [s[1], s[2]])
+	# hiding: a demon's body fits in each niche, and no eye in either doorway sees it
+	var space := world.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.21
+	cap.height = 0.9
+	var hidden := 0
+	var why := []
+	for deg in [-20.0, 178.0, 138.0]:
+		var p := Vector3(cos(deg_to_rad(deg)), 0, sin(deg_to_rad(deg))) * 3.7 + Vector3(0, 0.75, 0)
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.transform = Transform3D(Basis(), p)
+		var fits := space.intersect_shape(q).is_empty()
+		var seen := false
+		for eye: Vector3 in [Vector3(0.3, 1.7, 6.5), back * 6.5 + Vector3(0, 1.6, 0)]:
+			seen = seen or space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, p)).is_empty()
+		hidden += 1 if fits and not seen else 0
+		why.append("fits" if fits and not seen else "seen" if fits else "no room")
+	check(hidden >= 2, "...and inside, places to hide that neither doorway sees (%d of 3: %s)" % [hidden, ", ".join(why)])

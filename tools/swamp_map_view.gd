@@ -11,13 +11,13 @@ const MAP := "res://.ted_notes/running/lava_swamp_starter.json"
 const SHOTS := {
 	"front": [Vector3(-3.0, 1.75, 35.0), Vector3(0.6, 4.6, 0), 72.0],
 	"left": [Vector3(-34.0, 2.1, -0.5), Vector3(0, 4.0, -2.0), 72.0],
-	"right": [Vector3(33.0, 2.3, -22.0), Vector3(2, 4.0, 2), 75.0],
-	"back": [Vector3(-6.0, 1.75, -34.5), Vector3(0, 4.4, 0), 72.0],
+	"right": [Vector3(35.0, 2.6, -10.5), Vector3(0, 3.6, 1), 75.0],
+	"back": [Vector3(-8.5, 1.75, -35.0), Vector3(-1, 4.4, 0), 72.0],
 	"out": [Vector3(26.0, 2.2, -29.0), Vector3(80, 7.0, -70), 75.0],
 	"above": [Vector3(31, 27, 36), Vector3(-3, -3, -3), 75.0],
-	"stump_in": [Vector3(1.4, 1.85, 2.3), Vector3(-0.9, 2.2, -3), 82.0],
-	"stump_up": [Vector3(-1.6, 1.8, 1.8), Vector3(1.2, 5.6, -0.6), 88.0],
-	"ledge": [Vector3(2.3, 5.9, 1.0), Vector3(16, 1.0, 7), 82.0],
+	"stump_in": [Vector3(0.5, 1.85, 2.7), Vector3(-0.5, 2.2, -3), 84.0],
+	"stump_up": [Vector3(-2.0, 1.8, 1.2), Vector3(1.6, 3.2, -0.6), 90.0],
+	"ledge": [Vector3(2.1, 5.3, 1.1), Vector3(16, 0.6, 8.5), 82.0],
 	"skull": [Vector3(17.5, 1.75, 7.2), Vector3(26.5, 2.6, 13.5), 65.0],
 	"cage": [Vector3(-13.6, 1.75, -1.4), Vector3(-26, 2.6, -4.4), 75.0],
 }
@@ -83,6 +83,9 @@ func _shot(s: String, m: Dictionary) -> void:
 	graphics.set_time_of_day("night" if "night" in mods else "dusk" if "dusk" in mods else str(m["time"]))
 	graphics.set_weather("rain" if "rain" in mods else "fog" if "fog" in mods else str(m["weather"]))
 	graphics.apply(0 if "low" in mods else 1 if "medium" in mods else 2)
+	var barrier := world.find_child("*Barrier*", true, false) as Node3D
+	if barrier != null:   # (the shimmer on the walls near you, not part of the look)
+		barrier.visible = not "nobar" in mods
 	cam.current = true
 	cam.fov = SHOTS[mods[0]][2]
 	cam.position = SHOTS[mods[0]][0]

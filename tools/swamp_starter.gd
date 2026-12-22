@@ -16,12 +16,13 @@ const BANK := 11.0                 # how far in from the walls the bank comes, a
 # causeways: [from the island, a point it bends through, to the bank], half as wide as the last number
 const WAYS := [
 	[Vector2(0.5, 13), Vector2(1.6, 21), Vector2(-0.5, 31), 1.9],
-	[Vector2(-13, -1), Vector2(-21, -4.5), Vector2(-31, -3), 2.3],
+	[Vector2(-13, -1), Vector2(-21, -4.5), Vector2(-31, -3), 5.0],
 	[Vector2(-6, -12), Vector2(-10.5, -20), Vector2(-9, -31), 1.6],
 	[Vector2(13, 3), Vector2(20, 6.5), Vector2(31, 5), 1.8],
 ]
 # small islands: [middle, how far round]
-const ISLETS := [[Vector2(-16.5, 17.5), 3.6], [Vector2(20.5, 19), 3.2], [Vector2(6.5, -22.5), 3.0], [Vector2(-22, -16.5), 2.8]]
+const ISLETS := [[Vector2(-16.5, 17.5), 3.6], [Vector2(20.5, 19), 3.2], [Vector2(6.5, -22.5), 3.0], [Vector2(-22, -16.5), 2.8],
+		[Vector2(27, 13), 6.0], [Vector2(22, -19), 5.5], [Vector2(14.8, -22.6), 3.6]]     # (under the skull; under the backbone and what fell off it; the bone bridge's far end)
 # rises: [middle, how far round, how high]
 const RISES := [[Vector2(-31, 28), 8.0, 1.7], [Vector2(31, 27), 7.0, 1.4], [Vector2(29, -27), 9.0, 2.0], [Vector2(-30, -27), 7.5, 1.5], [Vector2(32, -8), 5.0, 0.9], [Vector2(-32.5, 10), 5.5, 1.1]]
 
@@ -114,6 +115,15 @@ func _initialize() -> void:
 	for j in n:
 		for i in n:
 			h[j * n + i] = _shape(Vector2(o + i * step, o + j * step))
+	# (where only two opposite corners of a square stand out of the lava, the ground drew as a thin straight sliver across
+	# it: the lower of the two goes under)
+	for again in 3:
+		for j in n - 1:
+			for i in n - 1:
+				var q := [j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i]
+				var out := q.filter(func(k): return h[k] > LAVA)
+				if out.size() == 2 and (q.find(out[1]) - q.find(out[0])) == 2:
+					h[out[0] if h[out[0]] < h[out[1]] else out[1]] = LAVA - 0.15
 	t = Terrain.settle(t, h)
 	h = Terrain.unpack(t)
 	_put("swamp_stump", 0, 0, 0, 1.0, 0, 9.0)
@@ -151,9 +161,10 @@ func _initialize() -> void:
 			taken.append([(w[0] as Vector2).lerp(w[1], k / 8.0), 0.55])
 			taken.append([(w[1] as Vector2).lerp(w[2], k / 8.0), 0.55])
 	# in the stump: in the niches, under the steps, on the ledge
-	for e: Array in [["dungeon/barrel_small", -20, 3.5], ["halloween/skull_candle", -32, 2.6], ["med_cage", 171, 3.4], ["halloween/bone_C", 160, 2.4], ["dungeon/chest", -72, 3.3], ["halloween/ribcage", -90, 2.2], ["crate", 60, 2.6], ["dungeon/keg", 205, 2.7]]:
+	for e: Array in [["dungeon/barrel_small", -20, 3.5], ["halloween/skull_candle", -32, 2.6], ["med_cage", 178, 3.4], ["halloween/bone_C", 160, 2.4], ["dungeon/chest", 138, 3.3], ["halloween/ribcage", -60, 1.7], ["crate", 60, 2.6], ["dungeon/keg", 205, 2.7]]:
 		var a := deg_to_rad(e[1])
 		_prop(e[0], cos(a) * e[2], sin(a) * e[2], -1.0, 0.17)
+	_prop("halloween/skull_candle", 2.75, 0.75, -1.0, 3.7)
 	# small things to be, by the big ones
 	_round(["dungeon/barrel_large", "crate", "halloween/gravestone", "halloween/skull", "med_wheel", "halloween/lantern_standing_gothic"], 0, 0, 9.5, 13.0)
 	_round(["halloween/bone_A", "tool_anvil", "halloween/grave_B", "dungeon/barrel_small", "halloween/skull", "powder_keg"], 0, 0, 9.5, 13.0)
