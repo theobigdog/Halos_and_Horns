@@ -19,6 +19,7 @@ static var _cache := {}
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	var n := Node3D.new()
 	n.name = "SnowflakeHalo"
+	n.set_meta("card_lift", -0.35)   # (its Wardrobe card is seen from a little below: outfit_thumbs.gd card_lift)
 	var top := -INF
 	var rx := 0.0
 	var z0 := INF
