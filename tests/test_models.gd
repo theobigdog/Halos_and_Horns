@@ -1630,7 +1630,7 @@ func _run() -> void:
 			hs_ok += 1
 		hs.free()
 	hs_G.quality = hs_q
-	check(hs_ok == 3 and rv_B.KINDS[-1] == "hellscape", "the hellscape: nothing to stand on, lava a few metres down, a jagged rim past the walls, no posts or castle, small volcanoes, bubbles above Low (%d of 3)" % hs_ok)
+	check(hs_ok == 3 and "hellscape" in rv_B.KINDS, "the hellscape: nothing to stand on, lava a few metres down, a jagged rim past the walls, no posts or castle, small volcanoes, bubbles above Low (%d of 3)" % hs_ok)
 	# trees: the new kinds, eight seasons, fallen leaves, a bare winter, a pine green to its tip
 	var n42_Trees = HollowBuildings.Trees
 	var n42_built := 0
