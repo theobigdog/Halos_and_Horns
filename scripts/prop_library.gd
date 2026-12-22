@@ -26,6 +26,7 @@ const MedievalProps = preload("res://scripts/medieval_props.gd")   # (Dec 21: ca
 const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21: the outhouse a demon peeks out of)
 const FireExtinguisher = preload("res://scripts/fire_extinguisher.gd")   # (Dec 16: foam on E)
 const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five styles, low and tall)
+const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
 
 const CLASSIC := {
 	"barrel": {"shape": "cylinder", "radius": 0.45, "height": 1.0, "label": "Barrel", "hp": 120, "speed": 5.0, "mass": 2.5},
@@ -69,6 +70,7 @@ static func _build_types() -> Dictionary:
 	out.merge(Outhouse.types())
 	out.merge(FireExtinguisher.types())   # (Dec 16: the fire extinguisher)
 	out.merge(Bookshelves.types())   # (Dec 20)
+	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
 			continue   # (no longer a prop: an old map's piece of one loads as the model, a structure: MapData.clean)
@@ -747,6 +749,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var bsv := Bookshelves.make(type_name)
 		PropAnims.dress(bsv, type_name)
 		return bsv
+	if SportsProps.has(type_name):   # (Dec 21: sports_props.gd)
+		var spv := SportsProps.make(type_name)
+		PropAnims.dress(spv, type_name)
+		return spv
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

@@ -70,6 +70,9 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"foam_spray": buf = _foam_spray(rng, 0.0)   # (Dec 16: the fire extinguisher)
 			"foam_more": buf = _foam_spray(rng, 0.3)   # (a press while it sprays: carries straight on)
 			"o_hm": buf = _hm(rng)   # (Dec 21: the demon in the outhouse)
+			"s_bounce": buf = _ball_bounce(rng)   # (Dec 21: sports_props.gd)
+			"s_bell": buf = _bike_bell()
+			"s_honk": buf = _bulb_honk(rng)
 			_: buf = _tool(rng, sound_name) if sound_name.begins_with("t_") else PackedFloat32Array([0.0])   # (Dec 20: the tools)
 		have = _wav(buf, 0.8, sound_name in ["buzz", "mixer"])
 		_lock.lock()
@@ -97,6 +100,8 @@ static func _make_all() -> void:
 	for s in ["t_whish", "t_thud", "t_snap", "t_chop", "t_saw", "t_brush", "t_slosh", "t_drill", "t_crank", "t_shave", "t_puff", "t_clang", "t_grind", "t_rattle", "t_tape", "t_ratchet", "t_tap"]:   # (the tools: Dec 20)
 		get_sound(s)
 	for s in ["disco_on", "carol", "cackle", "snow_splat", "foam_spray", "foam_more", "o_hm"]:   # (Dec 13; foam: Dec 16)
+		get_sound(s)
+	for s in ["s_bounce", "s_bell", "s_honk"]:   # (Dec 21: sports_props.gd)
 		get_sound(s)
 
 
@@ -1045,4 +1050,48 @@ static func _hm(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.08
 		var env := smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.42, 0.6, t))
 		b[i] = (hum * 0.32 + lp * 0.25) * env
+	return b
+
+
+# ---------------------------------------------------------------- the sports props (Dec 21: sports_props.gd)
+
+# A pumped-up ball off a hard floor: a slap, a hollow low "pung" dropping a little in pitch, the skin ringing faintly.
+static func _ball_bounce(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.4)
+	var lp := 0.0
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.25)
+		ph += TAU * (205.0 - 70.0 * minf(t / 0.12, 1.0)) / RATE
+		b[i] = (n - lp) * 0.35 * exp(-t * 380.0) + lp * 0.5 * exp(-t * 120.0) + sin(ph) * 0.95 * exp(-t * 26.0) \
+				+ sin(ph * 4.3) * 0.12 * exp(-t * 45.0)
+	return b
+
+
+# A bicycle bell's "brring": its dome struck four times quickly by the little hammer, ringing on after.
+static func _bike_bell() -> PackedFloat32Array:
+	var b := _new(0.9)
+	for s in 4:
+		var i0 := int((s * 0.034) * RATE)
+		for j in b.size() - i0:
+			var t := float(j) / RATE
+			var e := minf(t / 0.0015, 1.0) * exp(-t * 7.0) * (0.85 if s % 2 == 1 else 1.0)
+			b[i0 + j] += (sin(TAU * 2350.0 * t) + 0.55 * sin(TAU * 3310.0 * t) * exp(-t * 6.0) + 0.3 * sin(TAU * 4870.0 * t) * exp(-t * 14.0)) * e * 0.16
+	return b
+
+
+# A rubber bulb horn: a reedy squawk that bends up, a breathy tail as the bulb lets go.
+static func _bulb_honk(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.42)
+	var ph := 0.0
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		ph += TAU * (360.0 + 70.0 * smoothstep(0.0, 0.08, t) - 25.0 * smoothstep(0.2, 0.3, t)) / RATE
+		var reed := clampf(sin(ph) * 3.0 + 0.6 * sin(ph * 2.0), -1.0, 1.0)
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.15)
+		var env := smoothstep(0.0, 0.015, t) * (1.0 - smoothstep(0.22, 0.3, t))
+		b[i] = reed * 0.42 * env + lp * 0.25 * smoothstep(0.22, 0.26, t) * exp(-maxf(t - 0.26, 0.0) * 25.0)
 	return b

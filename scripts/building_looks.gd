@@ -151,6 +151,8 @@ static func names(kind: String) -> Array:
 		return HB.GallowsStocks.looks(kind)
 	if HB.Outhouse.has(kind):
 		return HB.Outhouse.looks(kind)
+	if HB.Hoops.has(kind):   # (Dec 21: basketball hoops)
+		return HB.Hoops.looks(kind)
 	if kind in HB.BoneBridge.KINDS:
 		return HB.BoneBridge.looks(kind)
 	if kind in HB.TreeOfLife.KINDS:
