@@ -168,6 +168,7 @@ static func _materials() -> Array:
 		mats.append(load("res://scripts/halo_cafe.gd").material(n))
 	mats.append_array(load("res://scripts/gallows_stocks.gd").materials())   # (gallows, stocks, gibbet cage, Dec 13)
 	mats.append_array(load("res://scripts/bone_bridge.gd").materials())   # (the bone bridge and lava moat, Dec 13)
+	mats.append_array(load("res://scripts/swamp_pieces.gd").materials())   # (the lava swamp's bone and burnt bark, Dec 22)
 	mats.append_array(load("res://scripts/tree_of_life.gd").materials())   # (the Tree of Life and the Qliphoth, Dec 13)
 	mats.append_array(load("res://scripts/ash_stone.gd").materials())   # (the ash daylight pieces, Dec 22)
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)
@@ -240,6 +241,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/refined_village_a.gd",
 	"res://scripts/sandbox_props.gd",
 	"res://scripts/school_buses.gd",
+	"res://scripts/swamp_pieces.gd",
 	"res://scripts/tall/eq_halo.gd",
 	"res://scripts/tall/jess_head.gd",
 	"res://scripts/tall/plague_doctor_censer.gd",

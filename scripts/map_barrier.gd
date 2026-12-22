@@ -71,22 +71,108 @@ void fragment() {
 """
 
 static var _shader: Shader
+static var _shaped: Shader
+
+# The same shimmer on a wall that isn't four flat sides (map_edge.gd). Each stretch carries its own middle (UV2) and folds
+# away by its distance from the focus; the honeycomb runs along the wall by UV.x (metres round it, a whole number of
+# cells), so it follows every bend unbroken.
+static func _shaped_code() -> String:
+	var i := SHADER.find("	vec3 o = MODEL_MATRIX")
+	var j := SHADER.find("	wp = (MODEL_MATRIX")
+	var code := SHADER.substr(0, i) + "	if (distance(focus.xz, UV2) > reach + stretch) {\n		VERTEX = vec3(0.0);\n	}\n	run = UV.x;\n" + SHADER.substr(j)
+	return code.replace("varying vec3 wp;", "varying vec3 wp;\nvarying float run;\nuniform float stretch = 1.0;").replace("vec2(wp.x + wp.z, wp.y) / 0.55", "vec2(run, wp.y) / 0.55")
+
+
+static func _shaped_wall(edge: RefCounted, lo: float, hi: float, mat: ShaderMaterial) -> MeshInstance3D:
+	var pts: PackedVector2Array = edge.pts
+	var n := pts.size()
+	var length := 0.0
+	var longest := 0.0
+	for i in n:
+		var l := pts[i].distance_to(pts[(i + 1) % n])
+		length += l
+		longest = maxf(longest, l)
+	var fit := maxf(roundf(length / 0.55), 1.0) * 0.55 / length
+	mat.set_shader_parameter("stretch", longest * 0.5)
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var run := 0.0
+	for i in n:
+		var a := pts[i]
+		var b := pts[(i + 1) % n]
+		var on := run + a.distance_to(b) * fit
+		for c: Array in [[a, lo, run], [b, hi, on], [b, lo, on], [a, lo, run], [a, hi, run], [b, hi, on]]:   # (seen from inside)
+			v.append(Vector3(c[0].x, c[1], c[0].y))
+			uv.append(Vector2(c[2], c[1]))
+			uv2.append((a + b) * 0.5)
+		run = on
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.name = "Side"
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+# Creative only: a pale line on the ground along a shaped wall's foot, so whoever builds there sees all of it at once (a
+# square's edge is easy to guess; this isn't). `height`: the ground's height at a spot.
+static func line(edge: RefCounted, height: Callable) -> MeshInstance3D:
+	var pts: PackedVector2Array = edge.pts
+	var v := PackedVector3Array()
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var y := func(q: Vector2) -> float: return float(height.call(q)) + 0.12
+		for q: Vector2 in [a, b, b * (1.0 - 0.12 / b.length()), a, b * (1.0 - 0.12 / b.length()), a * (1.0 - 0.12 / a.length())]:
+			v.append(Vector3(q.x, y.call(q), q.y))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.82, 0.9, 1.0, 0.75)
+	var mi := MeshInstance3D.new()
+	mi.name = "EdgeLine"
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 # The four quads, as one node for world_root. `half` = MAP_HALF; the walls' inside faces are at +-(half + 0.5).
+# `edge` (map_edge.gd): a map that isn't square has one wall bent round its outline instead.
 # `lo` / `hi` = how far down and up the barrier is drawn (the walls' foot and the invisible walls' top).
-static func make(half: float, lo: float, hi: float, wall_color: Color) -> Node3D:
+static func make(half: float, lo: float, hi: float, wall_color: Color, edge: RefCounted = null) -> Node3D:
+	var shaped: bool = edge != null and edge.shaped()
+	if shaped and _shaped == null:
+		_shaped = Shader.new()
+		_shaped.code = _shaped_code()
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = _shader
+	mat.shader = _shaped if shaped else _shader
 	# The map's wall colour (Creative's "Walls:" picker) still means something: it tints the shimmer, kept pale.
 	mat.set_shader_parameter("tint", wall_color.lerp(Color(0.85, 0.92, 1.0), 0.65))
 	mat.set_shader_parameter("reach", REACH)
 	var root := Node3D.new()
 	root.name = "MapBarrier"
 	root.set_meta("barrier_mat", mat)
+	if shaped:
+		root.add_child(_shaped_wall(edge, lo, hi, mat))
+		return root
 	var inner := half + 0.5
 	var quad := QuadMesh.new()
 	quad.size = Vector2(inner * 2.0, hi - lo)

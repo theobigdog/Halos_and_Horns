@@ -312,6 +312,7 @@ static func _vary(c: Color, rng: RandomNumberGenerator, by := 0.08) -> Color:
 # What the pieces need to stand on the land: its height, its seams, how far past the wall a spot is.
 class Land:
 	var wall := 38.5
+	var isle = null   # (a map that isn't square: ash_isle.gd's outline. The land then begins at the river's far bank)
 	var y0 := 0.0
 	var seam: FastNoiseLite
 	var gaps: FastNoiseLite
@@ -320,7 +321,16 @@ class Land:
 	var rows := []    # the ground's rings as built, inside to outside: [points, the angle its first one is at]
 
 	func past(x: float, z: float) -> float:
-		return maxf(absf(x), absf(z)) - wall
+		return maxf(absf(x), absf(z)) - wall if isle == null else isle.past_far(x, z)
+
+	# How far out the land begins in the direction `d`.
+	func start(d: Vector2) -> float:
+		return wall / maxf(absf(d.x), absf(d.y)) if isle == null else isle.far(d.angle())
+
+	# How high the river's far bank stands, metres over the island's floor.
+	func bank(a: float) -> float:
+		var v := rough.get_noise_2d(cos(a) * 60.0 + 900.0, sin(a) * 60.0) * 1.6 + 0.45
+		return 0.9 + 3.6 * floorf(clampf(v, 0.0, 1.0) * 4.0) / 4.0
 
 	# 0 in the middle of a seam (1 and more away from it, or where it has closed over)
 	func seam_at(x: float, z: float) -> float:
@@ -329,15 +339,18 @@ class Land:
 	func h(x: float, z: float) -> float:
 		var d := past(x, z)
 		var broken := smoothstep(FLAT, BROKEN, d)
+		var up := y0
+		if isle != null:   # (level with the cliff's top, easing down to the land's own height behind it)
+			up += (bank(atan2(z, x)) - 0.1) * (1.0 - smoothstep(6.0, 40.0, d)) * smoothstep(0.3, 1.6, d)
 		if broken <= 0.0:
-			return y0
+			return up
 		var base := RISE * smoothstep(0.0, 1.0, d / LAND * 1.1) + 0.02 * maxf(d - BROKEN, 0.0)
 		var r := rough.get_noise_2d(x, z)
 		var b := 0.35 + r * 1.9 * (0.55 + 0.45 * smoothstep(10.0, 60.0, d)) + absf(knob.get_noise_2d(x, z)) * 0.9
 		b = lerpf(b, floorf(b / 0.7) * 0.7, 0.55)   # (ledges)
 		var s := seam_at(x, z)
 		b = lerpf(b, -0.35, smoothstep(0.2, 0.06, s))   # (the seams lie in shallow channels)
-		return y0 + (base + b) * broken
+		return up + (base + b) * broken
 
 
 	# How high the ground as built is at a spot (its triangles cut across the bumps, more so on Low), so things stand on it.
@@ -367,7 +380,7 @@ class Land:
 		return Vector2(Vector2(p.x, p.z).length(), p.y)
 
 
-static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Color, hole: float, B) -> void:
+static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Color, hole: float, B, edge: RefCounted = null) -> void:
 	var low := _low()
 	var s := rng.randi()
 	var haze = B.Haze.new()
@@ -375,13 +388,22 @@ static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Co
 	n.add_child(haze)
 	var land := Land.new()
 	land.wall = half + WALL
+	var Isle = null
+	if edge != null:   # (a map that isn't square: an island in a river of lava)
+		Isle = load("res://scripts/ash_isle.gd")
+		land.isle = Isle.Isle.new(edge)
+		land.wall = land.isle.mid + Isle.RIVER - WALL
 	land.y0 = 0.0 if hole <= 0.0 else -0.05
 	land.seam = B._noise(s + 1, SEAM_FREQ, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
 	land.gaps = B._noise(s + 2, 0.028, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 2)
 	land.rough = B._noise(s + 3, 0.05, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
 	land.knob = B._noise(s + 4, 0.16, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 1)
 	var rock := _mat("rock", ROCK_SHADER, haze, HAZE_K, ", cull_disabled")
-	_ground(n, half, s, land, ground, hole, low, B, haze)
+	if land.isle == null:
+		_ground(n, half, s, land, ground, hole, low, B, haze)
+	else:
+		_ground_past_river(n, land, low, haze)
+		Isle.build(n, land.isle, s, land, ground, low, haze, B)
 	# the big things first, each with its own share of the horizon, then what fills between them
 	var taken := []   # [Vector2, radius] nothing else stands in
 	var a0 := rng.randf() * TAU
@@ -432,7 +454,7 @@ static func _dice(s: int) -> RandomNumberGenerator:
 # The spot `past` metres past the walls in the direction `a`.
 static func _spot(a: float, past: float, land: Land) -> Vector3:
 	var d := Vector2(cos(a), sin(a))
-	var p := d * (land.wall / maxf(absf(d.x), absf(d.y)) * 0.5 + land.wall * 0.62 + past)
+	var p := d * (land.start(d) * 0.5 + land.wall * 0.62 + past)
 	# (between the square's outline and a circle: the corners aren't pushed far out; never nearer than `past` on a side)
 	while land.past(p.x, p.y) < past * 0.8:
 		p += d * 2.0
@@ -496,12 +518,63 @@ static func _ground(n: Node3D, half: float, s: int, land: Land, ground: Color, h
 				geo.tri(prev[j1], row[j1], row[j], Vector3.UP, Color.WHITE)
 		prev = row
 		land.rows.append([row, turned])
+	strip.node(n, "GroundJoin", floor_mat(ground))
+	var m := _ground_mat("ground", GROUND_SHADER, land, haze)
+	m.set_shader_parameter("half_size", land.wall)
+	m.set_shader_parameter("floor_col", Vector3(ground.r, ground.g, ground.b) * FLOOR_GRAIN)
+	geo.node(n, "Ground", m)
+
+
+# The floor's own ground, its pattern carried on.
+static func floor_mat(ground: Color) -> StandardMaterial3D:
 	var tm := StandardMaterial3D.new()
 	tm.albedo_color = ground
 	Surfaces.apply(tm, "ground")
-	tm.uv1_world_triplanar = true   # (the floor's own pattern carries on)
-	strip.node(n, "GroundJoin", tm)
-	var m := _mat("ground", GROUND_SHADER, haze, HAZE_K)
+	tm.uv1_world_triplanar = true
+	return tm
+
+
+# The same land behind a river's far bank (a map that isn't square): it begins under the cliff's stones, in its own ash.
+static func _ground_past_river(n: Node3D, land: Land, low: bool, haze) -> void:
+	var around := 120 if low else 220
+	var radial := 20 if low else 34
+	var geo := Geo.new()
+	var prev := []
+	for j in around:
+		var e: Vector2 = land.isle.far_at(TAU * j / around, 0.8)
+		prev.append(Vector3(e.x, -0.6, e.y))
+	land.rows.append([prev, 0.0])
+	for i in range(1, radial + 1):
+		var t := float(i) / radial
+		var turn := (0.5 if i % 2 == 1 else 0.0) * TAU / around if t >= 0.2 else 0.0
+		var row := []
+		for j in around:
+			var a := TAU * j / around + turn
+			var from: float = land.isle.far(a) + 0.8
+			var far := lerpf(from, (land.wall + JOIN) * 1.2, smoothstep(0.2, 1.0, t)) + (LAND + 10.0) * pow(t, 1.75)
+			var p := Vector2.from_angle(a) * far
+			row.append(Vector3(p.x, land.h(p.x, p.y), p.y))
+		for j in around:
+			var j1 := (j + 1) % around
+			if (i + j) % 2 == 0:
+				geo.tri(prev[j], prev[j1], row[j1], Vector3.UP, Color.WHITE)
+				geo.tri(prev[j], row[j1], row[j], Vector3.UP, Color.WHITE)
+			else:
+				geo.tri(prev[j], prev[j1], row[j], Vector3.UP, Color.WHITE)
+				geo.tri(prev[j1], row[j1], row[j], Vector3.UP, Color.WHITE)
+		prev = row
+		land.rows.append([row, turn])
+	var Isle = load("res://scripts/ash_isle.gd")
+	var code: String = Isle.OUTLINE + GROUND_SHADER.replace("float d = max(abs(p.x), abs(p.y)) - half_size;", "vec2 bank = lines(p).ba;\n	float d = (length(p) - bank.r) * bank.g;") \
+			.replace("	c = mix(floor_col, c, smoothstep(0.3, 3.5, d));\n", "")
+	var m := _ground_mat("ground_isle", code, land, haze)
+	m.set_shader_parameter("outline", land.isle.texture())
+	m.set_shader_parameter("outline_mid", land.isle.mid)
+	geo.node(n, "Ground", m)
+
+
+static func _ground_mat(key: String, code: String, land: Land, haze) -> ShaderMaterial:
+	var m := _mat(key, code, haze, HAZE_K)
 	var span := (land.wall * 1.2 + LAND + 20.0) * 2.0
 	m.set_shader_parameter("seam", _noise_tex(land.seam, span))
 	m.set_shader_parameter("gaps", _noise_tex(land.gaps, span))
@@ -509,11 +582,9 @@ static func _ground(n: Node3D, half: float, s: int, land: Land, ground: Color, h
 	m.set_shader_parameter("core", SEAM_CORE)
 	m.set_shader_parameter("grass", SEAM_GRASS)
 	m.set_shader_parameter("flame_haze", HAZE_FLAME)
-	m.set_shader_parameter("half_size", land.wall)
-	m.set_shader_parameter("floor_col", Vector3(ground.r, ground.g, ground.b) * FLOOR_GRAIN)
 	m.set_shader_parameter("ash", Vector3(ASH.r, ASH.g, ASH.b))
 	m.set_shader_parameter("dark", Vector3(ASH_DARK.r, ASH_DARK.g, ASH_DARK.b))
-	geo.node(n, "Ground", m)
+	return m
 
 
 # A noise as a picture `span` metres across, centred on the map (0.5 is the noise's zero).
@@ -567,7 +638,7 @@ static func _slabs(n: Node3D, rng: RandomNumberGenerator, land: Land, taken: Arr
 		var a := rng.randf() * TAU
 		var past := 4.2 + (SLABS_TO - 4.2) * pow(rng.randf(), 3.2)
 		var d := Vector2(cos(a), sin(a))
-		var p := d * (land.wall / maxf(absf(d.x), absf(d.y)) + past)
+		var p := d * (land.start(d) + past)
 		if land.seam_at(p.x, p.y) < SEAM_GRASS * 0.8 or land.past(p.x, p.y) < 3.4:
 			continue
 		var at := Vector3(p.x, land.on(p.x, p.y), p.y)
@@ -965,7 +1036,7 @@ static func _flame_grass(n: Node3D, rng: RandomNumberGenerator, land: Land, take
 		var a := rng.randf() * TAU
 		var d := Vector2(cos(a), sin(a))
 		var past := 5.0 + (GRASS_TO - 5.0) * pow(rng.randf(), 1.25)
-		var p := d * (land.wall / maxf(absf(d.x), absf(d.y)) + past)
+		var p := d * (land.start(d) + past)
 		var s := land.seam_at(p.x, p.y)
 		if s > SEAM_GRASS * 0.95 or s < SEAM_CORE * 0.7:
 			continue
@@ -978,8 +1049,13 @@ static func _flame_grass(n: Node3D, rng: RandomNumberGenerator, land: Land, take
 		xf.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w, h, w)), at), Color(rng.randf(), rng.randf(), 0, 0)])
 	if xf.is_empty():
 		return
+	tufts(n, "FlameGrass", xf, rng, 4 if low else 7, haze)
+
+
+# Tufts of flame-grass, `blades` to each, one at every [place, INSTANCE_CUSTOM] of `xf`.
+static func tufts(n: Node3D, called: String, xf: Array, rng: RandomNumberGenerator, blades: int, haze) -> void:
 	var g := Geo.new()
-	for k in 4 if low else 7:   # blades: three-cornered, spread over a metre, the middle ones tallest
+	for k in blades:   # blades: three-cornered, spread over a metre, the middle ones tallest
 		var a := rng.randf() * TAU
 		var c := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
 		var side := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.06, 0.12)
@@ -997,7 +1073,7 @@ static func _flame_grass(n: Node3D, rng: RandomNumberGenerator, land: Land, take
 		mm.set_instance_transform(i, xf[i][0])
 		mm.set_instance_custom_data(i, xf[i][1])
 	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "FlameGrass"
+	mmi.name = called
 	mmi.multimesh = mm
 	mmi.material_override = _mat("grass", GRASS_SHADER, haze, HAZE_FLAME, ", cull_disabled, shadows_disabled")
 	n.add_child(mmi)
