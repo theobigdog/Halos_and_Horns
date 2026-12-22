@@ -1608,13 +1608,29 @@ func _run() -> void:
 		var hs_top := hs.get_node_or_null("PlatformTop") as MeshInstance3D
 		var hs_edge_ok := hs_top != null and hs_top.mesh.get_aabb().position.x <= -(float(hs_case[1]) + 1.5 + 0.8)
 		var hs_bub := hs.get_node_or_null("LavaBubbles") != null
+		# (Dec 21 RL note: a jagged rim like the floating island's, always past the walls; no posts and chains, no castle;
+		# the mesas are small volcanoes, in the volcanoes' mesh with their lava)
+		var hs_S = load("res://scripts/hellscape.gd")
+		var hs_rim: PackedFloat32Array = hs_S.outline(float(hs_case[1]), 77, 240, rv_B)
+		var hs_lo := INF
+		var hs_hi := 0.0
+		var hs_clear := true
+		for i in 240:
+			var d := Vector2(cos(TAU * i / 240.0), sin(TAU * i / 240.0))
+			var past: float = hs_rim[i] - (float(hs_case[1]) + 1.5) / maxf(absf(d.x), absf(d.y))
+			hs_clear = hs_clear and past >= hs_S.RIM_MIN - 0.01
+			hs_lo = minf(hs_lo, past)
+			hs_hi = maxf(hs_hi, past)
+		var hs_new: bool = hs_clear and hs_hi - hs_lo > 2.0 and hs_hi < hs_S.EDGE + hs_S.MOAT * 0.45 and hs.get_node_or_null("Chains") == null \
+				and hs.get_node_or_null("EdgePosts") == null and hs.get_node_or_null("CastleFires") == null and not hs.has_meta("castle_at") \
+				and hs.get_node_or_null("LavaFalls") == null and hs.get_node_or_null("Volcanoes") != null and (hs.get_meta("small_volcano_at") as Array).size() == 3
 		if hs.find_children("*", "CollisionObject3D", true, false).is_empty() and hs_lava != null and hs_lava.position.y < -2.0 \
 				and hs_lava.position.y > -8.0 and hs_edge_ok and hs_bub == (hs_case[0] > 0) and hs.get_node_or_null("FarRock") != null \
-				and hs.get_node_or_null("Chains") != null and hs.get_node_or_null("BrazierFires") != null:
+				and hs.get_node_or_null("Braziers") != null and hs.get_node_or_null("BrazierFires") != null and hs_new:
 			hs_ok += 1
 		hs.free()
 	hs_G.quality = hs_q
-	check(hs_ok == 3 and rv_B.KINDS[-1] == "hellscape", "the hellscape: nothing to stand on, lava a few metres down, its edge past the walls, bubbles above Low (%d of 3)" % hs_ok)
+	check(hs_ok == 3 and rv_B.KINDS[-1] == "hellscape", "the hellscape: nothing to stand on, lava a few metres down, a jagged rim past the walls, no posts or castle, small volcanoes, bubbles above Low (%d of 3)" % hs_ok)
 	# trees: the new kinds, eight seasons, fallen leaves, a bare winter, a pine green to its tip
 	var n42_Trees = HollowBuildings.Trees
 	var n42_built := 0
