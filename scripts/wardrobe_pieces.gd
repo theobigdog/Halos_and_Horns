@@ -218,7 +218,7 @@ static func source_hash(j: Dictionary) -> String:
 	if show in ["crown", "all"]:
 		code += CROWN_CODE
 		var own := ""
-		var own_s = Characters._crown_owner(str(o["crown"]), role)   # (only that skin's script is loaded)
+		var own_s = Characters._crown_owner(str(Characters.head_crown(o)["crown"]), role)   # (only that skin's script is loaded)
 		if own_s != null:
 			own = (own_s as Script).resource_path
 		roots.append(own if own != "" else HORNS_PATH)
@@ -331,7 +331,7 @@ static func _build(role: String, outfit: Dictionary, show := "all") -> Node3D:
 	var head_att := BoneAttachment3D.new()
 	head_att.bone_name = "head"
 	sk.add_child(head_att)
-	head_att.add_child(C.tilt_crown(C._crown_for(outfit["crown"], role, false, s.hull()), s))
+	head_att.add_child(C.tilt_crown(C._crown_for(C.head_crown(outfit)["crown"], role, false, s.hull()), s))
 	head_att.set_meta("wslot", "crown")
 	var wings: Node3D = ps["upper"].wings(skin_col if str(outfit["skin"]).begins_with(C.OWN_SKIN) else outfit["skin"])
 	before = sk.get_children()

@@ -113,6 +113,9 @@ const STILL := [
 	"Krampus", "MagmaGolem", "Gargoyle", "FallenPaladin", "ImpBandleader", "Hellhound", "ElementalFire",
 	"ElementalWater", "ElementalEarth", "ElementalAir", "PrismaticFiend", "ZombieDemon", "MummyDemon", "FrostDemon",
 	"VenomDemon", "BogBrute", "SkunkDemon", "FerretWitch",
+	"CamoStoneMan", "CamoStoneWoman", "CamoWoodMan", "CamoWoodWoman", "CamoMossMan",
+	"CamoMossWoman", "CamoBrickMan", "CamoBrickWoman", "CamoSootMan", "CamoSootWoman",
+	"CamoSandMan", "CamoSandWoman", "CamoPlasterMan", "CamoPlasterWoman",
 ]
 static var ignore_still := false   # (the check tool: build every head in KEY)
 

@@ -32,8 +32,10 @@ uniform vec3 cloud_color = vec3(1.0, 0.86, 0.9);
 uniform float cloud_amount = 0.5;
 uniform float stars = 0.0;
 uniform float overcast = 0.0;
+uniform vec3 overcast_tint = vec3(0.92, 0.92, 1.0);   // the lid's grey (the ash scenery's is warmer)
 uniform float puffy = 0.0;      // big puffy cumulus clouds ("sunny, some clouds")
 uniform float rainbow = 0.0;    // after the rain, in daylight
+uniform float ash = 0.0;        // the "Ash daylight" scenery: a pale lid with big soft masses of darker cloud
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -65,7 +67,16 @@ vec4 soft_sky(vec3 dir, vec3 to_sun) {
 	float y = dir.y;
 	vec3 col;
 	float c = 0.0;
-	if (y > 0.0) {
+	if (ash > 0.5 && y > 0.0) {
+		// broad rounded masses with soft edges, laid on a low dome (a flat ceiling drew them out in streaks at the horizon)
+		col = mix(horizon_color, mid_color, smoothstep(0.02, 0.3, y));
+		vec2 q = -dir.xz / (y + 0.42) * 0.85 + vec2(3.7, 9.2);   // (turned so north is the pale side)
+		float low = smoothstep(0.03, 0.22, y);
+		float f = fbm(q);
+		float f2 = fbm(q * 0.8 + vec2(5.1, 1.3)) + 0.05 * smoothstep(0.25, 0.8, y);
+		col = mix(col, cloud_color, smoothstep(0.43, 0.49, f) * low * (1.0 - 0.55 * smoothstep(0.45, 0.7, f2)));   // a paler layer behind...
+		col = mix(col, top_color, smoothstep(0.485, 0.52, f2) * low * mix(0.5, 0.75, smoothstep(0.5, 0.68, f2)));   // ...the dark masses in front
+	} else if (y > 0.0) {
 		col = mix(horizon_color, mid_color, smoothstep(0.0, 0.25, y));
 		col = mix(col, top_color, smoothstep(0.25, 0.9, y));
 		// clouds: painted on a high flat ceiling, thinning toward the horizon
@@ -90,7 +101,7 @@ vec4 soft_sky(vec3 dir, vec3 to_sun) {
 	}
 	// overcast: a flat grey lid of cloud
 	float lum = dot(col, vec3(0.3, 0.55, 0.15));
-	col = mix(col, vec3(lum) * vec3(0.92, 0.92, 1.0), overcast * smoothstep(-0.05, 0.1, y));
+	col = mix(col, vec3(lum) * overcast_tint, overcast * smoothstep(-0.05, 0.1, y));
 	// a rainbow opposite the sun: after the rain in the daytime (Wife's notes, Nov 21), and always by day over the
 	// "Rainbow valley" scenery (Ted, Dec 2: "a nice rainbow... gentle, not a cartoon stripe"). Each colour is its own
 	// soft band at its own angle (red outermost at about 42 degrees, violet inside at 40), so they blend into each
@@ -121,7 +132,7 @@ vec3 sharp_sky(vec3 dir, float c, vec3 to_sun, vec3 sun_col) {
 		col += vec3(star) * stars * smoothstep(0.08, 0.35, dir.y) * (1.0 - c);
 	}
 	float sun = max(dot(dir, to_sun), 0.0);
-	col += sun_col * (pow(sun, 900.0) * 6.0 + pow(sun, 12.0) * 0.25) * (1.0 - overcast);
+	col += sun_col * (pow(sun, 900.0) * 6.0 + pow(sun, 12.0) * 0.25) * (1.0 - max(overcast, ash));
 	return col;
 }
 
@@ -333,6 +344,54 @@ static func _hellish(t: Dictionary) -> Dictionary:
 	return o
 
 
+# The "Ash daylight" scenery (ash_day.gd): a pale bright overcast with big soft grey cloud masses, every violet and peach
+# in the look turned to a warm grey, so grey stone looks grey. The time of day still counts: the look goes from ASH_LOOK's
+# day to dusk to night by the time's own `stars` (0, 0.25, 1), the day cycle too. Colours as seen (sRGB); first guesses.
+var scenery_ash := false
+const ASH_LOOK := {
+	"day": {"top": Color("9b9591"), "mid": Color("e4e1de"), "horizon": Color("f0eeec"), "ground": Color("8a7d77"),
+		"cloud": Color("bbb6b2"), "fog": Color("cac5c1"), "sun_color": Color(1.0, 0.96, 0.9), "ambient": 0.95, "sun_energy": 1.35},
+	"dusk": {"top": Color("6a615e"), "mid": Color("94867e"), "horizon": Color("c79c80"), "ground": Color("4d403b"),
+		"cloud": Color("6e635e"), "fog": Color("93806f"), "sun_color": Color(1.0, 0.72, 0.5), "ambient": 0.75, "sun_energy": 0.95},
+	"night": {"top": Color("1d1c1e"), "mid": Color("2b2a2c"), "horizon": Color("3a3634"), "ground": Color("1a1716"),
+		"cloud": Color("232224"), "fog": Color("3a3634"), "sun_color": Color(0.78, 0.82, 0.92), "ambient": 0.9, "sun_energy": 0.36},
+}
+const ASH_TINT := Vector3(1.04, 0.99, 0.96)    # the overcast lid's grey
+const ASH_FILL := Color(1.0, 0.96, 0.92)      # the fill light, in place of its lavender
+const ASH_MIST := Color(1.0, 0.98, 0.95)      # the light shafts' haze (High), in place of its pink
+
+
+func set_scenery_ash(on: bool) -> void:
+	scenery_ash = on
+	_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
+
+
+static func _ashen(t: Dictionary) -> Dictionary:
+	var s := float(t["stars"])
+	var a: Dictionary = ASH_LOOK["day" if s < 0.25 else "dusk"]
+	var b: Dictionary = ASH_LOOK["dusk" if s < 0.25 else "night"]
+	var k := clampf(s / 0.25 if s < 0.25 else (s - 0.25) / 0.75, 0.0, 1.0)
+	var o := t.duplicate()
+	for key: String in a:
+		o[key] = lerp(a[key], b[key], k)
+	for key in ["top", "mid", "horizon", "ground", "cloud"]:
+		o[key] = (o[key] as Color).srgb_to_linear()   # (the sky shader takes its colours as light)
+	return o
+
+
+# The weather as the sky draws it: over the ash scenery always a lid of cloud (no sun's disk, no blue; the sky
+# shader draws its own masses in it: `ash`), the sun dimmed half as much as elsewhere (the shapes stay readable) and the haze thinner.
+func _sky_weather() -> Dictionary:
+	var w: Dictionary = WEATHER[weather]
+	if not scenery_ash:
+		return w
+	w = w.duplicate()
+	w["overcast"] = maxf(w["overcast"], 0.8)
+	w["sun"] = lerpf(w["sun"], 1.0, 0.5)
+	w["fog"] = w["fog"] * 0.45
+	return w
+
+
 func set_weather(name: String) -> void:
 	weather = name if WEATHER.has(name) else "sunny_cloudy"
 	Models.festive = weather == "snow"
@@ -391,7 +450,9 @@ func _process(_delta: float) -> void:
 
 
 func _apply_look(t: Dictionary) -> void:
-	var w: Dictionary = WEATHER[weather]
+	var w := _sky_weather()
+	if scenery_ash:
+		t = _ashen(t)
 	if scenery_hell:
 		t = _hellish(t)
 		w = w.duplicate()
@@ -402,14 +463,18 @@ func _apply_look(t: Dictionary) -> void:
 	sun.light_color = t["sun_color"]
 	sun.light_energy = t["sun_energy"] * w["sun"]
 	fill.light_energy = t["fill"]
+	fill.light_color = ASH_FILL if scenery_ash else Color(0.6, 0.55, 1.0)
+	env.volumetric_fog_albedo = ASH_MIST if scenery_ash else Color(1.0, 0.85, 0.85)
+	sky_mat.set_shader_parameter("overcast_tint", ASH_TINT if scenery_ash else Vector3(0.92, 0.92, 1.0))
 	for k in ["top", "mid", "horizon", "ground", "cloud"]:
 		var c: Color = t[k]
 		sky_mat.set_shader_parameter(k + "_color", Vector3(c.r, c.g, c.b))
-	sky_mat.set_shader_parameter("stars", 0.0 if scenery_hell else t["stars"] * (1.0 - w["overcast"]))
+	sky_mat.set_shader_parameter("stars", 0.0 if scenery_hell or scenery_ash else t["stars"] * (1.0 - w["overcast"]))
 	sky_mat.set_shader_parameter("cloud_amount", w["clouds"])
 	sky_mat.set_shader_parameter("overcast", w["overcast"])
 	sky_mat.set_shader_parameter("puffy", w.get("puffy", 0.0))
-	var after_rain: float = 1.0 if weather == "rain" and t["stars"] < 0.5 else 0.0
+	sky_mat.set_shader_parameter("ash", 1.0 if scenery_ash else 0.0)
+	var after_rain: float = 1.0 if weather == "rain" and t["stars"] < 0.5 and not scenery_ash else 0.0
 	var scenery: float = (1.0 - smoothstep(0.1, 0.6, t["stars"])) * (1.0 - 0.75 * w["overcast"]) if scenery_rainbow else 0.0
 	sky_mat.set_shader_parameter("rainbow", maxf(after_rain, scenery))
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25)
@@ -417,6 +482,7 @@ func _apply_look(t: Dictionary) -> void:
 	env.fog_density = 0.0045 * w["fog"]
 	env.tonemap_exposure = t["exposure"] * w.get("exposure", 1.0)   # (snow was washed out: Nov 21)
 	load("res://scripts/cloud_bank.gd").set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
+	load("res://scripts/darkhouse_gloom.gd").set_light(t, w, scenery_hell)   # (how much daylight a darkhouse can drink)
 	Lamp.darkness = t["stars"]   # (lamps with a daylight sensor come on from dusk)
 	Decor.set_night(t["stars"])   # (window pictures light up at night)
 	Models.TownFronts.TownWindows.set_night(t["stars"])   # (town buildings' lit windows come on after dark)
@@ -465,7 +531,7 @@ func _tint_lean() -> void:
 	if _lean_look.is_empty() or sky_mat == null:
 		return
 	var t: Dictionary = _lean_look
-	var w: Dictionary = WEATHER[weather]
+	var w := _sky_weather()
 	var s := absf(_lean_shown)
 	var m: Dictionary = LEAN_LOOKS["gold" if _lean_shown > 0.0 else "ember"]
 	for k in ["top", "mid", "horizon", "ground", "cloud"]:
@@ -533,7 +599,7 @@ func apply(level: int) -> void:
 	env.ssil_intensity = 0.6
 	env.volumetric_fog_enabled = quality >= 2
 	env.volumetric_fog_density = 0.006
-	env.volumetric_fog_albedo = Color(1.0, 0.85, 0.85)
+	env.volumetric_fog_albedo = ASH_MIST if scenery_ash else Color(1.0, 0.85, 0.85)
 	env.volumetric_fog_anisotropy = 0.5
 	env.volumetric_fog_length = 48.0
 	env.volumetric_fog_sky_affect = 0.0

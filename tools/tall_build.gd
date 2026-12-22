@@ -39,7 +39,7 @@ static func make(spec: String, skin := "natural", crown := "") -> Node3D:
 	if not spec.begins_with("res://"):
 		var s0 = load(Characters.TALL[spec])
 		var o := {"head": spec, "upper": spec, "lower": spec, "skin": skin, "trail": "",
-				"crown": crown if crown != "" else (s0.CROWN if s0.CROWN != "" else Characters.default_outfit(role)["crown"])}
+				"crown": crown if crown != "" else (Characters.set_crown(spec) if Characters.set_crown(spec) != "" else Characters.default_outfit(role)["crown"])}
 		return Bodies.make(role, o)
 	# an unregistered tall script: Characters.build + _build_tall by hand
 	var s = load(spec)

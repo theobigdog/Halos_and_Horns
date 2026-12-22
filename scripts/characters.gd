@@ -95,6 +95,15 @@ const TALL := {
 	# Dec 13: a sysadmin angel and a gamer imp on the men's figure
 	"SysopSeraph": "res://scripts/tall/sysop_seraph.gd", "GloatImp": "res://scripts/tall/gloat_imp.gd",
 	"SugarwingSeraph": "res://scripts/tall/sugarwing_seraph.gd", "BrimstoneSaucier": "res://scripts/tall/brimstone_saucier.gd", "TheoAngel": "res://scripts/tall/theo_angel.gd", "TheoDemon": "res://scripts/tall/theo_demon.gd",   # (Dec 13: the chef pair, a bakery owner's tribute)
+	# Dec 22 (Ted: "some solid color demon options for people who want to camouflage"): seven surfaces, men and women, all from
+	# one builder (camo_body.gd)
+	"CamoStoneMan": "res://scripts/tall/camo/stone_man.gd", "CamoStoneWoman": "res://scripts/tall/camo/stone_woman.gd",
+	"CamoWoodMan": "res://scripts/tall/camo/wood_man.gd", "CamoWoodWoman": "res://scripts/tall/camo/wood_woman.gd",
+	"CamoMossMan": "res://scripts/tall/camo/moss_man.gd", "CamoMossWoman": "res://scripts/tall/camo/moss_woman.gd",
+	"CamoBrickMan": "res://scripts/tall/camo/brick_man.gd", "CamoBrickWoman": "res://scripts/tall/camo/brick_woman.gd",
+	"CamoSootMan": "res://scripts/tall/camo/soot_man.gd", "CamoSootWoman": "res://scripts/tall/camo/soot_woman.gd",
+	"CamoSandMan": "res://scripts/tall/camo/sand_man.gd", "CamoSandWoman": "res://scripts/tall/camo/sand_woman.gd",
+	"CamoPlasterMan": "res://scripts/tall/camo/plaster_man.gd", "CamoPlasterWoman": "res://scripts/tall/camo/plaster_woman.gd",
 	# the starter sets (Dec 8): four per team on a unisex body of each team's own, every piece swaps with every other
 	"AngelNovice": "res://scripts/tall/starter/angel_novice.gd", "AngelSentinel": "res://scripts/tall/starter/angel_sentinel.gd",
 	"AngelPilgrim": "res://scripts/tall/starter/angel_pilgrim.gd", "AngelHerald": "res://scripts/tall/starter/angel_herald.gd",
@@ -132,6 +141,10 @@ const TALL_FIGURE := {
 	"ZombieDemon": "man", "MummyDemon": "man", "FrostDemon": "man", "VenomDemon": "man", "FoxfireSwindler": "man",
 	"PrismaticFiend": "man", "LanternGhost": "man", "ImpBandleader": "man", "ElementalFire": "man", "ElementalWater": "man",
 	"ElementalEarth": "man", "ElementalAir": "man",
+	"CamoStoneMan": "man", "CamoStoneWoman": "woman", "CamoWoodMan": "man", "CamoWoodWoman": "woman",
+	"CamoMossMan": "man", "CamoMossWoman": "woman", "CamoBrickMan": "man", "CamoBrickWoman": "woman",
+	"CamoSootMan": "man", "CamoSootWoman": "woman", "CamoSandMan": "man", "CamoSandWoman": "woman",
+	"CamoPlasterMan": "man", "CamoPlasterWoman": "woman",
 	"TallSkeletonWarrior": "skeleton", "TallSkeletonWarriorBare": "skeleton", "TallSkeletonMage": "skeleton",
 	"TallSkeletonMageBare": "skeleton", "TallSkeletonRogue": "skeleton", "TallSkeletonRogueBare": "skeleton",
 	"TallSkeletonMinion": "skeleton",
@@ -180,6 +193,9 @@ const LISTED_HEADS := {
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Karen"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
 		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""], ["Jess", ""], ["GloatImp", ""], ["BrimstoneSaucier", ""], ["PanTrickster", ""], ["FerretWitch", ""], ["TheoDemon", ""],
+		["CamoStoneMan", ""], ["CamoStoneWoman", ""], ["CamoWoodMan", ""], ["CamoWoodWoman", ""], ["CamoMossMan", ""],
+		["CamoMossWoman", ""], ["CamoBrickMan", ""], ["CamoBrickWoman", ""], ["CamoSootMan", ""], ["CamoSootWoman", ""],
+		["CamoSandMan", ""], ["CamoSandWoman", ""], ["CamoPlasterMan", ""], ["CamoPlasterWoman", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""], ["DemonDerpy", ""],
 		["TallSkeletonRogueBare", "Swashbuckler's skull"], ["TallSkeletonWarriorBare", "Mended skull"],
 			["BasicManDemon", ""], ["BasicWomanDemon", ""], ["BasicEmberDemon", ""]],
@@ -208,6 +224,10 @@ const LISTED_BODIES := {
 		["ZombieDemon", "ZombieDemon"], ["MummyDemon", "MummyDemon"], ["FrostDemon", "FrostDemon"],
 		["VenomDemon", "VenomDemon"], ["LanternGhost", "LanternGhost"], ["BogBrute", "BogBrute"],
 		["PlagueDoctor", "PlagueDoctor"], ["FoxfireSwindler", "FoxfireSwindler"], ["SkunkDemon", "SkunkDemon"], ["Jess", "Jess"], ["GloatImp", "GloatImp"], ["BrimstoneSaucier", "BrimstoneSaucier"], ["PanTrickster", "PanTrickster"], ["FerretWitch", "FerretWitch"], ["TheoDemon", "TheoDemon"],
+		["CamoStoneMan", "CamoStoneMan"], ["CamoStoneWoman", "CamoStoneWoman"], ["CamoWoodMan", "CamoWoodMan"], ["CamoWoodWoman", "CamoWoodWoman"],
+		["CamoMossMan", "CamoMossMan"], ["CamoMossWoman", "CamoMossWoman"], ["CamoBrickMan", "CamoBrickMan"], ["CamoBrickWoman", "CamoBrickWoman"],
+		["CamoSootMan", "CamoSootMan"], ["CamoSootWoman", "CamoSootWoman"], ["CamoSandMan", "CamoSandMan"], ["CamoSandWoman", "CamoSandWoman"],
+		["CamoPlasterMan", "CamoPlasterMan"], ["CamoPlasterWoman", "CamoPlasterWoman"],
 		["DemonScamp", "DemonScamp"], ["DemonBrawler", "DemonBrawler"], ["DemonCultist", "DemonCultist"], ["DemonTrickster", "DemonTrickster"],
 		["DemonDerpy", "DemonDerpy"]],
 }
@@ -346,7 +366,27 @@ const BARE_CROWN := ["VeiledWarden"]
 # Outfits whose matching set wears another character's crown (Ted, Dec 11: the Angler's lure "I don't think anything
 # uses it by default, but Vesper should use it").
 const SET_CROWNS := {"DeepLureVesper": "anglers_lure", "TreetopperDerpy": "tree_star",
-	"LightkeeperSolenne": "lighthouse_halo"}   # (Ted, Dec 17: Solenne wears the Lighthouse Keeper's halo)
+	"LightkeeperSolenne": "lighthouse_halo",   # (Ted, Dec 17: Solenne wears the Lighthouse Keeper's halo)
+	"CamoStoneMan": "horns_camo", "CamoStoneWoman": "horns_camo", "CamoWoodMan": "horns_camo", "CamoWoodWoman": "horns_camo",
+	"CamoMossMan": "horns_camo", "CamoMossWoman": "horns_camo", "CamoBrickMan": "horns_camo", "CamoBrickWoman": "horns_camo",
+	"CamoSootMan": "horns_camo", "CamoSootWoman": "horns_camo", "CamoSandMan": "horns_camo", "CamoSandWoman": "horns_camo",
+	"CamoPlasterMan": "horns_camo", "CamoPlasterWoman": "horns_camo"}
+# Crowns drawn by the head they sit on when it is one of their own set's (SET_CROWNS): the camouflage demons share one
+# crown, made of whatever that demon is made of. On any other head they are their owner's.
+const HEAD_CROWNS := ["horns_camo"]
+
+
+# An outfit about to be built: a crown its head draws itself (HEAD_CROWNS) named "<crown>:<head>", for _crown_owner. Only
+# for building; never saved, sent or listed.
+static func head_crown(o: Dictionary) -> Dictionary:
+	var head := str(o["head"]).get_slice(":", 0)
+	if not str(o["crown"]) in HEAD_CROWNS or not is_tall(head) or set_crown(head) != str(o["crown"]):
+		return o
+	var out := o.duplicate()
+	out["crown"] = "%s:%s" % [o["crown"], head]
+	return out
+
+
 # Outfits whose matching set wears a skin of its own ("<head>": skin id). (Dec 15 the Rainbow Keeper's set wore "rainbow";
 # Dec 16, Ted: "move this awesome transitioning color to the general colors for now, and maybe apply it to a specific
 # angel in the future": she wears her own even tan now, and the rainbow stays a card for everyone.)
@@ -786,6 +826,11 @@ const SKIN_TWINS := {
 	"own:DemonScamp": "hellred", "own:DemonBrawler": "hellred", "own:DemonDerpy": "blood",
 	"own:SkunkDemon": "coal", "own:FerretWitch": "dark", "own:Hellhound": "dark", "own:PrismaticFiend": "own:ElementalAir",
 	"own:DeepLureVesper": "brown", "own:Jess": "peach",
+	# Dec 22: the camouflage demons' surfaces (colours to wear head to toe, not skins): each to its nearest card
+	"own:CamoStoneMan": "own:PlagueDoctor", "own:CamoStoneWoman": "own:PlagueDoctor", "own:CamoWoodMan": "brown", "own:CamoWoodWoman": "brown",
+	"own:CamoMossMan": "own:ZombieDemon", "own:CamoMossWoman": "own:ZombieDemon", "own:CamoBrickMan": "hellred", "own:CamoBrickWoman": "hellred",
+	"own:CamoSootMan": "coal", "own:CamoSootWoman": "coal", "own:CamoSandMan": "sulfur", "own:CamoSandWoman": "sulfur",
+	"own:CamoPlasterMan": "pale", "own:CamoPlasterWoman": "pale",
 }
 
 
@@ -1044,7 +1089,7 @@ static func _build(role: String, outfit: Dictionary, height: float) -> Node3D:
 		var sc: Script = load("res://scripts/skin_cycle.gd")   # (moving skins, Dec 15: a STILL head in its own colour, the rest set moving)
 		# (Dec 16: a full set's aura, set_auras.gd, and the Infernal Dragon's fire breath, dragon_breath.gd: from the
 		# outfit alone, nothing sent)
-		var bare := _build_tall(rig, base, sk, role, sc.fit(outfit))
+		var bare := _build_tall(rig, base, sk, role, head_crown(sc.fit(outfit)))
 		if bare == null:
 			return null   # (stopped part way: yield_build)
 		var built: Node3D = load("res://scripts/set_auras.gd").dress(sc.dress(bare, str(outfit["skin"])), outfit, role)
@@ -1176,6 +1221,8 @@ static func _crown_script(kind: String, role: String) -> Script:
 static func _crown_owner(kind: String, role: String):
 	if kind == "":
 		return null
+	if ":" in kind:   # ("horns_camo:CamoMossMan", from head_crown)
+		return tall_script(kind.get_slice(":", 1))
 	for t in _crown_owners(role, true):
 		if str(tall_info(t)[2]) == kind:
 			return tall_script(t)

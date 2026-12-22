@@ -503,6 +503,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
 			if p["kind"] == "darkhouse" and p.get("beam") == "flame":
 				c["beam"] = "flame"   # the darkhouse spits flames, not darkness (Ted, Dec 15; darkhouse.gd set_beam)
+			if p["kind"] == "darkhouse" and typeof(p.get("gloom")) == TYPE_BOOL and p["gloom"]:
+				c["gloom"] = true   # it drinks the daylight round it (Ted, Dec 22; darkhouse_gloom.gd)
 			if p["kind"] == "shop" and typeof(p.get("sign")) == TYPE_STRING:
 				c["sign"] = HollowBuildings.HouseShop.clean_sign(p["sign"])   # the shop's name ("" = a blank sign)
 		elif t == "sidewalk":
@@ -690,7 +692,7 @@ static func too_big(half: float) -> String:
 const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "cycle", "backdrop", "terrain"]
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
-const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground"]   # (backdrop.gd; new kinds go last)
+const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day"]   # (backdrop.gd; new kinds go last)
 const CYCLES := [0, 5, 10, 20, 30]    # minutes for a whole day/night cycle (0: off)
 const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
 

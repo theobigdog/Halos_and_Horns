@@ -58,7 +58,7 @@ func _go() -> void:
 	var who := _arg("who", "TallKnight")
 	var s = load(Characters.TALL[who])
 	var role: String = s.ROLE
-	var crown: String = s.CROWN if s.CROWN != "" else Characters.default_outfit(role)["crown"]
+	var crown: String = Characters.set_crown(who) if Characters.set_crown(who) != "" else Characters.default_outfit(role)["crown"]
 	var b := Bodies.make(role, {"head": who, "upper": who, "lower": who, "crown": crown, "skin": "natural", "trail": ""})
 	root.add_child(b)
 	b.rotation.y = -PI / 2   # (bodies face -Z: this faces +X)

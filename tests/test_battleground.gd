@@ -77,7 +77,7 @@ func _inside(all: Dictionary, half: float, flat: bool) -> String:
 
 
 func _run() -> void:
-	check(Backdrop.KINDS[-1] == "battleground" and Backdrop.KINDS == MapData.BACKDROPS and Backdrop.NAMES.size() == Backdrop.KINDS.size(),
+	check(Backdrop.KINDS.find("battleground") == 8 and Backdrop.KINDS == MapData.BACKDROPS and Backdrop.NAMES.size() == Backdrop.KINDS.size(),
 			"it is the last kind of scenery, in the same order in every list")
 	check(MapData.clean({"backdrop": "battleground", "pieces": []})["backdrop"] == "battleground" and MapData.clean_setting("backdrop", "battleground") == "battleground",
 			"a map keeps it when it is saved, loaded and sent")
