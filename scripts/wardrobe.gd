@@ -23,6 +23,10 @@
 # clicked jumps the builder's queue, and its picture stands in the preview until its body is ready.
 # Ted, Dec 17: rarity on the cards, simpler colours, sorted by tier then name (wardrobe_tiers.gd says how): the frame
 # is the tier's colour and nothing else colours a card; a FULL OUTFIT SWAP card names its body in words.
+# Ted, Dec 21: (1) a full set's effect written under the preview, only while every piece it needs is worn
+# (SetBonuses.describe, the same text the HUD and Tab roster use); (2) a Sets tab between Flame and Saved looks for the
+# built-in full sets, so Saved looks holds only your own looks (and the sets you add from Sets: "Add to my looks"), which
+# is what the random look each round picks from; (4) a small "x2" on a card when you own more than one of that item.
 extends PanelContainer
 
 const Characters = preload("res://scripts/characters.gd")
@@ -35,8 +39,13 @@ const VoucherPanel = preload("res://scripts/voucher_panel.gd")   # (unlocks)
 const LookBackups = preload("res://scripts/look_backups.gd")   # (saved looks kept safe: Dec 14)
 const SkinCycle = preload("res://scripts/skin_cycle.gd")   # (moving skins: Dec 15)
 const WardrobeTiers = preload("res://scripts/wardrobe_tiers.gd")   # (rarity frames and sorting: Dec 17)
+const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (the effect under the preview: Dec 21)
 const SLOTS := [["crown", "Halo / Horns"], ["head", "Head"], ["upper", "Upper body"],
 		["lower", "Lower body"], ["skin", "Skin"], ["trail", "Blessing / Flame"]]
+const TABS := SLOTS + [["sets", "Sets"], ["looks", "Saved looks"]]   # (Sets: Ted, Dec 21)
+const SETS_TAB := 6
+const LOOKS_TAB := 7
+const AURA_H := 46.0   # px kept under the preview for the set's effect (two lines), there or not, so nothing jumps
 const MAX_LOOKS := 60
 const SWAP_TEXT := "FULL OUTFIT SWAP"
 const SWAP_CYAN := Color(0.3, 1.0, 1.0)
@@ -58,6 +67,9 @@ var _pic: Texture2D              # the clicked card's picture: the preview shows
 var _random: CheckBox            # Saved looks: a random one of them each round, for the team shown (Ted, Dec 21)
 var _random_note: Label
 var _prebuilt := []              # [team, outfit] looks built ahead while the Saved looks tab is open (Dec 10)
+var _aura_name: Label            # under the preview: the full set worn ("Infernal Dragon set")...
+var _aura_text: Label            # ...and what it does (empty unless every piece is on)
+var _add_set: Button             # Sets: "Add ... to my looks" (the set you're wearing)
 
 
 func _ready() -> void:
@@ -108,6 +120,23 @@ func _ready() -> void:
 	_preview.spares = false   # (the builder free for the next look clicked; the one you close on is built then: main.gd)
 	_preview.custom_minimum_size = Vector2(440, 600)
 	left.add_child(_preview)
+	# (Ted, Dec 21: the full set's effect, written only while every piece it needs is worn; the room is always kept)
+	var aura := VBoxContainer.new()
+	aura.custom_minimum_size.y = AURA_H
+	aura.add_theme_constant_override("separation", 0)
+	left.add_child(aura)
+	_aura_name = Label.new()
+	_aura_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_aura_name.add_theme_font_size_override("font_size", 13)
+	_aura_name.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45, 0.85))
+	aura.add_child(_aura_name)
+	_aura_text = Label.new()
+	_aura_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_aura_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_aura_text.max_lines_visible = 2
+	_aura_text.custom_minimum_size.x = 300   # (wraps at the preview's width: the column is as wide as the preview)
+	_aura_text.add_theme_font_size_override("font_size", 15)
+	aura.add_child(_aura_text)
 	var hint := Label.new()
 	hint.text = "Drag to turn  ·  wheel to zoom"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -119,10 +148,11 @@ func _ready() -> void:
 	right.custom_minimum_size.x = 640
 	cols.add_child(right)
 	_tabs = TabContainer.new()
+	_tabs.clip_tabs = false   # (eight tabs since Sets came in, Dec 21: every one in sight, the column a little wider, no arrows)
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tabs.tab_changed.connect(func(_i): _fill_tab())
 	right.add_child(_tabs)
-	for s in SLOTS + [["looks", "Saved looks"]]:
+	for s in TABS:
 		var sc := ScrollContainer.new()
 		sc.name = s[1]
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -130,6 +160,20 @@ func _ready() -> void:
 		var box := VBoxContainer.new()
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(box)
+		if s[0] == "sets":   # (Ted, Dec 21: the built-in full sets, out of Saved looks; one goes into your looks by choice)
+			var row := HBoxContainer.new()
+			box.add_child(row)
+			_add_set = Button.new()
+			_add_set.focus_mode = Control.FOCUS_NONE
+			_add_set.tooltip_text = "Put the set you're wearing in Saved looks, so the random look each round can pick it (and the shrine lists it there)"
+			_add_set.pressed.connect(_add_set_to_looks)
+			row.add_child(_add_set)
+			var help := Label.new()
+			help.text = "  Click a set to wear it."
+			help.modulate = Color(1, 1, 1, 0.6)
+			help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			help.clip_text = true
+			row.add_child(help)
 		if s[0] == "looks":
 			var row := HBoxContainer.new()
 			box.add_child(row)
@@ -139,7 +183,7 @@ func _ready() -> void:
 			save.pressed.connect(_save_preset)
 			row.add_child(save)
 			var help := Label.new()
-			help.text = "  Click a look to wear it. Right-click one of yours to delete it."
+			help.text = "  Click a look to wear it. Right-click one to delete it."
 			help.modulate = Color(1, 1, 1, 0.6)
 			help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(help)
@@ -214,7 +258,8 @@ func open(current: Dictionary, saved: Array) -> void:
 # As big as the window allows (Ted: "much larger").
 func _fit() -> void:
 	var vs := get_viewport_rect().size
-	_preview.custom_minimum_size = Vector2(clampf(vs.x * 0.3, 320.0, 620.0), clampf(vs.y * 0.72, 380.0, 900.0))
+	_preview.custom_minimum_size = Vector2(clampf(vs.x * 0.3, 320.0, 620.0), clampf(vs.y * 0.72 - AURA_H, 380.0, 900.0 - AURA_H))   # (the set's effect fits under it)
+	_aura_text.custom_minimum_size.x = _preview.custom_minimum_size.x - 20.0
 
 
 func _center() -> void:
@@ -235,15 +280,34 @@ func _set_team(t: String) -> void:
 func _sync(clicked_look := false) -> void:
 	_preview.show_outfit(team, outfits[team], _pic)
 	_pic = null
-	if clicked_look and _tabs.current_tab == SLOTS.size() and _relight_looks():
+	_show_aura()
+	if clicked_look and _tabs.current_tab in [SETS_TAB, LOOKS_TAB] and _relight_looks():
+		_show_add_set()
 		return   # (Dec 10: a look clicked only moves the gold frame; refilling the tab was ~50 ms of the click)
 	_fill_tab()
 
 
-# The Saved looks tab's cards as they are, the gold frame moved to the look you wear. False if the tab isn't filled.
+# Under the preview (Ted, Dec 21): "if the player doesn't have all pieces equipped, nothing is written below them, and if
+# they do have all the pieces currently equipped, it describes the effect". The words are set_bonuses.gd's own (the HUD's
+# and the Tab roster's), for the outfit as you'd wear it (anything you don't own swapped, as in a round).
+func _show_aura() -> void:
+	var d := SetBonuses.describe(Characters.own_outfit(outfits[team], team), team)
+	if d.is_empty():
+		_aura_name.text = ""
+		_aura_text.text = ""
+		return
+	var what: String = d[1]
+	_aura_name.text = "%s full set%s" % [d[0], "" if SetBonuses.enabled() else "  (set bonuses are off in the current rules)"]
+	_aura_text.text = what.left(1).to_upper() + what.substr(1)
+	_aura_text.tooltip_text = "Wearing every piece of this set gives your team this for the round (once, however many wear it)."
+	_aura_text.mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+# The Sets or Saved looks tab's cards as they are, the gold frame moved to the look you wear. False if the tab isn't filled.
 func _relight_looks() -> bool:
 	var any := false
-	for c in _grids["looks"].get_children():
+	var grid: GridContainer = _grids["sets" if _tabs.current_tab == SETS_TAB else "looks"]
+	for c in grid.get_children():
 		if c is Button and c.has_meta("look"):
 			any = true
 			c.set_pressed_no_signal(c.get_meta("look") == outfits[team])
@@ -257,13 +321,19 @@ func _fill_tab() -> void:
 	thumbs.drop_queue()
 	_cards.clear()
 	var idx := _tabs.current_tab
-	var slot: String = (SLOTS + [["looks", ""]])[idx][0]
+	if idx < 0 or idx >= TABS.size():
+		return
+	var slot: String = TABS[idx][0]
 	if not _grids.has(slot) or outfits.is_empty():
 		return   # (still being built: adding the tabs switches them)
 	var grid: GridContainer = _grids[slot]
 	for c in grid.get_children():   # (the card you clicked is still busy sending its click: freeing it there and then
 		grid.remove_child(c)          #  crashed the game now and then, Dec 2; so out of the grid now, gone at the frame's end)
 		c.queue_free()
+	if slot == "sets":
+		_fill_sets(grid)
+		_show_add_set()
+		return
 	if slot == "looks":
 		_fill_looks(grid)
 		_show_random()
@@ -368,6 +438,11 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 		card.tooltip_text = "%s\n%s" % [o[1], WardrobeTiers.tier_name(tier)]
 	if live:
 		card.add_child(live)
+	var item := Unlocks.item_for(team, slot, o[0])   # (Ted, Dec 21: "a little number in a corner of the thumbnail to show how many you have")
+	var count := Unlocks.copies(item) if item != "" else 0
+	if count >= 2:
+		card.add_child(_count_tag(count, card.custom_minimum_size))
+		_tip_count.call_deferred(card, count)   # (after the tooltip below is written)
 	if Unlocks.card_locked(team, slot, o[0], wear):   # (unlocks: still listed, dimmed, a padlock; a click says how to get it)
 		VoucherPanel.lock_card(card, _note, Unlocks.how_to_get(team, slot, o[0]))
 	if slot == "trail" and Characters.locked_trail(cur, team) != "":
@@ -513,16 +588,17 @@ func _fill_looks(grid: GridContainer) -> void:
 				_delete_preset(pname))
 	if mine == 0:
 		var none := Label.new()
-		none.text = "(none of your own yet)"
+		none.text = "None yet: save what you're wearing, or add a set from the Sets tab."
 		none.modulate = Color(1, 1, 1, 0.5)
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none.custom_minimum_size.x = 440
 		grid.add_child(none)
-		for i in grid.columns - 1:
-			grid.add_child(Control.new())
-	# the matching sets, after a gap
-	var gap := grid.get_child_count() % grid.columns
-	if gap != 0:
-		for i in grid.columns - gap:
-			grid.add_child(Control.new())
+
+
+# The Sets tab (Ted, Dec 21: "all of the current defaulted 'Saved looks' would move into the Sets tab"): the team's
+# built-in full sets, as they were under Saved looks (locked ones dimmed with a padlock); the ones you've put in your
+# looks carry a small "In my looks".
+func _fill_sets(grid: GridContainer) -> void:
 	var sets := []   # (Dec 17: rated by the set's own items, sorted by tier then name)
 	for m in Characters.matching_sets(team):
 		sets.append([WardrobeTiers.set_tier(team, Characters.clean_outfit(m[1], team)), m[0], m])
@@ -537,10 +613,125 @@ func _fill_looks(grid: GridContainer) -> void:
 		var card := _card(grid, _thumb(o, "body"), m[0], o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"), e[0])
 		card.tooltip_text = "Matching set: " + m[0] + ("\n%s (its pieces on average)" % WardrobeTiers.tier_name(e[0]) if e[0] != WardrobeTiers.NONE else "")   # (the card says just the name: Ted, Dec 10)
 		card.set_meta("look", o)
+		card.set_meta("set_name", m[0])
 		if locked:   # (unlocks)
 			VoucherPanel.lock_card(card, _note, Unlocks.how_to_get(team, "head", o["head"]))
 			continue
 		_build_ahead(card, o)
+		if _in_looks(o):
+			card.tooltip_text += "\nIn your Saved looks"
+			card.add_child(_mine_tag())
+
+
+# Is this set already one of your saved looks (the same head, upper, lower and halo or horns; its blessing or colour may differ)?
+func _in_looks(o: Dictionary) -> bool:
+	for p in presets:
+		if p.get("team") != team:
+			continue
+		var s: Dictionary = Characters.own_outfit(p.get("outfit", {}), team)
+		if ["head", "upper", "lower", "crown"].all(func(k): return s.get(k) == o.get(k)):
+			return true
+	return false
+
+
+# The set card you're wearing (null if what you wear isn't one of them).
+func _worn_set() -> Button:
+	if not _grids.has("sets"):
+		return null
+	for c in _grids["sets"].get_children():
+		if c is Button and c.has_meta("set_name") and c.get_meta("look") == outfits[team] and not c.disabled:
+			return c
+	return null
+
+
+# "Add <set> to my looks": live for the set you wear, unless it's locked or already yours.
+func _show_add_set() -> void:
+	if _add_set == null:
+		return
+	var c := _worn_set()
+	var locked := c != null and not Unlocks.look_owned(c.get_meta("look"), team)
+	if c == null or locked:
+		_add_set.text = "Add to my looks"
+		_add_set.disabled = true
+		_add_set.tooltip_text = "Click a set you own to wear it, then add it here: Saved looks is what the random look each round picks from"
+		return
+	var nm := str(c.get_meta("set_name"))
+	var have := _in_looks(c.get_meta("look"))
+	_add_set.text = ("%s is in my looks" if have else "Add %s to my looks") % nm
+	_add_set.disabled = have
+	_add_set.tooltip_text = "Already in Saved looks" if have else "Put %s in Saved looks, so the random look each round can pick it" % nm
+
+
+func _add_set_to_looks() -> void:
+	var c := _worn_set()
+	if c == null or _in_looks(c.get_meta("look")):
+		return
+	if presets.size() >= MAX_LOOKS:
+		_note.text = "That's a lot of looks! Right-click one in Saved looks to delete it first."
+		return
+	var n := 1
+	var names := presets.map(func(p): return p["name"])
+	while ("Look %d" % n) in names:
+		n += 1
+	presets.append({"name": "Look %d" % n, "team": team, "outfit": (c.get_meta("look") as Dictionary).duplicate()})
+	thumbs.warm(team, Characters.own_outfit(c.get_meta("look"), team))
+	_note.text = "Added %s to Saved looks." % str(c.get_meta("set_name"))
+	_apply()
+	_fill_tab()
+
+
+# "In my looks": a small tag in the top corner of a set's picture.
+func _mine_tag() -> Control:
+	var tag := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.08, 0.06, 0.82)
+	sb.border_color = Color(0.55, 0.95, 0.6, 0.85)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	tag.add_theme_stylebox_override("panel", sb)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = Vector2(8, 8)
+	var l := Label.new()
+	l.text = "In my looks"
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", Color(0.75, 1.0, 0.78))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_child(l)
+	return tag
+
+
+func _tip_count(card: Control, n: int) -> void:
+	if is_instance_valid(card):
+		card.tooltip_text += "\nYou have %d of these" % n
+
+
+# How many of an item you have (Ted, Dec 21, for trading later): "x2" on a dark chip in the picture's bottom-right
+# corner, over the picture and clear of the name; only from 2 up.
+func _count_tag(n: int, card_size: Vector2) -> Control:
+	var tag := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.04, 0.06, 0.85)
+	sb.border_color = Color(1, 1, 1, 0.55)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(9)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	tag.add_theme_stylebox_override("panel", sb)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Label.new()
+	l.text = "x%d" % n if n < 100 else "x99+"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_child(l)
+	var w := 22.0 + 7.0 * l.text.length()
+	tag.custom_minimum_size = Vector2(w, 20)
+	tag.size = tag.custom_minimum_size
+	tag.position = Vector2(card_size.x - w - 8.0, card_size.y - (58.0 if card_size.y > 180.0 else 28.0))   # (above a name, when the card has one)
+	return tag
 
 
 # "A random one each round" (main.gd picks: _pick_look): the switch for the team shown, and what it has to pick from.

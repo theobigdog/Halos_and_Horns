@@ -371,7 +371,7 @@ func _looks() -> void:
 	# the switch in the Wardrobe
 	main._open_wardrobe()
 	main.wardrobe._set_team("demon")
-	main.wardrobe._tabs.current_tab = 6
+	main.wardrobe._tabs.current_tab = main.wardrobe.LOOKS_TAB
 	main.wardrobe._fill_tab()
 	check(main.wardrobe._random.button_pressed and "3 saved looks" in main.wardrobe._random_note.text, "the Wardrobe's switch shows it (%s)" % main.wardrobe._random_note.text.strip_edges())
 	main.wardrobe._random.button_pressed = false

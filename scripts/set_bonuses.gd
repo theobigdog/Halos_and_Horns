@@ -171,11 +171,23 @@ static func lines() -> Array:
 # 18: "an aura effects list, which displays whenever you hit the roster/tab button"). Never who wears one.
 static func rows() -> Array:
 	var out := []
-	var C = _auras()._chars()
 	for id in active:
 		var b: Dictionary = BONUSES[id]
-		out.append([b["team"], str(C.tall_info(id)[1]) if C.is_tall(id) else id, b["text"]])
+		out.append([b["team"], name_of(id), b["text"]])
 	return out
+
+
+# A set's name as players see it ("Infernal Dragon").
+static func name_of(id: String) -> String:
+	var C = _auras()._chars()
+	return str(C.tall_info(id)[1]) if C.is_tall(id) else id
+
+
+# What one outfit gives (the Wardrobe writes it under its preview; Ted, Dec 21: "if they do have all the pieces currently
+# equipped, it describes the effect"): [the set's name, what it does], or [] when it isn't a full set with a bonus.
+static func describe(o, role: String) -> Array:
+	var id := set_of(o, role)
+	return [] if id == "" else [name_of(id), str(BONUSES[id]["text"])]
 
 
 # ---------------- host: the two bonuses that act from where their wearer is ----------------
