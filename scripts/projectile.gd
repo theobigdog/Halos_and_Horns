@@ -18,6 +18,12 @@ const Sfx = preload("res://scripts/sfx.gd")
 const HeraldDagger = preload("res://scripts/herald_dagger.gd")   # (the Doom Herald's: its whole look lives there, Dec 15)
 const RainbowBubble = preload("res://scripts/rainbow_bubble.gd")   # (the Rainbow Keeper's soap bubble, Dec 17)
 const RollingPin = preload("res://scripts/rolling_pin.gd")   # (the Sugarwing Seraph's rolling pin, Dec 17)
+const HarpNote = preload("res://scripts/harp_note.gd")   # (the Harpist's lyre-shaped note, Dec 22)
+const MoonCrescent = preload("res://scripts/moon_crescent.gd")   # (the Moon Priestess's crescent, Dec 22)
+const CoffeeCup = preload("res://scripts/coffee_cup.gd")   # (the Night-shift Guardian's coffee, Dec 22)
+const ChromeWheel = preload("res://scripts/chrome_wheel.gd")   # (Heaven's Road Captain's wheel, Dec 22)
+const MirrorBall = preload("res://scripts/mirror_ball.gd")   # (the Disco Angel's mirror ball, Dec 22)
+const Snowball = preload("res://scripts/snowball.gd")   # (the Snow Angel's snowball, Dec 22)
 
 const Brush = preload("res://scripts/brush.gd")
 var _free_of_brush := -1   # 1: thrown from inside a hedge or a big bush, and not out of it yet (-1: not looked)
@@ -262,6 +268,12 @@ const LOOKS := {
 	"herald_dagger": {"w": 0.28, "len": 2.8, "style": 16, "tail": Color(0.24, 0.1, 0.55), "motes": 20.0},
 	"rainbow_bubble": {"w": 0.34, "len": 2.8, "style": 17, "tail": Color(0.75, 0.62, 1.0), "motes": 16.0},
 	"rolling_pin": {"w": 0.3, "len": 2.4, "style": 18, "tail": Color(1.0, 0.74, 0.86), "motes": 18.0},
+	"harp_note": {"w": 0.32, "len": 2.8, "style": 19, "tail": Color(1.0, 0.93, 0.74), "motes": 14.0},
+	"moon_crescent": {"w": 0.3, "len": 2.8, "style": 20, "tail": Color(0.2, 0.24, 0.62), "motes": 18.0},
+	"coffee_cup": {"w": 0.26, "len": 2.2, "style": 21, "tail": Color(0.3, 0.15, 0.07), "motes": 18.0},
+	"chrome_wheel": {"w": 0.26, "len": 2.2, "style": 22, "tail": Color(0.62, 0.65, 0.7), "motes": 14.0},
+	"mirror_ball": {"w": 0.34, "len": 2.6, "style": 23, "tail": Color(0.72, 0.66, 1.0), "motes": 14.0},
+	"snowball": {"w": 0.26, "len": 2.4, "style": 24, "tail": Color(0.66, 0.85, 1.0), "motes": 18.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -307,6 +319,12 @@ func _build_look() -> void:
 		"herald_dagger": HeraldDagger.make(self)
 		"rainbow_bubble": RainbowBubble.make(self)
 		"rolling_pin": RollingPin.make(self)
+		"harp_note": HarpNote.make(self)
+		"moon_crescent": MoonCrescent.make(self)
+		"coffee_cup": CoffeeCup.make(self)
+		"chrome_wheel": ChromeWheel.make(self)
+		"mirror_ball": MirrorBall.make(self)
+		"snowball": Snowball.make(self)
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -816,6 +834,18 @@ func _process(delta: float) -> void:
 			RainbowBubble.spin(self, dir)
 		"rolling_pin":
 			RollingPin.spin(self, dir)
+		"harp_note":
+			HarpNote.spin(self, dir)
+		"moon_crescent":
+			MoonCrescent.spin(self, dir)
+		"coffee_cup":
+			CoffeeCup.spin(self, dir)
+		"chrome_wheel":
+			ChromeWheel.spin(self, dir)
+		"mirror_ball":
+			MirrorBall.spin(self, dir)
+		"snowball":
+			Snowball.spin(self, dir)
 		"storm_bolt":
 			_body.position = _rand_dir() * 0.008
 			_extras[0].set_instance_shader_parameter("spin", _t * 9.0)
@@ -1057,6 +1087,18 @@ func _trail_mote(p: Vector3) -> void:
 			RainbowBubble.mote(self, parent, p)
 		"rolling_pin":
 			RollingPin.mote(self, parent, p)
+		"harp_note":
+			HarpNote.mote(self, parent, p)
+		"moon_crescent":
+			MoonCrescent.mote(self, parent, p)
+		"coffee_cup":
+			CoffeeCup.mote(self, parent, p)
+		"chrome_wheel":
+			ChromeWheel.mote(self, parent, p)
+		"mirror_ball":
+			MirrorBall.mote(self, parent, p)
+		"snowball":
+			Snowball.mote(self, parent, p)
 		"storm_bolt":
 			# sparks spitting off it, a few dropping away
 			var fall := _rng.randf() < 0.3
@@ -1069,7 +1111,8 @@ func _trail_mote(p: Vector3) -> void:
 # One short-lived bit: flies from `pos` with velocity, gravity and drag, grows or shrinks,
 # fades (sprites) or shrinks away (solid bits), may spin and sway. Freed when done.
 # opts: vel, grav, drag, life, s0, s1, spin (rad/s), sway (m), rot (Vector3 rad/s, solid bits),
-#       basis (starting turn), solid (no alpha: shrink out at the end instead).
+#       basis (starting turn), solid (no alpha: shrink out at the end instead),
+#       plain (a _plain_mat sprite: its fade and turn go into its own transform), par ([from, to] over its life, plain only).
 static func _fly(parent: Node, mesh: Mesh, mat: Material, pos: Vector3, opts: Dictionary) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -1087,6 +1130,8 @@ static func _fly(parent: Node, mesh: Mesh, mat: Material, pos: Vector3, opts: Di
 	var rot: Vector3 = opts.get("rot", Vector3.ZERO)
 	var b0: Basis = opts.get("basis", Basis())
 	var solid: bool = opts.get("solid", false)
+	var plain: bool = opts.get("plain", false)
+	var par: Array = opts.get("par", [1.0, 1.0])
 	var phase := fmod(pos.x * 13.1 + pos.z * 7.7, TAU)
 	var spin0: float = opts.get("spin0", phase)
 	mi.global_position = pos
@@ -1098,6 +1143,10 @@ static func _fly(parent: Node, mesh: Mesh, mat: Material, pos: Vector3, opts: Di
 		if sway > 0.0:
 			p += Vector3(sin(tt * 7.0 + phase), 0.0, cos(tt * 5.0 + phase)) * sway
 		var s := lerpf(s0, s1, t)
+		if plain:
+			mi.global_transform = Transform3D(_plain_basis(b0, maxf(s, 0.001), spin * tt + spin0, 1.0 - t * t,
+					lerpf(par[0], par[1], t)), p)
+			return
 		if solid:
 			s *= 1.0 - smoothstep(0.75, 1.0, t)
 		else:
@@ -1108,7 +1157,9 @@ static func _fly(parent: Node, mesh: Mesh, mat: Material, pos: Vector3, opts: Di
 		if rot != Vector3.ZERO:
 			b = Basis.from_euler(rot * tt) * b0
 		mi.global_transform = Transform3D(b.scaled(Vector3.ONE * maxf(s, 0.001)), p)
-	if not solid:
+	if plain:
+		step.call(0.0)
+	elif not solid:
 		mi.set_instance_shader_parameter("fade", 1.0)
 	var tw := mi.create_tween()
 	tw.tween_method(step, 0.0, 1.0, life)
@@ -1391,6 +1442,18 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 			RainbowBubble.impact(self, parent, pos, n, on_demon, count)
 		"rolling_pin":
 			RollingPin.impact(self, parent, pos, n, on_demon, count)
+		"harp_note":
+			HarpNote.impact(self, parent, pos, n, on_demon, count)
+		"moon_crescent":
+			MoonCrescent.impact(self, parent, pos, n, on_demon, count)
+		"coffee_cup":
+			CoffeeCup.impact(self, parent, pos, n, on_demon, count)
+		"chrome_wheel":
+			ChromeWheel.impact(self, parent, pos, n, on_demon, count)
+		"mirror_ball":
+			MirrorBall.impact(self, parent, pos, n, on_demon, count)
+		"snowball":
+			Snowball.impact(self, parent, pos, n, on_demon, count)
 		"storm_bolt":
 			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
 			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
@@ -1453,6 +1516,48 @@ static func _sprite_mat(shape: int, c: Color, boost: float, face_cam := true) ->
 		m.set_shader_parameter("shape", shape)
 		m.set_shader_parameter("face_cam", face_cam)
 		return m)
+
+
+# --- Plain sprites (Dec 22, the six new angels' blessings): sprites with no per-instance uniform. Each is a unit quad
+# whose own transform says everything about it: its X axis its size and turn, its Z axis (a flat quad has no use for one)
+# how much of it there is (`fade`), its Y axis one spare number (`par`), both as a share of X's length.
+static func _plain_basis(b: Basis, s: float, turn: float, fade := 1.0, par := 1.0) -> Basis:
+	return b * Basis(Vector3.BACK, turn) * Basis.from_scale(Vector3(s, s * clampf(par, 0.01, 1.0), s * clampf(fade, 0.001, 1.0)))
+
+
+# `key` names the blessing whose shapes these are: GLSL lines setting `a` and `c` (linear) for shape 1 and up; shape 0 is
+# a soft dot. One shader a blessing, whatever it draws.
+static func _plain_mat(key: String, shapes: String, shape: int, c: Color, boost := 1.1, face_cam := true) -> ShaderMaterial:
+	return _cached("plain_%s_%d_%s_%.2f_%s" % [key, shape, c.to_html(), boost, face_cam], func():
+		var m := ShaderMaterial.new()
+		m.shader = _shader("plain_" + key, PLAIN_SPRITE.replace("$SHAPES", shapes))
+		m.set_shader_parameter("col", c)
+		m.set_shader_parameter("boost", boost)
+		m.set_shader_parameter("shape", shape)
+		m.set_shader_parameter("face_cam", face_cam)
+		return m)
+
+
+# One that stays with the throw.
+func _plain_sprite(mat: Material, s: float) -> MeshInstance3D:
+	var mi := _mesh_child(self, _quad(), mat)
+	mi.scale = Vector3.ONE * s
+	return mi
+
+
+# For a camera-facing sprite that stands off a surface (a splash off a wall): [how far to turn it so its up points along
+# `n` as seen, that up in the world, how side on the surface is (1: seen along it, 0: looked at square)]. Looked at nearly
+# square, it stands upright on the screen.
+static func _stand(parent: Node, n: Vector3) -> Array:
+	var cam := parent.get_viewport().get_camera_3d() if parent.is_inside_tree() else null
+	if cam == null:
+		return [0.0, Vector3.UP, 1.0]
+	var v := Vector2(n.dot(cam.global_basis.x), n.dot(cam.global_basis.y))
+	var side_on := v.length()
+	if side_on < 0.35:
+		v = Vector2(0.0, 1.0)
+	v = v.normalized()
+	return [v.angle() - PI * 0.5, cam.global_basis.x * v.x + cam.global_basis.y * v.y, side_on]
 
 
 func _ribbon_mat() -> ShaderMaterial:
@@ -2337,6 +2442,59 @@ void fragment() {
 }
 """
 
+const PLAIN_SPRITE := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec4 col : source_color = vec4(1.0);
+uniform float boost = 1.1;
+uniform int shape = 0;
+uniform bool face_cam = true;
+varying flat float fade;
+varying flat float par;
+vec3 L(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+float hh(vec2 c) {
+	uvec2 u = uvec2(ivec2(c) + ivec2(65536));
+	uint h = (u.x * 1597334677u) ^ (u.y * 3812015801u);
+	h = (h ^ (h >> 16u)) * 2246822519u;
+	h ^= h >> 13u;
+	return float(h) / 4294967295.0;
+}
+float vnoise(vec2 x) {
+	vec2 i = floor(x);
+	vec2 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	vec3 mx = MODEL_MATRIX[0].xyz;
+	float s = max(length(mx), 1e-7);
+	par = clamp(length(MODEL_MATRIX[1].xyz) / s, 0.01, 1.0);
+	fade = clamp(length(MODEL_MATRIX[2].xyz) / s, 0.0, 1.0);
+	if (face_cam) {
+		vec2 t = length(mx.xy) > 1e-7 ? normalize(mx.xy) : vec2(1.0, 0.0);
+		MODELVIEW_MATRIX = mat4(vec4(t * s, 0.0, 0.0), vec4(-t.y * s, t.x * s, 0.0, 0.0), vec4(0.0, 0.0, s, 0.0),
+				VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0));
+		MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+	} else {
+		VERTEX.y /= par;
+	}
+}
+void fragment() {
+	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0);
+	float r = length(p);
+	float ang = atan(p.y, p.x);
+	float a = 0.0;
+	vec3 c = col.rgb;
+	if (shape == 0) {
+		a = 1.0 - smoothstep(0.0, 1.0, r);
+		a *= a;
+	}
+$SHAPES
+	ALBEDO = c * boost;
+	ALPHA = clamp(a * col.a * fade, 0.0, 1.0);
+}
+"""
+
 const RIBBON_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -2583,6 +2741,94 @@ void fragment() {
 		vec3 sc = pow(keeper(fract(rnd * 7.3)), vec3(2.2));
 		a = (wide * (0.3 + 0.25 * lump) + core * 0.25) * (1.0 - 0.25 * t) + spr * 0.9 * (1.0 - t);
 		c = mix(c, sc, spr);
+	} else if (style == 19) {
+		// Harpist (harp_note.gd): five golden staff lines waving gently as they stream back, little notes sitting on them;
+		// seen too small to draw, the lines run together into a soft band
+		float bend = (sin(t * 9.0 - TIME * 1.6) * 0.15 + sin(t * 4.0 + TIME * 0.9) * 0.08) * smoothstep(0.0, 0.35, t);
+		float w = max(0.045, fwidth(v) * 0.7);
+		float lines = 0.0;
+		for (int i = 0; i < 5; i++) {
+			float dv = (v - (-0.56 + float(i) * 0.28) * mix(1.0, 0.8, t) - bend) / w;
+			lines += exp(-dv * dv);
+		}
+		lines = min(lines * 0.045 / w, 1.0);
+		float g = t * 8.0;
+		float k = floor(g);
+		float at = (-0.56 + floor(h1(k * 5.3 + 2.0) * 5.0) * 0.28) * mix(1.0, 0.8, t) + bend;
+		vec2 q = vec2((fract(g) - 0.5) * 2.2, v - at);   // (in half ribbon widths, near enough)
+		vec2 e = vec2(q.x * 0.94 + q.y * 0.34, -q.x * 0.34 + q.y * 0.94);
+		float note = 1.0 - smoothstep(0.75, 1.15, length(e / vec2(0.19, 0.13)));
+		note = max(note, (1.0 - smoothstep(0.015, 0.05, abs(q.x - 0.16))) * step(0.0, q.y) * (1.0 - smoothstep(0.55, 0.62, q.y)));
+		note *= step(0.35, h1(k * 9.1 + 0.7)) * smoothstep(0.05, 0.12, t);
+		c = mix(col.rgb, col2.rgb, max(t, note * 0.7));
+		a = exp(-v * v * 3.0) * 0.14 + lines * 0.62 + note * 0.95;
+	} else if (style == 20) {
+		// Moon Priestess (moon_crescent.gd): a soft night-blue band, a fine silver thread along its middle, stardust lying in
+		// it (each speck steady: they stream back with the band and thin out, none of them blinks)
+		float haze = exp(-v * v * 3.0);
+		float thread = exp(-pow((v - sin(t * 7.0 - TIME * 1.2) * 0.22 * t) * 9.0, 2.0));
+		c = mix(col.rgb, col2.rgb, smoothstep(0.0, 0.7, t));
+		float dust = 0.0;
+		for (int i = 0; i < 2; i++) {
+			vec2 g = vec2(t * (22.0 + 13.0 * float(i)), v * (2.0 + float(i)) + 8.0);
+			vec2 cell = floor(g);
+			float rnd = h1(cell.x * 6.1 + cell.y * 17.3 + float(i) * 4.7);
+			vec2 f = (fract(g) - 0.5 - (vec2(h1(rnd * 9.7), h1(rnd * 4.3)) - 0.5) * 0.5) * vec2(1.0, 1.0 / (0.5 + 0.25 * float(i)) * 0.55);
+			dust += step(0.45, rnd) * exp(-dot(f, f) * (90.0 - 40.0 * rnd)) * (0.5 + 0.5 * rnd);
+		}
+		dust *= 1.0 - smoothstep(0.7, 1.0, abs(v));
+		c = mix(c, vec3(0.86, 0.9, 1.0), clamp(thread * 0.5 * (1.0 - t) + dust, 0.0, 1.0));
+		a = haze * 0.42 + thread * 0.3 * (1.0 - t) + dust * 0.85;
+	} else if (style == 21) {
+		// Night-shift Guardian (coffee_cup.gd): two wisps of steam winding round each other and widening, a few drops of
+		// coffee strung out along them
+		float w1 = v - sin(t * 10.0 - TIME * 1.8) * 0.42 * smoothstep(0.0, 0.4, t);
+		float w2 = v + sin(t * 8.0 - TIME * 1.4 + 0.8) * 0.45 * smoothstep(0.0, 0.4, t);
+		float st = exp(-w1 * w1 * mix(16.0, 5.0, t)) * 0.5 + exp(-w2 * w2 * mix(20.0, 6.0, t)) * 0.4;
+		st *= 1.0 - smoothstep(0.75, 1.0, abs(v));
+		vec2 g = vec2(t * 13.0, v * 1.5 + 7.5);   // (three rows, none cut off at an edge)
+		vec2 cell = floor(g);
+		float rnd = h1(cell.x * 4.9 + cell.y * 21.7);
+		vec2 f = (fract(g) - 0.5 - (vec2(h1(rnd * 8.7), h1(rnd * 5.3)) - 0.5) * 0.4) * vec2(1.3, 0.67);
+		f.x *= 0.75;
+		float drop = step(0.62, rnd) * (1.0 - smoothstep(0.06 + 0.05 * rnd, 0.1 + 0.05 * rnd, length(f)));
+		c = mix(vec3(0.86, 0.87, 0.9), col2.rgb, drop);
+		a = st * 0.75 * smoothstep(0.03, 0.2, t) + drop * 0.95 * (1.0 - t * 0.5);   // (clear of the cup, seen from behind)
+	} else if (style == 22) {
+		// Heaven's Road Captain (chrome_wheel.gd): pale tyre smoke breaking into puffs, his tyre's tread printed down the
+		// middle of it and fading as the smoke spreads (too small to draw, the tread is an even grey)
+		float lump = 0.5 + 0.5 * sin(t * 19.0 + sin(t * 6.0 - TIME * 1.6) * 2.0) * sin(v * 2.3 + t * 9.0 + TIME * 1.1);
+		float wide = 1.0 - smoothstep(mix(0.5, 0.95, lump), 1.0, abs(v));
+		float g = t * 26.0 + abs(v) * 1.5;
+		float tr = smoothstep(0.32, 0.42, abs(fract(g) - 0.5) * 2.0);
+		tr = mix(tr, 0.6, smoothstep(0.25, 0.6, fwidth(g))) * (1.0 - smoothstep(0.26, 0.32, abs(v))) * smoothstep(0.03, 0.05, abs(v));
+		tr *= 1.0 - smoothstep(0.1, 0.65, t);
+		c = mix(vec3(0.84, 0.86, 0.9), col2.rgb, t);
+		c = mix(c, vec3(0.03, 0.03, 0.035), tr * 0.85);
+		a = (wide * (0.3 + 0.2 * lump) + tr * 0.5) * smoothstep(0.03, 0.2, t);   // (clear of the wheel, seen from behind)
+	} else if (style == 23) {
+		// Disco Angel (mirror_ball.gd): a faint lilac band with soft pastel spots of light lying in it, steady: they stream
+		// back with it, none of them blinks
+		vec2 g = vec2(t * 13.0, v * 1.5 + 7.5);   // (three rows, none cut off at an edge)
+		vec2 cell = floor(g);
+		float rnd = h1(cell.x * 8.3 + cell.y * 13.9);
+		vec2 f = (fract(g) - 0.5 - (vec2(h1(rnd * 7.7), h1(rnd * 3.9)) - 0.5) * 0.3) * vec2(1.18, 0.67);
+		float spot = step(0.3, rnd) * (1.0 - smoothstep(0.09, 0.24 + 0.05 * rnd, length(f)));
+		vec3 pastel = pow(0.8 + 0.2 * cos(6.2832 * (h1(rnd * 5.1) + vec3(0.0, 0.33, 0.67))), vec3(2.2));
+		c = mix(mix(col.rgb, col2.rgb, smoothstep(0.0, 0.5, t)), pastel, spot);
+		a = exp(-v * v * 3.0) * 0.2 + spot * 0.6;
+	} else if (style == 24) {
+		// Snow Angel (snowball.gd): powder snow blowing off it, white going ice blue, loose flakes in it
+		float lump = 0.5 + 0.5 * sin(t * 23.0 + sin(t * 8.0 - TIME * 1.7) * 2.0) * sin(v * 2.6 + t * 10.0 + TIME * 1.2);
+		float wide = 1.0 - smoothstep(mix(0.45, 0.95, lump), 1.0, abs(v));
+		vec2 g = vec2(t * 20.0, v * 2.0 + 6.0);
+		vec2 cell = floor(g);
+		float rnd = h1(cell.x * 7.1 + cell.y * 19.9);
+		vec2 f = (fract(g) - 0.5 - (vec2(h1(rnd * 9.1), h1(rnd * 6.7)) - 0.5) * 0.5) * vec2(0.92, 0.5);
+		float fa = atan(f.y, f.x) + rnd * 6.0;
+		float flake = step(0.5, rnd) * (1.0 - smoothstep(0.05, 0.1, length(f) * (1.0 + 0.55 * abs(sin(fa * 3.0)))));
+		c = mix(mix(vec3(0.93, 0.97, 1.0), col2.rgb, clamp(t * 0.8 + abs(v) * 0.35, 0.0, 1.0)), vec3(1.0), flake);
+		a = (wide * (0.26 + 0.24 * lump) + exp(-v * v * 6.0) * 0.2 * (1.0 - t)) * smoothstep(0.03, 0.18, t) + flake * 0.85;
 	} else if (style == 8) {
 		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
 		float seg = t * 13.0;

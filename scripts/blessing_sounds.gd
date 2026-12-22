@@ -79,6 +79,18 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 			return _bubble_throw()
 		"rolling_pin":
 			return _pin_throw()
+		"harp_note":
+			return _harp_throw()
+		"moon_crescent":
+			return _moon_throw()
+		"coffee_cup":
+			return _coffee_throw()
+		"chrome_wheel":
+			return _wheel_throw()
+		"mirror_ball":
+			return _disco_throw()
+		"snowball":
+			return _snow_throw()
 	return _light_throw()
 
 
@@ -124,6 +136,18 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 			return _bubble_impact()
 		"rolling_pin":
 			return _pin_impact()
+		"harp_note":
+			return _harp_impact()
+		"moon_crescent":
+			return _moon_impact()
+		"coffee_cup":
+			return _coffee_impact()
+		"chrome_wheel":
+			return _wheel_impact()
+		"mirror_ball":
+			return _disco_impact()
+		"snowball":
+			return _snow_impact()
 	return _light_impact()
 
 
@@ -1011,4 +1035,237 @@ static func _pin_impact() -> AudioStreamWAV:
 	_noise(b, rng, 0.012, 0.26, 1800.0, 1100.0, 0.8, 0.16, 0.02, 2.0)
 	_partial(b, 0.62, 560.0, 0.2, 34.0, 0.001)                                          # landing again
 	_tick(b, rng, 0.62, 1200.0, 0.22, 600.0, 0.5)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Harpist: a lyre-shaped note ----------
+
+# One plucked string: its first few harmonics, the higher ones dying sooner, and the soft catch of a fingertip.
+static func _pluck(b: PackedFloat32Array, rng: RandomNumberGenerator, start: float, hz: float, amp: float, decay: float) -> void:
+	_partial(b, start, hz, amp, decay, 0.003)
+	_partial(b, start, hz * 2.0, amp * 0.45, decay * 1.6, 0.002)
+	_partial(b, start, hz * 3.0, amp * 0.2, decay * 2.4, 0.002)
+	_partial(b, start, hz * 1.003, amp * 0.3, decay * 1.1, 0.004, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+	_tick(b, rng, start, hz * 2.0, amp * 0.12, 700.0, 0.3)
+
+
+# A quick run up the harp (G, B, D, F, G: a chord that wants to resolve), a breath of air under it.
+static func _harp_throw() -> AudioStreamWAV:
+	var b := _buf(0.5)
+	var rng := _rng(9011)
+	var i := 0
+	for hz in [392.0, 493.9, 587.3, 698.5, 784.0]:
+		_pluck(b, rng, 0.048 * i, hz, 0.42 - 0.03 * i, 9.0)
+		i += 1
+	_noise(b, rng, 0.0, 0.32, 600.0, 1200.0, 0.8, 0.12, 0.05, 1.8)
+	return _to_wav(b, THROW_LOUD)
+
+
+# ...and it does: a warm C chord, rolled softly from the bottom, two strings twanging loose at the start of it.
+static func _harp_impact() -> AudioStreamWAV:
+	var b := _buf(0.95)
+	var rng := _rng(9012)
+	_partial(b, 0.0, 330.0, 0.16, 16.0, 0.002, 0.8, 9.0)                                # the strings letting go
+	_partial(b, 0.015, 440.0, 0.12, 18.0, 0.002, 0.78, 9.0)
+	_noise(b, rng, 0.0, 0.05, 700.0, 500.0, 1.0, 0.25, 0.001, 2.4, 1)
+	var i := 0
+	for hz in [130.8, 261.6, 329.6, 392.0, 523.3, 659.3]:
+		_pluck(b, rng, 0.02 + 0.026 * i, hz, 0.38 if i < 4 else 0.26, 3.6 + 0.3 * i)
+		i += 1
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Moon Priestess: a crescent moon ----------
+
+# A glassy whoosh coming round and round as it turns, a high cool ring riding on it.
+static func _moon_throw() -> AudioStreamWAV:
+	var b := _buf(0.46)
+	var rng := _rng(9111)
+	_noise(b, rng, 0.0, 0.44, 900.0, 1900.0, 2.4, 0.6, 0.05, 1.5, 0, 7.0, 0.6, 5.5)     # the whoosh, turning
+	_noise(b, rng, 0.0, 0.36, 450.0, 700.0, 0.9, 0.24, 0.05, 1.7)
+	_partial(b, 0.01, 1174.7, 0.12, 7.0, 0.03, 1.0, 0.0, 5.0, 0.35)                     # the glass
+	_partial(b, 0.01, 1760.0, 0.07, 8.0, 0.04, 1.0, 0.0, 6.0, 0.35)
+	_partial(b, 0.02, 2349.0, 0.03, 10.0, 0.04)
+	return _to_wav(b, THROW_LOUD)
+
+
+# A soft low bell (struck with felt: no clang), humming on as the moon fills, a faint shimmer over it.
+static func _moon_impact() -> AudioStreamWAV:
+	var b := _buf(0.95)
+	var rng := _rng(9112)
+	_noise(b, rng, 0.0, 0.09, 420.0, 260.0, 0.9, 0.3, 0.006, 2.2, 1)                    # the felt
+	for m in [[0.5, 0.3, 2.4], [1.0, 0.55, 3.0], [1.19, 0.2, 3.8], [1.5, 0.2, 4.4], [2.0, 0.3, 4.2], [2.51, 0.08, 6.5], [3.01, 0.07, 7.5]]:
+		_partial(b, 0.0, 293.7 * m[0], m[1], m[2], 0.012)
+		_partial(b, 0.0, 293.7 * m[0] + 1.1, m[1] * 0.35, m[2] * 1.05, 0.012, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
+	_partial(b, 0.12, 1174.7, 0.05, 4.5, 0.1)
+	_partial(b, 0.2, 1762.0, 0.03, 5.0, 0.1)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Night-shift Guardian: a paper cup of coffee ----------
+
+# Card flapping through the air end over end, and the coffee going "glug-slosh" inside it.
+static func _coffee_throw() -> AudioStreamWAV:
+	var b := _buf(0.44)
+	var rng := _rng(9211)
+	_noise(b, rng, 0.0, 0.42, 900.0, 1500.0, 1.0, 0.5, 0.02, 1.5, 0, 8.5, 0.8, 7.0)     # the papery whoosh
+	_tick(b, rng, 0.0, 1300.0, 0.2, 380.0, 0.2)                                         # card giving under his fingers
+	_tick(b, rng, 0.035, 1700.0, 0.12, 500.0, 0.2)
+	_noise(b, rng, 0.07, 0.16, 380.0, 620.0, 1.6, 0.4, 0.03, 1.8)                       # the slosh
+	_bubble(b, 0.08, 230.0, 0.42, 0.09, 1.7)
+	_bubble(b, 0.17, 320.0, 0.3, 0.07, 1.8)
+	_bubble(b, 0.27, 270.0, 0.26, 0.08, 1.7)
+	return _to_wav(b, THROW_LOUD)
+
+
+# "Splat": a wet slap, coffee pattering down, a last glug, and then the little plastic lid landing and rattling round
+# and round to a stop.
+static func _coffee_impact() -> AudioStreamWAV:
+	var b := _buf(0.95)
+	var rng := _rng(9212)
+	_noise(b, rng, 0.0, 0.13, 1300.0, 420.0, 0.8, 0.9, 0.001, 2.2, 1)                   # the slap
+	_noise(b, rng, 0.004, 0.2, 1900.0, 900.0, 1.2, 0.35, 0.006, 2.2)
+	_partial(b, 0.0, 150.0, 0.45, 24.0, 0.001, 0.7, 30.0)
+	_tick(b, rng, 0.0, 900.0, 0.35, 420.0, 0.3)
+	_bubble(b, 0.015, 300.0, 0.4, 0.07, 2.2)
+	for k in 9:    # drops coming down
+		var at := 0.05 + 0.3 * pow(rng.randf(), 1.2)
+		_bubble(b, at, rng.randf_range(480.0, 1100.0), rng.randf_range(0.1, 0.24) * exp(-at * 3.0), rng.randf_range(0.02, 0.045), rng.randf_range(1.5, 2.2))
+	_bubble(b, 0.3, 200.0, 0.2, 0.1, 1.6)                                               # the last glug
+	var t := 0.5   # the lid: taps closing up as it settles
+	var gap := 0.1
+	var amp := 0.34
+	while t < 0.88:
+		_tick(b, rng, t, 1450.0, amp, 520.0, 0.5)
+		_partial(b, t, 1130.0, amp * 0.3, 60.0, 0.001)
+		t += gap
+		gap *= 0.76
+		amp *= 0.82
+		if gap < 0.014:
+			break
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Heaven's Road Captain: a motorcycle wheel ----------
+
+# An engine: soft thumps, two to a turn and unevenly spaced (a big twin's gait), each a low thud with a bark of exhaust on
+# it, `hz0` -> `hz1` -> `hz2` turns a second over `dur`.
+static func _twin(b: PackedFloat32Array, rng: RandomNumberGenerator, start: float, dur: float, hz0: float, hz1: float, hz2: float, amp: float) -> void:
+	var t := 0.0
+	var k := 0
+	while t < dur:
+		var u := t / dur
+		var hz := lerpf(hz0, hz1, minf(u / 0.45, 1.0)) if u < 0.45 else lerpf(hz1, hz2, (u - 0.45) / 0.55)
+		var g := amp * sin(minf(u / 0.12, 1.0) * PI * 0.5) * pow(1.0 - u, 0.8)
+		_partial(b, start + t, 105.0 + hz * 1.2, g * 0.42, 42.0, 0.002, 0.8, 30.0)
+		_partial(b, start + t, 290.0 + hz * 3.0, g * 0.6, 60.0, 0.001, 0.85, 30.0)
+		_noise(b, rng, start + t, 0.035, 620.0 + hz * 6.0, 420.0, 1.1, g * 0.8, 0.001, 2.0)
+		t += (0.42 if k % 2 == 0 else 0.58) / hz
+		k += 1
+
+
+# "Vrum": a short blip of the throttle, up and off again.
+static func _wheel_throw() -> AudioStreamWAV:
+	var b := _buf(0.46)
+	var rng := _rng(9311)
+	_twin(b, rng, 0.0, 0.42, 17.0, 44.0, 24.0, 0.5)
+	_buzz(b, rng, 0.0, 0.4, 62.0, 96.0, 0.1, 0.05, 1.4, 0.3)                           # the hum joining the thumps up
+	_noise(b, rng, 0.02, 0.4, 500.0, 900.0, 0.8, 0.14, 0.06, 1.6)                      # the air it goes through
+	return _to_wav(b, THROW_LOUD)
+
+
+# A tyre's chirp (two short rubbery squeaks sliding down, the grip breaking), a soft burst of smoke, sparks ticking and
+# the rim ringing faintly as it winds down.
+static func _wheel_impact() -> AudioStreamWAV:
+	var b := _buf(0.95)
+	var rng := _rng(9312)
+	_partial(b, 0.0, 120.0, 0.5, 26.0, 0.001, 0.7, 30.0)                                # the tyre landing
+	_noise(b, rng, 0.0, 0.05, 700.0, 400.0, 0.9, 0.4, 0.001, 2.2, 1)
+	for c in [[0.012, 0.15, 1180.0, 860.0, 0.3], [0.17, 0.09, 1040.0, 820.0, 0.18]]:     # the chirps
+		_buzz(b, rng, c[0], c[1], c[2] * 0.5, c[3] * 0.5, c[4] * 0.35, 0.01, 0.9, 0.55)
+		_noise(b, rng, c[0], c[1], c[2], c[3], 0.14, c[4] * 1.5, 0.01, 0.9)
+		_partial(b, c[0], c[2], c[4] * 0.5, 9.0 / c[1] * 0.4, 0.008, c[3] / c[2], 9.0)
+	_noise(b, rng, 0.08, 0.6, 1200.0, 600.0, 0.6, 0.22, 0.08, 1.7)                      # smoke
+	_noise(b, rng, 0.16, 0.66, 300.0, 210.0, 1.4, 0.3, 0.04, 1.4, 0, 11.0, 0.75, 4.5)    # the wheel winding down
+	_partial(b, 0.01, 1568.0, 0.05, 6.0, 0.003, 1.0, 0.0, 9.0, 0.6)                      # the rim
+	_partial(b, 0.01, 2217.0, 0.03, 8.0, 0.003, 1.0, 0.0, 9.0, 0.6)
+	for k in 5:
+		_tick(b, rng, 0.06 + 0.4 * rng.randf(), rng.randf_range(1900.0, 2900.0), rng.randf_range(0.05, 0.1), 900.0, 0.4)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Disco Angel: a mirror ball ----------
+
+# A plucked electric bass: a round low note with a woody snap at its front, stopped by the finger after `dur`.
+static func _bass(b: PackedFloat32Array, rng: RandomNumberGenerator, start: float, hz: float, amp: float, decay: float) -> void:
+	_partial(b, start, hz, amp, decay, 0.003, 0.98, 40.0)
+	_partial(b, start, hz * 2.0, amp * 0.75, decay * 1.3, 0.002)
+	_partial(b, start, hz * 3.0, amp * 0.42, decay * 1.9, 0.002)
+	_partial(b, start, hz * 4.0, amp * 0.26, decay * 2.6, 0.001)
+	_partial(b, start, hz * 6.0, amp * 0.12, decay * 4.0, 0.001)
+	_tick(b, rng, start, hz * 8.0, amp * 0.22, 600.0, 0.3)
+
+
+static func _hat(b: PackedFloat32Array, rng: RandomNumberGenerator, start: float, dur: float, amp: float) -> void:
+	_noise(b, rng, start, dur, 3300.0, 3500.0, 0.7, amp, 0.001, 2.4)
+	_tick(b, rng, start, 3100.0, amp * 0.3, 800.0, 0.1)
+
+
+# Three notes of our own (D, then a pushed F and the D above it) round two hi-hats: a bar's worth of strut in under half a
+# second.
+static func _disco_throw() -> AudioStreamWAV:
+	var b := _buf(0.48)
+	var rng := _rng(9411)
+	_bass(b, rng, 0.0, 73.4 * 2.0, 0.5, 15.0)
+	_hat(b, rng, 0.085, 0.05, 0.3)
+	_bass(b, rng, 0.17, 87.3 * 2.0, 0.4, 20.0)
+	_bass(b, rng, 0.255, 146.8 * 2.0, 0.38, 14.0)
+	_hat(b, rng, 0.255, 0.13, 0.34)
+	return _to_wav(b, THROW_LOUD)
+
+
+# One low note and a hat, and the ball coming apart: a shower of tiny glass chimes (D minor's five notes, high up, never two
+# together) tinkling down and thinning out.
+static func _disco_impact() -> AudioStreamWAV:
+	var b := _buf(0.95)
+	var rng := _rng(9412)
+	_bass(b, rng, 0.0, 146.8, 0.42, 11.0)
+	_hat(b, rng, 0.0, 0.09, 0.4)
+	_noise(b, rng, 0.0, 0.16, 2700.0, 2100.0, 0.9, 0.4, 0.001, 2.2)                     # the break
+	var notes := [1174.7, 1396.9, 1568.0, 1760.0, 2093.0, 2349.3, 2793.8]
+	for k in 22:
+		var at := 0.01 + 0.036 * k + rng.randf_range(0.0, 0.014)
+		var hz: float = notes[rng.randi() % notes.size()]
+		var amp := 0.2 * exp(-at * 2.6) * rng.randf_range(0.6, 1.0)
+		_partial(b, at, hz, amp, 15.0, 0.001)
+		_partial(b, at, hz * 1.51, amp * 0.25, 26.0, 0.001)
+		_tick(b, rng, at, hz, amp * 0.35, 900.0, 0.2)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Snow Angel: a snowball ----------
+
+# A soft muffled whoosh, a mitten letting go.
+static func _snow_throw() -> AudioStreamWAV:
+	var b := _buf(0.4)
+	var rng := _rng(9511)
+	_noise(b, rng, 0.0, 0.38, 420.0, 850.0, 0.9, 0.7, 0.06, 1.7)
+	_noise(b, rng, 0.0, 0.09, 900.0, 600.0, 0.8, 0.22, 0.008, 2.0, 1)                   # the mitten
+	_noise(b, rng, 0.08, 0.3, 1700.0, 2100.0, 0.7, 0.08, 0.05, 1.6)                     # powder coming off
+	return _to_wav(b, THROW_LOUD)
+
+
+# "Crumf": packed snow giving way (a rush of tiny crunches, thick at first, thinning), a soft deep poof under it, powder
+# sifting down.
+static func _snow_impact() -> AudioStreamWAV:
+	var b := _buf(0.72)
+	var rng := _rng(9512)
+	_noise(b, rng, 0.0, 0.24, 480.0, 210.0, 0.8, 0.8, 0.004, 1.9, 1)                    # the poof
+	_partial(b, 0.0, 130.0, 0.34, 22.0, 0.002, 0.75, 24.0)
+	for k in 26:    # the crunch
+		var at := 0.17 * pow(rng.randf(), 1.5)
+		_noise(b, rng, at, rng.randf_range(0.006, 0.016), rng.randf_range(1100.0, 2600.0), 1200.0, 1.3, rng.randf_range(0.35, 0.8) * exp(-at * 7.0), 0.001, 1.6)
+	_noise(b, rng, 0.05, 0.6, 1900.0, 1300.0, 0.6, 0.13, 0.06, 1.8)                     # powder sifting down
+	for k in 6:
+		_tick(b, rng, 0.2 + 0.35 * rng.randf(), rng.randf_range(1000.0, 1800.0), rng.randf_range(0.04, 0.08), 700.0, 0.2)
 	return _to_wav(b, IMPACT_LOUD)

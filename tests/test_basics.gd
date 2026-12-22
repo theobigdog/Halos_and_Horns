@@ -3,6 +3,7 @@
 # what, the outfit that comes out is one body, stays as it is through clean_outfit (settings, the network), and the piece
 # picked is the piece worn. A basic is never a set and never brings an aura.
 #   godot --headless -s res://tests/test_basics.gd
+# (`-- --role=angel` and `-- --role=demon` run one team each: side by side they take half the time)
 extends SceneTree
 
 const Characters = preload("res://scripts/characters.gd")
@@ -34,7 +35,10 @@ func one_body(o: Dictionary) -> bool:
 
 
 func _run() -> void:
-	for role in ["angel", "demon"]:
+	var args := OS.get_cmdline_user_args()
+	for role: String in ["angel", "demon"]:
+		if args.has("--role=" + ("demon" if role == "angel" else "angel")):
+			continue
 		var other := "demon" if role == "angel" else "angel"
 		for slot in ["upper", "lower"]:
 			var have := Characters.basics(slot, role)

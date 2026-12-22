@@ -29,6 +29,13 @@ const KINDS := {
 	# rainbow_bubble.gd; and "please add a Rolling Pin Blessing" for the Sugarwing Seraph: rolling_pin.gd)
 	"rainbow_bubble": {"label": "Rainbow Keeper", "color": Color(0.48, 0.94, 0.78)},
 	"rolling_pin": {"label": "Sugarwing Seraph", "color": Color(0.85, 0.63, 0.4)},
+	# (Dec 22: the six new angels' own)
+	"harp_note": {"label": "Harpist", "color": Color(1.0, 0.84, 0.42)},
+	"moon_crescent": {"label": "Moon Priestess", "color": Color(0.73, 0.78, 1.0)},
+	"coffee_cup": {"label": "Night-shift Guardian", "color": Color(0.88, 0.27, 0.23)},
+	"chrome_wheel": {"label": "Heaven's Road Captain", "color": Color(0.77, 0.8, 0.84)},
+	"mirror_ball": {"label": "Disco Angel", "color": Color(1.0, 0.48, 0.88)},
+	"snowball": {"label": "Snow Angel", "color": Color(0.66, 0.89, 1.0)},
 }
 
 

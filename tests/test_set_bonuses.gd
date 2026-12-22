@@ -41,6 +41,7 @@ func set_of(t: String, role: String) -> Dictionary:
 func values() -> Dictionary:
 	return {
 		"cd_cherub": Skills.cooldown("cherub"), "cd_fire": Skills.cooldown("fire"), "cd_minion": Skills.cooldown("minion"),
+		"cd_dash": Skills.cooldown("dash"), "cd_kick": Skills.cooldown("kick"),
 		"fire_time": Skills.fire_lifetime(), "neutralize_range": Skills.neutralize_range(),
 		"dash_travel": Skills.dash_speed_mult(), "dash_reach": Skills.dash_hit_reach(), "dash_damage": float(Skills.dash_damage()),
 		"melee_damage": float(Skills.melee_damage()), "word_stun": Skills.word_stun(), "word_range": Skills.word_range(),
@@ -65,7 +66,7 @@ func _run() -> void:
 		check(SetAuras.full_set(o, b["team"]) == id, "%s's matching set is a full set of the %ss" % [id, b["team"]])
 		check(SetBonuses.set_of(o, b["team"]) == id, "...and gives %s's bonus" % id)
 		check(SetAuras.AURAS.has(id), "...and has an aura (the same sets)")
-	check(teams["angel"] == 12 and teams["demon"] == 12, "Ted's 24 sets: 12 angels, 12 demons (%d, %d)" % [teams["angel"], teams["demon"]])
+	check(teams["angel"] == 18 and teams["demon"] == 12, "Ted's 24 sets and the six new angels: 18 angels, 12 demons (%d, %d)" % [teams["angel"], teams["demon"]])
 
 	var base := values()
 	check(near(base["cd_fire"], 2.0) and near(base["dash_damage"], 20.0) and near(base["vanish_time"], 6.5),

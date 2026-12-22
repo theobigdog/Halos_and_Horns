@@ -101,10 +101,15 @@ static func _under_reach(under: Array, want := PackedByteArray()) -> PackedFloat
 			var arr := mi.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-			for p in v:
-				_mark(out, p, ny, want)
 			if idx.is_empty():
 				idx = PackedInt32Array(range(v.size()))
+			# (only points a triangle uses: a piece cut out of a bigger mesh keeps the rest's, arms held out and all)
+			var seen := PackedByteArray()
+			seen.resize(v.size())
+			for i in idx:
+				if seen[i] == 0:
+					seen[i] = 1
+					_mark(out, v[i], ny, want)
 			for t in idx.size() / 3:
 				var a := v[idx[t * 3]]
 				var b := v[idx[t * 3 + 1]]

@@ -632,6 +632,19 @@ func _keep_inside() -> void:
 	var half = main.get("MAP_HALF") if main else null
 	if half == null:
 		return
+	var edge = main.get("EDGE")
+	if edge != null and edge.shaped():   # (map_edge.gd: a map that isn't square)
+		var off := _radius() + 0.05
+		if not edge.within(pos.x, pos.z, off):
+			var way: Vector2 = edge.inward(pos.x, pos.z)
+			var to: Vector2 = edge.pull_in(Vector2(pos.x, pos.z), off)
+			pos.x = to.x
+			pos.z = to.y
+			var into := vel.x * way.x + vel.z * way.y
+			if into < 0.0:
+				vel.x -= way.x * into * (1.0 + BOUNCY_WALL)
+				vel.z -= way.y * into * (1.0 + BOUNCY_WALL)
+		return
 	var lim := float(half) - _radius() - 0.05
 	for a: int in [0, 2]:
 		if absf(pos[a]) > lim:

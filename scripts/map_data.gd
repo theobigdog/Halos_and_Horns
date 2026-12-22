@@ -7,6 +7,7 @@
 # {
 #   "format": 1, "name": "...", "author": "...",
 #   "size": 28,             # half the width of the play area (walls go around it)
+#   "outline": [0.9, ...],  # only on a map that isn't square: how far out its wall stands all round (map_edge.gd)
 #   "ceiling": 24,          # how high anyone can fly
 #   "ground_color": "#598c4c", "wall_color": "#807a85",
 #   "random_props": 45,     # props scattered at random each round, on top of placed ones
@@ -20,9 +21,12 @@ const GroundBlock = preload("res://scripts/ground_block.gd")
 const Terrain = preload("res://scripts/terrain.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Models = preload("res://scripts/models.gd")
+const MapEdge = preload("res://scripts/map_edge.gd")
 
 const FORMAT := 1
-const BUILT_IN := ["res://maps/playground.json"]
+# The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
+# it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
+const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -352,6 +356,11 @@ static func clean(raw: Dictionary) -> Dictionary:
 		"cycle": int(raw.get("cycle", 0)) if typeof(raw.get("cycle")) in [TYPE_INT, TYPE_FLOAT] and int(raw.get("cycle")) in CYCLES else 0,
 		"pieces": [],
 	}
+	# where the play area ends, if it isn't the whole square (map_edge.gd: Ted, Dec 22). A square map has no such key:
+	# its file, and its fingerprint, are what they were.
+	var outline := MapEdge.clean_outline(raw.get("outline"))
+	if not outline.is_empty():
+		m["outline"] = outline
 	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
 	m["terrain"] = {}
 	var ter = raw.get("terrain")
@@ -656,7 +665,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 	# Every map needs somewhere for each side to start.
 	var has := func(kind): return m["pieces"].any(func(q): return q["type"] == kind)
 	if not has.call("angel_spawn"):
-		m["pieces"].append({"type": "angel_spawn", "pos": [0, 0.1, -m["size"] + 4.0]})
+		var start: Vector2 = MapEdge.of(m).pull_in(Vector2(0, -m["size"] + 4.0), 4.0)   # (a square map: just that)
+		m["pieces"].append({"type": "angel_spawn", "pos": [snappedf(start.x, 0.001), 0.1, snappedf(start.y, 0.001)]})
 	if not has.call("demon_spawn"):
 		m["pieces"].append({"type": "demon_spawn", "pos": [0, 0.1, 0]})
 	return m
@@ -689,10 +699,10 @@ static func too_big(half: float) -> String:
 	return "This map is %d m across. Over %d m makes for long, empty hunts: try a smaller Size." % [roundi(half * 2.0), roundi(BIG_HALF * 2.0)]
 
 
-const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "cycle", "backdrop", "terrain"]
+const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "cycle", "backdrop", "terrain", "outline"]
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
-const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day"]   # (backdrop.gd; new kinds go last)
+const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (backdrop.gd; new kinds go last)
 const CYCLES := [0, 5, 10, 20, 30]    # minutes for a whole day/night cycle (0: off)
 const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
 
@@ -701,7 +711,7 @@ const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
 static func clean_setting(key, value):
 	if not key in SETTING_KEYS:
 		return null
-	return clean({key: value, "pieces": []})[key]
+	return clean({key: value, "pieces": []}).get(key, [])   # ([]: no outline, a square map)
 
 
 # A piece's id (for building together online): up to 24 letters, digits, - and _. Anything else: no id.

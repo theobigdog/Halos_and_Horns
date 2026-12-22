@@ -83,6 +83,13 @@ const TALL := {
 	"DoomHerald": "res://scripts/tall/doom_herald.gd",   # (Dec 13: two tester pairs, nods only)
 	"PanTrickster": "res://scripts/tall/pan_trickster.gd",
 	"RainbowKeeper": "res://scripts/tall/rainbow_keeper.gd",
+	# Dec 22 (Ted's six picks: "we should probably add some more angel skins ... something with a harp"): the shared figures
+	"Harpist": "res://scripts/tall/harpist.gd",
+	"MoonPriestess": "res://scripts/tall/moon_priestess.gd",
+	"NightGuardian": "res://scripts/tall/night_guardian.gd",
+	"RoadCaptain": "res://scripts/tall/road_captain.gd",
+	"DiscoAngel": "res://scripts/tall/disco_angel.gd",
+	"SnowAngel": "res://scripts/tall/snow_angel.gd",
 	"FerretWitch": "res://scripts/tall/ferret_witch.gd",
 	# Dec 10 (Ted: "...maybe some Trickster demon to match?" the animal keeper): a fox trickster, a body of its own
 	"FoxfireSwindler": "res://scripts/tall/vixen.gd",
@@ -161,6 +168,7 @@ const TALL_FIGURE := {
 	"ZombieDemon": "man", "MummyDemon": "man", "FrostDemon": "man", "VenomDemon": "man", "FoxfireSwindler": "man",
 	"PrismaticFiend": "man", "LanternGhost": "man", "ImpBandleader": "man", "ElementalFire": "man", "ElementalWater": "man",
 	"ElementalEarth": "man", "ElementalAir": "man",
+	"Harpist": "woman", "MoonPriestess": "woman", "NightGuardian": "man", "RoadCaptain": "man", "DiscoAngel": "man", "SnowAngel": "woman",
 	"CamoStoneMan": "man", "CamoStoneWoman": "woman", "CamoWoodMan": "man", "CamoWoodWoman": "woman",
 	"CamoMossMan": "man", "CamoMossWoman": "woman", "CamoBrickMan": "man", "CamoBrickWoman": "woman",
 	"CamoSootMan": "man", "CamoSootWoman": "woman", "CamoSandMan": "man", "CamoSandWoman": "woman",
@@ -207,6 +215,7 @@ const LISTED_HEADS := {
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
 		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
 		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""], ["Boop", ""], ["SysopSeraph", ""], ["SugarwingSeraph", ""], ["DoomHerald", ""], ["RainbowKeeper", ""], ["TheoAngel", ""],
+		["Harpist", ""], ["MoonPriestess", ""], ["NightGuardian", ""], ["RoadCaptain", ""], ["DiscoAngel", ""], ["SnowAngel", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
 		["TallKnightBare", "Plain head"], ["TallMageBare", "Plain head"],
 			["BasicManAngel", ""], ["BasicWomanAngel", ""], ["BasicGlowAngel", ""], ["BasicElderAngel", ""], ["BasicBuzzAngel", ""], ["BasicPonyAngel", ""], ["BasicCurlsAngel", ""], ["BasicDustAngel", ""]],
@@ -237,6 +246,7 @@ const LISTED_BODIES := {
 		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"],
 		["SunPriestess", "SunPriestess"], ["LanternGuide", "LanternGuide"], ["Alchemist", "Alchemist"], ["VeiledWarden", "VeiledWarden"],
 		["SquirrelAngel", "SquirrelAngel"], ["Friskers", "Friskers"], ["Boop", "Boop"], ["SysopSeraph", "SysopSeraph"], ["SugarwingSeraph", "SugarwingSeraph"], ["DoomHerald", "DoomHerald"], ["RainbowKeeper", "RainbowKeeper"], ["TheoAngel", "TheoAngel"],
+		["Harpist", "Harpist"], ["MoonPriestess", "MoonPriestess"], ["NightGuardian", "NightGuardian"], ["RoadCaptain", "RoadCaptain"], ["DiscoAngel", "DiscoAngel"], ["SnowAngel", "SnowAngel"],
 		["AngelNovice", "AngelNovice"], ["AngelSentinel", "AngelSentinel"], ["AngelPilgrim", "AngelPilgrim"], ["AngelHerald", "AngelHerald"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
 		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
@@ -345,7 +355,8 @@ const TRAILS := {
 		["prismatic", "Prismatic Seraph", "#ff9be6"],
 		["unicorn_horn", "Pegasus Maiden", "#f7d6f0"], ["lantern", "Lantern Guide", "#ffcf7a"], ["warden_orb", "Veiled Warden", "#3f86ff"],
 		["potion", "Alchemist", "#a86bff"], ["acorn", "DJ Sqrltail_", "#ff8a1f"], ["herald_dagger", "Doom Herald", "#8c7dff"],
-		["rainbow_bubble", "Rainbow Keeper", "#7af0c8"], ["rolling_pin", "Sugarwing Seraph", "#d9a066"]],
+		["rainbow_bubble", "Rainbow Keeper", "#7af0c8"], ["rolling_pin", "Sugarwing Seraph", "#d9a066"],
+		["harp_note", "Harpist", "#ffd76a"], ["moon_crescent", "Moon Priestess", "#b9c8ff"], ["coffee_cup", "Night-shift Guardian", "#e0453a"], ["chrome_wheel", "Heaven's Road Captain", "#c4ccd6"], ["mirror_ball", "Disco Angel", "#ff7ae0"], ["snowball", "Snow Angel", "#a9e2ff"]],
 	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"],
 		["crimson", "Crimson flame", "#e8203a"], ["gold", "Gold flame", "#ffc21a"], ["white_hot", "White-hot flame", "#fff3dc"], ["pink", "Pink flame", "#ff4fb8"],
 		["smoke", "Black smoke", "#3a3038"],
@@ -710,6 +721,7 @@ static func _lock_trail(o: Dictionary, role: String) -> Dictionary:
 const OWN_TRAILS := {"GlassSaint": "stained_glass", "StormSeraph": "storm_bolt", "RisingPhoenix": "holy_fire",
 	"PegasusKnight": "unicorn_horn", "LanternGuide": "lantern", "VeiledWarden": "warden_orb", "Alchemist": "potion", "SquirrelAngel": "acorn",
 	"DoomHerald": "herald_dagger", "RainbowKeeper": "rainbow_bubble", "SugarwingSeraph": "rolling_pin",
+	"Harpist": "harp_note", "MoonPriestess": "moon_crescent", "NightGuardian": "coffee_cup", "RoadCaptain": "chrome_wheel", "DiscoAngel": "mirror_ball", "SnowAngel": "snowball",
 	"PrismaticSeraph": "prismatic", "MagmaGolem": "magma", "DeepLure": "abyss_glow", "PrismaticFiend": "prismatic_flame",
 	"FoxfireSwindler": "coin_toss", "ElementalWater": "bubble_spray", "BogBrute": "swamp_gas", "SkunkDemon": "swamp_gas",
 	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire", "TheoDemon": "green",
@@ -841,6 +853,7 @@ const SKIN_TWINS := {
 	"own:Boop": "peach",
 	"own:SysopSeraph": "peach",
 	"own:SugarwingSeraph": "peach", "own:TheoAngel": "peach",
+	"own:Harpist": "pale", "own:MoonPriestess": "pale", "own:NightGuardian": "peach", "own:RoadCaptain": "peach", "own:DiscoAngel": "bronze", "own:SnowAngel": "pale",
 	# Dec 15 (Ted: "too many red-skin options for the demons ... trim those down to just a few that actually look
 	# different", and drop a dark one or two that are hard to tell apart): each to the nearest kept card by CIEDE2000
 	"own:ImpBandleader": "hellred", "own:InfernalDragon": "hellred", "own:FoxfireSwindler": "hellred",
