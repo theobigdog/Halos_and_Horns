@@ -6,7 +6,7 @@
 # falling demon is drawn off a smooth fall (--watch-falls). The joined player's view comes the long way round (the
 # demon's game -> the host -> them), like everyone's but the host's.
 #
-# Usage: GODOT=/path/to/godot tests/test_fall_net.sh        (RELAY=1: through a relay server on this computer)
+# Usage: GODOT=/path/to/godot tests/test_fall_net.sh        (PORT=7777; RELAY=1 [RPORT=24698]: through a relay server on this computer)
 #        LIMIT_CM / RMS_CM change the limits.
 # Before the fix (Dec 17) every fall was 26-59 cm off at its worst (rms 9-16); after, 1-2 cm, with the odd 5-7 cm
 # frame on a busy PC (up to 14 cm seen while other suites ran; usually the first fall, while the clocks are still
@@ -16,20 +16,22 @@ export HH_ASYNC_BODIES=1
 set -u
 GODOT="${GODOT:-godot}"
 OUT="$(mktemp -d)"
+PORT="${PORT:-7777}"
 LIMIT_CM="${LIMIT_CM:-20.0}"
 RMS_CM="${RMS_CM:-2.0}"
 cd "$(dirname "$0")/.."
 
 HOST_ARG="--host"
-NET=""
+NET="--port=$PORT"
 JOIN="127.0.0.1"
 RELAY_PID=""
 if [ "${RELAY:-0}" = 1 ]; then
-	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=24698 --quit-after=120 > "$OUT/relay.log" 2>&1 &
+	RPORT="${RPORT:-24698}"
+	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=120 > "$OUT/relay.log" 2>&1 &
 	RELAY_PID=$!
 	sleep 2
 	HOST_ARG="--host-relay"
-	NET="--relay=127.0.0.1:24698"
+	NET="--relay=127.0.0.1:$RPORT"
 fi
 "$GODOT" --headless -- $HOST_ARG $NET --name=Abe --autobot --still --watch-falls --fps=144 --autostart=3 --hide=24 --hunt=4 \
 	--quit-after-round --roles=Abe:angel,Ben:demon,Cal:demon > "$OUT/host.log" 2>&1 &
@@ -65,5 +67,6 @@ for who in host Cal; do
 		"awk 'BEGIN{exit !(${worst:-999} <= $LIMIT_CM && ${rms:-999} <= $RMS_CM)}'"
 done
 grep -h 'fall seen' "$OUT"/*.log | head -20
+check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
 if [ $fail = 0 ]; then echo "ALL PASSED"; else echo "SOME FAILED (logs in $OUT)"; fi
 exit $fail

@@ -71,5 +71,6 @@ for who in Ben Cal; do
 	check "$who sees every prop where the host does (furthest off: $far m)" \
 		"[ $(wc -l < "$OUT/$who.rest") = 15 ] && awk 'BEGIN {exit !($far <= 0.05)}'"
 done
+check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
 if [ $fail = 0 ]; then echo "ALL PASSED"; else echo "SOME FAILED (logs in $OUT)"; fi
 exit $fail
