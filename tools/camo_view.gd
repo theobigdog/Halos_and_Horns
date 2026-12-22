@@ -20,6 +20,7 @@ const WALLS := {
 	"plaster": ["border_cottages", "sidewalk"],
 }
 const GAP := 24.0
+const BUILT := {"cloister": -60.0, "chapel": -30.0, "tavern": 0.0, "cottage": 30.0, "ruin": 55.0}
 const STAND := 1.5     # how far in front of the wall's middle line it stands
 
 var main: Node
@@ -41,6 +42,12 @@ func _initialize() -> void:
 func _map() -> Dictionary:
 	var kinds := GroundBlock.KINDS.keys()
 	var pieces := [{"type": "angel_spawn", "pos": [0, 0.1, 70]}, {"type": "demon_spawn", "pos": [4, 0.1, 70]}]
+	# (two buildings to stand at too, their own sandstone and plaster)
+	pieces.append({"type": "building", "kind": "cloister", "look": 1, "pos": [-60, 0, 40], "rot": [0, 0, 0]})
+	pieces.append({"type": "building", "kind": "chapel", "look": 1, "pos": [-30, 0, 40], "rot": [0, 0, 0]})
+	pieces.append({"type": "building", "kind": "tavern", "look": 0, "pos": [0, 0, 40], "rot": [0, 0, 0]})
+	pieces.append({"type": "building", "kind": "cottage", "look": 0, "pos": [30, 0, 40], "rot": [0, 0, 0]})
+	pieces.append({"type": "building", "kind": "ruin", "look": 1, "pos": [55, 0, 40], "rot": [0, 0, 0]})
 	var i := 0
 	for k in WALLS:
 		var x := (i - 3) * GAP
@@ -89,23 +96,50 @@ func _shot(s: String, n: int) -> void:
 		made = ":".join([m[0], m[1], m[3]])
 		if body:
 			body.free()
-		CB.level = int(m[3])
-		body = make_body(m[0], m[1] == "woman")
+		CB.level = int(m[3]) if m[3].is_valid_int() else 1
+		body = skin_body(m[0]) if Characters.TALL.has(m[0]) else make_body(m[0], m[1] == "woman")
 		vp.add_child(body)
 	body.visible = not "nofig" in m
-	var x := (WALLS.keys().find(m[2]) - 3) * GAP
+	if m[2] == "over":   # a look over the buildings, to choose walls by
+		cam.position = Vector3(float(m[4]), 9, 75)
+		cam.look_at(Vector3(float(m[4]), 2, 40))
+		for f in 12:
+			await process_frame
+		vp.get_texture().get_image().save_png("res://tools/previews/camo_%s_%d.png" % [str(args.get("out", "x")), n])
+		return
+	var x := (WALLS.keys().find(m[2].get_slice("@", 0)) - 3) * GAP + (float(m[2].get_slice("@", 1)) if "@" in m[2] else 0.0)
+	var z := float(args.get("stand", str(STAND)))
+	if BUILT.has(m[2].get_slice("@", 0)):   # "cloister@3": the front of that building, 3 m right of its middle
+		var bk := m[2].get_slice("@", 0)
+		x = BUILT[bk] + float(m[2].get_slice("@", 1))
+		z = 40.0 + load("res://scripts/hollow_buildings.gd").size(bk).z * 0.5 + 1.0 + float(m[2].get_slice("@", 2) if m[2].get_slice_count("@") > 2 else "0")
 	var far := float(m[4])
-	var at := Vector3(x + float(args.get("dx", "0")), 0.12, float(args.get("stand", str(STAND))))
+	var at := Vector3(x + float(args.get("dx", "0")), 0.12 if z < 20.0 else 0.02, z)
 	body.position = at
 	body.rotation.y = PI + (PI if "back" in m else PI / 2 if "side" in m else 0.6 if "three" in m else 0.0)
 	cam.fov = float(args.get("fov", "40"))
 	cam.position = at + Vector3(far * 0.12, 1.45, far)
 	cam.look_at(at + Vector3(0, 0.95, 0))
-	for f in 20:
+	if "face" in m or "chest" in m or "hand" in m:   # close up on the head, the trunk, a hand
+		var y := 1.07 if "face" in m else 0.82 if "chest" in m else 0.55
+		var side := 0.32 if "hand" in m else 0.0
+		cam.position = at + Vector3(far * 0.12 + side, y + 0.06, far)
+		cam.look_at(at + Vector3(side, y, 0))
+	var t0 := Time.get_ticks_msec()
+	var slow := 0
+	for f in int(args.get("frames", "20")):
+		var t1 := Time.get_ticks_msec()
 		await process_frame
+		slow = maxi(slow, Time.get_ticks_msec() - t1)
+	print("  drawn in %d ms, slowest frame %d ms" % [Time.get_ticks_msec() - t0, slow])
 	var path := "res://tools/previews/camo_%s_%d.png" % [str(args.get("out", "x")), n]
 	vp.get_texture().get_image().save_png(path)
 	print("saved %s %s at %d ms" % [path.get_file(), s, Time.get_ticks_msec()])
+
+
+# A skin already in the game, to compare with.
+static func skin_body(c: String) -> Node3D:
+	return load("res://tools/tall_build.gd").make(c)
 
 
 # A whole one, straight from the builder (Characters._build_tall's steps), whether or not it is registered yet.

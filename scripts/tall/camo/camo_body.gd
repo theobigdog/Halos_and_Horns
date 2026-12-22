@@ -22,17 +22,17 @@ const DemonWings = preload("res://scripts/demon_wings.gd")
 # base / dark / light: close shades of one colour, as seen. kind: which pattern the shader draws.
 # (from the main colours of the game's grounds and buildings, tools/camo_view.gd)
 const LOOKS := {
-	"stone": {"kind": 0, "base": "#85827a", "dark": "#57554f", "light": "#a29f95", "rough": 0.92},
+	"stone": {"kind": 0, "base": "#928a7e", "dark": "#625b52", "light": "#ada598", "rough": 0.92},
 	"wood": {"kind": 1, "base": "#69503a", "dark": "#3d2b1d", "light": "#8a6b4c", "rough": 0.85},
 	"moss": {"kind": 2, "base": "#35592a", "dark": "#1d3517", "light": "#557a3a", "rough": 0.97},
-	"brick": {"kind": 3, "base": "#8a4938", "dark": "#5d3026", "light": "#a4604b", "rough": 0.92},
+	"brick": {"kind": 3, "base": "#9a4b38", "dark": "#652f25", "light": "#b98f7e", "rough": 0.92},
 	"soot": {"kind": 4, "base": "#2e2828", "dark": "#171313", "light": "#48403f", "rough": 0.7},
 	"sand": {"kind": 5, "base": "#c9ad7c", "dark": "#937a52", "light": "#dfc899", "rough": 0.95},
 	"plaster": {"kind": 6, "base": "#d9d2c6", "dark": "#a39b8d", "light": "#ece6db", "rough": 0.9},
 }
 # How well it blends: tone (the body's brightness against the wall's own), eye (how much the eyes glow), tip (how far
 # the horns' tips stand out).
-const LEVELS := [{"tone": 0.97, "eye": 0.25, "tip": 0.12}, {"tone": 0.86, "eye": 0.9, "tip": 0.4}, {"tone": 0.7, "eye": 2.2, "tip": 0.8}]
+const LEVELS := [{"tone": 0.97, "eye": 0.25, "tip": 0.12}, {"tone": 0.88, "eye": 0.55, "tip": 0.4}, {"tone": 0.7, "eye": 2.2, "tip": 0.8}]
 
 const P_BODY := 0.0
 const P_FACE := 1.0
@@ -463,23 +463,6 @@ static func _horns() -> ArrayMesh:
 static func wings(look: String) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Wings"
-	var L: Dictionary = LOOKS[look]
-	var tone: float = LEVELS[level]["tone"]
-	var key := "wings_%s_%d" % [look, level]
-	if not _cache.has(key):
-		var skin := ShaderMaterial.new()
-		skin.shader = (DemonWings.materials()[0] as ShaderMaterial).shader
-		var dim := func(c: String, k: float) -> Color:
-			var q := Color(c)
-			return Color(q.r * k, q.g * k, q.b * k)
-		skin.set_shader_parameter("skin_col", dim.call(L["base"], tone))
-		skin.set_shader_parameter("edge_col", dim.call(L["dark"], tone))
-		skin.set_shader_parameter("vein_col", dim.call(L["dark"], tone))
-		skin.set_shader_parameter("through_col", dim.call(L["light"], tone))
-		var bone := StandardMaterial3D.new()
-		bone.albedo_color = dim.call(L["base"], tone * 0.92)
-		bone.roughness = L["rough"]
-		_cache[key] = [skin, bone]
 	for side: float in [-1.0, 1.0]:
 		var wing := Node3D.new()
 		wing.name = "L" if side < 0 else "R"
@@ -489,8 +472,8 @@ static func wings(look: String) -> Node3D:
 		mi.name = "Wing"
 		mi.mesh = DemonWings.mesh(side)
 		mi.scale = Vector3.ONE * 0.78
-		mi.set_surface_override_material(0, _cache[key][0])
-		mi.set_surface_override_material(1, _cache[key][1])
+		mi.set_surface_override_material(0, material(look, false, false, 1))
+		mi.set_surface_override_material(1, material(look, false, false, 2))
 		wing.add_child(mi)
 	return n
 
@@ -502,13 +485,15 @@ static func _lin(hex: String) -> String:
 	return "vec3(%.5f, %.5f, %.5f)" % [c.r, c.g, c.b]
 
 
-static func material(look: String, woman: bool, shadowless := false) -> ShaderMaterial:
+# wing: 1 its skin, 2 its bones (wing_motion.gd leaves the resting position in their CUSTOM0 too, so the same stuff runs over them)
+static func material(look: String, woman: bool, shadowless := false, wing := 0) -> ShaderMaterial:
 	var L: Dictionary = LOOKS[look]
 	var lv: Dictionary = LEVELS[level]
 	var eye := WF.EYE if woman else MF.EYE
 	var hc := _hc(woman)
 	var k := WF.GROW if woman else 1.0
-	var c := "shader_type spatial;\nrender_mode diffuse_burley%s;\n#define KIND %d\n" % [", shadows_disabled" if shadowless else "", int(L["kind"])]
+	var c := "shader_type spatial;\nrender_mode diffuse_burley%s%s;\n#define KIND %d\n#define WING %d\n" % [
+			", shadows_disabled" if shadowless else "", ", cull_disabled" if wing == 1 else "", int(L["kind"]), wing]
 	c += "const vec3 BASE = %s;\nconst vec3 DARK = %s;\nconst vec3 PALE = %s;\n" % [_lin(L["base"]), _lin(L["dark"]), _lin(L["light"])]
 	c += "const float ROUGH = %.3f;\nconst float TONE = %.4f;\nconst float EYE_GLOW = %.3f;\nconst float TIP = %.3f;\n" % [L["rough"],
 			pow(float(lv["tone"]), 2.2), lv["eye"], lv["tip"]]
@@ -516,7 +501,7 @@ static func material(look: String, woman: bool, shadowless := false) -> ShaderMa
 			eye.x * k, eye.y * k, (WF.EYE_W if woman else MF.EYE_W) * k]
 	c += "const float MOUTH_Y = %.5f;\nconst float MOUTH_W = %.5f;\nconst float NOSE_Y = %.5f;\n" % [
 			(WF.MOUTH_Y if woman else MF.MOUTH_Y) * k, (WF.MOUTH_W if woman else MF.MOUTH_W) * k, (WF.NOSE_Y if woman else MF.NOSE_Y) * k]
-	return K.material("camo_%s_%s_%s_%d" % [look, woman, shadowless, level], c + SHADER)
+	return K.material("camo_%s_%s_%s_%d_%d" % [look, woman, shadowless, wing, level], c + SHADER)
 
 
 const SHADER := """
@@ -527,9 +512,14 @@ varying float along;
 
 void vertex() {
 	rp = CUSTOM0.xyz;
+#if WING > 0
+	part = 6.0;
+	along = UV.x;
+#else
 	part = CUSTOM0.w;
-	tint = COLOR.r;
 	along = UV.y;
+#endif
+	tint = COLOR.r;
 }
 
 uint ih(uint x) { x ^= x >> 16u; x *= 2146121005u; x ^= x >> 15u; x *= 2221713035u; x ^= x >> 16u; return x; }
@@ -561,6 +551,9 @@ vec2 cells(vec3 p) {
 
 // where on the body, unrolled: x round the limb or the trunk, y along it (up the trunk and legs, out along the arms)
 vec2 unroll(vec3 p) {
+#if WING > 0
+	return p.xy;
+#endif
 	float ax = abs(p.x);
 	if (ax > 0.27 && p.y > 1.6 && p.y < 1.97) return vec2(atan(p.z, p.y - 1.82) * 0.075, ax);
 	if (p.y < 0.96) return vec2(atan(ax - 0.145, p.z + 0.01) * 0.075, p.y);
@@ -576,27 +569,27 @@ vec3 bump(vec3 N, vec3 V, float h) {
 }
 
 // t: -1 the dark shade .. 0 the colour .. 1 the light one; h the height (model units)
-void stuff(vec3 p, float big, out float t, out float h) {
+void stuff(vec3 p, float big, float calm, out float t, out float h) {
 	float grime = nf(p + 3.0, 5.0) - 0.5;
 	float fw = length(fwidth(p));
 #if KIND == 0
-	vec2 c = cells(p * 8.5 * big + 0.35 * (n3(p * 14.0) - 0.5));
-	float cr = smoothstep(0.0, 0.07 + fw * 9.0, c.x);
+	vec2 c = cells(p * vec3(6.0, 7.5, 6.0) * big + 0.5 * (n3(p * 9.0) - 0.5));
+	float cr = mix(smoothstep(0.0, 0.11 + fw * 9.0, c.x), 1.0, calm * 0.85);
 	float sp = nf(p, 95.0) - 0.5;
-	t = (c.y - 0.5) * 0.7 + grime * 0.9 + sp * 0.7 - (1.0 - cr) * 1.0;
-	h = cr * 0.004 + sp * 0.0016 + c.y * 0.002;
+	t = (c.y - 0.5) * 0.9 * (1.0 - calm) + grime * 1.1 + sp * 0.7 - (1.0 - cr) * 0.6;
+	h = cr * 0.0032 + sp * 0.0016 + c.y * 0.002;
 #elif KIND == 1
 	vec2 q = unroll(p);
 	float warp = 0.02 * (n3(vec3(q * vec2(9.0, 3.5), 2.0)) - 0.5);
 	float g1 = nf(vec3((q.x + warp) * 46.0, q.y * 2.6, 1.0), 1.0);
 	float g2 = nf(vec3((q.x + warp) * 130.0, q.y * 7.0, 4.0), 1.0);
 	float fis = smoothstep(0.34, 0.2, g1);
-	t = (g1 - 0.5) * 1.5 + (g2 - 0.5) * 0.9 + grime * 0.6 - fis * 0.7;
-	h = g1 * 0.006 + g2 * 0.0018 - fis * 0.003;
+	t = ((g1 - 0.5) * 1.5 - fis * 0.7) * (1.0 - 0.75 * calm) + (g2 - 0.5) * 0.9 + grime * 0.6;
+	h = (g1 * 0.006 - fis * 0.003) * (1.0 - 0.8 * calm) + g2 * 0.0018;
 #elif KIND == 2
 	float a = nf(p, 24.0); float b2 = nf(p + 9.0, 62.0); float c2 = nf(p + 5.0, 150.0);
 	t = (a - 0.5) * 1.3 + (b2 - 0.5) * 1.2 + (c2 - 0.5) * 0.9 + grime * 0.8;
-	h = a * 0.009 + b2 * 0.005 + c2 * 0.0022;
+	h = (a * 0.009 + b2 * 0.005) * (1.0 - 0.6 * calm) + c2 * 0.0022;
 #elif KIND == 3
 	vec2 q = unroll(p);
 	vec2 bs = vec2(0.118, 0.058);
@@ -605,27 +598,28 @@ void stuff(vec3 p, float big, out float t, out float h) {
 	vec2 cell = floor(f);
 	vec2 e = (0.5 - abs(fract(f) - 0.5)) * bs;
 	float m = smoothstep(0.0028, 0.0055 + fw * 0.8, min(e.x, e.y));
+	m = mix(m, 1.0, calm * 0.8);
 	float id = h3(vec3(cell, 5.0));
 	float sp = nf(p, 80.0) - 0.5;
-	t = (id - 0.5) * 0.9 + grime * 0.7 + sp * 0.8 - (1.0 - m) * 0.75;
+	t = mix(0.85 + sp * 0.5 + grime * 0.6, min((id - 0.6) * 0.9 + grime * 0.6 + sp * 0.6, 0.25), m);   // (the mortar pale)
 	h = m * 0.0045 + sp * 0.002 + nf(p, 30.0) * 0.002;
 #elif KIND == 4
 	vec2 q = unroll(p);
 	vec2 c = cells(vec3(q.x * 15.0, q.y * 11.0, 3.0) * big);
-	float cr = smoothstep(0.0, 0.12 + fw * 12.0, c.x);
+	float cr = mix(smoothstep(0.0, 0.12 + fw * 12.0, c.x), 1.0, calm * 0.8);
 	float sp = nf(p, 70.0) - 0.5;
-	t = (c.y - 0.4) * 0.8 + sp * 0.6 + grime * 0.7 - (1.0 - cr) * 0.9;
+	t = (c.y - 0.4) * 0.8 * (1.0 - calm) + sp * 0.6 + grime * 0.7 - (1.0 - cr) * 0.9;
 	h = cr * 0.0055 + sp * 0.0012;
 #elif KIND == 5
 	float w = p.y * 58.0 + 5.0 * n3(p * vec3(6.0, 3.0, 6.0)) + 1.6 * n3(p * 15.0);
 	float r = mix(0.5 + 0.5 * sin(w), 0.5, smoothstep(0.8, 2.2, fwidth(w)));
 	float sp = nf(p, 170.0) - 0.5; float bn = nf(vec3(0.0, p.y + 0.02 * n3(p * 5.0), 0.0), 17.0) - 0.5;
-	t = (r - 0.5) * 0.75 + sp * 0.7 + bn * 0.9 + grime * 0.7;
-	h = r * 0.0035 + sp * 0.001;
+	t = (r - 0.5) * 0.32 + sp * 0.75 + bn * 1.1 + grime * 0.9;
+	h = r * 0.0009 + sp * 0.0009 + bn * 0.004;
 #else
 	vec2 c = cells(p * 4.6 + 0.5 * (n3(p * 11.0) - 0.5));
-	float cr = smoothstep(0.0, 0.022 + fw * 5.0, c.x);
-	float fl = smoothstep(0.6, 0.66, n3(p * 7.5 + 20.0));
+	float cr = mix(smoothstep(0.0, 0.022 + fw * 5.0, c.x), 1.0, calm * 0.85);
+	float fl = smoothstep(0.6, 0.66, n3(p * 7.5 + 20.0)) * (1.0 - calm);
 	float sp = nf(p, 60.0) - 0.5;
 	t = grime * 0.7 + sp * 0.45 - (1.0 - cr) * 0.9 - fl * 0.55 + 0.1;
 	h = cr * 0.002 - fl * 0.0035 + sp * 0.0012;
@@ -634,7 +628,10 @@ void stuff(vec3 p, float big, out float t, out float h) {
 
 void fragment() {
 	float t; float h;
-	stuff(rp, 1.0, t, h);
+	// (calm: no crack or course runs across the eyes, the nose and the mouth)
+	float calm = 0.0;
+	if (abs(part - 1.0) < 0.5) calm = smoothstep(0.02, 0.06, rp.z - HC.z) * (1.0 - smoothstep(0.045, 0.085, abs(rp.y - HC.y - (EYE.y + MOUTH_Y) * 0.5)));
+	stuff(rp, 1.0, calm, t, h);
 	vec3 N = NORMAL;
 	float rough = ROUGH;
 	vec3 glow = vec3(0.0);
@@ -642,7 +639,13 @@ void fragment() {
 	if (abs(part - 3.0) < 0.5) t += (tint - 0.5) * 0.7;
 	if (abs(part - 4.0) < 0.5) { t = -0.8; h = 0.0; rough = 0.55; }
 	if (abs(part - 5.0) < 0.5) t = mix(t * 0.5 - 0.5, 1.4, TIP * smoothstep(0.35, 1.0, along));
-	// under the chin and in the folds: the shade a solid colour needs to have a shape
+#if WING == 1
+	t = t * 0.7 - 0.35 * (1.0 - smoothstep(0.0, 0.5, tint)) - 0.3 * smoothstep(0.8, 1.0, along);   // (darker at the bones and the edge)
+	h *= 0.6;
+#elif WING == 2
+	t = t * 0.6 - 0.1;
+	h *= 0.4;
+#endif
 	vec3 col = t < 0.0 ? mix(BASE, DARK, min(-t, 1.15)) : mix(BASE, PALE, min(t, 1.6));
 	if (abs(part - 1.0) < 0.5 && rp.z > HC.z + 0.03) {
 		vec3 q = rp - HC;
