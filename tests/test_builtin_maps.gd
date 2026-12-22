@@ -133,6 +133,8 @@ func _play(path: String) -> void:
 				var at_b: Vector3 = b.global_position
 				hidden += int(b.position != Vector3.ZERO and main.EDGE.within(at_b.x, at_b.z, 0.3) and not main.lost_at(at_b))
 			check(bots.size() == main.BOT_COUNT and hidden == bots.size(), "......%d test demons, %d of them found somewhere to hide" % [bots.size(), hidden])
+		if side == "demon":
+			await _take_over()
 		main.time_left = 0.0
 		await ticks(3)
 		check(main.state == main.State.HUNTING, "......the hunt begins")
@@ -147,6 +149,33 @@ func _play(path: String) -> void:
 	main._show_menu("")
 	await ticks(2)
 	check(main.map_path == path, "...back at the menu it is still the map Practice will play")
+
+
+# A demon who takes over a prop that was put on the map ends up where it stood. (One standing against a ledge put them half
+# a metre under the floor, where the host took them for a cheater: Dec 22.)
+func _take_over() -> void:
+	var n := 0
+	var wrong := []
+	for piece in main.map_data["pieces"].filter(func(p): return p["type"] == "prop"):
+		var want := MapData.vec(piece["pos"])
+		var prop: Node3D = null
+		for q in main.props:
+			if is_instance_valid(q) and q.is_in_group("prop") and q.global_position.distance_to(want) < 0.5 and (prop == null or q.global_position.distance_to(want) < prop.global_position.distance_to(want)):
+				prop = q
+		if prop == null or prop.get_meta("no_possess", false):
+			continue
+		var at := prop.global_position
+		var yaw := prop.rotation.y
+		main.player.teleport_to(at + Vector3(0, 3.0, 0))
+		main._authority_possess(main.player, 0, prop.get_meta("prop_index"))
+		await ticks(4)
+		var off: Vector3 = main.player.global_position - at
+		n += 1
+		if main.player.possessed_type == "" or off.y < -0.1 or off.length() > 0.6:
+			wrong.append("%s at %s: off by %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1), off.snapped(Vector3.ONE * 0.1)])
+		main.authority_release(0, at, yaw)
+		await ticks(1)
+	check(wrong.is_empty(), "......a demon can take over each of the %d props put there, and stays where it stood %s" % [n, wrong if not wrong.is_empty() else ""])
 
 
 # Creative opens it, and saving (or an autosave) goes in the player's own folder.
