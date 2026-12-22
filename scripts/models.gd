@@ -1124,10 +1124,21 @@ const LIT := {"torch_lit": Color(1.0, 0.6, 0.25), "candle_lit": Color(1.0, 0.75,
 		"streetlight": Color(1.0, 0.9, 0.7), "shelf_small_candles": Color(1.0, 0.75, 0.4)}
 
 
-static func _add_glow(id: String, holder: Node3D) -> void:
+# Its name in LIT (the flickering street light and the standing lantern's other frames go by the plain one's).
+static func _lit_name(id: String) -> String:
 	var name := id.get_slice("/", 1).trim_suffix("_flicker")
 	if name.begins_with("lantern_standing_"):
 		name = "lantern_standing"   # (the standing lantern in its other frames: lanterns.gd)
+	return name
+
+
+# It gives off light of its own (so Creative offers its Brightness slider: light_dim.gd).
+static func is_lit(id: String) -> bool:
+	return LIT.has(_lit_name(id))
+
+
+static func _add_glow(id: String, holder: Node3D) -> void:
+	var name := _lit_name(id)
 	var bad_bulb: bool = entry(id).get("extra", "") == "flicker"   # (a street light that flickers: Ted's wife, Nov 27)
 	if not LIT.has(name):
 		return

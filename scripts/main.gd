@@ -58,6 +58,7 @@ const Terrain = preload("res://scripts/terrain.gd")
 const Drape = preload("res://scripts/drape.gd")
 const GroundMix = preload("res://scripts/ground_mix.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness: Dec 21)
 const Backdrop = preload("res://scripts/backdrop.gd")
 const MapBarrier = preload("res://scripts/map_barrier.gd")   # (the map's edge, seen only up close: Dec 14)
 const SnowTracks = preload("res://scripts/snow_tracks.gd")
@@ -1469,6 +1470,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Darkhouse.set_beam(hb, p.get("beam", "dark"))   # (Ted, Dec 15: darkness or flames)
 			if p["kind"] == "dance_floor":
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
+			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":
 			var sc: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
@@ -1483,6 +1485,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 					Models.tint(body, Color(p["color"]), int(p.get("look", 0)))
 			if p.get("lights", false):
 				body.add_child(Models.car_lights(p["model"], sc))
+			LightDim.apply_piece(body, p)   # (a lamp's Brightness)
 			body.position = pos
 			body.rotation = MapData.rot_rad(p)
 			return body

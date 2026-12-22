@@ -49,6 +49,7 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #   effect: fireflies, sparkles, fireworks... looks only ("kind", "scale", "amount", "color", "color2", "color3": map_fx.gd)
 #   sidewalk: a raised concrete slab ("size"); window: a picture for a window ("size" x/y, "look" 0..4)
 const MapFx = preload("res://scripts/map_fx.gd")
+const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness: Dec 21)
 const TYPES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "bouncy", "bouncy_once", "bouncy_super", "shrine", "angel_spawn", "demon_spawn", "portal", "effect", "water"]
 const SHAPED := ["block", "cylinder"]
 
@@ -289,6 +290,15 @@ static func empty_map(map_name := "New map") -> Dictionary:
 
 # ---------------- checking ----------------
 
+# A lamp's Brightness (light_dim.gd; Dec 21): 0 off .. STEPS twice as bright, whole steps; as made is left out.
+static func _keep_bright(p: Dictionary, c: Dictionary) -> void:
+	if not LightDim.takes(c):
+		return
+	var s := int(_num(p.get("bright"), 0.0, LightDim.STEPS, LightDim.USUAL))
+	if s != LightDim.USUAL:
+		c["bright"] = s
+
+
 static func _num(v, lo: float, hi: float, default: float) -> float:
 	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
 		return default
@@ -483,6 +493,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var tempo := int(_num(p.get("tempo"), 0.0, HollowBuildings.DanceFloor.TEMPOS.size() - 1.0, HollowBuildings.DanceFloor.TEMPO))
 				if tempo != HollowBuildings.DanceFloor.TEMPO:
 					c["tempo"] = tempo
+			_keep_bright(p, c)
 			if p["kind"] in HollowBuildings.RIDES and p.get("still", false) == true:
 				c["still"] = true   # the ride stands still (Ted, Dec 10; rides.gd set_still)
 			if p["kind"] in HollowBuildings.FOUNTAINS and p.get("dry", false) == true:
@@ -558,6 +569,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var fs := int(_num(p.get("flicker"), 1, 10, 10))
 				if fs < 10:
 					c["flicker"] = fs   # a flickering street light's speed, 1 slow .. 10 (RL 27 note 7)
+			_keep_bright(p, c)
 			if p.get("lights", false) == true and Models.is_car(c["model"]):
 				c["lights"] = true   # headlights and tail lights on
 			if typeof(p.get("color")) == TYPE_STRING:

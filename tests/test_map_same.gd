@@ -69,6 +69,11 @@ func _own_map() -> Dictionary:
 	put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find("granite"), "size": [6, 0.1, 6], "style": 2, "color": "#e0e0ff"})
 	put.call({"type": "building", "kind": "dance_floor", "look": 4, "tempo": 0})
 	put.call({"type": "building", "kind": "dance_floor", "look": 1, "tempo": 9})
+	# (Dec 21: lamps at their Brightness, light_dim.gd: copied materials and patched shaders, made on the worker too)
+	put.call({"type": "model", "model": "city/streetlight", "bright": 0})
+	put.call({"type": "model", "model": "halloween/post_lantern", "bright": 17})
+	put.call({"type": "building", "kind": "hell_brazier", "bright": 4})
+	put.call({"type": "building", "kind": "sconce_modern_shade", "bright": 20})
 	for k in main.PropLib.scatter_names():   # (every kind of prop a round may have)
 		put.call({"type": "prop", "prop": k})
 	return m

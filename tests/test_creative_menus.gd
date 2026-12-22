@@ -246,6 +246,17 @@ func _run() -> void:
 	ed._grow_slider.value = 3
 	ed._grow_slider.value = GG.LAWN
 	check(not ed.map["pieces"][gri].has("grow"), "...and back at the lawn the key is gone again (an old map's lawn)")
+	# (Dec 21: resized with the mouse it never grows past what the map keeps, 200 m, even while pulled)
+	ed.set_value(gri, "grow", GG.MOST)
+	ed.begin("scale")
+	var biggest := 0.0
+	for mx in [3000.0, 30000.0, -170.0, 30000.0]:
+		ed.drag_update(Vector3(0, 50, 30), Vector3(0, -1, -0.5).normalized(), Vector2(mx, 0))
+		for a in 3:
+			biggest = maxf(biggest, float(ed.map["pieces"][gri]["size"][a]))
+	ed._end_drag(false)
+	check(biggest <= 200.0 and is_equal_approx(float(ed.map["pieces"][gri]["size"][0]), 4.0), "...pulled bigger with the mouse it stops at 200 m (%.0f), and Esc puts it back" % biggest)
+	ed.set_value(gri, "grow", GG.LAWN)
 	for ok in GroundBlock.OLD_GRASS:
 		var oi: int = ed.place("ground:" + ok, Vector3(-60, 0, -50))
 		ed.select(oi)
@@ -283,6 +294,39 @@ func _run() -> void:
 			"...kept in the map, held to the slider's ends")
 	ed._tempo_slider.value = DF.TEMPO
 	check(not ed.map["pieces"][di].has("tempo"), "...and back at the usual speed the key is gone")
+	check(not ed._rows["bright"].visible, "...and a dance floor has no Brightness slider")
+	# Brightness on everything that gives off light (Dec 21: light_dim.gd)
+	var LD = load("res://scripts/light_dim.gd")
+	var sli: int = ed.place("model:city/streetlight", Vector3(-90, 0, -60))
+	ed.select(sli)
+	var lamp_e := func(i: int) -> float:
+		var ls: Array = ed.nodes[i].find_children("*", "Light3D", true, false)
+		return -1.0 if ls.is_empty() else (ls[0] as Light3D).light_energy
+	var lamp_base := func(i: int) -> float:
+		for n in ed.nodes[i].find_children("*", "", true, false):
+			if n.get_script() == load("res://scripts/lamp.gd"):
+				return n.base
+		return -1.0
+	var usual_base: float = lamp_base.call(sli)
+	check(ed._rows["bright"].visible and int(ed._bright_slider.value) == LD.USUAL and LD.words(LD.USUAL) == "As made" and LD.words(0) == "Off" and usual_base > 0.0,
+			"a street light has a Brightness slider, as made in the middle, its left end Off")
+	ed._bright_slider.value = 0
+	check(int(ed.map["pieces"][sli].get("bright", -1)) == 0 and lamp_base.call(sli) == 0.0 and lamp_e.call(sli) <= 0.0, "...at Off the map keeps 0 and the lamp gives no light")
+	ed._bright_slider.value = LD.STEPS
+	check(int(ed.map["pieces"][sli].get("bright", -1)) == LD.STEPS and is_equal_approx(lamp_base.call(sli), usual_base * 2.0), "...at the right end twice as bright")
+	ed._bright_slider.value = LD.USUAL
+	check(not ed.map["pieces"][sli].has("bright") and is_equal_approx(lamp_base.call(sli), usual_base), "...and back in the middle the key is gone and it is as made")
+	var hli: int = ed.place("building:hell_brazier", Vector3(-95, 0, -60))
+	ed.select(hli)
+	check(ed._rows["bright"].visible, "...a brazier, the hellish and heavenly lamps and the sconces have it too")
+	var bench: int = ed.place("model:city/bench", Vector3(-99, 0, -60))
+	ed.select(bench)
+	check(not ed._rows["bright"].visible, "...not something unlit")
+	var bc: Dictionary = MapData.clean({"pieces": [{"type": "model", "model": "city/streetlight", "pos": [0, 0, 0], "bright": 99},
+			{"type": "model", "model": "halloween/post_lantern", "pos": [0, 0, 0], "bright": -3}, {"type": "building", "kind": "holy_sconce", "pos": [0, 0, 0], "bright": "x"},
+			{"type": "building", "kind": "dance_floor", "pos": [0, 0, 0], "bright": 4}, {"type": "model", "model": "halloween/lantern_hanging", "pos": [0, 0, 0], "bright": 7}]})
+	var bv: Array = bc["pieces"].slice(0, 5).map(func(q): return q.get("bright", "-"))
+	check(bv == [LD.STEPS, 0, "-", "-", 7], "...the host holds it to 0..%d, drops it when broken or on something unlit %s" % [LD.STEPS, bv])
 	# mid-air props and gravity
 	ed._arm("prop:crate")
 	ed.lift_placing(1)

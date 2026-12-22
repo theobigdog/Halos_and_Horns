@@ -36,6 +36,7 @@ const Drape = preload("res://scripts/drape.gd")
 const GroundMix = preload("res://scripts/ground_mix.gd")
 const PaletteCats = preload("res://scripts/palette_cats.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness: Dec 21)
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables: Ctrl + L links triggers to what they switch)
 const EditorLocks = preload("res://scripts/editor_locks.gd")   # (padlocks over locked pieces, the Locked row: Ted, Dec 15)
 const Backdrop = preload("res://scripts/backdrop.gd")
@@ -123,7 +124,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -275,6 +276,7 @@ var _water_flow: HSlider
 var _water_flow_words: Label
 var _grow_slider: HSlider    # grass: moss to wildflowers (key "grow")
 var _tempo_slider: HSlider   # a light-up dance floor's Speed (key "tempo")
+var _bright_slider: HSlider   # a lamp's Brightness (key "bright", light_dim.gd)
 var _lock_covers := []         # EditorLocks.Cover: padlock boxes over the settings a lock stops (RL 27 note 8)
 var _snap_check: CheckBox
 var _local_check: CheckBox
@@ -497,6 +499,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 					Models.recolor(row, Color(p["color"]))
 				else:
 					Models.tint(row, Color(p["color"]), int(p.get("look", 0)))
+			LightDim.apply_piece(row, p)   # (a lamp's Brightness: Dec 21)
 			n.add_child(row)
 			GroundMix.track(n, p)
 			if p.get("lights", false):
@@ -533,6 +536,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Darkhouse.set_beam(hbn, p.get("beam", "dark"))   # (the "Flames" box: Dec 15)
 			if p["kind"] == "dance_floor":
 				hbn.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (its Speed slider: Dec 21)
+			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
 			n.add_child(hbn)
 			if p["kind"] == "lava_moat":   # (pulled longer: sections end to end, as main.gd builds them: Dec 15)
 				for k in range(1, int(p.get("repeat", 1))):
@@ -1785,6 +1789,8 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 				elif snap:
 					v = maxf(snappedf(v, 0.05), 0.05) if is_model else maxf(snappedf(v, grid), grid)
 				s[a] = clampf(v, 0.1, 10.0) if is_model else clampf(v, 0.05, 400.0)
+			if p["type"] == "ground":   # (Dec 21: no bigger while pulled than the map keeps it, MapData.clean; it was built up to
+				s = s.clamp(Vector3.ONE * 0.1, Vector3.ONE * 200.0)   # 400 m every mouse move, and snapped back on letting go)
 			p["size"] = [s.x, s.y, s.z]
 			_refresh_piece(selected)
 			# The rest of the selection grows and shrinks with it (Sara, Nov 28: "select multiple structure items
@@ -1809,6 +1815,8 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 					var scaled: bool = mq["type"] == "model" or mq["type"] == "building"
 					var ms := m0 * ratio
 					ms = ms.clamp(Vector3.ONE * (0.1 if scaled else 0.05), Vector3.ONE * (10.0 if scaled else 400.0))
+					if mq["type"] == "ground":
+						ms = ms.clamp(Vector3.ONE * 0.1, Vector3.ONE * 200.0)   # (as above)
 					mq["size"] = [snappedf(ms.x, 0.001), snappedf(ms.y, 0.001), snappedf(ms.z, 0.001)]
 				_refresh_piece(m)
 	_sync_inspector()
@@ -5157,6 +5165,12 @@ func _build_ui() -> void:
 			"Left end: stopped, the lights hold still. The mark in the middle is the usual speed. Everyone sees the same squares at the same moment")
 	_tempo_slider.tick_count = 3   # (a mark at each end and at the usual speed)
 	_tempo_slider.ticks_on_borders = true
+	# Brightness of anything that gives off light (Dec 21: "a brightness slider for all post lanterns, street lights, etc."):
+	# its light and its own glowing parts, off to twice as bright; the mark in the middle is as it was made
+	_bright_slider = _worded_slider("bright", "Brightness", LightDim.STEPS, "bright", LightDim.words,
+			"Left end: off, no light and its glass unlit. The mark in the middle is as it comes. Right end: twice as bright")
+	_bright_slider.tick_count = 3
+	_bright_slider.ticks_on_borders = true
 	# (no "Prop" type dropdown any more: Sara, Dec 13 "Remove the prop drop down from the right creative menu")
 	# How an animated prop starts the round (lit, open, messy...; Ted, Nov 26)
 	var st_row := HBoxContainer.new()
@@ -6156,6 +6170,9 @@ func _sync_inspector() -> void:
 	_rows["dance_tempo"].visible = t == "building" and str(p.get("kind", "")) == "dance_floor"
 	if _rows["dance_tempo"].visible:
 		_show_slider(_tempo_slider, int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))
+	_rows["bright"].visible = LightDim.takes(p)
+	if _rows["bright"].visible:
+		_show_slider(_bright_slider, LightDim.step_of(p))
 	var street := t == "model" and str(p.get("model", "")) in STREET_LIGHTS
 	_rows["street_flicker"].visible = street
 	if street:
