@@ -9,6 +9,9 @@ const Characters = preload("res://scripts/characters.gd")
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
+const SetBonuses = preload("res://scripts/set_bonuses.gd")
+const Unlocks = preload("res://scripts/unlocks.gd")
+const Progress = preload("res://scripts/progress.gd")
 
 var failures := 0
 
@@ -65,9 +68,9 @@ func _run() -> void:
 		for t in [0, 1, 2, 3, 6]:
 			w._tabs.current_tab = t
 			w._fill_tab()
-			var slot: String = (w.SLOTS + [["looks", ""]])[t][0]
+			var slot: String = w.TABS[t][0]
 			for c in w._grids[slot].get_children():
-				if not c is Button or (slot == "looks" and not str(c.tooltip_text).begins_with("Matching")):
+				if not c is Button or (slot == "sets" and not str(c.tooltip_text).begins_with("Matching")):
 					continue
 				var tr: TextureRect = c.find_children("*", "TextureRect", true, false)[0]
 				if tr.texture == null or tr.texture.get_width() <= 4:
@@ -83,7 +86,7 @@ func _run() -> void:
 		w.open({"angel": start if team == "angel" else Characters.default_outfit("angel"), "demon": start if team == "demon" else Characters.default_outfit("demon")}, [])
 		w._tabs.current_tab = 6
 		w._fill_tab()
-		var cards: Array = w._grids["looks"].get_children().filter(func(c): return c is Button and str(c.tooltip_text).begins_with("Matching"))
+		var cards: Array = w._grids["sets"].get_children().filter(func(c): return c is Button and str(c.tooltip_text).begins_with("Matching"))
 		for c in cards:
 			var before: String = w.outfits[team]["trail"]
 			c.pressed.emit()
@@ -137,12 +140,13 @@ func _run() -> void:
 	var odd := {"name": "Look 9", "team": "angel", "outfit": {"head": "SkinFromTheFuture", "upper": "SkinFromTheFuture", "lower": "SkinFromTheFuture", "crown": "halo", "trail": "holy_light", "skin": "natural"}}
 	w.team = "angel"
 	w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}, [odd])
-	w._tabs.current_tab = w.SLOTS.size()
+	w._tabs.current_tab = w.LOOKS_TAB
 	w._fill_tab()
 	var shown: Array = w._grids["looks"].get_children().filter(func(c): return c is Button and c.has_meta("look") and not str(c.tooltip_text).begins_with("Matching"))
 	w._save_preset()
 	check(shown.size() == 1 and w.presets.size() >= 1 and w.presets[0]["outfit"]["head"] == "SkinFromTheFuture",
 			"a saved look with an unknown piece is shown (with a stand-in) and kept as saved, never dropped")
+	_sets_tab(w)
 	_skin_cards()
 	w.queue_free()
 	await process_frame
@@ -152,6 +156,99 @@ func _run() -> void:
 # Dec 15 (Ted 5: fewer demon reds, flesh tones, Ghostly white, one that glows, no near-twin darks; Ted 2: a cycling
 # rainbow skin for anyone): every Skin card looks different from every other (CIEDE2000, the measure SKIN_TWINS was
 # made with), a hidden outfit colour becomes its nearest card, and the moving skins move gently.
+# Ted, Dec 21: (1) the set's effect under the preview only while every piece is on; (2) the built-in sets in a Sets tab
+# of their own, Saved looks only yours, "Add ... to my looks"; (4) a count on a card when you have two or more.
+func _sets_tab(w) -> void:
+	var mine := {"name": "Look 1", "team": "demon", "outfit": Characters.with_body(Characters.default_outfit("demon"), "crown", "horns_goat", "demon")}
+	w.team = "demon"
+	w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}, [mine])
+	check(w._tabs.get_tab_title(w.SETS_TAB) == "Sets" and w._tabs.get_tab_title(w.SETS_TAB - 1) == "Flame" and w._tabs.get_tab_title(w.LOOKS_TAB) == "Saved looks",
+			"the tabs: ... Flame, Sets, Saved looks")
+	w._tabs.current_tab = w.LOOKS_TAB
+	w._fill_tab()
+	var looks: Array = w._grids["looks"].get_children().filter(func(c): return c is Button)
+	check(looks.size() == 1 and not looks.any(func(c): return str(c.tooltip_text).begins_with("Matching")), "Saved looks holds only your own looks (%d cards)" % looks.size())
+	w._tabs.current_tab = w.SETS_TAB
+	w._fill_tab()
+	var sets: Array = w._grids["sets"].get_children().filter(func(c): return c is Button)
+	check(sets.size() == Characters.matching_sets("demon").size() and sets.all(func(c): return str(c.tooltip_text).begins_with("Matching")),
+			"Sets holds every built-in set (%d)" % sets.size())
+	var set_crowns: Array = sets.map(func(c): return c.get_meta("look")["crown"])
+	var odd_crown: String = Characters.options("crown", "demon").map(func(o): return str(o[0])).filter(func(c): return not c in set_crowns)[0]
+	w._pick("crown", odd_crown)
+	check(w._worn_set() == null and w._add_set.disabled, "Add to my looks: off while you aren't wearing a set")
+	# (1) a set with a bonus: its words under the preview, the HUD's own
+	var with_bonus: Array = sets.filter(func(c): return SetBonuses.set_of(Characters.own_outfit(c.get_meta("look"), "demon"), "demon") != "")
+	check(not with_bonus.is_empty(), "some demon sets have a bonus (%d)" % with_bonus.size())
+	var card: Button = with_bonus[0]
+	card.pressed.emit()
+	var id := SetBonuses.set_of(w.outfits["demon"], "demon")
+	var want: String = SetBonuses.BONUSES[id]["text"]
+	check(id != "" and w._aura_text.text.to_lower() == want.to_lower() and w._aura_name.text.begins_with(SetBonuses.name_of(id)),
+			"wearing the whole %s set: its effect is written under the preview (\"%s\" / \"%s\")" % [id, w._aura_name.text, w._aura_text.text])
+	var other: String = Characters.options("crown", "demon").map(func(o): return str(o[0])).filter(func(c): return c != str(w.outfits["demon"]["crown"]))[0]
+	w._tabs.current_tab = 0
+	w._pick("crown", other)
+	check(w._aura_text.text == "" and w._aura_name.text == "", "one piece off (other horns): nothing written")
+	w._tabs.current_tab = w.SETS_TAB
+	w._fill_tab()
+	var plain: Array = w._grids["sets"].get_children().filter(func(c): return c is Button and SetBonuses.set_of(Characters.own_outfit(c.get_meta("look"), "demon"), "demon") == "")
+	if not plain.is_empty():
+		plain[0].pressed.emit()
+		check(w._aura_text.text == "", "a set without a bonus: nothing written")
+	# (2) adding a set to your looks
+	for c in w._grids["sets"].get_children():
+		if c is Button and c.get_meta("set_name", "") == card.get_meta("set_name"):
+			c.pressed.emit()
+			break
+	check(not w._add_set.disabled and w._add_set.text.contains(str(card.get_meta("set_name"))), "wearing a set: \"%s\"" % w._add_set.text)
+	w._add_set.pressed.emit()
+	var added: Dictionary = w.presets[w.presets.size() - 1]
+	var tagged: Array = w._grids["sets"].get_children().filter(func(c): return c is Button and str(c.tooltip_text).contains("In your Saved looks"))
+	check(w.presets.size() == 2 and added["team"] == "demon" and Characters.own_outfit(added["outfit"], "demon") == Characters.clean_outfit(added["outfit"], "demon")
+			and Characters.own_outfit(added["outfit"], "demon") == w.outfits["demon"] and tagged.size() == 1 and w._add_set.disabled,
+			"Add to my looks: the set goes into Saved looks as worn (wearable, so the random look can pick it), tagged In my looks, once")
+	w._add_set.pressed.emit()
+	check(w.presets.size() == 2, "adding it again does nothing")
+	w._tabs.current_tab = w.LOOKS_TAB
+	w._fill_tab()
+	check(w._grids["looks"].get_children().filter(func(c): return c is Button).size() == 2, "and it shows in Saved looks")
+	# locked sets stay locked on the Sets tab (a fresh player: starters only)
+	Unlocks.force_all = false
+	w._tabs.current_tab = w.SETS_TAB
+	w._fill_tab()
+	var locked := 0
+	var want_locked := 0
+	for c in w._grids["sets"].get_children():
+		if c is Button:
+			want_locked += 0 if Unlocks.look_owned(c.get_meta("look"), "demon") else 1
+			locked += 1 if str(c.tooltip_text).contains("Locked") or c.get_children().any(func(k): return k is Control and k.custom_minimum_size == Vector2(18, 22)) else 0
+	check(want_locked > 0 and locked == want_locked, "a fresh player: the sets they don't own are locked on Sets, as before (%d of %d)" % [locked, want_locked])
+	Unlocks.force_all = null
+	# (4) a count on a card from 2 up
+	var d := Progress.data()
+	var item := Unlocks.item_for("demon", "crown", other)
+	var had_owned: bool = item in d["owned"]
+	var had_copies = d["copies"].get(item)
+	if not had_owned:
+		d["owned"].append(item)
+	d["copies"][item] = 3
+	w._tabs.current_tab = 0
+	w._fill_tab()
+	var counted: Array = []
+	for c in w._grids["crown"].get_children():
+		for l in c.find_children("*", "Label", true, false):
+			if str(l.text).begins_with("x") and str(l.text).substr(1).is_valid_int():
+				counted.append([c.get_meta("value"), l.text])
+	check(counted.size() == 1 and counted[0][0] == other and counted[0][1] == "x3", "a card shows how many you have, only from 2 up %s" % [counted])
+	if not had_owned:
+		d["owned"].erase(item)
+	if had_copies == null:
+		d["copies"].erase(item)
+	else:
+		d["copies"][item] = had_copies
+
+
 func _skin_cards() -> void:
 	const SkinCycle = preload("res://scripts/skin_cycle.gd")
 	# (the formula against Sharma, Wu & Dalal's published test pairs)

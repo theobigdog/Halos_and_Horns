@@ -571,11 +571,14 @@ func _run() -> void:
 	main.wardrobe._pick("crown", "horns_goat")
 	main.wardrobe._save_preset()
 	var goaty := func(p): return p["team"] == "demon" and p["outfit"]["crown"] == "horns_goat"
-	main.wardrobe._tabs.current_tab = 6
+	main.wardrobe._tabs.current_tab = main.wardrobe.LOOKS_TAB
 	await frames(1)
-	var look_cards: int = main.wardrobe._grids["looks"].get_child_count()
+	var look_cards: int = main.wardrobe._grids["looks"].get_children().filter(func(c): return c is Button).size()
+	main.wardrobe._tabs.current_tab = main.wardrobe.SETS_TAB
+	await frames(1)
+	var set_cards: int = main.wardrobe._grids["sets"].get_children().filter(func(c): return c is Button).size()
 	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(goaty) and crown_cards == Characters.options("crown", "demon").size()
-			and look_cards >= 1 + Characters.matching_sets("demon").size(),
+			and look_cards == main.wardrobe_presets.filter(func(p): return p["team"] == "demon").size() and set_cards == Characters.matching_sets("demon").size(),
 			"the wardrobe changes your outfit (a card for each choice: %d) and saves looks, shown as pictures (%d cards)" % [crown_cards, look_cards])
 	# the blessings: each card the real throw flying across it (Ted, Dec 2: "just showing up as colored spheres")
 	main.wardrobe._set_team("angel")

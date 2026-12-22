@@ -63,16 +63,16 @@ func _run() -> void:
 	for team in ["angel", "demon"]:
 		w.team = team
 		w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}, [])
-		for t in [0, 1, 2, 3, 4, 5, 6]:
+		for t in [0, 1, 2, 3, 4, 5, 6, 7]:
 			w._tabs.current_tab = t
 			w._fill_tab()
-			var slot: String = (w.SLOTS + [["looks", ""]])[t][0]
+			var slot: String = w.TABS[t][0]
 			var last := [99, ""]
 			for c in w._grids[slot].get_children():
 				if not c is Button:
 					last = [99, ""]   # (a row's filler: a new section starts)
 					continue
-				if not c.has_meta("tier") or (slot == "looks" and not str(c.tooltip_text).begins_with("Matching")):
+				if not c.has_meta("tier") or slot == "looks":
 					continue
 				var tier: int = c.get_meta("tier")
 				var nm := str(c.tooltip_text).get_slice("\n", 0).trim_prefix("Matching set: ")
