@@ -139,6 +139,7 @@ func _grounds() -> void:
 func _landmarks() -> void:
 	_b("stone_tree", TREE.x, TREE.y, 20)
 	_b("darkhouse", DARKHOUSE.x, DARKHOUSE.y, 0, 0.0, 2)   # (its door faces +z, down its own path)
+	pieces[-1]["gloom"] = true   # ("Drinks daylight": its beam is a circling shaft of night. Ted, Dec 22)
 	# leaning pillars: one close by the south path as in the picture, the rest as signposts at the bends
 	for p: Array in [[12.5, 16.5, 200], [-15.5, 6.5, 20], [18.5, -3, 150], [-4.5, -25, 80], [27, -27, 240], [-33, 20, 40]]:
 		_b("stone_pillar_leaning", p[0], p[1], p[2])
