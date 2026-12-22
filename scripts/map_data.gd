@@ -29,6 +29,9 @@ static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "he
 const MAX_BYTES := 2 * 1024 * 1024
 const MAX_PIECES := 5000
 const MAX_COORD := 500.0
+# Ted, Dec 22: "I don't want any playable zone of a map to have a gigantic footprint, period". Past this half-width
+# (100 m across) Creative says so; it never stops you. A first guess: Battleground is 64 m across.
+const BIG_HALF := 50.0
 # (Sara, Nov 28: "on structures, allow extend to go further in the x and z directions". They were 100 in a row and
 # 400 in a floor: with tiles scaled down to half a metre, a 10 m square was as far as a floor would pull.)
 const MAX_REPEAT := 200
@@ -675,6 +678,13 @@ static func clean_piece(p) -> Dictionary:
 		if q["type"] == p.get("type") and q.get("id", "") == _id(p.get("id")):
 			return q
 	return {}
+
+
+# "" while a map's play area is a good size, else what to tell whoever is building it.
+static func too_big(half: float) -> String:
+	if half <= BIG_HALF:
+		return ""
+	return "This map is %d m across. Over %d m makes for long, empty hunts: try a smaller Size." % [roundi(half * 2.0), roundi(BIG_HALF * 2.0)]
 
 
 const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "cycle", "backdrop", "terrain"]
