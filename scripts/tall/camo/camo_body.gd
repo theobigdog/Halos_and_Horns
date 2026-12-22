@@ -23,11 +23,11 @@ const DemonWings = preload("res://scripts/demon_wings.gd")
 # (from the main colours of the game's grounds and buildings, tools/camo_view.gd)
 const LOOKS := {
 	"stone": {"kind": 0, "base": "#928a7e", "dark": "#625b52", "light": "#ada598", "rough": 0.92},
-	"wood": {"kind": 1, "base": "#69503a", "dark": "#3d2b1d", "light": "#8a6b4c", "rough": 0.85},
+	"wood": {"kind": 1, "base": "#785a42", "dark": "#4a3425", "light": "#967454", "rough": 0.85},
 	"moss": {"kind": 2, "base": "#35592a", "dark": "#1d3517", "light": "#557a3a", "rough": 0.97},
 	"brick": {"kind": 3, "base": "#9a4b38", "dark": "#652f25", "light": "#b98f7e", "rough": 0.92},
 	"soot": {"kind": 4, "base": "#2e2828", "dark": "#171313", "light": "#48403f", "rough": 0.7},
-	"sand": {"kind": 5, "base": "#c9ad7c", "dark": "#937a52", "light": "#dfc899", "rough": 0.95},
+	"sand": {"kind": 5, "base": "#cdae70", "dark": "#8f7443", "light": "#e2ca92", "rough": 0.95},
 	"plaster": {"kind": 6, "base": "#d9d2c6", "dark": "#a39b8d", "light": "#ece6db", "rough": 0.9},
 }
 # How well it blends: tone (the body's brightness against the wall's own), eye (how much the eyes glow), tip (how far
@@ -163,7 +163,7 @@ static func _cut(look: String) -> Array:
 		"soot":
 			return [6.0, 0.2, false, Vector3(0.04, 0.048, 0.018)]
 		"sand":
-			return [3.0, 0.14, true, Vector3(0.062, 0.03, 0.022)]
+			return [6.0, 0.12, false, Vector3(0.056, 0.036, 0.02)]
 	return [5.0, 0.26, false, Vector3(0.056, 0.05, 0.012)]
 
 
@@ -611,11 +611,20 @@ void stuff(vec3 p, float big, float calm, out float t, out float h) {
 	t = (c.y - 0.4) * 0.8 * (1.0 - calm) + sp * 0.6 + grime * 0.7 - (1.0 - cr) * 0.9;
 	h = cr * 0.0055 + sp * 0.0012;
 #elif KIND == 5
-	float w = p.y * 58.0 + 5.0 * n3(p * vec3(6.0, 3.0, 6.0)) + 1.6 * n3(p * 15.0);
+	// (sandstone: courses of cut blocks, each its own shade, wind-worn layers in them, and pits)
+	vec2 q = unroll(p);
+	vec2 bs = vec2(0.17, 0.098);
+	float row = floor(q.y / bs.y);
+	vec2 f = vec2(q.x / bs.x + 0.5 * mod(row, 2.0) + 0.2 * h3(vec3(row, 2.0, 8.0)), q.y / bs.y);
+	vec2 e = (0.5 - abs(fract(f) - 0.5)) * bs;
+	float m = mix(smoothstep(0.001, 0.0045 + fw * 0.8, min(e.x, e.y)), 1.0, calm * 0.9);
+	float id = h3(vec3(floor(f), 5.0));
+	float w = p.y * 70.0 + 5.0 * n3(p * vec3(6.0, 3.0, 6.0));
 	float r = mix(0.5 + 0.5 * sin(w), 0.5, smoothstep(0.8, 2.2, fwidth(w)));
-	float sp = nf(p, 170.0) - 0.5; float bn = nf(vec3(0.0, p.y + 0.02 * n3(p * 5.0), 0.0), 17.0) - 0.5;
-	t = (r - 0.5) * 0.32 + sp * 0.75 + bn * 1.1 + grime * 0.9;
-	h = r * 0.0009 + sp * 0.0009 + bn * 0.004;
+	float sp = nf(p, 170.0) - 0.5;
+	float pit = smoothstep(0.7, 0.8, nf(p * vec3(1.0, 1.7, 1.0) + 4.0, 42.0)) * (1.0 - 0.7 * calm);
+	t = (id - 0.5) * 1.1 * (1.0 - calm) + (r - 0.5) * 0.25 + sp * 0.6 + grime * 0.9 - (1.0 - m) * 0.8 - pit * 0.6;
+	h = m * 0.004 + r * 0.0006 + sp * 0.0009 - pit * 0.0025;
 #else
 	vec2 c = cells(p * 4.6 + 0.5 * (n3(p * 11.0) - 0.5));
 	float cr = mix(smoothstep(0.0, 0.022 + fw * 5.0, c.x), 1.0, calm * 0.85);
