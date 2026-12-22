@@ -14,7 +14,7 @@ import os
 import sys
 
 import numpy as np
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import gaussian_filter, label, map_coordinates
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "previews", "swamp_raw")
 BIG = 9.0
@@ -72,6 +72,16 @@ class Clay:
         self.D = np.full(self.n, BIG, dtype=np.float32)
         self.Q = np.zeros((*self.n, 4), dtype=np.float32)
         self.hulls = []
+
+    def coarser(self, k):
+        """the same clay on a grid k times as wide (the far-off versions: little holes and splinters close up)"""
+        c = Clay.__new__(Clay)
+        c.lo, c.h, c.hulls = self.lo, self.h * k, []
+        c.D = gaussian_filter(np.clip(self.D, -1.5, 1.5), k * 0.45)[::k, ::k, ::k]
+        c.Q = self.Q[::k, ::k, ::k].copy()
+        c.Q[..., 3] = np.maximum(c.Q[..., 3], gaussian_filter(self.Q[..., 3], k * 0.4)[::k, ::k, ::k] * 1.6)
+        c.n = np.array(c.D.shape)
+        return c
 
     def _box(self, lo, hi):
         a = np.clip(np.floor((np.array(lo) - self.lo) / self.h).astype(int), 0, self.n)
@@ -197,9 +207,15 @@ class Clay:
 
 # ---------------------------------------------------------------- the skin (surface nets)
 
-def skin(clay, floor=None):
+def skin(clay, floor=None, smooth=0.0, crumbs=400):
     """triangles over the clay's surface: vertices, normals, how open each is (0 a deep hollow .. 1), part space, faces"""
     D, h, lo = clay.D, clay.h, clay.lo
+    if smooth > 0:   # (the seams between a bar's straight stretches rubbed out)
+        D = gaussian_filter(np.clip(D, -0.6, 0.6), smooth)
+    lab, n = label(D < 0)   # (no crumbs left hanging in the air)
+    if n > 1:
+        big = np.bincount(lab.ravel())
+        D = np.where((lab > 0) & (big[lab] < crumbs), h * 0.5, D)
     if floor is not None:   # (nothing of it under the ground is ever seen)
         ys = lo[1] + h * np.arange(clay.n[1])
         D = np.maximum(D, (floor - ys)[None, :, None].astype(np.float32))
@@ -306,18 +322,22 @@ def save(name, clay, v, nrm, f, col, q, extra=None):
 # ---------------------------------------------------------------- bone
 
 # Aged bone (sRGB), as Ted has it in the Demon Den: OLD in the body of it, PALE where it's worn, dark in the hollows.
-PALE = V(0.90, 0.85, 0.71)
-OLD = V(0.74, 0.645, 0.47)
-HOLLOW = V(0.27, 0.185, 0.115)
+PALE = V(0.80, 0.73, 0.565)
+OLD = V(0.625, 0.515, 0.345)
+HOLLOW = V(0.215, 0.14, 0.085)
+STAIN = V(0.46, 0.33, 0.185)     # ochre, where the damp of the mud got into it
 SOOT = V(0.20, 0.165, 0.14)
-HORN = V(0.20, 0.145, 0.11)
+HORN = V(0.155, 0.122, 0.102)
 HORN_TIP = V(0.055, 0.045, 0.045)
-TOOTH = V(0.93, 0.87, 0.70)
+TOOTH = V(0.83, 0.75, 0.55)
+DIRT = V(0.20, 0.18, 0.168)      # ash and black mud packed between the bones of the heap
 
 
-def bone(name, clay, size=1.0, soot=0.7, floor=-0.35, extra=None):
+def bone(name, clay, size=1.0, soot=0.7, floor=-0.35, extra=None, far=0):
     """skins and colours a bone piece. size: how big its details are (m); soot: how far up from the ground it's sooty"""
-    v, nrm, f, at = skin(clay, floor)
+    if far:
+        bone(name + "_far", clay.coarser(far), size, soot, floor)
+    v, nrm, f, at = skin(clay, floor, 0.75, 400 if clay.h < 0.1 else 20)
     q = np.stack([map_coordinates(clay.Q[..., c], np.round(v).T, order=0, mode="nearest") for c in range(4)], -1)
     o = openness(v, nrm, at, clay.h, [(0.06 * size, 0.8), (0.16 * size, 1.0), (0.4 * size, 1.0), (0.9 * size, 0.7)])
     p = clay.lo + v * clay.h
@@ -326,9 +346,10 @@ def bone(name, clay, size=1.0, soot=0.7, floor=-0.35, extra=None):
     # worn pale on what stands out, tan in the body, brown to dark in the hollows
     c = OLD + (PALE - OLD) * (step01(0.62, 0.98, o) * (0.55 + 0.45 * big))[:, None]
     c = c + (HOLLOW - c) * (1 - step01(0.18, 0.72, o))[:, None]
-    c = c * (0.9 + 0.2 * mid)[:, None]
+    c = c + (STAIN - c) * (step01(0.55, 0.8, 0.65 * big + 0.35 * mid) * 0.6)[:, None]
+    c = c * (0.88 + 0.24 * mid)[:, None]
     horn = q[:, 3] > 0.5
-    tooth = q[:, 3] > 1.5
+    tooth = (q[:, 3] > 1.5) & (q[:, 3] < 2.5)
     if horn.any():
         L = max(q[horn & ~tooth, 2].max(), 0.1) if (horn & ~tooth).any() else 1.0
         u = np.clip(q[:, 2] / L, 0, 1)
@@ -337,6 +358,9 @@ def bone(name, clay, size=1.0, soot=0.7, floor=-0.35, extra=None):
         hc = hc * (0.45 + 0.75 * o)[:, None]
         c = np.where((horn & ~tooth)[:, None], hc, c)
         c = np.where(tooth[:, None], (OLD * 0.75 + (TOOTH - OLD * 0.75) * step01(0.3, 0.9, o)[:, None]), c)
+    dirt = q[:, 3] > 2.5
+    c = np.where(dirt[:, None], DIRT * (0.4 + 0.75 * o)[:, None] * (0.75 + 0.5 * mid)[:, None], c)
+    tooth, horn = tooth & ~dirt, horn & ~dirt
     low = (1 - step01(0.0, soot, p[:, 1] + (big - 0.5) * soot * 0.9)) * 0.78
     c = c + (SOOT - c) * low[:, None]
     save(name, clay, v, nrm, f, np.concatenate([c, o[:, None]], 1), q, extra)
@@ -360,6 +384,7 @@ def vertebra(cl, c, B, s=1.0, spine=1.0, wing=1.0, broken="", solid=True, lean=0
         return c + B @ (V(x, y, z) * s)
 
     X, Y, Z = B[:, 0], B[:, 1], B[:, 2]
+    thin = cl.h * 1.15
     zz = [-0.46, -0.40, -0.30, -0.12, 0.0, 0.12, 0.30, 0.40, 0.46]
     rr = [0.40, 0.465, 0.42, 0.355, 0.34, 0.355, 0.42, 0.465, 0.40]
     cl.sweep([P(0, 0, z) for z in zz], [r * 1.12 * s for r in rr], [r * s for r in rr], X, k=0.03 * s, solid=1 if solid else 0)
@@ -372,15 +397,16 @@ def vertebra(cl, c, B, s=1.0, spine=1.0, wing=1.0, broken="", solid=True, lean=0
         if broken != "wing%d" % sx:
             w = wing
             cl.sweep([P(sx * 0.28, 0.62, 0.0), P(sx * (0.28 + 0.28 * w), 0.72, -0.04), P(sx * (0.28 + 0.56 * w), 0.80, -0.10), P(sx * (0.28 + 0.74 * w), 0.84, -0.13)],
-                     [0.17 * s, 0.12 * s, 0.115 * s, 0.15 * s], [0.12 * s, 0.085 * s, 0.085 * s, 0.125 * s], Z, k=0.12 * s, solid=1 if solid else 0)
-        for e in (-1, 1):   # the joint faces, over and under the next one's
-            cl.egg(P(sx * 0.22, 0.80 + 0.03 * e, e * 0.40), V(0.12, 0.055, 0.17) * s, B @ rot_z(sx * 0.35), k=0.10 * s)
+                     [0.17 * s, 0.12 * s, 0.115 * s, 0.15 * s], [max(0.12 * s, thin), max(0.095 * s, thin), max(0.095 * s, thin), max(0.13 * s, thin)], Z, k=0.12 * s, solid=1 if solid else 0)
+        for e in (-1, 1):   # the joint faces, growing out of the arch to over and under the next one's
+            cl.sweep([P(sx * 0.25, 0.70, e * 0.02), P(sx * 0.25, 0.76 + 0.02 * e, e * 0.24), P(sx * 0.24, 0.80 + 0.04 * e, e * 0.47)],
+                     [0.13 * s, 0.12 * s, 0.125 * s], [max(0.10 * s, thin), max(0.085 * s, thin), max(0.06 * s, thin)], X, k=0.10 * s)
     n = 7
     h = 1.15 * spine * (0.35 if broken == "spine" else 1.0)
     us = np.linspace(0, 1, n)
     pts = [P(0, 0.86 + h * u, -0.10 - lean * h * u - 0.10 * u * u) for u in us]
     wa = (0.24 - 0.10 * step01(0, 0.6, us) + 0.075 * step01(0.75, 1.0, us)) * s
-    wb = (0.085 - 0.035 * step01(0, 0.5, us) + 0.055 * step01(0.78, 1.0, us)) * s
+    wb = np.maximum((0.10 - 0.035 * step01(0, 0.5, us) + 0.055 * step01(0.78, 1.0, us)) * s, thin)
     cl.sweep(pts, wa, wb, Z, k=0.10 * s, solid=1 if solid else 0)
 
 
@@ -426,7 +452,7 @@ def rib(cl, line, w, broad=(0, 0, 1), end="cup", solid=8, neck=0.13, thick=0.36,
     u = np.linspace(0, 1, n)
     broad = np.asarray(broad, dtype=np.float64)
     nk = neck
-    wide = np.interp(u, [0, nk * 0.35, nk * 0.7, nk, nk * 1.6, 0.35, 0.6, 0.85, 1.0], [0.36, 0.30, 0.27, 0.36, 0.42, 0.52, 0.50, 0.38, 0.26])
+    wide = np.interp(u, [0, nk * 0.35, nk * 0.7, nk, nk * 1.6, 0.35, 0.6, 0.85, 1.0], [0.34, 0.29, 0.26, 0.36, 0.43, 0.54, 0.50, 0.35, 0.21])
     thk = np.interp(u, [0, nk * 0.35, nk * 0.7, nk, nk * 1.6, 0.35, 0.6, 0.85, 1.0], [0.34, 0.26, 0.23, 0.27, 0.25, 0.20, 0.17, 0.145, 0.12]) * thick / 0.36
     wide = wide * w * (1 + 0.05 * (noise1(u * 9, seed) - 0.5))
     thk = thk * w
@@ -494,12 +520,12 @@ def make_rib():
     pts[:, 0] -= mid
     cl = Clay(pts.min(0) - 0.9, pts.max(0) + 0.9, 0.05)
     rib(cl, pts, 0.92, solid=10)
-    bone("bone_rib", cl, size=1.0, soot=1.1, floor=-0.4)
+    bone("bone_rib", cl, size=1.0, soot=1.1, floor=-0.4, far=2)
 
 
 def make_ribcage():
     """The chest of something that died on its belly: seven vertebrae overhead, ribs coming down each side into the mud."""
-    cl = Clay((-4.2, -0.6, -5.3), (4.2, 6.9, 5.3), 0.062)
+    cl = Clay((-4.2, -0.6, -6.0), (4.2, 7.9, 5.6), 0.06)
     pitch = 1.42
     sy = 4.75
     n = 7
@@ -532,7 +558,7 @@ def make_ribcage():
     c = rib_curve(3.4, math.radians(20), math.radians(-52), 40, angle=0.4)
     pts = np.stack([-3.35 + 0.35 * c[:, 1], np.full(len(c), 0.10), 1.6 - c[:, 0]], -1)
     cl.sweep(pts, np.interp(np.linspace(0, 1, 40), [0, 0.5, 1], [0.31, 0.27, 0.17]), np.interp(np.linspace(0, 1, 40), [0, 1], [0.13, 0.09]), (1, 0.45, 0), k=0.05, pw=2.5, solid=3)
-    bone("bone_ribcage", cl, size=0.9, soot=1.0, floor=-0.35)
+    bone("bone_ribcage", cl, size=0.9, soot=1.0, floor=-0.35, far=2)
 
 
 def make_spine():
@@ -541,11 +567,11 @@ def make_spine():
     line = spline([(-1.9, -0.7, 0), (-2.1, 0.6, 0.0), (-2.05, 2.2, 0.05), (-1.45, 3.9, 0.12), (-0.2, 5.15, 0.2), (1.35, 5.35, 0.28), (2.45, 4.5, 0.34), (2.75, 3.4, 0.36)], 400)
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
     # sizes shrink steadily; each stands its own length on from the last
-    s = 1.30 * np.power(0.915, np.arange(n))
-    gap = 1.02
+    s = 1.30 * np.power(0.93, np.arange(n))
+    gap = 1.085
     at = np.concatenate([[0], np.cumsum((s[1:] + s[:-1]) * 0.5 * gap)])
     at = at * (L[-1] / at[-1]) if at[-1] > L[-1] else at
-    cl = Clay((-4.8, -0.7, -1.9), (4.9, 7.4, 2.3), 0.055)
+    cl = Clay((-5.0, -0.7, -1.9), (4.9, 7.9, 2.3), 0.05)
     for i in range(n):
         c = np.array([np.interp(at[i], L, line[:, k]) for k in range(3)])
         d = np.array([np.interp(min(at[i] + 0.15, L[-1]), L, line[:, k]) - np.interp(max(at[i] - 0.15, 0), L, line[:, k]) for k in range(3)])
@@ -557,7 +583,7 @@ def make_spine():
         vertebra(cl, c, B, s=s[i], spine=1.0 if i < 11 else 0.8, wing=0.85, broken={3: "spine", 6: "wing1", 9: "wing-1"}.get(i, ""))
     # one that fell off the end, on its side
     vertebra(cl, V(3.35, 0.24, 0.75), basis(V(0.5, 0.12, 0.8), V(-0.75, 0.62, 0.3)), s=0.55, spine=0.9, wing=0.8)
-    bone("bone_spine", cl, size=0.8, soot=1.2, floor=-0.4)
+    bone("bone_spine", cl, size=0.8, soot=1.2, floor=-0.4, far=2)
 
 
 # The horned demon skull (no lower jaw), in metres at scale 1: 3 m wide, its teeth on the ground, hollow, broken open at
@@ -584,9 +610,9 @@ def skull_into(cl, M, T, s=1.0, hollow=True, horns=True, solid=False):
     S([(0, 1.0, 0.6), (0, 0.9, 1.3), (0, 0.82, 1.95), (0, 0.78, 2.3)], [0.62, 0.55, 0.46, 0.34], [0.98, 0.84, 0.66, 0.5], k=0.3, pw=2.6)
     for x in (-1, 1):
         # the brow: heavy, low in the middle and rising outward
-        S([(x * 0.10, 2.02, 1.18), (x * 0.5, 2.18, 1.12), (x * 0.95, 2.42, 0.78), (x * 1.28, 2.46, 0.3)], [0.17, 0.22, 0.22, 0.17], [0.26, 0.30, 0.28, 0.2], k=0.22)
+        S([(x * 0.02, 1.98, 0.95), (x * 0.45, 2.17, 0.98), (x * 0.92, 2.42, 0.66), (x * 1.22, 2.44, 0.2), (x * 1.18, 2.3, -0.3)], [0.10, 0.23, 0.24, 0.18, 0.08], [0.22, 0.31, 0.30, 0.22, 0.12], k=0.42)
         # the cheekbone: from the muzzle, under the eye, back to the ear, standing clear of the skull
-        S([(x * 0.72, 1.12, 1.35), (x * 1.08, 1.18, 0.95), (x * 1.42, 1.34, 0.35), (x * 1.50, 1.45, -0.35), (x * 1.28, 1.5, -0.95)], [0.27, 0.27, 0.2, 0.17, 0.2], [0.2, 0.17, 0.13, 0.12, 0.17], k=0.2)
+        S([(x * 0.45, 1.02, 1.62), (x * 0.78, 1.12, 1.30), (x * 1.10, 1.18, 0.95), (x * 1.42, 1.34, 0.35), (x * 1.50, 1.45, -0.35), (x * 1.32, 1.5, -0.95), (x * 1.05, 1.5, -1.4)], [0.15, 0.27, 0.27, 0.2, 0.17, 0.17, 0.08], [0.12, 0.2, 0.17, 0.13, 0.12, 0.13, 0.07], k=0.32)
         # the pillar between the brow's outer end and the cheekbone
         S([(x * 1.2, 2.35, 0.55), (x * 1.3, 1.85, 0.58), (x * 1.22, 1.3, 0.72)], [0.2, 0.13, 0.17], [0.16, 0.12, 0.15], (0, 0, 1), k=0.18)
         # the temple's hollow behind that pillar
@@ -678,43 +704,59 @@ def femur(cl, a, b, up, r, solid=True, snapped=False):
         cl.egg(P(0, -1.6 * r, L + 0.2 * r), V(0.45, 0.9, 1.2) * r, B, k=0.3 * r, cutit=True)
 
 
+HEAP_R, HEAP_H = 2.35, 1.25
+
+
 def make_heap():
-    """A heap of great bones picked clean: thighs, ribs, vertebrae, a smaller horned skull on the top."""
-    cl = Clay((-3.7, -0.5, -3.4), (3.7, 3.3, 3.4), 0.045)
-    rng = np.random.default_rng(5)
-    # the bottom layer lies outward on the ground, the next leans in on it
-    for i in range(9):
-        a = i * 2.399 + 0.3
+    """A heap of great bones: a mound of ash and splinters packed solid, thighs, ribs and vertebrae lying every way over it,
+    ribs standing out of it, a smaller horned skull on the top."""
+    cl = Clay((-3.9, -0.5, -3.9), (3.9, 4.1, 3.9), 0.045)
+    rng = np.random.default_rng(8)
+
+    def top(r):
+        return HEAP_H * (1 - np.clip(r / HEAP_R, 0, 1) ** 1.7)
+
+    s, (X, Y, Z) = cl.all()
+    lump = (noise3(X * 1.6, Y * 1.6, Z * 1.6) - 0.5) * 0.3 + (noise3(X * 5, Y * 5, Z * 5) - 0.5) * 0.13
+    cl.add((Y - top(np.hypot(X, Z)) + 0.10 - lump + 1.2 * np.maximum(np.hypot(X, Z) - HEAP_R, 0)) * 0.75, [X, Z, Y, np.full(X.shape, 3.0)], s)
+    # layers of long bones from the foot up, each lying on the mound's slope
+    for i, (rad, n, spin) in enumerate([(2.15, 9, 0.2), (1.62, 8, 0.75), (1.05, 6, 0.1), (0.5, 4, 0.5)]):
+        for j in range(n):
+            a = (j + 0.5 * i) * 2 * math.pi / n + 0.35 * (rng.random() - 0.5)
+            rr = rad * (0.92 + 0.16 * rng.random())
+            d = V(math.cos(a), 0, math.sin(a))
+            slope = (top(rr + 0.1) - top(rr - 0.1)) / 0.2
+            down = unit(d + V(0, slope, 0))
+            up = unit(V(0, 1, 0) - d * slope)
+            t = np.cross(up, down)
+            turn = (rng.random() - 0.5) * 2 * (0.6 + spin)
+            w = unit(t * math.cos(turn) + down * math.sin(turn))
+            r = 0.115 + 0.045 * rng.random()
+            L = 1.25 + 0.75 * rng.random()
+            c = d * rr + V(0, top(rr), 0) + up * r * (0.55 + 0.9 * rng.random())
+            if rng.random() < 0.3 and i < 3:   # (a loose rib lying among them)
+                cv = rib_curve(L * 1.35, 0.0, math.radians(-85), 40)
+                cv -= cv.mean(0)
+                side = np.cross(up, w)
+                rib(cl, c + np.outer(cv[:, 0], w) + np.outer(cv[:, 1], side), 0.33, broad=up, solid=0)
+            else:
+                femur(cl, c - w * L / 2, c + w * L / 2, up, r, snapped=rng.random() < 0.25, solid=False)
+    # ribs standing out of it, curling in over the top
+    for a, r0, L, w in [(0.35, 1.85, 3.2, 0.40), (3.0, 1.75, 3.5, 0.42), (3.65, 1.9, 2.4, 0.34), (5.1, 1.8, 2.7, 0.36)]:
         d = V(math.cos(a), 0, math.sin(a))
-        t = V(-d[2], 0, d[0])
-        r = 0.155 + 0.03 * rng.random()
-        L = 2.1 + 0.5 * rng.random()
-        c = d * (1.25 + 0.55 * rng.random()) + V(0, 0.16, 0)
-        w = unit(t * (0.75 + 0.25 * rng.random()) + d * (rng.random() - 0.5) * 1.3)
-        femur(cl, c - w * L / 2, c + w * L / 2, V(0.2 * rng.random(), 1, 0.1), r, snapped=i in (3, 7))
-    for i in range(6):
-        a = i * 1.05 + 0.75
+        cv = rib_curve(L, math.radians(38), math.radians(100), 48, angle=0.3)
+        pts = d * r0 + np.outer(cv[:, 0], d) + np.outer(cv[:, 1], V(0, 1, 0)) + V(0, top(r0) - 0.35, 0)
+        rib(cl, pts, w, broad=V(-d[2], 0, d[0]), solid=5)
+    for a, rr, sz, tip in [(0.15, 2.35, 0.62, 0.5), (1.6, 2.2, 0.66, -0.4), (2.2, 1.35, 0.52, 0.9), (3.9, 2.3, 0.6, 0.2), (5.5, 2.3, 0.7, -0.6), (5.9, 1.3, 0.5, 0.4)]:
         d = V(math.cos(a), 0, math.sin(a))
-        r = 0.14 + 0.02 * rng.random()
-        L = 1.9 + 0.3 * rng.random()
-        lo, hi = d * (1.95 + 0.2 * rng.random()) + V(0, 0.22, 0), d * 0.15 + V(0, 0.98 + 0.18 * rng.random(), 0)
-        w = unit(hi - lo)
-        side = V(-d[2], 0, d[0]) * (rng.random() - 0.5) * 0.9
-        femur(cl, lo + side, lo + side * 0.4 + w * L, V(0, 1, 0.3), r, snapped=i == 2)
-    for i, (x, z, a, L, w) in enumerate([(-1.7, 0.9, 0.6, 3.3, 0.42), (1.3, 1.5, 2.5, 3.0, 0.40), (0.9, -1.6, 4.4, 3.4, 0.44), (-1.2, -1.4, 5.6, 2.8, 0.38)]):
-        c = rib_curve(L, 0.0, math.radians(-105), 44)
-        c -= c.mean(0)
-        B = rot_y(a)
-        lay = 0.62 + 0.15 * i % 0.3
-        pts = np.stack([x + B[0, 0] * c[:, 0] + B[0, 2] * c[:, 1] * 0.65, 0.40 + c[:, 1] * 0.62, z + B[2, 0] * c[:, 0] + B[2, 2] * c[:, 1] * 0.65], -1)
-        rib(cl, pts, w, broad=unit(V(B[0, 2] * 0.65, 0.75, B[2, 2] * 0.65)), solid=4)
-    for (x, y, z, s, z_dir, up) in [(-2.2, 0.26, -0.5, 0.62, (0.4, 0.1, 0.9), (0.8, 0.6, 0)), (2.1, 0.3, -0.45, 0.7, (0.9, 0.2, -0.3), (0.1, 0.8, 0.6)), (0.25, 0.32, 2.35, 0.6, (0.7, 0.0, 0.7), (-0.4, 0.9, 0.3)), (-0.75, 1.12, 0.85, 0.5, (0.3, 0.6, 0.6), (-0.6, 0.7, 0.2))]:
-        vertebra(cl, V(x, y, z), basis(V(*z_dir), V(*up)), s=s, spine=0.85, wing=0.8)
-    skull_into(cl, rot_y(0.5) @ rot_x(0.16) @ rot_z(-0.16), V(0.1, 1.02, -0.15), 0.40, hollow=False)
-    cl.hulls.append([list(V(0.1, 1.02, -0.15) + rot_y(0.5) @ V(x, y, z)) for x in (-0.55, 0.55) for y in (0.0, 1.2) for z in (-0.95, 0.9)])
-    # the middle, never seen, filled so nobody slips in between
-    cl.hulls.append([[1.5 * math.cos(a), y, 1.5 * math.sin(a)] for a in np.arange(8) * math.pi / 4 for y in (0.0, 0.3)] + [[0.6 * math.cos(a), 0.95, 0.6 * math.sin(a)] for a in np.arange(8) * math.pi / 4])
-    bone("bone_heap", cl, size=0.6, soot=0.55, floor=-0.2)
+        vertebra(cl, d * rr + V(0, float(top(rr)) + 0.42 * sz, 0), basis(V(-d[2], tip * 0.4, d[0]), unit(d * 0.8 + V(0, 0.75, 0))), s=sz, spine=0.8, wing=0.75, solid=False)
+    at = V(0.05, HEAP_H + 0.02, 0.1)
+    skull_into(cl, rot_y(0.35) @ rot_x(0.20) @ rot_z(-0.13), at, 0.44, hollow=False)
+    cl.hulls.append([list(at + rot_y(0.35) @ V(x, y, z)) for x in (-0.55, 0.55) for y in (-0.1, 1.3) for z in (-1.0, 0.95)])
+    # what you bump into and climb: the mound, bones and all
+    ring = np.arange(10) * math.pi / 5
+    cl.hulls.append([[2.5 * math.cos(a), y, 2.5 * math.sin(a)] for a in ring for y in (0.0, 0.25)] + [[1.75 * math.cos(a), 0.85, 1.75 * math.sin(a)] for a in ring] + [[0.95 * math.cos(a), HEAP_H + 0.18, 0.95 * math.sin(a)] for a in ring])
+    bone("bone_heap", cl, size=0.6, soot=0.45, floor=-0.2)
 
 
 # ---------------------------------------------------------------- burnt wood
@@ -722,7 +764,7 @@ def make_heap():
 CHAR = V(0.215, 0.19, 0.182)     # burnt black bark, lit
 CHAR_DEEP = V(0.075, 0.06, 0.057)
 ASHY = V(0.50, 0.475, 0.45)      # ash lying on what faces up
-HEART = V(0.30, 0.215, 0.165)    # the wood inside, scorched brown
+HEART = V(0.205, 0.155, 0.128)    # the wood inside, scorched brown
 
 
 # Slabs of burnt bark round a trunk, N round and `tall` metres high each: [how far each stands out 0..1, how near the
@@ -752,9 +794,11 @@ def bark(th, y, N, tall, seed=0.0, warp=0.35):
     return who, 1 - step01(0.02, 0.2, f2 - f1)
 
 
-def wood(name, clay, trunk, soot=0.5, floor=-0.3, extra=None, heart=None, ash=0.75):
+def wood(name, clay, trunk, soot=0.5, floor=-0.3, extra=None, heart=None, ash=0.75, far=0):
     """skins and colours burnt wood. trunk: its middle line [x, y, z]; heart(p) 0..1: where bare inner wood shows"""
-    v, nrm, f, at = skin(clay, floor)
+    if far:
+        wood(name + "_far", clay.coarser(far), trunk, soot, floor, None, heart, ash)
+    v, nrm, f, at = skin(clay, floor, 0.0, 400 if clay.h < 0.11 else 20)
     q = np.stack([map_coordinates(clay.Q[..., c], np.round(v).T, order=0, mode="nearest") for c in range(4)], -1)
     q[:, 3] = map_coordinates(clay.Q[..., 3], v.T, order=1, mode="nearest")
     o = openness(v, nrm, at, clay.h, [(0.12, 0.8), (0.3, 1.0), (0.7, 1.0), (1.5, 0.7)])
@@ -894,9 +938,9 @@ def make_stump():
         lean = 0.2 + 0.6 * _h(i, np.full(i.shape, seed), np.full(i.shape, 2.0))
         tri = np.where(f < lean, f / lean, (1 - f) / (1 - lean))
         return (0.25 + 0.75 * h1 ** 1.4) * reach * np.power(tri, 0.8) + (h1 - 0.5) * 1.3
-    base = 10.3 + 1.1 * np.cos(th - math.radians(-125)) + 0.7 * np.cos(2 * (th - math.radians(150))) - 2.1 * np.exp(-(np.angle(np.exp(1j * (th - math.radians(40)))) / 0.55) ** 2)
+    base = 9.5 + 1.1 * np.cos(th - math.radians(-125)) + 0.7 * np.cos(2 * (th - math.radians(150))) - 2.1 * np.exp(-(np.angle(np.exp(1j * (th - math.radians(40)))) / 0.55) ** 2)
     ringw = step01(2.75, 3.05, rad + lump * 0.4)
-    top = base + crown(17, 5.0, 2.6) * (1 - ringw) + (crown(23, 8.0, 2.3) - 0.9) * ringw
+    top = base + crown(15, 5.0, 3.9) * (1 - ringw) + (crown(21, 8.0, 3.2) - 0.8) * ringw
     d = np.maximum(d, (Y - top) * 0.45)
     inner = (rad - (st_in(Y) + 0.16 * np.cos(th * 11 + lump * 6) + 0.22 * (noise3(cs * 4, Y * 0.6 + 20, sn * 4) - 0.5) * 2)) * 0.85
     cav = np.maximum(inner, ST_FLOOR + 0.05 * (noise3(X * 1.5, Y * 0, Z * 1.5) - 0.5) - Y)
@@ -946,11 +990,18 @@ def make_stump():
     cl.egg(c, (1.25, 0.24, 1.25), np.stack([V(math.cos(LEDGE_A), 0, math.sin(LEDGE_A)), V(0, 1, 0), V(-math.sin(LEDGE_A), 0, math.cos(LEDGE_A))], -1), k=0.05, pw=6.0)
     # ... and what is left of the limb outside it: a stub you can stand on, broken off
     d2 = V(math.cos(LEDGE_A), 0.0, math.sin(LEDGE_A))
-    round_wood(cl, [d2 * 3.2 + V(0, LEDGE_Y - 0.95, 0), d2 * 4.4 + V(0, LEDGE_Y - 0.85, 0), d2 * 5.6 + V(0, LEDGE_Y - 0.72, 0), d2 * 6.5 + V(0, LEDGE_Y - 0.62, 0.12)], [1.05, 0.95, 0.84, 0.74], k=0.4, ridges=7, rough=0.07)
-    s2, (X2, Y2, Z2) = cl._box((2.2, LEDGE_Y - 0.3, 0), (7.6, LEDGE_Y + 0.9, 4))
+    n2 = V(-d2[2], 0, d2[0])
+    round_wood(cl, [d2 * 3.0 + V(0, LEDGE_Y - 1.05, 0), d2 * 3.9 + V(0, LEDGE_Y - 0.78, 0), d2 * 4.6 + V(0, LEDGE_Y - 0.58, 0), d2 * 5.2 + V(0, LEDGE_Y - 0.46, 0.08)], [1.1, 0.92, 0.78, 0.7], k=0.5, ridges=9, rough=0.13)
+    # (torn off: the end of it splits into long splinters, with gaps bitten between them)
+    for j, (off, hi, L) in enumerate([(-0.55, -0.35, 0.9), (-0.2, -0.75, 1.35), (0.25, -0.45, 1.0), (0.55, -0.8, 1.5), (0.02, -1.05, 0.8), (-0.6, -0.95, 1.1)]):
+        o = d2 * 4.5 + n2 * off + V(0, LEDGE_Y + hi, 0)
+        cl.sweep([o, o + d2 * 0.7 + n2 * off * 0.1, o + d2 * (0.7 + L) + n2 * off * 0.35 + V(0, 0.12 * (j % 3) - 0.05, 0)], [0.24, 0.2, 0.02], [0.13, 0.11, 0.015], (0, 1, 0), k=0.06)
+    for off, hi, r3 in [(-0.38, -0.6, 0.20), (0.05, -0.62, 0.17), (0.42, -0.62, 0.19), (0.3, -1.05, 0.2), (-0.35, -1.12, 0.2)]:
+        cl.egg(d2 * 5.6 + n2 * off + V(0, LEDGE_Y + hi, 0), (0.75, r3, r3), np.stack([d2, V(0, 1, 0), n2], -1), k=0.05, cutit=True)
+    s2, (X2, Y2, Z2) = cl._box((2.2, LEDGE_Y - 0.3, 0), (8.4, LEDGE_Y + 0.9, 4.4))
     al = X2 * d2[0] + Z2 * d2[2]
     ac = -X2 * d2[2] + Z2 * d2[0]
-    cl.cut(np.maximum(np.maximum(LEDGE_Y - 0.02 + 0.05 * (al - 4) - Y2, np.abs(ac) - 1.05), np.maximum(3.0 - al, al - 7.4)), s2, 0.06)
+    cl.cut(np.maximum(np.maximum(LEDGE_Y - 0.02 + 0.05 * (al - 4) - Y2 + 0.05 * (noise3(X2 * 3, Y2 * 0, Z2 * 3) - 0.5), np.abs(ac) - 1.05), np.maximum(3.0 - al, al - 7.4)), s2, 0.06)
     # snapped limbs higher up
     for a, y, L, r, up in [(150, 7.4, 2.6, 0.5, 0.75), (-60, 8.3, 2.0, 0.42, 0.9), (-150, 6.2, 1.9, 0.46, 0.5), (75, 7.0, 1.3, 0.36, 0.7)]:
         a = math.radians(a)
@@ -999,10 +1050,22 @@ def make_stump():
         inw = np.stack([-np.cos(an), np.zeros(16), -np.sin(an)], -1)
         fissure(cl, np.stack([np.cos(an) * r, ys, np.sin(an) * r], -1), w, 0.62, inw)
 
+    # the heart of it still burning: cracks across the floor and up the inside of the walls (what lights it in there)
+    for line, w in [([(-1.9, -0.9), (-1.0, -0.5), (-0.3, 0.15), (0.5, 0.1), (1.2, 0.7), (1.9, 0.8)], 0.15), ([(-0.35, 0.1), (-0.5, 0.9), (-0.1, 1.7)], 0.10), ([(0.4, 0.1), (0.8, -0.8), (0.6, -1.7)], 0.11)]:
+        ln = spline([(x, ST_FLOOR + 0.03, z) for x, z in line], 16)
+        fissure(cl, ln, w, 0.24, np.tile(V(0, -1.0, 0), (16, 1)))
+    for a, y0, y1, w in [(262, 2.2, 7.2, 0.13), (80, 5.4, 9.0, 0.12), (200, 6.0, 9.4, 0.12), (330, 2.0, 5.6, 0.12)]:
+        ys = np.linspace(y0, y1, 14)
+        an = math.radians(a) + 0.10 * np.sin(ys * 1.9 + a)
+        r = st_in(ys) - 0.04
+        fissure(cl, np.stack([np.cos(an) * r, ys, np.sin(an) * r], -1), w, 0.4, np.stack([np.cos(an), np.zeros(14), np.sin(an)], -1))
+
     def heart(p):
         rr = np.hypot(p[:, 0], p[:, 2])
-        return np.clip(1 - step01(-0.05, 0.3, rr - (st_in(p[:, 1]) + 0.25)), 0, 1) * step01(0.0, 0.2, p[:, 1]) * 0.85
-    wood("swamp_stump", cl, None, heart=heart, extra={"trimesh": True}, ash=0.8)
+        a = np.arctan2(p[:, 2], p[:, 0])
+        char = step01(0.35, 0.7, noise3(np.cos(a) * 9, p[:, 1] * 0.45, np.sin(a) * 9))   # (burnt in long streaks)
+        return np.clip(1 - step01(-0.05, 0.3, rr - (st_in(p[:, 1]) + 0.25)), 0, 1) * step01(0.0, 0.2, p[:, 1]) * (0.85 - 0.6 * char)
+    wood("swamp_stump", cl, None, heart=heart, extra={"trimesh": True}, ash=0.8, far=4)
 
 
 # A burnt trunk: height H, radius r0 at the foot to r1 at its broken top, leaning; `N` slabs of bark round it. Returns
@@ -1084,7 +1147,7 @@ def limb(cl, mid, rad, y, a, L, r, up, seed, forks=2, solid=1):
         round_wood(cl, spline(fk, 7), np.linspace(rs[j] * 0.75, 0.012, 7), k=0.04, ridges=3, seed=seed + k)
 
 
-def tree_roots(cl, r0, reach, seed, n=6):
+def tree_roots(cl, r0, reach, seed, n=6, high=1.7):
     rng = np.random.default_rng(int(seed * 10) + 2)
     for i in range(n):
         a = i * 2 * math.pi / n + rng.normal(0, 0.2)
@@ -1092,11 +1155,11 @@ def tree_roots(cl, r0, reach, seed, n=6):
         pts, rs = [], []
         for u in np.linspace(0, 1, 8):
             an = a + 0.3 * math.sin(u * 4 + i) * u
-            r = r0 * 0.9 + L * u
-            w = r0 * 0.42 * (1 - u) ** 0.8 + 0.035
-            pts.append(V(math.cos(an) * r, r0 * 0.75 * (1 - u) ** 2.4 + w * 0.2 - 0.02, math.sin(an) * r))
+            r = r0 * 0.35 + (L + r0 * 0.55) * u
+            w = r0 * 0.30 * (1 - u) ** 0.9 + 0.035
+            pts.append(V(math.cos(an) * r, r0 * high * (1 - u) ** 3.2 + w * 0.2 - 0.02, math.sin(an) * r))
             rs.append(w)
-        round_wood(cl, pts, rs, k=r0 * 0.35, ridges=3, seed=seed + i)
+        round_wood(cl, pts, rs, k=r0 * 0.5, ridges=4, rough=0.14, seed=seed + i)
 
 
 def make_trees():
@@ -1107,7 +1170,7 @@ def make_trees():
     for y, a, L, r, up in [(3.5, 200, 2.6, 0.17, 0.7), (4.6, 40, 2.4, 0.16, 0.9), (5.5, 130, 2.2, 0.14, 0.8), (6.2, 290, 1.9, 0.12, 1.0), (6.9, 10, 1.4, 0.1, 1.2)]:
         limb(cl, mid, rad, y, a, L, r, up, y)
     burn(cl, mid, rad, [(95, 0.2, 4.3, 0.12), (250, 1.6, 5.8, 0.09), (-15, 0.3, 2.6, 0.09)])
-    wood("swamp_tree_snag", cl, None)
+    wood("swamp_tree_snag", cl, None, far=2)
     # b: a thick trunk snapped off, split open down the front with the fire inside showing
     cl = Clay((-3.0, -0.4, -3.0), (3.0, 6.6, 3.0), 0.055)
     mid, rad = trunk(cl, 5.2, 0.92, 0.6, (-0.35, 0.1), 15, 5.0, slab=1.25, jag=1.5, flare=0.8)
@@ -1115,11 +1178,11 @@ def make_trees():
     limb(cl, mid, rad, 3.6, 20, 1.6, 0.2, 0.9, 1.1, 1)
     limb(cl, mid, rad, 2.9, 215, 1.2, 0.17, 0.7, 2.1, 0)
     burn(cl, mid, rad, [(90, 0.1, 4.2, 0.2), (190, 0.3, 3.0, 0.12), (-40, 1.0, 4.1, 0.13)], 0.42)
-    wood("swamp_tree_split", cl, None)
+    wood("swamp_tree_split", cl, None, far=3)
     # c: a low burnt stump, its middle rotted out: low cover, and a bowl to crouch in
-    cl = Clay((-2.9, -0.4, -2.9), (2.9, 2.5, 2.9), 0.05)
-    mid, rad = trunk(cl, 1.55, 1.05, 0.92, (0.05, 0.0), 16, 8.0, slab=0.8, jag=0.75, flare=0.5, hollow=0.3, solid=0)
-    tree_roots(cl, 1.25, 1.1, 8.0, 7)
+    cl = Clay((-2.9, -0.4, -2.9), (2.9, 3.0, 2.9), 0.05)
+    mid, rad = trunk(cl, 1.75, 1.05, 0.95, (0.05, 0.0), 18, 8.0, slab=0.7, jag=1.0, flare=0.35, hollow=0.3, solid=0)
+    tree_roots(cl, 1.0, 1.35, 8.0, 7, 0.85)
     burn(cl, mid, rad, [(70, 0.1, 1.2, 0.09), (180, 0.1, 1.1, 0.08), (300, 0.15, 1.3, 0.1)], 0.3)
     wood("swamp_tree_stump", cl, None, extra={"trimesh": True})
 

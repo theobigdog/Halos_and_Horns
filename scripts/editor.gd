@@ -4611,6 +4611,8 @@ func _build_ui() -> void:
 			bcats = ["Buildings", "Graveyard", "Hell garden"]
 		elif bk == "computer_shop" or bk == "pawn_shop" or bk == "laundromat" or bk == "cloister" or bk == "halo_cafe":
 			bcats = ["Buildings"]
+		elif HollowBuildings.SwampPieces.has(bk):   # (Dec 22: the lava swamp's stump, bones and burnt trees)
+			bcats = ["Plants/landscaping", "Hell garden"] if bk.begins_with("swamp_tree") else ["Buildings", "Hell garden"]
 		elif bk in HollowBuildings.PowerTriggers.KINDS:
 			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])

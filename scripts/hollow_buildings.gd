@@ -161,6 +161,11 @@ const KINDS := {
 	"monkey_bars": "Monkey bars",   # (Ted, Dec 13: playground.gd; a ladder at each end climbs onto the rungs)
 	"hoop_wall": "Basketball hoop (on a wall)",   # (Dec 21: hoops.gd; back flat at z = 0, the rim 3.05 m over its origin)
 	"hoop_pole": "Basketball hoop on a pole",
+	# (Ted, Dec 22: the lava swamp, swamp_pieces.gd: labels as in its KINDS; the stump and the skull are hollow)
+	"swamp_stump": "Great burnt stump (walk-in)",
+	"bone_rib": "Giant rib", "bone_ribcage": "Giant rib cage (walk under)", "bone_spine": "Giant backbone (rearing up)",
+	"bone_skull": "Giant demon skull (hollow)", "bone_heap": "Heap of giant bones",
+	"swamp_tree_snag": "Burnt tree: tall snag", "swamp_tree_split": "Burnt tree: split trunk", "swamp_tree_stump": "Burnt tree: low stump",
 	# (Ted, Dec 10: nine more fountains, three sizes x holy / evil / neutral: fountains.gd; labels as in its KINDS)
 	"fountain_small_neutral": "Fountain, small (octagonal stone)",
 	"fountain_small_holy": "Fountain, small, holy (shell and golden dove)",
@@ -282,7 +287,7 @@ const PowerTriggers = preload("res://scripts/power_triggers.gd")   # (powerables
 static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in SmallThings.KINDS or kind in WATERFALLS or kind in RIDES \
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
-		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS
+		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump")
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")
@@ -320,6 +325,7 @@ const GallowsStocks = preload("res://scripts/gallows_stocks.gd")
 const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21)
 const Hoops = preload("res://scripts/hoops.gd")   # (Dec 21: basketball hoops)
 const BoneBridge = preload("res://scripts/bone_bridge.gd")
+const SwampPieces = preload("res://scripts/swamp_pieces.gd")   # (Dec 22: the lava swamp's stump, bones and burnt trees)
 const TreeOfLife = preload("res://scripts/tree_of_life.gd")
 const HolyHouses = preload("res://scripts/holy_houses.gd")   # (Dec 17: heavenly / hellish versions of the village and town buildings)
 const CLOUD_HOUSES := ["cloud_cottage", "cloud_villa", "cloud_tower"]
@@ -1206,6 +1212,8 @@ static func size(kind: String) -> Vector3:
 		return Outhouse.size(kind)
 	if kind in BoneBridge.KINDS:
 		return BoneBridge.size(kind)
+	if SwampPieces.has(kind):
+		return SwampPieces.size(kind)
 	if kind in TreeOfLife.KINDS:
 		return TreeOfLife.size(kind)
 	if kind in SwingOak.KINDS:
@@ -1263,6 +1271,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return Outhouse.make(kind, look)
 	if kind in BoneBridge.KINDS:
 		return BoneBridge.make(kind, look)
+	if SwampPieces.has(kind):
+		return SwampPieces.make(kind, look)
 	if kind in TreeOfLife.KINDS:
 		return TreeOfLife.make(kind, look)
 	if kind in SwingOak.KINDS:
@@ -1409,7 +1419,7 @@ static func open_windows(kind: String, look := 0) -> Array:
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
-			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind):
+			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or SwampPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true
