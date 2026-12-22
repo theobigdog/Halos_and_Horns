@@ -127,6 +127,26 @@ const TALL := {
 	"HoodieDemon": "res://scripts/tall/basics/hoodie_demon.gd",
 	"JeansDemon": "res://scripts/tall/basics/jeans_demon.gd",
 	"ShortsDemon": "res://scripts/tall/basics/shorts_demon.gd",
+	"BasicElderAngel": "res://scripts/tall/basics/man_angel_2.gd",
+	"BasicBuzzAngel": "res://scripts/tall/basics/man_angel_3.gd",
+	"BasicPonyAngel": "res://scripts/tall/basics/woman_angel_2.gd",
+	"BasicCurlsAngel": "res://scripts/tall/basics/woman_angel_3.gd",
+	"BasicDustAngel": "res://scripts/tall/basics/dust_angel.gd",
+	"BasicBruiserDemon": "res://scripts/tall/basics/man_demon_2.gd",
+	"BasicLocsDemon": "res://scripts/tall/basics/man_demon_3.gd",
+	"BasicWildDemon": "res://scripts/tall/basics/woman_demon_2.gd",
+	"BasicPonyDemon": "res://scripts/tall/basics/woman_demon_3.gd",
+	"BasicBurnDemon": "res://scripts/tall/basics/burn_demon.gd",
+	"HenleyAngel": "res://scripts/tall/basics/henley_angel.gd",
+	"SweaterAngel": "res://scripts/tall/basics/sweater_angel.gd",
+	"ShirtAngel": "res://scripts/tall/basics/shirt_angel.gd",
+	"TankDemon": "res://scripts/tall/basics/tank_demon.gd",
+	"FlannelDemon": "res://scripts/tall/basics/flannel_demon.gd",
+	"ZipDemon": "res://scripts/tall/basics/zip_demon.gd",
+	"JoggersAngel": "res://scripts/tall/basics/joggers_angel.gd",
+	"PleatsAngel": "res://scripts/tall/basics/pleats_angel.gd",
+	"CargoDemon": "res://scripts/tall/basics/cargo_demon.gd",
+	"LeggingsDemon": "res://scripts/tall/basics/leggings_demon.gd",
 }
 # The figure each tall character is built on (tall_figure_m.gd, tall_figure.gd, tall_skeleton.gd): its pieces fit any
 # other piece of the same figure. One not listed has a body of its own (Krampus, MagmaGolem, Gargoyle, InfernalDragon,
@@ -152,7 +172,9 @@ const TALL_FIGURE := {
 	"DemonScamp": "demon_starter", "DemonBrawler": "demon_starter", "DemonCultist": "demon_starter", "DemonTrickster": "demon_starter",
 	"DemonDerpy": "demon_starter",
 	"BasicManAngel": "man", "BasicWomanAngel": "woman", "BasicGlowAngel": "man", "BasicManDemon": "man", "BasicWomanDemon": "woman", "BasicEmberDemon": "man",
+	"BasicElderAngel": "man", "BasicBuzzAngel": "man", "BasicPonyAngel": "woman", "BasicCurlsAngel": "woman", "BasicDustAngel": "woman", "BasicBruiserDemon": "man", "BasicLocsDemon": "man", "BasicWildDemon": "woman", "BasicPonyDemon": "woman", "BasicBurnDemon": "woman",
 	"TeeAngel": "any", "HoodieAngel": "any", "JeansAngel": "any", "ShortsAngel": "any", "TeeDemon": "any", "HoodieDemon": "any", "JeansDemon": "any", "ShortsDemon": "any",
+	"HenleyAngel": "any", "SweaterAngel": "any", "ShirtAngel": "any", "TankDemon": "any", "FlannelDemon": "any", "ZipDemon": "any", "JoggersAngel": "any", "PleatsAngel": "any", "CargoDemon": "any", "LeggingsDemon": "any",
 }
 # Basics (Ted, Dec 22: "where we're lacking is ease of mixing outfit pieces"): tops and bottoms that belong to no set and
 # go with EVERY body of CUT_BODIES. One script each (scripts/tall/basics/), which cuts itself for the body it is put on:
@@ -160,8 +182,8 @@ const TALL_FIGURE := {
 # a team's first top and bottom are what a basic head from another body comes with. Never a matching set, never an aura.
 const ANY_BODY := "any"
 const CUT_BODIES := ["man", "woman", "angel_starter", "demon_starter"]
-const BASICS := {"angel": [["TeeAngel", "upper"], ["HoodieAngel", "upper"], ["JeansAngel", "lower"], ["ShortsAngel", "lower"]], "demon": [["TeeDemon", "upper"], ["HoodieDemon", "upper"], ["JeansDemon", "lower"], ["ShortsDemon", "lower"]]}
-const BASIC_HEADS := ["BasicManAngel", "BasicWomanAngel", "BasicGlowAngel", "BasicManDemon", "BasicWomanDemon", "BasicEmberDemon"]   # the ordinary heads that go with them (LISTED_HEADS lists them; on a man's or woman's body)
+const BASICS := {"angel": [["TeeAngel", "upper"], ["HoodieAngel", "upper"], ["HenleyAngel", "upper"], ["SweaterAngel", "upper"], ["ShirtAngel", "upper"], ["JeansAngel", "lower"], ["ShortsAngel", "lower"], ["JoggersAngel", "lower"], ["PleatsAngel", "lower"]], "demon": [["TeeDemon", "upper"], ["HoodieDemon", "upper"], ["TankDemon", "upper"], ["FlannelDemon", "upper"], ["ZipDemon", "upper"], ["JeansDemon", "lower"], ["ShortsDemon", "lower"], ["CargoDemon", "lower"], ["LeggingsDemon", "lower"]]}
+const BASIC_HEADS := ["BasicManAngel", "BasicWomanAngel", "BasicGlowAngel", "BasicManDemon", "BasicWomanDemon", "BasicEmberDemon", "BasicElderAngel", "BasicBuzzAngel", "BasicPonyAngel", "BasicCurlsAngel", "BasicDustAngel", "BasicBruiserDemon", "BasicLocsDemon", "BasicWildDemon", "BasicPonyDemon", "BasicBurnDemon"]   # the ordinary heads that go with them (LISTED_HEADS lists them; on a man's or woman's body)
 const BODY_LABELS := {"any": "any body but a creature's own", "classic": "the classic body", "man": "the tall men's body", "woman": "the tall women's body",
 		"skeleton": "the tall skeletons' body", "angel_starter": "the angels' starter body", "demon_starter": "the demons' starter body"}
 # A character's other head (bare-headed, hooded): the same upper and lower as the first, so those tabs list the first
@@ -187,7 +209,7 @@ const LISTED_HEADS := {
 		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""], ["Boop", ""], ["SysopSeraph", ""], ["SugarwingSeraph", ""], ["DoomHerald", ""], ["RainbowKeeper", ""], ["TheoAngel", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
 		["TallKnightBare", "Plain head"], ["TallMageBare", "Plain head"],
-			["BasicManAngel", ""], ["BasicWomanAngel", ""], ["BasicGlowAngel", ""]],
+			["BasicManAngel", ""], ["BasicWomanAngel", ""], ["BasicGlowAngel", ""], ["BasicElderAngel", ""], ["BasicBuzzAngel", ""], ["BasicPonyAngel", ""], ["BasicCurlsAngel", ""], ["BasicDustAngel", ""]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Karen"], ["InfernalDragon", ""], ["Hellhound", ""],
@@ -198,7 +220,7 @@ const LISTED_HEADS := {
 		["CamoSandMan", ""], ["CamoSandWoman", ""], ["CamoPlasterMan", ""], ["CamoPlasterWoman", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""], ["DemonDerpy", ""],
 		["TallSkeletonRogueBare", "Swashbuckler's skull"], ["TallSkeletonWarriorBare", "Mended skull"],
-			["BasicManDemon", ""], ["BasicWomanDemon", ""], ["BasicEmberDemon", ""]],
+			["BasicManDemon", ""], ["BasicWomanDemon", ""], ["BasicEmberDemon", ""], ["BasicBruiserDemon", ""], ["BasicLocsDemon", ""], ["BasicWildDemon", ""], ["BasicPonyDemon", ""], ["BasicBurnDemon", ""]],
 }
 # (a label "": its script's LABEL. The Dec 8 pairs still being built are listed whole as soon as their scripts exist;
 # each is listed on the team its script's ROLE says, whichever list it sits in here.)
