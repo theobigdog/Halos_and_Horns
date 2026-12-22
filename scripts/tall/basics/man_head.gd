@@ -37,7 +37,7 @@ const CHIN_Y := MF.CHIN_Y
 
 const P_SKIN := 0.0
 const P_HAIR := 1.0      # the shell over the scalp
-const P_LOCK := 2.0      # the locks (COLOR.r its tone, .g how much its tip glows, .b how light its tip is)
+const P_LOCK := 2.0      # the locks (COLOR.r its tone, .g how much its tip glows, .b how light its tip is, .a under 1: less shade between them)
 const P_COIL := 3.0      # little coils
 const P_FANG := 4.0
 # (5, 6, 7: man_locs.gd's ropes, metal cuffs and tie)
@@ -92,22 +92,21 @@ const BASE := {
 	"hair": "crop", "hair_o": {},
 }
 
-# The hairline by the angle round the head (0 the front, PI the back), from HEAD_C.
+# The hairline by the angle round the head (0 the front, PI the back), from HEAD_C. (Behind the ear it runs down to the nape
+# in ONE stretch: the curve lies level at every row of the table, so rows in between made a stair of it there.)
 const LINE_SOFT := [[0.0, 0.083], [0.2, 0.084], [0.4, 0.091], [0.55, 0.093], [0.68, 0.086], [0.8, 0.067],
 		[0.92, 0.05], [1.05, 0.038], [1.15, 0.006], [1.25, -0.01], [1.36, -0.012], [1.46, 0.012], [1.56, 0.032],
-		[1.85, 0.03], [2.1, -0.01], [2.45, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+		[1.82, 0.03], [2.78, -0.088], [3.1416, -0.09]]
 const LINE_PEAK := [[0.0, 0.077], [0.12, 0.081], [0.3, 0.095], [0.46, 0.104], [0.6, 0.1], [0.76, 0.076],
 		[0.9, 0.054], [1.05, 0.04], [1.15, 0.004], [1.25, -0.016], [1.36, -0.018], [1.46, 0.012], [1.56, 0.032],
-		[1.85, 0.03], [2.1, -0.01], [2.45, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+		[1.82, 0.03], [2.78, -0.088], [3.1416, -0.09]]
 const LINE_CRISP := [[0.0, 0.085], [0.4, 0.084], [0.62, 0.081], [0.72, 0.075], [0.8, 0.06], [0.95, 0.052], [1.07, 0.046],
-		[1.17, -0.006], [1.3, -0.016], [1.42, -0.014], [1.5, 0.03], [1.62, 0.036], [1.85, 0.03], [2.1, -0.01],
-		[2.45, -0.058], [2.7, -0.08], [2.9, -0.088], [3.1416, -0.09]]
+		[1.17, -0.006], [1.3, -0.016], [1.42, -0.014], [1.5, 0.03], [1.62, 0.036], [1.82, 0.03], [2.78, -0.088], [3.1416, -0.09]]
 const LINE_HIGH := [[0.0, 0.087], [0.2, 0.09], [0.36, 0.1], [0.5, 0.11], [0.64, 0.106], [0.78, 0.082],
 		[0.9, 0.058], [1.05, 0.042], [1.15, 0.01], [1.25, -0.006], [1.36, -0.008], [1.46, 0.014], [1.56, 0.032],
-		[1.85, 0.03], [2.1, -0.01], [2.45, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+		[1.82, 0.03], [2.78, -0.088], [3.1416, -0.09]]
 const LINE_ROUND := [[0.0, 0.08], [0.25, 0.082], [0.45, 0.085], [0.6, 0.082], [0.72, 0.072], [0.84, 0.058], [0.96, 0.048],
-		[1.08, 0.036], [1.18, 0.004], [1.3, -0.008], [1.42, -0.004], [1.52, 0.026], [1.62, 0.034], [1.85, 0.03], [2.1, -0.01],
-		[2.45, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+		[1.08, 0.036], [1.18, 0.004], [1.3, -0.008], [1.42, -0.004], [1.52, 0.026], [1.62, 0.034], [1.82, 0.03], [2.78, -0.088], [3.1416, -0.09]]
 const LINE_NONE := [[0.0, 9.0], [3.1416, 9.0]]
 # Where the short sides reach their full density.
 const FADE := [[0.0, 0.081], [0.4, 0.093], [0.55, 0.096], [0.72, 0.09], [0.9, 0.075], [1.2, 0.07],
@@ -121,11 +120,13 @@ const FADE := [[0.0, 0.081], [0.4, 0.093], [0.55, 0.096], [0.72, 0.09], [0.9, 0.
 #   the direction's height from, to]; len (radians), w, h (half width, thickness), lift [root, middle, tip], wander
 #   (radians, each its own), turn (it bends as it goes), rise / fall (m, its free end), pull (a direction added to the flow),
 #   blunt (0 a long point .. 1 chopped), front (only az under this), behind (only az over this), against (brushed the other
-#   way: up off the forehead), temple (m over the hairline in front of the ears), ears (none right on top of them)
+#   way: up off the forehead), flow (its own instead of the cut's; "comb" the sides combed back), stop (it ends this far over
+#   the hairline), seg ([pieces along, sides round]: fewer for slim ones), soft (0..1 less shade between them), temple (m over the hairline in front of the ears), ears (none right on top of them)
 const STYLES := {
 	"crop": {"line": "soft", "fade": 0.6, "side": [0.002, 0.0125], "top": [0.024, 0.021, 0.015], "top_y": 0.4, "flow": "whorl",
-		"whorl": Vector3(0.12, 0.72, -0.68), "shell": 0.7, "sets": [
-			{"fib": [215, 0.036, 0.36, 0.99], "len": 0.56, "w": 0.0112, "h": 0.006, "lift": [-0.004, 0.003, 0.004], "wander": 0.3, "turn": 0.5, "blunt": 0.35, "behind": 0.5, "temple": 0.062},
+		"whorl": Vector3(0.12, 0.72, -0.68), "shell": 0.7, "shell_n": [16, 76], "sets": [
+			{"fib": [400, 0.032, 0.2, 0.66], "seg": [6, 4], "soft": 0.35, "stop": 0.012, "len": 0.7, "w": 0.0064, "h": 0.0038, "lift": [-0.003, 0.0022, 0.0012], "wander": 0.14, "turn": 0.25, "blunt": 0.6, "behind": 0.5, "temple": 0.056},
+			{"fib": [250, 0.036, 0.62, 0.99], "seg": [6, 5], "len": 0.64, "w": 0.0088, "h": 0.0052, "lift": [-0.004, 0.003, 0.0034], "wander": 0.24, "turn": 0.4, "blunt": 0.5, "stop": 0.006, "behind": 0.5, "temple": 0.062},
 			{"row": [13, 0.72, 0.5], "len": 0.5, "w": 0.0118, "h": 0.0075, "lift": [-0.004, 0.008, 0.007], "wander": 0.35, "turn": 0.7, "blunt": 0.45, "rise": 0.004, "against": true, "pull": Vector3(-0.6, 0.0, 0.0)},
 			{"row": [14, 0.72, 0.26], "len": 0.46, "w": 0.0115, "h": 0.0078, "lift": [-0.003, 0.01, 0.01], "wander": 0.35, "turn": 0.7, "blunt": 0.45, "rise": 0.007, "against": true, "pull": Vector3(-0.6, 0.1, 0.0)},
 			{"row": [15, 0.7, 0.05], "len": 0.5, "w": 0.0112, "h": 0.008, "lift": [-0.003, 0.011, 0.01], "wander": 0.25, "turn": 0.6, "blunt": 0.4, "rise": 0.008, "against": true, "pull": Vector3(-0.5, 0.0, 0.0)},
@@ -136,7 +137,7 @@ const STYLES := {
 			{"row": [11, 0.66, 0.05], "len": 1.05, "w": 0.0135, "h": 0.0095, "lift": [-0.004, 0.011, 0.005], "wander": 0.1, "turn": 0.22, "blunt": 0.05},
 			{"row": [10, 0.7, 0.3], "len": 1.0, "w": 0.013, "h": 0.009, "lift": [-0.004, 0.008, 0.006], "wander": 0.14, "turn": 0.25, "blunt": 0.05},
 		]},
-	"tousled": {"line": "soft", "fade": 0.9, "side": [0.007, 0.018], "top": [0.028, 0.026, 0.022], "top_y": 0.3, "flow": "whorl",
+	"tousled": {"line": "soft", "fade": 0.9, "side": [0.004, 0.018], "top": [0.028, 0.026, 0.022], "top_y": 0.3, "flow": "whorl",
 		"whorl": Vector3(-0.2, 0.86, -0.47), "shell": 0.66, "sets": [
 			{"fib": [175, 0.004, -0.2, 0.99], "ears": true, "len": 0.52, "w": 0.0125, "h": 0.0085, "lift": [-0.004, 0.007, 0.02], "wander": 0.75, "turn": 0.9, "blunt": 0.15, "behind": 0.5, "rise": 0.012},
 			{"row": [9, 0.7, 0.34], "len": 0.56, "w": 0.013, "h": 0.009, "lift": [-0.004, 0.014, 0.022], "wander": 0.6, "turn": 0.9, "blunt": 0.12, "rise": 0.012},
@@ -153,8 +154,9 @@ const STYLES := {
 			{"fib": [303, 0.01, 0.35, 1.0], "coil": true, "r": 0.0072, "tube": 0.0043, "turns": 1.4, "h": 0.011},
 		]},
 	"silver": {"line": "high", "fade": 0.6, "side": [0.003, 0.0105], "top": [0.021, 0.017, 0.012], "top_y": 0.42, "flow": "part",
-		"part": 0.4, "shell": 0.74, "sets": [
-			{"fib": [235, 0.014, 0.26, 0.99], "len": 0.46, "w": 0.0108, "h": 0.0044, "lift": [-0.004, 0.0025, 0.002], "wander": 0.24, "turn": 0.35, "blunt": 0.2, "behind": 0.6, "temple": 0.05},
+		"part": 0.4, "shell": 0.8, "shell_n": [15, 72], "sets": [
+			{"fib": [350, 0.014, 0.68, 0.99], "seg": [6, 4], "flow": "over", "soft": 0.7, "len": 0.72, "w": 0.0082, "h": 0.0036, "lift": [-0.004, 0.0018, 0.0006], "wander": 0.12, "turn": 0.2, "blunt": 0.5, "behind": 0.6},
+			{"fib": [300, 0.006, -0.5, 0.7], "seg": [6, 4], "flow": "comb", "soft": 0.8, "stop": 0.004, "len": 0.74, "w": 0.0068, "h": 0.003, "lift": [-0.003, 0.0014, 0.0002], "wander": 0.09, "turn": 0.16, "blunt": 0.6, "temple": 0.066},
 			{"row": [15, 0.74, 0.06], "len": 0.58, "w": 0.0106, "h": 0.006, "lift": [-0.004, 0.009, 0.003], "wander": 0.2, "turn": 0.45, "blunt": 0.15, "pull": Vector3(0.0, 0.5, -0.5)},
 			{"row": [12, 0.72, 0.28], "len": 0.52, "w": 0.0106, "h": 0.0056, "lift": [-0.004, 0.006, 0.003], "wander": 0.2, "turn": 0.35, "blunt": 0.15},
 		]},
@@ -372,11 +374,54 @@ static func beard_th(q: Vector3) -> float:
 
 # The skin's surface the way `d` points (from HEAD_C): MF's skull and face with his own features pushed out of it.
 static func _head_r(d: Vector3, fast := false) -> Vector3:
+	return _to_neck(_bare_r(d, fast))
+
+
+# The jaw's underside and the skull's run down into the neck: the head and the neck's tube (M.NECK, with his own `neck`) are
+# melted into one surface, which lies on the tube below the jaw and slips inside it near y 1.95, where both have the same
+# slope, normal and paint. (Two shapes stuck through each other showed a hard line from the chin under the ear to the nape.)
+const MELT_F := 0.024        # how wide the melt is under the jaw
+const MELT_B := 0.036        # ...and under the back of the skull
+static var _melt := 0.0      # (how far the last point was melted, 0..1: the soft shade under the jaw is painted by it)
+static func _to_neck(p: Vector3) -> Vector3:
+	_melt = 0.0
+	var l := p.length()
+	var d := p / l
+	if d.y > -0.12:
+		return p
+	var s := maxf(sqrt(1.0 - d.y * d.y), 0.02)
+	var k := lerpf(MELT_B, MELT_F, smoothstep(-0.45, 0.25, d.z / s)) * smoothstep(-0.12, -0.4, d.y) + 1e-4
+	if l > 0.105 / s + k:
+		return p
+	# (where the ray leaves the tube, an ellipse round a line leaning a little forward: a few times over, as the radius changes with height)
+	var c0 := (DC.z - M.neck_zc(DC.y)) / 1.05
+	var vz := (d.z - 0.06 * d.y) / 1.05
+	var qa := d.x * d.x + vz * vz
+	var y := -0.1
+	var t := 0.0
+	for i in 4:
+		var r := _neck_r(y)
+		t = (-c0 * vz + sqrt(maxf(c0 * c0 * vz * vz - qa * (c0 * c0 - r * r), 0.0))) / maxf(qa, 1e-6)
+		t = minf(t, -0.152 / d.y)
+		y = d.y * t
+	var h := maxf(k - absf(l - t), 0.0) / k
+	_melt = h * h
+	var out := maxf(l, t) + h * h * k * 0.25
+	return d * (out - 0.008 * smoothstep(-0.135, -0.15, d.y * out) / maxf(s, 0.3))
+
+
+# The neck's radius `y` over HEAD_C as the head's skin lies on it: a hair outside the tube.
+static func _neck_r(y: float) -> float:
+	var yy := y + DC.y
+	return K.curve(M.NECK, minf(yy, 2.04)) + _f("neck") * smoothstep(1.945, 2.01, yy) + 0.0008
+
+
+# The head alone, without the neck.
+static func _bare_r(d: Vector3, fast := false) -> Vector3:
 	var p := MF.surface_fast(d, _face) if fast else MF.surface(d, _face)
 	# (the skin's lowest rows stop inside the figure's neck instead of running on down it)
-	var nz := p.z + DC.z - M.neck_zc(p.y + DC.y)
-	if p.y < -0.118 and Vector2(p.x, nz).length() < 0.071:
-		p *= -0.118 / p.y
+	if p.y < -0.15:
+		p *= -0.15 / p.y
 	if d.z > 0.0:
 		p.z += _shape(p) * smoothstep(0.1, 0.6, d.z)
 		if not (fast and p.y > 0.05):
@@ -528,7 +573,7 @@ static func _cap_r(d: Vector3, fast := true) -> Vector3:
 	var az := atan2(absf(p.x), p.z)
 	var line := _line(az)
 	var clip := str(st["flow"]) == "buzz"      # (clippered: it grows out of the skin over a finger's width, no step)
-	var mm := smoothstep(line - 0.004, line + (0.013 if clip else 0.003), p.y)
+	var mm := smoothstep(line - 0.004, line + (0.013 if clip else lerpf(0.003, 0.016, smoothstep(1.55, 1.95, az))), p.y)   # (behind the ears it thins out to its edge)
 	if mm <= 0.0:
 		return p - d * 0.005
 	var sd: Array = st["side"]
@@ -640,7 +685,12 @@ static func _roots(s: Dictionary) -> Array:
 # The way the hair grows at `d` (along the skin).
 static func _flow(d: Vector3, s: Dictionary) -> Vector3:
 	var v := Vector3.ZERO
-	match str(st["flow"]):
+	match str(s.get("flow", st["flow"])):
+		"comb":     # (the sides combed back, and down behind)
+			v = Vector3(0.0, -0.3 - 1.5 * smoothstep(0.0, -0.75, d.z), -1.0)
+		"over":     # (off the parting on top, combed back lower down)
+			var side := smoothstep(-0.12, 0.12, d.x - float(st["part"])) * 2.0 - 1.0
+			v = Vector3(side, -0.2, -0.6).lerp(Vector3(0.0, -0.3 - 1.5 * smoothstep(0.0, -0.75, d.z), -1.0), smoothstep(0.93, 0.74, d.y))
 		"back":
 			v = Vector3(0.0, d.z, -d.y) + Vector3(0.0, -0.35, -1.0) * absf(d.x)
 			v += Vector3(0.0, -0.8, 0.0) * smoothstep(-0.2, -0.8, d.z)
@@ -660,7 +710,8 @@ static func _flow(d: Vector3, s: Dictionary) -> Vector3:
 
 
 static func _lock(b, d0: Vector3, s: Dictionary, i: int, pts: PackedVector3Array) -> void:
-	var n := 7
+	var n: int = s.get("seg", [7, 6])[0]
+	var sides: int = s.get("seg", [7, 6])[1]
 	var len_ := float(s["len"]) * (0.75 + 0.5 * _h(i, 6.0))
 	var w0 := float(s["w"]) * (0.8 + 0.45 * _h(i, 7.0))
 	var h0 := float(s["h"]) * (0.8 + 0.4 * _h(i, 8.0))
@@ -676,10 +727,21 @@ static func _lock(b, d0: Vector3, s: Dictionary, i: int, pts: PackedVector3Array
 	var glow := 0.0
 	if float(st.get("glow", 0.0)) > 0.0 and _h(i, 12.0) < float(st["glow"]):
 		glow = 0.6 + 0.4 * _h(i, 13.0)
-	b.paint(Color(_h(i, 14.0), glow, _h(i, 15.0), 1.0), P_LOCK)
+	b.paint(Color(_h(i, 14.0), glow, _h(i, 15.0), 1.0 - float(s.get("soft", 0.0))), P_LOCK)
 	var path := []
 	var nor := []
 	var d := d0
+	if s.has("stop"):
+		# (short hair: a lock ends at the hairline, this far over it, and none runs on over an ear or down the neck)
+		for k in 9:
+			d = (d + _flow(d, s).rotated(d, wander + turn * k / 8.0) * len_ / 8.0).normalized()
+			var p := _head_r(d, true)
+			if p.y < _line(atan2(absf(p.x), p.z)) + float(s["stop"]):
+				if k < 3:
+					return
+				len_ *= k / 8.0
+				break
+		d = d0
 	for k in n + 1:
 		var t := float(k) / n
 		var cap := _cap_r(d)
@@ -701,8 +763,8 @@ static func _lock(b, d0: Vector3, s: Dictionary, i: int, pts: PackedVector3Array
 		var w := w0 * (0.6 + 0.4 * smoothstep(0.0, 0.25, t)) * (1.0 - lerpf(0.94, 0.8, blunt) * tail)
 		var h := h0 * (0.45 + 0.55 * smoothstep(0.0, 0.3, t)) * (1.0 - 0.82 * tail)
 		var ring := []
-		for j in 6:
-			var a := TAU * j / 6.0
+		for j in sides:
+			var a := TAU * j / sides
 			var sn := sin(a)
 			ring.append((path[k] as Vector3) + side * cos(a) * w + up * (sn * h if sn > 0.0 else sn * h * 0.45))
 		rings.append(ring)
@@ -741,12 +803,12 @@ static func _skin_mesh() -> ArrayMesh:
 	if _mine().has("skin_mesh"):
 		return _mine()["skin_mesh"]
 	var b := K.Bag.new()
-	b.use(K.HEAD)
+	b.use(_skin_weights)
 	b.paint(Color(1, 1, 1), P_SKIN)
 	# rows closest through the mouth, the nose and the eyes, columns closest at the front
 	var nc := 70
-	var ths := _spread(68, 0.0, PI, func(th: float) -> float:
-		return 3.0 * exp(-pow((th - 1.12) / 0.17, 2.0)) + 1.0 + 2.4 * smoothstep(0.25, 0.5, th) * smoothstep(2.2, 1.9, th) + 1.4 * exp(-pow((th - 1.62) / 0.12, 2.0)))
+	var ths := _spread(71, 0.0, PI, func(th: float) -> float:
+		return 3.0 * exp(-pow((th - 1.12) / 0.17, 2.0)) + 1.3 * exp(-pow((th - 0.72) / 0.2, 2.0)) + 1.0 + 2.4 * smoothstep(0.25, 0.5, th) * smoothstep(2.2, 1.9, th) + 1.4 * exp(-pow((th - 1.62) / 0.12, 2.0)))
 	var phs := _spread(nc, -PI, PI, func(ph: float) -> float:
 		return 0.9 * exp(-pow(ph / 0.42, 4.0)) + 1.0 + 2.6 * exp(-pow(ph / 0.85, 2.0)) + 1.4 * exp(-pow(ph / 0.35, 2.0)))
 	var rows := []
@@ -755,11 +817,16 @@ static func _skin_mesh() -> ArrayMesh:
 		var row := []
 		for j in nc:
 			var ph: float = phs[j]
-			var p: Vector3 = DC + _head_r(Vector3(sin(th) * sin(ph), -cos(th), sin(th) * cos(ph)))
-			row.append(p)
-			pts.append(p)
+			row.append(DC + _bare_r(Vector3(sin(th) * sin(ph), -cos(th), sin(th) * cos(ph))))
 		rows.append(row)
-	_soften(rows)
+	_soften(rows, ths)
+	var shade := PackedFloat32Array()
+	for row: Array in rows:
+		for j in nc:
+			var q := _to_neck((row[j] as Vector3) - DC)
+			row[j] = DC + q
+			pts.append(row[j])
+			shade.append(_melt * smoothstep(-0.138, -0.118, q.y) * smoothstep(-0.05, 0.03, q.z))
 	# (UV2: how far each point was moved by _warp, which the paint undoes)
 	var moved := []
 	for r: Array in rows:
@@ -772,7 +839,10 @@ static func _skin_mesh() -> ArrayMesh:
 			u.append(Vector2(w.x, w.y))
 		moved.append(u)
 	b.grid(rows, func(p: Vector3) -> Vector3: return p - DC, true, [], moved)
+	for i in shade.size():
+		b.col[i].r = 1.0 - shade[i]     # (the shade where the jaw's underside runs into the neck)
 	_mine()["skin_pts"] = pts
+	b.use(K.HEAD)
 	for s: float in [-1.0, 1.0]:
 		b.group()
 		b.paint(Color(1, 1, 1, 0.85), P_SKIN)
@@ -791,34 +861,45 @@ static func _skin_mesh() -> ArrayMesh:
 	b.use(M.rule())
 	b.paint(Color(1, 1, 1, 0.5), P_SKIN)
 	var nv0: int = b.v.size()
-	M.neck(b, 2.04, 12, 48)
+	M.neck(b, 1.985, 7, 48)     # (its top hidden inside the head's skin, which lies on it from there up: _to_neck)
 	if _f("neck") > 0.0:
 		# (a thick neck: it swells out of any collar up to the jaw)
 		for i in range(nv0, b.v.size()):
 			var p: Vector3 = b.v[i]
 			var c := Vector3(0.0, p.y, M.neck_zc(p.y))
 			b.v[i] = p + (p - c).normalized() * _f("neck") * smoothstep(1.945, 2.01, p.y)
-	_mine()["skin_mesh"] = M.true_normals(b, b.commit())
-	if st.get("none", false):
-		_mine()["skin_mesh"] = _nape(_mine()["skin_mesh"])
+	_mine()["skin_mesh"] = _neck_normals(M.true_normals(b, b.commit()))
 	return _mine()["skin_mesh"]
 
 
-# A bare head's nape: the skull's underside takes the neck's own normals as it nears it, so no line shows where it sits on
-# the neck (hair hides that on every other man).
-static func _nape(m: ArrayMesh) -> ArrayMesh:
+# The head's skin moves with the head, and where it lies on the neck the way the neck does.
+static func _skin_weights(p: Vector3) -> Dictionary:
+	var q := p - DC
+	var r := Vector2(p.x, (p.z - M.neck_zc(p.y)) / 1.05).length()
+	var k := smoothstep(-0.095, -0.125, q.y) * smoothstep(0.03, 0.012, r - _neck_r(q.y))
+	if k <= 0.0:
+		return {"head": 1.0}
+	var w := M.body_weights(p)
+	var out := {"head": 1.0 - k}
+	for n in w:
+		out[n] = float(out.get(n, 0.0)) + float(w[n]) * k
+	return out
+
+
+# Where the head's skin slips into the neck's tube it has the tube's own normals, so no line shows there.
+static func _neck_normals(m: ArrayMesh) -> ArrayMesh:
 	var arr := m.surface_get_arrays(0)
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var part: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
 	for i in v.size():
-		var q := v[i] - DC
-		if c[i].a < 0.97 or q.z > 0.0:
+		var y := v[i].y - DC.y
+		if y > -0.115 or c[i].a < 0.97 or part[i * 4 + 3] > 0.5:
 			continue
-		var k := smoothstep(-0.022, -0.06, q.y) * smoothstep(0.0, -0.045, q.z)
-		if k > 0.0:
-			var out := Vector3(v[i].x, 0.0, v[i].z - M.neck_zc(v[i].y)).normalized()
-			n[i] = n[i].lerp(out, k).normalized()
+		var z := (v[i].z - M.neck_zc(v[i].y)) / 1.05
+		var k := smoothstep(-0.115, -0.134, y) * smoothstep(0.012, 0.003, Vector2(v[i].x, z).length() - _neck_r(y))
+		n[i] = n[i].lerp(M._neck_normal(v[i].y, atan2(z, v[i].x)), k).normalized()
 	arr[Mesh.ARRAY_NORMAL] = n
 	var out_m := ArrayMesh.new()
 	out_m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
@@ -827,10 +908,9 @@ static func _nape(m: ArrayMesh) -> ArrayMesh:
 
 # The jaw's side under the ear and the cheek in front of it eased (MF's lower face is clipped to its outline there, which
 # leaves a level crease from the ear forward that catches the light): a few rounds of averaging over the grid; nothing in
-# front of the mouth's corners, nothing at the jaw's lower edge.
-static func _soften(rows: Array) -> void:
+# front of the mouth's corners, nothing at the jaw's lower edge, nothing behind the ears (_even_back).
+static func _soften(rows: Array, ths: Array) -> void:
 	var n: int = rows[0].size()
-	var bare: bool = st.get("none", false)
 	for pass_ in 14:
 		var next := []
 		for r in rows:
@@ -838,12 +918,57 @@ static func _soften(rows: Array) -> void:
 		for i in range(1, rows.size() - 1):
 			for j in n:
 				var p: Vector3 = (rows[i][j] as Vector3) - DC
-				var k := smoothstep(0.62, 0.95, atan2(absf(p.x), p.z)) * smoothstep(-0.112, -0.085, p.y) * smoothstep(0.045, 0.01, p.y)
-				if bare:
-					k = maxf(k, smoothstep(-0.03, -0.07, p.z) * smoothstep(0.06, 0.02, p.y) * smoothstep(-0.12, -0.1, p.y))
+				var k := smoothstep(0.62, 0.95, atan2(absf(p.x), p.z)) * smoothstep(2.0, 1.5, atan2(absf(p.x), p.z)) * smoothstep(-0.112, -0.085, p.y) * smoothstep(0.045, 0.01, p.y)
 				if k > 0.0:
 					next[i][j] = (rows[i][j] as Vector3).lerp(((rows[i - 1][j] as Vector3) + (rows[i + 1][j] as Vector3)
 							+ (rows[i][(j + 1) % n] as Vector3) + (rows[i][(j + n - 1) % n] as Vector3)) * 0.25, 0.6 * k)
+		for i in rows.size():
+			rows[i] = next[i]
+	_even_back(rows, ths)
+
+
+# Under and behind the ears the same level crease runs on to the nape. There every column of the skin is evened with a
+# curve fitted through the rows round each point (a parabola, so the round of the skull is kept: averaging dented it).
+static func _even_back(rows: Array, ths: Array) -> void:
+	var n: int = rows[0].size()
+	for pass_ in 2:
+		var next := []
+		for r in rows:
+			next.append(r.duplicate())
+		for i in range(6, rows.size() - 6):
+			for j in n:
+				var p: Vector3 = (rows[i][j] as Vector3) - DC
+				var k := smoothstep(1.25, 1.7, atan2(absf(p.x), p.z)) * smoothstep(-0.125, -0.095, p.y) * smoothstep(0.06, 0.03, p.y)
+				if k <= 0.0:
+					continue
+				# least squares of the distance over the angle, about this row
+				var m0 := 0.0
+				var m1 := 0.0
+				var m2 := 0.0
+				var m3 := 0.0
+				var m4 := 0.0
+				var b0 := 0.0
+				var b1 := 0.0
+				var b2 := 0.0
+				for q in range(-6, 7):
+					var x := (float(ths[i + q]) - float(ths[i])) / 0.3
+					if absf(x) >= 1.0:
+						continue
+					var w := (1.0 - x * x) * (1.0 - x * x)
+					var y := ((rows[i + q][j] as Vector3) - DC).length()
+					m0 += w
+					m1 += w * x
+					m2 += w * x * x
+					m3 += w * x * x * x
+					m4 += w * x * x * x * x
+					b0 += w * y
+					b1 += w * x * y
+					b2 += w * x * x * y
+				var det := m0 * (m2 * m4 - m3 * m3) - m1 * (m1 * m4 - m2 * m3) + m2 * (m1 * m3 - m2 * m2)
+				if absf(det) < 1e-9:
+					continue
+				var fit := (b0 * (m2 * m4 - m3 * m3) - m1 * (b1 * m4 - m3 * b2) + m2 * (b1 * m3 - m2 * b2)) / det
+				next[i][j] = DC + p.normalized() * lerpf(p.length(), fit, k)
 		for i in rows.size():
 			rows[i] = next[i]
 
@@ -1224,6 +1349,7 @@ vec3 top_hair(vec3 q, out float al, out float fine) {
 	float wob = 0.05 * (n3(vec3(al * 7.0, sa * 3.0, 2.0)) - 0.5);
 	float lk = (sa + wob) * 12.0;
 	float tone = mix(0.8 + 0.3 * h3(vec3(floor(lk), 3.0, 7.0)), 0.95, smoothstep(0.25, 0.8, fwidth(lk)));
+	if (flow > 1.5) { tone = mix(tone, 0.96, 0.65); }   // (fine combed hair: no broad stripes)
 	float s1 = (sa + wob * 0.6) * 160.0;
 	float g1_ = mix(h3(vec3(floor(s1), 2.0, 5.0)) * (0.8 + 0.2 * sin(fract(s1) * 3.1416)), 0.5, smoothstep(0.3, 0.9, fwidth(s1)));
 	fine = g1_;
@@ -1569,7 +1695,7 @@ void fragment() {
 			float bk = smoothstep(-0.03, -0.07, q.z) * smoothstep(0.075, 0.035, abs(q.x));
 			float r1 = q.y + 0.05 - 3.0 * q.x * q.x;
 			float r2 = q.y + 0.079 - 4.0 * q.x * q.x;
-			c = mix(c, c * vec3(0.68, 0.54, 0.52), bk * 0.7 * max(exp(-pw(r1 / 0.0022, 2.0)), exp(-pw(r2 / 0.0022, 2.0))));
+			c = mix(c, c * vec3(0.68, 0.54, 0.52), bk * 0.4 * max(exp(-pw(r1 / 0.0022, 2.0)), exp(-pw(r2 / 0.0022, 2.0))));
 			c = mix(c, c * 1.1, bk * 0.6 * max(exp(-pw((r1 - 0.008) / 0.005, 2.0)), exp(-pw((r2 - 0.008) / 0.005, 2.0))));
 		}
 		vec3 eq = vec3(abs(rp.x), rp.y, rp.z) - EAR;
@@ -1578,8 +1704,10 @@ void fragment() {
 			c = mix(c, blush_col, er * 0.2);
 			c *= 1.0 - 0.26 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
 		}
-		if (!neck && q.y < -0.1) {
-			c *= 1.0 - 0.1 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);
+		if (!neck && !ear_skin) {   // (a soft shade under the jaw, where it runs into the neck)
+			float under = 1.0 - vcol.r;
+			c *= 1.0 - under * vec3(0.2, 0.27, 0.29);
+			back *= 1.0 - 0.8 * under;
 		}
 		if (!ear_skin && q.y < 0.03 && q.y > -0.2) {
 			// the shave: a cool shadow in the skin that reads at a distance, fine dark hairs up close
@@ -1677,7 +1805,8 @@ void fragment() {
 		float fine = 0.6 * s1 + 0.4 * s2;
 		float tone = 0.82 + 0.34 * h3(vec3(seed * 17.0, 3.0, 1.0));
 		float up = sin(UV.x * 6.2832);
-		float occ = coil ? 0.75 + 0.25 * smoothstep(0.0, 0.5, along) : (0.62 + 0.38 * smoothstep(-0.2, 0.75, up)) * (0.6 + 0.4 * smoothstep(0.0, 0.4, along));
+		float occ = coil ? 0.75 + 0.25 * smoothstep(0.0, 0.5, along) : mix(0.62, 0.86, 1.0 - vcol.a) + (0.38 - 0.24 * (1.0 - vcol.a)) * smoothstep(-0.2, 0.75, up);
+		occ *= coil ? 1.0 : mix(0.6, 0.86, 1.0 - vcol.a) + (0.4 - 0.26 * (1.0 - vcol.a)) * smoothstep(0.0, 0.4, along);
 		hair_c = mix(hair_dark_col, hair_col, 0.42 + 0.58 * fine) * tone;
 		hair_c = mix(hair_c, hair_light_col, (coil ? 0.12 : 0.26) * smoothstep(0.35, 1.0, along) * vcol.b * (0.5 + 0.5 * fine));
 		hair_c *= occ;
