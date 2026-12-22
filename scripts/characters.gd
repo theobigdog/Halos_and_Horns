@@ -696,7 +696,7 @@ static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
 				or (s != "head" and piece_fits(body_kind(str(o[s])), kind)):
 			continue
 		if kind != "classic":
-			o[s] = c if s == "head" or (_piece_ok(s, c, role) and not is_basic(c)) else _first_piece(s, kind, role, c)
+			o[s] = c if s == "head" or (_piece_ok(s, c, role) and piece_fits(body_kind(c), kind) and not is_basic(c)) else _first_piece(s, kind, role, c)
 		else:
 			o[s] = c if options(s, role).any(func(opt): return opt[0] == c) else d[s]
 	return o
@@ -717,8 +717,8 @@ static func _piece_ok(slot: String, v: String, role: String) -> bool:
 
 # The first listed piece for a body (`fallback` if none is).
 static func _first_piece(slot: String, kind: String, role: String, fallback: String) -> String:
-	if (is_basic(fallback) or fallback in BASIC_HEADS) and kind in CUT_BODIES and not basics(slot, role).is_empty():
-		return basics(slot, role)[0]   # (a basic head or piece brings basics, not half of someone's armour)
+	if (is_basic(fallback) or fallback in BASIC_HEADS or body_kind(fallback) == "skeleton") and kind in CUT_BODIES and not basics(slot, role).is_empty():
+		return basics(slot, role)[0]   # (a basic head or piece, or a skull over a basic, brings basics, not half of someone's armour)
 	for e in listed_pieces(role):
 		if body_kind(e[0]) == kind:
 			return e[0]
