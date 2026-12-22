@@ -854,6 +854,7 @@ static func _hip_reach(y: float, c: Vector2, dir: Vector2) -> float:
 # fly and the seat's seam (columns 0 and SEAM_B lie on them, where the other half meets it); below, the thigh's.
 const SEAM_B := 28           # column 0 .. SEAM_B from the fly round the outside to the seat's seam, on to LEG_N inside
 const SPLIT_Y := 0.95        # the crotch
+const CLEAR := 0.007
 
 
 static func _legs_mesh() -> ArrayMesh:
@@ -967,6 +968,12 @@ static func _soften_crotch(b) -> void:
 		var p := at[of[i]]
 		# (and hung a little lower than it was, clear of him)
 		p.y -= 0.02 * smoothstep(0.88, 0.93, p.y) * smoothstep(1.05, 0.96, p.y) * smoothstep(0.1, 0.03, absf(p.x))
+		# (and in front never nearer him than CLEAR: another set's top showed through there as a dark speck)
+		if p.z > 0.0 and absf(p.x) < 0.07 and p.y > M.CROTCH_Y and p.y < 1.1:
+			var a := atan2((p.z - K.curve(M._col(M.TORSO, 3), p.y)) / K.curve(M._col(M.TORSO, 2), p.y), p.x / K.curve(M._col(M.TORSO, 1), p.y))
+			var n := M.torso_normal(p.y, a, 1.0)
+			var gap := (p - M.torso_point(p.y, a, 1.0)).dot(n)
+			p += n * maxf(CLEAR - gap, 0.0) * smoothstep(0.07, 0.045, absf(p.x)) * smoothstep(1.1, 1.06, p.y)
 		b.v[i] = p
 
 

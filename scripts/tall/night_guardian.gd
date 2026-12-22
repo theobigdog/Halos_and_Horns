@@ -229,7 +229,9 @@ static func _jacket_mesh() -> ArrayMesh:
 	for y: float in _jacket_ys():
 		var ex := cloth_x(y)
 		var a0 := M.front_a(y, ex)
-		var a1 := M.front_a(y, -ex) - TAU       # (his right front's edge, the long way round)
+		# (his right front's edge, the long way round: drawn in under its lapel, so no cloth shows beside it at the V)
+		var in_v := smoothstep(1.4, 1.46, y) * smoothstep(1.66, 1.56, y)
+		var a1 := M.front_a(y, -ex - 0.01 * in_v) - TAU
 		var row := []
 		for j in cols + 1:
 			var a := lerpf(a0, a1, float(j) / cols)
@@ -241,6 +243,9 @@ static func _jacket_mesh() -> ArrayMesh:
 				ext = _lap(y) * smoothstep(0.13, 0.06, x)
 			elif j > cols * 3 / 4 and x > ex - 0.03:
 				ext = -0.004 * smoothstep(1.56, 1.5, y)
+			if j > cols * 3 / 4:
+				# (and sunk under the lapel, which is thin there)
+				ext = minf(ext, -0.012 * in_v * smoothstep(-ex - 0.085, -ex - 0.045, x))
 			b.paint(Color(dd.y, 1, 1, 1), P_CLOTH)
 			row.append(b.add(jacket_pt(y, a, ext), Vector2(float(j) / cols, y)))
 		ids.append(row)

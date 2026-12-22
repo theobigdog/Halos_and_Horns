@@ -31,6 +31,7 @@ const KR = preload("res://scripts/tall/krampus.gd")
 const TH = preload("res://scripts/tall/trim_hidden.gd")
 const HALO = preload("res://scripts/tall/snow_angel_halo.gd")
 const WINGS = preload("res://scripts/tall/snow_angel_wings.gd")
+const OverFit = preload("res://scripts/tall/over_fit.gd")
 
 const NAME := "SnowAngel"
 const LABEL := "Snow Angel"
@@ -92,6 +93,8 @@ const CUFF_X1 := 0.992
 # ---- the boots
 const TROUSERS := {"ease_top": 0.016, "ease_knee": 0.026, "hang": 0.081, "taper": 0.86, "hem": 0.335, "stack": 0.019, "knee": 0.009, "fold_h": 0.19}
 const BOOT_TOP := 0.375
+const HIP_D := 0.004           # the trousers' hips off her body (under the jumper's hem, which hangs 7 mm off it)
+const HIP_TOP := 1.2
 
 # Her sneak (character_rig.gd takes it from the upper worn, with any lower): a little less deep than the usual one, so a
 # lifted knee stays under what the coat's front can ride up over. The step itself is the animation's own, at full length
@@ -138,6 +141,8 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 			var kn := Knees.new()
 			kn.name = "Knees"
 			sk.add_child(kn)
+			# (over another set's gown the coat and the scarf on it are pushed out over the skirt: over_fit.gd)
+			OverFit.attach(sk, ["Snow_Coat", "Snow_Scarf"], "Snow_")
 		"lower":
 			K.put(sk, "Snow_Legs", _legs_mesh(), one)
 			K.put(sk, "Snow_Boots", _boots_mesh(), one)
@@ -1012,6 +1017,10 @@ static func _legs_mesh() -> ArrayMesh:
 		return _cache["legs"]
 	var b := K.Bag.new()
 	b.use(F.rule())
+	# (their hips, just off her body: another set's top brings its own underneath, which came through the cloth)
+	b.group()
+	b.paint(Color(1, 1, 1, 1), P_TROUSER)
+	F.torso(b, 30, 1.0, HIP_D, F.CROTCH_Y, HIP_TOP, false)
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		b.paint(Color(1, 1, 1, 1), P_TROUSER)
