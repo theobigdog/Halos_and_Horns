@@ -38,8 +38,16 @@ const GILT_LEAF := 1.0
 
 static var _mats := {}
 
+# What stands on the decorated ones: [the piece, where, how far round, how big].
+const ON_IT := {
+	"furniture/shelf_B_large_decorated": [["furniture/book_set", Vector3(-0.38, 0.045, 0.0), 0.0, 1.0], ["furniture/pictureframe_standing_A", Vector3(0.12, 0.045, 0.045), 0.0, 1.2],
+			["furniture/cactus_small_A", Vector3(0.48, 0.045, 0.0), 0.0, 1.0]],
+	"furniture/shelf_B_small_decorated": [["furniture/lamp_table", Vector3(-0.1, 0.045, 0.0), 0.0, 0.9], ["furniture/book_single", Vector3(0.27, 0.045, 0.0), 0.0, 0.9]],
+}
 
-static func make(root: Node3D, id: String) -> void:
+
+static func make(root: Node3D, full: String) -> void:
+	var id := full.trim_suffix("_decorated")
 	var parts: Array = RM._cached("home_" + id, func() -> Array:
 		var k := {}
 		_build(k, id)
@@ -54,6 +62,8 @@ static func make(root: Node3D, id: String) -> void:
 		mi.set_meta("clean", true)   # (made of its own wood and cloth: no grime blotches over it)
 	if FRAMES.has(id):
 		(root.find_child("Picture", true, false) as MeshInstance3D).material_override = painting_material(FRAMES[id][1])
+	for a: Array in ON_IT.get(full, []):
+		load("res://scripts/refined_furniture.gd")._sub(root, a[0], a[1], a[2], a[3])
 
 
 static func _build(k: Dictionary, id: String) -> void:
@@ -61,6 +71,7 @@ static func _build(k: Dictionary, id: String) -> void:
 		"pictureframe": _frame(k, id)
 		"pillow": _pillow(k, id)
 		"chair": _chair(k, id)
+		"shelf": _shelf(k, id)
 
 
 static func material(bucket: String) -> Material:
@@ -160,22 +171,54 @@ static func turned(st: SurfaceTool, at: Vector3, dir: Vector3, prof: Array, n :=
 		FK.turn(t, pf, n, seed, Callable(), Callable(), 100.0, 100.0 + run))
 
 
-# A cornered outline made ready for TS._board, which draws a smooth curve through what it is given: each corner becomes two
-# points e apart from it, so it comes out crisp, a little eased. (e over half its thickness, or its rim crosses itself.)
-static func crisp(q: Array, e: float) -> Array:
+# An outline with its sharp corners (a turn of over `limit` radians) rounded off, e back from each (over twice sawn's rim).
+static func eased(q: Array, e: float, limit := 0.6) -> Array:
 	var out := []
 	var m := q.size()
 	for i in m:
-		var a: Vector2 = q[i]
-		var b: Vector2 = q[(i + 1) % m]
-		var l := a.distance_to(b)
-		var f := minf(e / l, 0.34)
-		out.append(a.lerp(b, f))
-		if l > e * 6.0:
-			out.append(a.lerp(b, minf(f * 3.0, 0.4)))
-			out.append(b.lerp(a, minf(f * 3.0, 0.4)))
-		out.append(b.lerp(a, f))
+		var a: Vector2 = q[(i - 1 + m) % m]
+		var b: Vector2 = q[i]
+		var c: Vector2 = q[(i + 1) % m]
+		if absf((b - a).angle_to(c - b)) < limit:
+			out.append(b)
+			continue
+		var p := b + (a - b).limit_length(minf(e, a.distance_to(b) * 0.45))
+		var r := b + (c - b).limit_length(minf(e, c.distance_to(b) * 0.45))
+		for j in 4:
+			var t := j / 3.0
+			out.append(p.lerp(b, t).lerp(b.lerp(r, t), t))
 	return out
+
+
+# A board sawn to an outline (counterclockwise or not), `half` thick either side of xf's xy plane, its edges eased by `rim`
+# and rubbed pale there. The grain runs along x, or up y. (TS._board draws a curve through its points, and overshoots
+# where they are unevenly spaced; this one keeps to them.)
+static func sawn(st: SurfaceTool, xf: Transform3D, q: Array, half: float, rim: float, col: Color, seed := 0.3, up_grain := false) -> void:
+	var ins := TS._inset(q, rim)
+	var tris := Geometry2D.triangulate_polygon(PackedVector2Array(ins))
+	if tris.is_empty():
+		push_error("finish_home: a board whose outline crosses itself")
+	var uv := func(p: Vector2, z: float) -> Vector2: return Vector2(p.y, p.x + z) if up_grain else Vector2(p.x, p.y + z)
+	var m := q.size()
+	var way := signf(TS._area(q))
+	for sz: float in [1.0, -1.0]:
+		FK.grp(st, seed)
+		for t in range(0, tris.size(), 3):
+			var c := []
+			for j in 3:
+				var p: Vector2 = ins[tris[t + j]]
+				c.append([xf * Vector3(p.x, p.y, half * sz), _col(col, 1.0), uv.call(p, 0.0)])
+			FK.tri(st, c[0], c[1], c[2], xf.basis * Vector3(0, 0, sz))
+	for band: Array in [[1.0, half, 0.0, half - rim, 0.15], [0.0, half - rim, 0.0, rim - half, 0.8], [0.0, rim - half, 1.0, -half, 0.15]]:
+		FK.grp(st, seed)
+		for i in m:
+			var j := (i + 1) % m
+			var c := []
+			for v: Array in [[i, band[0], band[1]], [j, band[0], band[1]], [j, band[2], band[3]], [i, band[2], band[3]]]:
+				var p := (q[v[0]] as Vector2).lerp(ins[v[0]], v[1])
+				c.append([xf * Vector3(p.x, p.y, v[2]), _col(col, band[4]), uv.call(p, v[2])])
+			var t2: Vector2 = ((q[j] as Vector2) - q[i]).normalized()
+			FK.quad(st, c[0], c[1], c[2], c[3], xf.basis * Vector3(t2.y * way, -t2.x * way, signf(float(band[1]) + float(band[3])) if band[0] != band[2] else 0.0))
 
 
 # FK.sheet, turned whichever way makes its middle face `out`.
@@ -774,10 +817,7 @@ static func _strut(k: Dictionary, xf: Transform3D, sz: Vector2, d: float) -> voi
 	var cut := []   # its outline: narrow at the hinge, a waist, two feet with an arch between them
 	for p: Array in [[-0.5, 0.0], [-0.44, 0.12], [-0.31, 0.4], [-0.27, 0.7], [-0.3, 0.985], [0.3, 0.985], [0.27, 0.7], [0.31, 0.4], [0.44, 0.12], [0.5, 0.0], [0.27, 0.0], [0.16, 0.055], [-0.16, 0.055], [-0.27, 0.0]]:
 		cut.append(Vector2(p[0] * wide, p[1] * l))
-	var tmp := {}
-	FK.into(FK.s(tmp, "w"), Transform3D(bas, foot + Vector3(0, 0.001, 0)), func(t: SurfaceTool) -> void: TS._board(t, crisp(cut, 0.0048), [], 0.0052, _col(WALNUT, 0.75)))
-	bent(w, func(t: SurfaceTool) -> void: FK.into(t, Transform3D(), func(q: SurfaceTool) -> void: _pour(q, tmp["w"])),
-			func(p: Vector3, u: Vector2, c: Color) -> Array: return [p, Vector2(u.y, u.x), c])   # (its grain runs up it)
+	sawn(w, Transform3D(bas, foot + Vector3(0, 0.001, 0)), eased(cut, 0.004), 0.0052, 0.0018, WALNUT, 0.3, true)
 	# the hinge: a leaf on the frame, one on the strut, the barrel between them, four screws
 	var hx := wide * 0.42
 	plank(br, xf * Vector3(0, sz.y * 0.22 + 0.0165, -d * 0.5 - 0.0006), Vector3(hx * 2.0, 0.021, 0.0018), 0.0005, BRASS, 0, 0.3, xf.basis)
@@ -868,6 +908,14 @@ static func _curve2(pts: Array, n: int) -> Array:
 	return out
 
 
+# A loop with a smooth curve through its places from q[a] to q[b], the rest left cornered.
+static func _curve_loop(q: Array, a: int, b: int) -> Array:
+	var out := q.slice(0, a)
+	out.append_array(_curve2(q.slice(a, b + 1), 2))
+	out.append_array(q.slice(b + 1))
+	return out
+
+
 # Behind: the rails' raw backs, a board let in between them, held by turned brass clips; a cord to hang it by.
 static func _frame_back(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: float, wood: Color) -> void:
 	var st := FK.s(k, "h_wood")
@@ -946,6 +994,199 @@ static func _leaf(st: SurfaceTool, at: Vector3, way: Vector3, side: Vector3, l: 
 		var z := h * (0.62 * sin(PI * minf(t * 0.8 + 0.18, 1.0)) + 0.75 * pow(t, 5.0)) * (1.0 - 0.85 * x * x) - h * 0.2 * exp(-pow(x / 0.2, 2.0)) * (1.0 - t)
 		var low := absf(x) * 0.35 + 0.3 * exp(-pow(x / 0.2, 2.0)) * (1.0 - t)
 		return [at + way * l * t + s * (x * hw + bow) + Vector3(0, 0, z - h * 0.12), _col(G.darkened(0.55 * low), 0.0), Vector2(l * t, x)], hand, seed)
+
+
+# ---------------------------------------------------------------- 62: wall shelves
+
+# A top of boards laid side by side along x, a groove between them, under one moulded edge: `at` the middle of its top face,
+# size x by z. edge: bands [[[in from the edge, down from the top], ...], ...], each a smooth curve, from the top's rim to
+# its underside. ends: how wide the boards across its two ends are (0: none, so the edge there is sawn ends).
+static func top_board(st: SurfaceTool, at: Vector3, size: Vector2, edge: Array, boards: int, col: Color, seed := 0.1, ends := 0.0) -> void:
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var rim: float = edge[0][0][0]
+	var g := 0.0016
+	var laid := []   # [x0, x1, z0, z1, along x, seed, neighbours at -x, +x, -z, +z]
+	var bx := hx - (ends if ends > 0.0 else rim)
+	for i in boards:
+		var z0 := lerpf(-hz, hz, float(i) / boards) if i > 0 else -hz + rim
+		var z1 := lerpf(-hz, hz, float(i + 1) / boards) if i < boards - 1 else hz - rim
+		laid.append([-bx, bx, z0, z1, true, fposmod(seed + i * 0.377, 1.0), ends > 0.0, ends > 0.0, i > 0, i < boards - 1])
+	if ends > 0.0:
+		laid.append([-hx + rim, -bx, -hz + rim, hz - rim, false, fposmod(seed + 0.51, 1.0), false, true, false, false])
+		laid.append([bx, hx - rim, -hz + rim, hz - rim, false, fposmod(seed + 0.83, 1.0), true, false, false, false])
+	for b: Array in laid:
+		var c := func(x: float, z: float, dn: float, al: float) -> Array:
+			return [at + Vector3(x, -dn, z), _col(col if dn == 0.0 else col.darkened(0.35), al), Vector2(x, z) if b[4] else Vector2(z, x)]
+		var x0: float = b[0] + (g if b[6] else 0.0)
+		var x1: float = b[1] - (g if b[7] else 0.0)
+		var z0: float = b[2] + (g if b[8] else 0.0)
+		var z1: float = b[3] - (g if b[9] else 0.0)
+		FK.grp(st, b[5])
+		FK.quad(st, c.call(x0, z0, 0.0, 1.0), c.call(x1, z0, 0.0, 1.0), c.call(x1, z1, 0.0, 1.0), c.call(x0, z1, 0.0, 1.0), Vector3.UP)
+		for e: Array in [[b[6], Vector2(x0, z0), Vector2(x0, z1), Vector2(-g, 0), Vector3(-1, 0.6, 0)], [b[7], Vector2(x1, z0), Vector2(x1, z1), Vector2(g, 0), Vector3(1, 0.6, 0)],
+				[b[8], Vector2(x0, z0), Vector2(x1, z0), Vector2(0, -g), Vector3(0, 0.6, -1)], [b[9], Vector2(x0, z1), Vector2(x1, z1), Vector2(0, g), Vector3(0, 0.6, 1)]]:
+			if e[0]:
+				var p: Vector2 = e[1]
+				var q: Vector2 = e[2]
+				var o: Vector2 = e[3]
+				FK.grp(st, b[5])
+				FK.quad(st, c.call(p.x, p.y, 0.0, 0.3), c.call(q.x, q.y, 0.0, 0.3), c.call(q.x + o.x, q.y + o.y, g * 1.5, 1.0), c.call(p.x + o.x, p.y + o.y, g * 1.5, 1.0), e[4])
+	# the edge, mitred round the corners
+	var run := 0.0
+	var low := Vector2.ZERO
+	for bi in edge.size():
+		var pts := []
+		for q: Array in edge[bi]:
+			pts.append(Vector2(q[0], q[1]))
+		if pts.size() > 2:
+			pts = _curve2(pts, 2)
+		for side in 4:
+			var ln := hx if side % 2 == 0 else hz
+			var other := hz if side % 2 == 0 else hx
+			var way: Vector3 = [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT][side]
+			var al: Vector3 = [Vector3.RIGHT, Vector3.BACK, Vector3.RIGHT, Vector3.BACK][side]
+			var cuts := [[-1.0, 1.0, side % 2 == 1 and ends == 0.0, fposmod(seed + (boards - 1) * 0.377 * (1.0 if side == 0 else 0.0), 1.0)]]
+			if ends > 0.0 and side % 2 == 0:   # (long grain between the end boards, their sawn ends either side)
+				var f := (hx - ends) / hx
+				cuts = [[-1.0, -f, true, fposmod(seed + 0.51, 1.0)], [-f, f, false, cuts[0][3]], [f, 1.0, true, fposmod(seed + 0.83, 1.0)]]
+			for ct: Array in cuts:
+				FK.grp(st, ct[3])
+				var r := run
+				for i in pts.size() - 1:
+					var a: Vector2 = pts[i]
+					var b: Vector2 = pts[i + 1]
+					var r2 := r + a.distance_to(b)
+					var c := func(t: float, p: Vector2, v: float) -> Array:
+						var s := t * ln
+						if absf(t) > 0.999:
+							s = signf(t) * (ln - p.x)
+						return [at + al * s + way * (other - p.x) + Vector3(0, -p.y, 0), _col(col, 0.35 if i == 0 and bi == 0 else (0.7 if pts.size() > 2 else 1.0)), Vector2(v - 100.0, s) if ct[2] else Vector2(s, v)]
+					var n := Vector2(b.y - a.y, b.x - a.x)   # (out, up: down the face it looks out; going in, it looks down; coming out, up)
+					var out := way * n.x + Vector3(0, -n.y, 0)
+					FK.quad(st, c.call(ct[0], a, r), c.call(ct[1], a, r), c.call(ct[1], b, r2), c.call(ct[0], b, r2), out)
+					r = r2
+		for i in pts.size() - 1:
+			run += (pts[i] as Vector2).distance_to(pts[i + 1])
+		low = pts[pts.size() - 1]
+	FK.grp(st, seed)
+	var u := _col(col.darkened(0.12), 1.0)
+	var x := hx - low.x
+	var z := hz - low.x
+	FK.quad(st, [at + Vector3(-x, -low.y, -z), u, Vector2(-x, -z)], [at + Vector3(x, -low.y, -z), u, Vector2(x, -z)], [at + Vector3(x, -low.y, z), u, Vector2(x, z)], [at + Vector3(-x, -low.y, z), u, Vector2(-x, z)], Vector3.DOWN)
+
+
+# An eased top edge over a hollow, th thick.
+static func ogee(th: float) -> Array:
+	return [[[0.0045, 0.0], [0.0012, 0.0012], [0.0, 0.0045]], [[0.0, 0.0045], [0.0, th * 0.42]], [[0.0, th * 0.42], [th * 0.09, th * 0.42]],
+			[[th * 0.09, th * 0.42], [th * 0.12, th * 0.6], [th * 0.26, th * 0.76], [th * 0.46, th * 0.82]], [[th * 0.46, th * 0.82], [th * 0.5, th * 0.86], [th * 0.5, th]]]
+
+
+static func _shelf(k: Dictionary, id: String) -> void:
+	var W := 1.5 if "big" in id or "large" in id else 0.75
+	var D := 0.38
+	var w := FK.s(k, "h_wood")
+	if "shelf_A" in id:   # a moulded board on two forged brackets
+		top_board(w, Vector3(0, 0.3, 0), Vector2(W, D), ogee(0.045), 2, OAK, 0.2 if W > 1.0 else 0.6)
+		for s: float in [-1.0, 1.0]:
+			_bracket(k, s * (W * 0.5 - 0.16), D)
+		return
+	# a ledge housed between two shaped ends, its tenons wedged through them, and a shaped back
+	top_board(w, Vector3(0, 0.045, -0.001), Vector2(W - 0.06, D - 0.006), ogee(0.045), 2, OAK, 0.35 if W > 1.0 else 0.75)
+	var cut := []
+	for p: Array in [[0.0, -0.19], [0.0, 0.19], [0.03, 0.19], [0.07, 0.19], [0.1, 0.186], [0.128, 0.172], [0.152, 0.15], [0.178, 0.131], [0.208, 0.123], [0.24, 0.125],
+			[0.268, 0.129], [0.294, 0.122], [0.314, 0.1], [0.324, 0.07], [0.3215, 0.035], [0.312, 0.0], [0.304, -0.05], [0.3, -0.1], [0.3, -0.19]]:
+		cut.append(Vector2(p[0], p[1]))
+	for s: float in [-1.0, 1.0]:
+		var x := s * (W * 0.5 - 0.0205)
+		sawn(w, Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), Vector3(x, 0, 0)), eased(_curve_loop(cut, 6, 16), 0.007), 0.0195, 0.0032, OAK_D, 0.35 + 0.2 * s)
+		for z: float in [-0.1, 0.1]:   # the tenons, sawn off flush, a wedge driven in each
+			plank(w, Vector3(s * (W * 0.5 - 0.005), 0.0235, z), Vector3(0.01, 0.024, 0.07), 0.0012, OAK.lightened(0.05), 0, 0.4 + z + 0.2 * s)
+			plank(w, Vector3(s * (W * 0.5 - 0.0045), 0.0235, z), Vector3(0.0098, 0.0225, 0.0042), 0.0006, WALNUT, 0, 0.7 + z)
+		# (a rosette carved in the roll of the end, on both its faces)
+		for o: float in [-1.0, 1.0]:
+			_round_carving(w, Vector3(x + o * 0.0192, 0.284, 0.083), Vector3(o, 0, 0), 0.027, OAK_D)
+	var back := []
+	var hx := W * 0.5 - 0.038
+	for i in 21:
+		var t := lerpf(-1.0, 1.0, i / 20.0)
+		back.append(Vector2(t * (hx - 0.004), 0.098 + 0.034 * exp(-pow(t / 0.2, 2.0)) + 0.02 * smoothstep(0.72, 1.0, absf(t)) - 0.008 * exp(-pow((absf(t) - 0.42) / 0.16, 2.0))))
+	back.append_array([Vector2(hx, 0.044), Vector2(-hx, 0.044)])
+	sawn(w, Transform3D(Basis(), Vector3(0, 0, -D * 0.5 + 0.0145)), eased(back, 0.007), 0.0125, 0.003, OAK, 0.55)
+	_fan(w, Vector3(0, 0.083, -D * 0.5 + 0.0265), 0.036, OAK)
+
+
+# A flower carved in a round, standing just proud of a face that looks along `out`.
+static func _round_carving(st: SurfaceTool, at: Vector3, out: Vector3, r: float, col: Color) -> void:
+	var d := out.normalized()
+	var x := d.cross(Vector3.BACK if absf(d.z) < 0.9 else Vector3.UP).normalized()
+	FK.into(st, Transform3D(Basis(x, d, x.cross(d)), at), func(t: SurfaceTool) -> void:
+		bent(t, func(q: SurfaceTool) -> void:
+			FK.turn(q, [[r, -0.0006, _col(col, 0.7)], [r * 0.97, 0.0022, _col(col, 0.2)], [r * 0.86, 0.0024, _col(col, 0.2)], [r * 0.8, 0.0006, _col(col.darkened(0.3), 1.0)]], 24, 0.3)
+			FK.turn(q, [[r * 0.8, 0.0006, _col(col.darkened(0.35), 1.0)], [r * 0.7, 0.0024, _col(col, 0.4)], [r * 0.4, 0.0032, _col(col, 0.6)], [r * 0.22, 0.0012, _col(col.darkened(0.3), 1.0)], [r * 0.2, 0.0034, _col(col, 0.4)], [0.0, 0.0044]], 36, 0.6,
+					func(v: float, a: float) -> float: return 1.0 - 0.2 * pow(0.5 + 0.5 * cos(a * 6.0), 1.5) * smoothstep(0.75, 0.2, v) * smoothstep(0.0, 0.1, v + 0.05)),
+				func(p: Vector3, _u: Vector2, c: Color) -> Array: return [p, Vector2(p.x, p.z), c]))
+
+
+# A forged bracket under a shelf whose underside is at y 0.255: a bar up the wall with a leaf for a foot, an arm, and
+# between them one long scroll rolled up tight at both ends, bound to them with collars.
+static func _bracket(k: Dictionary, x: float, D: float) -> void:
+	var st := FK.s(k, "x_iron")
+	var c := Color(0.21, 0.205, 0.21, 0.35)
+	var hi := Color(0.26, 0.255, 0.26, 0.0)
+	var zb := -D * 0.5
+	var bar := []
+	for p: Array in [[0.0, 0.02], [0.006, 0.029], [0.0125, 0.043], [0.0135, 0.055], [0.009, 0.066], [0.0062, 0.074], [0.0095, 0.082], [0.0118, 0.092], [0.012, 0.14], [0.012, 0.2], [0.012, 0.249], [0.0085, 0.2535],
+			[-0.0085, 0.2535], [-0.012, 0.249], [-0.012, 0.2], [-0.012, 0.14], [-0.0118, 0.092], [-0.0095, 0.082], [-0.0062, 0.074], [-0.009, 0.066], [-0.0135, 0.055], [-0.0125, 0.043], [-0.006, 0.029]]:
+		bar.append(Vector2(p[0], p[1]))
+	sawn(st, Transform3D(Basis(), Vector3(x, 0, zb + 0.0045)), bar, 0.0042, 0.0014, c, 0.2)
+	# (the arm, drawn out thin at its end)
+	TS._loft(st, [[Vector3(x, 0.2505, zb + 0.004), 0.0105, 0.0042], [Vector3(x, 0.2505, 0.05), 0.0105, 0.0042], [Vector3(x, 0.2505, 0.145), 0.0085, 0.0038], [Vector3(x, 0.2495, 0.168), 0.004, 0.0028]], Vector3.RIGHT, c, 0.24, 2, 12, Callable(), 0.4)
+	var pts := []
+	var rad := []
+	var a0 := Vector2(zb + 0.05, 0.128)
+	var a1 := Vector2(0.092, 0.2075)
+	var r := 0.0375
+	for i in 19:   # unrolling from the wall...
+		var t := i / 18.0
+		var a := PI - TAU * 1.2 * (1.0 - t)
+		var rr := lerpf(0.0085, r, pow(t, 1.15))
+		pts.append(Vector3(x, a0.y + sin(a) * rr, a0.x + cos(a) * rr))
+		rad.append(Vector2(0.0085, lerpf(0.0022, 0.0036, t)))
+	var p0 := a0 + Vector2(-r, 0)
+	var p1 := a1 + Vector2(r, 0)
+	for i in range(1, 12):   # ...down, out and up to the arm...
+		var q := p0.bezier_interpolate(p0 + Vector2(0, -0.085), p1 + Vector2(0, -0.13), p1, i / 12.0)
+		pts.append(Vector3(x, q.y, q.x))
+		rad.append(Vector2(0.0095, 0.004))
+	for i in 19:   # ...and rolled up again
+		var t := i / 18.0
+		var a := TAU * 1.2 * t
+		var rr := lerpf(r, 0.0085, pow(t, 0.87))
+		pts.append(Vector3(x, a1.y + sin(a) * rr, a1.x + cos(a) * rr))
+		rad.append(Vector2(0.0085, lerpf(0.0036, 0.0022, t)))
+	FK.sweep(st, pts, rad, c, 8, 0.3, Vector3.RIGHT)
+	for a: Vector2 in [a0, a1]:   # (a stud in the eye of each roll)
+		turned(st, Vector3(x - 0.0095, a.y, a.x), Vector3.RIGHT, [[0.0, 0.0, hi], [0.0045, 0.0008], [0.0066, 0.0045], [0.0066, 0.0145], [0.0045, 0.0182], [0.0, 0.019]], 10, 0.5, 1)
+	# a tendril off the scroll into the corner
+	var tp := []
+	var tr := []
+	for i in 15:
+		var t := i / 14.0
+		var a := lerpf(-0.75, TAU * 0.92, t)
+		var rr := lerpf(0.032, 0.0075, t)
+		tp.append(Vector3(x, 0.2 + sin(a) * rr, -0.052 + cos(a) * rr))
+		tr.append(Vector2(0.0062, lerpf(0.003, 0.002, t)))
+	tp.push_front(Vector3(x, 0.1225, -0.046))
+	tr.push_front(Vector2(0.0062, 0.003))
+	tp.push_front(Vector3(x, 0.083, -0.082))
+	tr.push_front(Vector2(0.0062, 0.003))
+	FK.sweep(st, tp, tr, c, 7, 0.6, Vector3.RIGHT)
+	# collars, and the screws in the wall
+	plank(st, Vector3(x, a0.y - 0.004, zb + 0.0085), Vector3(0.0275, 0.012, 0.0172), 0.0022, hi, 0, 0.5)
+	plank(st, Vector3(x, 0.2488, a1.x), Vector3(0.0235, 0.0115, 0.012), 0.0022, hi, 2, 0.5)
+	for y: float in [0.05, 0.16, 0.222]:
+		nail(st, Vector3(x, y, zb + 0.0087), Vector3.BACK, 0.0056, hi)
 
 
 # ---------------------------------------------------------------- the paintings in them

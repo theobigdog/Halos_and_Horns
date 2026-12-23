@@ -34,9 +34,9 @@ const BUILDERS := {
 	"furniture/rug_oval_A": "_rug", "furniture/rug_oval_B": "_rug", "furniture/rug_rectangle_A": "_rug",
 	"furniture/rug_rectangle_B": "_rug", "furniture/rug_rectangle_stripes_A": "_rug",
 	"furniture/rug_rectangle_stripes_B": "_rug",
-	"furniture/shelf_A_big": "_shelf", "furniture/shelf_A_small": "_shelf", "furniture/shelf_B_large": "_shelf",
-	"furniture/shelf_B_large_decorated": "_shelf", "furniture/shelf_B_small": "_shelf",
-	"furniture/shelf_B_small_decorated": "_shelf",
+	"furniture/shelf_A_big": "_home", "furniture/shelf_A_small": "_home", "furniture/shelf_B_large": "_home",
+	"furniture/shelf_B_large_decorated": "_home", "furniture/shelf_B_small": "_home",
+	"furniture/shelf_B_small_decorated": "_home",
 	"furniture/table_low": "_table", "furniture/table_medium": "_table", "furniture/table_medium_long": "_table",
 	"furniture/table_small": "_table",
 }
