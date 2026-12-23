@@ -278,7 +278,7 @@ func _run() -> void:
 		ed._style_pick.item_selected.emit(2)
 		check(int(ed.map["pieces"][ti].get("style", 0)) == 2 and int(MapData.clean({"pieces": [ed.map["pieces"][ti]]})["pieces"][0].get("style", 0)) == 2, "...picking %s keeps it in the map" % stones[2])
 		check(not ed._rows["grass_grow"].visible, "...and no grass slider")
-	# a piece built the same whatever is picked has no row to pick it from; its neighbours in the lists keep theirs
+	# a piece built the same whatever is picked has no row to pick it from; its neighbors in the lists keep theirs
 	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/bench", "look", true],
 			["building:palm", "look", false], ["building:arborvitae", "look", false], ["building:oak", "look", true]]:
 		var ri: int = ed.place(row[0], Vector3(-75, 0, -70))

@@ -386,7 +386,7 @@ static func _funnel(k: Dictionary) -> void:
 	P.lathe(st, [[0.141, 0.0, ORANGE], [0.152, 0.0], [0.157, 0.006], [0.158, 0.016], [0.153, 0.022], [0.149, 0.026],
 			[0.1, 0.07], [0.06, 0.12], [0.036, 0.165], [0.027, 0.182], [0.025, 0.205], [0.024, 0.3], [0.021, 0.305],
 			[0.0175, 0.305], [0.0175, 0.296], [0.019, 0.2], [0.021, 0.18], [0.03, 0.16], [0.137, 0.018], [0.141, 0.0]], Vector3.ZERO, 40)
-	# two moulded rings round the cone (each: its height, the cone's radius there; the cone curves in, see above)
+	# two molded rings round the cone (each: its height, the cone's radius there; the cone curves in, see above)
 	for ring_at: Array in [[0.06, 0.111], [0.1, 0.076]]:
 		var y: float = ring_at[0]
 		var r: float = ring_at[1]

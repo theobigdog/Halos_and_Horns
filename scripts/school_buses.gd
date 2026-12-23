@@ -376,7 +376,7 @@ static func dress(b: Dictionary, c: Dictionary, theme: String) -> void:
 	var zr: float = c["zr"]
 	var zf: float = c["zf"]
 	var uf: float = c["uf"]
-	# the name's ink, and the rails' where they are the same colour: "ink2" on a paint "ink" would be lost on
+	# the name's ink, and the rails' where they are the same color: "ink2" on a paint "ink" would be lost on
 	var ink := V.ink_on(V._paint(th["body"]), [th["ink"], th["ink2"]], th["apart"])
 	var ink_b: String = th["ink_b"] if ink == th["ink"] else "marks"
 	var rail: Color = ink if th["rail"] == th["ink"] else th["rail"]

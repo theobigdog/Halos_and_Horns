@@ -68,7 +68,7 @@ static func ink_on(paint: Color, inks: Array, apart := 0.2) -> Color:
 	return inks[0]
 
 
-# A colour in OKLab, where equal steps look equally far apart.
+# A color in OKLab, where equal steps look equally far apart.
 static func _oklab(c: Color) -> Vector3:
 	var l := c.srgb_to_linear()
 	var p := pow(0.4122 * l.r + 0.5363 * l.g + 0.0514 * l.b, 1.0 / 3.0)

@@ -62,7 +62,7 @@ func _choices() -> void:
 				lost.append(V.PAINTS[i][0])
 		V.RM.style = 0
 		check(lost.is_empty() and V.ink_on(inks[what][0], [inks[what][0], inks[what][1]]) == inks[what][0],
-				"the %s's lettering shows on every paint, and is its own colour as it comes %s" % [what, lost])
+				"the %s's lettering shows on every paint, and is its own color as it comes %s" % [what, lost])
 	var bare := []
 	for kind: String in HB.SIGNS:
 		if kind != "sign_speed" and (Signs.STICKERS.get(kind, []) as Array).size() < 2:
