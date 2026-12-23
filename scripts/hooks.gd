@@ -13,6 +13,7 @@ extends RefCounted
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
+const Finish = preload("res://scripts/finish_hooks.gd")   # (Dec 23: the shapes; _build() below is the old ones)
 
 const KINDS := {
 	"hook_wall": "Wall hook (forged iron)",
@@ -83,7 +84,7 @@ static func make(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Hook"
 	if not _cache.has(kind):
-		_cache[kind] = _build(kind)
+		_cache[kind] = Finish.build(kind)
 	for e: Array in _cache[kind]:
 		var mi := MeshInstance3D.new()
 		mi.name = "m_" + str(e[0])
@@ -105,6 +106,8 @@ static func make(kind: String) -> Node3D:
 
 
 static func _mat(m: String) -> Material:
+	if Finish.F.owns(m):
+		return Finish.F.material(m)
 	match m:
 		"iron": return RM._paint(Color.WHITE, 0.55, 0.6)
 		"brass": return RM._paint(Color.WHITE, 0.32, 0.45)

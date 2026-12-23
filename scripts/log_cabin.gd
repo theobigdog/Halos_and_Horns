@@ -29,6 +29,7 @@
 extends RefCounted
 
 const SandboxProps = preload("res://scripts/sandbox_props.gd")
+const Finish = preload("res://scripts/finish_switches.gd")   # (the wood: Dec 23)
 
 const D := 0.30
 const R := 0.15
@@ -312,7 +313,7 @@ static func material(look: int) -> ShaderMaterial:
 		return _mats[look]
 	if _shader == null:
 		_shader = Shader.new()
-		_shader.code = LOG_SHADER
+		_shader.code = Finish.log_shader()
 	var w: Array = WOOD[look]
 	var sm := ShaderMaterial.new()
 	sm.shader = _shader
@@ -326,6 +327,7 @@ static func material(look: int) -> ShaderMaterial:
 	sm.set_shader_parameter("weather", w[8])
 	sm.set_shader_parameter("rough_side", w[9])
 	sm.set_shader_parameter("rough_cut", w[10])
+	sm.set_shader_parameter("left", Finish.BARK_LEFT[look])
 	_mats[look] = sm
 	return sm
 

@@ -121,6 +121,35 @@ vec3 dyed(vec3 c, vec3 to) {
 	float s = clamp(mix((top - low) / max(top, 0.0001), (hi - lo) / max(hi, 0.0001), 0.75), 0.0, 1.0);
 	return clamp(top * (0.35 + 0.9 * hi), 0.0, 1.0) * mix(vec3(1.0), hue, s);
 }
+// (modes 85 to 89, finish_switches.gd: alpha 1 on a face, 0 on a rubbed arris; UV.x the dirt that lies there)
+vec3 sw_tilt(vec3 n, vec3 slope, mat4 view, mat3 model) {   // a normal in the thing's own space, leaned by its surface's slope there
+	slope -= n * dot(slope, n);
+	return normalize((view * vec4(model * normalize(n - slope), 0.0)).xyz);
+}
+float sw_dress(vec3 p, vec3 n, float sd) {   // stone dressed with a chisel: its strokes in ranks, a soft unevenness, pits
+	vec3 q = abs(n);
+	vec2 f = q.y > max(q.x, q.z) ? p.xz : (q.x > q.z ? p.zy : p.xy);
+	float an = 0.55 + 0.5 * sd;
+	f = vec2(f.x * cos(an) + f.y * sin(an), f.y * cos(an) - f.x * sin(an));
+	float r = f.y * 24.0 + 0.3 * n3(vec3(f * 7.0, sd));
+	float rank = floor(r);
+	float v = fract(r);
+	float t = f.x * 92.0 + rank * 3.7 + v * 1.3;
+	float id = floor(t);
+	float cut = smoothstep(0.0, 0.7, fract(t)) * (1.0 - smoothstep(0.8, 1.0, fract(t)));   // (each stroke short, straight and its own depth)
+	float a0 = 0.05 + 0.25 * h3(vec3(id, rank, sd));
+	cut *= smoothstep(a0, a0 + 0.12, v) * (1.0 - smoothstep(0.8, 0.95, v)) * smoothstep(0.35, 0.75, h3(vec3(id + 31.0, rank, sd)));
+	float pit = smoothstep(0.7, 0.86, n3(p * 92.0 + sd));
+	return cut * 0.0007 + n3(p * 24.0 + sd) * 0.0022 + n3(p * 71.0 + sd) * 0.0007 - pit * 0.0011;
+}
+float sw_lug(vec2 q) {   // tread plate: lens-shaped lugs, leaning left and right by turns
+	vec2 c = q / 0.0275;
+	vec2 id = floor(c);
+	vec2 f = (fract(c) - 0.5) * 0.0275;
+	float s = mod(id.x + id.y, 2.0) < 0.5 ? 0.7071 : -0.7071;
+	vec2 r = vec2(f.x * 0.7071 + f.y * s, f.y * 0.7071 - f.x * s) / vec2(0.0142, 0.0042);
+	return clamp((1.0 - r.x * r.x - abs(r.y)) * 1.7, 0.0, 1.0);
+}
 void fragment() {
 	vec3 col = COLOR.rgb;
 	float al = COLOR.a;
@@ -813,6 +842,110 @@ void fragment() {
 		rough = mix(0.66, 0.44, painted * (1.0 - chip)) + 0.1 * gr;
 		spec = 0.4;
 		hh = year * 0.0004 * (1.0 - painted) + gr * 0.0005 - chip * 0.0009 - cut * 0.003;
+	} else if (mode == 85) {               // dressed stone
+		vec3 n = normalize(ln);
+		float dirt = UV.x;
+		float big = n3(lp * 7.0 + sd);
+		float mid = n3(lp * 31.0 + sd);
+		float gr = n3(lp * 240.0) * seen(240.0, w) + 0.5 * (1.0 - seen(240.0, w));
+		float h0 = sw_dress(lp, n, sd);
+		float e = max(0.0008, w * 0.8);
+		float calm = 1.0 - smoothstep(0.002, 0.007, w);
+		vec3 slope = calm > 0.0 ? (vec3(sw_dress(lp + vec3(e, 0.0, 0.0), n, sd), sw_dress(lp + vec3(0.0, e, 0.0), n, sd), sw_dress(lp + vec3(0.0, 0.0, e), n, sd)) - h0) / e : vec3(0.0);
+		col *= 0.76 + 0.2 * big + 0.16 * mid + 0.2 * gr;
+		col *= 0.9 + 0.16 * smoothstep(0.0008, 0.0034, h0);
+		col = mix(col, col * vec3(1.1, 1.0, 0.86), smoothstep(0.5, 0.8, n3(lp * 5.0 + sd + 20.0)) * 0.5);
+		col = mix(col, vec3(0.86, 0.85, 0.82), smoothstep(0.8, 0.88, n3(lp * 430.0 + 7.0)) * 0.4 * seen(430.0, w));
+		col = mix(col, vec3(0.17, 0.165, 0.16), smoothstep(0.8, 0.88, n3(lp * 480.0 + 19.0)) * 0.4 * seen(480.0, w));
+		float rub = smoothstep(0.35, 0.8, (1.0 - al) + 0.5 * (n3(lp * 60.0 + sd) - 0.5));
+		col = mix(col, col * 1.2 + 0.05, rub * 0.75);
+		float grime = clamp(dirt * (0.55 + 0.75 * n3(lp * 26.0 + 3.0)), 0.0, 1.0);
+		col = mix(col, col * vec3(0.36, 0.33, 0.28), grime);
+		col = mix(col, vec3(0.25, 0.3, 0.13) * (0.7 + 0.6 * gr), smoothstep(0.52, 0.7, n3(lp * 11.0 + 40.0)) * smoothstep(0.35, 0.9, dirt) * 0.7);
+		N = sw_tilt(n, slope * calm * mix(0.55, 1.0, al), VIEW_MATRIX, MODEL_NORMAL_MATRIX);
+		NORMAL = N;
+		rough = 0.9 - 0.12 * rub;
+		spec = 0.22;
+	} else if (mode == 86) {               // tread plate (its lugs on what faces up in its own space)
+		vec3 n = normalize(ln);
+		float dirt = UV.x;
+		float on = smoothstep(0.9, 0.98, abs(n.y)) * step(0.5, al);
+		float see = seen(36.0, w);
+		float h0 = sw_lug(lp.xz);
+		float e = max(0.0005, w * 0.7);
+		vec3 slope = vec3(sw_lug(lp.xz + vec2(e, 0.0)) - h0, 0.0, sw_lug(lp.xz + vec2(0.0, e)) - h0) * 0.0019 / e;
+		float lug = mix(0.24, h0, see) * on;
+		float mot = fb(lp * 9.0 + sd);
+		float fine = n3(vec3(lp.x * 60.0, lp.y * 60.0, lp.z * 900.0)) * seen(900.0, w) + 0.5 * (1.0 - seen(900.0, w));
+		N = sw_tilt(n, slope * on * see + vec3(n3(lp * 45.0 + sd) - 0.5, 0.0, n3(lp * 45.0 + sd + 9.0) - 0.5) * 0.05, VIEW_MATRIX, MODEL_NORMAL_MATRIX);
+		NORMAL = N;
+		rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+		col *= 0.7 + 0.24 * mot + 0.1 * fine;
+		col *= mix(1.0, room(rv, 0.34), 0.7);
+		col = mix(col, vec3(0.86, 0.87, 0.89) * mix(1.0, room(rv, 0.15), 0.6), smoothstep(0.55, 0.95, h0) * on * see * 0.7);
+		col = mix(col, vec3(0.7, 0.71, 0.73), (1.0 - al) * 0.4);
+		col *= 1.0 - 0.42 * on * see * smoothstep(0.0, 0.12, h0) * (1.0 - smoothstep(0.12, 0.4, h0));
+		col = mix(col, col * vec3(0.42, 0.38, 0.33), clamp((dirt + 0.35 * (mot - 0.4) * on) * (1.0 - lug), 0.0, 1.0));
+		metal = 0.35;
+		rough = 0.42 + 0.2 * mot - 0.14 * lug;
+		spec = 0.6;
+	} else if (mode == 87) {               // baked paint on cast metal: knocked through to the primer and the metal along its arrises
+		float dirt = UV.x;
+		float nk = n3(lp * 95.0 + sd) * 0.5 + n3(lp * 230.0 + sd) * 0.3 + n3(lp * 31.0 + sd) * 0.2;
+		float gone = (1.0 - al) * 0.42 + nk - 0.94;
+		float bare = smoothstep(0.0, 0.025, gone);
+		float prim = smoothstep(-0.045, -0.02, gone) - bare;
+		float peel = n3(lp * 380.0) * seen(380.0, w);
+		col *= 0.93 + 0.1 * n3(lp * 14.0 + sd);
+		col *= mix(1.0, room(rv, 0.25), 0.22);
+		col = mix(col, col * 1.12 + 0.03, (1.0 - al) * 0.5);
+		col = mix(col, vec3(0.42, 0.4, 0.37), prim * 0.85);
+		col = mix(col, vec3(0.62, 0.63, 0.65) * (0.72 + 0.4 * n3(lp * 160.0)) * mix(1.0, room(rv, 0.3), 0.5), bare);
+		float grime = clamp(dirt * (0.5 + 0.8 * n3(lp * 60.0 + 3.0)), 0.0, 1.0);
+		col = mix(col, col * vec3(0.4, 0.36, 0.31), grime * 0.85);
+		col *= 1.0 - 0.1 * smoothstep(0.55, 0.8, fb(lp * 24.0 + sd + 9.0));
+		metal = 0.4 * bare;
+		rough = mix(0.36, 0.42, bare) + 0.4 * grime;
+		spec = 0.5;
+		hh = peel * 0.00007 - bare * 0.00025;
+	} else if (mode == 88) {               // cast bronze or gilt: brown in its hollows, green where the wet lies, rubbed bright
+		float dirt = UV.x;
+		float mot = fb(lp * 30.0 + sd);
+		float d1 = n3(lp * 120.0 + sd);
+		float rub = smoothstep(0.25, 0.9, (1.0 - al) + 0.5 * (mot - 0.5));
+		vec3 old = col * vec3(0.52, 0.46, 0.42) * (0.75 + 0.5 * mot);
+		col = mix(old, col * (0.92 + 0.16 * d1), 0.55 + 0.45 * rub);
+		col *= mix(1.0, room(rv, 0.3), 0.6);
+		col = mix(col, col * 1.25 + 0.05, rub * 0.7);
+		col = mix(col, vec3(0.2, 0.36, 0.29) * (0.7 + 0.6 * d1), smoothstep(0.45, 0.7, fb(lp * 17.0 + sd + 5.0) * 0.6 + dirt * 0.55) * (1.0 - rub) * 0.65);
+		col = mix(col, col * 0.45, dirt * 0.5);
+		metal = 0.45;
+		rough = 0.4 + 0.2 * mot - 0.1 * rub;
+		spec = 0.6;
+		hh = mot * 0.0012 + d1 * 0.0003 * seen(120.0, w);
+	} else if (mode == 89) {               // old oiled oak (UV2.x the way its grain runs in x and y)
+		float dirt = UV.x;
+		vec2 gd = vec2(cos(UV2.x), sin(UV2.x));
+		vec3 q = vec3(dot(lp.xy, gd), dot(lp.xy, vec2(-gd.y, gd.x)), lp.z);
+		vec2 heart = vec2(0.09 * (h3(vec3(sd, 1.0, 2.0)) - 0.5), -0.035 - 0.06 * h3(vec3(sd, 3.0, 4.0)));
+		vec2 off = q.yz - heart + 0.016 * (vec2(n3(vec3(q.x * 3.1, q.y * 9.0, sd)), n3(vec3(q.x * 2.3, q.y * 7.0, sd + 5.0))) - 0.5);
+		float rg = length(off) * 175.0 + 0.8 * n3(vec3(q.x * 5.0, q.yz * 40.0) + sd);
+		float rp = fract(rg);
+		float late = mix(0.4, smoothstep(0.3, 0.85, rp) * (1.0 - smoothstep(0.92, 1.0, rp)), seen(175.0, w));
+		float fib = n3(vec3(q.x * 14.0, q.yz * 380.0) + sd) * seen(380.0, w) + 0.5 * (1.0 - seen(380.0, w));
+		float por = smoothstep(0.66, 0.84, n3(vec3(q.x * 34.0, q.yz * 520.0) + sd)) * (1.0 - late) * seen(520.0, w);
+		float big = n3(vec3(q.x * 2.2, q.yz * 13.0) + sd);
+		col *= 0.8 + 0.3 * big + 0.16 * (fib - 0.5);
+		col = mix(col, col * vec3(0.62, 0.55, 0.49), late * 0.52);
+		col *= 1.0 - 0.5 * por;
+		float ck = smoothstep(0.78, 0.83, n3(vec3(q.x * 2.6, q.yz * 75.0) + sd + 30.0)) * seen(75.0, w);   // (a few drying cracks)
+		col *= 1.0 - 0.62 * ck;
+		float rub = smoothstep(0.3, 0.85, (1.0 - al) + 0.5 * (big - 0.5));
+		col = mix(col, col * 1.3 + 0.045, rub * 0.7);
+		col = mix(col, col * vec3(0.4, 0.36, 0.33), clamp(dirt * (0.5 + 0.8 * n3(lp * 40.0 + 3.0)), 0.0, 1.0));
+		rough = 0.62 + 0.14 * late - 0.16 * rub + 0.15 * dirt;
+		spec = 0.32;
+		hh = (fib * 0.00022 - por * 0.0004 - late * 0.0003 - ck * 0.0012) + big * 0.0009;
 	}
 	if (mode == 50) {                      // glazed china (u once round, v out to the rim; 10 more: flat uvs; v 2 and up: under it; alpha 0: bare clay)
 		bool lvl = u > 5.0;
