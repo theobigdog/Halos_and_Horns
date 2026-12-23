@@ -98,7 +98,10 @@ func m(id: String, x: float, z: float, yaw := 0.0, more := {}) -> void:
 	if int(more.get("look", 0)) > 0:
 		p["look"] = int(more["look"])
 	var s: Array = Models.entry(id).get("size", [1, 1, 1])
-	_rest(p, more, Vector3(s[0] * k[0] * int(more.get("repeat", 1)), s[1] * k[1], s[2] * k[2]), x, z, yaw, id)
+	# (a row starts with its first copy centered on the point and runs on along its longer side: its floor is taken where it really is)
+	var run := Models.row_step(id, MapData.vec(k)) * (int(more.get("repeat", 1)) - 1)
+	var mid := Vector2(x, z) + Vector2(run.x, run.z).rotated(-deg_to_rad(yaw)) * 0.5
+	_rest(p, more, Vector3(s[0] * k[0] + absf(run.x), s[1] * k[1], s[2] * k[2] + absf(run.z)), mid.x, mid.y, yaw, id)
 
 
 func _rest(p: Dictionary, more: Dictionary, s: Vector3, x: float, z: float, yaw: float, what: String) -> void:

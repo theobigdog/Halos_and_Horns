@@ -4729,6 +4729,12 @@ func _build_ui() -> void:
 			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
 		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
 			bcats = HollowBuildings.AshStone.cats(bk)
+		elif HollowBuildings.WinterPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.WinterPieces.cats(bk)
+		elif HollowBuildings.NeonSigns.has(bk):
+			bcats = ["Signs", "Street/Road", "Lighting"]
+		elif HollowBuildings.WetStreet.has(bk):
+			bcats = ["Ground", "Street/Road"]
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	built_in.append(["Water (still to a river)", "water", ["Ground"]])

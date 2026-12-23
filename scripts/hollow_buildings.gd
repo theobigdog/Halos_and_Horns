@@ -246,6 +246,10 @@ const KINDS := {
 	"slab_ledge_low": "Slab ledge, low", "slab_ledge_mid": "Slab ledge, middle", "slab_ledge_high": "Slab ledge, high",
 	"stone_pillar_leaning": "Leaning rock pillar",
 	"flame_grass": "Flame-grass (patch)", "flame_grass_strip": "Flame-grass (strip)",
+	# (Dec 23: the maps Snowed In and Last Call: winter_pieces.gd, neon_signs.gd, wet_street.gd; labels as in their KINDS)
+	"winter_tree": "Decorated winter tree", "light_string": "String of colored lights",
+	"neon_sign": "Neon sign (flat on a wall)", "neon_blade": "Neon sign (stands out from a wall)", "neon_arch": "Neon street arch", "neon_wall": "Wall of lights",
+	"wet_street": "Rain-wet shine (lay it over a street)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope"]
@@ -287,6 +291,9 @@ const SandPile = preload("res://scripts/sand_pile.gd")
 const SANDPILES := ["sand_pile"]
 const PowerTriggers = preload("res://scripts/power_triggers.gd")   # (powerables: kinds power_*, never scalable)
 const AshStone = preload("res://scripts/ash_stone.gd")
+const WinterPieces = preload("res://scripts/winter_pieces.gd")   # (Dec 23: the decorated tree, strings of lights)
+const NeonSigns = preload("res://scripts/neon_signs.gd")   # (Dec 23)
+const WetStreet = preload("res://scripts/wet_street.gd")   # (Dec 23)
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
@@ -295,7 +302,8 @@ static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in SmallThings.KINDS or kind in WATERFALLS or kind in RIDES \
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
 		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS \
-		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump")
+		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
+		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind)
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")
@@ -1248,6 +1256,12 @@ static func size(kind: String) -> Vector3:
 		return SandPile.size(kind)
 	if kind in AshStone.KINDS:
 		return AshStone.size(kind)
+	if WinterPieces.has(kind):
+		return WinterPieces.size(kind)
+	if NeonSigns.has(kind):
+		return NeonSigns.size(kind)
+	if WetStreet.has(kind):
+		return WetStreet.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -1313,6 +1327,12 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return SandPile.make(kind, look)
 	if kind in AshStone.KINDS:
 		return AshStone.make(kind, look)
+	if WinterPieces.has(kind):
+		return WinterPieces.make(kind, look)
+	if NeonSigns.has(kind):
+		return NeonSigns.make(kind, look)
+	if WetStreet.has(kind):
+		return WetStreet.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1432,7 +1452,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
 			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind):
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true

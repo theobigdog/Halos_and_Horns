@@ -406,6 +406,13 @@ func set_weather(name: String) -> void:
 	_make_fall(WEATHER[weather]["fall"])
 
 
+# A map whose snow lay before anyone came (map key "snowed", Dec 23): all of it from the first second.
+func settle_snow() -> void:
+	if weather == "snow":
+		snow_cover = 1.0
+		Models.set_snow(snow_cover)
+
+
 # A day/night cycle (a map setting, in minutes): day, dusk, night, dawn, day... Driven by the
 # computer's clock, so everyone online sees the same time of day whenever they joined.
 func set_day_cycle(minutes: float) -> void:

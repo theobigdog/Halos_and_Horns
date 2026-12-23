@@ -1372,6 +1372,8 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.set_time_of_day(map_data["time"])
 	graphics.set_weather(map_data["weather"])
+	if map_data.get("snowed", false):
+		graphics.settle_snow()
 	graphics.set_day_cycle(map_data["cycle"])
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
 	graphics.set_scenery_hell(map_data["backdrop"] in ["hellscape", "lava_swamp"], graphics.SWAMP_LOOK if map_data["backdrop"] == "lava_swamp" else graphics.HELL_LOOK)
