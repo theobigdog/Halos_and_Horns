@@ -29,7 +29,7 @@ const P_BOOT := 13.0     # COLOR.g 1 the sole, .b 1 the shaft (its straps painte
 # two_sided: for cloth seen from both sides (the coat's skirts).
 static func main(skin: String, two_sided := false) -> ShaderMaterial:
 	return K.material("theo_angel" + ("_2" if two_sided else ""),
-			"shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "") + COMMON + MAIN, {"skin_col": Color(skin)})
+			"shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "") + COMMON + (MAIN.replace("//BACK", "if (!FRONT_FACING) { discard; }") if two_sided else MAIN), {"skin_col": Color(skin)})   # (the red lines don't show through to the lining)
 
 
 static func wing() -> ShaderMaterial:
@@ -171,6 +171,12 @@ void fragment() {
 		rough = mix(0.66, 0.44, k);
 		spec = mix(0.3, 0.48, k);
 		metal = 0.12 * k;
+		// (cloth, not foil: it does not flare up white where it is seen edge on)
+		float edge = smoothstep(0.62, 0.95, x);
+		c *= 1.0 - 0.4 * edge;
+		rough = mix(rough, 0.8, edge);
+		spec *= 1.0 - 0.75 * edge;
+		metal *= 1.0 - edge;
 		if (lining < 0.5) {
 			// its pale borders
 			float rimk = smoothstep(0.35, 0.8, vc.r);
@@ -294,6 +300,7 @@ void fragment() {
 		emit = L(vec3(0.55, 0.16, 0.95)) * (0.35 + 0.8 * pow(1.0 - f, 1.5));
 		rough = 0.12; spec = 0.8;
 	} else if (part < 5.5) {
+		//BACK
 		c = vec3(0.42, 0.02, 0.015);
 		emit = redlight(UV2.x, vc.r, t);
 		float f = clamp(dot(n, VIEW), 0.0, 1.0);

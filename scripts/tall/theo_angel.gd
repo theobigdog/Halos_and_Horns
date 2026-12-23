@@ -467,7 +467,7 @@ static func _panel(u: float, v: float, h: float) -> Vector3:
 	var a := (u - 0.5) * 2.0
 	var bot := 0.672 + 0.088 * absf(a)
 	var y := lerpf(1.33, bot, v)
-	var x := a * lerpf(0.088, 0.117, smoothstep(0.0, 0.8, v))
+	var x := a * lerpf(0.088, 0.104, smoothstep(0.0, 0.8, v))
 	var z := lerpf(0.192, 0.238, smoothstep(0.0, 0.75, v)) - 0.9 * x * x + 0.0045 * sin(a * 6.0 + 0.7) * v
 	return Vector3(x, y, z + h)
 
@@ -480,6 +480,9 @@ static func _skirts_mesh() -> ArrayMesh:
 	for s: float in [-1.0, 1.0]:
 		Q.plate(b, func(u: float, v: float, h: float) -> Vector3: return _tail(u, v, h, s), 6, 8, {"thick": 0.01, "rim": 0.0045, "rw": 0.011, "edges": [1, 1, 0, 1], "g": 0.25})
 		Q.plate(b, func(u: float, v: float, h: float) -> Vector3: return _flap(u, v, h, s), 9, 5, {"thick": 0.01, "rim": 0.0045, "rw": 0.0095, "edges": [1, 1, 0, 1], "g": 0.5})
+	# (the front panel goes with both legs at once, only a little more with the nearer one, so it lifts over a knee but isn't pulled wide)
+	var with_both := func(p: Vector3) -> Dictionary: return _skirt_weights(Vector3(p.x * 0.2, p.y, p.z))
+	b.use(with_both)
 	Q.plate(b, _panel, 6, 7, {"thick": 0.011, "rim": 0.0052, "rw": 0.0105, "edges": [1, 1, 0, 1], "g": 0.75})
 	# ---- the red lines
 	b.paint(Color(0, 0, 0), Mat.P_GLOW)
@@ -489,6 +492,7 @@ static func _skirts_mesh() -> ArrayMesh:
 		Q.trace(b, _panel, [Vector2(X.call(0.62), 0.12), Vector2(X.call(0.62), 0.27), Vector2(X.call(0.0), 0.405)], 0.0028, 0.5, [], 0.003, 0.0, 0.05)
 		Q.trace(b, _panel, [Vector2(X.call(0.0), 0.405), Vector2(X.call(0.42), 0.47), Vector2(X.call(0.42), 0.655)], 0.0028, 0.66, [2] if s < 0.0 else [0, 2], 0.003, 0.0095, 0.05)
 		Q.trace(b, _panel, [Vector2(X.call(0.42), 0.53), Vector2(X.call(0.66), 0.565), Vector2(X.call(0.66), 0.605)], 0.0024, 0.72, [2], 0.003, 0.007, 0.05)
+	b.use(_skirt_weights)
 	# down each front of the long coat
 	for s: float in [-1.0, 1.0]:
 		var U := func(x: float) -> float: return x if s > 0.0 else 1.0 - x
