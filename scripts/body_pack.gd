@@ -18,6 +18,32 @@ static func looks() -> Array:
 			var o: Dictionary = Characters.clean_outfit(m[1], team)
 			if Characters.is_tall(o["head"]) and PieceCache.source_hash(Characters.tall_script(o["head"]).resource_path) != "":
 				out.append([team, o])
+	return out + basic_looks()
+
+
+# The basics (Characters.BASICS and BASIC_HEADS belong to no set): every basic head in the clothes it comes with, and the
+# clothes that take longest to cut (about 6 s) on the women's heads. Any other mix is built the first time somebody wears it.
+const SLOW_BASICS := {"woman": ["JeansDemon", "ShortsDemon"]}
+
+
+static func basic_looks() -> Array:
+	var out := []
+	for team in ["angel", "demon"]:
+		var tops: Array = Characters.basics("upper", team)
+		var bottoms: Array = Characters.basics("lower", team)
+		if tops.is_empty() or bottoms.is_empty():
+			continue
+		for h in Characters.tall_names(team):
+			if not h in Characters.BASIC_HEADS:
+				continue
+			var lowers := [bottoms[0]]
+			for b in SLOW_BASICS.get(Characters.body_kind(h), []):
+				if b in bottoms and not b in lowers:
+					lowers.append(b)
+			for low in lowers:
+				var o: Dictionary = Characters.default_outfit(team)
+				o.merge({"head": h, "upper": tops[0], "lower": low}, true)
+				out.append([team, Characters.clean_outfit(o, team)])
 	return out
 
 

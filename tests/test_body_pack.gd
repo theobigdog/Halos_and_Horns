@@ -9,6 +9,7 @@ extends SceneTree
 
 const BodyPack = preload("res://scripts/body_pack.gd")
 const PieceCache = preload("res://scripts/piece_cache.gd")
+const Characters = preload("res://scripts/characters.gd")
 
 var failures := 0
 
@@ -44,6 +45,12 @@ func _run() -> void:
 		var f := FileAccess.open(PieceCache.SHIPPED + PieceCache.SHIPPED_INDEX, FileAccess.READ)
 		var keys: Array = f.get_var().get("keys", [])
 		check(not keys.is_empty() and not keys.any(func(k): return "/sara/" in k), "nothing of the owner-only set is among the %d pieces" % keys.size())
+		# (the basics are in no set, and a piece whose sources have no hash is built without a word: look for each by name)
+		var basic: Array = Characters.BASIC_HEADS + BodyPack.SLOW_BASICS["woman"]
+		for team in ["angel", "demon"]:
+			basic.append_array([Characters.basics("upper", team)[0], Characters.basics("lower", team)[0]])
+		var gone := basic.filter(func(n): return not keys.any(func(k): return str(k).begins_with("piece|%s|" % Characters.tall_script(n).resource_path)))
+		check(gone.is_empty(), "the basic heads and the clothes they come with are among them%s" % ("" if gone.is_empty() else ": not " + ", ".join(gone)))
 		var out := BodyPack.missing(all)
 		check(out.is_empty(), "they are up to date%s" % ("" if out.is_empty() else ": %d missing: run tools/make_body_pack.gd (%s)" % [out.size(), ", ".join(out.slice(0, 4))]))
 	preload("res://scripts/characters.gd").release()
