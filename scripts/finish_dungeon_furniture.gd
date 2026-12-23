@@ -104,6 +104,8 @@ static func board(k: Dictionary, a: Vector3, b: Vector3, w: float, t: float, up:
 		var wide := w if s % 2 == 0 else t
 		acr.append([[0.0, 0.0], [ins / wide, 1.0], [1.0 - ins / wide, 1.0], [1.0, 0.0]] if wide > 0.045 else [[0.0, 0.5], [1.0, 0.5]])
 	for s in 4:
+		if o.has("shut") and s > 1:   # (its back and its foot, in a box that never opens)
+			continue
 		FK.grp(st, sd)
 		var f: Array = acr[s]
 		for i in m - 1:
@@ -1889,10 +1891,13 @@ static func hasp(k: Dictionary, b: String, line: Line, w: float, drop: float, st
 
 
 # A drop handle on an end: out the way it faces, half its half width.
-static func bail(k: Dictionary, b: String, at: Vector3, sx: float, half: float, drop: float, r: float, col: Color, u: float) -> void:
+static func bail(k: Dictionary, b: String, at: Vector3, sx: float, half: float, drop: float, r: float, col: Color, u: float, plain := false) -> void:
 	var bas := Basis(Vector3(0, 0, -sx), Vector3.UP, Vector3(sx, 0, 0))
 	for s: float in [-1.0, 1.0]:
 		var p := at + Vector3(0, 0, s * half)
+		if plain:
+			dome(k, p, bas.z, 0.017 * u, b, _bright(b, col), 7)
+			continue
 		cut(k, Transform3D(bas, p + bas.z * 0.002), _rosette(0.021 * u, 6), 0.004, col, 0.3, 0.0014, Vector2.RIGHT, b, false, 0.15)
 		ring(k, b, circle(p + bas.z * (0.004 + 0.006 * u), bas.z, Vector3.UP, 0.0085 * u, 8), 0.0033 * u, _bright(b, col), 5)
 	var pts := []
@@ -1901,7 +1906,7 @@ static func bail(k: Dictionary, b: String, at: Vector3, sx: float, half: float, 
 		var a := PI * i / 10.0
 		pts.append(at + Vector3(sx * (0.006 + 0.0085 * u + 0.004 * u * sin(a)), -drop * pow(sin(a), 0.62), -cos(a) * half))
 		rad.append(r * lerpf(0.75, 1.3, pow(sin(a), 3.0)))
-	FK.sweep(_s(k, b), pts, rad, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(func(i): return _a(col, col.a * (0.2 if i in [4, 5, 6] else 0.8))), 7, 0.45, Vector3(sx, 0, 0))
+	FK.sweep(_s(k, b), pts, rad, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(func(i): return _a(col, col.a * (0.2 if i in [4, 5, 6] else 0.8))), 5 if plain else 7, 0.45, Vector3(sx, 0, 0))
 
 
 # A leafy spray carved up from `at` along bas.y, l long: a stem of cuts with a pair of leaves at each. b "x_coin": gilded.
@@ -2011,6 +2016,7 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 	var bx := hx - (0.011 if kind == "B" else 0.0)
 	var bz := hz - (0.011 if kind == "B" else 0.0)
 	var y0 := 0.002
+	var bo := {"joint": 1} if open else {"joint": 1, "shut": 1}
 	# ---- the body's boards
 	for s: float in [-1.0, 1.0]:
 		if big:
@@ -2026,8 +2032,8 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 				var a := lerpf(y0, hb, ys[i])
 				var z := lerpf(y0, hb, ys[i + 1])
 				var c := col.lightened(0.14 - 0.07 * i) if kind == "B" else col   # (bleached by salt towards its foot)
-				board(body, Vector3(-bx, (a + z) * 0.5, s * (bz - t * 0.5)), Vector3(bx, (a + z) * 0.5, s * (bz - t * 0.5)), z - a, t, Vector3(0, 0, s), _shade(c, i + s * 3.0), _h(i, 0.3 + 0.1 * s), 0.0035, 2, {"joint": 1})
-				board(body, Vector3(s * (bx - t * 0.5), (a + z) * 0.5, -bz + t), Vector3(s * (bx - t * 0.5), (a + z) * 0.5, bz - t), z - a, t, Vector3(s, 0, 0), _shade(c, i + s * 5.0 + 9.0), _h(i, 0.5 + 0.1 * s), 0.0035, 1, {"joint": 1})
+				board(body, Vector3(-bx, (a + z) * 0.5, s * (bz - t * 0.5)), Vector3(bx, (a + z) * 0.5, s * (bz - t * 0.5)), z - a, t, Vector3(0, 0, s), _shade(c, i + s * 3.0), _h(i, 0.3 + 0.1 * s), 0.0035, 2 if open else 1, bo)
+				board(body, Vector3(s * (bx - t * 0.5), (a + z) * 0.5, -bz + t), Vector3(s * (bx - t * 0.5), (a + z) * 0.5, bz - t), z - a, t, Vector3(s, 0, 0), _shade(c, i + s * 5.0 + 9.0), _h(i, 0.5 + 0.1 * s), 0.0035, 1, bo)
 	var st := _s(body, "x_oak")
 	var under := func(x: float, z: float) -> Array: return [Vector3(x, 0.008, z), _a(col.darkened(0.55), 1.0), Vector2(x, z)]
 	FK.grp(st, 0.4)
@@ -2057,9 +2063,11 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 	var set_in := (0.022 if kind == "B" else 0.01) * u
 	stave_lid(lid, line, inn, hx * 2.0, set_in, col.lightened(0.05) if kind == "B" else col, 0.21, 3 if big else 2, open, 0.0045 if kind == "B" else 0.003)
 	if kind == "B":
-		_sea_chest(body, lid, line, w, hb, u, hx, hz, bx, bz, t, set_in, col)
+		_sea_chest(body, lid, line, w, hb, u, hx, hz, bx, bz, t, set_in, col, open)
 		return
 	# ---- irons: round the lid's ends, over it, up the corners
+	var gap := 1 if open else 2   # (one that never opens has half the nails, and none behind)
+	var sides := [-1.0, 1.0] if open else [1.0]
 	var e0 := (0.036 if big else 0.024) * u
 	var th := 0.005
 	for sx: float in [-1.0, 1.0]:
@@ -2068,7 +2076,7 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 			var e := line.on(line.at[i])
 			path.append([(e[0] as Vector3) + Vector3(sx * hx, 0, 0), Vector3(sx, 0, 0), e[1]])
 		lbar(lid, mb, path, e0, e0, th, mc, 0.4, set_in)
-		for i in range(0, line.p.size() - 1, 1 if big or not open else 2):   # its nails
+		for i in range(0, line.p.size() - 1, 1 if big and open else 2):   # its nails
 			var e := line.on((float(line.at[i]) + float(line.at[i + 1])) * 0.5)
 			_nail(lid, mb, (e[0] as Vector3) + (e[1] as Vector3) * th + Vector3(sx * (hx - e0 * 0.5), 0, 0), e[1], 0.0065 * u, i, mc)
 			_nail(lid, mb, (e[0] as Vector3) - (e[1] as Vector3) * e0 * 0.5 + Vector3(sx * (hx + th), 0, 0), Vector3(sx, 0, 0), 0.0065 * u, i, mc)
@@ -2080,11 +2088,11 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 			for sz: float in [-1.0, 1.0]:
 				flat_strap(body, mb, Vector3(x, y0, sz * hz), Vector3(x, hb - 0.001, sz * hz), Vector3(0, 0, sz), sw, th, mc, 0.55 + sx * 0.1, 0.0)
 			for sd: float in [-1.0, 1.0]:
-				for i in range(0, line.p.size() - 1):
+				for i in range(0, line.p.size() - 1, gap):
 					var e := line.on((float(line.at[i]) + float(line.at[i + 1])) * 0.5)
 					_nail(lid, mb, (e[0] as Vector3) + (e[1] as Vector3) * th + Vector3(x + sd * sw * 0.36, 0, 0), e[1], 0.0052 * u, i + sd * 9.0, mc)
-				for i in 5:
-					for sz: float in [-1.0, 1.0]:
+				for i in range(0, 5, gap):
+					for sz: float in sides:
 						_nail(body, mb, Vector3(x + sd * sw * 0.36, lerpf(y0, hb, (i + 0.5) / 5.0), sz * (hz + th)), Vector3(0, 0, sz), 0.0052 * u, i + sd * 9.0, mc)
 		else:
 			lid_strap(lid, mb, line, x, line.total, 0.03 * u, sw, th, mc, 0.5 + sx * 0.1, u)
@@ -2093,11 +2101,11 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 			_nail(body, mb, Vector3(x, hb - 0.068 * u, hz + th), Vector3.BACK, 0.0085 * u, sx, mc)
 			var lf := line.on(0.068 * u)
 			_nail(lid, mb, (lf[0] as Vector3) + (lf[1] as Vector3) * th + Vector3(x, 0, 0), lf[1], 0.0085 * u, sx + 2.0, mc)
-			for i in range(1, line.p.size() - 1):
+			for i in range(1, line.p.size() - 1, gap):
 				var e := line.on((float(line.at[i]) + float(line.at[i + 1])) * 0.5)
 				_nail(lid, mb, (e[0] as Vector3) + (e[1] as Vector3) * th + Vector3(x, 0, 0), e[1], 0.0085 * u, i, mc)
 			for i in 2:
-				for sz: float in [-1.0, 1.0]:
+				for sz: float in sides:
 					_nail(body, mb, Vector3(x, hb * (0.14 + 0.3 * i), sz * (hz + th)), Vector3(0, 0, sz), 0.0085 * u, i, mc)
 		# the hinge's knuckles
 		FK.sweep(_s(body, mb), [Vector3(x - sw * 0.62, hb, -hz - 0.0015), Vector3(x + sw * 0.62, hb, -hz - 0.0015)], [0.0072 * u, 0.0072 * u], _bright(mb, mc), 8, 0.3, Vector3.UP)
@@ -2109,12 +2117,13 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 				for y: float in [y0, hb - 0.001]:
 					path.append([Vector3(sx * hx, y, sz * hz), Vector3(sx, 0, 0), Vector3(0, 0, sz)])
 				lbar(body, mb, path, e1, e1, th, mc, 0.45)
-				for i in 4:
+				for i in ([0, 1, 2, 3] if open else ([0, 3] if sz > 0.0 else [])):
 					var y := lerpf(y0, hb, (i + 0.5) / 4.0)
 					_nail(body, mb, Vector3(sx * (hx - e1 * 0.55), y, sz * (hz + th)), Vector3(0, 0, sz), 0.0065 * u, i, mc)
 					_nail(body, mb, Vector3(sx * (hx + th), y, sz * (hz - e1 * 0.55)), Vector3(sx, 0, 0), 0.0065 * u, i + 5.0, mc)
 			else:
-				_elbow(body, Vector3(sx * hx, y0, sz * hz), Vector3(sx, 0, 0), Vector3(0, 0, sz), u, th)
+				if open or sz > 0.0:
+					_elbow(body, Vector3(sx * hx, y0, sz * hz), Vector3(sx, 0, 0), Vector3(0, 0, sz), u, th, open)
 	# ---- the lock and the handles
 	var lw := (0.142 if big else 0.165) * u
 	var lh := (0.16 if big else 0.18) * u
@@ -2122,23 +2131,23 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 	lock(body, mb, ly, hz, lw, lh, mc, u)
 	hasp(lid, mb, line, 0.046 * u, (hb - ly - lh * 0.2) / 0.71, 0.0062, mc, u)
 	for sx: float in [-1.0, 1.0]:
-		bail(body, mb, Vector3(sx * hx, hb * 0.66, 0), sx, minf(d * 0.13, 0.12), 0.07 * u, 0.0078 * u, mc, u)
+		bail(body, mb, Vector3(sx * hx, hb * 0.66, 0), sx, minf(d * 0.13, 0.12), 0.07 * u, 0.0078 * u, mc, u, not open)
 	if big:
-		_carve(body, lid, line, w, hb, rise, d, hx, hz, set_in, kind)
+		_carve(body, lid, line, w, hb, rise, d, hx, hz, set_in, kind, open)
 
 
 # A forged plate round the bottom corner at c, an elbow on each of its two faces, their ends drawn out into buds.
 const ELBOW := [Vector2(0, 0), Vector2(0.112, 0), Vector2(0.126, 0.013), Vector2(0.121, 0.03), Vector2(0.104, 0.036), Vector2(0.09, 0.026), Vector2(0.058, 0.03), Vector2(0.036, 0.052), Vector2(0.03, 0.09), Vector2(0.041, 0.108), Vector2(0.036, 0.126), Vector2(0.018, 0.133), Vector2(0, 0.122)]
 
 
-static func _elbow(k: Dictionary, c: Vector3, X: Vector3, Z: Vector3, u: float, th: float) -> void:
+static func _elbow(k: Dictionary, c: Vector3, X: Vector3, Z: Vector3, u: float, th: float, nails: bool) -> void:
 	for f in 2:
 		var n: Vector3 = Z if f == 0 else X
 		var inw: Vector3 = -X if f == 0 else -Z
 		var off := th if f == 0 else -0.0003   # (the front one laps the side one's edge)
 		var q := ELBOW.map(func(v: Vector2) -> Vector2: return Vector2(v.x * u + (0.0 if v.x > 0.0 else -off), v.y * u))
 		cut(k, Transform3D(Basis(inw, Vector3.UP, n), c + n * th * 0.5), q, th, IRON, 0.42 + 0.2 * f, 0.0016, Vector2.RIGHT, "x_iron", false, 0.1)
-		for p: Vector2 in [Vector2(0.108, 0.018), Vector2(0.022, 0.113), Vector2(0.024, 0.024)]:
+		for p: Vector2 in ([Vector2(0.108, 0.018), Vector2(0.022, 0.113), Vector2(0.024, 0.024)] if nails else []):
 			rose(k, c + inw * p.x * u + Vector3(0, p.y * u, 0) + n * th, n, 0.0066 * u, p.x * 9.0 + f)
 
 
@@ -2151,7 +2160,7 @@ static func _nail(k: Dictionary, b: String, at: Vector3, n: Vector3, r: float, s
 
 
 # The chest's carving: a rosette in a ring each side of the lock with leaves above and below, leaves along the lid, a rosette on its ends.
-static func _carve(body: Dictionary, lid: Dictionary, line: Line, w: float, hb: float, rise: float, d: float, hx: float, hz: float, set_in: float, kind: String) -> void:
+static func _carve(body: Dictionary, lid: Dictionary, line: Line, w: float, hb: float, rise: float, d: float, hx: float, hz: float, set_in: float, kind: String, open: bool) -> void:
 	var b := "x_gilt" if kind == "gold" else "x_oak"
 	var c := GOLD_L if kind == "gold" else Color(0.4, 0.265, 0.165)
 	var r := hb * 0.135
@@ -2161,7 +2170,7 @@ static func _carve(body: Dictionary, lid: Dictionary, line: Line, w: float, hb: 
 		scribe(body, at, Basis(), r * 1.14, 0.0032, c, b)
 		spray(body, at + Vector3(0, r * 1.3, 0), Basis(), hb * 0.27, hb * 0.2, c, b)
 		spray(body, at - Vector3(0, r * 1.3, 0), Basis(Vector3.BACK, PI), hb * 0.27, hb * 0.2, c, b)
-		for i: int in [2, 7]:
+		for i: int in ([2, 7] if open else [2]):
 			var e := line.on((float(line.at[i]) + float(line.at[i + 1])) * 0.5)
 			var n: Vector3 = e[1]
 			var bas := Basis(Vector3(sx, 0, 0).cross(n), Vector3(sx, 0, 0), n)
@@ -2175,7 +2184,7 @@ static func _carve(body: Dictionary, lid: Dictionary, line: Line, w: float, hb: 
 
 
 # What makes trunk B a sea chest: a skirting, dovetails, ribs over the lid, rope beckets on cleats, a rope loop over a peg to close it.
-static func _sea_chest(body: Dictionary, lid: Dictionary, line: Line, w: float, hb: float, u: float, hx: float, hz: float, bx: float, bz: float, t: float, set_in: float, col: Color) -> void:
+static func _sea_chest(body: Dictionary, lid: Dictionary, line: Line, w: float, hb: float, u: float, hx: float, hz: float, bx: float, bz: float, t: float, set_in: float, col: Color, open: bool) -> void:
 	var green := Color(0.37, 0.5, 0.43, 0.0)   # (bronze nails, gone green)
 	var sh := 0.046 * u
 	for s: float in [-1.0, 1.0]:   # the skirting, its top edge planed off
@@ -2244,9 +2253,10 @@ static func _sea_chest(body: Dictionary, lid: Dictionary, line: Line, w: float, 
 		rope(body, [pts[4].lerp(pts[5], 0.4), pts[5], pts[6], pts[7], pts[8].lerp(pts[7], 0.4)], rr * 1.34, ROPE.darkened(0.45), 8, true, 0.6)   # (served with tarred twine where a hand goes)
 		for s: float in [-1.0, 1.0]:
 			knot(body, Vector3(sx * (xo + 0.004 * u), y + 0.0005, s * zz), rr * 1.55, ROPE.darkened(0.12), 0.3 + 0.2 * s)
-		if sx > 0.0:
+		if sx > 0.0 and open:
 			barnacles(body, Vector3(sx * bx, hb * 0.27, bz * 0.74), eb, 12, Vector2(0.036, 0.024) * u, 0.0095 * u, 0.37)
-	barnacles(body, Vector3(-bx * 0.74, hb * 0.26, bz), Basis(), 12, Vector2(0.04, 0.02) * u, 0.0095 * u, 0.61)
+	if open:   # (one that never opens stands in a heap of things: it goes without the smallest of its own)
+		barnacles(body, Vector3(-bx * 0.74, hb * 0.26, bz), Basis(), 12, Vector2(0.04, 0.02) * u, 0.0095 * u, 0.61)
 	# the peg on its front, and the loop on the lid that goes over it
 	var py := hb - 0.082 * u
 	turned(body, Transform3D(_to(Vector3.BACK), Vector3(0, py, bz - 0.002)), [[0.024 * u, 0.0], [0.024 * u, 0.006 * u, null, false, true], [0.0105 * u, 0.009 * u], [0.0098 * u, 0.02 * u], [0.0185 * u, 0.027 * u], [0.0195 * u, 0.034 * u], [0.012 * u, 0.041 * u], [0.0, 0.0425 * u]], col.darkened(0.3), 0.7, 10, 2)
@@ -2273,7 +2283,7 @@ static func _sea_chest(body: Dictionary, lid: Dictionary, line: Line, w: float, 
 	for s: float in [-1.0, 1.0]:
 		knot(lid, (hole[0] as Vector3) + (hole[1] as Vector3) * 0.004 * u + Vector3(s * 0.034 * u, 0, 0), 0.0112 * u, ROPE.darkened(0.12), 0.5 + 0.3 * s)
 	# iron hinges behind, eaten by the salt
-	for x: float in [-0.24, 0.24]:
+	for x: float in ([-0.24, 0.24] if open else []):
 		flat_strap(body, "x_iron", Vector3(x * w, hb - 0.002, -bz), Vector3(x * w, hb - 0.14 * u, -bz), Vector3.FORWARD, 0.036 * u, 0.0045, IRON, 0.3, u * 0.8)
 		lid_strap(lid, "x_iron", line, x * w, line.total, line.total - 0.16 * u, 0.036 * u, 0.0045, IRON, 0.35, u * 0.8)
 		FK.sweep(_s(body, "x_iron"), [Vector3(x * w - 0.026 * u, hb, -hz + 0.002), Vector3(x * w + 0.026 * u, hb, -hz + 0.002)], [0.0068 * u, 0.0068 * u], IRON, 8, 0.3, Vector3.UP)
@@ -2552,7 +2562,7 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 		var c: Array = cs[j]
 		var f: float = c[4]
 		var g := signf(c[0])
-		var off: float = float(rows[i][1]) * lerpf(1.0, 0.42, f)
+		var off: float = float(rows[i][1]) * lerpf(1.0, 0.15, f)
 		var up := 1.0 - f
 		off += up * (0.0045 * sin(float(c[0]) * 8.0 + z * 13.0 + 0.5) + 0.0035 * sin(z * 21.0 - float(c[0]) * 12.0)) * smoothstep(0.0, 0.1, z0 - z + 0.02 * float(rows[i][2]))
 		var fold := (0.5 + 0.5 * sin(z * 19.0 + g * 1.7 + sin(z * 7.0) * 1.2)) * 0.011 * f * f
@@ -2592,4 +2602,4 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 
 # How a blanket falls: over a bed's rails, and down onto the floor.
 const FALL_BED := [Vector2(0.4, 0.0), Vector2(0.452, -0.008), Vector2(0.497, -0.034), Vector2(0.531, -0.074), Vector2(0.543, -0.115), Vector2(0.545, -0.155), Vector2(0.545, -0.19)]
-const FALL_FLOOR := [Vector2(0.4, 0.0), Vector2(0.445, -0.01), Vector2(0.476, -0.04), Vector2(0.49, -0.08), Vector2(0.505, -0.105), Vector2(0.53, -0.112)]
+const FALL_FLOOR := [Vector2(0.4, 0.0), Vector2(0.445, -0.01), Vector2(0.476, -0.04), Vector2(0.488, -0.075), Vector2(0.496, -0.1), Vector2(0.512, -0.111)]
