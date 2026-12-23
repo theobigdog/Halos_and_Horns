@@ -286,7 +286,9 @@ static func make(t: Dictionary, snow := false, heights := PackedFloat32Array()) 
 	shape.map_width = n
 	shape.map_depth = n
 	cs.shape = shape
-	cs.scale = Vector3.ONE * step
+	# (a height map's squares are split from corner 10 to 01, the drawn ones and height_at's from 00 to 11: a quarter turn makes them the
+	# same. Up to Dec 23 they weren't, and what you stood on was up to 0.4 m off the land you saw on steep, uneven ground)
+	cs.basis = Basis(Vector3(0, 0, -step), Vector3(0, step, 0), Vector3(step, 0, 0))
 	body.add_child(cs)
 	root.add_child(body)
 	_collide(root, t, h)
@@ -427,6 +429,7 @@ static func _hole_params(m: ShaderMaterial) -> void:
 
 # The land's collision: the height map, and round any hole the squares it touches as a mesh with the hole cut out
 # of it (a height map can't have a hole: those squares are dropped out of the way under it instead).
+# (`turned`: where a height goes in the shape, which lies a quarter turn round: see make)
 static func _collide(root: Node3D, t: Dictionary, h: PackedFloat32Array) -> void:
 	var body := root.get_node_or_null("Body")
 	if body == null:
@@ -442,8 +445,10 @@ static func _collide(root: Node3D, t: Dictionary, h: PackedFloat32Array) -> void
 	hs.resize(n * n)
 	# (you walk on the lava, not in it: it can't be seen through, and a small disguised demon would vanish under it)
 	var least := float(t["water"]) if t["biome"] == "swamp" and t.has("water") else -INF
-	for k in n * n:
-		hs[k] = maxf(h[k], least) / step
+	var turned := func(k: int) -> int: return (k % n) * n + n - 1 - k / n
+	for j in n:
+		for i in n:
+			hs[i * n + n - 1 - j] = maxf(h[j * n + i], least) / step
 	var faces := PackedVector3Array()
 	if not _holes.is_empty():
 		# the squares under a hole lose their corners; every square touching one of those is drawn as a mesh
@@ -487,7 +492,7 @@ static func _collide(root: Node3D, t: Dictionary, h: PackedFloat32Array) -> void
 						faces.append(poly[k])
 						faces.append(poly[k + 1])
 		for c in low:
-			hs[int(c)] = float(low[c]) / step
+			hs[turned.call(int(c))] = float(low[c]) / step
 	if cs:
 		var shape := cs.shape as HeightMapShape3D
 		shape.map_data = hs
