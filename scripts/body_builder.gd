@@ -420,7 +420,11 @@ static func _warm_up(w: Array) -> void:
 	var t := Time.get_ticks_usec()
 	_gave_way = false
 	Characters.yield_build = _better_to_do
+	Characters.build_lock.lock()   # (nobody else is at the kept pieces between the look and the letting go)
+	var had: Dictionary = PieceCache._scenes.duplicate()
 	var rig := Characters.build_unready(w[0], w[1], w[2])
+	PieceCache.let_go(had)   # (its pieces are on disk now: read from there if somebody wears it)
+	Characters.build_lock.unlock()
 	Characters.yield_build = Callable()
 	if rig == null and _gave_way:
 		_mx.lock()

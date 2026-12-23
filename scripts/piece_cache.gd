@@ -48,6 +48,7 @@ const WP_PATH := "res://scripts/wardrobe_pieces.gd"
 
 static var enabled := not OS.has_environment("HH_NO_PIECE_CACHE")
 static var _scenes := {}     # key -> PackedScene (this run)
+static var _files := {}      # key -> the file it can be read from again
 static var _never := {}      # key -> true: can't be kept (built every time)
 static var _hash := {}       # script path -> source hash ("" = unknown)
 static var _table = null     # piece_hashes.gd's HASHES
@@ -127,13 +128,14 @@ static func hull(s: Script, which := "hull") -> PackedVector3Array:
 		var v = f.get_var() if f != null else null
 		if v is PackedVector3Array:
 			_scenes[k] = v
+			_files[k] = at
 			return v
 	var h: PackedVector3Array = s.call(which)
 	_scenes[k] = h
 	if _dir():
 		var f := FileAccess.open(p, FileAccess.WRITE)
-		if f != null:
-			f.store_var(h)
+		if f != null and f.store_var(h):
+			_files[k] = p
 	return h
 
 
@@ -660,6 +662,7 @@ static func _kept(k: String, ship := "") -> PackedScene:
 		var got = ResourceLoader.load(sp, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE)
 		if got is PackedScene and got.can_instantiate():
 			_scenes[k] = got
+			_files[k] = sp
 			from_shipped += 1
 			return got
 	if not FileAccess.file_exists(p):
@@ -669,7 +672,16 @@ static func _kept(k: String, ship := "") -> PackedScene:
 		DirAccess.remove_absolute(p)
 		return null
 	_scenes[k] = ps
+	_files[k] = p
 	return ps
+
+
+# Lets go of what was kept in memory since `had` (a copy of _scenes) and can be read from its file again: after a look
+# built only to have its pieces on disk (body_builder.gd `_warm_up`), which would sit in video memory until the game closes.
+static func let_go(had: Dictionary) -> void:
+	for k in _scenes.keys():
+		if not had.has(k) and FileAccess.file_exists(_files.get(k, "")):
+			_scenes.erase(k)
 
 
 # ---------------- the pieces that come with the game ----------------
@@ -739,7 +751,8 @@ static func _save(k: String, ps: PackedScene) -> void:
 	var ok := ResourceSaver.save(ps, tmp, ResourceSaver.FLAG_COMPRESS) == OK
 	_unstamp()
 	if ok:
-		DirAccess.rename_absolute(tmp, p)
+		if DirAccess.rename_absolute(tmp, p) == OK:
+			_files[k] = p
 	else:
 		DirAccess.remove_absolute(tmp)
 
@@ -852,6 +865,7 @@ static func _read_warm() -> void:
 # Forget this run's kept pieces (a test, or a tool that changed sources).
 static func forget() -> void:
 	_scenes.clear()
+	_files.clear()
 	_never.clear()
 	_hash.clear()
 	_table = null
