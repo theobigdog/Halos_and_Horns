@@ -7,8 +7,9 @@
 #            place. Then Cal leaves, and Dan, the last demon, crashes for good: nobody wins, and no win is paid.
 #   MATCH 2: Dan crashes and is given up on; then he comes back, in the same round, as he was. Cal leaves, and then Dan
 #            too, properly: the last demon leaving is the angels' win.
+#   MATCH 3: Dan is an angel this time: he crashes, and is back among the angels for their win.
 #
-# Usage: GODOT=/path/to/godot tests/test_comeback.sh        (PORT=7777; MATCH="1 2"; RELAY=1 [RPORT=24699]: through a relay
+# Usage: GODOT=/path/to/godot tests/test_comeback.sh        (PORT=7777; MATCH="1 2 3"; RELAY=1 [RPORT=24699]: through a relay
 #        server on this computer). About two minutes a match: a silent player is waited for, on purpose.
 # (bodies built in the background, as in the real game: without it a headless game stands still for seconds on each new look)
 export HH_ASYNC_BODIES=1
@@ -36,7 +37,7 @@ match() {
 	fi
 	bot() { local log=$1; shift; timeout 190 "$GODOT" --headless -- --join=$join $net --autobot --comeback-probe=$OVEN --quit-after-round "$@" > "$OUT/$log.log" 2>&1 & }
 	timeout 200 "$GODOT" --headless -- $host_arg $net --name=Abe --autobot --comeback-probe=$OVEN --autostart=4 --hide=5 --hunt=$hunt --hurt=Dan \
-		--quit-after-round --roles=Abe:angel,Ben:angel,Cal:demon,Dan:demon > "$OUT/host.log" 2>&1 &
+		--quit-after-round --roles=Abe:angel,Ben:angel,Cal:demon,Dan:$([ $n = 3 ] && echo angel || echo demon) > "$OUT/host.log" 2>&1 &
 	local host=$!
 	if [ -n "$relay" ]; then
 		has "$OUT/host.log" '\[room\] code' 60
@@ -52,6 +53,8 @@ match() {
 	if [ $n = 1 ]; then
 		bot Dan_again --name=Dan --again --crash-at=$((dan - 35)); sleep 1
 		bot Cal_too --name=Cal --leave-at=$((cal + 3))
+	elif [ $n = 3 ]; then
+		bot Dan_again --name=Dan --again
 	else
 		has "$OUT/host.log" 'Dan left' 70
 		bot Dan_again --name=Dan --again --leave-at=$((cal - 5))
@@ -82,7 +85,7 @@ returned() {
 	check "...and Ben sees him walk again" "[ \$(wc -l < '$OUT/moves') -gt 2 ]"
 }
 
-for m in ${MATCH:-1 2}; do
+for m in ${MATCH:-1 2 3}; do
 	echo "== match $m"
 	if [ $m = 1 ]; then
 		match 1 112 103 72
@@ -94,6 +97,10 @@ for m in ${MATCH:-1 2}; do
 			"grep -q '\[host\] Cal2 joined' '$OUT/host.log' && grep -q 'comeback-me [0-9.]* angel' '$OUT/Cal_too.log' && ! grep -q 'Cal is back' '$OUT/host.log' && grep -q 'comeback-has 7[3-9].* Cal demon' '$OUT/host.log'"
 		check "the last demon crashes: nobody wins" "grep -q 'round over: The last demon lost their connection. Nobody wins this one.' '$OUT/host.log'"
 		check "...and nobody is paid for a win, only for the round" "grep -q '\[xp\] .*Round' '$OUT/Ben.log' && grep -q '\[xp\] .*Round' '$OUT/host.log' && ! grep -q '\[xp\].*Win' '$OUT/Ben.log' '$OUT/host.log'"
+	elif [ $m = 3 ]; then
+		match 3 45 38 12
+		check "an angel crashes: back in their place, and nobody is called Dan2" "grep -q '\[host\] Dan is back' '$OUT/host.log' && grep -q 'comeback-me [0-9.]* angel' '$OUT/Dan_again.log' && ! grep -q 'comeback-me [0-9.]* demon' '$OUT/Dan_again.log' && ! grep -q 'Dan2' '$OUT/host.log'"
+		check "...and in on the angels' win at the end" "grep -q 'round over: The last demon left. Angels win!' '$OUT/host.log' && grep -q '\[xp\].*Win' '$OUT/Dan_again.log'"
 	else
 		match 2 132 123 50
 		check "Dan is given up on, and let back in after that" "grep -A100000 '\[host\] Dan left' '$OUT/host.log' | grep -q '\[host\] Dan is back'"
