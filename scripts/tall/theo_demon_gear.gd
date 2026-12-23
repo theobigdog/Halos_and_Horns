@@ -81,9 +81,46 @@ static func held() -> Transform3D:
 	return _cache["held"]
 
 
+# The hold, and a cane that never goes through the floor: when he crouches, his wrist tips its foot out in front of him.
+class CaneHold extends "res://scripts/tall/lantern_guide_staff.gd".ArmHold:
+	const FLOOR := 0.004
+	var top := Vector3.ZERO           # the pommel and the foot, as the hand is at rest
+	var foot := Vector3.ZERO
+
+	func _process_modification_with_delta(delta: float) -> void:
+		super(delta)
+		var sk := get_skeleton()
+		if sk == null or _w <= 0.001:
+			return
+		var w := sk.find_bone("wrist.l")
+		var h := sk.find_bone("hand.l")
+		if w < 0 or h < 0:
+			return
+		for k in 4:       # (the wrist turns about itself, not about the pommel: the later passes take up the rest)
+			var at := sk.get_bone_global_pose(h) * sk.get_bone_global_rest(h).affine_inverse()
+			var a := at * top
+			var b := at * foot
+			if b.y >= FLOOR - 0.002:
+				return
+			var l := a.distance_to(b)
+			var c := clampf((a.y - FLOOR) / l, 0.25, 1.0)
+			var d := (b - a) / l
+			var out := Vector3(d.x + 0.45, 0.0, d.z + 0.6).normalized()
+			var q := Quaternion(d, (out * sqrt(1.0 - c * c) + Vector3.DOWN * c).normalized())
+			var g := Basis(Quaternion.IDENTITY.slerp(q, _w)) * sk.get_bone_global_pose(w).basis
+			sk.set_bone_pose_rotation(w, (sk.get_bone_global_pose(sk.get_bone_parent(w)).basis.inverse() * g).get_rotation_quaternion())
+
+
+static func _cane_foot() -> Vector3:       # (in held space)
+	var t: Vector3 = held() * pommel_c()
+	return Vector3(t.x - 0.02, FOOT_Y, t.z + 0.07)
+
+
 static func add_cane(sk: Skeleton3D) -> void:
 	K.hang(sk, "hand.l", "TheoDemon_Cane", _cane_mesh(), Q.solid())
-	var h := ST.ArmHold.new()
+	var h := CaneHold.new()
+	h.top = pommel_c()
+	h.foot = held().affine_inverse() * _cane_foot()
 	h.name = "CaneHold"
 	h.side = 1.0
 	h.wrist = HOLD_WRIST
@@ -100,7 +137,7 @@ static func _cane_mesh() -> ArrayMesh:
 	b.use(["hand.l"])
 	# (built standing in held space, then taken back to the hand at rest)
 	var top: Vector3 = held() * pommel_c()
-	var foot := Vector3(top.x - 0.02, FOOT_Y, top.z + 0.07)
+	var foot := _cane_foot()
 	var d := (foot - top).normalized()
 	var L := top.distance_to(foot)
 	b.paint(Color(1, 0, 0), Q.WOOD)
@@ -183,7 +220,7 @@ static func _trousers(b) -> void:
 	b.group()
 	b.paint(Color(0.86, 0, 0), Q.TROUSER)
 	var base: int = b.v.size()
-	M.torso(b, 28, 1.0, 0.005, M.CROTCH_Y, 1.4)
+	M.torso(b, 26, 1.0, 0.005, M.CROTCH_Y, 1.4)
 	for i in range(base, b.v.size()):
 		var p: Vector3 = b.v[i]
 		b.uv[i] = Vector2(fposmod(atan2(p.x, p.z + 0.01), TAU) / TAU * 44.0, p.y)

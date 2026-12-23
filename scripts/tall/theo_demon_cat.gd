@@ -97,7 +97,7 @@ static func mesh() -> ArrayMesh:
 	G.nets(b, func(p: Vector3) -> float: return maxf(sdf(p), maxf(cy - 0.018 - p.y, cz - 0.016 - p.z)), AABB(HEAD - Vector3(0.08, 0.079, 0.073), Vector3(0.16, 0.141, 0.155)), 0.0095)
 	var fine: int = b.idx.size()
 	b.group()
-	G.nets(b, func(p: Vector3) -> float: return maxf(sdf(p), minf(p.y - cy, p.z - cz)), AABB(Vector3(-0.32, 1.8, -0.27), Vector3(0.56, 0.3, 0.42)), 0.0175)
+	G.nets(b, func(p: Vector3) -> float: return maxf(sdf(p), minf(p.y - cy, p.z - cz)), AABB(Vector3(-0.32, 1.8, -0.27), Vector3(0.56, 0.3, 0.42)), 0.019)
 	# (where the two nets close themselves off inside the cat: not needed, and they'd bend the light at the seam)
 	var keep := PackedInt32Array()
 	for i in range(0, b.idx.size(), 3):

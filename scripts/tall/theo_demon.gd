@@ -121,7 +121,7 @@ static func _chest_mesh() -> ArrayMesh:
 		var y := lerpf(1.68, 1.945, i / 13.0)
 		var row := []
 		for j in 15:
-			row.append(M.torso_th(y, lerpf(-1.15, 1.15, j / 14.0), 0.0, 0.0))
+			row.append(M.torso_th(y, lerpf(-1.15, 1.15, j / 14.0), -0.022 * smoothstep(1.875, 1.945, y), 0.0))
 		rows.append(row)
 	b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0, p.z))
 	_cache["chest"] = b.commit()
@@ -135,7 +135,7 @@ static func _chest_mesh() -> ArrayMesh:
 const SKIRT_W := [[0.24, 0.425], [0.4, 0.392], [0.55, 0.36], [0.7, 0.332], [0.9, 0.298], [1.08, 0.27], [1.24, 0.246], [1.36, 0.23]]
 const SKIRT_D := [[0.24, 0.325], [0.4, 0.296], [0.55, 0.27], [0.7, 0.246], [0.9, 0.218], [1.08, 0.198], [1.24, 0.182], [1.36, 0.17]]
 const EDGE_X := [[0.24, 0.315], [0.45, 0.272], [0.7, 0.226], [1.0, 0.18], [1.2, 0.156], [1.3, 0.146], [1.42, 0.136], [1.55, 0.122],
-		[1.7, 0.106], [1.82, 0.09], [1.9, 0.08]]
+		[1.7, 0.106], [1.8, 0.096], [1.86, 0.113], [1.9, 0.127]]
 const BREAK_Y := 1.44          # where the lapels end down his front
 const SLEEVE_END := 0.9
 static var _edges := {}
@@ -314,7 +314,7 @@ static func _coat_mesh() -> ArrayMesh:
 
 
 static func _button(b, p: Vector3, o: Vector3, r: float) -> void:
-	G.lathe(b, p, o, [[0.0, r], [r * 0.45, r * 1.05], [r * 0.7, r * 0.86], [r * 0.66, r * 0.66], [r * 0.86, r * 0.36], [r * 0.9, r * 0.04]], 9, false)
+	G.lathe(b, p, o, [[0.0, r], [r * 0.5, r * 1.04], [r * 0.66, r * 0.72], [r * 0.88, r * 0.36], [r * 0.9, r * 0.04]], 8, false)
 
 
 # A point on a round section of his arm at x: r out from the arm's middle, `an` round from the top toward his front.
@@ -495,18 +495,18 @@ static func _lapels(b) -> void:
 	for side: float in [-1.0, 1.0]:
 		b.use(M.rule())
 		var at := func(s: float, t: float, d: float) -> Vector3:
-			var y := lerpf(1.808, BREAK_Y - 0.01, t)
+			var y := lerpf(1.852, BREAK_Y - 0.01, t)
 			var ym := lerpf(1.826, BREAK_Y, t)
 			var x := lerpf(K.curve(EDGE_X, y) - 0.016, K.curve(LAPEL_OUT, ym), s)
-			y = lerpf(y, ym, s) - 0.018 * G.g(s - 0.42, 0.28) * (1.0 - smoothstep(0.0, 0.3, t))
+			y = lerpf(y, ym, s) - 0.014 * G.g(s - 0.6, 0.2) * (1.0 - smoothstep(0.0, 0.3, t))
 			# (rolling over at the crease, standing off the chest toward its outer edge)
-			return fc(x * side, y, d + _coat_d(y, 0.4) - 0.02 + 0.013 * sin(PI * minf(s * 1.6, 1.0)) * (1.0 - 0.4 * t) - 0.012 * smoothstep(0.75, 1.0, t))
+			return fc(x * side, y, d + _coat_d(y, 0.4) - 0.02 - 0.012 * smoothstep(0.16, 0.0, t) * smoothstep(0.75, 0.5, s) + 0.013 * sin(PI * minf(s * 1.6, 1.0)) * (1.0 - 0.4 * t) - 0.012 * smoothstep(0.75, 1.0, t))
 		b.paint(Color(1.05, 0, 0), Q.PURPLE)
 		G.plate(b, at, 8, 16, 0.012, 0.038, 0.1)
 		b.paint(Color(1, 0, 0), Q.GOLD)
 		var rim := []
 		for i in 6:
-			rim.append(at.call(lerpf(0.4, 1.0, i / 6.0), 0.0, 0.032))
+			rim.append(at.call(lerpf(0.62, 1.0, i / 6.0), 0.0, 0.032))
 		for i in 21:
 			rim.append(at.call(1.0, i / 20.0, 0.031))
 		G.cord(b, rim, 0.0046, 5)
@@ -524,7 +524,7 @@ static func _lapels(b) -> void:
 		for i in 17:
 			cr.append(cat.call(1.0, i / 16.0, 0.01))
 		for i in 3:
-			cr.append(cat.call(1.0 - (i + 1) / 3.0 * 0.6, 1.0, 0.01))
+			cr.append(cat.call(1.0 - (i + 1) / 3.0 * 0.45, 1.0, 0.01))
 		G.cord(b, cr, 0.0046, 5)
 
 
@@ -536,7 +536,7 @@ static func _jewels(b) -> void:
 	var mc := fc(-0.003, 1.633, 0.026)
 	b.paint(Color(1, 0, 0), Q.GOLD)
 	for side: float in [-1.0, 1.0]:
-		G.chain(b, K.spline([fc(0.083 * side, 1.905, 0.016), fc(0.068 * side, 1.835, 0.024), fc(0.036 * side, 1.75, 0.027), mc + Vector3(0.005 * side, 0.052, 0.002)], 30), 0.0215, 0.0032)
+		G.chain(b, K.spline([fc(0.077 * side, 1.898, 0.008), fc(0.068 * side, 1.835, 0.024), fc(0.036 * side, 1.75, 0.027), mc + Vector3(0.005 * side, 0.052, 0.002)], 30), 0.0215, 0.0032)
 	var mn := Vector3(0, 0.1, 1).normalized()
 	G.torus(b, mc + Vector3(0, 0.05, 0.002), Vector3(1, 0, 0), 0.0075, 0.0024, 8, 4)
 	G.lathe(b, mc, mn, [[-0.004, MEDAL_R - 0.01], [-0.003, MEDAL_R], [0.0035, MEDAL_R + 0.0015], [0.0075, MEDAL_R], [0.0085, MEDAL_R - 0.0032], [0.006, MEDAL_R - 0.0052]], 28, false)

@@ -12,7 +12,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 
 const R := 0.0024            # a bolt's radius (metres, model space)
-const SIDES := 4
+const SIDES := 3
 const PER_ARM := 3           # bolts round each forearm (plus the fist's)
 
 static var _cache := {}

@@ -139,9 +139,9 @@ void fragment() {
 	if (part < 0.5 || (part > 3.5 && part < 4.5)) {
 		if (FRONT_FACING || part > 1.0) {
 			c = coat_cloth(h);
-			satin = 0.85;
-			satin_c = vec3(0.34, 0.78, 0.48);
-			rough = 0.5; spec = 0.45; rim = 0.2;
+			satin = 1.0;
+			satin_c = vec3(0.3, 0.8, 0.45);
+			rough = 0.5; spec = 0.2; rim = 0.12;
 			if (part < 0.5) {
 				// worn pale and yellow at the torn hem
 				float low = smoothstep(0.2, 0.0, vc.b);
@@ -168,8 +168,7 @@ void fragment() {
 			satin_c = vec3(0.6, 0.35, 0.7);
 		}
 		if (part < 0.5) {
-			// frayed little bites along the hem, a few moth holes low down
-			if (vc.b < 0.06 && vn(vec3(rp.x * 150.0, rp.y * 50.0, rp.z * 150.0)) > 0.4 + vc.b * 11.0) { discard; }
+			// a few moth holes low down
 			float hole = vn(vec3(rp.x * 24.0, rp.y * 11.0, rp.z * 21.0) + 5.0);
 			if (rp.y < 0.85 && vc.b < 0.42 && hole > 0.84) { discard; }
 		}
@@ -181,7 +180,7 @@ void fragment() {
 		float e = min(e2.x, e2.y);
 		float st = edge(abs(e - 0.0125), 0.0011) * step(0.35, fract((UV.x + UV.y) * 90.0)) * step(0.02, UV2.x) * step(UV2.y, 5.0);
 		c = mix(c, vec3(0.6, 0.38, 0.56), st * 0.5);
-		rough = 0.38; spec = 0.5; rim = 0.25;
+		rough = 0.38; spec = 0.35; rim = 0.2;
 		satin = 1.0;
 		satin_c = vec3(0.82, 0.5, 0.95);
 		h = 0.0012 * fbm(rp * 50.0) + st * 0.0005;
