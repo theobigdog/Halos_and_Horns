@@ -49,11 +49,11 @@ const CLOTH := {"blue": Color(0.23, 0.44, 0.74), "red": Color(0.74, 0.14, 0.12)}
 const WHITE := Color(0.93, 0.91, 0.86)
 
 const BUILDERS := {
-	"dungeon/banner_blue": "_piece", "dungeon/banner_patternA_blue": "_piece", "dungeon/banner_patternA_red": "_piece",
-	"dungeon/banner_patternB_blue": "_piece", "dungeon/banner_patternB_red": "_piece", "dungeon/banner_patternC_blue": "_piece",
-	"dungeon/banner_patternC_red": "_piece", "dungeon/banner_red": "_piece", "dungeon/banner_shield_blue": "_piece",
-	"dungeon/banner_shield_red": "_piece", "dungeon/banner_thin_blue": "_piece", "dungeon/banner_thin_red": "_piece",
-	"dungeon/banner_triple_blue": "_piece", "dungeon/banner_triple_red": "_piece", "dungeon/barrel_large": "_piece",
+	"dungeon/banner_blue": "_finished", "dungeon/banner_patternA_blue": "_finished", "dungeon/banner_patternA_red": "_finished",
+	"dungeon/banner_patternB_blue": "_finished", "dungeon/banner_patternB_red": "_finished", "dungeon/banner_patternC_blue": "_finished",
+	"dungeon/banner_patternC_red": "_finished", "dungeon/banner_red": "_finished", "dungeon/banner_shield_blue": "_finished",
+	"dungeon/banner_shield_red": "_finished", "dungeon/banner_thin_blue": "_finished", "dungeon/banner_thin_red": "_finished",
+	"dungeon/banner_triple_blue": "_finished", "dungeon/banner_triple_red": "_finished", "dungeon/barrel_large": "_piece",
 	"dungeon/barrel_large_decorated": "_piece", "dungeon/barrel_small": "_piece", "dungeon/barrel_small_stack": "_piece",
 	"dungeon/bed_decorated": "_piece", "dungeon/bed_floor": "_piece", "dungeon/bed_frame": "_piece", "dungeon/bottle_A_brown": "_piece",
 	"dungeon/bottle_A_green": "_piece", "dungeon/bottle_A_labeled_brown": "_piece", "dungeon/bottle_A_labeled_green": "_piece",
@@ -66,7 +66,7 @@ const BUILDERS := {
 	"dungeon/key": "_piece", "dungeon/keyring": "_piece", "dungeon/keyring_hanging": "_piece", "dungeon/plate": "_piece",
 	"dungeon/plate_food_A": "_piece", "dungeon/plate_food_B": "_piece", "dungeon/plate_small": "_piece", "dungeon/plate_stack": "_piece",
 	"dungeon/shelf_large": "_piece", "dungeon/shelf_small": "_piece", "dungeon/shelf_small_candles": "_piece", "dungeon/shelves": "_piece",
-	"dungeon/stool": "_piece", "dungeon/sword_shield": "_piece", "dungeon/sword_shield_broken": "_piece", "dungeon/sword_shield_gold": "_piece",
+	"dungeon/stool": "_piece", "dungeon/sword_shield": "_finished", "dungeon/sword_shield_broken": "_finished", "dungeon/sword_shield_gold": "_finished",
 	"dungeon/table_long": "_piece", "dungeon/table_long_broken": "_piece", "dungeon/table_long_decorated_A": "_piece",
 	"dungeon/table_long_decorated_C": "_piece", "dungeon/table_long_tablecloth": "_piece", "dungeon/table_long_tablecloth_decorated_A": "_piece",
 	"dungeon/table_medium": "_piece", "dungeon/table_medium_broken": "_piece", "dungeon/table_medium_decorated_A": "_piece",
@@ -813,6 +813,15 @@ static func g_rod(k: Dictionary, xf: Transform3D, len: float) -> void:
 
 
 # ---------------------------------------------------------------- every piece
+
+# (banners, shields with swords: finish_banners.gd)
+static func _finished(root: Node3D, id: String) -> void:
+	var fin: GDScript = load("res://scripts/finish_banners.gd")
+	if fin.live:
+		fin.piece(root, id)
+	else:
+		_piece(root, id)
+
 
 static func _piece(root: Node3D, id: String) -> void:
 	_make(root, id, func(k: Dictionary) -> void: _compose(k, id.get_slice("/", 1)))
