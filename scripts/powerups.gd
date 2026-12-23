@@ -46,6 +46,11 @@ static func vanish_time() -> float:
 	return Skills.VANISH_TIME * GameRules.f("vanish_time") + SetBonuses.plus("vanish_time")
 
 
+# The longest an angel's game lets one be gone (net_game.gd s_vanish), as Skills.fear_time_most().
+static func vanish_time_most() -> float:
+	return Skills.VANISH_TIME * GameRules.f("vanish_time") + SetBonuses.most_plus("vanish_time")
+
+
 # Unholy Mending: how much of a demon's starting health it gives back.
 static func heal_amount() -> float:
 	return HEAL_AMOUNT * GameRules.f("heal_amount") * SetBonuses.mult("heal_amount")
@@ -221,6 +226,8 @@ func _remove(id: int, taken: bool) -> void:
 
 # `pos` is where it comes to rest; `from` is where it starts falling from.
 func show_item(id: int, kind: String, pos: Vector3, from: Vector3 = pos, left := LIFETIME) -> void:
+	if items.has(id) and is_instance_valid(items[id]):
+		return   # (told twice: somebody who has just come in hears of a new one both ways)
 	var n := Node3D.new()
 	var angel := kind in ANGEL_KINDS
 	var color: Color = Color(1.0, 0.88, 0.35) if angel else {"heal": Color(0.3, 0.9, 0.35), "vanish": Color(0.6, 0.35, 0.95)}.get(kind, Color(0.9, 0.15, 0.1))

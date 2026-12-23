@@ -151,6 +151,7 @@ func vanish(seconds := 7.0) -> void:
 	_vanish_left = seconds
 	if _aura:
 		_aura.set_kind("")
+	set_flying(false)   # (no update comes to say so while it's gone: the fire and the wings would stay behind)
 	if _visual:
 		_visual.visible = false
 	if is_instance_valid(_old_visual):
@@ -366,10 +367,16 @@ func _physics_process(delta: float) -> void:
 	_pose = _pose.interpolate_with(_pose_to, minf(1.0, delta * 15.0))
 
 
-# Their disguise did its thing (E): the n-th press since they became it.
+# Their disguise did its thing (E): the n-th press since they became it. 0: they took the same kind of prop again, so
+# it's as new. Below 0: how it stands after -n presses, all before our time (put there, not played).
 func play_anim(n: int) -> void:
-	if _visual and form != "":
+	if _visual == null or form == "":
+		return
+	if n > 0:
 		PropLib.PropAnims.press(_visual, form, n)
+		return
+	_rebuild()
+	PropLib.PropAnims.set_state(_visual, form, -n)
 
 
 # A disguise's roll or tip (Ted, Nov 27), relative to where it stands: eased toward each new one.
