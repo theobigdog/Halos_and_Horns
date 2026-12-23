@@ -255,6 +255,16 @@ func _make(k: String, team: String, outfit: Dictionary, show: String) -> void:
 	_busy = false
 
 
+# How far up the camera of a picture is: LIFT, unless the crown names its own ("card_lift" on the node its script
+# makes: the snowflake leans back by just the angle crowns are looked down at, and its card was a thin white line).
+static func card_lift(model: Node3D, show: String) -> float:
+	if show == "crown":
+		for n: Node in model.find_children("*", "Node3D", true, false):
+			if n.has_meta("card_lift"):
+				return float(n.get_meta("card_lift"))
+	return LIFT.get(show, 0.12)
+
+
 # A picture of `model` (on the stage from now on: the last one is freed), framed on what it shows: it is drawn once
 # from afar, then the camera moves so what was drawn fills the frame, twice (any size of thing: a halo, a dragon).
 # show: "crown", "head", "upper", "lower" or "all" (its camera, YAW / LIFT / FILL). An upper body is framed on
@@ -268,7 +278,7 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 		_stage.add_child(model)
 	model.set("wings_open", true)   # (Ted, Dec 20: a demon's wings are out and open in every picture; in the game they shut)
 	model.rotation.y = YAW.get(show, 0.35)
-	var dir := Vector3(0, LIFT.get(show, 0.12), -1).normalized()
+	var dir := Vector3(0, card_lift(model, show), -1).normalized()
 	var focus := Vector3(0, 1.45 if show in ["crown", "head"] else 1.0, 0)
 	var dist := 8.0
 	var vs := Vector2(_view.size)

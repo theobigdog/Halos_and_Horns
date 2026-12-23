@@ -40,6 +40,13 @@ const BONUSES := {
 	"VeiledWarden": {"team": "angel", "mult": {"word_stun": 1.5}, "text": "Holy Word stuns 50% longer"},
 	"SquirrelAngel": {"team": "angel", "mult": {"pu_quick_skills": 1.5}, "text": "Quick Skills lasts 50% longer"},
 	"LanternGuide": {"team": "angel", "wearer": "lantern", "text": "demons' minions near whoever wears it fade away"},
+	# (Dec 22, the six new angels: first guesses for Ted to judge)
+	"Harpist": {"team": "angel", "mult": {"fear_time": 0.75}, "text": "the demons' Fear panic lasts 25% shorter"},
+	"MoonPriestess": {"team": "angel", "plus": {"vanish_time": -1.5}, "text": "the demons' Invisibility lasts 1.5 s shorter"},
+	"NightGuardian": {"team": "angel", "mult": {"cd_dash": 0.75}, "text": "Flying Dash cooldown 25% shorter"},
+	"RoadCaptain": {"team": "angel", "mult": {"cd_kick": 0.75}, "text": "Holy Kick cooldown 25% shorter"},
+	"DiscoAngel": {"team": "angel", "mult": {"stomp_damage": 1.25}, "text": "Cloud Stomp does 25% more damage"},
+	"SnowAngel": {"team": "angel", "mult": {"burst_radius": 0.75}, "text": "the demons' Fire Burst reaches 25% less far"},
 	# ---- demon sets ----
 	"InfernalDragon": {"team": "demon", "mult": {"cd_fire": 0.75}, "text": "Hellfire cooldown 25% shorter"},
 	"MagmaGolem": {"team": "demon", "mult": {"burst_radius": 1.5}, "text": "Fire Burst reaches 50% further"},

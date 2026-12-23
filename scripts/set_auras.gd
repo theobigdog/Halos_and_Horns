@@ -76,6 +76,13 @@ const AURAS := {
 	# (Ted, Dec 17: the Rainbow Keeper and the Sugarwing Seraph got blessings of their own, so full sets and auras)
 	"RainbowKeeper": {"file": "res://scripts/auras/rainbow_keeper.gd"},
 	"SugarwingSeraph": {"file": "res://scripts/auras/sugarwing_seraph.gd"},
+	# (Dec 22: the six new angels)
+	"Harpist": {"file": "res://scripts/auras/harpist.gd"},
+	"MoonPriestess": {"file": "res://scripts/auras/moon_priestess.gd"},
+	"NightGuardian": {"file": "res://scripts/auras/night_guardian.gd"},
+	"RoadCaptain": {"file": "res://scripts/auras/road_captain.gd"},
+	"DiscoAngel": {"file": "res://scripts/auras/disco_angel.gd"},
+	"SnowAngel": {"file": "res://scripts/auras/snow_angel.gd"},
 	# demons
 	"SkunkDemon": {"file": "res://scripts/auras/skunk_demon.gd"},
 	"FoxfireSwindler": {"file": "res://scripts/auras/foxfire_swindler.gd"},

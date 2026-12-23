@@ -120,6 +120,7 @@ const HUNT_CHOICES := [60.0, 120.0, 180.0, 240.0, 300.0]   # (Ted, Dec 9: "1,2,3
 const BOT_COUNT := 3
 var PROP_COUNT := 45            # random props each round (from the map)
 var MAP_HALF := 28.0
+var EDGE: RefCounted = MapData.MapEdge.new()   # where the play area ends, square or not: ask this, not MAP_HALF (map_edge.gd)
 var ANGEL_SPAWN := Vector3(0, 0.1, -24)
 var DEMON_SPAWN := Vector3(0, 0.1, 0)
 # The player's saved choices. Automated runs (the test suites and the bots all run headless, and no player
@@ -1312,6 +1313,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	map_path = path
 	_map_sig = MapData.disk_sig(path) if path != "" and not path in MapData.BUILT_IN else ""
 	MAP_HALF = map_data["size"]
+	EDGE = MapData.MapEdge.of(map_data)
 	CEILING = map_data["ceiling"]
 	PROP_COUNT = map_data["random_props"]
 	SHRINE_POS = Vector3(0, -1000, 0)
@@ -1362,7 +1364,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	graphics.set_weather(map_data["weather"])
 	graphics.set_day_cycle(map_data["cycle"])
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
-	graphics.set_scenery_hell(map_data["backdrop"] == "hellscape")
+	graphics.set_scenery_hell(map_data["backdrop"] in ["hellscape", "lava_swamp"], graphics.SWAMP_LOOK if map_data["backdrop"] == "lava_swamp" else graphics.HELL_LOOK)
 	graphics.set_scenery_ash(map_data["backdrop"] == "ash_day")
 
 
@@ -1408,7 +1410,7 @@ func _add_puddles(half: float) -> void:
 			break
 		var at := Vector3(rng.randf_range(-half * 0.85, half * 0.85), 0.0, rng.randf_range(-half * 0.85, half * 0.85))
 		var r := rng.randf_range(0.8, 1.8)
-		var clear := true
+		var clear: bool = not EDGE.shaped() or EDGE.within(at.x, at.z, r)
 		for p in map_data["pieces"]:
 			var pp := MapData.vec(p["pos"])
 			var reach := 2.0
@@ -1597,7 +1599,11 @@ func _build_map(sliced := false) -> void:
 		_terrain_h = Terrain.unpack(map_data["terrain"])
 		_add_block(Vector3(0, -3.5, 0), Vector3(half * 2 + 2, 1, half * 2 + 2), ground, Vector3.ZERO, false, false, "ground")
 	else:
-		_add_block(Vector3(0, -0.5, 0), Vector3(half * 2 + 2, 1, half * 2 + 2), ground, Vector3.ZERO, false, false, "ground")
+		var floor_block := _add_block(Vector3(0, -0.5, 0), Vector3(half * 2 + 2, 1, half * 2 + 2), ground, Vector3.ZERO, false, false, "ground")
+		if EDGE.shaped() and Backdrop.takes_edge(map_data["backdrop"], 0.0):   # (the scenery draws it, cut to the map's shape)
+			for m in floor_block.get_children():
+				if m is MeshInstance3D:
+					m.free()
 	if map_data["weather"] == "rain" and _terrain_h.is_empty():
 		_add_puddles(half)
 	if map_data["weather"] == "snow" and _terrain_h.is_empty():   # (footprints are drawn on a flat floor)
@@ -1616,7 +1622,9 @@ func _build_map(sliced := false) -> void:
 	# (Ted, Dec 3: sculpted land dug below the wall's foot at y 0, and he walked under it and off the world).
 	var w_lo := 0.0 if _terrain_h.is_empty() else -4.0   # (the land never goes below -3: Terrain clamps it)
 	var top := CEILING + 6.0   # (where the invisible walls end, as before)
-	for side in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:
+	if EDGE.shaped():
+		_add_shaped_walls(w_lo - 1.0, top)
+	for side in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:   # (a shaped map has these too, further out: nothing leaves the square)
 		var w_hi := 4.0
 		if not _terrain_h.is_empty():
 			for k in range(-int(half) - 2, int(half) + 3):
@@ -1635,14 +1643,14 @@ func _build_map(sliced := false) -> void:
 		_add_invisible(Vector3(c.x, w_hi + wall_h * 0.5, c.y), long + Vector3(0, wall_h, 0))
 	_add_invisible(Vector3(0, CEILING + 0.5, 0), Vector3(span, 1, span))   # and a ceiling
 	# What you see instead: a see-through shimmer on the walls' inside faces, only near you (Ted, Dec 14)
-	_barrier = MapBarrier.make(half, w_lo, top, wall_color)
+	_barrier = MapBarrier.make(half, w_lo, top, wall_color, EDGE)
 	world_root.add_child(_barrier)
 	if map_data["backdrop"] == "none":   # (no wall to hide where the floor stops: the ground goes on, looks only)
 		var past := PropLib.mat(ground, "ground")
 		past.uv1_world_triplanar = true   # (the floor is centred on the origin, so its pattern carries on unbroken)
 		world_root.add_child(MapBarrier.ground_past(half, past))
 	# Scenery past the walls (hills, the sea, mountains, a city)
-	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground)
+	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE)
 	var far: Node3D = await OffMain.run(scenery, "scenery", true) if sliced else scenery.call()
 	if token != _map_token:
 		far.free()
@@ -1867,6 +1875,23 @@ func near_pad(pos: Vector3) -> bool:
 	return false
 
 
+# The wall of a map that isn't square (map_edge.gd): as the square one's, a low part everything runs into and, over it, one
+# that only stops bodies.
+func _add_shaped_walls(lo: float, top: float) -> void:
+	var mid := 4.0
+	if not _terrain_h.is_empty():
+		for q: Vector2 in EDGE.pts:
+			for d in [-1.0, 0.0, 1.0, 2.0]:
+				mid = maxf(mid, terrain_height(q + q.normalized() * d) + 4.0)
+	for wall: StaticBody3D in EDGE.walls(lo, mid):
+		wall.name = "MapWall"
+		world_root.add_child(wall)
+	for wall: StaticBody3D in EDGE.walls(mid, maxf(top, mid + 1.0)):
+		wall.collision_layer = BOUNDS_LAYER
+		wall.collision_mask = 0
+		world_root.add_child(wall)
+
+
 func _add_invisible(center: Vector3, size: Vector3) -> void:
 	_add_invisible_to(world_root, center, size)
 
@@ -1894,7 +1919,7 @@ func _random_spot(reach := 0.75) -> Vector3:
 	for _attempt in 60:
 		var edge := MAP_HALF - 1.5 - extra
 		var p := Vector2(rng.randf_range(-edge, edge), rng.randf_range(-edge, edge))
-		var ok := p.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) > 5.0 + extra 				and p.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) > 3.0 + extra
+		var ok: bool = (not EDGE.shaped() or EDGE.within(p.x, p.y, 1.5 + extra)) and p.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) > 5.0 + extra 				and p.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) > 3.0 + extra
 		for st in structures:
 			if ok and p.distance_to(st[0]) < st[1] + extra:
 				ok = false
@@ -2247,7 +2272,11 @@ func spawn_point(for_role: String, index: int) -> Vector3:
 	var base := ANGEL_SPAWN if for_role == "angel" else DEMON_SPAWN
 	var offsets := [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5),
 			Vector3(0, 0, -1.5), Vector3(1.5, 0, 1.5), Vector3(-1.5, 0, 1.5), Vector3(1.5, 0, -1.5)]
-	return base + offsets[index % offsets.size()]
+	var at: Vector3 = base + offsets[index % offsets.size()]
+	if EDGE.shaped():   # (a start by the edge: nobody begins in the wall or past it)
+		var to: Vector2 = EDGE.pull_in(Vector2(at.x, at.z), 0.5)
+		at = Vector3(to.x, at.y, to.y)
+	return at
 
 
 func _spawn_bot(type_name: String, pos: Vector3) -> void:
@@ -3733,8 +3762,9 @@ func _stand_under_view() -> void:
 	if not _fresh(_editor_view) or not is_instance_valid(round_root) or (mode == "online" and (net == null or not net.is_host or not net.test_round)):
 		return
 	var from: Vector3 = _editor_view["pos"]
-	from.x = clampf(from.x, -MAP_HALF + 1.0, MAP_HALF - 1.0)
-	from.z = clampf(from.z, -MAP_HALF + 1.0, MAP_HALF - 1.0)
+	var inside: Vector2 = EDGE.pull_in(Vector2(from.x, from.z), 1.0)
+	from.x = inside.x
+	from.z = inside.y
 	from.y = clampf(from.y, 0.5, CEILING - 0.5)
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 600.0, 1)
 	query.exclude = [player.get_rid()]
@@ -4212,7 +4242,7 @@ var rescue_off := false   # (the test bot playing a cheater: the host's own chec
 # map is down there to stand on but the slab that catches falls under the land (Dec 15, the floating island: nobody
 # may be left standing under the map, out of sight). The host uses it too (net_game.c_state).
 func lost_at(p: Vector3) -> bool:
-	return absf(p.x) >= MAP_HALF + 2.5 or absf(p.z) >= MAP_HALF + 2.5 or p.y < terrain_height(Vector2(p.x, p.z)) - 2.0
+	return not EDGE.within(p.x, p.z, -2.5) or p.y < terrain_height(Vector2(p.x, p.z)) - 2.0
 
 
 func rescue_spot(for_role: String) -> Vector3:
@@ -4864,7 +4894,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				return
 			# (Too far: the point is set high up, so you land on top of whatever is there.)
 			var dest := ground_below(point + Vector3.UP * 0.5)
-			if absf(dest.x) > MAP_HALF - 1.0 or absf(dest.z) > MAP_HALF - 1.0 or point.y > CEILING:
+			if not EDGE.within(dest.x, dest.z, 1.0) or point.y > CEILING:
 				return
 			broadcast_fx("teleport", [from, dest])
 			if mode == "practice":
@@ -6274,6 +6304,7 @@ func _settle_props(near := Vector3.INF) -> void:
 		return
 	var s: RefCounted = Settle.new(round_root.get_world_3d(), get_tree())
 	s.edge = MAP_HALF + 0.5   # (the inner faces of the map's walls: _build_map)
+	s.outline = EDGE
 	var was := {}
 	for i in props.size():
 		var prop = props[i]
