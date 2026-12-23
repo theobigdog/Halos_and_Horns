@@ -326,6 +326,7 @@ static func _hair_mesh() -> ArrayMesh:
 	b.grid(rows, func(p: Vector3) -> Vector3: return p - DC, true)
 	for i in LOCKS.size():
 		_lock(b, LOCKS[i], i)
+	_beard_ends(b)
 	_cache["hair_pts"] = pts
 	_cache["hair"] = b.commit()
 	return _cache["hair"]
@@ -335,16 +336,22 @@ static func _hair_mesh() -> ArrayMesh:
 # [round the head it starts (0 the front, + his left), up from the hairline (radians over the skull), how far it runs on
 # back (radians), how far it swings round as it goes, how high it lifts, its half width, silver 0..1, green 0..1,
 # how much its end curls up]
+const FRONT := 14
 const LOCKS := [
-	# the front: swept up and over toward his left in long waves, silver and green, the ends flicking up
-	[-0.62, 0.03, 0.42, 0.7, 0.018, 0.0125, 0.45, 0.6, 0.03], [-0.5, -0.01, 0.52, 0.95, 0.03, 0.0145, 0.6, 0.45, 0.02],
-	[-0.36, -0.02, 0.44, 1.02, 0.041, 0.015, 0.35, 0.7, 0.034], [-0.22, -0.02, 0.58, 0.95, 0.041, 0.0155, 0.8, 0.25, 0.018],
-	[-0.08, -0.01, 0.42, 0.86, 0.045, 0.0145, 0.6, 0.5, 0.038], [0.06, -0.02, 0.56, 0.74, 0.037, 0.015, 0.75, 0.25, 0.02],
-	[0.2, 0.0, 0.42, 0.62, 0.035, 0.014, 0.3, 0.7, 0.032], [0.35, 0.01, 0.55, 0.42, 0.024, 0.0135, 0.5, 0.35, 0.02],
+	# the front: long loose waves off the hairline, up and over toward his left, silver and green in them
+	[-0.68, 0.03, 0.4, 0.72, 0.024, 0.0115, 0.35, 0.5, 0.012], [-0.55, -0.01, 0.46, 0.84, 0.034, 0.0125, 0.75, 0.3, 0.014],
+	[-0.42, -0.02, 0.4, 0.9, 0.041, 0.013, 0.95, 0.12, 0.022], [-0.29, -0.02, 0.42, 0.98, 0.044, 0.0125, 0.55, 0.45, 0.014],
+	[-0.16, -0.02, 0.32, 0.95, 0.044, 0.013, 0.9, 0.15, 0.024], [-0.03, -0.02, 0.36, 0.92, 0.041, 0.012, 0.4, 0.6, 0.016],
+	[0.1, -0.01, 0.26, 0.86, 0.036, 0.012, 0.75, 0.25, 0.024], [0.24, 0.0, 0.3, 0.74, 0.029, 0.0115, 0.35, 0.45, 0.016],
+	[0.38, 0.01, 0.2, 0.6, 0.021, 0.0105, 0.6, 0.25, 0.018],
+	# and thinner ones loose over those, their ends flicked up, one the other way
+	[-0.5, 0.07, 0.55, 0.66, 0.041, 0.0068, 0.5, 0.45, 0.034], [-0.25, 0.06, 0.52, 0.72, 0.052, 0.0072, 0.95, 0.05, 0.034],
+	[-0.03, 0.06, 0.46, 0.64, 0.052, 0.0068, 0.3, 0.7, 0.04], [0.17, 0.07, 0.4, 0.66, 0.044, 0.0064, 0.8, 0.2, 0.034],
+	[-0.36, 0.12, 0.44, -0.3, 0.034, 0.0066, 0.4, 0.35, 0.03],
 	# behind them, over the top: dark, a green or a gray streak here and there, each its own way
-	[-0.5, 0.36, 0.7, 0.5, 0.022, 0.0165, 0.2, 0.15, 0.026], [-0.2, 0.42, 0.85, -0.35, 0.026, 0.017, 0.2, 0.5, 0.022],
-	[0.12, 0.38, 0.75, 0.45, 0.028, 0.0165, 0.35, 0.1, 0.028], [0.46, 0.34, 0.85, 0.3, 0.02, 0.016, 0.1, 0.4, 0.02],
-	[-0.95, 0.72, 0.8, -0.35, 0.013, 0.017, 0.2, 0.15, 0.018], [0.95, 0.7, 0.8, 0.45, 0.013, 0.017, 0.2, 0.15, 0.018],
+	[-0.5, 0.36, 0.7, 0.5, 0.024, 0.0165, 0.2, 0.15, 0.022], [-0.2, 0.42, 0.85, -0.35, 0.028, 0.017, 0.2, 0.5, 0.02],
+	[0.12, 0.38, 0.75, 0.45, 0.03, 0.0165, 0.35, 0.1, 0.024], [0.46, 0.34, 0.85, 0.3, 0.022, 0.016, 0.1, 0.4, 0.018],
+	[-0.95, 0.72, 0.8, -0.35, 0.013, 0.017, 0.2, 0.15, 0.016], [0.95, 0.7, 0.8, 0.45, 0.013, 0.017, 0.2, 0.15, 0.016],
 	# down the back of his head, dark, their ends lifting at the nape
 	[2.62, 1.95, -1.25, 0.12, 0.012, 0.0205, 0.1, 0.1, 0.012], [3.02, 2.0, -1.5, -0.1, 0.014, 0.0215, 0.15, 0.45, 0.014],
 	[3.5, 1.95, -1.3, 0.1, 0.012, 0.021, 0.1, 0.05, 0.013], [2.86, 1.3, -1.15, -0.16, 0.011, 0.018, 0.05, 0.1, 0.013],
@@ -353,8 +360,8 @@ const LOCKS := [
 	[-1.0, 0.09, 0.08, -0.8, 0.006, 0.011, 0.8, 0.3, 0.006], [1.0, 0.09, 0.08, 0.8, 0.006, 0.011, 0.8, 0.3, 0.006],
 	[-1.12, 0.23, 0.08, -0.9, 0.007, 0.012, 0.5, 0.45, 0.007], [1.12, 0.23, 0.08, 0.9, 0.007, 0.012, 0.5, 0.45, 0.007],
 ]
-# Thin ends that fall on his forehead: [where round, how far they drop, how far they lean sideways]
-const STRAYS := [[-0.4, 0.036, -0.014], [-0.31, 0.024, 0.006]]
+# Thin ones that fall loose on his forehead: [where round, how far they drop, how far they lean sideways, half width, silver]
+const STRAYS := [[-0.47, 0.044, -0.016, 0.0058, 0.5], [-0.36, 0.034, 0.013, 0.005, 0.95], [-0.24, 0.026, -0.009, 0.0045, 0.3]]
 
 
 static func _over_shell(a: float, e: float, lift: float) -> Vector3:
@@ -362,43 +369,68 @@ static func _over_shell(a: float, e: float, lift: float) -> Vector3:
 	return DC + _cap_r(d) + d * lift
 
 
+# One strand: a smooth curve through `pts`, soft and lens-shaped across, thin at its root and drawn out to a fine end.
+static func _strand(b, pts: Array, up0: Vector3, w: float, steps: int, sides: int) -> void:
+	b.group()
+	b.sweep(K.spline(pts, steps), up0, sides, func(i: int, j: int) -> Vector2:
+		var t := float(i) / steps
+		var r := w * (0.5 + 0.55 * smoothstep(0.0, 0.35, t)) * pow(maxf(1.0 - pow(t, 2.1), 0.0), 0.85) + 0.0004
+		var ang := TAU * j / sides
+		return Vector2(cos(ang) * r, sin(ang) * r * (0.62 if sin(ang) > 0.0 else 0.35)))
+
+
 static func _lock(b, L: Array, k: int) -> void:
 	var a0: float = L[0]
 	var s0 := _line_e(Vector3(sin(a0), 0.0, cos(a0))) + float(L[1])
-	var n := 7
-	var path := []
-	var ws := []
-	var hs := []
-	for i in n + 1:
-		var t := float(i) / n
-		var a := a0 + float(L[3]) * pow(t, 0.95) + 0.075 * sin(TAU * t * 0.9 + 1.7 * k) * smoothstep(0.1, 0.5, t)
-		var rise := float(L[4]) * sin(PI * pow(t, 0.72)) + float(L[8]) * smoothstep(0.62, 1.0, t)
-		path.append(_over_shell(a, s0 + float(L[2]) * t, rise - 0.014 * (1.0 - smoothstep(0.0, 0.2, t))))
-		ws.append(float(L[5]) * (0.34 + 0.72 * smoothstep(0.0, 0.32, t)) * (1.0 - 0.93 * pow(smoothstep(0.4, 1.0, t), 1.3)))
-		hs.append(float(L[5]) * 0.62 * (0.55 + 0.45 * sin(PI * clampf(t * 0.95, 0.0, 1.0))) * (1.0 - 0.9 * smoothstep(0.55, 1.0, t)))
-	b.group()
+	# (few points and an even curve through them: a lock never has a corner in it)
+	var pts := []
+	for i in 6:
+		var t := i / 5.0
+		var a := a0 + float(L[3]) * t + 0.06 * sin(TAU * t * 0.85 + 1.7 * k) * smoothstep(0.0, 0.5, t)
+		var rise := float(L[4]) * sin(PI * pow(t, 0.62)) + float(L[8]) * t * t - (0.011 if i == 0 else 0.0)
+		pts.append(_over_shell(a, s0 + float(L[2]) * t, rise))
 	b.paint(Color(fposmod(0.37 * k + 0.11, 1.0), float(L[6]), float(L[7]), 1), P_LOCK)
-	var up0: Vector3 = ((path[0] as Vector3) - DC).normalized()
-	b.sweep(K.spline(path, 12), up0, 7, func(i: int, j: int) -> Vector2:
-		var f := i / 12.0 * n
-		var q := mini(int(f), n - 1)
-		var w := lerpf(ws[q], ws[q + 1], f - q)
-		var h := lerpf(hs[q], hs[q + 1], f - q)
-		var ang := TAU * j / 7.0
-		var s := sin(ang)
-		return Vector2(cos(ang) * w, s * h * (1.0 if s > 0.0 else 0.45)))
+	_strand(b, pts, ((pts[0] as Vector3) - DC).normalized(), float(L[5]) * 1.08, 14 if k < FRONT else 9, 6 if k < FRONT else 5)
 	if k < STRAYS.size():
 		var S: Array = STRAYS[k]
-		var p0 := _over_shell(S[0], _line_e(Vector3(sin(S[0]), 0.0, cos(S[0]))) + 0.1, -0.004)
+		var p0 := _over_shell(S[0], _line_e(Vector3(sin(S[0]), 0.0, cos(S[0]))) + 0.12, -0.004)
 		var o := (p0 - DC).normalized()
 		var drop: float = S[1]
-		var sp := K.spline([p0, p0 + o * 0.012 + Vector3(float(S[2]) * 0.2, -drop * 0.2, 0.004), p0 + Vector3(float(S[2]) * 0.8, -drop * 0.95, 0.017),
-				p0 + Vector3(float(S[2]) * 0.55, -drop * 1.6, 0.0165)], 10)
-		b.group()
-		b.paint(Color(0.3, 0.45, 0.35, 1), P_LOCK)
-		b.sweep(sp, o, 4, func(i: int, j: int) -> Vector2:
-			var w := 0.0046 * (1.0 - 0.94 * pow(i / 10.0, 1.6))
-			return Vector2(cos(TAU * j / 4.0) * w, sin(TAU * j / 4.0) * w * 0.6))
+		var lean: float = S[2]
+		b.paint(Color(0.3 + 0.2 * k, float(S[4]), 0.3, 1), P_LOCK)
+		_strand(b, [p0, p0 + o * 0.014 + Vector3(-lean * 0.3, -drop * 0.1, 0.006), p0 + Vector3(-lean * 0.2, -drop * 0.6, 0.024),
+				p0 + Vector3(lean * 0.6, -drop * 1.15, 0.0235), p0 + Vector3(lean * 1.7, -drop * 1.4, 0.026)], o, float(S[3]), 11, 5)
+
+
+# Soft tufts lying on the beard down over the edge of his jaw, their ends just past it and drawing in under the chin, so its
+# outline is hair and not a cut.
+static func _beard_ends(b) -> void:
+	for k in 23:
+		var u := (k - 11) / 11.0
+		var az := signf(u) * pow(absf(u), 1.2) + 0.02 * sin(k * 2.7)
+		# (the edge: where the beard stands furthest out and down)
+		var fall := Vector3(sin(az) * 0.42, -0.9, cos(az) * 0.42)
+		var at := -0.4
+		var most := -INF
+		for i in 30:
+			var e := -0.4 - i * 0.03
+			var p := _head_r(Vector3(sin(az) * cos(e), sin(e), cos(az) * cos(e)))
+			if beard_sd(p) > 0.002 and p.dot(fall) > most:
+				most = p.dot(fall)
+				at = e
+		var pts := []
+		for q: Array in [[0.17 + 0.03 * sin(k * 3.3), -0.0042], [0.09, 0.0004], [0.015, 0.0016]]:
+			var e := at + float(q[0])
+			var d := Vector3(sin(az) * cos(e), sin(e), cos(az) * cos(e))
+			pts.append(DC + _head_r(d) + d * float(q[1]))
+		var o := Vector3(sin(az), 0.0, cos(az))
+		var chin := g2(az, 0.0, 0.5, 1.0)
+		var len := (0.0065 + 0.0045 * chin) * (1.0 + 0.35 * sin(k * 4.1))
+		var last: Vector3 = pts[2]
+		pts.append(last + Vector3(-last.x * 0.05 * chin, -0.6 * len, 0.0) - o * 0.0005)
+		pts.append(last + Vector3(-last.x * 0.13 * chin, -1.15 * len, 0.0) - o * 0.0045)
+		b.paint(Color(fposmod(0.29 * k + 0.4, 1.0), lerpf(0.12, 0.7, chin) + 0.12 * sin(k * 2.3), 0.0, 1), P_LOCK)
+		_strand(b, pts, o, 0.0074 + 0.0012 * sin(k * 5.3), 5, 5)
 
 
 # ---------------- the head: skin, ears, neck ----------------
@@ -410,16 +442,16 @@ static func _skin_mesh() -> ArrayMesh:
 	b.use(K.HEAD)
 	b.paint(Color(1, 1, 1), P_SKIN)
 	# rows closest through the face (and closer still at the mouth and the eyes), columns closest at the front
-	var ths := _spread(46, 0.0, PI, func(th: float) -> float:
+	var ths := _spread(43, 0.0, PI, func(th: float) -> float:
 		return 1.0 + 2.4 * smoothstep(0.25, 0.5, th) * smoothstep(2.2, 1.9, th) + 2.4 * exp(-pow((th - 1.08) / 0.16, 2.0)) \
 				+ 1.4 * exp(-pow((th - 1.62) / 0.12, 2.0)))
-	var phs := _spread(56, -PI, PI, func(ph: float) -> float:
+	var phs := _spread(52, -PI, PI, func(ph: float) -> float:
 		return 1.0 + 2.4 * exp(-pow(ph / 0.85, 2.0)) + 1.4 * exp(-pow(ph / 0.35, 2.0)))
 	var rows := []
 	var pts := PackedVector3Array()
 	for th: float in ths:
 		var row := []
-		for j in 56:
+		for j in 52:
 			var ph: float = phs[j]
 			var p: Vector3 = DC + _head_r(Vector3(sin(th) * sin(ph), -cos(th), sin(th) * cos(ph)))
 			row.append(p)
@@ -1054,10 +1086,10 @@ void fragment() {
 		float occ = 0.34 + 0.66 * smoothstep(-0.35, 0.5, up);
 		hair_c = mix(hair_dark_col, hair_col * 1.3, 0.2 + 0.8 * fine);
 		// silver and green as streaks through dark hair, never a whole lock of either
-		float sil = smoothstep(0.7 - 0.55 * vcol.g, 1.02 - 0.42 * vcol.g, bw * 0.75 + 0.25 * s1) * smoothstep(0.02, 0.3, vcol.g);
-		float grn = smoothstep(0.7 - 0.5 * vcol.b, 1.02 - 0.38 * vcol.b, gw * 0.8 + 0.2 * s1) * smoothstep(0.02, 0.3, vcol.b);
-		hair_c = mix(hair_c, silver_col * (0.4 + 0.5 * s1), sil * 0.75);
-		hair_c = mix(hair_c, green_col * (0.45 + 0.7 * s1), grn * 0.75);
+		float sil = smoothstep(0.62 - 0.6 * vcol.g, 1.08 - 0.42 * vcol.g, bw * 0.75 + 0.25 * s1) * smoothstep(0.02, 0.3, vcol.g) * mix(0.35, 1.0, smoothstep(0.02, 0.45, along));
+		float grn = smoothstep(0.62 - 0.55 * vcol.b, 1.08 - 0.38 * vcol.b, gw * 0.8 + 0.2 * s1) * smoothstep(0.02, 0.3, vcol.b) * mix(0.25, 1.0, smoothstep(0.02, 0.5, along));
+		hair_c = mix(hair_c, silver_col * (0.52 + 0.5 * s1), sil * 0.82);
+		hair_c = mix(hair_c, green_col * (0.5 + 0.7 * s1), grn * 0.78);
 		hair_c *= occ * mix(0.7, 1.0, smoothstep(0.0, 0.2, along));
 		hair_a = 1.0;
 		nv = relief(nv, VERTEX, 0.0016 * s1 + 0.0024 * bw);

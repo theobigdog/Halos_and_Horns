@@ -174,7 +174,9 @@ void fragment() {
 		}
 	} else if (part < 1.5) {
 		// purple satin
-		c = mix(vec3(0.22, 0.07, 0.31), vec3(0.4, 0.15, 0.52), 0.15 + 0.7 * mot);
+		bool vest = vc.g > 0.25 && vc.g < 0.75;
+		c = mix(vec3(0.25, 0.08, 0.35), vec3(0.4, 0.15, 0.52), 0.35 + 0.3 * mot);
+		if (vest) { c = mix(vec3(0.125, 0.05, 0.205), vec3(0.225, 0.095, 0.34), 0.35 + 0.3 * mot); }
 		c *= 0.96 + 0.06 * weave(rp, 2200.0);
 		vec2 e2 = min(UV, UV2 - UV);
 		float e = min(e2.x, e2.y);
@@ -182,16 +184,18 @@ void fragment() {
 		c = mix(c, vec3(0.6, 0.38, 0.56), st * 0.5);
 		rough = 0.38; spec = 0.35; rim = 0.2;
 		satin = 1.0;
-		satin_c = vec3(0.82, 0.5, 0.95);
-		h = 0.0012 * fbm(rp * 50.0) + st * 0.0005;
+		satin_c = vest ? vec3(0.54, 0.36, 0.78) : vec3(0.76, 0.46, 0.95);
+		h = st * 0.0005;      // (smooth: any lump in it breaks the sheen into stains)
 	} else if (part < 2.5) {
 		// the waistcoat: a deeper violet than the lapels, its raised thread catching the light
 		float br = brocade(UV);
-		c = mix(vec3(0.2, 0.072, 0.3), vec3(0.42, 0.2, 0.54), br * 0.6 + 0.3 * mot);
+		c = mix(vec3(0.125, 0.05, 0.205), vec3(0.33, 0.16, 0.45), br * 0.65 + 0.25 * mot);
 		c *= 0.94 + 0.09 * weave(rp, 2400.0) * (1.0 - br);
-		rough = mix(0.42, 0.28, br); spec = 0.55; rim = 0.15;
-		satin = 0.95 + 0.7 * br;
-		satin_c = vec3(0.72, 0.42, 0.92);
+		// (nothing glints in the lapels' shadow)
+		float lit = smoothstep(0.1, 0.8, ao);
+		rough = mix(0.8, mix(0.42, 0.28, br), lit); spec = 0.55 * lit; rim = 0.15 * lit;
+		satin = (0.75 + 0.7 * br) * lit;
+		satin_c = vec3(0.58, 0.37, 0.84);
 		h = br * 0.0009;
 	} else if (part < 3.5) {
 		c = mix(vec3(0.57, 0.51, 0.39), vec3(0.79, 0.73, 0.59), 0.25 + 0.7 * mot) * (0.96 + 0.05 * weave(rp, 2000.0));
@@ -271,7 +275,7 @@ void fragment() {
 		h = -max(k * 0.6, lt) * 0.0012;
 		metal = 0.4 * (1.0 - lt); rough = mix(0.36, 0.6, lt); spec = 0.55;
 	}
-	c *= mix(0.3, 1.0, clamp(ao, 0.0, 1.2));
+	c *= mix(0.22, 1.0, clamp(ao, 0.0, 1.2));
 	NORMAL = bump(normalize(NORMAL), VERTEX, h, 1.0 - 0.6 * smoothstep(0.0015, 0.006, length(fwidth(VERTEX))));
 	vec3 lin = L(clamp(c, 0.0, 1.0));
 	if (satin > 0.0) {

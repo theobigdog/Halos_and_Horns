@@ -447,8 +447,9 @@ static func _shirt_and_vest(b) -> void:
 			return fc(x * side, y, d + (0.0028 if side > 0.0 else 0.0) * G.g(x, 0.02))
 		var shade := func(s: float, t: float) -> float:
 			var p: Vector3 = at.call(s, t, 0.0)
-			var e := K.curve(EDGE_X, p.y)
-			return lerpf(1.0, 0.12, smoothstep(e - 0.062, e - 0.008, absf(p.x)))
+			# (the lapels' shadow, and below them the coat's own edge's)
+			var e := K.curve(EDGE_X, p.y) - 0.016 * smoothstep(BREAK_Y - 0.03, BREAK_Y + 0.02, p.y)
+			return lerpf(1.0, 0.06, smoothstep(e - 0.052, e - 0.01, absf(p.x)))
 		b.paint(Color(1, 0, 0), Q.VEST)
 		G.plate(b, at, 12, 15, 0.003, 0.0115, 0.05, Color(1, 0, 0), shade)
 		b.paint(Color(0.9, 0, 0), Q.GOLD)
@@ -458,10 +459,14 @@ static func _shirt_and_vest(b) -> void:
 		G.cord(b, hem, 0.003, 4)
 		# its own narrow lapel along the V
 		b.paint(Color(0.88, 0, 0), Q.PURPLE)
-		G.plate(b, func(s: float, t: float, d: float) -> Vector3:
+		var roll := func(s: float, t: float, d: float) -> Vector3:
 			var y := lerpf(1.875, 1.578, t)
 			var xi := K.curve([[1.57, -0.004], [1.64, 0.022], [1.72, 0.053], [1.8, 0.075], [1.88, 0.09]], y)
-			return fc((xi + s * (0.016 + 0.03 * sin(PI * minf(t * 0.8 + 0.12, 1.0)))) * side, y - s * 0.012, d), 6, 12, 0.009, 0.0195, 0.16)
+			return fc((xi + s * (0.016 + 0.03 * sin(PI * minf(t * 0.8 + 0.12, 1.0)))) * side, y - s * 0.012, d)
+		# (of the waistcoat's cloth: COLOR.g a half; the coat's lapel throws its shadow on it too)
+		G.plate(b, roll, 8, 12, 0.009, 0.0175, 0.14, Color(1, 0.5, 0), func(s: float, t: float) -> float:
+			var p: Vector3 = roll.call(s, t, 0.0)
+			return lerpf(1.0, 0.06, smoothstep(0.056, 0.012, K.curve(EDGE_X, p.y) - absf(p.x))))
 	b.paint(Color(1, 0, 0), Q.GOLD)
 	for k in 5:
 		_button(b, fc(0.002, 1.542 - 0.058 * k, 0.0135), Vector3(0, 0.05, 1).normalized(), 0.0118)
@@ -500,7 +505,7 @@ static func _lapels(b) -> void:
 			var x := lerpf(K.curve(EDGE_X, y) - 0.016, K.curve(LAPEL_OUT, ym), s)
 			y = lerpf(y, ym, s) - 0.014 * G.g(s - 0.6, 0.2) * (1.0 - smoothstep(0.0, 0.3, t))
 			# (rolling over at the crease, standing off the chest toward its outer edge)
-			return fc(x * side, y, d + _coat_d(y, 0.4) - 0.02 - 0.012 * smoothstep(0.16, 0.0, t) * smoothstep(0.75, 0.5, s) + 0.013 * sin(PI * minf(s * 1.6, 1.0)) * (1.0 - 0.4 * t) - 0.012 * smoothstep(0.75, 1.0, t))
+			return fc(x * side, y, d + _coat_d(y, 0.4) - 0.012 - 0.012 * smoothstep(0.16, 0.0, t) * smoothstep(0.75, 0.5, s) + 0.013 * sin(PI * minf(s * 1.6, 1.0)) * (1.0 - 0.4 * t) - 0.012 * smoothstep(0.75, 1.0, t))
 		b.paint(Color(1.05, 0, 0), Q.PURPLE)
 		G.plate(b, at, 8, 16, 0.012, 0.038, 0.1)
 		b.paint(Color(1, 0, 0), Q.GOLD)
@@ -536,7 +541,7 @@ static func _jewels(b) -> void:
 	var mc := fc(-0.003, 1.633, 0.026)
 	b.paint(Color(1, 0, 0), Q.GOLD)
 	for side: float in [-1.0, 1.0]:
-		G.chain(b, K.spline([fc(0.077 * side, 1.898, 0.008), fc(0.068 * side, 1.835, 0.024), fc(0.036 * side, 1.75, 0.027), mc + Vector3(0.005 * side, 0.052, 0.002)], 30), 0.0215, 0.0032)
+		G.chain(b, K.spline([fc(0.077 * side, 1.898, 0.008), fc(0.068 * side, 1.835, 0.024), fc(0.036 * side, 1.75, 0.027), mc + Vector3(0.005 * side, 0.052, 0.002)], 30), 0.025, 0.0034)
 	var mn := Vector3(0, 0.1, 1).normalized()
 	G.torus(b, mc + Vector3(0, 0.05, 0.002), Vector3(1, 0, 0), 0.0075, 0.0024, 8, 4)
 	G.lathe(b, mc, mn, [[-0.004, MEDAL_R - 0.01], [-0.003, MEDAL_R], [0.0035, MEDAL_R + 0.0015], [0.0075, MEDAL_R], [0.0085, MEDAL_R - 0.0032], [0.006, MEDAL_R - 0.0052]], 28, false)
@@ -559,10 +564,9 @@ static func _jewels(b) -> void:
 	b.grid(rows, func(_p: Vector3) -> Vector3: return mn, false, uvs)
 	# the pin on his other lapel: a small bronze imp's head round a green stone
 	b.paint(Color(0.85, 0, 0), Q.GOLD)
-	var pc := fc(-0.151, 1.755, 0.049)
+	var pc := fc(-0.149, 1.755, 0.064)
 	var pn := Vector3(-0.2, 0.1, 1).normalized()
 	G.torus(b, pc, pn, 0.0155, 0.0036, 12, 4)
-	G.torus(b, pc + Vector3(0, -0.031, 0.001), pn, 0.0085, 0.0026, 8, 4)
 	for s: float in [-1.0, 1.0]:
 		G.cord(b, K.spline([pc + Vector3(0.007 * s, 0.014, 0.002), pc + Vector3(0.0165 * s, 0.024, 0.003), pc + Vector3(0.0185 * s, 0.037, 0.003), pc + Vector3(0.0115 * s, 0.047, 0.003)], 6), func(t: float) -> float: return 0.0044 * (1.0 - 0.85 * t), 4)
 	b.group()

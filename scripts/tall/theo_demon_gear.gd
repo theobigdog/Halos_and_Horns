@@ -252,9 +252,9 @@ static func _boots(b) -> void:
 		for k in 7:
 			var row := []
 			var cc := []
-			for j in 27:
-				var an := TAU * (j % 26) / 26.0
-				var ragged := 0.045 * G.torn((j % 26) / 26.0 * 7.0, 4.0 + side) + 0.018 * cos(an * 2.0 + side)
+			for j in 25:
+				var an := TAU * (j % 24) / 24.0
+				var ragged := 0.045 * G.torn((j % 24) / 24.0 * 7.0, 4.0 + side) + 0.018 * cos(an * 2.0 + side)
 				var pr: Array = [[0.008, -0.03], [0.014, 0.0], [0.024, 0.008], [0.034, 0.0], [0.041, -0.03], [0.049, -0.062], [0.053, -0.083]][k]
 				var y := FOLD_Y + float(pr[1]) - (ragged * smoothstep(0.0, -0.08, pr[1]) if k > 2 else 0.0)
 				var p := M.leg_point(side, maxf(y, 0.38), an, float(pr[0]) + 0.004 * sin(an * 5.0 + side * 2.0) * smoothstep(0.0, 6.0, k))
@@ -283,8 +283,8 @@ static func _boots(b) -> void:
 			var srings := []
 			for q: Array in [[-1.0, -0.002], [-0.9, 0.0045], [0.9, 0.0045], [1.0, -0.002]]:
 				var ring := []
-				for j in 18:
-					var a := TAU * j / 18.0
+				for j in 16:
+					var a := TAU * j / 16.0
 					var y := sy + 0.0105 * float(q[0]) + 0.014 * cos(a)
 					ring.append(M.leg_point(side, y, a, _shaft_d(y) + 0.003 + float(q[1])))
 				srings.append(ring)
@@ -309,7 +309,7 @@ static func _foot(b, side: float) -> void:
 	var x0 := M.HIP_X * side
 	var rings := []
 	var srings := []
-	var nr := 17
+	var nr := 15
 	for i in nr + 1:
 		var t := 0.5 - 0.5 * cos(float(i) / nr * PI)
 		var z := lerpf(SHOE_Z0, SHOE_Z1, t)

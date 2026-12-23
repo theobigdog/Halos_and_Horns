@@ -72,12 +72,12 @@ static func _mesh(side: float) -> ArrayMesh:
 	b.paint(Color.WHITE, 1.0)
 	_bone(b, [Vector3(-0.045, -0.05, 0.085), Vector3(-0.006, -0.006, 0.028), E * 0.5 + Vector3(0.012, 0.02, 0.0), E], side, 13, 8, 0.037, 0.029, [0.97], 0.0, true)
 	_bone(b, [E, E.lerp(W, 0.5) + Vector3(0.012, 0.0, -0.015), W], side, 11, 8, 0.031, 0.024, [0.03, 0.97])
-	_bone(b, _pts(ribs[0]), side, 24, 7, 0.0245, 0.011, [0.02, 0.36, 0.68], 0.13)
-	_bone(b, _pts(ribs[1]), side, 20, 6, 0.019, 0.0085, [0.38, 0.72], 0.11)
-	_bone(b, _pts(ribs[2]), side, 18, 6, 0.0165, 0.0075, [0.42, 0.75], 0.11)
-	_bone(b, _pts(ribs[3]), side, 16, 6, 0.015, 0.007, [0.48, 0.78], 0.13)
+	_bone(b, _pts(ribs[0]), side, 20, 6, 0.0245, 0.011, [0.02, 0.36, 0.68], 0.13)
+	_bone(b, _pts(ribs[1]), side, 17, 5, 0.019, 0.0085, [0.38, 0.72], 0.11)
+	_bone(b, _pts(ribs[2]), side, 15, 5, 0.0165, 0.0075, [0.42, 0.75], 0.11)
+	_bone(b, _pts(ribs[3]), side, 14, 5, 0.015, 0.007, [0.48, 0.78], 0.13)
 	# the great hooked claw on the wrist, a small one on the elbow
-	_bone(b, [W + Vector3(0.006, -0.02, 0.0), W + Vector3(0.0, 0.05, 0.012), W + Vector3(-0.055, 0.092, 0.034), W + Vector3(-0.15, 0.078, 0.062)], side, 14, 8, 0.027, 0.016, [0.05], 0.85)
+	_bone(b, [W + Vector3(0.006, -0.02, 0.0), W + Vector3(0.0, 0.05, 0.012), W + Vector3(-0.055, 0.092, 0.034), W + Vector3(-0.15, 0.078, 0.062)], side, 12, 7, 0.027, 0.016, [0.05], 0.85)
 	_bone(b, [E + Vector3(-0.004, 0.0, 0.0), E + Vector3(-0.052, 0.042, 0.012), E + Vector3(-0.1, 0.034, 0.034)], side, 8, 6, 0.019, 0.012, [], 0.9)
 	# shreds hanging from the torn edge
 	var k := 0
