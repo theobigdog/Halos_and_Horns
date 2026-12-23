@@ -715,15 +715,13 @@ void fragment() {
 		float peb = (n3(lp * 340.0 + sd) * 0.6 + n3(lp * 610.0 + sd) * 0.4 * seen(610.0, w)) * seen(340.0, w);
 		float big = n3(lp * 8.0 + sd);
 		float tight = 1.0 - al;
-		float wr = smoothstep(0.35, 0.75, n3(vec3(lp.x * 95.0, lp.y * 95.0, lp.z * 22.0) + sd)) * smoothstep(0.15, 0.6, tight) * seen(95.0, w);   // (puckers, only by a seam)
 		col *= 0.9 + 0.13 * big;
 		col = mix(col, col * vec3(0.62, 0.52, 0.5), smoothstep(0.35, 1.0, tight) * 0.75);
-		col = mix(col, col * 0.88, wr * 0.5);
 		col *= mix(1.0, room(rv, 0.42), 0.26);
 		col += COLOR.rgb * fres * 0.16;
 		rough = 0.33 + 0.16 * big + 0.1 * peb;
 		spec = 0.5;
-		hh = peb * 0.00016 - wr * 0.0003;
+		hh = peb * 0.00016 * al * al;   // (none in a seam: on the turn of a groove the bump broke up into black specks)
 	}
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));
