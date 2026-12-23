@@ -138,14 +138,25 @@ static func when_text(unix: int) -> String:
 	return "%s %d:%02d %s" % [days[int(d["weekday"]) % 7], (h + 11) % 12 + 1, int(d["minute"]), "am" if h < 12 else "pm"]
 
 
-# False if it isn't all there afterwards (a full disk, a folder that went away). safe_file.gd: a save cut short never
-# costs the map as it was.
+# False if it isn't all there afterwards (a full disk, a folder that went away), or couldn't be opened again (too_much).
+# safe_file.gd: a save cut short never costs the map as it was.
 static func save_file(map: Dictionary, path: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var data := to_text(map).to_utf8_buffer()
+	if data.size() > MAX_BYTES or map.get("pieces", []).size() > MAX_PIECES:
+		return false
 	if is_shared(path):
 		return SafeFile.write_in_place(path, data, whole, _spare(path))
 	return SafeFile.write(path, data, whole)
+
+
+# Why save_file won't take this map at all, in words ("": it will): read_text and clean would refuse it, or cut it short.
+static func too_much(map: Dictionary) -> String:
+	if map.get("pieces", []).size() > MAX_PIECES:
+		return "a map can have %d pieces" % MAX_PIECES
+	if to_text(map).to_utf8_buffer().size() > MAX_BYTES:
+		return "a map file can be %d MB, and painted ground takes the most room" % (MAX_BYTES / 1048576)
+	return ""
 
 
 # A shared maps folder (Ted, Nov 25): any folder on this PC, e.g. one OneDrive / Dropbox / Google Drive
@@ -167,13 +178,30 @@ static func is_shared(path: String) -> bool:
 	return shared_dir != "" and path != "" and path.begins_with(shared_dir)
 
 
+# The name of the map in a file, "" if there is none. The file is read again only when its time or its size is another
+# (not a file of the last seconds: its time wouldn't tell two saves in one second apart).
+static var _names := {}    # path -> [its time, its size, the name]
+
+
+static func _name_in(path: String) -> String:
+	var at := FileAccess.get_modified_time(path)
+	var size := FileAccess.get_size(path)
+	var was: Array = _names.get(path, [])
+	if not was.is_empty() and was[0] == at and was[1] == size:
+		return was[2]
+	var called := str(load_file(path).get("name", ""))
+	if called != "" and absf(Time.get_unix_time_from_system() - at) > 3.0:
+		_names[path] = [at, size, called]
+	return called
+
+
 # Every map we can play: built-in ones first, then the player's own, then the shared folder's.
 static func list_maps() -> Array:
 	var out := []
 	for p in BUILT_IN:
-		var m := load_file(p)
-		if not m.is_empty():
-			out.append({"path": p, "name": m["name"], "built_in": true})
+		var called := _name_in(p)
+		if called != "":
+			out.append({"path": p, "name": called, "built_in": true})
 	DirAccess.make_dir_recursive_absolute(USER_DIR)
 	var d := DirAccess.open(USER_DIR)
 	if d:
@@ -186,9 +214,9 @@ static func list_maps() -> Array:
 		files.sort()
 		for fname in files:
 			if fname.ends_with(".json"):
-				var m := load_file(USER_DIR + "/" + fname)
-				if not m.is_empty():
-					out.append({"path": USER_DIR + "/" + fname, "name": m["name"], "built_in": false, "shared": false})
+				var called := _name_in(USER_DIR + "/" + fname)
+				if called != "":
+					out.append({"path": USER_DIR + "/" + fname, "name": called, "built_in": false, "shared": false})
 	if has_shared():
 		var sd := DirAccess.open(shared_dir)
 		if sd:
@@ -196,9 +224,9 @@ static func list_maps() -> Array:
 			sfiles.sort()
 			for fname in sfiles:
 				if fname.ends_with(".json"):
-					var m := load_file(shared_dir.path_join(fname))
-					if not m.is_empty():
-						out.append({"path": shared_dir.path_join(fname), "name": m["name"], "built_in": false, "shared": true,
+					var called := _name_in(shared_dir.path_join(fname))
+					if called != "":
+						out.append({"path": shared_dir.path_join(fname), "name": called, "built_in": false, "shared": true,
 								"open_by": lock_holder(shared_dir.path_join(fname))})
 	# (two files holding a map of the same name: say which file each is, so they can be told apart)
 	var seen := {}
