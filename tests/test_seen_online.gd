@@ -533,7 +533,7 @@ func _comebacks(ben: Guest, cal: Guest) -> void:
 	check(net.peers[again.id] == rec and rec["eid"] == eid and rec["role"] == "demon" and rec["form"] == OVEN and rec["xp_catches"] == 2, "...with all the host knew of him")
 	var b: Dictionary = again.back
 	check(b.get("form") == OVEN and b.get("pressed") == 1 and is_equal_approx(b.get("health", 0.0), 0.4) and absf(b.get("hatred", 0.0) - 35.0) < 10.0 and b["waits"].get("possess", 0.0) > 30.0
-			and absf(b["yaw"] - 1.2) < 0.01 and b["clock"] > 0.0, "...and his game is told how he was")
+			and absf(b["yaw"] - 1.2) < 0.01, "...and his game is told how he was")
 	check(ben.net.remotes.get(eid) == bens_cal and is_instance_valid(bens_cal) and bens_cal.form == OVEN, "the others' games: the same body in the same shape")
 	check(rec["secret"] != secret and net._owner_of(secret) == 0, "his secret was good once: he has a new one")
 	for i in 40:

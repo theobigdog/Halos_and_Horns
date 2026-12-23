@@ -270,6 +270,7 @@ func _new_body(rec: Dictionary) -> void:
 	rec["at_base"] = randf_range(0.0, 100000.0)
 	rec["at"] = -1.0
 	rec.erase("at_first")
+	rec.erase("at_gap")
 	rec.erase("pose")
 
 
@@ -282,6 +283,9 @@ static func body_time(rec: Dictionary, at: float, t: float) -> float:
 	if not is_finite(at) or at < 0.0:
 		return -1.0
 	if not rec.has("at_first"):
+		if rec.has("at_gap"):
+			rec["at_base"] = float(rec["at_gap"]) + t
+			rec.erase("at_gap")
 		rec["at_first"] = at
 		rec["at_since"] = t
 		rec["at_ran"] = 0.0
@@ -291,6 +295,14 @@ static func body_time(rec: Dictionary, at: float, t: float) -> float:
 		return -1.0
 	rec["at_ran"] = ran
 	return float(rec["at_base"]) + ran
+
+
+# The same body, but another game sends for it from here on (back after a crash: _come_back), with a clock that starts anywhere.
+# The body's own goes on as if nothing had happened: the others take nothing older than what they have.
+static func other_clock(rec: Dictionary) -> void:
+	if rec.has("at_first"):
+		rec["at_gap"] = float(rec["at_base"]) + float(rec["at_ran"]) - float(rec["last_time"])
+		rec.erase("at_first")
 
 
 # The same for the host's own body, or minion: now.
@@ -470,6 +482,7 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 	if old == 0:
 		rec["xp_from"] = float(rec.get("xp_from", now())) + now() - float(rec["gone_at"])   # (paid for the time they were here)
 	var was := _as_they_were(id)
+	other_clock(rec)
 	_place(rec, rec["pos"])
 	rec["air_time"] = 0.0
 	rec["stamina"] = THROW_STAMINA_MAX
@@ -512,8 +525,7 @@ func _as_they_were(id: int) -> Dictionary:
 	return {"form": rec["form"], "index": main.possessed_index_of(id), "yaw": rec["yaw"], "pose": rec.get("pose", Transform3D.IDENTITY),
 			"pressed": _anim_n(rec), "health": rec["hp"], "hatred": clampf(rec["hatred"], 0.0, HATRED_MAX_MIRROR), "waits": waits, "powers": powers,
 			"vanished": maxf(rec.get("vanish_until", 0.0) - t, 0.0), "locked": maxf(rec.get("locked_until", 0.0) - t, 0.0),
-			"exhausted": maxf(rec.get("exhausted_until", 0.0) - t, 0.0), "loadout": rec["loadout"], "outfits": rec["outfits"],
-			"clock": float(rec["at"]) + t - float(rec["last_time"]) if float(rec.get("at", -1.0)) >= 0.0 else -1.0}
+			"exhausted": maxf(rec.get("exhausted_until", 0.0) - t, 0.0), "loadout": rec["loadout"], "outfits": rec["outfits"]}
 
 
 # How somebody went: "kicked", "left" (they said goodbye) or "lost" (a crash, a cut line: from here the same thing, and so
@@ -1809,7 +1821,6 @@ func s_round_start(seed_value: int, role: String, pos: Vector3, host_phase: Stri
 	main.online_round_start(seed_value, role, pos, host_phase, seconds)
 	_apply_roster(roster)
 	if not back.is_empty():   # (our own place again: before the next word of us goes out)
-		_clock_ahead += float(back["clock"]) - tick_time() if float(back["clock"]) >= 0.0 else 0.0
 		main.online_back(back)
 		_pressed = back["pressed"] > 0
 
@@ -1877,10 +1888,8 @@ func s_remove(eid: int) -> void:
 
 # When a position was true, by this game's own clock: the physics step that put it there (positions only change in
 # steps). Sent with each position so other screens can slide between them at the right speed (remote_player.gd).
-static var _clock_ahead := 0.0   # (started again after a crash, it goes on from where it was: the others take nothing older)
-
 static func tick_time() -> float:
-	return float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second) + _clock_ahead
+	return float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
 
 
 func _send_state() -> void:

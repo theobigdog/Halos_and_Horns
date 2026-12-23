@@ -83,6 +83,10 @@ returned() {
 	eid=$(field eid <<< "$before")
 	sed '1,/comeback-sees/d' "$OUT/Ben.log" | grep -oE "$eid:[^ ]*" | cut -d: -f4 | tr -d '\r' | uniq > "$OUT/moves"
 	check "...and Ben sees him walk again" "[ \$(wc -l < '$OUT/moves') -gt 2 ]"
+	# (-1: his moves would be drawn as they happen to arrive, jerkily, for the rest of the round, and only his)
+	local later="$(grep 'comeback-has .* Dan ' "$OUT/host.log" | tail -1 | tr -d '\r')"
+	check "...each move with the time it was made, his body's clock running on ($(field clock <<< "$before"), later $(field clock <<< "$later"))" \
+		"[ '$(field clock <<< "$before")' -ge 0 ] && [ '$(field clock <<< "$later")' -gt '$(field clock <<< "$before")' ]"
 }
 
 for m in ${MATCH:-1 2 3}; do

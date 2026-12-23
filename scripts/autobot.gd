@@ -305,7 +305,7 @@ func _comeback_probe(p) -> void:
 			rec["hatred"] = 45.0
 			rec["skill_ready"]["possess"] = main.net.now() + 500.0
 		if id != 1:
-			print("comeback-has %.1f %s %s form=%s health=%.2f hatred=%.0f eid=%d" % [left, rec["name"], rec["role"], rec["form"], rec["hp"], rec["hatred"], rec["eid"]])
+			print("comeback-has %.1f %s %s form=%s health=%.2f hatred=%.0f eid=%d clock=%d" % [left, rec["name"], rec["role"], rec["form"], rec["hp"], rec["hatred"], rec["eid"], int(rec.get("at", -1.0))])
 
 
 # --shove-probe: the host shoves the next of the list every SHOVE_EVERY s, by the round's clock. After those, in the hunt,
