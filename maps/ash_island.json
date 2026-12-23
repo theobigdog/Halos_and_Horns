@@ -3347,9 +3347,9 @@
   },
   {
    "pos": [
-    -26.4,
+    -27.56,
     0.0,
-    17.6
+    16.82
    ],
    "prop": "halloween/gravestone",
    "type": "prop"
@@ -3400,7 +3400,7 @@
    "pos": [
     -33.2,
     0.0,
-    4.6
+    6.0
    ],
    "prop": "dungeon/chest",
    "rot": [
@@ -3435,9 +3435,9 @@
   },
   {
    "pos": [
-    -28.79,
+    -28.52,
     0.0,
-    -19.94
+    -21.31
    ],
    "prop": "dungeon/box_large",
    "rot": [
@@ -3625,9 +3625,9 @@
   },
   {
    "pos": [
-    32.3,
+    30.04,
     0.0,
-    9.0
+    8.06
    ],
    "prop": "dungeon/table_medium_broken",
    "rot": [
