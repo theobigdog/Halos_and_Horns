@@ -312,6 +312,7 @@ static func _build(role: String, outfit: Dictionary, show := "all") -> Node3D:
 	C.TallRig.apply(base, C.TallRig.WOMAN_IN if C.body_kind(head) == "woman" else 0.0)
 	base.scale *= C.TALL_SIZE
 	C._helper_bones(sk)
+	sk.set_meta("hh_body", C.worn_body(outfit))
 	var ps := {}
 	for slot in C.BODY_SLOTS:
 		ps[slot] = C.tall_script(head if slot == "head" else C._piece_on(str(outfit[slot]), head))

@@ -45,7 +45,7 @@ func _apron(b: Node3D) -> Array:
 
 func _run() -> void:
 	var lowers := Characters.listed_pieces("angel").map(func(e): return str(e[0])).filter(
-			func(p): return Characters.body_kind(p) == "woman" and p != "Friskers")
+			func(p): return Characters.piece_fits(Characters.body_kind(p), "woman") and p != "Friskers")
 	check(lowers.size() >= 10, "women's lowers to wear her apron over (%d)" % lowers.size())
 	var bad := []
 	var slow := 0
@@ -79,7 +79,7 @@ func _run() -> void:
 	# the Snow Angel's long coat (and the scarf on it), the same way
 	var through := []
 	for l: String in Characters.listed_pieces("angel").map(func(e): return str(e[0])).filter(
-			func(p): return Characters.body_kind(p) == "woman" and p != "SnowAngel"):
+			func(p): return Characters.piece_fits(Characters.body_kind(p), "woman") and p != "SnowAngel"):
 		var c := Bodies.make_now("angel", {"head": "SnowAngel", "upper": "SnowAngel", "lower": l, "skin": "natural",
 				"crown": "snowflake_halo", "trail": ""})
 		get_root().add_child(c)

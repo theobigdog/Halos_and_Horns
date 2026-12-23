@@ -301,6 +301,8 @@ static func owned_outfit(o: Dictionary, role: String, keep := {}) -> Dictionary:
 			var other := "lower" if s == "upper" else "upper"
 			if owns(role, other, out.get(other, "")) and Characters.head_fits(kind, Characters.body_kind(str(out[other]))):
 				kind = Characters.body_kind(str(out[other]))
+				if kind == Characters.ANY_BODY:
+					kind = Characters.worn_body(out)
 			var alt := _owned_piece(role, s, kind)
 			if alt == "":
 				for s2 in Characters.BODY_SLOTS:
@@ -317,7 +319,7 @@ static func owned_outfit(o: Dictionary, role: String, keep := {}) -> Dictionary:
 
 static func _owned_piece(role: String, slot: String, kind: String) -> String:
 	for e in Characters.options(slot, role):
-		if Characters.body_kind(str(e[0])) == kind and owns(role, slot, e[0]):
+		if Characters.piece_fits(Characters.body_kind(str(e[0])), kind) and owns(role, slot, e[0]):
 			return str(e[0])
 	return ""
 
