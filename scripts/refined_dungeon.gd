@@ -148,6 +148,8 @@ static func _make(root: Node3D, id: String, build: Callable) -> void:
 		mi.position = e[3]
 		if str(e[2]).begins_with("Loose"):
 			mi.set_meta("no_collide", true)   # (a treasure heap's hundreds of coins: you stand on the mound under them)
+		elif id == "dungeon/coin_hoard" and str(e[0]) in ["x_gilt", "x_iron"]:
+			mi.set_meta("no_collide", true)   # (its two trunks' bands and nails lie a few millimeters off the oak, which is solid)
 
 
 static func _t(at: Vector3, yaw := 0.0, scale := 1.0) -> Transform3D:
