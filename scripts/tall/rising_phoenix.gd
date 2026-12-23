@@ -123,6 +123,12 @@ static func hull() -> PackedVector3Array:
 	return H.hull()
 
 
+# How much further back than her hull says a disc behind the head has to stand (Characters.tilt_crown), in meters: the flame
+# feathers that sweep back from her temples.
+static func crown_behind() -> float:
+	return 0.056
+
+
 # ================================================================ the body: bodice (torso), arms, hands
 
 static func _body_mesh() -> ArrayMesh:

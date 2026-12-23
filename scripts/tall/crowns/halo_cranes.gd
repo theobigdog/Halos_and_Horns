@@ -26,6 +26,7 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("CraneHalo", hull, 0.082, -0.17)
+	h[0].set_meta("card_lift", 0.85)   # (its Wardrobe card seen from higher up, or the ring is a thin line: outfit_thumbs.gd card_lift)
 	C.put(h[1], "Ring", _mesh("ring"), C.mat("cranes_ring", RING, {"rim": "#ffb84e", "core": "#fff3cf"}, "unshaded, shadows_disabled"))
 	C.put(h[1], "Glow", _mesh("glow"), C.glow_mat("cranes_glow", "#ffb24a", "#ffe6b0", 0.1)).extra_cull_margin = 0.05
 	C.put(h[1], "Cranes", _mesh("cranes"), C.mat("cranes", _table() + FLY + PATTERNS + PAPER, {"red": "#c4202b", "wine": "#8e1220", "white": "#ebe6da", "cream": "#f2dfb4",

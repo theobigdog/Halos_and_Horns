@@ -95,6 +95,12 @@ static func hull() -> PackedVector3Array:
 	return hull_for(true)
 
 
+# How much further back than her hull says a disc behind the head has to stand (Characters.tilt_crown), in meters: her hat's
+# brim.
+static func crown_behind() -> float:
+	return 0.019
+
+
 # Her body for a slot; `hat`: the pointed hat, else her hair bare (tall_mage_bare.gd).
 static func add_body(sk: Skeleton3D, slot: String, role: String, skin_hex: String, hat: bool) -> void:
 	_figure()

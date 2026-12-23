@@ -23,6 +23,7 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("CometHalo", hull, 0.088, -0.22)
+	h[0].set_meta("card_lift", 0.9)   # (its Wardrobe card seen from higher up, or the ring is a thin line: outfit_thumbs.gd card_lift)
 	var p := {"deep": "#0b2bd0", "blue": "#1b6dfa", "pale": "#a4e2ff", "white": "#fafdff", "fly": LAP}
 	C.put(h[1], "Rock", _mesh("rock"), C.mat("comet_rock", ROCK, {"stone": "#151b33", "ice": "#6fc4ff", "white": "#f4fbff", "fly": LAP, "at": at(0.0)}))
 	# (blended over the sky behind them, not added to it: added light disappears by day. Drawn in order, the outermost first.)

@@ -21,6 +21,7 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("FeatherHalo", hull, 0.076, -0.2)
+	h[0].set_meta("card_lift", 0.9)   # (its Wardrobe card seen from higher up, or the ring is a thin line: outfit_thumbs.gd card_lift)
 	C.put(h[1], "Band", _mesh("band"), C.mat("feather_band", BAND))
 	C.put(h[1], "Feathers", _mesh("feathers"), C.mat("feather", SWAY + FEATHER, {"white": "#eeebe4", "cream": "#d8cdbe", "shade": "#8f8276",
 			"under": "#b9ada0"}, "diffuse_burley, cull_disabled, alpha_to_coverage")).extra_cull_margin = 0.02

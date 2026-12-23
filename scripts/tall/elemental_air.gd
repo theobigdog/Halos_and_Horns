@@ -74,6 +74,11 @@ static func hull() -> PackedVector3Array:
 	return EAH.hull()
 
 
+# (for a crown that lies on his head: hull() stops short of the top of his skull)
+static func worn_hull() -> PackedVector3Array:
+	return EAH.worn_hull()
+
+
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return EAH.crown(hull_pts, material())
 

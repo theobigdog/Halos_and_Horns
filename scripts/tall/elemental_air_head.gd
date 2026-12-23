@@ -93,6 +93,17 @@ static func hull() -> PackedVector3Array:
 	return out
 
 
+# His whole skull down to the brow, for a crown that lies on it (Characters.crown_hull). hull() runs from the chin up and stops
+# short of the top; his own horns and every other crown are set by that, so it stays.
+static func worn_hull() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var to_bone := K.space("head")
+	for i in 20:
+		for j in 40:
+			out.append(to_bone * (HEAD_C + _base(_head_dir(PI * lerpf(0.4, 1.0, i / 19.0), TAU * j / 40.0))))
+	return out
+
+
 # ---------------- small tools ----------------
 
 static func g(x: float, s: float) -> float:

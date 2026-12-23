@@ -54,6 +54,12 @@ static func hull() -> PackedVector3Array:
 	return H.hull()
 
 
+# How much further back than her hull says a disc behind the head has to stand (Characters.tilt_crown), in meters: the stray
+# hairs standing out of her mop.
+static func crown_behind() -> float:
+	return 0.095
+
+
 # She wears the Tree-topper's star crown, fitted to her own head (and tilted by crown_tilt() where it is put on).
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return TT.crown(hull_pts)

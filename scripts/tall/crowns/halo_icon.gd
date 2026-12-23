@@ -23,6 +23,7 @@ static var _cache := {}
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var n := Node3D.new()
 	n.name = "IconHalo"
+	n.set_meta("behind", true)   # (a head may need it further back: Characters.tilt_crown, crown_behind)
 	var disc := Node3D.new()
 	disc.name = "Disc"
 	n.add_child(disc)

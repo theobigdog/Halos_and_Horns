@@ -51,6 +51,11 @@ static func hull() -> PackedVector3Array:
 	return DB.skull_hull()
 
 
+# The head with its hair (the ears left out), for a crown that lies on it (Characters.crown_hull): hull() is the bare skull.
+static func worn_hull() -> PackedVector3Array:
+	return DB.hull_of([_head_mesh()], 2.0, 0.13)
+
+
 static func crown(_hull: PackedVector3Array) -> Node3D:
 	return Node3D.new()
 

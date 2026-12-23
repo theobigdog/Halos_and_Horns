@@ -39,6 +39,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 		# (a big head would make them wider than a doorway)
 		mi.scale = Vector3.ONE * minf(mi.scale.x, (WIDEST - absf(mi.position.x)) / REACH)
 		mi.extra_cull_margin = 0.02
+	n.set_meta("card_lift", 0.2)   # (its Wardrobe card seen from lower down, to show its face: outfit_thumbs.gd card_lift)
 	return n
 
 

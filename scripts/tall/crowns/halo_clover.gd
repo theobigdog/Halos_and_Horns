@@ -28,6 +28,7 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("CloverHalo", hull, 0.082, TILT)
+	h[0].set_meta("card_lift", 0.75)   # (its Wardrobe card seen from higher up, or the ring is a thin line: outfit_thumbs.gd card_lift)
 	var nod := _roots() + _blooms() + NOD
 	C.put(h[1], "Clover", _mesh("clover"), C.mat("clover", nod + LEAF, {"deep": "#07430f", "green": "#138020", "light": "#58b833", "pale": "#b9e89c", "stem": "#4f8f2c",
 			"white": "#f0eee4", "pink": "#dfb0ba", "red": "#d3200f"}, "diffuse_burley, cull_disabled, alpha_to_coverage")).extra_cull_margin = 0.01

@@ -31,6 +31,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 			{"plum": "#451445", "crimson": "#960f1a", "ink": "#260a26", "pale": "#e6a79c", "cream": "#f6dccb", "hollow": "#8c3f52", "bloom": "#a9343a"}))
 	for mi: MeshInstance3D in n.get_children():
 		mi.extra_cull_margin = 0.05
+	n.set_meta("card_lift", 0.25)   # (its Wardrobe card seen from lower down, to show its face: outfit_thumbs.gd card_lift)
 	return n
 
 

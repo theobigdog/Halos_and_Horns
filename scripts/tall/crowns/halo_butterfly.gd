@@ -31,6 +31,7 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("ButterflyHalo", hull, 0.088, -0.17)
+	h[0].set_meta("card_lift", 0.85)   # (its Wardrobe card seen from higher up, or the ring is a thin line: outfit_thumbs.gd card_lift)
 	C.put(h[1], "Ring", _mesh("ring"), C.mat("butterfly_ring", RING, {"rim": "#8fb6ff", "core": "#eef4ff"}, "unshaded, shadows_disabled"))
 	C.put(h[1], "Butterflies", _mesh("flock"), C.mat("butterfly", _table() + FLY + BEAT + WINGS, {"blue": "#1c62e8", "sky": "#38b4ff", "ice": "#bdeaff",
 			"navy": "#0c1238", "white": "#dfe8fb", "lilac": "#a9bdf0", "slate": "#2a3160", "warm": "#fff0d2", "honey": "#ffc36a", "brown": "#4a2410"},

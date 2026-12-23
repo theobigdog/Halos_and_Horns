@@ -23,7 +23,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 	C.put(h[1], "Ferns", _mesh("ferns"), C.mat("fern", FERN, {"green": "#3f9a35", "light": "#9fdc55", "stem": "#6b7a2c",
 			"red": "#d42a1c", "cream": "#f5ead2"}, "diffuse_burley, cull_disabled"))
 	C.put(h[1], "Fireflies", _mesh("flies"), C.mat("fern_flies", FLIES_CODE, {"glow": "#a6ff3a", "core": "#f4ffc8"},
-			"unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled")).extra_cull_margin = 0.12
+			"unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled")).extra_cull_margin = 0.12
 	return h[0]
 
 
@@ -266,7 +266,9 @@ void fragment() {
 	float d = length(UV - 0.5) * 2.0;
 	float halo_ = pow(max(1.0 - d, 0.0), 2.6);
 	float bead = smoothstep(0.24, 0.12, d);
-	ALBEDO = (lin(glow) * halo_ * 0.75 + lin(core) * bead * 1.1) * bright;
-	ALPHA = 1.0;
+	vec3 c = (lin(glow) * halo_ * 0.75 + lin(core) * bead * 1.1) * bright;
+	// (laid over a little, as the kit's GLOW does: light only added drew a black square in every picture with no background)
+	ALPHA = clamp(max(c.r, max(c.g, c.b)) * 0.7, 0.0001, 1.0);
+	ALBEDO = c / ALPHA;
 }
 """

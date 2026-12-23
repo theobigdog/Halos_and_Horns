@@ -26,6 +26,7 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("ShatteredHalo", hull, 0.085, -0.17)
+	h[0].set_meta("card_lift", 0.85)   # (its Wardrobe card seen from higher up, or the ring is a thin line: outfit_thumbs.gd card_lift)
 	var cols := {"white": "#fffaf0", "warm": "#ffc65a", "amber": "#ff8f1f", "cool": "#cfe6ff", "dark": "#3a1f07"}
 	C.put(h[1], "Shards", _mesh("shards"), C.mat("shattered", _middles() + DRIFT + GOLD, cols)).extra_cull_margin = 0.03
 	C.put(h[1], "Thread", _mesh("thread"), C.mat("shattered_thread", THREAD, cols, "unshaded, shadows_disabled"))

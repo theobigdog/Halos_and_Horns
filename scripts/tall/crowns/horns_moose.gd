@@ -43,6 +43,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 		C.put(horn, "Glow", _light(side, false), C.glow_mat("moose_glow", "#ff9c30", "#ffc868", 0.25)).extra_cull_margin = 0.05
 		C.put(horn, "Sparks", _light(side, true), C.mat("moose_spark", spark, {"tint": "#ff8a1c", "core": "#ffdf96", "breathe": 0.1},
 				"unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled")).extra_cull_margin = 0.14
+	n.set_meta("card_lift", 0.12)   # (its Wardrobe card seen from lower down, to show its face: outfit_thumbs.gd card_lift)
 	return n
 
 

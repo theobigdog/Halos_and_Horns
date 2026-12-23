@@ -35,6 +35,7 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("StarMapHalo", hull, 0.082, -0.3)
+	h[0].set_meta("card_lift", 1.15)   # (its Wardrobe card is seen from well above, or it is a thin line: outfit_thumbs.gd)
 	C.put(h[1], "Map", _mesh("map"), C.mat("starmap", MAP, {"night": "#060b34", "deep": "#030620", "royal": "#16288c", "milk": "#aab4f2", "warm": "#ffe3bd", "white": "#f6f9ff",
 			"dark": "#141726", "turn": TURN}))
 	C.put(h[1], "Stars", _mesh("stars"), C.mat("starmap_stars", PULSE + STARS, {"white": "#fbfdff", "blue": "#9cc0ff", "shade": "#3f528f", "turn": TURN}))

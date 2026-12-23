@@ -1177,11 +1177,24 @@ static func _mount_wings(sk: Skeleton3D, base: Node3D, wings: Node3D) -> void:
 
 
 # A head may wear whatever is on it crooked (Dec 17: the Cattywampus Tree-topper's, treetopper_derpy.gd crown_tilt, in
-# head-bone space): the crown, halo or horns put on that head turned by it.
+# head-bone space): the crown, halo or horns put on that head turned by it. A crown that stands behind the head (meta
+# "behind": the icon disc) stands crown_behind() meters further back on a head with something its hull leaves out there.
 static func tilt_crown(n: Node3D, head_script) -> Node3D:
+	if head_script != null and n.has_meta("behind") and head_script.has_method("crown_behind"):
+		n.position.z -= head_script.crown_behind()
 	if head_script != null and head_script.has_method("crown_tilt"):
 		n.transform = head_script.crown_tilt() * n.transform
 	return n
+
+
+# What a crown is fitted to: the head's hull. One that lies on the head all round (LIES_ON_HEAD in its script: a leather
+# band, a pad of hide) gets the head's worn_hull() where it has one: its hull leaves out hair or shell that would cover it.
+static func crown_hull(kind: String, role: String, head_script: Script) -> PackedVector3Array:
+	if head_script.has_method("worn_hull"):
+		var own = _crown_owner(kind, role)
+		if own != null and (own as Script).get_script_constant_map().has("LIES_ON_HEAD"):
+			return PieceCache.hull(head_script, "worn_hull")
+	return PieceCache.hull(head_script)
 
 
 # Any crown on any head (Ted, Dec 6: Sara's classic halo on a tall body, and the tall characters' crowns on KayKit
@@ -1258,8 +1271,8 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 	var head_att := BoneAttachment3D.new()
 	head_att.bone_name = "head"
 	sk.add_child(head_att)
-	var hull: PackedVector3Array = PieceCache.hull(s)
 	var crown: String = outfit["crown"]
+	var hull := crown_hull(crown, role, s)
 	head_att.add_child(tilt_crown(PieceCache.node("crown|%s|%s|%s" % [crown, role, (str(hull.size()) + str(hull)).md5_text()],
 			_crown_source(crown, role), func(): return _crown_for(crown, role, false, hull), _crown_script(crown, role)), s))
 	# (the skin as an id, or an outfit's own colour as its hex: the skeletons' bone wings take either)

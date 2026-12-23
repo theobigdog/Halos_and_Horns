@@ -79,6 +79,16 @@ static func hull() -> PackedVector3Array:
 	return out
 
 
+# The hood with its slumped point too, for a crown that lies on it (Characters.crown_hull).
+static func worn_hull() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var to_bone := K.space("head")
+	for i in 24:
+		for j in 48:
+			out.append(to_bone * (HC + _outer(_dir(PI * lerpf(0.45, 1.0, i / 23.0), TAU * j / 48.0))))
+	return out
+
+
 # ---------------- small tools ----------------
 
 static func g(x: float, s: float) -> float:

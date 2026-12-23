@@ -23,6 +23,7 @@ static var _cache := {}
 
 static func crown(hull: PackedVector3Array) -> Node3D:
 	var h := C.halo("NeonHalo", hull, 0.084, -0.12)
+	h[0].set_meta("card_lift", 0.8)   # (its Wardrobe card seen from higher up, or the ring is a thin line: outfit_thumbs.gd card_lift)
 	# (a hood that runs far back would reach the hanging plug: over such a head the sign floats a little higher)
 	var inv := (h[1] as Node3D).transform.affine_inverse()
 	var lift := 0.0

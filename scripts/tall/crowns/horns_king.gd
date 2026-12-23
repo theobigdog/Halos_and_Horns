@@ -9,6 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 const ROLE := "demon"
 const CROWN := "horns_king"
 const CROWN_LABEL := "King's crown"
+const LIES_ON_HEAD := true       # (fitted over hair and shell too: Characters.crown_hull)
 
 const HORNS := 13
 const GIRTH := 0.1258          # how far out from the head's middle the band runs on a usual head; it slides down till it does
@@ -39,6 +40,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 	var glow: String = C.GLOW.replace("void vertex()", TURN + "void vertex()").replace("bright = vc.g * (1.0 - breathe + breathe * sin(TIME * 1.2 + vc.r * TAU));", "bright = vc.g * lit(vc.r);")
 	C.put(n, "Glow", made[1], C.mat("king_glow", glow, {"tint": "#ff2a1c", "core": "#ffb09a", "breathe": 0.0},
 			"unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled")).extra_cull_margin = 0.04
+	n.set_meta("card_lift", 0.2)   # (its Wardrobe card seen from lower down, to show the band and its stones: outfit_thumbs.gd card_lift)
 	return n
 
 
