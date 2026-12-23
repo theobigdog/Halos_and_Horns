@@ -50,6 +50,15 @@ func _run() -> void:
 	var keg: Array = load("res://scripts/extra_props.gd")._keg_mark()
 	check(warm.size() > 100 and warm.all(func(m): return m is Material) and warm.any(func(m): return m is ShaderMaterial and m.shader.code == (keg[1] as ShaderMaterial).shader.code),
 			"every material the loading screen warms can be made, the powder keg's mark among them (%d)" % warm.size())
+	# (the smite's bell was made at the first smite: a fifth of a second's stop in the middle of a hunt, Dec 22)
+	var warmup = load("res://scripts/fx_warmup.gd")
+	warmup.sounds()
+	var asked := Time.get_ticks_msec()
+	while not warmup._kept.has("smite") and Time.get_ticks_msec() - asked < 60000:
+		OS.delay_msec(10)
+		await process_frame
+	check(warmup._kept.has("smite") and warmup.smite_bell() == warmup._kept["smite"] and warmup.smite_bell().data.size() > 50000,
+			"the smite's bell is made in the background with the other sounds, before anybody needs it (%.1f s)" % ((Time.get_ticks_msec() - asked) / 1000.0))
 	# ---- effects: the map format ----
 	var cleaned: Dictionary = MapData.clean({"pieces": [
 			{"type": "effect", "pos": [1, 2, 3], "rot": [0, 90, 0], "kind": "fireflies", "scale": 99, "amount": 0.0, "color": "#ff0000"},

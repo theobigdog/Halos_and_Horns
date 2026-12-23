@@ -5254,9 +5254,6 @@ func _smite(user: Node3D, at: Vector3) -> void:
 	print("[decider] holy scripture smote %d demon(s)" % hurt)
 
 
-static var _smite_bell: AudioStreamWAV
-
-
 # Everyone: the smite's pillar of light, a golden shockwave, props flying, and a deep church-bell BONG.
 func _smite_fx(at: Vector3) -> void:
 	var parent := _fx_parent()
@@ -5289,12 +5286,9 @@ func _smite_fx(at: Vector3) -> void:
 	Effects.burst(parent, at + Vector3.UP * 0.5, Color(1.0, 0.95, 0.6), 40, 9.0, 0.8)
 	_blast_props(at, Skills.smite_radius() * 1.2, 6.0)
 	_shake_near(at, 0.4, 16.0)
-	if _smite_bell == null:
-		_smite_bell = Sfx.tone([[131.0, 1.0], [262.0, 0.7], [330.0, 0.35], [392.0, 0.45], [523.0, 0.3], [698.0, 0.15]],
-				2.6, 0.5, 0.004, 4.0, 0.25, 0.985)
 	var bell := AudioStreamPlayer3D.new()
 	bell.bus = Sfx.BUS
-	bell.stream = _smite_bell
+	bell.stream = FxWarmup.smite_bell()
 	bell.unit_size = 12.0
 	bell.max_distance = 90.0
 	parent.add_child(bell)

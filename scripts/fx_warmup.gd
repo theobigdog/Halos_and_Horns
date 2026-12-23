@@ -20,10 +20,24 @@ const ChapelBell = preload("res://scripts/chapel_bell.gd")
 const OffMain = preload("res://scripts/off_main.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
+const Sfx = preload("res://scripts/sfx.gd")
 
 const VORTEX_SHADERS := ["core", "debris", "ground", "halo", "shell", "streak"]
 
 static var _sounds_started := false
+static var _kept := {}
+
+
+# The smite's deep church bell. (Made at the first smite, it stopped everybody's game for a fifth of a second: Dec 22.)
+static func smite_bell() -> AudioStreamWAV:
+	if not _kept.has("smite"):
+		_kept["smite"] = _make_smite_bell()
+	return _kept["smite"]
+
+
+static func _make_smite_bell() -> AudioStreamWAV:
+	return Sfx.tone([[131.0, 1.0], [262.0, 0.7], [330.0, 0.35], [392.0, 0.45], [523.0, 0.3], [698.0, 0.15]],
+			2.6, 0.5, 0.004, 4.0, 0.25, 0.985)
 
 
 static func sounds() -> void:
@@ -50,6 +64,7 @@ static func sounds() -> void:
 			made.append([BlessingSounds._cache, "impact_" + k, BlessingSounds._make_impact(k)])
 			made.append([BlessingSounds._cache, "throw_" + k, BlessingSounds._make_throw(k)])
 		made.append([null, "bell", ChapelBell.make_sound()])   # (the chapel's bell: about 0.3 s to make)
+		made.append([_kept, "smite", _make_smite_bell()])
 		made.append([neut._cache, "cast", neut._make_cast()])
 		made.append([neut._cache, "quench", neut._make_quench()])
 		_store.call_deferred(made))
