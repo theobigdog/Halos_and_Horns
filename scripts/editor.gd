@@ -869,23 +869,33 @@ func _begin_change(tag := "") -> void:
 
 # A line in the log for what was just done, so a crash in Creative leaves a trail to follow (Dec 21: one couldn't be
 # traced). One a second at most, no map or player names; now and then how much memory is left.
+# `always`: not held back by that second. A drag of the mouse says what it takes hold of, and what it lets go as BEFORE that
+# is built (Dec 22: neither was noted, and a crash in one left the step before it as the last line).
 var _diary_at := -10000       # msec
 var _diary_mem_at := -1000000
+var _diary_said := ""         # the last line, and the last memory left in MB (tests)
+var _diary_free := 0
 
 
-func _diary(tag := "") -> void:
+func _diary(tag := "", always := false) -> void:
 	var ms := Time.get_ticks_msec()
-	if ms - _diary_at < 1000:
+	if not always and ms - _diary_at < 1000:
 		return
 	_diary_at = ms
 	var what := placing
 	if selected >= 0 and selected < map["pieces"].size() and (placing == "" or placing == COPY):
 		var p := piece(selected)
-		what = "%s %s" % [p["type"], p.get("model", p.get("prop", p.get("kind", "")))]
-	print("[creative] %s%s, %d pieces%s" % [(tag + ": ") if tag != "" else "", what if what != "" else "a change", map["pieces"].size(), (" + %d selected" % members.size()) if not members.is_empty() else ""])
+		what = "%s %s" % [p["type"], p.get("model", p.get("prop", p.get("kind", GroundBlock.kind_of(p) if p["type"] == "ground" else "")))]
+		if p.has("size"):
+			what += ", size %.2v" % MapData.vec(p["size"])
+		if always:
+			what += ", at %.1v" % MapData.vec(p["pos"])
+	_diary_said = "%s%s, %d pieces%s" % [(tag + ": ") if tag != "" else "", what if what != "" else "a change", map["pieces"].size(), (" + %d selected" % members.size()) if not members.is_empty() else ""]
+	print("[creative] ", _diary_said)
 	if ms - _diary_mem_at > 300000:
 		_diary_mem_at = ms
-		print("[creative] memory: graphics %d MB, free on the PC %d MB" % [int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576, int(OS.get_memory_info().get("available", 0)) / 1048576])
+		_diary_free = int(OS.get_memory_info().get("free", 0)) / 1048576   # ("available" counts the page file, and hardly moves)
+		print("[creative] memory: graphics %d MB, free on the PC %d MB" % [int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576, _diary_free])
 
 
 func _push_undo(text: String) -> void:
@@ -1499,6 +1509,7 @@ func begin(kind: String) -> void:
 	axis = ""
 	_drag_before = JSON.stringify(map)
 	_drag_piece = piece(selected).duplicate(true)
+	_diary("%s begins" % kind, true)
 	_member_start.clear()
 	_member_before.clear()
 	for m in ([] if kind == "stretch" else members):   # (a pull changes only the piece it has hold of, not its group)
@@ -1899,6 +1910,7 @@ func _end_drag(keep: bool) -> void:
 	if drag == "":
 		return
 	var before := _drag_before
+	_diary("%s %s" % [drag, "lets go" if keep else "called off"], true)
 	drag = ""
 	axis = ""
 	var corner := _corner_id
@@ -7459,6 +7471,7 @@ func _grid_str(grid: Array) -> String:
 func _paint_begin(at: Vector2) -> void:
 	if not _may_edit():
 		return
+	_diary("painting begins", true)
 	_begin_change("paint-%d" % Time.get_ticks_msec())
 	_painting = true
 	_paint_last = Vector2i(-99999, -99999)
@@ -7587,6 +7600,7 @@ func _set_grid(p: Dictionary, grid: Array, cell: float, thick: float) -> void:
 # Let go: trim bare rows and columns off the outside, so the block is no bigger than its ground.
 func _paint_end() -> void:
 	_painting = false
+	_diary("painting lets go", true)
 	if selected < 0 or not piece(selected).has("cells"):
 		_sync_inspector()
 		_after_change()
@@ -7761,6 +7775,7 @@ func _sculpt_begin(at: Vector2) -> void:
 	var hit = _sculpt_point(at)
 	if hit == null:
 		return
+	_diary("shaping the land begins (%s)" % _sculpt_mode, true)
 	_begin_change("sculpt-%d" % Time.get_ticks_msec())
 	if map["terrain"].is_empty():
 		map["terrain"] = Terrain.flat("meadow", float(map["size"]))   # (flat ground becomes land to shape)
@@ -7832,6 +7847,7 @@ func _sculpt_end() -> void:
 		return
 	_sculpting = false
 	_sculpt_last = null
+	_diary("shaping the land lets go", true)
 	var settled := Terrain.settle(map["terrain"], _sculpt_h, _sculpt_all)
 	var reach := Terrain.settled_rect
 	var ys := []

@@ -54,6 +54,7 @@ func _run() -> void:
 		worst[name] = await _pull(i, name)
 	# the edge pulled by its tab, two blocks at once, and Esc
 	await _together(first)
+	await _diary(first)
 	print("[pull] longest move of the mouse: ", worst)
 	print("test_ground_pull: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -134,3 +135,21 @@ func _together(first: int) -> void:
 		ed.drag_update(Vector3(0, 50, 30), Vector3(0, -1, -0.5).normalized(), ed._drag_mouse + Vector2(700.0 * (s + 1), 0))
 	ed._end_drag(false)
 	check(is_equal_approx(float(ed.piece(first)["size"][0]), 4.0) and _same_as_made_new(first), "Esc in the middle of it puts it back as it was")
+
+
+func _diary(first: int) -> void:
+	var said := []
+	ed.select(first)
+	for kind in ["move", "scale"]:
+		ed.begin(kind)
+		said.append(ed._diary_said)
+		ed.drag_update(Vector3(0, 50, 30), Vector3(0, -1, -0.5).normalized(), ed._drag_mouse + Vector2(200.0, 0))
+		var size := "%.2v" % MapData.vec(ed.piece(first)["size"])
+		ed._end_drag(kind == "move")
+		said.append(ed._diary_said)
+		check(said[-2].begins_with(kind + " begins: ground grass, size (4.00") and said[-1].begins_with(kind + (" lets go" if kind == "move" else " called off")) and said[-1].contains(size),
+				"the log says a %s as it begins and as it ends (\"%s\", \"%s\")" % [kind, said[-2], said[-1]])
+	ed._diary_mem_at = -1000000
+	ed._diary("", true)
+	check(absi(ed._diary_free - int(OS.get_memory_info()["free"]) / 1048576) < 2000,
+			"...and how much memory is free is the PC's own, not with its page file (%d MB; with it %d MB)" % [ed._diary_free, int(OS.get_memory_info()["available"]) / 1048576])
