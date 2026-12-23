@@ -6,6 +6,7 @@
 #   s_timber   u, v metres along and across the grain (u over 50: a sawn end, metres from its heart at u = 100);
 #              alpha 1 a face, 0 an edge rubbed pale
 #   s_bag      u once round, v foot to neck; alpha: how far the plastic is stretched
+#   s_stalk    u, v metres along and across stalks or hairs lying side by side; alpha 1 straw, 0 a coconut's fibre
 #   s_loaf     u, v metres out from the crown, laid flat; alpha 1 floured crust, 0.6 bare crust, 0 torn crumb
 # No global random numbers, no instance uniforms: every copy of a thing is the same.
 extends RefCounted
@@ -13,7 +14,7 @@ extends RefCounted
 const CP = preload("res://scripts/classic_props.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 
-const MODES := {"s_timber": 75, "s_bag": 76, "s_loaf": 77, "s_knit": 78}
+const MODES := {"s_timber": 75, "s_bag": 76, "s_loaf": 77, "s_knit": 78, "s_stalk": 79}
 
 static var _mats := {}
 
@@ -160,7 +161,8 @@ static func peg(st: SurfaceTool, at: Vector3, out: Vector3, r: float, col: Color
 
 
 # Laid rope along pts, r thick (its half): the strands are the shader's ("x_rope"). side: across it at its start.
-static func rope(st: SurfaceTool, pts: Array, r: float, col: Color, n := 6, seed := 0.0, side := Vector3.RIGHT, caps := 3) -> void:
+# core.call(p): the way out from what it is wound on; the faces lying against that are left out.
+static func rope(st: SurfaceTool, pts: Array, r: float, col: Color, n := 6, seed := 0.0, side := Vector3.RIGHT, caps := 3, core := Callable()) -> void:
 	var m := pts.size()
 	var rings := []
 	var sd := side
@@ -186,7 +188,10 @@ static func rope(st: SurfaceTool, pts: Array, r: float, col: Color, n := 6, seed
 		for j in n:
 			var a: Array = rings[i][j]
 			var q: Array = rings[i + 1][j + 1]
-			FK.quad(st, a, rings[i + 1][j], q, rings[i][j + 1], ((a[0] as Vector3) - (pts[i] as Vector3)) + ((q[0] as Vector3) - (pts[i + 1] as Vector3)))
+			var out := ((a[0] as Vector3) - (pts[i] as Vector3)) + ((q[0] as Vector3) - (pts[i + 1] as Vector3))
+			if core.is_valid() and out.normalized().dot((core.call(((pts[i] as Vector3) + pts[i + 1]) * 0.5) as Vector3).normalized()) < -0.55:
+				continue
+			FK.quad(st, a, rings[i + 1][j], q, rings[i][j + 1], out)
 	for e: int in [0, m - 1]:
 		if (caps & (1 if e == 0 else 2)) == 0:
 			continue
@@ -629,25 +634,25 @@ static func lashing(k: Dictionary, hang: Vector3, drop: float, half := 0.06) -> 
 	# the loose end, tucked under the last turn and hanging down the side
 	var last: Vector3 = pts[pts.size() - 1]
 	pts.append(Vector3(hang.x + h * 0.55, last.y + 0.004, last.z + r * 0.7))
-	rope(st, pts, r, ROPE, 6, 0.2, Vector3(0, 0, 1))
+	rope(st, pts, r, ROPE, 6, 0.2, Vector3(0, 0, 1), 2, func(p: Vector3) -> Vector3: return Vector3(p.x - hang.x, p.y - hang.y, 0.0))
 	var tail := [hang + Vector3(-h - 0.003, 0.02, -r * turns - 0.004), hang + Vector3(-h - 0.005, -0.03, -r * turns - 0.008), hang + Vector3(-h - 0.003, -0.075, -r * turns - 0.006), hang + Vector3(-h + 0.002, -0.125, -r * turns - 0.001)]
-	rope(st, tail, r * 0.9, ROPE.darkened(0.05), 6, 0.7, Vector3(0, 0, 1))
+	rope(st, tail, r * 0.9, ROPE.darkened(0.05), 5, 0.7, Vector3(0, 0, 1), 0)
 	var tip: Vector3 = tail[3]
-	for i in 5:   # (its end come unlaid)
-		var a := TAU * i / 5.0 + 0.3
+	for i in 3:   # (its end come unlaid)
+		var a := TAU * i / 3.0 + 0.3
 		var o := Vector3(cos(a), 0.0, sin(a))
-		rope(st, [tip + o * 0.003 + Vector3(0, 0.006, 0), tip + o * 0.008 + Vector3(0, -0.012, 0), tip + o * (0.012 + 0.004 * (i % 2)) + Vector3(0, -0.026 - 0.005 * (i % 3), 0)], 0.0026, ROPE.lightened(0.12), 4, 0.1 * i, Vector3.RIGHT, 2)
+		rope(st, [tip + o * 0.003 + Vector3(0, 0.006, 0), tip + o * 0.008 + Vector3(0, -0.012, 0), tip + o * (0.012 + 0.004 * (i % 2)) + Vector3(0, -0.026 - 0.005 * (i % 3), 0)], 0.0034, ROPE.lightened(0.12), 3, 0.1 * i, Vector3.RIGHT, 0)
 	# the loop: down, through the eye, and up
 	var loop := []
 	for e: Array in [[0.016, -half - 0.002], [0.0125, -0.095], [0.0098, -0.125], [0.0125, -drop + 0.03], [0.011, -drop + 0.008], [0.0, -drop - 0.004],
 			[-0.011, -drop + 0.008], [-0.0125, -drop + 0.03], [-0.0098, -0.125], [-0.0125, -0.095], [-0.016, -half - 0.002]]:
 		loop.append(hang + Vector3(float(e[0]), float(e[1]), 0.0))
-	rope(st, loop, 0.0078, ROPE, 6, 0.4, Vector3(0, 0, 1), 0)
+	rope(st, loop, 0.0078, ROPE, 5, 0.4, Vector3(0, 0, 1), 0)
 	var whip := []
 	for i in 4 * 6 + 1:
 		var a := TAU * i / 6.0
 		whip.append(hang + Vector3(cos(a) * 0.0205, -0.1 - 0.0092 * i / 6.0, sin(a) * 0.0135))
-	rope(st, whip, 0.005, ROPE.lightened(0.05), 5, 0.9, Vector3.UP)
+	rope(st, whip, 0.005, ROPE.lightened(0.05), 5, 0.9, Vector3.UP, 0, func(p: Vector3) -> Vector3: return Vector3(p.x - hang.x, 0.0, p.z - hang.z))
 
 
 # ---------------------------------------------------------------- rubbish bags (city/trash_A)
@@ -1451,6 +1456,26 @@ static func _into_uv(dst: SurfaceTool, xf: Transform3D, make: Callable, size: Ve
 		dst.add_vertex(xf * v[i])
 
 
+# FK.sweep into dst with its uv in metres, along it and then round it, as wood and straw want them.
+static func _along_uv(dst: SurfaceTool, pts: Array, radii: Array, col, n: int, seed: float, side := Vector3.RIGHT, caps := true) -> void:
+	var tmp := FK.begin()
+	FK.sweep(tmp, pts, radii, col, n, seed, side, caps)
+	var long := 0.0
+	for i in pts.size() - 1:
+		long += (pts[i] as Vector3).distance_to(pts[i + 1])
+	var r: Vector2 = radii[0] if radii[0] is Vector2 else Vector2(radii[0], radii[0])
+	var round := PI * (r.x + r.y)
+	var arr := tmp.commit_to_arrays()
+	for i in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		var g: Vector2 = arr[Mesh.ARRAY_TEX_UV2][i]
+		var uv: Vector2 = arr[Mesh.ARRAY_TEX_UV][i]
+		dst.set_smooth_group(int(g.x))
+		dst.set_uv2(g)
+		dst.set_uv(Vector2(uv.y * long, uv.x * round))
+		dst.set_color(arr[Mesh.ARRAY_COLOR][i])
+		dst.add_vertex(arr[Mesh.ARRAY_VERTEX][i])
+
+
 # _grid for a printed sheet: uv the print's, uv2 metres over the cloth (all one smooth surface).
 static func _print_grid(st: SurfaceTool, g: Array) -> void:
 	st.set_smooth_group(1)
@@ -1578,32 +1603,67 @@ static func baguette(k: Dictionary) -> void:
 
 # ---------------------------------------------------------------- snow: the snowballs and the snowmen
 
-# How far a packed ball's snow stands off the true ball in direction d, in shares of its radius: flats and shoulders where
-# hands patted it, and the band it took up on its last roll, with its ragged edge.
-static func _packed(d: Vector3, seed: int) -> float:
-	var pat := _nz(d * 2.3 + Vector3(seed, 0, 0), 31, true)
-	var f := 0.02 * _nz(d * 1.1, 32 + seed) + 0.03 * (0.42 - clampf(pat, 0.0, 1.0)) + 0.007 * _nz(d * 6.0, 33)
+# How far a packed ball's snow stands off the true ball in direction d, in shares of its radius: flats where hands patted it,
+# the soft ridges left between them, and the band it took up on its last roll, with its ragged edge. deep: how flat the pats.
+static var _pats := []
+static func _packed(d: Vector3, seed: int, deep := 1.0) -> float:
+	if _pats.is_empty():
+		for i in 22:   # (spread evenly over a ball, then pushed about)
+			var y := 1.0 - 2.0 * (i + 0.5) / 22.0
+			var a := i * 2.39996
+			var r := sqrt(1.0 - y * y)
+			_pats.append([(Vector3(cos(a) * r, y, sin(a) * r) + Vector3(CP._h(i * 3.1) - 0.5, CP._h(i * 5.7) - 0.5, CP._h(i * 9.3) - 0.5) * 0.42).normalized(), lerpf(0.925, 0.985, CP._h(i * 7.9))])
+	var bas := Basis(Vector3(0.3, 1.0, 0.2).normalized(), seed * 1.7)
+	var e := bas * (d + 0.07 * Vector3(_nz(d * 2.1, 31), _nz(d * 2.1, 37), _nz(d * 2.1, 38)))
+	var sum := 0.0
+	for p: Array in _pats:   # (the nearest flat wins, melted a little into the next)
+		var c := e.dot(p[0])
+		if c > 0.35:
+			sum += exp(-26.0 * (float(p[1]) / c - 0.9))
+	var flat := 0.9 - log(maxf(sum, 0.001)) / 26.0
 	var axis := Vector3(sin(seed * 2.1), 0.35, cos(seed * 2.1)).normalized()
 	var band := absf(d.dot(axis) + 0.1 * _nz(d * 1.7, 35)) + 0.045 * _nz(d * 5.0, 36)
-	return f + 0.022 * smoothstep(0.44, 0.37, band)
+	return (clampf(flat, 0.88, 1.03) - 1.0) * deep + 0.012 * _nz(d * 1.1, 32 + seed) + 0.006 * _nz(d * 6.0, 33) + 0.02 * smoothstep(0.44, 0.38, band)
 
 
-# A packed snowball standing on y = foot: its middle 0.82 of r over it, its underside flat.
-static func snow_ball(st: SurfaceTool, foot: Vector3, r: float, seed: int, lat: int, lon: int) -> void:
+# Its colour there: a little blue where it lies low, white along the ridges.
+static func _snow_tone(f: float) -> Color:
+	return Color(0.8, 0.875, 0.97).lerp(Color.WHITE, smoothstep(-0.07, -0.014, f))
+
+
+# A packed snowball standing on y = foot: its middle 0.82 of r over it, its underside flat. from, to: how far from its foot
+# to its crown it can be seen (0..PI; the rest is inside its neighbours).
+static func snow_ball(st: SurfaceTool, foot: Vector3, r: float, seed: int, lat: int, lon: int, from := 0.0, to := PI, deep := 1.0) -> void:
 	var c := foot + Vector3(0, r * 0.82, 0)
+	var under := from <= 0.0   # (a flat foot: one ring of corners is enough for it)
 	FK.sheet(st, lat, lon, func(i: int, j: int) -> Array:
-		var th := PI * i / lat
+		var th := lerpf(from, to, float(i) / lat)
+		if under:
+			th = 0.0 if i == 0 else lerpf(0.5, to, float(i - 1) / (lat - 1))
 		var a := TAU * (j % lon) / lon
 		var d := Vector3(cos(a) * sin(th), -cos(th), sin(a) * sin(th))
-		var p := d * r * (1.0 + _packed(d, seed))
+		var f := _packed(d, seed, deep)
+		var p := d * r * (1.0 + f)
 		p.y = maxf(p.y, -r * 0.82)
-		return [c + p, Color.WHITE, Vector2(float(j) / lon, float(i) / lat)], true, fposmod(seed * 0.17, 1.0))
+		return [c + p, _snow_tone(f), Vector2(float(j) / lon, float(i) / lat)], true, fposmod(seed * 0.17, 1.0))
+
+
+# Snow pressed into a join, or drifted against a foot: from at.call(way, 0) to at.call(way, 1), both ends just under the snow
+# they meet. It sags by `sag` between them, more or less by `rough`: here and there it goes under and none is seen.
+static func _fillet(st: SurfaceTool, lon: int, at: Callable, sag: float, rough: float, seed: int) -> void:
+	FK.sheet(st, 4, lon, func(i: int, j: int) -> Array:
+		var a := TAU * (j % lon) / lon
+		var o := Vector3(cos(a), 0, sin(a))
+		var f := i / 4.0
+		var much := rough * (_nz(o * 2.3 + Vector3(0, seed, 0), 61) + 0.6 * _nz(o * 6.0 + Vector3(0, f * 1.4, 0), 62)) - sag
+		var p: Vector3 = (at.call(o, 0.0) as Vector3).lerp(at.call(o, 1.0), f)
+		return [p + (o * 0.8 + Vector3(0, 0.45, 0)) * much * sin(PI * f), Color(0.9, 0.94, 0.99), Vector2(j / float(lon), f)], true, 0.4)
 
 
 # A few crumbs of snow lying at `at`.
 static func _crumb(st: SurfaceTool, at: Vector3, r: float, seed: int) -> void:
 	FK.into(st, Transform3D(Basis(Vector3.UP, seed * 1.3), at), func(t: SurfaceTool) -> void:
-		FK.egg(t, Vector3(r, r * 0.72, r * 0.9), Color.WHITE, 4, 7, 0.3, func(d: Vector3) -> float: return 0.24 * _nz(d * 1.4 + Vector3(seed, 0, 0), 37)))
+		FK.egg(t, Vector3(r, r * 0.72, r * 0.9), Color.WHITE, 4, 6, 0.3, func(d: Vector3) -> float: return 0.24 * _nz(d * 1.4 + Vector3(seed, 0, 0), 37)))
 
 
 # A bare twig from a to b with a bend in it, and a bud or two.
@@ -1619,36 +1679,39 @@ static func _twig(st: SurfaceTool, pts: Array, r0: float, r1: float, seed: float
 		var w := lerpf(r0, r1, f)
 		line.append(a.lerp(b, q - int(q)) + Vector3(sin(i * 2.7 + seed * 9.0), cos(i * 1.9 + seed * 5.0), sin(i * 3.3 + seed)) * w * 0.35 * (1.0 if i > 0 and i < m else 0.0))
 		radii.append(w * (1.0 + (0.28 if i % 3 == 0 and i > 0 and i < m else 0.0)))
-	FK.sweep(st, line, radii, col.lightened(0.08 * CP._h(seed * 7.0)), n, fposmod(seed, 1.0), Vector3(0, 0, 1))
+	_along_uv(st, line, radii, col.lightened(0.08 * CP._h(seed * 7.0)), n, fposmod(seed, 1.0), Vector3(0, 0, 1))
 
 
 static func snowball(root: Node3D, r: float, drift: bool) -> void:
 	var key := "snow_%s_%s" % [r, drift]
+	r *= 0.978   # (its pats and ridges stand a little off the ball: this keeps it the size it was)
 	if not _posts.has(key):
 		var k := {}
 		var st := FK.s(k, "x_snow")
 		var big := r > 0.3
 		var seed := int(r * 20.0)
 		snow_ball(st, Vector3.ZERO, r, seed, 36 if big else 26, 52 if big else 36)
-		if drift:   # loose snow it pushed up and shed
-			FK.sheet(st, 9, 60, func(i: int, j: int) -> Array:
-				var f := i / 9.0
-				var a := TAU * (j % 60) / 60.0
+		if drift:   # loose snow it pushed up in front of it, less behind
+			FK.sheet(st, 8, 56, func(i: int, j: int) -> Array:
+				var f := i / 8.0
+				var a := TAU * (j % 56) / 56.0
 				var o := Vector3(cos(a), 0, sin(a))
-				var out := 1.0 + 0.055 * _nz(o * 1.2, 41 + seed) + 0.035 * _nz(o * 4.0, 42)
-				var rr := r * lerpf(1.0 * out, 0.58, f)
-				var y := r * (0.15 * (1.0 - pow(1.0 - f, 2.2)) + 0.12 * f * f) * (1.0 + 0.35 * _nz(o * lerpf(3.4, 2.0, f) + Vector3(0, f * 2.0, 0), 43)) + r * 0.012 * _nz(o * 9.0 + Vector3(0, f * 5.0, 0), 44) * smoothstep(0.0, 0.2, f)
-				return [Vector3(cos(a) * rr, maxf(y, 0.0) if i > 0 else 0.0, sin(a) * rr), Color.WHITE, Vector2(j / 60.0, f)], true, 0.3)
+				var fore := 0.5 + 0.5 * cos(a - 1.0)
+				var out := 0.93 + 0.07 * fore + 0.06 * _nz(o * 1.7, 41 + seed) + 0.07 * _nz(o * 4.5, 42)
+				var rr := r * lerpf(out, 0.6, f)
+				var tall := lerpf(0.1, 0.27, fore) * (1.0 + 0.45 * _nz(o * 2.6, 43))
+				var y := r * (tall * pow(f, 1.35) + 0.035 * _nz(o * lerpf(7.0, 4.5, f) + Vector3(0, f * 3.0, 0), 44) * smoothstep(0.0, 0.3, f) + 0.018 * smoothstep(0.0, 0.12, f))
+				return [Vector3(cos(a) * rr, maxf(y, 0.0) if i > 0 else 0.0, sin(a) * rr), Color(0.88, 0.93, 0.99).lerp(Color.WHITE, clampf(0.5 + 3.0 * y / r, 0.0, 1.0)), Vector2(j / 56.0, f)], true, 0.3)
 		for i in 9:   # crumbs, on it and beside it
 			var a := i * 2.4 + r * 9.0
 			var on := i % 3 == 0
 			var d := Vector3(cos(a), -0.1 + 0.4 * CP._h(i * 3.0), sin(a)).normalized()
-			var cr := r * (0.028 + 0.03 * CP._h(i * 7.0))
+			var cr := r * (0.028 + 0.03 * CP._h(i * 7.0)) * (1.7 if drift and not on else 1.0)
 			if on:
 				_crumb(st, d * r * (1.0 + _packed(d, seed)) + Vector3(0, r * 0.82, 0), cr, i)
 			else:
-				var far := r * (lerpf(0.74, 0.84, CP._h(i * 5.0)) if drift else lerpf(0.66, 0.82, CP._h(i * 5.0)))
-				_crumb(st, Vector3(cos(a) * far, (r * 0.13 if drift else 0.0) + cr * 0.55, sin(a) * far), cr, i)
+				var far := r * (lerpf(0.76, 0.9, CP._h(i * 5.0)) if drift else lerpf(0.66, 0.82, CP._h(i * 5.0)))
+				_crumb(st, Vector3(cos(a) * far, (r * 0.07 if drift else 0.0) + cr * 0.7, sin(a) * far), cr, i)
 		# what it picked up as it rolled: a twig, two dead leaves, blades of grass
 		var skin := func(a: float, y: float) -> Array:
 			var d := Vector3(cos(a), y, sin(a)).normalized()
@@ -1657,16 +1720,17 @@ static func snowball(root: Node3D, r: float, drift: bool) -> void:
 		var t0: Array = skin.call(0.75, 0.22)
 		var t1: Array = skin.call(1.12, 0.42)
 		var mid: Vector3 = ((t0[0] as Vector3) + t1[0]) * 0.5 + (t0[1] as Vector3) * r * 0.05
-		_twig(FK.s(k, "x_bark"), [(t0[0] as Vector3) - (t0[1] as Vector3) * r * 0.03, mid, (t1[0] as Vector3) + (t1[1] as Vector3) * r * 0.045], r * 0.017, r * 0.009, 0.3, 6)
-		_twig(FK.s(k, "x_bark"), [mid, mid + ((t1[1] as Vector3) + Vector3(0.2, -0.5, 0.3)) * r * 0.09], r * 0.01, r * 0.005, 0.7, 5)
-		for e: Array in [[2.5, 0.35, Color(0.55, 0.36, 0.14, 0.1), 0.2], [4.6, -0.1, Color(0.6, 0.27, 0.1, 0.1), 0.17]]:
+		_twig(FK.s(k, "s_timber:Twigs"), [(t0[0] as Vector3) - (t0[1] as Vector3) * r * 0.03, mid, (t1[0] as Vector3) + (t1[1] as Vector3) * r * 0.045], r * 0.017, r * 0.009, 0.3, 6)
+		_twig(FK.s(k, "s_timber:Twigs"), [mid, mid + ((t1[1] as Vector3) + Vector3(0.2, -0.5, 0.3)) * r * 0.09], r * 0.01, r * 0.005, 0.7, 5)
+		for e: Array in [[1.95, 0.42, Color(0.55, 0.34, 0.12, 0.1), 0.25, 0.3], [0.15, 0.02, Color(0.62, 0.27, 0.09, 0.1), 0.21, -0.5], [4.3, 0.25, Color(0.5, 0.36, 0.15, 0.1), 0.23, 0.9]]:
 			var q: Array = skin.call(e[0], e[1])
-			var side := (q[1] as Vector3).cross(Vector3(0.3, 1.0, 0.2)).normalized()
-			FF.leaf(k, (q[0] as Vector3) - side * r * 0.06, side + (q[1] as Vector3) * 0.18, q[1], r * float(e[3]), r * float(e[3]) * 0.55, e[2], 0.25, 0.3, 0.004, 6, 4, 0.2)
-		for i in 4:
-			var q: Array = skin.call(5.4 + 0.12 * i, 0.3 - 0.13 * i)
-			var side := (q[1] as Vector3).cross(Vector3(sin(i * 2.0), 1.0, 0.4)).normalized()
-			FF.leaf(k, (q[0] as Vector3) - side * r * 0.05, side + (q[1] as Vector3) * 0.3, q[1], r * 0.15, r * 0.022, Color(0.4, 0.5, 0.2, 0.05), 0.7, 0.3, 0.0, 4, 2, 0.1 * i)
+			var side := (q[1] as Vector3).cross(Vector3(float(e[4]), 1.0, 0.2)).normalized()
+			FF.leaf(k, (q[0] as Vector3) - side * r * 0.1 - (q[1] as Vector3) * r * 0.004, side + (q[1] as Vector3) * 0.24, q[1], r * float(e[3]), r * float(e[3]) * 0.58, e[2], 0.3, 0.3, r * 0.012, 6, 4, 0.2)
+		for i in 10:   # (two tufts of grass, each from one root)
+			var q: Array = skin.call(1.35 if i < 5 else 3.4, -0.2 if i < 5 else 0.05)
+			var up := (Vector3.UP - (q[1] as Vector3) * (q[1] as Vector3).y).normalized().rotated(q[1], 0.42 * (i % 5) - 0.8 + (0.4 if i < 5 else -0.5))
+			var long := r * lerpf(0.13, 0.22, CP._h(i * 5.0))
+			FF.leaf(k, (q[0] as Vector3) - (q[1] as Vector3) * r * 0.012 + up * r * 0.008, up + (q[1] as Vector3) * lerpf(0.5, 1.0, CP._h(i * 3.0)), q[1], long, r * 0.028, Color(0.4, 0.5, 0.2, 0.05).lerp(Color(0.62, 0.56, 0.28, 0.05), CP._h(i * 7.0)), 0.9, 0.3, 0.0, 4, 2, 0.1 * i)
 		_posts[key] = finish(k)
 	put(root, _posts[key], (_posts[key] as Dictionary).keys())
 
@@ -1740,8 +1804,8 @@ static func snowman(root: Node3D, variant: String) -> void:
 		g.vertex_color_use_as_albedo = true
 		g.vertex_color_is_srgb = true
 		g.emission_enabled = true
-		g.emission = Color(1.0, 0.55, 0.15) if variant == "demon" else Color(1.0, 0.85, 0.4)
-		g.emission_energy_multiplier = 1.6
+		g.emission = Color(1.0, 0.24, 0.02) if variant == "demon" else Color(1.0, 0.85, 0.4)
+		g.emission_energy_multiplier = 0.9 if variant == "demon" else 1.6
 		var mi := MeshInstance3D.new()
 		mi.name = "glow"
 		mi.mesh = _posts[key]["glow"]
@@ -1756,23 +1820,21 @@ static func _snowman_made(variant: String) -> Dictionary:
 	var angel := variant == "angel"
 	var demon := variant == "demon"
 	var snow := FK.s(k, "x_snow")
-	snow_ball(snow, Vector3.ZERO, 0.4, 1, 28, 42)
-	snow_ball(snow, Vector3(0, 0.6, 0), 0.29, 2, 24, 36)
-	snow_ball(snow, Vector3(0, 1.02, 0), 0.21, 3, 24, 34)
-	for e: Array in [[0.655, 0.232, 0.03, 30], [0.012, 0.262, 0.035, 30]]:   # snow pressed into the join, and gathered at his foot
-		var ring := []
-		var fat := []
-		for i in int(e[3]) + 1:
-			var a := TAU * (i % int(e[3])) / float(e[3])
-			var o := Vector3(cos(a), 0, sin(a))
-			ring.append(o * float(e[1]) * (1.0 + 0.05 * _nz(o * 1.6, 61)) + Vector3(0, float(e[0]) + 0.01 * _nz(o * 2.0, 62), 0))
-			fat.append(float(e[2]) * (0.85 + 0.42 * _nz(o * 3.2 + Vector3(0, e[0], 0), 63)))
-		FK.sweep(snow, ring, fat, Color.WHITE, 7, 0.4, Vector3.UP, false)
+	snow_ball(snow, Vector3.ZERO, 0.4, 1, 22, 44, 0.0, PI - 0.5, 0.7)
+	snow_ball(snow, Vector3(0, 0.6, 0), 0.29, 2, 18, 40, 0.78, PI - 0.52, 0.6)
+	snow_ball(snow, Vector3(0, 1.02, 0), 0.21, 3, 20, 36, 0.8, PI if variant != "" else PI - 0.6, 0.5)
+	var on := func(foot: float, r: float, seed: int, deep: float, o: Vector3, y: float) -> Vector3:   # (a ball's own skin, a hair under it)
+		var d := Vector3(o.x, 0, o.z) * sqrt(maxf(1.0 - pow((y - foot - r * 0.82) / r, 2.0), 0.0)) + Vector3(0, (y - foot - r * 0.82) / r, 0)
+		return Vector3(0, foot + r * 0.82, 0) + d * (r * (1.0 + _packed(d, seed, deep)) - 0.005)
+	_fillet(snow, 36, func(o: Vector3, f: float) -> Vector3:   # (snow pressed into the join, and drifted round his foot)
+		return on.call(0.0, 0.4, 1, 0.7, o, 0.632) if f < 0.5 else on.call(0.6, 0.29, 2, 0.6, o, 0.692), 0.021, 0.015, 3)
+	_fillet(snow, 40, func(o: Vector3, f: float) -> Vector3:
+		return o * (0.312 + 0.03 * _nz(o * 1.3, 64) + 0.025 * _nz(o * 4.0, 65)) if f < 0.5 else on.call(0.0, 0.4, 1, 0.7, o, 0.034), 0.004, 0.005, 5)
 	var head := Vector3(0, 1.02 + 0.21 * 0.82, 0)
 	var way := func(yaw: float, pitch: float) -> Vector3: return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	var face := func(yaw: float, pitch: float, sink: float) -> Vector3:
 		var d: Vector3 = way.call(yaw, pitch)
-		return head + d * (0.21 * (1.0 + _packed(d, 3)) + sink)
+		return head + d * (0.21 * (1.0 + _packed(d, 3, 0.5)) + sink)
 	var coal := FK.s(k, "x_plastic")
 	for s: float in [-1.0, 1.0]:
 		var d: Vector3 = way.call(s * 0.32, 0.22)
@@ -1781,25 +1843,29 @@ static func _snowman_made(variant: String) -> Dictionary:
 				var a := TAU * i / 7.0
 				var sd := d.cross(Vector3.UP).normalized()
 				_coal(coal, (face.call(s * 0.32, 0.22, -0.001) as Vector3) + (sd * cos(a) + sd.cross(d) * sin(a)) * 0.029, d, 0.0105, i + 3)
-			_coal(FK.s(k, "glow"), face.call(s * 0.32, 0.22, 0.0), d, 0.026, 2 if s > 0.0 else 5, Color(1.0, 0.36, 0.06, 1.0))
-			_twig(FK.s(k, "x_bark"), [face.call(s * 0.1, 0.27, 0.006), face.call(s * 0.3, 0.4, 0.014), face.call(s * 0.52, 0.56, 0.008)], 0.0125, 0.007, 0.3 + s * 0.1, 6, Color(0.17, 0.12, 0.09))
+			_coal(FK.s(k, "glow"), face.call(s * 0.32, 0.22, 0.0), d, 0.026, 2 if s > 0.0 else 5, Color(1.0, 0.27, 0.03, 1.0))
+			_twig(FK.s(k, "s_timber:Twigs"), [face.call(s * 0.1, 0.27, 0.006), face.call(s * 0.3, 0.4, 0.014), face.call(s * 0.52, 0.56, 0.008)], 0.0125, 0.007, 0.3 + s * 0.1, 6, Color(0.17, 0.12, 0.09))
 		else:
 			_coal(coal, face.call(s * 0.32, 0.22, 0.004), d, 0.0275, 2 if s > 0.0 else 5)
 	for i in 7:
 		var a := lerpf(-0.55, 0.55, i / 6.0)
-		var p := -0.28 - 0.12 * cos(a * 2.6) - (0.05 * float(i % 2) if demon else 0.0)
+		var p := -0.17 - 0.125 * cos(a * 2.6) - (0.045 * float(i % 2) if demon else 0.0)
 		_coal(coal, face.call(a, p, 0.001), way.call(a, p), 0.0155 + 0.003 * CP._h(i * 3.0), 10 + i)
 	var mid_c := Vector3(0, 0.6 + 0.29 * 0.82, 0)
 	for i in 3:
 		var y := -0.13 + 0.11 * i
 		var d := Vector3(0, y, sqrt(0.29 * 0.29 - y * y)).normalized()
-		var at := mid_c + d * 0.29 * (1.0 + _packed(d, 2))
+		var at := mid_c + d * 0.29 * (1.0 + _packed(d, 2, 0.6))
 		if angel:   # (gilt buttons, four holes sewn)
 			FK.into(FK.s(k, "x_steel"), Transform3D(Basis(Vector3.RIGHT.cross(d).cross(d) * -1.0, d, Vector3.RIGHT.cross(d)).orthonormalized(), at), func(t: SurfaceTool) -> void:
 				FK.turn(t, [[0.03, -0.006, Color(0.93, 0.7, 0.25, 1.0)], [0.031, 0.006], [0.026, 0.0095], [0.021, 0.006], [0.0, 0.005]], 18, 0.2))
 			for q in 4:
 				var o := (Vector3.RIGHT * (1.0 if q % 2 == 0 else -1.0) + Vector3.RIGHT.cross(d) * (1.0 if q < 2 else -1.0)) * 0.0055
-				_coal(coal, at + d * 0.0052 + o, d, 0.0028, q)
+				var dark := Color(0.12, 0.08, 0.03, 0.2)
+				FK.grp(coal, 0.1)
+				for w in 6:
+					var rim := func(a: float) -> Vector3: return at + d * 0.0056 + o + (Vector3.RIGHT * cos(a) + Vector3.RIGHT.cross(d) * sin(a)) * 0.0028
+					FK.tri(coal, [at + d * 0.0056 + o, dark, Vector2.ZERO], [rim.call(TAU * w / 6.0), dark, Vector2.ZERO], [rim.call(TAU * (w + 1) / 6.0), dark, Vector2.ZERO], d)
 		else:
 			_coal(coal, at + d * 0.003, d, 0.03, 20 + i)
 	# the carrot
@@ -1816,9 +1882,9 @@ static func _snowman_made(variant: String) -> Dictionary:
 	_snow_arms(k, variant)
 	if angel:
 		var ring := []
-		for i in 41:
-			ring.append(head + Vector3(cos(TAU * i / 40.0) * 0.13, 0.3, sin(TAU * i / 40.0) * 0.13))
-		FK.sweep(FK.s(k, "glow"), ring, _same(41, Vector2(0.018, 0.0165)), Color(1.0, 0.85, 0.35), 10, 0.0, Vector3.UP, false)
+		for i in 37:
+			ring.append(head + Vector3(cos(TAU * i / 36.0) * 0.13, 0.3, sin(TAU * i / 36.0) * 0.13))
+		FK.sweep(FK.s(k, "glow"), ring, _same(37, Vector2(0.018, 0.0165)), Color(1.0, 0.85, 0.35), 8, 0.0, Vector3.UP, false)
 		for s: float in [-1.0, 1.0]:
 			_snow_wing(k, mid_c + Vector3(s * 0.09, 0.11, -0.245), s)
 	elif demon:
@@ -1843,33 +1909,34 @@ static func _scarf(k: Dictionary, variant: String, ball: Vector3) -> void:
 		var on := i % 2 == 0
 		var a0 := TAU * (i / 2 + (0.0 if on else 0.68)) / 6.0
 		var a1 := TAU * (i / 2 + (0.68 if on else 1.0)) / 6.0
-		for q in (5 if on else 4):
-			var a := lerpf(a0 + 0.002, a1 - 0.002, q / (4.0 if on else 3.0))
-			band.append(neck + Vector3(cos(a) * 0.183, 0.004 * sin(a * 3.0 + 1.0) - 0.006 * sin(a), sin(a) * 0.183))
+		for q in (4 if on else 3):
+			var a := lerpf(a0 + 0.002, a1 - 0.002, q / (3.0 if on else 2.0))
+			var wide := 0.186 + 0.018 * maxf(sin(a), 0.0)   # (it hangs lower in front, and stands off the chest)
+			band.append(neck + Vector3(cos(a) * wide, -0.012 + 0.004 * sin(a * 3.0 + 1.0) - 0.024 * sin(a), sin(a) * wide))
 			cols.append(wool[0] if on else wool[1])
-			fat.append(Vector2(0.05 + 0.003 * sin(a * 7.0), 0.031 + 0.0025 * sin(a * 11.0)))
+			fat.append(Vector2(0.047 + 0.003 * sin(a * 7.0), 0.031 + 0.0025 * sin(a * 11.0)))
 	band.append(band[0] + Vector3(0, 0, -0.0004))
 	cols.append(cols[0])
 	fat.append(fat[0])
-	_into_uv(st, Transform3D(), func(t: SurfaceTool) -> void: FK.sweep(t, band, fat, cols, 14, 0.2, Vector3.UP, false), Vector2(0.272, 1.15))
-	var knot := Vector3(0.1, neck.y - 0.025, 0.2)
+	_into_uv(st, Transform3D(), func(t: SurfaceTool) -> void: FK.sweep(t, band, fat, cols, 12, 0.2, Vector3.UP, false), Vector2(0.272, 1.15))
+	var knot := Vector3(0.1, neck.y - 0.052, 0.216)
 	_into_uv(st, Transform3D(Basis(Vector3.BACK, 0.3), knot), func(t: SurfaceTool) -> void:
-		FK.egg(t, Vector3(0.044, 0.042, 0.036), wool[0], 9, 14, 0.5, func(d: Vector3) -> float: return 0.07 * sin(d.x * 6.0 + d.y * 3.0)), Vector2(0.25, 0.12))
+		FK.egg(t, Vector3(0.044, 0.042, 0.036), wool[0], 7, 11, 0.5, func(d: Vector3) -> float: return 0.07 * sin(d.x * 6.0 + d.y * 3.0)), Vector2(0.25, 0.12))
 	var r := 0.309   # (the middle ball, its lumps, and a little)
-	var phi0 := asin(clampf((knot.y - 0.02 - ball.y) / r, -1.0, 1.0))
-	for tail: Array in [[0.065, 0.36, -0.035, 5], [0.145, 0.27, 0.06, 4]]:   # [x at the knot, how long, how far it splays, stripes]
+	var phi0 := asin(clampf((knot.y + 0.03 - ball.y) / r, -1.0, 1.0))   # (from under the band)
+	for tail: Array in [[0.065, 0.415, -0.035, 5], [0.145, 0.325, 0.06, 4]]:   # [x at the knot, how long, how far it splays, stripes]
 		var line := []
 		var tc := []
 		var n: int = tail[3]
 		for i in n:
-			for q in 4:
-				var f := (i + lerpf(0.004, 0.996, q / 3.0)) / n
+			for q in 3:
+				var f := (i + lerpf(0.004, 0.996, q / 2.0)) / n
 				var x: float = tail[0] + float(tail[2]) * f
 				var phi: float = phi0 - f * float(tail[1]) / r
 				var reach := r * cos(maxf(phi, 0.0))
 				line.append(Vector3(x, ball.y + r * sin(maxf(phi, 0.0)) + minf(phi, 0.0) * r, sqrt(maxf(reach * reach - x * x, 0.0001)) + 0.002 * sin(f * 9.0)))
 				tc.append(wool[i % 2])
-		_into_uv(st, Transform3D(), func(t: SurfaceTool) -> void: FK.sweep(t, line, _same(line.size(), Vector2(0.043, 0.0105)), tc, 12, 0.7, Vector3.RIGHT), Vector2(0.18, tail[1]))
+		_into_uv(st, Transform3D(), func(t: SurfaceTool) -> void: FK.sweep(t, line, _same(line.size(), Vector2(0.043, 0.0105)), tc, 10, 0.7, Vector3.RIGHT), Vector2(0.18, tail[1]))
 		var end: Vector3 = line[-1]
 		var down := (end - (line[-3] as Vector3)).normalized()
 		var out := Vector3(end.x, 0.0, end.z).normalized()
@@ -1877,11 +1944,11 @@ static func _scarf(k: Dictionary, variant: String, ball: Vector3) -> void:
 		for i in 7:   # the fringe, each strand knotted on
 			var p := end + across * (-0.036 + i * 0.012)
 			var sway := across * 0.006 * sin(i * 2.3) + out * 0.004 * cos(i * 1.7)
-			FK.sweep(st, [p - down * 0.004, p + down * 0.004, p + down * 0.011, p + down * 0.028 + sway * 0.5, p + down * (0.047 + 0.004 * sin(i * 3.0)) + sway], [0.0046, 0.0058, 0.0032, 0.0036, 0.0022], (wool[1] as Color).darkened(0.05 * (i % 2)), 5, 0.1 * i)
+			FK.sweep(st, [p - down * 0.004, p + down * 0.004, p + down * 0.011, p + down * (0.047 + 0.004 * sin(i * 3.0)) + sway], [0.0046, 0.006, 0.0036, 0.0027], (wool[1] as Color).darkened(0.05 * (i % 2)), 4, 0.1 * i, Vector3.RIGHT, false)
 
 
 static func _snow_arms(k: Dictionary, variant: String) -> void:
-	var st := FK.s(k, "x_bark")
+	var st := FK.s(k, "s_timber:Twigs")
 	for s: float in [-1.0, 1.0]:
 		var hand := Vector3(s * 0.66, 1.05, 0.02)
 		var el := Vector3(s * 0.48, 0.86, 0.04)
@@ -1898,15 +1965,15 @@ static func _snow_arms(k: Dictionary, variant: String) -> void:
 		var dir := (hand - Vector3(s * 0.565, 0.965, 0.022)).normalized()
 		var turn := Basis(dir.cross(Vector3.BACK).normalized(), dir, dir.cross(Vector3.BACK).normalized().cross(dir)).orthonormalized()
 		_into_uv(wool, Transform3D(turn, hand - dir * 0.034), func(t: SurfaceTool) -> void:
-			FK.turn(t, FK.curve([[0.012, -0.022, SNOW_WOOL[""][1]], [0.026, -0.022], [0.0285, -0.008], [0.026, 0.004], [0.024, 0.006, red, true], [0.031, 0.022], [0.034, 0.044], [0.028, 0.064], [0.013, 0.075], [0.0, 0.077]], 2), 14, 0.4), Vector2(0.2, 0.13))
+			FK.turn(t, [[0.012, -0.022, SNOW_WOOL[""][1]], [0.025, -0.0225], [0.0285, -0.009], [0.026, 0.004], [0.024, 0.006, red, true], [0.031, 0.022], [0.034, 0.044], [0.0295, 0.062], [0.0165, 0.0735], [0.0, 0.077]], 14, 0.4), Vector2(0.2, 0.13))
 		_into_uv(wool, Transform3D(turn * Basis(Vector3.BACK, -0.75), hand - dir * 0.012 + turn * Vector3(0.022, 0.0, 0.004)), func(t: SurfaceTool) -> void:
-			FK.turn(t, FK.curve([[0.0125, -0.008, red], [0.0135, 0.012], [0.0105, 0.026], [0.0, 0.031]], 2), 10, 0.6), Vector2(0.09, 0.05))
+			FK.turn(t, [[0.0125, -0.008, red], [0.0138, 0.01], [0.0115, 0.023], [0.0, 0.031]], 9, 0.6), Vector2(0.09, 0.05))
 
 
 static func _top_hat(k: Dictionary, at: Vector3) -> void:
 	var felt := Color(0.105, 0.1, 0.12, 0.0)
 	_into_uv(FK.s(k, "x_cloth"), Transform3D(Basis(), at), func(t: SurfaceTool) -> void:
-		FK.turn(t, FK.curve([[0.1, -0.004, felt], [0.15, -0.002], [0.182, 0.008], [0.1895, 0.018], [0.187, 0.023], [0.18, 0.019], [0.152, 0.009], [0.125, 0.01], [0.1185, 0.018], [0.114, 0.05], [0.113, 0.1], [0.1175, 0.15], [0.1165, 0.158], [0.108, 0.1625], [0.0, 0.161]], 2), 34, 0.2), Vector2(0.72, 0.42))
+		FK.turn(t, [[0.1, -0.004, felt], [0.15, -0.002], [0.18, 0.007], [0.1885, 0.0155], [0.189, 0.021], [0.1855, 0.0225], [0.178, 0.0175], [0.152, 0.009], [0.125, 0.01], [0.1185, 0.018], [0.114, 0.05], [0.113, 0.1], [0.1172, 0.148], [0.1165, 0.157], [0.109, 0.1622], [0.0, 0.161]], 34, 0.2), Vector2(0.72, 0.42))
 	var red := Color(0.68, 0.07, 0.08, 0.0)
 	_into_uv(FK.s(k, "x_cloth"), Transform3D(Basis(), at), func(t: SurfaceTool) -> void:
 		FK.turn(t, [[0.1135, 0.0175, red], [0.1215, 0.0185], [0.1175, 0.055], [0.1125, 0.0565]], 34, 0.5), Vector2(0.72, 0.05))
@@ -1920,14 +1987,14 @@ static func _top_hat(k: Dictionary, at: Vector3) -> void:
 	_coal(FK.s(k, "x_cloth"), at + side * 0.127 + Vector3(0, 0.037, 0), side, 0.009, 4, red.darkened(0.1))
 	# snow come down on it: a cap on the crown, a drift in the brim
 	FK.into(FK.s(k, "x_snow"), Transform3D(Basis(), at + Vector3(0, 0.1605, 0)), func(t: SurfaceTool) -> void:
-		FK.turn(t, [[0.108, -0.003, Color.WHITE], [0.106, 0.005], [0.094, 0.0105], [0.06, 0.0135], [0.03, 0.0142], [0.0, 0.0145]], 24, 0.2, func(v: float, a: float) -> float: return 1.0 - 0.13 * (0.5 + 0.5 * sin(a * 3.0 + 1.0)) - 0.07 * sin(a * 7.0)))
+		FK.turn(t, [[0.108, -0.003, Color.WHITE], [0.106, 0.005], [0.094, 0.0105], [0.06, 0.0135], [0.0, 0.0145]], 22, 0.2, func(v: float, a: float) -> float: return 1.0 - 0.13 * (0.5 + 0.5 * sin(a * 3.0 + 1.0)) - 0.07 * sin(a * 7.0)))
 	var heap := []
 	var fat := []
 	for i in 13:
 		var a := lerpf(2.2, 4.4, i / 12.0)
 		heap.append(at + Vector3(cos(a) * 0.151, 0.0145, sin(a) * 0.151))
 		fat.append(Vector2(0.0085, 0.022) * (sin(PI * i / 12.0) * (0.85 + 0.2 * sin(i * 2.1)) + 0.04))
-	FK.sweep(FK.s(k, "x_snow"), heap, fat, Color.WHITE, 8, 0.6, Vector3.UP)
+	FK.sweep(FK.s(k, "x_snow"), heap, fat, Color.WHITE, 6, 0.6, Vector3.UP)
 
 
 # The angel's wing: long feathers fanned from the shoulder, short ones over their roots, down at the joint.
@@ -1946,7 +2013,7 @@ static func _snow_wing(k: Dictionary, at: Vector3, s: float) -> void:
 			var lift := 0.007 * layer + 0.0022 * i   # (toward the front, over the row behind)
 			_vane(st, func(u: float, v: float) -> Vector3:
 				var w := wide * pow(sin(PI * clampf(0.1 + 0.8 * pow(u, 1.25), 0.0, 1.0)), 0.7) * (1.0 - smoothstep(0.86, 1.0, u) * 0.75)
-				return at + d * long * (u - 0.07 * v * v * smoothstep(0.5, 1.0, u)) + side * (v * w - 0.045 * u * u) + Vector3(0, 0, lift + 0.03 * u * u - 0.006 * absf(v) + 0.004 * (1.0 - absf(v))), 7, 4, 0.0016,
+				return at + d * long * (u - 0.07 * v * v * smoothstep(0.5, 1.0, u)) + side * (v * w - 0.045 * u * u) + Vector3(0, 0, lift + 0.03 * u * u - 0.006 * absf(v) + 0.004 * (1.0 - absf(v))), 6 if layer == 0 else 5, 4, 0.0016,
 				func(u: float, v: float) -> Color: return white.lerp(Color(0.97, 0.84, 0.52), 0.55 * smoothstep(0.72, 1.0, u)).darkened(0.1 * (1.0 - smoothstep(0.0, 0.3, u)) + (0.0 if absf(v) > 0.1 else 0.07)), 0.07 * i + 0.3 * layer, Vector2(long, wide))
 	FK.into(FK.s(k, "x_snow"), Transform3D(Basis(), at + Vector3(s * 0.012, 0.012, 0.016)), func(t: SurfaceTool) -> void:
 		FK.egg(t, Vector3(0.05, 0.05, 0.034), Color.WHITE, 7, 12, 0.4, func(d: Vector3) -> float: return 0.16 * _nz(d * 2.4, 71)))
@@ -1957,8 +2024,8 @@ static func _snow_horn(k: Dictionary, root: Vector3, s: float) -> void:
 	var fat := []
 	var cols := []
 	var pts := [root, root + Vector3(s * 0.05, 0.05, 0.004), root + Vector3(s * 0.078, 0.11, -0.012), root + Vector3(s * 0.06, 0.19, -0.034), root + Vector3(s * 0.016, 0.242, -0.052)]
-	for i in 25:
-		var f := i / 24.0
+	for i in 23:
+		var f := i / 22.0
 		var q := f * 4.0
 		var a := mini(int(q), 3)
 		var p: Vector3 = (pts[a] as Vector3).cubic_interpolate(pts[a + 1], pts[maxi(a - 1, 0)], pts[mini(a + 2, 4)], q - a)
@@ -1966,7 +2033,7 @@ static func _snow_horn(k: Dictionary, root: Vector3, s: float) -> void:
 		var ridge := 1.0 + (0.085 if i % 2 == 0 else -0.05) * smoothstep(0.92, 0.55, f)
 		fat.append(maxf(0.037 * pow(1.0 - f, 0.72) * ridge, 0.0016))
 		cols.append(Color(0.6, 0.06, 0.05, 0.42).lerp(Color(0.16, 0.03, 0.035, 0.42), smoothstep(0.45, 1.0, f)))
-	FK.sweep(FK.s(k, "x_plastic"), line, fat, cols, 12, 0.3)
+	FK.sweep(FK.s(k, "x_plastic"), line, fat, cols, 10, 0.3)
 
 
 static func _bat_wing(k: Dictionary, at: Vector3, s: float) -> void:
@@ -1991,7 +2058,7 @@ static func _bat_wing(k: Dictionary, at: Vector3, s: float) -> void:
 			var fold := sin(PI * w)
 			var p := el + a.lerp(b, w) * u * (1.0 - 0.2 * fold * u)
 			p += Vector3(0, 0.018 * sin(PI * u) * (1.0 - w) * (1.0 - 0.4 * i), 0.0)
-			return p + Vector3(0, 0, -0.022 * fold * sin(PI * minf(u * 0.8, 1.0)) + 0.0035 * sin(w * 12.0 + i) * u), 7, 7, 0.0014,
+			return p + Vector3(0, 0, -0.022 * fold * sin(PI * minf(u * 0.8, 1.0)) + 0.0035 * sin(w * 12.0 + i) * u), 6, 6, 0.0014,
 			func(u: float, v: float) -> Color: return Color(0.5, 0.075, 0.07).lerp(Color(0.24, 0.035, 0.04), smoothstep(0.55, 1.0, u) * 0.7 + 0.2 * absf(v)), 0.2 + 0.2 * i, Vector2(0.2, 0.15))
 
 
@@ -2026,7 +2093,7 @@ static func _pitchfork(k: Dictionary, hp: Vector3) -> void:
 static func coconut(root: Node3D) -> void:
 	if not _posts.has("coconut"):
 		var k := {}
-		var st := FK.s(k, "x_straw")
+		var st := FK.s(k, "s_stalk:Fibre")
 		var skin := func(th: float, a: float, off := 0.0) -> Vector3:   # (th 0 the eyes' end, on top)
 			var seam := 0.0
 			for i in 3:
@@ -2039,6 +2106,7 @@ static func coconut(root: Node3D) -> void:
 				var d := Vector2(p.x, p.z).distance_to(e) if th < 1.0 else 1.0
 				dip += -0.0085 * exp(-pow(d / 0.0095, 4.0)) + 0.0036 * exp(-pow((d - 0.0165) / 0.006, 2.0))
 			var out := Vector3(cos(a) * sin(th), cos(th), sin(a) * sin(th))
+			p.y += 0.0075 * exp(-pow(th / 0.17, 2.0))   # (the nub between its eyes)
 			return p + out * (dip + off)
 		var ths := [0.0, 0.07, 0.13, 0.18, 0.225, 0.27, 0.315, 0.36, 0.41, 0.47, 0.54, 0.64, 0.78, 0.95, 1.15, 1.35, 1.57, 1.8, 2.02, 2.25, 2.48, 2.72, 2.94, PI]
 		var g := []
@@ -2047,26 +2115,30 @@ static func coconut(root: Node3D) -> void:
 			for j in 43:
 				var a := TAU * (j % 42) / 42.0
 				var p: Vector3 = skin.call(th, a)
-				var c := Color(0.5, 0.325, 0.18).lerp(Color(0.36, 0.225, 0.125), clampf(0.5 + 0.9 * _nz(Vector3(cos(a) * 3.0, th, sin(a) * 3.0), 83), 0.0, 1.0))
+				var c := Color(0.56, 0.36, 0.2).lerp(Color(0.36, 0.215, 0.115), clampf(0.5 + 0.9 * _nz(Vector3(cos(a) * 3.0, th * 1.6, sin(a) * 3.0), 83), 0.0, 1.0))
+				c = c.lerp(Color(0.33, 0.2, 0.11), 0.6 * smoothstep(0.42, 0.12, th))
 				if th < 1.0:
 					for i in 3:
 						c = c.lerp(Color(0.115, 0.075, 0.05), smoothstep(0.0145, 0.009, Vector2(p.x, p.z).distance_to(Vector2(cos(TAU * i / 3.0), sin(TAU * i / 3.0)) * 0.036)))
+				c.a = 0.0
 				row.append([p, c, Vector2(th * 0.112, TAU * j / 42.0 * 0.115)])
 			g.append(row)
 		FK.grp(st, 0.3)
 		_grid(st, g)
-		for i in 84:   # loose hairs, most lying flat, a few sprung
-			var th := lerpf(0.42, 2.75, CP._h(i * 1.37 + 0.2))
+		for i in 120:   # loose hairs, most lying flat, a few sprung
+			var th := lerpf(0.44, 2.8, CP._h(i * 1.37 + 0.2)) if i % 12 > 0 else 0.3
 			var a := i * 2.39996 + 0.4 * CP._h(i * 3.1)
-			var long := lerpf(0.35, 0.72, CP._h(i * 5.3))
+			var long := lerpf(0.25, 0.62, CP._h(i * 5.3))
 			var way := 1.0 if CP._h(i * 7.7) > 0.4 else -1.0
-			var drift := (CP._h(i * 9.1) - 0.5) * 0.36
-			var up := 0.0024 + (0.0135 * CP._h(i * 2.9) if i % 4 == 0 else 0.0028)
+			var drift := (CP._h(i * 9.1) - 0.5) * 0.4
+			var up := 0.0014 + (0.016 * CP._h(i * 2.9) if i % 5 == 0 else 0.0022 * CP._h(i * 2.9))
 			var line := []
 			for q in 4:
 				var f := q / 3.0
-				line.append(skin.call(clampf(th + way * long * f, 0.3, 2.95), a + drift * f * f, 0.0006 + up * f * f))
-			FK.sweep(st, line, [0.0021, 0.0017, 0.0013, 0.0005], Color(0.62, 0.43, 0.24).lerp(Color(0.44, 0.28, 0.15), CP._h(i * 4.4)), 3, CP._h(i * 1.1), Vector3.UP, false)
+				line.append(skin.call(clampf(th + way * long * f, 0.3, 2.95), a + drift * f * f, 0.0002 + up * f * f))
+			var c := Color(0.64, 0.43, 0.24).lerp(Color(0.42, 0.26, 0.14), CP._h(i * 4.4))
+			c.a = 0.0
+			_along_uv(st, line, [0.0017, 0.0015, 0.0011, 0.0004], c, 3, CP._h(i * 1.1), Vector3.UP, false)
 		_posts["coconut"] = finish(k)
 	put(root, _posts["coconut"], (_posts["coconut"] as Dictionary).keys())
 
@@ -2084,7 +2156,7 @@ static func beehive(root: Node3D) -> void:
 
 
 static func _skep(k: Dictionary) -> void:
-	var st := FK.s(k, "x_straw")
+	var st := FK.s(k, "s_stalk:Straw")
 	var base := 0.36
 	var rc := 0.0225
 	var line := []   # the dome's outline, the middle of the straw: [r, y] by distance
@@ -2106,35 +2178,52 @@ static func _skep(k: Dictionary) -> void:
 	var pitch := 0.0405
 	var gold := Color(0.92, 0.74, 0.38)
 	var cane := Color(0.62, 0.42, 0.19)
-	var door_y := base + 0.088
 	var spot := func(th: float, at: float, off: float) -> Vector3:   # (th: how far wound; at: the angle round the straw, 0 straight out)
 		var o: Array = on.call(th / TAU * pitch)
 		var q: Vector2 = (o[0] as Vector2) + ((o[1] as Vector2) * cos(at) + (o[2] as Vector2) * sin(at)) * (rc + off)
 		return Vector3(cos(th) * q.x, q.y, sin(th) * q.x)
-	var shut := func(th: float) -> bool:   # (true: the doorway)
-		var o: Array = on.call(th / TAU * pitch)
-		return (o[0] as Vector2).y < door_y - 0.012 and absf(wrapf(th - PI * 0.5, -PI, PI)) * (o[0] as Vector2).x < 0.066
+	var shut := func(th: float) -> bool:   # (true: inside the doorway's arch, as its hoop below draws it)
+		var o: Vector2 = (on.call(th / TAU * pitch) as Array)[0]
+		var dy := maxf(o.y - base - 0.021, 0.0)
+		return sin(th) > 0.0 and dy < 0.082 and absf(cos(th)) * o.x < 0.069 * sqrt(1.0 - pow(dy / 0.082, 2.5))
+	var jamb := func(open: float, closed: float) -> float:   # (where between the two the doorway starts)
+		for q in 14:
+			var m := (open + closed) * 0.5
+			if shut.call(m):
+				closed = m
+			else:
+				open = m
+		return open
+	var lay := func(th: float, along: float) -> Array:
+		var row := []
+		var fat := 0.0018 * sin(along * 41.0) + 0.0012 * sin(along * 97.0 + 1.0)
+		var tone := gold.lerp(Color(0.8, 0.6, 0.27), 0.5 + 0.5 * _nz(Vector3(along * 3.0, 0, 0), 91)).lerp(Color(0.98, 0.84, 0.52), 0.35 * clampf(_nz(Vector3(along * 9.0, 4, 0), 92), 0.0, 1.0))
+		for j in 6:
+			var a := lerpf(-1.75, 1.75, j / 5.0)
+			var c := tone.darkened(0.42 * smoothstep(0.85, 1.7, absf(a)))
+			row.append([spot.call(th, a, fat), c, Vector2(along, a * rc)])
+		return row
 	var th := 0.0
 	var last := total / pitch * TAU
 	var g := []
 	var along := 0.0
 	var next := 0.03
+	var before := 0.0
 	FK.grp(st, 0.4)
 	while th <= last:
 		var r: float = maxf(((on.call(th / TAU * pitch) as Array)[0] as Vector2).x, 0.02)
 		if shut.call(th):
-			if g.size() > 1:
+			if g.size() > 0:   # (the straw runs right up to the hoop, and starts again at its other side)
+				var e: float = jamb.call(before, th)
+				g.append(lay.call(e, along - (th - e) * r))
 				_grid(st, g)
 			g = []
 		else:
-			var row := []
-			var fat := 0.0018 * sin(along * 41.0) + 0.0012 * sin(along * 97.0 + 1.0)
-			var tone := gold.lerp(Color(0.8, 0.6, 0.27), 0.5 + 0.5 * _nz(Vector3(along * 3.0, 0, 0), 91)).lerp(Color(0.98, 0.84, 0.52), 0.35 * clampf(_nz(Vector3(along * 9.0, 4, 0), 92), 0.0, 1.0))
-			for j in 6:
-				var a := lerpf(-1.75, 1.75, j / 5.0)
-				row.append([spot.call(th, a, fat), tone.darkened(0.42 * smoothstep(0.85, 1.7, absf(a))), Vector2(along, a * rc)])
-			g.append(row)
-			if along >= next:   # a stitch of cane, over this round and into the one below
+			if g.is_empty() and th > 0.0:
+				var e: float = jamb.call(th, before)
+				g.append(lay.call(e, along - (th - e) * r))
+			g.append(lay.call(th, along))
+			if along >= next and not shut.call(th + 0.12) and not shut.call(th - 0.12):   # a stitch of cane, over this round and into the one below
 				next = along + 0.056 + 0.008 * CP._h(along * 13.0)
 				var wide := 0.0042 / r
 				var lean := 0.0125 / r
@@ -2145,39 +2234,31 @@ static func _skep(k: Dictionary) -> void:
 				var sp := FK.s(k, "x_straw:Cane")
 				FK.grp(sp, CP._h(along * 7.0))
 				_grid(sp, sg, true)
+		before = th
 		var step := clampf(0.05 / r, 0.155, 0.6)
 		th += step
 		along += step * r
 	if g.size() > 1:
 		_grid(st, g)
 	FK.into(st, Transform3D(Basis(), Vector3(0, base + 0.56 - 0.022, 0)), func(t: SurfaceTool) -> void: FK.egg(t, Vector3(0.026, 0.0215, 0.026), gold.darkened(0.08), 6, 12, 0.2))
-	# the doorway: a hoop of straw bound with cane
-	var hoop := []
-	for i in 17:
-		var f := i / 16.0
-		var a := PI * f
-		var x := -cos(a) * 0.069
-		var y := base + 0.01 + (0.082 * pow(sin(a), 0.8))
-		var o: Array = on.call(maxf(y - base - rc, 0.0))
-		hoop.append(Vector3(x, y, sqrt(maxf(pow((o[0] as Vector2).x + 0.012, 2.0) - x * x, 0.0))))
-	var hoop_uv := func(t: SurfaceTool) -> void: FK.sweep(t, hoop, _same(17, 0.0148), Color(0.86, 0.67, 0.33), 9, 0.7, Vector3.BACK)
-	var tmp := FK.begin()
-	hoop_uv.call(tmp)
-	var arr := tmp.commit_to_arrays()
-	for i in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():   # (its straw runs along it: uv turned)
-		var uv: Vector2 = arr[Mesh.ARRAY_TEX_UV][i]
-		var g2: Vector2 = arr[Mesh.ARRAY_TEX_UV2][i]
-		st.set_smooth_group(100000 + int(g2.x))
-		st.set_uv2(g2)
-		st.set_uv(Vector2(uv.y * 0.26, uv.x * 0.093))
-		st.set_color(arr[Mesh.ARRAY_COLOR][i])
-		st.add_vertex(arr[Mesh.ARRAY_VERTEX][i])
+	# the doorway: a hoop of straw bound with cane, and a second one behind it that the coils end against
+	var arch := func(n: int, wide: float, tall: float, deep: float) -> Array:
+		var hoop := []
+		for i in n:
+			var a := PI * i / (n - 1)
+			var x := -cos(a) * wide
+			var y := base + 0.01 + tall * pow(sin(a), 0.8)
+			var o: Array = on.call(maxf(y - base - rc, 0.0))
+			hoop.append(Vector3(x, y, sqrt(maxf(pow((o[0] as Vector2).x + deep, 2.0) - x * x, 0.0))))
+		return hoop
+	var hoop: Array = arch.call(17, 0.069, 0.082, 0.012)
+	_along_uv(st, hoop, _same(17, 0.0148), Color(0.86, 0.67, 0.33), 9, 0.7, Vector3.BACK)
+	_along_uv(st, arch.call(13, 0.094, 0.107, -0.004), _same(13, 0.0175), Color(0.72, 0.54, 0.25), 7, 0.5, Vector3.BACK, false)
 	for i in 11:
 		var q := 1.0 + i * 1.4
 		var c: Vector3 = (hoop[int(q)] as Vector3).lerp(hoop[int(q) + 1], q - int(q))
 		var dir: Vector3 = ((hoop[int(q) + 1] as Vector3) - hoop[int(q)]).normalized()
-		var sp := FK.s(k, "x_straw:Cane")
-		FK.sweep(sp, [c - dir * 0.0052, c - dir * 0.0035, c + dir * 0.0035, c + dir * 0.0052], [0.0142, 0.0163, 0.0163, 0.0142], cane, 9, 0.1 * i, Vector3.BACK, false)
+		_into_uv(FK.s(k, "x_straw:Cane"), Transform3D(), func(t: SurfaceTool) -> void: FK.sweep(t, [c - dir * 0.0052, c - dir * 0.0035, c + dir * 0.0035, c + dir * 0.0052], [0.0142, 0.0163, 0.0163, 0.0142], cane, 9, 0.1 * i, Vector3.BACK, false), Vector2(0.1, 0.0104))
 	# the dark inside
 	var dark := []
 	for i in 9:
@@ -2236,7 +2317,7 @@ static func _hive_stand(k: Dictionary) -> void:
 	for i in 4:
 		var a := TAU * i / 4.0 + PI / 4.0
 		var o := Vector3(cos(a), 0, sin(a))
-		beam(st, [o * 0.268, o * 0.262 + Vector3(0, 0.03, 0), o * 0.222 + Vector3(0, 0.311, 0)], [[0.021, 0.021, 0.004, 0.62], [0.0225, 0.0225, 0.006, 0.9], [0.027, 0.027, 0.006]], Vector3(-sin(a), 0, cos(a)), wood.darkened(0.08 * CP._h(i * 5.0)), 0.2 + 0.17 * i, 1)
+		beam(st, [o * 0.268 + Vector3(0, 0.0042, 0), o * 0.262 + Vector3(0, 0.03, 0), o * 0.222 + Vector3(0, 0.311, 0)], [[0.021, 0.021, 0.004, 0.62], [0.0225, 0.0225, 0.006, 0.9], [0.027, 0.027, 0.006]], Vector3(-sin(a), 0, cos(a)), wood.darkened(0.08 * CP._h(i * 5.0)), 0.2 + 0.17 * i, 1)
 	for i in 2:   # the stretchers, one over the other
 		var a := TAU * i / 4.0 + PI / 4.0
 		var o := Vector3(cos(a), 0, sin(a))

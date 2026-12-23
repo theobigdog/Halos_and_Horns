@@ -101,6 +101,17 @@ float loaf77(vec2 q, float sd, float cr, float pw) {
 	float hole = smoothstep(0.55, 0.75, n3(vec3(q * 62.0, sd + 4.0))) * seen(62.0, pw) + 0.6 * smoothstep(0.55, 0.75, n3(vec3(q * 150.0, sd + 6.0))) * seen(150.0, pw);
 	return mix(-hole * 0.0022 + big * 0.002, blis * 0.0005 + big * 0.0022, cr);
 }
+// stalks or hairs side by side (q: metres along, across; kind 1 straw, 0 coconut fibre; pv: a pixel's width across them)
+// gives how high (0 between two, 1 on one's back) and that one's own shade
+vec2 stalk79(vec2 q, float sd, float kind, float pv) {
+	float wide = mix(0.0015, 0.0036, kind);
+	float y = q.y / wide + mix(3.4, 1.6, kind) * (n3(vec3(q.x * mix(34.0, 7.0, kind), q.y * mix(70.0, 24.0, kind), sd)) - 0.5);
+	float row = floor(y);
+	vec3 id = vec3(row, floor(q.x / mix(0.034, 0.17, kind) + h3(vec3(row, sd, 1.0)) * 9.0), sd);
+	float t = fract(y) * 2.0 - 1.0;
+	float see = seen(0.95 / wide, pv);
+	return mix(vec2(0.6, 0.5), vec2(sqrt(max(1.0 - t * t, 0.0)) * (0.62 + 0.38 * h3(id + 5.0)), h3(id + 2.0)), see);
+}
 void fragment() {
 	vec3 col = COLOR.rgb;
 	float al = COLOR.a;
@@ -747,6 +758,22 @@ void fragment() {
 		col += COLOR.rgb * 0.16 * fres;
 		rough = 0.97;
 		spec = 0.1;
+	} else if (mode == 79) {               // stalks or hairs lying side by side (u, v metres along and across; alpha 1 straw, 0 a coconut's fibre)
+		float pv = length(vec2(dFdx(v), dFdy(v))) + 1e-6;
+		float wide = mix(0.0015, 0.0036, al);
+		vec2 h0 = stalk79(UV, sd, al, pv);
+		float e = max(wide * 0.18, pv * 0.6);
+		float eu = max(0.004, length(vec2(dFdx(u), dFdy(u))) * 0.6);
+		float tall = wide * mix(0.55, 0.42, al);
+		N = tip75(N, VERTEX, UV, vec2(stalk79(UV + vec2(eu, 0.0), sd, al, pv).x - h0.x, 0.0) * tall / eu + vec2(0.0, stalk79(UV + vec2(0.0, e), sd, al, pv).x - h0.x) * tall / e);
+		NORMAL = N;
+		float mat_ = n3(vec3(u * mix(24.0, 5.0, al), v * mix(105.0, 60.0, al), sd + 7.0));   // (stalks that lie together)
+		col *= mix(0.42, 0.62, al) + mix(0.62, 0.42, al) * h0.x;
+		col *= mix(0.72, 0.84, al) + mix(0.56, 0.32, al) * h0.y;
+		col *= mix(0.62, 0.86, al) + mix(0.76, 0.28, al) * mat_;
+		col = mix(col, col * vec3(0.9, 0.98, 0.72), al * step(0.86, h0.y) * 0.6);
+		rough = mix(0.96, 0.66, al);
+		spec = mix(0.12, 0.35, al);
 	} else if (mode == 77) {               // a country loaf (u, v metres out from its crown, u over 5: a long loaf, no rings; alpha 1 floured crust, 0.6 bare, 0 torn crumb)
 		float r = length(UV);
 		float cr = smoothstep(0.15, 0.5, al);
