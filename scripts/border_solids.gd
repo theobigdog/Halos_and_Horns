@@ -7,8 +7,8 @@
 # has its rubbish out: its solid is its own too.
 #
 # Each solid is a "loft": the same outline (z, y) at two places along the run, 2n points in all, always convex. A bent or mitered
-# row cuts every loft on the lines run_bend.gd cuts the drawn one on, so the two match there as well. Straight upright ones become
-# boxes, the rest convex shapes: three or four a house, never a mesh.
+# row cuts every loft on the lines run_bend.gd cuts the drawn one on, so the two match there as well. Upright level ones become
+# boxes (convex shapes where the row bends), a sloping one a closed skin of a dozen triangles: a handful a house.
 #
 # The guard: from the ridge outward, and GUARD_UP over it, an invisible wall on the layer the map's own walls are on (it stops
 # bodies; shots, throws and the camera go through). The back half of every roof, the ridge and the chimneys are yours; the far
@@ -24,12 +24,19 @@ const KINDS := ["border_houses", "border_cottages"]
 const GUARD_LAYER := 2       # (main.gd BOUNDS_LAYER)
 const GUARD_BACK := 0.35     # m past the ridge the guard starts: a grown player can stand square on the ridge, no farther
 const GUARD_UP := 9.0        # m over the ridge: more than Holy Leap clears off the tallest chimney (a first guess)
+const SLIVER := 0.3          # m: the least a bent row's solids are cut into
 const GUARD_TOP := 1.35      # its top's slope (53 degrees, down toward the map)
 
 
 class Row:
 	var lofts := []
 	var guard := []
+	var core := []       # [from x, to x, its front, how far back, how high]: what every house of the row has at least
+
+	# One house's block. All of them share a core in one piece: where two blocks only touch, a body pushed at the seam sank in.
+	func block(xa: float, xb: float, tall: float, zf: float, zb: float) -> void:
+		box(xa, xb, 0.0, tall, zf, zb)
+		core = [xa, xb, zf, zb, tall] if core.is_empty() else [minf(core[0], xa), maxf(core[1], xb), zf, minf(core[3], zb), minf(core[4], tall)]
 
 	# `a` at `xa` and `b` at `xb`: the same number of corners (z, y), going the same way round.
 	func loft(xa: float, a: Array, xb: float, b: Array) -> void:
@@ -57,14 +64,16 @@ class Row:
 		return out
 
 	func entry(turn: Basis) -> Array:
+		if not core.is_empty():
+			box(core[0], core[1], 0.0, core[4] - 0.01, core[2], core[3] - 0.01)
 		var t := Transform3D(turn, Vector3.ZERO)
 		return ["solid", lofts.map(func(p: PackedVector3Array) -> PackedVector3Array: return t * p), guard.map(func(p: PackedVector3Array) -> PackedVector3Array: return t * p)]
 
 
 # Both slopes of a side-on roof as one outline: `wall` = (its front, its back), `eaves` and `ridge` heights to the roof's top, `lip`
-# the back edge's top corner, and the one under it. The far slope is filled in as far as the guard, so there is no trench there.
+# the back edge's top corner, and the one under it. The far slope is filled in level under the guard, so there is no trench there.
 static func roof(zf: float, eaves: float, zm: float, ridge: float, half: float, lip: Vector2, under: Vector2) -> Array:
-	return [Vector2(zf, eaves), Vector2(maxf(zm - GUARD_BACK, zf + 0.02), ridge), Vector2(zm + half, ridge), lip, under]
+	return [Vector2(zf, eaves), Vector2(maxf(zm - GUARD_BACK - 0.6, zf + 0.02), ridge), Vector2(zm + half, ridge), lip, under]
 
 
 # The parts of a row just built (or bent): its lofts become shapes, once for every copy of it.
@@ -84,17 +93,16 @@ static func _shapes(lofts: Array, w) -> Array:
 		var xa := p[0].x
 		var xb := p[n].x
 		var at := [xa]
-		for s: float in w.s:
-			if s > xa + 0.005 and s < xb - 0.005:
+		for s: float in w.s:      # (never a sliver: a body pressed into one is let out sideways, and through)
+			if s > xa + SLIVER and s < xb - SLIVER:
 				at.append(s)
 		at.append(xb)
 		for i in at.size() - 1:
-			var seg: int = w.seg((at[i] + at[i + 1]) * 0.5)
 			var q := PackedVector3Array()
 			for x: float in [at[i], at[i + 1]]:
 				for k in n:
 					var v := p[k].lerp(p[n + k], (x - xa) / maxf(xb - xa, 0.0001))
-					var g: Vector2 = w.at(seg, x, v.z)
+					var g: Vector2 = w.at(w.seg(x), x, v.z)      # (a line of its own, the same from both sides)
 					q.append(Vector3(g.x, v.y, g.y))
 			out.append(_shape(q))
 	return out
@@ -109,9 +117,35 @@ static func _shape(p: PackedVector3Array) -> Array:
 		var box := BoxShape3D.new()
 		box.size = b.size
 		return [box, b.get_center()]
+	return [_level(p) if _is_level(p) else _shell(p), Vector3.ZERO]
+
+
+# Upright with a level top?
+static func _is_level(p: PackedVector3Array) -> bool:
+	var n := p.size() / 2
+	return n == 4 and range(4).all(func(i: int) -> bool: return absf(p[i].y - p[n + i].y) < 0.0005) and absf(p[1].y - p[2].y) < 0.0005 and absf(p[0].y - p[3].y) < 0.0005
+
+
+static func _level(p: PackedVector3Array) -> ConvexPolygonShape3D:
 	var c := ConvexPolygonShape3D.new()
 	c.points = p
-	return [c, Vector3.ZERO]
+	return c
+
+
+# Anything with a slope: the same outline as a closed skin of a dozen triangles. Not a convex shape: against a tilted one of
+# those a cylinder (what a barrel or a lamp is to the engine) is held fast in every corner, and can't even jump.
+static func _shell(p: PackedVector3Array) -> ConcavePolygonShape3D:
+	var n := p.size() / 2
+	var f := PackedVector3Array()
+	for i in n:
+		var j := (i + 1) % n
+		f.append_array([p[i], p[j], p[n + j], p[i], p[n + j], p[n + i]])
+	for i in range(1, n - 1):
+		f.append_array([p[0], p[i], p[i + 1], p[n], p[n + i + 1], p[n + i]])
+	var s := ConcavePolygonShape3D.new()
+	s.backface_collision = true
+	s.set_faces(f)
+	return s
 
 
 # Hangs a row's solids on it, and gives back the parts there are to draw.
@@ -142,10 +176,13 @@ static func lift(root: Node3D, by: Callable) -> void:
 				for i in 8:
 					p.append(cs.position + Vector3(h.x if i & 1 else -h.x, h.y if i & 2 else -h.y, h.z if i & 4 else -h.z))
 			else:
-				p = (cs.shape as ConvexPolygonShape3D).points
+				p = cs.shape.points if cs.shape is ConvexPolygonShape3D else (cs.shape as ConcavePolygonShape3D).get_faces()
 			for i in p.size():
 				p[i] += by.call(p[i])
-			var c := ConvexPolygonShape3D.new()
-			c.points = p
-			cs.shape = c
+			if cs.shape is ConcavePolygonShape3D:
+				var s := cs.shape.duplicate() as ConcavePolygonShape3D   # (shared by every copy of the row)
+				s.set_faces(p)
+				cs.shape = s
+				continue
+			cs.shape = _level(p)
 			cs.position = Vector3.ZERO

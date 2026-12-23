@@ -688,25 +688,25 @@ static func yard(g: WB.G, xa: float, xb: float, zb: float, zf: float, door_x: fl
 			match what:
 				"bin":
 					_bin(g, at, r2)
-					sol.box(at.x - 0.28, at.x + 0.28, 0.0, 1.0, at.z - 0.33, at.z + 0.33)
+					sol.box(at.x - 0.28, at.x + 0.28, 0.0, 1.0, zb, at.z + 0.33)   # (all of it back to the wall: no gap behind to drop into)
 				"sofa":
 					_sofa(g, at, r2)
 					sol.box(at.x - 0.9, at.x + 0.9, 0.0, 0.52, at.z - 0.15, at.z + 0.37)
-					sol.box(at.x - 0.9, at.x + 0.9, 0.0, 0.88, at.z - 0.4, at.z - 0.15)
+					sol.box(at.x - 0.9, at.x + 0.9, 0.0, 0.88, zb, at.z - 0.15)
 				"mattress":
 					_mattress(g, Vector3(at.x, 0, zb + 0.24), r2)
 					sol.prism(at.x - 0.65, at.x + 0.65, [Vector2(zb, 0), Vector2(zb, 1.75), Vector2(zb + 0.17, 1.79), Vector2(zb + 0.6, 0)])
 				"tyres":
-					sol.box(at.x - 0.3, at.x + 0.3, 0.0, 0.2 * _tyres(g, at, r2, q), at.z - 0.3, at.z + 0.3)
+					sol.box(at.x - 0.3, at.x + 0.3, 0.0, 0.2 * _tyres(g, at, r2, q), zb, at.z + 0.3)
 				"fence":
 					_fence(g, Vector3(at.x, 0, zf - 0.15), w - 0.2, r2)
 					sol.box(at.x - w * 0.5, at.x + w * 0.5, 0.0, 1.45, zf - 0.24, zf - 0.12)
 				"boxes":
-					sol.box(at.x - 0.27, at.x + 0.27, 0.0, _boxes(g, at, r2), at.z - 0.22, at.z + 0.22)
+					sol.box(at.x - 0.27, at.x + 0.27, 0.0, _boxes(g, at, r2), zb, at.z + 0.22)
 				_:
 					for i in 3:
 						_bag(g, at + Vector3(-0.3 + i * 0.3, 0.0 if i != 1 else 0.02, r2.randf_range(-0.14, 0.2)), r2.randf_range(0.42, 0.58), r2)
-					sol.box(at.x - 0.5, at.x + 0.5, 0.0, 0.38, at.z - 0.24, at.z + 0.28)
+					sol.box(at.x - 0.5, at.x + 0.5, 0.0, 0.38, zb, at.z + 0.28)
 			x += w + r2.randf_range(0.05, 0.3)
 	var rw := RandomNumberGenerator.new()   # (fewer weeds on Low, and the next house is the same either way)
 	rw.seed = r2.randi()

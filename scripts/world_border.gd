@@ -1296,7 +1296,7 @@ static func _houses(len: float, tall: float, thick: float, base: Color, own: boo
 			sag = R.roof(g, x0, x1, eaves, rise, zm, depth * 0.5, over, roof, r2, q)
 		var out_up := Vector2(rise * (1.0 + over / (depth * 0.5)), depth * 0.5 + over) / slope_len   # (z, y: straight out of the back slope)
 		var lip := Vector2(zb + over, eaves - rise * over / (depth * 0.5))
-		sol.box(x0, x1, 0.0, eaves, zfront, zb)
+		sol.block(x0, x1, eaves, zfront, zb)
 		sol.keep_in(x0, x1, zfront, Vector2(zm, eaves + rise + 0.15), eaves - 0.6)
 		var lengths := 3 if rough else 1    # (a sagging ridge: a few straight lengths of it)
 		var rl := []

@@ -24,6 +24,7 @@ const Rough = preload("res://scripts/border_rough.gd")
 const Flora = preload("res://scripts/flora.gd")
 const Glsl = preload("res://scripts/border_cottage_glsl.gd")
 const Solids = preload("res://scripts/border_solids.gd")
+const VALLEY := 0.2      # m: the level foot of a steep roof's solid beside the next house
 
 const FIELD := 0      # field stones laid in mortar
 const DAUB := 1       # lime-washed daub (UV2.y: how much has fallen off)
@@ -1037,16 +1038,19 @@ static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base
 				b.sd = r.randf() * 40.0
 				b.beam(Vector3(ex, eaves + 0.02, zb + over), Vector3(xm, eaves + rise + 0.04, zb + over), 0.2, 0.05, Vector3.BACK, oak, 0.0, true)
 		_ridge(b, Vector3(xm, ry, zf), Vector3(xm, ry, zb + over), Vector3.RIGHT, pitch, rc, _dice(r), rough)
-		sol.box(x0, x1, 0.0, eaves, zf, zb)
+		sol.block(x0, x1, eaves, zf, zb)
 		var span_z := func(za: float, zc: float, lo: float, hi: float) -> Array: return [Vector2(za, lo), Vector2(za, hi), Vector2(zc, hi), Vector2(zc, lo)]
 		for i in (3 if rough else 1):      # (a sagging ridge: three lengths of it)
 			var za := lerpf(zf, zb, i / 3.0) if rough else zf
 			var zc := lerpf(zf, zb, (i + 1) / 3.0) if rough else zb
-			var low := span_z.call(za, zc, eaves - 0.02, eaves + th / cos(pitch)) as Array
 			var high := span_z.call(za, zc, eaves - 0.02, ry + 0.04) as Array
-			sol.loft(x0, low, xm - 0.12, high)
+			# (its foot is level for a hand's width: a body in the valley by the next house's wall has a floor to jump from)
+			var foot := span_z.call(za, zc, eaves - 0.02, eaves + th / cos(pitch) + VALLEY * tan(pitch)) as Array
+			sol.prism(x0, x0 + VALLEY, foot)
+			sol.loft(x0 + VALLEY, foot, xm - 0.12, high)
 			sol.prism(xm - 0.12, xm + 0.12, high)
-			sol.loft(xm + 0.12, high, x1, low)
+			sol.loft(xm + 0.12, high, x1 - VALLEY, foot)
+			sol.prism(x1 - VALLEY, x1, foot)
 		if over > 0.05:      # what stands out over the gable
 			var low := span_z.call(zb, zb + over, eaves - 0.05, eaves + th / cos(pitch)) as Array
 			var high := span_z.call(zb, zb + over, eaves + rise - 0.05, ry + 0.04) as Array
@@ -1063,7 +1067,7 @@ static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base
 		_ridge(b, Vector3(x0, ry, zm), Vector3(x1, ry, zm), Vector3.BACK, pitch, rc, _dice(r), rough)
 		var ov := minf(0.36 if thatch else 0.26, (thick * 0.5 - zb - 0.02) / cos(pitch))
 		var under := Vector2(zb + ov * cos(pitch), eaves - ov * sin(pitch))
-		sol.box(x0, x1, 0.0, eaves, zf, zb)
+		sol.block(x0, x1, eaves, zf, zb)
 		var o := Solids.roof(zf, eaves, zm, ry + 0.04, 0.12, under + Vector2(sin(pitch), cos(pitch)) * th, under)
 		for i in (3 if rough else 1):
 			sol.prism(lerpf(x0, x1, i / 3.0) if rough else x0, lerpf(x0, x1, (i + 1) / 3.0) if rough else x1, o)
@@ -1128,8 +1132,7 @@ static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base
 			elif roll < 0.86:
 				var bx := fx + r.randf_range(-0.3, 0.3)
 				_barrel(b, Vector3(bx, 0, zb + 0.4), _dice(r), q, rough)
-				row.loft(bx - 0.28, _tub(zb + 0.4, 0.13), bx, _tub(zb + 0.4, 0.28))
-				row.loft(bx, _tub(zb + 0.4, 0.28), bx + 0.28, _tub(zb + 0.4, 0.13))
+				row.box(bx - 0.27, bx + 0.27, 0.0, 0.86, zb, zb + 0.67)   # (back to the wall: no gap behind it to drop into)
 	if use.count("lean") == 0 and stack < 0 and uw > 4.4 and r.randf() < 0.6:
 		_washing(b, Vector3(x0 + 0.35, 1.95, zb + yard - 0.12), Vector3(x1 - 0.35, 1.95, zb + yard - 0.12), _dice(r), rough)
 	if rough:
@@ -1139,11 +1142,6 @@ static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base
 		var rw := _dice(r2)   # (fewer of them on Low, and the next cottage is the same either way)
 		for i in (6 if q == 0 else 12):   # weeds along the foot of the wall and in the yard
 			Rough.weed(Vector3(rw.randf_range(x0 + 0.1, x1 - 0.1), -0.01, zb + (rw.randf_range(0.08, 0.2) if rw.randf() < 0.6 else rw.randf_range(0.2, yard - 0.1))), rw, q, leaf)
-
-
-# Across a barrel (its solid, border_solids.gd): `half` its width there.
-static func _tub(z: float, half: float) -> Array:
-	return [Vector2(z - half, 0.0), Vector2(z - half, 0.86), Vector2(z + half, 0.86), Vector2(z + half, 0.0)]
 
 
 # Where a rough roof is through: one big hole in the middle of it, a small one low down.
