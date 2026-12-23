@@ -1,92 +1,56 @@
-# The Griefer (demon; Dec 15, "Demon Theo" until v0.15): a skin for the game's owner, "Theo" in game, from his wife's pictures (a friendly
-# stylized game character from general traits only, never a portrait). The demon half of a pair (his angel is another
-# file). On the shared men's figure (tall_figure_m.gd, M), so his head, upper and lower mix with every other man's;
-# drawn at 60% like every demon:
-#   - his head (theo_demon_head.gd, on man_face.gd since v0.15): a warm ruddy skin, glowing blue eyes, pointed ears,
-#     dark brown-black hair swept back, a short dark brown beard flecked with silver and a big wicked grin;
-#   - chunky dark armour built of square blocks: a breastplate of blocks over the chest and belly, a square core on his
-#     breastbone with green-lit squares in it (a plus of light: no face, nothing borrowed), a lit square on each
-#     pectoral block, a collar of blocks round the neck, blocks down the back, a belt with a lit buckle and block faulds
-#     over the hips; boxy pauldrons in two tiers, boxy four-faced bracers; every block's sides glow green, so the seams
-#     between them are lines of green light;
-#   - bare upper arms and hands in his skin; green lightning crawling round his forearms and fists (theo_demon_bolts.gd: a
-#     few slow bolts that grow along their paths, hold and draw back again; steady light, nothing flashes);
-#   - a black cat with amber eyes sitting on his right pauldron by his neck (theo_demon_cat.gd: rigid on the chest bone,
-#     alive in its shader on its own clock, as lantern_guide_eagle.gd's eagle is);
-#   - armoured legs: block thigh plates, square knee cops, block greaves, dark sabatons with three claws each;
-#   - a demon's tail in his own skin, segmented, its grooves glowing green, a dark spike at the tip (demon_tail.gd);
-#   - his crown (theo_demon_horns.gd, "horns_theo"): dark segmented horns with green glowing cracks;
-#   - wings: demon_wings.gd's mesh, a near-black membrane crazed with faint green cracks, dark bones.
-# Dec 16, reworked from the new pictures (he loves building redstone circuits; his favourite colour is green): steel
-# blocks now, their seams and lit squares redstone red; a green quilted under-suit with green sleeves (bare hands); no
-# faulds: a long green coat skirt from the belt to his shins (`_coat_mesh`, on Krampus's CoatPanels, the angel's skirt
-# shape drawn in to his waist; open in front, a vent behind for the tail) with a pixel-stepped lighter border and
-# redstone lines; red lightning; red horns; red wings set with glowing redstone crystals; a red tail; blue eyes; the
-# cat's eyes yellow-green. (Nothing taken from any game's textures or logos: just circuits and pixels.)
-# Model space at rest (tall_kit.gd), skinned by K's Bag.
+# The Griefer (demon): a gentleman swindler gone to seed. On the shared men's figure (tall_figure_m.gd, M), so his head,
+# upper and lower mix with every other man's:
+#   - his head (theo_demon_head.gd): a stern dusky red face, narrow green eyes with dark pupils in dark sunken sockets,
+#     tousled dark hair streaked silver and green, a graying beard;
+#   - a long ragged tailcoat of green satin with a purple lining, wide purple lapels, collar, turned-back cuffs and
+#     pocket flaps, all edged in gold (theo_demon_paint.gd: the cloth has a sheen that slides as he moves); it stands off
+#     the purple brocade waistcoat under it, which is painted dark along the coat's edge, so the two read apart;
+#   - a cream shirt open at the collar, a gold medallion with his name on a chain, a green rose and a bronze pin;
+#   - purple gloves, a cane in his left hand (theo_demon_gear.gd: the throws are the right hand's);
+#   - a black cat lying across his shoulders (theo_demon_cat.gd: rigid on the chest bone, alive in its shader);
+#   - pinstriped trousers, folded boots, two belts with brass tubes, a chain, a strap with two canisters on his thigh
+#     (theo_demon_gear.gd);
+#   - his crown (theo_demon_horns.gd, "horns_theo"): ridged ram's horns with a second point rising from each, their tips
+#     glowing green;
+#   - tall, bony, torn wings (theo_demon_wings.gd); green lightning round his forearms (theo_demon_bolts.gd).
+# The coat's skirt hangs on Krampus's four coat panels (krampus.gd CoatPanels) and is fitted out over a full skirt from
+# another set (over_fit.gd). Model space at rest (tall_kit.gd), skinned by K's Bag.
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
+const G = preload("res://scripts/tall/theo_demon_kit.gd")
+const Q = preload("res://scripts/tall/theo_demon_paint.gd")
 const H = preload("res://scripts/tall/theo_demon_head.gd")
+const GEAR = preload("res://scripts/tall/theo_demon_gear.gd")
 const HORNS = preload("res://scripts/tall/theo_demon_horns.gd")
+const WINGS = preload("res://scripts/tall/theo_demon_wings.gd")
 const CAT = preload("res://scripts/tall/theo_demon_cat.gd")
 const BOLTS = preload("res://scripts/tall/theo_demon_bolts.gd")
-const DemonWings = preload("res://scripts/demon_wings.gd")
-const DT = preload("res://scripts/tall/demon_tail.gd")
-const TA = preload("res://scripts/tall/theo_angel.gd")
 const KR = preload("res://scripts/tall/krampus.gd")
+const OverFit = preload("res://scripts/tall/over_fit.gd")
 
 const NAME := "TheoDemon"
-const LABEL := "The Griefer"   # (v0.15, Dec 17: was "Demon Theo"; the id stays TheoDemon so owners keep him)
+const LABEL := "The Griefer"
 const ROLE := "demon"
 const CROWN := "horns_theo"
 const CROWN_LABEL := "Rift horns"
-const PALETTE := {
-	"skin": "#c48a6c",        # (v0.15: a warm ruddy human tone; was grey-green #526330)
-	# (Dec 16, the rework from the new pictures: steel plate with redstone-red light in its seams and squares, a green
-	# quilted under-suit and sleeves, a long green coat skirt with redstone lines, a brown belt)
-	"armour": "#5a5f65", "armour_hi": "#b8bdc3", "suit": "#173d1d", "suit_hi": "#2c6a32",
-	"glow": "#ff3a22", "glow_deep": "#a0120a", "belt": "#5a3720", "nail": "#151715",
-	"coat": "#2a7232", "coat_dark": "#0f3314", "coat_hi": "#7cc86e",
+const PALETTE := {"skin": H.SKIN}
+
+# How much of the animated leg swing he keeps under the long coat, standing and crouched (gown_modifier.gd).
+const LEG_SWING := {
+	"keep": {"upperleg.l": 0.85, "upperleg.r": 0.85, "lowerleg.l": 0.88, "lowerleg.r": 0.88},
+	"crouched": {"upperleg.l": 0.55, "upperleg.r": 0.55, "lowerleg.l": 0.7, "lowerleg.r": 0.7},
 }
-
-const P_SKIN := 0.0
-const P_SUIT := 1.0       # the dark under-suit (the torso and legs under the blocks)
-const P_PLATE := 2.0      # a block: COLOR.a 1 its top, 0.6 the bevel, 0.2 its sides (they glow); COLOR.r what is lit on it
-const P_BELT := 3.0
-const P_CLAW := 4.0
-const P_COAT := 5.0       # the coat skirt: UV.x round from his right front edge (m), UV2.x the row's length, UV2.y
-                          # the back vent's edge (m round from the front edge); back faces its dark lining
-
-const SKIN_Y := 1.915      # the torso above this is his skin (the neck's foot, over the collar blocks)
 
 static var _cache := {}
-
-# Every demon has a tail (demon_tail.gd): (Dec 16) a devil's red, whatever his skin, segmented, the grooves glowing
-# redstone red, a dark spike; out through the coat skirt's back vent.
-const DEMON_TAIL := {
-	"pts": [Vector3(0, 1.17, -0.11), Vector3(0, 1.13, -0.19), Vector3(0.02, 1.04, -0.25), Vector3(0.06, 0.93, -0.28),
-		Vector3(0.11, 0.83, -0.28), Vector3(0.16, 0.77, -0.25), Vector3(0.2, 0.775, -0.21), Vector3(0.225, 0.825, -0.19)],
-	"r": [[0.0, 0.026], [0.3, 0.018], [1.0, 0.01]],
-	"sides": 8,
-	"n": 44,
-	"part": DT.P_ROUGH,
-	"col": "#8e1d14",
-	"col2": "#5a0f0a",
-	"seg": [10, 0.16, 1.0, "#ff3a22"],
-	"tip": ["spike", 0.06, "#24100c", DT.P_GLOSS],
-	"swish": 0.9,
-	"stiff": 1.1,
-}
 
 
 # ================================================================ the pieces Characters asks for
 
 static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
 	var skin: String = skin_hex if skin_hex != "" else str(PALETTE["skin"])
-	var tail := DT.Sway.ensure_bones(sk)   # (before the first K.put makes the skin)
-	var panels: bool = KR.CoatPanels.ensure_bones(sk)    # (and the coat skirt's panels)
+	var panels: bool = KR.CoatPanels.ensure_bones(sk)    # (before the first K.put makes the skin)
 	match slot:
 		"head":
 			var pal := {}
@@ -95,9 +59,9 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 				pal["tan"] = Color(skin_hex).darkened(0.1).to_html(false)
 			H.add(sk, role, pal)
 		"upper":
-			K.put(sk, "TheoDemon_Body", _body_mesh(), material(skin))
-			K.put(sk, "TheoDemon_Plates", _plates_mesh(), material(skin))
-			K.put(sk, "TheoDemon_Coat", KR.CoatPanels.remapped(_coat_mesh(), sk, panels), material(skin, true))
+			K.put(sk, "TheoDemon_Chest", _chest_mesh(), H.material({"skin": skin}))
+			K.put(sk, "TheoDemon_Body", _body_mesh(), Q.solid())
+			K.put(sk, "TheoDemon_Coat", KR.CoatPanels.remapped(_coat_mesh(), sk, panels), Q.solid(true))
 			if panels:
 				var cp: SkeletonModifier3D = KR.CoatPanels.new()
 				cp.name = "CoatPanels"
@@ -107,12 +71,13 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			swing.keep = LEG_SWING["keep"]
 			swing.crouched = LEG_SWING["crouched"]
 			sk.add_child(swing)
+			GEAR.add_cane(sk)
 			BOLTS.add(sk)
-			# his cat, on the block over his right shoulder
-			CAT.add(sk, perch(-1.0), -1.0)
+			CAT.add(sk)
+			# (over another set's gown the coat is pushed out over the skirt)
+			OverFit.attach(sk, ["TheoDemon_Coat"], "TheoDemon_")
 		"lower":
-			K.put(sk, "TheoDemon_Legs", _legs_mesh(), material(skin))
-			DT.put(sk, "TheoDemon_Tail", DEMON_TAIL, tail)
+			K.put(sk, "TheoDemon_Legs", GEAR.legs_mesh(), Q.solid())
 
 
 static func hull() -> PackedVector3Array:
@@ -123,681 +88,542 @@ static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return HORNS.crown(hull_pts)
 
 
-# ================================================================ blocks of armour
-
-# A boxy section round an axis: the radius factor at phi for a rounded square (superellipse of exponent n).
-static func _sq(phi: float, n := 5.0) -> float:
-	var c := absf(cos(phi))
-	var s := absf(sin(phi))
-	return 1.0 / pow(pow(c, n) + pow(s, n), 1.0 / n)
+static func wings(_skin := "") -> Node3D:
+	return WINGS.wings()
 
 
-# A block lying over a surface. f(u, v, d) -> the point at (u, v), d off the surface. Its top at d1 (blended toward the
-# flat quad through its corners by `flat`), bevelled by `bev` metres down to the sides, which run to d0 (just under the
-# surface it lies on). COLOR: r what the shader lights on its top (passed in), a 1 the top, 0.6 the bevel, 0.2 the
-# sides. UV on the top: 0..1 across it (u, v).
-static func _block(b, f: Callable, u0: float, u1: float, v0: float, v1: float, d0: float, d1: float, bev: float,
-		nu: int, nv: int, flat := 0.0, lit := 0.0) -> void:
-	var um := (u0 + u1) * 0.5
-	var vm := (v0 + v1) * 0.5
-	var wu: float = ((f.call(u1, vm, d1) as Vector3) - (f.call(u0, vm, d1) as Vector3)).length()
-	var wv: float = ((f.call(um, v1, d1) as Vector3) - (f.call(um, v0, d1) as Vector3)).length()
-	var bu := (u1 - u0) * clampf(bev / maxf(wu, 1e-4), 0.0, 0.3)
-	var bv := (v1 - v0) * clampf(bev / maxf(wv, 1e-4), 0.0, 0.3)
-	var deep: Vector3 = f.call(um, vm, d0 - 0.06)
-	var out := func(p: Vector3) -> Vector3: return p - deep
-	# a point on the block's surface at (u, v) over the rectangle [ua, ub] x [va, vb], d off the body, flattened
-	var pt := func(u: float, v: float, d: float, ua: float, ub: float, va: float, vb: float, fl: float) -> Vector3:
-		var p: Vector3 = f.call(u, v, d)
-		if fl <= 0.0:
-			return p
-		var s := (u - ua) / (ub - ua)
-		var t := (v - va) / (vb - va)
-		var q: Vector3 = ((f.call(ua, va, d) as Vector3).lerp(f.call(ub, va, d), s)).lerp((f.call(ua, vb, d) as Vector3).lerp(f.call(ub, vb, d), s), t)
-		return p.lerp(q, fl)
-	var ia := u0 + bu
-	var ib := u1 - bu
-	var ja := v0 + bv
-	var jb := v1 - bv
-	# the top
-	b.group()
-	b.paint(Color(lit, 0, 0, 1), P_PLATE)
-	var rows := []
-	var uvs := []
-	for i in nv + 1:
-		var v := lerpf(ja, jb, float(i) / nv)
-		var row := []
-		var uvr := []
-		for j in nu + 1:
-			var u := lerpf(ia, ib, float(j) / nu)
-			row.append(pt.call(u, v, d1, ia, ib, ja, jb, flat))
-			uvr.append(Vector2(float(j) / nu, float(i) / nv))
-		rows.append(row)
-		uvs.append(uvr)
-	b.grid(rows, out, false, uvs)
-	# round its edge: the top's rim, the bevel's foot (the full rectangle), the side's foot under the surface
-	var per := []
-	for j in nu:
-		per.append(Vector2(float(j) / nu, 0.0))
-	for i in nv:
-		per.append(Vector2(1.0, float(i) / nv))
-	for j in nu:
-		per.append(Vector2(1.0 - float(j) / nu, 1.0))
-	for i in nv:
-		per.append(Vector2(0.0, 1.0 - float(i) / nv))
-	var ra := []
-	var rb := []
-	var rc := []
-	for e: Vector2 in per:
-		ra.append(pt.call(lerpf(ia, ib, e.x), lerpf(ja, jb, e.y), d1, ia, ib, ja, jb, flat))
-		rb.append(pt.call(lerpf(u0, u1, e.x), lerpf(v0, v1, e.y), d1 - bev * 0.8, u0, u1, v0, v1, flat))
-		rc.append(f.call(lerpf(u0, u1, e.x), lerpf(v0, v1, e.y), d0))
-	b.group()
-	b.paint(Color(lit, 0, 0, 0.6), P_PLATE)
-	b.grid([ra, rb], out, true)
-	b.group()
-	b.paint(Color(lit, 0, 0, 0.2), P_PLATE)
-	b.grid([rb, rc], out, true)
+# Every shader he is drawn with (fx_warmup.gd).
+static func materials() -> Array:
+	return [H.material(), Q.solid(), Q.solid(true), HORNS.material(), CAT.material(0.0), BOLTS.material()] + WINGS.materials()
 
 
-# The torso as a block's surface: u the angle round from his front (th, toward his left), v the height.
-static func _torso_f() -> Callable:
-	return func(u: float, v: float, d: float) -> Vector3: return M.torso_th(v, u, d, 1.0)
+# ================================================================ the surfaces his clothes lie on
 
-
-# A boxy sleeve round his arm (pauldrons, bracers): u round from the top (phi), v out along it (x).
-static func _arm_box(side: float, puff := 0.0, sqn := 5.0) -> Callable:
-	return func(u: float, v: float, d: float) -> Vector3:
-		var c := M.arm_center(side, v)
-		var r := 0.5 * (K.curve(M._col(M.ARM, 2), v) + K.curve(M._col(M.ARM, 3), v)) + M.DELTOID * smoothstep(0.42, 0.3, v) * 0.6 + puff
-		return c + Vector3(0.0, cos(u), sin(u)) * (r + d) * _sq(u, sqn)
-
-
-static func _leg_f(side: float) -> Callable:
-	return func(u: float, v: float, d: float) -> Vector3: return M.leg_point(side, v, u, d)
-
-
-# ================================================================ the body: under-suit, bare arms and hands
-
-static func _body_mesh() -> ArrayMesh:
-	if _cache.has("body"):
-		return _cache["body"]
-	var b := K.Bag.new()
-	b.use(M.rule())
-	b.paint(Color(1, 1, 1, 1), P_SUIT)
-	M.torso(b, 48, 1.0, 0.0)
-	for side: float in [-1.0, 1.0]:
-		# (Dec 16) green quilted sleeves, bare hands
-		b.group()
-		b.paint(Color(1, 1, 1, 0.5), P_SUIT)
-		M.arm(b, side)
-		b.group()
-		b.paint(Color(1, 1, 1, 1), P_SKIN)
-		M.hand(b, side)
-	_cache["body"] = M.true_normals(b, b.commit())
-	return _cache["body"]
-
-
-# ================================================================ the armour over the upper body
-
-# The pauldrons' inner tier: [x0, x1, phi, d] (the cat sits on the right one's top)
-const PAD_A := [0.165, 0.335, 1.72, 0.03]
-const PAD_B := [0.3, 0.43, 1.85, 0.024]
-const PAD_H := 0.024      # how thick the blocks stand (d1 - d0 over the surface they lie on)
-
-
-# Where the cat sits: on the inner pauldron's top over his shoulder (model space).
-static func perch(side: float) -> Vector3:
-	var f := _arm_box(side, 0.0, 10.0)
-	var p: Vector3 = f.call(0.0, 0.215, float(PAD_A[3]) + PAD_H)
-	return p + Vector3(0.0, -0.002, 0.0)
-
-
-# The inner pauldron's skinning: the body's rule, but next to his neck (under the cat) all chest, so the perch keeps
-# still (lantern_guide.gd's pad does the same).
-static func _pad_weights(p: Vector3) -> Dictionary:
-	var w := M.body_weights(p)
-	var keep := smoothstep(0.255, 0.33, absf(p.x))
-	var out := {}
-	var s := 0.0
-	for k in w:
-		var v: float = w[k]
-		if String(k).begins_with("upperarm") or String(k).begins_with("lowerarm"):
-			v *= keep
-		if v > 0.0:
-			out[k] = v
-			s += v
-	if s <= 0.0:
-		return {"chest": 1.0}
-	for k in out:
-		out[k] = out[k] / s
-	return out
-
-
-static func _plates_mesh() -> ArrayMesh:
-	if _cache.has("plates"):
-		return _cache["plates"]
-	var b := K.Bag.new()
-	b.use(M.rule())
-	var tf := _torso_f()
-	var h := PAD_H
-	# the core on his breastbone (lit: a plus of squares), the blocks over each pectoral (a lit square each)
-	_block(b, tf, -0.27, 0.27, 1.6, 1.795, 0.0, 0.03, 0.007, 6, 6, 0.7, 1.0)
-	for s: float in [-1.0, 1.0]:
-		_block(b, tf, 0.3 * s if s > 0.0 else -0.98, 0.98 if s > 0.0 else -0.3, 1.605, 1.85, 0.0, 0.022, 0.006, 6, 6, 0.6, 0.5)
-	# above the core, under the collar
-	_block(b, tf, -0.27, 0.27, 1.805, 1.872, 0.0, 0.016, 0.005, 5, 3, 0.6)
-	# the belly: two rows of four blocks
-	for row in [[1.455, 1.59], [1.33, 1.445]]:
-		for col in [[-0.98, -0.53], [-0.49, -0.035], [0.035, 0.49], [0.53, 0.98]]:
-			_block(b, tf, float(col[0]), float(col[1]), float(row[0]), float(row[1]), 0.0, 0.017, 0.005, 4, 4, 0.6)
-	# the back: two columns of three
-	for row in [[1.46, 1.6], [1.61, 1.735], [1.745, 1.86]]:
-		for col in [[2.25, 3.09], [-3.09, -2.25]]:
-			_block(b, tf, float(col[0]), float(col[1]), float(row[0]), float(row[1]), 0.0, 0.018, 0.005, 5, 4, 0.6)
-	# the collar: blocks round the neck's foot
-	for col in [[-0.95, -0.08], [0.08, 0.95], [1.0, 2.1], [-2.1, -1.0], [2.15, 3.08], [-3.08, -2.15]]:
-		_block(b, tf, float(col[0]), float(col[1]), 1.865, 1.918, -0.002, 0.014, 0.004, 5, 2, 0.4)
-	# the belt (a dark leather band) with a lit square buckle; the faulds under it
-	b.group()
-	b.paint(Color(1, 1, 1, 1), P_BELT)
-	var rows := []
-	for e in [[1.318, 0.001], [1.322, 0.007], [1.372, 0.007], [1.376, 0.001]]:
-		var ring := []
-		for k in 64:
-			ring.append(M.torso_th(float(e[0]), TAU * k / 64.0, float(e[1]), 1.0))
-		rows.append(ring)
-	b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - 0.0), true)
-	_block(b, tf, -0.16, 0.16, 1.311, 1.383, 0.004, 0.02, 0.005, 3, 3, 0.6, 0.5)
-	# (Dec 16: no faulds under it now; the coat skirt hangs from the belt)
-	# the pauldrons: the inner tier (all chest by his neck, the cat's perch), the outer riding the arm
-	for side: float in [-1.0, 1.0]:
-		var fa := _arm_box(side, 0.0, 10.0)
-		b.use(_pad_weights)
-		_block(b, fa, -float(PAD_A[2]), float(PAD_A[2]), float(PAD_A[0]), float(PAD_A[1]), float(PAD_A[3]) - 0.012,
-				float(PAD_A[3]) + h, 0.007, 22, 6, 0.0)
-		b.use(M.rule())
-		_block(b, fa, -float(PAD_B[2]), float(PAD_B[2]), float(PAD_B[0]), float(PAD_B[1]), float(PAD_B[3]) - 0.012,
-				float(PAD_B[3]) + h * 0.85, 0.006, 22, 5, 0.0)
-		# the bracers: two lengths of four flat faces each round the forearm (the seams on the corners glow)
-		var fb := _arm_box(side, 0.004)
-		for seg in [[0.665, 0.795], [0.805, 0.935]]:
-			for k in 4:
-				var a0 := -PI * 0.25 + PI * 0.5 * k + 0.03
-				var a1 := a0 + PI * 0.5 - 0.06
-				_block(b, fb, a0, a1, float(seg[0]), float(seg[1]), 0.0, 0.016, 0.004, 3, 4, 0.85, 0.5 if k == 0 and seg[0] < 0.7 else 0.0)
-	_cache["plates"] = b.commit()
-	return _cache["plates"]
-
-
-# ================================================================ the coat skirt (Dec 16)
-
-# From under the belt to his shins, open down the front (his armoured legs show) and with a vent up the back for his
-# tail; on Krampus's four coat panels, in the shape of his angel's skirt (theo_angel.gd's SKIRT, its folds and panel
-# weights), drawn in to his waist at the top. Two-sided: the back faces are its dark lining.
-const COAT_TOP := 1.352
-const COAT_HEM := 0.47
-const VENT_TOP := 1.2
-const LEG_SWING := {
-	"keep": {"upperleg.l": 0.85, "upperleg.r": 0.85, "lowerleg.l": 0.88, "lowerleg.r": 0.88},
-	"crouched": {"upperleg.l": 0.55, "upperleg.r": 0.55, "lowerleg.l": 0.7, "lowerleg.r": 0.7},
-}
-
-
-# Half the front opening (radians round from his front), and half the back vent.
-static func _front_gap(y: float) -> float:
-	return lerpf(0.34, 0.92, pow(smoothstep(COAT_TOP, COAT_HEM, y), 0.9))
-
-
-static func _vent_gap(y: float) -> float:
-	return 0.26 * smoothstep(VENT_TOP, VENT_TOP - 0.1, y)
-
-
-# A point of the skirt: `a` round as theo_angel.gd's (PI/2 his front), drawn in to the torso near the top.
-static func _coat_point(y: float, a: float) -> Vector3:
-	var p: Vector3 = TA._skirt_point(y, a)
-	var k := smoothstep(1.2, COAT_TOP, y)
-	if k > 0.0:
-		p = p.lerp(M.torso_th(y, PI * 0.5 - a, 0.006, 1.0), k)
+# His chest, d off it, going on out over the front of the shoulder.
+static func fc(x: float, y: float, d: float) -> Vector3:
+	var ax := absf(x)
+	var p := M.torso_front(y, minf(ax, 0.15) * signf(x), d, 1.0)
+	if ax > 0.15:
+		p.x += (ax - 0.15) * signf(x)
+		p.z -= pow(ax - 0.15, 2.0) * 7.0
 	return p
+
+
+# The skin at his open collar, in the head's own paint (so chest and neck are one).
+static func _chest_mesh() -> ArrayMesh:
+	if _cache.has("chest"):
+		return _cache["chest"]
+	var b := K.Bag.new()
+	b.use(M.rule())
+	b.paint(Color(1, 1, 1, 0.5), H.P_SKIN)
+	var rows := []
+	for i in 14:
+		var y := lerpf(1.68, 1.945, i / 13.0)
+		var row := []
+		for j in 15:
+			row.append(M.torso_th(y, lerpf(-1.15, 1.15, j / 14.0), -0.022 * smoothstep(1.875, 1.945, y), 0.0))
+		rows.append(row)
+	b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0, p.z))
+	_cache["chest"] = b.commit()
+	return _cache["chest"]
+
+
+# ================================================================ the coat
+
+# The skirt's half width and half depth by height, and how far out from his middle the two front edges hang: beside the
+# neck, straight down past his waist, swept out below.
+const SKIRT_W := [[0.24, 0.425], [0.4, 0.392], [0.55, 0.36], [0.7, 0.332], [0.9, 0.298], [1.08, 0.27], [1.24, 0.246], [1.36, 0.23]]
+const SKIRT_D := [[0.24, 0.325], [0.4, 0.296], [0.55, 0.27], [0.7, 0.246], [0.9, 0.218], [1.08, 0.198], [1.24, 0.182], [1.36, 0.17]]
+const EDGE_X := [[0.24, 0.315], [0.45, 0.272], [0.7, 0.226], [1.0, 0.18], [1.2, 0.156], [1.3, 0.146], [1.42, 0.136], [1.55, 0.122],
+		[1.7, 0.106], [1.8, 0.096], [1.86, 0.113], [1.9, 0.127]]
+const BREAK_Y := 1.44          # where the lapels end down his front
+const SLEEVE_END := 0.9
+static var _edges := {}
+
+
+static func _coat_d(y: float, th: float) -> float:
+	var at := absf(wrapf(th, -PI, PI))
+	var side := pow(absf(sin(th)), 1.6)
+	return lerpf(0.016, 0.0275, smoothstep(1.35, 0.5, at)) * lerpf(1.0, 0.6, smoothstep(1.8, 1.9, y)) + 0.03 * smoothstep(1.74, 1.4, y) * side
+
+
+static func _coat_plain(y: float, th: float, f: float) -> Vector3:
+	var up := Vector3.ZERO
+	if y > 1.2:
+		var yy := clampf(y, 1.2, 1.905)
+		var a := PI * 0.5 - th
+		up = M.torso_out(yy, a, _coat_d(y, th) - M._root_dip(yy, a) * 2.5, 1.0)
+	var low := smoothstep(1.2, 0.35, y)
+	var sk := Vector3(sin(th) * K.curve(SKIRT_W, y) * f, y, -0.01 - 0.012 * low + cos(th) * K.curve(SKIRT_D, y) * f)
+	return up.lerp(sk, smoothstep(1.37, 1.23, y)) if y > 1.2 else sk
+
+
+# The angle round him at which the coat's front edge is EDGE_X out.
+static func _edge_th(y: float) -> float:
+	var f := y / 0.02
+	return lerpf(_edge_at(int(floorf(f))), _edge_at(int(floorf(f)) + 1), f - floorf(f))
+
+
+static func _edge_at(k: int) -> float:
+	if not _edges.has(k):
+		var y := k * 0.02
+		var want := K.curve(EDGE_X, y)
+		var lo := 0.1
+		var hi := 1.5
+		for i in 14:
+			var mid := (lo + hi) * 0.5
+			if _coat_plain(y, mid, 1.0).x > want:
+				hi = mid
+			else:
+				lo = mid
+		_edges[k] = lo
+	return _edges[k]
+
+
+static func _fold(th: float, y: float) -> float:
+	var s := sin(th * 8.0 + 1.3 * sin(th * 2.0 + 0.7) + 0.5 * sin(y * 4.0 + th))
+	var s2 := sin(th * 17.0 + 2.0 * sin(th * 3.0) + y * 2.0)
+	return (signf(s) * pow(absf(s), 0.8)) * 0.78 + s2 * 0.22
+
+
+static func coat_at(y: float, th: float) -> Vector3:
+	return _coat_plain(y, th, 1.0 + _fold(th, y) * 0.085 * smoothstep(1.27, 0.55, y))
+
+
+# The torn hem: long at the two front corners, shorter behind (his boots show, and it clears the floor as he crouches).
+static func _hem(th: float) -> float:
+	var a := absf(wrapf(th, -PI, PI))
+	var corner := G.g(a - _edge_th(0.4), 0.16)
+	var base := lerpf(0.33, 0.42, smoothstep(1.4, 2.8, a)) - 0.07 * corner
+	return base + 0.2 * (1.0 - G.torn(th * 3.4 + 7.0, 3.0)) * (1.0 - 0.45 * corner)
+
+
+# The body's own weights down to the waist, then the four coat panels (by the stand-in bones CoatPanels.remapped swaps).
+static func coat_weights(p: Vector3) -> Dictionary:
+	var base := M.body_weights(p)
+	var h := smoothstep(1.33, 1.02, p.y)
+	if h <= 0.0 or absf(p.x) > 0.62:
+		return base
+	var dz := p.z - 0.02
+	var a := absf(atan2(p.x, dz))
+	var fr := smoothstep(2.05, 1.05, a)
+	var sl := smoothstep(-0.22, 0.22, p.x / maxf(Vector2(p.x, dz).length(), 0.001))
+	var out := {}
+	for k in base:
+		out[k] = base[k] * (1.0 - h)
+	var st: Array = KR.CoatPanels.STANDINS
+	out[st[0]] = h * sl * fr + 0.0001
+	out[st[1]] = h * (1.0 - sl) * fr + 0.0001
+	out[st[2]] = h * sl * (1.0 - fr) + 0.0001
+	out[st[3]] = h * (1.0 - sl) * (1.0 - fr) + 0.0001
+	return M._top4(out)
+
+
+# The lapel's outer edge (x) by height.
+const LAPEL_OUT := [[1.44, 0.14], [1.5, 0.152], [1.57, 0.166], [1.65, 0.179], [1.72, 0.19], [1.8, 0.203], [1.825, 0.21]]
 
 
 static func _coat_mesh() -> ArrayMesh:
 	if _cache.has("coat"):
 		return _cache["coat"]
 	var b := K.Bag.new()
-	b.use(TA._skirt_weights)
-	b.paint(Color(1, 1, 1, 1), P_COAT)
-	var nr := 26
-	var cols := 22
-	# two halves, each from its front edge round to the back vent (his right: a from PI/2 down; his left: up)
+	b.use(coat_weights)
+	var ys := [1.905, 1.894, 1.878, 1.85, 1.81, 1.765, 1.715, 1.65, 1.57, 1.48, 1.4, 1.33]
+	var nc := 64
+	var ns := 12
+	var rows := []
+	var uvs := []
+	var cols := []
+	for i in ys.size() + ns:
+		var row := []
+		var u := []
+		var cc := []
+		for j in nc + 1:
+			var s := float(j) / nc
+			s -= 0.11 * sin(TAU * s) / TAU        # (columns closer together by the two front edges)
+			var hy := _hem(lerpf(_edge_th(0.5), TAU - _edge_th(0.5), s))
+			var y: float = ys[i] if i < ys.size() else lerpf(1.33, hy, pow((i - ys.size() + 1.0) / ns, 0.93))
+			var e := _edge_th(y)
+			var th := lerpf(e, TAU - e, s)
+			var p := coat_at(y, th)
+			row.append(p)
+			u.append(Vector2(0, y))
+			var li := 0.66 + 0.4 * _fold(th, y) * smoothstep(1.32, 0.95, y) + 0.24 * smoothstep(1.0, 1.35, y)
+			if y > BREAK_Y and p.z > 0.0:
+				# (the lapels' shade on the cloth beside them)
+				li *= lerpf(0.42, 1.0, smoothstep(0.0, 0.04, absf(p.x) - K.curve(LAPEL_OUT, y)))
+			cc.append(Color(li, 0, clampf((y - hy) / 0.4, 0.0, 1.0), 1))
+		var arc := [0.0]
+		for j in nc:
+			arc.append(float(arc[j]) + (row[j + 1] as Vector3).distance_to(row[j]))
+		for j in nc + 1:
+			u[j].x = minf(arc[j], float(arc[nc]) - float(arc[j]))
+		rows.append(row)
+		uvs.append(u)
+		cols.append(cc)
+	b.paint(Color.WHITE, Q.COAT)
+	G.grid_c(b, rows, cols, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z + 0.01), false, uvs)
+	# the gold cord down both front edges
+	b.paint(Color(1, 0, 0), Q.GOLD)
 	for side: float in [-1.0, 1.0]:
-		var rows := []
-		var uvs := []
-		var uv2s := []
-		for i in nr + 1:
-			var y := lerpf(COAT_TOP, COAT_HEM, float(i) / nr)
-			var a0 := PI * 0.5 + side * _front_gap(y)
-			var a1 := PI * 0.5 + side * (PI - _vent_gap(y))
+		var path := []
+		var hy := _hem(_edge_th(0.5) * side)
+		for i in 27:
+			var y := lerpf(1.49, hy + 0.004, i / 26.0)
+			path.append(coat_at(y, _edge_th(y) * side))
+		G.cord(b, path, func(t: float) -> float: return 0.0056 * (1.0 - 0.5 * smoothstep(0.93, 1.0, t)), 5)
+	# the pocket flaps on his hips, gold round their free edges
+	for side: float in [-1.0, 1.0]:
+		var at := func(s: float, t: float, d: float) -> Vector3:
+			var y := 1.235 - t * 0.066 - 0.012 * s
+			var th := (_edge_th(y) + 0.2 + s * 0.42) * side
+			return coat_at(y, th) + Vector3(sin(th), 0, cos(th)).normalized() * (d + 0.004)
+		b.paint(Color(1, 0, 0), Q.PURPLE)
+		G.plate(b, at, 7, 5, 0.0, 0.011, 0.1)
+		b.paint(Color(1, 0, 0), Q.GOLD)
+		var rim := [at.call(0.0, 0.05, 0.01), at.call(0.0, 0.5, 0.011), at.call(0.0, 1.0, 0.011)]
+		for i in 5:
+			rim.append(at.call((i + 1) / 5.0, 1.0, 0.011))
+		rim.append(at.call(1.0, 0.5, 0.011))
+		rim.append(at.call(1.0, 0.05, 0.01))
+		G.cord(b, rim, 0.004, 4)
+	# brass buttons down his right front, two on his left
+	for q: Array in [[-1.0, 1.4], [-1.0, 1.31], [-1.0, 1.11], [1.0, 1.38], [1.0, 1.29]]:
+		var th := (_edge_th(q[1]) + 0.13) * float(q[0])
+		_button(b, coat_at(q[1], th), Vector3(sin(th), 0, cos(th)).normalized(), 0.0125)
+	# the green rose on his left lapel (here, where the cloth is seen from both sides: its petals curl)
+	b.use(["chest"])
+	_rose(b, fc(0.153, 1.752, 0.052), Vector3(0.2, 0.12, 1).normalized(), 0.046)
+	# the shirt's frill at each wrist
+	for side: float in [-1.0, 1.0]:
+		var sfx := ".l" if side > 0.0 else ".r"
+		b.use(func(_p: Vector3) -> Dictionary: return {"lowerarm" + sfx: 0.72, "wrist" + sfx: 0.28})
+		var fr := []
+		for q: Array in [[0.945, 0.043, 0.0], [0.978, 0.05, 0.35], [0.996, 0.055, 0.8], [1.008, 0.058, 1.0]]:
 			var row := []
-			for j in cols + 1:
-				var p := _coat_point(y, lerpf(a0, a1, float(j) / cols))
-				if i == nr:
-					p.y -= 0.005 * K.noise2(j * 0.7 + side * 9.0, 2.0)
-				row.append(p)
-			var arc := [0.0]
-			for j in cols:
-				arc.append(float(arc[j]) + (row[j + 1] as Vector3).distance_to(row[j]))
-			var u := []
-			var u2 := []
-			for j in cols + 1:
-				u.append(Vector2(arc[j], y))
-				u2.append(Vector2(arc[cols], float(arc[cols])))
-			if side < 0.0:    # (each row runs with `a` rising, as his angel's skirt's)
-				row.reverse()
-				u.reverse()
-			rows.append(row)
-			uvs.append(u)
-			uv2s.append(u2)
-		b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - 0.02), false, uvs, uv2s)
+			for j in 45:
+				var an := TAU * (j % 44) / 44.0
+				var fl := sin(an * 11.0 + 1.2 * sin(an * 2.0 + side))
+				row.append(_ring(side, float(q[0]) + 0.003 * sin(an * 5.0) * float(q[2]), float(q[1]) + 0.0048 * fl * float(q[2]), an))
+			fr.append(row)
+		b.group()
+		b.paint(Color(0.9, 0, 0), Q.SHIRT)
+		b.grid(fr, func(p: Vector3) -> Vector3: return Vector3(0, p.y - M.ARM_Y, p.z))
 	_cache["coat"] = b.commit()
 	return _cache["coat"]
 
 
-# ================================================================ the legs: under-suit, blocks, clawed sabatons
+static func _button(b, p: Vector3, o: Vector3, r: float) -> void:
+	G.lathe(b, p, o, [[0.0, r], [r * 0.5, r * 1.04], [r * 0.66, r * 0.72], [r * 0.88, r * 0.36], [r * 0.9, r * 0.04]], 8, false)
 
-static func _legs_mesh() -> ArrayMesh:
-	if _cache.has("legs"):
-		return _cache["legs"]
+
+# A point on a round section of his arm at x: r out from the arm's middle, `an` round from the top toward his front.
+static func _ring(side: float, x: float, r: float, an: float) -> Vector3:
+	var c := M.arm_center(side, x)
+	return c + Vector3(0, cos(an), sin(an)) * r
+
+
+# ================================================================ the sleeves and their cuffs
+
+static func _sleeves(b) -> void:
+	for side: float in [-1.0, 1.0]:
+		var xs := []
+		var x := M.ARM_X0
+		while x < SLEEVE_END - 0.004:
+			xs.append(x)
+			x += minf(lerpf(0.03, 0.007, G.g(x - M.ARM_X0, 0.03)), minf(lerpf(0.03, 0.017, G.g(x - 0.26, 0.07)), lerpf(0.03, 0.0165, G.g(x - M.ELBOW_X, 0.09))))
+		xs.append(SLEEVE_END)
+		var sides := 16
+		var rows := []
+		var cols := []
+		for xx: float in xs:
+			var row := []
+			var cc := []
+			# (0 at the shoulder's joint, 4.5 at the elbow, 8 at the wrist)
+			var f := (xx - 0.254) / 0.375 * 4.5 if xx < M.ELBOW_X else 4.5 + (xx - M.ELBOW_X) / 0.3505 * 3.5
+			for j in sides + 1:
+				var an := TAU * (j % sides) / sides
+				var inn := maxf(sin(an), 0.0)
+				var el := G.g(f - 4.5, 1.4)
+				# creases gathered inside the elbow, long slanting pulls down the upper arm and the forearm
+				var wr := el * (0.4 + inn) * G.crease(f * 1.9 + 0.5 * cos(an) + 0.8 * K.noise2(cos(an) * 1.6 + side * 4.0, f + sin(an) * 1.6))
+				wr += 0.75 * smoothstep(-0.4, 1.2, f) * (1.0 - 0.6 * el) * G.crease(f * 0.95 + 1.2 * cos(an + 0.6 * side) + 1.8 * K.noise2(sin(an) * 1.3 + 5.0, f * 0.7 + side + cos(an) * 1.3))
+				var fall := smoothstep(-0.4, 1.0, f)
+				var d := 0.0145 + 0.007 * smoothstep(3.6, 5.5, f)
+				if xx < M.ARM_JOIN:
+					var ft: Array = M._foot(an)
+					var at_foot := _coat_d(float(ft[4].x), PI * 0.5 - float(ft[4].y)) - M._root_dip(float(ft[4].x), float(ft[4].y)) * 2.5
+					d = lerpf(at_foot, d, smoothstep(0.0, 1.0, (xx - M.ARM_X0) / (M.ARM_JOIN - M.ARM_X0)))
+				row.append(M.arm_point(side, xx, an, d + 0.0068 * wr * fall))
+				cc.append(Color(clampf(0.82 + 0.4 * wr * fall, 0.25, 1.05), 0, 1, 1))
+			rows.append(row)
+			cols.append(cc)
+		b.use(M.rule())
+		b.group()
+		b.paint(Color.WHITE, Q.SLEEVE)
+		G.grid_c(b, rows, cols, func(p: Vector3) -> Vector3:
+			var c := M.arm_center(side, absf(p.x))
+			return Vector3(-side * 0.02 if absf(p.x) < 0.16 else 0.0, p.y - c.y, p.z - c.z))
+		_cuff(b, side)
+
+
+# The cuff, turned back: widest at its free edge toward the elbow, a point drawn up on its outer side.
+static func _cuff(b, side: float) -> void:
+	var sfx := ".l" if side > 0.0 else ".r"
+	b.use(func(_p: Vector3) -> Dictionary: return {"lowerarm" + sfx: 1.0})
+	var out_a := 0.0
+	var prof := [[0.97, 0.05], [0.973, 0.0605], [0.967, 0.0655], [0.94, 0.0685], [0.905, 0.074], [0.872, 0.0805], [0.858, 0.0835], [0.854, 0.0815], [0.857, 0.076], [0.885, 0.064]]
+	var n := 20
+	var tip := func(an: float, x: float) -> float: return -0.013 * G.g(wrapf(an - out_a, -PI, PI), 0.6) * smoothstep(0.93, 0.865, x)
+	var rows := []
+	var uvs := []
+	var uv2s := []
+	for q: Array in prof:
+		var row := []
+		var u := []
+		var u2 := []
+		for j in n + 1:
+			var an := TAU * (j % n) / n
+			row.append(_ring(side, float(q[0]) + float(tip.call(an, q[0])), float(q[1]) * (1.0 + 0.012 * sin(an * 5.0 + side)), an))
+			u.append(Vector2(float(j) / n * 0.5, (0.97 - float(q[0])) + 0.03))
+			u2.append(Vector2(0.0, 9.0))
+		rows.append(row)
+		uvs.append(u)
+		uv2s.append(u2)
+	b.group()
+	b.paint(Color(1, 0, 0), Q.PURPLE)
+	b.grid(rows, func(p: Vector3) -> Vector3:
+		var c := M.arm_center(side, absf(p.x))
+		return Vector3(0, p.y - c.y, p.z - c.z), false, uvs, uv2s)
+	b.paint(Color(1, 0, 0), Q.GOLD)
+	for q: Array in [[0.8555, 0.0835, 1.0], [0.967, 0.0665, 0.0]]:
+		var path := []
+		for j in n + 1:
+			var an := TAU * (j % n) / n
+			path.append(_ring(side, float(q[0]) + float(tip.call(an, q[0])) * float(q[2]), q[1], an))
+		G.cord(b, path, 0.0045, 4, false)
+	for k in 2:
+		var an := out_a + 0.75
+		var o := Vector3(0, cos(an), sin(an))
+		_button(b, _ring(side, 0.935 - 0.032 * k, 0.068 + 0.0052 * k, an), o, 0.0078)
+
+
+# ================================================================ the front: shirt, waistcoat, lapels, medallion, rose
+
+static func _body_mesh() -> ArrayMesh:
+	if _cache.has("body"):
+		return _cache["body"]
 	var b := K.Bag.new()
 	b.use(M.rule())
+	_sleeves(b)
+	b.use(M.rule())
+	_shirt_and_vest(b)
+	_lapels(b)
+	_jewels(b)
+	GEAR.gloves(b)
+	_cache["body"] = b.commit()
+	return _cache["body"]
+
+
+static func _shirt_and_vest(b) -> void:
+	# the shirt: two fronts, open at the throat, a button under the medallion's chain
 	for side: float in [-1.0, 1.0]:
+		b.paint(Color(0.92, 0, 0), Q.SHIRT)
+		G.plate(b, func(s: float, t: float, d: float) -> Vector3:
+			var y := lerpf(1.9, 1.53, t)
+			var xi := K.curve([[1.53, -0.008], [1.745, -0.008], [1.78, 0.004], [1.81, 0.022], [1.86, 0.05], [1.9, 0.07]], y)
+			return fc(lerpf(xi, 0.14, s) * side, y, d + 0.0035 * sin(s * 13.0 + y * 40.0) * s * (1.0 - s) + (0.0015 if side > 0.0 else 0.0)), 6, 11, -0.002, 0.0085, 0.08)
+	b.paint(Color(0.8, 0, 0), Q.SHIRT)
+	b.paint(Color(0.5, 0, 0), Q.SHIRT)
+	for y: float in [1.748, 1.703]:
+		_button(b, fc(0.003, y, 0.011), Vector3(0, 0.1, 1).normalized(), 0.0066)
+	# the waistcoat: two fronts, crossed over a little, two points below. Dark where the coat's edge hangs over it.
+	for side: float in [-1.0, 1.0]:
+		var at := func(s: float, t: float, d: float) -> Vector3:
+			var y := lerpf(1.88, 1.262, t)
+			var xi := K.curve([[1.262, 0.028], [1.32, -0.004], [1.4, -0.008], [1.575, -0.008], [1.64, 0.022], [1.72, 0.053], [1.8, 0.075], [1.88, 0.09]], y)
+			var x := lerpf(xi, 0.196, s)
+			y -= 0.05 * smoothstep(0.86, 1.0, t) * G.g(s - 0.34, 0.27)
+			return fc(x * side, y, d + (0.0028 if side > 0.0 else 0.0) * G.g(x, 0.02))
+		var shade := func(s: float, t: float) -> float:
+			var p: Vector3 = at.call(s, t, 0.0)
+			# (the lapels' shadow, and below them the coat's own edge's)
+			var e := K.curve(EDGE_X, p.y) - 0.016 * smoothstep(BREAK_Y - 0.03, BREAK_Y + 0.02, p.y)
+			return lerpf(1.0, 0.06, smoothstep(e - 0.052, e - 0.01, absf(p.x)))
+		b.paint(Color(1, 0, 0), Q.VEST)
+		G.plate(b, at, 12, 15, 0.003, 0.0115, 0.05, Color(1, 0, 0), shade)
+		b.paint(Color(0.9, 0, 0), Q.GOLD)
+		var hem := []
+		for i in 10:
+			hem.append(at.call(i / 9.0 * 0.72 + 0.01, 1.0, 0.009))
+		G.cord(b, hem, 0.003, 4)
+		# its own narrow lapel along the V
+		b.paint(Color(0.88, 0, 0), Q.PURPLE)
+		var roll := func(s: float, t: float, d: float) -> Vector3:
+			var y := lerpf(1.875, 1.578, t)
+			var xi := K.curve([[1.57, -0.004], [1.64, 0.022], [1.72, 0.053], [1.8, 0.075], [1.88, 0.09]], y)
+			return fc((xi + s * (0.016 + 0.03 * sin(PI * minf(t * 0.8 + 0.12, 1.0)))) * side, y - s * 0.012, d)
+		# (of the waistcoat's cloth: COLOR.g a half; the coat's lapel throws its shadow on it too)
+		G.plate(b, roll, 8, 12, 0.009, 0.0175, 0.14, Color(1, 0.5, 0), func(s: float, t: float) -> float:
+			var p: Vector3 = roll.call(s, t, 0.0)
+			return lerpf(1.0, 0.06, smoothstep(0.056, 0.012, K.curve(EDGE_X, p.y) - absf(p.x))))
+	b.paint(Color(1, 0, 0), Q.GOLD)
+	for k in 5:
+		_button(b, fc(0.002, 1.542 - 0.058 * k, 0.0135), Vector3(0, 0.05, 1).normalized(), 0.0118)
+	# the shirt's collar, wide open, its points out over the coat's
+	b.use(["chest"])
+	for side: float in [-1.0, 1.0]:
+		var c0 := K.spline(G.mir([Vector3(0, 1.978, -0.092), Vector3(0.068, 1.974, -0.07), Vector3(0.1, 1.957, -0.005), Vector3(0.094, 1.938, 0.064), Vector3(0.074, 1.886, 0.132)], side), 24)
+		var c1 := K.spline(G.mir([Vector3(0, 1.915, -0.13), Vector3(0.105, 1.93, -0.112), Vector3(0.162, 1.94, -0.015), Vector3(0.166, 1.92, 0.08), fc(0.132, 1.815, 0.07)], side), 24)
+		b.paint(Color(1, 0, 0), Q.SHIRT)
+		G.plate(b, func(s: float, t: float, d: float) -> Vector3:
+			var k := mini(int(t * 24.0), 23)
+			var p := (c0[k] as Vector3).lerp(c0[k + 1], t * 24.0 - k).lerp((c1[k] as Vector3).lerp(c1[k + 1], t * 24.0 - k), s)
+			var o := Vector3(p.x, 0.1, p.z + 0.01).normalized()
+			return p + o * (d + 0.015 * sin(PI * s) + 0.004 + 0.007 * smoothstep(0.6, 1.0, t) * s), 6, 14, 0.0, 0.007, 0.09)
+		# (its inside, seen where it stands off his neck)
+		var rows := []
+		for i in 13:
+			var t := i / 12.0
+			var k := mini(int(t * 24.0), 23)
+			var p := (c0[k] as Vector3).lerp(c0[k + 1], t * 24.0 - k)
+			var o := Vector3(p.x, 0.0, p.z + 0.01).normalized()
+			rows.append([p + o * 0.004, p + Vector3(0, -0.05, 0) + o * 0.001])
 		b.group()
-		b.paint(Color(1, 1, 1, 1), P_SUIT)
-		M.leg(b, side)
-		var lf := _leg_f(side)
-		# thighs: a block in front, one on the outside
-		_block(b, lf, -0.75, 0.72, 0.79, 1.07, 0.0, 0.016, 0.005, 5, 5, 0.55)
-		_block(b, lf, 0.8, 1.85, 0.77, 1.05, 0.0, 0.015, 0.005, 4, 5, 0.55)
-		# the knee: a square cop standing out (a lit square on it)
-		_block(b, lf, -0.85, 0.85, 0.565, 0.69, 0.0, 0.024, 0.006, 5, 4, 0.6, 0.5)
-		# the greaves: the front, both sides, the calf
-		_block(b, lf, -0.8, 0.8, 0.22, 0.535, 0.0, 0.018, 0.005, 5, 6, 0.6)
-		_block(b, lf, 0.86, 1.75, 0.24, 0.51, 0.0, 0.015, 0.005, 3, 5, 0.55)
-		_block(b, lf, -1.75, -0.86, 0.24, 0.51, 0.0, 0.015, 0.005, 3, 5, 0.55)
-		_block(b, lf, 2.0, 4.28, 0.3, 0.5, 0.0, 0.012, 0.004, 5, 4, 0.4)
-		# the sabatons: the foot in dark plate, three claws over the toes
+		b.paint(Color(0.6, 0, 0), Q.SHIRT)
+		b.grid(rows, func(p: Vector3) -> Vector3: return -Vector3(p.x, 0.0, p.z + 0.01))
+	b.use(M.rule())
+
+
+# The coat's lapels (a peak at the top of each), the collar behind them with a notch between, gold round both.
+static func _lapels(b) -> void:
+	for side: float in [-1.0, 1.0]:
+		b.use(M.rule())
+		var at := func(s: float, t: float, d: float) -> Vector3:
+			var y := lerpf(1.852, BREAK_Y - 0.01, t)
+			var ym := lerpf(1.826, BREAK_Y, t)
+			var x := lerpf(K.curve(EDGE_X, y) - 0.016, K.curve(LAPEL_OUT, ym), s)
+			y = lerpf(y, ym, s) - 0.014 * G.g(s - 0.6, 0.2) * (1.0 - smoothstep(0.0, 0.3, t))
+			# (rolling over at the crease, standing off the chest toward its outer edge)
+			return fc(x * side, y, d + _coat_d(y, 0.4) - 0.012 - 0.012 * smoothstep(0.16, 0.0, t) * smoothstep(0.75, 0.5, s) + 0.013 * sin(PI * minf(s * 1.6, 1.0)) * (1.0 - 0.4 * t) - 0.012 * smoothstep(0.75, 1.0, t))
+		b.paint(Color(1.05, 0, 0), Q.PURPLE)
+		G.plate(b, at, 8, 16, 0.012, 0.038, 0.1)
+		b.paint(Color(1, 0, 0), Q.GOLD)
+		var rim := []
+		for i in 6:
+			rim.append(at.call(lerpf(0.62, 1.0, i / 6.0), 0.0, 0.032))
+		for i in 21:
+			rim.append(at.call(1.0, i / 20.0, 0.031))
+		G.cord(b, rim, 0.0046, 5)
+		b.use(["chest"])
+		var c0 := K.spline(G.mir([Vector3(-0.01, 1.945, -0.105), Vector3(0.09, 1.94, -0.08), Vector3(0.122, 1.928, -0.01), Vector3(0.108, 1.9, 0.07), fc(0.088, 1.812, 0.036)], side), 24)
+		var c1 := K.spline(G.mir([Vector3(-0.01, 1.855, -0.15), Vector3(0.13, 1.857, -0.128), Vector3(0.2, 1.876, -0.03), fc(0.198, 1.875, 0.036), fc(0.166, 1.815, 0.036)], side), 24)
+		var cat := func(s: float, t: float, d: float) -> Vector3:
+			var k := mini(int(t * 24.0), 23)
+			var p := (c0[k] as Vector3).lerp(c0[k + 1], t * 24.0 - k).lerp((c1[k] as Vector3).lerp(c1[k + 1], t * 24.0 - k), s)
+			return p + Vector3(p.x, 0.12, p.z + 0.02).normalized() * (d + 0.008 * sin(PI * s))
+		b.paint(Color(1.05, 0, 0), Q.PURPLE)
+		G.plate(b, cat, 6, 15, 0.0, 0.012, 0.12)
+		b.paint(Color(1, 0, 0), Q.GOLD)
+		var cr := []
+		for i in 17:
+			cr.append(cat.call(1.0, i / 16.0, 0.01))
+		for i in 3:
+			cr.append(cat.call(1.0 - (i + 1) / 3.0 * 0.45, 1.0, 0.01))
+		G.cord(b, cr, 0.0046, 5)
+
+
+const MEDAL_R := 0.043
+
+
+static func _jewels(b) -> void:
+	b.use(["chest"])
+	var mc := fc(-0.003, 1.633, 0.026)
+	b.paint(Color(1, 0, 0), Q.GOLD)
+	for side: float in [-1.0, 1.0]:
+		G.chain(b, K.spline([fc(0.077 * side, 1.898, 0.008), fc(0.068 * side, 1.835, 0.024), fc(0.036 * side, 1.75, 0.027), mc + Vector3(0.005 * side, 0.052, 0.002)], 30), 0.025, 0.0034)
+	var mn := Vector3(0, 0.1, 1).normalized()
+	G.torus(b, mc + Vector3(0, 0.05, 0.002), Vector3(1, 0, 0), 0.0075, 0.0024, 8, 4)
+	G.lathe(b, mc, mn, [[-0.004, MEDAL_R - 0.01], [-0.003, MEDAL_R], [0.0035, MEDAL_R + 0.0015], [0.0075, MEDAL_R], [0.0085, MEDAL_R - 0.0032], [0.006, MEDAL_R - 0.0052]], 28, false)
+	# its face: UV.x runs to the right as you look at him, so his name reads the right way round
+	b.group()
+	b.paint(Color.WHITE, Q.MEDAL)
+	var ry := mn.cross(Vector3.RIGHT)
+	var rows := []
+	var uvs := []
+	for i in 4:
+		var row := []
+		var u := []
+		for j in 25:
+			var a := TAU * (j % 24) / 24.0
+			var r := i / 3.0
+			row.append(mc + mn * (0.006 + 0.0022 * (1.0 - r * r)) + (Vector3.RIGHT * cos(a) + ry * sin(a)) * (MEDAL_R - 0.0045) * r)
+			u.append(Vector2(cos(a), sin(a)) * r)
+		rows.append(row)
+		uvs.append(u)
+	b.grid(rows, func(_p: Vector3) -> Vector3: return mn, false, uvs)
+	# the pin on his other lapel: a small bronze imp's head round a green stone
+	b.paint(Color(0.85, 0, 0), Q.GOLD)
+	var pc := fc(-0.149, 1.755, 0.064)
+	var pn := Vector3(-0.2, 0.1, 1).normalized()
+	G.torus(b, pc, pn, 0.0155, 0.0036, 12, 4)
+	for s: float in [-1.0, 1.0]:
+		G.cord(b, K.spline([pc + Vector3(0.007 * s, 0.014, 0.002), pc + Vector3(0.0165 * s, 0.024, 0.003), pc + Vector3(0.0185 * s, 0.037, 0.003), pc + Vector3(0.0115 * s, 0.047, 0.003)], 6), func(t: float) -> float: return 0.0044 * (1.0 - 0.85 * t), 4)
+	b.group()
+	b.paint(Color(1, 1, 0), Q.VIAL)
+	b.blob(pc, 5, 8, func(d: Vector3) -> Vector3: return Vector3(d.x * 0.0118, d.y * 0.0118, d.z * 0.008))
+
+
+static func _rose(b, c: Vector3, n: Vector3, r: float) -> void:
+	var x := n.cross(Vector3.UP).normalized()
+	var y := x.cross(n)
+	b.group()
+	b.paint(Color(0.8, 0.45, 0), Q.ROSE)
+	b.blob(c + n * r * 0.42, 5, 8, func(d: Vector3) -> Vector3: return d * r * 0.24)
+	b.group()
+	b.paint(Color(0.5, 0.15, 0), Q.ROSE)
+	b.blob(c + n * r * 0.02, 5, 10, func(d: Vector3) -> Vector3: return (d - n * d.dot(n) * 0.7) * r * 0.62)
+	for q: Array in [[0.5, 1.5], [2.5, 1.45], [4.1, 1.5], [5.4, 1.35]]:
+		var a: float = q[0]
+		var d := x * cos(a) + y * sin(a)
+		var s := n.cross(d)
+		var rows := []
+		var cc := []
+		for i in 6:
+			var t := i / 5.0
+			var w := 0.36 * r * pow(sin(PI * pow(t, 0.75)), 0.9) if t > 0.0 and t < 1.0 else 0.0004
+			var row := []
+			var cr := []
+			for j in 3:
+				var u := j - 1.0
+				row.append(c + d * r * (0.3 + float(q[1]) * t) + s * w * u + n * (-0.008 + 0.006 * absf(u) - 0.01 * t * t))
+				cr.append(Color(1.0, 0.25 + 0.6 * absf(u) * t, 0))
+			rows.append(row)
+			cc.append(cr)
 		b.group()
-		b.paint(Color(0, 0, 0, 0.75), P_PLATE)
-		M.foot(b, side, 0.006)
-		b.paint(Color(1, 1, 1, 1), P_CLAW)
-		for k in 3:
-			var x := (M.HIP_X + (float(k) - 1.0) * 0.024) * side
-			var root := Vector3(x, 0.028, 0.188 - absf(float(k) - 1.0) * 0.012)
-			var path := K.spline([root, root + Vector3(0.0, 0.004, 0.025), root + Vector3(0.0, -0.008, 0.046), root + Vector3(0.0, -0.024, 0.057)], 8)
+		b.paint(Color.WHITE, Q.LEAF)
+		G.grid_c(b, rows, cc, func(_p: Vector3) -> Vector3: return n)
+	# petals in five rounds, the outer ones open and curling back
+	for ring: Array in [[6, 0.0, 1.0, -0.012, 0.36], [5, 0.5, 0.8, -0.002, 0.5], [5, 0.1, 0.62, 0.006, 0.66], [4, 0.7, 0.42, 0.012, 0.82], [3, 0.2, 0.24, 0.016, 0.95]]:
+		var cnt := int(ring[0])
+		for k in cnt:
+			var a0 := TAU * (k + float(ring[1])) / cnt
+			var rows := []
+			var cc := []
+			for i in 5:
+				var t := i / 4.0
+				var row := []
+				var cr := []
+				for j in 5:
+					var u := j / 2.0 - 1.0
+					var a := a0 + (PI / cnt) * 1.28 * u * sqrt(1.0 - 0.55 * pow(t, 5.0) * u * u)
+					var rad := r * float(ring[2]) * lerpf(0.42, 1.0, t) * (1.0 - 0.1 * u * u * t)
+					var up := float(ring[3]) + r * float(ring[4]) * 0.62 * sin(t * PI * 0.62) - r * 0.18 * smoothstep(0.7, 1.0, t) * (1.4 - float(ring[4]))
+					row.append(c + (x * cos(a) + y * sin(a)) * rad + n * up)
+					cr.append(Color(lerpf(0.35, 1.0, pow(t, 0.7)), lerpf(0.2, 1.0, pow(t, 1.3)), 0))
+				rows.append(row)
+				cc.append(cr)
 			b.group()
-			b.round_tube(path, Vector3.UP, 6, func(t: float) -> float: return 0.0078 * (1.0 - 0.92 * t))
-	_cache["legs"] = b.commit()
-	return _cache["legs"]
-
-
-# ================================================================ his wings: demon_wings.gd's mesh, a crazed membrane
-
-const WING_POS := Vector3(0.12, 1.71, -0.2)
-const WING_SCALE := 0.86
-
-
-static func wings(_skin := "") -> Node3D:
-	var n := Node3D.new()
-	n.name = "Wings"
-	var mats := _wing_materials()
-	for side: float in [-1.0, 1.0]:
-		var wing := Node3D.new()
-		wing.name = "L" if side < 0 else "R"
-		wing.position = Vector3(WING_POS.x * side, WING_POS.y, WING_POS.z)
-		n.add_child(wing)
-		var mi := MeshInstance3D.new()
-		mi.name = "Wing"
-		mi.mesh = DemonWings.mesh(side)
-		mi.scale = Vector3.ONE * WING_SCALE
-		mi.set_surface_override_material(0, mats[0])
-		mi.set_surface_override_material(1, mats[1])
-		wing.add_child(mi)
-	return n
-
-
-static func _wing_materials() -> Array:
-	if not _cache.has("wing_mats"):
-		var out := []
-		for code in [WING_SKIN, WING_BONE]:
-			var sh := Shader.new()
-			sh.code = code
-			var m := ShaderMaterial.new()
-			m.shader = sh
-			out.append(m)
-		_cache["wing_mats"] = out
-	return _cache["wing_mats"]
-
-
-# The membrane (demon_wings.gd's UV: x 0 at the bones .. 1 the trailing edge, y the panel + across): (Dec 16, from the
-# new pictures) a devil's red, dark by the bones and warming to orange-red toward the trailing edge and where it is thin,
-# faintly veined, set with little redstone crystals (long diamonds, lit steady from inside: no flashing).
-const WING_SKIN := """
-shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque, diffuse_burley;
-varying vec2 pv;
-varying float thin;
-void vertex() {
-	pv = UV;
-	thin = COLOR.r;
-}
-uint hu(uvec3 v) {
-	v = v * 1664525u + 1013904223u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	v.x ^= v.x >> 16u; v.y ^= v.y >> 16u; v.z ^= v.z >> 16u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	return v.x ^ v.y ^ v.z;
-}
-float hi(ivec3 c) { return float(hu(uvec3(c)) & 16777215u) / 16777215.0; }
-float n3(vec3 p) {
-	ivec3 i = ivec3(floor(p));
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hi(i), hi(i + ivec3(1, 0, 0)), f.x), mix(hi(i + ivec3(0, 1, 0)), hi(i + ivec3(1, 1, 0)), f.x), f.y),
-			mix(mix(hi(i + ivec3(0, 0, 1)), hi(i + ivec3(1, 0, 1)), f.x), mix(hi(i + ivec3(0, 1, 1)), hi(i + ivec3(1, 1, 1)), f.x), f.y), f.z);
-}
-float edges(vec2 p, int seed) {
-	vec2 ip = floor(p);
-	vec2 fp = fract(p);
-	float d1 = 8.0;
-	float d2 = 8.0;
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 g = vec2(float(i), float(j));
-			ivec3 c = ivec3(ivec2(ip + g), seed);
-			vec2 o = vec2(hi(c), hi(c + ivec3(0, 0, 7)));
-			vec2 r = g + o - fp;
-			float d = dot(r, r);
-			if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
-		}
-	}
-	return sqrt(d2) - sqrt(d1);
-}
-void fragment() {
-	float across = fract(pv.y);
-	float panel = floor(pv.y);
-	vec3 c = mix(vec3(0.22, 0.03, 0.025), vec3(0.62, 0.16, 0.06), smoothstep(0.05, 0.95, pv.x) * 0.75 + smoothstep(0.1, 0.7, thin) * 0.25);
-	c *= 0.85 + 0.25 * n3(vec3(pv.x * 9.0, across * 7.0, panel * 3.0));
-	vec2 q = vec2(pv.x * 7.0, across * 5.0 + panel * 11.0);
-	float e = edges(q, 5);
-	float vein = (1.0 - smoothstep(0.015, 0.05, e)) * smoothstep(0.45, 0.7, n3(vec3(q * 0.6, 2.0)));
-	vein = mix(vein, vein * 0.4, smoothstep(0.3, 1.0, length(fwidth(q))));
-	c *= 1.0 - 0.35 * vein;
-	// the crystals: one in about a third of the cells, set a little off its middle
-	vec2 cq = vec2(pv.x * 5.0, across * 3.0 + panel * 7.0);
-	ivec3 ci = ivec3(ivec2(floor(cq)), 41);
-	vec2 cf = fract(cq) - 0.5 - (vec2(hi(ci + ivec3(0, 0, 3)), hi(ci + ivec3(0, 0, 5))) - 0.5) * 0.3;
-	float dm = abs(cf.x) / 0.11 + abs(cf.y) / 0.22;
-	float fw = max(fwidth(dm), 1e-4);
-	float gem = (1.0 - smoothstep(1.0 - fw, 1.0 + fw, dm)) * step(hi(ci), 0.34) * step(pv.x, 0.9);
-	gem *= 1.0 - smoothstep(0.4, 1.2, length(fwidth(cq)) * 4.0);
-	vec3 red = vec3(1.0, 0.2, 0.12);
-	c = mix(c, mix(red, vec3(1.0, 0.75, 0.6), smoothstep(0.6, 0.0, dm) * 0.5), gem);
-	ALBEDO = pow(c, vec3(2.2));
-	ROUGHNESS = mix(0.6, 0.2, gem);
-	SPECULAR = mix(0.3, 0.7, gem);
-	EMISSION = pow(red, vec3(2.2)) * gem * 0.8;
-	BACKLIGHT = pow(vec3(0.6, 0.12, 0.05), vec3(2.2)) * thin * 0.5;
-}
-"""
-
-const WING_BONE := """
-shader_type spatial;
-render_mode diffuse_burley;
-varying vec3 lp;
-varying vec4 vc;
-void vertex() {
-	lp = VERTEX;
-	vc = COLOR;
-}
-float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float n3(vec3 p) {
-	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
-			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-void fragment() {
-	vec3 c;
-	float rough;
-	// (Dec 16: dark brown-red bones, claws near black)
-	if (vc.r > 0.4) {
-		c = vec3(0.07, 0.04, 0.035);
-		rough = 0.3;
-	} else {
-		c = vec3(0.2, 0.1, 0.08) * (0.7 + 0.6 * n3(lp * 60.0));
-		rough = 0.55;
-	}
-	ALBEDO = pow(c, vec3(2.2));
-	ROUGHNESS = rough;
-	SPECULAR = 0.4;
-}
-"""
-
-
-# ================================================================ the material
-
-static func material(skin: String, two_sided := false) -> ShaderMaterial:
-	var params := {"skin_col": Color(skin).linear_to_srgb()}
-	for k in PALETTE:
-		if k != "skin":
-			params[k + "_col"] = Color(PALETTE[k]).linear_to_srgb()
-	params["coat_hem"] = COAT_HEM
-	return K.material("theo_demon" + ("2" if two_sided else ""), ("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER.replace("$SKIN_Y", "%.4f" % SKIN_Y), params)
-
-
-const SHADER := """
-uniform vec3 skin_col;
-uniform vec3 armour_col; uniform vec3 armour_hi_col; uniform vec3 suit_col; uniform vec3 suit_hi_col;
-uniform vec3 glow_col; uniform vec3 glow_deep_col; uniform vec3 belt_col; uniform vec3 nail_col;
-uniform vec3 coat_col; uniform vec3 coat_dark_col; uniform vec3 coat_hi_col;
-uniform float coat_hem;
-varying vec3 rp;
-varying float part;
-varying vec4 vc;
-
-const float SKIN_Y = $SKIN_Y;
-
-void vertex() {
-	rp = CUSTOM0.xyz;
-	part = CUSTOM0.w;
-	vc = COLOR;
-}
-
-uint hu(uvec3 v) {
-	v = v * 1664525u + 1013904223u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	v.x ^= v.x >> 16u; v.y ^= v.y >> 16u; v.z ^= v.z >> 16u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	return v.x ^ v.y ^ v.z;
-}
-float hi(ivec3 c) { return float(hu(uvec3(c)) & 16777215u) / 16777215.0; }
-float n3(vec3 p) {
-	ivec3 i = ivec3(floor(p));
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hi(i), hi(i + ivec3(1, 0, 0)), f.x), mix(hi(i + ivec3(0, 1, 0)), hi(i + ivec3(1, 1, 0)), f.x), f.y),
-			mix(mix(hi(i + ivec3(0, 0, 1)), hi(i + ivec3(1, 0, 1)), f.x), mix(hi(i + ivec3(0, 1, 1)), hi(i + ivec3(1, 1, 1)), f.x), f.y), f.z);
-}
-vec3 L(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
-// inside a square (centre, half size) in UV, softened by the pixel
-float sq_in(vec2 uv, vec2 c, float hs) {
-	vec2 d = abs(uv - c) - vec2(hs);
-	float m = max(d.x, d.y);
-	float fw = max(fwidth(m), 1e-4);
-	return 1.0 - smoothstep(-fw, fw, m);
-}
-
-// redstone circuit lines (Dec 16, as his angel's): right-angle lines joining the middles of a grid's cells (`cell`
-// metres), a square pad where a line ends or three or more meet. 1 on a line or a pad.
-float band_(float d, float w) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(w - fw, w + fw, abs(d)); }
-float seg_d(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
-float circuit(vec2 q, float cell, int seed) {
-	vec2 g = q / cell;
-	ivec2 i = ivec2(floor(g));
-	vec2 f = fract(g) - 0.5;
-	float rt = step(hi(ivec3(i, seed)), 0.36);
-	float lt = step(hi(ivec3(i - ivec2(1, 0), seed)), 0.36);
-	float up = step(hi(ivec3(i, seed + 17)), 0.3);
-	float dn = step(hi(ivec3(i - ivec2(0, 1), seed + 17)), 0.3);
-	float d = 9.0;
-	if (rt > 0.5) { d = min(d, seg_d(f, vec2(0.0), vec2(0.6, 0.0))); }
-	if (lt > 0.5) { d = min(d, seg_d(f, vec2(0.0), vec2(-0.6, 0.0))); }
-	if (up > 0.5) { d = min(d, seg_d(f, vec2(0.0), vec2(0.0, 0.6))); }
-	if (dn > 0.5) { d = min(d, seg_d(f, vec2(0.0), vec2(0.0, -0.6))); }
-	float deg = rt + lt + up + dn;
-	if (deg > 0.5 && (deg < 1.5 || deg > 2.5)) { d = min(d, max(abs(f.x), abs(f.y)) - 0.1); }
-	float fw = max(fwidth(g.x) + fwidth(g.y), 1e-4);
-	float ln = 1.0 - smoothstep(0.06 - fw, 0.06 + fw, d);
-	return mix(ln, 0.08, smoothstep(0.12, 0.4, fw));
-}
-
-vec3 skin(vec3 p) {
-	vec3 c = skin_col * (0.94 + 0.12 * n3(p * 45.0)) * (0.985 + 0.03 * n3(p * 140.0));
-	c = mix(c, c * vec3(1.05, 1.04, 0.88), smoothstep(0.35, 0.75, n3(p * 18.0 + vec3(2.3))) * 0.5);
-	c = mix(c, c * vec3(0.66, 0.72, 0.64), smoothstep(0.6, 0.88, n3(p * 26.0 + vec3(7.1))) * 0.35);
-	return c;
-}
-
-void fragment() {
-	vec3 c = skin_col;
-	float rough = 0.55;
-	float spec = 0.35;
-	float metal = 0.0;
-	vec3 emit = vec3(0.0);
-	float ax = abs(rp.x);
-	if (part < 0.5) {
-		c = skin(rp);
-		// dark claws for nails at the fingertips
-		float tip = smoothstep(1.135, 1.15, ax);
-		c = mix(c, nail_col, tip);
-		rough = mix(0.5, 0.25, tip);
-		spec = mix(0.38, 0.6, tip);
-	} else if (part < 1.5) {
-		// the under-suit: green quilted cloth in small squares (the torso above the collar is his skin; the sleeves,
-		// COLOR.a 0.5, are all suit)
-		vec2 q = vec2((rp.x + rp.z) * 60.0, rp.y * 60.0);
-		vec2 g = abs(fract(q) - 0.5);
-		float seam = smoothstep(0.4, 0.5, max(g.x, g.y));
-		seam = mix(seam, 0.25, smoothstep(0.3, 1.0, length(fwidth(q))));
-		c = mix(suit_hi_col, suit_col, 0.5 + 0.4 * seam) * (0.9 + 0.15 * n3(rp * 300.0));
-		rough = 0.7;
-		spec = 0.3;
-		float sk = smoothstep(SKIN_Y - 0.004, SKIN_Y + 0.004, rp.y) * step(0.75, vc.a);
-		c = mix(c, skin(rp), sk);
-		rough = mix(rough, 0.5, sk);
-	} else if (part < 2.5) {
-		float a = vc.a;
-		// dark plate like cold iron gone to stone: broad mottling, fine grain, nicks; lighter on the bevel
-		float mott = n3(rp * 40.0);
-		float grain = n3(rp * vec3(600.0, 160.0, 600.0));
-		grain = mix(grain, 0.5, smoothstep(0.3, 1.0, length(fwidth(rp)) * 600.0));
-		c = armour_col * (0.86 + 0.22 * mott) * (0.94 + 0.1 * grain);
-		float nick = smoothstep(0.82, 0.9, n3(rp * 220.0));
-		c = mix(c, armour_hi_col, nick * 0.3);
-		rough = 0.4;
-		spec = 0.5;
-		metal = 0.5;
-		if (a > 0.85) {
-			// the top: a faint inner border pressed in, and what is lit on it
-			vec2 uv = UV;
-			vec2 e = min(uv, 1.0 - uv);
-			float rim = 1.0 - smoothstep(0.06, 0.1, min(e.x, e.y));
-			c *= 1.0 - 0.15 * rim * (1.0 - smoothstep(0.02, 0.05, min(e.x, e.y)));
-			float lit = 0.0;
-			if (vc.r > 0.75) {
-				// the core: a square frame, then a plus of five lit squares in it (the middle brightest)
-				float frame = sq_in(uv, vec2(0.5), 0.4) * (1.0 - sq_in(uv, vec2(0.5), 0.36));
-				c = mix(c, armour_hi_col * 0.8, frame);
-				lit = sq_in(uv, vec2(0.5), 0.12);
-				float arms = sq_in(uv, vec2(0.5, 0.21), 0.07) + sq_in(uv, vec2(0.5, 0.79), 0.07)
-						+ sq_in(uv, vec2(0.21, 0.5), 0.07) + sq_in(uv, vec2(0.79, 0.5), 0.07);
-				lit = max(lit, arms * 0.7);
-			} else if (vc.r > 0.25) {
-				// one lit square near its inner top corner (on a pectoral block: toward the breastbone)
-				vec2 cc = vec2(rp.x > 0.0 ? 0.25 : 0.75, 0.68);
-				if (rp.y < 1.42 || ax > 0.6) { cc = vec2(0.5); }
-				lit = sq_in(uv, cc, 0.1);
-				c = mix(c, armour_hi_col * 0.7, sq_in(uv, cc, 0.14) * (1.0 - lit));
-			}
-			if (lit > 0.0) {
-				vec3 g = mix(glow_deep_col, glow_col, 0.6 + 0.4 * lit);
-				c = mix(c, g * 0.7, lit);
-				emit += L(g) * lit * 1.2;
-				rough = mix(rough, 0.3, lit);
-				metal = mix(metal, 0.0, lit);
-			}
-		} else if (a > 0.7) {
-			// plain plate (the sabatons)
-		} else if (a > 0.4) {
-			// the bevel: worn bright on its edge
-			c = mix(c, armour_hi_col * (0.9 + 0.2 * grain), 0.55);
-			rough = 0.38;
-			spec = 0.55;
-		} else {
-			// the sides: redstone-red light in the seams between the blocks
-			// (lit along its top edge; a tall side, the pauldrons', goes dark plate lower down)
-			vec3 g = mix(glow_col, glow_deep_col, 0.35);
-			float band = 1.0 - smoothstep(0.3, 0.65, UV.y);
-			c = mix(c * 0.7, g * 0.5, band);
-			emit += L(g) * 0.9 * band;
-			rough = 0.6;
-			metal = 0.0;
-		}
-	} else if (part < 3.5) {
-		// the belt: dark leather, a stitched line along each edge
-		c = belt_col * (0.85 + 0.25 * n3(rp * vec3(80.0, 400.0, 80.0)));
-		float e = min(abs(rp.y - 1.326), abs(rp.y - 1.368));
-		float st = (1.0 - smoothstep(0.0006, 0.0011, e)) * step(0.5, fract((rp.x + rp.z) * 180.0));
-		c = mix(c, belt_col * 1.8, st * 0.6);
-		rough = 0.6;
-		spec = 0.35;
-	} else if (part > 4.5) {
-		if (!FRONT_FACING) {
-			// the coat's lining: dark green
-			c = coat_dark_col * (0.8 + 0.2 * n3(rp * 60.0));
-			rough = 0.8;
-			spec = 0.25;
-		} else {
-			// the coat skirt: green wool with soft folds; a lighter green border down its front edges and round the
-			// hem, stepped like pixels on its inner side; redstone lines over the cloth
-			float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
-			c = coat_col * (0.93 + 0.1 * n3(rp * vec3(30.0, 8.0, 30.0)));
-			c = mix(coat_dark_col, c, 0.6 + 0.4 * pow(facing, 0.5));
-			float e = UV.x < UV2.x * 0.5 ? UV.x : 9.0;            // from the front edge (the vent's edge plain)
-			float hh = rp.y - coat_hem;
-			float step_w = 0.024 + 0.012 * mod(floor(UV.x / 0.024) + floor(rp.y / 0.024), 2.0);
-			float be = min(e, hh);
-			float bord = 1.0 - smoothstep(step_w - 0.001, step_w + 0.001, be);
-			c = mix(c, mix(coat_col, coat_hi_col, 0.55), bord);
-			c = mix(c, coat_dark_col, band_(be - step_w - 0.002, 0.0012));
-			float rs = circuit(vec2(UV.x, rp.y), 0.036, 21) * step(0.05, be);
-			float dust = n3(rp * 900.0);
-			float sig = 0.8 + 0.2 * sin(rp.y * 9.0 + rp.x * 5.0 - TIME * 1.3);
-			c = mix(c, mix(glow_deep_col, glow_col, 0.5 + 0.5 * dust), rs);
-			emit += L(glow_col) * rs * 0.7 * sig * (0.85 + 0.3 * dust);
-			rough = mix(0.82, 0.5, rs);
-			spec = 0.28;
-		}
-	} else {
-		// claws: dark, glossy
-		c = nail_col * (0.9 + 0.2 * n3(rp * 500.0));
-		rough = 0.22;
-		spec = 0.6;
-	}
-	ALBEDO = L(clamp(c, 0.0, 1.0));
-	ROUGHNESS = rough;
-	SPECULAR = spec;
-	METALLIC = metal;
-	EMISSION = emit;
-}
-"""
+			b.paint(Color.WHITE, Q.ROSE)
+			var mid := (x * cos(a0) + y * sin(a0))
+			G.grid_c(b, rows, cc, func(_p: Vector3) -> Vector3: return n + mid * 0.5)
