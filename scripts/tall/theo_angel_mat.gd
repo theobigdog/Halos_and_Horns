@@ -162,9 +162,9 @@ void fragment() {
 		g *= 0.94 + 0.1 * vn(rp * 420.0);
 		// (the thin film: its colour by the angle it is seen at, and wandering over the cloth, so it shows a little from straight ahead too)
 		float wander = vn(rp * vec3(7.0, 2.6, 7.0) + 9.0);
-		float ph = 0.1 + x * 1.0 + 0.3 * (f1 - 0.5) + 0.62 * (wander - 0.42) * (1.0 - 0.7 * x);
+		float ph = 0.17 + x * 0.95 + 0.3 * (f1 - 0.5) + 0.9 * (wander - 0.45) * (1.0 - 0.75 * x);
 		vec3 film = slick(ph);
-		float k = mix(0.42 + 0.22 * smoothstep(0.35, 0.75, wander), 1.0, smoothstep(0.02, 0.46, x)) * (1.0 - 0.8 * lining);
+		float k = mix(0.15 + 0.3 * smoothstep(0.42, 0.8, wander), 1.0, smoothstep(0.05, 0.62, x)) * (1.0 - 0.8 * lining);
 		c = mix(g, film * 0.42 + g * 0.35, k * 0.66);
 		emit += L(film) * k * 0.022;
 		if (vc.g > 0.05 && vc.g < 0.15) { c = mix(c, g * vec3(0.55, 0.62, 0.85), 0.62); }   // (the collar: a dark navy, less of the sheen)
@@ -189,11 +189,13 @@ void fragment() {
 				// the collar: a fine gold line inside its edge, a little scroll at each point
 				vec2 q = vec2(UV.x + UV2.x, dl);          // (in from its front edge, up from its foot)
 				bd = line(min(q.x, q.y) - 0.0125, 0.0011);
-				float sc = arc_part(q, vec2(0.036, 0.036), 0.0135, vec2(-0.5, 0.866), -0.0085);
-				sc = min(sc, arc_part(q, vec2(0.0405, 0.0325), 0.0065, vec2(0.5, -0.866), -0.004));
-				sc = min(sc, arc_part(q, vec2(0.0685, 0.031), 0.0095, vec2(-0.6, -0.8), -0.006));
-				sc = min(sc, seg(q, vec2(0.0745, 0.0235), vec2(0.1, 0.021)));
-				sc = min(sc, arc_part(q, vec2(0.031, 0.0685), 0.0095, vec2(-0.8, -0.6), -0.006));
+				// (three leaves fanned out of the corner, the same on both sides of its diagonal, two rings standing by them)
+				vec2 d2 = vec2((q.x + q.y) * 0.7071 - 0.024, abs(q.x - q.y) * 0.7071);
+				float sc = max(length(d2 - vec2(0.013, -0.0105)) - 0.0165, -d2.x);
+				sc = abs(sc);
+				vec2 d3 = vec2(d2.x * 0.809 + d2.y * 0.588, abs(-d2.x * 0.588 + d2.y * 0.809));
+				sc = min(sc, max(abs(length(d3 - vec2(0.0165, -0.012)) - 0.0165), 0.0035 - d2.y));
+				sc = min(sc, abs(length(d2 - vec2(0.0155, 0.0275)) - 0.0035));
 				bd = max(bd, line(sc, 0.0013));
 				pale = vec3(0.8, 0.61, 0.35); trim = vec3(0.72, 0.55, 0.33);
 			} else if (vc.g > 0.15 && vc.g < 0.4) {
@@ -425,6 +427,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	vec3 c; vec3 emit;
 	if (UV.x > 2.0) {
+		if (!FRONT_FACING) { discard; }      // (not through the gaps between two feathers from behind)
 		float node = clamp(UV.x - 4.0, 0.0, 1.0);
 		c = vec3(0.42, 0.02, 0.015);
 		emit = redlight(UV2.x, node, t) * mix(1.0, mix(0.4, 1.25, smoothstep(0.35, 0.9, clamp(dot(n, VIEW), 0.0, 1.0))), node);
@@ -549,17 +552,17 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	// black fur: fine hairs lying back from the nose (on the body: down and back), a cool sheen where it faces up and at its edges
 	float face = part > 0.5 && part < 1.5 ? 1.0 : 0.0;
-	vec3 fp = face > 0.5 ? vec3(atan(hp.x, hp.y + 0.012) * 26.0, length(hp.xy - vec2(0.0, -0.012)) * 260.0, hp.z * 120.0) : vec3(rp.x * 420.0, rp.y * 150.0, rp.z * 420.0);
-	float g = vn(fp);
-	float g2 = vn(rp * vec3(95.0, 60.0, 95.0));
+	vec3 fp = face > 0.5 ? vec3(atan(hp.x, hp.y + 0.012) * 42.0, length(hp.xy - vec2(0.0, -0.012)) * 130.0, hp.z * 90.0) : vec3(rp.x * 620.0, rp.y * 95.0, rp.z * 620.0);
+	float g = 0.55 * vn(fp) + 0.45 * vn(fp * vec3(2.3, 1.4, 2.3) + 5.0);
+	float g2 = vn(rp * vec3(70.0, 34.0, 70.0));
 	float far = smoothstep(0.35, 1.1, fwidth(fp.y));
 	g = mix(g, 0.5, far);
-	n = bump(n, VERTEX, (g - 0.5) * 0.0011 * (1.0 - far) + g2 * 0.0009);
+	n = bump(n, VERTEX, (g - 0.5) * 0.00045 * (1.0 - far) + g2 * 0.0011);
 	float facing = clamp(dot(n, VIEW), 0.0, 1.0);
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
-	vec3 fur = vec3(0.078, 0.072, 0.082);
+	vec3 fur = vec3(0.054, 0.05, 0.057);
 	vec3 hi = vec3(0.3, 0.285, 0.325);
-	float sheen = pow(1.0 - facing, 2.5) * 0.5 + 0.17 * smoothstep(0.15, 0.9, wn.y) * (0.4 + 0.9 * g);
+	float sheen = pow(1.0 - facing, 2.5) * 0.5 + 0.13 * smoothstep(0.15, 0.9, wn.y) * (0.2 + 1.3 * g);
 	vec3 c = mix(fur * (0.7 + 0.6 * g), hi, sheen);
 	float rough = 0.6;
 	float spec = 0.35;
@@ -569,7 +572,7 @@ void fragment() {
 		float ax = abs(hp.x);
 		// darker round the eyes, a paler thread of hairs over each, the mouth under the nose
 		vec2 e = vec2(ax - 0.0305, hp.y - 0.0045);
-		float er = length(e / vec2(0.0195, 0.0175));
+		float er = length(e / vec2(0.0172, 0.0163));
 		c *= mix(0.42, 1.0, smoothstep(0.85, 1.25, er));
 		c = mix(c, hi * 0.8, 0.4 * g * smoothstep(1.2, 1.4, er) * (1.0 - smoothstep(1.45, 2.0, er)) * smoothstep(0.004, 0.012, hp.y));
 		float mo = (1.0 - smoothstep(0.0004, 0.001, ax)) * step(hp.y, -0.014) * step(-0.0268, hp.y);
@@ -596,7 +599,7 @@ void fragment() {
 		float blink = pose.w > 0.5 ? pose.z : blink_at(t);
 		vec2 q = u1;
 		float xn = -q.x * side;
-		float up = mix(0.86 - 0.42 * q.x * q.x - 0.16 * xn, -0.5, blink);
+		float up = mix(0.76 - 0.38 * q.x * q.x - 0.2 * xn, -0.5, blink);
 		float lo = mix(-0.84 + 0.44 * q.x * q.x - 0.2 * xn, -0.52, blink);
 		float fw = fwidth(q.y) + 0.001;
 		float open = smoothstep(-fw, fw, up - q.y) * smoothstep(-fw, fw, q.y - lo);
@@ -604,7 +607,7 @@ void fragment() {
 		vec3 eye = mix(vec3(0.93, 0.94, 0.6), vec3(0.74, 0.83, 0.38), smoothstep(0.25, 0.75, r));
 		eye = mix(eye, vec3(0.4, 0.5, 0.17), smoothstep(0.72, 0.98, r));
 		eye *= 0.9 + 0.16 * vn(vec3(atan(q.y, q.x) * 9.0, r * 5.0, 1.0));
-		float pu = length(q / vec2(0.36, 0.5));
+		float pu = length(q / vec2(0.41, 0.56));
 		float pup = 1.0 - smoothstep(0.92, 1.06, pu);
 		eye = mix(eye, vec3(0.02, 0.02, 0.025), pup);
 		eye *= 1.0 - 0.45 * smoothstep(0.42, 0.0, up - q.y);
@@ -624,7 +627,7 @@ void fragment() {
 		em = vec3(0.05);
 		rough = 0.5;
 	} else if (part > 6.5 && part < 7.5) {
-		c = vec3(0.4, 0.06, 0.075) * (0.7 + 0.5 * vn(rp * 160.0));
+		c = vec3(0.47, 0.06, 0.08) * (0.7 + 0.5 * vn(rp * 160.0));
 		c = mix(c, c * 0.55, smoothstep(0.62, 0.8, abs(u2.x)));
 		float f = abs(fract(u1.x * 13.0) - 0.5);
 		float st = (1.0 - smoothstep(0.13, 0.16, f)) * (1.0 - smoothstep(0.42, 0.52, abs(u2.x))) * step(0.001, u1.x);

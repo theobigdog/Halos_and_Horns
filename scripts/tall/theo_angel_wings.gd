@@ -124,6 +124,8 @@ static func _mesh(side: float) -> ArrayMesh:
 	# ---- the light: a line up the arm, a branch to every long feather, out along it to its node
 	f.paint(Color(0, 0, 0), 0.0)
 	var P := func(x: float, y: float, h: float) -> Vector3: return bend(Vector3(x, y, h), side)
+	# (it rides on the short feathers' tops: only its ridge stands up, not a wall down to the arm)
+	var on_top := func(x: float, y: float, h: float) -> Vector3: return bend(Vector3(x, y, 0.063 + h), side)
 	var trunk := func(t: float) -> Vector2: return _at(ARM, 0.12 + 0.8 * t) + Vector2(0.085, -0.055) * lerpf(0.9, 1.0, t)
 	var s0 := 0.18
 	var s := s0
@@ -132,7 +134,7 @@ static func _mesh(side: float) -> ArrayMesh:
 		var c: Vector2 = trunk.call((i + 1) / 12.0)
 		var d := (c - a).normalized() * 0.0015
 		var from: int = f.v.size()
-		Q.trace(f, P, [a - d * (0.0 if i == 0 else 1.0), c + d], 0.0036, s, [0] if i in [0, 6] else [], 0.066 + 0.0002 * (i % 2), 0.012, 0.2)
+		Q.trace(f, on_top, [a - d * (0.0 if i == 0 else 1.0), c + d], 0.0036, s, [0] if i in [0, 6] else [], 0.003 + 0.0002 * (i % 2), 0.012, 0.2)
 		_lit(f, from, -1)
 		s += a.distance_to(c)
 	for i in lines.size():

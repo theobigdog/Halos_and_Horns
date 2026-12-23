@@ -247,9 +247,9 @@ static func lathe(b, T: Transform3D, prof: Array, segs: int, sharp := false, tur
 		for j in segs:
 			var am := TAU * (j + 0.5) / segs + turn
 			var out := T.basis * Vector3(cos(am) * dz, sin(am) * dz, r0 - r1)
-			if r1 > 0.0:
+			if r0 > 0.0:      # (a ring that is a point has no width)
 				b.tri(base + j, base + j + 1, base + segs + j + 2, out)
-			if r0 > 0.0:
+			if r1 > 0.0:
 				b.tri(base + j, base + segs + j + 2, base + segs + j + 1, out)
 
 

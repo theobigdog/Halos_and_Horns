@@ -12,16 +12,16 @@ const MH = preload("res://scripts/tall/basics/man_head.gd")
 const TrimHidden = preload("res://scripts/tall/trim_hidden.gd")
 
 const MAN := {
-	"id": "theo_angel", "skin_seen": true,
+	"id": "theo_angel", "skin_seen": false,
 	"pal": {
-		"skin": "#d6a17e", "tan": "#b97a55", "lids": "#97654a", "lips": "#99594b", "lips_low": "#a86a59", "blush": "#c4714f",
-		"hair": "#3a291e", "hair_dark": "#150e0a", "hair_light": "#8d8075", "eyes": "#3b8fdc", "eyes_ring": "#12386b", "hazel": "#8fd0f6",
+		"skin": "#ecd0bb", "tan": "#b97a55", "lids": "#97654a", "lips": "#99594b", "lips_low": "#a86a59", "blush": "#c4714f",
+		"hair": "#3a291e", "hair_dark": "#150e0a", "hair_light": "#8d8075", "eyes": "#3a86cf", "eyes_ring": "#12386b", "hazel": "#82c4ec",
 		"white": "#ece6df", "brows": "#33231a", "lashes": "#17100b", "stubble": "#4c3b30", "beard": "#463a31",
 	},
 	"slope": 0.005, "ridge": 0.0062, "nasion": 0.002, "nose": 1.08, "bump": 0.0012, "nose_w": 0.0012, "tip": 0.0008,
 	"jaw": -0.1, "cheek_x": -0.0055, "jaw_drop": 0.001, "face_l": 0.005, "chin": 0.002, "chin_out": 0.003, "cheek": 0.003, "hollow": 0.0038, "age": 0.6, "sun": 0.3, "contour": 0.75,
-	"eye_w": 0.0232, "eye_up": 0.0068, "eye_lo": 0.0043, "eye_tilt": 0.0006, "eye_round": 0.56, "iris": 0.0112, "socket": 0.3, "lash": 0.9,
-	"brow_y": 0.0168, "brow_tilt": 0.0028, "brow_arch": 0.0012, "brow_w": 0.0086, "brow_w2": 0.0038, "brow_l": 0.0288,
+	"eye_w": 0.0232, "eye_up": 0.0064, "eye_lo": 0.0043, "eye_tilt": 0.0006, "eye_round": 0.56, "iris": 0.0112, "socket": 0.3, "lash": 0.9,
+	"brow_y": 0.0168, "brow_tilt": 0.0042, "brow_arch": 0.0012, "brow_w": 0.0086, "brow_w2": 0.0038, "brow_l": 0.0288,
 	"m_xr": -0.0305, "m_yr": -0.0022, "m_xl": 0.0305, "m_yl": -0.0024, "m_y0": 0.0006, "lip_up": 0.0029, "lip_low": 0.0047,
 	"cheek_l": 0.0, "cheek_r": 0.0, "fold_l": 0.7, "fold_r": 0.7,
 	"beard": 0.0118, "beard_full": 0.88, "beard_soft": 0.8, "beard_salt": 1.0, "stubble": 0.35,
@@ -40,14 +40,14 @@ const PAINT := [
 	["min(NOSE_Y - 0.0115, edges(q.x).x + 0.0095) - y", "min(NOSE_Y - 0.0085, edges(q.x).x + mix(0.0145, 0.0075, smoothstep(0.014, 0.04, abs(q.x)))) - y"],
 	["(m_xl - m_xr) * 0.5 + 0.0075, 0.036, low)", "(m_xl - m_xr) * 0.5 + 0.0135, 0.04, low)"],
 	["	col = mix(col, hair_light_col * (0.72 + 0.28 * fine), beard_salt * smoothstep(-0.078, -0.1, q.y) * smoothstep(0.052, 0.012, abs(q.x)) * (0.55 + 0.45 * n3(vec3(az * 60.0, q.y * 30.0, 8.0))));",
-	"""	float sv_chin = smoothstep(-0.072, -0.095, q.y) * smoothstep(0.066, 0.02, abs(q.x));
-	float sv_lip = smoothstep(-0.078, -0.066, q.y) * smoothstep(0.052, 0.016, abs(q.x));
-	float sv_rest = 0.34 + 0.2 * smoothstep(-0.06, -0.09, q.y);
-	float st_a = n3(vec3(az * 150.0 + q.y * 40.0 * sign(q.x), q.y * 34.0, 4.0 + sign(q.x)));
-	float st_b = n3(vec3(az * 420.0 + q.y * 60.0 * sign(q.x), q.y * 70.0, 9.0));
-	float sv = max(max(sv_chin, 0.72 * sv_lip), sv_rest);
-	float silver = smoothstep(1.0 - 0.86 * sv, 1.24 - 0.8 * sv, 0.62 * st_a + 0.38 * st_b + 0.16 * sv);
-	col = mix(col, vec3(0.66, 0.645, 0.62) * (0.66 + 0.4 * fine), beard_salt * silver * 0.9);"""],
+	"""	float sv_chin = smoothstep(-0.07, -0.122, q.y + 0.012 * n3(vec3(az * 60.0, 3.0, 1.0))) * smoothstep(0.082, 0.004, abs(q.x));
+	float sv_lip = smoothstep(-0.082, -0.066, q.y) * smoothstep(0.066, 0.03, abs(q.x));
+	float st_a = n3(vec3(az * 190.0 + q.y * 40.0 * sign(q.x), q.y * 30.0, 4.0 + sign(q.x)));
+	float st_b = n3(vec3(az * 560.0 + q.y * 60.0 * sign(q.x), q.y * 60.0, 9.0));
+	float sv = max(max(sv_chin, 0.6 * sv_lip), 0.36 + 0.2 * smoothstep(-0.05, -0.09, q.y));
+	float at = mix(0.8, 0.1, sv);
+	float silver = smoothstep(at - 0.17, at + 0.2, 0.5 * st_a + 0.5 * st_b);
+	col = mix(col, vec3(0.64, 0.625, 0.6) * (0.6 + 0.46 * fine), beard_salt * silver * 0.86);"""],
 	["	// brows: drawn as fine hairs along the brow ridge", """	float fr_d = seg_d(vec2(ax, q.y), vec2(eye_at.x * 0.0 + 0.0072, 0.004), vec2(0.0062, 0.0125));
 	c = mix(c, c * vec3(0.86, 0.78, 0.75), exp(-pw(fr_d / 0.0011, 2.0)) * 0.35);
 	// brows: drawn as fine hairs along the brow ridge"""],
@@ -57,15 +57,19 @@ const PAINT := [
 const GRAY_AT := "	if (hair_a > 0.0) {"
 const GRAY := """	if (part > 0.5 && part < 2.5) {
 		float side_g = smoothstep(0.062, 0.1, abs(q.x)) * smoothstep(0.135, 0.05, q.y);
-		float gy = side_g * (0.6 + 0.7 * n3(vec3(rp.x * 60.0, rp.y * 160.0, rp.z * 30.0)));
-		// (strands lying the way the top is combed: back, and out from the parting)
-		float s1 = n3(vec3(rp.x * 150.0, rp.y * 90.0, rp.z * 13.0 + abs(rp.x) * 20.0));
-		float s2 = n3(vec3(rp.x * 420.0, rp.y * 240.0, rp.z * 26.0 + abs(rp.x) * 40.0));
-		float top_g = smoothstep(0.05, 0.1, q.y);
-		gy = max(gy, top_g * (0.95 * smoothstep(0.66, 0.8, s1) * smoothstep(0.3, 0.62, s2) + 0.5 * smoothstep(0.74, 0.86, s2)));
+		// (fine hairs combed back, not patches)
+		float gh = mix(n3(vec3(rp.x * 90.0, rp.y * 900.0 + rp.z * 260.0, rp.z * 70.0)), 0.5, smoothstep(0.5, 1.4, fwidth(rp.y * 900.0)));
+		float gy = side_g * (0.42 + 0.42 * n3(vec3(rp.x * 40.0, rp.y * 70.0, rp.z * 22.0)) + 0.55 * gh);
+		if (part > 1.5) {
+			// (single strands of a lock, from its root to its tip: more of them in some locks than in others)
+			float sx = UV.x * 46.0 + 0.12 * sin(UV.y * 5.0 + vcol.r * 9.0);
+			float few = 0.07 + 0.32 * pow(h3(vec3(vcol.r * 53.0, 8.0, 2.0)), 1.6) + 0.3 * side_g;
+			float one = step(1.0 - few, h3(vec3(floor(sx), vcol.r * 37.0, 6.0))) * smoothstep(0.0, 0.25, 0.5 - abs(fract(sx) - 0.5));
+			gy = max(gy, mix(one, few, smoothstep(0.35, 1.0, fwidth(sx))));
+		}
 		gy = clamp(gy, 0.0, 1.0);
 		float lum = dot(hair_c, vec3(0.33)) / max(dot(hair_col, vec3(0.33)), 0.01);
-		hair_c = mix(hair_c, vec3(0.63, 0.61, 0.585) * clamp(lum, 0.4, 1.25), gy * 0.8);
+		hair_c = mix(hair_c, vec3(0.68, 0.66, 0.635) * clamp(lum, 0.5, 1.25), gy * 0.85);
 	}
 """
 

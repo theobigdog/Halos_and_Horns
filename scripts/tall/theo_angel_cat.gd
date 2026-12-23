@@ -14,7 +14,7 @@ const Halo = preload("res://scripts/tall/theo_angel_halo.gd")
 const HEAD := Vector3(-0.262, 2.116, 0.086)      # its head's middle (model space, at rest)
 const YAW := 0.16                                # its face turned a little toward his
 const PITCH := 0.06
-const NECK_C := Vector3(-0.2555, 2.052, 0.054)   # the collar's middle; the head turns about a point just under it
+const NECK_C := Vector3(-0.2555, 2.05, 0.056)   # the collar's middle; the head turns about a point just under it
 
 # (CUSTOM0.w; the shader's list is the same)
 const P_BODY := 0.0
@@ -30,7 +30,7 @@ const P_LIGHT := 9.0     # COLOR.r 1 a stone, UV2.x how far round
 
 const EYE := Vector3(0.0292, 0.0045, 0.0445)     # an eye's middle (head space), how far it is turned out
 const EYE_TURN := 0.36
-const EYE_R := Vector3(0.0168, 0.0150, 0.0125)
+const EYE_R := Vector3(0.0148, 0.0140, 0.0115)
 
 static var _cache := {}
 static var _count := 0
@@ -64,7 +64,7 @@ static func head_sd(p: Vector3) -> float:
 	e = Q.smin(e, Q.ell(a, Vector3(0.0102, -0.0235, 0.0505), Vector3(0.0142, 0.0106, 0.0138)), 0.011)
 	e = Q.smin(e, Q.ell(a, Vector3(0, -0.0375, 0.041), Vector3(0.0135, 0.0095, 0.0125)), 0.01)
 	# (the eyes' sockets)
-	return -Q.smin(-e, Q.ell(a, Vector3(0.0290, 0.0045, 0.0585), Vector3(0.0178, 0.0152, 0.0125)), 0.007)
+	return -Q.smin(-e, Q.ell(a, Vector3(0.0290, 0.0045, 0.0585), Vector3(0.0158, 0.0142, 0.0125)), 0.007)
 
 
 static func _mesh() -> ArrayMesh:
@@ -75,14 +75,16 @@ static func _mesh() -> ArrayMesh:
 	# ---- the body: chest over his shoulder, the back round behind his neck
 	b.group()
 	b.paint(Color(1, 1, 1), P_BODY)
-	var spine := [[Vector3(-0.259, 1.992, 0.106), 0.012], [Vector3(-0.2585, 2.002, 0.098), 0.034], [Vector3(-0.257, 2.012, 0.076), 0.0485], [Vector3(-0.25, 2.022, 0.035), 0.056],
-			[Vector3(-0.23, 2.026, -0.02), 0.059], [Vector3(-0.19, 2.024, -0.08), 0.058], [Vector3(-0.13, 2.016, -0.13), 0.057], [Vector3(-0.06, 2.01, -0.158), 0.06],
-			[Vector3(0.01, 2.01, -0.17), 0.062], [Vector3(0.055, 2.006, -0.172), 0.05], [Vector3(0.085, 2.0, -0.176), 0.03]]
+	var spine := [[Vector3(-0.259, 1.974, 0.1), 0.012], [Vector3(-0.2585, 1.984, 0.092), 0.034], [Vector3(-0.257, 1.995, 0.068), 0.0445], [Vector3(-0.25, 2.013, 0.03), 0.054],
+			[Vector3(-0.23, 2.024, -0.022), 0.0605], [Vector3(-0.19, 2.022, -0.08), 0.056], [Vector3(-0.13, 2.012, -0.13), 0.0515], [Vector3(-0.06, 2.008, -0.158), 0.056],
+			[Vector3(0.01, 2.012, -0.17), 0.0645], [Vector3(0.055, 2.006, -0.172), 0.053], [Vector3(0.085, 2.0, -0.176), 0.03]]
 	_limb(b, spine, 12, true)
 	_limb(b, [[Vector3(-0.2535, 2.018, 0.04), 0.046], [Vector3(-0.2555, 2.046, 0.052), 0.0425], [HEAD + Vector3(0.004, -0.028, -0.014), 0.043]], 12, false)
+	# (a hind leg drawn up on his other shoulder, the foot hanging)
+	_limb(b, [[Vector3(0.022, 2.012, -0.196), 0.03], [Vector3(0.04, 1.992, -0.208), 0.039], [Vector3(0.066, 1.968, -0.212), 0.031], [Vector3(0.085, 1.944, -0.206), 0.0195], [Vector3(0.093, 1.918, -0.205), 0.0165], [Vector3(0.095, 1.9, -0.212), 0.0175]], 9, true)
 	# ---- the forearms on the armor, the paws hanging over its edge
-	for q: Array in [[Vector3(-0.232, 2.024, 0.06), Vector3(-0.226, 2.0, 0.1), Vector3(-0.221, 1.962, 0.138), Vector3(-0.2185, 1.921, 0.158), Vector3(-0.2185, 1.897, 0.164)],
-			[Vector3(-0.287, 2.02, 0.046), Vector3(-0.295, 1.994, 0.086), Vector3(-0.2975, 1.955, 0.124), Vector3(-0.298, 1.914, 0.146), Vector3(-0.297, 1.89, 0.152)]]:
+	for q: Array in [[Vector3(-0.232, 2.008, 0.052), Vector3(-0.226, 1.99, 0.096), Vector3(-0.221, 1.962, 0.138), Vector3(-0.2185, 1.921, 0.158), Vector3(-0.2185, 1.897, 0.164)],
+			[Vector3(-0.287, 2.006, 0.04), Vector3(-0.295, 1.985, 0.082), Vector3(-0.2975, 1.955, 0.124), Vector3(-0.298, 1.914, 0.146), Vector3(-0.297, 1.89, 0.152)]]:
 		_limb(b, [[q[0], 0.034], [q[1], 0.0285], [q[2], 0.0225], [q[3], 0.0195], [q[4], 0.0175]], 9, false)
 		b.group()
 		b.paint(Color(1, 1, 1), P_BODY)
@@ -112,8 +114,8 @@ static func _mesh() -> ArrayMesh:
 				var ur := []
 				for j in 5:
 					var x := j / 2.0 - 1.0
-					var w := 0.0325 * pow(1.0 - v, 0.72) * (1.0 - 0.12 * v) + 0.0008
-					var c := Vector3(0.0375 * s, 0.026, -0.006).lerp(Vector3(0.0555 * s, 0.1105, -0.014), v)
+					var w := 0.0345 * pow(1.0 - v, 0.72) * (1.0 - 0.12 * v) + 0.0008
+					var c := Vector3(0.0375 * s, 0.026, -0.006).lerp(Vector3(0.0565 * s, 0.099, -0.013), v)
 					var bow := 0.0165 * pow(1.0 - v, 0.8) * (1.0 - x * x)
 					row.append(_h(c + Vector3(x * w * 0.95, -x * s * w * 0.36, -bow + 0.004 * absf(x) - (0.0022 if back else 0.0) * (1.0 - x * x))))
 					ur.append(Vector2(x, v))

@@ -47,7 +47,7 @@ static func crown(hull_pts: PackedVector3Array) -> Node3D:
 		ring(b, Vector3.ZERO, R, 0.0029, 8, 0.0115, TILT, 48, 4, Mat.P_GLOW)
 		_cache["ring"] = b.commit_rigid()
 	mi.mesh = _cache["ring"]
-	mi.material_override = Mat.main("#d6a17e")
+	mi.material_override = Mat.main("#ecd0bb")
 	holder.add_child(mi)
 	return n
 

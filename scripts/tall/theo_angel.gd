@@ -26,7 +26,7 @@ const LABEL := "Master Crafter"
 const ROLE := "angel"
 const CROWN := "circuit_halo"
 const CROWN_LABEL := "Circuit halo"
-const PALETTE := {"skin": "#d6a17e"}
+const PALETTE := {"skin": "#ecd0bb"}   # (written lighter than it is seen, as every angel set writes it: man_head.gd PAL)
 
 # (the long coat shortens his stride a little: gown_modifier.gd, before the rig's crouch)
 const LEG_SWING := {
@@ -162,10 +162,11 @@ static func _body_mesh() -> ArrayMesh:
 	b.paint(Color(0, 0, 0), Mat.P_CLOTH)
 	var rows := []
 	for i in 21:
-		var y := lerpf(1.2, 1.888, i / 20.0)
 		var row := []
 		for j in 41:
 			var a := TAU * (j % 40) / 40.0 - PI * 0.5
+			# (cut low in front, under the gorget: the shirt and his neck show over it)
+			var y := lerpf(1.2, 1.888 - 0.1 * smoothstep(0.1, 0.75, sin(a)), i / 20.0)
 			row.append(M.torso_out(y, a, _tunic_d(y, a), 1.0))
 		rows.append(row)
 	Q.sheet(b, rows, [], [], [], Vector3(0, 0, 1))
@@ -193,11 +194,11 @@ static func _body_mesh() -> ArrayMesh:
 
 # The shirt: u round him from one side of the V to the other, v from its top edge down under the gorget.
 static func _shirt(u: float, v: float, h: float) -> Vector3:
-	var gap := 0.56 * pow(1.0 - v, 0.8)
+	var gap := 0.33 * pow(maxf(1.0 - v / 0.74, 0.0), 0.6)
 	var th := lerpf(gap, TAU - gap, u)
 	var fr := 0.5 + 0.5 * cos(th)
-	var y := lerpf(1.938 - 0.05 * fr * fr, 1.8, v)
-	return M.torso_th(y, th, 0.0085 + 0.004 * (1.0 - v) + h, 1.0)
+	var y := lerpf(1.94 - 0.034 * fr * fr, 1.875 - 0.085 * fr, v)
+	return M.torso_th(y, th, lerpf(0.0085, 0.001, smoothstep(0.3, 0.9, v) * (1.0 - fr)) + 0.0055 * (1.0 - v) + 0.008 * fr * fr * sin(PI * minf(v * 1.4, 1.0)) + h, 1.0)
 
 # One side of the collar: u from its front edge round to the middle of his back, v from inside the fold, over it, to its outer edge.
 static func _collar(u: float, v: float, h: float, s: float) -> Vector3:
@@ -220,10 +221,10 @@ static func _surf(t: Array, u: float, v: float) -> Vector3:
 
 
 const COLLAR := [
-	[Vector3(0.05, 1.846, 0.098), Vector3(0.076, 1.885, 0.062), Vector3(0.09, 1.91, 0.004), Vector3(0.067, 1.918, -0.058), Vector3(0.0, 1.92, -0.09)],
-	[Vector3(0.052, 1.866, 0.108), Vector3(0.084, 1.91, 0.064), Vector3(0.1, 1.94, 0.0), Vector3(0.076, 1.95, -0.066), Vector3(0.0, 1.952, -0.1)],
-	[Vector3(0.09, 1.836, 0.152), Vector3(0.125, 1.9, 0.09), Vector3(0.136, 1.942, 0.0), Vector3(0.104, 1.945, -0.09), Vector3(0.0, 1.94, -0.13)],
-	[Vector3(0.138, 1.79, 0.172), Vector3(0.17, 1.88, 0.11), Vector3(0.172, 1.937, -0.004), Vector3(0.132, 1.92, -0.115), Vector3(0.0, 1.905, -0.155)],
+	[Vector3(0.042, 1.835, 0.13), Vector3(0.071, 1.882, 0.074), Vector3(0.0885, 1.912, 0.002), Vector3(0.0665, 1.918, -0.058), Vector3(0.0, 1.92, -0.09)],
+	[Vector3(0.05, 1.858, 0.16), Vector3(0.081, 1.91, 0.094), Vector3(0.099, 1.94, 0.0), Vector3(0.075, 1.95, -0.066), Vector3(0.0, 1.952, -0.1)],
+	[Vector3(0.093, 1.835, 0.173), Vector3(0.121, 1.89, 0.125), Vector3(0.134, 1.943, 0.0), Vector3(0.106, 1.946, -0.09), Vector3(0.0, 1.942, -0.127)],
+	[Vector3(0.137, 1.797, 0.171), Vector3(0.16, 1.872, 0.131), Vector3(0.163, 1.933, -0.002), Vector3(0.134, 1.91, -0.114), Vector3(0.0, 1.892, -0.154)],
 ]
 
 
@@ -284,9 +285,11 @@ static func _arm(b, s: float) -> void:
 			cr.append(Color(0.7 if up else 0.0, 0.5 if up else 0.0, 0))
 		rows.append(row)
 		cols.append(cr)
-	b.group()
 	b.paint(Color(0, 0, 0), Mat.P_LEATHER)
-	Q.sheet(b, rows, [], [], cols, (rows[9][7] as Vector3) - M.arm_center(s, 0.818))
+	for i in rows.size() - 1:      # (each strip its own group: the wraps' edges stay sharp)
+		b.group()
+		Q.sheet(b, [rows[i], rows[i + 1]], [], [], [cols[i], cols[i + 1]], ((rows[i][7] as Vector3) + rows[i + 1][7]) * 0.5 - M.arm_center(s, (float(WRAPS[i][0]) + float(WRAPS[i + 1][0])) * 0.5)
+				+ Vector3(s * (float(WRAPS[i][1]) - float(WRAPS[i + 1][1])) * 100.0, 0, 0))
 	# the hand in its glove
 	b.group()
 	b.paint(Color(1, 0, 0), Mat.P_SKIN)
@@ -313,11 +316,11 @@ static func buckle(b, T: Transform3D, w: float, h: float, r: float, n := 16) -> 
 static func _gorget(u: float, v: float, h: float) -> Vector3:
 	var x := (u - 0.5) * 2.0
 	var ax := absf(x)
-	var top := 1.83 + 0.06 * pow(ax, 1.6)
+	var top := 1.83 + 0.036 * pow(ax, 1.6)
 	var bot := 1.612 + 0.115 * pow(ax, 0.85)
 	var y := lerpf(top, bot, v)
 	var w := lerpf(0.182, 0.19, v)
-	return _front(y, x * w, 0.043 + 0.012 * sin(PI * v) + 0.01 * (1.0 - ax) + h)
+	return _front(y, x * w, 0.043 + 0.012 * sin(PI * v) + 0.01 * (1.0 - ax) - 0.012 * smoothstep(0.6, 1.0, ax) * (1.0 - v) + h)
 
 
 static func _armor_mesh() -> ArrayMesh:
@@ -402,7 +405,7 @@ const LAMES := [[0.44, 0.528, 1.35, 0.031, 0.024], [0.388, 0.474, 1.42, 0.041, 0
 static func _cap(u: float, v: float, h: float, s: float) -> Vector3:
 	var phi := lerpf(-1.72, 1.62, u)
 	var pu := pow(absf(u - 0.5) * 2.0, 2.0)
-	var x := lerpf(0.168 + 0.03 * pu, 0.372 - 0.035 * pu * pu, v)
+	var x := lerpf(0.168 + 0.058 * pu * pu, 0.372 - 0.035 * pu * pu, v)
 	var d := 0.047 + 0.026 * sin(PI * (0.12 + 0.8 * v)) + 0.008 * pow(1.0 - v, 3.0) + h
 	return M.arm_point(s, x, phi, d)
 
