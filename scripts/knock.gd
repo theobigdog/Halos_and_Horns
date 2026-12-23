@@ -6,8 +6,9 @@
 # pushes (blessing hits, melee, kicks, chain bumps), and when a prop comes to rest
 # the host sends where it ended up, which fixes any tiny difference between screens.
 #
-# Demons disguised as props are players, not props, so none of this touches them:
-# what a real prop does is never a clue about a demon (beyond what a hit already says).
+# Demons disguised as props go by it too (Dec 22), so that what a shove does is never a clue about who is a demon: a
+# practice bot has one of these on it like a prop (`disguise`), and a shoved player follows an unseen stand-in of the prop
+# they look like, which one of these moves (`by_hand`: shoved.gd).
 extends Node
 
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -63,6 +64,11 @@ var _still := 0.0
 var _life := 0.0
 var _voice: AudioStreamPlayer3D
 var _chained := {}              # props we already bumped this time (no ping-pong)
+var disguise := false           # it isn't a loose prop but a demon who looks like one: nobody is told where it rests
+var by_hand := false            # ...and whoever has it calls step() (shoved.gd), not the engine
+var chain := Callable()         # ...and passes on a shove to a prop it slides into (chain.call(prop, push))
+var resting := false            # come to rest since the last shove
+var grounded := false           # standing on something after the last step
 # Flopping over onto the way it would really rest (Ted, Nov 29: "if something looks like it would tip, or fall,
 # or fall over, or fall over and roll away, IRL, I want it to do these things in the game too"): a prop placed
 # leaning, or left leaning by something else, turns from _flop_from to _flop_to once it is on the ground.
@@ -76,7 +82,8 @@ var _path_t := 0.0
 
 
 # Get the knock state for a prop, starting it if needed.
-static func on(the_main: Node, the_prop: StaticBody3D, the_index: int) -> Node:
+# (as_disguise: `the_prop` is a practice bot disguised as one)
+static func on(the_main: Node, the_prop: StaticBody3D, the_index: int, as_disguise := false) -> Node:
 	var k := the_prop.get_node_or_null("Knock")
 	if k:
 		return k
@@ -85,12 +92,18 @@ static func on(the_main: Node, the_prop: StaticBody3D, the_index: int) -> Node:
 	k.main = the_main
 	k.prop = the_prop
 	k.index = the_index
+	k.disguise = as_disguise
 	the_prop.add_child(k)
 	return k
 
 
+func _type() -> String:
+	return str(prop.get("prop_type")) if disguise and not prop.has_meta("prop_type") else str(prop.get_meta("prop_type", ""))
+
+
 func _ready() -> void:
-	type_name = prop.get_meta("prop_type", "")
+	set_physics_process(not by_hand)
+	type_name = _type()
 	pos = prop.global_position
 	basis = prop.global_transform.basis.orthonormalized()
 	# Already lying down (knocked over earlier, or we joined after it was)?
@@ -98,6 +111,13 @@ func _ready() -> void:
 	# (a prop the map placed leaning has no resting pose on record: work out how its lowest point sits)
 	ground_offset = prop.get_meta("ground_offset", PropLib.origin_height(type_name, basis))
 	_visual = prop.get_child(0) as Node3D
+	if _visual:
+		# (how the look was built: one made smaller or bigger is a scaled node, and stays that size as it rolls. And how
+		# far it has rolled already: shoved again, it goes on from there)
+		if not _visual.has_meta("built"):
+			_visual.set_meta("built", _visual.transform)
+		elif _round() or _lying_roller():
+			_rolling = (_visual.transform * (_visual.get_meta("built") as Transform3D).affine_inverse()).basis.orthonormalized()
 	if _thud == null:
 		_thud = Sfx.voice([[120, 70, 0.07, 1.0, 0.0]], 0.35, 0.6, 0.02, 0.0)
 	_voice = AudioStreamPlayer3D.new()
@@ -200,7 +220,10 @@ func hit(impulse: Vector3) -> void:
 		# itself, ran on and dropped it.)
 		set_physics_process(false)
 		return
-	set_physics_process(true)
+	resting = false
+	set_physics_process(not by_hand)
+	if disguise:
+		type_name = _type()   # (a practice bot's prop may be changed under it: the tests do)
 	if not _path.is_empty():   # (knocked while falling: on from where it is now)
 		_path = []
 		var now := prop.global_transform.orthonormalized()
@@ -244,9 +267,13 @@ func hit(impulse: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(prop) or not prop.is_in_group("prop"):
+	if not is_instance_valid(prop) or not (disguise or prop.is_in_group("prop")):
 		queue_free()   # possessed or gone: a demon has it now
 		return
+	step(delta)
+
+
+func step(delta: float) -> void:
 	_life += delta
 	if not _path.is_empty():
 		_path_t += delta
@@ -283,11 +310,8 @@ func _physics_process(delta: float) -> void:
 			var other: Object = hit["collider"]
 			if other is StaticBody3D and other.is_in_group("prop") and speed > CHAIN_SPEED:
 				_shove_other(other, flat)
-			flat = (flat - 2.0 * flat.dot(n) * n) * (BOUNCY_WALL if bouncy(type_name) > 0.0 else WALL_BOUNCE)   # bounce off
-			vel.x = flat.x
-			vel.z = flat.z
-			if speed > 1.5:
-				_thump(minf(speed / 6.0, 1.0))
+			bounce_off(n)
+			flat = Vector3(vel.x, 0.0, vel.z)
 		var rolled := flat.length()   # (after any bounce off a wall)
 		if _round() and rolled > 0.001:
 			var axis := (basis.inverse() * Vector3.UP.cross(flat / rolled)).normalized()
@@ -314,6 +338,7 @@ func _physics_process(delta: float) -> void:
 			vel.y = 0.0
 			on_ground = true
 	pos.y = bottom + ground_offset
+	grounded = on_ground
 
 	# Friction while on the ground.
 	if on_ground and speed > 0.0:
@@ -416,18 +441,45 @@ func _apply() -> void:
 	if (_round() or _lying_roller()) and _visual:
 		# Spin the look around its middle; the collision shape stays put.
 		var c := Vector3(0.0, _height() / 2.0, 0.0)
-		_visual.transform = Transform3D(_rolling, c - _rolling * c)
+		_visual.transform = Transform3D(_rolling, c - _rolling * c) * (_visual.get_meta("built", Transform3D.IDENTITY) as Transform3D)
+
+
+# Against something upright, facing us along `n`.
+func bounce_off(n: Vector3) -> void:
+	var flat := Vector3(vel.x, 0.0, vel.z)
+	if flat.length() > 1.5:
+		_thump(minf(flat.length() / 6.0, 1.0))
+	flat = (flat - 2.0 * flat.dot(n) * n) * (BOUNCY_WALL if bouncy(type_name) > 0.0 else WALL_BOUNCE)
+	vel.x = flat.x
+	vel.z = flat.z
+
+
+# How it looks now: the turn of the prop as drawn, and where its middle is (shoved.gd: a player disguised as it).
+func shown() -> Transform3D:
+	var xf := prop.global_transform
+	var b := xf.basis
+	if _round() or _lying_roller():
+		b = b * _rolling
+	return Transform3D(b.orthonormalized(), xf * Vector3(0.0, _height() * 0.5, 0.0))
+
+
+# Its lowest point.
+func foot() -> float:
+	return pos.y - ground_offset
 
 
 func _settle(tell := true) -> void:
 	set_physics_process(false)
+	resting = true
 	_wobble = 0.0
 	_tilt = 0.0
 	_apply()
+	if by_hand:
+		return
 	prop.set_meta("moved_to", prop.global_position)
 	prop.set_meta("moved_basis", prop.global_transform.basis)
 	prop.set_meta("ground_offset", ground_offset)
-	if main and main.is_authority() and tell:
+	if main and main.is_authority() and tell and not disguise:
 		main.prop_rested(index, prop.global_transform, ground_offset)
 		if prop.has_meta("leans") and main.has_method("_settle_props"):
 			main._settle_props(prop.global_position)   # (knocked off what it leant on: down it goes)
@@ -446,12 +498,15 @@ func _thump(loudness: float) -> void:
 
 
 func _shove_other(other: StaticBody3D, flat: Vector3) -> void:
-	if not main or not main.is_authority() or _chained.has(other):
+	if _chained.has(other) or not (chain.is_valid() or (main and main.is_authority())):
 		return
 	_chained[other] = true
+	var push := flat * PropLib.mass(type_name) * 0.6
 	var i: int = other.get_meta("prop_index", -1)
-	if i >= 0:
-		main.knock_prop(i, flat * PropLib.mass(type_name) * 0.6)
+	if chain.is_valid():
+		chain.call(other, push)
+	elif i >= 0:
+		main.knock_prop(i, push)
 
 
 # A ray against the world: map pieces and other props, never players (they see
@@ -589,42 +644,6 @@ static func wild(t: String, dv: Vector3, salt: int) -> Vector3:
 	var h := fposmod(dv.x * 3.731 + dv.z * 7.113 + dv.y * 1.37 + salt * 0.618, 1.0)
 	flat = flat.rotated(Vector3.UP, (h * 2.0 - 1.0) * BOUNCY_SPREAD).limit_length(BOUNCY_TOP)
 	return flat + Vector3.UP * (maxf(dv.y, 0.0) + flat.length() * BOUNCY_LIFT * (0.7 + 0.6 * fposmod(h * 7.0, 1.0)))
-
-
-# Where a bouncy thing shoved by dv comes to rest, from where it was, on open flat ground (the same steps as _physics_process,
-# no walls): main.bump sends a demon disguised as one that far, so the two go alike.
-static func reach(t: String, dv: Vector3, salt := 0) -> Vector3:
-	var v := wild(t, dv, salt)
-	var b := bouncy(t)
-	var p := Vector3.ZERO
-	var y := 0.0
-	var dt := 1.0 / 60.0
-	var life := 0.0
-	while life < MAX_TIME:
-		life += dt
-		var flat := Vector3(v.x, 0.0, v.z)
-		var speed := flat.length()
-		p += flat * dt
-		v.y -= GRAVITY * dt
-		y += v.y * dt
-		var on_ground := false
-		if y <= 0.0:
-			y = 0.0
-			if v.y < -BOUNCY_MIN:
-				v.y = -v.y * b
-			else:
-				v.y = 0.0
-				on_ground = true
-		if on_ground and speed > 0.0:
-			var slowed := maxf(speed - ROLL_FRICTION * dt, 0.0)
-			v.x *= slowed / speed
-			v.z *= slowed / speed
-		elif not on_ground:
-			v.x *= 1.0 - BOUNCY_DRAG * dt
-			v.z *= 1.0 - BOUNCY_DRAG * dt
-		if on_ground and Vector2(v.x, v.z).length() < 0.05:
-			break
-	return p
 
 
 # Never out past the map's wall (its walls stand tall, but a ball bounced high comes down beyond nothing else).
