@@ -36,13 +36,15 @@ static func material(bucket: String) -> Material:
 
 
 # The meshes of k, under root: one a bucket, named after it. solid: the buckets that are stood on and bumped into.
-static func put(root: Node3D, meshes: Dictionary, solid := []) -> void:
+# clean: without models.gd's blotches of grime (they have wear of their own).
+static func put(root: Node3D, meshes: Dictionary, solid := [], clean := true) -> void:
 	for b: String in meshes:
 		var mi := MeshInstance3D.new()
 		mi.name = b.get_slice(":", 1) if ":" in b else b
 		mi.mesh = meshes[b]
 		mi.material_override = material(b)
-		mi.set_meta("clean", true)
+		if clean:
+			mi.set_meta("clean", true)
 		if not b in solid:
 			mi.set_meta("no_collide", true)
 		root.add_child(mi)
@@ -528,7 +530,7 @@ static func streetlight(root: Node3D) -> void:
 		FK.into(lens, Transform3D(Basis(Vector3.RIGHT, PI).scaled(Vector3(1.6, 1.0, 1.0)), at), func(t: SurfaceTool) -> void:   # (a ribbed bowl)
 			FK.turn(t, [[0.083, 0.0, Color(1.0, 0.95, 0.8)], [0.081, 0.012], [0.07, 0.027], [0.066, 0.026], [0.05, 0.036], [0.046, 0.035], [0.028, 0.041], [0.0, 0.042]], 18, 0.0))
 		_posts["street_lens"] = CP._end(lens, true)
-	put(root, _posts["street"], ["x_paint:Pole"])
+	put(root, _posts["street"], ["x_paint:Pole"], false)   # (the street's dirt settles on it, as on the traffic lights)
 
 
 static func streetlight_lens() -> Mesh:
@@ -1148,7 +1150,7 @@ static func _lip(st: SurfaceTool, at: Callable, c: Vector2, hole: Vector2, sq: f
 				var a := PI + PI * j / steps
 				var s := sin(PI * j / steps)
 				var p := c + Vector2(hole.x * lerpf(1.0, 1.12, float(e[0]) - 0.5) * signf(cos(a)) * pow(absf(cos(a)), sq), -hole.y * float(e[0]) * pow(s, sq) + hole.y * 0.05)
-				var o := tall * float(e[1]) * pow(s, 0.6) + (0.0004 if face == 0 else -0.0004)
+				var o := tall * float(e[1]) * pow(s, 0.6) + (0.0 if float(e[0]) < 1.0 else (0.0004 if face == 0 else -0.0004))   # (the two meet in the cutting edge)
 				row.append([at.call(p.x, p.y, o), (edge if float(e[0]) < 1.0 else col) if face == 0 else Color(0.36, 0.37, 0.39, 0.3), Vector2(p.y, p.x)])
 			g.append(row)
 		FK.grp(st, seed)
