@@ -627,6 +627,7 @@ void fragment() {
 		vec2 p = vec2(abs(fract(q.x) - 0.5) * 0.17, (fract(q.y) - 0.5) * 0.26);
 		float aw = fwidth(u) + fwidth(v) + 1e-5;
 		float net = abs(p.x - 0.0425 - 0.0425 * cos(p.y * 24.166)) - 0.0034;
+		net = min(net, abs(0.1275 - p.x + 0.0425 * cos(p.y * 24.166)) - 0.0034);   // (its neighbors' share of it, so it runs on)
 		float yy = p.y + 0.004;
 		float bud = p.x - 0.021 * (1.0 - pow(abs(yy - 0.012) / 0.044, 1.6)) * step(abs(yy - 0.012), 0.044);
 		bud = max(bud, 0.0035 - abs(p.x - 0.011 * (1.0 - pow(abs(yy - 0.012) / 0.03, 2.0))) * step(abs(yy - 0.012), 0.03) - step(0.03, abs(yy - 0.012)));
