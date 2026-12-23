@@ -161,7 +161,7 @@ static func mesh() -> ArrayMesh:
 	b.use(["chest"])
 	b.paint(Color(1, 0, 0, 1), FUR)
 	b.group()
-	G.nets(b, body_sd, AABB(Vector3(-0.31, 1.86, -0.26), Vector3(0.55, 0.19, 0.38)), 0.0225)
+	G.nets(b, body_sd, AABB(Vector3(-0.33, 1.85, -0.305), Vector3(0.59, 0.225, 0.45)), 0.0225)
 	# (what is up inside the head isn't needed)
 	var keep := PackedInt32Array()
 	for i in range(0, b.idx.size(), 3):
@@ -392,7 +392,7 @@ void fragment() {
 		vec3 hi = vec3(0.27, 0.245, 0.27);
 		vec3 wn = (INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz;
 		c = mix(fur * (0.7 + 0.6 * g), hi, 0.1 * smoothstep(0.15, 0.9, wn.y) * (0.2 + 1.3 * g));
-		c = mix(c, vec3(0.36, 0.27, 0.235), pow(1.0 - f, 5.0) * (0.4 + 0.5 * g));
+		c = mix(c, vec3(0.62, 0.48, 0.42), pow(1.0 - f, 5.0) * (0.55 + 0.45 * g));
 		rough = 0.72; spec = 0.1;
 		if (part < 0.5) {
 			c *= vc.r;

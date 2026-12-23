@@ -516,8 +516,8 @@ static func _lapels(b) -> void:
 			rim.append(at.call(1.0, i / 20.0, 0.031))
 		G.cord(b, rim, 0.0046, 5)
 		b.use(["chest"])
-		var c0 := K.spline(G.mir([Vector3(0, 1.945, -0.105), Vector3(0.09, 1.94, -0.08), Vector3(0.122, 1.928, -0.01), Vector3(0.108, 1.9, 0.07), fc(0.088, 1.812, 0.036)], side), 24)
-		var c1 := K.spline(G.mir([Vector3(0, 1.855, -0.15), Vector3(0.13, 1.857, -0.128), Vector3(0.2, 1.876, -0.03), fc(0.198, 1.875, 0.036), fc(0.166, 1.815, 0.036)], side), 24)
+		var c0 := K.spline(G.mir([Vector3(-0.01, 1.945, -0.105), Vector3(0.09, 1.94, -0.08), Vector3(0.122, 1.928, -0.01), Vector3(0.108, 1.9, 0.07), fc(0.088, 1.812, 0.036)], side), 24)
+		var c1 := K.spline(G.mir([Vector3(-0.01, 1.855, -0.15), Vector3(0.13, 1.857, -0.128), Vector3(0.2, 1.876, -0.03), fc(0.198, 1.875, 0.036), fc(0.166, 1.815, 0.036)], side), 24)
 		var cat := func(s: float, t: float, d: float) -> Vector3:
 			var k := mini(int(t * 24.0), 23)
 			var p := (c0[k] as Vector3).lerp(c0[k + 1], t * 24.0 - k).lerp((c1[k] as Vector3).lerp(c1[k + 1], t * 24.0 - k), s)

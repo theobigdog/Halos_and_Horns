@@ -123,7 +123,7 @@ vec3 coat_cloth(out float h) {
 	float wool = fbm(rp * vec3(30.0, 5.0, 30.0) + 3.0);
 	vec3 c = mix(vec3(0.03, 0.17, 0.09), vec3(0.075, 0.345, 0.175), 0.1 + 0.45 * mot + 0.45 * wool);
 	c *= 0.95 + 0.08 * weave(rp, 1700.0);
-	h = 0.0005 * weave(rp, 1700.0) + 0.0014 * fbm(rp * vec3(46.0, 20.0, 46.0));
+	h = 0.0014 * fbm(rp * vec3(46.0, 20.0, 46.0));
 	return c;
 }
 
