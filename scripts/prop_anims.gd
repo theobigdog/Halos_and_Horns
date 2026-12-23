@@ -118,9 +118,9 @@ static func _build() -> Dictionary:
 	for b in ["A_brown", "A_green", "A_labeled_brown", "A_labeled_green", "B_brown", "B_green", "C_brown", "C_green"]:
 		t["dungeon/bottle_" + b] = {"kind": "cork"}
 	for id in ["furniture/bed_double_B", "furniture/bed_single_B"]:
-		t[id] = {"kind": "bed", "pillow": Color("dee4e6"), "blanket": Color("5f9bcd")}
+		t[id] = {"kind": "bed", "pillow": Color("dee4e6"), "blanket": Color("5f9bcd"), "rumpled": "res://scripts/finish_home.gd"}
 	for id in ["dungeon/bed_decorated", "dungeon/bed_frame"]:
-		t[id] = {"kind": "bed", "pillow": Color("d6c7b8"), "blanket": Color("8d837c")}
+		t[id] = {"kind": "bed", "pillow": Color("d6c7b8"), "blanket": Color("8d837c"), "rumpled": "res://scripts/refined_dungeon.gd"}
 	t["furniture/couch_pillows"] = {"kind": "sofabed"}
 	t["furniture/armchair_pillows"] = {"kind": "recline"}
 	for id in ["furniture/pictureframe_standing_A", "furniture/pictureframe_standing_B"]:

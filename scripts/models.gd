@@ -491,6 +491,7 @@ static func _add_grime(node: Node, look := 0, still := true) -> void:
 		var lk := 1 if look == 0 and mi.get_meta("clean", false) else look   # (food, tableware, wax: fine_kit.gd: the blotches are for wood and stone)
 		mi.material_overlay = grime_for(lk, Color.WHITE, mi.get_meta("own_cracks", false), still)
 		mi.set_meta("grime", [lk, still])
+	load("res://scripts/finish_land.gd").dress(node, look)   # (cards cut from a picture take a look in their own shader)
 
 
 # Any structure in a chosen colour (Ted's wife, Nov 27: "give all structure blocks the ability to change their
@@ -501,9 +502,12 @@ static func tint(node: Node, color: Color, look := 0) -> void:
 		var gi: GeometryInstance3D = c
 		if _is_extra(gi, node):
 			continue   # (lamps, street-name signs, bulbs: a colour is for the model, not what lights it up: Ted, Dec 2)
+		if gi.has_meta("cards"):
+			continue   # (dressed below)
 		var had := gi.material_overlay != null
 		# (Low graphics has no grime: this still tints, clean)
 		gi.material_overlay = grime_for(look if had else maxi(look, 1), color, gi.get_meta("own_cracks", false))
+	load("res://scripts/finish_land.gd").dress(node, look, color)
 
 
 # Is this part one of the things added to a model (a traffic light's lamps and street signs, festive bulbs...)?
@@ -1396,6 +1400,12 @@ static func recolor(node: Node, color: Color) -> void:
 		var again := m.material_override as ShaderMaterial
 		if again != null and again.shader == _recolor_vc:   # (picked a new colour)
 			again.set_shader_parameter("tint", color)
+			continue
+		if again != null and again.get_shader_parameter("mode") != null:   # (the woven ones, finish_home.gd: fine_shaders.gd has a dye)
+			var dm: ShaderMaterial = again if again.has_meta("dyed") else again.duplicate()
+			dm.set_meta("dyed", true)
+			dm.set_shader_parameter("dye", Color(color.r, color.g, color.b, 1.0))
+			m.material_override = dm
 			continue
 		var own := m.material_override as StandardMaterial3D
 		if own != null and own.vertex_color_use_as_albedo:

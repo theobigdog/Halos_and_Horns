@@ -23,6 +23,7 @@ const K = preload("res://scripts/kitchen_food.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const FF = preload("res://scripts/fine_food.gd")
 const FW = preload("res://scripts/fine_ware.gd")
+const KW = preload("res://scripts/finish_kitchen_ware.gd")   # (Dec 23: the finish review, batch 1)
 
 # The switch for the whole set. It stayed off until Ted had seen it next to the set it replaces (the graveyard
 # rebuild went out unseen and came straight back); he said "Yes, switch it on" on Nov 28. Turn it off and the
@@ -30,35 +31,35 @@ const FW = preload("res://scripts/fine_ware.gd")
 static var live := true
 
 const BUILDERS := {
-	"restaurant/plate": "_plate", "restaurant/plate_small": "_plate", "restaurant/plate_dirty": "_plate",
-	"restaurant/bowl": "_bowl", "restaurant/bowl_small": "_bowl", "restaurant/bowl_dirty": "_bowl", "restaurant/food_stew": "_bowl",
-	"restaurant/cuttingboard": "_small", "restaurant/knife": "_small", "restaurant/menu": "_small", "restaurant/papertowel": "_small",
+	"restaurant/plate": "_ware", "restaurant/plate_small": "_ware", "restaurant/plate_dirty": "_ware",
+	"restaurant/bowl": "_ware", "restaurant/bowl_small": "_ware", "restaurant/bowl_dirty": "_ware", "restaurant/food_stew": "_ware",
+	"restaurant/cuttingboard": "_small", "restaurant/knife": "_ware", "restaurant/menu": "_small", "restaurant/papertowel": "_small",
 	"restaurant/ketchup": "_small", "restaurant/mustard": "_small", "restaurant/dishrack": "_small", "restaurant/dishrack_plates": "_small",
-	"restaurant/lid_A": "_cookware", "restaurant/lid_B": "_cookware", "restaurant/lid_large": "_cookware",
-	"restaurant/pot_A": "_cookware", "restaurant/pot_A_stew": "_cookware", "restaurant/pot_B": "_cookware", "restaurant/pot_B_stew": "_cookware",
-	"restaurant/pot_large": "_cookware", "restaurant/pan_A": "_cookware", "restaurant/pan_B": "_cookware", "restaurant/pan_006": "_cookware",
+	"restaurant/lid_A": "_ware", "restaurant/lid_B": "_ware", "restaurant/lid_large": "_ware",
+	"restaurant/pot_A": "_ware", "restaurant/pot_A_stew": "_ware", "restaurant/pot_B": "_ware", "restaurant/pot_B_stew": "_ware",
+	"restaurant/pot_large": "_ware", "restaurant/pan_A": "_ware", "restaurant/pan_B": "_ware", "restaurant/pan_006": "_ware",
 	"restaurant/jar_A_large": "_jar", "restaurant/jar_A_medium": "_jar", "restaurant/jar_A_small": "_jar",
 	"restaurant/jar_B_large": "_jar", "restaurant/jar_B_medium": "_jar", "restaurant/jar_B_small": "_jar",
 	"restaurant/jar_C_large": "_jar", "restaurant/jar_C_medium": "_jar", "restaurant/jar_C_small": "_jar",
 	"restaurant/jar_D_large": "_jar", "restaurant/jar_D_medium": "_jar", "restaurant/jar_D_small": "_jar",
-	"restaurant/chair_A": "_chair", "restaurant/chair_B": "_chair", "restaurant/chair_stool": "_stool", "restaurant/kitchentable_A": "_prep_table",
-	"restaurant/kitchentable_A_large": "_prep_table", "restaurant/kitchentable_A_large_decorated": "_prep_table",
-	"restaurant/kitchentable_B": "_prep_table", "restaurant/kitchentable_B_large": "_prep_table", "restaurant/kitchentable_sink": "_prep_table",
-	"restaurant/kitchentable_sink_large": "_prep_table", "restaurant/kitchentable_sink_large_decorated": "_prep_table",
-	"restaurant/table_round_A": "_round_table", "restaurant/table_round_A_decorated": "_round_table", "restaurant/table_round_A_small": "_round_table",
-	"restaurant/table_round_A_small_decorated": "_round_table", "restaurant/table_round_B": "_round_table", "restaurant/fridge_A": "_fridge",
-	"restaurant/fridge_A_decorated": "_fridge", "restaurant/fridge_B": "_fridge", "restaurant/oven": "_oven", "restaurant/stove_multi": "_stove",
-	"restaurant/stove_multi_decorated": "_stove", "restaurant/stove_single": "_stove", "restaurant/stove_multi_countertop": "_stove",
-	"restaurant/stove_single_countertop": "_stove", "restaurant/extractorhood": "_hood", "restaurant/kitchencabinet": "_wall_cabinet",
-	"restaurant/kitchencabinet_corner": "_wall_cabinet", "restaurant/kitchencabinet_corner_half": "_wall_cabinet",
-	"restaurant/kitchencabinet_half": "_wall_cabinet", "restaurant/kitchencounter_innercorner": "_counter",
-	"restaurant/kitchencounter_innercorner_backsplash": "_counter", "restaurant/kitchencounter_outercorner": "_counter",
-	"restaurant/kitchencounter_outercorner_backsplash": "_counter", "restaurant/kitchencounter_sink": "_counter",
-	"restaurant/kitchencounter_sink_backsplash": "_counter", "restaurant/kitchencounter_straight_A": "_counter",
-	"restaurant/kitchencounter_straight_A_backsplash": "_counter", "restaurant/kitchencounter_straight_A_decorated": "_counter",
-	"restaurant/kitchencounter_straight_B": "_counter", "restaurant/kitchencounter_straight_B_backsplash": "_counter",
-	"restaurant/kitchencounter_straight_decorated": "_counter", "restaurant/shelf_papertowel": "_wall_fitting",
-	"restaurant/shelf_papertowel_decorated": "_wall_fitting", "restaurant/towelrail": "_wall_fitting", "restaurant/crate_lid": "_wall_fitting",
+	"restaurant/chair_A": "_fitting", "restaurant/chair_B": "_fitting", "restaurant/chair_stool": "_fitting", "restaurant/kitchentable_A": "_ware",
+	"restaurant/kitchentable_A_large": "_ware", "restaurant/kitchentable_A_large_decorated": "_ware",
+	"restaurant/kitchentable_B": "_ware", "restaurant/kitchentable_B_large": "_ware", "restaurant/kitchentable_sink": "_ware",
+	"restaurant/kitchentable_sink_large": "_ware", "restaurant/kitchentable_sink_large_decorated": "_ware",
+	"restaurant/table_round_A": "_fitting", "restaurant/table_round_A_decorated": "_fitting", "restaurant/table_round_A_small": "_fitting",
+	"restaurant/table_round_A_small_decorated": "_fitting", "restaurant/table_round_B": "_fitting", "restaurant/fridge_A": "_ware",
+	"restaurant/fridge_A_decorated": "_ware", "restaurant/fridge_B": "_ware", "restaurant/oven": "_ware", "restaurant/stove_multi": "_ware",
+	"restaurant/stove_multi_decorated": "_ware", "restaurant/stove_single": "_ware", "restaurant/stove_multi_countertop": "_fitting",
+	"restaurant/stove_single_countertop": "_fitting", "restaurant/extractorhood": "_fitting", "restaurant/kitchencabinet": "_fitting",
+	"restaurant/kitchencabinet_corner": "_fitting", "restaurant/kitchencabinet_corner_half": "_fitting",
+	"restaurant/kitchencabinet_half": "_fitting", "restaurant/kitchencounter_innercorner": "_fitting",
+	"restaurant/kitchencounter_innercorner_backsplash": "_fitting", "restaurant/kitchencounter_outercorner": "_fitting",
+	"restaurant/kitchencounter_outercorner_backsplash": "_fitting", "restaurant/kitchencounter_sink": "_fitting",
+	"restaurant/kitchencounter_sink_backsplash": "_fitting", "restaurant/kitchencounter_straight_A": "_fitting",
+	"restaurant/kitchencounter_straight_A_backsplash": "_fitting", "restaurant/kitchencounter_straight_A_decorated": "_fitting",
+	"restaurant/kitchencounter_straight_B": "_fitting", "restaurant/kitchencounter_straight_B_backsplash": "_fitting",
+	"restaurant/kitchencounter_straight_decorated": "_fitting", "restaurant/shelf_papertowel": "_fitting",
+	"restaurant/shelf_papertowel_decorated": "_fitting", "restaurant/towelrail": "_fitting", "restaurant/crate_lid": "_fitting",
 	"restaurant/food_burger": "_food", "restaurant/food_vegetableburger": "_food", "restaurant/food_dinner": "_food",
 	"restaurant/food_ingredient_bun": "_food", "restaurant/food_ingredient_bun_bottom": "_food", "restaurant/food_ingredient_bun_top": "_food",
 	"restaurant/food_ingredient_burger_cooked": "_food", "restaurant/food_ingredient_burger_trash": "_food",
@@ -77,8 +78,8 @@ const BUILDERS := {
 	"restaurant/crate_buns": "_crate", "restaurant/crate_carrots": "_crate", "restaurant/crate_cheese": "_crate", "restaurant/crate_ham": "_crate",
 	"restaurant/crate_lettuce": "_crate", "restaurant/crate_onions": "_crate", "restaurant/crate_potatoes": "_crate",
 	"restaurant/crate_steak": "_crate", "restaurant/crate_tomatoes": "_crate",
-	"restaurant/wall": "_wall", "restaurant/wall_decorated": "_wall", "restaurant/wall_half": "_wall", "restaurant/wall_doorway": "_wall", "restaurant/wall_window_open": "_wall", "restaurant/wall_window_closed": "_wall", "restaurant/wall_orderwindow": "_wall", "restaurant/wall_orderwindow_decorated": "_wall",
-	"restaurant/pillar_A": "_room_piece", "restaurant/pillar_B": "_room_piece", "restaurant/floor_kitchen": "_room_piece", "restaurant/floor_kitchen_small": "_room_piece", "restaurant/door_A": "_room_piece", "restaurant/door_B": "_room_piece",
+	"restaurant/wall": "_fitting", "restaurant/wall_decorated": "_fitting", "restaurant/wall_half": "_fitting", "restaurant/wall_doorway": "_fitting", "restaurant/wall_window_open": "_fitting", "restaurant/wall_window_closed": "_fitting", "restaurant/wall_orderwindow": "_fitting", "restaurant/wall_orderwindow_decorated": "_fitting",
+	"restaurant/pillar_A": "_fitting", "restaurant/pillar_B": "_fitting", "restaurant/floor_kitchen": "_room_piece", "restaurant/floor_kitchen_small": "_room_piece", "restaurant/door_A": "_fitting", "restaurant/door_B": "_fitting",
 }
 
 const BRUSHED := Color(0.86, 0.87, 0.88, 0.0)   # (sheet steel: fine_shaders.gd reads the alpha: 0 brushed, 1 polished)
@@ -151,6 +152,17 @@ static func _make(root: Node3D, id: String, build: Callable) -> void:
 		mi.position = e[3]
 
 
+# The pieces of the finish review, batch 1: built in finish_kitchen_ware.gd.
+static func _ware(root: Node3D, id: String) -> void:
+	KW.ready()
+	_make(root, id, func(k: Dictionary) -> void:
+		KW.build(k, id)
+		if id.ends_with("kitchentable_A_large_decorated"):
+			_prep_things(k, Vector3(0.0, 0.75, 0.0))
+		if id.ends_with("kitchentable_sink_large_decorated"):
+			_dirty_dishes(k, Vector3(0.0, 0.75, 0.0), 0.55))
+
+
 # ---------------------------------------------------------------- tableware
 
 static func _plate(root: Node3D, id: String) -> void:
@@ -187,10 +199,11 @@ static func _small(root: Node3D, id: String) -> void:
 
 # Four plates standing in a dish rack at `at`, each a part of its own (they hop when the rack is rattled).
 static func _racked_plates(k: Dictionary, at: Vector3, name := "Plate") -> void:
+	KW.ready()
 	for i in 4:
 		var z := -0.27 + 0.15 * i
-		P.into(_s(k, "china:%s%d" % [name, i]), Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.14), at + Vector3(0.0, 0.42, z)),
-				func(t: SurfaceTool): P.plate(t, Vector3.ZERO, 1.0, P.CHINA))
+		FK.into(_s(k, "x_ware_china:%s%d" % [name, i]), Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.14), at + Vector3(0.0, 0.42, z)),
+				func(t: SurfaceTool): KW.plate(t, 1.0, 0.1 * i, P.CHINA))
 
 
 # ---------------------------------------------------------------- pots, pans, lids
@@ -724,17 +737,18 @@ static func _brackets(k: Dictionary) -> void:
 # ---------------------------------------------------------------- food
 
 static func _food(root: Node3D, id: String) -> void:
+	KW.ready()
 	_make(root, id, func(k: Dictionary) -> void:
 		var name := id.get_slice("/", 1).trim_prefix("food_").trim_prefix("ingredient_")
 		var put := func(xf: Transform3D, make: Callable) -> void: FK.place(k, xf, make)
 		var at := func(p: Vector3, yaw := 0.0, scale := 1.0) -> Transform3D: return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), p)
 		match name:
 			"burger", "vegetableburger":
-				P.plate(_s(k, "china"), Vector3.ZERO)
+				KW.plate(_s(k, "x_ware_china"))
 				put.call(at.call(Vector3(0, 0.02, 0), 0.0, 1.1), func(kk: Dictionary) -> void: FF.burger(kk, name == "vegetableburger"))
 			"dinner":
 				# a roast dinner: a small joint, carrots, peas and a leaf of lettuce
-				P.plate(_s(k, "china"), Vector3.ZERO, 1.08)
+				KW.plate(_s(k, "x_ware_china"), 1.08)
 				put.call(at.call(Vector3(-0.02, 0.022, -0.06), 0.5, 0.62), func(kk: Dictionary) -> void: FF.ham(kk, "cooked"))
 				put.call(at.call(Vector3(0.13, 0.022, 0.15), 0.4), func(kk: Dictionary) -> void: FF.lettuce_leaf(kk, 0.13, 0.6, 0.02))
 				for i in 5:
@@ -848,19 +862,20 @@ static func _crate(root: Node3D, id: String) -> void:
 
 # A café table laid: sauces and the menu on the small one; on the big one two burgers, a finished plate, the sauces.
 static func _table_things(k: Dictionary, at: Vector3, small: bool) -> void:
+	KW.ready()
 	if small:
 		FK.place(k, Transform3D(Basis(), at + Vector3(-0.2, 0, -0.05)), func(kk: Dictionary) -> void: FW.squeeze_bottle(kk, "ketchup"))
 		FK.place(k, Transform3D(Basis(), at + Vector3(-0.02, 0, -0.2)), func(kk: Dictionary) -> void: FW.squeeze_bottle(kk, "mustard"))
 		FK.place(k, Transform3D(Basis(Vector3.UP, -0.5), at + Vector3(0.16, 0, 0.12)), func(kk: Dictionary) -> void: FW.menu(kk))
 		return
-	var c := _s(k, "china")
+	var c := _s(k, "x_ware_china")
 	for i in 2:
 		var p := at + Vector3(-0.5 + 1.0 * i, 0.0, 0.42 - 0.84 * i)
-		P.plate(c, p)
+		FK.into(c, Transform3D(Basis(), p), func(t: SurfaceTool): KW.plate(t, 1.0, 0.2 * i))
 		FK.place(k, Transform3D(Basis(Vector3.UP, 0.7 * i), p + Vector3(0, 0.02, 0)), func(kk: Dictionary) -> void: FF.burger(kk, i == 1, 1))
-	P.plate(c, at + Vector3(0.52, 0.0, 0.5))
+	FK.into(c, Transform3D(Basis(), at + Vector3(0.52, 0.0, 0.5)), func(t: SurfaceTool): KW.plate(t))
 	P.scraps(_s(k, "wet"), at + Vector3(0.52, 0.021, 0.5), 0.24, 6)
-	P.plate(c, at + Vector3(-0.55, 0.0, -0.45), 0.79)
+	FK.into(c, Transform3D(Basis(), at + Vector3(-0.55, 0.0, -0.45)), func(t: SurfaceTool): KW.plate(t, 0.79))
 	FK.place(k, Transform3D(Basis(), at + Vector3(-0.1, 0, 0.0)), func(kk: Dictionary) -> void: FW.squeeze_bottle(kk, "ketchup"))
 	FK.place(k, Transform3D(Basis(), at + Vector3(0.14, 0, -0.1)), func(kk: Dictionary) -> void: FW.squeeze_bottle(kk, "mustard"))
 
@@ -878,18 +893,19 @@ static func _prep_things(k: Dictionary, at: Vector3) -> void:
 
 # The washing-up waiting by a sink at x = sink_x (each dish a part of its own: E turns them filthy).
 static func _dirty_dishes(k: Dictionary, at: Vector3, sink_x: float) -> void:
+	KW.ready()
 	# (Dec 15, Ted's wife: plates nest. Each sits 25 mm over the one under it, its foot ring in that one's well and
 	# its rim just over the rim below: the bottom plate shows its full height, the others little more than a rim.)
 	for i in 3:
-		P.plate(_s(k, "china:Dish%d" % i), at + Vector3(-0.62 + 0.004 * i, 0.012 + 0.025 * i, 0.12 - 0.003 * i), 1.0, P.CHINA)
-	P.bowl(_s(k, "china:Dish3"), at + Vector3(-0.12, 0.012, -0.38), 0.7, P.CHINA)
-	P.bowl(_s(k, "china:Dish4"), at + Vector3(-0.12, 0.06, -0.38), 0.7, P.CHINA)
+		FK.into(_s(k, "x_ware_china:Dish%d" % i), Transform3D(Basis(Vector3.UP, 0.7 * i), at + Vector3(-0.62 + 0.004 * i, 0.012 + 0.025 * i, 0.12 - 0.003 * i)), func(t: SurfaceTool): KW.plate(t, 1.0, 0.1 * i, P.CHINA))
+	FK.into(_s(k, "x_ware_china:Dish3"), Transform3D(Basis(), at + Vector3(-0.12, 0.012, -0.38)), func(t: SurfaceTool): KW.bowl(t, 0.7, 0.3, P.CHINA))
+	FK.into(_s(k, "x_ware_china:Dish4"), Transform3D(Basis(), at + Vector3(-0.12, 0.06, -0.38)), func(t: SurfaceTool): KW.bowl(t, 0.7, 0.3, P.CHINA))
 	# (Ted, Nov 29: the clean stack had scraps on it; and the dishes in the sink went through its sides and
 	# through each other. The table's plates are 71 cm across and the basin 62: what is in the sink is a side
 	# plate, leaning on the basin's left wall, and a small bowl on its floor beside it. The basin's floor is
 	# 0.26 below `at`, 0.66 x 0.51, centred on (sink_x, 0.1).)
-	P.into(_s(k, "china:Dish5"), Transform3D(Basis(Vector3.BACK, -0.5), at + Vector3(sink_x - 0.14, -0.148, 0.1)), func(t: SurfaceTool): P.plate(t, Vector3(0, -0.03, 0), 0.62, P.CHINA))
-	P.bowl(_s(k, "china:Dish6"), at + Vector3(sink_x + 0.2, -0.258, 0.1), 0.5, P.CHINA)   # (a bowl is 0.71 k across at its rim)
+	FK.into(_s(k, "x_ware_china:Dish5"), Transform3D(Basis(Vector3.BACK, -0.5), at + Vector3(sink_x - 0.14, -0.148, 0.1)), func(t: SurfaceTool): FK.into(t, Transform3D(Basis(), Vector3(0, -0.03, 0)), func(q: SurfaceTool): KW.plate(q, 0.62, 0.4, P.CHINA)))
+	FK.into(_s(k, "x_ware_china:Dish6"), Transform3D(Basis(), at + Vector3(sink_x + 0.2, -0.258, 0.1)), func(t: SurfaceTool): KW.bowl(t, 0.5, 0.6, P.CHINA))   # (a bowl is 0.71 k across at its rim)
 
 
 # ---------------------------------------------------------------- walls, floors, pillars, doors
@@ -1055,3 +1071,8 @@ static func _room_piece(root: Node3D, id: String) -> void:
 					P.bar_handle(_s(k, "steel"), Vector3(-0.5, 1.02, sz * 0.05), Vector3(0.5, 1.02, sz * 0.05), Vector3(0, 0, sz), 0.2, 0.022)
 					P.hbox(st, Vector3(0, 1.02, sz * 0.054), Vector3(1.12, 0.12, 0.008), FRAME.darkened(0.08))
 		pass)
+
+
+# (Dec 23: the fittings rebuilt, finish_kitchen_fittings.gd; their old builders above are kept for whatever still calls them.)
+static func _fitting(root: Node3D, id: String) -> void:
+	(load("res://scripts/finish_kitchen_fittings.gd") as GDScript).build(root, id)

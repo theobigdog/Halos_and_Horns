@@ -174,6 +174,11 @@ static func _sweep(st: SurfaceTool, pts: Array, rad: Callable, col: Callable, si
 # ---------------------------------------------------------------- the pile of rubbish bags
 
 static func _pile(root: Node3D) -> void:
+	var fine: Array = _cached("pile_fine", func() -> Array: return [City._fit(City.Street.bag_pile(City.BAG_BLACK), PILE)])   # (rebuilt Dec 23; the first one is below)
+	var mf := RM._put(root, fine[0], City.Street.material("s_bag"))
+	mf.name = "Bags"
+	mf.set_meta("clean", true)
+	return
 	var made: Array = _cached("pile", func() -> Array:
 		var st := P.begin()
 		var rng := RandomNumberGenerator.new()
@@ -208,7 +213,10 @@ static func _apron(root: Node3D, gingham: bool) -> void:
 	var made: Array = _cached("apron%s" % gingham, func() -> Array:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if gingham:   # (pink gingham, a cream frill: the right-hand one on the bakery's peg rail)
+		var fine = load("res://scripts/finish_banners.gd")
+		if fine.live:
+			fine.apron(st, Vector3.ZERO, Color(0.93, 0.55, 0.66) if gingham else Color(0.17, 0.23, 0.4), Color(0.97, 0.95, 0.9) if gingham else Color(0.93, 0.55, 0.66), 2 if gingham else 1, 2 if gingham else 1, 2.1 if gingham else 0.4)
+		elif gingham:   # (pink gingham, a cream frill: the right-hand one on the bakery's peg rail)
 			Bakery._apron(st, Vector3.ZERO, Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1)
 		else:         # (a baker's navy butcher stripe with a pink frill: the left-hand one)
 			Bakery._apron(st, Vector3.ZERO, Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4)

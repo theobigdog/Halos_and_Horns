@@ -49,7 +49,8 @@ const SHOWPIECES := ["building tavern", "building computer_shop", "building pawn
 		"building den", "building ruin",
 		"building carousel"]   # (Ted, Dec 15: 60k for the carousel)
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.
-const BAKERY_TRIANGLES := 72000
+# (Dec 23: 72,000 to 77,000 for the two sewn aprons on its peg rail, the same as the apron props; it stood at 71,979)
+const BAKERY_TRIANGLES := 77000
 const ModelSmooth = preload("res://scripts/model_smooth.gd")
 
 
@@ -1275,6 +1276,23 @@ func _run() -> void:
 	check(int(s28_rug.get("style", 0)) == 3 and s28_rug.get("fringe", true) == false and not s28_plain["pieces"][0].has("style")
 			and not s28_plain["pieces"][0].has("fringe") and int(s28_plain["pieces"][1]["style"]) == 12 and not s28_plain["pieces"][1].has("fringe"),
 			"a map keeps a rug's style and its missing fringe, a vehicle's paint (within the list), and no style on anything else")
+	# the woven rugs (finish_home.gd): every style its own design, the fringe comes off, and a chosen color dyes that one rug only
+	var fin_sheets := {}
+	for s in 11:
+		Models.set_style({"style": s, "fringe": s % 2 == 0})
+		var rg: Node3D = Models.instance("furniture/rug_rectangle_A")
+		fin_sheets[(rg.find_child("m_h_pile", true, false) as MeshInstance3D).material_override.get_shader_parameter("sheet")] = rg.find_child("m_x_bristle", true, false) != null
+		rg.free()
+	Models.set_style({})
+	var fin_rug: Node3D = Models.instance("furniture/rug_rectangle_A")
+	var fin_other: Node3D = Models.instance("furniture/rug_rectangle_A")
+	Models.recolor(fin_rug, Color.RED)
+	Models.recolor(fin_rug, Color(0.2, 0.6, 0.3))
+	var fin_dyes := func(n: Node3D) -> Array: return n.find_children("*", "MeshInstance3D", true, false).map(func(m): return m.material_override.get_shader_parameter("dye"))
+	check(fin_sheets.size() == 11 and fin_sheets.values().count(true) == 6 and fin_dyes.call(fin_rug).all(func(d): return d != null and Color(d).is_equal_approx(Color(0.2, 0.6, 0.3)))
+			and fin_dyes.call(fin_other).all(func(d): return d == null), "a rug has 11 designs, loses its fringe when asked, and takes a chosen color without coloring the next one (%d designs)" % fin_sheets.size())
+	fin_rug.free()
+	fin_other.free()
 	Models.set_style({"style": 2})
 	var s28_blue: Node3D = Models.instance("city/car_sedan")
 	Models.set_style({})

@@ -1798,6 +1798,11 @@ const FLAG_COLS := {
 
 
 static func _flag(root: Node3D, id: String) -> void:
+	var fine = load("res://scripts/finish_banners.gd")
+	if fine.live:
+		fine.flag(root, id)
+		_bounds(root, id)
+		return
 	var col: Color = FLAG_COLS[id]
 	_place(root, "flagpole", func(k: Dictionary) -> void:
 		var pole := _s(k, "pole")

@@ -17,6 +17,7 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 const BG = preload("res://scripts/bakery_goods.gd")
+const Street = preload("res://scripts/finish_street.gd")   # (the loaf, Dec 23)
 
 # Same fields as PropLib.CLASSIC, plus "cat" (the Creative palette section). First guesses for health and speed.
 const TYPES := {
@@ -187,11 +188,11 @@ static func fill(root: Node3D, type_name: String) -> void:
 			"pie_cherry": _pie(k, Transform3D.IDENTITY)
 			"donut_tower": _donut_tower(k)
 			"stand_mixer": _mixer(k)
-			"cheese_grater": _grater(k)
-			"flour_sack": _sack(k)
+			"cheese_grater": Street.grater(k)
+			"flour_sack": Street.sack(k)
 			"cakie": _cakie(k)
-			"bakery_baguette": _baguette(k)
-			"bakery_loaf": _loaf(k)
+			"bakery_baguette": Street.baguette(k)
+			"bakery_loaf": Street.country_loaf(k)
 			"bakery_buns": _buns(k)
 			"bakery_croissants": _croissants(k)
 			"bakery_macarons": _macarons(k)
@@ -225,8 +226,12 @@ static func _s(k: Dictionary, n: String) -> SurfaceTool:
 
 
 static func material(n: String) -> Material:
+	if Street.owns(n):
+		return Street.material(n)
 	if FW.FK.owns(n):
 		return FW.FK.material(n)
+	if n == "sack":
+		return Street.sack_material()
 	if _mats.has(n):
 		return _mats[n]
 	var m: Material

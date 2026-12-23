@@ -172,7 +172,11 @@ static func _make_evergreen(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Tree"
 	var CP := ClassicProps
-	if not _cache.has("ever_" + kind):
+	var land: GDScript = load("res://scripts/finish_land.gd")
+	var fine: bool = kind == "palm" and land.live   # (Dec 23: the palm is built there; its body is still the one below)
+	if fine:
+		land._palm(root)
+	elif not _cache.has("ever_" + kind):
 		var trunk := CP._begin()
 		var green := CP._begin()
 		var nuts := CP._begin()
@@ -182,10 +186,10 @@ static func _make_evergreen(kind: String) -> Node3D:
 		else:
 			_palm(trunk, green, nuts)
 		_cache["ever_" + kind] = [CP._end(trunk, true), CP._end(green, kind == "arborvitae"), CP._end(nuts, true), spots]
-	var parts: Array = _cache["ever_" + kind]
+	var parts: Array = _cache["ever_" + kind] if not fine else []
 	var mats := [CP._vmat("wood", 0.95), CP._vmat("plant", 0.85, -1.0, true), CP._vmat("wood", 0.8)]
 	var names := ["Trunk", "Green", "Coconuts"]
-	for k in 3:
+	for k in mini(parts.size(), 3):
 		if (parts[k] as Mesh).get_surface_count() == 0:
 			continue
 		var mi := MeshInstance3D.new()

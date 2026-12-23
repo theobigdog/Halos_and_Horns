@@ -28,6 +28,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const Sfx = preload("res://scripts/sfx.gd")
+const Finish = preload("res://scripts/finish_switches.gd")
 
 const KINDS := {
 	"power_lever_wall_modern": "Lever on a wall (modern, industrial)",
@@ -201,6 +202,8 @@ static func _mi(e: Array) -> MeshInstance3D:
 
 
 static func _mat(m: String) -> Material:
+	if Finish.owns(m):
+		return Finish.material(m)
 	match m:
 		"paint": return RM._paint(Color.WHITE, 0.42, 0.2)
 		"steel": return CP._vmat("metal", 0.32, 0.85)
@@ -628,6 +631,9 @@ static func _build(k: String, lk: int) -> Dictionary:
 	var wood: Color = O_WOOD[lk]
 	var stone: Color = O_STONE[lk]
 	var mk := "iron" if lk != 1 and lk != 3 else "steel"   # (bronze and gilt shine; iron is dull)
+	# (Dec 23: the shapes are finish_switches.gd's; what is below still sets the pivot, the boxes and the touch)
+	var made := {"fixed": {}, "move": {}}
+	var done: bool = Finish.trigger(k, made["fixed"], made["move"], {"housing": housing, "accent": accent, "metal": metal, "wood": wood, "stone": stone, "cloth": O_CLOTH[lk]}, lk)
 	match k:
 		"power_lever_wall_modern":
 			var pv := Vector3(0.0, 0.18, 0.056)
@@ -806,8 +812,8 @@ static func _build(k: String, lk: int) -> Dictionary:
 			_turned(_st(move, mk), Vector3(0.0, 0.0, -0.02), Vector3.BACK, [[0.0, 0.0, metal], [0.04, 0.0], [0.04, 0.03], [0.025, 0.04], [0.0, 0.042]], 20)
 			out["pivot"] = Transform3D(Basis(), c + Vector3(0.0, 0.0, 0.075))
 			out["boxes"] = [[Vector3(0.46, 0.5, 0.04), Vector3(0.0, 0.28, 0.02)], [Vector3(0.54, 0.54, 0.08), Vector3(0.0, 0.28, 0.08)]]
-	out["fixed"] = _end_all(fixed)
-	out["move"] = _end_all(move)
+	out["fixed"] = Finish._end(made["fixed"]) if done else _end_all(fixed)
+	out["move"] = Finish._end(made["move"]) if done else _end_all(move)
 	return out
 
 

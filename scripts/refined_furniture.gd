@@ -13,32 +13,32 @@ const Potting = preload("res://scripts/potting.gd")
 const RM = preload("res://scripts/refined_models.gd")
 
 const BUILDERS := {
-	"furniture/armchair": "_sofa", "furniture/armchair_pillows": "_sofa", "furniture/couch": "_sofa",
-	"furniture/couch_pillows": "_sofa",
-	"furniture/bed_double_A": "_bed", "furniture/bed_double_B": "_bed", "furniture/bed_single_A": "_bed",
-	"furniture/bed_single_B": "_bed",
+	"furniture/armchair": "_home", "furniture/armchair_pillows": "_home", "furniture/couch": "_home",
+	"furniture/couch_pillows": "_home",
+	"furniture/bed_double_A": "_home", "furniture/bed_double_B": "_home", "furniture/bed_single_A": "_home",
+	"furniture/bed_single_B": "_home",
 	"furniture/book_set": "_books", "furniture/book_single": "_books",
-	"furniture/cabinet_medium": "_cabinet", "furniture/cabinet_medium_decorated": "_cabinet",
-	"furniture/cabinet_small": "_cabinet", "furniture/cabinet_small_decorated": "_cabinet",
+	"furniture/cabinet_medium": "_home", "furniture/cabinet_medium_decorated": "_home",
+	"furniture/cabinet_small": "_home", "furniture/cabinet_small_decorated": "_home",
 	"furniture/cactus_medium_A": "_cactus", "furniture/cactus_medium_B": "_cactus", "furniture/cactus_small_A": "_cactus",
 	"furniture/cactus_small_B": "_cactus",
-	"furniture/chair_A": "_chair", "furniture/chair_A_wood": "_chair", "furniture/chair_B": "_chair",
-	"furniture/chair_B_wood": "_chair", "furniture/chair_C": "_chair",
-	"furniture/chair_stool": "_stool", "furniture/chair_stool_wood": "_stool",
+	"furniture/chair_A": "_home", "furniture/chair_A_wood": "_home", "furniture/chair_B": "_home",
+	"furniture/chair_B_wood": "_home", "furniture/chair_C": "_home",
+	"furniture/chair_stool": "_home", "furniture/chair_stool_wood": "_home",
 	"furniture/lamp_standing": "_lamp", "furniture/lamp_table": "_lamp",
-	"furniture/pictureframe_large_A": "_frame", "furniture/pictureframe_large_B": "_frame",
-	"furniture/pictureframe_medium": "_frame", "furniture/pictureframe_small_A": "_frame",
-	"furniture/pictureframe_small_B": "_frame", "furniture/pictureframe_small_C": "_frame",
-	"furniture/pictureframe_standing_A": "_frame", "furniture/pictureframe_standing_B": "_frame",
-	"furniture/pillow_A": "_pillow", "furniture/pillow_B": "_pillow",
-	"furniture/rug_oval_A": "_rug", "furniture/rug_oval_B": "_rug", "furniture/rug_rectangle_A": "_rug",
-	"furniture/rug_rectangle_B": "_rug", "furniture/rug_rectangle_stripes_A": "_rug",
-	"furniture/rug_rectangle_stripes_B": "_rug",
-	"furniture/shelf_A_big": "_shelf", "furniture/shelf_A_small": "_shelf", "furniture/shelf_B_large": "_shelf",
-	"furniture/shelf_B_large_decorated": "_shelf", "furniture/shelf_B_small": "_shelf",
-	"furniture/shelf_B_small_decorated": "_shelf",
-	"furniture/table_low": "_table", "furniture/table_medium": "_table", "furniture/table_medium_long": "_table",
-	"furniture/table_small": "_table",
+	"furniture/pictureframe_large_A": "_home", "furniture/pictureframe_large_B": "_home",
+	"furniture/pictureframe_medium": "_home", "furniture/pictureframe_small_A": "_home",
+	"furniture/pictureframe_small_B": "_home", "furniture/pictureframe_small_C": "_home",
+	"furniture/pictureframe_standing_A": "_home", "furniture/pictureframe_standing_B": "_home",
+	"furniture/pillow_A": "_home", "furniture/pillow_B": "_home",
+	"furniture/rug_oval_A": "_home", "furniture/rug_oval_B": "_home", "furniture/rug_rectangle_A": "_home",
+	"furniture/rug_rectangle_B": "_home", "furniture/rug_rectangle_stripes_A": "_home",
+	"furniture/rug_rectangle_stripes_B": "_home",
+	"furniture/shelf_A_big": "_home", "furniture/shelf_A_small": "_home", "furniture/shelf_B_large": "_home",
+	"furniture/shelf_B_large_decorated": "_home", "furniture/shelf_B_small": "_home",
+	"furniture/shelf_B_small_decorated": "_home",
+	"furniture/table_low": "_home", "furniture/table_medium": "_home", "furniture/table_medium_long": "_home",
+	"furniture/table_small": "_home",
 }
 
 const OAK := Color(0.62, 0.4, 0.24)
@@ -151,6 +151,11 @@ static func _button(st: SurfaceTool, at: Vector3, n: Vector3, col: Color) -> voi
 	for i in verts.size():
 		st.set_color(cols[i])
 		st.add_vertex(at + b * verts[i])
+
+
+# Rebuilt at the finish of the crowns (Dec 23): finish_home.gd.
+static func _home(root: Node3D, id: String) -> void:
+	load("res://scripts/finish_home.gd").make(root, id)
 
 
 # ---------------------------------------------------------------- tables

@@ -1284,6 +1284,8 @@ func _bed(unmade: bool) -> void:
 					* Transform3D(Basis.IDENTITY, -c) * home
 		_move(mi, target, "pillow%d" % i)
 		i += 1
+	if _rumple(unmade):
+		return
 	i = 0
 	var lump_col := Color(0.6, 0.6, 0.6)
 	var bed := AABB()
@@ -1325,6 +1327,54 @@ func _bed(unmade: bool) -> void:
 	for mi in _p.get("lumps", []):
 		var t := _tween("lump%d" % mi.get_index())
 		t.tween_property(mi, "scale", mi.get_meta("size") if unmade else Vector3.ONE * 0.01, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+# A bed whose entry names a script under "rumpled" has its covers really thrown back: that script's
+# `static func rumpled(part: String, id: String) -> Mesh` gives each Blanket* its rumpled shape, in that mesh's own space
+# (null: it stays as it is). It stands in for the made-up one, in the same material and place, until the bed is made again.
+# With a blend shape (the first: 0 made up, 1 rumpled) the cloth moves over; without one it just changes.
+func _rumple(unmade: bool) -> bool:
+	if not _p.has("rumpled"):
+		var pairs := []   # [the made-up one, its rumpled one]
+		if e.has("rumpled"):
+			for mi: MeshInstance3D in _p["blankets"]:
+				var mesh: Mesh = load(e["rumpled"]).rumpled(String(mi.name), id)
+				if mesh == null:
+					continue
+				var c := MeshInstance3D.new()
+				c.name = String(mi.name).replace("Blanket", "Rumpled")
+				c.mesh = mesh
+				c.transform = mi.transform
+				c.visible = false
+				add_child(c)
+				pairs.append([mi, c])
+		_p["rumpled"] = pairs
+	var pairs: Array = _p["rumpled"]
+	if pairs.is_empty():
+		return false
+	if not unmade and not pairs[0][1].visible:
+		return true
+	var moving := []
+	for q: Array in pairs:   # (its colour and wear as they are now)
+		q[1].material_override = q[0].material_override
+		q[1].material_overlay = q[0].material_overlay
+		if q[1].get_blend_shape_count() > 0:
+			moving.append(q[1])
+	var swap := func(to_rumpled: bool):
+		for q: Array in pairs:
+			q[0].visible = not to_rumpled
+			q[1].visible = to_rumpled
+	var t := _tween("rumple")
+	if moving.is_empty():
+		t.tween_callback(swap.bind(unmade))
+		return true
+	swap.call(true)
+	t.tween_method(func(f: float):
+		for c: MeshInstance3D in moving:
+			c.set_blend_shape_value(0, f), moving[0].get_blend_shape_value(0), 1.0 if unmade else 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not unmade:
+		t.tween_callback(swap.bind(false))
+	return true
 
 
 func _move(mi: Node3D, target: Transform3D, key: String, secs := 0.35) -> void:
@@ -1389,13 +1439,10 @@ func _recline(up: bool) -> void:
 		pv.position = Vector3(0.0, 0.26, 0.56)
 		add_child(pv)
 		# (the chair's own cloth and colour: it was KayKit's orange, long after the chair had gone blue: Ted, Dec 1)
-		var st := KP.begin()
-		var blue: Color = load("res://scripts/refined_furniture.gd").BLUE
-		KP.sb(st, Vector3(0.0, 0.0, 0.25), Vector3(0.88, 0.14, 0.5), 0.055, blue.lightened(0.04), Basis(), 4)
-		KP.sb(st, Vector3(0.0, 0.0, 0.25), Vector3(0.89, 0.014, 0.51), 0.007, blue.darkened(0.15), Basis(), 2)
+		var home: GDScript = load("res://scripts/finish_home.gd")
 		var rest := MeshInstance3D.new()
-		rest.mesh = CPP._end(st, true)
-		rest.material_override = load("res://scripts/refined_furniture.gd")._mat("cloth")
+		rest.mesh = home.footrest()
+		rest.material_override = home.material("h_cloth")
 		for mi: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
 			if mi.material_overlay != null:   # (its wear, and a colour someone gave it)
 				rest.material_overlay = mi.material_overlay

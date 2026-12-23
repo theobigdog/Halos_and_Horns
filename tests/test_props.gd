@@ -544,6 +544,41 @@ func _run() -> void:
 		v.queue_free()
 	await frames(2)
 	check(not false in found.values(), "refined beds, the sofa bed, lamps and standing pictures find their moving parts %s" % str(found))
+	# an unmade bed's quilt and sheet lie in folds at its foot, inside its own outline, and E makes it up again (finish_home.gd rumpled)
+	var tidy := []
+	for t in ["furniture/bed_double_B", "furniture/bed_single_B"]:
+		var v := PropLib.make_visual(t)
+		main.add_child(v)
+		var made := {}
+		for mi: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+			made[String(mi.name)] = mi
+		var wide := (made["m_h_wood"] as MeshInstance3D).get_aabb()
+		for n in 2:
+			PropAnims.press(v, t, n + 1)
+			var a: Node3D = v.get_node("PropAnim")
+			var quilt: MeshInstance3D = a.get_node("Rumpled0")
+			for _wait in 240:
+				await frames(1)
+				if quilt.get_blend_shape_value(0) == 1.0 - n and quilt.visible == (n == 0):
+					break
+			var tris := 0
+			var folds := AABB(Vector3(0, 0.4, 0), Vector3.ZERO)
+			for mi: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+				if mi.visible:
+					tris += mi.mesh.get_faces().size() / 3
+			for k in 2:
+				var c: MeshInstance3D = a.get_node("Rumpled%d" % k)
+				for q: Vector3 in c.mesh.surface_get_blend_shape_arrays(0)[0][Mesh.ARRAY_VERTEX]:
+					folds = folds.expand(q)
+			if quilt.visible == (n == 1) or (made["Blanket0"] as MeshInstance3D).visible == (n == 0) or quilt.get_blend_shape_value(0) != 1.0 - n:
+				tidy.append("%s: press %d" % [t, n + 1])
+			if tris > 14000:
+				tidy.append("%s: %d triangles" % [t, tris])
+			if not wide.grow(0.01).encloses(folds):
+				tidy.append("%s: out past the bed %s" % [t, folds])
+		v.queue_free()
+	await frames(2)
+	check(tidy.is_empty(), "E throws a bed's quilt back in folds that stay on the bed, and makes it up again %s" % str(tidy))
 	check(PropLib.label("dungeon/torch_lit") == "Torch" and not PropLib.in_palette("dungeon/torch") and PropLib.TYPES.has("dungeon/torch"),
 			"the two torches are one \"Torch\" in the palette (old maps' unlit ones still load)")
 	# Everything starts out (Ted, Nov 26), unless it was placed lit in Creative: then real and copy start lit

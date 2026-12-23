@@ -67,6 +67,7 @@ static var _city: GDScript
 static var _village_a: GDScript
 static var _village_b: GDScript
 static var _village_c: GDScript
+static var _land: GDScript
 
 
 static func village_c() -> GDScript:
@@ -108,6 +109,10 @@ static func _script_for(id: String) -> GDScript:
 		return _vehicles if _vehicles.BUILDERS.has(id) else null
 	if BUILDERS.has(id):
 		return load("res://scripts/refined_models.gd")
+	if _land == null:   # (rocks, hills and pines at the crowns' finish: Dec 23; its `live` is the switch)
+		_land = load("res://scripts/finish_land.gd")
+	if _land.live and _land.BUILDERS.has(id):
+		return _land
 	if id.begins_with("medieval/"):   # (the village's buildings: castle, church, tavern, market, homes... Dec 6)
 		if _village_a == null:
 			_village_a = load("res://scripts/refined_village_a.gd")
@@ -503,6 +508,10 @@ static func _hydrant(root: Node3D, _id: String) -> void:
 # curving out to a cobra-head lamp with a glowing lens underneath. (The KayKit one's footprint: the pole off to
 # one side, the head 1.2 m out.)
 static func _streetlight(root: Node3D, _id: String) -> void:
+	var Street: GDScript = load("res://scripts/finish_street.gd")   # (rebuilt Dec 23; the first one is below)
+	Street.streetlight(root)
+	_put(root, Street.streetlight_lens(), _glow(Color(1.0, 0.92, 0.75), 2.5), false).name = "Lens"
+	return
 	var parts := _cached("streetlight", func() -> Array:
 		var pole := CP._begin()
 		var grey := Color(0.32, 0.34, 0.36)

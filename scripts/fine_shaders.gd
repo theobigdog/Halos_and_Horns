@@ -17,6 +17,7 @@ shader_type spatial;
 render_mode diffuse_burley, CULL;
 uniform int mode = 0;
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec4 dye = vec4(0.0);           // (a rug recolored: Models.recolor. alpha 1: on)
 varying vec3 lp;
 varying vec3 ln;
 NOISE
@@ -38,6 +39,116 @@ float room(vec3 rv, float blur) {
 	float win = exp(-pow((az + 0.75) / (0.16 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	win += 0.6 * exp(-pow((az - 1.9) / (0.22 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
+}
+// ---- modes 75 to 79 (finish_street.gd)
+// the normal nn tilted by the slope g of a height drawn over q, whatever q measures (no squares, as bump's differences give)
+vec3 tip75(vec3 nn, vec3 p, vec2 q, vec2 g) {
+	vec3 px = dFdx(p); vec3 py = dFdy(p);
+	vec2 qx = dFdx(q); vec2 qy = dFdy(q);
+	float d = qx.x * qy.y - qx.y * qy.x;
+	if (abs(d) < 1e-16) { return nn; }
+	vec3 t = (px * qy.y - py * qx.y) / d;
+	vec3 b = (py * qx.x - px * qy.x) / d;
+	vec3 r1 = cross(b, nn); vec3 r2 = cross(nn, t);
+	float det = dot(t, r1);
+	if (abs(det) < 1e-12) { return nn; }
+	return normalize(nn - (g.x * r1 + g.y * r2) / det);
+}
+// cracks a timber dried with: long, along the grain, open in the middle and closing to nothing (q metres along and across)
+float check75(vec2 q, float sd, float pw) {
+	float ck = 0.0;
+	for (int k = 0; k < 2; k++) {
+		float wide = k == 0 ? 0.061 : 0.037;
+		float len = k == 0 ? 0.74 : 0.41;
+		float row = floor(q.y / wide);
+		float x = q.x / len + h3(vec3(row, sd, 3.0 + float(k))) * 7.0;
+		vec3 id = vec3(row + 11.0, floor(x), sd + float(k) * 17.0);
+		float t = (fract(x) - 0.5) / mix(0.16, 0.46, h3(id + 1.7));
+		float at = mix(0.25, 0.75, h3(id + 4.1)) * wide + 0.006 * (n3(vec3(q.x * 8.0, row, sd)) - 0.5);
+		float open = mix(0.0006, k == 0 ? 0.0027 : 0.0015, h3(id + 8.3)) * max(1.0 - t * t, 0.0);
+		float here = step(k == 0 ? 0.35 : 0.6, h3(id)) * step(abs(t), 1.0) * smoothstep(0.0, 0.0004, open);
+		ck = max(ck, here * (1.0 - smoothstep(open * 0.5, open + pw, abs(q.y - row * wide - at))) * min(1.0, open / (pw * 0.35 + 0.00001)));
+	}
+	return ck;
+}
+float timber75(vec2 q, float sd, float pw) {
+	return n3(vec3(q.x * 7.0, q.y * 15.0, sd)) * 0.0035 + n3(vec3(q.x * 14.0, q.y * 420.0, sd)) * 0.0003 * seen(420.0, pw) - check75(q, sd, pw) * 0.0022;
+}
+// a bag's film: slack folds, folds gathered toward the neck, small crumples (q: once round, foot to neck)
+float film76(vec2 q, float sd, float pw) {
+	vec2 c = vec2(cos(q.x * 6.28318), sin(q.x * 6.28318));
+	vec3 p = vec3(c * 1.9, q.y * 3.4) + sd;
+	float warp = n3(p * 1.3);
+	vec3 d1 = vec3(0.51, 0.2, 0.837); vec3 d2 = vec3(-0.6, 0.53, 0.6);   // (long creases, two ways: noise drawn out along each)
+	vec3 p1 = p - d1 * dot(p, d1) * 0.82; vec3 p2 = p - d2 * dot(p, d2) * 0.85;
+	float a1 = abs(n3(p1 * 2.5 + warp * 0.6) - 0.5) * 2.0;
+	float a2 = abs(n3(vec3(c * 6.0, q.y * 1.7) + sd + warp) - 0.5) * 2.0;
+	float a3 = abs(n3(p2 * 5.5 + 5.0 + warp) - 0.5) * 2.0;
+	float up = smoothstep(0.45, 0.8, q.y);
+	return -exp(-a1 * 6.0) * 0.0045 * (1.0 - 0.7 * up) - exp(-a2 * 4.0) * mix(0.0012, 0.0036, up) - exp(-a3 * 5.0) * 0.0015 * seen(20.0, pw);
+}
+// knitting: columns of V stitches (q: metres across the columns, along them)
+float knit78(vec2 q, float pw) {
+	vec2 k = q * vec2(92.0, 118.0);
+	float c = abs(fract(k.x) - 0.5);
+	float y = abs(fract(k.y + c * 1.25) - 0.5) * 2.0;
+	float leg = smoothstep(0.5, 0.33, c) * smoothstep(0.0, 0.12, c);
+	return mix(0.55, sqrt(max(0.0, 1.0 - y * y * 0.92)) * leg, seen(118.0, pw));
+}
+// a loaf's crust (cr 1: blisters, crackle) or its torn crumb (cr 0: holes and strands); q metres from its crown
+float loaf77(vec2 q, float sd, float cr, float pw) {
+	float blis = smoothstep(0.66, 0.88, n3(vec3(q * 205.0, sd))) * seen(205.0, pw);
+	float big = n3(vec3(q * 24.0, sd + 2.0));
+	float hole = smoothstep(0.55, 0.75, n3(vec3(q * 62.0, sd + 4.0))) * seen(62.0, pw) + 0.6 * smoothstep(0.55, 0.75, n3(vec3(q * 150.0, sd + 6.0))) * seen(150.0, pw);
+	return mix(-hole * 0.0022 + big * 0.002, blis * 0.0005 + big * 0.0022, cr);
+}
+// stalks or hairs side by side (q: metres along, across; kind 1 straw, 0 coconut fibre; pv: a pixel's width across them)
+// gives how high (0 between two, 1 on one's back) and that one's own shade
+vec2 stalk79(vec2 q, float sd, float kind, float pv) {
+	float wide = mix(0.0015, 0.0036, kind);
+	float y = q.y / wide + mix(3.4, 1.6, kind) * (n3(vec3(q.x * mix(34.0, 7.0, kind), q.y * mix(70.0, 24.0, kind), sd)) - 0.5);
+	float row = floor(y);
+	vec3 id = vec3(row, floor(q.x / mix(0.034, 0.17, kind) + h3(vec3(row, sd, 1.0)) * 9.0), sd);
+	float t = fract(y) * 2.0 - 1.0;
+	float see = seen(0.95 / wide, pv);
+	return mix(vec2(0.6, 0.5), vec2(sqrt(max(1.0 - t * t, 0.0)) * (0.62 + 0.38 * h3(id + 5.0)), h3(id + 2.0)), see);
+}
+// everything in one hue: how strongly colored follows the dye, light and dark stay as they were (the sums of models.gd RECOLOR_SHADER)
+vec3 dyed(vec3 c, vec3 to) {
+	float hi = max(to.r, max(to.g, to.b)); float lo = min(to.r, min(to.g, to.b));
+	vec3 hue = hi - lo < 0.0001 ? vec3(1.0) : (to - lo) / (hi - lo);
+	float top = max(c.r, max(c.g, c.b)); float low = min(c.r, min(c.g, c.b));
+	float s = clamp(mix((top - low) / max(top, 0.0001), (hi - lo) / max(hi, 0.0001), 0.75), 0.0, 1.0);
+	return clamp(top * (0.35 + 0.9 * hi), 0.0, 1.0) * mix(vec3(1.0), hue, s);
+}
+// (modes 85 to 89, finish_switches.gd: alpha 1 on a face, 0 on a rubbed arris; UV.x the dirt that lies there)
+vec3 sw_tilt(vec3 n, vec3 slope, mat4 view, mat3 model) {   // a normal in the thing's own space, leaned by its surface's slope there
+	slope -= n * dot(slope, n);
+	return normalize((view * vec4(model * normalize(n - slope), 0.0)).xyz);
+}
+float sw_dress(vec3 p, vec3 n, float sd) {   // stone dressed with a chisel: its strokes in ranks, a soft unevenness, pits
+	vec3 q = abs(n);
+	vec2 f = q.y > max(q.x, q.z) ? p.xz : (q.x > q.z ? p.zy : p.xy);
+	float an = 0.55 + 0.5 * sd;
+	f = vec2(f.x * cos(an) + f.y * sin(an), f.y * cos(an) - f.x * sin(an));
+	float r = f.y * 24.0 + 0.3 * n3(vec3(f * 7.0, sd));
+	float rank = floor(r);
+	float v = fract(r);
+	float t = f.x * 92.0 + rank * 3.7 + v * 1.3;
+	float id = floor(t);
+	float cut = smoothstep(0.0, 0.7, fract(t)) * (1.0 - smoothstep(0.8, 1.0, fract(t)));   // (each stroke short, straight and its own depth)
+	float a0 = 0.05 + 0.25 * h3(vec3(id, rank, sd));
+	cut *= smoothstep(a0, a0 + 0.12, v) * (1.0 - smoothstep(0.8, 0.95, v)) * smoothstep(0.35, 0.75, h3(vec3(id + 31.0, rank, sd)));
+	float pit = smoothstep(0.7, 0.86, n3(p * 92.0 + sd));
+	return cut * 0.0007 + n3(p * 24.0 + sd) * 0.0022 + n3(p * 71.0 + sd) * 0.0007 - pit * 0.0011;
+}
+float sw_lug(vec2 q) {   // tread plate: lens-shaped lugs, leaning left and right by turns
+	vec2 c = q / 0.0275;
+	vec2 id = floor(c);
+	vec2 f = (fract(c) - 0.5) * 0.0275;
+	float s = mod(id.x + id.y, 2.0) < 0.5 ? 0.7071 : -0.7071;
+	vec2 r = vec2(f.x * 0.7071 + f.y * s, f.y * 0.7071 - f.x * s) / vec2(0.0142, 0.0042);
+	return clamp((1.0 - r.x * r.x - abs(r.y)) * 1.7, 0.0, 1.0);
 }
 void fragment() {
 	vec3 col = COLOR.rgb;
@@ -620,7 +731,1016 @@ void fragment() {
 		rough = 0.5 + 0.2 * por;
 		spec = 0.35;
 		hh = year * 0.0002 - por * 0.0004;
+	} else if (mode == 65) {               // damask: heavy cloth, its pattern in the weave itself (u, v metres; alpha: how strongly it shows)
+		// ogees in a half drop, a seed head with two leaves in each
+		vec2 q = vec2(u / 0.17, v / 0.26);
+		q.y += 0.5 * mod(floor(q.x), 2.0);
+		vec2 p = vec2(abs(fract(q.x) - 0.5) * 0.17, (fract(q.y) - 0.5) * 0.26);
+		float aw = fwidth(u) + fwidth(v) + 1e-5;
+		float net = abs(p.x - 0.0425 - 0.0425 * cos(p.y * 24.166)) - 0.0034;
+		net = min(net, abs(0.1275 - p.x + 0.0425 * cos(p.y * 24.166)) - 0.0034);   // (its neighbors' share of it, so it runs on)
+		float yy = p.y + 0.004;
+		float bud = p.x - 0.021 * (1.0 - pow(abs(yy - 0.012) / 0.044, 1.6)) * step(abs(yy - 0.012), 0.044);
+		bud = max(bud, 0.0035 - abs(p.x - 0.011 * (1.0 - pow(abs(yy - 0.012) / 0.03, 2.0))) * step(abs(yy - 0.012), 0.03) - step(0.03, abs(yy - 0.012)));
+		vec2 lq = p - vec2(0.004, -0.044);
+		float lt = clamp(dot(lq, vec2(0.62, 0.785)) / 0.062, 0.0, 1.0);
+		float lside = dot(lq, vec2(0.785, -0.62)) - 0.013 * sin(lt * 3.14159);
+		float lf = abs(lside) - 0.0085 * sin(pow(lt, 0.7) * 3.14159);
+		if (lt <= 0.0 || lt >= 1.0) lf = 0.02;
+		float dd = min(net, min(bud, lf));
+		float fig = (1.0 - smoothstep(-aw * 0.6, aw * 0.6, dd)) * al;
+		float k = seen(150.0, w);
+		float tw = sin((u + v) * 900.0 + 1.2 * sin(v * 900.0)) * k;                       // twill in the ground, satin in the figure
+		float slub = n3(vec3(u * 16.0, v * 210.0, sd)) * 0.5 + n3(vec3(u * 210.0, v * 16.0, sd + 5.0)) * 0.5;
+		float worn = fb(vec3(u * 3.0, v * 2.2, sd + 2.0));
+		col *= 0.8 + 0.16 * slub + 0.24 * worn;
+		col *= mix(1.0 + 0.07 * tw, 1.0, fig) * mix(1.0 - 0.1 * al, 1.0, fig);
+		col = mix(col, col * 1.2 + vec3(0.022), fig);
+		col = mix(col, vec3(dot(col, vec3(0.33))) * 0.72 + col * 0.3, smoothstep(0.62, 0.85, fb(vec3(u * 9.0, v * 7.0, sd + 8.0))) * 0.22);   // (dust and age)
+		glow = col * fres * mix(0.1, 0.2, fig);
+		rough = mix(0.95, 0.56, fig);
+		spec = mix(0.12, 0.32, fig);
+		hh = (1.0 - smoothstep(-0.002 - aw, 0.002 + aw, dd)) * al * 0.0006 * seen(200.0, w) + tw * 0.00022 * (1.0 - fig) + slub * 0.0004 * k;
+	} else if (mode == 66) {               // galloon: gold lace woven in a strip (u metres along, v -1..1 across)
+		float aw = fwidth(v) + 1e-5;
+		float a = abs(fract(u / 0.046) - 0.5) * 2.0;
+		float vv = abs(v);
+		float loz = a + vv / 0.72;
+		float d1 = abs(loz - 0.86) - 0.13;
+		float d2 = loz - 0.42;
+		float d3 = length(vec2(1.0 - a, vv - 0.66) * vec2(1.0, 0.9)) - 0.15;
+		float rim = abs(vv - 0.9) - 0.055;
+		float awp = aw + fwidth(u) / 0.023;
+		float fig = 1.0 - smoothstep(-awp * 0.6, awp * 0.6, min(min(d1, d2), min(d3, rim)));
+		float k = seen(170.0, w);
+		float th = sin(u * 1500.0 + (fig > 0.5 ? 1.0 : -1.0) * v * 14.0) * k;
+		vec3 gold = col * (0.94 + 0.16 * th + 0.14 * n3(lp * 60.0 + sd)) * mix(1.0, room(rv, 0.4), 0.45) + 0.05;
+		vec3 ground = col * vec3(0.5, 0.4, 0.3) * (0.9 + 0.2 * th);
+		col = mix(ground, gold, fig);
+		rough = mix(0.8, 0.36, fig);
+		spec = 0.5;
+		metal = 0.3 * fig;
+		hh = fig * 0.0012 + th * 0.00025;
+	} else if (mode == 67) {               // embroidery in satin stitch (u along the thread, v across the threads, metres; alpha: how much metal thread)
+		float f = v / 0.0032;
+		float id = floor(f);
+		float k = seen(312.0, fwidth(v));
+		float rib = sqrt(max(sin(fract(f) * 3.14159), 0.0));
+		float r0 = h3(vec3(id, 2.0, sd));
+		float s = u / 0.034 + r0;
+		float ends = (1.0 - smoothstep(0.0, 0.05, abs(fract(s) - 0.5) * 2.0)) * k;
+		float tone = mix(0.5, h3(vec3(id, floor(s), sd + 3.0)), k);
+		float lit = n3(vec3(u * 14.0, v * 60.0, sd));
+		col *= 0.84 + 0.12 * mix(0.6, rib, k) + 0.16 * tone + 0.12 * lit;
+		col = mix(col, col * 0.6, ends * 0.55);
+		col *= mix(1.0, room(rv, 0.45), 0.4 * al);
+		glow = col * fres * 0.12;
+		rough = mix(0.55, 0.34, al) + 0.12 * tone;
+		spec = 0.5;
+		metal = 0.25 * al;
+		hh = (rib * 0.0009 - ends * 0.0006) * k + lit * 0.0004;
+	} else if (mode == 68) {               // twisted gold or silk cord, and fringe (u once round, v metres along; alpha: its thickness, m x 10)
+		float t = fract(u * 2.0 + v / max(al * 0.36, 0.004));
+		float ply = sqrt(max(sin(t * 3.14159), 0.0));
+		float k = seen(2.2 / max(al * 0.36, 0.004), w);
+		float fib = n3(vec3(t * 7.0, v * 90.0 + t * 4.0, sd)) * seen(200.0, w);
+		col *= mix(0.86, 0.42 + 0.68 * ply, k) + 0.16 * fib;
+		col = col * mix(1.0, room(rv, 0.4), 0.45) + 0.03;
+		rough = 0.42 + 0.2 * (1.0 - ply) * k;
+		spec = 0.5;
+		metal = 0.25;
+		hh = ply * al * 0.014 * k + fib * 0.0002;
+	} else if (mode == 69) {               // a shield's boards, painted or oiled, and hacked at (u across, v up, metres; alpha 1 painted, 0.5 bare; under 0.3 a rubbed edge)
+		float gr = n3(vec3(u * 130.0, v * 5.0, sd));
+		float year = 0.5 + 0.5 * sin((gr * 0.9 + n3(vec3(u * 22.0, v * 1.6, sd + 1.0)) * 6.0) * 6.28318);
+		vec3 wood = vec3(0.56, 0.38, 0.22) * (0.66 + 0.26 * year + 0.26 * gr);
+		float painted = smoothstep(0.7, 0.9, al);
+		float edge = 1.0 - smoothstep(0.1, 0.42, al);
+		wood = mix(col * (0.66 + 0.28 * year + 0.26 * gr), wood, painted);
+		// flaked first along the grain, and most near an edge
+		float fl = n3(vec3(u * 60.0, v * 13.0, sd + 4.0)) * 0.6 + n3(vec3(u * 170.0, v * 60.0, sd)) * 0.4;
+		float chip = smoothstep(0.7, 0.73, fl + 0.12 * (n3(vec3(u * 5.0, v * 4.0, sd + 9.0)) - 0.5)) * painted;
+		float lip = smoothstep(0.665, 0.7, fl) * painted - chip;
+		// cuts: long thin gashes, each its own way
+		float cut = 0.0;
+		for (int i = 0; i < 5; i++) {
+			float fi = float(i) * 7.3 + 1.7;
+			vec2 c0 = (vec2(h3(vec3(fi, 1.0, 3.0)), h3(vec3(fi, 5.0, 2.0))) - 0.5) * vec2(0.6, 0.7);
+			float an2 = 0.5 + 2.2 * h3(vec3(fi, 9.0, 4.0));
+			vec2 dr = vec2(cos(an2), sin(an2));
+			vec2 q = vec2(u, v) - c0;
+			float cl = 0.05 + 0.07 * h3(vec3(fi, 2.0, 8.0));
+			float al2 = clamp(abs(dot(q, dr)) / cl, 0.0, 1.0);
+			float wd = 0.0034 * (1.0 - al2 * al2);
+			cut = max(cut, (1.0 - smoothstep(wd * 0.5, wd + w * 0.6, abs(dot(q, vec2(-dr.y, dr.x))))) * step(al2, 0.99));
+		}
+		col *= 0.86 + 0.16 * gr + 0.12 * n3(lp * 7.0 + sd);
+		vec3 paint = mix(col, col * 0.72, lip);
+		col = mix(wood, paint, painted * (1.0 - chip));
+		col = mix(col, vec3(0.74, 0.56, 0.36), cut * 0.75);
+		col = mix(col, vec3(0.2, 0.12, 0.07), edge * 0.7);
+		rough = mix(0.66, 0.44, painted * (1.0 - chip)) + 0.1 * gr;
+		spec = 0.4;
+		hh = year * 0.0004 * (1.0 - painted) + gr * 0.0005 - chip * 0.0009 - cut * 0.003;
+	} else if (mode == 85) {               // dressed stone
+		vec3 n = normalize(ln);
+		float dirt = UV.x;
+		float big = n3(lp * 7.0 + sd);
+		float mid = n3(lp * 31.0 + sd);
+		float gr = n3(lp * 240.0) * seen(240.0, w) + 0.5 * (1.0 - seen(240.0, w));
+		float h0 = sw_dress(lp, n, sd);
+		float e = max(0.0008, w * 0.8);
+		float calm = 1.0 - smoothstep(0.002, 0.007, w);
+		vec3 slope = calm > 0.0 ? (vec3(sw_dress(lp + vec3(e, 0.0, 0.0), n, sd), sw_dress(lp + vec3(0.0, e, 0.0), n, sd), sw_dress(lp + vec3(0.0, 0.0, e), n, sd)) - h0) / e : vec3(0.0);
+		col *= 0.76 + 0.2 * big + 0.16 * mid + 0.2 * gr;
+		col *= 0.9 + 0.16 * smoothstep(0.0008, 0.0034, h0);
+		col = mix(col, col * vec3(1.1, 1.0, 0.86), smoothstep(0.5, 0.8, n3(lp * 5.0 + sd + 20.0)) * 0.5);
+		col = mix(col, vec3(0.86, 0.85, 0.82), smoothstep(0.8, 0.88, n3(lp * 430.0 + 7.0)) * 0.4 * seen(430.0, w));
+		col = mix(col, vec3(0.17, 0.165, 0.16), smoothstep(0.8, 0.88, n3(lp * 480.0 + 19.0)) * 0.4 * seen(480.0, w));
+		float rub = smoothstep(0.35, 0.8, (1.0 - al) + 0.5 * (n3(lp * 60.0 + sd) - 0.5));
+		col = mix(col, col * 1.2 + 0.05, rub * 0.75);
+		float grime = clamp(dirt * (0.55 + 0.75 * n3(lp * 26.0 + 3.0)), 0.0, 1.0);
+		col = mix(col, col * vec3(0.36, 0.33, 0.28), grime);
+		col = mix(col, vec3(0.25, 0.3, 0.13) * (0.7 + 0.6 * gr), smoothstep(0.52, 0.7, n3(lp * 11.0 + 40.0)) * smoothstep(0.35, 0.9, dirt) * 0.7);
+		N = sw_tilt(n, slope * calm * mix(0.55, 1.0, al), VIEW_MATRIX, MODEL_NORMAL_MATRIX);
+		NORMAL = N;
+		rough = 0.9 - 0.12 * rub;
+		spec = 0.22;
+	} else if (mode == 86) {               // tread plate (its lugs on what faces up in its own space)
+		vec3 n = normalize(ln);
+		float dirt = UV.x;
+		float on = smoothstep(0.9, 0.98, abs(n.y)) * step(0.5, al);
+		float see = seen(36.0, w);
+		float h0 = sw_lug(lp.xz);
+		float e = max(0.0005, w * 0.7);
+		vec3 slope = vec3(sw_lug(lp.xz + vec2(e, 0.0)) - h0, 0.0, sw_lug(lp.xz + vec2(0.0, e)) - h0) * 0.0019 / e;
+		float lug = mix(0.24, h0, see) * on;
+		float mot = fb(lp * 9.0 + sd);
+		float fine = n3(vec3(lp.x * 60.0, lp.y * 60.0, lp.z * 900.0)) * seen(900.0, w) + 0.5 * (1.0 - seen(900.0, w));
+		N = sw_tilt(n, slope * on * see + vec3(n3(lp * 45.0 + sd) - 0.5, 0.0, n3(lp * 45.0 + sd + 9.0) - 0.5) * 0.05, VIEW_MATRIX, MODEL_NORMAL_MATRIX);
+		NORMAL = N;
+		rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+		col *= 0.7 + 0.24 * mot + 0.1 * fine;
+		col *= mix(1.0, room(rv, 0.34), 0.7);
+		col = mix(col, vec3(0.86, 0.87, 0.89) * mix(1.0, room(rv, 0.15), 0.6), smoothstep(0.55, 0.95, h0) * on * see * 0.7);
+		col = mix(col, vec3(0.7, 0.71, 0.73), (1.0 - al) * 0.4);
+		col *= 1.0 - 0.42 * on * see * smoothstep(0.0, 0.12, h0) * (1.0 - smoothstep(0.12, 0.4, h0));
+		col = mix(col, col * vec3(0.42, 0.38, 0.33), clamp((dirt + 0.35 * (mot - 0.4) * on) * (1.0 - lug), 0.0, 1.0));
+		metal = 0.35;
+		rough = 0.42 + 0.2 * mot - 0.14 * lug;
+		spec = 0.6;
+	} else if (mode == 87) {               // baked paint on cast metal: knocked through to the primer and the metal along its arrises
+		float dirt = UV.x;
+		float nk = n3(lp * 95.0 + sd) * 0.5 + n3(lp * 230.0 + sd) * 0.3 + n3(lp * 31.0 + sd) * 0.2;
+		float gone = (1.0 - al) * 0.42 + nk - 0.94;
+		float bare = smoothstep(0.0, 0.025, gone);
+		float prim = smoothstep(-0.045, -0.02, gone) - bare;
+		float peel = n3(lp * 380.0) * seen(380.0, w);
+		col *= 0.93 + 0.1 * n3(lp * 14.0 + sd);
+		col *= mix(1.0, room(rv, 0.25), 0.22);
+		col = mix(col, col * 1.12 + 0.03, (1.0 - al) * 0.5);
+		col = mix(col, vec3(0.42, 0.4, 0.37), prim * 0.85);
+		col = mix(col, vec3(0.62, 0.63, 0.65) * (0.72 + 0.4 * n3(lp * 160.0)) * mix(1.0, room(rv, 0.3), 0.5), bare);
+		float grime = clamp(dirt * (0.5 + 0.8 * n3(lp * 60.0 + 3.0)), 0.0, 1.0);
+		col = mix(col, col * vec3(0.4, 0.36, 0.31), grime * 0.85);
+		col *= 1.0 - 0.1 * smoothstep(0.55, 0.8, fb(lp * 24.0 + sd + 9.0));
+		metal = 0.4 * bare;
+		rough = mix(0.36, 0.42, bare) + 0.4 * grime;
+		spec = 0.5;
+		hh = peel * 0.00007 - bare * 0.00025;
+	} else if (mode == 88) {               // cast bronze or gilt: brown in its hollows, green where the wet lies, rubbed bright
+		float dirt = UV.x;
+		float mot = fb(lp * 30.0 + sd);
+		float d1 = n3(lp * 120.0 + sd);
+		float rub = smoothstep(0.25, 0.9, (1.0 - al) + 0.5 * (mot - 0.5));
+		vec3 old = col * vec3(0.52, 0.46, 0.42) * (0.75 + 0.5 * mot);
+		col = mix(old, col * (0.92 + 0.16 * d1), 0.55 + 0.45 * rub);
+		col *= mix(1.0, room(rv, 0.3), 0.6);
+		col = mix(col, col * 1.25 + 0.05, rub * 0.7);
+		col = mix(col, vec3(0.2, 0.36, 0.29) * (0.7 + 0.6 * d1), smoothstep(0.45, 0.7, fb(lp * 17.0 + sd + 5.0) * 0.6 + dirt * 0.55) * (1.0 - rub) * 0.65);
+		col = mix(col, col * 0.45, dirt * 0.5);
+		metal = 0.45;
+		rough = 0.4 + 0.2 * mot - 0.1 * rub;
+		spec = 0.6;
+		hh = mot * 0.0012 + d1 * 0.0003 * seen(120.0, w);
+	} else if (mode == 89) {               // old oiled oak (UV2.x the way its grain runs in x and y)
+		float dirt = UV.x;
+		vec2 gd = vec2(cos(UV2.x), sin(UV2.x));
+		vec3 q = vec3(dot(lp.xy, gd), dot(lp.xy, vec2(-gd.y, gd.x)), lp.z);
+		vec2 heart = vec2(0.09 * (h3(vec3(sd, 1.0, 2.0)) - 0.5), -0.035 - 0.06 * h3(vec3(sd, 3.0, 4.0)));
+		vec2 off = q.yz - heart + 0.016 * (vec2(n3(vec3(q.x * 3.1, q.y * 9.0, sd)), n3(vec3(q.x * 2.3, q.y * 7.0, sd + 5.0))) - 0.5);
+		float rg = length(off) * 175.0 + 0.8 * n3(vec3(q.x * 5.0, q.yz * 40.0) + sd);
+		float rp = fract(rg);
+		float late = mix(0.4, smoothstep(0.3, 0.85, rp) * (1.0 - smoothstep(0.92, 1.0, rp)), seen(175.0, w));
+		float fib = n3(vec3(q.x * 14.0, q.yz * 380.0) + sd) * seen(380.0, w) + 0.5 * (1.0 - seen(380.0, w));
+		float por = smoothstep(0.66, 0.84, n3(vec3(q.x * 34.0, q.yz * 520.0) + sd)) * (1.0 - late) * seen(520.0, w);
+		float big = n3(vec3(q.x * 2.2, q.yz * 13.0) + sd);
+		col *= 0.8 + 0.3 * big + 0.16 * (fib - 0.5);
+		col = mix(col, col * vec3(0.62, 0.55, 0.49), late * 0.52);
+		col *= 1.0 - 0.5 * por;
+		float ck = smoothstep(0.78, 0.83, n3(vec3(q.x * 2.6, q.yz * 75.0) + sd + 30.0)) * seen(75.0, w);   // (a few drying cracks)
+		col *= 1.0 - 0.62 * ck;
+		float rub = smoothstep(0.3, 0.85, (1.0 - al) + 0.5 * (big - 0.5));
+		col = mix(col, col * 1.3 + 0.045, rub * 0.7);
+		col = mix(col, col * vec3(0.4, 0.36, 0.33), clamp(dirt * (0.5 + 0.8 * n3(lp * 40.0 + 3.0)), 0.0, 1.0));
+		rough = 0.62 + 0.14 * late - 0.16 * rub + 0.15 * dirt;
+		spec = 0.32;
+		hh = (fib * 0.00022 - por * 0.0004 - late * 0.0003 - ck * 0.0012) + big * 0.0009;
 	}
+	if (mode == 50) {                      // glazed china (u once round, v out to the rim; 10 more: flat uvs; v 2 and up: under it; alpha 0: bare clay)
+		bool lvl = u > 5.0;
+		vec2 p = lvl ? UV - 10.0 : v * vec2(cos(an), sin(an));
+		float r = lvl ? length(p) : v;
+		float a = lvl ? atan(p.y, p.x) : an;
+		float top = step(r, 1.5) * al;
+		float e = 0.003 + w * 2.4;                                       // (how soft a brush's edge is drawn from here)
+		float dab = n3(vec3(p * 17.0, sd)) * 0.6 + n3(vec3(p * 45.0, sd + 3.0)) * 0.4;
+		vec3 blue = mix(vec3(0.07, 0.15, 0.42), vec3(0.27, 0.42, 0.7), smoothstep(0.25, 0.75, dab));
+		vec3 rust = vec3(0.66, 0.24, 0.12) * (0.85 + 0.3 * dab);
+		// a vine round the rim: a wave, a leaf off each bend, three berries where it crosses
+		float cx = a / 6.28318 * 14.0;
+		float fx = fract(cx);
+		float cell = 0.39;                                               // (a repeat's length, the plate's radius 1)
+		vec2 q = vec2(fx * cell, r - 0.873 + 0.004 * (dab - 0.5));
+		float stem = 1.0 - smoothstep(0.0035, 0.0035 + e, abs(q.y - 0.02 * sin(fx * 6.28318)));
+		float lf = 0.0;
+		float vein = 0.0;
+		for (int i = 0; i < 4; i++) {
+			float s1 = i < 2 ? 1.0 : -1.0;
+			float s2 = (i == 0 || i == 2) ? 1.0 : -1.0;
+			vec2 b = vec2((i < 2 ? 0.25 : 0.75) * cell, 0.02 * s1);
+			vec2 d = normalize(vec2(0.9 * s2, s2 > 0.0 ? s1 * 0.42 : -s1 * 0.75));
+			vec2 m = q - b;
+			vec2 l = vec2(dot(m, d), dot(m, vec2(-d.y, d.x)));
+			float x = l.x / 0.088;
+			float half_w = 0.0165 * pow(max(sin(clamp(x, 0.0, 1.0) * 3.14159), 0.0), 0.8) * (1.25 - 0.5 * x);
+			float in_it = (1.0 - smoothstep(-e * 0.5, e * 0.5, abs(l.y) - half_w)) * step(0.0, x) * step(x, 1.0);
+			lf = max(lf, in_it);
+			vein = max(vein, in_it * (1.0 - smoothstep(0.0012, 0.0022 + e * 0.5, abs(l.y))) * step(x, 0.8));
+		}
+		float berry = 0.0;
+		for (int i = 0; i < 3; i++) {
+			vec2 b = vec2(0.5 * cell, 0.0) + vec2(cos(float(i) * 2.094 + 0.5), sin(float(i) * 2.094 + 0.5)) * 0.0135;
+			berry = max(berry, 1.0 - smoothstep(0.009, 0.009 + e, length(q - b)));
+		}
+		float rings = max(1.0 - smoothstep(0.0045, 0.0045 + e, abs(r - 0.952)), 1.0 - smoothstep(0.002, 0.002 + e, abs(r - 0.932)) * 1.0);
+		rings = max(rings, 1.0 - smoothstep(0.003, 0.003 + e, abs(r - 0.803)));
+		// a little flower in the middle of the well
+		float pet = 0.1 * (0.5 + 0.5 * pow(abs(cos(a * 4.0)), 0.6));
+		float flower = (1.0 - smoothstep(pet - e, pet + e, r)) * smoothstep(0.024, 0.024 + e, r);
+		flower *= 0.55 + 0.45 * smoothstep(0.02, 0.1, r);
+		float ink = max(max(stem, lf * (0.72 + 0.28 * dab)), max(rings, flower)) * (1.0 - vein * 0.7);
+		ink *= 0.8 + 0.25 * dab;
+		berry = max(berry, 1.0 - smoothstep(0.015, 0.015 + e, r));
+		col *= 0.965 + 0.05 * n3(vec3(p * 2.3, sd + 8.0));
+		col = mix(col, col * vec3(0.85, 0.91, 0.95), exp(-pow((r - 0.715) / 0.04, 2.0)) * 0.6 * top);   // the glaze lies thicker in the curve
+		float crk = 1.0 - smoothstep(0.0, 0.028, abs(n3(vec3(p * 11.0 + 2.0 * n3(vec3(p * 4.0, sd)), sd)) - 0.5));
+		col = mix(col, vec3(0.62, 0.52, 0.4), crk * 0.13 * seen(120.0, w) * al);
+		col = mix(col, blue, ink * 0.9 * top);
+		col = mix(col, rust, berry * 0.92 * top);
+		float lip = smoothstep(0.972, 0.985, r + 0.02 * (dab - 0.5)) * step(r, 1.5);
+		col = mix(col, vec3(0.5, 0.3, 0.14) * (0.8 + 0.5 * dab), lip * (0.55 + 0.4 * smoothstep(0.3, 0.5, dab)));
+		float scr = 0.0;
+		for (int i = 0; i < 4; i++) {                                    // knife marks in the well
+			float fi = float(i) + sd;
+			vec2 d = vec2(cos(fi * 1.7), sin(fi * 1.7));
+			float across = dot(p, vec2(-d.y, d.x)) + 0.06 * sin(dot(p, d) * 2.0 + fi);
+			scr = max(scr, line(fract(across * 6.0 + fi * 0.37) - 0.5, 0.011 + w * 7.0) * smoothstep(0.66, 0.76, n3(vec3(p * 3.4, fi * 3.0))));
+		}
+		scr *= smoothstep(0.7, 0.62, r);
+		col = mix(col, vec3(0.55, 0.55, 0.55), scr * 0.26);
+		col = mix(col, COLOR.rgb * (0.86 + 0.2 * n3(lp * 180.0)), 1.0 - al);
+		float rm = room(rv, 0.05);
+		col *= mix(1.0, rm, 0.2 * al);
+		col += vec3(0.95, 0.98, 1.0) * (smoothstep(1.02, 1.5, rm) * 0.2 + fres * 0.12) * al;
+		rough = mix(0.9, 0.1 + 0.25 * scr, al);
+		spec = mix(0.2, 0.6, al);
+		hh = (ink * 0.00012 * top + n3(lp * 24.0) * 0.0006 * al) ;
+	} else if (mode == 51) {               // cookware (v 0 foot to 1 rim; 2 rim to 3 middle inside; 5 cast; alpha 1 bright, 0 anodized)
+		float outer = step(v, 1.5);
+		float inner = step(1.5, v) * step(v, 3.5);
+		float cast = step(3.5, v);
+		float k1 = seen(300.0, fwidth(v));
+		float ring = mix(0.5, n3(vec3(v * 300.0, u * 5.0, sd)) * 0.6 + n3(vec3(v * 760.0, u * 3.0, sd + 4.0)) * 0.4, k1) * (1.0 - cast) + 0.5 * cast;
+		float mot = fb(lp * 9.0 + sd);
+		float fine = fb(lp * 38.0 + sd + 5.0);
+		float rm = room(normalize(rv + vec3(0.0, (ring - 0.5) * 0.45, 0.0)), mix(0.34, 0.1, al) + 0.12 * mot);
+		rm = mix(rm, max(rm, 0.84) + 0.1 * smoothstep(0.9, 1.4, rm), 0.72 * al);   // (kitchen steel is never as black as a mirror would be)
+		float az = atan(rv.x, rv.z) + (ring - 0.5) * 0.12;
+		float bands = 0.42 * exp(-pow((az + 0.62) / 0.2, 2.0)) + 0.2 * exp(-pow((az + 0.12) / 0.07, 2.0)) + 0.26 * exp(-pow((az - 1.5) / 0.3, 2.0)) - 0.2 * exp(-pow((az - 0.62) / 0.3, 2.0)) - 0.14 * exp(-pow((az + 1.35) / 0.25, 2.0));
+		rm += bands * mix(0.45, 1.0, al) * (1.0 - 0.6 * cast);
+		vec3 wn = (INV_VIEW_MATRIX * vec4(N, 0.0)).xyz;
+		vec2 lean = wn.xz;                                               // a spun dome: light runs out from its middle in two fans
+		float tilt = length(lean);
+		float fan = exp(-pow(dot(vec2(-lean.y, lean.x) / max(tilt, 0.001), rv.xz) / 0.2, 2.0)) * smoothstep(0.03, 0.14, tilt) * smoothstep(0.55, 0.85, wn.y);
+		rm += (0.34 * fan - 0.2 * smoothstep(0.55, 0.85, wn.y) * step(0.9, v) * step(v, 1.5)) * (0.75 + 0.5 * ring);
+		vec3 bare = vec3(0.72, 0.73, 0.75);
+		float worn = (1.0 - al) * (smoothstep(0.965, 0.99, v) * step(v, 1.02) * (0.35 + 0.5 * smoothstep(0.4, 0.6, fine)) + cast * smoothstep(0.62, 0.74, fine) * 0.35);
+		col = mix(col, bare, worn * 0.8);
+		col *= mix(mix(0.8, 1.1, rm), rm, al) * (0.92 + 0.14 * mot) * (0.96 + 0.09 * ring);
+		// heat: straw, then blue, then burnt on, up from the foot
+		float hv = v + 0.3 * (mot - 0.47) + 0.08 * (fine - 0.5);
+		col = mix(col, col * vec3(1.06, 0.88, 0.58), outer * al * smoothstep(0.62, 0.3, hv) * 0.75);
+		col = mix(col, col * vec3(0.66, 0.68, 1.02), outer * al * exp(-pow((hv - 0.25) / 0.06, 2.0)) * 0.6);
+		float burnt = outer * smoothstep(0.24, 0.06, hv + 0.22 * (fine - 0.5));
+		burnt = max(burnt, outer * smoothstep(0.7, 0.84, n3(lp * vec3(34.0, 20.0, 34.0) + sd) + 0.14 * (fine - 0.5)) * smoothstep(0.42, 0.16, v) * 0.45);
+		col = mix(col, vec3(0.1, 0.066, 0.045) * (0.6 + 0.9 * fine), burnt * 0.82);
+		// inside: darker down in it, a brown tide on the floor
+		col *= mix(1.0, 0.86, inner * smoothstep(2.0, 2.65, v));
+		float seared = inner * smoothstep(2.67, 2.9, v + 0.22 * (mot - 0.47) + 0.12 * (fine - 0.5));
+		col = mix(col, col * vec3(0.84, 0.71, 0.54), seared * (0.4 + 0.5 * smoothstep(0.15, 0.85, fine)));
+		col = mix(col, col * vec3(0.55, 0.42, 0.32), seared * smoothstep(0.45, 0.95, n3(lp * 46.0 + sd) * 0.6 + fine * 0.5) * 0.7);
+		float sc = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float fi = float(i) * 2.3 + sd;
+			vec3 d = normalize(vec3(sin(fi * 3.0), 0.5 * cos(fi * 5.0), cos(fi * 2.0)));
+			sc = max(sc, line(fract(dot(lp, d) * 19.0 + 0.2 * n3(lp * 6.0 + fi)) - 0.5, 0.012 + w * 9.0) * smoothstep(0.64, 0.72, n3(lp * 13.0 + fi * 5.0)));
+		}
+		col += sc * 0.055 * (1.0 - burnt) * seen(260.0, w);
+		col = mix(col, vec3(0.92, 0.96, 1.0) * max(COLOR.r, 0.5), fres * 0.3 * (1.0 - burnt));
+		metal = 0.2 * (1.0 - burnt);
+		rough = mix(mix(0.42, 0.2, al), 0.8, burnt) + 0.12 * mot;
+		spec = 0.65;
+		hh = ring * 0.00007 * k1 + mot * 0.0022 + burnt * fine * 0.0012;
+	} else if (mode == 52) {               // worktop steel, used (alpha 1 brushed, in the flat; 0 rubbed bright: an edge, a ground bevel)
+		bool lies = abs(ln.y) > 0.6;
+		vec2 g = lies ? lp.xz : (abs(ln.x) > 0.6 ? lp.zy : lp.xy);       // (its grain runs level: along x, or along z on an end)
+		float blade = step(5.0, u);                                       // (10 on its u: a knife, everything finer)
+		g *= 1.0 + 3.0 * blade;
+		float fw = fwidth(g.y);
+		float br = mix(0.5, n3(vec3(g.x * 5.0, g.y * 900.0, sd)), seen(900.0, fw)) * 0.45 + mix(0.5, n3(vec3(g.x * 1.8, g.y * 240.0, sd + 2.0)), seen(240.0, fw)) * 0.55;
+		float big = fb(lp * 2.4 + sd);
+		float mot = fb(lp * 8.0 + sd + 4.0);
+		float sw = 0.0;                                                  // scrubbed in circles
+		for (int i = 0; i < 3; i++) {
+			float fi = float(i);
+			vec2 m = g - vec2(0.42 * sin(fi * 2.1 + 0.7 + sd), 0.36 * cos(fi * 3.3 + sd));
+			sw += (mix(0.5, n3(vec3(length(m) * 330.0, atan(m.y, m.x) * 1.4, fi)), seen(330.0, w)) - 0.5) * smoothstep(0.5, 0.68, fb(vec3(g * 3.0, fi * 7.0)));
+		}
+		float sc = 0.0;                                                  // cut and dragged across
+		for (int i = 0; i < 4; i++) {
+			float fi = float(i) * 1.9 + sd;
+			vec2 d = vec2(cos(fi * 2.7), sin(fi * 2.7));
+			float across = dot(g, vec2(-d.y, d.x)) + 0.025 * sin(dot(g, d) * 5.0 + fi * 4.0);
+			sc = max(sc, line(fract(across * 8.0 + fi) - 0.5, 0.007 + w * 5.0) * smoothstep(0.65, 0.73, n3(vec3(g * 5.0, fi * 3.0))));
+		}
+		sc *= seen(150.0, w) * al * (1.0 - 0.85 * blade);
+		float wet = 0.0;                                                 // rings left by a wet pan or glass
+		if (lies) {
+			vec2 c = floor(g / 0.52);
+			float hh1 = h3(vec3(c, 3.0));
+			vec2 o = (c + 0.3 + 0.4 * vec2(h3(vec3(c, 1.0)), h3(vec3(c, 2.0)))) * 0.52;
+			float rr = length(g - o) - mix(0.045, 0.105, h3(vec3(c, 5.0)));
+			wet = (1.0 - smoothstep(0.0015, 0.0045 + w, abs(rr))) * step(0.45, hh1) * smoothstep(0.35, 0.6, n3(vec3(g * 21.0, 1.0))) * al;
+			wet += 0.25 * (1.0 - smoothstep(-0.02, 0.0, rr)) * step(0.45, hh1) * al;
+		}
+		vec3 across = lies ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+		float rm = room(normalize(rv + across * (br - 0.5 + sw * 0.6) * 0.5 * al), mix(0.08, 0.34, al) + 0.1 * mot);
+		float coarse = mix(0.5, n3(vec3(g.x * 0.9, g.y * 75.0, sd + 6.0)), seen(75.0, fw));
+		float sheen = 0.5 + 0.5 * sin(dot(g, vec2(2.3, 0.7)) + rv.x * 4.2 + rv.z * 2.4 + 0.8 * (big - 0.5) + sd);   // (broad smears of light that move with you)
+		sheen = 0.65 * smoothstep(0.25, 1.0, sheen) + 0.35 * smoothstep(0.8, 1.0, 0.5 + 0.5 * sin(dot(g, vec2(5.1, 1.3)) + rv.x * 7.0 + 1.0));
+		sheen = mix(sheen, 0.72, blade);
+		rm = mix(rm, max(rm, 0.84) + 0.1 * smoothstep(0.95, 1.4, rm), mix(0.5, lies ? 0.82 : 0.6, al));   // (brushed, it never goes as dark as a mirror would)
+		rm *= mix(1.0, 0.8 + 0.3 * sheen + 0.12 * (coarse - 0.5), al);
+		col *= rm * (0.88 + 0.16 * big + 0.06 * (mot - 0.5)) * (0.95 + 0.1 * br + 0.12 * sw * al);
+		col *= mix(vec3(1.0), vec3(0.97, 0.985, 1.02), smoothstep(0.4, 0.65, mot) * al);
+		col = mix(col, col * vec3(0.86, 0.85, 0.82), clamp(wet, 0.0, 1.0) * 0.6);
+		col += sc * (0.10 - 0.16 * step(0.5, n3(vec3(g * 2.0, 9.0))));
+		float nick = smoothstep(0.86, 0.91, n3(lp * 85.0 + sd)) * (1.0 - al) * (1.0 - blade);
+		col = mix(col * mix(1.07, 1.0, al), vec3(0.36, 0.36, 0.38), nick * 0.4);
+		col = mix(col, vec3(0.92, 0.96, 1.0), fres * 0.25);
+		metal = 0.18;
+		rough = mix(0.17, 0.36, al) + 0.12 * mot + 0.1 * wet;
+		spec = 0.65;
+		hh = br * 0.00005 * al - sc * 0.00012 - nick * 0.0005 + smoothstep(0.62, 0.85, n3(lp * 6.5 + sd + 2.0)) * 0.0011 * al;
+	} else if (mode == 53) {               // stoved enamel, used (alpha 1 in the flat, 0 on an edge: there it chips)
+		float edge = 1.0 - al;
+		float n1 = n3(lp * 27.0 + sd) * 0.62 + n3(lp * 74.0 + sd) * 0.38;
+		float big = fb(lp * 3.1 + sd);
+		float knock = smoothstep(0.56, 0.7, n3(lp * 5.3 + sd + 4.0)) * 0.75 + 0.25 * smoothstep(0.5, 0.15, lp.y);   // (knocked here and there, and low down)
+		float lim = mix(0.97, mix(0.86, 0.7, knock), smoothstep(0.3, 1.0, edge));
+		float chip = smoothstep(lim, lim + 0.012, n1);
+		float ground = smoothstep(lim - 0.028, lim - 0.018, n1) - chip;
+		float halo = smoothstep(lim - 0.12, lim, n1) - chip;
+		float grit = n3(lp * 160.0);
+		col *= 0.93 + 0.13 * big;
+		col = mix(col, col * vec3(0.9, 0.86, 0.74), smoothstep(0.55, 0.85, edge) * 0.35);            // hands and dust, where it turns
+		float low = smoothstep(0.42, 0.1, lp.y + 0.25 * (fb(lp * vec3(6.0, 2.0, 6.0)) - 0.5));
+		col = mix(col, col * vec3(0.72, 0.66, 0.55), low * 0.4);
+		col = mix(col, col * vec3(0.85, 0.66, 0.45), halo * 0.3);
+		float rm = room(rv, 0.1);
+		col *= mix(1.0, rm, 0.3);
+		col += vec3(0.92, 0.97, 1.0) * (fres * 0.13 + smoothstep(1.02, 1.45, rm) * 0.16);
+		col = mix(col, vec3(0.9, 0.9, 0.87), ground * 0.85);
+		col = mix(col, mix(vec3(0.17, 0.16, 0.16), vec3(0.36, 0.2, 0.12), smoothstep(0.4, 0.75, grit)), chip);
+		float wipe = n3(vec3(lp.x * 3.0 + lp.z * 3.0, lp.y * 40.0, 2.0)) * seen(40.0, w);
+		rough = mix(0.13 + 0.12 * wipe + 0.25 * low, 0.8, chip);
+		spec = 0.55;
+		hh = n3(lp * 55.0) * 0.00025 * seen(55.0, w) - (chip + 0.4 * ground) * 0.0011;
+	} else if (mode == 54) {               // alpha 0 rubber, dusty where it faces up; 1 cast iron, seasoned
+		float g = n3(lp * 210.0 + sd) * seen(210.0, w);
+		float big = fb(lp * 14.0 + sd);
+		vec3 rb = col * (0.84 + 0.2 * big) + 0.05 * smoothstep(0.3, 0.9, ln.y) * big;
+		vec3 ir = col * (0.72 + 0.4 * big + 0.12 * g) * mix(1.0, room(rv, 0.4), 0.55);
+		ir = mix(ir, ir * vec3(1.35, 1.05, 0.8) + vec3(0.02, 0.01, 0.0), smoothstep(0.5, 0.75, big) * 0.28);
+		col = mix(rb, ir, al);
+		rough = mix(0.82, 0.42 + 0.15 * g, al);
+		spec = mix(0.25, 0.5, al);
+		hh = (g * 0.0004 + big * 0.0008) * mix(0.3, 1.0, al);
+	}
+	// (55 to 59: the kitchen fittings, finish_kitchen_fittings.gd)
+	if (mode == 55) {                      // boards whose grain follows the UVs (u metres along the board, v across; u over 50: a sawn end;
+		bool cut_end = u > 50.0;           // alpha 1 the face, 0 its edges; UV2.y over 1: a worktop, cut on and stood on)
+		float used = step(1.0, UV2.y);
+		float bd = fract(UV2.y) * 57.0;
+		vec2 g = vec2(cut_end ? u - 100.0 : u, v);
+		float wu = fwidth(g.x) + 1e-6;
+		float wv = fwidth(g.y) + 1e-6;
+		// a board out of a log: the rings are circles round a pith that wanders beside it, so they run out in arches
+		float off = (h3(vec3(bd, 1.0, 1.0)) - 0.5) * 0.2;
+		float deep = 0.012 + 0.05 * h3(vec3(bd, 5.0, 2.0)) + 0.085 * (n3(vec3(g.x * 1.7, bd, 3.0)) - 0.35);
+		vec2 q = vec2(g.y - off + 0.014 * (n3(vec3(g.x * 3.1, g.y * 13.0, bd)) - 0.5), deep);
+		vec2 kn = vec2((floor(g.x / 0.62) + 0.2 + 0.6 * h3(vec3(floor(g.x / 0.62), bd, 4.0))) * 0.62, (h3(vec3(floor(g.x / 0.62), bd, 9.0)) - 0.5) * 0.06);
+		float kd = length((g - kn) * vec2(0.62, 1.0));
+		float knot = step(0.74, h3(vec3(floor(g.x / 0.62), bd, 6.0))) * (1.0 - used) * (cut_end ? 0.0 : 1.0);
+		float rr = cut_end ? length(g - vec2(off * 0.6, 0.05)) : length(q) + knot * 0.035 * exp(-kd * 38.0);
+		float ring = fract(rr * 118.0 + bd);
+		float year = smoothstep(0.0, 0.7, ring) * (1.0 - smoothstep(0.86, 1.0, ring));
+		year = mix(0.5, year, seen(118.0, max(wu, wv)));
+		float fib = n3(vec3(g.x * 7.0, g.y * 420.0, bd)) * seen(420.0, wv) + 0.5 * (1.0 - seen(420.0, wv));
+		float por = smoothstep(0.66, 0.8, n3(vec3(g.x * 26.0, g.y * 760.0, bd + 2.0))) * seen(760.0, wv) * (0.35 + 0.65 * year);
+		float big = n3(vec3(g.x * 2.3, g.y * 7.0, bd + 8.0));
+		if (cut_end) {
+			fib = n3(lp * 340.0) * seen(340.0, w);
+			por = 0.4 * fib;
+		}
+		col *= 0.86 + 0.16 * big + 0.1 * (fib - 0.5);
+		col = mix(col, col * vec3(0.7, 0.58, 0.46), (0.2 + 0.42 * year) * 0.62);
+		col *= 1.0 - 0.3 * por;
+		col = mix(col, col * vec3(0.46, 0.34, 0.26), knot * smoothstep(0.021, 0.006, kd + 0.004 * fib));
+		if (cut_end) col *= vec3(0.74, 0.68, 0.62);
+		float e = 1.0 - al;
+		float nz = n3(lp * 23.0 + bd) * 0.6 + n3(lp * 96.0 + bd) * 0.4;
+		float rub = smoothstep(0.62, 1.05, e * 0.92 + (nz - 0.5) * 0.8) * step(0.02, e) * (1.0 - used);
+		col = mix(col, min(COLOR.rgb * vec3(1.22, 1.24, 1.24) + 0.05, vec3(1.0)) * (0.86 + 0.2 * fib), rub * 0.6);
+		rough = 0.42 + 0.16 * big + 0.16 * por + 0.2 * rub;
+		spec = 0.42;
+		hh = year * 0.00012 - por * 0.00022 + fib * 0.00005;
+		if (used > 0.5 && !cut_end) {
+			float joint = smoothstep(0.35, 0.95, e);                       // crumbs and oil in the joints
+			col = mix(col, vec3(0.2, 0.12, 0.07), joint * 0.72);
+			float cuts = 0.0;
+			for (int i = 0; i < 4; i++) {                                  // the marks of the knife
+				float fi = float(i);
+				vec2 d = vec2(cos(fi * 0.83 + 0.35), sin(fi * 0.83 + 0.35));
+				float across = dot(lp.xz, vec2(-d.y, d.x)) + 0.012 * sin(dot(lp.xz, d) * 7.0 + fi * 2.0);
+				cuts = max(cuts, line(fract(across * 11.0 + fi * 0.37) - 0.5, 0.012 + wv * 11.0) * smoothstep(0.66, 0.74, n3(vec3(lp.xz * 6.5, fi * 3.0 + 2.0))) * (1.0 - smoothstep(0.002, 0.006, wv)));
+			}
+			col = mix(col, COLOR.rgb * 1.12 + 0.06, cuts * 0.5);
+			float patches = fb(lp * 3.2 + 4.0);
+			col *= 0.9 + 0.2 * patches;
+			float cup = 0.0;                                               // a ring where a wet pot stood
+			vec2 cc = floor(lp.xz * 1.6);
+			if (h3(vec3(cc, 5.0)) > 0.62) {
+				float cr = length(fract(lp.xz * 1.6) - 0.5) / 1.6;
+				cup = line(cr - 0.105 - 0.02 * h3(vec3(cc, 8.0)), 0.007) * smoothstep(0.3, 0.6, n3(vec3(lp.xz * 13.0, 3.0)));
+			}
+			col = mix(col, col * vec3(0.62, 0.5, 0.42), cup * 0.45);
+			rough = 0.3 + 0.24 * patches + 0.12 * cuts + 0.25 * joint;
+			hh -= cuts * 0.0002;
+		}
+	} else if (mode == 56) {               // painted joinery (u metres along the brush, v across; alpha 1 the face, 0 its edges, where it has worn through)
+		float st1 = n3(vec3(u * 5.0, v * 460.0, sd)) * seen(460.0, fwidth(v)) + 0.5 * (1.0 - seen(460.0, fwidth(v)));
+		float st2 = n3(vec3(u * 2.2, v * 130.0, sd + 4.0)) * seen(130.0, fwidth(v)) + 0.5 * (1.0 - seen(130.0, fwidth(v)));
+		float big = n3(lp * 3.7 + sd);
+		col *= 0.975 + 0.03 * (big - 0.5) + 0.05 * (st2 - 0.5) + 0.04 * (st1 - 0.5);
+		float e = 1.0 - al;
+		float nz = n3(lp * 27.0 + sd) * 0.5 + n3(lp * 88.0 + sd) * 0.32 + n3(lp * 230.0 + sd) * 0.18 + 0.22 * (n3(lp * 5.5 + sd * 2.0) - 0.5);
+		float t = e * 0.9 + (nz - 0.5) * 1.15;
+		float bare = smoothstep(1.1, 1.14, t) * step(0.02, e);
+		float lip = smoothstep(1.0, 1.09, t) * step(0.02, e) - bare;
+		vec3 wood = vec3(0.6, 0.42, 0.26) * (0.72 + 0.5 * n3(vec3(u * 9.0, v * 210.0, sd)));
+		col = mix(col, col * vec3(0.84, 0.8, 0.74), clamp(lip, 0.0, 1.0) * 0.7);
+		col = mix(col, wood, bare * 0.92);
+		col *= mix(1.0, room(rv, 0.4), 0.1);
+		rough = mix(0.3 + 0.12 * st2, 0.75, bare);
+		spec = 0.45;
+		hh = (st1 * 0.00004 + st2 * 0.00011) * (1.0 - bare) - bare * 0.00035;
+	} else if (mode == 57) {               // a glazed tile (alpha 1 the face, 0 its rounded edge, where the glaze ran thin)
+		float tone = h3(vec3(floor(sd * 40.0), 2.0, 7.0));
+		float cloud = n3(lp * 15.0 + sd);
+		col *= 0.9 + 0.12 * tone + 0.07 * cloud;
+		float crz = 1.0 - smoothstep(0.0, 0.035, abs(n3(lp * 82.0 + 1.5 * n3(lp * 31.0)) - 0.5));
+		col = mix(col, col * vec3(0.8, 0.76, 0.68), crz * 0.3 * seen(82.0, w));
+		col = mix(col, col * vec3(0.8, 0.76, 0.7), (1.0 - al) * 0.6);
+		col *= mix(1.0, room(rv, 0.05), 0.3);
+		col += vec3(0.9, 0.95, 1.0) * fres * 0.14;
+		rough = 0.09 + 0.08 * cloud;
+		spec = 0.6;
+		hh = n3(lp * 17.0 + sd) * 0.0011;
+	} else if (mode == 58) {               // a kitchen's walls (u along the wall, v height, metres; alpha 1 tiles, 0.88 plaster,
+		float wu = fwidth(u) + 1e-6;       // 0.75 glazed trim, 0.5 paint, 0.1 kitchen paper, 0 the end of a paper roll)
+		float wv = fwidth(v) + 1e-6;
+		if (al > 0.94) {
+			vec2 t = vec2(u / 0.1875, (v - 0.12) / 0.108);                 // running bond, 0.1875 x 0.108
+			float row = floor(t.y);
+			t.x += 0.5 * mod(row, 2.0);
+			vec2 id = vec2(floor(t.x), row);
+			vec2 f = fract(t);
+			vec2 d = vec2(min(f.x, 1.0 - f.x) * 0.1875, min(f.y, 1.0 - f.y) * 0.108);
+			float h1 = h3(vec3(id, 3.0));
+			float h2 = h3(vec3(id, 11.0));
+			float cd = min(d.x, d.y);
+			vec2 q = max(vec2(0.0075) - d, vec2(0.0));                     // (rounded corners)
+			cd = min(cd, 0.0075 - length(q));
+			float far = max(wu, wv);
+			float grout = 1.0 - smoothstep(0.0022 - far * 0.5, 0.0032 + far * 0.7, cd);
+			float roll = 1.0 - smoothstep(0.003, 0.0115, cd);              // the edge the glaze ran off
+			float near = 1.0 - smoothstep(0.0015, 0.006, far);
+			vec3 tile = col * (0.8 + 0.3 * h1);
+			tile = mix(tile, tile * vec3(0.86, 1.03, 1.1), h2 * 0.55);
+			float cloud = n3(vec3(u * 13.0, v * 21.0, h1 * 40.0));
+			tile *= 0.93 + 0.14 * cloud;
+			tile = mix(tile, tile * 1.18 + 0.03, roll * 0.55 * near);
+			vec3 tip = vec3(h1 - 0.5, h2 - 0.5, h3(vec3(id, 21.0)) - 0.5) * 0.12;   // (no two set quite true)
+			tile *= mix(1.0, room(normalize(rv + tip + (cloud - 0.5) * 0.1), 0.08), 0.42);
+			tile += vec3(0.9, 0.95, 1.0) * fres * 0.12;
+			float dirt = n3(vec3(u * 9.0, v * 9.0, 2.0));
+			vec3 gr = vec3(0.8, 0.79, 0.74) * (0.84 + 0.2 * dirt) * (1.0 - 0.18 * smoothstep(0.35, 0.12, v));
+			col = mix(tile, gr, grout);
+			rough = mix(0.1 + 0.1 * cloud, 0.9, grout);
+			spec = mix(0.6, 0.15, grout);
+			hh = (-0.0016 * roll * roll - 0.0012 * grout + 0.0005 * cloud) * near;
+		} else if (al > 0.82) {            // plaster, floated by hand and painted
+			float sweep = fb(vec3(u * 2.1 + 0.6 * sin(v * 2.3), v * 3.4, 4.0));
+			float fine1 = n3(vec3(u * 38.0 + sweep * 9.0, v * 90.0, 1.0)) * seen(90.0, wv);
+			float grit = n3(vec3(u * 420.0, v * 420.0, 3.0)) * seen(420.0, max(wu, wv));
+			col *= 0.95 + 0.08 * sweep + 0.02 * (fine1 - 0.5);
+			col = mix(col, col * vec3(0.93, 0.9, 0.84), smoothstep(1.62, 1.22, v) * (0.35 + 0.65 * n3(vec3(u * 6.0, v * 4.0, 9.0))) * 0.8);   // hands and steam over the rail
+			rough = 0.82 + 0.1 * grit;
+			spec = 0.22;
+			hh = sweep * 0.0035 + fine1 * 0.00035 + grit * 0.00012;
+		} else if (al > 0.62) {            // the glazed trim: long pieces, a joint between them
+			float x = u / 0.375;
+			float h1 = h3(vec3(floor(x), floor(sd * 9.0), 6.0));
+			float cloud = n3(vec3(u * 12.0, lp.y * 26.0, h1 * 30.0));
+			float joint = line(abs(fract(x) - 0.5) - 0.5, 0.0052 + wu * 2.0) * (1.0 - smoothstep(0.004, 0.02, wu));
+			col *= (0.84 + 0.2 * h1) * (0.93 + 0.14 * cloud);
+			col *= mix(1.0, room(rv, 0.06), 0.4);
+			col += vec3(0.9, 0.95, 1.0) * fres * 0.12;
+			col = mix(col, vec3(0.72, 0.71, 0.66), joint * 0.8);
+			rough = mix(0.12 + 0.08 * cloud, 0.9, joint);
+			spec = 0.55;
+			hh = cloud * 0.0005 - joint * 0.0012;
+		} else if (al > 0.3) {             // satin paint
+			float br = n3(vec3(u * 5.0, v * 300.0, sd)) * seen(300.0, wv);
+			col *= 0.96 + 0.05 * n3(lp * 4.0 + sd) + 0.03 * br;
+			rough = 0.36;
+			spec = 0.42;
+			hh = br * 0.0001;
+		} else if (al > 0.05) {            // quilted kitchen paper, torn off along its holes
+			vec2 q = vec2(u + v, u - v) * 30.0;
+			vec2 f = abs(fract(q) - 0.5);
+			float quilt = smoothstep(0.0, 0.24, min(0.5 - f.x, 0.5 - f.y)) * seen(30.0, w) + 0.8 * (1.0 - seen(30.0, w));
+			float perf = line(fract(v / 0.14 + 0.5) - 0.5, 0.014 + wv * 5.0) * step(0.35, fract(u * 130.0)) * seen(130.0, w);
+			col *= 0.94 + 0.05 * quilt;
+			col *= 1.0 - 0.22 * perf;
+			rough = 0.95;
+			spec = 0.1;
+			hh = quilt * 0.0012 - perf * 0.0008;
+		} else {                           // the roll's end, layer on layer
+			float lay = n3(vec3(v * 900.0, 2.0, 1.0)) * seen(900.0, w) * 0.5 + 0.25 * (1.0 - seen(900.0, w)) + n3(vec3(v * 230.0, lp.xz * 9.0)) * 0.5;
+			col *= 0.76 + 0.28 * lay;
+			rough = 0.95;
+			spec = 0.1;
+			hh = lay * 0.0006;
+		}
+	} else if (mode == 59) {               // leathercloth over padding (alpha 1 where it lies smooth, 0 in a seam or a crease)
+		float peb = (n3(lp * 340.0 + sd) * 0.6 + n3(lp * 610.0 + sd) * 0.4 * seen(610.0, w)) * seen(340.0, w);
+		float big = n3(lp * 8.0 + sd);
+		float tight = 1.0 - al;
+		col *= 0.9 + 0.13 * big;
+		col = mix(col, col * vec3(0.62, 0.52, 0.5), smoothstep(0.35, 1.0, tight) * 0.75);
+		col *= mix(1.0, room(rv, 0.42), 0.26);
+		col += COLOR.rgb * fres * 0.16;
+		rough = 0.33 + 0.16 * big + 0.1 * peb;
+		spec = 0.5;
+		hh = peb * 0.00016 * al * al;   // (none in a seam: on the turn of a groove the bump broke up into black specks)
+	}
+	if (mode == 60) {                      // old oak, any way up (u, v metres along and across the board, 100 + u its sawn end; alpha 0 where it is rubbed; UV2.y over 1 a table's top)
+		float s6 = fract(UV2.y) * 57.0;
+		float edge = 1.0 - al;
+		float rub = smoothstep(0.55, 1.0, edge + 0.5 * (n3(lp * 46.0 + s6) - 0.5));
+		vec3 base = COLOR.rgb;
+		if (u > 50.0) {
+			vec2 e = vec2(u - 100.0, v) + vec2((h3(vec3(s6, 1.0, 2.0)) - 0.5) * 0.12, 0.03 + 0.07 * h3(vec3(s6, 3.0, 4.0)));
+			float r = length(e) + 0.003 * n3(vec3(e * 40.0, s6));
+			float yr = 0.5 + 0.5 * sin(r * 1150.0);
+			float a = atan(e.y, e.x) * 2.6;
+			float chk = (1.0 - smoothstep(0.02, 0.09, abs(fract(a + 0.3 * n3(vec3(e * 60.0, s6))) - 0.5))) * step(0.5, h3(vec3(floor(a), s6, 2.0)));
+			col *= 0.6 + 0.2 * yr * seen(190.0, w) + 0.2 * n3(vec3(e * 34.0, s6));
+			col = mix(col, vec3(0.11, 0.075, 0.05), chk * 0.7);
+			rough = 0.88;
+			spec = 0.15;
+			hh = yr * 0.0002 - chk * 0.0016;
+		} else {
+			float cell = floor(u / 0.46 + s6);     // a knot here and there, the grain parting round it
+			vec2 kc = vec2((cell + 0.25 + 0.5 * h3(vec3(cell, s6, 1.0)) - s6) * 0.46, (h3(vec3(cell, s6, 5.0)) - 0.5) * 0.1);
+			float kr = length((vec2(u, v) - kc) * vec2(0.5, 1.0)) / (0.006 + 0.007 * h3(vec3(cell, s6, 7.0)));
+			float has = step(0.62, h3(vec3(cell, s6, 9.0)));
+			float f = n3(vec3(u * 1.3, v * 9.0, s6)) * 11.0 + n3(vec3(u * 4.0, v * 34.0, s6 + 3.0)) * 0.9 + has * 3.4 * exp(-kr * 0.5);
+			float ls = seen(75.0, w);
+			float year = mix(0.4, pow(0.5 + 0.5 * sin(f * 6.28318), 2.2), ls);
+			float fib = mix(0.5, n3(vec3(u * 9.0, v * 420.0, s6)), seen(420.0, w));
+			float mid = n3(vec3(u * 3.0, v * 120.0, s6 + 6.0));
+			float por = smoothstep(0.62, 0.8, n3(vec3(u * 22.0, v * 300.0, s6 + 5.0))) * seen(300.0, w);
+			float tone = fb(vec3(u * 0.9, v * 5.0, s6 + 11.0));
+			float adze = n3(vec3(u * 9.0, v * 15.0, s6 + 2.0));
+			float split = (1.0 - smoothstep(0.02, 0.05, abs(n3(vec3(u * 0.8, v * 21.0, s6 + 9.0)) - 0.5))) * smoothstep(0.7, 0.78, n3(vec3(u * 1.5, v * 4.0, s6 + 14.0)));
+			col *= 0.92 - 0.24 * year + 0.12 * (fib - 0.5) + 0.22 * (mid - 0.5) + 0.3 * (tone - 0.5);
+			col = mix(col, col * vec3(0.86, 0.9, 0.95), smoothstep(0.45, 0.7, tone) * 0.6);
+			col *= 1.0 - 0.32 * por;
+			col = mix(col, base * vec3(0.36, 0.3, 0.26), has * (1.0 - smoothstep(0.7, 1.5, kr)) * 0.85);
+			col = mix(col, base * vec3(0.4, 0.35, 0.31), smoothstep(0.02, 0.6, edge) * (1.0 - 0.8 * rub) * 0.55);   // (dirt that gathers just in from an edge)
+			col = mix(col, base * vec3(1.1, 1.08, 1.02) + vec3(0.04, 0.035, 0.028) + 0.06 * (fib - 0.5), rub * 0.6);
+			split *= UV2.y >= 1.0 ? 0.4 : 1.0;   // (a top's are filled and polished over)
+			col = mix(col, vec3(0.085, 0.058, 0.042), split * 0.75);
+			rough = 0.62 + 0.14 * por + 0.1 * (tone - 0.5) - 0.12 * rub;
+			spec = 0.3;
+			hh = -year * 0.0002 - por * 0.0003 + adze * 0.0008 - split * 0.0012 - has * (1.0 - smoothstep(0.8, 1.6, kr)) * 0.0005;
+			if (UV2.y >= 1.0 && ln.y > 0.7) {      // years of tankards, knives and elbows
+				vec2 p = lp.xz + 7.0;
+				float ring = 0.0;
+				for (int i = 0; i < 2; i++) {
+					vec2 q = p + float(i) * 0.171;
+					vec2 c = floor(q / 0.27);
+					float h1 = h3(vec3(c, 3.0 + float(i)));
+					vec2 cc = (c + 0.3 + 0.4 * vec2(h3(vec3(c, 5.0)), h3(vec3(c, 8.0)))) * 0.27;
+					float d = abs(length(q - cc) - 0.036 - 0.009 * h1);
+					ring = max(ring, step(0.5, h1) * (1.0 - smoothstep(0.001, 0.0045, d)) * smoothstep(0.42, 0.68, n3(vec3(q * 17.0, h1 * 9.0))));
+				}
+				float cut = 0.0;
+				for (int i = 0; i < 2; i++) {
+					float fi = float(i);
+					vec2 d = vec2(cos(fi * 2.1 + 0.5), sin(fi * 2.1 + 0.5));
+					float ac = dot(p, vec2(-d.y, d.x)) + 0.004 * sin(dot(p, d) * 11.0 + fi);
+					cut = max(cut, line(fract(ac * 19.0 + fi * 0.37) - 0.5, 0.014 + w * 9.0) * smoothstep(0.76, 0.84, n3(vec3(dot(p, d) * 13.0, floor(ac * 19.0 + fi * 0.37) * 1.7, fi * 3.0 + 1.0))));
+				}
+				float elbow = smoothstep(0.3, 0.7, n3(vec3(p * 3.1, 2.0)));
+				col *= mix(0.86, 1.1, elbow);
+				col = mix(col, base * vec3(0.34, 0.26, 0.23), ring * 0.42);
+				col = mix(col, base * vec3(0.42, 0.36, 0.32), cut * 0.32);
+				rough = mix(rough, 0.46, 0.6 * elbow) + 0.1 * ring;
+				hh = hh * 0.6 - cut * 0.0007;
+			}
+		}
+	} else if (mode == 61) {               // hide over a box (u, v metres; alpha 0 where it is rubbed); UV2.y over 1: a strap (v -1..1 across it), stitched along both edges
+		float s7 = fract(UV2.y) * 57.0;
+		float gr = mix(0.5, n3(lp * 260.0 + s7), seen(260.0, w));
+		float peb = mix(0.5, n3(lp * 105.0 + s7), seen(105.0, w));
+		float big = fb(lp * 7.0 + s7);
+		float vein = (1.0 - smoothstep(0.0, 0.3, abs(n3(lp * 150.0 + s7 + 5.0) - 0.5))) * seen(150.0, w) * smoothstep(0.35, 0.8, n3(lp * 9.0 + s7));
+		float scr = smoothstep(0.7, 0.8, n3(vec3(lp.x * 16.0 + lp.z * 11.0, lp.y * 150.0 + lp.x * 40.0, lp.z * 20.0) + s7)) * smoothstep(0.55, 0.75, n3(lp * 5.0 + s7 + 4.0)) * seen(150.0, w);
+		float rub = smoothstep(0.45, 1.0, 1.0 - al + 0.6 * (n3(lp * 52.0 + s7) - 0.5));
+		vec3 base = COLOR.rgb;
+		col *= 0.55 + 0.62 * big + 0.16 * peb + 0.08 * gr;
+		col = mix(col, col * 0.7, vein * 0.3);
+		col = mix(col, base * vec3(1.18, 1.2, 1.2) + vec3(0.07, 0.055, 0.04), max(rub * 0.5, scr * 0.4));
+		rough = 0.5 + 0.14 * gr + 0.18 * rub - 0.16 * (big - 0.5);
+		spec = 0.4;
+		hh = gr * 0.0002 + peb * 0.0006 - vein * 0.0004 + big * 0.001;
+		if (UV2.y >= 1.0) {
+			float ed = abs(v);
+			float st = line(ed - 0.74, 0.085) * smoothstep(0.14, 0.24, abs(fract(u * 105.0) - 0.5));
+			float gv = line(ed - 0.74, 0.17);
+			col = mix(col, base * 0.45, smoothstep(0.86, 0.99, ed) * 0.7 + gv * 0.35);
+			col = mix(col, vec3(0.74, 0.62, 0.42), st * 0.85 * seen(60.0, w));
+			hh += st * 0.0006 - gv * 0.0007;
+		}
+	} else if (mode == 62) {               // chased gold (u, v metres; alpha 0 burnished, 1 the matted ground); UV2.y over 1: a strap (v -1..1 across it) with a vine cut in it
+		float s8 = fract(UV2.y) * 57.0;
+		float mot = fb(lp * 24.0 + s8);
+		float ham = n3(lp * 60.0 + s8);
+		float gv = 0.0;
+		float lift = 0.0;
+		float punch = 0.0;
+		if (UV2.y >= 1.0) {
+			float hf = max(length(fwidth(UV)) * 1.2, 0.02);
+			float k = u / 0.066;
+			float c = floor(k);
+			float f = k - c - 0.5;
+			float sg = mod(c, 2.0) * 2.0 - 1.0;
+			float stem = abs(v - 0.27 * sg * cos(f * 3.14159));
+			vec2 p = vec2(f * 1.5, v + sg * 0.27);
+			p = mat2(vec2(cos(0.5), sin(0.5) * sg), vec2(-sin(0.5) * sg, cos(0.5))) * p;
+			float px = clamp(p.x / 0.62, -1.0, 1.0);
+			float leaf = abs(p.y) - 0.27 * (1.0 - px * px) * (0.75 + 0.35 * px);
+			gv = 1.0 - smoothstep(0.03, 0.03 + hf, abs(leaf));
+			gv = max(gv, (1.0 - smoothstep(0.02, 0.02 + hf, abs(p.y))) * step(leaf, 0.0) * 0.8);
+			gv = max(gv, (1.0 - smoothstep(0.03, 0.03 + hf, abs(stem - 0.03))) * step(0.0, leaf));
+			gv = max(gv, 1.0 - smoothstep(0.02, 0.02 + hf, abs(abs(v) - 0.62)));
+			lift = max(1.0 - smoothstep(-hf, 0.0, leaf), step(0.62, abs(v)));
+			gv *= 1.0 - smoothstep(0.25, 0.7, hf);
+			punch = (1.0 - lift) * step(abs(v), 0.62);
+		} else {
+			punch = 0.35 * al;
+		}
+		float dots = smoothstep(0.35, 0.75, n3(lp * 330.0 + s8)) * seen(330.0, w);
+		col *= 0.84 + 0.3 * mot + 0.1 * ham;
+		col *= mix(1.0, 0.7 + 0.25 * dots, punch);
+		col = mix(col, vec3(0.3, 0.15, 0.045), gv * 0.75);
+		col = mix(col, vec3(0.45, 0.25, 0.08), smoothstep(0.5, 0.8, fb(lp * 11.0 + s8 + 4.0)) * al * 0.3);
+		col = mix(col, vec3(1.0, 0.86, 0.5), (1.0 - al) * 0.45);
+		col *= mix(1.0, room(rv, 0.3), 0.5);
+		metal = 0.35 * (1.0 - gv);
+		rough = 0.3 + 0.16 * ham * al + 0.2 * punch + 0.3 * gv;
+		spec = 0.6;
+		hh = ham * 0.0007 * al - gv * 0.0012 + lift * 0.0007 + dots * punch * 0.0003;
+	}
+	if (mode == 75) {                      // timber out in the weather (u, v metres along and across; u about 100: a sawn end; alpha 0: an edge rubbed pale)
+		if (u > 50.0) {
+			vec2 q = UV - vec2(100.0, 0.0);
+			float r = length(q) + 0.006 * n3(vec3(q * 30.0, sd));
+			float a = atan(q.y, q.x) + sd;
+			float yr = 0.5 + 0.5 * sin(r * 1050.0);
+			float sp = fract(a * 0.7958 + 0.1 * n3(vec3(r * 40.0, sd, 1.0))) - 0.5;
+			float star = (1.0 - smoothstep(0.0, 0.0016 + w, abs(sp) * r * 1.2566)) * smoothstep(0.075, 0.02, r) * step(0.35, h3(vec3(floor(a * 0.7958), sd, 2.0)));
+			col *= 0.72 + 0.26 * yr * seen(170.0, w) + 0.2 * n3(vec3(q * 60.0, sd));
+			col = mix(col, col * 0.25, star * 0.85);
+			rough = 0.92;
+		} else {
+			float big = fb(vec3(u * 1.6, v * 5.0, sd));
+			float fib = n3(vec3(u * 6.0, v * 330.0, sd));
+			float sv = seen(330.0, w);
+			// a knot here and there, the grain running round it
+			vec2 kc = vec2(floor(u / 0.55 + h3(vec3(sd, 1.0, 2.0))), floor(v / 0.17));
+			vec2 kp = vec2((kc.x + 0.3 + 0.4 * h3(vec3(kc, sd)) - h3(vec3(sd, 1.0, 2.0))) * 0.55, (kc.y + 0.3 + 0.4 * h3(vec3(kc, sd + 5.0))) * 0.17);
+			float kd = length((UV - kp) * vec2(0.6, 1.0));
+			float has = step(0.6, h3(vec3(kc, sd + 9.0)));
+			float f = v * 58.0 + 4.5 * n3(vec3(u * 0.9, v * 7.0, sd)) + 1.2 * n3(vec3(u * 3.1, v * 19.0, sd + 3.0)) + has * 3.0 * exp(-kd * kd / 0.0009);
+			float yr = pow(0.5 + 0.5 * sin(f * 6.28318), 2.5) * (1.0 - smoothstep(0.25, 0.8, w * 90.0));
+			col *= 0.76 + 0.42 * big + 0.22 * (fib - 0.5) * sv;
+			col = mix(col, col * vec3(0.6, 0.48, 0.38), yr * 0.55);
+			// weathered silver in patches, and the edges rubbed
+			float gone = smoothstep(0.42, 0.72, fb(vec3(u * 2.3 + 5.0, v * 9.0, sd + 9.0)));
+			col = mix(col, vec3(dot(col, vec3(0.35, 0.45, 0.2))) * 1.12 + 0.02, gone * 0.3);
+			float rub = (1.0 - smoothstep(0.1, 0.75, al)) * smoothstep(0.25, 0.6, n3(vec3(u * 21.0, v * 60.0, sd)) + 0.15);
+			col = mix(col, col * 1.2 + 0.025, rub * 0.7);
+			col = mix(col, vec3(0.17, 0.095, 0.05), has * smoothstep(0.0125, 0.006, kd) * 0.8);
+			float ck = check75(UV, sd, w);
+			col = mix(col, col * 0.16, ck * 0.92);
+			float e = max(0.0008, w * 0.7);
+			float h0 = timber75(UV, sd, w);
+			N = tip75(N, VERTEX, UV, vec2(timber75(UV + vec2(e, 0.0), sd, w) - h0, timber75(UV + vec2(0.0, e), sd, w) - h0) / e);
+			NORMAL = N;
+			rough = 0.84;
+		}
+		spec = 0.2;
+	} else if (mode == 76) {               // a rubbish bag's plastic (u once round, v foot to neck; alpha: how far it is stretched)
+		float e = max(0.0014, w * 0.5);
+		float h0 = film76(UV, sd, w);
+		N = tip75(N, VERTEX, UV, vec2(film76(UV + vec2(e, 0.0), sd, w) - h0, film76(UV + vec2(0.0, e), sd, w) - h0) / e);
+		NORMAL = N;
+		vec3 r2 = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+		float sheen = smoothstep(0.7, 1.4, room(r2, 0.12));
+		float pale = smoothstep(0.3, 0.7, col.g);
+		float rim = pow(1.0 - clamp(dot(N, VIEW), 0.0, 1.0), 3.0);
+		col *= 0.78 + 0.3 * n3(vec3(cy.xy * 2.0, v * 4.0) + sd);
+		col *= 1.0 + 9.0 * h0 * (4.0 + 0.5 * pale);
+		col += vec3(0.27, 0.29, 0.33) * (sheen * 0.85 + rim * 0.5) * mix(1.0, 0.3, pale);
+		rough = mix(0.32, 0.25, al);
+		spec = 0.55;
+		back = col * 0.35 * pale;
+	} else if (mode == 78) {               // knitted wool (u, v metres across and along the stitches' columns)
+		float e = max(0.0005, w * 0.6);
+		float h0 = knit78(UV, w);
+		N = tip75(N, VERTEX, UV, vec2(knit78(UV + vec2(e, 0.0), w) - h0, knit78(UV + vec2(0.0, e), w) - h0) * 0.0017 / e);
+		NORMAL = N;
+		float fuzz = n3(lp * 420.0 + sd) * seen(420.0, w);
+		col *= 0.5 + 0.62 * h0 + 0.12 * fuzz + 0.1 * n3(lp * 24.0 + sd);
+		col += COLOR.rgb * 0.16 * fres;
+		rough = 0.97;
+		spec = 0.1;
+	} else if (mode == 79) {               // stalks or hairs lying side by side (u, v metres along and across; alpha 1 straw, 0 a coconut's fibre)
+		float pv = length(vec2(dFdx(v), dFdy(v))) + 1e-6;
+		float wide = mix(0.0015, 0.0036, al);
+		vec2 h0 = stalk79(UV, sd, al, pv);
+		float e = max(wide * 0.18, pv * 0.6);
+		float eu = max(0.004, length(vec2(dFdx(u), dFdy(u))) * 0.6);
+		float tall = wide * mix(0.55, 0.42, al);
+		N = tip75(N, VERTEX, UV, vec2(stalk79(UV + vec2(eu, 0.0), sd, al, pv).x - h0.x, 0.0) * tall / eu + vec2(0.0, stalk79(UV + vec2(0.0, e), sd, al, pv).x - h0.x) * tall / e);
+		NORMAL = N;
+		float mat_ = n3(vec3(u * mix(24.0, 5.0, al), v * mix(105.0, 60.0, al), sd + 7.0));   // (stalks that lie together)
+		col *= mix(0.42, 0.62, al) + mix(0.62, 0.42, al) * h0.x;
+		col *= mix(0.72, 0.84, al) + mix(0.56, 0.32, al) * h0.y;
+		col *= mix(0.62, 0.86, al) + mix(0.76, 0.28, al) * mat_;
+		col = mix(col, col * vec3(0.9, 0.98, 0.72), al * step(0.86, h0.y) * 0.6);
+		rough = mix(0.96, 0.66, al);
+		spec = mix(0.12, 0.35, al);
+	} else if (mode == 77) {               // a country loaf (u, v metres out from its crown, u over 5: a long loaf, no rings; alpha 1 floured crust, 0.6 bare, 0 torn crumb)
+		float r = length(UV);
+		float cr = smoothstep(0.15, 0.5, al);
+		float big = fb(vec3(UV * 13.0, sd));
+		float blis = smoothstep(0.66, 0.88, n3(vec3(UV * 205.0, sd))) * seen(205.0, w);
+		float crack = (1.0 - smoothstep(0.0, 0.055, abs(n3(vec3(UV * 40.0 + 1.5 * n3(vec3(UV * 30.0, sd)), sd + 3.0)) - 0.5))) * seen(60.0, w);
+		vec3 crust = col * (0.7 + 0.52 * big);
+		crust = mix(crust, crust * 1.3 + 0.03, blis * 0.55);
+		crust = mix(crust, crust * 0.5, crack * 0.16);
+		float ring = smoothstep(0.12, 0.95, 0.5 + 0.5 * cos((r + 0.009 * (n3(vec3(UV * 17.0, sd)) - 0.5)) / 0.0215 * 6.28318) + 0.3 * (n3(vec3(UV * 45.0, sd + 8.0)) - 0.5));
+		if (u > 5.0) { ring = 0.25 + 0.5 * n3(vec3(UV * vec2(9.0, 45.0), sd + 8.0)); }
+		float pat = smoothstep(0.3, 0.66, fb(vec3(UV * 8.0, sd + 5.0)));
+		float dust = mix(0.72, 1.0, n3(vec3(UV * 430.0, sd))) * (0.75 + 0.35 * n3(vec3(UV * 120.0, sd + 1.0)));
+		float fl = clamp((ring * (0.05 + 0.52 * pat) + 0.24 * pat) * dust, 0.0, 0.92) * smoothstep(0.68, 0.97, al);
+		crust = mix(crust, vec3(0.95, 0.92, 0.85), fl);
+		float hole = smoothstep(0.55, 0.75, n3(vec3(UV * 62.0, sd + 4.0))) * seen(62.0, w) + 0.6 * smoothstep(0.55, 0.75, n3(vec3(UV * 150.0, sd + 6.0))) * seen(150.0, w);
+		vec3 crumb = col * (0.84 + 0.24 * big) * mix(vec3(1.0), vec3(0.74, 0.58, 0.4), clamp(hole, 0.0, 1.0) * 0.8);
+		col = mix(crumb, crust, cr);
+		float e = max(0.0007, w * 0.7);
+		float h0 = loaf77(UV, sd, cr, w);
+		N = tip75(N, VERTEX, UV, vec2(loaf77(UV + vec2(e, 0.0), sd, cr, w) - h0, loaf77(UV + vec2(0.0, e), sd, cr, w) - h0) / e);
+		NORMAL = N;
+		rough = mix(0.95, mix(0.5, 0.95, fl), cr);
+		spec = mix(0.12, 0.4 * (1.0 - fl), cr);
+		glow = col * 0.02 * (1.0 - cr);
+	}
+	// ---- 80-84: the home furniture (finish_home.gd)
+	if (mode == 80) {                      // cabinet wood, waxed. u metres along the grain, v metres across it. u under -50: a sawn end; v over 50: turned, u once round it. alpha 0: an edge rubbed pale
+		float along = u;
+		float across = v;
+		float deep = 0.0;
+		float endg = 0.0;
+		if (v > 50.0) {
+			along = v - 100.0;
+			across = cy.x * 0.021;
+			deep = cy.y * 0.021;
+		} else if (u < -50.0) {
+			endg = 1.0;
+			along = 0.0;
+			across = v;
+			deep = u + 100.0;
+		}
+		vec3 at = vec3(along, across, deep);
+		// a board sawn from beside the heart: the year rings come up through its face in long arches
+		float heart = (h3(vec3(sd, 3.0, 1.0)) - 0.5) * 0.16;
+		float below = 0.030 + 0.05 * h3(vec3(sd, 7.0, 2.0)) + 0.055 * (n3(vec3(along * 1.7 + sd, 0.5, sd)) - 0.35) + deep;
+		float wav = (n3(vec3(along * 4.0, across * 17.0, sd)) - 0.5) * 0.010;
+		float ring = length(vec2(across - heart + wav, below)) * 135.0;
+		ring += 2.4 * n3(vec3(ring * 0.42, sd, 4.0));   // (fat years and lean ones)
+		float yr = fract(ring);
+		float late = smoothstep(0.25, 0.92, yr) * (1.0 - smoothstep(0.92, 1.0, yr));
+		float kr = seen(135.0, w);
+		late = mix(0.36, late, kr);
+		float fib = n3(vec3(along * 11.0, across * 520.0, deep * 520.0 + sd)) * seen(520.0, w) + 0.5 * (1.0 - seen(520.0, w));
+		float por = smoothstep(0.66, 0.8, n3(vec3(along * 42.0, across * 900.0, deep * 900.0 + sd))) * (1.0 - late) * seen(700.0, w) * (1.0 - endg);
+		float tone = h3(vec3(sd, 11.0, 5.0)) - 0.5;
+		float cloud = fb(vec3(along * 2.2, across * 7.0, sd + deep * 7.0)) - 0.5;
+		float edge = 1.0 - al;
+		col *= 1.12 + 0.16 * tone + 0.26 * cloud;
+		col *= mix(vec3(1.0), vec3(1.05, 0.99, 0.9), tone + 0.5);
+		col = mix(col, col * vec3(0.66, 0.55, 0.46), late * 0.52);
+		col *= 0.93 + 0.14 * fib;
+		col = mix(col, col * vec3(0.5, 0.42, 0.36), por * 0.6);
+		col = mix(col, col * vec3(0.68, 0.6, 0.54), endg * 0.7);
+		// handled for years: paler along its edges, in patches, the wax gone from them
+		float rub = edge * smoothstep(0.25, 0.7, n3(vec3(along * 9.0, across * 9.0, deep * 9.0) + sd * 2.0) + 0.3 * edge);
+		col = mix(col, col * 1.3 + vec3(0.05, 0.036, 0.02), rub * 0.6);
+		float paint = step(1.5, UV2.y);   // (the seed 2 higher: a painted board, brushed on, rubbed through to the wood at its edges)
+		if (paint > 0.5) {
+			float brush = n3(vec3(along * 14.0, across * 420.0, deep * 420.0 + sd)) * seen(420.0, w) + 0.5 * (1.0 - seen(420.0, w));
+			float through = smoothstep(0.5, 0.62, n3(vec3(along * 34.0, across * 120.0, deep * 120.0) + sd) * 0.48 + 0.4 * edge);
+			vec3 coat = COLOR.rgb * (0.93 + 0.08 * brush + 0.09 * (cloud + 0.5));
+			col = mix(coat, vec3(0.5, 0.33, 0.19) * (0.8 + 0.4 * fib), through * 0.85);
+			late *= 0.25;
+			por *= 0.2;
+		}
+		col *= mix(1.0, room(rv, 0.55), 0.16);
+		rough = 0.4 + 0.16 * late + 0.16 * por + 0.2 * rub + 0.12 * cloud;
+		spec = 0.42;
+		hh = late * 0.00022 - por * 0.0003 + fib * 0.00008;
+	} else if (mode == 81 || mode == 82) { // upholstery (u, v metres). 81 plain, heathered; 82 a figure woven into it (alpha 1: lattice and flowers, 0: chevrons)
+		float f = 1050.0;
+		float k = seen(f / 6.28318, w);
+		float wu = sin(u * f);
+		float wv = sin(v * f);
+		float over = wu * wv;
+		float ya = n3(vec3(floor(u * f / 3.14159), v * 26.0, sd));
+		float yb = n3(vec3(floor(v * f / 3.14159) + 40.0, u * 26.0, sd + 4.0));
+		float yarn = mix(0.5, over > 0.0 ? ya : yb, k);
+		float slub = n3(vec3(u * 9.0, v * 120.0, sd)) * 0.5 + n3(vec3(u * 120.0, v * 9.0, sd + 5.0)) * 0.5;
+		float use = fb(lp * 6.0 + sd);
+		float fig = 0.0;
+		if (mode == 82) {
+			if (al > 0.5) {
+				vec2 q = vec2(u, v) / 0.086;
+				float L = cos(q.x * 6.28318) + cos(q.y * 6.28318);
+				float aw = fwidth(L) + 0.02;
+				fig = 1.0 - smoothstep(0.13, 0.13 + aw, abs(L));
+				fig = max(fig, 1.0 - smoothstep(0.05, 0.05 + aw, abs(abs(L) - 0.46)));
+				vec2 c1 = fract(q + 0.5) - 0.5;
+				vec2 c2 = fract(q) - 0.5;
+				float r1 = length(c1);
+				float a1 = atan(c1.y, c1.x);
+				float rw = fwidth(q.x) + 0.012;
+				float pet = 0.1 + 0.085 * abs(cos(a1 * 2.0));
+				fig = max(fig, (1.0 - smoothstep(pet, pet + rw, r1)) * smoothstep(0.028, 0.028 + rw, r1));
+				float r2 = length(c2);
+				float a2 = atan(c2.y, c2.x);
+				float pt2 = 0.06 + 0.06 * abs(cos(a2 * 2.0 + 0.785));
+				fig = max(fig, 1.0 - smoothstep(pt2, pt2 + rw, r2));
+			} else {
+				float zig = abs(fract(u / 0.052) - 0.5) * 0.052;
+				float bd = abs(fract((v + zig * 1.15) / 0.034) - 0.5) * 2.0;
+				float aw = fwidth(v / 0.034) * 2.0 + 0.05;
+				fig = smoothstep(0.5 - aw, 0.5 + aw, bd);
+			}
+			fig *= 1.0 - smoothstep(0.004, 0.02, w);
+			col = mix(col * 0.84, min(col * 1.1 + 0.05, vec3(1.0)), fig);
+		}
+		col *= 0.62 + 0.28 * yarn + 0.14 * slub + 0.16 * use + 0.13 * over * k * (1.0 - 0.5 * fig);
+		col *= mix(1.0, 0.86 + 0.14 * smoothstep(-0.9, 0.1, over), k);
+		col += col * fres * (0.24 + 0.2 * fig);   // (the nap catches the light side on)
+		rough = 0.93 - 0.32 * fig;
+		spec = 0.14 + 0.16 * fig;
+		hh = (over * 0.00042 + (yarn - 0.5) * 0.0004) * k + use * 0.0012 + fig * 0.0006;
+	} else if (mode == 83) {               // rugs. v under 50: knotted pile, uv into its sheet (a pixel a knot). over: a plaited band, u plaits along it, v - 100 across it (-1 to 1)
+		float kf = seen(420.0, w);
+		float fuzz = mix(0.5, n3(lp * vec3(900.0, 300.0, 900.0)) * 0.6 + n3(lp * 420.0 + 9.0) * 0.4, kf);
+		float trod = fb(lp * 5.0 + sd);
+		float deep = 0.0;
+		if (v < 50.0) {
+			vec2 n = vec2(textureSize(sheet, 0));
+			vec2 p = UV * n;
+			vec2 pw = fwidth(p) + 0.001;
+			vec2 q = floor(p - 0.5);
+			vec2 t = clamp((p - q - 1.0) / max(pw, vec2(0.22)) + 0.5, 0.0, 1.0);   // (each knot its own, however near)
+			col *= textureGrad(sheet, (q + 0.5 + t) / n, dFdx(UV), dFdy(UV)).rgb;
+			float near = 1.0 - smoothstep(0.3, 0.9, max(pw.x, pw.y));
+			vec2 c = fract(p) - 0.5;
+			deep = smoothstep(0.32, 0.68, length(c)) * near;
+			float own = mix(0.5, h3(vec3(floor(p), 3.0)), near);
+			float lot = n3(vec3(p.x * 0.11, 0.5, sd)) * 0.7 + n3(vec3(p.x * 0.5, 4.5, sd)) * 0.3;   // (each batch of yarn dyed a little differently)
+			col *= 0.91 + 0.16 * lot + 0.12 * (own - 0.5);
+			hh = -deep * 0.0016 + own * 0.0007 * near;
+		} else {
+			float x = v - 100.0;
+			float best = -1.0;
+			float who = 0.0;
+			float side = 0.0;
+			for (int i = 0; i < 3; i++) {
+				float t = (u + float(i) / 3.0) * 6.28318;
+				float d = (x - 0.52 * sin(t)) / 0.5;
+				float z = 0.42 * sin(t * 2.0) + sqrt(max(1.0 - d * d, 0.0)) * 0.6;
+				if (abs(d) < 1.0 && z > best) { best = z; who = float(i); side = d; }
+			}
+			float kp = seen(30.0, w);
+			deep = mix(0.35, 1.0 - smoothstep(-0.35, 0.55, best), kp);
+			float ply = sin(side * 15.0 + u * 38.0);   // (each strand a twisted rag)
+			col *= mix(1.0, who < 0.5 ? 0.86 : (who < 1.5 ? 1.0 : 1.15), kp) * (0.97 + 0.07 * ply * seen(160.0, w));
+			hh = (best * 0.0042 + ply * 0.0003 * seen(160.0, w)) * kp;
+		}
+		col *= (0.8 + 0.24 * fuzz + 0.18 * trod) * (1.0 - 0.45 * deep);
+		col += col * fres * 0.3;               // (the wool catches the light side on)
+		hh += fuzz * 0.0009 * kf + trod * 0.0012;
+		rough = 0.95;
+		spec = 0.12;
+	} else if (mode == 84) {               // carved and gilded wood (u metres along the rail, v metres across it). alpha: 0 plain, 0.35 a twisted rope, 0.65 a string of pearls, 1 a run of leaves
+		float rel = 0.6;
+		float vv = v;
+		if (al > 0.2) {
+			// (v is -1..1 across an ornament's own band)
+			float aw = fwidth(u) * 60.0;
+			if (al < 0.5) {
+				float t = fract(u / 0.022 + v * 0.36);
+				rel = sqrt(max(sin(t * 3.14159), 0.0));
+			} else if (al < 0.8) {
+				vec2 q = vec2((fract(u / 0.0165) - 0.5) * 2.0, v);
+				rel = sqrt(max(1.0 - dot(q, q) * 1.15, 0.0));
+			} else {
+				float t = u / 0.046;
+				float c = fract(t) - 0.5;
+				float half_w = mix(0.42, 0.06, smoothstep(-0.6, 1.0, v)) + 0.05 * sin(v * 9.0);
+				float leaf = 1.0 - smoothstep(half_w - 0.07, half_w + 0.03, abs(c));
+				float vein = 1.0 - smoothstep(0.01, 0.05, abs(c));
+				float ribs = 0.5 + 0.5 * sin((v * 2.2 - abs(c) * 5.0) * 6.28318);
+				float dart = (1.0 - smoothstep(0.03, 0.09, 0.5 - abs(c))) * smoothstep(-0.2, 0.7, v);
+				rel = max(leaf * (0.62 + 0.25 * ribs + 0.2 * vein), dart * 0.7);
+			}
+			rel = mix(rel, 0.6, smoothstep(0.35, 1.1, aw * 0.75));
+		}
+		float mot = n3(lp * 60.0 + sd);
+		float big = fb(lp * 13.0 + sd);
+		// leaf over red clay, rubbed through on the high places; old varnish sitting in the low ones
+		float worn = smoothstep(0.66, 0.84, big + 0.16 * (rel - 0.6) + 0.10 * (mot - 0.5));
+		col *= mix(0.6, 1.16, smoothstep(0.12, 0.92, rel)) * (0.9 + 0.16 * mot);
+		col = mix(col, vec3(0.33, 0.18, 0.06), smoothstep(0.42, 0.06, rel) * 0.62);
+		col = mix(col, vec3(0.50, 0.17, 0.09) * (0.8 + 0.4 * mot), worn * 0.5);
+		col *= mix(1.0, room(rv, 0.3), 0.42 * (1.0 - worn));
+		metal = 0.35 * (1.0 - worn);
+		rough = mix(0.3 + 0.16 * mot, 0.7, worn);
+		spec = 0.6;
+		hh = rel * 0.0034 * step(0.2, al) + mot * 0.00025 + big * 0.0006;
+	}
+	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
