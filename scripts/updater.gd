@@ -148,12 +148,14 @@ func _ask() -> void:
 	req.request(_api, ["Accept: application/vnd.github+json", AGENT])
 
 
-# The last update's ".old" file. Right after an update the old game may still be
-# closing (Windows won't delete it until then), so try again a little later.
+# The last update's ".old" file, and the ".new" of a download the game was closed in. Right after an update the old
+# game may still be closing (Windows won't delete it until then), so try again a little later.
 func _remove_leftovers() -> void:
-	var old := _exe + ".old"
-	if FileAccess.file_exists(old) and DirAccess.remove_absolute(old) != OK:
-		get_tree().create_timer(5.0).timeout.connect(func(): DirAccess.remove_absolute(old))
+	for left: String in [_exe + ".old", _exe + ".new"]:
+		if FileAccess.file_exists(left) and DirAccess.remove_absolute(left) != OK:
+			get_tree().create_timer(5.0).timeout.connect(func():
+				if state != "downloading":   # (the ".new" is a fresh download's by now)
+					DirAccess.remove_absolute(left))
 
 
 func _read_release(json: String, current_version: String) -> void:
