@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_snowmen()
 	_small_things()
 	_indoors()
+	k.nudge("crate", Vector2(-10.7, 10.3), Vector2(-13.0, 10.3))
 	k.finished = true
 	k.save("snowed_in")
 	load("res://scripts/bg_tasks.gd").finish_all()

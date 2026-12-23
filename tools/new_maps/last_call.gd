@@ -165,14 +165,14 @@ func _shops() -> void:
 		k.b(q[0], q[2], q[3], q[4], more)
 	# goods on the shelves, counters, stages and floors, in each shop's own metres (its front is +z)
 	for g: Array in [
-			["music", "band_bassdrum", -4.4, -1.8, 20], ["music", "band_snare", -2.9, -1.9, 0], ["music", "band_bass", -1.3, -2.9, 330], ["music", "band_violin", 1.7, 0.72, 0],
+			["music", "band_bassdrum", -3.52, -1.8, 0], ["music", "band_snare", -2.9, -1.9, 0], ["music", "band_bass", -1.3, -2.9, 330], ["music", "band_violin", 1.7, 0.72, 0],
 			["music", "band_trumpet", -1.75, 0.72, 0], ["music", "band_harpsichord", 2.6, -2.6, 0], ["music", "band_guitar", 4.3, 3.7, 0], ["music", "band_accordion", -3.9, 3.7, 0],
 			["music", "band_xylophone", -3.6, 1.9, 20],
 			["laundry", "furniture/pillow_A", 3.8, 2.0, 15], ["laundry", "plush_raccoon", -0.6, -0.5, 30], ["laundry", "restaurant/papertowel", -0.6, -2.0, 0], ["laundry", "city/box_B", 1.6, -3.9, 20],
 			["laundry", "furniture/chair_stool", 1.5, 1.4, 0], ["laundry", "med_bucket", -2.2, 2.6, 40],
 			["demon", "halloween/skull_candle", -2.6, -0.3, 0], ["demon", "powder_keg", -3.6, 2.4, 0], ["demon", "evil_pot_gnasher", 3.9, 2.6, 0], ["demon", "weapon_demon_blade", -4.0, 3.7, 10],
 			["demon", "halloween/skull", 2.2, 3.52, 340], ["demon", "bookshelf_low_hell", -2.4, -3.6, 0], ["demon", "dynamite_bundle", 2.3, 0.6, 0], ["demon", "rocket_horns", 1.6, 0.6, 0],
-			["computer", "printer_hp", -4.3, 1.6, 90], ["computer", "server_rack", 2.0, -3.3, 0], ["computer", "city/box_A", -0.8, 0.9, 25], ["computer", "city/box_B", 0.2, 1.4, 60],
+			["computer", "printer_hp", -4.3, 0.7, 90], ["computer", "server_rack", 2.0, -3.3, 0], ["computer", "city/box_A", -0.8, 0.9, 25], ["computer", "city/box_B", 0.2, 1.4, 60],
 			["computer", "furniture/chair_C", -3.0, -0.2, 270], ["computer", "furniture/lamp_table", -4.3, -0.8, 0],
 			["butcher", "restaurant/food_ingredient_ham", -2.6, -2.8, 20], ["butcher", "restaurant/food_ingredient_steak", 0.7, -3.0, 0], ["butcher", "restaurant/crate_ham", 3.9, 3.0, 0],
 			["butcher", "restaurant/crate_steak", 4.4, -0.2, 90], ["butcher", "restaurant/food_ingredient_ham_cooked", -3.6, 4.8, 90], ["butcher", "med_bucket", -4.9, 2.9, 0],
@@ -181,7 +181,7 @@ func _shops() -> void:
 			["corner", "bread_basket", -0.8, -2.45, 0], ["corner", "restaurant/jar_B_large", -1.6, -0.9, 0], ["corner", "restaurant/ketchup", 0.6, -0.9, 0], ["corner", "med_apples", 3.0, 1.6, 0],
 			["corner", "restaurant/crate_tomatoes", -3.1, 2.6, 0], ["corner", "flower_bucket_tulips", 3.4, 3.2, 0],
 			["pawn", "band_tuba", -4.2, 2.9, 90], ["pawn", "furniture/lamp_table", -1.6, 0.0, 0], ["pawn", "weapon_shield_round", 1.8, 0.0, 0], ["pawn", "sport_bicycle", 2.9, 2.9, 10],
-			["pawn", "dungeon/chest_gold", -4.0, 0.9, 90], ["pawn", "tool_drill", -3.2, -2.33, 0], ["pawn", "furniture/armchair", 0.2, -2.6, 0]]:
+			["pawn", "dungeon/chest_gold", -4.0, 0.9, 90], ["pawn", "tool_drill", -3.2, -2.17, 0], ["pawn", "furniture/armchair", 0.2, -2.6, 0]]:
 		_stock(g[0], g[1], g[2], g[3], g[4])
 
 
@@ -265,7 +265,7 @@ func _walks() -> void:
 	P("band_bassdrum", -13.7, 1.0, 20, WALK)
 	P("band_tuba", -6.6, 0.9, 340, WALK)
 	P("band_organ", -4.6, 0.7, 0, WALK)
-	for b: Array in [[-18.6, 1.7, 0], [-15.2, 13.9, 180], [0.0, 13.6, 180], [15.0, 1.6, 0], [10.6, -13.0, 270], [-2.0, -20.5, 90]]:
+	for b: Array in [[-18.6, 1.7, 0], [-15.2, 13.9, 180], [0.0, 13.6, 180], [15.0, 1.6, 0], [10.6, -12.0, 270], [-2.0, -20.5, 90]]:
 		P("city/bench", b[0], b[1], b[2], WALK)
 	for b: Array in [[21.8, 1.3], [10.7, -9.6], [-27.4, 13.6]]:
 		P("city/trash_A", b[0], b[1], -1, WALK)

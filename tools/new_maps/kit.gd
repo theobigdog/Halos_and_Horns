@@ -159,6 +159,18 @@ func around(ids: Array, x: float, z: float, r0: float, r1: float, clear := 0.45)
 			said.append("no room for %s round %.1f, %.1f" % [id, x, z])
 
 
+# Moves the prop `id` nearest to a spot: for the one thing a throw of the dice put half inside another (the rest stay where they fell).
+func nudge(id: String, from: Vector2, to: Vector2) -> void:
+	var best := {}
+	for p: Dictionary in pieces:
+		if p["type"] == "prop" and p["prop"] == id and Vector2(p["pos"][0], p["pos"][2]).distance_to(from) < 0.5:
+			best = p
+	if best.is_empty():
+		said.append("no %s to nudge at %.1v" % [id, from])
+	else:
+		best["pos"] = _at(to.x, floor_at(to.x, to.y), to.y)
+
+
 # --- goods inside a walk-in building
 # stand() puts a copy off to the side; two physics frames later fill() feels its shelves, tables and counters with rays and puts out `many` of
 # `ids` in turn, wherever one fits: a flat top `low` to `high` m up under all of it, nothing in its way, 0.6 m from the next, looking into the room.

@@ -632,12 +632,12 @@ static func stones(st: SurfaceTool, o: Vector3, u: Vector3, v: Vector3, w: float
 				else:
 					continue
 			var pal: Array = STONES[look]
-			_stone(st, o + u * ((x0 + x1) * 0.5) + v * (y + ch * 0.5), u, v, n, x1 - x0, ch, Color(pal[rng.randi() % pal.size()]).darkened(rng.randf_range(0.0, 0.12)), rng)
+			_stone(st, o + u * ((x0 + x1) * 0.5) + v * (y + ch * 0.5), u, v, n, x1 - x0, ch, Color(pal[rng.randi() % pal.size()]).darkened(rng.randf_range(0.0, 0.12)), rng, x0 < 0.0 or x1 > w)
 		y += ch
 
 
-# One stone: eight uneven corners, a rounded shoulder, a low crown.
-static func _stone(st: SurfaceTool, c: Vector3, u: Vector3, v: Vector3, n: Vector3, w: float, h: float, col: Color, rng: RandomNumberGenerator) -> void:
+# One stone: eight uneven corners, a rounded shoulder, a low crown. (back: one that reaches past a corner shows its back there, so it has one.)
+static func _stone(st: SurfaceTool, c: Vector3, u: Vector3, v: Vector3, n: Vector3, w: float, h: float, col: Color, rng: RandomNumberGenerator, back := false) -> void:
 	FK.grp(st, rng.randf())
 	st.set_uv(Vector2(0.0, 1.0))
 	var a := w * 0.5 - 0.003
@@ -657,6 +657,8 @@ static func _stone(st: SurfaceTool, c: Vector3, u: Vector3, v: Vector3, n: Vecto
 		var j := (i + 1) % 8
 		CP._quad(st, lo[i], lo[j], hi[j], hi[i], col, ((lo[i] as Vector3) + lo[j]) * 0.5 - c + n * 0.03)
 		CP._tri(st, hi[i], hi[j], top, col, n)
+		if back and i > 0 and i < 7:
+			CP._tri(st, lo[0], lo[i], lo[j], col.darkened(0.15), -n)
 
 
 static func _stonework(st: SurfaceTool, look: int) -> void:
