@@ -39,23 +39,38 @@ func build(editor, into: Control) -> void:
 	l1.add_child(slider)
 	said = ed._label(l1, "")
 	into.add_child(l1)
-	var l2 := HBoxContainer.new()
-	ed._label(l2, "Each (%)")
 	for i in 4:
-		corner.append(_box(l2, CORNERS[i][0], 100.0, STEP, "The block's %s corner, 0 square to 100 round (the corners turn with the block)." % CORNERS[i][1], _corners_set))
-	into.add_child(l2)
-	var l3 := HBoxContainer.new()
-	ed._label(l3, "Crop (m)")
-	for i in 4:
-		crop.append(_box(l3, SIDES[i][0], 200.0, 0.05, "Cut this much off the block's %s side. The pattern, lines and wheel stops that are left stay where they are; a wheel stop the cut goes through is taken away." % SIDES[i][1], _crop_set))
-	var undo: Button = ed._small_button(l3, "Uncrop", func() -> void: ed.set_value(ed.selected, "crop", [0, 0, 0, 0], "crop-off"))
+		corner.append(_box(100.0, STEP, "The block's %s corner, 0 square to 100 round (the corners turn with the block)." % CORNERS[i][1], _corners_set))
+		crop.append(_box(200.0, 0.05, "Cut this much off the block's %s side. The pattern, lines and wheel stops that are left stay where they are; a wheel stop the cut goes through is taken away." % SIDES[i][1], _crop_set))
+	var each := Label.new()
+	each.text = "Each (%)"
+	var title := Label.new()
+	title.text = "Crop (m)"
+	var undo := Button.new()
+	undo.text = "Uncrop"
+	undo.focus_mode = Control.FOCUS_NONE
 	undo.tooltip_text = "Put back everything that was cropped off"
+	undo.pressed.connect(func() -> void: ed.set_value(ed.selected, "crop", [0, 0, 0, 0], "crop-off"))
+	# (two by two, as they lie on a piece seen from above: four in a row made the whole panel wider)
+	var l2 := _four(each, Control.new(), CORNERS, corner, [0, 1, 3, 2])
+	var l3 := _four(title, undo, SIDES, crop, [0, 2, 3, 1])
+	into.add_child(l2)
 	into.add_child(l3)
 	_rows = [l1, l2, l3]
 
 
-func _box(row: Control, title: String, most: float, step: float, tip: String, then: Callable) -> SpinBox:
-	ed._label(row, title)
+func _four(first: Control, second: Control, names: Array, boxes: Array[SpinBox], order: Array) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 5
+	for n in 4:
+		if n % 2 == 0:
+			g.add_child(first if n == 0 else second)
+		ed._label(g, names[order[n]][0])
+		g.add_child(boxes[order[n]])
+	return g
+
+
+func _box(most: float, step: float, tip: String, then: Callable) -> SpinBox:
 	var s := SpinBox.new()
 	s.max_value = most
 	s.step = step
@@ -64,7 +79,6 @@ func _box(row: Control, title: String, most: float, step: float, tip: String, th
 	s.value_changed.connect(func(_v) -> void:
 		if not _sync:
 			then.call())
-	row.add_child(s)
 	return s
 
 
