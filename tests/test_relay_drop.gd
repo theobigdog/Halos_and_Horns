@@ -6,6 +6,7 @@
 #   ... -- --uncovered     the standstill without relay_line.gd's thread, as it was before: shows the drop
 extends SceneTree
 
+const NetGame = preload("res://scripts/net_game.gd")
 const RelayServer = preload("res://relay/relay_server.gd")
 const RelayPeer = preload("res://scripts/relay_peer.gd")
 const RelayLine = preload("res://scripts/relay_line.gd")
@@ -269,7 +270,10 @@ func _run() -> void:
 	check(not relay_room.is_empty(), "...the room is still on the relay for the next part")
 	await _until(room, func(): return not _connected(host) and not _connected(player), 8000)
 	check(host.ended.begins_with("The relay server restarted, and some of the game was lost") and "Host again" in host.ended, "lost in a restart, the host: \"%s\"" % host.ended)
-	check(player.ended.begins_with("The relay server restarted, and some of the game was lost"), "...and the player: \"%s\"" % player.ended)
+	# (a player who gets back a moment after the host has ended the room is turned away by the relay instead: that reason is in
+	# `refusal`, and the menu shows it first. Which of the two it is depends on who gets back first, and both are true.)
+	var told: String = NetGame._relay_trouble(player, "")
+	check(told.begins_with("The relay server restarted, and some of the game was lost") or told == "That game has ended.", "...and the player: \"%s\"" % told)
 	_finish()
 
 
