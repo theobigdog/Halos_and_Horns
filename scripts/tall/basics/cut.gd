@@ -291,7 +291,8 @@ func hips(b, d: float, y1: float, segs := 48) -> int:
 # hands. The rest of the body is under cloth, and left out: nothing can come through.
 func put_skin_top(sk: Skeleton3D, prefix: String, skin_hex: String, nl: Neckline, sleeve_x: float) -> void:
 	var b := K.Bag.new()
-	var x0 := maxf(sleeve_x - 0.075, fig.ARM_X0)
+	# (a long sleeve's cuff is snug: nothing to see far up it)
+	var x0 := maxf(sleeve_x - (0.075 if sleeve_x < 0.9 else 0.015), fig.ARM_X0)
 	match kind:
 		"man":
 			_man_neck(b, nl)
@@ -369,9 +370,10 @@ func _drop(m: ArrayMesh, nl: Neckline) -> ArrayMesh:
 	return packed(arr)
 
 
-# A lower's skin: the legs from y_top down; the feet if they are bare; a demon starter's tail with them.
-func put_skin_low(sk: Skeleton3D, prefix: String, skin_hex: String, y_top: float, feet: bool, tail: bool) -> void:
+# A lower's skin: the legs from y_top down to y_bot (socks cover the rest; 0: to the ankle); the feet if they are bare; a demon starter's tail with them.
+func put_skin_low(sk: Skeleton3D, prefix: String, skin_hex: String, y_top: float, feet: bool, tail: bool, y_bot := 0.0) -> void:
 	var b := K.Bag.new()
+	y_bot = maxf(y_bot, fig.LEG_BOT)
 	if kind == "demon_starter":
 		b.use(M.rule())
 		if y_top > 0.0:
@@ -379,7 +381,7 @@ func put_skin_low(sk: Skeleton3D, prefix: String, skin_hex: String, y_top: float
 				b.group()
 				b.paint(Color(1, 1, 1, 0.5), DB.P_SKIN)
 				var rings := []
-				for y: float in M.leg_ys(y_top, M.LEG_BOT):
+				for y: float in M.leg_ys(y_top, y_bot):
 					var ring := []
 					for j in 20:
 						ring.append(M.leg_point(side, y, TAU * j / 20.0))
@@ -401,9 +403,9 @@ func put_skin_low(sk: Skeleton3D, prefix: String, skin_hex: String, y_top: float
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		if kind == "angel_starter":
-			AB.leg_tube(b, side, y_top, AB.LEG_BOT, func(_y: float, _a: float) -> float: return 0.0, 18, false)
+			AB.leg_tube(b, side, y_top, y_bot, func(_y: float, _a: float) -> float: return 0.0, 18, false)
 		else:
-			fig.leg_tube(b, side, y_top, fig.LEG_BOT, 0.0, 20, true)
+			fig.leg_tube(b, side, y_top, y_bot, 0.0, 20, false)
 		if feet:
 			b.group()
 			fig.foot(b, side)

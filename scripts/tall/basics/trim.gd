@@ -7,7 +7,7 @@
 #   rope     a twisted two-colour cord        applique  a layer of cloth between two edges (yokes, flames)
 #   patch    a sewn-on patch, pocket or flap  blade     a leaf, feather, flame tongue, horn: tapered, domed
 #   feather  an embroidered feather           plate     a flat metal or leather piece of any outline
-#   stud, button, frame (a buckle's), chain, stitches (big hand stitches), tassel, fringe, cone
+#   stud, dome (a low half dome), button, frame (a buckle's), chain, stitches (big hand stitches), tassel, fringe, cone
 # Edges for applique: scallops (a cloud's), flames. Everything is a function of position: no RNG.
 extends RefCounted
 
@@ -26,6 +26,7 @@ const P_THREAD := 16.0     # embroidery: satin stitch slanting off a middle rib.
 
 # Cross-sections: [across, out, light].
 const PIPE := [[-1.0, -0.35, 0.65], [-0.52, 0.86, 1.0], [0.52, 0.86, 1.0], [1.0, -0.35, 0.65]]
+const CORD := [[-1.0, -0.35, 0.65], [0.0, 0.94, 1.0], [1.0, -0.35, 0.65]]     # (a thin one: lit as round, two faces wide)
 
 
 # ================================================================ sheets
@@ -64,10 +65,11 @@ static func join(b, base: int, rows: int, cols: int, up: bool) -> void:
 			if b.v[a] == b.v[c] and b.v[a1] == b.v[c1]:
 				continue
 			# (Godot's front is clockwise seen from outside)
-			if up:
-				b.idx.append_array([a, a1, c1, a, c1, c])
-			else:
-				b.idx.append_array([a, c1, a1, a, c, c1])
+			# (nor has a side drawn to a point: a button's middle)
+			if b.v[a] != b.v[a1]:
+				b.idx.append_array([a, a1, c1] if up else [a, c1, a1])
+			if b.v[c] != b.v[c1]:
+				b.idx.append_array([a, c1, c] if up else [a, c, c1])
 
 
 static func shade(c: Color, a: float) -> Color:
@@ -144,7 +146,7 @@ static func band(b, line: Array, prof: Array, tint: Color, part: float, closed :
 
 
 static func piping(b, line: Array, r: float, tint: Color, part := P_SATIN, closed := false) -> void:
-	band(b, line, PIPE, tint, part, closed, false, r)
+	band(b, line, PIPE if r > 0.0045 or part == P_METAL else CORD, tint, part, closed, false, r)
 
 
 static func rope(b, line: Array, r: float, tint: Color, closed := false) -> void:
@@ -242,7 +244,7 @@ static func applique(b, on: Callable, base_y: float, edge: Array, th: float, tin
 	var tall := 0.0
 	for q: Vector2 in edge:
 		tall = maxf(tall, absf(q.y - base_y))
-	var steps := clampi(int(ceil(tall / 0.02)), 2, 6)
+	var steps := clampi(int(ceil(tall / 0.02)), 2, 5)
 	var fr := []
 	var ds := []
 	for i in steps + 1:
@@ -390,11 +392,7 @@ static func stud(b, on: Callable, at: Vector2, r: float, h: float, tint: Color, 
 	if round:
 		var c: Vector3 = on.call(at, d)
 		var n := nrm(on, at)
-		var sx := n.cross(Vector3.UP).normalized()
-		var up := sx.cross(n)
-		b.group()
-		b.paint(shade(tint, 1.0), P_METAL)
-		b.blob(c, 4, 8, func(v: Vector3) -> Vector3: return sx * v.x * r + up * v.y * r + n * v.z * h)
+		dome(b, c, n, r, h, tint)
 		return
 	var tip: Vector3 = on.call(at, d + h)
 	for i in 4:
@@ -406,6 +404,27 @@ static func stud(b, on: Callable, at: Vector2, r: float, h: float, tint: Color, 
 		var q: int = b.add(on.call(at + Vector2(cos(e), sin(e)) * r, d - 0.0004))
 		var t: int = b.add(tip)
 		b.tri(p, q, t, (((b.v[p] as Vector3) + b.v[q]) * 0.5 - (on.call(at, d) as Vector3)).normalized() + nrm(on, at))
+
+
+# A round metal head on a surface at p facing n (nothing under it: its foot is in the cloth).
+static func dome(b, p: Vector3, n: Vector3, r: float, h: float, tint: Color) -> void:
+	var sx := n.cross(Vector3.UP).normalized()
+	var up := sx.cross(n)
+	var m := 6 if r < 0.004 else 9
+	b.group()
+	b.paint(shade(tint, 1.0), P_METAL)
+	var base: int = b.v.size()
+	for e: Array in [[1.0, -0.15], [0.76, 0.65]]:
+		for i in m:
+			var a := TAU * i / m
+			b.add(p + (sx * cos(a) + up * sin(a)) * r * float(e[0]) + n * h * float(e[1]), Vector2.ZERO, Vector2.ONE)
+	var top: int = b.add(p + n * h, Vector2.ZERO, Vector2.ONE)
+	for i in m:
+		var j := (i + 1) % m
+		var out: Vector3 = (b.v[base + i] as Vector3) - p + n * h
+		b.tri(base + i, base + j, base + m + j, out)
+		b.tri(base + i, base + m + j, base + m + i, out)
+		b.tri(base + m + i, base + m + j, top, n)
 
 
 # A sewn button: a rimmed disc with a dimple.
