@@ -1614,7 +1614,7 @@ func _try_ledge_grab() -> void:
 	# on upward, a roof).
 	var climb := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (h * 0.9), Vector3(feet.x, land.y + h * 0.9, feet.z), 1)
 	climb.exclude = [get_rid()]
-	var across := PhysicsRayQueryParameters3D.create(Vector3(feet.x, land.y + 0.25, feet.z), land + Vector3.UP * 0.25, 1)
+	var across := PhysicsRayQueryParameters3D.create(Vector3(feet.x, land.y + 0.25, feet.z), land + Vector3.UP * 0.25, collision_mask)   # (our body goes this way: a net stops it too)
 	across.exclude = [get_rid()]
 	if not space.intersect_ray(climb).is_empty() or not space.intersect_ray(across).is_empty():
 		return

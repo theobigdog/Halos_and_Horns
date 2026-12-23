@@ -1410,7 +1410,7 @@ func _ray_hit(screen_pos: Vector2, pieces_only := false) -> Dictionary:
 	var dir := camera.project_ray_normal(screen_pos)
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 500.0)
 	q.collide_with_areas = false
-	q.collision_mask = 1
+	q.collision_mask = 1 | HollowBuildings.VolleyNet.Play.NET_LAYER
 	var space := root.get_world_3d().direct_space_state
 	var soft := {}
 	for _i in 8:
@@ -1878,7 +1878,7 @@ func grab(ray_from: Vector3, ray_dir: Vector3) -> void:
 # Where the cursor ray lands, ignoring the piece being moved (or the ground if it misses everything).
 func _surface_point(ray_from: Vector3, ray_dir: Vector3) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(ray_from, ray_from + ray_dir * 500.0)
-	q.collision_mask = 1
+	q.collision_mask = 1 | HollowBuildings.VolleyNet.Play.NET_LAYER
 	var skip := _soft_bodies()
 	if selected >= 0 and selected < nodes.size() and is_instance_valid(nodes[selected]):
 		for c in nodes[selected].find_children("*", "CollisionObject3D", true, false):

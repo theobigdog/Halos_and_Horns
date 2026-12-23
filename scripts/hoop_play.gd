@@ -19,6 +19,10 @@ extends RefCounted
 const PropLib = preload("res://scripts/prop_library.gd")
 
 const GROUP := "hoop"
+# A volleyball net is solid on two layers and not on the world's (1): on the invisible walls' (main.gd BOUNDS_LAYER), which
+# stops people, and on one of its own, for what else must meet it: loose props (a crate knocked at it stops there, as a demon
+# who looks like one does) and a click in Creative. Throws, the crosshair, the camera and the host's checks go through its holes.
+const NET_LAYER := 1 << 22
 # All first guesses.
 const NEAR := 2.2             # m from the ring: further off, the hoop isn't there for a ball
 const BIT := 0.03             # m: a move is taken in bits no longer than this (a fast ball doesn't jump over the rod)

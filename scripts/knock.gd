@@ -39,6 +39,7 @@ const BOUNCY_MIN := 0.9          # m/s falling onto the floor and it bounces aga
 const Brush = preload("res://scripts/brush.gd")
 const Settle = preload("res://scripts/prop_settle.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: a ball goes through a basketball hoop)
+const SOLID := 1 | HoopPlay.NET_LAYER   # the world, and a volleyball net
 var _ball: SphereShape3D
 static var _thud: AudioStreamWAV
 
@@ -523,7 +524,7 @@ func _shove_other(other: StaticBody3D, flat: Vector3) -> void:
 # different positions on every screen) and never this prop itself.
 func _cast(from: Vector3, to: Vector3) -> Dictionary:
 	var space := prop.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var q := PhysicsRayQueryParameters3D.create(from, to, SOLID)
 	var skip: Array[RID] = [prop.get_rid()]
 	for attempt in 6:
 		q.exclude = skip
@@ -553,7 +554,7 @@ func _box_query(b: Basis, at: Vector3, margin: float, lift: float) -> PhysicsSha
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
 	q.transform = Transform3D(b.orthonormalized(), c)
-	q.collision_mask = 1
+	q.collision_mask = SOLID
 	return q
 
 

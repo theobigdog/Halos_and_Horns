@@ -159,6 +159,14 @@ func _run() -> void:
 	ed._end_drag(true)
 	check(ed.map["pieces"][e2]["pos"][0] > 9.2, "...and drag it (x 9 -> %.2f)" % ed.map["pieces"][e2]["pos"][0])
 	ed.select(e1)
+	# a volleyball net is no wall to a throw, but a click on its mesh is a click on it
+	var net: int = ed.place("building:volley_net", Vector3(9, 0, -9))
+	await frames(2)
+	ed.set_view(Vector3(9.4, 1.9, -5), 0.0, 0.0)
+	await frames(2)
+	var mesh_at: Vector2 = ed.camera.unproject_position(Vector3(9.4, 1.93, -9))
+	check(net >= 0 and ed._piece_under(mesh_at) == net, "a click on a volleyball net's mesh picks the net (%d, wanted %d)" % [ed._piece_under(mesh_at), net])
+	ed.select(e1)
 
 	ed.set_effect_names(true)
 	tag1 = ed.nodes[e1].find_child("Tag", true, false)

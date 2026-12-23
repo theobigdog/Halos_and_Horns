@@ -8,7 +8,8 @@
 # sideline (1.8 m, red and white, 80 cm of it above the tape).
 # The mesh is one see-through sheet (NET_SHADER): its cords are worked out for the size of a pixel, so it neither shimmers
 # far off nor costs anything. A ball goes by the net's true lines (hoop_play.gd, meta "hoop": _lines()): it drops off the
-# mesh almost dead, and rolls off the top tape instead of lying along it. Everybody else meets a thin solid.
+# mesh almost dead, and rolls off the top tape instead of lying along it. Other bodies meet a thin solid; what is thrown, the
+# crosshair and the camera go through (Play.NET_LAYER).
 # The courts are one shallow slab with a slope all round (walked up without a step), their lines drawn by the floor's own
 # shader: no second surface lies on the floor, so nothing can flicker there.
 extends RefCounted
@@ -74,6 +75,12 @@ static func _half(kind: String) -> Vector2:
 	return (BEACH * 0.5 + BEACH_OUT) if kind == "volley_sand" else (GYM * 0.5 + GYM_OUT)
 
 
+# Is this spot (x, z from the court's middle) on its flat floor?
+static func on_floor(kind: String, at: Vector2) -> bool:
+	var h := _half(kind)
+	return floor_y(kind) > 0.0 and absf(at.x) <= h.x and absf(at.y) <= h.y
+
+
 static func size(kind: String) -> Vector3:
 	return _built(kind, 0)[2]
 
@@ -105,6 +112,7 @@ static func make(kind: String, look := 0) -> Node3D:
 		cs.shape = s[0]
 		cs.transform = s[1]
 		(bodies["Head" if s.size() > 2 else "Body"] as StaticBody3D).add_child(cs)
+	(bodies["Head"] as StaticBody3D).collision_layer = 2 | Play.NET_LAYER
 	root.set_meta("hoop", _lines(kind, look))
 	root.add_to_group(Play.GROUP)
 	return root

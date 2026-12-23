@@ -21,6 +21,7 @@ extends RefCounted
 const PropLib = preload("res://scripts/prop_library.gd")
 const SOLIDS := "res://assets/prop_solids.res"
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: a ball goes through a basketball hoop)
+const SOLID := 1 | HoopPlay.NET_LAYER   # the world, and a volleyball net
 
 const GRAVITY := 16.0        # (knock.gd's)
 const GRIP := 0.9            # friction (a first guess): a long tool leans on a wall up to about 60 degrees from upright
@@ -480,7 +481,7 @@ func _look_round(at: Vector3, r: float) -> void:
 	var ball := SphereShape3D.new()
 	ball.radius = r + 0.5
 	q.shape = ball
-	q.collision_mask = 1
+	q.collision_mask = SOLID
 	q.transform.origin = at
 	for go in 8:
 		q.exclude = _skip_world
@@ -500,7 +501,7 @@ func _look_round(at: Vector3, r: float) -> void:
 
 func _query(no: Array, i: int) -> PhysicsShapeQueryParameters3D:
 	var q := PhysicsShapeQueryParameters3D.new()
-	q.collision_mask = 1 if i == 0 else 0xFFFFFFFF
+	q.collision_mask = SOLID if i == 0 else 0xFFFFFFFF
 	q.collide_with_areas = false
 	q.exclude = no[i]
 	return q
@@ -605,7 +606,7 @@ func _ray(from: Vector3, to: Vector3, no: Array, backs: bool) -> bool:
 	if from.distance_to(to) < 0.0005:
 		return false
 	for i in 2:
-		var q := PhysicsRayQueryParameters3D.create(from, to, 1 if i == 0 else 0xFFFFFFFF, no[i])
+		var q := PhysicsRayQueryParameters3D.create(from, to, SOLID if i == 0 else 0xFFFFFFFF, no[i])
 		q.hit_back_faces = backs
 		if not (space if i == 0 else own).intersect_ray(q).is_empty():
 			return true
@@ -616,7 +617,7 @@ func _ray(from: Vector3, to: Vector3, no: Array, backs: bool) -> bool:
 # the back of a face.
 func _inside(at: Vector3) -> bool:
 	for way: Vector3 in [Vector3(0.05, 1, 0.03), Vector3(1, 0.04, 0.02)]:
-		var q := PhysicsRayQueryParameters3D.create(at, at + way * 20.0, 1, _skip_world)
+		var q := PhysicsRayQueryParameters3D.create(at, at + way * 20.0, SOLID, _skip_world)
 		q.hit_back_faces = true
 		var any := space.intersect_ray(q)
 		if any.is_empty():
