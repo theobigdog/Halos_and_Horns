@@ -640,7 +640,7 @@ static func _mat(m: String) -> Material:
 		"apron":
 			var sm5 := ShaderMaterial.new()
 			sm5.shader = Shader.new()
-			sm5.shader.code = APRON
+			sm5.shader.code = load("res://scripts/finish_banners.gd").apron_code(APRON)
 			sm5.set_shader_parameter("detail", Graphics.quality > 0)
 			out = sm5
 		"awning":
@@ -1721,8 +1721,9 @@ static func _wall_things(k: Dictionary) -> void:
 		P.into(_s(k, "brass"), Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(xw + 0.02, 1.86, z)), func(t: SurfaceTool) -> void:
 			P.lathe(t, [[0.0085, 0.0, Color(0.86, 0.68, 0.3)], [0.0072, 0.036], [0.0115, 0.05], [0.0105, 0.058], [0.0, 0.062]], Vector3.ZERO, 6))
 	var ap := _t(k, "apron")
-	_apron(ap, Vector3(xw, 1.86, -4.62), Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4)    # a baker's navy butcher stripe, pink frill
-	_apron(ap, Vector3(xw, 1.86, -3.88), Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1)    # pink gingham, cream frill
+	var FinB = load("res://scripts/finish_banners.gd")
+	FinB.apron(ap, Vector3(xw, 1.86, -4.62), Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4)    # a baker's navy butcher stripe, pink frill
+	FinB.apron(ap, Vector3(xw, 1.86, -3.88), Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1)    # pink gingham, cream frill
 	var cb := Vector3(xw + 0.006, 1.6, -4.25)
 	P.hbox(wood, cb, Vector3(0.006, 0.31, 0.23), Color(0.55, 0.36, 0.2))
 	P.hbox(chrome, cb + Vector3(0.006, 0.135, 0), Vector3(0.012, 0.03, 0.09), CHROME_C)

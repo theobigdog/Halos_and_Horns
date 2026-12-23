@@ -32,6 +32,7 @@ const SOFT := ["x_bullion", "x_stitch", "x_galloon"]   # (nothing stands on thes
 
 static var live := true   # (false: the pieces these replaced, to compare)
 static var _arm: GDScript
+static var _coarse := 1.0   # (over 1: fewer triangles in what is sewn on, for the flags, which carry it on both sides)
 
 
 # Tells the kit about the substances above (its own list isn't ours to change). They share the kit's two shaders.
@@ -185,6 +186,7 @@ static func _fine(poly: PackedVector2Array, step: float) -> PackedVector2Array:
 static func patch(k: Dictionary, poly: PackedVector2Array, lay: Callable, col: Color, dir := Vector2.DOWN, base := 0.0, t := 0.004, edge := 0.0032, edge_col := GOLD, grid := 0.034, bucket := "x_stitch") -> void:
 	if Geometry2D.is_polygon_clockwise(poly):
 		poly.reverse()
+	grid *= _coarse
 	poly = _fine(poly, grid * 0.72)
 	var n := poly.size()
 	var rim := t * 1.1
@@ -273,13 +275,14 @@ static func _star(r: float, thin := 0.3) -> PackedVector2Array:   # (eight rays,
 static func _feather(root: Vector2, mid: Vector2, tip: Vector2, w: float) -> PackedVector2Array:
 	var left := PackedVector2Array()
 	var right := PackedVector2Array()
-	for i in 9:
-		var t := i / 8.0
+	var n := 8 if _coarse == 1.0 else 6
+	for i in n + 1:
+		var t := float(i) / n
 		var p := root.lerp(mid, t).lerp(mid.lerp(tip, t), t)
 		var d := (mid - root).lerp(tip - mid, t).normalized()
 		var hw := w * (0.35 + 0.65 * sin(minf(t * 1.25, 1.0) * PI * 0.5)) * sqrt(maxf(1.0 - pow(maxf(t - 0.72, 0.0) / 0.28, 2.0), 0.0))
 		left.append(p + Vector2(-d.y, d.x) * hw)
-		if i > 0 and i < 8:
+		if i > 0 and i < n:
 			right.append(p - Vector2(-d.y, d.x) * hw)
 	right.reverse()
 	left.append_array(right)
@@ -804,7 +807,7 @@ static func _flagpole(k: Dictionary) -> void:
 	var at := Vector3(0, 0, FLAG_Z + 0.06)
 	var oak := Color(0.46, 0.31, 0.19)
 	FK.place(k, Transform3D(Basis(), at), func(kk: Dictionary) -> void:
-		var wood := FK.s(kk, "x_plank")
+		var wood := FK.s(kk, "x_wood")
 		# a turned foot: a square-edged plinth, a hollow, a round, then the shaft to the top
 		FK.turn(wood, FK.curve([[0.0, 0.0, oak.darkened(0.3)], [0.096, 0.0, oak.darkened(0.3), false, true], [0.1, 0.006, oak.darkened(0.1), false, true], [0.1, 0.034, oak, false, true], [0.095, 0.04, oak, false, true]], 1), 20, 0.2)
 		FK.turn(wood, FK.curve([[0.095, 0.04, oak], [0.083, 0.05], [0.077, 0.066], [0.079, 0.08, oak, false, true]], 2), 20, 0.3)
@@ -903,7 +906,9 @@ static func _flagcloth(k: Dictionary, colour: String) -> void:
 			_sheet(FK.s(k, "x_galloon"), 8, 2, func(i: int, j: int) -> Array:
 				var p := fork.lerp(top, i / 8.0) + Vector2(-0.036 / absf(inward.x), 0.0) * (j / 2.0)
 				return [lay.call(p, 0.003), GOLD, Vector2(len * i / 8.0, j - 1.0)], out, 0.4)
+		_coarse = 1.5
 		_flag_device(k, lay, colour)
+		_coarse = 1.0
 		# eyelets, worked round in gold
 		for y: float in [0.98, 1.27, 1.53]:
 			var o := Vector2(0.03, y - FLAG_TOP + hh)
@@ -990,3 +995,216 @@ static func _flag_device(k: Dictionary, lay: Callable, colour: String) -> void:
 				patch(k, left, lay, straw, (d + s * 0.6).normalized(), q[1])
 				laid(k, [root, root + d * 0.1, root + d * 0.2], lay, 0.0028, GOLD.lightened(0.15), float(q[1]) + 0.0035)
 			patch(k, PackedVector2Array([tie + Vector2(-0.046, -0.02), tie + Vector2(0.046, -0.02), tie + Vector2(0.043, 0.0), tie + Vector2(0.046, 0.02), tie + Vector2(-0.046, 0.02), tie + Vector2(-0.043, 0.0)]), lay, Color(0.62, 0.1, 0.08, 0.2), Vector2(1, 0), 0.008)
+
+
+# ---------------------------------------------------------------- a baker's apron on its peg
+
+# Both the ones on the bakery's wall (bakery.gd) and the props (sundry_props.gd): they have to be the same thing, or nobody
+# could hide among them. Hung as bakery.gd's _apron hung them: `peg` is where the peg leaves the wall, the wall faces +x, x is
+# out from it, z across. Drawn by bakery.gd's own "apron" shader (flour, checks, the floury hand) with a little more in it:
+# UV in metres; UV2 x what it is (0 plain, 1 butcher stripe, 2 gingham, 3 tape, its stitching either side: UV x across it,
+# UV y along; 4 cord; 5 brass), UV2 y which hand + how deep in a fold it lies, 0 to 0.9; COLOR.a flour.
+
+static func apron_code(base: String) -> String:
+	var out := base.replace("int hk = int(UV2.y + 0.5);", "int hk = int(UV2.y + 0.02);")
+	out = out.replace("	float w = COLOR.a;\n", """	float w = COLOR.a;
+	float deep = clamp(fract(UV2.y + 0.02) - 0.02, 0.0, 0.9);
+	if (kind == 3) {
+		float st = abs(abs(p.x) - 0.7);
+		float ax = max(fwidth(p.x), 1e-4);
+		float dash = smoothstep(0.32, 0.22, abs(fract(p.y / 0.0055) - 0.5));
+		col = mix(col, mix(vec3(0.99, 0.97, 0.92), col * 0.45, step(0.62, dot(col, vec3(0.34)))), (1.0 - smoothstep(0.07, 0.07 + ax, st)) * dash * (1.0 - smoothstep(0.0012, 0.003, fwidth(p.y))));
+		col *= 1.0 - 0.18 * smoothstep(0.86, 1.0, abs(p.x));
+	} else if (kind == 4) {
+		float t = fract(p.x * 2.0 + p.y / 0.011);
+		col *= mix(0.9, 0.62 + 0.46 * sqrt(max(sin(t * 3.14159), 0.0)), 1.0 - smoothstep(0.002, 0.006, fwidth(p.y)));
+		w *= 0.3;
+	} else if (kind == 5) {
+		w = 0.0;
+	}
+""")
+	return out.replace("	ALBEDO = pow(col, vec3(2.2));\n", "	col *= 1.0 - 0.62 * deep * vec3(0.86, 1.0, 1.0);\n	ALBEDO = pow(col, vec3(2.2));\n").replace("	ROUGHNESS = 0.93;\n	SPECULAR = 0.2;\n", "	ROUGHNESS = kind == 5 ? 0.32 : 0.93;\n	SPECULAR = kind == 5 ? 0.6 : 0.2;\n	METALLIC = kind == 5 ? 0.45 : 0.0;\n")
+
+
+static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, pattern: int, hand: int, ph: float) -> void:
+	var half := func(y: float) -> float:   # (half its width: the bib, cut away under the arms, the skirt)
+		if y > -0.3:
+			return lerpf(0.064, 0.078, (-0.07 - y) / 0.23)
+		var s := clampf((-0.3 - y) / 0.075, 0.0, 1.0)
+		return lerpf(0.078, 0.162, s * s * (3.0 - 2.0 * s)) + 0.012 * clampf((-0.375 - y) / 0.555, 0.0, 1.0)
+	# how far out from the wall, and how deep in a fold (0 on a crest): soft folds of unlike widths, growing to the hem
+	var hang := func(x: float, y: float) -> Vector2:
+		var t := clampf((-0.38 - y) / 0.55, 0.0, 1.0)
+		var u := x / 0.17
+		var f := 0.5 + 0.5 * sin(u * 11.5 + ph + 0.9 * sin(u * 2.6 + ph * 1.7) + t * 0.7)
+		f = lerpf(f, f * f * (3.0 - 2.0 * f), 0.5)
+		var under := smoothstep(0.125, 0.095, absf(x)) * smoothstep(-0.43, -0.47, y) * smoothstep(-0.7, -0.64, y)   # (held flatter where the pocket is sewn on)
+		var skirt := (0.004 + 0.037 * pow(t, 0.8)) * f * (1.0 - 0.72 * under) * smoothstep(-0.36, -0.41, y)
+		var gather := 0.0035 * (0.5 + 0.5 * sin(u * 41.0 + ph)) * smoothstep(-0.375, -0.4, y) * smoothstep(-0.56, -0.41, y) * (1.0 - under)
+		var bib := smoothstep(-0.4, -0.3, y) * (0.004 + 0.007 * (0.5 + 0.5 * sin(u * 8.0 + y * 13.0 + ph)) + 0.012 * u * u * smoothstep(-0.3, -0.1, y))
+		var rail := 0.03 * smoothstep(-0.66, -0.84, y)   # (out over the bakery's chair rail)
+		return Vector2(0.006 + rail + skirt + gather + bib, clampf(pow(1.0 - f, 0.8) * (0.25 + 0.75 * t) * (1.0 - 0.7 * under) * smoothstep(-0.38, -0.46, y) + 0.5 * smoothstep(-0.42, -0.396, y) * smoothstep(-0.36, -0.38, y), 0.0, 0.88))   # (and shaded close under the band)
+	var at := func(x: float, y: float, lift := 0.0) -> Vector3:
+		var t := clampf((-0.38 - y) / 0.55, 0.0, 1.0)
+		var h: Vector2 = hang.call(x, y)
+		return peg + Vector3(h.x + lift, y + 0.012 * t * t * (0.5 - h.y), x)
+	var flour := func(x: float, y: float) -> float:   # (most where she leans on the bench)
+		return clampf(0.26 + 0.6 * exp(-pow((y + 0.6) / 0.17, 2.0)) * (1.0 - 0.5 * absf(x) / 0.17) + 0.12 * (1.0 - float(hang.call(x, y).y)), 0.12, 1.0)
+	# a grid of [place, uv, uv2, colour], drawn both sides, its front to `outs` (one for all of it, or one a row)
+	var grid := func(rows: int, cols: int, get: Callable, outs) -> void:
+		st.set_smooth_group(0)
+		for i in rows:
+			var out: Vector3 = outs[i] if outs is Array else outs
+			for j in cols:
+				var q := [get.call(i, j), get.call(i, j + 1), get.call(i + 1, j + 1), get.call(i + 1, j)]
+				for tri: Array in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]:
+					var o: Vector3 = tri[0][0]
+					var n := ((tri[1][0] as Vector3) - o).cross((tri[2][0] as Vector3) - o)
+					if n.length() < 1e-9:
+						continue
+					for e: Array in ([tri[0], tri[2], tri[1]] if n.dot(out) > 0.0 else tri):
+						st.set_color(e[3])
+						st.set_uv(e[1])
+						st.set_uv2(e[2])
+						st.add_vertex(e[0])
+	# a tape along pts (its face to outs[i]), w wide, stitched down both edges; folded: its edges turned back
+	var tape := func(pts: Array, outs: Array, w: float, c: Color, kind := 3.0, fl := 0.3, forked := false) -> void:
+		var run := [0.0]
+		for i in range(1, pts.size()):
+			run.append(float(run[i - 1]) + (pts[i] as Vector3).distance_to(pts[i - 1]))
+		var m := pts.size() - 1
+		grid.call(m, 4, func(i: int, j: int) -> Array:
+			var t := ((pts[mini(i + 1, m)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
+			var side := t.cross(outs[i] as Vector3).normalized()
+			var v := j / 2.0 - 1.0
+			var e := t * (-0.014 * (1.0 - absf(v)) if forked and i == m else 0.0)
+			return [(pts[i] as Vector3) + side * v * w * 0.5 + e - (outs[i] as Vector3) * 0.0016 * absf(v) * absf(v), Vector2(v, run[i]), Vector2(kind, 0.0), Color(c.r, c.g, c.b, fl)], outs)
+	# a round cord along pts
+	var piping := func(pts: Array, r: float, c: Color, closed := false) -> void:
+		var m := pts.size()
+		var along := [0.0]
+		for i in range(1, m + 1):
+			along.append(float(along[i - 1]) + (pts[i % m] as Vector3).distance_to(pts[i - 1]))
+		for side: int in 4:
+			var faces := []
+			for i in m:
+				var t := ((pts[(i + 1) % m if closed else mini(i + 1, m - 1)] as Vector3) - (pts[posmod(i - 1, m) if closed else maxi(i - 1, 0)] as Vector3)).normalized()
+				faces.append(Vector3.RIGHT * cos(TAU * (side + 0.5) / 4.0) + t.cross(Vector3.RIGHT).normalized() * sin(TAU * (side + 0.5) / 4.0))
+			grid.call(m if closed else m - 1, 1, func(i: int, j: int) -> Array:
+				var t := ((pts[(i + 1) % m if closed else mini(i + 1, m - 1)] as Vector3) - (pts[posmod(i - 1, m) if closed else maxi(i - 1, 0)] as Vector3)).normalized()
+				var sd := t.cross(Vector3.RIGHT).normalized()
+				var a := TAU * (side + j) / 4.0
+				return [(pts[i % m] as Vector3) + (Vector3.RIGHT * cos(a) + sd * sin(a)) * r, Vector2((side + j) / 4.0, along[i]), Vector2(4, 0), Color(c.r, c.g, c.b, 0.2)], faces)
+
+	# the cloth
+	var top := -0.07
+	var foot := -0.93
+	grid.call(30, 30, func(i: int, j: int) -> Array:
+		var y := lerpf(top, foot, i / 30.0)
+		var x := float(half.call(y)) * (j / 15.0 - 1.0)
+		return [at.call(x, y), Vector2(x, -y), Vector2(pattern, hand + float(hang.call(x, y).y)), Color(col.r, col.g, col.b, flour.call(x, y))], Vector3.RIGHT)
+	# bound down both sides and over the top with the other cloth
+	for sx: float in [-1.0, 1.0]:
+		var pts := []
+		for i in 25:
+			var y := lerpf(top, foot, i / 24.0)
+			pts.append(at.call(sx * (float(half.call(y)) - 0.0045), y, 0.0016))
+		tape.call(pts, pts.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.0115, trim)
+	var lip := range(9).map(func(i: int) -> Vector3: return at.call(0.066 * (i / 4.0 - 1.0), top - 0.0055, 0.0026))
+	tape.call(lip, lip.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.0145, trim)
+	# the frill: pleated on under the hem, its edge corded
+	var hw: float = half.call(foot)
+	var pleats := 17.0
+	var frill := func(x01: float, v: float) -> Array:   # (x01 -1..1 across, v 0 at the seam, 1 at its edge)
+		var x := x01 * hw * (1.0 + 0.05 * v)
+		var p: Vector3 = at.call(clampf(x, -hw, hw), foot)
+		var w := cos(x01 * PI * pleats + 0.6 * sin(x01 * 7.0 + ph))
+		return [Vector3(p.x + (0.0015 + 0.0085 * v) * (w * 0.5 + 0.5), p.y - 0.081 * v + 0.0045 * v * w, peg.z + x + 0.003 * v * sin(x01 * PI * pleats)), minf((0.5 - 0.5 * w) * (0.45 + 0.4 * v) + 0.3 * (1.0 - v), 0.88)]
+	grid.call(3, 102, func(i: int, j: int) -> Array:
+		var q: Array = frill.call(j / 51.0 - 1.0, i / 3.0)
+		return [q[0], Vector2(j * 0.0034, 0.93 + 0.027 * i), Vector2(0, q[1]), Color(trim.r, trim.g, trim.b, 0.4)], Vector3.RIGHT)
+	piping.call(range(103).map(func(j: int) -> Vector3: return frill.call(j / 51.0 - 1.0, 1.0)[0]), 0.0017, col if pattern == 1 else trim.darkened(0.2))
+	var seam := range(25).map(func(i: int) -> Vector3: return at.call(hw * (i / 12.0 - 1.0), foot + 0.002, 0.0022))
+	tape.call(seam, seam.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.011, trim)
+	# the waistband, its ends drawn out into ties that hang at the sides, each cut to a fork
+	var ww: float = half.call(-0.378)
+	var band := range(25).map(func(i: int) -> Vector3: return at.call(ww * (i / 12.0 - 1.0), -0.378, 0.0075))
+	tape.call(band, band.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.032, trim)
+	for sx: float in [-1.0, 1.0]:
+		var line := []
+		var outs := []
+		var len := 0.43 if sx < 0.0 else 0.37
+		for i in 15:
+			var f := i / 14.0
+			var y := -0.378 - len * f
+			var x := sx * (ww + 0.006 - 0.02 * smoothstep(0.0, 0.3, f) + 0.007 * sin(f * 8.0 + ph * sx))
+			line.append(at.call(x, y, 0.0095 + 0.003 * sin(f * 6.0 + ph)))
+			outs.append(Vector3(1.0, 0.0, sx * (0.4 * sin(f * 5.0 + ph) * smoothstep(0.05, 0.35, f))).normalized())
+		tape.call(line, outs, 0.024, trim, 3.0, 0.3, true)
+		# where a tie is sewn to the band: a square of stitching, a button
+		var c: Vector3 = at.call(sx * (ww - 0.012), -0.378, 0.0092)
+		grid.call(2, 10, func(i: int, j: int) -> Array:
+			var a := TAU * j / 10.0
+			var r: float = [0.0, 0.0062, 0.0075][i]
+			return [c + Vector3([0.0022, 0.0026, -0.001][i], cos(a) * r, sin(a) * r), Vector2.ZERO, Vector2(5, 0.0 if i else 0.35), Color(0.9, 0.7, 0.32, 0.0)], Vector3.RIGHT)
+	# the pocket: round-cornered, corded, its mouth bound and gaping a little; a stitched line makes two of it
+	var pw := 0.1
+	var py := -0.468
+	var ph2 := 0.168
+	var pocket := func(u: float, v: float) -> Vector2:   # (u -1..1, v 0 mouth to 1 foot, on the apron)
+		var cut := smoothstep(0.72, 1.0, v)
+		return Vector2(u * (pw - 0.026 * cut * cut), py - ph2 * v + 0.012 * cut * u * u)
+	var sewn := func(u: float, v: float, lift := 0.0) -> Vector3:
+		var q: Vector2 = pocket.call(u, v)
+		var gape := 0.009 * (1.0 - smoothstep(0.0, 0.45, v)) * (1.0 - u * u) * (0.55 + 0.45 * absf(sin(u * PI)))
+		return at.call(q.x, q.y, 0.0042 + gape + lift)
+	grid.call(8, 14, func(i: int, j: int) -> Array:
+		var u := j / 7.0 - 1.0
+		var q: Vector2 = pocket.call(u, i / 8.0)
+		return [sewn.call(u, i / 8.0), Vector2(q.x, -q.y), Vector2(0, 0.25 * exp(-pow(u / 0.09, 2.0)) + 0.5 * float(hang.call(q.x, q.y).y)), Color(trim.r, trim.g, trim.b, 0.7 * float(flour.call(q.x, q.y)))], Vector3.RIGHT)
+	var rim := []
+	for i in 9:
+		rim.append(sewn.call(-1.0, i / 8.0, 0.0008))
+	for j in range(1, 14):
+		rim.append(sewn.call(j / 7.0 - 1.0, 1.0, 0.0008))
+	for i in range(8, -1, -1):
+		rim.append(sewn.call(1.0, i / 8.0, 0.0008))
+	var cord_col := col if pattern == 1 else col.darkened(0.12)
+	piping.call(rim, 0.0022, cord_col)
+	var mouth := range(15).map(func(j: int) -> Vector3: return sewn.call(j / 7.0 - 1.0, 0.045, 0.0022))
+	tape.call(mouth, mouth.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.019, cord_col)
+	var split := range(7).map(func(i: int) -> Vector3: return sewn.call(0.0, 0.12 + 0.88 * i / 6.0, 0.001))
+	tape.call(split, split.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.006, trim)
+	# a heart sewn on the bib
+	var heart := PackedVector2Array()
+	for i in 22:
+		var a := TAU * i / 22.0
+		heart.append(Vector2(16.0 * pow(sin(a), 3.0), 13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a)) * 0.00165)
+	var hc := Vector2(0, -0.185)
+	grid.call(3, 22, func(i: int, j: int) -> Array:
+		var p: Vector2 = hc + heart[j % 22] * (i / 3.0)
+		return [at.call(p.x, p.y, 0.0042 - 0.0026 * pow(i / 3.0, 4.0)), p, Vector2(0, 0), Color(trim.r, trim.g, trim.b, 0.25)], Vector3.RIGHT)
+	piping.call(range(22).map(func(j: int) -> Vector3: return at.call(hc.x + heart[j].x, hc.y + heart[j].y, 0.0022)), 0.0016, trim.darkened(0.22) if pattern == 1 else col.darkened(0.25), true)
+	# the neck strap: up from a brass ring at each corner of the bib and over the peg
+	var strap := []
+	var faces := []
+	var path := [at.call(-0.054, -0.082, 0.003), peg + Vector3(0.026, -0.052, -0.041), peg + Vector3(0.036, -0.012, -0.0205), peg + Vector3(0.043, 0.0085, -0.007), peg + Vector3(0.043, 0.0085, 0.007), peg + Vector3(0.036, -0.012, 0.0205), peg + Vector3(0.026, -0.052, 0.041), at.call(0.054, -0.082, 0.003)]
+	for i in 7:
+		for s in 4:
+			var t := s / 4.0
+			var p0: Vector3 = path[maxi(i - 1, 0)]
+			var p1: Vector3 = path[i]
+			strap.append(p1.cubic_interpolate(path[i + 1], p0, path[mini(i + 2, 7)], t))
+	strap.append(path[7])
+	for i in strap.size():
+		var over := smoothstep(-0.05, 0.004, (strap[i] as Vector3).y - peg.y)
+		faces.append(Vector3(1.0 - over * 0.86, over, 0).normalized())
+	tape.call(strap, faces, 0.018, trim if pattern == 2 else col.lightened(0.08))
+	for sx: float in [-1.0, 1.0]:
+		var c: Vector3 = at.call(sx * 0.054, -0.083, 0.0062)
+		var ring := range(12).map(func(i: int) -> Vector3: return c + Vector3(0, cos(TAU * i / 12.0) * 0.0085, sin(TAU * i / 12.0) * 0.0115))
+		for side in 4:
+			grid.call(12, 1, func(i: int, j: int) -> Array:
+				var o := ((ring[i % 12] as Vector3) - c).normalized()
+				var a := TAU * (side + j) / 4.0
+				return [(ring[i % 12] as Vector3) + (o * cos(a) + Vector3.RIGHT * sin(a)) * 0.0019, Vector2.ZERO, Vector2(5, 0.0), Color(0.9, 0.7, 0.32, 0.0)], range(12).map(func(i: int) -> Vector3: return ((ring[i] as Vector3) - c).normalized() * cos(TAU * (side + 0.5) / 4.0) + Vector3.RIGHT * sin(TAU * (side + 0.5) / 4.0)))

@@ -711,6 +711,8 @@ static func fill(root: Node3D, id: String) -> void:
 		var mi := RM._put(root, e[1], _mat(e[0]))
 		mi.name = "m_" + str(e[0]).replace(":", "_")
 		mi.position = shift
+		if id in ["weapon_shield_round", "weapon_lance", "weapon_crossbow"]:   # (finish_arms.gd: no dirt overlay on what has its own wear)
+			FW.FK.dress(mi, str(e[0]))
 		if str(e[0]) == "aura":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if ROCKETS.has(id):

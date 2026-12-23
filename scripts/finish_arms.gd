@@ -11,7 +11,7 @@ const IRON := FinB.IRON
 const IRON_W := FinB.IRON_W
 const GILT := FinB.GILT
 const STEEL := Color(0.62, 0.64, 0.68, 0.0)
-const BONE := Color(0.88, 0.82, 0.68)
+const BONE := Color(0.88, 0.82, 0.68, 0.0)
 const HEMP := Color(0.76, 0.66, 0.46)
 
 
@@ -194,10 +194,10 @@ static func lance(k: Dictionary, xf: Transform3D, L := 3.15) -> void:
 static func crossbow(k: Dictionary, xf: Transform3D) -> void:
 	FinB.ready()
 	FK.place(k, xf, func(kk: Dictionary) -> void:
-		var walnut := Color(0.36, 0.215, 0.125)
+		var walnut := Color(0.42, 0.25, 0.145, 0.5)
 		var ir := FK.s(kk, "x_iron")
 		var steel := FK.s(kk, "x_steel")
-		var bone := FK.s(kk, "x_bone")
+		var bone := FK.s(kk, "x_wax")
 		# the stock: [z, half width, its underside, its top], square with its edges eased, shaped for the cheek and the hand
 		var form := [[0.424, 0.017, 0.046, 0.112], [0.42, 0.024, 0.039, 0.121], [0.4, 0.028, 0.0355, 0.124], [0.34, 0.0275, 0.04, 0.1235], [0.27, 0.0245, 0.05, 0.1185], [0.2, 0.0215, 0.058, 0.114], [0.15, 0.0225, 0.06, 0.1145], [0.115, 0.0275, 0.056, 0.119], [0.09, 0.0285, 0.054, 0.12],
 				[0.0, 0.0285, 0.056, 0.12], [-0.04, 0.026, 0.066, 0.12], [-0.08, 0.024, 0.074, 0.12], [-0.2, 0.0225, 0.077, 0.1195], [-0.34, 0.022, 0.079, 0.119], [-0.4, 0.0215, 0.08, 0.1185], [-0.409, 0.0175, 0.084, 0.1145]]
@@ -206,7 +206,7 @@ static func crossbow(k: Dictionary, xf: Transform3D) -> void:
 				if z <= form[i][0] and z >= form[i + 1][0]:
 					return lerpf(form[i][1], form[i + 1][1], (form[i][0] - z) / (form[i][0] - form[i + 1][0]))
 			return 0.022
-		var wood := FK.s(kk, "x_wood")
+		var wood := FK.s(kk, "x_boards")   # (its grain goes by the UVs, so along the stock; the kit's other woods run along x or y)
 		var ring := func(q: Array) -> Array:
 			var out := []
 			var cy := (float(q[2]) + float(q[3])) * 0.5
@@ -223,7 +223,7 @@ static func crossbow(k: Dictionary, xf: Transform3D) -> void:
 		var rings := form.map(ring)
 		FinB._sheet(wood, form.size() - 1, 12, func(i: int, j: int) -> Array:
 			var p: Vector3 = rings[i][j % 12]
-			return [p, walnut, Vector2(j / 12.0, (0.424 - p.z) / 0.833)], func(p: Vector3) -> Vector3: return Vector3(p.x, p.y - 0.09, 0), 0.3)
+			return [p, walnut, Vector2(j * 0.019, p.z)], func(p: Vector3) -> Vector3: return Vector3(p.x, p.y - 0.09, 0), 0.3)
 		for e: Array in [[0, Vector3.BACK], [form.size() - 1, Vector3.FORWARD]]:
 			FK.grp(wood, 0.5)
 			for j in range(1, 11):
@@ -311,8 +311,11 @@ static func crossbow(k: Dictionary, xf: Transform3D) -> void:
 			_wound(FK.s(kk, "x_leather"), Vector3(sx * 0.052, 0.1258, 0.0375), hold, func(_u: float) -> float: return 0.0035, 8, 0.0024, Color(0.5, 0.12, 0.09), 0.0012, 7)
 		# the bolt: a stout ash shaft, two vanes of stiff leather, a square iron head
 		var by := 0.1305
-		var ash := Color(0.72, 0.56, 0.36)
-		FK.sweep(FK.s(kk, "x_plank"), [Vector3(0, by, 0.042), Vector3(0, by, 0.0), Vector3(0, by, -0.2), Vector3(0, by, -0.36)], [0.0058, 0.0066, 0.007, 0.0062], ash, 10, 0.3)
+		var ash := Color(0.72, 0.56, 0.36, 0.5)
+		var shaft := [[0.042, 0.0005], [0.0415, 0.0055], [0.0, 0.0066], [-0.2, 0.007], [-0.36, 0.0062]]
+		FinB._sheet(wood, 4, 10, func(i: int, j: int) -> Array:
+			var a := TAU * (j % 10) / 10.0
+			return [Vector3(cos(a) * float(shaft[i][1]), by + sin(a) * float(shaft[i][1]), shaft[i][0]), ash, Vector2(1.7 + j * 0.0043, shaft[i][0])], func(p: Vector3) -> Vector3: return Vector3(p.x, p.y - by, 0), 0.6)
 		for sx: float in [-1.0, 1.0]:
 			var vane := [Vector2(0.03, 0.006), Vector2(0.026, 0.0175), Vector2(-0.012, 0.0185), Vector2(-0.062, 0.006)]
 			for sy: float in [-1.0, 1.0]:

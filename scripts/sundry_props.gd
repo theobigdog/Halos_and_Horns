@@ -208,7 +208,10 @@ static func _apron(root: Node3D, gingham: bool) -> void:
 	var made: Array = _cached("apron%s" % gingham, func() -> Array:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if gingham:   # (pink gingham, a cream frill: the right-hand one on the bakery's peg rail)
+		var fine = load("res://scripts/finish_banners.gd")
+		if fine.live:
+			fine.apron(st, Vector3.ZERO, Color(0.93, 0.55, 0.66) if gingham else Color(0.17, 0.23, 0.4), Color(0.97, 0.95, 0.9) if gingham else Color(0.93, 0.55, 0.66), 2 if gingham else 1, 2 if gingham else 1, 2.1 if gingham else 0.4)
+		elif gingham:   # (pink gingham, a cream frill: the right-hand one on the bakery's peg rail)
 			Bakery._apron(st, Vector3.ZERO, Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1)
 		else:         # (a baker's navy butcher stripe with a pink frill: the left-hand one)
 			Bakery._apron(st, Vector3.ZERO, Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4)
