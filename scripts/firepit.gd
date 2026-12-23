@@ -478,9 +478,9 @@ void fragment() {
 		col = mix(col, vec3(0.8, 0.79, 0.76), smoothstep(0.86, 0.94, n3(p * 150.0 + 3.0)) * 0.35 * seen(150.0, w));
 		hh = big * 0.006 + mid * 0.006 + lay * 0.0028 + fine * 0.0006;
 	} else if (mode == 1) {
-		float pit = smoothstep(0.74, 0.86, n3(p * 70.0)) * seen(70.0, w);
+		float pit = smoothstep(0.8, 0.9, n3(p * 95.0)) * seen(95.0, w);
 		col *= 0.86 + 0.16 * n3(p * 6.0) + 0.1 * grit + 0.1 * (fine - 0.5);
-		col *= 1.0 - 0.22 * pit;
+		col *= 1.0 - 0.14 * pit;
 		hh = grit * 0.0011 + fine * 0.0005 - pit * 0.0016;
 	} else if (mode == 2) {
 		float lump = n3(p * 34.0) * 0.6 + grit * 0.4;
@@ -504,7 +504,7 @@ void fragment() {
 		rough = mix(0.9, 0.75, char_);
 	}
 	if (mode < 2) {   // soot, on what faces the fire
-		float r = length(lp.xz);
+		float r = mode == 1 ? max(abs(lp.x), abs(lp.z)) : length(lp.xz);
 		float soot = (1.0 - smoothstep(0.39, 0.47, r + 0.05 * (n3(lp * 14.0) - 0.5))) * smoothstep(0.1, 0.3, lp.y);
 		col = mix(col, col * 0.3, soot * 0.8);
 	}
