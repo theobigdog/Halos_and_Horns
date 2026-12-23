@@ -2582,8 +2582,9 @@ static func pillow(k: Dictionary, w: float, d: float, h: float) -> void:
 
 # A wool blanket over a tick whose top is y = 0, from z0 (its foot) back to z1, where it is turned back on itself for `flap`. side: the way
 # it falls over the edge, [x, y] from the flat to its hem; it lies `thick` off the tick.
-# `shoved`: pushed down toward the foot, so it lies in deep folds (the unmade bed).
-static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: float, thick: float, shoved := false) -> void:
+# `shoved`: pushed down toward the foot, so it lies in deep folds (the unmade bed). `how` far: at 0 it is made up still, with
+# the same corners in the same order, for `blended`.
+static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: float, thick: float, shoved := false, how := 1.0) -> void:
 	var st := _s(k, "x_cloth")
 	var cs := []   # across it: [x, y, nx, ny, how far down it hangs 0..1, run]
 	var half := []
@@ -2627,7 +2628,7 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 		rows.append([z1 + fr - sin(a) * fr, thick + fr - cos(a) * fr, 1 if i > 1 else 0, 0])
 	for e: Array in [[0.07, 0], [0.14, 0], [flap - 0.075, 1], [flap - 0.06, 0], [flap - 0.045, 1], [flap - 0.02, 0], [flap, 0]]:
 		rows.append([z1 + fr + float(e[0]), thick + fr * lerpf(2.0, 1.1, smoothstep(flap - 0.06, flap, e[0])), 1, e[1]])
-	var at := func(i: int, j: int) -> Vector3:
+	var lie := func(i: int, j: int, how_far: float) -> Vector3:
 		var z: float = rows[i][0]
 		var c: Array = cs[j]
 		var f: float = c[4]
@@ -2643,10 +2644,15 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 			var mid := smoothstep(0.02, 0.2, s) * (1.0 - smoothstep(0.86, 1.02, s))
 			var u := s * 4.6 + 0.55 * sin(x * 3.1 + 0.6) + 0.35 * x + 0.12 * sin(x * 11.0)   # (four folds, each wandering across the bed and dying out)
 			var h := pow(0.5 + 0.5 * sin(u * TAU), 1.6) * (0.55 + 0.45 * sin(x * 4.3 + floorf(u) * 2.4))
-			y += 0.082 * h * mid * lerpf(1.0, 0.12, f)
-			x += g * 0.016 * h * mid * f
-			z = z0 - (z0 - z) * (0.7 + 0.05 * sin(x * 5.0 + 1.0)) + 0.03 * mid * cos(u * TAU) * up
+			y += 0.082 * h * mid * lerpf(1.0, 0.12, f) * how_far
+			x += g * 0.016 * h * mid * f * how_far
+			z = z0 - (z0 - z) * lerpf(1.0, 0.7 + 0.05 * sin(x * 5.0 + 1.0), how_far) + 0.03 * mid * cos(u * TAU) * up * how_far
 		return Vector3(x, y, z + 0.006 * sin(float(c[0]) * 9.0 + 1.0) * (1.0 if int(rows[i][2]) == 1 or i == 0 else 0.0))
+	var spots := []   # (each corner once: four panes meet at it)
+	for i in rows.size():
+		for j in cs.size():
+			spots.append(lie.call(i, j, how))
+	var at := func(i: int, j: int) -> Vector3: return spots[i * cs.size() + j]
 	FK.grp(st, 0.3)
 	var way := 0.0
 	for i in rows.size() - 1:
@@ -2654,21 +2660,28 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 		var col := WOOL.lightened(0.09) if int(rows[i][2]) == 1 else WOOL
 		if int(rows[i][3]) == 1:
 			col = Color(0.36, 0.27, 0.25, 0.15) if i in [1, 5] or int(rows[i][2]) == 1 else Color(0.72, 0.66, 0.56, 0.15)
+		var line_a := []
+		var line_b := []
+		for j in cs.size():
+			line_a.append([spots[i * cs.size() + j], col, Vector2(cs[j][5], way)])
+			line_b.append([spots[(i + 1) * cs.size() + j], col, Vector2(cs[j][5], way + step)])
 		for j in cs.size() - 1:
-			var q := func(ii: int, jj: int) -> Array: return [at.call(ii, jj), col, Vector2(cs[jj][5], way + (step if ii > i else 0.0))]
 			var o := Vector3(float(cs[j][2]) + float(cs[j + 1][2]), float(cs[j][3]) + float(cs[j + 1][3]), 0.0)
 			if absf(float(rows[i + 1][1]) - float(rows[i][1])) > absf(float(rows[i + 1][0]) - float(rows[i][0])):
 				o = Vector3(0, 0, -1)   # (the fold)
 			elif float(rows[i + 1][0]) < float(rows[i][0]) and int(rows[i + 1][2]) == 0:
 				pass
-			FK.quad(st, q.call(i, j), q.call(i + 1, j), q.call(i + 1, j + 1), q.call(i, j + 1), o)
+			FK.quad(st, line_a[j], line_b[j], line_b[j + 1], line_a[j + 1], o)
 		way += step
 	# its hems, rolled and stitched
 	var hem := WOOL.darkened(0.22)
 	for j: int in [0, cs.size() - 1]:
 		var pts := []
-		for i in rows.size():
-			if pts.is_empty() or (at.call(i, j) as Vector3).distance_to(pts[-1]) > 0.012:
+		var last := Vector3.INF
+		for i in rows.size():   # (which rows it goes by is settled by the made-up blanket: `how` never changes the count)
+			var p: Vector3 = lie.call(i, j, 0.0)
+			if last == Vector3.INF or p.distance_to(last) > 0.012:
+				last = p
 				pts.append(at.call(i, j))
 		FK.sweep(st, pts, pts.map(func(_p): return 0.0052), hem, 3 if lt else 5, 0.4, Vector3.UP)
 	for i: int in [0, rows.size() - 1]:
@@ -2676,6 +2689,66 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 		for j in cs.size():
 			pts.append((at.call(i, j) as Vector3) + Vector3(0, 0.002, 0))
 		FK.sweep(st, pts, pts.map(func(_p): return 0.0056), hem, 3 if lt else 5, 0.5, Vector3.BACK)
+
+
+# One build in two poses (each its own mesh out of CP._end, set down by its own transform), as one mesh: the first, with the
+# second for its blend shape.
+static func blended(from: ArrayMesh, from_xf: Transform3D, to: ArrayMesh, to_xf: Transform3D, shape: String) -> ArrayMesh:
+	var a := from.surface_get_arrays(0)
+	var b := to.surface_get_arrays(0)
+	var ia: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var ib: PackedInt32Array = b[Mesh.ARRAY_INDEX]
+	if ia.size() != ib.size():
+		push_error("blended: the two poses differ in more than their places (%d, %d)" % [ia.size() / 3, ib.size() / 3])
+		return to
+	var va: PackedVector3Array = from_xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var vb: PackedVector3Array = to_xf * (b[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var na: PackedVector3Array = Transform3D(from_xf.basis) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+	var nb: PackedVector3Array = Transform3D(to_xf.basis) * (b[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+	var ca: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var ua: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var ub: PackedVector2Array = b[Mesh.ARRAY_TEX_UV]
+	var ga: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var v := PackedVector3Array()
+	var v2 := PackedVector3Array()
+	var n := PackedVector3Array()
+	var n2 := PackedVector3Array()
+	var c := PackedColorArray()
+	var u := PackedVector2Array()
+	var g := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var seen := {}
+	for t in range(0, ia.size(), 3):
+		# (FK.tri turns a triangle to face its way: one that leans over in a fold can have two of its corners changed about)
+		var p1 := ib[t + 1]
+		var p2 := ib[t + 2]
+		if ua[ia[t + 1]].distance_to(ub[p2]) + ua[ia[t + 2]].distance_to(ub[p1]) < ua[ia[t + 1]].distance_to(ub[p1]) + ua[ia[t + 2]].distance_to(ub[p2]) - 1e-5:
+			p1 = ib[t + 2]
+			p2 = ib[t + 1]
+		for q: Vector2i in [Vector2i(ia[t], ib[t]), Vector2i(ia[t + 1], p1), Vector2i(ia[t + 2], p2)]:
+			if not seen.has(q):
+				seen[q] = v.size()
+				v.append(va[q.x])
+				v2.append(vb[q.y])
+				n.append(na[q.x])
+				n2.append(nb[q.y])
+				c.append(ca[q.x])
+				u.append(ua[q.x])
+				g.append(ga[q.x])
+			ix.append(seen[q])
+	var made := []
+	made.resize(Mesh.ARRAY_MAX)
+	made[Mesh.ARRAY_VERTEX] = v
+	made[Mesh.ARRAY_NORMAL] = n
+	made[Mesh.ARRAY_COLOR] = c
+	made[Mesh.ARRAY_TEX_UV] = u
+	made[Mesh.ARRAY_TEX_UV2] = g
+	made[Mesh.ARRAY_INDEX] = ix
+	var mesh := ArrayMesh.new()
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	mesh.add_blend_shape(shape)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made, [[v2, n2, null]])
+	return mesh
 
 
 # How a blanket falls: over a bed's rails, and down onto the floor.

@@ -533,12 +533,21 @@ static func g_bed(k: Dictionary, xf: Transform3D, on_floor := false, tag := "0",
 		DF.blanket(kk, DF.FALL_FLOOR if on_floor else DF.FALL_BED, 0.93, -0.25, 0.3, 0.042), "Blanket" + tag)
 
 
-# The blanket of an unmade bed_frame, in the space of its Blanket mesh: the same wool, shoved down in folds.
-static func rumpled(_part := "") -> Mesh:
+# The blanket of an unmade bed_frame, in the space of its Blanket mesh: the same wool, made up, and as its blend shape shoved
+# down in folds and askew toward the foot. (prop_animator.gd `_bed`, by the key "rumpled" in prop_anims.gd)
+static func rumpled(_part := "", id := "dungeon/bed_frame") -> Mesh:
+	if id != "dungeon/bed_frame":   # (bed_decorated stands its bed elsewhere: it is unmade as it always was)
+		return null
 	return RM._cached("d_rumpled", func() -> Array:
-		var k := {}
-		FK.place(k, Transform3D(Basis(), Vector3(0, 0.51, 0)), func(kk: Dictionary) -> void: DF.blanket(kk, DF.FALL_BED, 0.93, -0.25, 0.3, 0.042, true))
-		return [CP._end(k["x_cloth"], true)])[0]
+		var lay := func(how: float) -> ArrayMesh:
+			var k := {}
+			DF.blanket(k, DF.FALL_BED, 0.93, -0.25, 0.3, 0.042, true, how)
+			return CP._end(k["x_cloth"], true)
+		var made: ArrayMesh = lay.call(0.0)
+		var bed := Transform3D(Basis(), Vector3(0, 0.51, 0))   # (on its tick, as g_bed lays it)
+		var c := bed * made.get_aabb().get_center()
+		var askew := Transform3D(Basis(Vector3.UP, 0.22), c + Vector3(0.05, 0.025, made.get_aabb().size.z * 0.18)) * Transform3D(Basis(), -c)
+		return [DF.blended(made, bed, lay.call(1.0), askew * bed, "shoved")])[0]
 
 
 # A wall shelf on xf (its back to -z): a board on two shaped brackets.
