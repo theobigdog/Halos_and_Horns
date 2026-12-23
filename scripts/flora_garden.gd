@@ -827,7 +827,7 @@ static func _flower_vase_roses(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 		b.tube([neck + Vector3(cos(a), 0, sin(a)) * 0.012 - Vector3(0, 0.04, 0), bend, top, top + face * 0.024], [0.004, 0.0038, 0.0034, 0.0034], CANE, 4, 6)
 		var node := bend.lerp(top, 0.55)
 		var out := Vector3(cos(a), 0.4, sin(a)).normalized()
-		b.tube([node, node + out * 0.055], [0.0014, 0.001], ROSE_LEAF, 3, 6)   # (the leaf's stalk)
+		b.tube([node, node + out * 0.073], [0.0014, 0.001], ROSE_LEAF, 3, 6)   # (the leaf's stalk, on under the end leaflet to where that dips to meet it)
 		rose_leaf(b, node, out, Vector3.UP, 0.06)
 		rose(b, top + face * 0.03, face, rng.randf_range(0.042, 0.052), col.lightened(rng.randf_range(-0.04, 0.06)), 0.1 + 0.35 * rng.randf())
 	for i in 6:   # gypsophila: fine wiry sprays of tiny white flowers

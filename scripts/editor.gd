@@ -601,8 +601,8 @@ func _fill_looks(t: String) -> void:
 		kind = "building:" + str(piece(selected).get("kind", ""))   # (each kind's own names: HollowBuildings.look_names)
 	if kind == "model" and load("res://scripts/refined_trees.gd").BUILDERS.has(str(piece(selected).get("model", ""))):
 		kind = "model_tree"   # (cut and dead trees: tree looks, not wear)
-	elif kind == "model" and load("res://scripts/refined_city.gd").PIECES.has(str(piece(selected).get("model", ""))):
-		kind = "model_road"   # (the street pieces wear only their own marks: no choice)
+	elif kind == "model" and load("res://scripts/refined_city.gd").PIECES.has(str(piece(selected).get("model", ""))) and not piece(selected).has("color"):
+		kind = "model_road"   # (the street pieces wear only their own marks: no choice, until a color brings the wear with it: Models.tint)
 	if kind == _looks_for:
 		return
 	_looks_for = kind

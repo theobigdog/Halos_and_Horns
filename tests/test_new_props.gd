@@ -47,22 +47,24 @@ func _choices() -> void:
 	var Buses = load("res://scripts/school_buses.gd")
 	var Signs = load("res://scripts/road_signs.gd")
 	var Models = load("res://scripts/models.gd")
-	var inks := {"police hood": [Color(0.95, 0.95, 0.94), Color(0.1, 0.2, 0.55), 0.2], "ambulance": [Color(0.85, 0.1, 0.1), Color(0.95, 0.95, 0.94), 0.2],
-			"fire truck": [Color(0.96, 0.8, 0.28), Color(0.55, 0.06, 0.05), 0.2]}
+	check(is_equal_approx(V.contrast(Color.BLACK, Color.WHITE), 21.0) and absf(V.contrast(Color(0.85, 0.1, 0.1), Color(0.42, 0.27, 0.16)) - 1.64) < 0.01,
+			"contrast is a matter of brightness: black on white 21, the ambulance's red on brown 1.6")
+	var inks: Dictionary = V.INKS.duplicate()
 	for theme: String in Buses.THEMES:
-		var th: Dictionary = Buses.THEMES[theme]
-		inks["school bus " + theme] = [th["ink"], th["ink2"], th["apart"]]
+		inks[("city/car_bus_" + theme).trim_suffix("_")] = Buses.inks(theme)
 	for what: String in inks:
 		var lost := []
 		for i in V.PAINTS.size():
 			var paint: Color = V.PAINTS[i][1]
 			V.RM.style = i + 1
-			var ink: Color = V.ink_on(paint, [inks[what][0], inks[what][1]], inks[what][2])
-			if V._oklab(ink).distance_to(V._oklab(paint)) < 0.19:
-				lost.append(V.PAINTS[i][0])
+			var reads: float = V.contrast(V.ink_on(paint, inks[what]), paint)
+			if what == "city/car_police":   # (and on its white doors, in the paint or the second ink)
+				reads = minf(reads, V.contrast(V.ink_on(inks[what][0], [paint, inks[what][1]]), inks[what][0]))
+			if reads < 3.0:
+				lost.append("%s %.2f" % [V.PAINTS[i][0], reads])
 		V.RM.style = 0
-		check(lost.is_empty() and V.ink_on(inks[what][0], [inks[what][0], inks[what][1]]) == inks[what][0],
-				"the %s's lettering shows on every paint, and is its own color as it comes %s" % [what, lost])
+		check(lost.is_empty() and V.ink_on(inks[what][0], inks[what]) == inks[what][0],
+				"%s: lettering at 3:1 or better on every paint, and its own color as it comes %s" % [what, lost])
 	var bare := []
 	for kind: String in HB.SIGNS:
 		if kind != "sign_speed" and (Signs.STICKERS.get(kind, []) as Array).size() < 2:

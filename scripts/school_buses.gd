@@ -34,21 +34,21 @@ const THEMES := {
 		"hub": Color(0.55, 0.56, 0.58), "head_b": "heads", "bumper": Color(0.3, 0.31, 0.33), "grille": Color(0.82, 0.83, 0.85),
 		"rails": [[0.66, 0.71], [1.24, 1.3]], "rail": Color(0.12, 0.12, 0.13), "rail_b": "marks",
 		"text": "SCHOOL BUS", "text_z": -0.45, "text_y": 0.94, "text_h": 0.24, "ink": Color(0.12, 0.12, 0.13), "ink_b": "marks",
-		"ink2": Color(1.0, 0.8, 0.25), "apart": 0.21,
+		"inks": [Color(1.0, 0.8, 0.25)],
 		"board": "SCHOOL", "board_bg": Color(0.12, 0.12, 0.13), "board_ink": Color(1.0, 0.8, 0.25), "board_b": "marks",
 		"stop": "STOP", "rear": "EMERGENCY DOOR"},
 	"angel": {"body": PEARL, "glass": Color(0.46, 0.62, 0.78), "rim": GOLD, "rim_b": "gilt", "hub": GOLD, "head_b": "heads",
 		"bumper": Color(0.86, 0.84, 0.8), "grille": GOLD, "lip": Color(0.9, 0.88, 0.84),
 		"rails": [[0.86, 0.9], [1.24, 1.28]], "rail": GOLD, "rail_b": "gilt",
 		"text": "HALO HEIGHTS ACADEMY", "text_z": -0.45, "text_y": 1.065, "text_h": 0.2, "ink": GOLD, "ink_b": "gilt",
-		"ink2": Color(0.14, 0.24, 0.48), "apart": 0.19,
+		"inks": [PEARL, Color(0.14, 0.24, 0.48)],
 		"board": "HALO HEIGHTS", "board_bg": Color(0.14, 0.24, 0.48), "board_ink": Color(1.0, 0.88, 0.5), "board_b": "gilt",
 		"stop": "STOP", "rear": "EMERGENCY DOOR"},
 	"demon": {"body": Color(0.14, 0.045, 0.05), "glass": Color(0.24, 0.17, 0.12), "rim": IRON, "rim_b": "matte",
 		"hub": Color(0.45, 0.1, 0.07), "head_b": "tails", "bumper": IRON, "grille": IRON, "lip": Color(0.09, 0.03, 0.035),
 		"rails": [[1.3, 1.35]], "rail": IRON, "rail_b": "matte",
 		"text": "Pandemonium Prep", "text_z": -0.35, "text_y": 0.98, "text_h": 0.4, "ink": Color(0.87, 0.67, 0.24), "ink_b": "gilt",
-		"ink2": Color(0.12, 0.12, 0.13), "apart": 0.2,
+		"inks": [Color(1.0, 0.88, 0.5), Color(0.12, 0.12, 0.13)],
 		"board": "DETENTION", "board_bg": BLACK, "board_ink": Color(1.0, 0.35, 0.08), "board_b": "ember",
 		"stop": "GO", "rear": "NO EXIT"},
 }
@@ -369,6 +369,11 @@ static func _bat_wing(b: Dictionary, o: Vector3, u: Vector3, v: Vector3, k: floa
 
 # ---------------------------------------------------------------- the shared school-bus details
 
+# The name's inks: the bus's own, then ("inks") those for the paints that one can't be read on (V.ink_on).
+static func inks(theme: String) -> Array:
+	return [THEMES[theme]["ink"]] + (THEMES[theme]["inks"] as Array)
+
+
 static func dress(b: Dictionary, c: Dictionary, theme: String) -> void:
 	var th: Dictionary = THEMES[theme]
 	var low: Dictionary = c["low"]
@@ -376,9 +381,9 @@ static func dress(b: Dictionary, c: Dictionary, theme: String) -> void:
 	var zr: float = c["zr"]
 	var zf: float = c["zf"]
 	var uf: float = c["uf"]
-	# the name's ink, and the rails' where they are the same color: "ink2" on a paint "ink" would be lost on
-	var ink := V.ink_on(V._paint(th["body"]), [th["ink"], th["ink2"]], th["apart"])
-	var ink_b: String = th["ink_b"] if ink == th["ink"] else "marks"
+	# the name's ink, and the rails' where they are the same color
+	var ink := V.ink_on(V._paint(th["body"]), inks(theme))
+	var ink_b: String = th["ink_b"] if V.RM.style <= 0 else "marks"   # (repainted, flat paint: gilt draws darker than its color)
 	var rail: Color = ink if th["rail"] == th["ink"] else th["rail"]
 	var rail_b: String = ink_b if th["rail"] == th["ink"] else th["rail_b"]
 	for s: float in [-1.0, 1.0]:

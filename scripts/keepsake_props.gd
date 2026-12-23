@@ -298,7 +298,7 @@ static func _queen(k: Dictionary, at: Transform3D) -> void:
 		# legs, three a side: out of the thorax, standing on the lid's knob
 		for l in 3:
 			var z := 0.06 - l * 0.035
-			P.tube(gloss, [Vector3(sx * 0.035, 0.065, z), Vector3(sx * 0.066, 0.042, z * 0.9), Vector3(sx * 0.042, 0.002, z * 0.8 - 0.02)], 0.006, black, 4)
+			P.tube(gloss, [Vector3(sx * 0.035, 0.065, z), Vector3(sx * 0.066, 0.042, z * 0.9), Vector3(sx * 0.042, -0.005, z * 0.8 - 0.02)], 0.006, black, 4)
 	var smile := []
 	for s in 7:
 		var a := lerpf(-0.9, 0.9, s / 6.0)

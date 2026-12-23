@@ -284,6 +284,18 @@ func _run() -> void:
 		var ri: int = ed.place(row[0], Vector3(-75, 0, -70))
 		ed.select(ri)
 		check(ed._rows[row[1]].visible == row[2], "%s has %s Appearance row" % [row[0], "an" if row[2] else "no"])
+	# ...but a color puts the wear over a road too, so the row comes with the color and goes with it
+	var rdi: int = ed.place("model:city/road_straight", Vector3(-75, 0, -90))
+	ed.select(rdi)
+	var bare_road: bool = not ed._rows["look"].visible
+	ed.set_value(rdi, "color", "#4060a0", "road-color")
+	check(bare_road and ed._rows["look"].visible and ed._look_pick.item_count == load("res://scripts/models.gd").LOOK_NAMES.size(), "a road given a color gets its Appearance row")
+	ed._look_pick.item_selected.emit(3)
+	check(int(ed.map["pieces"][rdi].get("look", 0)) == 3 and ed._look_pick.selected == 3, "...and an appearance picked there is kept")
+	ed.undo()
+	check(ed._rows["look"].visible, "...the appearance undone, the row stays")
+	ed.undo()
+	check(ed.selected == rdi and not ed.map["pieces"][rdi].has("color") and not ed._rows["look"].visible, "...the color undone, it goes again")
 	for wreck: Array in [["city/car_wreck_burnt", false], ["city/car_wreck_old", true]]:
 		var wri: int = ed.place("model:" + str(wreck[0]), Vector3(-75, 0, -80))
 		ed.select(wri)
