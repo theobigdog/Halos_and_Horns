@@ -151,6 +151,7 @@ func vanish(seconds := 7.0) -> void:
 	_vanish_left = seconds
 	if _aura:
 		_aura.set_kind("")
+	set_flying(false)   # (no update comes to say so while it's gone: the fire and the wings would stay behind)
 	if _visual:
 		_visual.visible = false
 	if is_instance_valid(_old_visual):
