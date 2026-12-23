@@ -285,8 +285,8 @@ func _run() -> void:
 		ed.select(ri)
 		check(ed._rows[row[1]].visible == row[2], "%s has %s Appearance row" % [row[0], "an" if row[2] else "no"])
 	for wreck: Array in [["city/car_wreck_burnt", false], ["city/car_wreck_old", true]]:
-		var wi: int = ed.place("model:" + str(wreck[0]), Vector3(-75, 0, -80))
-		ed.select(wi)
+		var wri: int = ed.place("model:" + str(wreck[0]), Vector3(-75, 0, -80))
+		ed.select(wri)
 		check(ed._style_row.visible == wreck[1] and not ed._rows["color"].visible, "%s has %s paints, and no tint" % [wreck[0], "its" if wreck[1] else "no"])
 	# the light-up dance floor: Speed, Stopped to fast, and a white light (Dec 21)
 	var HBs = load("res://scripts/hollow_buildings.gd")
