@@ -5,6 +5,7 @@ extends Node
 const Surfaces = preload("res://scripts/surfaces.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Models = preload("res://scripts/models.gd")
+const WetStreet = preload("res://scripts/wet_street.gd")
 
 const QUALITY_NAMES := ["Low", "Medium", "High"]
 # Settings' Graphics list (Dec 14): "Potato" is Low with the last costly extras off too (integrated graphics, old
@@ -179,6 +180,8 @@ uniform float size = 0.06;
 uniform float stretch = 1.0;     // rain: long thin streaks
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 0.85);
 uniform float round_drop = 1.0;  // snow: soft round flakes
+uniform sampler2D roofs : filter_nearest, repeat_disable, hint_default_black;   // how high the topmost solid is over each spot (roof_map.gd)
+uniform float roofs_half = 0.0;  // half the map's width; 0 = not felt yet: it falls everywhere
 varying vec2 uv;
 varying float fade;
 
@@ -200,6 +203,9 @@ void vertex() {
 	float sz = max(size, px);
 	vec3 rel = abs(p - center) / (box * 0.5);
 	fade = (size * size) / (sz * sz) * (1.0 - smoothstep(0.6, 0.95, max(max(rel.x, rel.z), rel.y)));
+	if (roofs_half > 0.0 && max(abs(p.x), abs(p.z)) < roofs_half && p.y < textureLod(roofs, (p.xz / roofs_half) * 0.5 + 0.5, 0.0).r) {
+		sz = 0.0;   // (under a roof: dry)
+	}
 	VERTEX = p + right * (UV.x - 0.5) * sz + up * (UV.y - 0.5) * sz * stretch;
 }
 
@@ -397,6 +403,10 @@ func _sky_weather() -> Dictionary:
 	return w
 
 
+var _roofs: Texture2D = null
+var _roofs_half := 0.0
+
+
 func set_weather(name: String) -> void:
 	weather = name if WEATHER.has(name) else "sunny_cloudy"
 	Models.festive = weather == "snow"
@@ -404,6 +414,8 @@ func set_weather(name: String) -> void:
 	Models.set_snow(snow_cover)
 	_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
 	_make_fall(WEATHER[weather]["fall"])
+	if is_inside_tree():
+		WetStreet.set_rain(get_tree(), WEATHER[weather]["fall"] == "rain")
 
 
 # A map whose snow lay before anyone came (map key "snowed", Dec 23): all of it from the first second.
@@ -589,8 +601,19 @@ func _make_fall(kind: String) -> void:
 		_fall_mat.set_shader_parameter("stretch", 22.0)
 		_fall_mat.set_shader_parameter("tint", Color(0.75, 0.8, 0.95, 0.35))
 		_fall_mat.set_shader_parameter("round_drop", 0.0)
+	_fall_mat.set_shader_parameter("roofs", _roofs)
+	_fall_mat.set_shader_parameter("roofs_half", _roofs_half)
 	_fall.material_override = _fall_mat
 	add_child(_fall)
+
+
+# How high the map stands over every spot (roof_map.gd): rain and snow stop there. half 0: a new map, not felt yet.
+func set_roofs(tex: Texture2D, half: float) -> void:
+	_roofs = tex
+	_roofs_half = half
+	if _fall:
+		_fall_mat.set_shader_parameter("roofs", _roofs)
+		_fall_mat.set_shader_parameter("roofs_half", _roofs_half)
 
 
 # Low: no ambient occlusion, sharper/cheaper shadows, FXAA, fewer

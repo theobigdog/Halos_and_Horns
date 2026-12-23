@@ -42,6 +42,8 @@ func _go() -> void:
 		v.position = e[1]
 		v.rotation = e[2]
 		world.add_child(v)
+	if m["weather"] in ["rain", "snow"]:   # (the game feels out where the roofs are first: roof_map.gd)
+		await load("res://scripts/roof_map.gd").feel(main, m["size"], main.CEILING - 0.05, func(): return true, 60000)
 	for n: Node in [graphics, world]:
 		n.reparent(vp)
 	main.free()

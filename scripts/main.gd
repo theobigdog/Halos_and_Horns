@@ -64,6 +64,7 @@ const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness:
 const Backdrop = preload("res://scripts/backdrop.gd")
 const MapBarrier = preload("res://scripts/map_barrier.gd")   # (the map's edge, seen only up close: Dec 14)
 const SnowTracks = preload("res://scripts/snow_tracks.gd")
+const RoofMap = preload("res://scripts/roof_map.gd")
 const SlimeTrail = preload("res://scripts/slime_trail.gd")
 const FrostingSplat = preload("res://scripts/frosting_splat.gd")
 const Music = preload("res://scripts/music.gd")
@@ -1374,6 +1375,10 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	graphics.set_weather(map_data["weather"])
 	if map_data.get("snowed", false):
 		graphics.settle_snow()
+	HollowBuildings.WetStreet.light_up(world_root, map_data["pieces"], graphics.quality == 0)
+	graphics.set_roofs(null, 0.0)
+	if graphics.WEATHER[graphics.weather]["fall"] != "" or GameRules.weather_for(str(map_data["weather"])) != str(map_data["weather"]):
+		RoofMap.feel(self, MAP_HALF, CEILING - 0.05, func(): return token == _map_token)   # (rain and snow stay out of the buildings)
 	graphics.set_day_cycle(map_data["cycle"])
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
 	graphics.set_scenery_hell(map_data["backdrop"] in ["hellscape", "lava_swamp"], graphics.SWAMP_LOOK if map_data["backdrop"] == "lava_swamp" else graphics.HELL_LOOK)

@@ -92,19 +92,31 @@ func _street() -> void:
 		k.m("city/road_straight_crossing" if x in [-4.5, 13.5] else "city/road_straight", x, 7.5, 90, {"loose": true, "y": -0.29})
 	for z in [-1.5, -10.5, -19.5, -28.5]:
 		k.m("city/road_straight_crossing" if z == -1.5 else "city/road_straight", LEG, z, 0, {"loose": true, "y": -0.29})
-	# rain running down the gutters
-	for x in [-26.0, -18.0, -10.0, 14.0, 22.0]:
-		k.pieces.append({"type": "water", "pos": [x, 0.0, 3.72], "size": [8.0, 0.06, 0.5], "flow": 3})
-		k.pieces.append({"type": "water", "pos": [x, 0.0, 11.28], "size": [8.0, 0.06, 0.5], "flow": 3})
-	for z in [-26.0, -18.0, -10.0]:
-		k.pieces.append({"type": "water", "pos": [0.72, 0.0, z], "rot": [0, 90, 0], "size": [8.0, 0.06, 0.5], "flow": 3})
-		k.pieces.append({"type": "water", "pos": [8.28, 0.0, z], "rot": [0, 90, 0], "size": [8.0, 0.06, 0.5], "flow": 3})
+	# the wet shine over it all, in lengths (each mirrors the lights nearest to it), its x along the street
+	for i in 8:
+		var x := -31.5 + 9.0 * i
+		_wet(x, 7.5, 9.0, 8.1, 0, ROAD + 0.009, 2 if i == 4 else 0)
+	for i in 4:
+		_wet(LEG, 3.45 - 9.36 * (i + 0.5), 9.36, 8.1, 90, ROAD + 0.009, 0)
+	for q: Array in [[-30, 0, 0, 3], [9, 0, 30, 3], [-30, 12, 30, 15.4], [-3, -30, 0, 0], [9, -30, 12, 0]]:
+		var w: float = q[2] - q[0]
+		var d: float = q[3] - q[1]
+		var n := roundi(maxf(w, d) / 10.0)
+		for i in n:
+			if w > d:
+				_wet(q[0] + w * (i + 0.5) / n, q[1] + d * 0.5, w / n, d, 0, WALK + 0.005, 1)
+			else:
+				_wet(q[0] + w * 0.5, q[1] + d * (i + 0.5) / n, d / n, w, 90, WALK + 0.005, 1)
 	# sidewalks, in short lengths (the rain's puddles keep their distance from a piece by its length)
 	_walk(-30, 0, 0, 3)
 	_walk(9, 0, 30, 3)
 	_walk(-30, 12, 30, 15.4)
 	_walk(-3, -30, 0, 0)
 	_walk(9, -30, 12, 0)
+
+
+func _wet(x: float, z: float, long: float, wide: float, yaw: float, y: float, look: int) -> void:
+	k.pieces.append({"type": "building", "kind": "wet_street", "look": look, "pos": [x, y, z], "rot": [0, yaw, 0], "size": [snappedf(long, 0.001), 1, snappedf(wide, 0.001)]})
 
 
 func _walk(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -114,7 +126,7 @@ func _walk(x0: float, z0: float, x1: float, z1: float) -> void:
 	for i in n:
 		var c := Vector2(x0 + w * (i + 0.5) / n, z0 + d * 0.5) if w > d else Vector2(x0 + w * 0.5, z0 + d * (i + 0.5) / n)
 		var s := Vector2(w / n, d) if w > d else Vector2(w, d / n)
-		k.pieces.append({"type": "sidewalk", "pos": [c.x, 0, c.y], "size": [s.x, WALK, s.y]})
+		k.pieces.append({"type": "sidewalk", "pos": [c.x, WALK - 0.3, c.y], "size": [s.x, 0.3, s.y]})   # (a slab is at least 0.3 m thick: map_data.gd)
 
 
 # Solid buildings all round, their fronts to the middle: [letter, x, z, yaw, what is behind the windows]
@@ -183,8 +195,7 @@ func _neon() -> void:
 	for l: Array in [
 			[-22.4, 2.4, PINK], [-9.9, 2.4, ORANGE], [18.4, 2.4, RED], [-21.5, 12.8, RED], [-8.4, 12.8, CYAN], [3.1, 12.8, VIOLET], [16.3, 12.8, GREEN], [28.4, 1.8, VIOLET]]:
 		var hot: bool = l[2] in [PINK, RED]   # these two drown the road at the strength the others need
-		k.light(l[0], 2.9, l[1], l[2], 12.0, 4.2 if hot else 5.5)
-		k.light(l[0], 1.5, 5.6 if l[1] < 5.0 else 9.8, l[2], 9.0, 2.0 if hot else 3.4)
+		k.light(l[0], 3.2, l[1], l[2], 11.0, 1.7 if hot else 3.6)
 	k.light(10.6, 2.9, -23.8, CYAN, 12.0, 5.0)
 	k.light(6.0, 1.5, -23.8, CYAN, 9.0, 3.0)
 	k.light(-1.4, 2.6, -14.8, PINK, 9.0, 3.0)
@@ -201,9 +212,17 @@ func _neon() -> void:
 	M("trafficlight_A", -0.8, 2.3, 0, {"y": WALK})
 	M("trafficlight_A", 9.8, 2.3, 0, {"y": WALK})
 	M("trafficlight_B", 5.9, 12.7, 180, {"y": WALK})
-	# a wall of lights over the street's east end (the light-up dance floor, stood on edge)
-	k.pieces.append({"type": "building", "kind": "dance_floor", "look": 1, "pos": [29.85, 7.4, 6.6], "rot": [0, 0, 90], "size": [0.75, 1, 1.25]})
-	k.light(27.5, 6.5, 6.6, PINK, 12.0, 2.5)
+	# the arch over the street, and the wall of lights that closes its east end
+	k.pieces.append({"type": "building", "kind": "neon_arch", "look": 0, "pos": [-5.2, WALK, 7.5], "rot": [0, 90, 0]})
+	k.pieces.append({"type": "building", "kind": "neon_wall", "look": 0, "pos": [30.0, 2.2, 7.5], "rot": [0, 270, 0]})
+	k.light(27.0, 5.0, 7.5, PINK, 12.0, 2.2)
+	# neon on the shops: [shop, kind, look, x, y, z in the shop's own metres, scale]
+	for g: Array in [["laundry", "neon_sign", 2, 0.0, 4.15, 5.52, 0.9], ["music", "neon_blade", 3, 5.4, 2.7, 4.7, 1.0], ["demon", "neon_blade", 4, -5.4, 2.6, 4.72, 1.0],
+			["computer", "neon_blade", 5, 4.4, 2.35, 4.05, 0.9], ["butcher", "neon_blade", 6, 5.4, 3.0, 5.55, 0.9], ["cafe", "neon_sign", 1, 0.0, 3.95, 4.52, 1.0],
+			["corner", "neon_blade", 0, 4.4, 2.7, 4.17, 1.0], ["corner", "neon_sign", 0, 0.0, 5.1, 4.09, 1.0], ["pawn", "neon_blade", 7, -4.4, 2.35, 4.05, 0.9], ["pawn", "neon_sign", 7, 0.0, 5.0, 4.14, 1.0]]:
+		var q: Array = SHOPS[g[0]]
+		var at := Vector3(q[2], 0, q[3]) + Basis(Vector3.UP, deg_to_rad(q[4])) * Vector3(g[3], g[4], g[5])
+		k.pieces.append({"type": "building", "kind": g[1], "look": g[2], "pos": [snappedf(at.x, 0.01), g[4], snappedf(at.z, 0.01)], "rot": [0, q[4], 0], "size": [g[6], g[6], g[6]]})
 
 
 func _cars() -> void:

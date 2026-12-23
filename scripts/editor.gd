@@ -579,8 +579,13 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			_add_pick_box(n, Vector3(3.2, 2.0, 3.2))
 		"angel_spawn", "demon_spawn":
 			_add_marker(n, t == "angel_spawn")
+	if t == "building" and str(p["kind"]) in ["wet_street", "light_string"]:   # (nothing solid in them to click)
+		_add_pick_box(n, HollowBuildings.size(p["kind"]) * (MapData.vec(p["size"]) if p.has("size") else Vector3.ONE))
 	HollowBuildings.Plants.pickable(n)   # (hedges and water plants too: brush.gd leaves them no body to click)
 	root.add_child(n)
+	if t in ["building", "model"] and not _wet_due and is_inside_tree() and get_tree().has_group("wet_street"):
+		_wet_due = true
+		_light_wet.call_deferred()
 	n.position = MapData.vec(p["pos"])
 	if t in ROTATES:
 		n.rotation = MapData.rot_rad(p)
@@ -620,6 +625,15 @@ func _fill_looks(t: String) -> void:
 				names = HollowBuildings.look_names(kind.substr(9))
 	for ln in names:
 		_look_pick.add_item(ln)
+
+
+# A wet street mirrors the lights placed round it (wet_street.gd): looked up again once a change is done.
+var _wet_due := false
+
+func _light_wet() -> void:
+	_wet_due = false
+	if is_instance_valid(root):
+		HollowBuildings.WetStreet.light_up(root, map["pieces"], main.graphics.quality == 0)
 
 
 func _add_pick_box(n: Node3D, size: Vector3, y_from := 0.0) -> void:
@@ -6093,6 +6107,7 @@ func _sync_settings() -> void:
 	_cycle_pick.select(MapData.CYCLES.find(map["cycle"]))
 	main.graphics.set_time_of_day(map["time"])
 	main.graphics.set_weather(map["weather"])
+	main.graphics.set_roofs(null, 0.0)   # (being built: nothing is felt out yet)
 	main.graphics.set_day_cycle(map["cycle"])
 
 
