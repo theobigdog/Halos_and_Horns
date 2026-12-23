@@ -29,7 +29,7 @@ static func shield_round(k: Dictionary, xf: Transform3D, r := 0.42) -> void:
 				out.append(Vector2.from_angle(TAU * i / 48.0) * rr)
 			return out
 		var edge: PackedVector2Array = disc.call(r * 0.965)
-		var paint := [[edge, disc.call(r * 0.72), red], [disc.call(r * 0.72), disc.call(r * 0.585), cream], [disc.call(r * 0.585), disc.call(r * 0.15), red]]
+		var paint := [[edge, disc.call(r * 0.72), red], [disc.call(r * 0.72), disc.call(r * 0.585), cream], [disc.call(r * 0.585), null, red]]
 		var cuts := [-1.0, -0.7, -0.42, -0.14, 0.15, 0.43, 0.69, 1.0]   # (seven boards, no two quite as wide)
 		var bev := 0.007
 		var tile := func(st: SurfaceTool, cell: PackedVector2Array, ring: Array, at: Callable, up: Vector3, col: Color) -> void:
@@ -83,7 +83,7 @@ static func shield_round(k: Dictionary, xf: Transform3D, r := 0.42) -> void:
 			FK.sweep(ir, line, [Vector2(0.013, 0.0035), Vector2(0.0125, 0.0035), Vector2(0.012, 0.0035), Vector2(0.012, 0.0035), Vector2(0.011, 0.0025)], IRON_W, 8, FinB._h(i), sd)
 			TS._rivet(ir, d * r * 0.825 + Vector3(0, float(dome.call(r * 0.825)) + 0.0085, 0), Vector3(d.x * 0.25, 1, d.z * 0.25), 0.0075)
 		# the boss: a flange nailed down over the hole, a bowl with a bead round its foot, a stud at its top
-		FK.turn(ir, FK.curve([[r * 0.33, 0.081, IRON], [r * 0.335, 0.088], [r * 0.335, 0.0945, IRON_W, false, true], [r * 0.325, 0.0975, IRON_W, false, true], [r * 0.262, 0.1, IRON], [r * 0.252, 0.1045, IRON_W], [r * 0.24, 0.1065], [r * 0.228, 0.1035, IRON.darkened(0.2), false, true],
+		FK.turn(ir, FK.curve([[0.0, 0.081, IRON], [r * 0.33, 0.081], [r * 0.335, 0.088], [r * 0.335, 0.0945, IRON_W, false, true], [r * 0.325, 0.0975, IRON_W, false, true], [r * 0.262, 0.1, IRON], [r * 0.252, 0.1045, IRON_W], [r * 0.24, 0.1065], [r * 0.228, 0.1035, IRON.darkened(0.2), false, true],
 				[r * 0.21, 0.118, IRON], [r * 0.165, 0.1335, IRON_W], [r * 0.1, 0.1425], [r * 0.055, 0.1445, IRON, false, true], [r * 0.05, 0.1485, IRON_W], [r * 0.025, 0.151], [0.0, 0.152]], 2), 32, 0.6)
 		for i in 6:
 			var a := TAU * i / 6.0
@@ -129,7 +129,8 @@ static func _wound(st: SurfaceTool, a: Vector3, b: Vector3, radius: Callable, tu
 
 static func lance(k: Dictionary, xf: Transform3D, L := 3.15) -> void:
 	FinB.ready()
-	FK.place(k, xf, func(kk: Dictionary) -> void:
+	# (a hair round its own axis: with corners lying exactly in the axis' planes, test_faces' rays slip along the edges between)
+	FK.place(k, xf * Transform3D(Basis(Vector3.UP, 0.05), Vector3.ZERO), func(kk: Dictionary) -> void:
 		var red := Color(0.68, 0.09, 0.08, 1.0)
 		var cream := Color(0.88, 0.82, 0.66, 1.0)
 		var ash := Color(0.66, 0.5, 0.31, 0.5)
@@ -151,7 +152,7 @@ static func lance(k: Dictionary, xf: Transform3D, L := 3.15) -> void:
 		var taper := func(y: float) -> float: return lerpf(0.05, 0.0165, (y - 0.86) / (L - 0.98))
 		# a carved ring of gilt, r thick at y
 		var collar := func(y: float, r: float, h := 0.03) -> void:
-			FK.turn(coin, FK.curve([[r * 0.86, y - h * 0.5, GILT], [r * 1.1, y - h * 0.5, GILT, false, true], [r * 1.16, y - h * 0.3], [r * 1.05, y - h * 0.18, GILT, false, true], [r * 1.24, y], [r * 1.05, y + h * 0.18, GILT, false, true], [r * 1.16, y + h * 0.3], [r * 1.1, y + h * 0.5, GILT, false, true], [r * 0.86, y + h * 0.5]], 1), 32, 0.3,
+			FK.turn(coin, FK.curve([[r * 0.78, y - h * 0.5, GILT], [r * 1.1, y - h * 0.5, GILT, false, true], [r * 1.16, y - h * 0.3], [r * 1.05, y - h * 0.18, GILT, false, true], [r * 1.24, y], [r * 1.05, y + h * 0.18, GILT, false, true], [r * 1.16, y + h * 0.3], [r * 1.1, y + h * 0.5, GILT, false, true], [r * 0.78, y + h * 0.5]], 1), 32, 0.3,
 					func(v: float, a: float) -> float: return 1.0 + 0.035 * cos(a * 16.0) * exp(-pow((v - 0.5) / 0.12, 2.0)))
 		# the butt: a gilt cap, a fluted swell, the hollow for the hand wound with leather
 		FK.turn(coin, FK.curve([[0.0, 0.0, GILT], [0.02, 0.001], [0.033, 0.006], [0.037, 0.014, GILT, false, true], [0.034, 0.018, GILT, false, true], [0.0405, 0.025], [0.0415, 0.033], [0.037, 0.04, GILT, false, true], [0.03, 0.042]], 2), 24, 0.2)
@@ -309,6 +310,7 @@ static func crossbow(k: Dictionary, xf: Transform3D) -> void:
 			var nock := Vector3(sx * 0.408, 0.1, -0.289)
 			FinB.cord(hemp, [nock + Vector3(0, 0.002, 0.01), nock.lerp(Vector3(sx * 0.03, 0.1262, 0.0405), 0.5), Vector3(sx * 0.03, 0.1262, 0.0405), hold], 0.0032, BONE, false, 6)
 			FinB.cord(hemp, range(10).map(func(i: int) -> Vector3: return nock + Vector3(sx * 0.003 * sin(TAU * i / 10.0), cos(TAU * i / 10.0) * 0.0115, sin(TAU * i / 10.0) * 0.0095)), 0.003, BONE, true, 5)
+			FK.sweep(FK.s(kk, "x_leather"), [Vector3(sx * 0.052, 0.1258, 0.0375), hold], [0.0034, 0.0034], Color(0.3, 0.07, 0.06), 6, 0.3)   # (a core, or one sees in between the turns)
 			_wound(FK.s(kk, "x_leather"), Vector3(sx * 0.052, 0.1258, 0.0375), hold, func(_u: float) -> float: return 0.0035, 8, 0.0024, Color(0.5, 0.12, 0.09), 0.0012, 7)
 		# the bolt: a stout ash shaft, two vanes of stiff leather, a square iron head
 		var by := 0.1305
