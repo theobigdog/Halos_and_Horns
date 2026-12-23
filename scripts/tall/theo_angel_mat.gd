@@ -491,8 +491,9 @@ uniform vec4 pose = vec4(0.0);     // (pictures only) w > 0.5 holds the head's y
 varying vec3 hp;
 varying vec2 u1;
 varying vec2 u2;
-const vec3 HEAD = vec3(-0.262, 2.116, 0.086);
+const vec3 HEAD = vec3(-0.261, 2.104, 0.088);
 const vec3 NECK = vec3(-0.2555, 2.042, 0.044);
+const vec3 GEM = vec3(-0.246, 2.012, 0.108);
 
 vec3 rot_x(vec3 v, float a) { float c = cos(a); float s = sin(a); return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
 vec3 rot_y(vec3 v, float a) { float c = cos(a); float s = sin(a); return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
@@ -512,9 +513,20 @@ float blink_at(float t) {
 	return smoothstep(0.0, 0.35, bt) * (1.0 - smoothstep(0.55, 0.95, bt)) * step(0.35, hf(c * 5.0 + 2.0));
 }
 
+// one eye, seen from in front of its face (e: from the eye's middle, x away from the nose; 1 = its half width): how far inside the
+// lids (> 0 open), an almond with its outer corner raised, the lids sliding shut with `blink`
+float lids(vec2 e, float blink, out float up) {
+	float x = clamp(e.x, -1.0, 1.0);
+	float a = pow(max(1.0 - x * x, 0.0), 0.72);
+	float mid = 0.2 * x - 0.02;
+	float lo = mid - 0.62 * a * (1.0 + 0.12 * x);
+	up = mix(mid + 0.67 * a * (1.0 - 0.14 * x), lo + 0.02, blink);
+	return abs(e.x) < 1.0 ? min(up - e.y, e.y - lo) : -length(vec2(abs(e.x) - 1.0, e.y - mid));
+}
+
 void vertex() {
 	rp = CUSTOM0.xyz; part = CUSTOM0.w; vc = COLOR; u1 = UV; u2 = UV2;
-	hp = rot_x(rot_y(rp - HEAD, -0.16), -0.06);
+	hp = rot_x(rot_y(rp - HEAD, -0.16), -0.06) / vec3(0.95, 1.12, 1.0);
 	float t = (clock < 0.0 ? TIME : clock) + phase;
 	vec3 v = VERTEX;
 	vec3 n = NORMAL;
@@ -540,7 +552,7 @@ void vertex() {
 	float pitch = 0.1 * look(tw + 1.7, 5.3, 17.0);
 	float tilt = 0.12 * look(tw + 0.8, 7.1, 41.0);
 	if (pose.w > 0.5) { yaw = pose.x; pitch = pose.y; tilt = 0.0; }
-	float hw = (part > 0.5 && part < 2.5) || (part > 3.5 && part < 6.5) || part > 8.5 ? 1.0 : 0.0;
+	float hw = (part > 0.5 && part < 2.5) || (part > 4.5 && part < 6.5) || part > 8.5 ? 1.0 : 0.0;
 	if (part < 0.5) { hw = smoothstep(2.035, 2.09, rp.y) * smoothstep(-0.02, 0.03, rp.z) * smoothstep(-0.17, -0.2, rp.x); }
 	if (hw > 0.0) {
 		vec3 q = v - NECK;
@@ -567,91 +579,100 @@ void fragment() {
 	n = bump(n, VERTEX, (g - 0.5) * 0.00045 * (1.0 - far) + g2 * 0.0011);
 	float facing = clamp(dot(n, VIEW), 0.0, 1.0);
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
-	vec3 fur = vec3(0.054, 0.05, 0.057);
-	vec3 hi = vec3(0.3, 0.285, 0.325);
-	float sheen = pow(1.0 - facing, 2.5) * 0.5 + 0.13 * smoothstep(0.15, 0.9, wn.y) * (0.2 + 1.3 * g);
+	vec3 fur = vec3(0.044, 0.04, 0.047);
+	vec3 hi = vec3(0.27, 0.255, 0.295);
+	float sheen = pow(1.0 - facing, 2.5) * 0.42 + 0.1 * smoothstep(0.15, 0.9, wn.y) * (0.2 + 1.3 * g);
 	vec3 c = mix(fur * (0.7 + 0.6 * g), hi, sheen);
 	float rough = 0.6;
-	float spec = 0.35;
+	float spec = 0.2;
 	float metal = 0.0;
 	vec3 em = vec3(0.0);
 	if (face > 0.5) {
 		float ax = abs(hp.x);
-		// darker round the eyes, a paler thread of hairs over each, the mouth under the nose
-		vec2 e = vec2(ax - 0.0305, hp.y - 0.0045);
-		float er = length(e / vec2(0.0172, 0.0163));
-		c *= mix(0.42, 1.0, smoothstep(0.85, 1.25, er));
-		c = mix(c, hi * 0.8, 0.4 * g * smoothstep(1.2, 1.4, er) * (1.0 - smoothstep(1.45, 2.0, er)) * smoothstep(0.004, 0.012, hp.y));
-		float mo = (1.0 - smoothstep(0.0004, 0.001, ax)) * step(hp.y, -0.014) * step(-0.0268, hp.y);
-		mo = max(mo, (1.0 - smoothstep(0.0004, 0.0011, abs(hp.y + 0.0268 + 0.0035 * sin(clamp(ax / 0.0125, 0.0, 1.0) * 3.1416)))) * step(ax, 0.0135));
-		c *= 1.0 - 0.7 * mo * step(0.03, hp.z);
-		// the roots of its whiskers
-		vec2 wq = vec2(ax - 0.0125, hp.y + 0.0205) * 260.0;
+		float front = smoothstep(0.012, 0.03, hp.z);
+		// soft planes in the black: paler along the bridge, over the brows, on the pads and the cheeks; darker beside the nose
+		float lift = 0.5 * exp(-pow(ax / 0.0075, 2.0)) * smoothstep(-0.012, 0.004, hp.y) * smoothstep(0.04, 0.016, hp.y);
+		lift += 0.55 * exp(-pow((hp.y - 0.0195 - 0.12 * ax) / 0.0042, 2.0)) * smoothstep(0.006, 0.014, ax) * smoothstep(0.046, 0.034, ax);
+		lift += 0.6 * exp(-dot(vec2(ax - 0.0095, hp.y + 0.0235) / vec2(0.0075, 0.0052), vec2(ax - 0.0095, hp.y + 0.0235) / vec2(0.0075, 0.0052)));
+		lift += 0.4 * exp(-pow((hp.y + 0.017 + 0.25 * (ax - 0.04)) / 0.008, 2.0)) * smoothstep(0.024, 0.036, ax);
+		lift += 0.45 * exp(-dot(vec2(ax, hp.y + 0.0395) / vec2(0.0085, 0.0045), vec2(ax, hp.y + 0.0395) / vec2(0.0085, 0.0045)));   // (the chin)
+		c = mix(c, hi * 0.72, 0.5 * clamp(lift, 0.0, 1.0) * front * (0.45 + 1.1 * g));
+		c *= 1.0 - 0.45 * front * exp(-dot(vec2(ax - 0.0125, hp.y + 0.009) / vec2(0.0055, 0.0075), vec2(ax - 0.0125, hp.y + 0.009) / vec2(0.0055, 0.0075)));
+		// the line under its nose, parting round the two pads to the corners of the mouth
+		float ml = -0.0318 + 0.0042 * sin(clamp((ax - 0.0095) / 0.0125, -0.76, 1.0) * 1.5708) * step(0.0, ax);
+		float mo = max((1.0 - smoothstep(0.0003, 0.0011, ax)) * step(hp.y, -0.018) * step(-0.0358, hp.y), (1.0 - smoothstep(0.0004, 0.0013, abs(hp.y - ml))) * step(ax, 0.0215));
+		c *= 1.0 - 0.8 * mo * step(0.04, hp.z);
+		// the whiskers' roots
+		vec2 wq = vec2(ax - 0.0135 - 0.2 * hp.y, hp.y + 0.0262) * 250.0;
 		wq.x += 0.5 * floor(wq.y);
-		float ws = (1.0 - smoothstep(0.1, 0.22, length(fract(wq) - 0.5))) * step(0.0055, ax) * step(ax, 0.0195) * step(-0.0275, hp.y) * step(hp.y, -0.0135) * step(0.04, hp.z);
-		c *= 1.0 - 0.5 * ws;
+		c *= 1.0 - 0.6 * (1.0 - smoothstep(0.1, 0.24, length(fract(wq) - 0.5))) * step(0.006, ax) * step(ax, 0.0195) * step(-0.0305, hp.y) * step(hp.y, -0.0215) * step(0.045, hp.z);
+		// ---- the eyes, painted on the round lying in each hollow: dark rims, lids, pale yellow-green; both look the same way
+		float side = hp.x < 0.0 ? -1.0 : 1.0;
+		vec2 e = vec2(ax - 0.0268, hp.y - 0.0003) / 0.0126;
+		float blink = pose.w > 0.5 ? pose.z : blink_at(t);
+		float up;
+		float d = lids(e, blink, up);
+		float fw = fwidth(e.y) + 0.001;
+		float open = smoothstep(-0.5 * fw, 0.5 * fw + 0.01, d) * step(0.02, hp.z);
+		float rimd = smoothstep(-0.3, -0.12, d) * step(0.02, hp.z);
+		c = mix(c, vec3(0.012, 0.011, 0.014), rimd);
+		c = mix(c, hi * 0.5, 0.35 * smoothstep(-0.62, -0.42, d) * (1.0 - smoothstep(-0.36, -0.28, d)) * step(0.0, e.y) * step(0.02, hp.z) * g);
+		n = bump(n, VERTEX, 0.0006 * smoothstep(-0.34, -0.14, d) * (1.0 - smoothstep(-0.05, 0.05, d)) * step(0.02, hp.z));
+		vec2 q = vec2(hp.x - 0.0268 * side, hp.y - 0.0003) / 0.0126 - vec2(0.06, 0.02);
+		float r = length(q * vec2(1.0, 1.12));
+		vec3 eye = mix(vec3(0.87, 0.9, 0.68), vec3(0.76, 0.82, 0.54), smoothstep(0.28, 0.62, r));
+		eye = mix(eye, vec3(0.3, 0.37, 0.18), smoothstep(0.6, 0.98, r));
+		eye *= 0.9 + 0.18 * vn(vec3(atan(q.y, q.x) * 9.0, r * 4.0, 1.0));
+		float pup = 1.0 - smoothstep(0.9, 1.08, length(q / vec2(0.3, 0.46)));
+		eye = mix(eye, vec3(0.012, 0.012, 0.016), pup);
+		eye *= 1.0 - 0.55 * smoothstep(0.34, 0.0, up - e.y);                      // (the upper lid's shade)
+		eye = mix(eye, vec3(0.97, 0.98, 0.95), 1.0 - smoothstep(0.075, 0.125, length(q - vec2(-0.2, 0.27))));
+		c = mix(c, eye, open);
+		em = L(eye) * 0.13 * open * (1.0 - pup);
+		n = normalize(mix(n, normalize(NORMAL), open));
+		rough = mix(rough, 0.16, open);
+		spec = mix(mix(spec, 0.2, rimd), 0.4, open);
+		sheen *= 1.0 - open;
 	} else if (part > 1.5 && part < 2.5) {
 		// an ear's inside: dusky pink-gray, fur along its edge and up from its foot
 		if (vc.g < 0.5) {
 			float ed = max(abs(u1.x), 0.0);
 			float tuft = vn(vec3(u1.x * 9.0, u1.y * 3.0, 4.0 + vc.r));
-			float in_e = (1.0 - smoothstep(0.62, 0.86, ed + 0.15 * (tuft - 0.5))) * smoothstep(0.1, 0.45, u1.y + 0.35 * (tuft - 0.4)) * (1.0 - smoothstep(0.86, 0.97, u1.y));
-			vec3 pink = mix(vec3(0.44, 0.315, 0.32), vec3(0.6, 0.46, 0.45), smoothstep(0.1, 0.8, ed)) * (0.8 + 0.3 * vn(vec3(u1 * 14.0, 2.0)));
-			c = mix(c, pink, in_e * 0.92);
-			em += L(vec3(0.5, 0.25, 0.24)) * 0.05 * in_e;
+			float in_e = (1.0 - smoothstep(0.76, 0.9, ed + 0.1 * (tuft - 0.5))) * smoothstep(0.02, 0.3, u1.y + 0.2 * (tuft - 0.4)) * (1.0 - smoothstep(0.88, 0.97, u1.y));
+			vec3 pink = mix(vec3(0.25, 0.17, 0.18), vec3(0.5, 0.37, 0.375), smoothstep(0.05, 0.75, ed)) * (0.8 + 0.3 * vn(vec3(u1 * 14.0, 2.0)));
+			c = mix(c, pink, in_e * 0.94);
+			// (long hairs lying across it from the edge by its brow)
+			float hr = vn(vec3((u1.y - 0.35 * u1.x) * 26.0, u1.x * 2.0, 9.0 + vc.r));
+			c = mix(c, fur * 1.5, in_e * smoothstep(0.5, 0.75, hr) * smoothstep(0.35, -0.7, u1.x) * 0.85);
+			em += L(vec3(0.5, 0.25, 0.24)) * 0.04 * in_e;
 		}
-	} else if (part > 3.5 && part < 4.5) {
-		// an eye: round, its inner corner drawn down a little toward the nose, the lids blinking over it
-		float side = vc.r * 2.0 - 1.0;
-		float blink = pose.w > 0.5 ? pose.z : blink_at(t);
-		vec2 q = u1;
-		float xn = -q.x * side;
-		float up = mix(0.76 - 0.38 * q.x * q.x - 0.2 * xn, -0.5, blink);
-		float lo = mix(-0.84 + 0.44 * q.x * q.x - 0.2 * xn, -0.52, blink);
-		float fw = fwidth(q.y) + 0.001;
-		float open = smoothstep(-fw, fw, up - q.y) * smoothstep(-fw, fw, q.y - lo);
-		float r = length(q);
-		vec3 eye = mix(vec3(0.93, 0.94, 0.6), vec3(0.74, 0.83, 0.38), smoothstep(0.25, 0.75, r));
-		eye = mix(eye, vec3(0.4, 0.5, 0.17), smoothstep(0.72, 0.98, r));
-		eye *= 0.9 + 0.16 * vn(vec3(atan(q.y, q.x) * 9.0, r * 5.0, 1.0));
-		float pu = length(q / vec2(0.41, 0.56));
-		float pup = 1.0 - smoothstep(0.92, 1.06, pu);
-		eye = mix(eye, vec3(0.02, 0.02, 0.025), pup);
-		eye *= 1.0 - 0.45 * smoothstep(0.42, 0.0, up - q.y);
-		vec2 hl = q - vec2(-0.24, 0.32);
-		float gl = 1.0 - smoothstep(0.1, 0.16, length(hl));
-		eye = mix(eye, vec3(1.0, 1.0, 0.97), gl);
-		c = mix(vec3(0.03, 0.028, 0.032), eye, open);
-		em = L(eye) * 0.16 * open * (1.0 - pup);
-		n = normalize(NORMAL);
-		rough = mix(0.6, 0.1, open);
-		spec = mix(0.35, 0.6, open);
 	} else if (part > 4.5 && part < 5.5) {
-		c = vec3(0.19, 0.145, 0.155);
-		rough = 0.4;
+		c = vec3(0.16, 0.12, 0.13);
+		rough = 0.38;
 	} else if (part > 5.5 && part < 6.5) {
-		c = vec3(0.8, 0.79, 0.78);
-		em = vec3(0.05);
-		rough = 0.5;
+		c = vec3(0.4, 0.39, 0.4);
+		em = vec3(0.006);
+		rough = 0.6;
 	} else if (part > 6.5 && part < 7.5) {
-		c = vec3(0.47, 0.06, 0.08) * (0.7 + 0.5 * vn(rp * 160.0));
+		c = vec3(0.3, 0.035, 0.055) * (0.7 + 0.5 * vn(rp * 160.0));
 		c = mix(c, c * 0.55, smoothstep(0.62, 0.8, abs(u2.x)));
-		float f = abs(fract(u1.x * 13.0) - 0.5);
-		float st = (1.0 - smoothstep(0.13, 0.16, f)) * (1.0 - smoothstep(0.42, 0.52, abs(u2.x))) * step(0.001, u1.x);
-		c = mix(c, vec3(0.78, 0.7, 0.7), st);
+		float st = (1.0 - smoothstep(0.4, 0.55, length(vec2((abs(fract(u1.x * 13.0) - 0.5)) * 5.2, u2.x)))) * step(0.001, u1.x);
+		c = mix(c, vec3(0.55, 0.46, 0.47), st);
 		metal = 0.7 * st;
 		rough = mix(0.5, 0.3, st);
 	} else if (part > 7.5 && part < 8.5) {
 		vec3 fn = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 		n = dot(fn, VIEW) < 0.0 ? -fn : fn;
 		float fl = clamp(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0, 1.0);
-		c = vec3(0.5, 0.02, 0.015);
-		em = mix(vec3(0.42, 0.004, 0.004), vec3(1.0, 0.09, 0.05), pow(fl, 1.6)) * (0.85 + 0.7 * pulse(0.5, tc));
-		rough = 0.12; spec = 0.8;
+		c = vec3(0.36, 0.008, 0.008);
+		em = mix(vec3(0.34, 0.0, 0.0), vec3(1.7, 0.006, 0.004), pow(fl, 1.5)) * (0.9 + 0.5 * pulse(0.5, tc));
+		rough = 0.45; spec = 0.08;
 	} else if (part > 8.5) {
 		c = vec3(0.42, 0.02, 0.015);
 		em = redlight(u2.x, vc.r, tc);
 	}
+	// (the stone's light on the fur round it)
+	if (part < 0.5) { em += vec3(0.075, 0.001, 0.001) * exp(-dot(rp - GEM, rp - GEM) / 0.0009) * (0.8 + 0.5 * pulse(0.5, tc)); }
 	NORMAL = n;
 	ALBEDO = L(clamp(c, 0.0, 1.0));
 	ROUGHNESS = rough;
