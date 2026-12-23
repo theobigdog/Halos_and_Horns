@@ -20,7 +20,7 @@ float n2(vec2 p) {
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
 }
 void vertex() {
-	VERTEX += (COLOR.rgb - 0.5) * 0.28 * (1.0 - smoothstep(0.25, 0.9, snow_cover));   // (the way back to the roof: thin at first, never bare in patches)
+	VERTEX += (COLOR.rgb - 0.5) * 0.14 * (1.0 - smoothstep(0.25, 0.9, snow_cover));   // (the way back to the roof: thin at first, never bare in patches)
 	snow = COLOR.a;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }

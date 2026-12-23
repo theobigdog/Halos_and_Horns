@@ -62,8 +62,6 @@ static func cover(world: Node) -> void:
 			var m: Material = (g as GeometryInstance3D).material_override
 			if m is ShaderMaterial and (m as ShaderMaterial).shader.code in [CP.LEAF_SHADER, CP.CLUMP_SHADER]:
 				(g as GeometryInstance3D).material_override = _snowy(m)
-				if (m as ShaderMaterial).shader.code == CP.LEAF_SHADER:   # (the solid crowns behind them cast the same shadow; the leaves' own was a third of the whole picture's cost)
-					(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _snowy(m: ShaderMaterial) -> ShaderMaterial:
