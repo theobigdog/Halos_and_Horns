@@ -7,6 +7,7 @@
 # Every menu button and the updater row are main.gd's own, unchanged; only their look and place changed.
 extends CanvasLayer
 
+const GroundMix = preload("res://scripts/ground_mix.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 const TitleStage = preload("res://scripts/title_stage.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
@@ -93,6 +94,7 @@ func build_stage() -> void:
 	if stage != null:
 		return
 	stage = TitleStage.new()
+	GroundMix.title_view = _vp   # (its ground is not the map's)
 	_vp.add_child(stage)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS   # (drawing before anything is in it: first_draw.gd)
 	_refresh_bodies()   # (bodies build in the background meanwhile: body_builder.gd)
@@ -154,6 +156,7 @@ func showing() -> bool:
 func _set_on(on: bool) -> void:
 	_on = on
 	visible = on
+	GroundMix.show_title(on)
 	if _built:   # (till then first_draw.gd decides when the set is drawn)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not _held else SubViewport.UPDATE_DISABLED
 	stage.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED

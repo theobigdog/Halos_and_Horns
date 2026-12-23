@@ -16,6 +16,9 @@
 # land is under them). Model pieces are put on it with track(node, piece): flat floor models count as hard ground,
 # and an open grave ("Floor dirt grave") cuts the land away inside its hole (Terrain.set_holes: drawn and walked).
 # The map is redrawn once, the frame after any of them comes or goes.
+#
+# The title screen's set has ground of its own and stays loaded, unseen, all session. It has a map of its own here (title_view,
+# show_title): on the one map its lawn and cinders were painted over the land of whatever was being played (Lava Swamp, Dec 23).
 extends RefCounted
 
 const Terrain = preload("res://scripts/terrain.gd")
@@ -29,6 +32,11 @@ const SOFT := [0, 1, 2, 5, 18, 19, 20, 22, 23, 24, 25, 27]
 const HOLES := {"halloween/floor_dirt_grave": [0.55, 1.05, 0.15]}
 
 static var _nodes := {}      # instance id -> Node3D on the map
+static var title_view: Viewport   # (title_screen.gd: whatever stands in this view is the title set's)
+static var _title_nodes := {}
+static var _title_due := false    # the title set's map has to be drawn
+static var _title_up := false     # the title screen shows, so the shaders get its map
+static var _title := [null, Vector4(0, 0, 1, 0)]   # [its map, its ground_mix_rect]
 static var _queued := false
 static var _tex: ImageTexture
 static var _ready := false
@@ -87,19 +95,46 @@ static func track(node: Node3D, p: Dictionary) -> void:
 
 
 static func _enter(node: Node3D) -> void:
+	if is_instance_valid(title_view) and node.get_viewport() == title_view:
+		_title_nodes[node.get_instance_id()] = node
+		_title_due = true
+		_start()
+		return
 	_nodes[node.get_instance_id()] = node
 	_queue()
 
 
 static func _leave(node: Node3D) -> void:
+	if _title_nodes.erase(node.get_instance_id()):
+		_title_due = true
+		_start()
+		return
 	_nodes.erase(node.get_instance_id())
 	_queue()
+
+
+# The title screen comes up or goes (title_screen.gd): the shaders get its set's map, or the game's.
+static func show_title(on: bool) -> void:
+	if on == _title_up:
+		return
+	_title_up = on
+	globals()
+	_show()
+
+
+static func _show() -> void:
+	RenderingServer.global_shader_parameter_set("ground_mix", _title[0] if _title_up and _title[0] != null else _tex)
+	RenderingServer.global_shader_parameter_set("ground_mix_rect", _title[1] if _title_up else rect)
 
 
 # Redrawn the frame after a piece comes or goes, and while one is being moved (Creative's drag: so the old place
 # doesn't keep a ghost of it painted on the land): a cheap look at where they all are, every frame, while there are any.
 static func _queue() -> void:
 	_queued = true
+	_start()
+
+
+static func _start() -> void:
 	if _ticking:
 		return
 	var tree := Engine.get_main_loop() as SceneTree
@@ -122,6 +157,9 @@ static func _tick_call() -> Callable:
 
 
 static func _tick() -> void:
+	if _title_due:
+		_title_due = false
+		_draw(_title_nodes, true)
 	# (a piece is only dragged in Creative: anywhere else four looks a second are plenty)
 	var now := Time.get_ticks_msec()
 	if not _queued and now < _look_at and not _building():
@@ -163,15 +201,19 @@ static func rebuild_now() -> void:
 
 static func _rebuild() -> void:
 	_queued = false
+	_draw(_nodes, false)
+
+
+static func _draw(nodes: Dictionary, title: bool) -> void:
 	globals()
 	var blocks := []    # [offset, kind + 1, tint, soft, Transform3D, local rects]
 	var holes := []
 	_lo = Vector2(INF, INF)
 	_hi = Vector2(-INF, -INF)
-	for id in _nodes.keys():
-		var node: Node3D = _nodes[id]
+	for id in nodes.keys():
+		var node: Node3D = nodes[id]
 		if not is_instance_valid(node) or not node.is_inside_tree():
-			_nodes.erase(id)
+			nodes.erase(id)
 			continue
 		var info: Dictionary = node.get_meta("gmix", {})
 		var xf := node.global_transform
@@ -202,10 +244,15 @@ static func _rebuild() -> void:
 		var soft: bool = kid in SOFT and bool(info.get("blend", true))
 		_add(blocks, xf, base, _rects(size, str(info.get("cells", "")), float(info.get("cell", 1.0))), size.y, kid + 1 + float(info.get("grow", 0.0)) * 0.4,   # (moss to meadow: a fraction either way, the shader's mix_grow)
 				info.get("color", Color.WHITE), soft, node, int(info.get("straight", 0)), size)
-	Terrain.set_holes(holes)
+	if not title:
+		Terrain.set_holes(holes)
 	if blocks.is_empty():
-		rect = Vector4(0, 0, 1, 0)
-		RenderingServer.global_shader_parameter_set("ground_mix_rect", rect)
+		if title:
+			_title[1] = Vector4(0, 0, 1, 0)
+		else:
+			rect = Vector4(0, 0, 1, 0)
+		if title == _title_up:
+			_show()
 		return
 	var lo := _lo - Vector2(2, 2)
 	var hi := _hi + Vector2(2, 2)
@@ -243,14 +290,18 @@ static func _rebuild() -> void:
 	for k in palette.size():
 		var lc: Color = (palette[k] as Color).srgb_to_linear()
 		img.set_pixel(k, hgt, Color(lc.r, lc.g, lc.b, 1.0))
-	image = img
-	if _tex.get_width() == w and _tex.get_height() == hgt + 1 and _tex.get_format() == Image.FORMAT_RGBAH:
-		_tex.update(img)
+	var on := Vector4(lo.x, lo.y, ts, 1.0)
+	if title:
+		_title = [ImageTexture.create_from_image(img), on]
 	else:
-		_tex.set_image(img)
-	RenderingServer.global_shader_parameter_set("ground_mix", _tex)
-	rect = Vector4(lo.x, lo.y, ts, 1.0)
-	RenderingServer.global_shader_parameter_set("ground_mix_rect", rect)
+		image = img
+		rect = on
+		if _tex.get_width() == w and _tex.get_height() == hgt + 1 and _tex.get_format() == Image.FORMAT_RGBAH:
+			_tex.update(img)
+		else:
+			_tex.set_image(img)
+	if title == _title_up:
+		_show()
 	_joins(blocks, img, lo, ts, w, hgt)
 
 

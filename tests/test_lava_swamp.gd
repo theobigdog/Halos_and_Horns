@@ -1,6 +1,6 @@
 # The lava swamp (Ted, Dec 22; lava_swamp.gd, swamp_pieces.gd, terrain.gd's "swamp" land): the scenery (looks only, how much of it, its lava
 # shader's changes to the hellscape's still taking), the land (nobody can get under the lava), every piece in every look on Low and High, and the
-# great stump: walk in by both ways, and places in it to hide from both.
+# great stump: walk in by both ways, and places in it to hide from both. And the title screen's lawn stays off the maps (ground_mix.gd).
 #   godot --headless -s res://tests/test_lava_swamp.gd
 extends SceneTree
 
@@ -45,6 +45,7 @@ func _run() -> void:
 	_land()
 	await _scatter()   # (before _stump, which leaves a floor at 0 behind)
 	_pieces()
+	await _title_ground()
 	await _stump()
 	print("lava swamp: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures else 0)
@@ -131,6 +132,36 @@ func _scatter() -> void:
 	check(tried > 20 and uneven == 0, "...and what a demon would stand on there is where the prop stands (%d of %d are not)" % [uneven, tried])
 	main.queue_free()
 	await process_frame
+
+
+# The title screen's set stays loaded all session with a lawn and cinders of its own, and they were painted over the land of whatever map was
+# played (Ted, Dec 23). A map gets only its own ground pieces, and the title's set only its own, whichever shows.
+func _title_ground() -> void:
+	var mix: GDScript = load("res://scripts/ground_mix.gd")
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	root.add_child(view)
+	mix.title_view = view
+	view.add_child(load("res://scripts/title_stage.gd")._make_ground())
+	for k in 3:
+		await process_frame
+	check(mix._title_nodes.size() == 3 and mix._title[1].w == 1.0, "the title set's ground is on its own map")
+	check(mix._nodes.is_empty() and mix.rect.w == 0.0, "none of it is on the map's: %s" % mix.rect)
+	var block: Node3D = load("res://scripts/ground_block.gd").make("gravel", Vector3(4, 0.1, 4))
+	world.add_child(block)
+	for k in 3:
+		await process_frame
+	check(mix.rect == Vector4(-4, -4, 0.25, 1), "a map's own gravel is on the map's, and nothing else: %s" % mix.rect)
+	var title_rect: Vector4 = mix._title[1]
+	mix.show_title(true)
+	mix.show_title(false)
+	check(mix._title[1] == title_rect and mix.rect.x == -4.0, "the title screen coming and going changes neither")
+	block.free()
+	for k in 3:
+		await process_frame
+	check(mix.rect.w == 0.0, "an empty map again once it is gone")
+	view.free()
+	mix.title_view = null
 
 
 func _pieces() -> void:
