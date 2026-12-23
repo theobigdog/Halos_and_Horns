@@ -43,6 +43,7 @@ func triangles(n: Node) -> int:
 func _run() -> void:
 	_scenery()
 	_land()
+	await _scatter()   # (before _stump, which leaves a floor at 0 behind)
 	_pieces()
 	await _stump()
 	print("lava swamp: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
@@ -90,6 +91,46 @@ func _land() -> void:
 	check(least >= Swamp.LAVA_Y - 0.001, "nobody can stand under the lava's surface (lowest %.2f m, lava at %.2f)" % [least, Swamp.LAVA_Y])
 	check(is_equal_approx(MapData.clean({"terrain": t})["terrain"].get("water", 0.0), Swamp.LAVA_Y), "a saved map keeps the land and its lava")
 	n.free()
+
+
+# Random props on swamp land: none under the lava, and a demon who copies one stands just as high as it does.
+func _scatter() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	while main.world_root == null or main.player == null or not main._settings_loaded:
+		await process_frame
+	var m: Dictionary = MapData.load_file("res://maps/lava_swamp.json")
+	m["random_props"] = 45
+	main.load_map(m)
+	var sunk := 0
+	var crust := 0
+	var uneven := 0
+	var tried := 0
+	var props := 0
+	for turn in 3:
+		main._next_seed = 40 + turn
+		main.role = "demon"
+		main.start_practice()
+		for f in 6:
+			await physics_frame
+		var p = main.player
+		var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+		var skip: Array = main.props.map(func(q: Node) -> RID: return q.get_rid()) + [p.get_rid()]
+		for i in range(main.PLACED_PROPS.size(), main.props.size()):
+			var at: Vector3 = main.props[i].global_position
+			props += 1
+			sunk += 1 if at.y < Swamp.LAVA_Y - 0.01 else 0
+			crust += 1 if main.terrain_height(Vector2(at.x, at.z)) < Swamp.LAVA_Y else 0
+			if i % 5 != 0:
+				continue
+			# the same thing, copied and set down on the very spot: what holds the demon up is where the prop stands
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 6.0, 1, skip))
+			tried += 1
+			uneven += 1 if hit.is_empty() or absf((hit["position"] as Vector3).y - at.y) > 0.05 else 0
+	check(props >= 120 and sunk == 0, "%d random props on swamp land, none of them in the lava (%d; %d stand on its crust)" % [props, sunk, crust])
+	check(tried > 20 and uneven == 0, "...and what a demon would stand on there is where the prop stands (%d of %d are not)" % [uneven, tried])
+	main.queue_free()
+	await process_frame
 
 
 func _pieces() -> void:

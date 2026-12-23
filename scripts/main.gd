@@ -1927,8 +1927,11 @@ func _random_spot(reach := 0.75) -> Vector3:
 			if ok and p.distance_to(u[0]) < maxf(1.8, reach + u[1]):
 				ok = false
 		if ok:
+			var y := stand_height(p)
+			if y > ground_height(p) + 0.03 and _attempt < 45:
+				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
 			used_spots.append([p, reach])
-			return Vector3(p.x, ground_height(p), p.y)
+			return Vector3(p.x, y, p.y)
 	return Vector3.ZERO
 
 
@@ -1988,6 +1991,16 @@ func ground_height(at: Vector2) -> float:
 		if p["type"] == "ground" and not _terrain_h.is_empty():   # (a ground block bends with the land: drape.gd)
 			top_pt.y += terrain_height(at) - terrain_height(Vector2(xf.origin.x, xf.origin.z))
 		top = maxf(top, top_pt.y)
+	return top
+
+
+# ...and where somebody stands there. Swamp land's lava is walked on, so wherever the land lies lower it is the floor (every
+# corner of the land's grid raised to it, as in Terrain._collide). Dec 22: half the random props on swamp land lay in the
+# lava, some out of sight, and a demon copying one stood on top.
+func stand_height(at: Vector2) -> float:
+	var top := ground_height(at)
+	if not _terrain_h.is_empty() and map_data["terrain"]["biome"] == "swamp":
+		top = maxf(top, Terrain.height_at(map_data["terrain"], _terrain_h, at.x, at.y, float(map_data["terrain"].get("water", -INF))))
 	return top
 
 

@@ -229,7 +229,8 @@ static func valid(t) -> bool:
 
 # The ground's height at (x, z) on the map (between the stored heights: the same two triangles the mesh and the
 # collision use, so things stand exactly on it).
-static func height_at(t: Dictionary, h: PackedFloat32Array, x: float, z: float) -> float:
+# (`least`: as if no corner lay lower than that)
+static func height_at(t: Dictionary, h: PackedFloat32Array, x: float, z: float, least := -INF) -> float:
 	var n := int(t["n"])
 	var step := float(t["step"])
 	var o := -(n - 1) * step * 0.5
@@ -239,10 +240,10 @@ static func height_at(t: Dictionary, h: PackedFloat32Array, x: float, z: float) 
 	var j := int(fz)
 	var u := fx - i
 	var v := fz - j
-	var h00 := h[j * n + i]
-	var h10 := h[j * n + i + 1]
-	var h01 := h[(j + 1) * n + i]
-	var h11 := h[(j + 1) * n + i + 1]
+	var h00 := maxf(h[j * n + i], least)
+	var h10 := maxf(h[j * n + i + 1], least)
+	var h01 := maxf(h[(j + 1) * n + i], least)
+	var h11 := maxf(h[(j + 1) * n + i + 1], least)
 	# (split along the same diagonal as the mesh: 00 to 11)
 	if u >= v:
 		return h00 + (h10 - h00) * u + (h11 - h10) * v
