@@ -201,6 +201,7 @@ static func _materials() -> Array:
 	var stars: MultiMeshInstance3D = disco.sparkle_stars(0.3)
 	mats.append(stars.material_override)
 	stars.free()
+	mats.append_array(load("res://scripts/tall/theo_angel_mat.gd").materials())   # (the Master Crafter's cloth, metal, wings and cat, Dec 23)
 	return mats
 
 

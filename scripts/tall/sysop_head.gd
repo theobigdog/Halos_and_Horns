@@ -569,7 +569,7 @@ static func material(palette := {}, variant := "kind") -> ShaderMaterial:
 	for k in palette:
 		if PALETTE.has(k):
 			params[k + "_col"] = Color(palette[k]).linear_to_srgb()
-	# (a palette's "silver": the share of single silver strands through the hair, in hair_light; the Master Builder's)
+	# (a palette's "silver": the share of single silver strands through the hair, in hair_light)
 	params["silver"] = float(palette.get("silver", 0.0))
 	return K.material("sysop_head_" + _v, "shader_type spatial;\nrender_mode diffuse_burley;\n" + _code(), params)
 
