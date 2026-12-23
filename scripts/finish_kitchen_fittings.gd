@@ -599,7 +599,7 @@ static func _stave(st: SurfaceTool, x0: float, x1: float, z0: float, z1: float, 
 # half-round capping along the top.
 static func splash(k: Dictionary, xf: Transform3D, w: float, n: int) -> void:
 	var gl := FK.s(k, "x_glaze")
-	board(FK.s(k, "x_clay"), xf * Vector3(0.0, 0.0735, -0.0275), Vector3(w, 0.147, 0.045), Color(0.8, 0.79, 0.75, 0.0), 0, 0.001, 0.0, xf.basis)
+	board(FK.s(k, "x_lacquer"), xf * Vector3(0.0, 0.0602, -0.0275), Vector3(w, 0.1204, 0.045), Color(0.72, 0.71, 0.68), 0, 0.001, 0.0, xf.basis)   # the grout and what is behind it
 	var tw := w / n
 	for i in n:
 		tile(gl, xf * Transform3D(Basis(), Vector3(-w * 0.5 + tw * (i + 0.5), 0.0605, 0.0)), tw - 0.004, 0.113, WHITE_TILE, fposmod(0.17 + 0.381 * i, 0.98))
@@ -738,8 +738,8 @@ static func _tuft(k: Dictionary, w: float, d: float, r: float, y: float, dome: f
 			xs.append(-1.0 + 2.0 * (i + f) / rolls)
 	xs.append(1.0)
 	var zs := []
-	for i in 7:
-		zs.append(-1.0 + 2.0 * i / 6.0)
+	for i in 5:
+		zs.append(-1.0 + 2.0 * i / 4.0)
 	var st := FK.s(k, "x_vinyl")
 	pad(st, w, d, r, [0.0, 0.006, 0.018, 0.034, seam - 0.009, seam - 0.004, seam, seam + 0.004, seam + 0.0085], xs, zs, top, warp, seed)
 	var lie := func(x: float, z: float) -> float:
