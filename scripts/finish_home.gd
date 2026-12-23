@@ -1652,7 +1652,7 @@ static func _sofa(k: Dictionary, id: String) -> void:
 		var a := lerpf(0.08, PI - 0.12, i / 10.0)
 		prof.append(Vector2(-0.471 + cos(a) * 0.119, 0.801 + sin(a) * 0.119))
 	prof.append_array([Vector2(-0.594, 0.72), Vector2(-0.598, 0.4), Vector2(-0.594, 0.075)])
-	var bx := W * 0.5 - 0.031
+	var bx := W * 0.5 - 0.05
 	var run := [0.0]
 	for i in range(1, prof.size()):
 		run.append(float(run[i - 1]) + (prof[i] as Vector2).distance_to(prof[i - 1]))
