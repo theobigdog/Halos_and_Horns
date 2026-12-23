@@ -94,11 +94,11 @@ func _street() -> void:
 		k.m("city/road_straight_crossing" if z == -1.5 else "city/road_straight", LEG, z, 0, {"loose": true, "y": -0.29})
 	# rain running down the gutters
 	for x in [-26.0, -18.0, -10.0, 14.0, 22.0]:
-		k.pieces.append({"type": "water", "pos": [x, 0.0, 3.72], "size": [7.9, 0.06, 0.5], "flow": 3})
-		k.pieces.append({"type": "water", "pos": [x, 0.0, 11.28], "size": [7.9, 0.06, 0.5], "flow": 3})
+		k.pieces.append({"type": "water", "pos": [x, 0.0, 3.72], "size": [8.0, 0.06, 0.5], "flow": 3})
+		k.pieces.append({"type": "water", "pos": [x, 0.0, 11.28], "size": [8.0, 0.06, 0.5], "flow": 3})
 	for z in [-26.0, -18.0, -10.0]:
-		k.pieces.append({"type": "water", "pos": [0.72, 0.0, z], "rot": [0, 90, 0], "size": [7.9, 0.06, 0.5], "flow": 3})
-		k.pieces.append({"type": "water", "pos": [8.28, 0.0, z], "rot": [0, 90, 0], "size": [7.9, 0.06, 0.5], "flow": 3})
+		k.pieces.append({"type": "water", "pos": [0.72, 0.0, z], "rot": [0, 90, 0], "size": [8.0, 0.06, 0.5], "flow": 3})
+		k.pieces.append({"type": "water", "pos": [8.28, 0.0, z], "rot": [0, 90, 0], "size": [8.0, 0.06, 0.5], "flow": 3})
 	# sidewalks, in short lengths (the rain's puddles keep their distance from a piece by its length)
 	_walk(-30, 0, 0, 3)
 	_walk(9, 0, 30, 3)
