@@ -328,8 +328,9 @@ func _shove_probe(p) -> void:
 		seen.append([now, Transform3D(b, at)])
 
 
-# From when it first stirred: how far along the floor its middle got, how far up at most, how long it moved, how far it
-# ended turned; and how far along it was every tenth of a second.
+# From when it first stirred: how far along the floor its middle got, how far up at most, how long until it was within 5 mm
+# of where it stayed, how far it ended turned; and how far along it was every tenth of a second. (Not the last picture it
+# moved a millimeter in: the real one goes a physics step at a time, one from over the network a little every picture.)
 func _shove_sums(seen: Array) -> String:
 	if seen.is_empty():
 		return "nothing"
@@ -340,6 +341,7 @@ func _shove_sums(seen: Array) -> String:
 	var way := []
 	var far := 0.0
 	var last := at0
+	var rest: Vector3 = (seen[-1][1] as Transform3D).origin
 	for s: Array in seen:
 		var xf: Transform3D = s[1]
 		far = Vector2(xf.origin.x - at0.origin.x, xf.origin.z - at0.origin.z).length()
@@ -348,7 +350,7 @@ func _shove_sums(seen: Array) -> String:
 		if from < 0.0:
 			continue
 		up = maxf(up, xf.origin.y - at0.origin.y)
-		if xf.origin.distance_to(last.origin) > 0.001:
+		if xf.origin.distance_to(rest) > 0.005:
 			until = s[0]
 		last = xf
 		while way.size() < 20 and float(s[0]) - from >= way.size() * 0.1:

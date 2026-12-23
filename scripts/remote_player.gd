@@ -46,7 +46,7 @@ var _has_state := false
 const INTERP_DELAY := 0.1
 const EXTRAPOLATE := 0.1      # s: nothing newer yet, carry on the way it was going for at most this long
 const EXTRAPOLATE_ACCEL := 30.0   # m/s^2: at most this much of a turn or a fall's speeding up carries on with it
-var _snaps := []          # [time it was true there (their clock), position, yaw], oldest first
+var _snaps := []          # [time it was true there (their clock), position, yaw, a disguise's roll or tip], oldest first
 var _off := 0.0           # our clock minus theirs, as near as we can tell
 var _off_set := false
 var _off_shown := 0.0     # ...and the one the slide uses: it eases to _off (a sudden change of _off, when an update
@@ -202,9 +202,9 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 				_shape.disabled = false
 				visible = true
 		if not _snaps.is_empty() and absf(at - float(_snaps[-1][0])) <= 0.0001:
-			_snaps[-1] = [at, pos, yaw]   # (the same moment again: the newer word on it)
+			_snaps[-1] = [at, pos, yaw, _pose_to]   # (the same moment again: the newer word on it)
 		else:
-			_snaps.append([at, pos, yaw])
+			_snaps.append([at, pos, yaw, _pose_to])   # (set_pose, next, says if it has turned since)
 		while _snaps.size() > 20:
 			_snaps.pop_front()
 	if snap:
@@ -272,6 +272,9 @@ func _rebuild() -> void:
 	# to 60%. Your own was right, so everyone saw a different mix. The pose goes on top of how it was built.)
 	_built = _visual.transform
 	_pose_said = Transform3D(Basis(), Vector3.INF)   # (its next pose counts, the same or not: the box is back upright)
+	_pose_to = Transform3D.IDENTITY
+	for s: Array in _snaps:
+		s[3] = _pose_to   # (how the last look lay isn't how this one does)
 	add_child(_visual)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
@@ -300,7 +303,7 @@ func _on_body_ready(v: Node3D) -> void:
 func _smoothed() -> Array:
 	var rt := _here() - _off_shown - INTERP_DELAY
 	if _snaps.size() == 1 or rt <= _snaps[0][0]:
-		return [_snaps[0][1], _snaps[0][2]]
+		return [_snaps[0][1], _snaps[0][2], _snaps[0][3]]
 	var a: Array = _snaps[-2]
 	var b: Array = _snaps[-1]
 	if rt >= float(b[0]):
@@ -309,7 +312,7 @@ func _smoothed() -> Array:
 		var ahead := minf(rt - float(b[0]), EXTRAPOLATE)
 		var span := maxf(float(b[0]) - float(a[0]), 0.001)
 		if (b[1] as Vector3).distance_to(a[1]) > 40.0 * span:
-			return [b[1], b[2]]
+			return [b[1], b[2], b[3]]
 		var vel: Vector3 = ((b[1] as Vector3) - (a[1] as Vector3)) / span
 		var acc := Vector3.ZERO
 		if _snaps.size() >= 3:
@@ -317,14 +320,14 @@ func _smoothed() -> Array:
 			var span0 := maxf(float(a[0]) - float(c[0]), 0.001)
 			acc = ((vel - ((a[1] as Vector3) - (c[1] as Vector3)) / span0) / (0.5 * (span + span0))).limit_length(EXTRAPOLATE_ACCEL)
 			vel += acc * span * 0.5   # (the slope between the last two was their middle's; now is at the last one)
-		return [(b[1] as Vector3) + vel * ahead + acc * (0.5 * ahead * ahead), b[2]]
+		return [(b[1] as Vector3) + vel * ahead + acc * (0.5 * ahead * ahead), b[2], b[3]]
 	for i in range(_snaps.size() - 1, 0, -1):
 		a = _snaps[i - 1]
 		b = _snaps[i]
 		if rt >= a[0]:
 			var f: float = (rt - a[0]) / maxf(b[0] - a[0], 0.001)
-			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f)]
-	return [_snaps[-1][1], _snaps[-1][2]]
+			return [(a[1] as Vector3).lerp(b[1], f), lerp_angle(a[2], b[2], f), (a[3] as Transform3D).interpolate_with(b[3], f)]
+	return [_snaps[-1][1], _snaps[-1][2], _snaps[-1][3]]
 
 
 # Placed for every drawn picture (see INTERP_DELAY): the look only. The host's own copy keeps its body where the
@@ -334,6 +337,7 @@ func _process(delta: float) -> void:
 		return
 	_off_shown = _off if absf(_off - _off_shown) > 1.0 else move_toward(_off_shown, _off, delta * OFF_EASE)
 	var sm := _smoothed()
+	_pose = sm[2]
 	if snap:
 		if _visual:
 			_visual.top_level = true
@@ -361,9 +365,6 @@ func _physics_process(delta: float) -> void:
 			_visual.visible = false
 			if is_instance_valid(_old_visual):
 				_old_visual.visible = false
-	if not _has_state or _snaps.is_empty():
-		return
-	_pose = _pose.interpolate_with(_pose_to, minf(1.0, delta * 15.0))
 
 
 # Their disguise did its thing (E): the n-th press since they became it.
@@ -372,7 +373,9 @@ func play_anim(n: int) -> void:
 		PropLib.PropAnims.press(_visual, form, n)
 
 
-# A disguise's roll or tip (Ted, Nov 27), relative to where it stands: eased toward each new one.
+# A disguise's roll or tip (Ted, Nov 27), relative to where it stands. Kept with the position it came with and drawn just as
+# that is (_smoothed): eased toward each new one, it was out of step with where it was, and the last small rocks of a shoved
+# crate were ironed out: it stood still half a second before the real one did (Dec 22).
 var _pose := Transform3D.IDENTITY
 var _pose_to := Transform3D.IDENTITY
 var _pose_said := Transform3D.IDENTITY   # ...as it came
@@ -403,6 +406,8 @@ func set_pose(t: Transform3D) -> void:
 	_pose_to = t if form != "" else Transform3D.IDENTITY
 	if form != "" and PropLib.TYPES.has(form) and t.is_finite():
 		_pose_to = _on_the_ground(t)
+	if not _snaps.is_empty():
+		_snaps[-1][3] = _pose_to
 	if form != "" and PropLib.TYPES.has(form) and _pose_to.basis.is_finite():
 		# (Dec 14) its box lies the way it is drawn (up on edge through a gap, knocked over), so a shot at what you
 		# see hits what is there: the host judges hits on this body

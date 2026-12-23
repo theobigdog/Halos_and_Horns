@@ -1761,6 +1761,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	rec["at"] = body_time(rec, at, t)   # (only for how smoothly it's drawn: nothing is judged by it)
 	if remotes.has(rec["eid"]):
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"])
+		remotes[rec["eid"]].set_pose(rec["pose"])
 	_check_flight(id, rec, pos, flying, passed, t)
 
 
