@@ -353,6 +353,18 @@ func _bodies() -> void:
 				tells += 1
 	check(tells < 5, "the times passed on say nothing about how long a player's game has been running (%d of %d rounds do)" % [tells, 59 * 6])
 	check(ran < 0.001, "...and still say how much time passed between two of them (off by %.4f s)" % ran)
+	# (their game crashed, and another one takes over the same body 20 s later, its clock near nothing again)
+	var body := {"at_base": 40000.0, "last_time": 0.0}
+	for i in 60:
+		body["last_time"] = 100.0 + i / RATE
+		body["at"] = NetGame.body_time(body, 900.0 + i / RATE, body["last_time"])
+	var before: float = body["at"] - body["last_time"]
+	NetGame.other_clock(body)
+	var worst := 0.0
+	for i in 60:
+		var t: float = 122.0 + i / RATE
+		worst = maxf(worst, absf(NetGame.body_time(body, 7.0 + i / RATE, t) - t - before))
+	check(worst < 0.001, "...and a body's time runs on when its player is back after a crash, whatever the new game's clock says (off by %.3f s)" % worst)
 	check(minion_row.map(func(v): return typeof(v)) == player_row.map(func(v): return typeof(v)) and minion_row.size() == player_row.size(),
 			"a minion's row is made as a player's is (%d and %d entries)" % [minion_row.size(), player_row.size()])
 	check(float(minion_row[-1]) >= 0.0, "...with a time on it")

@@ -7,6 +7,7 @@
 # few steps; in a room with a door it finds the door; shut in a closed room it runs out of floor.
 # Used by portal.gd (is there room at the other side?), by the host (net_game._check_trapped: anyone standing still
 # inside a closed structure is moved out) and by main.gd for practice rounds. Numbers are first guesses.
+# There is a second way to be stuck (Dec 22): `wedged`, held fast between two solid things out in the open.
 extends RefCounted
 
 const LIFT := 0.04         # m: a shape is tried this far off the floor (so the floor itself doesn't count)
@@ -21,9 +22,10 @@ const DIRS := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0,
 		Vector3(0.7071, 0, 0.7071), Vector3(-0.7071, 0, 0.7071), Vector3(0.7071, 0, -0.7071), Vector3(-0.7071, 0, -0.7071)]
 
 
-# Solid for these purposes: anything but people (players, disguised demons, cherubs) and loose props.
+# Solid for these purposes: anything but people (players, disguised demons, cherubs) and loose props. (take_hit: the host's
+# stand-ins for joined players and the practice demons, which are no CharacterBody3D.)
 static func _solid(c: Object) -> bool:
-	return c is PhysicsBody3D and not c is CharacterBody3D and not (c as Node).is_in_group("prop")
+	return c is PhysicsBody3D and not c is CharacterBody3D and not c.has_method("take_hit") and not (c as Node).is_in_group("prop")
 
 
 static func _query(shape: Shape3D, rel: Transform3D, feet: Vector3, skip: Array) -> PhysicsShapeQueryParameters3D:
@@ -199,12 +201,15 @@ static func how_trapped(space: PhysicsDirectSpaceState3D, shape: Shape3D, rel: T
 
 
 # The nearest spot round about `feet` where the body stands clear and isn't shut in; null if none within 12 m.
-static func way_out(space: PhysicsDirectSpaceState3D, shape: Shape3D, rel: Transform3D, feet: Vector3, skip: Array = []):
+# `edge`: the map's (main.EDGE), to stay inside it (a bent wall can have floor beyond it: Dec 22).
+static func way_out(space: PhysicsDirectSpaceState3D, shape: Shape3D, rel: Transform3D, feet: Vector3, skip: Array = [], edge: RefCounted = null):
 	for above in [1.0, 4.0]:   # (the floor round about first; a roof or a ledge only if there's none)
 		for r in [1.5, 2.5, 3.5, 5.0, 7.0, 9.0, 12.0]:
 			for k in 16:
 				var a := k * TAU / 16.0
 				var at: Vector3 = feet + Vector3(cos(a), 0.0, sin(a)) * r
+				if edge != null and not edge.within(at.x, at.z):
+					continue
 				var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * above, at + Vector3.DOWN * 30.0, MASK, skip)
 				var hit := space.intersect_ray(q)
 				if hit.is_empty():
@@ -213,3 +218,168 @@ static func way_out(space: PhysicsDirectSpaceState3D, shape: Shape3D, rel: Trans
 				if fits(space, shape, rel, spot, skip) and not _walk_shut(space, shape, rel, spot, skip):
 					return spot
 	return null
+
+
+# ---------------------------------------------------------------- wedged
+
+# Held fast between two solid things: a notch between two stones of a heap, a pillar and the map's wall, a roof and its
+# chimney (Dec 22: an angel running about the ash island at random ended like that every 3 minutes, for good). The body
+# has slid a centimetre into both, and the physics moves nothing that starts out overlapping: each pushes it into the other,
+# and no key, dash or leap shifts it. `boxed` can't see that: there is open air all round.
+# Nobody is moved for looking wedged. It takes somebody who has been pushing to get out for about 6 s and hasn't moved a hand's
+# width meanwhile (the callers keep count), and then the body itself, tried here every way there is, can't move either.
+# Somebody in their own body never counts as holding anybody: they'll walk on. A prop does, and so does a disguised demon,
+# both alike: "the thing in front of me had me moved out, so it's a real one" would tell an angel something.
+const WEDGE_PUSH := 5.0    # s, counted from the first second of it (player.STRUGGLE_FOR): 6 in all
+const WEDGE_STILL := 0.1   # m
+const WEDGE_FREE := 0.15   # m: it can move this far some way: not wedged
+const SLIM := 0.04         # m: a body this much slimmer all round is mostly clear of what holds it (1 to 3 cm; 6 on a roof)
+const HOP := 1.15          # m: about as high as a plain jump
+const SHUT_MOST := 12      # spots found shut in before it's taken that all of them are (each look walks the whole place)
+
+
+# A prop, or somebody disguised as one.
+static func _is_thing(c: Object) -> bool:
+	if (c as Node).is_in_group("prop"):
+		return true
+	for form: String in ["form", "possessed_type", "prop_type"]:   # (remote_player.gd and minion.gd, player.gd, bot_demon.gd)
+		if c.get(form) is String and c.get(form) != "":
+			return true
+	return false
+
+
+# Everything near that isn't solid (_solid), to leave out of a look: people, and with `things` props and disguises too.
+static func _loose(space: PhysicsDirectSpaceState3D, middle: Vector3, reach: float, skip: Array, things: bool) -> Array[RID]:
+	var out: Array[RID] = []
+	out.assign(skip)
+	var ball := SphereShape3D.new()
+	ball.radius = reach
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.transform.origin = middle
+	q.collision_mask = MASK
+	q.exclude = out
+	for hit in space.intersect_shape(q, 128):
+		if not _solid(hit.get("collider")) and (things or not _is_thing(hit.get("collider"))):
+			out.append(hit["rid"])
+	return out
+
+
+# From a shape's middle to its furthest point.
+static func _girth(shape: Shape3D) -> float:
+	if shape is CapsuleShape3D:
+		return shape.height * 0.5
+	if shape is CylinderShape3D:
+		return Vector2(shape.radius, shape.height * 0.5).length()
+	return shape.size.length() * 0.5 if shape is BoxShape3D else 1.0
+
+
+# The same shape, `by` slimmer all round.
+static func _slimmer(shape: Shape3D, by: float) -> Shape3D:
+	var s: Shape3D = shape.duplicate()
+	if s is CapsuleShape3D:
+		s.radius = maxf(s.radius - by, 0.02)
+		s.height = maxf(s.height - by * 2.0, s.radius * 2.0)
+	elif s is CylinderShape3D:
+		s.radius = maxf(s.radius - by, 0.02)
+		s.height = maxf(s.height - by * 2.0, 0.02)
+	elif s is BoxShape3D:
+		s.size = (s.size - Vector3.ONE * by * 2.0).max(Vector3.ONE * 0.02)
+	return s
+
+
+# Can't move any way at all? Tried the way the game moves a body (the same sweep move_and_slide makes, sliding along what
+# it meets): sixteen ways level, and if it stands on something the same upward, and straight up. `shape`, `rel`, `feet` as
+# everywhere here.
+static func wedged(world: World3D, shape: Shape3D, rel: Transform3D, feet: Vector3, skip: Array = []) -> bool:
+	var mid := feet + rel.origin
+	var body := PhysicsServer3D.body_create()
+	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_KINEMATIC)
+	PhysicsServer3D.body_set_collision_layer(body, 0)   # (nothing can feel it)
+	PhysicsServer3D.body_set_collision_mask(body, MASK)
+	PhysicsServer3D.body_add_shape(body, shape.get_rid(), rel)
+	PhysicsServer3D.body_set_state(body, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(), feet))
+	PhysicsServer3D.body_set_space(body, world.space)
+	var p := PhysicsTestMotionParameters3D.new()
+	p.exclude_bodies = _loose(world.direct_space_state, mid, _girth(shape) + 0.5, skip, false)
+	var got := PhysicsTestMotionResult3D.new()
+	var free := false
+	# (up counts only from something it could jump off: hung between two edges the jump key does nothing)
+	p.from = Transform3D(Basis(), feet)
+	p.motion = Vector3.DOWN * 0.05
+	var stands := PhysicsServer3D.body_test_motion(body, p, got) and got.get_collision_normal().y > 0.64
+	for k in (33 if stands else 16):
+		var dir := Vector3.UP
+		if k < 32:
+			dir = Vector3(cos(k * TAU / 16.0), 0.0 if k < 16 else 1.0, sin(k * TAU / 16.0)).normalized()
+		var at := feet
+		for step in 4:
+			var left := dir * 0.1
+			for slide in 4:
+				p.from = Transform3D(Basis(), at)
+				p.motion = left
+				var hit := PhysicsServer3D.body_test_motion(body, p, got)
+				at += got.get_travel()
+				if not hit:
+					break
+				left = got.get_remainder().slide(got.get_collision_normal())
+				if left.length() < 0.002:
+					break
+		if at.distance_to(feet) >= WEDGE_FREE:
+			free = true
+			break
+	PhysicsServer3D.free_rid(body)
+	return not free
+
+
+# Where somebody wedged goes: the nearest open spot the body could have got to from where it hangs if it were a hair (SLIM)
+# slimmer: straight across from where it is or from a hop up (no higher than a jump), and down. So never through a wall, into
+# anywhere closed or over anything it couldn't hop. null: nowhere near like that (then it's back to their side's start).
+static func pull_free(world: World3D, shape: Shape3D, rel: Transform3D, feet: Vector3, skip: Array = [], edge: RefCounted = null):
+	var space := world.direct_space_state
+	var slim := _slimmer(shape, SLIM)
+	var sits := Transform3D(rel.basis, rel.origin - Vector3.UP * LIFT)   # (it's off the floor as it is, being slimmer)
+	var mid := rel.origin + Vector3.UP * LIFT
+	var ex: Array = _loose(space, feet + mid, 6.0, skip, true)
+	# (Where it hangs it may be in one of them deeper than SLIM; from `high` on it is clear of everything.)
+	var ways := []   # [from, which way]: each is dropped where something stops it
+	for up: float in [0.0, 0.25, 0.7, HOP]:
+		var high := feet + Vector3.UP * up
+		if _swept(space, slim, sits, feet, high, ex):
+			for k in 16:
+				ways.append([high, Vector3(cos(k * TAU / 16.0), 0.0, sin(k * TAU / 16.0))])
+	var shut: Array[Vector3] = []
+	for r: float in [0.8, 1.2, 1.7, 2.5, 3.5, 5.0]:
+		ways = ways.filter(func(w: Array) -> bool: return _swept(space, slim, sits, w[0], w[0] + w[1] * r, ex))
+		for w: Array in ways:
+			var over: Vector3 = w[0] + w[1] * r
+			if edge != null and not edge.within(over.x, over.z):
+				continue
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(over + mid, over + Vector3.DOWN * 30.0, MASK, ex))
+			if hit.is_empty() or (hit["normal"] as Vector3).y < 0.8:
+				continue   # (nothing under it, or too steep to stay on)
+			var spot: Vector3 = hit["position"] + Vector3.UP * 0.02
+			if not _swept(space, slim, sits, over, spot, ex):
+				continue
+			# (come out along a wall it's still a hair too close to that: a step aside then)
+			for side: Vector3 in [Vector3.ZERO] + DIRS:
+				var to := spot + side * 0.1
+				# (nobody is put into a prop or a person either: the whole look, nothing left out but the body itself)
+				if not _swept(space, slim, sits, spot, to, ex) or not space.intersect_shape(_query(shape, rel, to, skip), 1).is_empty() or wedged(world, shape, rel, to, skip):
+					continue
+				if not shut.any(func(q: Vector3) -> bool: return q.distance_to(to) < 0.8):   # (right by one that was: the same place)
+					if not _walk_shut(space, shape, rel, to, skip):
+						return to
+					shut.append(to)
+					if shut.size() >= SHUT_MOST:
+						return null
+				break
+	return null
+
+
+# Straight from one spot to another with nothing solid in the way, the far end clear too (see _step for why all three).
+static func _swept(space: PhysicsDirectSpaceState3D, shape: Shape3D, rel: Transform3D, from: Vector3, to: Vector3, skip: Array) -> bool:
+	var q := _query(shape, rel, from, skip)
+	q.motion = to - from
+	var mid := rel.origin + Vector3.UP * LIFT
+	return space.cast_motion(q)[0] > 0.999 and fits(space, shape, rel, to, skip) and clear_line(space, from + mid, to + mid, skip)

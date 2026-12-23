@@ -149,6 +149,16 @@ static func most(key: String) -> float:
 	return m
 
 
+# ...and the most that could ever be added to it.
+static func most_plus(key: String) -> float:
+	var a := 0.0
+	if not enabled():
+		return a
+	for id in BONUSES:
+		a += maxf(0.0, float(BONUSES[id].get("plus", {}).get(key, 0.0)))
+	return a
+
+
 # What a number has added this round (0 with nothing in play).
 static func plus(key: String) -> float:
 	var a := 0.0

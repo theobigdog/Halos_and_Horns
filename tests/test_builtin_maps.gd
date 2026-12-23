@@ -156,6 +156,7 @@ func _play(path: String) -> void:
 func _take_over() -> void:
 	var n := 0
 	var wrong := []
+	var walled := []
 	for piece in main.map_data["pieces"].filter(func(p): return p["type"] == "prop"):
 		var want := MapData.vec(piece["pos"])
 		var prop: Node3D = null
@@ -169,6 +170,8 @@ func _take_over() -> void:
 			continue
 		var at := prop.global_position
 		var yaw := prop.rotation.y
+		if _walled_in(prop):
+			walled.append("%s at %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1)])
 		main.player.teleport_to(at + Vector3(0, 3.0, 0))
 		main._authority_possess(main.player, 0, prop.get_meta("prop_index"))
 		await ticks(4)
@@ -178,7 +181,27 @@ func _take_over() -> void:
 			wrong.append("%s at %s: off by %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1), off.snapped(Vector3.ONE * 0.1)])
 		main.authority_release(0, at, yaw)
 		await ticks(1)
+	check(walled.is_empty(), "......none of them stands in a stone or a wall %s" % [walled if not walled.is_empty() else ""])
 	check(wrong.is_empty(), "......a demon can take over each of the %d props put there, and stays where it stood %s" % [n, wrong if not wrong.is_empty() else ""])
+
+
+# Is its middle in something solid? (A chest inside a stone ledge: nobody could see it, and a demon who took it
+# over was in the rock too, or thrown out of it under the floor.)
+func _walled_in(prop: Node3D) -> bool:
+	for c in prop.get_children():
+		if c is CollisionShape3D and c.shape is BoxShape3D:
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = BoxShape3D.new()
+			q.shape.size = c.shape.size * 0.5
+			q.transform = c.global_transform.translated(Vector3.UP * 0.1)   # (over a paving's edge)
+			q.exclude = [prop.get_rid()]
+			for hit in prop.get_world_3d().direct_space_state.intersect_shape(q, 16):
+				var on: CollisionObject3D = hit["collider"]
+				var solid := on.shape_owner_get_shape(on.shape_find_owner(hit["shape"]), 0)
+				# (not the land and other skins with no inside: a thin prop on a slope crosses those)
+				if not on.is_in_group("prop") and not (solid is ConcavePolygonShape3D or solid is HeightMapShape3D):
+					return true
+	return false
 
 
 # Creative opens it, and saving (or an autosave) goes in the player's own folder.

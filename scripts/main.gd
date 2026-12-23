@@ -381,6 +381,9 @@ func _ready() -> void:
 	player.threw.connect(func(kind): _play("throw_" + kind))
 	player.form_changed.connect(func(): _play("possess"))
 	player.form_changed.connect(_animate_hint)
+	player.form_changed.connect(func():
+		if mode == "online" and net:
+			net.on_local_form())
 	player.animate_pressed.connect(_on_animate)
 	player.door_pressed.connect(func(at: Vector3): if net: net.on_local_door(at))
 	player.hit_confirmed.connect(_on_hit_confirmed)
@@ -1934,8 +1937,11 @@ func _random_spot(reach := 0.75) -> Vector3:
 			if ok and p.distance_to(u[0]) < maxf(1.8, reach + u[1]):
 				ok = false
 		if ok:
+			var y := stand_height(p)
+			if y > ground_height(p) + 0.03 and _attempt < 45:
+				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
 			used_spots.append([p, reach])
-			return Vector3(p.x, ground_height(p), p.y)
+			return Vector3(p.x, y, p.y)
 	return Vector3.ZERO
 
 
@@ -1995,6 +2001,16 @@ func ground_height(at: Vector2) -> float:
 		if p["type"] == "ground" and not _terrain_h.is_empty():   # (a ground block bends with the land: drape.gd)
 			top_pt.y += terrain_height(at) - terrain_height(Vector2(xf.origin.x, xf.origin.z))
 		top = maxf(top, top_pt.y)
+	return top
+
+
+# ...and where somebody stands there. Swamp land's lava is walked on, so wherever the land lies lower it is the floor (every
+# corner of the land's grid raised to it, as in Terrain._collide). Dec 22: half the random props on swamp land lay in the
+# lava, some out of sight, and a demon copying one stood on top.
+func stand_height(at: Vector2) -> float:
+	var top := ground_height(at)
+	if not _terrain_h.is_empty() and map_data["terrain"]["biome"] == "swamp":
+		top = maxf(top, Terrain.height_at(map_data["terrain"], _terrain_h, at.x, at.y, float(map_data["terrain"].get("water", -INF))))
 	return top
 
 
@@ -4185,12 +4201,14 @@ var _trap_still := Vector3(INF, INF, INF)
 var _trap_since := 0.0
 var _trap_left := 0.5
 var _trap_count := 0
+var _wedge_at := Vector3(INF, INF, INF)
+var _wedge_for := 0.0          # s of pushing without moving from there
 var _struggle_left := 0.0      # till our game may tell the host again that we're pushing and getting nowhere
 
 
 func _tick_trapped(delta: float) -> void:
 	_struggle_left -= delta
-	if net != null and _struggle_left <= 0.0 and player.trying_to_get_out():
+	if net != null and _struggle_left <= 0.0 and player.pushing_now():
 		_struggle_left = 1.0
 		net.on_local_struggle()
 	_trap_left -= delta
@@ -4200,6 +4218,8 @@ func _tick_trapped(delta: float) -> void:
 	_trap_left = 0.5
 	var t := Time.get_ticks_msec() / 1000.0
 	var pos := player.global_position
+	if _tick_wedged(pos):
+		return
 	if pos.distance_to(_trap_still) > 1.0:
 		_trap_still = pos
 		_trap_since = t
@@ -4220,7 +4240,7 @@ func _tick_trapped(delta: float) -> void:
 	if _trap_count < 2:
 		return
 	_trap_count = 0
-	var to = Unstick.way_out(space, body[0], body[1], pos, [player.get_rid()])
+	var to = Unstick.way_out(space, body[0], body[1], pos, [player.get_rid()], EDGE)
 	if to == null:
 		to = rescue_spot(player.role)
 	print("[unstick] shut inside something at (%.1f, %.1f, %.1f): moved out" % [pos.x, pos.y, pos.z])
@@ -4228,6 +4248,29 @@ func _tick_trapped(delta: float) -> void:
 	_trap_still = to
 	_trap_since = t
 	unstuck_note()
+
+
+# ...and for held fast between two things (net_game._free_wedged). True: it moved us.
+func _tick_wedged(pos: Vector3) -> bool:
+	if pos.distance_to(_wedge_at) > Unstick.WEDGE_STILL or not player.trying_to_get_out():
+		_wedge_at = pos
+		_wedge_for = 0.0
+		return false
+	_wedge_for += 0.5 if player.pushing_now() else 0.0
+	if _wedge_for < Unstick.WEDGE_PUSH or player.is_climbing() or Player._ladders().near(get_tree(), pos):
+		return false
+	_wedge_for = 0.0
+	var body := Unstick.body_of(player.shape_node, pos, player._form_height)
+	var world := player.get_world_3d()
+	if body.is_empty() or not Unstick.wedged(world, body[0], body[1], pos, [player.get_rid()]):
+		return false
+	var to = Unstick.pull_free(world, body[0], body[1], pos, [player.get_rid()], EDGE)
+	if to == null:
+		to = rescue_spot(player.role)
+	print("[unstick] wedged at (%.2f, %.2f, %.2f): moved out to (%.1f, %.1f, %.1f)" % [pos.x, pos.y, pos.z, to.x, to.y, to.z])
+	player.teleport_to(to)
+	unstuck_note()
+	return true
 
 
 func unstuck_note() -> void:
@@ -4474,6 +4517,51 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 		_toast("You're an ANGEL.\nThe demons are hiding...\n(%s: change your skills while you wait)" % Keybinds.key_name("shrine") if state == State.HIDING else "You're an ANGEL. Find the demons!", 4.0)
 	else:
 		_toast("You're a DEMON! Hide!\nClick a prop to become a copy of it.", 4.0)
+
+
+# Our own place again, in a round that never stopped (net_game.gd: our game had crashed, or the line was cut): as the host
+# knew us. Comes right after online_round_start.
+func online_back(b: Dictionary) -> void:
+	loadout = {"angel": Skills.clean_loadout("angel", b["loadout"]["angel"]), "demon": Skills.clean_loadout("demon", b["loadout"]["demon"])}
+	player.loadout = loadout.duplicate(true)
+	_sync_loadout_buttons()
+	_round_looks = b["outfits"].duplicate(true)   # (what the others see us in)
+	player.outfits = worn_outfits()
+	my_health = clampf(b["health"], 0.0, PowerUps.MAX_HEALTH)
+	player.rotation.y = b["yaw"]
+	var form: String = b["form"]
+	if role == "demon" and PropLib.TYPES.has(form):
+		_set_prop_taken(b["index"])
+		player.become_possessed(form, player.global_position, b["yaw"], b["index"])
+		player.hanging = player.hanging and b["index"] >= 0
+		player.lie_as(b["pose"], b["pressed"])
+	else:
+		player._apply_form()
+	player.hatred = b["hatred"]
+	player.skill_cd = b["waits"].duplicate()
+	player.skill_lock = b["locked"]
+	player.exhausted = b["exhausted"]
+	player.powerups = b["powers"].duplicate()
+	player.vanish_time = b["vanished"]
+	if role == "demon":
+		_toast("You're back, just as you were.\nYou're a DEMON. Stay hidden!", 4.0)
+	else:
+		_toast("You're back, just as you were.\nYou're an ANGEL. %s" % ("The demons are hiding..." if state == State.HIDING else "Find the demons!"), 4.0)
+
+
+# Host: a player came back on another connection. What is kept here by their network id is still theirs.
+func online_same_player(old: int, id: int) -> void:
+	for d in [_possessions, _pours]:
+		if d.has(old):
+			d[id] = d[old]
+			d.erase(old)
+	for f in _auth_fires.values():
+		if f["owner"] == old:
+			f["owner"] = id
+
+
+func possessed_index_of(user_key: int) -> int:
+	return _possessions.get(user_key, -1)
 
 
 func online_phase(phase: String, seconds: float) -> void:
@@ -6935,6 +7023,8 @@ func _update_music() -> void:
 
 
 func _round_sting(message: String) -> void:
+	if message.contains("Nobody wins"):
+		return
 	var angels_won := message.contains("Angels win")
 	music.sting("win" if angels_won == (role == "angel") else "lose")
 

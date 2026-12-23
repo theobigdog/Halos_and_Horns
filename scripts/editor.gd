@@ -3664,8 +3664,9 @@ func load_shared(new_map: Dictionary) -> void:
 	_say("The host opened \"%s\"." % map["name"], 5.0)
 
 
-# Edits from someone else (or the host putting ours right): apply them without touching our undo.
-func apply_remote(ops: Array) -> void:
+# Edits from someone else (or the host putting ours right): apply them without touching our undo. `check` (the host's
+# say on a guest's edits): each one as it will be made, or {} to leave it out; it sees the ones before it.
+func apply_remote(ops: Array, check := Callable()) -> void:
 	if map.is_empty():
 		return
 	_locks_changed()   # (someone else's lock or unlock shows here too)
@@ -3673,7 +3674,8 @@ func apply_remote(ops: Array) -> void:
 	var rebuild := false
 	var ground := false
 	var settings := false
-	for op in ops:
+	for said in ops:
+		var op = check.call(said) if check.is_valid() else said
 		if typeof(op) != TYPE_DICTIONARY:
 			continue
 		var clean_op := {}
@@ -3696,7 +3698,7 @@ func apply_remote(ops: Array) -> void:
 				var i := index_of(p["id"])
 				if i >= 0:
 					map["pieces"][i] = p
-					if i == selected and drag != "":
+					if p["id"] == sel_id and drag != "":   # (by its id: one deleted before it moved them all up)
 						_drag_piece = p.duplicate(true)
 					if not rebuild:
 						_refresh_piece(i)

@@ -19,6 +19,7 @@ const BUMPS := [[67.0, -10.0, 8.5], [122.0, -11.0, 9.5], [-109.0, -9.5, 8.5], [-
 	[92.0, 3.0, 12.0], [30.0, 2.0, 16.0], [-140.0, 3.5, 12.0], [-86.0, 1.5, 9.0]]
 const POINTS := 180           # corners of the outline saved in the map
 const WALL_IN := 0.3          # the wall stands this far in from the brink (ash_isle.gd BRINK)
+const PILLAR_IN := 2.7        # a leaning pillar's middle is at least this far in: at 1.7 its overhang came to 10 to 40 cm of the wall (a notch angels stuck in)
 const TREE := Vector2(3, -3)
 const DARKHOUSE := Vector2(-23, -19)
 const CELL := 0.5
@@ -125,7 +126,7 @@ func _to_path(p: Vector2) -> float:
 
 func _b(kind: String, x: float, z: float, yaw := 0.0, y := 0.0, look := 0, scale := Vector3.ONE) -> void:
 	# (what the square map had out where the lava is now is left out)
-	if _past(x, z) > (-1.0 if kind.begins_with("stone_pillar") else -2.9 if kind.begins_with("slab_ledge") else -1.9):
+	if _past(x, z) > (-PILLAR_IN if kind.begins_with("stone_pillar") else -2.9 if kind.begins_with("slab_ledge") else -1.9):
 		return
 	var p := {"type": "building", "kind": kind, "look": look, "pos": [x, y, z], "rot": [0, yaw, 0]}
 	if scale != Vector3.ONE:
@@ -187,7 +188,7 @@ func _landmarks() -> void:
 	_b("darkhouse", DARKHOUSE.x, DARKHOUSE.y, 0, 0.0, 2)   # (its door faces +z, down its own path)
 	pieces[-1]["gloom"] = true   # ("Drinks daylight": its beam is a circling shaft of night. Ted, Dec 22)
 	# leaning pillars: one close by the south path as in the picture, the rest as signposts at the bends
-	for p: Array in [[12.5, 16.5, 200], [-15.5, 6.5, 20], [18.5, -3, 150], [-4.5, -25, 80], [27, -27, 240], [-33, 20, 40]]:
+	for p: Array in [[12.5, 16.5, 200], [-15.5, 6.5, 20], [18.5, -3, 150], [-4.9, -23.9, 80], [27, -27, 240], [-33, 20, 40]]:
 		_b("stone_pillar_leaning", p[0], p[1], p[2])
 
 
@@ -212,7 +213,7 @@ func _slabs() -> void:
 		var q := _by_edge(l[1], l[2])
 		_b("slab_ledge_" + str(l[0]), q.x, q.y, 90.0 - float(l[1]) + rng.randf_range(-12, 12))
 	for deg: float in [57, 77, 111, 133, -99, -119, -54, -8, 160, 28, -168]:
-		var q := _by_edge(deg, 1.7)
+		var q := _by_edge(deg, PILLAR_IN + 0.05)
 		_b("stone_pillar_leaning", q.x, q.y, rng.randf() * 360.0)
 	for l: Array in [[-6, 25, 20], [9.2, 4.6, 100], [-15, -11.5, 200], [19.5, 27, 60], [-25.5, 21, 300], [21, -26.5, 140], [-15, -31, 80],
 			[31.5, -19, 20], [-31, 28, 160], [17.5, 7.8, 250], [-28.5, -29, 45]]:

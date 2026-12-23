@@ -1177,6 +1177,23 @@ func _draw_prop_pose(v: Node3D, centre: Vector3) -> void:
 	v.transform = _prop_pose_now * _prop_built
 
 
+# Our disguise lies as `pose` (prop_pose) says, and has been pressed (E) that often: we're back in it after a crash.
+func lie_as(pose: Transform3D, pressed: int) -> void:
+	var v := _prop_visual()
+	if v == null:
+		return
+	anim_presses = maxi(pressed, anim_presses)
+	PropAnims.set_state(v, possessed_type, pressed)
+	if not pose.is_finite() or pose.is_equal_approx(Transform3D.IDENTITY):
+		return
+	var centre := Vector3(0.0, PropLib.height(possessed_type) * 0.5, 0.0)
+	_tumble = pose.basis.orthonormalized()
+	_pose_lift = (pose.origin - centre + _tumble * centre).y
+	_last_pose_pos = global_position
+	_lies_as_left = true   # (it doesn't right itself till we move)
+	_draw_prop_pose(v, centre)
+
+
 # ---- Its front to you (Ted, Dec 20) ----
 # "If I am a demon hidden as a gravestone, which has writing on one side, if I am knocked over and I press <shift>, it
 # should both "right" me and then x/z-orient me... if I'm holding shift and moving forward with "w", with the writing
@@ -1332,6 +1349,12 @@ func trying_to_get_out() -> bool:
 	return _struggled >= STRUGGLE_FOR
 
 
+# ...and this very moment, not in a pause. (Counting how long somebody has been at it goes by this: `_struggled` lasts
+# STRUGGLE_REST s after the keys are let go, and a demon who gave a nook one push and then sat still is hiding.)
+func pushing_now() -> bool:
+	return _struggled >= STRUGGLE_FOR and _struggle_rest <= 0.0
+
+
 func _note_struggle(delta: float, moved: Vector3) -> void:
 	if _move_dir == Vector2.ZERO or frozen:
 		_struggle_rest += delta
@@ -1339,7 +1362,7 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 			_struggled = 0.0
 		return
 	_struggle_rest = 0.0
-	if moved.length() < 0.6 * delta and brushing <= 0.0:   # (under 0.6 m/s; pushing through a hedge is slow, not stuck)
+	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a hedge is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)
