@@ -120,9 +120,10 @@ static func material() -> ShaderMaterial:
 	return _cache["calm_mat"]
 
 
-# EAH's shader code with CALM's lines swapped in ("" if any of them is missing from it).
+# EAH's shader code with CALM's lines swapped in ("" if any of them is missing from it). Windows checks the files out with
+# \r\n line ends, and CALM's lines have \n: without the \r taken out none matched there, and he drew the fast lightning.
 static func calm_code() -> String:
-	var code: String = EAH._code()
+	var code: String = EAH._code().replace("\r", "")
 	for pair in CALM:
 		if not code.contains(pair[0]):
 			push_error("elemental_air.gd: EAH's shader no longer has \"%s\": he draws EAH's lightning unchanged" % str(pair[0]).left(50))
