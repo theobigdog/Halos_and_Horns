@@ -27,9 +27,15 @@ func check(cond: bool, what: String) -> void:
 		failures += 1
 
 
+# At least as long by the clock as well: the game times a dash's punch, a powder cloud's fuse and more by the real clock, and
+# a quiet PC runs these frames far faster than 60 a second (the cloud had not armed yet, an old dash still punched).
 func frames(n: int) -> void:
+	var until := Time.get_ticks_msec() + n * 1000 / 60
 	for i in n:
 		await physics_frame
+	var early := until - Time.get_ticks_msec()
+	if early > 0:
+		OS.delay_msec(early)
 
 
 # Stand a few meters from target with a clear crosshair line to it.
