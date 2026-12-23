@@ -581,7 +581,7 @@ static func sword(k: Dictionary, xf: Transform3D, L := 1.5, gold := false, broke
 	var kk := {}
 	_armoury().g_sword(kk, Transform3D(Basis(Vector3.BACK, PI), Vector3(0, 0.064 + grip, 0)), L, grip, 0.037, 0.3, "gold" if gold else "iron", false, "pear" if gold else "wheel")
 	# (the grip's wrap and the collar over it are open ends: a core shuts them, tests/test_faces.gd)
-	TS._turn(FK.s(kk, "x_iron"), Vector3(0, 0.064 + grip, 0), Vector3.DOWN, [[0.0, 0.0552, IRON], [0.0142, 0.0552, IRON], [0.0142, 0.0575], [0.012, 0.06], [0.012, 0.042 + grip], [0.0157, 0.0445 + grip], [0.0157, 0.0465 + grip], [0.0157, 0.0555 + grip], [0.0, 0.0555 + grip]], 12)
+	TS._turn(FK.s(kk, "x_iron"), Vector3(0, 0.064 + grip, 0), Vector3.DOWN, [[0.0, 0.0434, IRON], [0.0128, 0.0434, IRON], [0.0128, 0.0552], [0.0142, 0.0552], [0.0142, 0.0575], [0.012, 0.06], [0.012, 0.042 + grip], [0.0157, 0.0445 + grip], [0.0157, 0.0465 + grip], [0.0157, 0.0555 + grip], [0.0, 0.0555 + grip]], 12)
 	if broken:   # snapped a hand below the cross
 		var arr: Array = (kk["polish"] as SurfaceTool).commit_to_arrays()
 		kk.erase("polish")
@@ -670,6 +670,9 @@ static func shield(k: Dictionary, xf: Transform3D, w: float, h: float, gold := f
 			_sheet(FK.s(kk, "x_boards"), 1, last, func(r: int, j: int) -> Array:
 				var x := lerpf(x0, x1, fr[j])
 				return [on.call(Vector2(x, float(head.call(x)) + 0.006 * r), -0.02 * r), Color(0.86, 0.66, 0.42, 0.5), Vector2(x, r * 0.02)], Vector3.UP, 0.3)
+			_sheet(FK.s(kk, "x_boards"), 1, last, func(r: int, j: int) -> Array:   # (and down behind, over the back's top edge)
+				var x := lerpf(x0, x1, fr[j])
+				return [on.call(Vector2(x, float(head.call(x)) + (0.006 if r == 0 else -0.045)), -0.02 - 0.0045 * r), Color(0.7, 0.52, 0.32, 0.5), Vector2(x, r * 0.05)], Vector3.FORWARD, 0.3)
 		_sheet(FK.s(kk, "x_boards"), 14, last, func(r: int, j: int) -> Array:
 			var x := lerpf(x0, x1, fr[j])
 			var lip := j == 0 or j == last
@@ -708,15 +711,21 @@ static func shield(k: Dictionary, xf: Transform3D, w: float, h: float, gold := f
 	var sect := [[0.052, 0.0015], [0.047, 0.007], [0.012, 0.0085], [-0.004, 0.003], [-0.006, -0.01], [-0.004, -0.024], [0.02, -0.026]]
 	var from := 15 if broken else 0   # (it is gone from the peak of the head round to below the corner)
 	var many := m - 8 if broken else m
-	_sheet(FK.s(kk, mb), many, sect.size() - 1, func(ii: int, j: int) -> Array:
+	var folded := func(ii: int, j: int, thick: float) -> Array:
 		var i := (ii + from) % m
-		var p: Vector2 = (edge[i] as Vector2) + (ins[i] as Vector2) * float(sect[j][0])
-		var z: float = float(bow.call(clampf(p.x, -hw, hw), p.y)) + float(sect[j][1])
+		var p: Vector2 = (edge[i] as Vector2) + (ins[i] as Vector2) * lerpf(sect[j][0], 0.022, thick)
+		var z: float = float(bow.call(clampf(p.x, -hw, hw), p.y)) + lerpf(sect[j][1], -0.009, thick)
 		if broken:   # (both its torn ends bent out)
 			var bent := pow(maxf(1.0 - minf(ii, many - ii) / 2.0, 0.0), 1.5)
 			z += 0.05 * bent
 			p += (ins[i] as Vector2) * -0.02 * bent
-		return [Vector3(p.x, p.y, z), hi if j in [2, 3] else mc, Vector2.ZERO], Vector3.BACK, 0.2)
+		return [Vector3(p.x, p.y, z), hi if j in [2, 3] else mc, Vector2.ZERO]
+	_sheet(FK.s(kk, mb), many, sect.size() - 1, func(ii: int, j: int) -> Array: return folded.call(ii, j, 0.0), Vector3.BACK, 0.2)
+	if broken:   # (its torn ends stand open: their inside too)
+		for e: int in [0, many - 3]:
+			_sheet(FK.s(kk, mb), 3, sect.size() - 1, func(ii: int, j: int) -> Array:
+				var q: Array = folded.call(ii + e, j, 0.0 if ii + e == 0 or ii + e == many else 0.1)
+				return [q[0], IRON.darkened(0.3), q[2]], Vector3.FORWARD, 0.2)
 	for i in m:
 		if i % 2 == 0 and not (broken and posmod(i - from, m) > many - 1):
 			TS._rivet(FK.s(kk, mb), on.call((edge[i] as Vector2) + (ins[i] as Vector2) * 0.029, 0.008), Vector3.BACK, 0.0105, hi)
