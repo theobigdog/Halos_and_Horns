@@ -17,6 +17,9 @@ const DARK := Color(0.2, 0.2, 0.22, 0.3)              # (a chain, a cog)
 const FRAME := Color(0.08, 0.36, 0.42, 0.85)           # (the bicycle: teal enamel)
 const CREAM := Color(0.92, 0.88, 0.76, 0.85)
 const TRIKE := Color(0.74, 0.08, 0.07, 0.85)           # (the tricycle: red enamel)
+const V_WHITE := Color(0.93, 0.925, 0.9, 0.25)         # (the volleyball: soft matt leather)
+const V_BLUE := Color(0.07, 0.24, 0.62, 0.25)
+const V_YELLOW := Color(0.97, 0.76, 0.1, 0.25)
 const SADDLE := Color(0.16, 0.11, 0.08)
 
 
@@ -24,6 +27,8 @@ static func build(id: String, k: Dictionary) -> void:
 	match id:
 		"sport_basketball": _basketball(k)
 		"sport_beachball": _beachball(k)
+		"sport_volleyball": _volleyball(k, [V_WHITE, V_WHITE, V_WHITE])
+		"sport_volleyball_color": _volleyball(k, [V_BLUE, V_WHITE, V_YELLOW])
 		"sport_bicycle": _bicycle(k)
 		"sport_tricycle": _tricycle(k)
 
@@ -128,6 +133,35 @@ static func _beachball(k: Dictionary) -> void:
 	MS._turn(_s(k, "x_plastic"), Transform3D(MS._to(up), top), [[0.0, 0.0, Color(0.95, 0.95, 0.93, 0.8)], [0.016, 0.0], [0.016, 0.012], [0.011, 0.016], [0.0, 0.016]], 14)
 	var side := tilt * Vector3.RIGHT
 	_tube(k, "x_plastic", [top + up * 0.01, top + up * 0.018 + side * 0.03, top + up * 0.008 + side * 0.055], 0.004, Color(0.95, 0.95, 0.93, 0.8), "", 4)
+
+
+# Eighteen panels: six squares wrapped round the ball, each of three long strips laid across the way its neighbours' run. Every
+# panel is a little pillow, darker down in the seams; `cols` are a square's three strips'. A valve in one of them.
+static func _volleyball(k: Dictionary, cols: Array) -> void:
+	var R: float = SP.VOLLEY_R
+	var st := _s(k, "x_plastic", "Ball")
+	var along := [-1.0, -0.93, -0.8, -0.6, -0.36, -0.12, 0.12, 0.36, 0.6, 0.8, 0.93, 1.0]
+	var across := [-1.0, -0.84, -0.6, -0.2, 0.2, 0.6, 0.84, 1.0]
+	for f in 6:
+		var ax := f / 2
+		var n := Vector3.ZERO
+		n[ax] = 1.0 if f % 2 == 0 else -1.0
+		var u := Vector3.ZERO   # (the way its strips run: x squares' along y, y squares' along z, z squares' along x)
+		u[(ax + 1) % 3] = 1.0
+		var w := n.cross(u)
+		for s in 3:
+			var col: Color = cols[s]
+			FK.sheet(st, along.size() - 1, across.size() - 1, func(i: int, j: int) -> Array:
+				var a: float = along[i]
+				var b: float = across[j]
+				var c := (float(s) * 2.0 - 2.0 + b) / 3.0
+				# (even steps of angle, so the strips are as wide at a square's edge as in its middle)
+				var d := (n + u * tan(a * PI * 0.25) + w * tan(c * PI * 0.25)).normalized()
+				var edge := minf(1.0 - absf(a), (1.0 - absf(b)) / 3.0)   # (0 at the seam)
+				var puff := 1.0 - pow(1.0 - clampf(edge / 0.13, 0.0, 1.0), 2.5)
+				return [d * R * (0.982 + 0.018 * puff), col.darkened(0.6 * (1.0 - smoothstep(0.0, 0.45, puff))), Vector2(a, b)], true, 0.05 * f + 0.02 * s)
+	k["@Ball"] = Transform3D(Basis(Vector3(0.25, 1, 0.35).normalized(), 0.75), Vector3(0, R, 0))
+	MS._turn(st, Transform3D(MS._to(Vector3.BACK), Vector3(0, 0, R * 0.998)), [[0.0, 0.0012, Color(0.2, 0.2, 0.21, 0.2)], [0.003, 0.0012], [0.0045, 0.0008], [0.005, -0.002]], 10)
 
 
 # ---------------------------------------------------------------- the bicycle

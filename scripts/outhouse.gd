@@ -4,7 +4,8 @@
 #                    Its door stands open. Front +z, origin the bottom middle, four looks (LOOKS).
 #   "outhouse_prop"  the same thing real outhouse size, to be a demon in. E: the door swings open, a demon leans out round
 #                    the jamb from the seat, looks one way, looks the other, blinks, ducks back in, and the door slams.
-#                    That demon is the prop's own and always the same one, whoever is or isn't inside.
+#                    That demon is the prop's own and always the same one, whoever is or isn't inside. He is all there (Dec
+#                    22: he used to stop at the waist): red long johns down to his hooves, both hands, knees that bend.
 # Built with fine_kit.gd as the medieval props are (medieval_props.gd: "x_wood:Part", "@Part" where it stands, "!Part"
 # hidden till E). Everything above the skids is part "House", leaning by its tilt, so the base stays flat on the ground.
 # The door is not DoorKit's: that one has no leaf under 7 cm thick and none with a moon to see through.
@@ -35,7 +36,9 @@ const PAINT := [
 ]
 const IRON := Color(0.27, 0.27, 0.29, 0.9)
 const SKIN := Color(0.8, 0.13, 0.09, 0.42)
-const JOHNS := Color(0.9, 0.85, 0.72, 0.5)
+const JOHNS := Color(0.55, 0.055, 0.085, 0.5)       # (red long johns: darker than he is)
+const CREAM := Color(0.9, 0.85, 0.72, 0.5)          # (their collar, cuffs and buttons)
+const HOOF := Color(0.09, 0.07, 0.07, 0.55)
 
 static var _cache := {}
 
@@ -561,10 +564,16 @@ static func _bench(k: Dictionary, o: Dictionary, bare: Color) -> void:
 const HIP := Vector3(0.03, 0.5, -0.24)      # where he sits: his middle, over the hole (the house's own space)
 const NECK := Vector3(0, 0.48, 0.0)         # the top of his spine over it, standing straight
 const CHIN := Vector3(0, 0.15, 0.025)       # and his head's middle over that
+const THIGH := 0.25
+const SHIN := 0.4
+const ARM := 0.17
+const FORE := 0.17
+const FEET := [Vector3(-0.085, 0.176, 0.055), Vector3(0.135, 0.176, 0.02)]   # his ankles, over the boards: they never move
+const LIMBS := ["ThighL", "ThighR", "ShinL", "ShinR", "ArmL", "ArmR", "ForeL", "ForeR", "HandL", "Feet"]
 
 
 static func _demon(k: Dictionary, o: Dictionary) -> void:
-	for p: String in ["Demon", "Head", "Eyes", "Lids", "Hand"]:
+	for p: String in ["Demon", "Head", "Eyes", "Lids", "Hand"] + LIMBS:
 		k["!" + p] = true
 		k["@" + p] = k["@House"]
 	var skin := _st(k, "x_moist", "Head")
@@ -596,23 +605,65 @@ static func _demon(k: Dictionary, o: Dictionary) -> void:
 	TS._loft(_st(k, "x_cloth", "Head"), [[Vector3(0.118, 0.205, -0.0), 0.026, 0.0015, paper], [Vector3(0.152, 0.236, -0.004), 0.028, 0.0015], [Vector3(0.19, 0.18, -0.03), 0.028, 0.0015], [Vector3(0.205, 0.08, -0.06), 0.028, 0.0015], [Vector3(0.212, -0.02, -0.075), 0.028, 0.0015], [Vector3(0.205, -0.1, -0.07), 0.028, 0.0015]], Vector3.BACK, paper, 0.35, 3, 8)
 	# long johns, buttoned to the neck
 	var cl := _st(k, "x_cloth", "Demon")
-	TS._loft(cl, [[Vector3(0, -0.06, 0), 0.13, 0.115, JOHNS.darkened(0.2)], [Vector3(0, 0.08, 0.006), 0.135, 0.12, JOHNS], [Vector3(0, 0.24, 0.0), 0.15, 0.112], [Vector3(0, 0.36, -0.004), 0.135, 0.088], [Vector3(0, 0.425, 0.0), 0.062, 0.055], [Vector3(0, 0.45, 0.004), 0.054, 0.05, JOHNS.darkened(0.12)]], Vector3.RIGHT, JOHNS, 1.0, 3, 18)
+	TS._loft(cl, [[Vector3(0, -0.105, -0.004), 0.05, 0.045, JOHNS.darkened(0.2)], [Vector3(0, -0.085, -0.002), 0.1, 0.09], [Vector3(0, -0.04, 0), 0.134, 0.12, JOHNS.darkened(0.1)], [Vector3(0, 0.08, 0.006), 0.137, 0.122, JOHNS], [Vector3(0, 0.24, 0.0), 0.15, 0.112], [Vector3(0, 0.36, -0.004), 0.135, 0.088], [Vector3(0, 0.425, 0.0), 0.062, 0.055], [Vector3(0, 0.432, 0.001), 0.06, 0.054, CREAM], [Vector3(0, 0.455, 0.004), 0.056, 0.052, CREAM.darkened(0.12)]], Vector3.RIGHT, JOHNS, 1.0, 3, 18)
 	FK.sweep(_st(k, "x_moist", "Demon"), [Vector3(0, 0.42, 0.0), Vector3(0, 0.49, 0.004), Vector3(0, 0.55, 0.01)], [0.046, 0.043, 0.046], SKIN.darkened(0.2), 12)
-	for i in 3:
-		TS._rivet(_st(k, "x_bone", "Demon"), Vector3(0, 0.33 - 0.09 * i, 0.098 + 0.014 * i), Vector3(0, 0.12, 1).normalized(), 0.012, Color(0.86, 0.78, 0.6))
-	for sx: float in [-1.0, 1.0]:
-		var elbow := Vector3(0.24, 0.2, 0.06) if sx > 0.0 else Vector3(-0.21, 0.16, 0.05)
-		var wrist := Vector3(0.262, 0.3, 0.17) if sx > 0.0 else Vector3(-0.13, 0.05, 0.17)
-		TS._loft(cl, [[Vector3(sx * 0.1, 0.34, 0), 0.052, 0.05, JOHNS], [Vector3(sx * 0.17, 0.29, 0.015), 0.05, 0.046], [elbow, 0.042, 0.04], [(elbow + wrist) * 0.5, 0.037, 0.035], [wrist, 0.034, 0.032, JOHNS.darkened(0.12)]], Vector3.UP, JOHNS, 1.0, 3, 10)
-	# his hand round the jamb: four fingers over its edge
+	# (a cream band down his front, its buttons)
+	TS._loft(cl, [[Vector3(0, 0.05, 0.128), 0.017, 0.004, CREAM], [Vector3(0, 0.15, 0.123), 0.019, 0.004], [Vector3(0, 0.25, 0.1135), 0.019, 0.004], [Vector3(0, 0.345, 0.0935), 0.019, 0.004], [Vector3(0, 0.415, 0.058), 0.016, 0.004]], Vector3.RIGHT, CREAM, 0.35, 3, 8)
 	for i in 4:
-		var y := 0.036 * (1.5 - i)
-		var l := 0.055 - 0.006 * absf(i - 1.3)
-		TS._loft(_st(k, "x_moist", "Hand"), [[Vector3(-0.02, y * 0.8, -0.04), 0.017, 0.016, SKIN], [Vector3(-0.024, y, 0.008), 0.0175, 0.0165], [Vector3(0.0, y * 1.04, 0.03), 0.0165, 0.016], [Vector3(l * 0.7, y * 1.08, 0.027), 0.0145, 0.0135], [Vector3(l, y * 1.1, 0.022), 0.006, 0.006, Color(0.25, 0.08, 0.06, 0.6)]], Vector3.UP, SKIN, 1.0, 2, 8)
+		TS._rivet(_st(k, "x_bone", "Demon"), Vector3(0, 0.335 - 0.08 * i, [0.1, 0.117, 0.125, 0.13][i]), Vector3(0, 0.12, 1).normalized(), 0.011, Color(0.3, 0.2, 0.14))
+	# arms and legs: each half its own part, hung from its top end (_reach puts them); hooves and hands on the ends
+	for s: String in ["L", "R"]:
+		_limb(k, "Arm" + s, ARM, [0.052, 0.047, 0.042], false)
+		_limb(k, "Fore" + s, FORE, [0.042, 0.039, 0.033], true)
+		_limb(k, "Thigh" + s, THIGH, [0.074, 0.068, 0.056], false)
+		_limb(k, "Shin" + s, SHIN, [0.056, 0.053, 0.036], true)
+	for f: Vector3 in FEET:
+		var skin_low := _st(k, "x_moist", "Feet")
+		TS._loft(skin_low, [[f + Vector3(0, 0.07, -0.004), 0.027, 0.027, SKIN.darkened(0.2)], [f + Vector3(0, 0.02, 0), 0.026, 0.027], [f + Vector3(0, -0.012, 0.012), 0.034, 0.038], [f + Vector3(0, -0.026, 0.014), 0.036, 0.042]], Vector3.RIGHT, SKIN, 1.0, 2, 12)
+		for sx: float in [-1.0, 1.0]:   # (cloven)
+			TS._loft(skin_low, [[f + Vector3(sx * 0.016, -0.018, 0.012), 0.018, 0.036, HOOF.lightened(0.12)], [f + Vector3(sx * 0.019, -0.042, 0.022), 0.0195, 0.046, HOOF], [f + Vector3(sx * 0.0205, -0.0595, 0.026), 0.0205, 0.051]], Vector3.RIGHT, HOOF, 0.8, 2, 10)
+	# (and the end of the roll stuck under one of them)
+	var fl: Vector3 = FEET[1] + Vector3(0.0, -0.0565, 0.0)
+	TS._loft(_st(k, "x_towel", "Feet"), [[fl + Vector3(0.0, 0, -0.0), 0.036, 0.0012, Color(0.95, 0.94, 0.9)], [fl + Vector3(0.05, 0.0, 0.03), 0.036, 0.0012], [fl + Vector3(0.09, 0.022, 0.06), 0.036, 0.0012], [fl + Vector3(0.125, 0.001, 0.1), 0.036, 0.0012], [fl + Vector3(0.14, 0.003, 0.17), 0.036, 0.0012]], Vector3(0.55, 0, -0.8).normalized(), Color(0.95, 0.94, 0.9), 0.35, 2, 8)
+	# his hands: four fingers bent over an edge (the jamb's, or his knee's), a thumb, a palm behind them
+	for h: String in ["Hand", "HandL"]:
+		var st := _st(k, "x_moist", h)
+		TS._loft(st, [[Vector3(-0.03, 0, -0.092), 0.026, 0.02, SKIN.darkened(0.12)], [Vector3(-0.032, 0, -0.07), 0.036, 0.021, SKIN], [Vector3(-0.029, 0, -0.04), 0.062, 0.021], [Vector3(-0.024, 0, -0.012), 0.066, 0.017], [Vector3(-0.022, 0, 0.0), 0.05, 0.01]], Vector3.UP, SKIN, 0.85, 2, 8)
+		TS._loft(st, [[Vector3(-0.032, 0.04, -0.066), 0.016, 0.016, SKIN], [Vector3(-0.034, 0.078, -0.05), 0.0165, 0.0155], [Vector3(-0.026, 0.1, -0.022), 0.014, 0.013], [Vector3(-0.018, 0.106, 0.004), 0.005, 0.005, Color(0.25, 0.08, 0.06, 0.6)]], Vector3.RIGHT, SKIN, 1.0, 2, 8)
+		for i in 4:
+			var y := 0.036 * (1.5 - i)
+			var l := 0.055 - 0.006 * absf(i - 1.3)
+			TS._loft(st, [[Vector3(-0.02, y * 0.8, -0.04), 0.017, 0.016, SKIN], [Vector3(-0.024, y, 0.008), 0.0175, 0.0165], [Vector3(0.0, y * 1.04, 0.03), 0.0165, 0.016], [Vector3(l * 0.7, y * 1.08, 0.027), 0.0145, 0.0135], [Vector3(l, y * 1.1, 0.022), 0.006, 0.006, Color(0.25, 0.08, 0.06, 0.6)]], Vector3.UP, SKIN, 1.0, 2, 8)
 	k["@Hand"] = (k["@House"] as Transform3D) * Transform3D(Basis(Vector3.BACK, 0.1), Vector3(float(o["dw"]) * 0.5 + 0.002, 0.84, float(o["d"]) * 0.5 + 0.02))
 
 
+# Half an arm or a leg, hanging down y from its joint: rounded over at both ends, a ribbed cream cuff on the lower half's.
+static func _limb(k: Dictionary, part: String, l: float, r: Array, cuff: bool) -> void:
+	var sts := [[Vector3(0, r[0] * 0.8, 0), r[0] * 0.55, r[0] * 0.55, JOHNS], [Vector3(0, r[0] * 0.35, 0), r[0] * 0.92, r[0] * 0.92], [Vector3(0, -0.02, 0), r[0], r[0]], [Vector3(0, -l * 0.5, 0), r[1], r[1]]]
+	if cuff:
+		sts.append_array([[Vector3(0, -l + 0.075, 0), r[2] * 1.08, r[2] * 1.08, JOHNS], [Vector3(0, -l + 0.07, 0), r[2] * 1.02, r[2] * 1.02, CREAM.darkened(0.15)], [Vector3(0, -l + 0.045, 0), r[2] * 1.05, r[2] * 1.05, CREAM], [Vector3(0, -l + 0.02, 0), r[2] * 0.98, r[2] * 0.98, CREAM.darkened(0.1)]])
+	else:
+		sts.append_array([[Vector3(0, -l + 0.01, 0), r[2], r[2]], [Vector3(0, -l - r[2] * 0.45, 0), r[2] * 0.9, r[2] * 0.9], [Vector3(0, -l - r[2] * 0.85, 0), r[2] * 0.5, r[2] * 0.5]])
+	TS._loft(_st(k, "x_cloth", part), sts, Vector3.RIGHT, JOHNS, 1.0, 1, 12)
+
+
 # ---------------------------------------------------------------- E
+
+# Two halves of a limb (la, lb long) from a to b, its joint bent toward `way`: [the upper half's place, the lower half's].
+static func _reach(a: Vector3, b: Vector3, la: float, lb: float, way: Vector3) -> Array:
+	var d := b - a
+	var l := clampf(d.length(), absf(la - lb) + 0.005, la + lb - 0.001)
+	d = d.normalized()
+	var x := (la * la - lb * lb + l * l) / (2.0 * l)
+	var j := a + d * x + (way - d * way.dot(d)).normalized() * sqrt(maxf(la * la - x * x, 0.0))
+	return [_hung(a, j, way), _hung(j, b, way)]
+
+
+static func _hung(a: Vector3, b: Vector3, front: Vector3) -> Transform3D:
+	var y := (a - b).normalized()
+	var x := y.cross(front).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), a)
+
 
 const TIME := {"o_peek": 3.7}
 const VERBS := {"o_peek": "open the door and peek round it"}
@@ -645,13 +696,13 @@ static func pose(_id: String, acts: Dictionary, t: float) -> void:
 		acts["Body"].transform = Transform3D(Basis(Vector3.BACK, a) * Basis(Vector3.RIGHT, absf(a) * -0.6), Vector3.ZERO) * (rest.call("Body") as Transform3D)
 	if t < 0.05 or t > SLAM - 0.02:
 		return
-	for n: String in ["Demon", "Head", "Eyes"]:
+	for n: String in ["Demon", "Head", "Eyes", "Hand"] + LIMBS:
 		acts[n].visible = true
 	var house: Transform3D = rest.call("Demon")
 	# out: he slides off the seat and leans into the doorway; back in a good deal quicker
 	var out := smoothstep(0.42, 0.95, t) * (1.0 - smoothstep(2.3, 2.6, t))
 	var over := 0.05 * sin(PI * clampf((t - 0.8) / 0.4, 0.0, 1.0))
-	var torso := Transform3D(Basis(Vector3.BACK, -0.16 * out) * Basis(Vector3.RIGHT, 0.12 + (0.5 + over) * out), HIP + Vector3(0.05, 0.02, 0.3) * out)
+	var torso := Transform3D(Basis(Vector3.BACK, -0.16 * out) * Basis(Vector3.RIGHT, 0.12 + (0.5 + over) * out), HIP + Vector3(0.05, 0.15, 0.3) * out)
 	acts["Demon"].transform = house * torso
 	# a look to his left, a look to his right, blinking, then straight at you, and gone
 	var look := 0.85 * (smoothstep(0.98, 1.16, t) - smoothstep(1.48, 1.74, t)) - 0.8 * (smoothstep(1.48, 1.74, t) - smoothstep(2.02, 2.14, t))
@@ -663,6 +714,24 @@ static func pose(_id: String, acts: Dictionary, t: float) -> void:
 	acts["Eyes"].transform = head * Transform3D(Basis(), Vector3(eyes, 0, 0))
 	acts["Lids"].visible = (t > 1.3 and t < 1.39) or (t > 1.9 and t < 1.98) or (t > 2.03 and t < 2.11)
 	acts["Lids"].transform = head
-	var grip := smoothstep(0.5, 0.62, t) * (1.0 - smoothstep(2.34, 2.44, t))
-	acts["Hand"].visible = grip > 0.05
-	acts["Hand"].transform = rest.call("Hand") * Transform3D(Basis(), Vector3(-0.05, 0, -0.08) * (1.0 - grip))
+	var grip := smoothstep(0.6, 0.84, t) * (1.0 - smoothstep(2.24, 2.44, t))
+	# his hooves stay on the boards and his knees give; one hand on his knee, the other goes from the other knee to the jamb
+	var jamb: Transform3D = house.affine_inverse() * (rest.call("Hand") as Transform3D)
+	for i in 2:
+		var s: String = ["L", "R"][i]
+		var sx := -1.0 if i == 0 else 1.0
+		var leg := _reach(torso * Vector3(sx * 0.07, 0.095, 0.005), FEET[i], THIGH, SHIN, Vector3(sx * 0.25, 0.35, 1.0))
+		acts["Thigh" + s].transform = house * leg[0]
+		acts["Shin" + s].transform = house * leg[1]
+		var knee: Transform3D = Transform3D(Basis(Vector3.DOWN, Vector3.RIGHT, Vector3.BACK), (leg[1] as Transform3D).origin + Vector3(0, 0.075, 0.0))
+		var hand := knee
+		if i == 1:
+			hand = knee.interpolate_with(jamb, grip)
+			hand.origin += Vector3(-0.05, 0.03, 0.0) * sin(PI * grip)   # (round the jamb, not through it)
+		var from: Vector3 = torso * Vector3(sx * 0.115, 0.335, 0.0)
+		var short: Vector3 = hand * Vector3(-0.03, 0, -0.085) - from
+		hand.origin -= short - short.limit_length(ARM + FORE - 0.004)   # (no further than his arm is long: it never comes off)
+		acts["Hand" if i == 1 else "HandL"].transform = house * hand
+		var arm := _reach(from, hand * Vector3(-0.03, 0, -0.085), ARM, FORE, Vector3(sx * 1.0, -0.35, -0.3))
+		acts["Arm" + s].transform = house * arm[0]
+		acts["Fore" + s].transform = house * arm[1]

@@ -44,6 +44,7 @@ const FAMILIES := {
 	"building:cabin_log_1": "Cabin log", "building:cabin_log_2": "Cabin log", "building:cabin_log_3": "Cabin log",
 	"building:cabin_log_4": "Cabin log", "building:cabin_log_6": "Cabin log",
 	"building:hoop_wall": "Basketball hoop", "building:hoop_pole": "Basketball hoop",   # (Dec 21: hoops.gd)
+	"prop:sport_volleyball": "Volleyball", "prop:sport_volleyball_color": "Volleyball",   # (Dec 22)
 	"prop:tool_axe_felling": "Axe", "prop:tool_axe_medieval": "Axe", "prop:tool_axe_maul": "Axe", "prop:tool_axe_block": "Axe",
 	"prop:tool_hammer_claw": "Hammer", "prop:tool_hammer_sledge": "Hammer", "prop:tool_hammer_smith": "Hammer", "prop:tool_hammer_mallet": "Hammer",
 	"prop:tool_pickaxe": "Pickaxe", "prop:tool_pickaxe_medieval": "Pickaxe", "prop:tool_chisel": "Chisel", "prop:tool_chisel_roll": "Chisel",
