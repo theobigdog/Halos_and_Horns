@@ -13,6 +13,7 @@ const Characters = preload("res://scripts/characters.gd")
 const PieceCache = preload("res://scripts/piece_cache.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const ClosingLog = preload("res://scripts/closing_log.gd")
 
 var failures := 0
 var _sh: Shader
@@ -47,7 +48,7 @@ func _watchdog(limit_ms: int) -> void:
 
 func _run() -> void:
 	var dog := Thread.new()
-	dog.start(_watchdog.bind(90000))
+	dog.start(_watchdog.bind(180000))   # (three real games start and close in here)
 	_sh = Shader.new()
 	_sh.code = "shader_type spatial;\nuniform float a;\nvoid fragment() { ALBEDO = vec3(a); }\n"
 
@@ -117,6 +118,7 @@ func _run() -> void:
 					direct.append(f)
 	check(direct.is_empty(), "no background task that quitting doesn't know of%s" % ("" if direct.is_empty() else ": " + ", ".join(direct)))
 
+	await _closing()
 
 	# every way out of the game goes through main.close_game
 	var plain := []
@@ -145,6 +147,42 @@ func _run() -> void:
 	failures = -failures - 1
 	print("test_quit: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures > 0 else 0)
+
+
+# The closing log (closing_log.gd) says where a game that never closes stands: in a wait of ours, or in the engine's
+# closing. Three real games, one of them well, each other one stuck for good in one of the two.
+func _closing() -> void:
+	if DirAccess.dir_exists_absolute(ClosingLog.DIR):
+		for f in DirAccess.get_files_at(ClosingLog.DIR):
+			DirAccess.remove_absolute(ClosingLog.DIR.path_join(f))
+	OS.set_environment("HH_CLOSING_LOG", "1")
+	var pids := {}
+	for how in ["plain", "task", "engine"]:
+		pids[how] = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
+				"-s", "res://tests/closing_child.gd", "--", how])
+	var ends := {"plain": ClosingLog.LAST, "task": "waiting for the background tasks (1 still at it)", "engine": ClosingLog.LAST}
+	var last := {}
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < 60000 and (last.size() < 3 or OS.is_process_running(pids["plain"])):
+		await create_timer(0.2, true, false, true).timeout
+		for how in pids:
+			var p := ClosingLog.DIR.path_join("%d.txt" % pids[how])
+			var lines := FileAccess.get_file_as_string(p).strip_edges() if FileAccess.file_exists(p) else ""
+			if lines.ends_with(ends[how]):
+				last[how] = lines
+	await create_timer(3.0, true, false, true).timeout   # (time to move on, if it could)
+	for how in pids:
+		var p := ClosingLog.DIR.path_join("%d.txt" % pids[how])
+		var lines := FileAccess.get_file_as_string(p).strip_edges() if FileAccess.file_exists(p) else "(nothing)"
+		check(lines.ends_with(ends[how]) and OS.is_process_running(pids[how]) == (how != "plain"), "a game that %s: the last line says so (%s)" % [
+				{"plain": "closes", "task": "never closes for a task of ours", "engine": "never closes in the engine"}[how], lines.get_slice("\n", lines.count("\n"))])
+	var said := ClosingLog.last_time()
+	check(said.size() == 2 and said.all(func(s): return s.contains("still running")), "the next game's log says which two are still there (%d)" % said.size())
+	for how in ["task", "engine"]:
+		if OS.is_process_running(pids[how]):
+			OS.kill(pids[how])
+	check(ClosingLog.last_time().size() <= 2 and not FileAccess.file_exists(ClosingLog.DIR.path_join("%d.txt" % pids["plain"])), "the file of the one that closed is gone")
+	OS.set_environment("HH_CLOSING_LOG", "")
 
 
 func _wipe() -> void:

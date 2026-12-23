@@ -48,6 +48,7 @@ const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
+const ClosingLog = preload("res://scripts/closing_log.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const Lamp = preload("res://scripts/lamp.gd")
 const Portal = preload("res://scripts/portal.gd")
@@ -323,6 +324,8 @@ const TUNING_SLIDERS := [
 func _ready() -> void:
 	add_to_group("main_game")   # (projectiles report demon hits here)
 	get_tree().set_auto_accept_quit(false)   # (the window's X goes through close_game)
+	if ClosingLog.on():
+		get_tree().create_timer(ClosingLog.WAITING_AT).timeout.connect(ClosingLog.last_time)   # (did an earlier game get stuck as it closed?)
 	if DisplayServer.get_name() == "headless":
 		SETTINGS_PATH = "user://settings_headless.cfg"
 		SafeFile.forget(SETTINGS_PATH)
@@ -3430,10 +3433,13 @@ func _exit_tree() -> void:
 	if _settings_loaded:
 		_save_settings()
 	NetGame.Progress.same_copy()   # (its kept copy, if the last save was a moment ago)
+	ClosingLog.step("saved; waiting for the background tasks (%d still at it)" % BgTasks.pending())
 	# Every background task is waited for here, while GDScript still exists: one left to the engine's own shutdown
 	# crashed every Quit (scripts/bg_tasks.gd says why). Before release(): a task may still be using a source body.
 	preload("res://scripts/bg_tasks.gd").finish_all()
+	ClosingLog.step("waiting for the body builder (at work: %s)" % Bodies.BodyBuilder.working())
 	Characters.release()
+	ClosingLog.step("our own waits are over: the last nodes leave")
 
 
 func _notification(what: int) -> void:
@@ -3454,9 +3460,12 @@ var _closing := false
 
 func close_game() -> void:
 	if _closing:
+		ClosingLog.step("asked twice: quitting at once")
 		get_tree().quit()   # (asked twice: go now)
 		return
 	_closing = true
+	ClosingLog.step("asked to close (%s): frames go on till the body builder (at work: %s) and %d background tasks are done" % [mode,
+			Bodies.BodyBuilder.working(), BgTasks.pending()])
 	if editor != null:
 		editor.let_go()   # (the lock on a shared map we had open in Creative)
 	if _settings_loaded:
@@ -3472,9 +3481,11 @@ func close_game() -> void:
 			or not preload("res://scripts/cache_guard.gd").drained():
 		if Time.get_ticks_msec() - t > 30000:
 			push_warning("closing: still busy after 30 s (body builder %s, %d background tasks): ending the game" % [Bodies.BodyBuilder.working(), BgTasks.pending()])
+			ClosingLog.step("still busy after 30 s: ending the game (that is not a hang)")
 			OS.kill(OS.get_process_id())
 			return
 		await get_tree().process_frame
+	ClosingLog.step("quitting: the nodes leave (the music and a relay line wait for their own threads)")
 	get_tree().quit()
 
 
