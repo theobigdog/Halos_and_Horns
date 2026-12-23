@@ -54,10 +54,16 @@ static func settle(view: SubViewport) -> void:
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 
-# Shows what `hide` hid under `roots`, spread over frames. `view`: the one they are drawn in.
-static func reveal(roots: Array, view: SubViewport) -> void:
+# Shows what `hide` hid under `roots`, spread over frames. `view`: the one they are drawn in. `known`: this PC has drawn
+# them before, so their pipelines come off the disk: no turn in the thread pool is waited for (at start-up that queue is full
+# of sounds and bodies being made: 2 s). If one is missing after all, `pace` notices.
+static func reveal(roots: Array, view: SubViewport, known := false) -> void:
 	_cold = fresh
-	await settle(view)
+	if known:
+		for i in 3:
+			await (Engine.get_main_loop() as SceneTree).process_frame
+	else:
+		await settle(view)
 	var seen := {}
 	var firsts := []   # one of each look first: the rest share its pipelines and come at once after it
 	var rest := []

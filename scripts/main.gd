@@ -339,11 +339,12 @@ func _ready() -> void:
 		if SafeFile.load_config(yours, "user://settings.cfg"):
 			SafeFile.save_config(yours, SETTINGS_PATH)
 	if DisplayServer.get_name() != "headless":
-		# (Dec 10: startup takes ~15 s on Ted's PC. The loading screen takes over from the boot splash on the first
-		# frame and gets frames between the steps below; nothing of the game runs until they're all done.
-		# Headless (the tests) never awaits: _boot_step returns at once and all of this runs in one go, as before.)
-		loading = LoadingScreen.new()
-		add_child(loading)
+		# (The loading screen gets frames between the steps below; nothing of the game runs until they're all done.
+		# boot.gd put it up and hands it over; a tool that loads main.tscn itself gets one here.
+		# Headless (the tests) never awaits: _boot_step returns at once and all of this runs in one go.)
+		if loading == null:
+			loading = LoadingScreen.new()
+			add_child(loading)
 		_loading_up(true)
 		for f in [set_process, set_physics_process, set_process_input, set_process_unhandled_input]:
 			f.call(false)
@@ -352,7 +353,7 @@ func _ready() -> void:
 		# first draw built ~300 graphics pipelines for a view nobody sees: half a second with the pipeline cache,
 		# ~15 s without it. The 3D view stays off until the title screen or a lobby takes over, below.)
 		get_viewport().disable_3d = true
-	await _boot_step(0.03, "start")
+	await _boot_step(0.5, 0.52, "start")
 	_build_fps_label()
 	if DisplayServer.get_name() != "headless":
 		Taunts.warm_up()   # (synthesized in the background, so the first taunt doesn't stall the game)
@@ -370,9 +371,9 @@ func _ready() -> void:
 	add_child(music)
 	Projectile.prop_hit = _on_blessing_hit_prop
 	Projectile.world_hit = _on_world_hit
-	await _boot_step(0.08, "map")
+	await _boot_step(0.52, 0.55, "map")
 	load_map(MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0])
-	await _boot_step(0.35, "player")
+	await _boot_step(0.55, 0.6, "player")
 	_build_hud()
 	await _build_sounds()
 	player = Player.new()
@@ -410,7 +411,7 @@ func _ready() -> void:
 	add_child(powerups)
 	player.melee_used.connect(_on_player_melee)
 	player.released_possessed.connect(_on_player_released)
-	await _boot_step(0.5, "menus")
+	await _boot_step(0.6, 0.63, "menus")
 	_build_tuning_panel()
 	_build_menu()
 	_build_pause_menu()
@@ -424,7 +425,7 @@ func _ready() -> void:
 	next_round = NextRound.new()
 	next_round.main = self
 	hud_layer.add_child(next_round)
-	await _boot_step(0.66, "settings")
+	await _boot_step(0.63, 0.7, "settings")
 	_load_settings()
 	if _map_can_wait():
 		_map_later = "waiting"   # (built once the menu is up: _map_work, below)
@@ -432,12 +433,16 @@ func _ready() -> void:
 		_open_remembered_map()
 	_show_menu("")
 	if loading != null:
-		await _boot_step(0.82, "title")
+		await _boot_step(0.7, 0.97, "title")
 		title_screen = TitleScreen.new()
 		title_screen.main = self
 		add_child(title_screen)
-		await title_screen.build_stage()
-		await _boot_step(0.88, "settle")
+		title_screen.build_stage()
+		var limit := Time.get_ticks_msec() + (TITLE_WAIT_COLD if FirstDraw.fresh else TITLE_WAIT)
+		while not title_screen.built() and Time.get_ticks_msec() < limit:
+			await get_tree().process_frame
+		title_screen.open()
+		await _boot_step(0.97, 1.0, "settle")
 	_handle_command_line()
 	updater = Updater.new()
 	add_child(updater)
@@ -462,6 +467,10 @@ var booted := false
 var loading: CanvasLayer = null      # the loading screen, while it's up (never headless)
 var title_screen: CanvasLayer = null # the title screen's backdrop and logo (never headless)
 var _boot_ms := 0
+# How long the loading screen waits for the title's 3D set (ms). Then the menu comes up over the splash picture and the set
+# fades in when it's ready. After an update, or with the graphics card's own cache gone, that takes 20 to 35 s: no use waiting.
+const TITLE_WAIT := 6000
+const TITLE_WAIT_COLD := 1500
 
 
 # A loading screen is up (or gone). The main thread has little else to do, so it answers the worker for most of a frame
@@ -476,13 +485,13 @@ func _loading_up(on: bool) -> void:
 
 
 # One startup step done: the loading screen gets a couple of frames and its bar moves. Headless: nothing, no wait.
-func _boot_step(fraction: float, what: String) -> void:
+func _boot_step(done: float, until: float, what: String) -> void:
 	FrameProbe.note("")
 	if loading == null:
 		FrameProbe.note("boot " + what)
 		return
 	print("boot: %s at %d ms%s" % [what, Time.get_ticks_msec() - _boot_ms, " (the engine started %d ms before)" % _boot_ms if what == "start" else ""])
-	loading.step(fraction, what)
+	loading.step(done, what, until)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	FrameProbe.note("boot " + what)
@@ -498,7 +507,10 @@ func _finish_loading() -> void:
 		_loading_up(false)
 		if title_screen != null and title_screen.visible:
 			title_screen.reveal()
-	if _map_later != "":
+	var token := _map_token
+	while title_screen != null and not title_screen.built():   # (one lot of new shaders at a time)
+		await get_tree().process_frame
+	if _map_later != "" and token == _map_token:
 		_map_work()
 
 

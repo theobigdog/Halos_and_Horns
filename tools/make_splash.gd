@@ -1,15 +1,13 @@
 # Draws the opening screens' pictures (Dec 10 rebuild, Ted: the old splash had "very old models in it"):
 #   assets/splash/splash_bg.png   the chapel and the Demon Den at dusk, Amari and Krampus (today's default skins) in front
 #   assets/splash/splash.png      the same with the logo (title_art.gd Logo) baked in: the boot splash (project.godot)
-#   assets/splash/run_angel.png / run_demon.png   the loading screen's chase: RUN_FRAMES run frames + one standing
-#   assets/splash/pumpkin.png     the prop the demon hides as
 # Run hidden (it needs a real renderer):
 #   tools\render_hidden.ps1 -s res://tools/make_splash.gd
-#   tools\render_hidden.ps1 -s res://tools/make_splash.gd '--' --only=splash --dir=res://tools/_ag_splash
-# Options: --only=splash|sprites, --dir=<folder> (somewhere else, for trying things), --anims (animation names).
+#   tools\render_hidden.ps1 -s res://tools/make_splash.gd '--' --dir=res://tools/_ag_splash
+# Options: --dir=<folder> (somewhere else, for trying things), --anims (animation names).
 # Re-run it when the chapel, the Den or the default outfits change a lot, and after `py tools/make_wordmark.py`
 # (the wordmark's shapes; Dec 14) or a change to title_art.gd's logo shaders, since the boot splash has the logo baked
-# in. --logo_t=<seconds> picks the logo's moment (embers, highlights). --keep_bg (with --only=splash) redraws only the
+# in. --logo_t=<seconds> picks the logo's moment (embers, highlights). --keep_bg redraws only the
 # logo over the splash_bg.png already there: for a logo-only change, so the set isn't re-rendered.
 extends SceneTree
 
@@ -58,11 +56,7 @@ func _go() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	var dir := str(args.get("dir", "res://assets/splash"))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
-	var only := str(args.get("only", ""))
-	if only in ["", "splash"]:
-		await _splash(dir)
-	if only in ["", "sprites"]:
-		await _sprites(dir)
+	await _splash(dir)
 	quit()
 
 
@@ -133,82 +127,3 @@ static func _fresh(path: String) -> Texture2D:
 		return load(path)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
-
-
-# Side-on sprite strips for the loading screen's chase (transparent, facing right).
-func _sprites(dir: String) -> void:
-	var fw := TitleArt.SPRITE_SIZE.x
-	var fh := TitleArt.SPRITE_SIZE.y
-	var vp := SubViewport.new()
-	vp.size = Vector2i(fw, fh)
-	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_8X
-	get_root().add_child(vp)
-	var root := Node3D.new()
-	vp.add_child(root)
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_CLEAR_COLOR
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.9, 0.85, 0.85)
-	e.ambient_light_energy = 0.75
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.environment = e
-	root.add_child(env)
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-35, -30, 0)
-	key.light_energy = 1.3
-	key.light_color = Color(1.0, 0.93, 0.82)
-	root.add_child(key)
-	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-20, 150, 0)
-	rim.light_energy = 0.8
-	rim.light_color = Color(1.0, 0.6, 0.4)
-	root.add_child(rim)
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2.75
-	cam.position = Vector3(0, 1.12, 10)
-	root.add_child(cam)
-	cam.current = true
-	for role in ["angel", "demon"]:
-		var body := Bodies.make_now(role, Characters.default_outfit(role))
-		body.rotation_degrees.y = -68.0    # (bodies face -Z: turned to run right, a little toward us)
-		root.add_child(body)
-		for f in 4:
-			await process_frame
-		var ap := anim_player(body)
-		var strip := Image.create(fw * (TitleArt.RUN_FRAMES + 1), fh, false, Image.FORMAT_RGBA8)
-		var run := _pose(body, ["Running_A", "Running_B", "Sprinting", "Walking_A"], 0.0)
-		var length := ap.get_animation(run).length if ap != null and run != "" else 1.0
-		for i in TitleArt.RUN_FRAMES + 1:
-			if i < TitleArt.RUN_FRAMES:
-				_pose(body, [run], length * i / TitleArt.RUN_FRAMES)
-			else:
-				_pose(body, ["Idle", "Unarmed_Idle"], 0.3)
-			for f in 3:
-				await process_frame
-			var img := vp.get_texture().get_image()
-			img.convert(Image.FORMAT_RGBA8)
-			strip.blit_rect(img, Rect2i(0, 0, fw, fh), Vector2i(fw * i, 0))
-		strip.save_png(dir.path_join("run_%s.png" % role))
-		body.queue_free()
-		await process_frame
-	# the pumpkin, a little from above
-	var pumpkin := preload("res://scripts/prop_library.gd").make_visual("pumpkin")
-	root.add_child(pumpkin)
-	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-	cam.fov = 22.0
-	cam.position = Vector3(0, 1.4, 3.4)
-	cam.look_at(Vector3(0, 0.3, 0))
-	vp.size = Vector2i(256, 256)
-	for f in 6:
-		await process_frame
-	var pi := vp.get_texture().get_image()
-	pi.convert(Image.FORMAT_RGBA8)
-	pi.save_png(dir.path_join("pumpkin.png"))
-	print("sprites written: ", dir)
-	vp.queue_free()
-	await process_frame

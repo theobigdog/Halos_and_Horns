@@ -19,9 +19,6 @@ const UI_FONT_LIGHT_PATH := "res://assets/fonts/Inter-Regular.otf"
 # Where the logo sits on the splash picture (fractions of it): the boot splash has it baked in here, and the loading
 # screen draws the live one on the same spot, so the hand-over from one to the other doesn't jump.
 const SPLASH_LOGO := Rect2(0.27, 0.0, 0.46, 0.6)
-# The loading screen's chase: sprite strips drawn by tools/make_splash.gd (FRAMES run frames, then one standing).
-const RUN_FRAMES := 8
-const SPRITE_SIZE := Vector2i(320, 400)
 
 const GOLD := Color(1.0, 0.82, 0.42)
 const IVORY := Color(1.0, 0.96, 0.88)
@@ -408,6 +405,7 @@ class Logo extends Control:
 			if _fg != null:
 				_fg.queue_redraw()
 	var animate := true
+	var longest_step := INF         # (seconds) a longer frame counts as this much: it pauses instead of leaping
 	var align := 0.5                # where the picture sits across the rect (0 left, 0.5 centred)
 	var bed := 0.6                  # the soft dark backing (the splash's sky is bright)
 	var _t := 0.0
@@ -447,7 +445,7 @@ class Logo extends Control:
 
 	func _process(delta: float) -> void:
 		if animate and is_visible_in_tree():
-			_t += delta
+			_t += minf(delta, longest_step)
 			_tick()
 			queue_redraw()
 			_fg.queue_redraw()
@@ -503,6 +501,8 @@ class Logo extends Control:
 # the embers still rise": each halo is a plain gold ring, tumbling a little as it drifts down, back half dimmer.)
 class Motes extends Control:
 	var density := 1.0
+	var speed := 1.0
+	var longest_step := INF   # (as the Logo's)
 	var _p: Array = []      # [pos, vel, age, life, kind, size, phase]
 	var _rng := RandomNumberGenerator.new()
 	var _spawn := 0.0
@@ -527,6 +527,7 @@ class Motes extends Control:
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return
+		delta = minf(delta, longest_step) * speed
 		_t += delta
 		_spawn += delta * 9.0 * density
 		while _spawn >= 1.0:

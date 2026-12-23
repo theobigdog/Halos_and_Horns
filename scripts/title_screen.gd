@@ -18,6 +18,7 @@ var _vp: SubViewport
 var _root: Control
 var _logo: TitleArt.Logo
 var _shade: TextureRect
+var _still: TextureRect          # the splash picture, over the 3D set until that can be drawn without stopping the game
 var _on := false
 var _looks := ""                # the outfits the stage's bodies wear (rebuilt when the Wardrobe changes them)
 var _t := 0.0
@@ -39,6 +40,13 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	box.add_child(_vp)
+	_still = TextureRect.new()
+	_still.texture = load("res://assets/splash/splash_bg.png")
+	_still.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_still)
 	# the right side darkens behind the menu, the edges a touch everywhere
 	_shade = TextureRect.new()
 	var g := Gradient.new()
@@ -92,12 +100,29 @@ func build_stage() -> void:
 	var chase: Node = load("res://scripts/title_chase.gd").new(main)   # (Dec 11: the angel chases the demon now and then)
 	stage.add_child(chase)
 	FirstDraw.hide(chase)
-	await FirstDraw.reveal([stage], _vp)
-	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED   # (until it is shown: _set_on)
+	await FirstDraw.reveal([stage], _vp, not FirstDraw.fresh)
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _on and not _held else SubViewport.UPDATE_DISABLED
 	for rig in stage.find_children("*", "Node3D", true, false):   # (bodies still being made: each its own first draw)
 		if rig.has_signal("body_ready") and str(rig.get("pending")) != "":
 			rig.body_ready.connect(_body_came.bind(rig), CONNECT_ONE_SHOT)
 	_built = true
+	_open = true
+	if not _on:   # (nobody has seen the picture: the loading screen is still up)
+		_still.visible = false
+		return
+	var tw := create_tween()
+	tw.tween_property(_still, "modulate:a", 0.0, 1.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(_still.hide)
+
+
+# Is the 3D set ready to be drawn?
+func built() -> bool:
+	return _built
+
+
+# The menu waits no longer for the set: it comes up over the splash picture (main.gd TITLE_WAIT).
+func open() -> void:
+	_open = true
 
 
 func _refresh_bodies() -> void:
@@ -113,11 +138,12 @@ func _refresh_bodies() -> void:
 # after another with the game stopped; added undrawn, the graphics driver works on all of them at once. Dec 20: and then
 # shown a few at a time, first_draw.gd: all at once, the first start after an update stood still for ~10 s.)
 var _built := false
+var _open := false   # may be shown: the set stands, or main.gd has waited long enough
 var _held := false   # a loading screen covers it (main._when_map_ready): the 3D isn't drawn meanwhile
 
 
 func _wanted() -> bool:
-	return _built and main != null and str(main.mode) == "menu"
+	return _open and main != null and str(main.mode) == "menu"
 
 
 # Is the title screen up (and the main view's 3D off under it)?
@@ -128,7 +154,8 @@ func showing() -> bool:
 func _set_on(on: bool) -> void:
 	_on = on
 	visible = on
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not _held else SubViewport.UPDATE_DISABLED
+	if _built:   # (till then first_draw.gd decides when the set is drawn)
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not _held else SubViewport.UPDATE_DISABLED
 	stage.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 	main.get_viewport().disable_3d = on
 	if on:
@@ -177,7 +204,7 @@ func _body_came(rig: Node3D) -> void:
 # Covered by a loading screen (Dec 20): drawing the set nobody sees only took time from the map being built.
 func hold(on: bool) -> void:
 	_held = on
-	if _on:
+	if _on and _built:
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
 
 

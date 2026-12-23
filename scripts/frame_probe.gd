@@ -3,6 +3,7 @@
 # end (`report()`, when a loading screen goes) it prints the longest frames, each with the longest piece of marked work
 # in it, and the longest pieces of work overall (headless runs have no real frames, so those are what count there).
 #   HH_FRAME_LOG=1 godot ...      (then look for "frames:" in the log)
+# HH_QUIT_AT=<seconds> as well: the game closes itself, properly, that long after the first loading screen has gone.
 # (No class_name: use it through `const FrameProbe = preload("res://scripts/frame_probe.gd")`.)
 extends RefCounted
 
@@ -17,6 +18,7 @@ static var _frames: Array = []     # [ms, top label, top ms]
 static var _segs: Array = []       # [ms, label]
 static var _start_us := 0
 static var _hooked := false
+static var _quitting := false
 static var _pipes := [0, 0, 0, 0, 0]
 
 
@@ -111,7 +113,13 @@ static func report(title: String) -> void:
 	for f in _frames:
 		if f[0] > 33.4:
 			over += 1
-	print("frames: %s: %d frames in %.0f ms, %d over 33 ms" % [title, _frames.size(), total, over])
+	print("frames: %s: %d frames in %.0f ms, %d over 33 ms, %d over 100 ms; first one %.0f ms after the engine began" % [title, _frames.size(), total, over,
+			_frames.filter(func(f): return f[0] > 100.0).size(), _start_us / 1000.0])
+	var quit_at := OS.get_environment("HH_QUIT_AT")
+	if quit_at != "" and not _quitting:
+		_quitting = true
+		var tree := Engine.get_main_loop() as SceneTree
+		tree.create_timer(float(quit_at)).timeout.connect(func(): tree.call_group("main_game", "close_game"))
 	for f in _frames.slice(0, 8):
 		print("frames:   %7.1f ms  (longest work in it: %s %.1f ms; unmarked %.1f ms; pipelines %s; frame %d)" % [f[0], f[1] if f[1] != "" else "-", f[2], f[3], f[4], f[5]])
 	for s in _segs.slice(0, 25).filter(func(s): return s[0] > 40.0):
