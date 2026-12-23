@@ -571,6 +571,16 @@ const MORE_CROWNS := {
 		["horns_ibex", "Great ibex", "res://scripts/tall/crowns/horns_ibex.gd"],
 		["horns_snapped", "Snapped and capped", "res://scripts/tall/crowns/horns_snapped.gd"],
 		["horns_chili", "Chili peppers", "res://scripts/tall/crowns/horns_chili.gd"],
+		["horns_blade", "Hot blades", "res://scripts/tall/crowns/horns_blade.gd"],
+		["horns_chained", "Chained", "res://scripts/tall/crowns/horns_chained.gd"],
+		["horns_smokestack", "Smokestacks", "res://scripts/tall/crowns/horns_smokestack.gd"],
+		["horns_moose", "Burnt moose", "res://scripts/tall/crowns/horns_moose.gd"],
+		["horns_ruby", "Blood rubies", "res://scripts/tall/crowns/horns_ruby.gd"],
+		["horns_briar", "Black rose briar", "res://scripts/tall/crowns/horns_briar.gd"],
+		["horns_tentacle", "Tentacles", "res://scripts/tall/crowns/horns_tentacle.gd"],
+		["horns_spine", "Backbone", "res://scripts/tall/crowns/horns_spine.gd"],
+		["horns_batwing", "Bat wings", "res://scripts/tall/crowns/horns_batwing.gd"],
+		["horns_king", "King's crown", "res://scripts/tall/crowns/horns_king.gd"],
 	],
 }
 
