@@ -12,6 +12,7 @@ const OH = preload("res://scripts/outhouse.gd")
 const YP = preload("res://scripts/yard_props.gd")
 const YS = preload("res://scripts/yard_shapes.gd")
 const YU = preload("res://scripts/yard_umbrella.gd")
+const YC = preload("res://scripts/yard_chair.gd")
 const Cats = preload("res://scripts/palette_cats.gd")
 const Menus = preload("res://scripts/creative_menus.gd")
 const Sounds = preload("res://scripts/prop_anim_sounds.gd")
@@ -36,6 +37,7 @@ func _run() -> void:
 	_demon()
 	_birdhouses()
 	_umbrellas()
+	_chairs()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit(1 if failures > 0 else 0)
@@ -328,6 +330,55 @@ func _umbrellas() -> void:
 		low = minf(low, q.y)
 	check(d["shape"] == "cylinder" and float(d["radius"]) < 0.3 and PropLib.is_fixed(t) and wide > 0.9 and low > 1.45,
 			"...%.2f m across, its hem %.2f m up; solid only at its foot and pole, open or furled" % [wide * 2.0, low])
+	v.free()
+
+
+# The folding chair: open or folded it fills the box its type says, over its own spot; all four feet are on the ground at every
+# stage, the legs only ever come together, and the seat never goes through the back.
+func _chairs() -> void:
+	for look: String in YC.LOOKS:
+		_toggles("yard_chair_" + look, "Furniture", "Folding chair")
+	var t := "yard_chair_black"
+	var folded := PropLib.with_state(t, 1)
+	var wrong := []
+	for w: String in [t, folded]:
+		var v: Node3D = PropLib.make_visual(w)
+		root.add_child(v)
+		var box := _box(v)
+		var size: Vector3 = PropLib.dims(w)
+		if (box.size - size).abs()[(box.size - size).abs().max_axis_index()] > 0.004 or absf(box.get_center().x) > 0.003 or absf(box.get_center().z) > 0.003 or absf(box.position.y) > 0.002:
+			wrong.append("%s: %s in a box of %s" % [w, box, size])
+		v.free()
+	check(wrong.is_empty() and PropLib.dims(folded).z < PropLib.dims(t).z * 0.4 and is_equal_approx(PropLib.dims(PropLib.with_state(PropLib.scaled(t, 2.0), 1)).z, PropLib.dims(folded).z * 2.0),
+			"...open and folded, it fills its own box, folded a slim one %s" % [wrong])
+	var v: Node3D = PropLib.make_visual(t)
+	root.add_child(v)
+	PropAnims.press(v, t, 1)
+	var acts: Dictionary = v.get_node("PropAnim")._p["acts"]
+	var last := INF
+	for i in 41:
+		var u := 1.0 - i / 40.0
+		YP.toggle(t, acts, u)
+		for part: String in ["Frame", "Rear"]:
+			var low := [INF, INF]   # (left, right)
+			for mi: MeshInstance3D in acts[part].find_children("*", "MeshInstance3D", true, false):
+				var xf: Transform3D = _where(v, mi)[0]
+				for p in mi.mesh.get_faces():
+					var q := xf * p
+					low[int(q.x > 0.0)] = minf(low[int(q.x > 0.0)], q.y)
+			if absf(low[0]) > 0.0015 or absf(low[1]) > 0.0015:
+				wrong.append("%s feet at %s, %.2f open" % [part, low, u])
+		var gap: float = (acts["Frame"] as Node3D).position.z - (acts["Rear"] as Node3D).position.z
+		if gap > last or gap < 0.09:
+			wrong.append("its legs %.3f apart, %.2f open" % [gap, u])
+		last = gap
+		var into: Transform3D = (acts["Frame"] as Node3D).transform.affine_inverse() * (acts["Seat"] as Node3D).transform
+		for mi: MeshInstance3D in acts["Seat"].find_children("*", "MeshInstance3D", true, false):
+			for p in mi.mesh.get_faces():
+				var q := into * p   # (up the tube, and out of its front: the back's panel begins at 0.68)
+				if (q.y > 0.67 and q.z < 0.006) or (absf(q.x) > YC.HALF - YC.R and absf(p.y) > 0.006):
+					wrong.append("the seat in the frame at %s, %.2f open" % [q, u])
+	check(wrong.is_empty(), "...on its four feet all the way, its seat clear of its back and its frame %s" % [wrong.slice(0, 4)])
 	v.free()
 
 

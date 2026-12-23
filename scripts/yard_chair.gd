@@ -9,30 +9,31 @@ extends RefCounted
 const FK = preload("res://scripts/fine_kit.gd")
 const MS = preload("res://scripts/medieval_shapes.gd")
 
-const SC := 0.93
-const LEAN := 27.0                 # degrees the frame leans back, open
-const PIVOT := 0.465 * SC          # A over the feet's middles
-const BACK := 0.075 * SC           # B behind A...
-const DROP := 0.02 * SC            # ...and under it
-const LINK_UP := 0.076 * SC        # D above A, along the tube
-const REAR_UP := 0.0923 * SC       # C above B
-const REAR_LEAN := 6.98            # degrees the line from the rear foot to B leans, open
-const REAR_TURN := -20.0           # ...and the line from B to C from that
-const TURN := 107.28               # degrees the seat turns up to fold it
+const LEAN := 31.82                # degrees the frame leans back, open
+const PIVOT := 0.4325              # A over the feet's middles
+const BACK := 0.0722               # B behind A...
+const DROP := 0.0011               # ...and under it
+const LINK_UP := 0.0771            # D above A, along the tube
+const REAR_UP := 0.0992            # C above B
+const REAR_LEAN := 8.34            # degrees the line from the rear foot to B leans, open
+const REAR_TURN := -12.25          # ...and the line from B to C from that
+const TURN := 112.57               # degrees the seat turns up to fold it
 
-const TIP := 0.0165                # a rubber foot's radius: it stands on the round of it, however it leans
-const TALL := 0.835                # the tube, foot to top
-const HALF := 0.226                # its middle, from the chair's
-const REAR := 0.195                # the rear legs', inside it
-const SEAT := 0.177                # the seat's half width, inside them
+const TIP := 0.0175                # a rubber foot's radius...
+const SOLE := 0.009                # ...and how round its edge is: it stands on that, however it leans
+const TALL := 0.875                # the tube, foot to top
 const R := 0.0115
+const HALF := 0.2                  # its middle, from the chair's
+const REAR := 0.2295               # the rear legs', outside it, so they pass each other
+const LINK := (HALF + REAR) * 0.5  # the links, between the two
+const SEAT := 0.1845               # the seat's half width, inside the frame
 const FRONT_EDGE := 0.29           # the seat: from A forward, and back
 const REAR_EDGE := -0.098
 const TOP := 0.0125                # its top over A
 
-const LOOKS := {"black": Color(0.035, 0.035, 0.04, 0.75), "white": Color(0.88, 0.88, 0.86, 0.65), "red": Color(0.7, 0.06, 0.06, 0.7), "blue": Color(0.08, 0.27, 0.56, 0.7)}
+const LOOKS := {"black": Color(0.035, 0.035, 0.04, 0.88), "white": Color(0.88, 0.88, 0.86, 0.84), "red": Color(0.7, 0.06, 0.06, 0.88), "blue": Color(0.08, 0.27, 0.56, 0.88)}
 # where the middle of it is, from half way between its feet: open, folded (measured, so it stays over its own spot)
-const MID := Vector2(0.0, 0.0)
+const MID := Vector2(-0.0288, 0.0)
 
 
 # ---------------------------------------------------------------- how it folds
@@ -75,21 +76,30 @@ static func at(u: float) -> Dictionary:
 	return {"B": B, "C": C, "foot": B + ((l["foot"] as Vector2) - l["B"]).rotated(leg), "turn": turn, "leg": leg}
 
 
+# How high the end of a leg is over the ground when the leg leans by `a`.
+static func _stands(a: float) -> float:
+	return SOLE + (TIP - SOLE) * absf(sin(a))
+
+
 # {part: its place}: front +z, the ground at y = 0, half way between the feet at z = 0 (then moved on by MID).
 static func places(u: float) -> Dictionary:
 	var k := at(u)
 	var l := _laid
 	var foot: Vector2 = k["foot"]
-	var lean := atan2(foot.x, foot.y)   # (both feet on the ground)
-	var mid := foot.length() * 0.5 - lerpf(MID.y, MID.x, u)
+	var way := _rear_way() + float(k["leg"])
+	var level := atan2(foot.x, foot.y)
+	var lean := level
+	for i in 3:   # (both feet on the ground: they lean differently, so their ends are not quite level)
+		lean = level - asin((_stands(lean + way) - _stands(lean)) / foot.length())
+	var mid := foot.length() * cos(level - lean) * 0.5 - lerpf(MID.y, MID.x, u)
 	# the frame's own node: y up its tube, z out of its front
-	var frame := Transform3D(Basis(Vector3.RIGHT, -lean), Vector3(0, TIP, mid))
+	var frame := Transform3D(Basis(Vector3.RIGHT, -lean), Vector3(0, _stands(lean), mid))
 	var put := func(p: Vector2, turned: float) -> Transform3D: return frame * Transform3D(Basis(Vector3.RIGHT, turned), Vector3(0, p.x, -p.y))
 	return {
 		"Frame": frame,
 		# (open, the seat lies level: its own z is forward)
 		"Seat": put.call(l["A"], deg_to_rad(LEAN) - float(k["turn"])),
-		"Rear": put.call(foot, -(_rear_way() + float(k["leg"]))),
+		"Rear": put.call(foot, -way),
 		"Link": put.call(l["D"], -((k["C"] as Vector2) - l["D"]).angle()),
 	}
 
@@ -115,23 +125,24 @@ static func build(k: Dictionary, look: String) -> void:
 	var l := _laid
 	var steel := c.lightened(0.05)
 	for sx: float in [-1.0, 1.0]:   # the links: flat bars between the rear legs and the frame
-		_bar(MS._s(k, "x_enamel", "Link"), sx * (HALF + REAR) * 0.5, Vector2.ZERO, Vector2(l["link"], 0), 0.0085, 0.0042, steel)
+		_bar(MS._s(k, "x_plastic", "Link"), sx * LINK, Vector2.ZERO, Vector2(l["link"], 0), 0.0085, 0.0042, steel)
 
 
 # How high the tube is over the front foot, x from the middle, and its path: straight up, then over in a round arch.
 static func _arch(t: float) -> Vector2:   # (t 0..1: from where it starts to bend to the middle of its top)
 	var a := t * PI * 0.5
-	return Vector2(HALF * pow(cos(a), 0.82), lerpf(BEND, TALL, pow(sin(a), 0.82)))
-const BEND := 0.655
+	return Vector2(HALF * pow(cos(a), SQUARE), lerpf(BEND, TALL, pow(sin(a), SQUARE)))
+const BEND := 0.7
+const SQUARE := 0.74   # (1 a true ellipse, less a flatter top and fuller shoulders)
 
 
 static func _arch_y(x: float) -> float:
 	var f := clampf(absf(x) / HALF, 0.0, 1.0)
-	return lerpf(BEND, TALL, pow(sin(acos(pow(f, 1.0 / 0.82))), 0.82))
+	return lerpf(BEND, TALL, pow(sin(acos(pow(f, 1.0 / SQUARE))), SQUARE))
 
 
 static func _frame(k: Dictionary, c: Color, rubber: Color) -> void:
-	var st := MS._s(k, "x_enamel", "Frame")
+	var st := MS._s(k, "x_plastic", "Frame")
 	var pts := [Vector3(-HALF, 0.0, 0)]
 	for i in 17:
 		var p := _arch(i / 16.0)
@@ -144,27 +155,29 @@ static func _frame(k: Dictionary, c: Color, rubber: Color) -> void:
 	FK.sweep(st, [Vector3(-HALF, 0.19, 0), Vector3(HALF, 0.19, 0)], [0.0078, 0.0078], c, 10, 0.2, Vector3.BACK, false)
 	for sx: float in [-1.0, 1.0]:
 		_foot(k, "Frame", Vector3(sx * HALF, 0, 0), rubber)
-		for y: float in [(_laid["A"] as Vector2).x, (_laid["D"] as Vector2).x]:
-			_rivet(k, "Frame", Vector3(sx * (HALF + R - 0.001), y, 0), sx, c)
-	# the back: a pressed panel that fills the arch, a little hollow, its lower edge rolled
+		_rivet(k, "Frame", Vector3(sx * (HALF + R - 0.001), (_laid["A"] as Vector2).x, 0), sx, c)
+		_rivet(k, "Frame", Vector3(sx * (LINK + 0.0018), (_laid["D"] as Vector2).x, 0), sx, c)
+	# the back: a pressed panel that fills the arch, hollow toward its lower edge (which is rolled), flat where it meets the tube
 	var cols := 20
 	var rows := 7
-	var low := func(x: float) -> float: return lerpf(0.612, 0.588, pow(absf(x) / HALF, 2.0))
+	var low := func(x: float) -> float: return lerpf(0.7, 0.682, pow(absf(x) / HALF, 2.0))
+	var hollow := func(x: float, up: float) -> float: return -0.017 * (1.0 - pow(x / HALF, 2.0)) * (1.0 - pow(up, 2.2))
 	var skin := func(side: float) -> Callable:
 		return func(i: int, j: int) -> Array:
 			var x := -(HALF - 0.003) * cos(PI * j / cols)
 			var y0: float = low.call(x)
 			var y1 := _arch_y(x) - 0.003
-			var y := lerpf(y0, y1, [0.0, 0.05, 0.13, 0.3, 0.55, 0.8, 0.93, 1.0][i])
+			var up: float = [0.0, 0.05, 0.13, 0.3, 0.55, 0.8, 0.93, 1.0][i]
+			var y := lerpf(y0, y1, up)
 			var edge := minf(minf(y - y0, y1 - y), (HALF - absf(x)) * 0.8)
-			var z := -0.017 * (1.0 - pow(x / HALF, 2.0)) - 0.0035 * smoothstep(0.012, 0.024, edge)
+			var z: float = hollow.call(x, up) - 0.0035 * smoothstep(0.012, 0.024, edge)
 			return [Vector3(x, y, z + side * 0.0013), c, Vector2(x, y)]
 	MS._sheet(st, rows, cols, skin.call(1.0), Vector3.BACK, 0.3)
 	MS._sheet(st, rows, cols, skin.call(-1.0), Vector3.FORWARD, 0.35)
 	var roll := []
 	for j in cols + 1:
 		var x := -(HALF - 0.003) * cos(PI * j / cols)
-		roll.append(Vector3(x, float(low.call(x)) - 0.001, -0.017 * (1.0 - pow(x / HALF, 2.0))))
+		roll.append(Vector3(x, float(low.call(x)) - 0.001, hollow.call(x, 0.0)))
 	FK.sweep(st, roll, roll.map(func(_p) -> float: return 0.0036), c, 8, 0.4, Vector3.BACK)
 
 
@@ -183,7 +196,7 @@ static func _loop(inset: float, n: int, i: int) -> Vector2:
 
 
 static func _seat(k: Dictionary, c: Color) -> void:
-	var st := MS._s(k, "x_enamel", "Seat")
+	var st := MS._s(k, "x_plastic", "Seat")
 	var n := 32
 	# [how much of the loop (0 its middle), inset, height over A, a new smooth group?]
 	var prof := [[0.0, 0.03, -0.0075], [0.45, 0.03, -0.0068], [0.8, 0.03, -0.004], [1.0, 0.03, -0.001], [1.0, 0.016, 0.0], [1.0, 0.007, -0.0025], [1.0, 0.0015, -0.0085], [1.0, 0.0, -0.016],
@@ -201,31 +214,32 @@ static func _seat(k: Dictionary, c: Color) -> void:
 			var d: Array = spot.call(i, j + 1)
 			var e: Array = spot.call(i + 1, j + 1)
 			# (outward: the loops go out, down and back in underneath)
-			var way := ((b[0] as Vector3) - a[0] + e[0] - d[0]).cross((e[0] as Vector3) - b[0] + d[0] - a[0])
+			var way: Vector3 = ((b[0] as Vector3) - a[0] + e[0] - d[0]).cross((e[0] as Vector3) - b[0] + d[0] - a[0])
 			if (a[0] as Vector3).distance_to(d[0]) > 1e-5:
 				FK.tri(st, a, b, d, way)
 			if (b[0] as Vector3).distance_to(e[0]) > 1e-5:
 				FK.tri(st, d, b, e, way)
 	for sx: float in [-1.0, 1.0]:   # the pin it turns on, across to the frame
-		FK.sweep(st, [Vector3(sx * (SEAT - 0.003), 0, 0), Vector3(sx * (HALF - R + 0.003), 0, 0)], [0.0055, 0.0055], c, 8, 0.6, Vector3.UP)
+		FK.sweep(st, [Vector3(sx * (SEAT - 0.007), 0, 0), Vector3(sx * (HALF - R + 0.003), 0, 0)], [0.0055, 0.0055], c, 8, 0.6, Vector3.UP)
 
 
 static func _rear(k: Dictionary, c: Color, rubber: Color) -> void:
-	var st := MS._s(k, "x_enamel", "Rear")
+	var st := MS._s(k, "x_plastic", "Rear")
 	var l := _laid
 	var way := _rear_way()
 	var into := func(p: Vector2) -> Vector2: return (p - (l["foot"] as Vector2)).rotated(-way)   # (along the leg, and behind it)
 	var B: Vector2 = into.call(l["B"])
 	var C: Vector2 = into.call(l["C"])
-	var top := C.x + 0.017
+	var top := C.x + 0.03
 	for sx: float in [-1.0, 1.0]:
 		FK.sweep(st, [Vector3(sx * REAR, 0, 0), Vector3(sx * REAR, top - 0.006, 0), Vector3(sx * REAR, top - 0.001, 0), Vector3(sx * REAR, top + 0.003, 0)], [R, R, R * 0.8, R * 0.42], c, 12, 0.1, Vector3.BACK)
 		_foot(k, "Rear", Vector3(sx * REAR, 0, 0), rubber)
-		# an ear for each pin: the seat's inside the leg, the link's outside
-		_bar(st, sx * (REAR - R - 0.0012), Vector2(B.x, 0), B, 0.0095, 0.003, c)
-		_bar(st, sx * (REAR + R + 0.0006), Vector2(C.x, 0), C, 0.0085, 0.003, c)
-		FK.sweep(st, [Vector3(sx * (SEAT - 0.003), B.x, -B.y), Vector3(sx * (REAR - R + 0.002), B.x, -B.y)], [0.005, 0.005], c, 8, 0.6, Vector3.UP)
-		_rivet(k, "Rear", Vector3(sx * ((HALF + REAR) * 0.5 + 0.0015), C.x, -C.y), sx, c)
+		# an ear for each pin, on the leg's inner side: the seat's and the link's
+		_bar(st, sx * (REAR - R + 0.0006), Vector2(B.x, 0), B, 0.0095, 0.003, c)
+		_bar(st, sx * (REAR - R + 0.0006), Vector2(C.x, 0), C, 0.0085, 0.003, c)
+		FK.sweep(st, [Vector3(sx * (SEAT - 0.007), B.x, -B.y), Vector3(sx * (REAR - R + 0.002), B.x, -B.y)], [0.0055, 0.0055], c, 8, 0.6, Vector3.UP)
+		for y: float in [B.x, C.x]:
+			_rivet(k, "Rear", Vector3(sx * (REAR + R - 0.001), y, 0), sx, c)
 	FK.sweep(st, [Vector3(-REAR, 0.165, 0), Vector3(REAR, 0.165, 0)], [0.0078, 0.0078], c, 10, 0.2, Vector3.BACK, false)
 
 
@@ -251,13 +265,13 @@ static func _bar(st: SurfaceTool, x: float, a: Vector2, b: Vector2, r: float, th
 		FK.quad(st, put.call(p, -1.0), put.call(q, -1.0), put.call(q, 1.0), put.call(p, 1.0), Vector3(0, o.x, -o.y))
 
 
-# A rubber foot: a cap over the tube's end, round underneath, its middle where the tube starts.
+# A rubber foot: a boot over the tube's end, its sole round at the edge (_stands), the end of the leg in its middle.
 static func _foot(k: Dictionary, part: String, p: Vector3, c: Color) -> void:
-	var prof := [[0.0, -TIP, c]]
-	for i in range(1, 6):
+	var prof := [[0.0, -SOLE, c]]
+	for i in 6:
 		var a := PI * 0.5 * i / 5.0
-		prof.append([sin(a) * TIP, -cos(a) * TIP])
-	prof.append_array([[TIP, 0.004], [TIP - 0.001, 0.034], [TIP - 0.0025, 0.0365], [R - 0.001, 0.037]])
+		prof.append([TIP - SOLE + sin(a) * SOLE, -cos(a) * SOLE])
+	prof.append_array([[TIP - 0.0003, 0.007], [TIP - 0.0026, 0.0115], [TIP - 0.003, 0.034], [TIP - 0.004, 0.0362], [R - 0.001, 0.0367]])
 	MS._turn(MS._s(k, "x_plastic", part), Transform3D(Basis(), p), prof, 14)
 
 

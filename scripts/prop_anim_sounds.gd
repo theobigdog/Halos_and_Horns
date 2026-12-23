@@ -83,7 +83,7 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"y_fwump": buf = _cloth_sound(rng, true)
 			"y_latch": buf = _clack(rng, 0.09)
 			"y_strap": buf = _clack(rng, 0.05)
-			"y_creak": buf = _creak(rng)   # (the folding chair)
+			"y_creak": buf = _hinge(rng)   # (the folding chair)
 			"y_clank": buf = _clank(rng)
 			"y_cheep": buf = _chirps([[0.0, 3300.0, 4300.0, 0.09]])
 			"y_chirps": buf = _chirps([[0.0, 3000.0, 4500.0, 0.1], [0.19, 3300.0, 4700.0, 0.09], [0.36, 4600.0, 3100.0, 0.07], [0.44, 3300.0, 4900.0, 0.13]])
@@ -1185,7 +1185,7 @@ static func _cloth_sound(rng: RandomNumberGenerator, snap: bool) -> PackedFloat3
 
 
 # A dry steel hinge: a run of little catches, closer together as it goes.
-static func _creak(rng: RandomNumberGenerator) -> PackedFloat32Array:
+static func _hinge(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var b := _new(0.62)
 	var t := 0.02
 	while t < 0.52:

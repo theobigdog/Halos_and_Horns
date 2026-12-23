@@ -108,7 +108,7 @@ const PROPS := [
 		"prop:sport_basketball", "prop:sport_beachball", "prop:sport_bicycle", "prop:sport_tricycle",   # (Dec 21: sports_props.gd)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",
-		"prop:yard_umbrella_red", "prop:yard_umbrella_rainbow",
+		"prop:yard_umbrella_red", "prop:yard_umbrella_rainbow", "prop:yard_chair_black", "prop:yard_chair_black#1",   # (#1: folded)
 		# (Dec 20: the tools, tool_props.gd)
 		"prop:tool_axe_felling", "prop:tool_axe_medieval", "prop:tool_axe_maul", "prop:tool_axe_block", "prop:tool_hammer_claw",
 		"prop:tool_hammer_sledge", "prop:tool_hammer_smith", "prop:tool_hammer_mallet", "prop:tool_pickaxe", "prop:tool_pickaxe_medieval",
@@ -239,7 +239,7 @@ func _run() -> void:
 			var b: Node3D
 			if kind.begins_with("prop:"):
 				b = Node3D.new()   # (a prop has no looks: looks 1-3 come out the same and are skipped)
-				b.add_child(PropLib.make_visual(kind.substr(5)))
+				b.add_child(PropLib.make_visual(PropLib.with_state(kind.substr(5), int(kind.get_slice("#", 1)) if "#" in kind else 0)))
 			elif kind.begins_with("border:"):
 				var rk: String = kind.substr(7).trim_suffix("+rough")
 				var rs: Vector3 = GroundBlock.DEFAULT_SIZES[rk]

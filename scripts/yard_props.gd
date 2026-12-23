@@ -15,7 +15,7 @@ const Chair = preload("res://scripts/yard_chair.gd")
 const PLANTED := {"shape": "cylinder", "radius": 0.27, "height": 2.23, "fixed": true}
 # (one placed folded has a slim solid of its own: prop_library.gd with_state. Folded or opened with E, a chair keeps the solid it
 # came with, as every prop that opens does: nobody is pushed or caught in it.)
-const FOLDS := {"shut": Vector3(0.48, 0.85, 0.2)}
+const FOLDS := {"shut": Vector3(0.494, 0.89, 0.145)}
 
 # id: [label, size (measured: built_size()), E kind, its palette sections, whatever more its type says]
 const SPECS := {
@@ -26,10 +26,10 @@ const SPECS := {
 	"yard_umbrella_blue": ["Beach umbrella (blue and white)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
 	"yard_umbrella_yellow": ["Beach umbrella (yellow and white)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
 	"yard_umbrella_rainbow": ["Beach umbrella (rainbow)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
-	"yard_chair_black": ["Folding chair (black)", Vector3(0.48, 0.77, 0.46), "y_fold", ["Furniture", "Playground"], FOLDS],
-	"yard_chair_white": ["Folding chair (white)", Vector3(0.48, 0.77, 0.46), "y_fold", ["Furniture", "Playground"], FOLDS],
-	"yard_chair_red": ["Folding chair (red)", Vector3(0.48, 0.77, 0.46), "y_fold", ["Furniture", "Playground"], FOLDS],
-	"yard_chair_blue": ["Folding chair (blue)", Vector3(0.48, 0.77, 0.46), "y_fold", ["Furniture", "Playground"], FOLDS],
+	"yard_chair_black": ["Folding chair (black)", Vector3(0.494, 0.764, 0.4975), "y_fold", ["Furniture", "Playground"], FOLDS],
+	"yard_chair_white": ["Folding chair (white)", Vector3(0.494, 0.764, 0.4975), "y_fold", ["Furniture", "Playground"], FOLDS],
+	"yard_chair_red": ["Folding chair (red)", Vector3(0.494, 0.764, 0.4975), "y_fold", ["Furniture", "Playground"], FOLDS],
+	"yard_chair_blue": ["Folding chair (blue)", Vector3(0.494, 0.764, 0.4975), "y_fold", ["Furniture", "Playground"], FOLDS],
 }
 
 static var _cache := {}
