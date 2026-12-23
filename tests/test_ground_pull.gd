@@ -42,15 +42,17 @@ func _run() -> void:
 		{"type": "ground", "pos": [2, 0, 1], "rot": [0, 20, 0], "size": [4, 0.3, 4], "look": 0, "grow": 6},
 		{"type": "ground", "pos": [-9, 0, 4], "size": [4, 0.3, 4], "look": 0, "edge": 6.0},
 		{"type": "ground", "pos": [12, 0, -9], "size": [4, 0.3, 4], "look": 2},
+		{"type": "ground", "pos": [3, 0, 8], "size": [4, 0.3, 4], "look": 0, "round": 100},   # (Dec 22: ground_outline.gd)
+		{"type": "ground", "pos": [-3, 0, -8], "size": [4, 0.3, 4], "look": 0, "edge": 2.0, "round": 100, "crop": [0, 1, 0, 0]},
 		{"type": "block", "pos": [0, 9, 0], "size": [1, 1, 1], "rot": [0, 0, 0], "color": "#888888"}])
 	ed.enter(MapData.clean(m))
 	await frames(3)
-	var first: int = ed.map["pieces"].size() - 4
+	var first: int = ed.map["pieces"].size() - 6
 
 	var worst := {}
-	for n in 2:
-		var i := first + n
-		var name: String = ["grass, bent over hills", "a block with ragged edges"][n]
+	for n in 4:
+		var i: int = first + [0, 1, 3, 4][n]
+		var name: String = ["grass, bent over hills", "a block with ragged edges", "a circle of grass", "a ragged circle, one side cropped"][n]
 		worst[name] = await _pull(i, name)
 	# the edge pulled by its tab, two blocks at once, and Esc
 	await _together(first)

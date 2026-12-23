@@ -1789,15 +1789,8 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	var sz := MapData.vec(p.get("size", [4, 0.06, 4]))
 	var body := StaticBody3D.new()
 	body.add_to_group("ice")
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = sz
-	cs.shape = box
-	body.add_child(cs)
 	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = sz
-	mi.mesh = mesh
+	WaterSheet.lay(body, mi, sz, GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.78, 0.9, 1.0, 0.72)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1813,7 +1806,8 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 
 # A sheet of water: the ice's shape, but rippling and not slippery (water_sheet.gd).
 static func make_water(p: Dictionary) -> StaticBody3D:
-	return WaterSheet.make(MapData.vec(p.get("size", [4, 0.06, 4])), int(p.get("flow", 0)))
+	var sz := MapData.vec(p.get("size", [4, 0.06, 4]))
+	return WaterSheet.make(sz, int(p.get("flow", 0)), GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 
 
 # A placed light: the light itself (no shadows: lots of them stay cheap), plus, in Creative only, a
@@ -1992,6 +1986,8 @@ func ground_height(at: Vector2) -> float:
 			if not GroundBlock.RunBend.covers(p, Vector2(local.x, local.z), margin):
 				continue
 		elif absf(local.x) > sz.x * 0.5 - margin or absf(local.z) > sz.z * 0.5 - margin:
+			continue
+		elif GroundBlock.Outline.on(p) and not GroundBlock.Outline.covers(p, sz, Vector2(local.x, local.z), margin):   # (round corners, a side cropped)
 			continue
 		if p.has("cells"):   # (a hole cut in the block: nothing to stand on there)
 			var cell := float(p.get("cell", 1.0))

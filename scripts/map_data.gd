@@ -484,7 +484,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if GroundBlock.kind_of(c) in GroundBlock.GRASSES and typeof(p.get("grow")) in [TYPE_INT, TYPE_FLOAT]:
 				# the grass slider, moss (0) to a wildflower meadow (Dec 21, grass_growth.gd). An older messy or meadow piece
 				# keeps its kind until it has one; from then on it is plain grass, and the lawn's own place is no key at all
-				var grow := int(_num(p.get("grow"), 0.0, float(GroundBlock.GrassGrowth.MOST), float(GroundBlock.GrassGrowth.LAWN)))
+				var grow := int(_num(p.get("grow"), 0.0, float(GroundBlock.GrassGrowth.KEMPT), float(GroundBlock.GrassGrowth.LAWN)))
 				c["look"] = GroundBlock.KINDS.keys().find("grass")
 				if grow != GroundBlock.GrassGrowth.LAWN:
 					c["grow"] = grow
@@ -498,6 +498,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var straight := int(_num(p.get("straight"), 0.0, 15.0, 0.0))   # sides that don't blend (bits N E S W: Ted, Dec 13)
 			if straight > 0:
 				c["straight"] = straight
+			GroundBlock.Outline.clean(p, c)   # ("round" corners, a "crop" off its sides: Dec 22, ground_outline.gd)
 			if GroundBlock.takes_bend(GroundBlock.kind_of(c)):   # (a run that curves, or is cut to meet another: Ted, Dec 21, run_bend.gd)
 				var ends: Array = p["cut"] if typeof(p.get("cut")) == TYPE_ARRAY and p["cut"].size() == 2 else [0.0, 0.0]
 				var most: float = GroundBlock.RunBend.MOST_CUT
@@ -586,6 +587,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var fl := int(_num(p.get("flow"), 0, 10, 0))
 				if fl > 0:
 					c["flow"] = fl   # still (0) .. a roaring river (10), along its own x (RL 27 note 6)
+			GroundBlock.Outline.clean(p, c)
 		elif t in ["bouncy", "bouncy_once", "bouncy_super"]:
 			var pad_look := int(_num(p.get("look"), 0.0, {"bouncy": 7.0, "bouncy_once": 8.0, "bouncy_super": 11.0}[t], 0.0))
 			if pad_look > 0:

@@ -1501,7 +1501,7 @@ func _run() -> void:
 			and PvGround.KINDS.keys().find("red_earth") + 1 == PvGround.KINDS.keys().find("grass_messy") and PvGround.KINDS.keys().find("grass_meadow") + 1 == PvGround.KINDS.keys().find("hedge_tall")
 			and PvGround.KINDS.keys().find("border_cliff") + 1 == PvGround.KINDS.keys().find("hedge_tall_blossom")
 			and PvGround.KINDS.keys().find("border_bones") + 1 == PvGround.KINDS.keys().find("edge_quartz")
-			and PvGround.KINDS.keys().slice(PvGround.KINDS.keys().find("edge_hellfire") + 1) == PvGround.SOFT + ["border_cottages", "edge_books", "marble", "granite", "lava_flags", "lava_pool"]
+			and PvGround.KINDS.keys().slice(PvGround.KINDS.keys().find("edge_hellfire") + 1) == PvGround.SOFT + ["border_cottages", "edge_books", "marble", "granite", "lava_flags", "lava_pool", "bark_chips"]
 			and PvGround.KINDS.keys().all(func(k: String) -> bool: return k.begins_with("edge_") or k in PvGround.SOFT or k in PvGround.BORDERS or PvGround._KIND_ID.has(k)),
 			"new ground kinds are added at the end of the list (the fresh grave, hell's, the natural floors, the world border's, its heavenly and hellish ones, the quartz and hellfire edgings, foam and clouds, then the cottage backs, the row of books, marble and granite)")
 	var n42_grave: Node3D = PvGround.make("grave_mound", Vector3(1.0, 0.3, 2.1))
@@ -1784,8 +1784,12 @@ func _run() -> void:
 		var es: Vector3 = GroundBlock.DEFAULT_SIZES[kind]
 		var run := 12.0 if kind in GroundBlock.BORDERS else 40.0
 		pieces.append(["%d m of %s" % [int(run), kind], GroundBlock.make(kind, Vector3(run, es.y, es.z))])
-	for g in [0, 3, 9, 11, 13, 16, 18, 20]:   # (grass along its slider, moss to wildflowers: Dec 21, grass_growth.gd)
+	for g in [0, 3, 9, 11, 13, 16, 18, 20, 21]:   # (grass along its slider, moss to wildflowers: Dec 21, grass_growth.gd)
 		pieces.append(["12 m of grass at %d of 20" % g, GroundBlock.from_piece({"look": 0, "size": [12, 0.3, 12], "grow": g})])
+	for e in [["grass", {"round": 100}], ["bark_chips", {"round": 40}], ["parking", {"crop": [0, 3, 0, 0]}], ["grass", {"round": 100, "edge": 1.0}],
+			["flowerbed", {"round": 100}], ["landscaping", {"round": 100}], ["dirt", {"round": 100, "smooth": 2.0}]]:   # (round corners, a side cropped: Dec 22)
+		var es: float = 12.0 if e[0] in ["flowerbed", "landscaping"] else 40.0
+		pieces.append(["%d m of %s, %s" % [int(es), e[0], e[1].keys()], GroundBlock.from_piece({"type": "ground", "look": GroundBlock.KINDS.keys().find(e[0]), "size": [es, 0.3, es]}.merged(e[1]))])
 	pieces.append(["60 m of meadow full of wildflowers", GroundBlock.from_piece({"look": 0, "size": [60, 0.3, 60], "grow": 18})])
 	for fk in ["marble", "granite"]:   # (every stone of a tile floor, Dec 21)
 		for st in GroundBlock.styles(fk).size():
