@@ -24,7 +24,12 @@ const BUILDERS := {
 	"medieval/rock_single_A": "_rock", "medieval/rock_single_B": "_rock", "medieval/rock_single_C": "_rock",
 	"medieval/rock_single_D": "_rock", "medieval/rock_single_E": "_rock",
 	"halloween/tree_pine_green_large": "_pine", "halloween/tree_pine_green_medium": "_pine", "halloween/tree_pine_green_small": "_pine",
-	"medieval/hill_single_A": "_hill", "medieval/hill_single_B": "_hill", "medieval/hill_single_C": "_hill",
+	"medieval/hill_single_A": "_land", "medieval/hill_single_B": "_land", "medieval/hill_single_C": "_land",
+	"medieval/hills_A": "_land", "medieval/hills_B": "_land", "medieval/hills_C": "_land",
+	"medieval/hills_A_trees": "_land", "medieval/hills_B_trees": "_land", "medieval/hills_C_trees": "_land",
+	"medieval/mountain_A": "_land", "medieval/mountain_A_grass": "_land", "medieval/mountain_A_grass_trees": "_land",
+	"medieval/mountain_B": "_land", "medieval/mountain_B_grass": "_land", "medieval/mountain_B_grass_trees": "_land",
+	"medieval/mountain_C": "_land", "medieval/mountain_C_grass": "_land", "medieval/mountain_C_grass_trees": "_land",
 }
 
 const DIR := "res://assets/textures/land/"
@@ -124,7 +129,7 @@ void fragment() {
 	c = mix(c, c * vec3(0.72, 0.8, 0.5), wet * smoothstep(0.3, 0.6, damp) * 0.7);   // (a green stain round it)
 	float cover = smoothstep(0.3, 0.85, n.y) * smoothstep(0.42, 0.8, damp + (g.r - 0.5) * 0.3) * mossy;
 	float mh;
-	vec4 mo = moss_fuzz(q, cover, max(fwidth(q.x), fwidth(q.y)), vec3(0.12, 0.17, 0.05), vec3(0.29, 0.36, 0.12), mh);
+	vec4 mo = moss_fuzz(q, cover, max(fwidth(q.x), fwidth(q.y)), vec3(0.15, 0.21, 0.065), vec3(0.31, 0.39, 0.13), mh);
 	c = mix(c, mo.rgb * mix(0.55, 1.0, open), mo.a);
 	n = normalize(mix(n, normalize(n0 + bump * 0.25), mo.a));
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
@@ -347,8 +352,9 @@ static func _faces_of(planes: Array) -> Array:
 
 
 # A stone: the shape inside `planes` with its edges broken off, between w0 and w1 deep.
-# {"v", "n", "e" (1 on a broken edge)}: loose triangles. `drop`: leave out faces looking this way (never seen).
-static func _solid(planes: Array, w0: float, w1: float, rng: RandomNumberGenerator, drop := Vector3.ZERO) -> Dictionary:
+# {"v", "n", "e" (1 on a broken edge)}: loose triangles. `drop`: leave out faces looking this way (never seen;
+# with `back` they stay, only their edges are plain).
+static func _solid(planes: Array, w0: float, w1: float, rng: RandomNumberGenerator, drop := Vector3.ZERO, back := false) -> Dictionary:
 	var faces := _faces_of(planes)
 	var all := planes.duplicate()
 	for x in faces.size():
@@ -369,7 +375,7 @@ static func _solid(planes: Array, w0: float, w1: float, rng: RandomNumberGenerat
 	var out := {"v": PackedVector3Array(), "n": PackedVector3Array(), "e": PackedFloat32Array()}
 	for f: Array in _faces_of(all):
 		var pl: Plane = all[f[0]]
-		if drop != Vector3.ZERO and pl.normal.dot(drop) > 0.6:
+		if drop != Vector3.ZERO and not back and pl.normal.dot(drop) > 0.6:
 			continue
 		var edge: bool = f[0] >= planes.size()
 		var poly: PackedVector3Array = f[1]
@@ -517,9 +523,22 @@ static func _rough(s: Dictionary, l: float, amp: float, seed: int) -> Dictionary
 	return {"v": out, "n": nout, "e": e}
 
 
-# Lay a stone into the bag. shade(p) (0..1): how open to the sky each corner is.
-static func _lay(bag: Bag, s: Dictionary, xf: Transform3D, col: Color, id: float, shade: Callable) -> void:
-	var v: PackedVector3Array = xf * (s["v"] as PackedVector3Array)
+# Lay a stone into the bag. shade(p) (0..1): how open to the sky each corner is. roof(p): the height it must stay under.
+# taper: how wide its top is against its foot.
+static func _lay(bag: Bag, s: Dictionary, xf: Transform3D, col: Color, id: float, shade: Callable, roof := Callable(), taper := 1.0) -> void:
+	var own: PackedVector3Array = s["v"]
+	if taper < 0.97:
+		own = own.duplicate()
+		for i in own.size():
+			own[i].x *= lerpf(1.0, taper, clampf(own[i].y * 2.0 + 0.5, 0.0, 1.0))
+	var v: PackedVector3Array = xf * own
+	if roof.is_valid():
+		var seen := {}
+		for i in v.size():
+			var key := Vector2i((Vector2(v[i].x, v[i].z) * 200.0).round())
+			if not seen.has(key):
+				seen[key] = roof.call(v[i])
+			v[i].y = minf(v[i].y, seen[key])
 	var nb := xf.basis.inverse().transposed()
 	var n: PackedVector3Array = Transform3D(nb, Vector3.ZERO) * (s["n"] as PackedVector3Array)
 	var e: PackedFloat32Array = s["e"]
@@ -533,6 +552,7 @@ static func _lay(bag: Bag, s: Dictionary, xf: Transform3D, col: Color, id: float
 
 # The quarry: a few shapes cut once and used over and over, turned and stretched.
 #   "bed"    1 m long, half a metre high, its broken front to +z (no back, it is never seen)
+#   "crag"   the same for a mountain: its breaks slope (it has a back: some columns are thin);  "slab" the same, level on top
 #   "field"  a loose stone about 1 m across, lying on y = 0;  "chip" a plainer one, for sizes under a hand and a half
 static var _shapes := {}
 
@@ -543,20 +563,21 @@ static func _quarry(kind: String) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kind) % 9973
 	var out := []
-	for i in 12 if kind == "bed" else 9:
+	for i in 12 if kind in ["bed", "crag", "slab"] else 9:
 		var pl := []
-		if kind == "bed":
+		if kind in ["bed", "crag", "slab"]:
+			var tall := kind != "bed"
 			var j := func(d: Vector3, off: float, wob: float) -> Plane:
 				var n := (d + Vector3(rng.randf_range(-wob, wob), rng.randf_range(-wob, wob), rng.randf_range(-wob, wob))).normalized()
 				return Plane(n, n.dot(d * off))
 			pl = [j.call(Vector3.BACK, 0.3, 0.17), j.call(Vector3.RIGHT, 0.5, 0.15), j.call(Vector3.LEFT, 0.5, 0.15),
-					j.call(Vector3.UP, 0.25, 0.055), j.call(Vector3.DOWN, 0.25, 0.055), Plane(Vector3.FORWARD, 0.3)]
+					j.call(Vector3.UP, 0.25, 0.24 if kind == "crag" else 0.055), j.call(Vector3.DOWN, 0.25, 0.24 if kind == "crag" else 0.055), Plane(Vector3.FORWARD, 0.3)]
 			# what frost has split off it: a corner or two, now and then a slice of its face
 			for q in rng.randi_range(2, 4):
 				var n := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.5, 0.9), rng.randf_range(0.5, 1.1)).normalized()
 				var far := n.dot(Vector3(signf(n.x) * 0.5, signf(n.y) * 0.25, 0.3))
 				pl.append(Plane(n, far - rng.randf_range(0.03, 0.12)))
-			out.append(_solid(pl, 0.012, 0.034, rng, Vector3.FORWARD))
+			out.append(_solid(pl, 0.012, 0.034, rng, Vector3.FORWARD, tall))
 		else:
 			pl = [Plane(Vector3.DOWN, 0.0)]
 			var m := rng.randi_range(8, 11) if kind == "field" else 7
@@ -706,7 +727,7 @@ static func _bag(k: Dictionary, m: String) -> Bag:
 # ---------------------------------------------------------------- loose rocks
 
 # A boulder of the old one's own planes, split into a few pieces along its bedding and a joint or two.
-static func _boulder(bag: Bag, r: Dictionary, seed: int, col: Color) -> void:
+static func _boulder(bag: Bag, r: Dictionary, seed: int, col: Color, coarse := 1.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var lo: Vector3 = r["lo"]
@@ -783,7 +804,7 @@ static func _boulder(bag: Bag, r: Dictionary, seed: int, col: Color) -> void:
 		var st := _solid(pl, 0.006 * sl, 0.018 * sl, rng)
 		if (st["v"] as PackedVector3Array).is_empty():
 			continue
-		st = _rough(st, clampf(0.13 * sl, 0.1, 0.34), 0.016 * sl, seed + i * 7)
+		st = _rough(st, clampf(0.13 * sl, 0.1, 0.34) * coarse, 0.016 * sl, seed + i * 7)
 		var slip := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * 0.009 * sl
 		var tone := rng.randf_range(0.9, 1.08)
 		var warm := rng.randf_range(0.97, 1.03)
@@ -848,21 +869,77 @@ static func _flat(tris: Array) -> Array:
 
 # ---------------------------------------------------------------- hills
 
-static func _hill(root: Node3D, id: String) -> void:
+static func _land(root: Node3D, id: String) -> void:
 	var sv: Dictionary = _village()._survey(id)
-	var seed := hash(id) % 100000
+	var seed := hash(id.trim_suffix("_trees")) % 100000   # (with or without its trees it is the same hill)
 	_build(root, id, func(k: Dictionary) -> void:
 		var cols: Array = sv["cols"]
 		for i in cols.size():
-			_column(k, cols[i], seed + i * 101, cols))
+			_column(k, cols[i], seed + i * 101, cols)
+		var rocks: Array = sv["rocks"]
+		var tint := GRANITE if not id.contains("hill") else Color(0.46, 0.435, 0.39)
+		for i in rocks.size():
+			_boulder(_bag(k, "granite"), rocks[i], seed + 7 + i * 13, tint, 1.6)
+		var trees: Array = sv["trees"]
+		if trees.is_empty():
+			return
+		var wood := SurfaceTool.new()
+		wood.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var core := CP._begin()
+		var body := P.begin()
+		for i in trees.size():
+			var t: Dictionary = trees[i]
+			_conifer(k, wood, core, t["at"], float(t["h"]) * 0.97, float(t["w"]) * 1.05, "green", seed + i * 31, false, body)
+		k["core"] = CP._end(core, true)
+		k["timber"] = wood.commit()
+		k["unseen"] = CP._end(body, false))
+
+
+# Where a column stands: its middle, and how far out its outline is all round, at the foot and at the top.
+static func _prof(col: Dictionary) -> Dictionary:
+	if not col.has("fl_prof"):
+		var VC := _village()
+		var top: PackedVector2Array = col["top"]
+		var bot: PackedVector2Array = col["bot"] if (col["bot"] as PackedVector2Array).size() > 2 else top
+		var c := Vector2.ZERO
+		for p in top:
+			c += p / top.size()
+		var rt: PackedFloat32Array = VC._radii(top, c, 96, 6)
+		var rb: PackedFloat32Array = VC._radii(bot, c, 96, 6)
+		var ym := INF
+		for i in 24:
+			var a := TAU * i / 24.0
+			ym = minf(ym, VC._top_at(col["tops"], c.x + cos(a) * rt[i * 4] * 0.97, c.y + sin(a) * rt[i * 4] * 0.97))
+		col["fl_prof"] = {"c": c, "rt": rt, "rb": rb, "foot": (col["lo"] as Vector3).y, "top": ym}
+	return col["fl_prof"]
+
+
+# Is p inside one of the other columns (so nobody will ever see it)?
+static func _buried(p: Vector3, col: Dictionary, others: Array) -> bool:
+	for o: Dictionary in others:
+		if is_same(o, col) or (o["top"] as PackedVector2Array).size() < 3:
+			continue
+		var f := _prof(o)
+		if p.y < float(f["foot"]) - 0.05 or p.y > (o["hi"] as Vector3).y:
+			continue
+		var d := Vector2(p.x, p.z) - (f["c"] as Vector2)
+		var i := int(fposmod(atan2(d.y, d.x) / TAU, 1.0) * 96.0) % 96
+		var r := lerpf(f["rb"][i], f["rt"][i], clampf((p.y - float(f["foot"])) / maxf(float(f["top"]) - float(f["foot"]), 0.01), 0.0, 1.0))
+		if d.length() < r - 0.22 and p.y < float(_village()._top_at(o["tops"], p.x, p.z)) - 0.02:
+			return true
+	return false
 
 
 # One column of a hill. Its top is refined_village_c's own (built there and taken over, so nobody stands a hair higher or
 # lower); below it a rolled lip of turf, soil with stones and roots in it, and beds of broken sandstone down to the foot.
-static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -> void:
+static func _column(k: Dictionary, col: Dictionary, seed: int, others: Array) -> void:
 	var VC := _village()
+	if (col["top"] as PackedVector2Array).size() < 3:
+		return
+	var lawn: bool = col["grass"]
+	var many := others.size() > 1   # (a group: each a little plainer, or it would add up)
 	var old := {}
-	VC._column(old, col, seed, _others)
+	VC._column(old, col, seed, others)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed + 9
 	var no := FastNoiseLite.new()
@@ -895,8 +972,9 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 			var ns := []
 			for q in 3:
 				ns.append((top_n[Vector3i((ov[i + q] * 500.0).round())] as Vector3).normalized())
-			var g := Color(GRASS.r, GRASS.g, GRASS.b, 1.0)
-			turf.tri(ov[i], ov[i + 1], ov[i + 2], ns[0], ns[1], ns[2], g, g, g)
+			var g := Color(GRASS.r, GRASS.g, GRASS.b, 1.0) if lawn else Color(rock_col.r, rock_col.g, rock_col.b, 0.2)
+			var u := Vector2(seed % 40, 1.0)
+			(turf if lawn else stone).tri(ov[i], ov[i + 1], ov[i + 2], ns[0], ns[1], ns[2], g, g, g, u, u, u)
 	# which way is out, at each corner of the rim
 	var outs := PackedVector3Array()
 	for i in rn:
@@ -908,7 +986,7 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 	for p: Vector3 in rim:
 		ymin = minf(ymin, p.y)
 	var foot: float = (col["lo"] as Vector3).y
-	var soil := minf(0.46, (ymin - foot) * 0.34)
+	var soil := minf(0.46, (ymin - foot) * 0.34) if lawn else 0.07
 	var sub := 2
 	var m := rn * sub
 	var rows := []   # per row: [points, normals, colour, open]
@@ -916,6 +994,12 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		rows.append([[], [], Color(), 1.0])
 	var g1 := Color(GRASS.r, GRASS.g, GRASS.b, 1.0)
 	var so := Color(GRASS.r, GRASS.g, GRASS.b, 0.0)
+	# (a spire: everything that reaches inward does so less)
+	var thin := 1.0
+	for i in rn:
+		thin = minf(thin, clampf(Vector2((rim[i] as Vector3).x - c.x, (rim[i] as Vector3).z - c.z).length() / 1.2, 0.15, 1.0))
+	if not lawn:
+		g1 = Color(rock_col.r, rock_col.g, rock_col.b, 0.5)
 	for i in m:
 		var f := float(i % sub) / sub
 		var p: Vector3 = (rim[i / sub] as Vector3).lerp(rim[(i / sub + 1) % rn], f)
@@ -926,6 +1010,9 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		var dirt := 0.05 * no.get_noise_2d(i * 0.5, 9.0)
 		var set_ := [[0.0, 0.0, 1.0, g1, 1.0], [0.032, -0.02, 0.62, g1, 1.0], [0.045 + 0.02 * rag, -0.07, 0.1, g1, 0.95], [0.035, -hang, -0.25, g1, 0.7],
 				[-0.06, -hang - 0.01, -0.8, so, 0.3], [-0.1 + dirt, -soil * 0.72, 0.05, so, 0.85], [-0.17 + dirt, -soil - 0.12, 0.1, so, 0.5]]
+		if not lawn:   # (bare rock: its edge broken off)
+			set_ = [[0.0, 0.0, 1.0, g1, 1.0], [0.01 + 0.03 * rag, -0.03, 0.6, g1, 1.0], [0.02 + 0.04 * rag, -0.1, 0.1, g1, 1.0], [0.0, -0.17 - 0.1 * rag, -0.1, g1, 0.8],
+					[-0.1 * thin, -0.25 - 0.1 * rag, -0.4, g1, 0.4], [-0.2 * thin, -0.3 - 0.1 * rag, -0.4, g1, 0.2], [-0.3 * thin, -0.42, -0.2, g1, 0.1]]
 		for q in 7:
 			var s: Array = set_[q]
 			(rows[q][0] as Array).append(p + o * float(s[0]) + Vector3.UP * float(s[1]))
@@ -937,14 +1024,17 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		var B: Array = rows[q + 1][0]
 		var na: Array = rows[q][1]
 		var nb: Array = rows[q + 1][1]
-		var ua := Vector2(0, rows[q][3])
-		var ub := Vector2(0, rows[q + 1][3])
+		var ua := Vector2(seed % 40, rows[q][3])
+		var ub := Vector2(seed % 40, rows[q + 1][3])
+		var lip := turf if lawn else stone
 		for i in m:
 			var j := (i + 1) % m
+			if many and q > 1 and _buried((A[i] as Vector3) + outs[i / sub] * 0.1, col, others) and _buried((A[j] as Vector3) + outs[(j / sub) % rn] * 0.1, col, others):
+				continue
 			var ca: Color = rows[q][2]
 			var cb: Color = rows[q + 1][2]
-			turf.tri(A[i], A[j], B[j], na[i], na[j], nb[j], ca, ca, cb, ua, ua, ub)
-			turf.tri(A[i], B[j], B[i], na[i], nb[j], nb[i], ca, cb, cb, ua, ub, ub)
+			lip.tri(A[i], A[j], B[j], na[i], na[j], nb[j], ca, ca, cb, ua, ua, ub)
+			lip.tri(A[i], B[j], B[i], na[i], nb[j], nb[i], ca, cb, cb, ua, ub, ub)
 	# the outline at the foot, and between
 	var cc := Vector2(c.x, c.z)
 	var bot: PackedVector2Array = col["bot"] if (col["bot"] as PackedVector2Array).size() > 2 else col["top"]
@@ -961,42 +1051,74 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		var r := lerpf(rb, rt, clampf((y - foot) / maxf(ymin - foot, 0.01), 0.0, 1.0)) - 0.05
 		return Vector3(cc.x + cos(a) * r, y, cc.y + sin(a) * r)
 	var rock_top := ymin - soil
-	# the core: what shows in a joint
+	# (a top that slopes: how high the rock goes, all round)
+	var tops_at := PackedFloat32Array()
+	var ymax := -INF
+	for i in na_:
+		var best := INF
+		var yb := ymin
+		var d := Vector2.from_angle(TAU * i / na_)
+		for p: Vector3 in rim:
+			var q := Vector2(p.x - cc.x, p.z - cc.y).normalized().distance_squared_to(d)
+			if q < best:
+				best = q
+				yb = p.y
+		tops_at.append(yb - soil)
+		ymax = maxf(ymax, yb - soil)
+	var top_at := func(a: float) -> float: return tops_at[int(roundf(fposmod(a / TAU, 1.0) * na_)) % na_]
+	# the core: what shows in a joint, closed against the soil above it by a ledge
 	var core_n := 40
+	var sunk := 0.24 if col["hill"] else 0.36 * thin   # (granite's pillars stand further in and out)
 	for i in core_n:
 		var a0 := TAU * i / core_n
 		var a1 := TAU * (i + 1) / core_n
-		var ps := []
-		for q: Array in [[a0, foot], [a1, foot], [a1, rock_top + 0.06], [a0, rock_top + 0.06]]:
-			var p: Vector3 = at.call(q[0], q[1])
-			ps.append(p - Vector3(cos(q[0]), 0, sin(q[0])) * 0.24)
-		var o := Vector3(cos((a0 + a1) * 0.5), 0, sin((a0 + a1) * 0.5))
-		var dk := Color(rock_col.r * 0.8, rock_col.g * 0.76, rock_col.b * 0.72, 0.0)
-		var u0 := Vector2(1, 0.3)
-		stone.tri(ps[0], ps[1], ps[2], o, o, o, dk, dk, dk, u0, u0, u0)
-		stone.tri(ps[0], ps[2], ps[3], o, o, o, dk, dk, dk, u0, u0, u0)
-	# a ledge closes the core to the soil above it
-	for i in core_n:
-		var a0 := TAU * i / core_n
-		var a1 := TAU * (i + 1) / core_n
-		var q0: Vector3 = at.call(a0, rock_top + 0.06)
-		var q1: Vector3 = at.call(a1, rock_top + 0.06)
 		var o0 := Vector3(cos(a0), 0, sin(a0))
 		var o1 := Vector3(cos(a1), 0, sin(a1))
-		var dk := Color(SOIL.r, SOIL.g, SOIL.b, 0.0)
+		var t0: float = float(top_at.call(a0)) + (0.06 if lawn else -0.3 * thin)
+		var t1: float = float(top_at.call(a1)) + (0.06 if lawn else -0.3 * thin)
+		var q0: Vector3 = at.call(a0, t0)
+		var q1: Vector3 = at.call(a1, t1)
+		var f0: Vector3 = at.call(a0, foot)
+		var f1: Vector3 = at.call(a1, foot)
+		if many and col["hill"] and _buried(q0 + Vector3.DOWN * 0.1, col, others) and _buried(q1 + Vector3.DOWN * 0.1, col, others) and _buried(f0, col, others) and _buried(f1, col, others):
+			continue
+		var o := (o0 + o1).normalized()
+		var dk := Color(rock_col.r * 0.8, rock_col.g * 0.76, rock_col.b * 0.72, 0.0)
 		var u0 := Vector2(1, 0.3)
-		stone.tri(q0 - o0 * 0.3, q1 - o1 * 0.3, q1 - o1 * 0.08, Vector3.UP, Vector3.UP, Vector3.UP, dk, dk, dk, u0, u0, u0)
-		stone.tri(q0 - o0 * 0.3, q1 - o1 * 0.08, q0 - o0 * 0.08, Vector3.UP, Vector3.UP, Vector3.UP, dk, dk, dk, u0, u0, u0)
+		if col["hill"]:
+			stone.tri(f0 - o0 * sunk, f1 - o1 * sunk, q1 - o1 * sunk, o, o, o, dk, dk, dk, u0, u0, u0)
+			stone.tri(f0 - o0 * sunk, q1 - o1 * sunk, q0 - o0 * sunk, o, o, o, dk, dk, dk, u0, u0, u0)
+		else:   # (granite's own face: where a pillar has fallen away you see more rock, not a hole)
+			var fc := Color(rock_col.r * 0.93, rock_col.g * 0.92, rock_col.b * 0.9, 0.0)
+			var uf := Vector2(seed % 40, 0.72)
+			var bump := func(at_: int, h: int) -> float: return 0.0 if h == 0 or h == 3 else no.get_noise_2d((at_ % core_n) * 3.7, h * 5.1) * 0.22 * thin
+			for h in 3:
+				var A := f0.lerp(q0, h / 3.0) - o0 * (sunk + float(bump.call(i, h)))
+				var B := f1.lerp(q1, h / 3.0) - o1 * (sunk + float(bump.call(i + 1, h)))
+				var C := f1.lerp(q1, (h + 1) / 3.0) - o1 * (sunk + float(bump.call(i + 1, h + 1)))
+				var D := f0.lerp(q0, (h + 1) / 3.0) - o0 * (sunk + float(bump.call(i, h + 1)))
+				if many and _buried(A, col, others) and _buried(B, col, others) and _buried(C + Vector3.DOWN * 0.1, col, others) and _buried(D + Vector3.DOWN * 0.1, col, others):
+					continue
+				for t: Array in [[A, B, C], [A, C, D]]:
+					var tn := ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3)).normalized()
+					if tn.dot(o) < 0.0:
+						tn = -tn
+					stone.tri(t[0], t[1], t[2], tn, tn, tn, fc, fc, fc, uf, uf, uf)
+		var sd := Color(SOIL.r, SOIL.g, SOIL.b, 0.0) if lawn else dk
+		stone.tri(q0 - o0 * (sunk + 0.06), q1 - o1 * (sunk + 0.06), q1 - o1 * 0.08, Vector3.UP, Vector3.UP, Vector3.UP, sd, sd, sd, u0, u0, u0)
+		stone.tri(q0 - o0 * (sunk + 0.06), q1 - o1 * 0.08, q0 - o0 * 0.08, Vector3.UP, Vector3.UP, Vector3.UP, sd, sd, sd, u0, u0, u0)
+	var phase := rng.randf() * TAU
+	if not col["hill"]:
+		_crag(stone, grass if lawn else null, at, top_at, cc, foot, rock_col, seed, rng, col, others, thin)
 	# the beds: courses of broken blocks, dipping a little to one side, some split into thinner slabs
 	var beds := _quarry("bed")
-	var phase := rng.randf() * TAU
 	var dip := func(a: float) -> float: return 0.055 * sin(a + phase)
 	var y := foot - 0.06
 	var bed := 0
-	while y < rock_top - 0.05:
-		var th := lerpf(0.3, clampf((rock_top - foot) * 0.46, 0.66, 1.05), pow(rng.randf(), 1.1))
-		if rock_top - (y + th) < 0.24:
-			th = rock_top - y + 0.07
+	while col["hill"] and y < ymax - 0.05:
+		var th := lerpf(0.45 if many else 0.3, clampf((rock_top - foot) * 0.46, 0.66, 1.05), pow(rng.randf(), 1.1))
+		if ymax - (y + th) < 0.24:
+			th = ymax - y + 0.07
 		var back := rng.randf_range(0.0, 0.1)
 		var tone := rng.randf_range(0.88, 1.08)
 		var warm := rng.randf_range(0.96, 1.05)
@@ -1007,7 +1129,7 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 			var ym := y + th * 0.5
 			var here: Vector3 = at.call(a, ym)
 			var r := maxf(Vector2(here.x - cc.x, here.z - cc.y).length(), 0.5)
-			var da := clampf(th * rng.randf_range(0.9, 2.8), 0.5, 2.3) / r
+			var da := clampf(th * rng.randf_range(1.3 if many else 0.9, 2.8), 0.5, 2.3) / r
 			var p0 := here
 			var p1 := here
 			for go in 6:   # (no block spans a corner of the hill: it would leave a hole behind it or stick out)
@@ -1022,8 +1144,12 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 			if o.dot((p0 + p1) * 0.5 - Vector3(cc.x, ym, cc.y)) < 0.0:
 				o = -o
 			var drop: float = dip.call(a + da * 0.5)
-			var slabs := [[0.0, th]]
-			if th > 0.3 and rng.randf() < 0.3:
+			var room: float = float(top_at.call(a + da * 0.5)) + 0.07 - y
+			if room < 0.1 or (many and _buried(p0.lerp(p1, 0.2), col, others) and _buried(p0.lerp(p1, 0.8), col, others)):
+				a += da
+				continue
+			var slabs := [[0.0, minf(th, room)]]
+			if room > th and th > 0.3 and rng.randf() < (0.16 if many else 0.3):
 				var f := rng.randf_range(0.34, 0.66)
 				slabs = [[0.0, th * f], [th * f, th * (1.0 - f)]]
 				if th > 0.5 and rng.randf() < 0.4:
@@ -1048,7 +1174,7 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		y += th
 		bed += 1
 	# here and there a bigger block stands across the courses, so it is a cliff and not a wall
-	for i in int(TAU * Vector2((at.call(0.0, foot) as Vector3).x - cc.x, (at.call(0.0, foot) as Vector3).z - cc.y).length() * 0.42):
+	for i in int(TAU * Vector2((at.call(0.0, foot) as Vector3).x - cc.x, (at.call(0.0, foot) as Vector3).z - cc.y).length() * (0.22 if many else 0.42)) if col["hill"] else 0:
 		var a := rng.randf() * TAU
 		var hh := minf(rng.randf_range(0.6, 1.25), (rock_top - foot) * 0.75)
 		var y0 := lerpf(foot - 0.05, rock_top - hh, rng.randf())
@@ -1060,7 +1186,7 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		var mid := (p0 + p1) * 0.5
 		if o.dot(mid - Vector3(cc.x, mid.y, cc.y)) < 0.0:
 			o = -o
-		if (at.call(a + 0.5 * hh / r, y0 + hh * 0.5) as Vector3).distance_to(mid) > 0.12:
+		if (at.call(a + 0.5 * hh / r, y0 + hh * 0.5) as Vector3).distance_to(mid) > 0.12 or (many and _buried(mid, col, others)):
 			continue
 		var ct := rng.randf_range(0.92, 1.04)
 		var bs := Basis(Vector3.UP.cross(o), Vector3.UP, o) * Basis(Vector3.BACK, rng.randf_range(-0.12, 0.12)) * Basis(Vector3.UP, rng.randf_range(-0.1, 0.1))
@@ -1071,8 +1197,11 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 	var chips := _quarry("chip")
 	var fm := 56
 	var gr := Color(GRASS.r, GRASS.g, GRASS.b, 0.5)
-	for i in fm:
+	var up := foot > 0.3   # (it stands on another: no foot of its own)
+	for i in 0 if up else fm:
 		var ps := []
+		if many and _buried(at.call(TAU * i / fm, foot + 0.05), col, others) and _buried(at.call(TAU * (i + 1) / fm, foot + 0.05), col, others):
+			continue
 		for a: float in [TAU * i / fm, TAU * ((i + 1) % fm) / fm]:
 			var p: Vector3 = at.call(a, foot)
 			var o := Vector3(cos(a), 0, sin(a))
@@ -1089,30 +1218,45 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 	var perim := 0.0
 	for i in 24:
 		perim += (at.call(TAU * i / 24.0, foot) as Vector3).distance_to(at.call(TAU * (i + 1) / 24.0, foot))
-	for i in int(perim * 2.1):
+	if up:
+		perim = 0.0
+	for i in int(perim * (1.4 if many else 2.1)):
 		var a := rng.randf() * TAU
 		var sz := rng.randf_range(0.1, 0.24)
 		if rng.randf() < 0.2:
-			sz = rng.randf_range(0.3, 0.48)
+			sz = rng.randf_range(0.3, 0.48) * (1.0 if col["hill"] else 1.5)
 		var o := Vector3(cos(a), 0, sin(a))
 		var p: Vector3 = (at.call(a, foot) as Vector3) - o * (sz * 0.44 + rng.randf_range(-0.04, 0.05))
+		if many and _buried(p + o * 0.2, col, others):
+			continue
 		var ct := rng.randf_range(0.82, 1.05)
 		_lay(stone if sz > 0.3 else loose, fields[rng.randi() % fields.size()] if sz > 0.3 else chips[rng.randi() % chips.size()], Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)) * Basis.from_scale(Vector3(sz, sz * rng.randf_range(0.6, 0.95), sz * rng.randf_range(0.75, 1.1))), Vector3(p.x, foot - 0.02, p.z)),
 				Color(rock_col.r * ct, rock_col.g * ct, rock_col.b * ct), 900.0 + i, func(q: Vector3) -> float: return clampf(0.45 + (q.y - foot) * 4.0, 0.0, 1.0))
-	for i in int(perim * 2.2):
+	for i in int(perim * (1.3 if many else 2.2)):
 		var a := rng.randf() * TAU
 		var o := Vector3(cos(a), 0, sin(a))
 		var p: Vector3 = (at.call(a, foot) as Vector3) + o * rng.randf_range(-0.1, 0.02)
+		if many and _buried(p + Vector3.UP * 0.05, col, others):
+			continue
 		_tuft(grass, Vector3(p.x, foot + 0.02, p.z), rng.randf_range(0.2, 0.38), rng, GRASS, 2, (Vector3.UP + o * 0.2).normalized())
 	for i in int(perim * 0.25):
 		var a := rng.randf() * TAU
 		var o := Vector3(cos(a), 0, sin(a))
 		var p: Vector3 = (at.call(a, foot) as Vector3) - o * 0.12
+		if many and _buried(p + o * 0.15 + Vector3.UP * 0.05, col, others):
+			continue
 		_fern(grass, Vector3(p.x, foot + 0.05, p.z), rng.randf_range(0.32, 0.5), rng, o)
+	if not lawn:
+		return
+	perim = 0.0
+	for i in rn:
+		perim += (rim[i] as Vector3).distance_to(rim[(i + 1) % rn])
 	# stones and roots in the soil
 	for i in int(perim * 1.3):
 		var j := rng.randi() % m
 		var p: Vector3 = (rows[5][0] as Array)[j]
+		if many and _buried(p + outs[j / sub] * 0.2, col, others):
+			continue
 		var sz := rng.randf_range(0.06, 0.17)
 		var ct := rng.randf_range(0.8, 1.05)
 		_lay(loose, chips[rng.randi() % chips.size()], Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * sz), Vector3(p.x, p.y + rng.randf_range(-0.05, 0.08), p.z) - outs[j / sub] * sz * 0.3),
@@ -1122,6 +1266,8 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		var j := rng.randi() % m
 		var o := outs[j / sub]
 		var p: Vector3 = ((rows[4][0] as Array)[j] as Vector3) - o * 0.05
+		if many and _buried(p + o * 0.2, col, others):
+			continue
 		var side := Vector3(-o.z, 0, o.x) * rng.randf_range(-1.0, 1.0)
 		var l := rng.randf_range(0.2, 0.42)
 		CP._tube(wood, [p, p + o * 0.07 + side * l * 0.25 + Vector3.DOWN * l * 0.3, p + o * 0.055 + side * l * 0.6 + Vector3.DOWN * l * 0.65, p + side * l * 0.7 + Vector3.DOWN * l], [0.017, 0.014, 0.009, 0.003], Color(0.4, 0.29, 0.2), 5)
@@ -1136,7 +1282,9 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		var oa := outs[i / sub]
 		var ob := outs[(j / sub) % rn]
 		var seg := (A[i] as Vector3).distance_to(A[j])
-		for q in 1 + int(rng.randf() < seg * 1.6):
+		if many and _buried((A[i] as Vector3) + Vector3.UP * 0.05 + oa * 0.05, col, others):
+			continue
+		for q in 1 + int(rng.randf() < seg * (0.6 if many else 1.6)):
 			var f := rng.randf()
 			var o := oa.lerp(ob, f).normalized()
 			_tuft(grass, (A[i] as Vector3).lerp(A[j], f) + o * rng.randf_range(-0.09, 0.04) + Vector3.DOWN * 0.012, rng.randf_range(0.13, 0.27), rng, GRASS, 2, (Vector3.UP + o * rng.randf_range(0.1, 0.8)).normalized())
@@ -1159,6 +1307,8 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 		var o := outs[j / sub]
 		var side := Vector3(-o.z, 0, o.x)
 		var p: Vector3 = ((rows[2][0] as Array)[j] as Vector3) + Vector3.UP * 0.05
+		if many and _buried(p + o * 0.1 + Vector3.DOWN * 0.3, col, others):
+			continue
 		var l := minf(rng.randf_range(0.7, 1.25), (ymin - foot) * 0.8)
 		var w := l * 0.27
 		var ivy := []
@@ -1175,12 +1325,14 @@ static func _column(k: Dictionary, col: Dictionary, seed: int, _others: Array) -
 	for p in ring:
 		lo = lo.min(p)
 		hi = hi.max(p)
-	for i in int(absf(VC._area(ring)) * 9.0):
+	for i in int(absf(VC._area(ring)) * (5.5 if many else 9.0)):
 		var q := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
 		if not Geometry2D.is_point_in_polygon(q, ring):
 			continue
 		var thick := no.get_noise_2d(q.x * 0.5, q.y * 0.5 + 20.0)
 		if thick < -0.1 and rng.randf() < 0.75:
+			continue
+		if many and _buried(Vector3(q.x, float(VC._top_at(col["tops"], q.x, q.y)) + 0.05, q.y), col, others):
 			continue
 		_tuft(grass, Vector3(q.x, float(VC._top_at(col["tops"], q.x, q.y)) - 0.012, q.y), rng.randf_range(0.13, 0.22) * (1.0 + maxf(thick, 0.0)), rng, GRASS, 2, Vector3.UP, true)
 
@@ -1219,7 +1371,7 @@ static func _bough(b: Bag, at: Vector3, dir: Vector3, l: float, wide: float, ris
 
 
 # A conifer h tall and w across. full: a tree that stands alone (more, finer boughs, roots, dead twigs).
-static func _conifer(k: Dictionary, wood: SurfaceTool, core: SurfaceTool, at: Vector3, h: float, w: float, pal: String, seed: int, full: bool) -> void:
+static func _conifer(k: Dictionary, wood: SurfaceTool, core: SurfaceTool, at: Vector3, h: float, w: float, pal: String, seed: int, full: bool, bump: SurfaceTool = null) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var cols: Array = NEEDLES[pal]
@@ -1235,7 +1387,7 @@ static func _conifer(k: Dictionary, wood: SurfaceTool, core: SurfaceTool, at: Ve
 			var p := at + Vector3(0, h * rng.randf_range(0.055, 0.13), 0)
 			var l := w * rng.randf_range(0.08, 0.17)
 			Timber.trunk(wood, [p + d * r * 0.7, p + d * (r + l * 0.6) + Vector3.UP * 0.01, p + d * (r + l) + Vector3.DOWN * l * 0.15], [0.011, 0.007, 0.002], Color(0.5, 0.46, 0.42, 0.5), i, 4)
-	var levels := clampi(int(h * 2.0) + 9, 14, 21) if full else clampi(int(h * 1.7), 6, 10)
+	var levels := clampi(int(h * 2.0) + 9, 14, 21) if full else clampi(int(h * 2.4), 8, 13)
 	var turn := rng.randf() * TAU
 	for t in levels:
 		var f := float(t) / (levels - 1)
@@ -1258,10 +1410,11 @@ static func _conifer(k: Dictionary, wood: SurfaceTool, core: SurfaceTool, at: Ve
 		var d := Vector3(cos(a), 0, sin(a))
 		var lc: Color = (cols[1] as Color)
 		_stand_card(b, "leader", at + Vector3(0, h * 0.8, 0), d, Vector3.UP, h * 0.11, h * 0.225, lc, 1.0, (Vector3.UP * 0.6 + Vector3(-d.z, 0, d.x)).normalized(), 0.3, 0.25, 0.0)
-	if full:   # what you bump into: the boughs' own outline (they are cards, and hang where nothing collides)
-		var body := P.begin()
+	if full or bump != null:   # what you bump into: the boughs' own outline (they are cards, and hang where nothing collides)
+		var body := bump if bump != null else P.begin()
 		CP._lathe(body, [[0.0, h * 0.13], [w * 0.44, h * 0.13], [w * 0.41, h * 0.24], [w * 0.1, h * 0.86], [0.0, h]], 10, func(_i, _a): return cols[2] as Color, at)
-		k["unseen"] = CP._end(body, false)
+		if bump == null:
+			k["unseen"] = CP._end(body, false)
 	# the shade inside: dark skirts well under the boughs
 	var ct := 6 if full else 4
 	var dark: Color = (cols[2] as Color).darkened(0.2)
@@ -1289,3 +1442,91 @@ static func _pine(root: Node3D, id: String) -> void:
 		var spots := []
 		load("res://scripts/refined_trees.gd")._conifer(CP._begin(), CP._begin(), Vector3.ZERO, s.y, minf(s.x, s.z) * 1.05, pal, hash(id) % 1000, spots)
 		k["crown"] = spots)
+
+
+# ---------------------------------------------------------------- mountains
+
+# A granite face: tall jointed pillars side by side, each split across by breaks that slope their own way, some standing
+# out and some sunk, up to the edge of the top. (A hill lies in beds; granite doesn't.)
+static func _crag(stone: Bag, green: Variant, at: Callable, top_at: Callable, cc: Vector2, foot: float, rock_col: Color, seed: int, rng: RandomNumberGenerator, col: Dictionary, others: Array, thin: float) -> void:
+	var many := others.size() > 1
+	var crags := _quarry("crag")
+	var flats := _quarry("slab")
+	var a := rng.randf() * TAU
+	var end := a + TAU
+	var n := 0
+	var last := 0.0
+	var VC := _village()
+	# (a top that slopes: a pillar reaches in under it, and must not come out through it)
+	var roof := func(p: Vector3) -> float:
+		var ang := atan2(p.z - cc.y, p.x - cc.x)
+		var edge: Vector3 = at.call(ang, p.y)
+		var rim_y: float = float(top_at.call(ang)) + (0.05 if green != null else 0.0)
+		if Vector2(p.x - cc.x, p.z - cc.y).length() > Vector2(edge.x - cc.x, edge.z - cc.y).length() * 0.93:
+			return rim_y
+		return minf(rim_y + 0.02, float(VC._top_at(col["tops"], p.x, p.z)) - 0.06)
+	while a < end - 0.01:
+		var tall: float = float(top_at.call(a)) - foot
+		var here: Vector3 = at.call(a, foot + tall * 0.5)
+		var r := maxf(Vector2(here.x - cc.x, here.z - cc.y).length(), 0.3)
+		var da := minf(rng.randf_range(0.6, 1.15) * clampf(0.75 + tall * 0.11, 0.8, 1.55) / r, 1.2)
+		if end - (a + da) < 0.45 / r:
+			da = end - a
+			if da * r > 1.7:
+				da *= 0.5
+		var mid_a := a + da * 0.5
+		var T: float = top_at.call(mid_a)
+		# neighbors never stand level: out, in, out
+		var set_ := rng.randf_range(0.1, 0.27) if last < 0.1 else rng.randf_range(0.0, 0.09)
+		last = set_
+		var tone := rng.randf_range(0.9, 1.07)
+		var warm := rng.randf_range(0.97, 1.03)
+		var lean := rng.randf_range(-0.05, 0.05)
+		var y := foot - 0.12
+		while y < T - 0.05:
+			var h := rng.randf_range(0.8, 2.1) * clampf(0.7 + tall * 0.07, 0.75, 1.35)
+			var top := T - (y + h) < 0.55
+			if top:
+				h = T + (0.05 if green != null else -0.07) - y
+				if h < 0.1:
+					break
+			var ym := clampf(y + h * 0.5, foot, T)
+			var p0: Vector3 = at.call(a, ym)
+			var p1: Vector3 = at.call(a + da, ym)
+			var mid := (p0 + p1) * 0.5
+			if many:
+				var gone := true
+				for q: Vector3 in [at.call(a + da * 0.15, maxf(y + 0.1, foot)), at.call(a + da * 0.85, maxf(y + 0.1, foot)), at.call(a + da * 0.15, minf(y + h - 0.1, T)), at.call(a + da * 0.85, minf(y + h - 0.1, T))]:
+					gone = gone and _buried(q, col, others)
+				if gone:
+					y += h
+					continue
+			var t := p1 - p0
+			var o := Vector3(t.z, 0, -t.x).normalized()
+			if o.dot(mid - Vector3(cc.x, mid.y, cc.y)) < 0.0:
+				o = -o
+			# (it leans with the outline: some columns spread at the foot)
+			var b0: Vector3 = at.call(mid_a, maxf(y, foot))
+			var b1: Vector3 = at.call(mid_a, minf(y + h, T))
+			var rise := (b1 - b0).normalized() if b1.y > b0.y + 0.05 else Vector3.UP
+			var across := rise.cross(o).normalized()
+			var front := across.cross(rise).normalized()
+			var inset := (set_ + rng.randf_range(0.0, 0.07)) * thin
+			# (deep enough to reach the core behind the ones that stand out, never so deep that it comes out at the far side)
+			var far: Vector3 = at.call(mid_a + PI, b1.y)
+			var dep := clampf((Vector2(b1.x - cc.x, b1.z - cc.y).length() + Vector2(far.x - cc.x, far.z - cc.y).length()) * 0.95, 0.12, 1.35)
+			var low: Vector3 = at.call(a, maxf(y, foot))   # (as wide as it is at its foot)
+			var wide := maxf(t.length(), low.distance_to(at.call(a + da, maxf(y, foot))))
+			var b2: Vector3 = at.call(a, b1.y)
+			var ct := tone * rng.randf_range(0.96, 1.04)
+			var under := 0.0 if y < foot else 0.14
+			var bs := Basis(across, rise, front) * Basis(Vector3.BACK, lean) * Basis(Vector3.UP, rng.randf_range(-0.09, 0.09)) * Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03))
+			var place := Vector3(mid.x, y + (h - under) * 0.5, mid.z) - front * (inset + 0.3 * dep)
+			var shapes := flats if top or h < 0.7 else crags
+			_lay(stone, shapes[rng.randi() % shapes.size()], Transform3D(bs * Basis.from_scale(Vector3(wide + 0.1 * thin, (h + under) * 2.0 / maxf(rise.y, 0.4), dep)), place), Color(rock_col.r * ct * warm, rock_col.g * ct, rock_col.b * ct / warm), float(seed % 40 + n / 2), func(p: Vector3) -> float:
+				return clampf(1.0 - ((mid - p).dot(front) - inset) * 2.4, 0.3, 1.0) * lerpf(0.62, 1.0, clampf((p.y - foot) / 0.6, 0.0, 1.0)), roof if y + h > T - 0.6 else Callable(), clampf(b2.distance_to(at.call(a + da, b1.y)) / maxf(wide, 0.05), 0.2, 1.0))
+			if green != null and y > foot + 0.3 and rng.randf() < 0.22:   # something always finds a crack to grow in
+				_tuft(green, mid - o * (inset + 0.06) + Vector3.UP * (y - mid.y), rng.randf_range(0.18, 0.3), rng, GRASS, 2, (Vector3.UP + o * 0.6).normalized())
+			y += h
+		a += da
+		n += 1
