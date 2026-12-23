@@ -310,8 +310,11 @@ static func crossbow(k: Dictionary, xf: Transform3D) -> void:
 			var nock := Vector3(sx * 0.408, 0.1, -0.289)
 			FinB.cord(hemp, [nock + Vector3(0, 0.002, 0.01), nock.lerp(Vector3(sx * 0.03, 0.1262, 0.0405), 0.5), Vector3(sx * 0.03, 0.1262, 0.0405), hold], 0.0032, BONE, false, 6)
 			FinB.cord(hemp, range(10).map(func(i: int) -> Vector3: return nock + Vector3(sx * 0.003 * sin(TAU * i / 10.0), cos(TAU * i / 10.0) * 0.0115, sin(TAU * i / 10.0) * 0.0095)), 0.003, BONE, true, 5)
-			FK.sweep(FK.s(kk, "x_leather"), [Vector3(sx * 0.052, 0.1258, 0.0375), hold], [0.0034, 0.0034], Color(0.3, 0.07, 0.06), 6, 0.3)   # (a core, or one sees in between the turns)
-			_wound(FK.s(kk, "x_leather"), Vector3(sx * 0.052, 0.1258, 0.0375), hold, func(_u: float) -> float: return 0.0035, 8, 0.0024, Color(0.5, 0.12, 0.09), 0.0012, 7)
+			var lash := [[0.0, 0.0, Color(0.5, 0.12, 0.09)], [0.0034, 0.0]]   # (nine turns of thread, one solid piece: loops this thin run into each other)
+			for q in 9:
+				lash.append_array([[0.0046, (q + 0.5) * 0.0054, Color(0.5, 0.12, 0.09)], [0.0034, (q + 1.0) * 0.0054, Color(0.3, 0.07, 0.06)]])
+			lash.append([0.0, 0.0486])
+			TS._turn(FK.s(kk, "x_leather"), Vector3(sx * 0.052, 0.1258, 0.0375), hold - Vector3(sx * 0.052, 0.1258, 0.0375), lash, 8)
 		# the bolt: a stout ash shaft, two vanes of stiff leather, a square iron head
 		var by := 0.1305
 		var ash := Color(0.72, 0.56, 0.36, 0.5)
