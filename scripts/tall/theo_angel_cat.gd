@@ -159,8 +159,8 @@ static func _mesh() -> ArrayMesh:
 				var row := []
 				var ur := []
 				var arch := 4.0 * maxf(v, 0.0) * (1.0 - v)
-				var near := Vector3(0.0155, 0.036, 0.0055).lerp(Vector3(0.056, 0.0855, -0.0115), v) + Vector3(-0.0016, 0.0032, 0) * arch
-				var far := Vector3(0.0605, 0.0185, -0.0045).lerp(Vector3(0.0585, 0.085, -0.0125), v) + Vector3(0.0036, 0, 0) * arch
+				var near := Vector3(0.0125, 0.0365, 0.0065).lerp(Vector3(0.0555, 0.0745, -0.0105), v) + Vector3(-0.0016, 0.0032, 0) * arch
+				var far := Vector3(0.0615, 0.0165, -0.0035).lerp(Vector3(0.0578, 0.074, -0.0115), v) + Vector3(0.0036, 0, 0) * arch
 				for j in 7:
 					var x := j / 3.0 - 1.0
 					var bow := 0.0185 * pow(1.0 - v, 0.75) * (1.0 - x * x)
@@ -221,7 +221,7 @@ static func _mesh() -> ArrayMesh:
 	T.basis = T.basis * Basis.from_scale(Vector3(0.0125, 0.0165, 1.0))
 	Q.lathe(b, T, [[0.0, -0.007], [1.0, -0.001], [0.93, 0.0035], [0.5, 0.0085], [0.0, 0.0085]], 4, true)
 	# ---- its halo
-	Halo.ring(b, _h(Vector3(0, 0.152, 0.0)), 0.072, 0.0021, 6, 0.0092, 0.3, 28, 3, P_LIGHT)
+	Halo.ring(b, _h(Vector3(0, 0.136, 0.0)), 0.072, 0.0021, 6, 0.0092, 0.3, 28, 3, P_LIGHT)
 	_cache["mesh"] = b.commit_rigid()
 	return _cache["mesh"]
 
