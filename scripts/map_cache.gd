@@ -44,9 +44,10 @@ const STORES := {
 	"crooked_crypt": ["_cache", "_skull_cache", "_fine_cache"],
 	"chapel_dress": ["_cache"],
 }
-# Of this one only what these make (what the key starts with): the hills of refined_village_c.gd write in their survey as
-# they build and vehicles.gd notes where the plates go, which a kept mesh would skip.
-const REFINED := ["village_a:", "vb_", "s_", "m_", "d_", "f_", "k_", "watertower_"]
+# Of this one only what these make (what the key starts with): vehicles.gd notes where the plates go as it builds, which a
+# kept mesh would skip. (home_, fb_, fl_: finish_home.gd, finish_banners.gd, finish_land.gd. What the hills write in their
+# survey as they build, only that build reads.)
+const REFINED := ["village_a:", "vb_", "s_", "m_", "d_", "f_", "k_", "watertower_", "home_", "fb_", "fl_"]
 # The ruin's walls settle where its heap of stones lies, for its dressing and its other looks too (ruin_house.gd `heap`):
 # kept alone, the stones drawn weren't the ones you bump into.
 const NOT := ["ruin_"]

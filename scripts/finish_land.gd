@@ -903,9 +903,9 @@ static func _boulder(bag: Bag, r: Dictionary, seed: int, col: Color, coarse := 1
 
 
 static func _rock(root: Node3D, id: String) -> void:
-	var sv: Dictionary = _village()._survey(id)
 	var seed := hash(id) % 100000
 	_build(root, id, func(k: Dictionary) -> void:
+		var sv: Dictionary = _village()._survey(id)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed + 3
 		var bag := _bag(k, "granite")
@@ -955,9 +955,9 @@ static func _flat(tris: Array) -> Array:
 # ---------------------------------------------------------------- hills
 
 static func _land(root: Node3D, id: String) -> void:
-	var sv: Dictionary = _village()._survey(id)
 	var seed := hash(id.trim_suffix("_trees")) % 100000   # (with or without its trees it is the same hill)
 	_build(root, id, func(k: Dictionary) -> void:
+		var sv: Dictionary = _village()._survey(id)
 		var cols: Array = sv["cols"]
 		for i in cols.size():
 			_column(k, cols[i], seed + i * 101, cols)
