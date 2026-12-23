@@ -200,7 +200,7 @@ static func _bird(k: Dictionary, c: Array, look: String) -> void:
 		return (c[2] as Color).lerp((c[1] as Color).lerp(c[0], smoothstep(0.2, 0.7, d.y)), smoothstep(-0.55, -0.25, d.y + 0.25 * absf(d.x))), Basis(), 12, 18)
 	if look == "cedar":   # (a little crest)
 		for i in 3:
-			TS._loft(hd, [[hc + Vector3(0, 0.03, 0.002 - 0.01 * i), 0.006, 0.008, c[0]], [hc + Vector3(0, 0.04, -0.012 - 0.011 * i), 0.004, 0.006], [hc + Vector3(0, 0.041 - 0.004 * i, -0.029 - 0.012 * i), 0.0008, 0.0008]], Vector3.RIGHT, c[0], 1.0, 2, 8)
+			TS._loft(hd, [[hc + Vector3(0, 0.03, 0.002 - 0.01 * i), 0.006, 0.008, c[0]], [hc + Vector3(0, 0.0365, -0.012 - 0.011 * i), 0.004, 0.0055], [hc + Vector3(0, 0.0395 - 0.004 * i, -0.029 - 0.012 * i), 0.0008, 0.0008]], Vector3.RIGHT, c[0], 1.0, 2, 8)
 	for sx: float in [-1.0, 1.0]:
 		var e := hc + Vector3(sx * 0.0245, 0.008, 0.0215)
 		var b := Basis(Vector3.UP, sx * 0.75)
