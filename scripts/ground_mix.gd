@@ -8,7 +8,7 @@
 # soft surface at about the same height they show that surface there instead, so the two interlock in irregular
 # patches and fade into each other over most of a metre (ground_block.gd `ground_neighbour`).
 #
-# Soft (they blend): grass, dirt, gravel, sand, cinders and ash, lava cracks, brimstone, the earth floors and red
+# Soft (they blend): grass, dirt, gravel, sand, bark chips, cinders and ash, lava cracks, brimstone, the earth floors and red
 # earth. Hard (a clean line, and nothing blends across them): the street and paving kinds, sidewalks, edgings, beds
 # with a border (landscaping, flowerbed, hell bed), stepping stones and the grave mound; a piece with "blend": false.
 #
@@ -22,11 +22,12 @@
 extends RefCounted
 
 const Terrain = preload("res://scripts/terrain.gd")
+const Outline = preload("res://scripts/ground_outline.gd")
 
 const TEXEL := 0.25
 const MAX_TEX := 1024
 # the _KIND_ID numbers that blend (keep in step with mix_soft() in GroundBlock.SHADER)
-const SOFT := [0, 1, 2, 5, 18, 19, 20, 22, 23, 24, 25, 27]
+const SOFT := [0, 1, 2, 5, 18, 19, 20, 22, 23, 24, 25, 27, 32]
 # Models with a hole dug in them: [half width (x), half length (z), the hole's floor (y)], at scale 1
 # (refined_graveyard.gd `_dirt`: a 3 m slab 1.15 m deep, the grave 1.1 x 2.1 m and 1 m deep).
 const HOLES := {"halloween/floor_dirt_grave": [0.55, 1.05, 0.15]}
@@ -242,8 +243,11 @@ static func _draw(nodes: Dictionary, title: bool) -> void:
 		var size: Vector3 = info["size"]
 		var base: float = node.get_meta("drape_base", 0.0)
 		var soft: bool = kid in SOFT and bool(info.get("blend", true))
-		_add(blocks, xf, base, _rects(size, str(info.get("cells", "")), float(info.get("cell", 1.0))), size.y, kid + 1 + float(info.get("grow", 0.0)) * 0.4,   # (moss to meadow: a fraction either way, the shader's mix_grow)
-				info.get("color", Color.WHITE), soft, node, int(info.get("straight", 0)), size)
+		var parts := _rects(size, str(info.get("cells", "")), float(info.get("cell", 1.0)))
+		if info.has("plan"):   # (round corners, a side cropped: ground_outline.gd)
+			parts = Outline.over(parts, info["plan"])
+		_add(blocks, xf, base, parts, size.y, kid + 1 + float(info.get("grow", 0.0)) * 0.4,   # (moss to meadow: a fraction either way, the shader's mix_grow)
+				info.get("color", Color.WHITE), soft, node, int(info.get("straight", 0)), info["plan"].rect if info.has("plan") else Rect2(-size.x * 0.5, -size.z * 0.5, size.x, size.z))
 	if not title:
 		Terrain.set_holes(holes)
 	if blocks.is_empty():
@@ -276,7 +280,10 @@ static func _draw(nodes: Dictionary, title: bool) -> void:
 		var flat := absf(bxf.basis.x.normalized().y) < 0.02 and absf(bxf.basis.z.normalized().y) < 0.02
 		var square := flat and (absf(bxf.basis.x.normalized().x) > 0.999 or absf(bxf.basis.x.normalized().z) > 0.999)
 		for r in b[5]:
-			_paint(img, r, bxf, col, square, lo, ts, w, hgt)
+			if r is Rect2:
+				_paint(img, r, bxf, col, square, lo, ts, w, hgt)
+			else:
+				_paint_poly(img, r, bxf, col, lo, ts, w, hgt)
 		# its sides kept straight (Ted, Dec 13; GroundBlock.straight_of): a band along each painted as hard ground, so
 		# neither this block nor its neighbour looks across that side (the look-across reaches 0.9 m at most)
 		var straight: int = b[7]
@@ -284,6 +291,9 @@ static func _draw(nodes: Dictionary, title: bool) -> void:
 			var hard := Color(col.r, col.g, col.b, 0.0)
 			for band in _bands(b[8], straight):
 				for r in b[5]:
+					if not r is Rect2:
+						_paint_poly(img, Outline.clip_rect(r, band), bxf, hard, lo, ts, w, hgt)
+						continue
 					var cut := (r as Rect2).intersection(band)
 					if cut.has_area():
 						_paint(img, cut, bxf, hard, square, lo, ts, w, hgt)
@@ -332,27 +342,56 @@ static func _paint(img: Image, rect: Rect2, bxf: Transform3D, col: Color, square
 				img.set_pixel(i, j, col)
 
 
+# A convex outline of a block's (its own x/z) painted onto the map, a row of texels at a time.
+static func _paint_poly(img: Image, poly: PackedVector2Array, bxf: Transform3D, col: Color, lo: Vector2, ts: float, w: int, hgt: int) -> void:
+	if poly.size() < 3:
+		return
+	var pts := PackedVector2Array()
+	var z0 := INF
+	var z1 := -INF
+	for v in poly:
+		var c := bxf * Vector3(v.x, 0, v.y)
+		pts.append((Vector2(c.x, c.z) - lo) / ts)
+		z0 = minf(z0, pts[-1].y)
+		z1 = maxf(z1, pts[-1].y)
+	for j in range(clampi(ceili(z0 - 0.5), 0, hgt), clampi(ceili(z1 - 0.5), 0, hgt)):
+		var y := j + 0.5
+		var x0 := INF
+		var x1 := -INF
+		for k in pts.size():
+			var a := pts[k]
+			var b := pts[(k + 1) % pts.size()]
+			if (a.y <= y) != (b.y <= y):
+				var x := a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)
+				x0 = minf(x0, x)
+				x1 = maxf(x1, x)
+		if x1 <= x0:
+			continue
+		var i0 := clampi(ceili(x0 - 0.5), 0, w)
+		var i1 := clampi(ceili(x1 - 0.5), 0, w)
+		if i1 > i0:
+			img.fill_rect(Rect2i(i0, j, i1 - i0, 1), col)
+
+
 const BAND := 1.1   # (how far in from a straight side nothing blends: past the 0.9 m the look-across reaches)
 
 
 # The bands along a block's straight sides, in its own x/z (each at most half the block across when the side
-# opposite still blends, so a narrow block keeps some blend there).
-static func _bands(size: Vector3, straight: int) -> Array:
-	var hx := size.x * 0.5
-	var hz := size.z * 0.5
+# opposite still blends, so a narrow block keeps some blend there). `r`: the block, or what a crop left of it.
+static func _bands(r: Rect2, straight: int) -> Array:
 	var out := []
-	var bx_w := minf(BAND, size.x if straight & 2 != 0 else hx)   # (W band: the whole width if E is straight too)
-	var bx_e := minf(BAND, size.x if straight & 8 != 0 else hx)
-	var bz_n := minf(BAND, size.z if straight & 4 != 0 else hz)
-	var bz_s := minf(BAND, size.z if straight & 1 != 0 else hz)
+	var bx_w := minf(BAND, r.size.x if straight & 2 != 0 else r.size.x * 0.5)   # (W band: the whole width if E is straight too)
+	var bx_e := minf(BAND, r.size.x if straight & 8 != 0 else r.size.x * 0.5)
+	var bz_n := minf(BAND, r.size.y if straight & 4 != 0 else r.size.y * 0.5)
+	var bz_s := minf(BAND, r.size.y if straight & 1 != 0 else r.size.y * 0.5)
 	if straight & 1 != 0:   # N (-z)
-		out.append(Rect2(-hx, -hz, size.x, bz_n))
+		out.append(Rect2(r.position.x, r.position.y, r.size.x, bz_n))
 	if straight & 2 != 0:   # E (+x)
-		out.append(Rect2(hx - bx_e, -hz, bx_e, size.z))
+		out.append(Rect2(r.end.x - bx_e, r.position.y, bx_e, r.size.y))
 	if straight & 4 != 0:   # S (+z)
-		out.append(Rect2(-hx, hz - bz_s, size.x, bz_s))
+		out.append(Rect2(r.position.x, r.end.y - bz_s, r.size.x, bz_s))
 	if straight & 8 != 0:   # W (-x)
-		out.append(Rect2(-hx, -hz, bx_w, size.z))
+		out.append(Rect2(r.position.x, r.position.y, bx_w, r.size.y))
 	return out
 
 
@@ -373,12 +412,19 @@ static func _joins(blocks: Array, img: Image, lo: Vector2, ts: float, w: int, hg
 			var out := Vector3(1, 0, 0) if s == 0 else Vector3(-1, 0, 0) if s == 1 else Vector3(0, 0, 1) if s == 2 else Vector3(0, 0, -1)
 			var along := Vector3(0, 0, 1) if s < 2 else Vector3(1, 0, 0)
 			var half := sz.z * 0.5 if s < 2 else sz.x * 0.5
+			var from := 0.0
+			if node.has_meta("box_sides"):   # (round corners, a crop: only the straight part of a side that is left)
+				var run: Array = node.get_meta("box_sides")[s]
+				if run.is_empty():
+					continue
+				from = (run[0] + run[1]) * 0.5
+				half = (run[1] - run[0]) * 0.5
 			var edge := out * (sz.x * 0.5 if s < 2 else sz.z * 0.5)
 			var wout := (xf.basis * out).normalized() * ts * 0.6
 			var n := maxi(3, ceili(half * 2.0 / 0.4))
 			var met := 0
 			for k in n:
-				var lp := edge + along * (-half + (k + 0.5) * half * 2.0 / n)
+				var lp := edge + along * (from - half + (k + 0.5) * half * 2.0 / n)
 				var wp := xf * lp + wout
 				var i := floori((wp.x - lo.x) / ts)
 				var j := floori((wp.z - lo.y) / ts)
@@ -395,10 +441,10 @@ static func _joins(blocks: Array, img: Image, lo: Vector2, ts: float, w: int, hg
 # One piece's ground: [its top over the land, kind + 1 (255: a model), colour, soft, where, rectangles]; the map's
 # bounds grow to take it in.
 static func _add(blocks: Array, xf: Transform3D, base: float, rects: Array, top: float, code: float, color: Color, soft: bool, node: Node3D = null,
-		straight := 0, size := Vector3.ZERO) -> void:
-	blocks.append([xf.origin.y + top - base, code, color, soft, xf, rects, node, straight, size])
+		straight := 0, whole := Rect2()) -> void:
+	blocks.append([xf.origin.y + top - base, code, color, soft, xf, rects, node, straight, whole])
 	for r in rects:
-		var rect: Rect2 = r
+		var rect: Rect2 = r if r is Rect2 else Outline.bounds(r)
 		for c in [Vector3(rect.position.x, 0, rect.position.y), Vector3(rect.end.x, 0, rect.end.y),
 				Vector3(rect.end.x, 0, rect.position.y), Vector3(rect.position.x, 0, rect.end.y)]:
 			var wc: Vector3 = xf * c

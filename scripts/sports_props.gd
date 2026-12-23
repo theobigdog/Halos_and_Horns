@@ -13,16 +13,20 @@ const CP = preload("res://scripts/classic_props.gd")
 
 const BASKETBALL_R := 0.19   # (a real one is 0.12)
 const BEACHBALL_R := 0.29
+const VOLLEY_R := 0.185      # (a real one is 0.105)
 
 # id: [label, size (measured: built_size()), E kind ("" none), its palette sections]
 const SPECS := {
 	"sport_basketball": ["Basketball", Vector3(0.38, 0.38, 0.38), "s_bounce", ["Playground", "Party"]],
+	"sport_volleyball": ["Volleyball (white)", Vector3(0.37, 0.37, 0.37), "s_float", ["Playground", "Party"]],   # (Dec 22)
+	"sport_volleyball_color": ["Volleyball (white, blue and yellow)", Vector3(0.37, 0.37, 0.37), "s_float", ["Playground", "Party"]],
 	"sport_beachball": ["Beach ball", Vector3(0.58, 0.58, 0.58), "", ["Playground", "Party"]],
 	"sport_bicycle": ["Bicycle", Vector3(1.755, 1.056, 0.619), "s_bell", ["Playground", "Street/Road"]],
 	"sport_tricycle": ["Tricycle (child's)", Vector3(0.895, 0.74, 0.654), "s_honk", ["Playground", "Street/Road"]],
 }
-# How much of a fall's speed the beach ball keeps (knock.gd: "bouncy").
-const BOUNCY := {"sport_beachball": 0.72}
+const ROUND := ["sport_basketball", "sport_beachball", "sport_volleyball", "sport_volleyball_color"]
+# How much of a fall's speed a light ball keeps (knock.gd: "bouncy"), its weight and its health. All first guesses.
+const BOUNCY := {"sport_beachball": [0.72, 0.3, 40], "sport_volleyball": [0.6, 0.45, 50], "sport_volleyball_color": [0.6, 0.45, 50]}
 
 static var _cache := {}
 
@@ -46,7 +50,7 @@ static func types() -> Dictionary:
 		var k := pow(s.x * s.y * s.z, 1.0 / 3.0)   # (health, speed and weight as every model prop's: prop_library.gd _by_size)
 		var d := {"size": s, "label": SPECS[id][0], "cat": "Playground", "hp": int(clampf(20.0 + 100.0 * k, 30.0, 220.0)),
 				"speed": snappedf(clampf(8.2 - 3.0 * k, 4.0, 8.0), 0.1), "mass": snappedf(clampf(2.3 * k, 0.3, 4.0), 0.1)}
-		if id == "sport_basketball" or id == "sport_beachball":   # round: a cylinder that rolls (as the snowball)
+		if id in ROUND:   # round: a cylinder that rolls (as the snowball)
 			d.erase("size")
 			d["shape"] = "cylinder"
 			d["radius"] = snappedf(s.x * 0.5, 0.001)
@@ -55,9 +59,9 @@ static func types() -> Dictionary:
 		else:
 			d["shape"] = "box"
 		if BOUNCY.has(id):
-			d["bouncy"] = BOUNCY[id]
-			d["mass"] = 0.3   # (the lightest there is: shoves move it furthest)
-			d["hp"] = 40
+			d["bouncy"] = BOUNCY[id][0]
+			d["mass"] = BOUNCY[id][1]   # (the beach ball's is the lightest there is: shoves move it furthest)
+			d["hp"] = BOUNCY[id][2]
 		out[id] = d
 	return out
 
@@ -132,8 +136,11 @@ static func built_size(id: String) -> Vector3:
 # The basketball's bounces: [when it leaves the ground, how long it is up]. Thrown up 0.75 m off the floor, it keeps 45% of
 # each bounce's height (a ball that's pumped up), then sits.
 const HOPS := [[0.06, 0.774], [0.834, 0.519], [1.353, 0.348], [1.701, 0.233], [1.934, 0.157]]
-const TIME := {"s_bounce": 2.35, "s_bell": 1.5, "s_honk": 1.8}
-const VERBS := {"s_bounce": "bounce", "s_bell": "ring its bell", "s_honk": "honk its horn"}
+# The volleyball: popped up off a pair of hands, it hangs in the air (it falls half as fast), and dies in three hops.
+const FLOATS := [[0.08, 1.28], [1.36, 0.8], [2.16, 0.46], [2.62, 0.24]]
+const HIGH := {"s_bounce": 0.75, "s_float": 1.05}   # how high the first one goes, m
+const TIME := {"s_bounce": 2.35, "s_float": 3.05, "s_bell": 1.5, "s_honk": 1.8}
+const VERBS := {"s_bounce": "bounce", "s_float": "float up and bounce", "s_bell": "ring its bell", "s_honk": "honk its horn"}
 
 
 # [when, sound (prop_anim_sounds.gd), dB]
@@ -144,6 +151,12 @@ static func sounds(kind: String) -> Array:
 			for i in HOPS.size():
 				var h: Array = HOPS[i]
 				out.append([float(h[0]) + float(h[1]), "s_bounce", -6.0 - 4.0 * i])
+			return out
+		"s_float":
+			var out := [[0.06, "s_pat", -7.0]]
+			for i in FLOATS.size():
+				var h: Array = FLOATS[i]
+				out.append([float(h[0]) + float(h[1]), "s_pat", -9.0 - 4.0 * i])
 			return out
 		"s_bell": return [[0.12, "s_bell", -10.0], [0.5, "s_bell", -11.0]]
 		"s_honk": return [[0.1, "s_honk", -9.0], [0.62, "s_honk", -10.0]]
@@ -159,17 +172,19 @@ static func _about(at: Vector3, b: Basis) -> Transform3D:
 	return Transform3D(b, at - b * at)
 
 
-# How high the basketball is t seconds in, and how hard it is squashed (0..1) where it meets the floor.
-static func ball_at(t: float) -> Vector2:
+# How high the ball is t seconds in, and how hard it is squashed (0..1) where it meets the floor.
+static func ball_at(t: float, kind := "s_bounce") -> Vector2:
+	var hops: Array = FLOATS if kind == "s_float" else HOPS
+	var most: float = hops[0][1]
 	var squash := 0.0
-	for h: Array in HOPS:
+	for h: Array in hops:
 		var t0: float = h[0]
 		var d: float = h[1]
-		squash = maxf(squash, (1.0 - clampf(absf(t - t0) / 0.05, 0.0, 1.0)) * d / 0.774)   # (each landing and take-off)
-		squash = maxf(squash, (1.0 - clampf(absf(t - t0 - d) / 0.05, 0.0, 1.0)) * d / 0.774)
+		squash = maxf(squash, (1.0 - clampf(absf(t - t0) / 0.05, 0.0, 1.0)) * d / most)   # (each landing and take-off)
+		squash = maxf(squash, (1.0 - clampf(absf(t - t0 - d) / 0.05, 0.0, 1.0)) * d / most)
 		if t > t0 and t < t0 + d:
 			var u := (t - t0) / d
-			return Vector2(4.0 * 0.75 * (d / 0.774) * (d / 0.774) * u * (1.0 - u), squash)
+			return Vector2(4.0 * float(HIGH[kind]) * (d / most) * (d / most) * u * (1.0 - u), squash)
 	return Vector2(0.0, squash)
 
 
@@ -187,14 +202,15 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 	var rest := func(n: String) -> Transform3D: return (acts[n] as Node3D).get_meta("rest")
 	var ease := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(T - 0.2, T, t))
 	match kind:
-		"s_bounce":   # up off the floor, four bounces, each lower, a squash at each, a little spin; then still
+		"s_bounce", "s_float":   # up off the floor, bounces, each lower, a squash at each, one slow turn over; then still
 			var b: Transform3D = rest.call("Ball")
-			var hs := ball_at(t)
-			var sq := 0.16 * hs.y
-			var spin := 2.4 * smoothstep(0.06, 2.1, t)
-			var r := BASKETBALL_R
+			var hs := ball_at(t, kind)
+			var soft := kind == "s_float"
+			var sq := (0.1 if soft else 0.16) * hs.y
+			var spin := TAU * smoothstep(0.06, T - 0.25, t)   # (a whole turn: it ends lying just as it lay)
+			var r := VOLLEY_R if soft else BASKETBALL_R
 			# (squashed against the floor: its foot stays put, so its middle drops)
-			acts["Ball"].transform = Transform3D(Basis().scaled(Vector3(1.0 + sq * 0.5, 1.0 - sq, 1.0 + sq * 0.5)) * b.basis * Basis(Vector3.RIGHT, spin), b.origin + Vector3(0, hs.x - r * sq, 0))
+			acts["Ball"].transform = Transform3D(Basis().scaled(Vector3(1.0 + sq * 0.5, 1.0 - sq, 1.0 + sq * 0.5)) * Basis(Vector3.RIGHT, spin) * b.basis, b.origin + Vector3(0, hs.x - r * sq, 0))
 		"s_bell":   # the bars wag, the bell rings twice
 			acts["Steer"].transform = rest.call("Steer") * Transform3D(Basis(Vector3.UP, 0.22 * sin(t * 7.5) * ease), Vector3.ZERO)
 		"s_honk":   # the bulb squeezed twice; the front wheel rolls a little forward and back

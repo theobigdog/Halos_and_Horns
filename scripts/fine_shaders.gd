@@ -128,7 +128,7 @@ vec3 sw_tilt(vec3 n, vec3 slope, mat4 view, mat3 model) {   // a normal in the t
 }
 float sw_dress(vec3 p, vec3 n, float sd) {   // stone dressed with a chisel: its strokes in ranks, a soft unevenness, pits
 	vec3 q = abs(n);
-	vec2 f = q.y > max(q.x, q.z) ? p.xz : (q.x > q.z ? p.zy : p.xy);
+	vec2 f = q.y > max(q.x, q.z) ? p.xz : (q.x > q.z + 0.002 ? p.zy : p.xy);
 	float an = 0.55 + 0.5 * sd;
 	f = vec2(f.x * cos(an) + f.y * sin(an), f.y * cos(an) - f.x * sin(an));
 	float r = f.y * 24.0 + 0.3 * n3(vec3(f * 7.0, sd));
@@ -1747,7 +1747,8 @@ void fragment() {
 	SPECULAR = spec;
 	METALLIC = metal;
 	BACKLIGHT = back;
-	if (hh != 0.0) { NORMAL = bump(N, VERTEX, hh); }
+	vec3 bumped = bump(N, VERTEX, hh);   // (outside the if: a pixel whose neighbour skipped it got a wrong slope, a dark dot)
+	if (hh != 0.0) { NORMAL = bumped; }
 }
 """
 

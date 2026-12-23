@@ -112,7 +112,7 @@ func _spot(rng: RandomNumberGenerator, used: Array, reach: float) -> Vector3:
 				continue
 			used.append([p, reach])
 			return Vector3(p.x, y, p.y)
-	return Vector3.ZERO
+	return Vector3(0.0, _stand(Vector2.ZERO), 0.0)
 
 
 func _laid_out() -> void:

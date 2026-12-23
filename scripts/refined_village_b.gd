@@ -2773,7 +2773,8 @@ static func _windmill_body(k: Dictionary) -> void:
 		var u := (c0 - c1).normalized()
 		_framed(k, c1, u, c0.distance_to(c1), 1.66, "window" if i in [0, 3, 5] else "plain", OAK)
 	# the cap's floor and ceiling closed off under it, inside the walls
-	S._prism(_s(k, "planks"), _oct_pts(rc - 0.02), 4.76, 4.8, Color(0.4, 0.33, 0.25, 1.0))
+	# (Dec 22: its underside set up inside the sill beams; it lay in one plane with theirs, 4.76 up)
+	S._prism(_s(k, "planks"), _oct_pts(rc - 0.02), 4.778, 4.8, Color(0.4, 0.33, 0.25, 1.0))
 	_cone_roof(k, 8, 1.96, 6.56, 8.2, OCT0, SLATE)
 	P.grp(_s(k, "iron"))
 	P.lathe(_s(k, "iron"), [[0.0, 8.12], [0.09, 8.13, Color(0.32, 0.33, 0.35)], [0.05, 8.24], [0.025, 8.26], [0.03, 8.36], [0.0, 8.44]], Vector3(0, 0, MZ), 10)

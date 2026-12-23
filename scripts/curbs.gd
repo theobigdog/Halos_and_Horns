@@ -37,14 +37,7 @@ static func make(kind: String) -> Node3D:
 	root.name = "Curb"
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh(kind)
-	if not _cache.has("mat"):
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.roughness = 0.9   # (smooth cast concrete, like the road's: no stone texture)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED   # (Sara, Nov 29: a curb seen from underneath or inside was see-through)
-		_cache["mat"] = m
-	mi.material_override = _cache["mat"]
+	mi.material_override = mat()
 	root.add_child(mi)
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -69,6 +62,17 @@ static func make(kind: String) -> Node3D:
 		body.add_child(cs)
 	root.add_child(body)
 	return root
+
+
+static func mat() -> StandardMaterial3D:
+	if not _cache.has("mat"):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 0.9   # (smooth cast concrete, like the road's: no stone texture)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED   # (Nov 29: a curb seen from underneath or inside was see-through)
+		_cache["mat"] = m
+	return _cache["mat"]
 
 
 # The curb's centre line: straight along x, or a quarter circle (from +x round to +z), centred on its footprint.

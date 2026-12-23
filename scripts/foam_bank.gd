@@ -348,7 +348,7 @@ void vertex() {
 vec4 froth(vec3 p, float near, out float film, out vec4 big, out vec2 q) {
 	vec3 f = abs(normalize(lay));
 	bool top = f.y > 0.6;
-	bool side = !top && f.x > f.z;
+	bool side = !top && f.x > f.z + 0.002;
 	p.z -= drift * 0.35 * TIME * moving;
 	q = (top ? p.xz : (side ? p.zy : p.xy)) / cell;
 	film = 3.0;

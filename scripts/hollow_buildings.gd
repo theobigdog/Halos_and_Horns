@@ -161,6 +161,16 @@ const KINDS := {
 	"monkey_bars": "Monkey bars",   # (Ted, Dec 13: playground.gd; a ladder at each end climbs onto the rungs)
 	"hoop_wall": "Basketball hoop (on a wall)",   # (Dec 21: hoops.gd; back flat at z = 0, the rim 3.05 m over its origin)
 	"hoop_pole": "Basketball hoop on a pole",
+	"volley_net": "Volleyball net",   # (Dec 22: volley_net.gd; the net alone, on sand, on a gym floor)
+	"volley_sand": "Volleyball net on a sand court",
+	"volley_gym": "Volleyball net on a gym floor",
+	"lamp_post_1": "Cast-iron lamp post (one lantern)",   # (Dec 22: street_lamps.gd; labels as in its KINDS)
+	"lamp_post_2": "Cast-iron lamp post (two lanterns)",
+	"lamp_post_3": "Cast-iron lamp post (three lanterns)",
+	"lamp_post_5": "Cast-iron lamp post (five lanterns)",
+	"firepit_stone": "Fire pit, stacked stone ring",   # (Dec 22: firepit.gd; burning, out, or lit from dusk to dawn)
+	"firepit_paver": "Fire pit, square paver",
+	"firepit_bowl": "Fire pit, steel bowl",
 	# (Ted, Dec 22: the lava swamp, swamp_pieces.gd: labels as in its KINDS; the stump and the skull are hollow)
 	"swamp_stump": "Great burnt stump (walk-in)",
 	"bone_rib": "Giant rib", "bone_ribcage": "Giant rib cage (walk under)", "bone_spine": "Giant backbone (rearing up)",
@@ -261,7 +271,8 @@ const Curbs = preload("res://scripts/curbs.gd")
 const CURBS := ["curb", "curb_corner", "curb_post", "curb_inner"]
 const HOLY_LIGHTS := ["holy_street_lamp", "hell_street_lamp", "holy_sconce", "hell_sconce", "holy_chandelier", "hell_chandelier",
 	"holy_candelabra", "hell_brazier", "holy_path_light", "hell_path_light",
-	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror"]
+	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror",
+	"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5"]
 const Hooks = preload("res://scripts/hooks.gd")
 const RoofSolids = preload("res://scripts/roof_solids.gd")
 const Plants = preload("res://scripts/plants.gd")
@@ -343,6 +354,8 @@ const ButcherShop = preload("res://scripts/butcher_shop.gd")
 const GallowsStocks = preload("res://scripts/gallows_stocks.gd")
 const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21)
 const Hoops = preload("res://scripts/hoops.gd")   # (Dec 21: basketball hoops)
+const VolleyNet = preload("res://scripts/volley_net.gd")   # (Dec 22)
+const Firepit = preload("res://scripts/firepit.gd")   # (Dec 22)
 const BoneBridge = preload("res://scripts/bone_bridge.gd")
 const SwampPieces = preload("res://scripts/swamp_pieces.gd")   # (Dec 22: the lava swamp's stump, bones and burnt trees)
 const TreeOfLife = preload("res://scripts/tree_of_life.gd")
@@ -1227,6 +1240,10 @@ static func size(kind: String) -> Vector3:
 		return GallowsStocks.size(kind)
 	if Hoops.has(kind):
 		return Hoops.size(kind)
+	if VolleyNet.has(kind):
+		return VolleyNet.size(kind)
+	if Firepit.has(kind):
+		return Firepit.size(kind)
 	if Outhouse.has(kind):
 		return Outhouse.size(kind)
 	if kind in BoneBridge.KINDS:
@@ -1294,6 +1311,10 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return GallowsStocks.make(kind, look)
 	if Hoops.has(kind):
 		return Hoops.make(kind, look)
+	if VolleyNet.has(kind):
+		return VolleyNet.make(kind, look)
+	if Firepit.has(kind):
+		return Firepit.make(kind, look)
 	if Outhouse.has(kind):
 		return Outhouse.make(kind, look)
 	if kind in BoneBridge.KINDS:
@@ -1458,7 +1479,7 @@ static func open_windows(kind: String, look := 0) -> Array:
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
-			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) \
+			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
 			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()

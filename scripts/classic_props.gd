@@ -1233,7 +1233,7 @@ void vertex() {
 
 void fragment() {
 	vec3 an = abs(ln);
-	vec2 p = (an.y > an.x && an.y > an.z) ? lp.xz : (an.x > an.z ? lp.zy : lp.xy);
+	vec2 p = (an.y > an.x + 0.002 && an.y > an.z + 0.002) ? lp.xz : (an.x > an.z + 0.002 ? lp.zy : lp.xy);
 	float top = -1.0;      // the leaf on top here (by its own number), -1: a gap
 	float shade = 1.0;
 	float rib = 0.0;

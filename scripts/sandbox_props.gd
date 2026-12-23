@@ -14,6 +14,9 @@
 # same on every copy. Every prop stands on its origin (the middle of its footprint, on the ground), front +z.
 # The sand is its own shader (SAND_SHADER, object space: grains, mottling, a damp look where COLOR.a < 1), which the
 # sandbox in log_cabin.gd uses too. No instance uniforms, no particles; colours written as seen.
+# The dump truck and the excavator work (E, Dec 22): a bucket named "Part:material:Node" goes on the node Act_<Node>, which turns
+# about its place in NODES (as built, everything is just where it always was). pose(id, acts, t) puts them all where they are t
+# seconds in, and at the start and the end exactly as built (tool_props.gd's way; prop_animator.gd _tool_act plays it).
 extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
@@ -50,6 +53,30 @@ const SAND := Color(0.88, 0.77, 0.55)
 const WET := Color(0.7, 0.58, 0.4, 0.4)     # (damp sand: COLOR.a under 1)
 const PEBBLE := Color(0.55, 0.52, 0.48)
 const SHELL := Color(0.98, 0.9, 0.86)
+
+# The moving parts: {node: [the node it rides on, where it turns (in the coordinates it is modelled in), hidden until E?]}.
+const NODES := {
+	"sandbox_dump_truck": {
+		"Tipper": ["Body", Vector3(0, 0.185, -0.415)], "Gate": ["Tipper", Vector3(0, 0.36, -0.41)], "Load": ["Tipper", Vector3(0, 0.215, -0.39)],
+		"Ram": ["Body", Vector3(0, 0.165, -0.13), true], "Rod": ["Body", Vector3(0, 0.165, -0.13), true], "Pile": ["Body", Vector3(0, 0, -0.54), true],
+		"G0": ["Body", Vector3.ZERO, true], "G1": ["Body", Vector3.ZERO, true], "G2": ["Body", Vector3.ZERO, true],
+		"G3": ["Body", Vector3.ZERO, true], "G4": ["Body", Vector3.ZERO, true], "G5": ["Body", Vector3.ZERO, true],
+	},
+	"sandbox_excavator": {
+		"House": ["Body", Vector3(0, 0.13, -0.04)], "Boom": ["House", PIVOT], "Stick": ["Boom", ELBOW], "Scoop": ["Stick", WRIST],
+		"Load": ["Scoop", Vector3(0.07, 0.012, 0.53)], "Ram": ["House", RAM_A], "Rod": ["Boom", RAM_B], "Rod2": ["Stick", WRIST],
+		"Pile": ["Body", Vector3.ZERO, true],
+		"G0": ["Body", Vector3.ZERO, true], "G1": ["Body", Vector3.ZERO, true], "G2": ["Body", Vector3.ZERO, true],
+		"G3": ["Body", Vector3.ZERO, true], "G4": ["Body", Vector3.ZERO, true], "G5": ["Body", Vector3.ZERO, true],
+	},
+}
+# The excavator's joints: the boom on the house, the boom's bend, the stick on the boom, the bucket on the stick; the boom's ram.
+const PIVOT := Vector3(0.07, 0.24, 0.13)
+const KNEE := Vector3(0.07, 0.43, 0.26)
+const ELBOW := Vector3(0.07, 0.46, 0.34)
+const WRIST := Vector3(0.07, 0.17, 0.46)
+const RAM_A := Vector3(0.07, 0.2, 0.16)
+const RAM_B := Vector3(0.07, 0.355, 0.3)
 
 static var _mats := {}
 static var _cache := {}
@@ -103,15 +130,168 @@ static func make(type_name: String) -> Node3D:
 			out.append([n, CP._end(k[n], true)])
 		_cache[type_name] = out
 	var off: Vector3 = OFFSET.get(type_name, Vector3.ZERO)
+	var nodes := {}
+	var at := {"Body": Vector3.ZERO}
+	var moving: Dictionary = NODES.get(type_name, {})
+	if not moving.is_empty():
+		var body := Node3D.new()
+		body.name = "Act_Body"
+		body.position = off
+		root.add_child(body)
+		nodes["Body"] = body
 	for e: Array in _cache[type_name]:
 		var n: String = e[0]
 		var mi := MeshInstance3D.new()
 		mi.name = n.get_slice(":", 0) + n.get_slice(":", 1).capitalize().replace(" ", "")
 		mi.mesh = e[1]
 		mi.material_override = material(n.get_slice(":", 1))
-		mi.position = off
-		root.add_child(mi)
+		if moving.is_empty():
+			mi.position = off
+			root.add_child(mi)
+			continue
+		var on := n.get_slice(":", 2) if n.get_slice_count(":") > 2 else "Body"
+		if on != "Body" and moving[on].size() > 2:   # (hidden until E: the piece is its own node, so nothing takes it for part of the toy)
+			mi.name = "Act_" + on
+			mi.position = moving[on][1]
+			mi.visible = false
+			body_of(nodes, at, moving, "Body").add_child(mi)
+			continue
+		if on != "Body":
+			mi.name = "%s%s" % [mi.name, on]
+		mi.position = Vector3.ZERO if on == "Body" else -(moving[on][1] as Vector3)
+		body_of(nodes, at, moving, on).add_child(mi)
 	return root
+
+
+# The node a moving part's pieces go on, made (with whatever it rides on) the first time it is asked for.
+static func body_of(nodes: Dictionary, at: Dictionary, moving: Dictionary, part: String) -> Node3D:
+	if not nodes.has(part):
+		var on: Node3D = body_of(nodes, at, moving, moving[part][0])
+		var n := Node3D.new()
+		n.name = "Act_" + part
+		at[part] = moving[part][1]
+		n.position = (at[part] as Vector3) - (at[moving[part][0]] as Vector3)
+		on.add_child(n)
+		nodes[part] = n
+	return nodes[part]
+
+
+# ---------------------------------------------------------------- E (Dec 22)
+# The digger lifts its arm, swings round, tips its sand out, scoops the same heap up again, swings back and sets the bucket down.
+# The dump truck raises its bed, the sand slides down against the tailgate and some spills, and it comes down with a bump that
+# levels the load. Both always the same way, for everyone: nothing in it looks at anybody. All times are first guesses.
+
+const ACTS := {"sandbox_excavator": "y_dig", "sandbox_dump_truck": "y_tip"}
+const TIME := {"y_dig": 5.7, "y_tip": 4.6}
+const VERBS := {"y_dig": "dig", "y_tip": "tip its load"}
+# [when, boom, stick, bucket], degrees, + lowers the front. Between them the lowest corner of the bucket never goes under the
+# ground (tests/test_dec22_props.gd follows it).
+const DIG := [[0.0, 0, 0, 0], [0.3, 0, 0, 0], [1.05, -26, 4, -8], [1.75, -26, 4, -8], [2.2, -22, 0, 66], [2.45, -20, -4, 60], [3.05, 10.5, -28, 26],
+		[3.4, 5, -13, 6], [3.75, 0, 2, -12], [4.3, -26, 6, -14], [4.95, -26, 4, -8], [5.5, 0, 0, 0]]
+const SWING := 50.0     # degrees round, to its left
+const TIP := 46.0       # degrees the truck's bed goes up
+
+
+static func act(id: String) -> String:
+	return ACTS.get(id, "")
+
+
+# [when, sound (prop_anim_sounds.gd), dB]
+static func sounds(kind: String) -> Array:
+	match kind:
+		"y_dig": return [[0.02, "y_putter", -15.0], [0.32, "y_hydro", -16.0], [1.08, "y_swing", -19.0], [1.85, "y_sand", -14.0], [1.9, "y_putter", -15.0],
+				[2.45, "y_hydro_down", -17.0], [3.05, "y_scrape", -14.0], [3.75, "y_hydro", -16.0], [3.78, "y_putter", -15.0], [4.3, "y_swing", -19.0], [5.42, "y_clack", -14.0]]
+		"y_tip": return [[0.02, "y_putter", -15.0], [0.34, "y_hydro", -15.0], [1.05, "y_sand", -13.0], [1.18, "y_clack", -18.0], [1.9, "y_putter", -15.0],
+				[2.85, "y_hydro_down", -16.0], [3.88, "y_clack", -11.0]]
+	return []
+
+
+static func _hump(t: float, a: float, b: float) -> float:   # (0 outside a..b, a smooth 0 > 1 > 0 inside)
+	return sin(PI * clampf((t - a) / (b - a), 0.0, 1.0))
+
+
+# Where the digger's joints are t seconds in: Vector3(boom, stick, bucket), radians.
+static func dig_at(t: float) -> Vector3:
+	for i in DIG.size() - 1:
+		var b: Array = DIG[i + 1]
+		if t <= float(b[0]):
+			var a: Array = DIG[i]
+			var u := smoothstep(float(a[0]), float(b[0]), t)
+			return Vector3(lerpf(a[1], b[1], u), lerpf(a[2], b[2], u), lerpf(a[3], b[3], u)) * (PI / 180.0)
+	return Vector3.ZERO
+
+
+static func pose(id: String, acts: Dictionary, t: float) -> void:
+	for n: String in acts:   # (everything home first)
+		var nd: Node3D = acts[n]
+		nd.transform = nd.get_meta("rest")
+		nd.visible = nd.get_meta("shown", true)
+	var kind := act(id)
+	if kind == "" or t <= 0.0 or t >= float(TIME[kind]):
+		return
+	var T: float = TIME[kind]
+	var on := smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(T - 0.25, T, t))
+	var turn := func(n: String, b: Basis) -> void: (acts[n] as Node3D).basis = b
+	acts["Body"].position += Vector3(0, 0.0012 * (1.0 + sin(t * 41.0)) * on, 0)   # (its engine running)
+	if kind == "y_dig":
+		var j := dig_at(t)
+		var sw := deg_to_rad(SWING) * (smoothstep(1.05, 1.75, t) - smoothstep(4.3, 4.95, t))
+		turn.call("House", Basis(Vector3.UP, sw))
+		turn.call("Boom", Basis(Vector3.RIGHT, j.x))
+		turn.call("Stick", Basis(Vector3.RIGHT, j.y))
+		turn.call("Scoop", Basis(Vector3.RIGHT, j.z))
+		# the boom's ram: both halves point at each other's ends; the bucket's rod slides with it
+		var tip: Vector3 = PIVOT + Basis(Vector3.RIGHT, j.x) * (RAM_B - PIVOT)
+		var was := atan2(RAM_B.y - RAM_A.y, RAM_B.z - RAM_A.z)
+		var now := atan2(tip.y - RAM_A.y, tip.z - RAM_A.z)
+		turn.call("Ram", Basis(Vector3.RIGHT, was - now))
+		turn.call("Rod", Basis(Vector3.RIGHT, was - now - j.x))
+		acts["Rod2"].position += (WRIST - ELBOW).normalized() * 0.022 * sin(j.z)
+		# the sand: out of the bucket into a heap, and back up out of it
+		var full := 1.0 - smoothstep(1.9, 2.2, t) + smoothstep(3.15, 3.7, t)
+		_grow(acts["Load"], full)
+		var heap: Vector3 = Vector3(0, 0, -0.04) + Basis(Vector3.UP, deg_to_rad(SWING)) * Vector3(0.07, 0, 0.6)
+		var pile: Node3D = acts["Pile"]
+		pile.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(SWING)), heap)
+		_grow(pile, smoothstep(1.98, 2.35, t) - smoothstep(3.1, 3.7, t))
+		for i in 6:
+			_fall(acts["G%d" % i], t - 1.9 - 0.045 * i, heap + Vector3(0.05 * sin(i * 2.4), 0.13, 0.04 * cos(i * 1.7) - 0.02), Vector3.ZERO)
+	else:
+		var up := smoothstep(0.35, 1.5, t) - smoothstep(2.9, 3.9, t)
+		var a := deg_to_rad(TIP * up + 1.6 * _hump(t, 3.9, 4.08))
+		turn.call("Tipper", Basis(Vector3.RIGHT, -a))
+		var push := 0.3 * _hump(t, 1.15, 2.95)   # (the tailgate, let go: it hangs, and the sand holds it open)
+		turn.call("Gate", Basis(Vector3.RIGHT, a * smoothstep(1.12, 1.35, t) + push))
+		var slid := smoothstep(1.1, 1.8, t) - smoothstep(2.8, 3.45, t)   # (level again before the tailgate shuts on it)
+		acts["Load"].scale = Vector3(1.0 + 0.04 * slid, 1.0 + 0.06 * slid, 1.0 - 0.24 * slid)
+		acts["Load"].position += Vector3(0, -0.012, -0.05) * slid
+		# the ram: from the frame to under the bed's front half
+		var foot: Vector3 = NODES[id]["Ram"][1]
+		var hinge: Vector3 = NODES[id]["Tipper"][1]
+		var head: Vector3 = hinge + Basis(Vector3.RIGHT, -a) * (Vector3(0, 0.198, 0.02) - hinge)
+		var way := head - foot
+		var b := Basis(Vector3.RIGHT, atan2(way.z, way.y))
+		for n: String in ["Ram", "Rod"]:
+			acts[n].visible = a > 0.06
+			acts[n].basis = b if n == "Ram" else b * Basis.from_scale(Vector3(1, way.length(), 1))
+		_grow(acts["Pile"], smoothstep(1.35, 2.3, t) - smoothstep(3.2, 4.3, t))
+		for i in 6:
+			var from := Vector3(0.12 * sin(i * 2.4 + 0.5), 0.17, -0.44)
+			_fall(acts["G%d" % i], fposmod(t - 1.3 - 0.07 * i, 0.42) if t > 1.3 + 0.07 * i and t < 2.5 + 0.05 * i else -1.0, from, Vector3(0, 0, -0.35))
+
+
+# Sand that isn't all there: 0 none, 1 as it was made (lower as much as smaller, so it keeps lying on what it lies on).
+static func _grow(n: Node3D, k: float) -> void:
+	n.visible = k > 0.03
+	n.basis = n.basis * Basis.from_scale(Vector3(0.55 + 0.45 * k, k, 0.55 + 0.45 * k) if n.visible else Vector3.ONE)
+
+
+# A lump of sand let go at `from` u seconds ago, moving `way`: seen till it is on the ground.
+static func _fall(n: Node3D, u: float, from: Vector3, way: Vector3) -> void:
+	var at := from + way * u + Vector3(0, -4.0 * u * u, 0)
+	n.visible = u > 0.0 and at.y > 0.01
+	if n.visible:
+		n.position = at
 
 
 static func _s(k: Dictionary, n: String) -> SurfaceTool:
@@ -399,7 +579,7 @@ static func _funnel(k: Dictionary) -> void:
 # A toy dump truck (front +z): chassis, cab with windows and lamps, a red tipper full of sand, four chunky wheels.
 static func _dump_truck(k: Dictionary) -> void:
 	var body := _s(k, "Body:plastic")
-	var bed := _s(k, "Bed:plastic")
+	var bed := _s(k, "Bed:plastic:Tipper")
 	var trim := _s(k, "Trim:plastic")
 	var r := 0.084   # (the tyre; its tread stands 8 mm proud, so the axle is at r + 0.008)
 	for wz: float in [0.24, -0.22]:
@@ -441,14 +621,25 @@ static func _dump_truck(k: Dictionary) -> void:
 		P.blob(trim, Vector3(sx * 0.1, 0.18, -0.415), Vector3(0.018, 0.018, 0.018), DARK, 0.0, 0.0, Color(-1, 0, 0), 5)
 	_sb(bed, Vector3(0, 0.3, 0.12), Vector3(0.4, 0.17, 0.03), 0.01, RED)
 	_sb(bed, Vector3(0, 0.38, 0.15), Vector3(0.38, 0.02, 0.06), 0.008, RED)   # (the guard over the cab's back)
-	_sb(bed, Vector3(0, 0.29, -0.41), Vector3(0.4, 0.15, 0.03), 0.01, RED)
-	var sand := _s(k, "Sand:sand")
+	_sb(_s(k, "Bed:plastic:Gate"), Vector3(0, 0.29, -0.41), Vector3(0.4, 0.15, 0.03), 0.01, RED)
+	var sand := _s(k, "Sand:sand:Load")
 	P.blob(sand, Vector3(0, 0.21, -0.14), Vector3(0.165, 0.105, 0.25), SAND, 0.12, 0.7, Color(-1, 0, 0), 9)
+	# only seen while it tips: the ram under the bed (its rod a metre long, drawn as long as it is out), the sand that spills
+	_rod(_s(k, "Ram:chrome:Ram"), [Vector3.ZERO, Vector3(0, 0.13, 0)], 0.02, GREY, 12)
+	_rod(_s(k, "Rod:chrome:Rod"), [Vector3.ZERO, Vector3(0, 1, 0)], 0.011, GREY, 10)
+	_spill(k, Vector3(0.15, 0.05, 0.085))
+
+
+# A heap of sand for the ground, its middle at the origin, and six lumps to fall on it.
+static func _spill(k: Dictionary, size: Vector3) -> void:
+	P.blob(_s(k, "Pile:sand:Pile"), Vector3.ZERO, size, SAND, 0.18, 1.3, Color(-1, 0, 0), 7)
+	for i in 6:
+		P.blob(_s(k, "Grain:sand:G%d" % i), Vector3.ZERO, Vector3(0.016, 0.013, 0.015) * (0.8 + 0.09 * i), SAND, 0.25, 0.4 + i, Color(-1, 0, 0), 4)
 
 
 # A toy digger on tracks (the arm forward, +z).
 static func _excavator(k: Dictionary) -> void:
-	var body := _s(k, "Body:plastic")
+	var body := _s(k, "Body:plastic:House")
 	var trim := _s(k, "Trim:plastic")
 	var tracks := _s(k, "Tracks:rubber")
 	for sx: float in [-1.0, 1.0]:
@@ -469,44 +660,49 @@ static func _excavator(k: Dictionary) -> void:
 			_lathe_on(trim, [[0.0, 0.0, YELLOW], [0.038, 0.0], [0.038, 0.006], [0.03, 0.01], [0.0, 0.011]], Vector3(ox, 0.055, wz - 0.02), Vector3(sx, 0, 0), 18)
 	_sb(trim, Vector3(0, 0.07, -0.02), Vector3(0.16, 0.06, 0.36), 0.015, DARK)
 	P.lathe(trim, [[0.0, 0.1, DARK], [0.13, 0.1], [0.13, 0.13], [0.0, 0.13]], Vector3(0, 0, -0.04), 32)
+	trim = _s(k, "Trim:plastic:House")   # (from here up it turns)
 	# the house: deck, counterweight, cab on the left, engine cover with vents on the right
 	_sb(body, Vector3(0, 0.19, -0.06), Vector3(0.32, 0.12, 0.42), 0.025, YELLOW)
 	_sb(body, Vector3(0, 0.2, -0.29), Vector3(0.32, 0.11, 0.09), 0.035, YELLOW.darkened(0.08))
 	_sb(body, Vector3(-0.08, 0.335, 0.06), Vector3(0.15, 0.17, 0.16), 0.025, YELLOW)
 	_sb(body, Vector3(-0.08, 0.425, 0.065), Vector3(0.165, 0.016, 0.18), 0.006, YELLOW.darkened(0.05))
-	var glass := _s(k, "Windows:plastic")
+	var glass := _s(k, "Windows:plastic:House")
 	_sb(glass, Vector3(-0.08, 0.35, 0.141), Vector3(0.12, 0.1, 0.008), 0.004, WINDOW)
 	_sb(glass, Vector3(-0.156, 0.35, 0.06), Vector3(0.008, 0.1, 0.12), 0.004, WINDOW)
 	_sb(glass, Vector3(-0.004, 0.36, 0.06), Vector3(0.008, 0.08, 0.12), 0.004, WINDOW)
 	_sb(body, Vector3(0.08, 0.27, -0.15), Vector3(0.14, 0.05, 0.2), 0.015, YELLOW)
 	for i in 5:
 		P.hbox(trim, Vector3(0.08, 0.296, -0.22 + i * 0.03), Vector3(0.1, 0.004, 0.01), DARK)
-	var chrome := _s(k, "Chrome:chrome")
+	var chrome := _s(k, "Chrome:chrome:House")
 	_rod(chrome, [Vector3(0.12, 0.29, -0.06), Vector3(0.12, 0.39, -0.06)], 0.011, GREY, 12)
 	# the arm: a bent boom from the house front, the stick down to the bucket, a ram under the boom
-	var pivot := Vector3(0.07, 0.24, 0.13)
-	var knee := Vector3(0.07, 0.43, 0.26)
-	var elbow := Vector3(0.07, 0.46, 0.34)
-	var wrist := Vector3(0.07, 0.17, 0.46)
-	_beam(body, pivot, knee, 0.065, 0.07, 0.02, YELLOW)
-	_beam(body, knee + (knee - pivot).normalized() * -0.02, elbow + Vector3(0, 0, 0.02), 0.065, 0.065, 0.02, YELLOW)
-	_beam(body, elbow, wrist, 0.055, 0.06, 0.018, YELLOW)
+	var pivot := PIVOT
+	var knee := KNEE
+	var elbow := ELBOW
+	var wrist := WRIST
+	var boom := _s(k, "Body:plastic:Boom")
+	_beam(boom, pivot, knee, 0.065, 0.07, 0.02, YELLOW)
+	_beam(boom, knee + (knee - pivot).normalized() * -0.02, elbow + Vector3(0, 0, 0.02), 0.065, 0.065, 0.02, YELLOW)
+	_beam(_s(k, "Body:plastic:Stick"), elbow, wrist, 0.055, 0.06, 0.018, YELLOW)
 	for pin: Vector3 in [pivot, knee, elbow, wrist]:
-		_lathe_on(trim, [[0.0, -0.04, DARK], [0.016, -0.04], [0.016, 0.04], [0.0, 0.04]], pin, Vector3.RIGHT, 12)
-	var ram_a := Vector3(0.07, 0.2, 0.16)
-	var ram_b := Vector3(0.07, 0.355, 0.3)
-	P.grp(trim)
-	P.tube(trim, [ram_a, ram_a.lerp(ram_b, 0.55)], 0.017, DARK, 12)
-	P.grp0(trim)
-	_rod(chrome, [ram_a.lerp(ram_b, 0.5), ram_b], 0.009, GREY, 10)
+		_lathe_on(_s(k, "Trim:plastic:Stick" if pin == wrist else "Trim:plastic:Boom"), [[0.0, -0.04, DARK], [0.016, -0.04], [0.016, 0.04], [0.0, 0.04]], pin, Vector3.RIGHT, 12)
+	var ram_a := RAM_A
+	var ram_b := RAM_B
+	var ram := _s(k, "Ram:plastic:Ram")
+	P.grp(ram)
+	P.tube(ram, [ram_a, ram_a.lerp(ram_b, 0.55)], 0.017, DARK, 12)
+	P.grp0(ram)
+	_rod(_s(k, "Ram:chrome:Rod"), [ram_a.lerp(ram_b, 0.3), ram_b], 0.009, GREY, 10)
 	var off := Vector3(0, 0.38, 0.92) * 0.05   # (the bucket's ram rides on the stick's upper side)
 	var sd := (wrist - elbow).normalized()
-	P.grp(trim)
-	P.tube(trim, [elbow + off + sd * 0.02, elbow.lerp(wrist, 0.5) + off], 0.013, DARK, 12)
-	P.grp0(trim)
-	_rod(chrome, [elbow.lerp(wrist, 0.45) + off, wrist + off * 0.6], 0.007, GREY, 8)
+	ram = _s(k, "Trim:plastic:Stick")
+	P.grp(ram)
+	P.tube(ram, [elbow + off + sd * 0.02, elbow.lerp(wrist, 0.5) + off], 0.013, DARK, 12)
+	P.grp0(ram)
+	_rod(_s(k, "Ram:chrome:Rod2"), [elbow.lerp(wrist, 0.3) + off, wrist + off * 0.6], 0.007, GREY, 8)
+	trim = _s(k, "Trim:plastic:Scoop")
 	# the bucket: two side plates and the curved back, teeth at the lip, a scoop of sand in it
-	var bk := _s(k, "Bucket:plastic")
+	var bk := _s(k, "Bucket:plastic:Scoop")
 	var c := Vector2(0.52, 0.095)   # (its curve's middle, in z and y)
 	var br := 0.09
 	var curve := []
@@ -551,7 +747,8 @@ static func _excavator(k: Dictionary) -> void:
 				var a1 := TAU * (j + 1) / 6
 				CP._tri(trim, e[0], (e[0] as Vector3) + (side * cos(a0) + up * sin(a0)) * float(e[1]), (e[0] as Vector3) + (side * cos(a1) + up * sin(a1)) * float(e[1]), DARK, lip_dir * float(e[2]))
 		P.grp0(trim)
-	var sand := _s(k, "Sand:sand")
+	_spill(k, Vector3(0.1, 0.05, 0.11))
+	var sand := _s(k, "Sand:sand:Load")
 	P.blob(sand, Vector3(0.07, 0.03, 0.535), Vector3(0.055, 0.045, 0.06), SAND, 0.2, 2.1)
 
 

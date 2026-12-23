@@ -1342,7 +1342,7 @@ void fragment() {
 	int mode = int(COLOR.a * 10.0 + 0.5);
 	vec3 an = abs(ln);
 	bool top = an.y > 0.7;
-	vec2 q = top ? lp.xz : vec2(an.x > an.z ? lp.z * sign(ln.x) : -lp.x * sign(ln.z), lp.y);
+	vec2 q = top ? lp.xz : vec2(an.x > an.z + 0.002 ? lp.z * sign(ln.x) : -lp.x * sign(ln.z), lp.y);
 	q.x = -q.x;   // (u runs to the right, seen from outside)
 	float px = max(length(dFdx(lp)), length(dFdy(lp)));
 	float fk = 1.0 - smoothstep(0.0015, 0.006, px);       // fine relief, only where it still shows

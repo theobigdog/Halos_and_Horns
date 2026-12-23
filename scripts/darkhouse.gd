@@ -1437,7 +1437,7 @@ void vertex() {
 void fragment() {
 	vec3 base = COLOR.rgb;
 	vec3 an = abs(ln);
-	vec2 q = (mode == 0) ? UV : (an.y > 0.7 ? lp.xz : (an.x > an.z ? lp.zy : lp.xy));
+	vec2 q = (mode == 0) ? UV : (an.y > 0.7 ? lp.xz : (an.x > an.z + 0.002 ? lp.zy : lp.xy));
 	float px = max(max(fwidth(q.x), fwidth(q.y)), 0.0005);
 	vec3 col = base;
 	float rough = 0.9;

@@ -117,7 +117,7 @@ void fragment() {
 		c *= 1.0 - 0.2 * smoothstep(0.55, 0.7, lam2) * side * near;
 	} else if (dressed > 0.5) {
 		// a mason's stone: rows of short slanting strokes, every block its own way, worn away in places
-		vec2 fq = w.y > 0.5 ? lp.xz : (w.x > w.z ? lp.zy : lp.xy);
+		vec2 fq = w.y > 0.5 ? lp.xz : (w.x > w.z + 0.002 ? lp.zy : lp.xy);
 		float ang = (fract(sd * 0.471) - 0.5) * 0.7 + (fract(sd * 0.317) < 0.5 ? 0.75 : 2.4);
 		vec2 dr = vec2(cos(ang), sin(ang));
 		float t = (dot(fq, dr) + (a.r - 0.5) * 0.05 + (m.r - 0.5) * 0.1) / 0.03;
@@ -125,12 +125,12 @@ void fragment() {
 		float stroke = texture(rock, vec2(floor(t) * 0.137 + off.x, dot(fq, vec2(-dr.y, dr.x)) * 0.8 + floor(t) * 0.31)).r;
 		float tool = smoothstep(0.46, 0.64, stroke) * (1.0 - smoothstep(0.01, 0.026, px)) * (1.0 - worn) * step(0.6, max(w.x, max(w.y, w.z)));
 		float sl = (fr < 0.28 ? -1.0 : 0.42) * 0.2 * tool;
-		chis = (w.y > 0.5 ? vec3(dr.x, 0.0, dr.y) : (w.x > w.z ? vec3(0.0, dr.y, dr.x) : vec3(dr.x, dr.y, 0.0))) * sl;
+		chis = (w.y > 0.5 ? vec3(dr.x, 0.0, dr.y) : (w.x > w.z + 0.002 ? vec3(0.0, dr.y, dr.x) : vec3(dr.x, dr.y, 0.0))) * sl;
 		c *= 1.0 - 0.13 * tool * (1.0 - smoothstep(0.0, 0.34, fr)) + 0.04 * tool;
 		c = mix(c, c * vec3(1.1, 1.0, 0.84), smoothstep(0.42, 0.7, m.r) * 0.9);
 		c = mix(c, c * vec3(0.9, 0.93, 0.95), smoothstep(0.5, 0.3, m.r) * 0.7);
 		// the rain's own streaks down its sides
-		float hor = w.x > w.z ? lp.z : lp.x;
+		float hor = w.x > w.z + 0.002 ? lp.z : lp.x;
 		float run = texture(rock, vec2(hor * 0.7, lp.y * 0.045 + 0.3)).r;
 		c *= 1.0 - 0.17 * smoothstep(0.52, 0.72, run) * (1.0 - w.y);
 		// half of each hole the quarry drilled to split the block off
@@ -202,7 +202,7 @@ void fragment() {
 	vec3 n0 = normalize(ln);
 	vec3 an = abs(n0);
 	bool flat_ = an.y > max(an.x, an.z) * 0.8;
-	vec2 q = flat_ ? lp.xz : (an.x > an.z ? lp.zy : lp.xy);
+	vec2 q = flat_ ? lp.xz : (an.x > an.z + 0.002 ? lp.zy : lp.xy);
 	float big = vn(lp.xz * 0.45 + 3.0) * 0.7 + vn(lp.xz * 1.3) * 0.3;
 	float mid = vn(lp.xz * 1.1 + 17.0) * 0.65 + vn(lp.xz * 3.1) * 0.35;
 	vec4 t = texture(turf, q * 0.5);
@@ -226,7 +226,7 @@ void fragment() {
 	c = mix(s, c, k);
 	c *= mix(0.32, 1.0, open);
 	vec2 bn = mix(sn, tn, k);
-	vec3 n = n0 + (flat_ ? vec3(bn.x, 0.0, -bn.y) : (an.x > an.z ? vec3(0.0, -bn.y, bn.x) : vec3(bn.x, -bn.y, 0.0)));
+	vec3 n = n0 + (flat_ ? vec3(bn.x, 0.0, -bn.y) : (an.x > an.z + 0.002 ? vec3(0.0, -bn.y, bn.x) : vec3(bn.x, -bn.y, 0.0)));
 	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.94;
 	SPECULAR = 0.15;

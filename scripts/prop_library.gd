@@ -28,6 +28,7 @@ const FireExtinguisher = preload("res://scripts/fire_extinguisher.gd")   # (Dec 
 const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five styles, low and tall)
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
 const WinterProps = preload("res://scripts/winter_props.gd")   # (Dec 23: wrapped presents, a sled)
+const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses...)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 
 const CLASSIC := {
@@ -74,6 +75,7 @@ static func _build_types() -> Dictionary:
 	out.merge(Bookshelves.types())   # (Dec 20)
 	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
 	out.merge(WinterProps.types())   # (Dec 23: winter_props.gd)
+	out.merge(YardProps.types())   # (Dec 22: yard_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -335,6 +337,8 @@ static func with_state(type_name: String, n: int) -> String:
 	if not TYPES.has(key):
 		var d: Dictionary = TYPES[plain].duplicate(true)
 		d["state"] = n
+		if d.has("shut") and n % 2 == 1:
+			d["size"] = d["shut"] * float(d.get("scale", 1.0))   # (a chair placed folded: yard_props.gd, Dec 22)
 		if not d.has("base"):
 			d["base"] = plain
 		TYPES[key] = d
@@ -811,6 +815,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var wpv := WinterProps.make(type_name)
 		PropAnims.dress(wpv, type_name)
 		return wpv
+	if YardProps.has(type_name):   # (Dec 22: yard_props.gd)
+		var ypv := YardProps.make(type_name)
+		PropAnims.dress(ypv, type_name)
+		return ypv
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

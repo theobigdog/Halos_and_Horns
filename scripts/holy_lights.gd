@@ -45,6 +45,7 @@ const FT = preload("res://scripts/fountains.gd")
 const Lamp = preload("res://scripts/lamp.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 const WallSconces = preload("res://scripts/wall_sconces.gd")   # (Dec 20)
+const StreetLamps = preload("res://scripts/street_lamps.gd")   # (Dec 22: cast-iron lamp posts; the only kinds here with looks)
 
 const KINDS := {
 	"holy_street_lamp": "Heavenly street lamp (marble, haloed globe)",
@@ -64,6 +65,11 @@ const KINDS := {
 	"sconce_medieval_torch": "Medieval wall sconce (torch in an iron cage)",
 	"sconce_medieval_candles": "Medieval wall sconce (three candles, wrought iron)",
 	"sconce_medieval_mirror": "Medieval wall sconce (candle and tin reflector)",
+	# (Dec 22: cast-iron lamp posts, street_lamps.gd)
+	"lamp_post_1": "Cast-iron lamp post (one lantern)",
+	"lamp_post_2": "Cast-iron lamp post (two lanterns)",
+	"lamp_post_3": "Cast-iron lamp post (three lanterns)",
+	"lamp_post_5": "Cast-iron lamp post (five lanterns)",
 }
 # Against a wall (their back at z = 0, standing out toward +z).
 const WALL := ["holy_sconce", "hell_sconce", "sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade",
@@ -102,10 +108,10 @@ static func size(kind: String) -> Vector3:
 	return _data(kind)["size"]
 
 
-static func make(kind: String, _look := 0) -> Node3D:
+static func make(kind: String, look := 0) -> Node3D:
 	if not KINDS.has(kind):
 		kind = "holy_street_lamp"
-	var b := _data(kind)
+	var b := _data(kind, look)
 	var root := Node3D.new()
 	root.name = kind.to_pascal_case()
 	root.set_meta("holy_lights", kind)
@@ -115,7 +121,7 @@ static func make(kind: String, _look := 0) -> Node3D:
 		mi.mesh = e[1]
 		mi.material_override = material(e[0])
 		mi.layers = FIXTURE_LAYER
-		if GLOW_MODES.has(e[0]) or e[0] in ["coals", "opal", "linen"]:
+		if GLOW_MODES.has(e[0]) or e[0] in ["coals", "opal", "linen"] or e[0] in StreetLamps.GLOWS:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("no_grime", true)
 		if str(e[0]).begins_with("flame_"):
@@ -165,7 +171,7 @@ static func make(kind: String, _look := 0) -> Node3D:
 # Every material these use (fx_warmup.gd compiles them before a round).
 static func materials() -> Array:
 	var out := []
-	for bk in FT_MODES.keys() + GLOW_MODES.keys() + SOLID_MODES.keys() + WallSconces.BUCKETS:
+	for bk in FT_MODES.keys() + GLOW_MODES.keys() + SOLID_MODES.keys() + WallSconces.BUCKETS + StreetLamps.BUCKETS:
 		out.append(material(bk))
 	return out
 
@@ -175,6 +181,8 @@ static func material(bucket: String) -> Material:
 		return FT.mat(FT_MODES[bucket])
 	if bucket in WallSconces.BUCKETS:
 		return WallSconces.material(bucket)
+	if bucket in StreetLamps.BUCKETS:
+		return StreetLamps.material(bucket)
 	if bucket == "flame_holy" or bucket == "flame_hell":   # (Dec 14: the shared flame, flame_fx.gd)
 		return FlameFX.material("holy" if bucket == "flame_holy" else "hell")
 	if not _mats.has(bucket):
@@ -197,15 +205,16 @@ static func _sh(key: String, code: String) -> Shader:
 	return _shaders[key]
 
 
-static func _data(kind: String) -> Dictionary:
+static func _data(kind: String, look := 0) -> Dictionary:
 	if not KINDS.has(kind):
 		kind = "holy_street_lamp"
-	if not _built.has(kind):
-		_built[kind] = _build(kind)
-	return _built[kind]
+	var key := kind if look == 0 or not StreetLamps.has(kind) else "%s#%d" % [kind, look]
+	if not _built.has(key):
+		_built[key] = _build(kind, look)
+	return _built[key]
 
 
-static func _build(kind: String) -> Dictionary:
+static func _build(kind: String, look := 0) -> Dictionary:
 	var k := PG.Kit.new()
 	var lt := {}
 	match kind:
@@ -220,8 +229,8 @@ static func _build(kind: String) -> Dictionary:
 		"holy_path_light": _holy_path(k, lt)
 		"hell_path_light": _hell_path(k, lt)
 		_:
-			var s: Array = WallSconces.build(kind, k)
-			_light(lt, s[0], s[1], s[2], s[3], false, s[4])
+			var s: Array = StreetLamps.build(kind, look, k) if StreetLamps.has(kind) else WallSconces.build(kind, k)
+			_light(lt, s[0], s[1], s[2], s[3], StreetLamps.has(kind), s[4])
 	var d: Dictionary = k.done()
 	var box := AABB()
 	var first := true

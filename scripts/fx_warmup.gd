@@ -116,6 +116,7 @@ static func _materials() -> Array:
 	# (town buildings' window insides: one shader for every room kind, Dec 13)
 	mats.append(load("res://scripts/town_windows.gd").inside_material())
 	mats.append_array(load("res://scripts/rooftop_units.gd").materials())   # (the town roofs' air conditioners: Dec 21)
+	mats.append(load("res://scripts/privacy_fence.gd").material("0|ffffff|0,0,0|1"))   # (the privacy fence's wood, one shader for all five: Dec 22)
 	# (the Demon School's flying aeroplanes, their smoke, the chalk outline and the burning runes)
 	var school_extras = load("res://scripts/demon_school_extras.gd")
 	for n in ["xs_planes", "xs_smoke", "xs_chalk", "xs_plaster", "xs_tongue", "xs_rune"]:
@@ -156,6 +157,8 @@ static func _materials() -> Array:
 	mats.append(load("res://scripts/sandbox_props.gd").material("sand"))
 	mats.append(load("res://scripts/refined_village_a.gd")._mat("coal"))   # (the smithy's coal bed: Dec 13)
 	mats.append(load("res://scripts/house_townhouse.gd")._fire_mat())   # (the townhouse fires: Dec 13)
+	mats.append_array(load("res://scripts/volley_net.gd").materials())   # (volleyball nets and their courts: Dec 22)
+	mats.append_array(load("res://scripts/firepit.gd").materials())   # (the backyard fire pits: Dec 22)
 	mats.append_array(load("res://scripts/holy_lights.gd").materials())   # (heavenly and hellish lights: Dec 13)
 	mats.append_array(load("res://scripts/wayside_shrine.gd").materials())   # (the wayside shrine, Dec 13)
 	mats.append_array(load("res://scripts/cloud_houses.gd").materials())   # (the cloud houses, Dec 13)

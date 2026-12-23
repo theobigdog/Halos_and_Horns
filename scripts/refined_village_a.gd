@@ -171,7 +171,7 @@ void fragment() {
 			// their joints meet at the nosing.
 			vec3 pin = lp - n0 * 0.01;
 			bool lvl = abs(n0.y) > 0.6;
-			bool alongx = lvl || abs(n0.z) >= abs(n0.x);
+			bool alongx = lvl || abs(n0.z) + 0.002 >= abs(n0.x);
 			float rw = floor((alongx ? pin.z : pin.x) / 0.68);
 			float cy = lvl ? 0.0 : floor(pin.y / 0.62);
 			vec2 rid = vec2(rw * 13.0 + cy, cy);

@@ -110,12 +110,12 @@ func _props() -> void:
 					silent.append("%s %s" % [t, s])
 		a.free()
 		b.free()
-	check(heavy.is_empty(), "four sports props, each under 14,000 triangles %s" % [heavy])
+	check(heavy.is_empty(), "the sports props, each under 14,000 triangles %s" % [heavy])
 	check(off.is_empty(), "...each its collision shape's own size, centred, on the ground %s" % [off])
 	check(small.is_empty(), "...none near the size of the coin or the key (0.15 m2 or more to hit) %s" % [small])
 	check(unlisted.is_empty(), "...all in Creative, in their sections %s" % [unlisted])
 	check(differ.is_empty(), "...a real one and a disguise are the same %s" % [differ])
-	check(still.is_empty() and astray.is_empty(), "E moves the basketball and both bikes, and each ends exactly as it began %s %s" % [still, astray])
+	check(still.is_empty() and astray.is_empty(), "E moves the balls and both bikes, and each ends exactly as it began %s %s" % [still, astray])
 	check(silent.is_empty(), "...and every sound they make is there %s" % [silent])
 	check(PropLib.TYPES["sport_basketball"].get("round", false) and PropLib.TYPES["sport_beachball"].get("round", false), "both balls roll")
 	# the basketball: up off the floor, down again, bouncing lower each time
@@ -139,7 +139,7 @@ func _hoops() -> void:
 			root.add_child(h)
 			h.position = Vector3(60 + look * 4, 0, 60 if kind == "hoop_wall" else 70)
 			var bodies := h.find_children("*", "StaticBody3D", true, false)
-			if bodies.size() != 1 or triangles(h) > 12000:
+			if bodies.map(func(b: Node) -> String: return b.name) != ["Body", "Head"] or triangles(h) > 12000:
 				bad.append("%s %d: %d bodies, %d triangles" % [kind, look, bodies.size(), triangles(h)])
 			var box := AABB()
 			var first := true
@@ -152,7 +152,7 @@ func _hoops() -> void:
 					or (kind == "hoop_wall" and absf(box.position.z) > 0.005) or (kind == "hoop_pole" and absf(box.get_center().z) > 0.01):
 				bad.append("%s %d: box %s" % [kind, look, box])
 			h.queue_free()
-	check(bad.is_empty(), "two hoops, four looks each: one solid body, under 12,000 triangles, the wall one's back on z = 0 %s" % [bad])
+	check(bad.is_empty(), "two hoops, four looks each: two solid bodies (what stands, and the head, which a ball minds in its own way: hoop_play.gd), under 12,000 triangles, the wall one's back on z = 0 %s" % [bad])
 	check(cut, "...one 'Basketball hoop' row in Creative that opens to both")
 
 

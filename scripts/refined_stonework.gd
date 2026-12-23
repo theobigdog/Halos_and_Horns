@@ -101,7 +101,7 @@ void fragment() {
 	vec3 col = COLOR.rgb;
 	vec3 an = abs(ln);
 	bool up = an.y > 0.6;
-	vec2 q = up ? lp.xz : (an.x > an.z ? lp.zy : lp.xy);
+	vec2 q = up ? lp.xz : (an.x > an.z + 0.002 ? lp.zy : lp.xy);
 	float n = vn(q * 1.9 + org) * 0.6 + vn(q * 6.3 + org) * 0.4;
 	float px = max(fwidth(q.x), fwidth(q.y));
 	float fine = mix(0.5, vn(q * 44.0), 1.0 - smoothstep(0.004, 0.012, px));   // (fades before it is pixel-sized: refined_masonry.gd)

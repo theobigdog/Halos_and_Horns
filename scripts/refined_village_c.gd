@@ -188,7 +188,7 @@ void fragment() {
 	vec3 an = abs(ln);
 	vec3 w = pow(an, vec3(4.0));
 	w /= (w.x + w.y + w.z);
-	vec2 side = an.x > an.z ? lp.zy : lp.xy;
+	vec2 side = an.x > an.z + 0.002 ? lp.zy : lp.xy;
 	vec2 q = an.y > 0.7 ? lp.xz : side;
 	float px = max(fwidth(q.x), fwidth(q.y));
 	float fine_k = 1.0 - smoothstep(0.004, 0.014, px);

@@ -477,6 +477,7 @@ static func _hedge(len: float, tall: float, thick: float, base: Color, rng: Rand
 			var b: Vector3 = grid[ri][k + 1]
 			g.tri(a, b, mid, (fnn * 2.0 + nrm[ri][k]).normalized(), (fnn * 2.0 + nrm[ri][k + 1]).normalized(), fnn, body_c, body_c, body_c, fnn)
 		g.flat(grid[ri][0], grid[ri][np - 1], mid, body_c, fnn)
+	WB._underside(g, grid, body_c)
 	out.append([g.mesh(), CP.clump_mat(0.22, true), shadow, Transform3D(turn, Vector3.ZERO)])
 	# a spot on the body picked by area: [where, normal, how fresh]; the ends' faces too, by their share
 	var seg_len := []

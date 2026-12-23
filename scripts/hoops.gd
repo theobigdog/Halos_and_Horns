@@ -5,12 +5,15 @@
 #   "hoop_pole"  the same board on arms off a pole set in the ground.
 # Front +z, four looks (LOOKS). The net is geometry: cords (or chains) knotted in diamonds, nothing that moves. Built with
 # fine_kit.gd's materials as the props are; solid where it looks solid (pole, arms, board, rim), the net is not.
+# Two solid bodies: "Body" is what stands on the ground or the wall, "Head" the board, its arms and the ring. A ball goes by
+# hoop_play.gd instead of the head's boxes (meta "hoop": _lines()), so it drops through the ring and the net.
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const MS = preload("res://scripts/medieval_shapes.gd")
 const SS = preload("res://scripts/sports_shapes.gd")
+const Play = preload("res://scripts/hoop_play.gd")
 
 const KINDS := {"hoop_wall": "Basketball hoop (on a wall)", "hoop_pole": "Basketball hoop on a pole"}
 const LOOKS := ["Glass board, orange rim, white net", "White steel board, chain net", "Old plywood board, frayed net", "Hellish: charred board, red-hot rim, chains"]
@@ -53,17 +56,49 @@ static func make(kind: String, look := 0) -> Node3D:
 		mi.material_override = FK.material(e[0])
 		FK.dress(mi, e[0])
 		root.add_child(mi)
-	var body := StaticBody3D.new()
-	body.name = "Body"
-	body.position = c[3]
-	body.collision_layer = 1
-	root.add_child(body)
+	var bodies := {}
+	for part: String in ["Body", "Head"]:
+		var body := StaticBody3D.new()
+		body.name = part
+		body.position = c[3]
+		body.collision_layer = 1
+		root.add_child(body)
+		bodies[part] = body
 	for s: Array in c[1]:
 		var cs := CollisionShape3D.new()
 		cs.shape = s[0]
 		cs.transform = s[1]
-		body.add_child(cs)
+		(bodies["Head" if s.size() > 2 else "Body"] as StaticBody3D).add_child(cs)
+	root.set_meta("hoop", _lines(kind, c[3]))
+	root.add_to_group(Play.GROUP)
 	return root
+
+
+# Its lines, for a ball (hoop_play.gd): the ring (its middle, R to the middle of the rod, t the rod's radius), the net (how
+# long, how wide at its foot), plates [middle, along, up, half sizes, roundness], bars [from, to, radius]; "gap": how far
+# apart the arms behind the board are, "ridge" over them.
+static func _lines(kind: String, at: Vector3) -> Dictionary:
+	var D: float = BACK[kind]
+	var F := D + BOARD_TH
+	var ring := at + Vector3(0, RIM_Y - RIM_T, F + RIM_OUT + RIM_R + RIM_T)
+	var bars := []
+	for y: float in [3.12, 3.62]:
+		bars.append([at + Vector3(-0.5, y, D - 0.03), at + Vector3(0.5, y, D - 0.03), 0.025])
+	var ax: float = 0.28 if kind == "hoop_wall" else 0.12
+	var from := 0.03 if kind == "hoop_wall" else 0.07
+	var low := 2.58 if kind == "hoop_wall" else 2.72
+	for sx: float in [-ax, ax]:
+		bars.append([at + Vector3(sx, 3.62, from), at + Vector3(sx, 3.62, D - 0.05), 0.025])
+		bars.append([at + Vector3(sx, low, from), at + Vector3(sx, 3.12, D - 0.05), 0.0225])
+	for sx: float in [-0.05, 0.05]:   # (the ring's bracket)
+		bars.append([at + Vector3(sx, RIM_Y - 0.14, F), at + Vector3(sx, RIM_Y - RIM_T * 2.0, F + RIM_OUT + 0.01), 0.008])
+	var back := at + Vector3(0, RIM_Y + 0.1, F)
+	var out := Vector3(0, -0.1 - RIM_T, RIM_OUT)
+	var over := 3.78 if kind == "hoop_wall" else 3.72
+	return {"ring": ring, "R": RIM_R + RIM_T, "t": RIM_T, "net": NET_LONG, "foot": 0.162, "wide": BOARD.x * 0.5, "front": ring.z + RIM_R + RIM_T * 2.0,
+			"board": [at + Vector3(0, BOARD_LOW + BOARD.y * 0.5, D + BOARD_TH * 0.5), Vector3.RIGHT, Vector3.UP, (BOARD - Vector2.ONE * BOARD_TH) * 0.5, BOARD_TH * 0.5],
+			"slope": [back + out * 0.5, Vector3.RIGHT, out.normalized(), Vector2(0.1, out.length() * 0.5), 0.0],
+			"bars": bars, "gap": ax * 2.0 - 0.05, "ridge": [at + Vector3(0, over, from), at + Vector3(0, over, D), 0.06]}
 
 
 # [[bucket, mesh], ...], [[shape, transform], ...], size
@@ -112,10 +147,11 @@ static func _bar(k: Dictionary, b: String, a: Vector3, e: Vector3, w: float, d: 
 	FK.chunk(_s(k, b), (a + e) * 0.5, Vector3(w, a.distance_to(e), d), r, col, Basis(x, y, x.cross(y)), MS._h(a.x * 3.1 + e.y * 7.7 + a.z), 2)
 
 
-static func _box(shapes: Array, c: Vector3, s: Vector3, b := Basis()) -> void:
+# (`head`: part of the hoop's head, not of what holds it up: make())
+static func _box(shapes: Array, c: Vector3, s: Vector3, b := Basis(), head := false) -> void:
 	var bs := BoxShape3D.new()
 	bs.size = s
-	shapes.append([bs, Transform3D(b, c)])
+	shapes.append([bs, Transform3D(b, c), true] if head else [bs, Transform3D(b, c)])
 
 
 # A bar's solid, along a to e.
@@ -123,7 +159,7 @@ static func _bar_box(shapes: Array, a: Vector3, e: Vector3, w: float) -> void:
 	var y := (e - a).normalized()
 	var x := Vector3.RIGHT - y * Vector3.RIGHT.dot(y)
 	x = x.normalized() if x.length() > 0.05 else y.cross(Vector3.BACK)
-	_box(shapes, (a + e) * 0.5, Vector3(w, a.distance_to(e), w), Basis(x, y, x.cross(y)).orthonormalized())
+	_box(shapes, (a + e) * 0.5, Vector3(w, a.distance_to(e), w), Basis(x, y, x.cross(y)).orthonormalized(), true)
 
 
 # What each look is made of: [mount bucket, mount colour, rim bucket, rim colour, net bucket, net colour, net radius]
@@ -141,7 +177,7 @@ static func _build(k: Dictionary, shapes: Array, kind: String, look: int) -> voi
 	var F := D + BOARD_TH
 	var mid_y := BOARD_LOW + BOARD.y * 0.5
 	_board(k, look, D)
-	_box(shapes, Vector3(0, mid_y, D + BOARD_TH * 0.5), Vector3(BOARD.x, BOARD.y, BOARD_TH))
+	_box(shapes, Vector3(0, mid_y, D + BOARD_TH * 0.5), Vector3(BOARD.x, BOARD.y, BOARD_TH), Basis(), true)
 	# the frame on the board's back the arms hold
 	for y: float in [3.12, 3.62]:
 		_bar(k, m[0], Vector3(-0.5, y, D - 0.03), Vector3(0.5, y, D - 0.03), 0.05, 0.05, m[1], Vector3.UP)
@@ -252,11 +288,13 @@ static func _rim(k: Dictionary, shapes: Array, look: int, face: float) -> void:
 		var a := TAU * (i + 0.5) / 12.0
 		var p := c + Vector3(cos(a), 0, sin(a)) * (RIM_R + RIM_T)
 		SS._torus(_s(k, m[2]), Transform3D(Basis(Vector3.UP, -a), p + Vector3(0, -0.012, 0)), 0.008, 0.0022, bc, 8, 4, 0.57)
-	_box(shapes, Vector3(0, RIM_Y - 0.07, face + 0.08), Vector3(0.2, 0.14, 0.16))
-	for i in 12:   # (the ring itself, in short straight pieces)
+	_box(shapes, Vector3(0, RIM_Y - 0.07, face + 0.08), Vector3(0.2, 0.14, 0.16), Basis(), true)
+	# (the ring itself, in short straight pieces. They reach 6 cm further in than the rod: a demon's own round foot, a hair
+	# too wide for the ring, sank into it to the waist and hung there, on nothing it could jump off. No matter to a ball)
+	for i in 12:
 		var a := TAU * i / 12.0
-		var p := c + Vector3(cos(a), 0, sin(a)) * (RIM_R + RIM_T)
-		_box(shapes, p, Vector3(0.13, 0.025, 0.025), Basis(Vector3.UP, -a + PI * 0.5))
+		var p := c + Vector3(cos(a), 0, sin(a)) * (RIM_R + RIM_T - 0.03)
+		_box(shapes, p, Vector3(0.13, 0.025, 0.085), Basis(Vector3.UP, -a + PI * 0.5), true)
 
 
 # The net: knotted in diamonds from twelve hooks, narrowing toward its foot, a little wider again at the bottom.

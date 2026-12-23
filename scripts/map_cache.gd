@@ -32,6 +32,7 @@ const STORES := {
 	"models": ["_faces", "_shapes"],
 	"tavern": ["_cache"], "log_lodge": ["_cache"],
 	"ground_block": ["_edge_cache", "_extras", "_meshes"],
+	"privacy_fence": ["_cache"],
 	"holy_houses": ["_meshes", "_slumped", "_thatch", "_orn"],
 	"perf": ["_split_cache"],
 	"trees": ["_cache"],
@@ -62,11 +63,12 @@ const MATERIALS := [
 	["foam_bank", "_mats", "material"],
 	["border_cottages", "_mats", "material"],
 	["border_rough", "_mats", "material"],
+	["privacy_fence", "_mats", "material"],
 ]
 # ...or there is one of it, and a function that gives it.
 const ONE_MATERIAL := [["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],
-	["ground_block", "_stones_mat"], ["ground_block", "_clods_mat"], ["ground_block", "_timber_mat"], ["ground_block", "_moss_mat"], ["flora", "material"], ["edgings_holy", "material"], ["flora_meadow", "_tuft_mat"], ["trees", "_birch_bark"],
-	["world_border", "material"], ["world_border_heaven", "material"], ["world_border_hell", "material"], ["cobweb", "material"]]
+	["ground_block", "_stones_mat"], ["ground_block", "_clods_mat"], ["ground_block", "_timber_mat"], ["flora", "material"], ["edgings_holy", "material"], ["flora_meadow", "_tuft_mat"], ["trees", "_birch_bark"],
+	["world_border", "material"], ["world_border_heaven", "material"], ["world_border_hell", "material"], ["cobweb", "material"], ["curbs", "mat"]]
 
 static var enabled := DisplayServer.get_name() != "headless" and not ("-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args())
 static var dir := "user://map_cache/"

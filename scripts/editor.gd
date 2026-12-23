@@ -124,7 +124,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright", "canvas", "frame", "picture"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -152,6 +152,8 @@ var _preview_kind := ""
 var _ext_axis := 0             # pulling a tab: 0 = along the row, 1 = across (floors)
 var _ext_side := 1
 const EditorRun = preload("res://scripts/editor_run.gd")
+const EditorOutline = preload("res://scripts/editor_outline.gd")
+var outline := EditorOutline.new()   # round corners, and a side cropped off (Dec 22)
 var run := EditorRun.new()     # an edging or border being pulled round corners: straight, mitered, curved (Ted, Dec 21)
 var _corner_row: HBoxContainer
 var _radius_row: HBoxContainer
@@ -198,6 +200,7 @@ var _plate_edit: LineEdit
 var _broken_check: CheckBox
 var _lit_check: CheckBox
 var _gloom_check: CheckBox   # the darkhouse's "Drinks daylight" (Ted, Dec 22): key "gloom"
+var _fire_pick: OptionButton   # a fire pit burning, out, or lit from dusk to dawn (Dec 22): key "fire"
 var _motion_row: HBoxContainer   # a ride's "Turning" / the fountain's "Flowing" (Ted, Dec 10): keys "still" / "dry"
 var _motion_check: CheckBox
 var _rough_row: HBoxContainer    # a border row's "Rough neighborhood" (Ted, Dec 21): key "rough"
@@ -514,7 +517,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 		"water":
 			n.add_child(main.make_water(p))
 		"ground":
-			var gbn := GroundBlock.from_piece(p)
+			var gbn := GroundBlock.from_piece(p, not map["terrain"].is_empty())
 			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"] if _pull_land.is_empty() else _pull_land)
 			n.add_child(gbn)
 		"building":
@@ -542,6 +545,8 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Darkhouse.set_gloom(hbn, p.get("gloom", false) == true, true)   # (its "Drinks daylight" box: Dec 22)
 			if p["kind"] == "dance_floor":
 				hbn.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (its Speed slider: Dec 21)
+			if p.has("fire"):
+				HollowBuildings.Firepit.set_fire(hbn, p["fire"])   # (its Fire row: Dec 22)
 			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
 			n.add_child(hbn)
 			if p["kind"] == "lava_moat":   # (pulled longer: sections end to end, as main.gd builds them: Dec 15)
@@ -947,6 +952,8 @@ func _new_piece(kind: String, at: Vector3) -> Dictionary:
 		if GroundBlock.DEFAULT_SIZES.has(kind.substr(7)):   # (a lot: five stalls; spots: one; plain: a slab)
 			var dsz: Vector3 = GroundBlock.DEFAULT_SIZES[kind.substr(7)]
 			p["size"] = [dsz.x, dsz.y, dsz.z]
+		if kind.substr(7) == GroundBlock.GrassGrowth.PRESET:
+			p.merge({"look": 0, "grow": GroundBlock.GrassGrowth.KEMPT}, true)
 	elif kind.begins_with("building:"):
 		p = {"type": "building", "kind": kind.substr(9), "look": 3 if kind.substr(9) == "sign_speed" else 0, "pos": [at.x, at.y, at.z]}
 	elif kind.begins_with("model:"):
@@ -1070,6 +1077,14 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 	if key in LOCK_KEYS and (is_locked(i) or (i == selected and _locked_sel())):
 		_sync_inspector()   # (the boxes go back to what it really is)
 		return
+	if key in ["round", "crop"] and piece(i).has("cells"):
+		var less := _cleaned_piece(piece(i).merged({key: value}, true))
+		var ls := MapData.vec(less["size"])
+		var lc := float(less.get("cell", 1.0))
+		if GroundBlock.Outline.bare(less, _grid_of(less, maxi(1, roundi(ls.x / lc)), maxi(1, roundi(ls.z / lc)))):
+			_say("That would leave nothing of it: delete the block instead.", 3.0)
+			_sync_inspector()
+			return
 	_begin_change(tag if tag != "" else "%d:%s" % [i, key])
 	var p := piece(i)
 	if value is Vector3:
@@ -1077,7 +1092,10 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 	else:
 		p[key] = value
 	map["pieces"][i] = _cleaned_piece(p)
-	_refresh_piece(i)
+	if i == selected and outline.pulling:   # (the round corners' slider in hand: roughly until it is let go)
+		_refresh_pulled(i)
+	else:
+		_refresh_piece(i)
 	if i == selected and key in SHARE_KEYS:
 		# the same look / colour / light setting on every selected piece of the same kind
 		for m in members:
@@ -1095,7 +1113,7 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 # ---- Locked pieces (Sara, Dec 13: "after you place a structure it can be locked in place and not accidentally
 # moved"). Piece key "locked" (MapData.clean keeps it, so building together shares it); only Creative reads it.
 
-const LOCK_KEYS := ["pos", "rot", "size", "scale", "repeat", "repeat2"]
+const LOCK_KEYS := ["pos", "rot", "size", "scale", "repeat", "repeat2", "crop"]
 
 
 func is_locked(i: int) -> bool:
@@ -1418,7 +1436,7 @@ func _ray_hit(screen_pos: Vector2, pieces_only := false) -> Dictionary:
 	var dir := camera.project_ray_normal(screen_pos)
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 500.0)
 	q.collide_with_areas = false
-	q.collision_mask = 1
+	q.collision_mask = 1 | HollowBuildings.VolleyNet.Play.NET_LAYER
 	var space := root.get_world_3d().direct_space_state
 	var soft := {}
 	for _i in 8:
@@ -1740,10 +1758,12 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			var rel: Vector3 = Vector3(hit.x, start.y, hit.z) - fixed
 			var lat := rel.dot(sdir)
 			var min_len := maxf(step, 0.3 if p["type"] == "sidewalk" else 0.1)
-			var length := clampf(snappedf(rel.dot(dir), step), min_len, 200.0)
+			var past := EditorOutline.beyond(_drag_piece, ai, _ext_side)   # (what a crop took off this side stays off it)
+			min_len = maxf(min_len, EditorOutline.least(_drag_piece, ai))
+			var length := clampf(snappedf(rel.dot(dir), step) + past, min_len, 200.0)
 			var gcell := float(_drag_piece.get("cell", 1.0)) if _drag_piece.has("cells") else 0.0
 			if gcell > 0.0:   # (a shaped ground block grows and shrinks by whole squares: Dec 2)
-				length = clampf(roundf(length / gcell) * gcell, gcell, 200.0)
+				length = clampf(roundf(length / gcell) * gcell, ceilf(min_len / gcell - 0.001) * gcell, 200.0)
 			var soft_kind: String = GroundBlock.kind_of(_drag_piece)
 			if soft_kind == GroundBlock.BOOKS:   # (a row of books: 5 cm a step, never shorter than it is deep, a few metres at most)
 				length = clampf(snappedf(rel.dot(dir), minf(step, 0.05)), GroundBlock.BookRow.DEPTH.y + 0.01, GroundBlock.BookRow.MAX_RUN)
@@ -1785,7 +1805,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 				_say("%s: %.1f m, then round the corner %.1f m more. Let go to finish (then pull the new end's tab to carry on), Esc to cancel." % [piece_name(p), length, run], 999.0)
 			else:
 				_clear_corner()
-				_say("%s: %.1f m long%s. Let go to finish, Esc to cancel." % [piece_name(p), length, ". Swing out to the side to turn a corner" if _slab_end(_drag_piece, _ext_axis) else ""], 999.0)
+				_say("%s: %.1f m long%s. Let go to finish, Esc to cancel." % [piece_name(p), length - maxf(EditorOutline.least(_drag_piece, ai) - 0.1, 0.0), ". Swing out to the side to turn a corner" if _slab_end(_drag_piece, _ext_axis) else ""], 999.0)
 		"rotate":
 			var amount := (mouse_pos.x - _drag_mouse.x) * 0.5
 			if snap:
@@ -1884,7 +1904,7 @@ func grab(ray_from: Vector3, ray_dir: Vector3) -> void:
 # Where the cursor ray lands, ignoring the piece being moved (or the ground if it misses everything).
 func _surface_point(ray_from: Vector3, ray_dir: Vector3) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(ray_from, ray_from + ray_dir * 500.0)
-	q.collision_mask = 1
+	q.collision_mask = 1 | HollowBuildings.VolleyNet.Play.NET_LAYER
 	var skip := _soft_bodies()
 	if selected >= 0 and selected < nodes.size() and is_instance_valid(nodes[selected]):
 		for c in nodes[selected].find_children("*", "CollisionObject3D", true, false):
@@ -2036,6 +2056,8 @@ func run_say(text: String) -> void:
 # Straight, mitered or curved corners: C, or the buttons in the panel; as it is being pulled, or before.
 func set_corners(style: int) -> void:
 	run.ed = self
+	if not run.on and selected >= 0 and EditorRun.is_curb(piece(selected)):
+		_curb_to_run()
 	run.set_style(style)
 	if not run.on and selected >= 0 and EditorRun.fits(piece(selected)):
 		_say("Corners: %s. Pull an end tab (or V) to extend it." % EditorRun.NAMES[style], 4.0)
@@ -2046,9 +2068,11 @@ func _sync_corners() -> void:
 	if _corner_row == null:
 		return
 	var fits: bool = selected >= 0 and EditorRun.fits(piece(selected))
-	_corner_row.visible = fits
+	_corner_row.visible = fits or (selected >= 0 and EditorRun.is_curb(piece(selected)))
 	_radius_row.visible = fits and run.style == EditorRun.CURVE
 	if not fits:
+		for b: Button in _corner_btns:
+			b.set_pressed_no_signal(false)
 		return
 	for i in 3:
 		(_corner_btns[i] as Button).set_pressed_no_signal(run.style == i)
@@ -2056,6 +2080,20 @@ func _sync_corners() -> void:
 	_corner_radius.min_value = snappedf(EditorRun.RunBend.least_radius(EditorRun._thick(piece(selected))) + 0.049, 0.05)
 	_corner_radius.set_value_no_signal(run.radius_for(piece(selected)))
 	_corner_syncing = false
+
+
+# Straight curb pieces, about to have corners: the stretchable curb takes their place (curb_run.gd). One undo step.
+func _curb_to_run() -> void:
+	if not _may_edit() or _locked_sel():
+		return
+	_begin_change()
+	for i in [selected] + members:
+		if EditorRun.is_curb(piece(i)) and not is_locked(i):
+			map["pieces"][i] = _cleaned_piece(EditorRun.from_curb(piece(i)))
+			_refresh_piece(i)
+	select(selected, true)
+	_sync_inspector()
+	_after_change()
 
 
 func _build_corners(parent: Control) -> void:
@@ -2245,7 +2283,7 @@ func _key(ev: InputEventKey) -> void:
 			KEY_R: begin("rotate")
 			KEY_T: begin("scale")
 			KEY_V: begin("extend")
-			KEY_C when selected >= 0 and EditorRun.fits(piece(selected)): set_corners((run.style + 1) % 3)
+			KEY_C when selected >= 0 and (EditorRun.fits(piece(selected)) or EditorRun.is_curb(piece(selected))): set_corners((run.style + 1) % 3)
 			KEY_L: _toggle_local()
 			KEY_K: toggle_locked()   # (lock / unlock the selection: Ted, Dec 15)
 			KEY_F: focus_selected()
@@ -2533,8 +2571,10 @@ func _slab_tabs(p: Dictionary) -> Array:
 			var at: Vector2 = EditorRun.RunBend.end(p, s)[0]
 			ends.append([2, s, xf * Vector3(at.x, 0, at.y) + lift])
 		return ends
-	return [[2, 1, xf * Vector3(sz.x * 0.5, 0, 0) + lift], [2, -1, xf * Vector3(-sz.x * 0.5, 0, 0) + lift],
-			[3, 1, xf * Vector3(0, 0, sz.z * 0.5) + lift], [3, -1, xf * Vector3(0, 0, -sz.z * 0.5) + lift]]
+	var e := EditorOutline.edges(p)   # (what a crop left of it)
+	var em := e.get_center()
+	return [[2, 1, xf * Vector3(e.end.x, 0, em.y) + lift], [2, -1, xf * Vector3(e.position.x, 0, em.y) + lift],
+			[3, 1, xf * Vector3(em.x, 0, e.end.y) + lift], [3, -1, xf * Vector3(em.x, 0, e.position.y) + lift]]
 
 
 # ---- curbs' pull tabs (RL 27 note 5: "add green and blue adjustment spheres to all curb structures, so I can
@@ -2602,6 +2642,8 @@ func _curb_stretch(ray_from: Vector3, ray_dir: Vector3, snap: bool) -> void:
 func _slab_end(p: Dictionary, axis_index: int) -> bool:
 	if EditorRun.RunBend.bends(p):
 		return axis_index == 2
+	if GroundBlock.Outline.on(p):   # (nothing square to put a corner piece against)
+		return false
 	var sz := MapData.vec(p["size"])
 	return (sz.x >= sz.z * 0.95) if axis_index == 2 else (sz.z >= sz.x * 0.95)
 
@@ -2794,7 +2836,8 @@ func _trim_local(p: Dictionary) -> Array:
 		return []
 	if p["type"] == "ground":
 		var g := MapData.vec(p["size"])
-		return [Vector3(-g.x * 0.5, 0, -g.z * 0.5), Vector3(g.x * 0.5, g.y, g.z * 0.5)]
+		var ge := EditorOutline.edges(p)
+		return [Vector3(ge.position.x, 0, ge.position.y), Vector3(ge.end.x, g.y, ge.end.y)]
 	if p["type"] != "model":
 		return []
 	var sc := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
@@ -2812,6 +2855,8 @@ func _trimmed(p: Dictionary, want: Array) -> Dictionary:
 	var c: Vector3 = b.inverse() * (Vector3(want[1], 0, want[3]) - pos)
 	var lo := Vector3(minf(a.x, c.x), 0, minf(a.z, c.z))
 	var hi := Vector3(maxf(a.x, c.x), 0, maxf(a.z, c.z))
+	if p["type"] == "ground" and GroundBlock.Outline.on(p):
+		return EditorOutline.trimmed(q, lo, hi)
 	if p["type"] == "ground":
 		var g := MapData.vec(p["size"])
 		var mid := pos + b * ((lo + hi) * 0.5)
@@ -4210,6 +4255,8 @@ func _pull_ms(p: Dictionary, step: float) -> float:
 	var size := MapData.vec(p["size"])
 	var ragged := float(p.get("edge", 0.0)) > 0.0
 	var ms := size.x * size.z * 0.11 if ragged or float(p.get("smooth", 0.0)) > 0.0 else 0.0
+	if p.has("round") or p.has("crop"):   # (cut along its outline: Dec 22)
+		ms = ms * 1.8 + 6.0
 	if step > 0.0:
 		ms += 0.6 * pow(size.x * size.z / (step * step), 0.7) * (3.5 if ragged else 1.0)
 	return ms
@@ -4712,7 +4759,7 @@ func _build_ui() -> void:
 		elif bk in HollowBuildings.SANDPILES:
 			bcats = ["Playground", "Ground", "Plants/landscaping"]   # (Dec 11: sand_pile.gd)
 		elif bk in HollowBuildings.HOLY_LIGHTS:
-			bcats = ["Lighting", "Decorations"]   # (Dec 13: holy_lights.gd)
+			bcats = ["Lighting", "Decorations"] if not bk.begins_with("lamp_post_") else ["Lighting", "Street/Road"]   # (Dec 13: holy_lights.gd; Dec 22: street_lamps.gd)
 		elif bk in HollowBuildings.HolyHouses.KINDS:   # (Dec 17: heavenly / hellish houses, holy_houses.gd)
 			bcats = HollowBuildings.HolyHouses.cats(bk)
 		elif bk in HollowBuildings.CLOUD_HOUSES or bk in HollowBuildings.PearlyCheckpoint.KINDS:
@@ -4723,6 +4770,10 @@ func _build_ui() -> void:
 			bcats = ["Buildings", "Heavenly garden", "Hell garden"]
 		elif bk in HollowBuildings.GallowsStocks.KINDS:
 			bcats = ["Buildings", "Graveyard", "Hell garden"]
+		elif HollowBuildings.Firepit.has(bk):   # (Dec 22)
+			bcats = ["Lighting", "Decorations"]
+		elif HollowBuildings.VolleyNet.has(bk):   # (Dec 22)
+			bcats = ["Playground", "Street/Road"]
 		elif HollowBuildings.Hoops.has(bk):   # (Dec 21: basketball hoops)
 			bcats = ["Playground", "Street/Road"]
 		elif bk == "bone_bridge":
@@ -4756,6 +4807,7 @@ func _build_ui() -> void:
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	built_in.append(["Water (still to a river)", "water", ["Ground"]])
+	built_in.append([GroundBlock.label(GroundBlock.GrassGrowth.PRESET), "ground:" + GroundBlock.GrassGrowth.PRESET, ["Ground", "Plants/landscaping"]])   # (grass, its slider at the kempt lawn: found by name)
 	# (the old "Sidewalk" piece is the "Sidewalk" ground block now: Nov 28)
 	for gk in GroundBlock.KINDS:
 		if gk in GroundBlock.OLD_GRASS:   # (the one Grass has a slider now: Dec 21)
@@ -4771,7 +4823,7 @@ func _build_ui() -> void:
 			gcats = GroundBlock.EDGE_CATS.get(gk, ["Ground", "Plants/landscaping", "Fences/pillars/walls"])   # (the quartz and hellfire ones also in the gardens: Dec 16)
 		elif gk in GroundBlock.HELL:
 			gcats = ["Ground", "Hell garden"]
-		elif gk in ["grass", "landscaping", "flowerbed"]:
+		elif gk in ["grass", "landscaping", "flowerbed", "bark_chips"]:
 			gcats = ["Ground", "Plants/landscaping"]
 		built_in.append([GroundBlock.label(gk), "ground:" + gk, gcats])
 	built_in.append(["Light", "light", ["Lighting"]])
@@ -5167,6 +5219,18 @@ func _build_ui() -> void:
 	_motion_row.add_child(_gloom_check)
 	_motion_row.visible = false
 	_inspector.add_child(_motion_row)
+	# A fire pit's fire (Dec 22)
+	_rows["fire"] = HBoxContainer.new()
+	_label(_rows["fire"], "Fire")
+	_fire_pick = OptionButton.new()
+	for fire_name: String in HollowBuildings.Firepit.FIRE_NAMES:
+		_fire_pick.add_item(fire_name)
+	_fire_pick.focus_mode = Control.FOCUS_NONE
+	_fire_pick.tooltip_text = "Dusk to dawn: it lights itself when the map's street lamps do, and goes out when they do"
+	_fire_pick.item_selected.connect(func(i): set_value(selected, "fire", HollowBuildings.Firepit.FIRES[i]))
+	_rows["fire"].add_child(_fire_pick)
+	_rows["fire"].visible = false
+	_inspector.add_child(_rows["fire"])
 	# A row of house or cottage backs, normal or run down (Ted, Dec 21)
 	_rough_row = HBoxContainer.new()
 	_label(_rough_row, "Look")
@@ -5193,6 +5257,7 @@ func _build_ui() -> void:
 	_build_shop_row()
 	_rows["look"] = look_row
 	_build_shape_row()
+	outline.build(self, _inspector)
 	var grow := HBoxContainer.new()
 	_group_label = _label(grow, "")
 	_group_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -5314,8 +5379,9 @@ func _build_ui() -> void:
 	_inspector.add_child(flow_row)
 	_rows["water_flow"] = flow_row
 	# Grass, from moss to a field of wildflowers (Dec 21: grass_growth.gd), and how fast a light-up dance floor changes
-	_grow_slider = _worded_slider("grass_grow", "Growth", GroundBlock.GrassGrowth.MOST, "grow", GroundBlock.GrassGrowth.words,
-			"Left end: moss only, no blades of grass. Right end: tall grass full of wildflowers. In between: a lawn, then unkempt grass, then a meadow")
+	_grow_slider = _worded_slider("grass_grow", "Growth", GroundBlock.GrassGrowth.STOPS.size() - 1, "grow", GroundBlock.GrassGrowth.stop_words,
+			"Left end: moss only, no blades of grass. Right end: tall grass full of wildflowers. In between: a kempt lawn (like a golf course), an ordinary lawn, then unkempt grass, then a meadow",
+			GroundBlock.GrassGrowth.at_stop)
 	_tempo_slider = _worded_slider("dance_tempo", "Speed", HollowBuildings.DanceFloor.TEMPOS.size() - 1, "tempo", HollowBuildings.DanceFloor.tempo_words,
 			"Left end: stopped, the lights hold still. The mark in the middle is the usual speed. Everyone sees the same squares at the same moment")
 	_tempo_slider.tick_count = 3   # (a mark at each end and at the usual speed)
@@ -5706,7 +5772,8 @@ func _filter_palette(text: String) -> void:
 
 
 # A row with a slider that sets one of the selected piece's keys (0 to `most`) and says where it stands in words.
-func _worded_slider(row: String, title: String, most: int, key: String, words: Callable, tip: String) -> HSlider:
+# (`value`: what a place on it is stored as, when that isn't its number.)
+func _worded_slider(row: String, title: String, most: int, key: String, words: Callable, tip: String, value := Callable()) -> HSlider:
 	var box := HBoxContainer.new()
 	_label(box, title)
 	var sl := HSlider.new()
@@ -5724,7 +5791,7 @@ func _worded_slider(row: String, title: String, most: int, key: String, words: C
 	sl.value_changed.connect(func(v: float):
 		said.text = " " + str(words.call(int(v)))
 		if not _spin_sync:
-			set_value(selected, key, int(v), row))
+			set_value(selected, key, value.call(int(v)) if value.is_valid() else int(v), row))
 	_inspector.add_child(box)
 	_rows[row] = box
 	return sl
@@ -6218,7 +6285,7 @@ func _sync_inspector() -> void:
 	_style_row.visible = not styles.is_empty()
 	# (Ted, Dec 6: a vehicle's list is only paints, so it says Color)
 	var sid := str(p.get("model", ""))
-	(_style_row.get_child(0) as Label).text = "Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if t == "ground" else "Style")
+	(_style_row.get_child(0) as Label).text = "Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if GroundBlock.TILES.has(GroundBlock.kind_of(p)) else "Style")
 	var style_parts := _piece_parts(p) if not styles.is_empty() else []
 	_style_pick.visible = style_parts.is_empty()
 	_style_btn.visible = not style_parts.is_empty()
@@ -6250,6 +6317,9 @@ func _sync_inspector() -> void:
 	var town: bool = t == "model" and Models.TownFronts.is_town(str(p.get("model", "")))
 	_windows_row.visible = town
 	var bkind: String = str(p.get("kind", "")) if t == "building" else ""
+	_rows["fire"].visible = HollowBuildings.Firepit.has(bkind)
+	if _rows["fire"].visible:
+		_fire_pick.select(maxi(HollowBuildings.Firepit.FIRES.find(str(p.get("fire", ""))), 0))
 	_motion_row.visible = bkind in HollowBuildings.FOUNTAINS or bkind in HollowBuildings.RIDES or bkind == "darkhouse"
 	if _motion_row.visible:
 		var fk := bkind in HollowBuildings.FOUNTAINS
@@ -6311,6 +6381,7 @@ func _sync_inspector() -> void:
 		_car_lights.visible = t == "model" and Models.is_car(p["model"])   # (windows and pads have no car lights)
 		_car_lights.set_pressed_no_signal(p.get("lights", false))
 	_sync_shape_row(p)
+	outline.sync(p)
 	_rows["light"].visible = t == "light"
 	_rows["effect"].visible = t == "effect"
 	if t == "effect":
@@ -6345,7 +6416,7 @@ func _sync_inspector() -> void:
 	var grow := GroundBlock.grow_of(p)   # (an older messy or meadow piece shows about where it stands, and changes only once this is moved)
 	_rows["grass_grow"].visible = grow >= 0
 	if grow >= 0:
-		_show_slider(_grow_slider, grow)
+		_show_slider(_grow_slider, GroundBlock.GrassGrowth.stop_of(grow))
 	_rows["dance_tempo"].visible = t == "building" and str(p.get("kind", "")) == "dance_floor"
 	if _rows["dance_tempo"].visible:
 		_show_slider(_tempo_slider, int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))
@@ -6686,6 +6757,8 @@ func shortcuts() -> Array:
 		out.append(["V or drag a tab", "extend"])
 		if EditorRun.fits(p):
 			out.append(["C", "corners: %s" % EditorRun.NAMES[run.style].to_lower()])
+	elif EditorRun.is_curb(p) and not locked:
+		out.append(["C", "give it corners: mitered or curved"])
 	if t in ROTATES and not locked:
 		out.append(["Shift-wheel", "turn"])
 	if sculpt.is_empty() and not _can_paint() and not locked and (t in ["model", "block", "cylinder", "ice", "water", "sidewalk", "window", "ground", "portal", "effect", "prop"]
@@ -7038,6 +7111,8 @@ func _style_parts(id: String, count: int) -> Array:
 func _piece_parts(p: Dictionary) -> Array:
 	if _is_painting(p):
 		return PropLib.Paintings.parts()
+	if GroundBlock.kind_of(p) == GroundBlock.PrivacyFence.KIND:   # (its style and its wood)
+		return GroundBlock.PrivacyFence.parts_of()
 	if p.get("type") != "model":
 		return []
 	return _style_parts(str(p.get("model", "")), Models.styles(str(p.get("model", ""))).size())
@@ -7570,19 +7645,21 @@ func _paint_at(at: Vector2) -> void:
 				var z := q.y + o.y
 				if x >= 0 and x < nx and z >= 0 and z < nz:
 					under[z * nx + x] = 1
-		var left := 0
-		for z in nz:
-			for x in nx:
-				if grid[z][x] and not under[z * nx + x]:
-					left += 1
-		if left == 0:
-			_say("That's the last of it: delete the block instead.", 3.0)
-			return
 		for z in range(z0, z1 + 1):
 			for x in range(x0, x1 + 1):
 				if under[z * nx + x]:
 					grid[z][x] = 0
+		if GroundBlock.Outline.bare(p, grid):
+			_say("That's the last of it: delete the block instead.", 3.0)
+			return
 	else:
+		var own: bool = GroundBlock.Outline.on(p)   # (round corners or a crop go by the block's size: it doesn't grow under the brush)
+		if own and (x0 < 0 or z0 < 0 or x1 >= nx or z1 >= nz):
+			_say("A piece with round corners or a crop doesn't grow past its edge: pull its tabs, or set those to 0 first.", 4.0)
+			x0 = maxi(x0, 0)
+			z0 = maxi(z0, 0)
+			x1 = mini(x1, nx - 1)
+			z1 = mini(z1, nz - 1)
 		var gx0 := mini(0, x0)
 		var gz0 := mini(0, z0)
 		var gx1 := maxi(nx - 1, x1)
@@ -7613,6 +7690,8 @@ func _paint_at(at: Vector2) -> void:
 			nz = nnz
 		for q in pts:
 			for o in tip:
+				if own and (q.y + o.y < 0 or q.y + o.y >= nz or q.x + o.x < 0 or q.x + o.x >= nx):
+					continue
 				grid[q.y + o.y][q.x + o.x] = 1
 	_set_grid(p, grid, cell, size.y)
 
@@ -7631,7 +7710,7 @@ func _set_grid(p: Dictionary, grid: Array, cell: float, thick: float) -> void:
 func _paint_end() -> void:
 	_painting = false
 	_diary("painting lets go", true)
-	if selected < 0 or not piece(selected).has("cells"):
+	if selected < 0 or not piece(selected).has("cells") or GroundBlock.Outline.on(piece(selected)):
 		_sync_inspector()
 		_after_change()
 		return

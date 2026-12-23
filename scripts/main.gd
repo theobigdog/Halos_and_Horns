@@ -223,7 +223,7 @@ var update_note: Label
 var autobot: Node = null
 var round_root: Node3D
 var rng := RandomNumberGenerator.new()
-var structures: Array = []   # each: [Vector2 center, float keep-clear radius]
+var structures: Array = []   # each: [Vector2 center, float keep-clear radius]; a court [center, 0.0, half its size, its turn undone]
 var used_spots: Array = []
 var lobby_names: Array = []
 var scoreboard_rows: Array = []   # Tab roster, from the host
@@ -1501,7 +1501,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 	var pos := MapData.vec(p["pos"])
 	match p["type"]:
 		"ground":
-			var gb := GroundBlock.from_piece(p)
+			var gb := GroundBlock.from_piece(p, not terrain.is_empty())   # (on hills a privacy fence is built by Drape.ground, once)
 			gb.position = pos
 			gb.rotation = MapData.rot_rad(p)
 			Drape.ground(gb, gb.transform, terrain)   # (lies on the hills: Dec 2)
@@ -1530,6 +1530,8 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Darkhouse.set_gloom(hb, p.get("gloom", false) == true)   # (Ted, Dec 22: it darkens the day)
 			if p["kind"] == "dance_floor":
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
+			if p.has("fire"):
+				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":
@@ -1752,7 +1754,12 @@ func _build_map(sliced := false) -> void:
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
-				structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])
+				if HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:
+					# (a court, corners and all: a circle left them out, and what the scatter put there stood sunk in the floor
+					# a demon stands on top of. Its own shape, not a wider circle: a small map has no room to give away)
+					structures.append([Vector2(pos.x, pos.z), 0.0, Vector2(hs.x, hs.z) * 0.5, Basis.from_euler(MapData.rot_rad(p)).inverse()])
+				else:
+					structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])
 				# (Ted, Dec 15: a straight lava moat pulled longer: whole sections end to end along its own x, as a wall's
 				# copies are. Its banks meet the next section's exactly; maps without "repeat" are built as before)
 				if p["kind"] == "lava_moat":
@@ -1835,9 +1842,9 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	var sz := MapData.vec(p.get("size", [4, 0.06, 4]))
 	var body := StaticBody3D.new()
 	body.add_to_group("ice")
-	var cs := CollisionShape3D.new()
 	var mi := MeshInstance3D.new()
-	if p.get("oval", false):   # (a pond's: no corners to hide under its banks)
+	if p.get("oval", false) and not p.has("round"):   # (a pond's: no corners to hide under its banks)
+		var cs := CollisionShape3D.new()
 		var rim := PackedVector3Array()
 		for i in 48:
 			var at := Vector3(cos(TAU * i / 48.0) * sz.x * 0.5, sz.y * 0.5, sin(TAU * i / 48.0) * sz.z * 0.5)
@@ -1854,14 +1861,9 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 		disc.rings = 1
 		mi.mesh = disc
 		mi.scale = Vector3(sz.x, 1.0, sz.z)
+		body.add_child(cs)
 	else:
-		var box := BoxShape3D.new()
-		box.size = sz
-		cs.shape = box
-		var mesh := BoxMesh.new()
-		mesh.size = sz
-		mi.mesh = mesh
-	body.add_child(cs)
+		WaterSheet.lay(body, mi, sz, GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.78, 0.9, 1.0, 0.72)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1877,7 +1879,8 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 
 # A sheet of water: the ice's shape, but rippling and not slippery (water_sheet.gd).
 static func make_water(p: Dictionary) -> StaticBody3D:
-	return WaterSheet.make(MapData.vec(p.get("size", [4, 0.06, 4])), int(p.get("flow", 0)))
+	var sz := MapData.vec(p.get("size", [4, 0.06, 4]))
+	return WaterSheet.make(sz, int(p.get("flow", 0)), GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 
 
 # A placed light: the light itself (no shadows: lots of them stay cheap), plus, in Creative only, a
@@ -1997,7 +2000,7 @@ func _random_spot(reach := 0.75) -> Vector3:
 		if not ok:
 			continue
 		for st in structures:
-			if p.distance_to(st[0]) < st[1] + extra:
+			if (_by_court(st, p, 0.85 + extra) if st.size() > 2 else p.distance_to(st[0]) < st[1] + extra):
 				ok = false
 				break
 		if not ok:
@@ -2013,16 +2016,23 @@ func _random_spot(reach := 0.75) -> Vector3:
 				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
 			used_spots.append([p, reach])
 			return Vector3(p.x, y, p.y)
-	return Vector3.ZERO
+	return Vector3(0.0, stand_height(Vector2.ZERO), 0.0)   # (no room left: the map's middle, on whatever floor is there)
 
 
-# How far a prop reaches from its middle (half its footprint's diagonal).
+# Is a spot on a court, or nearer than `room` to it? (`court`: its entry in `structures`)
+static func _by_court(court: Array, p: Vector2, room: float) -> bool:
+	var off: Vector2 = p - court[0]
+	var q: Vector3 = (court[3] as Basis) * Vector3(off.x, 0.0, off.y)
+	return absf(q.x) < court[2].x + room and absf(q.z) < court[2].y + room
+
+
+# How far a prop reaches from its middle (half its footprint's diagonal; an umbrella's cloth is wider than its solid: "spread").
 static func _reach(type_name: String) -> float:
 	var d := PropLib.dims(type_name)
-	return Vector2(d.x, d.z).length() * 0.5
+	return maxf(Vector2(d.x, d.z).length() * 0.5, float(PropLib.TYPES[type_name].get("spread", 0.0)))
 
 
-# How high the floor is here: on top of any ground block or sidewalk placed on the map (Wife's notes, Nov 26:
+# How high the floor is here: on top of any ground block, sidewalk or volleyball court placed on the map (Wife's notes, Nov 26:
 # random props were buried in the gravel). Worked out from the map itself, so every screen agrees.
 var _terrain_h := PackedFloat32Array()
 
@@ -2047,7 +2057,7 @@ func terrain_height(at: Vector2) -> float:
 	return Terrain.height_at(map_data["terrain"], _terrain_h, at.x, at.y)
 
 
-# The map's ground blocks and sidewalks with a flat top, [[piece, size, where, its inverse], ...]: looked through once
+# The map's ground blocks, sidewalks and volleyball courts with a flat top, [[piece, size, where, its inverse], ...]: looked through once
 # for each map (load_map brings a new list of pieces).
 var _flats := []
 var _flats_of := []
@@ -2058,6 +2068,10 @@ func _flat_tops() -> Array:
 		_flats_of = map_data["pieces"]
 		_flats = []
 		for p in _flats_of:
+			if p["type"] == "building" and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
+				var court := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+				_flats.append([p, Vector3.ZERO, court, court.affine_inverse()])
+				continue
 			if not p["type"] in ["ground", "sidewalk"]:
 				continue
 			var xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
@@ -2071,6 +2085,11 @@ func ground_height(at: Vector2) -> float:
 	var top := terrain_height(at)
 	for f in _flat_tops():
 		var p: Dictionary = f[0]
+		if p["type"] == "building":   # (a volleyball court's floor)
+			var on: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
+			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z)):
+				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.VolleyNet.floor_y(p["kind"]), on.z)).y)
+			continue
 		var sz: Vector3 = f[1]
 		var xf: Transform3D = f[2]
 		var local: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
@@ -2079,6 +2098,8 @@ func ground_height(at: Vector2) -> float:
 			if not GroundBlock.RunBend.covers(p, Vector2(local.x, local.z), margin):
 				continue
 		elif absf(local.x) > sz.x * 0.5 - margin or absf(local.z) > sz.z * 0.5 - margin:
+			continue
+		elif GroundBlock.Outline.on(p) and not GroundBlock.Outline.covers(p, sz, Vector2(local.x, local.z), margin):   # (round corners, a side cropped)
 			continue
 		if p.has("cells"):   # (a hole cut in the block: nothing to stand on there)
 			var cell := float(p.get("cell", 1.0))

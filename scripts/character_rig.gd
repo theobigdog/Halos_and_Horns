@@ -342,6 +342,7 @@ func _process(delta: float) -> void:
 # head down 12 cm, and the look needs up to 60.)
 const LOOK_TALLER := 1.18          # a look with its hair and horns, against the body that collides (demons' 1.0 to 1.3)
 const LOW_LEAST := 0.5
+const NET_LAYER := 1 << 22         # (hoop_play.gd: under a volleyball net too)
 var low := 1.0                     # how tall it is drawn now (1: as built)
 var _tall_y := 0.0                 # the drawn body's own scale
 
@@ -355,7 +356,7 @@ func _mind_your_head(feet: Vector3, delta: float) -> void:
 		return
 	var h: float = load("res://scripts/bodies.gd").height_for(role) * LOOK_TALLER
 	var rise := clampf(_vel.y, 0.0, 10.0) * 0.05   # (on the way up: where the head will be in a moment)
-	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * h * 0.3, feet + Vector3.UP * (h + rise), 1, [(body as CollisionObject3D).get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * h * 0.3, feet + Vector3.UP * (h + rise), 1 | NET_LAYER, [(body as CollisionObject3D).get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	var want := 1.0
 	if not hit.is_empty() and not hit["collider"] is CharacterBody3D and not hit["collider"] is AnimatableBody3D and not (hit["collider"] as Node).is_in_group("prop"):
