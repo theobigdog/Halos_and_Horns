@@ -2608,6 +2608,8 @@ static func _add_parts(root: Node3D, parts: Array) -> void:
 				mmi.visibility_range_end = float(item[3])
 				mmi.visibility_range_end_margin = 10.0
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			if item.size() > 4:   # (a bed's border, laid anew when its corners are round: ground_outline.gd)
+				mmi.set_meta("border", true)
 			root.add_child(mmi)
 		else:
 			var m := MeshInstance3D.new()
@@ -3152,7 +3154,7 @@ static func _bone_border(out: Array, sz: Vector3, rng: RandomNumberGenerator) ->
 		var bas := Basis(Vector3.UP.cross(look).normalized(), Vector3.UP, look) * Basis(Vector3.UP, rng.randf_range(-0.4, 0.4))
 		put.call("skull", Transform3D(bas, p - look * 0.02 + Vector3(0, top - 0.004, 0)), rng.randf_range(0.9, 1.0))
 	for k: String in per:
-		out.append([_multi(FB.border(k), per[k][0], per[k][1]), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON])
+		out.append([_multi(FB.border(k), per[k][0], per[k][1]), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON, 0.0, true])
 
 
 # A hell garden bed (Ted, Dec 2): a border of old bones laid end to end (big ones, knuckles out), hell's flowers in
@@ -3239,7 +3241,7 @@ static func _stone_edging(out: Array, sz: Vector3, rng: RandomNumberGenerator, w
 			var g := rng.randf_range(0.42, 0.6)
 			cols.append(Color(g, g * rng.randf_range(0.95, 1.0), g * rng.randf_range(0.86, 0.97)))
 	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	out.append([_multi(_rock(true), xf, cols), _stones_mat(), shadow])   # (hundreds round a big bed: the lighter stone)
+	out.append([_multi(_rock(true), xf, cols), _stones_mat(), shadow, 0.0, true])   # (hundreds round a big bed: the lighter stone)
 
 
 # Four timber boards standing round the edge (lapped at the corners).

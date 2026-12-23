@@ -793,17 +793,20 @@ static func _extras(root: Node3D, kind: String, o: Plan) -> void:
 	var hx := o.size.x * 0.5
 	var hz := o.size.z * 0.5
 	var border: float = BEDS.get(kind, 0.0)
-	var edging := func(at: Vector3, board: bool) -> bool:   # (a bed's old border: laid anew along the new outline below)
-		return border > 0.0 and board == (kind == "flowerbed") and (hx - absf(at.x) < border or hz - absf(at.z) < border)
+	var board := func(at: Vector3) -> bool:   # (a flower bed's old timber: a bed's border is laid anew along the new outline, below)
+		return kind == "flowerbed" and (hx - absf(at.x) < border or hz - absf(at.z) < border)
 	for c in root.get_children():
-		if c is MultiMeshInstance3D:
+		if c.has_meta("border"):
+			root.remove_child(c)
+			c.free()
+		elif c is MultiMeshInstance3D:
 			var src: MultiMesh = (c as MultiMeshInstance3D).multimesh
 			var box := src.mesh.get_aabb()
 			var xf := []
 			var cols := []
 			for i in src.instance_count:
 				var t := src.get_instance_transform(i)
-				if not edging.call(t.origin, false) and stays(o, t, box):
+				if stays(o, t, box):
 					xf.append(t)
 					cols.append(src.get_instance_color(i))
 			if xf.size() == src.instance_count:
@@ -815,7 +818,7 @@ static func _extras(root: Node3D, kind: String, o: Plan) -> void:
 			(c as MultiMeshInstance3D).multimesh = load("res://scripts/ground_block.gd")._multi(src.mesh, xf, cols)
 		elif c is MeshInstance3D and c.name != "Block":
 			var m := c as MeshInstance3D
-			if edging.call(m.position, true) or not stays(o, m.transform, m.mesh.get_aabb()):
+			if board.call(m.position) or not stays(o, m.transform, m.mesh.get_aabb()):
 				root.remove_child(c)
 				c.free()
 	if border > 0.0:
