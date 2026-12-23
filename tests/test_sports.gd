@@ -139,7 +139,7 @@ func _hoops() -> void:
 			root.add_child(h)
 			h.position = Vector3(60 + look * 4, 0, 60 if kind == "hoop_wall" else 70)
 			var bodies := h.find_children("*", "StaticBody3D", true, false)
-			if bodies.size() != 1 or triangles(h) > 12000:
+			if bodies.map(func(b: Node) -> String: return b.name) != ["Body", "Head"] or triangles(h) > 12000:
 				bad.append("%s %d: %d bodies, %d triangles" % [kind, look, bodies.size(), triangles(h)])
 			var box := AABB()
 			var first := true
@@ -152,7 +152,7 @@ func _hoops() -> void:
 					or (kind == "hoop_wall" and absf(box.position.z) > 0.005) or (kind == "hoop_pole" and absf(box.get_center().z) > 0.01):
 				bad.append("%s %d: box %s" % [kind, look, box])
 			h.queue_free()
-	check(bad.is_empty(), "two hoops, four looks each: one solid body, under 12,000 triangles, the wall one's back on z = 0 %s" % [bad])
+	check(bad.is_empty(), "two hoops, four looks each: two solid bodies (what stands, and the head, which a ball minds in its own way: hoop_play.gd), under 12,000 triangles, the wall one's back on z = 0 %s" % [bad])
 	check(cut, "...one 'Basketball hoop' row in Creative that opens to both")
 
 
