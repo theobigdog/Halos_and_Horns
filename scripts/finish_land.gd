@@ -24,6 +24,9 @@ const BUILDERS := {
 	"medieval/rock_single_A": "_rock", "medieval/rock_single_B": "_rock", "medieval/rock_single_C": "_rock",
 	"medieval/rock_single_D": "_rock", "medieval/rock_single_E": "_rock",
 	"halloween/tree_pine_green_large": "_pine", "halloween/tree_pine_green_medium": "_pine", "halloween/tree_pine_green_small": "_pine",
+	"halloween/tree_pine_orange_large": "_pine", "halloween/tree_pine_orange_medium": "_pine", "halloween/tree_pine_orange_small": "_pine",
+	"halloween/tree_pine_yellow_large": "_pine", "halloween/tree_pine_yellow_medium": "_pine", "halloween/tree_pine_yellow_small": "_pine",
+	"medieval/tree_single_A": "_pine", "medieval/trees_A_large": "_grove", "medieval/trees_A_medium": "_grove", "medieval/trees_A_small": "_grove",
 	"medieval/hill_single_A": "_land", "medieval/hill_single_B": "_land", "medieval/hill_single_C": "_land",
 	"medieval/hills_A": "_land", "medieval/hills_B": "_land", "medieval/hills_C": "_land",
 	"medieval/hills_A_trees": "_land", "medieval/hills_B_trees": "_land", "medieval/hills_C_trees": "_land",
@@ -1441,6 +1444,40 @@ static func _pine(root: Node3D, id: String) -> void:
 		# (the leafy mass you can land on is the old tree's, so it is where it was)
 		var spots := []
 		load("res://scripts/refined_trees.gd")._conifer(CP._begin(), CP._begin(), Vector3.ZERO, s.y, minf(s.x, s.z) * 1.05, pal, hash(id) % 1000, spots)
+		k["crown"] = spots)
+
+
+# A grove of them, each tree where the old one stood and as tall. Maps plant groves by the dozen, so each is a light one.
+static func _grove(root: Node3D, id: String) -> void:
+	var s: Vector3 = _village()._models().size(id)
+	_build(root, id, func(k: Dictionary) -> void:
+		var wood := SurfaceTool.new()
+		wood.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var core := CP._begin()
+		var body := P.begin()
+		var spots := []
+		var old := load("res://scripts/refined_trees.gd")
+		var a := CP._begin()
+		var b := CP._begin()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(id)
+		var count := int(s.x * s.z / 4.2)
+		var placed := []
+		for q in count * 4:   # (the same draws as refined_trees.gd's _grove)
+			if placed.size() >= count:
+				break
+			var p := Vector3(rng.randf_range(-0.42, 0.42) * s.x, 0, rng.randf_range(-0.42, 0.42) * s.z)
+			if placed.any(func(o: Vector3) -> bool: return o.distance_to(p) < 1.3):
+				continue
+			placed.append(p)
+			var centre := 1.0 - 0.45 * Vector2(p.x / s.x, p.z / s.z).length() * 2.0
+			var h := s.y * clampf(centre, 0.55, 1.0) * rng.randf_range(0.85, 1.0)
+			var sd := rng.randi() % 1000
+			_conifer(k, wood, core, p, h, h * 0.46, "green", sd, false, body)
+			old._conifer(a, b, p, h, h * 0.42, "green", sd, spots, false)
+		k["core"] = CP._end(core, true)
+		k["timber"] = wood.commit()
+		k["unseen"] = CP._end(body, false)
 		k["crown"] = spots)
 
 
