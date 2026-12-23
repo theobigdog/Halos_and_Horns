@@ -178,6 +178,7 @@ func _run() -> void:
 		await _by_himself()
 		await _in_the_way()
 		await _kicked()
+		await _blown()
 	check(others_off < 0.002, "everybody else is shown each of these just as he sees himself (at most %.4f off)" % others_off)
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
@@ -360,6 +361,73 @@ func _both(r: Node3D, push: Vector3) -> Array:
 	main.bump(r, push, null)
 	main.bump(player, push, null)
 	return await watching.call()
+
+
+# Blasts (a kaboom, a caught demon going up, a smite, a stomp, a fire burst) and the vortex: a disguise goes as the real one
+# does (Dec 22: the real ones flew, and the demon was what was left standing).
+func _blown() -> void:
+	await start({"size": 40, "pieces": []})
+	const Vortex := preload("res://scripts/vortex.gd")
+	for t: String in ["crate", "restaurant/oven", "books", "lamp", "pumpkin"]:
+		for power: float in [main.BLAST_SHOVE, main.BLAST_SHOVE * 1.6]:
+			var r := real(t, Vector3(-14, 0, -12))
+			var b := bot(t, Vector3(-14, 0, 0))
+			await hide_as(t, Vector3(-14, 0, 12))
+			var them := [r, b, player]
+			var watching := watch.bind(them, 480 if t in ["pumpkin", "lamp"] else 240)
+			for z: float in [-12.0, 0.0, 12.0]:
+				main._blast_props(Vector3(-15.5, 0, z), 4.5, power)
+			var ways: Array = await watching.call()
+			var sums := ways.map(sum_up)
+			for j in [1, 2]:
+				var off := apart(ways[0], ways[j])
+				check(sums[0][0] > 0.1 and off[0] < 0.08 and off[1] < 0.05 and off[2] < 0.15, "%s in a blast of %.1f: %s goes as the real one does (%.2f m, up %.2f; real %.2f, up %.2f; at most %.0f mm off along the floor, %.0f mm in height, %.0f degrees in how it lies)"
+						% [t, power, ["", "a practice bot", "a player"][j], sums[j][0], sums[j][1], sums[0][0], sums[0][1], off[0] * 1000.0, off[1] * 1000.0, rad_to_deg(off[2])])
+			await clear(them)
+	# out of its reach, or fixed in place, nobody moves
+	var far := bot("crate", Vector3(0, 0, 0))
+	var fixed := bot(PropLib.with_fixed("crate", true), Vector3(0, 0, 8))
+	var was := [far.global_position, fixed.global_position]
+	main._blast_props(Vector3(-4.6, 0, 0), 4.5, 7.0)
+	main._blast_props(Vector3(-1.5, 0, 8), 4.5, 7.0)
+	await frames(60)
+	check(far.global_position.distance_to(was[0]) < 0.01 and fixed.global_position.distance_to(was[1]) < 0.01, "out of a blast's reach, or as a prop fixed in place, a demon stays where he is")
+	await clear([far, fixed])
+	# a smite: whoever it hurts is thrown once, by it; just outside, he goes as the real one next to him does
+	var edge: float = Skills.smite_radius() + 0.4
+	var hurt := bot("crate", Vector3(1.5, 0, 0))
+	var near := bot("crate", Vector3(0, 0, edge))
+	var r := real("crate", Vector3(0, 0, -edge))
+	var starts := [hurt.global_position, near.global_position, r.global_position]
+	main._smite(null, Vector3.ZERO)
+	await frames(150)
+	check(not hurt.has_node("Knock") and absf(hurt.global_position.distance_to(starts[0]) - Skills.SMITE_PUSH) < 0.1, "a smite throws a demon it hurts, and its blast doesn't send him off again (%.2f m)" % hurt.global_position.distance_to(starts[0]))
+	var went := [near.global_position.distance_to(starts[1]), r.global_position.distance_to(starts[2])]
+	check(went[1] > 0.05 and absf(went[0] - went[1]) < 0.05, "...one just outside goes as the real one does (%.2f m, real %.2f)" % went)
+	await clear([hurt, near, r])
+	# whoever sets it off isn't thrown by it
+	await hide_as("crate", Vector3(0, 0, 0))
+	r = real("crate", Vector3(2, 0, 0))
+	var at: Vector3 = player.global_position
+	var r0: Vector3 = r.global_position
+	main.give_powerup(0, "fire_burst", player.global_position)
+	await frames(90)
+	check(player.global_position.distance_to(at) < 0.02 and r.global_position.distance_to(r0) > 0.1, "a fire burst throws what is round the demon who sets it off, not him (%.2f m, a crate beside him %.2f)" % [player.global_position.distance_to(at), r.global_position.distance_to(r0)])
+	await clear([r, player])
+	# the vortex takes a real prop just where it takes a demon
+	var differ := []
+	for x: float in [0.5, 2.0, 3.0, 3.9, 4.4, 4.6]:
+		for y: float in [-3.5, -2.0, 0.0, 1.0, 2.5, 3.5]:
+			var off := Vector3(x, y, 0.0)
+			var b := bot("crate", Vector3(0, 5, 0))
+			b.global_position = Vector3(0, 5, 0) + off
+			var caught: bool = main._vacuum_pulse(Vector3(0, 5, 0), {}, 0, 999, false)
+			if caught != Vortex.in_reach(off):
+				differ.append(off)
+			b.queue_free()
+			await frames(1)
+	check(differ.is_empty(), "the vortex drags off a real prop just where it would catch a demon (%s)" % [differ])
+	await frames(2)
 
 
 # A practice demon kicked, stomped, smitten or sucked at the map's wall stays inside it (a square map and a shaped one),

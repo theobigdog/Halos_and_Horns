@@ -270,6 +270,8 @@ func _shove_probe(p) -> void:
 	if _shove_n < 0 or (_shove_from > 0.0 and now - _shove_from > SHOVE_FOR):
 		for who: String in _shove_seen:
 			print("shove-seen %d %s %s " % [_shove_n, list[_shove_n].split(":")[0], who], _shove_sums(_shove_seen[who]))
+		if _shove_n < 0 and main.net.is_host:   # (the first smite makes its bell, and everything stands still for that: not during a look)
+			main.broadcast_fx("smite", [Vector3(16.0, 0.0, 30.0)])
 		_shove_n += 1
 		_shove_from = 0.0
 		_shove_seen = {"real": [], "disguise": []}
@@ -293,7 +295,10 @@ func _shove_probe(p) -> void:
 		if t > SHOVE_EVERY * _shove_n + 1.8 and (hunting or _shove_n < last):
 			_shove_did = _shove_n
 			var push := Vector3(float(one[1]) * (1.0 if _shove_n % 2 == 0 else -1.0), 0.0, 0.0)
-			if _shove_n < last:
+			if one[1] == "blast":   # (a smite a step to one side of each: it hurts nobody here, only its blast counts)
+				for it: Node3D in [main.props[_shove_n], demon]:
+					main.broadcast_fx("smite", [it.global_position - Vector3(1.5, 0.0, 0.0)])
+			elif _shove_n < last:
 				main.bump(main.props[_shove_n], push, null)
 				main.bump(demon, push, null)
 			else:

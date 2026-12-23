@@ -17,8 +17,8 @@ PORT="${PORT:-7777}"
 LATE="${LATE:-2}"
 cd "$(dirname "$0")/.."
 
-# (crate, oven, fridge, bed, couch, books: at a jog or a sprint; the same numbers as the map's props. The last, by an angel)
-PROBE="crate:8.3,restaurant/oven:5.2,restaurant/fridge_A:8.3,furniture/bed_double_A:5.2,furniture/couch:8.3,books:5.2,restaurant/oven:8.3"
+# (crate, oven, fridge, bed, couch, books: at a jog or a sprint; the same numbers as the map's props. "blast": a smite beside it. The last, by an angel)
+PROBE="crate:8.3,restaurant/oven:5.2,restaurant/fridge_A:8.3,furniture/bed_double_A:5.2,furniture/couch:8.3,books:5.2,crate:blast,restaurant/oven:blast,restaurant/oven:8.3"
 HOST_ARG="--host"
 NET="--port=$PORT"
 JOIN="127.0.0.1"
@@ -31,7 +31,7 @@ if [ "${RELAY:-0}" = 1 ]; then
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-"$GODOT" --headless -- $HOST_ARG $NET --name=Abe --autobot --shove-probe=$PROBE --autostart=3 --hide=32 --hunt=6 \
+"$GODOT" --headless -- $HOST_ARG $NET --name=Abe --autobot --shove-probe=$PROBE --autostart=3 --hide=41 --hunt=6 \
 	--map=res://tests/test_shove_row.json --quit-after-round --roles=Abe:angel,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -54,8 +54,8 @@ fail=0
 check() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; fail=1; fi; }
 for who in Ben host Cal; do
 	grep -oE 'shove-seen .*' "$OUT/$who.log" | tr -d '\r' > "$OUT/$who.seen"
-	check "$who saw all seven shoves" "[ $(grep -c 'real far' "$OUT/$who.seen") = 7 ] && [ $(grep -c 'disguise far' "$OUT/$who.seen") = 7 ]"
-	for n in 0 1 2 3 4 5 6; do
+	check "$who saw all nine shoves" "[ $(grep -c 'real far' "$OUT/$who.seen") = 9 ] && [ $(grep -c 'disguise far' "$OUT/$who.seen") = 9 ]"
+	for n in 0 1 2 3 4 5 6 7 8; do
 		r=$(grep "^shove-seen $n .* real " "$OUT/$who.seen")
 		d=$(grep "^shove-seen $n .* disguise " "$OUT/$who.seen")
 		[ -z "$r" ] || [ -z "$d" ] && continue
@@ -80,7 +80,7 @@ for who in Ben host Cal; do
 		check "on $who's screen, ${line%|*}" "[ ${line#*|} = 1 ]"
 	done
 done
-check "an angel who joined shoves an oven further than a demon would" "awk '\$2 == 6 && \$4 == \"disguise\" && \$6 > 1.0 {ok = 1} END {exit !ok}' '$OUT/host.seen'"
+check "an angel who joined shoves an oven further than a demon would" "awk '\$2 == 8 && \$4 == \"disguise\" && \$6 > 1.0 {ok = 1} END {exit !ok}' '$OUT/host.seen'"
 check "the host blocked nothing" "! grep -qE 'host blocked: .*(too fast|floating|out of bounds)' '$OUT/host.log'"
 check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
 if [ $fail = 0 ]; then echo "ALL PASSED"; else echo "SOME FAILED (logs in $OUT)"; fi

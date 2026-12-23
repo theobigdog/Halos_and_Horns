@@ -104,10 +104,11 @@ static func prop_offset(start: Vector3, t: float, released: float) -> Vector3:
 	return Vector3(cos(a) * rho, 0.0, sin(a) * rho)
 
 
-# Is this prop (flat offset from the centre) in reach when the vortex opens?
+# Is this prop (offset from the centre) in reach when the vortex opens? Just where a demon would be caught (main.gd
+# _vacuum_pulse: as the crow flies). Dec 22: it went by the distance along the floor, up to 4 m above or below, so up on a
+# shelf or down some steps the real ones were dragged off and a disguised one stayed.
 static func in_reach(offset: Vector3) -> bool:
-	var d := Vector2(offset.x, offset.z).length()
-	return d < Skills.vacuum_radius() and d > 0.01 and absf(offset.y) < 4.0
+	return offset.length() <= Skills.vacuum_radius() and Vector2(offset.x, offset.z).length() > 0.01
 
 
 # ---------- setup ----------

@@ -2864,6 +2864,7 @@ func _kaboom(id: int) -> void:
 		return
 	var pos: Vector3 = rec["pos"]
 	print("[host] %s blew up" % rec["name"])
+	main.spare(main.player if id == 1 else remotes.get(rec["eid"]))   # (they go up with it: it doesn't throw them)
 	main.broadcast_fx("kaboom", [pos])
 	for other in peers:
 		var o: Dictionary = peers[other]
@@ -3304,6 +3305,9 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 	# (as far as it may slide or roll, if nothing stops it)
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
 	_let_push(rec, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
+	# (a blast throws it up as well: that long in the air isn't floating)
+	var up := maxf(impulse.y, 0.0) * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
+	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), now() + 2.0 * up / main.Knock.GRAVITY + 0.5)
 	if id == 1:
 		main.online_shoved(impulse)
 	else:
