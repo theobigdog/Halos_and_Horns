@@ -1349,6 +1349,12 @@ func trying_to_get_out() -> bool:
 	return _struggled >= STRUGGLE_FOR
 
 
+# ...and this very moment, not in a pause. (Counting how long somebody has been at it goes by this: `_struggled` lasts
+# STRUGGLE_REST s after the keys are let go, and a demon who gave a nook one push and then sat still is hiding.)
+func pushing_now() -> bool:
+	return _struggled >= STRUGGLE_FOR and _struggle_rest <= 0.0
+
+
 func _note_struggle(delta: float, moved: Vector3) -> void:
 	if _move_dir == Vector2.ZERO or frozen:
 		_struggle_rest += delta
@@ -1356,7 +1362,7 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 			_struggled = 0.0
 		return
 	_struggle_rest = 0.0
-	if moved.length() < 0.6 * delta and brushing <= 0.0:   # (under 0.6 m/s; pushing through a hedge is slow, not stuck)
+	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a hedge is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)

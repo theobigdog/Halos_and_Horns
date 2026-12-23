@@ -216,6 +216,8 @@ static func _data(kind: String, look: int) -> Dictionary:
 			"flame_grass": d = _flames(false)
 			"flame_grass_strip": d = _flames(true)
 			_: d = _ledge(kind, look, low)
+		for at: Vector3 in PEGS.get(kind, []):
+			_peg(d["shapes"], at)
 		_cache[key] = d
 	return _cache[key]
 
@@ -388,6 +390,44 @@ static func _hull(shapes: Array, pts: PackedVector3Array) -> void:
 	var s := ConvexPolygonShape3D.new()
 	s.points = pts
 	shapes.append([s, Vector3.ZERO])
+
+
+# The solid of a stone standing or lying on others: what is drawn of its upper part, and straight on down to `low`, spreading
+# a little on the way (`batter` m a metre). So whoever is between two of them is pushed up as well as aside, never down or only
+# aside: a stone drawn in at the foot, or a loose slab with a gap under its edge, held an angel fast (Dec 22; unstick.gd).
+const BATTER := 0.2
+
+static func _standing(shapes: Array, top: PackedVector3Array, low: float, batter := BATTER) -> void:
+	var mid := Vector2.ZERO
+	for q in top:
+		mid += Vector2(q.x, q.z) / top.size()
+	var pts := top.duplicate()
+	for q in top:
+		var out := Vector2(q.x, q.z)
+		out += (out - mid).normalized() * maxf(q.y - low, 0.0) * batter
+		pts.append(Vector3(out.x, low, out.y))
+	_hull(shapes, pts)
+
+
+# Notches between stones that still held somebody (a body's feet hung there, out of reach of any floor): each is filled from
+# below, to about a hand's width over where they hung, so there is something to stand on and walk off from. Solid only, not
+# drawn, and never seen: no body gets further into the notch than that.
+const PEGS := {
+	"slab_mound_small": [Vector3(-0.56, 0.22, -1.24), Vector3(-0.94, 0.58, 0.01), Vector3(0.25, 0.51, -1.09)],
+	"slab_mound_large": [Vector3(0.26, 0.72, -2.15), Vector3(-1.82, 0.36, -1.72), Vector3(-0.71, 0.85, 1.95), Vector3(2.74, 0.79, 0.54), Vector3(-2.48, 0.66, 0.47),
+		Vector3(1.11, 0.42, -2.28), Vector3(-0.42, 1.86, -0.7), Vector3(-2.53, 0.57, -0.15)],
+}
+const PEG_UP := 0.07
+const PEG_WIDE := 0.13
+
+static func _peg(shapes: Array, at: Vector3) -> void:
+	var pts := PackedVector3Array()
+	var deep := minf(at.y + PEG_UP, 0.5)
+	for k in 8:
+		var d := Vector3(cos(k * TAU / 8), 0, sin(k * TAU / 8))
+		pts.append(at + Vector3.UP * PEG_UP + d * PEG_WIDE)
+		pts.append(at + Vector3.UP * (PEG_UP - deep) + d * (PEG_WIDE + deep * 0.3))
+	_hull(shapes, pts)
 
 
 static func _boxshape(shapes: Array, at: Vector3, sz: Vector3) -> void:
@@ -643,12 +683,7 @@ static func _heap(b: Bag, shapes: Array, polys: Array, tall: Callable, clear: Ar
 		else:
 			_stone(b, [under, rim, cap], [Vector2(0.6, 0), Vector2(0.95, 0), Vector2(1, 0)], bright, warm, true)
 			_stone(b, [foot, back], [Vector2(0.4, 0), Vector2(0.4, 0)], bright, warm)
-		var hull := PackedVector3Array()
-		hull.append_array(rim)
-		hull.append_array(cap)
-		for q in rim:
-			hull.append(Vector3(q.x, 0.0, q.z))
-		_hull(shapes, hull)
+		_standing(shapes, rim + cap, 0.0, BATTER * (0.3 if wall else 1.0))
 	b.pal = pal
 
 
@@ -697,7 +732,7 @@ static func _mound(large: bool, look: int, low: bool) -> Dictionary:
 		var a := rng.randf() * TAU
 		var p := Vector2(cos(a) * hx, sin(a) * hz) * rng.randf_range(0.3, 0.84)
 		var h := Vector3(rng.randf_range(0.2, 0.44), rng.randf_range(0.1, 0.2), rng.randf_range(0.18, 0.34)) * 0.85
-		_hull(shapes, _slab(b, _tossed(p, minf(tall.call(p) + h.y * 0.6, top - h.y - 0.1), rng), h, rng, rng.randf_range(0.85, 1.15), rng.randf_range(0.0, 0.3)))
+		_standing(shapes, _slab(b, _tossed(p, minf(tall.call(p) + h.y * 0.6, top - h.y - 0.1), rng), h, rng, rng.randf_range(0.85, 1.15), rng.randf_range(0.0, 0.3)), 0.0)
 	return {"mesh": b.mesh(), "shapes": shapes}
 
 
@@ -755,10 +790,7 @@ static func _stack(look: int, low: bool) -> Dictionary:
 					rings[2].append(Vector3(q.x + move.x, y - bv * chip * 0.6, q.y + move.y))
 					rings[3].append(Vector3(iq.x + move.x, top + tilt.dot(iq - m), iq.y + move.y))
 				_stone(b, rings, [Vector2(0.45, 0), Vector2(0.8, 0), Vector2(0.97, 0), Vector2(1, 0)], rng.randf_range(0.8, 1.2), rng.randf_range(-0.1, 0.45))
-				var pts := PackedVector3Array()
-				for r: PackedVector3Array in rings:
-					pts.append_array(r)
-				_hull(shapes, pts)
+				_standing(shapes, rings[2] + rings[3], maxf(y0 - 0.12, -0.02), BATTER * (0.3 if by else 1.0))
 		y0 = y1
 	# its roof: great slabs side by side across the passage, resting on its walls
 	var turn := atan2(ax.x, ax.y)
@@ -779,7 +811,7 @@ static func _stack(look: int, low: bool) -> Dictionary:
 			if [Vector2(0.28, 0), Vector2(-0.28, 0), Vector2(0, 0.28), Vector2(0, -0.28)].all(func(e: Vector2) -> bool: return Geometry2D.is_point_in_polygon(p + e, outlines[k])):
 				y = MOUND_LAYERS[k][3]
 		var h := Vector3(rng.randf_range(0.24, 0.5), rng.randf_range(0.11, 0.22), rng.randf_range(0.2, 0.38))
-		_hull(shapes, _slab(b, _tossed(p, y + h.y * 0.8, rng, 0.35), h, rng, rng.randf_range(0.85, 1.15), rng.randf_range(0.0, 0.3)))
+		_standing(shapes, _slab(b, _tossed(p, y + h.y * 0.8, rng, 0.35), h, rng, rng.randf_range(0.85, 1.15), rng.randf_range(0.0, 0.3)), maxf(y - 0.1, 0.0))
 	return {"mesh": b.mesh(), "shapes": shapes}
 
 
