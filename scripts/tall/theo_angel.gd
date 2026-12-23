@@ -180,7 +180,7 @@ static func _body_mesh() -> ArrayMesh:
 	# his neck and the top of his chest, bare in the shirt's opening
 	b.group()
 	b.paint(Color(0, 1, 0), Mat.P_SKIN)
-	M.torso(b, 20, 1.0, 0.0, 1.79, M.TOP_Y, false)
+	M.torso(b, 48, 1.0, 0.0, 1.79, M.TOP_Y, false)    # (fine enough that his neck meets it in an even line)
 	# the dark red shirt: a low collar close round his neck, open in a V in front
 	b.paint(Color(1, 0, 1), Mat.P_RED)
 	Q.plate(b, _shirt, 20, 4, {"thick": 0.006, "rim": 0.002, "rw": 0.007, "edges": [1, 1, 1, 0], "bl": 1.0})
