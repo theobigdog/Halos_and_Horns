@@ -14,12 +14,15 @@
 #   - most uppers bring hips of their own, painted down to the crotch. Over a basic bottom they are inside its cloth when
 #     standing, but a lifted knee opened them through the groin: those triangles are left out (a copy of the mesh, kept
 #     per look; the shared one is never touched);
-#   - it runs when the whole body is in the tree, so the piece itself changes nothing it did not add (the piece cache).
+#   - it runs when every piece is on (characters.gd _build_tall calls fit_now, on the body builder's worker; a body put
+#     together elsewhere is fitted as it enters the tree), so the piece itself changes nothing it did not add (the piece
+#     cache). What it asks of the body's own shape comes from a table the piece carries (body_table.gd).
 extends Node
 
 const OF = preload("res://scripts/tall/over_fit.gd")
 const K = preload("res://scripts/tall/tall_kit.gd")
 const Cut = preload("res://scripts/tall/basics/cut.gd")
+const Table = preload("res://scripts/tall/basics/body_table.gd")
 const HANG := 1.4
 const MOST := 0.1
 const TAIL_PART := 13.0          # (demon_body.gd's P_TAIL: the starters' tails are in one mesh with their legs)
@@ -29,13 +32,20 @@ const TONE := {"Zombie": 0.74}
 
 @export var prefix := ""
 @export var fits := false          # a top: its cloth is fitted too
+@export var torso := PackedVector3Array()      # (the body's table, body_table.gd)
+@export var rims := {}
+@export var hips0: ArrayMesh = null
 
 const TUCK_Y := 1.42             # as high as a waistband comes (each body's own: jeans_top)
+const TUCK_Y0 := 0.92
+const TUCK_DY := 0.02
 
 # Creatures' bare bodies, bulkier than the trousers are cut for: from the waistband down they are drawn in under the cloth.
 const DRAW_IN := ["Frost_Upper", "Zombie_Upper"]
 
 static var _cache := {}
+static var _lock := Mutex.new()   # (_cache: the worker's and the main thread's; held only to look or to put in, never while fitting)
+static var took := 0.0            # (tools: ms spent fitting so far)
 
 var _done := false
 
@@ -46,6 +56,7 @@ static func attach(sk: Skeleton3D, own_prefix: String, top := true) -> void:
 	f.name = own_prefix + "Fit"
 	f.prefix = own_prefix
 	f.fits = top
+	Table.of(str(sk.get_meta("hh_body", "man"))).to_node(f, top, [] if top else _rim_ys(str(sk.get_meta("hh_body", "man"))))
 	if not top:
 		sk.add_child(f)
 		return
@@ -56,10 +67,36 @@ static func attach(sk: Skeleton3D, own_prefix: String, top := true) -> void:
 
 
 func _ready() -> void:
-	var sk := get_parent() as Skeleton3D
+	fit_now(get_parent() as Skeleton3D)
+
+
+# Fits the piece to what is on this skeleton, once.
+func fit_now(sk: Skeleton3D) -> void:
 	if sk == null or not OF.enabled or _done:
 		return
 	_done = true
+	var t := Time.get_ticks_usec()
+	Table.of(str(sk.get_meta("hh_body", "man"))).from_node(self)
+	_fit(sk)
+	took += (Time.get_ticks_usec() - t) / 1000.0
+
+
+# What was worked out before under this key, or `make`'s answer, kept.
+static func _once(key: String, make: Callable):
+	_lock.lock()
+	var had := _cache.has(key)
+	var got = _cache.get(key)
+	_lock.unlock()
+	if had:
+		return got
+	got = make.call()
+	_lock.lock()
+	_cache[key] = got
+	_lock.unlock()
+	return got
+
+
+func _fit(sk: Skeleton3D) -> void:
 	_skin(sk)
 	if not fits:
 		_belt(sk)
@@ -86,9 +123,7 @@ func _ready() -> void:
 	var key := who + " %d" % cloth.mesh.get_instance_id()
 	for mi: MeshInstance3D in under + hair:
 		key += " %d" % mi.mesh.get_instance_id()
-	if not _cache.has(key):
-		_cache[key] = _work(who, cloth, under, hair)
-	var got: Array = _cache[key]
+	var got: Array = _once(key, _work.bind(who, cloth, under, hair))
 	if got[0] != null:
 		cloth.mesh = got[0]
 	if got[1] != null:
@@ -116,20 +151,28 @@ func _tuck(sk: Skeleton3D) -> void:
 			continue
 		# (where our belt shows, one of the upper's own round the hips would be a second one below it)
 		var key := "tuck %s %d %d" % [who, mi.mesh.get_instance_id(), int(bare)]
-		if not _cache.has(key):
-			_cache[key] = _tucked(who, mi.mesh, bare, str(mi.name) in DRAW_IN)
-		if _cache[key] != null:
-			mi.mesh = _cache[key]
+		var m = _once(key, _tucked.bind(who, mi.mesh, bare, str(mi.name) in DRAW_IN))
+		if m != null:
+			mi.mesh = m
+
+
+# The heights a bottom reads the body's outline at: every TUCK_DY for _tucked, and the belt's (_covered, _hip_belts).
+static func _rim_ys(who: String) -> Array:
+	var out := [1.2, Cut.of(who).jeans_top - 0.018]
+	for i in int((TUCK_Y - TUCK_Y0) / TUCK_DY) + 2:
+		out.append(TUCK_Y0 + i * TUCK_DY)
+	return out
 
 
 static func _tucked(who: String, m: Mesh, belts: bool, draw_in: bool) -> Mesh:
 	var c = Cut.of(who)
 	# (the hips' outline every 2 cm, and how far off it their cloth stands)
-	var y0 := 0.92
-	var dy := 0.02
+	var y0 := TUCK_Y0
+	var dy := TUCK_DY
+	var body_t = Table.of(who)
 	var tab := []
 	for i in int((TUCK_Y - y0) / dy) + 2:
-		tab.append(c.slice(y0 + i * dy)[0])
+		tab.append(body_t.rim(y0 + i * dy))
 	var out := ArrayMesh.new()
 	var cut := 0
 	for s in m.get_surface_count():
@@ -197,7 +240,7 @@ static func _hip_belts(v: PackedVector3Array, idx: PackedInt32Array, c) -> Packe
 	out.resize(v.size())
 	var round := false
 	var ok := {}
-	var wide: Array = c.slice(1.2)[0]
+	var wide: PackedFloat32Array = Table.of(c.kind).rim(1.2)
 	var most := 0.0
 	for w: float in wide:
 		most = maxf(most, w)
@@ -213,6 +256,7 @@ static func _hip_belts(v: PackedVector3Array, idx: PackedInt32Array, c) -> Packe
 
 static func _root(up: PackedInt32Array, i: int) -> int:
 	while up[i] != i:
+		up[i] = up[up[i]]
 		i = up[i]
 	return i
 
@@ -239,9 +283,7 @@ func _belt(sk: Skeleton3D) -> void:
 			key += " %d" % mi.mesh.get_instance_id()
 	if over.is_empty():
 		return
-	if not _cache.has(key):
-		_cache[key] = _covered(who, over)
-	belt.visible = not _cache[key]
+	belt.visible = not _once(key, _covered.bind(who, over))
 
 
 static func _covered(who: String, over: Array) -> bool:
@@ -257,7 +299,7 @@ static func _covered(who: String, over: Array) -> bool:
 	var reach := OF._under_reach(over, want)
 	var hid := 0
 	var tight := 0
-	var s: PackedFloat32Array = c.slice(c.jeans_top - 0.018)[0]
+	var s: PackedFloat32Array = Table.of(who).rim(c.jeans_top - 0.018)
 	for a in OF.NA:
 		var r := -1.0
 		for y in range(y0, y1 + 1):
@@ -382,7 +424,8 @@ static func _under_hair(who: String, cloth: MeshInstance3D, hair: Array) -> Pack
 		var i := b.x * ny + b.y
 		lo[i] = minf(lo[i], OF._r(p))
 		hi[i] = maxf(hi[i], OF._r(p))
-	var c = Cut.of(who)
+	var body_t = Table.of(who)
+	body_t.need_torso()
 	var need := PackedFloat32Array()
 	var room := PackedFloat32Array()
 	need.resize(n)
@@ -395,7 +438,7 @@ static func _under_hair(who: String, cloth: MeshInstance3D, hair: Array) -> Pack
 			var yy := OF.Y0 + (y + 0.5) * OF.DY
 			if lo[i] == INF or yy < 1.2 or (yy > 1.7 and absf(sin(th)) > 0.96):
 				continue
-			var s: PackedFloat32Array = c.slice(yy)[0]
+			var s: PackedFloat32Array = body_t.rim(yy)
 			var body := s[int(th / TAU * Cut.NTH) % Cut.NTH]
 			# (below the collar no skin is drawn under a top: there it may go in a little further)
 			room[i] = maxf(lo[i] - body - 0.0045 + 0.008 * smoothstep(1.79, 1.74, yy), 0.0)
@@ -420,26 +463,10 @@ static func _depth(pull: PackedFloat32Array, n: Vector3, p: Vector3) -> float:
 	var fy := clampf((p.y - OF.Y0) / OF.DY - 0.5, 0.0, ny - 1.001)
 	var a0 := int(floor(fa))
 	var y0 := int(fy)
-	var row := func(a: int) -> float: return lerpf(pull[posmod(a, OF.NA) * ny + y0], pull[posmod(a, OF.NA) * ny + y0 + 1], fy - y0)
+	var i := posmod(a0, OF.NA) * ny + y0
+	var j := posmod(a0 + 1, OF.NA) * ny + y0
 	var k := smoothstep(1.84, 1.79, p.y) * smoothstep(0.25, 0.2, absf(p.x))
-	return lerpf(row.call(a0), row.call(a0 + 1), fa - a0) * k * maxf(n.dot(Vector3(d.x, 0.0, d.y).normalized()), 0.0)
-
-
-# Where p stands on the body: [the point on the skin below it, the skin's normal there, how far off it p is].
-static func _foot(c, p: Vector3) -> Array:
-	var y := p.y
-	var a := atan2(p.z - Cut.AXIS_Z, p.x)
-	var n := Vector3.ZERO
-	var t := Vector3.ZERO
-	var e := 0.0
-	for i in 4:
-		n = c.torso_n(y, a)
-		t = c.torso(y, a, 0.0)
-		e = (p - t).dot(n)
-		var q := p - n * e
-		y = clampf(y + (q.y - t.y) * 0.8, 1.6, 1.86)
-		a = atan2(q.z - Cut.AXIS_Z, q.x)
-	return [p - n * e, n, e]
+	return lerpf(lerpf(pull[i], pull[i + 1], fy - y0), lerpf(pull[j], pull[j + 1], fy - y0), fa - a0) * k * maxf(n.dot(Vector3(d.x, 0.0, d.y).normalized()), 0.0)
 
 
 const HOOD_OFF := 0.014         # what stands further off the body than this, up by the neck, is a hood (or a big collar)
@@ -447,7 +474,7 @@ const LINING := 1.002           # UV2.y of a hood's lining (cloth.gd's _hood mar
 
 # The points of a top's hood, lining, lip and horns, each with its foot on the body: the pieces of the mesh that lie wholly
 # up by the neck (the body of the top, its sleeves and its cords all reach lower).
-static func _hood_feet(c, arr: Array) -> Dictionary:
+static func _hood_feet(body_t, arr: Array) -> Dictionary:
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var feet := {}
 	if arr[Mesh.ARRAY_INDEX] == null:
@@ -470,7 +497,7 @@ static func _hood_feet(c, arr: Array) -> Dictionary:
 	for i in v.size():
 		var r := _root(up, i)
 		if float(low[r]) > 1.62:
-			feet[i] = _foot(c, v[i])
+			feet[i] = body_t.foot(v[i])
 			off[r] = maxf(float(off.get(r, 0.0)), feet[i][2])
 	for i: int in feet.keys():
 		# (a flat collar isn't one)
@@ -480,13 +507,16 @@ static func _hood_feet(c, arr: Array) -> Dictionary:
 
 
 # How much of its height a hood keeps, per step round the neck, to lie under the hair that falls over it there.
-static func _hood_room(c, v: PackedVector3Array, feet: Dictionary, hair: Array) -> PackedFloat32Array:
+static func _hood_room(body_t, v: PackedVector3Array, feet: Dictionary, hair: Array) -> PackedFloat32Array:
 	var n := OF.NA
 	var hood := PackedFloat32Array()
 	var lock := PackedFloat32Array()
 	hood.resize(n)
 	lock.resize(n)
 	lock.fill(INF)
+	if feet.is_empty():      # (no hood)
+		hood.fill(1.0)
+		return hood
 	for i: int in feet:
 		var f: Array = feet[i]
 		if (f[0] as Vector3).y > 1.74:
@@ -497,7 +527,7 @@ static func _hood_room(c, v: PackedVector3Array, feet: Dictionary, hair: Array) 
 			for p: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
 				if p.y < 1.72 or p.y > 1.9 or absf(p.x) > 0.24:
 					continue
-				var f := _foot(c, p)
+				var f: Array = body_t.foot(p)
 				if (f[0] as Vector3).y > 1.74 and f[2] < 0.08:
 					var b := OF._bin(f[0]).x
 					lock[b] = minf(lock[b], f[2])
@@ -517,16 +547,19 @@ static func _hood_room(c, v: PackedVector3Array, feet: Dictionary, hair: Array) 
 
 
 static func _drawn_in(who: String, m: Mesh, pull: PackedFloat32Array, hair: Array) -> Mesh:
-	var c = Cut.of(who)
+	var body_t = Table.of(who)
+	body_t.need_torso()
 	var out := ArrayMesh.new()
 	var h := 0.004
+	var ny := OF._ny()
+	var near := OF._dilate(pull, ny, 2, 2)      # (0: nothing is drawn in thereabouts)
 	for s in m.get_surface_count():
 		var arr := m.surface_get_arrays(s)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nv: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		var feet := _hood_feet(c, arr)
+		var feet := _hood_feet(body_t, arr)
 		var lined = arr[Mesh.ARRAY_TEX_UV2]
-		var keep := _hood_room(c, v, feet, hair)
+		var keep := _hood_room(body_t, v, feet, hair)
 		for i in v.size():
 			var p := v[i]
 			if feet.has(i):
@@ -544,7 +577,10 @@ static func _drawn_in(who: String, m: Mesh, pull: PackedFloat32Array, hair: Arra
 				continue
 			if p.y < 1.15 or p.y > 1.84 or absf(p.x) > 0.25:
 				continue
-			var n: Vector3 = c.torso_n(p.y, atan2(p.z - Cut.AXIS_Z, p.x))
+			var bin := OF._bin(p)
+			if near[bin.x * ny + mini(bin.y, ny - 1)] <= 0.0:
+				continue
+			var n: Vector3 = body_t.normal(p.y, atan2(p.z - Cut.AXIS_Z, p.x))
 			var d := _depth(pull, n, p)
 			var grad := Vector3(_depth(pull, n, p + Vector3(h, 0, 0)), _depth(pull, n, p + Vector3(0, h, 0)), _depth(pull, n, p + Vector3(0, 0, h))) - Vector3(d, d, d)
 			if d <= 0.0 and grad == Vector3.ZERO:
@@ -588,17 +624,14 @@ static func _hips(who: String, legs: MeshInstance3D) -> ArrayMesh:
 	for p in v:
 		if absf(p.x) > 0.05 and p.y < 1.25:
 			top = maxf(top, p.y)
-	var c = Cut.of(who)
-	var b := K.Bag.new()
-	b.use(c.rule())
-	b.group()
-	c.hips(b, 0.0035, 1.36, 40)
-	# (lowest down they stand off further, and lap over the thighs in one clean fold, as cloth.gd's own do)
-	for i in b.v.size():
-		var p: Vector3 = b.v[i]
-		var r := Vector2(p.x, p.z - Cut.AXIS_Z)
-		r += r.normalized() * minf(r.length() * 0.2, 0.0055) * smoothstep(1.13, 1.03, p.y)
-		b.v[i] = Vector3(r.x, p.y, r.y + Cut.AXIS_Z)
+	var body_t = Table.of(who)
+	body_t.need_hips()
+	var h: Array = body_t.hips.surface_get_arrays(0)
+	var hv: PackedVector3Array = h[Mesh.ARRAY_VERTEX]
+	var hc: PackedColorArray = h[Mesh.ARRAY_COLOR]
+	var h1: PackedVector2Array = h[Mesh.ARRAY_TEX_UV]
+	var h2: PackedVector2Array = h[Mesh.ARRAY_TEX_UV2]
+	var hp: PackedFloat32Array = h[Mesh.ARRAY_CUSTOM0]
 	var near := []
 	for i in v.size():
 		if v[i].y > top - 0.2 and v[i].y < top + 0.001:
@@ -607,8 +640,8 @@ static func _hips(who: String, legs: MeshInstance3D) -> ArrayMesh:
 	var u1 = arr[Mesh.ARRAY_TEX_UV]
 	var u2 = arr[Mesh.ARRAY_TEX_UV2]
 	var cu = arr[Mesh.ARRAY_CUSTOM0]
-	for i in b.v.size():
-		var p: Vector3 = b.v[i]
+	for i in hv.size():
+		var p := hv[i]
 		p.y = minf(p.y, top - 0.03)
 		var best := INF
 		var bi := 0
@@ -618,11 +651,15 @@ static func _hips(who: String, legs: MeshInstance3D) -> ArrayMesh:
 				best = d
 				bi = k
 		if cl is PackedColorArray:
-			b.col[i] = cl[bi]
+			hc[i] = cl[bi]
 		if u1 is PackedVector2Array:
-			b.uv[i] = u1[bi]
+			h1[i] = u1[bi]
 		if u2 is PackedVector2Array:
-			b.uv2[i] = u2[bi]
+			h2[i] = u2[bi]
 		if cu is PackedFloat32Array:
-			b.part[i] = cu[bi * 4 + 3]
-	return b.commit()
+			hp[i * 4 + 3] = cu[bi * 4 + 3]
+	h[Mesh.ARRAY_COLOR] = hc
+	h[Mesh.ARRAY_TEX_UV] = h1
+	h[Mesh.ARRAY_TEX_UV2] = h2
+	h[Mesh.ARRAY_CUSTOM0] = hp
+	return Cut.packed(h)

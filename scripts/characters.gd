@@ -1294,6 +1294,10 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 		PieceCache.add(ps[slot], sk, slot, role, skin_col if ps[slot] == s else natural)
 	_move_legs(sk, role, str(outfit["upper"]), str(outfit["lower"]), skin_col if ps["lower"] == s else natural)
 	_ensure_sway(sk, [ps["upper"], ps["lower"]])
+	# (a basic piece settles over what it is worn with, once all of it is on: here, on the worker, not as it is shown)
+	for n in sk.get_children():
+		if n.has_method("fit_now"):
+			n.fit_now(sk)
 	var head_att := BoneAttachment3D.new()
 	head_att.bone_name = "head"
 	sk.add_child(head_att)

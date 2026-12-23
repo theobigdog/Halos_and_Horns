@@ -7,6 +7,8 @@
 extends SceneTree
 
 const Characters = preload("res://scripts/characters.gd")
+const Bodies = preload("res://scripts/bodies.gd")
+const Fit = preload("res://scripts/tall/basics/fit.gd")
 
 var failures := 0
 
@@ -99,5 +101,20 @@ func _run() -> void:
 		check(unworn.is_empty(), "%s: 20,000 picks: the piece picked is worn (%d not) %s" % [role, unworn.size(), unworn.slice(0, 5)])
 		check(bad.is_empty(), "%s: ...always one body (%d not) %s" % [role, bad.size(), bad.slice(0, 5)])
 		check(changed.is_empty(), "%s: ...and clean_outfit keeps it (%d not) %s" % [role, changed.size(), changed.slice(0, 5)])
+	# A top settles over hair and trousers while the body is built (on the worker, in the game), not as it is shown: that was a
+	# freeze of 11 to 16 s for these two (fit.gd, body_table.gd)
+	for look: Array in [["angel", "BasicDustAngel", "HoodieAngel"], ["demon", "Jess", "HoodieDemon"]]:
+		if args.has("--role=" + ("demon" if look[0] == "angel" else "angel")):
+			continue
+		var o := Characters.with_body(Characters.with_body(Characters.default_outfit(look[0]), "head", look[1], look[0]), "upper", look[2], look[0])
+		var was: float = Fit.took
+		var b: Node3D = Bodies.make_now(look[0], o)
+		var fitted: float = Fit.took - was
+		var t := Time.get_ticks_usec()
+		get_root().add_child(b)
+		var shown := (Time.get_ticks_usec() - t) / 1000.0
+		check(fitted > 0.0 and Fit.took - was - fitted < 1.0, "%s under %s: fitted while it was built" % [look[2], look[1]])
+		check(fitted < 1500.0 and shown < 100.0, "...in %.0f ms (under 1500), then shown in %.0f ms (under 100)" % [fitted, shown])
+		b.queue_free()
 	print("ALL PASS" if failures == 0 else "%d FAILURES" % failures)
 	quit(1 if failures > 0 else 0)

@@ -7,7 +7,7 @@ const H = preload("res://scripts/tall/basics/man_head.gd")
 const MO = preload("res://scripts/tall/basics/motes.gd")
 
 const NAME := "BasicEmberDemon"
-const LABEL := "Smouldering Mop"
+const LABEL := "Smoldering Mop"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""
