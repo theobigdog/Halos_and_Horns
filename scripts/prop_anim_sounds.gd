@@ -83,6 +83,8 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"y_fwump": buf = _cloth_sound(rng, true)
 			"y_latch": buf = _clack(rng, 0.09)
 			"y_strap": buf = _clack(rng, 0.05)
+			"y_creak": buf = _creak(rng)   # (the folding chair)
+			"y_clank": buf = _clank(rng)
 			"y_cheep": buf = _chirps([[0.0, 3300.0, 4300.0, 0.09]])
 			"y_chirps": buf = _chirps([[0.0, 3000.0, 4500.0, 0.1], [0.19, 3300.0, 4700.0, 0.09], [0.36, 4600.0, 3100.0, 0.07], [0.44, 3300.0, 4900.0, 0.13]])
 			"s_pat": buf = _ball_pat(rng)   # (Dec 22: the volleyball)
@@ -116,7 +118,7 @@ static func _make_all() -> void:
 		get_sound(s)
 	for s in ["disco_on", "carol", "cackle", "snow_splat", "foam_spray", "foam_more", "o_hm"]:   # (Dec 13; foam: Dec 16)
 		get_sound(s)
-	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
+	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_creak", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
 		get_sound(s)
 	for s in ["s_bounce", "s_pat", "s_bell", "s_honk"]:   # (Dec 21: sports_props.gd)
 		get_sound(s)
@@ -1179,6 +1181,26 @@ static func _cloth_sound(rng: RandomNumberGenerator, snap: bool) -> PackedFloat3
 			b[i] = (sub * 9.0 * exp(-t * 11.0) + (lp - low) * 0.8 * exp(-t * 38.0)) * minf(t / 0.004, 1.0)
 		else:
 			b[i] = (lp - low) * 0.5 * (0.35 + 0.65 * stir) * sin(PI * clampf(t / 0.8, 0.0, 1.0))
+	return b
+
+
+# A dry steel hinge: a run of little catches, closer together as it goes.
+static func _creak(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.62)
+	var t := 0.02
+	while t < 0.52:
+		_tick(b, t, 1150.0 + 500.0 * t + rng.randf_range(-60.0, 60.0), 0.55 * sin(PI * t / 0.56), 160.0, rng)
+		t += lerpf(0.03, 0.013, t / 0.52) * rng.randf_range(0.8, 1.2)
+	return b
+
+
+# Thin steel tubes knocking together, twice, and ringing a moment.
+static func _clank(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.42)
+	for hit: Array in [[0.0, 1.0], [0.05, 0.45]]:
+		_tick(b, hit[0], 640.0, 3.6 * hit[1], 34.0, rng)
+		_tick(b, hit[0], 1730.0, 2.4 * hit[1], 24.0, rng)
+		_tick(b, hit[0], 2910.0, 1.3 * hit[1], 30.0, rng)
 	return b
 
 

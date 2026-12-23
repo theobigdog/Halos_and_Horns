@@ -18,6 +18,8 @@ static func build(id: String, k: Dictionary) -> void:
 		_:
 			if id.begins_with("yard_umbrella_"):
 				YP.Umbrella.build(k, id.trim_prefix("yard_umbrella_"))
+			elif id.begins_with("yard_chair_"):
+				YP.Chair.build(k, id.trim_prefix("yard_chair_"))
 
 
 static func _s(k: Dictionary, b: String, part := "") -> SurfaceTool:

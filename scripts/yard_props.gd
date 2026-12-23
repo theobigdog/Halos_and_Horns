@@ -1,4 +1,5 @@
-# Things for the garden and the beach that you can be (the Running List, Dec 22): birdhouses, beach umbrellas. Made as the sports things are
+# Things for the garden and the beach that you can be (the Running List, Dec 22): birdhouses, beach umbrellas,
+# folding chairs. Made as the sports things are
 # (sports_props.gd: Act_ nodes, "@" places, "!" hidden parts); the shapes are in yard_shapes.gd. Every color of a thing is a
 # prop of its own, in one row of Creative's palette (creative_menus.gd FAMILIES), so it scatters, copies and hides like any other.
 # E: pose(id, acts, t) puts every Act_ node where it is t seconds in, and at the start and the end exactly as built.
@@ -8,9 +9,13 @@ extends RefCounted
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const Umbrella = preload("res://scripts/yard_umbrella.gd")
+const Chair = preload("res://scripts/yard_chair.gd")
 # (an umbrella's solid is its foot and pole, open or furled: nobody is shoved when it opens over them, or stands on cloth.
 # It is planted: nothing knocks it over. Real or disguise.)
 const PLANTED := {"shape": "cylinder", "radius": 0.27, "height": 2.23, "fixed": true}
+# (one placed folded has a slim solid of its own: prop_library.gd with_state. Folded or opened with E, a chair keeps the solid it
+# came with, as every prop that opens does: nobody is pushed or caught in it.)
+const FOLDS := {"shut": Vector3(0.48, 0.85, 0.2)}
 
 # id: [label, size (measured: built_size()), E kind, its palette sections, whatever more its type says]
 const SPECS := {
@@ -21,6 +26,10 @@ const SPECS := {
 	"yard_umbrella_blue": ["Beach umbrella (blue and white)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
 	"yard_umbrella_yellow": ["Beach umbrella (yellow and white)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
 	"yard_umbrella_rainbow": ["Beach umbrella (rainbow)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
+	"yard_chair_black": ["Folding chair (black)", Vector3(0.48, 0.77, 0.46), "y_fold", ["Furniture", "Playground"], FOLDS],
+	"yard_chair_white": ["Folding chair (white)", Vector3(0.48, 0.77, 0.46), "y_fold", ["Furniture", "Playground"], FOLDS],
+	"yard_chair_red": ["Folding chair (red)", Vector3(0.48, 0.77, 0.46), "y_fold", ["Furniture", "Playground"], FOLDS],
+	"yard_chair_blue": ["Folding chair (blue)", Vector3(0.48, 0.77, 0.46), "y_fold", ["Furniture", "Playground"], FOLDS],
 }
 
 static var _cache := {}
@@ -130,9 +139,9 @@ static func built_size(id: String) -> Vector3:
 
 # ---------------------------------------------------------------- E
 
-const TIME := {"y_bird": 3.9, "y_shade": 0.95}
-const VERBS := {"y_bird": "see who's home", "y_shade": "open or close"}
-const TOGGLES := {"y_shade": ["open", "closed"]}   # what they are called at 1 and at 0
+const TIME := {"y_bird": 3.9, "y_shade": 0.95, "y_fold": 0.8}
+const VERBS := {"y_bird": "see who's home", "y_shade": "open or close", "y_fold": "fold or unfold"}
+const TOGGLES := {"y_shade": ["open", "closed"], "y_fold": ["open", "folded"]}   # what they are called at 1 and at 0
 
 
 # [when, sound (prop_anim_sounds.gd), dB]
@@ -146,6 +155,7 @@ static func sounds(kind: String) -> Array:
 static func toggle_sounds(kind: String, opening: bool) -> Array:
 	match kind:
 		"y_shade": return [[0.0, "y_rustle", -15.0], [0.5, "y_fwump", -9.0], [0.86, "y_latch", -12.0]] if opening else [[0.0, "y_latch", -14.0], [0.08, "y_rustle", -11.0], [0.84, "y_strap", -16.0]]
+		"y_fold": return [[0.0, "y_creak", -17.0], [0.86, "y_clank", -12.0]] if opening else [[0.0, "y_creak", -16.0], [0.88, "y_clank", -10.0]]
 	return []
 
 
@@ -170,6 +180,14 @@ static func toggle(id: String, acts: Dictionary, u: float) -> void:
 					for i in w.size():
 						mi.set_blend_shape_value(i, w[i])
 			(acts["Strap"] as Node3D).visible = u <= 0.0   # (tied up when it is all the way down)
+		"y_fold":
+			if u >= 1.0:
+				for n: String in ["Frame", "Seat", "Rear", "Link"]:
+					acts[n].transform = (acts[n] as Node3D).get_meta("rest")
+				return
+			var at := Chair.places(u)
+			for n: String in at:
+				acts[n].transform = at[n]
 
 
 static func _hump(t: float, a: float, b: float) -> float:   # (0 outside a..b, a smooth 0 > 1 > 0 inside)

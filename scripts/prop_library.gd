@@ -335,6 +335,8 @@ static func with_state(type_name: String, n: int) -> String:
 	if not TYPES.has(key):
 		var d: Dictionary = TYPES[plain].duplicate(true)
 		d["state"] = n
+		if d.has("shut") and n % 2 == 1:
+			d["size"] = d["shut"] * float(d.get("scale", 1.0))   # (a chair placed folded: yard_props.gd, Dec 22)
 		if not d.has("base"):
 			d["base"] = plain
 		TYPES[key] = d
