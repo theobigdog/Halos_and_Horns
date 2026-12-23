@@ -1,34 +1,34 @@
-# STUB (a copy of jeans_demon.gd): not built yet.
-# Black jeans over charcoal sneakers, for any demon, with a plain tail in the wearer's own skin.
-# A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
-# options (cloth.gd's JEANS lists them all).
+# A short flared skirt for any demon: a dark red check with a torn hem over a red ruffle, a studded belt, leggings striped black and
+# purple, buckled black ankle boots with little spikes. A plain tail in the wearer's own skin.
+# A basic (skirt.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
+# options (skirt.gd's FLARED lists them all).
 extends RefCounted
 
-const Cloth = preload("res://scripts/tall/basics/cloth.gd")
+const Skirt = preload("res://scripts/tall/basics/skirt.gd")
 
 const NAME := "LeggingsDemon"
 const LABEL := "Skirt and leggings"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""
+const CROUCH = Skirt.CROUCH
 const LOOK := {
-	"cut": "jeans",
-	"cloth": "#202127",
-	"worn": "#30323b",
-	"stitch": "#5f5146",
-	"metal": "#8a8078",
-	"shoe": "#2a282c",
-	"toe": "#d8d0c4",
-	"sole": "#d8d0c4",
-	"lace": "#cfc7bb",
-	"sock": "#38343a",
+	"cloth": "#7e1c22",
+	"check2": "#c0442c",
+	"stitch": "#c23a24",
+	"hem_edge": "#17151a",
+	"ruffle": "#8c1c24",
+	"waist": "#1c1a1e",
+	"belt": {"kind": "leather", "col": "#1a171a", "buckle": "frame", "metal": "#c4c0bc", "studs": true},
+	"legs": ["#1d1b21", "#6b35a0"],
+	"welt": "#8a52c4",
 	"tail": {},
 }
 
 
 static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -> void:
 	if slot == "lower":
-		Cloth.bottom(sk, NAME + "_", skin_hex if skin_hex != "" else "#c4452f", LOOK)
+		Skirt.flared(sk, NAME + "_", skin_hex if skin_hex != "" else "#c4452f", LOOK)
 
 
 static func hull() -> PackedVector3Array:

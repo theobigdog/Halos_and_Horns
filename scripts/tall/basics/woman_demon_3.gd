@@ -18,7 +18,7 @@ const LOOK := {
 	"eyes": "#a8d8d0", "eyes_ring": "#2c4a5c", "amber": "#e8fff0", "white": "#f0ecee",
 	"brows": "#3c3048", "lashes": "#0e0814", "lids": "#7c5e94",
 	"lips": "#8c5a86", "lips_dark": "#4c2a50", "blush": "#b688bc",
-	"ears": 3, "ear_tip": 0.9, "ear_out": 0.5, "fangs": 0.0044, "style": "undercut",
+	"ears": 3, "ear_tip": 0.62, "ear_out": 0.42, "fangs": 0.0044, "style": "undercut",
 	"eye": Vector2(0.0402, 0.0056), "eye_w": 0.0256, "lid_h": 0.0084, "lid_p": 0.52, "lift": 0.0036, "pupil": 0.34, "eye_glow": 0.2, "iris": 0.0138,
 	"smile": 0.0034, "smirk": 0.0018, "mouth_w": 0.0212, "cheeks": 0.0, "soft": 0.3, "face_w": 1.0, "jaw_w": 1.06, "face_l": 1.0, "chin": 0.004,
 	"nose": 0.58, "nose_w": 0.96, "bridge": 0.0028, "tip": -0.0006, "brow_r": 0.0018, "fore": -0.002, "lip_up": 1.0, "lip_lo": 1.12,

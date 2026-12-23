@@ -1,29 +1,29 @@
-# STUB (a copy of hoodie_angel.gd): not built yet.
-# A soft sky-blue hoodie for any angel, its hood down, with plain white wings.
-# A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
-# options (cloth.gd's HOODIE lists them all).
+# A chunky honey-gold sweater for any angel: three raised cables up the front, a band of sky-blue stars over cream clouds knitted
+# across the chest and sleeves, a thick ribbed collar, hem and cuffs with two cream stripes. Plain white wings.
+# A basic (knits.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
+# options (knits.gd's SWEATER lists them all).
 extends RefCounted
 
-const Cloth = preload("res://scripts/tall/basics/cloth.gd")
+const Knits = preload("res://scripts/tall/basics/knits.gd")
 const AB = preload("res://scripts/tall/starter/angel_body.gd")
 
 const NAME := "SweaterAngel"
-const LABEL := "Knit sweater"
+const LABEL := "Cable-knit sweater"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""
 const LOOK := {
-	"cut": "hoodie",
-	"cloth": "#86b0d6",
-	"lining": "#e6eef2",
-	"cord": "#fbf7ec",
-	"stitch": "#6d9cc4",
+	"cut": "sweater",
+	"cloth": "#dca23a",
+	"rib": "#cf9330",
+	"stripes": "#f6ecd6",
+	"paint": {"col2": "#f7eeda", "col3": "#5f9fd8", "band_at": Vector2(1.578, -0.5)},
 }
 
 
 static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -> void:
 	if slot == "upper":
-		Cloth.top(sk, NAME + "_", skin_hex if skin_hex != "" else "#f0c8a8", LOOK)
+		Knits.top(sk, NAME + "_", skin_hex if skin_hex != "" else "#f0c8a8", LOOK)
 
 
 static func hull() -> PackedVector3Array:

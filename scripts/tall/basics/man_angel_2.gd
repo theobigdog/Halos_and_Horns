@@ -12,14 +12,14 @@ const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""
 const PALETTE := {
-	"skin": "#d59f75", "tan": "#c2875d", "lids": "#aa6f52", "lips": "#a85c4a", "lips_low": "#b66c5a", "blush": "#d27455",
+	"skin": "#eccfb4", "tan": "#c2875d", "lids": "#aa6f52", "lips": "#a85c4a", "lips_low": "#b66c5a", "blush": "#d27455",
 	"hair": "#bbb3a7", "hair_dark": "#665f57", "hair_light": "#f0eadd",
 	"eyes": "#6f7447", "eyes_ring": "#2f2a16", "hazel": "#a87a3c", "white": "#ebe2d6",
 	"brows": "#6b6057", "lashes": "#2a1e17", "stubble": "#8f8372", "beard": "#ada290",
 }
 
 const MAN := {
-	"id": "man_angel_2", "pal": PALETTE,
+	"id": "man_angel_2", "pal": PALETTE, "skin_seen": false,
 	"slope": 0.0065, "dome": 0.002, "nose": 1.12, "bump": 0.0019, "nose_l": 0.0035, "tip_up": -0.0016, "tip": 0.0012, "nasion": 0.001, "face_l": 0.0035,
 	"jaw": -0.01, "chin": 0.0015, "ridge": 0.0016, "cheek": 0.001, "hollow": 0.0012, "jowl": 0.0012, "age": 1.0, "sun": 0.35, "contour": 0.45,
 	"eye_w": 0.0228, "eye_up": 0.0078, "eye_lo": 0.0041, "eye_tilt": -0.0013, "eye_round": 0.7, "socket": 0.12,

@@ -1,31 +1,36 @@
-# STUB (a copy of shorts_angel.gd): not built yet.
-# Knee-length cream shorts, white socks and pale blue sneakers, for any angel.
-# A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
-# options (cloth.gd's JEANS, with SHORTS over it, lists them all).
+# A knee-length pleated skirt for any angel (a kilt on the men): deep sky blue, two cream bands and a gold cord above the hem, a cream
+# waistband with two gold buttons, cream knee socks striped in sky, tan strap loafers, blue shorts under it all.
+# A basic (skirt.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
+# options (skirt.gd's PLEATED lists them all).
 extends RefCounted
 
-const Cloth = preload("res://scripts/tall/basics/cloth.gd")
+const Skirt = preload("res://scripts/tall/basics/skirt.gd")
 
 const NAME := "PleatsAngel"
 const LABEL := "Pleated skirt"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""
+const CROUCH = Skirt.CROUCH
 const LOOK := {
-	"cut": "shorts",
-	"cloth": "#d6c4a0",
-	"worn": "#dfd0b1",
-	"stitch": "#ad986d",
-	"metal": "#d9c79a",
-	"shoe": "#a9c9e2",
-	"sole": "#fdfcf8",
-	"sock_top": 0.27,
+	"cloth": "#4c7db6",
+	"stitch": "#3b659a",
+	"bands": [[0.036, 0.021, "#f6eed9"], [0.073, 0.01, "#f6eed9"]],
+	"cord": "#e2a93e",
+	"cord_at": 0.02,
+	"waist": "#f4ecd8",
+	"metal": "#e0a83c",
+	"shorts": "#4c7db6",
+	"sock": "#f7f1e2",
+	"sock_stripes": [[0.02, 0.014, "#6fa6d8"], [0.046, 0.014, "#6fa6d8"]],
+	"shoe": "#b67a45",
+	"sole": "#6b4526",
 }
 
 
 static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -> void:
 	if slot == "lower":
-		Cloth.bottom(sk, NAME + "_", skin_hex if skin_hex != "" else "#f0c8a8", LOOK)
+		Skirt.pleated(sk, NAME + "_", skin_hex if skin_hex != "" else "#f0c8a8", LOOK)
 
 
 static func hull() -> PackedVector3Array:

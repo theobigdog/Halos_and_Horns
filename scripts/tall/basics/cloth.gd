@@ -31,6 +31,15 @@ const P_RUBBER := 8.0
 const P_LACE := 9.0
 const P_SOCK := 10.0
 const P_WELT := 17.0            # a boot's welt: dark leather, stitched in the vertex colour
+# (the second round of tops': panel.gd, knits.gd, fronts.gd, tank.gd; their colours are look_mat's "paint")
+const P_WAFFLE := 18.0          # waffle knit
+const P_KNIT := 19.0            # chunky stocking stitch, a band of stars knitted in. UV: (round, up)
+const P_SHIRT := 20.0           # a woven shirt, striped or checked, with its yoke and armholes. UV: (round, up), UV2: (off the hem, off the front's edge)
+const P_SHIRT2 := 21.0          # the same cloth cut into a collar, a cuff, a pocket. UV2.x: off its own edge
+const P_ZIP := 22.0             # a zip's teeth. UV.x along
+const P_CHUNK := 23.0           # thick ribbing. UV.x round
+const P_NYLON := 24.0           # a bomber's shell, its shoulders quilted
+const P_WASH := 25.0            # washed-out jersey, clawed
 const WORN := 2.0               # UV2.y of leather that has been walked in (boots): scuffed, creased, dull
 
 # What the shader paints, for any garment (look_mat). "" or null: none.
@@ -163,7 +172,7 @@ static func look_mat(o: Dictionary, stitch: Color) -> ShaderMaterial:
 	if pr != "":
 		var at: Array = o.get("print_at", TRIMS["print_at"])
 		var pc: Array = o.get("print_cols", TRIMS["print_cols"])
-		u.merge({"print_kind": {"halo": 1, "flame": 2}[pr], "print_at": Vector3(at[0], at[1], at[2]), "pr1": v3(Color(pc[0])), "pr2": v3(Color(pc[1])), "pr3": v3(Color(pc[2]))})
+		u.merge({"print_kind": {"halo": 1, "flame": 2, "sun": 3, "claws": 4}[pr], "print_at": Vector3(at[0], at[1], at[2]), "pr1": v3(Color(pc[0])), "pr2": v3(Color(pc[1])), "pr3": v3(Color(pc[2]))})
 	if str(o.get("flat", "")) != "":
 		u.merge({"flat_on": 1.0, "flat_col": v3(Color(o["flat"]))})
 	if str(o.get("raglan", "")) != "":
@@ -175,6 +184,10 @@ static func look_mat(o: Dictionary, stitch: Color) -> ShaderMaterial:
 	for k: String in ["rope2", "check2", "star"]:
 		if o.has(k):
 			u[k] = v3(Color(o[k]))
+	# (anything else the shader takes, by its own name; a colour as a String)
+	var paint: Dictionary = o.get("paint", {})
+	for k: String in paint:
+		u[k] = v3(Color(paint[k])) if paint[k] is String else paint[k]
 	return K.material("basics_cloth", SHADER, u)
 
 
@@ -747,7 +760,7 @@ static func _sleeve(b, sh: Shell, side: float, tint: Color, fix: Array, yoke = n
 			var up := 0.0
 			if x < 0.34:
 				up = sh.yoke(c.arm(side, x, phi), Cut.arm_nrm(tab, x, j)) * smoothstep(0.34, 0.2, x)
-			if sh.hoodie:
+			if sh.hoodie and not sh.o.get("hoodless", false):
 				# (its root's top edge, inside the hood, sinks into the shoulder as the body's does)
 				up -= 0.018 * smoothstep(0.172, 0.15, x) * smoothstep(0.1, 0.6, cos(phi))
 			row.append(sh.sloped(c.arm(side, x, phi, _sleeve_d(sh, x, phi, side) + up + lift)))
@@ -2204,6 +2217,15 @@ uniform vec3 check2 = vec3(0.88, 0.7, 0.5);
 uniform vec3 star = vec3(0.84, 0.6, 0.17);
 uniform float ribs_on = 0.0;
 uniform vec3 ribs_col;
+uniform vec3 col2 = vec3(1.0);          // a woven or knitted cloth's second and third colours
+uniform vec3 col3 = vec3(1.0);
+uniform int weave_kind = 0;           // 1 stripes, 2 a check
+uniform float weave_p = 0.0267;       // its repeat
+uniform vec2 yoke_y = vec2(9.0);      // a shirt's yoke: how low it comes in front, behind
+uniform float arm_x = 9.0;            // where the armholes are
+uniform float singe = 0.0;            // how far up the hem is burnt
+uniform vec3 ember = vec3(1.0, 0.42, 0.08);
+uniform vec2 band_at = vec2(-9.0);    // where a knitted band starts, on the body and on the sleeves
 varying vec3 rp;
 varying float part;
 varying vec4 vc;
@@ -2307,6 +2329,70 @@ void flame_print(vec2 q, inout vec3 c, inout float h) {
 	ink(c, h, dk, max(abs(gr) - 0.03, q.y + 0.56));
 	ink(c, h, pr3, leaf(m, vec2(0.13, -0.63), vec2(0.115, -0.77), 0.032, 0.0, 1.0));
 }
+// a small sun inside a ring of light
+void sun_print(vec2 q, inout vec3 c, inout float h) {
+	float r = length(q);
+	float a = atan(q.x, q.y);
+	float k = 6.28318 / 12.0;
+	float id = floor(a / k + 0.5);
+	float aa = a - id * k;
+	vec2 m = r * vec2(sin(aa), cos(aa));
+	bool big = mod(id + 24.0, 2.0) < 0.5;
+	ink(c, h, pr1, leaf(m, vec2(0.0, 0.44), vec2(0.0, big ? 0.76 : 0.64), big ? 0.075 : 0.055, 0.0, 1.0));
+	ink(c, h, pr1, r - 0.38);
+	ink(c, h, pr2, r - 0.31);
+	ink(c, h, mix(pr2, pr3, 0.6), length(q - vec2(-0.09, 0.1)) - 0.12);
+	ink(c, h, pr1, abs(r - 0.93) - 0.05);
+	ink(c, h, pr3, abs(r - 0.93) - 0.015);
+}
+// three rakes of a claw: what is under the cloth shows dark red, the torn edges are pale and frayed
+void claw_print(vec2 q, inout vec3 c, inout float h) {
+	for (int i = 0; i < 3; i++) {
+		float f = float(i) - 1.0;
+		vec2 a = vec2(0.42 + f * 0.36, 0.78 - abs(f) * 0.12 - f * 0.1);
+		vec2 b = vec2(-0.62 + f * 0.36, -0.66 + abs(f) * 0.14 - f * 0.1);
+		vec2 u = normalize(b - a);
+		vec2 v = vec2(-u.y, u.x);
+		float along = dot(q - a, u);
+		float across = dot(q - a, v);
+		// (its edges ragged thread by thread)
+		float rag = (n3(vec3(along * 17.0, across * 2.0, f * 3.0)) - 0.5) * 0.05 + (n3(vec3(along * 55.0, 0.0, f + 9.0)) - 0.5) * 0.022;
+		rag *= smoothstep(-0.05, 0.3, along) * smoothstep(0.0, 0.55, length(b - a) - along);
+		float d = leaf(q, a, b, 0.105 - 0.018 * abs(f), 0.05, 1.0) + rag;
+		float lip = exp(-pow(max(d, 0.0) / 0.045, 2.0)) * smoothstep(-0.02, 0.0, d);
+		h += 0.0013 * lip * print_at.z / 0.17;
+		float fray = (1.0 - smoothstep(0.0, 0.07, d)) * (0.35 + 0.65 * n3(vec3(along * 70.0, across * 6.0, f)));
+		c = mix(c, pr3, 0.6 * fray);
+		float in_c = cover(d);
+		// (threads left across it)
+		float t = along / 0.115 + 0.6 * f + 0.12 * sin(across * 24.0 + f);
+		float th = 1.0 - smoothstep(0.07, 0.07 + max(fwidth(t), 0.03), abs(fract(t) - 0.5));
+		th *= step(0.5, h3(vec3(floor(t), f, 1.0)));
+		// (the shade of its upper edge on the cloth under it)
+		float shade = smoothstep(0.0, 0.05, -d) * 0.6 + 0.4 * smoothstep(-0.03, 0.05, across * sign(v.y) * -1.0);
+		vec3 under = mix(pr2, pr1, clamp(shade, 0.0, 1.0));
+		c = mix(c, mix(under, pr3, th * 0.75), in_c);
+	}
+}
+// a woven cloth's colour at p (metres), the thread's own ridge in tw
+vec3 woven(vec2 p, vec3 c, out float tw) {
+	vec2 k = p / weave_p;
+	vec2 w = max(fwidth(k), vec2(1e-4));
+	vec2 b = smoothstep(vec2(0.25) - w * 0.7, vec2(0.25) + w * 0.7, abs(fract(k) - 0.5));
+	tw = 0.5 + 0.5 * sin((p.x + p.y) * 2600.0);
+	tw = mix(0.5, tw, fine(p.x + p.y, 0.0024));
+	if (weave_kind == 1) {
+		c = mix(c, col2, b.x);
+		float e = abs(abs(fract(k.x) - 0.5) - 0.25);
+		c = mix(c, col3, 0.5 * (1.0 - smoothstep(0.035 - w.x * 0.5, 0.035 + w.x, e)) * min(1.0, 0.07 / w.x));
+	} else if (weave_kind == 2) {
+		float d = 0.5 * (b.x + b.y);
+		c = mix(c, col2, clamp(d * 0.94 + (d > 0.1 && d < 0.9 ? 0.16 * (tw - 0.5) : 0.0), 0.0, 1.0));
+		vec2 ln = (1.0 - smoothstep(vec2(0.022) - w * 0.4, vec2(0.022) + w * 0.8, abs(fract(k) - 0.5))) * min(vec2(1.0), vec2(0.06) / w);
+		c = mix(c, col3, 0.85 * max(ln.x * (1.0 - 0.45 * b.y), ln.y * (1.0 - 0.45 * b.x)));
+	}
+	return c;
+}
 float star5(vec2 p, float r) {
 	float a = atan(p.x, p.y);
 	float k = 6.28318 / 5.0;
@@ -2315,6 +2401,49 @@ float star5(vec2 p, float r) {
 	vec2 e = vec2(0.45 * r * cos(k * 0.5), 0.45 * r * sin(k * 0.5)) - vec2(r, 0.0);
 	vec2 w = q - vec2(r, 0.0);
 	return (w.x * -e.y + w.y * e.x) * -1.0 / length(e);
+}
+// the colour of one stitch of the knitted band (cell: which stitch, r rows up from the band's foot)
+vec3 star_band(vec2 cell, float r, vec3 c) {
+	float u = mod(cell.x, 12.0) - 6.0;
+	// clouds along its foot
+	float puff = floor(3.4 * sqrt(max(1.0 - u * u / 34.0, 0.0)) + 0.2);
+	if (r < 0.0 || r > 17.5) { return c; }
+	if (r < 3.5) { return r >= 3.0 - puff ? col2 : c; }
+	if (r > 16.5) { return col3; }
+	if (r > 15.5) { return col2; }
+	// a five-pointed star, stitch by stitch, and a dot between it and the next
+	float un = mod(cell.x + 6.0, 12.0) - 6.0;
+	bool on = star5(vec2(u, (r - 9.3) * 0.74), 4.9) < 0.35 || abs(un) + abs(r - 9.0) < 1.5;
+	return on ? col3 : col2;
+}
+// flames sewn up a sleeve in satin stitch. q: how far round it (0 .. 1), how far up from its end; print_at: that end, how high the
+// tallest is, how many. Returns how much of the place is thread.
+float sleeve_flames(vec2 q, inout vec3 c, inout float h) {
+	float on = 0.0;
+	for (int l = 0; l < 2; l++) {
+		float inner = float(l);
+		float d = 1.0;
+		for (int i = 0; i < 9; i++) {
+			if (float(i) >= print_at.z) { break; }
+			float f = float(i);
+			float r1 = h3(vec3(f, 2.0, 5.0));
+			float tall = print_at.y * mix(0.42, 1.0, h3(vec3(f, 7.0, 1.0)) * 0.45 + 0.55 * mod(f, 2.0)) * mix(1.0, 0.56, inner);
+			float t = clamp(q.y / tall, 0.0, 1.3);
+			float mid = (f + 0.5 + 0.3 * (r1 - 0.5)) / print_at.z + (0.05 * sin(t * 4.2 + r1 * 1.2) * t);
+			float dx = abs(fract(q.x - mid + 0.5) - 0.5);
+			float wide = (0.62 / print_at.z) * (1.0 - t) * (1.0 + 0.75 * t) * mix(1.0, 0.62, inner);
+			d = min(d, (dx - wide) * 0.27 * 0.75);
+		}
+		float k = cover(d);
+		float rim = cover(d - 0.0024) * (1.0 - cover(d + 0.0004));
+		float th = 0.5 + 0.5 * sin(TAU * (q.y + abs(fract(q.x * print_at.z) - 0.5) * 0.02) / 0.0026);
+		th = mix(0.5, th, fine(q.y, 0.0026));
+		c = mix(c, (inner > 0.5 ? pr2 : pr1) * (0.86 + 0.22 * th), k);
+		c = mix(c, pr3, rim * (inner > 0.5 ? 0.0 : 1.0));
+		h += k * (0.0011 + th * 0.0003) + rim * 0.0008;
+		on = max(on, k);
+	}
+	return on;
 }
 void fragment() {
 	vec3 c = vc.rgb;
@@ -2326,6 +2455,7 @@ void fragment() {
 	float sheen = 0.0;
 	float st = 0.0;
 	vec3 back = c * 0.1;
+	vec3 lit = vec3(0.0);
 	float fr = FRONT_FACING ? 1.0 : 0.0;
 	// soft wrinkles the mesh is too coarse for: crossing, slanted, fading in and out over the cloth
 	vec3 q = vec3(rp.x * 1.0 + rp.y * 0.35, rp.y - rp.x * 0.22, rp.z);
@@ -2481,6 +2611,171 @@ void fragment() {
 			rough = 0.5;
 			spec = 0.4;
 			sheen = 0.25;
+		} else if (part > 17.5) {
+			if (part < 18.5) {
+				// waffle knit: raised ridges round small square hollows
+				h += wr * 0.002;
+				vec2 k = UV / 0.0089;
+				vec2 r = abs(fract(k) - 0.5) * 2.0;
+				float f = fine(UV.x, 0.0089) * fine(UV.y, 0.0089);
+				float ridge = smoothstep(0.35, 0.95, max(r.x, r.y));
+				h += ridge * 0.0011 * f;
+				c *= mix(0.93, 0.8 + 0.24 * ridge, f);
+				float t = 0.5 + 0.5 * cos(TAU * UV.x / 0.0022);
+				c *= 1.0 - 0.05 * t * fine(UV.x, 0.0022);
+				sheen = 0.14;
+			} else if (part < 19.5) {
+				// stocking stitch in thick wool: columns of v's
+				vec2 k = UV / vec2(0.01271, 0.0094);
+				float fx = fract(k.x) - 0.5;
+				float v = k.y - abs(fx) * 1.15;
+				vec2 cell = vec2(floor(k.x), floor(v + 0.6));
+				if (band_at.x > -8.0) {
+					bool arm = abs(rp.x) > 0.27 && UV.y < 0.0;
+					c = star_band(cell, cell.y - floor((arm ? band_at.y : band_at.x) / 0.0094 + 0.5), c);
+				}
+				float f = fine(UV.x, 0.01271);
+				float leg = sqrt(max(1.0 - pow((abs(fx) - 0.25) / 0.25, 2.0), 0.0));
+				float ply = 0.5 + 0.5 * cos(TAU * (v + 0.1));
+				float k2 = leg * (0.62 + 0.38 * ply);
+				h += k2 * 0.0026 * f + wr * 0.0014;
+				c *= mix(0.9, 0.66 + 0.4 * sqrt(max(k2, 0.0)), f);
+				c *= 0.95 + 0.1 * n3(rp * 420.0);
+				rough = 0.95;
+				sheen = 0.35;
+			} else if (part < 21.5) {
+				float tw;
+				vec3 c0 = c;
+				c = woven(UV, c0, tw);
+				float sew = 1.0;
+				if (part < 20.5) {
+					if (rp.y > 1.6 && abs(rp.x) < arm_x + 0.004) {
+						// the yoke is cut the other way of the cloth
+						float dy = rp.y - (rp.z > -0.012 ? yoke_y.x : yoke_y.y);
+						float tw2;
+						// (along the slope, over the shoulder's top)
+						float down = rp.z > -0.012 ? rp.z + 0.012 + 1.88 - rp.y : rp.z + 0.012 - 1.88 + rp.y;
+						vec3 cy = woven(vec2(down * 0.8, rp.x), c0, tw2);
+						if (dy > 0.0) { c = cy; tw = tw2; }
+						sew = min(sew, abs(dy));
+						st = max(st, stitch(dy - 0.004, rp.x, stitch_w));
+						st = max(st, stitch(dy - 0.008, rp.x + 0.002, stitch_w));
+					}
+					if (rp.y > 1.6) {
+						float dx = abs(rp.x) - arm_x;
+						sew = min(sew, abs(dx));
+						st = max(st, stitch(dx + 0.005, rp.z + rp.y, stitch_w));
+					}
+					float e = UV2.x;
+					if (e < 0.05) {
+						st = max(st, stitch(e - 0.0095, UV.x, stitch_w));
+						h += 0.0005 * (1.0 - smoothstep(0.0099, 0.0112, e));
+					}
+					float d = UV2.y;
+					if (d < 0.034) {
+						st = max(st, stitch(d - 0.003, UV.y, stitch_w));
+						st = max(st, stitch(d - 0.0265, UV.y, stitch_w));
+						h += 0.0006 * (1.0 - smoothstep(0.028, 0.0292, d));
+						c *= 1.0 - 0.16 * exp(-pow((d - 0.0296) / 0.0011, 2.0));
+					}
+					if (singe > 0.0 && e < 0.12) {
+						// (the same all the way up, or the fire leaves islands)
+						float n1 = n3(vec3(rp.x * 34.0, 4.0, rp.z * 34.0)) * 0.74 + n3(vec3(rp.x * 110.0, rp.y * 12.0, rp.z * 110.0)) * 0.26;
+						float t = e - singe * (0.2 + 1.35 * n1);
+						c = mix(c, c * 0.42, smoothstep(0.022, 0.0, t));
+						c = mix(c, vec3(0.055, 0.045, 0.045) * (0.8 + 0.5 * n3(rp * 260.0)), smoothstep(0.004, -0.001, t));
+						float g = exp(-pow(t / 0.0017, 2.0)) * smoothstep(0.25, 0.6, n3(rp * 45.0 + 3.0));
+						c = mix(c, ember, g);
+						lit = ember * g * 0.9;
+						st *= smoothstep(0.0, 0.004, t);
+					}
+				} else {
+					float e = UV2.x;
+					if (e < 0.03) {
+						st = max(st, stitch(e - 0.0052, UV.x + UV.y, stitch_w));
+						h += 0.0004 * (1.0 - smoothstep(0.0055, 0.0066, e));
+					}
+				}
+				c *= 1.0 - 0.3 * exp(-pow(sew / 0.0011, 2.0)) * min(1.0, 0.0022 / max(fwidth(sew), 1e-5));
+				h -= 0.0008 * exp(-pow(sew / 0.0014, 2.0));
+				h += tw * 0.00008 + wr * 0.0021;
+				c *= 0.97 + 0.04 * n3(rp * 210.0);
+				rough = weave_kind == 2 ? 0.92 : 0.78;
+				sheen = weave_kind == 2 ? 0.22 : 0.08;
+			} else if (part < 22.5) {
+				// a zip's teeth on their tape
+				float k = fract(UV.x / 0.0062);
+				float t = smoothstep(0.04, 0.14, k) * smoothstep(0.66, 0.56, k);
+				t = mix(0.6, t, fine(UV.x, 0.0062));
+				c = mix(vec3(0.05), c, t);
+				h += t * 0.0011;
+				metal = 0.85 * t;
+				rough = 0.32;
+				spec = 0.5;
+			} else if (part < 23.5) {
+				// thick ribbing, stitch over stitch
+				if (ribs_on > 0.5 && UV2.y < 0.99) {
+					c = mix(c, ribs_col * mix(0.7, 1.0, vc.a), cover(min(abs(UV2.y - 0.27), abs(UV2.y - 0.7)) - 0.1));
+				}
+				float u = UV.x / 0.0109;
+				float f = fine(UV.x, 0.0109);
+				float k = pow(0.5 + 0.5 * cos(TAU * u), 0.7);
+				float s = 0.5 + 0.5 * cos(TAU * (UV.y / 0.0082 + abs(fract(u + 0.5) - 0.5) * 1.3));
+				h += k * (0.0021 + 0.0006 * s) * f;
+				c *= mix(0.86, 0.6 + 0.36 * k + 0.07 * s, f);
+				rough = 0.95;
+				sheen = 0.3;
+			} else if (part < 24.5) {
+				// smooth lined nylon; over the shoulders a quilted panel in another colour, corded round
+				h += wr * 0.0036;
+				float d = 1.0;
+				if (rp.y > 1.55 && arm_x < 1.0) {
+					// (its edge curves down from the collar to under the arm)
+					vec2 q2 = (vec2(min(abs(rp.x), 0.21), rp.y) - vec2(0.21, 1.9)) / vec2(0.118, 0.172);
+					float low = mix(1.728, 1.5, smoothstep(0.235, 0.26, abs(rp.x)));
+					d = abs(rp.x) < 0.21 ? (length(q2) - 1.0) * 0.14 : low - rp.y;
+					d = max(d, abs(rp.x) - arm_x);
+					float k = cover(d);
+					float ph = atan(rp.z, rp.y - 1.8) * 0.085;
+					vec2 g = vec2(abs(rp.x) + ph, abs(rp.x) - ph) / 0.034;
+					vec2 e = 0.5 - abs(fract(g) - 0.5);
+					float puff = 1.0 - (1.0 - smoothstep(0.0, 0.3, e.x)) - (1.0 - smoothstep(0.0, 0.3, e.y)) * smoothstep(0.0, 0.3, e.x);
+					float line = min(e.x, e.y) * 0.034 * 0.7;
+					c = mix(c, col2 * (0.72 + 0.34 * puff), k);
+					h = mix(h, puff * 0.0042, k);
+					if (k > 0.5) { st = max(st, stitch(line, abs(rp.x) - ph, stitch_w) * 0.7); }
+					float pipe = cover(abs(d) - 0.0026);
+					c = mix(c, col3, pipe);
+					h += pipe * 0.0012;
+				}
+				float s = 0.5 + 0.5 * sin(TAU * (UV.x + UV.y) / 0.0019);
+				c *= 1.0 - 0.04 * s * fine(UV.x + UV.y, 0.0019);
+				float sewn = 0.0;
+				if (print_kind == 5 && rp.x > 0.5) { sewn = sleeve_flames(vec2(UV.x / 0.4272, print_at.x + UV.y), c, h); }
+				float e = UV2.y;
+				if (e < 0.03) {
+					st = max(st, stitch(e - 0.0125, UV.y, stitch_w));
+					h += 0.0005 * (1.0 - smoothstep(0.013, 0.0142, e));
+				}
+				rough = mix(0.5, 0.62, sewn);
+				spec = 0.42;
+				sheen = 0.35;
+			} else {
+				// old jersey, washed until it is blotched
+				h += wr * 0.0024;
+				float u = UV.x / 0.0021;
+				float f = fine(UV.x, 0.0021);
+				h += (0.5 + 0.5 * cos(TAU * u)) * 0.00014 * f;
+				float fade = n3(rp * vec3(11.0, 8.0, 11.0)) * 0.65 + n3(rp * 31.0) * 0.35;
+				c *= 0.84 + 0.26 * smoothstep(0.25, 0.75, fade);
+				c *= 0.96 + 0.07 * n3(vec3(rp.x * 420.0, rp.y * 90.0, rp.z * 420.0));
+				c = mix(c, c * 1.12, wr * 0.5);
+				if (print_kind == 4 && rp.z > 0.0 && abs(rp.x) < 0.2 && rp.y > 1.2) {
+					vec2 q2 = (rp.xy - print_at.xy) / print_at.z;
+					if (abs(q2.x) < 1.25 && abs(q2.y) < 1.2) { claw_print(q2, c, h); }
+				}
+				sheen = 0.12;
+			}
 		} else if (part > 16.5) {
 			float k = fract(UV.x / 0.0125);
 			float on = smoothstep(0.06, 0.16, k) * smoothstep(0.78, 0.68, k) * smoothstep(0.0036, 0.0026, abs(UV.y));
@@ -2530,10 +2825,11 @@ void fragment() {
 				h += k * (0.0009 + 0.0003 * z * fine(s, 0.0052));
 			}
 		}
-		if (print_kind > 0 && rp.z > 0.0 && abs(rp.x) < 0.2 && rp.y > 1.3) {
+		if (print_kind > 0 && print_kind < 5 && rp.z > 0.0 && abs(rp.x) < 0.2 && rp.y > 1.3) {
 			vec2 q2 = (rp.xy - print_at.xy) / print_at.z;
 			if (abs(q2.x) < 1.25 && abs(q2.y) < 1.3) {
 				if (print_kind == 1) { halo_print(q2, c, h); }
+				else if (print_kind == 3) { sun_print(q2, c, h); }
 				else { flame_print(q2, c, h); }
 			}
 		}
@@ -2553,12 +2849,13 @@ void fragment() {
 		h += 0.0014 * exp(-pow(e / 0.0024, 2.0));
 	}
 	// hems: two rows of stitching, the turned cloth a little thicker inside them
-	if (part < 4.5) {
+	bool jersey = part < 2.5 || (part > 17.5 && part < 18.5);
+	if (part < 4.5 || jersey) {
 		float e = UV2.x;
 		if (e < 0.05) {
-			float s1 = part < 2.5 ? 0.0165 : 0.0085;
-			float s2 = part < 2.5 ? 0.0135 : 0.0035;
-			st = max(stitch(e - s1, UV.x + (part > 2.5 ? UV.y : 0.0), stitch_w), stitch(e - s2, UV.x + (part > 2.5 ? UV.y : 0.0) + 0.0021, stitch_w));
+			float s1 = jersey ? 0.0165 : 0.0085;
+			float s2 = jersey ? 0.0135 : 0.0035;
+			st = max(stitch(e - s1, UV.x + (jersey ? 0.0 : UV.y), stitch_w), stitch(e - s2, UV.x + (jersey ? 0.0 : UV.y) + 0.0021, stitch_w));
 			h += 0.0006 * (1.0 - smoothstep(s1 + 0.0004, s1 + 0.0018, e));
 			h -= 0.0005 * exp(-pow((e - s1) / 0.0012, 2.0));
 			c *= 1.0 - 0.13 * exp(-pow((e - s1 - 0.0012) / 0.0016, 2.0));
@@ -2569,7 +2866,7 @@ void fragment() {
 			float v = exp(-pow(d / 0.0011, 2.0));
 			h += (-0.0011 * v + 0.0005 * exp(-pow((abs(d) - 0.003) / 0.002, 2.0))) * fine(d, 0.004);
 			c *= 1.0 - 0.2 * v * min(1.0, 0.0022 / max(fwidth(d), 1e-5));
-			if (part > 2.5) { st = max(st, stitch(d - 0.0045, UV.y, stitch_w)); }
+			if (!jersey) { st = max(st, stitch(d - 0.0045, UV.y, stitch_w)); }
 		}
 	}
 	if (st > 0.0) {
@@ -2588,6 +2885,7 @@ void fragment() {
 	if (fr < 0.5) { c *= 0.7; back = vec3(0.0); }
 	NORMAL = n;
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
+	EMISSION = lit;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = metal;

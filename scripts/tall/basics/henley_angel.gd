@@ -1,10 +1,10 @@
-# STUB (a copy of tee_angel.gd): not built yet.
-# A plain cream T-shirt for any angel, with plain white wings.
-# A basic (cloth.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
-# options (cloth.gd's TEE lists them all).
+# A long-sleeved henley for any angel: soft sage waffle knit with a cream collar band, placket and cuffs corded in gold, three gold
+# buttons (the top one undone), a gold feather stitched at the heart, cream elbow patches in big stitches. Plain white wings.
+# A basic (knits.gd builds it, on whichever body the head brings): a new version is a copy of this file with other LOOK
+# options (knits.gd's HENLEY lists them all).
 extends RefCounted
 
-const Cloth = preload("res://scripts/tall/basics/cloth.gd")
+const Knits = preload("res://scripts/tall/basics/knits.gd")
 const AB = preload("res://scripts/tall/starter/angel_body.gd")
 
 const NAME := "HenleyAngel"
@@ -13,15 +13,20 @@ const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""
 const LOOK := {
-	"cut": "tee",
-	"cloth": "#e8dabd",
-	"stitch": "#c9b78f",
+	"cut": "henley",
+	"cloth": "#9fb893",
+	"stitch": "#cf9a38",
+	"trim": "#f1e6cd",
+	"cord": "#d39a30",
+	"button": "#e0aa3e",
+	"feather": {"col": "#dda43a", "rib": "#fff0c8"},
+	"patch": {"col": "#f1e6cd", "stitch": "#c98f2c"},
 }
 
 
 static func add(sk: Skeleton3D, slot: String, _role: String, skin_hex: String) -> void:
 	if slot == "upper":
-		Cloth.top(sk, NAME + "_", skin_hex if skin_hex != "" else "#f0c8a8", LOOK)
+		Knits.top(sk, NAME + "_", skin_hex if skin_hex != "" else "#f0c8a8", LOOK)
 
 
 static func hull() -> PackedVector3Array:

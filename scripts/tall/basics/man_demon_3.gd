@@ -19,7 +19,7 @@ const PALETTE := {
 }
 
 const MAN := {
-	"id": "man_demon_3", "pal": PALETTE,
+	"id": "man_demon_3", "pal": PALETTE, "skin_seen": true,
 	"slope": -0.002, "dome": 0.005, "nose": 1.0, "nasion": -0.0006, "nose_w": 0.0022, "nose_x": 0.0032, "tip": 0.002, "nose_l": 0.001, "face_l": 0.003,
 	"lips_out": 0.0052, "jaw": 0.01, "chin": 0.003, "chin_out": 0.0016, "cheek": 0.0026, "cheek_x": 0.0014, "hollow": 0.001, "age": 0.1, "sun": 0.1, "contour": 0.4,
 	"eye_w": 0.0242, "eye_up": 0.0084, "eye_lo": 0.0042, "eye_tilt": 0.0016, "eye_round": 0.58, "slit": 0.9, "eye_glow": 0.35, "socket": 0.25, "lash": 1.2,

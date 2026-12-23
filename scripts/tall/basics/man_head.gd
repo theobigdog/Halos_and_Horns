@@ -43,6 +43,8 @@ const P_FANG := 4.0
 # (5, 6, 7: man_locs.gd's ropes, metal cuffs and tie)
 
 # Colours as seen (the shader turns them linear).
+# (the skin alone is written lighter than it is seen, as the angels' and most women's sets write theirs: the shader gets it darker, and
+# their bare hands and feet then match his face. "skin_seen": as seen, the way the demon men's sets have it)
 const PAL := {
 	"skin": "#dba680", "tan": "#cc8d66", "lids": "#ad7458", "lips": "#b56d5e", "lips_low": "#c37e6e", "blush": "#d98468",
 	"hair": "#6a4327", "hair_dark": "#2a180d", "hair_light": "#c99763",
@@ -52,7 +54,7 @@ const PAL := {
 }
 
 const BASE := {
-	"id": "man", "pal": {},
+	"id": "man", "pal": {}, "skin_seen": true,
 	# the face's shape: jaw (a share wider at the angle, - narrower), chin (m, forward), nose (how far it stands out),
 	# the rest pushes in metres: nose_w (its wings fuller), bump (on its bridge), ridge (the brow), cheek (the cheekbones),
 	# hollow (under them), cleft (the chin); age 0..1 (the folds, the lines at the eyes and on the forehead)
@@ -1077,9 +1079,13 @@ static func material(skin_hex := "") -> ShaderMaterial:
 	var cols := {}
 	for k in pal:
 		cols[k] = Color(pal[k])
+	var seen: bool = o["skin_seen"]
+	var worn := Color(pal["skin"])
+	cols["skin"] = worn if seen else worn.srgb_to_linear()
 	if skin_hex != "":
 		# (another skin: his lips, lids and blush are that skin's own, warmer and darker; a demon's darker still)
-		var c := Color(skin_hex)
+		worn = Color(skin_hex)
+		var c := worn if seen else worn.srgb_to_linear()
 		var dim := 1.0 - 0.25 * _f("socket")
 		for k in RESKIN:
 			var m: Vector3 = (RESKIN[k] as Vector3).lerp(RESKIN_DEEP[k], deep(c))
@@ -1093,6 +1099,8 @@ static func material(skin_hex := "") -> ShaderMaterial:
 				cols[k] = (cols[k] as Color).lerp(Color((cols[k] as Color).r * 0.35, (cols[k] as Color).g * 0.32, (cols[k] as Color).b * 0.32), deep(c))
 	for k in cols:
 		params[k + "_col"] = (cols[k] as Color).linear_to_srgb()
+	if not seen:
+		params["skin_col"] = worn   # (as it stands: skin_cycle.gd knows a moving skin by it)
 	for k in NUMS:
 		params[k] = _f(k)
 	var bc := _bc()
