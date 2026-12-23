@@ -577,7 +577,7 @@ func _on_peer_disconnected(id: int) -> void:
 			s_remove.rpc_id(other, rec["eid"])
 		_broadcast_count()
 		_refresh_set_bonuses()
-		_check_round_over(went if rec["role"] == "demon" else "")
+		_check_round_over(went, rec["role"])
 	_broadcast_lobby()
 
 
@@ -1574,24 +1574,25 @@ func _end_round(message: String) -> void:
 	_xp_awards()   # (unlocks: each player's own award, after the round-end message)
 
 
-# `went`: how the demon who has just gone went (_how_gone), if somebody going is why we ask. The last one lost to a crash
-# or a cut line was nobody's catch: no win for the angels, and none for the demons. Leaving on purpose still gives it to
-# the angels, or a demon about to be caught could take it from them.
-func _check_round_over(went := "") -> void:
+# `went`: how somebody has just gone (_how_gone), if that is why we ask, and `side` theirs. The last demon lost to a crash
+# or a cut line was nobody's catch, and the last angel lost that way was outlasted by nobody: no win for either side.
+# Leaving on purpose still gives it to the others, or somebody about to lose could take it from them.
+func _check_round_over(went := "", side := "") -> void:
 	if phase != "hiding" and phase != "hunting":
 		return
 	if test_round:
 		return   # a test from Creative never ends by itself (Ted, Dec 10): "Back to Creative" ends it
 	if solo_round and peers.size() < 2:
 		return   # alone: nothing to win, just play
-	if _demons_left() == 0 and went == "left":
-		_end_round("The last demon left. Angels win!")
-	elif _demons_left() == 0 and went != "":
+	var out := "demon" if _demons_left() == 0 else ("angel" if _angels_left() == 0 else "")
+	if out != "" and side == out and went in ["lost", "kicked"]:
 		_nobody_won = true
-		_end_round("The last demon %s. Nobody wins this one." % ("was kicked" if went == "kicked" else "lost their connection"))
-	elif _demons_left() == 0:
+		_end_round("The last %s %s. Nobody wins this one." % [out, "was kicked" if went == "kicked" else "lost their connection"])
+	elif out == "demon" and side == out and went == "left":
+		_end_round("The last demon left. Angels win!")
+	elif out == "demon":
 		_end_round("Every demon was redeemed! Angels win!")
-	elif _angels_left() == 0:
+	elif out == "angel":
 		_end_round("All the angels left. Demons win!")
 
 
@@ -4191,7 +4192,7 @@ func s_builders(list: Array) -> void:
 
 var _xp_t0 := 0.0
 var _xp_ok := false
-var _nobody_won := false   # (_check_round_over: the last demon was lost, not caught)
+var _nobody_won := false   # (_check_round_over: the last demon or angel was lost, not beaten)
 var _xp_note := ""   # the round-end screen's "No XP this round..." line ("" when the round pays)
 
 
