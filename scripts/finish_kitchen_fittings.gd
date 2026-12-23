@@ -14,8 +14,8 @@
 #   x_glaze    glazed tiles
 #   x_vinyl    leathercloth over padding (alpha 0 in a seam)
 # In all of these COLOR's alpha is 1 on a face and falls to 0 at its edges: that is where the wear goes.
-#   x_room     the room itself: UV is (along the wall, height) in metres, and the alpha says what is there: 1 tiles below the
-#              dado and plaster over it, 0.75 glazed trim, 0.5 paint, 0.1 kitchen paper, 0 the end of a paper roll
+#   x_room     the room itself: UV is (along the wall, height) in metres, and the alpha says what is there: 1 tiles,
+#              0.88 plaster, 0.75 glazed trim, 0.5 paint, 0.1 kitchen paper, 0 the end of a paper roll
 extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
@@ -1894,7 +1894,7 @@ const WT := 0.1875       # half a wall's thickness
 const BACK := -0.9       # where wall_decorated's wall stands
 const TEAL := Color(0.17, 0.62, 0.55)
 const DEEP := Color(0.1, 0.38, 0.35, 0.75)
-const LIME := Color(0.95, 0.9, 0.79)
+const LIME := Color(0.95, 0.9, 0.79, 0.88)
 
 # The skirting and the dado rail, [[z proud of the wall, y], ...] bottom to top.
 const SKIRTING := [[0.015, 0.0], [0.015, 0.094], [0.0125, 0.107], [0.004, 0.119], [-0.004, 0.121]]
@@ -1932,7 +1932,8 @@ static func _trim(st: SurfaceTool, prof: Array, x0: float, x1: float, sg: float,
 static func _wall_slab(st: SurfaceTool, width: float, z0 := 0.0, hole := Rect2()) -> void:
 	var h := width * 0.5
 	var holed := hole.size != Vector2.ZERO
-	# below and above the dado are faces of their own: tiles teal, plaster cream
+	# below and above the dado are faces of their own: tiles teal, plaster cream (the alpha tells the shader, not the height: at the
+	# edge of a face it is asked about points a little way outside it)
 	var xs := [-h, h] if not holed else [-h, hole.position.x, hole.end.x, h]
 	var ys := [0.0, 1.2, 3.0] if not holed else [0.0, 1.2, hole.end.y, 3.0]
 	if holed and hole.position.y > 0.01:
@@ -1948,8 +1949,7 @@ static func _wall_slab(st: SurfaceTool, width: float, z0 := 0.0, hole := Rect2()
 						continue
 					var q := []
 					for e: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
-						# (the plaster starts a hair over 1.2 as the shader sees it: that is where it changes hands)
-						q.append([Vector3(xs[e[0]], ys[e[1]], z0 + sg * WT), LIME if part == 1 else TEAL, Vector2(xs[e[0]], maxf(ys[e[1]], 1.206) if part == 1 else float(ys[e[1]]))])
+						q.append([Vector3(xs[e[0]], ys[e[1]], z0 + sg * WT), LIME if part == 1 else TEAL, Vector2(xs[e[0]], ys[e[1]])])
 					FK.quad(st, q[0], q[1], q[2], q[3], Vector3(0.0, 0.0, sg))
 	# its ends, its top and bottom, the sides of the opening
 	var flat := func(x: float, y0: float, y1: float, out: Vector3) -> void:
@@ -1961,7 +1961,7 @@ static func _wall_slab(st: SurfaceTool, width: float, z0 := 0.0, hole := Rect2()
 			FK.grp(st)
 			var q := []
 			for e: Array in [[-WT, a], [WT, a], [WT, b], [-WT, b]]:
-				q.append([Vector3(x, e[1], z0 + e[0]), LIME if part == 1 else TEAL, Vector2(x + e[0], maxf(e[1], 1.206) if part == 1 else float(e[1]))])
+				q.append([Vector3(x, e[1], z0 + e[0]), LIME if part == 1 else TEAL, Vector2(x + e[0], e[1])])
 			FK.quad(st, q[0], q[1], q[2], q[3], out)
 	flat.call(-h, 0.0, 3.0, Vector3.LEFT)
 	flat.call(h, 0.0, 3.0, Vector3.RIGHT)
@@ -2131,8 +2131,8 @@ static func _pillar(k: Dictionary, w: float) -> void:
 					if corner == 1:
 						p = Vector3(o - cc, g[1], o) if e[1] == 0 else Vector3(o, g[1], o - cc)
 						uu = 0.5 * u + u * side
-					var col: Color = stack[i][2] if (stack[i][2] as Color).a == (g[2] as Color).a and stack[i][2] == g[2] else stack[i][2]
-					q.append([b * p, col, Vector2(uu, maxf(g[1], 1.206) if col == LIME else float(g[1]))])
+					var col: Color = stack[i][2]
+					q.append([b * p, col, Vector2(uu, g[1])])
 				var d := Vector2(float(stack[i + 1][0]) - stack[i][0], float(stack[i + 1][1]) - stack[i][1])
 				var out := Vector3(0.0, -d.x, d.y) if corner == 0 else Vector3(d.y, -d.x * 1.4, d.y)
 				FK.quad(st, q[0], q[1], q[2], q[3], b * out)

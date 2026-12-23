@@ -711,10 +711,10 @@ void fragment() {
 		rough = 0.09 + 0.08 * cloud;
 		spec = 0.6;
 		hh = n3(lp * 17.0 + sd) * 0.0011;
-	} else if (mode == 58) {               // a kitchen's walls (u along the wall, v height, metres; alpha 1 tiles to 1.2 and plaster over them,
+	} else if (mode == 58) {               // a kitchen's walls (u along the wall, v height, metres; alpha 1 tiles, 0.88 plaster,
 		float wu = fwidth(u) + 1e-6;       // 0.75 glazed trim, 0.5 paint, 0.1 kitchen paper, 0 the end of a paper roll)
 		float wv = fwidth(v) + 1e-6;
-		if (al > 0.9 && v < 1.205) {
+		if (al > 0.94) {
 			vec2 t = vec2(u / 0.1875, (v - 0.12) / 0.108);                 // running bond, 0.1875 x 0.108
 			float row = floor(t.y);
 			t.x += 0.5 * mod(row, 2.0);
@@ -744,17 +744,15 @@ void fragment() {
 			rough = mix(0.1 + 0.1 * cloud, 0.9, grout);
 			spec = mix(0.6, 0.15, grout);
 			hh = (-0.0016 * roll * roll - 0.0012 * grout + 0.0005 * cloud) * near;
-		} else if (al > 0.9) {             // plaster, floated by hand and painted
+		} else if (al > 0.82) {            // plaster, floated by hand and painted
 			float sweep = fb(vec3(u * 2.1 + 0.6 * sin(v * 2.3), v * 3.4, 4.0));
 			float fine1 = n3(vec3(u * 38.0 + sweep * 9.0, v * 90.0, 1.0)) * seen(90.0, wv);
 			float grit = n3(vec3(u * 420.0, v * 420.0, 3.0)) * seen(420.0, max(wu, wv));
-			float crack = line(n3(vec3(u * 1.7 + 0.12 * n3(vec3(u * 17.0, v * 17.0, 2.0)), v * 1.3, 8.0)) - 0.5, 0.0022 + wu * 1.2) * smoothstep(0.56, 0.7, n3(vec3(u * 0.9, v * 1.1, 5.0))) * (1.0 - smoothstep(0.002, 0.008, wu));
 			col *= 0.95 + 0.08 * sweep + 0.02 * (fine1 - 0.5);
 			col = mix(col, col * vec3(0.93, 0.9, 0.84), smoothstep(1.62, 1.22, v) * (0.35 + 0.65 * n3(vec3(u * 6.0, v * 4.0, 9.0))) * 0.8);   // hands and steam over the rail
-			col = mix(col, col * vec3(0.7, 0.64, 0.56), crack * 0.5);
 			rough = 0.82 + 0.1 * grit;
 			spec = 0.22;
-			hh = sweep * 0.0035 + fine1 * 0.00035 + grit * 0.00012 - crack * 0.0007;
+			hh = sweep * 0.0035 + fine1 * 0.00035 + grit * 0.00012;
 		} else if (al > 0.62) {            // the glazed trim: long pieces, a joint between them
 			float x = u / 0.375;
 			float h1 = h3(vec3(floor(x), floor(sd * 9.0), 6.0));
