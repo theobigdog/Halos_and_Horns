@@ -1238,7 +1238,7 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 			_struggled = 0.0
 		return
 	_struggle_rest = 0.0
-	if moved.length() < 0.6 * delta and brushing <= 0.0:   # (under 0.6 m/s; pushing through a hedge is slow, not stuck)
+	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a hedge is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)

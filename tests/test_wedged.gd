@@ -100,7 +100,8 @@ func _run() -> void:
 	var crate: Vector3 = PropLib.dims("crate")
 	var pieces := [{"type": "angel_spawn", "pos": [0, 0.1, 18]}, {"type": "demon_spawn", "pos": [5, 0.1, 18]}]
 	pieces += slot(SLOT, 0.68) + slot(CRATE, crate.x - 0.02, 1.4)
-	pieces += [block(BY_WALL - Vector3(0.34 + 0.25, 0, 0), Vector3(0.5, 5, 16)), block(BY_WALL + Vector3(0.34 + 0.4, 0, 0), Vector3(0.8, 4, 1.2))]
+	pieces += [block(BY_WALL - Vector3(0.34 + 0.25, 0, 0), Vector3(0.5, 5, 16)), block(BY_WALL + Vector3(0.34 + 0.4, 0, 0), Vector3(0.8, 4, 1.2)),
+			block(BY_WALL + Vector3(0.34 + 0.06 + 0.4, 1.9, -5), Vector3(0.8, 3, 1.2))]
 	pieces += slot(IN_ROOM, 0.68, 0.8, 1.8)
 	for w: Array in [[Vector3(2.25, 0, 0), Vector3(0.5, 3, 5)], [Vector3(-2.25, 0, 0), Vector3(0.5, 3, 5)], [Vector3(0, 0, 2.25), Vector3(5, 3, 0.5)], [Vector3(0, 0, -2.25), Vector3(5, 3, 0.5)], [Vector3(0, 3, 0), Vector3(5, 0.4, 5)]]:
 		pieces.append(block(IN_ROOM + w[0], w[1]))
@@ -129,6 +130,27 @@ func _wedged() -> void:
 		var free := await push(2.0)
 		check(from.distance_to(spot[0]) < 6.0 and free[0] >= 0.0 and free[0] < 1.5, "...to somewhere near they can walk off from")
 		check(from.x > -14.5, "...on this side of the wall")
+	# between a wall and a fridge (a block over it, or they would climb it): a real one and a demon posing as one, both alike
+	const FRIDGE := "restaurant/fridge_A"
+	for how in ["a fridge", "a demon disguised as a fridge"]:
+		var at: Vector3 = BY_WALL + Vector3(0, 0, -5)
+		var by: Vector3 = at + Vector3(0.34 + PropLib.dims(FRIDGE).x * 0.5, 0, 0)
+		var thing: Node3D
+		if how == "a fridge":
+			main._spawn_prop(FRIDGE, by, Vector3.ZERO)
+			thing = main.props[-1]
+		else:
+			thing = RemotePlayer.new()
+			root.add_child(thing)
+			thing.apply_state(by, 0.0, FRIDGE, "demon")
+			thing.set_process(false)
+			thing.global_position = by
+		at = await put(at + Vector3.UP * 0.02)
+		var out := await push(12.0, INF, false)
+		check(out[0] > 4.0 and out[0] < 9.0, "wedged between a wall and %s: moved out after about 6 s (%.1f s, from %s to %s)" % [how, out[0], at.snapped(Vector3.ONE * 0.01), p.global_position.snapped(Vector3.ONE * 0.01)])
+		main.props.erase(thing)
+		thing.free()
+		await frames(2)
 	await put(IN_ROOM + Vector3.UP * 0.02)
 	var got := await push(12.0)
 	check(got[0] > 4.0 and p.global_position.distance_to(main.rescue_spot("angel")) < 1.5, "wedged in a closed room: back at the start, not just outside its wall (%s)" % p.global_position.snapped(Vector3.ONE * 0.1))
@@ -214,6 +236,7 @@ func _no_way_through() -> void:
 	var through := 0
 	var none := 0
 	var tried := 0
+	var t0 := Time.get_ticks_usec()
 	for role in ["angel", "demon"]:
 		var cap: CapsuleShape3D = load("res://scripts/bodies.gd").make_shape(role)
 		var rel := Transform3D(Basis(), Vector3.UP * cap.height * 0.5)
@@ -231,6 +254,7 @@ func _no_way_through() -> void:
 			to = unstick.pull_free(world, cap, rel, IN_ROOM + d * r + Vector3.UP * 0.02, skip, main.EDGE)
 			tried += 1
 			through += 1 if to != null else 0
+	print("[wedged] %.1f ms a look for a way out" % ((Time.get_ticks_usec() - t0) / 1000.0 / tried))
 	check(through == 0 and none < 30, "asked for a way out %d times beside a wall and in a closed room: through the wall %d times (%d by the wall had none)" % [tried, through, none])
 
 
