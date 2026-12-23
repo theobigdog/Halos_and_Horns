@@ -1,6 +1,7 @@
 # A player whose game stands still (a big map being built, shaders being compiled) keeps their place in the room, a
 # packet the system won't send doesn't end the connection, and when a connection does end everyone is told why.
-# (Ted, Dec 20: "We still have a lot of dropped players.") Real connections through a relay on this PC.
+# (Ted, Dec 20: "We still have a lot of dropped players.") And when the relay itself restarts, the game carries on.
+# Real connections through a relay on this PC.
 #   godot --headless -s res://tests/test_relay_drop.gd              about 40 s
 #   ... -- --uncovered     the standstill without relay_line.gd's thread, as it was before: shows the drop
 extends SceneTree
@@ -10,6 +11,7 @@ const RelayPeer = preload("res://scripts/relay_peer.gd")
 const RelayLine = preload("res://scripts/relay_line.gd")
 
 const STILL_MS := 12000   # (the relay gives up on a silent player after 5-8 s)
+const KEY := "the relay key for this test run"   # (a relay that takes over needs the same one)
 
 var failures := 0
 var server := RelayServer.new()
@@ -87,6 +89,7 @@ func _connected(p: RelayPeer) -> bool:
 
 func _run() -> void:
 	server.quiet = true
+	server.key = KEY.to_utf8_buffer()
 	server.start(0, "127.0.0.1")
 	port = server.conn.get_local_port()
 	_thread.start(_serve)
@@ -218,7 +221,65 @@ func _run() -> void:
 		check(alone.ended.begins_with("The connection was lost" if dead else "The relay server closed the room") and "Host again" in alone.ended,
 				"alone, %s: \"%s\"" % ["a dead line" if dead else "the relay closes the room", alone.ended])
 		alone.close()
+
+	# The relay restarts (relay v1.2.0): it hands the room over to the next one, nothing is lost, and Godot never hears
+	# of it. What's said while it happens arrives afterwards.
+	_bag.lock()
+	_pause_until = 0   # (the dead line above left the relay paused)
+	_bag.unlock()
+	room = await _room()
+	host = room[0]
+	player = room[1]
+	id = player.get_unique_id()
+	var code := host.room_code
+	var dropped := []
+	for p: RelayPeer in room:
+		p.peer_disconnected.connect(func(who: int): dropped.append(who))
+	_say(player, 1, "before the restart")
+	_bag.lock()
+	server.begin_stop()
+	_bag.unlock()
+	await _until(room, func(): return server.is_stopped(), 8000)
+	_bag.lock()
+	server.stop()
+	server = _new_relay()
+	_bag.unlock()
+	_say(player, 1, "during the restart")
+	got = []
+	await _until(room, func():
+		got.append_array(_hear(host))
+		return got.size() >= 2, 8000)
+	check(_connected(host) and _connected(player) and dropped.is_empty() and host.room_code == code, "the relay restarts: still in room %s, nobody dropped (%s)" % [code, str(dropped)])
+	check(got == ["before the restart", "during the restart"], "...and what was said before and during it arrives, in order (%s)" % str(got))
+	_say(host, id, "still with us")
+	back = []
+	await _until(room, func():
+		back.append_array(_hear(player))
+		return not back.is_empty())
+	check(back == ["still with us"] and player.get_unique_id() == id, "...and they talk on, the player with the same id")
+
+	# A restart where not everything got through: Godot's multiplayer can't carry on from that, so the game ends, and
+	# says why.
+	_bag.lock()
+	var relay_room: Dictionary = server._rooms.get(code, {})
+	if not relay_room.is_empty():
+		relay_room["pausing"] = {relay_room["host"]: 1}   # (as if the host never said it had stopped sending)
+		server._hand_over(code)
+	_bag.unlock()
+	check(not relay_room.is_empty(), "...the room is still on the relay for the next part")
+	await _until(room, func(): return not _connected(host) and not _connected(player), 8000)
+	check(host.ended.begins_with("The relay server restarted, and some of the game was lost") and "Host again" in host.ended, "lost in a restart, the host: \"%s\"" % host.ended)
+	check(player.ended.begins_with("The relay server restarted, and some of the game was lost"), "...and the player: \"%s\"" % player.ended)
 	_finish()
+
+
+# A relay in place of the one that stopped: same port, same key.
+func _new_relay() -> RelayServer:
+	var relay := RelayServer.new()
+	relay.quiet = true
+	relay.key = KEY.to_utf8_buffer()
+	relay.start(port, "127.0.0.1")
+	return relay
 
 
 func _finish() -> void:
@@ -232,7 +293,7 @@ func _finish() -> void:
 class Flaky extends RelayLine.Client:
 	var fail_next := 0
 
-	func _service() -> Array:
+	func _next_event() -> Array:
 		if fail_next > 0:
 			fail_next -= 1
 			return [ENetConnection.EVENT_ERROR, null, 0, 0]
