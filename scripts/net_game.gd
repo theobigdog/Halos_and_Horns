@@ -1206,6 +1206,19 @@ func _add_late_joiner(id: int, role := "angel") -> void:
 	_ensure_host_remote(id)
 	_send_rosters()
 	_broadcast_count()
+	get_tree().create_timer(1.0).timeout.connect(_catch_up.bind(id))
+
+
+# What somebody who came in mid-round can't have seen happen, after the same moment as the doors: their team's power-ups
+# lying about, and how disguises were left (E: an oven that stands open).
+func _catch_up(id: int) -> void:
+	if not peers.has(id) or not peers[id]["in_round"] or not main.in_online_round():
+		return
+	_show_team_powerups(id)
+	for other in peers:
+		var rec: Dictionary = peers[other]
+		if other != id and _anim_n(rec) > 0 and PropLib.PropAnims.has_state(rec["form"]) and not _is_vanished(other):
+			s_prop_anim.rpc_id(id, rec["eid"], -_anim_n(rec))
 
 
 @rpc("authority", "call_remote", "reliable")
