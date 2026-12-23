@@ -581,7 +581,7 @@ static func sword(k: Dictionary, xf: Transform3D, L := 1.5, gold := false, broke
 	var kk := {}
 	_armoury().g_sword(kk, Transform3D(Basis(Vector3.BACK, PI), Vector3(0, 0.064 + grip, 0)), L, grip, 0.037, 0.3, "gold" if gold else "iron", false, "pear" if gold else "wheel")
 	# (the grip's wrap and the collar over it are open ends: a core shuts them, tests/test_faces.gd)
-	TS._turn(FK.s(kk, "x_iron"), Vector3(0, 0.064 + grip, 0), Vector3.DOWN, [[0.0, 0.0552, IRON], [0.0142, 0.0552, IRON], [0.0142, 0.0575], [0.012, 0.06], [0.012, 0.042 + grip], [0.0157, 0.0445 + grip], [0.0157, 0.0465 + grip], [0.0157, 0.0555 + grip], [0.0, 0.0555 + grip]], 12)
+	TS._turn(FK.s(kk, "x_iron"), Vector3(0, 0.064 + grip, 0), Vector3.DOWN, [[0.0, 0.0434, IRON], [0.0128, 0.0434, IRON], [0.0128, 0.0552], [0.0142, 0.0552], [0.0142, 0.0575], [0.012, 0.06], [0.012, 0.042 + grip], [0.0157, 0.0445 + grip], [0.0157, 0.0465 + grip], [0.0157, 0.0555 + grip], [0.0, 0.0555 + grip]], 12)
 	if broken:   # snapped a hand below the cross
 		var arr: Array = (kk["polish"] as SurfaceTool).commit_to_arrays()
 		kk.erase("polish")

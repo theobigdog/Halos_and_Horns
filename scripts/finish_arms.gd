@@ -47,12 +47,12 @@ static func shield_round(k: Dictionary, xf: Transform3D, r := 0.42) -> void:
 			var x0: float = cuts[b] * r
 			var x1: float = cuts[b + 1] * r
 			var seed := FinB._h(b, 0.37)
-			var lift := 0.0012 * (FinB._h(b, 0.6) - 0.5)
 			var tone := 0.9 + 0.14 * FinB._h(b, 0.2)
 			var top := func(v: Vector2) -> Vector3:   # (its long edges rounded over into the seam)
 				var d := minf(v.x - x0, x1 - v.x)
-				return Vector3(v.x, float(dome.call(v.length())) + lift - 0.0045 * pow(1.0 - clampf(d / bev, 0.0, 1.0), 1.6), v.y)
-			var under := func(v: Vector2) -> Vector3: return Vector3(v.x, float(dome.call(v.length())) - 0.016, v.y)
+				return Vector3(v.x, float(dome.call(v.length())) - 0.0045 * pow(1.0 - clampf(d / bev, 0.0, 1.0), 1.6), v.y)
+			var under := func(v: Vector2) -> Vector3:
+				return Vector3(v.x, float(dome.call(v.length())) - 0.016 + 0.003 * (1.0 - clampf(minf(v.x - x0, x1 - v.x) / 0.004, 0.0, 1.0)), v.y)
 			for ring: Array in paint:
 				FK.grp(FK.s(kk, "x_boards"), seed)
 				for col: Array in [[x0, x0 + bev, 0], [x0 + bev, (x0 + x1) * 0.5, 1], [(x0 + x1) * 0.5, x1 - bev, 1], [x1 - bev, x1, 0]]:
@@ -66,10 +66,11 @@ static func shield_round(k: Dictionary, xf: Transform3D, r := 0.42) -> void:
 			for z in 6:
 				var z0 := lerpf(-r, r, z / 6.0)
 				var z1 := lerpf(-r, r, (z + 1) / 6.0)
-				tile.call(FK.s(kk, "x_boards"), PackedVector2Array([Vector2(x0 + 0.0015, z0), Vector2(x1 - 0.0015, z0), Vector2(x1 - 0.0015, z1), Vector2(x0 + 0.0015, z1)]), [edge, null], under, Vector3.DOWN, Color(0.45, 0.3, 0.17, 0.5))
+				for col: Array in [[x0, x0 + 0.004, 0.45], [x0 + 0.004, x1 - 0.004, 1.0], [x1 - 0.004, x1, 0.45]]:   # (one skin: its seams are only pressed in, tests/test_faces.gd)
+					tile.call(FK.s(kk, "x_boards"), PackedVector2Array([Vector2(col[0], z0), Vector2(col[1], z0), Vector2(col[1], z1), Vector2(col[0], z1)]), [edge, null], under, Vector3.DOWN, Color(0.45 * col[2], 0.3 * col[2], 0.17 * col[2], 0.5))
 		# the rim: an iron hoop bent over the boards' ends, held by eight clips
 		var ir := FK.s(kk, "x_iron")
-		FK.turn(ir, FK.curve([[r * 0.93, 0.013, IRON], [r * 0.94, 0.003], [r * 0.968, 0.0, IRON], [r * 0.99, 0.004, IRON_W], [r, 0.016, IRON], [r * 0.997, 0.03, IRON_W], [r * 0.978, 0.0405], [r * 0.95, 0.0425, IRON], [r * 0.93, 0.0425, IRON_W, false, true], [r * 0.927, 0.034]], 2), 48, 0.3,
+		FK.turn(ir, FK.curve([[r * 0.92, 0.0265, IRON], [r * 0.93, 0.013], [r * 0.94, 0.003], [r * 0.968, 0.0, IRON], [r * 0.99, 0.004, IRON_W], [r, 0.016, IRON], [r * 0.997, 0.03, IRON_W], [r * 0.978, 0.0405], [r * 0.95, 0.0425, IRON], [r * 0.93, 0.0425, IRON_W, false, true], [r * 0.927, 0.034], [r * 0.915, 0.027]], 2), 48, 0.3,
 				func(v: float, a: float) -> float: return 1.0 - 0.0035 * maxf(sin(a * 13.0 + 2.0 * sin(a * 3.0)), 0.0) * smoothstep(0.2, 0.4, v))
 		for i in 8:
 			var a := TAU * (i + 0.5) / 8.0
@@ -82,7 +83,7 @@ static func shield_round(k: Dictionary, xf: Transform3D, r := 0.42) -> void:
 			FK.sweep(ir, line, [Vector2(0.013, 0.0035), Vector2(0.0125, 0.0035), Vector2(0.012, 0.0035), Vector2(0.012, 0.0035), Vector2(0.011, 0.0025)], IRON_W, 8, FinB._h(i), sd)
 			TS._rivet(ir, d * r * 0.825 + Vector3(0, float(dome.call(r * 0.825)) + 0.0085, 0), Vector3(d.x * 0.25, 1, d.z * 0.25), 0.0075)
 		# the boss: a flange nailed down over the hole, a bowl with a bead round its foot, a stud at its top
-		FK.turn(ir, FK.curve([[r * 0.335, 0.088, IRON], [r * 0.335, 0.0945, IRON_W, false, true], [r * 0.325, 0.0975, IRON_W, false, true], [r * 0.262, 0.1, IRON], [r * 0.252, 0.1045, IRON_W], [r * 0.24, 0.1065], [r * 0.228, 0.1035, IRON.darkened(0.2), false, true],
+		FK.turn(ir, FK.curve([[r * 0.33, 0.081, IRON], [r * 0.335, 0.088], [r * 0.335, 0.0945, IRON_W, false, true], [r * 0.325, 0.0975, IRON_W, false, true], [r * 0.262, 0.1, IRON], [r * 0.252, 0.1045, IRON_W], [r * 0.24, 0.1065], [r * 0.228, 0.1035, IRON.darkened(0.2), false, true],
 				[r * 0.21, 0.118, IRON], [r * 0.165, 0.1335, IRON_W], [r * 0.1, 0.1425], [r * 0.055, 0.1445, IRON, false, true], [r * 0.05, 0.1485, IRON_W], [r * 0.025, 0.151], [0.0, 0.152]], 2), 32, 0.6)
 		for i in 6:
 			var a := TAU * i / 6.0
@@ -156,14 +157,14 @@ static func lance(k: Dictionary, xf: Transform3D, L := 3.15) -> void:
 		FK.turn(coin, FK.curve([[0.0, 0.0, GILT], [0.02, 0.001], [0.033, 0.006], [0.037, 0.014, GILT, false, true], [0.034, 0.018, GILT, false, true], [0.0405, 0.025], [0.0415, 0.033], [0.037, 0.04, GILT, false, true], [0.03, 0.042]], 2), 24, 0.2)
 		fluted.call(range(9).map(func(i: int) -> Array: return [lerpf(0.0375, 0.05, sin(i / 8.0 * PI * 0.5)), lerpf(0.038, 0.215, i / 8.0)]), red, cream, 0.0, 0.13, 0.1)
 		collar.call(0.222, 0.045, 0.03)
-		FK.turn(FK.s(kk, "x_plank"), FK.curve([[0.045, 0.234, FinB.OAK, false, true], [0.034, 0.262], [0.026, 0.3], [0.0235, 0.4], [0.026, 0.51], [0.032, 0.545]], 3), 20, 0.4)
+		FK.turn(FK.s(kk, "x_plank"), FK.curve([[0.045, 0.234, FinB.OAK, false, true], [0.034, 0.262], [0.026, 0.3], [0.0235, 0.4], [0.026, 0.51], [0.032, 0.545], [0.033, 0.585], [0.031, 0.625]], 3), 20, 0.4)
 		_wound(FK.s(kk, "x_leather"), Vector3(0, 0.3, 0), Vector3(0, 0.505, 0), func(u: float) -> float: return 0.0262 - 0.0018 * sin(u * PI), 15, 0.0074, Color(0.36, 0.18, 0.1))
 		for y: float in [0.293, 0.512]:
 			FinB.cord(FK.s(kk, "x_bullion"), range(14).map(func(i: int) -> Vector3: return Vector3(cos(TAU * i / 14.0) * 0.028, y, sin(TAU * i / 14.0) * 0.028)), 0.0045, FinB.GOLD, true, 5)
 		# the vamplate: a flared steel guard, sixteen flutes beaten in it, its edge rolled over a wire, gilt; its inside dark
 		var steel := FK.s(kk, "x_steel")
 		var flute := func(v: float, a: float) -> float: return 1.0 - 0.055 * pow(0.5 + 0.5 * cos(a * 16.0), 2.0) * smoothstep(0.12, 0.3, v) * smoothstep(0.95, 0.7, v)
-		FK.turn(steel, FK.curve([[0.151, 0.588, STEEL], [0.15, 0.6], [0.126, 0.63], [0.1, 0.68], [0.078, 0.745], [0.062, 0.81], [0.054, 0.85, STEEL, false, true], [0.045, 0.852]], 2), 64, 0.3, flute)
+		FK.turn(steel, FK.curve([[0.151, 0.588, STEEL], [0.15, 0.6], [0.126, 0.63], [0.1, 0.68], [0.078, 0.745], [0.062, 0.81], [0.054, 0.85, STEEL, false, true], [0.0465, 0.8565]], 2), 64, 0.3, flute)
 		FK.turn(steel, FK.curve([[0.028, 0.6, STEEL.darkened(0.35)], [0.05, 0.64], [0.09, 0.625], [0.125, 0.602], [0.149, 0.584]], 2), 28, 0.4)   # (its inside, seen from the hand)
 		FK.turn(coin, range(7).map(func(i: int) -> Array: return [0.1525 + cos(-PI * 0.5 + TAU * i / 6.0) * 0.0065, 0.585 + sin(-PI * 0.5 + TAU * i / 6.0) * 0.0065, GILT]), 48, 0.3, func(v: float, a: float) -> float: return 1.0 + 0.012 * cos(a * 24.0 + v * TAU))
 		for i in 8:
