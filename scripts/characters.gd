@@ -866,6 +866,11 @@ const SKIN_TWINS := {
 	"own:CamoMossMan": "own:ZombieDemon", "own:CamoMossWoman": "own:ZombieDemon", "own:CamoBrickMan": "hellred", "own:CamoBrickWoman": "hellred",
 	"own:CamoSootMan": "coal", "own:CamoSootWoman": "coal", "own:CamoSandMan": "sulfur", "own:CamoSandWoman": "sulfur",
 	"own:CamoPlasterMan": "pale", "own:CamoPlasterWoman": "pale",
+	# Dec 22: the basics' heads: every angel's to a plain tone, the demons' to the nearest card. Four demon heads bring a
+	# colour no card has: the pink one, the smoky one, the sea-green one and the lilac one
+	"own:BasicManAngel": "peach", "own:BasicWomanAngel": "peach", "own:BasicGlowAngel": "tan", "own:BasicElderAngel": "pale", "own:BasicBuzzAngel": "pale",
+	"own:BasicPonyAngel": "pale", "own:BasicCurlsAngel": "bronze", "own:BasicDustAngel": "peach",
+	"own:BasicManDemon": "hellred", "own:BasicBruiserDemon": "hellred", "own:BasicLocsDemon": "blood", "own:BasicBurnDemon": "own:PlagueDoctor",
 }
 
 
