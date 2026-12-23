@@ -113,6 +113,7 @@ static func _materials() -> Array:
 	mats.append(load("res://scripts/tall/plague_doctor_censer.gd").smoke_material())
 	# (Jess's fire, snorted out of her nose every few seconds: jess_head.gd)
 	mats.append(load("res://scripts/tall/jess_head.gd").fire_material())
+	mats.append_array(load("res://scripts/tall/theo_demon.gd").materials())   # (The Griefer's coat, face, horns, cat and wings)
 	# (town buildings' window insides: one shader for every room kind, Dec 13)
 	mats.append(load("res://scripts/town_windows.gd").inside_material())
 	mats.append_array(load("res://scripts/rooftop_units.gd").materials())   # (the town roofs' air conditioners: Dec 21)

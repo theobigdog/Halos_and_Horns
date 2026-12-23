@@ -1,11 +1,11 @@
-# Demon Theo's lightning (theo_demon.gd): thin jagged redstone-red bolts (Dec 16: were green) crawling round his forearms and over his fists.
+# The Griefer's lightning (theo_demon.gd): thin jagged green bolts crawling round his forearms, over his cuffs and fists.
 # Calm on purpose (nothing may flash or strobe): each bolt is a fixed jagged line (laid out once from a fixed-seed
 # RandomNumberGenerator, so it is the same on every screen) that the shader GROWS along its length over a second or two,
 # holds, then draws back from its root, and rests a while before the next; its brightness never changes, only how much of
 # it is drawn, and each bolt keeps its own slow clock (6.5-10.5 s a cycle), so there are always a few out, never all at
 # once. A fork grows from its bolt once the bolt has reached it. The bolts sway a hair (well under 1 Hz).
 # Skinned to his arms with the body's own weights, so they ride his forearms and hands. Unshaded, a hot pale core
-# fading to red at the edge; alpha-scissored, no blending (no sorting trouble). About 1,800 triangles.
+# fading to green at the edge; no blending (no sorting trouble).
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
@@ -13,7 +13,7 @@ const M = preload("res://scripts/tall/tall_figure_m.gd")
 
 const R := 0.0024            # a bolt's radius (metres, model space)
 const SIDES := 4
-const PER_ARM := 4           # bolts round each forearm (plus the fist's)
+const PER_ARM := 3           # bolts round each forearm (plus the fist's)
 
 static var _cache := {}
 
@@ -32,7 +32,7 @@ static func mesh() -> ArrayMesh:
 	var n_bolts := PER_ARM * 2 + 4
 	var id := 0
 	for side: float in [-1.0, 1.0]:
-		# spirals round the forearm, outside the bracers, elbow to wrist (or the other way)
+		# spirals round the forearm, over the sleeve and out over the cuff, elbow to wrist (or the other way)
 		for k in PER_ARM:
 			var x0 := rng.randf_range(0.66, 0.74)
 			var x1 := rng.randf_range(0.9, 0.99)
@@ -48,7 +48,7 @@ static func mesh() -> ArrayMesh:
 				var t := float(i) / (n - 1)
 				var x := lerpf(x0, x1, t)
 				var ph := ph0 + TAU * turns * t + rng.randf_range(-0.22, 0.22)
-				pts.append(M.arm_point(side, x, ph, 0.034 + rng.randf_range(-0.004, 0.007)))
+				pts.append(M.arm_point(side, x, ph, lerpf(0.03, 0.058, smoothstep(0.8, 0.86, x)) + rng.randf_range(-0.004, 0.007)))
 			_bolt(b, rng, pts, (id + 0.5) / n_bolts, side)
 			id += 1
 		# over the fist: two arcs from the wrist over the back of the hand to the knuckles
@@ -134,8 +134,8 @@ void fragment() {
 	if (on < 0.5) { discard; }
 	// a soft hot core: pale where the tube faces the eye, red at its edge
 	float f = clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0);
-	vec3 green = vec3(1.0, 0.2, 0.1);
-	vec3 core = vec3(1.0, 0.8, 0.66);
+	vec3 green = vec3(0.2, 0.92, 0.22);
+	vec3 core = vec3(0.82, 1.0, 0.72);
 	vec3 c = mix(green, core, smoothstep(0.55, 0.95, f));
 	ALBEDO = pow(c, vec3(2.2)) * 1.6;
 }
