@@ -181,7 +181,7 @@ static func _body_mesh() -> ArrayMesh:
 	b.group()
 	b.paint(Color(0, 1, 0), Mat.P_SKIN)
 	M.torso(b, 48, 1.0, 0.0, 1.79, M.TOP_Y, false)    # (fine enough that his neck meets it in an even line)
-	# the dark red shirt: a low collar close round his neck, open in a V in front
+	# the dark red shirt: a low collar close round the foot of his neck, a small notch in front
 	b.paint(Color(1, 0, 1), Mat.P_RED)
 	Q.plate(b, _shirt, 20, 4, {"thick": 0.006, "rim": 0.002, "rw": 0.007, "edges": [1, 1, 1, 0], "bl": 1.0})
 	# the coat's collar: open, folded down over the armor, a point in front on each side
@@ -192,12 +192,12 @@ static func _body_mesh() -> ArrayMesh:
 		_arm(b, s)
 	return b.commit()
 
-# The shirt: u round him from one side of the V to the other, v from its top edge down under the gorget.
+# The shirt: u round him from one side of the notch in front to the other, v from its top edge down under the gorget.
 static func _shirt(u: float, v: float, h: float) -> Vector3:
-	var gap := 0.33 * pow(maxf(1.0 - v / 0.74, 0.0), 0.6)
+	var gap := 0.15 * pow(maxf(1.0 - v / 0.42, 0.0), 0.8)
 	var th := lerpf(gap, TAU - gap, u)
 	var fr := 0.5 + 0.5 * cos(th)
-	var y := lerpf(1.94 - 0.034 * fr * fr, 1.875 - 0.085 * fr, v)
+	var y := lerpf(1.945 - 0.066 * pow(fr, 5.0), 1.875 - 0.085 * fr, v)      # (lower in front: his neck shows over it)
 	return M.torso_th(y, th, lerpf(0.0085, 0.001, smoothstep(0.3, 0.9, v) * (1.0 - fr)) + 0.0055 * (1.0 - v) + 0.008 * fr * fr * sin(PI * minf(v * 1.4, 1.0)) + h, 1.0)
 
 # One side of the collar: u from its front edge round to the middle of his back, v from inside the fold, over it, to its outer edge.
@@ -429,18 +429,44 @@ static func _r(th: float, y: float, hw: float, hd: float, off: float) -> Vector3
 
 
 static func _coat(u: float, v: float, h: float) -> Vector3:
-	var th0 := lerpf(0.55, 0.84, smoothstep(0.0, 1.0, v))
-	var th := lerpf(th0, TAU - th0, u)
+	var p := _coat_at(u, v)
+	if h != 0.0:
+		var n := (_coat_at(u + 0.004, v) - _coat_at(u - 0.004, v)).cross(_coat_at(u, v + 0.02) - _coat_at(u, v - 0.02)).normalized()
+		p += (n if n.dot(Vector3(p.x, 0.0, p.z)) > 0.0 else -n) * h
+	return p
+
+# How the front of the coat runs at its hem, by the angle round him: [angle, x, z]. A broad panel faces forward beside each leg, then
+# turns back round the corner. (His legs, a little apart as he stands, carry it out from here.)
+const COAT_HEM := [[0.5, 0.216, 0.276], [0.75, 0.302, 0.276], [0.95, 0.374, 0.255], [1.12, 0.418, 0.204], [1.32, 0.426, 0.122], [1.55, 0.398, 0.012]]
+const COAT_FRONT := 0.52
+
+
+static func _coat_at(u: float, v: float) -> Vector3:
+	var th := lerpf(COAT_FRONT, TAU - COAT_FRONT, u)
 	var a := absf(wrapf(th, -PI, PI))
-	var hem := 0.47 - 0.15 * exp(-pow((a - 0.86) / 0.32, 2.0)) + 0.012 * sin(th * 6.0)
+	var hem := 0.47 - 0.13 * exp(-pow((a - 0.74) / 0.34, 2.0)) + 0.012 * sin(th * 6.0)
 	hem += 0.085 * maxf(1.0 - (PI - a) / 0.17, 0.0)                     # (split at the middle of his back)
 	var y := lerpf(1.32, hem, v)
 	# (narrower at his sides and back than it is seen: his legs, a little apart as he stands, carry it out)
 	var hw := lerpf(0.226, 0.53 - 0.17 * smoothstep(0.85, 1.7, a), pow(v, 0.94))
 	var hd := lerpf(0.166, 0.33, pow(v, 0.95))
-	var f := v * smoothstep(0.98, 1.35, a) * (0.024 * sin(th * 9.0 + 0.8) + 0.012 * sin(th * 17.0 + 2.0)) + 0.012 * v * exp(-pow((a - th0) / 0.12, 2.0))
+	var f := v * smoothstep(1.2, 1.6, a) * (0.024 * sin(th * 9.0 + 0.8) + 0.012 * sin(th * 17.0 + 2.0))
 	f -= 0.03 * v * exp(-pow((PI - a) / 0.09, 2.0))
-	return _r(th, y, hw, hd, f + h)
+	var p := _r(th, y, hw, hd, f)
+	var k := smoothstep(1.55, 1.3, a)
+	if k > 0.0:
+		var w := pow(v, 0.94)
+		var top := _r(th, y, 0.226, 0.166, 0.0)
+		var low := Vector3(_col3(COAT_HEM, 1, a) * signf(p.x), y, _col3(COAT_HEM, 2, a) + 0.007 * sin(a * 11.0) * v)
+		p = p.lerp(top.lerp(low, w), k)
+	return p
+
+
+static func _col3(t: Array, k: int, x: float) -> float:
+	var key := "col3_%d" % k
+	if not _cache.has(key):
+		_cache[key] = t.map(func(r): return [r[0], r[k]])
+	return K.curve(_cache[key], x)
 
 # (v 0 at his side .. 1 the outer end, u 0 the top edge .. 1 the lower)
 static func _tail(u: float, v: float, h: float, s: float) -> Vector3:
