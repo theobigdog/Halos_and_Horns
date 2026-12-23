@@ -108,6 +108,7 @@ func join(address: String, port: int, player_name: String) -> Error:
 	if err != OK:
 		return err
 	multiplayer.multiplayer_peer = peer
+	_my_place.game = "%s:%d" % [address.strip_edges().to_lower(), port]
 	_client_signals(player_name, "Couldn't connect. Check the address, and that the host's port is open.")
 	multiplayer.connected_to_server.connect(_patient.bind(1))
 	return OK
@@ -140,13 +141,14 @@ func join_relay(relay_host: String, relay_port: int, code: String, player_name: 
 	if err != OK:
 		return err
 	multiplayer.multiplayer_peer = peer
+	_my_place.game = code
 	_client_signals(player_name, "Couldn't reach the relay server. Check your internet connection.")
 	return OK
 
 
 func _client_signals(player_name: String, cant_connect: String) -> void:
 	multiplayer.connected_to_server.connect(func(): c_hello.rpc_id(1, player_name, main.game_build,
-			main.loadout["angel"], main.loadout["demon"], main.worn_outfits()))
+			main.loadout["angel"], main.loadout["demon"], _with_places(main.worn_outfits())))
 	multiplayer.connection_failed.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, cant_connect)))
 	multiplayer.server_disconnected.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, "The host left the game.")))
 
@@ -175,6 +177,8 @@ func _patient(id: int) -> void:
 # The game is closing (or this went without leave()): say goodbye, so the others are told we left and nobody waits for us.
 func _exit_tree() -> void:
 	var peer = multiplayer.multiplayer_peer if is_inside_tree() else null
+	if peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_my_place.forget()
 	if peer is RelayPeer and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		peer.close()
 
@@ -185,8 +189,11 @@ func using_relay() -> bool:
 
 func leave() -> void:
 	if multiplayer.multiplayer_peer:
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_my_place.forget()   # (we're the one who goes: a line that was lost is no longer connected by now)
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
+	_my_place.let_go()
 	_clear_remotes()
 
 
@@ -198,7 +205,7 @@ func _new_record(player_name: String) -> Dictionary:
 		"stamina": THROW_STAMINA_MAX, "stamina_time": now(), "last_taunt": 0.0,
 		"throws": 0, "hits": 0, "redeemed": false,
 		"loadout": Skills.DEFAULTS.duplicate(true), "skill_ready": {}, "melee_ready": 0.0,
-		"hatred": 0.0, "air_time": 0.0, "dash_until": 0.0, "locked_until": 0.0, "hp": 1.0,
+		"hatred": 0.0, "air_time": 0.0, "dash_until": 0.0, "locked_until": 0.0, "hp": 1.0, "heard_at": now(),
 	}
 
 
@@ -260,7 +267,7 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 	if not is_host:
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if peers.has(id):
+	if peers.has(id) or _at_door.has(id):
 		return   # (already in: a second hello would hand them a fresh record, full health included)
 	if version != main.game_build:
 		s_kicked.rpc_id(id, "Version mismatch: the host is running version %s. Download that version to join." % main.game_version)
@@ -268,11 +275,22 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 			if multiplayer.multiplayer_peer:
 				multiplayer.multiplayer_peer.disconnect_peer(id))
 		return
-	peers[id] = _new_record(_clean_name(player_name))
-	peers[id]["loadout"] = {"angel": Skills.clean_loadout("angel", angel_skills),
-			"demon": Skills.clean_loadout("demon", demon_skills)}
-	peers[id]["outfits"] = _clean_outfits(outfits)
+	var hello := {"name": player_name, "outfits": outfits, "loadout": {"angel": Skills.clean_loadout("angel", angel_skills),
+			"demon": Skills.clean_loadout("demon", demon_skills)}}
+	_at_door[id] = {"hello": hello, "back": outfits.get("back"), "since": now()}
+	_answer_door(id)   # (at once, unless the place they ask for is somebody's we heard of a moment ago: _tick_door)
+
+
+func _come_in(id: int, hello: Dictionary) -> void:
+	peers[id] = _new_record(_clean_name(hello["name"]))
+	peers[id]["loadout"] = hello["loadout"]
+	peers[id]["outfits"] = _clean_outfits(hello["outfits"])
 	print("[host] %s joined" % peers[id]["name"])
+	_give_place(id)
+	_welcome(id)
+
+
+func _welcome(id: int) -> void:
 	send_map(id)
 	_broadcast_lobby()
 	if (phase == "hiding" or phase == "hunting") and solo_round:
@@ -280,12 +298,206 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 	elif phase == "hiding" or phase == "hunting":
 		_add_late_joiner(id)
 	elif phase == "building":
-		build_can[id] = true
+		build_can[id] = build_can.get(id, true)
 		_build_color(id)
 		_send_build_start(id)
 
 
+# ---------- a crashed player takes their own place back (Dec 22) ----------
+# Somebody whose game crashed stood there silent for up to a minute, and came back as "Dan2", an angel. So the host gives
+# each player a secret, to them alone (never printed, never told to anyone else), and their game keeps it on disk
+# (comeback.gd). A game that comes in with it is them: the same name, team, health, disguise and so on, in the round that
+# is still running. A name proves nothing, and a wrong secret is an ordinary join. Each one works once.
+# Only a place with nobody in it can be had: its owner has been silent for QUIET_FOR s, or was dropped earlier this round.
+# (How long a silent player is waited for hasn't changed: DIRECT_DROP_MS, relay_line.gd.)
+# The others' games are told nothing of it: the body that stood there moves again, that's all.
+const Comeback = preload("res://scripts/comeback.gd")
+const QUIET_FOR := 4.0           # s of silence (each game says it's there once a second)
+var _my_place := Comeback.new()  # our own, in somebody else's game
+var _here_at := 0.0              # when to say that we're still here
+var _gone := {}                  # host: secret -> the record of a player dropped this round
+var _at_door := {}               # host: a new connection -> what it said, while we listen for the place's last owner
+
+
+# What we wear, with the secrets of any of our games that crashed in this one. (With the outfits because every version of
+# the game looks through those: one that knows nothing of places reads past it.)
+func _with_places(worn: Dictionary) -> Dictionary:
+	var secrets := _my_place.left_behind()
+	if secrets.is_empty():
+		return worn
+	var o := worn.duplicate()
+	o["back"] = secrets
+	return o
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_place(secret: String, used: String) -> void:
+	_my_place.keep(secret, used)
+
+
+# (Named to come last: these go by number, in the order of their names, and a game of another version still has to
+# understand c_hello and s_kicked to be told so. For the same reason a comeback is part of c_hello.)
+@rpc("any_peer", "call_remote", "unreliable")
+func still_here() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if is_host and peers.has(id):
+		peers[id]["heard_at"] = now()
+		peers[id].erase("owed")   # (they were there for it)
+
+
+func _say_here() -> void:
+	if now() >= _here_at and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and not multiplayer.is_server():
+		_here_at = now() + 1.0
+		still_here.rpc_id(1)
+
+
+func _give_place(id: int, used := "") -> void:
+	peers[id]["secret"] = Crypto.new().generate_random_bytes(16).hex_encode()
+	s_place.rpc_id(id, peers[id]["secret"], used)
+
+
+func _owner_of(secret: String) -> int:
+	for id in peers:
+		if secret != "" and peers[id].get("secret", "") == secret:
+			return id
+	return 0
+
+
+# Those of the secrets they came with that a place in this game has.
+func _places_of(said) -> Array:
+	if typeof(said) != TYPE_ARRAY:
+		return []
+	return said.slice(0, Comeback.MOST).filter(func(s): return typeof(s) == TYPE_STRING and (_gone.has(s) or _owner_of(s) != 0))
+
+
+func _silent(id: int) -> bool:
+	return id != 1 and not _host_stalled() and now() - float(peers[id]["heard_at"]) > QUIET_FOR
+
+
+# Somebody came in with a secret whose owner was heard of a moment ago: a crash we can't have noticed yet, or a second
+# copy of the game with the first still in it. A few seconds tell.
+func _tick_door() -> void:
+	for id in _at_door.keys():
+		_answer_door(id)
+
+
+func _answer_door(id: int) -> void:
+	var d: Dictionary = _at_door[id]
+	var wait := false
+	for secret in _places_of(d["back"]):
+		var owner := _owner_of(secret)
+		if owner == 0 or _silent(owner):
+			_at_door.erase(id)
+			_come_back(id, secret, d["hello"])
+			return
+		wait = wait or float(peers[owner]["heard_at"]) <= float(d["since"]) + 1.0
+	if not wait:
+		_at_door.erase(id)
+		_come_in(id, d["hello"])
+
+
+func _come_back(id: int, secret: String, hello: Dictionary) -> void:
+	var old := _owner_of(secret)
+	var rec: Dictionary = peers[old] if old != 0 else _gone[secret]
+	_gone.erase(secret)
+	if old != 0:
+		for d in [peers, minions, build_can, build_claims, build_cams, build_colors, _build_window]:
+			_rekey(d, old, id)
+		for other in peers.values():
+			if other.get("last_hit_by", 0) == old:
+				other["last_hit_by"] = id
+		_solo_waiting.erase(old)
+		main.online_same_player(old, id)
+		_put_out(old, "You're back in this game in another window.")   # (should that one still be there after all)
+	else:
+		rec["name"] = _clean_name(rec["name"])   # (somebody else may have it by now)
+		peers[id] = rec
+	# (what belonged to the old connection, or to things their old game had in hand)
+	for k in ["has_map", "loading", "loading_since", "prebuilt", "outfit_next", "outfit_time", "throw_log", "hist", "room", "pushed_until",
+			"flung_until", "fs_at", "fuse_form", "rocket_form", "struggle_at", "trap_at"]:
+		rec.erase(k)
+	rec["ready"] = false
+	rec["heard_at"] = now()
+	print("[host] %s is back" % rec["name"])
+	_give_place(id, secret)
+	if rec.has("owed"):   # (the round ended while nobody was there to be told what it paid)
+		s_award.rpc_id(id, rec["owed"])
+		rec.erase("owed")
+	if not rec["in_round"] or not phase in ["hiding", "hunting"]:
+		rec["in_round"] = false
+		rec["loadout"] = hello["loadout"]
+		rec["outfits"] = _clean_outfits(hello["outfits"])
+		_welcome(id)
+		return
+	if old == 0:
+		rec["xp_from"] = float(rec.get("xp_from", now())) + now() - float(rec["gone_at"])   # (paid for the time they were here)
+	var was := _as_they_were(id)
+	_place(rec, rec["pos"])
+	rec["air_time"] = 0.0
+	rec["stamina"] = THROW_STAMINA_MAX
+	rec["stamina_time"] = now()
+	rec["fly_sprint"] = SPRINT_MAX_MIRROR
+	_send_round_start(id, was)
+	var props_now: Array = main.prop_state()
+	s_prop_state.rpc_id(id, props_now[0], props_now[1])
+	if old == 0:
+		_ensure_host_remote(id)
+		_send_rosters()
+		_broadcast_lobby()
+		_broadcast_count()
+	else:
+		s_lobby.rpc_id(id, peers.values().map(func(r): return r["name"]), phase)
+		s_count.rpc_id(id, _demons_left())
+	get_tree().create_timer(1.0).timeout.connect(_catch_up.bind(id))
+
+
+# (the order stays as it was: lists sent to the others go by it, and one player moving to the end would show who it is)
+static func _rekey(d: Dictionary, old: int, id: int) -> void:
+	var was := d.duplicate()
+	d.clear()
+	for k in was:
+		d[id if k == old else k] = was[k]
+
+
+# What their own game needs to go on as they were (main.gd online_back), from what the host has kept count of.
+func _as_they_were(id: int) -> Dictionary:
+	var rec: Dictionary = peers[id]
+	var t := now()
+	var waits := {}
+	for skill in rec["skill_ready"]:
+		if rec["skill_ready"][skill] > t:
+			waits[skill] = rec["skill_ready"][skill] - t
+	var powers := {}
+	for kind in ["fast_hatred", "quick_throw", "quick_skills", "sense"]:
+		if rec.get(kind + "_until", 0.0) > t + 0.5:
+			powers[kind] = rec[kind + "_until"] - t - 0.5   # (without the slack give_powerup adds)
+	return {"form": rec["form"], "index": main.possessed_index_of(id), "yaw": rec["yaw"], "pose": rec.get("pose", Transform3D.IDENTITY),
+			"pressed": _anim_n(rec), "health": rec["hp"], "hatred": clampf(rec["hatred"], 0.0, HATRED_MAX_MIRROR), "waits": waits, "powers": powers,
+			"vanished": maxf(rec.get("vanish_until", 0.0) - t, 0.0), "locked": maxf(rec.get("locked_until", 0.0) - t, 0.0),
+			"exhausted": maxf(rec.get("exhausted_until", 0.0) - t, 0.0), "loadout": rec["loadout"], "outfits": rec["outfits"],
+			"clock": float(rec["at"]) + t - float(rec["last_time"]) if float(rec.get("at", -1.0)) >= 0.0 else -1.0}
+
+
+# How somebody went: "kicked", "left" (they said goodbye) or "lost" (a crash, a cut line: from here the same thing, and so
+# is a game ended in the Task Manager). The relay says. By address a goodbye gets here at once, and a silent line is given
+# up on only after DIRECT_DROP_MS.
+func _how_gone(rec: Dictionary, relay_says: String) -> String:
+	if rec.has("kicked"):
+		return "kicked"
+	if multiplayer.multiplayer_peer is RelayPeer:
+		return "left" if relay_says == "left" else "lost"
+	return "left" if now() - float(rec["heard_at"]) < DIRECT_DROP_MS / 2000.0 else "lost"
+
+
+func _put_out(id: int, why: String) -> void:
+	s_kicked.rpc_id(id, why)
+	get_tree().create_timer(0.5).timeout.connect(func():
+		if multiplayer.multiplayer_peer and id in multiplayer.get_peers():
+			multiplayer.multiplayer_peer.disconnect_peer(id))
+
+
 func _on_peer_disconnected(id: int) -> void:
+	_at_door.erase(id)
 	if not peers.has(id):
 		return
 	if multiplayer.multiplayer_peer == null or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
@@ -303,7 +515,11 @@ func _on_peer_disconnected(id: int) -> void:
 	if how.begins_with("connection lost"):
 		push_warning("[net] a player's connection was lost (%s) in the %s phase" % [how, phase])   # (a warning: the log is written out at once)
 	_solo_waiting.erase(id)
+	var went := _how_gone(rec, how)
 	if rec["in_round"]:
+		if went == "lost" and phase in ["hiding", "hunting"] and rec.has("secret"):
+			rec["gone_at"] = now()
+			_gone[rec["secret"]] = rec
 		_minion_gone(id, true)   # (it used to wander on, ownerless, until its time ran out)
 		main.authority_release(id, rec["pos"], rec["yaw"])
 		_remove_remote(rec["eid"])
@@ -356,10 +572,9 @@ func kick(id: int, reason: String) -> void:
 	for other in _client_ids():
 		if other != id:
 			s_announce.rpc_id(other, news)
-	s_kicked.rpc_id(id, reason)
-	get_tree().create_timer(0.5).timeout.connect(func():
-		if multiplayer.multiplayer_peer and id in multiplayer.get_peers():
-			multiplayer.multiplayer_peer.disconnect_peer(id))
+	peers[id]["kicked"] = true
+	peers[id].erase("secret")   # (their place isn't theirs to take back)
+	_put_out(id, reason)
 
 
 func _mark_active(id: int) -> void:
@@ -373,7 +588,7 @@ func _check_idle() -> void:
 	var t := now()
 	for id in _client_ids():
 		var rec: Dictionary = peers[id]
-		if rec["role"] == "demon" or rec.get("loading", false):   # (still building the map: they can't move yet)
+		if rec["role"] == "demon" or rec.get("loading", false) or _silent(id):   # (still building the map, or crashed: they can't move)
 			rec["active_at"] = t   # demons can sit still as long as they like (see below)
 			continue
 		if rec["in_round"] and t - rec.get("active_at", t) > idle_limit:
@@ -632,6 +847,7 @@ func start_round(by_itself := false) -> void:
 	round_seed = randi()
 	GameRules.current = main.active_rules()
 	_used_eids.clear()
+	_gone.clear()
 	minions.clear()
 	_clear_remotes()
 	var ids := peers.keys()
@@ -749,7 +965,7 @@ func _roster_for(viewer_id: int) -> Array:
 	return roster
 
 
-func _send_round_start(id: int) -> void:
+func _send_round_start(id: int, back := {}) -> void:   # (back: _as_they_were)
 	var rec: Dictionary = peers[id]
 	send_map(id)   # (the map goes first: same channel, so it always arrives before the round)
 	if id != 1:
@@ -761,7 +977,7 @@ func _send_round_start(id: int) -> void:
 		_apply_roster(_roster_for(1))
 	else:
 		# (everyone's looks come with it: each body is built once, in the right look, from the start: Dec 9)
-		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id), _looks())
+		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id), _looks(), back)
 		# (which doors stand open: after a moment, once the joiner's map is built)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			if peers.has(id):
@@ -1230,6 +1446,7 @@ func _catch_up(id: int) -> void:
 	if not peers.has(id) or not peers[id]["in_round"] or not main.in_online_round():
 		return
 	_show_team_powerups(id)
+	s_lean.rpc_id(id, TeamLean.lean, TeamLean.helped, TeamLean.helps)
 	for other in peers:
 		var rec: Dictionary = peers[other]
 		if other != id and _anim_n(rec) > 0 and PropLib.PropAnims.has_state(rec["form"]) and not _is_vanished(other):
@@ -1321,6 +1538,7 @@ func _check_round_over() -> void:
 func _back_to_lobby() -> void:
 	print("[host] back to the lobby")
 	phase = "lobby"
+	_gone.clear()
 	_after_round = not test_round and not solo_round
 	for id in peers:
 		peers[id]["in_round"] = false
@@ -1339,6 +1557,7 @@ func _process(delta: float) -> void:
 		_host_tick(delta)
 	else:
 		_tick_quiet()
+		_say_here()
 
 
 # Nothing at all has come from the host for a while (their game or somebody's internet stands still): said on screen,
@@ -1413,6 +1632,7 @@ func _host_tick(delta: float) -> void:
 					start_building()
 	if phase == "building":
 		_build_tick(delta)
+	_tick_door()
 	_tick_loaders()
 	_tick_next_round()
 	_check_idle()
@@ -1518,7 +1738,7 @@ func _minion_aura(owner: int) -> String:
 
 @rpc("authority", "call_remote", "reliable")
 func s_round_start(seed_value: int, role: String, pos: Vector3, host_phase: String,
-		seconds: float, eid: int, roster: Array, round_looks = {}) -> void:
+		seconds: float, eid: int, roster: Array, round_looks = {}, back := {}) -> void:
 	_clear_remotes()
 	my_eid = eid
 	if typeof(round_looks) == TYPE_DICTIONARY:
@@ -1530,6 +1750,10 @@ func s_round_start(seed_value: int, role: String, pos: Vector3, host_phase: Stri
 @rpc("authority", "call_remote", "reliable")
 func s_roster(roster: Array) -> void:
 	_apply_roster(roster)
+	if not back.is_empty():   # (our own place again: before the next word of us goes out)
+		_clock_ahead += float(back["clock"]) - tick_time() if float(back["clock"]) >= 0.0 else 0.0
+		main.online_back(back)
+		_pressed = back["pressed"] > 0
 
 
 func _apply_roster(roster: Array) -> void:
@@ -1590,8 +1814,10 @@ func s_remove(eid: int) -> void:
 
 # When a position was true, by this game's own clock: the physics step that put it there (positions only change in
 # steps). Sent with each position so other screens can slide between them at the right speed (remote_player.gd).
+static var _clock_ahead := 0.0   # (started again after a crash, it goes on from where it was: the others take nothing older)
+
 static func tick_time() -> float:
-	return float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+	return float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second) + _clock_ahead
 
 
 func _send_state() -> void:
@@ -3891,6 +4117,8 @@ func _xp_awards() -> void:
 			_xp_take(a)
 		else:
 			s_award.rpc_id(id, a)
+			if _silent(id):
+				rec["owed"] = a   # (crashed: they get it when they're back, _come_back)
 
 
 @rpc("authority", "call_remote", "reliable")

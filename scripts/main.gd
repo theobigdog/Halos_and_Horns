@@ -4478,6 +4478,51 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 		_toast("You're a DEMON! Hide!\nClick a prop to become a copy of it.", 4.0)
 
 
+# Our own place again, in a round that never stopped (net_game.gd: our game had crashed, or the line was cut): as the host
+# knew us. Comes right after online_round_start.
+func online_back(b: Dictionary) -> void:
+	loadout = {"angel": Skills.clean_loadout("angel", b["loadout"]["angel"]), "demon": Skills.clean_loadout("demon", b["loadout"]["demon"])}
+	player.loadout = loadout.duplicate(true)
+	_sync_loadout_buttons()
+	_round_looks = b["outfits"].duplicate(true)   # (what the others see us in)
+	player.outfits = worn_outfits()
+	my_health = clampf(b["health"], 0.0, PowerUps.MAX_HEALTH)
+	player.rotation.y = b["yaw"]
+	var form: String = b["form"]
+	if role == "demon" and PropLib.TYPES.has(form):
+		_set_prop_taken(b["index"])
+		player.become_possessed(form, player.global_position, b["yaw"], b["index"])
+		player.hanging = player.hanging and b["index"] >= 0
+		player.lie_as(b["pose"], b["pressed"])
+	else:
+		player._apply_form()
+	player.hatred = b["hatred"]
+	player.skill_cd = b["waits"].duplicate()
+	player.skill_lock = b["locked"]
+	player.exhausted = b["exhausted"]
+	player.powerups = b["powers"].duplicate()
+	player.vanish_time = b["vanished"]
+	if role == "demon":
+		_toast("You're back, just as you were.\nYou're a DEMON. Stay hidden!", 4.0)
+	else:
+		_toast("You're back, just as you were.\nYou're an ANGEL. %s" % ("The demons are hiding..." if state == State.HIDING else "Find the demons!"), 4.0)
+
+
+# Host: a player came back on another connection. What is kept here by their network id is still theirs.
+func online_same_player(old: int, id: int) -> void:
+	for d in [_possessions, _pours]:
+		if d.has(old):
+			d[id] = d[old]
+			d.erase(old)
+	for f in _auth_fires.values():
+		if f["owner"] == old:
+			f["owner"] = id
+
+
+func possessed_index_of(user_key: int) -> int:
+	return _possessions.get(user_key, -1)
+
+
 func online_phase(phase: String, seconds: float) -> void:
 	state = _phase_to_state(phase)
 	time_left = seconds

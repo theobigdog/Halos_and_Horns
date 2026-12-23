@@ -1177,6 +1177,23 @@ func _draw_prop_pose(v: Node3D, centre: Vector3) -> void:
 	v.transform = _prop_pose_now * _prop_built
 
 
+# Our disguise lies as `pose` (prop_pose) says, and has been pressed (E) that often: we're back in it after a crash.
+func lie_as(pose: Transform3D, pressed: int) -> void:
+	var v := _prop_visual()
+	if v == null:
+		return
+	anim_presses = maxi(pressed, anim_presses)
+	PropAnims.set_state(v, possessed_type, pressed)
+	if not pose.is_finite() or pose.is_equal_approx(Transform3D.IDENTITY):
+		return
+	var centre := Vector3(0.0, PropLib.height(possessed_type) * 0.5, 0.0)
+	_tumble = pose.basis.orthonormalized()
+	_pose_lift = (pose.origin - centre + _tumble * centre).y
+	_last_pose_pos = global_position
+	_lies_as_left = true   # (it doesn't right itself till we move)
+	_draw_prop_pose(v, centre)
+
+
 # ---- Its front to you (Ted, Dec 20) ----
 # "If I am a demon hidden as a gravestone, which has writing on one side, if I am knocked over and I press <shift>, it
 # should both "right" me and then x/z-orient me... if I'm holding shift and moving forward with "w", with the writing
