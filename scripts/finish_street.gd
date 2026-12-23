@@ -1139,9 +1139,11 @@ static func _cell(st: SurfaceTool, at: Callable, x0: float, x1: float, y0: float
 		FK.quad(st, pt.call(cut[j], 0.0, edge), pt.call(cut[i], 0.0, edge), pt.call(cut[i], -0.0025, edge), pt.call(cut[j], -0.0025, edge), inw)
 
 
-# The lip the punch raised over a hole's lower half: a little hood, its cutting edge standing `tall` off the sheet. steps round it.
-static func _lip(st: SurfaceTool, at: Callable, c: Vector2, hole: Vector2, sq: float, tall: float, steps: int, col: Color, seed: float) -> void:
+# The lip the punch raised over a hole's lower half: a little hood, its cutting edge standing `tall` off the sheet. steps round
+# it. thick: its edge has the metal's thickness to it (for the big ones).
+static func _lip(st: SurfaceTool, at: Callable, c: Vector2, hole: Vector2, sq: float, tall: float, steps: int, col: Color, seed: float, thick := false) -> void:
 	var edge := Color(0.95, 0.97, 1.0, 1.0)
+	var tops := []
 	for face in 2:   # its back, and the hollow under it
 		var g := []
 		for e: Array in [[1.75, 0.0], [1.3, 0.62], [0.5, 1.0]]:
@@ -1150,11 +1152,17 @@ static func _lip(st: SurfaceTool, at: Callable, c: Vector2, hole: Vector2, sq: f
 				var a := PI + PI * j / steps
 				var s := sin(PI * j / steps)
 				var p := c + Vector2(hole.x * lerpf(1.0, 1.12, float(e[0]) - 0.5) * signf(cos(a)) * pow(absf(cos(a)), sq), -hole.y * float(e[0]) * pow(s, sq) + hole.y * 0.05)
-				var o := tall * float(e[1]) * pow(s, 0.6) + (0.0 if float(e[0]) < 1.0 else (0.0004 if face == 0 else -0.0004))   # (the two meet in the cutting edge)
+				var o := tall * float(e[1]) * pow(s, 0.6) + ((0.0006 if face == 0 else -0.001) if thick else (0.0 if float(e[0]) < 1.0 else (0.0004 if face == 0 else -0.0004)))   # (the two meet in the cutting edge)
 				row.append([at.call(p.x, p.y, o), (edge if float(e[0]) < 1.0 else col) if face == 0 else Color(0.36, 0.37, 0.39, 0.3), Vector2(p.y, p.x)])
 			g.append(row)
 		FK.grp(st, seed)
 		_grid(st, g, face == 1)
+		tops.append(g[-1])
+	if thick:   # (the metal's own edge)
+		var up: Vector3 = (at.call(c.x, c.y + 0.01, 0.0) as Vector3) - at.call(c.x, c.y, 0.0)
+		FK.grp(st, seed)
+		for j in steps:
+			FK.quad(st, tops[0][j], tops[0][j + 1], [tops[1][j + 1][0], edge, tops[1][j + 1][2]], [tops[1][j][0], edge, tops[1][j][2]], up)
 
 
 static func grater(k: Dictionary) -> void:
@@ -1217,7 +1225,7 @@ static func grater(k: Dictionary) -> void:
 					2:
 						var hole := Vector2(0.078 / half, 0.0125)
 						_cell(st, at, xa, xb, ya, yb, Vector2(0.0, 0.01), hole, 16, 0.35, steel, seed)
-						_lip(st, at, mid + Vector2(0.0, 0.01), hole, 0.35, 0.011, 12, steel, seed)
+						_lip(st, at, mid + Vector2(0.0, 0.01), hole, 0.35, 0.011, 12, steel, seed, true)
 					3:   # (burst from inside: a ragged little crater)
 						FK.grp(st, seed)
 						FK.quad(st, [at.call(xa, ya, 0.0), steel, Vector2(ya, xa)], [at.call(xb, ya, 0.0), steel, Vector2(ya, xb)], [at.call(xb, yb, 0.0), steel, Vector2(yb, xb)], [at.call(xa, yb, 0.0), steel, Vector2(yb, xa)], bas * Vector3(0, 0, 1))
