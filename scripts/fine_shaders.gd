@@ -39,7 +39,7 @@ float room(vec3 rv, float blur) {
 	win += 0.6 * exp(-pow((az - 1.9) / (0.22 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
 }
-// (modes 85 to 88, finish_switches.gd: alpha 1 on a face, 0 on a rubbed arris; UV.x the dirt that lies there)
+// (modes 85 to 89, finish_switches.gd: alpha 1 on a face, 0 on a rubbed arris; UV.x the dirt that lies there)
 vec3 sw_tilt(vec3 n, vec3 slope, mat4 view, mat3 model) {   // a normal in the thing's own space, leaned by its surface's slope there
 	slope -= n * dot(slope, n);
 	return normalize((view * vec4(model * normalize(n - slope), 0.0)).xyz);
@@ -662,8 +662,8 @@ void fragment() {
 		col *= 0.76 + 0.2 * big + 0.16 * mid + 0.2 * gr;
 		col *= 0.9 + 0.16 * smoothstep(0.0008, 0.0034, h0);
 		col = mix(col, col * vec3(1.1, 1.0, 0.86), smoothstep(0.5, 0.8, n3(lp * 5.0 + sd + 20.0)) * 0.5);
-		col = mix(col, vec3(0.86, 0.85, 0.82), smoothstep(0.84, 0.9, n3(lp * 190.0 + 7.0)) * 0.45 * seen(190.0, w));
-		col = mix(col, vec3(0.17, 0.165, 0.16), smoothstep(0.83, 0.9, n3(lp * 230.0 + 19.0)) * 0.5 * seen(230.0, w));
+		col = mix(col, vec3(0.86, 0.85, 0.82), smoothstep(0.8, 0.88, n3(lp * 430.0 + 7.0)) * 0.4 * seen(430.0, w));
+		col = mix(col, vec3(0.17, 0.165, 0.16), smoothstep(0.8, 0.88, n3(lp * 480.0 + 19.0)) * 0.4 * seen(480.0, w));
 		float rub = smoothstep(0.35, 0.8, (1.0 - al) + 0.5 * (n3(lp * 60.0 + sd) - 0.5));
 		col = mix(col, col * 1.2 + 0.05, rub * 0.75);
 		float grime = clamp(dirt * (0.55 + 0.75 * n3(lp * 26.0 + 3.0)), 0.0, 1.0);
@@ -730,6 +730,29 @@ void fragment() {
 		rough = 0.4 + 0.2 * mot - 0.1 * rub;
 		spec = 0.6;
 		hh = mot * 0.0012 + d1 * 0.0003 * seen(120.0, w);
+	} else if (mode == 89) {               // old oiled oak (UV2.x the way its grain runs in x and y)
+		float dirt = UV.x;
+		vec2 gd = vec2(cos(UV2.x), sin(UV2.x));
+		vec3 q = vec3(dot(lp.xy, gd), dot(lp.xy, vec2(-gd.y, gd.x)), lp.z);
+		vec2 heart = vec2(0.09 * (h3(vec3(sd, 1.0, 2.0)) - 0.5), -0.035 - 0.06 * h3(vec3(sd, 3.0, 4.0)));
+		vec2 off = q.yz - heart + 0.016 * (vec2(n3(vec3(q.x * 3.1, q.y * 9.0, sd)), n3(vec3(q.x * 2.3, q.y * 7.0, sd + 5.0))) - 0.5);
+		float rg = length(off) * 175.0 + 0.8 * n3(vec3(q.x * 5.0, q.yz * 40.0) + sd);
+		float rp = fract(rg);
+		float late = mix(0.4, smoothstep(0.3, 0.85, rp) * (1.0 - smoothstep(0.92, 1.0, rp)), seen(175.0, w));
+		float fib = n3(vec3(q.x * 14.0, q.yz * 380.0) + sd) * seen(380.0, w) + 0.5 * (1.0 - seen(380.0, w));
+		float por = smoothstep(0.66, 0.84, n3(vec3(q.x * 34.0, q.yz * 520.0) + sd)) * (1.0 - late) * seen(520.0, w);
+		float big = n3(vec3(q.x * 2.2, q.yz * 13.0) + sd);
+		col *= 0.8 + 0.3 * big + 0.16 * (fib - 0.5);
+		col = mix(col, col * vec3(0.62, 0.55, 0.49), late * 0.52);
+		col *= 1.0 - 0.5 * por;
+		float ck = smoothstep(0.78, 0.83, n3(vec3(q.x * 2.6, q.yz * 75.0) + sd + 30.0)) * seen(75.0, w);   // (a few drying cracks)
+		col *= 1.0 - 0.62 * ck;
+		float rub = smoothstep(0.3, 0.85, (1.0 - al) + 0.5 * (big - 0.5));
+		col = mix(col, col * 1.3 + 0.045, rub * 0.7);
+		col = mix(col, col * vec3(0.4, 0.36, 0.33), clamp(dirt * (0.5 + 0.8 * n3(lp * 40.0 + 3.0)), 0.0, 1.0));
+		rough = 0.62 + 0.14 * late - 0.16 * rub + 0.15 * dirt;
+		spec = 0.32;
+		hh = (fib * 0.00022 - por * 0.0004 - late * 0.0003 - ck * 0.0012) + big * 0.0009;
 	}
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));
