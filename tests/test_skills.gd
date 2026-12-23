@@ -29,13 +29,18 @@ func check(cond: bool, what: String) -> void:
 
 # At least as long by the clock as well: the game times a dash's punch, a powder cloud's fuse and more by the real clock, and
 # a quiet PC runs these frames far faster than 60 a second (the cloud had not armed yet, an old dash still punched).
+# And at least one whole picture: after such a wait, or on a busy PC, the engine catches up with several steps in one go, and
+# what comes with a picture (an icon, the Cherub Sense cherub) wasn't there yet.
 func frames(n: int) -> void:
 	var until := Time.get_ticks_msec() + n * 1000 / 60
+	var drawn := Engine.get_process_frames()
 	for i in n:
 		await physics_frame
 	var early := until - Time.get_ticks_msec()
 	if early > 0:
 		OS.delay_msec(early)
+	while Engine.get_process_frames() < drawn + 2:
+		await process_frame
 
 
 # Stand a few meters from target with a clear crosshair line to it.
@@ -1203,15 +1208,11 @@ func _run() -> void:
 	main.role = "angel"
 	player.apply_powerup("sense")
 	await frames(3)
-	for i in 3:
-		await process_frame   # (she comes with a picture, and a busy PC does several steps for each one)
 	var sc = main._sense_cherub
 	check(is_instance_valid(sc) and sc.get_parent() == player and sc.position.y > 1.8, "Cherub Sense: a cherub dangles above the angel's head")
 	main._sense_tick = 1.0   # (so the real check doesn't switch it straight back off)
 	player.sense_alarm = true
 	await frames(2)
-	for i in 2:
-		await process_frame
 	check(sc.alarmed, "...and goes frantic when a demon is close")
 	player.sense_alarm = false
 	player.powerups["sense"] = 0.01
