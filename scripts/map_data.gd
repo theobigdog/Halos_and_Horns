@@ -27,7 +27,7 @@ const SafeFile = preload("res://scripts/safe_file.gd")
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
 # it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
-const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json"]
+const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -395,7 +395,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	if not outline.is_empty():
 		m["outline"] = outline
 	if raw.get("snowed") == true and m["weather"] == "snow":
-		m["snowed"] = true   # its snow has already settled (Dec 23: graphics.gd settle_snow); left out = it builds up over 3 minutes
+		m["snowed"] = true   # its snow has already settled (Dec 23: snowed_look.gd); left out = it builds up over 3 minutes
 	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
 	m["terrain"] = {}
 	var ter = raw.get("terrain")

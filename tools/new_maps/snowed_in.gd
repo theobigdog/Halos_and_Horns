@@ -67,8 +67,8 @@ func _pond() -> void:
 	k.other({"type": "block", "pos": [POND.x, -0.01, POND.y], "size": [21.5, 0.04, 15.5], "color": "#2f6f9f"})
 	k.other({"type": "ice", "pos": [POND.x, 0.05, POND.y], "size": [21.5, 0.06, 15.5]})
 	var cell := 0.5
-	var nx := 56
-	var nz := 44
+	var nx := 52
+	var nz := 40
 	var rows := PackedStringArray()
 	for j in nz:
 		var s := ""
@@ -76,7 +76,7 @@ func _pond() -> void:
 			var p := Vector2((i + 0.5 - nx * 0.5) * cell, (j + 0.5 - nz * 0.5) * cell)
 			var a := atan2(p.y / 6.6, p.x / 9.4)
 			var r := Vector2(p.x / 9.4, p.y / 6.6).length() * (1.0 + 0.09 * sin(3.0 * a + 0.6) + 0.06 * sin(5.0 * a + 2.0))
-			var out := pow(pow(absf(p.x) / 13.3, 4.0) + pow(absf(p.y) / 10.4, 4.0), 0.25) * (1.0 + 0.02 * sin(4.0 * a))   # (squarish: it covers the ice's corners)
+			var out := pow(pow(absf(p.x) / 12.3, 8.0) + pow(absf(p.y) / 9.2, 8.0), 0.125)   # (squarish: it covers the ice's corners, and no wider than that: footprints are drawn on the ground under it)
 			s += "1" if r > 1.0 and out < 1.0 else "0"
 		rows.append(s)
 	k.g("grass", POND.x, POND.y, nx * cell, nz * cell, {"y": 0.0, "thick": 0.15, "cells": "/".join(rows), "cell": cell, "smooth": 1.2, "edge": 0.4, "grow": 0})
@@ -87,8 +87,8 @@ func _houses() -> void:
 	# walk-in: the tavern, two cottages, the barn
 	k.b("tavern", 1.5, -20.1, 0, {"look": 1})
 	k.light(2.0, 2.4, -14.2, WARM, 9.0, 2.0)
-	k.light(1.5, 2.6, -18.5, WARM, 9.0, 2.0)      # lit rooms
-	k.light(1.5, 5.6, -18.5, WARM, 9.0, 1.6)
+	k.light(1.5, 2.6, -18.5, "#ffb35c", 9.0, 2.8)      # lit rooms
+	k.light(1.5, 5.6, -18.5, "#ffb35c", 9.0, 2.6)
 	for c: Array in [[-19.5, -17.0, 1], [-20.5, 17.5, 0]]:
 		var yaw := _to_pond(c[0], c[1])
 		k.b("cottage", c[0], c[1], yaw, {"look": c[2]})
@@ -148,6 +148,9 @@ func _hedges() -> void:
 func _pines() -> void:
 	k.b("winter_tree", 1.0, -10.6, 0, {"look": 0, "pad": 0.2})   # the decorated tree, at the head of the pond
 	k.light(1.0, 2.4, -7.6, WARM, 8.0, 1.6)
+	# warm rooms, seen through their windows
+	for l: Array in [[-26.6, 2.2, -2.2, 2.4], [-23.6, 2.4, 1.6, 2.0], [20.0, 3.2, -16.8, 3.0]]:
+		k.light(l[0], l[1], l[2], "#ffb35c", 9.0, l[3])
 	var P := "halloween/tree_pine_green_"
 	for t: Array in [["large", -13.4, -26.8], ["large", 12.0, -27.6], ["medium", -27.4, -21.8], ["large", -27.2, -12.6], ["medium", -13.0, -6.6], ["large", -27.4, 11.6],
 			["medium", -28.2, 24.4], ["large", -22.4, 26.8], ["small", -5.8, 22.4], ["medium", 27.6, 13.8], ["large", 27.4, 22.6], ["medium", 17.0, 27.6],
@@ -171,7 +174,7 @@ func _lamps() -> void:
 		if i % 2 == 0:
 			k.light(0.5 + a.x, 2.3, 16.6 + a.y, WARM, 8.0, 1.6)
 		var c := (a + b) * 0.5
-		k.other({"type": "building", "kind": "light_string", "look": 0, "pos": [snappedf(0.5 + c.x, 0.01), 2.3, snappedf(16.6 + c.y, 0.01)], "rot": [0, fposmod(-120.0 - 60.0 * i, 360.0), 0]})
+		k.other({"type": "building", "kind": "light_string", "look": 0, "pos": [snappedf(0.5 + c.x, 0.01), 2.3, snappedf(16.6 + c.y, 0.01)], "rot": [0, fposmod(-150.0 - 60.0 * i, 360.0), 0]})
 
 
 func _snowmen() -> void:
@@ -192,7 +195,7 @@ func _snowmen() -> void:
 
 func _small_things() -> void:
 	# the woodpiles: at the sawmill, behind the houses
-	for w: Array in [[18.4, 8.0, 20], [-28.6, -8.4, 100], [-26.6, 20.2, 80], [15.4, -24.6, 5], [-22.8, -23.8, 10], [-6.4, 27.8, 0]]:
+	for w: Array in [[18.4, 8.0, 20], [-26.6, 20.2, 80], [15.4, -24.6, 5], [-22.8, -23.8, 10], [-6.4, 27.8, 0]]:
 		k.m("medieval/resource_lumber", w[0], w[1], w[2], {"scale": 0.8})
 	for p: Array in [["tool_axe_block", 19.0, -1.2, 40], ["tool_sawhorse", 20.4, 3.4, 80], ["med_handcart", 14.6, -14.6, 120], ["med_stall", -8.4, 11.2, 145], ["med_stall", -11.2, 9.0, 130]]:
 		k.prop(p[0], p[1], p[2], p[3])

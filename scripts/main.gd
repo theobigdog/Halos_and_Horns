@@ -1372,9 +1372,10 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 		return   # (another map was loaded meanwhile)
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.set_time_of_day(map_data["time"])
+	graphics.snowed = map_data.get("snowed", false)
 	graphics.set_weather(map_data["weather"])
-	if map_data.get("snowed", false):
-		graphics.settle_snow()
+	if graphics.snowed:
+		graphics.SnowedLook.cover(world_root)
 	HollowBuildings.WetStreet.light_up(world_root, map_data["pieces"], graphics.quality == 0)
 	graphics.set_roofs(null, 0.0)
 	if graphics.WEATHER[graphics.weather]["fall"] != "" or GameRules.weather_for(str(map_data["weather"])) != str(map_data["weather"]):
@@ -1626,7 +1627,7 @@ func _build_map(sliced := false) -> void:
 	if map_data["weather"] == "snow" and _terrain_h.is_empty():   # (footprints are drawn on a flat floor)
 		var tracks := SnowTracks.new()   # footprints and melted patches in the snow
 		world_root.add_child(tracks)
-		tracks.setup(half)
+		tracks.setup(half, map_data.get("snowed", false))
 	world_root.add_child(SlimeTrail.new())   # (pickles leave a fading slime trail)
 	var cheese := SlimeTrail.new()   # (and the cheese grater a trail of shreds, Dec 3)
 	cheese.shape_type = "cheese_grater"
@@ -1667,7 +1668,7 @@ func _build_map(sliced := false) -> void:
 		past.uv1_world_triplanar = true   # (the floor is centred on the origin, so its pattern carries on unbroken)
 		world_root.add_child(MapBarrier.ground_past(half, past))
 	# Scenery past the walls (hills, the sea, mountains, a city)
-	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE)
+	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE, map_data.get("snowed", false))
 	var far: Node3D = await OffMain.run(scenery, "scenery", true) if sliced else scenery.call()
 	if token != _map_token:
 		far.free()

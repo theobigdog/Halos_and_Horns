@@ -394,6 +394,8 @@ static func _ashen(t: Dictionary) -> Dictionary:
 # shader draws its own masses in it: `ash`), the sun dimmed half as much as elsewhere (the shapes stay readable) and the haze thinner.
 func _sky_weather() -> Dictionary:
 	var w: Dictionary = WEATHER[weather]
+	if snowed and weather == "snow":
+		return SnowedLook.sky(w)
 	if not scenery_ash:
 		return w
 	w = w.duplicate()
@@ -403,6 +405,12 @@ func _sky_weather() -> Dictionary:
 	return w
 
 
+# A map whose snow lay before anyone came (map key "snowed", Dec 23; main.gd sets it before the weather): all of it from the
+# first second, and a clear cold evening's light (snowed_look.gd).
+var snowed := false
+const SnowedLook = preload("res://scripts/snowed_look.gd")
+
+
 var _roofs: Texture2D = null
 var _roofs_half := 0.0
 
@@ -410,19 +418,12 @@ var _roofs_half := 0.0
 func set_weather(name: String) -> void:
 	weather = name if WEATHER.has(name) else "sunny_cloudy"
 	Models.festive = weather == "snow"
-	snow_cover = 0.25 if weather == "snow" else 0.0
+	snow_cover = (1.0 if snowed else 0.25) if weather == "snow" else 0.0
 	Models.set_snow(snow_cover)
 	_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
 	_make_fall(WEATHER[weather]["fall"])
 	if is_inside_tree():
 		WetStreet.set_rain(get_tree(), WEATHER[weather]["fall"] == "rain")
-
-
-# A map whose snow lay before anyone came (map key "snowed", Dec 23): all of it from the first second.
-func settle_snow() -> void:
-	if weather == "snow":
-		snow_cover = 1.0
-		Models.set_snow(snow_cover)
 
 
 # A day/night cycle (a map setting, in minutes): day, dusk, night, dawn, day... Driven by the
@@ -477,6 +478,8 @@ func _apply_look(t: Dictionary) -> void:
 	var w := _sky_weather()
 	if scenery_ash:
 		t = _ashen(t)
+	if snowed and weather == "snow":
+		t = SnowedLook.light(t)
 	if scenery_hell:
 		t = _hellish(t, hell_look)
 		w = w.duplicate()
@@ -488,6 +491,7 @@ func _apply_look(t: Dictionary) -> void:
 	sun.light_energy = t["sun_energy"] * w["sun"]
 	fill.light_energy = t["fill"]
 	fill.light_color = ASH_FILL if scenery_ash else Color(0.6, 0.55, 1.0)
+	fill.light_specular = 0.0 if snowed and weather == "snow" else 1.0   # (it stood in a pond's ice like a beam)
 	env.volumetric_fog_albedo = ASH_MIST if scenery_ash else Color(1.0, 0.85, 0.85)
 	sky_mat.set_shader_parameter("overcast_tint", ASH_TINT if scenery_ash else Vector3(0.92, 0.92, 1.0))
 	for k in ["top", "mid", "horizon", "ground", "cloud"]:

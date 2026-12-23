@@ -250,6 +250,7 @@ const KINDS := {
 	"winter_tree": "Decorated winter tree", "light_string": "String of colored lights",
 	"neon_sign": "Neon sign (flat on a wall)", "neon_blade": "Neon sign (stands out from a wall)", "neon_arch": "Neon street arch", "neon_wall": "Wall of lights",
 	"wet_street": "Rain-wet shine (lay it over a street)",
+	"log_lodge": "Log Cabin (walk-in)",   # (Dec 23: log_lodge.gd, log_lodge_inside.gd)
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope"]
@@ -294,6 +295,8 @@ const AshStone = preload("res://scripts/ash_stone.gd")
 const WinterPieces = preload("res://scripts/winter_pieces.gd")   # (Dec 23: the decorated tree, strings of lights)
 const NeonSigns = preload("res://scripts/neon_signs.gd")   # (Dec 23)
 const WetStreet = preload("res://scripts/wet_street.gd")   # (Dec 23)
+const LogLodge = preload("res://scripts/log_lodge.gd")   # (Dec 23)
+const SnowCaps = preload("res://scripts/snow_caps.gd")   # (Dec 23)
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
@@ -1396,6 +1399,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		HouseBarn.dress(root, look)
 	if kind == "tavern":
 		Tavern.dress(root, look)
+	if kind == "log_lodge":
+		LogLodge.dress(root, look)
 	if kind == "computer_shop":
 		ComputerShop.dress(root, look)
 	if kind == "pawn_shop":
@@ -1428,6 +1433,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 	# (Dec 9 night, frame cost: the furniture and fittings inside the outer walls are their own mesh, which fades
 	# out past 40 m and casts no sun shadow on Low: perf.gd)
 	Perf.split_inside(root, kind)
+	if load("res://scripts/models.gd").festive and SnowCaps.has(kind):   # (a snowy map, Dec 23: snow on its roofs, lights along its eaves)
+		root.add_child(SnowCaps.make(kind, look))
 	return root
 
 
@@ -1438,7 +1445,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 # [the middle of the clear opening on its sill, out] in building space, from the kind's own `open_windows(look)`.
 static func open_windows(kind: String, look := 0) -> Array:
 	var scr: GDScript = {"bakery": Bakery, "classroom": Classroom, "demon_school": DemonSchool, "demon_store": DemonStore,
-			"shop": HouseShop, "cottage": HouseCottage, "townhouse": HouseTownhouse, "barn": HouseBarn, "tavern": Tavern, "computer_shop": ComputerShop, "pawn_shop": PawnShop, "forge": BrimstoneForge, "laundromat": Laundromat, "crooked_crypt": CrookedCrypt, "cloister": Cloister, "lighthouse": Lighthouse, "darkhouse": Darkhouse, "halo_cafe": HaloCafe, "butcher_shop": ButcherShop, "music": MusicStore,
+			"shop": HouseShop, "cottage": HouseCottage, "townhouse": HouseTownhouse, "barn": HouseBarn, "tavern": Tavern, "log_lodge": LogLodge, "computer_shop": ComputerShop, "pawn_shop": PawnShop, "forge": BrimstoneForge, "laundromat": Laundromat, "crooked_crypt": CrookedCrypt, "cloister": Cloister, "lighthouse": Lighthouse, "darkhouse": Darkhouse, "halo_cafe": HaloCafe, "butcher_shop": ButcherShop, "music": MusicStore,
 			"ruin": RuinHouse, "den": DemonDen}.get(kind)
 	if scr == null:
 		return []
@@ -1467,6 +1474,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 		"demon_store": DemonStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"tavern": Tavern.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"log_lodge": LogLodge.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"computer_shop": ComputerShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"pawn_shop": PawnShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"forge": BrimstoneForge.build(b, look, load("res://scripts/hollow_buildings.gd"))
@@ -1541,6 +1549,7 @@ static func _built(kind: String, look: int) -> Dictionary:
 		"demon_store": DemonStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"tavern": Tavern.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"log_lodge": LogLodge.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"computer_shop": ComputerShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"pawn_shop": PawnShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"forge": BrimstoneForge.build(b, look, load("res://scripts/hollow_buildings.gd"))

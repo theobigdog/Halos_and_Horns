@@ -1,0 +1,5558 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "city",
+ "ceiling": 26.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#4a4b55",
+ "name": "Last Call",
+ "pieces": [
+  {
+   "model": "city/road_tsplit",
+   "pos": [
+    4.5,
+    -0.29,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight",
+   "pos": [
+    -31.5,
+    -0.29,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight",
+   "pos": [
+    -22.5,
+    -0.29,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight",
+   "pos": [
+    -13.5,
+    -0.29,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight_crossing",
+   "pos": [
+    -4.5,
+    -0.29,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight_crossing",
+   "pos": [
+    13.5,
+    -0.29,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight",
+   "pos": [
+    22.5,
+    -0.29,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight",
+   "pos": [
+    31.5,
+    -0.29,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight_crossing",
+   "pos": [
+    4.5,
+    -0.29,
+    -1.5
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight",
+   "pos": [
+    4.5,
+    -0.29,
+    -10.5
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight",
+   "pos": [
+    4.5,
+    -0.29,
+    -19.5
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/road_straight",
+   "pos": [
+    4.5,
+    -0.29,
+    -28.5
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    -31.5,
+    0.029,
+    7.5
+   ],
+   "size": [
+    9.0,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    -22.5,
+    0.029,
+    7.5
+   ],
+   "size": [
+    9.0,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    -13.5,
+    0.029,
+    7.5
+   ],
+   "size": [
+    9.0,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    -4.5,
+    0.029,
+    7.5
+   ],
+   "size": [
+    9.0,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 2,
+   "pos": [
+    4.5,
+    0.029,
+    7.5
+   ],
+   "size": [
+    9.0,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    13.5,
+    0.029,
+    7.5
+   ],
+   "size": [
+    9.0,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    22.5,
+    0.029,
+    7.5
+   ],
+   "size": [
+    9.0,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    31.5,
+    0.029,
+    7.5
+   ],
+   "size": [
+    9.0,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    4.5,
+    0.029,
+    -1.23
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    9.36,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    4.5,
+    0.029,
+    -10.59
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    9.36,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    4.5,
+    0.029,
+    -19.95
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    9.36,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 0,
+   "pos": [
+    4.5,
+    0.029,
+    -29.31
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    9.36,
+    1.0,
+    8.1
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -25.0,
+    0.135,
+    1.5
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -15.0,
+    0.135,
+    1.5
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -5.0,
+    0.135,
+    1.5
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    14.25,
+    0.135,
+    1.5
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    24.75,
+    0.135,
+    1.5
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -25.0,
+    0.135,
+    13.7
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -15.0,
+    0.135,
+    13.7
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -5.0,
+    0.135,
+    13.7
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    5.0,
+    0.135,
+    13.7
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    15.0,
+    0.135,
+    13.7
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    25.0,
+    0.135,
+    13.7
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.4
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -1.5,
+    0.135,
+    -25.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -1.5,
+    0.135,
+    -15.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    -1.5,
+    0.135,
+    -5.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    10.5,
+    0.135,
+    -25.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    10.5,
+    0.135,
+    -15.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "wet_street",
+   "look": 1,
+   "pos": [
+    10.5,
+    0.135,
+    -5.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    10.0,
+    1.0,
+    3.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -27.5,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -22.5,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -17.5,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -12.5,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -7.5,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -2.5,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    11.625,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.25,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    16.875,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.25,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    22.125,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.25,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    27.375,
+    -0.17,
+    1.5
+   ],
+   "size": [
+    5.25,
+    0.3,
+    3.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -27.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -22.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -17.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -12.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -7.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -2.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    2.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    7.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    12.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    17.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    22.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    27.5,
+    -0.17,
+    13.7
+   ],
+   "size": [
+    5.0,
+    0.3,
+    3.4
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -1.5,
+    -0.17,
+    -27.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -1.5,
+    -0.17,
+    -22.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -1.5,
+    -0.17,
+    -17.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -1.5,
+    -0.17,
+    -12.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -1.5,
+    -0.17,
+    -7.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    -1.5,
+    -0.17,
+    -2.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    10.5,
+    -0.17,
+    -27.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    10.5,
+    -0.17,
+    -22.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    10.5,
+    -0.17,
+    -17.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    10.5,
+    -0.17,
+    -12.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    10.5,
+    -0.17,
+    -7.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "pos": [
+    10.5,
+    -0.17,
+    -2.5
+   ],
+   "size": [
+    3.0,
+    0.3,
+    5.0
+   ],
+   "type": "sidewalk"
+  },
+  {
+   "inside": 8,
+   "lit": true,
+   "model": "city/building_G_withoutBase",
+   "pos": [
+    -32.8,
+    0.0,
+    -30.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_C_withoutBase",
+   "pos": [
+    -33.0,
+    0.0,
+    -23.3
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 11,
+   "lit": true,
+   "model": "city/building_E_withoutBase",
+   "pos": [
+    -32.8,
+    0.0,
+    -16.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 1,
+   "lit": true,
+   "model": "city/building_D_withoutBase",
+   "pos": [
+    -33.0,
+    0.0,
+    -7.8
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_F_withoutBase",
+   "pos": [
+    -33.0,
+    0.0,
+    0.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 10,
+   "lit": true,
+   "model": "city/building_H_withoutBase",
+   "pos": [
+    -33.0,
+    0.0,
+    9.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_B_withoutBase",
+   "pos": [
+    -33.0,
+    0.0,
+    17.7
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 4,
+   "lit": true,
+   "model": "city/building_G_withoutBase",
+   "pos": [
+    -32.8,
+    0.0,
+    25.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    -32.8,
+    0.0,
+    33.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_F_withoutBase",
+   "pos": [
+    -25.2,
+    0.0,
+    -33.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 1,
+   "lit": true,
+   "model": "city/building_D_withoutBase",
+   "pos": [
+    -17.0,
+    0.0,
+    -33.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 9,
+   "lit": true,
+   "model": "city/building_G_withoutBase",
+   "pos": [
+    -8.8,
+    0.0,
+    -32.8
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 10,
+   "lit": true,
+   "model": "city/building_H_withoutBase",
+   "pos": [
+    0.3,
+    0.0,
+    -33.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_F_withoutBase",
+   "pos": [
+    9.4,
+    0.0,
+    -33.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 1,
+   "lit": true,
+   "model": "city/building_C_withoutBase",
+   "pos": [
+    16.7,
+    0.0,
+    -33.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_D_withoutBase",
+   "pos": [
+    23.1,
+    0.0,
+    -33.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 2,
+   "lit": true,
+   "model": "city/building_E_withoutBase",
+   "pos": [
+    32.8,
+    0.0,
+    -31.3
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_D_withoutBase",
+   "pos": [
+    33.0,
+    0.0,
+    -23.1
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 11,
+   "lit": true,
+   "model": "city/building_G_withoutBase",
+   "pos": [
+    32.8,
+    0.0,
+    -14.9
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 1,
+   "lit": true,
+   "model": "city/building_F_withoutBase",
+   "pos": [
+    33.0,
+    0.0,
+    -5.8
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 10,
+   "lit": true,
+   "model": "city/building_H_withoutBase",
+   "pos": [
+    33.0,
+    0.0,
+    3.3
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 7,
+   "lit": true,
+   "model": "city/building_E_withoutBase",
+   "pos": [
+    32.8,
+    0.0,
+    12.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_C_withoutBase",
+   "pos": [
+    33.0,
+    0.0,
+    19.7
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_H_withoutBase",
+   "pos": [
+    33.0,
+    0.0,
+    27.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    32.8,
+    0.0,
+    34.3
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 1,
+   "lit": true,
+   "model": "city/building_B_withoutBase",
+   "pos": [
+    -26.4,
+    0.0,
+    33.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 7,
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    -20.0,
+    0.0,
+    32.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_B_withoutBase",
+   "pos": [
+    -13.7,
+    0.0,
+    33.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 5,
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    -7.3,
+    0.0,
+    32.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 11,
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    -1.9,
+    0.0,
+    32.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 1,
+   "lit": true,
+   "model": "city/building_B_withoutBase",
+   "pos": [
+    4.5,
+    0.0,
+    33.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 3,
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    10.8,
+    0.0,
+    32.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_B_withoutBase",
+   "pos": [
+    17.1,
+    0.0,
+    33.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 8,
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    23.4,
+    0.0,
+    32.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    28.8,
+    0.0,
+    32.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 3,
+   "lit": true,
+   "model": "city/building_A_withoutBase",
+   "pos": [
+    28.4,
+    0.0,
+    -3.3
+   ],
+   "type": "model"
+  },
+  {
+   "inside": 1,
+   "lit": true,
+   "model": "city/building_D_withoutBase",
+   "pos": [
+    26.3,
+    0.0,
+    18.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "laundromat",
+   "look": 2,
+   "pos": [
+    -22.4,
+    0.0,
+    -6.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "music",
+   "look": 1,
+   "pos": [
+    -9.9,
+    0.0,
+    -5.2
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "demon_store",
+   "look": 3,
+   "pos": [
+    18.4,
+    0.0,
+    -5.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "computer_shop",
+   "look": 2,
+   "pos": [
+    16.9,
+    0.0,
+    -23.8
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "butcher_shop",
+   "look": 2,
+   "pos": [
+    -21.5,
+    0.0,
+    21.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "halo_cafe",
+   "look": 0,
+   "pos": [
+    -8.4,
+    0.0,
+    20.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "shop",
+   "look": 3,
+   "pos": [
+    3.1,
+    0.0,
+    19.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "sign": "Last Call",
+   "type": "building"
+  },
+  {
+   "kind": "pawn_shop",
+   "look": 0,
+   "pos": [
+    16.3,
+    0.0,
+    19.7
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -14.3,
+    0.6,
+    -7.0
+   ],
+   "prop": "band_bassdrum",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.8,
+    0.6,
+    -7.1
+   ],
+   "prop": "band_snare",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.6,
+    -8.1
+   ],
+   "prop": "band_bass",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.2,
+    0.92,
+    -4.48
+   ],
+   "prop": "band_violin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.65,
+    0.92,
+    -4.48
+   ],
+   "prop": "band_trumpet",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.3,
+    0.15,
+    -7.8
+   ],
+   "prop": "band_harpsichord",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.6,
+    0.64,
+    -1.5
+   ],
+   "prop": "band_guitar",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.8,
+    0.64,
+    -1.5
+   ],
+   "prop": "band_accordion",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.5,
+    0.15,
+    -3.3
+   ],
+   "prop": "band_xylophone",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    0.92,
+    -4.2
+   ],
+   "prop": "furniture/pillow_A",
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.0,
+    1.13,
+    -6.7
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.0,
+    1.13,
+    -8.2
+   ],
+   "prop": "restaurant/papertowel",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.8,
+    0.15,
+    -10.1
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    0.15,
+    -4.8
+   ],
+   "prop": "furniture/chair_stool",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.6,
+    0.15,
+    -3.6
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.8,
+    1.05,
+    -5.6
+   ],
+   "prop": "halloween/skull_candle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.8,
+    0.15,
+    -2.9
+   ],
+   "prop": "powder_keg",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.3,
+    0.15,
+    -2.7
+   ],
+   "prop": "evil_pot_gnasher",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.4,
+    0.66,
+    -1.6
+   ],
+   "prop": "weapon_demon_blade",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.6,
+    0.66,
+    -1.78
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.15,
+    -8.9
+   ],
+   "prop": "bookshelf_low_hell",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.7,
+    0.86,
+    -4.7
+   ],
+   "prop": "dynamite_bundle",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.0,
+    0.86,
+    -4.7
+   ],
+   "prop": "rocket_horns",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.3,
+    0.92,
+    -28.1
+   ],
+   "prop": "printer_hp",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.2,
+    0.15,
+    -21.8
+   ],
+   "prop": "server_rack",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.15,
+    -24.6
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    295.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.5,
+    0.15,
+    -23.6
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.1,
+    0.15,
+    -26.8
+   ],
+   "prop": "furniture/chair_C",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.7,
+    0.92,
+    -28.1
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.9,
+    0.92,
+    24.0
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.2,
+    0.92,
+    24.2
+   ],
+   "prop": "restaurant/food_ingredient_steak",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.4,
+    0.15,
+    18.2
+   ],
+   "prop": "restaurant/crate_ham",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.9,
+    0.15,
+    21.4
+   ],
+   "prop": "restaurant/crate_steak",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.9,
+    0.65,
+    16.4
+   ],
+   "prop": "restaurant/food_ingredient_ham_cooked",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.6,
+    0.15,
+    18.3
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.45,
+    1.05,
+    21.7
+   ],
+   "prop": "cake_tiered",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.5,
+    1.05,
+    21.7
+   ],
+   "prop": "donut_tower",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.93,
+    0.89,
+    17.78
+   ],
+   "prop": "flower_vase_roses",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.0,
+    0.15,
+    17.6
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.0,
+    0.15,
+    23.2
+   ],
+   "prop": "cupcake_giant",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.5,
+    0.15,
+    19.7
+   ],
+   "prop": "honey_pot",
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.9,
+    0.98,
+    22.25
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    1.35,
+    20.7
+   ],
+   "prop": "restaurant/jar_B_large",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.5,
+    1.35,
+    20.7
+   ],
+   "prop": "restaurant/ketchup",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.1,
+    0.15,
+    18.2
+   ],
+   "prop": "med_apples",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.2,
+    0.15,
+    17.2
+   ],
+   "prop": "restaurant/crate_tomatoes",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.3,
+    0.15,
+    16.6
+   ],
+   "prop": "flower_bucket_tulips",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.5,
+    0.15,
+    16.8
+   ],
+   "prop": "band_tuba",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.9,
+    1.0,
+    19.7
+   ],
+   "prop": "furniture/lamp_table",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.5,
+    1.0,
+    19.7
+   ],
+   "prop": "weapon_shield_round",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.4,
+    0.15,
+    16.8
+   ],
+   "prop": "sport_bicycle",
+   "rot": [
+    0.0,
+    190.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.3,
+    0.15,
+    18.8
+   ],
+   "prop": "dungeon/chest_gold",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.5,
+    1.05,
+    22.03
+   ],
+   "prop": "tool_drill",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.1,
+    0.15,
+    22.3
+   ],
+   "prop": "furniture/armchair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.02,
+    1.08,
+    -5.78
+   ],
+   "prop": "tool_paint_white",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.14,
+    1.08,
+    -10.7
+   ],
+   "prop": "furniture/cactus_small_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.3,
+    1.13,
+    -5.54
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.38,
+    1.08,
+    -8.9
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.14,
+    1.08,
+    -6.98
+   ],
+   "prop": "restaurant/papertowel",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.44,
+    0.64,
+    -1.5
+   ],
+   "prop": "band_accordion",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.28,
+    1.08,
+    -7.74
+   ],
+   "prop": "party_disco_ball",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.0,
+    0.6,
+    -7.26
+   ],
+   "prop": "band_violin",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.92,
+    0.6,
+    -6.78
+   ],
+   "prop": "furniture/book_set",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.64,
+    0.6,
+    -7.62
+   ],
+   "prop": "furniture/pictureframe_standing_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.04,
+    0.6,
+    -8.7
+   ],
+   "prop": "band_accordion",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.0,
+    0.6,
+    -8.82
+   ],
+   "prop": "plush_raccoon",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.74,
+    1.06,
+    -7.84
+   ],
+   "prop": "evil_pot_watchers",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.9,
+    1.06,
+    -7.36
+   ],
+   "prop": "potion_jar_tall",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.02,
+    0.66,
+    -1.72
+   ],
+   "prop": "halloween/pumpkin_orange_small",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.06,
+    0.66,
+    -1.24
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.14,
+    1.06,
+    -8.56
+   ],
+   "prop": "dungeon/trunk_small_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.1,
+    0.66,
+    -1.6
+   ],
+   "prop": "dynamite_bundle",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.82,
+    1.06,
+    -8.56
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.66,
+    1.06,
+    -8.08
+   ],
+   "prop": "halloween/skull",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.94,
+    1.06,
+    -7.0
+   ],
+   "prop": "evil_pot_watchers",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.18,
+    1.06,
+    -7.72
+   ],
+   "prop": "potion_jar_tall",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.86,
+    1.06,
+    -7.0
+   ],
+   "prop": "halloween/pumpkin_orange_small",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.38,
+    0.92,
+    -28.04
+   ],
+   "prop": "printer_hp",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.02,
+    1.0,
+    -19.64
+   ],
+   "prop": "furniture/book_set",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.94,
+    1.1,
+    -23.6
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.94,
+    1.1,
+    -23.0
+   ],
+   "prop": "furniture/cactus_small_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.58,
+    1.0,
+    -19.52
+   ],
+   "prop": "fire_extinguisher",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.06,
+    1.1,
+    -25.04
+   ],
+   "prop": "furniture/pictureframe_standing_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.02,
+    0.65,
+    16.34
+   ],
+   "prop": "restaurant/jar_B_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.26,
+    0.65,
+    16.34
+   ],
+   "prop": "restaurant/jar_C_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.18,
+    1.43,
+    20.3
+   ],
+   "prop": "restaurant/papertowel",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.9,
+    1.43,
+    20.42
+   ],
+   "prop": "restaurant/menu",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.9,
+    1.05,
+    22.46
+   ],
+   "prop": "cheese_grater",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.12,
+    0.89,
+    16.98
+   ],
+   "prop": "restaurant/jar_A_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.0,
+    0.63,
+    19.86
+   ],
+   "prop": "restaurant/jar_D_medium",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.92,
+    1.05,
+    21.9
+   ],
+   "prop": "restaurant/menu",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.6,
+    1.42,
+    21.9
+   ],
+   "prop": "flower_vase_roses",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.6,
+    1.05,
+    24.06
+   ],
+   "prop": "furniture/cactus_small_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.66,
+    0.98,
+    22.2
+   ],
+   "prop": "dungeon/bottle_A_brown",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.58,
+    0.96,
+    19.68
+   ],
+   "prop": "dungeon/bottle_B_green",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.06,
+    0.98,
+    22.32
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.26,
+    1.35,
+    20.64
+   ],
+   "prop": "dungeon/bottle_A_labeled_green",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.3,
+    0.87,
+    23.16
+   ],
+   "prop": "restaurant/menu",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.02,
+    0.98,
+    22.32
+   ],
+   "prop": "dungeon/bottle_B_brown",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.42,
+    0.87,
+    21.84
+   ],
+   "prop": "dungeon/candle_melted",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.42,
+    0.86,
+    16.68
+   ],
+   "prop": "dungeon/bottle_A_brown",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.7,
+    1.0,
+    19.7
+   ],
+   "prop": "furniture/pictureframe_standing_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.14,
+    1.0,
+    19.7
+   ],
+   "prop": "sarge_penguin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.02,
+    1.0,
+    18.02
+   ],
+   "prop": "dungeon/trunk_small_B",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.9,
+    1.0,
+    18.62
+   ],
+   "prop": "band_violin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.14,
+    1.0,
+    19.34
+   ],
+   "prop": "rocket_heart",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.74,
+    1.0,
+    19.7
+   ],
+   "prop": "halloween/lantern_standing_victorian",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.82,
+    1.0,
+    19.7
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.74,
+    1.05,
+    21.86
+   ],
+   "prop": "furniture/pictureframe_standing_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 5.0,
+   "pos": [
+    18.4,
+    2.9,
+    -5.3
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd9a0",
+   "energy": 2.2,
+   "pos": [
+    -21.5,
+    2.9,
+    21.2
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd9a0",
+   "energy": 2.6,
+   "pos": [
+    16.3,
+    2.9,
+    19.7
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#38dcff",
+   "energy": 1.2,
+   "pos": [
+    -22.4,
+    2.9,
+    -6.2
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff3fa0",
+   "energy": 1.7,
+   "pos": [
+    -22.4,
+    3.2,
+    2.4
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 3.6,
+   "pos": [
+    -9.9,
+    3.2,
+    2.4
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff3b30",
+   "energy": 1.7,
+   "pos": [
+    18.4,
+    3.2,
+    2.4
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff3b30",
+   "energy": 1.7,
+   "pos": [
+    -21.5,
+    3.2,
+    12.8
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#38dcff",
+   "energy": 3.6,
+   "pos": [
+    -8.4,
+    3.2,
+    12.8
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#9a5cff",
+   "energy": 3.6,
+   "pos": [
+    3.1,
+    3.2,
+    12.8
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#4dff8a",
+   "energy": 3.6,
+   "pos": [
+    16.3,
+    3.2,
+    12.8
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#9a5cff",
+   "energy": 3.6,
+   "pos": [
+    28.4,
+    3.2,
+    1.8
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#38dcff",
+   "energy": 5.0,
+   "pos": [
+    10.6,
+    2.9,
+    -23.8
+   ],
+   "range": 12.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#38dcff",
+   "energy": 3.0,
+   "pos": [
+    6.0,
+    1.5,
+    -23.8
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff3fa0",
+   "energy": 3.0,
+   "pos": [
+    -1.4,
+    2.6,
+    -14.8
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#9a5cff",
+   "energy": 2.6,
+   "pos": [
+    4.5,
+    2.8,
+    -6.0
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 2.5,
+   "pos": [
+    26.0,
+    2.6,
+    13.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -28.4,
+    0.13,
+    2.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -16.8,
+    0.13,
+    2.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -4.6,
+    0.13,
+    2.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    11.0,
+    0.13,
+    2.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    25.0,
+    0.13,
+    2.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -28.8,
+    0.13,
+    12.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -14.2,
+    0.13,
+    12.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -2.6,
+    0.13,
+    12.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    9.7,
+    0.13,
+    12.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    22.6,
+    0.13,
+    12.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -0.6,
+    0.13,
+    -9.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -0.6,
+    0.13,
+    -28.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    9.6,
+    0.13,
+    -17.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/trafficlight_A",
+   "pos": [
+    -0.8,
+    0.13,
+    2.3
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/trafficlight_A",
+   "pos": [
+    9.8,
+    0.13,
+    2.3
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/trafficlight_B",
+   "pos": [
+    5.9,
+    0.13,
+    12.7
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "neon_arch",
+   "look": 0,
+   "pos": [
+    -5.2,
+    0.13,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_wall",
+   "look": 0,
+   "pos": [
+    30.0,
+    2.2,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff3fa0",
+   "energy": 2.2,
+   "pos": [
+    27.0,
+    5.0,
+    7.5
+   ],
+   "range": 12.0,
+   "type": "light"
+  },
+  {
+   "kind": "neon_sign",
+   "look": 3,
+   "pos": [
+    -4.38,
+    2.9,
+    -4.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.25,
+    1.25,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_sign",
+   "look": 4,
+   "pos": [
+    12.88,
+    2.9,
+    -5.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.25,
+    1.25,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_arch",
+   "look": 2,
+   "pos": [
+    4.5,
+    0.13,
+    -13.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 3.2,
+   "pos": [
+    -3.0,
+    3.0,
+    -4.4
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#4dff8a",
+   "energy": 3.2,
+   "pos": [
+    11.4,
+    3.0,
+    -5.6
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#9a5cff",
+   "energy": 3.0,
+   "pos": [
+    4.5,
+    4.6,
+    -13.5
+   ],
+   "range": 13.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 3.4,
+   "pos": [
+    25.5,
+    3.2,
+    -21.0
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#9a5cff",
+   "energy": 2.4,
+   "pos": [
+    27.6,
+    2.8,
+    -28.5
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "kind": "neon_sign",
+   "look": 2,
+   "pos": [
+    -22.4,
+    4.15,
+    -0.68
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_blade",
+   "look": 3,
+   "pos": [
+    -4.5,
+    2.7,
+    -0.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_blade",
+   "look": 4,
+   "pos": [
+    13.0,
+    2.6,
+    -0.58
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_blade",
+   "look": 5,
+   "pos": [
+    12.85,
+    2.35,
+    -19.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_blade",
+   "look": 6,
+   "pos": [
+    -26.9,
+    3.0,
+    15.65
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_sign",
+   "look": 1,
+   "pos": [
+    -8.4,
+    3.95,
+    15.68
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_blade",
+   "look": 0,
+   "pos": [
+    -1.3,
+    2.7,
+    15.63
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_sign",
+   "look": 0,
+   "pos": [
+    3.1,
+    5.1,
+    15.71
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_blade",
+   "look": 7,
+   "pos": [
+    20.7,
+    2.35,
+    15.65
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "neon_sign",
+   "look": 7,
+   "pos": [
+    16.3,
+    5.0,
+    15.56
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "lights": true,
+   "model": "city/car_taxi",
+   "pos": [
+    -15.0,
+    0.02,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lights": true,
+   "model": "city/car_hatchback",
+   "pos": [
+    26.4,
+    0.02,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lights": true,
+   "model": "city/car_sedan",
+   "pos": [
+    -15.6,
+    0.02,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lights": true,
+   "model": "city/car_stationwagon",
+   "pos": [
+    13.0,
+    0.02,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lights": true,
+   "model": "city/car_bus_angel",
+   "pos": [
+    23.0,
+    0.02,
+    10.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lights": true,
+   "model": "city/car_police",
+   "pos": [
+    1.6,
+    0.02,
+    -8.4
+   ],
+   "type": "model"
+  },
+  {
+   "lights": true,
+   "model": "city/car_pickup",
+   "pos": [
+    7.3,
+    0.02,
+    -18.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "lights": true,
+   "model": "city/car_sedan",
+   "pos": [
+    1.7,
+    0.02,
+    -24.6
+   ],
+   "type": "model"
+  },
+  {
+   "lights": true,
+   "model": "city/car_motorcycle",
+   "pos": [
+    11.0,
+    0.02,
+    10.9
+   ],
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -13.7,
+    0.13,
+    1.0
+   ],
+   "prop": "band_bassdrum",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.6,
+    0.13,
+    0.9
+   ],
+   "prop": "band_tuba",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.13,
+    0.7
+   ],
+   "prop": "band_organ",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    0.13,
+    1.7
+   ],
+   "prop": "city/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.2,
+    0.13,
+    13.9
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    0.13,
+    13.6
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.0,
+    0.13,
+    1.6
+   ],
+   "prop": "city/bench",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.6,
+    0.13,
+    -13.0
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.0,
+    0.13,
+    -20.5
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.8,
+    0.13,
+    1.3
+   ],
+   "prop": "city/trash_A",
+   "rot": [
+    0.0,
+    297.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.7,
+    0.13,
+    -9.6
+   ],
+   "prop": "city/trash_A",
+   "rot": [
+    0.0,
+    147.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -27.4,
+    0.13,
+    13.6
+   ],
+   "prop": "city/trash_A",
+   "rot": [
+    0.0,
+    106.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    0.13,
+    13.5
+   ],
+   "prop": "trash_can",
+   "rot": [
+    0.0,
+    7.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    0.13,
+    1.4
+   ],
+   "prop": "city/trash_B",
+   "rot": [
+    0.0,
+    33.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.2,
+    0.13,
+    14.4
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    171.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.2,
+    0.13,
+    14.4
+   ],
+   "prop": "flower_pot_geraniums",
+   "rot": [
+    0.0,
+    299.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.6,
+    0.13,
+    13.7
+   ],
+   "prop": "restaurant/chair_B",
+   "rot": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.8,
+    0.13,
+    13.4
+   ],
+   "prop": "restaurant/table_round_A_small",
+   "rot": [
+    0.0,
+    237.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.7,
+    0.13,
+    14.4
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    0.13,
+    14.0
+   ],
+   "prop": "furniture/couch",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.13,
+    0.9
+   ],
+   "prop": "evil_pot_watchers",
+   "rot": [
+    0.0,
+    281.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.4,
+    0.13,
+    0.9
+   ],
+   "prop": "evil_pot_watchers",
+   "rot": [
+    0.0,
+    196.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.0,
+    0.13,
+    0.8
+   ],
+   "prop": "jack_o_lantern_grin",
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.0,
+    0.13,
+    14.0
+   ],
+   "prop": "sport_bicycle",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "model": "city/firehydrant",
+   "pos": [
+    -20.2,
+    0.13,
+    2.3
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/firehydrant",
+   "pos": [
+    10.0,
+    0.13,
+    -4.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "sign_noparking",
+   "look": 3,
+   "pos": [
+    27.4,
+    0.13,
+    2.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_demons",
+   "look": 0,
+   "pos": [
+    -24.6,
+    0.13,
+    12.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_oneway",
+   "look": 0,
+   "pos": [
+    9.6,
+    0.13,
+    -11.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sign_deadend",
+   "look": 3,
+   "pos": [
+    -0.7,
+    0.13,
+    -17.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dumpster_open",
+   "look": 0,
+   "pos": [
+    -15.0,
+    0.0,
+    -12.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dumpster_open",
+   "look": 1,
+   "pos": [
+    -27.6,
+    0.0,
+    -14.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "dumpster_open",
+   "look": 2,
+   "pos": [
+    20.4,
+    0.0,
+    -12.2
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "model": "city/dumpster",
+   "pos": [
+    -8.6,
+    0.0,
+    -11.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/dumpster",
+   "pos": [
+    27.6,
+    0.0,
+    -10.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -17.4,
+    0.0,
+    -12.0
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.6,
+    0.0,
+    -11.7
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.8,
+    0.0,
+    -14.2
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.0,
+    0.0,
+    -12.4
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.6,
+    0.0,
+    -12.1
+   ],
+   "prop": "trash_can",
+   "rot": [
+    0.0,
+    111.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.2,
+    0.0,
+    -13.6
+   ],
+   "prop": "trash_can",
+   "rot": [
+    0.0,
+    107.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.2,
+    0.0,
+    -12.2
+   ],
+   "prop": "trash_can",
+   "rot": [
+    0.0,
+    312.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.9,
+    0.0,
+    -11.7
+   ],
+   "prop": "trash_bag_pile",
+   "rot": [
+    0.0,
+    271.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.0,
+    0.0,
+    -16.9
+   ],
+   "prop": "trash_bag_pile",
+   "rot": [
+    0.0,
+    274.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.8,
+    0.0,
+    -12.0
+   ],
+   "prop": "trash_bag_pile",
+   "rot": [
+    0.0,
+    64.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.3,
+    0.0,
+    -11.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    189.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.9,
+    0.0,
+    -12.3
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    53.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.2,
+    0.0,
+    -14.0
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    48.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.8,
+    0.0,
+    -14.4
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    342.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.0,
+    -12.8
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.5,
+    0.0,
+    -17.2
+   ],
+   "prop": "restaurant/crate",
+   "rot": [
+    0.0,
+    83.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.0,
+    0.0,
+    -18.3
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    258.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    28.4,
+    0.0,
+    -20.0
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    348.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 4.2,
+   "pos": [
+    -21.0,
+    2.8,
+    -13.4
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd9a0",
+   "energy": 4.2,
+   "pos": [
+    -12.0,
+    2.8,
+    -12.6
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#4dff8a",
+   "energy": 4.2,
+   "pos": [
+    -27.6,
+    2.8,
+    -9.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#38dcff",
+   "energy": 4.2,
+   "pos": [
+    -5.8,
+    2.8,
+    -13.2
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 4.2,
+   "pos": [
+    17.0,
+    2.8,
+    -13.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff3fa0",
+   "energy": 4.2,
+   "pos": [
+    26.0,
+    2.8,
+    -14.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "look": 7,
+   "pos": [
+    -26.4,
+    -0.07,
+    -26.6
+   ],
+   "size": [
+    3.2,
+    0.12,
+    5.4
+   ],
+   "type": "ground"
+  },
+  {
+   "look": 7,
+   "pos": [
+    -23.2,
+    -0.07,
+    -26.6
+   ],
+   "size": [
+    3.2,
+    0.12,
+    5.4
+   ],
+   "type": "ground"
+  },
+  {
+   "look": 7,
+   "pos": [
+    -20.0,
+    -0.07,
+    -26.6
+   ],
+   "size": [
+    3.2,
+    0.12,
+    5.4
+   ],
+   "type": "ground"
+  },
+  {
+   "look": 7,
+   "pos": [
+    -16.8,
+    -0.07,
+    -26.6
+   ],
+   "size": [
+    3.2,
+    0.12,
+    5.4
+   ],
+   "type": "ground"
+  },
+  {
+   "look": 7,
+   "pos": [
+    -13.6,
+    -0.07,
+    -26.6
+   ],
+   "size": [
+    3.2,
+    0.12,
+    5.4
+   ],
+   "type": "ground"
+  },
+  {
+   "model": "city/car_wreck_front",
+   "pos": [
+    -26.4,
+    0.0,
+    -26.4
+   ],
+   "rot": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/car_wreck_old",
+   "pos": [
+    -20.0,
+    0.0,
+    -26.8
+   ],
+   "rot": [
+    0.0,
+    182.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/car_wreck_side",
+   "pos": [
+    -13.6,
+    0.0,
+    -26.2
+   ],
+   "rot": [
+    0.0,
+    352.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/car_bus_demon",
+   "pos": [
+    -9.0,
+    0.0,
+    -20.6
+   ],
+   "rot": [
+    0.0,
+    78.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/car_wreck_burnt",
+   "pos": [
+    -20.6,
+    0.0,
+    -19.6
+   ],
+   "rot": [
+    0.0,
+    74.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -17.6,
+    0.0,
+    -24.4
+   ],
+   "prop": "tool_box",
+   "rot": [
+    0.0,
+    113.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.0,
+    0.0,
+    -28.8
+   ],
+   "prop": "trash_can",
+   "rot": [
+    0.0,
+    263.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.6,
+    0.0,
+    -28.2
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    21.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.2,
+    0.0,
+    -22.4
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    125.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.4,
+    0.0,
+    -22.0
+   ],
+   "prop": "tnt_crate",
+   "rot": [
+    0.0,
+    60.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.8,
+    0.0,
+    -21.8
+   ],
+   "prop": "tool_anvil",
+   "rot": [
+    0.0,
+    62.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.0,
+    0.0,
+    -28.4
+   ],
+   "prop": "city/trash_A",
+   "rot": [
+    0.0,
+    273.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.2,
+    0.0,
+    -27.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    73.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.0,
+    0.0,
+    -27.0
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    187.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.0,
+    0.0,
+    -19.6
+   ],
+   "prop": "trash_bag_pile",
+   "rot": [
+    0.0,
+    141.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.4,
+    0.0,
+    -23.0
+   ],
+   "prop": "sport_basketball",
+   "rot": [
+    0.0,
+    103.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.0,
+    -28.6
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    101.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "hoop_pole",
+   "look": 1,
+   "pos": [
+    -14.4,
+    0.0,
+    -29.6
+   ],
+   "type": "building"
+  },
+  {
+   "model": "city/streetlight_flicker",
+   "pos": [
+    -23.4,
+    0.0,
+    -29.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/streetlight",
+   "pos": [
+    -9.6,
+    0.0,
+    -24.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#38dcff",
+   "energy": 4.0,
+   "pos": [
+    -24.0,
+    3.4,
+    -24.0
+   ],
+   "range": 13.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd9a0",
+   "energy": 4.0,
+   "pos": [
+    -12.0,
+    3.4,
+    -25.4
+   ],
+   "range": 13.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#9a5cff",
+   "energy": 4.0,
+   "pos": [
+    -17.0,
+    3.4,
+    -17.6
+   ],
+   "range": 13.0,
+   "type": "light"
+  },
+  {
+   "kind": "dumpster_open",
+   "look": 3,
+   "pos": [
+    -12.6,
+    0.0,
+    27.6
+   ],
+   "type": "building"
+  },
+  {
+   "model": "city/dumpster",
+   "pos": [
+    11.6,
+    0.0,
+    26.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -10.0,
+    0.0,
+    27.2
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    92.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.8,
+    0.0,
+    26.0
+   ],
+   "prop": "wheelie_bin",
+   "rot": [
+    0.0,
+    254.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.4,
+    0.0,
+    26.6
+   ],
+   "prop": "trash_can",
+   "rot": [
+    0.0,
+    150.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.4,
+    0.0,
+    26.2
+   ],
+   "prop": "trash_bag_pile",
+   "rot": [
+    0.0,
+    28.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.4,
+    0.0,
+    25.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    94.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.5,
+    0.0,
+    26.0
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    200.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.6,
+    0.0,
+    26.0
+   ],
+   "prop": "city/box_A",
+   "rot": [
+    0.0,
+    150.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.6,
+    0.0,
+    27.0
+   ],
+   "prop": "restaurant/crate_potatoes",
+   "rot": [
+    0.0,
+    212.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    0.0,
+    26.4
+   ],
+   "prop": "city/box_B",
+   "rot": [
+    0.0,
+    179.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.0,
+    0.0,
+    24.4
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    109.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.8,
+    0.0,
+    24.0
+   ],
+   "prop": "trash_can",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.4,
+    0.0,
+    22.4
+   ],
+   "prop": "city/trash_A",
+   "rot": [
+    0.0,
+    40.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "always": true,
+   "color": "#ff3fa0",
+   "energy": 4.2,
+   "pos": [
+    -14.2,
+    2.8,
+    24.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd9a0",
+   "energy": 4.2,
+   "pos": [
+    -1.0,
+    2.8,
+    27.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#38dcff",
+   "energy": 4.2,
+   "pos": [
+    9.8,
+    2.8,
+    24.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ff8a2a",
+   "energy": 4.2,
+   "pos": [
+    20.0,
+    2.8,
+    26.5
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#4dff8a",
+   "energy": 4.2,
+   "pos": [
+    -28.4,
+    2.8,
+    22.0
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#9a5cff",
+   "energy": 4.2,
+   "pos": [
+    27.0,
+    2.8,
+    25.4
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffd9a0",
+   "energy": 4.2,
+   "pos": [
+    -21.0,
+    2.8,
+    28.8
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "model": "dungeon/crates_stacked",
+   "pos": [
+    3.4,
+    0.0,
+    26.4
+   ],
+   "type": "model"
+  },
+  {
+   "model": "dungeon/crates_stacked",
+   "pos": [
+    23.0,
+    0.0,
+    25.4
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/box_A",
+   "pos": [
+    18.6,
+    0.0,
+    26.6
+   ],
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/box_B",
+   "pos": [
+    4.8,
+    0.0,
+    26.8
+   ],
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/trash_A",
+   "pos": [
+    -8.4,
+    0.0,
+    27.4
+   ],
+   "type": "model"
+  },
+  {
+   "model": "dungeon/crates_stacked",
+   "pos": [
+    -28.6,
+    0.0,
+    26.6
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/box_A",
+   "pos": [
+    -24.0,
+    0.0,
+    28.9
+   ],
+   "rot": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "dungeon/crates_stacked",
+   "pos": [
+    28.2,
+    0.0,
+    -17.4
+   ],
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/box_A",
+   "pos": [
+    24.6,
+    0.0,
+    -25.6
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "dungeon/crates_stacked",
+   "pos": [
+    -24.4,
+    0.0,
+    -15.4
+   ],
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/trash_A",
+   "pos": [
+    21.4,
+    0.0,
+    -17.6
+   ],
+   "type": "model"
+  },
+  {
+   "model": "city/box_B",
+   "pos": [
+    -10.2,
+    0.0,
+    -15.6
+   ],
+   "rot": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -27.8,
+    0.12,
+    7.5
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "pos": [
+    26.0,
+    0.12,
+    -24.0
+   ],
+   "type": "demon_spawn"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 36.0,
+ "terrain": {},
+ "time": "night",
+ "wall_color": "#3a3a44",
+ "weather": "rain"
+}

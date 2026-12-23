@@ -6106,6 +6106,7 @@ func _sync_settings() -> void:
 	_backdrop_pick.select(MapData.BACKDROPS.find(map["backdrop"]))
 	_cycle_pick.select(MapData.CYCLES.find(map["cycle"]))
 	main.graphics.set_time_of_day(map["time"])
+	main.graphics.snowed = map.get("snowed", false)
 	main.graphics.set_weather(map["weather"])
 	main.graphics.set_roofs(null, 0.0)   # (being built: nothing is felt out yet)
 	main.graphics.set_day_cycle(map["cycle"])

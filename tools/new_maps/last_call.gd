@@ -63,7 +63,7 @@ func _go() -> void:
 	_fill("cafe", 5, ["restaurant/jar_A_large", "restaurant/jar_D_medium", "restaurant/menu", "flower_vase_roses", "furniture/cactus_small_B"])
 	_fill("corner", 8, ["dungeon/bottle_A_brown", "dungeon/bottle_B_green", "med_tankard", "dungeon/bottle_A_labeled_green", "restaurant/menu", "dungeon/bottle_B_brown", "dungeon/candle_melted"])
 	_fill("pawn", 8, ["furniture/pictureframe_standing_A", "sarge_penguin", "dungeon/trunk_small_B", "band_violin", "rocket_heart", "halloween/lantern_standing_victorian", "plush_raccoon"])
-	for s: Array in [["demon", ORANGE, 2.4], ["butcher", WARM, 2.2], ["pawn", WARM, 2.6], ["laundry", CYAN, 1.2]]:   # (these four were too dark to look for anything)
+	for s: Array in [["demon", ORANGE, 5.0], ["butcher", WARM, 2.2], ["pawn", WARM, 2.6], ["laundry", CYAN, 1.2]]:   # (these four were too dark to look for anything)
 		k.light(SHOPS[s[0]][2], 2.9, SHOPS[s[0]][3], s[1], 9.0, s[2])
 	_neon()
 	_cars()
@@ -241,6 +241,8 @@ func _neon() -> void:
 	k.light(-3.0, 3.0, -4.4, ORANGE, 10.0, 3.2)
 	k.light(11.4, 3.0, -5.6, GREEN, 10.0, 3.2)
 	k.light(LEG, 4.6, -13.5, VIOLET, 13.0, 3.0)
+	k.light(25.5, 3.2, -21.0, ORANGE, 11.0, 3.4)   # (where the demons start)
+	k.light(27.6, 2.8, -28.5, VIOLET, 9.0, 2.4)
 	# neon on the shops: [shop, kind, look, x, y, z in the shop's own metres, scale]
 	for g: Array in [["laundry", "neon_sign", 2, 0.0, 4.15, 5.52, 0.9], ["music", "neon_blade", 3, 5.4, 2.7, 4.7, 1.0], ["demon", "neon_blade", 4, -5.4, 2.6, 4.72, 1.0],
 			["computer", "neon_blade", 5, 4.4, 2.35, 4.05, 0.9], ["butcher", "neon_blade", 6, 5.4, 3.0, 5.55, 0.9], ["cafe", "neon_sign", 1, 0.0, 3.95, 4.52, 1.0],

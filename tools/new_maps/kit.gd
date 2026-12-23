@@ -261,6 +261,8 @@ func save(file: String) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
+		elif a == "--ship" and not file.ends_with("_lit"):   # (the finished map, as the game ships it)
+			out = "res://maps/%s.json" % file
 	map["pieces"] = pieces
 	var c: Dictionary = MapData.clean(map)
 	if c["pieces"].size() != pieces.size():
