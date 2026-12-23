@@ -23,7 +23,7 @@ const FINGERS := [
 	[Vector3(-0.005, -0.7, -0.08), Vector3(-0.045, -0.98, -0.02)],
 ]
 # Shut: clear of the long coat behind him, the fingers drawn up a little
-const FOLD := {"back": 0.105, "hand": Vector3(0.05, -0.985, -0.15), "reach": 0.8, "yaw": 0.26}
+const FOLD := {"back": 0.105, "hand": Vector3(0.015, -0.985, -0.15), "reach": 0.8, "yaw": 0.26, "fan": 0.058}
 
 static var _cache := {}
 

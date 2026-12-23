@@ -915,7 +915,7 @@ const SKIN_TWINS := {
 	# Dec 15 (Ted: "too many red-skin options for the demons ... trim those down to just a few that actually look
 	# different", and drop a dark one or two that are hard to tell apart): each to the nearest kept card by CIEDE2000
 	"own:ImpBandleader": "hellred", "own:InfernalDragon": "hellred", "own:FoxfireSwindler": "hellred",
-	"own:GloatImp": "hellred", "own:BrimstoneSaucier": "peach", "own:PanTrickster": "hellred",
+	"own:GloatImp": "hellred", "own:BrimstoneSaucier": "peach", "own:PanTrickster": "hellred", "own:TheoDemon": "own:BasicEmberDemon",
 	"own:DemonScamp": "hellred", "own:DemonBrawler": "hellred", "own:DemonDerpy": "blood",
 	"own:SkunkDemon": "coal", "own:FerretWitch": "dark", "own:Hellhound": "dark", "own:PrismaticFiend": "own:ElementalAir",
 	"own:DeepLureVesper": "brown", "own:Jess": "peach",
