@@ -293,6 +293,15 @@ func _run() -> void:
 		ed._style_pick.item_selected.emit(2)
 		check(int(ed.map["pieces"][ti].get("style", 0)) == 2 and int(MapData.clean({"pieces": [ed.map["pieces"][ti]]})["pieces"][0].get("style", 0)) == 2, "...picking %s keeps it in the map" % stones[2])
 		check(not ed._rows["grass_grow"].visible, "...and no grass slider")
+	# the privacy fence: its style and its wood, ticked apart (Dec 22)
+	var fi: int = ed.place("ground:edge_privacy", Vector3(-75, 0, -60))
+	ed.select(fi)
+	check(ed._style_row.visible and (ed._style_row.get_child(0) as Label).text == "Style" and ed._style_btn.visible and not ed._style_pick.visible and ed._style_btn.text == "Framed boards, cedar", "a privacy fence has a Style button (%s)" % ed._style_btn.text)
+	ed._open_style_box()
+	ed._style_ticked(0, 4)
+	ed._style_ticked(1, 3)
+	check(int(ed.map["pieces"][fi].get("style", 0)) == 23 and ed._style_btn.text == "Lattice top, white paint" and ed._style_checks.size() == 2, "...its chooser takes a style and a wood apart (%s)" % ed._style_btn.text)
+	ed._style_box.visible = false
 	# the light-up dance floor: Speed, Stopped to fast, and a white light (Dec 21)
 	var HBs = load("res://scripts/hollow_buildings.gd")
 	var DF = HBs.DanceFloor

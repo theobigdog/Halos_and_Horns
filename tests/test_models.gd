@@ -1501,9 +1501,9 @@ func _run() -> void:
 			and PvGround.KINDS.keys().find("red_earth") + 1 == PvGround.KINDS.keys().find("grass_messy") and PvGround.KINDS.keys().find("grass_meadow") + 1 == PvGround.KINDS.keys().find("hedge_tall")
 			and PvGround.KINDS.keys().find("border_cliff") + 1 == PvGround.KINDS.keys().find("hedge_tall_blossom")
 			and PvGround.KINDS.keys().find("border_bones") + 1 == PvGround.KINDS.keys().find("edge_quartz")
-			and PvGround.KINDS.keys().slice(PvGround.KINDS.keys().find("edge_hellfire") + 1) == PvGround.SOFT + ["border_cottages", "edge_books", "marble", "granite", "lava_flags", "lava_pool", "bark_chips"]
+			and PvGround.KINDS.keys().slice(PvGround.KINDS.keys().find("edge_hellfire") + 1) == PvGround.SOFT + ["border_cottages", "edge_books", "marble", "granite", "lava_flags", "lava_pool", "bark_chips", "edge_curb", "edge_privacy"]
 			and PvGround.KINDS.keys().all(func(k: String) -> bool: return k.begins_with("edge_") or k in PvGround.SOFT or k in PvGround.BORDERS or PvGround._KIND_ID.has(k)),
-			"new ground kinds are added at the end of the list (the fresh grave, hell's, the natural floors, the world border's, its heavenly and hellish ones, the quartz and hellfire edgings, foam and clouds, then the cottage backs, the row of books, marble and granite)")
+			"new ground kinds are added at the end of the list (the fresh grave, hell's, the natural floors, the world border's, its heavenly and hellish ones, the quartz and hellfire edgings, foam and clouds, then the cottage backs, the row of books, marble and granite, hell's lava, the curb, the privacy fence)")
 	var n42_grave: Node3D = PvGround.make("grave_mound", Vector3(1.0, 0.3, 2.1))
 	var n42_gm: ArrayMesh = (n42_grave.find_child("Block", true, false) as MeshInstance3D).mesh
 	var n42_ga: Array = n42_gm.surface_get_arrays(0)

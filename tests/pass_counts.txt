@@ -14,7 +14,7 @@ cache_guard 9 2
 comeback.sh 29 300
 comeback.sh:relay 29 289
 copy_paste 16 12
-corners 98 25
+corners 104 27
 creative_menus 116 17
 darkhouse 21 11
 darkhouse_day 65 12
@@ -23,6 +23,7 @@ demon_skills 27 14
 drop 29 34
 dungeon 24 5
 eaves 46 30
+edges 28 39
 effects 95 20
 faces 487 281
 fall_net.sh 6 47
