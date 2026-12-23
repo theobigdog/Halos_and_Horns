@@ -870,7 +870,7 @@ func _rebuild_part(part: MeshInstance3D, keep_tris: Array) -> void:
 	for i in own.size():
 		if lookup.has(own[i]):
 			k.append(i)
-	part.mesh = PropAnims.sub_mesh(full, {0: k}, [full.surface_get_material(0)], "%s|bite|%d|%d" % [id, part.get_instance_id() % 997, hash(str(k))])
+	part.mesh = PropAnims.sub_mesh(full, {0: k}, [full.surface_get_material(0)], "%s|bite|%d|%d" % [id, part.get_index(), hash(str(k))])
 
 
 func _regrow() -> void:

@@ -33,11 +33,11 @@ grant_codes 253 4
 ground_pull 14 26
 heads 8 441
 home_facing 18 12
-host_checks 48 34
+host_checks 91 36
 hud_relics 44 13
 kitchen 29 5
 lava_swamp 26 15
-lobby_ready 53 28
+lobby_ready 69 41
 locks 51 14
 low_ceiling 18 18
 map_edge 238 28
@@ -63,6 +63,7 @@ relay_drop 21 81
 ride_gait 22 32
 ride_props 27 89
 roofs 62 20
+round_ends 37 42
 rules 133 22
 sara 25 23
 saves 62 11

@@ -10,6 +10,7 @@ extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const Models = preload("res://scripts/models.gd")
+const Settle = preload("res://scripts/prop_settle.gd")
 const TICK_MS := 60          # a kind at most this often...
 const REST := 4              # ...and four times as long as the last one took
 
@@ -44,6 +45,7 @@ static func make(kinds: Array, ms: int) -> Array:
 		out.append(PropLib.make_visual(k))
 		PropLib.make_shape(k)
 		PropLib.height(k)
+		Settle.kind(k)   # (what it comes to rest with: the round's first look at its props needs them all at once)
 	return out
 
 

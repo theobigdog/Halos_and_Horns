@@ -1844,7 +1844,8 @@ static func _dissolve_mat(src: Material) -> ShaderMaterial:
 	m.set_shader_parameter("use_tex", tex != null)
 	if tex:
 		m.set_shader_parameter("tex", tex)
-	_cache[key] = m
+	if src == null or src.resource_path != "":   # (one made in code may be that prop's alone: kept, it would stay for good)
+		_cache[key] = m
 	return m
 
 
