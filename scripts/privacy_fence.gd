@@ -614,6 +614,8 @@ static func _plate(w: float, y0: float, y1: float, thick: float, c: float, ear: 
 static func _lath(w: float, thick: float) -> ArrayMesh:
 	var fs := Faces.new()
 	fs.plate(PackedVector2Array([Vector2(-0.5, -w * 0.5), Vector2(0.5, -w * 0.5), Vector2(0.5, w * 0.5), Vector2(-0.5, w * 0.5)]), thick, 0.0, true)
+	for i in fs.uv2.size():
+		fs.uv2[i].x = 9.0   # (up by the top rail: no splashes and chips from the ground)
 	return fs.mesh()
 
 
@@ -680,7 +682,8 @@ void fragment() {
 	float mid = 1.0 - smoothstep(0.004, 0.015, py);
 	float wide = 1.0 - smoothstep(0.02, 0.06, py);
 	float age = wood == 1 ? 0.95 : (wood == 2 ? 0.4 : (wood == 3 ? 0.5 : 0.22));
-	vec3 col = base * COLOR.rgb;
+	vec3 own_tone = mix(vec3(1.0), COLOR.rgb, wood == 3 ? 0.35 : (wood == 2 ? 0.75 : 1.0));   // (paint covers most of it)
+	vec3 col = base * own_tone;
 	float shade; float h; float rough;
 	float knot = 0.0;
 	if (UV2.y > 0.5) {                                     // a sawn end: rings, and it drinks the rain
@@ -736,7 +739,7 @@ void fragment() {
 	if (wood == 1) {                                       // years of rain and sun
 		shade = 0.4 + 0.72 * shade;
 		float worn = ripple(g * vec2(0.7, 7.0) + 11.0);
-		col = mix(col, vec3(0.52, 0.45, 0.37) * COLOR.rgb, smoothstep(0.5, 0.8, worn) * 0.55);   // the brown it was
+		col = mix(col, vec3(0.52, 0.45, 0.37) * own_tone, smoothstep(0.5, 0.8, worn) * 0.55);   // the brown it was
 		col = mix(col, col * 1.13, smoothstep(0.55, 0.25, worn) * 0.6);
 		float lichen = smoothstep(0.62, 0.72, ripple(g * vec2(9.0, 26.0) + 17.0)) * smoothstep(0.5, 0.75, wg_n(g * vec2(1.3, 3.0) + 4.0));
 		col = mix(col, vec3(0.6, 0.63, 0.5), lichen * 0.35 * wide);
