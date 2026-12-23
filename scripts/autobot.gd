@@ -11,6 +11,9 @@
 # --watch-falls (measures how smoothly everyone else's falls are drawn here), --fps=N (draw at most N a second).
 # tests/test_shove_net.sh: --shove-probe=crate:8.3,books:5.2 (the demon hides as each in turn; the host shoves him and the
 # map's prop of that number the same way, that hard; everyone prints how the two were seen to go).
+# tests/test_comeback.sh: --comeback-probe=restaurant/oven (demons hide as that; everybody prints what they are and see),
+# --crash-at=60 (this game dies on the spot with 60 s of the hunt left), --leave-at=60 (it closes properly), --again (it
+# comes in after a crash), --hurt=Dan (the host hurts that demon and empties half its Hatred).
 extends Node
 
 const Skills = preload("res://scripts/skills.gd")
@@ -198,6 +201,9 @@ func _physics_process(delta: float) -> void:
 		p.test_input = {}
 		_shove_probe(p)
 		return
+	if options.has("comeback-probe"):
+		_comeback_probe(p)
+		return
 	if options.has("drop-probe") and main.role == "demon":
 		_drop_probe(delta, p)
 		return
@@ -250,6 +256,56 @@ func _physics_process(delta: float) -> void:
 		_play_demon(delta, p)
 	else:
 		_play_angel(delta, p)
+
+
+# --comeback-probe: twice a second, what this game's player is, what it sees of everybody else, and (the host) what it has
+# down for the others.
+var _probe_at := 0.0
+
+func _comeback_probe(p) -> void:
+	p.test_input = {}
+	var hunting: bool = main.state == main.State.HUNTING
+	var left: float = main.time_left if hunting else INF
+	if left <= float(options.get("crash-at", "-1")):
+		print("comeback: crashing")
+		OS.kill(OS.get_process_id())
+	if left <= float(options.get("leave-at", "-1")) and not _used.has("leave"):
+		_used["leave"] = true
+		print("comeback: leaving")
+		main.close_game()
+	if options.has("again"):
+		if _role_time > 3.0 and _role_time < 4.5:
+			p.test_input = {"dir": Vector2(0, -1)}   # (off it goes: do the others see it move?)
+	elif main.role == "demon" and _role_time > 1.5:
+		if not _used.has("hide"):
+			_used["hide"] = true
+			p.force_possess(str(options["comeback-probe"]))
+		elif _role_time > 2.5 and not _used.has("press"):
+			_used["press"] = true
+			p.try_animate()
+	var t := Time.get_ticks_msec() / 1000.0
+	if t < _probe_at:
+		return
+	_probe_at = t + 0.5
+	print("comeback-me %.1f %s form=%s health=%.2f hatred=%.0f pressed=%d wait=%.0f skills=%s names=%s" % [left, main.role, p.possessed_type, main.my_health,
+			p.hatred, p.anim_presses, p.skill_cd.get("possess", 0.0), "+".join(p.loadout["demon"]), ",".join(main.scoreboard_rows.map(func(r): return str(r[0])))])
+	var seen := []
+	for eid in main.net.remotes:
+		var r = main.net.remotes[eid]
+		seen.append("%d:%s:%s:%.1f/%.1f" % [eid, r.role, r.form, r.global_position.x, r.global_position.z])
+	seen.sort()
+	print("comeback-sees %.1f %s" % [left, " ".join(seen)])
+	if not main.net.is_host:
+		return
+	for id in main.net.peers:
+		var rec: Dictionary = main.net.peers[id]
+		if hunting and rec["name"] == options.get("hurt", "") and not _used.has("hurt") and left < main.net.hunt_time - 3.0:
+			_used["hurt"] = true
+			main.net.damage_player(id, 30)
+			rec["hatred"] = 45.0
+			rec["skill_ready"]["possess"] = main.net.now() + 500.0
+		if id != 1:
+			print("comeback-has %.1f %s %s form=%s health=%.2f hatred=%.0f eid=%d" % [left, rec["name"], rec["role"], rec["form"], rec["hp"], rec["hatred"], rec["eid"]])
 
 
 # --shove-probe: the host shoves the next of the list every SHOVE_EVERY s, by the round's clock. After those, in the hunt,
