@@ -109,9 +109,9 @@ static func _script_for(id: String) -> GDScript:
 		return _vehicles if _vehicles.BUILDERS.has(id) else null
 	if BUILDERS.has(id):
 		return load("res://scripts/refined_models.gd")
-	if _land == null:   # (rocks, hills and pines at the crowns' finish: Dec 23; its `live` is the switch)
+	if _land == null:   # (rocks, hills and pines at the crowns' finish: Dec 23)
 		_land = load("res://scripts/finish_land.gd")
-	if _land.live and _land.BUILDERS.has(id):
+	if _land.BUILDERS.has(id):
 		return _land
 	if id.begins_with("medieval/"):   # (the village's buildings: castle, church, tavern, market, homes... Dec 6)
 		if _village_a == null:
@@ -508,58 +508,9 @@ static func _hydrant(root: Node3D, _id: String) -> void:
 # curving out to a cobra-head lamp with a glowing lens underneath. (The KayKit one's footprint: the pole off to
 # one side, the head 1.2 m out.)
 static func _streetlight(root: Node3D, _id: String) -> void:
-	var Street: GDScript = load("res://scripts/finish_street.gd")   # (rebuilt Dec 23; the first one is below)
+	var Street: GDScript = load("res://scripts/finish_street.gd")
 	Street.streetlight(root)
 	_put(root, Street.streetlight_lens(), _glow(Color(1.0, 0.92, 0.75), 2.5), false).name = "Lens"
-	return
-	var parts := _cached("streetlight", func() -> Array:
-		var pole := CP._begin()
-		var grey := Color(0.32, 0.34, 0.36)
-		var px := -0.45   # the pole's x (the arm reaches to +x)
-		var base_col := func(i: int, _a: float) -> Color:
-			return grey.darkened(0.15 if i < 2 else 0.0)
-		var base_flute := func(i: int, a: float) -> float:
-			return 1.0 + (0.08 * absf(cos(a * 6.0)) if i == 4 else 0.0)
-		CP._lathe(pole, [[0.0, 0.0], [0.15, 0.0], [0.15, 0.05], [0.12, 0.08], [0.1, 0.5], [0.075, 0.6], [0.07, 0.62]], 16, base_col, Vector3(px, 0, 0), base_flute)
-		CP._lathe(pole, [[0.07, 0.62], [0.055, 3.7], [0.05, 3.75], [0.0, 3.76]], 14, func(_i, _a): return grey, Vector3(px, 0, 0))
-		for k in 4:
-			var a := TAU * k / 4.0 + PI / 4.0
-			CP._lathe(pole, [[0.0, 0.05], [0.02, 0.05], [0.02, 0.075], [0.0, 0.085]], 6, func(_i, _a): return grey.darkened(0.3),
-					Vector3(px + cos(a) * 0.12, 0, sin(a) * 0.12))
-		# the swan neck: up, over and out
-		var arm := []
-		for k in 13:
-			var t := float(k) / 12.0
-			var ang := t * PI * 0.62
-			arm.append(Vector3(px + 0.35 * (1.0 - cos(ang)) + t * t * 0.3, 3.62 + 0.45 * sin(ang) - t * t * 0.16, 0))
-		var radii := []
-		for k in arm.size():
-			radii.append(lerpf(0.045, 0.032, float(k) / (arm.size() - 1)))
-		CP._tube(pole, arm, radii, grey, 10)
-		# the cobra head: a long rounded shell, the lens underneath
-		var head_at: Vector3 = arm[arm.size() - 1] + Vector3(0.06, -0.03, 0)
-		var head := CP._begin()
-		for k in 10:
-			var t0 := float(k) / 10.0
-			var t1 := float(k + 1) / 10.0
-			var w0 := 0.13 * sin(PI * (0.15 + t0 * 0.85)) + 0.02
-			var w1 := 0.13 * sin(PI * (0.15 + t1 * 0.85)) + 0.02
-			for s in 8:
-				var a0 := PI * s / 8.0
-				var a1 := PI * (s + 1) / 8.0
-				var x0 := head_at.x - 0.2 + t0 * 0.42
-				var x1 := head_at.x - 0.2 + t1 * 0.42
-				var p00 := Vector3(x0, head_at.y + sin(a0) * w0 * 0.75, cos(a0) * w0)
-				var p01 := Vector3(x0, head_at.y + sin(a1) * w0 * 0.75, cos(a1) * w0)
-				var p10 := Vector3(x1, head_at.y + sin(a0) * w1 * 0.75, cos(a0) * w1)
-				var p11 := Vector3(x1, head_at.y + sin(a1) * w1 * 0.75, cos(a1) * w1)
-				CP._quad(head, p00, p10, p11, p01, grey.lightened(0.05), Vector3(0, sin((a0 + a1) * 0.5), cos((a0 + a1) * 0.5)))
-		var lens := CP._begin()
-		_rbox(lens, head_at + Vector3(0.02, -0.01, 0), Vector3(0.3, 0.02, 0.18), 0.07, Color(1.0, 0.95, 0.8))
-		return [CP._end(pole, false), CP._end(head, false), CP._end(lens, false)])
-	_put(root, parts[0], _paint(Color.WHITE, 0.45, 0.6))
-	_put(root, parts[1], _paint(Color.WHITE, 0.4, 0.5), false)
-	_put(root, parts[2], _glow(Color(1.0, 0.92, 0.75), 2.5), false)
 
 
 # The town dumpster, shut: a steel bin tapering a little toward the bottom, ribbed, a lip round the top, two

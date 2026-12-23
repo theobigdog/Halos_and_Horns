@@ -1005,18 +1005,6 @@ static func _strut(k: Dictionary, xf: Transform3D, sz: Vector2, d: float) -> voi
 		return [a.lerp(b, t) + Vector3((j - 1) * 0.0055, -0.012 * sin(PI * t), 0), Color(0.55, 0.13, 0.13), Vector2((j - 1) * 0.0055, t * a.distance_to(b))], Vector3.UP, 0.4)
 
 
-# Everything built into `from`, corner for corner.
-static func _pour(dst: SurfaceTool, from: SurfaceTool) -> void:
-	var arr := from.commit_to_arrays()
-	var g: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
-	for i in arr[Mesh.ARRAY_VERTEX].size():
-		dst.set_smooth_group(int(g[i].x))
-		dst.set_uv2(g[i])
-		dst.set_uv(arr[Mesh.ARRAY_TEX_UV][i])
-		dst.set_color(arr[Mesh.ARRAY_COLOR][i])
-		dst.add_vertex(arr[Mesh.ARRAY_VERTEX][i])
-
-
 # The profile swept round the opening, mitred at its corners.
 static func _moulding(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: float, bands: Array) -> void:
 	var outs := [Vector3.DOWN, Vector3.RIGHT, Vector3.UP, Vector3.LEFT]

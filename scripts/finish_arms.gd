@@ -1,7 +1,6 @@
 extends RefCounted
 # A round shield, a jousting lance and a crossbow, at the finish of the halos and horns (Dec 2026). armoury.gd's
-# _compose() sends weapon_shield_round, weapon_lance and weapon_crossbow here; what they replaced is still there
-# (g_shield_round, g_lance, g_crossbow). The painted boards and the cords are finish_banners.gd's.
+# _compose() sends weapon_shield_round, weapon_lance and weapon_crossbow here. The painted boards and the cords are finish_banners.gd's.
 
 const FinB = preload("res://scripts/finish_banners.gd")
 const FK = preload("res://scripts/fine_kit.gd")

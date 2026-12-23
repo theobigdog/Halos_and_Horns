@@ -47,7 +47,6 @@ const CORK := Color(0.8, 0.65, 0.42)
 const LINEN := Color("d6c7b8")     # (pillows: the bed's E action knows this colour on the KayKit model)
 const WOOL := Color("8d837c")      # (blankets)
 const GLASS := {"brown": Color(0.56, 0.3, 0.1), "green": Color(0.12, 0.5, 0.4)}
-const CLOTH := {"blue": Color(0.23, 0.44, 0.74), "red": Color(0.74, 0.14, 0.12)}
 const WHITE := Color(0.93, 0.91, 0.86)
 
 const BUILDERS := {
@@ -186,86 +185,6 @@ static func _tube_ends(st: SurfaceTool, pts: Array, radii: Array, col: Color, si
 			var a0 := TAU * j / sides
 			var a1 := TAU * (j + 1) / sides
 			CP._tri(st, pts[i], pts[i] + (side * cos(a0) + up * sin(a0)) * float(radii[i]), pts[i] + (side * cos(a1) + up * sin(a1)) * float(radii[i]), col, -t if i == 0 else t)
-	P.grp0(st)
-
-
-# A panel of boards: n of them side by side across x (or across z if `across_z`), filling s round c.
-static func _planks(st: SurfaceTool, c: Vector3, s: Vector3, n: int, col: Color, across_z := false, seed := 0) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 900 + seed
-	for i in n:
-		var shade := col.darkened(rng.randf_range(0.0, 0.14)).lightened(rng.randf_range(0.0, 0.05))
-		if across_z:
-			var bw := s.z / n
-			P.sb(st, c + Vector3(0.0, 0.0, -s.z * 0.5 + bw * (i + 0.5)), Vector3(s.x, s.y, bw - 0.008), minf(0.008, s.y * 0.3), shade, Basis(), 1)
-		else:
-			var bw := s.x / n
-			P.sb(st, c + Vector3(-s.x * 0.5 + bw * (i + 0.5), 0.0, 0.0), Vector3(bw - 0.008, s.y, s.z), minf(0.008, s.y * 0.3), shade, Basis(), 1)
-
-
-# A barrel vault: a half-oval roof over the rectangle w x d round c, `rise` high, the ridge along x.
-# `floor`: shut underneath too (a lid seen from below, or lifted). `on`: the size of the lid (centred on x = 0 and
-# c.z) a band strapped over it lies on: then only the band's feet past the lid are floored, and the caps' feet are
-# split where the lid's edge meets them, so every corner is shared.
-static func _vault(st: SurfaceTool, c: Vector3, w: float, d: float, rise: float, col: Color, caps := true, steps := 10, floor := false, on := Vector2.ZERO) -> void:
-	P.grp(st)
-	var pts := []
-	for i in steps + 1:
-		var a := PI * i / steps
-		pts.append(Vector2(cos(a) * d * 0.5, sin(a) * rise))
-	for i in steps:
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[i + 1]
-		var mid := (a + b) * 0.5
-		CP._quad(st, c + Vector3(-w * 0.5, a.y, a.x), c + Vector3(w * 0.5, a.y, a.x), c + Vector3(w * 0.5, b.y, b.x), c + Vector3(-w * 0.5, b.y, b.x),
-				col.darkened(0.06 * float(i % 2)), Vector3(0.0, mid.y / rise * d * 0.5, mid.x / (d * 0.5) * rise))
-	var split := floor and on.y > 0.0 and on.y < d - 0.001
-	if caps:
-		for sx: float in [-1.0, 1.0]:
-			P.grp(st)
-			var cen := c + Vector3(sx * w * 0.5, 0.0, 0.0)
-			for i in steps:
-				var a := cen + Vector3(0.0, pts[i].y, pts[i].x)
-				var b := cen + Vector3(0.0, pts[i + 1].y, pts[i + 1].x)
-				if split and (i == 0 or i == steps - 1):
-					var q := cen + Vector3(0.0, 0.0, on.y * 0.5 * (1.0 if i == 0 else -1.0))
-					if i == 0:
-						CP._tri(st, cen, q, b, col.darkened(0.1), Vector3(sx, 0, 0))
-						CP._tri(st, q, a, b, col.darkened(0.1), Vector3(sx, 0, 0))
-					else:
-						CP._tri(st, cen, a, q, col.darkened(0.1), Vector3(sx, 0, 0))
-						CP._tri(st, q, a, b, col.darkened(0.1), Vector3(sx, 0, 0))
-				else:
-					CP._tri(st, cen, a, b, col.darkened(0.1), Vector3(sx, 0, 0))
-	if floor:
-		P.grp(st)
-		var under := col.darkened(0.3)
-		var x0 := c.x - w * 0.5
-		var x1 := c.x + w * 0.5
-		var at := func(x: float, z: float) -> Vector3: return Vector3(x, c.y, z)
-		if on == Vector2.ZERO:
-			for sz: float in [-1.0, 1.0]:   # (split at the middle, where the caps' fans meet their feet)
-				CP._quad(st, at.call(x0, c.z), at.call(x1, c.z), at.call(x1, c.z + sz * d * 0.5), at.call(x0, c.z + sz * d * 0.5), under, Vector3.DOWN)
-		else:
-			var ix0 := clampf(-on.x * 0.5, x0, x1)
-			var ix1 := clampf(on.x * 0.5, x0, x1)
-			for sz: float in [-1.0, 1.0]:
-				# the foot past the lid's front (or back) edge: one fan, its outer edge whole like the vault's own
-				var zo := c.z + sz * d * 0.5
-				var zi := c.z + sz * on.y * 0.5
-				var poly := [at.call(x0, zo), at.call(x0, zi)]
-				if ix0 > x0 + 0.0005:
-					poly.append(at.call(ix0, zi))
-				if ix1 < x1 - 0.0005:
-					poly.append(at.call(ix1, zi))
-				poly.append_array([at.call(x1, zi), at.call(x1, zo)])
-				for i in range(1, poly.size() - 1):
-					CP._tri(st, poly[0], poly[i], poly[i + 1], under, Vector3.DOWN)
-				# and alongside the lid's end, where the band runs past it
-				if ix0 > x0 + 0.0005:
-					CP._quad(st, at.call(x0, c.z), at.call(ix0, c.z), at.call(ix0, zi), at.call(x0, zi), under, Vector3.DOWN)
-				if ix1 < x1 - 0.0005:
-					CP._quad(st, at.call(ix1, c.z), at.call(x1, c.z), at.call(x1, zi), at.call(ix1, zi), under, Vector3.DOWN)
 	P.grp0(st)
 
 
@@ -574,117 +493,11 @@ static func g_flame(k: Dictionary, at: Vector3, s := 1.0) -> void:
 			{"seed": fposmod(at.x * 3.1 + at.z * 1.7 + at.y, 1.0), "embers": 0.5 if s > 2.0 else 0.0})
 
 
-# A sword hanging point down from xf (the cross-guard at xf, the blade below it, the grip above): len overall.
-static func g_sword(k: Dictionary, xf: Transform3D, len := 1.2, metal := Color(0.75, 0.77, 0.8), fittings := IRON, broken := false) -> void:
-	var blade := len * (0.4 if broken else 0.78)
-	_in(k, "steel", xf, func(t: SurfaceTool):
-		var pts := [Vector2(-0.045, 0.0), Vector2(0.045, 0.0), Vector2(0.036, blade * 0.86), Vector2(0.0, blade), Vector2(-0.036, blade * 0.86)]
-		if broken:
-			pts = [Vector2(-0.045, 0.0), Vector2(0.045, 0.0), Vector2(0.04, blade * 0.9), Vector2(0.01, blade), Vector2(-0.015, blade * 0.86), Vector2(-0.04, blade * 0.95)]
-		# (the outline is across and along the blade: hang it point down, flat to the wall)
-		P.into(t, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), func(tt: SurfaceTool):
-			P.slab(tt, pts, -0.008, 0.008, metal, Vector3.ZERO, metal.darkened(0.2))
-			P.hbox(tt, Vector3(0.0, 0.0085, blade * 0.4), Vector3(0.012, 0.001, blade * 0.75), metal.darkened(0.25))))   # the fuller
-	_in(k, "gold" if fittings == GOLD else "iron", xf, func(t: SurfaceTool):
-		P.sb(t, Vector3(0, 0.0, 0), Vector3(0.3, 0.04, 0.045), 0.014, fittings, Basis(), 2)
-		P.lathe(t, [[0.0, 0.0, fittings], [0.045, 0.0], [0.055, 0.03], [0.045, 0.07], [0.0, 0.085]], Vector3(0, len * 0.2, 0), 10))
-	_in(k, "cloth", xf, func(t: SurfaceTool):
-		P.lathe(t, [[0.022, 0.0, Color(0.28, 0.17, 0.1)], [0.026, 0.05], [0.022, 0.1], [0.026, 0.15], [0.02, len * 0.2]], Vector3(0, 0.02, 0), 8))
-
-
-# A heater shield hung flat to the wall, its middle at xf, facing +z: boards under paint, an iron rim, a cross
-# of straps and a boss.
-static func g_shield(k: Dictionary, xf: Transform3D, w: float, h: float, field := Color(0.55, 0.33, 0.22), metal := IRON, split := false) -> void:
-	var half := []   # the right-hand half of the outline (x >= 0), from the top middle round to the point
-	half.append(Vector2(0.0, h * 0.5))
-	half.append(Vector2(w * 0.46, h * 0.5))
-	half.append(Vector2(w * 0.5, h * 0.44))
-	for j in 9:
-		var a := PI * 0.5 * j / 8.0
-		half.append(Vector2(w * 0.5 * cos(a), h * 0.1 - h * 0.6 * sin(a)))
-	var outline := half.duplicate()
-	for j in range(half.size() - 2, 0, -1):
-		outline.append(Vector2(-half[j].x, half[j].y))
-	var mb := "gold" if metal == GOLD else "iron"
-	var stand := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)   # (outline: x and height; +90 degrees stands a slab up facing +z)
-	var flat := []
-	for q: Vector2 in outline:
-		flat.append(Vector2(q.x, -q.y))
-	_in(k, "wood", xf * stand, func(t: SurfaceTool):
-		P.slab(t, flat, 0.0, 0.05, field, Vector3.ZERO, OAK_D)
-		for j in range(-2, 3):   # the boards it is made of
-			if j != 0:
-				P.hbox(t, Vector3(w * 0.17 * j, 0.0505, -h * 0.05), Vector3(0.006, 0.001, h * (0.8 - 0.12 * absf(j))), field.darkened(0.3))
-		if split:   # hacked: a gash down from the top edge
-			P.hbox(t, Vector3(w * 0.12, 0.051, -h * 0.28), Vector3(0.03, 0.002, h * 0.42), Color(0.12, 0.08, 0.06), Basis(Vector3.UP, 0.12)))
-	_in(k, mb, xf * stand, func(t: SurfaceTool):
-		for j in flat.size():
-			var a: Vector2 = flat[j]
-			var b: Vector2 = flat[(j + 1) % flat.size()]
-			P.tube(t, [Vector3(a.x, 0.03, a.y), Vector3(b.x, 0.03, b.y)], 0.028, metal, 6)
-		P.hbox(t, Vector3(0.0, 0.056, -h * 0.02), Vector3(w * 0.09, 0.012, h * 0.92), metal.darkened(0.05))
-		P.hbox(t, Vector3(0.0, 0.056, -h * 0.2), Vector3(w * 0.94, 0.012, w * 0.09), metal.darkened(0.05))
-		P.lathe(t, [[0.11, 0.06, metal.darkened(0.1)], [0.1, 0.075, metal.lightened(0.08)], [0.06, 0.11], [0.0, 0.125]], Vector3(0.0, 0.0, -h * 0.2), 14)
-		for q: Vector2 in [Vector2(0, -0.42), Vector2(0, 0.22), Vector2(-0.4, -0.2), Vector2(0.4, -0.2)]:
-			_rivet(t, Vector3(q.x * w, 0.062, q.y * h), Vector3.UP, 0.016, metal.darkened(0.3)))
-
-
-# A banner hung from a rod, its bottom middle at xf, facing +z: w wide, h tall, heavy cloth that hangs in folds and
-# ends in a swallow tail. pattern: "" plain, "A" quartered with white, "B" white over colour, "C" a coloured chief
-# on white. The rod is `rod` wide (0: none, when several banners share one).
-static func g_banner(k: Dictionary, xf: Transform3D, w: float, h: float, colour: String, pattern := "", rod := -1.0) -> void:
-	var col: Color = CLOTH[colour]
-	var top := h - 0.09
-	var cols := 8
-	var rows := 12
-	_in(k, "flag", xf, func(t: SurfaceTool):
-		var pt := func(i: int, j: int) -> Vector3:
-			var u := float(i) / cols
-			var v := float(j) / rows
-			var bottom := 0.04 + 0.22 * (1.0 - absf(2.0 * u - 1.0))   # (a swallow tail: the middle is cut up into a V)
-			return Vector3((u - 0.5) * w * (1.0 - 0.04 * v), lerpf(top, bottom, v), 0.03 + (0.035 * sin(u * TAU * 1.5 + v * 3.0) + 0.02 * sin(u * 9.0 - v * 5.0)) * (0.25 + 0.75 * v))
-		for j in rows:
-			for i in cols:
-				var u := (i + 0.5) / cols
-				var v := (j + 0.5) / rows
-				var c := col
-				match pattern:
-					"A": c = col if (u < 0.5) == (v < 0.5) else WHITE
-					"B": c = WHITE if v < 0.5 else col
-					"C": c = col if v < 0.334 else WHITE
-				if i == 0 or i == cols - 1:
-					c = c.darkened(0.22)   # a woven border down each side
-				CP._quad(t, pt.call(i, j), pt.call(i + 1, j), pt.call(i + 1, j + 1), pt.call(i, j + 1), c, Vector3.BACK)
-		# the sleeve the rod goes through
-		P.sb(t, Vector3(0, h - 0.06, 0.03), Vector3(w * 0.98, 0.09, 0.05), 0.02, col.darkened(0.12) if pattern != "B" else WHITE.darkened(0.1), Basis(), 2))
-	if rod != 0.0:
-		g_rod(k, xf * Transform3D(Basis(), Vector3(0, h - 0.06, 0.03)), w + 0.02 if rod < 0.0 else rod)
-
-
-# A banner rod (along x, its middle at xf) with a turned finial each end, on two iron wall brackets.
-static func g_rod(k: Dictionary, xf: Transform3D, len: float) -> void:
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		# (the rod's ends are the finials' own floors)
-		P.tube(t, [Vector3(-len * 0.5, 0, 0), Vector3(len * 0.5, 0, 0)], 0.022, OAK_D, 8, 0)
-		for sx: float in [-1.0, 1.0]:
-			P.into(t, Transform3D(Basis(Vector3.BACK, -PI * 0.5 * sx), Vector3(sx * len * 0.5, 0, 0)), func(tt: SurfaceTool):
-				P.lathe(tt, [[0.0, 0.0, OAK_D.darkened(0.1)], [0.022, 0.0, OAK_D], [0.034, 0.008], [0.02, 0.02], [0.034, 0.036], [0.018, 0.052], [0.0, 0.06]], Vector3.ZERO, 10)))
-	_in(k, "iron", xf, func(t: SurfaceTool):
-		for sx: float in [-1.0, 1.0]:
-			P.tube(t, [Vector3(sx * (len * 0.5 - 0.1), 0.0, -0.12), Vector3(sx * (len * 0.5 - 0.1), 0.0, 0.0)], 0.012, IRON, 6)
-			P.sb(t, Vector3(sx * (len * 0.5 - 0.1), 0.0, -0.125), Vector3(0.06, 0.1, 0.012), 0.004, IRON_D, Basis(), 1)
-			CP._ring(t, Vector3(sx * (len * 0.5 - 0.1), 0.0, 0.0), 0.03, 0.008, IRON, 10, 4))
-
-
 # ---------------------------------------------------------------- every piece
 
 # (banners, shields with swords: finish_banners.gd)
 static func _finished(root: Node3D, id: String) -> void:
-	var fin: GDScript = load("res://scripts/finish_banners.gd")
-	if fin.live:
-		fin.piece(root, id)
-	else:
-		_piece(root, id)
+	load("res://scripts/finish_banners.gd").piece(root, id)
 
 
 static func _piece(root: Node3D, id: String) -> void:
@@ -724,24 +537,6 @@ static func _table_spread(k: Dictionary, xf: Transform3D, len: float, seed: int)
 
 static func _compose(k: Dictionary, name: String) -> void:
 	var here := Transform3D.IDENTITY
-	if name.begins_with("banner_"):
-		var colour := name.get_slice("_", name.get_slice_count("_") - 1)
-		if "triple" in name:
-			g_rod(k, _t(Vector3(0, 2.34, 0.03)), 2.6)
-			g_banner(k, _t(Vector3(-0.9, 0.5, 0)), 0.7, 1.9, colour, "", 0.0)
-			g_banner(k, here, 0.9, 2.4, colour, "", 0.0)
-			g_banner(k, _t(Vector3(0.9, 0.5, 0)), 0.7, 1.9, colour, "", 0.0)
-		elif "thin" in name:
-			g_banner(k, here, 0.6, 2.38, colour)
-		elif "shield" in name:
-			g_banner(k, here, 1.1, 2.4, colour)
-			g_sword(k, Transform3D(Basis(Vector3.BACK, 0.75), Vector3(-0.45, 1.75, 0.1)), 1.5)
-			g_sword(k, Transform3D(Basis(Vector3.BACK, -0.75), Vector3(0.45, 1.75, 0.1)), 1.5)
-			g_shield(k, _t(Vector3(0, 1.35, 0.12)), 0.72, 0.9)
-		else:
-			var pattern := name.get_slice("_", 1).trim_prefix("pattern") if "pattern" in name else ""
-			g_banner(k, here, 1.0, 2.4, colour, pattern)
-		return
 	if name.begins_with("bottle_"):
 		g_bottle(k, here, name.get_slice("_", 1), name.get_slice("_", name.get_slice_count("_") - 1), "labeled" in name)
 		return
@@ -920,11 +715,3 @@ static func _compose(k: Dictionary, name: String) -> void:
 				P.sb(t, Vector3(0, 0.3, -0.21), Vector3(0.12, 0.3, 0.02), 0.006, IRON_D, Basis(), 1)
 				CP._ring(t, lean * Vector3(0, 0.3, 0), 0.045, 0.012, IRON, 12, 5)
 				P.tube(t, [Vector3(0, 0.3, -0.2), lean * Vector3(0, 0.3, -0.05)], 0.014, IRON, 6))
-		"sword_shield", "sword_shield_gold", "sword_shield_broken":
-			var gold := name.ends_with("_gold")
-			var broken := name.ends_with("_broken")
-			var metal := GOLD if gold else IRON
-			g_sword(k, Transform3D(Basis(Vector3.BACK, 0.9 if not broken else 0.3), Vector3(-0.5 if not broken else -0.2, 0.92 if not broken else 1.25, 0.04)), 1.55, Color(0.75, 0.77, 0.8), metal, broken)
-			if not broken:
-				g_sword(k, Transform3D(Basis(Vector3.BACK, -0.9), Vector3(0.5, 0.92, 0.04)), 1.55, Color(0.75, 0.77, 0.8), metal)
-			g_shield(k, _t(Vector3(0, 0.62, 0.08)), 0.9, 1.15, Color(0.7, 0.16, 0.12) if gold else Color(0.55, 0.33, 0.22), metal, broken)

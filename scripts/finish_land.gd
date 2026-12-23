@@ -1,6 +1,6 @@
 # Rocks, hills and pines at the finish of the hand-built crowns (Ted, Dec 23: "the same level of finish please").
 # They replace refined_village_c.gd's `_land` and refined_trees.gd's `_pine`, with the same sizes, footprints and heights
-# to stand on; those builders stay (what isn't in BUILDERS below still uses them). `live` is the switch.
+# to stand on.
 #
 #   Stone    a block is a convex shape cut from planes, every edge of it broken off (_solid): flat faces, worn edges. Loose
 #            rocks are the old boulder's own planes, split along its bedding and joints. A hill's side is hundreds of
@@ -18,8 +18,6 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const Timber = preload("res://scripts/refined_timber.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const MossGL = preload("res://scripts/moss_glsl.gd")
-
-static var live := true
 
 const BUILDERS := {
 	"medieval/rock_single_A": "_rock", "medieval/rock_single_B": "_rock", "medieval/rock_single_C": "_rock",

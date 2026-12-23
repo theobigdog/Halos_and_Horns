@@ -29,7 +29,6 @@ const IRON_W := Color(0.4, 0.41, 0.43, 0.3)
 const GILT := Color(0.9, 0.68, 0.27, 0.0)
 const SOFT := ["x_bullion", "x_stitch", "x_galloon"]   # (nothing stands on these: the cloth under them is what is solid)
 
-static var live := true   # (false: the pieces these replaced, to compare)
 static var _arm: GDScript
 static var _coarse := 1.0   # (over 1: fewer triangles in what is sewn on, for the flags, which carry it on both sides)
 

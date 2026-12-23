@@ -1927,14 +1927,6 @@ const SKIRTING := [[0.015, 0.0], [0.015, 0.094], [0.0125, 0.107], [0.004, 0.119]
 const RAIL := [[-0.004, 1.193], [0.007, 1.195], [0.0135, 1.201], [0.015, 1.212], [0.0135, 1.227], [0.007, 1.238], [-0.004, 1.246]]
 
 
-static func _wall_face(st: SurfaceTool, pts: Array, us: Array, out: Vector3) -> void:
-	FK.grp(st)
-	var q := []
-	for i in pts.size():
-		q.append([pts[i], TEAL, Vector2(us[i], pts[i].y)])
-	FK.quad(st, q[0], q[1], q[2], q[3], out)
-
-
 # A length of moulding along a wall from x0 to x1 on side sg. (Its color changes at the dado: the shader reads it.)
 static func _trim(st: SurfaceTool, prof: Array, x0: float, x1: float, sg: float, z0: float, seed: float) -> void:
 	FK.grp(st, seed)
@@ -2259,4 +2251,3 @@ static func _paper_shelf(k: Dictionary, full: bool) -> void:
 		FK.place(k, Transform3D(Basis(), Vector3(-0.52, 0.8, 0.0)), func(kk: Dictionary) -> void: FW.jar(kk, "B", 0.19, 0.49))
 		FK.place(k, Transform3D(Basis(), Vector3(-0.08, 0.8, 0.0)), func(kk: Dictionary) -> void: FW.jar(kk, "C", 0.19, 0.41))
 		FK.place(k, Transform3D(Basis(), Vector3(0.45, 0.8, 0.0)), func(kk: Dictionary) -> void: FW.jar(kk, "A", 0.19, 0.49))
-

@@ -807,156 +807,17 @@ const BAG_A := Vector3(0.56, 0.78, 0.5)
 const BAG_B := Vector3(0.36, 0.56, 0.32)
 const BAG_BLACK := Color(0.07, 0.072, 0.08)
 const BAG_WHITE := Color(0.88, 0.88, 0.86)
-const BAG_RED := Color(0.78, 0.1, 0.09)
 
 
 static func _trash(root: Node3D, id: String) -> void:
 	var white := id == "city/trash_B"
-	if Street != null:   # (rebuilt Dec 23; the first ones are below)
-		var fine: Array = RM._cached("city_trash_B_fine" if white else "city_trash_A_fine", func() -> Array:
-			var bt := Street.FK.begin()
-			Street.bag(bt, Transform3D(), BAG_WHITE if white else BAG_BLACK, 4402 if white else 4401, 34, 60, white)
-			return [_fit(CP._end(bt, true), BAG_B if white else BAG_A)])
-		var bm := RM._put(root, fine[0], Street.material("s_bag"))
-		bm.name = "Bag"
-		bm.set_meta("clean", true)
-		return
-	var made: Array = RM._cached("city_" + id.get_slice("/", 1) + "_up", func() -> Array:
-		var st := P.begin()
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 4402 if white else 4401
-		bag(st, Transform3D(), BAG_WHITE if white else BAG_BLACK, white, rng, 24, 32)
-		return [_fit(CP._end(st, true), BAG_B if white else BAG_A)])
-	var m := RM._put(root, made[0], bag_material(white))
-	m.name = "Bag"
-
-
-static func bag_material(white: bool) -> StandardMaterial3D:
-	return RM._paint(Color.WHITE, 0.4 if white else 0.24, 0.0)
-
-
-# One bag into st through xf, about 1 unit tall (0.62 across) before it is fitted: its bottom at y = 0, standing up.
-# white: the drawstring kitchen bag (red ties), else the knotted bin bag. lat / lon: rings up it and steps round.
-static func bag(st: SurfaceTool, xf: Transform3D, col: Color, white: bool, rng: RandomNumberGenerator, lat := 24, lon := 32) -> void:
-	var neck_y := 0.86 if not white else 0.9
-	var neck_r := 0.035 if not white else 0.075
-	var ph := rng.randf() * TAU
-	var bumps := []
-	for i in 9:
-		var ba := rng.randf() * TAU
-		bumps.append([Vector3(cos(ba) * 0.3, rng.randf_range(0.12, 0.62), sin(ba) * 0.3), rng.randf_range(0.12, 0.22), rng.randf_range(0.025, 0.06)])
-	var creases := []   # (a line on the bag: a plane through it, a width and a depth)
-	for i in 11:
-		var cn := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.7, 0.7), rng.randf_range(-1.0, 1.0)).normalized()
-		creases.append([cn, rng.randf_range(-0.25, 0.25) + cn.y * 0.45, rng.randf_range(0.01, 0.022), rng.randf_range(0.008, 0.02)])
-	var pt := func(i: int, j: int) -> Vector3:
-		var t := float(i) / lat                 # 0 the middle of its bottom, 1 the neck
-		var a := TAU * float(j % lon) / lon
-		var y: float
-		var r: float
-		if t < 0.14:   # the bottom: flat on the ground, rounding up into the sides
-			var u := t / 0.14
-			r = 0.33 * sin(u * PI * 0.5) + 0.02
-			y = 0.07 * (1.0 - cos(u * PI * 0.5))
-		else:
-			var u := (t - 0.14) / 0.86
-			y = lerpf(0.07, neck_y, u)
-			var sh := smoothstep(0.42, 1.0, u)                                       # the shoulders drawn in
-			r = lerpf(0.33 + 0.06 * sin(u * PI * 0.9), neck_r, pow(sh, 1.15))
-			r *= 1.0 + 0.1 * pow(1.0 - u, 3.0)                                     # slumped wide at the bottom
-			var pleat := 0.5 + 0.5 * sin(a * (11.0 if white else 9.0) + ph + u * 2.0)   # gathered pleats to the neck
-			r *= 1.0 - pleat * 0.28 * smoothstep(0.55, 0.97, u)
-		r *= 1.0 + sin(a * 3.0 + ph) * 0.035 + sin(a * 2.0 - ph * 0.7 + t * 4.0) * 0.03
-		var p := Vector3(cos(a) * r, y, sin(a) * r)
-		if t > 0.1 and t < 0.92:
-			var room := smoothstep(0.1, 0.3, t) * (1.0 - smoothstep(0.7, 0.92, t))
-			for b: Array in bumps:                                                # what is inside pushing through
-				var dd: float = (p - (b[0] as Vector3)).length()
-				p += Vector3(p.x, 0.0, p.z).normalized() * float(b[2]) * exp(-dd * dd / (float(b[1]) * float(b[1]))) * room
-			for c: Array in creases:                                              # long creases in the stretched plastic
-				var off: float = (p.dot(c[0] as Vector3) - float(c[1])) / float(c[2])
-				p -= Vector3(p.x, 0.0, p.z).normalized() * float(c[3]) * exp(-off * off) * room
-		return p
-	var put := func(p: Vector3) -> Vector3: return xf * p
-	for i in lat:
-		for j in lon:
-			var v00: Vector3 = pt.call(i, j)
-			var v01: Vector3 = pt.call(i, j + 1)
-			var v10: Vector3 = pt.call(i + 1, j)
-			var v11: Vector3 = pt.call(i + 1, j + 1)
-			var shade := col.lerp(col.lightened(0.07), 0.5 + 0.5 * sin(TAU * j / lon * 9.0 + ph)) if i > lat * 0.6 else col
-			var out := xf.basis * Vector3((v00 + v11).x, 0.0, (v00 + v11).z)
-			if i == 0:
-				CP._tri(st, put.call(v00), put.call(v10), put.call(v11), shade, xf.basis * Vector3.DOWN)
-			else:
-				CP._quad(st, put.call(v00), put.call(v10), put.call(v11), put.call(v01), shade, out if out.length() > 0.001 else xf.basis * Vector3.UP)
-	var top := Vector3(0, neck_y, 0)
-	# (the neck's mouth closed over, under the knot or the frill)
-	var ring_top := []
-	for j in lon:
-		ring_top.append(pt.call(lat, j))
-	P.grp(st)
-	for j in lon:
-		CP._tri(st, xf * (ring_top[j] as Vector3), xf * (ring_top[(j + 1) % lon] as Vector3), xf * Vector3(0, neck_y - 0.015, 0), col.darkened(0.3), xf.basis * Vector3.UP)
-	if not white:
-		# twisted into a knot: a lumpy knob, two tied ears flopping over, and the crumpled end sticking up out of it
-		P.grp(st)
-		P.into(st, xf, func(t: SurfaceTool) -> void:
-			P.blob(t, top + Vector3(0, -0.02, 0), Vector3(0.055, 0.05, 0.05), col, 0.3, ph, col.lightened(0.06), 6)
-			for e: float in [-1.0, 1.0]:
-				P.grp(t)
-				var base := top + Vector3(e * 0.02, 0.05, 0.0)
-				var tip := base + Vector3(e * 0.13, 0.05, 0.05 * e)
-				var mid := (base + tip) * 0.5 + Vector3(0, 0.05, 0)
-				var side := Vector3(0, 0, 0.045)
-				CP._quad(t, base - side * 0.5, mid - side, mid + side, base + side * 0.5, col, Vector3(-e * 0.3, 1, 0))
-				CP._quad(t, mid - side, tip - side * 0.5 + Vector3(0, -0.04, 0), tip + side * 0.5 + Vector3(0, -0.04, 0), mid + side, col, Vector3(e * 0.4, 1, 0))
-				CP._quad(t, base + side * 0.5, mid + side, mid - side, base - side * 0.5, col.darkened(0.2), Vector3(e * 0.3, -1, 0))
-				CP._quad(t, mid + side, tip + side * 0.5 + Vector3(0, -0.04, 0), tip - side * 0.5 + Vector3(0, -0.04, 0), mid - side, col.darkened(0.2), Vector3(-e * 0.4, -1, 0))
-			P.grp(t)
-			for k in 5:   # the crumpled tuft: thin twisted flags of plastic
-				var ka := ph + k * TAU / 5.0
-				var b0 := top + Vector3(cos(ka) * 0.012, 0.045, sin(ka) * 0.012)
-				var b1 := b0 + Vector3(cos(ka) * 0.035, 0.07 + 0.02 * (k % 2), sin(ka) * 0.035)
-				var sd := Vector3(-sin(ka), 0.0, cos(ka)) * 0.018
-				CP._quad(t, b0 - sd, b1 - sd * 0.3, b1 + sd * 0.3, b0 + sd, col.lightened(0.04), Vector3(cos(ka), 0.3, sin(ka)))
-				CP._quad(t, b0 + sd, b1 + sd * 0.3, b1 - sd * 0.3, b0 - sd, col.darkened(0.15), -Vector3(cos(ka), 0.3, sin(ka)))
-			P.grp0(t))
-	else:
-		# the drawstring: a ruffled rim of white plastic round the neck, and the red ties up out of it, knotted
-		P.into(st, xf, func(t: SurfaceTool) -> void:
-			P.grp(t)
-			var n := 22
-			for k in n:   # the rim: a frilled collar standing up
-				var a0 := TAU * k / n
-				var a1 := TAU * (k + 1) / n
-				var f0 := 1.0 + 0.35 * float(k % 2)
-				var f1 := 1.0 + 0.35 * float((k + 1) % 2)
-				var q0 := top + Vector3(cos(a0) * neck_r, -0.01, sin(a0) * neck_r)
-				var q1 := top + Vector3(cos(a1) * neck_r, -0.01, sin(a1) * neck_r)
-				var q2 := top + Vector3(cos(a1) * neck_r * 1.5 * f1, 0.055, sin(a1) * neck_r * 1.5 * f1)
-				var q3 := top + Vector3(cos(a0) * neck_r * 1.5 * f0, 0.055, sin(a0) * neck_r * 1.5 * f0)
-				var o := Vector3(cos((a0 + a1) * 0.5), 0.4, sin((a0 + a1) * 0.5))
-				CP._quad(t, q0, q1, q2, q3, col.lightened(0.03), o)
-				CP._quad(t, q0, q3, q2, q1, col.darkened(0.12), -o)
-			P.grp(t)
-			# the red drawstring hem showing round the neck
-			CP._quad(t, top + Vector3(-neck_r, -0.012, 0.0), top + Vector3(0.0, -0.012, neck_r), top + Vector3(0.0, 0.004, neck_r), top + Vector3(-neck_r, 0.004, 0.0), BAG_RED, Vector3(-1, 0, 1))
-			CP._quad(t, top + Vector3(0.0, -0.012, neck_r), top + Vector3(neck_r, -0.012, 0.0), top + Vector3(neck_r, 0.004, 0.0), top + Vector3(0.0, 0.004, neck_r), BAG_RED, Vector3(1, 0, 1))
-			for e: float in [-1.0, 1.0]:   # the two ties: flat red bands rising from each side, crossing into a knot
-				var pts := [top + Vector3(e * neck_r, 0.0, 0.0), top + Vector3(e * neck_r * 1.3, 0.09, 0.01), top + Vector3(e * neck_r * 0.9, 0.17, 0.02),
-						top + Vector3(e * 0.02, 0.23, 0.01), top + Vector3(-e * 0.02, 0.27, 0.0)]
-				for q in pts.size() - 1:
-					var p0: Vector3 = pts[q]
-					var p1: Vector3 = pts[q + 1]
-					var wv := Vector3(0, 0, 0.024 - 0.003 * q)
-					var o := (p1 - p0).cross(wv).normalized()
-					CP._quad(t, p0 - wv, p1 - wv, p1 + wv, p0 + wv, BAG_RED, o)
-					CP._quad(t, p0 + wv, p1 + wv, p1 - wv, p0 - wv, BAG_RED.darkened(0.2), -o)
-			P.grp(t)
-			P.blob(t, top + Vector3(0, 0.215, 0.01), Vector3(0.024, 0.02, 0.022), BAG_RED, 0.2, ph, BAG_RED, 5)
-			P.grp0(t))
-	P.grp0(st)
+	var fine: Array = RM._cached("city_trash_B_fine" if white else "city_trash_A_fine", func() -> Array:
+		var bt := Street.FK.begin()
+		Street.bag(bt, Transform3D(), BAG_WHITE if white else BAG_BLACK, 4402 if white else 4401, 34, 60, white)
+		return [_fit(CP._end(bt, true), BAG_B if white else BAG_A)])
+	var bm := RM._put(root, fine[0], Street.material("s_bag"))
+	bm.name = "Bag"
+	bm.set_meta("clean", true)
 
 
 # Scale and move a mesh so its box is exactly `size`, standing on the ground, centred.
