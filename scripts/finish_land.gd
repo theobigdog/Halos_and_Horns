@@ -2538,6 +2538,7 @@ static func _pipe(b: Bag, pts: Array, radii: Array, up: Vector3, flat: float, si
 
 
 static func _palm(root: Node3D) -> void:
+	var street: GDScript = load("res://scripts/finish_street.gd")
 	var made: Array = RM._cached("fl_palm", func() -> Array:
 		var bark := Bag.new()
 		var leaf := Bag.new()
@@ -2545,14 +2546,14 @@ static func _palm(root: Node3D) -> void:
 		_palm_crown(bark, leaf)
 		# (its coconuts are the prop's own, so Creative shows what a game hangs there)
 		var tmp := Node3D.new()
-		CP._coconut(tmp)
+		street.coconut(tmp)
 		var st := SurfaceTool.new()
 		for at: Vector3 in load("res://scripts/trees.gd").coconut_spots():
 			for c in tmp.get_children():
 				st.append_from((c as MeshInstance3D).mesh, 0, Transform3D(Basis(), at - Vector3(0, 0.11, 0)))
 		tmp.free()
 		return [bark.mesh(), leaf.mesh(), st.commit()])
-	var mats := [_palm_material(false), _palm_material(true), CP._vmat("wood", 0.92)]
+	var mats := [_palm_material(false), _palm_material(true), street.material("s_stalk")]
 	for k in 3:
 		var mi := MeshInstance3D.new()
 		mi.name = ["Trunk", "Green", "Coconuts"][k]

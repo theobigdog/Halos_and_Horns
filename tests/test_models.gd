@@ -1700,6 +1700,13 @@ func _run() -> void:
 	# a palm's coconuts: painted on in Creative, real loose props in a game
 	var n42_palm: Node3D = HollowBuildings.make("palm", 0)
 	check(n42_palm.has_node("Coconuts") and n42_Trees.coconut_spots().size() == 4, "a palm has coconuts under its crown")
+	var n42_nut := Node3D.new()
+	load("res://scripts/classic_props.gd").make("coconut", n42_nut)
+	var n42_one: MeshInstance3D = n42_nut.find_children("*", "MeshInstance3D", true, false)[0]
+	var n42_four: MeshInstance3D = n42_palm.get_node("Coconuts")
+	check(n42_four.mesh.get_faces().size() == n42_one.mesh.get_faces().size() * 4 and n42_four.material_override == n42_one.material_override,
+			"and they are the coconut prop's own")
+	n42_nut.free()
 	n42_palm.free()
 	# Shift + wheel turns what you're about to place; arrow keys nudge the selected piece
 	ed.placing = "model:dungeon/wall"

@@ -44,7 +44,7 @@ map_edge 238 28
 map_later 14 21
 map_same 17 250
 maps.sh 12 104
-models 1210 139
+models 1212 139
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 12
