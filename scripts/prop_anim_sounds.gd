@@ -71,6 +71,23 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"foam_more": buf = _foam_spray(rng, 0.3)   # (a press while it sprays: carries straight on)
 			"o_hm": buf = _hm(rng)   # (Dec 21: the demon in the outhouse)
 			"s_bounce": buf = _ball_bounce(rng)   # (Dec 21: sports_props.gd)
+			"y_putter": buf = _putter(rng)   # (Dec 22: the toy digger and dump truck, sandbox_props.gd)
+			"y_hydro": buf = _hydro(rng, 1.0)
+			"y_hydro_down": buf = _hydro(rng, -1.0)
+			"y_swing": buf = _hydro(rng, 0.0)
+			"y_sand": buf = _sand_slide(rng, false)
+			"y_scrape": buf = _sand_slide(rng, true)
+			"y_clack": buf = _clack(rng)
+			"y_flutter": buf = _wings(rng)   # (Dec 22: the birdhouse, yard_props.gd)
+			"y_rustle": buf = _cloth_sound(rng, false)   # (the beach umbrella)
+			"y_fwump": buf = _cloth_sound(rng, true)
+			"y_latch": buf = _clack(rng, 0.09)
+			"y_strap": buf = _clack(rng, 0.05)
+			"y_creak": buf = _hinge(rng)   # (the folding chair)
+			"y_clank": buf = _clank(rng)
+			"y_cheep": buf = _chirps([[0.0, 3300.0, 4300.0, 0.09]])
+			"y_chirps": buf = _chirps([[0.0, 3000.0, 4500.0, 0.1], [0.19, 3300.0, 4700.0, 0.09], [0.36, 4600.0, 3100.0, 0.07], [0.44, 3300.0, 4900.0, 0.13]])
+			"s_pat": buf = _ball_pat(rng)   # (Dec 22: the volleyball)
 			"s_bell": buf = _bike_bell()
 			"s_honk": buf = _bulb_honk(rng)
 			_: buf = _tool(rng, sound_name) if sound_name.begins_with("t_") else PackedFloat32Array([0.0])   # (Dec 20: the tools)
@@ -101,7 +118,9 @@ static func _make_all() -> void:
 		get_sound(s)
 	for s in ["disco_on", "carol", "cackle", "snow_splat", "foam_spray", "foam_more", "o_hm"]:   # (Dec 13; foam: Dec 16)
 		get_sound(s)
-	for s in ["s_bounce", "s_bell", "s_honk"]:   # (Dec 21: sports_props.gd)
+	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_creak", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
+		get_sound(s)
+	for s in ["s_bounce", "s_pat", "s_bell", "s_honk"]:   # (Dec 21: sports_props.gd)
 		get_sound(s)
 
 
@@ -1067,6 +1086,152 @@ static func _ball_bounce(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		ph += TAU * (205.0 - 70.0 * minf(t / 0.12, 1.0)) / RATE
 		b[i] = (n - lp) * 0.35 * exp(-t * 380.0) + lp * 0.5 * exp(-t * 120.0) + sin(ph) * 0.95 * exp(-t * 26.0) \
 				+ sin(ph * 4.3) * 0.12 * exp(-t * 45.0)
+	return b
+
+
+# A toy's little engine: a quick soft put-put-put that starts, runs and dies away.
+static func _putter(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(1.95)
+	var lp := 0.0
+	var ph := 0.0
+	var beat := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		beat += (15.0 + 5.0 * smoothstep(0.0, 0.35, t) + 0.8 * sin(t * 9.0)) / RATE
+		var u := fposmod(beat, 1.0)
+		ph += TAU * (128.0 + 40.0 * (1.0 - u)) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.12)
+		var put := exp(-u * 5.5) * minf(u / 0.03, 1.0)
+		b[i] = (sin(ph) * 0.55 + sin(ph * 2.0) * 0.2 + lp * 0.7) * put * smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(1.65, 1.95, t))
+	return b
+
+
+# A toy's motor straining: a thin whine that climbs (way 1), sinks (-1) or holds (0), with a little hiss of oil in it.
+static func _hydro(rng: RandomNumberGenerator, way: float) -> PackedFloat32Array:
+	var b := _new(1.05 if way != 0.0 else 0.7)
+	var T := float(b.size()) / RATE
+	var ph := 0.0
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		ph += TAU * (330.0 + 130.0 * way * (t / T - 0.5) + 6.0 * sin(t * 60.0)) / RATE
+		var n := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.4)
+		var env := smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(T - 0.12, T, t))
+		b[i] = (sin(ph) * 0.3 + sin(ph * 2.0) * 0.16 + sin(ph * 3.01) * 0.1 + (n - lp) * 0.1 + lp * 0.08) * env
+	return b
+
+
+# Sand running off plastic (a soft hiss, grains ticking in it), or a scoop pushed through it (shorter, rougher).
+static func _sand_slide(rng: RandomNumberGenerator, scoop: bool) -> PackedFloat32Array:
+	var b := _new(0.6 if scoop else 1.25)
+	var T := float(b.size()) / RATE
+	var lp := 0.0
+	var low := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.55)
+		low = lerpf(low, lp, 0.1)
+		var env := smoothstep(0.0, 0.12 if scoop else 0.3, t) * (1.0 - smoothstep(T * 0.6, T, t))
+		var grit := 1.0 + (1.1 if scoop else 0.5) * sin(t * 53.0) * sin(t * 31.0 + 1.0)
+		b[i] = (lp - low) * 0.42 * env * grit + (n * 0.55 * env if rng.randf() < 0.006 else 0.0)
+	return b
+
+
+# Hollow plastic set down on something hard.
+static func _clack(rng: RandomNumberGenerator, gap := 0.055) -> PackedFloat32Array:
+	var b := _new(0.3)
+	_tick(b, 0.0, 720.0, 5.0, 45.0, rng)
+	_tick(b, 0.0, 1650.0, 2.2, 70.0, rng)
+	_tick(b, gap, 880.0, 2.0, 60.0, rng)
+	return b
+
+
+# Small wings against wood: a quick dry flutter, soon still.
+static func _wings(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.4)
+	var lp := 0.0
+	var low := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.3)
+		low = lerpf(low, lp, 0.05)
+		var beat := pow(maxf(sin(TAU * (24.0 - 14.0 * t) * t), 0.0), 2.0)
+		b[i] = (lp - low) * beat * exp(-t * 6.0) * minf(t / 0.01, 1.0)
+	return b
+
+
+# Heavy cloth: folding up, a long soft rustle; pulled tight (`snap`), a deep puff of air with a slap in it.
+static func _cloth_sound(rng: RandomNumberGenerator, snap: bool) -> PackedFloat32Array:
+	var b := _new(0.45 if snap else 0.8)
+	var lp := 0.0
+	var low := 0.0
+	var sub := 0.0
+	var stir := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.35)
+		low = lerpf(low, lp, 0.06)
+		sub = lerpf(sub, low, 0.05)
+		if i % 700 == 0:
+			stir = rng.randf()
+		if snap:
+			b[i] = (sub * 9.0 * exp(-t * 11.0) + (lp - low) * 0.8 * exp(-t * 38.0)) * minf(t / 0.004, 1.0)
+		else:
+			b[i] = (lp - low) * 0.5 * (0.35 + 0.65 * stir) * sin(PI * clampf(t / 0.8, 0.0, 1.0))
+	return b
+
+
+# A dry steel hinge: a run of little catches, closer together as it goes.
+static func _hinge(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.62)
+	var t := 0.02
+	while t < 0.52:
+		_tick(b, t, 1150.0 + 500.0 * t + rng.randf_range(-60.0, 60.0), 0.55 * sin(PI * t / 0.56), 160.0, rng)
+		t += lerpf(0.03, 0.013, t / 0.52) * rng.randf_range(0.8, 1.2)
+	return b
+
+
+# Thin steel tubes knocking together, twice, and ringing a moment.
+static func _clank(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.42)
+	for hit: Array in [[0.0, 1.0], [0.05, 0.45]]:
+		_tick(b, hit[0], 640.0, 3.6 * hit[1], 34.0, rng)
+		_tick(b, hit[0], 1730.0, 2.4 * hit[1], 24.0, rng)
+		_tick(b, hit[0], 2910.0, 1.3 * hit[1], 30.0, rng)
+	return b
+
+
+# A small bird's notes: [when, from Hz, to Hz, how long], each a bent whistle with a quick trill on it.
+static func _chirps(notes: Array) -> PackedFloat32Array:
+	var last: Array = notes[notes.size() - 1]
+	var b := _new(float(last[0]) + float(last[3]) + 0.06)
+	for n: Array in notes:
+		var i0 := int(float(n[0]) * RATE)
+		var d: float = n[3]
+		var ph := 0.0
+		for j in int(d * RATE):
+			if i0 + j >= b.size():
+				break
+			var t := float(j) / RATE
+			var u := t / d
+			ph += TAU * (lerpf(n[1], n[2], sin(u * PI * 0.62)) + 140.0 * sin(TAU * 42.0 * t)) / RATE
+			b[i0 + j] += (sin(ph) + 0.12 * sin(ph * 2.0)) * 0.5 * pow(sin(PI * u), 0.7)
+	return b
+
+
+# A volleyball off a pair of forearms, or a soft floor: a dull leathery pat, light and hollow, quickly gone.
+static func _ball_pat(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.24)
+	var lp := 0.0
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.16)
+		ph += TAU * (300.0 - 90.0 * minf(t / 0.07, 1.0)) / RATE
+		b[i] = (lp * 0.9 * exp(-t * 110.0) + sin(ph) * 0.6 * exp(-t * 38.0) + sin(ph * 2.4) * 0.14 * exp(-t * 70.0)) * minf(t / 0.0015, 1.0)
 	return b
 
 

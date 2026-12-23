@@ -18,6 +18,8 @@ const ToolProps = preload("res://scripts/tool_props.gd")
 const MedievalProps = preload("res://scripts/medieval_props.gd")
 const Outhouse = preload("res://scripts/outhouse.gd")
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
+const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
+const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
 
 var id := ""
 var e := {}
@@ -105,7 +107,9 @@ func press(n: int) -> void:
 		"foam": _foam()   # (Dec 16: the fire extinguisher)
 		"flutter", "chomp", "secret", "topple", "rattle": _shelf_act()   # (Dec 20: the bookshelves)
 		_:
-			if ToolProps.TIME.has(e["kind"]) or MedievalProps.TIME.has(e["kind"]) or Outhouse.TIME.has(e["kind"]) or SportsProps.TIME.has(e["kind"]):
+			if YardProps.TOGGLES.has(e["kind"]):
+				_toggle_act(odd)   # (Dec 22: yard_props.gd)
+			elif ToolProps.TIME.has(e["kind"]) or MedievalProps.TIME.has(e["kind"]) or Outhouse.TIME.has(e["kind"]) or SportsProps.TIME.has(e["kind"]) or SandboxProps.TIME.has(e["kind"]) or YardProps.TIME.has(e["kind"]):
 				_tool_act()   # (Dec 20: tool_props.gd)
 
 
@@ -356,6 +360,8 @@ func _hand_built() -> Array:
 		return [id]   # (outhouse.gd: the same)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
+	if SandboxProps.act(id) != "" or YardProps.has(id):
+		return [id]   # (sandbox_props.gd, yard_props.gd: the same, Dec 22)
 	if id == "sarge_penguin" or id == "printer_hp":
 		return [id]   # (penguin_prop.gd: named parts, nothing to cut into islands)
 	if id.begins_with("rocket_") or id.begins_with("band_") or id.begins_with("potion_"):
@@ -2388,6 +2394,44 @@ func _build_shelf_act() -> void:
 
 # The tools (tool_props.gd): each kind says what plays when and where every part is t seconds in.
 func _tool_act() -> void:
+	if not _find_acts():
+		return
+	_p["act_last"] = -1.0
+	var T: float = _tool_kit().TIME[e["kind"]]
+	_tween("tool").tween_method(_tool_act_at, 0.0, T, T)
+
+
+# One that stays as it is left (Dec 22, yard_props.gd TOGGLES): from as far open as it is now to all the way there or back.
+func _toggle_act(shut: bool) -> void:
+	if not _find_acts():
+		return
+	var tw := _tween("tool")   # (whatever it was still doing)
+	var from: float = _p.get("open", 1.0)
+	var to := 0.0 if shut else 1.0
+	if quiet or is_equal_approx(from, to):
+		tw.kill()
+		_toggle_to(to)
+		return
+	_p["act_last"] = -1.0
+	var T: float = _tool_kit().TIME[e["kind"]] * absf(to - from)
+	tw.tween_method(_toggle_at.bind(from, to), 0.0, 1.0, T)
+
+
+func _toggle_at(x: float, from: float, to: float) -> void:
+	var last: float = _p.get("act_last", -1.0)
+	_p["act_last"] = x
+	for s: Array in _tool_kit().toggle_sounds(e["kind"], to > from):
+		if last < float(s[0]) and x >= float(s[0]):
+			_sound(s[1], s[2], Vector3(0, float(_tool_kit().SPECS[id][1].y) * 0.7, 0))
+	_toggle_to(to if x >= 1.0 else lerpf(from, to, _tool_kit().ease_of(e["kind"], to > from, x)))
+
+
+func _toggle_to(u: float) -> void:
+	_p["open"] = u
+	_tool_kit().toggle(id.get_slice("!", 0).get_slice("^", 0).get_slice("#", 0).get_slice("@", 0), _p["acts"], u)
+
+
+func _find_acts() -> bool:
 	var acts := {}
 	if not _p.has("acts"):
 		for c: Node3D in holder.find_children("Act_*", "Node3D", true, false):
@@ -2396,16 +2440,16 @@ func _tool_act() -> void:
 				c.set_meta("shown", c.visible)
 				acts[String(c.name).trim_prefix("Act_")] = c
 		_p["acts"] = acts
-	if not (_p["acts"] as Dictionary).has("Body"):
-		return
-	_p["act_last"] = -1.0
-	var T: float = _tool_kit().TIME[e["kind"]]
-	_tween("tool").tween_method(_tool_act_at, 0.0, T, T)
+	return (_p["acts"] as Dictionary).has("Body")
 
 
 func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 	if id.begins_with("sport_"):
 		return SportsProps   # (Dec 21)
+	if SandboxProps.act(id) != "":
+		return SandboxProps   # (Dec 22)
+	if YardProps.has(id):
+		return YardProps   # (Dec 22)
 	if id.begins_with(Outhouse.PROP):
 		return Outhouse   # (Dec 21)
 	return MedievalProps if id.begins_with("med_") else ToolProps

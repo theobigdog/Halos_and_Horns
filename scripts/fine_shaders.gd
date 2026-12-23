@@ -627,7 +627,8 @@ void fragment() {
 	SPECULAR = spec;
 	METALLIC = metal;
 	BACKLIGHT = back;
-	if (hh != 0.0) { NORMAL = bump(N, VERTEX, hh); }
+	vec3 bumped = bump(N, VERTEX, hh);   // (outside the if: a pixel whose neighbour skipped it got a wrong slope, a dark dot)
+	if (hh != 0.0) { NORMAL = bumped; }
 }
 """
 

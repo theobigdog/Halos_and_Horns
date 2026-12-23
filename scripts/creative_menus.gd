@@ -47,6 +47,10 @@ const FAMILIES := {
 	"building:volley_net": "Volleyball net", "building:volley_sand": "Volleyball net", "building:volley_gym": "Volleyball net",   # (Dec 22)
 	"building:firepit_stone": "Backyard fire pit", "building:firepit_paver": "Backyard fire pit", "building:firepit_bowl": "Backyard fire pit",
 	"building:lamp_post_1": "Cast-iron lamp post", "building:lamp_post_2": "Cast-iron lamp post", "building:lamp_post_3": "Cast-iron lamp post", "building:lamp_post_5": "Cast-iron lamp post",
+	"prop:sport_volleyball": "Volleyball", "prop:sport_volleyball_color": "Volleyball",   # (Dec 22)
+	"prop:yard_birdhouse_cedar": "Birdhouse", "prop:yard_birdhouse_barn": "Birdhouse", "prop:yard_birdhouse_cottage": "Birdhouse",
+	"prop:yard_umbrella_red": "Beach umbrella", "prop:yard_umbrella_blue": "Beach umbrella", "prop:yard_umbrella_yellow": "Beach umbrella", "prop:yard_umbrella_rainbow": "Beach umbrella",
+	"prop:yard_chair_black": "Folding chair", "prop:yard_chair_white": "Folding chair", "prop:yard_chair_red": "Folding chair", "prop:yard_chair_blue": "Folding chair",
 	"prop:tool_axe_felling": "Axe", "prop:tool_axe_medieval": "Axe", "prop:tool_axe_maul": "Axe", "prop:tool_axe_block": "Axe",
 	"prop:tool_hammer_claw": "Hammer", "prop:tool_hammer_sledge": "Hammer", "prop:tool_hammer_smith": "Hammer", "prop:tool_hammer_mallet": "Hammer",
 	"prop:tool_pickaxe": "Pickaxe", "prop:tool_pickaxe_medieval": "Pickaxe", "prop:tool_chisel": "Chisel", "prop:tool_chisel_roll": "Chisel",
