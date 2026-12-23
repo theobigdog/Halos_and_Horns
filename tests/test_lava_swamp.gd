@@ -43,6 +43,7 @@ func triangles(n: Node) -> int:
 func _run() -> void:
 	_scenery()
 	_land()
+	await _solid_land()
 	await _scatter()   # (before _stump, which leaves a floor at 0 behind)
 	_pieces()
 	await _stump()
@@ -91,6 +92,28 @@ func _land() -> void:
 	check(least >= Swamp.LAVA_Y - 0.001, "nobody can stand under the lava's surface (lowest %.2f m, lava at %.2f)" % [least, Swamp.LAVA_Y])
 	check(is_equal_approx(MapData.clean({"terrain": t})["terrain"].get("water", 0.0), Swamp.LAVA_Y), "a saved map keeps the land and its lava")
 	n.free()
+
+
+# What you stand on is the land as it is drawn and as height_at has it, everywhere, not only at the heights it is made from: each square
+# is two triangles, and the solid one's once ran the other way across (Dec 23).
+func _solid_land() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for kind: String in ["swamp", "highlands"]:
+		var t: Dictionary = Terrain.generate(kind, 30.0, 7)
+		var h: PackedFloat32Array = Terrain.unpack(t)
+		var n: Node3D = Terrain.make(t)
+		world.add_child(n)
+		await physics_frame
+		await physics_frame
+		var least := float(t["water"]) if kind == "swamp" else -INF
+		var worst := 0.0
+		for k in 2000:
+			var at := Vector3(rng.randf_range(-29.0, 29.0), 0, rng.randf_range(-29.0, 29.0))
+			var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 60.0, at + Vector3.DOWN * 60.0, 1))
+			worst = maxf(worst, 99.0 if hit.is_empty() else absf((hit["position"] as Vector3).y - Terrain.height_at(t, h, at.x, at.z, least)))
+		check(worst < 0.01, "the %s land is solid just where it is drawn (%.3f m off at most)" % [kind, worst])
+		n.free()
 
 
 # Random props on swamp land: none under the lava, and a demon who copies one stands just as high as it does.
