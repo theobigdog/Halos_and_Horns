@@ -236,7 +236,7 @@ static func build(b, look: int, HB) -> void:
 	# inside: kept plaster over a painted wainscot with a chair rail, a boarded ceiling, a beam across each room
 	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, HK.bands(ops, 0.06, dks, -1, DK, 0), Color("#f8f0e8"), trim, null, false, 0.012, false)
 	b.shell(HB.TIMBER, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.98, HK.bands(ops, 0.1, dks, -1, DK, 1), wall.lightened(0.42), trim, null, false, 0.036, false)
-	b.shell(HB.TIMBER, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, 0.95, 1.01, HK.bands(ops, 0.36, dks, -1, DK, 2), trim, trim, null, false, 0.06, false)
+	b.shell(HB.TIMBER, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, 0.95, 1.01, HK.bands(ops, 0.36, dks, -1, DK, 2, 0.112), trim, trim, null, false, 0.06, false)
 	b.ab(HB.PLANKS, Vector3(-hw + T + 0.05, H - 0.29, -hd + T + 0.05), Vector3(hw - T - 0.05, H - 0.255, hd - T - 0.05), Color("#e2cfae"), false)
 	for z: float in [-3.0, 3.0]:
 		b.ab(HB.TIMBER, Vector3(-hw + T, H - 0.47, z - 0.1), Vector3(hw - T, H - 0.3, z + 0.1), Color("#8a6444"), false)

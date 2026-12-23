@@ -138,7 +138,7 @@ static func build(b, look: int, HB) -> void:
 	# inside: a painted wainscot with a rail, the basalt above it bare; a boarded ceiling
 	# (at a door each runs 2 mm into its casing or frame, the rail a little less far than the wainscot: Ted, Dec 7, 5A)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR - 0.02, 1.1, HK.bands(ops, 0.1, doors, -1, DK, 1), paint.darkened(0.15), paint, null, false, 0.03, false)
-	b.shell(HB.TIMBER, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, 1.06, 1.15, HK.bands(ops, 0.14, doors, -1, DK, 2), paint.darkened(0.45), paint, null, false, 0.07, false)
+	b.shell(HB.TIMBER, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, 1.06, 1.15, HK.bands(ops, 0.14, doors, -1, DK, 2, 0.14), paint.darkened(0.45), paint, null, false, 0.07, false)
 	b.ab(HB.PLANKS, Vector3(-hw + T + 0.002, CEIL, -hd + T + 0.002), Vector3(hw - T - 0.002, CEIL + 0.035, hd - T - 0.002), Color("#3a2a22"), false)
 	b.solid(Vector3(-hw + T, CEIL + 0.04, -hd + T), Vector3(hw - T, H, hd - T))
 	for z: float in BEAMS_Z:   # (the beams are dress()'s: charred, on forged brackets)

@@ -241,7 +241,7 @@ static func _inside(b, look: int, HB, op: Dictionary) -> void:
 	var dk := [door(look)]
 	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.01, K.bands(op, 0.06, dk, -1, DK, 1), Color("#f2ead8"), trim, null, false, 0.012, false)
 	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 1.0, K.bands(op, 0.1, dk, -1, DK, 2), wall.lightened(0.3), trim, null, false, 0.036, false)
-	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.0, 1.06, K.bands(op, 0.12, dk, -1, DK, 3), Color(SHUT[look]).darkened(0.2), trim, null, false, 0.05, false)
+	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.0, 1.06, K.bands(op, 0.12, dk, -1, DK, 3, 0.14), Color(SHUT[look]).darkened(0.2), trim, null, false, 0.05, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.13, K.bands(op, 0.14, dk, -1, DK, 4), WOOD_DARK, trim, null, false, 0.065, false)
 	# the built-in dresser on the left wall: a cupboard base, a worktop, open shelves above (empty: maps stock them)
 	var paint := Color(SHUT[look]).lightened(0.15)

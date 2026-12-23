@@ -1912,7 +1912,7 @@ class Bld:
 						# the two in one plane (Ted, Nov 26), and ending short left a gap (Ted, Dec 7: "baseboards must
 						# reach the doorframe")
 						if o2["k"] != "hole":
-							o2["w"] = o["w"] + 2.0 * 0.138
+							o2["w"] = o.get("cased", o["w"] + 2.0 * 0.138)   # ("cased": house_kit.gd bands)
 					return o2)
 			ops = wider
 		var f: Array = ops.get("front", [])

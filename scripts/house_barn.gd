@@ -239,10 +239,10 @@ static func _lofts(b, look: int, HB) -> void:
 	var rd := (rc - ra).normalized()
 	var rb := Basis(Vector3.RIGHT, rd.cross(Vector3.RIGHT).normalized() * -1.0, -rd)
 	b.cbox((ra + rc) * 0.5 + Vector3.UP * 0.25, Vector3(0.08, 0.9, ra.distance_to(rc)), rb)
-	# rails round both lofts' edges
-	b.rail(Vector3(STAIR[0] - 0.06, LOFT, LOFT_EDGE - 0.06), Vector3(SIDE_LOFT[0] + 0.06, LOFT, LOFT_EDGE - 0.06), 1.0, dark, true)
-	b.rail(Vector3(SIDE_LOFT[0] + 0.06, LOFT, LOFT_EDGE - 0.06), Vector3(SIDE_LOFT[0] + 0.06, LOFT, SIDE_LOFT[1] + 0.06), 1.0, dark)
-	b.rail(Vector3(-hw + T + 0.06, LOFT, SIDE_LOFT[1] + 0.06), Vector3(SIDE_LOFT[0] + 0.06, LOFT, SIDE_LOFT[1] + 0.06), 1.0, dark, true)
+	# rails round both lofts' edges, their posts on the floor
+	b.rail(Vector3(STAIR[0] - 0.06, LOFT, LOFT_EDGE - 0.06), Vector3(SIDE_LOFT[0] - 0.06, LOFT, LOFT_EDGE - 0.06), 1.0, dark, true)
+	b.rail(Vector3(SIDE_LOFT[0] - 0.06, LOFT, LOFT_EDGE - 0.06), Vector3(SIDE_LOFT[0] - 0.06, LOFT, SIDE_LOFT[1] - 0.06), 1.0, dark)
+	b.rail(Vector3(-hw + T + 0.06, LOFT, SIDE_LOFT[1] - 0.06), Vector3(SIDE_LOFT[0] - 0.06, LOFT, SIDE_LOFT[1] - 0.06), 1.0, dark, true)
 
 
 # Two stalls under the side loft: board partitions with a cap rail, gates swung open into the aisle, a hay rack and a
