@@ -206,6 +206,8 @@ func _dips() -> void:
 	var hs = Drape.heights(hills)
 	off = []
 	var looked := 0
+	var hollow := []
+	var filled := 0
 	for kind: String in GroundBlock.EDGINGS:
 		if not GroundBlock.takes_bend(kind) or kind in ROWS or kind == Fence.KIND:
 			continue
@@ -255,11 +257,19 @@ func _dips() -> void:
 					q.position = Vector3(at.x, want - d.y * 0.5, at.z)
 					if space.intersect_point(q, 1).is_empty():
 						worst = 9.0
+				elif d.z >= 0.4 and d.y >= 1.0:      # (big enough to hold somebody: full, or unstick.gd wouldn't know they are in there)
+					var q := PhysicsPointQueryParameters3D.new()
+					q.collision_mask = 1
+					q.position = Vector3(at.x, want - d.y * 0.5, at.z)
+					if space.intersect_point(q, 1).is_empty():
+						hollow.append([kind, how, snappedf(s, 0.001)])
+					filled += 1
 			looked += 1
 			if worst > 0.25:
 				off.append([kind, how, snappedf(worst, 0.01)])
 			n.free()
 	check(off.is_empty() and looked > 25, "every other edging and border is solid where it lies on hills, straight and curved, and a long curb is drawn there (%d) %s" % [looked, off.slice(0, 5)])
+	check(hollow.is_empty() and filled > 700, "...and full inside, the big ones, so whoever ends up in one is found there and moved out (%d spots) %s" % [filled, hollow])
 
 
 class Round extends Node3D:      # (a map in play, as far as a row of houses looks at it)
