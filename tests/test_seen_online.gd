@@ -568,8 +568,13 @@ func rec_of(who: String) -> Dictionary:
 	return net.peers.get(by_name(who), {})
 
 
-# ---- the last demon goes ----
+# ---- the last demon goes, or the last angel ----
 func _last_demon() -> void:
+	for side in ["demon", "angel"]:
+		await _last_of(side)
+
+
+func _last_of(side: String) -> void:
 	for how in ["lost", "left", "kicked"]:
 		while net.peers.size() < 4:
 			await join("Dan")
@@ -577,7 +582,7 @@ func _last_demon() -> void:
 		var who: String = net.peers[dan.id]["name"]
 		var roles := {}
 		for n in names():
-			roles[n] = "demon" if n == who else "angel"
+			roles[n] = side if n == who else ("angel" if side == "demon" else "demon")
 		net.forced_roles = roles
 		net.start_round()
 		await pause(0.3)
@@ -591,8 +596,9 @@ func _last_demon() -> void:
 			guests.erase(dan)
 		await wait_for(func(): return net.phase == "ended", 4.0)
 		var said: String = main.center_label.text.split("\n")[0]
-		var want: String = {"lost": "The last demon lost their connection. Nobody wins this one.", "left": "The last demon left. Angels win!",
-				"kicked": "The last demon was kicked. Nobody wins this one."}[how]
-		check(said == want and net._nobody_won == (how != "left"), "the last demon %s: \"%s\"" % [how, said])
+		var want: String = {"lost": "The last %s lost their connection. Nobody wins this one." % side,
+				"left": "The last demon left. Angels win!" if side == "demon" else "All the angels left. Demons win!",
+				"kicked": "The last %s was kicked. Nobody wins this one." % side}[how]
+		check(said == want and net._nobody_won == (how != "left"), "the last %s %s: \"%s\"" % [side, how, said])
 		net.host_stop_round()
 		await pause(0.3)

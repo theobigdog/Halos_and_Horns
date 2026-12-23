@@ -64,7 +64,7 @@ roofs 62 25
 rules 133 21
 sara 25 196
 saves 62 14
-seen_online 58 61
+seen_online 61 61
 set_bonuses 255 8
 shove_net.sh 27 60
 shove_net.sh:relay 27 73
