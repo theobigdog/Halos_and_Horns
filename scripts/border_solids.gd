@@ -30,6 +30,8 @@ const SLIVER := 0.3          # m: the least a bent row's solids are cut into
 const GUARD_TOP := 1.35      # its top's slope (53 degrees, down toward the map)
 const BORDER := 5.0          # m: a house whose far side is no further than this inside the map's line stands at its border (a first guess)
 const LENGTH := 1.0          # m: how often an edging's solid is set on hilly land
+const UNDER := 0.05          # m under a skin its filling starts
+const FOOT := 2.0            # m further down it goes: a thick border lies straight across a dip in the land, with room under it for a small prop
 
 
 # The wall over the far slopes. Each house's part of it is only there if the house stands at the map's line (main.gd EDGE) with
@@ -183,6 +185,45 @@ static func _skin(p: PackedVector3Array, n: int) -> ConcavePolygonShape3D:
 	return s
 
 
+# What fills a skin of outlines of 4 corners (foot, top, top, foot): a skin alone is hollow, and a body that ended up in one touched
+# nothing, so unstick.gd never knew (its rays run along a long border and meet no end, or meet a slope). In blocks, and just under
+# the skin: nobody outside ever touches one, or a tilted one would hold a cylinder fast.
+static func _filling(p: PackedVector3Array) -> Array:
+	var out := []
+	for i in range(0, p.size() - 4, 4):
+		var o := p.slice(i, i + 8)
+		var along := (o[4] + o[7] - o[0] - o[3]) * 0.5
+		if along.length() < 0.01 or o[1].y - o[0].y < UNDER * 4.0:
+			continue
+		var end := along.normalized() * minf(UNDER, along.length() * 0.25)
+		if i == 0:
+			for k in 4:
+				o[k] += end
+		if i == p.size() - 8:
+			for k in 4:
+				o[4 + k] -= end
+		var down := UNDER + absf(o[1].y + o[6].y - o[2].y - o[5].y) * 0.5      # (a top that twists bulges when it's a block's)
+		for k: int in [0, 4]:
+			var across := Vector3(o[k + 3].x - o[k].x, 0.0, o[k + 3].z - o[k].z)
+			if across.length() < UNDER * 4.0:
+				return []
+			across = across.normalized() * UNDER
+			for side: Array in [[k, across - Vector3.UP * FOOT], [k + 1, across - Vector3.UP * down], [k + 2, -across - Vector3.UP * down], [k + 3, -across - Vector3.UP * FOOT]]:
+				o[side[0]] += side[1]
+		var b := ConvexPolygonShape3D.new()
+		b.points = o
+		out.append(b)
+	return out
+
+
+static func _fill_up(body: Node, p: PackedVector3Array) -> void:
+	for s: Shape3D in _filling(p):
+		var cs := CollisionShape3D.new()
+		cs.shape = s
+		cs.set_meta("filling", true)
+		body.add_child(cs)
+
+
 # Hangs a row's solids on it, and gives back the parts there are to draw.
 static func fill(root: Node3D, body: StaticBody3D, parts: Array) -> Array:
 	var e: Array = parts[-1]
@@ -202,6 +243,8 @@ static func fill(root: Node3D, body: StaticBody3D, parts: Array) -> Array:
 			elif s.size() > 2:
 				cs.set_meta("lie", s[2])
 			(body if i == 0 else guard).add_child(cs)
+			if cs.has_meta("lie") and cs.shape is ConcavePolygonShape3D:
+				_fill_up(body, s[2])
 	return parts.slice(0, -1)
 
 
@@ -241,6 +284,8 @@ static func lie(root: Node3D, by: Callable) -> void:
 			var cs := CollisionShape3D.new()
 			cs.shape = s
 			at.add_child(cs)
+		if n == "Body" and not at.has_meta("pick_only"):
+			_fill_up(at, p)
 
 
 # A row of houses on hilly land (drape.gd): every corner goes up or down with the land under it, as the drawn ones do. `by`: a point of the
@@ -248,11 +293,18 @@ static func lie(root: Node3D, by: Callable) -> void:
 static func lift(root: Node3D, by: Callable) -> void:
 	for n in ["Body", "Guard"]:
 		for cs: CollisionShape3D in root.get_node(n).get_children():
+			if cs.has_meta("filling"):
+				cs.free()
+				continue
 			var s := ConcavePolygonShape3D.new()   # (a new one: the old is shared by every copy of the row)
 			s.backface_collision = true
 			var p := PackedVector3Array()
 			if cs.has_meta("lie"):      # (the core: by its own corners it lay straight from one end of the row to the other, over the roofs in a dip)
 				p = _skin(cs.get_meta("lie"), 4).get_faces()
+				var o: PackedVector3Array = cs.get_meta("lie").duplicate()
+				for i in o.size():
+					o[i] += by.call(o[i])
+				_fill_up(root.get_node(n), o)
 			elif cs.shape is BoxShape3D:
 				var h: Vector3 = (cs.shape as BoxShape3D).size * 0.5
 				var o := PackedVector3Array()
