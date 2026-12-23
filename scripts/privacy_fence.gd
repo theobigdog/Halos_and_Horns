@@ -860,7 +860,8 @@ static func build(root: Node3D, body: StaticBody3D, size: Vector3, color: Color,
 	root.set_meta("privacy", [size, color, variant, bent])
 
 
-# On hills (drape.gd): built again, standing on them. `g`: the land under a point (x, z) of the piece, beside that under its middle.
+# On hills (drape.gd): built standing on them, in place of the level one if there is one. `g`: the land under a point (x, z) of the
+# piece, beside that under its middle.
 static func lay(root: Node3D, g: Callable) -> void:
 	var how: Array = root.get_meta("privacy")
 	var body: StaticBody3D = root.get_node("Body")

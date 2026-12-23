@@ -13,10 +13,11 @@
 #
 # The guard: from the ridge outward, and GUARD_UP over it, an invisible wall on the layer the map's own walls are on (it stops
 # bodies; shots, throws and the camera go through). The back half of every roof, the ridge and the chimneys are yours; the far
-# slope, which looks out of the map, isn't, so nobody drops down behind the row. Its top is too steep to stand on.
+# slope, which looks out of the map, isn't, so nobody drops down behind the row. Its top is too steep to stand on. It is only
+# there where the row is the map's border (`Guard`): over a street of houses inside the map people fly as they always could.
 #
-# The parts of a row (GroundBlock._edge_cache) end with an entry that is no mesh: ["solid", lofts, guard lofts], and, once
-# `shape` has been over it, ["solid", [[Shape3D, where], ...], the guard's]. `fill` hangs those on the piece.
+# The parts of a row (GroundBlock._edge_cache) end with an entry that is no mesh: ["solid", lofts, guard lofts, the core], and,
+# once `shape` has been over it, ["solid", [[Shape3D, where], ...], the guard's]. `fill` hangs those on the piece.
 extends RefCounted
 
 const RunBend = preload("res://scripts/run_bend.gd")
@@ -27,17 +28,40 @@ const GUARD_BACK := 0.35     # m past the ridge the guard starts: a grown player
 const GUARD_UP := 9.0        # m over the ridge: more than Holy Leap clears off the tallest chimney (a first guess)
 const SLIVER := 0.3          # m: the least a bent row's solids are cut into
 const GUARD_TOP := 1.35      # its top's slope (53 degrees, down toward the map)
+const BORDER := 5.0          # m: a house whose far side is no further than this inside the map's line stands at its border (a first guess)
+const LENGTH := 1.0          # m: how often an edging's solid is set on hilly land
+
+
+# The wall over the far slopes. Each house's part of it is only there if the house stands at the map's line (main.gd EDGE) with
+# its far side turned out of the map. With no map round it (a test, a picture): all of it.
+class Guard extends StaticBody3D:
+	func _enter_tree() -> void:
+		var up := get_parent()
+		while up != null and not up.get("EDGE") is RefCounted:
+			up = up.get_parent()
+		if up == null:
+			return
+		var edge: RefCounted = up.get("EDGE")
+		for cs: CollisionShape3D in get_children():
+			var far: Vector3 = global_transform * (cs.get_meta("far") as Vector3)      # (the foot of its far side, and of the ridge)
+			var near: Vector3 = global_transform * (cs.get_meta("near") as Vector3)
+			var past: float = edge.past(far.x, far.z)
+			cs.disabled = past < -BORDER or past - edge.past(near.x, near.z) < 0.3 * Vector2(far.x - near.x, far.z - near.z).length()
 
 
 class Row:
 	var lofts := []
 	var guard := []
 	var core := []       # [from x, to x, its front, how far back, how high]: what every house of the row has at least
+	var ends := []       # (each house's own ends, x)
 
 	# One house's block. All of them share a core in one piece: where two blocks only touch, a body pushed at the seam sank in.
 	func block(xa: float, xb: float, tall: float, zf: float, zb: float) -> void:
 		box(xa, xb, 0.0, tall, zf, zb)
 		core = [xa, xb, zf, zb, tall] if core.is_empty() else [minf(core[0], xa), maxf(core[1], xb), zf, minf(core[3], zb), minf(core[4], tall)]
+		for x: float in [xa, xb]:
+			if ends.all(func(e: float) -> bool: return absf(e - x) > 0.01):
+				ends.append(x)
 
 	# `a` at `xa` and `b` at `xb`: the same number of corners (z, y), going the same way round.
 	func loft(xa: float, a: Array, xb: float, b: Array) -> void:
@@ -65,10 +89,13 @@ class Row:
 		return out
 
 	func entry(turn: Basis) -> Array:
+		var c := PackedVector3Array()      # (an outline of it at every house's end: on hills it bends where they do)
 		if not core.is_empty():
-			box(core[0], core[1], 0.0, core[4] - 0.01, core[2], core[3] - 0.01)
+			ends.sort()
+			for x: float in ends:
+				c.append_array([Vector3(x, 0.0, core[2]), Vector3(x, core[4] - 0.01, core[2]), Vector3(x, core[4] - 0.01, core[3] - 0.01), Vector3(x, 0.0, core[3] - 0.01)])
 		var t := Transform3D(turn, Vector3.ZERO)
-		return ["solid", lofts.map(func(p: PackedVector3Array) -> PackedVector3Array: return t * p), guard.map(func(p: PackedVector3Array) -> PackedVector3Array: return t * p)]
+		return ["solid", lofts.map(func(p: PackedVector3Array) -> PackedVector3Array: return t * p), guard.map(func(p: PackedVector3Array) -> PackedVector3Array: return t * p), t * c]
 
 
 # Both slopes of a side-on roof as one outline: `wall` = (its front, its back), `eaves` and `ridge` heights to the roof's top, `lip`
@@ -82,6 +109,16 @@ static func shape(parts: Array, secs := []) -> void:
 	var e: Array = parts[-1]
 	var w = null if secs.is_empty() else RunBend.Warp.new(secs)
 	parts[-1] = ["solid", _shapes(e[1], w), _shapes(e[2], w)]
+	for i in e[2].size():
+		var p: PackedVector3Array = e[2][i]
+		var ends := [(p[0] + p[4]) * 0.5, (p[3] + p[7]) * 0.5]
+		(parts[-1][2][i] as Array).append_array(ends if w == null else ends.map(func(v: Vector3) -> Vector3: return w.p3(v)))
+	var c: PackedVector3Array = e[3]
+	if c.is_empty():
+		return
+	var core: Array = _shapes([c.slice(0, 4) + c.slice(-4)], w)[0]
+	core.append(c if w == null else _bent(c, 4, w, c))      # (what `lift` makes it from on hills)
+	parts[-1][1].append(core)
 
 
 static func _shapes(lofts: Array, w) -> Array:
@@ -91,21 +128,30 @@ static func _shapes(lofts: Array, w) -> Array:
 			out.append(_shape(p))
 			continue
 		var n := p.size() / 2
-		var xa := p[0].x
-		var xb := p[n].x
-		var at := [xa]
-		for s: float in w.s:      # (never a sliver: a body pressed into one is let out sideways, and through)
-			if s > xa + SLIVER and s < xb - SLIVER:
-				at.append(s)
-		at.append(xb)
-		var q := PackedVector3Array()
-		for x: float in at:
-			for k in n:
-				var v := p[k].lerp(p[n + k], (x - xa) / maxf(xb - xa, 0.0001))
-				var g: Vector2 = w.at(w.seg(x), x, v.z)
-				q.append(Vector3(g.x, v.y, g.y))
-		out.append([_skin(q, n), Vector3.ZERO])
+		out.append([_skin(_bent(p, n, w), n), Vector3.ZERO])
 	return out
+
+
+# The outlines of a loft from its first `n` corners to its last, bent: one at every line it crosses (and at those in `more`).
+static func _bent(p: PackedVector3Array, n: int, w, more := PackedVector3Array()) -> PackedVector3Array:
+	var xa := p[0].x
+	var xb := p[-1].x
+	var at := [xa]
+	for s: float in w.s:      # (never a sliver: a body pressed into one is let out sideways, and through)
+		if s > xa + SLIVER and s < xb - SLIVER:
+			at.append(s)
+	at.append(xb)
+	for i in range(0, more.size(), n):
+		if at.all(func(s: float) -> bool: return absf(s - more[i].x) > SLIVER):
+			at.append(more[i].x)
+	at.sort()
+	var q := PackedVector3Array()
+	for x: float in at:
+		for k in n:
+			var v := p[k].lerp(p[p.size() - n + k], (x - xa) / maxf(xb - xa, 0.0001))
+			var g: Vector2 = w.at(w.seg(x), x, v.z)
+			q.append(Vector3(g.x, v.y, g.y))
+	return q
 
 
 # [the shape, where its middle is]
@@ -140,7 +186,7 @@ static func _skin(p: PackedVector3Array, n: int) -> ConcavePolygonShape3D:
 # Hangs a row's solids on it, and gives back the parts there are to draw.
 static func fill(root: Node3D, body: StaticBody3D, parts: Array) -> Array:
 	var e: Array = parts[-1]
-	var guard := StaticBody3D.new()
+	var guard := Guard.new()
 	guard.name = "Guard"
 	guard.collision_layer = GUARD_LAYER
 	guard.collision_mask = 0
@@ -150,11 +196,54 @@ static func fill(root: Node3D, body: StaticBody3D, parts: Array) -> Array:
 			var cs := CollisionShape3D.new()
 			cs.shape = s[0]
 			cs.position = s[1]
+			if i == 1:
+				cs.set_meta("far", s[2])
+				cs.set_meta("near", s[3])
+			elif s.size() > 2:
+				cs.set_meta("lie", s[2])
 			(body if i == 0 else guard).add_child(cs)
 	return parts.slice(0, -1)
 
 
-# On hilly land (drape.gd): every corner goes up or down with the land under it, as the drawn ones do. `by`: a point of the
+# Any other edging or border on hilly land (drape.gd): one closed skin with an outline every LENGTH m of its run, each lying on
+# the land under it. A hedge's zone (brush.gd) goes with it, in blocks: only what is inside an Area counts, and a skin has no inside.
+static func lie(root: Node3D, by: Callable) -> void:
+	var how: Array = root.get_meta("run")
+	var size: Vector3 = how[0]
+	var secs: Array = how[1]
+	var along_x := not secs.is_empty() or size.x >= size.z
+	var h := (size.z if along_x else size.x) * 0.5
+	if secs.is_empty():
+		secs = RunBend.sections(size.x if along_x else size.z, h * 2.0)
+	var turn := Basis() if along_x else Basis(Vector3.UP, PI / 2.0)
+	var w := RunBend.Warp.new(secs)
+	var p := PackedVector3Array()
+	for i in secs.size() - 1:
+		var n := maxi(1, ceili((w.s[i + 1] - w.s[i]) / LENGTH - 0.001))
+		for j in n + int(i == secs.size() - 2):
+			var x := lerpf(w.s[i], w.s[i + 1], float(j) / n)
+			for c: Vector2 in [Vector2(-h, 0), Vector2(-h, size.y), Vector2(h, size.y), Vector2(h, 0)]:
+				var g := w.at(i, x, c.x)
+				var v := turn * Vector3(g.x, c.y, g.y)
+				p.append(v + by.call(v))
+	var blocks := []
+	for i in range(0, p.size() - 4, 4):
+		var b := ConvexPolygonShape3D.new()
+		b.points = p.slice(i, i + 8)
+		blocks.append(b)
+	for n in ["Body", "Brush"]:
+		var at := root.get_node_or_null(n)
+		if at == null:
+			continue
+		for c in at.get_children():
+			c.free()
+		for s: Shape3D in ([_skin(p, 4)] if n == "Body" else blocks):
+			var cs := CollisionShape3D.new()
+			cs.shape = s
+			at.add_child(cs)
+
+
+# A row of houses on hilly land (drape.gd): every corner goes up or down with the land under it, as the drawn ones do. `by`: a point of the
 # piece -> how far.
 static func lift(root: Node3D, by: Callable) -> void:
 	for n in ["Body", "Guard"]:
@@ -162,7 +251,9 @@ static func lift(root: Node3D, by: Callable) -> void:
 			var s := ConcavePolygonShape3D.new()   # (a new one: the old is shared by every copy of the row)
 			s.backface_collision = true
 			var p := PackedVector3Array()
-			if cs.shape is BoxShape3D:
+			if cs.has_meta("lie"):      # (the core: by its own corners it lay straight from one end of the row to the other, over the roofs in a dip)
+				p = _skin(cs.get_meta("lie"), 4).get_faces()
+			elif cs.shape is BoxShape3D:
 				var h: Vector3 = (cs.shape as BoxShape3D).size * 0.5
 				var o := PackedVector3Array()
 				for x in [-h.x, h.x]:

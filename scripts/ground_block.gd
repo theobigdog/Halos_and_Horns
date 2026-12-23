@@ -2049,7 +2049,8 @@ static var _tuft_mat: ShaderMaterial
 # `rough`: a border row gone to seed (ROUGHS). `bent`: run_bend.gd's sections, for an edging or border with a bend or cut
 # ends (it runs along x, however short). `variant`: a tile floor's stone or a grass's place on its slider (_variant_of).
 # `at`: where a row of books starts along its endless shelf (book_row.gd).
-static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, rough := false, bent := [], variant := -1, at := 0.0) -> Node3D:
+# `later`: it is for drape.gd, on a map with land: a privacy fence is only built there, not here and then again.
+static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, rough := false, bent := [], variant := -1, at := 0.0, later := false) -> Node3D:
 	if not KINDS.has(kind):
 		kind = "grass"
 	size = fit(kind, Vector3(maxf(size.x, 0.1), maxf(size.y, 0.02), maxf(size.z, 0.1)))
@@ -2066,7 +2067,7 @@ static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, r
 		gm["grow"] = GrassGrowth.shade(variant)
 	_mix().watch(root, gm)   # (where it meets other ground: ground_mix.gd)
 	if kind in EDGINGS:
-		return _make_edging(root, kind, size, color, rough and takes_rough(kind), bent if takes_bend(kind) else [], at, wear, variant)
+		return _make_edging(root, kind, size, color, rough and takes_rough(kind), bent if takes_bend(kind) else [], at, wear, variant, later)
 	var mi := MeshInstance3D.new()
 	mi.name = "Block"
 	# (Sara, Nov 28: "The edges of the asphalt and parking lot pieces all seem to be slightly rounded. It makes it
@@ -2124,7 +2125,7 @@ static var _shaped := {}       # key -> [mesh, collision rects (Rect2), extras k
 static var _shaped_mats := {}
 
 
-static func from_piece(p: Dictionary) -> Node3D:
+static func from_piece(p: Dictionary, later := false) -> Node3D:
 	var keys := KINDS.keys()
 	var kind: String = keys[clampi(int(p.get("look", 0)), 0, keys.size() - 1)]
 	var a: Array = p.get("size", [4.0, 0.3, 4.0])
@@ -2143,7 +2144,7 @@ static func from_piece(p: Dictionary) -> Node3D:
 			var r: Array = p.get("rot", [0, 0, 0])
 			var pa: Array = p.get("pos", [0, 0, 0])
 			at = BookRow.start_of(Vector3(float(pa[0]), float(pa[1]), float(pa[2])), Vector3(float(r[0]), float(r[1]), float(r[2])), fit(kind, size))
-		node = make(kind, size, color, wear, p.get("rough", false) == true, RunBend.of(p) if takes_bend(kind) and RunBend.bends(p) else [], variant, at)
+		node = make(kind, size, color, wear, p.get("rough", false) == true, RunBend.of(p) if takes_bend(kind) and RunBend.bends(p) else [], variant, at, later)
 		if straight != 0 and not kind in EDGINGS and kind != "grave_mound":
 			(node.get_meta("gmix", {}) as Dictionary)["straight"] = straight
 		if Outline.on(p):
@@ -3369,7 +3370,7 @@ static func is_cloud(p: Dictionary) -> bool:
 	return kind_of(p) in CloudBank.KINDS
 
 
-static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color, rough := false, bent := [], at := 0.0, wear := 0, variant := 0) -> Node3D:
+static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color, rough := false, bent := [], at := 0.0, wear := 0, variant := 0, later := false) -> Node3D:
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
@@ -3381,10 +3382,15 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 	if kind == PrivacyFence.KIND:   # (solid post by post and bay by bay)
 		cs.free()
 		root.add_child(body)
-		PrivacyFence.build(root, body, size, color, variant, bent)
+		if later:
+			root.set_meta("privacy", [size, color, variant, bent])
+		else:
+			PrivacyFence.build(root, body, size, color, variant, bent)
 		return root
 	var houses: bool = kind in BorderSolids.KINDS   # (solid house by house: border_solids.gd)
 	var solid: Array = RunBend.shapes(bent, size.y, size.z) if not bent.is_empty() and not houses else []
+	if takes_bend(kind) and not houses:
+		root.set_meta("run", [size, bent])   # (drape.gd: on hills its solid lies on the land, as it does)
 	if solid.is_empty() and not houses:
 		body.add_child(cs)
 	else:

@@ -1455,7 +1455,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 	var pos := MapData.vec(p["pos"])
 	match p["type"]:
 		"ground":
-			var gb := GroundBlock.from_piece(p)
+			var gb := GroundBlock.from_piece(p, not terrain.is_empty())   # (on hills a privacy fence is built by Drape.ground, once)
 			gb.position = pos
 			gb.rotation = MapData.rot_rad(p)
 			Drape.ground(gb, gb.transform, terrain)   # (lies on the hills: Dec 2)
