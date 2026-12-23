@@ -449,11 +449,10 @@ static func _button_new(fixed: Dictionary, move: Dictionary, c: Dictionary, lk: 
 	var pl := _b(fixed, "x_plastic")
 	_press(pl, to, _circle(0.0545, 40), [[0.0, 0.0598, 0.0, 0.45, 0.0], [0.0, 0.0608, 0.0, 0.45, 0.0], [0.0, 0.0608, 0.5, 0.45, 0.0], [0.0005, 0.0613, 0.5, 0.45, 0.0], [0.0005, 0.0613, 1.0, 0.45, 0.0], [0.016, 0.0613, 1.0, 0.45, 0.0]], Color(BLACK, 0.45), {"cap": false})
 	_arc_word(pl, to, "PUSH", 0.0472, 0.0084, 0.0619, ink, false)
-	_arc_word(pl, to, "PUSH", 0.0472, 0.0084, 0.0619, ink, true)
-	for s: float in [-1.0, 1.0]:   # (an arrowhead either side, pointing in)
-		var a := [Vector2(s * 0.0435, 0.0), Vector2(s * 0.0515, 0.0052), Vector2(s * 0.0515, -0.0052)]
+	for s: float in [-1.0, 0.0, 1.0]:   # (an arrowhead either side and one below, pointing in)
 		var q := []
-		for p: Vector2 in a:
+		for p: Vector2 in [Vector2(0.0, 0.0435), Vector2(0.0052, 0.0515), Vector2(-0.0052, 0.0515)]:
+			p = p.rotated(s * PI * 0.5)
 			q.append([Vector3(p.x, 0.0619, p.y), Vector3.UP, ink, Vector2.ZERO])
 		pl.tri(to, q[0], q[1], q[2])
 	# the bezel, turned from bar
@@ -464,8 +463,10 @@ static func _button_new(fixed: Dictionary, move: Dictionary, c: Dictionary, lk: 
 	# the mushroom head (its pivot is on the cover's face)
 	var red: Color = Color(c["accent"], 0.92)
 	_fk(move, "x_plastic", Transform3D(WALL, Vector3.ZERO), func(st: SurfaceTool) -> void:
-		FK.turn(st, [[0.0195, -0.003, Color(0.2, 0.2, 0.21, 0.4)], [0.0195, 0.0135]], 28, 0.1)
-		FK.turn(st, FK.curve([[0.0185, 0.0132, red], [0.0302, 0.0142], [0.0326, 0.0162, red], [0.0328, 0.0196], [0.0312, 0.0243], [0.0268, 0.0282], [0.021, 0.0298], [0.0145, 0.0294], [0.007, 0.0285], [0.0, 0.0282]], 2), 40, 0.1))
+		FK.turn(st, [[0.0195, -0.003, Color(0.2, 0.2, 0.21, 0.4)], [0.0195, 0.0135]], 28, 0.1))
+	_press(_b(move, "x_plastic"), Transform3D(WALL, Vector3.ZERO), _circle(0.0328, 44), [[0.0145, 0.0132, -1.0, 0.92, 0.0], [0.0024, 0.0142, -0.8, 0.92, 0.0], [0.0004, 0.016, -0.35, 0.92, 0.0], [0.0, 0.0182, 0.0, 0.92, 0.0], [0.0004, 0.0211, 0.16, 0.92, 0.0], [0.0015, 0.0239, 0.36, 0.92, 0.0],
+			[0.0033, 0.0265, 0.56, 0.92, 0.0], [0.0056, 0.0285, 0.76, 0.92, 0.0], [0.0084, 0.0297, 0.93, 0.92, 0.0], [0.0084, 0.0297, 1.6, 0.92, 0.0], [0.009, 0.0288, 1.6, 0.92, 0.0], [0.009, 0.0288, 1.0, 0.92, 0.0], [0.0098, 0.0288, 1.0, 0.92, 0.0], [0.0098, 0.0288, 0.4, 0.92, 0.0], [0.0104, 0.0297, 0.4, 0.92, 0.0],
+			[0.0104, 0.0297, 0.95, 0.92, 0.0], [0.0124, 0.0298, 1.04, 0.92, 0.0], [0.018, 0.0291, 1.08, 0.92, 0.0], [0.025, 0.0285, 1.04, 0.92, 0.0]], red)
 
 
 # A cap screw with a hexagon socket, standing on y = 0 of xf.
@@ -598,7 +599,28 @@ vec4 knot(float u, float a, float seed) {
 vec3 on_log(float u, float a) { return vec3(u, cos(a) * R, sin(a) * R); }
 // how far into the bark this is (over 0: bark still on)
 float skin(vec3 q) {
-	return n3(vec3(q.x * 1.5, q.yz * 13.0)) * 0.62 + n3(vec3(q.x * 5.0, q.yz * 34.0) + 7.0) * 0.26 + n3(q * vec3(38.0, 95.0, 95.0)) * 0.12 - (0.86 - 0.5 * left);
+	return n3(vec3(q.x * 1.3, q.yz * 17.0)) * 0.7 + n3(vec3(q.x * 4.0, q.yz * 48.0) + 7.0) * 0.19 + n3(vec3(q.x * 13.0, q.yz * 130.0) + 3.0) * 0.11 - (0.86 - 0.5 * left);
+}
+// bark split into plates, `along` of them a meter and `about` of them round it: how deep in a seam (0 the seam, 1 on a plate), the plate's own number, the way out from its middle
+vec4 scales(float u, float a, float along, float about) {
+	vec3 q = on_log(u, a);
+	vec2 cp = vec2(u * along + 0.9 * n3(vec3(q.x * along * 0.9, q.yz * 40.0)), a / 6.2831853 * about + 0.7 * n3(vec3(q.x * along * 1.4, q.yz * 14.0) + 5.0));
+	vec2 ci = floor(cp);
+	float f1 = 9.0;
+	float f2 = 9.0;
+	float num = 0.0;
+	vec2 to = vec2(0.0);
+	for (int i = -1; i <= 1; i++) {
+		for (int j = -1; j <= 1; j++) {
+			vec2 cc = ci + vec2(float(i), float(j));
+			vec2 id = vec2(cc.x, mod(cc.y + about * 2.0, about));
+			float hh = ih(id + 11.0);
+			vec2 fp = cc + vec2(hh, ih(id + 47.0)) * 0.62 + 0.19;
+			float d = length(cp - fp);
+			if (d < f1) { f2 = f1; f1 = d; to = cp - fp; num = hh; } else if (d < f2) { f2 = d; }
+		}
+	}
+	return vec4(smoothstep(0.02, 0.2, f2 - f1), num, to);
 }
 // one drying crack or two along a peeled log: 1 in the crack
 float check(float u, float a, float seed, float w) {
@@ -613,22 +635,22 @@ float check(float u, float a, float seed, float w) {
 	}
 	return ck;
 }
-float plates(vec3 q) {   // thick bark: 1 on a plate, 0 down in a furrow
-	float a = abs(n3(vec3(q.x * 5.0, q.yz * 30.0) + 1.7 * n3(vec3(q.x * 2.0, q.yz * 9.0))) - 0.5);
-	float b = abs(n3(vec3(q.x * 13.0, q.yz * 22.0) + 9.0) - 0.5);
-	return smoothstep(0.03, 0.14, a) * smoothstep(0.0, 0.07, b + 0.02);
-}
 float height(float u, float a, float seed, float w) {
 	vec3 q = on_log(u, a);
 	vec4 k = knot(u, a, seed);
 	if (bark == 2) {
-		return plates(q) * 0.0085 + n3(q * vec3(40.0, 90.0, 90.0)) * 0.0022 + 0.006 * exp(-k.x * k.x * 0.5);
+		vec4 pl = scales(u, a, 7.0, 28.0);
+		return pl.x * (0.0065 + 0.003 * pl.y) + 0.0034 * smoothstep(0.35, 0.65, n3(vec3(q.x * 12.0, q.yz * 40.0) + 9.0)) + n3(q * vec3(40.0, 110.0, 110.0)) * 0.0018 + 0.006 * exp(-k.x * k.x * 0.5);
 	}
 	if (bark == 1) {
 		return 0.0011 * n3(vec3(q.x * 60.0, q.yz * 9.0)) + 0.0028 * exp(-k.x * k.x * 0.7);
 	}
 	float on = smoothstep(0.0, 0.014, skin(q));
-	float h = on * (0.0026 + 0.0026 * plates(q * 1.3));
+	float h = 0.0;
+	if (on > 0.0) {
+		vec4 pl = scales(u, a, 9.0, 62.0);
+		h = on * (0.0028 + pl.x * (0.0018 + 0.0016 * pl.y) + 0.0012 * n3(vec3(q.x * 30.0, q.yz * 120.0)));
+	}
 	h += n3(vec3(q.x * 2.6, q.yz * 100.0)) * mix(0.0006, 0.002, weather);
 	h += 0.0024 * smoothstep(1.25, 0.75, k.x) + 0.0014 * exp(-k.x * k.x * 0.3);
 	return h - 0.0042 * check(u, a, seed, w);
@@ -662,7 +684,8 @@ void fragment() {
 		col = cut_col * (0.95 + 0.07 * ih(vec2(yr, seed)));
 		float heart = 1.0 - smoothstep(0.42, 0.66, r2 + 0.06 * wob);
 		col = mix(col, heart_col, heart * (0.35 + 0.6 * heart_amt));
-		col = mix(col, ring_col * mix(1.0, 0.82, heart), late * 0.82);
+		col = mix(col, ring_col, 0.42 * smoothstep(0.42, 0.72, n3(vec3(rg * 0.6, seed, 2.0))));   // (lean years, close together: bands that show from afar)
+		col = mix(col, ring_col * mix(0.86, 0.72, heart), late * 0.9);
 		float ray = n3(vec3(dir * 26.0, r2 * 2.0 + seed));
 		col *= 0.93 + 0.13 * ray;
 		col = mix(col, ring_col * 0.55, smoothstep(0.045, 0.02, r2) * 0.8);
@@ -671,9 +694,9 @@ void fragment() {
 		for (int i = 0; i < 5; i++) {
 			float fi = float(i);
 			float ca = (fi + 0.7 * ih(vec2(seed, 10.0 + fi))) * 1.2566;
-			float reach = 0.25 + 0.6 * ih(vec2(seed, 20.0 + fi));
+			float reach = (i == 0 ? 0.7 : 0.25) + (i == 0 ? 0.25 : 0.55) * ih(vec2(seed, 20.0 + fi));
 			float da = abs(turn(atan(pc.y, pc.x) - ca - 0.16 * n3(vec3(r2 * 5.0, fi, seed)))) * r2 * R;
-			float half_w = (i == 0 ? 0.0034 : 0.0015) * smoothstep(1.0 - reach, 1.0, r2);
+			float half_w = (i == 0 ? 0.0046 : 0.002) * smoothstep(1.0 - reach, 1.0, r2);
 			ck = max(ck, (1.0 - smoothstep(half_w * 0.6, half_w + w, da)) * clamp(1.6 * half_w / (half_w + w), 0.0, 1.0) * step(0.3, ih(vec2(seed, 30.0 + fi)) + (i == 0 ? 1.0 : 0.0)));
 		}
 		if (part > 0.75) {
@@ -742,12 +765,12 @@ void fragment() {
 			col = mix(col, vec3(0.2, 0.17, 0.15), smoothstep(0.35, 0.0, abs(k.x - 1.9 - 1.4 * abs(k.z) / (abs(k.w) + 0.002))) * 0.6 * step(k.x, 4.0));
 		} else if (bark == 2) {
 			// rough pine bark: plates split by deep furrows running along it, flaked tops, a warm red in the fresh flakes
-			float p = plates(q0);
-			float flake = n3(vec3(u * 16.0, q0.yz * 48.0) + 3.0);
-			col = side_col * (0.72 + 0.34 * flake + 0.2 * (fine - 0.5));
-			col = mix(col, vec3(0.56, 0.33, 0.2), smoothstep(0.55, 0.75, n3(vec3(u * 3.0, q0.yz * 15.0) + 20.0)) * 0.5);
-			col = mix(col, vec3(0.55, 0.5, 0.44), smoothstep(0.6, 0.85, flake) * 0.4);
-			col = mix(vec3(0.115, 0.075, 0.05), col, mix(0.75, p, seen(30.0, w)));
+			vec4 pl = scales(u, a, 7.0, 28.0);
+			float flake = n3(vec3(u * 12.0, q0.yz * 40.0) + 9.0);
+			col = side_col * (0.66 + 0.3 * flake + 0.3 * pl.y + 0.24 * (fine - 0.5));
+			col = mix(col, vec3(0.55, 0.34, 0.22), smoothstep(0.52, 0.8, flake) * 0.55);
+			col = mix(col, vec3(0.5, 0.46, 0.41), smoothstep(0.5, 0.8, n3(vec3(u * 4.0, q0.yz * 13.0) + 20.0)) * 0.45);
+			col = mix(vec3(0.12, 0.082, 0.058), col, mix(0.75, 0.12 + 0.88 * pl.x, seen(28.0, w)));
 			rough = 0.95;
 			spec = 0.1;
 		} else if (bark == 3) {
@@ -775,15 +798,14 @@ void fragment() {
 			rough = mix(0.62, 0.95, crack);
 		} else {
 			// peeled: long drawknife flats, the year's grain in tongues, bark the knife missed
-			float seg = floor(u / 0.62 + ih(vec2(floor(a * 3.5), seed)));
-			float fp = a * 2.7056 + 0.9 * ih(vec2(seg, seed)) + 0.35 * n3(vec3(u * 2.4, seed, 2.0));   // (seventeen round it)
+			float fp = a * 2.7056 + 1.3 * n3(vec3(u * 1.5, seed, 2.0));   // (seventeen round it)
 			float ff = fract(fp) - 0.5;
 			slope += vec3(0.0, -sin(a), cos(a)) * ff * 0.5 * (1.0 - smoothstep(0.42, 0.5, abs(ff))) * seen(16.0, w);
 			float t = n3(vec3(u * 0.55, q.yz * 13.0) + seed) * 6.0 + 0.35 * n3(vec3(u * 3.0, q.yz * 40.0));
 			float yr = fract(t);
 			float line = smoothstep(0.5, 0.9, yr) * (1.0 - smoothstep(0.93, 1.0, yr));
 			float fib = n3(vec3(u * 1.8, q.yz * 95.0));
-			col = side_col * (0.9 + 0.16 * n3(vec3(u * 1.1, q0.yz * 8.0) + 4.0) + 0.05 * (ih(vec2(floor(fp), seg + seed)) - 0.5));
+			col = side_col * (0.9 + 0.16 * n3(vec3(u * 1.1, q0.yz * 8.0) + 4.0) + 0.05 * (ih(vec2(mod(floor(fp) + 34.0, 17.0), seed)) - 0.5));
 			col = mix(col, ring_col, line * 0.42 * seen(40.0, w) + 0.08);
 			col *= 0.88 + 0.17 * fib + 0.1 * (fine - 0.5);
 			col = mix(col, col * vec3(0.76, 0.78, 0.77), weather * smoothstep(0.35, 0.8, n3(vec3(u * 1.5, q0.yz * 30.0))));
@@ -796,10 +818,14 @@ void fragment() {
 			// the bark still on: a red-brown skin first, then the scales
 			if (left > 0.0) {
 				float s = skin(q0);
-				float p = plates(q0 * 1.3);
-				vec3 inner = mix(side_col, vec3(0.6, 0.3, 0.15), 0.72) * (0.84 + 0.26 * fib);
-				vec3 outer = mix(vec3(0.38, 0.26, 0.18), side_col * 0.5, 0.35) * (0.62 + 0.5 * p + 0.3 * (fine - 0.5));
-				col = mix(col, inner, smoothstep(-0.055, -0.006, s) * 0.85);
+				vec4 pl = s > -0.03 ? scales(u, a, 9.0, 62.0) : vec4(1.0, 0.5, 0.0, 0.0);
+				float p = mix(0.72, pl.x, seen(62.0, w));
+				vec3 inner = mix(side_col, vec3(0.63, 0.38, 0.21), 0.62) * (0.8 + 0.3 * fib);
+				vec3 outer = mix(vec3(0.43, 0.33, 0.25), side_col * 0.5, 0.3) * (0.58 + 0.36 * p + 0.2 * pl.y + 0.4 * (fine - 0.5));
+				outer = mix(outer, vec3(0.56, 0.5, 0.43) * (0.85 + 0.3 * fine), smoothstep(0.55, 0.85, pl.y) * 0.24 * p);
+				outer = mix(outer, vec3(0.52, 0.31, 0.19), smoothstep(0.3, 0.1, pl.y) * 0.26 * p);
+				col = mix(col, inner, smoothstep(-0.075, -0.01, s + 0.07 * (fib - 0.5)) * 0.8);
+				col *= 1.0 - 0.45 * smoothstep(-0.018, -0.002, s) * (1.0 - smoothstep(-0.002, 0.004, s));   // (the shade under its edge)
 				col = mix(col, outer, smoothstep(-0.002, 0.006, s));
 				rough = mix(rough, 0.95, smoothstep(0.0, 0.01, s));
 				spec = mix(spec, 0.1, smoothstep(0.0, 0.01, s));

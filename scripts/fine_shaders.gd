@@ -49,10 +49,14 @@ float sw_dress(vec3 p, vec3 n, float sd) {   // stone dressed with a chisel: its
 	vec2 f = q.y > max(q.x, q.z) ? p.xz : (q.x > q.z ? p.zy : p.xy);
 	float an = 0.55 + 0.5 * sd;
 	f = vec2(f.x * cos(an) + f.y * sin(an), f.y * cos(an) - f.x * sin(an));
-	float rank = floor(f.y * 26.0 + 0.7 * n3(vec3(f * 11.0, sd)));
-	float t = f.x * 105.0 + rank * 3.7 + 1.1 * n3(vec3(f * 34.0, sd + 3.0));
-	float cut = smoothstep(0.0, 0.75, fract(t)) * (1.0 - smoothstep(0.82, 1.0, fract(t)));
-	cut *= smoothstep(0.3, 0.55, n3(vec3(f * 13.0, sd + 9.0)));
+	float r = f.y * 24.0 + 0.3 * n3(vec3(f * 7.0, sd));
+	float rank = floor(r);
+	float v = fract(r);
+	float t = f.x * 92.0 + rank * 3.7 + v * 1.3;
+	float id = floor(t);
+	float cut = smoothstep(0.0, 0.7, fract(t)) * (1.0 - smoothstep(0.8, 1.0, fract(t)));   // (each stroke short, straight and its own depth)
+	float a0 = 0.05 + 0.25 * h3(vec3(id, rank, sd));
+	cut *= smoothstep(a0, a0 + 0.12, v) * (1.0 - smoothstep(0.8, 0.95, v)) * smoothstep(0.35, 0.75, h3(vec3(id + 31.0, rank, sd)));
 	float pit = smoothstep(0.7, 0.86, n3(p * 92.0 + sd));
 	return cut * 0.0007 + n3(p * 24.0 + sd) * 0.0022 + n3(p * 71.0 + sd) * 0.0007 - pit * 0.0011;
 }
@@ -695,7 +699,7 @@ void fragment() {
 	} else if (mode == 87) {               // baked paint on cast metal: knocked through to the primer and the metal along its arrises
 		float dirt = UV.x;
 		float nk = n3(lp * 95.0 + sd) * 0.5 + n3(lp * 230.0 + sd) * 0.3 + n3(lp * 31.0 + sd) * 0.2;
-		float gone = (1.0 - al) * 0.42 + nk - 0.86;
+		float gone = (1.0 - al) * 0.42 + nk - 0.94;
 		float bare = smoothstep(0.0, 0.025, gone);
 		float prim = smoothstep(-0.045, -0.02, gone) - bare;
 		float peel = n3(lp * 380.0) * seen(380.0, w);
