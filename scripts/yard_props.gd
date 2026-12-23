@@ -1,17 +1,26 @@
-# Things for the garden and the beach that you can be (the Running List, Dec 22): birdhouses. Made as the sports things are
+# Things for the garden and the beach that you can be (the Running List, Dec 22): birdhouses, beach umbrellas. Made as the sports things are
 # (sports_props.gd: Act_ nodes, "@" places, "!" hidden parts); the shapes are in yard_shapes.gd. Every color of a thing is a
 # prop of its own, in one row of Creative's palette (creative_menus.gd FAMILIES), so it scatters, copies and hides like any other.
 # E: pose(id, acts, t) puts every Act_ node where it is t seconds in, and at the start and the end exactly as built.
+# The ones that stay as they were left (TOGGLES; prop_anims.gd STATEFUL): toggle(id, acts, u), u from 1 (open, as built) to 0.
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const Umbrella = preload("res://scripts/yard_umbrella.gd")
+# (an umbrella's solid is its foot and pole, open or furled: nobody is shoved when it opens over them, or stands on cloth.
+# It is planted: nothing knocks it over. Real or disguise.)
+const PLANTED := {"shape": "cylinder", "radius": 0.27, "height": 2.23, "fixed": true}
 
 # id: [label, size (measured: built_size()), E kind, its palette sections, whatever more its type says]
 const SPECS := {
 	"yard_birdhouse_cedar": ["Birdhouse (cedar)", Vector3(0.47, 1.58, 0.44), "y_bird", ["Plants/landscaping", "Decorations"], {}],
 	"yard_birdhouse_barn": ["Birdhouse (little red barn)", Vector3(0.47, 1.58, 0.44), "y_bird", ["Plants/landscaping", "Decorations"], {}],
 	"yard_birdhouse_cottage": ["Birdhouse (blue cottage)", Vector3(0.47, 1.58, 0.44), "y_bird", ["Plants/landscaping", "Decorations"], {}],
+	"yard_umbrella_red": ["Beach umbrella (red and white)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
+	"yard_umbrella_blue": ["Beach umbrella (blue and white)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
+	"yard_umbrella_yellow": ["Beach umbrella (yellow and white)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
+	"yard_umbrella_rainbow": ["Beach umbrella (rainbow)", Vector3(0.54, 2.23, 0.54), "y_shade", ["Playground", "Decorations"], PLANTED],
 }
 
 static var _cache := {}
@@ -67,6 +76,14 @@ static func make(id: String) -> Node3D:
 		mi.material_override = FK.material(e[0])
 		FK.dress(mi, e[0])
 		(nodes[e[1]] as Node3D).add_child(mi)
+	for part: String in c[4]:   # (what bends: a plain mesh at rest, another one while it moves)
+		var mi := MeshInstance3D.new()
+		mi.name = "Act_" + part
+		mi.mesh = c[4][part][1][0]
+		mi.material_override = FK.material(c[4][part][0])
+		FK.dress(mi, c[4][part][0])
+		mi.set_meta("stages", c[4][part][1])
+		body.add_child(mi)
 	return root
 
 
@@ -75,9 +92,12 @@ static func _put_together(id: String) -> Array:
 	var k := {}
 	load("res://scripts/yard_shapes.gd").build(id, k)
 	var out := []
+	var bends := {}
 	var names := k.keys()
 	names.sort()
 	for b: String in names:
+		if b[0] == "~":
+			bends[b.substr(1)] = k[b]
 		if b[0] == "x":
 			var mesh := CP._end(k[b], true)
 			if mesh.get_surface_count() > 0:
@@ -95,7 +115,7 @@ static func _put_together(id: String) -> Array:
 		for v in (e[2] as ArrayMesh).get_faces():
 			box = AABB(xf * v, Vector3.ZERO) if first else box.expand(xf * v)
 			first = false
-	return [out, -Vector3(box.get_center().x, box.position.y, box.get_center().z), at, box.size]
+	return [out, -Vector3(box.get_center().x, box.position.y, box.get_center().z), at, box.size, bends]
 
 
 static func _at(k: Dictionary, part: String) -> Transform3D:
@@ -110,8 +130,9 @@ static func built_size(id: String) -> Vector3:
 
 # ---------------------------------------------------------------- E
 
-const TIME := {"y_bird": 3.9}
-const VERBS := {"y_bird": "see who's home"}
+const TIME := {"y_bird": 3.9, "y_shade": 0.95}
+const VERBS := {"y_bird": "see who's home", "y_shade": "open or close"}
+const TOGGLES := {"y_shade": ["open", "closed"]}   # what they are called at 1 and at 0
 
 
 # [when, sound (prop_anim_sounds.gd), dB]
@@ -119,6 +140,36 @@ static func sounds(kind: String) -> Array:
 	match kind:
 		"y_bird": return [[0.12, "y_flutter", -20.0], [1.2, "y_cheep", -13.0], [2.1, "y_chirps", -11.0], [3.05, "y_flutter", -15.0]]
 	return []
+
+
+# The same for a toggle, `opening` or not.
+static func toggle_sounds(kind: String, opening: bool) -> Array:
+	match kind:
+		"y_shade": return [[0.0, "y_rustle", -15.0], [0.5, "y_fwump", -9.0], [0.86, "y_latch", -12.0]] if opening else [[0.0, "y_latch", -14.0], [0.08, "y_rustle", -11.0], [0.84, "y_strap", -16.0]]
+	return []
+
+
+# How far a toggle has come, x (0..1) of the way through its time: an umbrella goes up slowly and snaps out, and comes down evenly.
+static func ease_of(kind: String, opening: bool, x: float) -> float:
+	if kind == "y_shade" and opening:
+		return lerpf(0.42 * smoothstep(0.0, 0.62, x), 1.0, smoothstep(0.42, 0.92, x))
+	return smoothstep(0.0, 1.0, x)
+
+
+static func toggle(id: String, acts: Dictionary, u: float) -> void:
+	match act(id):
+		"y_shade":
+			for n: String in ["Canopy", "Frame"]:
+				var mi: MeshInstance3D = acts[n]
+				var st: Array = mi.get_meta("stages")
+				var m: ArrayMesh = st[0] if u >= 1.0 else (st[1] if u <= 0.0 else st[2])
+				if mi.mesh != m:
+					mi.mesh = m
+				if m == st[2]:
+					var w := Umbrella.weights(u)
+					for i in w.size():
+						mi.set_blend_shape_value(i, w[i])
+			(acts["Strap"] as Node3D).visible = u <= 0.0   # (tied up when it is all the way down)
 
 
 static func _hump(t: float, a: float, b: float) -> float:   # (0 outside a..b, a smooth 0 > 1 > 0 inside)

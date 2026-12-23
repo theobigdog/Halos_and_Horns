@@ -192,7 +192,7 @@ static func can_animate(type_name: String) -> bool:
 # Kinds that stay the way they were left (a lit candle, an open oven, a messy table): a prop placed on a map
 # can start the round in either state (Ted, Nov 26), set in Creative. Everything starts "off".
 const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty", "blood", "bed", "sofabed",
-		"recline", "picture", "swarm", "band", "mixer", "disco"]
+		"recline", "picture", "swarm", "band", "mixer", "disco", "y_shade"]
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -220,6 +220,7 @@ static func state_name(type_name: String, n: int) -> String:
 		"disarray": return "messy" if n % 2 == 1 else "tidy"
 		"dirty": return "dirty" if n % 2 == 1 else "clean"
 		"blood": return "bloody" if n % 2 == 1 else "clean"
+		"y_shade": return YardProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 22)
 		"picture": return "its own picture" if n == 0 else "picture %d" % ((n - 1) % PICTURES + 1)
 	return ""
 

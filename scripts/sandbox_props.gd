@@ -262,7 +262,7 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 		turn.call("Tipper", Basis(Vector3.RIGHT, -a))
 		var push := 0.3 * _hump(t, 1.15, 2.95)   # (the tailgate, let go: it hangs, and the sand holds it open)
 		turn.call("Gate", Basis(Vector3.RIGHT, a * smoothstep(1.12, 1.35, t) + push))
-		var slid := smoothstep(0.95, 1.7, t) - smoothstep(3.88, 4.2, t)
+		var slid := smoothstep(1.1, 1.8, t) - smoothstep(2.8, 3.45, t)   # (level again before the tailgate shuts on it)
 		acts["Load"].scale = Vector3(1.0 + 0.04 * slid, 1.0 + 0.06 * slid, 1.0 - 0.24 * slid)
 		acts["Load"].position += Vector3(0, -0.012, -0.05) * slid
 		# the ram: from the frame to under the bed's front half

@@ -11,6 +11,7 @@ const SB = preload("res://scripts/sandbox_props.gd")
 const OH = preload("res://scripts/outhouse.gd")
 const YP = preload("res://scripts/yard_props.gd")
 const YS = preload("res://scripts/yard_shapes.gd")
+const YU = preload("res://scripts/yard_umbrella.gd")
 const Cats = preload("res://scripts/palette_cats.gd")
 const Menus = preload("res://scripts/creative_menus.gd")
 const Sounds = preload("res://scripts/prop_anim_sounds.gd")
@@ -34,6 +35,7 @@ func _run() -> void:
 	_toys()
 	_demon()
 	_birdhouses()
+	_umbrellas()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit(1 if failures > 0 else 0)
@@ -151,8 +153,16 @@ func _toys() -> void:
 		var under := []
 		var far := []
 		var seen := {}
+		var poked := []
 		for i in 115:
 			SB.pose(t, acts, T * i / 115.0)
+			if t == "sandbox_dump_truck":   # (the sand stays on its own side of the tailgate, or goes under it)
+				var gate: Transform3D = _where(v, acts["Gate"])[0].affine_inverse()
+				for mi: MeshInstance3D in acts["Load"].find_children("*", "MeshInstance3D", true, false):
+					for p in mi.mesh.get_faces():
+						var q: Vector3 = gate * ((_where(v, mi)[0] as Transform3D) * p)
+						if q.y > -0.145 and q.y < 0.005 and q.z < -0.015:
+							poked.append("%.2f %s" % [T * i / 115.0, q])
 			for n: String in acts:
 				if (acts[n] as Node3D).visible:
 					seen[n] = true
@@ -173,6 +183,8 @@ func _toys() -> void:
 				if bb.end.y > 1.1 or absf(bb.get_center().x) > 0.8 or absf(bb.get_center().z) > 1.0:
 					far.append("%s %s at %.2f" % [on, bb, T * i / 115.0])
 		check(under.is_empty() and far.is_empty(), "%s: nothing goes into the ground or off anywhere on the way %s %s" % [t, under.slice(0, 4), far.slice(0, 4)])
+		if t == "sandbox_dump_truck":
+			check(poked.is_empty(), "...its sand never comes through the shut tailgate %s" % [poked.slice(0, 3)])
 		check(seen.has("Pile") and seen.has("G0") and seen.has("G5"), "...the sand really spills")
 		v.free()
 
@@ -210,6 +222,113 @@ func _birdhouses() -> void:
 		check(wrong.is_empty() and most > 0.06, "...the bird comes %.0f cm out of its door and touches no wood %s" % [most * 100.0, wrong.slice(0, 4)])
 		check(Menus.family("prop:" + t) == "Birdhouse", "...and is under Birdhouse in Creative")
 		v.free()
+
+
+# What stays as it was left: E goes there, E again comes back, exactly; pressed half way it turns round from where it is;
+# a placed one that starts the other way looks like one that was pressed; a real one and a disguise alike. `at(node)`: how open.
+func _toggles(t: String, cat: String, family: String) -> void:
+	var wrong := []
+	var a: Node3D = PropLib.make_visual(t)
+	var b: Node3D = PropLib.make_visual(t)
+	root.add_child(a)
+	root.add_child(b)
+	if triangles(a) >= 14000:
+		wrong.append("%d triangles" % triangles(a))
+	if Targets.shows(PropLib.TYPES[t]) < 0.15 or PropLib.is_small(t):
+		wrong.append("%.3f m2 to hit" % Targets.shows(PropLib.TYPES[t]))
+	if not PropLib.in_palette(t) or not cat in Cats.cats(t) or Menus.family("prop:" + t) != family:
+		wrong.append("palette %s %s" % [Cats.cats(t), Menus.family("prop:" + t)])
+	var open := _shown(a)
+	if open != _shown(b):
+		wrong.append("two of them differ")
+	var kind := PropAnims.kind(t)
+	PropAnims.press(a, t, 1)
+	var an: Node3D = a.get_node("PropAnim")
+	an._toggle_at(0.5, 1.0, 0.0)
+	if _shown(a) == open or an._p["open"] <= 0.0 or an._p["open"] >= 1.0:
+		wrong.append("half way it is %s" % an._p["open"])
+	an._toggle_at(1.0, 1.0, 0.0)
+	var shut := _shown(a)
+	PropAnims.press(a, t, 2)
+	an._toggle_at(0.4, 0.0, 1.0)
+	var part: float = an._p["open"]
+	PropAnims.press(a, t, 3)   # (again, on its way up: back down from there)
+	an._toggle_at(0.0, part, 0.0)
+	if absf(an._p["open"] - part) > 0.001:
+		wrong.append("it jumps from %.2f to %.2f" % [part, an._p["open"]])
+	an._toggle_at(1.0, part, 0.0)
+	if _shown(a) != shut:
+		wrong.append("shut twice, it differs")
+	PropAnims.press(a, t, 4)
+	an._toggle_at(1.0, 0.0, 1.0)
+	if _shown(a) != open:
+		wrong.append("open again, it differs")
+	var placed: Node3D = PropLib.make_visual(PropLib.with_state(t, 1))
+	root.add_child(placed)
+	if _shown(placed) != shut or shut == open:
+		wrong.append("one placed shut isn't as one pressed shut")
+	if not PropAnims.has_state(t) or PropAnims.state_name(t, 0) == PropAnims.state_name(t, 1) or PropAnims.verb(t) == "":
+		wrong.append("no names for its states")
+	for way: bool in [true, false]:
+		if YP.toggle_sounds(kind, way).is_empty():
+			wrong.append("no sound")
+		for s: Array in YP.toggle_sounds(kind, way):
+			if (Sounds.get_sound(s[1]) as AudioStreamWAV).data.size() < 1000 or float(s[0]) >= 1.0:
+				wrong.append("sound %s" % [s])
+		var last := YP.ease_of(kind, way, 0.0)
+		for i in range(1, 51):
+			var now := YP.ease_of(kind, way, i / 50.0)
+			if now < last - 1e-6 or now - last > 0.12:
+				wrong.append("jerky at %.2f" % (i / 50.0))
+			last = now
+		if YP.ease_of(kind, way, 0.0) != 0.0 or not is_equal_approx(last, 1.0):
+			wrong.append("doesn't get there")
+	for v: Node3D in [a, b, placed]:
+		v.free()
+	check(wrong.is_empty(), "%s: in budget, in %s, stays open or shut as it was left, everywhere alike %s" % [t, cat, wrong])
+
+
+# The umbrella's own shape: the bending parts face the right way at every stage, the cloth covers its frame, everything is
+# clear of the ground, and its solid is a pole you can stand beside.
+func _umbrellas() -> void:
+	for look: String in YU.LOOKS:
+		_toggles("yard_umbrella_" + look, "Playground", "Beach umbrella")
+	var t := "yard_umbrella_red"
+	var d: Dictionary = PropLib.TYPES[t]
+	var v: Node3D = PropLib.make_visual(t)
+	var wrong := []
+	for part: String in ["Canopy", "Frame"]:
+		var st: Array = (v.find_child("Act_" + part, true, false) as Node).get_meta("stages")
+		if (st[0] as Mesh).get_blend_shape_count() + (st[1] as Mesh).get_blend_shape_count() != 0:
+			wrong.append("a mesh at rest bends")
+		for i in YU.KEYS + 1:
+			var arr: Array = YU._canopy(1.0 - float(i) / YU.KEYS, "red") if part == "Canopy" else YU._frame(1.0 - float(i) / YU.KEYS)
+			var p: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var x: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var bad := 0
+			for q in range(0, x.size(), 3):
+				var f := (p[x[q + 2]] - p[x[q]]).cross(p[x[q + 1]] - p[x[q]])
+				if f.length() > 1e-7 and f.normalized().dot(n[x[q]] + n[x[q + 1]] + n[x[q + 2]]) < -0.2:
+					bad += 1
+			for q in p:
+				if not q.is_finite() or q.y < 0.7 or q.y > 2.3:
+					bad += 1
+			if bad > 0:
+				wrong.append("%s stage %d: %d wrong" % [part, i, bad])
+	for i in 41:   # (its stretchers keep their length, its collar stays on the pole above the join)
+		var y := YU.collar(i / 40.0)
+		if is_nan(y) or y < 1.05 or y > 1.9:
+			wrong.append("collar at %.2f" % y)
+	check(wrong.is_empty(), "...the cloth and the frame are sound at every stage of folding %s" % [wrong.slice(0, 4)])
+	var wide := 0.0
+	var low := INF
+	for q in ((v.find_child("Act_Canopy", true, false) as MeshInstance3D).mesh.get_faces()):
+		wide = maxf(wide, Vector2(q.x, q.z).length())
+		low = minf(low, q.y)
+	check(d["shape"] == "cylinder" and float(d["radius"]) < 0.3 and PropLib.is_fixed(t) and wide > 0.9 and low > 1.45,
+			"...%.2f m across, its hem %.2f m up; solid only at its foot and pole, open or furled" % [wide * 2.0, low])
+	v.free()
 
 
 # The demon in the outhouse: hooves on the boards, knees and elbows joined, hands on their arms, at every moment he can be seen.

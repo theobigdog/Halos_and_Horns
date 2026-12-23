@@ -15,6 +15,9 @@ static func build(id: String, k: Dictionary) -> void:
 		"yard_birdhouse_cedar": _birdhouse(k, "cedar")
 		"yard_birdhouse_barn": _birdhouse(k, "barn")
 		"yard_birdhouse_cottage": _birdhouse(k, "cottage")
+		_:
+			if id.begins_with("yard_umbrella_"):
+				YP.Umbrella.build(k, id.trim_prefix("yard_umbrella_"))
 
 
 static func _s(k: Dictionary, b: String, part := "") -> SurfaceTool:
@@ -95,9 +98,9 @@ static func _birdhouse(k: Dictionary, look: String) -> void:
 	OH._holed(wood, front, Rect2(-hx, y0, hx * 2.0, BH_EAVE - 0.02 - y0), hole, BH_TH, shade.call(0.75), inside, 0.44)
 	var fz := BH_D * 0.5
 	var ring := trim if look != "cedar" else trim.lightened(0.12)
-	MS._turn(wood, Transform3D(MS._to(Vector3.BACK), Vector3(BH_HOLE.x, BH_HOLE.y, fz - 0.002)), [[BH_HOLE_R - 0.0005, -0.012, inside], [BH_HOLE_R - 0.0005, 0.004, ring.darkened(0.2)], [BH_HOLE_R + 0.004, 0.0095, ring], [BH_HOLE_R + 0.016, 0.0095], [BH_HOLE_R + 0.021, 0.004], [BH_HOLE_R + 0.021, 0.0]], 28)
+	MS._turn(wood, Transform3D(MS._to(Vector3.BACK), Vector3(BH_HOLE.x, BH_HOLE.y, fz - 0.002)), [[BH_HOLE_R + 0.021, 0.0, ring], [BH_HOLE_R + 0.021, 0.004], [BH_HOLE_R + 0.016, 0.0095], [BH_HOLE_R + 0.004, 0.0095], [BH_HOLE_R - 0.0005, 0.004, ring.darkened(0.2)], [BH_HOLE_R - 0.0005, -0.012, inside]], 28)
 	# the perch
-	FK.sweep(_s(k, "x_beam"), [Vector3(0, 1.166, fz - 0.004), Vector3(0, 1.166, fz + 0.056)], [0.0085, 0.0085], ring.darkened(0.1), 10)
+	FK.sweep(_s(k, "x_beam"), [Vector3(0, 1.166, fz - 0.004), Vector3(0, 1.166, fz + 0.056)], [0.0085, 0.0085], (p[2] as Color) if look == "cottage" else ring.darkened(0.1), 10)
 	# a batten over the join under the gable, and corner boards
 	var plank := _s(k, "x_plank")
 	OH._plank(plank, Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0, BH_EAVE - 0.016, fz + 0.0055)), -0.011, 0.011, -BH_W * 0.5 - 0.002, BH_W * 0.5 + 0.002, BH_W * 0.5 + 0.002, 0.011, trim, trim.darkened(0.3), 0.6, true)
@@ -108,10 +111,10 @@ static func _birdhouse(k: Dictionary, look: String) -> void:
 		"barn":   # a barn door's cross under the hole, a hay door in the gable
 			for sx: float in [-1.0, 1.0]:
 				var a := Vector2(sx * 0.126, y0 + 0.004)
-				var b := Vector2(sx * -0.126, y0 + 0.075)
+				var b := Vector2(sx * -0.126, y0 + 0.041)
 				var way := (b - a).normalized()
 				OH._plank(wood, Transform3D(Basis(Vector3(way.y, -way.x, 0), Vector3(way.x, way.y, 0), Vector3.BACK), Vector3(a.x, a.y, fz + 0.0025 + 0.001 * sx)), -0.0075, 0.0075, 0.0, a.distance_to(b), a.distance_to(b), 0.005, trim, trim.darkened(0.3), 0.5 + 0.2 * sx)
-			for y: float in [y0 + 0.005, y0 + 0.08]:
+			for y: float in [y0 + 0.005, y0 + 0.045]:
 				OH._plank(plank, Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0, y, fz + 0.004)), -0.0075, 0.0075, -0.135, 0.135, 0.135, 0.0085, trim, trim.darkened(0.3), 0.7, true)
 			OH._plank(wood, Transform3D(Basis(), Vector3(0, BH_EAVE + 0.012, fz + 0.002)), -0.026, 0.026, 0.0, 0.062, 0.062, 0.005, trim, trim, 0.2)
 			OH._plank(wood, Transform3D(Basis(), Vector3(0, BH_EAVE + 0.018, fz + 0.0045)), -0.02, 0.02, 0.0, 0.05, 0.05, 0.004, wall.darkened(0.25), wall, 0.3)
@@ -125,8 +128,8 @@ static func _birdhouse(k: Dictionary, look: String) -> void:
 				for j in 5:
 					var a := TAU * j / 5.0 + i
 					_blob(_s(k, "x_moist"), at + Vector3(cos(a) * 0.0065, 0.004, sin(a) * 0.0065), Vector3(0.005, 0.003, 0.005), c, Basis(), 3, 6)
-			for sx: float in [-1.0, 1.0]:
-				TS._loft(_s(k, "x_enamel"), [[Vector3(0, BH_EAVE + 0.022, fz + 0.001), 0.001, 0.002, Color(0.85, 0.2, 0.25, 0.3)], [Vector3(sx * 0.0135, BH_EAVE + 0.043, fz + 0.001), 0.0125, 0.0035], [Vector3(sx * 0.0145, BH_EAVE + 0.056, fz + 0.001), 0.0125, 0.0035], [Vector3(sx * 0.0135, BH_EAVE + 0.067, fz + 0.001), 0.004, 0.002]], Vector3.RIGHT, Color(0.85, 0.2, 0.25, 0.3), 1.0, 3, 10)
+			for sx: float in [-1.0, 1.0]:   # (two leaning halves, one a hair in front of the other)
+				_blob(_s(k, "x_enamel"), Vector3(sx * 0.0085, BH_EAVE + 0.045, fz + 0.001 + 0.0004 * sx), Vector3(0.0135, 0.0225, 0.005), Color(0.85, 0.2, 0.25, 0.3), Basis(Vector3.BACK, -0.62 * sx), 8, 16)
 			MS._slab(k, Vector3(0.092, 1.525, -0.05), Vector3(0.05, 0.115, 0.05), Color(0.62, 0.33, 0.26), Basis(), "", 0.004, 0.3)
 			MS._slab(k, Vector3(0.092, 1.584, -0.05), Vector3(0.064, 0.014, 0.064), trim, Basis(), "", 0.004, 0.3)
 	_bh_shingles(k, p, look)
@@ -208,7 +211,7 @@ static func _bird(k: Dictionary, c: Array, look: String) -> void:
 			_blob(hd, e - Vector3(sx * 0.001, 0, 0.001), Vector3(0.0125, 0.0135, 0.0085), Color(0.95, 0.93, 0.88, 0.3), b, 6, 12)
 		_blob(hd, e + b.z * 0.0015, Vector3(0.0098, 0.011, 0.0085), Color(0.02, 0.018, 0.02, 1.0), b, 8, 12)
 		_blob(hd, e + b.z * 0.0085 + Vector3(0.0025, 0.0045, 0.0), Vector3(0.0028, 0.003, 0.002), Color(1, 1, 1, 1), b, 4, 7)
-		_blob(_s(k, "x_moist", "Lids"), e + b.z * 0.0015, Vector3(0.0128, 0.0138, 0.0112), (c[1] as Color).darkened(0.1), b, 7, 12)
+		_blob(_s(k, "x_moist", "Lids"), e + b.z * 0.0015, Vector3(0.0126, 0.0136, 0.0102), (c[1] as Color).darkened(0.14), b, 7, 12)
 	# the beak: the top half the head's, the lower half its own
 	var beak: Color = c[3]
 	TS._loft(hd, [[hc + Vector3(0, -0.0015, 0.0345), 0.0105, 0.0065, beak.darkened(0.1)], [hc + Vector3(0, -0.0015, 0.045), 0.0075, 0.0055, beak], [hc + Vector3(0, -0.0055, 0.061), 0.0012, 0.0012, beak.darkened(0.15)]], Vector3.RIGHT, beak, 1.0, 3, 10)
