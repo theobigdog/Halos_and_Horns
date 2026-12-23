@@ -99,14 +99,19 @@ func _run() -> void:
 	# flat faces stay flat: a counter's side is not shaded like a pillow
 	var counter: Node3D = Models.instance("restaurant/kitchencounter_straight_B")
 	var flat := true
+	var side_faces := 0
 	for c in counter.find_children("*", "MeshInstance3D", true, false):
 		var arr := (c as MeshInstance3D).mesh.surface_get_arrays(0)
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		for i in verts.size():
-			if absf(verts[i].x) > 0.749 and absf(verts[i].y - 0.4) < 0.2 and absf(verts[i].z) < 0.5 and absf(nrm[i].x) < 0.98:
-				flat = false
-	check(flat, "a counter's flat side has flat shading (its own smoothing group)")
+		var tri: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for i in range(0, tri.size(), 3):
+			var across := (verts[tri[i + 1]] - verts[tri[i]]).cross(verts[tri[i + 2]] - verts[tri[i]])
+			if across.length() > 0.2 and absf(across.normalized().x) > 0.999:   # (one of the big triangles its left or right side is made of)
+				side_faces += 1
+				for k in 3:
+					flat = flat and absf(nrm[tri[i + k]].x) > 0.98
+	check(flat and side_faces > 0, "a counter's flat sides have flat shading (their own smoothing group; %d triangles looked at)" % side_faces)
 	counter.free()
 
 	# ---- E actions ----

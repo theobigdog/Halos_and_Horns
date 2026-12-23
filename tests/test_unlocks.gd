@@ -177,7 +177,7 @@ func _starters() -> void:
 		Progress.reset_memory()
 		Progress.data()["home"] = {"angel": "AngelSentinel", "demon": "DemonBrawler"}
 		Unlocks.grant(Unlocks.starter_items("angel", "AngelSentinel") + Unlocks.starter_items("demon", "DemonBrawler"), false)
-		check(Unlocks.needs_starters() or seed_i > 0, "older progress (one set a team) needs one more")
+		check(Unlocks.needs_starters(), "older progress (one set a team) needs one more")
 		rng.seed = 77 + seed_i
 		var more: Dictionary = Unlocks.deal_starters(rng)
 		var a := Unlocks.owned_starters("angel")
@@ -298,7 +298,7 @@ func _linked() -> void:
 	check(Unlocks.owns("demon", "head", k) and Unlocks.owns("demon", "upper", k) and Unlocks.owns("demon", "lower", k), "the linked body grants head, upper and lower")
 	check(Progress.data()["owned"].size() == before.size() + 1, "and nothing else")
 	var crown := str(Characters.tall_info(k)[2])
-	check(crown == "" or not Unlocks.owns("demon", "crown", crown), "its crown is not included (%s)" % crown)
+	check(crown != "" and not Unlocks.owns("demon", "crown", crown), "its crown is not included (%s)" % crown)
 	var o := Characters.default_outfit("demon")   # (Krampus whole, his crown)
 	var w := Unlocks.owned_outfit(o, "demon")
 	check(w["head"] == k and w["upper"] == k and w["lower"] == k and Unlocks.owns("demon", "crown", w["crown"]), "wearing him: his body, an owned crown")

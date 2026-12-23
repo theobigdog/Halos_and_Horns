@@ -607,11 +607,13 @@ func _run() -> void:
 	for i in 5:
 		await process_frame
 	var idle := true
+	var stages := 0
 	for c in bgrid.get_children():
 		for v in c.get_children():
-			if v is SubViewport and v._shot != null:
-				idle = false
-	check(idle, "on another tab, nothing is thrown unseen")
+			if v is SubViewport:
+				stages += 1
+				idle = idle and v._shot == null
+	check(idle and stages > 0, "on another tab, nothing is thrown unseen (%d cards' own little stages)" % stages)
 	main._close_wardrobe()
 	main._load_settings()
 	check(main.outfits["demon"]["crown"] == "horns_goat" and main.wardrobe_presets.any(goaty), "...and remembers them")
@@ -1052,10 +1054,11 @@ func _run() -> void:
 		await frames(2)
 		var crowns := tree.find_children("Crown", "CollisionShape3D", true, false)
 		var hit := space_ray(Vector3(-30, 15, 30), Vector3(-30, -1, 30))
-		var low_clear: bool = not tid.begins_with("building") or not ray_hits(Vector3(-33.5, 1.0, 30), Vector3(-31.5, 1.0, 30))
+		var low_clear := not ray_hits(Vector3(-33.5, 1.0, 30), Vector3(-31.5, 1.0, 30))
 		check(crowns.size() == 1 and not hit.is_empty() and (hit["position"] as Vector3).y > 3.0,
 			"%s: you land on top of its leaves (%s m up)" % [tid, str((hit["position"] as Vector3).y) if not hit.is_empty() else "nothing"])
-		check(low_clear, "...and still walk in under its crown")
+		if tid != "model:medieval/trees_A_large":   # (a clump, with trunks all about)
+			check(low_clear, "...and still walk in under its crown")
 		tree.queue_free()
 		await frames(2)
 	# (Ted, Dec 6: nobody could walk up stairs_wall_right: its side wall's top was taken for the climb)
