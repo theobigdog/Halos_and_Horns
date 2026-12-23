@@ -90,13 +90,6 @@ static func area(size: Vector3, crop: PackedFloat32Array) -> Rect2:
 	return Rect2(-size.x * 0.5 + crop[3], -size.z * 0.5 + crop[0], size.x - crop[1] - crop[3], size.z - crop[0] - crop[2])
 
 
-# The same for a piece as it stands in a map (the whole of it when it isn't cropped).
-static func area_of(p: Dictionary) -> Rect2:
-	var a: Array = p.get("size", [4.0, 0.3, 4.0])
-	var size := Vector3(float(a[0]), float(a[1]), float(a[2]))
-	return area(size, crops(p, size) if p.has("crop") and takes_crop(p) else PackedFloat32Array([0, 0, 0, 0]))
-
-
 # Is this point of the block (its own x and z) on it, at least `margin` from its edge?
 static func covers(p: Dictionary, size: Vector3, at: Vector2, margin := 0.0) -> bool:
 	if not area(size, crops(p, size) if p.has("crop") else PackedFloat32Array([0, 0, 0, 0])).grow(-margin + 0.00001).has_point(at):
@@ -292,6 +285,20 @@ static func over(rects: Array, o: Plan) -> Array:
 		if pts.size() >= 3:
 			out.append(pts)
 	return out
+
+
+# Would a block with these squares (rows of 0 and 1) have none of them in sight? Those past its curves and crops don't count:
+# such a block is drawn and solid nowhere, and couldn't even be clicked to delete it.
+static func bare(p: Dictionary, grid: Array) -> bool:
+	var a: Array = p["size"]
+	var size := Vector3(float(a[0]), float(a[1]), float(a[2]))
+	var cell := float(p.get("cell", 1.0))
+	var o: Plan = plan_of(p, size) if on(p) else null
+	for z in grid.size():
+		for x in grid[z].size():
+			if grid[z][x] and (o == null or not over([Rect2(-size.x * 0.5 + x * cell, -size.z * 0.5 + z * cell, cell, cell)], o).is_empty()):
+				return false
+	return true
 
 
 # For a ragged or smoothed block (GroundBlock._build_shaped): how far in from the round corners each of its fine squares'

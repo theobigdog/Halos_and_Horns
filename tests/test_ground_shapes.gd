@@ -42,7 +42,7 @@ func _run() -> void:
 	_outlines()
 	await _solids()
 	_heights()
-	_creative()
+	await _creative()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILED", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -224,6 +224,29 @@ func _creative() -> void:
 	check(ed.EditorOutline.beyond(ed.piece(gi), 0, 1) == 0.5 and is_equal_approx(ed.EditorOutline.least(ed.piece(gi), 0), 0.6), "...which keeps the crop when it is pulled")
 	pan.crop[1].value = 0.0
 	check(not ed.map["pieces"][gi].has("crop"), "...back to nothing, and the block is whole")
+	# (a block whose last squares lie past its curve or its crop is drawn nowhere and can't be clicked again: Dec 23)
+	var li: int = ed.place("ground:asphalt", Vector3(-20, 0, -20))
+	ed.select(li)
+	ed.set_value(li, "size", Vector3(8, 0.3, 8))
+	ed.set_value(li, "cell", 1.0)
+	ed.set_value(li, "cells", "10000001/00000000/00000000/00010000/00000000/00000000/00000000/10000001")
+	ed.set_value(li, "round", 100)
+	ed.set_view(Vector3(-20, 14, -20), -1.5, 0.0)
+	await process_frame
+	await process_frame
+	var lp := MapData.vec(ed.map["pieces"][li]["pos"])
+	var was: String = ed.map["pieces"][li]["cells"]
+	ed._set_paint("erase")
+	ed._paint_begin(ed.camera.unproject_position(lp + Vector3(-0.5, 0.3, -0.5)))
+	ed._paint_end()
+	ed._set_paint("")
+	check(ed.map["pieces"][li]["cells"] == was and not ed.nodes[li].find_children("*", "CollisionShape3D", true, false).is_empty(), "the last square in sight can't be erased, whatever is left outside the curve")
+	ed.set_value(li, "round", 0)
+	ed.set_value(li, "cells", "00000001/00000001/00000001/00000001/00000001/00000001/00000001/00000001")
+	ed.set_value(li, "crop", [0, 1.5, 0, 0])
+	check(not ed.map["pieces"][li].has("crop"), "...nor cropped away")
+	ed.set_value(li, "crop", [0, 0.5, 0, 0])
+	check(ed.map["pieces"][li].get("crop") == [0.0, 0.5, 0.0, 0.0], "...though part of it can")
 	for t in ["water", "ice"]:
 		var wi: int = ed.place(t, Vector3(-20, 0, -30))
 		ed.select(wi)

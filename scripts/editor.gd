@@ -516,7 +516,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 		"water":
 			n.add_child(main.make_water(p))
 		"ground":
-			var gbn := GroundBlock.from_piece(p)
+			var gbn := GroundBlock.from_piece(p, not map["terrain"].is_empty())
 			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"] if _pull_land.is_empty() else _pull_land)
 			n.add_child(gbn)
 		"building":
@@ -1059,6 +1059,14 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 	if key in LOCK_KEYS and (is_locked(i) or (i == selected and _locked_sel())):
 		_sync_inspector()   # (the boxes go back to what it really is)
 		return
+	if key in ["round", "crop"] and piece(i).has("cells"):
+		var less := _cleaned_piece(piece(i).merged({key: value}, true))
+		var ls := MapData.vec(less["size"])
+		var lc := float(less.get("cell", 1.0))
+		if GroundBlock.Outline.bare(less, _grid_of(less, maxi(1, roundi(ls.x / lc)), maxi(1, roundi(ls.z / lc)))):
+			_say("That would leave nothing of it: delete the block instead.", 3.0)
+			_sync_inspector()
+			return
 	_begin_change(tag if tag != "" else "%d:%s" % [i, key])
 	var p := piece(i)
 	if value is Vector3:
@@ -7609,18 +7617,13 @@ func _paint_at(at: Vector2) -> void:
 				var z := q.y + o.y
 				if x >= 0 and x < nx and z >= 0 and z < nz:
 					under[z * nx + x] = 1
-		var left := 0
-		for z in nz:
-			for x in nx:
-				if grid[z][x] and not under[z * nx + x]:
-					left += 1
-		if left == 0:
-			_say("That's the last of it: delete the block instead.", 3.0)
-			return
 		for z in range(z0, z1 + 1):
 			for x in range(x0, x1 + 1):
 				if under[z * nx + x]:
 					grid[z][x] = 0
+		if GroundBlock.Outline.bare(p, grid):
+			_say("That's the last of it: delete the block instead.", 3.0)
+			return
 	else:
 		var own: bool = GroundBlock.Outline.on(p)   # (round corners or a crop go by the block's size: it doesn't grow under the brush)
 		if own and (x0 < 0 or z0 < 0 or x1 >= nx or z1 >= nz):
