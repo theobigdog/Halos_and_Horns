@@ -1609,7 +1609,7 @@ static func _hood(k: Dictionary) -> void:
 		var f := pow(1.0 - t, 1.75)
 		return [lerpf(0.305, 0.738, f), lerpf(-0.045, 0.585, f), lerpf(0.236, 0.9, t)]
 	# the canopy: a band with a rolled lip under and over
-	_flared(s, [[0.728, 0.578, z0, 0.012, SHEET], [0.742, 0.592, z0, 0.003, SHEET], [0.75, 0.6, z0, 0.012, SHEET], [0.75, 0.6, z0, 0.03, SHEET], [0.744, 0.594, z0, 0.037, SHEET, true], [0.744, 0.594, z0, 0.186, SHEET], [0.75, 0.6, z0, 0.193, SHEET, true], [0.75, 0.6, z0, 0.214, SHEET],
+	_flared(s, [[0.728, 0.578, z0, 0.012, SHEET], [0.742, 0.592, z0, 0.003, SHEET], [0.75, 0.6, z0, 0.012, SHEET], [0.75, 0.6, z0, 0.03, SHEET], [0.744, 0.594, z0, 0.037, SHEET, true], [0.744, 0.594, z0, 0.186, SHEET, true], [0.75, 0.6, z0, 0.193, SHEET, true], [0.75, 0.6, z0, 0.214, SHEET],
 			[0.746, 0.595, z0, 0.224, SHEET], [0.738, 0.585, z0, 0.2285, SHEET], [0.7, 0.55, z0, 0.2285, SHEET, true]], 0.1)
 	var rings := []
 	for i in steps + 1:
@@ -1650,7 +1650,7 @@ static func _hood(k: Dictionary) -> void:
 	for e: Array in [[0.744, 0.594, 0.17, 0.182], [0.744, 0.594, 0.041, 0.053]]:
 		_flared(s, [[e[0], e[1], z0, e[2], _al(COPPER, 0.6)], [e[0] + 0.0034, e[1] + 0.0034, z0 - 0.0002, e[2] + 0.002, _al(COPPER, 0.6)], [e[0] + 0.0034, e[1] + 0.0034, z0 - 0.0002, e[3] - 0.002, _al(COPPER, 0.6)], [e[0], e[1], z0, e[3], _al(COPPER, 0.6)]], 0.6)
 	# the duct: two lengths, a copper collar, a seam
-	_flared(s, [[0.3, -0.05, z0, 0.885, SHEET], [0.3, -0.05, z0, 1.215, SHEET], [0.304, -0.046, z0, 1.219, SHEET, true], [0.304, -0.046, z0, 1.5, SHEET]], 0.5)
+	_flared(s, [[0.3, -0.05, z0, 0.885, SHEET], [0.3, -0.05, z0, 1.215, SHEET, true], [0.304, -0.046, z0, 1.219, SHEET, true], [0.304, -0.046, z0, 1.5, SHEET]], 0.5)
 	_flared(s, [[0.303, -0.047, z0, 0.893, _al(COPPER, 0.6)], [0.318, -0.032, z0, 0.897, _al(COPPER, 0.6)], [0.3215, -0.0285, z0, 0.905, _al(COPPER, 0.6)], [0.318, -0.032, z0, 0.913, _al(COPPER, 0.6)], [0.312, -0.038, z0, 0.9155, _al(COPPER, 0.6), true], [0.3115, -0.0385, z0, 0.934, _al(COPPER, 0.6)], [0.3, -0.05, z0, 0.9365, _al(COPPER, 0.6)]], 0.7)
 	_flared(s, [[0.304, -0.046, z0, 1.468, SHEET], [0.316, -0.034, z0, 1.472, SHEET], [0.316, -0.034, z0, 1.4995, SHEET]], 0.2)
 	FK.grp(s, 0.2)
@@ -1704,10 +1704,10 @@ static func _cooktop(k: Dictionary, single: bool) -> void:
 	var y := 0.052
 	# the rim: under, out, over a round nose and down into the tray
 	loft(s, [[w - 0.05, w - 0.05, 0.04, 0.0005, SHEET], [w - 0.012, w - 0.012, 0.055, 0.0005, SHEET], [w - 0.002, w - 0.002, 0.06, 0.006, SHEET], [w, w, 0.061, 0.016, SHEET], [w, w, 0.061, 0.044, SHEET], [w - 0.004, w - 0.004, 0.06, 0.054, SHEET], [w - 0.014, w - 0.014, 0.055, 0.0595, SHEET], [w - 0.03, w - 0.03, 0.048, 0.06, SHEET],
-			[w - 0.044, w - 0.044, 0.042, 0.0572, SHEET], [w - 0.054, w - 0.054, 0.037, y, SHEET]], Callable(), 1, 6)
+			[w - 0.044, w - 0.044, 0.042, 0.0572, SHEET], [w - 0.056, w - 0.056, 0.036, y - 0.004, SHEET]], Callable(), 1, 6)   # (its foot under the tray: edge to edge they let specks through)
 	var rings: Array = [[0.0, -0.08, 0.4]] if single else [[-0.32, -0.34, 0.18], [0.32, -0.34, 0.22], [-0.32, 0.2, 0.22], [0.32, 0.2, 0.18]]
 	# the tray itself, cut into cells with a round well in each
-	var h := (w - 0.054) * 0.5
+	var h := (w - 0.0475) * 0.5
 	var zs: Array = [-h, 0.455] if single else [-h, -0.07, 0.455]
 	var xs: Array = [-h, h] if single else [-h, 0.0, h]
 	var cells := []
@@ -1924,7 +1924,7 @@ static func _trim(st: SurfaceTool, prof: Array, x0: float, x1: float, sg: float,
 		for i in range(1, prof.size() - 1):
 			var q := []
 			for j: int in [0, i, i + 1]:
-				q.append([Vector3(x, prof[j][1], z0 + sg * (WT + float(prof[j][0]))), DEEP, Vector2(x, prof[j][1])])
+				q.append([Vector3(x, prof[j][1], z0 + sg * (WT + maxf(prof[j][0], 0.0))), DEEP, Vector2(x, prof[j][1])])   # (no further in than the wall's face: its end is in this plane)
 			FK.tri(st, q[0], q[1], q[2], out)
 
 
