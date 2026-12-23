@@ -1,0 +1,180 @@
+# A player hiding as a prop gets shoved, and goes exactly as that prop would.
+#
+# Dec 22: they used to be pulled to a spot worked out from the push: a crate hopped 0.4 m in one step where a real one
+# slides for half a second, an oven didn't move at all, a stack of books went half as far again. Running into things was a
+# way to find demons. So the real prop's own code moves them now (knock.gd): it runs on a stand-in of the prop that nobody
+# sees or touches, stepped along with the player (player.gd _physics_step), and the player follows it: its middle, how it
+# leans, rocks, goes over or rolls. Everyone else gets that as they get any other move of theirs.
+#
+# The player is still a body, and can't be put through a wall or a floor: where the stand-in gets somewhere they can't
+# (over an edge that still holds their side up), they go as far as they can and it comes back to them. Props and people
+# the stand-in slides past, as a real one does, don't stop them either.
+extends RefCounted
+
+const Knock = preload("res://scripts/knock.gd")
+const PropLib = preload("res://scripts/prop_library.gd")
+
+# All first guesses.
+const FASTEST := 40.0        # m/s it may move us at (books shoved at a sprint: 14, an apple: 33)
+const FALL := 14.0           # ...and down
+const RISE_MAX := 0.6        # m our foot may stand above its (on a slope our near side holds us up; it goes by its middle)
+const CURB := 0.3            # m: as high a one as it goes over (knock.gd looks for walls from there up)
+const EDGE_SPEED := 1.2      # m/s: it has gone over an edge that still holds us up: on outward at least this fast...
+const EDGE_TIME := 0.25      # ...till we're clear of it, or this much longer than that should take
+
+var over := false            # it has come to rest, or something else has taken us somewhere...
+var keep := false            # ...or it can't go on, and we keep the speed it had
+var passing := []            # bodies we went through, and mustn't be pushed off by where we lie (player.gd lets go of them)
+
+var _p: CharacterBody3D
+var _k: Node
+var _prop: StaticBody3D
+var _at := Vector3.ZERO      # where the last step left us
+var _rise := 0.0
+var _held := 0.0
+var _way := Vector3.ZERO
+
+
+# `lean`: how the look is turned, about its middle, on top of the way the prop faces; `lift`: how far the look is raised.
+func _init(player: CharacterBody3D, type_name: String, yaw: float, lean: Basis, lift: float) -> void:
+	_p = player
+	var facing := Basis(Vector3.UP, yaw)
+	var round_one: bool = PropLib.TYPES.get(type_name, {}).get("round", false)
+	var b := facing if round_one else (facing * lean).orthonormalized()   # (a round one stands, and its look turns: knock.gd)
+	var mid := b * Vector3(0.0, PropLib.height(type_name) * 0.5, 0.0)
+	var stands := lift + PropLib.height(type_name) * 0.5 - mid.y   # (its foot where ours is, looking just as we do now)
+	_prop = StaticBody3D.new()
+	_prop.name = "ShovedAs"
+	_prop.collision_layer = 0
+	_prop.collision_mask = 0
+	_prop.top_level = true
+	_prop.set_meta("prop_type", type_name)
+	_prop.set_meta("ground_offset", stands)
+	var look := Node3D.new()
+	look.set_meta("built", Transform3D.IDENTITY)
+	if round_one:
+		look.transform = Transform3D(lean.orthonormalized(), Vector3.ZERO)
+	_prop.add_child(look)
+	_p.add_child(_prop)
+	_prop.global_transform = Transform3D(b, _p.global_position + Vector3(-mid.x, stands, -mid.z))
+	_k = Knock.new()
+	_k.name = "Knock"
+	_k.by_hand = true
+	_k.prop = _prop
+	_k.vel = _p.velocity
+	_k.chain = func(other: Node, push: Vector3) -> void: _p.bumped.emit(other, push)
+	_prop.add_child(_k)
+	_at = _p.global_position
+	if _p.is_on_floor():
+		# (standing on a slope, or half over an edge: the ground under its middle is what it slides on)
+		var under: float = _k._floor_below()
+		_rise = _at.y - under
+		if _rise > 0.0 and _rise < RISE_MAX:
+			_k.pos.y -= _rise
+		else:
+			_rise = 0.0
+
+
+func hit(impulse: Vector3) -> void:
+	over = false
+	_k.hit(impulse)
+
+
+# How fast it's going now (what we keep if we carry on by ourselves).
+func speed() -> Vector3:
+	return _k.vel
+
+
+# Before our move: on it goes, and we after it. `ride`: how far a carousel took us since the last step.
+func step(delta: float, ride: Vector3) -> void:
+	_k.pos += ride
+	if _p.global_position.distance_to(_at + ride) > 0.05:
+		over = true   # (put somewhere else meanwhile: a portal, the host)
+		_p.velocity = Vector3.ZERO
+		return
+	_k.step(delta)
+	var to: Vector3 = _k.shown().origin
+	var here := _p.global_position
+	var v := (Vector3(to.x - here.x, 0.0, to.z - here.z) / delta).limit_length(FASTEST)
+	var foot: float = _k.foot()
+	if not _k.grounded:
+		v.y = maxf((foot + _rise - here.y) / delta, -FALL)
+	elif foot > here.y + 0.02:
+		v.y = minf((foot - here.y) / delta, FALL)   # (up onto something under its middle)
+	elif not _p.is_on_floor():
+		v.y = maxf((foot - here.y) / delta, minf(_p.velocity.y, 0.0) - Knock.GRAVITY * delta)
+	_p.velocity = v
+	if _k.grounded:
+		_over_a_curb(Vector3(v.x, 0.0, v.z) * delta)
+
+
+# A curb, or a seam between two floors: the prop is up on it when its middle gets there, but our side would stop at it.
+func _over_a_curb(move: Vector3) -> void:
+	var from := _p.global_transform
+	var hit := KinematicCollision3D.new()
+	if move.length() < 0.0005 or not _p.test_move(from, move, hit) or not Knock._map_piece(hit.get_collider()):
+		return
+	for lift: float in [0.03, 0.12, CURB]:
+		var up := from.translated(Vector3.UP * lift)
+		if not _p.test_move(from, Vector3.UP * lift) and not _p.test_move(up, move):
+			if _p.test_move(up.translated(move), Vector3.DOWN * lift, hit):
+				lift += hit.get_travel().y
+			_p.global_position.y += lift + 0.001
+			return
+
+
+# After our move: what stopped us, and what holds us up.
+func after(delta: float) -> void:
+	var here := _p.global_position
+	_at = here
+	var wall := Vector3.ZERO
+	var met := false
+	for i in _p.get_slide_collision_count():
+		var c := _p.get_slide_collision(i)
+		var n := c.get_normal()
+		if absf(n.y) > 0.5:
+			continue
+		var other := c.get_collider()
+		if Knock._map_piece(other):
+			wall += Vector3(n.x, 0.0, n.z)
+		elif other is PhysicsBody3D and not other in passing and not other in _p.get_collision_exceptions():
+			met = true
+			_p.add_collision_exception_with(other)
+			passing.append(other)
+	var to: Vector3 = _k.shown().origin
+	var off := Vector3(here.x - to.x, 0.0, here.z - to.z)
+	if not met and off.length() > 0.004:
+		_k.pos += off
+		if wall.length() > 0.01 and _k.vel.dot(wall) < 0.0:
+			_k.bounce_off(wall.normalized())   # (we're a little wider than it, some of us: it hadn't got there yet)
+	var flat := Vector3(_k.vel.x, 0.0, _k.vel.z)
+	if flat.length() > 0.2:
+		_way = flat.normalized()
+	if _k.grounded:
+		_held = 0.0
+		_rise = clampf(here.y - _k.foot(), 0.0, RISE_MAX) if _p.is_on_floor() else 0.0
+	elif _p.is_on_floor() and here.y > _k.foot() + _rise + 0.05:
+		if flat.length() < EDGE_SPEED:
+			_k.vel.x = _way.x * EDGE_SPEED
+			_k.vel.z = _way.z * EDGE_SPEED
+		_held += delta
+		if _held > PropLib.dims(_k.type_name).length() * 0.5 / EDGE_SPEED + EDGE_TIME:
+			over = true   # (a gap in the floor, too narrow for us)
+			keep = true
+	else:
+		_rise = move_toward(_rise, 0.0, delta)
+	if _k.resting:
+		over = true
+
+
+# How we look: [the turn about our middle, in the world; how far the look is raised for it].
+func look() -> Array:
+	var xf: Transform3D = _k.shown()
+	return [xf.basis, xf.origin.y - _k.foot() - PropLib.height(_k.type_name) * 0.5]
+
+
+func end() -> void:
+	if is_instance_valid(_prop):
+		_prop.queue_free()
+	_prop = null
+	_k = null

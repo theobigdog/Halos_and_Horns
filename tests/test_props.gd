@@ -404,6 +404,7 @@ func _run() -> void:
 		check(bot.global_position.distance_to(bot0) > 0.2, "...and bumping a demon disguised as a %s shoves it too (%.2f m)" % [bot.prop_type, bot.global_position.distance_to(bot0)])
 		# (Dec 20) A real prop fixed in place and a demon disguised as one give the same answer, or a bump would find the
 		# demon: neither moves for a bump, a blessing, a swing or a blast. (The same as something loose: both move.)
+		await wait_rest(bot)   # (it slides and rocks as long as the real one does)
 		var was_type: String = bot.prop_type
 		var kind := PropLib.with_fixed(was_type, false)
 		for fixed: bool in [true, false]:

@@ -514,7 +514,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			n.add_child(main.make_water(p))
 		"ground":
 			var gbn := GroundBlock.from_piece(p)
-			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"])
+			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"] if _pull_land.is_empty() else _pull_land)
 			n.add_child(gbn)
 		"building":
 			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
@@ -869,23 +869,33 @@ func _begin_change(tag := "") -> void:
 
 # A line in the log for what was just done, so a crash in Creative leaves a trail to follow (Dec 21: one couldn't be
 # traced). One a second at most, no map or player names; now and then how much memory is left.
+# `always`: not held back by that second. A drag of the mouse says what it takes hold of, and what it lets go as BEFORE that
+# is built (Dec 22: neither was noted, and a crash in one left the step before it as the last line).
 var _diary_at := -10000       # msec
 var _diary_mem_at := -1000000
+var _diary_said := ""         # the last line, and the last memory left in MB (tests)
+var _diary_free := 0
 
 
-func _diary(tag := "") -> void:
+func _diary(tag := "", always := false) -> void:
 	var ms := Time.get_ticks_msec()
-	if ms - _diary_at < 1000:
+	if not always and ms - _diary_at < 1000:
 		return
 	_diary_at = ms
 	var what := placing
 	if selected >= 0 and selected < map["pieces"].size() and (placing == "" or placing == COPY):
 		var p := piece(selected)
-		what = "%s %s" % [p["type"], p.get("model", p.get("prop", p.get("kind", "")))]
-	print("[creative] %s%s, %d pieces%s" % [(tag + ": ") if tag != "" else "", what if what != "" else "a change", map["pieces"].size(), (" + %d selected" % members.size()) if not members.is_empty() else ""])
+		what = "%s %s" % [p["type"], p.get("model", p.get("prop", p.get("kind", GroundBlock.kind_of(p) if p["type"] == "ground" else "")))]
+		if p.has("size"):
+			what += ", size %.2v" % MapData.vec(p["size"])
+		if always:
+			what += ", at %.1v" % MapData.vec(p["pos"])
+	_diary_said = "%s%s, %d pieces%s" % [(tag + ": ") if tag != "" else "", what if what != "" else "a change", map["pieces"].size(), (" + %d selected" % members.size()) if not members.is_empty() else ""]
+	print("[creative] ", _diary_said)
 	if ms - _diary_mem_at > 300000:
 		_diary_mem_at = ms
-		print("[creative] memory: graphics %d MB, free on the PC %d MB" % [int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576, int(OS.get_memory_info().get("available", 0)) / 1048576])
+		_diary_free = int(OS.get_memory_info().get("free", 0)) / 1048576   # ("available" counts the page file, and hardly moves)
+		print("[creative] memory: graphics %d MB, free on the PC %d MB" % [int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576, _diary_free])
 
 
 func _push_undo(text: String) -> void:
@@ -1499,6 +1509,7 @@ func begin(kind: String) -> void:
 	axis = ""
 	_drag_before = JSON.stringify(map)
 	_drag_piece = piece(selected).duplicate(true)
+	_diary("%s begins" % kind, true)
 	_member_start.clear()
 	_member_before.clear()
 	for m in ([] if kind == "stretch" else members):   # (a pull changes only the piece it has hold of, not its group)
@@ -1734,7 +1745,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			p["pos"] = [snappedf(mid.x, 0.001), snappedf(mid.y, 0.001), snappedf(mid.z, 0.001)]
 			if gcell > 0.0:
 				p["cells"] = _cells_resized(str(_drag_piece["cells"]), ai, _ext_side, roundi(length / gcell))
-			_refresh_piece(selected)
+			_refresh_pulled(selected)
 			if turn:
 				var run := clampf(snappedf(absf(lat) - width * 0.5, step), min_len, 200.0)
 				if soft_kind in GroundBlock.SOFT:   # (no longer than one may be, or it would come away from the corner)
@@ -1809,7 +1820,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			if p["type"] == "ground":   # (Dec 21: no bigger while pulled than the map keeps it, MapData.clean; it was built up to
 				s = s.clamp(Vector3.ONE * 0.1, Vector3.ONE * 200.0)   # 400 m every mouse move, and snapped back on letting go)
 			p["size"] = [s.x, s.y, s.z]
-			_refresh_piece(selected)
+			_refresh_pulled(selected)
 			# The rest of the selection grows and shrinks with it (Sara, Nov 28: "select multiple structure items
 			# at once to move or resize all together"): each by the same amount on each axis, and each keeping
 			# its place in the whole, measured out from the piece being resized.
@@ -1835,7 +1846,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 					if mq["type"] == "ground":
 						ms = ms.clamp(Vector3.ONE * 0.1, Vector3.ONE * 200.0)   # (as above)
 					mq["size"] = [snappedf(ms.x, 0.001), snappedf(ms.y, 0.001), snappedf(ms.z, 0.001)]
-				_refresh_piece(m)
+				_refresh_pulled(m)
 	_sync_inspector()
 
 
@@ -1899,6 +1910,7 @@ func _end_drag(keep: bool) -> void:
 	if drag == "":
 		return
 	var before := _drag_before
+	_diary("%s %s" % [drag, "lets go" if keep else "called off"], true)
 	drag = ""
 	axis = ""
 	var corner := _corner_id
@@ -1968,6 +1980,7 @@ func _end_drag(keep: bool) -> void:
 		if pulled:
 			members = mates   # (its group is still selected with it)
 		_say("Canceled.", 1.5)
+	_finish_pulled()   # (a corner piece)
 	_sync_inspector()
 	_after_change()
 
@@ -2398,7 +2411,7 @@ func _put_corner(q: Dictionary) -> void:
 		nodes.append(_make_node(piece(k), k))
 	else:
 		map["pieces"][k] = _cleaned_piece(q)
-		_refresh_piece(k)
+		_refresh_pulled(k)
 
 
 # ...or take it out again (the mouse swung back in line).
@@ -3713,6 +3726,7 @@ func apply_remote(ops: Array) -> void:
 	if si != selected:
 		if si < 0:
 			drag = ""
+			_finish_pulled()   # (what was pulled along with it)
 			_say("Someone removed the piece you had selected.", 3.0)
 		select(si)
 	elif selected >= 0:
@@ -4154,10 +4168,89 @@ func _bend_moving() -> void:
 	var bent := false
 	for i in [selected] + _member_start.keys():
 		if i >= 0 and i < map["pieces"].size() and piece(i).get("type") == "ground":
-			_refresh_piece(i)
+			_refresh_pulled(i)
 			bent = true
 	if bent:
 		_bend_next = Time.get_ticks_msec() + BEND_EVERY_MS
+
+
+# A ground piece made again while the mouse has hold of it. Bending a big one over hills takes 1.4 s at 200 m, cutting out
+# one with ragged or rounded edges 1 s at 100 m, and the game stood still for that at every move of the mouse (audit,
+# Dec 22). So one that would take longer than PULL_MS is drawn roughly: its edges plain, bent over a coarser copy of the
+# land. Letting go makes it properly (_end_drag): what the map gets is the same as ever.
+const PULL_MS := 80.0          # the longest one move of the mouse may take, about (a first guess; 150 at 200 m)
+const ROUGH_STEPS := [2.0, 3.0, 4.0]   # metres between the coarser land's heights (4 is the most terrain.gd takes)
+var _pull_slow := 1.0          # how much longer than _pull_ms says it took of late (it was measured on a quick PC)
+var _pull_land := {}           # the land to bend over instead of the map's, for the piece being made
+var _rough_lands := {}         # step -> [the land it was made from, the coarser one]
+
+
+# About how long a block takes to make, in ms: cutting its edges out, and bending it over land with heights every `step` m.
+func _pull_ms(p: Dictionary, step: float) -> float:
+	var size := MapData.vec(p["size"])
+	var ragged := float(p.get("edge", 0.0)) > 0.0
+	var ms := size.x * size.z * 0.11 if ragged or float(p.get("smooth", 0.0)) > 0.0 else 0.0
+	if step > 0.0:
+		ms += 0.6 * pow(size.x * size.z / (step * step), 0.7) * (3.5 if ragged else 1.0)
+	return ms
+
+
+func _refresh_pulled(i: int) -> void:
+	if i < 0 or i >= nodes.size() or piece(i).get("type") != "ground":
+		_refresh_piece(i)
+		return
+	var p := piece(i)
+	var land: Dictionary = map["terrain"]
+	var ms := _pull_ms(p, float(land.get("step", 0.0)))
+	var rough := ms * _pull_slow > PULL_MS
+	if rough:
+		p = p.duplicate()
+		p.erase("edge")
+		p.erase("smooth")
+		if not land.is_empty():
+			var step := float(land["step"])
+			for s: float in ROUGH_STEPS:
+				if _pull_ms(p, step) * _pull_slow > PULL_MS and s > step:
+					step = s
+			ms = _pull_ms(p, step)
+			if step > float(land["step"]):
+				_pull_land = _rough_land(step)
+	var t := Time.get_ticks_usec()
+	if is_instance_valid(nodes[i]):
+		nodes[i].free()
+	nodes[i] = _make_node(p, i)
+	if ms > 5.0:
+		_pull_slow = lerpf(_pull_slow, clampf((Time.get_ticks_usec() - t) / 1000.0 / ms, 0.3, 4.0), 0.3)
+	_pull_land = {}
+	if rough:
+		nodes[i].set_meta("rough", true)
+
+
+# Whatever a pull left drawn roughly, made properly.
+func _finish_pulled() -> void:
+	for k in nodes.size():
+		if is_instance_valid(nodes[k]) and nodes[k].has_meta("rough"):
+			_refresh_piece(k)
+
+
+# The map's land with its heights taken only every `step` metres.
+func _rough_land(step: float) -> Dictionary:
+	var land: Dictionary = map["terrain"]
+	if _rough_lands.has(step) and _rough_lands[step][0] == land["h"]:
+		return _rough_lands[step][1]
+	var h := Drape.heights(land)
+	var n := ceili((int(land["n"]) - 1) * float(land["step"]) / step) + 1
+	var from := -(n - 1) * step * 0.5
+	var few := PackedFloat32Array()
+	for j in n:
+		for k in n:
+			few.append(Terrain.height_at(land, h, from + k * step, from + j * step))
+	var out := land.duplicate()
+	out["n"] = n
+	out["step"] = step
+	out["h"] = Terrain.pack(few)
+	_rough_lands[step] = [land["h"], out]
+	return out
 
 
 func _ghostify(n: Node3D) -> void:
@@ -6470,7 +6563,7 @@ func _set_pref(key: String, value) -> void:
 	if main != null and "_settings" in main and main._settings is ConfigFile:
 		(main._settings as ConfigFile).set_value("editor", key, value)
 		if main.get("_settings_loaded") == true:
-			(main._settings as ConfigFile).save(main.SETTINGS_PATH)
+			main.SafeFile.save_config(main._settings, main.SETTINGS_PATH)
 
 
 # A message over the shortcut box ("" clears it); the keys themselves are always listed under it.
@@ -7378,6 +7471,7 @@ func _grid_str(grid: Array) -> String:
 func _paint_begin(at: Vector2) -> void:
 	if not _may_edit():
 		return
+	_diary("painting begins", true)
 	_begin_change("paint-%d" % Time.get_ticks_msec())
 	_painting = true
 	_paint_last = Vector2i(-99999, -99999)
@@ -7506,6 +7600,7 @@ func _set_grid(p: Dictionary, grid: Array, cell: float, thick: float) -> void:
 # Let go: trim bare rows and columns off the outside, so the block is no bigger than its ground.
 func _paint_end() -> void:
 	_painting = false
+	_diary("painting lets go", true)
 	if selected < 0 or not piece(selected).has("cells"):
 		_sync_inspector()
 		_after_change()
@@ -7680,6 +7775,7 @@ func _sculpt_begin(at: Vector2) -> void:
 	var hit = _sculpt_point(at)
 	if hit == null:
 		return
+	_diary("shaping the land begins (%s)" % _sculpt_mode, true)
 	_begin_change("sculpt-%d" % Time.get_ticks_msec())
 	if map["terrain"].is_empty():
 		map["terrain"] = Terrain.flat("meadow", float(map["size"]))   # (flat ground becomes land to shape)
@@ -7751,6 +7847,7 @@ func _sculpt_end() -> void:
 		return
 	_sculpting = false
 	_sculpt_last = null
+	_diary("shaping the land lets go", true)
 	var settled := Terrain.settle(map["terrain"], _sculpt_h, _sculpt_all)
 	var reach := Terrain.settled_rect
 	var ys := []

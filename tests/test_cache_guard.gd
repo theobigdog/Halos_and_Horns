@@ -4,6 +4,7 @@
 extends SceneTree
 
 const Guard = preload("res://scripts/cache_guard.gd")
+const BgTasks = preload("res://scripts/bg_tasks.gd")
 const PATH := "user://guard_test.cache"
 
 var failures := 0
@@ -42,4 +43,5 @@ func _initialize() -> void:
 		OS.delay_msec(1)
 	check(Time.get_ticks_msec() - t < 5000, "an idle thread pool counts as drained")
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
+	BgTasks.finish_all()   # (as main._exit_tree does: a task never waited for crashes the engine as it closes)
 	quit(1 if failures else 0)

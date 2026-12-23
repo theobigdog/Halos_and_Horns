@@ -24,6 +24,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
+const Shoved = preload("res://scripts/shoved.gd")   # (shoved as a prop: we go as the real one would, Dec 22)
 const Effects = preload("res://scripts/effects.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const Blessings = preload("res://scripts/blessings.gd")
@@ -162,11 +163,13 @@ const DASH_ANIMS := ["Dash_Punch", "Unarmed_Melee_Attack_Punch_A", "Unarmed_Mele
 var _momentum := Vector2.ZERO  # sideways speed left over from a dash, on top of walking
 var _momentum_ref := 0.0       # how much momentum the dash gave us (turn costs are a share of this)
 var _steer_local := Vector2.ZERO   # last direction steered, relative to where we face
+var _shove_left := false       # ...or it's what's left of a shove (_carry_on)
 var _pull_target := Vector3.ZERO
 var _pull_time := 0.0
 var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
+var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
 var scalded := 0.0            # seconds left of Liquid Fire's slow Blessing (Dec 18; main / the host tells us: scald())
 var blinded := 0.0            # seconds left of Blinding Powder: the white, then...
 var blind_fade := 1.0         # ...this many at the end for the world to come back
@@ -241,6 +244,7 @@ func _ready() -> void:
 
 
 func set_role(new_role: String) -> void:
+	_forget_shove()
 	end_linger(false)
 	role = new_role
 	possessed_type = ""
@@ -290,6 +294,7 @@ func _apply_trail() -> void:
 
 
 func _apply_form() -> void:
+	_forget_shove()
 	hanging = false
 	_rig = null
 	_tumble = Basis()
@@ -683,7 +688,7 @@ func _physics_step(delta: float) -> void:
 		# (let go for a key pressed since we took it over, or because something moved or shoved us)
 		_hang_walk = _hang_walk or input_dir == Vector2.ZERO
 		_hang_fly = _hang_fly or not want_fly
-		if (_hang_walk and input_dir != Vector2.ZERO) or want_jump or _jump_buffer > 0.0 or _pull_time > 0.0 or _rocket_burn > 0.0 \
+		if (_hang_walk and input_dir != Vector2.ZERO) or want_jump or _jump_buffer > 0.0 or _pull_time > 0.0 or _shove != null or _rocket_burn > 0.0 \
 				or not velocity.is_zero_approx() or global_position.distance_to(_hang_at) > 0.01:
 			hanging = false
 		else:
@@ -706,6 +711,11 @@ func _physics_step(delta: float) -> void:
 		flying = false
 	hanging = hanging and not flying
 
+	# (a shove goes on till it's spent, or we move by ourselves)
+	if _own_way() or want_jump:
+		_end_shove(true)
+		_let_go_through()
+
 	# Walking speed is everything except the dash momentum riding on top of it.
 	var current := Vector2(velocity.x, velocity.z) - _momentum
 	_ladder_cool = maxf(_ladder_cool - delta, 0.0)
@@ -726,6 +736,9 @@ func _physics_step(delta: float) -> void:
 		_try_ladder(input_dir, want_jump)
 	if _pull_time > 0.0:
 		_pull_step(delta)
+		running = false
+	elif _shove != null:
+		_shove.step(delta, _ride_step)
 		running = false
 	elif _dash_time > 0.0:
 		_dash_step(delta)
@@ -814,21 +827,22 @@ func _physics_step(delta: float) -> void:
 	var before_slide := velocity
 	var floored := is_on_floor()
 	var pos_before := global_position
-	_face_home(delta, (test_input.get("run", false) if not test_input.is_empty() else Input.is_action_pressed("run")) and controls_ok(), input_dir)
+	_face_home(delta, _shove == null and (test_input.get("run", false) if not test_input.is_empty() else Input.is_action_pressed("run")) and controls_ok(), input_dir)
 	_sync_shape()
 	if hanging:
 		velocity = Vector3.DOWN * 0.5   # (only to feel whether there's a floor or a ride under us)
 	var brush := _push_through(delta)
 	var pushed := velocity
 	move_and_slide()
-	if floored and not flying and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:
+	if floored and not flying and _shove == null and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:
 		_try_step_up(pushed, delta)
 	velocity.x /= brush
 	velocity.z /= brush
 	if hanging:
 		global_position = _hang_at
 		velocity = Vector3.ZERO
-	_fit_to_gaps(delta, global_position - pos_before)
+	if _shove == null:
+		_fit_to_gaps(delta, global_position - pos_before)
 	_note_struggle(delta, global_position - pos_before)
 	_ride_check()
 	# (stepping up pops us up a little: the camera and body catch up smoothly)
@@ -843,9 +857,12 @@ func _physics_step(delta: float) -> void:
 		q.exclude = [get_rid()]
 		var under := get_world_3d().direct_space_state.intersect_ray(q)
 		_on_ice = not under.is_empty() and under["collider"] is Node and (under["collider"] as Node).is_in_group("ice")
-	_check_bumps(pushed)
+	if _shove == null:
+		_check_bumps(pushed)
 	if not hanging:   # (a real fixed prop doesn't slide off anybody)
 		_slide_off_heads()
+	if _shove != null:
+		_shove.after(delta)
 	_dash_grab = maxf(_dash_grab - delta, 0.0)
 	if role == "angel" and not is_on_floor() and is_on_wall() and (input_dir != Vector2.ZERO or _dash_grab > 0.0) and not frozen and _ladder.is_empty():
 		_try_ledge_grab()
@@ -914,14 +931,12 @@ func _dash_step(delta: float) -> void:
 	if _dash_time > 0.0:
 		return
 	var carry: float = tuning["dash_carry"]
-	_momentum = Vector2(velocity.x, velocity.z) * carry
-	_momentum_ref = _momentum.length()
+	var going := Vector2(velocity.x, velocity.z) * carry
 	velocity.y *= carry
 	# The walking part starts from nothing: all the sideways speed is momentum now.
-	velocity.x = _momentum.x
-	velocity.z = _momentum.y
-	var local := global_transform.basis.inverse() * Vector3(_momentum.x, 0.0, _momentum.y)
-	_steer_local = Vector2(local.x, local.z).normalized()
+	velocity.x = going.x
+	velocity.z = going.y
+	_set_momentum(going)
 
 
 # Dash momentum follows where you steer (the keys you hold, turned by where you
@@ -932,6 +947,10 @@ func _dash_step(delta: float) -> void:
 func _update_dash_momentum(delta: float, input_dir: Vector2, on_floor: bool) -> void:
 	var speed := _momentum.length()
 	if speed <= 0.0:
+		return
+	if _shove_left:   # (not ours to steer: else a push from the side would be a push ahead, and running faster)
+		speed -= (tuning["dash_ground_drag"] if on_floor else tuning["dash_air_drag"]) * delta
+		_momentum = _momentum.normalized() * speed if speed > 0.1 else Vector2.ZERO
 		return
 	if input_dir != Vector2.ZERO:
 		_steer_local = input_dir.normalized()
@@ -950,13 +969,83 @@ func _update_dash_momentum(delta: float, input_dir: Vector2, on_floor: bool) -> 
 # so it slides off as a dash's does; and a little hop.
 func knock(push: Vector3) -> void:
 	_let_go()
-	_momentum = Vector2(push.x, push.z)
-	_momentum_ref = _momentum.length()
-	var local := global_transform.basis.inverse() * Vector3(push.x, 0.0, push.z)
-	_steer_local = Vector2(local.x, local.z).normalized()
+	_end_shove()
+	_set_momentum(Vector2(push.x, push.z))
 	velocity.x = push.x
 	velocity.z = push.z
 	velocity.y = maxf(velocity.y, push.y)
+
+
+func _set_momentum(m: Vector2, of_a_shove := false) -> void:
+	_momentum = m
+	_shove_left = of_a_shove
+	_momentum_ref = m.length()
+	var local := global_transform.basis.inverse() * Vector3(m.x, 0.0, m.y)
+	_steer_local = Vector2(local.x, local.z).normalized()
+
+
+# ---- Shoved as a prop (Dec 22): somebody ran into us, or hit us ----
+# Standing still we go just as the real prop would (shoved.gd), and lie just as it came to rest until we move. On the move
+# ourselves (running, jumping, flying) we're only pushed off course, as a dash's end carries us; and we can move off out of
+# a shove at any time, keeping the speed it gave us.
+const SHOVE_KEEP := 10.0       # m/s of a shove we keep, at most, once we move by ourselves (first guess)
+var _shove: RefCounted = null  # the shove we're going with
+var _went_through := []        # bodies it took us through: they don't push us off where we lie, till we move
+var _lies_as_left := false     # we haven't moved since the last one
+
+
+# `impulse`: as knock.gd hit(). The host (or practice) decides it: main.bump.
+func shove(impulse: Vector3) -> void:
+	if possessed_type == "" or _prop_visual() == null or PropLib.is_fixed(possessed_type) or _pull_time > 0.0:
+		return
+	if _own_way():
+		var dv := impulse * GameRules.f("knock") / PropLib.shove_mass(possessed_type)
+		_carry_on(Vector2(dv.x, dv.z))
+		return
+	if _shove == null:
+		clear_dash()
+		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift)
+	_shove.hit(impulse)
+
+
+# Moving by ourselves (as of the last step)?
+func _own_way() -> bool:
+	return _move_dir != Vector2.ZERO or flying or _jump_buffer > 0.0 or _dash_time > 0.0 or _rocket_burn > 0.0
+
+
+func _carry_on(more: Vector2) -> void:
+	var m := (_momentum + more).limit_length(SHOVE_KEEP)
+	velocity.x += m.x - _momentum.x
+	velocity.z += m.y - _momentum.y
+	_set_momentum(m, true)
+
+
+# `keep`: go on by ourselves with the speed it had (else we stop where we are, and lie as we do).
+func _end_shove(keep := false) -> void:
+	if _shove == null:
+		return
+	var going: Vector3 = _shove.speed()
+	_went_through.append_array(_shove.passing)
+	_shove.end()
+	_shove = null
+	velocity = Vector3(0.0, going.y if keep else 0.0, 0.0)
+	_lies_as_left = true
+	if keep:
+		_carry_on(Vector2(going.x, going.z))
+
+
+# (somebody or something else now)
+func _forget_shove() -> void:
+	_end_shove()
+	_let_go_through()
+	_lies_as_left = false
+
+
+func _let_go_through() -> void:
+	for b in _went_through:
+		if is_instance_valid(b) and not _pinned_by.has(b):
+			remove_collision_exception_with(b)
+	_went_through.clear()
 
 
 # Stop any dash and drop its momentum (caught, yanked, moved by the host...).
@@ -1030,6 +1119,20 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 		return
 	var h := PropLib.height(possessed_type)
 	var centre := Vector3(0.0, h * 0.5, 0.0)
+	if _shove != null:   # (as the real prop is now)
+		var look: Array = _shove.look()
+		_tumble = (Basis(Vector3.UP, -shown_yaw()) * (look[0] as Basis)).orthonormalized()
+		_tip_left = 0.0
+		_fit_turn = 0.0
+		_pose_lift = look[1]
+		_draw_prop_pose(v, centre)
+		if _shove.over:
+			_end_shove(_shove.keep)
+		return
+	if _lies_as_left:   # (...and stays as it came to rest: the real one doesn't right itself either)
+		if not steady and not _fit_on and _tip_left <= 0.0 and Vector2(moved.x, moved.z).length() <= 0.001:
+			return
+		_lies_as_left = false
 	_fit_turn = lerpf(_fit_turn, 0.0, minf(1.0, delta * 10.0))
 	if _fit_on or _unfit_ease > 0.0:
 		# squeezing through a gap on edge (its shape is turned too: _fit_to_gaps), or just back out and dropping flat
@@ -1065,6 +1168,10 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 			low = minf(low, (_tumble * (q - centre) + centre).y)
 		lift = -low if low < INF else 0.0
 	_pose_lift = lerpf(_pose_lift, lift, minf(1.0, delta * 20.0))
+	_draw_prop_pose(v, centre)
+
+
+func _draw_prop_pose(v: Node3D, centre: Vector3) -> void:
 	var turned := Basis(Vector3.UP, _fit_turn) * _tumble   # (_fit_turn: the look catching up with a turn to fit a gap)
 	_prop_pose_now = Transform3D(turned, centre - turned * centre + Vector3.UP * _pose_lift)
 	v.transform = _prop_pose_now * _prop_built
@@ -1248,7 +1355,7 @@ var _rustle_left := 0.0
 
 func _push_through(delta: float) -> float:
 	var here := 0.0
-	if _pull_time <= 0.0 and _ladder.is_empty() and shape_node.shape != null:
+	if _pull_time <= 0.0 and _shove == null and _ladder.is_empty() and shape_node.shape != null:   # (a shove has its own way through: knock.gd)
 		here = Brush.loss_at(get_world_3d().direct_space_state, shape_node.shape, shape_node.global_transform)
 	brushing = here if Vector2(velocity.x, velocity.z).length() > 10.0 else move_toward(brushing, here, delta * 6.0)   # (a dash is through it before it could ease in)
 	if brushing <= 0.0:
@@ -1404,6 +1511,7 @@ func _ahead(b: Basis, at: Vector3, motion: Vector3) -> float:
 
 func pull_to(target: Vector3, seconds := 1.0) -> void:
 	_let_go()
+	_end_shove()
 	_pull_target = target
 	_pull_time = seconds
 	clear_dash()
@@ -1829,6 +1937,8 @@ func use_skill(slot: int) -> bool:
 			var aimed: Vector3 = spot["position"] - dir * 0.5 if not spot.is_empty() else origin + dir * 150.0
 			var reach := Vector3(aimed.x - global_position.x, 0.0, aimed.z - global_position.z).limit_length(Skills.teleport_range())
 			point = Vector3(global_position.x + reach.x, aimed.y if reach.length() < Skills.teleport_range() - 0.01 else 20.0, global_position.z + reach.z)
+			if teleport_dest.is_valid() and teleport_dest.call(global_position, point) == Vector3.INF:
+				return false   # (it would go nowhere: no Hatred, no cooldown)
 			hatred -= Skills.hatred_cost(id)
 		"minion":
 			if is_instance_valid(minion):
@@ -2175,7 +2285,7 @@ func strike_down(seconds: float) -> void:
 func scare(from: Vector3, seconds: float) -> void:
 	if role != "angel":
 		return
-	feared = maxf(feared, clampf(seconds, 0.0, Skills.FEAR_TIME * GameRules.f("fear_time")))
+	feared = maxf(feared, clampf(seconds, 0.0, Skills.fear_time_most()))
 	_fear_from = from
 	_fear_dir = Vector3.ZERO
 	_fear_phase = Vector2(randf() * TAU, randf() * TAU)
@@ -2221,20 +2331,17 @@ func _warm_ghost() -> void:
 	dot.queue_free()
 
 
+# Only the renderer is told. Every part keeps its own `material_override`, which E changes too (prop_animator.gd: a lamp's
+# bulb, the disco ball, the relay's lights): with the ghost put in its place, those animations found the ghost instead of
+# their own, and the end of the invisibility put back what was there before E (audit, Dec 22). Every tick while it lasts,
+# for the parts E adds or changes.
 func _ghostly(on: bool) -> void:
-	if on == _ghost_on:
+	if not on and not _ghost_on:
 		return
 	_ghost_on = on
-	for n in visual_root.find_children("*", "GeometryInstance3D", true, false):
-		var g := n as GeometryInstance3D
-		if on:
-			# (kept in a list: most model parts have no material of their own, and storing "nothing" stores
-			# nothing at all, so they used to stay ghostly on your own screen after the invisibility ran out)
-			g.set_meta("own_material", [g.material_override])
-			g.material_override = ghost_material()
-		elif g.has_meta("own_material"):
-			g.material_override = (g.get_meta("own_material") as Array)[0]
-			g.remove_meta("own_material")
+	for g: GeometryInstance3D in visual_root.find_children("*", "GeometryInstance3D", true, false):
+		var m: Material = ghost_material() if on else g.material_override
+		RenderingServer.instance_geometry_set_material_override(g.get_instance(), m.get_rid() if m != null else RID())
 
 
 func _tick_powerups(delta: float) -> void:
