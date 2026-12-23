@@ -3500,6 +3500,8 @@ func close_game() -> void:
 	ClosingLog.step("asked to close (%s): frames go on till the body builder (at work: %s) and %d background tasks are done" % [mode,
 			Bodies.BodyBuilder.working(), BgTasks.pending()])
 	if editor != null:
+		if editor.active() or _in_test_round():
+			editor.save_on_closing()   # (what isn't saved goes in a copy, never over the map's own file)
 		editor.let_go()   # (the lock on a shared map we had open in Creative)
 	if _settings_loaded:
 		_save_settings()
@@ -3558,6 +3560,8 @@ func _show_menu(message: String) -> void:
 		net.queue_free()
 		net = null
 	var was_building: bool = editor != null and (editor.active() or editor.testing)
+	if editor != null and editor.testing:
+		_keep_editor_map()   # (left from Test play: an autosave may have been made in it)
 	building_online = false
 	_round_looks.clear()   # (a random saved look belongs to the round; the menu shows what you chose)
 	_looks_worn = true
@@ -3853,7 +3857,7 @@ func open_editor() -> void:
 
 # Creative: play a practice round on the map being built.
 func test_map_from_editor(map: Dictionary) -> void:
-	_editor_map = map.duplicate(true)
+	_keep_editor_map()
 	_keep_editor_view()
 	hud_layer.visible = true
 	player.camera.current = true
@@ -3953,11 +3957,16 @@ func open_settings_from_editor() -> void:
 
 
 func leave_editor() -> void:
+	_keep_editor_map()
+	_show_menu("")
+
+
+# Creative's map as it is now, for the next time it opens.
+func _keep_editor_map() -> void:
 	_editor_map = editor.map.duplicate(true)
 	_editor_map["_path"] = editor.path
 	_editor_map["_base"] = editor._disk_sig   # (what its file held: coming back, a newer save is opened instead)
 	_editor_map["_dirty"] = editor.dirty
-	_show_menu("")
 
 
 func start_practice() -> void:

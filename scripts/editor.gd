@@ -144,6 +144,10 @@ var _lines: ImmediateMesh
 var _boxes := {}               # piece index -> local AABB (for the selection outline)
 var _undo_touched := []        # per undo step, online: the piece ids / "setting:key" we changed in it
 var _redo_touched := []
+var _undo_files := []          # per undo step: which of the maps opened here it is of (_file)
+var _redo_files := []
+var _file := 0                 # the open map's number: Open and New map each start another
+var _files := {}               # the others, as they were left: number -> [path, _disk_sig, shared_save, _behind]
 var _undoing := false
 var _id_count := 0
 var _id_prefix := ""
@@ -326,6 +330,8 @@ func enter(start_map: Dictionary, start_path := "", base_sig := "", was_dirty :=
 	_redo.clear()
 	_undo_touched.clear()
 	_redo_touched.clear()
+	_undo_files.clear()
+	_redo_files.clear()
 	online = false
 	hosting = false
 	can_edit = true
@@ -441,6 +447,44 @@ func _rebuild_all() -> void:
 	_boxes.clear()
 	for i in map["pieces"].size():
 		nodes.append(_make_node(map["pieces"][i], i))
+
+
+# After pieces were taken out or put back: each piece keeps the node that was made from just that piece, and only the rest
+# are made. What it leaves is what _rebuild_all makes (tests/test_creative_saves.gd compares the two).
+func _rebuild_changed() -> void:
+	_locks_changed()
+	members.clear()
+	var spare := {}   # what they were made from -> the nodes made from that
+	for n in nodes:
+		if not is_instance_valid(n):
+			continue
+		var made: String = n.get_meta("made", "")
+		if made == "" or n.has_meta("rough") or n.has_meta("animated") or n.get_meta("land", map["terrain"]) != map["terrain"]:
+			n.free()
+			continue
+		if not spare.has(made):
+			spare[made] = []
+		spare[made].append(n)
+	var kept := []
+	for p in map["pieces"]:
+		var same: Array = spare.get(JSON.stringify(p), [])
+		kept.append(null if same.is_empty() else same.pop_front())
+	for left in spare.values():
+		for n in left:
+			n.free()
+	var boxes := _boxes.duplicate()
+	nodes.clear()
+	_boxes.clear()
+	for i in kept.size():
+		var n: Node3D = kept[i]
+		if n == null:
+			nodes.append(_make_node(map["pieces"][i], i))
+			continue
+		_boxes[i] = boxes[n.get_meta("piece_index")]
+		n.set_meta("piece_index", i)
+		if n.transform != n.get_meta("made_at"):   # (moved with the mouse or the arrow keys, and called off or undone)
+			n.transform = n.get_meta("made_at")
+		nodes.append(n)
 
 
 func _refresh_piece(i: int) -> void:
@@ -584,6 +628,10 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 	n.position = MapData.vec(p["pos"])
 	if t in ROTATES:
 		n.rotation = MapData.rot_rad(p)
+	n.set_meta("made", JSON.stringify(p))   # (_rebuild_changed)
+	n.set_meta("made_at", n.transform)
+	if t == "ground":
+		n.set_meta("land", map["terrain"])
 	_boxes[i] = _local_box(n)
 	if p.get("locked", false) == true:
 		_locks_changed()
@@ -860,6 +908,7 @@ func _begin_change(tag := "") -> void:
 		_push_undo(JSON.stringify(map))
 		_redo.clear()
 		_redo_touched.clear()
+		_redo_files.clear()
 	_change_tag = tag
 	_change_time = now
 	dirty = true
@@ -901,9 +950,11 @@ func _diary(tag := "", always := false) -> void:
 func _push_undo(text: String) -> void:
 	_undo.append(text)
 	_undo_touched.append({})
+	_undo_files.append(_file)
 	if _undo.size() > MAX_UNDO:
 		_undo.pop_front()
 		_undo_touched.pop_front()
+		_undo_files.pop_front()
 
 
 func _rand_tag() -> String:
@@ -1003,6 +1054,8 @@ func place(kind: String, at: Vector3) -> int:
 				_say("A map has just one of those: moved it here.", 3.0)
 				_after_change()
 				return i
+	if not _piece_room(1):
+		return -1
 	_begin_change()
 	map["pieces"].append(_cleaned_piece(p))
 	var i: int = map["pieces"].size() - 1
@@ -1023,6 +1076,18 @@ func _cloud_room(pieces: Array) -> bool:
 	if more == 0 or MapData.clouds_in(map["pieces"]) + more <= GroundBlock.CloudBank.MAX_PER_MAP:
 		return true
 	_say("A map can have %d walk-through clouds (they are hard work for a slow computer). Stretch one instead." % GroundBlock.CloudBank.MAX_PER_MAP, 5.0)
+	return false
+
+
+# Is there room for that many more pieces? A map is cut off at MapData.MAX_PIECES when it is saved or opened. Says so if not.
+var _full := false   # (a pull ran out of room: said again when it is let go)
+
+
+func _piece_room(more: int) -> bool:
+	if map["pieces"].size() + more <= MapData.MAX_PIECES:
+		return true
+	_full = true
+	_say("A map can have %d pieces, and there is no room for %s. Take something out first." % [MapData.MAX_PIECES, "another" if more == 1 else "%d more" % more], 5.0)
 	return false
 
 
@@ -1167,7 +1232,7 @@ func delete_selected() -> void:
 	gone.reverse()
 	for k in gone:
 		map["pieces"].remove_at(k)
-	_rebuild_all()
+	_rebuild_changed()
 	select(-1)
 	_after_change()
 	if gone.size() > 1:
@@ -1181,7 +1246,7 @@ func duplicate_selected() -> int:
 	if p["type"] in ONLY_ONE:
 		_say("A map has just one of those.", 3.0)
 		return -1
-	if not _cloud_room(([selected] + members).map(func(m: int) -> Dictionary: return piece(m))):
+	if not _cloud_room(([selected] + members).map(func(m: int) -> Dictionary: return piece(m))) or not _piece_room(members.size() + 1):
 		return -1
 	_begin_change()
 	var others: Array = []
@@ -1301,8 +1366,10 @@ func undo() -> void:
 	var touched: Dictionary = _undo_touched.pop_back()
 	_redo.append(JSON.stringify(map))
 	_redo_touched.append(touched)
+	_redo_files.append(_file)
+	var other := _back_to_file(_undo_files.pop_back())
 	_restore(_undo.pop_back(), touched)
-	_say("Undone.", 1.5)
+	_say("Undone." if not other else "Undone: back to \"%s\"." % map["name"], 1.5 if not other else 4.0)
 
 
 func redo() -> void:
@@ -1317,15 +1384,40 @@ func redo() -> void:
 	var touched: Dictionary = _redo_touched.pop_back()
 	_undo.append(JSON.stringify(map))
 	_undo_touched.append(touched)
+	_undo_files.append(_file)
+	var other := _back_to_file(_redo_files.pop_back())
 	_restore(_redo.pop_back(), touched)
-	_say("Redone.", 1.5)
+	_say("Redone." if not other else "Redone: back to \"%s\"." % map["name"], 1.5 if not other else 4.0)
+
+
+# Open and New map: the map before goes on having its file, for an undo that brings it back.
+func _next_file() -> void:
+	_files[_file] = [path, _disk_sig, shared_save, _behind]
+	_file = _files.size()
+
+
+# Undo and redo past an Open or a New map: the map coming back is saved in its own file again, not in the other one's.
+func _back_to_file(which: int) -> bool:
+	if which == _file:
+		return false   # (saved since, under another name perhaps: that is still its file)
+	_files[_file] = [path, _disk_sig, shared_save, _behind]
+	_file = which
+	var its: Array = _files[which]
+	path = its[0]
+	_disk_sig = its[1]
+	shared_save = its[2]
+	_behind = its[3]
+	_hold(path)
+	return true
+
+
+# The settings the ground, the walls and what is past them are made from (_rebuild_ground).
+const GROUND_KEYS := ["size", "outline", "ground_color", "wall_color", "terrain", "backdrop", "weather", "time", "cycle"]
 
 
 # Online, undo only puts back the things we changed in that step (touched), leaving everyone else's work alone.
 func _restore(text: String, touched := {}) -> void:
-	var was_size: float = map["size"]
-	var was_outline: Array = map.get("outline", [])
-	var was_ground: String = map["ground_color"] + map["wall_color"]
+	var was_ground := GROUND_KEYS.map(func(k: String): return map.get(k))
 	if online:
 		_restore_parts(MapData.clean(JSON.parse_string(text)), touched)
 		return
@@ -1333,8 +1425,8 @@ func _restore(text: String, touched := {}) -> void:
 	_change_tag = ""
 	dirty = true
 	var keep := selected if selected < map["pieces"].size() else -1
-	_rebuild_all()
-	if map["size"] != was_size or map.get("outline", []) != was_outline or map["ground_color"] + map["wall_color"] != was_ground:
+	_rebuild_changed()
+	if GROUND_KEYS.map(func(k: String): return map.get(k)) != was_ground:
 		_rebuild_ground()
 	_sync_settings()
 	select(keep)
@@ -1507,6 +1599,7 @@ func begin(kind: String) -> void:
 	_end_drag(true)
 	drag = kind
 	axis = ""
+	_full = false
 	_drag_before = JSON.stringify(map)
 	_drag_piece = piece(selected).duplicate(true)
 	_diary("%s begins" % kind, true)
@@ -1642,12 +1735,14 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 				else:
 					vcount = clampi(roundi((start.y + ax.y * n0 - vhit.y) / ax.y + 0.5), 1, MapData.MAX_REPEAT)
 					vfirst = start - ax * (vcount - n0)
+				var vwas := [p["pos"], p.get(key)]
 				p["pos"] = [snappedf(vfirst.x, 0.001), snappedf(vfirst.y, 0.001), snappedf(vfirst.z, 0.001)]
 				if vcount > 1:
 					p[key] = vcount
 				else:
 					p.erase(key)
-				_refresh_piece(selected)
+				if vwas != [p["pos"], p.get(key)]:
+					_refresh_piece(selected)
 				_say("Extending %s: %d high. Let go to finish, Esc to cancel." % [piece_name(p), vcount], 999.0)
 				return
 			if absf(ray_dir.y) < 0.03:
@@ -1668,12 +1763,14 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 				first = start - ax * (count - n0)   # (the top end stays put; stairs come down to meet the ground)
 			var other := int(_drag_piece.get("repeat2" if _ext_axis == 0 else "repeat", 1))
 			count = mini(count, MapData.MAX_GRID / maxi(other, 1))
+			var was := [p["pos"], p.get(key)]
 			p["pos"] = [snappedf(first.x, 0.001), snappedf(first.y, 0.001), snappedf(first.z, 0.001)]
 			if count > 1:
 				p[key] = count
 			else:
 				p.erase(key)
-			_refresh_piece(selected)
+			if was != [p["pos"], p.get(key)]:   # (made again only when a copy more or less is asked for)
+				_refresh_piece(selected)
 			var r1 := int(p.get("repeat", 1))
 			var r2 := int(p.get("repeat2", 1))
 			var turned := 0
@@ -1934,6 +2031,7 @@ func _end_drag(keep: bool) -> void:
 			_push_undo(before)
 			_redo.clear()
 			_redo_touched.clear()
+			_redo_files.clear()
 			dirty = true
 			_change_tag = ""
 		var i := selected
@@ -1945,6 +2043,8 @@ func _end_drag(keep: bool) -> void:
 				map["pieces"][m] = _cleaned_piece(piece(m))
 				_refresh_piece(m)
 		_say("", 0.0)
+		if _full:
+			_piece_room(1)
 		if corner != "":
 			var ck: int = map["pieces"].find(piece_by_id(corner))
 			if ck >= 0:
@@ -1976,7 +2076,7 @@ func _end_drag(keep: bool) -> void:
 		var mates := members.duplicate()
 		map = JSON.parse_string(before)
 		map = MapData.clean(map)
-		_rebuild_all()
+		_rebuild_changed()
 		if pulled:
 			members = mates   # (its group is still selected with it)
 		_say("Canceled.", 1.5)
@@ -1998,6 +2098,8 @@ func run_put(q: Dictionary, first: bool) -> void:
 	var k := selected if first else _index_of_id(str(q["id"]))
 	var c := _cleaned_piece(q)
 	if k < 0:
+		if not _piece_room(1):
+			return
 		map["pieces"].append(c)
 		nodes.append(_make_node(c, map["pieces"].size() - 1))
 	elif piece(k) != c:
@@ -2378,15 +2480,18 @@ func _moat_corner(row_end: Vector3, out_dir: Vector3, w: float, off: Vector3, y:
 # The corner piece itself (a moat's bend), while a tab is pulled: put it in the map or change it.
 func _put_bend(q: Dictionary) -> void:
 	var k := _index_of_id(_bend_id)
+	if k < 0 and not _piece_room(1):
+		return
 	if _bend_id == "":
 		_bend_id = _new_id()
 	q["id"] = _bend_id
+	var c := _cleaned_piece(q)
 	if k < 0:
-		map["pieces"].append(_cleaned_piece(q))
+		map["pieces"].append(c)
 		k = map["pieces"].size() - 1
 		nodes.append(_make_node(piece(k), k))
-	else:
-		map["pieces"][k] = _cleaned_piece(q)
+	elif piece(k) != c:
+		map["pieces"][k] = c
 		_refresh_piece(k)
 
 
@@ -2402,15 +2507,18 @@ func _index_of_id(id: String) -> int:
 # The piece a corner started while a tab is being pulled (see _corner_id): put it in the map (or change it)...
 func _put_corner(q: Dictionary) -> void:
 	var k := _corner_index()
+	if k < 0 and not _piece_room(1):
+		return
 	if _corner_id == "":
 		_corner_id = _new_id()
 	q["id"] = _corner_id
+	var c := _cleaned_piece(q)
 	if k < 0:
-		map["pieces"].append(_cleaned_piece(q))
+		map["pieces"].append(c)
 		k = map["pieces"].size() - 1
 		nodes.append(_make_node(piece(k), k))
-	else:
-		map["pieces"][k] = _cleaned_piece(q)
+	elif piece(k) != c:
+		map["pieces"][k] = c
 		_refresh_pulled(k)
 
 
@@ -2442,7 +2550,7 @@ func _drop_piece(k: int) -> void:
 			nodes[k].free()
 		nodes.remove_at(k)
 	else:
-		_rebuild_all()
+		_rebuild_changed()
 	selected = map["pieces"].find(piece_by_id(keep_id)) if keep_id != "" else -1
 
 
@@ -3126,8 +3234,8 @@ func _line(a: Vector3, b: Vector3, c: Color) -> void:
 # ---------------- saving, opening, testing ----------------
 
 # Autosave (Ted, Nov 21): every 10 minutes Creative is open, if anything changed. A map that was saved
-# before is saved in place; a new one is saved under its name (or "<name> (autosave)" if that name is
-# taken by another map, so nothing gets overwritten). Online, only the host has the real map.
+# before is saved in place; a new one, or one renamed since, is saved under its name (or "<name> (autosave)"
+# if that name is taken by another map, so nothing gets overwritten). Online, only the host has the real map.
 const AUTOSAVE_EVERY := 600.0
 # Hosting Build together (Ted, Dec 16: a dropped relay lost his work): every 2 minutes, since a lost
 # connection used to take every change since the last save with it.
@@ -3150,20 +3258,22 @@ func _autosave_tick(delta: float) -> void:
 func autosave() -> bool:
 	if not dirty or (online and not hosting):
 		return false
+	var was: String = map["name"]
 	var target := path
-	if target == "":
-		target = MapData.user_path_for(map["name"], shared_save)
-		if FileAccess.file_exists(target):
-			_rename("%s (autosave)" % map["name"])   # (its own name too: two maps called the same can't be told apart)
-			target = MapData.user_path_for(map["name"], shared_save)
+	if target == "" or _renamed():
+		target = _new_path()
 	elif _changed_on_disk(target):
 		target = _copy_path()   # (someone else saved the shared map meanwhile: don't wipe their work)
-		_rename(_copy_name)
-	if MapData.lock_holder(target) != "":
-		return false   # (somebody else has that one open: try again next time)
+	var holder := MapData.lock_holder(target)
+	if holder != "":
+		target = _copy_path()   # (somebody else has that one open: it is theirs to save)
+	if target != path and was != _copy_name:
+		_rename(_copy_name)   # (its own name too: two maps called the same can't be told apart)
 	_stamp()
 	if not MapData.save_file(map, target):
-		_say("Autosave failed: couldn't write " + ProjectSettings.globalize_path(target), 6.0)
+		if map["name"] != was:
+			_rename(was)
+		_say("Autosave: " + _not_saved(target), 8.0)
 		return false
 	path = target
 	_behind = false
@@ -3172,8 +3282,51 @@ func autosave() -> bool:
 	_remember_disk()
 	dirty = false
 	_refresh_open_list()
-	_say("Autosaved \"%s\"." % target.get_file().get_basename(), 3.0)
+	if holder != "":
+		_say("%s has \"%s\" open too, so yours is autosaved as its own map: \"%s\"." % [holder, was, map["name"]], 10.0)
+	else:
+		_say("Autosaved \"%s\"." % target.get_file().get_basename(), 3.0)
 	return true
+
+
+# The game is closing (main.close_game): unsaved changes go in a map of their own, and the map's file stays as it was last
+# saved. Nothing is asked, and only the file is written.
+func save_on_closing() -> void:
+	if map.is_empty() or not dirty or (online and not hosting):
+		return
+	var target := _new_path() if path == "" or _renamed() else _copy_path()
+	_stamp()
+	var copy := map.duplicate()
+	copy["name"] = MapData.clean_setting("name", _copy_name)
+	if MapData.save_file(copy, target):
+		dirty = false   # (an autosave while the game winds down has nothing left to write)
+	print("[creative] closing with unsaved changes: ", "they couldn't be written" if dirty else "kept in a map of their own")
+
+
+# Does the map go by another name than the one in its file? Then it is another map from here on, and the file isn't its.
+func _renamed() -> bool:
+	return path != "" and MapData.user_path_for(map["name"], MapData.is_shared(path)) != path \
+			and MapData.load_file(path).get("name", "") != map["name"]
+
+
+# Where a map without a file of its own is saved by itself; `_copy_name` is what it is called there.
+func _new_path() -> String:
+	_copy_name = map["name"]
+	var target := MapData.user_path_for(_copy_name, shared_save)
+	var n := 1
+	while FileAccess.file_exists(target):
+		_copy_name = "%s (autosave%s)" % [str(map["name"]).substr(0, 25).strip_edges(), "" if n == 1 else " %d" % n]
+		target = MapData.user_path_for(_copy_name, shared_save)
+		n += 1
+	return target
+
+
+# Why nothing was written there, in words.
+func _not_saved(target: String) -> String:
+	var why := MapData.too_much(map)
+	if why != "":
+		return "This map is too big to save: it couldn't be opened again (%s). Take something out first." % why
+	return "Couldn't save to " + ProjectSettings.globalize_path(target)
 
 
 # Shared maps (Ted, Nov 25): "Shared" next to Save saves into the shared maps folder. Two people can have
@@ -3217,8 +3370,9 @@ var _copy_name := ""     # the name the copy `_copy_path` last chose goes by
 
 
 func _copy_path() -> String:
-	var who := _my_name()
-	var base := "%s (%s's copy)" % [str(map["name"]).substr(0, 20), who if who != "" else "my"]
+	var who := _my_name().substr(0, 16)
+	# (a name keeps 40 letters: room for a number too, or the search below would never end)
+	var base := "%s (%s's copy)" % [str(map["name"]).substr(0, mini(20, 26 - who.length())), who if who != "" else "my"]
 	_copy_name = base
 	var target := MapData.user_path_for(base, shared_save)
 	var n := 2
@@ -3303,7 +3457,7 @@ func save() -> bool:
 		_stamp()
 		if not MapData.save_file(map, copy):
 			_rename(was)
-			_say("Couldn't save to " + ProjectSettings.globalize_path(copy), 6.0)
+			_say(_not_saved(copy), 8.0)
 			return false
 		path = copy
 		_behind = false
@@ -3323,7 +3477,7 @@ func save() -> bool:
 	_save_button.text = _save_label()
 	_stamp()
 	if not MapData.save_file(map, target):
-		_say("Couldn't save to " + ProjectSettings.globalize_path(target), 6.0)
+		_say(_not_saved(target), 8.0)
 		return false
 	path = target
 	_behind = false
@@ -3361,6 +3515,7 @@ func open(file_path: String) -> bool:
 		return false
 	_end_drag(false)
 	_begin_change()
+	_next_file()
 	map = m
 	path = file_path if MapData.is_saveable(file_path) else ""
 	shared_save = MapData.is_shared(path)
@@ -3385,6 +3540,7 @@ func new_map() -> void:
 		return
 	_end_drag(false)
 	_begin_change()
+	_next_file()
 	map = MapData.empty_map()
 	map["author"] = main.name_edit.text.strip_edges() if main.name_edit else ""
 	map = MapData.clean(map)
@@ -3536,7 +3692,9 @@ func _try_exit() -> void:
 # Undo only takes back your own changes.
 
 func enter_online(start_map: Dictionary, start_path: String, is_host: bool, allowed: bool) -> void:
-	enter(start_map, start_path)
+	# (back from a test round: what wasn't saved before it still isn't)
+	var unsaved: bool = is_host and dirty and map.get("name") == start_map.get("name") and map.get("pieces") == start_map.get("pieces")
+	enter(start_map, start_path, "", unsaved)
 	online = true
 	hosting = is_host
 	_id_prefix = "p%d%s-" % [multiplayer.get_unique_id() % 1000000000, _rand_tag()]
@@ -3642,6 +3800,8 @@ func _shared_reset() -> void:
 	_redo.clear()
 	_undo_touched.clear()
 	_redo_touched.clear()
+	_undo_files.clear()
+	_redo_files.clear()
 	if hosting:
 		main.net.build_reset()
 
@@ -3656,6 +3816,8 @@ func load_shared(new_map: Dictionary) -> void:
 	_redo.clear()
 	_undo_touched.clear()
 	_redo_touched.clear()
+	_undo_files.clear()
+	_redo_files.clear()
 	_rebuild_ground()
 	_rebuild_all()
 	select(-1)
@@ -3671,6 +3833,10 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 		return
 	_locks_changed()   # (someone else's lock or unlock shows here too)
 	var sel_id := piece_id(selected)
+	var mates := {}   # (the rest of the selection, and of what is being dragged, by their ids too)
+	for m in members + _member_start.keys():
+		mates[m] = piece_id(m)
+	var were := members.duplicate()
 	var rebuild := false
 	var ground := false
 	var settings := false
@@ -3688,7 +3854,7 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 				if op["k"] == "outline" and v.is_empty():
 					map.erase("outline")   # (square)
 				settings = true
-				if op["k"] in ["size", "ground_color", "wall_color", "terrain", "outline"]:
+				if op["k"] in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather"]:
 					ground = true
 				clean_op = {"o": "set", "k": op["k"], "v": v}
 			"put":
@@ -3719,7 +3885,8 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 		_apply_synced(clean_op)
 	dirty = true
 	if rebuild:
-		_rebuild_all()
+		_rebuild_changed()
+		_follow_mates(were, mates)
 	if ground:
 		_rebuild_ground()
 	if settings:
@@ -3730,9 +3897,29 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 			drag = ""
 			_finish_pulled()   # (what was pulled along with it)
 			_say("Someone removed the piece you had selected.", 3.0)
-		select(si)
+		select(si, si >= 0)
 	elif selected >= 0:
 		_sync_inspector()
+
+
+# Pieces are gone from the map: the rest of the selection (`were`) and what is being dragged with the piece in hand are at
+# other places in the list now. `mates`: their old places -> their ids.
+func _follow_mates(were: Array, mates: Dictionary) -> void:
+	for m in mates.keys():
+		var now := index_of(mates[m])
+		if now >= 0:
+			mates[m] = now
+		else:
+			mates.erase(m)
+	members = were.filter(func(m: int) -> bool: return mates.has(m)).map(func(m: int) -> int: return mates[m])
+	var start := {}
+	var before := {}
+	for m in _member_start:
+		if mates.has(m):
+			start[mates[m]] = _member_start[m]
+			before[mates[m]] = _member_before[m]
+	_member_start = start
+	_member_before = before
 
 
 # Undo/redo online: put back just these pieces and settings, as they were in that snapshot.
@@ -3749,7 +3936,7 @@ func _restore_parts(old: Dictionary, touched: Dictionary) -> void:
 			map[k] = old.get(k, [])
 			if k == "outline" and map[k].is_empty():
 				map.erase(k)   # (square)
-			if k in ["size", "ground_color", "wall_color", "terrain", "outline"]:
+			if k in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather"]:
 				ground = true
 			continue
 		if _claimed_by_other(key) != 0:
@@ -3766,7 +3953,7 @@ func _restore_parts(old: Dictionary, touched: Dictionary) -> void:
 	map = MapData.clean(map)
 	dirty = true
 	_change_tag = ""
-	_rebuild_all()
+	_rebuild_changed()
 	if ground:
 		_rebuild_ground()
 	_sync_settings()
@@ -4078,6 +4265,9 @@ func slide_to_touch(key: Key) -> void:
 	if best >= 50.0:
 		_say("Nothing that way to slide up against.", 3.0)
 		return
+	if not _may_edit():
+		return
+	_begin_change("slide")   # (before the others move: undo puts them back too)
 	_shift_members(move * best)
 	set_value(selected, "pos", MapData.vec(piece(selected)["pos"]) + move * best, "slide")
 	_say("Slid %.2f m, up against the next piece." % best, 3.0)
@@ -4112,6 +4302,9 @@ func nudge(key: Key, fine: bool) -> void:
 	var right := ax.cross(Vector3.UP)
 	var move: Vector3 = {KEY_UP: ax, KEY_DOWN: -ax, KEY_RIGHT: right, KEY_LEFT: -right,
 			KEY_PAGEUP: Vector3.UP, KEY_PAGEDOWN: Vector3.DOWN}[key]
+	if not _may_edit():
+		return
+	_begin_change("nudge")   # (before the others move: undo puts them back too)
 	_shift_members(move * step)
 	set_value(selected, "pos", MapData.vec(piece(selected)["pos"]) + move * step, "nudge")
 
@@ -6013,6 +6206,7 @@ func settle_selected() -> void:
 		map["pieces"][i] = _cleaned_piece(p)
 		n.position = MapData.vec(p["pos"])   # (as the map has it, to the millimetre)
 		n.rotation = MapData.rot_rad(p)
+		n.set_meta("made", "")   # (it may still be falling: _rebuild_changed makes it again)
 		if DisplayServer.get_name() != "headless":   # (seen falling and tipping, the way it went; tests: straight there)
 			var keys: Array = to[i]["keys"]
 			var end: Transform3D = n.global_transform
@@ -6919,7 +7113,7 @@ func _put_copy(target: Vector3, again := false) -> int:
 	if _clip.is_empty() or not _may_edit():
 		placing = ""
 		return -1
-	if not _cloud_room(_clip):
+	if not _cloud_room(_clip) or not _piece_room(_clip.size()):
 		return -1
 	_begin_change()
 	var turn := Basis(Vector3.UP, deg_to_rad(_clip_yaw))
