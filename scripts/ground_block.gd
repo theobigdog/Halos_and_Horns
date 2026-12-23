@@ -96,7 +96,7 @@ const FROM_MODEL := {"dungeon/floor_dirt_large": "earth", "dungeon/floor_dirt_sm
 		"halloween/floor_dirt": "grave_earth", "halloween/floor_dirt_small": "grave_earth",
 		"halloween/path_A": "stepping_stones", "halloween/path_B": "stepping_stones", "halloween/path_C": "stepping_stones",
 		"halloween/path_D": "stepping_stones", "medieval/building_dirt": "red_earth"}
-const NATURAL := ["earth", "earth_rocky", "earth_weeds", "grave_earth", "stepping_stones", "red_earth"]
+const NATURAL := ["earth", "earth_rocky", "earth_weeds", "grave_earth", "stepping_stones", "red_earth", "bark_chips"]
 const HELL := ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed", "lava_flags", "lava_pool"]
 const STREET_KINDS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy",
 		"cobbles", "pavers", "sidewalk", "parking_double"]   # (Street/Road too)
@@ -698,10 +698,14 @@ vec3 chip_col(float r) {
 void chips_top(vec2 p, out vec3 c, out float h) {
 	if (ai_tile > 0.0) { c = ai_c(p); h = ai_hh(p); return; }
 	float broad = fbm(p * 0.6 + 5.0);
-	vec3 far = lin(vec3(0.66, 0.50, 0.335)) * (0.86 + 0.28 * broad);     // (what it all comes to from further off)
+	vec3 far = lin(vec3(0.635, 0.485, 0.325)) * (0.86 + 0.28 * broad);   // (what it all comes to from further off)
 #ifndef LOW
 	float px = px_m(p);
-	float near = 1.0 - smoothstep(0.012, 0.035, px);
+	float near = 1.0 - smoothstep(0.014, 0.04, px);
+	// chips and clumps as light and dark specks, each size until it is finer than a pixel, so it never turns to plain sand
+	far *= 1.0 + (n2(vec2(p.x * 23.0 + p.y * 9.0, p.y * 25.0 - p.x * 8.0)) - 0.5) * 1.1 * (1.0 - smoothstep(0.03, 0.07, px))
+			+ (n2(vec2(p.x * 9.0 - p.y * 4.0, p.y * 10.0 + p.x * 3.0) + 13.0) - 0.5) * 0.7 * (1.0 - smoothstep(0.06, 0.16, px))
+			+ (n2(p * 3.7 + 29.0) - 0.5) * 0.32 * (1.0 - smoothstep(0.15, 0.4, px));
 	c = far;
 	h = 0.004;
 	if (near <= 0.0) { return; }
