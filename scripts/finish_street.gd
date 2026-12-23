@@ -237,7 +237,7 @@ static func timber_post(k: Dictionary, foot: float, wood: Color) -> void:
 	var asect := []
 	for e: Array in [[0.275, 0.05, 0.05, 0.004, 0.0], [0.262, 0.06, 0.06, 0.004, 0.0], [0.135, 0.06, 0.06, 0.004, 0.0], [0.11, 0.06, 0.06, 0.003, 0.0], [-0.11, 0.06, 0.06, 0.003, 0.0],
 			[-0.15, 0.06, 0.06, 0.013, 0.0], [-0.56, 0.06, 0.06, 0.013, 0.0], [-0.6, 0.06, 0.06, 0.008, 0.0], [-0.775, 0.06, 0.06, 0.004, 0.0], [-0.782, 0.057, 0.052, 0.004, 0.008],
-			[-0.81, 0.057, 0.05, 0.004, 0.01], [-0.838, 0.056, 0.042, 0.004, 0.017], [-0.862, 0.054, 0.029, 0.004, 0.028], [-0.875, 0.048, 0.021, 0.004, 0.031]]:
+			[-0.81, 0.057, 0.05, 0.004, 0.01], [-0.838, 0.056, 0.042, 0.004, 0.017], [-0.86, 0.054, 0.029, 0.004, 0.028], [-0.868, 0.0525, 0.024, 0.004, 0.031], [-0.875, 0.048, 0.021, 0.004, 0.031]]:
 		arm.append(Vector3(0.0, y + float(e[4]), float(e[0])))
 		asect.append([e[1], e[2], e[3]])
 	beam(st, arm, asect, Vector3.RIGHT, wood.lightened(0.05), 0.53)
@@ -335,6 +335,21 @@ static func _flap(st: SurfaceTool, at: Callable, rows: int, cols: int, thick: fl
 		_grid(st, g, sg > 0.0)
 
 
+# FK.into with the UVs drawn in small, so a little part carries a few folds of the film and not a whole bag's.
+static func _quiet(dst: SurfaceTool, xf: Transform3D, make: Callable) -> void:
+	var tmp := FK.begin()
+	make.call(tmp)
+	var arr := tmp.commit_to_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		var g: Vector2 = arr[Mesh.ARRAY_TEX_UV2][i]
+		dst.set_smooth_group(int(g.x))
+		dst.set_uv2(g)
+		dst.set_uv((arr[Mesh.ARRAY_TEX_UV][i] as Vector2) * Vector2(0.12, 0.3) + Vector2(0.3, 0.05))
+		dst.set_color(arr[Mesh.ARRAY_COLOR][i])
+		dst.add_vertex(xf * v[i])
+
+
 # A full bin bag standing up, about 0.9 tall and 0.72 across before it is fitted, its bottom's middle at the origin of xf: plastic
 # drawn over what is inside (lumps: soft round shoulders with slack folded between them), gathered in pleats of every
 # length to a neck tied in a knot, two ears and a crumpled tuft out of it.
@@ -381,7 +396,8 @@ static func bag(st: SurfaceTool, xf: Transform3D, col: Color, seed: int, lat := 
 			if da < 1.0:
 				r += b * 0.34 * float(p[2]) * f * pow(1.0 - da, 1.6)
 		return Vector2(r * (1.0 - 0.1 * up), tight)
-	FK.grp(st, seed * 0.071)
+	var sd := fposmod(seed * 0.0713, 1.0)   # (a seed stays under 1: the shader multiplies it, and big ones break its noise)
+	FK.grp(st, sd)
 	var g := []
 	var skip := 4   # (rows under it)
 	for i in lat + 1:
@@ -410,18 +426,17 @@ static func bag(st: SurfaceTool, xf: Transform3D, col: Color, seed: int, lat := 
 	var top := Vector3(0.0, neck, 0.0) + Vector3(0.05, 0.0, -0.03) * sin(PI * 0.8)
 	var plain := col
 	plain.a = 0.3
-	FK.into(st, xf, func(t: SurfaceTool) -> void:
+	_quiet(st, xf, func(t: SurfaceTool) -> void:
 		# the knot: the neck's plastic taken once round itself, over and under
 		var ring := []
 		var radii := []
 		for i in 13:
 			var a := TAU * i / 12.0 + 0.6
 			ring.append(top + Vector3(cos(a) * 0.037, 0.012 + 0.017 * sin(a + 0.8), sin(a) * 0.034))
-			radii.append(Vector2(0.02 + 0.005 * sin(i * 2.1), 0.024 + 0.004 * cos(i * 1.7)))
-		FK.sweep(t, ring, radii, plain, 8, seed * 0.13, Vector3.UP, false)
-		FK.egg(t, Vector3(0.036, 0.034, 0.036), plain, 6, 10, 0.4, func(d: Vector3) -> float: return 0.16 * sin(d.x * 5.0 + d.y * 4.0 + ph) * cos(d.z * 6.0))
-		)
-	# (the egg is made at the origin: it goes to the knot's middle)
+			radii.append(Vector2(0.026 + 0.005 * sin(i * 2.1), 0.029 + 0.004 * cos(i * 1.7)))
+		FK.sweep(t, ring, radii, plain, 8, sd, Vector3.UP, false))
+	_quiet(st, xf * Transform3D(Basis(), top + Vector3(0.0, 0.016, 0.0)), func(t: SurfaceTool) -> void:
+		FK.egg(t, Vector3(0.042, 0.04, 0.042), plain, 6, 10, 0.4, func(d: Vector3) -> float: return 0.16 * sin(d.x * 5.0 + d.y * 4.0 + ph) * cos(d.z * 6.0)))
 	for e: Array in [[0.35, 1.0, 0.2], [0.35 + PI * 0.93, 0.86, -0.25]]:   # two ears, drawn through the knot and flopped over
 		var a: float = e[0]
 		var s: float = e[1]
@@ -478,8 +493,8 @@ static func round_loaf(k: Dictionary, xf: Transform3D, r: float, h: float, turn 
 				return [a.lerp(b, f), Vector2(-t.y, t.x)]
 		return []
 	var total: float = far[-1]
-	var crust := Color(0.74, 0.46, 0.19)
-	var top := Color(0.6, 0.32, 0.11)
+	var crust := Color(0.68, 0.43, 0.2)
+	var top := Color(0.5, 0.28, 0.115)
 	var burnt := Color(0.27, 0.13, 0.055)
 	var crumb := Color(0.93, 0.79, 0.54)
 	var torn := Color(0.84, 0.6, 0.3)
@@ -532,7 +547,7 @@ static func round_loaf(k: Dictionary, xf: Transform3D, r: float, h: float, turn 
 					c.a = lerpf(1.0 if d < total * 0.78 else 0.8, float(e[2]), cut)
 					row.append([place.call(d, float(e[0]), float(e[1])), c, Vector2(cos(float(e[0])), sin(float(e[0]))) * d])
 			g.append(row)
-		_grid(st, g, true)
+		_grid(st, g)
 	# the crumb the cuts laid bare: pushed up in the middle
 	FK.grp(st, seed + 0.2)
 	var floor_g := []
@@ -543,9 +558,9 @@ static func round_loaf(k: Dictionary, xf: Transform3D, r: float, h: float, turn 
 			var a := TAU * (j % 32) / 32.0
 			var c := crumb.lerp(torn, 0.25 + 0.25 * sin(j * 2.3 + i * 1.7))
 			c.a = 0.0
-			row.append([place.call(d, a, -0.0095 - 0.012 * smoothstep(0.02, reach, d) + 0.0035 * sin(j * 3.1 + i * 2.0)), c, Vector2(cos(a), sin(a)) * d])
+			row.append([place.call(d, a, -0.001 - 0.0205 * smoothstep(0.0, reach * 0.75, d) + 0.0035 * sin(j * 3.1 + i * 2.0)), c, Vector2(cos(a), sin(a)) * d])
 		floor_g.append(row)
-	_grid(st, floor_g, true)
+	_grid(st, floor_g)
 	# (its foot is on the board: closed, for when it is knocked over)
 	FK.grp(st, seed)
 	var foot := crust.darkened(0.3)
@@ -557,7 +572,7 @@ static func round_loaf(k: Dictionary, xf: Transform3D, r: float, h: float, turn 
 
 
 # The board under it: one wide plank turned round, its edge rolled, a short handle with a hole and a leather thong; flour shaken over
-# the middle and a few crumbs. 0.33 round, 0.035 thick, the handle out to x = 0.436.
+# the middle and a few crumbs. 0.33 round, 0.035 thick, the handle out to x = 0.418.
 static func bread_board(k: Dictionary) -> void:
 	var st := FK.s(k, "x_plank")
 	var wood := Color(0.7, 0.49, 0.28)
@@ -568,7 +583,7 @@ static func bread_board(k: Dictionary) -> void:
 		var s := absf(sin(a))
 		if c > 0.0:
 			var hw := 0.036 - inset        # the handle: straight sides, a round end about (0.4, 0)
-			var x_end := 0.4
+			var x_end := 0.382
 			var best := 0.0
 			if s < 1e-5:
 				best = x_end + hw
@@ -596,7 +611,7 @@ static func bread_board(k: Dictionary) -> void:
 	FK.grp(st, 0.3)
 	_grid(st, [ring.call(0.008, 0.0, wood.darkened(0.3)), ring.call(0.0015, 0.004, wood.darkened(0.12)), ring.call(0.0, 0.011, wood), ring.call(0.0, 0.024, wood), ring.call(0.002, 0.031, pale), ring.call(0.008, 0.035, pale)], true)
 	FK.grp(st, 0.3)
-	var flour := wood.lerp(Color(0.95, 0.92, 0.85), 0.62)
+	var flour := wood.lerp(Color(0.95, 0.92, 0.85), 0.36)
 	var disc := func(r: float, y: float, c: Color, wob: float) -> Array:
 		var row := []
 		for a: float in angles:
@@ -607,13 +622,13 @@ static func bread_board(k: Dictionary) -> void:
 	FK.grp(st, 0.3)
 	_grid(st, [ring.call(0.008, 0.0, wood.darkened(0.3)), disc.call(0.0, 0.0, wood.darkened(0.3), 0.0)], false)
 	# the hole, and the thong through it
-	FK.into(st, Transform3D(Basis(), Vector3(0.398, 0.035, 0.0)), func(t: SurfaceTool) -> void:
+	FK.into(st, Transform3D(Basis(), Vector3(0.382, 0.035, 0.0)), func(t: SurfaceTool) -> void:
 		FK.turn(t, [[0.0125, 0.0002, wood.darkened(0.25)], [0.0105, 0.0013, wood.darkened(0.45)], [0.0085, 0.0004, Color(0.09, 0.05, 0.03)], [0.0, 0.0004, Color(0.07, 0.04, 0.025)]], 14))
 	var hide := FK.s(k, "x_leather")
 	var brown := Color(0.36, 0.2, 0.11)
 	var thong := []
-	for e: Array in [[0.398, 0.03, 0.0], [0.4, 0.043, 0.001], [0.418, 0.045, 0.004], [0.434, 0.04, 0.008], [0.443, 0.022, 0.014], [0.446, 0.0065, 0.026], [0.43, 0.0045, 0.046],
-			[0.4, 0.0045, 0.058], [0.375, 0.0045, 0.05]]:
+	for e: Array in [[0.382, 0.03, 0.0], [0.383, 0.041, 0.004], [0.384, 0.043, 0.018], [0.386, 0.041, 0.034], [0.389, 0.028, 0.0435], [0.392, 0.012, 0.046], [0.4, 0.0045, 0.058],
+			[0.396, 0.0045, 0.078], [0.376, 0.0045, 0.086], [0.36, 0.0045, 0.074]]:
 		thong.append(Vector3(e[0], e[1], e[2]))
 	var flat := []
 	for i in thong.size():

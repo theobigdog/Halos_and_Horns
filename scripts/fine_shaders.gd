@@ -78,18 +78,20 @@ float film76(vec2 q, float sd, float pw) {
 	vec2 c = vec2(cos(q.x * 6.28318), sin(q.x * 6.28318));
 	vec3 p = vec3(c * 1.9, q.y * 3.4) + sd;
 	float warp = n3(p * 1.3);
-	float a1 = abs(n3(p * 2.3 + warp) - 0.5) * 2.0;
-	float a2 = abs(n3(vec3(c * 9.0, q.y * 2.6) + sd + warp * 1.5) - 0.5) * 2.0;
-	float a3 = abs(n3(p * 8.0 + 5.0 + warp * 2.0) - 0.5) * 2.0;
+	vec3 d1 = vec3(0.51, 0.2, 0.837); vec3 d2 = vec3(-0.6, 0.53, 0.6);   // (long creases, two ways: noise drawn out along each)
+	vec3 p1 = p - d1 * dot(p, d1) * 0.82; vec3 p2 = p - d2 * dot(p, d2) * 0.85;
+	float a1 = abs(n3(p1 * 2.5 + warp * 0.6) - 0.5) * 2.0;
+	float a2 = abs(n3(vec3(c * 6.0, q.y * 1.7) + sd + warp) - 0.5) * 2.0;
+	float a3 = abs(n3(p2 * 5.5 + 5.0 + warp) - 0.5) * 2.0;
 	float up = smoothstep(0.45, 0.8, q.y);
-	return -exp(-a1 * 7.0) * 0.0045 * (1.0 - 0.7 * up) - exp(-a2 * 5.0) * mix(0.0016, 0.004, up) - exp(-a3 * 6.0) * 0.0009 * seen(20.0, pw);
+	return -exp(-a1 * 6.0) * 0.0045 * (1.0 - 0.7 * up) - exp(-a2 * 4.0) * mix(0.0012, 0.0036, up) - exp(-a3 * 5.0) * 0.0015 * seen(20.0, pw);
 }
 // a loaf's crust (cr 1: blisters, crackle) or its torn crumb (cr 0: holes and strands); q metres from its crown
 float loaf77(vec2 q, float sd, float cr, float pw) {
-	float blis = smoothstep(0.58, 0.82, n3(vec3(q * 95.0, sd))) * seen(95.0, pw);
+	float blis = smoothstep(0.66, 0.88, n3(vec3(q * 205.0, sd))) * seen(205.0, pw);
 	float big = n3(vec3(q * 24.0, sd + 2.0));
 	float hole = smoothstep(0.55, 0.75, n3(vec3(q * 62.0, sd + 4.0))) * seen(62.0, pw) + 0.6 * smoothstep(0.55, 0.75, n3(vec3(q * 150.0, sd + 6.0))) * seen(150.0, pw);
-	return mix(-hole * 0.0022 + big * 0.002, blis * 0.0009 + big * 0.0022, cr);
+	return mix(-hole * 0.0022 + big * 0.002, blis * 0.0005 + big * 0.0022, cr);
 }
 void fragment() {
 	vec3 col = COLOR.rgb;
@@ -699,9 +701,9 @@ void fragment() {
 			col = mix(col, col * vec3(0.6, 0.48, 0.38), yr * 0.55);
 			// weathered silver in patches, and the edges rubbed
 			float gone = smoothstep(0.42, 0.72, fb(vec3(u * 2.3 + 5.0, v * 9.0, sd + 9.0)));
-			col = mix(col, vec3(dot(col, vec3(0.35, 0.45, 0.2))) * 1.12 + 0.02, gone * 0.38);
+			col = mix(col, vec3(dot(col, vec3(0.35, 0.45, 0.2))) * 1.12 + 0.02, gone * 0.3);
 			float rub = (1.0 - smoothstep(0.1, 0.75, al)) * smoothstep(0.25, 0.6, n3(vec3(u * 21.0, v * 60.0, sd)) + 0.15);
-			col = mix(col, col * 1.32 + 0.045, rub * 0.8);
+			col = mix(col, col * 1.2 + 0.025, rub * 0.7);
 			col = mix(col, vec3(0.17, 0.095, 0.05), has * smoothstep(0.0125, 0.006, kd) * 0.8);
 			float ck = check75(UV, sd, w);
 			col = mix(col, col * 0.16, ck * 0.92);
@@ -731,15 +733,15 @@ void fragment() {
 		float r = length(UV);
 		float cr = smoothstep(0.15, 0.5, al);
 		float big = fb(vec3(UV * 13.0, sd));
-		float blis = smoothstep(0.58, 0.8, n3(vec3(UV * 95.0, sd))) * seen(95.0, w);
+		float blis = smoothstep(0.66, 0.88, n3(vec3(UV * 205.0, sd))) * seen(205.0, w);
 		float crack = (1.0 - smoothstep(0.0, 0.055, abs(n3(vec3(UV * 40.0 + 1.5 * n3(vec3(UV * 30.0, sd)), sd + 3.0)) - 0.5))) * seen(60.0, w);
 		vec3 crust = col * (0.7 + 0.52 * big);
 		crust = mix(crust, crust * 1.3 + 0.03, blis * 0.55);
-		crust = mix(crust, crust * 0.5, crack * 0.38);
-		float ring = smoothstep(0.32, 0.78, 0.5 + 0.5 * cos((r + 0.005 * (n3(vec3(UV * 24.0, sd)) - 0.5)) / 0.0205 * 6.28318));
-		float pat = smoothstep(0.3, 0.58, fb(vec3(UV * 9.0, sd + 5.0)));
+		crust = mix(crust, crust * 0.5, crack * 0.16);
+		float ring = smoothstep(0.12, 0.95, 0.5 + 0.5 * cos((r + 0.009 * (n3(vec3(UV * 17.0, sd)) - 0.5)) / 0.0215 * 6.28318) + 0.3 * (n3(vec3(UV * 45.0, sd + 8.0)) - 0.5));
+		float pat = smoothstep(0.3, 0.66, fb(vec3(UV * 8.0, sd + 5.0)));
 		float dust = mix(0.72, 1.0, n3(vec3(UV * 430.0, sd))) * (0.75 + 0.35 * n3(vec3(UV * 120.0, sd + 1.0)));
-		float fl = clamp((ring * (0.3 + 0.62 * pat) + 0.14 * pat) * dust, 0.0, 0.92) * smoothstep(0.68, 0.97, al);
+		float fl = clamp((ring * (0.1 + 0.72 * pat) + 0.2 * pat) * dust, 0.0, 0.92) * smoothstep(0.68, 0.97, al);
 		crust = mix(crust, vec3(0.95, 0.92, 0.85), fl);
 		float hole = smoothstep(0.55, 0.75, n3(vec3(UV * 62.0, sd + 4.0))) * seen(62.0, w) + 0.6 * smoothstep(0.55, 0.75, n3(vec3(UV * 150.0, sd + 6.0))) * seen(150.0, w);
 		vec3 crumb = col * (0.84 + 0.24 * big) * mix(vec3(1.0), vec3(0.74, 0.58, 0.4), clamp(hole, 0.0, 1.0) * 0.8);
