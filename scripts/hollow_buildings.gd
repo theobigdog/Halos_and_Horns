@@ -164,6 +164,10 @@ const KINDS := {
 	"volley_net": "Volleyball net",   # (Dec 22: volley_net.gd; the net alone, on sand, on a gym floor)
 	"volley_sand": "Volleyball net on a sand court",
 	"volley_gym": "Volleyball net on a gym floor",
+	"lamp_post_1": "Cast-iron lamp post (one lantern)",   # (Dec 22: street_lamps.gd; labels as in its KINDS)
+	"lamp_post_2": "Cast-iron lamp post (two lanterns)",
+	"lamp_post_3": "Cast-iron lamp post (three lanterns)",
+	"lamp_post_5": "Cast-iron lamp post (five lanterns)",
 	# (Ted, Dec 22: the lava swamp, swamp_pieces.gd: labels as in its KINDS; the stump and the skull are hollow)
 	"swamp_stump": "Great burnt stump (walk-in)",
 	"bone_rib": "Giant rib", "bone_ribcage": "Giant rib cage (walk under)", "bone_spine": "Giant backbone (rearing up)",
@@ -259,7 +263,8 @@ const Curbs = preload("res://scripts/curbs.gd")
 const CURBS := ["curb", "curb_corner", "curb_post", "curb_inner"]
 const HOLY_LIGHTS := ["holy_street_lamp", "hell_street_lamp", "holy_sconce", "hell_sconce", "holy_chandelier", "hell_chandelier",
 	"holy_candelabra", "hell_brazier", "holy_path_light", "hell_path_light",
-	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror"]
+	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror",
+	"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5"]
 const Hooks = preload("res://scripts/hooks.gd")
 const RoofSolids = preload("res://scripts/roof_solids.gd")
 const Plants = preload("res://scripts/plants.gd")

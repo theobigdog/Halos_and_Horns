@@ -4694,7 +4694,7 @@ func _build_ui() -> void:
 		elif bk in HollowBuildings.SANDPILES:
 			bcats = ["Playground", "Ground", "Plants/landscaping"]   # (Dec 11: sand_pile.gd)
 		elif bk in HollowBuildings.HOLY_LIGHTS:
-			bcats = ["Lighting", "Decorations"]   # (Dec 13: holy_lights.gd)
+			bcats = ["Lighting", "Decorations"] if not bk.begins_with("lamp_post_") else ["Lighting", "Street/Road"]   # (Dec 13: holy_lights.gd; Dec 22: street_lamps.gd)
 		elif bk in HollowBuildings.HolyHouses.KINDS:   # (Dec 17: heavenly / hellish houses, holy_houses.gd)
 			bcats = HollowBuildings.HolyHouses.cats(bk)
 		elif bk in HollowBuildings.CLOUD_HOUSES or bk in HollowBuildings.PearlyCheckpoint.KINDS:
