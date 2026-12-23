@@ -1,4 +1,4 @@
-# Hedges, curbs, fences and the rows of houses at a map's edge (Dec 22).
+# Hedges, curbs, fences and the rows of houses at a map's edge (Dec 22), on hilly land too (Dec 23).
 #   godot --headless --fixed-fps 60 -s res://tests/test_edges.gd
 # No hedge has a hole to see in by, at any size, bend or cut. A row of houses is solid where it is drawn, and nobody gets
 # over it. The stretchable curb is the curb pieces' own (its corners: test_corners.gd). The privacy fence: closed boards that
@@ -10,6 +10,8 @@ const GroundBlock = preload("res://scripts/ground_block.gd")
 const RunBend = preload("res://scripts/run_bend.gd")
 const Fence = preload("res://scripts/privacy_fence.gd")
 const EditorRun = preload("res://scripts/editor_run.gd")
+const Drape = preload("res://scripts/drape.gd")
+const Terrain = preload("res://scripts/terrain.gd")
 const HEDGES := ["edge_hedge", "hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "hedge_tall_blossom", "hedge_tall_thorn"]
 
 var failures := 0
@@ -40,6 +42,8 @@ func _run() -> void:
 	_rows()
 	await _fence()
 	await _match()
+	await _dips()
+	await _street()
 	await _over()
 	print("%s: %d failure(s)" % ["ALL PASS" if failures == 0 else "FAILED", failures])
 	load("res://scripts/bg_tasks.gd").finish_all()
@@ -148,6 +152,150 @@ func _match() -> void:
 	check(off.is_empty(), "what is solid in a row of houses is where it is drawn, bent and mitered too %s" % [off])
 
 
+# Land of our own making, 100 m square with heights every metre.
+func land(high: Callable) -> Dictionary:
+	var h := PackedFloat32Array()
+	for j in 101:
+		for i in 101:
+			h.append(high.call(i - 50.0, j - 50.0))
+	return {"biome": "meadow", "n": 101, "step": 1.0, "h": Terrain.pack(h)}
+
+
+# How high something is straight down from 30 m, on these layers (-99: nothing).
+func top(space: PhysicsDirectSpaceState3D, at: Vector3, layers: int) -> float:
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, 30, at.z), Vector3(at.x, -30, at.z), layers))
+	return hit["position"].y if not hit.is_empty() else -99.0
+
+
+# On hilly land: a row of houses over a dip is solid where it is drawn (its shared core once lay straight from end to end, an
+# unseen slab over the roofs in the dip), and what every other edging and border is solid as lies on the land it runs over.
+func _dips() -> void:
+	var dip := land(func(x: float, z: float) -> float: return -4.0 * exp(-x * x / 300.0) + 0.05 * z)
+	var off := []
+	for r: Array in rows(Vector3(60, 7.5, 6), [{}, {"cut": [-45.0, 45.0]}]):
+		var n: Node3D = GroundBlock.from_piece(piece(r[0], r[1], r[2]))
+		Drape.ground(n, n.transform, dip)
+		get_root().add_child(n)
+		var drawn := StaticBody3D.new()
+		drawn.collision_layer = 8
+		var cs := CollisionShape3D.new()
+		var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
+		cs.shape = mi.mesh.create_trimesh_shape()
+		(cs.shape as ConcavePolygonShape3D).backface_collision = true
+		cs.transform = mi.transform
+		drawn.add_child(cs)
+		n.add_child(drawn)
+		await physics_frame
+		await physics_frame
+		var space := n.get_world_3d().direct_space_state
+		var over := []
+		for i in 120:
+			for j in 20:
+				var at := Vector3(-26.5 + 53.0 * i / 119.0, 0, 2.6 * j / 19.0)
+				var y := top(space, at, 8)
+				if y > -90.0:
+					over.append(top(space, at, 1) - y)
+		over.sort()
+		if over[int(over.size() * 0.97)] > 0.4:
+			off.append([r, snappedf(over[int(over.size() * 0.97)], 0.01), snappedf(over[-1], 0.01)])
+		n.free()
+	check(off.is_empty(), "a row of houses over a dip has nothing solid hanging over its roofs %s" % [off])
+
+	# every kind but those: along its middle, its own height over the land, drawn and solid
+	var hills: Dictionary = Terrain.generate("highlands", 40.0, 5)
+	var hs = Drape.heights(hills)
+	off = []
+	var looked := 0
+	for kind: String in GroundBlock.EDGINGS:
+		if not GroundBlock.takes_bend(kind) or kind in ROWS or kind == Fence.KIND:
+			continue
+		var d: Vector3 = GroundBlock.DEFAULT_SIZES[kind]
+		for how: Array in [[Vector3(26, d.y, d.z), {}], [Vector3(d.z, d.y, 26), {}], [Vector3(26, d.y, d.z), {"bend": 120.0, "cut": [0.0, 30.0]}]].slice(0, 3 if kind in ["edge_curb", "edge_stone", "edge_hedge", "border_cliff"] else 1):
+			var p := piece(kind, how[0], (how[1] as Dictionary).merged({"rot": [0, 35, 0], "pos": [3, 0, -2]}))
+			var n: Node3D = GroundBlock.from_piece(p)
+			n.transform = Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+			n.position.y += Terrain.height_at(hills, hs, n.position.x, n.position.z)
+			Drape.ground(n, n.transform, hills)
+			var see := 0
+			var body: StaticBody3D = n.get_node("Body")
+			body.collision_layer = 1      # (a hedge's is only for Creative's clicks)
+			if n.has_node("Brush"):
+				(n.get_node("Brush") as Area3D).collision_layer = 16
+				see = 16
+			get_root().add_child(n)
+			if kind == "edge_curb":
+				var drawn := StaticBody3D.new()
+				drawn.collision_layer = 8
+				var cs := CollisionShape3D.new()
+				var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
+				cs.shape = mi.mesh.create_trimesh_shape()
+				cs.transform = mi.transform
+				drawn.add_child(cs)
+				n.add_child(drawn)
+			await physics_frame
+			await physics_frame
+			var space := n.get_world_3d().direct_space_state
+			var w = RunBend.Warp.new(RunBend.of(p) if RunBend.bends(p) else RunBend.sections(26, d.z))
+			var worst := 0.0
+			for i in 80:
+				var s := lerpf(-12.9, 12.9, i / 79.0)
+				var on := func(z: float) -> Vector3: return n.transform * ((w.p3(Vector3(s, 0, z)) as Vector3) if how[0].z < 20.0 else Vector3(z, 0, s))
+				var at: Vector3 = on.call(0.0)
+				var want := d.y      # (a thick one lies straight across from its one side to its other)
+				for side: float in [-0.5, 0.5]:
+					var foot: Vector3 = on.call(d.z * side)
+					want += Terrain.height_at(hills, hs, foot.x, foot.z) * 0.5
+				worst = maxf(worst, absf(top(space, at, 1) - want))
+				if kind == "edge_curb":
+					worst = maxf(worst, absf(top(space, at, 8) - want))
+				if see > 0:
+					var q := PhysicsPointQueryParameters3D.new()
+					q.collision_mask = see
+					q.collide_with_areas = true
+					q.position = Vector3(at.x, want - d.y * 0.5, at.z)
+					if space.intersect_point(q, 1).is_empty():
+						worst = 9.0
+			looked += 1
+			if worst > 0.25:
+				off.append([kind, how, snappedf(worst, 0.01)])
+			n.free()
+	check(off.is_empty() and looked > 25, "every other edging and border is solid where it lies on hills, straight and curved, and a long curb is drawn there (%d) %s" % [looked, off.slice(0, 5)])
+
+
+class Round extends Node3D:      # (a map in play, as far as a row of houses looks at it)
+	var EDGE: RefCounted
+
+
+# The wall over a row's far slopes is for the map's border: people fly over a street of houses inside the map.
+func _street() -> void:
+	var main := Round.new()
+	get_root().add_child(main)
+	var bad := []
+	for shape in [{}, {"outline": range(48).map(func(_i: int) -> float: return 0.9)}]:
+		main.EDGE = MapData.MapEdge.of(MapData.clean({"size": 40.0}.merged(shape)))
+		var line := 40.0 if shape.is_empty() else 35.5
+		for kind: String in ROWS:
+			for e: Array in [["in the middle", Vector3(0, 0, 4), 0.0, 0.0], ["at the border", Vector3(0, 0, 3.0 - line), 0.0, 1.0], ["a little inside it", Vector3(0, 0, 6.5 - line), 0.0, 1.0],
+					["at the far border", Vector3(0, 0, line - 3.0), 180.0, 1.0], ["at the border, its back to it", Vector3(0, 0, 3.0 - line), 180.0, 0.0], ["a street up to the border", Vector3(0, 0, 10.0 - line), 90.0, 0.0]]:
+				var n: Node3D = GroundBlock.from_piece(piece(kind, Vector3(18, 7.5, 6)))
+				n.position = e[1]
+				n.rotation_degrees.y = e[2]
+				main.add_child(n)
+				await physics_frame
+				await physics_frame
+				var space := n.get_world_3d().direct_space_state
+				var held := 0
+				for i in 17:      # (flying over it 11 m up, out of the map's middle and back)
+					var a: Vector3 = n.transform * Vector3(i - 8.0, 11.0, 5.0)
+					var b: Vector3 = n.transform * Vector3(i - 8.0, 11.0, -5.0)
+					held += int(not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 3)).is_empty())
+				if held != int(17 * (e[3] as float)):
+					bad.append([kind, e[0], shape.is_empty(), held])
+				n.free()
+	main.free()
+	check(bad.is_empty(), "the wall over a row of houses stands at the map's border, square or not, and nowhere else: a street inside the map can be flown over %s" % [bad])
+
+
 # Where a spot is on a run: the way straight out of the map there, and how far past the run's outer face (under 0: not past it).
 func out_of(w, at: Vector3, thick: float) -> Array:
 	var best := [Vector3.ZERO, -1000.0]
@@ -235,7 +383,11 @@ func _curb() -> void:
 	var n: Node3D = GroundBlock.from_piece(piece("edge_curb", Vector3(2, 0.45, 0.45)))
 	var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
 	var old: Node3D = Curbs.make("curb")
-	check(set_of.call(mi.mesh) == set_of.call((old.get_child(0) as MeshInstance3D).mesh) and mi.material_override == (old.get_child(0) as MeshInstance3D).material_override, "the stretchable curb is the curb piece's own shape and concrete")
+	var own: Dictionary = set_of.call(mi.mesh)
+	for v: Vector3 in own.keys():
+		if absf(v.x) < 999.0:      # (its long faces are laid in lengths, for hilly land)
+			own.erase(v)
+	check(own == set_of.call((old.get_child(0) as MeshInstance3D).mesh) and mi.material_override == (old.get_child(0) as MeshInstance3D).material_override, "the stretchable curb is the curb piece's own shape and concrete")
 	n.free()
 	old.free()
 	var holed := []
@@ -409,8 +561,6 @@ func _fence() -> void:
 	check(flick.is_empty(), "...and nothing flickers there %s" % [flick.slice(0, 3)])
 
 	# solid: nobody sees a gap to shoot or squeeze through, on the flat or on hills
-	var Drape = load("res://scripts/drape.gd")
-	var Terrain = load("res://scripts/terrain.gd")
 	var hills: Dictionary = Terrain.generate("highlands", 28.0, 5)
 	var holder := Node3D.new()
 	root.add_child(holder)
@@ -458,4 +608,20 @@ func _fence() -> void:
 	holder.free()
 	check(through.is_empty(), "solid from the ground to the rail on top in every style, straight and curved, flat and on hills (%d shots) %s" % [shots, through.slice(0, 4)])
 	check(over.is_empty(), "...and nothing above it %s" % [over.slice(0, 4)])
+	# on a map with land it is only built where it stands (`later`): the same fence, and never none
+	var none := []
+	for e: Array in [["on hills", hills, 0.0], ["with no land after all", {}, 0.0], ["tipped over", hills, 90.0]]:
+		var p := piece("edge_privacy", Vector3(9, 2, 0.17), {"style": 5, "bend": 60.0})
+		var xf := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(e[2])), Vector3(3, 0, -2))
+		var two := []
+		for later in [true, false]:
+			var n: Node3D = GroundBlock.from_piece(p, later)
+			if later and not n.find_children("*", "GeometryInstance3D", true, false).is_empty():
+				none.append([e[0], "built already"])
+			Drape.ground(n, xf, e[1])
+			two.append([n.find_children("*", "MeshInstance3D", true, false).map(func(m: MeshInstance3D) -> int: return hash(m.mesh.get_faces())), n.get_node("Body").get_children().map(func(c: CollisionShape3D) -> Transform3D: return c.transform)])
+			n.free()
+		if two[0] != two[1] or two[0][0].is_empty() or two[0][1].is_empty():
+			none.append(e[0])
+	check(none.is_empty(), "on a map with land a fence is built once, where it stands, and it is the same fence %s" % [none])
 	check(heavy.is_empty(), "40 m of any style is under 40,000 triangles, on hills too %s" % [heavy])

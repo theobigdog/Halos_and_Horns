@@ -10,6 +10,7 @@ const Curbs = preload("res://scripts/curbs.gd")
 const KIND := "edge_curb"
 const TOP := Color("7d878c")
 const FACE := Color("70797e")
+const LENGTH := 1.0        # m: its long faces are laid in lengths of this at the most, so it follows hilly land (drape.gd)
 
 
 # (ground_block.gd _build_edging) As curbs.gd draws it, stretched to its size: the slope is always the same share of it.
@@ -22,11 +23,15 @@ static func parts(length: float, tall: float, thick: float, turn: Basis, shadow:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half := length * 0.5
 	var n := prof.size()
+	var many := maxi(1, ceili(length / LENGTH - 0.001))
 	for k in n:
 		var a: Vector2 = prof[k]
 		var b: Vector2 = prof[(k + 1) % n]
 		var e := (b - a).normalized()
-		_quad(st, [Vector3(-half, a.y, a.x), Vector3(half, a.y, a.x), Vector3(half, b.y, b.x), Vector3(-half, b.y, b.x)], Vector3(0, e.x, -e.y), TOP if k == 1 else FACE)
+		for i in many:
+			var x0 := -half + length * i / many
+			var x1 := -half + length * (i + 1) / many
+			_quad(st, [Vector3(x0, a.y, a.x), Vector3(x1, a.y, a.x), Vector3(x1, b.y, b.x), Vector3(x0, b.y, b.x)], Vector3(0, e.x, -e.y), TOP if k == 1 else FACE)
 	for side: float in [-1.0, 1.0]:
 		for k in range(1, n - 1):
 			var t := [prof[0], prof[k], prof[k + 1]] if side < 0.0 else [prof[0], prof[k + 1], prof[k]]
