@@ -222,18 +222,36 @@ static func patch(k: Dictionary, poly: PackedVector2Array, lay: Callable, col: C
 					if ((c[1][0] as Vector3) - c[0][0]).cross((c[2][0] as Vector3) - c[0][0]).length() > 1e-8:
 						FK.tri(st, c[0], c[1], c[2], (lay.call(o, base + 0.05) as Vector3) - lay.call(o, base))
 	if edge > 0.0:
-		var line := []
-		for i in range(0, n):
-			line.append(lay.call(poly[i], base + edge * 0.7))
-		cord(FK.s(k, "x_bullion"), line, edge, edge_col, true, 3, seed)
+		_seam(FK.s(k, "x_bullion"), poly, lay, edge, edge_col, base, true, seed)
 
 
 # A line of cord laid on the cloth.
 static func laid(k: Dictionary, pts, lay: Callable, r: float, col := GOLD, base := 0.0, closed := false) -> void:
-	var line := []
+	_seam(FK.s(k, "x_bullion"), pts, lay, r, col, base, closed)
+
+
+# (the same cord without the side that lies on the cloth, which nobody sees)
+static func _seam(st: SurfaceTool, pts, lay: Callable, r: float, col: Color, base := 0.0, closed := false, seed := 0.1) -> void:
+	var m: int = pts.size()
+	var c := Color(col.r, col.g, col.b, r * 20.0)
+	var at := []
 	for p: Vector2 in pts:
-		line.append(lay.call(p, base + r * 0.7))
-	cord(FK.s(k, "x_bullion"), line, r, col, closed, 3 if r < 0.0045 else 4)
+		at.append(lay.call(p, base))
+	var rings := []
+	var along := 0.0
+	for i in m + (1 if closed else 0):
+		var q := i % m
+		var fore: Vector3 = at[(q + 1) % m] if closed or q < m - 1 else at[q]
+		var aft: Vector3 = at[posmod(q - 1, m)] if closed or q > 0 else at[q]
+		var out: Vector3 = ((lay.call(pts[q], base + 0.05) as Vector3) - at[q]).normalized()
+		var sd := (fore - aft).cross(out).normalized()
+		if i > 0:
+			along += (at[q] as Vector3).distance_to(at[posmod(q - 1, m)])
+		rings.append([[(at[q] as Vector3) + sd * r * 1.05 - out * r * 0.1, c, Vector2(0.0, along)], [(at[q] as Vector3) + out * r * 1.6, c, Vector2(0.25, along)], [(at[q] as Vector3) - sd * r * 1.05 - out * r * 0.1, c, Vector2(0.5, along)], out, sd])
+	FK.grp(st, seed)
+	for i in rings.size() - 1:
+		for j in 2:
+			FK.quad(st, rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1], (rings[i][3] as Vector3) + (rings[i][4] as Vector3) * (1.0 if j == 0 else -1.0))
 
 
 static func _cut(poly: PackedVector2Array, over: float, above: bool) -> Array:   # (the part of poly over, or under, the line y = over)
@@ -712,3 +730,263 @@ static func shield(k: Dictionary, xf: Transform3D, w: float, h: float, gold := f
 		var a := TAU * (i + 0.5) / 8.0
 		TS._rivet(FK.s(kk, mb), (on.call(Vector2(0, cy), 0.0155) as Vector3) + Vector3(cos(a), sin(a), 0) * r * 0.93, Vector3.BACK, 0.0085, hi)
 	FK.place(k, xf, func(q: Dictionary) -> void: q.merge(kk))
+
+
+# ---------------------------------------------------------------- a flag on its pole (refined_village_c.gd)
+
+# (r, g, b as the old cloths had them, so old maps read the same)
+const FLAG_COLS := {"blue": Color(0.17, 0.28, 0.6, 0.7), "green": Color(0.2, 0.42, 0.2, 0.7), "red": Color(0.66, 0.13, 0.1, 0.7), "yellow": Color(0.87, 0.67, 0.17, 0.6)}
+const FLAG_TOP := 1.565
+const FLAG_H := 0.65
+const FLAG_LEN := 1.385
+const FLAG_NOTCH := 0.24
+const FLAG_Z := 0.6    # (where the cloth starts, 6 cm off the pole's middle)
+
+# The kit's own cloths, but swinging: each flag in its own time (by where it stands), more the further out from the pole,
+# small folds running along it. All that is sewn on moves with it, for it is worked out from the place alone.
+const FLY := """
+float fly(vec2 p, float ph) {
+	float k = smoothstep(0.0, 0.45, p.x);
+	float o = (sin(TIME * 2.3 - p.x * 4.2 + ph) * 0.045 + sin(TIME * 3.7 - p.x * 7.0 + p.y * 2.5 + ph * 1.7) * 0.016) * k;
+	o += sin(p.x * 17.0 + p.y * 5.0 - TIME * 3.1 + ph) * 0.0075 * smoothstep(0.05, 0.6, p.x);
+	return o + 0.012 * exp(-p.x * 5.0) * sin(p.y * 29.0 + p.x * 9.0) * smoothstep(0.0, 0.1, p.x);
+}
+void vertex() {
+	lp = VERTEX;
+	vec2 p = vec2(FLAGZ - VERTEX.z, FLAGTOP - VERTEX.y);
+	float ph = MODEL_MATRIX[3].x * 0.73 + MODEL_MATRIX[3].z * 1.31;
+	float o = fly(p, ph);
+	float du = (fly(p + vec2(0.01, 0.0), ph) - o) * 100.0;
+	float dv = (fly(p + vec2(0.0, 0.01), ph) - o) * 100.0;
+	VERTEX.x += o;
+	VERTEX.y -= p.x * p.x * 0.025;
+	NORMAL = normalize(vec3(NORMAL.x, NORMAL.y + NORMAL.x * dv, NORMAL.z + NORMAL.x * du));
+	ln = NORMAL;
+}"""
+static var _fly := {}
+
+
+static func _flying(b: String) -> Material:
+	if not _fly.has(b):
+		var m: ShaderMaterial = mat(b).duplicate()
+		if not _fly.has("@"):
+			var sh := Shader.new()
+			sh.code = m.shader.code.replace("void vertex() { lp = VERTEX; ln = NORMAL; }", FLY.replace("FLAGZ", str(FLAG_Z)).replace("FLAGTOP", str(FLAG_TOP)))
+			_fly["@"] = sh
+		m.shader = _fly["@"]
+		_fly[b] = m
+	return _fly[b]
+
+
+static func flag(root: Node3D, id: String) -> void:
+	ready()
+	var colour := id.get_slice("_", 1)
+	for part: String in ["pole", colour]:
+		var made: Array = RM._cached("fb_flag_" + part, func() -> Array:
+			var k := {}
+			if part == "pole":
+				_flagpole(k)
+			else:
+				_flagcloth(k, colour)
+			var out := []
+			for b: String in k:
+				out.append([b, CP._end(k[b], true)])
+			return out)
+		for e: Array in made:
+			var b: String = e[0]
+			var cloth: bool = part != "pole"
+			var mi := RM._put(root, e[1], _flying(b) if cloth else mat(b), not b in SOFT and b != "x_rope")
+			mi.name = ("Cloth" if b == "x_damask" else "Cloth_" + b) if cloth else "m_" + b
+			FK.dress(mi, b)
+
+
+static func _flagpole(k: Dictionary) -> void:
+	var at := Vector3(0, 0, FLAG_Z + 0.06)
+	var oak := Color(0.46, 0.31, 0.19)
+	FK.place(k, Transform3D(Basis(), at), func(kk: Dictionary) -> void:
+		var wood := FK.s(kk, "x_plank")
+		# a turned foot: a square-edged plinth, a hollow, a round, then the shaft to the top
+		FK.turn(wood, FK.curve([[0.0, 0.0, oak.darkened(0.3)], [0.096, 0.0, oak.darkened(0.3), false, true], [0.1, 0.006, oak.darkened(0.1), false, true], [0.1, 0.034, oak, false, true], [0.095, 0.04, oak, false, true]], 1), 20, 0.2)
+		FK.turn(wood, FK.curve([[0.095, 0.04, oak], [0.083, 0.05], [0.077, 0.066], [0.079, 0.08, oak, false, true]], 2), 20, 0.3)
+		FK.turn(wood, FK.curve([[0.076, 0.128, oak, false, true], [0.072, 0.15], [0.066, 0.18, oak, false, true], [0.074, 0.194], [0.0755, 0.205], [0.074, 0.216], [0.064, 0.23, oak, false, true], [0.061, 0.3], [0.0565, 0.75], [0.0535, 1.2],
+				[0.0505, 1.562, oak, false, true]], 2), 20, 0.4)
+		# its iron shoe, riveted on
+		var ir := FK.s(kk, "x_iron")
+		FK.turn(ir, FK.curve([[0.074, 0.078, IRON], [0.083, 0.079, IRON_W, false, true], [0.0855, 0.083, IRON], [0.0845, 0.104], [0.0855, 0.125, IRON_W], [0.083, 0.129, IRON_W, false, true], [0.07, 0.13]], 1), 22, 0.3)
+		for i in 6:
+			var a := TAU * (i + 0.5) / 6.0
+			TS._rivet(ir, Vector3(cos(a) * 0.084, 0.104, sin(a) * 0.084), Vector3(cos(a), 0, sin(a)), 0.0065)
+		# a collar under the bud, the bud: gilt, eight-lobed
+		FK.turn(FK.s(kk, "x_coin"), FK.curve([[0.045, 1.556, GILT], [0.0565, 1.558, GILT, false, true], [0.059, 1.567], [0.0565, 1.576, GILT, false, true], [0.036, 1.582], [0.03, 1.59, GILT, false, true], [0.045, 1.607], [0.0485, 1.622], [0.036, 1.645],
+				[0.014, 1.656], [0.0, 1.665]], 2), 32, 0.2, func(v: float, a: float) -> float: return 1.0 + 0.06 * cos(a * 8.0) * smoothstep(0.42, 0.6, v) * smoothstep(1.0, 0.85, v))
+		# the rings the cloth is laced to, the staples they hang in
+		for y: float in [0.98, 1.27, 1.53]:
+			var ring := []
+			for j in 15:
+				var a := TAU * j / 14.0
+				ring.append(Vector3(cos(a) * 0.06, y + 0.004 * cos(a), sin(a) * 0.06 - 0.003))
+			FK.sweep(ir, ring, ring.map(func(_p: Vector3) -> float: return 0.0055), IRON_W, 5, 0.6, Vector3.UP, false)
+		# the halyard: down the far side, made fast on a cleat, what is left over hung on it in a coil
+		var hemp := Color(0.74, 0.62, 0.42)
+		var rope := FK.s(kk, "x_bullion")
+		for sx: float in [-1.0, 1.0]:
+			cord(rope, [Vector3(0.008 * sx, 1.575, 0.05), Vector3(0.012 * sx, 1.5, 0.057), Vector3(0.01 * sx, 1.0, 0.062), Vector3(0.007 * sx, 0.68, 0.072)], 0.0042, hemp, false, 5)
+		var cl := Vector3(0, 0.62, 0.064)
+		FK.chunk(ir, cl + Vector3(0, 0, -0.002), Vector3(0.024, 0.05, 0.014), 0.004, IRON, Basis(), 0.4, 2)
+		FK.sweep(ir, [cl + Vector3(0.002, 0.062, 0.021), cl + Vector3(0, 0.034, 0.0135), cl + Vector3(0, 0, 0.011), cl + Vector3(0, -0.034, 0.0135), cl + Vector3(0.002, -0.062, 0.021)], [0.0045, 0.0065, 0.0075, 0.0065, 0.0045], IRON, 8, 0.5)
+		for i in 3:
+			var ring := []
+			for j in 13:
+				var a := TAU * j / 12.0
+				ring.append(cl + Vector3(sin(a * 2.0) * 0.0115, cos(a) * (0.036 + 0.004 * i), 0.016 + 0.004 * i + 0.003 * cos(a * 2.0)))
+			cord(rope, ring, 0.0042, hemp, false, 4)
+			var loop := []
+			var drop := 0.1 + 0.018 * i
+			for j in 17:
+				var a := TAU * j / 16.0
+				var y := -drop + cos(a) * drop
+				loop.append(cl + Vector3(sin(a) * (0.03 + 0.004 * i) * (0.55 - 0.45 * cos(a)) + 0.006 * (i - 1), y + 0.02, 0.014 + 0.004 * absf(i - 1.0) - 0.006 * (1.0 - cos(a))))
+			cord(rope, loop, 0.0042, hemp.darkened(0.06 * i), false, 4))
+
+
+static func _oak_leaf(root: Vector2, way: float, len: float, w: float) -> PackedVector2Array:   # (four round lobes a side)
+	var d := Vector2.from_angle(way)
+	var s := Vector2(-d.y, d.x)
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i in 37:
+		var t := i / 36.0
+		var body := pow(sin(pow(t, 0.62) * PI * 0.94 + 0.06 * PI * t), 0.75) if i > 0 and i < 36 else 0.0
+		var lobe := pow(absf(sin(clampf((t - 0.08) / 0.92, 0.0, 1.0) * PI * 4.0)), 0.55)   # (round lobes, narrow bays between them)
+		var hw := w * body * (0.5 + 0.5 * lobe) * smoothstep(0.02, 0.2, t) + 0.0035 * (1.0 - t)
+		if t > 0.77:
+			hw = w * 0.62 * sqrt(maxf(1.0 - pow((t - 0.86) / 0.14, 2.0), 0.0)) * (1.0 if t > 0.8 else 0.8)
+		var p := root + d * len * t
+		left.append(p + s * hw)
+		if i > 0 and i < 36:
+			right.append(p - s * hw)
+	right.reverse()
+	left.append_array(right)
+	return left
+
+
+static func _flagcloth(k: Dictionary, colour: String) -> void:
+	var col: Color = FLAG_COLS[colour]
+	var dark := Color(col.r * 0.5, col.g * 0.5, col.b * 0.5, 0.0)
+	var fr := 0.042
+	var end := func(y: float) -> float: return FLAG_LEN - fr - FLAG_NOTCH * (1.0 - absf(y) / (FLAG_H * 0.5))   # (y from the middle, up)
+	var lay_on := func(side: float) -> Callable:
+		return func(p: Vector2, up: float) -> Vector3: return Vector3(side * up, FLAG_TOP - FLAG_H * 0.5 + p.y, FLAG_Z - p.x)
+	var hh := FLAG_H * 0.5
+	var flat: Callable = lay_on.call(1.0)
+	# sewn from a field and a border of darker cloth down the hoist and along both edges: [y from, y to, rows, x from, x to, columns, colour]
+	var hoist := 0.075
+	var bw := 0.052
+	for q: Array in [[hh - bw, bw - hh, 10, hoist, 9.0, 24, col], [hh, hh - bw, 1, hoist, 9.0, 24, dark], [bw - hh, -hh, 1, hoist, 9.0, 24, dark], [hh, -hh, 10, 0.0, hoist, 2, dark]]:
+		_sheet(FK.s(k, "x_damask"), q[2], q[5], func(i: int, j: int) -> Array:
+			var y := lerpf(q[0], q[1], float(i) / q[2])
+			var x := lerpf(q[3], minf(q[4], end.call(y)), float(j) / q[5])
+			return [flat.call(Vector2(x, y), 0.0), q[6], Vector2(x, y)], Vector3.RIGHT, 0.3)
+	for side: float in [-1.0, 1.0]:
+		var lay: Callable = lay_on.call(side)
+		var out := Vector3(side, 0, 0)
+		# a gold cord where they are sewn together
+		laid(k, range(11).map(func(i: int) -> Vector2: return Vector2(hoist, lerpf(hh - bw, -hh + bw, i / 10.0))), lay, 0.0036)
+		for sy: float in [-1.0, 1.0]:
+			laid(k, range(21).map(func(j: int) -> Vector2: return Vector2(lerpf(hoist, float(end.call(hh - bw)), j / 20.0), sy * (hh - bw))), lay, 0.0036)
+			# gold lace along the forked end
+			var top := Vector2(end.call(hh), sy * hh)
+			var fork := Vector2(end.call(0.0), 0.0)
+			var len := top.distance_to(fork)
+			var inward := Vector2((top - fork).y, -(top - fork).x).normalized()
+			inward *= -signf(inward.x)
+			_sheet(FK.s(k, "x_galloon"), 8, 2, func(i: int, j: int) -> Array:
+				var p := fork.lerp(top, i / 8.0) + Vector2(-0.036 / absf(inward.x), 0.0) * (j / 2.0)
+				return [lay.call(p, 0.003), GOLD, Vector2(len * i / 8.0, j - 1.0)], out, 0.4)
+		_flag_device(k, lay, colour)
+		# eyelets, worked round in gold
+		for y: float in [0.98, 1.27, 1.53]:
+			var o := Vector2(0.03, y - FLAG_TOP + hh)
+			laid(k, range(8).map(func(j: int) -> Vector2: return o + Vector2.from_angle(TAU * j / 8.0) * 0.0095), lay, 0.0034, GOLD, 0.001, true)
+	# a rope round its edge, the fringe on its fork, the ties through its eyelets
+	var bul := FK.s(k, "x_bullion")
+	for sy: float in [-1.0, 1.0]:
+		cord(bul, range(25).map(func(j: int) -> Vector3: return flat.call(Vector2(float(end.call(hh)) * j / 24.0, sy * hh), 0.0)), 0.0048, GOLD, false, 3)
+		var n := 25
+		for i in n:
+			var y := sy * hh * (i + 0.5) / n
+			var a: Vector3 = flat.call(Vector2(float(end.call(y)) - 0.003, y), 0.0)
+			var l := fr - 0.005 * _h(i, 0.3)
+			var lean := Vector3(0.006 * (_h(i, 0.1) - 0.5), 0.007 * (_h(i, 0.7) - 0.5), 0)
+			cord(bul, [a, a + Vector3(0, 0, -l * 0.5) + lean * 0.4, a + Vector3(0, 0, -l) + lean], 0.0056, GOLD.darkened(0.16 * _h(i, 0.5)), false, 3, _h(i))
+		cord(bul, range(9).map(func(i: int) -> Vector3:
+			var y := sy * hh * i / 8.0
+			return flat.call(Vector2(float(end.call(y)), y), 0.0)), 0.0052, GOLD, false, 4)
+	cord(bul, range(9).map(func(i: int) -> Vector3: return flat.call(Vector2(0.0, lerpf(hh, -hh, i / 8.0)), 0.0)), 0.006, GOLD, false, 5)
+	for y: float in [0.98, 1.27, 1.53]:
+		for q in 2:
+			var ring := []
+			for j in 12:
+				var a := TAU * j / 12.0
+				ring.append(Vector3(sin(a) * 0.0085, y + 0.005 * (q * 2 - 1) + 0.003 * sin(a), FLAG_Z - 0.0085 + cos(a) * 0.0215))
+			cord(bul, ring, 0.0034, Color(0.8, 0.7, 0.5), true, 4)
+
+
+# What each colour carries: a star on wings, a pitchfork on wings, an oak sprig, a sheaf of wheat.
+static func _flag_device(k: Dictionary, lay: Callable, colour: String) -> void:
+	var c := Vector2(0.57, 0.0)
+	match colour:
+		"blue": device(k, lay, c, 0.98, false, CREAM, GOLD)
+		"red": device(k, lay, c, 0.9, true, MAROON, GOLD)
+		"green":
+			var leaf := Color(0.93, 0.86, 0.62, 0.15)
+			for q: Array in [[Vector2(-0.012, -0.1), PI * 0.5 + 1.02, 0.25, 0.074, 0.0], [Vector2(0.012, -0.1), PI * 0.5 - 1.02, 0.25, 0.074, 0.0], [Vector2(0, -0.09), PI * 0.5, 0.31, 0.088, 0.0045]]:
+				var root: Vector2 = c + q[0]
+				var d := Vector2.from_angle(q[1])
+				var s := Vector2(-d.y, d.x)
+				patch(k, _oak_leaf(root, q[1], q[2], q[3]), lay, leaf, d.rotated(0.5), q[4])
+				laid(k, [root, root + d * float(q[2]) * 0.45, root + d * float(q[2]) * 0.9], lay, 0.0036, GOLD, float(q[4]) + 0.0035)
+				for i in 3:
+					for ss: float in [-1.0, 1.0]:   # (a vein into each lobe)
+						var a: Vector2 = root + d * float(q[2]) * (0.13 + 0.22 * i)
+						laid(k, [a, a + (d * 0.75 + s * ss) * float(q[3]) * (0.55 if i < 2 else 0.4)], lay, 0.0026, GOLD, float(q[4]) + 0.0035)
+			for sx: float in [-1.0, 1.0]:   # two acorns on the stalk
+				var o := c + Vector2(0.062 * sx, -0.165)
+				var tilt := 0.35 * sx
+				var nut := PackedVector2Array()
+				var cup := PackedVector2Array()
+				for i in 12:
+					var a := TAU * i / 12.0
+					nut.append(o + Vector2(cos(a) * 0.027, sin(a) * 0.04 - 0.012 - (0.008 if i == 9 else 0.0)).rotated(tilt))
+				for i in 9:
+					var a := PI * i / 8.0
+					cup.append(o + Vector2(cos(a) * 0.034, sin(a) * 0.03 + 0.004).rotated(tilt))
+				patch(k, nut, lay, GOLD, Vector2(0.3, 0.95), 0.0)
+				patch(k, cup, lay, Color(0.5, 0.28, 0.12, 0.2), Vector2(0.95, 0.3), 0.0035)
+				laid(k, smooth([o + Vector2(0, 0.034).rotated(tilt), c + Vector2(0.03 * sx, -0.12), c + Vector2(0, -0.095)], 4, false), lay, 0.0052, GOLD, 0.001)
+			laid(k, [c + Vector2(0, -0.09), c + Vector2(0.004, -0.15), c + Vector2(-0.006, -0.225)], lay, 0.0064, GOLD, 0.001)
+		"yellow":
+			var straw := Color(0.42, 0.16, 0.06, 0.15)
+			var tie := c + Vector2(0, -0.075)
+			for i in 7:   # the stalks: spread at the foot, drawn in by the band, spread again under the ears
+				var f := (i - 3) / 3.0
+				laid(k, smooth([c + Vector2(f * 0.105, -0.225 + 0.012 * absf(f)), tie + Vector2(f * 0.026, 0), c + Vector2(f * 0.085, 0.045)], 5, false), lay, 0.0056, straw.lightened(0.1 * (i % 2)), 0.0015)
+			for q: Array in [[-1.0, 0.0], [1.0, 0.0], [-0.52, 0.002], [0.52, 0.002], [0.0, 0.004]]:
+				var f: float = q[0]
+				var root := c + Vector2(f * 0.1, 0.03 - 0.035 * absf(f))
+				var d := Vector2.from_angle(PI * 0.5 - f * 0.72)
+				var s := Vector2(-d.y, d.x)
+				var left := PackedVector2Array([root])
+				var right := PackedVector2Array()
+				for i in 6:   # an ear: grains up both sides, each with its point
+					var hw := 0.03 * sin(PI * (0.3 + 0.55 * i / 5.0))
+					var y := 0.012 + 0.029 * i
+					for e: Array in [[0.55, 0.0], [1.0, 0.012], [1.12, 0.031]]:
+						left.append(root + d * (y + float(e[1])) + s * hw * float(e[0]))
+						right.append(root + d * (y + float(e[1])) - s * hw * float(e[0]))
+				left.append(root + d * 0.215)
+				right.reverse()
+				left.append_array(right)
+				patch(k, left, lay, straw, (d + s * 0.6).normalized(), q[1])
+				laid(k, [root, root + d * 0.1, root + d * 0.2], lay, 0.0028, GOLD.lightened(0.15), float(q[1]) + 0.0035)
+			patch(k, PackedVector2Array([tie + Vector2(-0.046, -0.02), tie + Vector2(0.046, -0.02), tie + Vector2(0.043, 0.0), tie + Vector2(0.046, 0.02), tie + Vector2(-0.046, 0.02), tie + Vector2(-0.043, 0.0)]), lay, Color(0.62, 0.1, 0.08, 0.2), Vector2(1, 0), 0.008)
