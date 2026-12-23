@@ -3,7 +3,7 @@
 #     keeps the left one on the cane's pommel through standing, walking, running, sneaking and jumping, letting go only
 #     for a one-off action. The cane rides the hand, its foot by his own.
 #   - The trousers have no patches: plain pinstripes.
-#   - Two belts (a big square buckle; a slung one with five brass tubes), a chain at his right hip, a strap round his left
+#   - Two belts (a big square buckle; a slung one with four brass tubes), a chain at his right hip, a strap round his left
 #     thigh with two canisters.
 extends RefCounted
 
@@ -151,7 +151,7 @@ static func _wrinkle(side: float, y: float, an: float) -> float:
 
 
 static func _trousers(b) -> void:
-	var sides := 20
+	var sides := 18
 	for side: float in [-1.0, 1.0]:
 		var rows := []
 		var uvs := []
@@ -183,7 +183,7 @@ static func _trousers(b) -> void:
 	b.group()
 	b.paint(Color(0.86, 0, 0), Q.TROUSER)
 	var base: int = b.v.size()
-	M.torso(b, 32, 1.0, 0.005, M.CROTCH_Y, 1.4)
+	M.torso(b, 28, 1.0, 0.005, M.CROTCH_Y, 1.4)
 	for i in range(base, b.v.size()):
 		var p: Vector3 = b.v[i]
 		b.uv[i] = Vector2(fposmod(atan2(p.x, p.z + 0.01), TAU) / TAU * 44.0, p.y)
@@ -201,7 +201,7 @@ static func _boots(b) -> void:
 		b.group()
 		b.paint(Color(1, 0, 0), Q.BOOT)
 		var shaft := []
-		for y: float in [0.45, 0.4, 0.34, 0.28, 0.235, 0.205, 0.175, 0.15, 0.125, 0.1, 0.075]:
+		for y: float in [0.45, 0.38, 0.31, 0.25, 0.205, 0.17, 0.14, 0.11, 0.075]:
 			var ring := []
 			for j in 16:
 				ring.append(M.leg_point(side, y, TAU * j / 16.0, _shaft_d(y)))
@@ -215,9 +215,9 @@ static func _boots(b) -> void:
 		for k in 7:
 			var row := []
 			var cc := []
-			for j in 33:
-				var an := TAU * (j % 32) / 32.0
-				var ragged := 0.045 * G.torn((j % 32) / 32.0 * 7.0, 4.0 + side) + 0.018 * cos(an * 2.0 + side)
+			for j in 27:
+				var an := TAU * (j % 26) / 26.0
+				var ragged := 0.045 * G.torn((j % 26) / 26.0 * 7.0, 4.0 + side) + 0.018 * cos(an * 2.0 + side)
 				var pr: Array = [[0.008, -0.03], [0.014, 0.0], [0.024, 0.008], [0.034, 0.0], [0.041, -0.03], [0.049, -0.062], [0.053, -0.083]][k]
 				var y := FOLD_Y + float(pr[1]) - (ragged * smoothstep(0.0, -0.08, pr[1]) if k > 2 else 0.0)
 				var p := M.leg_point(side, maxf(y, 0.38), an, float(pr[0]) + 0.004 * sin(an * 5.0 + side * 2.0) * smoothstep(0.0, 6.0, k))
@@ -314,7 +314,7 @@ static func _belts(b) -> void:
 		b.paint(Color(1, 1, 0), Q.LEATHER)
 		G.plate(b, func(s: float, t: float, dd: float) -> Vector3:
 			var th := lerpf(-PI, PI, s)
-			return _hip(th, float(yf.call(th)) + half * (1.0 - 2.0 * t), d + dd), 40, 5, 0.0, 0.0075, 0.02)
+			return _hip(th, float(yf.call(th)) + half * (1.0 - 2.0 * t), d + dd), 34, 5, 0.0, 0.0075, 0.02)
 	# the wide one with the big buckle
 	var y1 := func(th: float) -> float: return 1.205 - 0.012 * sin(th)
 	strap.call(y1, 0.025, 0.0115)
@@ -325,8 +325,8 @@ static func _belts(b) -> void:
 	strap.call(y2, 0.02, 0.018)
 	b.paint(Color(1, 0, 0), Q.GOLD)
 	G.buckle(b, _hip(-0.62, float(y2.call(-0.62)), 0.032), Vector3(-0.5, 0, 0.85), Vector3.UP, 0.027, 0.026, 0.004)
-	# five little brass-capped tubes in loops on it
-	for k in 5:
+	# four little brass-capped tubes in loops on it
+	for k in 4:
 		var th := 0.34 + 0.165 * k
 		var p := _hip(th, float(y2.call(th)), 0.034)
 		var up := Vector3(0.1, 1, 0).normalized()
@@ -338,11 +338,11 @@ static func _belts(b) -> void:
 		G.lathe(b, p + up * 0.023, up, [[0.0, 0.0114], [0.014, 0.0114], [0.019, 0.008], [0.025, 0.001]], 8, false)
 		b.paint(Color(1, 0, 0), Q.LEATHER)
 		G.lathe(b, p - up * 0.017, up, [[0.0, 0.0112], [0.002, 0.0133], [0.02, 0.0133], [0.022, 0.0112]], 8, false)
-	# the chain at his right hip: two loops
+	# the chain hanging in a loop from the buckle to the coat's edge
 	b.paint(Color(0.95, 0, 0), Q.STEEL)
-	var h1 := _hip(-0.42, 1.17, 0.034)
-	var h2 := _hip(-1.12, 1.17, 0.036)
-	G.chain(b, K.spline([h1, h1.lerp(h2, 0.3) + Vector3(-0.012, -0.11, 0.03), h1.lerp(h2, 0.72) + Vector3(-0.02, -0.14, 0.034), h2], 24), 0.0235, 0.0036)
+	var h1 := _hip(-0.24, 1.17, 0.026)
+	var h2 := _hip(-0.8, 1.175, 0.02)
+	G.chain(b, K.spline([h1, h1.lerp(h2, 0.25) + Vector3(0.0, -0.095, 0.022), h1.lerp(h2, 0.62) + Vector3(0.0, -0.12, 0.02), h2], 18), 0.0235, 0.0036)
 	# the strap round his left thigh with two canisters
 	var ring := func(an: float, d: float, y: float) -> Vector3: return M.leg_point(1.0, y - 0.012 * sin(an), an, 0.014 + d)
 	b.paint(Color(1, 1, 0), Q.LEATHER)

@@ -229,8 +229,8 @@ static func _coat_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(coat_weights)
 	var ys := [1.905, 1.894, 1.878, 1.85, 1.81, 1.765, 1.715, 1.65, 1.57, 1.48, 1.4, 1.33]
-	var nc := 72
-	var ns := 14
+	var nc := 64
+	var ns := 12
 	var rows := []
 	var uvs := []
 	var cols := []
@@ -333,7 +333,7 @@ static func _sleeves(b) -> void:
 			xs.append(x)
 			x += minf(lerpf(0.03, 0.007, G.g(x - M.ARM_X0, 0.03)), minf(lerpf(0.03, 0.017, G.g(x - 0.26, 0.07)), lerpf(0.03, 0.0165, G.g(x - M.ELBOW_X, 0.09))))
 		xs.append(SLEEVE_END)
-		var sides := 18
+		var sides := 16
 		var rows := []
 		var cols := []
 		for xx: float in xs:
@@ -373,7 +373,7 @@ static func _cuff(b, side: float) -> void:
 	b.use(func(_p: Vector3) -> Dictionary: return {"lowerarm" + sfx: 1.0})
 	var out_a := 0.0
 	var prof := [[0.97, 0.05], [0.973, 0.0605], [0.967, 0.0655], [0.94, 0.0685], [0.905, 0.074], [0.872, 0.0805], [0.858, 0.0835], [0.854, 0.0815], [0.857, 0.076], [0.885, 0.064]]
-	var n := 26
+	var n := 20
 	var tip := func(an: float, x: float) -> float: return -0.013 * G.g(wrapf(an - out_a, -PI, PI), 0.6) * smoothstep(0.93, 0.865, x)
 	var rows := []
 	var uvs := []
@@ -401,7 +401,7 @@ static func _cuff(b, side: float) -> void:
 		for j in n + 1:
 			var an := TAU * (j % n) / n
 			path.append(_ring(side, float(q[0]) + float(tip.call(an, q[0])) * float(q[2]), q[1], an))
-		G.cord(b, path, 0.0045, 5, false)
+		G.cord(b, path, 0.0045, 4, false)
 	for k in 2:
 		var an := out_a + 0.75
 		var o := Vector3(0, cos(an), sin(an))
@@ -431,24 +431,26 @@ static func _shirt_and_vest(b) -> void:
 		b.paint(Color(0.92, 0, 0), Q.SHIRT)
 		G.plate(b, func(s: float, t: float, d: float) -> Vector3:
 			var y := lerpf(1.9, 1.53, t)
-			var xi := K.curve([[1.53, -0.004], [1.68, 0.002], [1.74, 0.014], [1.8, 0.034], [1.86, 0.055], [1.9, 0.07]], y)
+			var xi := K.curve([[1.53, -0.008], [1.745, -0.008], [1.78, 0.004], [1.81, 0.022], [1.86, 0.05], [1.9, 0.07]], y)
 			return fc(lerpf(xi, 0.14, s) * side, y, d + 0.0035 * sin(s * 13.0 + y * 40.0) * s * (1.0 - s) + (0.0015 if side > 0.0 else 0.0)), 6, 11, -0.002, 0.0085, 0.08)
 	b.paint(Color(0.8, 0, 0), Q.SHIRT)
-	_button(b, fc(0.012, 1.7, 0.009), Vector3(0, 0.1, 1).normalized(), 0.0062)
+	b.paint(Color(0.5, 0, 0), Q.SHIRT)
+	for y: float in [1.748, 1.703]:
+		_button(b, fc(0.003, y, 0.011), Vector3(0, 0.1, 1).normalized(), 0.0066)
 	# the waistcoat: two fronts, crossed over a little, two points below. Dark where the coat's edge hangs over it.
 	for side: float in [-1.0, 1.0]:
 		var at := func(s: float, t: float, d: float) -> Vector3:
 			var y := lerpf(1.88, 1.262, t)
-			var xi := K.curve([[1.262, 0.028], [1.32, -0.004], [1.4, -0.008], [1.575, -0.008], [1.64, 0.018], [1.72, 0.046], [1.8, 0.066], [1.88, 0.082]], y)
+			var xi := K.curve([[1.262, 0.028], [1.32, -0.004], [1.4, -0.008], [1.575, -0.008], [1.64, 0.022], [1.72, 0.053], [1.8, 0.075], [1.88, 0.09]], y)
 			var x := lerpf(xi, 0.196, s)
 			y -= 0.05 * smoothstep(0.86, 1.0, t) * G.g(s - 0.34, 0.27)
 			return fc(x * side, y, d + (0.0028 if side > 0.0 else 0.0) * G.g(x, 0.02))
 		var shade := func(s: float, t: float) -> float:
 			var p: Vector3 = at.call(s, t, 0.0)
 			var e := K.curve(EDGE_X, p.y)
-			return lerpf(1.0, 0.12, smoothstep(e - 0.05, e - 0.006, absf(p.x)))
+			return lerpf(1.0, 0.12, smoothstep(e - 0.062, e - 0.008, absf(p.x)))
 		b.paint(Color(1, 0, 0), Q.VEST)
-		G.plate(b, at, 13, 18, 0.003, 0.0115, 0.05, Color(1, 0, 0), shade)
+		G.plate(b, at, 12, 15, 0.003, 0.0115, 0.05, Color(1, 0, 0), shade)
 		b.paint(Color(0.9, 0, 0), Q.GOLD)
 		var hem := []
 		for i in 10:
@@ -458,7 +460,7 @@ static func _shirt_and_vest(b) -> void:
 		b.paint(Color(0.88, 0, 0), Q.PURPLE)
 		G.plate(b, func(s: float, t: float, d: float) -> Vector3:
 			var y := lerpf(1.875, 1.578, t)
-			var xi := K.curve([[1.57, -0.004], [1.64, 0.018], [1.72, 0.046], [1.8, 0.066], [1.88, 0.082]], y)
+			var xi := K.curve([[1.57, -0.004], [1.64, 0.022], [1.72, 0.053], [1.8, 0.075], [1.88, 0.09]], y)
 			return fc((xi + s * (0.016 + 0.03 * sin(PI * minf(t * 0.8 + 0.12, 1.0)))) * side, y - s * 0.012, d), 6, 12, 0.009, 0.0195, 0.16)
 	b.paint(Color(1, 0, 0), Q.GOLD)
 	for k in 5:
@@ -495,12 +497,12 @@ static func _lapels(b) -> void:
 		var at := func(s: float, t: float, d: float) -> Vector3:
 			var y := lerpf(1.808, BREAK_Y - 0.01, t)
 			var ym := lerpf(1.826, BREAK_Y, t)
-			var x := lerpf(K.curve(EDGE_X, y) - 0.004, K.curve(LAPEL_OUT, ym), s)
-			y = lerpf(y, ym, s) - 0.03 * G.g(s - 0.42, 0.28) * (1.0 - smoothstep(0.0, 0.3, t))
+			var x := lerpf(K.curve(EDGE_X, y) - 0.016, K.curve(LAPEL_OUT, ym), s)
+			y = lerpf(y, ym, s) - 0.018 * G.g(s - 0.42, 0.28) * (1.0 - smoothstep(0.0, 0.3, t))
 			# (rolling over at the crease, standing off the chest toward its outer edge)
 			return fc(x * side, y, d + _coat_d(y, 0.4) - 0.02 + 0.013 * sin(PI * minf(s * 1.6, 1.0)) * (1.0 - 0.4 * t) - 0.012 * smoothstep(0.75, 1.0, t))
 		b.paint(Color(1.05, 0, 0), Q.PURPLE)
-		G.plate(b, at, 8, 16, 0.014, 0.036, 0.1)
+		G.plate(b, at, 8, 16, 0.012, 0.038, 0.1)
 		b.paint(Color(1, 0, 0), Q.GOLD)
 		var rim := []
 		for i in 6:

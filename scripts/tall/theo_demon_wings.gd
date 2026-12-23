@@ -11,7 +11,7 @@ const G = preload("res://scripts/tall/theo_demon_kit.gd")
 const DemonWings = preload("res://scripts/demon_wings.gd")
 const WingMotion = preload("res://scripts/wing_motion.gd")
 
-const ROOT := Vector3(0.12, 1.71, -0.2)
+const ROOT := Vector3(0.115, 1.71, -0.14)      # (on the coat's back: the shoulder's flesh runs on into it)
 const S := Vector3(0.0, 0.0, 0.0)
 const E := Vector3(0.29, 0.235, -0.09)
 const W := Vector3(0.345, 0.655, -0.12)
@@ -23,7 +23,7 @@ const FINGERS := [
 	[Vector3(-0.005, -0.7, -0.08), Vector3(-0.045, -0.98, -0.02)],
 ]
 # Shut: clear of the long coat behind him, the fingers drawn up a little
-const FOLD := {"back": 0.055, "hand": Vector3(0.05, -0.985, -0.15), "reach": 0.8, "yaw": 0.26}
+const FOLD := {"back": 0.105, "hand": Vector3(0.05, -0.985, -0.15), "reach": 0.8, "yaw": 0.26}
 
 static var _cache := {}
 
@@ -70,12 +70,12 @@ static func _mesh(side: float) -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(["chest"])
 	b.paint(Color.WHITE, 1.0)
-	_bone(b, [Vector3(-0.07, -0.05, 0.035), Vector3(0.0, 0.0, 0.0), E * 0.5 + Vector3(0.012, 0.02, 0.0), E], side, 13, 8, 0.041, 0.029, [0.97])
+	_bone(b, [Vector3(-0.045, -0.05, 0.085), Vector3(-0.006, -0.006, 0.028), E * 0.5 + Vector3(0.012, 0.02, 0.0), E], side, 13, 8, 0.037, 0.029, [0.97], 0.0, true)
 	_bone(b, [E, E.lerp(W, 0.5) + Vector3(0.012, 0.0, -0.015), W], side, 11, 8, 0.031, 0.024, [0.03, 0.97])
-	_bone(b, _pts(ribs[0]), side, 30, 7, 0.0245, 0.011, [0.02, 0.36, 0.68], 0.13)
-	_bone(b, _pts(ribs[1]), side, 25, 6, 0.019, 0.0085, [0.38, 0.72], 0.11)
-	_bone(b, _pts(ribs[2]), side, 22, 6, 0.0165, 0.0075, [0.42, 0.75], 0.11)
-	_bone(b, _pts(ribs[3]), side, 20, 6, 0.015, 0.007, [0.48, 0.78], 0.13)
+	_bone(b, _pts(ribs[0]), side, 24, 7, 0.0245, 0.011, [0.02, 0.36, 0.68], 0.13)
+	_bone(b, _pts(ribs[1]), side, 20, 6, 0.019, 0.0085, [0.38, 0.72], 0.11)
+	_bone(b, _pts(ribs[2]), side, 18, 6, 0.0165, 0.0075, [0.42, 0.75], 0.11)
+	_bone(b, _pts(ribs[3]), side, 16, 6, 0.015, 0.007, [0.48, 0.78], 0.13)
 	# the great hooked claw on the wrist, a small one on the elbow
 	_bone(b, [W + Vector3(0.006, -0.02, 0.0), W + Vector3(0.0, 0.05, 0.012), W + Vector3(-0.055, 0.092, 0.034), W + Vector3(-0.15, 0.078, 0.062)], side, 14, 8, 0.027, 0.016, [0.05], 0.85)
 	_bone(b, [E + Vector3(-0.004, 0.0, 0.0), E + Vector3(-0.052, 0.042, 0.012), E + Vector3(-0.1, 0.034, 0.034)], side, 8, 6, 0.019, 0.012, [], 0.9)
@@ -108,7 +108,7 @@ static func _pts(rib: Array) -> Array:
 
 
 # A bone: knuckled at `joints`, uneven, ending in a claw over its last `claw`.
-static func _bone(b, pts: Array, side: float, n: int, sides: int, r0: float, r1: float, joints: Array, claw := 0.0) -> void:
+static func _bone(b, pts: Array, side: float, n: int, sides: int, r0: float, r1: float, joints: Array, claw := 0.0, rooted := false) -> void:
 	var path := K.spline(G.mir(pts, side), n)
 	b.group()
 	b.paint(Color.WHITE, 1.0)
@@ -123,6 +123,8 @@ static func _bone(b, pts: Array, side: float, n: int, sides: int, r0: float, r1:
 		var a := TAU * j / sides
 		var r := lerpf(r0, r1, pow(t, 0.8)) * (1.0 + 0.55 * float(kn.call(t, 0.028)) * (1.0 + 0.25 * cos(a * 2.0 + 1.0)))
 		r *= 1.0 + 0.07 * sin(a * 3.0 + t * 9.0) + 0.09 * (K.noise2(t * 22.0, a) - 0.5)
+		if rooted:
+			r *= 1.0 + 0.12 * smoothstep(0.4, 0.15, t) - 0.45 * smoothstep(0.16, 0.04, t)
 		if claw > 0.0:
 			r *= sqrt(clampf((1.0 - t) / claw, 0.0, 1.0)) * 0.96 + 0.04
 		return Vector2(cos(a), sin(a)) * r)
@@ -131,7 +133,8 @@ static func _bone(b, pts: Array, side: float, n: int, sides: int, r0: float, r1:
 		var q: float = kn.call(t, 0.045)
 		var c := smoothstep(1.0 - claw, 1.0 - claw * 0.6, t) if claw > 0.0 else 0.0
 		for j in sides:
-			b.col[base + i * sides + j] = Color(0.75 + 0.25 * q, q, c, 1.0)
+			var li := (0.75 + 0.25 * q) * (smoothstep(0.12, 0.4, t) * 0.65 + 0.35 if rooted else 1.0)
+			b.col[base + i * sides + j] = Color(li, q, c, 1.0)
 			b.uv2[base + i * sides + j] = Vector2(t, 0.0)
 
 

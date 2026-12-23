@@ -13,14 +13,14 @@ const H = preload("res://scripts/tall/theo_demon_head.gd")
 # His left horn (x mirrored for the right): the way it runs, how thick it is along it (0 root .. 1 tip).
 const MAIN := [Vector3(0.042, 2.205, 0.052), Vector3(0.074, 2.242, 0.084), Vector3(0.118, 2.297, 0.042), Vector3(0.165, 2.332, -0.036),
 		Vector3(0.2, 2.304, -0.115), Vector3(0.205, 2.254, -0.15), Vector3(0.188, 2.206, -0.142), Vector3(0.191, 2.166, -0.093),
-		Vector3(0.224, 2.178, -0.046), Vector3(0.262, 2.25, -0.036)]
-const MAIN_R := [[0.0, 0.041], [0.12, 0.0425], [0.3, 0.0385], [0.5, 0.032], [0.68, 0.0255], [0.8, 0.0195], [0.9, 0.0122], [0.96, 0.0062], [1.0, 0.0006]]
-const RISE := [Vector3(0.182, 2.298, -0.092), Vector3(0.148, 2.338, -0.124), Vector3(0.113, 2.372, -0.155), Vector3(0.097, 2.405, -0.17),
-		Vector3(0.109, 2.435, -0.162), Vector3(0.14, 2.462, -0.14)]
-const RISE_R := [[0.0, 0.027], [0.25, 0.0235], [0.45, 0.0195], [0.65, 0.0145], [0.85, 0.0075], [0.95, 0.003], [1.0, 0.0005]]
-const RIDGE := 0.66            # a plate's length, in radii
+		Vector3(0.228, 2.178, -0.046), Vector3(0.283, 2.246, -0.03)]
+const MAIN_R := [[0.0, 0.038], [0.12, 0.0385], [0.3, 0.034], [0.5, 0.0285], [0.68, 0.0228], [0.8, 0.0175], [0.9, 0.0108], [0.96, 0.0055], [1.0, 0.0006]]
+const RISE := [Vector3(0.186, 2.292, -0.086), Vector3(0.166, 2.33, -0.134), Vector3(0.137, 2.363, -0.18), Vector3(0.118, 2.402, -0.2),
+		Vector3(0.124, 2.443, -0.189), Vector3(0.151, 2.484, -0.154)]
+const RISE_R := [[0.0, 0.026], [0.25, 0.0228], [0.45, 0.0192], [0.65, 0.0146], [0.85, 0.0078], [0.95, 0.0032], [1.0, 0.0005]]
+const RIDGE := 0.86            # a plate's length, in radii
 const MAIN_GREEN := 0.8        # where the horn goes over to green
-const RISE_GREEN := 0.42
+const RISE_GREEN := 0.52
 const ARC_C := Vector3(0.17, 2.24, -0.055)     # the middle of the arch
 
 static var _cache := {}
@@ -61,7 +61,7 @@ static func horn_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(K.HEAD)
 	for side: float in [-1.0, 1.0]:
-		_horn(b, MAIN, MAIN_R, side, 0.0, MAIN_GREEN, 11)
+		_horn(b, MAIN, MAIN_R, side, 0.0, MAIN_GREEN, 10)
 		_horn(b, RISE, RISE_R, side, 1.0, RISE_GREEN, 9)
 	_cache["horns"] = b.commit_rigid()
 	return _cache["horns"]
@@ -102,7 +102,7 @@ static func _horn(b, pts: Array, radii: Array, side: float, kind: float, green: 
 	var ac := Vector3(ARC_C.x * side, ARC_C.y, ARC_C.z)
 	for i in path.size():
 		var tt := clampf(ts[i], 0.0, 1.0)
-		var gr := smoothstep(green - 0.1, green + 0.09, tt)
+		var gr := smoothstep(green - 0.2, green + 0.16, tt)
 		var h: float = hs[i]
 		var r := K.curve(radii, tt) * (1.0 + 0.17 * (h - 0.62) * (1.0 - smoothstep(green - 0.06, green + 0.04, tt)))
 		var ring := []
@@ -137,7 +137,7 @@ void fragment() {
 	// old horn: brown-gray, paler on each plate's crest, near black in the grooves, streaked along its length
 	float mot = fbm(lp * 34.0);
 	float st = vn(vec3(ang * 46.0, u2.x * 26.0, vc.r * 5.0 + u2.y * 9.0));
-	vec3 c = mix(vec3(0.17, 0.13, 0.12), vec3(0.47, 0.385, 0.345), 0.15 + 0.4 * mot + 0.35 * st);
+	vec3 c = mix(vec3(0.13, 0.1, 0.095), vec3(0.41, 0.335, 0.305), 0.15 + 0.4 * mot + 0.35 * st);
 	c *= mix(0.3, 1.08, smoothstep(0.0, 0.75, vc.g));
 	c *= 0.78 + 0.32 * vc.a;
 	// a few cracks along the arch's back, following the grooves: a faint green light in them
@@ -153,8 +153,10 @@ void fragment() {
 	vec2 tq = vec2(ang * 4.0, u2.x * (u2.y > 0.5 ? 13.0 : 34.0));
 	float vein = 1.0 - smoothstep(0.02, 0.16, cracks(tq, 5).x);
 	vein *= 1.0 - smoothstep(0.5, 1.3, length(fwidth(tq)));
-	vec3 green = mix(vec3(0.1, 0.52, 0.14), vec3(0.36, 0.93, 0.36), 0.25 + 0.55 * f + 0.2 * mot);
-	green = mix(green, vec3(0.74, 1.0, 0.66), vein * 0.5);
+	// (clear horn: deep green through its middle, bright along its edges and toward the point)
+	float tip = smoothstep(u2.y > 0.5 ? 0.55 : 0.82, 1.0, u2.x);
+	vec3 green = mix(vec3(0.09, 0.4, 0.13), vec3(0.3, 0.86, 0.32), clamp(0.12 + 0.75 * (1.0 - f) + 0.3 * mot + 0.55 * tip, 0.0, 1.0));
+	green = mix(green, vec3(0.66, 1.0, 0.6), vein * 0.4);
 	// (a slow breath in the light: never dark, never bright)
 	float breath = 0.94 + 0.06 * sin(TIME * 0.7 + vc.r * 2.0 + u2.y);
 	float lit = smoothstep(0.15, 1.0, g);
@@ -162,7 +164,7 @@ void fragment() {
 	c = mix(c, vec3(0.42, 0.95, 0.38), crack * 0.85);
 	// the ends' light on the horn next to them
 	float near = smoothstep(0.0, 0.3, g) * (1.0 - lit);
-	vec3 e = L(green) * lit * (0.55 + 0.35 * smoothstep(0.35, 1.0, u2.x)) * breath;
+	vec3 e = L(green) * lit * (0.4 + 0.5 * tip) * breath;
 	e += L(vec3(0.36, 0.92, 0.32)) * crack * 0.6 * breath;
 	e += L(vec3(0.2, 0.7, 0.2)) * near * 0.12;
 	float h = (0.0007 * st + 0.0012 * mot) * (1.0 - g);

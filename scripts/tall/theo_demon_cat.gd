@@ -26,7 +26,7 @@ const TAIL := 8.0        # UV2.x along it
 
 const HEAD := Vector3(-0.236, 2.004, 0.078)
 const NECK := Vector3(-0.236, 1.972, 0.05)       # what the head turns on
-const EAR_AT := Vector3(0.0395, 0.024, -0.002)
+const EAR_AT := Vector3(0.0455, 0.0265, 0.002)
 const TAIL_PTS := [Vector3(0.165, 1.95, -0.15), Vector3(0.232, 1.932, -0.172), Vector3(0.292, 1.952, -0.17), Vector3(0.32, 2.018, -0.158),
 		Vector3(0.312, 2.086, -0.148), Vector3(0.328, 2.136, -0.138), Vector3(0.364, 2.142, -0.128)]
 
@@ -66,9 +66,10 @@ static func sdf(p: Vector3) -> float:
 	d = G.un(d, G.cap(p, HEAD + Vector3(0.0, -0.035, -0.022), Vector3(-0.228, 1.955, -0.012), 0.039, 0.05), 0.02)
 	# the body, round behind his neck, the haunch on his other shoulder
 	d = G.un(d, G.cap(p, Vector3(-0.228, 1.955, -0.012), Vector3(-0.15, 1.968, -0.135), 0.05, 0.055), 0.03)
-	d = G.un(d, G.cap(p, Vector3(-0.15, 1.968, -0.135), Vector3(0.0, 1.976, -0.185), 0.055, 0.058), 0.03)
-	d = G.un(d, G.cap(p, Vector3(0.0, 1.976, -0.185), Vector3(0.125, 1.965, -0.152), 0.058, 0.056), 0.03)
-	d = G.un(d, G.ell(p, Vector3(0.152, 1.95, -0.115), Vector3(0.05, 0.054, 0.062)), 0.03)
+	d = G.un(d, G.cap(p, Vector3(-0.15, 1.965, -0.135), Vector3(0.0, 1.965, -0.182), 0.055, 0.052), 0.03)
+	d = G.un(d, G.cap(p, Vector3(0.0, 1.965, -0.182), Vector3(0.125, 1.965, -0.152), 0.052, 0.058), 0.03)
+	d = G.un(d, G.ell(p, Vector3(0.156, 1.955, -0.118), Vector3(0.056, 0.064, 0.068)), 0.03)
+	d = G.un(d, G.ell(p, Vector3(-0.142, 1.992, -0.128), Vector3(0.05, 0.042, 0.045)), 0.03)
 	# forelegs over the front of his shoulder, one hind paw on the other
 	d = G.un(d, G.cap(p, Vector3(-0.258, 1.945, 0.02), Vector3(-0.262, 1.902, 0.08), 0.026, 0.018), 0.018)
 	d = G.un(d, G.cap(p, Vector3(-0.262, 1.902, 0.08), Vector3(-0.258, 1.852, 0.1), 0.018, 0.0165), 0.01)
@@ -90,10 +91,21 @@ static func mesh() -> ArrayMesh:
 	b.use(["chest"])
 	b.paint(Color(1, 0, 0, 1), FUR)
 	b.group()
-	var cut := HEAD.y - 0.05
-	G.nets(b, func(p: Vector3) -> float: return maxf(sdf(p), cut - 0.006 - p.y), AABB(HEAD - Vector3(0.08, 0.066, 0.068), Vector3(0.16, 0.128, 0.15)), 0.0088)
+	# (the head's box in a fine net, all the rest in a coarse one, each running a little into the other)
+	var cy := HEAD.y - 0.05
+	var cz := HEAD.z - 0.045
+	G.nets(b, func(p: Vector3) -> float: return maxf(sdf(p), maxf(cy - 0.018 - p.y, cz - 0.016 - p.z)), AABB(HEAD - Vector3(0.08, 0.079, 0.073), Vector3(0.16, 0.141, 0.155)), 0.0095)
+	var fine: int = b.idx.size()
 	b.group()
-	G.nets(b, func(p: Vector3) -> float: return maxf(sdf(p), p.y - cut), AABB(Vector3(-0.31, 1.8, -0.27), Vector3(0.54, 0.25, 0.42)), 0.0165)
+	G.nets(b, func(p: Vector3) -> float: return maxf(sdf(p), minf(p.y - cy, p.z - cz)), AABB(Vector3(-0.32, 1.8, -0.27), Vector3(0.56, 0.3, 0.42)), 0.0175)
+	# (where the two nets close themselves off inside the cat: not needed, and they'd bend the light at the seam)
+	var keep := PackedInt32Array()
+	for i in range(0, b.idx.size(), 3):
+		var mid: Vector3 = (b.v[b.idx[i]] + b.v[b.idx[i + 1]] + b.v[b.idx[i + 2]]) / 3.0
+		var cut := maxf(cy - 0.018 - mid.y, cz - 0.016 - mid.z) if i < fine else minf(mid.y - cy, mid.z - cz)
+		if cut < -0.0025 or sdf(mid) > -0.0035:
+			keep.append_array([b.idx[i], b.idx[i + 1], b.idx[i + 2]])
+	b.idx = keep
 	for i in b.v.size():
 		var p: Vector3 = b.v[i]
 		var w := _head_w(p)
@@ -142,31 +154,36 @@ static func _tail(b) -> void:
 # An ear at the head's outer corner: tall, wide at its base, dusky inside.
 static func _ear(b, s: float) -> void:
 	var c := HEAD + Vector3(EAR_AT.x * s, EAR_AT.y, EAR_AT.z)
-	var up := Vector3(0.42 * s, 1.0, -0.08).normalized()
-	var fw := Vector3(0.16 * s, 0.1, 1.0)
+	var up := Vector3(0.34 * s, 1.0, -0.06).normalized()
+	var fw := Vector3(0.12 * s, 0.1, 1.0)
 	fw = (fw - up * fw.dot(up)).normalized()
 	var sd := up.cross(fw)
 	for inner in 2:
 		b.group()
-		b.paint(Color(1.0 if inner == 0 else 0.85, 0, 0, 1), EAR if inner else FUR)
+		b.paint(Color.WHITE, EAR if inner else FUR)
 		var rows := []
+		var cols := []
 		for i in 6:
 			var t := i / 5.0
-			var w := 0.0255 * pow(1.0 - t, 0.72) + 0.0006
+			var w := 0.0272 * pow(1.0 - t, 0.8) * lerpf(0.8, 1.0, smoothstep(0.0, 0.25, t)) + 0.0006
 			var row := []
+			var cc := []
 			for j in 7:
 				var u := j / 6.0 * 2.0 - 1.0
-				var x := u * w * (0.84 if inner else 1.0)
+				var x := u * w
+				# (the inside: bare skin in the middle, fur to its rim)
+				cc.append(Color(1.0 - maxf(absf(u), smoothstep(0.7, 1.0, t)) if inner else 1.0, 0, 0, 1))
 				var z := (-0.012 * (1.0 - u * u) * (1.0 - t * 0.6)) if inner else (-0.02 * (1.0 - u * u) * (1.0 - t * 0.75) - 0.0015)
-				row.append(c + sd * x + up * (t * 0.071 * (0.93 if inner else 1.0)) + fw * (z + 0.006))
+				row.append(c + sd * x + up * (t * 0.069) + fw * (z + 0.006))
 			rows.append(row)
+			cols.append(cc)
 		var o := fw if inner else -fw
-		b.grid(rows, func(_p: Vector3) -> Vector3: return o)
+		G.grid_c(b, rows, cols, func(_p: Vector3) -> Vector3: return o)
 
 
 # An eye: a shallow dome, almond, its inner corner lower.
 static func _eye(b, s: float) -> void:
-	var c := HEAD + Vector3(0.0272 * s, 0.003, 0.0445)
+	var c := HEAD + Vector3(0.0275 * s, 0.0035, 0.0445)
 	var n := Vector3(0.36 * s, 0.06, 1.0).normalized()
 	var r := Vector3.UP.cross(n).normalized().rotated(n, 0.2 * s)
 	var u := n.cross(r)
@@ -181,7 +198,7 @@ static func _eye(b, s: float) -> void:
 			var f := 0.55 if ring == 0 else 1.0
 			var x := cos(a) * f
 			# (pointed a little at both corners)
-			var yy := signf(sin(a)) * pow(absf(sin(a)), 1.12) * f * (0.0108 if sin(a) > 0.0 else 0.0102)
+			var yy := signf(sin(a)) * pow(absf(sin(a)), 1.05) * f * (0.0135 if sin(a) > 0.0 else 0.0125)
 			cur.append(b.add(c + r * x * 0.0162 + u * yy + n * 0.0088 * sqrt(1.0 - f * f * 0.98), Vector2(x, signf(yy) * absf(sin(a)) * f)))
 		for j in 14:
 			var j2 := (j + 1) % 14
@@ -197,14 +214,14 @@ static func _whiskers(b, s: float) -> void:
 	b.paint(Color(1, 0, 0, 1), WHISKER)
 	for k in 4:
 		var a := HEAD + Vector3((0.0165 + 0.002 * (k % 2)) * s, -0.0165 - 0.0038 * k, 0.0575)
-		var e := a + Vector3((0.078 - 0.004 * absf(k - 1.2)) * s, 0.019 - 0.0175 * k, -0.012)
+		var e := a + Vector3((0.07 - 0.005 * absf(k - 1.2)) * s, 0.008 - 0.0155 * k, -0.014)
 		b.group()
-		b.round_tube(K.spline([a, a.lerp(e, 0.5) + Vector3(0, 0.006, 0.006), e], 4), Vector3.UP, 3, func(t: float) -> float: return 0.001 * (1.0 - 0.8 * t))
+		b.round_tube(K.spline([a, a.lerp(e, 0.45) + Vector3(0, 0.0085, 0.006), e], 4), Vector3.UP, 3, func(t: float) -> float: return 0.00075 * (1.0 - 0.75 * t))
 	# two over each eye
 	for k in 2:
 		var a := HEAD + Vector3((0.024 + 0.006 * k) * s, 0.0185, 0.047)
 		b.group()
-		b.round_tube([a, a + Vector3(0.007 * s, 0.014, 0.005), a + Vector3((0.019 + 0.008 * k) * s, 0.028 - 0.006 * k, 0.005)], Vector3(0, 0, 1), 3, func(t: float) -> float: return 0.0007 * (1.0 - 0.8 * t))
+		b.round_tube([a, a + Vector3(0.007 * s, 0.014, 0.005), a + Vector3((0.019 + 0.008 * k) * s, 0.028 - 0.006 * k, 0.005)], Vector3(0, 0, 1), 3, func(t: float) -> float: return 0.00055 * (1.0 - 0.8 * t))
 
 
 # A horn just inside each ear: thick at the root, bowed out and in again to a point.
@@ -312,17 +329,17 @@ void fragment() {
 		float tuft = fbm(lp * vec3(85.0, 40.0, 60.0));
 		c = mix(vec3(0.045, 0.04, 0.042), vec3(0.155, 0.135, 0.13), 0.12 + 0.4 * st + 0.45 * tuft);
 		c = mix(c, vec3(0.31, 0.24, 0.215), pow(1.0 - f, 2.5) * (0.35 + 0.4 * st));
-		c *= vc.r;
-		h = 0.0006 * st + 0.0022 * tuft;
+		c *= part > 0.5 && part < 1.5 ? 0.9 : vc.r;
+		h = 0.0005 * st + 0.0012 * tuft;
 		if (part > 0.5 && part < 1.5) {
-			c = mix(vec3(0.2, 0.115, 0.13), vec3(0.42, 0.27, 0.28), 0.25 + 0.5 * vn(lp * 90.0)) * mix(0.55, 1.0, smoothstep(0.03, 0.075, q.y));
+			c = mix(c, mix(vec3(0.24, 0.14, 0.155), vec3(0.46, 0.31, 0.32), 0.25 + 0.5 * vn(lp * 90.0)) * mix(0.6, 1.0, smoothstep(0.03, 0.075, q.y)), smoothstep(0.12, 0.42, vc.r));
 		} else if (part < 0.5 && q.z > 0.02 && q.y < 0.03 && vc.a > 0.99) {
 			// its face: the muzzle a breath paler, a line down from the nose and the mouth curving off it both ways
 			float ax = abs(q.x);
-			c = mix(c, c * 1.5 + 0.018, exp(-pow(abs(ax - 0.0105) / 0.0095, 2.0) - pow(abs(q.y + 0.021) / 0.009, 2.0)) * 0.8);
-			float ph = exp(-pow(q.x / 0.0009, 2.0)) * step(-0.0255, q.y) * step(q.y, -0.014);
+			c = mix(c, c * 1.9 + 0.035, exp(-pow(abs(ax - 0.0105) / 0.0095, 2.0) - pow(abs(q.y + 0.021) / 0.009, 2.0)) * 0.8);
+			float ph = exp(-pow(q.x / 0.0012, 2.0)) * step(-0.0255, q.y) * step(q.y, -0.014);
 			float my = q.y + 0.0265 + 0.0055 * sin(min(ax / 0.0145, 1.0) * 3.1416) - 0.002 * ax / 0.0145;
-			float mo = exp(-pow(my / 0.001, 2.0)) * step(ax, 0.0155);
+			float mo = exp(-pow(my / 0.0014, 2.0)) * step(ax, 0.0165);
 			c = mix(c, vec3(0.012, 0.008, 0.01), clamp(ph + mo, 0.0, 1.0) * 0.9);
 			// dark round the eyes, a pale brow over each
 			vec2 ey = vec2(ax - 0.028, q.y - 0.003);
@@ -335,7 +352,7 @@ void fragment() {
 		vec3 ic = mix(vec3(0.93, 0.98, 0.42), vec3(0.62, 0.8, 0.12), smoothstep(0.15, 0.8, r));
 		ic *= 0.88 + 0.2 * vn(vec3(p * 9.0, 2.0));
 		float side = q.x > 0.0 ? 1.0 : -1.0;
-		float pu = 1.0 - smoothstep(-0.14, 0.14, length(p / vec2(0.2, 0.66)) - 1.0);
+		float pu = 1.0 - smoothstep(-0.14, 0.14, length(p / vec2(0.33, 0.62)) - 1.0);
 		c = mix(ic, vec3(0.006), pu);
 		float rim_ = smoothstep(0.76, 0.93, r);
 		c = mix(c, vec3(0.025, 0.02, 0.02), rim_);
@@ -350,7 +367,7 @@ void fragment() {
 		float t = u2.x;
 		vec2 cr = cracks(vec2(UV.x * 5.0, t * 9.0), 7);
 		float ln = (1.0 - smoothstep(0.03, 0.14, cr.x)) * (1.0 - smoothstep(0.5, 1.4, length(fwidth(lp)) * 400.0));
-		c = mix(vec3(0.17, 0.225, 0.17), vec3(0.4, 0.52, 0.36), 0.2 + 0.7 * fbm(lp * 190.0));
+		c = mix(vec3(0.13, 0.17, 0.135), vec3(0.36, 0.45, 0.335), 0.15 + 0.75 * fbm(lp * 190.0));
 		c = mix(c, vec3(0.5, 0.84, 0.44), smoothstep(0.5, 1.0, t) * 0.75);
 		c = mix(c, c * 0.45, ln * (1.0 - t));
 		e = L(vec3(0.3, 0.8, 0.28)) * (smoothstep(0.45, 1.0, t) * 0.45 + 0.05 + 0.1 * pow(1.0 - f, 2.0));
@@ -362,8 +379,8 @@ void fragment() {
 		c = vec3(0.86, 0.83, 0.77) * (0.85 + 0.2 * vn(lp * 200.0));
 		rough = 0.32; spec = 0.55;
 	} else if (part < 6.5) {
-		c = vec3(0.9, 0.87, 0.82);
-		e = L(c) * 0.16;
+		c = vec3(0.74, 0.72, 0.68);
+		e = L(c) * 0.06;
 		rough = 0.5;
 	} else {
 		c = vec3(0.075, 0.05, 0.055);

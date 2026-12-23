@@ -22,7 +22,7 @@ const PALETTE := {
 	"skin": SKIN,
 	"tan": "#50262b",
 	"hair": "#29262a", "hair_dark": "#0e0d10", "hair_light": "#98a09c",
-	"eyes": "#6fe05a", "eyes_ring": "#0c3a14", "white": "#a9c295",
+	"eyes": "#6fe05a", "eyes_ring": "#0c3a14", "white": "#6d9a62",
 	"brows": "#151214", "lashes": "#0b080a", "lids": "#5a2426",
 	"lips": "#5e2628", "lips_low": "#74312f", "blush": "#a0463a",
 	"mouth": "#120506", "stubble": "#1f1a1c", "beard": "#4a474b", "silver": "#c3c8c4", "green": "#2f9a52",
@@ -34,7 +34,7 @@ const P_LOCK := 2.0      # the tousled locks over it
 
 # Where the face's features are (from HEAD_C).
 const EYE := MF.EYE
-const EYE_W := 0.0236
+const EYE_W := 0.0212
 const NOSE_Y := MF.NOSE_Y
 const MOUTH_Y := -0.0715      # the line between his lips at its middle
 const MOUTH_W := 0.0318
@@ -278,7 +278,7 @@ static func _cap_r(d: Vector3) -> Vector3:
 	var line := K.profile(HAIRLINE, az)
 	var top := maxf(K.profile(FADE_TOP, az), line + 0.004)
 	var mm := smoothstep(line - 0.003, line + 0.003, p.y)
-	var side_v := 0.0045 + 0.0075 * smoothstep(line, top + 0.02, p.y)
+	var side_v := 0.0075 + 0.006 * smoothstep(line, top + 0.02, p.y)
 	var top_v := 0.017 + 0.012 * smoothstep(-0.7, 0.85, d.z) + 0.004 * smoothstep(0.6, 0.95, d.y)
 	var tw := _top_w(d, p.y, line)
 	top_v += 0.004 * sin(d.z * 13.0 + d.x * 4.5 + 0.6) * smoothstep(0.35, 0.75, d.y) + 0.0045 * sin(d.x * 26.0 + d.z * 6.0) * smoothstep(0.3, 0.7, d.y)
@@ -308,8 +308,8 @@ static func _hair_mesh() -> ArrayMesh:
 	b.use(K.HEAD)
 	b.paint(Color(1, 1, 1, 1), P_HAIR)
 	var pts := PackedVector3Array()
-	var lat := 15
-	var lon := 60
+	var lat := 13
+	var lon := 50
 	var rows := []
 	for i in lat + 1:
 		rows.append([])
@@ -336,21 +336,21 @@ static func _hair_mesh() -> ArrayMesh:
 # back (radians), how far it swings round as it goes, how high it lifts, its half width, silver 0..1, green 0..1,
 # how much its end curls up]
 const LOCKS := [
-	# the front: swept up off his forehead and over toward his left, silver and green
-	[-0.5, 0.03, 0.85, 0.5, 0.018, 0.0155, 0.25, 0.75, 0.012], [-0.34, 0.0, 0.8, 0.62, 0.027, 0.0165, 0.95, 0.1, 0.016],
-	[-0.19, -0.01, 0.78, 0.6, 0.033, 0.0165, 0.2, 0.85, 0.02], [-0.05, 0.0, 0.8, 0.55, 0.034, 0.017, 1.0, 0.15, 0.014],
-	[0.1, 0.01, 0.75, 0.5, 0.03, 0.016, 0.85, 0.35, 0.022], [0.25, 0.01, 0.7, 0.4, 0.025, 0.015, 0.1, 0.8, 0.014],
-	[0.4, 0.03, 0.75, 0.3, 0.019, 0.0145, 0.5, 0.2, 0.012],
-	# behind them, over the top: dark, a green streak here and there
-	[-0.42, 0.34, 1.0, 0.3, 0.017, 0.017, 0.15, 0.1, 0.012], [-0.12, 0.36, 1.05, 0.25, 0.021, 0.0175, 0.1, 0.55, 0.016],
-	[0.18, 0.34, 1.05, 0.2, 0.02, 0.0175, 0.35, 0.0, 0.01], [0.46, 0.3, 0.95, 0.12, 0.016, 0.0165, 0.0, 0.35, 0.014],
-	[-0.75, 0.5, 1.0, -0.1, 0.01, 0.0165, 0.2, 0.1, 0.006], [0.78, 0.5, 1.0, 0.1, 0.01, 0.0165, 0.2, 0.15, 0.006],
+	# the front: swept up and over toward his left in long waves, silver and green, the ends flicking up
+	[-0.62, 0.03, 0.42, 0.7, 0.018, 0.0125, 0.45, 0.6, 0.03], [-0.5, -0.01, 0.52, 0.95, 0.03, 0.0145, 0.6, 0.45, 0.02],
+	[-0.36, -0.02, 0.44, 1.02, 0.041, 0.015, 0.35, 0.7, 0.034], [-0.22, -0.02, 0.58, 0.95, 0.041, 0.0155, 0.8, 0.25, 0.018],
+	[-0.08, -0.01, 0.42, 0.86, 0.045, 0.0145, 0.6, 0.5, 0.038], [0.06, -0.02, 0.56, 0.74, 0.037, 0.015, 0.75, 0.25, 0.02],
+	[0.2, 0.0, 0.42, 0.62, 0.035, 0.014, 0.3, 0.7, 0.032], [0.35, 0.01, 0.55, 0.42, 0.024, 0.0135, 0.5, 0.35, 0.02],
+	# behind them, over the top: dark, a green or a gray streak here and there, each its own way
+	[-0.5, 0.36, 0.7, 0.5, 0.022, 0.0165, 0.2, 0.15, 0.026], [-0.2, 0.42, 0.85, -0.35, 0.026, 0.017, 0.2, 0.5, 0.022],
+	[0.12, 0.38, 0.75, 0.45, 0.028, 0.0165, 0.35, 0.1, 0.028], [0.46, 0.34, 0.85, 0.3, 0.02, 0.016, 0.1, 0.4, 0.02],
+	[-0.95, 0.72, 0.8, -0.35, 0.013, 0.017, 0.2, 0.15, 0.018], [0.95, 0.7, 0.8, 0.45, 0.013, 0.017, 0.2, 0.15, 0.018],
 	# the sides, brushed back over his ears: silver
-	[-1.02, 0.1, 0.1, -0.85, 0.005, 0.0125, 0.85, 0.3, 0.003], [1.02, 0.1, 0.1, 0.85, 0.005, 0.0125, 0.85, 0.3, 0.003],
-	[-1.15, 0.24, 0.12, -0.9, 0.006, 0.0125, 0.4, 0.45, 0.004], [1.15, 0.24, 0.12, 0.9, 0.006, 0.0125, 0.4, 0.45, 0.004],
+	[-1.0, 0.09, 0.08, -0.8, 0.006, 0.011, 0.8, 0.3, 0.006], [1.0, 0.09, 0.08, 0.8, 0.006, 0.011, 0.8, 0.3, 0.006],
+	[-1.12, 0.23, 0.08, -0.9, 0.007, 0.012, 0.5, 0.45, 0.007], [1.12, 0.23, 0.08, 0.9, 0.007, 0.012, 0.5, 0.45, 0.007],
 ]
 # Thin ends that fall on his forehead: [where round, how far they drop, how far they lean sideways]
-const STRAYS := [[-0.36, 0.031, 0.013], [-0.27, 0.022, -0.008]]
+const STRAYS := [[-0.4, 0.036, -0.014], [-0.31, 0.024, 0.006]]
 
 
 static func _over_shell(a: float, e: float, lift: float) -> Vector3:
@@ -361,16 +361,16 @@ static func _over_shell(a: float, e: float, lift: float) -> Vector3:
 static func _lock(b, L: Array, k: int) -> void:
 	var a0: float = L[0]
 	var s0 := _line_e(Vector3(sin(a0), 0.0, cos(a0))) + float(L[1])
-	var n := 9
+	var n := 7
 	var path := []
 	var ws := []
 	var hs := []
 	for i in n + 1:
 		var t := float(i) / n
-		var a := a0 + float(L[3]) * pow(t, 1.25)
+		var a := a0 + float(L[3]) * pow(t, 0.95) + 0.075 * sin(TAU * t * 0.9 + 1.7 * k) * smoothstep(0.1, 0.5, t)
 		var rise := float(L[4]) * sin(PI * pow(t, 0.72)) + float(L[8]) * smoothstep(0.62, 1.0, t)
-		path.append(_over_shell(a, s0 + float(L[2]) * t, rise - 0.004 * (1.0 - smoothstep(0.0, 0.12, t))))
-		ws.append(float(L[5]) * (0.62 + 0.45 * smoothstep(0.0, 0.3, t)) * (1.0 - 0.93 * pow(smoothstep(0.4, 1.0, t), 1.3)))
+		path.append(_over_shell(a, s0 + float(L[2]) * t, rise - 0.014 * (1.0 - smoothstep(0.0, 0.2, t))))
+		ws.append(float(L[5]) * (0.34 + 0.72 * smoothstep(0.0, 0.32, t)) * (1.0 - 0.93 * pow(smoothstep(0.4, 1.0, t), 1.3)))
 		hs.append(float(L[5]) * 0.62 * (0.55 + 0.45 * sin(PI * clampf(t * 0.95, 0.0, 1.0))) * (1.0 - 0.9 * smoothstep(0.55, 1.0, t)))
 	b.group()
 	b.paint(Color(fposmod(0.37 * k + 0.11, 1.0), float(L[6]), float(L[7]), 1), P_LOCK)
@@ -385,16 +385,16 @@ static func _lock(b, L: Array, k: int) -> void:
 		return Vector2(cos(ang) * w, s * h * (1.0 if s > 0.0 else 0.45)))
 	if k < STRAYS.size():
 		var S: Array = STRAYS[k]
-		var p0 := _over_shell(S[0], _line_e(Vector3(sin(S[0]), 0.0, cos(S[0]))) + 0.06, 0.004)
+		var p0 := _over_shell(S[0], _line_e(Vector3(sin(S[0]), 0.0, cos(S[0]))) + 0.1, -0.004)
 		var o := (p0 - DC).normalized()
 		var drop: float = S[1]
 		var sp := K.spline([p0, p0 + o * 0.012 + Vector3(float(S[2]) * 0.2, -drop * 0.2, 0.004), p0 + Vector3(float(S[2]) * 0.8, -drop * 0.95, 0.017),
 				p0 + Vector3(float(S[2]) * 0.55, -drop * 1.6, 0.0165)], 10)
 		b.group()
-		b.paint(Color(0.3, 0.1, 0.35, 1), P_LOCK)
+		b.paint(Color(0.3, 0.45, 0.35, 1), P_LOCK)
 		b.sweep(sp, o, 4, func(i: int, j: int) -> Vector2:
-			var w := 0.0034 * (1.0 - 0.9 * i / 10.0)
-			return Vector2(cos(TAU * j / 4.0) * w, sin(TAU * j / 4.0) * w * 0.55))
+			var w := 0.0046 * (1.0 - 0.94 * pow(i / 10.0, 1.6))
+			return Vector2(cos(TAU * j / 4.0) * w, sin(TAU * j / 4.0) * w * 0.6))
 
 
 # ---------------- the head: skin, ears, neck ----------------
@@ -406,16 +406,16 @@ static func _skin_mesh() -> ArrayMesh:
 	b.use(K.HEAD)
 	b.paint(Color(1, 1, 1), P_SKIN)
 	# rows closest through the face (and closer still at the mouth and the eyes), columns closest at the front
-	var ths := _spread(50, 0.0, PI, func(th: float) -> float:
+	var ths := _spread(46, 0.0, PI, func(th: float) -> float:
 		return 1.0 + 2.4 * smoothstep(0.25, 0.5, th) * smoothstep(2.2, 1.9, th) + 2.4 * exp(-pow((th - 1.08) / 0.16, 2.0)) \
 				+ 1.4 * exp(-pow((th - 1.62) / 0.12, 2.0)))
-	var phs := _spread(60, -PI, PI, func(ph: float) -> float:
+	var phs := _spread(56, -PI, PI, func(ph: float) -> float:
 		return 1.0 + 2.4 * exp(-pow(ph / 0.85, 2.0)) + 1.4 * exp(-pow(ph / 0.35, 2.0)))
 	var rows := []
 	var pts := PackedVector3Array()
 	for th: float in ths:
 		var row := []
-		for j in 60:
+		for j in 56:
 			var ph: float = phs[j]
 			var p: Vector3 = DC + _head_r(Vector3(sin(th) * sin(ph), -cos(th), sin(th) * cos(ph)))
 			row.append(p)
@@ -548,6 +548,20 @@ vec3 strand_dir(vec3 pos, vec3 n, float v) {
 	return l > 1e-14 ? t / l : unit(cross(n, vec3(1.0, 0.0, 0.0)), vec3(0.0, 1.0, 0.0));
 }
 
+// the light falling into the partings between the locks
+vec3 relief(vec3 n, vec3 pos, float h) {
+	vec3 dx = dFdx(pos);
+	vec3 dy = dFdy(pos);
+	vec3 r1 = cross(dy, n);
+	vec3 r2 = cross(n, dx);
+	float det = dot(dx, r1);
+	vec3 g = (dFdx(h) * r1 + dFdy(h) * r2) * sign(det);
+	float k = max(abs(det), 1e-12);
+	g /= k;
+	float l = length(g);
+	return unit(n - g * min(1.0, 0.9 / max(l, 1e-6)), n);
+}
+
 // Kajiya-Kay along the strands: a soft band of sheen across them, never a hot spot
 float kk(vec3 t, vec3 n, vec3 v, vec3 l, float shift, float ex) {
 	vec3 ts = unit(t + n * shift, t);
@@ -627,13 +641,14 @@ vec4 beard(vec3 p, vec3 q) {
 	float cov = smoothstep(-0.0008, 0.0008, bsd + rag * 0.45);
 	if (cov <= 0.0) { return vec4(0.0); }
 	float px = length(fwidth(p));
-	// tufts a few millimetres across, each leaning its own way
-	float lean = 1.6 * (n3(vec3(q.x * 70.0, q.y * 60.0, 8.0)) - 0.5);
-	float ac = q.x + q.y * (0.35 * sign(q.x) + lean) * 0.6;
-	float tuft = n3(vec3(ac * 170.0, q.y * 95.0, 5.0)) * 0.6 + n3(vec3(ac * 380.0, q.y * 170.0, 2.0)) * 0.4;
-	tuft = mix(smoothstep(0.2, 0.8, tuft), 0.5, smoothstep(0.35, 1.1, px * 380.0));
-	float fine = n3(vec3(ac * 1700.0, q.y * 420.0, q.z * 900.0));
-	fine = mix(fine, 0.5, smoothstep(0.35, 1.1, px * 1700.0));
+	// hairs falling from the cheeks and the lip and drawing in to the chin; tufts a few millimetres across, each leaning
+	// a little its own way (the warp stays far under a tuft's width, or the hairs close into rings)
+	float ac = at2(q.x, q.z + 0.02) * 0.13 * (1.0 + 2.2 * (q.y - MOUTH_Y) * smoothstep(0.0, 0.03, MOUTH_Y - q.y) * -1.0);
+	ac += 0.0035 * (n3(vec3(q.x * 55.0, q.y * 40.0, 8.0)) - 0.5);
+	float tuft = n3(vec3(ac * 190.0, q.y * 34.0, 5.0)) * 0.6 + n3(vec3(ac * 460.0, q.y * 62.0, 2.0)) * 0.4;
+	tuft = mix(smoothstep(0.2, 0.8, tuft), 0.5, smoothstep(0.35, 1.1, px * 460.0));
+	float fine = n3(vec3(ac * 1500.0, q.y * 170.0, 3.0));
+	fine = mix(fine, 0.5, smoothstep(0.35, 1.1, px * 1500.0));
 	float k = 0.55 * tuft + 0.45 * fine;
 	// where it has gone silver
 	float chin = exp(-pw(q.x / 0.036, 2.0)) * smoothstep(MOUTH_Y - 0.008, MOUTH_Y - 0.026, q.y);
@@ -667,22 +682,15 @@ vec3 top_hair(vec3 q, out float al, out float fine) {
 	float far_l = smoothstep(0.25, 0.8, fwidth(lk));
 	tone = mix(tone, 0.97, far_l);
 	round_ = mix(round_, 0.95, far_l);
-	// fine strands broken into short dashes of uneven length along them (long unbroken lines read as wood grain)
+	// fine strands, each fading in and out along itself
 	float s1 = (sa + wob * 0.6) * 160.0;
-	float d1 = al * 26.0 + h3(vec3(floor(s1), 4.0, 1.0)) * 7.0;
-	float g1 = h3(vec3(floor(s1), floor(d1), 5.0));
-	g1 = mix(g1, 0.5, max(smoothstep(0.3, 0.9, fwidth(s1)), smoothstep(0.3, 0.9, fwidth(d1))));
+	float g1 = n3(vec3(s1, al * 9.0, 5.0));
+	g1 = mix(g1, 0.5, smoothstep(0.35, 1.0, fwidth(s1)));
 	float s2 = (sa - wob * 0.3) * 360.0;
-	float d2 = al * 48.0 + h3(vec3(floor(s2), 8.0, 2.0)) * 9.0;
-	float g2 = h3(vec3(floor(s2), floor(d2), 1.0));
-	g2 = mix(g2, 0.5, max(smoothstep(0.3, 0.9, fwidth(s2)), smoothstep(0.3, 0.9, fwidth(d2))));
+	float g2 = n3(vec3(s2, al * 14.0, 1.0));
+	g2 = mix(g2, 0.5, smoothstep(0.35, 1.0, fwidth(s2)));
 	fine = 0.45 * g1 + 0.3 * g2 + 0.25 * clamp((tone - 0.9) / 0.14, 0.0, 1.0);
 	vec3 col = mix(hair_dark_col, hair_col, 0.84 + 0.16 * fine) * tone * round_;
-	// salt and pepper: pale and dark flecks (short dashes), a few darker patches
-	float sp = h3(vec3(floor(s2 * 0.5), floor(d2 * 0.7), 13.0));
-	float fl = 1.0 - max(far_l, smoothstep(0.3, 0.9, fwidth(s2)));
-	col = mix(col, hair_light_col * 1.1, step(0.86, sp) * 0.45 * fl);
-	col = mix(col, hair_dark_col * 1.2, step(sp, 0.08) * 0.35 * fl);
 	col = mix(col, col * 0.85, smoothstep(0.55, 0.8, n3(vec3(sa * 8.0, al * 3.0, 11.0))) * 0.5);
 	// silver and green in it at the front; behind, only a green streak or two
 	float fr = smoothstep(0.0, 0.07, q.z);
@@ -693,31 +701,36 @@ vec3 top_hair(vec3 q, out float al, out float fine) {
 	return col;
 }
 
-vec3 side_hair(vec3 p, out float fine) {
+vec3 side_hair(vec3 p, out float fine, out float tuft) {
 	float k = 1500.0;
 	// short soft dashes (not lines): a little longer down than across
 	float sn = n3(vec3(p.x * k, p.y * 900.0, p.z * k));
 	sn = mix(sn, 0.5, smoothstep(0.4, 1.2, length(fwidth(p)) * k));
-	{
-		// locks swept back and a little down over the ear
-		float ac = p.y * 0.86 + p.z * 0.5;
-		float al2 = p.z * 0.86 - p.y * 0.5;
-		float lk = n3(vec3(ac * 210.0 + 2.0 * n3(vec3(al2 * 26.0, ac * 40.0, 2.0)), al2 * 16.0, 4.0));
-		float lk2 = n3(vec3(ac * 520.0, al2 * 30.0, 9.0));
-		sn = clamp(0.3 * sn + 0.42 * smoothstep(0.1, 0.9, lk) + 0.28 * lk2, 0.0, 1.0);
-	}
-	fine = sn;
-	// silver at the temples and over the ears, a darker grey low at the nape; pale flecks through it
+	// locks swept back over the ear at the sides, falling to the nape behind (two lays of hair, one going over to the other)
 	vec3 q = p - DC;
+	float az = at2(abs(q.x), q.z);
+	float bk = smoothstep(1.75, 2.45, az + 1.2 * (n3(vec3(q.y * 30.0, az * 4.0, 3.0)) - 0.5));
+	// (by direction alone: the shell's bumps in and out must not bend the strands)
+	vec3 u = unit(q / DRV, vec3(0.0, 1.0, 0.0)) * DRV;
+	vec2 ls = vec2(u.y * 0.8 + u.z * 0.6, u.z * 0.8 - u.y * 0.6);
+	vec2 lb = vec2(at2(u.x, -u.z) * 0.125 + 0.012 * sin(u.y * 34.0 + 2.0), u.y);
+	float s1 = n3(vec3(ls.x * 190.0 + 1.2 * n3(vec3(ls.y * 22.0, ls.x * 30.0, 2.0)), ls.y * 15.0, 4.0));
+	float s2 = n3(vec3(ls.x * 560.0, ls.y * 26.0, 9.0));
+	float b1 = n3(vec3(lb.x * 170.0 + 1.6 * n3(vec3(lb.y * 24.0, lb.x * 30.0, 6.0)), lb.y * 17.0, 14.0));
+	float b2 = n3(vec3(lb.x * 520.0, lb.y * 28.0, 19.0));
+	float lk = mix(s1, b1, bk);
+	float lk2 = mix(s2, b2, bk);
+	sn = clamp(0.26 * sn + 0.42 * smoothstep(0.1, 0.9, lk) + 0.32 * lk2, 0.0, 1.0);
+	tuft = lk;
+	fine = sn;
+	// silver at the temples and over the ears, dark behind; pale flecks through it
 	vec3 c = mix(hair_dark_col, hair_col, 0.5 + 0.6 * sn);
-	c = mix(c, mix(hair_col * 0.7, hair_light_col, smoothstep(0.25, 0.95, sn) * 0.85), smoothstep(-0.12, -0.03, q.z) * smoothstep(0.1, 0.045, q.y) * 0.9);
-	float sp = h3(floor(p * 800.0) * 0.015625 + vec3(5.0, 1.0, 0.0));
-	float fl = 1.0 - smoothstep(0.3, 1.0, length(fwidth(p)) * 800.0);
-	c = mix(c, hair_light_col * 1.1, step(0.88, sp) * 0.4 * fl);
+	c = mix(c, mix(hair_col * 0.7, hair_light_col, smoothstep(0.25, 0.95, sn) * 0.85), smoothstep(-0.12, -0.03, q.z) * smoothstep(0.1, 0.045, q.y) * 0.75 * (1.0 - 0.7 * bk));
 	// silver brushed back from the temples with a green cast in it; dark at the nape
 	float tm = smoothstep(-0.075, 0.0, q.z) * smoothstep(-0.06, -0.01, q.y);
 	c = mix(c, mix(hair_col * 1.1, silver_col * 0.9, smoothstep(0.3, 0.8, sn)), tm * 0.7);
-	c = mix(c, green_col * (0.4 + 0.6 * sn), smoothstep(0.56, 0.74, n3(vec3(p.y * 95.0 + p.z * 50.0, p.z * 16.0, 14.0))) * (0.25 + 0.35 * tm));
+	float gs = mix(n3(vec3(ls.x * 120.0, ls.y * 11.0, 14.0)), n3(vec3(lb.x * 110.0, lb.y * 9.0, 24.0)), bk);
+	c = mix(c, green_col * (0.35 + 0.6 * sn), smoothstep(0.6, 0.76, gs) * mix(0.22 + 0.4 * tm, 0.3, bk) * smoothstep(-0.09, -0.03, q.y));
 	return c;
 }
 
@@ -725,7 +738,7 @@ float hl_jit(float az) { return 0.0014 * (n3(vec3(az * 26.0, 1.0, 2.0)) - 0.5) +
 
 // the hair on the scalp (the skin's paint and the shell's, the same): its colour, how much covers, and for the sheen the
 // top's weight, the strands' along-coordinate and their fine variation
-vec4 scalp(vec3 p, vec3 q, out float wt, out float al, out float fine) {
+vec4 scalp(vec3 p, vec3 q, out float wt, out float al, out float fine, out float tuft) {
 	float az = at2(abs(q.x), q.z);
 	float line = hl_tab(az);
 	float top = max(he_tab(az), line + 0.004);
@@ -742,7 +755,7 @@ vec4 scalp(vec3 p, vec3 q, out float wt, out float al, out float fine) {
 	float f1;
 	float f2;
 	vec3 t = top_hair(q, al, f1);
-	vec3 s = side_hair(p, f2);
+	vec3 s = side_hair(p, f2, tuft);
 	fine = mix(f2, f1, wt);
 	vec3 col = mix(s, t, wt);
 	// the hair just at the front line a touch lighter and finer (it thins to the skin)
@@ -751,8 +764,8 @@ vec4 scalp(vec3 p, vec3 q, out float wt, out float al, out float fine) {
 }
 
 // ---- the eyes: t -1 at the inner corner .. 1 the outer; narrow and level, the upper lid straight under the brow
-float lid_up(float t) { float k = max(1.0 - t * t, 0.0); return 0.0064 * pw(k, 0.62) * (1.0 - 0.1 * t) - 0.0004; }
-float lid_lo(float t) { float k = max(1.0 - t * t, 0.0); return -0.0056 * pw(k, 0.75) * (1.0 + 0.12 * t) + 0.0004; }
+float lid_up(float t) { float k = max(1.0 - t * t, 0.0); return 0.0062 * pw(k, 0.5) * (1.0 - 0.1 * t) - 0.0004; }
+float lid_lo(float t) { float k = max(1.0 - t * t, 0.0); return -0.0068 * pw(k, 0.8) * (1.0 + 0.16 * t) + 0.0004; }
 
 vec4 eye(vec2 q, float side, out float wet, out float glow) {
 	wet = 0.0;
@@ -767,7 +780,7 @@ vec4 eye(vec2 q, float side, out float wet, out float glow) {
 	if (din < 0.004) {
 		// a pale green eyeball, a bright iris with a dark rim, a black upright pupil: a low steady glow
 		vec2 iq = q - vec2(-0.0008, 0.0004);
-		float r = length(iq) / 0.0083;
+		float r = length(iq) / 0.0096;
 		vec3 g = white_col * (1.0 - 0.35 * smoothstep(0.55, 1.0, abs(t)));
 		float an = at2(iq.y, iq.x);
 		float fib = n3(vec3(an * 7.0 + 30.0, r * 2.2, 4.0));
@@ -775,7 +788,7 @@ vec4 eye(vec2 q, float side, out float wet, out float glow) {
 		ir = mix(ir, eyes_ring_col, smoothstep(0.74, 0.97, r));
 		float ira = 1.0 - smoothstep(0.98, 1.08, r);
 		g = mix(g, ir, ira);
-		float pd = length(iq / vec2(0.0029, 0.0052)) - 1.0;
+		float pd = length(iq / vec2(0.0035, 0.0043)) - 1.0;
 		float pup = 1.0 - smoothstep(-0.12, 0.12, pd);
 		g = mix(g, vec3(0.008, 0.015, 0.01), pup);
 		float lid = smoothstep(-0.0042, 0.0, q.y - up);
@@ -786,7 +799,7 @@ vec4 eye(vec2 q, float side, out float wet, out float glow) {
 		col = g;
 		wet = 1.0;
 		cov = inside(din);
-		glow = cov * (1.0 - pup) * mix(0.32, 1.0, ira * (1.0 - smoothstep(0.8, 1.0, r))) * (1.0 - 0.5 * lid);
+		glow = cov * (1.0 - pup) * mix(0.16, 1.0, ira * (1.0 - smoothstep(0.8, 1.0, r))) * (1.0 - 0.5 * lid);
 	}
 	// the lash line: a firm dark upper line, thickening to the outer corner; a soft lower one
 	float lw = mix(0.0018, 0.0026, smoothstep(-0.5, 1.0, t));
@@ -814,7 +827,7 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec, inout vec3 emi
 	vec2 so = vec2(ax - EYE.x + 0.0015, f.y - EYE.y);
 	float ring = exp(-pw(so.x / 0.0275, 4.0) - pw((so.y + 0.0015) / 0.0165, 2.0));
 	float bag = exp(-pw((so.x + 0.002) / 0.022, 2.0) - pw((so.y + 0.0135 - 9.0 * so.x * so.x) / 0.0085, 2.0));
-	c = mix(c, c * vec3(0.4, 0.31, 0.36), clamp(ring * 0.88 + bag * 0.5, 0.0, 0.95));
+	c = mix(c, c * vec3(0.27, 0.19, 0.24), clamp(ring * 0.86 + bag * 0.62, 0.0, 0.96));
 	c = mix(c, c * vec3(0.55, 0.47, 0.54), 0.6 * exp(-pw((ax - 0.072) / 0.018, 2.0) - pw((f.y + 0.034 + 0.25 * (0.07 - ax)) / 0.017, 2.0)));
 	// the furrows between his brows, the lines over them, the folds from the nose, the creases under the eyes
 	float ln = exp(-pw((ax - 0.0064 - 0.1 * max(f.y - EYE.y - 0.02, 0.0)) / 0.0013, 2.0)) * exp(-pw((f.y - EYE.y - 0.019) / 0.0105, 2.0)) * 0.75;
@@ -888,7 +901,7 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec, inout vec3 emi
 	crk = max(crk, exp(-pw(d3 / 0.0006, 2.0)) * 0.6);
 	c = mix(c, c * vec3(0.8, 0.72, 0.68), crk * 0.35);
 	// brows: thick, straight and dark brown, low on the brow ridge, drawn as fine hairs; a clean gap between them
-	vec2 bq = vec2(ax - EYE.x + 0.0012, f.y - EYE.y - 0.0165);
+	vec2 bq = vec2(ax - EYE.x + 0.0012, f.y - EYE.y - 0.0152);
 	float bt = bq.x / 0.0285;
 	float arch = 0.001 * exp(-pw((bt - 0.3) / 0.6, 2.0)) - 0.0024 * smoothstep(0.55, 1.1, bt) + 0.0046 * bt - 0.0014 * smoothstep(-0.4, -1.0, bt);   // (heavy and near level, drawn down a little to his nose)
 	float by = bq.y - arch;
@@ -1006,10 +1019,13 @@ void fragment() {
 		float wt;
 		float al;
 		float fine;
-		vec4 h = scalp(rp, q, wt, al, fine);
+		float tuft;
+		vec4 h = scalp(rp, q, wt, al, fine, tuft);
 		if (h.a > 0.0) {
 			hair_c = h.rgb;
 			hair_a = h.a;
+			nv = relief(nv, VERTEX, mix(tuft * 0.004, fine * 0.0022, wt) * h.a);
+			NORMAL = nv;
 			vec3 t_top = strand_dir(VERTEX, nv, al);
 			vec3 t_side = strand_dir(VERTEX, nv, q.y);
 			t_side *= sign(dot(t_side, t_top) + 1e-4);
@@ -1021,19 +1037,24 @@ void fragment() {
 		// the hair under it
 		float seed = vcol.r;
 		float along = UV.y;
-		float s = UV.x * 46.0;
-		float sw = s + 0.5 * sin(along * 5.0 + seed * 9.0);
-		float s1 = h3(vec3(floor(sw), seed * 23.0 + floor(along * 7.0 + seed * 5.0), 1.0)) * (0.82 + 0.18 * sin(fract(sw) * 3.1416));
-		s1 = mix(s1, 0.5, smoothstep(0.3, 0.9, fwidth(sw)));
-		float bw = n3(vec3(UV.x * 9.0, along * 2.0, seed * 31.0));
-		float fine = 0.55 * s1 + 0.45 * bw;
+		float sw = UV.x * 44.0 + 0.9 * sin(along * 5.0 + seed * 9.0);
+		float s1 = n3(vec3(sw, along * 3.0, seed * 23.0));
+		s1 = mix(s1, 0.5, smoothstep(0.35, 1.0, fwidth(sw)));
+		float bw = n3(vec3(UV.x * 15.0 + 0.5 * sin(along * 4.0 + seed * 5.0), along * 1.6, seed * 31.0));
+		float gw = n3(vec3(UV.x * 13.0 + 0.6 * sin(along * 3.0 + seed * 7.0), along * 1.4, seed * 17.0 + 40.0));
+		float fine = 0.5 * s1 + 0.5 * bw;
 		float up = sin(UV.x * 6.2832);
-		float occ = 0.42 + 0.58 * smoothstep(-0.35, 0.45, up);
-		vec3 dk = mix(hair_dark_col, hair_col * 1.25, 0.25 + 0.75 * fine);
-		hair_c = mix(dk, silver_col * (0.42 + 0.7 * fine), clamp(vcol.g * (0.55 + 0.6 * bw), 0.0, 1.0));
-		hair_c = mix(hair_c, green_col * (0.45 + 0.85 * fine), clamp(vcol.b * smoothstep(0.25, 0.6, 1.0 - bw + 0.2 * s1), 0.0, 1.0) * 0.9);
+		float occ = 0.34 + 0.66 * smoothstep(-0.35, 0.5, up);
+		hair_c = mix(hair_dark_col, hair_col * 1.3, 0.2 + 0.8 * fine);
+		// silver and green as streaks through dark hair, never a whole lock of either
+		float sil = smoothstep(0.7 - 0.55 * vcol.g, 1.02 - 0.42 * vcol.g, bw * 0.75 + 0.25 * s1) * smoothstep(0.02, 0.3, vcol.g);
+		float grn = smoothstep(0.7 - 0.5 * vcol.b, 1.02 - 0.38 * vcol.b, gw * 0.8 + 0.2 * s1) * smoothstep(0.02, 0.3, vcol.b);
+		hair_c = mix(hair_c, silver_col * (0.4 + 0.5 * s1), sil * 0.75);
+		hair_c = mix(hair_c, green_col * (0.45 + 0.7 * s1), grn * 0.75);
 		hair_c *= occ * mix(0.7, 1.0, smoothstep(0.0, 0.2, along));
 		hair_a = 1.0;
+		nv = relief(nv, VERTEX, 0.0016 * s1 + 0.0024 * bw);
+		NORMAL = nv;
 		vec3 tn = strand_dir(VERTEX, nv, along);
 		shine = (kk(tn, nv, vv, lv, -0.05, 80.0) * 0.7 + kk(tn, nv, vv, lv, 0.08, 20.0) * 0.3) * (0.6 + 0.6 * fine) * occ;
 	}

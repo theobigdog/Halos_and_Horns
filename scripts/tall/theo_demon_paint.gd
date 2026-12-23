@@ -188,14 +188,14 @@ void fragment() {
 	} else if (part < 2.5) {
 		// the waistcoat: a deeper violet than the lapels, its raised thread catching the light
 		float br = brocade(UV);
-		c = mix(vec3(0.115, 0.035, 0.185), vec3(0.31, 0.135, 0.42), br * 0.62 + 0.22 * mot);
+		c = mix(vec3(0.2, 0.072, 0.3), vec3(0.42, 0.2, 0.54), br * 0.6 + 0.3 * mot);
 		c *= 0.94 + 0.09 * weave(rp, 2400.0) * (1.0 - br);
 		rough = mix(0.42, 0.28, br); spec = 0.55; rim = 0.15;
-		satin = 0.55 + 0.75 * br;
+		satin = 0.6 + 0.6 * br;
 		satin_c = vec3(0.72, 0.42, 0.92);
 		h = br * 0.0009;
 	} else if (part < 3.5) {
-		c = mix(vec3(0.66, 0.59, 0.45), vec3(0.88, 0.82, 0.67), 0.25 + 0.7 * mot) * (0.96 + 0.05 * weave(rp, 2000.0));
+		c = mix(vec3(0.57, 0.51, 0.39), vec3(0.79, 0.73, 0.59), 0.25 + 0.7 * mot) * (0.96 + 0.05 * weave(rp, 2000.0));
 		c = mix(c, vec3(0.52, 0.43, 0.3), smoothstep(0.62, 0.85, fbm(rp * 30.0 + 9.0)) * 0.35);
 		rough = 0.85;
 		h = 0.0018 * fbm(rp * 45.0);
