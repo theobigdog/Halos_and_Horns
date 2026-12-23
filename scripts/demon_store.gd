@@ -2714,8 +2714,8 @@ static func _cauldron(k: Dictionary) -> void:
 		for t in 3:
 			var td := dir.rotated(Vector3.UP, (t - 1) * 0.55)
 			DD._point(iron, at + dir * 0.48 + Vector3(0, 0.03, 0), Vector3(0, 0.03, 0), td.cross(Vector3.UP) * 0.025, at + dir * 0.48 + td * 0.13, IRON_PALE, 4)
-	# the pot: outside up from the base, over the lip, down inside to the brew
-	DD._lathe(iron, [[0.0, 0.3], [0.2, 0.3], [0.38, 0.4], [0.47, 0.6], [0.47, 0.8], [0.42, 0.98], [0.42, 1.0, true], [0.47, 1.02], [0.47, 1.05], [0.44, 1.06], [0.4, 1.02], [0.41, 0.95]], at, 24, IRON)
+	# the pot: outside up from the base, over the lip, down inside to just under the brew (whose edge ends in the iron)
+	DD._lathe(iron, [[0.0, 0.3], [0.2, 0.3], [0.38, 0.4], [0.47, 0.6], [0.47, 0.8], [0.42, 0.98], [0.42, 1.0, true], [0.47, 1.02], [0.47, 1.05], [0.44, 1.06], [0.4, 1.02], [0.41, 0.9]], at, 24, IRON)
 	# the brew, its froth, the bone paddle stirring it round and the bubbles that come up and pop (Ted, Dec 10, T21):
 	# demon_store_brew.gd, all moved by their shaders
 	DSB.build(k, at)

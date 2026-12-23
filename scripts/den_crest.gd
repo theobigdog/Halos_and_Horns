@@ -658,32 +658,47 @@ static func _boss(K, k: Dictionary, path: Callable, rad: Callable, mirror: bool)
 				K._t(st, a, c, d, tones[i], out, uv, uv, uv, tones[i + 1], tones[i])
 
 
-# A crack over the bone: a dark sliver lying on the sheet's own triangles. `line` = [[row, s], ...] (s as in COLS).
+# A crack over the bone: a dark sliver lying on the sheet's own triangles, in short steps so it bends with them (one
+# strip from bend to bend hung up to 16 mm off the bone). `line` = [[row, s], ...] (s as in COLS).
 static func _crack(K, k: Dictionary, pts: Array, line: Array, width: float) -> void:
 	var st: SurfaceTool = K._st(k, "soot")
 	var dark := Color(0.03, 0.02, 0.02)
 	K._flat(st)
 	var n := line.size()
-	line = line.duplicate(true)
-	for q: Array in line:   # (s to a column, with its fraction)
+	var at := []   # [row, column with its fraction, half width] of every bend
+	for i in n:
 		var c := 0
-		while c < COLS.size() - 2 and float(COLS[c + 1]) < float(q[1]):
+		while c < COLS.size() - 2 and float(COLS[c + 1]) < float(line[i][1]):
 			c += 1
-		q[1] = c + (float(q[1]) - float(COLS[c])) / (float(COLS[c + 1]) - float(COLS[c]))
+		var t := float(i) / (n - 1)
+		at.append(Vector3(line[i][0], c + (float(line[i][1]) - float(COLS[c])) / (float(COLS[c + 1]) - float(COLS[c])),
+			width * (1.0 - t * t) * (0.6 + 0.4 * sin(i * 2.3 + 1.0))))
+	const STEPS := 8
 	var pl := Vector3.ZERO
 	var pr := Vector3.ZERO
-	for i in n:
-		var t := float(i) / (n - 1)
-		var p := _on_sheet(pts, line[i][0], line[i][1]) + Vector3(0, 0.002, 0.006)
-		var q := _on_sheet(pts, line[mini(i + 1, n - 1)][0], line[mini(i + 1, n - 1)][1])
-		var o := _on_sheet(pts, line[maxi(i - 1, 0)][0], line[maxi(i - 1, 0)][1])
-		var across := (q - o).cross(Vector3.BACK).normalized() * width * (1.0 - t * t) * (0.6 + 0.4 * sin(i * 2.3 + 1.0))
-		var l := p + across
-		var rr := p - across
+	var pn := Vector3.ZERO
+	for i in (n - 1) * STEPS + 1:
+		var g := mini(i / STEPS, n - 2)
+		var a: Vector3 = at[g]
+		var b: Vector3 = at[g + 1]
+		var q := a.lerp(b, float(i) / STEPS - g)
+		# how far a row and a column go here, and the way out of the bone
+		var dr := (_on_sheet(pts, q.x + 0.15, q.y) - _on_sheet(pts, q.x - 0.15, q.y)) / 0.3
+		var dc := (_on_sheet(pts, q.x, q.y + 0.15) - _on_sheet(pts, q.x, q.y - 0.15)) / 0.3
+		var nrm := dc.cross(dr).normalized()
+		if nrm.z < 0.0:
+			nrm = -nrm
+		# half the width across, turned into rows and columns: both edges lie on the bone
+		var across := (dr * (b.x - a.x) + dc * (b.y - a.y)).cross(nrm).normalized() * q.z
+		var rc := dr.dot(dc)
+		var off := Vector2(across.dot(dr) * dc.dot(dc) - across.dot(dc) * rc, across.dot(dc) * dr.dot(dr) - across.dot(dr) * rc) / (dr.dot(dr) * dc.dot(dc) - rc * rc)
+		var l := _on_sheet(pts, q.x + off.x, q.y + off.y) + nrm * 0.004
+		var rr := _on_sheet(pts, q.x - off.x, q.y - off.y) + nrm * 0.004
 		if i > 0:
-			K._q(st, pl, pr, rr, l, dark, Vector3(0, 0.3, 1))
+			K._q(st, pl, pr, rr, l, dark, pn + nrm)
 		pl = l
 		pr = rr
+		pn = nrm
 
 
 # ---------------------------------------------------------------- the jaws and their teeth

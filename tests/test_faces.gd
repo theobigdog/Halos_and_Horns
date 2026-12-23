@@ -145,7 +145,7 @@ const PROPS := [
 		"prop:rocket_heart", "prop:rocket_horns", "prop:rocket_palm", "prop:rocket_ring", "prop:rocket_small",
 		"prop:rocket_sparkler", "prop:rocket_spiral", "prop:rocket_star", "prop:rocket_willow",
 		"prop:sandbox_excavator", "prop:sandbox_sandcastle", "prop:sandbox_shovel", "prop:server_rack",
-		"prop:stand_mixer", "prop:weapon_angel_spear", "prop:weapon_angel_sword", "prop:weapon_crossbow",
+		"prop:stand_mixer", "prop:weapon_angel_spear", "prop:weapon_angel_sword", "prop:weapon_crossbow", "prop:weapon_lance", "prop:weapon_shield_round",
 		"prop:weapon_demon_blade", "prop:weapon_flail", "prop:weapon_flail_triple", "prop:weapon_greatsword",
 		"prop:weapon_longbow", "prop:weapon_pitchfork", "prop:weapon_quiver", "prop:weaponrack_armed"]
 const WELD := 2000.0          # corners closer than 0.5 mm are one corner
