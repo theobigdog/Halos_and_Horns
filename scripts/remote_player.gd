@@ -271,6 +271,7 @@ func _rebuild() -> void:
 	# below was written over the body's whole transform each frame, and a demon's body is built scaled down
 	# to 60%. Your own was right, so everyone saw a different mix. The pose goes on top of how it was built.)
 	_built = _visual.transform
+	_pose_said = Transform3D(Basis(), Vector3.INF)   # (its next pose counts, the same or not: the box is back upright)
 	add_child(_visual)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
@@ -374,11 +375,34 @@ func play_anim(n: int) -> void:
 # A disguise's roll or tip (Ted, Nov 27), relative to where it stands: eased toward each new one.
 var _pose := Transform3D.IDENTITY
 var _pose_to := Transform3D.IDENTITY
+var _pose_said := Transform3D.IDENTITY   # ...as it came
 var _built := Transform3D.IDENTITY   # the body or disguise as it was built (a demon's body: scaled down)
 
 
+# How far off the ground it stands on it may be drawn. (Dec 22: one sent as 2 m down was nowhere to be seen, and never found.)
+# Going by the corners of the boxes round it, which are lower than it is itself, an honest one is at most 0.43 of its height
+# down (a trowel, going over) and 0.24 m up (a bed): measured for all 432 props. Something of it shows at the very least.
+const POSE_SUNK := 0.45      # of how tall it is, turned like that
+const POSE_RAISED := 0.5     # m
+
+func _on_the_ground(t: Transform3D) -> Transform3D:
+	var h := PropLib.height(form)
+	var lift := (t * Vector3(0.0, h * 0.5, 0.0)).y - h * 0.5
+	var to := clampf(lift, -POSE_SUNK * h, POSE_RAISED)
+	if not t.basis.is_equal_approx(Basis()) and is_instance_valid(_visual) and _visual.is_inside_tree():
+		var r := PropLib.reaches(PropLib.corners(form, _visual, _built), t)
+		to = clampf(lift, lift - r.x - POSE_SUNK * (r.y - r.x), lift - r.x + POSE_RAISED)
+	t.origin.y += to - lift
+	return t
+
+
 func set_pose(t: Transform3D) -> void:
+	if t == _pose_said and form != "":
+		return
+	_pose_said = t
 	_pose_to = t if form != "" else Transform3D.IDENTITY
+	if form != "" and PropLib.TYPES.has(form) and t.is_finite():
+		_pose_to = _on_the_ground(t)
 	if form != "" and PropLib.TYPES.has(form) and _pose_to.basis.is_finite():
 		# (Dec 14) its box lies the way it is drawn (up on edge through a gap, knocked over), so a shot at what you
 		# see hits what is there: the host judges hits on this body

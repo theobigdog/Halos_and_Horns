@@ -24,6 +24,19 @@ class Host extends NetGame:
 		return clock
 
 
+# In place of the network: who a report is from, and what the host sends to whom.
+class Wire extends MultiplayerAPIExtension:
+	var sender := 0
+	var sent := []       # [to, method, arguments]
+	func _rpc(peer: int, _object: Object, method: StringName, args: Array) -> Error:
+		sent.append([peer, str(method), args])
+		return OK
+	func _get_remote_sender_id() -> int:
+		return sender
+	func _get_unique_id() -> int:
+		return 1
+
+
 func check(cond: bool, what: String) -> void:
 	print(("PASS  " if cond else "FAIL  ") + what)
 	if cond:
@@ -39,12 +52,20 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+# A round begins for them (or a minion of theirs comes): a new body.
+func body(rec: Dictionary) -> void:
+	if net.has_method("_new_body"):
+		net._new_body(rec)
+	else:
+		rec["eid"] = net._new_eid()
+
+
 # Someone new in the round, standing at `at` for a second already. (A report handed over like this has no sender: 0.)
 func someone(role: String, at: Vector3, form := "", skills := []) -> Dictionary:
 	net.clock += 100.0
 	var rec: Dictionary = net._new_record("Test")
 	rec["role"] = role
-	rec["eid"] = net._new_eid()
+	body(rec)
 	rec["in_round"] = true
 	if not skills.is_empty():
 		rec["loadout"][role] = skills
@@ -112,6 +133,8 @@ func _run() -> void:
 	_speed()
 	_flight()
 	_edge()
+	await _bodies()
+	await _seen()
 	net.queue_free()
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
@@ -230,3 +253,220 @@ func _edge() -> void:
 	someone("angel", Vector3(line - 1.0, 0, 0))
 	hand_over(func(_t: float) -> Vector3: return Vector3(line + 0.45, 0, 0), 1.0, at_once, thin)
 	check(not net.cheat_log.is_empty(), "...and an angel who says he's a %s is" % thin)
+
+
+# ---- What everybody else is told about a body: nothing that says whose it is (hiding who's a demon isn't the point: they'd
+# have to be told what to draw as a prop) ----
+
+const CLOCKS := {2: 7200.0, 3: 31.0, 4: 550.0, 5: 12000.0, 6: 90.0, 7: 3600.0, 8: 1.0}   # s each of their games has run
+
+func _round_of(wire: Wire) -> void:
+	net.clock += 60.0
+	net.minions.clear()
+	for id in net.peers:
+		var rec: Dictionary = net.peers[id]
+		rec["role"] = "angel" if id in [1, 2] else "demon"
+		body(rec)
+		rec["form"] = "" if id in [1, 2] else "crate"
+		rec["in_round"] = true
+		net._reset_round_mirrors(rec)
+		net._place(rec, Vector3(id * 3.0, 0, 0))
+	net.minions[5] = {"pos": Vector3(0, 0, 9), "yaw": 0.0, "form": "crate", "hp": 100.0, "until": INF, "last_time": net.clock}
+	body(net.minions[5])
+	wire.sent.clear()
+
+
+# Everybody reports where they are, `t` seconds into the round, and the host passes it on. -> what guest 2 is sent.
+func _all_report(wire: Wire, t: float) -> Array:
+	for id in CLOCKS:
+		wire.sender = id
+		var rec: Dictionary = net.peers[id]
+		net.c_state(rec["pos"], 0.0, rec["form"], false, false, Transform3D.IDENTITY, CLOCKS[id] + net.clock + t)
+		if id == 5:
+			if net.has_method("_new_body"):
+				net.c_minion_state(net.minions[5]["pos"], 0.0, CLOCKS[id] + net.clock + t)
+			else:
+				net.c_minion_state(net.minions[5]["pos"], 0.0)
+	wire.sent.clear()
+	net._relay_states()
+	return wire.sent.filter(func(m): return m[0] == 2 and m[1] == "s_states")[0][2][0]
+
+
+func _bodies() -> void:
+	var wire := Wire.new()
+	set_multiplayer(wire, net.get_path())
+	net.peers = {}
+	for id in range(1, 9):
+		net.peers[id] = net._new_record("P%d" % id)
+	var rows_of := {}      # joiner -> which row was theirs, each round
+	var roster_of := {}
+	var look_of := {}
+	var clock_told := {}   # joiner -> how far the time they were passed on with was from their own clock
+	var minion_row: Array = []
+	var player_row: Array = []
+	var ran := 0.0
+	for r in 60:
+		_round_of(wire)
+		var whose := {}
+		for id in net.peers:
+			whose[net.peers[id]["eid"]] = id
+		var began: float = net.clock
+		var first := {}
+		for step in 4:
+			net.clock = began + step * 0.05
+			var rows := _all_report(wire, 0.0)
+			for i in rows.size():
+				var row: Array = rows[i]
+				if not whose.has(row[0]):
+					minion_row = row
+					continue
+				var id: int = whose[row[0]]
+				if id == 1:
+					continue
+				player_row = row
+				if step == 0:
+					rows_of.get_or_add(id, []).append(i)
+					clock_told.get_or_add(id, []).append(float(row[9]) - (CLOCKS[id] + net.clock))
+					first[id] = float(row[9])
+				elif step == 3 and id == 3:
+					ran = maxf(ran, absf(float(row[9]) - float(first[id]) - 0.15))
+		var roster: Array = net._roster_for(2)
+		for i in roster.size():
+			if whose.has(roster[i][0]):
+				roster_of.get_or_add(whose[roster[i][0]], []).append(i)
+		var keys: Array = net._looks().keys()
+		for i in keys.size():
+			if whose.has(int(keys[i])):
+				look_of.get_or_add(whose[int(keys[i])], []).append(i)
+	for what: Array in [[rows_of, "where everybody is"], [roster_of, "who is in the round"], [look_of, "what everybody wears"]]:
+		var most := 0.0
+		for id in what[0]:
+			var all: Array = what[0][id]
+			for i in all:
+				most = maxf(most, float(all.count(i)) / all.size())
+		check(most < 0.45, "%s goes out in no fixed order: nobody has the same row in more than %.0f%% of 60 rounds" % [what[1], most * 100.0])
+	var tells := 0
+	for id in clock_told:
+		var off: Array = clock_told[id]
+		for i in range(1, off.size()):
+			if absf(float(off[i]) - float(off[i - 1])) < 1.0:
+				tells += 1
+	check(tells < 5, "the times passed on say nothing about how long a player's game has been running (%d of %d rounds do)" % [tells, 59 * 6])
+	check(ran < 0.001, "...and still say how much time passed between two of them (off by %.4f s)" % ran)
+	check(minion_row.map(func(v): return typeof(v)) == player_row.map(func(v): return typeof(v)) and minion_row.size() == player_row.size(),
+			"a minion's row is made as a player's is (%d and %d entries)" % [minion_row.size(), player_row.size()])
+	check(float(minion_row[-1]) >= 0.0, "...with a time on it")
+
+
+# ---- Junk that would leave a disguise where nobody can see it ----
+
+# A demon runs along for `secs` as a crate and says `at.call(true time)` and `pose` with it. How another guest sees them:
+# [how far behind they are drawn at most, once it has begun; how much of the crate shows above the floor at the end, m].
+func _watched(wire: Wire, secs: float, at: Callable, pose := Transform3D.IDENTITY, form := "crate") -> Array:
+	var other: Node = NetGame.new()
+	other.main = main
+	net.clock += 60.0
+	net.peers = {1: net._new_record("Host"), 2: net._new_record("Watcher"), 3: net._new_record("Runner")}
+	for id in [1, 2, 3]:
+		var rec: Dictionary = net.peers[id]
+		rec["role"] = "demon"
+		body(rec)
+		rec["form"] = form
+		rec["in_round"] = true
+		net._reset_round_mirrors(rec)
+		net._place(rec, Vector3(-20, 0, id * 6.0))
+	net.minions.clear()
+	other.my_eid = net.peers[2]["eid"]
+	var eid: int = net.peers[3]["eid"]
+	var behind := 0.0
+	var from := Time.get_ticks_usec()
+	var clock: float = net.clock
+	var told := 0.0
+	while true:
+		var t := (Time.get_ticks_usec() - from) / 1000000.0
+		if t > secs:
+			break
+		net.clock = clock + t
+		var here := Vector3(-20.0 + 4.0 * t, 0, 18)
+		if t >= told:
+			told = t + 1.0 / RATE
+			wire.sender = 3
+			net.c_state(here, 0.0, form, false, false, pose, at.call(500.0 + t))
+			wire.sent.clear()
+			net._relay_states()
+			for m in wire.sent:
+				if m[0] == 2 and m[1] == "s_states":
+					other.s_states(m[2][0])
+		await process_frame
+		if t > 1.0 and other.remotes.has(eid):
+			behind = maxf(behind, (other.remotes[eid]._smoothed()[0] as Vector3).distance_to(here))
+	var out := [behind, 0.0]
+	if other.remotes.has(eid):
+		var look: Node3D = other.remotes[eid]._visual
+		var top := -INF
+		for mi: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
+			var b: Basis = mi.global_transform.basis
+			if b.is_finite() and absf(b.determinant()) > 0.000001:
+				var box: AABB = mi.global_transform * mi.get_aabb()
+				top = maxf(top, box.end.y)
+		out[1] = maxf(top, 0.0)
+	for e in other.remotes:
+		other.remotes[e].queue_free()
+	other.free()
+	return out
+
+
+func _seen() -> void:
+	var wire: Wire = get_multiplayer(net.get_path())
+	var honest := func(t: float) -> float: return t
+	var fine: Array = await _watched(wire, 2.0, honest)
+	check(fine[0] < 1.0 and fine[1] > 0.5, "a crate moving along is drawn at most %.2f m behind, %.2f m of it above the floor" % fine)
+	for junk: Array in [
+			["that says the end of time once", func(t: float) -> float: return 1e12 if t < 500.05 else t],
+			["whose clock stands still", func(_t: float) -> float: return 500.0],
+			["whose clock runs backwards", func(t: float) -> float: return 2000.0 - t],
+			["whose clock is an hour ahead every other time", func(t: float) -> float: return t + (3600.0 if int(t * RATE) % 2 == 0 else 0.0)],
+			["whose clock isn't a number", func(_t: float) -> float: return NAN],
+			["whose clock stops after half a second", func(t: float) -> float: return minf(t, 500.5)]]:
+		var got: Array = await _watched(wire, 2.0, junk[1])
+		check(got[0] < 1.5, "a disguise %s doesn't freeze for the others: at most %.2f m behind" % [junk[0], got[0]])
+	var on_end := Basis(Vector3.RIGHT, PI * 0.5)
+	for junk: Array in [
+			["a turn of all zeros", Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)],
+			["a turn squashed flat", Transform3D(Basis(Vector3.RIGHT, Vector3.RIGHT, Vector3.BACK), Vector3.ZERO)],
+			["a turn that isn't a number", Transform3D(Basis(Vector3.RIGHT, Vector3.UP * NAN, Vector3.BACK), Vector3.ZERO)],
+			["its look 2 m down", Transform3D(Basis(), Vector3.DOWN * 2.0)],
+			["its look turned, and 2 m down", Transform3D(on_end, Vector3.DOWN * 2.0)],
+			["its look far off to the side", Transform3D(Basis(), Vector3(500, 0, 0))]]:
+		var got: Array = await _watched(wire, 1.2, honest, junk[1])
+		check(got[1] > 0.4, "a crate that sends %s can be seen all the same (%.2f m of it above the floor)" % [junk[0], got[1]])
+	# ...and one that's honest is shown just as it is, whatever it is and however it goes over
+	var player: Node3D = main.player
+	main.role = "demon"
+	player.set_role("demon")
+	player.set_physics_process(false)
+	var worst := 0.0
+	var of := ""
+	var other: Node3D = load("res://scripts/remote_player.gd").new()
+	main.add_child(other)
+	for t: String in ["crate", "weapon_lance", "tool_trowel", "furniture/bed_double_A", "tool_tape", "restaurant/food_dinner", "restaurant/table_round_A", "bookcase_tall_holy"]:
+		player.possessed_type = t
+		player._apply_form()
+		other.apply_state(Vector3(0, 60, 0), 0.0, t, "demon")
+		for axis: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3(1, 0, 1).normalized()]:
+			for turn: float in [0.5, 1.0, 1.5]:
+				player._tumble = Basis()
+				player._pose_lift = 0.0
+				player._tip_axis = axis
+				player._tip_left = turn * PI
+				for i in 100:
+					player._last_pose_pos = player.global_position
+					player._update_prop_pose(1.0 / 60.0, false)
+					var mine: Transform3D = player.prop_pose()
+					other.set_pose(NetGame._clean_pose(mine, t))
+					var off: float = mine.origin.distance_to(other._pose_to.origin)
+					if off > worst:
+						worst = off
+						of = t
+	check(worst < 0.002, "eight props going over every way are shown to the others just as they are (at most %.4f m off%s)" % [worst, "" if of == "" else ", " + of])
+	player.unpossess()

@@ -596,6 +596,38 @@ static func half_width(type_name: String) -> float:
 	return d["radius"]
 
 
+static var _corners := {}      # prop type -> the corners of the boxes round each of its look's meshes
+
+# `v`: one of its looks, somewhere on the map; `built`: that look's own transform, before anything turned it. (The boxes
+# round its meshes, not the meshes' points: those would have to be fetched back from the graphics card, a dropped frame
+# the first time a disguise goes over that a real prop going over doesn't cost.)
+static func corners(type_name: String, v: Node3D, built: Transform3D) -> PackedVector3Array:
+	if _corners.has(type_name):
+		return _corners[type_name]
+	var pts := PackedVector3Array()
+	var inv := built * v.global_transform.affine_inverse()   # (at the size it is, not the size it was modelled)
+	for mi: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh != null and mi.visible:
+			var box := mi.get_aabb()
+			for i in 8:
+				pts.append(inv * mi.global_transform * box.get_endpoint(i))
+	if pts.is_empty():
+		var d := dims(type_name)
+		for i in 8:
+			pts.append(AABB(Vector3(-d.x * 0.5, 0.0, -d.z * 0.5), d).get_endpoint(i))
+	_corners[type_name] = pts
+	return pts
+
+
+# How low and how high those points reach (x, y), turned and moved like `t`.
+static func reaches(pts: PackedVector3Array, t: Transform3D) -> Vector2:
+	var out := Vector2(INF, -INF)
+	for q in t * pts:
+		out.x = minf(out.x, q.y)
+		out.y = maxf(out.y, q.y)
+	return out
+
+
 # Half its height when turned like `b`: how far the middle of its collision shape stands above its lowest point.
 # (Dec 14: a disguise squeezing through a gap stands on edge, and its shape turns with it: player._fit_to_gaps,
 # remote_player.set_pose.)

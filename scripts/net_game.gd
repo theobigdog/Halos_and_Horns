@@ -253,6 +253,44 @@ func _new_eid() -> int:
 	return e
 
 
+# A body gets its number, and a clock of its own with it, both started at random (a player for a round, or a minion).
+# (Dec 22: the time each position was true went on to the others by the sender's own clock, as it came. That says how long
+# their game has been running, so somebody could be told by it round after round, whatever they were disguised as.)
+func _new_body(rec: Dictionary) -> void:
+	rec["eid"] = _new_eid()
+	rec["at_base"] = randf_range(0.0, 100000.0)
+	rec["at"] = -1.0
+	rec.erase("at_first")
+	rec.erase("pose")
+
+
+# `at`, by the sender's clock, on that body's own. -1 (it is timed as it arrives) for none, or one that can't be right:
+# standing still, going back, or further ahead than the time that has really passed. One of those, passed on, left
+# them standing where they were on everybody else's screen, for good.
+const AHEAD := 3.0   # s: how much longer the first report may have been on the way than any after it
+
+static func body_time(rec: Dictionary, at: float, t: float) -> float:
+	if not is_finite(at) or at < 0.0:
+		return -1.0
+	if not rec.has("at_first"):
+		rec["at_first"] = at
+		rec["at_since"] = t
+		rec["at_ran"] = 0.0
+		return rec["at_base"]
+	var ran: float = at - float(rec["at_first"])
+	if ran <= float(rec["at_ran"]) or ran > t - float(rec["at_since"]) + AHEAD:
+		return -1.0
+	rec["at_ran"] = ran
+	return float(rec["at_base"]) + ran
+
+
+# The same for the host's own body, or minion: now.
+static func _own_time(rec: Dictionary) -> float:
+	if not rec.has("at_first"):
+		rec["at_first"] = tick_time()
+	return float(rec["at_base"]) + tick_time() - float(rec["at_first"])
+
+
 @rpc("any_peer", "call_remote", "reliable")
 func c_hello(player_name: String, version: int, angel_skills: Array, demon_skills: Array, outfits := {}) -> void:
 	if not is_host:
@@ -645,7 +683,7 @@ func start_round(by_itself := false) -> void:
 		rec["role"] = "angel" if i < angel_count else "demon"
 		if forced_roles.has(rec["name"]):
 			rec["role"] = forced_roles[rec["name"]]
-		rec["eid"] = _new_eid()
+		_new_body(rec)
 		rec["form"] = ""
 		rec["aura_until"] = 0.0
 		rec["health"] = DEMON_HEALTH
@@ -741,6 +779,7 @@ func _roster_for(viewer_id: int) -> Array:
 	for owner in minions:
 		if owner != viewer_id:
 			roster.append([minions[owner]["eid"], "", "demon"])
+	roster.sort()   # (by the bodies' numbers: _states_for)
 	return roster
 
 
@@ -1037,6 +1076,7 @@ func _looks() -> Dictionary:
 	for owner in minions:
 		if peers.has(owner):
 			out[minions[owner]["eid"]] = peers[owner].get("outfits", _clean_outfits({}))["demon"]
+	out.sort()   # (by the bodies' numbers: _states_for)
 	return out
 
 
@@ -1192,7 +1232,7 @@ func _add_late_joiner(id: int, role := "angel") -> void:
 	rec["role"] = role   # late joiners hunt (unless they're joining a solo demon's round)
 	rec["redeemed"] = false
 	_reset_round_mirrors(rec)
-	rec["eid"] = _new_eid()
+	_new_body(rec)
 	rec["form"] = ""
 	rec["in_round"] = true
 	_xp_join(rec)   # (unlocks: a late joiner's XP counts from now)
@@ -1391,7 +1431,7 @@ func _host_tick(delta: float) -> void:
 	var me: Dictionary = peers[1]
 	if me["in_round"]:
 		me["pos"] = main.player.global_position
-		me["at"] = tick_time()
+		me["at"] = _own_time(me)
 		me["valid_pos"] = me["pos"]
 		me["yaw"] = main.player.shown_yaw()
 		if me.get("form", "") != main.player.possessed_type:
@@ -1404,6 +1444,7 @@ func _host_tick(delta: float) -> void:
 	if minions.has(1) and is_instance_valid(main.player.minion):
 		minions[1]["pos"] = main.player.minion.global_position
 		minions[1]["yaw"] = main.player.minion.rotation.y
+		minions[1]["at"] = _own_time(minions[1])
 	for owner in minions.keys():
 		if now() > minions[owner]["until"]:
 			_minion_gone(owner, true)
@@ -1418,20 +1459,7 @@ func _relay_states() -> void:
 	for viewer in _client_ids():
 		if not peers[viewer]["in_round"]:
 			continue
-		var states := []
-		for id in peers:
-			var rec: Dictionary = peers[id]
-			if id == viewer or not rec["in_round"]:
-				continue
-			if peers[viewer]["role"] == "angel" and _is_vanished(id):
-				continue   # invisible: angels get nothing about this demon
-			states.append([rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
-					rec.get("pose", Transform3D.IDENTITY), float(rec.get("at", -1.0))])
-		for owner in minions:
-			if owner != viewer:
-				var m: Dictionary = minions[owner]
-				states.append([m["eid"], m["pos"], m["yaw"], m["form"], "demon", _minion_aura(owner), false])
-		s_states.rpc_id(viewer, states)
+		s_states.rpc_id(viewer, _states_for(viewer))
 	# The host's own screen.
 	for id in peers:
 		var rec: Dictionary = peers[id]
@@ -1445,14 +1473,41 @@ func _relay_states() -> void:
 			remotes[minions[owner]["eid"]].set_aura(_minion_aura(owner))
 
 
-# A disguise's roll / tip (player.prop_pose): only a turn and a small lift, nothing else (it's just a look).
-func _clean_pose(v) -> Transform3D:
-	if typeof(v) != TYPE_TRANSFORM3D:
+# Everybody's body as this viewer may see it, one row each. In the order of the bodies' numbers, which are random and new
+# every round: they used to go out in the order people had joined, so the third row was the third to join, disguised or
+# not, round after round (Dec 22). A minion's row is made just as a player's is (it had three things fewer in it).
+func _states_for(viewer: int) -> Array:
+	var states := []
+	for id in peers:
+		var rec: Dictionary = peers[id]
+		if id == viewer or not rec["in_round"]:
+			continue
+		if peers[viewer]["role"] == "angel" and _is_vanished(id):
+			continue   # invisible: angels get nothing about this demon
+		states.append([rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
+				rec.get("pose", Transform3D.IDENTITY), float(rec.get("at", -1.0))])
+	for owner in minions:
+		if owner != viewer:
+			var m: Dictionary = minions[owner]
+			states.append([m["eid"], m["pos"], m["yaw"], m["form"], "demon", _minion_aura(owner), false, false,
+					Transform3D.IDENTITY, float(m.get("at", -1.0))])
+	states.sort()
+	return states
+
+
+# A disguise's roll / tip (player.prop_pose): a turn about its middle, and how far the look is raised for it, nothing else (it's
+# just a look). A turn that is all zeros, or inside out, is no turn: it drew nothing at all on the others' screens (Dec 22).
+# How far down it may be is for whoever draws it (remote_player.set_pose).
+static func _clean_pose(v, form: String) -> Transform3D:
+	if typeof(v) != TYPE_TRANSFORM3D or not PropLib.TYPES.has(form):
 		return Transform3D.IDENTITY
 	var t: Transform3D = v
-	if not t.basis.is_finite() or not t.origin.is_finite():
+	if not t.is_finite() or not t.basis.determinant() > 0.1:
 		return Transform3D.IDENTITY
-	return Transform3D(t.basis.orthonormalized(), t.origin.limit_length(2.0))
+	var b := t.basis.orthonormalized()
+	var mid := Vector3(0.0, PropLib.height(form) * 0.5, 0.0)
+	var lift := clampf((b * mid + t.origin).y - mid.y, -2.0, 2.0)
+	return Transform3D(b, mid - b * mid + Vector3.UP * lift)
 
 
 func _is_sneaking(id: int) -> bool:
@@ -1551,7 +1606,7 @@ func s_states(states: Array) -> void:
 		r.set_aura(st[5] if st.size() > 5 else "")
 		r.set_flying(st.size() > 6 and st[6])
 		r.set_crouch(st.size() > 7 and st[7])
-		r.set_pose(_clean_pose(st[8]) if st.size() > 8 else Transform3D.IDENTITY)
+		r.set_pose(_clean_pose(st[8], str(st[3])) if st.size() > 8 else Transform3D.IDENTITY)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -1571,7 +1626,7 @@ func _send_state() -> void:
 	var p = main.player
 	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking, p.prop_pose(), tick_time())
 	if is_instance_valid(p.minion):
-		c_minion_state.rpc_id(1, p.minion.global_position, p.minion.rotation.y)
+		c_minion_state.rpc_id(1, p.minion.global_position, p.minion.rotation.y, tick_time())
 
 
 # ---------------- movement checks (host) ----------------
@@ -1628,8 +1683,6 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var rec: Dictionary = peers[id]
 	if not pos.is_finite() or not is_finite(yaw):
 		return   # (junk numbers: nothing to check, nothing to pass on)
-	if not is_finite(at) or at < 0.0:
-		at = -1.0   # (only a look: a junk time just means it is timed as it arrives)
 	var t := now()
 	if from_before_move(rec, pos, t):
 		return
@@ -1703,11 +1756,11 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if form != rec.get("form", ""):
 		rec["rocket_form"] = ""   # (changed form: a rocket in the air is called off)
 	rec["form"] = form
-	rec["pose"] = _clean_pose(pose) if form != "" else Transform3D.IDENTITY
+	rec["pose"] = _clean_pose(pose, form)
 	rec["last_time"] = t
-	rec["at"] = at
+	rec["at"] = body_time(rec, at, t)   # (only for how smoothly it's drawn: nothing is judged by it)
 	if remotes.has(rec["eid"]):
-		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], at)
+		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"])
 	_check_flight(id, rec, pos, flying, passed, t)
 
 
@@ -2213,8 +2266,9 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 	var form := ""
 	if form_index >= 0 and form_index < types.size() and main.map_has_prop_type(types[form_index]):
 		form = types[form_index]
-	var m := {"eid": _new_eid(), "pos": main.ground_below(point + Vector3.UP), "yaw": rec["yaw"],
+	var m := {"pos": main.ground_below(point + Vector3.UP), "yaw": rec["yaw"],
 		"form": form, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now()}
+	_new_body(m)
 	minions[owner] = m
 	_send_looks()   # (the minion dresses like its owner)
 	if owner != 1:
@@ -2227,7 +2281,7 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func c_minion_state(pos: Vector3, yaw: float) -> void:
+func c_minion_state(pos: Vector3, yaw: float, at := -1.0) -> void:
 	if not is_host:
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -2243,8 +2297,9 @@ func c_minion_state(pos: Vector3, yaw: float) -> void:
 	m["last_time"] = t
 	m["pos"] = pos
 	m["yaw"] = yaw
+	m["at"] = body_time(m, at, t)
 	if remotes.has(m["eid"]):
-		remotes[m["eid"]].apply_state(pos, yaw, m["form"], "demon")
+		remotes[m["eid"]].apply_state(pos, yaw, m["form"], "demon", m["at"])
 
 
 # An angel hit a minion: same hit marker and sound as hitting a real demon, and

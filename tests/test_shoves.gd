@@ -98,11 +98,35 @@ func drawn(n: Node3D) -> Transform3D:
 	return Transform3D(b, xf.origin + b * Vector3(0.0, PropLib.height(t) * 0.5, 0.0))
 
 
+# How everybody else is shown them, against how they look to themselves: the furthest apart so far (m, and radians).
+# (remote_player.gd keeps a disguise's look on the ground: an honest one is never moved by it.)
+var others_off := 0.0
+var _other: Node3D
+
+func as_others_see() -> void:
+	if player.possessed_type == "":
+		return
+	if _other == null:
+		_other = load("res://scripts/remote_player.gd").new()
+		main.add_child(_other)
+		_other.collision_layer = 0
+		_other.collision_mask = 0
+	var t: String = player.possessed_type
+	if _other.form != t:
+		_other.apply_state(Vector3(0, 60, 0), 0.0, t, "demon")
+	var mine: Transform3D = player.prop_pose()
+	_other.set_pose(load("res://scripts/net_game.gd")._clean_pose(mine, t))
+	var theirs: Transform3D = _other._pose_to
+	others_off = maxf(others_off, maxf(mine.origin.distance_to(theirs.origin), mine.basis.get_rotation_quaternion().angle_to(theirs.basis.get_rotation_quaternion())))
+
+
 # Every step's look of each, for `steps`: [[Transform3D, ...] for each].
 func watch(them: Array, steps: int) -> Array:
 	var out := them.map(func(n): return [drawn(n)])
 	for i in steps:
 		await physics_frame
+		if player in them:
+			as_others_see()
 		for j in them.size():
 			out[j].append(drawn(them[j]))
 	return out
@@ -154,6 +178,7 @@ func _run() -> void:
 		await _by_himself()
 		await _in_the_way()
 		await _kicked()
+	check(others_off < 0.002, "everybody else is shown each of these just as he sees himself (at most %.4f off)" % others_off)
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
 	quit(1 if failures > 0 else 0)
