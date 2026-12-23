@@ -23,7 +23,7 @@ demon_skills 27 18
 drop 29 36
 dungeon 24 6
 eaves 46 38
-edges 28 50
+edges 32 43
 effects 94 20
 faces 514 314
 fall_net.sh 6 55
@@ -33,7 +33,7 @@ foam_cloud 61 26
 gameplay 163 24
 grant_codes 253 7
 ground_pull 22 43
-ground_shapes 51 15
+ground_shapes 54 15
 heads 8 136
 home_facing 18 14
 hoop_play 63 43
