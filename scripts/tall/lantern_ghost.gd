@@ -114,6 +114,10 @@ static func hull() -> PackedVector3Array:
 	return LGH.hull()
 
 
+static func worn_hull() -> PackedVector3Array:
+	return LGH.worn_hull()
+
+
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return LGH.crown(hull_pts, LGH.spectral())
 

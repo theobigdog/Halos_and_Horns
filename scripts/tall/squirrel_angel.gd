@@ -77,6 +77,12 @@ static func hull() -> PackedVector3Array:
 	return SH.hull()
 
 
+# How much further back than his hull says a disc behind the head has to stand (Characters.tilt_crown), in meters: his neck's
+# fur.
+static func crown_behind() -> float:
+	return 0.014
+
+
 # ---------------- small tools ----------------
 
 static func g(x: float, s: float) -> float:

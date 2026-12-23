@@ -92,6 +92,18 @@ static func hull() -> PackedVector3Array:
 	return out
 
 
+# The same with the back of the skull further down (but no snout), for a crown that lies on the head (Characters.crown_hull): a
+# band sits lower behind than hull() reaches.
+static func worn_hull() -> PackedVector3Array:
+	head_mesh()
+	var out := PackedVector3Array()
+	var to_bone := K.space("head")
+	for p: Vector3 in (_cache["head_pts"] as PackedVector3Array):
+		if p.y > C.y + 0.045 or (p.z < C.z and p.y > C.y - 0.06):
+			out.append(to_bone * grow(p))
+	return out
+
+
 # ---------------- small tools ----------------
 
 static func g(x: float, s: float) -> float:

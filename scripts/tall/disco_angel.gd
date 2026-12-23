@@ -61,6 +61,12 @@ static func hull() -> PackedVector3Array:
 	return H.hull()
 
 
+# How much further back than his hull says a disc behind the head has to stand (Characters.tilt_crown), in meters: the fuzz
+# of his afro.
+static func crown_behind() -> float:
+	return 0.015
+
+
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return HALO.crown(hull_pts)
 

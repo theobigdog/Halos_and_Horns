@@ -84,6 +84,10 @@ static func hull() -> PackedVector3Array:
 	return VH.hull()
 
 
+static func worn_hull() -> PackedVector3Array:
+	return VH.worn_hull()
+
+
 # ---------------- small tools ----------------
 
 static func g(x: float, s: float) -> float:
