@@ -565,7 +565,8 @@ static func _ground_past_river(n: Node3D, land: Land, low: bool, haze) -> void:
 		prev = row
 		land.rows.append([row, turn])
 	var Isle = load("res://scripts/ash_isle.gd")
-	var code: String = Isle.OUTLINE + GROUND_SHADER.replace("float d = max(abs(p.x), abs(p.y)) - half_size;", "vec2 bank = lines(p).ba;\n	float d = (length(p) - bank.r) * bank.g;") \
+	# (Windows checks this file out with \r\n line ends: with the \r left in, the floor_col line was never found and stayed)
+	var code: String = Isle.OUTLINE + GROUND_SHADER.replace("\r", "").replace("float d = max(abs(p.x), abs(p.y)) - half_size;", "vec2 bank = lines(p).ba;\n	float d = (length(p) - bank.r) * bank.g;") \
 			.replace("	c = mix(floor_col, c, smoothstep(0.3, 3.5, d));\n", "")
 	var m := _ground_mat("ground_isle", code, land, haze)
 	m.set_shader_parameter("outline", land.isle.texture())
