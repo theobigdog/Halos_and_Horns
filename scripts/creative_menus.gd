@@ -121,7 +121,7 @@ static func rows(entries: Array) -> Array:
 # a kind added later and not put in one here shows under "More" (tests check there are none).
 const GROUND_GROUPS := [
 	["Grass, dirt and sand", ["grass", "dirt", "gravel", "sand", "earth", "earth_rocky",
-			"earth_weeds", "red_earth"]],
+			"earth_weeds", "red_earth", "bark_chips"]],
 	["Garden beds and paths", ["landscaping", "flowerbed", "stepping_stones"]],
 	["Tile floors", ["marble", "granite"]],
 	["Paving and sidewalks", ["paving", "crazy", "cobbles", "pavers", "sidewalk", "concrete", "asphalt"]],

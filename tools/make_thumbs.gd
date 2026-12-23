@@ -62,6 +62,7 @@ func _run() -> void:
 	for gk in GroundBlock.KINDS:
 		var g: String = gk
 		jobs.append([file_key("ground:" + g), func(): return GroundBlock.make(g, _ground_thumb_size(g), Color(0.62, 0.68, 0.76) if g.begins_with("foam_") else Color.WHITE)])   # (white foam came out a white blot in this light)
+	jobs.append([file_key("ground:" + GroundBlock.GrassGrowth.PRESET), func(): return GroundBlock.make("grass", _ground_thumb_size("grass"), Color.WHITE, 0, false, [], GroundBlock.GrassGrowth.KEMPT)])
 	for bk in HollowBuildings.KINDS:
 		var hk: String = bk
 		jobs.append([file_key("building:" + hk), func(): return HollowBuildings.make(hk, 0)])

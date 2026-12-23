@@ -929,6 +929,8 @@ func _new_piece(kind: String, at: Vector3) -> Dictionary:
 		if GroundBlock.DEFAULT_SIZES.has(kind.substr(7)):   # (a lot: five stalls; spots: one; plain: a slab)
 			var dsz: Vector3 = GroundBlock.DEFAULT_SIZES[kind.substr(7)]
 			p["size"] = [dsz.x, dsz.y, dsz.z]
+		if kind.substr(7) == GroundBlock.GrassGrowth.PRESET:
+			p.merge({"look": 0, "grow": GroundBlock.GrassGrowth.KEMPT}, true)
 	elif kind.begins_with("building:"):
 		p = {"type": "building", "kind": kind.substr(9), "look": 3 if kind.substr(9) == "sign_speed" else 0, "pos": [at.x, at.y, at.z]}
 	elif kind.begins_with("model:"):
@@ -4732,6 +4734,7 @@ func _build_ui() -> void:
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	built_in.append(["Water (still to a river)", "water", ["Ground"]])
+	built_in.append([GroundBlock.label(GroundBlock.GrassGrowth.PRESET), "ground:" + GroundBlock.GrassGrowth.PRESET, ["Ground", "Plants/landscaping"]])   # (grass, its slider at the kempt lawn: found by name)
 	# (the old "Sidewalk" piece is the "Sidewalk" ground block now: Nov 28)
 	for gk in GroundBlock.KINDS:
 		if gk in GroundBlock.OLD_GRASS:   # (the one Grass has a slider now: Dec 21)
@@ -4747,7 +4750,7 @@ func _build_ui() -> void:
 			gcats = GroundBlock.EDGE_CATS.get(gk, ["Ground", "Plants/landscaping", "Fences/pillars/walls"])   # (the quartz and hellfire ones also in the gardens: Dec 16)
 		elif gk in GroundBlock.HELL:
 			gcats = ["Ground", "Hell garden"]
-		elif gk in ["grass", "landscaping", "flowerbed"]:
+		elif gk in ["grass", "landscaping", "flowerbed", "bark_chips"]:
 			gcats = ["Ground", "Plants/landscaping"]
 		built_in.append([GroundBlock.label(gk), "ground:" + gk, gcats])
 	built_in.append(["Light", "light", ["Lighting"]])
@@ -5290,8 +5293,9 @@ func _build_ui() -> void:
 	_inspector.add_child(flow_row)
 	_rows["water_flow"] = flow_row
 	# Grass, from moss to a field of wildflowers (Dec 21: grass_growth.gd), and how fast a light-up dance floor changes
-	_grow_slider = _worded_slider("grass_grow", "Growth", GroundBlock.GrassGrowth.MOST, "grow", GroundBlock.GrassGrowth.words,
-			"Left end: moss only, no blades of grass. Right end: tall grass full of wildflowers. In between: a lawn, then unkempt grass, then a meadow")
+	_grow_slider = _worded_slider("grass_grow", "Growth", GroundBlock.GrassGrowth.STOPS.size() - 1, "grow", GroundBlock.GrassGrowth.stop_words,
+			"Left end: moss only, no blades of grass. Right end: tall grass full of wildflowers. In between: a kempt lawn (like a golf course), an ordinary lawn, then unkempt grass, then a meadow",
+			GroundBlock.GrassGrowth.at_stop)
 	_tempo_slider = _worded_slider("dance_tempo", "Speed", HollowBuildings.DanceFloor.TEMPOS.size() - 1, "tempo", HollowBuildings.DanceFloor.tempo_words,
 			"Left end: stopped, the lights hold still. The mark in the middle is the usual speed. Everyone sees the same squares at the same moment")
 	_tempo_slider.tick_count = 3   # (a mark at each end and at the usual speed)
@@ -5682,7 +5686,8 @@ func _filter_palette(text: String) -> void:
 
 
 # A row with a slider that sets one of the selected piece's keys (0 to `most`) and says where it stands in words.
-func _worded_slider(row: String, title: String, most: int, key: String, words: Callable, tip: String) -> HSlider:
+# (`value`: what a place on it is stored as, when that isn't its number.)
+func _worded_slider(row: String, title: String, most: int, key: String, words: Callable, tip: String, value := Callable()) -> HSlider:
 	var box := HBoxContainer.new()
 	_label(box, title)
 	var sl := HSlider.new()
@@ -5700,7 +5705,7 @@ func _worded_slider(row: String, title: String, most: int, key: String, words: C
 	sl.value_changed.connect(func(v: float):
 		said.text = " " + str(words.call(int(v)))
 		if not _spin_sync:
-			set_value(selected, key, int(v), row))
+			set_value(selected, key, value.call(int(v)) if value.is_valid() else int(v), row))
 	_inspector.add_child(box)
 	_rows[row] = box
 	return sl
@@ -6317,7 +6322,7 @@ func _sync_inspector() -> void:
 	var grow := GroundBlock.grow_of(p)   # (an older messy or meadow piece shows about where it stands, and changes only once this is moved)
 	_rows["grass_grow"].visible = grow >= 0
 	if grow >= 0:
-		_show_slider(_grow_slider, grow)
+		_show_slider(_grow_slider, GroundBlock.GrassGrowth.stop_of(grow))
 	_rows["dance_tempo"].visible = t == "building" and str(p.get("kind", "")) == "dance_floor"
 	if _rows["dance_tempo"].visible:
 		_show_slider(_tempo_slider, int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))
