@@ -724,12 +724,12 @@ void fragment() {
 		float pale = smoothstep(0.3, 0.7, col.g);
 		float rim = pow(1.0 - clamp(dot(N, VIEW), 0.0, 1.0), 3.0);
 		col *= 0.78 + 0.3 * n3(vec3(cy.xy * 2.0, v * 4.0) + sd);
-		col *= 1.0 + 9.0 * h0 * (4.0 + 6.0 * pale);
+		col *= 1.0 + 9.0 * h0 * (4.0 + 0.5 * pale);
 		col += vec3(0.27, 0.29, 0.33) * (sheen * 0.85 + rim * 0.5) * mix(1.0, 0.3, pale);
 		rough = mix(0.32, 0.25, al);
 		spec = 0.55;
 		back = col * 0.35 * pale;
-	} else if (mode == 77) {               // a country loaf (u, v metres out from its crown; alpha 1 floured crust, 0.6 bare, 0 torn crumb)
+	} else if (mode == 77) {               // a country loaf (u, v metres out from its crown, u over 5: a long loaf, no rings; alpha 1 floured crust, 0.6 bare, 0 torn crumb)
 		float r = length(UV);
 		float cr = smoothstep(0.15, 0.5, al);
 		float big = fb(vec3(UV * 13.0, sd));
@@ -739,9 +739,10 @@ void fragment() {
 		crust = mix(crust, crust * 1.3 + 0.03, blis * 0.55);
 		crust = mix(crust, crust * 0.5, crack * 0.16);
 		float ring = smoothstep(0.12, 0.95, 0.5 + 0.5 * cos((r + 0.009 * (n3(vec3(UV * 17.0, sd)) - 0.5)) / 0.0215 * 6.28318) + 0.3 * (n3(vec3(UV * 45.0, sd + 8.0)) - 0.5));
+		if (u > 5.0) { ring = 0.25 + 0.5 * n3(vec3(UV * vec2(9.0, 45.0), sd + 8.0)); }
 		float pat = smoothstep(0.3, 0.66, fb(vec3(UV * 8.0, sd + 5.0)));
 		float dust = mix(0.72, 1.0, n3(vec3(UV * 430.0, sd))) * (0.75 + 0.35 * n3(vec3(UV * 120.0, sd + 1.0)));
-		float fl = clamp((ring * (0.1 + 0.72 * pat) + 0.2 * pat) * dust, 0.0, 0.92) * smoothstep(0.68, 0.97, al);
+		float fl = clamp((ring * (0.05 + 0.52 * pat) + 0.24 * pat) * dust, 0.0, 0.92) * smoothstep(0.68, 0.97, al);
 		crust = mix(crust, vec3(0.95, 0.92, 0.85), fl);
 		float hole = smoothstep(0.55, 0.75, n3(vec3(UV * 62.0, sd + 4.0))) * seen(62.0, w) + 0.6 * smoothstep(0.55, 0.75, n3(vec3(UV * 150.0, sd + 6.0))) * seen(150.0, w);
 		vec3 crumb = col * (0.84 + 0.24 * big) * mix(vec3(1.0), vec3(0.74, 0.58, 0.4), clamp(hole, 0.0, 1.0) * 0.8);

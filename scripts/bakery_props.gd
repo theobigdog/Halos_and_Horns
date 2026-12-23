@@ -188,10 +188,10 @@ static func fill(root: Node3D, type_name: String) -> void:
 			"pie_cherry": _pie(k, Transform3D.IDENTITY)
 			"donut_tower": _donut_tower(k)
 			"stand_mixer": _mixer(k)
-			"cheese_grater": _grater(k)
-			"flour_sack": _sack(k)
+			"cheese_grater": Street.grater(k)
+			"flour_sack": Street.sack(k)
 			"cakie": _cakie(k)
-			"bakery_baguette": _baguette(k)
+			"bakery_baguette": Street.baguette(k)
 			"bakery_loaf": Street.country_loaf(k)
 			"bakery_buns": _buns(k)
 			"bakery_croissants": _croissants(k)
@@ -230,6 +230,8 @@ static func material(n: String) -> Material:
 		return Street.material(n)
 	if FW.FK.owns(n):
 		return FW.FK.material(n)
+	if n == "sack":
+		return Street.sack_material()
 	if _mats.has(n):
 		return _mats[n]
 	var m: Material

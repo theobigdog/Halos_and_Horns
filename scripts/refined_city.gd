@@ -812,11 +812,11 @@ const BAG_RED := Color(0.78, 0.1, 0.09)
 
 static func _trash(root: Node3D, id: String) -> void:
 	var white := id == "city/trash_B"
-	if not white:
-		var fine: Array = RM._cached("city_trash_A_fine", func() -> Array:
+	if Street != null:   # (rebuilt Dec 23; the first ones are below)
+		var fine: Array = RM._cached("city_trash_B_fine" if white else "city_trash_A_fine", func() -> Array:
 			var bt := Street.FK.begin()
-			Street.bag(bt, Transform3D(), BAG_BLACK, 4401)
-			return [_fit(CP._end(bt, true), BAG_A)])
+			Street.bag(bt, Transform3D(), BAG_WHITE if white else BAG_BLACK, 4402 if white else 4401, 34, 60, white)
+			return [_fit(CP._end(bt, true), BAG_B if white else BAG_A)])
 		var bm := RM._put(root, fine[0], Street.material("s_bag"))
 		bm.name = "Bag"
 		bm.set_meta("clean", true)
