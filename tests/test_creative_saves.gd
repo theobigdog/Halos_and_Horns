@@ -48,14 +48,37 @@ func wipe() -> void:
 
 
 # A map file with this many blocks in it.
-func make(called: String, blocks := 1, more := {}) -> String:
+func make(called: String, blocks := 1, more := {}, shared := false) -> String:
 	var m := MapData.empty_map(called)
 	for i in blocks:
 		m["pieces"].append({"type": "block", "id": "b%d" % i, "pos": [i * 2.0 - 8.0, 0.5, 8.0], "size": [1, 1, 1]})
 	m.merge(more, true)
-	var p := MapData.user_path_for(called)
+	var p := MapData.user_path_for(called, shared)
 	MapData.save_file(MapData.clean(m), p)
 	return p
+
+
+# A shared maps folder with nothing in it, and away again.
+func share() -> void:
+	MapData.shared_dir = OS.get_user_data_dir().path_join("creative_saves_shared")
+	DirAccess.make_dir_recursive_absolute(MapData.shared_dir)
+
+
+func unshare() -> void:
+	for f in DirAccess.get_files_at(MapData.shared_dir):
+		DirAccess.remove_absolute(MapData.shared_dir.path_join(f))
+	MapData.shared_dir = ""
+
+
+func shared_maps() -> Array:
+	return Array(DirAccess.get_files_at(MapData.shared_dir)).filter(func(f): return f.ends_with(".json"))
+
+
+# Somebody else has this shared map open.
+func lock(p: String) -> void:
+	var f := FileAccess.open(p + ".lock", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"who": "Sara", "id": "somebody-else", "time": int(Time.get_unix_time_from_system())}))
+	f.close()
 
 
 func blocks_in(path: String) -> int:
@@ -74,11 +97,14 @@ func _run() -> void:
 	_somebody_elses()
 	_names()
 	await _back_from_testing()
+	await _leaving_a_test()
+	await _done_building()
 	_kept_on_closing()
 	await _closing()
 	_too_much()
 	_undone()
 	_ground()
+	_lights()
 	_by_ids()
 	_pulling()
 	_list()
@@ -244,6 +270,113 @@ func _back_from_testing() -> void:
 	wipe()
 
 
+# A button of the "Leave Creative?" window.
+func press(words: String) -> bool:
+	for b in ed._leave_buttons.get_children() if ed._leave_buttons != null else []:
+		if ed.leave_asked() and b.text.begins_with(words):
+			b.pressed.emit()
+			return true
+	return false
+
+
+# "Leave to main menu" in Test play: asks about what isn't saved, as leaving Creative itself does.
+func _leaving_a_test() -> void:
+	var a := make("Left one", 1)
+	ed.open(a)
+	ed.test_play()
+	await frames(5)
+	main._leave_button.pressed.emit()
+	await frames(3)
+	check(main.mode == "menu" and not ed.leave_asked(), "leaving from Test play with everything saved: nothing is asked")
+	for how in ["Save and leave", "Leave without saving"]:
+		main.open_editor()
+		await frames(3)
+		var had := blocks_in(a)
+		ed.place("block", Vector3(had * 3.0, 0, 0))
+		ed.test_play()
+		await frames(5)
+		main._leave_button.pressed.emit()
+		await frames(3)
+		check(main.mode == "editor" and ed.active() and not ed.testing and ed.leave_asked() and "unsaved changes" in ed._leave_text.text,
+				"leaving from Test play with unsaved changes: back in Creative, which asks")
+		check(press(how) and main.mode == "menu" and not ed.active(), "...%s: at the menu" % how)
+		check(blocks_in(a) == had + (1 if how == "Save and leave" else 0), "...and the map's file has %d blocks" % blocks_in(a))
+		await frames(3)
+	main.open_editor()
+	await frames(3)
+	check(ed.dirty and ed.path == a and ed.map["pieces"].size() == MapData.load_file(a)["pieces"].size() + 1, "...what wasn't saved is still there when Creative opens again")
+	ed.new_map()
+	wipe()
+
+
+# The host of a Build together session: "Done building" and the online Test play both end in main.end_building_host.
+func _done_building() -> void:
+	share()
+	ed.leave()
+	var add := func() -> void:   # (placed as the host does; there is no real game behind it)
+		var net := _host()
+		ed.place("block", Vector3(0, 0, 0))
+		_unhost(net)
+		ed.online = true
+		ed.hosting = true
+	var build := func(p: String) -> void:
+		main.load_map(MapData.load_file(p), p)
+		main.begin_building_host()
+	var a := make("Hosted one", 1, {}, true)
+	build.call(a)
+	var was := MapData.disk_sig(a)
+	main.end_building_host()
+	check(MapData.disk_sig(a) == was and shared_maps().size() == 1, "done building with nothing changed: nothing is written")
+	main.begin_building_host()
+	check(ed.hosting and ed.path == a and ed._held == a and not ed.dirty, "(building together on a shared map, its lock is ours)")
+	add.call()
+	main.end_building_host()
+	check(blocks_in(a) == 2 and shared_maps().size() == 1 and maps() == _there, "done building: what wasn't saved is in the map's own file (%d blocks)" % blocks_in(a))
+	check(MapData._read_lock(a).get("free") == true and MapData._read_lock(a).get("file") == MapData.disk_sig(a), "...and its lock is let go after that, with a note of what was saved")
+	check(main.map_path == a and main.map_data["pieces"].size() == MapData.load_file(a)["pieces"].size() and not ed.active(), "...the lobby has that map")
+	main.begin_building_host()
+	check(not ed.dirty and ed.path == a, "...and building goes on in it, with nothing unsaved")
+	# somebody else holds the lock by now, or has saved the map
+	for how in ["has it open", "has saved it"]:
+		var b := make("Hosted, and Sara %s" % how, 1, {}, true)
+		main.end_building_host()
+		build.call(b)
+		add.call()
+		if how == "has it open":
+			lock(b)
+		else:
+			make("Hosted, and Sara %s" % how, 4, {}, true)
+		was = MapData.disk_sig(b)
+		main.end_building_host()
+		check(MapData.disk_sig(b) == was, "done building, and somebody else %s: their file is as it was" % how)
+		check(main.map_path != b and blocks_in(main.map_path) == 2 and main.map_data["name"] == MapData.load_file(main.map_path).get("name") and main.map_data["name"] != MapData.load_file(b)["name"],
+				"...ours is a map of its own (%s), and the lobby has that one" % main.map_path.get_file())
+		check(main._alert_label != null and main.map_data["name"] in main._alert_label.text, "...and it says so")
+		if how == "has it open":
+			check(MapData.lock_holder(b) == "Sara", "...the lock is still theirs")
+		main.begin_building_host()
+	main.end_building_host()
+	# it can't be written at all
+	var c := make("Hosted three", 1, {}, true)
+	build.call(c)
+	add.call()
+	DirAccess.remove_absolute(c)
+	DirAccess.make_dir_absolute(c)
+	main.end_building_host()
+	check(main._alert_label != null and "isn't saved" in main._alert_label.text, "done building, and the map can't be saved: it says so")
+	main.begin_building_host()
+	check(ed.dirty and ed.map["pieces"].filter(func(p): return p["type"] == "block").size() == 2, "...and building together again carries on with it, unsaved as it is")
+	ed.dirty = false
+	DirAccess.remove_absolute(c)
+	DirAccess.remove_absolute(MapData._spare(c))
+	main._show_menu("")
+	unshare()
+	main._editor_map = {}
+	main.open_editor()
+	await frames(3)
+	wipe()
+
+
 # ---- closing the game ----
 
 func _kept_on_closing() -> void:
@@ -256,7 +389,7 @@ func _kept_on_closing() -> void:
 	ed.save_on_closing()
 	var came := new_since(before)
 	check(came.size() == 1 and blocks_in(MapData.USER_DIR.path_join(came[0])) == 2 and blocks_in(a) == 1, "closing with unsaved changes: they are in a copy %s, and the map's file is as it was" % [came])
-	check(MapData.load_file(MapData.USER_DIR.path_join(came[0])).get("name") != "Closing one", "...that goes by its own name")
+	check(MapData.load_file(MapData.USER_DIR.path_join(came[0])).get("name") == "Closing one (unsaved changes)", "...that says what it is")
 	check(not ed.autosave() and blocks_in(a) == 1, "...nor does an autosave touch it after that")
 	ed.new_map()
 	ed.set_setting("name", "Closing two")
@@ -271,7 +404,55 @@ func _kept_on_closing() -> void:
 	ed.save_on_closing()
 	check(new_since(before).is_empty(), "a guest's game keeps nothing: the map is the host's")
 	ed.online = false
+	# changed and undone: the file has it all
+	ed.open(a)
+	ed.place("block", Vector3(0, 0, 0))
+	ed.undo()
+	check(ed.dirty, "(a change that was undone still counts as one)")
+	before = maps()
+	ed.save_on_closing()
+	check(new_since(before).is_empty() and not ed.dirty, "closing with the map as its file has it: nothing is written")
 	ed.new_map()
+	wipe()
+	_kept_from_shared()
+
+
+# A shared map: the copy is the player's own, and nobody else sees it.
+func _kept_from_shared() -> void:
+	share()
+	var a := make("Closing with friends", 1, {}, true)
+	for i in 2:
+		ed.open(a)
+		ed.place("block", Vector3(0, 0, 0))
+		var before := maps()
+		ed.save_on_closing()
+		var came := new_since(before)
+		check(shared_maps() == [a.get_file()] and blocks_in(a) == 1, "closing with unsaved changes to a shared map: nothing new in the shared folder %s" % [shared_maps()])
+		var copy: String = MapData.USER_DIR.path_join(came[0]) if came.size() == 1 else ""
+		check(blocks_in(copy) == 2, "...they are in a map in the player's own folder %s" % [came])
+		ed._refresh_open_list()
+		var listed := ""
+		for k in ed._open_pick.item_count:
+			if copy != "" and ed._open_pick.get_item_metadata(k) == copy:
+				listed = ed._open_pick.get_item_text(k)
+		check(listed == "Closing with frien (unsaved changes)" + ["", " 2"][i], "...the Open list has it: \"%s\"" % listed)
+		check(ed.open(copy) and ed.path == copy and not ed.shared_save and blocks_in(copy) == 2, "...and opens it, as a map of the player's own")
+	ed.place("block", Vector3(3, 0, 0))
+	var before := maps()
+	ed.save_on_closing()
+	var came := new_since(before)
+	check(came.size() == 1 and MapData.load_file(MapData.USER_DIR.path_join(came[0]))["name"] == "Closing with frien (unsaved changes) 3", "...closing with that one changed: the next number %s" % [came])
+	# hosting gives ids to the pieces that have none: no change to the map
+	ed.leave()
+	ed.enter_online(MapData.load_file(a), a, true, true)
+	ed.dirty = true
+	before = maps()
+	ed.save_on_closing()
+	check(new_since(before).is_empty() and shared_maps() == [a.get_file()], "closing as the host, the map as its file has it: nothing is written")
+	ed.leave()
+	unshare()
+	main._editor_map = {}
+	main.open_editor()
 	wipe()
 
 
@@ -411,6 +592,44 @@ func _ground() -> void:
 # The settings in which the ground, the scenery and the weather on screen aren't the map's.
 func _behind_times() -> Array:
 	return ["size", "outline", "ground_color", "wall_color", "terrain", "backdrop", "weather", "time", "cycle"].filter(func(k): return main.map_data.get(k) != ed.map.get(k))
+
+
+# How many strings of Christmas lights hang on a piece.
+func strings_on(i: int) -> int:
+	var M = MapData.Models
+	return ed.nodes[i].find_children("*", "MultiMeshInstance3D", true, false).filter(func(n): return M._bulb_mat != null and n.material_override == M._bulb_mat).size()
+
+
+# Snow hangs Christmas lights on trees and buildings: on those that are there already too, and they go with it.
+func _lights() -> void:
+	ed.new_map()
+	var all: Array = MapData.Models.ids()
+	var tree: int = ed.place("model:" + all.filter(func(id): return id.get_slice("/", 1).begins_with("tree") and MapData.Models.size(id).y > 1.0)[0], Vector3(0, 0, 0))
+	var house: int = ed.place("model:" + all.filter(func(id): return id.begins_with("city/building"))[0], Vector3(12, 0, 0))
+	var block: int = ed.place("block", Vector3(-6, 0, 0))
+	var other: int = ed.place("block", Vector3(-9, 0, 0))
+	var n: int = ed.nodes[block].get_instance_id()
+	var lit := func() -> Array: return [strings_on(tree) > 0, strings_on(house) > 0]
+	check(lit.call() == [false, false], "no snow, no lights (%s, %s)" % [ed.piece_name(ed.piece(tree)), ed.piece_name(ed.piece(house))])
+	ed.set_setting("weather", "snow")
+	check(lit.call() == [true, true] and ed.nodes[block].get_instance_id() == n, "it snows: lights on the tree and the building, and nothing else is made again")
+	ed.select(other)
+	ed.delete_selected()
+	check(lit.call() == [true, true] and differs().is_empty(), "...a delete leaves them there")
+	ed.undo()
+	ed.undo()
+	check(ed.map["weather"] != "snow" and lit.call() == [false, false] and differs().is_empty(), "the snow undone: they are down")
+	ed.redo()
+	check(ed.map["weather"] == "snow" and lit.call() == [true, true] and differs().is_empty(), "...and redone: up again")
+	ed.set_setting("weather", "rain")
+	check(lit.call() == [false, false], "rain instead: down")
+	var net := _host()
+	ed.apply_remote([{"o": "set", "k": "weather", "v": "snow"}])
+	check(lit.call() == [true, true] and differs().is_empty(), "another builder makes it snow: up")
+	ed.apply_remote([{"o": "del", "id": ed.piece_id(other)}, {"o": "set", "k": "weather", "v": "fog"}])
+	check(lit.call() == [false, false] and differs().is_empty(), "...takes a piece out and the snow away: down")
+	_unhost(net)
+	ed.new_map()
 
 
 # ---- building together ----

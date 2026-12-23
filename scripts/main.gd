@@ -2573,6 +2573,10 @@ func _try_stop_round() -> void:
 
 
 func _try_leave() -> void:
+	if mode == "practice" and editor != null and editor.testing and editor.dirty:
+		back_to_editor()   # (Test play with changes that aren't saved: asked about them as when leaving Creative itself)
+		editor.ask_leave()
+		return
 	if mode == "online" and Time.get_ticks_msec() / 1000.0 > _leave_armed:
 		_leave_armed = Time.get_ticks_msec() / 1000.0 + 4.0
 		_leave_button.text = "Click again to leave the game"
@@ -3917,8 +3921,15 @@ func online_build_start(m: Dictionary, allowed: bool) -> void:
 	_refresh_mouse()
 
 
-# Host: done building. The map becomes the lobby's map, ready to play.
+# Host: done building, or off to a test round. The map becomes the lobby's map, ready to play. What isn't saved yet is saved
+# first, while its lock is still ours: into its own file, or into a copy if somebody else has that one open or has saved it since.
 func end_building_host() -> void:
+	var called: String = editor.map["name"]
+	if editor.dirty:
+		if not editor.autosave():
+			alert(editor.status.text + "\nWhat you built isn't saved yet: Build together again to carry on with it.", 12.0)
+		elif editor.map["name"] != called:
+			alert("What you built is saved as a map of its own: \"%s\"\n(\"%s\" is as it was.)" % [editor.map["name"], called], 12.0)
 	var m: Dictionary = editor.map.duplicate(true)
 	var p: String = editor.path if editor.path != "" else map_path
 	_back_from_building()

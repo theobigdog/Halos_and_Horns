@@ -90,6 +90,39 @@ func upright(prop: Node3D) -> bool:
 	return prop.global_transform.basis.y.normalized().dot(Vector3.UP) > 0.95
 
 
+# The solid part of this bell is where the bell is, and nowhere else; it goes along as it swings, and someone moving into it rings it.
+func _bell_hangs(bell: Node3D, where: String) -> void:
+	var what := "the %s bell %s" % ["cloister's" if bell.scale.x > 1.0 else "school's", where]
+	var hits := func(at: Vector3) -> bool:
+		var q := PhysicsPointQueryParameters3D.new()
+		q.position = at
+		return bell.get_world_3d().direct_space_state.intersect_point(q).any(func(h): return h["collider"].name == "BellBody")
+	var inside := Vector3(0, -0.5, 0)
+	check(bell.global_position.distance_to(bell.position) > 5.0 and hits.call(bell.global_transform * inside), "%s is solid where it hangs (%s)" % [what, bell.global_position.snappedf(0.1)])
+	check(not hits.call(bell.transform * inside), "...and there is nothing where it would hang in the middle of the map")
+	var pusher := CharacterBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = SphereShape3D.new()
+	(cs.shape as SphereShape3D).radius = 0.2
+	pusher.add_child(cs)
+	main.add_child(pusher)
+	pusher.global_position = bell.global_transform * Vector3(0, -0.5, -0.4)
+	pusher.velocity = bell.global_basis.z.normalized() * 5.0
+	var rang: int = bell.rings
+	var far := 0.0
+	var along := true
+	for i in 150:
+		await frames(1)
+		if i == 20:
+			pusher.free()   # (it has gone by)
+		if absf(bell.angle) > maxf(far, 0.9):
+			far = absf(bell.angle)
+			await frames(1)   # (the physics hears of it a step later)
+			along = along and hits.call(bell._pivot.global_transform * Vector3(0, -0.6, 0))
+	check(far > 0.9 and bell.rings > rang, "...someone moving into it swings it (%.1f rad) and it rings (%d times)" % [far, bell.rings - rang])
+	check(far > 0.9 and along, "...its solid part swings with it")
+
+
 func _run() -> void:
 	await frames(5)
 	main.role = "demon"
@@ -773,6 +806,25 @@ func _run() -> void:
 	RidesS.set_still(car, true)
 	check(car.carry(lane, -1, t0, t0 + 1.0) == lane, "...a ride set still carries nobody")
 	car.queue_free()
+
+	# ---- the cloister's and the school's bells: solid where they hang, in a round and in Creative ----
+	var ringers := [{"type": "building", "kind": "cloister", "pos": [14, 0, -9], "rot": [0, 90, 0]}, {"type": "building", "kind": "classroom", "pos": [-16, 0, 12], "rot": [0, 180, 0]}]
+	main.load_map(MapData.clean({"size": 40.0, "pieces": ringers}))
+	main.start_practice()
+	await frames(10)
+	for b: Node3D in main.world_root.find_children("Bell", "Node3D", true, false):
+		await _bell_hangs(b, "in a round")
+	main.open_editor()
+	await frames(5)
+	var ed = main.editor
+	var hung := []
+	for r in ringers:
+		var k: int = ed.place("building:" + r["kind"], MapData.vec(r["pos"]))
+		ed.set_value(k, "rot", r["rot"])
+		hung.append(k)
+	await frames(5)
+	for k in hung:
+		await _bell_hangs(ed.nodes[k].find_child("Bell", true, false), "in Creative")
 
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)

@@ -452,6 +452,7 @@ func _rebuild_all() -> void:
 # After pieces were taken out or put back: each piece keeps the node that was made from just that piece, and only the rest
 # are made. What it leaves is what _rebuild_all makes (tests/test_creative_saves.gd compares the two).
 func _rebuild_changed() -> void:
+	Models.festive = map["weather"] == "snow"   # (the ground, which sets it too, is made after this)
 	_locks_changed()
 	members.clear()
 	var spare := {}   # what they were made from -> the nodes made from that
@@ -459,7 +460,7 @@ func _rebuild_changed() -> void:
 		if not is_instance_valid(n):
 			continue
 		var made: String = n.get_meta("made", "")
-		if made == "" or n.has_meta("rough") or n.has_meta("animated") or n.get_meta("land", map["terrain"]) != map["terrain"]:
+		if made == "" or n.has_meta("rough") or n.has_meta("animated") or n.get_meta("land", map["terrain"]) != map["terrain"] or _other_lights(n):
 			n.free()
 			continue
 		if not spare.has(made):
@@ -485,6 +486,19 @@ func _rebuild_changed() -> void:
 		if n.transform != n.get_meta("made_at"):   # (moved with the mouse or the arrow keys, and called off or undone)
 			n.transform = n.get_meta("made_at")
 		nodes.append(n)
+
+
+# Trees and buildings get their Christmas lights as they are made, on a snowy map (Models.festive). Was this one made in
+# other weather?
+func _other_lights(n: Node3D) -> bool:
+	return n.get_meta("festive", Models.festive) != Models.festive
+
+
+# The weather is another: the lights go up, or come down, on what is there already.
+func _relight() -> void:
+	for i in nodes.size():
+		if is_instance_valid(nodes[i]) and _other_lights(nodes[i]):
+			_refresh_piece(i)
 
 
 func _refresh_piece(i: int) -> void:
@@ -632,6 +646,8 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 	n.set_meta("made_at", n.transform)
 	if t == "ground":
 		n.set_meta("land", map["terrain"])
+	if t in ["model", "building"]:
+		n.set_meta("festive", Models.festive)
 	_boxes[i] = _local_box(n)
 	if p.get("locked", false) == true:
 		_locks_changed()
@@ -1446,6 +1462,7 @@ func set_setting(key: String, value) -> void:
 		_rebuild_all()
 	if key in ["size", "outline", "ground_color", "wall_color", "time", "weather", "cycle", "backdrop"]:
 		_rebuild_ground()
+		_relight()
 	_after_change()
 	if key == "size":
 		_sync_size_note()
@@ -3290,17 +3307,36 @@ func autosave() -> bool:
 
 
 # The game is closing (main.close_game): unsaved changes go in a map of their own, and the map's file stays as it was last
-# saved. Nothing is asked, and only the file is written.
+# saved. Nothing is asked, and only the file is written: in the player's own folder (a copy of a shared map is of no use to
+# the others), where the Open list has it as "<name> (unsaved changes)".
 func save_on_closing() -> void:
 	if map.is_empty() or not dirty or (online and not hosting):
 		return
-	var target := _new_path() if path == "" or _renamed() else _copy_path()
+	if _same_as_file():
+		dirty = false
+		return
+	var shared := shared_save
+	shared_save = false
+	var target := _new_path() if path == "" or _renamed() else _unsaved_path()
+	shared_save = shared
 	_stamp()
 	var copy := map.duplicate()
 	copy["name"] = MapData.clean_setting("name", _copy_name)
 	if MapData.save_file(copy, target):
 		dirty = false   # (an autosave while the game winds down has nothing left to write)
 	print("[creative] closing with unsaved changes: ", "they couldn't be written" if dirty else "kept in a map of their own")
+
+
+# Does its file hold this very map, apart from who saved it and when? (A change that was undone still counts as one.)
+func _same_as_file() -> bool:
+	var both := [MapData.load_file(path), MapData.from_text(MapData.to_text(map))]
+	for m: Dictionary in both:
+		if m.is_empty():
+			return false
+		m.erase("saved_by")
+		m.erase("saved_at")
+		MapData.ensure_ids(m)   # (building together gives ids to pieces that have none: enter_online)
+	return both[0] == both[1]
 
 
 # Does the map go by another name than the one in its file? Then it is another map from here on, and the file isn't its.
@@ -3381,6 +3417,17 @@ func _copy_path() -> String:
 		target = MapData.user_path_for(_copy_name, shared_save)
 		n += 1
 	return target
+
+
+# Where the changes nobody saved are kept as the game closes, and what they are called there (`_copy_name`).
+func _unsaved_path() -> String:
+	var base := "%s (unsaved changes)" % str(map["name"]).get_slice(" (unsaved changes)", 0).substr(0, 18).strip_edges()   # (as above: room for a number)
+	_copy_name = base
+	var n := 2
+	while FileAccess.file_exists(MapData.user_path_for(_copy_name)):
+		_copy_name = "%s %d" % [base, n]
+		n += 1
+	return MapData.user_path_for(_copy_name)
 
 
 func _my_name() -> String:
@@ -3889,6 +3936,7 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 		_follow_mates(were, mates)
 	if ground:
 		_rebuild_ground()
+		_relight()
 	if settings:
 		_sync_settings()
 	var si := index_of(sel_id)

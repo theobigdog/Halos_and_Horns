@@ -16,7 +16,7 @@ comeback.sh:relay 29 289
 copy_paste 16 12
 corners 98 25
 creative_menus 110 15
-creative_saves 114 150
+creative_saves 157 124
 darkhouse 21 11
 darkhouse_day 65 12
 demon_skills 27 14
@@ -58,7 +58,7 @@ piece_cache 25 33
 portals 34 85
 power 42 17
 prop_fit 47 19
-props 107 30
+props 124 44
 quit 15 22
 relay_drop 21 81
 ride_gait 22 32

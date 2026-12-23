@@ -79,6 +79,7 @@ func _ready() -> void:
 		# what you bump into: the bell's own shape (its outside, round 12 sides) and the headstock, swinging with it
 		var body := AnimatableBody3D.new()
 		body.name = "BellBody"
+		body.sync_to_physics = false   # (with it the body only follows moves of its own: it stayed where the building was made)
 		body.collision_layer = 1
 		body.collision_mask = 0
 		var hull := PackedVector3Array()
