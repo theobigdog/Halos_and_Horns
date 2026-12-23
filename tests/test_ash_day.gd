@@ -9,6 +9,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const AshStone = preload("res://scripts/ash_stone.gd")
+const MapEdge = preload("res://scripts/map_edge.gd")
 const HIGH_TRIS := 42000   # (the budget is "about 40k" and "about 20k")
 const LOW_TRIS := 21000
 const JUMP := 1.18            # m a plain jump clears (5.6 m/s against 13.2 m/s2)
@@ -36,6 +37,8 @@ func _go() -> void:
 	_scenery()
 	await _sky()
 	await _pieces()
+	await _notches()
+	_pillars()
 	_flags()
 	print("%d passed, %d failed" % [passes, fails])
 	print("ALL PASSED" if fails == 0 else "FAILED")
@@ -183,6 +186,109 @@ func _pieces() -> void:
 			area.append(tris(n))
 			n.free()
 		check(area[0] == area[1], "%s is as thick on Low as on High (%s)" % [kind, area])
+
+
+# People running, jumping and dashing about on a mound at random, 45 s each: hardly anybody ends up held fast between two of its
+# stones. (Dec 22: 29 of them did before the stones' solids spread at the foot and the worst notches were pegged.)
+func _notches() -> void:
+	var ground := StaticBody3D.new()
+	var gs := CollisionShape3D.new()
+	gs.shape = BoxShape3D.new()
+	(gs.shape as BoxShape3D).size = Vector3(60, 2, 60)
+	gs.position.y = -1.0
+	ground.add_child(gs)
+	root.add_child(ground)
+	var all := 0
+	var told := []
+	for c: Array in [["slab_mound_large", 1.0], ["slab_mound_small", 1.0], ["slab_mound_small", 1.1]]:
+		var piece: Node3D = HollowBuildings.make(c[0], 0)
+		piece.scale = Vector3.ONE * float(c[1])
+		root.add_child(piece)
+		var held: Array = await _walk_about(HollowBuildings.size(c[0]) * float(c[1]), 40, 2700)
+		all += held.size()
+		told.append("%s x%.1f: %d %s" % [c[0], c[1], held.size(), held.map(func(p: Vector3) -> Vector3: return (p / float(c[1])).snapped(Vector3.ONE * 0.01))])
+		piece.free()
+		await physics_frame
+	ground.free()
+	print("held fast on the mounds: ", all)
+	check(all <= 4, "40 people running about on each of three mounds for 45 s: %d of them ended up held fast (4 at most). %s" % [all, told])
+
+
+# Where they were held (hardly moving for 2.5 s, and unable to: unstick.gd); each starts afresh then.
+func _walk_about(sz: Vector3, n: int, ticks: int) -> Array:
+	var Unstick := load("res://scripts/unstick.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var reach := maxf(sz.x, sz.z) * 0.5 + 1.0
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	var sits := Transform3D(Basis(), Vector3.UP * 0.85)
+	var start := func(c: CharacterBody3D) -> void:
+		var a := rng.randf() * TAU
+		c.global_position = Vector3(cos(a) * reach, 0.05, sin(a) * reach)
+		c.velocity = Vector3.ZERO
+	var them := []
+	for i in n:
+		var c := CharacterBody3D.new()
+		c.collision_layer = 0
+		c.floor_max_angle = deg_to_rad(50.0)
+		var cs := CollisionShape3D.new()
+		cs.shape = cap
+		cs.position.y = 0.85
+		c.add_child(cs)
+		root.add_child(c)
+		start.call(c)
+		them.append({"body": c, "way": 0.0, "left": 0, "jump": false, "run": 0.0, "dash": 0, "up": 0.0, "at": Vector3.INF, "since": 0})
+	var held := []
+	for t in ticks:
+		for s: Dictionary in them:
+			var c: CharacterBody3D = s["body"]
+			if s["left"] <= 0:
+				s["left"] = rng.randi_range(15, 80)
+				var to := Vector3(rng.randf_range(-0.5, 0.5) * sz.x, 0, rng.randf_range(-0.5, 0.5) * sz.z) - c.global_position
+				s["way"] = atan2(to.z, to.x) if rng.randf() < 0.6 or to.length() > reach + 3.0 else rng.randf() * TAU
+				s["jump"] = rng.randf() < 0.45
+				s["run"] = 9.6 if rng.randf() < 0.7 else 6.0
+				s["dash"] = 18 if rng.randf() < 0.12 else 0
+				s["up"] = rng.randf_range(-0.2, 0.7)
+			s["left"] -= 1
+			var dir := Vector3(cos(s["way"]), 0, sin(s["way"]))
+			if s["dash"] > 0:
+				s["dash"] -= 1
+				c.velocity = (dir + Vector3.UP * float(s["up"])).normalized() * 24.0
+			else:
+				var level := Vector3(c.velocity.x, 0, c.velocity.z).move_toward(dir * float(s["run"]), 1.0 if c.is_on_floor() else 0.4)
+				var vy := c.velocity.y - 13.2 / 60.0 * (1.5 if c.velocity.y < 0.0 else 1.0)
+				if c.is_on_floor():
+					vy = 5.6 if s["jump"] and t % 25 < 3 else 0.0
+				c.velocity = level + Vector3.UP * vy
+			c.move_and_slide()
+			if c.global_position.distance_to(s["at"]) > 0.1:
+				s["at"] = c.global_position
+				s["since"] = t
+			elif t - int(s["since"]) > 150:
+				s["since"] = t
+				if Unstick.wedged(root.get_world_3d(), cap, sits, c.global_position):
+					held.append(c.global_position)
+					start.call(c)
+		await physics_frame
+	for s: Dictionary in them:
+		s["body"].free()
+	return held
+
+
+# On the island no leaning pillar's overhang comes within a body's width of the wall (what was between them held people).
+func _pillars() -> void:
+	var m: Dictionary = MapData.load_file("res://maps/ash_island.json")
+	var edge: RefCounted = MapEdge.of(m)
+	var near := INF
+	var n := 0
+	for p: Dictionary in m["pieces"]:
+		if p.get("kind", "") == "stone_pillar_leaning":
+			n += 1
+			near = minf(near, MapEdge.FACE - edge.past(MapData.vec(p["pos"]).x, MapData.vec(p["pos"]).z))
+	check(n >= 12 and near > 2.35, "the island's %d leaning pillars stand clear of its wall (%.2f m from the nearest one's middle)" % [n, near])
 
 
 func _flags() -> void:
