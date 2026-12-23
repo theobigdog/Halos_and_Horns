@@ -101,10 +101,10 @@ func _run() -> void:
 
 	# ---- E actions ----
 	var a = pressed("dungeon/chest")
-	check(a._p.has("pivot") and (a._p["pivot"] as Node3D).get_child_count() == 2 and (a._p["pivot"] as Node3D).position.z < -0.4,
+	check(a._p.has("pivot") and (a._p["pivot"] as Node3D).get_child_count() >= 2 and (a._p["pivot"] as Node3D).position.z < -0.4,
 			"the chest's lid (boards and ironwork together) lifts on its back edge")
 	a = pressed("dungeon/trunk_medium_B")
-	check(a._p.has("pivot") and (a._p["pivot"] as Node3D).get_child_count() == 2 and not a._p.has("src"), "a trunk's lid lifts the same way")
+	check(a._p.has("pivot") and (a._p["pivot"] as Node3D).get_child_count() >= 2 and not a._p.has("src"), "a trunk's lid lifts the same way")
 	for light: Array in [["dungeon/candle", 1], ["dungeon/candle_lit", 1], ["dungeon/candle_triple", 3], ["dungeon/torch", 1], ["dungeon/torch_lit", 1]]:
 		a = pressed(light[0])
 		var flames: Array = a._p.get("flames", [])

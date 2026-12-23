@@ -1001,6 +1001,136 @@ void fragment() {
 		spec = 0.5;
 		hh = peb * 0.00016 * al * al;   // (none in a seam: on the turn of a groove the bump broke up into black specks)
 	}
+	if (mode == 60) {                      // old oak, any way up (u, v metres along and across the board, 100 + u its sawn end; alpha 0 where it is rubbed; UV2.y over 1 a table's top)
+		float s6 = fract(UV2.y) * 57.0;
+		float edge = 1.0 - al;
+		float rub = smoothstep(0.55, 1.0, edge + 0.5 * (n3(lp * 46.0 + s6) - 0.5));
+		vec3 base = COLOR.rgb;
+		if (u > 50.0) {
+			vec2 e = vec2(u - 100.0, v) + vec2((h3(vec3(s6, 1.0, 2.0)) - 0.5) * 0.12, 0.03 + 0.07 * h3(vec3(s6, 3.0, 4.0)));
+			float r = length(e) + 0.003 * n3(vec3(e * 40.0, s6));
+			float yr = 0.5 + 0.5 * sin(r * 1150.0);
+			float a = atan(e.y, e.x) * 2.6;
+			float chk = (1.0 - smoothstep(0.02, 0.09, abs(fract(a + 0.3 * n3(vec3(e * 60.0, s6))) - 0.5))) * step(0.5, h3(vec3(floor(a), s6, 2.0)));
+			col *= 0.6 + 0.2 * yr * seen(190.0, w) + 0.2 * n3(vec3(e * 34.0, s6));
+			col = mix(col, vec3(0.11, 0.075, 0.05), chk * 0.7);
+			rough = 0.88;
+			spec = 0.15;
+			hh = yr * 0.0002 - chk * 0.0016;
+		} else {
+			float cell = floor(u / 0.46 + s6);     // a knot here and there, the grain parting round it
+			vec2 kc = vec2((cell + 0.25 + 0.5 * h3(vec3(cell, s6, 1.0)) - s6) * 0.46, (h3(vec3(cell, s6, 5.0)) - 0.5) * 0.1);
+			float kr = length((vec2(u, v) - kc) * vec2(0.5, 1.0)) / (0.006 + 0.007 * h3(vec3(cell, s6, 7.0)));
+			float has = step(0.62, h3(vec3(cell, s6, 9.0)));
+			float f = n3(vec3(u * 1.3, v * 9.0, s6)) * 11.0 + n3(vec3(u * 4.0, v * 34.0, s6 + 3.0)) * 0.9 + has * 3.4 * exp(-kr * 0.5);
+			float ls = seen(75.0, w);
+			float year = mix(0.4, pow(0.5 + 0.5 * sin(f * 6.28318), 2.2), ls);
+			float fib = mix(0.5, n3(vec3(u * 9.0, v * 420.0, s6)), seen(420.0, w));
+			float mid = n3(vec3(u * 3.0, v * 120.0, s6 + 6.0));
+			float por = smoothstep(0.62, 0.8, n3(vec3(u * 22.0, v * 300.0, s6 + 5.0))) * seen(300.0, w);
+			float tone = fb(vec3(u * 0.9, v * 5.0, s6 + 11.0));
+			float adze = n3(vec3(u * 9.0, v * 15.0, s6 + 2.0));
+			float split = (1.0 - smoothstep(0.02, 0.05, abs(n3(vec3(u * 0.8, v * 21.0, s6 + 9.0)) - 0.5))) * smoothstep(0.7, 0.78, n3(vec3(u * 1.5, v * 4.0, s6 + 14.0)));
+			col *= 0.92 - 0.24 * year + 0.12 * (fib - 0.5) + 0.22 * (mid - 0.5) + 0.3 * (tone - 0.5);
+			col = mix(col, col * vec3(0.86, 0.9, 0.95), smoothstep(0.45, 0.7, tone) * 0.6);
+			col *= 1.0 - 0.32 * por;
+			col = mix(col, base * vec3(0.36, 0.3, 0.26), has * (1.0 - smoothstep(0.7, 1.5, kr)) * 0.85);
+			col = mix(col, base * vec3(0.4, 0.35, 0.31), smoothstep(0.02, 0.6, edge) * (1.0 - 0.8 * rub) * 0.55);   // (dirt that gathers just in from an edge)
+			col = mix(col, base * vec3(1.1, 1.08, 1.02) + vec3(0.04, 0.035, 0.028) + 0.06 * (fib - 0.5), rub * 0.6);
+			split *= UV2.y >= 1.0 ? 0.4 : 1.0;   // (a top's are filled and polished over)
+			col = mix(col, vec3(0.085, 0.058, 0.042), split * 0.75);
+			rough = 0.62 + 0.14 * por + 0.1 * (tone - 0.5) - 0.12 * rub;
+			spec = 0.3;
+			hh = -year * 0.0002 - por * 0.0003 + adze * 0.0008 - split * 0.0012 - has * (1.0 - smoothstep(0.8, 1.6, kr)) * 0.0005;
+			if (UV2.y >= 1.0 && ln.y > 0.7) {      // years of tankards, knives and elbows
+				vec2 p = lp.xz + 7.0;
+				float ring = 0.0;
+				for (int i = 0; i < 2; i++) {
+					vec2 q = p + float(i) * 0.171;
+					vec2 c = floor(q / 0.27);
+					float h1 = h3(vec3(c, 3.0 + float(i)));
+					vec2 cc = (c + 0.3 + 0.4 * vec2(h3(vec3(c, 5.0)), h3(vec3(c, 8.0)))) * 0.27;
+					float d = abs(length(q - cc) - 0.036 - 0.009 * h1);
+					ring = max(ring, step(0.5, h1) * (1.0 - smoothstep(0.001, 0.0045, d)) * smoothstep(0.42, 0.68, n3(vec3(q * 17.0, h1 * 9.0))));
+				}
+				float cut = 0.0;
+				for (int i = 0; i < 2; i++) {
+					float fi = float(i);
+					vec2 d = vec2(cos(fi * 2.1 + 0.5), sin(fi * 2.1 + 0.5));
+					float ac = dot(p, vec2(-d.y, d.x)) + 0.004 * sin(dot(p, d) * 11.0 + fi);
+					cut = max(cut, line(fract(ac * 19.0 + fi * 0.37) - 0.5, 0.014 + w * 9.0) * smoothstep(0.76, 0.84, n3(vec3(dot(p, d) * 13.0, floor(ac * 19.0 + fi * 0.37) * 1.7, fi * 3.0 + 1.0))));
+				}
+				float elbow = smoothstep(0.3, 0.7, n3(vec3(p * 3.1, 2.0)));
+				col *= mix(0.86, 1.1, elbow);
+				col = mix(col, base * vec3(0.34, 0.26, 0.23), ring * 0.42);
+				col = mix(col, base * vec3(0.42, 0.36, 0.32), cut * 0.32);
+				rough = mix(rough, 0.46, 0.6 * elbow) + 0.1 * ring;
+				hh = hh * 0.6 - cut * 0.0007;
+			}
+		}
+	} else if (mode == 61) {               // hide over a box (u, v metres; alpha 0 where it is rubbed); UV2.y over 1: a strap (v -1..1 across it), stitched along both edges
+		float s7 = fract(UV2.y) * 57.0;
+		float gr = mix(0.5, n3(lp * 260.0 + s7), seen(260.0, w));
+		float peb = mix(0.5, n3(lp * 105.0 + s7), seen(105.0, w));
+		float big = fb(lp * 7.0 + s7);
+		float vein = (1.0 - smoothstep(0.0, 0.3, abs(n3(lp * 150.0 + s7 + 5.0) - 0.5))) * seen(150.0, w) * smoothstep(0.35, 0.8, n3(lp * 9.0 + s7));
+		float scr = smoothstep(0.7, 0.8, n3(vec3(lp.x * 16.0 + lp.z * 11.0, lp.y * 150.0 + lp.x * 40.0, lp.z * 20.0) + s7)) * smoothstep(0.55, 0.75, n3(lp * 5.0 + s7 + 4.0)) * seen(150.0, w);
+		float rub = smoothstep(0.45, 1.0, 1.0 - al + 0.6 * (n3(lp * 52.0 + s7) - 0.5));
+		vec3 base = COLOR.rgb;
+		col *= 0.55 + 0.62 * big + 0.16 * peb + 0.08 * gr;
+		col = mix(col, col * 0.7, vein * 0.3);
+		col = mix(col, base * vec3(1.18, 1.2, 1.2) + vec3(0.07, 0.055, 0.04), max(rub * 0.5, scr * 0.4));
+		rough = 0.5 + 0.14 * gr + 0.18 * rub - 0.16 * (big - 0.5);
+		spec = 0.4;
+		hh = gr * 0.0002 + peb * 0.0006 - vein * 0.0004 + big * 0.001;
+		if (UV2.y >= 1.0) {
+			float ed = abs(v);
+			float st = line(ed - 0.74, 0.085) * smoothstep(0.14, 0.24, abs(fract(u * 105.0) - 0.5));
+			float gv = line(ed - 0.74, 0.17);
+			col = mix(col, base * 0.45, smoothstep(0.86, 0.99, ed) * 0.7 + gv * 0.35);
+			col = mix(col, vec3(0.74, 0.62, 0.42), st * 0.85 * seen(60.0, w));
+			hh += st * 0.0006 - gv * 0.0007;
+		}
+	} else if (mode == 62) {               // chased gold (u, v metres; alpha 0 burnished, 1 the matted ground); UV2.y over 1: a strap (v -1..1 across it) with a vine cut in it
+		float s8 = fract(UV2.y) * 57.0;
+		float mot = fb(lp * 24.0 + s8);
+		float ham = n3(lp * 60.0 + s8);
+		float gv = 0.0;
+		float lift = 0.0;
+		float punch = 0.0;
+		if (UV2.y >= 1.0) {
+			float hf = max(length(fwidth(UV)) * 1.2, 0.02);
+			float k = u / 0.066;
+			float c = floor(k);
+			float f = k - c - 0.5;
+			float sg = mod(c, 2.0) * 2.0 - 1.0;
+			float stem = abs(v - 0.27 * sg * cos(f * 3.14159));
+			vec2 p = vec2(f * 1.5, v + sg * 0.27);
+			p = mat2(vec2(cos(0.5), sin(0.5) * sg), vec2(-sin(0.5) * sg, cos(0.5))) * p;
+			float px = clamp(p.x / 0.62, -1.0, 1.0);
+			float leaf = abs(p.y) - 0.27 * (1.0 - px * px) * (0.75 + 0.35 * px);
+			gv = 1.0 - smoothstep(0.03, 0.03 + hf, abs(leaf));
+			gv = max(gv, (1.0 - smoothstep(0.02, 0.02 + hf, abs(p.y))) * step(leaf, 0.0) * 0.8);
+			gv = max(gv, (1.0 - smoothstep(0.03, 0.03 + hf, abs(stem - 0.03))) * step(0.0, leaf));
+			gv = max(gv, 1.0 - smoothstep(0.02, 0.02 + hf, abs(abs(v) - 0.62)));
+			lift = max(1.0 - smoothstep(-hf, 0.0, leaf), step(0.62, abs(v)));
+			gv *= 1.0 - smoothstep(0.25, 0.7, hf);
+			punch = (1.0 - lift) * step(abs(v), 0.62);
+		} else {
+			punch = 0.35 * al;
+		}
+		float dots = smoothstep(0.35, 0.75, n3(lp * 330.0 + s8)) * seen(330.0, w);
+		col *= 0.84 + 0.3 * mot + 0.1 * ham;
+		col *= mix(1.0, 0.7 + 0.25 * dots, punch);
+		col = mix(col, vec3(0.3, 0.15, 0.045), gv * 0.75);
+		col = mix(col, vec3(0.45, 0.25, 0.08), smoothstep(0.5, 0.8, fb(lp * 11.0 + s8 + 4.0)) * al * 0.3);
+		col = mix(col, vec3(1.0, 0.86, 0.5), (1.0 - al) * 0.45);
+		col *= mix(1.0, room(rv, 0.3), 0.5);
+		metal = 0.35 * (1.0 - gv);
+		rough = 0.3 + 0.16 * ham * al + 0.2 * punch + 0.3 * gv;
+		spec = 0.6;
+		hh = ham * 0.0007 * al - gv * 0.0012 + lift * 0.0007 + dots * punch * 0.0003;
+	}
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));
 	ROUGHNESS = clamp(rough, 0.04, 1.0);

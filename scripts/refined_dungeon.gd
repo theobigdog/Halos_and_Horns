@@ -26,6 +26,7 @@ const K = preload("res://scripts/kitchen_food.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const FF = preload("res://scripts/fine_food.gd")
 const FW = preload("res://scripts/fine_ware.gd")
+const DF = preload("res://scripts/finish_dungeon_furniture.gd")   # (the furniture, box and trunks since Dec 23)
 
 # The switch for the whole set (Ted, Nov 28, while it was being built: "when those are finished, please go ahead
 # and push a release"). Turn it off and the game is back on the KayKit dungeon props
@@ -36,6 +37,7 @@ const OAK := Color(0.45, 0.3, 0.18)
 const OAK_L := Color(0.56, 0.39, 0.23)
 const OAK_D := Color(0.33, 0.21, 0.13)
 const GREY_WOOD := Color(0.4, 0.34, 0.3)
+const WARM_WOOD := Color(0.55, 0.33, 0.21)
 const IRON := Color(0.3, 0.31, 0.33)
 const IRON_D := Color(0.2, 0.2, 0.22)
 const PEWTER := Color(0.62, 0.62, 0.6)
@@ -328,96 +330,34 @@ static func g_keg(k: Dictionary, xf: Transform3D, r := 0.6, len := 1.36) -> void
 # ---------------------------------------------------------------- boxes, crates, trunks
 
 # An iron-bound box, its bottom middle on xf: boards on every face, an iron angle along every edge, riveted.
-static func g_box(k: Dictionary, xf: Transform3D, s: float, col := OAK_L) -> void:
-	var e := maxf(s * 0.085, 0.045)   # how wide the edge irons are
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		P.hbox(t, Vector3(0, s * 0.5, 0), Vector3(s - 0.03, s - 0.03, s - 0.03), col.darkened(0.25))
-		var n := 4
-		for face in 6:
-			var b: Basis = [Basis(), Basis(Vector3.UP, PI * 0.5), Basis(Vector3.UP, PI), Basis(Vector3.UP, -PI * 0.5), Basis(Vector3.RIGHT, -PI * 0.5), Basis(Vector3.RIGHT, PI * 0.5)][face]
-			for i in n:
-				var bw := (s - e) / n
-				var shade := col.darkened(0.05 * ((i + face) % 3))
-				P.sb(t, Vector3(0, s * 0.5, 0) + b * Vector3(-(s - e) * 0.5 + bw * (i + 0.5), 0.0, s * 0.5 - 0.012), Vector3(bw - 0.008, s - e, 0.022), 0.006, shade, b, 1))
-	_in(k, "iron", xf, func(t: SurfaceTool):
-		var h := s * 0.5
-		for a in 3:   # the twelve edges: four along each axis
-			for u: float in [-1.0, 1.0]:
-				for v: float in [-1.0, 1.0]:
-					var c := Vector3.ZERO
-					var size := Vector3(e, e, e)
-					c[(a + 1) % 3] = u * (h - e * 0.5 + 0.004)
-					c[(a + 2) % 3] = v * (h - e * 0.5 + 0.004)
-					size[a] = s + 0.008
-					P.hbox(t, c + Vector3(0, h, 0), size, IRON)
-		for sx: float in [-1.0, 1.0]:   # rivets down the front and back edges
-			for sz: float in [-1.0, 1.0]:
-				for j in 3:
-					_rivet(t, Vector3(sx * (h - e * 0.5), s * (0.2 + 0.3 * j), sz * (h + 0.008)), Vector3(0, 0, sz), 0.016))
+static func g_box(k: Dictionary, xf: Transform3D, s: float, col := DF.OAK_L, lod := 0) -> void:   # (lod 1: one of a heap; 2: lighter still)
+	FK.place(k, xf, func(kk: Dictionary) -> void:
+		if lod > 1:
+			kk["@light"] = true
+		DF.box(kk, s, col, lod))
+
+
+# A trunk made by make(body, lid) on xf: the body where it stands, the lid's meshes each a part of its own named `lid`..., all hung on
+# the back edge at the seam (hinge), or built in where `lid` is "".
+static func _trunk(k: Dictionary, xf: Transform3D, hinge: Vector3, lid: String, make: Callable) -> void:
+	var body := {}
+	var top := {}
+	make.call(body, top)
+	FK.place(k, xf, func(kk: Dictionary) -> void: kk.merge(body))
+	if lid == "":
+		FK.place(k, xf * Transform3D(Basis(), hinge), func(kk: Dictionary) -> void: kk.merge(top))
+		return
+	for b: String in top:
+		var part := lid + "_" + b.trim_prefix("x_")
+		k["@" + part] = xf * hinge
+		FK.place(k, Transform3D(xf.basis, Vector3.ZERO), func(kk: Dictionary) -> void: kk[b] = top[b], part)
 
 
 # A chest or trunk on xf: a boarded box bound with iron straps, a lock plate, ring handles, and a barrel lid.
 # With `lid` named, the lid is a part of its own hung on its back edge (the E action lifts it).
 static func g_trunk(k: Dictionary, xf: Transform3D, w: float, h: float, d: float, col := OAK, straps := 2, metal := IRON, lid := "") -> void:
-	var hb := h * 0.56
-	var rise := h - hb
-	var sx_at := []
-	for i in straps:
-		sx_at.append(lerpf(-w * 0.32, w * 0.32, float(i) / maxf(straps - 1, 1)) if straps > 1 else 0.0)
-	var mb := "gold" if metal == GOLD else "iron"
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		if lid == "":
-			P.hbox(t, Vector3(0, hb * 0.5, 0), Vector3(w - 0.03, hb, d - 0.03), col.darkened(0.2))
-		else:
-			# (Sara, Dec 13: "When the chest prop opens there is no interior compartment. Please make it look like an
-			# empty chest.") One that opens is hollow: a boarded floor on a backing, and boards lining all four sides
-			# right behind the outside planks (their tops level with the planks', touching, never overlapping).
-			var tw := 0.026   # (the lining's thickness)
-			var fy := minf(0.06, hb * 0.18)   # (the floor's top)
-			var inner := col.darkened(0.42)
-			var xo := w * 0.5 - 0.024
-			var zo := d * 0.5 - 0.024
-			P.hbox(t, Vector3(0, 0.0125, 0), Vector3(w - 0.03, 0.025, d - 0.03), inner.darkened(0.3))
-			_planks(t, Vector3(0, (0.025 + fy) * 0.5, 0), Vector3(xo * 2.0 - tw * 2.0, fy - 0.025, zo * 2.0 - tw * 2.0), 5, inner, false, 11)
-			for sz: float in [-1.0, 1.0]:
-				_planks(t, Vector3(0, (fy + hb) * 0.5, sz * (zo - tw * 0.5)), Vector3(xo * 2.0 - tw * 2.0, hb - fy, tw), 5, inner.lightened(0.04), false, int(sz) + 13)
-			for sx: float in [-1.0, 1.0]:
-				_planks(t, Vector3(sx * (xo - tw * 0.5), (fy + hb) * 0.5, 0), Vector3(tw, hb - fy, zo * 2.0), 4, inner.lightened(0.02), true, int(sx) + 17)
-		for sz: float in [-1.0, 1.0]:
-			_planks(t, Vector3(0, hb * 0.5, sz * (d * 0.5 - 0.012)), Vector3(w, hb, 0.024), 5, col, false, int(sz) + 3)
-		for sx: float in [-1.0, 1.0]:
-			_planks(t, Vector3(sx * (w * 0.5 - 0.012), hb * 0.5, 0), Vector3(0.024, hb, d - 0.03), 4, col, true, int(sx) + 7))
-	_in(k, mb, xf, func(t: SurfaceTool):
-		for x: float in sx_at:
-			for sz: float in [-1.0, 1.0]:
-				P.hbox(t, Vector3(x, hb * 0.5, sz * (d * 0.5 + 0.004)), Vector3(w * 0.085, hb, 0.01), metal)
-				_rivet(t, Vector3(x, hb * 0.25, sz * (d * 0.5 + 0.009)), Vector3(0, 0, sz), w * 0.016, metal.darkened(0.3))
-				_rivet(t, Vector3(x, hb * 0.75, sz * (d * 0.5 + 0.009)), Vector3(0, 0, sz), w * 0.016, metal.darkened(0.3))
-		for sx: float in [-1.0, 1.0]:   # corner irons, and a drop handle on each end
-			for sz: float in [-1.0, 1.0]:
-				P.hbox(t, Vector3(sx * (w * 0.5 - w * 0.03 + 0.004), hb * 0.5, sz * (d * 0.5 - w * 0.03 + 0.004)), Vector3(w * 0.06, hb + 0.004, w * 0.06), metal.darkened(0.08))
-			P.tube(t, P.arc(Vector3(sx * (w * 0.5 + 0.012), hb * 0.62, 0.0), Vector3(0, 0, 1), Vector3(0, -1, 0), d * 0.16, 0.0, PI, 6), w * 0.014, metal.darkened(0.15), 6)
-		# the lock: a plate, a hasp coming down from the lid, a keyhole
-		P.sb(t, Vector3(0.0, hb * 0.72, d * 0.5 + 0.012), Vector3(w * 0.15, hb * 0.34, 0.02), 0.008, metal.lightened(0.06), Basis(), 1)
-		P.hbox(t, Vector3(0.0, hb * 0.68, d * 0.5 + 0.0225), Vector3(w * 0.03, hb * 0.1, 0.002), Color(0.05, 0.05, 0.06)))
-	# the lid: built round its hinge (the back edge at the seam), so it can be a part of its own
-	var hinge := Vector3(0.0, hb, -d * 0.5)
-	var turn := Transform3D(xf.basis, Vector3.ZERO)
-	var lid_xf := turn if lid != "" else xf * Transform3D(Basis(), hinge)
-	if lid != "":
-		k["@" + lid] = xf * hinge
-		k["@" + lid + "_bands"] = xf * hinge
-	_in(k, "wood" if lid == "" else "wood:" + lid, lid_xf, func(t: SurfaceTool):
-		_vault(t, Vector3(0, 0.0, d * 0.5), w, d, rise, col, true, 10, true)
-		for i in range(1, 10):   # the lid's staves
-			var a := PI * i / 10.0
-			P.hbox(t, Vector3(0, sin(a) * rise * 1.002, d * 0.5 + cos(a) * d * 0.5 * 1.002), Vector3(w - 0.02, 0.004, 0.004), col.darkened(0.4), Basis(Vector3.RIGHT, -(PI * 0.5 - a))))
-	_in(k, mb if lid == "" else mb + ":" + lid + "_bands", lid_xf, func(t: SurfaceTool):
-		for x: float in sx_at:
-			_vault(t, Vector3(x, 0.0, d * 0.5), w * 0.085, d + 0.016, rise + 0.008, metal, true, 10, true, Vector2(w, d))
-		for sx: float in [-1.0, 1.0]:
-			_vault(t, Vector3(sx * (w * 0.5 - w * 0.02), 0.0, d * 0.5), w * 0.04 + 0.008, d + 0.01, rise + 0.005, metal.darkened(0.08), true, 10, true, Vector2(w, d))
-		P.sb(t, Vector3(0.0, -hb * 0.02, d + 0.014), Vector3(w * 0.07, hb * 0.24, 0.016), 0.006, metal.lightened(0.04), Basis(), 1))
+	var kind := "gold" if metal == GOLD else ("B" if col == GREY_WOOD else ("A" if col == WARM_WOOD else "oak"))
+	_trunk(k, xf, Vector3(0, h * 0.56, -d * 0.5), lid, func(b: Dictionary, l: Dictionary) -> void: DF.coffer(b, l, w, h, d, kind, lid != ""))
 
 
 # A stack-of-slats crate (the kitchen's, in oak), its floor at xf.
@@ -547,148 +487,72 @@ static func g_key(k: Dictionary, xf: Transform3D, len := 0.62, gilt := false) ->
 
 # ---------------------------------------------------------------- furniture
 
-# An oak table on xf: a thick boarded top on four square legs joined by rails; `runner`: a linen cloth down it.
-static func g_table(k: Dictionary, xf: Transform3D, w: float, d: float, h := 0.75, runner := false, pegs := true) -> void:
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		var tt := 0.07
-		_planks(t, Vector3(0, h - tt * 0.5, 0), Vector3(w, tt, d), maxi(3, int(roundf(w / 0.3))), OAK_L, false, int(w * 10.0 + d))
-		for sz: float in [-1.0, 1.0]:   # the battens under the boards' ends
-			P.sb(t, Vector3(0, h - tt - 0.03, sz * (d * 0.5 - 0.12)), Vector3(w - 0.12, 0.06, 0.08), 0.01, OAK_D, Basis(), 1)
-		var lx := w * 0.5 - 0.12
-		var lz := d * 0.5 - 0.12
-		var leg := 0.11
-		for sx: float in [-1.0, 1.0]:
-			for sz: float in [-1.0, 1.0]:
-				P.sb(t, Vector3(sx * lx, (h - tt) * 0.5, sz * lz), Vector3(leg, h - tt, leg), 0.014, OAK, Basis(), 1)
-			P.sb(t, Vector3(sx * lx, 0.2, 0.0), Vector3(0.05, 0.09, lz * 2.0), 0.01, OAK_D, Basis(), 1)
-		P.sb(t, Vector3(0.0, 0.2, 0.0), Vector3(lx * 2.0, 0.07, 0.05), 0.01, OAK_D, Basis(), 1)
-		for sx: float in [-1.0, 1.0]:
-			for sz: float in [-1.0, 1.0]:
-				if pegs:   # (not under a pile of coin: whatever lies loose on that table top gets spilled by E)
-					_rivet(t, Vector3(sx * lx, h + 0.0005, sz * lz), Vector3.UP, 0.016, OAK_D.darkened(0.3)))
-	if runner:
-		_in(k, "cloth", xf, func(t: SurfaceTool):
-			var cw := w * 0.5
-			P.sb(t, Vector3(0, h + 0.005, 0), Vector3(cw, 0.012, d + 0.01), 0.005, WHITE, Basis(), 2)
-			for sz: float in [-1.0, 1.0]:
-				P.sb(t, Vector3(0, h - 0.12, sz * (d * 0.5 + 0.008)), Vector3(cw, 0.26, 0.012), 0.005, WHITE.darkened(0.04), Basis(), 2)
-				for j in 9:   # a fringe
-					P.hbox(t, Vector3(-cw * 0.5 + cw * (j + 0.5) / 9.0, h - 0.27, sz * (d * 0.5 + 0.008)), Vector3(cw / 22.0, 0.05, 0.008), WHITE.darkened(0.12)))
+# An oak table on xf, small, medium or long by its size; `runner`: a linen cloth down it. No `pegs`: whatever lies loose on that top gets spilled by E.
+static func g_table(k: Dictionary, xf: Transform3D, w: float, d: float, h := 0.75, runner := false, pegs := true, light := false) -> void:
+	FK.place(k, xf, func(kk: Dictionary) -> void:
+		if light:
+			kk["@light"] = true
+		if w < 1.0:
+			DF.table_small(kk, w, d, h, pegs)
+		elif d > 2.0:
+			DF.table_long(kk, w, d, h)
+		else:
+			DF.table_medium(kk, w, d, h)
+		if runner:
+			DF.runner(kk, w * 0.5, d, h))
 
 
-# What is left of a table (w x d): its top split in two and fallen in, a leg or two still standing.
+# What is left of a table (w x d): its back broken, splintered.
 static func g_table_broken(k: Dictionary, xf: Transform3D, w: float, d: float) -> void:
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		var tt := 0.07
-		var half := d * 0.5
-		for sz: float in [-1.0, 1.0]:
-			var tilt := Basis(Vector3.RIGHT, sz * 0.5) * Basis(Vector3.UP, sz * 0.12)
-			P.into(t, Transform3D(tilt, Vector3(sz * 0.06, 0.34, sz * half * 0.52)), func(tt2: SurfaceTool):
-				_planks(tt2, Vector3.ZERO, Vector3(w, tt, half * 0.94), maxi(3, int(roundf(w / 0.3))), OAK_L, false, int(sz) + 5))
-		var lx := w * 0.5 - 0.12
-		var lz := d * 0.5 - 0.12
-		P.sb(t, Vector3(-lx, 0.34, -lz), Vector3(0.11, 0.68, 0.11), 0.014, OAK, Basis(), 1)
-		P.sb(t, Vector3(lx, 0.34, lz), Vector3(0.11, 0.68, 0.11), 0.014, OAK, Basis(Vector3.BACK, 0.12), 1)
-		P.sb(t, Vector3(lx - 0.1, 0.055, -lz * 0.6), Vector3(0.11, 0.68, 0.11), 0.014, OAK, Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.BACK, 0.5), 1)
-		P.sb(t, Vector3(-lx + 0.25, 0.055, lz * 0.5), Vector3(0.11, 0.6, 0.11), 0.014, OAK, Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.RIGHT, 0.3), 1)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = int(w * 100.0)
-		for j in 9:   # splinters
-			var a := rng.randf() * TAU
-			var r := rng.randf_range(0.2, 0.5) * minf(w, d)
-			P.sb(t, Vector3(cos(a) * r, 0.02, sin(a) * r), Vector3(rng.randf_range(0.08, 0.2), 0.03, 0.04), 0.008, OAK_L.darkened(rng.randf() * 0.2),
-					Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.BACK, rng.randf_range(-0.2, 0.2)), 1))
+	FK.place(k, xf, func(kk: Dictionary) -> void: DF.table_broken(kk, w, d))
 
 
 static func g_chair(k: Dictionary, xf: Transform3D) -> void:
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		var seat := 0.45
-		var H := 0.92
-		var f := 0.21
-		for sx: float in [-1.0, 1.0]:
-			P.sb(t, Vector3(sx * f, seat * 0.5, f), Vector3(0.07, seat, 0.07), 0.012, OAK, Basis(), 1)
-			P.sb(t, Vector3(sx * f, H * 0.5, -f), Vector3(0.07, H, 0.07), 0.012, OAK, Basis(), 1)
-			P.sb(t, Vector3(sx * f, 0.16, 0.0), Vector3(0.04, 0.06, f * 2.0), 0.008, OAK_D, Basis(), 1)
-			P.lathe(t, [[0.0, 0.0, OAK_D], [0.04, 0.0], [0.045, 0.03], [0.025, 0.05], [0.0, 0.06]], Vector3(sx * f, H, -f), 10)
-		P.sb(t, Vector3(0.0, 0.2, f), Vector3(f * 2.0, 0.05, 0.04), 0.008, OAK_D, Basis(), 1)
-		_planks(t, Vector3(0, seat, 0.01), Vector3(0.54, 0.05, 0.5), 3, OAK_L, false, 2)
-		# a boarded back with a shaped top rail and a pierced heart of a hole
-		_planks(t, Vector3(0, seat + 0.2, -f), Vector3(f * 2.0 - 0.07, 0.3, 0.035), 3, OAK_L, false, 4)
-		P.sb(t, Vector3(0, H - 0.07, -f), Vector3(f * 2.0 + 0.02, 0.11, 0.045), 0.02, OAK, Basis(), 2)
-		P.into(t, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, seat + 0.22, -f + 0.019)), func(tt: SurfaceTool):
-			P.lathe(tt, [[0.035, 0.0, Color(0.1, 0.07, 0.05)], [0.0, 0.0005]], Vector3.ZERO, 10)))
+	FK.place(k, xf, func(kk: Dictionary) -> void: DF.chair(kk))
 
 
 static func g_stool(k: Dictionary, xf: Transform3D) -> void:
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		var h := 0.38
-		P.slab(t, P.round_rect(0.56, 0.52, 0.04), h - 0.05, h, OAK_L, Vector3.ZERO, OAK_L.darkened(0.12))
-		for sx: float in [-1.0, 1.0]:
-			# splayed slab ends with a notch cut out of the foot, pegged through the top
-			var lean := Basis(Vector3.BACK, sx * 0.14)
-			P.sb(t, Vector3(sx * 0.19, (h - 0.05) * 0.5, 0.0), Vector3(0.05, h - 0.04, 0.46), 0.01, OAK, lean, 1)
-			_rivet(t, Vector3(sx * 0.17, h + 0.0005, 0.08), Vector3.UP, 0.014, OAK_D.darkened(0.3))
-			_rivet(t, Vector3(sx * 0.17, h + 0.0005, -0.08), Vector3.UP, 0.014, OAK_D.darkened(0.3))
-		P.sb(t, Vector3(0.0, 0.16, 0.0), Vector3(0.38, 0.07, 0.04), 0.008, OAK_D, Basis(), 1))
+	FK.place(k, xf, func(kk: Dictionary) -> void: DF.stool(kk))
 
 
 # A cot on xf (its head at -z): a pegged frame, a straw mattress, a pillow and a folded blanket. `on_floor`: no
 # frame, just the bedding. The pillow and blanket are parts of their own (the E action rumples the bed).
-static func g_bed(k: Dictionary, xf: Transform3D, on_floor := false, tag := "0") -> void:
-	var W := 1.12
-	var L := 2.25
-	var top := 0.12 if on_floor else 0.5
-	if not on_floor:
-		_in(k, "wood", xf, func(t: SurfaceTool):
-			for sx: float in [-1.0, 1.0]:
-				P.sb(t, Vector3(sx * (W * 0.5 - 0.05), 0.4, -L * 0.5 + 0.05), Vector3(0.1, 0.8, 0.1), 0.014, OAK, Basis(), 1)
-				P.sb(t, Vector3(sx * (W * 0.5 - 0.05), 0.28, L * 0.5 - 0.05), Vector3(0.1, 0.56, 0.1), 0.014, OAK, Basis(), 1)
-				P.sb(t, Vector3(sx * (W * 0.5 - 0.05), 0.32, 0.0), Vector3(0.06, 0.16, L - 0.2), 0.012, OAK_D, Basis(), 1)
-			_planks(t, Vector3(0, 0.55, -L * 0.5 + 0.05), Vector3(W - 0.2, 0.36, 0.05), 3, OAK_L, false, 6)
-			P.sb(t, Vector3(0, 0.38, L * 0.5 - 0.05), Vector3(W - 0.2, 0.2, 0.05), 0.012, OAK_L, Basis(), 1)
-			_planks(t, Vector3(0, 0.34, 0.0), Vector3(W - 0.14, 0.03, L - 0.2), 7, OAK_D, true, 8))
-	_in(k, "cloth", xf, func(t: SurfaceTool):
-		# the mattress: a striped tick stuffed with straw, lumpy, a wisp or two poking out
-		P.sb(t, Vector3(0, top - 0.06 if not on_floor else 0.06, 0.0), Vector3(W - 0.16, 0.14 if not on_floor else 0.12, L - 0.22), 0.05, Color(0.83, 0.77, 0.6), Basis(), 4)
-		for j in 6:
-			P.hbox(t, Vector3(-0.4 + 0.16 * j, top + 0.0105, 0.0), Vector3(0.03, 0.001, L - 0.34), Color(0.5, 0.42, 0.35))
-		for j in 5:
-			CP._tube(t, [Vector3(0.44 - 0.2 * (j % 2) * 4.4, top - 0.04, -0.7 + 0.35 * j), Vector3(0.52 - 0.24 * (j % 2) * 4.4, top - 0.07 + 0.02 * j, -0.66 + 0.35 * j)], [0.006, 0.003], Color(0.86, 0.74, 0.34), 4))
-	_in(k, "cloth:Pillow" + tag, xf, func(t: SurfaceTool):
-		P.sb(t, Vector3(0, top + 0.07, -L * 0.5 + 0.38), Vector3(0.7, 0.15, 0.42), 0.07, LINEN, Basis(Vector3.UP, 0.06), 4))
-	_in(k, "cloth:Blanket" + tag, xf, func(t: SurfaceTool):
-		P.sb(t, Vector3(0, top + 0.035, 0.38), Vector3(W - 0.2, 0.06, 1.1), 0.028, WOOL, Basis(), 3)
-		P.sb(t, Vector3(0, top + 0.075, -0.1), Vector3(W - 0.22, 0.05, 0.3), 0.024, WOOL.lightened(0.06), Basis(), 3)   # its turned-back top
-		for j in 3:
-			P.hbox(t, Vector3(0, top + 0.066, 0.6 + 0.12 * j), Vector3(W - 0.24, 0.001, 0.03), WOOL.darkened(0.25)))
+static func g_bed(k: Dictionary, xf: Transform3D, on_floor := false, tag := "0", light := false) -> void:
+	var top := 0.12 if on_floor else 0.51
+	var flag := {"@light": true} if light else {}
+	FK.place(k, xf, func(kk: Dictionary) -> void:
+		kk.merge(flag)
+		if not on_floor:
+			DF.bed_frame(kk, 1.12, 2.25)
+		DF.tick(kk, top, 0.001 if on_floor else 0.366, 0.48, 1.015))
+	FK.place(k, xf * Transform3D(Basis(Vector3.UP, 0.06), Vector3(0, top - 0.004, -0.745)), func(kk: Dictionary) -> void:
+		kk.merge(flag)
+		DF.pillow(kk, 0.7, 0.42, 0.138), "Pillow" + tag)
+	FK.place(k, xf * Transform3D(Basis(), Vector3(0, top, 0)), func(kk: Dictionary) -> void:
+		kk.merge(flag)
+		DF.blanket(kk, DF.FALL_FLOOR if on_floor else DF.FALL_BED, 0.93, -0.25, 0.3, 0.042), "Blanket" + tag)
+
+
+# The blanket of an unmade bed_frame, in the space of its Blanket mesh: the same wool, made up, and as its blend shape shoved
+# down in folds and askew toward the foot. (prop_animator.gd `_bed`, by the key "rumpled" in prop_anims.gd)
+static func rumpled(_part := "", id := "dungeon/bed_frame") -> Mesh:
+	if id != "dungeon/bed_frame":   # (bed_decorated stands its bed elsewhere: it is unmade as it always was)
+		return null
+	return RM._cached("d_rumpled", func() -> Array:
+		var lay := func(how: float) -> ArrayMesh:
+			var k := {}
+			DF.blanket(k, DF.FALL_BED, 0.93, -0.25, 0.3, 0.042, true, how)
+			return CP._end(k["x_cloth"], true)
+		var made: ArrayMesh = lay.call(0.0)
+		var bed := Transform3D(Basis(), Vector3(0, 0.51, 0))   # (on its tick, as g_bed lays it)
+		var c := bed * made.get_aabb().get_center()
+		var askew := Transform3D(Basis(Vector3.UP, 0.22), c + Vector3(0.05, 0.025, made.get_aabb().size.z * 0.18)) * Transform3D(Basis(), -c)
+		return [DF.blended(made, bed, lay.call(1.0), askew * bed, "shoved")])[0]
 
 
 # A wall shelf on xf (its back to -z): a board on two shaped brackets.
 static func g_shelf(k: Dictionary, xf: Transform3D, w: float, d := 0.36) -> void:
-	# Each bracket is an upright flat against the wall, an arm under the board, and a brace between them whose
-	# ends are let into both (Ted, Dec 2: the old brace stopped short of the upright and the upright stood a
-	# centimetre off the wall: "it doesn't actually support, it has gaps"). The board's back is at z = -d/2.
-	var back := -d * 0.5
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		P.sb(t, Vector3(0, 0.275, 0.0), Vector3(w, 0.05, d), 0.012, OAK_L, Basis(), 1)
-		for sx: float in [-1.0, 1.0]:
-			var x := sx * (w * 0.5 - 0.12)
-			P.sb(t, Vector3(x, 0.14, back + 0.025), Vector3(0.05, 0.28, 0.05), 0.006, OAK, Basis(), 1)
-			var arm0 := back + 0.03
-			var arm1 := d * 0.5 - 0.035
-			P.sb(t, Vector3(x, 0.231, (arm0 + arm1) * 0.5), Vector3(0.044, 0.042, arm1 - arm0), 0.006, OAK, Basis(), 1)
-			var a := Vector3(x, 0.035, back + 0.034)
-			var b := Vector3(x, 0.226, back + 0.05 + (d - 0.09) * 0.6)
-			var dir := b - a
-			var ln := dir.length() + 0.05   # (2.5 cm buried at each end)
-			P.sb(t, (a + b) * 0.5, Vector3(0.038, 0.038, ln), 0.006, OAK_D, Basis(Vector3.RIGHT, atan2(-dir.y, dir.z)), 1))
-	_in(k, "iron", xf, func(t: SurfaceTool):   # (a nail head in each upright, two through each arm into the board)
-		for sx: float in [-1.0, 1.0]:
-			var x := sx * (w * 0.5 - 0.12)
-			for y: float in [0.06, 0.2]:
-				P.hbox(t, Vector3(x, y, back + 0.0505), Vector3(0.012, 0.012, 0.003), IRON)
-			for zz: float in [back + 0.11, d * 0.5 - 0.08]:
-				P.hbox(t, Vector3(x, 0.2085, zz), Vector3(0.011, 0.003, 0.011), IRON))
+	FK.place(k, xf, func(kk: Dictionary) -> void: DF.shelf(kk, w, d))
 
 
 # ---------------------------------------------------------------- torches, arms, banners
@@ -875,6 +739,9 @@ static func _compose(k: Dictionary, name: String) -> void:
 	if name.begins_with("trunk_"):
 		var sz: Vector3 = {"large": Vector3(1.12, 0.75, 0.97), "medium": Vector3(0.71, 0.55, 0.66), "small": Vector3(0.51, 0.36, 0.44)}[name.get_slice("_", 1)]
 		var kind := name.get_slice("_", 2)
+		if kind == "C":
+			_trunk(k, here, Vector3(0, sz.y * 0.56, -sz.z * 0.5), "trunk_lid", func(b: Dictionary, l: Dictionary) -> void: DF.trunk_hide(b, l, sz.x, sz.y, sz.z))
+			return
 		g_trunk(k, here, sz.x, sz.y, sz.z, GREY_WOOD if kind == "B" else Color(0.55, 0.33, 0.21), 3 if kind == "C" else 2, IRON, "trunk_lid")
 		return
 	match name:
@@ -904,14 +771,14 @@ static func _compose(k: Dictionary, name: String) -> void:
 		"box_large": g_box(k, here, 1.12)
 		"box_small": g_box(k, here, 0.75)
 		"box_small_decorated":
-			g_box(k, _t(Vector3(-0.16, 0, -0.16)), 0.75)
+			g_box(k, _t(Vector3(-0.16, 0, -0.16)), 0.75, DF.OAK_L, 1)
 			g_trunk(k, _t(Vector3(-0.2, 0.75, -0.2), 0.3), 0.51, 0.36, 0.44, Color(0.55, 0.33, 0.21))
 			g_coins(k, _t(Vector3(0.1, 0.75, 0.02)), [[0.0, 0.0, 7]], 0, 2)
 			g_coins(k, _t(Vector3(0.36, 0, 0.3)), [[0.0, 0.0, 9], [-0.2, 0.1, 5], [0.08, -0.24, 12]], 0, 3)
 		"box_stacked":
-			g_box(k, _t(Vector3(-0.7, 0, -0.75)), 1.12)
-			g_box(k, _t(Vector3(-0.72, 1.12, -0.72), 0.2), 1.12)
-			g_box(k, _t(Vector3(-0.85, 0, 0.5), -0.15), 0.75)
+			g_box(k, _t(Vector3(-0.7, 0, -0.75)), 1.12, DF.OAK_L, 1)
+			g_box(k, _t(Vector3(-0.72, 1.12, -0.72), 0.2), 1.12, DF.OAK_L, 1)
+			g_box(k, _t(Vector3(-0.85, 0, 0.5), -0.15), 0.75, DF.OAK_L, 1)
 			g_barrel(k, _t(Vector3(0.6, 0, -0.55)), 0.62, 1.38)
 			g_barrel(k, _t(Vector3(0.75, 0, 0.75)), 0.34, 0.7)
 			g_trunk(k, _t(Vector3(-0.8, 0.75, 0.5), 0.4), 0.71, 0.55, 0.66, GREY_WOOD)
@@ -922,17 +789,17 @@ static func _compose(k: Dictionary, name: String) -> void:
 			g_crate(k, _t(Vector3(-0.15, 0, -0.15)), 1.1, 0.5, 1.1)
 			g_crate(k, _t(Vector3(-0.2, 0.5, -0.2), 0.35), 1.0, 0.5, 1.0)
 			g_crate(k, _t(Vector3(-0.18, 1.0, -0.18), -0.2), 0.8, 0.4, 0.8)
-			g_box(k, _t(Vector3(0.45, 0, 0.5), 0.2), 0.6)
+			g_box(k, _t(Vector3(0.45, 0, 0.5), 0.2), 0.6, DF.OAK_L, 1)
 			g_bottle(k, _t(Vector3(-0.1, 1.05, -0.15), 0.0, 0.8), "A", "brown")
 			g_bottle(k, _t(Vector3(-0.42, 0, 0.6), 0.9), "C", "brown")
 		"bed_frame": g_bed(k, here)
 		"bed_floor": g_bed(k, here, true)
 		"bed_decorated":
-			g_bed(k, _t(Vector3(-0.42, 0, 0)))
-			g_table(k, _t(Vector3(0.6, 0, -0.75)), 0.6, 0.6, 0.62)
+			g_bed(k, _t(Vector3(-0.42, 0, 0)), false, "0", true)
+			g_table(k, _t(Vector3(0.6, 0, -0.75)), 0.6, 0.6, 0.62, false, false, true)
 			k["flames"] = [g_candle(k, _t(Vector3(0.52, 0.62, -0.82)), 0.06, 0.42)]
 			g_bottle(k, _t(Vector3(0.72, 0.62, -0.66), 0.5, 0.7), "A", "brown")
-			g_box(k, _t(Vector3(0.62, 0, 0.35), 0.1), 0.45)
+			g_box(k, _t(Vector3(0.62, 0, 0.35), 0.1), 0.45, DF.OAK_L, 2)
 			g_plate(k, _t(Vector3(0.62, 0.45, 0.35), 0.0, 0.55))
 		"candle", "candle_lit": k["flames"] = [g_candle(k, here, 0.11, 0.6)]
 		"candle_melted": k["flames"] = [g_candle(k, here, 0.07, 0.42, true)]
@@ -989,11 +856,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 		"plate_food_A": g_meal(k, here, true)
 		"plate_food_B": g_meal(k, here, false)
 		"shelves":
-			g_shelf(k, here, 1.5)
-			g_shelf(k, _t(Vector3(0, 1.1, 0)), 1.5)
-			_in(k, "wood", here, func(t: SurfaceTool):
-				for sx: float in [-1.0, 1.0]:
-					P.sb(t, Vector3(sx * 0.63, 0.7, -0.15), Vector3(0.05, 1.4, 0.05), 0.01, OAK, Basis(), 1))
+			DF.shelves(k)
 		"shelf_large": g_shelf(k, here, 1.5)
 		"shelf_small": g_shelf(k, here, 0.75)
 		"shelf_small_candles":
@@ -1008,10 +871,10 @@ static func _compose(k: Dictionary, name: String) -> void:
 		"table_medium_broken": g_table_broken(k, here, 1.5, 1.5)
 		"table_long_broken": g_table_broken(k, here, 1.5, 3.0)
 		"table_medium_decorated_A":
-			g_table(k, here, 1.5, 1.5)
+			g_table(k, here, 1.5, 1.5, 0.75, false, true, true)
 			_table_spread(k, _t(Vector3(0, 0.75, 0)), 1.3, 1)
 		"table_medium_tablecloth_decorated_B":
-			g_table(k, here, 1.5, 1.5, 0.75, true)
+			g_table(k, here, 1.5, 1.5, 0.75, true, true, true)
 			_table_spread(k, _t(Vector3(0, 0.762, 0)), 1.3, 2)
 		"table_long_decorated_A":
 			g_table(k, here, 1.5, 3.0)
@@ -1029,7 +892,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 			for j in 3:
 				g_plate(k, _t(Vector3(-0.35, 0.75 + STACK_STEP * 0.7 * j, 0.2), 0.3 * j, 0.7), "", j == 1)   # (nested: Dec 15)
 		"table_small_decorated_A":
-			g_table(k, here, 0.75, 0.75)
+			g_table(k, here, 0.75, 0.75, 0.75, false, true, true)
 			FW.hoop(k, Vector3(-0.05, 0.77, 0.05), 0.2, 0.015)
 			for j in 3:
 				g_key(k, Transform3D(Basis(Vector3.UP, -0.6 - 0.5 * j), Vector3(0.1 + 0.03 * j, 0.75 + 0.03 * j, 0.14 + 0.04 * j)), 0.42)
