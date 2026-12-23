@@ -330,6 +330,8 @@ func _umbrellas() -> void:
 		low = minf(low, q.y)
 	check(d["shape"] == "cylinder" and float(d["radius"]) < 0.3 and PropLib.is_fixed(t) and wide > 0.9 and low > 1.45,
 			"...%.2f m across, its hem %.2f m up; solid only at its foot and pole, open or furled" % [wide * 2.0, low])
+	var kept: float = load("res://scripts/main.gd")._reach(t)
+	check(kept >= wide and kept < wide + 0.05, "...the scatter keeps all of its cloth clear of other props (%.2f m of %.2f)" % [kept, wide])
 	v.free()
 
 

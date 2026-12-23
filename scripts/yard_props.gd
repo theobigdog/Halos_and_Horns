@@ -11,8 +11,8 @@ const CP = preload("res://scripts/classic_props.gd")
 const Umbrella = preload("res://scripts/yard_umbrella.gd")
 const Chair = preload("res://scripts/yard_chair.gd")
 # (an umbrella's solid is its foot and pole, open or furled: nobody is shoved when it opens over them, or stands on cloth.
-# It is planted: nothing knocks it over. Real or disguise.)
-const PLANTED := {"shape": "cylinder", "radius": 0.27, "height": 2.23, "fixed": true}
+# It is planted: nothing knocks it over. Real or disguise. "spread": how far its cloth reaches, for the scatter: main.gd _reach)
+const PLANTED := {"shape": "cylinder", "radius": 0.27, "height": 2.23, "fixed": true, "spread": 1.05}
 # (one placed folded has a slim solid of its own: prop_library.gd with_state. Folded or opened with E, a chair keeps the solid it
 # came with, as every prop that opens does: nobody is pushed or caught in it.)
 const FOLDS := {"shut": Vector3(0.494, 0.89, 0.149)}

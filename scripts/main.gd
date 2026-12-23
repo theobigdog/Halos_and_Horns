@@ -221,7 +221,7 @@ var update_note: Label
 var autobot: Node = null
 var round_root: Node3D
 var rng := RandomNumberGenerator.new()
-var structures: Array = []   # each: [Vector2 center, float keep-clear radius]
+var structures: Array = []   # each: [Vector2 center, float keep-clear radius]; a court [center, 0.0, half its size, its turn undone]
 var used_spots: Array = []
 var lobby_names: Array = []
 var scoreboard_rows: Array = []   # Tab roster, from the host
@@ -1708,7 +1708,12 @@ func _build_map(sliced := false) -> void:
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
-				structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])
+				if HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:
+					# (a court, corners and all: a circle left them out, and what the scatter put there stood sunk in the floor
+					# a demon stands on top of. Its own shape, not a wider circle: a small map has no room to give away)
+					structures.append([Vector2(pos.x, pos.z), 0.0, Vector2(hs.x, hs.z) * 0.5, Basis.from_euler(MapData.rot_rad(p)).inverse()])
+				else:
+					structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])
 				# (Ted, Dec 15: a straight lava moat pulled longer: whole sections end to end along its own x, as a wall's
 				# copies are. Its banks meet the next section's exactly; maps without "repeat" are built as before)
 				if p["kind"] == "lava_moat":
@@ -1927,7 +1932,7 @@ func _random_spot(reach := 0.75) -> Vector3:
 		var p := Vector2(rng.randf_range(-edge, edge), rng.randf_range(-edge, edge))
 		var ok: bool = (not EDGE.shaped() or EDGE.within(p.x, p.y, 1.5 + extra)) and p.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) > 5.0 + extra 				and p.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) > 3.0 + extra
 		for st in structures:
-			if ok and p.distance_to(st[0]) < st[1] + extra:
+			if ok and (_by_court(st, p, 0.85 + extra) if st.size() > 2 else p.distance_to(st[0]) < st[1] + extra):
 				ok = false
 		for u in used_spots:
 			if ok and p.distance_to(u[0]) < maxf(1.8, reach + u[1]):
@@ -1938,16 +1943,23 @@ func _random_spot(reach := 0.75) -> Vector3:
 				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
 			used_spots.append([p, reach])
 			return Vector3(p.x, y, p.y)
-	return Vector3.ZERO
+	return Vector3(0.0, stand_height(Vector2.ZERO), 0.0)   # (no room left: the map's middle, on whatever floor is there)
 
 
-# How far a prop reaches from its middle (half its footprint's diagonal).
+# Is a spot on a court, or nearer than `room` to it? (`court`: its entry in `structures`)
+static func _by_court(court: Array, p: Vector2, room: float) -> bool:
+	var off: Vector2 = p - court[0]
+	var q: Vector3 = (court[3] as Basis) * Vector3(off.x, 0.0, off.y)
+	return absf(q.x) < court[2].x + room and absf(q.z) < court[2].y + room
+
+
+# How far a prop reaches from its middle (half its footprint's diagonal; an umbrella's cloth is wider than its solid: "spread").
 static func _reach(type_name: String) -> float:
 	var d := PropLib.dims(type_name)
-	return Vector2(d.x, d.z).length() * 0.5
+	return maxf(Vector2(d.x, d.z).length() * 0.5, float(PropLib.TYPES[type_name].get("spread", 0.0)))
 
 
-# How high the floor is here: on top of any ground block or sidewalk placed on the map (Wife's notes, Nov 26:
+# How high the floor is here: on top of any ground block, sidewalk or volleyball court placed on the map (Wife's notes, Nov 26:
 # random props were buried in the gravel). Worked out from the map itself, so every screen agrees.
 var _terrain_h := PackedFloat32Array()
 
@@ -1975,6 +1987,12 @@ func terrain_height(at: Vector2) -> float:
 func ground_height(at: Vector2) -> float:
 	var top := terrain_height(at)
 	for p in map_data["pieces"]:
+		if p["type"] == "building" and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
+			var court := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+			var on := court.affine_inverse() * Vector3(at.x, 0.0, at.y)
+			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z)):
+				top = maxf(top, (court * Vector3(on.x, HollowBuildings.VolleyNet.floor_y(p["kind"]), on.z)).y)
+			continue
 		if not p["type"] in ["ground", "sidewalk"]:
 			continue
 		var sz := MapData.vec(p["size"]) if p.has("size") else Vector3(2.0, 0.18, 6.0)

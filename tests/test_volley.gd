@@ -1,6 +1,7 @@
 # The volleyball nets (Dec 22; volley_net.gd): a ball thrown at the net drops off it on its own side and none lies on the
 # tape; a rolling one, a demon and a ducking angel go under; an angel on foot is stopped, or walks round the stanchion;
-# both courts are walked onto from every side; and what stands on a court stands on its floor.
+# both courts are walked onto from every side; what stands on a court stands on its floor, and no random prop stands sunk in
+# one; and a throw, the crosshair and the camera go through the net, a knocked crate doesn't.
 #   godot --headless --fixed-fps 60 -s res://tests/test_volley.gd
 extends SceneTree
 
@@ -10,6 +11,7 @@ const Knock = preload("res://scripts/knock.gd")
 const VN = preload("res://scripts/volley_net.gd")
 const HB = preload("res://scripts/hollow_buildings.gd")
 const Looks = preload("res://scripts/building_looks.gd")
+const NetGame = preload("res://scripts/net_game.gd")
 
 const BALLS := ["sport_basketball", "sport_beachball", "snowball_small"]
 
@@ -102,6 +104,9 @@ func _run() -> void:
 		await _people(kind)
 	await _turned()
 	await _stands()
+	await _scatter()
+	await _throws()
+	await _bodies()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -214,3 +219,122 @@ func _stands() -> void:
 			if absf(p.global_position.y - fl) > 0.02:
 				bad.append("%s %s" % [p.get_meta("prop_type"), p.global_position])
 		check(main.props.size() == 2 and bad.is_empty(), "%s: a crate and a ball stand on its floor %s" % [kind, bad])
+
+
+# Where the round's random props and the practice bots are put (main._random_spot): never on a court or half in its edge. They
+# get the height of the ground, a demon who copies one stands on top of the floor: a sunk one would be known to be real.
+func _scatter() -> void:
+	for kind: String in ["volley_sand", "volley_gym"]:
+		var bad := []
+		for turned: float in [0.0, 35.0]:
+			await start([{"type": "building", "kind": kind, "pos": [1, 0, -2], "rot": [0, turned, 0]}])
+			var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+			var q := PhysicsShapeQueryParameters3D.new()
+			var disc := CylinderShape3D.new()
+			disc.height = 0.5
+			q.shape = disc
+			q.collision_mask = 1
+			q.exclude = [player.get_rid()]
+			main.rng.seed = 11
+			for i in 4000:
+				var reach: float = [0.3, 0.85, 1.4][i % 3]
+				main.used_spots.clear()
+				var at: Vector3 = main._random_spot(reach)
+				disc.radius = reach
+				q.transform.origin = at + Vector3.UP * 0.27
+				if not space.intersect_shape(q, 1).is_empty():
+					bad.append(at.snappedf(0.01))
+		check(bad.is_empty(), "%s: of 8000 random spots none is on it or in its edge (%d: %s)" % [kind, bad.size(), bad.slice(0, 3)])
+		# (a map with no free spot left puts them in its middle)
+		await start([{"type": "building", "kind": kind, "pos": [0, 0, 0]}])
+		main.used_spots = [[Vector2.ZERO, 500.0]]
+		var last: Vector3 = main._random_spot(0.5)
+		main.used_spots.clear()
+		check(absf(last.y - VN.floor_y(kind)) < 0.005, "...and with no room anywhere they stand on its floor (%s)" % last)
+
+
+# Its holes are 10 cm wide: an angel's throw, the crosshair and the camera go through it, and so does the host's look at a throw.
+func _throws() -> void:
+	await start([{"type": "building", "kind": "volley_net", "pos": [0, 0, 0]}, {"type": "block", "pos": [0, 0.9, -5], "size": [6, 1.8, 1]}])
+	main._spawn_bot("crate", Vector3(0, 1.8, -5))
+	var bot: Node3D = main.demon_targets()[-1]
+	bot.set_process(false)   # (no hops)
+	player.set_role("angel")
+	player.frozen = false
+	await walk(Vector3(0, 0.05, 3), Vector2.ZERO, 5)
+	for first: bool in [true, false]:
+		if player.first_person["angel"] != first:
+			player.toggle_view()
+		await frames(60)
+		var on := []   # (the pitches at which the crosshair is on it: we aim at the middle of them)
+		for i in 80:
+			player.pivot.rotation.x = 0.35 - 0.01 * i
+			await frames(2)
+			if player._aim_ray(60.0).get("collider") == bot:
+				on.append(player.pivot.rotation.x)
+		check(not on.is_empty(), "%s person: the crosshair reaches a demon through the net" % ["first" if first else "third"])
+		player.pivot.rotation.x = on[on.size() / 2] if not on.is_empty() else 0.0
+		await frames(2)
+		var had: int = bot.health
+		player._throw_cooldown = 0.0
+		player.throw_stamina = player.THROW_STAMINA_MAX
+		var threw: bool = player.try_throw()
+		await frames(60)
+		check(threw and bot.health < had, "...and a blessing thrown there hits it (%d of %d left)" % [bot.health, had])
+	var host := NetGame.new()
+	host.main = main
+	var bad := []
+	for y: float in [1.5, 1.93, 2.4]:
+		for x: float in [0.0, 1.13, -3.3]:
+			for side: float in [1.0, -1.0]:
+				if not host._path_clear({"origin": Vector3(x, y, side * 2.0), "vel": Vector3(0, 0, -side * 20.0), "g": 0.0}, 0.2, 0, 0):
+					bad.append(Vector3(x, y, side))
+	check(bad.is_empty(), "...and the host finds nothing in the way of such a throw %s" % [bad])
+	check(not host._path_clear({"origin": Vector3(0, 1.0, 0), "vel": Vector3(0, 0, -20), "g": 0.0}, 0.4, 0, 0), "...but does find the wall behind it")
+	host.free()
+	# the camera, on the other side of the net from us
+	await walk(Vector3(0, 0.05, -0.7), Vector2.ZERO, 5)
+	if player.first_person["angel"]:
+		player.toggle_view()
+	player.pivot.rotation.x = 0.0
+	await frames(90)
+	var cam: Vector3 = player.camera.global_position
+	check(player.cam_back > 1.5 and cam.z > 0.5 and player.spring.spring_length > player.cam_back - 0.05, "...the net doesn't push the camera in (%.2f of %.2f m)" % [player.spring.spring_length, player.cam_back])
+
+
+# Bodies do meet it, a loose prop just as a demon who looks like one; low down they all go under.
+func _bodies() -> void:
+	await start([{"type": "building", "kind": "volley_net", "pos": [0, 0, 0]}])
+	var h := PropLib.height("crate")
+	var ends := []
+	var n := loose("crate", Vector3(1, VN.TOP - 0.3, 1.3), Vector3(0, 0, -9))
+	await frames(150)
+	ends.append(n.global_position.z)
+	gone(n)
+	player.set_role("demon")
+	player.unpossess()
+	player.global_position = Vector3(1, 0.1, 4)
+	player.force_possess("crate")
+	await frames(2)
+	player.global_position = Vector3(1, VN.TOP - 0.3 - h * 0.5, 1.3)
+	player.velocity = Vector3(0, 0, -9)
+	await frames(100)
+	ends.append(player.global_position.z)
+	check(ends.all(func(z: float) -> bool: return z > 0.2), "a crate knocked at the net is stopped by it, and so is a demon who looks like one (%s)" % [ends])
+	player.global_position = Vector3(1, 0.05, 1.6)
+	player.velocity = Vector3.ZERO
+	await frames(5)
+	player.test_input = {"dir": Vector2(0, -1)}
+	await frames(60)
+	player.test_input = {}
+	check(player.global_position.z < -0.5, "...who walks under it (%s)" % player.global_position)
+	player.unpossess()
+	player.global_position = Vector3(8, 0.1, 8)
+	var bad := []
+	for t: String in BALLS:
+		n = loose(t, Vector3(-1, PropLib.height(t) * 0.5, 1.5), Vector3(0, 0, -7))
+		await frames(100)
+		if n.global_position.z > -0.5:
+			bad.append("%s %s" % [t, n.global_position])
+		gone(n)
+	check(bad.is_empty(), "...and a rolling ball rolls under it %s" % [bad])
