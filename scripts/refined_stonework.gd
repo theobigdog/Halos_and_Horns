@@ -247,6 +247,8 @@ static func _mat(m: String) -> Material:
 		return RM.lumber_mat()
 	if m == "banner":
 		return RM.dungeon()._mat("flag")
+	if m.begins_with("fb_") or m.begins_with("x_"):   # (pillar_decorated's banner and arms)
+		return load("res://scripts/finish_banners.gd").mat(m.trim_prefix("fb_"))
 	return RM.dungeon()._mat(m)
 
 
@@ -271,6 +273,8 @@ static func _piece(root: Node3D, id: String) -> void:
 		var mi := RM._put(root, e[1], _mat(str(e[0]).get_slice(":", 0)), not str(e[0]) in ["leaf", "loose"])
 		mi.name = "m_" + str(e[0]).replace(":", "_")
 		mi.visible = str(e[0]) != "unseen"
+		if str(e[0]).begins_with("x_"):
+			load("res://scripts/fine_kit.gd").dress(mi, str(e[0]))
 
 
 static func _c(col: Color, a: float) -> Color:
@@ -801,15 +805,19 @@ static func _build(k: Dictionary, id: String) -> void:
 		"pillar": _pillar(st)
 		"pillar_decorated":
 			_pillar(st)
-			var rd = RM.dungeon()
-			rd.g_banner(k, Transform3D(Basis(), Vector3(0, 0.55, 0.375)), 0.62, 1.85, "red")
-			# (the dungeon set writes its banner cloth into a bucket called "flag", which here is the flagstones: it was
-			# drawn with their shader, cracks and all, one-sided. Its own bucket and the dungeon's two-sided cloth, Dec 15)
-			k["banner"] = k["flag"]
-			k["flag"] = P.begin()
-			rd.g_sword(k, Transform3D(Basis(Vector3.BACK, 0.8), Vector3(-0.53, 1.75, 0.47)), 1.45)
-			rd.g_sword(k, Transform3D(Basis(Vector3.BACK, -0.8), Vector3(0.53, 1.75, 0.47)), 1.45)
-			rd.g_shield(k, Transform3D(Basis(), Vector3(0, 1.5, 0.6)), 0.72, 0.86)
+			var fine = load("res://scripts/finish_banners.gd")
+			if fine.live:
+				fine.pillar(k)
+			else:
+				var rd = RM.dungeon()
+				rd.g_banner(k, Transform3D(Basis(), Vector3(0, 0.55, 0.375)), 0.62, 1.85, "red")
+				# (the dungeon set writes its banner cloth into a bucket called "flag", which here is the flagstones: it was
+				# drawn with their shader, cracks and all, one-sided. Its own bucket and the dungeon's two-sided cloth, Dec 15)
+				k["banner"] = k["flag"]
+				k["flag"] = P.begin()
+				rd.g_sword(k, Transform3D(Basis(Vector3.BACK, 0.8), Vector3(-0.53, 1.75, 0.47)), 1.45)
+				rd.g_sword(k, Transform3D(Basis(Vector3.BACK, -0.8), Vector3(0.53, 1.75, 0.47)), 1.45)
+				rd.g_shield(k, Transform3D(Basis(), Vector3(0, 1.5, 0.6)), 0.72, 0.86)
 		"column": _column(st)
 		"barrier": _barrier(st, -1.5, 1.5, [-1.25, -0.75, -0.25, 0.25, 0.75, 1.25])
 		"barrier_half": _barrier(st, 0.0, 1.5, [0.25, 0.75, 1.25])

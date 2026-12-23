@@ -711,6 +711,8 @@ static func fill(root: Node3D, id: String) -> void:
 		var mi := RM._put(root, e[1], _mat(e[0]))
 		mi.name = "m_" + str(e[0]).replace(":", "_")
 		mi.position = shift
+		if id in ["weapon_shield_round", "weapon_lance", "weapon_crossbow"]:   # (finish_arms.gd: no dirt overlay on what has its own wear)
+			FW.FK.dress(mi, str(e[0]))
 		if str(e[0]) == "aura":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if ROCKETS.has(id):
@@ -2703,7 +2705,7 @@ static func _compose(k: Dictionary, id: String) -> void:
 		"weapon_flail_triple": g_flail_triple(k, LAY)
 		"weapon_club": g_club(k, LAY)
 		"weapon_spear": g_spear(k, LAY)
-		"weapon_lance": g_lance(k, LAY)
+		"weapon_lance": load("res://scripts/finish_arms.gd").lance(k, LAY) if load("res://scripts/finish_banners.gd").live else g_lance(k, LAY)
 		"weapon_poleaxe": g_poleaxe(k, LAY)
 		"weapon_halberd": g_halberd(k, LAY)
 		"weapon_pitchfork": g_pitchfork(k, LAY)
@@ -2712,9 +2714,9 @@ static func _compose(k: Dictionary, id: String) -> void:
 		"weapon_angel_spear": g_angel_spear(k, LAY)
 		"weapon_scythe": g_scythe(k, LAY)
 		"weapon_longbow": g_longbow(k, LAY)
-		"weapon_crossbow": g_crossbow(k, up)
+		"weapon_crossbow": load("res://scripts/finish_arms.gd").crossbow(k, up) if load("res://scripts/finish_banners.gd").live else g_crossbow(k, up)
 		"weapon_quiver": g_quiver(k, up)
-		"weapon_shield_round": g_shield_round(k, up)
+		"weapon_shield_round": load("res://scripts/finish_arms.gd").shield_round(k, up) if load("res://scripts/finish_banners.gd").live else g_shield_round(k, up)
 		"weapon_shield_heater": g_shield_heater(k, up)
 		"cutlery_fork": g_fork(k, LAY)
 		"cutlery_spoon": g_spoon(k, LAY)
