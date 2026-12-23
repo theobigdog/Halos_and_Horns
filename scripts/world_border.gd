@@ -702,6 +702,7 @@ static func _hedge(kind: String, len: float, tall: float, thick: float, base: Co
 			g.tri(a, b, mid, (fn * 2.0 + nrm[ri][k]).normalized(), (fn * 2.0 + nrm[ri][k + 1]).normalized(), fn, body_c, body_c, body_c, fn)
 		# (and the foot closed along the bottom)
 		g.flat(grid[ri][0], grid[ri][np - 1], mid, body_c, fn)
+	_underside(g, grid, body_c)
 	out.append([g.mesh(), CP.clump_mat(0.24 if not wild else 0.3, true), shadow, Transform3D(turn, Vector3.ZERO)])
 	# shoots over the body: picked by area (rings are even; along the profile by each step's length)
 	var seg_len := []
@@ -796,6 +797,12 @@ static func _hedge(kind: String, len: float, tall: float, thick: float, base: Co
 	if snowy:
 		out.append([_snow_cap(grid, nrm, prof, nr, np, len, tall, rng), CP._snow_mat(), shadow, Transform3D(turn, Vector3.ZERO)])
 	return out
+
+
+# A hedge's underside, foot to foot: open, it was seen into wherever a hedge stands higher than you (Dec 22).
+static func _underside(g: G, grid: Array, col: Color) -> void:
+	for ri in grid.size() - 1:
+		g.quad(grid[ri][0], grid[ri][-1], grid[ri + 1][-1], grid[ri + 1][0], col, Vector3.DOWN)
 
 
 # Snow lying on the hedge's top and shoulders: a sheet over the body (lumpy, deepest in the middle of the top), its edges
