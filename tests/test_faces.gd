@@ -150,6 +150,16 @@ const WELD := 2000.0          # corners closer than 0.5 mm are one corner
 const MIN_AREA := 0.0002      # a hole smaller than ~1.4 x 1.4 cm is not worth a look
 const DIST := [0.35, 1.2]     # how far the test cameras stand from what they look at
 const RAY_LAYER := 1 << 19
+# The ray target is a copy of the building this many times its size; `_ray` and `_open_air`'s ball match it.
+# GodotPhysics takes a triangle for edge-on and lets the ray through when ray length x twice its area x the cosine is
+# under 1e-5. At life size and 0.35 m that is every triangle under 0.1 to 0.2 cm2: rays went straight through small
+# bolts, rivets and domes and met the back of whatever lay behind (Dec 23). All that isn't asked of RAY_LAYER stays
+# life size, the building's own walls (layer 1) included.
+const RAY_SCALE := 20.0
+# Added to every point `_look` aims at: a ray running exactly along a seam (a model's middle, x = 0 or z = 0) can miss
+# the triangles on both sides of it. Three different numbers, so diagonal rays leave diagonal seams too.
+const AIM_NUDGE := Vector3(0.0004, 0.0003, -0.0005)
+const SHEET := 0.0002         # a front and a back closer than this are one sheet drawn from both sides (`_ray`)
 const CAM_CLEAR := 0.06      # (the game's camera is a 0.2 m ball, and no eye stands inside a gap thinner than this)
 
 # Open on purpose: [kind, what ("hole" / "flipped" / "inverted"), where (building space), within m, why].
@@ -457,11 +467,11 @@ func _scan(b: Node3D) -> Array:
 			cnt[key] = cnt.get(key, 0) + 1
 			dsum[key] = dsum.get(key, 0) + (1 if a < c else -1)
 			etri[key] = t
-	# the triangles as a ray target (face_index = triangle)
+	# the triangles as a ray target (face_index = triangle), RAY_SCALE times their size
 	var faces := PackedVector3Array()
 	faces.resize(nt * 3)
 	for i in nt * 3:
-		faces[i] = pos[tv[i]]
+		faces[i] = pos[tv[i]] * RAY_SCALE
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces(faces)
@@ -805,9 +815,7 @@ func _underside(space: PhysicsDirectSpaceState3D) -> Array:
 			var backs := 0
 			var tri := -1
 			for d: Vector3 in UNDER_DIRS:
-				var q := PhysicsRayQueryParameters3D.create(p - d * 0.6, p + d * (hi.y + 1.0) * 1.5, RAY_LAYER)
-				q.hit_back_faces = true
-				var r := space.intersect_ray(q)
+				var r := _ray(space, p - d * 0.6, p + d * (hi.y + 1.0) * 1.5)
 				if r.is_empty():
 					continue
 				var t: int = r["face_index"]
@@ -838,6 +846,24 @@ func _bfind(par: Dictionary, i: int) -> int:
 	return i
 
 
+# The first drawn triangle between two points, front or back ({} if none). The points and the hit's position are life
+# size; the ray itself is cast at the target's size (RAY_SCALE). Where a sheet has a front and a back in one plane (a
+# slate, a card), rounding picked which of the two was met: the one that faces the ray is what the game draws.
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from * RAY_SCALE, to * RAY_SCALE, RAY_LAYER)
+	q.hit_back_faces = true
+	var r := space.intersect_ray(q)
+	if r.is_empty():
+		return r
+	if tcull[r["face_index"]] == 0 and tn[r["face_index"]].dot(to - from) > 0.0:
+		q.hit_back_faces = false
+		var f := space.intersect_ray(q)
+		if not f.is_empty() and tcull[f["face_index"]] != 1 and (f["position"] as Vector3).distance_to(r["position"]) < SHEET * RAY_SCALE:
+			r = f
+	r["position"] = (r["position"] as Vector3) / RAY_SCALE
+	return r
+
+
 # Cast rays at each point from all round. Returns where a camera sees the back of a single-sided face of this
 # part (or any back face close to the point) first: "" if nowhere.
 func _look(space: PhysicsDirectSpaceState3D, b: Node3D, pts: Array, n: Vector3, comp: int, ext: float) -> String:
@@ -847,14 +873,13 @@ func _look(space: PhysicsDirectSpaceState3D, b: Node3D, pts: Array, n: Vector3, 
 		if n != Vector3.ZERO and absf(d.dot(n)) < 0.3:
 			continue   # (along the hole's own plane)
 		var seen := false
-		for p: Vector3 in pts:
+		for aim: Vector3 in pts:
+			var p := aim + AIM_NUDGE
 			for L in DIST:
 				var o: Vector3 = p + d * L
 				if o.y < 0.03:
 					continue   # (under the ground)
-				var q := PhysicsRayQueryParameters3D.create(o, p - d * maxf(ext * 2.0, 0.3), RAY_LAYER)
-				q.hit_back_faces = true
-				var r := space.intersect_ray(q)
+				var r := _ray(space, o, p - d * maxf(ext * 2.0, 0.3))
 				if r.is_empty() or (r["position"] as Vector3).y < 0.0:
 					continue
 				var t: int = r["face_index"]
@@ -912,18 +937,16 @@ func _open_air(space: PhysicsDirectSpaceState3D, o: Vector3, _d: Vector3, _comp:
 		return false
 	var sq := PhysicsShapeQueryParameters3D.new()
 	var ball := SphereShape3D.new()
-	ball.radius = CAM_CLEAR
+	ball.radius = CAM_CLEAR * RAY_SCALE
 	sq.shape = ball
-	sq.transform = Transform3D(Basis(), o)
+	sq.transform = Transform3D(Basis(), o * RAY_SCALE)
 	sq.collision_mask = RAY_LAYER
 	if not space.intersect_shape(sq, 1).is_empty():
 		return false
 	for i in 13:
 		var both := true
 		for a: Vector3 in [dirs[i], -dirs[i]]:
-			var q := PhysicsRayQueryParameters3D.create(o, o + a * 4.0, RAY_LAYER)
-			q.hit_back_faces = true
-			var r := space.intersect_ray(q)
+			var r := _ray(space, o, o + a * 4.0)
 			var back := false
 			if not r.is_empty() and (r["position"] as Vector3).y >= 0.0:
 				var t: int = r["face_index"]
