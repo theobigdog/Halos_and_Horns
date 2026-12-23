@@ -212,15 +212,18 @@ static func make(type_name: String, root: Node3D) -> bool:
 		"flowers_daisies": load("res://scripts/flora.gd").daisies(root)
 		"flowers_tulips": load("res://scripts/flora.gd").tulips(root)
 		"fern": load("res://scripts/flora.gd").fern(root)
-		"snowball": _snowball(root, 0.35)
-		"snowball_bare": _snowball(root, 0.35, false)
-		"snowball_small": _snowball(root, 0.2, false)
-		"snowball_big": _snowball(root, 0.58)
-		"snowman": _snowman(root)
-		"snowman_angel": _snowman(root, "angel")
-		"snowman_demon": _snowman(root, "demon")
-		"coconut": _coconut(root)
-		"beehive": _beehive(root)
+		# (Dec 23: finish_street.gd draws the snow, the coconut and the hive now; the first ones are still below)
+		"snowball": _street().snowball(root, 0.35, true)
+		"snowball_bare": _street().snowball(root, 0.35, false)
+		"snowball_small": _street().snowball(root, 0.2, false)
+		"snowball_big": _street().snowball(root, 0.58, true)
+		"snowman": _street().snowman(root, "")
+		"snowman_angel": _street().snowman(root, "angel")
+		"snowman_demon": _street().snowman(root, "demon")
+		"coconut": _street().coconut(root)
+		"beehive":
+			_street().beehive(root)
+			root.set_meta("hive_centre", Vector3(0, 0.62, 0))
 		_: return false
 	return true
 
@@ -261,6 +264,10 @@ static func _snow_ball(st: SurfaceTool, at: Vector3, r: float, seed: int) -> voi
 			for v in [[p00, u0, a0], [p11, u1, a1], [p10, u1, a0], [p00, u0, a0], [p01, u0, a1], [p11, u1, a1]]:
 				st.set_color(col.call(v[1], fmod(v[2], TAU)))
 				st.add_vertex(v[0])
+
+
+static func _street() -> GDScript:
+	return load("res://scripts/finish_street.gd")
 
 
 # (collision: a cylinder as wide as the ball)

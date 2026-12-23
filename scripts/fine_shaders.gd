@@ -86,6 +86,14 @@ float film76(vec2 q, float sd, float pw) {
 	float up = smoothstep(0.45, 0.8, q.y);
 	return -exp(-a1 * 6.0) * 0.0045 * (1.0 - 0.7 * up) - exp(-a2 * 4.0) * mix(0.0012, 0.0036, up) - exp(-a3 * 5.0) * 0.0015 * seen(20.0, pw);
 }
+// knitting: columns of V stitches (q: metres across the columns, along them)
+float knit78(vec2 q, float pw) {
+	vec2 k = q * vec2(92.0, 118.0);
+	float c = abs(fract(k.x) - 0.5);
+	float y = abs(fract(k.y + c * 1.25) - 0.5) * 2.0;
+	float leg = smoothstep(0.5, 0.33, c) * smoothstep(0.0, 0.12, c);
+	return mix(0.55, sqrt(max(0.0, 1.0 - y * y * 0.92)) * leg, seen(118.0, pw));
+}
 // a loaf's crust (cr 1: blisters, crackle) or its torn crumb (cr 0: holes and strands); q metres from its crown
 float loaf77(vec2 q, float sd, float cr, float pw) {
 	float blis = smoothstep(0.66, 0.88, n3(vec3(q * 205.0, sd))) * seen(205.0, pw);
@@ -729,6 +737,16 @@ void fragment() {
 		rough = mix(0.32, 0.25, al);
 		spec = 0.55;
 		back = col * 0.35 * pale;
+	} else if (mode == 78) {               // knitted wool (u, v metres across and along the stitches' columns)
+		float e = max(0.0005, w * 0.6);
+		float h0 = knit78(UV, w);
+		N = tip75(N, VERTEX, UV, vec2(knit78(UV + vec2(e, 0.0), w) - h0, knit78(UV + vec2(0.0, e), w) - h0) * 0.0017 / e);
+		NORMAL = N;
+		float fuzz = n3(lp * 420.0 + sd) * seen(420.0, w);
+		col *= 0.5 + 0.62 * h0 + 0.12 * fuzz + 0.1 * n3(lp * 24.0 + sd);
+		col += COLOR.rgb * 0.16 * fres;
+		rough = 0.97;
+		spec = 0.1;
 	} else if (mode == 77) {               // a country loaf (u, v metres out from its crown, u over 5: a long loaf, no rings; alpha 1 floured crust, 0.6 bare, 0 torn crumb)
 		float r = length(UV);
 		float cr = smoothstep(0.15, 0.5, al);
