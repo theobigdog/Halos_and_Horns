@@ -163,7 +163,7 @@ static func _inside(b, HB, look: int, op: Dictionary) -> void:
 	var dk := [back_door(look)]
 	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, K.bands(op, 0.06, dk, -1, DK, 2), Color("#efe7d6"), trim, null, false, 0.012, false)
 	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 1.05, K.bands(op, 0.1, dk, -1, DK, 3), Color(WALL[look]).lightened(0.25), trim, null, false, 0.036, false)
-	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.05, 1.11, K.bands(op, 0.12, dk, -1, DK, 4), trim, trim, null, false, 0.05, false)
+	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.05, 1.11, K.bands(op, 0.12, dk, -1, DK, 4, 0.14), trim, trim, null, false, 0.05, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.15, K.bands(op, 0.14, dk, -1, DK, 5), Color(WALL[look]).darkened(0.35), trim, null, false, 0.065, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, H - 0.42, H - 0.252, {}, trim, trim, null, false, 0.07, false)
 	# every beadboard in the room one colour, the walls' (Ted, Dec 8: "could they all be the same color? I love the

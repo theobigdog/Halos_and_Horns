@@ -675,7 +675,7 @@ static func _buns(k: Dictionary) -> void:
 				var rr := rng.randf() * 0.04
 				var p := c + Vector3(cos(a) * rr, 0.0, sin(a) * rr)
 				var y := 0.05 + 0.052 * sqrt(maxf(0.0, 1.0 - pow(rr / 0.07, 2.0))) - 0.001
-				BG._egg(food, Transform3D(Basis(Vector3.UP, a), Vector3.ZERO), Vector3(cos(a) * rr + c.x, y + 0.004, sin(a) * rr + c.z), Vector3(0.006, 0.0025, 0.0035), _c(0.97, 0.92, 0.8, MATT), 3, 5)
+				BG._egg(food, Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * rr + c.x, y + 0.004, sin(a) * rr + c.z)), Vector3.ZERO, Vector3(0.006, 0.0025, 0.0035), _c(0.97, 0.92, 0.8, MATT), 3, 5)
 
 
 # A board of croissants, five of them, flaky and golden.

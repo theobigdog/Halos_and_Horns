@@ -284,6 +284,7 @@ static func _queen(k: Dictionary, at: Transform3D) -> void:
 	# the thorax and the head
 	P.blob(fuzz, Vector3(0, 0.035, 0.03), Vector3(0.07, 0.065, 0.07), yellow.darkened(0.05), 0.15, 2.0, Color(-1, 0, 0), 6)
 	P.blob(fuzz, Vector3(0, 0.08, 0.1), Vector3(0.062, 0.058, 0.058), black, 0.05, 1.0, Color(-1, 0, 0), 6)
+	P.blob(fuzz, Vector3(0, 0.054, -0.047), Vector3(0.02, 0.02, 0.03), black, 0.0, 0.0, Color(-1, 0, 0), 5)   # (the waist)
 	var gloss := _s(k, "Queen:satin", at)
 	for sx: float in [-1.0, 1.0]:
 		P.blob(gloss, Vector3(sx * 0.03, 0.125, 0.145), Vector3(0.022, 0.028, 0.014), Color(0.06, 0.05, 0.08), 0.0, 0.0, Color(-1, 0, 0), 5)
@@ -294,10 +295,10 @@ static func _queen(k: Dictionary, at: Transform3D) -> void:
 		var tip := Vector3(sx * 0.06, 0.24, 0.17)
 		P.tube(gloss, [base, base + Vector3(sx * 0.01, 0.05, 0.03), tip], 0.004, black, 4)
 		P.blob(gloss, tip - Vector3(0, 0.01, 0), Vector3(0.011, 0.011, 0.011), black, 0.0, 0.0, Color(-1, 0, 0), 4)
-		# legs, three a side, tucked
+		# legs, three a side: out of the thorax, standing on the lid's knob
 		for l in 3:
-			var hip := Vector3(sx * 0.045, 0.02, 0.06 - l * 0.035)
-			P.tube(gloss, [hip, hip + Vector3(sx * 0.03, -0.02, 0.01), hip + Vector3(sx * 0.04, -0.035, 0.02)], 0.006, black, 4)
+			var z := 0.06 - l * 0.035
+			P.tube(gloss, [Vector3(sx * 0.035, 0.065, z), Vector3(sx * 0.066, 0.042, z * 0.9), Vector3(sx * 0.042, 0.002, z * 0.8 - 0.02)], 0.006, black, 4)
 	var smile := []
 	for s in 7:
 		var a := lerpf(-0.9, 0.9, s / 6.0)

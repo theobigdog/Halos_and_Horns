@@ -691,7 +691,9 @@ static func _hell_path(k, lt: Dictionary) -> void:
 	k.tube(i, [Vector3(0, 0.51, 0), Vector3(0, 0.61, 0)], 0.008, IRON, 6)
 	k.blob(k.st("glass_ember"), Vector3(0, 0.655, 0), Vector3(0.048, 0.05, 0.048), GLASS, 8, 16)
 	# a ribcage round the ember: a spine up the back, four pairs of ribs arching round and down to a breastbone in front
-	FT._taper(k, b, [Vector3(0, 0.49, -0.035), Vector3(0, 0.58, -0.07), Vector3(0, 0.68, -0.075), Vector3(0, 0.78, -0.05)], [0.016, 0.015, 0.014, 0.012], BONE, 8)
+	# (the spine goes on as a neck, up into the skull)
+	FT._taper(k, b, [Vector3(0, 0.49, -0.035), Vector3(0, 0.58, -0.07), Vector3(0, 0.68, -0.075), Vector3(0, 0.78, -0.05), Vector3(0, 0.815, -0.038), Vector3(0, 0.855, -0.022)],
+			[0.016, 0.015, 0.014, 0.012, 0.011, 0.01], BONE, 8)
 	FT._taper(k, b, [Vector3(0, 0.735, 0.07), Vector3(0, 0.66, 0.078), Vector3(0, 0.575, 0.072), Vector3(0, 0.55, 0.066)], [0.012, 0.014, 0.012, 0.0], BONE, 8)
 	var radii := [0.066, 0.078, 0.08, 0.072]
 	for ri in 4:

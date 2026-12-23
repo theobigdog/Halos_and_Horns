@@ -188,7 +188,7 @@ static func _inside_shell(b, HB, look: int, op: Dictionary, dd: Array) -> void:
 	var tile: Color = c["tile"]
 	b.shell(c["in_m"], iw + 0.012, id + 0.012, FLOOR + 0.01, CEIL - 0.004, K.bands(op, 0.06, dd, -1, DK, 1), c["inner"], c["trim"], null, false, 0.012, false)
 	b.shell(K.TILE, iw + 0.03, id + 0.03, FLOOR + 0.02, TILE_TOP, K.bands(op, 0.12, dd, -1, DK, 2), Color(tile.r, tile.g, tile.b, 1.0), tile, null, false, 0.033, false)
-	b.shell(MS.PAINT_CLEAN, iw + 0.045, id + 0.045, TILE_TOP - 0.035, TILE_TOP + 0.025, K.bands(op, 0.18, dd, -1, DK, 4), c["rail"], c["rail"], null, false, 0.0775, false)
+	b.shell(MS.PAINT_CLEAN, iw + 0.045, id + 0.045, TILE_TOP - 0.035, TILE_TOP + 0.025, K.bands(op, 0.18, dd, -1, DK, 4, 0.14), c["rail"], c["rail"], null, false, 0.0775, false)
 	b.shell(MS.PAINT_CLEAN, iw + 0.05, id + 0.05, FLOOR - 0.01, FLOOR + 0.12, K.bands(op, 0.14, dd, -1, DK, 3), c["skirt"], c["skirt"], null, false, 0.065, false)
 	b.shell(MS.PAINT_CLEAN, iw + 0.04, id + 0.04, CEIL - 0.12, CEIL - 0.01, {}, c["rail"], c["rail"], null, false, 0.045, false)
 

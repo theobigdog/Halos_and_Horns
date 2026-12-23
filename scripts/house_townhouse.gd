@@ -202,7 +202,7 @@ static func _inside(b, look: int, HB, o1: Dictionary) -> void:
 	var dk := [door(look)]   # (every band runs 2 mm into the door's casing or plinth block: Ted, Dec 7, note 5A)
 	b.shell(K.PAPER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, y1 - 0.01, K.bands(o1, 0.06, dk, -1, DK, 1), paper, trim, null, false, 0.012, false)
 	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.95, K.bands(o1, 0.1, dk, -1, DK, 2), trim.darkened(0.06), trim, null, false, 0.036, false)
-	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 0.95, 1.01, K.bands(o1, 0.12, dk, -1, DK, 3), trim, trim, null, false, 0.04, false)
+	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 0.95, 1.006, K.bands(o1, 0.12, dk, -1, DK, 3, 0.14), trim, trim, null, false, 0.04, false)   # (its top clear of the window stools', 1.016)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.18, K.bands(o1, 0.14, dk, -1, DK, 4), Color("#4a3426"), trim, null, false, 0.065, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, y1 - 0.16, y1 - 0.004, {}, trim, trim, null, false, 0.07, false)
 	_breast(b, HB, FLOOR, y1, Color("#d8d0c0"))

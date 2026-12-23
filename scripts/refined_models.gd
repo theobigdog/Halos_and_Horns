@@ -213,6 +213,8 @@ const LANTERN_STYLED := ["halloween/lantern_hanging", "halloween/post_lantern", 
 
 
 static func styles(id: String) -> Array:
+	if id == "city/car_wreck_burnt":
+		return []   # (burnt down to the metal: no paint left to choose)
 	if id.begins_with("city/car_") and has(id):
 		return _script_for(id).paint_names()
 	if id.begins_with("furniture/rug_") and has(id):
@@ -783,10 +785,15 @@ static func _wheelbarrow(root: Node3D, _id: String) -> void:
 			for z: float in [-0.48, 0.86]:
 				CP._box(iron, Vector3(s * 0.6, base_y + 0.25, z), Vector3(0.05, 0.42, 0.05), ic)
 		# handles: from the axle forks back under the tray, out past the back as grips
+		# (a tube is open at its ends: the last 4 mm at each close it)
 		for s: float in [-1.0, 1.0]:
-			CP._tube(wood, [Vector3(s * 0.16, 0.42, 1.35), Vector3(s * 0.3, 0.5, 0.6), Vector3(s * 0.45, 0.62, -0.6), Vector3(s * 0.55, 0.72, -1.45)],
-					[0.045, 0.045, 0.042, 0.035], plank.darkened(0.15), 8)
-			CP._tube(wood, [Vector3(s * 0.4, 0.55, -0.5), Vector3(s * 0.42, 0.0, -0.45)], [0.035, 0.032], plank.darkened(0.2), 6)   # legs
+			var nose := Vector3(s * 0.16, 0.42, 1.35)
+			var grip := Vector3(s * 0.55, 0.72, -1.45)
+			var bend_f := Vector3(s * 0.3, 0.5, 0.6)
+			var bend_b := Vector3(s * 0.45, 0.62, -0.6)
+			CP._tube(wood, [nose, nose.move_toward(bend_f, 0.004), bend_f, bend_b, grip.move_toward(bend_b, 0.004), grip],
+					[0.001, 0.045, 0.045, 0.042, 0.035, 0.001], plank.darkened(0.15), 8)
+			CP._tube(wood, [Vector3(s * 0.4375, 0.61, -0.5), Vector3(s * 0.42, 0.0, -0.45)], [0.035, 0.032], plank.darkened(0.2), 6)   # legs, up into the handles
 		# the wheel: hub, eight spokes, felloe, iron tyre
 		var wc := Vector3(0, 0.38, 1.35)
 		CP._tube(wood, [wc + Vector3(-0.1, 0, 0), wc + Vector3(0.1, 0, 0)], [0.07, 0.07], plank.darkened(0.2), 12)

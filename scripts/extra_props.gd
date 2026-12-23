@@ -288,6 +288,9 @@ static func _tnt(root: Node3D) -> void:
 		warn.text = "DANGER  \u2022  HIGH EXPLOSIVE"
 		warn.font_size = 40
 		warn.pixel_size = 0.0011
+		if side[0].z == 0.0:   # (the short sides: shrunk to fit between the corner posts)
+			var wide := ThemeDB.fallback_font.get_string_size(warn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, warn.font_size).x
+			warn.pixel_size = minf(warn.pixel_size, 0.47 / wide)
 		warn.modulate = Color(0.1, 0.08, 0.06)
 		warn.outline_size = 0
 		warn.double_sided = false
@@ -479,7 +482,7 @@ static func _rocking_chair(root: Node3D) -> void:
 	_add(chair, _box(Vector3(0.62, 0.05, 0.58)), wood, Vector3(0.0, 0.48, 0.0))
 	_add(chair, _box(Vector3(0.54, 0.06, 0.5)), cushion, Vector3(0.0, 0.535, 0.02))
 	for x in [-0.31, 0.31]:
-		_add(chair, _box(Vector3(0.06, 0.04, 0.55)), wood, Vector3(x, 0.74, 0.04))
+		_add(chair, _box(Vector3(0.06, 0.04, 0.64)), wood, Vector3(x, 0.74, -0.005))   # (its back end in the leaning post)
 		_add(chair, _cyl(0.02, 0.02, 0.26, 8), wood, Vector3(x, 0.61, 0.24))
 	var back := Node3D.new()
 	back.position = Vector3(0.0, 0.5, -0.27)
@@ -488,7 +491,7 @@ static func _rocking_chair(root: Node3D) -> void:
 	for x in [-0.28, 0.28]:
 		_add(back, _cyl(0.028, 0.028, 0.6, 8), wood, Vector3(x, 0.3, 0.0))
 	for k in 5:
-		_add(back, _cyl(0.014, 0.014, 0.46, 6), wood, Vector3(-0.18 + k * 0.09, 0.3, 0.0))
+		_add(back, _cyl(0.014, 0.014, 0.54, 6), wood, Vector3(-0.18 + k * 0.09, 0.335, 0.0))
 	_add(back, _box(Vector3(0.66, 0.08, 0.05)), dark, Vector3(0.0, 0.62, 0.0))
 	_add(back, _box(Vector3(0.56, 0.04, 0.04)), dark, Vector3(0.0, 0.07, 0.0))
 

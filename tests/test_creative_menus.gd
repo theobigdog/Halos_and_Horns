@@ -278,6 +278,16 @@ func _run() -> void:
 		ed._style_pick.item_selected.emit(2)
 		check(int(ed.map["pieces"][ti].get("style", 0)) == 2 and int(MapData.clean({"pieces": [ed.map["pieces"][ti]]})["pieces"][0].get("style", 0)) == 2, "...picking %s keeps it in the map" % stones[2])
 		check(not ed._rows["grass_grow"].visible, "...and no grass slider")
+	# a piece built the same whatever is picked has no row to pick it from; its neighbors in the lists keep theirs
+	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/bench", "look", true],
+			["building:palm", "look", false], ["building:arborvitae", "look", false], ["building:oak", "look", true]]:
+		var ri: int = ed.place(row[0], Vector3(-75, 0, -70))
+		ed.select(ri)
+		check(ed._rows[row[1]].visible == row[2], "%s has %s Appearance row" % [row[0], "an" if row[2] else "no"])
+	for wreck: Array in [["city/car_wreck_burnt", false], ["city/car_wreck_old", true]]:
+		var wri: int = ed.place("model:" + str(wreck[0]), Vector3(-75, 0, -80))
+		ed.select(wri)
+		check(ed._style_row.visible == wreck[1] and not ed._rows["color"].visible, "%s has %s paints, and no tint" % [wreck[0], "its" if wreck[1] else "no"])
 	# the light-up dance floor: Speed, Stopped to fast, and a white light (Dec 21)
 	var HBs = load("res://scripts/hollow_buildings.gd")
 	var DF = HBs.DanceFloor

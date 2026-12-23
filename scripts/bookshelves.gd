@@ -780,10 +780,10 @@ static func _medieval(c: Dictionary) -> void:
 				k.blob(k.st("iron"), Vector3(s * (W + 0.006), y, z), Vector3(0.008, 0.011, 0.011), IRON.lightened(0.08), 3, 7)
 			k.blob(k.st("iron"), Vector3(s * (W - st * 0.5), y, D * 0.5 + 0.006), Vector3(0.011, 0.011, 0.008), IRON.lightened(0.08), 4, 8)
 		k.blob(k.st("wood"), Vector3(s * (W - st * 0.5), top + 0.004, 0), Vector3(0.024, 0.016, 0.024), DARK_OAK, 6, 12)
-	# the back: four wide planks
-	var hb := H - 0.128
+	# the back: four wide planks, up behind the top board
+	var hb := H - 0.092
 	for i in 4:
-		_box(c, "wood", Vector3(0, 0.09 + hb * (i + 0.5) / 4.0, -D * 0.5 + 0.014), Vector3(W * 2.0 - st * 2.0 + 0.002, hb / 4.0 - 0.005, 0.02), DARK_OAK.darkened(0.12 + 0.07 * (i % 2)), 0.004)
+		_box(c, "wood", Vector3(0, 0.09 + hb * (i + 0.5) / 4.0, -D * 0.5 + 0.0155), Vector3(W * 2.0 - st * 2.0 + 0.002, hb / 4.0 - 0.005, 0.02), DARK_OAK.darkened(0.12 + 0.07 * (i % 2)), 0.004)
 	_box(c, "wood", Vector3(0, H * 0.5 + 0.03, -D * 0.5 + 0.0135), Vector3(W * 2.0 - st * 2.0 + 0.004, H - 0.16, 0.006), DARK_OAK.darkened(0.55), 0.001)   # (behind the joints)
 	# the carved front under the top: an arcade of pointed arches
 	var n := 5

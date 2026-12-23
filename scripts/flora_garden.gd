@@ -822,9 +822,13 @@ static func _flower_vase_roses(b: Flora.Bag, rng: RandomNumberGenerator) -> void
 		var spread := 0.05 + 0.07 * sqrt((i + 0.4) / 9.0)
 		var top := Vector3(cos(a) * spread, rng.randf_range(0.5, 0.6) - spread * 0.5, sin(a) * spread)
 		b.sway = 0.2
-		b.tube([neck + Vector3(cos(a), 0, sin(a)) * 0.012 - Vector3(0, 0.04, 0), neck + Vector3(cos(a), 0, sin(a)) * 0.02, top], [0.004, 0.0038, 0.0034], CANE, 4, 6)
-		rose_leaf(b, neck.lerp(top, 0.55), Vector3(cos(a), 0.4, sin(a)).normalized(), Vector3.UP, 0.06)
 		var face := (top - neck).normalized()
+		var bend := neck + Vector3(cos(a), 0, sin(a)) * 0.02
+		b.tube([neck + Vector3(cos(a), 0, sin(a)) * 0.012 - Vector3(0, 0.04, 0), bend, top, top + face * 0.024], [0.004, 0.0038, 0.0034, 0.0034], CANE, 4, 6)
+		var node := bend.lerp(top, 0.55)
+		var out := Vector3(cos(a), 0.4, sin(a)).normalized()
+		b.tube([node, node + out * 0.055], [0.0014, 0.001], ROSE_LEAF, 3, 6)   # (the leaf's stalk)
+		rose_leaf(b, node, out, Vector3.UP, 0.06)
 		rose(b, top + face * 0.03, face, rng.randf_range(0.042, 0.052), col.lightened(rng.randf_range(-0.04, 0.06)), 0.1 + 0.35 * rng.randf())
 	for i in 6:   # gypsophila: fine wiry sprays of tiny white flowers
 		var a := i * 2.4 + 1.2

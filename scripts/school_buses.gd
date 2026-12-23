@@ -34,18 +34,21 @@ const THEMES := {
 		"hub": Color(0.55, 0.56, 0.58), "head_b": "heads", "bumper": Color(0.3, 0.31, 0.33), "grille": Color(0.82, 0.83, 0.85),
 		"rails": [[0.66, 0.71], [1.24, 1.3]], "rail": Color(0.12, 0.12, 0.13), "rail_b": "marks",
 		"text": "SCHOOL BUS", "text_z": -0.45, "text_y": 0.94, "text_h": 0.24, "ink": Color(0.12, 0.12, 0.13), "ink_b": "marks",
+		"ink2": Color(1.0, 0.8, 0.25), "apart": 0.21,
 		"board": "SCHOOL", "board_bg": Color(0.12, 0.12, 0.13), "board_ink": Color(1.0, 0.8, 0.25), "board_b": "marks",
 		"stop": "STOP", "rear": "EMERGENCY DOOR"},
 	"angel": {"body": PEARL, "glass": Color(0.46, 0.62, 0.78), "rim": GOLD, "rim_b": "gilt", "hub": GOLD, "head_b": "heads",
 		"bumper": Color(0.86, 0.84, 0.8), "grille": GOLD, "lip": Color(0.9, 0.88, 0.84),
 		"rails": [[0.86, 0.9], [1.24, 1.28]], "rail": GOLD, "rail_b": "gilt",
 		"text": "HALO HEIGHTS ACADEMY", "text_z": -0.45, "text_y": 1.065, "text_h": 0.2, "ink": GOLD, "ink_b": "gilt",
+		"ink2": Color(0.14, 0.24, 0.48), "apart": 0.19,
 		"board": "HALO HEIGHTS", "board_bg": Color(0.14, 0.24, 0.48), "board_ink": Color(1.0, 0.88, 0.5), "board_b": "gilt",
 		"stop": "STOP", "rear": "EMERGENCY DOOR"},
 	"demon": {"body": Color(0.14, 0.045, 0.05), "glass": Color(0.24, 0.17, 0.12), "rim": IRON, "rim_b": "matte",
 		"hub": Color(0.45, 0.1, 0.07), "head_b": "tails", "bumper": IRON, "grille": IRON, "lip": Color(0.09, 0.03, 0.035),
 		"rails": [[1.3, 1.35]], "rail": IRON, "rail_b": "matte",
 		"text": "Pandemonium Prep", "text_z": -0.35, "text_y": 0.98, "text_h": 0.4, "ink": Color(0.87, 0.67, 0.24), "ink_b": "gilt",
+		"ink2": Color(0.12, 0.12, 0.13), "apart": 0.2,
 		"board": "DETENTION", "board_bg": BLACK, "board_ink": Color(1.0, 0.35, 0.08), "board_b": "ember",
 		"stop": "GO", "rear": "NO EXIT"},
 }
@@ -373,6 +376,11 @@ static func dress(b: Dictionary, c: Dictionary, theme: String) -> void:
 	var zr: float = c["zr"]
 	var zf: float = c["zf"]
 	var uf: float = c["uf"]
+	# the name's ink, and the rails' where they are the same color: "ink2" on a paint "ink" would be lost on
+	var ink := V.ink_on(V._paint(th["body"]), [th["ink"], th["ink2"]], th["apart"])
+	var ink_b: String = th["ink_b"] if ink == th["ink"] else "marks"
+	var rail: Color = ink if th["rail"] == th["ink"] else th["rail"]
+	var rail_b: String = ink_b if th["rail"] == th["ink"] else th["rail_b"]
 	for s: float in [-1.0, 1.0]:
 		var lf := V._side(low, s)
 		var fr := V._side(up, s)
@@ -382,20 +390,20 @@ static func dress(b: Dictionary, c: Dictionary, theme: String) -> void:
 			var y1: float = r[1]
 			var spans := [[zr - 1.0, zf + 1.0]] if s > 0.0 else [[zr - 1.0, uf - 1.6], [uf - 0.36, zf + 1.0]]   # (the door is on -x)
 			for sp: Array in spans:
-				V._clipped(b[th["rail_b"]], lf, low, [V._box2(sp[0], y0, sp[1], y1)], 0.0018, th["rail"])
-				V._clipped(b[th["rail_b"]], lf, low, [V._box2(sp[0], y1 - 0.012, sp[1], y1)], 0.0024, (th["rail"] as Color).lightened(0.35))
+				V._clipped(b[rail_b], lf, low, [V._box2(sp[0], y0, sp[1], y1)], 0.0018, rail)
+				V._clipped(b[rail_b], lf, low, [V._box2(sp[0], y1 - 0.012, sp[1], y1)], 0.0024, rail.lightened(0.35))
 		# the window-sill rail along the upper body
 		var sills := [[zr - 1.0, zf]] if s > 0.0 else [[zr - 1.0, uf - 1.6], [uf - 0.36, zf]]
 		for sp: Array in sills:
-			V._clipped(b[th["rail_b"]], fr, up, [V._box2(sp[0], 1.6, sp[1], 1.64)], 0.0018, th["rail"])
+			V._clipped(b[rail_b], fr, up, [V._box2(sp[0], 1.6, sp[1], 1.64)], 0.0018, rail)
 		# the lettering
 		var flip := s > 0.0
 		var ink_at := Vector2(float(th["text_z"]) * (-1.0 if flip else 1.0), th["text_y"])
 		if theme == "demon":   # (the school sign's gold blackletter, Ted Dec 10, glowing coals behind it)
 			_blackletter(b["ember"], V._side(low, s, flip), ink_at + Vector2(0.022, -0.022), th["text_h"], 0.004, Color(0.95, 0.3, 0.06))
-			_blackletter(b[th["ink_b"]], V._side(low, s, flip), ink_at, th["text_h"], 0.0058, th["ink"])
+			_blackletter(b[ink_b], V._side(low, s, flip), ink_at, th["text_h"], 0.0058, ink)
 		else:
-			V._text(b[th["ink_b"]], V._side(low, s, flip), ink_at, th["text"], th["text_h"], 0.0026, th["ink"])
+			V._text(b[ink_b], V._side(low, s, flip), ink_at, th["text"], th["text_h"], 0.0026, ink)
 	_stop_arm(b, c, th, theme)
 	_warning_lamps(b, c, theme)
 	# the destination board over the windscreen

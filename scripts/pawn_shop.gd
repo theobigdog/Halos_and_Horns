@@ -572,8 +572,8 @@ static func tired_span(look: int) -> Vector2:
 	var nm: String = NAMES[look]
 	var wide: float = float(TF.glyphs(nm)[1])
 	var h := 0.46 * minf(1.0, (SIGN[1] - SIGN[0] - 0.4) / (wide * 0.46))
-	var a: float = -wide * h * 0.5 + float(TF.glyphs(nm.substr(0, TIRED[look]))[1]) * h
 	var b: float = -wide * h * 0.5 + float(TF.glyphs(nm.substr(0, TIRED[look] + 1))[1]) * h
+	var a: float = b - float(TF.glyphs(nm.substr(TIRED[look], 1))[1]) * h
 	return Vector2(a / PIC_SIZE.x + 0.5, b / PIC_SIZE.x + 0.5)
 
 
@@ -602,19 +602,19 @@ static func _tubes(neon: SurfaceTool, look: int, c: Dictionary) -> void:
 	var sx := minf(1.0, fit / total)
 	h *= sx   # (shrunk evenly to fit, so the letters drawn one by one line up)
 	total *= sx
-	var x := mid - total * 0.5
 	var col: Color = c["neon"]
 	for i in nm.length():
 		var ch := nm.substr(i, 1)
-		var wch: float = float(TF.glyphs(nm.substr(0, i + 1))[1]) * h - float(TF.glyphs(nm.substr(0, i))[1]) * h if i > 0 else float(TF.glyphs(ch)[1]) * h
 		if ch != " ":
+			# (its right edge where the text up to it ends, its own width back from there: glyphs() measures ink, so a
+			# space's width only shows in the text up to the letter after it)
+			var x: float = mid - total * 0.5 + (float(TF.glyphs(nm.substr(0, i + 1))[1]) - float(TF.glyphs(ch)[1]) * 0.5) * h
 			var a := 1.0
 			if i == TIRED[look]:
 				a = 0.55
 			elif i == BREATH[look]:
 				a = 0.3
-			TF._text_flat(neon, ch, Vector3(x + wch * 0.5, 5.18, z), h, 10.0, Color(col, a))
-		x += wch
+			TF._text_flat(neon, ch, Vector3(x, 5.18, z), h, 10.0, Color(col, a))
 	# the slogan in the second colour, steady
 	TF._text_flat(neon, SLOGANS[look], Vector3(mid, 4.8, z), 0.15, SIGN[1] - SIGN[0] - 0.6, Color(c["neon2"], 1.0))
 	# the border tube, held off the board on clear posts
