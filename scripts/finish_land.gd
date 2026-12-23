@@ -246,6 +246,12 @@ uniform float much = 1.0;   // how strongly the look takes (grass follows the tu
 uniform vec3 tint = vec3(1.0);
 global uniform float snow_cover;
 varying vec3 lp;
+float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float s = sin(TIME * 1.3 + w.x * 0.7 + w.z * 0.5 + UV2.y * 6.3) * 0.6 + sin(TIME * 2.7 + w.x * 1.9 + UV2.y * 17.0) * 0.3;
@@ -264,14 +270,20 @@ void fragment() {
 	c = mix(c, c * vec3(1.3, 1.25, 0.9) + vec3(0.015, 0.02, 0.0), t.b * 0.45);
 	c = mix(c, vec3(0.4, 0.29, 0.19) * (0.45 + 0.9 * t.r), smoothstep(0.35, 0.8, t.g) * 0.9);
 	c *= mix(0.3, 1.0, open);
-	c *= tint;
+	// (a picked colour: green needles times red are black, so a strong one takes the needles' own light and shade instead.
+	// Grass is only multiplied, like the turf under it.)
+	float strong = much > 0.5 ? smoothstep(0.1, 0.45, max(tint.r, max(tint.g, tint.b)) - min(tint.r, min(tint.g, tint.b))) : 0.0;
+	c = mix(c * tint, tint * dot(c, vec3(0.5, 0.75, 0.35)) * 1.5, strong * 0.85);
 	vec3 was = c;
 	if (look == 2) { c *= vec3(0.8, 1.05, 0.7); }
 	else if (look == 3) { c = mix(c * 0.25, vec3(0.07, 0.06, 0.055), 0.6); }
 	else if (look == 4) { c = mix(c, dot(c, vec3(0.4, 0.5, 0.1)) * vec3(1.25, 0.95, 0.55), 0.75); }
 	else if (look == 5) { c *= vec3(0.5, 0.46, 0.58); }
 	else if (look == 6) { c = mix(c, vec3(0.86, 0.93, 1.0) * (0.55 + 0.6 * t.r), 0.55 * open); }
-	else if (look == 7) { c = mix(c, vec3(0.34, 0.02, 0.02), smoothstep(0.5, 0.9, sin(lp.x * 3.1 + 1.0) * sin(lp.y * 2.3) * sin(lp.z * 2.9 + 2.0) + 0.5)); }
+	else if (look == 7) {   // (splattered in the same way and as finely as the stain on the stone: Models' overlay)
+		float bl = smoothstep(0.68, 0.76, n3(lp * 2.6 + 7.0) * 0.55 + n3(lp * 6.1) * 0.3 + n3(lp * 14.0) * 0.15) + smoothstep(0.84, 0.88, n3(lp * 17.0 + 3.0)) * 0.8;
+		c = mix(c, vec3(0.36, 0.025, 0.025) * (0.6 + 0.6 * t.r) * mix(0.4, 1.0, open), clamp(bl, 0.0, 1.0));
+	}
 	c = mix(was, c, much);
 	vec3 N = FRONT_FACING ? NORMAL : -NORMAL;
 	vec2 tn = texture(tex_n, UV).xy * 2.0 - 1.0;
