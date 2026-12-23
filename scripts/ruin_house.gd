@@ -126,7 +126,7 @@ void fragment() {
 	float height = 0.0;
 	if (detail) {
 		vec3 an = abs(on);
-		vec2 q = an.y > 0.6 ? lp.xz : (an.x > an.z ? lp.zy : lp.xy);
+		vec2 q = an.y > 0.6 ? lp.xz : (an.x > an.z + 0.002 ? lp.zy : lp.xy);
 		float n = vn(q * 1.6) * 0.6 + vn(q * 6.0) * 0.4;
 		float fine = vn(q * 38.0);
 		float moss = smoothstep(0.35, 0.75, on.y) * smoothstep(0.28, 0.55, vn(q * 2.6 + 4.0) + 0.2 * fine);

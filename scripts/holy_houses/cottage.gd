@@ -1150,7 +1150,7 @@ void fragment() {
 		height = und * 0.003;
 		// render falls away where the wet gets in: at the foot, the corners and under the eaves, in a few big
 		// ragged patches rather than spots
-		float dc = abs(n0.z) > abs(n0.x) ? 3.5 - abs(lp.x) : 3.0 - abs(lp.z);
+		float dc = abs(n0.z) + 0.002 > abs(n0.x) ? 3.5 - abs(lp.x) : 3.0 - abs(lp.z);
 		float zone = max(1.0 - smoothstep(0.6, 1.5, lp.y), 1.0 - smoothstep(0.3, 1.1, dc));
 		zone = max(zone, smoothstep(2.2, 2.8, lp.y) * (1.0 - smoothstep(3.25, 3.6, lp.y)));
 		float fm = vn(q * 0.55 + 11.0) * 0.6 + vn(q * 1.8) * 0.28 + vn(q * 7.0) * 0.12;

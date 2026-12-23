@@ -531,7 +531,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var mrep := int(_num(p.get("repeat"), 1, MAX_REPEAT, 1))
 				if mrep > 1:
 					c["repeat"] = mrep   # sections end to end (a moat pulled longer, Dec 15)
-			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
+			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS or str(p["kind"]).begins_with("lamp_post_") else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
 			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES or p["kind"] in ["disco_ball", "disco_ball_stand"]) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
@@ -544,6 +544,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["still"] = true   # the ride stands still (Ted, Dec 10; rides.gd set_still)
 			if p["kind"] in HollowBuildings.FOUNTAINS and p.get("dry", false) == true:
 				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
+			if HollowBuildings.Firepit.has(p["kind"]) and HollowBuildings.Firepit.clean_fire(p.get("fire")) != "":
+				c["fire"] = p["fire"]   # a fire pit that is out, or lit from dusk to dawn (Dec 22; firepit.gd)
 			if p["kind"] == "darkhouse" and p.get("beam") == "flame":
 				c["beam"] = "flame"   # the darkhouse spits flames, not darkness (Ted, Dec 15; darkhouse.gd set_beam)
 			if p["kind"] == "darkhouse" and typeof(p.get("gloom")) == TYPE_BOOL and p["gloom"]:

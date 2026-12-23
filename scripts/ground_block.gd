@@ -1835,7 +1835,7 @@ void fragment() {
 		col = lin(vec3(0.3, 0.2, 0.13));
 		h = 0.0;
 	} else {
-		float along = (abs(on.x) > abs(on.z) ? op.z : op.x) + wp.x + wp.z - op.x - op.z;
+		float along = (abs(on.x) > abs(on.z) + 0.002 ? op.z : op.x) + wp.x + wp.z - op.x - op.z;
 		if (arcl.y > 0.5) { along = arcl.x + MODEL_MATRIX[3].x + MODEL_MATRIX[3].z; }
 		// how far the top layer lips over the edge
 		float lip = kind == 32 ? 0.13 : kind == 0 ? 0.05 : kind == 2 ? 0.1 : kind == 3 ? 0.08 : kind == 4 ? 0.05 : (kind >= 5 && kind < 22) || kind == 26 || kind >= 28 ? 0.0 : 0.03;

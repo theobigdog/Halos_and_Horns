@@ -2154,7 +2154,7 @@ void fragment() {
 		rough = 0.55;
 	} else if (mode == 2) {
 		// two courses of dressed granite blocks along the wall, each block its own patch of the stone
-		vec2 q = vec2(abs(ln.x) > abs(ln.z) ? lp.z : lp.x, lp.y);
+		vec2 q = vec2(abs(ln.x) > abs(ln.z) + 0.002 ? lp.z : lp.x, lp.y);
 		float row = floor(q.y / 0.275);
 		vec2 b = vec2(q.x / 0.62 + 0.5 * mod(row, 2.0) + h21(vec2(row, 3.0)) * 0.3, q.y / 0.275);
 		vec2 id = floor(b);
@@ -2170,7 +2170,7 @@ void fragment() {
 		rough = 0.8;
 	} else {
 		// firebrick, glowing: the hearth hottest, the bricks' joints darker
-		vec2 q = vec2(abs(ln.x) > abs(ln.z) ? lp.z : lp.x, abs(ln.y) > 0.5 ? lp.z : lp.y);
+		vec2 q = vec2(abs(ln.x) > abs(ln.z) + 0.002 ? lp.z : lp.x, abs(ln.y) > 0.5 ? lp.z : lp.y);
 		vec2 b = q / vec2(0.23, 0.075);
 		b.x += 0.5 * mod(floor(b.y), 2.0);
 		vec2 id = floor(b);

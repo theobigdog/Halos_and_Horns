@@ -14,6 +14,9 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const OUT := "res://assets/thumbs"
 const SIZE := 128     # rendered at this, saved at THUMB
 const THUMB := 64
+# Pictured by a part of it, a box to fill the picture with: all of a volleyball net is too thin to see at this size (Dec 22).
+const PART := {"building_volley_net": AABB(Vector3(2.5, 0.0, -0.4), Vector3(2.5, 2.7, 0.8)), "building_volley_sand": AABB(Vector3(1.9, 0.0, -0.9), Vector3(3.2, 2.7, 1.8)),
+	"building_volley_gym": AABB(Vector3(1.9, 0.0, -0.9), Vector3(3.2, 2.7, 1.8))}
 
 var vp: SubViewport
 var cam: Camera3D
@@ -76,7 +79,7 @@ func _run() -> void:
 			continue
 		var node: Node3D = job[1].call()
 		stage.add_child(node)
-		_frame(node)
+		_frame(node, PART.get(job[0], AABB()))
 		for f in 3:
 			await process_frame
 		var img := vp.get_texture().get_image()
@@ -179,7 +182,7 @@ func _special(kind: String) -> Node3D:
 
 
 # Point the camera at it from up and to the side, close enough to fill the picture.
-func _frame(node: Node3D) -> void:
+func _frame(node: Node3D, part := AABB()) -> void:
 	var box := AABB()
 	var first := true
 	for c in node.find_children("*", "MeshInstance3D", true, false):
@@ -191,6 +194,8 @@ func _frame(node: Node3D) -> void:
 		first = false
 	if first:
 		box = AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
+	if part.has_volume():
+		box = part
 	var center := box.get_center()
 	var radius := maxf(box.size.length() / 2.0, 0.05)
 	var dist := radius / sin(deg_to_rad(cam.fov / 2.0)) * 1.02

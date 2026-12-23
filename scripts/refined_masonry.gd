@@ -106,8 +106,8 @@ void fragment() {
 	// (Ted, Dec 1: an extended wall looked "copy-pasted". The stones are placed by where the piece stands, so a row of
 	// walls is one long bond, and by how far off its line it is, so no two walls, or faces of one, are alike)
 	vec3 sp = lp + vec3(shift.x, 0.0, shift.z);
-	vec2 q = flatp ? sp.xz : (an.x > an.z ? sp.zy : sp.xy);
-	float line = floor((an.x > an.z ? shift.x : shift.z) * 0.5 + 0.5) * 7.0 + floor(shift.y / 1.5 + 0.5) * 17.0 + ((an.x > an.z ? ln.x : ln.z) < 0.0 && !flatp ? 5.0 : 0.0);
+	vec2 q = flatp ? sp.xz : (an.x > an.z + 0.002 ? sp.zy : sp.xy);
+	float line = floor((an.x > an.z + 0.002 ? shift.x : shift.z) * 0.5 + 0.5) * 7.0 + floor(shift.y / 1.5 + 0.5) * 17.0 + ((an.x > an.z + 0.002 ? ln.x : ln.z) < 0.0 && !flatp ? 5.0 : 0.0);
 	q.x += line * 0.37;
 	float n = vn(q * 1.7) * 0.6 + vn(q * 6.3) * 0.4;
 	float px = max(fwidth(q.x), fwidth(q.y));

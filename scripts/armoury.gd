@@ -233,7 +233,7 @@ void fragment() {
 	float r = rough;
 	float m = metal;
 	vec3 an = abs(normalize(mn));
-	vec2 q = (an.z > an.x && an.z > an.y) ? mp.xy : (an.y > an.x ? mp.xz : mp.yz);
+	vec2 q = (an.z > an.x + 0.002 && an.z > an.y + 0.002) ? mp.xy : (an.y > an.x + 0.002 ? mp.xz : mp.yz);
 	float qw = max(fwidth(q.x), fwidth(q.y));
 	float h = 0.0;
 	float hk = 0.0;

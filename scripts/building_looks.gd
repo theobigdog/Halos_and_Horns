@@ -117,6 +117,8 @@ static func names(kind: String) -> Array:
 	if NAMES.has(kind):
 		return NAMES[kind]
 	var HB := _HB()
+	if HB.HolyLights.StreetLamps.has(kind):   # (Dec 22)
+		return HB.HolyLights.StreetLamps.LOOKS
 	if kind in HB.PLANTS or kind in HB.SmallThings.KINDS or kind in HB.HOOKS or kind in HB.HOLY_LIGHTS:
 		return []   # (built the same whatever the look)
 	if kind in HB.PowerTriggers.KINDS:
@@ -153,6 +155,10 @@ static func names(kind: String) -> Array:
 		return HB.Outhouse.looks(kind)
 	if HB.Hoops.has(kind):   # (Dec 21: basketball hoops)
 		return HB.Hoops.looks(kind)
+	if HB.VolleyNet.has(kind):   # (Dec 22)
+		return HB.VolleyNet.looks(kind)
+	if HB.Firepit.has(kind):
+		return HB.Firepit.looks(kind)
 	if kind in HB.BoneBridge.KINDS:
 		return HB.BoneBridge.looks(kind)
 	if HB.SwampPieces.has(kind):   # (Dec 22: the lava swamp)

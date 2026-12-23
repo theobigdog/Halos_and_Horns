@@ -36,6 +36,7 @@ const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 
 const ANGEL_SPEED := 6.0
@@ -848,7 +849,10 @@ func _physics_step(delta: float) -> void:
 		velocity = Vector3.DOWN * 0.5   # (only to feel whether there's a floor or a ride under us)
 	var brush := _push_through(delta)
 	var pushed := velocity
+	HoopPlay.let_in(self, possessed_type, _hoops)
 	move_and_slide()
+	if not _hoops.is_empty() and _shove == null and not hanging and HoopPlay.moved(self, possessed_type, pos_before, delta):   # (a shove's stand-in does it for us: knock.gd)
+		clear_dash()
 	if floored and not flying and _shove == null and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:
 		_try_step_up(pushed, delta)
 	velocity.x /= brush
@@ -1005,6 +1009,7 @@ func _set_momentum(m: Vector2, of_a_shove := false) -> void:
 # a shove at any time, keeping the speed it gave us.
 const SHOVE_KEEP := 10.0       # m/s of a shove we keep, at most, once we move by ourselves (first guess)
 var _shove: RefCounted = null  # the shove we're going with
+var _hoops := []               # basketball hoops our cylinder is let past, being a ball (hoop_play.gd)
 var _went_through := []        # bodies it took us through: they don't push us off where we lie, till we move
 var _lies_as_left := false     # we haven't moved since the last one
 

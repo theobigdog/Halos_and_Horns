@@ -191,7 +191,7 @@ void fragment() {
 			int axis = code % 4;
 			bool boards = code >= 4 && code < 8;
 			vec3 an = abs(normalize(ln));
-			int na = an.x > an.y && an.x > an.z ? 0 : (an.y > an.z ? 1 : 2);
+			int na = an.x > an.y + 0.002 && an.x > an.z + 0.002 ? 0 : (an.y > an.z + 0.002 ? 1 : 2);
 			float along = axis == 0 ? lp.x : (axis == 1 ? lp.y : lp.z);
 			int oa = 3 - min(axis, 2) - na;
 			float across = oa == 0 ? lp.x : (oa == 1 ? lp.y : lp.z);

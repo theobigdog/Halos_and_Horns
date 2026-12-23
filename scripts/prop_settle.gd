@@ -20,6 +20,7 @@ extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const SOLIDS := "res://assets/prop_solids.res"
+const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: a ball goes through a basketball hoop)
 
 const GRAVITY := 16.0        # (knock.gd's)
 const GRIP := 0.9            # friction (a first guess): a long tool leans on a wall up to about 60 degrees from upright
@@ -52,6 +53,7 @@ var _room: RID
 var _bodies := {}                        # key -> {kind, type, xf, rid, may}
 var _key_of := {}                        # its rid -> key
 var _skip_world: Array[RID] = []         # bodies in the world that aren't there for us (the props themselves, people, foam)
+var _skip_ball: Array[RID] = []          # ...and the basketball hoops' heads: what isn't there for a ball
 var _checked := {}                       # rid -> true: looked at already
 var _since := 0
 
@@ -72,6 +74,7 @@ func _init(world: World3D, tree: SceneTree) -> void:
 	_room = PhysicsServer3D.space_create()
 	PhysicsServer3D.space_set_active(_room, true)
 	own = PhysicsServer3D.space_get_direct_state(_room)
+	_skip_ball = HoopPlay.heads(tree)
 
 
 func _notification(what: int) -> void:
@@ -217,13 +220,18 @@ func add(key, type_name: String, xf: Transform3D, body: RID, may_move: bool) -> 
 	_bodies[key] = {"kind": k, "type": type_name, "xf": xf, "rid": r, "may": may_move}
 	_key_of[r] = key
 	if body.is_valid():
-		_skip_world.append(body)
+		_skip(body)
+
+
+func _skip(r: RID) -> void:
+	_skip_world.append(r)
+	_skip_ball.append(r)
 
 
 # More of the world that isn't there (foam, clouds, people).
 func ignore(rids: Array) -> void:
 	for r: RID in rids:
-		_skip_world.append(r)
+		_skip(r)
 
 
 # ---------------------------------------------------------------- all of them
@@ -399,13 +407,15 @@ func settle(key, waiting: Array, drop := true):
 	if inn != xf:
 		xf = inn
 		keys.append([0.12 + 0.3 * minf(start.origin.distance_to(xf.origin), 1.0), xf])
+	var falling := _down_a_hoop(b, xf, keys)
+	xf = keys[-1][1]
 	if drop and _hits(k["slim"], xf, no).size() > 0 and _stuck(k, xf, no, STUCK_DROP * 0.5, b["rid"]):
 		var out = await escape(b, xf, no)
 		if out == null:
 			return null   # (buried: leave it be)
 		keys.append([keys[-1][0] + 0.12 + 0.3 * minf(xf.origin.distance_to(out.origin), 1.0), out])
 		xf = out
-	var got = await fall(b, xf, no, TIME)
+	var got = await fall(b, xf, no, TIME, falling)
 	if got == null:
 		if keys.size() < 2:
 			return null
@@ -447,7 +457,21 @@ func _without(b: Dictionary, waiting: Array) -> Array:
 	var mine: Array[RID] = [b["rid"]]
 	for w in waiting:
 		mine.append(_bodies[w]["rid"])
-	return [_skip_world, mine]
+	return [_skip_ball if HoopPlay.is_ball(b["type"]) else _skip_world, mine]
+
+
+# A ball in or on a basketball hoop: down through it first (hoop_play.gd). Adds the way to `keys`; how fast it falls then.
+func _down_a_hoop(b: Dictionary, xf: Transform3D, keys: Array) -> float:
+	if not HoopPlay.is_ball(b["type"]):
+		return 0.0
+	var mid: Vector3 = xf.basis * Vector3(0.0, PropLib.height(b["type"]) * 0.5, 0.0)
+	var t0: float = keys[-1][0]
+	var way := HoopPlay.let_fall(_tree, xf.origin + mid, PropLib.half_width(b["type"]))
+	for e: Array in way.slice(1):
+		keys.append([t0 + float(e[0]), Transform3D(xf.basis, (e[1] as Vector3) - mid)])
+	if way.size() < 3:
+		return 0.0
+	return maxf(((way[-2][1] as Vector3).y - (way[-1][1] as Vector3).y) / (float(way[-1][0]) - float(way[-2][0])), 0.0)
 
 
 # People, cherubs, thrown things and foam are no floor: whatever is about is looked over once.
@@ -468,7 +492,7 @@ func _look_round(at: Vector3, r: float) -> void:
 			_checked[h["rid"]] = true
 			var c = h["collider"]
 			if not (c is StaticBody3D) or c is AnimatableBody3D or c.has_method("take_hit") or c.has_meta("soft"):
-				_skip_world.append(h["rid"])
+				_skip(h["rid"])
 				found = true
 		if not found:
 			return
@@ -765,7 +789,8 @@ static func _before(a: Array, b: Array) -> bool:
 
 
 # Lets it go at `xf` for up to `time` s: {"to", "keys": [[seconds, Transform3D], ...]}; null: nothing under it.
-func fall(b: Dictionary, xf: Transform3D, no: Array, time: float):
+# (`down`: how fast it is falling already)
+func fall(b: Dictionary, xf: Transform3D, no: Array, time: float, down := 0.0):
 	var k: Dictionary = b["kind"]
 	var com: Vector3 = k["com"]
 	var reach: float = k["reach"]
@@ -783,10 +808,10 @@ func fall(b: Dictionary, xf: Transform3D, no: Array, time: float):
 		if h > DEEP - 0.1:
 			return null
 		if h > 0.0:
-			var secs := sqrt(2.0 * h / GRAVITY)
+			var secs := (sqrt(down * down + 2.0 * h * GRAVITY) - down) / GRAVITY
 			for i in range(1, 5):
 				var f := i / 4.0
-				keys.append([secs * f, Transform3D(r, c + Vector3.DOWN * h * f * f - r * com)])
+				keys.append([secs * f, Transform3D(r, c + Vector3.DOWN * (down * secs * f + 0.5 * GRAVITY * secs * secs * f * f) - r * com)])
 			c.y -= h
 			clock = secs
 			v.y = -minf(GRAVITY * secs, 0.6)
