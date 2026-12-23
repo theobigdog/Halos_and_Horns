@@ -549,6 +549,12 @@ const MORE_CROWNS := {
 		["halo_comet", "Comet", "res://scripts/tall/crowns/halo_comet.gd"],
 		["halo_neon", "Neon sign", "res://scripts/tall/crowns/halo_neon.gd"],
 		["halo_shattered", "Shattered halo", "res://scripts/tall/crowns/halo_shattered.gd"],
+		["halo_cranes", "Paper cranes", "res://scripts/tall/crowns/halo_cranes.gd"],
+		["halo_scroll", "Scroll", "res://scripts/tall/crowns/halo_scroll.gd"],
+		["halo_seashell", "Seashells and pearls", "res://scripts/tall/crowns/halo_seashell.gd"],
+		["halo_filigree", "Sapphire filigree", "res://scripts/tall/crowns/halo_filigree.gd"],
+		["halo_jade", "Carved jade", "res://scripts/tall/crowns/halo_jade.gd"],
+		["halo_clover", "Lucky clover", "res://scripts/tall/crowns/halo_clover.gd"],
 	],
 	"demon": [
 		["horns_kudu", "Gilded kudu", "res://scripts/tall/crowns/horns_kudu.gd"],
@@ -559,6 +565,12 @@ const MORE_CROWNS := {
 		["horns_scorpion", "Scorpion tails", "res://scripts/tall/crowns/horns_scorpion.gd"],
 		["horns_serpent", "Twin serpents", "res://scripts/tall/crowns/horns_serpent.gd"],
 		["horns_croissant", "Croissants", "res://scripts/tall/crowns/horns_croissant.gd"],
+		["horns_beetle", "Stag beetle", "res://scripts/tall/crowns/horns_beetle.gd"],
+		["horns_rhino", "Rhino", "res://scripts/tall/crowns/horns_rhino.gd"],
+		["horns_longhorn", "Longhorns", "res://scripts/tall/crowns/horns_longhorn.gd"],
+		["horns_ibex", "Great ibex", "res://scripts/tall/crowns/horns_ibex.gd"],
+		["horns_snapped", "Snapped and capped", "res://scripts/tall/crowns/horns_snapped.gd"],
+		["horns_chili", "Chili peppers", "res://scripts/tall/crowns/horns_chili.gd"],
 	],
 }
 
