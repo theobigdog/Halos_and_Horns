@@ -21,6 +21,19 @@ static func looks() -> Array:
 	return out
 
 
+# Stock sets looks() had to leave out because nothing says which sources they are made from (a hash table behind the skins).
+static func unknown() -> Array:
+	var out := []
+	for team in ["angel", "demon"]:
+		for m in Characters.matching_sets(team):
+			var head: String = Characters.clean_outfit(m[1], team)["head"]
+			if Characters.is_tall(head):
+				var at: String = Characters.tall_script(head).resource_path
+				if PieceCache.source_hash(at) == "" and not "/sara/" in at:
+					out.append("%s %s (no hash for its sources)" % [team, head])
+	return out
+
+
 # The pieces a game with an empty folder would still have to build to show these looks (it builds them, to find out).
 static func missing(which: Array) -> Array:
 	var was := PieceCache.dir
@@ -28,6 +41,8 @@ static func missing(which: Array) -> Array:
 	wipe(CHECK_DIR)
 	PieceCache.forget()
 	PieceCache.saved_keys.clear()
+	var asked = PieceCache.asked
+	PieceCache.asked = {}
 	for l in which:
 		var rig: Node3D = Characters.build_unready(l[0], l[1], 1.0)
 		if rig != null:
@@ -35,6 +50,12 @@ static func missing(which: Array) -> Array:
 	var out := PieceCache.saved_keys.duplicate()
 	for k in PieceCache._never:
 		out.append("%s (%s)" % [k.left(120), PieceCache._never[k]])
+	for k: String in PieceCache.asked:   # (a hull is made again without a word: look at the files themselves)
+		if k.begins_with("hull|"):
+			var f := FileAccess.open(PieceCache.SHIPPED + str(PieceCache.asked[k]), FileAccess.READ)
+			if f == null or f.get_length() < 8 or not f.get_var() is PackedVector3Array:
+				out.append(k)
+	PieceCache.asked = asked
 	wipe(CHECK_DIR)
 	PieceCache.dir = was
 	PieceCache.forget()
@@ -45,12 +66,14 @@ static func missing(which: Array) -> Array:
 static func check() -> int:
 	var all := looks()
 	var t := Time.get_ticks_msec()
-	var out := missing(all)
+	var out := unknown() + missing(all)
+	if all.is_empty():
+		out.append("no stock set found at all")
 	for m in out.slice(0, 12):
 		print("[bodies] not ready built: ", m)
 	print("[bodies] %d sets, %d pieces ready built, %.0f s: %s" % [all.size(), PieceCache.from_shipped, (Time.get_ticks_msec() - t) / 1000.0,
 			"every stock set comes ready built" if out.is_empty() else "STALE, %d missing (run tools/make_body_pack.gd)" % out.size()])
-	return 0 if out.is_empty() and not all.is_empty() else 1
+	return 0 if out.is_empty() else 1
 
 
 static func wipe(dir: String) -> void:

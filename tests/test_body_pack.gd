@@ -26,6 +26,7 @@ func check(cond: bool, what: String) -> void:
 func _run() -> void:
 	var all := BodyPack.looks()
 	check(all.size() > 60, "every stock set is covered (%d)" % all.size())
+	check(BodyPack.unknown().is_empty(), "every stock set's sources have a hash%s" % ("" if BodyPack.unknown().is_empty() else ": " + ", ".join(BodyPack.unknown())))
 	check(not all.any(func(l): return str(l[1]).contains("Sara")), "the owner-only set isn't one of them")
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
@@ -35,8 +36,8 @@ func _run() -> void:
 		check(Array(takes).any(func(x): return PieceCache.SHIPPED.trim_prefix("res://") + "*.hull" == x.strip_edges()) \
 				and Array(takes).any(func(x): return ("x/" + PieceCache.SHIPPED_INDEX).match("x/" + x.strip_edges().get_file())), "%s takes the built pieces along" % presets.get_value(p, "name"))
 		check("tools/*" in leaves and "steam/*" in leaves and "tests/*" in leaves, "%s leaves tools, steam and tests out" % presets.get_value(p, "name"))
-	var flow := FileAccess.get_file_as_string("res://.github/workflows/release-builds.yml")
-	check(flow.contains("res://tools/make_body_pack.gd") and flow.contains("--check-bodies"), "the release workflow builds them and asks the finished game")
+	var flow := FileAccess.get_file_as_string("res://.github/workflows/release-builds.yml").replace("\r", "")   # (Windows checks it out with its own line ends)
+	check(flow.contains("res://tools/make_body_pack.gd") and flow.contains("make_body_pack.gd -- --check\n") and flow.contains("--check-bodies"), "the release workflow builds them and asks the finished game")
 	if not FileAccess.file_exists(PieceCache.SHIPPED + PieceCache.SHIPPED_INDEX):
 		print("NOTE  no built pieces in this checkout (%s): nothing here can be stale" % PieceCache.SHIPPED)
 	else:

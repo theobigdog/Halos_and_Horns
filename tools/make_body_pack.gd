@@ -127,10 +127,12 @@ func _gather() -> void:
 		var f: String = asked[k]
 		keep[f] = true
 		if FileAccess.file_exists(TIGHT + f):
-			DirAccess.copy_absolute(TIGHT + f, PieceCache.SHIPPED + f)
+			if DirAccess.copy_absolute(TIGHT + f, PieceCache.SHIPPED + f) != OK:
+				lost.append("not copied: " + k.left(120))
 			made += 1
 		elif f.ends_with(".hull") and FileAccess.file_exists(WORK + f):
-			DirAccess.copy_absolute(WORK + f, PieceCache.SHIPPED + f)
+			if DirAccess.copy_absolute(WORK + f, PieceCache.SHIPPED + f) != OK:
+				lost.append("not copied: " + k.left(120))
 			made += 1
 		elif not FileAccess.file_exists(PieceCache.SHIPPED + f) and not never.has(k):
 			lost.append(k.left(120))

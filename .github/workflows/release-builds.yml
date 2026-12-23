@@ -88,11 +88,14 @@ jobs:
         run: timeout 900 "$GODOT" --headless --import
 
       # The game finds these by a hash of each skin's source, so the table of
-      # hashes is made again first: it can't be behind the source then.
+      # hashes is made again first: it can't be behind the source then. The
+      # last line loads every finished piece, for the Windows build too (the
+      # Windows game itself can't be run here).
       - name: Build the characters
         run: |
           timeout 300 "$GODOT" --headless -s res://tools/make_piece_hashes.gd
           timeout 1800 "$GODOT" --headless -s res://tools/make_body_pack.gd -- --jobs="$(nproc)"
+          timeout 900 "$GODOT" --headless -s res://tools/make_body_pack.gd -- --check
 
       - name: Export the ${{ matrix.preset }} build
         run: |
