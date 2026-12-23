@@ -29,6 +29,7 @@ const Models = preload("res://scripts/models.gd")
 const KNOWN = preload("res://tests/faces_known.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const Ties = preload("res://tests/tie_check.gd")   # (faces at 45 degrees whose shader can't decide which way they look: Dec 22)
 # world-border rows, normal and "+rough" (Dec 21); their looks are lengths of run, each a different row of houses
 const ROWS := ["border:border_cottages", "border:border_cottages+rough", "border:border_houses+rough"]
 const ROW_LENGTHS := [12.0, 20.0, 31.0, 13.0]
@@ -260,6 +261,7 @@ func _run() -> void:
 				continue
 			seen_geo[geo] = look
 			var found := await _scan(b)
+			found.append_array(Ties.find(b))
 			var bad := 0
 			var known := 0
 			for f in found:
@@ -273,7 +275,7 @@ func _run() -> void:
 				if why == "":
 					bad += 1
 				if why == "" or show_all:
-					print("  %s %s look %d: %s at %s (%s), %.0f cm across, seen through from %s%s" % [("FLICKER" if f["what"] == "same plane" else "SEE-THROUGH") if why == "" else tag, kind, look, f["what"],
+					print("  %s %s look %d: %s at %s (%s), %.0f cm across, seen through from %s%s" % [("FLICKER" if f["what"] in ["same plane", "tied projection"] else "SEE-THROUGH") if why == "" else tag, kind, look, f["what"],
 							_v(f["at"]), f["src"], f["size"] * 100.0, f["from"], "" if why == "" else " [" + why + "]"])
 					if detail and f.has("comp"):
 						print("      %s; part %s" % [f.get("info", ""), _part_box(f["comp"])])

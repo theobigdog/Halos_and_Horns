@@ -142,7 +142,7 @@ void fragment() {
 	float rough = 0.32;
 	float metal = 0.5;   // (higher only mirrors the flat sky and goes black)
 	if (COLOR.a < 0.5) {
-		bool side_x = abs(ln.x) > abs(ln.z);
+		bool side_x = abs(ln.x) > abs(ln.z) + 0.002;
 		vec2 q = vec2(side_x ? lp.z : lp.x, lp.y);
 		bool coarse = (side_x ? ln.x : ln.z) > 0.0;
 		vec2 cell = coarse ? vec2(0.034, 0.03) : vec2(0.018, 0.016);

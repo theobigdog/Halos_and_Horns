@@ -135,7 +135,7 @@ void fragment() {
 	vec3 n = normalize(ln);
 	vec3 an = abs(n);
 	// the face's own flat coordinates: across (u) and up (v); tops use x/z
-	vec2 face = an.y > 0.7 ? lp.xz : vec2(an.x > an.z ? lp.z : lp.x, lp.y);
+	vec2 face = an.y > 0.7 ? lp.xz : vec2(an.x > an.z + 0.002 ? lp.z : lp.x, lp.y);
 	float px = length(fwidth(lp));               // metres per pixel here
 	float near = 1.0 - smoothstep(18.0, 45.0, length(VERTEX));
 	float fine = near * (1.0 - smoothstep(0.004, 0.012, px));   // only where a few mm still show
@@ -234,7 +234,7 @@ void fragment() {
 			// canopies: canvas, sagging a little between its ribs, weathered along the folds. Ted, Dec 6 ("a little more
 			// texture" on the striped ones): a twill you can still see from across the street, slubbed threads, rain
 			// runs down the fall line, the top sun-faded.
-			vec2 q = vec2(an.x > an.z ? lp.z : lp.x, lp.y);
+			vec2 q = vec2(an.x > an.z + 0.002 ? lp.z : lp.x, lp.y);
 			vec2 wv = q * 520.0;
 			float weave = (sin(wv.x) * 0.5 + 0.5) * (sin(wv.y * 1.4) * 0.5 + 0.5);
 			tone *= 1.0 - weave * 0.16 * (1.0 - smoothstep(0.002, 0.006, px));

@@ -490,7 +490,7 @@ void fragment() {
 		}
 	} else if (kind < 0.25) {
 		// ---- the kerb: cast concrete in the kerb's blue-grey, a joint every 1.125 m, grime low on the face
-		vec2 uv = abs(wn.y) > 0.6 ? wp.xz : (abs(wn.x) > abs(wn.z) ? vec2(wp.z, wp.y) : vec2(wp.x, wp.y));
+		vec2 uv = abs(wn.y) > 0.6 ? wp.xz : (abs(wn.x) > abs(wn.z) + 0.002 ? vec2(wp.z, wp.y) : vec2(wp.x, wp.y));
 		vec3 cc = ai_tile > 0.0 ? texture(cc_col, uv / 2.0).rgb : vec3(0.76, 0.76, 0.74) * (0.94 + 0.12 * fbm(uv * 3.0));
 		c = cc * vec3(0.375, 0.443, 0.509) * (0.93 + 0.14 * fbm(uv * 0.7 + 2.0));
 		float hc = ai_tile > 0.0 ? texture(cc_h, uv / 2.0).r : n2(uv * 30.0);
