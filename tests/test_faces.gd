@@ -241,6 +241,7 @@ func _run() -> void:
 				var rk: String = kind.substr(7).trim_suffix("+rough")
 				var rs: Vector3 = GroundBlock.DEFAULT_SIZES[rk]
 				b = GroundBlock.make(rk, Vector3(ROW_LENGTHS[look], rs.y, rs.z), Color.WHITE, 0, kind.ends_with("+rough"))
+				_fill(b)
 			else:
 				b = Models.make_structure(kind, Vector3.ONE, look) if "/" in kind else HB.make(kind, look)
 			under = kind in UNDER_KINDS
@@ -897,6 +898,22 @@ static func _dir_name(d: Vector3) -> String:
 	elif d.z < -0.3:
 		s.append("-z")
 	return "/".join(s)
+
+
+# A row's houses are solid as closed skins (border_solids.gd), and nothing is ever "inside" one of those to a physics query, so
+# the test's camera stood in the houses. Every skin gets a filled shape as well, for this check only (they are all convex).
+func _fill(b: Node3D) -> void:
+	for cs: CollisionShape3D in b.get_node("Body").get_children():
+		if cs.shape is ConcavePolygonShape3D:
+			var corners := {}   # (each once: a hull can't be made of repeated ones)
+			for v in (cs.shape as ConcavePolygonShape3D).get_faces():
+				corners[v.snappedf(0.0005)] = true
+			var hull := ConvexPolygonShape3D.new()
+			hull.points = PackedVector3Array(corners.keys())
+			var full := CollisionShape3D.new()
+			full.shape = hull
+			full.position = cs.position
+			b.get_node("Body").add_child(full)
 
 
 # A test camera at `o` stands in open air: not inside the building's walls (its collision), and not inside a

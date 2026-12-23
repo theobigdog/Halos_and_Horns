@@ -58,10 +58,17 @@ static var _mats := {}
 static func material(key := "full") -> ShaderMaterial:
 	if not _mats.has(key):
 		var sh := Shader.new()
-		sh.code = WB.SHADER.replace("global uniform float snow_cover;", "#define ROUGH\nglobal uniform float snow_cover;")
+		sh.code = insides(WB.SHADER.replace("global uniform float snow_cover;", "#define ROUGH\nglobal uniform float snow_cover;"))
 		_mats[key] = ShaderMaterial.new()
 		_mats[key].shader = sh
 	return _mats[key]
+
+
+# A run-down roof has holes, and gaps along its ridge: through those you see the inside of the far slope. Its back is drawn, dark (not
+# drawn, the sky showed through both, and people can stand on these roofs: Dec 23). For the cottages' shader too.
+static func insides(code: String) -> String:
+	return code.replace("render_mode diffuse_burley;", "render_mode diffuse_burley, cull_disabled;").replace("SPECULAR = spec;",
+			"SPECULAR = spec;\n	if (!FRONT_FACING) {\n		ALBEDO = vec3(0.012, 0.009, 0.007);\n		ROUGHNESS = 1.0;\n		SPECULAR = 0.0;\n	}")
 
 
 # ---------------------------------------------------------------- outlines

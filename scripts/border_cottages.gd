@@ -61,6 +61,8 @@ static func material(key: String) -> ShaderMaterial:
 	if not _mats.has(key):
 		var sh := Shader.new()
 		sh.code = Glsl.SHADER.replace("//DEFINES", ("#define LOW\n" if key.begins_with("low") else "") + ("#define ROUGH\n" if key.ends_with("rough") else ""))
+		if key.ends_with("rough"):
+			sh.code = Rough.insides(sh.code)
 		_mats[key] = ShaderMaterial.new()
 		_mats[key].shader = sh
 	return _mats[key]
