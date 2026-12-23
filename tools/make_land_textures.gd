@@ -136,7 +136,7 @@ func _bough(o: Vector3, l: float, w: float, full: float, bend: float) -> void:
 	for i in 9:
 		var f := i / 8.0
 		stem.append(o + Vector3(bend * sin(f * 2.6) * l * 0.06, f * l * 0.93, 0.0))
-	var n := int(16 * full)
+	var n := int(21 * full)
 	for i in n:
 		var f := (i + 0.6) / float(n)
 		var side := 1.0 if i % 2 == 0 else -1.0
@@ -154,14 +154,14 @@ func _bough(o: Vector3, l: float, w: float, full: float, bend: float) -> void:
 			br.append(at + d * reach * g + Vector3(0, reach * 0.16 * g * g, -0.012 - 0.02 * g))
 		var deep := 0.35 + 0.25 * rng.randf()
 		# its own twigs first (they lie under it)
-		var subs := int(reach / 0.05)
+		var subs := int(reach / 0.034)
 		for q in subs:
 			var g := (q + 0.7) / float(subs + 0.4)
 			var s2 := 1.0 if q % 2 == 0 else -1.0
 			var from: Vector3 = (br[int(g * 4.0)] as Vector3).lerp(br[mini(int(g * 4.0) + 1, 4)], fmod(g * 4.0, 1.0))
 			var a2 := ang * side + s2 * rng.randf_range(0.6, 0.8)
 			var d2 := Vector3(sin(a2), cos(a2), 0.0)
-			var l2 := reach * 0.46 * (1.0 - g * 0.72) * rng.randf_range(0.8, 1.1)
+			var l2 := reach * 0.56 * (1.0 - g * 0.72) * rng.randf_range(0.8, 1.1)
 			if l2 > 0.02:
 				_needled([from + Vector3(0, 0, -0.02), from + d2 * l2 * 0.5 + Vector3(0, 0, -0.024), from + d2 * l2 + Vector3(0, l2 * 0.08, -0.03)], 0.034, 0.0021, deep + 0.3, 0.0022)
 		_needled(br, 0.037, 0.0019, deep * 0.6, 0.0034)
@@ -207,8 +207,8 @@ func _ivy(p: Vector3, d: Vector3, s: float, lit: float) -> void:
 func _cards() -> void:
 	v.clear(); nn.clear(); cc.clear()
 	rng.seed = 512
-	_bough(Vector3(0.5, 0.012, 0), 1.96, 0.9, 1.35, 0.7)            # x 0..512
-	_bough(Vector3(1.5, 0.012, 0), 1.96, 0.74, 1.15, -1.0)          # x 512..1024
+	_bough(Vector3(0.5, 0.012, 0), 1.96, 0.88, 1.35, 0.5)            # x 0..512
+	_bough(Vector3(1.47, 0.012, 0), 1.96, 0.76, 1.2, -0.7)          # x 512..1024
 	# the leader: needles all round an upright shoot, four short arms at its foot (x 1024..1280, y 0..512)
 	var o := Vector3(2.25, 1.012, 0)
 	for a: float in [-0.75, 0.7, -0.5, 0.45]:
@@ -274,6 +274,7 @@ func _cards() -> void:
 				_stick([c + Vector3(0, 0, 0.05), top], 0.0026, 0.0018, Color(0.75, 0.75, 0.6))
 				for j in 14:
 					_spike(top - Vector3(sin(a), cos(a), 0) * 0.007 * j, Vector3(sin(a) + (0.5 if j % 2 == 0 else -0.5), cos(a), 0.2).normalized(), 0.02, 0.0024, Color(0.7, 0.9, 0.6), Color(0.95, 0.9, 0.9))
+	var fringe_from := v.size()
 	# the turf's fringe, tiling along x (x 1024..2048, y 768..1024 of the picture): blades standing over the edge...
 	for i in 420:
 		var x := rng.randf() * 2.0
@@ -289,7 +290,8 @@ func _cards() -> void:
 	var clip := func(x0: float, x1: float, y0: float, y1: float, from: int, to: int) -> void:
 		for i in range(from, to):
 			v[i] = Vector3(clampf(v[i].x, x0, x1), clampf(v[i].y, y0, y1), v[i].z)
-	clip.call(0.0, 4.0, 0.0, 2.0, 0, v.size())
+	clip.call(0.0, 4.0, 0.0, 2.0, 0, fringe_from)
+	clip.call(2.0, 4.0, 0.0, 0.5, fringe_from, v.size())
 	await _shoot("cards", Vector2i(2048, 1024), Vector2(4.0, 2.0), true)
 
 
@@ -366,10 +368,9 @@ func _shoot(name: String, size: Vector2i, metres: Vector2, cut: bool) -> void:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var vp := SubViewport.new()
-	vp.size = size * 2
+	vp.size = size * 4   # (no antialiasing: its half-covered edges come out in the wrong colour; sixteen looks a pixel instead)
 	vp.own_world_3d = true
 	vp.transparent_bg = true
-	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	get_root().add_child(vp)
 	var env := WorldEnvironment.new()
@@ -408,9 +409,10 @@ func _shoot(name: String, size: Vector2i, metres: Vector2, cut: bool) -> void:
 	vp.queue_free()
 	for what in 2:
 		var img: Image = pics[what]
+		img.resize(size.x * 2, size.y * 2, Image.INTERPOLATE_BILINEAR)
+		img.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
 		if cut:
 			_bleed(img)
-		img.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS if not cut else Image.INTERPOLATE_BILINEAR)
 		if what == 1 or not cut:
 			img.convert(Image.FORMAT_RGB8)
 		var path := ProjectSettings.globalize_path(out_dir + name + ("_n" if what == 1 else "") + ".png")
@@ -420,17 +422,9 @@ func _shoot(name: String, size: Vector2i, metres: Vector2, cut: bool) -> void:
 # Where nothing was drawn, the colour of the nearest thing that was: or every edge would shrink into a dark (or, in the
 # normals, a crooked) rim once the picture is scaled down.
 func _bleed(img: Image) -> void:
-	var levels := [img.duplicate()]
-	var data := img.get_data()
-	# premultiplied, halved again and again; then the holes are filled from the smaller one
-	for i in range(0, data.size(), 4):
-		var a := data[i + 3]
-		if a < 255:
-			data[i] = data[i] * a / 255
-			data[i + 1] = data[i + 1] * a / 255
-			data[i + 2] = data[i + 2] * a / 255
-	var cur := Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
-	levels = [cur]
+	# (it comes premultiplied: halved again and again, then the holes are filled from the smaller one)
+	var cur: Image = img.duplicate()
+	var levels := [cur]
 	while cur.get_width() > 8 and cur.get_height() > 8:
 		cur = cur.duplicate()
 		cur.resize(cur.get_width() / 2, cur.get_height() / 2, Image.INTERPOLATE_BILINEAR)
@@ -461,7 +455,12 @@ func _bleed(img: Image) -> void:
 	var ud := under.get_data()
 	var od := img.get_data()
 	for i in range(0, od.size(), 4):
-		if od[i + 3] < 128:
+		var a := od[i + 3]
+		if a >= 128:
+			od[i] = mini(od[i] * 255 / a, 255)
+			od[i + 1] = mini(od[i + 1] * 255 / a, 255)
+			od[i + 2] = mini(od[i + 2] * 255 / a, 255)
+		else:
 			od[i] = ud[i]
 			od[i + 1] = ud[i + 1]
 			od[i + 2] = ud[i + 2]
@@ -510,12 +509,12 @@ float ht(vec2 u, out float crack, out float tone) {
 	float grain = fb(u, 32.0);
 	float h = a.x + b.x * (0.5 + a.z) + c.x + (fb(u + 0.3, 6.0) - 0.5) * 0.7 + (grain - 0.5) * 0.12;
 	// cracks: some of the big faces' edges, wandering, opening and closing
-	float run = smoothstep(0.46, 0.62, fb(u + 0.71, 3.0));
+	float run = smoothstep(0.52, 0.68, fb(u + 0.71, 3.0));
 	vec3 k = facets(u + w * 0.16, 3.0, 0.0);
-	float wide = 0.012 + 0.03 * run;
+	float wide = 0.008 + 0.022 * run;
 	crack = (1.0 - smoothstep(wide * 0.4, wide, k.y)) * run;
-	crack = max(crack, (1.0 - smoothstep(0.01, 0.035, a.y)) * 0.45 * smoothstep(0.5, 0.7, fb(u + 0.9, 5.0)));
-	float pit = smoothstep(0.72, 0.8, vn(u * 96.0, 96.0)) * smoothstep(0.45, 0.6, fb(u + 0.21, 8.0));
+	crack = max(crack, (1.0 - smoothstep(0.01, 0.035, a.y)) * 0.3 * smoothstep(0.56, 0.72, fb(u + 0.9, 5.0)));
+	float pit = smoothstep(0.6, 0.72, fb(u + 0.11, 48.0)) * smoothstep(0.45, 0.6, fb(u + 0.21, 8.0));
 	h -= crack * 0.45 + pit * 0.06;
 	tone = 0.5 + (a.z - 0.5) * 0.34 + (b.z - 0.5) * 0.2 + (fb(u + 0.44, 5.0) - 0.5) * 0.75 + (grain - 0.5) * 0.4;
 	crack = max(crack, pit * 0.7);
