@@ -1088,7 +1088,7 @@ void fragment() {
 		// silver and green as streaks through dark hair, never a whole lock of either
 		float sil = smoothstep(0.62 - 0.6 * vcol.g, 1.08 - 0.42 * vcol.g, bw * 0.75 + 0.25 * s1) * smoothstep(0.02, 0.3, vcol.g) * mix(0.35, 1.0, smoothstep(0.02, 0.45, along));
 		float grn = smoothstep(0.62 - 0.55 * vcol.b, 1.08 - 0.38 * vcol.b, gw * 0.8 + 0.2 * s1) * smoothstep(0.02, 0.3, vcol.b) * mix(0.25, 1.0, smoothstep(0.02, 0.5, along));
-		hair_c = mix(hair_c, silver_col * (0.52 + 0.5 * s1), sil * 0.82);
+		hair_c = mix(hair_c, silver_col * (0.62 + 0.62 * s1), sil * 0.9);
 		hair_c = mix(hair_c, green_col * (0.5 + 0.7 * s1), grn * 0.78);
 		hair_c *= occ * mix(0.7, 1.0, smoothstep(0.0, 0.2, along));
 		hair_a = 1.0;

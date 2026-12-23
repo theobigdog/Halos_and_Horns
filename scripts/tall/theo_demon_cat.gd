@@ -311,7 +311,7 @@ float hf(float n) { return hr(ivec3(int(floor(n)), 3, 17)); }
 float lids(vec2 e, float shut, out float up) {
 	float x = clamp(e.x, -1.0, 1.0);
 	float a = pow(max(1.0 - x * x, 0.0), 0.72);
-	float mid = 0.2 * x - 0.02;
+	float mid = 0.13 * x - 0.02;
 	float lo = mid - 0.6 * a * (1.0 + 0.12 * x);
 	up = mix(mid + 0.6 * a * (1.0 + 0.06 * x), lo + 0.02, shut);
 	return abs(e.x) < 1.0 ? min(up - e.y, e.y - lo) : -length(vec2(abs(e.x) - 1.0, e.y - mid));
@@ -388,7 +388,7 @@ void fragment() {
 		float far = smoothstep(0.35, 1.1, length(fwidth(lp)) * 130.0);
 		g = mix(g, 0.5, far);
 		h = (g - 0.5) * 0.00022 * (1.0 - far) + 0.0005 * vn(lp * vec3(70.0, 34.0, 70.0));
-		vec3 fur = vec3(0.066, 0.059, 0.063);
+		vec3 fur = vec3(0.085, 0.077, 0.083);
 		vec3 hi = vec3(0.27, 0.245, 0.27);
 		vec3 wn = (INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz;
 		c = mix(fur * (0.7 + 0.6 * g), hi, 0.1 * smoothstep(0.15, 0.9, wn.y) * (0.2 + 1.3 * g));
