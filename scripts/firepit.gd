@@ -30,10 +30,13 @@ const BED := {"firepit_stone": [0.2, 0.34, 0.62], "firepit_paver": [0.2, 0.33, 0
 const LIGHT := Color(1.0, 0.62, 0.3)
 const ENERGY := 1.5        # first guesses
 const RANGE := 7.0
+const MODES := {"p_stone": 0, "p_paver": 1, "p_ash": 2, "p_log": 3}   # (drawn by SHADER)
 const CATCH := 1.8         # s it takes to flare up or die down
 
 static var _cache := {}
 static var _cold: StandardMaterial3D
+static var _mats := {}
+static var _shader: Shader
 
 
 static func has(kind: String) -> bool:
@@ -83,8 +86,9 @@ static func make(kind: String, look := 0) -> Node3D:
 			mi.position.y = BED[kind][0]
 			root.flames = mi
 		else:
-			mi.material_override = FK.material(e[0])
-			FK.dress(mi, e[0])
+			mi.material_override = material(e[0])
+			if FK.owns(e[0]):
+				FK.dress(mi, e[0])
 		root.add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "Body"
@@ -107,6 +111,25 @@ static func make(kind: String, look := 0) -> Node3D:
 	root.add_child(l)
 	root.show_at(1.0)
 	return root
+
+
+# Every material of its own (fx_warmup.gd draws each once before a round).
+static func materials() -> Array:
+	return MODES.keys().map(material) + [cold()]
+
+
+static func material(bucket: String) -> Material:
+	if FK.owns(bucket):
+		return FK.material(bucket)
+	if not _mats.has(bucket):
+		if _shader == null:
+			_shader = Shader.new()
+			_shader.code = SHADER
+		var m := ShaderMaterial.new()
+		m.shader = _shader
+		m.set_shader_parameter("mode", MODES[bucket])
+		_mats[bucket] = m
+	return _mats[bucket]
 
 
 static func cold() -> StandardMaterial3D:
@@ -220,7 +243,7 @@ static func _tone(col: Color, rng: RandomNumberGenerator, by := 0.14) -> Color:
 static func _stone(k: Dictionary, shapes: Array, look: int, rng: RandomNumberGenerator) -> void:
 	var cols: Array = [[Color(0.5, 0.49, 0.47), Color(0.42, 0.42, 0.42), Color(0.57, 0.54, 0.49)], [Color(0.71, 0.58, 0.42), Color(0.64, 0.5, 0.35), Color(0.77, 0.66, 0.5)],
 			[Color(0.27, 0.28, 0.3), Color(0.22, 0.23, 0.25), Color(0.33, 0.33, 0.35)]][look]
-	var st: SurfaceTool = FK.s(k, "x_stone")
+	var st: SurfaceTool = FK.s(k, "p_stone")
 	var mid := 0.52
 	var y := -0.03
 	for course in 3:
@@ -285,7 +308,7 @@ static func _ring_stone(st: SurfaceTool, am: float, mid: float, y: float, arc: V
 static func _paver(k: Dictionary, shapes: Array, look: int, rng: RandomNumberGenerator) -> void:
 	var body: Color = [Color(0.55, 0.55, 0.54), Color(0.55, 0.23, 0.17), Color(0.72, 0.62, 0.48)][look]
 	var cap: Color = [Color(0.4, 0.4, 0.41), Color(0.66, 0.6, 0.52), Color(0.25, 0.25, 0.27)][look]
-	var st: SurfaceTool = FK.s(k, "x_stone")
+	var st: SurfaceTool = FK.s(k, "p_paver")
 	var half := 0.56     # to the outside of the blocks
 	var deep := 0.15
 	var y := -0.03
@@ -373,7 +396,7 @@ static func _bowl(k: Dictionary, shapes: Array, look: int, _rng: RandomNumberGen
 		for p in pts:
 			radii.append(0.0085)
 		FK.sweep(FK.s(k, lb), pts, radii, leg, 8, 0.7, Vector3.UP, true)
-	_ash(k, 0.36, float(BED["firepit_bowl"][0]))
+	_ash(k, 0.335, float(BED["firepit_bowl"][0]), false, true)
 	_cyl(shapes, Vector3(0, 0.36, 0), 0.4, 0.24)
 	for i in 12:
 		var am := TAU * (i + 0.5) / 12.0
@@ -382,13 +405,14 @@ static func _bowl(k: Dictionary, shapes: Array, look: int, _rng: RandomNumberGen
 	_cyl(shapes, Vector3(0, 0.12, 0), 0.4, 0.24)
 
 
-# The bed: gray ash and cinders, a little humped; round, or square to a liner.
-static func _ash(k: Dictionary, r: float, y: float, square := false) -> void:
-	var col := Color(0.33, 0.32, 0.31, 0.5)
-	if not square:
-		MS._turn(FK.s(k, "x_clay"), MS._at(Vector3.ZERO), [[0.0, y - 0.09, col.darkened(0.2)], [r, y - 0.09], [r, y - 0.045], [r * 0.75, y - 0.02], [r * 0.4, y - 0.004], [0.0, y]], 28, 0.4)
+# The bed: gray ash and cinders, a little humped; round, or square to a liner. `dish`: it lies in a bowl (no side to it).
+static func _ash(k: Dictionary, r: float, y: float, square := false, dish := false) -> void:
+	var col := Color(0.36, 0.35, 0.34)
+	if square:
+		FK.chunk(FK.s(k, "p_ash"), Vector3(0, y - 0.05, 0), Vector3(r * 2.0, 0.08, r * 2.0), 0.02, col, Basis(), 0.4, 2)
 		return
-	FK.chunk(FK.s(k, "x_clay"), Vector3(0, y - 0.05, 0), Vector3(r * 2.0, 0.08, r * 2.0), 0.02, col, Basis(), 0.4, 2)
+	var foot := [[0.0, y - 0.05, col], [r * 0.55, y - 0.05], [r, y - 0.012]] if dish else [[0.0, y - 0.09, col], [r, y - 0.09], [r, y - 0.045]]
+	MS._turn(FK.s(k, "p_ash"), MS._at(Vector3.ZERO), foot + [[r * 0.75, y - (0.006 if dish else 0.02)], [r * 0.4, y - 0.003], [0.0, y]], 28, 0.4)
 
 
 # Split logs leaning together over the coals, their feet out by the wall, charred toward the top.
@@ -400,7 +424,7 @@ static func _logs(k: Dictionary, y: float, r: float, rng: RandomNumberGenerator)
 		var foot := d * r * 0.86 + Vector3(0, y + 0.03, 0)
 		var head := -d * 0.035 + side * 0.045 + Vector3(0, y + 0.27 + 0.02 * (i % 3), 0)
 		var rad := rng.randf_range(0.036, 0.046)
-		var bark := Color(0.23, 0.17, 0.13, 0.5)
+		var bark := Color(0.34, 0.26, 0.19)
 		var pts := []
 		var radii := []
 		var cols := []
@@ -408,5 +432,92 @@ static func _logs(k: Dictionary, y: float, r: float, rng: RandomNumberGenerator)
 			var f := float(j) / 5.0
 			pts.append(foot.lerp(head, f) + side * 0.008 * sin(f * 5.0 + i) + Vector3(0, 0.006 * sin(f * 7.0 + i * 2.0), 0))
 			radii.append(rad * lerpf(1.0, 0.8, f) * (1.0 + 0.05 * sin(f * 11.0 + i)))
-			cols.append(bark.lerp(Color(0.07, 0.065, 0.06, 0.5), smoothstep(0.15, 0.7, f)))
-		FK.sweep(FK.s(k, "x_bark"), pts, radii, cols, 10, 0.1 + 0.17 * i, Vector3.UP, true)
+			cols.append(bark.lerp(Color(0.09, 0.085, 0.08), smoothstep(0.15, 0.7, f)))
+		FK.sweep(FK.s(k, "p_log"), pts, radii, cols, 10, 0.1 + 0.17 * i, Vector3.UP, true)
+
+
+# Stone (split faces, faint layers, specks), cast pavers and brick (a fine even grain, small pits), ash (soft, cinders in it)
+# and burnt wood (long cracks, checked into scales where it is charred). All from the piece's own place, so nothing slides,
+# with no axis picked (a stone may face any way); soot over whatever is near the fire. Colors as seen, turned linear once.
+const SHADER := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform int mode = 0;
+varying vec3 lp;
+varying float sd;
+void vertex() { lp = VERTEX; sd = UV2.y * 37.0; }
+float h3(vec3 p) {
+	uvec3 q = uvec3(ivec3(floor(p)) + ivec3(32768));
+	uint h = q.x * 1597334677u ^ q.y * 3812015801u ^ q.z * 2798796415u;
+	h = (h ^ (h >> 16u)) * 2246822519u;
+	return float(h ^ (h >> 13u)) / 4294967295.0;
+}
+float n3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
+	float b = mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y);
+	return mix(a, b, f.z);
+}
+float seen(float freq, float w) { return 1.0 - smoothstep(0.25, 0.7, freq * w); }
+void fragment() {
+	float w = max(length(dFdx(lp)), length(dFdy(lp)));
+	vec3 p = lp + sd * vec3(0.71, 0.37, 0.53);
+	vec3 col = COLOR.rgb;
+	float hh = 0.0;
+	float rough = 0.93;
+	float fine = mix(0.5, n3(p * 230.0), seen(230.0, w));
+	float grit = mix(0.5, n3(p * 90.0), seen(90.0, w));
+	if (mode == 0) {
+		float lay = mix(0.5, n3(vec3(p.x * 6.0, p.y * 62.0 + 4.0 * n3(p * 7.0), p.z * 6.0)), seen(62.0, w));
+		float big = n3(p * 8.0);
+		float mid = n3(p * 27.0) * 0.6 + grit * 0.4;
+		col *= 0.74 + 0.24 * big + 0.2 * mid + 0.1 * lay + 0.08 * (fine - 0.5);
+		col = mix(col, col * vec3(1.12, 1.0, 0.86), smoothstep(0.55, 0.8, n3(p * 5.0 + 9.0)) * 0.5);
+		col = mix(col, vec3(0.8, 0.79, 0.76), smoothstep(0.86, 0.94, n3(p * 150.0 + 3.0)) * 0.35 * seen(150.0, w));
+		hh = big * 0.006 + mid * 0.006 + lay * 0.0028 + fine * 0.0006;
+	} else if (mode == 1) {
+		float pit = smoothstep(0.74, 0.86, n3(p * 70.0)) * seen(70.0, w);
+		col *= 0.86 + 0.16 * n3(p * 6.0) + 0.1 * grit + 0.1 * (fine - 0.5);
+		col *= 1.0 - 0.22 * pit;
+		hh = grit * 0.0011 + fine * 0.0005 - pit * 0.0016;
+	} else if (mode == 2) {
+		float lump = n3(p * 34.0) * 0.6 + grit * 0.4;
+		col *= 0.7 + 0.5 * lump + 0.12 * (fine - 0.5);
+		col = mix(col, vec3(0.09, 0.085, 0.08), smoothstep(0.6, 0.72, n3(p * 21.0 + 5.0)) * 0.75);
+		hh = lump * 0.006 + fine * 0.0008;
+		rough = 1.0;
+	} else {
+		// u once round the log, v along it: long cracks, cross checks where it is black
+		float char_ = 1.0 - smoothstep(0.1, 0.26, max(col.r, max(col.g, col.b)));
+		float a = UV.x * 6.28318;
+		vec3 q = vec3(cos(a) * 3.2, sin(a) * 3.2, UV.y * 3.0 + sd);
+		float crack = abs(n3(q * vec3(1.6, 1.6, 0.9)) - 0.5) * 2.0;
+		float cross_ = abs(n3(q * vec3(0.7, 0.7, 4.2) + 9.0) - 0.5) * 2.0;
+		float cut = max(1.0 - smoothstep(0.03, 0.2, crack), (1.0 - smoothstep(0.03, 0.16, cross_)) * char_);
+		float strand = mix(0.5, n3(q * vec3(7.0, 7.0, 0.8) + 3.0), seen(120.0, w));
+		col *= 0.7 + 0.5 * strand + 0.12 * grit;
+		col = mix(col, vec3(0.42, 0.41, 0.4), char_ * smoothstep(0.56, 0.75, n3(p * 26.0 + 2.0)) * 0.5);
+		col *= 1.0 - 0.6 * cut;
+		hh = strand * 0.0016 - cut * 0.005;
+		rough = mix(0.9, 0.75, char_);
+	}
+	if (mode < 2) {   // soot, on what faces the fire
+		float r = length(lp.xz);
+		float soot = (1.0 - smoothstep(0.39, 0.47, r + 0.05 * (n3(lp * 14.0) - 0.5))) * smoothstep(0.1, 0.3, lp.y);
+		col = mix(col, col * 0.3, soot * 0.8);
+	}
+	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
+	ROUGHNESS = rough;
+	SPECULAR = 0.2;
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	vec3 r1 = cross(dpy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpx);
+	float det = dot(dpx, r1);
+	vec3 grad = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2);
+	grad *= min(1.0, abs(det) * 0.9 / max(length(grad), 1e-12));
+	NORMAL = normalize(abs(det) * NORMAL - grad);
+}
+"""

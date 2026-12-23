@@ -74,7 +74,7 @@ static func build(kind: String, look: int, k) -> Array:
 		_lantern(k, Vector3(0, HUB + 0.1, 0), 1.0, 0.0, iron, trim, glow, look)
 		top = HUB + 0.1
 	else:
-		_hub(k, iron, trim, look, heads != 2)
+		_hub(k, iron, trim, look, heads != 2, PI * 0.25 if heads == 5 else 0.0)
 		var n := 2 if heads < 5 else 4
 		for i in n:
 			var a := TAU * i / n
@@ -155,7 +155,7 @@ static func _neck(k, trim: Array, at: Vector3) -> void:
 
 
 # The box the arms grow from: eight-sided, paneled, domed; `on`: a lantern stands on it (or else a finial).
-static func _hub(k, iron: Array, trim: Array, look: int, on: bool) -> void:
+static func _hub(k, iron: Array, trim: Array, look: int, on: bool, face: float) -> void:
 	var s: SurfaceTool = k.st(iron[0])
 	var t: SurfaceTool = k.st(trim[0])
 	var c: Color = iron[1]
@@ -171,8 +171,9 @@ static func _hub(k, iron: Array, trim: Array, look: int, on: bool) -> void:
 		k.lathe(t, [[0.0, y + 0.24, trim[1]], [0.066, y + 0.24, null, true], [0.062, y + 0.262], [0.04, y + 0.29], [0.022, y + 0.305, null, true], [0.03, y + 0.318], [0.022, y + 0.332, null, true],
 				[0.016, y + 0.345], [0.034, y + 0.372], [0.04, y + 0.395], [0.03, y + 0.42], [0.013, y + 0.436, null, true], [0.017, y + 0.446], [0.011, y + 0.458], [0.009, y + 0.5], [0.0, y + 0.56]], 32)
 	if look == 4:
-		FT._skull(k, Transform3D(Basis(), Vector3(0, y + 0.12, 0.085)), EMBER, 0.3)
-		FT._skull(k, Transform3D(Basis(Vector3.UP, PI), Vector3(0, y + 0.12, -0.085)), EMBER, 0.3)
+		for turn: float in [face, face + PI]:   # (between two arms)
+			var bs := Basis(Vector3.UP, turn)
+			FT._skull(k, Transform3D(bs, bs * Vector3(0, y + 0.12, 0.085)), EMBER, 0.3)
 	k.cyl_shape(Vector3(0, y + 0.13, 0), 0.075, 0.26)
 
 
@@ -220,10 +221,10 @@ static func _arm(k, a: float, iron: Array, trim: Array, look: int) -> void:
 		radii.append(lerpf(0.0165, 0.013, float(i) / (path.size() - 1)))
 	FT._taper(k, s, path, radii, c, 9)
 	k.lathe(s, [[0.0, 0.0, c], [0.03, 0.0, null, true], [0.03, 0.008], [0.02, 0.02], [0.0, 0.022]], 20, p.call(0.062, 0.071), Callable(), b * Basis(Vector3.BACK, -PI * 0.5 - 0.35))
-	_scroll(k, g, p.call(0.075, 0.18), b * Vector3(1, 0.1, 0).normalized(), Vector3.DOWN, 0.034, 0.0085, 1.15, trim[1])
+	_scroll(k, g, p.call(0.075, 0.18), b * Vector3(1, 0.1, 0).normalized(), Vector3.DOWN, 0.044, 0.0095, 1.2, trim[1])
 	k.bar(g, p.call(0.06, 0.18), p.call(0.08, 0.18), 0.0085, trim[1], 8)
-	_scroll(k, g, p.call(0.14, 0.022), b * Vector3(-0.75, -0.65, 0).normalized(), b * Vector3(0.65, -0.75, 0).normalized(), 0.032, 0.0085, 1.1, trim[1])
-	_scroll(k, g, p.call(0.335, 0.035), b * Vector3(1, 0.25, 0).normalized(), b * Vector3(-0.25, 1, 0).normalized() * 1.0, 0.028, 0.0085, 1.05, trim[1])
+	_scroll(k, g, p.call(0.14, 0.022), b * Vector3(-0.75, -0.65, 0).normalized(), b * Vector3(0.65, -0.75, 0).normalized(), 0.042, 0.0095, 1.15, trim[1])
+	_scroll(k, g, p.call(0.335, 0.035), b * Vector3(1, 0.25, 0).normalized(), b * Vector3(-0.25, 1, 0).normalized(), 0.036, 0.0095, 1.1, trim[1])
 	k.lathe(g, [[0.0, 0.155, trim[1]], [0.015, 0.155, null, true], [0.022, 0.163], [0.022, 0.171], [0.015, 0.179], [0.0, 0.179]], 20, p.call(REACH - 0.0015, 0.0))
 	k.box_shape(p.call(0.2, 0.03), Vector3(0.3, 0.07, 0.035), b)
 
@@ -273,11 +274,12 @@ static func _lantern(k, at: Vector3, s: float, turn: float, iron: Array, trim: A
 	# the finial: a ball, a disk, a bud, a spike
 	k.lathe(tr, [[0.0, 0.565, trim[1]], [0.026, 0.565, null, true], [0.032, 0.576], [0.03, 0.592], [0.016, 0.604, null, true], [0.012, 0.612], [0.024, 0.62, null, true], [0.026, 0.626], [0.012, 0.634, null, true],
 			[0.011, 0.642], [0.019, 0.656], [0.018, 0.67], [0.01, 0.684, null, true], [0.013, 0.69], [0.009, 0.698], [0.007, 0.72], [0.0, 0.765]], 14, at, Callable(), b)
-	if look == 3:   # a halo round the spike, on three spokes
-		k.torus(tr, at + b * Vector3(0, 0.715, 0), Vector3.UP, 0.072 * s, 0.0075 * s, trim[1], 28, 6)
-		for i in 3:
-			var a := TAU * i / 3.0 + 0.4
-			k.bar(tr, at + b * Vector3(0, 0.71, 0), at + b * Vector3(cos(a) * 0.07, 0.715, sin(a) * 0.07), 0.0028 * s, trim[1], 6, false)
+	if look == 3:   # a halo over the spike, on a wire
+		k.torus(tr, at + b * Vector3(0, 0.805, 0), Vector3.UP, 0.085 * s, 0.0085 * s, trim[1], 32, 7)
+		var wire2 := []
+		for q: Vector3 in _curve([Vector3(0, 0.655, 0), Vector3(-0.05, 0.69, 0), Vector3(-0.08, 0.745, 0), Vector3(-0.085, 0.805, 0)], 4):
+			wire2.append(at + b * q)
+		k.tube(tr, wire2, 0.0032 * s, trim[1], 6)
 	elif look == 4:   # a pair of horns out of the dome
 		for sx: float in [-1.0, 1.0]:
 			var h := []
