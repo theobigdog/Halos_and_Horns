@@ -23,6 +23,12 @@
 # Shaders made in code are shared by their code (`_one_shader`), loaded or built, so a loaded body asks the graphics
 # card for no pipelines a built one wouldn't.
 #
+# The stock sets come ready built with the game (Dec 22: on a new PC the others in a round stayed unseen for up to a minute
+# and a half while their bodies were built). tools/make_body_pack.gd builds every set's pieces into SHIPPED, one file each
+# under the same key, and a release carries them; a piece is looked for there first, then in the player's own folder, and
+# built only if it is in neither. The source's hash is in the key, so a changed skin misses only its own pieces, and an old
+# file is never used. Nothing shipped is copied to the player's disk.
+#
 # Thread: called under Characters.build_lock (the worker, or a tool on the main thread). cache_guard.gd trims the
 # folder (unused 30 days, over 512 MB).
 extends RefCounted
@@ -30,6 +36,13 @@ extends RefCounted
 const VERSION := 1
 # (headless runs, the tests and tools, keep theirs apart from the game's, as settings_headless.cfg; a test may set its own)
 static var dir := "user://body_cache_headless/" if DisplayServer.get_name() == "headless" else "user://body_cache/"
+const SHIPPED := "res://assets/bodies/"
+const SHIPPED_INDEX := "index.bodies"
+static var shipped := SHIPPED     # (a test may set its own)
+static var use_shipped := not OS.has_environment("HH_NO_SHIPPED_BODIES")
+static var from_shipped := 0      # pieces that came with the game (this run)
+static var asked = null           # a Dictionary while tools/make_body_pack.gd builds: every key asked for -> its file
+static var skeletons := {}        # ...and every skeleton pieces were built on: its sig -> skeleton_numbers()
 const HASHES_PATH := "res://scripts/piece_hashes.gd"
 const WP_PATH := "res://scripts/wardrobe_pieces.gd"
 
@@ -55,9 +68,12 @@ static func add(s: Script, sk: Skeleton3D, slot: String, role: String, skin_hex:
 	if not enabled or src == "":
 		s.add(sk, slot, role, skin_hex)
 		return
-	var k := "piece|%s|%s|%s|%s|%s|%s" % [s.resource_path, slot, role, skin_hex, _skeleton_sig(sk), src]
+	var sig := _skeleton_sig(sk)
+	var k := "piece|%s|%s|%s|%s|%s|%s" % [s.resource_path, slot, role, skin_hex, sig, src]
 	var t := Time.get_ticks_usec()
-	var ps := _kept(k)
+	if asked != null and not skeletons.has(sig):
+		skeletons[sig] = skeleton_numbers(sk)
+	var ps := _kept(k, k.replace(sig, _shipped_sig(sk, sig)))
 	if ps != null:
 		_attach(ps, sk)
 		hits += 1
@@ -97,10 +113,14 @@ static func hull(s: Script) -> PackedVector3Array:
 		return s.hull()
 	var k := "hull|%s|%s" % [s.resource_path, src]
 	var p := _path(k, "hull")
+	if asked != null:
+		asked[k] = p.get_file()
 	if _scenes.has(k):
 		return _scenes[k]
-	if FileAccess.file_exists(p):
-		var f := FileAccess.open(p, FileAccess.READ)
+	for at in [_shipped_path(k, "hull"), p]:
+		if at == "" or not FileAccess.file_exists(at):
+			continue
+		var f := FileAccess.open(at, FileAccess.READ)
 		var v = f.get_var() if f != null else null
 		if v is PackedVector3Array:
 			_scenes[k] = v
@@ -226,6 +246,18 @@ static func _skeleton_sig(sk: Skeleton3D) -> String:
 				_v(r.basis.y), _v(r.basis.z)])
 	return "\n".join(parts).md5_text()
 
+
+
+# The same skeleton as numbers: [names and parents, the narrowing and every rest].
+static func skeleton_numbers(sk: Skeleton3D) -> Array:
+	var names := PackedStringArray()
+	var nums := PackedFloat32Array([sk.get_meta("tall_narrow", 0.0)])
+	for i in sk.get_bone_count():
+		names.append("%s>%d" % [sk.get_bone_name(i), sk.get_bone_parent(i)])
+		var r := sk.get_bone_rest(i)
+		for v in [r.origin, r.basis.x, r.basis.y, r.basis.z]:
+			nums.append_array(PackedFloat32Array([v.x, v.y, v.z]))
+	return ["\n".join(names), nums]
 
 
 static func _v(v: Vector3) -> String:
@@ -597,7 +629,7 @@ static func uniforms(sh: Shader) -> Array:
 # A resource loaded from a kept piece is named after its file ("user://body_cache/....scn::id"); a piece built later
 # that shares it (the mouth's material, a leg cut from a loaded body) would then be saved pointing into that file.
 static func _unpath(r: Resource) -> void:
-	if r != null and r.resource_path.begins_with("user://"):
+	if r != null and (r.resource_path.begins_with("user://") or r.resource_path.begins_with(shipped)):
 		r.resource_path = ""
 
 
@@ -613,10 +645,20 @@ static func _dir() -> bool:
 	return _dir_ok
 
 
-static func _kept(k: String) -> PackedScene:
+# (`ship`: the key it was shipped under, where that differs)
+static func _kept(k: String, ship := "") -> PackedScene:
+	var p := _path(k)
+	if asked != null:
+		asked[k] = p.get_file()
 	if _scenes.has(k):
 		return _scenes[k]
-	var p := _path(k)
+	var sp := _shipped_path(ship if ship != "" else k)
+	if sp != "":
+		var got = ResourceLoader.load(sp, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE)
+		if got is PackedScene and got.can_instantiate():
+			_scenes[k] = got
+			from_shipped += 1
+			return got
 	if not FileAccess.file_exists(p):
 		return null
 	var ps = ResourceLoader.load(p, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE)
@@ -625,6 +667,61 @@ static func _kept(k: String) -> PackedScene:
 		return null
 	_scenes[k] = ps
 	return ps
+
+
+# ---------------- the pieces that come with the game ----------------
+
+static var _ship_index = null     # {"skeletons": sig -> skeleton_numbers()}, {} when none came with this game
+static var _ship_sigs := {}       # a skeleton's sig here -> its sig where the pieces were built
+
+
+# The shipped file for this key, or "".
+static func _shipped_path(k: String, ext := "scn") -> String:
+	if not use_shipped or _index().is_empty():
+		return ""
+	var p := shipped + k.sha1_text() + "." + ext
+	return p if FileAccess.file_exists(p) else ""
+
+
+static func _index() -> Dictionary:
+	if _ship_index == null:
+		_ship_index = {}
+		if FileAccess.file_exists(shipped + SHIPPED_INDEX):
+			var f := FileAccess.open(shipped + SHIPPED_INDEX, FileAccess.READ)
+			var v = f.get_var() if f != null else null
+			if v is Dictionary and int(v.get("version", 0)) == VERSION:
+				_ship_index = v
+	return _ship_index
+
+
+# The skeleton's sig is its rests written with four decimals. The release is built on Linux and mostly played on Windows,
+# where a rest may come out a hair different (or as -0.0000): a skeleton within SAME of a shipped one is that one.
+const SAME := 0.0002
+
+static func _shipped_sig(sk: Skeleton3D, sig: String) -> String:
+	if not use_shipped:
+		return sig
+	if _ship_sigs.has(sig):
+		return _ship_sigs[sig]
+	var out := sig
+	var known: Dictionary = _index().get("skeletons", {})
+	if not known.is_empty() and not known.has(sig):
+		var mine := skeleton_numbers(sk)
+		for s in known:
+			if known[s][0] == mine[0] and _near(known[s][1], mine[1]):
+				out = s
+				break
+	_ship_sigs[sig] = out
+	return out
+
+
+static func _near(a: PackedFloat32Array, b: PackedFloat32Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in a.size():
+		if absf(a[i] - b[i]) > SAME:
+			return false
+	return true
 
 
 static var saved_keys := []   # (this run: for tools)
@@ -757,3 +854,5 @@ static func forget() -> void:
 	_table = null
 	_warm = null
 	_dir_ok = false
+	_ship_index = null
+	_ship_sigs.clear()

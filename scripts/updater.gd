@@ -60,7 +60,7 @@ var _api := ""
 var _current := ""
 var _rechecks := 0      # times we've looked again for a release's files (see _read_release)
 const RECHECK_EVERY := 60.0
-const MAX_RECHECKS := 15
+const MAX_RECHECKS := 40   # (the release workflow builds the characters too since Dec 22: some ten minutes)
 
 
 # "v0.4.1" or "0.4.1 (Hellfire)" -> [0, 4, 1]
@@ -177,7 +177,7 @@ func _read_release(json: String, current_version: String) -> void:
 	# its signature are both there, all we can offer is the download page.
 	var from_github := _url.begins_with(DOWNLOAD_PREFIX) and _sig_url.begins_with(DOWNLOAD_PREFIX)
 	signed = _key != null and _url != "" and _sig_url != "" and (from_github or _testing)
-	# A brand-new release goes public a minute or two before the build attaches
+	# A brand-new release goes public some minutes before the build attaches
 	# its files. If we looked in that gap, look again in a minute (only while the
 	# button is still just the download page and nobody has clicked it).
 	if not signed and _key != null and (_url == "" or _sig_url == "") and _rechecks < MAX_RECHECKS:

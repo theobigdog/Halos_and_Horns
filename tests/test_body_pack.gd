@@ -1,0 +1,50 @@
+# The stock sets' pieces that come ready built with the game (piece_cache.gd SHIPPED, scripts/body_pack.gd):
+#   - built here (tools/make_body_pack.gd) they must be up to date: a new or changed skin makes this fail until it is run
+#     again. They aren't in git, so a checkout may have none: the release workflow builds them, and asks the finished game
+#     the same question before it is attached to the release
+#   - the export takes them along (and leaves tools/ and steam/ out), for Windows and Linux
+#   - the owner-only set isn't among them
+#   godot --headless -s res://tests/test_body_pack.gd
+extends SceneTree
+
+const BodyPack = preload("res://scripts/body_pack.gd")
+const PieceCache = preload("res://scripts/piece_cache.gd")
+
+var failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func _run() -> void:
+	var all := BodyPack.looks()
+	check(all.size() > 60, "every stock set is covered (%d)" % all.size())
+	check(not all.any(func(l): return str(l[1]).contains("Sara")), "the owner-only set isn't one of them")
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	for p in ["preset.0", "preset.1"]:
+		var takes := str(presets.get_value(p, "include_filter")).split(",")
+		var leaves := str(presets.get_value(p, "exclude_filter"))
+		check(Array(takes).any(func(x): return PieceCache.SHIPPED.trim_prefix("res://") + "*.hull" == x.strip_edges()) \
+				and Array(takes).any(func(x): return ("x/" + PieceCache.SHIPPED_INDEX).match("x/" + x.strip_edges().get_file())), "%s takes the built pieces along" % presets.get_value(p, "name"))
+		check("tools/*" in leaves and "steam/*" in leaves and "tests/*" in leaves, "%s leaves tools, steam and tests out" % presets.get_value(p, "name"))
+	var flow := FileAccess.get_file_as_string("res://.github/workflows/release-builds.yml")
+	check(flow.contains("res://tools/make_body_pack.gd") and flow.contains("--check-bodies"), "the release workflow builds them and asks the finished game")
+	if not FileAccess.file_exists(PieceCache.SHIPPED + PieceCache.SHIPPED_INDEX):
+		print("NOTE  no built pieces in this checkout (%s): nothing here can be stale" % PieceCache.SHIPPED)
+	else:
+		var f := FileAccess.open(PieceCache.SHIPPED + PieceCache.SHIPPED_INDEX, FileAccess.READ)
+		var keys: Array = f.get_var().get("keys", [])
+		check(not keys.is_empty() and not keys.any(func(k): return "/sara/" in k), "nothing of the owner-only set is among the %d pieces" % keys.size())
+		var out := BodyPack.missing(all)
+		check(out.is_empty(), "they are up to date%s" % ("" if out.is_empty() else ": %d missing: run tools/make_body_pack.gd (%s)" % [out.size(), ", ".join(out.slice(0, 4))]))
+	preload("res://scripts/characters.gd").release()
+	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
+	quit(0 if failures == 0 else 1)

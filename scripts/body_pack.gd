@@ -1,0 +1,63 @@
+# The stock sets' pieces that come ready built with the game (piece_cache.gd SHIPPED): which looks they cover, and whether
+# any is missing. Used by tools/make_body_pack.gd (which builds them), tests/test_body_pack.gd, and the release workflow,
+# which asks the finished game itself:
+#   HalosAndHorns.x86_64 --headless -- --check-bodies      (prints "every stock set comes ready built", or what is missing)
+extends RefCounted
+
+const Characters = preload("res://scripts/characters.gd")
+const PieceCache = preload("res://scripts/piece_cache.gd")
+const CHECK_DIR := "user://body_pack_check/"
+
+
+# Every stock set, both teams: [team, outfit]. (The owner-only set isn't one: its pieces are never kept, so never shipped.)
+static func looks() -> Array:
+	Characters.check_tall()
+	var out := []
+	for team in ["angel", "demon"]:
+		for m in Characters.matching_sets(team):
+			var o: Dictionary = Characters.clean_outfit(m[1], team)
+			if Characters.is_tall(o["head"]) and PieceCache.source_hash(Characters.tall_script(o["head"]).resource_path) != "":
+				out.append([team, o])
+	return out
+
+
+# The pieces a game with an empty folder would still have to build to show these looks (it builds them, to find out).
+static func missing(which: Array) -> Array:
+	var was := PieceCache.dir
+	PieceCache.dir = CHECK_DIR
+	wipe(CHECK_DIR)
+	PieceCache.forget()
+	PieceCache.saved_keys.clear()
+	for l in which:
+		var rig: Node3D = Characters.build_unready(l[0], l[1], 1.0)
+		if rig != null:
+			rig.free()
+	var out := PieceCache.saved_keys.duplicate()
+	for k in PieceCache._never:
+		out.append("%s (%s)" % [k.left(120), PieceCache._never[k]])
+	wipe(CHECK_DIR)
+	PieceCache.dir = was
+	PieceCache.forget()
+	return out
+
+
+# Says whether every stock set comes ready built; returns the exit code.
+static func check() -> int:
+	var all := looks()
+	var t := Time.get_ticks_msec()
+	var out := missing(all)
+	for m in out.slice(0, 12):
+		print("[bodies] not ready built: ", m)
+	print("[bodies] %d sets, %d pieces ready built, %.0f s: %s" % [all.size(), PieceCache.from_shipped, (Time.get_ticks_msec() - t) / 1000.0,
+			"every stock set comes ready built" if out.is_empty() else "STALE, %d missing (run tools/make_body_pack.gd)" % out.size()])
+	return 0 if out.is_empty() and not all.is_empty() else 1
+
+
+static func wipe(dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	for d in DirAccess.get_directories_at(dir):
+		wipe(dir.path_join(d))
+		DirAccess.remove_absolute(dir.path_join(d))
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))

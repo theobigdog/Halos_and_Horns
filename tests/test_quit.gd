@@ -67,6 +67,7 @@ func _run() -> void:
 	check(Time.get_ticks_msec() - t < 3000, "BgTasks.finish_all answers its tasks' RenderingServer calls (%d ms)" % (Time.get_ticks_msec() - t))
 
 	# the body builder's worker wound down half way through a body, frames still running (main.close_game)
+	PieceCache.use_shipped = false
 	PieceCache.dir = "user://body_cache_test_quit/"   # (never the game's own: wiped, so the body loads and builds its pieces)
 	_wipe()
 	Characters.check_tall()

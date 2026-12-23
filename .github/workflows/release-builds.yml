@@ -8,6 +8,9 @@
 #   key is the UPDATE_SIGNING_KEY secret (tools/make_update_key.sh makes it).
 #   Without that secret the release still works; players just get the
 #   download page instead of an automatic update.
+# - The characters go in ready built (tools/make_body_pack.gd), so a new player's
+#   computer doesn't have to build them. They aren't in git: they're made here,
+#   from the release's own source. That is most of what this workflow does.
 # - It can also be run by hand from the Actions tab; the builds are then
 #   available as downloadable artifacts on the run page.
 name: Release builds
@@ -81,16 +84,33 @@ jobs:
           rm godot.zip templates.tpz
           echo "GODOT=$RUNNER_TEMP/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
 
+      - name: Import the project
+        run: timeout 900 "$GODOT" --headless --import
+
+      # The game finds these by a hash of each skin's source, so the table of
+      # hashes is made again first: it can't be behind the source then.
+      - name: Build the characters
+        run: |
+          timeout 300 "$GODOT" --headless -s res://tools/make_piece_hashes.gd
+          timeout 1800 "$GODOT" --headless -s res://tools/make_body_pack.gd -- --jobs="$(nproc)"
+
       - name: Export the ${{ matrix.preset }} build
         run: |
           mkdir -p builds
           "$GODOT" --headless --export-release "${{ matrix.preset }}" "builds/${{ matrix.file }}"
           test -s "builds/${{ matrix.file }}"
+          grep -aq "assets/bodies/index.bodies" "builds/${{ matrix.file }}" || { echo "::error::The built characters are not in the game file"; exit 1; }
           chmod +x "builds/${{ matrix.file }}"
 
       - name: Check the build starts
         if: matrix.preset == 'Linux'
         run: timeout 60 "builds/${{ matrix.file }}" --headless --quit-after 10
+
+      - name: Check every stock set comes ready built
+        if: matrix.preset == 'Linux'
+        run: |
+          timeout 900 "builds/${{ matrix.file }}" --headless -- --check-bodies | tee "$RUNNER_TEMP/bodies.txt"
+          grep -q "every stock set comes ready built" "$RUNNER_TEMP/bodies.txt"
 
       # The statement signed here must match updater.gd's statement() exactly.
       # The signature is then checked against the public key built into the

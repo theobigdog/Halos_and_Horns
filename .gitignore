@@ -3,3 +3,5 @@
 /builds/
 /tools/previews/
 override.cfg
+# The stock sets' built pieces (tools/make_body_pack.gd makes them; the release workflow does too)
+/assets/bodies/

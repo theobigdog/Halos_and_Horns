@@ -1,16 +1,20 @@
 # The pieces of characters kept on disk (piece_cache.gd; Ted, Dec 10: "I want nearly instantaneous outfit changes"):
 # scripts/piece_hashes.gd matches today's sources (else: run tools/make_piece_hashes.gd), a body built from kept
 # pieces is the same as one built fresh (every node, mesh, material and setting), it is much quicker, and a changed
-# source means the piece is built again. Uses its own folder of kept pieces (wiped first).
+# source means the piece is built again. The same for pieces that come with the game (SHIPPED), also when they were built
+# on a PC whose skeletons come out a hair different. Uses its own folder of kept pieces (wiped first).
 #   godot --headless -s res://tests/test_piece_cache.gd
 extends SceneTree
 
 const Characters = preload("res://scripts/characters.gd")
 const PieceCache = preload("res://scripts/piece_cache.gd")
+const Squeeze = preload("res://tools/squeeze_bodies.gd")
 const MakeHashes = preload("res://tools/make_piece_hashes.gd")
 
 const LOOKS := [["demon", "Krampus"], ["angel", "TallKnightAmari"], ["angel", "SunPriestess"], ["demon", "DemonScamp"],
 	["angel", "AngelHerald"]]
+
+const SHIP := "user://body_shipped_test/"
 
 var failures := 0
 var _auto := RegEx.create_from_string("@(\\w+)@\\d+")
@@ -29,6 +33,7 @@ func check(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	PieceCache.dir = "user://body_cache_test/"   # (never the game's own)
+	PieceCache.use_shipped = false   # (a checkout may have the real ones: tests/test_body_pack.gd looks at those)
 	Characters.check_tall()
 	var stale: Array = MakeHashes.stale_paths(MakeHashes.hashes())
 	check(stale.is_empty(), "scripts/piece_hashes.gd matches today's sources%s" % ("" if stale.is_empty() else
@@ -77,9 +82,84 @@ func _run() -> void:
 	d.free()
 	check(PieceCache.misses > misses, "a changed skin is built again, not taken from disk")
 	PieceCache._hash[p] = real
+	_shipped("demon", "DemonScamp")
+	_shipped("angel", "AngelHerald")
 	_wipe()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+# Pieces that come with the game: a pack of this one look, made as tools/make_body_pack.gd makes them.
+func _shipped(role: String, name: String) -> void:
+	var o := Characters.default_outfit(role)
+	for s in ["head", "upper", "lower"]:
+		o[s] = name
+	o = Characters.clean_outfit(o, role)
+	_wipe()
+	PieceCache.enabled = false
+	var fresh := _look(role, o)
+	PieceCache.enabled = true
+	PieceCache.asked = {}
+	PieceCache.skeletons = {}
+	_look(role, o)
+	var asked: Dictionary = PieceCache.asked
+	var skeletons: Dictionary = PieceCache.skeletons
+	PieceCache.asked = null
+	var files := {}
+	for k in asked:
+		files[k] = Squeeze.squeeze(FileAccess.get_file_as_bytes(PieceCache.dir + asked[k]))
+	PieceCache.shipped = SHIP
+	PieceCache.use_shipped = true
+	# as it is here; then as if built where every rest came out a little different (another sig); then a really different one
+	for t: Array in [["", 0.0, true], ["x", 0.00005, true], ["x", 0.01, false]]:
+		var skels := {}
+		for sig in skeletons:
+			var nums: PackedFloat32Array = skeletons[sig][1].duplicate()
+			for i in range(1, nums.size()):
+				nums[i] += t[1] * (1 if i % 2 else -1)
+			skels[t[0] + sig] = [skeletons[sig][0], nums]
+		_ship(files, skels, skeletons.keys(), t[0])
+		var misses := PieceCache.misses
+		var now := _look(role, o)
+		var built := PieceCache.misses - misses
+		if t[2]:
+			check(built == 0 and DirAccess.get_files_at(PieceCache.dir).is_empty(), "%s: all of it comes with the game%s: nothing built, nothing written (%d built)" % [name,
+					", from a PC whose skeleton is a hair different" if t[0] != "" else "", built])
+			check(now == fresh, "%s from the game's own pieces is the same as built fresh%s" % [name, "" if now == fresh else _diff(fresh, now)])
+		else:
+			check(built > 0 and now == fresh, "%s: pieces made on another skeleton aren't used (%d built)" % [name, built])
+	# its source changed since: only its own pieces are built, and rightly
+	_ship(files, skeletons, [], "")
+	var p: String = Characters.tall_script(name).resource_path
+	var real := PieceCache.source_hash(p)
+	PieceCache._hash[p] = "changed"
+	var misses := PieceCache.misses
+	var was := PieceCache.from_shipped
+	check(_look(role, o) == fresh and PieceCache.misses > misses and PieceCache.from_shipped > was, "%s changed: its pieces are built again (%d), the shared crown still comes with the game" % [name, PieceCache.misses - misses])
+	PieceCache._hash[p] = real
+	PieceCache.use_shipped = false
+	PieceCache.shipped = PieceCache.SHIPPED
+	load("res://scripts/body_pack.gd").wipe(SHIP)
+
+
+func _ship(files: Dictionary, skeletons: Dictionary, sigs: Array, mark: String) -> void:
+	load("res://scripts/body_pack.gd").wipe(SHIP)
+	DirAccess.make_dir_recursive_absolute(SHIP)
+	_wipe()
+	for k in files:
+		var key: String = k
+		for sig in sigs:
+			key = key.replace(sig, mark + sig)
+		var ext: String = "hull" if key.begins_with("hull|") else "scn"
+		FileAccess.open(SHIP + key.sha1_text() + "." + ext, FileAccess.WRITE).store_buffer(files[k])
+	FileAccess.open(SHIP + PieceCache.SHIPPED_INDEX, FileAccess.WRITE).store_var({"version": PieceCache.VERSION, "skeletons": skeletons})
+
+
+func _look(role: String, o: Dictionary) -> String:
+	var rig: Node3D = Characters.build(role, o, 1.0)
+	var out := _sig(rig)
+	rig.free()
+	return out
 
 
 func _wipe() -> void:
