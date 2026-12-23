@@ -47,6 +47,7 @@ const OffMain = preload("res://scripts/off_main.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const SafeFile = preload("res://scripts/safe_file.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const Lamp = preload("res://scripts/lamp.gd")
 const Portal = preload("res://scripts/portal.gd")
@@ -324,14 +325,16 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)   # (the window's X goes through close_game)
 	if DisplayServer.get_name() == "headless":
 		SETTINGS_PATH = "user://settings_headless.cfg"
-		if FileAccess.file_exists(SETTINGS_PATH):
-			DirAccess.remove_absolute(SETTINGS_PATH)
+		SafeFile.forget(SETTINGS_PATH)
 	elif ("-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args()) and not OS.has_feature("template"):
 		# A windowed tool run that loads the game (the render tools): it reads a copy of your settings and saves only to
 		# that copy (Dec 14). It used to save into the real file: a hidden 64 px render window could make perf.gd step
 		# the graphics down, and quitting wrote whatever the tool had changed, saved looks included.
 		SETTINGS_PATH = "user://settings_tool.cfg"
-		DirAccess.copy_absolute("user://settings.cfg", SETTINGS_PATH)
+		SafeFile.forget(SETTINGS_PATH)
+		var yours := ConfigFile.new()
+		if SafeFile.load_config(yours, "user://settings.cfg"):
+			SafeFile.save_config(yours, SETTINGS_PATH)
 	if DisplayServer.get_name() != "headless":
 		# (Dec 10: startup takes ~15 s on Ted's PC. The loading screen takes over from the boot splash on the first
 		# frame and gets frames between the steps below; nothing of the game runs until they're all done.
@@ -1277,7 +1280,7 @@ func _open_remembered_map() -> void:
 func _remember_map(path: String) -> void:
 	if _settings_loaded and path != "":
 		_settings.set_value("maps", "last", path)
-		_settings.save(SETTINGS_PATH)
+		SafeFile.save_config(_settings, SETTINGS_PATH)
 
 
 var _map_sig := ""    # what the lobby map's file held when it was loaded (MapData.disk_sig)
@@ -2898,7 +2901,7 @@ func _build_lobby() -> void:
 	home.focus_mode = Control.FOCUS_NONE
 	home.pressed.connect(func():
 		_settings.set_value("maps", "home", map_path)
-		_settings.save(SETTINGS_PATH)
+		SafeFile.save_config(_settings, SETTINGS_PATH)
 		_toast("Home map: %s" % map_data.get("name", "?"), 2.5))
 	map_row.add_child(home)
 	lobby_times.add_child(map_row)
@@ -3346,7 +3349,7 @@ func _sync_loadout_buttons() -> void:
 
 func _load_settings() -> void:
 	_settings_loaded = false   # (nothing saves until it's all read back in, or half-loaded settings would overwrite the file)
-	_settings.load(SETTINGS_PATH)
+	SafeFile.load_config(_settings, SETTINGS_PATH)
 	name_edit.text = _settings.get_value("player", "name", "")
 	address_edit.text = _settings.get_value("net", "address", "")
 	port_edit.text = str(_settings.get_value("net", "port", NetGame.DEFAULT_PORT))
@@ -3426,6 +3429,7 @@ func _exit_tree() -> void:
 		editor.let_go()   # (Quit, or the updater restarting: no close request, but the map's lock goes too)
 	if _settings_loaded:
 		_save_settings()
+	NetGame.Progress.same_copy()   # (its kept copy, if the last save was a moment ago)
 	# Every background task is waited for here, while GDScript still exists: one left to the engine's own shutdown
 	# crashed every Quit (scripts/bg_tasks.gd says why). Before release(): a task may still be using a source body.
 	preload("res://scripts/bg_tasks.gd").finish_all()
@@ -3499,7 +3503,7 @@ func _save_settings() -> void:
 	_settings.set_value("wardrobe", "shuffle", shuffle_looks)
 	_settings.set_value("wardrobe", "outfits", outfits)
 	_settings.set_value("wardrobe", "presets", wardrobe_presets)
-	_settings.save(SETTINGS_PATH)
+	SafeFile.save_config(_settings, SETTINGS_PATH)
 	LookBackups.keep(wardrobe_presets)   # (a look saved today goes into today's backup too; a delete never shrinks it)
 
 

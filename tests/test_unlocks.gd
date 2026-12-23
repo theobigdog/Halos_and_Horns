@@ -93,12 +93,17 @@ func _sealing() -> void:
 	Progress.data()["all_items"] = false
 	var raw := FileAccess.get_file_as_bytes(Progress.path_override)
 	raw[raw.size() - 40] = raw[raw.size() - 40] ^ 0x20
-	var f := FileAccess.open(Progress.path_override, FileAccess.WRITE)
-	f.store_buffer(raw)
-	f.close()
-	Progress._loaded = false
-	check(int(Progress.data()["xp"]) == 0 and Progress.data()["owned"].is_empty(), "an edited file: a fresh start")
-	DirAccess.remove_absolute(Progress.path_override)
+	for kept in [true, false]:   # (its kept copy: test_saves.gd)
+		for p: String in [Progress.path_override] + ([] if kept else [Progress.path_override + ".bak"]):
+			var f := FileAccess.open(p, FileAccess.WRITE)
+			f.store_buffer(raw)
+			f.close()
+		Progress._loaded = false
+		if kept:
+			check(int(Progress.data()["xp"]) == 77 and Progress.unseal(raw, Progress.secret_override).is_empty(), "an edited file: refused, the one before it is used")
+		else:
+			check(int(Progress.data()["xp"]) == 0 and Progress.data()["owned"].is_empty(), "...and edited along with its copy: a fresh start")
+	Progress.SafeFile.forget(Progress.path_override)
 	Progress.path_override = ""
 	Progress.secret_override = PackedByteArray()
 

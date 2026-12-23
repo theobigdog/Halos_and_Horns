@@ -6470,7 +6470,7 @@ func _set_pref(key: String, value) -> void:
 	if main != null and "_settings" in main and main._settings is ConfigFile:
 		(main._settings as ConfigFile).set_value("editor", key, value)
 		if main.get("_settings_loaded") == true:
-			(main._settings as ConfigFile).save(main.SETTINGS_PATH)
+			main.SafeFile.save_config(main._settings, main.SETTINGS_PATH)
 
 
 # A message over the shortcut box ("" clears it); the keys themselves are always listed under it.
