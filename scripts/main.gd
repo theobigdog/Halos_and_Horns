@@ -710,7 +710,7 @@ func _when_map_ready(go: Callable) -> void:
 		if title_screen != null:
 			title_screen.hold(true)
 		while (_map_later != "" or FxWarmup.busy) and mode == "menu":
-			_map_screen.step(_map_done, "map")
+			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == "menu":
 			await _draw_ahead()
