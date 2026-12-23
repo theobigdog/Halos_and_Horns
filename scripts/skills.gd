@@ -372,6 +372,11 @@ static func fear_time() -> float:
 	return FEAR_TIME * GameRules.f("fear_time") * SetBonuses.mult("fear_time")
 
 
+# The longest panic an angel's game accepts (player.scare): room for any set's longer panic, whoever sends it.
+static func fear_time_most() -> float:
+	return FEAR_TIME * GameRules.f("fear_time") * SetBonuses.most("fear_time")
+
+
 static func fire_linger() -> float:
 	return FIRE_LINGER * GameRules.f("fire_linger")
 
