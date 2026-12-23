@@ -2175,7 +2175,7 @@ func strike_down(seconds: float) -> void:
 func scare(from: Vector3, seconds: float) -> void:
 	if role != "angel":
 		return
-	feared = maxf(feared, clampf(seconds, 0.0, Skills.FEAR_TIME * GameRules.f("fear_time")))
+	feared = maxf(feared, clampf(seconds, 0.0, Skills.fear_time_most()))
 	_fear_from = from
 	_fear_dir = Vector3.ZERO
 	_fear_phase = Vector2(randf() * TAU, randf() * TAU)
