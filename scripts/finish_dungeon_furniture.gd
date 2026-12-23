@@ -124,7 +124,15 @@ static func board(k: Dictionary, a: Vector3, b: Vector3, w: float, t: float, up:
 		var p := (s + 3) % 4
 		for i in m - 1:
 			FK.quad(st, at.call(p, i, 1.0, 0.0), at.call(p, i + 1, 1.0, 0.0), at.call(s, i + 1, 0.0, 0.0), at.call(s, i, 0.0, 0.0), outs[s] + outs[p])
-	if lt and o.has("joint"):   # (its ends are let into something)
+	if lt and o.has("joint"):   # (its ends are let into something, all but a hair at the top and the foot; in a box all of them)
+		for i: int in ([] if o.has("blind") else [0, m - 1]):
+			var rim := []
+			for s in 4:
+				for far: bool in [false, true]:
+					var q: Vector2 = end.call(s, i, far)
+					rim.append([a + X * float(xs[i]) + Y * q.x + Z * q.y, _a(col, 0.7), Vector2(100.0 + q.y, q.x)])
+			FK.grp(st, sd)
+			FK.quad(st, rim[0], rim[1], rim[4], rim[5], -X if i == 0 else X)
 		return
 	for e: int in [0, m - 1]:
 		var x := 0.0 if e == 0 else L
@@ -163,10 +171,24 @@ static func _inset(q: Array, d: float) -> Array:
 	return out
 
 
+# Has an outline drawn in too far, so that some edge of it runs backward or the whole of it is inside out?
+static func _folded(q: Array, inner: Array) -> bool:
+	if Geometry2D.is_polygon_clockwise(PackedVector2Array(inner)):
+		return true
+	for i in q.size():
+		var j := (i + 1) % q.size()
+		if ((inner[j] as Vector2) - inner[i]).dot((q[j] as Vector2) - q[i]) < 0.0:
+			return true
+	return false
+
+
 # A board sawn to a shape: outline (Vector2s, anticlockwise, metres) in xf's x and y, t thick either side of z = 0, its edges rubbed
 # by r (`wear` its alpha there, 0 rubbed: a number, or one a point). grain: the way it runs. b "x_iron" and so on for plate instead (then only its front and edge are made: `back` false).
 static func cut(k: Dictionary, xf: Transform3D, outline: Array, t: float, col: Color, seed: float, r := 0.004, grain := Vector2.RIGHT, b := "x_oak", back := true, wear = 0.0) -> void:
 	var st := _s(k, b)
+	if Geometry2D.is_polygon_clockwise(PackedVector2Array(outline)):   # (drawn the other way round, its edges would face inward)
+		outline = _reversed(outline)
+		wear = _reversed(wear) if wear is Array else wear
 	var wa := func(i: int) -> float: return wear[i] if wear is Array else wear
 	var n := outline.size()
 	var g2 := Vector2(-grain.y, grain.x)
@@ -175,8 +197,8 @@ static func cut(k: Dictionary, xf: Transform3D, outline: Array, t: float, col: C
 	var r1 := _inset(outline, r)
 	var r2 := _inset(outline, r + ins)
 	var ix := Geometry2D.triangulate_polygon(PackedVector2Array(r2))
-	for f: float in [0.5, 0.2, 0.04]:   # (a thin place: its edges closer together than two such rims)
-		if ix.is_empty():
+	for f: float in [0.5, 0.2, 0.04]:   # (a thin place: its edges closer together than two such rims, which would fold over each other)
+		if ix.is_empty() or _folded(outline, r2):
 			r2 = _inset(outline, r + ins * f)
 			ix = Geometry2D.triangulate_polygon(PackedVector2Array(r2))
 	if ix.is_empty():
@@ -325,7 +347,7 @@ static func ring(k: Dictionary, b: String, pts: Array, r: float, col: Color, n :
 		var tg: Vector3 = ((pts[(i + 1) % m] as Vector3) - pts[(i + m - 1) % m]).normalized()
 		var o: Vector3 = tg.cross(ax)
 		var a := TAU * (j % n) / n
-		return [p + (o * cos(a) + ax * sin(a)) * r, col, Vector2(float(j) / n, float(i) / m)], false, seed)
+		return [p + (o * cos(a) + ax * sin(a)) * r, col, Vector2(float(j) / n, float(i) / m)], true, seed)
 
 
 static func circle(c: Vector3, u: Vector3, v: Vector3, r: float, n: int) -> Array:
@@ -360,7 +382,7 @@ static func table_small(k: Dictionary, w: float, d: float, h: float, pegs := tru
 	if pegs:   # (the key: a darker bow tie let into the two boards)
 		var jx: float = w * (share[0] - 0.5)
 		var kz := d * 0.12
-		cut(k, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(jx, h - 0.0045, kz)), [Vector2(-0.046, -0.025), Vector2(0.0, -0.011), Vector2(0.046, -0.025), Vector2(0.046, 0.025), Vector2(0.0, 0.011), Vector2(-0.046, 0.025)], 0.011, OAK_D.darkened(0.3), 0.83, 0.0012, Vector2.RIGHT, "x_oak", false, 0.8)
+		cut(k, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(jx, h - 0.0045, kz)), [Vector2(-0.046, -0.025), Vector2(0.0, -0.011), Vector2(0.046, -0.025), Vector2(0.046, 0.025), Vector2(0.0, 0.011), Vector2(-0.046, 0.025)], 0.011, OAK_D.darkened(0.3), 0.83, 0.0012, Vector2.RIGHT, "x_oak", true, 0.8)   # (its back too: the joint over it is open to the floor)
 	# the legs
 	var lx := w * 0.5 - 0.098
 	var lz := d * 0.5 - 0.098
@@ -579,7 +601,7 @@ static func box(k: Dictionary, s: float, col := OAK_L, lod := 0) -> void:
 			var set := 0.0 if f >= 4 else 0.003 * _h(i, f + 0.5)
 			var th := 0.03
 			var z := out - set - th * 0.5
-			board(k, c + b * Vector3(x + bw * 0.5, -h + e * 0.4, z), c + b * Vector3(x + bw * 0.5, h - e * 0.4, z), bw - 0.006, th, b.z, _shade(col, f * 7 + i + 0.5, 0.2), _h(f * 6 + i, 0.8), 0.007, 1 if f == 5 or lod > 0 else 2, {"joint": 1})
+			board(k, c + b * Vector3(x + bw * 0.5, -h + e * 0.4, z), c + b * Vector3(x + bw * 0.5, h - e * 0.4, z), bw - 0.006, th, b.z, _shade(col, f * 7 + i + 0.5, 0.2), _h(f * 6 + i, 0.8), 0.007, 1 if f == 5 or lod > 0 else 2, {"joint": 1, "blind": 1})
 			if f != 5 and not _light(k):
 				for sy: float in [-1.0, 1.0]:
 					for q: float in ([-0.26, 0.26] if bw > 0.17 and lod == 0 else [0.0]):
@@ -851,7 +873,7 @@ static func trunk_hide(body: Dictionary, lid: Dictionary, w: float, h: float, d:
 			var p: Vector3 = arc.call(PI * j / steps, 0.0)
 			pts.append(Vector3(bx2, p.y, p.z))
 			nr.append(way.call(PI * j / steps))
-		strip(lid, "x_hide", pts, nr, Vector3.RIGHT, 0.036 * u, 0.0028, HIDE_D, 0.6 + 0.1 * sx, false, 0.2)
+		strip(lid, "x_hide", pts, nr, Vector3.RIGHT, 0.036 * u, 0.0028, HIDE_D, 0.6 + 0.1 * sx, false, 0.2, true, 0)
 		var n3 := int(roundf(PI * hz / (0.058 * u)))
 		for j in n3 + 1:
 			var a := lerpf(0.13, PI - 0.13, float(j) / n3)
@@ -1224,7 +1246,7 @@ static func rush(k: Dictionary, hw: float, zf: float, zb: float, y: float, cx: f
 			var col := Color(0.67, 0.51, 0.3).lerp(Color(0.53, 0.42, 0.25), g).darkened(0.16 * _h(i, f + 0.6))
 			col.a = 0.17
 			var dy := 0.0014 * (_h(i, f + 0.2) - 0.5)
-			var line := [Vector2(far - 0.022, y - 0.034), Vector2(far + 0.001, y - 0.024), Vector2(far + 0.001, y - 0.0145), Vector2(far - 0.0095, y - r), Vector2(maxf(lerpf(inn, far, 0.5), inn + 0.004), y - r - 0.001 + dy), Vector2(inn - 0.004, y - r - 0.0045)]
+			var line := [Vector2(far - 0.022, y - 0.0302), Vector2(far + 0.001, y - 0.024), Vector2(far + 0.001, y - 0.0145), Vector2(far - 0.0095, y - r), Vector2(maxf(lerpf(inn, far, 0.5), inn + 0.004), y - r - 0.001 + dy), Vector2(inn - 0.004, y - r - 0.0045)]
 			if far - inn < 0.05:
 				line.remove_at(4)
 			var nr := [Vector2(0.4, -1), Vector2(1, -0.4), Vector2(1, 0.4), Vector2(0.45, 1), Vector2(0, 1), Vector2(0, 1)]
@@ -1242,6 +1264,9 @@ static func rush(k: Dictionary, hw: float, zf: float, zb: float, y: float, cx: f
 					var p := bas * Vector3(x + cos(a) * r, 0, float(line[j].x) + o.x) + c
 					row.append([Vector3(p.x, float(line[j].y) + o.y, p.z), col, Vector2(q / 8.0, run)])
 				rows.append(row)
+			FK.grp(st, g)
+			for q in range(1, 4):   # (its end under the seat, against the stuffing)
+				FK.tri(st, rows[0][0], rows[0][q], rows[0][q + 1], bas * Vector3(0, -0.4, -1))
 			FK.grp(st, g)
 			for j in rows.size() - 1:
 				for q in 4:
@@ -1286,7 +1311,7 @@ static func _top(k: Dictionary, w: float, d: float, h: float, t: float, cl: floa
 		x += bw
 		for e: Array in keys:
 			if int(e[0]) == i:
-				cut(k, Transform3D(FLAT, Vector3(x, h - 0.0045, e[1])), [Vector2(-0.062, -0.032), Vector2(0.0, -0.013), Vector2(0.062, -0.032), Vector2(0.062, 0.032), Vector2(0.0, 0.013), Vector2(-0.062, 0.032)], 0.011, OAK_D.darkened(0.3), _h(i, e[1]), 0.0012, Vector2.RIGHT, "x_oak", false, 0.8)
+				cut(k, Transform3D(FLAT, Vector3(x, h - 0.0045, e[1])), [Vector2(-0.062, -0.032), Vector2(0.0, -0.013), Vector2(0.062, -0.032), Vector2(0.062, 0.032), Vector2(0.0, 0.013), Vector2(-0.062, 0.032)], 0.011, OAK_D.darkened(0.3), _h(i, e[1]), 0.0012, Vector2.RIGHT, "x_oak", true, 0.8)
 	for sz: float in [-1.0, 1.0]:
 		var z := sz * (d * 0.5 - cl * 0.5)
 		board(k, Vector3(-w * 0.5, y, z), Vector3(w * 0.5, y, z), cl, t - 0.0015, Vector3.UP, _shade(OAK, 4.0 + sz + d), 0.6 + 0.2 * sz, 0.007, 4, {"top": 1})
@@ -2090,6 +2115,11 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 	var under := func(x: float, z: float) -> Array: return [Vector3(x, 0.008, z), _a(col.darkened(0.55), 1.0), Vector2(x, z)]
 	FK.grp(st, 0.4)
 	FK.quad(st, under.call(-bx + t, -bz + t), under.call(bx - t, -bz + t), under.call(bx - t, bz - t), under.call(-bx + t, bz - t), Vector3.DOWN)
+	if not open:   # (its boards have no feet and no backs: a floor under them all, and one to be seen from above)
+		var flat_at := func(x: float, y: float, z: float) -> Array: return [Vector3(x, y, z), _a(col.darkened(0.55), 1.0), Vector2(x, z)]
+		for e: Array in ([[bx - t, bz - t, 0.0086, Vector3.UP]] if big else [[bx - t, bz - t, 0.0086, Vector3.UP], [bx - 0.0035, bz - 0.0035, y0, Vector3.DOWN]]):
+			FK.grp(st, 0.4)
+			FK.quad(st, flat_at.call(-e[0], e[2], -e[1]), flat_at.call(e[0], e[2], -e[1]), flat_at.call(e[0], e[2], e[1]), flat_at.call(-e[0], e[2], e[1]), e[3])
 	if open:
 		if kind == "gold":
 			lining(body, (bx - t) * 2.0 - 0.003, (bz - t) * 2.0 - 0.003, 0.03 * u, hb - 0.005, Color(0.13, 0.3, 0.31), 1, "x_cloth")
