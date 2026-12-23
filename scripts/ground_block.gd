@@ -185,6 +185,7 @@ const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls
 # Default sizes for new pieces of these kinds
 const RunBend = preload("res://scripts/run_bend.gd")   # (edgings and borders that turn a corner: Dec 21)
 const Brush = preload("res://scripts/brush.gd")   # (the hedges are pushed through: Dec 20)
+const BorderSolids = preload("res://scripts/border_solids.gd")   # (the rows of houses are solid as drawn: Dec 22)
 const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.2), "parking_spot": Vector3(STALL_W, 0.1, 5.2),
 		"parking_accessible": Vector3(7.2, 0.1, 5.2),   # (two spots and the aisle between: Dec 20) "asphalt": Vector3(6, 0.1, 6), "concrete": Vector3(4, 0.12, 4),
 		"marble": Vector3(4, 0.1, 4), "granite": Vector3(4, 0.1, 4), "paving": Vector3(3, 0.1, 3), "crazy": Vector3(3, 0.1, 3), "cobbles": Vector3(3, 0.1, 3), "pavers": Vector3(3, 0.1, 3),
@@ -3237,8 +3238,9 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 	shape.size = size
 	cs.shape = shape
 	cs.position.y = size.y / 2.0
-	var solid: Array = RunBend.shapes(bent, size.y, size.z) if not bent.is_empty() else []
-	if solid.is_empty():
+	var houses: bool = kind in BorderSolids.KINDS   # (solid house by house: border_solids.gd)
+	var solid: Array = RunBend.shapes(bent, size.y, size.z) if not bent.is_empty() and not houses else []
+	if solid.is_empty() and not houses:
 		body.add_child(cs)
 	else:
 		cs.free()
@@ -3275,7 +3277,9 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 		while _edge_cache.size() >= EDGES_KEPT:
 			_edge_cache.erase(_edge_cache.keys()[0])
 		_edge_cache[key] = _build_edging(kind, size, color, q, rough, false, at) if bent.is_empty() else RunBend.warp_parts(kind, _build_edging(kind, size, color, q, rough, true), bent)
-	_add_parts(root, _edge_cache[key])
+		if houses:
+			BorderSolids.shape(_edge_cache[key], bent)
+	_add_parts(root, BorderSolids.fill(root, body, _edge_cache[key]) if houses else _edge_cache[key])
 	if kind in SOFT:
 		for c in root.get_children():
 			c.set_meta("keep_far", true)   # (perf.gd: things can stand in it, so it never fades out before they do)

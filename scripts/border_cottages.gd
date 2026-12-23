@@ -23,6 +23,7 @@ const WB = preload("res://scripts/world_border.gd")
 const Rough = preload("res://scripts/border_rough.gd")
 const Flora = preload("res://scripts/flora.gd")
 const Glsl = preload("res://scripts/border_cottage_glsl.gd")
+const Solids = preload("res://scripts/border_solids.gd")
 
 const FIELD := 0      # field stones laid in mortar
 const DAUB := 1       # lime-washed daub (UV2.y: how much has fallen off)
@@ -687,7 +688,7 @@ static func _herb_bed(b: B, at: Vector3, wide: float, deep: float, r: RandomNumb
 
 
 # A lean-to against the wall: open, over stacked logs, or boarded in with a little door.
-static func _lean_to(b: B, w: W, x: float, wide: float, deep: float, tall: float, col: Color, oak: Color, r: RandomNumberGenerator, q: int, rough: bool, r2: RandomNumberGenerator) -> void:
+static func _lean_to(b: B, w: W, x: float, wide: float, deep: float, tall: float, col: Color, oak: Color, r: RandomNumberGenerator, q: int, rough: bool, r2: RandomNumberGenerator, sol: Solids.Row) -> void:
 	var lo := tall - deep * 0.42
 	var ev := (w.p(0, tall) - w.p(0, lo, deep)).normalized()
 	var sl := Vector2(deep, tall - lo).length()
@@ -716,12 +717,22 @@ static func _lean_to(b: B, w: W, x: float, wide: float, deep: float, tall: float
 			b.sd = r.randf() * 30.0
 			b.beam(w.p(sx, 0, deep - 0.08), w.p(sx, lo + 0.05, deep - 0.08), 0.11, 0.11, w.out, oak, 0.0, true)
 		_woodpile(b, w.p(x + wide * 0.5, 0, deep * 0.35), wide - 0.3, minf(lo - 0.35, 1.25), r, q, rough)
+		var logs := w.p(x + wide * 0.5, 0, deep * 0.35)
+		sol.box(logs.x - wide * 0.5 + 0.15, logs.x + wide * 0.5 - 0.15, 0.0, minf(lo - 0.35, 1.25) * (0.6 if rough else 1.0) + 0.05, w.o.z, logs.z + 0.4)
+		for sx: float in [x + 0.07, x + wide - 0.07]:
+			sol.box(w.o.x + sx - 0.055, w.o.x + sx + 0.055, 0.0, lo, w.o.z + deep - 0.135, w.o.z + deep - 0.025)
+	var dr := 0.0
+	var xc := w.p(x + wide * 0.5, 0).x
 	if rough:   # (one end of it has sunk)
-		var dr := r2.randf_range(0.06, 0.16) * (1.0 if r2.randf() < 0.5 else -1.0)
-		var xc := w.p(x + wide * 0.5, 0).x
+		dr = r2.randf_range(0.06, 0.16) * (1.0 if r2.randf() < 0.5 else -1.0)
 		for i in range(from, b.v.size()):
 			if b.v[i].y > 1.0:
 				b.v[i].y += dr * (b.v[i].x - xc) * smoothstep(1.0, lo, b.v[i].y)
+	var eave := w.p(x, lo, deep) - ev * 0.1
+	var roof := func(xx: float) -> Array:      # (boarded in it is solid to the ground)
+		var up := dr * (xx - xc)
+		return [Vector2(w.o.z, tall + 0.08 + up), Vector2(eave.z, eave.y + 0.08 + up), Vector2(eave.z, 0.0 if boarded else eave.y + up), Vector2(w.o.z, 0.0 if boarded else tall + up)]
+	sol.loft(xc - wide * 0.5 - 0.08, roof.call(xc - wide * 0.5 - 0.08), xc + wide * 0.5 + 0.08, roof.call(xc + wide * 0.5 + 0.08))
 
 
 # A cart wheel leaning on the wall: hub, spokes, a rim with an iron tyre; a fifth of it broken out.
@@ -804,11 +815,12 @@ static func parts(len: float, tall: float, thick: float, base: Color, own: bool,
 		units.append([x, x + uw])
 		x += uw
 	var last := {"gable": false, "roof": -1, "lime": -1}
+	var sol := Solids.Row.new()   # (what there is to bump into and stand on)
 	for u in units:
 		# (dice of its own, so what is broken about one cottage never changes the next one)
 		var r := RandomNumberGenerator.new()
 		r.seed = rng.randi()
-		_cottage(b, u[0], u[1], tall, thick, base, own, r, q, rough, r2, last, leaf, bloom, webs)
+		_cottage(b, u[0], u[1], tall, thick, base, own, r, q, rough, r2, last, leaf, bloom, webs, sol)
 	var out := []
 	out.append([b.mesh(), material(("low" if q == 0 else "full") + (" rough" if rough else "")), shadow, Transform3D(turn, Vector3.ZERO)])
 	if not webs.is_empty() and q > 0:
@@ -824,6 +836,7 @@ static func parts(len: float, tall: float, thick: float, base: Color, own: bool,
 			out.append([kit.s.commit(), Cobweb.material(), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, Transform3D(turn, Vector3.ZERO), 30.0])
 	WB._cards(out, Flora.shoot(0.24), Flora.material(), shadow, leaf.map(func(e: Array) -> Transform3D: return e[0]), leaf.map(func(e: Array) -> Color: return e[1]), len, turn)
 	WB._cards(out, Flora.bed_flower("daisy"), Flora.material(), shadow, bloom.map(func(e: Array) -> Transform3D: return e[0]), bloom.map(func(e: Array) -> Color: return e[1]), len, turn)
+	out.append(sol.entry(turn))
 	return out
 
 
@@ -847,8 +860,9 @@ static func _dice(r: RandomNumberGenerator) -> RandomNumberGenerator:
 	return out
 
 
-static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base: Color, own: bool, r: RandomNumberGenerator, q: int, rough: bool, r2: RandomNumberGenerator, last: Dictionary, leaf: Array, bloom: Array, webs: Array) -> void:
+static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base: Color, own: bool, r: RandomNumberGenerator, q: int, rough: bool, r2: RandomNumberGenerator, last: Dictionary, leaf: Array, bloom: Array, webs: Array, row: Solids.Row) -> void:
 	var from := b.v.size()
+	var sol := Solids.Row.new()   # (this one's, before it settles)
 	var webs_from := webs.size()
 	var uw := x1 - x0
 	var xm := (x0 + x1) * 0.5
@@ -1023,6 +1037,21 @@ static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base
 				b.sd = r.randf() * 40.0
 				b.beam(Vector3(ex, eaves + 0.02, zb + over), Vector3(xm, eaves + rise + 0.04, zb + over), 0.2, 0.05, Vector3.BACK, oak, 0.0, true)
 		_ridge(b, Vector3(xm, ry, zf), Vector3(xm, ry, zb + over), Vector3.RIGHT, pitch, rc, _dice(r), rough)
+		sol.box(x0, x1, 0.0, eaves, zf, zb)
+		var span_z := func(za: float, zc: float, lo: float, hi: float) -> Array: return [Vector2(za, lo), Vector2(za, hi), Vector2(zc, hi), Vector2(zc, lo)]
+		for i in (3 if rough else 1):      # (a sagging ridge: three lengths of it)
+			var za := lerpf(zf, zb, i / 3.0) if rough else zf
+			var zc := lerpf(zf, zb, (i + 1) / 3.0) if rough else zb
+			var low := span_z.call(za, zc, eaves - 0.02, eaves + th / cos(pitch)) as Array
+			var high := span_z.call(za, zc, eaves - 0.02, ry + 0.04) as Array
+			sol.loft(x0, low, xm - 0.12, high)
+			sol.prism(xm - 0.12, xm + 0.12, high)
+			sol.loft(xm + 0.12, high, x1, low)
+		if over > 0.05:      # what stands out over the gable
+			var low := span_z.call(zb, zb + over, eaves - 0.05, eaves + th / cos(pitch)) as Array
+			var high := span_z.call(zb, zb + over, eaves + rise - 0.05, ry + 0.04) as Array
+			sol.loft(x0, low, xm, high)
+			sol.loft(xm, high, x1, low)
 	else:
 		for sg: float in [1.0, -1.0]:
 			var ev := Vector3(0, rise, -sg * depth * 0.5).normalized()
@@ -1032,17 +1061,29 @@ static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base
 			var l := Vector2(depth * 0.5, rise).length() + ov
 			_slope(b, Vector3(x0, eaves, zb if sg > 0.0 else zf) - ev * ov, Vector3.RIGHT, ev, uw, l, th, rc, _dice(r), _holes(uw, l, r2, true) if rough and sg > 0.0 else [], rough, fine and sg > 0.0)
 		_ridge(b, Vector3(x0, ry, zm), Vector3(x1, ry, zm), Vector3.BACK, pitch, rc, _dice(r), rough)
+		var ov := minf(0.36 if thatch else 0.26, (thick * 0.5 - zb - 0.02) / cos(pitch))
+		var under := Vector2(zb + ov * cos(pitch), eaves - ov * sin(pitch))
+		sol.box(x0, x1, 0.0, eaves, zf, zb)
+		var o := Solids.roof(zf, eaves, zm, ry + 0.04, 0.12, under + Vector2(sin(pitch), cos(pitch)) * th, under)
+		for i in (3 if rough else 1):
+			sol.prism(lerpf(x0, x1, i / 3.0) if rough else x0, lerpf(x0, x1, (i + 1) / 3.0) if rough else x1, o)
 		if not thatch and rise > 2.0 and uw > 4.0 and r.randf() < 0.55:
-			_dormer(b, x0 + uw * r.randf_range(0.35, 0.65), zb, eaves, pitch, rise, rc, th, oak, daub, paint, _dice(r), rough, r2, wear, webs)
+			var dx := x0 + uw * r.randf_range(0.35, 0.65)
+			_dormer(b, dx, zb, eaves, pitch, rise, rc, th, oak, daub, paint, _dice(r), rough, r2, wear, webs)
+			var dy := eaves + minf(0.45, rise * 0.2)      # (`_dormer`'s own numbers)
+			var dz := zb - (dy - eaves) / tan(pitch)
+			var cheek := func(h: float) -> Array: return [Vector2(dz, dy - 0.2), Vector2(dz, dy + h), Vector2(dz - minf(h / tan(pitch) + 0.1, 2.4), dy + h), Vector2(dz - 0.3, dy - 0.2)]
+			sol.loft(dx - 0.575, cheek.call(0.95), dx, cheek.call(1.57))
+			sol.loft(dx, cheek.call(1.57), dx + 0.575, cheek.call(0.95))
 	# --- a chimney: out in the yard against the wall, or up through the ridge
 	if stack >= 0:
-		_breast(b, Vector3(x0 + bw * (stack + 0.5), 0, zb), eaves, eaves + rise + th + r.randf_range(0.15, 0.45), stone, dress, _dice(r), rough, r2)
+		_breast(b, Vector3(x0 + bw * (stack + 0.5), 0, zb), eaves, eaves + rise + th + r.randf_range(0.15, 0.45), stone, dress, _dice(r), rough, r2, sol)
 	elif r.randf() < 0.85:
 		var at := Vector3(x0 + 0.62 if r.randf() < 0.5 else x1 - 0.62, eaves, zm)
 		if gable:
 			at = Vector3(xm, eaves, zf + 0.8)
 		var cw := r.randf_range(0.6, 0.78)
-		_stack(b, at, Vector3(cw, rise + th + r.randf_range(0.6, 1.0), cw * 0.86), stone, dress, _dice(r), rough, r2)
+		_stack(b, at, Vector3(cw, rise + th + r.randf_range(0.6, 1.0), cw * 0.86), stone, dress, _dice(r), rough, r2, sol)
 	# --- it leans, tilts and sags (a little always, a lot when rough); not its yard, which stands on the ground
 	var sag := r.randf_range(0.02, 0.07)
 	var tilt := r.randf_range(-0.008, 0.008)
@@ -1060,21 +1101,35 @@ static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base
 		b.v[i] = settle.call(b.v[i])
 	for i in range(webs_from, webs.size()):
 		webs[i][0] = settle.call(webs[i][0])
+	for p: PackedVector3Array in sol.lofts:
+		for i in p.size():
+			p[i] = settle.call(p[i])
+			if not rough:      # (its roof is one length: half way between where it lies and where it sags to)
+				p[i].y -= sag * 0.5 * smoothstep(eaves * 0.98, eaves + rise, p[i].y)
+		row.lofts.append(p)
+	row.keep_in(x0, x1, zf, Vector2(zm, ry), eaves - 0.6)
 	if yard < 0.6:
 		return
 	# --- the yard
 	for i in bays:
 		var fx := x0 + bw * (i + 0.5)
 		if use[i] == "lean":
-			_lean_to(b, w, bw * i + 0.1, bw - 0.2, yard - 0.1, minf(2.35, eaves - 0.2), c(SHAKES[0], SHAKE) if thatch else rc, oak, _dice(r), q, rough, r2)
+			_lean_to(b, w, bw * i + 0.1, bw - 0.2, yard - 0.1, minf(2.35, eaves - 0.2), c(SHAKES[0], SHAKE) if thatch else rc, oak, _dice(r), q, rough, r2, row)
 		elif use[i] != "stack" and use[i] != "door":
 			var roll := r.randf()
 			if roll < 0.34:
 				_herb_bed(b, Vector3(fx, 0, zb + 0.35), bw - 0.3, 0.52, _dice(r), q, rough, leaf, bloom)
+				row.box(fx - bw * 0.5 + 0.17, fx + bw * 0.5 - 0.17, 0.0, 0.12, zb + 0.11, zb + 0.59)   # (its earth)
 			elif roll < 0.62:
-				_woodpile(b, Vector3(fx, 0, zb + 0.1), minf(bw - 0.35, 1.3), r.randf_range(0.6, 0.9), _dice(r), q, rough)
+				var pw := minf(bw - 0.35, 1.3)
+				var ph := r.randf_range(0.6, 0.9)
+				_woodpile(b, Vector3(fx, 0, zb + 0.1), pw, ph, _dice(r), q, rough)
+				row.box(fx - pw * 0.5, fx + pw * 0.5, 0.0, ph * (0.6 if rough else 1.0) + 0.05, zb, zb + 0.46)
 			elif roll < 0.86:
-				_barrel(b, Vector3(fx + r.randf_range(-0.3, 0.3), 0, zb + 0.4), _dice(r), q, rough)
+				var bx := fx + r.randf_range(-0.3, 0.3)
+				_barrel(b, Vector3(bx, 0, zb + 0.4), _dice(r), q, rough)
+				row.loft(bx - 0.28, _tub(zb + 0.4, 0.13), bx, _tub(zb + 0.4, 0.28))
+				row.loft(bx, _tub(zb + 0.4, 0.28), bx + 0.28, _tub(zb + 0.4, 0.13))
 	if use.count("lean") == 0 and stack < 0 and uw > 4.4 and r.randf() < 0.6:
 		_washing(b, Vector3(x0 + 0.35, 1.95, zb + yard - 0.12), Vector3(x1 - 0.35, 1.95, zb + yard - 0.12), _dice(r), rough)
 	if rough:
@@ -1084,6 +1139,11 @@ static func _cottage(b: B, x0: float, x1: float, tall: float, thick: float, base
 		var rw := _dice(r2)   # (fewer of them on Low, and the next cottage is the same either way)
 		for i in (6 if q == 0 else 12):   # weeds along the foot of the wall and in the yard
 			Rough.weed(Vector3(rw.randf_range(x0 + 0.1, x1 - 0.1), -0.01, zb + (rw.randf_range(0.08, 0.2) if rw.randf() < 0.6 else rw.randf_range(0.2, yard - 0.1))), rw, q, leaf)
+
+
+# Across a barrel (its solid, border_solids.gd): `half` its width there.
+static func _tub(z: float, half: float) -> Array:
+	return [Vector2(z - half, 0.0), Vector2(z - half, 0.86), Vector2(z + half, 0.86), Vector2(z + half, 0.0)]
 
 
 # Where a rough roof is through: one big hole in the middle of it, a small one low down.
@@ -1128,12 +1188,13 @@ static func _pot(b: B, at: Vector3) -> void:
 
 
 # A chimney's shaft `s` big on `at`: field stone, a dressed cap, a clay pot; rough, its head has fallen in and it leans.
-static func _stack(b: B, at: Vector3, s: Vector3, stone: Color, dress: Color, r: RandomNumberGenerator, rough: bool, r2: RandomNumberGenerator) -> void:
+static func _stack(b: B, at: Vector3, s: Vector3, stone: Color, dress: Color, r: RandomNumberGenerator, rough: bool, r2: RandomNumberGenerator, sol: Solids.Row) -> void:
 	b.sd = r.randf() * 40.0
 	if not rough:
 		b.block(at, s, stone)
 		b.block(at + Vector3(0, s.y, 0), Vector3(s.x + 0.12, 0.09, s.z + 0.12), dress, 0.0, true)
 		_pot(b, at + Vector3(0, s.y + 0.09, 0))
+		sol.box(at.x - s.x * 0.5 - 0.04, at.x + s.x * 0.5 + 0.04, at.y, at.y + s.y + 0.09, at.z - s.z * 0.5 - 0.04, at.z + s.z * 0.5 + 0.04)
 		return
 	var from := b.v.size()
 	var base := s.y - r2.randf_range(0.45, 0.75)
@@ -1145,10 +1206,15 @@ static func _stack(b: B, at: Vector3, s: Vector3, stone: Color, dress: Color, r:
 	var lx := r2.randf_range(0.03, 0.07) * (1.0 if r2.randf() < 0.5 else -1.0)
 	for i in range(from, b.v.size()):
 		b.v[i].x += lx * maxf(b.v[i].y - at.y, 0.0)
+	sol.box(at.x - s.x * 0.5, at.x + s.x * 0.5, at.y, at.y + base + 0.1, at.z - s.z * 0.5, at.z + s.z * 0.5)
+	var p: PackedVector3Array = sol.lofts[-1]
+	for i in p.size():
+		p[i].x += lx * (p[i].y - at.y)
+	sol.lofts[-1] = p
 
 
 # An outside chimney: a broad breast on the back wall, stepping in at the shoulders, up past the eaves to over the ridge.
-static func _breast(b: B, foot: Vector3, eaves: float, y1: float, stone: Color, dress: Color, r: RandomNumberGenerator, rough: bool, r2: RandomNumberGenerator) -> void:
+static func _breast(b: B, foot: Vector3, eaves: float, y1: float, stone: Color, dress: Color, r: RandomNumberGenerator, rough: bool, r2: RandomNumberGenerator, sol: Solids.Row) -> void:
 	var w0 := r.randf_range(1.2, 1.4) * 0.5
 	var w1 := 0.34
 	var d0 := 0.56
@@ -1163,4 +1229,8 @@ static func _breast(b: B, foot: Vector3, eaves: float, y1: float, stone: Color, 
 		var d := Vector3(foot.x + sg * w1, yt, z1)
 		var bk := Vector3(0, 0, -d0 - 0.1)
 		b.face([a, d, d + bk, a + bk], Vector3(sg * (yt - ys), w0 - w1, 0).normalized(), a, Vector3.BACK, (d - a).normalized(), dress)
-	_stack(b, foot + Vector3(0, yt - 0.02, d0 * 0.5 - 0.05), Vector3(w1 * 2.0, y1 - yt, d0 + 0.1), stone, dress, r, rough, r2)
+	_stack(b, foot + Vector3(0, yt - 0.02, d0 * 0.5 - 0.05), Vector3(w1 * 2.0, y1 - yt, d0 + 0.1), stone, dress, r, rough, r2, sol)
+	var at := func(h: float) -> Array: return [Vector2(foot.z, 0), Vector2(foot.z, h), Vector2(z1, h), Vector2(z1, 0)]
+	sol.loft(foot.x - w0, at.call(ys), foot.x - w1, at.call(yt))
+	sol.prism(foot.x - w1, foot.x + w1, at.call(yt))
+	sol.loft(foot.x + w1, at.call(yt), foot.x + w0, at.call(ys))

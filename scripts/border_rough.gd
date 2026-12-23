@@ -153,8 +153,9 @@ static func weed(p: Vector3, r: RandomNumberGenerator, q: int, leaf: Array) -> v
 
 # ---------------------------------------------------------------- the house
 
-# Both slopes and the ridge, dipping in the middle of the house; the back one (+z) holed, or under a tarpaulin.
-static func roof(g: WB.G, x0: float, x1: float, eaves: float, rise: float, zm: float, hd: float, over: float, col: Color, r2: RandomNumberGenerator, q: int) -> void:
+# Both slopes and the ridge, dipping in the middle of the house (by what this gives back); the back one (+z) holed, or under
+# a tarpaulin.
+static func roof(g: WB.G, x0: float, x1: float, eaves: float, rise: float, zm: float, hd: float, over: float, col: Color, r2: RandomNumberGenerator, q: int) -> float:
 	var uw := x1 - x0
 	var sag := r2.randf_range(0.16, 0.34) * clampf(uw / 5.0, 0.5, 1.2) * clampf(rise / 1.6, 0.3, 1.0)
 	var dip := func(u: float) -> float: return sag * 4.0 * (u / uw) * (1.0 - u / uw)
@@ -249,6 +250,7 @@ static func roof(g: WB.G, x0: float, x1: float, eaves: float, rise: float, zm: f
 			g.box(Vector3(x0 + u, eaves + rise + 0.07 - float(dip.call(u)), zm), Vector3(uw / n, 0.09, 0.1), WB.m(Color(0.42, 0.4, 0.37), WB.PLAIN))
 			continue
 		g.box(Vector3(x0 + u, eaves + rise + 0.09 - float(dip.call(u)) + r2.randf_range(-0.01, 0.03), zm), Vector3(uw / n - 0.012, 0.12, 0.2), col.darkened(0.15), Basis(Vector3.BACK, r2.randf_range(-0.05, 0.05)))
+	return sag
 
 
 # A back window `w` x `h` round `c`, in a bad way (world_border.gd `_window`'s frame, sill and lintel round it).
@@ -615,7 +617,7 @@ static func _sofa(g: WB.G, at: Vector3, r2: RandomNumberGenerator) -> void:
 	soft(g, p.call(0.3, 0.41, 0.3), Vector3(0.34, 0.07, 0.2), 0.034, WB.m(Color(0.88, 0.82, 0.62), CLOTH), b, 0.012, 3.0, 2)   # (stuffing)
 
 
-static func _tyres(g: WB.G, at: Vector3, r2: RandomNumberGenerator, q: int) -> void:
+static func _tyres(g: WB.G, at: Vector3, r2: RandomNumberGenerator, q: int) -> int:   # (how many)
 	var col := WB.m(Color(0.1, 0.1, 0.1), WB.PLAIN)
 	var n := r2.randi_range(2, 3)
 	var sides := 10 if q == 0 else 16
@@ -630,6 +632,7 @@ static func _tyres(g: WB.G, at: Vector3, r2: RandomNumberGenerator, q: int) -> v
 				var v: Vector2 = prof[j + 1]
 				var nn := Vector2(v.y - u.y, u.x - v.x).normalized()
 				g.quad(c + a * u.x + Vector3(0, u.y, 0), c + e * u.x + Vector3(0, u.y, 0), c + e * v.x + Vector3(0, v.y, 0), c + a * v.x + Vector3(0, v.y, 0), col, (a + e).normalized() * nn.x + Vector3(0, nn.y, 0))
+	return n
 
 
 # A fence panel `w` wide along the front: slats gone, one end down.
@@ -649,7 +652,7 @@ static func _fence(g: WB.G, at: Vector3, w: float, r2: RandomNumberGenerator) ->
 		g.box(at + Vector3(sx * (w * 0.5 + 0.06), 0.8, -0.05), Vector3(0.1, 1.6, 0.1), WB.m(Color(0.4, 0.33, 0.26), WB.CUT), Basis(Vector3.BACK, r2.randf_range(-0.05, 0.05)))
 
 
-static func _boxes(g: WB.G, at: Vector3, r2: RandomNumberGenerator) -> void:
+static func _boxes(g: WB.G, at: Vector3, r2: RandomNumberGenerator) -> float:   # (how high)
 	var y := 0.0
 	for i in 2:
 		var s := Vector3(r2.randf_range(0.45, 0.6), r2.randf_range(0.3, 0.4), 0.42) * (1.0 - i * 0.2)
@@ -659,11 +662,12 @@ static func _boxes(g: WB.G, at: Vector3, r2: RandomNumberGenerator) -> void:
 		if i == 1:
 			for sx: float in [-1.0, 1.0]:
 				g.box(at + Vector3(0, y, 0) + b * Vector3(sx * (s.x * 0.5 + 0.07), 0.02, 0), Vector3(0.2, 0.012, s.z), WB.m(Color(0.66, 0.52, 0.34), CLOTH), b * Basis(Vector3.BACK, -sx * 0.5))
+	return y
 
 
 # What has piled up behind the house, from `xa` to `xb` along the wall at `zb`, out to `zf`; clear of the back door at `door`
-# (its x, or INF).
-static func yard(g: WB.G, xa: float, xb: float, zb: float, zf: float, door_x: float, r2: RandomNumberGenerator, q: int, leaf: Array) -> void:
+# (its x, or INF). `sol`: border_solids.gd's Row, told how much room each thing takes up.
+static func yard(g: WB.G, xa: float, xb: float, zb: float, zf: float, door_x: float, r2: RandomNumberGenerator, q: int, leaf: Array, sol) -> void:
 	var deep := zf - zb
 	if deep > 0.8:
 		var deck := ["bin", "sofa", "mattress", "tyres", "bags", "boxes", "bin", "fence"]
@@ -682,15 +686,27 @@ static func yard(g: WB.G, xa: float, xb: float, zb: float, zf: float, door_x: fl
 				continue
 			var at := Vector3(x + w * 0.5, 0, zb + minf(deep * 0.5, 0.52))
 			match what:
-				"bin": _bin(g, at, r2)
-				"sofa": _sofa(g, at, r2)
-				"mattress": _mattress(g, Vector3(at.x, 0, zb + 0.24), r2)
-				"tyres": _tyres(g, at, r2, q)
-				"fence": _fence(g, Vector3(at.x, 0, zf - 0.15), w - 0.2, r2)
-				"boxes": _boxes(g, at, r2)
+				"bin":
+					_bin(g, at, r2)
+					sol.box(at.x - 0.28, at.x + 0.28, 0.0, 1.0, at.z - 0.33, at.z + 0.33)
+				"sofa":
+					_sofa(g, at, r2)
+					sol.box(at.x - 0.9, at.x + 0.9, 0.0, 0.52, at.z - 0.15, at.z + 0.37)
+					sol.box(at.x - 0.9, at.x + 0.9, 0.0, 0.88, at.z - 0.4, at.z - 0.15)
+				"mattress":
+					_mattress(g, Vector3(at.x, 0, zb + 0.24), r2)
+					sol.prism(at.x - 0.65, at.x + 0.65, [Vector2(zb, 0), Vector2(zb, 1.75), Vector2(zb + 0.17, 1.79), Vector2(zb + 0.6, 0)])
+				"tyres":
+					sol.box(at.x - 0.3, at.x + 0.3, 0.0, 0.2 * _tyres(g, at, r2, q), at.z - 0.3, at.z + 0.3)
+				"fence":
+					_fence(g, Vector3(at.x, 0, zf - 0.15), w - 0.2, r2)
+					sol.box(at.x - w * 0.5, at.x + w * 0.5, 0.0, 1.45, zf - 0.24, zf - 0.12)
+				"boxes":
+					sol.box(at.x - 0.27, at.x + 0.27, 0.0, _boxes(g, at, r2), at.z - 0.22, at.z + 0.22)
 				_:
 					for i in 3:
 						_bag(g, at + Vector3(-0.3 + i * 0.3, 0.0 if i != 1 else 0.02, r2.randf_range(-0.14, 0.2)), r2.randf_range(0.42, 0.58), r2)
+					sol.box(at.x - 0.5, at.x + 0.5, 0.0, 0.38, at.z - 0.24, at.z + 0.28)
 			x += w + r2.randf_range(0.05, 0.3)
 	var rw := RandomNumberGenerator.new()   # (fewer weeds on Low, and the next house is the same either way)
 	rw.seed = r2.randi()

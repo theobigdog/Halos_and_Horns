@@ -44,6 +44,7 @@ extends RefCounted
 const Flora = preload("res://scripts/flora.gd")
 const MossGlsl = preload("res://scripts/moss_glsl.gd")
 const StoneGlsl = preload("res://scripts/stone_glsl.gd")
+const Solids = preload("res://scripts/border_solids.gd")
 
 const KINDS := ["hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "border_wall", "border_palisade",
 		"border_trees", "border_houses", "border_cliff"]
@@ -1234,6 +1235,7 @@ static func _houses(len: float, tall: float, thick: float, base: Color, own: boo
 	var r2 := RandomNumberGenerator.new()
 	var weeds := []
 	var tags := []
+	var sol := Solids.Row.new()         # (what there is to bump into and stand on: border_solids.gd)
 	if rough:
 		r2.seed = rng.seed + 7177
 		g.st.set_uv(Vector2.ZERO)
@@ -1289,8 +1291,20 @@ static func _houses(len: float, tall: float, thick: float, base: Color, own: boo
 		var zm := (zfront + zb) * 0.5
 		var over := minf(0.3, thick * 0.5 - zb + 0.001) if not ext else 0.3
 		var slope_len := sqrt(pow(depth * 0.5 + over, 2.0) + pow(rise * (1.0 + over / (depth * 0.5)), 2.0))
+		var sag := 0.0
 		if rough:
-			R.roof(g, x0, x1, eaves, rise, zm, depth * 0.5, over, roof, r2, q)
+			sag = R.roof(g, x0, x1, eaves, rise, zm, depth * 0.5, over, roof, r2, q)
+		var out_up := Vector2(rise * (1.0 + over / (depth * 0.5)), depth * 0.5 + over) / slope_len   # (z, y: straight out of the back slope)
+		var lip := Vector2(zb + over, eaves - rise * over / (depth * 0.5))
+		sol.box(x0, x1, 0.0, eaves, zfront, zb)
+		sol.keep_in(x0, x1, zfront, Vector2(zm, eaves + rise + 0.15), eaves - 0.6)
+		var lengths := 3 if rough else 1    # (a sagging ridge: a few straight lengths of it)
+		var rl := []
+		for i in lengths + 1:
+			var t := float(i) / lengths
+			rl.append(Solids.roof(zfront, eaves, zm, eaves + rise + 0.15 - sag * 4.0 * t * (1.0 - t), 0.1, lip + out_up * 0.12, lip))
+		for i in lengths:
+			sol.loft(lerpf(x0, x1, float(i) / lengths), rl[i], lerpf(x0, x1, float(i + 1) / lengths), rl[i + 1])
 		for sd in ([] if rough else [-1.0, 1.0]):
 			var oz: float = over if sd > 0.0 else 0.0
 			var a := Vector3(0, eaves - rise * oz / (depth * 0.5), zm + sd * (depth * 0.5 + oz))
@@ -1315,6 +1329,7 @@ static func _houses(len: float, tall: float, thick: float, base: Color, own: boo
 			var brick_c := m((bricks[rng.randi() % bricks.size()] as Color), BRICK)
 			g.box(Vector3(cx, eaves + rise * 0.5 + ch * 0.5 + 0.2, zm), Vector3(cw, rise + ch + 0.4, 0.55), brick_c)
 			g.box(Vector3(cx, eaves + rise + ch + 0.45, zm), Vector3(cw + 0.08, 0.1, 0.63), stone)
+			sol.box(cx - cw * 0.5 - 0.04, cx + cw * 0.5 + 0.04, eaves, eaves + rise + ch + 0.5, zm - 0.315, zm + 0.315)
 			var pots := rng.randi_range(1, 3)
 			for pi in pots:
 				var px := cx - cw * 0.5 + cw * (pi + 0.5) / pots
@@ -1332,6 +1347,7 @@ static func _houses(len: float, tall: float, thick: float, base: Color, own: boo
 					g.box(Vector3(wx, 1.02, zb + 0.03), Vector3(0.92, 2.04, 0.06), paint)
 					g.box(Vector3(wx, 1.06, zb + 0.015), Vector3(1.08, 2.14, 0.035), m(Color(0.9, 0.9, 0.86), PAINT))
 					g.box(Vector3(wx, 0.08, zb + 0.2), Vector3(1.2, 0.16, 0.4), stone)
+					sol.box(wx - 0.6, wx + 0.6, 0.0, 0.16, zb, zb + 0.4)
 					door_x = wx
 					if rough:
 						R.door(g, wx, zb, r2)
@@ -1366,13 +1382,14 @@ static func _houses(len: float, tall: float, thick: float, base: Color, own: boo
 			if nn.y < 0.0:
 				nn = -nn
 			g.box(Vector3((ex0 + ex1) * 0.5, 0, 0) + (a + b) * 0.5 + nn * 0.06, Vector3(ex1 - ex0 + 0.1, 0.12, (b - a).length()), roof, Basis(Vector3.RIGHT, nn, Vector3.RIGHT.cross(nn)))
+			sol.prism(ex0 - 0.05, ex1 + 0.05, [Vector2(zb, 0), Vector2(zb, eh + 0.575), Vector2(ez1, eh + 0.075), Vector2(ez1, 0)])
 			_window(G.new() if rough else g, Vector3((ex0 + ex1) * 0.5, 1.45, ez1), 0.8, 1.0, rng, paint, stone, is_brick)
 			free = [x0, ex0] if ex0 - x0 > x1 - ex1 else [ex1, x1]
 			if rough:
 				R.window(g, Vector3((ex0 + ex1) * 0.5, 1.45, ez1), 0.8, 1.0, r2, paint, stone, is_brick)
 		if rough:
 			R.tag(g, free[0], free[1], zb, 0.3 + sh, ui, tags, r2, q)
-			R.yard(g, free[0], free[1], zb, thick * 0.5, door_x, r2, q, weeds)
+			R.yard(g, free[0], free[1], zb, thick * 0.5, door_x, r2, q, weeds, sol)
 		# ivy up some of them
 		if rng.randf() < 0.3:
 			var px := rng.randf_range(x0 + 0.4, x1 - 0.4)
@@ -1392,6 +1409,7 @@ static func _houses(len: float, tall: float, thick: float, base: Color, own: boo
 	_cards(out, Flora.shoot(0.1), Flora.material(), shadow, ixf, icols, len, turn)
 	if rough:
 		_cards(out, Flora.shoot(0.24), Flora.material(), shadow, weeds.map(func(e: Array) -> Transform3D: return e[0]), weeds.map(func(e: Array) -> Color: return e[1]), len, turn)
+	out.append(sol.entry(turn))
 	return out
 
 
