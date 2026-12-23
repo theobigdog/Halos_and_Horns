@@ -65,7 +65,7 @@ const MATERIALS := [
 # ...or there is one of it, and a function that gives it.
 const ONE_MATERIAL := [["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],
 	["ground_block", "_stones_mat"], ["ground_block", "_clods_mat"], ["ground_block", "_timber_mat"], ["ground_block", "_moss_mat"], ["flora", "material"], ["edgings_holy", "material"], ["flora_meadow", "_tuft_mat"], ["trees", "_birch_bark"],
-	["world_border", "material"], ["world_border_heaven", "material"], ["world_border_hell", "material"], ["cobweb", "material"]]
+	["world_border", "material"], ["world_border_heaven", "material"], ["world_border_hell", "material"], ["cobweb", "material"], ["curbs", "mat"]]
 
 static var enabled := DisplayServer.get_name() != "headless" and not ("-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args())
 static var dir := "user://map_cache/"

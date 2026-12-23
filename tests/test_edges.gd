@@ -1,7 +1,7 @@
 # Hedges, curbs, fences and the rows of houses at a map's edge (Dec 22).
 #   godot --headless --fixed-fps 60 -s res://tests/test_edges.gd
 # No hedge has a hole to see in by, at any size, bend or cut. A row of houses is solid where it is drawn, and nobody gets
-# over it.
+# over it. The stretchable curb is the curb pieces' own (its corners: test_corners.gd).
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -33,6 +33,7 @@ func piece(kind: String, size: Vector3, more := {}) -> Dictionary:
 func _run() -> void:
 	await process_frame
 	_hedges()
+	_curb()
 	_rows()
 	await _match()
 	await _over()
@@ -216,3 +217,31 @@ func _over() -> void:
 	check(over.is_empty(), "...and nobody gets over the ridge, leaping from it, tidy or rough, straight or bent (%.1f m up) %s" % [who.map(func(d: Dictionary) -> float: return d["high"]).max(), over])
 	var up := who.filter(func(d: Dictionary) -> bool: return (d["c"] as CharacterBody3D).position.y > 1.5).size()
 	check(up <= who.size() / 20, "...and they come down into the yard again (%d of %d didn't)" % [up, who.size()])
+
+
+# ---- the stretchable curb ----
+
+func _curb() -> void:
+	var Curbs = load("res://scripts/curbs.gd")
+	var set_of := func(m: Mesh) -> Dictionary:
+		var out := {}
+		for v in m.get_faces():
+			out[(v * 1000.0).round()] = true
+		return out
+	var n: Node3D = GroundBlock.from_piece(piece("edge_curb", Vector3(2, 0.45, 0.45)))
+	var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
+	var old: Node3D = Curbs.make("curb")
+	check(set_of.call(mi.mesh) == set_of.call((old.get_child(0) as MeshInstance3D).mesh) and mi.material_override == (old.get_child(0) as MeshInstance3D).material_override, "the stretchable curb is the curb piece's own shape and concrete")
+	n.free()
+	old.free()
+	var holed := []
+	for size: Vector3 in [Vector3(2, 0.45, 0.45), Vector3(0.3, 0.45, 0.45), Vector3(0.45, 0.2, 5), Vector3(30, 0.15, 0.2)]:
+		for more: Dictionary in [{}, {"bend": 90.0}, {"bend": -200.0}, {"cut": [30.0, -45.0]}]:
+			n = GroundBlock.from_piece(piece("edge_curb", size, more))
+			mi = n.find_children("*", "MeshInstance3D", true, false)[0]
+			if open_edges(mi.mesh.get_faces()) > 0:
+				holed.append([size, more])
+			n.free()
+	check(holed.is_empty(), "...closed all round at any size, bend or cut %s" % [holed])
+	var kept := MapData.clean(MapData.from_text(MapData.to_text(MapData.clean({"pieces": [piece("edge_curb", Vector3(3, 0.45, 0.45), {"wear": 4, "bend": 90.0, "color": "#ffcc22"})]}))))["pieces"][0] as Dictionary
+	check(kept.get("wear") == 4 and kept.get("bend") == 90.0 and kept.get("color") == "#ffcc22", "...and its condition, bend and color are saved")

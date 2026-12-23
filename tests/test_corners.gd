@@ -77,6 +77,7 @@ func _run() -> void:
 	await _solid()
 	await _editor()
 	_grouping()
+	_curbs()
 	print("%s: %d failure(s)" % ["ALL PASS" if failures == 0 else "FAILED", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -618,3 +619,68 @@ func _grouping() -> void:
 	main.net = null
 	net.free()
 	ed.select(-1)
+
+
+# ---- curbs (Dec 22) ----
+
+func _curbs() -> void:
+	# a straight curb piece has the corner buttons, and becomes the stretchable curb, just where it is, when one is picked
+	mark = ed.map["pieces"].size()
+	var i: int = ed.place("building:curb", Vector3(60, 0, 60))
+	ed.map["pieces"][i] = ed._cleaned_piece((ed.map["pieces"][i] as Dictionary).merged({"size": [3.0, 1.0, 1.0], "color": "#ffcc22", "look": 3, "rot": [0.0, 30.0, 0.0]}, true))
+	ed._refresh_piece(i)
+	ed.select(i)
+	var was: Dictionary = ed.map["pieces"][i].duplicate(true)
+	var box: AABB = ed._local_box(ed.nodes[i])
+	check(ed._corner_row.visible and not ed._corner_btns.any(func(b: Button) -> bool: return b.button_pressed), "a straight curb piece shows the corner styles, none of them picked")
+	press(KEY_C)
+	var now: Dictionary = ed.map["pieces"][i]
+	var is_now: AABB = ed._local_box(ed.nodes[i])
+	check(GroundBlock.kind_of(now) == "edge_curb" and now["pos"] == was["pos"] and now["rot"] == was["rot"] and now["color"] == "#ffcc22" and now["wear"] == 3,
+			"picking one makes it the stretchable curb, in its place, color and condition (%s)" % [now])
+	check(is_now.position.is_equal_approx(box.position) and is_now.size.is_equal_approx(box.size), "...and its size (%s, was %s)" % [is_now, box])
+	check(ed._corner_btns.any(func(b: Button) -> bool: return b.button_pressed) and ed.shortcuts().any(func(s): return s[0] == "C"), "...with the style shown")
+	ed.undo()
+	check(ed.map["pieces"][i] == was, "one undo gives the old piece back (%s, was %s)" % [ed.map["pieces"][i], was])
+	# round a corner in each style, to either side: one seam, the road side the same all the way
+	var off := []
+	var bent := 0
+	for style in 3:
+		for end in [1, -1]:
+			for to in [4.0, -4.0]:
+				ed.set_corners(style)
+				start("edge_curb", Vector3(-60, 0, 60))
+				ed.pull_tab(2, end)
+				if style == EditorRun.CURVE:
+					ed.run.set_radius(run_pieces()[0], 2.0)
+				aim(-60 + end * 4.0, 60)
+				aim(-60 + end * (3.0 if style == EditorRun.CURVE else 4.0), 60 + to)
+				var ps := run_pieces()
+				ed._end_drag(true)
+				bent += int(ps.any(func(q): return RunBend.bends(q)))
+				if ps.size() != 2 or gap(ps[0], ps[1]) > 0.01 or not flush(ps[0], ps[1]):
+					off.append([EditorRun.NAMES[style], end, to, ps.map(func(q): return [q["size"][0], q["rot"], q.get("cut"), q.get("bend")])])
+				ed.undo()
+	check(off.is_empty() and bent == 12, "a curb turns a corner straight, mitered and curved, both ways round, and its two pieces meet flush %s" % [off])
+	ed.set_corners(EditorRun.STRAIGHT)
+
+
+# Do the drawn ends of two joined pieces meet corner for corner, slope and all?
+func flush(p: Dictionary, q: Dictionary) -> bool:
+	var ends := []
+	for e: Dictionary in [p, q]:
+		var n: Node3D = GroundBlock.from_piece(e)
+		var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
+		var pts := []
+		for side in 2:
+			var s: Array = RunBend.of(e)[0 if side == 0 else -1]
+			var at := []
+			for v: Vector3 in mi.mesh.get_faces():
+				var on: Vector2 = Vector2(v.x, v.z) - s[1]
+				if absf(on.cross((s[2] as Vector2).normalized())) < 0.002 and on.length() < 1.0:
+					at.append(xf(e) * v)
+			pts.append(at)
+		ends.append(pts)
+		n.free()
+	return ends[0].any(func(a: Array) -> bool: return ends[1].any(func(b: Array) -> bool:
+		return a.size() > 4 and b.size() > 4 and a.all(func(v: Vector3) -> bool: return b.any(func(w: Vector3) -> bool: return v.distance_to(w) < 0.004))))

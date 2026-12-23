@@ -2018,6 +2018,8 @@ func run_say(text: String) -> void:
 # Straight, mitered or curved corners: C, or the buttons in the panel; as it is being pulled, or before.
 func set_corners(style: int) -> void:
 	run.ed = self
+	if not run.on and selected >= 0 and EditorRun.is_curb(piece(selected)):
+		_curb_to_run()
 	run.set_style(style)
 	if not run.on and selected >= 0 and EditorRun.fits(piece(selected)):
 		_say("Corners: %s. Pull an end tab (or V) to extend it." % EditorRun.NAMES[style], 4.0)
@@ -2028,9 +2030,11 @@ func _sync_corners() -> void:
 	if _corner_row == null:
 		return
 	var fits: bool = selected >= 0 and EditorRun.fits(piece(selected))
-	_corner_row.visible = fits
+	_corner_row.visible = fits or (selected >= 0 and EditorRun.is_curb(piece(selected)))
 	_radius_row.visible = fits and run.style == EditorRun.CURVE
 	if not fits:
+		for b: Button in _corner_btns:
+			b.set_pressed_no_signal(false)
 		return
 	for i in 3:
 		(_corner_btns[i] as Button).set_pressed_no_signal(run.style == i)
@@ -2038,6 +2042,20 @@ func _sync_corners() -> void:
 	_corner_radius.min_value = snappedf(EditorRun.RunBend.least_radius(EditorRun._thick(piece(selected))) + 0.049, 0.05)
 	_corner_radius.set_value_no_signal(run.radius_for(piece(selected)))
 	_corner_syncing = false
+
+
+# Straight curb pieces, about to have corners: the stretchable curb takes their place (curb_run.gd). One undo step.
+func _curb_to_run() -> void:
+	if not _may_edit() or _locked_sel():
+		return
+	_begin_change()
+	for i in [selected] + members:
+		if EditorRun.is_curb(piece(i)) and not is_locked(i):
+			map["pieces"][i] = _cleaned_piece(EditorRun.from_curb(piece(i)))
+			_refresh_piece(i)
+	select(selected, true)
+	_sync_inspector()
+	_after_change()
 
 
 func _build_corners(parent: Control) -> void:
@@ -2227,7 +2245,7 @@ func _key(ev: InputEventKey) -> void:
 			KEY_R: begin("rotate")
 			KEY_T: begin("scale")
 			KEY_V: begin("extend")
-			KEY_C when selected >= 0 and EditorRun.fits(piece(selected)): set_corners((run.style + 1) % 3)
+			KEY_C when selected >= 0 and (EditorRun.fits(piece(selected)) or EditorRun.is_curb(piece(selected))): set_corners((run.style + 1) % 3)
 			KEY_L: _toggle_local()
 			KEY_K: toggle_locked()   # (lock / unlock the selection: Ted, Dec 15)
 			KEY_F: focus_selected()
@@ -6658,6 +6676,8 @@ func shortcuts() -> Array:
 		out.append(["V or drag a tab", "extend"])
 		if EditorRun.fits(p):
 			out.append(["C", "corners: %s" % EditorRun.NAMES[run.style].to_lower()])
+	elif EditorRun.is_curb(p) and not locked:
+		out.append(["C", "give it corners: mitered or curved"])
 	if t in ROTATES and not locked:
 		out.append(["Shift-wheel", "turn"])
 	if sculpt.is_empty() and not _can_paint() and not locked and (t in ["model", "block", "cylinder", "ice", "water", "sidewalk", "window", "ground", "portal", "effect", "prop"]

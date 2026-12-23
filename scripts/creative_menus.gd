@@ -126,6 +126,7 @@ const GROUND_GROUPS := [
 	["Tile floors", ["marble", "granite"]],
 	["Paving and sidewalks", ["paving", "crazy", "cobbles", "pavers", "sidewalk", "concrete", "asphalt"]],
 	["Parking", ["parking", "parking_double", "parking_spot", "parking_accessible"]],
+	["Curbs", ["edge_curb"]],
 	["Edgings (low)", ["edge_brick", "edge_stone", "edge_ceramic", "edge_hedge", "edge_fence", "edge_logs", "edge_rocks",
 			"edge_quartz", "edge_hellfire"]],
 	["Tall hedges", ["hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "hedge_tall_blossom",

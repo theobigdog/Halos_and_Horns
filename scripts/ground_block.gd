@@ -86,6 +86,7 @@ const KINDS := {
 	"marble": "Floor: marble tile", "granite": "Floor: granite tile",
 	"lava_flags": "Hell: pale flagstones, lava in the cracks",   # (Dec 22: the ash daylight map's path)
 	"lava_pool": "Hell: molten lava, flame-orange",   # (...and what spills beside it)
+	"edge_curb": "Curb, stretchable (straight, mitered or curved)",   # (Dec 22: curb_run.gd)
 }
 # The dirt and path models each of those stands in for ("Turn into paintable ground"). Left out: the corner piece
 # (half stone tiles) and the grave with its hole.
@@ -105,7 +106,7 @@ const PAVINGS := ["paving", "crazy", "cobbles", "pavers"]
 # every paved, slabbed or tarmacked surface and the stepping stones. A piece's "wear" is its place in
 # Models.LOOK_NAMES; 0 (Weathered) is how they were always drawn, so maps without it look as they did.
 const WEARS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy", "cobbles",
-		"pavers", "sidewalk", "parking_double", "stepping_stones", "marble", "granite"]
+		"pavers", "sidewalk", "parking_double", "stepping_stones", "marble", "granite", "edge_curb"]
 const WEAR_COUNT := 8
 
 
@@ -163,7 +164,7 @@ const EDGINGS := ["edge_rocks", "edge_fence", "edge_logs", "edge_ceramic", "edge
 		"border_houses", "border_cliff", "hedge_tall_blossom", "border_clouds", "border_pearly", "hedge_tall_thorn", "border_obsidian", "border_bones",
 		"edge_quartz", "edge_hellfire",   # (the tall ones are BORDERS too: world_border*.gd; these two edgings_holy.gd)
 		"foam_falls", "foam_suds", "cloud_white", "cloud_sunset", "cloud_storm",   # (SOFT)
-		"border_cottages", "edge_books"]
+		"border_cottages", "edge_books", "edge_curb"]
 const EDGE_COLORS := {"edge_rocks": Color(0.56, 0.54, 0.5), "edge_fence": Color(0.66, 0.5, 0.33), "edge_logs": Color(0.74, 0.58, 0.39),
 		"edge_ceramic": Color(0.74, 0.33, 0.2), "edge_brick": Color(0.62, 0.3, 0.22), "edge_stone": Color(0.6, 0.6, 0.58),
 		"edge_hedge": Color(0.2, 0.42, 0.16),
@@ -174,7 +175,7 @@ const EDGE_COLORS := {"edge_rocks": Color(0.56, 0.54, 0.5), "edge_fence": Color(
 		"hedge_tall_thorn": Color(0.2, 0.08, 0.07), "border_obsidian": Color(0.1, 0.09, 0.1), "border_bones": Color(0.16, 0.14, 0.13),
 		"edge_quartz": Color(0.97, 0.68, 0.76), "edge_hellfire": Color(1.0, 0.36, 0.06),
 		"foam_falls": Color.WHITE, "foam_suds": Color.WHITE, "cloud_white": Color.WHITE, "cloud_sunset": Color.WHITE, "cloud_storm": Color.WHITE,
-		"edge_books": Color(0.5, 0.27, 0.17)}   # (a colour tints the crystals; the fire and its glow)
+		"edge_books": Color(0.5, 0.27, 0.17), "edge_curb": CurbRun.TOP}   # (a colour tints the crystals; the fire and its glow)
 const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flowerbed": 4, "sand": 5, "parking": 6,
 		"parking_spot": 7, "parking_accessible": 8, "asphalt": 9, "concrete": 10, "paving": 11, "crazy": 12, "cobbles": 13,
 		"pavers": 14, "sidewalk": 15, "parking_double": 16, "grave_mound": 17,
@@ -185,6 +186,7 @@ const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls
 # Default sizes for new pieces of these kinds
 const RunBend = preload("res://scripts/run_bend.gd")   # (edgings and borders that turn a corner: Dec 21)
 const Brush = preload("res://scripts/brush.gd")   # (the hedges are pushed through: Dec 20)
+const CurbRun = preload("res://scripts/curb_run.gd")   # (the curb, any length and round corners: Dec 22)
 const BorderSolids = preload("res://scripts/border_solids.gd")   # (the rows of houses are solid as drawn: Dec 22)
 const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.2), "parking_spot": Vector3(STALL_W, 0.1, 5.2),
 		"parking_accessible": Vector3(7.2, 0.1, 5.2),   # (two spots and the aisle between: Dec 20) "asphalt": Vector3(6, 0.1, 6), "concrete": Vector3(4, 0.12, 4),
@@ -203,7 +205,8 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 		"edge_quartz": Vector3(2, 0.3, 0.22), "edge_hellfire": Vector3(2, 0.2, 0.3),
 		"foam_falls": Vector3(3, 0.2, 1.4), "foam_suds": Vector3(2, 0.3, 1.2),
 		"cloud_white": Vector3(6, 2.4, 3), "cloud_sunset": Vector3(6, 2.4, 3), "cloud_storm": Vector3(6, 2.4, 3),
-		"edge_books": Vector3(0.6, 0.28, 0.2), "lava_flags": Vector3(4, 0.1, 4), "lava_pool": Vector3(3, 0.08, 3)}   # (edgings_holy.gd; first guesses)
+		"edge_books": Vector3(0.6, 0.28, 0.2), "lava_flags": Vector3(4, 0.1, 4), "lava_pool": Vector3(3, 0.08, 3),
+		"edge_curb": Vector3(2, 0.45, 0.45)}   # (edgings_holy.gd; first guesses)
 # The world-border kinds (Ted, Dec 14): tall, stretchable edgings built by world_border.gd, and Creative's "World border"
 # palette section (with the other sections each is listed in).
 const BORDERS := ["hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "border_wall", "border_palisade",
@@ -224,7 +227,8 @@ const EDGE_CATS := {"edge_quartz": ["Ground", "Plants/landscaping", "Fences/pill
 		"edge_hellfire": ["Ground", "Plants/landscaping", "Fences/pillars/walls", "Hell garden"],
 		"foam_falls": ["Ground", "Plants/landscaping"], "foam_suds": ["Ground", "Kitchen"],
 		"cloud_white": ["Ground", "World border", "Heavenly garden"], "cloud_sunset": ["Ground", "World border", "Heavenly garden"],
-		"cloud_storm": ["Ground", "World border", "Hell garden"], "edge_books": ["Furniture", "Decorations"]}
+		"cloud_storm": ["Ground", "World border", "Hell garden"], "edge_books": ["Furniture", "Decorations"],
+		"edge_curb": ["Street/Road", "Ground"]}
 const BORDER_CATS := {"hedge_tall": ["World border", "Plants/landscaping", "Fences/pillars/walls"],
 		"hedge_tall_wild": ["World border", "Plants/landscaping", "Fences/pillars/walls"],
 		"hedge_tall_autumn": ["World border", "Plants/landscaping", "Fences/pillars/walls"],
@@ -1959,7 +1963,7 @@ static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, r
 		gm["grow"] = GrassGrowth.shade(variant)
 	_mix().watch(root, gm)   # (where it meets other ground: ground_mix.gd)
 	if kind in EDGINGS:
-		return _make_edging(root, kind, size, color, rough and takes_rough(kind), bent if takes_bend(kind) else [], at)
+		return _make_edging(root, kind, size, color, rough and takes_rough(kind), bent if takes_bend(kind) else [], at, wear)
 	var mi := MeshInstance3D.new()
 	mi.name = "Block"
 	# (Sara, Nov 28: "The edges of the asphalt and parking lot pieces all seem to be slightly rounded. It makes it
@@ -3225,11 +3229,16 @@ static func takes_bend(kind: String) -> bool:
 	return kind in EDGINGS and not kind in SOFT and kind != BOOKS
 
 
+# Has it a front and a back that aren't alike, so that a square corner has to keep it facing the same way round?
+static func has_front(kind: String) -> bool:
+	return kind == CurbRun.KIND
+
+
 static func is_cloud(p: Dictionary) -> bool:
 	return kind_of(p) in CloudBank.KINDS
 
 
-static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color, rough := false, bent := [], at := 0.0) -> Node3D:
+static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color, rough := false, bent := [], at := 0.0, wear := 0) -> Node3D:
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
@@ -3280,6 +3289,8 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 		if houses:
 			BorderSolids.shape(_edge_cache[key], bent)
 	_add_parts(root, BorderSolids.fill(root, body, _edge_cache[key]) if houses else _edge_cache[key])
+	if kind == CurbRun.KIND:
+		CurbRun.dress(root, color, wear)
 	if kind in SOFT:
 		for c in root.get_children():
 			c.set_meta("keep_far", true)   # (perf.gd: things can stand in it, so it never fades out before they do)
@@ -3323,6 +3334,8 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int, rou
 		return FoamBank.parts(kind, Vector3(len, tall, thick), color, q, turn)
 	if kind == BOOKS:
 		return BookRow.parts(len, tall, thick, base, color.is_equal_approx(Color.WHITE), at, q, turn)
+	if kind == CurbRun.KIND:
+		return CurbRun.parts(len, tall, thick, turn, shadow)
 	if kind in HOLY_EDGINGS:
 		return load("res://scripts/edgings_holy.gd").parts(kind, len, tall, thick, base, color.is_equal_approx(Color.WHITE), rng, q, turn, shadow)
 	if kind in BORDERS:   # (tall hedges and world-border pieces: world_border.gd)

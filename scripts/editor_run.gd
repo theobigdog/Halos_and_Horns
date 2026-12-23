@@ -4,7 +4,7 @@
 #
 # While one is pulled (V, or its end tab) the run is a list of LEGS. Each leg sets off from the end of the one before:
 #   a line: its length follows the mouse; swung out to the side it turns a corner, STRAIGHT (a second piece square across
-#           the end, as it always was) or MITER (any 15 degrees up to 120: both pieces cut to one clean seam)
+#           the end, as it always was; of a curb, which has a road side, a square corner cut to a clean seam) or MITER (any 15 degrees up to 120: both pieces cut to one clean seam)
 #   an arc: CURVE, the set radius, as far round as the mouse has gone (15-degree steps; Shift or Alt: freely)
 # (Backspace takes the last leg back.) C changes the style; going between a line and an arc keeps what is drawn so far. Space keeps it and starts another leg
 # in the same style. The wheel sets the radius. Nothing is measured from the last frame: the mouse and the legs give the
@@ -40,6 +40,15 @@ var _lock := -1.0           # a mitre's first length, held while the mouse is ou
 
 static func fits(p: Dictionary) -> bool:
 	return p.get("type", "") == "ground" and GroundBlock.takes_bend(GroundBlock.kind_of(p))
+
+
+# A straight curb piece (curbs.gd): it has the corner buttons too, and becomes the stretchable curb when one is picked.
+static func is_curb(p: Dictionary) -> bool:
+	return p.get("type", "") == "building" and p.get("kind", "") == "curb"
+
+
+static func from_curb(p: Dictionary) -> Dictionary:
+	return GroundBlock.CurbRun.from_curb(p, GroundBlock.KINDS.keys().find(GroundBlock.CurbRun.KIND))
 
 
 # ---- the radius ----
@@ -322,8 +331,9 @@ func _draw_line(leg: Dictionary) -> Array:
 	var lat := rel.dot(out_z)
 	var turning := absf(lat) > thick * 0.5 + maxf(0.6, step)
 	var least := maxf(step, 0.1)
+	var square := style == STRAIGHT and not GroundBlock.has_front(GroundBlock.kind_of(p))
 	var length := clampf(snappedf(fwd, step), least if own else 0.0, 200.0)
-	if own and (style == STRAIGHT or not turning) and not RunBend.bends(leg["from"]):
+	if own and (square or not turning) and not RunBend.bends(leg["from"]):
 		# (just as it always was, corner and all)
 		if not turning:
 			_lock = length
@@ -333,7 +343,7 @@ func _draw_line(leg: Dictionary) -> Array:
 		if length < least:
 			return []
 		return [_length_of(p, side, length, own)]
-	if style == STRAIGHT:
+	if square:
 		length = maxf(length, thick)
 		return _square(_length_of(p, side, length, own), 2, side, fixed, dir, out_z, length, lat, step)
 	# a mitre: the corner stays where the mouse left the line, and the next length points at the mouse
@@ -349,7 +359,7 @@ func _draw_line(leg: Dictionary) -> Array:
 	for i in 2:   # (the corner may have to move out to have room for the cut)
 		corner = fixed + dir * hold
 		turn = rad_to_deg(atan2(absf(lat), (_mouse - corner).dot(dir)))
-		turn = clampf(snappedf(turn, ANGLE) if _snap else snappedf(turn, 0.1), ANGLE if _snap else 1.0, MOST_TURN)
+		turn = 90.0 if style == STRAIGHT else clampf(snappedf(turn, ANGLE) if _snap else snappedf(turn, 0.1), ANGLE if _snap else 1.0, MOST_TURN)
 		if not on_last:
 			hold = maxf(hold, _room(thick, turn) * (share if own else 1.0))
 	corner = fixed + dir * hold
