@@ -92,12 +92,13 @@ static func add(s: Script, sk: Skeleton3D, slot: String, role: String, skin_hex:
 	misses += 1
 
 
-# The head's hull (where a crown sits), kept like a piece: some heads make it from their whole head mesh.
-static func hull(s: Script) -> PackedVector3Array:
+# The head's hull (where a crown sits), kept like a piece: some heads make it from their whole head mesh. `which`: "hull",
+# or "worn_hull" for a crown that lies on the head (Characters.crown_hull).
+static func hull(s: Script, which := "hull") -> PackedVector3Array:
 	var src := _src(s)
 	if not enabled or src == "":
-		return s.hull()
-	var k := "hull|%s|%s" % [s.resource_path, src]
+		return s.call(which)
+	var k := "%s|%s|%s" % [which, s.resource_path, src]
 	var p := _path(k, "hull")
 	if _scenes.has(k):
 		return _scenes[k]
@@ -107,7 +108,7 @@ static func hull(s: Script) -> PackedVector3Array:
 		if v is PackedVector3Array:
 			_scenes[k] = v
 			return v
-	var h: PackedVector3Array = s.hull()
+	var h: PackedVector3Array = s.call(which)
 	_scenes[k] = h
 	if _dir():
 		var f := FileAccess.open(p, FileAccess.WRITE)

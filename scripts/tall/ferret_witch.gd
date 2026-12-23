@@ -79,6 +79,10 @@ static func hull() -> PackedVector3Array:
 	return FH.hull()
 
 
+static func worn_hull() -> PackedVector3Array:
+	return FH.worn_hull()
+
+
 # ---------------- small tools ----------------
 
 static func _const_w(w: Dictionary) -> Callable:

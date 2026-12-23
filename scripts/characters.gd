@@ -585,7 +585,65 @@ static func _owner_head(piece: String, role: String) -> String:
 
 # Crowns no skin wears any more, kept in the Wardrobe: [id, label, script with crown(hull)] (Dec 13: DJ Sqrltail_ took
 # the equalizer halo; his acorn halo stays for everyone).
-const MORE_CROWNS := {"angel": [["acorn_halo", "Acorn halo", "res://scripts/tall/squirrel_angel_acorn.gd"]], "demon": []}
+const MORE_CROWNS := {
+	"angel": [
+		["acorn_halo", "Acorn halo", "res://scripts/tall/squirrel_angel_acorn.gd"],
+		["halo_doughnut", "Glazed doughnut", "res://scripts/tall/crowns/halo_doughnut.gd"],
+		["halo_koi", "Koi in water", "res://scripts/tall/crowns/halo_koi.gd"],
+		["halo_honeycomb", "Honeycomb", "res://scripts/tall/crowns/halo_honeycomb.gd"],
+		["halo_fern", "Ferns and fireflies", "res://scripts/tall/crowns/halo_fern.gd"],
+		["halo_peacock", "Peacock", "res://scripts/tall/crowns/halo_peacock.gd"],
+		["halo_armillary", "Armillary sphere", "res://scripts/tall/crowns/halo_armillary.gd"],
+		["halo_chandelier", "Chandelier", "res://scripts/tall/crowns/halo_chandelier.gd"],
+		["halo_keys", "Keyring of Heaven", "res://scripts/tall/crowns/halo_keys.gd"],
+		["halo_aurora", "Northern lights", "res://scripts/tall/crowns/halo_aurora.gd"],
+		["halo_eyes", "Wheel of eyes", "res://scripts/tall/crowns/halo_eyes.gd"],
+		["halo_feather", "Feather ring", "res://scripts/tall/crowns/halo_feather.gd"],
+		["halo_lotus", "Lotus", "res://scripts/tall/crowns/halo_lotus.gd"],
+		["halo_clockwork", "Clockwork", "res://scripts/tall/crowns/halo_clockwork.gd"],
+		["halo_kintsugi", "Mended porcelain", "res://scripts/tall/crowns/halo_kintsugi.gd"],
+		["halo_geode", "Geode", "res://scripts/tall/crowns/halo_geode.gd"],
+		["halo_butterfly", "Butterflies", "res://scripts/tall/crowns/halo_butterfly.gd"],
+		["halo_cloud", "Silver-lining cloud", "res://scripts/tall/crowns/halo_cloud.gd"],
+		["halo_icon", "Gold icon disc", "res://scripts/tall/crowns/halo_icon.gd"],
+		["halo_starmap", "Star map", "res://scripts/tall/crowns/halo_starmap.gd"],
+		["halo_comet", "Comet", "res://scripts/tall/crowns/halo_comet.gd"],
+		["halo_neon", "Neon sign", "res://scripts/tall/crowns/halo_neon.gd"],
+		["halo_shattered", "Shattered halo", "res://scripts/tall/crowns/halo_shattered.gd"],
+		["halo_cranes", "Paper cranes", "res://scripts/tall/crowns/halo_cranes.gd"],
+		["halo_scroll", "Scroll", "res://scripts/tall/crowns/halo_scroll.gd"],
+		["halo_seashell", "Seashells and pearls", "res://scripts/tall/crowns/halo_seashell.gd"],
+		["halo_filigree", "Sapphire filigree", "res://scripts/tall/crowns/halo_filigree.gd"],
+		["halo_jade", "Carved jade", "res://scripts/tall/crowns/halo_jade.gd"],
+		["halo_clover", "Lucky clover", "res://scripts/tall/crowns/halo_clover.gd"],
+	],
+	"demon": [
+		["horns_kudu", "Gilded kudu", "res://scripts/tall/crowns/horns_kudu.gd"],
+		["horns_hands", "Bone hands", "res://scripts/tall/crowns/horns_hands.gd"],
+		["horns_crow", "Dead tree and crow", "res://scripts/tall/crowns/horns_crow.gd"],
+		["horns_candle", "Black candles", "res://scripts/tall/crowns/horns_candle.gd"],
+		["horns_spire", "Dark spires", "res://scripts/tall/crowns/horns_spire.gd"],
+		["horns_scorpion", "Scorpion tails", "res://scripts/tall/crowns/horns_scorpion.gd"],
+		["horns_serpent", "Twin serpents", "res://scripts/tall/crowns/horns_serpent.gd"],
+		["horns_croissant", "Croissants", "res://scripts/tall/crowns/horns_croissant.gd"],
+		["horns_beetle", "Stag beetle", "res://scripts/tall/crowns/horns_beetle.gd"],
+		["horns_rhino", "Rhino", "res://scripts/tall/crowns/horns_rhino.gd"],
+		["horns_longhorn", "Longhorns", "res://scripts/tall/crowns/horns_longhorn.gd"],
+		["horns_ibex", "Great ibex", "res://scripts/tall/crowns/horns_ibex.gd"],
+		["horns_snapped", "Snapped and capped", "res://scripts/tall/crowns/horns_snapped.gd"],
+		["horns_chili", "Chili peppers", "res://scripts/tall/crowns/horns_chili.gd"],
+		["horns_blade", "Hot blades", "res://scripts/tall/crowns/horns_blade.gd"],
+		["horns_chained", "Chained", "res://scripts/tall/crowns/horns_chained.gd"],
+		["horns_smokestack", "Smokestacks", "res://scripts/tall/crowns/horns_smokestack.gd"],
+		["horns_moose", "Burnt moose", "res://scripts/tall/crowns/horns_moose.gd"],
+		["horns_ruby", "Blood rubies", "res://scripts/tall/crowns/horns_ruby.gd"],
+		["horns_briar", "Black rose briar", "res://scripts/tall/crowns/horns_briar.gd"],
+		["horns_tentacle", "Tentacles", "res://scripts/tall/crowns/horns_tentacle.gd"],
+		["horns_spine", "Backbone", "res://scripts/tall/crowns/horns_spine.gd"],
+		["horns_batwing", "Bat wings", "res://scripts/tall/crowns/horns_batwing.gd"],
+		["horns_king", "King's crown", "res://scripts/tall/crowns/horns_king.gd"],
+	],
+}
 
 
 # The crowns the tall characters bring: [id, label, script] (`every`: the Sara set's too, for building).
@@ -1220,11 +1278,24 @@ static func _mount_wings(sk: Skeleton3D, base: Node3D, wings: Node3D) -> void:
 
 
 # A head may wear whatever is on it crooked (Dec 17: the Cattywampus Tree-topper's, treetopper_derpy.gd crown_tilt, in
-# head-bone space): the crown, halo or horns put on that head turned by it.
+# head-bone space): the crown, halo or horns put on that head turned by it. A crown that stands behind the head (meta
+# "behind": the icon disc) stands crown_behind() meters further back on a head with something its hull leaves out there.
 static func tilt_crown(n: Node3D, head_script) -> Node3D:
+	if head_script != null and n.has_meta("behind") and head_script.has_method("crown_behind"):
+		n.position.z -= head_script.crown_behind()
 	if head_script != null and head_script.has_method("crown_tilt"):
 		n.transform = head_script.crown_tilt() * n.transform
 	return n
+
+
+# What a crown is fitted to: the head's hull. One that lies on the head all round (LIES_ON_HEAD in its script: a leather
+# band, a pad of hide) gets the head's worn_hull() where it has one: its hull leaves out hair or shell that would cover it.
+static func crown_hull(kind: String, role: String, head_script: Script) -> PackedVector3Array:
+	if head_script.has_method("worn_hull"):
+		var own = _crown_owner(kind, role)
+		if own != null and (own as Script).get_script_constant_map().has("LIES_ON_HEAD"):
+			return PieceCache.hull(head_script, "worn_hull")
+	return PieceCache.hull(head_script)
 
 
 # Any crown on any head (Ted, Dec 6: Sara's classic halo on a tall body, and the tall characters' crowns on KayKit
@@ -1306,8 +1377,8 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 	var head_att := BoneAttachment3D.new()
 	head_att.bone_name = "head"
 	sk.add_child(head_att)
-	var hull: PackedVector3Array = PieceCache.hull(s)
 	var crown: String = outfit["crown"]
+	var hull := crown_hull(crown, role, s)
 	head_att.add_child(tilt_crown(PieceCache.node("crown|%s|%s|%s" % [crown, role, (str(hull.size()) + str(hull)).md5_text()],
 			_crown_source(crown, role), func(): return _crown_for(crown, role, false, hull), _crown_script(crown, role)), s))
 	# (the skin as an id, or an outfit's own colour as its hex: the skeletons' bone wings take either)

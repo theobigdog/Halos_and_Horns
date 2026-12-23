@@ -72,15 +72,23 @@ func sound(n: Node, what: String) -> int:
 				if small > e[1].size() / 50:
 					bad.append("%s %s: %d of %d %s are nothing" % [what, mi.name, small, e[1].size(), e[0]])
 			# collapsed: a good part of it triangles of no size (all of it is a set of cards its shader spreads: flames, smoke)
+			# (a mesh may mix the two: a crown's pearls and lights are squares, their four corners in one place, each knowing its
+			# corner by its UV and its size by its UV2: those are meant)
 			var flat := 0
+			var squares := 0
+			var uv = a[Mesh.ARRAY_TEX_UV]
+			var uv2 = a[Mesh.ARRAY_TEX_UV2]
 			for t in range(0, count * 3, 3):
-				var p0 := v[ix[t]] if ix != null else v[t]
-				var p1 := v[ix[t + 1]] if ix != null else v[t + 1]
-				var p2 := v[ix[t + 2]] if ix != null else v[t + 2]
-				if p0 == p1 or p1 == p2 or p0 == p2:
+				var i0: int = ix[t] if ix != null else t
+				var i1: int = ix[t + 1] if ix != null else t + 1
+				var i2: int = ix[t + 2] if ix != null else t + 2
+				if v[i0] == v[i1] and v[i1] == v[i2] and uv != null and uv2 != null and uv2[i0].x > 0.0 \
+						and [i0, i1, i2].all(func(i): return uv[i] == uv[i].round()) and uv[i0] != uv[i1] and uv[i1] != uv[i2] and uv[i0] != uv[i2]:
+					squares += 1
+				elif v[i0] == v[i1] or v[i1] == v[i2] or v[i0] == v[i2]:
 					flat += 1
-			cards = cards or flat == count
-			if flat > count * 0.35 and flat < count:
+			cards = cards or flat + squares == count
+			if flat > count * 0.35 and flat + squares < count:
 				bad.append("%s %s: %d of %d triangles collapsed" % [what, mi.name, flat, count])
 			var b := AABB(v[0], Vector3.ZERO) if v.size() > 0 else AABB()
 			for p in v:
@@ -155,6 +163,32 @@ func _run() -> void:
 		var made: Node3D = Characters._crown_for(c.get_slice("|", 1), c.get_slice("|", 0), false, crowns[c])
 		imp_tris += sound(made, "crown " + c) if c == "demon|horns_gloat" else sound(made, "crown " + c) * 0
 		made.free()
+	# Crowns that lie on a head all round are fitted over its hair where its hull leaves that out (worn_hull), and a disc
+	# behind the head stands back from what sticks out there (crown_behind). (Dec 22: a band was buried in the Camo hair.)
+	var over := []
+	var room := []
+	for k: String in Characters.TALL:
+		var s: Script = load(Characters.TALL[k])
+		if s.has_method("worn_hull"):
+			over.append(k)
+			for c: String in ["horns_king", "horns_rhino"]:
+				var worn: PackedVector3Array = Characters.crown_hull(c, "demon", s)
+				if worn.size() < 50 or worn == PieceCache.hull(s) or worn != s.worn_hull():
+					bad.append("%s: %s isn't fitted to its worn_hull" % [k, c])
+				var made: Node3D = Characters._crown_for(c, "demon", false, worn)
+				sound(made, "crown %s on %s" % [c, k])
+				made.free()
+			if Characters.crown_hull("horns", "demon", s) != PieceCache.hull(s):
+				bad.append("%s: other horns moved with its worn_hull" % k)
+		if s.has_method("crown_behind"):
+			room.append(k)
+			var made: Node3D = Characters._crown_for("halo_icon", "angel", false, PieceCache.hull(s))
+			var z := made.position.z
+			Characters.tilt_crown(made, s)
+			if absf(z - made.position.z - float(s.crown_behind())) > 0.0001 or float(s.crown_behind()) <= 0.0:
+				bad.append("%s: the icon disc didn't move back by its crown_behind" % k)
+			made.free()
+	check(over.size() >= 17 and room.size() >= 6, "%d heads hand over their hair to a band or pad, %d ask for room behind (%s)" % [over.size(), room.size(), ", ".join(room)])
 	Characters.build_lock.unlock()
 	print("  %d characters, %d crowns, %d meshes in %.1f s (%d pieces from the cache, %d built)" % [n, crowns.size(), meshes,
 			(Time.get_ticks_msec() - t0) / 1000.0, PieceCache.hits, PieceCache.misses])

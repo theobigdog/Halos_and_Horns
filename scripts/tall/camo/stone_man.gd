@@ -24,6 +24,10 @@ static func hull() -> PackedVector3Array:
 	return CB.hull(LOOK, WOMAN)
 
 
+static func worn_hull() -> PackedVector3Array:
+	return CB.worn_hull(LOOK, WOMAN)
+
+
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	return CB.crown(LOOK, hull_pts, WOMAN)
 

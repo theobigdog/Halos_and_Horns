@@ -30,7 +30,7 @@ const PIECE_SLOTS := ["crown", "head", "upper", "lower"]
 # change there must not mark every picture stale).
 const BODY_CODE := ["_build_tall", "_natural_skin", "_piece_on", "LEGS_IN_UPPER", "_move_legs", "_part_mesh",
 	"_mount_wings", "_helper_bones", "_ensure_sway"]
-const CROWN_CODE := ["_crown_for", "tilt_crown", "_crown", "HALO_SHADER", "_halo_mat", "_halo_mesh", "_cone", "_align_y"]
+const CROWN_CODE := ["_crown_for", "tilt_crown", "crown_hull", "_crown", "HALO_SHADER", "_halo_mat", "_halo_mesh", "_cone", "_align_y"]
 const CHARACTERS_PATH := "res://scripts/characters.gd"
 const HORNS_PATH := "res://scripts/horn_crowns.gd"
 # (followed from a skin's script: never these. characters.gd is hashed by the parts above; the Wardrobe's own files
@@ -331,7 +331,8 @@ static func _build(role: String, outfit: Dictionary, show := "all") -> Node3D:
 	var head_att := BoneAttachment3D.new()
 	head_att.bone_name = "head"
 	sk.add_child(head_att)
-	head_att.add_child(C.tilt_crown(C._crown_for(C.head_crown(outfit)["crown"], role, false, s.hull()), s))
+	var crown := str(C.head_crown(outfit)["crown"])
+	head_att.add_child(C.tilt_crown(C._crown_for(crown, role, false, C.crown_hull(crown, role, s)), s))
 	head_att.set_meta("wslot", "crown")
 	var wings: Node3D = ps["upper"].wings(skin_col if str(outfit["skin"]).begins_with(C.OWN_SKIN) else outfit["skin"])
 	before = sk.get_children()

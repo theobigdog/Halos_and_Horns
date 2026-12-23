@@ -86,6 +86,16 @@ static func hull(look: String, woman: bool) -> PackedVector3Array:
 	return _cache[key]
 
 
+# The head with the shards or lumps it has for hair, for a crown that lies on it (Characters.crown_hull): hull() is the bare
+# skull, the same for every look.
+static func worn_hull(look: String, woman: bool) -> PackedVector3Array:
+	var out := hull(look, woman).duplicate()
+	var to_bone := K.space("head")
+	for p: Vector3 in _crest_mesh(look, woman).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		out.append(to_bone * p)
+	return out
+
+
 # ---------------- small tools ----------------
 
 static func _fig(woman: bool):

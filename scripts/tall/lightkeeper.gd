@@ -1413,7 +1413,11 @@ void fragment() {
 	float a = exp(-across * across * 3.2) * pow(clamp(1.0 - along, 0.0, 1.0), 1.8) * smoothstep(0.0, 0.08, along);
 	a *= smoothstep(0.06, 0.55, abs(dot(NORMAL, VIEW)));
 	vec3 c = mix(vec3(1.0, 0.97, 0.88), glow_col, smoothstep(0.0, 0.5, along));
-	ALBEDO = pow(c, vec3(2.2)) * a * strength;
+	vec3 lit = pow(c, vec3(2.2)) * a * strength;
+	// (still light only added, the same in the game. Its alpha follows its brightness: at 1 the Wardrobe's card, which has no
+	// background, came out with a black wedge round the beam. Added light counts its alpha twice there, hence the root)
+	ALPHA = sqrt(clamp(max(lit.r, max(lit.g, lit.b)), 0.0001, 1.0));
+	ALBEDO = lit / ALPHA;
 }
 """
 
