@@ -669,7 +669,8 @@ static func _tick_inner() -> void:
 	for e in later:   # (back in line for the next frame)
 		_waiting.push_front(e[0])
 		_put_back(str(e[1].get_meta("bb_key")), e[1])
-	_trim()
+	if Engine.get_process_frames() % 30 == 0:   # (spares are let go half a second later at most)
+		_trim()
 
 
 # A rig takes over its finished body and is set up. False (nothing done) if that needs the builder's lock and the
