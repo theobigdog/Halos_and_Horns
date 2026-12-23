@@ -41,7 +41,7 @@ const BUILDERS := {
 	"restaurant/jar_B_large": "_jar", "restaurant/jar_B_medium": "_jar", "restaurant/jar_B_small": "_jar",
 	"restaurant/jar_C_large": "_jar", "restaurant/jar_C_medium": "_jar", "restaurant/jar_C_small": "_jar",
 	"restaurant/jar_D_large": "_jar", "restaurant/jar_D_medium": "_jar", "restaurant/jar_D_small": "_jar",
-	"restaurant/chair_A": "_chair", "restaurant/chair_B": "_chair", "restaurant/chair_stool": "_stool", "restaurant/kitchentable_A": "_prep_table",
+	"restaurant/chair_A": "_fitting", "restaurant/chair_B": "_chair", "restaurant/chair_stool": "_stool", "restaurant/kitchentable_A": "_prep_table",
 	"restaurant/kitchentable_A_large": "_prep_table", "restaurant/kitchentable_A_large_decorated": "_prep_table",
 	"restaurant/kitchentable_B": "_prep_table", "restaurant/kitchentable_B_large": "_prep_table", "restaurant/kitchentable_sink": "_prep_table",
 	"restaurant/kitchentable_sink_large": "_prep_table", "restaurant/kitchentable_sink_large_decorated": "_prep_table",
@@ -49,13 +49,13 @@ const BUILDERS := {
 	"restaurant/table_round_A_small_decorated": "_round_table", "restaurant/table_round_B": "_round_table", "restaurant/fridge_A": "_fridge",
 	"restaurant/fridge_A_decorated": "_fridge", "restaurant/fridge_B": "_fridge", "restaurant/oven": "_oven", "restaurant/stove_multi": "_stove",
 	"restaurant/stove_multi_decorated": "_stove", "restaurant/stove_single": "_stove", "restaurant/stove_multi_countertop": "_stove",
-	"restaurant/stove_single_countertop": "_stove", "restaurant/extractorhood": "_hood", "restaurant/kitchencabinet": "_wall_cabinet",
+	"restaurant/stove_single_countertop": "_stove", "restaurant/extractorhood": "_hood", "restaurant/kitchencabinet": "_fitting",
 	"restaurant/kitchencabinet_corner": "_wall_cabinet", "restaurant/kitchencabinet_corner_half": "_wall_cabinet",
 	"restaurant/kitchencabinet_half": "_wall_cabinet", "restaurant/kitchencounter_innercorner": "_counter",
 	"restaurant/kitchencounter_innercorner_backsplash": "_counter", "restaurant/kitchencounter_outercorner": "_counter",
 	"restaurant/kitchencounter_outercorner_backsplash": "_counter", "restaurant/kitchencounter_sink": "_counter",
 	"restaurant/kitchencounter_sink_backsplash": "_counter", "restaurant/kitchencounter_straight_A": "_counter",
-	"restaurant/kitchencounter_straight_A_backsplash": "_counter", "restaurant/kitchencounter_straight_A_decorated": "_counter",
+	"restaurant/kitchencounter_straight_A_backsplash": "_fitting", "restaurant/kitchencounter_straight_A_decorated": "_counter",
 	"restaurant/kitchencounter_straight_B": "_counter", "restaurant/kitchencounter_straight_B_backsplash": "_counter",
 	"restaurant/kitchencounter_straight_decorated": "_counter", "restaurant/shelf_papertowel": "_wall_fitting",
 	"restaurant/shelf_papertowel_decorated": "_wall_fitting", "restaurant/towelrail": "_wall_fitting", "restaurant/crate_lid": "_wall_fitting",
@@ -1055,3 +1055,8 @@ static func _room_piece(root: Node3D, id: String) -> void:
 					P.bar_handle(_s(k, "steel"), Vector3(-0.5, 1.02, sz * 0.05), Vector3(0.5, 1.02, sz * 0.05), Vector3(0, 0, sz), 0.2, 0.022)
 					P.hbox(st, Vector3(0, 1.02, sz * 0.054), Vector3(1.12, 0.12, 0.008), FRAME.darkened(0.08))
 		pass)
+
+
+# (Dec 23: the fittings rebuilt, finish_kitchen_fittings.gd; their old builders above are kept for whatever still calls them.)
+static func _fitting(root: Node3D, id: String) -> void:
+	(load("res://scripts/finish_kitchen_fittings.gd") as GDScript).build(root, id)
