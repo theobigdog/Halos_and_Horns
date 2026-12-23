@@ -675,8 +675,10 @@ void fragment() {
 	float up = UV2.x;
 	vec2 g = vec2(UV.x * (own.w > 0.0 ? own.w : 1.0), UV.y) + own.xy;
 	float px = length(fwidth(g)) + 1e-5;
-	float fine = 1.0 - smoothstep(0.0025, 0.012, px);      // (what is under a pixel goes, or it crawls)
-	float mid = 1.0 - smoothstep(0.012, 0.05, px);
+	float py = fwidth(g.y);                                // (lines finer than a pixel fade out, or they make patterns of their own)
+	float fine = 1.0 - smoothstep(0.0025, 0.012, px);
+	float mid = 1.0 - smoothstep(0.004, 0.015, py);
+	float wide = 1.0 - smoothstep(0.02, 0.06, py);
 	float age = wood == 1 ? 0.95 : (wood == 2 ? 0.4 : (wood == 3 ? 0.5 : 0.22));
 	vec3 col = base * COLOR.rgb;
 	float shade; float h; float rough;
@@ -702,6 +704,7 @@ void fragment() {
 		// streaks a hand wide and metres long
 		float st = ripple(vec2(g.x * 0.35, g.y * 11.0));
 		float thin = ripple(vec2(g.x * 0.9 + 4.0, g.y * 46.0));
+		st = mix(0.5, st, wide);
 		shade *= 0.9 + 0.2 * smoothstep(0.2, 0.8, st);
 		shade *= 1.0 + (thin - 0.5) * 0.22 * mid;
 		col = mix(col, col * vec3(1.05, 0.88, 0.74), smoothstep(0.5, 0.18, st) * 0.4);
@@ -711,7 +714,8 @@ void fragment() {
 		float hill = q.x * 5.5 - q.y * q.y * 34.0 + ripple(vec2(g.x * 1.6, g.y * 16.0)) * 1.8;
 		float arch = pow(0.5 + 0.5 * sin(hill * 6.28318), 3.0) * step(0.5, wg_h(vec2(cell, 9.0)));
 		arch *= smoothstep(0.5, 0.36, abs(q.y)) * smoothstep(-0.5, -0.1, q.x) * smoothstep(2.2, 1.6, q.x);   // (it dies away into straight grain)
-		shade *= 1.0 - arch * 0.13 * mid;
+		arch = mix(0.3, arch, 1.0 - smoothstep(0.18, 0.5, fwidth(hill)));
+		shade *= 1.0 - arch * 0.13;
 		// knots
 		vec2 kc = vec2(g.x / 0.62, g.y / 0.115);
 		vec2 ki = floor(kc);
@@ -721,11 +725,11 @@ void fragment() {
 			float d = length(kd * vec2(0.8, 1.0)) / size;
 			knot = 1.0 - smoothstep(0.75, 1.1, d);
 			float halo = (1.0 - smoothstep(0.8, 3.4, length(kd * vec2(0.42, 1.0)) / size)) * (1.0 - knot);
-			shade *= 1.0 - halo * 0.2 * mid - knot * (0.4 + 0.08 * sin(d * 9.0) * fine) * (0.4 + 0.6 * mid);
+			shade *= 1.0 - halo * 0.2 * wide - knot * (0.4 + 0.08 * sin(d * 9.0) * fine) * (0.4 + 0.6 * wide);
 			h -= knot * 0.0006;
 		}
 	}
-	float wet = wg_n(wp.xz * 5.0 + wp.y * 3.0);
+	float wet = wg_n(wp.xz * 5.0);
 	float foot = smoothstep(0.34, 0.0, up + (wet - 0.5) * 0.22);   // rain splashes the foot of it
 	float tuck = COLOR.a;
 	float spec = 0.35;
@@ -734,8 +738,8 @@ void fragment() {
 		float worn = ripple(g * vec2(0.7, 7.0) + 11.0);
 		col = mix(col, vec3(0.52, 0.45, 0.37) * COLOR.rgb, smoothstep(0.5, 0.8, worn) * 0.55);   // the brown it was
 		col = mix(col, col * 1.13, smoothstep(0.55, 0.25, worn) * 0.6);
-		float lichen = smoothstep(0.74, 0.8, wg_n(wp.xz * 9.0 + wp.y * vec2(8.0, 6.0))) * smoothstep(0.5, 0.75, wg_n(vec2(up * 1.5, wp.x + wp.z)));
-		col = mix(col, vec3(0.6, 0.63, 0.5), lichen * 0.35 * mid);
+		float lichen = smoothstep(0.62, 0.72, ripple(g * vec2(9.0, 26.0) + 17.0)) * smoothstep(0.5, 0.75, wg_n(g * vec2(1.3, 3.0) + 4.0));
+		col = mix(col, vec3(0.6, 0.63, 0.5), lichen * 0.35 * wide);
 		col = mix(col, vec3(0.32, 0.34, 0.24), foot * 0.5);
 		rough = 0.95;
 	} else if (wood == 2) {
@@ -752,7 +756,7 @@ void fragment() {
 		// flaked off here and there, most at the foot and at the sawn ends: gray wood under it
 		float flake = ripple(g * vec2(9.0, 42.0)) * 0.6 + ripple(g * vec2(33.0, 90.0) + 3.0) * 0.4;
 		float bare = smoothstep(0.0, 0.015, flake - (0.83 - 0.17 * smoothstep(0.22, 0.0, up) - 0.1 * UV2.y));
-		col = mix(col * vec3(1.0, 1.0, 1.0), vec3(0.5, 0.46, 0.4) * (0.6 + 0.5 * grain), bare * 0.85 * (0.3 + 0.7 * mid));
+		col = mix(col * vec3(1.0, 1.0, 1.0), vec3(0.5, 0.46, 0.4) * (0.6 + 0.5 * grain), bare * 0.85 * (0.3 + 0.7 * wide));
 		h -= bare * 0.00025;
 		col = mix(col, vec3(0.6, 0.6, 0.52), foot * 0.28);
 		rough = mix(0.48, 0.9, bare);
@@ -766,7 +770,7 @@ void fragment() {
 	if (own.z > 0.5 && nails.x > 0.0 && UV2.y < 0.5 && abs(abs(UV.y) - 0.042) < 0.012) {
 		vec3 dy = abs(vec3(up) - nails);
 		float d = length(vec2(abs(UV.y) - 0.042, min(dy.x, min(dy.y, dy.z))));
-		float head = (1.0 - smoothstep(0.0032, 0.0032 + max(px, 0.0008), d)) * mid;
+		float head = (1.0 - smoothstep(0.0032, 0.0032 + max(px, 0.0008), d)) * (1.0 - smoothstep(0.004, 0.02, px));
 		col = mix(col, wood == 3 ? col * 0.86 : vec3(0.23, 0.2, 0.18), head * 0.85);
 		h -= (1.0 - smoothstep(0.003, 0.006, d)) * 0.0006;
 	}
