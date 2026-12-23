@@ -1675,8 +1675,8 @@ const NO_SHADE := 1.0
 
 
 # A cut block, any shape with six sides: b its four lower corners, t the four over them. w: how deep its edges are knocked off.
-# drop: the way its back faces, where nobody sees it.
-static func _hex(bag: Bag, b: Array, t: Array, w: Vector2, col: Color, id: float, rng: RandomNumberGenerator, shade := Callable(), more: Array = [], drop := Vector3.ZERO) -> void:
+# drop: the way its back faces, where nobody sees it (left out; with `back` it is drawn, with plain edges).
+static func _hex(bag: Bag, b: Array, t: Array, w: Vector2, col: Color, id: float, rng: RandomNumberGenerator, shade := Callable(), more: Array = [], drop := Vector3.ZERO, back := false) -> void:
 	var mid := Vector3.ZERO
 	for q: Vector3 in b + t:
 		mid += q / 8.0
@@ -1689,19 +1689,19 @@ static func _hex(bag: Bag, b: Array, t: Array, w: Vector2, col: Color, id: float
 		planes.append(Plane(n, n.dot(c)))
 	if not more.is_empty():   # (these are its top)
 		planes.remove_at(1)
-	_lay(bag, _solid(planes + more, w.x, w.y, rng, drop), Transform3D(Basis.IDENTITY, mid), col, id, shade if shade.is_valid() else func(_p: Vector3) -> float: return NO_SHADE)
+	_lay(bag, _solid(planes + more, w.x, w.y, rng, drop, back), Transform3D(Basis.IDENTITY, mid), col, id, shade if shade.is_valid() else func(_p: Vector3) -> float: return NO_SHADE)
 
 
 # One stone of a wall's face: pts its four corners in the wall's own plane (o, u along, v up, n out), standing `proud` of it,
 # a joint's width in from them all round, and the mortar behind it. (18 + 2 triangles: a wall is hundreds of these.)
-static func _ashlar(bag: Bag, o: Vector3, u: Vector3, v: Vector3, n: Vector3, pts: Array, proud: float, col: Color, id: float, rng: RandomNumberGenerator, open := 1.0, joint := 0.008) -> void:
+# bed: the mortar's own four corners where they aren't the stone's (two walls' mortar meets at a corner), [] for none.
+static func _ashlar(bag: Bag, o: Vector3, u: Vector3, v: Vector3, n: Vector3, pts: Array, proud: float, col: Color, id: float, rng: RandomNumberGenerator, open := 1.0, joint := 0.008, bed: Array = pts) -> void:
 	var c := Vector2.ZERO
 	for p: Vector2 in pts:
 		c += p * 0.25
 	var at := func(p: Vector2, z: float) -> Vector3: return o + u * p.x + v * p.y + n * z
 	var outer := []
 	var inner := []
-	var back := []
 	for i in 4:
 		var p: Vector2 = pts[i]
 		var a: Vector2 = ((pts[(i + 3) % 4] as Vector2) - p).normalized()
@@ -1710,8 +1710,9 @@ static func _ashlar(bag: Bag, o: Vector3, u: Vector3, v: Vector3, n: Vector3, pt
 		var q := p + into * joint
 		outer.append(q)
 		var knock := rng.randf_range(0.01, 0.018) if rng.randf() > 0.12 else rng.randf_range(0.03, 0.055)   # (a corner gone here and there)
-		inner.append(q + into * knock)
-		back.append(p)
+		# (never more than a thin stone has: its corners crossed over and turned its face inside out)
+		var side_ := minf(p.distance_to(pts[(i + 3) % 4]), p.distance_to(pts[(i + 1) % 4])) - joint * 2.0
+		inner.append(q + into * minf(knock, maxf(side_ * 0.35, 0.002)))
 	var ch := 0.013
 	var uo := Vector2(id, open)
 	var ud := Vector2(id, 0.12)
@@ -1737,10 +1738,20 @@ static func _ashlar(bag: Bag, o: Vector3, u: Vector3, v: Vector3, n: Vector3, pt
 		bag.tri(o0, o1, d1, side, side, side, face, face, face, uo, uo, ud)
 		bag.tri(o0, d1, d0, side, side, side, face, face, face, uo, ud, ud)
 	# the mortar
+	if bed.is_empty():
+		return
 	var mc := Color(col.r * 0.92, col.g * 0.88, col.b * 0.8, 0.0)
 	var um := Vector2(3.0, 0.42 * open)
-	bag.tri(at.call(back[0], -0.022), at.call(back[1], -0.022), at.call(back[2], -0.022), n, n, n, mc, mc, mc, um, um, um)
-	bag.tri(at.call(back[0], -0.022), at.call(back[2], -0.022), at.call(back[3], -0.022), n, n, n, mc, mc, mc, um, um, um)
+	bag.tri(at.call(bed[0], -0.022), at.call(bed[1], -0.022), at.call(bed[2], -0.022), n, n, n, mc, mc, mc, um, um, um)
+	bag.tri(at.call(bed[0], -0.022), at.call(bed[2], -0.022), at.call(bed[3], -0.022), n, n, n, mc, mc, mc, um, um, um)
+
+
+# A plain sheet of mortar deep in the joints, its four corners in order round it, facing n.
+static func _mortar(bag: Bag, q: Array, n: Vector3, open: float) -> void:
+	var c := Color(LIME.r * 0.86, LIME.g * 0.83, LIME.b * 0.76, 0.0)
+	var u := Vector2(3.0, open)
+	bag.tri(q[0], q[1], q[2], n, n, n, c, c, c, u, u, u)
+	bag.tri(q[0], q[2], q[3], n, n, n, c, c, c, u, u, u)
 
 
 # Blocks fresh from the quarry, three and two, a sling still round the top pair: split along drilled holes, one face of each
@@ -1897,8 +1908,13 @@ static func _bridge(root: Node3D, id: String) -> void:
 			out.append(x1)
 			return out
 		var shade := func(y: float) -> float: return lerpf(0.72, 1.0, clampf(y / 0.8, 0.0, 1.0))
+		# (the courses of the arches' sides and the ends lie a hair higher than the faces': where two walls meet at a corner,
+		# both their stones' tops were in one plane there)
+		var hair := 0.004
+		var deep := BF - 0.022   # (their mortar)
 		for sgn: float in [1.0, -1.0]:
 			var o := Vector3(0, 0, BF * sgn)
+			var cuts := []   # (the upright joints where the arches spring)
 			last = []
 			for c in ys.size() - 1:
 				var y0: float = ys[c]
@@ -1950,25 +1966,47 @@ static func _bridge(root: Node3D, id: String) -> void:
 						var tb := minf(y1, float(deck.call(b0)) - 0.27)
 						if maxf(ta, tb) < y0 + 0.05:
 							continue
-						ta = maxf(ta, y0 + 0.02)
-						tb = maxf(tb, y0 + 0.02)
-						_ashlar(bag, o, Vector3.RIGHT, Vector3.UP, Vector3(0, 0, sgn), [Vector2(a0, y0), Vector2(b0, y0), Vector2(b0, tb), Vector2(a0, ta)], rng.randf_range(0.002, 0.026) + (0.03 if c == 0 else 0.0), tint.call(), next.call(), rng, shade.call(y0 + 0.2))
+						# (it ends where the slope comes down to its foot: run on, it stood up through the string course into the parapet)
+						var to: Bag = bag
+						if minf(ta, tb) < y0 + 0.03:
+							var falls_left := ta < tb
+							var hi: float = b0 if falls_left else a0
+							var lo: float = a0 if falls_left else b0
+							for step in 14:
+								var lm := (hi + lo) * 0.5
+								if float(deck.call(lm)) - 0.27 > y0 + 0.03:
+									hi = lm
+								else:
+									lo = lm
+							if falls_left:
+								a0 = hi
+								ta = y0 + 0.03
+							else:
+								b0 = hi
+								tb = y0 + 0.03
+							if b0 - a0 < 0.06:
+								to = Bag.new()   # (nothing left of it; its draws are taken all the same, or every stone after it would change)
+						if y0 < SP - 0.01 and y1 > SP - 0.2:
+							cuts.append_array([a0, b0])
+						# (at a corner its mortar stops where the other wall's begins)
+						var turns := func(q: float) -> bool: return (absf(q) > BL - 0.001 or w == R) and (absf(q - float(r[0])) < 0.001 or absf(q - float(r[1])) < 0.001)
+						var m0 := a0 + (0.022 if turns.call(a0) else 0.0)
+						var m1 := b0 - (0.022 if turns.call(b0) else 0.0)
+						_ashlar(to, o, Vector3.RIGHT, Vector3.UP, Vector3(0, 0, sgn), [Vector2(a0, y0), Vector2(b0, y0), Vector2(b0, tb), Vector2(a0, ta)], rng.randf_range(0.002, 0.026) + (0.03 if c == 0 else 0.0), tint.call(), next.call(), rng, shade.call(y0 + 0.2), 0.008,
+								[Vector2(m0, y0), Vector2(m1, y0), Vector2(m1, tb), Vector2(m0, ta)])
 				last = joints
 			# (and a backing behind it, under the string course: never a chink to look through)
 			for i in 48:
 				var q := []
-				for bx_: float in [-BL + 2.0 * BL * i / 48.0, -BL + 2.0 * BL * (i + 1) / 48.0]:
+				for bq: float in [-BL + 2.0 * BL * i / 48.0, -BL + 2.0 * BL * (i + 1) / 48.0]:
+					var bx_ := clampf(bq, -BL + 0.022, BL - 0.022)   # (to the end walls' mortar and no further)
 					var hi := float(deck.call(bx_)) - 0.16
 					var lo := hi - 0.7
 					var da := absf(absf(bx_) - AX)
 					if da < R1:
 						lo = maxf(lo, SP + sqrt(R1 * R1 - da * da))
 					q.append_array([Vector3(bx_, minf(lo, hi), (BF - 0.03) * sgn), Vector3(bx_, hi, (BF - 0.03) * sgn)])
-				var bn := Vector3(0, 0, sgn)
-				var bc := Color(LIME.r * 0.86, LIME.g * 0.83, LIME.b * 0.76, 0.0)
-				var bu := Vector2(3.0, 0.6)
-				bag.tri(q[0], q[2], q[3], bn, bn, bn, bc, bc, bc, bu, bu, bu)
-				bag.tri(q[0], q[3], q[1], bn, bn, bn, bc, bc, bc, bu, bu, bu)
+				_mortar(bag, [q[0], q[2], q[3], q[1]], Vector3(0, 0, sgn), 0.6)
 			# the arches: two rings of wedge stones, a keystone proud of them, a moulded block where they spring
 			for ax: float in [-AX, AX]:
 				var mid := Vector3(ax, SP, BF * sgn)
@@ -1986,20 +2024,25 @@ static func _bridge(root: Node3D, id: String) -> void:
 					var zf := (0.085 if key else 0.045 + 0.008 * (i % 2)) * sgn
 					var zb := -0.16 * sgn
 					_hex(bag, [mid + d0 * r0 + tn + Vector3(0, 0, zb), mid + d1 * r0 - tn + Vector3(0, 0, zb), mid + d1 * r0 - tn + Vector3(0, 0, zf), mid + d0 * r0 + tn + Vector3(0, 0, zf)],
-							[mid + d0 * r1 + tn + Vector3(0, 0, zb), mid + d1 * r1 - tn + Vector3(0, 0, zb), mid + d1 * r1 - tn + Vector3(0, 0, zf), mid + d0 * r1 + tn + Vector3(0, 0, zf)], Vector2(0.01, 0.024), tint.call(1.08), next.call(), rng, Callable(), [], Vector3(0, 0, -sgn))
+							[mid + d0 * r1 + tn + Vector3(0, 0, zb), mid + d1 * r1 - tn + Vector3(0, 0, zb), mid + d1 * r1 - tn + Vector3(0, 0, zf), mid + d0 * r1 + tn + Vector3(0, 0, zf)], Vector2(0.01, 0.024), tint.call(1.08), next.call(), rng, Callable(), [], Vector3(0, 0, -sgn), true)
 				for sx: float in [-1.0, 1.0]:
 					var xa := ax + sx * (R - 0.02)
 					var xb := ax + sx * (R + 0.42)
+					for q: float in cuts:   # (its end not in one plane with a stone's behind it)
+						if absf(absf(xb - q) - 0.008) < 0.005:
+							xb += sx * 0.012
 					var zi := (BF - 0.1) * sgn
 					var zo := (BF + 0.03) * sgn
 					var zt := (BF + 0.07) * sgn
-					_hex(bag, [Vector3(xa, SP - 0.2, zi), Vector3(xb, SP - 0.2, zi), Vector3(xb, SP - 0.2, zo), Vector3(xa, SP - 0.2, zo)], [Vector3(xa, SP - 0.01, zi), Vector3(xb, SP - 0.01, zi), Vector3(xb, SP - 0.01, zt), Vector3(xa, SP - 0.01, zt)], Vector2(0.01, 0.02), tint.call(1.05), next.call(), rng, Callable(), [], Vector3(0, 0, -sgn))
+					_hex(bag, [Vector3(xa, SP - 0.2, zi), Vector3(xb, SP - 0.2, zi), Vector3(xb, SP - 0.2, zo), Vector3(xa, SP - 0.2, zo)], [Vector3(xa, SP - 0.01, zi), Vector3(xb, SP - 0.01, zi), Vector3(xb, SP - 0.01, zt), Vector3(xa, SP - 0.01, zt)], Vector2(0.01, 0.02), tint.call(1.05), next.call(), rng, Callable(), [], Vector3(0, 0, -sgn), true)
 			# the string course: long slabs, their undersides hollowed away, each on a bracket or two
 			var x := -BL
+			var ends := []
 			while x < BL - 0.01:
 				var l := minf(rng.randf_range(0.5, 0.74), BL - x)
 				if BL - x - l < 0.25:
 					l = BL - x
+				ends.append(x)
 				var xa := x + 0.004
 				var xb := x + l - 0.004
 				var ya: float = float(deck.call(xa)) - 0.28
@@ -2012,20 +2055,42 @@ static func _bridge(root: Node3D, id: String) -> void:
 					_hex(bag, [Vector3(bx - 0.055, by - 0.2, (BF - 0.02) * sgn), Vector3(bx + 0.055, by - 0.2, (BF - 0.02) * sgn), Vector3(bx + 0.055, by - 0.17, (BF + 0.028) * sgn), Vector3(bx - 0.055, by - 0.17, (BF + 0.028) * sgn)],
 							[Vector3(bx - 0.065, by, (BF - 0.02) * sgn), Vector3(bx + 0.065, by, (BF - 0.02) * sgn), Vector3(bx + 0.065, by, (BW - 0.025) * sgn), Vector3(bx - 0.065, by, (BW - 0.025) * sgn)], Vector2(0.007, 0.014), tint.call(1.0), next.call(), rng, func(p: Vector3) -> float: return lerpf(1.0, 0.6, clampf((p.y - by + 0.2) / 0.2, 0.0, 1.0)), [], Vector3(0, 0, -sgn))
 				x += l
-			# the parapet, a course of blocks right through
+			# the parapet, a course of blocks right through (never joint on joint with the string course)
+			var part := func(q: float) -> float:
+				for e: float in ends:
+					if absf(e - q) < 0.005 and absf(q) < BL - 0.46:
+						return q + 0.012
+				return q
 			x = -BL + 0.45
 			while x < BL - 0.46:
 				var l := minf(rng.randf_range(0.5, 0.86), BL - 0.45 - x)
 				if BL - 0.45 - x - l < 0.3:
 					l = BL - 0.45 - x
-				var xa := x + 0.005
-				var xb := x + l - 0.005
+				var xa: float = float(part.call(x)) + 0.005
+				var xb: float = float(part.call(x + l)) - 0.005
 				var ya: float = float(deck.call(xa)) - 0.2
 				var yb: float = float(deck.call(xb)) - 0.2
 				var out_ := rng.randf_range(-0.008, 0.008)
 				_hex(bag, [Vector3(xa, ya, P0 * sgn), Vector3(xb, yb, P0 * sgn), Vector3(xb, yb, (P1 + out_) * sgn), Vector3(xa, ya, (P1 + out_) * sgn)], [Vector3(xa, ya + 0.375, P0 * sgn), Vector3(xb, yb + 0.375, P0 * sgn), Vector3(xb, yb + 0.375, (P1 + out_) * sgn), Vector3(xa, ya + 0.375, (P1 + out_) * sgn)],
 						Vector2(0.01, 0.026), tint.call(), next.call(), rng, func(p: Vector3) -> float: return lerpf(0.5, 1.0, clampf((p.y - float(deck.call(p.x)) + 0.02) / 0.12, 0.0, 1.0)) if absf(p.z) < 0.9 else 1.0)
 				x += l
+			# (and mortar in its joints: they were open right through)
+			var bends := [-BL + 0.4]
+			for q in range(VB.DECK.size() - 1, 0, -1):
+				if float(VB.DECK[q][0]) < BL - 0.4:
+					bends.append(-float(VB.DECK[q][0]))
+			for q in range(bends.size() - 1, -1, -1):
+				bends.append(-float(bends[q]))
+			for q in bends.size() - 1:
+				var ka: float = bends[q]
+				var kb: float = bends[q + 1]
+				var ha: float = deck.call(ka)
+				var hb: float = deck.call(kb)
+				var ki := (P0 + 0.045) * sgn
+				var ko := (P1 - 0.065) * sgn
+				_mortar(bag, [Vector3(ka, ha - 0.24, ki), Vector3(kb, hb - 0.24, ki), Vector3(kb, hb + 0.13, ki), Vector3(ka, ha + 0.13, ki)], Vector3(0, 0, -sgn), 0.4)
+				_mortar(bag, [Vector3(ka, ha - 0.24, ko), Vector3(kb, hb - 0.24, ko), Vector3(kb, hb + 0.13, ko), Vector3(ka, ha + 0.13, ko)], Vector3(0, 0, sgn), 0.4)
+				_mortar(bag, [Vector3(ka, ha + 0.13, ki), Vector3(kb, hb + 0.13, ki), Vector3(kb, hb + 0.13, ko), Vector3(ka, ha + 0.13, ko)], Vector3(ha - hb, kb - ka, 0).normalized(), 0.4)
 		# the copings, where the old ones lie (its own draws, so the lost ones are the same)
 		var od := RandomNumberGenerator.new()
 		od.seed = 4021 if worn else 1187
@@ -2046,8 +2111,9 @@ static func _bridge(root: Node3D, id: String) -> void:
 					l = BL - 0.45 - at
 				cs.append([at, at + l])
 				at += l
+			var lost := func(j: int) -> bool: return worn and ((sgn > 0.0 and (j == 3 or j == 4)) or (sgn < 0.0 and j == cs.size() - 6))
 			for j in cs.size():
-				if worn and ((sgn > 0.0 and (j == 3 or j == 4)) or (sgn < 0.0 and j == cs.size() - 6)):
+				if lost.call(j):
 					var gx: float = (float(cs[j][0]) + float(cs[j][1])) * 0.5
 					for q in 5:   # (grass has moved in where they lay)
 						_tuft(green, Vector3(gx + rng.randf_range(-0.25, 0.25), float(deck.call(gx)) + 0.17, sgn * rng.randf_range(P0 + 0.08, P1 - 0.06)), rng.randf_range(0.14, 0.24), rng)
@@ -2066,6 +2132,16 @@ static func _bridge(root: Node3D, id: String) -> void:
 				# (its top falls away to both sides from a ridge along the middle)
 				_hex(bag, [Vector3(xa, ya + 0.18, zi), Vector3(xb, yb + 0.18, zi), Vector3(xb, yb + 0.18, zo), Vector3(xa, ya + 0.18, zo)], [Vector3(xa, ya + 0.3 + tilt, zi), Vector3(xb, yb + 0.3, zi), Vector3(xb, yb + 0.29, zo), Vector3(xa, ya + 0.29 + tilt, zo)],
 						Vector2(0.012, 0.03), tint.call(1.05), next.call(), rng, Callable(), [_through(top, Vector3((xa + xb) * 0.5, (ya + yb) * 0.5 + 0.262, zi) - c0), _through((up + Vector3(0, 0, 0.2 * sgn)).normalized(), Vector3((xa + xb) * 0.5, (ya + yb) * 0.5 + 0.246, zo) - c0)])
+				# (and mortar under it and up its joints, which you saw through)
+				var ka: float = cs[j][0] if j > 0 and not lost.call(j - 1) else xa + 0.01
+				var kb: float = cs[j][1] if j < cs.size() - 1 and not lost.call(j + 1) else xb - 0.01
+				var ha: float = deck.call(ka)
+				var hb: float = deck.call(kb)
+				var ki := (P0 + 0.055) * sgn
+				var ko := (P1 - 0.075) * sgn
+				_mortar(bag, [Vector3(ka, ha + 0.1, ki), Vector3(kb, hb + 0.1, ki), Vector3(kb, hb + 0.23, ki), Vector3(ka, ha + 0.23, ki)], Vector3(0, 0, -sgn), 0.4)
+				_mortar(bag, [Vector3(ka, ha + 0.1, ko), Vector3(kb, hb + 0.1, ko), Vector3(kb, hb + 0.23, ko), Vector3(ka, ha + 0.23, ko)], Vector3(0, 0, sgn), 0.4)
+				_mortar(bag, [Vector3(ka, ha + 0.23, ki), Vector3(kb, hb + 0.23, ki), Vector3(kb, hb + 0.23, ko), Vector3(ka, ha + 0.23, ko)], Vector3(ha - hb, kb - ka, 0).normalized(), 0.4)
 			# a pier at each end of it, capped
 			for sx: float in [-1.0, 1.0]:
 				var x0 := (BL - 0.45) * sx
@@ -2074,7 +2150,15 @@ static func _bridge(root: Node3D, id: String) -> void:
 				var z1 := BW * sgn
 				var yy := [float(deck.call(BL)) - 0.4, float(deck.call(BL)) - 0.02, 6.12]
 				for h in 2:
-					_hex(bag, [Vector3(x0, yy[h], z0), Vector3(x1, yy[h], z0), Vector3(x1, yy[h], z1), Vector3(x0, yy[h], z1)], [Vector3(x0, float(yy[h + 1]) - 0.008, z0), Vector3(x1, float(yy[h + 1]) - 0.008, z0), Vector3(x1, float(yy[h + 1]) - 0.008, z1), Vector3(x0, float(yy[h + 1]) - 0.008, z1)], Vector2(0.012, 0.03), tint.call(1.04), next.call(), rng)
+					# (the lower one a little proud of the end wall's stones, which it lay level with)
+					var xe := x1 + (0.016 * sx if h == 0 else 0.0)
+					_hex(bag, [Vector3(x0, yy[h], z0), Vector3(xe, yy[h], z0), Vector3(xe, yy[h], z1), Vector3(x0, yy[h], z1)], [Vector3(x0, float(yy[h + 1]) - 0.008, z0), Vector3(xe, float(yy[h + 1]) - 0.008, z0), Vector3(xe, float(yy[h + 1]) - 0.008, z1), Vector3(x0, float(yy[h + 1]) - 0.008, z1)], Vector2(0.012, 0.03), tint.call(1.04), next.call(), rng)
+				# (and mortar in the joints between them and under the cap)
+				var core := [Vector2(x0 + 0.05 * sx, z0 + 0.05 * sgn), Vector2(x1 - 0.05 * sx, z0 + 0.05 * sgn), Vector2(x1 - 0.05 * sx, z1 - 0.05 * sgn), Vector2(x0 + 0.05 * sx, z1 - 0.05 * sgn)]
+				for q in 4:
+					var ca: Vector2 = core[q]
+					var cb: Vector2 = core[(q + 1) % 4]
+					_mortar(bag, [Vector3(ca.x, 5.55, ca.y), Vector3(cb.x, 5.55, cb.y), Vector3(cb.x, 6.16, cb.y), Vector3(ca.x, 6.16, ca.y)], [Vector3(0, 0, -sgn), Vector3(sx, 0, 0), Vector3(0, 0, sgn), Vector3(-sx, 0, 0)][q], 0.4)
 				var m := Vector3((x0 + x1) * 0.5, 6.22, (z0 + z1) * 0.5)
 				var e := Vector3(0.12, 0, 0.1)
 				var lo := Vector3(minf(x0, x1), 6.12, minf(z0, z1))
@@ -2099,9 +2183,14 @@ static func _bridge(root: Node3D, id: String) -> void:
 						break
 					var y1 := minf(ys[c + 1], SP)
 					var zs: Array = cut.call(-BF, BF, 0.5, 0.9)
+					y1 += hair
 					for i in zs.size() - 1:
-						var y0: float = ys[c]
-						_ashlar(bag, Vector3(ax + sx * R, 0, 0), Vector3.BACK, Vector3.UP, Vector3(-sx, 0, 0), [Vector2(zs[i], y0), Vector2(zs[i + 1], y0), Vector2(zs[i + 1], y1), Vector2(zs[i], y1)], rng.randf_range(0.0, 0.016), tint.call(0.94), next.call(), rng, float(shade.call(y0 + 0.2)) * (1.0 if i == 0 or i == zs.size() - 2 else 0.8))
+						var y0: float = float(ys[c]) + hair
+						var f0 := y0 if c > 0 else 0.0   # (the mortar goes down to the ground)
+						var m0 := clampf(zs[i], -deep, deep)
+						var m1 := clampf(zs[i + 1], -deep, deep)
+						_ashlar(bag, Vector3(ax + sx * R, 0, 0), Vector3.BACK, Vector3.UP, Vector3(-sx, 0, 0), [Vector2(zs[i], y0), Vector2(zs[i + 1], y0), Vector2(zs[i + 1], y1), Vector2(zs[i], y1)], rng.randf_range(0.0, 0.016), tint.call(0.94), next.call(), rng, float(shade.call(y0 + 0.2)) * (1.0 if i == 0 or i == zs.size() - 2 else 0.8), 0.008,
+								[Vector2(m0, f0), Vector2(m1, f0), Vector2(m1, y1), Vector2(m0, y1)])
 					last = zs
 			for i in 13:
 				var g0 := PI * i / 13.0
@@ -2109,9 +2198,17 @@ static func _bridge(root: Node3D, id: String) -> void:
 				var p0 := Vector3(ax + cos(g0) * R, SP + sin(g0) * R, 0)
 				var p1 := Vector3(ax + cos(g1) * R, SP + sin(g1) * R, 0)
 				var ln := p0.distance_to(p1)
+				# (one sheet of mortar over the whole vault and up behind the wedge stones: stone by stone it left the joints open to the sky)
+				var d0 := Vector3(cos(g0), sin(g0), 0)
+				var d1 := Vector3(cos(g1), sin(g1), 0)
+				var c := Vector3(ax, SP, 0)
+				var zm := Vector3(0, 0, BF - 0.04)
+				_mortar(bag, [c + d0 * (R + 0.022) - zm, c + d1 * (R + 0.022) - zm, c + d1 * (R + 0.022) + zm, c + d0 * (R + 0.022) + zm], -(d0 + d1).normalized(), 0.3)
+				for sgn: float in [1.0, -1.0]:
+					_mortar(bag, [c + d0 * (R + 0.022) + zm * sgn, c + d1 * (R + 0.022) + zm * sgn, c + d1 * (R + 0.42) + zm * sgn, c + d0 * (R + 0.42) + zm * sgn], Vector3(0, 0, sgn), 0.3)
 				var zs := [-BF + 0.17, -0.42 + 0.3 * (i % 2), 0.2 + 0.25 * (i % 2), BF - 0.17]
 				for q in 3:
-					_ashlar(bag, p0, Vector3.BACK, (p1 - p0) / ln, Vector3(-cos((g0 + g1) * 0.5), -sin((g0 + g1) * 0.5), 0), [Vector2(zs[q], 0), Vector2(zs[q + 1], 0), Vector2(zs[q + 1], ln), Vector2(zs[q], ln)], rng.randf_range(0.0, 0.01), tint.call(0.92), next.call(), rng, 0.72)
+					_ashlar(bag, p0, Vector3.BACK, (p1 - p0) / ln, Vector3(-cos((g0 + g1) * 0.5), -sin((g0 + g1) * 0.5), 0), [Vector2(zs[q], 0), Vector2(zs[q + 1], 0), Vector2(zs[q + 1], ln), Vector2(zs[q], ln)], rng.randf_range(0.0, 0.01), tint.call(0.92), next.call(), rng, 0.72, 0.008, [])
 		# the ends, against the banks
 		for sx: float in [-1.0, 1.0]:
 			last = []
@@ -2121,9 +2218,20 @@ static func _bridge(root: Node3D, id: String) -> void:
 				if y1 < y0 + 0.05:
 					break
 				var zs: Array = cut.call(-BF, BF, 0.45, 0.9)
+				var top := y1 >= float(deck.call(BL)) - 0.001   # (its mortar stops under the deck's)
+				y0 += hair
+				y1 += 0.0 if top else hair
+				var f0 := y0 if c > 0 else 0.0
 				for i in zs.size() - 1:
-					_ashlar(bag, Vector3(BL * sx, 0, 0), Vector3.BACK, Vector3.UP, Vector3(sx, 0, 0), [Vector2(zs[i], y0), Vector2(zs[i + 1], y0), Vector2(zs[i + 1], y1), Vector2(zs[i], y1)], rng.randf_range(0.0, 0.012), tint.call(), next.call(), rng, shade.call(y0 + 0.2))
+					var m0 := clampf(zs[i], -deep, deep)
+					var m1 := clampf(zs[i + 1], -deep, deep)
+					var m2 := y1 - (0.022 if top else 0.0)
+					_ashlar(bag, Vector3(BL * sx, 0, 0), Vector3.BACK, Vector3.UP, Vector3(sx, 0, 0), [Vector2(zs[i], y0), Vector2(zs[i + 1], y0), Vector2(zs[i + 1], y1), Vector2(zs[i], y1)], rng.randf_range(0.0, 0.012), tint.call(), next.call(), rng, shade.call(y0 + 0.2), 0.008,
+							[Vector2(m0, f0), Vector2(m1, f0), Vector2(m1, m2), Vector2(m0, m2)])
 				last = zs
+		# under it, between the arches: a slope can fall away beneath its edge
+		for seg: Array in [[-BL, -AX - R], [-AX + R, AX - R], [AX + R, BL]]:
+			_mortar(bag, [Vector3(seg[0], 0, -BF), Vector3(seg[1], 0, -BF), Vector3(seg[1], 0, BF), Vector3(seg[0], 0, BF)], Vector3.DOWN, 0.3)
 		# the deck: flags in rows across it, worn hollow and dirty at their edges
 		var xs := []
 		for q in 13:
@@ -2185,7 +2293,7 @@ static func _bridge(root: Node3D, id: String) -> void:
 					var l: float = float(e[3]) * (1.0 - 0.6 * f * f) * rng.randf_range(0.65, 1.15)
 					if absf(absf(gx) - AX) < R1:
 						l = minf(l, 0.7)
-					_vine(green, Vector3(gx, float(deck.call(gx)) + 0.3, (P1 + 0.05) * float(e[1])), Vector3(0, 0, e[1]), l + 0.12, rng, BW + 0.012 - P1 - 0.05, rng.randf_range(0.1, 0.26), (float(deck.call(gx + 0.15)) - float(deck.call(gx - 0.15))) / 0.3)
+					_vine(green, Vector3(gx, float(deck.call(gx)) + 0.3 + 0.005 * (q % 3), (P1 + 0.05) * float(e[1])), Vector3(0, 0, e[1]), l + 0.12, rng, BW + 0.012 - P1 - 0.05, rng.randf_range(0.1, 0.26), (float(deck.call(gx + 0.15)) - float(deck.call(gx - 0.15))) / 0.3)
 		, Transform3D(Basis(Vector3.UP, deg_to_rad(60.0 if worn else -60.0)), Vector3.ZERO), false)
 
 
