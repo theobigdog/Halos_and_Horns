@@ -51,18 +51,11 @@ static func _j(from: Vector3, out: float, r: float, lift: float, bar: float) -> 
 	return pts
 
 
-# A screw with a slot across it (its head two halves with the cut between), standing on y = 0 of xf.
+# A screw with a slot across it, standing on y = 0 of xf.
 static func _slotted(k: Dictionary, bucket: String, xf: Transform3D, r: float, col: Color) -> void:
 	var b := F._b(k, bucket)
-	var steel := bucket == "x_steel"
-	var o := {"al": 0.4, "bev": 0.0, "metres": true} if steel else {"bev": 0.0, "fade": 0.0}
-	F._spin(b, xf, [[r, -0.0004], [r, r * 0.16], [r * 0.93, r * 0.24], [0.0, r * 0.24, col.darkened(0.6)]], 16, col, o)
-	for s: float in [-1.0, 1.0]:
-		var half := []
-		for i in 9:
-			var a := lerpf(0.17, PI - 0.17, i / 8.0)
-			half.append(Vector2(cos(a), sin(a) * s) * r * 0.92)
-		F._cast(b, xf, F._outline(half), [[0.0, r * 0.22], [r * 0.1, r * 0.4], [r * 0.3, r * 0.5]], col, o)
+	F._spin(b, xf, [[r, -0.0004], [r, r * 0.18], [r * 0.9, r * 0.36], [r * 0.62, r * 0.47], [0.0, r * 0.5]], 16, col, {"al": 0.4, "bev": 0.0, "metres": true} if bucket == "x_steel" else {"bev": 0.0, "fade": 0.0})
+	F._mark(b, xf * F._at(0.0, r * 0.5 + 0.0003, 0.0), r * 1.45, r * 0.25, false, Color(col.darkened(0.78), 1.0))
 
 
 # A backplate `w` wide and `h` high drawn out to an ogee point top and bottom, its middle at height y, its face at z.
@@ -102,7 +95,7 @@ static func _wall(k: Dictionary) -> void:
 static func _coat(k: Dictionary) -> void:
 	var b := F._b(k, "x_steel")
 	var brass := {"al": 0.5, "bev": 0.0005, "metres": true}
-	F._cast(b, Transform3D(F.WALL, Vector3(0, 0.09, 0)), F._scooped(0.16, 0.1, 0.017), [[0.0, 0.0], [0.0, 0.0042], [0.0014, 0.0056], [0.0042, 0.0056], [0.0052, 0.0046], [0.0068, 0.0046], [0.0092, 0.0072], [0.016, 0.0072]], BRASS, brass)
+	F._cast(b, Transform3D(F.WALL, Vector3(0, 0.09, 0)), F._scooped(0.16, 0.1, 0.017), [[0.0, 0.0], [0.0, 0.0042], [0.0012, 0.0056], [0.0032, 0.0056], [0.004, 0.0046], [0.005, 0.0046], [0.0068, 0.0072], [0.0072, 0.0072]], BRASS, brass)
 	for x: float in [-0.0645, 0.0645]:
 		_slotted(k, "x_steel", Transform3D(F.WALL, Vector3(x, 0.09, 0.0072)) * F._at(0, 0, 0, 0.5 if x < 0.0 else -0.9), 0.0062, BRASS.darkened(0.08))
 	_slotted(k, "x_steel", Transform3D(F.WALL, Vector3(0, 0.09, 0.0072)) * F._at(0, 0, 0, 1.3), 0.0062, BRASS.darkened(0.08))
@@ -206,9 +199,8 @@ static func _bracket(k: Dictionary) -> void:
 	var ring := F._arc3(Vector3(0, 0.3345, 0.49), Vector3.RIGHT, Vector3.UP, 0.0205, 0.0, TAU, 18)
 	ring.pop_back()
 	F._round(b, Transform3D(), ring, 0.0042, 8, Color(IRON_L, 0.7), {"closed": true, "side": Vector3.BACK})
-	var hook := F._arc3(Vector3(0, 0.3035, 0.4945), Vector3(0, 0, 1), Vector3.UP, 0.0115, -PI * 0.5, PI * 1.15, 12)
-	hook.reverse()
-	hook.append_array(_bend([Vector3(0, 0.279, 0.4985), Vector3(0, 0.235, 0.5), Vector3(0, 0.15, 0.5), Vector3(0, 0.085, 0.5)], 3))
+	var hook := F._arc3(Vector3(0, 0.3035, 0.4885), Vector3(0, 0, 1), Vector3.UP, 0.0115, PI * 1.55, 0.0, 12)
+	hook.append_array(_bend([Vector3(0, 0.285, 0.5), Vector3(0, 0.235, 0.5), Vector3(0, 0.15, 0.5), Vector3(0, 0.085, 0.5)], 3))
 	var low := hook.size()
 	hook.append_array(F._arc3(Vector3(0.028, 0.045, 0.5), Vector3.RIGHT, Vector3.UP, 0.028, PI, TAU, 12))
 	hook.append_array([Vector3(0.0572, 0.06, 0.5), Vector3(0.0592, 0.0745, 0.5)])
@@ -264,7 +256,7 @@ static func _rail(k: Dictionary) -> void:
 		F._spin(b, Transform3D(F.WALL, Vector3(x, 0.24, 0)), [[0.0165, 0.0068], [0.0165, 0.0095], [0.0125, 0.0125], [0.0, 0.0125]], 20, IRON, IRONED)
 		F._round(b, Transform3D(), _bend([Vector3(x, 0.24, 0.006), Vector3(x, 0.241, 0.05), Vector3(x, 0.2465, 0.082), Vector3(x, 0.2595, 0.104)], 4), [0.0102, 0.0096, 0.009, 0.0086, 0.0084, 0.0082, 0.0082, 0.0082, 0.0082, 0.0084, 0.0086, 0.0088, 0.0092], 12, Color(IRON, 0.8))
 		F._spin(b, F._axis(Vector3(x - 0.0095, 0.265, 0.11), Vector3.RIGHT), [[0.0112, 0.0], [0.0158, 0.0], [0.0158, 0.019], [0.0112, 0.019]], 20, IRON_L, {"bev": 0.0012, "fade": 0.003, "cap": false})
-	F._round(st, Transform3D(), [Vector3(-0.546, 0.265, 0.11), Vector3(-0.2, 0.265, 0.11), Vector3(0.2, 0.265, 0.11), Vector3(0.546, 0.265, 0.11)], 0.011, 18, STEEL, {"uv": 1})
+	F._round(st, Transform3D(), [Vector3(-0.546, 0.265, 0.11), Vector3(-0.2, 0.265, 0.11), Vector3(0.2, 0.265, 0.11), Vector3(0.546, 0.265, 0.11)], 0.011, 18, STEEL, {"uv": 1, "ends": [1, 1]})
 	for s: float in [-1.0, 1.0]:
 		F._spin(st, F._axis(Vector3(s * 0.5395, 0.265, 0.11), Vector3(s, 0, 0)), [[0.0108, 0.0], [0.0142, 0.0008], [0.0142, 0.0036], [0.0102, 0.0052], [0.0132, 0.0084], [0.0168, 0.0148], [0.0172, 0.0195], [0.0152, 0.0252], [0.0102, 0.0292], [0.0042, 0.0306], [0.0, 0.0308]], 14, STEEL, bright)
 	for x: float in [-0.32, 0.0, 0.32]:

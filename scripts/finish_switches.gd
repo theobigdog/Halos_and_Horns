@@ -256,6 +256,8 @@ static func _press(b: Bag, xf: Transform3D, ring: Array, rows: Array, col: Color
 			if not chips.is_empty() and r > 0 and r <= upto:
 				var s := chips[i % m]
 				d += (s - 1.0) * minf(d, bev)
+				if upto + 1 < rows.size():   # (a deep chip stops short of the next row that has none)
+					d = minf(d, float(rows[upto + 1][0]) - 0.0004)
 				y = top - (top - y) * s
 			var p := _in(e, d)
 			if i > 0:
@@ -418,8 +420,12 @@ static func _prof(pts: Array, opt := {}) -> Array:
 	return rows
 
 
+# (Closed underneath too, unless it is a ring: a back can be seen in Creative.)
 static func _cast(b: Bag, xf: Transform3D, ring: Array, pts: Array, col: Color, opt := {}) -> void:
-	_press(b, xf, ring, _prof(pts, opt), col, opt)
+	var o := opt.duplicate()
+	if opt.get("cap", true) and not opt.has("foot"):
+		o["foot"] = true
+	_press(b, xf, ring, _prof(pts, opt), col, o)
 
 
 # Turned: pts [[radius, height, colour?], ...] up the outside, n round.
@@ -431,6 +437,8 @@ static func _spin(b: Bag, xf: Transform3D, pts: Array, n: int, col: Color, opt :
 	for p: Array in pts:
 		q.append([big - float(p[0])] + p.slice(1))
 	var o := opt.duplicate()
+	if opt.get("cap", true) and not opt.has("foot") and float(pts[0][0]) > 0.0001:
+		o["foot"] = true
 	if float(pts[pts.size() - 1][0]) < 0.0001:
 		o["cap"] = false
 	_press(b, xf, _circle(big, n), _prof(q, opt), col, o)
@@ -560,7 +568,7 @@ static func _forge(b: Bag, xf: Transform3D, pts: Array, half, bev: float, col: C
 
 static func _hexbolt(k: Dictionary, xf: Transform3D, r: float, col := STEEL) -> void:
 	var b := _b(k, "x_steel")
-	_spin(b, xf, [[r * 1.55, -0.0003], [r * 1.55, r * 0.2], [r * 0.9, r * 0.2]], 14, col.darkened(0.2), {"al": 0.1, "bev": 0.0003, "cap": false, "metres": true})
+	_spin(b, xf, [[r * 1.55, -0.0003], [r * 1.55, r * 0.2], [0.0, r * 0.2]], 14, col.darkened(0.2), {"al": 0.1, "bev": 0.0003, "metres": true})
 	var hex := []
 	for i in 6:
 		hex.append(Vector2(cos(TAU * i / 6.0), sin(TAU * i / 6.0)) * r)
@@ -611,7 +619,7 @@ static func _board(b: Bag, x0: float, x1: float, y0: float, y1: float, z: float,
 	b.grain = 0.0 if along else PI * 0.5
 	var ring := _poly([Vector2(x0, -y1), Vector2(x1, -y1), Vector2(x1, -y0), Vector2(x0, -y0)], 0.06)
 	_press(b, Transform3D(WALL, Vector3.ZERO), ring, [[0.0, 0.0, 0.0, 1.0, 0.8], [0.0, z - 0.003, 0.0, 0.5, 0.2], [0.0, z - 0.003, 0.5, 0.0, 0.0], [0.003, z, 0.5, 0.0, 0.0], [0.003, z, 1.0, 0.2, 0.0], [0.012, z, 1.0, 1.0, 0.0]],
-			col, {"seed": seed, "chips": _chips(ring, seed, 0.45, 0.08), "bev": 0.003, "top": z})
+			col, {"seed": seed, "chips": _chips(ring, seed, 0.45, 0.08), "bev": 0.003, "top": z, "foot": true})
 	b.grain = 0.0
 
 
@@ -721,7 +729,7 @@ static func _plate_old(fixed: Dictionary, move: Dictionary, c: Dictionary, mk: S
 				[Vector2(j1 + g, O), Vector2(O - g * 1.5, O), Vector2(I - g * 1.5, I), Vector2(j1 + g, I)]]
 		for i in 3:
 			var sd := _h(s * 3 + i, 0.5)
-			_block(fs, side, three[i], 0.0, 0.0245 + 0.0025 * _h(s * 3 + i, 0.9), 0.0048, stone.darkened(0.1).lerp(stone.lightened(0.06), sd), sd)
+			_block(fs, side, three[i], 0.0, 0.0245 + 0.0025 * _h(s * 3 + i, 0.9), 0.0048, stone.darkened(0.1).lerp(stone.lightened(0.06), sd), sd, 0.07, 0.003 if s == 1 and i == 0 else 0.009, 0.1 if s == 1 and i == 0 else 0.35)
 		# a butterfly cramp let in across each mitre
 		var cr := side * Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3((O + I) * 0.5, 0.0, (O + I) * 0.5))
 		for e: float in [-1.0, 1.0]:
@@ -921,7 +929,7 @@ static func _button_old(fixed: Dictionary, move: Dictionary, c: Dictionary, mk: 
 	var fs := _b(fixed, "sw_stone")
 	var ring := _rect(0.24, 0.24, 0.03)
 	_press(fs, to, ring, [[0.0, 0.0, 0.0, 1.0, 0.9], [0.0, 0.0505, 0.0, 0.35, 0.15], [0.0, 0.0505, 0.5, 0.0, 0.0], [0.0045, 0.055, 0.5, 0.0, 0.0], [0.0045, 0.055, 1.0, 0.1, 0.0], [0.0115, 0.055, 1.0, 1.0, 0.0]],
-			stone, {"seed": 0.42, "chips": _chips(ring, 0.42, 0.45, 0.12), "bev": 0.0045, "top": 0.055, "last": 4, "cap": false})
+			stone, {"seed": 0.42, "chips": _chips(ring, 0.42, 0.45, 0.12), "bev": 0.0045, "top": 0.055, "last": 4, "cap": false, "foot": true})
 	var sq := _rect(0.24, 0.24)
 	_press(fs, to, sq, [[0.0115, 0.055, 1.0, 1.0, 0.0], [0.0205, 0.055, 1.0, 0.8, 0.0], [0.0235, 0.055, 1.0, 0.1, 0.0], [0.0235, 0.055, 1.5, 0.1, 0.2], [0.0265, 0.052, 1.5, 1.0, 1.0], [0.0265, 0.052, 1.0, 1.0, 1.0], [0.041, 0.052, 1.0, 1.0, 1.0], [0.041, 0.052, 0.0, 1.0, 0.9],
 			[0.041, 0.0585, 0.0, 0.2, 0.1], [0.041, 0.0585, 0.5, 0.0, 0.0], [0.0426, 0.0601, 0.5, 0.0, 0.0], [0.0426, 0.0601, 1.0, 0.2, 0.2], [0.0455, 0.0601, 1.0, 1.0, 0.9], [0.0455, 0.0601, 0.15, 1.0, 0.8], [0.0462, 0.0648, 0.2, 0.6, 0.0], [0.0482, 0.0678, 0.6, 0.1, 0.0], [0.0515, 0.069, 1.0, 0.0, 0.0],
@@ -1044,7 +1052,7 @@ static func _lever_wall_old(fixed: Dictionary, move: Dictionary, c: Dictionary, 
 	_board(fw, 0.0415, 0.12, 0.003, 0.4195, 0.039, wood.lightened(0.04), 0.83)
 	var fm := _b(fixed, mk)
 	var to := Transform3D(WALL, Vector3(0.0, 0.21, 0.0))
-	_cast(fm, to, _scooped(0.12, 0.32, 0.02), [[0.0, 0.038], [0.0, 0.0475], [0.02, 0.0475]], metal, {"bev": 0.0016, "fade": 0.006, "seed": 0.3})
+	_cast(fm, to, _scooped(0.12, 0.32, 0.02), [[0.0, 0.038], [0.0, 0.0475], [0.0088, 0.0475]], metal, {"bev": 0.0016, "fade": 0.006, "seed": 0.3})
 	_cast(fm, to, _rect(0.04, 0.2), [[0.0, 0.047], [0.0, 0.0508], [0.0045, 0.0508], [0.0045, 0.0478]], metal.lightened(0.04), {"bev": 0.0009, "cap": false, "seed": 0.6})
 	_press(_b(fixed, "x_plastic"), to, _rect(0.032, 0.192), [[0.0, 0.0477, 1.0, 0.0, 0.0]], Color(0.025, 0.022, 0.02, 0.0))
 	for q: Vector2 in [Vector2(-0.043, 0.09), Vector2(0.043, 0.09), Vector2(-0.043, 0.33), Vector2(0.043, 0.33), Vector2(-0.043, 0.152), Vector2(0.043, 0.152)]:
@@ -1096,7 +1104,7 @@ static func _lever_floor_old(fixed: Dictionary, move: Dictionary, c: Dictionary,
 		_cast(fs, side, _rect(w, 0.108), [[0.0, -0.001], [0.0, 0.0062], [0.0115, 0.0062], [0.0145, 0.0003]], stone.lightened(0.02), {"bev": 0.0016, "fade": 0.004, "seed": 0.3 + 0.1 * s, "cap": false})
 		_cast(fs, side, _poly([Vector2(-0.052, 0), Vector2(0, -0.036), Vector2(0.052, 0), Vector2(0, 0.036)]), [[0.0, -0.001], [0.0, 0.0035], [0.0125, 0.0095], [0.016, 0.0095]], stone.lightened(0.05), {"bev": 0.0014, "fade": 0.004, "seed": 0.7 + 0.05 * s})
 	var fm := _b(fixed, mk)
-	_cast(fm, T, _scooped(0.14, 0.32, 0.02), [[0.0, 0.319], [0.0, 0.3325], [0.02, 0.3325]], metal, {"bev": 0.0018, "fade": 0.007, "seed": 0.3})
+	_cast(fm, T, _scooped(0.14, 0.32, 0.02), [[0.0, 0.319], [0.0, 0.3325], [0.0088, 0.3325]], metal, {"bev": 0.0018, "fade": 0.007, "seed": 0.3})
 	_cast(fm, T, _rect(0.056, 0.25), [[0.0, 0.332], [0.0, 0.3362], [0.005, 0.3362], [0.005, 0.3328]], metal.lightened(0.04), {"bev": 0.001, "cap": false, "seed": 0.6})
 	_press(_b(fixed, "x_plastic"), T, _rect(0.047, 0.241), [[0.0, 0.3327, 1.0, 0.0, 0.0]], Color(0.025, 0.022, 0.02, 0.0))
 	for q: Vector2 in [Vector2(-0.052, -0.115), Vector2(0.052, -0.115), Vector2(-0.052, 0.115), Vector2(0.052, 0.115)]:
@@ -1368,7 +1376,7 @@ static func _wheel_old(fixed: Dictionary, move: Dictionary, c: Dictionary, mk: S
 	mw.grain = 0.0
 	var mm := _b(move, mk)
 	var face := Transform3D(WALL, Vector3.ZERO)
-	_cast(mm, face, _circle(0.184, 60), [[0.0, 0.0125], [0.0, 0.0142], [0.0072, 0.0142], [0.0072, 0.0125]], metal, {"bev": 0.0005, "fade": 0.002, "cap": false})
+	_cast(mm, face, _circle(0.184, 60), [[0.0, 0.0125], [0.0, 0.0142], [0.0072, 0.0142], [0.0072, 0.0125], [0.0, 0.0125]], metal, {"bev": 0.0005, "fade": 0.002, "cap": false})
 	for s in 6:
 		for e: float in [-0.055, 0.055]:
 			var a := TAU * (s + 0.5) / 6.0 + e
@@ -1378,7 +1386,7 @@ static func _wheel_old(fixed: Dictionary, move: Dictionary, c: Dictionary, mk: S
 		var d := Vector3(cos(a), sin(a), 0.0)
 		mw.grain = a
 		var sd := _h(s, 0.15)
-		_spin(mw, _axis(Vector3.ZERO, d), [[0.0115, 0.03], [0.0115, 0.05], [0.0142, 0.053], [0.0142, 0.0575], [0.0092, 0.061], [0.0092, 0.063], [0.0118, 0.07], [0.0135, 0.083], [0.0125, 0.1], [0.0098, 0.122], [0.0086, 0.1365], [0.0086, 0.1385], [0.0125, 0.1415], [0.0125, 0.146], [0.01, 0.149], [0.01, 0.167]], 12, pale, {"bev": 0.0, "fade": 0.0, "seed": sd, "cap": false})
+		_spin(mw, _axis(Vector3.ZERO, d), [[0.0, 0.03], [0.0115, 0.03], [0.0115, 0.05], [0.0142, 0.053], [0.0142, 0.0575], [0.0092, 0.061], [0.0092, 0.063], [0.0118, 0.07], [0.0135, 0.083], [0.0125, 0.1], [0.0098, 0.122], [0.0086, 0.1365], [0.0086, 0.1385], [0.0125, 0.1415], [0.0125, 0.146], [0.01, 0.149], [0.01, 0.167]], 12, pale, {"bev": 0.0, "fade": 0.0, "seed": sd, "cap": false})
 		_spin(mw, _axis(Vector3.ZERO, d), [[0.0105, 0.193], [0.0105, 0.1975], [0.0148, 0.2], [0.0148, 0.204], [0.0098, 0.2075], [0.0098, 0.2095], [0.0118, 0.218], [0.0155, 0.232], [0.0188, 0.2455], [0.0188, 0.2535], [0.0155, 0.2625], [0.0085, 0.2685], [0.0, 0.27]], 12, pale.lightened(0.05), {"bev": 0.0, "fade": 0.0, "seed": sd + 0.3})
 	mw.grain = 0.0
 	# the hub: an iron cap with a six-pointed star cut on it
