@@ -34,7 +34,7 @@ const ROWS := ["border:border_cottages", "border:border_cottages+rough", "border
 const ROW_LENGTHS := [12.0, 20.0, 31.0, 13.0]
 
 const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", "demon_school", "ruin",
-		"cottage", "townhouse", "shop", "barn", "tavern", "computer_shop", "pawn_shop", "forge", "laundromat", "crooked_crypt", "cloister", "lighthouse", "darkhouse", "halo_cafe", "butcher_shop",
+		"cottage", "townhouse", "shop", "barn", "tavern", "log_lodge", "computer_shop", "pawn_shop", "forge", "laundromat", "crooked_crypt", "cloister", "lighthouse", "darkhouse", "halo_cafe", "butcher_shop",
 		"hell_gate", "pearly_gates",   # (Dec 20: the two gates, solid but walked through)
 		"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles",
 		"sconce_medieval_mirror",

@@ -156,6 +156,84 @@ func around(ids: Array, x: float, z: float, r0: float, r1: float, clear := 0.45)
 			said.append("no room for %s round %.1f, %.1f" % [id, x, z])
 
 
+# --- goods inside a walk-in building
+# stand() puts a copy off to the side; two physics frames later fill() feels its shelves, tables and counters with rays and puts out `many` of
+# `ids` in turn, wherever one fits: a flat top `low` to `high` m up under all of it, nothing in its way, 0.6 m from the next, looking into the room.
+var copies := {}   # name -> [kind, where the copy stands, x, z, yaw, [Vector2, ...] of what is in it]
+
+func stand(name: String, kind: String, look: int, x: float, z: float, yaw: float, tree: SceneTree) -> void:
+	var node: Node3D = HB.make(kind, look)
+	node.position = Vector3(60.0 * copies.size(), 0, 500)
+	tree.root.add_child(node)
+	copies[name] = [kind, node.position, x, z, yaw, []]
+
+
+func fill(name: String, many: int, ids: Array, tree: SceneTree, low := 0.35, high := 1.6) -> void:
+	var q: Array = copies[name]
+	var o: Vector3 = q[1]
+	var space := tree.root.get_world_3d().direct_space_state
+	var box: Array = load("res://scripts/perf.gd").INSIDE[q[0]]
+	var spots := []
+	var x: float = box[0] + 0.2
+	while x < box[1] - 0.2:
+		var z: float = box[2] + 0.2
+		while z < box[3] - 0.2:
+			for y in [2.2, 1.8, 1.45, 1.1, 0.75, 0.4]:
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3(x, y, z), o + Vector3(x, y - 0.42, z)))
+				if not hit.is_empty() and hit["normal"].y > 0.99 and hit["position"].y - o.y >= low and hit["position"].y - o.y < high:
+					spots.append(Vector3(x, hit["position"].y - o.y, z))
+			z += 0.12
+		x += 0.12
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(name)
+	for i in range(spots.size() - 1, 0, -1):
+		var j := dice.randi_range(0, i)
+		var t: Vector3 = spots[i]
+		spots[i] = spots[j]
+		spots[j] = t
+	var done := 0
+	for at: Vector3 in spots:
+		if done >= many:
+			break
+		var id: String = ids[done % ids.size()]
+		var s := size_of(id)
+		var yaw := 0.0
+		if absf(at.x) / box[1] > absf(at.z) / box[3]:
+			yaw = 270.0 if at.x > 0.0 else 90.0
+			s = Vector3(s.z, s.y, s.x)
+		elif at.z > 0.0:
+			yaw = 180.0
+		if q[5].any(func(v): return v.distance_to(Vector2(at.x, at.z)) < 0.6):
+			continue
+		var flat := true
+		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			var c := o + at + Vector3(d.x * s.x * 0.46, 0.1, d.y * s.z * 0.46)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(c, c - Vector3(0, 0.2, 0)))
+			flat = flat and not hit.is_empty() and absf(hit["position"].y - o.y - at.y) < 0.012
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(s.x + 0.04, s.y + 0.04, s.z + 0.04)
+		var room := PhysicsShapeQueryParameters3D.new()
+		room.shape = shape
+		room.transform = Transform3D(Basis.IDENTITY, o + at + Vector3(0, s.y * 0.5 + 0.04, 0))
+		if not flat or not space.intersect_shape(room, 1).is_empty():
+			continue
+		q[5].append(Vector2(at.x, at.z))
+		var w := Vector2(q[2], q[3]) + Vector2(at.x, at.z).rotated(-deg_to_rad(q[4]))
+		prop(id, w.x, w.y, fposmod(yaw + q[4], 360.0), snappedf(at.y, 0.01))
+		done += 1
+	if done < many:
+		said.append("only %d of %d goods fit in %s" % [done, many, name])
+
+
+func size_of(id: String) -> Vector3:
+	var t: Dictionary = PropLib.TYPES.get(id, {})
+	if t.has("size"):
+		return t["size"]
+	if t.get("shape") in ["cylinder", "sphere"]:
+		return Vector3(t["radius"] * 2.0, t.get("height", t["radius"] * 2.0), t["radius"] * 2.0)
+	return Models.size(id)
+
+
 func light(x: float, y: float, z: float, color := "#ffd9a0", reach := 9.0, energy := 1.6, always := true) -> void:
 	pieces.append({"type": "light", "pos": _at(x, y, z), "color": color, "range": reach, "energy": energy, "always": always})
 

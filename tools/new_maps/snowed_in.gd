@@ -1,22 +1,28 @@
-# Snowed In (Dec 23 2026), a rough layout: a mountain hamlet on Christmas eve, dusk, snow, 68 m across.
+# Snowed In (Dec 23 2026): a mountain hamlet on a winter's eve, dusk, snow, 68 m across.
 #   godot --headless --path . -s res://tools/new_maps/snowed_in.gd
 # A frozen pond in the middle with the houses round it, all facing the ice: tavern north, barn north-east, sawmill east, cottages and small
-# houses the rest. A big lit pine between tavern and pond, a fire with a ring of benches on the south shore (angels start behind it), a
+# houses the rest. The decorated tree with its presents between tavern and pond, a fire with a ring of benches on the south shore (angels start behind it), a
 # snowball fight west, snowy hedges making back yards with a way through each, a wall of dark firs round it all.
-# The game lays snow on models (the village houses, trees, lamps) but not on walk-in buildings: their roofs get slabs of "block" here (_drift).
 extends SceneTree
 
 const HALF := 34.0
 const WARM := "#ffb765"
-const SNOW := "#eef3fb"
 const POND := Vector2(0.5, 1.0)
 var k
 
 
 func _initialize() -> void:
-	k = load("res://tools/new_maps/kit.gd").new("Snowed In", HALF, 2412, {"time": "dusk", "weather": "snow", "backdrop": "mountains",
+	k = load("res://tools/new_maps/kit.gd").new("Snowed In", HALF, 2412, {"time": "dusk", "weather": "snow", "snowed": true, "backdrop": "mountains",
 			"ground_color": "#dfe6ee", "wall_color": "#8a93a5"})
 	k.starts(Vector2(0.5, 27.0), Vector2(3.5, -28.0))
+	var c := [[-19.5, -17.0, 1], [-20.5, 17.5, 0]]
+	k.stand("tavern", "tavern", 1, 1.5, -20.1, 0, self)
+	k.stand("cottage west", "cottage", 1, c[0][0], c[0][1], _to_pond(c[0][0], c[0][1]), self)
+	k.stand("cottage south", "cottage", 0, c[1][0], c[1][1], _to_pond(c[1][0], c[1][1]), self)
+	k.stand("cabin", "log_lodge", 1, -24.6, 0.4, 90, self)
+	k.stand("barn", "barn", 0, 20.0, -16.8, _to_pond(20.0, -16.8), self)
+	for i in 4:
+		await physics_frame
 	_pond()
 	_houses()
 	_fire(0.5, 16.6)
@@ -26,7 +32,9 @@ func _initialize() -> void:
 	_lamps()
 	_snowmen()
 	_small_things()
+	_indoors()
 	k.save("snowed_in")
+	load("res://scripts/bg_tasks.gd").finish_all()
 	quit()
 
 
@@ -50,27 +58,6 @@ func _to_pond(x: float, z: float) -> float:
 # Where a spot in a building's own metres is on the map.
 func _on(x: float, z: float, yaw: float, at: Vector3) -> Vector3:
 	return Vector3(x, 0, z) + Basis(Vector3.UP, deg_to_rad(yaw)) * at
-
-
-# A slab of snow on a roof: from `top` to `low` down the slope (in the building's own metres), `wide` across it.
-func _drift(x: float, z: float, yaw: float, top: Vector3, low: Vector3, wide: float, thick := 0.13) -> void:
-	var down := low - top
-	var tilt := Vector3.ZERO
-	var size := Vector3.ZERO
-	var up: Vector3
-	if absf(down.z) > absf(down.x):   # (slopes along the building's z: tilt about its x)
-		var a := atan2(-down.y, absf(down.z)) * signf(down.z)
-		tilt = Vector3(rad_to_deg(a), yaw, 0)
-		size = Vector3(wide, thick, down.length())
-		up = Vector3(0, cos(a), sin(a))
-	else:
-		var a := -atan2(-down.y, absf(down.x)) * signf(down.x)
-		tilt = Vector3(0, yaw, rad_to_deg(a))
-		size = Vector3(down.length(), thick, wide)
-		up = Vector3(-sin(a), cos(a), 0)
-	var c := _on(x, z, yaw, (top + low) * 0.5 + up * (thick * 0.5 - 0.02))
-	k.other({"type": "block", "pos": [snappedf(c.x, 0.001), snappedf(c.y, 0.001), snappedf(c.z, 0.001)], "size": [size.x, size.y, size.z],
-			"rot": [snappedf(tilt.x, 0.01), snappedf(tilt.y, 0.01), snappedf(tilt.z, 0.01)], "color": SNOW})
 
 
 # ---------------------------------------------------------------- the pieces
@@ -105,9 +92,6 @@ func _houses() -> void:
 	for c: Array in [[-19.5, -17.0, 1], [-20.5, 17.5, 0]]:
 		var yaw := _to_pond(c[0], c[1])
 		k.b("cottage", c[0], c[1], yaw, {"look": c[2]})
-		for s: float in [-1.0, 1.0]:
-			_drift(c[0], c[1], yaw, Vector3(0, 6.02, 0.36 * s), Vector3(0, 4.80, 1.72 * s), 5.9)
-			_drift(c[0], c[1], yaw, Vector3(0, 4.80, 1.72 * s), Vector3(0, 3.42, 3.25 * s), 7.4)
 		var door := _on(c[0], c[1], yaw, Vector3(-0.4, 2.2, 4.4))
 		k.light(door.x, door.y, door.z, WARM, 8.0, 1.8)
 		k.light(c[0], 2.2, c[1], WARM, 7.0, 2.0)
@@ -115,13 +99,11 @@ func _houses() -> void:
 		k.fx("smoke", pot.x, pot.y, pot.z, {"scale": 0.8})
 	var by := _to_pond(20.0, -16.8)
 	k.b("barn", 20.0, -16.8, by, {"look": 0})
-	for s: float in [-1.0, 1.0]:
-		_drift(20.0, -16.8, by, Vector3(0.25 * s, 10.03, 0), Vector3(3.0 * s, 8.65, 0), 10.5)
-		_drift(20.0, -16.8, by, Vector3(3.0 * s, 8.65, 0), Vector3(5.35 * s, 5.48, 0), 10.5)
 	var bd := _on(20.0, -16.8, by, Vector3(0, 3.0, 6.4))
 	k.light(bd.x, bd.y, bd.z, WARM, 10.0, 2.0)
+	k.b("log_lodge", -24.6, 0.4, 90, {"look": 1})
 	# the village's own houses (solid; the game snows on these)
-	for h: Array in [["medieval/building_home_B_blue", -26.0, 0.5], ["medieval/building_home_A_blue", -11.5, 23.5], ["medieval/building_lumbermill_blue", 25.0, 2.0],
+	for h: Array in [["medieval/building_home_A_blue", -11.5, 23.5], ["medieval/building_lumbermill_blue", 25.0, 2.0],
 			["medieval/building_home_B_blue", 21.0, 18.0], ["medieval/building_home_A_blue", 12.0, 24.5], ["medieval/building_church_blue", -9.6, -21.6]]:
 		var yaw := _to_pond(h[1], h[2])
 		k.m(h[0], h[1], h[2], yaw)
@@ -164,8 +146,8 @@ func _hedges() -> void:
 
 
 func _pines() -> void:
-	# the one that will be the decorated tree, at the head of the pond (the game's own lights and star on it already)
-	k.m("halloween/tree_pine_green_large", 1.0, -10.6, 15, {"scale": 1.45, "pad": 0.4})
+	k.b("winter_tree", 1.0, -10.6, 0, {"look": 0, "pad": 0.2})   # the decorated tree, at the head of the pond
+	k.light(1.0, 2.4, -7.6, WARM, 8.0, 1.6)
 	var P := "halloween/tree_pine_green_"
 	for t: Array in [["large", -13.4, -26.8], ["large", 12.0, -27.6], ["medium", -27.4, -21.8], ["large", -27.2, -12.6], ["medium", -13.0, -6.6], ["large", -27.4, 11.6],
 			["medium", -28.2, 24.4], ["large", -22.4, 26.8], ["small", -5.8, 22.4], ["medium", 27.6, 13.8], ["large", 27.4, 22.6], ["medium", 17.0, 27.6],
@@ -176,9 +158,20 @@ func _pines() -> void:
 
 
 func _lamps() -> void:
-	for l: Array in [[-6.0, -13.2, 0], [8.0, -13.0, 0], [-11.6, -11.9, 45], [-16.4, 2.6, 90], [-13.6, 17.8, 130], [-5.6, 13.6, 180], [6.8, 12.4, 180], [15.6, 6.0, 270], [16.6, -4.6, 270], [4.6, 22.8, 180], [-20.0, -4.6, 90], [20.6, 12.0, 230]]:
+	for l: Array in [[-6.0, -13.2, 0], [8.0, -13.0, 0], [-11.6, -11.9, 45], [-16.4, 2.6, 90], [-13.6, 17.8, 130], [15.6, 6.0, 270], [16.6, -4.6, 270], [-16.6, -5.2, 90], [20.6, 12.0, 230]]:
 		k.m("halloween/post_lantern_base", l[0], l[1], l[2], {"pad": 0.2})
 		k.light(l[0], 2.3, l[1], WARM, 8.0, 1.6)
+
+
+	# six more in a ring round the fire, a string of lights from each to the next
+	for i in 6:
+		var a := Vector2.from_angle(deg_to_rad(30.0 + 60.0 * i)) * 6.0
+		var b := Vector2.from_angle(deg_to_rad(90.0 + 60.0 * i)) * 6.0
+		k.m("halloween/post_lantern_base", 0.5 + a.x, 16.6 + a.y, fposmod(270.0 - (30.0 + 60.0 * i), 360.0), {"pad": 0.2})
+		if i % 2 == 0:
+			k.light(0.5 + a.x, 2.3, 16.6 + a.y, WARM, 8.0, 1.6)
+		var c := (a + b) * 0.5
+		k.other({"type": "building", "kind": "light_string", "look": 0, "pos": [snappedf(0.5 + c.x, 0.01), 2.3, snappedf(16.6 + c.y, 0.01)], "rot": [0, fposmod(-120.0 - 60.0 * i, 360.0), 0]})
 
 
 func _snowmen() -> void:
@@ -199,7 +192,7 @@ func _snowmen() -> void:
 
 func _small_things() -> void:
 	# the woodpiles: at the sawmill, behind the houses
-	for w: Array in [[18.4, 8.0, 20], [-27.2, -6.0, 20], [-26.6, 20.2, 80], [15.4, -24.6, 5], [-22.8, -23.8, 10], [-6.4, 27.8, 0]]:
+	for w: Array in [[18.4, 8.0, 20], [-28.6, -8.4, 100], [-26.6, 20.2, 80], [15.4, -24.6, 5], [-22.8, -23.8, 10], [-6.4, 27.8, 0]]:
 		k.m("medieval/resource_lumber", w[0], w[1], w[2], {"scale": 0.8})
 	for p: Array in [["tool_axe_block", 19.0, -1.2, 40], ["tool_sawhorse", 20.4, 3.4, 80], ["med_handcart", 14.6, -14.6, 120], ["med_stall", -8.4, 11.2, 145], ["med_stall", -11.2, 9.0, 130]]:
 		k.prop(p[0], p[1], p[2], p[3])
@@ -209,7 +202,13 @@ func _small_things() -> void:
 	k.around(["crate", "barrel", "med_sack", "halloween/lantern_standing"], -5.2, -16.4, 0.4, 3.4)
 	k.around(["med_wheel", "crate", "tool_box_medieval", "med_bucket"], 25.0, -21.0, 0.5, 5.0)
 	k.around(["bread_basket", "honey_pot", "med_apples", "crate"], -9.2, 9.4, 0.8, 3.6)
-	k.around(["dungeon/trunk_large_A", "dungeon/trunk_medium_B", "dungeon/trunk_medium_C"], 1.0, -10.6, 2.6, 3.8)      # (where the presents go)
+	# presents under the tree, more of them where people live, three sleds
+	k.around(["winter_present_box", "winter_present_tall", "winter_present_flat", "winter_present_round", "winter_present_box", "winter_present_flat", "winter_present_tall", "winter_present_round"], 1.0, -10.6, 2.3, 3.7, 0.12)
+	k.around(["winter_present_flat", "winter_present_box"], -6.8, 21.4, 0.0, 2.6, 0.3)
+	k.around(["winter_present_tall", "winter_present_round"], 19.0, 12.8, 0.0, 2.6, 0.3)
+	k.around(["winter_present_box", "winter_present_tall"], -17.0, 5.6, 0.0, 2.4, 0.3)
+	for sl: Array in [[-8.8, -6.4, 60], [12.4, 6.6, 300], [-14.6, 20.6, 20]]:
+		k.prop("winter_sled", sl[0], sl[1], sl[2])
 	k.around(["barrel", "crate", "med_churn", "tool_axe_felling"], -24.0, 13.0, 0.5, 4.0)
 	k.around(["crate", "med_sack", "halloween/lantern_standing_carriage"], -20.0, -11.0, 0.5, 3.6)
 	k.around(["barrel", "med_bucket", "rocking_chair"], 17.6, 22.6, 0.5, 4.5)
@@ -217,6 +216,18 @@ func _small_things() -> void:
 	k.around(["crate", "dungeon/trunk_large_B", "med_sack"], -10.0, 27.6, 0.5, 4.0)
 	k.around(["barrel", "med_churn", "snowball_bare"], 17.0, -26.0, 0.5, 4.0)
 	k.around(["crate", "barrel", "snowball"], 26.0, -20.0, 0.5, 5.0)
-	k.around(["med_casks", "crate", "med_bucket"], -27.0, -3.6, 0.5, 3.6)
+	k.around(["med_casks", "crate", "med_bucket"], -28.6, 6.6, 0.0, 2.4, 0.3)
 	for q: Array in [["med_tankard", 4.9, 16.2, 200], ["halloween/lantern_standing_victorian", -4.0, 19.6, 0], ["med_bucket", 4.7, 19.0, 40]]:
 		k.prop(q[0], q[1], q[2], q[3])
+
+
+# Something to be in every room.
+func _indoors() -> void:
+	k.fill("tavern", 9, ["med_tankard", "dungeon/bottle_A_brown", "winter_present_round", "dungeon/bottle_B_green", "dungeon/candle_triple", "med_tankard", "restaurant/jar_A_medium"], self)
+	k.fill("cottage west", 1, ["flower_vase_roses"], self)
+	k.fill("cottage west", 3, ["winter_present_box", "med_sack", "med_bucket"], self, 0.0, 0.3)
+	k.fill("cottage south", 2, ["restaurant/jar_C_medium", "plush_raccoon"], self)
+	k.fill("cottage south", 3, ["winter_present_tall", "med_churn", "crate"], self, 0.0, 0.3)
+	k.fill("cabin", 3, ["winter_present_box", "med_tankard", "restaurant/jar_A_small", "winter_present_flat", "furniture/book_set", "dungeon/candle_triple"], self, 0.7, 2.0)
+	k.fill("cabin", 2, ["med_bucket", "med_sack"], self, 0.4, 0.5)
+	k.fill("barn", 6, ["hay", "med_bucket", "crate", "winter_sled", "barrel", "med_sack"], self, 0.0, 0.3)

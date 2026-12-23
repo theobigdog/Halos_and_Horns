@@ -30,6 +30,7 @@ const SHOPS := {
 
 var k: RefCounted
 var space: PhysicsDirectSpaceState3D
+var stocked := []                # [shop, x, z] of what stands in one already
 var tops := {}                   # shop -> a copy standing off to the side, to feel its shelves with
 
 
@@ -54,6 +55,16 @@ func _go() -> void:
 	_street()
 	_buildings()
 	_shops()
+	_fill("laundry", 5, ["tool_paint_white", "furniture/cactus_small_B", "furniture/book_set", "plush_raccoon", "restaurant/papertowel"])
+	_fill("music", 7, ["band_accordion", "party_disco_ball", "band_violin", "furniture/book_set", "furniture/pictureframe_standing_A", "band_accordion", "plush_raccoon"])
+	_fill("demon", 11, ["evil_pot_watchers", "potion_jar_tall", "halloween/pumpkin_orange_small", "dungeon/candle_triple", "dungeon/trunk_small_A", "dynamite_bundle", "halloween/lantern_standing_gothic", "halloween/skull"])
+	_fill("computer", 6, ["printer_hp", "furniture/book_set", "sarge_penguin", "furniture/cactus_small_B", "fire_extinguisher", "furniture/pictureframe_standing_B"])
+	_fill("butcher", 5, ["restaurant/jar_B_large", "restaurant/jar_C_medium", "restaurant/papertowel", "restaurant/menu", "cheese_grater"])
+	_fill("cafe", 5, ["restaurant/jar_A_large", "restaurant/jar_D_medium", "restaurant/menu", "flower_vase_roses", "furniture/cactus_small_B"])
+	_fill("corner", 8, ["dungeon/bottle_A_brown", "dungeon/bottle_B_green", "med_tankard", "dungeon/bottle_A_labeled_green", "restaurant/menu", "dungeon/bottle_B_brown", "dungeon/candle_melted"])
+	_fill("pawn", 8, ["furniture/pictureframe_standing_A", "sarge_penguin", "dungeon/trunk_small_B", "band_violin", "rocket_heart", "halloween/lantern_standing_victorian", "plush_raccoon"])
+	for s: Array in [["demon", ORANGE, 2.4], ["butcher", WARM, 2.2], ["pawn", WARM, 2.6], ["laundry", CYAN, 1.2]]:   # (these four were too dark to look for anything)
+		k.light(SHOPS[s[0]][2], 2.9, SHOPS[s[0]][3], s[1], 9.0, s[2])
 	_neon()
 	_cars()
 	_walks()
@@ -175,6 +186,7 @@ func _shops() -> void:
 
 # Puts a thing on whatever is under this spot of a shop (floor, shelf, counter): felt for on the copy standing off to the side.
 func _stock(shop: String, id: String, lx: float, lz: float, turn: float) -> void:
+	stocked.append([shop, lx, lz])
 	var q: Array = SHOPS[shop]
 	var o: Vector3 = tops[shop]
 	var hs := []
@@ -187,6 +199,12 @@ func _stock(shop: String, id: String, lx: float, lz: float, turn: float) -> void
 		k.said.append("%s in %s does not lie flat: %s" % [id, shop, str(hs)])
 	var at := Vector2(q[2], q[3]) + Vector2(lx, lz).rotated(-deg_to_rad(q[4]))
 	k.prop(id, at.x, at.y, fposmod(turn + q[4], 360.0), hs[0])
+
+
+func _fill(shop: String, many: int, ids: Array) -> void:
+	var q: Array = SHOPS[shop]
+	k.copies[shop] = [q[0], tops[shop], q[2], q[3], q[4], stocked.filter(func(v): return v[0] == shop).map(func(v): return Vector2(v[1], v[2]))]
+	k.fill(shop, many, ids, self)
 
 
 # --- the light: the shops' neon spills out on the wet road
@@ -216,6 +234,13 @@ func _neon() -> void:
 	k.pieces.append({"type": "building", "kind": "neon_arch", "look": 0, "pos": [-5.2, WALK, 7.5], "rot": [0, 90, 0]})
 	k.pieces.append({"type": "building", "kind": "neon_wall", "look": 0, "pos": [30.0, 2.2, 7.5], "rot": [0, 270, 0]})
 	k.light(27.0, 5.0, 7.5, PINK, 12.0, 2.2)
+	# the street going north: signs on the two shops' side walls, a second arch by the alley
+	k.pieces.append({"type": "building", "kind": "neon_sign", "look": 3, "pos": [-4.38, 2.9, -4.4], "rot": [0, 90, 0], "size": [1.25, 1.25, 1.25]})
+	k.pieces.append({"type": "building", "kind": "neon_sign", "look": 4, "pos": [12.88, 2.9, -5.6], "rot": [0, 270, 0], "size": [1.25, 1.25, 1.25]})
+	k.pieces.append({"type": "building", "kind": "neon_arch", "look": 2, "pos": [LEG, WALK, -13.5]})
+	k.light(-3.0, 3.0, -4.4, ORANGE, 10.0, 3.2)
+	k.light(11.4, 3.0, -5.6, GREEN, 10.0, 3.2)
+	k.light(LEG, 4.6, -13.5, VIOLET, 13.0, 3.0)
 	# neon on the shops: [shop, kind, look, x, y, z in the shop's own metres, scale]
 	for g: Array in [["laundry", "neon_sign", 2, 0.0, 4.15, 5.52, 0.9], ["music", "neon_blade", 3, 5.4, 2.7, 4.7, 1.0], ["demon", "neon_blade", 4, -5.4, 2.6, 4.72, 1.0],
 			["computer", "neon_blade", 5, 4.4, 2.35, 4.05, 0.9], ["butcher", "neon_blade", 6, 5.4, 3.0, 5.55, 0.9], ["cafe", "neon_sign", 1, 0.0, 3.95, 4.52, 1.0],

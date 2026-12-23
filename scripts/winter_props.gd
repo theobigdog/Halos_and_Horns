@@ -1,6 +1,11 @@
-# STAND-IN (Dec 23 2026): plain boxes until the real presents and sled are built (winter_shapes.gd). Laid out as sports_props.gd; the
-# names and functions below are what prop_library.gd, palette_cats.gd and test_faces.gd already call: keep them.
+# Winter things you can be (Dec 23 2026): four wrapped presents, each its own paper and its own bow, and a wooden sled.
+# Laid out as sports_props.gd; the shapes are in winter_shapes.gd. A present is one mesh of one material (winter_shaders.gd "trim":
+# paper, ribbon, card and cord); the sled is fine_kit.gd's wood, steel and rope.
 extends RefCounted
+
+const FK = preload("res://scripts/fine_kit.gd")
+const Shapes = preload("res://scripts/winter_shapes.gd")
+const Mats = preload("res://scripts/winter_shaders.gd")
 
 # id: [label, size, its palette sections]   (nothing under about 0.15 m2 seen from the side: prop_library.gd SMALL)
 const SPECS := {
@@ -30,13 +35,40 @@ static func types() -> Dictionary:
 	return out
 
 
+static var _cache := {}   # id -> [[bucket, mesh], ...], how it is moved to stand on the ground
+
+
 static func make(id: String) -> Node3D:
+	if not _cache.has(id):
+		_cache[id] = _put_together(id)
 	var root := Node3D.new()
-	var mi := MeshInstance3D.new()
-	mi.name = "Standin"
-	var bm := BoxMesh.new()
-	bm.size = SPECS[id][1]
-	mi.mesh = bm
-	mi.position.y = bm.size.y * 0.5
-	root.add_child(mi)
+	for e: Array in _cache[id][0]:
+		var mi := MeshInstance3D.new()
+		mi.name = "m_" + str(e[0])
+		mi.mesh = e[1]
+		mi.position = _cache[id][1]
+		if e[0] == "trim":
+			mi.material_override = Mats.material("trim")
+			mi.set_meta("clean", true)   # (no dirt over paper and satin; snow still settles)
+		else:
+			mi.material_override = FK.material(e[0])
+			FK.dress(mi, e[0])
+		root.add_child(mi)
 	return root
+
+
+static func _put_together(id: String) -> Array:
+	var k: Dictionary = Shapes.sled() if id == "winter_sled" else {"trim": Shapes.present(id)}
+	var out := []
+	var box := AABB()
+	for n: String in k:
+		var mesh: ArrayMesh = k[n].mesh()
+		box = mesh.get_aabb() if out.is_empty() else box.merge(mesh.get_aabb())
+		out.append([n, mesh])
+	# (its foot on the ground; the sled centered too: a present's bow may lean, its box may not)
+	return [out, Vector3(-box.get_center().x, -box.position.y, -box.get_center().z) if id == "winter_sled" else Vector3(0, -box.position.y, 0), box.size]
+
+
+static func built_size(id: String) -> Vector3:
+	make(id).free()
+	return _cache[id][2]
