@@ -505,8 +505,9 @@ static func tint(node: Node, color: Color, look := 0) -> void:
 		if gi.has_meta("cards"):
 			continue   # (dressed below)
 		var had := gi.material_overlay != null
+		var lk := 1 if look == 0 and gi.get_meta("clean", false) else look   # (no blotches on a clean mesh: as _add_grime)
 		# (Low graphics has no grime: this still tints, clean)
-		gi.material_overlay = grime_for(look if had else maxi(look, 1), color, gi.get_meta("own_cracks", false))
+		gi.material_overlay = grime_for(lk if had else maxi(look, 1), color, gi.get_meta("own_cracks", false))
 	load("res://scripts/finish_land.gd").dress(node, look, color)
 
 
