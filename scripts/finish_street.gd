@@ -1127,12 +1127,16 @@ static func _cell(st: SurfaceTool, at: Callable, x0: float, x1: float, y0: float
 	var edge := Color(0.9, 0.92, 0.94, 1.0)
 	var pt := func(p: Vector2, o: float, k: Color) -> Array: return [at.call(p.x, p.y, o), k, Vector2(p.y, p.x)]
 	var out: Vector3 = (at.call(c.x, c.y, 1.0) as Vector3) - at.call(c.x, c.y, 0.0)
+	var turn := func(p: Vector2, q: Vector2, r: Vector2) -> float: return (q - p).cross(r - p)
 	for j in n:
 		var i := (j + 1) % n
-		FK.grp(st, seed)
-		FK.quad(st, pt.call(rim[j], 0.0, col), pt.call(rim[i], 0.0, col), pt.call(cut[i], 0.0, col), pt.call(cut[j], 0.0, col), out)
-		FK.grp(st, seed)
-		FK.quad(st, pt.call(rim[j], -0.0025, inner), pt.call(cut[j], -0.0025, inner), pt.call(cut[i], -0.0025, inner), pt.call(rim[i], -0.0025, inner), -out)
+		var four := [rim[j], rim[i], cut[i], cut[j]]
+		if minf(turn.call(four[0], four[1], four[2]), turn.call(four[0], four[2], four[3])) < minf(turn.call(four[1], four[2], four[3]), turn.call(four[1], four[3], four[0])):
+			four = [rim[i], cut[i], cut[j], rim[j]]   # (split the other way: this way the metal would fold over itself beside an off-center hole)
+		for o: float in [0.0, -0.0025]:
+			var k := col if o == 0.0 else inner
+			FK.grp(st, seed)
+			FK.quad(st, pt.call(four[0], o, k), pt.call(four[1], o, k), pt.call(four[2], o, k), pt.call(four[3], o, k), out if o == 0.0 else -out)
 		FK.grp(st, seed)
 		var mid: Vector2 = ((cut[j] as Vector2) + cut[i]) * 0.5
 		var inw: Vector3 = (at.call(c.x + off.x, c.y + off.y, 0.0) as Vector3) - at.call(mid.x, mid.y, 0.0)
@@ -1216,6 +1220,8 @@ static func grater(k: Dictionary) -> void:
 				match side:
 					0:
 						var hole := Vector2(0.0145 / half, 0.0105)
+						var room := (xb - xa) * 0.5 - hole.x - 0.022   # (the sides lean in: near the top a hole nearly fills its cell)
+						slip = clampf(slip, -room, room)
 						_cell(st, at, xa, xb, ya, yb, Vector2(slip, 0.004), hole, 8, 0.8, steel, seed)
 						_lip(st, at, mid + Vector2(slip, 0.004), hole, 0.8, 0.0088, 6, steel, seed)
 					1:
