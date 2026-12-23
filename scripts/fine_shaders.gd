@@ -822,6 +822,185 @@ void fragment() {
 		spec = mix(0.25, 0.5, al);
 		hh = (g * 0.0004 + big * 0.0008) * mix(0.3, 1.0, al);
 	}
+	// (55 to 59: the kitchen fittings, finish_kitchen_fittings.gd)
+	if (mode == 55) {                      // boards whose grain follows the UVs (u metres along the board, v across; u over 50: a sawn end;
+		bool cut_end = u > 50.0;           // alpha 1 the face, 0 its edges; UV2.y over 1: a worktop, cut on and stood on)
+		float used = step(1.0, UV2.y);
+		float bd = fract(UV2.y) * 57.0;
+		vec2 g = vec2(cut_end ? u - 100.0 : u, v);
+		float wu = fwidth(g.x) + 1e-6;
+		float wv = fwidth(g.y) + 1e-6;
+		// a board out of a log: the rings are circles round a pith that wanders beside it, so they run out in arches
+		float off = (h3(vec3(bd, 1.0, 1.0)) - 0.5) * 0.2;
+		float deep = 0.012 + 0.05 * h3(vec3(bd, 5.0, 2.0)) + 0.085 * (n3(vec3(g.x * 1.7, bd, 3.0)) - 0.35);
+		vec2 q = vec2(g.y - off + 0.014 * (n3(vec3(g.x * 3.1, g.y * 13.0, bd)) - 0.5), deep);
+		vec2 kn = vec2((floor(g.x / 0.62) + 0.2 + 0.6 * h3(vec3(floor(g.x / 0.62), bd, 4.0))) * 0.62, (h3(vec3(floor(g.x / 0.62), bd, 9.0)) - 0.5) * 0.06);
+		float kd = length((g - kn) * vec2(0.62, 1.0));
+		float knot = step(0.74, h3(vec3(floor(g.x / 0.62), bd, 6.0))) * (1.0 - used) * (cut_end ? 0.0 : 1.0);
+		float rr = cut_end ? length(g - vec2(off * 0.6, 0.05)) : length(q) + knot * 0.035 * exp(-kd * 38.0);
+		float ring = fract(rr * 118.0 + bd);
+		float year = smoothstep(0.0, 0.7, ring) * (1.0 - smoothstep(0.86, 1.0, ring));
+		year = mix(0.5, year, seen(118.0, max(wu, wv)));
+		float fib = n3(vec3(g.x * 7.0, g.y * 420.0, bd)) * seen(420.0, wv) + 0.5 * (1.0 - seen(420.0, wv));
+		float por = smoothstep(0.66, 0.8, n3(vec3(g.x * 26.0, g.y * 760.0, bd + 2.0))) * seen(760.0, wv) * (0.35 + 0.65 * year);
+		float big = n3(vec3(g.x * 2.3, g.y * 7.0, bd + 8.0));
+		if (cut_end) {
+			fib = n3(lp * 340.0) * seen(340.0, w);
+			por = 0.4 * fib;
+		}
+		col *= 0.86 + 0.16 * big + 0.1 * (fib - 0.5);
+		col = mix(col, col * vec3(0.7, 0.58, 0.46), (0.2 + 0.42 * year) * 0.62);
+		col *= 1.0 - 0.3 * por;
+		col = mix(col, col * vec3(0.46, 0.34, 0.26), knot * smoothstep(0.021, 0.006, kd + 0.004 * fib));
+		if (cut_end) col *= vec3(0.74, 0.68, 0.62);
+		float e = 1.0 - al;
+		float nz = n3(lp * 23.0 + bd) * 0.6 + n3(lp * 96.0 + bd) * 0.4;
+		float rub = smoothstep(0.62, 1.05, e * 0.92 + (nz - 0.5) * 0.8) * step(0.02, e) * (1.0 - used);
+		col = mix(col, min(COLOR.rgb * vec3(1.22, 1.24, 1.24) + 0.05, vec3(1.0)) * (0.86 + 0.2 * fib), rub * 0.6);
+		rough = 0.42 + 0.16 * big + 0.16 * por + 0.2 * rub;
+		spec = 0.42;
+		hh = year * 0.00012 - por * 0.00022 + fib * 0.00005;
+		if (used > 0.5 && !cut_end) {
+			float joint = smoothstep(0.35, 0.95, e);                       // crumbs and oil in the joints
+			col = mix(col, vec3(0.2, 0.12, 0.07), joint * 0.72);
+			float cuts = 0.0;
+			for (int i = 0; i < 4; i++) {                                  // the marks of the knife
+				float fi = float(i);
+				vec2 d = vec2(cos(fi * 0.83 + 0.35), sin(fi * 0.83 + 0.35));
+				float across = dot(lp.xz, vec2(-d.y, d.x)) + 0.012 * sin(dot(lp.xz, d) * 7.0 + fi * 2.0);
+				cuts = max(cuts, line(fract(across * 11.0 + fi * 0.37) - 0.5, 0.012 + wv * 11.0) * smoothstep(0.66, 0.74, n3(vec3(lp.xz * 6.5, fi * 3.0 + 2.0))) * (1.0 - smoothstep(0.002, 0.006, wv)));
+			}
+			col = mix(col, COLOR.rgb * 1.12 + 0.06, cuts * 0.5);
+			float patches = fb(lp * 3.2 + 4.0);
+			col *= 0.9 + 0.2 * patches;
+			float cup = 0.0;                                               // a ring where a wet pot stood
+			vec2 cc = floor(lp.xz * 1.6);
+			if (h3(vec3(cc, 5.0)) > 0.62) {
+				float cr = length(fract(lp.xz * 1.6) - 0.5) / 1.6;
+				cup = line(cr - 0.105 - 0.02 * h3(vec3(cc, 8.0)), 0.007) * smoothstep(0.3, 0.6, n3(vec3(lp.xz * 13.0, 3.0)));
+			}
+			col = mix(col, col * vec3(0.62, 0.5, 0.42), cup * 0.45);
+			rough = 0.3 + 0.24 * patches + 0.12 * cuts + 0.25 * joint;
+			hh -= cuts * 0.0002;
+		}
+	} else if (mode == 56) {               // painted joinery (u metres along the brush, v across; alpha 1 the face, 0 its edges, where it has worn through)
+		float st1 = n3(vec3(u * 5.0, v * 460.0, sd)) * seen(460.0, fwidth(v)) + 0.5 * (1.0 - seen(460.0, fwidth(v)));
+		float st2 = n3(vec3(u * 2.2, v * 130.0, sd + 4.0)) * seen(130.0, fwidth(v)) + 0.5 * (1.0 - seen(130.0, fwidth(v)));
+		float big = n3(lp * 3.7 + sd);
+		col *= 0.975 + 0.03 * (big - 0.5) + 0.05 * (st2 - 0.5) + 0.04 * (st1 - 0.5);
+		float e = 1.0 - al;
+		float nz = n3(lp * 27.0 + sd) * 0.5 + n3(lp * 88.0 + sd) * 0.32 + n3(lp * 230.0 + sd) * 0.18 + 0.22 * (n3(lp * 5.5 + sd * 2.0) - 0.5);
+		float t = e * 0.9 + (nz - 0.5) * 1.15;
+		float bare = smoothstep(1.1, 1.14, t) * step(0.02, e);
+		float lip = smoothstep(1.0, 1.09, t) * step(0.02, e) - bare;
+		vec3 wood = vec3(0.6, 0.42, 0.26) * (0.72 + 0.5 * n3(vec3(u * 9.0, v * 210.0, sd)));
+		col = mix(col, col * vec3(0.84, 0.8, 0.74), clamp(lip, 0.0, 1.0) * 0.7);
+		col = mix(col, wood, bare * 0.92);
+		col *= mix(1.0, room(rv, 0.4), 0.1);
+		rough = mix(0.3 + 0.12 * st2, 0.75, bare);
+		spec = 0.45;
+		hh = (st1 * 0.00004 + st2 * 0.00011) * (1.0 - bare) - bare * 0.00035;
+	} else if (mode == 57) {               // a glazed tile (alpha 1 the face, 0 its rounded edge, where the glaze ran thin)
+		float tone = h3(vec3(floor(sd * 40.0), 2.0, 7.0));
+		float cloud = n3(lp * 15.0 + sd);
+		col *= 0.9 + 0.12 * tone + 0.07 * cloud;
+		float crz = 1.0 - smoothstep(0.0, 0.035, abs(n3(lp * 82.0 + 1.5 * n3(lp * 31.0)) - 0.5));
+		col = mix(col, col * vec3(0.8, 0.76, 0.68), crz * 0.3 * seen(82.0, w));
+		col = mix(col, col * vec3(0.8, 0.76, 0.7), (1.0 - al) * 0.6);
+		col *= mix(1.0, room(rv, 0.05), 0.3);
+		col += vec3(0.9, 0.95, 1.0) * fres * 0.14;
+		rough = 0.09 + 0.08 * cloud;
+		spec = 0.6;
+		hh = n3(lp * 17.0 + sd) * 0.0011;
+	} else if (mode == 58) {               // a kitchen's walls (u along the wall, v height, metres; alpha 1 tiles, 0.88 plaster,
+		float wu = fwidth(u) + 1e-6;       // 0.75 glazed trim, 0.5 paint, 0.1 kitchen paper, 0 the end of a paper roll)
+		float wv = fwidth(v) + 1e-6;
+		if (al > 0.94) {
+			vec2 t = vec2(u / 0.1875, (v - 0.12) / 0.108);                 // running bond, 0.1875 x 0.108
+			float row = floor(t.y);
+			t.x += 0.5 * mod(row, 2.0);
+			vec2 id = vec2(floor(t.x), row);
+			vec2 f = fract(t);
+			vec2 d = vec2(min(f.x, 1.0 - f.x) * 0.1875, min(f.y, 1.0 - f.y) * 0.108);
+			float h1 = h3(vec3(id, 3.0));
+			float h2 = h3(vec3(id, 11.0));
+			float cd = min(d.x, d.y);
+			vec2 q = max(vec2(0.0075) - d, vec2(0.0));                     // (rounded corners)
+			cd = min(cd, 0.0075 - length(q));
+			float far = max(wu, wv);
+			float grout = 1.0 - smoothstep(0.0022 - far * 0.5, 0.0032 + far * 0.7, cd);
+			float roll = 1.0 - smoothstep(0.003, 0.0115, cd);              // the edge the glaze ran off
+			float near = 1.0 - smoothstep(0.0015, 0.006, far);
+			vec3 tile = col * (0.8 + 0.3 * h1);
+			tile = mix(tile, tile * vec3(0.86, 1.03, 1.1), h2 * 0.55);
+			float cloud = n3(vec3(u * 13.0, v * 21.0, h1 * 40.0));
+			tile *= 0.93 + 0.14 * cloud;
+			tile = mix(tile, tile * 1.18 + 0.03, roll * 0.55 * near);
+			vec3 tip = vec3(h1 - 0.5, h2 - 0.5, h3(vec3(id, 21.0)) - 0.5) * 0.12;   // (no two set quite true)
+			tile *= mix(1.0, room(normalize(rv + tip + (cloud - 0.5) * 0.1), 0.08), 0.42);
+			tile += vec3(0.9, 0.95, 1.0) * fres * 0.12;
+			float dirt = n3(vec3(u * 9.0, v * 9.0, 2.0));
+			vec3 gr = vec3(0.8, 0.79, 0.74) * (0.84 + 0.2 * dirt) * (1.0 - 0.18 * smoothstep(0.35, 0.12, v));
+			col = mix(tile, gr, grout);
+			rough = mix(0.1 + 0.1 * cloud, 0.9, grout);
+			spec = mix(0.6, 0.15, grout);
+			hh = (-0.0016 * roll * roll - 0.0012 * grout + 0.0005 * cloud) * near;
+		} else if (al > 0.82) {            // plaster, floated by hand and painted
+			float sweep = fb(vec3(u * 2.1 + 0.6 * sin(v * 2.3), v * 3.4, 4.0));
+			float fine1 = n3(vec3(u * 38.0 + sweep * 9.0, v * 90.0, 1.0)) * seen(90.0, wv);
+			float grit = n3(vec3(u * 420.0, v * 420.0, 3.0)) * seen(420.0, max(wu, wv));
+			col *= 0.95 + 0.08 * sweep + 0.02 * (fine1 - 0.5);
+			col = mix(col, col * vec3(0.93, 0.9, 0.84), smoothstep(1.62, 1.22, v) * (0.35 + 0.65 * n3(vec3(u * 6.0, v * 4.0, 9.0))) * 0.8);   // hands and steam over the rail
+			rough = 0.82 + 0.1 * grit;
+			spec = 0.22;
+			hh = sweep * 0.0035 + fine1 * 0.00035 + grit * 0.00012;
+		} else if (al > 0.62) {            // the glazed trim: long pieces, a joint between them
+			float x = u / 0.375;
+			float h1 = h3(vec3(floor(x), floor(sd * 9.0), 6.0));
+			float cloud = n3(vec3(u * 12.0, lp.y * 26.0, h1 * 30.0));
+			float joint = line(abs(fract(x) - 0.5) - 0.5, 0.0052 + wu * 2.0) * (1.0 - smoothstep(0.004, 0.02, wu));
+			col *= (0.84 + 0.2 * h1) * (0.93 + 0.14 * cloud);
+			col *= mix(1.0, room(rv, 0.06), 0.4);
+			col += vec3(0.9, 0.95, 1.0) * fres * 0.12;
+			col = mix(col, vec3(0.72, 0.71, 0.66), joint * 0.8);
+			rough = mix(0.12 + 0.08 * cloud, 0.9, joint);
+			spec = 0.55;
+			hh = cloud * 0.0005 - joint * 0.0012;
+		} else if (al > 0.3) {             // satin paint
+			float br = n3(vec3(u * 5.0, v * 300.0, sd)) * seen(300.0, wv);
+			col *= 0.96 + 0.05 * n3(lp * 4.0 + sd) + 0.03 * br;
+			rough = 0.36;
+			spec = 0.42;
+			hh = br * 0.0001;
+		} else if (al > 0.05) {            // quilted kitchen paper, torn off along its holes
+			vec2 q = vec2(u + v, u - v) * 30.0;
+			vec2 f = abs(fract(q) - 0.5);
+			float quilt = smoothstep(0.0, 0.24, min(0.5 - f.x, 0.5 - f.y)) * seen(30.0, w) + 0.8 * (1.0 - seen(30.0, w));
+			float perf = line(fract(v / 0.14 + 0.5) - 0.5, 0.014 + wv * 5.0) * step(0.35, fract(u * 130.0)) * seen(130.0, w);
+			col *= 0.94 + 0.05 * quilt;
+			col *= 1.0 - 0.22 * perf;
+			rough = 0.95;
+			spec = 0.1;
+			hh = quilt * 0.0012 - perf * 0.0008;
+		} else {                           // the roll's end, layer on layer
+			float lay = n3(vec3(v * 900.0, 2.0, 1.0)) * seen(900.0, w) * 0.5 + 0.25 * (1.0 - seen(900.0, w)) + n3(vec3(v * 230.0, lp.xz * 9.0)) * 0.5;
+			col *= 0.76 + 0.28 * lay;
+			rough = 0.95;
+			spec = 0.1;
+			hh = lay * 0.0006;
+		}
+	} else if (mode == 59) {               // leathercloth over padding (alpha 1 where it lies smooth, 0 in a seam or a crease)
+		float peb = (n3(lp * 340.0 + sd) * 0.6 + n3(lp * 610.0 + sd) * 0.4 * seen(610.0, w)) * seen(340.0, w);
+		float big = n3(lp * 8.0 + sd);
+		float tight = 1.0 - al;
+		col *= 0.9 + 0.13 * big;
+		col = mix(col, col * vec3(0.62, 0.52, 0.5), smoothstep(0.35, 1.0, tight) * 0.75);
+		col *= mix(1.0, room(rv, 0.42), 0.26);
+		col += COLOR.rgb * fres * 0.16;
+		rough = 0.33 + 0.16 * big + 0.1 * peb;
+		spec = 0.5;
+		hh = peb * 0.00016 * al * al;   // (none in a seam: on the turn of a groove the bump broke up into black specks)
+	}
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));
 	ROUGHNESS = clamp(rough, 0.04, 1.0);

@@ -42,24 +42,24 @@ const BUILDERS := {
 	"restaurant/jar_B_large": "_jar", "restaurant/jar_B_medium": "_jar", "restaurant/jar_B_small": "_jar",
 	"restaurant/jar_C_large": "_jar", "restaurant/jar_C_medium": "_jar", "restaurant/jar_C_small": "_jar",
 	"restaurant/jar_D_large": "_jar", "restaurant/jar_D_medium": "_jar", "restaurant/jar_D_small": "_jar",
-	"restaurant/chair_A": "_chair", "restaurant/chair_B": "_chair", "restaurant/chair_stool": "_stool", "restaurant/kitchentable_A": "_ware",
+	"restaurant/chair_A": "_fitting", "restaurant/chair_B": "_fitting", "restaurant/chair_stool": "_fitting", "restaurant/kitchentable_A": "_ware",
 	"restaurant/kitchentable_A_large": "_ware", "restaurant/kitchentable_A_large_decorated": "_ware",
 	"restaurant/kitchentable_B": "_ware", "restaurant/kitchentable_B_large": "_ware", "restaurant/kitchentable_sink": "_ware",
 	"restaurant/kitchentable_sink_large": "_ware", "restaurant/kitchentable_sink_large_decorated": "_ware",
-	"restaurant/table_round_A": "_round_table", "restaurant/table_round_A_decorated": "_round_table", "restaurant/table_round_A_small": "_round_table",
-	"restaurant/table_round_A_small_decorated": "_round_table", "restaurant/table_round_B": "_round_table", "restaurant/fridge_A": "_ware",
+	"restaurant/table_round_A": "_fitting", "restaurant/table_round_A_decorated": "_fitting", "restaurant/table_round_A_small": "_fitting",
+	"restaurant/table_round_A_small_decorated": "_fitting", "restaurant/table_round_B": "_fitting", "restaurant/fridge_A": "_ware",
 	"restaurant/fridge_A_decorated": "_ware", "restaurant/fridge_B": "_ware", "restaurant/oven": "_ware", "restaurant/stove_multi": "_ware",
-	"restaurant/stove_multi_decorated": "_ware", "restaurant/stove_single": "_ware", "restaurant/stove_multi_countertop": "_stove",
-	"restaurant/stove_single_countertop": "_stove", "restaurant/extractorhood": "_hood", "restaurant/kitchencabinet": "_wall_cabinet",
-	"restaurant/kitchencabinet_corner": "_wall_cabinet", "restaurant/kitchencabinet_corner_half": "_wall_cabinet",
-	"restaurant/kitchencabinet_half": "_wall_cabinet", "restaurant/kitchencounter_innercorner": "_counter",
-	"restaurant/kitchencounter_innercorner_backsplash": "_counter", "restaurant/kitchencounter_outercorner": "_counter",
-	"restaurant/kitchencounter_outercorner_backsplash": "_counter", "restaurant/kitchencounter_sink": "_counter",
-	"restaurant/kitchencounter_sink_backsplash": "_counter", "restaurant/kitchencounter_straight_A": "_counter",
-	"restaurant/kitchencounter_straight_A_backsplash": "_counter", "restaurant/kitchencounter_straight_A_decorated": "_counter",
-	"restaurant/kitchencounter_straight_B": "_counter", "restaurant/kitchencounter_straight_B_backsplash": "_counter",
-	"restaurant/kitchencounter_straight_decorated": "_counter", "restaurant/shelf_papertowel": "_wall_fitting",
-	"restaurant/shelf_papertowel_decorated": "_wall_fitting", "restaurant/towelrail": "_wall_fitting", "restaurant/crate_lid": "_wall_fitting",
+	"restaurant/stove_multi_decorated": "_ware", "restaurant/stove_single": "_ware", "restaurant/stove_multi_countertop": "_fitting",
+	"restaurant/stove_single_countertop": "_fitting", "restaurant/extractorhood": "_fitting", "restaurant/kitchencabinet": "_fitting",
+	"restaurant/kitchencabinet_corner": "_fitting", "restaurant/kitchencabinet_corner_half": "_fitting",
+	"restaurant/kitchencabinet_half": "_fitting", "restaurant/kitchencounter_innercorner": "_fitting",
+	"restaurant/kitchencounter_innercorner_backsplash": "_fitting", "restaurant/kitchencounter_outercorner": "_fitting",
+	"restaurant/kitchencounter_outercorner_backsplash": "_fitting", "restaurant/kitchencounter_sink": "_fitting",
+	"restaurant/kitchencounter_sink_backsplash": "_fitting", "restaurant/kitchencounter_straight_A": "_fitting",
+	"restaurant/kitchencounter_straight_A_backsplash": "_fitting", "restaurant/kitchencounter_straight_A_decorated": "_fitting",
+	"restaurant/kitchencounter_straight_B": "_fitting", "restaurant/kitchencounter_straight_B_backsplash": "_fitting",
+	"restaurant/kitchencounter_straight_decorated": "_fitting", "restaurant/shelf_papertowel": "_fitting",
+	"restaurant/shelf_papertowel_decorated": "_fitting", "restaurant/towelrail": "_fitting", "restaurant/crate_lid": "_fitting",
 	"restaurant/food_burger": "_food", "restaurant/food_vegetableburger": "_food", "restaurant/food_dinner": "_food",
 	"restaurant/food_ingredient_bun": "_food", "restaurant/food_ingredient_bun_bottom": "_food", "restaurant/food_ingredient_bun_top": "_food",
 	"restaurant/food_ingredient_burger_cooked": "_food", "restaurant/food_ingredient_burger_trash": "_food",
@@ -78,8 +78,8 @@ const BUILDERS := {
 	"restaurant/crate_buns": "_crate", "restaurant/crate_carrots": "_crate", "restaurant/crate_cheese": "_crate", "restaurant/crate_ham": "_crate",
 	"restaurant/crate_lettuce": "_crate", "restaurant/crate_onions": "_crate", "restaurant/crate_potatoes": "_crate",
 	"restaurant/crate_steak": "_crate", "restaurant/crate_tomatoes": "_crate",
-	"restaurant/wall": "_wall", "restaurant/wall_decorated": "_wall", "restaurant/wall_half": "_wall", "restaurant/wall_doorway": "_wall", "restaurant/wall_window_open": "_wall", "restaurant/wall_window_closed": "_wall", "restaurant/wall_orderwindow": "_wall", "restaurant/wall_orderwindow_decorated": "_wall",
-	"restaurant/pillar_A": "_room_piece", "restaurant/pillar_B": "_room_piece", "restaurant/floor_kitchen": "_room_piece", "restaurant/floor_kitchen_small": "_room_piece", "restaurant/door_A": "_room_piece", "restaurant/door_B": "_room_piece",
+	"restaurant/wall": "_fitting", "restaurant/wall_decorated": "_fitting", "restaurant/wall_half": "_fitting", "restaurant/wall_doorway": "_fitting", "restaurant/wall_window_open": "_fitting", "restaurant/wall_window_closed": "_fitting", "restaurant/wall_orderwindow": "_fitting", "restaurant/wall_orderwindow_decorated": "_fitting",
+	"restaurant/pillar_A": "_fitting", "restaurant/pillar_B": "_fitting", "restaurant/floor_kitchen": "_room_piece", "restaurant/floor_kitchen_small": "_room_piece", "restaurant/door_A": "_fitting", "restaurant/door_B": "_fitting",
 }
 
 const BRUSHED := Color(0.86, 0.87, 0.88, 0.0)   # (sheet steel: fine_shaders.gd reads the alpha: 0 brushed, 1 polished)
@@ -1071,3 +1071,8 @@ static func _room_piece(root: Node3D, id: String) -> void:
 					P.bar_handle(_s(k, "steel"), Vector3(-0.5, 1.02, sz * 0.05), Vector3(0.5, 1.02, sz * 0.05), Vector3(0, 0, sz), 0.2, 0.022)
 					P.hbox(st, Vector3(0, 1.02, sz * 0.054), Vector3(1.12, 0.12, 0.008), FRAME.darkened(0.08))
 		pass)
+
+
+# (Dec 23: the fittings rebuilt, finish_kitchen_fittings.gd; their old builders above are kept for whatever still calls them.)
+static func _fitting(root: Node3D, id: String) -> void:
+	(load("res://scripts/finish_kitchen_fittings.gd") as GDScript).build(root, id)
