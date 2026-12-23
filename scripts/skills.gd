@@ -381,6 +381,11 @@ static func fire_linger() -> float:
 	return FIRE_LINGER * GameRules.f("fire_linger")
 
 
+# The longest burning an angel's game accepts (net_game.gd s_burn): a Fire Burst's, twice as long as Hellfire's.
+static func burn_time_most() -> float:
+	return fire_linger() * 2.0
+
+
 static func vacuum_radius() -> float:
 	return VACUUM_RADIUS * GameRules.f("vacuum_radius")
 

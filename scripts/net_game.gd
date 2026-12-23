@@ -2640,7 +2640,7 @@ func burn_player(id: int, seconds: float) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_burn(seconds: float) -> void:
-	main.player.burning = maxf(main.player.burning, clampf(seconds, 0.0, 6.0))
+	main.player.burning = maxf(main.player.burning, clampf(seconds, 0.0, Skills.burn_time_most()))
 
 
 # Angels with Cherub Sense: is a demon (or minion) close? Only a yes/no is sent.
@@ -2695,7 +2695,7 @@ func _is_vanished(id: int) -> bool:
 @rpc("authority", "call_remote", "reliable")
 func s_vanish(eid: int, seconds: float) -> void:
 	if remotes.has(eid):
-		remotes[eid].vanish(clampf(seconds, 0.0, 10.0))
+		remotes[eid].vanish(clampf(seconds, 0.0, PowerUps.vanish_time_most()))
 
 
 func teleport_player(id: int, dest: Vector3) -> void:

@@ -46,6 +46,11 @@ static func vanish_time() -> float:
 	return Skills.VANISH_TIME * GameRules.f("vanish_time") + SetBonuses.plus("vanish_time")
 
 
+# The longest an angel's game lets one be gone (net_game.gd s_vanish), as Skills.fear_time_most().
+static func vanish_time_most() -> float:
+	return Skills.VANISH_TIME * GameRules.f("vanish_time") + SetBonuses.most_plus("vanish_time")
+
+
 # Unholy Mending: how much of a demon's starting health it gives back.
 static func heal_amount() -> float:
 	return HEAL_AMOUNT * GameRules.f("heal_amount") * SetBonuses.mult("heal_amount")
