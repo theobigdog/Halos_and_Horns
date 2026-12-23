@@ -3625,13 +3625,12 @@ func c_build_ops(text: String) -> void:
 		return
 	var ok := []
 	var refused := []
-	for op in parsed:
+	# (each checked just before it is made, so the next check sees it; the map is redrawn once, after the last. One at a
+	# time, a group deleted from a big map held the host up for seconds.)
+	main.editor.apply_remote(parsed, func(op) -> Dictionary:
 		var c := _build_check(id, op)
-		if c.is_empty():
-			refused.append(op)
-		else:
-			ok.append(c)
-			main.editor.apply_remote([c])   # (one at a time, so the next check sees this one)
+		(refused if c.is_empty() else ok).append(op if c.is_empty() else c)
+		return c)
 	if not ok.is_empty():
 		_build_broadcast(id, ok)
 	if not refused.is_empty():
