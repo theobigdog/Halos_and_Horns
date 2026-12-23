@@ -38,7 +38,7 @@ rm -rf "$OUT/claims"; mkdir "$OUT/claims"
 # These time things by the real clock, so they can't run faster than it (--fixed-fps 60 does the physics as fast as the PC can).
 REAL_TIME=" skills power portals ride_props ride_gait worn_and_shrunk band music "
 # These start several copies of the game: one at a time, or they fight over the PC. (:relay = the same through a local relay)
-NET_LANE="maps building multiplayer multiplayer:relay fall_net fall_net:relay next_round next_round:relay stack_net stack_net:relay still shove_net shove_net:relay comeback comeback:relay updater"
+NET_LANE="maps building multiplayer multiplayer:relay fall_net fall_net:relay next_round next_round:relay stack_net stack_net:relay still wedged_net shove_net shove_net:relay comeback comeback:relay updater"
 
 jobs_all() {   # every suite, the longest first (by the seconds in pass_counts.txt; an unknown one counts as long)
 	{
