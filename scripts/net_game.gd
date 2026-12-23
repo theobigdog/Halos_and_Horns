@@ -202,8 +202,10 @@ func _new_record(player_name: String) -> Dictionary:
 	}
 
 
+const NAME_RAW := 64   # characters of a name looked at (16 are kept): checking a huge one would hold the host up
+
 func _clean_name(n: String) -> String:
-	n = better_name(displayable_name(n)).substr(0, 16)
+	n = better_name(displayable_name(n.substr(0, NAME_RAW))).substr(0, 16)
 	if n == "":
 		n = "Player"
 	var taken := []
@@ -638,6 +640,8 @@ func start_round(by_itself := false) -> void:
 	var angel_count := maxi(1, int(round(ids.size() / 3.0)))
 	solo_round = ids.size() < 2
 	_solo_waiting.clear()
+	for id in ids:
+		_wear_next(id)   # (a look changed a moment ago: worn from the start)
 	if solo_round:
 		angel_count = 1 if solo_role == "angel" else 0   # on your own: the team you picked (Sara, Nov 25; Ted, Nov 26)
 	for i in ids.size():
@@ -1012,21 +1016,32 @@ func c_outfits(o: Dictionary) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not peers.has(id):
 		return
-	var t := now()
-	peers[id]["outfits"] = _clean_outfits(o)
-	if t - peers[id].get("outfit_time", -10.0) < 0.5:
-		if not peers[id].get("outfit_later", false):   # (no flooding: the newest goes out in a moment)
-			peers[id]["outfit_later"] = true
-			get_tree().create_timer(0.5).timeout.connect(func():
-				if peers.has(id):
-					peers[id]["outfit_later"] = false
-					peers[id]["outfit_time"] = now()
-					_send_looks()
-					_send_prebuild())
+	# (no flooding: the newest goes out in a moment. Counted before it is looked at: checking one look takes the host a
+	# good 10 ms, and thousands of them, from a hacked game, stopped the game for everybody.)
+	var waiting: bool = peers[id].has("outfit_next")
+	peers[id]["outfit_next"] = o
+	if waiting:
 		return
-	peers[id]["outfit_time"] = t
+	if now() - peers[id].get("outfit_time", -10.0) < 0.5:
+		get_tree().create_timer(0.5).timeout.connect(_take_outfits.bind(id))
+	else:
+		_take_outfits(id)
+
+
+func _take_outfits(id: int) -> void:
+	if not _wear_next(id):
+		return
+	peers[id]["outfit_time"] = now()
 	_send_looks()
 	_send_prebuild()
+
+
+func _wear_next(id: int) -> bool:
+	if not peers.has(id) or not peers[id].has("outfit_next"):
+		return false
+	peers[id]["outfits"] = _clean_outfits(peers[id]["outfit_next"])
+	peers[id].erase("outfit_next")
+	return true
 
 
 func _looks() -> Dictionary:
