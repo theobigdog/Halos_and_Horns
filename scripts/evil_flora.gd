@@ -77,6 +77,9 @@ static func make(type_name: String, root: Node3D) -> bool:
 	if type_name == "evil_pot_gnasher":
 		_gnasher_parts(root)
 		return true
+	if type_name == "evil_puffballs" and load("res://scripts/finish_land.gd").live:
+		load("res://scripts/finish_land.gd")._puffballs(root)   # (Dec 23: built there, on the same globes)
+		return true
 	var me: GDScript = load("res://scripts/evil_flora.gd")
 	var mi := MeshInstance3D.new()
 	mi.name = "Plant"
