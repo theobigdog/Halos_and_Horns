@@ -1,12 +1,15 @@
 # Hedges, curbs, fences and the rows of houses at a map's edge (Dec 22).
 #   godot --headless --fixed-fps 60 -s res://tests/test_edges.gd
 # No hedge has a hole to see in by, at any size, bend or cut. A row of houses is solid where it is drawn, and nobody gets
-# over it. The stretchable curb is the curb pieces' own (its corners: test_corners.gd).
+# over it. The stretchable curb is the curb pieces' own (its corners: test_corners.gd). The privacy fence: closed boards that
+# never share a plane, posts evenly spread, one post a joint at every corner, nothing through it, flat or on hills.
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const RunBend = preload("res://scripts/run_bend.gd")
+const Fence = preload("res://scripts/privacy_fence.gd")
+const EditorRun = preload("res://scripts/editor_run.gd")
 const HEDGES := ["edge_hedge", "hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "hedge_tall_blossom", "hedge_tall_thorn"]
 
 var failures := 0
@@ -35,6 +38,7 @@ func _run() -> void:
 	_hedges()
 	_curb()
 	_rows()
+	await _fence()
 	await _match()
 	await _over()
 	print("%s: %d failure(s)" % ["ALL PASS" if failures == 0 else "FAILED", failures])
@@ -243,5 +247,215 @@ func _curb() -> void:
 				holed.append([size, more])
 			n.free()
 	check(holed.is_empty(), "...closed all round at any size, bend or cut %s" % [holed])
+	var flick := []
+	for how: Array in [["straight", 0.0], ["cut", 90.0], ["cut", -90.0], ["cut", 45.0], ["curve", 90.0], ["curve", -60.0]]:
+		var tris := []
+		var two := onward(0, how[0], how[1], "edge_curb", Vector3(3.1, 0.45, 0.45))
+		for i in 2:
+			n = GroundBlock.from_piece(two[i])
+			var at := Transform3D(Basis.from_euler(MapData.rot_rad(two[i])), MapData.vec(two[i]["pos"]))
+			var faces: PackedVector3Array = (n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_faces()
+			for f in range(0, faces.size(), 3):
+				var t := [at * faces[f], at * faces[f + 1], at * faces[f + 2]]
+				tris.append(t + [(t[2] - t[0] as Vector3).cross(t[1] - t[0]).normalized(), i])
+			n.free()
+		var found := flickers(tris, 0.0004)
+		if not found.is_empty():
+			flick.append([how, found])
+	check(flick.is_empty(), "...and where two lengths meet, straight, mitered or curved, nothing flickers %s" % [flick])
 	var kept := MapData.clean(MapData.from_text(MapData.to_text(MapData.clean({"pieces": [piece("edge_curb", Vector3(3, 0.45, 0.45), {"wear": 4, "bend": 90.0, "color": "#ffcc22"})]}))))["pieces"][0] as Dictionary
 	check(kept.get("wear") == 4 and kept.get("bend") == 90.0 and kept.get("color") == "#ffcc22", "...and its condition, bend and color are saved")
+
+
+# ---- the privacy fence ----
+
+# How a fence piece as a map keeps it is laid out, in its own space.
+func fence_plan(p: Dictionary) -> Fence.Plan:
+	var size: Vector3 = MapData.vec(p["size"])
+	return Fence.plan(size.x, size.y, size.z, int(p.get("style", 0)), RunBend.of(p) if p.has("bend") or p.has("cut") else [])
+
+
+# Every triangle a fence is drawn with, where the piece stands: [a, b, c, the way it faces, which part]. (Headless keeps no
+# MultiMesh's places: they are taken from the fence's own list.)
+func soup(p: Dictionary, part := 0) -> Array:
+	var b := Fence.timber(fence_plan(p))
+	var at := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+	var out := []
+	var add := func(faces: PackedVector3Array, xf: Transform3D, id: int) -> void:
+		for i in range(0, faces.size(), 3):
+			var t := [at * (xf * faces[i]), at * (xf * faces[i + 1]), at * (xf * faces[i + 2])]
+			var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
+			if n != Vector3.ZERO:
+				out.append(t + [n, id])
+	add.call(b.beams.mesh().get_faces(), Transform3D.IDENTITY, part)
+	for name: String in b.sets:
+		var faces: PackedVector3Array = (b.sets[name][0] as Mesh).get_faces()
+		for xf: Transform3D in b.sets[name][1]:
+			part += 1
+			add.call(faces, xf, part)
+	return out
+
+
+# Two parts drawn in one plane, facing the same way and over each other: they would flicker. The first few places.
+func flickers(tris: Array, least := 0.0001) -> Array:
+	var buckets := {}
+	for t: Array in tris:
+		if t[3].y < -0.9:
+			continue   # (undersides)
+		var key := (t[3] * 40.0 as Vector3).round()
+		if not buckets.has(key):
+			buckets[key] = []
+		buckets[key].append([(t[3] as Vector3).dot(t[0]), t])
+	var out := []
+	for key: Vector3 in buckets:
+		var list: Array = buckets[key]
+		list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for i in list.size():
+			var t1: Array = list[i][1]
+			var n: Vector3 = t1[3]
+			var ax := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+			var ay := n.cross(ax)
+			var flat := func(t: Array) -> PackedVector2Array: return PackedVector2Array([Vector2(t[0].dot(ax), t[0].dot(ay)), Vector2(t[1].dot(ax), t[1].dot(ay)), Vector2(t[2].dot(ax), t[2].dot(ay))])
+			var p1: PackedVector2Array = flat.call(t1)
+			for j in range(i + 1, list.size()):
+				if list[j][0] - list[i][0] > 0.02:
+					break
+				var t2: Array = list[j][1]
+				if t2[4] == t1[4] or n.dot(t2[3]) < 0.99995:
+					continue
+				var area := 0.0
+				for poly: PackedVector2Array in Geometry2D.intersect_polygons(p1, flat.call(t2)):
+					var c := Vector2.ZERO
+					for q in poly:
+						c += q / poly.size()
+					if absf((t2[3] as Vector3).dot(ax * c.x + ay * c.y + n * n.dot(t1[0]) - t2[0])) > 0.0003:
+						continue   # (how far apart they are where they cross: two that face nearly the same way)
+					var pa := 0.0
+					for k in poly.size():
+						pa += poly[k].cross(poly[(k + 1) % poly.size()])
+					area += absf(pa) * 0.5
+				if area > least:
+					out.append([((t1[0] + t1[1] + t1[2]) / 3.0 as Vector3).snappedf(0.001), n.snappedf(0.01), t1[4], t2[4], snappedf(area, 0.0001)])
+					if out.size() > 3:
+						return out
+	return out
+
+
+# One piece and the next, set on at its +x end as Creative does it: "straight", "cut" (a mitre) or "curve".
+func onward(style: int, how: String, turn: float, kind := "edge_privacy", size := Vector3(3.1, 2, 0.17)) -> Array:
+	var a := piece(kind, size, {"style": style, "pos": [1, 0, 2], "rot": [0, 20, 0]})
+	var b: Dictionary
+	if how == "curve":
+		b = EditorRun._onward(a, 1, 1.5 * deg_to_rad(absf(turn)), turn, 0.0)
+	else:
+		if how == "cut":
+			a = MapData.clean_piece(a.merged({"cut": [0.0, -turn * 0.5]}, true))
+		b = EditorRun._onward(a, 1, 2.6, 0.0, turn)
+		if how == "cut":
+			b["cut"] = [turn * 0.5, 0.0]
+	return [a, MapData.clean_piece(b)]
+
+
+func _fence() -> void:
+	var names := GroundBlock.styles("edge_privacy")
+	check(names.size() == Fence.STYLES.size() * Fence.WOODS.size() and names[0] == "Framed boards, cedar" and GroundBlock.KINDS.keys()[-1] == "edge_privacy"
+			and GroundBlock.takes_bend("edge_privacy") and Fence.parts_of()[0][1].size() * Fence.parts_of()[1][1].size() == names.size(),
+			"the privacy fence comes last in the list of kinds, in %d styles of %d woods" % [Fence.STYLES.size(), Fence.WOODS.size()])
+	var kept := MapData.clean(MapData.from_text(MapData.to_text(MapData.clean({"pieces": [piece("edge_privacy", Vector3(7, 2, 0.17), {"style": 13, "bend": 90.0, "color": "#336699"}), piece("edge_privacy", Vector3(7, 2, 0.17), {"style": 999})]}))))["pieces"] as Array
+	check(kept[0].get("style") == 13 and kept[0].get("bend") == 90.0 and kept[0].get("color") == "#336699" and int(kept[1].get("style", 0)) < names.size(), "...saved with its style, bend and color; a style there is none of is not")
+
+	# closed, and never two faces in one plane, whatever its size
+	var holed := []
+	var flick := []
+	var bays := []
+	var looked := 0
+	for st in Fence.STYLES.size():
+		for size: Vector3 in [Fence.DEFAULT, Vector3(0.7, 2, 0.17), Vector3(9.3, 1.1, 0.1), Vector3(5, 3.4, 0.4)]:
+			for more: Dictionary in [{}, {"bend": 90.0}, {"bend": -200.0}, {"cut": [30.0, -45.0]}]:
+				var p := piece("edge_privacy", size, more.merged({"style": st * Fence.WOODS.size()}))
+				var pl := fence_plan(p)
+				var b := Fence.timber(pl)
+				looked += 1
+				for m: Mesh in [b.beams.mesh()] + b.sets.values().map(func(e: Array) -> Mesh: return e[0]):
+					if open_edges(m.get_faces()) > 0:
+						holed.append([st, size, more])
+				var f := flickers(soup(p))
+				if not f.is_empty():
+					flick.append([Fence.STYLES[st], size, more, f])
+				for i in pl.posts.size() - 1:
+					if absf(pl.posts[i + 1] - pl.posts[i] - pl.length / (pl.posts.size() - 1)) > 0.001 or pl.posts[i + 1] - pl.posts[i] > Fence.BAY * 1.5 or absf(pl.posts[0] + pl.length * 0.5) > 0.001:
+						bays.append([size, more, pl.posts])
+	check(holed.is_empty(), "every board, rail and post is closed all round (%d fences) %s" % [looked, holed.slice(0, 3)])
+	check(flick.is_empty(), "...and no two of them lie in one plane %s" % [flick.slice(0, 3)])
+	check(bays.is_empty(), "posts at both ends and evenly between, however it is pulled %s" % [bays.slice(0, 2)])
+
+	# joints: one post a corner
+	var apart := []
+	flick = []
+	for st in Fence.STYLES.size():
+		for how: Array in [["straight", 0.0], ["cut", 90.0], ["cut", -90.0], ["cut", 45.0], ["cut", -30.0], ["cut", 120.0], ["curve", 90.0], ["curve", -60.0]]:
+			var two := onward(st * Fence.WOODS.size(), how[0], how[1])
+			var ends := []
+			for i in 2:
+				var pl := fence_plan(two[i])
+				ends.append(Transform3D(Basis.from_euler(MapData.rot_rad(two[i])), MapData.vec(two[i]["pos"])) * Fence._post_at(pl, 0 if i == 1 else pl.posts.size() - 1))
+			var turned: float = absf(wrapf(rad_to_deg((ends[0] as Transform3D).basis.get_euler().y - (ends[1] as Transform3D).basis.get_euler().y), -45.0, 45.0))
+			if (ends[0] as Transform3D).origin.distance_to((ends[1] as Transform3D).origin) > 0.004 or turned > 0.5 or (ends[1] as Transform3D).basis.x.length() > 0.99:
+				apart.append([how, ends[0].origin, ends[1].origin, turned])
+			var f := flickers(soup(two[0]) + soup(two[1], 10000))
+			if not f.is_empty():
+				flick.append([Fence.STYLES[st], how, f])
+	check(apart.is_empty(), "where two lengths meet, straight on, mitered or into a curve, their posts stand in one place, the one inside the other %s" % [apart.slice(0, 3)])
+	check(flick.is_empty(), "...and nothing flickers there %s" % [flick.slice(0, 3)])
+
+	# solid: nobody sees a gap to shoot or squeeze through, on the flat or on hills
+	var Drape = load("res://scripts/drape.gd")
+	var Terrain = load("res://scripts/terrain.gd")
+	var hills: Dictionary = Terrain.generate("highlands", 28.0, 5)
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var through := []
+	var over := []
+	var shots := 0
+	var heavy := []
+	for land: Dictionary in [{}, hills]:
+		for st in Fence.STYLES.size():
+			for more: Dictionary in [{}, {"bend": 100.0}]:
+				var p := piece("edge_privacy", Vector3(9, 2, 0.17), more.merged({"style": st * Fence.WOODS.size(), "rot": [0, 35, 0], "pos": [3, 0, -2]}))
+				var n: Node3D = GroundBlock.from_piece(p)
+				n.transform = Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+				var g := func(_at: Vector3) -> float: return 0.0
+				if not land.is_empty():
+					var hs = Drape.heights(land)
+					n.position.y += Terrain.height_at(land, hs, n.position.x, n.position.z)
+					Drape.ground(n, n.transform, land)
+					g = func(at: Vector3) -> float: return Terrain.height_at(land, hs, at.x, at.z)
+				holder.add_child(n)
+				await physics_frame
+				await physics_frame
+				var space := n.get_world_3d().direct_space_state
+				var pl := fence_plan(p)
+				for i in 120:
+					var s := lerpf(-4.49, 4.49, i / 119.0)
+					var way := pl.way(s)
+					var q := pl.at(s)
+					var mid: Vector3 = n.transform * Vector3(q.x, 0, q.y)
+					var out := n.basis * Vector3(-sin(way), 0, cos(way))
+					for up: float in [0.05, 0.5, 1.1, 1.5, 1.7, 1.83, 2.2]:
+						var from := Vector3(mid.x, g.call(mid) + up, mid.z)
+						var hit: bool = not space.intersect_ray(PhysicsRayQueryParameters3D.create(from + out, from - out)).is_empty()
+						shots += 1
+						if hit != (up < 1.85) and absf(up - 1.83) > (0.0 if land.is_empty() else 0.1):
+							(over if hit else through).append([Fence.STYLES[st], more, land.is_empty(), snappedf(s, 0.01), up])
+				n.free()
+			var long := Fence.plan(40.0, 2.0, 0.17, st * Fence.WOODS.size(), [], Callable() if land.is_empty() else func(x: float, z: float) -> float: return Terrain.height_at(land, Drape.heights(land), x * 0.6, z))
+			var b := Fence.timber(long)
+			var tris := b.beams.idx.size() / 3
+			for e: Array in b.sets.values():
+				tris += (e[0] as Mesh).get_faces().size() / 3 * (e[1] as Array).size()
+			if tris > 40000:
+				heavy.append([Fence.STYLES[st], land.is_empty(), tris])
+	holder.free()
+	check(through.is_empty(), "solid from the ground to the rail on top in every style, straight and curved, flat and on hills (%d shots) %s" % [shots, through.slice(0, 4)])
+	check(over.is_empty(), "...and nothing above it %s" % [over.slice(0, 4)])
+	check(heavy.is_empty(), "40 m of any style is under 40,000 triangles, on hills too %s" % [heavy])

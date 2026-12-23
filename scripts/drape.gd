@@ -70,6 +70,9 @@ static func ground(root: Node3D, xf: Transform3D, t: Dictionary) -> void:
 		load("res://scripts/cloud_bank.gd").lie(cloud, func(p: Vector3) -> float: return (lift.call(xf * p) as Vector3).y)
 	if root.has_node("Guard"):   # (a row of houses: what it is solid as goes up and down with them)
 		load("res://scripts/border_solids.gd").lift(root, func(p: Vector3) -> Vector3: return lift.call(xf * p))
+	if root.has_meta("privacy"):   # (a privacy fence stands on the land post by post, solid and all: built again)
+		load("res://scripts/privacy_fence.gd").lay(root, func(x: float, z: float) -> float: return (lift.call(xf * Vector3(x, 0.0, z)) as Vector3).y)
+		return
 	# the extras: each thing lifted by the land under it (not bent: a stone stays a stone)
 	for c in root.get_children():
 		if c is MultiMeshInstance3D:

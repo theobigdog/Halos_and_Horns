@@ -6210,7 +6210,7 @@ func _sync_inspector() -> void:
 	_style_row.visible = not styles.is_empty()
 	# (Ted, Dec 6: a vehicle's list is only paints, so it says Color)
 	var sid := str(p.get("model", ""))
-	(_style_row.get_child(0) as Label).text = "Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if t == "ground" else "Style")
+	(_style_row.get_child(0) as Label).text = "Color" if t == "model" and sid.begins_with("city/") and not Models.is_rug(sid) 			and not Models.TownFronts.is_town(sid) and not sid.contains("lantern") else ("Stone" if GroundBlock.TILES.has(GroundBlock.kind_of(p)) else "Style")
 	var style_parts := _piece_parts(p) if not styles.is_empty() else []
 	_style_pick.visible = style_parts.is_empty()
 	_style_btn.visible = not style_parts.is_empty()
@@ -7030,6 +7030,8 @@ func _style_parts(id: String, count: int) -> Array:
 func _piece_parts(p: Dictionary) -> Array:
 	if _is_painting(p):
 		return PropLib.Paintings.parts()
+	if GroundBlock.kind_of(p) == GroundBlock.PrivacyFence.KIND:   # (its style and its wood)
+		return GroundBlock.PrivacyFence.parts_of()
 	if p.get("type") != "model":
 		return []
 	return _style_parts(str(p.get("model", "")), Models.styles(str(p.get("model", ""))).size())

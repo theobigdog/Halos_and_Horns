@@ -32,6 +32,7 @@ const STORES := {
 	"models": ["_faces", "_shapes"],
 	"tavern": ["_cache"],
 	"ground_block": ["_edge_cache", "_extras", "_meshes"],
+	"privacy_fence": ["_cache"],
 	"holy_houses": ["_meshes", "_slumped", "_thatch", "_orn"],
 	"perf": ["_split_cache"],
 	"trees": ["_cache"],
@@ -61,6 +62,7 @@ const MATERIALS := [
 	["foam_bank", "_mats", "material"],
 	["border_cottages", "_mats", "material"],
 	["border_rough", "_mats", "material"],
+	["privacy_fence", "_mats", "material"],
 ]
 # ...or there is one of it, and a function that gives it.
 const ONE_MATERIAL := [["ground_block", "_tufts_mat"], ["ground_block", "_plants_mat"], ["ground_block", "_flowers_mat"],

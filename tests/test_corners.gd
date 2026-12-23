@@ -174,6 +174,8 @@ func _built() -> void:
 			var body: StaticBody3D = n.get_node("Body")
 			var shapes := body.get_children().size()
 			var want := 15 if more.has("bend") else 2
+			if kind == GroundBlock.PrivacyFence.KIND:   # (and a box for every post)
+				want += maxi(2, roundi(size.x / 2.4) + 1)
 			var drawn := n.find_children("*", "GeometryInstance3D", true, false).size()
 			var ok := drawn > 0 and (absi(shapes - want) <= 1 or n.has_node("Guard"))   # (a row of houses: one a house's part, test_edges.gd)
 			if more.has("rough"):   # (a run-down row turns corners as well, and is not the tidy one)
