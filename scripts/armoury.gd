@@ -1939,7 +1939,7 @@ static func g_quiver(k: Dictionary, xf: Transform3D) -> void:
 		var tan := Color(0.5, 0.3, 0.16)
 		P.lathe(t, [[0.0, 0.0, tan.darkened(0.2)], [0.075, 0.0], [0.085, 0.015, tan], [0.092, 0.3], [0.1, 0.58], [0.105, 0.6, LEATHER], [0.105, 0.64], [0.095, 0.64], [0.09, 0.3, tan.darkened(0.4)], [0.0, 0.3]], Vector3.ZERO, 16)
 		P.lathe(t, [[0.09, 0.1, LEATHER], [0.094, 0.105], [0.094, 0.14], [0.09, 0.145]], Vector3.ZERO, 16)
-		P.tube(t, P.arc(Vector3(-0.072, 0.36, 0), Vector3.RIGHT, Vector3.UP, 0.26, -0.95, 0.95, 8), 0.011, LEATHER, 6))   # the strap, both ends in its side
+		P.tube(t, P.arc(Vector3(0.0955, 0.36, 0), Vector3.RIGHT, Vector3.UP, 0.212, -1.67, 1.67, 12), 0.011, LEATHER, 6))   # the strap, both ends in its side
 	for i in 8:
 		var a := TAU * i / 8.0 + 0.3
 		var r := 0.05 if i % 2 == 0 else 0.022
