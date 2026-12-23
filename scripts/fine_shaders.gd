@@ -711,6 +711,85 @@ void fragment() {
 		rough = 0.09 + 0.08 * cloud;
 		spec = 0.6;
 		hh = n3(lp * 17.0 + sd) * 0.0011;
+	} else if (mode == 58) {               // a kitchen's walls (u along the wall, v height, metres; alpha 1 tiles to 1.2 and plaster over them,
+		float wu = fwidth(u) + 1e-6;       // 0.75 glazed trim, 0.5 paint, 0.1 kitchen paper, 0 the end of a paper roll)
+		float wv = fwidth(v) + 1e-6;
+		if (al > 0.9 && v < 1.205) {
+			vec2 t = vec2(u / 0.1875, (v - 0.12) / 0.108);                 // running bond, 0.1875 x 0.108
+			float row = floor(t.y);
+			t.x += 0.5 * mod(row, 2.0);
+			vec2 id = vec2(floor(t.x), row);
+			vec2 f = fract(t);
+			vec2 d = vec2(min(f.x, 1.0 - f.x) * 0.1875, min(f.y, 1.0 - f.y) * 0.108);
+			float h1 = h3(vec3(id, 3.0));
+			float h2 = h3(vec3(id, 11.0));
+			float cd = min(d.x, d.y);
+			vec2 q = max(vec2(0.0075) - d, vec2(0.0));                     // (rounded corners)
+			cd = min(cd, 0.0075 - length(q));
+			float far = max(wu, wv);
+			float grout = 1.0 - smoothstep(0.0022 - far * 0.5, 0.0032 + far * 0.7, cd);
+			float roll = 1.0 - smoothstep(0.003, 0.0115, cd);              // the edge the glaze ran off
+			float near = 1.0 - smoothstep(0.0015, 0.006, far);
+			vec3 tile = col * (0.8 + 0.3 * h1);
+			tile = mix(tile, tile * vec3(0.86, 1.03, 1.1), h2 * 0.55);
+			float cloud = n3(vec3(u * 13.0, v * 21.0, h1 * 40.0));
+			tile *= 0.93 + 0.14 * cloud;
+			tile = mix(tile, tile * 1.18 + 0.03, roll * 0.55 * near);
+			vec3 tip = vec3(h1 - 0.5, h2 - 0.5, h3(vec3(id, 21.0)) - 0.5) * 0.12;   // (no two set quite true)
+			tile *= mix(1.0, room(normalize(rv + tip + (cloud - 0.5) * 0.1), 0.08), 0.42);
+			tile += vec3(0.9, 0.95, 1.0) * fres * 0.12;
+			float dirt = n3(vec3(u * 9.0, v * 9.0, 2.0));
+			vec3 gr = vec3(0.8, 0.79, 0.74) * (0.84 + 0.2 * dirt) * (1.0 - 0.18 * smoothstep(0.35, 0.12, v));
+			col = mix(tile, gr, grout);
+			rough = mix(0.1 + 0.1 * cloud, 0.9, grout);
+			spec = mix(0.6, 0.15, grout);
+			hh = (-0.0016 * roll * roll - 0.0012 * grout + 0.0005 * cloud) * near;
+		} else if (al > 0.9) {             // plaster, floated by hand and painted
+			float sweep = fb(vec3(u * 2.1 + 0.6 * sin(v * 2.3), v * 3.4, 4.0));
+			float fine1 = n3(vec3(u * 38.0 + sweep * 9.0, v * 90.0, 1.0)) * seen(90.0, wv);
+			float grit = n3(vec3(u * 420.0, v * 420.0, 3.0)) * seen(420.0, max(wu, wv));
+			float crack = line(n3(vec3(u * 1.7 + 0.12 * n3(vec3(u * 17.0, v * 17.0, 2.0)), v * 1.3, 8.0)) - 0.5, 0.0022 + wu * 1.2) * smoothstep(0.56, 0.7, n3(vec3(u * 0.9, v * 1.1, 5.0))) * (1.0 - smoothstep(0.002, 0.008, wu));
+			col *= 0.95 + 0.08 * sweep + 0.02 * (fine1 - 0.5);
+			col = mix(col, col * vec3(0.93, 0.9, 0.84), smoothstep(1.62, 1.22, v) * (0.35 + 0.65 * n3(vec3(u * 6.0, v * 4.0, 9.0))) * 0.8);   // hands and steam over the rail
+			col = mix(col, col * vec3(0.7, 0.64, 0.56), crack * 0.5);
+			rough = 0.82 + 0.1 * grit;
+			spec = 0.22;
+			hh = sweep * 0.0035 + fine1 * 0.00035 + grit * 0.00012 - crack * 0.0007;
+		} else if (al > 0.62) {            // the glazed trim: long pieces, a joint between them
+			float x = u / 0.375;
+			float h1 = h3(vec3(floor(x), floor(sd * 9.0), 6.0));
+			float cloud = n3(vec3(u * 12.0, lp.y * 26.0, h1 * 30.0));
+			float joint = line(abs(fract(x) - 0.5) - 0.5, 0.0052 + wu * 2.0) * (1.0 - smoothstep(0.004, 0.02, wu));
+			col *= (0.84 + 0.2 * h1) * (0.93 + 0.14 * cloud);
+			col *= mix(1.0, room(rv, 0.06), 0.4);
+			col += vec3(0.9, 0.95, 1.0) * fres * 0.12;
+			col = mix(col, vec3(0.72, 0.71, 0.66), joint * 0.8);
+			rough = mix(0.12 + 0.08 * cloud, 0.9, joint);
+			spec = 0.55;
+			hh = cloud * 0.0005 - joint * 0.0012;
+		} else if (al > 0.3) {             // satin paint
+			float br = n3(vec3(u * 5.0, v * 300.0, sd)) * seen(300.0, wv);
+			col *= 0.96 + 0.05 * n3(lp * 4.0 + sd) + 0.03 * br;
+			rough = 0.36;
+			spec = 0.42;
+			hh = br * 0.0001;
+		} else if (al > 0.05) {            // quilted kitchen paper, torn off along its holes
+			vec2 q = vec2(u + v, u - v) * 30.0;
+			vec2 f = abs(fract(q) - 0.5);
+			float quilt = smoothstep(0.0, 0.24, min(0.5 - f.x, 0.5 - f.y)) * seen(30.0, w) + 0.8 * (1.0 - seen(30.0, w));
+			float perf = line(fract(v / 0.14 + 0.5) - 0.5, 0.014 + wv * 5.0) * step(0.35, fract(u * 130.0)) * seen(130.0, w);
+			col *= 0.94 + 0.05 * quilt;
+			col *= 1.0 - 0.22 * perf;
+			rough = 0.95;
+			spec = 0.1;
+			hh = quilt * 0.0012 - perf * 0.0008;
+		} else {                           // the roll's end, layer on layer
+			float lay = n3(vec3(v * 900.0, 2.0, 1.0)) * seen(900.0, w) * 0.5 + 0.25 * (1.0 - seen(900.0, w)) + n3(vec3(v * 230.0, lp.xz * 9.0)) * 0.5;
+			col *= 0.76 + 0.28 * lay;
+			rough = 0.95;
+			spec = 0.1;
+			hh = lay * 0.0006;
+		}
 	} else if (mode == 59) {               // leathercloth over padding (alpha 1 where it lies smooth, 0 in a seam or a crease)
 		float peb = (n3(lp * 340.0 + sd) * 0.6 + n3(lp * 610.0 + sd) * 0.4 * seen(610.0, w)) * seen(340.0, w);
 		float big = n3(lp * 8.0 + sd);
