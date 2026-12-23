@@ -1,0 +1,222 @@
+# Snowed In (Dec 23 2026), a rough layout: a mountain hamlet on Christmas eve, dusk, snow, 68 m across.
+#   godot --headless --path . -s res://tools/new_maps/snowed_in.gd
+# A frozen pond in the middle with the houses round it, all facing the ice: tavern north, barn north-east, sawmill east, cottages and small
+# houses the rest. A big lit pine between tavern and pond, a fire with a ring of benches on the south shore (angels start behind it), a
+# snowball fight west, snowy hedges making back yards with a way through each, a wall of dark firs round it all.
+# The game lays snow on models (the village houses, trees, lamps) but not on walk-in buildings: their roofs get slabs of "block" here (_drift).
+extends SceneTree
+
+const HALF := 34.0
+const WARM := "#ffb765"
+const SNOW := "#eef3fb"
+const POND := Vector2(0.5, 1.0)
+var k
+
+
+func _initialize() -> void:
+	k = load("res://tools/new_maps/kit.gd").new("Snowed In", HALF, 2412, {"time": "dusk", "weather": "snow", "backdrop": "mountains",
+			"ground_color": "#dfe6ee", "wall_color": "#8a93a5"})
+	k.starts(Vector2(0.5, 27.0), Vector2(3.5, -28.0))
+	_pond()
+	_houses()
+	_fire(0.5, 16.6)
+	_edge()
+	_hedges()
+	_pines()
+	_lamps()
+	_snowmen()
+	_small_things()
+	k.save("snowed_in")
+	quit()
+
+
+# ---------------------------------------------------------------- helpers
+
+func _line(kind: String, x0: float, z0: float, x1: float, z1: float, high: float, thick: float, what := "") -> void:
+	var a := Vector2(x0, z0)
+	var b := Vector2(x1, z1)
+	var yaw := rad_to_deg(atan2(-(b.y - a.y), b.x - a.x))
+	var c := (a + b) * 0.5
+	k.g(kind, c.x, c.y, a.distance_to(b), thick, {"thick": high, "yaw": yaw})
+	if what != "":
+		k.take(c.x, c.y, a.distance_to(b), thick, yaw, what)
+
+
+# The yaw that turns a front (its +z) at (x, z) to look at the pond.
+func _to_pond(x: float, z: float) -> float:
+	return fposmod(rad_to_deg(atan2(POND.x - x, POND.y - z)), 360.0)
+
+
+# Where a spot in a building's own metres is on the map.
+func _on(x: float, z: float, yaw: float, at: Vector3) -> Vector3:
+	return Vector3(x, 0, z) + Basis(Vector3.UP, deg_to_rad(yaw)) * at
+
+
+# A slab of snow on a roof: from `top` to `low` down the slope (in the building's own metres), `wide` across it.
+func _drift(x: float, z: float, yaw: float, top: Vector3, low: Vector3, wide: float, thick := 0.13) -> void:
+	var down := low - top
+	var tilt := Vector3.ZERO
+	var size := Vector3.ZERO
+	var up: Vector3
+	if absf(down.z) > absf(down.x):   # (slopes along the building's z: tilt about its x)
+		var a := atan2(-down.y, absf(down.z)) * signf(down.z)
+		tilt = Vector3(rad_to_deg(a), yaw, 0)
+		size = Vector3(wide, thick, down.length())
+		up = Vector3(0, cos(a), sin(a))
+	else:
+		var a := -atan2(-down.y, absf(down.x)) * signf(down.x)
+		tilt = Vector3(0, yaw, rad_to_deg(a))
+		size = Vector3(down.length(), thick, wide)
+		up = Vector3(-sin(a), cos(a), 0)
+	var c := _on(x, z, yaw, (top + low) * 0.5 + up * (thick * 0.5 - 0.02))
+	k.other({"type": "block", "pos": [snappedf(c.x, 0.001), snappedf(c.y, 0.001), snappedf(c.z, 0.001)], "size": [size.x, size.y, size.z],
+			"rot": [snappedf(tilt.x, 0.01), snappedf(tilt.y, 0.01), snappedf(tilt.z, 0.01)], "color": SNOW})
+
+
+# ---------------------------------------------------------------- the pieces
+
+# Ice over a dark bed, and a bank of snow round it with the pond's shape cut out: no straight edge to see.
+func _pond() -> void:
+	k.other({"type": "block", "pos": [POND.x, -0.01, POND.y], "size": [21.5, 0.04, 15.5], "color": "#2f6f9f"})
+	k.other({"type": "ice", "pos": [POND.x, 0.05, POND.y], "size": [21.5, 0.06, 15.5]})
+	var cell := 0.5
+	var nx := 56
+	var nz := 44
+	var rows := PackedStringArray()
+	for j in nz:
+		var s := ""
+		for i in nx:
+			var p := Vector2((i + 0.5 - nx * 0.5) * cell, (j + 0.5 - nz * 0.5) * cell)
+			var a := atan2(p.y / 6.6, p.x / 9.4)
+			var r := Vector2(p.x / 9.4, p.y / 6.6).length() * (1.0 + 0.09 * sin(3.0 * a + 0.6) + 0.06 * sin(5.0 * a + 2.0))
+			var out := pow(pow(absf(p.x) / 13.3, 4.0) + pow(absf(p.y) / 10.4, 4.0), 0.25) * (1.0 + 0.02 * sin(4.0 * a))   # (squarish: it covers the ice's corners)
+			s += "1" if r > 1.0 and out < 1.0 else "0"
+		rows.append(s)
+	k.g("grass", POND.x, POND.y, nx * cell, nz * cell, {"y": 0.0, "thick": 0.15, "cells": "/".join(rows), "cell": cell, "smooth": 1.2, "edge": 0.4, "grow": 0})
+	k.take(POND.x, POND.y, 17.5, 12.0, 0, "the pond")
+
+
+func _houses() -> void:
+	# walk-in: the tavern, two cottages, the barn
+	k.b("tavern", 1.5, -20.1, 0, {"look": 1})
+	k.light(2.0, 2.4, -14.2, WARM, 9.0, 2.0)
+	k.light(1.5, 2.6, -18.5, WARM, 9.0, 2.0)      # lit rooms
+	k.light(1.5, 5.6, -18.5, WARM, 9.0, 1.6)
+	for c: Array in [[-19.5, -17.0, 1], [-20.5, 17.5, 0]]:
+		var yaw := _to_pond(c[0], c[1])
+		k.b("cottage", c[0], c[1], yaw, {"look": c[2]})
+		for s: float in [-1.0, 1.0]:
+			_drift(c[0], c[1], yaw, Vector3(0, 6.02, 0.36 * s), Vector3(0, 4.80, 1.72 * s), 5.9)
+			_drift(c[0], c[1], yaw, Vector3(0, 4.80, 1.72 * s), Vector3(0, 3.42, 3.25 * s), 7.4)
+		var door := _on(c[0], c[1], yaw, Vector3(-0.4, 2.2, 4.4))
+		k.light(door.x, door.y, door.z, WARM, 8.0, 1.8)
+		k.light(c[0], 2.2, c[1], WARM, 7.0, 2.0)
+		var pot := _on(c[0], c[1], yaw, Vector3(2.7, 6.9, -2.4))
+		k.fx("smoke", pot.x, pot.y, pot.z, {"scale": 0.8})
+	var by := _to_pond(20.0, -16.8)
+	k.b("barn", 20.0, -16.8, by, {"look": 0})
+	for s: float in [-1.0, 1.0]:
+		_drift(20.0, -16.8, by, Vector3(0.25 * s, 10.03, 0), Vector3(3.0 * s, 8.65, 0), 10.5)
+		_drift(20.0, -16.8, by, Vector3(3.0 * s, 8.65, 0), Vector3(5.35 * s, 5.48, 0), 10.5)
+	var bd := _on(20.0, -16.8, by, Vector3(0, 3.0, 6.4))
+	k.light(bd.x, bd.y, bd.z, WARM, 10.0, 2.0)
+	# the village's own houses (solid; the game snows on these)
+	for h: Array in [["medieval/building_home_B_blue", -26.0, 0.5], ["medieval/building_home_A_blue", -11.5, 23.5], ["medieval/building_lumbermill_blue", 25.0, 2.0],
+			["medieval/building_home_B_blue", 21.0, 18.0], ["medieval/building_home_A_blue", 12.0, 24.5], ["medieval/building_church_blue", -9.6, -21.6]]:
+		var yaw := _to_pond(h[1], h[2])
+		k.m(h[0], h[1], h[2], yaw)
+		var f := _on(h[1], h[2], yaw, Vector3(0.6, 2.2, 4.3))
+		k.light(f.x, f.y, f.z, WARM, 8.0, 1.8)
+	k.m("medieval/building_well_blue", 11.6, -10.6, 30, {"scale": 0.8})
+
+
+# A fire on crossed logs in a ring of stones, benches all round with gaps between them.
+func _fire(x: float, z: float) -> void:
+	for i in 3:
+		k.b("cabin_log_1", x, z, 60.0 * i, {"look": 5, "y": 0.02 + 0.13 * i, "loose": true, "scale": 0.8})
+	k.fx("fire", x, 0.3, z, {"scale": 1.3})
+	k.light(x, 1.3, z, "#ff9440", 14.0, 3.0)
+	k.take(x, z, 2.0, 2.0, 0, "the fire")
+	for i in 10:
+		var v := Vector2.from_angle(TAU * i / 10.0) * 1.15
+		k.g("edge_rocks", x + v.x, z + v.y, 0.72, 0.26, {"thick": 0.2, "yaw": 90.0 - 36.0 * i})
+	for i in 6:
+		var a := 60.0 * i   # (a gap toward the south, where the angels come from)
+		var v := Vector2.from_angle(deg_to_rad(a)) * 3.4
+		k.prop("bench" if i % 2 == 0 else "city/bench", x + v.x, z + v.y, fposmod(270.0 - a, 360.0))
+
+
+# Firs shoulder to shoulder round the outside: the hamlet's end.
+func _edge() -> void:
+	var e := HALF - 1.9
+	for r: Array in [[-HALF, -e, HALF, -e], [-e, -HALF + 3.6, -e, HALF - 3.6], [e, -HALF + 3.6, e, HALF - 3.6], [-HALF, e, HALF, e]]:
+		_line("border_trees", r[0], r[1], r[2], r[3], 8.0, 3.8, "the firs")
+	for g: Array in [[0, -43.5, 104, 17], [0, 43.5, 104, 17], [-43.5, 0, 17, 70], [43.5, 0, 17, 70]]:   # (snow under and behind them: the scenery's own ground is bare)
+		k.g("grass", g[0], g[1], g[2], g[3], {"y": -0.11, "thick": 0.1, "grow": 0})
+
+
+# Back yards between the houses: every run has a way round it at both ends.
+func _hedges() -> void:
+	for h: Array in [[-26.5, -10.6, -21.5, -7.2], [-28.0, 7.0, -21.6, 8.6], [-15.4, 25.6, -15.4, 29.2], [-14.6, -14.0, -13.4, -9.0],
+			[12.6, -23.5, 12.6, -17.6], [22.0, -7.4, 28.0, -5.6], [21.6, 9.4, 28.2, 10.6], [6.0, 26.0, 6.0, 20.8], [15.2, 17.0, 16.4, 12.2],
+			[-13.8, 13.0, -9.6, 16.8], [-24.6, -26.6, -17.6, -26.6], [22.8, 25.4, 28.0, 25.4], [-14.6, -4.4, -18.4, -1.6]]:
+		_line("hedge_tall_snow", h[0], h[1], h[2], h[3], 1.9, 0.9, "hedge")
+
+
+func _pines() -> void:
+	# the one that will be the decorated tree, at the head of the pond (the game's own lights and star on it already)
+	k.m("halloween/tree_pine_green_large", 1.0, -10.6, 15, {"scale": 1.45, "pad": 0.4})
+	var P := "halloween/tree_pine_green_"
+	for t: Array in [["large", -13.4, -26.8], ["large", 12.0, -27.6], ["medium", -27.4, -21.8], ["large", -27.2, -12.6], ["medium", -13.0, -6.6], ["large", -27.4, 11.6],
+			["medium", -28.2, 24.4], ["large", -22.4, 26.8], ["small", -5.8, 22.4], ["medium", 27.6, 13.8], ["large", 27.4, 22.6], ["medium", 17.0, 27.6],
+			["large", 27.0, -25.6], ["small", 27.6, -9.6], ["medium", 14.0, -7.0], ["small", 14.6, 9.6], ["small", -15.0, 9.8], ["medium", 10.0, 14.8]]:
+		k.m(P + str(t[0]), t[1], t[2], k.rng.randf() * 360.0)
+	for t: Array in [[-12.8, 6.6, 0.8], [10.2, 10.6, 0.9], [13.6, 3.4, 0.8], [-9.6, -8.8, 0.9]]:
+		k.m("medieval/rock_single_%s" % ["C", "D", "B", "E"][int(absf(t[0])) % 4], t[0], t[1], k.rng.randf() * 360.0, {"scale": t[2]})
+
+
+func _lamps() -> void:
+	for l: Array in [[-6.0, -13.2, 0], [8.0, -13.0, 0], [-11.6, -11.9, 45], [-16.4, 2.6, 90], [-13.6, 17.8, 130], [-5.6, 13.6, 180], [6.8, 12.4, 180], [15.6, 6.0, 270], [16.6, -4.6, 270], [4.6, 22.8, 180], [-20.0, -4.6, 90], [20.6, 12.0, 230]]:
+		k.m("halloween/post_lantern_base", l[0], l[1], l[2], {"pad": 0.2})
+		k.light(l[0], 2.3, l[1], WARM, 8.0, 1.6)
+
+
+func _snowmen() -> void:
+	k.prop("snowman_demon", -4.4, 11.4, 20)      # these two look at the fire
+	k.prop("snowman_angel", 5.2, 11.6, 340)
+	for s: Array in [["snowman", 13.6, -1.4], ["snowman", -14.6, -1.0], ["snowman_angel", -5.6, -9.4], ["snowman_demon", 7.0, -9.6],
+			["snowman", 15.6, 21.4], ["snowman_demon", -17.0, 23.6], ["snowman_angel", -24.4, 6.0], ["snowman", 22.0, -3.6], ["snowman", 10.0, -14.6]]:
+		k.prop(s[0], s[1], s[2], fposmod(_to_pond(s[1], s[2]) + k.rng.randf_range(-35, 35), 360.0))
+	# the snowball fight: two little forts of giant snowballs, ammunition behind them
+	for f: Array in [[-12.6, 2.6, 0.0], [-19.8, 10.4, 200.0]]:
+		for i in 4:
+			var a := deg_to_rad(f[2] - 48.0 + 32.0 * i)
+			k.prop("snowball_big", f[0] - 0.0 + cos(a) * 2.3, f[1] + sin(a) * 2.3)
+		k.around(["snowball", "snowball_small", "snowball_small", "snowball_bare"], f[0], f[1], 0.0, 1.6, 0.2)
+	k.around(["snowball_big", "snowball", "snowball_bare"], 17.0, 14.0, 1.0, 5.0)
+	k.around(["snowball", "snowball_small", "snowball_big"], -5.0, -28.2, 0.5, 3.5)
+
+
+func _small_things() -> void:
+	# the woodpiles: at the sawmill, behind the houses
+	for w: Array in [[18.4, 8.0, 20], [-27.2, -6.0, 20], [-26.6, 20.2, 80], [15.4, -24.6, 5], [-22.8, -23.8, 10], [-6.4, 27.8, 0]]:
+		k.m("medieval/resource_lumber", w[0], w[1], w[2], {"scale": 0.8})
+	for p: Array in [["tool_axe_block", 19.0, -1.2, 40], ["tool_sawhorse", 20.4, 3.4, 80], ["med_handcart", 14.6, -14.6, 120], ["med_stall", -8.4, 11.2, 145], ["med_stall", -11.2, 9.0, 130]]:
+		k.prop(p[0], p[1], p[2], p[3])
+	for q: Array in [["hay", 13.0, -13.0, 5.0], ["hay", 22.6, -8.6, 3.0], ["hay", 26.0, -13.0, 3.0]]:
+		k.around([q[0], q[0]], q[1], q[2], 0.0, q[3])
+	k.around(["med_casks", "barrel", "barrel", "crate"], 7.6, -17.4, 0.4, 3.4)
+	k.around(["crate", "barrel", "med_sack", "halloween/lantern_standing"], -5.2, -16.4, 0.4, 3.4)
+	k.around(["med_wheel", "crate", "tool_box_medieval", "med_bucket"], 25.0, -21.0, 0.5, 5.0)
+	k.around(["bread_basket", "honey_pot", "med_apples", "crate"], -9.2, 9.4, 0.8, 3.6)
+	k.around(["dungeon/trunk_large_A", "dungeon/trunk_medium_B", "dungeon/trunk_medium_C"], 1.0, -10.6, 2.6, 3.8)      # (where the presents go)
+	k.around(["barrel", "crate", "med_churn", "tool_axe_felling"], -24.0, 13.0, 0.5, 4.0)
+	k.around(["crate", "med_sack", "halloween/lantern_standing_carriage"], -20.0, -11.0, 0.5, 3.6)
+	k.around(["barrel", "med_bucket", "rocking_chair"], 17.6, 22.6, 0.5, 4.5)
+	k.around(["crate", "barrel", "halloween/lantern_standing"], 25.6, 7.0, 0.5, 3.0)
+	k.around(["crate", "dungeon/trunk_large_B", "med_sack"], -10.0, 27.6, 0.5, 4.0)
+	k.around(["barrel", "med_churn", "snowball_bare"], 17.0, -26.0, 0.5, 4.0)
+	k.around(["crate", "barrel", "snowball"], 26.0, -20.0, 0.5, 5.0)
+	k.around(["med_casks", "crate", "med_bucket"], -27.0, -3.6, 0.5, 3.6)
+	for q: Array in [["med_tankard", 4.9, 16.2, 200], ["halloween/lantern_standing_victorian", -4.0, 19.6, 0], ["med_bucket", 4.7, 19.0, 40]]:
+		k.prop(q[0], q[1], q[2], q[3])
