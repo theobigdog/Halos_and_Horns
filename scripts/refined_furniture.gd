@@ -13,10 +13,10 @@ const Potting = preload("res://scripts/potting.gd")
 const RM = preload("res://scripts/refined_models.gd")
 
 const BUILDERS := {
-	"furniture/armchair": "_sofa", "furniture/armchair_pillows": "_sofa", "furniture/couch": "_sofa",
-	"furniture/couch_pillows": "_sofa",
-	"furniture/bed_double_A": "_bed", "furniture/bed_double_B": "_bed", "furniture/bed_single_A": "_bed",
-	"furniture/bed_single_B": "_bed",
+	"furniture/armchair": "_home", "furniture/armchair_pillows": "_home", "furniture/couch": "_home",
+	"furniture/couch_pillows": "_home",
+	"furniture/bed_double_A": "_home", "furniture/bed_double_B": "_home", "furniture/bed_single_A": "_home",
+	"furniture/bed_single_B": "_home",
 	"furniture/book_set": "_books", "furniture/book_single": "_books",
 	"furniture/cabinet_medium": "_home", "furniture/cabinet_medium_decorated": "_home",
 	"furniture/cabinet_small": "_home", "furniture/cabinet_small_decorated": "_home",
@@ -31,9 +31,9 @@ const BUILDERS := {
 	"furniture/pictureframe_small_B": "_home", "furniture/pictureframe_small_C": "_home",
 	"furniture/pictureframe_standing_A": "_home", "furniture/pictureframe_standing_B": "_home",
 	"furniture/pillow_A": "_home", "furniture/pillow_B": "_home",
-	"furniture/rug_oval_A": "_rug", "furniture/rug_oval_B": "_rug", "furniture/rug_rectangle_A": "_rug",
-	"furniture/rug_rectangle_B": "_rug", "furniture/rug_rectangle_stripes_A": "_rug",
-	"furniture/rug_rectangle_stripes_B": "_rug",
+	"furniture/rug_oval_A": "_home", "furniture/rug_oval_B": "_home", "furniture/rug_rectangle_A": "_home",
+	"furniture/rug_rectangle_B": "_home", "furniture/rug_rectangle_stripes_A": "_home",
+	"furniture/rug_rectangle_stripes_B": "_home",
 	"furniture/shelf_A_big": "_home", "furniture/shelf_A_small": "_home", "furniture/shelf_B_large": "_home",
 	"furniture/shelf_B_large_decorated": "_home", "furniture/shelf_B_small": "_home",
 	"furniture/shelf_B_small_decorated": "_home",

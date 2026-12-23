@@ -17,6 +17,7 @@ shader_type spatial;
 render_mode diffuse_burley, CULL;
 uniform int mode = 0;
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec4 dye = vec4(0.0);           // (a rug recolored: Models.recolor. alpha 1: on)
 varying vec3 lp;
 varying vec3 ln;
 NOISE
@@ -38,6 +39,14 @@ float room(vec3 rv, float blur) {
 	float win = exp(-pow((az + 0.75) / (0.16 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	win += 0.6 * exp(-pow((az - 1.9) / (0.22 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
+}
+// everything in one hue: how strongly colored follows the dye, light and dark stay as they were (the sums of models.gd RECOLOR_SHADER)
+vec3 dyed(vec3 c, vec3 to) {
+	float hi = max(to.r, max(to.g, to.b)); float lo = min(to.r, min(to.g, to.b));
+	vec3 hue = hi - lo < 0.0001 ? vec3(1.0) : (to - lo) / (hi - lo);
+	float top = max(c.r, max(c.g, c.b)); float low = min(c.r, min(c.g, c.b));
+	float s = clamp(mix((top - low) / max(top, 0.0001), (hi - lo) / max(hi, 0.0001), 0.75), 0.0, 1.0);
+	return clamp(top * (0.35 + 0.9 * hi), 0.0, 1.0) * mix(vec3(1.0), hue, s);
 }
 void fragment() {
 	vec3 col = COLOR.rgb;
@@ -720,6 +729,47 @@ void fragment() {
 		rough = 0.93 - 0.32 * fig;
 		spec = 0.14 + 0.16 * fig;
 		hh = (over * 0.00042 + (yarn - 0.5) * 0.0004) * k + use * 0.0012 + fig * 0.0006;
+	} else if (mode == 83) {               // rugs. v under 50: knotted pile, uv into its sheet (a pixel a knot). over: a plaited band, u plaits along it, v - 100 across it (-1 to 1)
+		float kf = seen(420.0, w);
+		float fuzz = mix(0.5, n3(lp * vec3(900.0, 300.0, 900.0)) * 0.6 + n3(lp * 420.0 + 9.0) * 0.4, kf);
+		float trod = fb(lp * 5.0 + sd);
+		float deep = 0.0;
+		if (v < 50.0) {
+			vec2 n = vec2(textureSize(sheet, 0));
+			vec2 p = UV * n;
+			vec2 pw = fwidth(p) + 0.001;
+			vec2 q = floor(p - 0.5);
+			vec2 t = clamp((p - q - 1.0) / max(pw, vec2(0.22)) + 0.5, 0.0, 1.0);   // (each knot its own, however near)
+			col *= textureGrad(sheet, (q + 0.5 + t) / n, dFdx(UV), dFdy(UV)).rgb;
+			float near = 1.0 - smoothstep(0.3, 0.9, max(pw.x, pw.y));
+			vec2 c = fract(p) - 0.5;
+			deep = smoothstep(0.32, 0.68, length(c)) * near;
+			float own = mix(0.5, h3(vec3(floor(p), 3.0)), near);
+			float lot = n3(vec3(p.x * 0.11, 0.5, sd)) * 0.7 + n3(vec3(p.x * 0.5, 4.5, sd)) * 0.3;   // (each batch of yarn dyed a little differently)
+			col *= 0.91 + 0.16 * lot + 0.12 * (own - 0.5);
+			hh = -deep * 0.0016 + own * 0.0007 * near;
+		} else {
+			float x = v - 100.0;
+			float best = -1.0;
+			float who = 0.0;
+			float side = 0.0;
+			for (int i = 0; i < 3; i++) {
+				float t = (u + float(i) / 3.0) * 6.28318;
+				float d = (x - 0.52 * sin(t)) / 0.5;
+				float z = 0.42 * sin(t * 2.0) + sqrt(max(1.0 - d * d, 0.0)) * 0.6;
+				if (abs(d) < 1.0 && z > best) { best = z; who = float(i); side = d; }
+			}
+			float kp = seen(30.0, w);
+			deep = mix(0.35, 1.0 - smoothstep(-0.35, 0.55, best), kp);
+			float ply = sin(side * 15.0 + u * 38.0);   // (each strand a twisted rag)
+			col *= mix(1.0, who < 0.5 ? 0.86 : (who < 1.5 ? 1.0 : 1.15), kp) * (0.97 + 0.07 * ply * seen(160.0, w));
+			hh = (best * 0.0042 + ply * 0.0003 * seen(160.0, w)) * kp;
+		}
+		col *= (0.8 + 0.24 * fuzz + 0.18 * trod) * (1.0 - 0.45 * deep);
+		col += col * fres * 0.3;               // (the wool catches the light side on)
+		hh += fuzz * 0.0009 * kf + trod * 0.0012;
+		rough = 0.95;
+		spec = 0.12;
 	} else if (mode == 84) {               // carved and gilded wood (u metres along the rail, v metres across it). alpha: 0 plain, 0.35 a twisted rope, 0.65 a string of pearls, 1 a run of leaves
 		float rel = 0.6;
 		float vv = v;
@@ -757,6 +807,7 @@ void fragment() {
 		spec = 0.6;
 		hh = rel * 0.0034 * step(0.2, al) + mot * 0.00025 + big * 0.0006;
 	}
+	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));
 	ROUGHNESS = clamp(rough, 0.04, 1.0);

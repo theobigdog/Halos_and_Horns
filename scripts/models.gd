@@ -1397,6 +1397,12 @@ static func recolor(node: Node, color: Color) -> void:
 		if again != null and again.shader == _recolor_vc:   # (picked a new colour)
 			again.set_shader_parameter("tint", color)
 			continue
+		if again != null and again.get_shader_parameter("mode") != null:   # (the woven ones, finish_home.gd: fine_shaders.gd has a dye)
+			var dm: ShaderMaterial = again if again.has_meta("dyed") else again.duplicate()
+			dm.set_meta("dyed", true)
+			dm.set_shader_parameter("dye", Color(color.r, color.g, color.b, 1.0))
+			m.material_override = dm
+			continue
 		var own := m.material_override as StandardMaterial3D
 		if own != null and own.vertex_color_use_as_albedo:
 			var vm := ShaderMaterial.new()
