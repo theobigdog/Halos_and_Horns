@@ -41,6 +41,7 @@ func _run() -> void:
 	_keys()
 	_outlines()
 	await _solids()
+	_heights()
 	_creative()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILED", failures])
 	quit(1 if failures > 0 else 0)
@@ -186,6 +187,15 @@ func _solids() -> void:
 					wrong += 1
 		check(wrong == 0, "%s %s: solid just where it is drawn (%d of %d rays wrong)" % [e[0], e[2].keys(), wrong, asked])
 		node.free()
+
+
+# Where props and players are put: on the block inside its outline, on the floor outside it.
+func _heights() -> void:
+	var was: Dictionary = main.map_data
+	main.map_data = MapData.clean({"size": 40, "pieces": [{"type": "ground", "look": 0, "size": [8, 0.5, 8], "pos": [0, 0, 0], "round": 100, "crop": [0, 2, 0, 0]}]})
+	var hs := [main.ground_height(Vector2(0, 0)), main.ground_height(Vector2(-2.4, 2.4)), main.ground_height(Vector2(-3.4, 3.4)), main.ground_height(Vector2(3, 0))]
+	main.map_data = was
+	check(is_equal_approx(hs[0], 0.5) and is_equal_approx(hs[1], 0.5) and hs[2] < 0.1 and hs[3] < 0.1, "things are set down on it inside the curve, on the floor past it and past a crop %s" % [hs])
 
 
 # ---- in Creative ----

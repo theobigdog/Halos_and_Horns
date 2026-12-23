@@ -1786,6 +1786,10 @@ func _run() -> void:
 		pieces.append(["%d m of %s" % [int(run), kind], GroundBlock.make(kind, Vector3(run, es.y, es.z))])
 	for g in [0, 3, 9, 11, 13, 16, 18, 20, 21]:   # (grass along its slider, moss to wildflowers: Dec 21, grass_growth.gd)
 		pieces.append(["12 m of grass at %d of 20" % g, GroundBlock.from_piece({"look": 0, "size": [12, 0.3, 12], "grow": g})])
+	for e in [["grass", {"round": 100}], ["bark_chips", {"round": 40}], ["parking", {"crop": [0, 3, 0, 0]}], ["grass", {"round": 100, "edge": 1.0}],
+			["flowerbed", {"round": 100}], ["landscaping", {"round": 100}], ["dirt", {"round": 100, "smooth": 2.0}]]:   # (round corners, a side cropped: Dec 22)
+		var es: float = 12.0 if e[0] in ["flowerbed", "landscaping"] else 40.0
+		pieces.append(["%d m of %s, %s" % [int(es), e[0], e[1].keys()], GroundBlock.from_piece({"type": "ground", "look": GroundBlock.KINDS.keys().find(e[0]), "size": [es, 0.3, es]}.merged(e[1]))])
 	pieces.append(["60 m of meadow full of wildflowers", GroundBlock.from_piece({"look": 0, "size": [60, 0.3, 60], "grow": 18})])
 	for fk in ["marble", "granite"]:   # (every stone of a tile floor, Dec 21)
 		for st in GroundBlock.styles(fk).size():

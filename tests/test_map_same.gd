@@ -67,6 +67,13 @@ func _own_map() -> Dictionary:
 	put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find("grass_meadow"), "size": [6, 0.3, 6]})
 	put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find("marble"), "size": [6, 0.1, 6], "style": 5})
 	put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find("granite"), "size": [6, 0.1, 6], "style": 2, "color": "#e0e0ff"})
+	# (Dec 22: a kempt lawn, bark chips, round corners and crops: ground_outline.gd, bed_border.gd)
+	put.call({"type": "ground", "look": 0, "size": [6, 0.3, 6], "grow": 21, "round": 100})
+	for e in [["bark_chips", {"round": 40}], ["parking", {"crop": [0, 1, 0, 0.5]}], ["flowerbed", {"round": 100}], ["landscaping", {"round": [100, 0, 50, 0], "crop": [0, 0, 1, 0]}],
+			["hell_bed", {"round": 70}], ["dirt", {"round": 100, "edge": 0.8}], ["sand", {"round": 100, "smooth": 1.0, "cells": "1111/1011/1101/1111", "cell": 1.5}]]:
+		put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find(e[0]), "size": [6, 0.2, 6]}.merged(e[1]))
+	put.call({"type": "water", "size": [6, 0.06, 4], "round": 100, "flow": 4})
+	put.call({"type": "ice", "size": [6, 0.06, 4], "round": [0, 100, 0, 100]})
 	put.call({"type": "building", "kind": "dance_floor", "look": 4, "tempo": 0})
 	put.call({"type": "building", "kind": "dance_floor", "look": 1, "tempo": 9})
 	# (Dec 21: lamps at their Brightness, light_dim.gd: copied materials and patched shaders, made on the worker too)

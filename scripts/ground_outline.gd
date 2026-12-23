@@ -10,11 +10,11 @@
 # where grounds blend (ground_mix.gd), where things may stand. A plain block with round corners is made anew, its shoulder
 # carried round the curve; anything else (painted squares, a ragged or smoothed edge, a crop) is the finished mesh cut along
 # the outline, with an upright wall put in under each cut, so it is square to the edge and meets a neighbour with no seam.
-# The curve is chords no more than 2 mm off the true line, the same on every graphics setting (players stand on it).
+# The curve is chords no more than 1 mm off the true line, the same on every graphics setting (players stand on it).
 extends RefCounted
 
 const LEFT := 0.1          # m: what a crop always leaves of a block
-const OFF := 0.002         # m: how far a chord may be from the curve
+const OFF := 0.001         # m: how far a chord may be from the curve
 const EPS := 0.0001
 const MOST_SIDES := 10     # corners of the top of one solid part (the physics engine loses count past 16 on a face)
 const SMALL := 0.2         # m: something this small may lean over a cut; bigger, it goes when the cut crosses it
@@ -511,11 +511,19 @@ static var _v := PackedVector3Array()
 static var _n := PackedVector3Array()
 static var _u := PackedVector2Array()
 static var _u2 := PackedVector2Array()
+static var _busy := Mutex.new()   # (a map's pieces are made on a worker too)
 
 
 # `curves`: cut its corners round too (not for a mesh round_mesh made). Every upward face that ends on the outline gets a wall
 # under that edge, down to the floor.
 static func cut(mesh: ArrayMesh, o: Plan, curves: bool) -> ArrayMesh:
+	_busy.lock()
+	var out := _cut(mesh, o, curves)
+	_busy.unlock()
+	return out
+
+
+static func _cut(mesh: ArrayMesh, o: Plan, curves: bool) -> ArrayMesh:
 	if mesh == null or mesh.get_surface_count() == 0:
 		return mesh
 	var key := "cut|%d|%s|%s" % [mesh.get_instance_id(), o.key, curves]
