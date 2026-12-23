@@ -330,8 +330,11 @@ static func g_keg(k: Dictionary, xf: Transform3D, r := 0.6, len := 1.36) -> void
 # ---------------------------------------------------------------- boxes, crates, trunks
 
 # An iron-bound box, its bottom middle on xf: boards on every face, an iron angle along every edge, riveted.
-static func g_box(k: Dictionary, xf: Transform3D, s: float, col := DF.OAK_L, lod := 0) -> void:
-	FK.place(k, xf, func(kk: Dictionary) -> void: DF.box(kk, s, col, lod))
+static func g_box(k: Dictionary, xf: Transform3D, s: float, col := DF.OAK_L, lod := 0) -> void:   # (lod 1: one of a heap; 2: lighter still)
+	FK.place(k, xf, func(kk: Dictionary) -> void:
+		if lod > 1:
+			kk["@light"] = true
+		DF.box(kk, s, col, lod))
 
 
 # A trunk made by make(body, lid) on xf: the body where it stands, the lid's meshes each a part of its own named `lid`..., all hung on
@@ -485,8 +488,10 @@ static func g_key(k: Dictionary, xf: Transform3D, len := 0.62, gilt := false) ->
 # ---------------------------------------------------------------- furniture
 
 # An oak table on xf, small, medium or long by its size; `runner`: a linen cloth down it. No `pegs`: whatever lies loose on that top gets spilled by E.
-static func g_table(k: Dictionary, xf: Transform3D, w: float, d: float, h := 0.75, runner := false, pegs := true) -> void:
+static func g_table(k: Dictionary, xf: Transform3D, w: float, d: float, h := 0.75, runner := false, pegs := true, light := false) -> void:
 	FK.place(k, xf, func(kk: Dictionary) -> void:
+		if light:
+			kk["@light"] = true
 		if w < 1.0:
 			DF.table_small(kk, w, d, h, pegs)
 		elif d > 2.0:
@@ -512,14 +517,20 @@ static func g_stool(k: Dictionary, xf: Transform3D) -> void:
 
 # A cot on xf (its head at -z): a pegged frame, a straw mattress, a pillow and a folded blanket. `on_floor`: no
 # frame, just the bedding. The pillow and blanket are parts of their own (the E action rumples the bed).
-static func g_bed(k: Dictionary, xf: Transform3D, on_floor := false, tag := "0") -> void:
+static func g_bed(k: Dictionary, xf: Transform3D, on_floor := false, tag := "0", light := false) -> void:
 	var top := 0.12 if on_floor else 0.51
+	var flag := {"@light": true} if light else {}
 	FK.place(k, xf, func(kk: Dictionary) -> void:
+		kk.merge(flag)
 		if not on_floor:
 			DF.bed_frame(kk, 1.12, 2.25)
 		DF.tick(kk, top, 0.001 if on_floor else 0.366, 0.48, 1.015))
-	FK.place(k, xf * Transform3D(Basis(Vector3.UP, 0.06), Vector3(0, top - 0.004, -0.745)), func(kk: Dictionary) -> void: DF.pillow(kk, 0.7, 0.42, 0.138), "Pillow" + tag)
-	FK.place(k, xf * Transform3D(Basis(), Vector3(0, top, 0)), func(kk: Dictionary) -> void: DF.blanket(kk, DF.FALL_FLOOR if on_floor else DF.FALL_BED, 0.93, -0.25, 0.3, 0.042), "Blanket" + tag)
+	FK.place(k, xf * Transform3D(Basis(Vector3.UP, 0.06), Vector3(0, top - 0.004, -0.745)), func(kk: Dictionary) -> void:
+		kk.merge(flag)
+		DF.pillow(kk, 0.7, 0.42, 0.138), "Pillow" + tag)
+	FK.place(k, xf * Transform3D(Basis(), Vector3(0, top, 0)), func(kk: Dictionary) -> void:
+		kk.merge(flag)
+		DF.blanket(kk, DF.FALL_FLOOR if on_floor else DF.FALL_BED, 0.93, -0.25, 0.3, 0.042), "Blanket" + tag)
 
 
 # A wall shelf on xf (its back to -z): a board on two shaped brackets.
@@ -767,11 +778,11 @@ static func _compose(k: Dictionary, name: String) -> void:
 		"bed_frame": g_bed(k, here)
 		"bed_floor": g_bed(k, here, true)
 		"bed_decorated":
-			g_bed(k, _t(Vector3(-0.42, 0, 0)))
-			g_table(k, _t(Vector3(0.6, 0, -0.75)), 0.6, 0.6, 0.62)
+			g_bed(k, _t(Vector3(-0.42, 0, 0)), false, "0", true)
+			g_table(k, _t(Vector3(0.6, 0, -0.75)), 0.6, 0.6, 0.62, false, false, true)
 			k["flames"] = [g_candle(k, _t(Vector3(0.52, 0.62, -0.82)), 0.06, 0.42)]
 			g_bottle(k, _t(Vector3(0.72, 0.62, -0.66), 0.5, 0.7), "A", "brown")
-			g_box(k, _t(Vector3(0.62, 0, 0.35), 0.1), 0.45, DF.OAK_L, 1)
+			g_box(k, _t(Vector3(0.62, 0, 0.35), 0.1), 0.45, DF.OAK_L, 2)
 			g_plate(k, _t(Vector3(0.62, 0.45, 0.35), 0.0, 0.55))
 		"candle", "candle_lit": k["flames"] = [g_candle(k, here, 0.11, 0.6)]
 		"candle_melted": k["flames"] = [g_candle(k, here, 0.07, 0.42, true)]
@@ -843,10 +854,10 @@ static func _compose(k: Dictionary, name: String) -> void:
 		"table_medium_broken": g_table_broken(k, here, 1.5, 1.5)
 		"table_long_broken": g_table_broken(k, here, 1.5, 3.0)
 		"table_medium_decorated_A":
-			g_table(k, here, 1.5, 1.5)
+			g_table(k, here, 1.5, 1.5, 0.75, false, true, true)
 			_table_spread(k, _t(Vector3(0, 0.75, 0)), 1.3, 1)
 		"table_medium_tablecloth_decorated_B":
-			g_table(k, here, 1.5, 1.5, 0.75, true)
+			g_table(k, here, 1.5, 1.5, 0.75, true, true, true)
 			_table_spread(k, _t(Vector3(0, 0.762, 0)), 1.3, 2)
 		"table_long_decorated_A":
 			g_table(k, here, 1.5, 3.0)
@@ -864,7 +875,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 			for j in 3:
 				g_plate(k, _t(Vector3(-0.35, 0.75 + STACK_STEP * 0.7 * j, 0.2), 0.3 * j, 0.7), "", j == 1)   # (nested: Dec 15)
 		"table_small_decorated_A":
-			g_table(k, here, 0.75, 0.75)
+			g_table(k, here, 0.75, 0.75, 0.75, false, true, true)
 			FW.hoop(k, Vector3(-0.05, 0.77, 0.05), 0.2, 0.015)
 			for j in 3:
 				g_key(k, Transform3D(Basis(Vector3.UP, -0.6 - 0.5 * j), Vector3(0.1 + 0.03 * j, 0.75 + 0.03 * j, 0.14 + 0.04 * j)), 0.42)

@@ -56,6 +56,12 @@ static func _to(d: Vector3) -> Basis:
 	return Basis(x, d, x.cross(d))
 
 
+# "@light" in k (refined_dungeon.gd sets it for a piece in a heap of several, which has to share one prop's triangles): the same shape
+# and substance with fewer facets, no pegs and no nails. FK.place never hands a name that begins with @ on.
+static func _light(k: Dictionary) -> bool:
+	return k.has("@light")
+
+
 # A board from a to b, `w` wide and `t` thick (its thickness along `up`), its corners worn round by about r, unevenly, over `seg`
 # stretches. o: "top" a table's top, "dip" metres its upper face is worn down by in the middle, "in" another
 # bucket, "joint" its long edges lie against other boards (dirt in them, not rubbed pale).
@@ -76,6 +82,9 @@ static func board(k: Dictionary, a: Vector3, b: Vector3, w: float, t: float, up:
 	for i in range(1, seg):
 		xs.append(lerpf(r + ins, L - r - ins, float(i) / seg))
 	xs.append_array([L - r - ins, L - r])
+	var lt := _light(k)
+	if lt:
+		xs = [0.0, L] if o.has("joint") else [r, L - r]
 	var m := xs.size()
 	var rr := func(c: int, i: int) -> float: return r if i == 0 or i == m - 1 else minf(r * lerpf(0.6, 1.7, _h(i * 5 + c, seed)), minf(hy, hz) * 0.8)
 	# corners: 0 (+y, -z), 1 (+y, +z), 2 (-y, +z), 3 (-y, -z); side s runs from corner s to the next
@@ -97,12 +106,12 @@ static func board(k: Dictionary, a: Vector3, b: Vector3, w: float, t: float, up:
 		var e0: Vector2 = end.call(s, i, false)
 		var e1: Vector2 = end.call(s, i, true)
 		var p := e0.lerp(e1, f)
-		return [a + X * float(xs[i]) + Y * p.x + Z * p.y, _a(col, long if o.has("joint") and al < long else minf(al, 0.0 if i == 0 or i == m - 1 else 1.0)), Vector2(xs[i], vat.call(s, p))]
+		return [a + X * float(xs[i]) + Y * p.x + Z * p.y, _a(col, long if o.has("joint") and al < long else minf(al, 0.0 if (i == 0 or i == m - 1) and not lt else 1.0)), Vector2(xs[i], vat.call(s, p))]
 	var outs := [Y, Z, -Y, -Z]
 	var acr := []
 	for s in 4:
 		var wide := w if s % 2 == 0 else t
-		acr.append([[0.0, 0.0], [ins / wide, 1.0], [1.0 - ins / wide, 1.0], [1.0, 0.0]] if wide > 0.045 else [[0.0, 0.5], [1.0, 0.5]])
+		acr.append([[0.0, 0.0], [ins / wide, 1.0], [1.0 - ins / wide, 1.0], [1.0, 0.0]] if wide > (0.075 if lt else 0.045) else [[0.0, 0.5], [1.0, 0.5]])
 	for s in 4:
 		if o.has("shut") and s > 1:   # (its back and its foot, in a box that never opens)
 			continue
@@ -115,6 +124,8 @@ static func board(k: Dictionary, a: Vector3, b: Vector3, w: float, t: float, up:
 		var p := (s + 3) % 4
 		for i in m - 1:
 			FK.quad(st, at.call(p, i, 1.0, 0.0), at.call(p, i + 1, 1.0, 0.0), at.call(s, i + 1, 0.0, 0.0), at.call(s, i, 0.0, 0.0), outs[s] + outs[p])
+	if lt and o.has("joint"):   # (its ends are let into something)
+		return
 	for e: int in [0, m - 1]:
 		var x := 0.0 if e == 0 else L
 		var o2 := -X if e == 0 else X
@@ -171,7 +182,19 @@ static func cut(k: Dictionary, xf: Transform3D, outline: Array, t: float, col: C
 	if ix.is_empty():
 		push_error("cut(): an outline too thin for its edge, %s" % [outline])
 	var uv := func(p: Vector2, z: float) -> Vector2: return Vector2(p.dot(grain), p.dot(g2) + z)
-	for sz: float in ([1.0, -1.0] if back else [1.0]):
+	if _light(k):   # (square edges, rubbed on its face only)
+		var lp := func(p: Vector2, z: float, al: float) -> Array: return [xf * Vector3(p.x, p.y, z), _a(col, al), uv.call(p, z)]
+		FK.grp(st, seed)
+		for i in range(0, ix.size(), 3):
+			FK.tri(st, lp.call(r2[ix[i]], hz, 1.0), lp.call(r2[ix[i + 1]], hz, 1.0), lp.call(r2[ix[i + 2]], hz, 1.0), xf.basis.z)
+		for i in n:
+			var j := (i + 1) % n
+			FK.quad(st, lp.call(outline[i], hz, wa.call(i)), lp.call(outline[j], hz, wa.call(j)), lp.call(r2[j], hz, 1.0), lp.call(r2[i], hz, 1.0), xf.basis.z)
+		var ib := Geometry2D.triangulate_polygon(PackedVector2Array(outline)) if back else PackedInt32Array()
+		FK.grp(st, seed)
+		for i in range(0, ib.size(), 3):
+			FK.tri(st, lp.call(outline[ib[i]], -hz, 0.8), lp.call(outline[ib[i + 1]], -hz, 0.8), lp.call(outline[ib[i + 2]], -hz, 0.8), -xf.basis.z)
+	for sz: float in ([] if _light(k) else ([1.0, -1.0] if back else [1.0])):
 		var out := xf.basis.z * sz
 		var pt := func(p: Vector2, z: float, al: float) -> Array: return [xf * Vector3(p.x, p.y, z * sz), _a(col, al), uv.call(p, z * sz)]
 		FK.grp(st, seed)
@@ -199,11 +222,17 @@ static func cut(k: Dictionary, xf: Transform3D, outline: Array, t: float, col: C
 		var o3 := Vector2(e1.y, -e1.x)
 		var ends := b == "x_oak" and absf(o3.dot(grain)) > 0.85
 		var pt := func(p: Vector2, z: float) -> Array: return [xf * Vector3(p.x, p.y, z), _a(col, 0.45), Vector2(100.0 + p.dot(g2), z) if ends else uv.call(p, z)]
+		if _light(k):
+			FK.quad(st, pt.call(outline[i], hz), pt.call(outline[j], hz), pt.call(outline[j], -hz), pt.call(outline[i], -hz), xf.basis * Vector3(o3.x, o3.y, 0))
+			continue
 		FK.quad(st, pt.call(outline[i], hz - r), pt.call(outline[j], hz - r), pt.call(outline[j], -hz + (r if back else 0.0)), pt.call(outline[i], -hz + (r if back else 0.0)), xf.basis * Vector3(o3.x, o3.y, 0))
 
 
 # Something turned on a lathe, standing at xf: prof [[radius, height, null, new group?, sharp?], ...] through FK.curve; its beads rubbed.
 static func turned(k: Dictionary, xf: Transform3D, prof: Array, col: Color, seed: float, n := 14, steps := 3, b := "x_oak") -> void:
+	if _light(k):
+		n = mini(n, 7)
+		steps = 1
 	var c := FK.curve(prof, steps)
 	var m := c.size()
 	var st := _s(k, b)
@@ -355,7 +384,7 @@ static func table_small(k: Dictionary, w: float, d: float, h: float, pegs := tru
 		var out := (lz if f % 2 == 0 else lx) + 0.012
 		var top := 0.0
 		var pts := [Vector2(-half, top), Vector2(-half, -0.128), Vector2(-half + 0.03, -0.128)]
-		var n := 7
+		var n := 4 if _light(k) else 7
 		for i in n + 1:   # (two hollows and a point between them)
 			var u := float(i) / n
 			pts.append(Vector2(lerpf(-half + 0.036, -0.012, u), -0.12 + 0.054 * pow(sin(PI * u), 0.75)))
@@ -365,7 +394,7 @@ static func table_small(k: Dictionary, w: float, d: float, h: float, pegs := tru
 			pts.append(Vector2(lerpf(0.012, half - 0.036, u), -0.12 + 0.054 * pow(sin(PI * u), 0.75)))
 		pts.append_array([Vector2(half - 0.03, -0.128), Vector2(half, -0.128), Vector2(half, top)])
 		cut(k, Transform3D(bas, bas * Vector3(0, under + 0.001, out)), pts, 0.022, _shade(OAK_L.darkened(0.08), f + 20.0), 0.13 + 0.21 * f, 0.003)
-		for e: float in [0.022, 0.034]:   # (two scratched lines: raised beads)
+		for e: float in ([] if _light(k) else [0.022, 0.034]):   # (two scratched lines: raised beads)
 			strip(k, "x_oak", [bas * Vector3(-half + 0.002, under - e, out + 0.0105), bas * Vector3(half - 0.002, under - e, out + 0.0105)], [bas.z, bas.z], bas.y, 0.0065, 0.0032, OAK, 0.4 + e, false, 0.2, false)
 		for sx: float in [-1.0, 1.0]:
 			for q: Vector2 in [Vector2(-0.014, -0.045), Vector2(0.012, -0.1)]:
@@ -378,13 +407,15 @@ static func table_small(k: Dictionary, w: float, d: float, h: float, pegs := tru
 		var yy := 0.142 if f % 2 == 0 else 0.108
 		var reach := half + sq * 0.5 + (0.012 if f % 2 == 0 else -0.01)
 		board(k, bas * Vector3(-half + sq * 0.5 - 0.004, yy, out), bas * Vector3(half - sq * 0.5 + 0.004, yy, out), 0.036, 0.05, Vector3.UP, _shade(OAK, f + 40.0), 0.27 + 0.19 * f, 0.007, 4, {"dip": 0.012 if f == 0 else 0.006})
-		if f % 2 == 0:
+		if f % 2 == 0 and not _light(k):
 			for sx: float in [-1.0, 1.0]:
 				board(k, bas * Vector3(sx * (half + sq * 0.5 - 0.01), yy, out), bas * Vector3(sx * reach, yy, out), 0.02, 0.034, Vector3.UP, OAK_L, 0.7 + 0.1 * sx, 0.0025, 1)
 
 
 # A peg's end, a hair proud and not quite round.
 static func peg(k: Dictionary, at: Vector3, d: Vector3, r: float, seed: float) -> void:
+	if _light(k):
+		return
 	var st := _s(k, "x_oak")
 	var bs := _to(d)
 	var n := 7
@@ -468,14 +499,21 @@ static func corner(k: Dictionary, c: Vector3, half: Vector3, s: Vector3, w: floa
 		v[p] = s[p] * (half[p] + th - dp)
 		v[q] = s[q] * (half[q] + th - dq)
 		return c + v
+	L = maxf(L, w * 2.06)   # (on a small box: or the two arms' shoulders overlap, and its face can't be filled in)
 	var tip := L + w * 0.62
 	var ln := [Vector2(cb, cb), Vector2(tip, cb), Vector2(L + w * 0.33, w * 0.24), Vector2(L + w * 0.17, w * 0.52), Vector2(L + w * 0.1, w * 0.82), Vector2(L - w * 0.1, w), Vector2(w * 1.6, w), Vector2(w * 1.25, w * 1.07)]
-	for i in range(7, 0, -1):   # (the other arm the same)
+	if _light(k):
+		ln = [ln[0], ln[1], ln[3], ln[7]]
+	for i in range(ln.size() - 1, 0, -1):   # (the other arm the same)
 		ln.append(Vector2(ln[i].y, ln[i].x))
 	var n := ln.size()
-	var inn := _inset(ln, 0.008)
+	var inn := _inset(ln, minf(0.008, w * 0.1103))
 	var ix := Geometry2D.triangulate_polygon(PackedVector2Array(inn))
+	if ix.is_empty():
+		push_error("corner(): an outline too thin for its edge, w %f L %f" % [w, L])
 	for a in 3:
+		if _light(k) and a == 1 and s.y < 0.0:   # (what it stands on)
+			continue
 		var nn := Vector3.ZERO
 		nn[a] = s[a]
 		var tu: float = ups[a]
@@ -508,8 +546,11 @@ static func corner(k: Dictionary, c: Vector3, half: Vector3, s: Vector3, w: floa
 		FK.quad(st, p1, q1, [at.call(a2, tip + 0.003, cb, -0.014), _a(col, 0.9), Vector2.ZERO], [at.call(a, cb, tip + 0.003, -0.014), _a(col, 0.9), Vector2.ZERO], away)
 		if nn.y < 0.0:   # (what it stands on: no rivets under it)
 			continue
+		if _light(k):
+			rose(k, at.call(a, w * 0.52, w * 0.52, th), nn, w * 0.13, sd)
+			continue
 		for q: Vector2 in ([Vector2(w * 0.52, w * 0.52), Vector2(L - w * 0.1, w * 0.5), Vector2(w * 0.5, L - w * 0.1)] if lod == 0 else [Vector2(w * 0.52, w * 0.52)]):
-			dome(k, at.call(a, q.x, q.y, th), nn, w * 0.12, b, IRON_W if b == "x_iron" else col, 8, sd)
+			dome(k, at.call(a, q.x, q.y, th), nn, w * 0.12, b, IRON_W if b == "x_iron" else col, 8 if lod == 0 else 6, sd)
 	FK.grp(st, sd)
 	FK.tri(st, [at.call(0, cb, cb, ups[0]), _a(col, 0.0), Vector2.ZERO], [at.call(1, cb, cb, ups[1]), _a(col, 0.0), Vector2.ZERO], [at.call(2, cb, cb, ups[2]), _a(col, 0.0), Vector2.ZERO], s)
 
@@ -522,7 +563,7 @@ static func box(k: Dictionary, s: float, col := OAK_L, lod := 0) -> void:
 	var e := maxf(s * 0.078, 0.046)
 	FK.chunk(_s(k, "x_oak"), c, Vector3.ONE * (s - 0.075), 0.004, _a(OAK_D.darkened(0.72), 1.0), Basis(), 0.5, 2)   # (dark in the joints)
 	var faces := [Basis(), Basis(Vector3.UP, PI * 0.5), Basis(Vector3.UP, PI), Basis(Vector3.UP, -PI * 0.5), Basis(Vector3.RIGHT, -PI * 0.5), Basis(Vector3.RIGHT, PI * 0.5)]
-	for f in 6:
+	for f in (5 if _light(k) else 6):
 		var b: Basis = faces[f]
 		var n := 5 if s > 0.9 else 4
 		var ws := []
@@ -539,7 +580,7 @@ static func box(k: Dictionary, s: float, col := OAK_L, lod := 0) -> void:
 			var th := 0.03
 			var z := out - set - th * 0.5
 			board(k, c + b * Vector3(x + bw * 0.5, -h + e * 0.4, z), c + b * Vector3(x + bw * 0.5, h - e * 0.4, z), bw - 0.006, th, b.z, _shade(col, f * 7 + i + 0.5, 0.2), _h(f * 6 + i, 0.8), 0.007, 1 if f == 5 or lod > 0 else 2, {"joint": 1})
-			if f != 5:
+			if f != 5 and not _light(k):
 				for sy: float in [-1.0, 1.0]:
 					for q: float in ([-0.26, 0.26] if bw > 0.17 and lod == 0 else [0.0]):
 						if absf(x + bw * (0.5 + q)) > h - e * 2.2:   # (the bracket has it)
@@ -549,26 +590,31 @@ static func box(k: Dictionary, s: float, col := OAK_L, lod := 0) -> void:
 	irons(k, c, Vector3.ONE * (h + 0.0025), e, s * 0.2, lod)
 	# the strap round its middle, a rivet to every board or so
 	var sw := e * 0.72
+	var lt := _light(k)
 	for f in 4:
 		var b: Basis = faces[f]
 		var z := h - 0.0115
 		var L := h - e * 0.9
 		var pts := []
 		var ws := []
-		for i in 6:
+		for i in ([0, 5] if lt else range(6)):
 			pts.append(c + b * Vector3(lerpf(-L, L, i / 5.0), 0.0015 * sin(i * 2.3 + f), z))
 			ws.append(sw * (1.0 + 0.1 * (_h(i, f + 0.7) - 0.5)))
 		strip(k, "x_iron", pts, pts.map(func(_p): return b.z), b.y, ws, 0.0095, IRON, _h(f, 0.15), false, 0.2, false)
 		for i in 5:
-			if f % 2 == 1 and i == 2:
+			if (f % 2 == 1 and i == 2) or (lt and i % 2 == 1):
 				continue
-			dome(k, c + b * Vector3(lerpf(-L, L, (i + 0.5) / 5.0), 0.0, z + 0.0095), b.z, sw * 0.17, "x_iron", IRON_W, 8, _h(i, f))
+			if lt:
+				rose(k, c + b * Vector3(lerpf(-L, L, (i + 0.5) / 5.0), 0.0, z + 0.0095), b.z, sw * 0.18, _h(i, f))
+				continue
+			dome(k, c + b * Vector3(lerpf(-L, L, (i + 0.5) / 5.0), 0.0, z + 0.0095), b.z, sw * 0.17, "x_iron", IRON_W, 8 if lod == 0 else 6, _h(i, f))
 		if f % 2 == 1:   # a ring hanging from a staple on a plate
 			var r := s * 0.09
 			cut(k, Transform3D(b, c + b * Vector3(0, 0, z + 0.0105)), _rosette(sw * 0.98, 6), 0.008, IRON, 0.3, 0.002, Vector2.RIGHT, "x_iron", false, 0.2)
-			ring(k, "x_iron", circle(c + b * Vector3(0, 0.0, z + 0.017), b.y, b.z, 0.0125, 10), 0.0045, IRON_W, 5)
+			if not lt:
+				ring(k, "x_iron", circle(c + b * Vector3(0, 0.0, z + 0.017), b.y, b.z, 0.0125, 10), 0.0045, IRON_W, 5)
 			var tilt := Basis(b.x, 0.02)
-			ring(k, "x_iron", circle(c + b * Vector3(0, 0.006 - r, z + 0.0175), b.x, tilt * b.y, r, 22), 0.0085, _a(IRON, 0.55), 6)
+			ring(k, "x_iron", circle(c + b * Vector3(0, 0.006 - r, z + 0.0175), b.x, tilt * b.y, r, 11 if lt else 22), 0.0085, _a(IRON, 0.55), 5 if lt else 6)
 
 
 # A plate's outline, r out, with n scallops.
@@ -929,7 +975,8 @@ static func post(k: Dictionary, x: float, z: float, y0: float, y1: float, sq: fl
 	var hw := sq * 0.5
 	var lo := 0.055 * sq + 0.002
 	var hi := ch * sq
-	var rows := [[y0, lo * 1.6, 0.94], [y0 + 0.008, lo, 1.0], [c0, lo, 1.0], [c0 + hi * 1.5, hi, 1.0], [(c0 + c1) * 0.5, hi * 1.06, 0.97], [c1 - hi * 1.5, hi, 1.0], [c1, lo, 1.0], [y1 - 0.004, lo, 1.0], [y1, lo * 1.5, 0.97]]
+	var lt := _light(k)
+	var rows := [[y0, lo, 1.0], [c0, lo, 1.0], [c0 + hi * 1.5, hi, 1.0], [y1, hi, 1.0]] if lt else [[y0, lo * 1.6, 0.94], [y0 + 0.008, lo, 1.0], [c0, lo, 1.0], [c0 + hi * 1.5, hi, 1.0], [(c0 + c1) * 0.5, hi * 1.06, 0.97], [c1 - hi * 1.5, hi, 1.0], [c1, lo, 1.0], [y1 - 0.004, lo, 1.0], [y1, lo * 1.5, 0.97]]
 	var ins := minf(0.012, hw * 0.4)
 	for f in 4:
 		var b := Basis(Vector3.UP, PI * 0.5 * f)
@@ -949,6 +996,8 @@ static func post(k: Dictionary, x: float, z: float, y0: float, y1: float, sq: fl
 			var s: Array = rows[i + 1]
 			FK.quad(st, at.call(r, hw - float(r[1]), hw, 0.12, hw), at.call(s, hw - float(s[1]), hw, 0.12, hw), at.call(s, hw, hw - float(s[1]), 0.12, hw + 0.01), at.call(r, hw, hw - float(r[1]), 0.12, hw + 0.01), xf.basis * (b.z + b.x))
 	for e: int in [0, rows.size() - 1]:
+		if lt and e == 0:
+			continue
 		var r: Array = rows[e]
 		var c: float = hw - float(r[1])
 		FK.grp(st, seed)
@@ -1246,7 +1295,7 @@ static func _top(k: Dictionary, w: float, d: float, h: float, t: float, cl: floa
 # A bench-wright's table: chamfered legs, rails sawn to a long low arch, two stretchers crossing under it with a turned boss on the crossing.
 static func table_medium(k: Dictionary, w: float, d: float, h: float) -> void:
 	var t := 0.058
-	_top(k, w, d, h, t, 0.105, [[1, -0.27], [1, 0.02], [3, 0.31]])
+	_top(k, w, d, h, t, 0.105, [[3, 0.31]] if _light(k) else [[1, -0.27], [1, 0.02], [3, 0.31]])
 	var under := h - t
 	var sq := 0.104
 	var lx := w * 0.5 - 0.135
@@ -1260,8 +1309,10 @@ static func table_medium(k: Dictionary, w: float, d: float, h: float) -> void:
 		var half := (lx if f % 2 == 0 else lz) - sq * 0.5 + 0.004
 		var out := (lz if f % 2 == 0 else lx) + 0.018
 		var q := [Vector2(0.0, -0.068), Vector2(half * 0.3, -0.07), Vector2(half * 0.52, -0.078), Vector2(half - 0.13, -0.094), Vector2(half - 0.1, -0.106), Vector2(half - 0.094, -0.12), Vector2(half - 0.07, -0.116), Vector2(half - 0.045, -0.126), Vector2(half - 0.03, -0.152), Vector2(half, -0.158), Vector2(half, 0.0)]
+		if _light(k):
+			q = [q[0], q[2], q[3], q[5], q[q.size() - 2], q[q.size() - 1]]
 		cut(k, Transform3D(bas, bas * Vector3(0, under + 0.001, out)), _mirror(q), 0.03, _shade(OAK_L.darkened(0.08), f + 20.0), 0.13 + 0.21 * f, 0.004)
-		for e: float in [0.024, 0.04]:
+		for e: float in ([] if _light(k) else [0.024, 0.04]):
 			strip(k, "x_oak", [bas * Vector3(-half + 0.002, under - e, out + 0.0145), bas * Vector3(half - 0.002, under - e, out + 0.0145)], [bas.z, bas.z], bas.y, 0.008, 0.0035, OAK, 0.4 + e, false, 0.2, false)
 		for sx: float in [-1.0, 1.0]:
 			for q2: Vector2 in [Vector2(-0.02, -0.05), Vector2(0.018, -0.12)]:
@@ -1316,7 +1367,7 @@ static func runner(k: Dictionary, cw: float, d: float, h: float) -> void:
 		blue.append(prev)
 		prev = e[1]
 	var cols := []
-	var nc := int(roundf(cw / 0.047))
+	var nc := int(roundf(cw / (0.075 if _light(k) else 0.047)))
 	for j in nc + 1:
 		cols.append(lerpf(-hw, hw, float(j) / nc))
 	cols.insert(1, -hw + 0.018)
@@ -1350,12 +1401,12 @@ static func runner(k: Dictionary, cw: float, d: float, h: float) -> void:
 				for q in 4:
 					FK.tri(st, m, p[q], p[(q + 1) % 4], Vector3(0, 0, g))
 		# the fringe: the cloth's own threads, knotted in bunches
-		var nt := int(cw / 0.037)
+		var nt := int(cw / (0.047 if _light(k) else 0.037))
 		for i in nt:
 			var x := lerpf(-hw + 0.016, hw - 0.016, float(i) / (nt - 1))
 			var p: Vector3 = at.call(x, g * end, 0.0006)
 			var lean := 0.006 * (_h(i, g) - 0.5)
-			FK.sweep(st, [p + Vector3(0, 0.004, 0), p + Vector3(0, -0.008, 0), p + Vector3(lean * 0.4, -0.014, 0), p + Vector3(lean, -0.042 - 0.006 * _h(i, g + 0.4), 0)], [0.003, 0.0062, 0.0036, Vector2(0.0078, 0.004)], LINEN.darkened(0.06 + 0.1 * _h(i, 0.3)), 5, _h(i, 0.8), Vector3.RIGHT, true)
+			FK.sweep(st, [p + Vector3(0, 0.004, 0), p + Vector3(0, -0.008, 0), p + Vector3(lean * 0.4, -0.014, 0), p + Vector3(lean, -0.042 - 0.006 * _h(i, g + 0.4), 0)], [0.003, 0.0062, 0.0036, Vector2(0.0078, 0.004)], LINEN.darkened(0.06 + 0.1 * _h(i, 0.3)), 3 if _light(k) else 5, _h(i, 0.8), Vector3.RIGHT, not _light(k))
 
 
 # ---------------------------------------------------------------- 23: the long table
@@ -1924,6 +1975,7 @@ static func spray(k: Dictionary, at: Vector3, bas: Basis, l: float, w: float, co
 # A scribed ring, w wide.
 static func scribe(k: Dictionary, at: Vector3, bas: Basis, r: float, w: float, col: Color, b := "x_oak", n := 20) -> void:
 	var st := _s(k, b)
+	n = mini(n, 12) if _light(k) else n
 	FK.grp(st, 0.4)
 	for i in n:
 		var q := []
@@ -2332,7 +2384,7 @@ static func bed_frame(k: Dictionary, wide: float, long: float) -> void:
 	var wear := crest.map(func(p: Vector2) -> float: return 0.55 if p.y < 0.51 else 0.0)
 	cut(k, Transform3D(Basis(), Vector3(0, 0, -pz)), crest, 0.034, _shade(OAK_L, 2.0), 0.63, 0.004, Vector2.RIGHT, "x_oak", true, wear)
 	board(k, Vector3(-hw, 0.4215, -pz), Vector3(hw, 0.4215, -pz), 0.166, 0.034, Vector3.BACK, _shade(OAK_L, 5.0), 0.27, 0.004, 2, {"joint": 1})
-	for s: float in [1.0, -1.0]:
+	for s: float in ([1.0] if _light(k) else [1.0, -1.0]):
 		var bas := Basis(Vector3(s, 0, 0), Vector3.UP, Vector3(0, 0, s))
 		var at := Vector3(0, 0.655, -pz + s * 0.017)
 		rosette(k, at, bas, 0.058, OAK_L, 8)
@@ -2356,14 +2408,18 @@ static func bed_frame(k: Dictionary, wide: float, long: float) -> void:
 		var rp := []
 		for q: Vector2 in [Vector2(-(px - 0.02), 0.287), Vector2(-(px - 0.05), 0.3), Vector2(-(px - 0.1), 0.35), Vector2(0, 0.344), Vector2(px - 0.1, 0.35), Vector2(px - 0.05, 0.3), Vector2(px - 0.02, 0.287)]:
 			rp.append(Vector3(q.x, q.y, z))
-		rope(k, rp, r, ROPE, 5, false, _h(i, 0.2))
+		if not _light(k):   # (nobody sees under the tick)
+			rope(k, rp, r, ROPE, 5, false, _h(i, 0.2))
 		for sx: float in [-1.0, 1.0]:   # (outside it runs along to the next hole, over and over)
 			if (i % 2 == 0) == (sx > 0.0) and i < n - 1:
 				var z2 := lerpf(-0.9, 0.9, (i + 1) / (n - 1.0))
+				if _light(k):
+					rope(k, [Vector3(sx * (xo - 0.012), 0.287, z), Vector3(sx * (xo + 0.0065), 0.283, z + 0.02), Vector3(sx * (xo + 0.0065), 0.283, z2 - 0.02), Vector3(sx * (xo - 0.012), 0.287, z2)], r, ROPE, 4, false, _h(i, 0.5))
+					continue
 				rope(k, [Vector3(sx * (xo - 0.012), 0.287, z), Vector3(sx * (xo + 0.003), 0.286, z + 0.004), Vector3(sx * (xo + 0.0065), 0.283, z + 0.02), Vector3(sx * (xo + 0.0065), 0.281, (z + z2) * 0.5), Vector3(sx * (xo + 0.0065), 0.283, z2 - 0.02), Vector3(sx * (xo + 0.003), 0.286, z2 - 0.004), Vector3(sx * (xo - 0.012), 0.287, z2)], r, ROPE, 6, false, _h(i, 0.5))
-			elif (i == 0 and sx < 0.0) or (i == n - 1 and sx < 0.0):
+			elif sx < 0.0 and (i == 0 or i == n - 1) and not _light(k):
 				knot(k, Vector3(sx * (xo + 0.004), 0.286, z), 0.0125, ROPE.darkened(0.1), 0.4)
-	for x: float in [-0.33, -0.11, 0.11, 0.33]:
+	for x: float in ([] if _light(k) else [-0.33, -0.11, 0.11, 0.33]):
 		rope(k, [Vector3(x, 0.345, -pz + 0.01), Vector3(x, 0.359, -0.5), Vector3(x, 0.357, 0.5), Vector3(x, 0.345, pz - 0.01)], r, ROPE, 5, false, 0.3 + x)
 
 
@@ -2382,6 +2438,9 @@ static func tick(k: Dictionary, top: float, y0: float, hw: float, hl: float) -> 
 	loop.append([-hw + r, top, 0])
 	for j in 6:
 		var c := (j - 2.5) * 0.146
+		if _light(k):
+			loop.append_array([[c - 0.02, top, 1], [c - 0.008, top, 0], [c + 0.008, top, 1], [c + 0.02, top, 0]])
+			continue
 		loop.append_array([[c - 0.021, top, 1], [c - 0.013, top, 0], [c - 0.006, top, 1], [c + 0.006, top, 0], [c + 0.013, top, 1], [c + 0.021, top, 0]])
 	for sx: float in [1.0, -1.0]:
 		var arc := []
@@ -2399,13 +2458,14 @@ static func tick(k: Dictionary, top: float, y0: float, hw: float, hl: float) -> 
 				arc[i][2] = 1 if absf(float(arc[i][1]) - (ym - 0.009)) < 0.0001 else 0
 		loop.append_array(arc)
 	var rows := []   # [z, how far drawn in]
-	for i in 3:
-		var a := PI * 0.5 * i / 3.0
+	var ce := 2 if _light(k) else 3
+	for i in ce:
+		var a := PI * 0.5 * i / ce
 		rows.append([-hl + r * (1.0 - cos(a)), r * (1.0 - sin(a)) * 0.8])
-	var m := 13
+	var m := 5 if _light(k) else 13
 	for i in m + 1:
 		rows.append([lerpf(-hl + r, hl - r, float(i) / m), 0.0])
-	for i in range(2, -1, -1):
+	for i in range(ce - 1, -1, -1):
 		rows.append([-float(rows[i][0]), rows[i][1]])
 	var run := [0.0]
 	for i in range(1, loop.size() + 1):
@@ -2454,11 +2514,11 @@ static func tick(k: Dictionary, top: float, y0: float, hw: float, hl: float) -> 
 			var p := (a + e * 0.05).lerp(b - e * 0.05, float(i) / s) + into * 0.0125
 			cord.append(Vector3(p.x, top - 0.0125 + 0.002 * sin(p.y * 13.0 + p.x * 9.0), p.y))
 	cord.append(cord[0])
-	rope(k, cord, 0.0048, TICK.darkened(0.3), 5, false, 0.7)
+	rope(k, cord, 0.0048, TICK.darkened(0.3), 3 if _light(k) else 5, false, 0.7)
 	# straw, in tufts where the seam has gone
 	var sw := _s(k, "x_straw")
 	for t: Array in [[-hw, -0.66, -1.0], [hw, -0.52, 1.0], [hw, -0.78, 1.0], [-hw, -0.36, -1.0], [hw, 0.965, 1.0], [-hw, 0.97, -1.0]]:
-		for i in 9:
+		for i in (5 if _light(k) else 9):
 			var a := (_h(i, t[1]) - 0.5) * 2.4
 			var b := (_h(i, float(t[1]) + 0.4) - 0.35) * 1.3
 			var dir := Vector3(float(t[2]) * cos(a) * cos(b), sin(b), sin(a) * cos(b)).normalized()
@@ -2475,8 +2535,8 @@ static func tick(k: Dictionary, top: float, y0: float, hw: float, hl: float) -> 
 static func pillow(k: Dictionary, w: float, d: float, h: float) -> void:
 	var st := _s(k, "x_cloth")
 	var rim := h * 0.4
-	var nx := 14
-	var nz := 10
+	var nx := 9 if _light(k) else 14
+	var nz := 6 if _light(k) else 10
 	var edge := func(a: float, b: float) -> Vector2:   # (a, b -1..1: the seam bows in between the corners)
 		var x := a * (1.0 - 0.075 * (1.0 - b * b) * absf(a) * absf(a))
 		var z := b * (1.0 - 0.1 * (1.0 - a * a) * absf(b) * absf(b))
@@ -2505,14 +2565,15 @@ static func pillow(k: Dictionary, w: float, d: float, h: float) -> void:
 					return [Vector3(e.x, up.call(gx[ii], gz[jj]) if s == 0 else dn.call(gx[ii], gz[jj]), e.y), c, e]
 				FK.quad(st, q.call(i, j), q.call(i + 1, j), q.call(i + 1, j + 1), q.call(i, j + 1), Vector3.UP if s == 0 else Vector3.DOWN)
 	var pts := []   # piped round the seam
+	var ns := 3 if _light(k) else 6
 	for c in 4:
-		for i in 6:
-			var f := float(i) / 6.0 * 2.0 - 1.0
+		for i in ns:
+			var f := float(i) / ns * 2.0 - 1.0
 			var ab: Vector2 = [Vector2(f, -1), Vector2(1, f), Vector2(-f, 1), Vector2(-1, -f)][c]
 			var e: Vector2 = edge.call(ab.x, ab.y)
 			pts.append(Vector3(e.x, rim, e.y))
 	pts.append(pts[0])
-	FK.sweep(st, pts, pts.map(func(_p): return 0.0048), PILLOW.darkened(0.16), 5, 0.4, Vector3.UP, false)
+	FK.sweep(st, pts, pts.map(func(_p): return 0.0048), PILLOW.darkened(0.16), 4 if _light(k) else 5, 0.4, Vector3.UP, false)
 	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:   # a tie at each corner
 		var e: Vector2 = edge.call(c.x, c.y)
 		var o := Vector3(c.x, 0, c.y).normalized()
@@ -2526,9 +2587,12 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 	var cs := []   # across it: [x, y, nx, ny, how far down it hangs 0..1, run]
 	var half := []
 	var flat: float = side[0].x
-	var line := FK.curve(side.map(func(p: Vector2) -> Array: return [p.x, p.y]), 2)
-	for i in 4:
-		half.append([flat * i / 4.0, 0.0])
+	var lt := _light(k)
+	if lt:
+		side = [side[0], side[1], side[2], side[3], side[side.size() - 1]]
+	var line := FK.curve(side.map(func(p: Vector2) -> Array: return [p.x, p.y]), 1 if lt else 2)
+	for i in (3 if lt else 4):
+		half.append([flat * i / (3.0 if lt else 4.0), 0.0])
 	half.append_array(line)
 	var hang: float = -float(line[line.size() - 1][1])
 	var run := 0.0
@@ -2548,7 +2612,7 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 	var rows := []
 	var len := z0 - z1
 	for e: Array in [[0.0, 0], [0.035, 1], [0.05, 0], [0.065, 1], [0.12, 0], [0.135, 1], [0.15, 0], [0.24, 0], [0.36, 0], [0.48, 0], [0.6, 0], [0.72, 0], [0.84, 0], [0.96, 0]]:
-		if float(e[0]) < len - 0.05:
+		if float(e[0]) < len - 0.05 and not (lt and float(e[0]) in [0.24, 0.48, 0.72, 0.96]):
 			rows.append([z0 - float(e[0]), thick * smoothstep(-0.03, 0.1, e[0]), 0, e[1]])
 	var fr := 0.019
 	rows.append([z1 + fr, thick, 0, 0])
@@ -2592,12 +2656,12 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 		for i in rows.size():
 			if pts.is_empty() or (at.call(i, j) as Vector3).distance_to(pts[-1]) > 0.012:
 				pts.append(at.call(i, j))
-		FK.sweep(st, pts, pts.map(func(_p): return 0.0052), hem, 5, 0.4, Vector3.UP)
+		FK.sweep(st, pts, pts.map(func(_p): return 0.0052), hem, 3 if lt else 5, 0.4, Vector3.UP)
 	for i: int in [0, rows.size() - 1]:
 		var pts := []
 		for j in cs.size():
 			pts.append((at.call(i, j) as Vector3) + Vector3(0, 0.002, 0))
-		FK.sweep(st, pts, pts.map(func(_p): return 0.0056), hem, 5, 0.5, Vector3.BACK)
+		FK.sweep(st, pts, pts.map(func(_p): return 0.0056), hem, 3 if lt else 5, 0.5, Vector3.BACK)
 
 
 # How a blanket falls: over a bed's rails, and down onto the floor.
