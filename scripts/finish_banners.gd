@@ -1,7 +1,7 @@
 # Banners, flags and arms at close-up quality (Ted, Dec 23: "the same level of finish" as the new halos and horns): the dungeon's
 # banners and its shields with swords. refined_dungeon.gd and refined_stonework.gd (pillar_decorated) send their pieces here.
 #
-# Built on fine_kit.gd. Five substances of its own in fine_shaders.gd (modes 65-69), known to the kit once ready() has run:
+# Built on fine_kit.gd. Five substances of its own in fine_shaders.gd (modes 65-69):
 #   x_damask   heavy cloth with its pattern in the weave     UV metres across and down; alpha how strongly the pattern shows
 #   x_galloon  gold lace, woven in a strip                   UV x metres along, y -1..1 across
 #   x_stitch   embroidery in satin stitch                    UV metres along the thread and across it; alpha how much metal thread
@@ -16,7 +16,6 @@ const TS = preload("res://scripts/tool_shapes.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 
-const MODES := {"x_damask": 65, "x_galloon": 66, "x_stitch": 67, "x_bullion": 68, "x_boards": 69}
 const BLUE := Color(0.2, 0.4, 0.76, 0.9)
 const RED := Color(0.7, 0.115, 0.105, 0.9)
 const WHITE := Color(0.88, 0.85, 0.77, 0.8)
@@ -35,16 +34,6 @@ static var _arm: GDScript
 static var _coarse := 1.0   # (over 1: fewer triangles in what is sewn on, for the flags, which carry it on both sides)
 
 
-# Tells the kit about the substances above (its own list isn't ours to change). They share the kit's two shaders.
-static func ready() -> void:
-	if FK._mats.has("x_boards"):
-		return
-	for b: String in MODES:
-		var m: ShaderMaterial = FK.material("x_iron" if b == "x_boards" else "x_cloth").duplicate()
-		m.set_shader_parameter("mode", MODES[b])
-		FK._mats[b] = m
-
-
 static func _armoury() -> GDScript:
 	if _arm == null:
 		_arm = load("res://scripts/armoury.gd")
@@ -53,7 +42,6 @@ static func _armoury() -> GDScript:
 
 # One piece of the dungeon set, put under root: one mesh a bucket, named after it.
 static func piece(root: Node3D, id: String) -> void:
-	ready()
 	var made: Array = RM._cached("fb_" + id, func() -> Array:
 		var k := {}
 		_compose(k, id.get_slice("/", 1))
@@ -620,7 +608,6 @@ static func _snap(kk: Dictionary, arr: Array, y: float) -> void:
 # What refined_stonework.gd's pillar_decorated wears: a small banner, two swords and a shield. The armoury's buckets are
 # marked "fb_" there, so its _mat can ask ours for them.
 static func pillar(k: Dictionary) -> void:
-	ready()
 	var kk := {}
 	banner(kk, Transform3D(Basis(), Vector3(0, 0.55, 0.375)), 0.62, 1.85, "red", "bare")
 	for sx: float in [-1.0, 1.0]:
@@ -799,7 +786,6 @@ static func _flying(b: String) -> Material:
 
 
 static func flag(root: Node3D, id: String) -> void:
-	ready()
 	var colour := id.get_slice("_", 1)
 	for part: String in ["pole", colour]:
 		var made: Array = RM._cached("fb_flag_" + part, func() -> Array:

@@ -8,7 +8,7 @@
 #   black smears in the door corners   P.sb(..., n = 1): a thin board whose corners were shared by all its faces, so each flat face
 #                            was shaded from corner to corner like a pillow. board() gives every flat face a smoothing group of its own.
 #
-# Substances of its own, in fine_shaders.gd (modes 55 to 59); fine_kit.gd doesn't know their names, so _mats() puts them in its cache:
+# Substances of its own, in fine_shaders.gd (modes 55 to 59):
 #   x_stave    boards, the grain along UV.x (metres); u over 50 a sawn end; UV2.y (the seed) over 1 a worktop, cut on and stood on
 #   x_lacquer  painted joinery, worn through at the edges
 #   x_glaze    glazed tiles
@@ -21,8 +21,6 @@ extends RefCounted
 const P = preload("res://scripts/kitchen_parts.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const FW = preload("res://scripts/fine_ware.gd")
-
-const MODES := {"x_stave": 55, "x_lacquer": 56, "x_glaze": 57, "x_room": 58, "x_vinyl": 59}
 
 const CREAM := Color(0.91, 0.89, 0.83)      # the wall cabinets
 const PALE := Color(0.77, 0.81, 0.81)       # the base units
@@ -38,19 +36,7 @@ const WHITE_TILE := Color(0.93, 0.93, 0.89)
 const TEAL_TILE := Color(0.16, 0.56, 0.52)
 
 
-static func _mats() -> void:
-	if FK._mats.has("x_stave"):
-		return
-	var solid: Shader = (FK.material("x_tomato") as ShaderMaterial).shader
-	for b: String in MODES:
-		var m := ShaderMaterial.new()
-		m.shader = solid
-		m.set_shader_parameter("mode", MODES[b])
-		FK._mats[b] = m
-
-
 static func build(root: Node3D, id: String) -> void:
-	_mats()
 	var kitchen: GDScript = load("res://scripts/refined_kitchen.gd")
 	kitchen._make(root, id, func(k: Dictionary) -> void:
 		var name := id.get_slice("/", 1)

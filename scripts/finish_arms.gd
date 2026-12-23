@@ -18,7 +18,6 @@ const HEMP := Color(0.76, 0.66, 0.46)
 # ---------------------------------------------------------------- the round shield, lying face up
 
 static func shield_round(k: Dictionary, xf: Transform3D, r := 0.42) -> void:
-	FinB.ready()
 	FK.place(k, xf, func(kk: Dictionary) -> void:
 		var red := Color(0.66, 0.1, 0.08, 1.0)
 		var cream := Color(0.88, 0.8, 0.62, 1.0)
@@ -128,7 +127,6 @@ static func _wound(st: SurfaceTool, a: Vector3, b: Vector3, radius: Callable, tu
 # ---------------------------------------------------------------- the jousting lance, standing on its butt
 
 static func lance(k: Dictionary, xf: Transform3D, L := 3.15) -> void:
-	FinB.ready()
 	# (a hair round its own axis: with corners lying exactly in the axis' planes, test_faces' rays slip along the edges between)
 	FK.place(k, xf * Transform3D(Basis(Vector3.UP, 0.05), Vector3.ZERO), func(kk: Dictionary) -> void:
 		var red := Color(0.68, 0.09, 0.08, 1.0)
@@ -194,7 +192,6 @@ static func lance(k: Dictionary, xf: Transform3D, L := 3.15) -> void:
 # ---------------------------------------------------------------- the crossbow, spanned, pointing to -z
 
 static func crossbow(k: Dictionary, xf: Transform3D) -> void:
-	FinB.ready()
 	FK.place(k, xf, func(kk: Dictionary) -> void:
 		var walnut := Color(0.42, 0.25, 0.145, 0.5)
 		var ir := FK.s(kk, "x_iron")

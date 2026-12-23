@@ -154,7 +154,6 @@ static func _make(root: Node3D, id: String, build: Callable) -> void:
 
 # The pieces of the finish review, batch 1: built in finish_kitchen_ware.gd.
 static func _ware(root: Node3D, id: String) -> void:
-	KW.ready()
 	_make(root, id, func(k: Dictionary) -> void:
 		KW.build(k, id)
 		if id.ends_with("kitchentable_A_large_decorated"):
@@ -199,7 +198,6 @@ static func _small(root: Node3D, id: String) -> void:
 
 # Four plates standing in a dish rack at `at`, each a part of its own (they hop when the rack is rattled).
 static func _racked_plates(k: Dictionary, at: Vector3, name := "Plate") -> void:
-	KW.ready()
 	for i in 4:
 		var z := -0.27 + 0.15 * i
 		FK.into(_s(k, "x_ware_china:%s%d" % [name, i]), Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.14), at + Vector3(0.0, 0.42, z)),
@@ -737,7 +735,6 @@ static func _brackets(k: Dictionary) -> void:
 # ---------------------------------------------------------------- food
 
 static func _food(root: Node3D, id: String) -> void:
-	KW.ready()
 	_make(root, id, func(k: Dictionary) -> void:
 		var name := id.get_slice("/", 1).trim_prefix("food_").trim_prefix("ingredient_")
 		var put := func(xf: Transform3D, make: Callable) -> void: FK.place(k, xf, make)
@@ -862,7 +859,6 @@ static func _crate(root: Node3D, id: String) -> void:
 
 # A café table laid: sauces and the menu on the small one; on the big one two burgers, a finished plate, the sauces.
 static func _table_things(k: Dictionary, at: Vector3, small: bool) -> void:
-	KW.ready()
 	if small:
 		FK.place(k, Transform3D(Basis(), at + Vector3(-0.2, 0, -0.05)), func(kk: Dictionary) -> void: FW.squeeze_bottle(kk, "ketchup"))
 		FK.place(k, Transform3D(Basis(), at + Vector3(-0.02, 0, -0.2)), func(kk: Dictionary) -> void: FW.squeeze_bottle(kk, "mustard"))
@@ -893,7 +889,6 @@ static func _prep_things(k: Dictionary, at: Vector3) -> void:
 
 # The washing-up waiting by a sink at x = sink_x (each dish a part of its own: E turns them filthy).
 static func _dirty_dishes(k: Dictionary, at: Vector3, sink_x: float) -> void:
-	KW.ready()
 	# (Dec 15, Ted's wife: plates nest. Each sits 25 mm over the one under it, its foot ring in that one's well and
 	# its rim just over the rim below: the bottom plate shows its full height, the others little more than a rim.)
 	for i in 3:

@@ -39,7 +39,12 @@ const MODES := {
 	"x_snow": 24, "x_pitch": 25, "x_cork": 26, "x_stone": 27, "x_towel": 28, "x_macaron": 29, "x_meat": 30, "x_wood": 31, "x_enamel": 32, "x_corns": 33,
 	"x_plank": 34, "x_paint": 35, "x_bristle": 36, "x_hot": 37, "x_leather": 38, "x_bark": 39, "x_rings": 40,   # (Dec 20: the tools)
 	"x_cloth": 41, "x_straw": 42, "x_rope": 43, "x_clay": 44, "x_beam": 45,   # (Dec 21: medieval_props.gd)
+	"x_ware_china": 50, "x_ware_metal": 51, "x_ware_sheet": 52, "x_ware_enamel": 53, "x_ware_rubber": 54,   # (Dec 23: finish_kitchen_ware.gd)
+	"x_stave": 55, "x_lacquer": 56, "x_glaze": 57, "x_room": 58, "x_vinyl": 59,   # (finish_kitchen_fittings.gd)
+	"x_oak": 60, "x_hide": 61, "x_gilt": 62,   # (finish_dungeon_furniture.gd)
+	"x_damask": 65, "x_galloon": 66, "x_stitch": 67, "x_bullion": 68, "x_boards": 69,   # (finish_banners.gd)
 }
+const THIN := ["x_leaf", "x_cloth", "x_straw", "x_damask", "x_galloon", "x_stitch", "x_bullion"]   # (seen from both sides)
 
 static var _mats := {}
 static var _solid: Shader
@@ -430,6 +435,8 @@ static func rect_uv(what: String, fx: float, fy: float) -> Vector2:
 
 # ---------------------------------------------------------------- materials
 
+# By name alone, whoever asks and whatever has been built: map_cache.gd brings a mesh back without running its builder. So a new
+# substance goes in MODES above, never into _mats by the file that builds with it; a name MODES hasn't got stops a debug run.
 static func material(bucket: String) -> Material:
 	var b := bucket.get_slice(":", 0)
 	if _mats.has(b):
@@ -441,7 +448,8 @@ static func material(bucket: String) -> Material:
 		if b == "x_glass":
 			m.render_priority = 1   # (after what is in it)
 	else:
-		var two := b in ["x_leaf", "x_cloth", "x_straw"]   # (thin things, seen from both sides)
+		assert(MODES.has(b), "fine_kit: no substance is called '%s' (MODES)" % b)
+		var two := b in THIN
 		if (_leaf if two else _solid) == null:
 			var sh := Shader.new()
 			sh.code = FS.SOLID.replace("NOISE", FS.NOISE).replace("CULL", "cull_disabled" if two else "cull_back")
