@@ -87,7 +87,7 @@ const PULL_SPEED := 24.0          # being yanked by a vacuum orb (much faster th
 
 const TAUNT_COOLDOWN := 0.8
 
-# Movement feel. Live-editable from the F1 tuning panel to compare settings.
+# Movement feel, the same for everybody.
 var tuning := {
 	"ground_accel": 45.0,    # m/s² to reach full speed (higher = snappier starts)
 	"ground_decel": 35.0,    # m/s² to stop (lower = more slide)

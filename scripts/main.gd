@@ -249,9 +249,6 @@ var _fly_sound: FlySound
 var taunt_label: Label
 var hud_layer: CanvasLayer
 var _taunt_label_time := 0.0
-var tuning_panel: PanelContainer
-var _tuning_rows := {}        # tuning key -> [HSlider, Label, title]
-var _tuning_defaults := {}
 
 var menu_panel: PanelContainer
 var name_edit: LineEdit
@@ -300,27 +297,6 @@ var _solo_label: Label
 var _solo_until := 0.0
 var _music_slider: HSlider
 var _sound_slider: HSlider
-
-# F1 tuning panel: [key, label, min, max, step]
-const TUNING_SLIDERS := [
-	["ground_accel", "Acceleration", 5.0, 120.0, 1.0],
-	["ground_decel", "Stopping (lower = more slide)", 5.0, 120.0, 1.0],
-	["air_accel", "Air control", 0.0, 40.0, 1.0],
-	["gravity_scale", "Gravity", 0.5, 3.0, 0.05],
-	["fall_multiplier", "Extra fall speed", 1.0, 3.0, 0.05],
-	["jump_velocity", "Jump strength", 3.0, 9.0, 0.1],
-	["head_bob", "Head bob (0 = off)", 0.0, 2.0, 0.05],
-	["camera_kick", "Camera kick: run/dash zoom, lean, landing squash (0 = off)", 0.0, 2.0, 0.05],
-	["coyote_time", "Jump: grace after leaving a ledge (s)", 0.0, 0.3, 0.01],
-	["jump_buffer", "Jump: early press still counts (s)", 0.0, 0.3, 0.01],
-	["dash_speed", "Dash: speed", 8.0, 35.0, 0.5],
-	["dash_time", "Dash: length (seconds)", 0.1, 0.6, 0.01],
-	["dash_carry", "Dash: momentum kept after", 0.0, 1.0, 0.05],
-	["dash_ground_drag", "Dash: momentum fade on ground", 0.0, 40.0, 0.5],
-	["dash_air_drag", "Dash: momentum fade in air", 0.0, 40.0, 0.5],
-	["dash_turn_loss", "Dash: momentum lost in a slow 180", 0.0, 1.0, 0.05],
-	["dash_sharp_turn", "Dash: turn speed that kills it (deg/s)", 60.0, 1080.0, 10.0],
-]
 
 
 func _ready() -> void:
@@ -414,7 +390,6 @@ func _ready() -> void:
 	player.melee_used.connect(_on_player_melee)
 	player.released_possessed.connect(_on_player_released)
 	await _boot_step(0.6, 0.63, "menus")
-	_build_tuning_panel()
 	_build_menu()
 	_build_pause_menu()
 	_build_controls()
@@ -785,9 +760,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_stop_round_button.visible = _can_stop_round()
 		_switch_side.text = "Switch to the %s" % ("demons" if role == "angel" else "angels")
 		_refresh_mouse()
-	elif event.is_action_pressed("toggle_tuning"):
-		tuning_panel.visible = not tuning_panel.visible
-		_refresh_mouse()
 	elif mode == "practice":
 		if event.is_action_pressed("restart"):
 			start_round()
@@ -800,7 +772,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # The mouse is free whenever a menu or panel is open; otherwise it steers.
 func _any_panel_open() -> bool:
-	return menu_panel.visible or pause_panel.visible or tuning_panel.visible or lobby_panel.visible \
+	return menu_panel.visible or pause_panel.visible or lobby_panel.visible \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
 			or shrine_panel.visible or chat_edit.visible or (controls_panel != null and controls_panel.visible) \
 			or (wardrobe != null and wardrobe.visible)
@@ -3713,7 +3685,6 @@ func _show_menu(message: String) -> void:
 	menu_panel.visible = true
 	pause_panel.visible = false
 	lobby_panel.visible = false
-	tuning_panel.visible = false
 	blind_rect.visible = false
 	center_label.text = ""
 	_refresh_mouse()
@@ -7653,51 +7624,6 @@ func _ping_color(ms: int) -> Color:
 	if ms < 170:
 		return Color(1.0, 0.9, 0.4)
 	return Color(1.0, 0.5, 0.4)
-
-
-func _build_tuning_panel() -> void:
-	tuning_panel = PanelContainer.new()
-	tuning_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	tuning_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	tuning_panel.position += Vector2(-16, 60)
-	tuning_panel.visible = false
-	hud_layer.add_child(tuning_panel)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 340
-	tuning_panel.add_child(box)
-	var title := Label.new()
-	title.text = "Movement tuning (F1 to close)\nApplies to both teams, only on your computer"
-	box.add_child(title)
-	for row in TUNING_SLIDERS:
-		var key: String = row[0]
-		var lbl := Label.new()
-		box.add_child(lbl)
-		var slider := HSlider.new()
-		slider.min_value = row[2]
-		slider.max_value = row[3]
-		slider.step = row[4]
-		slider.value = player.tuning[key]
-		slider.value_changed.connect(func(v): _on_tuning_changed(key, v))
-		box.add_child(slider)
-		_tuning_rows[key] = [slider, lbl, row[1]]
-		_on_tuning_changed(key, slider.value)
-	var reset := Button.new()
-	reset.text = "Reset to defaults"
-	reset.pressed.connect(_reset_tuning)
-	box.add_child(reset)
-
-
-func _on_tuning_changed(key: String, value: float) -> void:
-	if not _tuning_defaults.has(key):
-		_tuning_defaults[key] = player.tuning[key]
-	player.tuning[key] = value
-	var row: Array = _tuning_rows[key]
-	row[1].text = "%s: %s" % [row[2], str(snappedf(value, 0.01))]
-
-
-func _reset_tuning() -> void:
-	for key in _tuning_defaults:
-		_tuning_rows[key][0].value = _tuning_defaults[key]
 
 
 func _build_sounds() -> void:
