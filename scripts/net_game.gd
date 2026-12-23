@@ -3150,7 +3150,28 @@ func _bump(id: int, prop: int, eid: int, push: Vector3) -> void:
 		return   # nowhere near it
 	if id != 1:
 		print("[bump] player %d shoved %s" % [id, key])
-	main.bump(thing, push.limit_length(10.0), main.player if id == 1 else null)
+	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22)
+	main.bump(thing, push.limit_length(10.0), main.player if id == 1 else remotes.get(rec["eid"]))
+
+
+# Someone disguised as a prop got shoved: their own game moves them as that prop would go (player.shove).
+func shove_node(node: Node3D, impulse: Vector3) -> void:
+	var id := peer_of(node)
+	if id == 0 or not peers.has(id):
+		return
+	var rec: Dictionary = peers[id]
+	rec["grace_until"] = maxf(rec["grace_until"], now() + 1.3)
+	rec["air_time"] = 0.0
+	if id == 1:
+		main.online_shoved(impulse)
+	else:
+		s_shoved.rpc_id(id, impulse)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_shoved(impulse: Vector3) -> void:
+	if impulse.is_finite():
+		main.online_shoved(impulse.limit_length(30.0))
 
 
 # Pull a demon somewhere (vacuum, kick), drain Hatred, lock skills.

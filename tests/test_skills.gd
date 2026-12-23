@@ -802,7 +802,7 @@ func _run() -> void:
 		for k in 8:   # a spot 2 m from it with plain ground (not inside or on top of something)
 			var a := TAU * k / 8.0
 			var spot: Vector3 = victim.global_position + Vector3(cos(a), 0, sin(a)) * 2.0
-			if absf(main.ground_below(spot + Vector3.UP * 3.0).y - victim.global_position.y) < 0.15:
+			if absf(main.ground_below(spot + Vector3.UP * 3.0).y - main.ground_below(victim.global_position + Vector3.UP * 0.5, [victim]).y) < 0.15:   # (it may lie on its side by now)
 				player.global_position = spot + Vector3.UP * 0.1
 				break
 		player.velocity = Vector3.ZERO
@@ -930,7 +930,7 @@ func _run() -> void:
 		for k in 12:
 			var a := TAU * k / 12.0
 			var spot: Vector3 = kicked.global_position + Vector3(cos(a), 0, sin(a)) * 1.6
-			if absf(main.ground_below(spot + Vector3.UP * 3.0).y - kicked.global_position.y) < 0.15:
+			if absf(main.ground_below(spot + Vector3.UP * 3.0).y - main.ground_below(kicked.global_position + Vector3.UP * 0.5, [kicked]).y) < 0.15:   # (it may lie on its side by now)
 				player.global_position = spot + Vector3.UP * 0.1
 				break
 		player.velocity = Vector3.ZERO

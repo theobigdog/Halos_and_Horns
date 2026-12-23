@@ -9,6 +9,8 @@
 # between rounds, once N are over), --random-looks (three saved looks a team and the Wardrobe's random look switch on).
 # tests/test_fall_net.sh: --drop-probe (a demon that flies up, lets go and falls, again and again),
 # --watch-falls (measures how smoothly everyone else's falls are drawn here), --fps=N (draw at most N a second).
+# tests/test_shove_net.sh: --shove-probe=crate:8.3,books:5.2 (the demon hides as each in turn; the host shoves him and the
+# map's prop of that number the same way, that hard; everyone prints how the two were seen to go).
 extends Node
 
 const Skills = preload("res://scripts/skills.gd")
@@ -192,6 +194,10 @@ func _physics_process(delta: float) -> void:
 		for r in main.net.remotes.values():
 			if r.team == "demon" and r.form != "":
 				print("demon-rest %s %.2f %.2f %.2f" % [r.form, r.global_position.x, r.global_position.y, r.global_position.z])
+	if options.has("shove-probe"):
+		p.test_input = {}
+		_shove_probe(p)
+		return
 	if options.has("drop-probe") and main.role == "demon":
 		_drop_probe(delta, p)
 		return
@@ -244,6 +250,105 @@ func _physics_process(delta: float) -> void:
 		_play_demon(delta, p)
 	else:
 		_play_angel(delta, p)
+
+
+# --shove-probe: the host shoves the next of the list every SHOVE_EVERY s, by the round's clock. After those, in the hunt,
+# the last one, as if a joined angel had run into it (Dec 22: only the host's own shoves went by who shoved). The others
+# go by what they see: on to the next one SHOVE_FOR s after the real one stirred.
+const SHOVE_EVERY := 4.5
+const SHOVE_FOR := 2.4
+var _shove_n := -1
+var _shove_did := -1
+var _shove_from := 0.0
+var _shove_seen := {}          # "real" / "disguise" -> [[s, Transform3D], ...]
+
+
+func _shove_probe(p) -> void:
+	var list: PackedStringArray = str(options["shove-probe"]).split(",")
+	var last := list.size() - 1
+	var now := Time.get_ticks_usec() / 1000000.0
+	if _shove_n < 0 or (_shove_from > 0.0 and now - _shove_from > SHOVE_FOR):
+		for who: String in _shove_seen:
+			print("shove-seen %d %s %s " % [_shove_n, list[_shove_n].split(":")[0], who], _shove_sums(_shove_seen[who]))
+		_shove_n += 1
+		_shove_from = 0.0
+		_shove_seen = {"real": [], "disguise": []}
+		if main.role == "demon" and _shove_n <= last:
+			p.force_possess(list[_shove_n].split(":")[0])
+			p.visual_root.rotation.y = 0.0
+			p.rotation.y = 0.0
+	if _shove_n > last:
+		_shove_seen = {}
+		return
+	var one: PackedStringArray = list[_shove_n].split(":")
+	var demon: Node3D = p if main.role == "demon" else null
+	for r in main.net.remotes.values():
+		if r.team == "demon" or r.form != "":
+			demon = r
+	if demon == null or str(demon.possessed_type if demon == p else demon.form) != one[0]:
+		return   # (not changed yet, as far as we know)
+	if main.net.is_host and _shove_did < _shove_n:
+		var hunting: bool = main.state == main.State.HUNTING
+		var t: float = SHOVE_EVERY * (last + 1 if hunting else last) + 1.0 - main.time_left
+		if t > SHOVE_EVERY * _shove_n + 1.8 and (hunting or _shove_n < last):
+			_shove_did = _shove_n
+			var push := Vector3(float(one[1]) * (1.0 if _shove_n % 2 == 0 else -1.0), 0.0, 0.0)
+			if _shove_n < last:
+				main.bump(main.props[_shove_n], push, null)
+				main.bump(demon, push, null)
+			else:
+				for id in main.net.peers:
+					var rec: Dictionary = main.net.peers[id]
+					if id != 1 and rec["role"] == "angel":
+						var stood: Vector3 = rec["pos"]   # (put back at once: else everyone sees them on top of the demon)
+						rec["pos"] = main.props[_shove_n].global_position
+						main.net._bump(id, _shove_n, -1, push)
+						rec["pos"] = demon.global_position
+						main.net._bump(id, -1, demon.eid, push)
+						rec["pos"] = stood
+	for who: String in _shove_seen:
+		var it: Node3D = main.props[_shove_n] if who == "real" else demon
+		var look: Node3D = it.get_child(0) if who == "real" else (p._prop_visual() if it == p else it.get("_visual"))
+		if look == null:
+			continue
+		var b := look.global_transform.basis.orthonormalized()
+		var at := look.global_position + b * Vector3(0.0, PropLib.height(one[0]) * 0.5, 0.0)
+		if it == p:
+			at -= p.global_transform.basis * p._smooth.position
+		var seen: Array = _shove_seen[who]
+		if who == "real" and _shove_from == 0.0 and not seen.is_empty() and at.distance_to((seen[0][1] as Transform3D).origin) > 0.005:
+			_shove_from = now
+		if _shove_from == 0.0 and seen.size() > 20:
+			seen.pop_front()   # (still settling after the last one)
+		seen.append([now, Transform3D(b, at)])
+
+
+# From when it first stirred: how far along the floor its middle got, how far up at most, how long it moved, how far it
+# ended turned; and how far along it was every tenth of a second.
+func _shove_sums(seen: Array) -> String:
+	if seen.is_empty():
+		return "nothing"
+	var at0: Transform3D = seen[0][1]
+	var from := -1.0
+	var until := 0.0
+	var up := 0.0
+	var way := []
+	var far := 0.0
+	var last := at0
+	for s: Array in seen:
+		var xf: Transform3D = s[1]
+		far = Vector2(xf.origin.x - at0.origin.x, xf.origin.z - at0.origin.z).length()
+		if from < 0.0 and xf.origin.distance_to(at0.origin) > 0.005:
+			from = s[0]
+		if from < 0.0:
+			continue
+		up = maxf(up, xf.origin.y - at0.origin.y)
+		if xf.origin.distance_to(last.origin) > 0.001:
+			until = s[0]
+		last = xf
+		while way.size() < 20 and float(s[0]) - from >= way.size() * 0.1:
+			way.append("%.2f" % far)
+	return "far %.2f up %.2f for %.2f turned %.0f way %s" % [far, up, maxf(until - from, 0.0), rad_to_deg(at0.basis.y.angle_to(last.basis.y)), " ".join(way)]
 
 
 # --drop-probe: wait on the ground, fly up about 12 m, let go, fall. Again and again.
