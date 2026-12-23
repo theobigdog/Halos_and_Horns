@@ -1896,20 +1896,22 @@ static func _quilt(k: Dictionary, W: float, z0: float, z1: float, col: Color) ->
 		return [(l[0] as Vector3) + (l[1] as Vector3) * (float(prof[i][1]) + ripple * smoothstep(0.01, 0.03, prof[i][1])), col.darkened(0.1) if stripe else LINEN.darkened(0.12 * smoothstep(0.03, 0.005, prof[i][1])), Vector2(s, prof[i][0] + float(prof[i][1]))], Vector3.LEFT, 0.4)
 
 
-# An unmade bed's quilt and sheet, for prop_animator.gd: [the quilt, the sheet], or nothing for a bed that has none. Each is
+# An unmade bed's quilt (part Blanket0) and sheet (Blanket1), for prop_animator.gd `_rumple`; null for any other. Each is
 # made as the bed is made up, with one blend shape, "thrown", that is the same cloth flung toward the foot. Where every
 # corner of it comes to rest is in quilt_rumples.gd (tools/rumple_quilts.py really throws it); the cuts here must match its.
 const QUILT_S := [0.0, 0.19, 0.5, 0.81, 1.0]
 const QUILT_Z := [0.0, 0.15, 0.38, 0.62, 0.85, 1.0]
 const SHEET_Z := [0.0, 0.055, 0.115, 0.18, 0.26, 0.345, 0.44, 0.56, 0.76, 1.1]
 
-static func rumpled(id: String) -> Array:
+static func rumpled(part: String, id: String) -> Mesh:
 	var at: Dictionary = load("res://scripts/quilt_rumples.gd").AT
-	if not at.has(id):
-		return []
-	return RM._cached("home_rumpled_" + id, func() -> Array:
+	if not at.has(id) or not part in ["Blanket0", "Blanket1"]:
+		return null
+	return RM._cached("home_rumpled_%s:%s" % [id, part], func() -> Array:
 		var W := 2.33 if "double" in id else 1.2
-		return [_thrown_quilt(at[id]["quilt"], W, -1.125 + 0.62, 1.125 - 0.074, BLUE), _thrown_sheet(at[id]["sheet"], W, -1.125 + 0.62, BLUE)])
+		if part == "Blanket0":
+			return [_thrown_quilt(at[id]["quilt"], W, -1.125 + 0.62, 1.125 - 0.074, BLUE)]
+		return [_thrown_sheet(at[id]["sheet"], W, -1.125 + 0.62, BLUE)])[0]
 
 
 # The places packed by tools/rumple_quilts.py, a row of them for each step across the bed, and which way is out at each.

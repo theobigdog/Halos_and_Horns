@@ -1329,48 +1329,51 @@ func _bed(unmade: bool) -> void:
 		t.tween_property(mi, "scale", mi.get_meta("size") if unmade else Vector3.ONE * 0.01, 0.35).set_trans(Tween.TRANS_SINE)
 
 
-# The home beds' quilt and sheet really fly to the foot in folds: cloth that starts out as the made-up one and is blended
-# over to where it lands (finish_home.gd `rumpled`). It stands in for the made-up one until the bed is made again.
+# A bed whose entry names a script under "rumpled" has its covers really thrown back: that script's
+# `static func rumpled(part: String, id: String) -> Mesh` gives each Blanket* its rumpled shape, in that mesh's own space
+# (null: it stays as it is). It stands in for the made-up one, in the same material and place, until the bed is made again.
+# With a blend shape (the first: 0 made up, 1 rumpled) the cloth moves over; without one it just changes.
 func _rumple(unmade: bool) -> bool:
 	if not _p.has("rumpled"):
-		var meshes: Array = load("res://scripts/finish_home.gd").rumpled(id)
-		var made := []
-		for n: String in ["Blanket0", "Blanket1"]:
+		var pairs := []   # [the made-up one, its rumpled one]
+		if e.has("rumpled"):
 			for mi: MeshInstance3D in _p["blankets"]:
-				if mi.name == n:
-					made.append(mi)
-		var cloths := []
-		if meshes.size() == 2 and made.size() == 2:
-			for k in 2:
+				var mesh: Mesh = load(e["rumpled"]).rumpled(String(mi.name), id)
+				if mesh == null:
+					continue
 				var c := MeshInstance3D.new()
-				c.name = "Rumpled%d" % k
-				c.mesh = meshes[k]
-				c.transform = made[k].transform
+				c.name = String(mi.name).replace("Blanket", "Rumpled")
+				c.mesh = mesh
+				c.transform = mi.transform
 				c.visible = false
 				add_child(c)
-				cloths.append(c)
-		_p["rumpled"] = cloths
-		_p["made"] = made
-	var cloths: Array = _p["rumpled"]
-	if cloths.is_empty():
+				pairs.append([mi, c])
+		_p["rumpled"] = pairs
+	var pairs: Array = _p["rumpled"]
+	if pairs.is_empty():
 		return false
-	var made: Array = _p["made"]
-	if not unmade and not cloths[0].visible:
+	if not unmade and not pairs[0][1].visible:
 		return true
-	for k in 2:   # (its colour and wear as they are now)
-		cloths[k].material_override = made[k].material_override
-		cloths[k].material_overlay = made[k].material_overlay
-		cloths[k].visible = true
-		made[k].visible = false
+	var moving := []
+	for q: Array in pairs:   # (its colour and wear as they are now)
+		q[1].material_override = q[0].material_override
+		q[1].material_overlay = q[0].material_overlay
+		if q[1].get_blend_shape_count() > 0:
+			moving.append(q[1])
+	var swap := func(to_rumpled: bool):
+		for q: Array in pairs:
+			q[0].visible = not to_rumpled
+			q[1].visible = to_rumpled
 	var t := _tween("rumple")
+	if moving.is_empty():
+		t.tween_callback(swap.bind(unmade))
+		return true
+	swap.call(true)
 	t.tween_method(func(f: float):
-		for c: MeshInstance3D in cloths:
-			c.set_blend_shape_value(0, f), cloths[0].get_blend_shape_value(0), 1.0 if unmade else 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		for c: MeshInstance3D in moving:
+			c.set_blend_shape_value(0, f), moving[0].get_blend_shape_value(0), 1.0 if unmade else 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if not unmade:
-		t.tween_callback(func():
-			for k in 2:
-				made[k].visible = true
-				cloths[k].visible = false)
+		t.tween_callback(swap.bind(false))
 	return true
 
 
