@@ -106,6 +106,7 @@ const PROPS := [
 		"prop:med_workbench", "prop:med_candles", "prop:med_banner", "prop:med_tankard", "prop:med_scarecrow", "prop:med_churn",
 		"prop:med_wheel", "prop:med_throne", "prop:outhouse_prop", "prop:powder_keg",   # (the outhouse and the keg: Dec 21)
 		"prop:sport_basketball", "prop:sport_beachball", "prop:sport_bicycle", "prop:sport_tricycle",   # (Dec 21: sports_props.gd)
+		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		# (Dec 20: the tools, tool_props.gd)
 		"prop:tool_axe_felling", "prop:tool_axe_medieval", "prop:tool_axe_maul", "prop:tool_axe_block", "prop:tool_hammer_claw",
 		"prop:tool_hammer_sledge", "prop:tool_hammer_smith", "prop:tool_hammer_mallet", "prop:tool_pickaxe", "prop:tool_pickaxe_medieval",
