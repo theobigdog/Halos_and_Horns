@@ -156,8 +156,8 @@ static func _gear(b) -> void:
 		var a := lerpf(-1.9, 1.9, u)
 		return T1 * Vector3(sin(a) * (0.0215 + h), lerpf(0.012, -0.05, v), cos(a) * (0.0215 + h) + 0.002), 8, 1, {"thick": 0.007, "rim": 0.002, "rw": 0.005, "edges": [0, 0, 1, 1], "bl": 1.0})
 	# ---- 2. the pale stone plate with its three lamps, hung from a strap on his right
-	var T2 := _on(-0.6, 1.105, 0.06, 0.04)
-	T2.basis = T2.basis * Basis(Vector3(0, 0, 1), 0.07)
+	var T2 := _on(-0.53, 1.105, 0.06, 0.04)
+	T2.basis = T2.basis * Basis(Vector3(0, 0, 1), 0.07) * 0.94
 	_hang_at(b, T2.origin)
 	b.paint(Color(1, 0, 0), Mat.P_STONE)
 	Q.box(b, T2, Vector3(0.122, 0.138, 0.024), 0.006)
@@ -171,7 +171,7 @@ static func _gear(b) -> void:
 	Q.trace(b, F2, [Vector2(-0.027, 0.03), Vector2(-0.027, -0.03), Vector2(0.024, -0.03), Vector2(0.024, -0.012)], 0.0018, 0.6, [3], 0.0, 0.0045, 0.2)
 	_strap(b, T2, 0.165, 0.055, 0.03, 0.017)
 	# ---- 3. the red vial on its clip
-	var T3 := _on(0.42, 1.09, 0.045)
+	var T3 := _on(0.37, 1.09, 0.045)
 	_hang_at(b, T3.origin)
 	var U3 := Transform3D(T3.basis * Basis(Vector3.RIGHT, -PI * 0.5), T3.origin)
 	b.paint(Color(0.9, 0, 0), Mat.P_GLASS)
@@ -189,7 +189,7 @@ static func _gear(b) -> void:
 	Q.tube(b, link, 0.0032, 5, 0.0, false)
 	_strap(b, T3, 0.135, 0.085, 0.022, 0.006)
 	# ---- 4. the little gray switch box
-	var T4 := _on(0.68, 1.08, 0.05)
+	var T4 := _on(0.555, 1.08, 0.05)
 	_hang_at(b, T4.origin)
 	b.paint(Color(1, 0.35, 0), Mat.P_STONE)
 	Q.box(b, T4, Vector3(0.062, 0.076, 0.03), 0.006)
@@ -201,10 +201,10 @@ static func _gear(b) -> void:
 	b.group()
 	b.blob(T4 * Vector3(0.0095, 0.0015, 0.0375), 4, 7, func(d: Vector3) -> Vector3: return d * 0.0058)
 	_strap(b, T4, 0.1, 0.03, 0.022, 0.012)
-	# ---- 5. the pouch with the wrench, the gadget box under it
-	var T5 := _on(1.02, 1.19, 0.06)
+	# ---- 5. the pouch with the wrench, the gadget box under it (it and the sack stay inside his hands as they hang: |x| < 0.335)
+	var T5 := _on(0.88, 1.19, 0.056)
 	_hang_at(b, T5.origin)
-	_pouch(b, T5, 0.126, 0.09, 0.056, 0.046)
+	_pouch(b, T5, 0.118, 0.09, 0.056, 0.046)
 	b.paint(Color(0, 0, 0), Mat.P_STEEL)
 	var WR := T5 * Transform3D(Basis(Vector3(0, 0, 1), -0.3) * 1.25, Vector3(0.026, 0.045, -0.008))
 	Q.box(b, WR * Transform3D(Basis(), Vector3(0, 0.0375, -0.0055)), Vector3(0.024, 0.115, 0.011), 0.003, true)
@@ -213,7 +213,8 @@ static func _gear(b) -> void:
 		var a := lerpf(-3.95, 0.82, i / 11.0)
 		jaw.append(WR * Vector3(cos(a) * 0.024, 0.124 + sin(a) * 0.024, -0.005))
 	Q.tube(b, jaw, func(t: float) -> float: return 0.0125 - 0.0035 * absf(t - 0.5) * 2.0, 6, 0.0, true, 0.7, T5.basis.z)
-	var T6 := _on(1.02, 1.072, 0.066)
+	var T6 := _on(0.88, 1.072, 0.06)
+	T6.basis = T6.basis * 0.9
 	b.paint(Color(0.2, 0.5, 0), Mat.P_LEATHER)
 	Q.box(b, T6, Vector3(0.14, 0.106, 0.052), 0.008)
 	b.paint(Color(0, 0.5, 0), Mat.P_STEEL)
@@ -230,11 +231,12 @@ static func _gear(b) -> void:
 	for q: Array in [[Vector3(0.25, 0.75, 0.65), 0.062, 0.0135], [Vector3(0.95, 0.35, 0.45), 0.05, 0.011], [Vector3(-0.45, 0.45, 0.75), 0.043, 0.0105], [Vector3(0.6, -0.45, 0.7), 0.04, 0.0095], [Vector3(0.05, 0.05, 1.0), 0.046, 0.012]]:
 		b.paint(Color(0.3, 0, 1), Mat.P_GLOW)
 		var from: int = b.v.size()
-		Q.crystal(b, Q.frame(T6 * Vector3(0.034, -0.014, 0.024), T6.basis * (q[0] as Vector3), Vector3(0.3, 0.9, 0.2)), q[1], q[2], 5)
+		Q.crystal(b, Q.frame(T6 * Vector3(0.022, -0.016, 0.024), T6.basis * (q[0] as Vector3), Vector3(0.3, 0.9, 0.2)), q[1], q[2], 5)
 		for i in range(from, b.v.size()):
 			b.uv2[i] = Vector2(0.85, 0)
 	# ---- 6. the sack on his right, tied with red cord
-	var T7 := _on(-1.18, 1.13, 0.075)
+	var T7 := _on(-0.97, 1.135, 0.048)
+	T7.basis = T7.basis * 0.9
 	_hang_at(b, T7.origin)
 	b.paint(Color(1, 0, 0), Mat.P_LEATHER)
 	b.group()

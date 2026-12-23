@@ -43,10 +43,10 @@ const PAINT := [
 	"""	float sv_chin = smoothstep(-0.07, -0.122, q.y + 0.012 * n3(vec3(az * 60.0, 3.0, 1.0))) * smoothstep(0.082, 0.004, abs(q.x));
 	float sv_lip = smoothstep(-0.082, -0.066, q.y) * smoothstep(0.066, 0.03, abs(q.x));
 	float st_a = n3(vec3(az * 190.0 + q.y * 40.0 * sign(q.x), q.y * 30.0, 4.0 + sign(q.x)));
-	float st_b = n3(vec3(az * 560.0 + q.y * 60.0 * sign(q.x), q.y * 60.0, 9.0));
+	float st_b = n3(vec3(az * 400.0 + q.y * 60.0 * sign(q.x), q.y * 60.0, 9.0));
 	float sv = max(max(sv_chin, 0.6 * sv_lip), 0.36 + 0.2 * smoothstep(-0.05, -0.09, q.y));
 	float at = mix(0.8, 0.1, sv);
-	float silver = smoothstep(at - 0.17, at + 0.2, 0.5 * st_a + 0.5 * st_b);
+	float silver = smoothstep(at - 0.3, at + 0.3, 0.5 * st_a + 0.5 * st_b);
 	col = mix(col, vec3(0.64, 0.625, 0.6) * (0.6 + 0.46 * fine), beard_salt * silver * 0.86);"""],
 	["	// brows: drawn as fine hairs along the brow ridge", """	float fr_d = seg_d(vec2(ax, q.y), vec2(eye_at.x * 0.0 + 0.0072, 0.004), vec2(0.0062, 0.0125));
 	c = mix(c, c * vec3(0.86, 0.78, 0.75), exp(-pw(fr_d / 0.0011, 2.0)) * 0.35);
@@ -63,13 +63,13 @@ const GRAY := """	if (part > 0.5 && part < 2.5) {
 		if (part > 1.5) {
 			// (single strands of a lock, from its root to its tip: more of them in some locks than in others)
 			float sx = UV.x * 46.0 + 0.12 * sin(UV.y * 5.0 + vcol.r * 9.0);
-			float few = 0.07 + 0.32 * pow(h3(vec3(vcol.r * 53.0, 8.0, 2.0)), 1.6) + 0.3 * side_g;
+			float few = 0.1 + 0.42 * pow(h3(vec3(vcol.r * 53.0, 8.0, 2.0)), 1.8) + 0.3 * side_g;
 			float one = step(1.0 - few, h3(vec3(floor(sx), vcol.r * 37.0, 6.0))) * smoothstep(0.0, 0.25, 0.5 - abs(fract(sx) - 0.5));
 			gy = max(gy, mix(one, few, smoothstep(0.35, 1.0, fwidth(sx))));
 		}
 		gy = clamp(gy, 0.0, 1.0);
 		float lum = dot(hair_c, vec3(0.33)) / max(dot(hair_col, vec3(0.33)), 0.01);
-		hair_c = mix(hair_c, vec3(0.68, 0.66, 0.635) * clamp(lum, 0.5, 1.25), gy * 0.85);
+		hair_c = mix(hair_c, vec3(0.72, 0.7, 0.675) * clamp(lum, 0.6, 1.25), gy * 0.88);
 	}
 """
 
