@@ -536,7 +536,7 @@ static func _legs_mesh() -> ArrayMesh:
 		b.paint(Color.WHITE, Mat.P_LEATHER)
 		Q.plate(b, func(u: float, v: float, h: float) -> Vector3:
 			var a := PI + u * TAU
-			return M.leg_point(s, lerpf(0.548, 0.452 - 0.02 * cos(a * 2.0), v), a, 0.0135 + 0.004 * v + h), 16, 1, {"thick": 0.01, "rim": 0.0024, "rw": 0.007, "edges": [0, 0, 1, 1], "bl": 1.0})
+			return M.leg_point(s, lerpf(0.548, 0.452 - 0.02 * cos(a * 2.0), v), a, 0.0122 + 0.0028 * v + h), 16, 1, {"thick": 0.01, "rim": 0.002, "rw": 0.007, "edges": [0, 0, 1, 1], "bl": 1.0})
 		b.paint(Color(1, 0, 1), Mat.P_BOOT)
 		rows = []
 		for i in 8:
@@ -564,24 +564,24 @@ static func _legs_mesh() -> ArrayMesh:
 		Q.sheet(b, sole, [], [], [], (sole[0][12] as Vector3) - Vector3(M.HIP_X * s, 0.01, 0.05))
 		# ---- the greave: a long plate close down the shin, two lames at the ankle
 		b.paint(Color.WHITE, Mat.P_METAL)
-		for l: Array in [[0.155, 0.092, 1.36, 0.0215, 0.016], [0.205, 0.14, 1.32, 0.0215, 0.009]]:
+		for l: Array in [[0.155, 0.092, 1.3, 0.0195, 0.013], [0.205, 0.14, 1.26, 0.0192, 0.008]]:
 			Q.plate(b, func(u: float, v: float, h: float) -> Vector3:
 				var a := (u - 0.5) * 2.0
 				return M.leg_point(s, lerpf(float(l[0]), float(l[1]) + 0.02 * a * a, v), a * float(l[2]), float(l[3]) + float(l[4]) * v * (0.5 + 0.5 * cos(a * 1.3)) + h), 8, 2, {"thick": 0.012, "rim": 0.0036, "rw": 0.008, "g": 0.5, "edges": [1, 1, 0, 1]})
 		var G := func(u: float, v: float, h: float) -> Vector3:
 			var a := (u - 0.5) * 2.0
 			var y := lerpf(0.515 - 0.05 * absf(a), 0.185 + 0.012 * a * a, v)
-			return M.leg_point(s, y, a * lerpf(1.36, 1.18, v), 0.0205 + 0.006 * (1.0 - absf(a)) + 0.005 * pow(1.0 - v, 3.0) + h)
-		Q.plate(b, G, 9, 8, {"thick": 0.013, "rim": 0.0045, "rw": 0.0105, "rolled": true})
+			return M.leg_point(s, y, a * lerpf(1.24, 1.1, v), 0.018 + 0.0055 * (1.0 - absf(a)) + 0.003 * pow(1.0 - v, 3.0) + h)
+		Q.plate(b, G, 9, 8, {"thick": 0.013, "rim": 0.004, "rw": 0.0095, "rolled": true})
 		_gem(b, G, 0.5, 0.33, 0.019, 0.027)
 		_gem(b, G, 0.5, 0.75, 0.0115, 0.0085)
 		# ---- the knee: a shield close over it, a little ridge down it, the big stone in the middle
 		b.paint(Color.WHITE, Mat.P_METAL)
 		var N := func(u: float, v: float, h: float) -> Vector3:
 			var a := (u - 0.5) * 2.0
-			var w := K.curve([[0.0, 0.62], [0.2, 1.04], [0.45, 1.2], [0.72, 1.04], [1.0, 0.45]], v)
+			var w := K.curve([[0.0, 0.58], [0.2, 0.96], [0.45, 1.1], [0.72, 0.95], [1.0, 0.42]], v)
 			var y := lerpf(0.752 - 0.035 * absf(a), 0.512 + 0.045 * absf(a), v)
-			return M.leg_point(s, y, a * w, 0.0215 + 0.0105 * sin(PI * (0.1 + 0.8 * v)) + 0.006 * (1.0 - absf(a)) + h)
+			return M.leg_point(s, y, a * w, 0.0188 + 0.009 * sin(PI * (0.1 + 0.8 * v)) + 0.0055 * (1.0 - absf(a)) + h)
 		Q.plate(b, N, 9, 8, {"thick": 0.014, "rim": 0.005, "rw": 0.0115, "rolled": true})
 		_gem(b, N, 0.5, 0.47, 0.0235, 0.033)
 	return b.commit()

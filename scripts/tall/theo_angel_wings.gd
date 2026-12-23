@@ -123,7 +123,6 @@ static func _mesh(side: float) -> ArrayMesh:
 			_feather(f, side, r, r + dir * len, 0.03, 0.062 - 0.006 * row, 0.055 - 0.008 * row, 0.03, 0.95 - 0.12 * row + 0.1 * K.hash1(i * 7.7 + row), 0.0, 0.0, K.hash1(i + 80.0 + row * 20.0), SHORT, THREE)
 	# ---- the light: a line up the arm, a branch to every long feather, out along it to its node
 	f.paint(Color(0, 0, 0), 0.0)
-	var P := func(x: float, y: float, h: float) -> Vector3: return bend(Vector3(x, y, h), side)
 	# (it rides on the short feathers' tops: only its ridge stands up, not a wall down to the arm)
 	var on_top := func(x: float, y: float, h: float) -> Vector3: return bend(Vector3(x, y, 0.063 + h), side)
 	var trunk := func(t: float) -> Vector2: return _at(ARM, 0.12 + 0.8 * t) + Vector2(0.085, -0.055) * lerpf(0.9, 1.0, t)
