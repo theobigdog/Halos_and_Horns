@@ -508,6 +508,10 @@ static func _hydrant(root: Node3D, _id: String) -> void:
 # curving out to a cobra-head lamp with a glowing lens underneath. (The KayKit one's footprint: the pole off to
 # one side, the head 1.2 m out.)
 static func _streetlight(root: Node3D, _id: String) -> void:
+	var Street: GDScript = load("res://scripts/finish_street.gd")   # (rebuilt Dec 23; the first one is below)
+	Street.streetlight(root)
+	_put(root, Street.streetlight_lens(), _glow(Color(1.0, 0.92, 0.75), 2.5), false).name = "Lens"
+	return
 	var parts := _cached("streetlight", func() -> Array:
 		var pole := CP._begin()
 		var grey := Color(0.32, 0.34, 0.36)

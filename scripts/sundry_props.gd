@@ -174,6 +174,11 @@ static func _sweep(st: SurfaceTool, pts: Array, rad: Callable, col: Callable, si
 # ---------------------------------------------------------------- the pile of rubbish bags
 
 static func _pile(root: Node3D) -> void:
+	var fine: Array = _cached("pile_fine", func() -> Array: return [City._fit(City.Street.bag_pile(City.BAG_BLACK), PILE)])   # (rebuilt Dec 23; the first one is below)
+	var mf := RM._put(root, fine[0], City.Street.material("s_bag"))
+	mf.name = "Bags"
+	mf.set_meta("clean", true)
+	return
 	var made: Array = _cached("pile", func() -> Array:
 		var st := P.begin()
 		var rng := RandomNumberGenerator.new()

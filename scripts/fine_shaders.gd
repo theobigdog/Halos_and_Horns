@@ -39,6 +39,79 @@ float room(vec3 rv, float blur) {
 	win += 0.6 * exp(-pow((az - 1.9) / (0.22 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
 }
+// ---- modes 75 to 79 (finish_street.gd)
+// the normal nn tilted by the slope g of a height drawn over q, whatever q measures (no squares, as bump's differences give)
+vec3 tip75(vec3 nn, vec3 p, vec2 q, vec2 g) {
+	vec3 px = dFdx(p); vec3 py = dFdy(p);
+	vec2 qx = dFdx(q); vec2 qy = dFdy(q);
+	float d = qx.x * qy.y - qx.y * qy.x;
+	if (abs(d) < 1e-16) { return nn; }
+	vec3 t = (px * qy.y - py * qx.y) / d;
+	vec3 b = (py * qx.x - px * qy.x) / d;
+	vec3 r1 = cross(b, nn); vec3 r2 = cross(nn, t);
+	float det = dot(t, r1);
+	if (abs(det) < 1e-12) { return nn; }
+	return normalize(nn - (g.x * r1 + g.y * r2) / det);
+}
+// cracks a timber dried with: long, along the grain, open in the middle and closing to nothing (q metres along and across)
+float check75(vec2 q, float sd, float pw) {
+	float ck = 0.0;
+	for (int k = 0; k < 2; k++) {
+		float wide = k == 0 ? 0.061 : 0.037;
+		float len = k == 0 ? 0.74 : 0.41;
+		float row = floor(q.y / wide);
+		float x = q.x / len + h3(vec3(row, sd, 3.0 + float(k))) * 7.0;
+		vec3 id = vec3(row + 11.0, floor(x), sd + float(k) * 17.0);
+		float t = (fract(x) - 0.5) / mix(0.16, 0.46, h3(id + 1.7));
+		float at = mix(0.25, 0.75, h3(id + 4.1)) * wide + 0.006 * (n3(vec3(q.x * 8.0, row, sd)) - 0.5);
+		float open = mix(0.0006, k == 0 ? 0.0027 : 0.0015, h3(id + 8.3)) * max(1.0 - t * t, 0.0);
+		float here = step(k == 0 ? 0.35 : 0.6, h3(id)) * step(abs(t), 1.0) * smoothstep(0.0, 0.0004, open);
+		ck = max(ck, here * (1.0 - smoothstep(open * 0.5, open + pw, abs(q.y - row * wide - at))) * min(1.0, open / (pw * 0.35 + 0.00001)));
+	}
+	return ck;
+}
+float timber75(vec2 q, float sd, float pw) {
+	return n3(vec3(q.x * 7.0, q.y * 15.0, sd)) * 0.0035 + n3(vec3(q.x * 14.0, q.y * 420.0, sd)) * 0.0003 * seen(420.0, pw) - check75(q, sd, pw) * 0.0022;
+}
+// a bag's film: slack folds, folds gathered toward the neck, small crumples (q: once round, foot to neck)
+float film76(vec2 q, float sd, float pw) {
+	vec2 c = vec2(cos(q.x * 6.28318), sin(q.x * 6.28318));
+	vec3 p = vec3(c * 1.9, q.y * 3.4) + sd;
+	float warp = n3(p * 1.3);
+	vec3 d1 = vec3(0.51, 0.2, 0.837); vec3 d2 = vec3(-0.6, 0.53, 0.6);   // (long creases, two ways: noise drawn out along each)
+	vec3 p1 = p - d1 * dot(p, d1) * 0.82; vec3 p2 = p - d2 * dot(p, d2) * 0.85;
+	float a1 = abs(n3(p1 * 2.5 + warp * 0.6) - 0.5) * 2.0;
+	float a2 = abs(n3(vec3(c * 6.0, q.y * 1.7) + sd + warp) - 0.5) * 2.0;
+	float a3 = abs(n3(p2 * 5.5 + 5.0 + warp) - 0.5) * 2.0;
+	float up = smoothstep(0.45, 0.8, q.y);
+	return -exp(-a1 * 6.0) * 0.0045 * (1.0 - 0.7 * up) - exp(-a2 * 4.0) * mix(0.0012, 0.0036, up) - exp(-a3 * 5.0) * 0.0015 * seen(20.0, pw);
+}
+// knitting: columns of V stitches (q: metres across the columns, along them)
+float knit78(vec2 q, float pw) {
+	vec2 k = q * vec2(92.0, 118.0);
+	float c = abs(fract(k.x) - 0.5);
+	float y = abs(fract(k.y + c * 1.25) - 0.5) * 2.0;
+	float leg = smoothstep(0.5, 0.33, c) * smoothstep(0.0, 0.12, c);
+	return mix(0.55, sqrt(max(0.0, 1.0 - y * y * 0.92)) * leg, seen(118.0, pw));
+}
+// a loaf's crust (cr 1: blisters, crackle) or its torn crumb (cr 0: holes and strands); q metres from its crown
+float loaf77(vec2 q, float sd, float cr, float pw) {
+	float blis = smoothstep(0.66, 0.88, n3(vec3(q * 205.0, sd))) * seen(205.0, pw);
+	float big = n3(vec3(q * 24.0, sd + 2.0));
+	float hole = smoothstep(0.55, 0.75, n3(vec3(q * 62.0, sd + 4.0))) * seen(62.0, pw) + 0.6 * smoothstep(0.55, 0.75, n3(vec3(q * 150.0, sd + 6.0))) * seen(150.0, pw);
+	return mix(-hole * 0.0022 + big * 0.002, blis * 0.0005 + big * 0.0022, cr);
+}
+// stalks or hairs side by side (q: metres along, across; kind 1 straw, 0 coconut fibre; pv: a pixel's width across them)
+// gives how high (0 between two, 1 on one's back) and that one's own shade
+vec2 stalk79(vec2 q, float sd, float kind, float pv) {
+	float wide = mix(0.0015, 0.0036, kind);
+	float y = q.y / wide + mix(3.4, 1.6, kind) * (n3(vec3(q.x * mix(34.0, 7.0, kind), q.y * mix(70.0, 24.0, kind), sd)) - 0.5);
+	float row = floor(y);
+	vec3 id = vec3(row, floor(q.x / mix(0.034, 0.17, kind) + h3(vec3(row, sd, 1.0)) * 9.0), sd);
+	float t = fract(y) * 2.0 - 1.0;
+	float see = seen(0.95 / wide, pv);
+	return mix(vec2(0.6, 0.5), vec2(sqrt(max(1.0 - t * t, 0.0)) * (0.62 + 0.38 * h3(id + 5.0)), h3(id + 2.0)), see);
+}
 void fragment() {
 	vec3 col = COLOR.rgb;
 	float al = COLOR.a;
@@ -1241,6 +1314,112 @@ void fragment() {
 		rough = 0.3 + 0.16 * ham * al + 0.2 * punch + 0.3 * gv;
 		spec = 0.6;
 		hh = ham * 0.0007 * al - gv * 0.0012 + lift * 0.0007 + dots * punch * 0.0003;
+	}
+	if (mode == 75) {                      // timber out in the weather (u, v metres along and across; u about 100: a sawn end; alpha 0: an edge rubbed pale)
+		if (u > 50.0) {
+			vec2 q = UV - vec2(100.0, 0.0);
+			float r = length(q) + 0.006 * n3(vec3(q * 30.0, sd));
+			float a = atan(q.y, q.x) + sd;
+			float yr = 0.5 + 0.5 * sin(r * 1050.0);
+			float sp = fract(a * 0.7958 + 0.1 * n3(vec3(r * 40.0, sd, 1.0))) - 0.5;
+			float star = (1.0 - smoothstep(0.0, 0.0016 + w, abs(sp) * r * 1.2566)) * smoothstep(0.075, 0.02, r) * step(0.35, h3(vec3(floor(a * 0.7958), sd, 2.0)));
+			col *= 0.72 + 0.26 * yr * seen(170.0, w) + 0.2 * n3(vec3(q * 60.0, sd));
+			col = mix(col, col * 0.25, star * 0.85);
+			rough = 0.92;
+		} else {
+			float big = fb(vec3(u * 1.6, v * 5.0, sd));
+			float fib = n3(vec3(u * 6.0, v * 330.0, sd));
+			float sv = seen(330.0, w);
+			// a knot here and there, the grain running round it
+			vec2 kc = vec2(floor(u / 0.55 + h3(vec3(sd, 1.0, 2.0))), floor(v / 0.17));
+			vec2 kp = vec2((kc.x + 0.3 + 0.4 * h3(vec3(kc, sd)) - h3(vec3(sd, 1.0, 2.0))) * 0.55, (kc.y + 0.3 + 0.4 * h3(vec3(kc, sd + 5.0))) * 0.17);
+			float kd = length((UV - kp) * vec2(0.6, 1.0));
+			float has = step(0.6, h3(vec3(kc, sd + 9.0)));
+			float f = v * 58.0 + 4.5 * n3(vec3(u * 0.9, v * 7.0, sd)) + 1.2 * n3(vec3(u * 3.1, v * 19.0, sd + 3.0)) + has * 3.0 * exp(-kd * kd / 0.0009);
+			float yr = pow(0.5 + 0.5 * sin(f * 6.28318), 2.5) * (1.0 - smoothstep(0.25, 0.8, w * 90.0));
+			col *= 0.76 + 0.42 * big + 0.22 * (fib - 0.5) * sv;
+			col = mix(col, col * vec3(0.6, 0.48, 0.38), yr * 0.55);
+			// weathered silver in patches, and the edges rubbed
+			float gone = smoothstep(0.42, 0.72, fb(vec3(u * 2.3 + 5.0, v * 9.0, sd + 9.0)));
+			col = mix(col, vec3(dot(col, vec3(0.35, 0.45, 0.2))) * 1.12 + 0.02, gone * 0.3);
+			float rub = (1.0 - smoothstep(0.1, 0.75, al)) * smoothstep(0.25, 0.6, n3(vec3(u * 21.0, v * 60.0, sd)) + 0.15);
+			col = mix(col, col * 1.2 + 0.025, rub * 0.7);
+			col = mix(col, vec3(0.17, 0.095, 0.05), has * smoothstep(0.0125, 0.006, kd) * 0.8);
+			float ck = check75(UV, sd, w);
+			col = mix(col, col * 0.16, ck * 0.92);
+			float e = max(0.0008, w * 0.7);
+			float h0 = timber75(UV, sd, w);
+			N = tip75(N, VERTEX, UV, vec2(timber75(UV + vec2(e, 0.0), sd, w) - h0, timber75(UV + vec2(0.0, e), sd, w) - h0) / e);
+			NORMAL = N;
+			rough = 0.84;
+		}
+		spec = 0.2;
+	} else if (mode == 76) {               // a rubbish bag's plastic (u once round, v foot to neck; alpha: how far it is stretched)
+		float e = max(0.0014, w * 0.5);
+		float h0 = film76(UV, sd, w);
+		N = tip75(N, VERTEX, UV, vec2(film76(UV + vec2(e, 0.0), sd, w) - h0, film76(UV + vec2(0.0, e), sd, w) - h0) / e);
+		NORMAL = N;
+		vec3 r2 = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+		float sheen = smoothstep(0.7, 1.4, room(r2, 0.12));
+		float pale = smoothstep(0.3, 0.7, col.g);
+		float rim = pow(1.0 - clamp(dot(N, VIEW), 0.0, 1.0), 3.0);
+		col *= 0.78 + 0.3 * n3(vec3(cy.xy * 2.0, v * 4.0) + sd);
+		col *= 1.0 + 9.0 * h0 * (4.0 + 0.5 * pale);
+		col += vec3(0.27, 0.29, 0.33) * (sheen * 0.85 + rim * 0.5) * mix(1.0, 0.3, pale);
+		rough = mix(0.32, 0.25, al);
+		spec = 0.55;
+		back = col * 0.35 * pale;
+	} else if (mode == 78) {               // knitted wool (u, v metres across and along the stitches' columns)
+		float e = max(0.0005, w * 0.6);
+		float h0 = knit78(UV, w);
+		N = tip75(N, VERTEX, UV, vec2(knit78(UV + vec2(e, 0.0), w) - h0, knit78(UV + vec2(0.0, e), w) - h0) * 0.0017 / e);
+		NORMAL = N;
+		float fuzz = n3(lp * 420.0 + sd) * seen(420.0, w);
+		col *= 0.5 + 0.62 * h0 + 0.12 * fuzz + 0.1 * n3(lp * 24.0 + sd);
+		col += COLOR.rgb * 0.16 * fres;
+		rough = 0.97;
+		spec = 0.1;
+	} else if (mode == 79) {               // stalks or hairs lying side by side (u, v metres along and across; alpha 1 straw, 0 a coconut's fibre)
+		float pv = length(vec2(dFdx(v), dFdy(v))) + 1e-6;
+		float wide = mix(0.0015, 0.0036, al);
+		vec2 h0 = stalk79(UV, sd, al, pv);
+		float e = max(wide * 0.18, pv * 0.6);
+		float eu = max(0.004, length(vec2(dFdx(u), dFdy(u))) * 0.6);
+		float tall = wide * mix(0.55, 0.42, al);
+		N = tip75(N, VERTEX, UV, vec2(stalk79(UV + vec2(eu, 0.0), sd, al, pv).x - h0.x, 0.0) * tall / eu + vec2(0.0, stalk79(UV + vec2(0.0, e), sd, al, pv).x - h0.x) * tall / e);
+		NORMAL = N;
+		float mat_ = n3(vec3(u * mix(24.0, 5.0, al), v * mix(105.0, 60.0, al), sd + 7.0));   // (stalks that lie together)
+		col *= mix(0.42, 0.62, al) + mix(0.62, 0.42, al) * h0.x;
+		col *= mix(0.72, 0.84, al) + mix(0.56, 0.32, al) * h0.y;
+		col *= mix(0.62, 0.86, al) + mix(0.76, 0.28, al) * mat_;
+		col = mix(col, col * vec3(0.9, 0.98, 0.72), al * step(0.86, h0.y) * 0.6);
+		rough = mix(0.96, 0.66, al);
+		spec = mix(0.12, 0.35, al);
+	} else if (mode == 77) {               // a country loaf (u, v metres out from its crown, u over 5: a long loaf, no rings; alpha 1 floured crust, 0.6 bare, 0 torn crumb)
+		float r = length(UV);
+		float cr = smoothstep(0.15, 0.5, al);
+		float big = fb(vec3(UV * 13.0, sd));
+		float blis = smoothstep(0.66, 0.88, n3(vec3(UV * 205.0, sd))) * seen(205.0, w);
+		float crack = (1.0 - smoothstep(0.0, 0.055, abs(n3(vec3(UV * 40.0 + 1.5 * n3(vec3(UV * 30.0, sd)), sd + 3.0)) - 0.5))) * seen(60.0, w);
+		vec3 crust = col * (0.7 + 0.52 * big);
+		crust = mix(crust, crust * 1.3 + 0.03, blis * 0.55);
+		crust = mix(crust, crust * 0.5, crack * 0.16);
+		float ring = smoothstep(0.12, 0.95, 0.5 + 0.5 * cos((r + 0.009 * (n3(vec3(UV * 17.0, sd)) - 0.5)) / 0.0215 * 6.28318) + 0.3 * (n3(vec3(UV * 45.0, sd + 8.0)) - 0.5));
+		if (u > 5.0) { ring = 0.25 + 0.5 * n3(vec3(UV * vec2(9.0, 45.0), sd + 8.0)); }
+		float pat = smoothstep(0.3, 0.66, fb(vec3(UV * 8.0, sd + 5.0)));
+		float dust = mix(0.72, 1.0, n3(vec3(UV * 430.0, sd))) * (0.75 + 0.35 * n3(vec3(UV * 120.0, sd + 1.0)));
+		float fl = clamp((ring * (0.05 + 0.52 * pat) + 0.24 * pat) * dust, 0.0, 0.92) * smoothstep(0.68, 0.97, al);
+		crust = mix(crust, vec3(0.95, 0.92, 0.85), fl);
+		float hole = smoothstep(0.55, 0.75, n3(vec3(UV * 62.0, sd + 4.0))) * seen(62.0, w) + 0.6 * smoothstep(0.55, 0.75, n3(vec3(UV * 150.0, sd + 6.0))) * seen(150.0, w);
+		vec3 crumb = col * (0.84 + 0.24 * big) * mix(vec3(1.0), vec3(0.74, 0.58, 0.4), clamp(hole, 0.0, 1.0) * 0.8);
+		col = mix(crumb, crust, cr);
+		float e = max(0.0007, w * 0.7);
+		float h0 = loaf77(UV, sd, cr, w);
+		N = tip75(N, VERTEX, UV, vec2(loaf77(UV + vec2(e, 0.0), sd, cr, w) - h0, loaf77(UV + vec2(0.0, e), sd, cr, w) - h0) / e);
+		NORMAL = N;
+		rough = mix(0.95, mix(0.5, 0.95, fl), cr);
+		spec = mix(0.12, 0.4 * (1.0 - fl), cr);
+		glow = col * 0.02 * (1.0 - cr);
 	}
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));

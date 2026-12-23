@@ -8,6 +8,7 @@ extends RefCounted
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const Lanterns = preload("res://scripts/lanterns.gd")
+const Street = preload("res://scripts/finish_street.gd")
 
 # Sara, Nov 28: "The refinement you did to the graveyard props made each piece look way worse and rudimentary."
 # Set side by side with the KayKit models they replaced (tools/contact_sheet.gd --kaykit), she was right: the
@@ -827,6 +828,11 @@ static func _brace(st: SurfaceTool, a: Vector3, b: Vector3, t: float, col: Color
 # a lantern hangs from the arm; skull: a skull hangs from it on a rope.
 static func _post(root: Node3D, id: String) -> void:
 	var kind := post_kind(RM.style) if "lantern" in id else 0
+	if Street.post(root, id, POSTS[kind][1], POSTS[kind][2]):   # (rebuilt Dec 23; what is below draws the kinds it doesn't)
+		if "lantern" in id:
+			var at := Vector3(0, (0.56 if id.ends_with("_base") else 0.0) + 2.2, -0.68)
+			_flames(root, [Lanterns.put(root, posmod(clampi(RM.style, 0, post_style_count() - 1), Lanterns.count()), at + Vector3(0, -POST_ROPE, 0), 0.72, 0.42, true, true)])
+		return
 	var parts := _cached(id + ("" if kind == 0 else "_" + str(kind)), func() -> Array:
 		var st := CP._begin()
 		var iron := CP._begin()
