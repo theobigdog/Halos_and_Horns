@@ -1806,7 +1806,9 @@ static func holes(ops: Dictionary) -> Dictionary:
 # doors: DoorKit dicts carrying "side" and "u"; face -1 the inside, +1 the outside; nth: 0, 1, 2.. for each band of
 # one wall (inside and outside alike), up to 4.
 # `casing`: for a rail at a window's own height, how wide the casing beside the window is: it runs 2 mm into that.
-static func bands(ops: Dictionary, by: float, doors: Array, face: int, DK, nth := 0, casing := 0.0) -> Dictionary:
+# `foot`: that rail's underside; at a window whose sill is higher, it runs 2 mm into the sill's end instead (20 cm out:
+# HollowBuildings' frames), not on across the front of it.
+static func bands(ops: Dictionary, by: float, doors: Array, face: int, DK, nth := 0, casing := 0.0, foot := INF) -> Dictionary:
 	var res := {}
 	for side: String in ops:
 		var list := []
@@ -1825,7 +1827,7 @@ static func bands(ops: Dictionary, by: float, doors: Array, face: int, DK, nth :
 				o2["k"] = "hole"
 			else:
 				if casing > 0.0 and o2["k"] != "hole":
-					o2["cased"] = float(o["w"]) + (casing - 0.002) * 2.0
+					o2["cased"] = float(o["w"]) + ((0.2 if float(o["b"]) > foot else casing) - 0.002) * 2.0
 				o2["w"] += by
 				o2["t"] += by * 0.5
 				if o2["k"] == "win":

@@ -57,24 +57,33 @@ static func _paint(own: Color) -> Color:
 	return own if RM.style <= 0 else PAINTS[(RM.style - 1) % PAINTS.size()][1]
 
 
-# The ink for lettering and stripes: the first of `inks` that stands `apart` from the paint under it, the last one if
-# none does. A vehicle as it comes keeps its own, the first.
-static func ink_on(paint: Color, inks: Array, apart := 0.2) -> Color:
+# The inks of the lettered vehicles' names, crosses and stripes: its own first, then those for the paints that one can't
+# be read on (the school buses' are school_buses.gd's `inks`).
+const INKS := {
+	"city/car_police": [Color(0.95, 0.95, 0.94), Color(0.1, 0.2, 0.55)],   # (the hood's; the doors are white: _car_meshes)
+	"city/car_ambulance": [Color(0.85, 0.1, 0.1), Color(0.95, 0.95, 0.94), Color(0.55, 0.06, 0.05)],
+	"city/car_firetruck": [Color(0.96, 0.8, 0.28), Color(0.95, 0.95, 0.94), Color(0.55, 0.06, 0.05)],
+}
+const READS := 3.0   # the least contrast() that lettering reads at
+
+
+# The ink for lettering and stripes: the first of `inks` that reads on the paint under it, the last one if none does. A
+# vehicle as it comes keeps its own, the first.
+static func ink_on(paint: Color, inks: Array) -> Color:
 	if RM.style > 0:
 		for ink: Color in inks:
-			if _oklab(ink).distance_to(_oklab(paint)) >= apart:
+			if contrast(ink, paint) >= READS:
 				return ink
 		return inks[-1]
 	return inks[0]
 
 
-# A color in OKLab, where equal steps look equally far apart.
-static func _oklab(c: Color) -> Vector3:
-	var l := c.srgb_to_linear()
-	var p := pow(0.4122 * l.r + 0.5363 * l.g + 0.0514 * l.b, 1.0 / 3.0)
-	var q := pow(0.2119 * l.r + 0.6807 * l.g + 0.1074 * l.b, 1.0 / 3.0)
-	var r := pow(0.0883 * l.r + 0.2817 * l.g + 0.63 * l.b, 1.0 / 3.0)
-	return Vector3(0.2105 * p + 0.7936 * q - 0.0041 * r, 1.978 * p - 2.4286 * q + 0.4506 * r, 0.0259 * p + 0.7828 * q - 0.8087 * r)
+# How far apart in brightness two colors are, whatever their hues (so it holds for a color-blind player too): 1 the same,
+# 21 black on white.
+static func contrast(a: Color, b: Color) -> float:
+	var la := a.srgb_to_linear().get_luminance() + 0.05
+	var lb := b.srgb_to_linear().get_luminance() + 0.05
+	return maxf(la, lb) / minf(la, lb)
 
 
 static func _key(id: String) -> String:
@@ -1285,12 +1294,12 @@ static func _car_meshes(id: String) -> Array:
 			_tb(b["trim"], [Vector3(rx, H - 0.01, r0), Vector3(rx, H + 0.06, r0 + 0.07), Vector3(rx, H + 0.06, r1 - 0.07), Vector3(rx, H - 0.01, r1)], 0.018, CHROME, 8)
 	if police:
 		_lightbar(b, Vector3(0, H, roof_z), 1.04)
-		var navy := Color(0.1, 0.2, 0.55)
-		var ink := navy if paint.get_luminance() > 0.55 else paint   # (the doors are white whatever the paint)
+		var inks: Array = INKS["city/car_police"]
+		var ink := ink_on(white, [paint, inks[1]])   # (the doors are white whatever the paint)
 		for s: float in [-1.0, 1.0]:
 			_text(b["marks"], _side(low, s, s > 0.0), Vector2((zb + 0.02) * (-1.0 if s > 0.0 else 1.0), 0.65), "POLICE", 0.2, 0.0026, ink, 0.18)
 		var on_bonnet := [Vector3(0, belt, z_ws) + bdir * (bl * 0.5 - 0.05), X, -bdir, bon[3]]
-		_text(b["marks"], on_bonnet, Vector2.ZERO, "POLICE", 0.15, 0.002, ink_on(paint, [white, navy]), 0.18)
+		_text(b["marks"], on_bonnet, Vector2.ZERO, "POLICE", 0.15, 0.002, ink_on(paint, inks), 0.18)
 		for s: float in [-1.0, 1.0]:   # the push bar
 			_sb(b["matte"], Vector3(s * 0.3, 0.56, zf + 0.13), Vector3(0.06, 0.46, 0.06), 0.02, Color(0.16, 0.16, 0.18), Basis(), 1)
 			_sb(b["matte"], Vector3(s * 0.3, 0.42, zf + 0.09), Vector3(0.06, 0.06, 0.1), 0.02, Color(0.16, 0.16, 0.18), Basis(), 1)
@@ -1522,7 +1531,7 @@ static func _ambulance(root: Node3D, id: String) -> void:
 static func _ambulance_meshes() -> Array:
 	var b := _buckets()
 	var paint := _paint(Color(0.95, 0.95, 0.94))
-	var redc := ink_on(paint, [Color(0.85, 0.1, 0.1), Color(0.95, 0.95, 0.94)])
+	var redc := ink_on(paint, INKS["city/car_ambulance"])   # (red as it comes)
 	var hw := 1.05
 	var hwb := 1.12
 	var L := 5.1
@@ -1647,7 +1656,7 @@ static func _firetruck(root: Node3D, id: String) -> void:
 static func _firetruck_meshes() -> Array:
 	var b := _buckets()
 	var paint := _paint(Color(0.8, 0.1, 0.08))
-	var gold := ink_on(paint, [Color(0.96, 0.8, 0.28), Color(0.55, 0.06, 0.05)])   # (deep red on a paint close to gold)
+	var gold := ink_on(paint, INKS["city/car_firetruck"])   # (gold as it comes)
 	var hose := Color(0.9, 0.82, 0.56)
 	var hw := 1.2
 	var L := 6.86
