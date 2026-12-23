@@ -643,8 +643,8 @@ vec4 beard(vec3 p, vec3 q) {
 	float az = at2(abs(q.x), q.z);
 	float rag = mix(0.012, 0.005, smoothstep(0.045, 0.03, abs(q.x)) * smoothstep(-0.078, -0.07, q.y)) * (n3(vec3(az * 44.0, q.y * 60.0, 3.0)) - 0.5) + 0.0028 * (n3(p * 1300.0) - 0.5);
 	float cov = smoothstep(-0.0008, 0.0008, bsd + rag * 0.45);
-	if (cov <= 0.0) { return vec4(0.0); }
 	float px = length(fwidth(p));
+	if (cov <= 0.0) { return vec4(0.0); }
 	// hairs falling from the cheeks and the lip and drawing in to the chin; tufts a few millimetres across, each leaning
 	// a little its own way (the warp stays far under a tuft's width, or the hairs close into rings)
 	float ac = at2(q.x, q.z + 0.02) * 0.13 * (1.0 + 2.2 * (q.y - MOUTH_Y) * smoothstep(0.0, 0.03, MOUTH_Y - q.y) * -1.0);
@@ -1000,11 +1000,12 @@ void fragment() {
 		// the stubble (on the head and the neck alike: one function of the rest position): a cool shadow in the skin
 		// that reads at a distance, fine dark hairs up close
 		float st = stubble(q);
+		float rpw = length(fwidth(rp));
 		if (st > 0.0) {
 			c = mix(c, mix(c * vec3(0.85, 0.85, 0.9), stubble_col, 0.2), st * 0.68);
 			float k = 4200.0;
 			float dots = smoothstep(0.56, 0.78, n3(rp * k));
-			dots = mix(dots, 0.2, smoothstep(0.35, 1.1, length(fwidth(rp)) * k));
+			dots = mix(dots, 0.2, smoothstep(0.35, 1.1, rpw * k));
 			c = mix(c, stubble_col, dots * st * 0.45);
 			rough = mix(rough, 0.62, st);
 			spec = mix(spec, 0.3, st);
@@ -1025,13 +1026,15 @@ void fragment() {
 		float fine;
 		float tuft;
 		vec4 h = scalp(rp, q, wt, al, fine, tuft);
+		// (the slopes are worked out for the skin beside the hair as well: they come from the pixels next door)
+		vec3 nr = relief(nv, VERTEX, mix(tuft * 0.004, fine * 0.0022, wt) * h.a);
+		vec3 t_top = strand_dir(VERTEX, nr, al);
+		vec3 t_side = strand_dir(VERTEX, nr, q.y);
 		if (h.a > 0.0) {
 			hair_c = h.rgb;
 			hair_a = h.a;
-			nv = relief(nv, VERTEX, mix(tuft * 0.004, fine * 0.0022, wt) * h.a);
+			nv = nr;
 			NORMAL = nv;
-			vec3 t_top = strand_dir(VERTEX, nv, al);
-			vec3 t_side = strand_dir(VERTEX, nv, q.y);
 			t_side *= sign(dot(t_side, t_top) + 1e-4);
 			vec3 tf = unit(mix(t_side, t_top, wt), t_top);
 			shine = (kk(tf, nv, vv, lv, -0.05, 120.0) * 0.7 + kk(tf, nv, vv, lv, 0.08, 18.0) * 0.3) * (0.85 + 0.2 * fine) * (0.35 + 0.65 * wt);

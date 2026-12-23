@@ -386,7 +386,7 @@ void fragment() {
 		c = vec3(0.075, 0.05, 0.055);
 		rough = 0.28; spec = 0.5;
 	}
-	if (h > 0.0) { NORMAL = bump(nv, VERTEX, h, 0.7); }
+	NORMAL = bump(nv, VERTEX, h, 0.7);
 	ALBEDO = L(clamp(c, 0.0, 1.0));
 	ROUGHNESS = rough;
 	SPECULAR = spec;

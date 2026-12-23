@@ -336,12 +336,14 @@ vec2 cracks(vec2 p, int seed) {
 	} }
 	return vec2(sqrt(d2) - sqrt(d1), id);
 }
-// a height painted on the surface (metres), as a bend of its normal
+// a height painted on the surface (metres), as a bend of its normal. Never call it inside an `if` on the height: the
+// slopes come from the pixels next door, and where those skip the branch the normal turns to NaN.
 vec3 bump(vec3 n, vec3 pos, float h, float k) {
 	vec3 px = dFdx(pos); vec3 py = dFdy(pos);
 	vec3 r1 = cross(py, n); vec3 r2 = cross(n, px);
 	float det = dot(px, r1);
 	vec3 gr = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-	return normalize(abs(det) * n - k * gr);
+	vec3 r = abs(det) * n - k * gr;
+	return dot(r, r) > 1e-34 ? normalize(r) : n;
 }
 """

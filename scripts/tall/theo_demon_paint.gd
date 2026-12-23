@@ -139,8 +139,8 @@ void fragment() {
 	if (part < 0.5 || (part > 3.5 && part < 4.5)) {
 		if (FRONT_FACING || part > 1.0) {
 			c = coat_cloth(h);
-			satin = 1.0;
-			satin_c = vec3(0.3, 0.8, 0.45);
+			satin = 2.1;
+			satin_c = vec3(0.36, 0.84, 0.5);
 			rough = 0.5; spec = 0.2; rim = 0.12;
 			if (part < 0.5) {
 				// worn pale and yellow at the torn hem
@@ -190,7 +190,7 @@ void fragment() {
 		c = mix(vec3(0.2, 0.072, 0.3), vec3(0.42, 0.2, 0.54), br * 0.6 + 0.3 * mot);
 		c *= 0.94 + 0.09 * weave(rp, 2400.0) * (1.0 - br);
 		rough = mix(0.42, 0.28, br); spec = 0.55; rim = 0.15;
-		satin = 0.6 + 0.6 * br;
+		satin = 0.95 + 0.7 * br;
 		satin_c = vec3(0.72, 0.42, 0.92);
 		h = br * 0.0009;
 	} else if (part < 3.5) {
@@ -272,7 +272,7 @@ void fragment() {
 		metal = 0.4 * (1.0 - lt); rough = mix(0.36, 0.6, lt); spec = 0.55;
 	}
 	c *= mix(0.3, 1.0, clamp(ao, 0.0, 1.2));
-	if (h != 0.0) { NORMAL = bump(normalize(NORMAL), VERTEX, h, 1.0 - 0.6 * smoothstep(0.0015, 0.006, length(fwidth(VERTEX)))); }
+	NORMAL = bump(normalize(NORMAL), VERTEX, h, 1.0 - 0.6 * smoothstep(0.0015, 0.006, length(fwidth(VERTEX))));
 	vec3 lin = L(clamp(c, 0.0, 1.0));
 	if (satin > 0.0) {
 		vec3 n = normalize(NORMAL) * (FRONT_FACING ? 1.0 : 1.0);
@@ -281,7 +281,12 @@ void fragment() {
 		vec3 l2 = normalize((VIEW_MATRIX * vec4(-0.75, 0.45, 0.2, 0.0)).xyz);
 		float s1 = pow(max(dot(n, normalize(v + l1)), 0.0), 26.0);
 		float s2 = pow(max(dot(n, normalize(v + l2)), 0.0), 14.0);
-		lin += L(satin_c) * (s1 * 0.4 + s2 * 0.2) * satin * clamp(ao, 0.0, 1.0) * clamp(ao, 0.0, 1.0);
+		// (and along the folds: cloth that hangs straight shines in long bands up and down, which slide as he turns)
+		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+		vec3 nh = normalize(n - up * dot(n, up) + vec3(0.0, 0.0, 1e-4));
+		vec3 hh1 = v + l1; hh1 -= up * dot(hh1, up);
+		float s3 = pow(max(dot(nh, normalize(hh1 + vec3(0.0, 0.0, 1e-4))), 0.0), 60.0) * (1.0 - abs(dot(n, up)));
+		lin += L(satin_c) * (s1 * 0.4 + s2 * 0.2 + s3 * 0.22) * satin * clamp(ao, 0.0, 1.0) * clamp(ao, 0.0, 1.0);
 	}
 	ALBEDO = lin;
 	AO = clamp(ao, 0.0, 1.0);
