@@ -74,7 +74,7 @@ static func hull() -> PackedVector3Array:
 	return EAH.hull()
 
 
-# (for a crown that lies on his head: hull() stops short of the top of his skull)
+# (for a crown that lies on his head: from the brow up, without the chin)
 static func worn_hull() -> PackedVector3Array:
 	return EAH.worn_hull()
 

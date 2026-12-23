@@ -80,21 +80,22 @@ static func add(sk: Skeleton3D, mat: ShaderMaterial, with_mouth: bool) -> void:
 		MouthRig.hinge_jaw(sk, jaw, HINGE, JAW_OPEN)
 
 
+# (from the chin to the very top of his skull: it stopped at 62% of the way until Dec 22, and horns hung off his cheeks)
 static func hull() -> PackedVector3Array:
 	if _cache.has("hull"):
 		return _cache["hull"]
 	var out := PackedVector3Array()
 	var to_bone := K.space("head")
-	for i in 13:
-		var th := PI * float(i) / 12.0 * 0.62
+	for i in 21:
+		var th := PI * float(i) / 20.0
 		for j in 24:
 			out.append(to_bone * (HEAD_C + _base(_head_dir(th, TAU * float(j) / 24.0))))
 	_cache["hull"] = out
 	return out
 
 
-# His whole skull down to the brow, for a crown that lies on it (Characters.crown_hull). hull() runs from the chin up and stops
-# short of the top; his own horns and every other crown are set by that, so it stays.
+# His skull from the brow up, for a crown that lies on it (Characters.crown_hull): fitted to hull(), which has his chin too, the
+# king's band slid down over his brow.
 static func worn_hull() -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var to_bone := K.space("head")

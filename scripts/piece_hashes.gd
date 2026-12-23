@@ -50,7 +50,7 @@ const HASHES := {
 	"res://scripts/tall/elemental_fire.gd": "01efe3695bbf7a917010dec409fce34aaaef36b2",
 	"res://scripts/tall/elemental_water.gd": "4bbab3a61ee05a30ca4c54586d8ac7e58d2e40bf",
 	"res://scripts/tall/elemental_earth.gd": "a3d2517728bc4aade65bb3c830035fe0bb18dbf5",
-	"res://scripts/tall/elemental_air.gd": "193931485892d916ca48c0c3c2bc78d4d225bc9b",
+	"res://scripts/tall/elemental_air.gd": "092664df1a94d332e012404a7392f812cddd5673",
 	"res://scripts/tall/prismatic_seraph.gd": "c659f8f8e456667b94904c6cd982042f016815a8",
 	"res://scripts/tall/prismatic_fiend.gd": "7d42d28849a03e3d828e5d1463f1876b9caf8c6d",
 	"res://scripts/tall/zombie_demon.gd": "9284c1361555b351abd4535e871609f3b194c1bb",
