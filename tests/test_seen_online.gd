@@ -199,6 +199,7 @@ func _run() -> void:
 	await wait_for(func(): return ben.net.remotes.size() == 2 and cal.net.remotes.size() == 2)
 	await _same_prop(ben, cal)
 	await _vanishing(ben)
+	await _dressed(ben)
 	await _late()
 	await _comebacks(ben, cal)
 	await _last_demon()
@@ -307,6 +308,51 @@ func _same_prop(ben: Guest, cal: Guest) -> void:
 	check(ben_sees._visual == had, "\"as new\" without a press in between: ignored")
 	fresh.queue_free()
 	await say.call("")
+
+
+# ---- a look picked at the shrine, mid-round ----
+# What a body is made of: how many points each of its meshes has (not their size: wings fold and open).
+func made_of(body: Node) -> Array:
+	var out := []
+	for m in body.find_children("*", "MeshInstance3D", true, false) if body != null else []:
+		var points := 0
+		for i in m.mesh.get_surface_count() if m.mesh is ArrayMesh else 0:
+			points += m.mesh.surface_get_array_len(i)
+		out.append(points)
+	out.sort()
+	return out
+
+
+# In either view it is on our own body and on everybody else's screen (Ted, Dec 22: in first person, which angels start in,
+# only the others saw it).
+func _dressed(ben: Guest) -> void:
+	var p = main.player
+	var was: Vector3 = p.global_position
+	p.flying = false
+	for head in ["Gargoyle", "FallenPaladin"]:
+		p.global_position = main.SHRINE_POS + Vector3(1, 0.3, 0)
+		p.velocity = Vector3.ZERO
+		await pause(0.3)
+		main._try_open_shrine()
+		for m in Characters.matching_sets("demon"):
+			if m[1]["head"] == head:
+				for b in main._shrine_look.get_children():
+					if b.tooltip_text == m[0]:
+						b.pressed.emit()
+		main._confirm_shrine()
+		await wait_for(func(): return not main.shrine_panel.visible)
+		var view := "first" if p.first_person["demon"] else "third"
+		check(main.outfits["demon"]["head"] == head and net.cheat_log.is_empty(), "(online, a demon in %s person picks %s at the shrine)" % [view, head])
+		await wait_for(func(): return ben.net.remotes[net.my_eid].outfit.get("head") == head, 4.0)
+		await pause(0.3)
+		var fresh := Characters.build("demon", main.outfits["demon"], 1.7)
+		var mine: Array = p.visual_root.get_children().filter(func(c): return not c.is_queued_for_deletion())
+		check(made_of(theirs(ben)) == made_of(fresh), "...the others see it")
+		check(mine.size() == 1 and made_of(mine[0]) == made_of(fresh), "...and it is on your own body")
+		fresh.free()
+		p.toggle_view()
+	p.global_position = was
+	await pause(0.3)
 
 
 # ---- Invisibility while flying ----

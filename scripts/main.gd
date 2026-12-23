@@ -2186,7 +2186,10 @@ func set_outfits(o: Dictionary, now := true) -> void:
 		return
 	for team in ["angel", "demon"]:
 		Bodies.prebuild(team, worn[team])   # (built in the background, ready for the next round: body_builder.gd)
-	if player.possessed_type == "" and player.visual_root.visible:
+	# (hidden in a round is only first person, or a view of a blast: the body is still ours, and V or the round's end shows
+	# it. Angels start in first person, so a look put on at the shrine never came: Ted, Dec 22. Hidden outside a round is
+	# the menu or Creative: the next round dresses us)
+	if player.possessed_type == "" and (player.visual_root.visible or state != State.LOBBY):
 		_apply_own_look()
 	if net:
 		net.send_outfits(worn)
@@ -2207,11 +2210,12 @@ func set_bonuses_changed(list) -> void:
 func _apply_own_look(tries := 0) -> void:
 	if tries == 0:
 		_look_ticket += 1
-		Bodies.prebuild(player.role, player.outfits[player.role])
+	# (asked for each time: a build the shrine's picture was waiting for is dropped as the shrine closes, and the look came
+	# 15 s late. Nothing happens while it is ready or on its way)
+	Bodies.prebuild(player.role, player.outfits[player.role])
 	var ticket := _look_ticket
 	if Bodies.is_ready(player.role, player.outfits[player.role]) or tries >= 150:   # (15 s at most: then it shows its stand-in)
-		if player.possessed_type == "" and player.visual_root.visible:
-			player._apply_form()
+		player.wear_look()
 		return
 	get_tree().create_timer(0.1, true).timeout.connect(func():
 		if ticket == _look_ticket:

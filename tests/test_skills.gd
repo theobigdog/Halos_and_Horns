@@ -6,6 +6,8 @@ const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
+const Characters = preload("res://scripts/characters.gd")
+const Bodies = preload("res://scripts/bodies.gd")
 
 var main: Node
 var failures := 0
@@ -41,6 +43,110 @@ func frames(n: int) -> void:
 		OS.delay_msec(early)
 	while Engine.get_process_frames() < drawn + 2:
 		await process_frame
+
+
+# What a body is made of: how many points each of its meshes has (not their size: wings fold and open).
+func made_of(body: Node) -> Array:
+	var out := []
+	for m in body.find_children("*", "MeshInstance3D", true, false) if body != null else []:
+		var points := 0
+		for i in m.mesh.get_surface_count() if m.mesh is ArrayMesh else 0:
+			points += m.mesh.surface_get_array_len(i)
+		out.append(points)
+	out.sort()
+	return out
+
+
+func wears(player, look: Dictionary) -> bool:
+	var mine: Array = player.visual_root.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	var fresh := Characters.build(player.role, look, Bodies.BODY_HEIGHT)
+	var same := mine.size() == 1 and made_of(mine[0]) == made_of(fresh)
+	fresh.free()
+	return same
+
+
+# At the shrine: the card of the matching set with this head, then Done, the 3 s already waited. Gives back the look.
+func swap_look(player, head: String) -> Dictionary:
+	main._try_open_shrine()
+	for m in Characters.matching_sets(player.role):
+		if m[1]["head"] == head:
+			for b in main._shrine_look.get_children():
+				if b.tooltip_text == m[0]:
+					b.pressed.emit()
+	var look = main._shrine_look_pick
+	main._shrine_elapsed = 3.0
+	main._confirm_shrine()
+	await frames(3)
+	check(look is Dictionary and look["head"] == head and not main.shrine_panel.visible, "(%s picked at the shrine)" % head)
+	return look if look is Dictionary else {}
+
+
+# The look picked there goes on your own body in either view (Ted, Dec 22: "despite it allowing me to change the skin,
+# graphically, this never occurred"). Angels start in first person, which hides your own body, and the swap left a hidden
+# body as it was: V showed the old look for the rest of the round, and your throws kept the old blessing.
+func shrine_looks(player) -> void:
+	player.set_role("angel")
+	player.frozen = true
+	check(player.first_person["angel"] and not player.visual_root.visible, "(an angel in first person: your own body is hidden)")
+	var look: Dictionary = await swap_look(player, "StormSeraph")
+	check(not player.visual_root.visible, "a look put on in first person: still first person")
+	check(player.blessing == look["trail"] and player.blessing != "holy_light", "...your throws have its blessing (%s)" % player.blessing)
+	player.toggle_view()
+	check(player.visual_root.visible and wears(player, look), "...and V shows you in it")
+	look = await swap_look(player, "TallMageLiora")
+	check(wears(player, look), "in third person: there as well")
+	player._set_crouched(true)
+	var low: float = player.shape_node.shape.height
+	player.wear_look()
+	check(player.crouched and is_equal_approx(player.shape_node.shape.height, low), "...and a new look doesn't stand you up from a crouch")
+	player._set_crouched(false)
+	player.toggle_view()
+
+	# Hunting, at the shrine itself; then the round ends, and the next begins.
+	main.state = main.State.HUNTING
+	main.time_left = 999.0
+	player.frozen = false
+	player.global_position = main.SHRINE_POS + Vector3(1, 0.5, 0)
+	await frames(10)
+	look = await swap_look(player, "StormSeraph")
+	check(wears(player, look), "an angel hunting, in first person: the same")
+	main._end_round("(a round ends)")
+	await frames(5)
+	check(wears(player, look), "...still on when the round is over")
+	main.role = "angel"
+	main.start_round()
+	await frames(5)
+	check(player.role == "angel" and wears(player, look) and player.blessing == look["trail"], "...and in the next round")
+
+	# Demons start in third person; V gives them first person too.
+	main.role = "demon"
+	player.set_role("demon")
+	main.state = main.State.HUNTING
+	main.time_left = 999.0
+	player.frozen = false
+	for first in [false, true]:
+		player.global_position = main.SHRINE_POS + Vector3(1, 0.5, 0)
+		await frames(10)
+		if player.first_person["demon"] != first:
+			player.toggle_view()
+		look = await swap_look(player, "FallenPaladin" if first else "Gargoyle")
+		check(wears(player, look) and player.visual_root.visible != first, "a demon in %s person: the look is on" % ("first" if first else "third"))
+	player.toggle_view()
+
+	# Bodies built in the background, as in the real game, and the shrine shut while its picture was still waiting to be
+	# built: that build is dropped as the shrine closes, and yours was counting on it (the look came 15 s late).
+	var Builder = Bodies.BodyBuilder
+	Builder.sync = false
+	Builder.set_paused(true)
+	look = await swap_look(player, "Krampus" if main.outfits["demon"]["head"] != "Krampus" else "Gargoyle")
+	await frames(10)
+	Builder.set_paused(false)
+	var since := Time.get_ticks_msec()
+	while not wears(player, look) and Time.get_ticks_msec() - since < 12000:
+		await frames(10)
+	check(wears(player, look), "built in the background, the shrine shut at once: on in %.1f s" % ((Time.get_ticks_msec() - since) / 1000.0))
+	Builder.stop()
+	Builder.sync = true
 
 
 # Stand a few meters from target with a clear crosshair line to it.
@@ -1509,6 +1615,7 @@ func _run() -> void:
 	await frames(3)
 	check(player.loadout["angel"] == ["vacuum", "dash"], "...it goes through straight away (%s)" % "+".join(player.loadout["angel"]))
 	check(player.skill_cd.get("vacuum", 0.0) <= 0.0, "...and the new skill has no cooldown")
+	await shrine_looks(player)
 	player.frozen = false
 
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILED", failures])

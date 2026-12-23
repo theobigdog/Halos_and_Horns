@@ -293,6 +293,24 @@ func _apply_trail() -> void:
 		Effects.tint_flames(_flames, Characters.trail_color("demon", o))
 
 
+# A new look on the body we're in (the shrine, or the Wardrobe mid-round): the body and what goes with it, nothing else.
+# Crouched stays crouched, and the view stays as it is, hidden body and all.
+func wear_look() -> void:
+	if possessed_type != "":
+		return   # (a prop: we wear it when we come out)
+	for child in visual_root.get_children():
+		child.queue_free()
+	_ghost_on = false   # (still invisible? the next frame makes it ghostly again)
+	_put_on_body()
+
+
+func _put_on_body() -> void:
+	var body := Bodies.make(role, outfits.get(role, {}))
+	_apply_trail()
+	visual_root.add_child(body)
+	_rig = body if body.has_method("play_action") else null
+
+
 func _apply_form() -> void:
 	_forget_shove()
 	hanging = false
@@ -324,10 +342,7 @@ func _apply_form() -> void:
 		shape_node.shape = PropLib.make_shape(possessed_type)
 		_form_height = PropLib.height(possessed_type)
 	else:
-		var body := Bodies.make(role, outfits.get(role, {}))
-		_apply_trail()
-		visual_root.add_child(body)
-		_rig = body if body.has_method("play_action") else null
+		_put_on_body()
 		shape_node.shape = Bodies.make_shape(role)
 		_form_height = Bodies.height_for(role)
 	shape_node.position.y = _form_height / 2.0
