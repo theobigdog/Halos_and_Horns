@@ -11,6 +11,7 @@
 #   - its log, or the log of any game it started, has a SCRIPT ERROR or a SHADER ERROR in it. A script error ends the
 #     function it happens in, so the checks after it never run, and the suite used to say "0 failures";
 #   - fewer checks passed than tests/pass_counts.txt says (checks went missing). More is fine: --record the new number;
+#     ("varies" there: how many run depends on what the bots get up to, so the number is the least, set by hand);
 #   - it hangs. Git's `timeout` doesn't stop anything on Windows, so this has a watchdog of its own.
 # Every lane has a user folder of its own (settings, maps, caches), kept between runs so the bodies are built once:
 # USERS=DIR says where. Nothing here touches the player's own settings.
@@ -88,12 +89,12 @@ run_job() {
 		fi
 	done
 	wait $pid; rc=$?; secs=$(($(date +%s) - start))
-	passed=$(grep -ac '^PASS' "$log")
+	passed=$(grep -acE '^PASS( |$)' "$log")
 	[ "$passed" = 0 ] && passed=$(grep -aoE '^[0-9]+ passed' "$log" | awk '{n = $1} END {print n + 0}')
 	known=$(awk -v j="$job" '$1 == j {print $2}' "$COUNTS" 2>/dev/null)
 	errs=$(cat "$log" "$games"/*/*.log 2>/dev/null | grep -acE 'SCRIPT ERROR|SHADER ERROR')
 	[ $rc -ne 0 ] && why+=("exit code $rc")
-	grep -aq '^FAIL' "$log" && why+=("$(grep -ac '^FAIL' "$log") failed")
+	grep -aqE '^FAIL( |$)' "$log" && why+=("$(grep -acE '^FAIL( |$)' "$log") failed")
 	[ "$errs" -gt 0 ] && why+=("$errs script or shader errors")
 	[ "$passed" = 0 ] && why+=("no check passed at all")
 	[ -n "$known" ] && [ "$passed" -lt "$known" ] && why+=("only $passed checks passed, $known expected")
@@ -131,8 +132,8 @@ for j in $(cat "$OUT/failed.txt"); do
 done
 if [ $RECORD = 1 ]; then
 	touch "$COUNTS"
-	awk 'NR == FNR {new[$1] = $0; next} !($1 in new) && NF' "$OUT/counts.new" "$COUNTS" > "$OUT/counts.old"
-	cat "$OUT/counts.old" "$OUT/counts.new" | sort > "$COUNTS"
+	awk 'NR == FNR {if ($4 ~ /^varies/) kept[$1] = 1; else if (NF) old[$1] = $0; if ($4 ~ /^varies/) print; next} !($1 in kept) {print; delete old[$1]} END {for (k in old) print old[k]}' "$COUNTS" "$OUT/counts.new" | tr -d "\r" | sort > "$OUT/counts.all"
+	cp "$OUT/counts.all" "$COUNTS"
 fi
 sort "$SUM"
 if [ $bad = 0 ]; then echo "ALL SUITES PASSED"; else echo "$bad SUITE(S) FAILED"; fi
