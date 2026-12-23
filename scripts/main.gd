@@ -1484,6 +1484,8 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Darkhouse.set_gloom(hb, p.get("gloom", false) == true)   # (Ted, Dec 22: it darkens the day)
 			if p["kind"] == "dance_floor":
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
+			if p.has("fire"):
+				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":

@@ -168,6 +168,9 @@ const KINDS := {
 	"lamp_post_2": "Cast-iron lamp post (two lanterns)",
 	"lamp_post_3": "Cast-iron lamp post (three lanterns)",
 	"lamp_post_5": "Cast-iron lamp post (five lanterns)",
+	"firepit_stone": "Fire pit, stacked stone ring",   # (Dec 22: firepit.gd; burning, out, or lit from dusk to dawn)
+	"firepit_paver": "Fire pit, square paver",
+	"firepit_bowl": "Fire pit, steel bowl",
 	# (Ted, Dec 22: the lava swamp, swamp_pieces.gd: labels as in its KINDS; the stump and the skull are hollow)
 	"swamp_stump": "Great burnt stump (walk-in)",
 	"bone_rib": "Giant rib", "bone_ribcage": "Giant rib cage (walk under)", "bone_spine": "Giant backbone (rearing up)",
@@ -341,6 +344,7 @@ const GallowsStocks = preload("res://scripts/gallows_stocks.gd")
 const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21)
 const Hoops = preload("res://scripts/hoops.gd")   # (Dec 21: basketball hoops)
 const VolleyNet = preload("res://scripts/volley_net.gd")   # (Dec 22)
+const Firepit = preload("res://scripts/firepit.gd")   # (Dec 22)
 const BoneBridge = preload("res://scripts/bone_bridge.gd")
 const SwampPieces = preload("res://scripts/swamp_pieces.gd")   # (Dec 22: the lava swamp's stump, bones and burnt trees)
 const TreeOfLife = preload("res://scripts/tree_of_life.gd")
@@ -1227,6 +1231,8 @@ static func size(kind: String) -> Vector3:
 		return Hoops.size(kind)
 	if VolleyNet.has(kind):
 		return VolleyNet.size(kind)
+	if Firepit.has(kind):
+		return Firepit.size(kind)
 	if Outhouse.has(kind):
 		return Outhouse.size(kind)
 	if kind in BoneBridge.KINDS:
@@ -1290,6 +1296,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return Hoops.make(kind, look)
 	if VolleyNet.has(kind):
 		return VolleyNet.make(kind, look)
+	if Firepit.has(kind):
+		return Firepit.make(kind, look)
 	if Outhouse.has(kind):
 		return Outhouse.make(kind, look)
 	if kind in BoneBridge.KINDS:
@@ -1444,7 +1452,7 @@ static func open_windows(kind: String, look := 0) -> Array:
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
-			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) \
+			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
 			or kind in AshStone.KINDS or SwampPieces.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()

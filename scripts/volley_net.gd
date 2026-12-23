@@ -281,10 +281,9 @@ static func _gym_post(k: Dictionary, shapes: Array, kind: String, look: int, sx:
 	else:
 		MS._turn(_s(k, "x_steel"), MS._at(c), [[0.0, -0.01, STEEL], [0.115, -0.01], [0.115, 0.0], [0.112, 0.005], [0.07, 0.008], [0.0, 0.008]], 32, 0.3)
 	MS._turn(_s(k, "x_steel"), MS._at(c), [[0.0, foot - 0.01, STEEL], [0.048, foot - 0.01], [0.048, TOP + 0.1], [0.044, TOP + 0.11], [0.0, TOP + 0.112]], 24, 0.35)
-	# the pad: a soft square sleeve, a white band near its head
+	# the pad: a soft square sleeve
 	var h := 1.8
 	FK.chunk(_s(k, "x_plastic"), c + Vector3(0, foot + 0.02 + h * 0.5, 0), Vector3(0.23, h, 0.23), 0.06, pad, Basis(), 0.42, 4)
-	FK.chunk(_s(k, "x_plastic"), c + Vector3(0, foot + h - 0.2, 0), Vector3(0.238, 0.1, 0.238), 0.063, Color(0.93, 0.93, 0.91, 0.3), Basis(), 0.45, 4)
 	_solid(shapes, c + Vector3(0, (foot + 0.02 + h) * 0.5, 0), Vector3(0.23, foot + 0.02 + h, 0.23))
 	_solid(shapes, c + Vector3(0, (h + TOP + 0.11) * 0.5, 0), Vector3(0.096, TOP + 0.11 - h, 0.096))
 	# the pulley at the top, the winch and its crank on the outside, the cable down to it, hooks for the cords
@@ -370,7 +369,7 @@ static func _sand_y(x: float, z: float, h: Vector2) -> float:
 	var edge := minf(in_x, in_z)
 	if in_x < r and in_z < r:
 		edge = r - Vector2(r - in_x, r - in_z).length()
-	edge -= 0.02 + 0.06 * sin(x * 1.3 + z * 0.9 + 0.7) + 0.04 * sin(z * 2.9 - x * 2.1)
+	edge -= 0.02 + 0.07 * sin(x * 0.9 + z * 0.7 + 0.7) + 0.03 * sin(z * 1.9 - x * 1.4)
 	var f := smoothstep(0.0, SLOPE_SAND, edge)
 	return lerpf(-SUNK, SAND_HIGH, f) + 0.007 * f * sin(x * 1.9 + 0.4) * cos(z * 1.6 + x * 0.5)
 
@@ -451,7 +450,7 @@ void fragment() {
 	float mid = 1.0 - smoothstep(0.03, 0.12, px);
 	float big = vn(p * 0.45 + 3.0) * 0.6 + vn(p * 1.3 + 9.0) * 0.4;
 	float grain = mix(0.5, vn(p * 190.0) * 0.6 + vn(p * 90.0 + 5.0) * 0.4, near);
-	vec3 col = vec3(0.9, 0.82, 0.66) * (0.9 + 0.14 * big) * (0.93 + 0.14 * grain);
+	vec3 col = vec3(0.85, 0.755, 0.585) * (0.9 + 0.14 * big) * (0.93 + 0.14 * grain);
 	// played on: scuffs and dents, thickest on the court, wind ripples out by the edge
 	vec2 cid = floor(p / 0.42);
 	float dent = 0.0;
@@ -463,7 +462,7 @@ void fragment() {
 			float an = h21(g + 8.3) * 6.2832;
 			vec2 d = p - at;
 			d = vec2(d.x * cos(an) + d.y * sin(an), -d.x * sin(an) + d.y * cos(an)) / vec2(0.15, 0.075);
-			float r = length(d) + (vn(p * 21.0) - 0.5) * 0.35;
+			float r = length(d) + (vn(p * 17.0) - 0.5) * 0.8;
 			float on = step(0.35, h21(g + 2.9));
 			dent = max(dent, (1.0 - smoothstep(0.35, 1.0, r)) * on);
 			lip = max(lip, (1.0 - smoothstep(0.0, 0.35, abs(r - 1.1))) * on);
@@ -472,7 +471,7 @@ void fragment() {
 	float inside = 1.0 - smoothstep(-0.2, 1.4, max(abs(p.x) - court.x, abs(p.y) - court.y));
 	float ripple = sin(p.x * 34.0 + p.y * 9.0 + 5.0 * vn(p * 1.1)) * (1.0 - inside) * mid;
 	float height = (lip * 0.007 - dent * 0.016) * mix(0.35, 1.0, inside) + ripple * 0.0022 + (grain - 0.5) * 0.0012 * near;
-	col *= 1.0 - 0.16 * dent * mid + 0.05 * lip * mid + 0.03 * ripple;
+	col *= 1.0 - 0.1 * dent * mid + 0.035 * lip * mid + 0.03 * ripple;
 	// the tape lying on it, a little sand blown over
 	float wob = (vn(p * 0.9) - 0.5) * 0.02;
 	float tape = box_line(p + wob, pw);
@@ -523,7 +522,7 @@ void fragment() {
 	float in_c = (1.0 - clamp((a.x - court.x) / pw.x + 0.5, 0.0, 1.0)) * (1.0 - clamp((a.y - court.y) / pw.y + 0.5, 0.0, 1.0));
 	vec3 st = pow(around.rgb, vec3(1.0 / 2.2)) * (0.9 + 0.12 * tone) * (0.94 + 0.12 * fig);
 	col = mix(col, st, (1.0 - in_c) * around.a);
-	col *= 1.0 - 0.45 * seam;
+	col *= 1.0 - 0.24 * seam;
 	// the lines: round the court, across the middle, the attack lines 3 m off (dashed on past the court), the service marks
 	float ln = box_line(p, pw);
 	float in_x = 1.0 - clamp((a.x - court.x) / pw.x + 0.5, 0.0, 1.0);

@@ -99,6 +99,7 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"hoop_wall", "hoop_pole",   # (Dec 21: hoops.gd)
 		"volley_net", "volley_sand", "volley_gym",   # (Dec 22: volley_net.gd)
 		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5",   # (Dec 22: street_lamps.gd)
+		"firepit_stone", "firepit_paver", "firepit_bowl",   # (Dec 22: firepit.gd)
 		"swamp_stump", "bone_rib", "bone_ribcage", "bone_spine", "bone_skull", "bone_heap",   # (Dec 22: swamp_pieces.gd, sculpted meshes)
 		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump"]
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
@@ -663,7 +664,7 @@ func _scan(b: Node3D) -> Array:
 # Two faces of one part (joined across shared edges) are not counted: one helper, one colour, alike either way.
 # One finding per 0.5 m and facing. FLAT_KINDS fail on any; --flat counts them on every kind.
 const FLAT_KINDS := UNDER_KINDS + ["holy_windmill", "hell_windmill", "volley_net", "volley_sand", "volley_gym",
-		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
+		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5", "firepit_stone", "firepit_paver", "firepit_bowl"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
 # Left after `unfight` (Dec 17: 1,106 spots on the village set down to these): at most this many a kind, so a new one
 # still fails. The church's stone is left as built (see refined_village_a.gd `_build`). Take a kind out at 0.
 const FLAT_KNOWN := {"medieval/building_church_blue": 64, "medieval/building_stage_C": 2}

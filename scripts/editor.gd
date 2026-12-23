@@ -124,7 +124,7 @@ var _group_btn: Button
 var _ungroup_btn: Button
 var _member_start := {}       # index -> [position, basis] when a move/turn began
 var _member_before := {}      # index -> piece copy (to undo a cancelled drag online)
-const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright", "canvas", "frame", "picture"]
+const SHARE_KEYS := ["look", "wear", "rough", "color", "color2", "color3", "lights", "always", "flicker", "energy", "range", "spot", "angle", "fixed", "no_possess", "no_copy", "style", "fringe", "hours", "letters", "streets", "broken", "lit", "inside", "night_only", "still", "dry", "flow", "grow", "tempo", "bright", "fire", "canvas", "frame", "picture"]
 var _size_reset: Button
 var _prop_size: SpinBox
 var _prop_hp: SpinBox
@@ -198,6 +198,7 @@ var _plate_edit: LineEdit
 var _broken_check: CheckBox
 var _lit_check: CheckBox
 var _gloom_check: CheckBox   # the darkhouse's "Drinks daylight" (Ted, Dec 22): key "gloom"
+var _fire_pick: OptionButton   # a fire pit burning, out, or lit from dusk to dawn (Dec 22): key "fire"
 var _motion_row: HBoxContainer   # a ride's "Turning" / the fountain's "Flowing" (Ted, Dec 10): keys "still" / "dry"
 var _motion_check: CheckBox
 var _rough_row: HBoxContainer    # a border row's "Rough neighborhood" (Ted, Dec 21): key "rough"
@@ -541,6 +542,8 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 				HollowBuildings.Darkhouse.set_gloom(hbn, p.get("gloom", false) == true, true)   # (its "Drinks daylight" box: Dec 22)
 			if p["kind"] == "dance_floor":
 				hbn.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (its Speed slider: Dec 21)
+			if p.has("fire"):
+				HollowBuildings.Firepit.set_fire(hbn, p["fire"])   # (its Fire row: Dec 22)
 			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
 			n.add_child(hbn)
 			if p["kind"] == "lava_moat":   # (pulled longer: sections end to end, as main.gd builds them: Dec 15)
@@ -4705,6 +4708,8 @@ func _build_ui() -> void:
 			bcats = ["Buildings", "Heavenly garden", "Hell garden"]
 		elif bk in HollowBuildings.GallowsStocks.KINDS:
 			bcats = ["Buildings", "Graveyard", "Hell garden"]
+		elif HollowBuildings.Firepit.has(bk):   # (Dec 22)
+			bcats = ["Lighting", "Decorations"]
 		elif HollowBuildings.VolleyNet.has(bk):   # (Dec 22)
 			bcats = ["Playground", "Street/Road"]
 		elif HollowBuildings.Hoops.has(bk):   # (Dec 21: basketball hoops)
@@ -5145,6 +5150,18 @@ func _build_ui() -> void:
 	_motion_row.add_child(_gloom_check)
 	_motion_row.visible = false
 	_inspector.add_child(_motion_row)
+	# A fire pit's fire (Dec 22)
+	_rows["fire"] = HBoxContainer.new()
+	_label(_rows["fire"], "Fire")
+	_fire_pick = OptionButton.new()
+	for fire_name: String in HollowBuildings.Firepit.FIRE_NAMES:
+		_fire_pick.add_item(fire_name)
+	_fire_pick.focus_mode = Control.FOCUS_NONE
+	_fire_pick.tooltip_text = "Dusk to dawn: it lights itself when the map's street lamps do, and goes out when they do"
+	_fire_pick.item_selected.connect(func(i): set_value(selected, "fire", HollowBuildings.Firepit.FIRES[i]))
+	_rows["fire"].add_child(_fire_pick)
+	_rows["fire"].visible = false
+	_inspector.add_child(_rows["fire"])
 	# A row of house or cottage backs, normal or run down (Ted, Dec 21)
 	_rough_row = HBoxContainer.new()
 	_label(_rough_row, "Look")
@@ -6224,6 +6241,9 @@ func _sync_inspector() -> void:
 	var town: bool = t == "model" and Models.TownFronts.is_town(str(p.get("model", "")))
 	_windows_row.visible = town
 	var bkind: String = str(p.get("kind", "")) if t == "building" else ""
+	_rows["fire"].visible = HollowBuildings.Firepit.has(bkind)
+	if _rows["fire"].visible:
+		_fire_pick.select(maxi(HollowBuildings.Firepit.FIRES.find(str(p.get("fire", ""))), 0))
 	_motion_row.visible = bkind in HollowBuildings.FOUNTAINS or bkind in HollowBuildings.RIDES or bkind == "darkhouse"
 	if _motion_row.visible:
 		var fk := bkind in HollowBuildings.FOUNTAINS
