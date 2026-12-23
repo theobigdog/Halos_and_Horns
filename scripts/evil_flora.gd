@@ -77,7 +77,7 @@ static func make(type_name: String, root: Node3D) -> bool:
 	if type_name == "evil_pot_gnasher":
 		_gnasher_parts(root)
 		return true
-	if type_name == "evil_puffballs" and load("res://scripts/finish_land.gd").live:
+	if type_name == "evil_puffballs":
 		load("res://scripts/finish_land.gd")._puffballs(root)   # (Dec 23: built there, on the same globes)
 		return true
 	var me: GDScript = load("res://scripts/evil_flora.gd")
@@ -647,34 +647,6 @@ static func _ooze(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
 	for k in 4:   # puddles where it drips, not one sheet
 		var a := k * 1.9 + 0.4
 		b.ball(Vector3(cos(a) * 0.08, 0.002, sin(a) * 0.08), Vector3(0.05 + 0.012 * k, 0.006, 0.04 + 0.01 * k), Color(0.06, 0.12, 0.04), 12, 2, 13, Color(0.12, 0.3, 0.06), Basis(Vector3.UP, a), 0.5, 1.0, 0.08)
-
-
-# Pustule puffballs: bloated purple-black globes, cracked open in places over a glowing spore-mass, warty, sagging
-# on the ground, a little one budding off each.
-static func _puffballs(b: Flora.Bag, rng: RandomNumberGenerator) -> void:
-	var spots := [[Vector3(0.0, 0, 0.0), 0.13], [Vector3(0.15, 0, 0.08), 0.09], [Vector3(-0.13, 0, 0.1), 0.1], [Vector3(0.02, 0, -0.15), 0.08], [Vector3(-0.15, 0, -0.08), 0.06], [Vector3(0.16, 0, -0.1), 0.05]]
-	for i in spots.size():
-		var at: Vector3 = spots[i][0]
-		var r: float = spots[i][1]
-		b.glow = 0.0
-		b.sway = 0.0
-		var bas := Basis(Vector3.UP, i * 1.7)
-		# (Ted, Dec 2: "a hair less shiny, and maybe add some light fur": kind 19, matt and downy)
-		b.ball(at + Vector3(0, r * 0.82, 0), Vector3(r, r * 0.86, r), Color(0.2, 0.08, 0.2), 16, 10, 19, Color(0.32, 0.14, 0.28), bas, 0.0, 1.0, 0.05)
-		for k in 9:   # warts
-			var a := rng.randf() * TAU
-			var y := rng.randf_range(0.1, 0.85)
-			var d := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
-			b.ball(at + Vector3(0, r * 0.82, 0) + Vector3(d.x * r, d.y * r * 0.86, d.z * r) * 0.98, Vector3.ONE * r * rng.randf_range(0.06, 0.11), Color(0.36, 0.2, 0.3), 6, 3, 14)
-		# a split in its top, the glow inside, the torn lips curling back
-		b.glow = 1.2
-		var top := at + Vector3(0, r * 1.62, 0)
-		b.ball(top - Vector3(0, r * 0.06, 0), Vector3(r * 0.42, r * 0.12, r * 0.24), Color(0.7, 1.0, 0.2), 10, 3, 15, Color(-1, 0, 0), bas, 0.5, 1.0)
-		b.glow = 0.0
-		for e: float in [-1.0, 1.0]:
-			var side := bas * Vector3(0, 0, e)
-			b.tube([top + side * r * 0.26 - bas.x * r * 0.42, top + side * r * 0.32 + Vector3(0, r * 0.06, 0), top + side * r * 0.26 + bas.x * r * 0.42], [r * 0.04, r * 0.07, r * 0.04], Color(0.28, 0.12, 0.25), 5, 13)
-		b.ball(at + Vector3(r * 0.95, r * 0.22, r * 0.2), Vector3.ONE * r * 0.24, Color(0.24, 0.1, 0.22), 8, 5, 19)
 
 
 # ---------------------------------------------------------------- potted ones (props)

@@ -667,7 +667,7 @@ static func _grip(b: Bag, y0: float, long: float, r: float, col: Color, ribs: in
 
 # ---------------------------------------------------------------- the switches
 
-# A finish_switches.gd shape for a power_triggers.gd kind, or null where it still has its own. fixed and move are bags by
+# The shape of a power_triggers.gd kind (false: no such kind). fixed and move are bags by
 # bucket; c its colours: housing, accent, metal, wood, stone, cloth; lk its look (0..3).
 static func trigger(k: String, fixed: Dictionary, move: Dictionary, c: Dictionary, lk: int) -> bool:
 	var mk := "x_iron" if lk != 1 and lk != 3 else "sw_bronze"

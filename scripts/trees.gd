@@ -173,7 +173,7 @@ static func _make_evergreen(kind: String) -> Node3D:
 	root.name = "Tree"
 	var CP := ClassicProps
 	var land: GDScript = load("res://scripts/finish_land.gd")
-	var fine: bool = kind == "palm" and land.live   # (Dec 23: the palm is built there; its body is still the one below)
+	var fine := kind == "palm"   # (Dec 23: the palm is built there; its body is still the one below)
 	if fine:
 		land._palm(root)
 	elif not _cache.has("ever_" + kind):
@@ -181,10 +181,7 @@ static func _make_evergreen(kind: String) -> Node3D:
 		var green := CP._begin()
 		var nuts := CP._begin()
 		var spots := []
-		if kind == "arborvitae":
-			_arborvitae(trunk, green, spots)
-		else:
-			_palm(trunk, green, nuts)
+		_arborvitae(trunk, green, spots)
 		_cache["ever_" + kind] = [CP._end(trunk, true), CP._end(green, kind == "arborvitae"), CP._end(nuts, true), spots]
 	var parts: Array = _cache["ever_" + kind] if not fine else []
 	var mats := [CP._vmat("wood", 0.95), CP._vmat("plant", 0.85, -1.0, true), CP._vmat("wood", 0.8)]
@@ -245,52 +242,6 @@ static func _arborvitae(trunk: SurfaceTool, green: SurfaceTool, spots: Array) ->
 			var a := TAU * j / cnt + lvl * 0.7
 			var out := Vector3(cos(a), 0, sin(a))
 			spots.append([out * r * 0.88 + Vector3.UP * (0.1 + t * (h - 0.3)), 0.24, (Vector3.UP + out * 0.32).normalized()])
-
-
-# A coconut palm (Sara's three pictures): a trunk that leans and straightens, ringed all the way up, swelling at
-# the foot; thirteen long fronds arching out of the top and drooping at their ends, each a spine with a blade
-# either side cut into teeth; a cluster of coconuts tucked under them.
-static func _palm(trunk: SurfaceTool, green: SurfaceTool, nuts: SurfaceTool) -> void:
-	var CP := ClassicProps
-	var bark := Color(0.5, 0.36, 0.22)
-	var pts := []
-	var rad := []
-	var n := 26
-	var top := PALM_TOP
-	for k in n + 1:
-		var t := float(k) / n
-		pts.append(Vector3(top.x * pow(t, 1.6), top.y * t, 0.06 * sin(t * 4.0)))
-		rad.append((lerpf(0.26, 0.15, t) + 0.14 * pow(1.0 - t, 5.0)) * (1.0 + 0.14 * (k % 2)))   # (rings: every other one stands out)
-	CP._tube(trunk, pts, rad, bark, 10)
-	var crown: Vector3 = pts[n]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 808
-	for f in 13:
-		var a := TAU * f / 13.0 + rng.randf_range(-0.12, 0.12)
-		var out := Vector3(cos(a), 0, sin(a))
-		var side := out.cross(Vector3.UP)
-		var len := rng.randf_range(2.8, 3.3)
-		var rise := rng.randf_range(0.75, 1.25) if f % 3 == 0 else rng.randf_range(0.2, 0.6)   # (some stand up, most hang)
-		var segs := 11
-		var spine := []
-		for k in segs + 1:
-			var t := float(k) / segs
-			# out along an arch: up at first, then over and down
-			spine.append(crown + Vector3.UP * 0.12 + out * len * t * (1.0 - 0.15 * t) + Vector3.UP * len * (rise * t - (rise + 0.38) * t * t))
-		var col := Color(0.2, 0.47, 0.14).lerp(Color(0.34, 0.58, 0.18), rng.randf())
-		for k in segs:
-			var p0: Vector3 = spine[k]
-			var p1: Vector3 = spine[k + 1]
-			var w0 := 0.48 * sin(PI * clampf(float(k) / segs * 0.9 + 0.1, 0.0, 1.0))
-			var w1 := 0.48 * sin(PI * clampf(float(k + 1) / segs * 0.9 + 0.1, 0.0, 1.0)) * 0.42   # (a tooth: wide where it leaves the spine, cut back before the next)
-			for sd: float in [-1.0, 1.0]:   # a blade either side of the spine, hanging away from it
-				CP._quad(green, p0, p1, p1 + side * sd * w1 + Vector3.DOWN * w1 * 0.5, p0 + side * sd * w0 + Vector3.DOWN * w0 * 0.5 + (p1 - p0) * 0.35,
-						col.darkened(0.12 * float(k % 2)), Vector3.UP + side * sd * 0.4)
-		CP._tube(trunk, [spine[0], spine[4], spine[8], spine[segs]], [0.04, 0.028, 0.016, 0.006], Color(0.42, 0.5, 0.2), 5)
-	# the heart of the crown, and the coconuts under it
-	CP._lathe(trunk, [[0.0, -0.3], [0.24, -0.2], [0.28, 0.0], [0.16, 0.2], [0.0, 0.26]], 10, func(_i, _a): return bark.darkened(0.15), crown)
-	for at: Vector3 in coconut_spots():
-		CP._lathe(nuts, [[0.0, -0.13], [0.09, -0.1], [0.125, 0.0], [0.09, 0.1], [0.0, 0.13]], 9, func(_i, _a): return Color(0.36, 0.25, 0.13), at)
 
 
 # Where a palm's coconuts hang (their middles, in the tree's own space). Sara: they "should fall off the tree

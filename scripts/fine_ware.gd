@@ -575,37 +575,6 @@ static func apple(k: Dictionary) -> void:
 	FF.leaf(k, Vector3(0.0075, 0.255, 0.002), Vector3(0.9, 0.45, -0.4).normalized(), Vector3(-0.2, 1, 0.1).normalized(), 0.098, 0.052, Color(0.26, 0.5, 0.13, 0.08), 0.75, 0.35, 0.003, 9, 6, 0.3)
 
 
-# A packed, rolled snowball, r its radius, sat down a little; `drift`: loose snow gathered round its foot.
-static func snowball(k: Dictionary, r: float, drift := true, seed := 0.2) -> void:
-	var st := FK.s(k, "x_snow")
-	var lump := func(d: Vector3) -> float:
-		return 0.035 * FF._wave(d * 1.3, seed * 9.0) + 0.02 * sin(d.x * 9.0 + seed * 7.0) * sin(d.y * 8.0 + 1.0) * cos(d.z * 9.0) + 0.012 * sin(d.x * 17.0 + d.y * 13.0) * cos(d.z * 19.0 + seed)
-	var lat := 34 if r > 0.3 else 24
-	var lon := 48 if r > 0.3 else 34
-	FK.sheet(st, lat, lon, func(i: int, j: int) -> Array:
-		var th := PI * i / lat
-		var a := TAU * (j % lon) / lon
-		var d := Vector3(cos(a) * sin(th), -cos(th), sin(a) * sin(th))
-		var p := d * r * (1.0 + float(lump.call(d)))
-		if p.y < -r * 0.82:
-			p.y = -r * 0.82
-		return [p + Vector3.UP * r * 0.82, Color(1, 1, 1), Vector2(float(j) / lon, float(i) / lat)], true, seed)
-	if drift:
-		FK.sheet(st, 8, 60, func(i: int, j: int) -> Array:
-			var f := i / 8.0
-			var a := TAU * (j % 60) / 60.0
-			var out := 1.0 + 0.045 * sin(a * 3.0 + r * 9.0) + 0.03 * sin(a * 5.0 + 1.0) + 0.012 * sin(a * 11.0)
-			var rr := r * lerpf(1.03 * out, 0.62, f)
-			var y := r * 0.13 * (1.0 - pow(1.0 - f, 2.4)) * (1.0 + 0.25 * sin(a * 7.0 + f * 5.0)) + r * 0.1 * f * f
-			return [Vector3(cos(a) * rr, y, sin(a) * rr), Color(1, 1, 1), Vector2(float(j) / 60.0, f)], true, seed + 0.3)
-	for i in 5:   # what it picked up as it rolled
-		var d := Vector3(cos(i * 2.1 + seed * 9.0), 0.25 + 0.28 * sin(i * 3.3), sin(i * 2.1 + seed * 9.0)).normalized()
-		var at := d * r * (1.0 + float(lump.call(d)) - 0.012) + Vector3.UP * r * 0.82
-		var tang := d.cross(Vector3(sin(i * 4.0), 1.0, cos(i * 7.0))).normalized()
-		if i % 2 == 0:
-			FF.leaf(k, at - tang * r * 0.05, (tang + d * 0.25).normalized(), d, r * 0.17, r * 0.05, Color(0.42, 0.48, 0.2, 0.05), 0.7, 0.3, 0.0, 4, 2, 0.1 * i)
-
-
 # A macaron lying on its back round y: two satin shells, their frilled feet, the filling between.
 static func macaron(k: Dictionary, xf: Transform3D, shell: Color, fill: Color, seed := 0.1, n := 18, back := true) -> void:
 	var s1 := Color(shell.r, shell.g, shell.b, 1.0)
@@ -668,16 +637,3 @@ static func boulder(k: Dictionary, r := 0.64) -> void:
 		var p := d * g * r
 		p.y = maxf(p.y, -r * 0.975)
 		return [p + Vector3.UP * r, Color(0.5, 0.48, 0.45), Vector2(float(j) / lon, float(i) / lat)], true, 0.3)
-
-
-# The loose end of a roll lying along x (its middle at y = at.x, z = at.y, r thick): off its front, hanging `drop`, w wide.
-static func hung_sheet(k: Dictionary, w: float, at: Vector2, r: float, drop: float) -> void:
-	for side: bool in [true, false]:
-		FK.sheet(FK.s(k, "x_towel"), 12, 6, func(i: int, j: int) -> Array:
-			var t := i / 12.0
-			var a := PI * 0.5 * (1.0 - minf(t * 3.0, 1.0))
-			var down := maxf(t * 1.5 - 0.5, 0.0)
-			var p := Vector2(at.x + sin(a) * r, at.y + cos(a) * r) + Vector2(-drop * down, 0.012 * sin(down * 3.0) + 0.004 * sin(j * 1.4) * down)
-			if not side and i % 12 != 0 and j % 6 != 0:   # (its edges closed)
-				p.y -= 0.0016
-			return [Vector3((j / 6.0 - 0.5) * w, p.x, p.y), Color(0.98, 0.97, 0.95, 1.0), Vector2((j / 6.0 - 0.5) * w, t * (drop + r))], side)

@@ -2,7 +2,7 @@
 # pots and the fridge. refined_kitchen.gd sends its BUILDERS here through _ware(); sizes, standing heights and the
 # names the E actions look for are the old pieces' own (the list at the top of that file).
 #
-# Built with fine_kit.gd (FK). The substances are fine_shaders.gd's SOLID, modes 50 to 54, put into FK's materials by ready().
+# Built with fine_kit.gd (FK). The substances are fine_shaders.gd's SOLID, modes 50 to 54.
 # What each reads of UV and alpha:
 #   x_ware_china   u once round, v 0 the middle to 1 the rim; a well or a floor has flat UVs, 10 added; v 2 and up its
 #                  underside; alpha 0 bare clay (the foot)
@@ -16,8 +16,6 @@ extends RefCounted
 const FK = preload("res://scripts/fine_kit.gd")
 const FF = preload("res://scripts/fine_food.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
-
-const MODES := {"x_ware_china": 50, "x_ware_metal": 51, "x_ware_sheet": 52, "x_ware_enamel": 53, "x_ware_rubber": 54}
 
 const IVORY := Color(0.93, 0.915, 0.875)
 const CLAY := Color(0.86, 0.8, 0.7, 0.0)
@@ -35,18 +33,6 @@ const BRASS := Color(0.86, 0.68, 0.36, 0.6)
 const RED := Color(0.72, 0.13, 0.1)
 const SOOT := Color(0.13, 0.13, 0.15, 0.0)   # (the inside of an oven: matt)
 const FOUR_RINGS := [[-0.38, -0.36, 0.2], [0.38, -0.36, 0.25], [-0.38, 0.34, 0.25], [0.38, 0.34, 0.2]]
-
-
-# Puts this file's materials among fine_kit's (it looks in _mats before its own MODES).
-static func ready() -> void:
-	if FK._mats.has("x_ware_china"):
-		return
-	FK.material("x_steel")   # (makes the shader they share)
-	for b: String in MODES:
-		var m := ShaderMaterial.new()
-		m.shader = FK._solid
-		m.set_shader_parameter("mode", MODES[b])
-		FK._mats[b] = m
 
 
 static func build(k: Dictionary, id: String) -> void:

@@ -1,6 +1,6 @@
 # Rocks, hills and pines at the finish of the hand-built crowns (Ted, Dec 23: "the same level of finish please").
 # They replace refined_village_c.gd's `_land` and refined_trees.gd's `_pine`, with the same sizes, footprints and heights
-# to stand on; those builders stay (what isn't in BUILDERS below still uses them). `live` is the switch.
+# to stand on.
 #
 #   Stone    a block is a convex shape cut from planes, every edge of it broken off (_solid): flat faces, worn edges. Loose
 #            rocks are the old boulder's own planes, split along its bedding and joints. A hill's side is hundreds of
@@ -18,8 +18,6 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const Timber = preload("res://scripts/refined_timber.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const MossGL = preload("res://scripts/moss_glsl.gd")
-
-static var live := true
 
 const BUILDERS := {
 	"medieval/rock_single_A": "_rock", "medieval/rock_single_B": "_rock", "medieval/rock_single_C": "_rock",
@@ -903,9 +901,9 @@ static func _boulder(bag: Bag, r: Dictionary, seed: int, col: Color, coarse := 1
 
 
 static func _rock(root: Node3D, id: String) -> void:
-	var sv: Dictionary = _village()._survey(id)
 	var seed := hash(id) % 100000
 	_build(root, id, func(k: Dictionary) -> void:
+		var sv: Dictionary = _village()._survey(id)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed + 3
 		var bag := _bag(k, "granite")
@@ -955,9 +953,9 @@ static func _flat(tris: Array) -> Array:
 # ---------------------------------------------------------------- hills
 
 static func _land(root: Node3D, id: String) -> void:
-	var sv: Dictionary = _village()._survey(id)
 	var seed := hash(id.trim_suffix("_trees")) % 100000   # (with or without its trees it is the same hill)
 	_build(root, id, func(k: Dictionary) -> void:
+		var sv: Dictionary = _village()._survey(id)
 		var cols: Array = sv["cols"]
 		for i in cols.size():
 			_column(k, cols[i], seed + i * 101, cols)
@@ -2538,6 +2536,7 @@ static func _pipe(b: Bag, pts: Array, radii: Array, up: Vector3, flat: float, si
 
 
 static func _palm(root: Node3D) -> void:
+	var street: GDScript = load("res://scripts/finish_street.gd")
 	var made: Array = RM._cached("fl_palm", func() -> Array:
 		var bark := Bag.new()
 		var leaf := Bag.new()
@@ -2545,14 +2544,14 @@ static func _palm(root: Node3D) -> void:
 		_palm_crown(bark, leaf)
 		# (its coconuts are the prop's own, so Creative shows what a game hangs there)
 		var tmp := Node3D.new()
-		CP._coconut(tmp)
+		street.coconut(tmp)
 		var st := SurfaceTool.new()
 		for at: Vector3 in load("res://scripts/trees.gd").coconut_spots():
 			for c in tmp.get_children():
 				st.append_from((c as MeshInstance3D).mesh, 0, Transform3D(Basis(), at - Vector3(0, 0.11, 0)))
 		tmp.free()
 		return [bark.mesh(), leaf.mesh(), st.commit()])
-	var mats := [_palm_material(false), _palm_material(true), CP._vmat("wood", 0.92)]
+	var mats := [_palm_material(false), _palm_material(true), street.material("s_stalk")]
 	for k in 3:
 		var mi := MeshInstance3D.new()
 		mi.name = ["Trunk", "Green", "Coconuts"][k]

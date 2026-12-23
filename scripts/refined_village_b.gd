@@ -39,8 +39,6 @@ const BUILDERS := {
 	"medieval/building_lumbermill_blue": "_lumbermill",
 	"medieval/building_mine_blue": "_mine",
 	"medieval/building_grain": "_grain",
-	"medieval/building_bridge_A": "_bridge",
-	"medieval/building_bridge_B": "_bridge",
 	"medieval/building_scaffolding": "_scaffolding",
 	"medieval/building_stage_A": "_stage",
 	"medieval/building_stage_B": "_stage",
@@ -1534,12 +1532,6 @@ static func _deck(x: float) -> float:
 		if x <= DECK[i + 1][0]:
 			return lerpf(DECK[i][1], DECK[i + 1][1], (x - DECK[i][0]) / (DECK[i + 1][0] - DECK[i][0]))
 	return DECK[DECK.size() - 1][1]
-
-
-static func _bridge(root: Node3D, id: String) -> void:
-	var worn := id.ends_with("B")
-	_make(root, id, func(k: Dictionary) -> void:
-		_bridge_body(k, worn), Transform3D(Basis(Vector3.UP, deg_to_rad(60.0 if worn else -60.0)), Vector3.ZERO))
 
 
 static func _bridge_body(k: Dictionary, worn: bool) -> void:

@@ -14,6 +14,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const Timber = preload("res://scripts/refined_timber.gd")
 
+# (finish_land.gd builds the pines and the groves of them. They stay in this list: the editor asks it what is a tree.)
 const BUILDERS := {
 	"halloween/tree_dead_large": "_dead", "halloween/tree_dead_large_decorated": "_dead", "halloween/tree_dead_medium": "_dead",
 	"halloween/tree_dead_small": "_dead",
@@ -38,14 +39,6 @@ const BARK := Color(0.33, 0.24, 0.17)
 static func _size(id: String) -> Vector3:
 	var Models = load("res://scripts/models.gd")
 	return Models.size(id)
-
-
-static func _palette(id: String) -> String:
-	if "yellow" in id:
-		return "yellow"
-	if "orange" in id:
-		return "orange"
-	return "green"
 
 
 # A bark-covered tube (furrowed: darker in the cracks).
@@ -110,21 +103,6 @@ static func _conifer(trunk: SurfaceTool, boughs: SurfaceTool, at: Vector3, h: fl
 			spots.append([tip.lerp(shm, 0.25), reach * 0.16 + 0.04, (dm * 0.75 + Vector3.DOWN * 0.65).normalized()])
 	# the very tip: a little green point, no bare leader
 	CP._lathe(boughs, [[w * 0.045, h * 0.94], [w * 0.03, h * 0.99], [0.0, h * 1.03]], 6, func(_i, _a): return (cols[0] as Color).lightened(0.05), at)
-
-
-static func _pine(root: Node3D, id: String) -> void:
-	var s := _size(id)
-	var pal := _palette(id) if id.begins_with("halloween") else "green"
-	var parts := RM._cached("t_" + id, func() -> Array:
-		var trunk := CP._begin()
-		var boughs := CP._begin()
-		var spots := []
-		_conifer(trunk, boughs, Vector3.ZERO, s.y, minf(s.x, s.z) * 1.05, pal, hash(id) % 1000, spots)
-		return [CP._end(trunk, true), CP._end(boughs, false), spots])
-	RM._put(root, parts[0], CP._vmat("wood", 0.95))
-	RM._put(root, parts[1], CP._vmat("plant", 0.85, -1.0, true))
-	CP._foliage(root, "needles_" + id, parts[2], parts[2].size() * 2, 0.16 + s.y * 0.035, NEEDLES[pal], hash(id) % 997, "sprig")
-	_no_collide_foliage(root)
 
 
 # ---------------------------------------------------------------- broadleaf

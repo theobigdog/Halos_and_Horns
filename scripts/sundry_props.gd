@@ -174,32 +174,10 @@ static func _sweep(st: SurfaceTool, pts: Array, rad: Callable, col: Callable, si
 # ---------------------------------------------------------------- the pile of rubbish bags
 
 static func _pile(root: Node3D) -> void:
-	var fine: Array = _cached("pile_fine", func() -> Array: return [City._fit(City.Street.bag_pile(City.BAG_BLACK), PILE)])   # (rebuilt Dec 23; the first one is below)
+	var fine: Array = _cached("pile_fine", func() -> Array: return [City._fit(City.Street.bag_pile(City.BAG_BLACK), PILE)])
 	var mf := RM._put(root, fine[0], City.Street.material("s_bag"))
 	mf.name = "Bags"
 	mf.set_meta("clean", true)
-	return
-	var made: Array = _cached("pile", func() -> Array:
-		var st := P.begin()
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 13013
-		# [where its bottom middle is, how big, how it is turned]
-		var bags := [
-			[Vector3(-0.36, 0.0, -0.22), 0.85, Basis(Vector3.BACK, 0.15) * Basis(Vector3.UP, 0.4)],                 # back left, standing
-			[Vector3(0.38, 0.0, -0.2), 0.9, Basis(Vector3.BACK, -0.12) * Basis(Vector3.UP, 2.0)],                   # back right, the biggest
-			[Vector3(0.22, 0.27, 0.28), 0.75, Basis(Vector3.UP, 0.3) * Basis(Vector3.BACK, 1.4)],                   # front, lying, knot to the left
-			[Vector3(0.5, 0.0, 0.3), 0.72, Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, 4.1)],                     # front right, standing
-			[Vector3(-0.5, 0.0, 0.26), 0.62, Basis(Vector3.BACK, 0.35) * Basis(Vector3.UP, 1.3)],                   # front left, small, leaning out
-			[Vector3(-0.02, 0.38, -0.08), 0.72, Basis(Vector3.RIGHT, -0.25) * Basis(Vector3.BACK, 0.2) * Basis(Vector3.UP, 1.1)],   # on top, leaning
-			[Vector3(0.15, 0.62, 0.0), 0.6, Basis(Vector3.UP, 0.9) * Basis(Vector3.BACK, -1.2)],                    # on top, lying across
-		]
-		for b: Array in bags:
-			var k: float = b[1]
-			var col := City.BAG_BLACK.lightened(rng.randf_range(0.0, 0.05))
-			City.bag(st, Transform3D((b[2] as Basis).scaled(Vector3.ONE * k), b[0]), col, false, rng, 16, 22)
-		return [City._fit(CP._end(st, true), PILE)])
-	var mi := RM._put(root, made[0], City.bag_material(false))
-	mi.name = "Bags"
 
 
 # ---------------------------------------------------------------- the bakery's aprons
@@ -213,13 +191,7 @@ static func _apron(root: Node3D, gingham: bool) -> void:
 	var made: Array = _cached("apron%s" % gingham, func() -> Array:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var fine = load("res://scripts/finish_banners.gd")
-		if fine.live:
-			fine.apron(st, Vector3.ZERO, Color(0.93, 0.55, 0.66) if gingham else Color(0.17, 0.23, 0.4), Color(0.97, 0.95, 0.9) if gingham else Color(0.93, 0.55, 0.66), 2 if gingham else 1, 2 if gingham else 1, 2.1 if gingham else 0.4)
-		elif gingham:   # (pink gingham, a cream frill: the right-hand one on the bakery's peg rail)
-			Bakery._apron(st, Vector3.ZERO, Color(0.93, 0.55, 0.66), Color(0.97, 0.95, 0.9), 2, 2, 2.1)
-		else:         # (a baker's navy butcher stripe with a pink frill: the left-hand one)
-			Bakery._apron(st, Vector3.ZERO, Color(0.17, 0.23, 0.4), Color(0.93, 0.55, 0.66), 1, 1, 0.4)
+		load("res://scripts/finish_banners.gd").apron(st, Vector3.ZERO, Color(0.93, 0.55, 0.66) if gingham else Color(0.17, 0.23, 0.4), Color(0.97, 0.95, 0.9) if gingham else Color(0.93, 0.55, 0.66), 2 if gingham else 1, 2 if gingham else 1, 2.1 if gingham else 0.4)
 		st.index()
 		st.generate_normals()
 		return [st.commit()])
