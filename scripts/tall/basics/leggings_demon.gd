@@ -5,6 +5,7 @@
 extends RefCounted
 
 const Skirt = preload("res://scripts/tall/basics/skirt.gd")
+const DemonTail = preload("res://scripts/tall/demon_tail.gd")   # (named here so piece_cache.gd finds the tail's sway script and can keep this piece)
 
 const NAME := "LeggingsDemon"
 const LABEL := "Skirt and leggings"
