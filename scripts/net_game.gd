@@ -2234,7 +2234,7 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 	rec["air_time"] += dt
 	if rec["air_time"] > float_limit(rec):
 		rec["air_time"] = 0.0
-		_note_cheat(id, "floating without flying")
+		_note_cheat(id, "floating without flying (at %s, %.1f m up)" % [_short(pos), pos.y - main.ground_below(pos).y])
 		_drop_to_ground(id, rec, pos)
 
 
