@@ -43,6 +43,9 @@ const ON_IT := {
 	"furniture/shelf_B_large_decorated": [["furniture/book_set", Vector3(-0.38, 0.045, 0.0), 0.0, 1.0], ["furniture/pictureframe_standing_A", Vector3(0.12, 0.045, 0.045), 0.0, 1.2],
 			["furniture/cactus_small_A", Vector3(0.48, 0.045, 0.0), 0.0, 1.0]],
 	"furniture/shelf_B_small_decorated": [["furniture/lamp_table", Vector3(-0.1, 0.045, 0.0), 0.0, 0.9], ["furniture/book_single", Vector3(0.27, 0.045, 0.0), 0.0, 0.9]],
+	"furniture/cabinet_small_decorated": [["furniture/lamp_table", Vector3(0, 0.75, -0.05), 0.0, 0.6]],
+	"furniture/cabinet_medium_decorated": [["furniture/lamp_table", Vector3(-0.42, 0.75, -0.08), 0.0, 0.8], ["furniture/cactus_small_B", Vector3(0.45, 0.75, 0.05), 0.0, 1.0],
+			["furniture/book_set", Vector3(0.05, 0.75, -0.1), 0.15, 0.7]],
 }
 
 
@@ -72,6 +75,8 @@ static func _build(k: Dictionary, id: String) -> void:
 		"pillow": _pillow(k, id)
 		"chair": _chair(k, id)
 		"shelf": _shelf(k, id)
+		"table": _table(k, id)
+		"cabinet": _cabinet(k, id)
 
 
 static func material(bucket: String) -> Material:
@@ -260,6 +265,11 @@ static func nail(st: SurfaceTool, at: Vector3, dir: Vector3, r: float, col := BR
 # A rounded oblong's outline, w by d, corners of radius rc: [[place, way out], ...], counterclockwise from +x.
 static func outline(w: float, d: float, rc: float, per := 7, corner := 4) -> Array:
 	var out := []
+	if rc > minf(w, d) * 0.5 - 0.0005:   # (a round one)
+		for i in 4 * (per + corner):
+			var v := Vector2.from_angle(TAU * i / (4.0 * (per + corner)))
+			out.append([v * rc, v])
+		return out
 	for q in 4:
 		var c := Vector2((w * 0.5 - rc) * (1.0 if q == 0 or q == 3 else -1.0), (d * 0.5 - rc) * (1.0 if q < 2 else -1.0))
 		for i in corner + 1:
@@ -451,9 +461,14 @@ static func _pillow(k: Dictionary, id: String) -> void:
 const NAIL_GAP := 0.034
 
 static func _chair(k: Dictionary, id: String) -> void:
+	if "stool" in id:
+		_stool(k, id)
+		return
 	var w := FK.s(k, "h_wood")
-	var D := 0.63
-	var H := 0.94
+	var wood_only := id.ends_with("_wood")
+	var style := "C" if id == "furniture/chair_C" else ("B" if "chair_B" in id else "A")
+	var D := 0.7 if style == "C" else 0.63
+	var H := 0.9 if style == "C" else 0.94
 	var seat := 0.44
 	var fx := 0.23
 	var fz := D * 0.5 - 0.05
@@ -488,25 +503,40 @@ static func _chair(k: Dictionary, id: String) -> void:
 	TS._board_at(k, "h_wood", Transform3D(Basis(), Vector3(0, 0, fz + 0.008)), apron, 0.012, OAK)
 	plank(w, Vector3(0, seat - 0.036, bz + 0.01), Vector3(fx * 2.0 - 0.04, 0.056, 0.024), 0.003, OAK, 0, 0.8)
 	_fan(w, Vector3(0, seat - 0.04, fz + 0.0195), 0.022, OAK)
-	# the crest rail: a yoke with a carved fan, and the lower rail of the back
-	var crest := []
-	for i in 17:
-		var t := lerpf(-1.0, 1.0, i / 16.0)
-		crest.append(Vector2(t * (fx - 0.012), 0.905 + 0.022 * exp(-pow(t / 0.34, 2.0)) - 0.016 * exp(-pow((absf(t) - 0.62) / 0.22, 2.0)) + 0.012 * smoothstep(0.75, 1.0, absf(t))))
-	for i in 9:
-		var t := lerpf(1.0, -1.0, i / 8.0)
-		crest.append(Vector2(t * (fx - 0.012), 0.812 + 0.014 * (1.0 - t * t)))
-	TS._board_at(k, "h_wood", Transform3D(Basis(Vector3.RIGHT, -0.05), Vector3(0, 0, bz - 0.001 + 0.05 * 0.86)) * Transform3D(Basis(), Vector3(0, 0, -0.012)), crest, 0.0135, OAK)
-	_fan(w, Vector3(0, 0.872, bz + 0.0025), 0.03, OAK)
-	plank(w, Vector3(0, seat + 0.108, bz + 0.007), Vector3(fx * 2.0 - 0.03, 0.036, 0.026), 0.005, OAK, 0, 0.35)
-	# the upholstery: a boxed seat over the rails and a padded back between them, both piped, held down by brass nails
+	if style == "A":
+		# the crest rail: a yoke with a carved fan, and the lower rail of the back
+		var crest := []
+		for i in 17:
+			var t := lerpf(-1.0, 1.0, i / 16.0)
+			crest.append(Vector2(t * (fx - 0.012), 0.905 + 0.022 * exp(-pow(t / 0.34, 2.0)) - 0.016 * exp(-pow((absf(t) - 0.62) / 0.22, 2.0)) + 0.012 * smoothstep(0.75, 1.0, absf(t))))
+		for i in 9:
+			var t := lerpf(1.0, -1.0, i / 8.0)
+			crest.append(Vector2(t * (fx - 0.012), 0.812 + 0.014 * (1.0 - t * t)))
+		TS._board_at(k, "h_wood", Transform3D(Basis(Vector3.RIGHT, -0.05), Vector3(0, 0, bz - 0.001 + 0.05 * 0.86)) * Transform3D(Basis(), Vector3(0, 0, -0.012)), crest, 0.0135, OAK)
+		_fan(w, Vector3(0, 0.872, bz + 0.0025), 0.03, OAK)
+		plank(w, Vector3(0, seat + 0.108, bz + 0.007), Vector3(fx * 2.0 - 0.03, 0.036, 0.026), 0.005, OAK, 0, 0.35)
+	if wood_only:
+		_dished_seat(w, Vector3(0, 0.446, 0.012), Vector2(fx * 2.0 + 0.04, D - 0.075), 0.0145, 0.27)
+	match style:
+		"A" when wood_only:
+			for i in 4:
+				var x := (i - 1.5) * 0.082
+				_spindle(w, Vector3(x, seat + 0.122, bz + 0.008), Vector3(x, 0.824, bz - 0.0075), 0.0115, 0.2 + 0.2 * i)
+		"B":
+			_ladder(k, fx, bz, seat, wood_only)
+		"C":
+			_hooped(k, fx, bz, seat)
+	if wood_only:
+		return
 	var brass := FK.s(k, "x_coin")
+	# the upholstery: a boxed seat over the rails, and A's padded back, both piped, held down by brass nails
 	cushion(k, "h_cloth", Transform3D(Basis(), Vector3(0, seat - 0.006, 0.012)), Vector3(fx * 2.0 + 0.03, 0.034, D - 0.082), 0.029, _col(BLUE, 1.0), BLUE.darkened(0.32), [Vector2.ZERO], 0.03, 0.2)
-	var pad := Vector2(fx * 2.0 - 0.052, 0.236)
-	var pc := Vector3(0, seat + 0.2475, bz + 0.0)
-	var lean := Basis(Vector3.RIGHT, PI * 0.5 - 0.06)
-	plank(w, pc + Vector3(0, 0, -0.006), Vector3(fx * 2.0 - 0.036, 0.25, 0.012), 0.002, OAK_D, 0, 0.5, Basis(Vector3.RIGHT, -0.06))
-	cushion(k, "h_cloth", Transform3D(lean, pc), Vector3(pad.x, 0.013, pad.y), 0.022, _col(BLUE, 1.0), BLUE.darkened(0.32), [Vector2(-0.085, 0.0), Vector2(0.085, 0.0)], 0.018, 0.4, false)
+	if style == "A":
+		var pad := Vector2(fx * 2.0 - 0.052, 0.236)
+		var pc := Vector3(0, seat + 0.2475, bz + 0.0)
+		var lean := Basis(Vector3.RIGHT, PI * 0.5 - 0.06)
+		plank(w, pc + Vector3(0, 0, -0.006), Vector3(fx * 2.0 - 0.036, 0.25, 0.012), 0.002, OAK_D, 0, 0.5, Basis(Vector3.RIGHT, -0.06))
+		cushion(k, "h_cloth", Transform3D(lean, pc), Vector3(pad.x, 0.013, pad.y), 0.022, _col(BLUE, 1.0), BLUE.darkened(0.32), [Vector2(-0.085, 0.0), Vector2(0.085, 0.0)], 0.018, 0.4, false)
 	# (nails along the seat's lower seam, front and sides)
 	var nx := int((fx * 2.0 - 0.02) / NAIL_GAP)
 	for i in nx + 1:
@@ -515,6 +545,135 @@ static func _chair(k: Dictionary, id: String) -> void:
 	for i in nz + 1:
 		for sx: float in [-1.0, 1.0]:
 			nail(brass, Vector3(sx * (fx + 0.015 + 0.0038), seat + 0.0058, 0.012 + lerpf(-0.5, 0.5, float(i) / nz) * (D - 0.15)), Vector3(sx, 0, 0), 0.0058)
+
+
+# Where a back post stands (z) at height y.
+static func _post_z(bz: float, y: float) -> float:
+	var at := [[0.41, 0.012], [0.56, 0.008], [0.78, -0.006], [0.94, -0.016]]
+	for i in 3:
+		if y <= at[i + 1][0]:
+			return bz + lerpf(at[i][1], at[i + 1][1], clampf(inverse_lerp(at[i][0], at[i + 1][0], y), 0.0, 1.0))
+	return bz - 0.016
+
+
+# A seat of one board, dished for sitting, its rim eased: `at` the middle of its rim's height.
+static func _dished_seat(st: SurfaceTool, at: Vector3, size: Vector2, th: float, seed: float) -> void:
+	var ol := outline(size.x, size.y, 0.035, 6, 4)
+	var m := ol.size()
+	var rows := [[0.0, -th, 1.0], [0.0, -0.0035, 0.8], [0.0012, -0.001, 0.2], [0.0045, 0.0, 0.1], [0.03, -0.0006, 0.9]]
+	var place := func(j: int, off: float, y: float, f := 1.0) -> Vector3:
+		var o: Array = ol[j % m]
+		var p: Vector2 = ((o[0] as Vector2) - (o[1] as Vector2) * off) * f
+		return at + Vector3(p.x, y, p.y)
+	skin(st, 1, m, func(i: int, j: int) -> Array:
+		var p: Vector3 = place.call(j, rows[i][0], rows[i][1])
+		return [p, _col(OAK, rows[i][2]), Vector2(p.z, p.x + p.y)], Vector3.RIGHT, seed)
+	skin(st, 8, m, func(i: int, j: int) -> Array:
+		var f := 1.0
+		var r: Array = rows[mini(i + 1, 4)]
+		if i > 3:
+			f = [0.86, 0.68, 0.46, 0.24, 0.0][i - 4]
+		var q: Vector3 = place.call(j, r[0], 0.0, f)
+		var side := (q.x - at.x) / size.x * 2.0
+		var y: float = r[1] - (0.0085 * smoothstep(0.96, 0.55, f) * (1.0 - 0.35 * exp(-pow(side / 0.16, 2.0)) * smoothstep(-0.1, 0.25, q.z - at.z)) if i > 3 else 0.0)
+		return [q + Vector3(0, y, 0), _col(OAK, r[2] if i < 4 else 0.85), Vector2(q.z, q.x)], Vector3.UP, seed)
+	skin(st, 1, m, func(i: int, j: int) -> Array:
+		var p: Vector3 = place.call(j, 0.0, -th, 1.0 - i)
+		return [p, _col(OAK_D, 1.0), Vector2(p.z, p.x)], Vector3.DOWN, seed)
+
+
+# B's back: three slats cut in a bow, each a little higher in the middle, the top one with a carved flower (or padded).
+static func _ladder(k: Dictionary, fx: float, bz: float, seat: float, wood_only: bool) -> void:
+	var w := FK.s(k, "h_wood")
+	var hx := fx - 0.012
+	for i in 3:
+		var y: float = [seat + 0.138, seat + 0.262, 0.866][i]
+		var h: float = [0.05, 0.05, 0.088][i]
+		var q := []
+		for j in 21:
+			var t := lerpf(-1.0, 1.0, j / 20.0)
+			q.append(Vector2(t * hx, h * 0.5 + 0.017 * (1.0 - t * t) - 0.012 * exp(-pow((absf(t) - 0.86) / 0.1, 2.0)) - (0.009 * exp(-pow(t / 0.13, 2.0)) if i < 2 else -0.004 * exp(-pow(t / 0.2, 2.0)))))
+		for j in 17:
+			var t := lerpf(1.0, -1.0, j / 16.0)
+			q.append(Vector2(t * hx, -h * 0.5 + 0.013 * (1.0 - t * t) + (0.007 * exp(-pow(t / 0.13, 2.0)) if i < 2 else 0.0)))
+		var z := _post_z(bz, y)
+		sawn(w, Transform3D(Basis(Vector3.RIGHT, -0.055), Vector3(0, y - 0.006, z)), eased(q, 0.0055), 0.0105, 0.0025, OAK, 0.2 + 0.27 * i)
+		if i == 2 and wood_only:
+			_fan(w, Vector3(0, y - 0.002, z + 0.0103), 0.03, OAK)
+	if not wood_only:
+		cushion(k, "h_cloth", Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.055), Vector3(0, 0.8655, _post_z(bz, 0.866) + 0.009)), Vector3(fx * 2.0 - 0.056, 0.009, 0.082), 0.019, _col(BLUE, 1.0), BLUE.darkened(0.32), [Vector2(-0.1, 0.0), Vector2(0.0, 0.0), Vector2(0.1, 0.0)], 0.018, 0.4, false)
+
+
+# C's back: two hoops of bent wood, one inside the other, round a pierced splat.
+static func _hooped(k: Dictionary, fx: float, bz: float, seat: float) -> void:
+	var w := FK.s(k, "h_wood")
+	for ring: Array in [[fx - 0.034, 0.865, 0.0125, 0.3], [fx - 0.074, 0.822, 0.0085, 0.7]]:
+		var rx: float = ring[0]
+		var top: float = ring[1]
+		var sts := []
+		var y0 := seat - 0.004
+		var spring := top - rx * 1.02
+		for i in 4:
+			sts.append(Vector3(-rx, lerpf(y0, spring, i / 4.0), 0))
+		for i in 15:
+			var a := PI * i / 14.0
+			sts.append(Vector3(-cos(a) * rx, spring + sin(a) * (top - spring), 0))
+		for i in range(3, -1, -1):
+			sts.append(Vector3(rx, lerpf(y0, spring, i / 4.0), 0))
+		var run := 0.0
+		var rows := []
+		for i in sts.size():
+			var p: Vector3 = sts[i]
+			var t: Vector3 = ((sts[mini(i + 1, sts.size() - 1)] as Vector3) - sts[maxi(i - 1, 0)]).normalized()
+			var n := t.cross(Vector3.BACK)
+			if i > 0:
+				run += p.distance_to(sts[i - 1])
+			var row := []
+			for j in 11:
+				var a := TAU * (j % 10) / 10.0
+				row.append([p + (n * cos(a) + Vector3.BACK * sin(a)) * ring[2] + Vector3(0, 0, _post_z(bz, p.y)), _col(OAK, 0.8), Vector2(run, 0.021 * a)])
+			rows.append(row)
+		FK.sheet(w, rows.size() - 1, 10, func(i: int, j: int) -> Array: return rows[i][j], false, ring[3])
+	plank(w, Vector3(0, seat + 0.034, _post_z(bz, seat + 0.034)), Vector3((fx - 0.034) * 2.0, 0.034, 0.02), 0.004, OAK, 0, 0.35)
+	var y0 := seat + 0.045
+	var y1 := 0.818
+	var prof := [[0.0, 0.034], [0.06, 0.036], [0.14, 0.028], [0.22, 0.024], [0.32, 0.034], [0.44, 0.052], [0.56, 0.06], [0.68, 0.055], [0.8, 0.043], [0.9, 0.038], [1.0, 0.044]]
+	var q := []
+	for p: Array in prof:
+		q.append(Vector2(p[1], lerpf(y0, y1, p[0])))
+	for i in range(prof.size() - 1, -1, -1):
+		q.append(Vector2(-prof[i][1], lerpf(y0, y1, prof[i][0])))
+	var hole := []
+	for i in 14:   # (a tall drop, its point up)
+		var a := TAU * i / 14.0
+		hole.append(Vector2(sin(a) * 0.026 * (1.0 - 0.5 * cos(a) * 0.9), lerpf(y0, y1, 0.565) + cos(a) * 0.056))
+	bent(w, func(t: SurfaceTool) -> void: TS._board(t, q, hole, 0.0075, OAK),
+			func(p: Vector3, u: Vector2, c: Color) -> Array: return [p + Vector3(0, 0, _post_z(bz, p.y)), Vector2(u.y, u.x), _col(c, 0.8)])
+
+
+static func _stool(k: Dictionary, id: String) -> void:
+	var w := FK.s(k, "h_wood")
+	var h := 0.38
+	# a turned seat, a pair of grooves run round it (cloth: a stuffed top over it)
+	bent(w, func(t: SurfaceTool) -> void:
+		FK.turn(t, [[0.0, h - 0.045, _col(OAK_D, 1.0)], [0.226, h - 0.045], [0.236, h - 0.0435, _col(OAK, 0.8)], [0.243, h - 0.037], [0.246, h - 0.032, _col(OAK, 0.4)], [0.256, h - 0.0315, _col(OAK, 0.3)], [0.2675, h - 0.028, _col(OAK, 0.8)], [0.2742, h - 0.02],
+				[0.275, h - 0.0125], [0.2715, h - 0.0045, _col(OAK, 0.25)], [0.264, h - 0.0006, _col(OAK, 0.1)], [0.254, h, _col(OAK, 0.7)], [0.226, h - 0.0002], [0.224, h - 0.002, _col(OAK.darkened(0.25), 1.0)], [0.222, h - 0.0004, _col(OAK, 0.4)],
+				[0.216, h - 0.0004], [0.214, h - 0.0022, _col(OAK.darkened(0.25), 1.0)], [0.212, h - 0.0006, _col(OAK, 0.7)], [0.15, h - 0.0036, _col(OAK, 1.0)], [0.0, h - 0.0048]], 44, 0.36),
+			func(p: Vector3, _u: Vector2, c: Color) -> Array: return [p, Vector2(p.x, p.z + p.y * 0.5), c])
+	if not id.ends_with("_wood"):
+		cushion(k, "h_cloth", Transform3D(Basis(), Vector3(0, h - 0.004, 0)), Vector3(0.5, 0.0215, 0.5), 0.0315, _col(BLUE, 1.0), BLUE.darkened(0.32), [Vector2.ZERO], 0.25, 0.2, false)
+		for i in 40:
+			var a := TAU * i / 40.0
+			nail(FK.s(k, "x_coin"), Vector3(cos(a) * 0.2524, h + 0.0062, sin(a) * 0.2524), Vector3(cos(a), 0, sin(a)), 0.0056)
+	for i in 4:
+		var a := TAU * i / 4.0 + PI * 0.25
+		var foot := Vector3(cos(a) * 0.238, 0.0022, sin(a) * 0.238)
+		var top := Vector3(cos(a) * 0.17, h - 0.044, sin(a) * 0.17)
+		_table_leg(w, foot, foot.distance_to(top), 0.0225, 0.2 + 0.2 * i, true, top - foot)
+	var ring := []
+	for i in 40:
+		ring.append(Vector3(cos(TAU * i / 40.0) * 0.2125, 0.13, sin(TAU * i / 40.0) * 0.2125))
+	cord(w, ring, 0.0105, _col(OAK, 0.8), Vector3.UP, 8, true)
 
 
 # A turned front leg: a ball foot, a long taper, a ring, a vase, more rings under the block.
@@ -1187,6 +1346,192 @@ static func _bracket(k: Dictionary, x: float, D: float) -> void:
 	plank(st, Vector3(x, 0.2488, a1.x), Vector3(0.0235, 0.0115, 0.012), 0.0022, hi, 2, 0.5)
 	for y: float in [0.05, 0.16, 0.222]:
 		nail(st, Vector3(x, y, zb + 0.0087), Vector3.BACK, 0.0056, hi)
+
+
+# ---------------------------------------------------------------- 64: tables
+
+# A panel facing +z of xf, w by h: rings of one board stepping in and up or down, steps [[in from the edge, height, how
+# worn there (alpha)?], ...], the last one's middle filled.
+static func panel(st: SurfaceTool, xf: Transform3D, w: float, h: float, steps: Array, col: Color, seed := 0.3, up_grain := false) -> void:
+	var c := func(s: Array, i: int, al: float) -> Array:
+		var p := Vector2((w * 0.5 - s[0]) * (1.0 if i == 1 or i == 2 else -1.0), (h * 0.5 - s[0]) * (1.0 if i > 1 else -1.0))
+		return [xf * Vector3(p.x, p.y, s[1]), _col(col, al), (Vector2(p.y, p.x + s[1]) if up_grain else Vector2(p.x, p.y + s[1]))]
+	for n in steps.size() - 1:
+		var a: Array = steps[n]
+		var b: Array = steps[n + 1]
+		var din: float = b[0] - a[0]
+		var up: float = b[1] - a[1]
+		for i in 4:
+			var j := (i + 1) % 4
+			var way: Vector3 = [Vector3.DOWN, Vector3.RIGHT, Vector3.UP, Vector3.LEFT][i]
+			FK.grp(st, seed)
+			FK.quad(st, c.call(a, i, a[2] if a.size() > 2 else 1.0), c.call(a, j, a[2] if a.size() > 2 else 1.0), c.call(b, j, b[2] if b.size() > 2 else 1.0), c.call(b, i, b[2] if b.size() > 2 else 1.0), xf.basis * (way * up + Vector3.BACK * din))
+	var e: Array = steps[steps.size() - 1]
+	FK.grp(st, seed)
+	FK.quad(st, c.call(e, 0, 1.0), c.call(e, 1, 1.0), c.call(e, 2, 1.0), c.call(e, 3, 1.0), xf.basis.z)
+
+
+# A turned brass knob on a rosette, standing out of a face (+z).
+static func knob(k: Dictionary, at: Vector3, r := 0.02) -> void:
+	turned(FK.s(k, "x_coin"), at, Vector3.BACK, [[r * 1.15, -0.001, BRASS.darkened(0.2)], [r * 1.12, r * 0.12, BRASS], [r * 0.86, r * 0.2], [r * 0.5, r * 0.26, BRASS.darkened(0.25)], [r * 0.38, r * 0.6], [r * 0.5, r * 0.82, BRASS],
+			[r * 0.94, r * 1.12], [r, r * 1.45], [r * 0.78, r * 1.78], [r * 0.4, r * 1.9], [0.0, r * 1.93]], 14, 0.4)
+
+
+# A drawer front let into a face whose plane is z at c, a shadow round it, a sunk frame and a raised field; knobs at kx,
+# a keyhole plate between them.
+static func drawer(k: Dictionary, c: Vector3, w: float, h: float, kx: Array, r: float, out := 0.02, key := true) -> void:
+	var st := FK.s(k, "h_wood")
+	var f := minf(h * 0.13, 0.03)
+	var seed := fposmod(c.x * 3.1 + c.y * 7.7 + 0.21, 1.0)
+	plank(st, c + Vector3(0, 0, 0.0004), Vector3(w + 0.007, h + 0.007, 0.0016), 0.0002, OAK_D.darkened(0.72), 0, 0.5)
+	panel(st, Transform3D(Basis(), c), w, h, [[0.0, 0.0], [0.0, out - 0.003], [0.003, out, 0.1], [f * 0.55, out, 0.9], [f * 0.55 + 0.0015, out - 0.003, 0.2], [f * 0.8, out - 0.0035, 1.0], [f, out - 0.0045], [f * 2.0, out + 0.0015, 0.3], [f * 2.0 + 0.002, out + 0.0022, 0.2]],
+			OAK.lightened(0.03), seed)
+	for x: float in kx:
+		knob(k, c + Vector3(x, 0, out + 0.002), r)
+	if key:
+		var br := FK.s(k, "x_coin")
+		var at := c + Vector3(0, h * 0.02, out + 0.0022)
+		FK.into(br, Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(1.0, 1.55, 1.0)), at), func(t: SurfaceTool) -> void:
+			FK.turn(t, [[0.0105, 0.0, BRASS.darkened(0.2)], [0.0102, 0.0014, BRASS], [0.0085, 0.0022], [0.0072, 0.0016, BRASS.darkened(0.2)], [0.0, 0.0016, BRASS]], 20, 0.6))
+		var dark := FK.s(k, "x_iron")
+		turned(dark, at + Vector3(0, 0.0032, 0.0014), Vector3.BACK, [[0.0027, 0.0, Color(0.05, 0.04, 0.04, 1.0)], [0.0027, 0.0005], [0.0, 0.0005]], 10, 0.4, 1)
+		plank(dark, at + Vector3(0, -0.002, 0.0016), Vector3(0.0026, 0.0095, 0.0006), 0.0001, Color(0.05, 0.04, 0.04, 1.0), 1)
+
+
+# A table's leg between two heights: a ball foot (or a plain ring), a long taper, a bulb between rings.
+static func _table_leg(st: SurfaceTool, at: Vector3, h: float, r: float, seed: float, foot := true, dir := Vector3.UP) -> void:
+	var d := _col(OAK_D, 1.0)
+	var hi := _col(OAK_D.lightened(0.06), 0.4)
+	var prof := [[0.0, 0.0, d], [r * 0.5, 0.0], [r * 0.7, 0.012], [r * 0.72, 0.032], [r * 0.48, 0.054, hi], [r * 0.64, 0.063, hi], [r * 0.46, 0.074, d]] if foot else [[r, 0.0, hi], [r, h * 0.06, hi], [r * 0.62, h * 0.12, d]]
+	if h > 0.2:
+		prof.append_array([[r * 0.56, h * 0.34], [r * 0.76, h * 0.58]])
+	prof.append_array([[r * 0.9, h * 0.68], [r * 0.6, h * 0.76], [r * 0.94, h * 0.79, hi], [r * 0.94, h * 0.81, hi], [r * 0.58, h * 0.84, d], [r * 0.84, h * 0.9], [r * 0.66, h * 0.95], [r, h * 0.975, hi], [r, h, hi]])
+	turned(st, at, dir, prof, 16, seed, 2)
+
+
+# A rail under a table's top, l long and h deep, facing +z of xf (the middle of its upper edge at xf's origin): its lower
+# edge cut up in a long curve between two brackets, a drop in the middle with a fan carved on it.
+static func _apron(st: SurfaceTool, xf: Transform3D, l: float, h: float, seed: float, fan: bool) -> void:
+	var q := [Vector2(l * 0.5, 0), Vector2(-l * 0.5, 0)]
+	for i in 29:
+		var t := lerpf(-1.0, 1.0, i / 28.0)
+		var e := (1.0 - absf(t)) * l * 0.5
+		var deep := 0.6 + 0.4 * (1.0 - smoothstep(0.02, 0.11, e)) + 0.05 * exp(-pow((e - 0.13) / 0.02, 2.0))
+		if fan:
+			deep += 0.4 * exp(-pow(t * l * 0.5 / 0.052, 2.0)) - 0.06 * exp(-pow((absf(t) * l * 0.5 - 0.1) / 0.03, 2.0))
+		q.append(Vector2(t * l * 0.5, -h * deep))
+	sawn(st, xf, q, 0.0115, 0.0025, OAK, seed)
+	if fan:
+		FK.into(st, xf, func(t: SurfaceTool) -> void: _fan(t, Vector3(0, -h * 0.72, 0.0112), h * 0.36, OAK))
+
+
+static func _table(k: Dictionary, id: String) -> void:
+	var w := FK.s(k, "h_wood")
+	var kind := id.trim_prefix("furniture/table_")
+	var sz: Vector3 = {"low": Vector3(1.8, 0.38, 1.12), "medium": Vector3(1.5, 0.75, 1.5), "medium_long": Vector3(2.25, 0.75, 1.5), "small": Vector3(0.75, 0.75, 0.75)}[kind]
+	var low := kind == "low"
+	var tt := 0.05 if low else 0.06
+	var boards: int = {"low": 5, "medium": 7, "medium_long": 7, "small": 4}[kind]
+	top_board(w, Vector3(0, sz.y, 0), Vector2(sz.x, sz.z), ogee(tt), boards, OAK, 0.13, {"medium": 0.135, "medium_long": 0.16}.get(kind, 0.0))
+	var lx := sz.x * 0.5 - (0.1 if low else 0.08)
+	var lz := sz.z * 0.5 - (0.1 if low else 0.08)
+	var y := sz.y - tt   # (the underside of its top)
+	var r := 0.044 if low else 0.036
+	var bh := 0.085 if low else 0.115   # (the square block its rails are let into)
+	for sx: float in [-1.0, 1.0]:
+		for sz2: float in [-1.0, 1.0]:
+			var at := Vector3(sx * lx, 0, sz2 * lz)
+			var seed := 0.5 + 0.2 * sx + 0.11 * sz2
+			plank(w, at + Vector3(0, y - bh * 0.5 + 0.001, 0), Vector3(r * 2.0, bh, r * 2.0), 0.0045, OAK_D, 1, seed)
+			if low:
+				plank(w, at + Vector3(0, 0.1, 0), Vector3(r * 1.9, 0.062, r * 1.9), 0.0045, OAK_D, 1, seed)
+				turned(w, at, Vector3.UP, [[0.0, 0.0, _col(OAK_D, 1.0)], [r * 0.55, 0.0], [r * 0.86, 0.014], [r * 0.9, 0.034], [r * 0.6, 0.058], [r * 0.9, 0.07, _col(OAK_D, 0.4)]], 16, seed, 2)
+				_table_leg(w, at + Vector3(0, 0.131, 0), y - bh - 0.131, r, seed, false)
+			else:
+				_table_leg(w, at, y - bh, r, seed)
+			for o: Vector3 in [Vector3(sx, 0, 0), Vector3(0, 0, sz2)]:   # pegs through the tenons
+				for dy: float in [0.03, bh - 0.03]:
+					var side := Vector3(o.z, 0, o.x) * r * 0.34
+					turned(w, at + Vector3(0, y - dy, 0) + o * (r - 0.0004) + side, o, [[0.0052, -0.002, _col(OAK.lightened(0.12), 0.6)], [0.0052, 0.001], [0.0, 0.002]], 8, 0.9, 1)
+	for s: float in [-1.0, 1.0]:
+		if not (kind == "small" and s > 0.0):
+			_apron(w, Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3(0, y, s * (lz + r * 0.35))), (lx - r) * 2.0 + 0.008, bh - 0.012, 0.33 + 0.2 * s, true)
+		_apron(w, Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * (lx + r * 0.35), y, 0)), (lz - r) * 2.0 + 0.008, bh - 0.012, 0.61 + 0.2 * s, kind == "medium" or kind == "medium_long")
+	if kind == "small":   # (a drawer in its front)
+		var fz := lz + r * 0.35
+		plank(w, Vector3(0, y - 0.0515, fz), Vector3((lx - r) * 2.0 + 0.008, 0.103, 0.023), 0.0025, OAK, 0, 0.4)
+		drawer(k, Vector3(0, y - 0.0515, fz + 0.0113), 0.4, 0.074, [0.0], 0.0125, 0.011, false)
+	if low:   # a slatted shelf on rails between the legs, walnut keys across the seams of its top
+		for s: float in [-1.0, 1.0]:
+			plank(w, Vector3(s * lx, 0.092, 0), Vector3(0.03, 0.04, (lz - r) * 2.0 + 0.01), 0.003, OAK_D, 2, 0.3 + 0.1 * s)
+			plank(w, Vector3(0, 0.092, s * lz), Vector3((lx - r) * 2.0 + 0.01, 0.04, 0.03), 0.003, OAK_D, 0, 0.6 + 0.1 * s)
+		for i in 6:
+			plank(w, Vector3(0, 0.1085, (i - 2.5) * 0.135), Vector3(lx * 2.0 + 0.045, 0.013, 0.121), 0.0025, OAK, 0, fposmod(0.17 + i * 0.31, 1.0))
+		var key := []
+		for p: Vector2 in [Vector2(-0.034, -0.017), Vector2(0.0, -0.0075), Vector2(0.034, -0.017), Vector2(0.034, 0.017), Vector2(0.0, 0.0075), Vector2(-0.034, 0.017)]:
+			key.append(Vector2(p.y, p.x))
+		for i in range(1, boards):
+			for x: float in ([-0.62, 0.62] if i % 2 == 1 else [0.0]):
+				sawn(w, Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(x, sz.y - 0.0011, lerpf(-sz.z * 0.5, sz.z * 0.5, float(i) / boards))), key, 0.0016, 0.0005, WALNUT.darkened(0.1), 0.2 + 0.1 * i, true)
+	else:
+		for s: float in [-1.0, 1.0]:
+			_spindle(w, Vector3(-lx, 0.14, s * lz), Vector3(lx, 0.14, s * lz), 0.0165, 0.4 + 0.2 * s)
+		_spindle(w, Vector3(0, 0.14, -lz), Vector3(0, 0.14, lz), 0.0165, 0.8)
+
+
+# ---------------------------------------------------------------- 68: cabinets
+
+static func _cabinet(k: Dictionary, id: String) -> void:
+	var small := "small" in id
+	var w := FK.s(k, "h_wood")
+	var W := 0.75 if small else 1.5
+	var D := 0.75
+	var H := 0.75
+	top_board(w, Vector3(0, H, 0), Vector2(W, D), ogee(0.05), 4, OAK, 0.24)
+	# a plinth cut into bracket feet, a bead along it
+	for i in 4:
+		var l := (W - 0.05) if i % 2 == 0 else (D - 0.07)
+		var off := (D - 0.07) * 0.5 if i % 2 == 0 else (W - 0.05) * 0.5
+		var q := [Vector2(-l * 0.5, 0.0), Vector2(-l * 0.5 + 0.075, 0.0)]
+		for j in 7:
+			q.append(Vector2(-l * 0.5 + 0.078 + 0.062 * j / 6.0, 0.012 + 0.036 * smoothstep(0.0, 1.0, j / 6.0) - 0.007 * sin(PI * j / 6.0)))
+		for j in 7:
+			q.append(Vector2(l * 0.5 - 0.14 + 0.062 * j / 6.0, 0.048 - 0.036 * smoothstep(0.0, 1.0, j / 6.0) - 0.007 * sin(PI * j / 6.0)))
+		q.append_array([Vector2(l * 0.5 - 0.075, 0.0), Vector2(l * 0.5, 0.0), Vector2(l * 0.5, 0.078), Vector2(-l * 0.5, 0.078)])
+		var b := Basis(Vector3.UP, PI * 0.5 * i)
+		sawn(w, Transform3D(b, b * Vector3(0, 0, off - 0.0125 - (0.0004 if i % 2 == 1 else 0.0)) + Vector3(0, 0, -0.008)), q, 0.012, 0.0022, OAK_D, 0.2 + 0.2 * i)
+	plank(w, Vector3(0, 0.085, -0.008), Vector3(W - 0.036, 0.016, D - 0.056), 0.006, OAK_D, 0, 0.7, Basis(), 2)
+	# the carcass: posts and rails round sunk panels
+	var hw := W * 0.5 - 0.022
+	var z0 := -D * 0.5 + 0.022
+	var z1 := 0.336
+	var y0 := 0.092
+	var y1 := H - 0.049
+	var hy := y1 - y0
+	plank(w, Vector3(0, (y0 + y1) * 0.5, (z0 + z1) * 0.5), Vector3(hw * 2.0 - 0.034, hy, z1 - z0 - 0.034), 0.002, OAK_D.darkened(0.45), 1, 0.4)
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [z0 + 0.0275, z1 - 0.0275]:
+			plank(w, Vector3(sx * (hw - 0.0275), (y0 + y1) * 0.5, z), Vector3(0.055, hy, 0.055), 0.004, OAK, 1, 0.3 + 0.17 * sx + z * 0.3)
+		var xf := Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * (hw - 0.0165), (y0 + y1) * 0.5, (z0 + z1) * 0.5))
+		var pw := z1 - z0 - 0.11
+		for e: float in [-1.0, 1.0]:
+			plank(w, Vector3(sx * (hw - 0.0135), (y0 + y1) * 0.5 + e * (hy * 0.5 - 0.034), (z0 + z1) * 0.5), Vector3(0.022, 0.068, pw + 0.004), 0.003, OAK, 2, 0.55 + 0.2 * e)
+		panel(w, xf, pw, hy - 0.136, [[0.0, 0.0125], [0.0, 0.003], [0.01, 0.0015], [0.052, 0.0095, 0.4], [0.0545, 0.0108, 0.2]], OAK, 0.45 + 0.3 * sx, true)
+	plank(w, Vector3(0, y0 + 0.0125, z1 - 0.0145), Vector3(hw * 2.0 - 0.108, 0.025, 0.025), 0.0025, OAK, 0, 0.25)
+	plank(w, Vector3(0, y1 - 0.024, z1 - 0.0145), Vector3(hw * 2.0 - 0.108, 0.048, 0.025), 0.0025, OAK, 0, 0.45)
+	plank(w, Vector3(0, 0.09 + (H - 0.17) * 0.5, z1 - 0.0145), Vector3(hw * 2.0 - 0.108, 0.026, 0.025), 0.0025, OAK, 0, 0.75)
+	var nb := 4 if small else 7   # (its back: boards, bevelled where they meet)
+	for i in nb:
+		var bw := (hw * 2.0 - 0.108) / nb
+		plank(w, Vector3((i - (nb - 1) * 0.5) * bw, (y0 + y1) * 0.5, z0 + 0.012), Vector3(bw, hy, 0.02), 0.0025, OAK_D, 1, fposmod(0.1 + i * 0.37, 1.0))
+	var cols := 1 if small else 2
+	var fw := (W - 0.1) / cols
+	var fh := (H - 0.17) * 0.5
+	if cols == 2:
+		plank(w, Vector3(0, (y0 + y1) * 0.5, z1 - 0.0145), Vector3(0.026, hy, 0.0252), 0.0025, OAK, 1, 0.9)
+	for c in cols:
+		for r in 2:
+			drawer(k, Vector3(-(W - 0.1) * 0.5 + fw * (c + 0.5), 0.09 + fh * (r + 0.5), z1 - 0.0022), fw - 0.03, fh - 0.03, [-fw * 0.25, fw * 0.25], 0.0205, 0.028)
 
 
 # ---------------------------------------------------------------- the paintings in them
