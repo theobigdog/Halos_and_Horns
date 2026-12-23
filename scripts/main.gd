@@ -381,6 +381,9 @@ func _ready() -> void:
 	player.threw.connect(func(kind): _play("throw_" + kind))
 	player.form_changed.connect(func(): _play("possess"))
 	player.form_changed.connect(_animate_hint)
+	player.form_changed.connect(func():
+		if mode == "online" and net:
+			net.on_local_form())
 	player.animate_pressed.connect(_on_animate)
 	player.door_pressed.connect(func(at: Vector3): if net: net.on_local_door(at))
 	player.hit_confirmed.connect(_on_hit_confirmed)

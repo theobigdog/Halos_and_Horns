@@ -694,6 +694,7 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	for k in ["fast_hatred_until", "quick_throw_until", "quick_skills_until", "sense_until", "vanish_until", "exhausted_until", "scalded_until"]:
 		rec[k] = 0.0
 	rec["sense_near"] = false
+	rec["anim_n"] = 0
 
 
 func _place(rec: Dictionary, pos: Vector3) -> void:
@@ -2721,7 +2722,17 @@ func _valid_taunt(role: String, taunt_name: String) -> bool:
 
 # ---------- animated props (E) ----------
 
+var _pressed := false   # we've pressed E since we last changed shape
+
+# We changed shape (player.form_changed). Somebody who takes the same kind of prop again looks no different in the
+# updates, and the others went on seeing the old one, open or lit: 0 says it's as new.
+func on_local_form() -> void:
+	if _pressed:
+		on_local_animate(0)
+
+
 func on_local_animate(n: int) -> void:
+	_pressed = n > 0
 	if not main.in_online_round():
 		return
 	if is_host:
@@ -2743,6 +2754,14 @@ func _host_animate(id: int, n: int) -> void:
 		return
 	var rec: Dictionary = peers[id]
 	var form: String = rec.get("form", "")
+	if n == 0:   # (as new. Only after a press, so there are never more of these than of those)
+		var was := _anim_n(rec)
+		if rec.get("fuse_form", "") == "":
+			rec["anim_n"] = 0
+			if was > 0:
+				rec["rocket_form"] = ""   # (called off, as by any other change of shape)
+				_show_anim(id, 0)
+		return
 	if rec["role"] != "demon" or form == "" or not PropLib.PropAnims.can_animate(form):
 		return
 	var t := now()
@@ -2752,11 +2771,9 @@ func _host_animate(id: int, n: int) -> void:
 		return   # (its rocket is already in the air)
 	rec["anim_at"] = t
 	n = clampi(n, 1, 100000)
-	if id != 1 and remotes.has(rec["eid"]):
-		remotes[rec["eid"]].play_anim(n)
-	for other in _client_ids():
-		if other != id:
-			s_prop_anim.rpc_id(other, rec["eid"] if id != 1 else my_eid, n)
+	rec["anim_n"] = n
+	rec["anim_form"] = form
+	_show_anim(id, n)
 	if PropLib.PropAnims.is_explosive(form):
 		rec["fuse_form"] = form
 		print("[host] %s lit a fuse" % rec["name"])
@@ -2770,6 +2787,20 @@ func _host_animate(id: int, n: int) -> void:
 		rec["bounce_until"] = t + 8.0
 		print("[host] %s lit a rocket" % rec["name"])
 		get_tree().create_timer(PropLib.PropAnims.ROCKET_TIME + 0.15).timeout.connect(_rocket_bang.bind(id, int(rec["rocket_serial"])))
+
+
+func _show_anim(id: int, n: int) -> void:
+	var rec: Dictionary = peers[id]
+	if id != 1 and remotes.has(rec["eid"]):
+		remotes[rec["eid"]].play_anim(n)
+	for other in _client_ids():
+		if other != id:
+			s_prop_anim.rpc_id(other, rec["eid"] if id != 1 else my_eid, n)
+
+
+# How many times this disguise has been pressed (0: as new).
+func _anim_n(rec: Dictionary) -> int:
+	return int(rec.get("anim_n", 0)) if rec["role"] == "demon" and rec["form"] != "" and rec["form"] == rec.get("anim_form", "") else 0
 
 
 # The rocket's time is up. Still the same rocket it lifted off as, never anything else in between? Then it
@@ -2791,10 +2822,10 @@ func _rocket_bang(id: int, serial: int) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_prop_anim(eid: int, n: int) -> void:
+func s_prop_anim(eid: int, n: int) -> void:   # (n: remote_player.gd play_anim)
 	print("[net] a prop animated")
 	if remotes.has(eid):
-		remotes[eid].play_anim(clampi(n, 1, 100000))
+		remotes[eid].play_anim(clampi(n, -100000, 100000))
 
 
 # The fuse burned down: the demon goes up with it (and is caught, with nobody to thank), and angels close by
