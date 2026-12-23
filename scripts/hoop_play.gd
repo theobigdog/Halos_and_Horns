@@ -47,7 +47,8 @@ static func near(tree: SceneTree, c: Vector3, r: float) -> Array:
 			continue
 		var xf := n.global_transform
 		var s := xf.basis.get_scale().x
-		if c.distance_to(xf * (n.get_meta("hoop")["ring"] as Vector3)) < NEAR * s + r:
+		var spec: Dictionary = n.get_meta("hoop")
+		if c.distance_to(xf * (spec["ring"] as Vector3)) < float(spec.get("near", NEAR)) * s + r:
 			out.append([n, xf, xf.affine_inverse(), s])
 	return out
 
