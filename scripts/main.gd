@@ -4168,12 +4168,14 @@ var _trap_still := Vector3(INF, INF, INF)
 var _trap_since := 0.0
 var _trap_left := 0.5
 var _trap_count := 0
+var _wedge_at := Vector3(INF, INF, INF)
+var _wedge_for := 0.0          # s of pushing without moving from there
 var _struggle_left := 0.0      # till our game may tell the host again that we're pushing and getting nowhere
 
 
 func _tick_trapped(delta: float) -> void:
 	_struggle_left -= delta
-	if net != null and _struggle_left <= 0.0 and player.trying_to_get_out():
+	if net != null and _struggle_left <= 0.0 and player.pushing_now():
 		_struggle_left = 1.0
 		net.on_local_struggle()
 	_trap_left -= delta
@@ -4183,6 +4185,8 @@ func _tick_trapped(delta: float) -> void:
 	_trap_left = 0.5
 	var t := Time.get_ticks_msec() / 1000.0
 	var pos := player.global_position
+	if _tick_wedged(pos):
+		return
 	if pos.distance_to(_trap_still) > 1.0:
 		_trap_still = pos
 		_trap_since = t
@@ -4203,7 +4207,7 @@ func _tick_trapped(delta: float) -> void:
 	if _trap_count < 2:
 		return
 	_trap_count = 0
-	var to = Unstick.way_out(space, body[0], body[1], pos, [player.get_rid()])
+	var to = Unstick.way_out(space, body[0], body[1], pos, [player.get_rid()], EDGE)
 	if to == null:
 		to = rescue_spot(player.role)
 	print("[unstick] shut inside something at (%.1f, %.1f, %.1f): moved out" % [pos.x, pos.y, pos.z])
@@ -4211,6 +4215,29 @@ func _tick_trapped(delta: float) -> void:
 	_trap_still = to
 	_trap_since = t
 	unstuck_note()
+
+
+# ...and for held fast between two things (net_game._free_wedged). True: it moved us.
+func _tick_wedged(pos: Vector3) -> bool:
+	if pos.distance_to(_wedge_at) > Unstick.WEDGE_STILL or not player.trying_to_get_out():
+		_wedge_at = pos
+		_wedge_for = 0.0
+		return false
+	_wedge_for += 0.5 if player.pushing_now() else 0.0
+	if _wedge_for < Unstick.WEDGE_PUSH or player.is_climbing() or Player._ladders().near(get_tree(), pos):
+		return false
+	_wedge_for = 0.0
+	var body := Unstick.body_of(player.shape_node, pos, player._form_height)
+	var world := player.get_world_3d()
+	if body.is_empty() or not Unstick.wedged(world, body[0], body[1], pos, [player.get_rid()]):
+		return false
+	var to = Unstick.pull_free(world, body[0], body[1], pos, [player.get_rid()], EDGE)
+	if to == null:
+		to = rescue_spot(player.role)
+	print("[unstick] wedged at (%.2f, %.2f, %.2f): moved out to (%.1f, %.1f, %.1f)" % [pos.x, pos.y, pos.z, to.x, to.y, to.z])
+	player.teleport_to(to)
+	unstuck_note()
+	return true
 
 
 func unstuck_note() -> void:

@@ -1683,11 +1683,12 @@ func _check_trapped(delta: float) -> void:
 	var ids := peers.keys().filter(func(i): return peers[i]["in_round"])
 	if ids.is_empty():
 		return
+	var t := now()
+	_free_wedged(ids, t)
 	_stuck_turn = (_stuck_turn + 1) % ids.size()
 	var id: int = ids[_stuck_turn]
 	var rec: Dictionary = peers[id]
 	var pos: Vector3 = rec["pos"]
-	var t := now()
 	if pos.distance_to(rec.get("trap_at", Vector3(INF, INF, INF))) > 1.0:
 		rec["trap_at"] = pos
 		rec["trap_since"] = t
@@ -1695,16 +1696,11 @@ func _check_trapped(delta: float) -> void:
 		return
 	if t - float(rec["trap_since"]) < STUCK_STILL or (id == 1 and main.player.linger_left > 0.0) or Ladders.near(get_tree(), pos):
 		return   # (by a ladder: a loft or a cellar it leads to isn't a trap)
-	var body := []
-	if id == 1:
-		body = Unstick.body_of(main.player.shape_node, main.player.global_position, main.player._form_height)
-	elif remotes.has(rec["eid"]) and is_instance_valid(remotes[rec["eid"]]):
-		var r = remotes[rec["eid"]]
-		body = Unstick.body_of(r._shape, r.global_position, r._plate_h - 0.35)
+	var body := _stuck_body(id, rec)
 	if body.is_empty():
 		return
 	var space: PhysicsDirectSpaceState3D = main.get_viewport().world_3d.direct_space_state
-	var how := Unstick.how_trapped(space, body[0], body[1], pos, body[2])
+	var how := Unstick.how_trapped(space, body[0], body[1], pos, body[2], body[3])
 	if rec.get("loading", false) or how == Unstick.FREE or (how == Unstick.NOOK and t - float(rec.get("struggle_at", -100.0)) > STUCK_STRUGGLE):
 		rec["trap_count"] = 0
 		rec["trap_since"] = t   # (looked: not again for STUCK_STILL s)
@@ -1713,7 +1709,7 @@ func _check_trapped(delta: float) -> void:
 	if rec["trap_count"] < 2:
 		return
 	rec["trap_count"] = 0
-	var to = Unstick.way_out(space, body[0], body[1], pos)
+	var to = Unstick.way_out(space, body[0], body[1], pos, body[3], main.EDGE)
 	if to == null:
 		to = main.rescue_spot(rec["role"])
 	print("[host] %s was shut inside something at %s: moved out to %s (%s)" % [rec["name"], _short(pos), _short(to), "a closed room" if how == Unstick.ROOM else "wedged, and pushing"])
@@ -1726,7 +1722,52 @@ func _check_trapped(delta: float) -> void:
 		s_unstuck.rpc_id(id)
 
 
-# Our own keys are held and we're getting nowhere (player.trying_to_get_out): said now and then while it lasts. It only
+# The host's own copy of somebody's body, for unstick.gd: [shape, how it sits, height, itself (never in its own way)].
+func _stuck_body(id: int, rec: Dictionary) -> Array:
+	var r = main.player if id == 1 else remotes.get(rec["eid"])
+	if not is_instance_valid(r):
+		return []
+	var body := Unstick.body_of(r.shape_node, r.global_position, r._form_height) if id == 1 else Unstick.body_of(r._shape, r.global_position, r._plate_h - 0.35)
+	if not body.is_empty():
+		body.append([r.get_rid()])
+	return body
+
+
+# Held fast between two solid things out in the open (unstick.gd `wedged`): nothing shuts them in, so the look above says
+# they're free. Everybody is watched, not one in turn: who has said they are pushing all this while (c_struggle, about once
+# a second; STRUGGLE_GAP allows for a pause or a lost word) and hasn't moved a hand's width. Their word only makes the host
+# try the body itself, every way there is; if that can't move, it goes to the nearest spot it could have hopped to.
+const STRUGGLE_GAP := 2.5
+
+
+func _free_wedged(ids: Array, t: float) -> void:
+	for id: int in ids:
+		var rec: Dictionary = peers[id]
+		var pos: Vector3 = rec["pos"]
+		if pos.distance_to(rec.get("wedge_at", Vector3(INF, INF, INF))) > Unstick.WEDGE_STILL or t - float(rec.get("struggle_at", -100.0)) > STRUGGLE_GAP \
+				or rec.get("loading", false) or (id == 1 and main.player.linger_left > 0.0) or Ladders.near(get_tree(), pos):
+			rec["wedge_at"] = pos
+			rec["wedge_since"] = t
+			continue
+		if t - float(rec["wedge_since"]) < Unstick.WEDGE_PUSH:
+			continue
+		rec["wedge_since"] = t   # (looked: not again for as long)
+		var body := _stuck_body(id, rec)
+		var world: World3D = main.get_viewport().world_3d
+		if body.is_empty() or not Unstick.wedged(world, body[0], body[1], pos, body[3]):
+			continue
+		var to = Unstick.pull_free(world, body[0], body[1], pos, body[3], main.EDGE)
+		if to == null:
+			to = main.rescue_spot(rec["role"])
+		print("[host] %s was wedged between things at %s, and pushing: moved out to %s" % [rec["name"], _short(pos), _short(to)])
+		teleport_player(id, to)
+		if id == 1:
+			main.unstuck_note()
+		else:
+			s_unstuck.rpc_id(id)
+
+
+# Our own keys are held and we're getting nowhere (player.pushing_now): said now and then while it lasts. It only
 # makes the host look; the host decides.
 func on_local_struggle() -> void:
 	if is_host:

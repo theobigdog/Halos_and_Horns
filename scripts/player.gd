@@ -1225,6 +1225,12 @@ func trying_to_get_out() -> bool:
 	return _struggled >= STRUGGLE_FOR
 
 
+# ...and this very moment, not in a pause. (Counting how long somebody has been at it goes by this: `_struggled` lasts
+# STRUGGLE_REST s after the keys are let go, and a demon who gave a nook one push and then sat still is hiding.)
+func pushing_now() -> bool:
+	return _struggled >= STRUGGLE_FOR and _struggle_rest <= 0.0
+
+
 func _note_struggle(delta: float, moved: Vector3) -> void:
 	if _move_dir == Vector2.ZERO or frozen:
 		_struggle_rest += delta
