@@ -1818,32 +1818,52 @@ static func _panels(st: SurfaceTool, at: Vector3, w: float, h: float, n: int, ou
 		panel(st, Transform3D(Basis(), at + Vector3(-w * 0.5 + stile + pw * 0.5 + i * (pw + stile), 0, 0)), pw, h, [[0.0, out], [0.0, 0.003], [0.008, 0.0015], [0.034, out - 0.0045, 0.4], [0.036, out - 0.0032, 0.2]], OAK.lightened(0.03), fposmod(0.1 + i * 0.43, 1.0), h > pw)
 
 
+const QUILT_TOP := 0.5035
+const QUILT_BEND := 0.032   # (how round it goes over the mattress's edges)
+const QUILT_LOW := 0.327
+# The turned-down sheet, seen from the side: [metres from the quilt's end, how far off the quilt].
+const TURNDOWN := [[-0.03, 0.002], [-0.043, 0.014], [-0.034, 0.031], [0.0, 0.0365], [0.05, 0.0375], [0.092, 0.036], [0.0925, 0.036], [0.1065, 0.0355], [0.107, 0.0355], [0.128, 0.032], [0.138, 0.022], [0.136, 0.008]]
+
+
+# From the middle of a quilt on a bed W wide to its hem, along the cloth.
+static func _quilt_half(W: float) -> float:
+	return W * 0.5 - 0.0385 - QUILT_BEND + QUILT_BEND * PI * 0.5 + (QUILT_TOP - QUILT_BEND - QUILT_LOW)
+
+
+# A place on a made bed's quilt, s metres across from the middle, at z; and which way is out there.
+static func _on_bed(s: float, z: float, W: float) -> Array:
+	var hx := W * 0.5 - 0.0385
+	var flat := hx - QUILT_BEND
+	var arc := QUILT_BEND * PI * 0.5
+	var a := absf(s)
+	var sg := signf(s)
+	if a <= flat:
+		return [Vector3(s, QUILT_TOP, z), Vector3.UP]
+	if a <= flat + arc:
+		var t := (a - flat) / QUILT_BEND
+		return [Vector3(sg * (flat + sin(t) * QUILT_BEND), QUILT_TOP - QUILT_BEND + cos(t) * QUILT_BEND, z), Vector3(sg * sin(t), cos(t), 0)]
+	var dn := a - flat - arc
+	var hang := dn / (QUILT_TOP - QUILT_BEND - QUILT_LOW)
+	return [Vector3(sg * (hx + hang * (0.0035 + 0.0045 * sin(z * 13.0 + sg))), QUILT_TOP - QUILT_BEND - dn + 0.006 * hang * sin(z * 9.0 + 1.0 + sg), z), Vector3(sg, 0, 0)]
+
+
+# The four cloths a quilt is pieced from.
+static func _patches(col: Color) -> Array:
+	return [_col(col, 1.0), _col(col.lightened(0.34), 0.0), _col(col.darkened(0.12), 1.0), _col(Color(0.93, 0.89, 0.78), 1.0)]
+
+
 # A patchwork quilt over the mattress and down both its sides (Blanket0), and the sheet turned down over its top (Blanket1).
 static func _quilt(k: Dictionary, W: float, z0: float, z1: float, col: Color) -> void:
-	var hx := W * 0.5 - 0.0385
-	var top := 0.5035
-	var rr := 0.032
-	var flat := hx - rr
-	var arc := rr * PI * 0.5
-	var low := 0.327
-	var half := flat + arc + (top - rr - low)
-	# a place on it: s metres across from the middle, z; and which way is out there
-	var lie := func(s: float, z: float) -> Array:
-		var a := absf(s)
-		var sg := signf(s)
-		if a <= flat:
-			return [Vector3(s, top, z), Vector3.UP]
-		if a <= flat + arc:
-			var t := (a - flat) / rr
-			return [Vector3(sg * (flat + sin(t) * rr), top - rr + cos(t) * rr, z), Vector3(sg * sin(t), cos(t), 0)]
-		var dn := a - flat - arc
-		var hang := dn / (top - rr - low)
-		return [Vector3(sg * (hx + hang * (0.0035 + 0.0045 * sin(z * 13.0 + sg))), top - rr - dn + 0.006 * hang * sin(z * 9.0 + 1.0 + sg), z), Vector3(sg, 0, 0)]
+	var top := QUILT_TOP
+	var arc := QUILT_BEND * PI * 0.5
+	var flat := W * 0.5 - 0.0385 - QUILT_BEND
+	var half := _quilt_half(W)
+	var lie := _on_bed.bind(W)
 	var st := FK.s(k, "h_figured:Blanket0")
 	var nc := roundi(half * 2.0 / 0.235)
 	var nr := roundi((z1 - z0) / 0.225)
 	var cuts := [0.0, 0.14, 0.5, 0.86, 1.0]
-	var tones := [_col(col, 1.0), _col(col.lightened(0.34), 0.0), _col(col.darkened(0.12), 1.0), _col(Color(0.93, 0.89, 0.78), 1.0)]
+	var tones := _patches(col)
 	for i in nc:
 		for j in nr:
 			var s0 := lerpf(-half, half, float(i) / nc)
@@ -1867,13 +1887,257 @@ static func _quilt(k: Dictionary, W: float, z0: float, z1: float, col: Color) ->
 			hem.append((lie.call(sg * half, lerpf(z0, z1, i / 18.0)) as Array)[0])
 		cord(st, hem, 0.0058, _col(col.darkened(0.38), 1.0), Vector3(sg, 0, 0), 5, true, false)
 	var sh := FK.s(k, "h_cloth:Blanket1")
-	var prof := [[-0.03, 0.002], [-0.043, 0.014], [-0.034, 0.031], [0.0, 0.0365], [0.05, 0.0375], [0.092, 0.036], [0.0925, 0.036], [0.1065, 0.0355], [0.107, 0.0355], [0.128, 0.032], [0.138, 0.022], [0.136, 0.008]]
+	var prof := TURNDOWN
 	skin(sh, prof.size() - 1, 40, func(i: int, j: int) -> Array:
 		var s := lerpf(-half, half, j / 40.0) * 0.995
 		var l: Array = lie.call(s, z0 + float(prof[i][0]) + 0.004 * sin(s * 7.0) * smoothstep(-0.03, 0.1, prof[i][0]))
 		var ripple := 0.0026 * sin(s * 31.0 + float(prof[i][0]) * 40.0) + 0.0016 * sin(s * 67.0 - float(prof[i][0]) * 25.0)
 		var stripe := i in [6, 7]
 		return [(l[0] as Vector3) + (l[1] as Vector3) * (float(prof[i][1]) + ripple * smoothstep(0.01, 0.03, prof[i][1])), col.darkened(0.1) if stripe else LINEN.darkened(0.12 * smoothstep(0.03, 0.005, prof[i][1])), Vector2(s, prof[i][0] + float(prof[i][1]))], Vector3.LEFT, 0.4)
+
+
+# An unmade bed's quilt and sheet, for prop_animator.gd: [the quilt, the sheet], or nothing for a bed that has none. Each is
+# made as the bed is made up, with one blend shape, "thrown", that is the same cloth flung toward the foot. Where every
+# corner of it comes to rest is in quilt_rumples.gd (tools/rumple_quilts.py really throws it); the cuts here must match its.
+const QUILT_S := [0.0, 0.19, 0.5, 0.81, 1.0]
+const QUILT_Z := [0.0, 0.15, 0.38, 0.62, 0.85, 1.0]
+const SHEET_Z := [0.0, 0.055, 0.115, 0.18, 0.26, 0.345, 0.44, 0.56, 0.76, 1.1]
+
+static func rumpled(id: String) -> Array:
+	var at: Dictionary = load("res://scripts/quilt_rumples.gd").AT
+	if not at.has(id):
+		return []
+	return RM._cached("home_rumpled_" + id, func() -> Array:
+		var W := 2.33 if "double" in id else 1.2
+		return [_thrown_quilt(at[id]["quilt"], W, -1.125 + 0.62, 1.125 - 0.074, BLUE), _thrown_sheet(at[id]["sheet"], W, -1.125 + 0.62, BLUE)])
+
+
+# The places packed by tools/rumple_quilts.py, a row of them for each step across the bed, and which way is out at each.
+static func _places(text: String, along: int, unit: float) -> Array:
+	var raw := Marshalls.base64_to_raw(text)
+	var at := []
+	var top := Vector3i(raw.decode_s16(0), raw.decode_s16(2), raw.decode_s16(4))
+	var p := 6
+	while p < raw.size():
+		var row := []
+		var q := top
+		for j in along:
+			q += Vector3i(raw.decode_s8(p), raw.decode_s8(p + 1), raw.decode_s8(p + 2))
+			p += 3
+			if j == 0:
+				top = q
+			row.append(Vector3(q) * unit)
+		at.append(row)
+	var out := []
+	for i in at.size():
+		var row := []
+		for j in along:
+			var ds: Vector3 = at[mini(i + 1, at.size() - 1)][j] - at[maxi(i - 1, 0)][j]
+			var dz: Vector3 = at[i][mini(j + 1, along - 1)] - at[i][maxi(j - 1, 0)]
+			var n := dz.cross(ds)
+			row.append(n.normalized() if n.length() > 0.000001 else Vector3.UP)
+		out.append(row)
+	return [at, out]
+
+
+# A smooth grid of corners in both its shapes: at.call(i, j) -> [made place, thrown place, colour, uv]. It faces up when i
+# goes to the right and j toward you. `some`: which of its squares are wanted.
+static func _both(m: Dictionary, rows: int, cols: int, at: Callable, seed: float, flip := false, some := Callable()) -> void:
+	var v: PackedVector3Array = m["v"]
+	var v2: PackedVector3Array = m["v2"]
+	var n: PackedVector3Array = m["n"]
+	var n2: PackedVector3Array = m["n2"]
+	var tris: PackedInt32Array = m["i"]
+	var num := PackedInt32Array()
+	num.resize((rows + 1) * (cols + 1))
+	num.fill(-1)
+	for i in rows:
+		for j in cols:
+			if some.is_valid() and not some.call(i, j):
+				continue
+			var q := PackedInt32Array([i * (cols + 1) + j, (i + 1) * (cols + 1) + j, (i + 1) * (cols + 1) + j + 1, i * (cols + 1) + j + 1])
+			for k in 4:
+				var key := q[k]
+				if num[key] < 0:
+					num[key] = v.size()
+					var one: Array = at.call(key / (cols + 1), key % (cols + 1))
+					v.append(one[0])
+					v2.append(one[1])
+					n.append(Vector3.ZERO)
+					n2.append(Vector3.ZERO)
+					m["c"].append(one[2])
+					m["uv"].append(one[3])
+					m["uv2"].append(Vector2(0.0, seed))
+				q[k] = num[key]
+			# (bent along its shorter diagonal, so a fold running askew has no teeth)
+			var o := 0 if v2[q[0]].distance_squared_to(v2[q[2]]) <= v2[q[1]].distance_squared_to(v2[q[3]]) else 1
+			for t in 2:
+				var a := q[o]
+				var b := q[(o + 1 + t) % 4]
+				var c := q[(o + 2 + t) % 4]
+				if flip:
+					tris.append_array([a, c, b])
+				else:
+					tris.append_array([a, b, c])
+				var up := (v[c] - v[a]).cross(v[b] - v[a]) * (-1.0 if flip else 1.0)
+				var up2 := (v2[c] - v2[a]).cross(v2[b] - v2[a]) * (-1.0 if flip else 1.0)
+				for k: int in [a, b, c]:
+					n[k] += up
+					n2[k] += up2
+	m["v"] = v
+	m["v2"] = v2
+	m["n"] = n
+	m["n2"] = n2
+	m["i"] = tris
+
+
+static func _both_mesh(m: Dictionary) -> ArrayMesh:
+	for key: String in ["n", "n2"]:
+		var n: PackedVector3Array = m[key]
+		for i in n.size():
+			n[i] = n[i].normalized() if n[i].length_squared() > 1e-18 else Vector3.UP
+		m[key] = n
+	var made := []
+	made.resize(Mesh.ARRAY_MAX)
+	made[Mesh.ARRAY_VERTEX] = m["v"]
+	made[Mesh.ARRAY_NORMAL] = m["n"]
+	made[Mesh.ARRAY_COLOR] = PackedColorArray(m["c"])
+	made[Mesh.ARRAY_TEX_UV] = PackedVector2Array(m["uv"])
+	made[Mesh.ARRAY_TEX_UV2] = PackedVector2Array(m["uv2"])
+	made[Mesh.ARRAY_INDEX] = m["i"]
+	var mesh := ArrayMesh.new()
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	mesh.add_blend_shape("thrown")
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made, [[m["v2"], m["n2"], null]])
+	return mesh
+
+
+static func _both_new() -> Dictionary:
+	return {"v": PackedVector3Array(), "v2": PackedVector3Array(), "n": PackedVector3Array(), "n2": PackedVector3Array(), "c": [], "uv": [], "uv2": [], "i": PackedInt32Array()}
+
+
+static func _thrown_quilt(text: String, W: float, z0: float, z1: float, col: Color) -> ArrayMesh:
+	var half := _quilt_half(W)
+	var nc := roundi(half * 2.0 / 0.235)
+	var nr := roundi((z1 - z0) / 0.225)
+	var across := QUILT_S.size() - 1
+	var along := QUILT_Z.size() - 1
+	var ns := nc * across
+	var nz := nr * along
+	var got := _places(text, nz + 1, 0.0007)
+	var at: Array = got[0]
+	var out: Array = got[1]
+	var s_of := func(i: int) -> float: return lerpf(-half, half, (i / across + float(QUILT_S[i % across])) / nc)
+	var z_of := func(j: int) -> float: return lerpf(z0, z1, (j / along + float(QUILT_Z[j % along])) / nr)
+	var bed := []   # (the same corners made up)
+	for i in ns + 1:
+		var row := []
+		for j in nz + 1:
+			row.append(_on_bed(s_of.call(i), z_of.call(j), W))
+		bed.append(row)
+	var m := _both_new()
+	var tones := _patches(col)
+	for pi in nc:
+		for pj in nr:
+			var c: Color = tones[(pi + 2 * pj) % 4]
+			_both(m, across, along, func(a: int, b: int) -> Array:
+				var i := pi * across + a
+				var j := pj * along + b
+				var l: Array = bed[i][j]
+				var puff := pow(maxf(sin(PI * float(QUILT_S[a])) * sin(PI * float(QUILT_Z[b])), 0.0), 0.55)
+				var up := 0.0125 * puff - 0.0005
+				return [(l[0] as Vector3) + (l[1] as Vector3) * up, (at[i][j] as Vector3) + (out[i][j] as Vector3) * up, _col(c.darkened(0.3 * (1.0 - smoothstep(0.0, 0.5, puff))), c.a),
+						Vector2((float(QUILT_S[a]) - 0.5) * half * 2.0 / nc, (float(QUILT_Z[b]) - 0.5) * (z1 - z0) / nr)], fposmod(0.13 * pi + 0.29 * pj, 1.0))
+	# its lining, where it is turned over or stands off the bed near its hem
+	var under := _col(col.lightened(0.45), 0.0)
+	_both(m, ns, nz, func(i: int, j: int) -> Array:
+		var l: Array = bed[i][j]
+		return [(l[0] as Vector3) - (l[1] as Vector3) * 0.006, (at[i][j] as Vector3) - (out[i][j] as Vector3) * 0.006, under, Vector2(s_of.call(i), z_of.call(j))], 0.6, true,
+			func(i: int, j: int) -> bool:
+				var least := 1.0
+				for q: Vector3 in [out[i][j], out[i + 1][j], out[i][j + 1], out[i + 1][j + 1]]:
+					least = minf(least, q.y)
+				return least < 0.05 or j < 1 or ((i < 2 or i > ns - 3) and (at[i][j] as Vector3).y > 0.5))
+	# the hem round its three loose sides
+	var hem := []
+	for j in range(nz, 0, -1):
+		hem.append([0, j])
+	for i in ns:
+		hem.append([i, 0])
+	for j in nz + 1:
+		hem.append([ns, j])
+	var edge := _col(col.darkened(0.38), 1.0)
+	var run := 0.0
+	var rings := []
+	for h in hem.size():
+		var made := []
+		for g: int in [maxi(h - 1, 0), h, mini(h + 1, hem.size() - 1)]:
+			made.append(bed[hem[g][0]][hem[g][1]])
+		var i: int = hem[h][0]
+		var j: int = hem[h][1]
+		var a: Array = hem[maxi(h - 1, 0)]
+		var b: Array = hem[mini(h + 1, hem.size() - 1)]
+		var ring := []
+		var t1: Vector3 = ((made[2][0] as Vector3) - made[0][0]).normalized()
+		var t2: Vector3 = ((at[b[0]][b[1]] as Vector3) - at[a[0]][a[1]]).normalized()
+		var sd1: Vector3 = t1.cross(made[1][1]).normalized()
+		var sd2: Vector3 = t2.cross(out[i][j]).normalized()
+		run += ((made[1][0] as Vector3) - made[0][0]).length()
+		for k in 4:
+			var w := TAU * k / 3.0 + 0.5
+			ring.append([(made[1][0] as Vector3) + (sd1 * cos(w) + sd1.cross(t1) * sin(w)) * 0.0066, (at[i][j] as Vector3) + (sd2 * cos(w) + sd2.cross(t2) * sin(w)) * 0.0085, edge, Vector2(run, k * 0.014)])
+		rings.append(ring)
+	_both(m, rings.size() - 1, 3, func(i: int, j: int) -> Array: return rings[i][j], 0.3, true)
+	var flat := W * 0.5 - 0.0385 - QUILT_BEND   # (tucked in at the foot)
+	_both(m, 4, 1, func(i: int, j: int) -> Array:
+		var p := Vector3(lerpf(-flat, flat, i / 4.0), QUILT_TOP - 0.06 * j, z1)
+		return [p, p, _col(col.darkened(0.25), 1.0), Vector2(p.x, 0.06 * j)], 0.5)
+	return _both_mesh(m)
+
+
+# How far across the bed the i-th of a sheet's n + 1 corners lies: two on each bend over the mattress's edge, the rest even.
+static func _sheet_s(i: int, n: int, W: float) -> float:
+	var e := mini(i, n - i)
+	var flat := W * 0.5 - 0.0385 - QUILT_BEND
+	var s := _quilt_half(W) * 0.995 if e == 0 else (flat + QUILT_BEND * PI * 0.5 if e == 1 else (flat - 0.015) * (1.0 - 2.0 * (e - 2) / (n - 4)))
+	return s if i * 2 > n else -s
+
+
+static func _thrown_sheet(text: String, W: float, z0: float, col: Color) -> ArrayMesh:
+	var got := _places(text, SHEET_Z.size(), 0.0028)
+	var at: Array = got[0]
+	var out: Array = got[1]
+	var ns := at.size() - 1
+	var fold := z0 - 0.043
+	var m := _both_new()
+	# what lay under the quilt, bared
+	_both(m, ns, SHEET_Z.size() - 1, func(i: int, j: int) -> Array:
+		var s := _sheet_s(i, ns, W)
+		var l := _on_bed(s, fold + float(SHEET_Z[j]), W)
+		return [(l[0] as Vector3) - (l[1] as Vector3) * 0.012, at[i][j], LINEN.darkened(0.04), Vector2(s, SHEET_Z[j])], 0.4, false,
+			func(i: int, j: int) -> bool:   # (not well in under the quilt, where it lies flat)
+				for a in range(maxi(i - 1, 0), mini(i + 2, ns) + 1):
+					for b in range(maxi(j - 1, 0), mini(j + 2, SHEET_Z.size() - 1) + 1):
+						if absf((at[a][b] as Vector3).y - 0.4825) > 0.0015:
+							return true
+				return false)
+	# and its end, still turned down
+	var rows := [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
+	_both(m, ns, rows.size() - 1, func(i: int, k: int) -> Array:
+		var r: int = rows[k]
+		var s := _sheet_s(i, ns, W)
+		var p: Array = TURNDOWN[r]
+		var l := _on_bed(s, z0 + float(p[0]) + 0.004 * sin(s * 7.0) * smoothstep(-0.03, 0.1, p[0]), W)
+		var ripple := (0.0026 * sin(s * 31.0 + float(p[0]) * 40.0) + 0.0016 * sin(s * 67.0 - float(p[0]) * 25.0)) * smoothstep(0.01, 0.03, p[1])
+		var d := clampf(float(p[0]) + 0.043 + 0.014 * sin(s * 5.0 + 1.0) * smoothstep(0.0, 0.1, p[0]), 0.0, SHEET_Z[3])
+		var j := 0
+		while j < 2 and d > float(SHEET_Z[j + 1]):
+			j += 1
+		var f := inverse_lerp(SHEET_Z[j], SHEET_Z[j + 1], d)
+		var q := (at[i][j] as Vector3).lerp(at[i][j + 1], f) + (out[i][j] as Vector3).lerp(out[i][j + 1], f) * (0.0025 + 0.42 * float(p[1]) + ripple * 1.5)
+		q.x = clampf(q.x, -W * 0.5 - 0.003, W * 0.5 + 0.003)
+		return [(l[0] as Vector3) + (l[1] as Vector3) * (float(p[1]) + ripple), q, col.darkened(0.1) if r in [6, 7] else LINEN.darkened(0.12 * smoothstep(0.03, 0.005, p[1])), Vector2(s, float(p[0]) + float(p[1]))], 0.4)
+	return _both_mesh(m)
 
 
 # ---------------------------------------------------------------- 69: rugs

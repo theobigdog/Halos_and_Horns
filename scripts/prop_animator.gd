@@ -1284,6 +1284,8 @@ func _bed(unmade: bool) -> void:
 					* Transform3D(Basis.IDENTITY, -c) * home
 		_move(mi, target, "pillow%d" % i)
 		i += 1
+	if _rumple(unmade):
+		return
 	i = 0
 	var lump_col := Color(0.6, 0.6, 0.6)
 	var bed := AABB()
@@ -1325,6 +1327,51 @@ func _bed(unmade: bool) -> void:
 	for mi in _p.get("lumps", []):
 		var t := _tween("lump%d" % mi.get_index())
 		t.tween_property(mi, "scale", mi.get_meta("size") if unmade else Vector3.ONE * 0.01, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+# The home beds' quilt and sheet really fly to the foot in folds: cloth that starts out as the made-up one and is blended
+# over to where it lands (finish_home.gd `rumpled`). It stands in for the made-up one until the bed is made again.
+func _rumple(unmade: bool) -> bool:
+	if not _p.has("rumpled"):
+		var meshes: Array = load("res://scripts/finish_home.gd").rumpled(id)
+		var made := []
+		for n: String in ["Blanket0", "Blanket1"]:
+			for mi: MeshInstance3D in _p["blankets"]:
+				if mi.name == n:
+					made.append(mi)
+		var cloths := []
+		if meshes.size() == 2 and made.size() == 2:
+			for k in 2:
+				var c := MeshInstance3D.new()
+				c.name = "Rumpled%d" % k
+				c.mesh = meshes[k]
+				c.transform = made[k].transform
+				c.visible = false
+				add_child(c)
+				cloths.append(c)
+		_p["rumpled"] = cloths
+		_p["made"] = made
+	var cloths: Array = _p["rumpled"]
+	if cloths.is_empty():
+		return false
+	var made: Array = _p["made"]
+	if not unmade and not cloths[0].visible:
+		return true
+	for k in 2:   # (its colour and wear as they are now)
+		cloths[k].material_override = made[k].material_override
+		cloths[k].material_overlay = made[k].material_overlay
+		cloths[k].visible = true
+		made[k].visible = false
+	var t := _tween("rumple")
+	t.tween_method(func(f: float):
+		for c: MeshInstance3D in cloths:
+			c.set_blend_shape_value(0, f), cloths[0].get_blend_shape_value(0), 1.0 if unmade else 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not unmade:
+		t.tween_callback(func():
+			for k in 2:
+				made[k].visible = true
+				cloths[k].visible = false)
+	return true
 
 
 func _move(mi: Node3D, target: Transform3D, key: String, secs := 0.35) -> void:
