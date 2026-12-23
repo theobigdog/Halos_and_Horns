@@ -26,6 +26,7 @@ const K = preload("res://scripts/kitchen_food.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const FF = preload("res://scripts/fine_food.gd")
 const FW = preload("res://scripts/fine_ware.gd")
+const DF = preload("res://scripts/finish_dungeon_furniture.gd")   # (the furniture, box and trunks since Dec 23)
 
 # The switch for the whole set (Ted, Nov 28, while it was being built: "when those are finished, please go ahead
 # and push a release"). Turn it off and the game is back on the KayKit dungeon props
@@ -328,32 +329,24 @@ static func g_keg(k: Dictionary, xf: Transform3D, r := 0.6, len := 1.36) -> void
 # ---------------------------------------------------------------- boxes, crates, trunks
 
 # An iron-bound box, its bottom middle on xf: boards on every face, an iron angle along every edge, riveted.
-static func g_box(k: Dictionary, xf: Transform3D, s: float, col := OAK_L) -> void:
-	var e := maxf(s * 0.085, 0.045)   # how wide the edge irons are
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		P.hbox(t, Vector3(0, s * 0.5, 0), Vector3(s - 0.03, s - 0.03, s - 0.03), col.darkened(0.25))
-		var n := 4
-		for face in 6:
-			var b: Basis = [Basis(), Basis(Vector3.UP, PI * 0.5), Basis(Vector3.UP, PI), Basis(Vector3.UP, -PI * 0.5), Basis(Vector3.RIGHT, -PI * 0.5), Basis(Vector3.RIGHT, PI * 0.5)][face]
-			for i in n:
-				var bw := (s - e) / n
-				var shade := col.darkened(0.05 * ((i + face) % 3))
-				P.sb(t, Vector3(0, s * 0.5, 0) + b * Vector3(-(s - e) * 0.5 + bw * (i + 0.5), 0.0, s * 0.5 - 0.012), Vector3(bw - 0.008, s - e, 0.022), 0.006, shade, b, 1))
-	_in(k, "iron", xf, func(t: SurfaceTool):
-		var h := s * 0.5
-		for a in 3:   # the twelve edges: four along each axis
-			for u: float in [-1.0, 1.0]:
-				for v: float in [-1.0, 1.0]:
-					var c := Vector3.ZERO
-					var size := Vector3(e, e, e)
-					c[(a + 1) % 3] = u * (h - e * 0.5 + 0.004)
-					c[(a + 2) % 3] = v * (h - e * 0.5 + 0.004)
-					size[a] = s + 0.008
-					P.hbox(t, c + Vector3(0, h, 0), size, IRON)
-		for sx: float in [-1.0, 1.0]:   # rivets down the front and back edges
-			for sz: float in [-1.0, 1.0]:
-				for j in 3:
-					_rivet(t, Vector3(sx * (h - e * 0.5), s * (0.2 + 0.3 * j), sz * (h + 0.008)), Vector3(0, 0, sz), 0.016))
+static func g_box(k: Dictionary, xf: Transform3D, s: float, col := DF.OAK_L, lod := 0) -> void:
+	FK.place(k, xf, func(kk: Dictionary) -> void: DF.box(kk, s, col, lod))
+
+
+# A trunk made by make(body, lid) on xf: the body where it stands, the lid's meshes each a part of its own named `lid`..., all hung on
+# the back edge at the seam (hinge), or built in where `lid` is "".
+static func _trunk(k: Dictionary, xf: Transform3D, hinge: Vector3, lid: String, make: Callable) -> void:
+	var body := {}
+	var top := {}
+	make.call(body, top)
+	FK.place(k, xf, func(kk: Dictionary) -> void: kk.merge(body))
+	if lid == "":
+		FK.place(k, xf * Transform3D(Basis(), hinge), func(kk: Dictionary) -> void: kk.merge(top))
+		return
+	for b: String in top:
+		var part := lid + "_" + b.trim_prefix("x_")
+		k["@" + part] = xf * hinge
+		FK.place(k, Transform3D(xf.basis, Vector3.ZERO), func(kk: Dictionary) -> void: kk[b] = top[b], part)
 
 
 # A chest or trunk on xf: a boarded box bound with iron straps, a lock plate, ring handles, and a barrel lid.
@@ -549,6 +542,9 @@ static func g_key(k: Dictionary, xf: Transform3D, len := 0.62, gilt := false) ->
 
 # An oak table on xf: a thick boarded top on four square legs joined by rails; `runner`: a linen cloth down it.
 static func g_table(k: Dictionary, xf: Transform3D, w: float, d: float, h := 0.75, runner := false, pegs := true) -> void:
+	if w < 1.0:
+		FK.place(k, xf, func(kk: Dictionary) -> void: DF.table_small(kk, w, d, h, pegs))
+		return
 	_in(k, "wood", xf, func(t: SurfaceTool):
 		var tt := 0.07
 		_planks(t, Vector3(0, h - tt * 0.5, 0), Vector3(w, tt, d), maxi(3, int(roundf(w / 0.3))), OAK_L, false, int(w * 10.0 + d))
@@ -875,6 +871,9 @@ static func _compose(k: Dictionary, name: String) -> void:
 	if name.begins_with("trunk_"):
 		var sz: Vector3 = {"large": Vector3(1.12, 0.75, 0.97), "medium": Vector3(0.71, 0.55, 0.66), "small": Vector3(0.51, 0.36, 0.44)}[name.get_slice("_", 1)]
 		var kind := name.get_slice("_", 2)
+		if kind == "C":
+			_trunk(k, here, Vector3(0, sz.y * 0.56, -sz.z * 0.5), "trunk_lid", func(b: Dictionary, l: Dictionary) -> void: DF.trunk_hide(b, l, sz.x, sz.y, sz.z))
+			return
 		g_trunk(k, here, sz.x, sz.y, sz.z, GREY_WOOD if kind == "B" else Color(0.55, 0.33, 0.21), 3 if kind == "C" else 2, IRON, "trunk_lid")
 		return
 	match name:
@@ -904,14 +903,14 @@ static func _compose(k: Dictionary, name: String) -> void:
 		"box_large": g_box(k, here, 1.12)
 		"box_small": g_box(k, here, 0.75)
 		"box_small_decorated":
-			g_box(k, _t(Vector3(-0.16, 0, -0.16)), 0.75)
+			g_box(k, _t(Vector3(-0.16, 0, -0.16)), 0.75, DF.OAK_L, 1)
 			g_trunk(k, _t(Vector3(-0.2, 0.75, -0.2), 0.3), 0.51, 0.36, 0.44, Color(0.55, 0.33, 0.21))
 			g_coins(k, _t(Vector3(0.1, 0.75, 0.02)), [[0.0, 0.0, 7]], 0, 2)
 			g_coins(k, _t(Vector3(0.36, 0, 0.3)), [[0.0, 0.0, 9], [-0.2, 0.1, 5], [0.08, -0.24, 12]], 0, 3)
 		"box_stacked":
-			g_box(k, _t(Vector3(-0.7, 0, -0.75)), 1.12)
-			g_box(k, _t(Vector3(-0.72, 1.12, -0.72), 0.2), 1.12)
-			g_box(k, _t(Vector3(-0.85, 0, 0.5), -0.15), 0.75)
+			g_box(k, _t(Vector3(-0.7, 0, -0.75)), 1.12, DF.OAK_L, 1)
+			g_box(k, _t(Vector3(-0.72, 1.12, -0.72), 0.2), 1.12, DF.OAK_L, 1)
+			g_box(k, _t(Vector3(-0.85, 0, 0.5), -0.15), 0.75, DF.OAK_L, 1)
 			g_barrel(k, _t(Vector3(0.6, 0, -0.55)), 0.62, 1.38)
 			g_barrel(k, _t(Vector3(0.75, 0, 0.75)), 0.34, 0.7)
 			g_trunk(k, _t(Vector3(-0.8, 0.75, 0.5), 0.4), 0.71, 0.55, 0.66, GREY_WOOD)
@@ -922,7 +921,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 			g_crate(k, _t(Vector3(-0.15, 0, -0.15)), 1.1, 0.5, 1.1)
 			g_crate(k, _t(Vector3(-0.2, 0.5, -0.2), 0.35), 1.0, 0.5, 1.0)
 			g_crate(k, _t(Vector3(-0.18, 1.0, -0.18), -0.2), 0.8, 0.4, 0.8)
-			g_box(k, _t(Vector3(0.45, 0, 0.5), 0.2), 0.6)
+			g_box(k, _t(Vector3(0.45, 0, 0.5), 0.2), 0.6, DF.OAK_L, 1)
 			g_bottle(k, _t(Vector3(-0.1, 1.05, -0.15), 0.0, 0.8), "A", "brown")
 			g_bottle(k, _t(Vector3(-0.42, 0, 0.6), 0.9), "C", "brown")
 		"bed_frame": g_bed(k, here)
@@ -932,7 +931,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 			g_table(k, _t(Vector3(0.6, 0, -0.75)), 0.6, 0.6, 0.62)
 			k["flames"] = [g_candle(k, _t(Vector3(0.52, 0.62, -0.82)), 0.06, 0.42)]
 			g_bottle(k, _t(Vector3(0.72, 0.62, -0.66), 0.5, 0.7), "A", "brown")
-			g_box(k, _t(Vector3(0.62, 0, 0.35), 0.1), 0.45)
+			g_box(k, _t(Vector3(0.62, 0, 0.35), 0.1), 0.45, DF.OAK_L, 1)
 			g_plate(k, _t(Vector3(0.62, 0.45, 0.35), 0.0, 0.55))
 		"candle", "candle_lit": k["flames"] = [g_candle(k, here, 0.11, 0.6)]
 		"candle_melted": k["flames"] = [g_candle(k, here, 0.07, 0.42, true)]
