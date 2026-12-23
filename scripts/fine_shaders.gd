@@ -657,6 +657,7 @@ void fragment() {
 			col = mix(col, base * vec3(0.36, 0.3, 0.26), has * (1.0 - smoothstep(0.7, 1.5, kr)) * 0.85);
 			col = mix(col, base * vec3(0.4, 0.35, 0.31), smoothstep(0.02, 0.6, edge) * (1.0 - 0.8 * rub) * 0.55);   // (dirt that gathers just in from an edge)
 			col = mix(col, base * vec3(1.1, 1.08, 1.02) + vec3(0.04, 0.035, 0.028) + 0.06 * (fib - 0.5), rub * 0.6);
+			split *= UV2.y >= 1.0 ? 0.4 : 1.0;   // (a top's are filled and polished over)
 			col = mix(col, vec3(0.085, 0.058, 0.042), split * 0.75);
 			rough = 0.62 + 0.14 * por + 0.1 * (tone - 0.5) - 0.12 * rub;
 			spec = 0.3;
