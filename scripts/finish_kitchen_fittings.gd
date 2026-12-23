@@ -190,6 +190,8 @@ static func run(st: SurfaceTool, prof: Array, x0: float, x1: float, col: Color, 
 	var poly := PackedVector2Array()
 	for p: Array in prof:
 		poly.append(Vector2(p[0], p[1]))
+	if poly[-1].is_equal_approx(poly[0]):   # (a section traced all the way round)
+		poly.remove_at(poly.size() - 1)
 	var tris := Geometry2D.triangulate_polygon(poly)
 	for sg: float in [-1.0, 1.0]:
 		FK.grp(st, seed)
@@ -440,7 +442,7 @@ static func screw(st: SurfaceTool, at: Vector3, out: Vector3, r: float, col: Col
 # A turned knob on its rose, on a face looking along `out`.
 static func knob(st: SurfaceTool, at: Vector3, out: Vector3, r: float, col: Color) -> void:
 	FK.into(st, Transform3D(_aim(out), at), func(t: SurfaceTool) -> void:
-		FK.turn(t, [[r * 0.98, -0.001, col], [r, r * 0.1], [r * 0.9, r * 0.17], [r * 0.6, r * 0.2]], 18)
+		FK.turn(t, [[r * 0.98, -0.001, col], [r, r * 0.1], [r * 0.9, r * 0.17], [r * 0.6, r * 0.2], [r * 0.36, r * 0.21]], 18)
 		FK.turn(t, FK.curve([[r * 0.44, r * 0.1, col], [r * 0.36, r * 0.62], [r * 0.56, r * 0.98], [r * 0.98, r * 1.3], [r * 1.04, r * 1.62], [r * 0.7, r * 1.98], [0.0, r * 2.08]], 3), 18))
 
 
@@ -572,9 +574,9 @@ static func cupboard(k: Dictionary, xf: Transform3D, w: float, h: float, col: Co
 		var c := h - 0.092
 		run(st, [[zf - 0.001, c, 1.0], [zf + 0.006, c, 0.2], [zf + 0.0085, c + 0.003, 0.2], [zf + 0.0085, c + 0.013, 0.4], [zf + 0.0065, c + 0.0155, 0.9, true, 0.9], [zf + 0.0075, c + 0.026, 1.0, true, 0.94], [zf + 0.0105, c + 0.037, 1.0, false, 0.97],
 				[zf + 0.0165, c + 0.047, 1.0], [zf + 0.026, c + 0.055, 0.8], [zf + 0.029, c + 0.0555, 0.3, true], [zf + 0.031, c + 0.0595, 0.4, true], [zf + 0.036, c + 0.063, 0.15], [zf + 0.0385, c + 0.07, 0.1], [zf + 0.0385, c + 0.08, 0.1],
-				[zf + 0.036, c + 0.0875, 0.1], [zf + 0.031, c + 0.091, 0.2], [zf + 0.02, c + 0.092, 1.0], [zf - 0.06, c + 0.092, 1.0, true]], -hw, hw, col, Transform3D(), true, 0.37)
+				[zf + 0.036, c + 0.0875, 0.1], [zf + 0.031, c + 0.091, 0.2], [zf + 0.02, c + 0.092, 1.0], [zf - 0.06, c + 0.092, 1.0, true], [zf - 0.001, c, 1.0, true]], -hw, hw, col, Transform3D(), true, 0.37)
 		# a bead along the bottom
-		run(st, [[zf - 0.004, 0.0, 1.0], [zf + 0.004, 0.0, 0.5], [zf + 0.0095, 0.003, 0.2], [zf + 0.0115, 0.009, 0.15], [zf + 0.0095, 0.015, 0.2], [zf + 0.004, 0.018, 0.8], [zf - 0.004, 0.0185, 1.0]], -hw, hw, col, Transform3D(), true, 0.61)
+		run(st, [[zf - 0.004, 0.0, 1.0], [zf + 0.004, 0.0, 0.5], [zf + 0.0095, 0.003, 0.2], [zf + 0.0115, 0.009, 0.15], [zf + 0.0095, 0.015, 0.2], [zf + 0.004, 0.018, 0.8], [zf - 0.004, 0.0185, 1.0], [zf - 0.004, 0.0, 1.0, true]], -hw, hw, col, Transform3D(), true, 0.61)
 		var gap := 0.0035
 		var dw := (w - fx * 2.0 - gap * 3.0) * 0.5
 		var dh := y1 - y0 - gap * 2.0
@@ -630,7 +632,7 @@ static func base_unit(k: Dictionary, zc: float, fronts: String, open := false) -
 	if open:
 		var mz := (zb + zc) * 0.5 - 0.004
 		var dz := zc - zb - 0.008
-		board(st, Vector3(0.0, 0.275, mz), Vector3(1.476, 0.37, dz - 0.008), col, 1, 0.003, 0.0)
+		board(st, Vector3(0.0, 0.275, mz - 0.0035), Vector3(1.455, 0.37, dz - 0.036), col, 1, 0.003, 0.0)
 		for sx: float in [-1.0, 1.0]:
 			board(st, Vector3(sx * 0.735, 0.395, mz), Vector3(0.014, 0.61, dz), col, 1, 0.003, 0.02)
 		for z: float in [mz - dz * 0.5 + 0.007, mz + dz * 0.5 - 0.014]:
@@ -806,6 +808,21 @@ static func block_shape(k: Dictionary, outline: Array, rim: Array, y0: float, y1
 			FK.quad(st, q[0], q[1], q[2], q[3], Vector3(n.x * d.y, -d.x, n.y * d.y))
 			v += d.length()
 		along = next
+	if not shut and lip > 0.0:
+		var cut := PackedVector2Array()
+		for e: Array in prof:
+			cut.append(Vector2(e[0], e[1]))
+		var ends := Geometry2D.triangulate_polygon(cut)
+		for i: int in [0, rim.size() - 1]:
+			FK.grp(st, 0.31)
+			var away: Vector2 = rim[i] - (rim[1] if i == 0 else rim[i - 1])
+			for t in range(0, ends.size(), 3):
+				var q := []
+				for e in 3:
+					var c: Vector2 = cut[ends[t + e]]
+					var o: Vector2 = (rim[i] as Vector2) + (norm[i] as Vector2) * c.x
+					q.append([Vector3(o.x, c.y, o.y), _al(cols[1], 1.0), Vector2(100.0 + c.x, c.y)])
+				FK.tri(st, q[0], q[1], q[2], Vector3(away.x, 0.0, away.y))
 	FK.grp(st, 0.5)
 	var tris := Geometry2D.triangulate_polygon(inner)
 	for t in range(0, tris.size(), 3):
@@ -836,13 +853,20 @@ static func _cut_stave(st: SurfaceTool, poly: PackedVector2Array, y: float, zm: 
 				n2 = -n2
 			out.append(poly[i] + (n1 + n2) * d / maxf(1.0 + n1.dot(n2), 0.35))
 		return out
-	var rings := [[poly, 0.0008, 0.0], [inset.call(0.0028), 0.0, 0.7], [inset.call(0.0088), 0.0, 1.0]]
-	var last := PackedVector2Array(rings[2][0])
-	var small := 0.0
-	for i in n:
-		small += last[i].cross(last[(i + 1) % n]) * 0.5
-	if signf(small) != turn or absf(small) < absf(area) * 0.25:
-		rings = [[poly, 0.0004, 0.6]]
+	# (a sliver or a sharp corner has no room for the whole chamfer: a narrower one, or none, before it folds over itself)
+	var rings := [[poly, 0.0008, 0.6]]
+	for by: float in [1.0, 0.5, 0.25]:
+		var a: Array = inset.call(0.0028 * by)
+		var b: Array = inset.call(0.0088 * by)
+		var flat := true
+		for i in n:
+			var j := (i + 1) % n
+			for q: Array in [[poly[i], poly[j], a[j]], [poly[i], a[j], a[i]], [a[i], a[j], b[j]], [a[i], b[j], b[i]], [b[0], b[i], b[j]]]:
+				if ((q[1] as Vector2) - q[0]).cross((q[2] as Vector2) - q[0]) * turn < -0.0000001:
+					flat = false
+		if flat:
+			rings = [[poly, 0.0008, 0.0], [a, 0.0, 0.7], [b, 0.0, 1.0]]
+			break
 	var at := func(ring: Array, i: int) -> Array:
 		var p: Vector2 = ring[0][i % n]
 		return [Vector3(p.x, y - float(ring[1]), p.y), _al(col, ring[2]), Vector2(p.x, p.y - zm)]
@@ -885,10 +909,10 @@ static func _corner_unit(k: Dictionary, outer: bool) -> void:
 	# a post at each end, and the two sides that go against something
 	board(st, Vector3(-0.7225, 0.395, 0.6635), Vector3(0.055, 0.6096, 0.0315), col, 1, 0.003, 0.014)
 	board(st, Vector3(0.6635, 0.395, -0.7225), Vector3(0.0315, 0.6096, 0.055), col, 1, 0.003, 0.014)
-	board(st, Vector3(-0.735, 0.395, -0.045), Vector3(0.014, 0.609, 1.38), col, 1, 0.003, 0.02)
-	board(st, Vector3(-0.045, 0.395, -0.735), Vector3(1.38, 0.609, 0.014), col, 1, 0.003, 0.02)
-	board(st, Vector3(-0.735, 0.046, -0.07), Vector3(0.012, 0.09, 1.33), KICK, 2, 0.003, 0.0)
-	board(st, Vector3(-0.07, 0.046, -0.735), Vector3(1.33, 0.09, 0.012), KICK, 0, 0.003, 0.0)
+	board(st, Vector3(-0.735, 0.395, -0.043), Vector3(0.014, 0.609, 1.398), col, 1, 0.003, 0.02)
+	board(st, Vector3(-0.0365, 0.395, -0.735), Vector3(1.385, 0.609, 0.014), col, 1, 0.003, 0.02)
+	board(st, Vector3(-0.735, 0.046, -0.0715), Vector3(0.012, 0.09, 1.339), KICK, 2, 0.003, 0.0)
+	board(st, Vector3(-0.0655, 0.046, -0.735), Vector3(1.328, 0.09, 0.012), KICK, 0, 0.003, 0.0)
 	var edge := [Vector2(-0.75, 0.75)]
 	for i in 17:
 		var a := PI * 0.5 * (1.0 - i / 16.0)
@@ -897,8 +921,8 @@ static func _corner_unit(k: Dictionary, outer: bool) -> void:
 	block_shape(k, edge + [Vector2(-0.75, -0.75)], edge, 0.7, 0.75)
 	# (what the clipped lipping leaves open at its two ends, and the worktop's two straight sides)
 	var wd := FK.s(k, "x_stave")
-	board(wd, Vector3(-0.746, 0.7245, 0.0), Vector3(0.0072, 0.0485, 1.485), MAPLE[3], 2, 0.0006, 0.0)
-	board(wd, Vector3(0.0, 0.7245, -0.746), Vector3(1.485, 0.0485, 0.0072), MAPLE[3], 0, 0.0006, 0.0)
+	board(wd, Vector3(-0.746, 0.7245, -0.0165), Vector3(0.0072, 0.0485, 1.467), MAPLE[3], 2, 0.0006, 0.0)
+	board(wd, Vector3(-0.0135, 0.7245, -0.746), Vector3(1.46, 0.0485, 0.0072), MAPLE[3], 0, 0.0006, 0.0)
 
 
 # A smooth wall standing on a path (x, z), its outside on the side away from the middle; lips: its top and bottom edges
@@ -975,6 +999,8 @@ static func sink_bowl(k: Dictionary, c: Vector3, w: float, d: float, deep: float
 	var lo := Color(0.7, 0.71, 0.73, 0.2)
 	loft(st, [[w + 0.056, d + 0.056, 0.078, 0.0002, br], [w + 0.054, d + 0.054, 0.077, 0.0028, br], [w + 0.046, d + 0.046, 0.073, 0.004, br], [w + 0.012, d + 0.012, 0.058, 0.0036, br, true], [w + 0.002, d + 0.002, 0.053, 0.0004, br],
 			[w - 0.006, d - 0.006, 0.05, -0.012, br], [w - 0.05, d - 0.05, 0.07, -deep + 0.045, lo], [w - 0.066, d - 0.066, 0.07, -deep + 0.016, lo], [w - 0.11, d - 0.11, 0.06, -deep + 0.004, lo], [0.16, 0.12, 0.05, -deep, lo]], go, 2, 5)
+	var out := Color(0.5, 0.51, 0.53, 0.1)   # its outside, inside the cabinet
+	loft(st, [[w - 0.104, d - 0.104, 0.063, -deep - 0.003, out], [w - 0.06, d - 0.06, 0.073, -deep + 0.014, out, true], [w - 0.044, d - 0.044, 0.073, -deep + 0.045, out], [w, d, 0.053, -0.012, out]], go, 1, 3)
 	FK.into(st, Transform3D(Basis(), c + Vector3(0.0, -deep, 0.0)), func(t: SurfaceTool) -> void:   # the waste
 		FK.turn(t, [[0.047, 0.0004, CHROME], [0.045, 0.003], [0.036, 0.0036], [0.031, 0.0012], [0.0, 0.0012]], 20)
 		FK.turn(t, [[0.009, 0.001, CHROME], [0.008, 0.005], [0.0, 0.006]], 10)
@@ -1091,7 +1117,7 @@ static func paper_stand(k: Dictionary) -> void:
 	var wd := FK.s(k, "x_wood")
 	var r := 0.15
 	FK.turn(wd, FK.curve([[0.0, 0.0, beech.darkened(0.2)], [r * 1.18, 0.0], [r * 1.26, 0.008, beech], [r * 1.26, 0.022], [r * 1.2, 0.032], [r * 1.12, 0.034], [r * 1.08, 0.041], [r * 0.95, 0.05], [r * 0.5, 0.055], [0.0, 0.055]], 2), 40, 0.1)
-	FK.turn(wd, FK.curve([[0.02, 0.05, beech], [0.02, 0.615], [0.026, 0.624], [0.02, 0.632], [0.031, 0.65], [0.036, 0.666], [0.028, 0.684], [0.0, 0.69]], 2), 16, 0.6)
+	FK.into(wd, Transform3D(Basis(Vector3.UP, 0.2), Vector3.ZERO), func(t: SurfaceTool) -> void: FK.turn(t, FK.curve([[0.02, 0.05, beech], [0.02, 0.615], [0.026, 0.624], [0.02, 0.632], [0.031, 0.65], [0.036, 0.666], [0.028, 0.684], [0.0, 0.69]], 2), 16, 0.6))
 	paper_roll(k, Transform3D(Basis(), Vector3(0.0, 0.056, 0.0)), r, 0.554, 0.1)
 
 
@@ -1119,7 +1145,8 @@ static func paper_roll(k: Dictionary, xf: Transform3D, r: float, h: float, loose
 					var t := j / 8.0
 					var fy := i / 6.0
 					var a := PI * 0.5 - 0.28 - t * 0.55
-					var rr := r + 0.0025 + 0.055 * t * t + 0.004 * sin(fy * 6.0 + t * 4.0) * t
+					var rr := r + (0.0025 if j > 0 else -0.005) + 0.055 * t * t   # (it comes out of the roll)
+					rr += 0.004 * sin(fy * 6.0 + t * 4.0) * t
 					var p := Vector3(cos(a) * rr, lerpf(0.004, h - 0.004, fy) - 0.006 * t * t, sin(a) * rr)
 					return [p + (Vector3.ZERO if side or i % 6 == 0 or j % 8 == 0 else -Vector3(cos(a), 0, sin(a)) * 0.0016), pap if side else _al(pap.darkened(0.08), 0.1), Vector2(r * 6.0 + t * loose, p.y)], not side))
 	var card := Color(0.62, 0.47, 0.31)
@@ -1184,7 +1211,7 @@ static func splash(k: Dictionary, xf: Transform3D, w: float, n: int) -> void:
 	var m := int(roundf(w / 0.3))
 	for i in m:
 		var a := -w * 0.5 + w * i / m
-		run(gl, [[-0.004, 0.1205, 0.2], [0.0, 0.1215, 0.0], [0.0025, 0.1255, 0.4], [0.0035, 0.132, 1.0], [0.002, 0.14, 1.0], [-0.0025, 0.1465, 1.0], [-0.0105, 0.15, 1.0], [-0.045, 0.15, 1.0], [-0.05, 0.1465, 0.2], [-0.05, 0.1205, 0.5]],
+		run(gl, [[-0.004, 0.1205, 0.2], [0.0, 0.1215, 0.0], [0.0025, 0.1255, 0.4], [0.0035, 0.132, 1.0], [0.002, 0.14, 1.0], [-0.0025, 0.1465, 1.0], [-0.0105, 0.15, 1.0], [-0.045, 0.15, 1.0], [-0.05, 0.1465, 0.2], [-0.05, 0.1205, 0.5], [-0.004, 0.1205, 0.2, true]],
 				a + (0.0 if i == 0 else 0.0012), a + w / m - (0.0 if i == m - 1 else 0.0012), TEAL_TILE, xf, true, fposmod(0.09 + 0.43 * i, 0.98))
 
 
@@ -1263,6 +1290,7 @@ static func _diner_chair(k: Dictionary) -> void:
 	var bend := func(p: Vector3) -> Vector3: return lay * Vector3(p.x, p.y + 0.62 * p.x * p.x, p.z)
 	loft(v, [[bw - 0.05, bh - 0.05, br - 0.025, -0.0215, VINYL], [bw - 0.016, bh - 0.016, br - 0.008, -0.0195, _al(VINYL, 0.9)], [bw - 0.002, bh - 0.002, br - 0.001, -0.0125, VINYL], [bw, bh, br, 0.0, _al(VINYL, 0.2)]], bend, 0, 6, 0.7, 5)
 	pad_back(v, bw - 0.05, bh - 0.05, br - 0.025, -0.0215, bend)
+	pad_back(v, bw, bh, br, 0.0, bend, true)   # (and closed under the cushion)
 	cord(v, bw - 0.003, bh - 0.003, br - 0.0015, 0.002, 0.0056, PIPING, bend, 0.0, 5)
 	_tuft(k, bw - 0.01, bh - 0.01, br - 0.005, 0.003, 0.019, 7, bend, 0.9)
 	for sx: float in [-1.0, 1.0]:
@@ -1275,7 +1303,7 @@ static func _diner_chair(k: Dictionary) -> void:
 
 
 # The flat back of the backrest (a few strips, so it follows the bend).
-static func pad_back(st: SurfaceTool, w: float, d: float, r: float, y: float, warp: Callable) -> void:
+static func pad_back(st: SurfaceTool, w: float, d: float, r: float, y: float, warp: Callable, up := false) -> void:
 	var line := PackedVector2Array(P.round_rect(w, d, r, 6))
 	FK.grp(st, 0.7)
 	var n := 8
@@ -1289,7 +1317,7 @@ static func pad_back(st: SurfaceTool, w: float, d: float, r: float, y: float, wa
 				for e in 3:
 					var p := poly[tris[t + e]]
 					q.append([warp.call(Vector3(p.x, y, p.y)), VINYL, p])
-				FK.tri(st, q[0], q[1], q[2], (warp.call(Vector3(0, -1, 0)) as Vector3) - (warp.call(Vector3.ZERO) as Vector3))
+				FK.tri(st, q[0], q[1], q[2], (warp.call(Vector3(0, 1 if up else -1, 0)) as Vector3) - (warp.call(Vector3.ZERO) as Vector3))
 
 
 # A cushion's face in tuck and roll: a plain border, a stitched seam, and inside it `rolls` padded rolls running front to back.
@@ -1339,8 +1367,8 @@ static func _wood_chair(k: Dictionary) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var out := Vector3(sx * 0.03, 1.0, -0.028).normalized()
 		FK.into(tw, Transform3D(_aim(Vector3(-out.x, out.y, out.z)), Vector3(sx * (fx + 0.014), 0.0, fz + 0.012)), func(t: SurfaceTool) -> void:
-			FK.turn(t, FK.curve([[0.0125, 0.007, dark], [0.0165, 0.02], [0.0195, 0.034], [0.0145, 0.046], [0.0155, 0.06], [0.0205, 0.13], [0.0245, 0.21], [0.0245, 0.245], [0.0185, 0.262], [0.0245, 0.272], [0.0245, 0.281], [0.0185, 0.291], [0.0215, 0.33], [0.0265, 0.37], [0.0265, 0.418]], 3), 16, 0.2 + sx * 0.1))
-		FK.into(FK.s(k, "x_plastic"), Transform3D(Basis(), Vector3(sx * (fx + 0.014), 0.0, fz + 0.012)), func(t: SurfaceTool) -> void: FK.turn(t, [[0.0, 0.0, BLACK], [0.0125, 0.0], [0.0135, 0.004], [0.0125, 0.009]], 12))
+			FK.turn(t, FK.curve([[0.0, 0.007, dark, false, true], [0.0125, 0.007, null, false, true], [0.0165, 0.02], [0.0195, 0.034], [0.0145, 0.046], [0.0155, 0.06], [0.0205, 0.13], [0.0245, 0.21], [0.0245, 0.245], [0.0185, 0.262], [0.0245, 0.272], [0.0245, 0.281], [0.0185, 0.291], [0.0215, 0.33], [0.0265, 0.37], [0.0265, 0.418, null, false, true], [0.0, 0.4185]], 3), 16, 0.2 + sx * 0.1))
+		FK.into(FK.s(k, "x_plastic"), Transform3D(Basis(), Vector3(sx * (fx + 0.014), 0.0, fz + 0.012)), func(t: SurfaceTool) -> void: FK.turn(t, [[0.0, 0.0, BLACK], [0.0125, 0.0], [0.0135, 0.004], [0.0125, 0.009], [0.0, 0.0095]], 12))
 		# the back post, floor to crest in one bent piece
 		var pts := []
 		var rr := []
@@ -1412,7 +1440,7 @@ static func _diner_stool(k: Dictionary) -> void:
 		var b := Basis(Vector3.UP, TAU * i / 4.0 + 0.4)
 		FK.sweep(s, [b * Vector3(0.05, 0.236, 0.0), b * Vector3(0.09, 0.2465, 0.0), b * Vector3(0.15, 0.2565, 0.0)], [Vector2(0.0065, 0.009), Vector2(0.0065, 0.007), Vector2(0.0065, 0.004)], CHROME, 8, 0.0, b * Vector3.BACK)
 	var band := []
-	for e: Array in [[-0.012, 0.281], [0.0, 0.281], [0.0042, 0.2832], [0.0042, 0.2882], [0.0008, 0.2912], [0.0042, 0.2942], [0.0042, 0.2992], [0.0008, 0.3022], [0.0042, 0.3052], [0.0042, 0.3102], [0.0, 0.3124], [-0.012, 0.3124]]:
+	for e: Array in [[-0.026, 0.281], [0.0, 0.281], [0.0042, 0.2832], [0.0042, 0.2882], [0.0008, 0.2912], [0.0042, 0.2942], [0.0042, 0.2992], [0.0008, 0.3022], [0.0042, 0.3052], [0.0042, 0.3102], [0.0, 0.3124], [-0.012, 0.3124]]:
 		band.append([0.268 + float(e[0]), e[1], CHROME])
 	FK.turn(s, band, 56)
 	var ro := 0.27
@@ -1482,7 +1510,7 @@ static func _diner_table(k: Dictionary, r: float, small: bool) -> void:
 	var ring := _circle(r - 0.0085, n)
 	block_shape(k, ring, ring + [ring[0]], 0.697, 0.75, 0.0, MAPLE, 4217, 0.062 if small else 0.075)
 	var band := []
-	for e: Array in [[-0.03, 0.6925], [-0.004, 0.6925], [0.0, 0.695], [0.0, 0.7035], [-0.0036, 0.7075], [0.0, 0.7115], [0.0, 0.7195], [-0.0036, 0.7235], [0.0, 0.7275], [0.0, 0.7365], [-0.0025, 0.742], [-0.0075, 0.7455], [-0.0115, 0.7462], [-0.0115, 0.74]]:
+	for e: Array in [[-0.03, 0.6985], [-0.03, 0.6925], [-0.004, 0.6925], [0.0, 0.695], [0.0, 0.7035], [-0.0036, 0.7075], [0.0, 0.7115], [0.0, 0.7195], [-0.0036, 0.7235], [0.0, 0.7275], [0.0, 0.7365], [-0.0025, 0.742], [-0.0075, 0.7455], [-0.0115, 0.7462], [-0.0115, 0.74]]:
 		band.append([r + float(e[0]), e[1], CHROME])
 	FK.turn(s, band, n)
 	# the spider under the top, bolted up into it
@@ -1505,9 +1533,9 @@ static func _diner_table(k: Dictionary, r: float, small: bool) -> void:
 	prof.append_array([[0.125, 0.0325 + 0.0135 * steps + 0.014, ink], [0.094, 0.108, ink], [0.078, 0.14, ink], [0.0715, 0.16, ink]])
 	FK.turn(FK.s(k, "x_enamel"), prof, m)
 	# the column: a collar at each end, flutes between them
-	FK.turn(s, FK.curve([[0.0715, 0.16, CHROME], [0.078, 0.164], [0.0805, 0.172], [0.078, 0.18], [0.067, 0.184]], 2), 32)
+	FK.turn(s, FK.curve([[0.0715, 0.16, CHROME], [0.078, 0.164], [0.0805, 0.172], [0.078, 0.18], [0.067, 0.184], [0.055, 0.1855]], 2), 32)
 	FK.turn(s, [[0.062, 0.18, CHROME], [0.062, 0.598]], 60, 0.0, func(_v: float, a: float) -> float: return 1.0 - 0.055 * pow(absf(cos(a * 7.5)), 0.7))
-	FK.turn(s, FK.curve([[0.067, 0.594, CHROME], [0.078, 0.598], [0.0805, 0.606], [0.078, 0.614], [0.071, 0.618], [0.074, 0.635], [0.092, 0.658], [0.128, 0.676], [0.15, 0.682], [0.15, 0.6965]], 1), 32)
+	FK.turn(s, FK.curve([[0.055, 0.5925, CHROME], [0.067, 0.594], [0.078, 0.598], [0.0805, 0.606], [0.078, 0.614], [0.071, 0.618], [0.074, 0.635], [0.092, 0.658], [0.128, 0.676], [0.15, 0.682], [0.15, 0.6965]], 1), 32)
 	for i in 8:   # bolts in the foot
 		var a := TAU * i / 8.0
 		var at := Vector3(cos(a), 0.0, sin(a)) * (f - 0.045)
@@ -1588,12 +1616,11 @@ static func _flared(st: SurfaceTool, rings: Array, seed := 0.0) -> void:
 				q.append([p, g[4], Vector2(p.x if side % 2 == 0 else p.z, along)])
 				mid += p * 0.25
 			var a: Vector3 = q[0][0]
-			var n := ((q[1][0] as Vector3) - a).cross((q[2][0] as Vector3) - a)
-			if n.length() < 0.0000001:
-				n = ((q[2][0] as Vector3) - a).cross((q[3][0] as Vector3) - a)
 			var away: Vector3 = [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT][side]
-			if n.dot(away * 1.0 + Vector3.UP * 0.001) < 0.0:
-				n = -n
+			var up := (q[3][0] as Vector3) - a
+			if side == 2 and up.y < 0.0:   # (the back is one flat sheet: a lip turned under there would lie in its plane)
+				continue
+			var n := away * up.y - Vector3.UP * up.dot(away)   # (the outside is on the right of the section as traced: a lip turned under faces down)
 			for e in 4:   # (the brush runs round the hood; v up it)
 				q[e][2].y = (q[e][0] as Vector3).distance_to(a if e < 1 else (q[0][0] if e < 2 else q[1][0])) + along if e > 1 else along
 			FK.quad(st, q[0], q[1], q[2], q[3], n)
@@ -1624,8 +1651,20 @@ static func _hood(k: Dictionary) -> void:
 			for e: Array in [[i, -1.0], [i, 1.0], [i + 1, 1.0], [i + 1, -1.0]]:
 				var o: Array = at.call(float(e[0]) / steps)
 				var x: float = side * float(o[0]) + (e[1] * w * 0.5 if side == 0.0 else -side * (w * 0.5 + e[1] * side * w * 0.5))
-				q.append([Vector3(x, float(o[2]) + 0.0022, float(o[1]) + 0.0032), _al(COPPER, 0.4), Vector2(float(e[0]) * 0.1, e[1] * w * 0.5)])
+				if side != 0.0 and e[1] * side < 0.0:   # (its outer edge, out to the side strap's face)
+					x += side * 0.0032
+				q.append([Vector3(x, float(o[2]) + (0.0022 if e[0] > 0 else -0.012), float(o[1]) + 0.0032), _al(COPPER, 0.4), Vector2(float(e[0]) * 0.1, e[1] * w * 0.5)])
 			FK.quad(s, q[0], q[1], q[2], q[3], Vector3(0.0, 0.4, 1.0))
+			for g: Array in [[0, 3, -1.0], [1, 2, 1.0]]:   # its edges
+				var lo: Vector3 = q[g[0]][0]
+				var hi: Vector3 = q[g[1]][0]
+				var way: float = signf(lo.x - ((q[0][0] as Vector3).x + (q[1][0] as Vector3).x) * 0.5)
+				if side != 0.0 and way == side:
+					continue
+				var under := Vector3(0.0, -0.003, -0.0045)
+				FK.grp(s, 0.42)
+				FK.quad(s, [lo, _al(COPPER, 0.4), Vector2(0.0, 0.0)], [hi, _al(COPPER, 0.4), Vector2(0.1, 0.0)], [hi + under, _al(COPPER, 0.4), Vector2(0.1, 0.005)], [lo + under, _al(COPPER, 0.4), Vector2(0.0, 0.005)], Vector3(way, 0.0, 0.0))
+			FK.grp(s, 0.4)
 		for i in steps:
 			var t := (i + 0.5) / steps
 			var a: Array = at.call(t - 0.02)
@@ -1642,10 +1681,10 @@ static func _hood(k: Dictionary) -> void:
 			var q := []
 			for e: Array in [[i, 0.0], [i, 1.0], [i + 1, 1.0], [i + 1, 0.0]]:
 				var o: Array = at.call(float(e[0]) / steps)
-				q.append([Vector3(sx * (float(o[0]) + 0.0032), float(o[2]) + 0.0022, float(o[1]) + 0.0032 - 0.034 * e[1]), _al(COPPER, 0.4), Vector2(float(e[0]) * 0.1, e[1] * 0.034)])
+				q.append([Vector3(sx * (float(o[0]) + 0.0032), float(o[2]) + (0.0022 if e[0] > 0 else -0.012), float(o[1]) + 0.0032 - 0.034 * e[1]), _al(COPPER, 0.4), Vector2(float(e[0]) * 0.1, e[1] * 0.034)])
 			FK.quad(s, q[0], q[1], q[2], q[3], Vector3(sx, 0.4, 0.0))
-		for t: float in [0.0, 1.0]:   # its front edge, closed to the front strap's
-			pass
+			var under := Vector3(-sx * 0.0045, -0.003, 0.0)   # (its back edge, turned down to the steel)
+			FK.quad(s, q[1], q[2], [(q[2][0] as Vector3) + under, q[2][1], q[2][2]], [(q[1][0] as Vector3) + under, q[1][1], q[1][2]], Vector3.FORWARD)
 	# copper bands round the canopy and round the foot of the duct
 	for e: Array in [[0.744, 0.594, 0.17, 0.182], [0.744, 0.594, 0.041, 0.053]]:
 		_flared(s, [[e[0], e[1], z0, e[2], _al(COPPER, 0.6)], [e[0] + 0.0034, e[1] + 0.0034, z0 - 0.0002, e[2] + 0.002, _al(COPPER, 0.6)], [e[0] + 0.0034, e[1] + 0.0034, z0 - 0.0002, e[3] - 0.002, _al(COPPER, 0.6)], [e[0], e[1], z0, e[3], _al(COPPER, 0.6)]], 0.6)
@@ -1664,6 +1703,7 @@ static func _hood(k: Dictionary) -> void:
 	for sx: float in [-1.0, 1.0]:   # (the lip's inner side)
 		board(s, Vector3(sx * 0.7345, 0.021, -0.005), Vector3(0.012, 0.022, 1.18), SHEET, 2, 0.002, 0.0)
 	board(s, Vector3(0.0, 0.021, 0.5845), Vector3(1.45, 0.022, 0.012), SHEET, 0, 0.002, 0.0)
+	board(s, Vector3(0.0, 0.0175, z0 + 0.0065), Vector3(1.46, 0.029, 0.012), SHEET, 0, 0.002, 0.0)
 	for i in 3:
 		var x := -0.47 + 0.47 * i
 		for sx: float in [-1.0, 1.0]:
@@ -1769,12 +1809,12 @@ static func burner(k: Dictionary, at: Vector3, r: float, seed := 0.3) -> void:
 	var straw := Color(0.86, 0.72, 0.5, 0.25)
 	var blue := Color(0.5, 0.55, 0.72, 0.35)
 	FK.into(s, Transform3D(Basis(), at), func(t: SurfaceTool) -> void:
-		FK.turn(t, FK.curve([[well, 0.0, SHEET], [well - 0.004, 0.0022, SHEET], [well - 0.012, 0.0022, SHEET], [well - 0.02, -0.004, SHEET], [well - 0.034, -0.011, SHEET], [r * 0.66, -0.0135, SHEET], [r * 0.52, -0.013, straw], [r * 0.44, -0.012, blue], [r * 0.385, -0.0115, blue]], 2), 44, seed)
+		FK.turn(t, FK.curve([[well + 0.004, -0.0008, SHEET], [well - 0.0005, 0.0004, SHEET], [well - 0.004, 0.0022, SHEET], [well - 0.012, 0.0022, SHEET], [well - 0.02, -0.004, SHEET], [well - 0.034, -0.011, SHEET], [r * 0.66, -0.0135, SHEET], [r * 0.52, -0.013, straw], [r * 0.44, -0.012, blue], [r * 0.385, -0.0115, blue]], 2), 44, seed)
 		# the flame ring: brass, its ports cut round it
 		var brass := Color(0.86, 0.66, 0.34, 0.35)
-		FK.turn(t, [[r * 0.4, -0.0125, brass], [r * 0.4, -0.004], [r * 0.375, -0.001, null, true], [r * 0.36, 0.0]], 44, seed)
+		FK.turn(t, [[r * 0.4, -0.0125, brass], [r * 0.4, -0.004], [r * 0.375, -0.001, null, true], [r * 0.36, 0.0], [r * 0.3, 0.0002]], 44, seed)
 		FK.turn(t, [[r * 0.36, 0.0, brass], [r * 0.36, 0.0125]], 80, seed, func(_v: float, a: float) -> float: return 1.0 if cos(a * 20.0) > 0.2 else 0.93)
-		FK.turn(t, [[r * 0.365, 0.0125, brass], [r * 0.372, 0.014], [r * 0.372, 0.0175], [r * 0.33, 0.019]], 44, seed))
+		FK.turn(t, [[r * 0.3, 0.0124, brass], [r * 0.365, 0.0125], [r * 0.372, 0.014], [r * 0.372, 0.0175], [r * 0.3, 0.0192]], 44, seed))
 	FK.into(FK.s(k, "x_enamel"), Transform3D(Basis(), at), func(t: SurfaceTool) -> void:
 		var red := Color(0.62, 0.13, 0.09, 1.0)
 		FK.turn(t, FK.curve([[r * 0.325, 0.0185, red], [r * 0.34, 0.0215, red], [r * 0.335, 0.0265, red], [r * 0.29, 0.0305, red], [r * 0.2, 0.0318, red], [0.0, 0.0322, red]], 2), 36, seed))
@@ -1817,7 +1857,7 @@ static func _swing_door(k: Dictionary, steel: bool) -> void:
 		# the panel under the bar, tongue and groove; the one over it, flat, with the porthole in it
 		for e: Array in [[0.53, 0.62, true], [1.495, 0.91, false]]:
 			var lay := face * Transform3D(Basis(), Vector3(0.0, e[0], 0.0))
-			var ovolo := [[0.0, 0.045, 0.8], [0.004, 0.045, 0.3], [0.009, 0.043, 0.3], [0.0135, 0.0385, 0.6], [0.0155, 0.034, 0.95, true, 0.9]]
+			var ovolo := [[0.0, 0.0405, 0.3], [0.002, 0.045, 0.3, true], [0.004, 0.045, 0.3], [0.009, 0.043, 0.3], [0.0135, 0.0385, 0.6], [0.0155, 0.034, 0.95, true, 0.9]]
 			var left := mitred(body, 1.2 - sw * 2.0, e[1], ovolo, deep, lay, 0.2)
 			if e[2]:
 				var n := 9
@@ -1832,7 +1872,7 @@ static func _swing_door(k: Dictionary, steel: bool) -> void:
 				continue
 			_holed_panel(body, lay, left, Vector2(pc.x, pc.y - float(e[0])), pr, 0.034, col)
 		# the porthole's ring, its screws, and the glass
-		var ring := face * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(pc.x, pc.y, 0.034))
+		var ring := face * Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, PI / 56.0), Vector3(pc.x, pc.y, 0.034))   # (turned half a facet: a corner straight up is a seam the see-through check slips through)
 		FK.into(s, ring, func(t: SurfaceTool) -> void:
 			FK.turn(t, FK.curve([[pr + 0.052, -0.001, shine], [pr + 0.052, 0.005, shine], [pr + 0.046, 0.0085, shine], [pr + 0.03, 0.0095, shine], [pr + 0.012, 0.0125, shine], [pr + 0.002, 0.0165, shine], [pr - 0.008, 0.0165, shine], [pr - 0.014, 0.012, shine], [pr - 0.014, -0.03, shine]], 2), 56, 0.2))
 		for i in 8:
@@ -2098,9 +2138,9 @@ static func _sash(k: Dictionary) -> void:
 
 # A counter bell.
 static func _bell(k: Dictionary, at: Vector3) -> void:
-	FK.into(FK.s(k, "x_plastic"), Transform3D(Basis(), at), func(t: SurfaceTool) -> void: FK.turn(t, FK.curve([[0.0, 0.0005, BLACK], [0.094, 0.0005], [0.1, 0.005], [0.1, 0.014], [0.092, 0.02], [0.08, 0.022]], 2), 32))
+	FK.into(FK.s(k, "x_plastic"), Transform3D(Basis(), at), func(t: SurfaceTool) -> void: FK.turn(t, FK.curve([[0.0, 0.0005, BLACK], [0.094, 0.0005], [0.1, 0.005], [0.1, 0.014], [0.092, 0.02], [0.08, 0.022], [0.0, 0.0225]], 2), 32))
 	FK.into(FK.s(k, "x_steel"), Transform3D(Basis(), at), func(t: SurfaceTool) -> void:
-		FK.turn(t, FK.curve([[0.0865, 0.026, CHROME], [0.0885, 0.0275, CHROME], [0.088, 0.032, CHROME], [0.0835, 0.052, CHROME], [0.07, 0.08, CHROME], [0.045, 0.1, CHROME], [0.014, 0.108, CHROME]], 3), 32)
+		FK.turn(t, FK.curve([[0.0865, 0.026, CHROME], [0.0885, 0.0275, CHROME], [0.088, 0.032, CHROME], [0.0835, 0.052, CHROME], [0.07, 0.08, CHROME], [0.045, 0.1, CHROME], [0.014, 0.108, CHROME], [0.0, 0.109, CHROME]], 3), 32)
 		FK.turn(t, FK.curve([[0.013, 0.106, _al(COPPER, 0.8)], [0.014, 0.111], [0.008, 0.114], [0.007, 0.121], [0.0135, 0.1255], [0.015, 0.131], [0.0115, 0.138], [0.0, 0.14]], 2), 16))
 
 
@@ -2171,7 +2211,7 @@ static func _towel_rail(k: Dictionary) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var x := sx * 0.55
 		FK.into(s, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x, 0.4, -0.174)), func(t: SurfaceTool) -> void:
-			FK.turn(t, FK.curve([[0.0, 0.0005, CHROME, false, true], [0.049, 0.0005, null, false, true], [0.05, 0.007], [0.044, 0.0115], [0.03, 0.014, null, false, true], [0.026, 0.02], [0.0165, 0.034], [0.0125, 0.09], [0.0125, 0.21], [0.016, 0.252], [0.022, 0.268]], 2), 26))
+			FK.turn(t, FK.curve([[0.0, 0.0005, CHROME, false, true], [0.049, 0.0005, null, false, true], [0.05, 0.007], [0.044, 0.0115], [0.03, 0.014, null, false, true], [0.026, 0.02], [0.0165, 0.034], [0.0125, 0.09], [0.0125, 0.21], [0.016, 0.252], [0.022, 0.268, null, false, true], [0.0, 0.27]], 2), 26))
 		for i in 3:
 			var a := TAU * i / 3.0 + 0.5
 			screw(s, Vector3(x + cos(a) * 0.0375, 0.4 + sin(a) * 0.0375, -0.1615), Vector3.BACK, 0.0052, CHROME, a)
@@ -2197,7 +2237,7 @@ static func _paper_shelf(k: Dictionary, full: bool) -> void:
 	# the board: a moulded front edge, returned plain at the ends
 	var wood: Color = NUT[2]
 	board(st, Vector3(0.0, 0.775, -0.0125), Vector3(1.5, 0.05, 0.395), wood, 0, 0.004, 0.018, Basis(), 0.62)
-	run(st, [[0.184, 0.752, 1.0], [0.19, 0.752, 0.3], [0.194, 0.7545, 0.2], [0.1945, 0.762, 0.7], [0.1985, 0.766, 0.8], [0.206, 0.7685, 0.4], [0.2095, 0.773, 0.1], [0.21, 0.781, 0.3], [0.2085, 0.791, 0.1], [0.203, 0.7975, 0.1], [0.194, 0.7994, 0.5], [0.184, 0.7994, 1.0]], -0.7495, 0.7495, wood, Transform3D(), true, 0.62)
+	run(st, [[0.184, 0.752, 1.0], [0.19, 0.752, 0.3], [0.194, 0.7545, 0.2], [0.1945, 0.762, 0.7], [0.1985, 0.766, 0.8], [0.206, 0.7685, 0.4], [0.2095, 0.773, 0.1], [0.21, 0.781, 0.3], [0.2085, 0.791, 0.1], [0.203, 0.7975, 0.1], [0.194, 0.7994, 0.5], [0.184, 0.7994, 1.0], [0.184, 0.752, 1.0, true]], -0.7495, 0.7495, wood, Transform3D(), true, 0.62)
 	for sx: float in [-1.0, 1.0]:
 		# a sawn bracket: a scroll cut from one thick board
 		var pts := []
@@ -2223,11 +2263,11 @@ static func _paper_shelf(k: Dictionary, full: bool) -> void:
 			var a := PI * 0.5 * (1.0 - minf(t * 3.0, 1.0))
 			var down := maxf(t * 1.5 - 0.5, 0.0)
 			var fx := j / 8.0
-			var rr := 0.1425
+			var rr := 0.1425 if i > 0 else 0.135   # (it comes out of the roll)
 			var tear := 0.0035 * sin(fx * 71.0) * float(i == 14)
 			var p := Vector2(0.52 + sin(a) * rr, 0.05 + cos(a) * rr) + Vector2(-0.235 * down + tear, 0.016 * sin(down * 2.6) + 0.007 * sin(fx * 9.0 + 1.0) * down)
 			if not side and i % 14 != 0 and j % 8 != 0:
-				p.y -= 0.0015
+				p -= Vector2(sin(a), cos(a)) * 0.0015
 			return [Vector3((fx - 0.5) * 0.676, p.x, p.y), pap if side else _al(pap.darkened(0.1), 0.1), Vector2(t * 0.42, fx * 0.68)], side)
 	if full:
 		FK.place(k, Transform3D(Basis(), Vector3(-0.52, 0.8, 0.0)), func(kk: Dictionary) -> void: FW.jar(kk, "B", 0.19, 0.49))
