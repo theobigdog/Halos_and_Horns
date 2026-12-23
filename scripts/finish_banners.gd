@@ -580,6 +580,8 @@ static func sword(k: Dictionary, xf: Transform3D, L := 1.5, gold := false, broke
 	var grip := L * 0.155
 	var kk := {}
 	_armoury().g_sword(kk, Transform3D(Basis(Vector3.BACK, PI), Vector3(0, 0.064 + grip, 0)), L, grip, 0.037, 0.3, "gold" if gold else "iron", false, "pear" if gold else "wheel")
+	# (the grip's wrap and the collar over it are open ends: a core shuts them, tests/test_faces.gd)
+	TS._turn(FK.s(kk, "x_iron"), Vector3(0, 0.064 + grip, 0), Vector3.DOWN, [[0.0, 0.0552, IRON], [0.0142, 0.0552, IRON], [0.0142, 0.0575], [0.012, 0.06], [0.012, 0.042 + grip], [0.0157, 0.0445 + grip], [0.0157, 0.0465 + grip], [0.0157, 0.0555 + grip], [0.0, 0.0555 + grip]], 12)
 	if broken:   # snapped a hand below the cross
 		var arr: Array = (kk["polish"] as SurfaceTool).commit_to_arrays()
 		kk.erase("polish")
@@ -606,7 +608,13 @@ static func _snap(kk: Dictionary, arr: Array, y: float) -> void:
 			st.set_uv(u[i + j])
 			st.set_color(c[i + j])
 			st.add_vertex(p)
-	FK.chunk(st, Vector3(0, y + 0.004, 0), Vector3(0.05, 0.012, 0.011), 0.002, Color(0.55, 0.56, 0.6, 1.0), Basis(Vector3.BACK, 0.5), 0.2, 2)
+	var torn := []   # (the raw end)
+	var thick := []
+	for i in 11:
+		var x := lerpf(-1.0, 1.0, i / 10.0)
+		torn.append(Vector3(x * 0.0345, y + 0.05 * x * absf(x) - 0.02, 0))
+		thick.append(Vector2(lerpf(0.0098, 0.0022, absf(x)), 0.0065))
+	FK.sweep(st, torn, thick, Color(0.55, 0.56, 0.6, 1.0), 8, 0.2, Vector3.BACK)
 
 
 # What refined_stonework.gd's pillar_decorated wears: a small banner, two swords and a shield. The armoury's buckets are
@@ -1040,7 +1048,7 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		f = lerpf(f, f * f * (3.0 - 2.0 * f), 0.5)
 		var under := smoothstep(0.125, 0.095, absf(x)) * smoothstep(-0.43, -0.47, y) * smoothstep(-0.7, -0.64, y)   # (held flatter where the pocket is sewn on)
 		var skirt := (0.004 + 0.037 * pow(t, 0.8)) * f * (1.0 - 0.72 * under) * smoothstep(-0.36, -0.41, y)
-		var gather := 0.0035 * (0.5 + 0.5 * sin(u * 41.0 + ph)) * smoothstep(-0.375, -0.4, y) * smoothstep(-0.56, -0.41, y) * (1.0 - under)
+		var gather := 0.0035 * (0.5 + 0.5 * sin(u * 19.0 + ph)) * smoothstep(-0.375, -0.4, y) * smoothstep(-0.56, -0.41, y) * (1.0 - under)
 		var bib := smoothstep(-0.4, -0.3, y) * (0.004 + 0.007 * (0.5 + 0.5 * sin(u * 8.0 + y * 13.0 + ph)) + 0.012 * u * u * smoothstep(-0.3, -0.1, y))
 		var rail := 0.03 * smoothstep(-0.66, -0.84, y)   # (out over the bakery's chair rail)
 		return Vector2(0.006 + rail + skirt + gather + bib, clampf(pow(1.0 - f, 0.8) * (0.25 + 0.75 * t) * (1.0 - 0.7 * under) * smoothstep(-0.38, -0.46, y) + 0.5 * smoothstep(-0.42, -0.396, y) * smoothstep(-0.36, -0.38, y), 0.0, 0.88))   # (and shaded close under the band)
@@ -1073,10 +1081,10 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		for i in range(1, pts.size()):
 			run.append(float(run[i - 1]) + (pts[i] as Vector3).distance_to(pts[i - 1]))
 		var m := pts.size() - 1
-		grid.call(m, 4, func(i: int, j: int) -> Array:
+		grid.call(m, 2, func(i: int, j: int) -> Array:
 			var t := ((pts[mini(i + 1, m)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
 			var side := t.cross(outs[i] as Vector3).normalized()
-			var v := j / 2.0 - 1.0
+			var v := j - 1.0
 			var e := t * (-0.014 * (1.0 - absf(v)) if forked and i == m else 0.0)
 			return [(pts[i] as Vector3) + side * v * w * 0.5 + e - (outs[i] as Vector3) * 0.0016 * absf(v) * absf(v), Vector2(v, run[i]), Vector2(kind, 0.0), Color(c.r, c.g, c.b, fl)], outs)
 	# a round cord along pts
@@ -1085,32 +1093,32 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		var along := [0.0]
 		for i in range(1, m + 1):
 			along.append(float(along[i - 1]) + (pts[i % m] as Vector3).distance_to(pts[i - 1]))
-		for side: int in 4:
+		for side: int in 2:   # (its front half: the other lies on the cloth)
 			var faces := []
 			for i in m:
 				var t := ((pts[(i + 1) % m if closed else mini(i + 1, m - 1)] as Vector3) - (pts[posmod(i - 1, m) if closed else maxi(i - 1, 0)] as Vector3)).normalized()
-				faces.append(Vector3.RIGHT * cos(TAU * (side + 0.5) / 4.0) + t.cross(Vector3.RIGHT).normalized() * sin(TAU * (side + 0.5) / 4.0))
+				faces.append(Vector3.RIGHT * cos(PI * 0.5 * (side - 0.5)) + t.cross(Vector3.RIGHT).normalized() * sin(PI * 0.5 * (side - 0.5)))
 			grid.call(m if closed else m - 1, 1, func(i: int, j: int) -> Array:
 				var t := ((pts[(i + 1) % m if closed else mini(i + 1, m - 1)] as Vector3) - (pts[posmod(i - 1, m) if closed else maxi(i - 1, 0)] as Vector3)).normalized()
 				var sd := t.cross(Vector3.RIGHT).normalized()
-				var a := TAU * (side + j) / 4.0
+				var a := PI * 0.5 * (side + j - 1)
 				return [(pts[i % m] as Vector3) + (Vector3.RIGHT * cos(a) + sd * sin(a)) * r, Vector2((side + j) / 4.0, along[i]), Vector2(4, 0), Color(c.r, c.g, c.b, 0.2)], faces)
 
 	# the cloth
 	var top := -0.07
 	var foot := -0.93
-	grid.call(30, 30, func(i: int, j: int) -> Array:
-		var y := lerpf(top, foot, i / 30.0)
-		var x := float(half.call(y)) * (j / 15.0 - 1.0)
+	grid.call(20, 26, func(i: int, j: int) -> Array:
+		var y := lerpf(top, foot, i / 20.0)
+		var x := float(half.call(y)) * (j / 13.0 - 1.0)
 		return [at.call(x, y), Vector2(x, -y), Vector2(pattern, hand + float(hang.call(x, y).y)), Color(col.r, col.g, col.b, flour.call(x, y))], Vector3.RIGHT)
 	# bound down both sides and over the top with the other cloth
 	for sx: float in [-1.0, 1.0]:
 		var pts := []
-		for i in 25:
-			var y := lerpf(top, foot, i / 24.0)
+		for i in 17:
+			var y := lerpf(top, foot, i / 16.0)
 			pts.append(at.call(sx * (float(half.call(y)) - 0.0045), y, 0.0016))
 		tape.call(pts, pts.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.0115, trim)
-	var lip := range(9).map(func(i: int) -> Vector3: return at.call(0.066 * (i / 4.0 - 1.0), top - 0.0055, 0.0026))
+	var lip := range(7).map(func(i: int) -> Vector3: return at.call(0.066 * (i / 3.0 - 1.0), top - 0.0055, 0.0026))
 	tape.call(lip, lip.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.0145, trim)
 	# the frill: pleated on under the hem, its edge corded
 	var hw: float = half.call(foot)
@@ -1120,22 +1128,22 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		var p: Vector3 = at.call(clampf(x, -hw, hw), foot)
 		var w := cos(x01 * PI * pleats + 0.6 * sin(x01 * 7.0 + ph))
 		return [Vector3(p.x + (0.0015 + 0.0085 * v) * (w * 0.5 + 0.5), p.y - 0.081 * v + 0.0045 * v * w, peg.z + x + 0.003 * v * sin(x01 * PI * pleats)), minf((0.5 - 0.5 * w) * (0.45 + 0.4 * v) + 0.3 * (1.0 - v), 0.88)]
-	grid.call(3, 102, func(i: int, j: int) -> Array:
-		var q: Array = frill.call(j / 51.0 - 1.0, i / 3.0)
-		return [q[0], Vector2(j * 0.0034, 0.93 + 0.027 * i), Vector2(0, q[1]), Color(trim.r, trim.g, trim.b, 0.4)], Vector3.RIGHT)
-	piping.call(range(103).map(func(j: int) -> Vector3: return frill.call(j / 51.0 - 1.0, 1.0)[0]), 0.0017, col if pattern == 1 else trim.darkened(0.2))
-	var seam := range(25).map(func(i: int) -> Vector3: return at.call(hw * (i / 12.0 - 1.0), foot + 0.002, 0.0022))
+	grid.call(2, 68, func(i: int, j: int) -> Array:
+		var q: Array = frill.call(j / 34.0 - 1.0, i / 2.0)
+		return [q[0], Vector2(j * 0.0051, 0.93 + 0.0405 * i), Vector2(0, q[1]), Color(trim.r, trim.g, trim.b, 0.4)], Vector3.RIGHT)
+	piping.call(range(69).map(func(j: int) -> Vector3: return frill.call(j / 34.0 - 1.0, 1.0)[0]), 0.0017, col if pattern == 1 else trim.darkened(0.2))
+	var seam := range(19).map(func(i: int) -> Vector3: return at.call(hw * (i / 9.0 - 1.0), foot + 0.002, 0.0022))
 	tape.call(seam, seam.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.011, trim)
 	# the waistband, its ends drawn out into ties that hang at the sides, each cut to a fork
 	var ww: float = half.call(-0.378)
-	var band := range(25).map(func(i: int) -> Vector3: return at.call(ww * (i / 12.0 - 1.0), -0.378, 0.0075))
+	var band := range(15).map(func(i: int) -> Vector3: return at.call(ww * (i / 7.0 - 1.0), -0.378, 0.0075))
 	tape.call(band, band.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.032, trim)
 	for sx: float in [-1.0, 1.0]:
 		var line := []
 		var outs := []
 		var len := 0.43 if sx < 0.0 else 0.37
-		for i in 15:
-			var f := i / 14.0
+		for i in 12:
+			var f := i / 11.0
 			var y := -0.378 - len * f
 			var x := sx * (ww + 0.006 - 0.02 * smoothstep(0.0, 0.3, f) + 0.007 * sin(f * 8.0 + ph * sx))
 			line.append(at.call(x, y, 0.0095 + 0.003 * sin(f * 6.0 + ph)))
@@ -1143,8 +1151,8 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		tape.call(line, outs, 0.024, trim, 3.0, 0.3, true)
 		# where a tie is sewn to the band: a square of stitching, a button
 		var c: Vector3 = at.call(sx * (ww - 0.012), -0.378, 0.0092)
-		grid.call(2, 10, func(i: int, j: int) -> Array:
-			var a := TAU * j / 10.0
+		grid.call(2, 8, func(i: int, j: int) -> Array:
+			var a := TAU * j / 8.0
 			var r: float = [0.0, 0.0062, 0.0075][i]
 			return [c + Vector3([0.0022, 0.0026, -0.001][i], cos(a) * r, sin(a) * r), Vector2.ZERO, Vector2(5, 0.0 if i else 0.35), Color(0.9, 0.7, 0.32, 0.0)], Vector3.RIGHT)
 	# the pocket: round-cornered, corded, its mouth bound and gaping a little; a stitched line makes two of it
@@ -1158,20 +1166,20 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		var q: Vector2 = pocket.call(u, v)
 		var gape := 0.009 * (1.0 - smoothstep(0.0, 0.45, v)) * (1.0 - u * u) * (0.55 + 0.45 * absf(sin(u * PI)))
 		return at.call(q.x, q.y, 0.0042 + gape + lift)
-	grid.call(8, 14, func(i: int, j: int) -> Array:
-		var u := j / 7.0 - 1.0
-		var q: Vector2 = pocket.call(u, i / 8.0)
-		return [sewn.call(u, i / 8.0), Vector2(q.x, -q.y), Vector2(0, 0.25 * exp(-pow(u / 0.09, 2.0)) + 0.5 * float(hang.call(q.x, q.y).y)), Color(trim.r, trim.g, trim.b, 0.7 * float(flour.call(q.x, q.y)))], Vector3.RIGHT)
+	grid.call(6, 12, func(i: int, j: int) -> Array:
+		var u := j / 6.0 - 1.0
+		var q: Vector2 = pocket.call(u, i / 6.0)
+		return [sewn.call(u, i / 6.0), Vector2(q.x, -q.y), Vector2(0, 0.25 * exp(-pow(u / 0.09, 2.0)) + 0.5 * float(hang.call(q.x, q.y).y)), Color(trim.r, trim.g, trim.b, 0.7 * float(flour.call(q.x, q.y)))], Vector3.RIGHT)
 	var rim := []
-	for i in 9:
-		rim.append(sewn.call(-1.0, i / 8.0, 0.0008))
-	for j in range(1, 14):
-		rim.append(sewn.call(j / 7.0 - 1.0, 1.0, 0.0008))
-	for i in range(8, -1, -1):
-		rim.append(sewn.call(1.0, i / 8.0, 0.0008))
+	for i in 7:
+		rim.append(sewn.call(-1.0, i / 6.0, 0.0008))
+	for j in range(1, 12):
+		rim.append(sewn.call(j / 6.0 - 1.0, 1.0, 0.0008))
+	for i in range(6, -1, -1):
+		rim.append(sewn.call(1.0, i / 6.0, 0.0008))
 	var cord_col := col if pattern == 1 else col.darkened(0.12)
 	piping.call(rim, 0.0022, cord_col)
-	var mouth := range(15).map(func(j: int) -> Vector3: return sewn.call(j / 7.0 - 1.0, 0.045, 0.0022))
+	var mouth := range(13).map(func(j: int) -> Vector3: return sewn.call(j / 6.0 - 1.0, 0.045, 0.0022))
 	tape.call(mouth, mouth.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.019, cord_col)
 	var split := range(7).map(func(i: int) -> Vector3: return sewn.call(0.0, 0.12 + 0.88 * i / 6.0, 0.001))
 	tape.call(split, split.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.006, trim)
@@ -1181,17 +1189,17 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		var a := TAU * i / 22.0
 		heart.append(Vector2(16.0 * pow(sin(a), 3.0), 13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a)) * 0.00165)
 	var hc := Vector2(0, -0.185)
-	grid.call(3, 22, func(i: int, j: int) -> Array:
-		var p: Vector2 = hc + heart[j % 22] * (i / 3.0)
-		return [at.call(p.x, p.y, 0.0042 - 0.0026 * pow(i / 3.0, 4.0)), p, Vector2(0, 0), Color(trim.r, trim.g, trim.b, 0.25)], Vector3.RIGHT)
+	grid.call(2, 22, func(i: int, j: int) -> Array:
+		var p: Vector2 = hc + heart[j % 22] * [0.0, 0.7, 1.0][i]
+		return [at.call(p.x, p.y, [0.0042, 0.0038, 0.0016][i]), p, Vector2(0, 0), Color(trim.r, trim.g, trim.b, 0.25)], Vector3.RIGHT)
 	piping.call(range(22).map(func(j: int) -> Vector3: return at.call(hc.x + heart[j].x, hc.y + heart[j].y, 0.0022)), 0.0016, trim.darkened(0.22) if pattern == 1 else col.darkened(0.25), true)
 	# the neck strap: up from a brass ring at each corner of the bib and over the peg
 	var strap := []
 	var faces := []
 	var path := [at.call(-0.054, -0.082, 0.003), peg + Vector3(0.026, -0.052, -0.041), peg + Vector3(0.036, -0.012, -0.0205), peg + Vector3(0.043, 0.0085, -0.007), peg + Vector3(0.043, 0.0085, 0.007), peg + Vector3(0.036, -0.012, 0.0205), peg + Vector3(0.026, -0.052, 0.041), at.call(0.054, -0.082, 0.003)]
 	for i in 7:
-		for s in 4:
-			var t := s / 4.0
+		for s in 3:
+			var t := s / 3.0
 			var p0: Vector3 = path[maxi(i - 1, 0)]
 			var p1: Vector3 = path[i]
 			strap.append(p1.cubic_interpolate(path[i + 1], p0, path[mini(i + 2, 7)], t))
@@ -1203,7 +1211,7 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 	for sx: float in [-1.0, 1.0]:
 		var c: Vector3 = at.call(sx * 0.054, -0.083, 0.0062)
 		var ring := range(12).map(func(i: int) -> Vector3: return c + Vector3(0, cos(TAU * i / 12.0) * 0.0085, sin(TAU * i / 12.0) * 0.0115))
-		for side in 4:
+		for side: int in [0, 1]:   # (the side one sees)
 			grid.call(12, 1, func(i: int, j: int) -> Array:
 				var o := ((ring[i % 12] as Vector3) - c).normalized()
 				var a := TAU * (side + j) / 4.0

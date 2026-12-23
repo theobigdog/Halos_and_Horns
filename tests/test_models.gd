@@ -49,7 +49,8 @@ const SHOWPIECES := ["building tavern", "building computer_shop", "building pawn
 		"building den", "building ruin",
 		"building carousel"]   # (Ted, Dec 15: 60k for the carousel)
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.
-const BAKERY_TRIANGLES := 72000
+# (Dec 23: 72,000 to 77,000 for the two sewn aprons on its peg rail, the same as the apron props; it stood at 71,979)
+const BAKERY_TRIANGLES := 77000
 const ModelSmooth = preload("res://scripts/model_smooth.gd")
 
 

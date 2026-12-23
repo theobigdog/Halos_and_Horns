@@ -254,7 +254,7 @@ static func crossbow(k: Dictionary, xf: Transform3D) -> void:
 				var v := j / 2.0 - 1.0
 				var hv: float = plate[i][1]
 				var lip := absf(v) > 0.9 or i == 0 or i == plate.size() - 1
-				return [Vector3(sx * (0.0285 + (0.0004 if lip else 0.0034)), 0.093 + v * hv, plate[i][0]), IRON_W if lip else IRON, Vector2(float(plate[i][0]), v * hv)], Vector3(sx, 0, 0), 0.3)
+				return [Vector3(sx * (float(width.call(plate[i][0])) + (-0.0012 if lip else 0.0034)), 0.093 + v * hv, plate[i][0]), IRON_W if lip else IRON, Vector2(float(plate[i][0]), v * hv)], Vector3(sx, 0, 0), 0.3)
 			for q: Vector2 in [Vector2(0.094, 0.093), Vector2(0.0, 0.093), Vector2(0.03, 0.0815)]:
 				TS._rivet(ir, Vector3(sx * 0.0318, q.y, q.x), Vector3(sx, 0, 0), 0.0036)
 			TS._turn(steel, Vector3(sx * 0.031, 0.103, 0.058), Vector3(sx, 0, 0), [[0.0078, 0.0, STEEL], [0.0078, 0.002], [0.0062, 0.0036], [0.0035, 0.0036], [0.0, 0.0026]], 16)
