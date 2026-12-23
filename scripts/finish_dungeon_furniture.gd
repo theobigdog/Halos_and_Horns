@@ -112,14 +112,17 @@ static func board(k: Dictionary, a: Vector3, b: Vector3, w: float, t: float, up:
 	for s in 4:
 		var wide := w if s % 2 == 0 else t
 		acr.append([[0.0, 0.0], [ins / wide, 1.0], [1.0 - ins / wide, 1.0], [1.0, 0.0]] if wide > (0.075 if lt else 0.045) else [[0.0, 0.5], [1.0, 0.5]])
+	var shut: bool = o.has("shut")
+	var foot := (3 if Z.y > 0.0 else 1) if shut and absf(Z.y) > 0.5 else -1   # (an upright board stands on its end)
 	for s in 4:
-		if o.has("shut") and s > 1:   # (its back and its foot, in a box that never opens)
-			continue
-		FK.grp(st, sd)
 		var f: Array = acr[s]
-		for i in m - 1:
-			for j in f.size() - 1:
-				FK.quad(st, at.call(s, i, f[j][0], f[j][1]), at.call(s, i + 1, f[j][0], f[j][1]), at.call(s, i + 1, f[j + 1][0], f[j + 1][1]), at.call(s, i, f[j + 1][0], f[j + 1][1]), outs[s])
+		if not shut or (s != 2 and s != foot):   # (not its back nor its foot, in a box that never opens)
+			FK.grp(st, sd)
+			for i in m - 1:
+				for j in f.size() - 1:
+					FK.quad(st, at.call(s, i, f[j][0], f[j][1]), at.call(s, i + 1, f[j][0], f[j][1]), at.call(s, i + 1, f[j + 1][0], f[j + 1][1]), at.call(s, i, f[j + 1][0], f[j + 1][1]), outs[s])
+		if shut and s > 1:
+			continue
 		FK.grp(st, sd)
 		var p := (s + 3) % 4
 		for i in m - 1:
@@ -182,6 +185,11 @@ static func _folded(q: Array, inner: Array) -> bool:
 	return false
 
 
+# An outline filled with triangles, measured in millimetres: in metres Godot takes anything this small for flat, and fills in its notches.
+static func _fill(q: Array) -> PackedInt32Array:
+	return Geometry2D.triangulate_polygon(PackedVector2Array(q.map(func(p: Vector2) -> Vector2: return p * 1000.0)))
+
+
 # A board sawn to a shape: outline (Vector2s, anticlockwise, metres) in xf's x and y, t thick either side of z = 0, its edges rubbed
 # by r (`wear` its alpha there, 0 rubbed: a number, or one a point). grain: the way it runs. b "x_iron" and so on for plate instead (then only its front and edge are made: `back` false).
 static func cut(k: Dictionary, xf: Transform3D, outline: Array, t: float, col: Color, seed: float, r := 0.004, grain := Vector2.RIGHT, b := "x_oak", back := true, wear = 0.0) -> void:
@@ -196,11 +204,11 @@ static func cut(k: Dictionary, xf: Transform3D, outline: Array, t: float, col: C
 	var ins := 0.012 if b == "x_oak" else 0.007
 	var r1 := _inset(outline, r)
 	var r2 := _inset(outline, r + ins)
-	var ix := Geometry2D.triangulate_polygon(PackedVector2Array(r2))
+	var ix := _fill(r2)
 	for f: float in [0.5, 0.2, 0.04]:   # (a thin place: its edges closer together than two such rims, which would fold over each other)
 		if ix.is_empty() or _folded(outline, r2):
 			r2 = _inset(outline, r + ins * f)
-			ix = Geometry2D.triangulate_polygon(PackedVector2Array(r2))
+			ix = _fill(r2)
 	if ix.is_empty():
 		push_error("cut(): an outline too thin for its edge, %s" % [outline])
 	var uv := func(p: Vector2, z: float) -> Vector2: return Vector2(p.dot(grain), p.dot(g2) + z)
@@ -212,7 +220,7 @@ static func cut(k: Dictionary, xf: Transform3D, outline: Array, t: float, col: C
 		for i in n:
 			var j := (i + 1) % n
 			FK.quad(st, lp.call(outline[i], hz, wa.call(i)), lp.call(outline[j], hz, wa.call(j)), lp.call(r2[j], hz, 1.0), lp.call(r2[i], hz, 1.0), xf.basis.z)
-		var ib := Geometry2D.triangulate_polygon(PackedVector2Array(outline)) if back else PackedInt32Array()
+		var ib := _fill(outline) if back else PackedInt32Array()
 		FK.grp(st, seed)
 		for i in range(0, ib.size(), 3):
 			FK.tri(st, lp.call(outline[ib[i]], -hz, 0.8), lp.call(outline[ib[i + 1]], -hz, 0.8), lp.call(outline[ib[i + 2]], -hz, 0.8), -xf.basis.z)
@@ -530,7 +538,11 @@ static func corner(k: Dictionary, c: Vector3, half: Vector3, s: Vector3, w: floa
 		ln.append(Vector2(ln[i].y, ln[i].x))
 	var n := ln.size()
 	var inn := _inset(ln, minf(0.008, w * 0.1103))
-	var ix := Geometry2D.triangulate_polygon(PackedVector2Array(inn))
+	if not _light(k):   # (narrower at the arms' sharp tips, or it folds over there)
+		var slim := _inset(ln, minf(0.008, w * 0.1103) * 0.5)
+		for i: int in [1, 2, n - 2, n - 1]:
+			inn[i] = slim[i]
+	var ix := _fill(inn)
 	if ix.is_empty():
 		push_error("corner(): an outline too thin for its edge, w %f L %f" % [w, L])
 	for a in 3:
@@ -565,7 +577,7 @@ static func corner(k: Dictionary, c: Vector3, half: Vector3, s: Vector3, w: floa
 		var a3 := (a + 2) % 3
 		var away := Vector3.ZERO
 		away[a3] = -s[a3]
-		FK.quad(st, p1, q1, [at.call(a2, tip + 0.003, cb, -0.014), _a(col, 0.9), Vector2.ZERO], [at.call(a, cb, tip + 0.003, -0.014), _a(col, 0.9), Vector2.ZERO], away)
+		FK.quad(st, p1, q1, [at.call(a, cb, tip + 0.003, -0.014), _a(col, 0.9), Vector2.ZERO], [at.call(a2, tip + 0.003, cb, -0.014), _a(col, 0.9), Vector2.ZERO], away)
 		if nn.y < 0.0:   # (what it stands on: no rivets under it)
 			continue
 		if _light(k):
@@ -632,7 +644,7 @@ static func box(k: Dictionary, s: float, col := OAK_L, lod := 0) -> void:
 			dome(k, c + b * Vector3(lerpf(-L, L, (i + 0.5) / 5.0), 0.0, z + 0.0095), b.z, sw * 0.17, "x_iron", IRON_W, 8 if lod == 0 else 6, _h(i, f))
 		if f % 2 == 1:   # a ring hanging from a staple on a plate
 			var r := s * 0.09
-			cut(k, Transform3D(b, c + b * Vector3(0, 0, z + 0.0105)), _rosette(sw * 0.98, 6), 0.008, IRON, 0.3, 0.002, Vector2.RIGHT, "x_iron", false, 0.2)
+			cut(k, Transform3D(b, c + b * Vector3(0, 0, z + 0.005)), _rosette(sw * 0.98, 6), 0.019, IRON, 0.3, 0.002, Vector2.RIGHT, "x_iron", false, 0.2)   # (its edge down to the boards)
 			if not lt:
 				ring(k, "x_iron", circle(c + b * Vector3(0, 0.0, z + 0.017), b.y, b.z, 0.0125, 10), 0.0045, IRON_W, 5)
 			var tilt := Basis(b.x, 0.02)
@@ -1657,12 +1669,15 @@ const ROPE := Color(0.52, 0.455, 0.35)
 
 
 # A length of wood of any section, lying along x from x0 to x1: q its corners as Vector2(z, y), anticlockwise from the +x end. skip:
-# the sides nobody sees (a stave's, against its neighbors); dark: sides seen only from inside; joint: as board()'s.
-static func prism(k: Dictionary, q: Array, x0: float, x1: float, col: Color, seed: float, r := 0.003, skip := [], dark := [], joint := true) -> void:
+# the sides nobody sees (a stave's, against its neighbors); dark: sides seen only from inside; joint: as board()'s; plain: sides
+# seen only `deep` in from each end.
+static func prism(k: Dictionary, q: Array, x0: float, x1: float, col: Color, seed: float, r := 0.003, skip := [], dark := [], joint := true, plain := [], deep := 0.0) -> void:
 	var st := _s(k, "x_oak")
 	var n := q.size()
 	var ins := minf(0.012, (x1 - x0) * 0.2)
 	var cap := _inset(q, r)
+	if _folded(q, cap):
+		cap = _inset(q, r * 0.35)
 	var long := 0.55 if joint else 0.0
 	var xs := [x0 + r, x0 + r + ins, x1 - r - ins, x1 - r]
 	var run := 0.0
@@ -1674,16 +1689,33 @@ static func prism(k: Dictionary, q: Array, x0: float, x1: float, col: Color, see
 		var a: Vector2 = q[i]
 		var b: Vector2 = q[(i + 1) % n]
 		var e := (b - a).normalized()
-		s0.append(a + e * r)
-		s1.append(b - e * r)
+		var re := minf(r, a.distance_to(b) * 0.35)   # (a side shorter than its two rounded edges would run backward)
+		s0.append(a + e * re)
+		s1.append(b - e * re)
 		ns.append(Vector3(0, -e.x, e.y))   # (its way out: y, z of the section's right hand)
 		vs.append(run)
 		run += a.distance_to(b)
 	var pt := func(p: Vector2, x: float, al: float, v: float, c: Color) -> Array: return [Vector3(x, p.y, p.x), _a(c, al), Vector2(x - x0, v)]
 	for i in n:
-		if i in skip:
+		if i in skip:   # (nothing but the groove between it and its neighbor at their ends)
+			for e: int in [0, 1]:
+				var a: Vector2 = q[i] if (i + n - 1) % n in plain else s0[i]
+				var b: Vector2 = q[(i + 1) % n] if (i + 1) % n in plain else s1[i]
+				var xc := x0 if e == 0 else x1
+				FK.grp(st, seed)
+				FK.quad(st, pt.call(a, xs[e * 3], 0.55, vs[i], col), pt.call(b, xs[e * 3], 0.55, vs[i], col), pt.call(cap[(i + 1) % n], xc, 0.0, vs[i], col), pt.call(cap[i], xc, 0.0, vs[i], col), (ns[i] as Vector3) + Vector3(-1.0 if e == 0 else 1.0, 0, 0))
 			continue
 		var c := col.darkened(0.38) if i in dark else col
+		if i in plain:   # (out to its neighbor where that one has no side there, and round the ends to the caps)
+			var a: Vector2 = q[i] if (i + n - 1) % n in skip else s0[i]
+			var b: Vector2 = q[(i + 1) % n] if (i + 1) % n in skip else s1[i]
+			for e: int in [0, 1]:
+				var xd := x0 + deep if e == 0 else x1 - deep
+				FK.grp(st, seed)
+				FK.quad(st, pt.call(a, xs[e * 3], long, vs[i], c), pt.call(a, xd, long, vs[i], c), pt.call(b, xd, long, vs[i] + 0.05, c), pt.call(b, xs[e * 3], long, vs[i] + 0.05, c), ns[i])
+				FK.grp(st, seed)
+				FK.quad(st, pt.call(a, xs[e * 3], 0.0, vs[i], c), pt.call(b, xs[e * 3], 0.0, vs[i], c), pt.call(cap[(i + 1) % n], x0 if e == 0 else x1, 0.0, vs[i], c), pt.call(cap[i], x0 if e == 0 else x1, 0.0, vs[i], c), (ns[i] as Vector3) + Vector3(-1.0 if e == 0 else 1.0, 0, 0))
+			continue
 		var wide := (s0[i] as Vector2).distance_to(s1[i])
 		var f := [[0.0, long], [ins / wide, 1.0], [1.0 - ins / wide, 1.0], [1.0, long]] if wide > 0.04 else [[0.0, 0.5], [1.0, 0.5]]
 		FK.grp(st, seed)
@@ -1698,10 +1730,13 @@ static func prism(k: Dictionary, q: Array, x0: float, x1: float, col: Color, see
 			FK.quad(st, pt.call(s0[i], xe, 0.0, vs[i], c), pt.call(s1[i], xe, 0.0, vs[i] + wide, c), pt.call(cap[(i + 1) % n], xc, 0.0, vs[i] + wide, c), pt.call(cap[i], xc, 0.0, vs[i], c), (ns[i] as Vector3) + Vector3(-1.0 if e == 0 else 1.0, 0, 0))
 	for i in n:   # its long edges, rounded off
 		var j := (i + 1) % n
-		if i in skip and j in skip:
+		if (i in skip or i in plain) and (j in skip or j in plain) and (i in skip or j in skip):
 			continue
 		FK.grp(st, seed)
 		FK.quad(st, pt.call(s1[i], xs[0], long, vs[i], col), pt.call(s1[i], xs[3], long, vs[i], col), pt.call(s0[j], xs[3], long, vs[i], col), pt.call(s0[j], xs[0], long, vs[i], col), (ns[i] as Vector3) + ns[j])
+		for e: int in [0, 1]:   # (and the corners they end in)
+			FK.grp(st, seed)
+			FK.tri(st, pt.call(s1[i], xs[e * 3], 0.0, vs[i], col), pt.call(s0[j], xs[e * 3], 0.0, vs[i], col), pt.call(cap[j], x0 if e == 0 else x1, 0.0, vs[i], col), (ns[i] as Vector3) + ns[j] + Vector3(-1.0 if e == 0 else 1.0, 0, 0))
 	for e: int in [0, 1]:
 		var x := x0 if e == 0 else x1
 		var c := Vector2.ZERO
@@ -1871,9 +1906,7 @@ static func stave_lid(k: Dictionary, line: Line, inner: Array, w: float, set_in:
 			skip.append(1)
 		if i > 0:
 			skip.append(3)
-		if not open:
-			skip.append(2)
-		prism(k, [line.p[i], line.p[i + 1], inner[i + 1], inner[i]], -w * 0.5, w * 0.5, _shade(col, i * 1.7 + seed), _h(i, seed), r, skip, [2])
+		prism(k, [line.p[i], line.p[i + 1], inner[i + 1], inner[i]], -w * 0.5, w * 0.5, _shade(col, i * 1.7 + seed), _h(i, seed), r, skip, [2], true, [] if open else [2], set_in + 0.01)
 	var top := 0.0
 	for p: Vector2 in inner:
 		top = maxf(top, p.y)
@@ -1916,10 +1949,17 @@ static func keyhole(k: Dictionary, at: Vector3, bas: Basis, s: float) -> void:
 const LOCK := [Vector2(0.0, -0.5), Vector2(0.1, -0.455), Vector2(0.17, -0.37), Vector2(0.3, -0.36), Vector2(0.4, -0.27), Vector2(0.41, -0.13), Vector2(0.34, -0.02), Vector2(0.39, 0.08), Vector2(0.5, 0.15), Vector2(0.5, 0.42), Vector2(0.42, 0.5)]
 
 
-static func lock(k: Dictionary, b: String, y: float, z: float, w: float, h: float, col: Color, u: float) -> void:
+static func lock(k: Dictionary, b: String, y: float, z: float, w: float, h: float, col: Color, u: float, back := false) -> void:
 	var th := 0.0055
 	var at := Vector3(0, y, z)
-	cut(k, Transform3D(Basis(), at + Vector3(0, 0, th * 0.5)), _mirror(LOCK.map(func(v: Vector2) -> Vector2: return Vector2(v.x * w, v.y * h))), th, col, 0.35, 0.0016, Vector2.RIGHT, b, false, 0.1)
+	var q0 := _mirror(LOCK.map(func(v: Vector2) -> Vector2: return Vector2(v.x * w, v.y * h)))
+	cut(k, Transform3D(Basis(), at + Vector3(0, 0, th * 0.5)), q0, th, col, 0.35, 0.0016, Vector2.RIGHT, b, false, 0.1)
+	if back:   # (closed behind, on a chest that hangs over a shelf's edge)
+		var ib := _fill(q0)
+		FK.grp(_s(k, b), 0.35)
+		for i in range(0, ib.size(), 3):
+			var bk := func(j: int) -> Array: return [at + Vector3(q0[ib[j]].x, q0[ib[j]].y, 0), _a(col, 0.8), Vector2.ZERO]
+			FK.tri(_s(k, b), bk.call(i), bk.call(i + 1), bk.call(i + 2), Vector3.FORWARD)
 	var f := z + th
 	for q: Vector2 in [Vector2(0.4, 0.38), Vector2(0.41, 0.2), Vector2(0.31, -0.25)]:
 		for sx: float in [-1.0, 1.0]:
@@ -1949,7 +1989,7 @@ static func hasp(k: Dictionary, b: String, line: Line, w: float, drop: float, st
 		pts.append(q[0] + (q[1] as Vector3) * 0.0005)
 		nr.append(q[1])
 		wide.append(w * float(e[1]))
-	var under := pts.size()
+	var under := pts.size() - 1   # (from where it leaves the lid)
 	var zf: float = line.p[0].x + stand
 	for e: Array in [[0.0, 1.0], [0.22, 0.86], [0.62, 1.0], [0.8, 1.0], [0.93, 0.72], [1.0, 0.3]]:
 		pts.append(Vector3(0, -drop * float(e[0]), zf))
@@ -2099,10 +2139,10 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 		if big:
 			for i in 5:
 				var x := lerpf(-bx, bx, (i + 0.5) / 5.0)
-				board(body, Vector3(x, y0, s * (bz - t * 0.5)), Vector3(x, hb, s * (bz - t * 0.5)), bx * 0.4, t, Vector3(0, 0, s), _shade(col, i + s * 3.0), _h(i, 0.3 + 0.1 * s), 0.0035, 1, {"joint": 1})
+				board(body, Vector3(x, y0, s * (bz - t * 0.5)), Vector3(x, hb, s * (bz - t * 0.5)), bx * 0.4, t, Vector3(0, 0, s), _shade(col, i + s * 3.0), _h(i, 0.3 + 0.1 * s), 0.0035, 1, bo)
 			for i in 4:
 				var z := lerpf(-bz + t, bz - t, (i + 0.5) / 4.0)
-				board(body, Vector3(s * (bx - t * 0.5), y0, z), Vector3(s * (bx - t * 0.5), hb, z), (bz - t) * 0.5, t, Vector3(s, 0, 0), _shade(col, i + s * 5.0 + 9.0), _h(i, 0.5 + 0.1 * s), 0.0035, 1, {"joint": 1})
+				board(body, Vector3(s * (bx - t * 0.5), y0, z), Vector3(s * (bx - t * 0.5), hb, z), (bz - t) * 0.5, t, Vector3(s, 0, 0), _shade(col, i + s * 5.0 + 9.0), _h(i, 0.5 + 0.1 * s), 0.0035, 1, bo)
 		else:
 			var ys := [0.0, 0.36, 0.66, 1.0] if s > 0.0 else [0.0, 0.31, 0.69, 1.0]
 			for i in 3:
@@ -2114,7 +2154,8 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 	var st := _s(body, "x_oak")
 	var under := func(x: float, z: float) -> Array: return [Vector3(x, 0.008, z), _a(col.darkened(0.55), 1.0), Vector2(x, z)]
 	FK.grp(st, 0.4)
-	FK.quad(st, under.call(-bx + t, -bz + t), under.call(bx - t, -bz + t), under.call(bx - t, bz - t), under.call(-bx + t, bz - t), Vector3.DOWN)
+	var let := t * (0.4 if kind == "B" else 1.0)   # (a sea chest's is let into its walls: its skirting is all slivers at the corners)
+	FK.quad(st, under.call(-bx + let, -bz + let), under.call(bx - let, -bz + let), under.call(bx - let, bz - let), under.call(-bx + let, bz - let), Vector3.DOWN)
 	if not open:   # (its boards have no feet and no backs: a floor under them all, and one to be seen from above)
 		var flat_at := func(x: float, y: float, z: float) -> Array: return [Vector3(x, y, z), _a(col.darkened(0.55), 1.0), Vector2(x, z)]
 		for e: Array in ([[bx - t, bz - t, 0.0086, Vector3.UP]] if big else [[bx - t, bz - t, 0.0086, Vector3.UP], [bx - 0.0035, bz - 0.0035, y0, Vector3.DOWN]]):
@@ -2210,7 +2251,7 @@ static func coffer(body: Dictionary, lid: Dictionary, w: float, h: float, d: flo
 	var lw := (0.142 if big else 0.165) * u
 	var lh := (0.16 if big else 0.18) * u
 	var ly := hb * (0.6 if big else 0.52)
-	lock(body, mb, ly, hz, lw, lh, mc, u)
+	lock(body, mb, ly, hz, lw, lh, mc, u, not open)
 	hasp(lid, mb, line, 0.046 * u, (hb - ly - lh * 0.2) / 0.71, 0.0062, mc, u)
 	for sx: float in [-1.0, 1.0]:
 		bail(body, mb, Vector3(sx * hx, hb * 0.66, 0), sx, minf(d * 0.13, 0.12), 0.07 * u, 0.0078 * u, mc, u, not open)

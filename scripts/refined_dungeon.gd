@@ -790,7 +790,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 			g_box(k, _t(Vector3(-0.85, 0, 0.5), -0.15), 0.75, DF.OAK_L, 1)
 			g_barrel(k, _t(Vector3(0.6, 0, -0.55)), 0.62, 1.38)
 			g_barrel(k, _t(Vector3(0.75, 0, 0.75)), 0.34, 0.7)
-			g_trunk(k, _t(Vector3(-0.8, 0.75, 0.5), 0.4), 0.71, 0.55, 0.66, GREY_WOOD)
+			g_trunk(k, _t(Vector3(-0.8, 0.75, 0.5), 0.41), 0.71, 0.55, 0.66, GREY_WOOD)
 			g_bottle(k, _t(Vector3(0.05, 0, 0.95), 0.3), "C", "green")
 			g_bottle(k, _t(Vector3(0.3, 0, 1.2), 1.3), "A", "green")
 			g_bottle(k, _t(Vector3(0.6, 1.38, -0.5), 0.3, 0.8), "B", "brown")
