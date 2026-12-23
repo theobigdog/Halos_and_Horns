@@ -27,9 +27,15 @@ func check(cond: bool, what: String) -> void:
 		failures += 1
 
 
+# At least as long by the clock as well: the game times a dash's punch, a powder cloud's fuse and more by the real clock, and
+# a quiet PC runs these frames far faster than 60 a second (the cloud had not armed yet, an old dash still punched).
 func frames(n: int) -> void:
+	var until := Time.get_ticks_msec() + n * 1000 / 60
 	for i in n:
 		await physics_frame
+	var early := until - Time.get_ticks_msec()
+	if early > 0:
+		OS.delay_msec(early)
 
 
 # Stand a few meters from target with a clear crosshair line to it.
@@ -107,6 +113,18 @@ func clear_lane(want: Vector3, dir: Vector3, length: float) -> Vector3:
 			if ok:
 				return Vector3(start.x, 0.1, start.z)
 	return want
+
+
+# A test demon of its own at full health, on open ground with `length` m free from 2 m behind it in direction `dir`, and
+# no other demon near: what is done to it can't land on (or be blocked by) somebody else.
+func fresh_demon(want: Vector3, dir: Vector3, length: float) -> Node3D:
+	var at := want
+	for shift in [Vector3.ZERO, Vector3(0, 0, -14), Vector3(-14, 0, 0), Vector3(-14, 0, -14), Vector3(0, 0, -28), Vector3(-28, 0, 0)]:
+		at = clear_lane(want + shift, dir, length + 2.0) + dir * 2.0
+		if get_nodes_in_group("demon").all(func(b): return b.global_position.distance_to(at) > 5.0):
+			break
+	main._spawn_bot("barrel", Vector3(at.x, 0.0, at.z))
+	return main.round_root.get_child(-1)
 
 
 func visible_props() -> Array:
@@ -356,6 +374,7 @@ func _run() -> void:
 				"...and it keeps watching from where it landed")
 
 	# Meanwhile the alarmed one has been creeping toward its demon, very slowly.
+	check(near_c != null and is_instance_valid(near_c), "(the alarmed cherub is still about)")
 	if near_c != null and is_instance_valid(near_c):
 		var crept: float = near_c.global_position.distance_to(creep_from)
 		var gap: float = near_c.global_position.distance_to(bot.global_position)
@@ -364,6 +383,7 @@ func _run() -> void:
 		check(far_c != null and (far_c.alarmed or far_c.creep == Vector3.ZERO), "...and a calm one stays put")
 
 	# Hellfire burns up a cherub left sitting in it (playtest, Nov 26)
+	check(far_c != null and is_instance_valid(far_c), "(and so is the calm one)")
 	if far_c != null and is_instance_valid(far_c):
 		var spot: Vector3 = far_c.global_position
 		main._auth_fires[9999] = {"owner": -1, "pos": Vector3(spot.x, spot.y - 0.3, spot.z), "lit_at": main._now() - 1.0,
@@ -379,11 +399,15 @@ func _run() -> void:
 		var d := Vector2(p.global_position.x - center.x, p.global_position.z - center.z).length()
 		if d < Skills.VACUUM_RADIUS and d > 1.5:
 			near_props.append([p, d])
+	if near_props.is_empty():   # (with some seeds nothing stands there: bring a prop over, or the check below is of nothing)
+		var brought: Node3D = visible_props()[0]
+		brought.global_position = main.ground_below(center + Vector3(0, 1.0, 2.5), [brought])
+		near_props.append([brought, 2.5])
 	var bot_dist_before: float = bot.global_position.distance_to(center)
 	main._vacuum_at(center)
 	await frames(90)
 	check(bot.global_position.distance_to(center) < bot_dist_before - 1.0, "the vacuum yanks the demon toward its center")
-	var pulled := true
+	var pulled := not near_props.is_empty()
 	for pd in near_props:
 		var d2 := Vector2(pd[0].global_position.x - center.x, pd[0].global_position.z - center.z).length()
 		if d2 > pd[1] - 0.3:
@@ -606,6 +630,7 @@ func _run() -> void:
 	for b in get_nodes_in_group("demon"):
 		if b.health > 0:
 			sensed = b
+	check(sensed != null, "(a demon left to sense)")
 	if sensed:
 		player.apply_powerup("sense")
 		player.global_position = sensed.global_position + Vector3(3.0, 0.1, 0.0)
@@ -704,8 +729,13 @@ func _run() -> void:
 	main.add_child(plain)
 	plain.global_position = pad + Vector3(0, 2.0, 0)
 	plain.velocity = Vector3(0, -20, 0)
-	await frames(30)
-	check(plain_hit.is_empty() or plain_hit[0].distance_to(pad) > 1.0, "...ordinary blessings bounce off it too, not popping on the pad")
+	var plain_up := 0.0   # (seen going back up: one that went through the pad wouldn't pop on it either)
+	for k in 30:
+		await frames(1)
+		if is_instance_valid(plain):
+			plain_up = maxf(plain_up, plain.velocity.y)
+	check(plain_up > 5.0 and (plain_hit.is_empty() or plain_hit[0].distance_to(pad) > 1.0),
+			"...ordinary blessings bounce off it too (back up at %.1f m/s), not popping on the pad" % plain_up)
 	# One-use bouncies: the first bounce uses it up for the round.
 	var one: Node3D = main.bouncies.get(0)
 	check(one != null, "one-use bouncies are out each round")
@@ -837,7 +867,9 @@ func _run() -> void:
 		await frames(10)
 		check(not player.use_skill(1), "...and the stomp has a cooldown")
 		# Flying Dash: run into a demon mid-dash and you punch it (Ted, Nov 28)
-		if is_instance_valid(victim) and victim.health > Skills.DASH_DAMAGE:
+		check(is_instance_valid(victim), "(the stomped demon is still there, to dash into)")
+		if is_instance_valid(victim):
+			victim.health = victim.MAX_HEALTH   # (hits so far must not decide whether this gets tested)
 			await frames(40)
 			var to_victim: Vector3 = victim.global_position - player.global_position
 			to_victim.y = 0.0
@@ -849,12 +881,17 @@ func _run() -> void:
 			await frames(3)
 			var hp_dash: int = victim.health
 			var victim_was: Vector3 = victim.global_position
+			# (only the punch: running into it shoves it too, further than this the lighter its disguise is)
+			player._bump_ready[victim] = INF
 			check(player.use_skill(0), "a Flying Dash straight at a demon")
-			await frames(40)
-			if is_instance_valid(victim):
-				victim.global_position = victim_was   # (back where it stood: the tests after this one line demons up where they find them)
-			check(not is_instance_valid(victim) or hp_dash - victim.health == Skills.DASH_DAMAGE,
+			await frames(75)   # (the dash there, then the 0.3 s it takes to be knocked back)
+			player._bump_ready.erase(victim)
+			check(is_instance_valid(victim) and hp_dash - victim.health == Skills.DASH_DAMAGE,
 					"...punches it on the way through (%d damage)" % ((hp_dash - victim.health) if is_instance_valid(victim) else -1))
+			if is_instance_valid(victim):
+				var punched := Vector2(victim.global_position.x - victim_was.x, victim.global_position.z - victim_was.z).length()
+				check(absf(punched - Skills.dash_push()) < 0.1, "...and knocks it back %.1f m (%.2f m)" % [Skills.dash_push(), punched])
+				victim.global_position = victim_was   # (back where it stood: the tests after this one line demons up where they find them)
 		await frames(90)
 
 	# Holy Scripture: a heavy book that hits hard.
@@ -901,56 +938,48 @@ func _run() -> void:
 	check(main._book_target(player, sb + Vector3(0, 1, 6), Vector3(0, 0, 20)) != sb + Vector3.UP * 0.5, "...but not one behind it")
 	check(main._book_target(player, sb + Vector3(0, 1, Skills.SEEK_RANGE + 4.0), Vector3(0, 0, -20)) != sb + Vector3.UP * 0.5, "...or one too far away")
 	# The smite on its own: lands near a demon, hurts it (most in the middle), none past 4 m.
-	var smitten = null
-	for b in get_nodes_in_group("demon"):
-		if b.health > Skills.SMITE_DAMAGE:
-			smitten = b
-	if smitten:
-		var hp0: int = smitten.health
-		main._smite(player, smitten.global_position + Vector3(1.0, 0, 0))
-		await frames(2)
-		check(hp0 - smitten.health > Skills.SMITE_MIN_DAMAGE and hp0 - smitten.health < Skills.SMITE_DAMAGE,
-				"Holy Scripture smites demons near where it lands (%d damage from 1 m)" % (hp0 - smitten.health))
-		var hp1: int = smitten.health
-		await frames(20)
-		main._smite(player, smitten.global_position + Vector3(Skills.SMITE_RADIUS + 1.0, 0, 0))
-		await frames(2)
-		check(smitten.health == hp1, "...but not ones further than 4 m away")
+	# (on a demon of its own: with none of the others healthy enough by now, this was skipped without a word)
+	var smitten: Node3D = fresh_demon(Vector3(8, 0.1, 18), Vector3(-1, 0, 0), 4.0)
+	await frames(3)
+	var hp0: int = smitten.health
+	var smite_at: Vector3 = smitten.global_position
+	main._smite(player, smite_at + Vector3(1.0, 0, 0))
+	await frames(2)
+	var smite_want := roundi(lerpf(Skills.SMITE_DAMAGE, Skills.SMITE_MIN_DAMAGE, 1.0 / Skills.smite_radius()))
+	check(hp0 - smitten.health == smite_want and smite_want > Skills.SMITE_MIN_DAMAGE and smite_want < Skills.SMITE_DAMAGE,
+			"Holy Scripture smites demons near where it lands (%d damage from 1 m)" % (hp0 - smitten.health))
+	var hp1: int = smitten.health
+	await frames(25)
+	check(absf(smite_at.x - smitten.global_position.x - Skills.SMITE_PUSH) < 0.1 and absf(smitten.global_position.z - smite_at.z) < 0.1,
+			"...shoves them %.1f m outward (%.2f m)" % [Skills.SMITE_PUSH, smite_at.x - smitten.global_position.x])
+	var hp_far: Vector3 = smitten.global_position
+	main._smite(player, hp_far + Vector3(Skills.SMITE_RADIUS + 1.0, 0, 0))
+	await frames(25)
+	check(smitten.health == hp1 and smitten.global_position.is_equal_approx(hp_far), "...but not ones further than 4 m away")
+	smitten.queue_free()
 
-	# Holy Kick: boots a demon away.
-	var kicked = null
-	for b in get_nodes_in_group("demon"):
-		if b.health > Skills.KICK_DAMAGE:
-			kicked = b
-	check(kicked != null, "a test demon to kick")
-	if kicked:
-		player.loadout["angel"] = ["kick", "leap"]
-		player.skill_cd.clear()
-		# Stand on open ground right next to it, facing it.
-		for k in 12:
-			var a := TAU * k / 12.0
-			var spot: Vector3 = kicked.global_position + Vector3(cos(a), 0, sin(a)) * 1.6
-			if absf(main.ground_below(spot + Vector3.UP * 3.0).y - main.ground_below(kicked.global_position + Vector3.UP * 0.5, [kicked]).y) < 0.15:   # (it may lie on its side by now)
-				player.global_position = spot + Vector3.UP * 0.1
-				break
-		player.velocity = Vector3.ZERO
-		await frames(5)
-		player.look_at(Vector3(kicked.global_position.x, player.global_position.y, kicked.global_position.z))
-		player.pivot.rotation = Vector3.ZERO
-		await frames(2)
-		var others_before := 0
-		for b in get_nodes_in_group("demon"):
-			others_before += b.health
-		var kd_before: float = kicked.global_position.distance_to(player.global_position)
-		check(player.use_skill(0), "Holy Kick")
-		await frames(40)
-		var others_after := 0
-		for b in get_nodes_in_group("demon"):
-			others_after += b.health
-		var kd_after: float = kicked.global_position.distance_to(player.global_position)
-		check(kd_after > kd_before + 4.0 or others_after < others_before, "...sends the demon flying (%.1f m -> %.1f m)" % [kd_before, kd_after])
-		check(others_before - others_after == Skills.KICK_DAMAGE, "...with some damage (%d)" % (others_before - others_after))
-		player.loadout["angel"] = ["dash", "leap"]
+	# Holy Kick: boots a demon away, as far as the rules say. (One of its own, nobody else near. "It moved, or somebody lost
+	# health" was the check before: a kick that moved nobody passed it.)
+	var kick_dir := Vector3(0, 0, -1)
+	var kicked: Node3D = fresh_demon(Vector3(8, 0.1, 18), kick_dir, Skills.KICK_PUSH + 2.0)
+	player.loadout["angel"] = ["kick", "leap"]
+	player.skill_cd.clear()
+	player.global_position = kicked.global_position - kick_dir * 1.6 + Vector3.UP * 0.1
+	player.velocity = Vector3.ZERO
+	player.rotation = Vector3.ZERO   # (facing it: -z)
+	player.pivot.rotation = Vector3.ZERO
+	await frames(5)
+	var kick_hp: int = kicked.health
+	var kick_from: Vector3 = kicked.global_position
+	check(player.use_skill(0), "Holy Kick")
+	await frames(40)
+	var kick_want: float = Skills.KICK_PUSH * GameRules.f("kick_push")
+	var kick_went: Vector3 = kicked.global_position - kick_from
+	check(absf(kick_went.dot(kick_dir) - kick_want) < 0.1 and absf(kick_went.x) < 0.1 and absf(kick_went.y) < 0.2,
+			"...sends the demon flying %.1f m, straight ahead and onto the ground (%s)" % [kick_want, kick_went.snapped(Vector3.ONE * 0.01)])
+	check(kick_hp - kicked.health == Skills.KICK_DAMAGE, "...with some damage (%d)" % (kick_hp - kicked.health))
+	kicked.queue_free()
+	player.loadout["angel"] = ["dash", "leap"]
 
 	# Hellfire (decided by the practice game here): an angel in it is slowed and burns blessings.
 	player.global_position = Vector3(-20, 0.1, -20)
@@ -1043,7 +1072,7 @@ func _run() -> void:
 	await frames(2)
 	var aim_spot: Dictionary = player._aim_ray(Skills.MINION_RANGE)
 	check(player.use_skill(0), "Minion")
-	check(is_instance_valid(player.minion), "...a decoy of you appears")
+	check(is_instance_valid(player.minion) and not aim_spot.is_empty(), "...a decoy of you appears")
 	if is_instance_valid(player.minion) and not aim_spot.is_empty():
 		var off_aim := Vector2(player.minion.global_position.x - aim_spot["position"].x, player.minion.global_position.z - aim_spot["position"].z).length()
 		check(off_aim < 0.8, "...right where you were aiming (%.1f m off)" % off_aim)
@@ -1052,6 +1081,7 @@ func _run() -> void:
 	check(not player.use_skill(0), "...only one at a time")
 	await frames(10)
 	var m = player.minion
+	check(is_instance_valid(m), "(the decoy is still there, to steer)")
 	if is_instance_valid(m):
 		var m_start: Vector3 = m.global_position
 		player.pivot.rotation.x = -0.12            # crosshair on the ground further ahead
@@ -1063,14 +1093,15 @@ func _run() -> void:
 		check(m.velocity.length() < PropLib.speed("") + 0.5, "...no faster than a real demon")
 		await frames(30)
 		check(not m.steering, "...let go and it stops steering")
+		player.hatred = 40.0   # (room on the bar: with it full there was nothing to see)
 		var hatred_before_hits: float = player.hatred
 		var hits_to_pop := 0
 		while is_instance_valid(m) and not m.is_queued_for_deletion() and hits_to_pop < 10:
 			m.take_hit(25, null)
 			hits_to_pop += 1
 		check(hits_to_pop == 2, "...flimsy: pops after 2 blessings (a real demon takes 4)")
-		check(player.hatred > hatred_before_hits + 10.0 or player.hatred >= player.HATRED_MAX - 0.1,
-				"...and each angel it fools earns you Hatred (naughty!)")
+		check(player.hatred > hatred_before_hits + 10.0,
+				"...and each angel it fools earns you Hatred (naughty!) (%.0f -> %.0f)" % [hatred_before_hits, player.hatred])
 	player.pivot.rotation.x = 0.0
 
 	# Disguised as a prop, the minion is some other prop that's on this map.
@@ -1121,7 +1152,7 @@ func _run() -> void:
 	await frames(5)
 	var tp_from: Vector3 = player.global_position
 	var tp_aim: Dictionary = player._aim_ray(Skills.TELEPORT_RANGE)
-	check(player.use_skill(1), "Teleport")
+	check(player.use_skill(1) and not tp_aim.is_empty(), "Teleport")
 	await frames(3)
 	var tp_moved := Vector2(player.global_position.x - tp_from.x, player.global_position.z - tp_from.z).length()
 	if not tp_aim.is_empty():
@@ -1139,6 +1170,27 @@ func _run() -> void:
 	check(far > Skills.TELEPORT_RANGE - 3.0 and far <= Skills.TELEPORT_RANGE + 0.5 and player.global_position.y < 6.0,
 			"...goes as far as allowed that way, onto the ground (%.1f m)" % far)
 	player.pivot.rotation = Vector3.ZERO
+
+	# Kicked, stomped, smitten or vacuumed ourselves: in a match the host says where to, and our own game takes us there.
+	# (The checks on angel skills above are all on practice bots, which are moved by other code.)
+	for as_what in ["", "crate"]:
+		if as_what != "":
+			player.force_possess(as_what)
+		player.global_position = Vector3(8, 14, 18)   # (up over the props and roofs: nothing to be stopped by)
+		player.velocity = Vector3.ZERO
+		player.hatred = 80.0
+		player.skill_lock = 0.0
+		var yank_from: Vector3 = player.global_position
+		main.online_affected(yank_from + Vector3(0, 0, -Skills.KICK_PUSH), 30.0, 1.5, "KICKED!")
+		check(player.hatred <= 50.0 and player.skill_lock > 1.4, "a hit on us as %s drains our Hatred and locks our skills" % ("a crate" if as_what != "" else "a demon"))
+		await frames(30)
+		var yanked: Vector3 = player.global_position - yank_from
+		# (the pull lets go within 0.8 m of the spot: player.gd _pull_step)
+		check(-yanked.z > Skills.KICK_PUSH - 1.0 and -yanked.z < Skills.KICK_PUSH + 0.5 and absf(yanked.x) < 0.5,
+				"...and sends us where the host says (%.1f m of %.1f)" % [-yanked.z, Skills.KICK_PUSH])
+	player.unpossess()
+	player.skill_lock = 0.0
+	await frames(5)
 
 	# Angels: the mouse turns you (unless you hold Alt).
 	player.set_role("angel")
@@ -1427,6 +1479,7 @@ func _run() -> void:
 	check(not main.shrine_panel.visible, "...and the panel closes")
 	main._try_open_shrine()
 	await frames(220)              # dawdle past 3 s before picking
+	player.skill_cd = {"possess": 9.0, "fire": 9.0}   # (some to clear, or "refreshed" says nothing)
 	main._on_shrine_pick(1, "fire")
 	main._confirm_shrine()
 	await frames(3)
@@ -1444,6 +1497,7 @@ func _run() -> void:
 	player.global_position = main.SHRINE_POS + Vector3(15, 0.5, 0)
 	await frames(5)
 	main._try_open_shrine()
+	player.skill_cd = {"vacuum": 9.0}
 	check(main.shrine_panel.visible, "a waiting angel can open the skill swap anywhere")
 	main._on_shrine_pick(0, "vacuum")
 	main._confirm_shrine()

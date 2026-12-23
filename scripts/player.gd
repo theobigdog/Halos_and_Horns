@@ -169,6 +169,7 @@ var _pull_time := 0.0
 var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
+var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
 var scalded := 0.0            # seconds left of Liquid Fire's slow Blessing (Dec 18; main / the host tells us: scald())
 var blinded := 0.0            # seconds left of Blinding Powder: the white, then...
 var blind_fade := 1.0         # ...this many at the end for the world to come back
@@ -1936,6 +1937,8 @@ func use_skill(slot: int) -> bool:
 			var aimed: Vector3 = spot["position"] - dir * 0.5 if not spot.is_empty() else origin + dir * 150.0
 			var reach := Vector3(aimed.x - global_position.x, 0.0, aimed.z - global_position.z).limit_length(Skills.teleport_range())
 			point = Vector3(global_position.x + reach.x, aimed.y if reach.length() < Skills.teleport_range() - 0.01 else 20.0, global_position.z + reach.z)
+			if teleport_dest.is_valid() and teleport_dest.call(global_position, point) == Vector3.INF:
+				return false   # (it would go nowhere: no Hatred, no cooldown)
 			hatred -= Skills.hatred_cost(id)
 		"minion":
 			if is_instance_valid(minion):
@@ -2282,7 +2285,7 @@ func strike_down(seconds: float) -> void:
 func scare(from: Vector3, seconds: float) -> void:
 	if role != "angel":
 		return
-	feared = maxf(feared, clampf(seconds, 0.0, Skills.FEAR_TIME * GameRules.f("fear_time")))
+	feared = maxf(feared, clampf(seconds, 0.0, Skills.fear_time_most()))
 	_fear_from = from
 	_fear_dir = Vector3.ZERO
 	_fear_phase = Vector2(randf() * TAU, randf() * TAU)
@@ -2328,20 +2331,17 @@ func _warm_ghost() -> void:
 	dot.queue_free()
 
 
+# Only the renderer is told. Every part keeps its own `material_override`, which E changes too (prop_animator.gd: a lamp's
+# bulb, the disco ball, the relay's lights): with the ghost put in its place, those animations found the ghost instead of
+# their own, and the end of the invisibility put back what was there before E (audit, Dec 22). Every tick while it lasts,
+# for the parts E adds or changes.
 func _ghostly(on: bool) -> void:
-	if on == _ghost_on:
+	if not on and not _ghost_on:
 		return
 	_ghost_on = on
-	for n in visual_root.find_children("*", "GeometryInstance3D", true, false):
-		var g := n as GeometryInstance3D
-		if on:
-			# (kept in a list: most model parts have no material of their own, and storing "nothing" stores
-			# nothing at all, so they used to stay ghostly on your own screen after the invisibility ran out)
-			g.set_meta("own_material", [g.material_override])
-			g.material_override = ghost_material()
-		elif g.has_meta("own_material"):
-			g.material_override = (g.get_meta("own_material") as Array)[0]
-			g.remove_meta("own_material")
+	for g: GeometryInstance3D in visual_root.find_children("*", "GeometryInstance3D", true, false):
+		var m: Material = ghost_material() if on else g.material_override
+		RenderingServer.instance_geometry_set_material_override(g.get_instance(), m.get_rid() if m != null else RID())
 
 
 func _tick_powerups(delta: float) -> void:

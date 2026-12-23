@@ -13,8 +13,12 @@
 #     menu and in the lobby; claim() pays it once. A claim adds nothing a finished quest didn't already pay before (it
 #     used to be paid with the award), and a quest still only finishes from the host's own events.
 #   - The progress file is sealed: AES-256 (CBC) with a key made from a random secret kept beside it and this PC's id,
-#     plus an HMAC over it all. A file that fails its check (edited, copied from another PC, its secret gone) is a
-#     fresh start.
+#     plus an HMAC over it all. A file that fails its check (edited, copied from another PC, its secret gone) is never
+#     used. safe_file.gd keeps one copy of it and of the secret, for a save cut short by a crash or a power cut; that copy
+#     has to pass the same check, and with none that does it is a fresh start.
+#   - The copy is no way to undo a spent voucher: SETTLE seconds after a save, and as the game closes or starts, it is
+#     made the same as the file (same_copy), so damaging the file brings back what was in it. Somebody who puts back an
+#     old copy of the files they made themselves still can, as always.
 # Being honest: with no server of our own, a modified game can still cheat (a hacked host can award itself anything,
 # and anyone who reads this code can rebuild the key on their own PC). This keeps out casual editing of a save file,
 # not a determined cheat. A cheat only changes what that cheater wears.
@@ -52,6 +56,8 @@ const QUESTS := [
 
 const FILE := "user://progress.dat"
 const SECRET_FILE := "user://progress.key"
+const SafeFile = preload("res://scripts/safe_file.gd")
+const SETTLE := SafeFile.SETTLED + 2.0   # seconds from a save until the kept copy holds it too
 const MAGIC := "HHP1"
 
 static var _data := {}
@@ -59,6 +65,9 @@ static var _loaded := false
 static var _memory := false          # headless and tool runs: nothing read or written (Ted's real progress untouched)
 static var path_override := ""       # tests: seal to this file instead
 static var secret_override := PackedByteArray()   # tests: this secret instead of the one on disk
+static var secret_file := SECRET_FILE   # (tests: another)
+static var _saves := 0               # (counts them: _same_copy_later)
+static var _copy_behind := false     # the kept copy is from before the last save
 
 
 # ---------------- XP maths (the host's side) ----------------
@@ -153,22 +162,54 @@ static func _load() -> void:
 	if _memory:
 		return
 	var p := _path()
-	if not FileAccess.file_exists(p):
+	if not FileAccess.file_exists(p) and not FileAccess.file_exists(p + ".new"):
 		return
-	var got := unseal(FileAccess.get_file_as_bytes(p), _secret())
+	var secret := _secret()
+	var good := func(b: PackedByteArray) -> bool: return not unseal(b, secret).is_empty()
+	var got := unseal(SafeFile.read(p, good), secret)
 	if got.is_empty():
 		push_warning("Progress: the saved progress failed its check, so it starts fresh.")
 		return
 	_data = got
+	for more in ["", ".bak"]:   # (a save cut short, or the game stopped before the copy had caught up)
+		if not FileAccess.file_exists(p + more) or unseal(FileAccess.get_file_as_bytes(p + more), secret) != got:
+			_copy_behind = true
+			_write(0.0)
+	same_copy()
 
 
 static func save() -> void:
+	if _write(SafeFile.SETTLED):
+		_copy_behind = true
+		_same_copy_later()
+
+
+static func _write(settled: float) -> bool:
 	if _memory or not _loaded:
-		return
-	var f := FileAccess.open(_path(), FileAccess.WRITE)
-	if f:
-		f.store_buffer(seal(_data, _secret()))
-		f.close()
+		return false
+	var secret := _secret()
+	var ok := SafeFile.write(_path(), seal(_data, secret), func(b: PackedByteArray) -> bool: return not unseal(b, secret).is_empty(), settled)
+	if not ok:
+		push_warning("Progress: couldn't be saved (is the disk full?)")
+	return ok
+
+
+# The kept copy brought up to the last save: saved again, so what the file held becomes the copy. (Not in the save itself:
+# a power cut right after it could then spoil both. main.gd calls this as the game closes.)
+static func same_copy() -> void:
+	if _copy_behind and _write(0.0):
+		_copy_behind = false
+
+
+static func _same_copy_later() -> void:
+	_saves += 1
+	var n := _saves
+	var p := _path()
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.create_timer(SETTLE).timeout.connect(func():
+			if n == _saves and p == _path():
+				same_copy())
 
 
 static func _path() -> String:
@@ -184,15 +225,12 @@ static func _tool_run() -> bool:
 static func _secret() -> PackedByteArray:
 	if not secret_override.is_empty():
 		return secret_override
-	if FileAccess.file_exists(SECRET_FILE):
-		var b := FileAccess.get_file_as_bytes(SECRET_FILE)
-		if b.size() == 32:
-			return b
-	var s := Crypto.new().generate_random_bytes(32)
-	var f := FileAccess.open(SECRET_FILE, FileAccess.WRITE)
-	if f:
-		f.store_buffer(s)
-		f.close()
+	var good := func(b: PackedByteArray) -> bool: return b.size() == 32 and b.count(0) < 16   # (zeros: a power cut)
+	var s := SafeFile.read(secret_file, good, true)
+	if s.is_empty():
+		s = Crypto.new().generate_random_bytes(32)
+	SafeFile.write(secret_file, s, good)   # (nothing is written when it is the same)
+	SafeFile.twin(secret_file, s)
 	return s
 
 

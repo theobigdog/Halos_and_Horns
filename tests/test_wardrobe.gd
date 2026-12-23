@@ -65,6 +65,7 @@ func _run() -> void:
 		w.team = team
 		w.open({"angel": Characters.default_outfit("angel"), "demon": Characters.default_outfit("demon")}, presets)
 		var missing := []
+		var looked := {}   # (slot -> cards seen: a tab that opened empty has no picture missing either)
 		for t in [0, 1, 2, 3, 6]:
 			w._tabs.current_tab = t
 			w._fill_tab()
@@ -72,10 +73,11 @@ func _run() -> void:
 			for c in w._grids[slot].get_children():
 				if not c is Button or (slot == "sets" and not str(c.tooltip_text).begins_with("Matching")):
 					continue
+				looked[slot] = int(looked.get(slot, 0)) + 1
 				var tr: TextureRect = c.find_children("*", "TextureRect", true, false)[0]
 				if tr.texture == null or tr.texture.get_width() <= 4:
 					missing.append("%s %s" % [slot, c.tooltip_text.get_slice("\n", 0)])
-		check(missing.is_empty(), "%s: every halo/horns, head, upper, lower and matching-set card has its picture the moment its tab opens %s" % [team, missing])
+		check(missing.is_empty() and looked.size() == 5, "%s: every halo/horns, head, upper, lower and matching-set card has its picture the moment its tab opens %s (looked at: %s)" % [team, missing, looked])
 	# a matching set with a blessing of its own brings it; one without keeps yours
 	var own_ok := true
 	var any_own := false

@@ -372,6 +372,11 @@ static func fear_time() -> float:
 	return FEAR_TIME * GameRules.f("fear_time") * SetBonuses.mult("fear_time")
 
 
+# The longest panic an angel's game accepts (player.scare): room for any set's longer panic, whoever sends it.
+static func fear_time_most() -> float:
+	return FEAR_TIME * GameRules.f("fear_time") * SetBonuses.most("fear_time")
+
+
 static func fire_linger() -> float:
 	return FIRE_LINGER * GameRules.f("fire_linger")
 
@@ -396,8 +401,12 @@ static func label(id: String) -> String:
 	return SKILLS[id]["label"] if SKILLS.has(id) else "-"
 
 
+const FULL_BAR := 100.0   # (player.gd's HATRED_MAX)
+
+
+# Never more than the whole bar, whatever the rules say: a skill nobody can ever pay for only looked broken.
 static func hatred_cost(id: String) -> float:
-	return SKILLS[id].get("hatred", 0.0) * GameRules.hatred_mult(id) if SKILLS.has(id) else 0.0
+	return minf(SKILLS[id].get("hatred", 0.0) * GameRules.hatred_mult(id), FULL_BAR) if SKILLS.has(id) else 0.0
 
 
 # (team ahead, Dec 13: the team that's behind may have shorter cooldowns; `lenient` is the host's check, which also

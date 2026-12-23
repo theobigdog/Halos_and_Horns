@@ -239,6 +239,12 @@ static func stop() -> void:
 			if is_instance_valid(r):
 				r.free()
 	_done.clear()
+	# (the warm ones waiting for a quiet menu to be drawn in are nobody's yet: left here, they leaked into the engine's own
+	# closing, where every crash dump since Dec 14 stops at a leaked instance)
+	for p in _predraw:
+		if is_instance_valid(p[0]):
+			p[0].free()
+	_predraw.clear()
 	_stop = false
 	_mx.unlock()
 	_waiting.clear()

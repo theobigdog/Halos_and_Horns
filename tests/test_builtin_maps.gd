@@ -162,7 +162,10 @@ func _take_over() -> void:
 		for q in main.props:
 			if is_instance_valid(q) and q.is_in_group("prop") and q.global_position.distance_to(want) < 0.5 and (prop == null or q.global_position.distance_to(want) < prop.global_position.distance_to(want)):
 				prop = q
-		if prop == null or prop.get_meta("no_possess", false):
+		if prop == null:
+			wrong.append("%s at %s: not there" % [piece["prop"], piece["pos"]])
+			continue
+		if prop.get_meta("no_possess", false):
 			continue
 		var at := prop.global_position
 		var yaw := prop.rotation.y
