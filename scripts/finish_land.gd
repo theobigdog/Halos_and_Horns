@@ -16,6 +16,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const Timber = preload("res://scripts/refined_timber.gd")
+const FK = preload("res://scripts/fine_kit.gd")
 const MossGL = preload("res://scripts/moss_glsl.gd")
 
 static var live := true
@@ -23,6 +24,7 @@ static var live := true
 const BUILDERS := {
 	"medieval/rock_single_A": "_rock", "medieval/rock_single_B": "_rock", "medieval/rock_single_C": "_rock",
 	"medieval/rock_single_D": "_rock", "medieval/rock_single_E": "_rock",
+	"medieval/resource_stone": "_stone_pile", "medieval/building_bridge_A": "_bridge", "medieval/building_bridge_B": "_bridge",
 	"halloween/tree_pine_green_large": "_pine", "halloween/tree_pine_green_medium": "_pine", "halloween/tree_pine_green_small": "_pine",
 	"halloween/tree_pine_orange_large": "_pine", "halloween/tree_pine_orange_medium": "_pine", "halloween/tree_pine_orange_small": "_pine",
 	"halloween/tree_pine_yellow_large": "_pine", "halloween/tree_pine_yellow_medium": "_pine", "halloween/tree_pine_yellow_small": "_pine",
@@ -46,6 +48,7 @@ const CARDS := {
 
 const GRANITE := Color(0.435, 0.43, 0.41)
 const SANDSTONE := Color(0.555, 0.48, 0.38)
+const LIME := Color(0.6, 0.585, 0.535)     # dressed limestone
 const GRASS := Color(0.29, 0.445, 0.165)
 const SOIL := Color(0.33, 0.235, 0.155)
 const NEEDLES := {
@@ -69,6 +72,9 @@ uniform sampler2D rock : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float beds = 0.0;
 uniform float mossy = 1.0;
+uniform float dressed = 0.0;       // 1: cut by a mason (his chisel's strokes on it, no mica, fewer cracks)
+uniform float foot = 0.0;          // how far up from the ground it is green, metres
+uniform vec2 drill = vec2(-1.0);   // the tops of two courses that still carry the quarry's drill holes
 varying vec3 lp;
 varying vec3 ln;
 varying vec2 kk;
@@ -96,9 +102,10 @@ void fragment() {
 	vec3 c = COLOR.rgb;
 	float worn = COLOR.a;
 	vec4 g = tri(rock, lp * 4.3 + off.zxy, w);
-	c *= 0.5 + 0.7 * a.r + 0.3 * f.r;
+	c *= mix(0.5 + 0.7 * a.r + 0.3 * f.r, 0.76 + 0.32 * a.r + 0.16 * f.r, dressed);
 	c *= 0.8 + 0.4 * m.r;
 	float px = length(fwidth(lp));
+	vec3 chis = vec3(0.0);
 	float near = 1.0 - smoothstep(0.002, 0.01, px);
 	if (beds > 0.5) {
 		// sandstone: fine laminae, rusty and pale by turns, wandering a little
@@ -109,28 +116,64 @@ void fragment() {
 		c = mix(c, c * vec3(1.1, 0.88, 0.68), smoothstep(0.5, 0.75, lam) * 0.6 * side);
 		c = mix(c, c * vec3(1.12, 1.12, 1.08), smoothstep(0.5, 0.3, lam) * 0.7 * side);
 		c *= 1.0 - 0.2 * smoothstep(0.55, 0.7, lam2) * side * near;
+	} else if (dressed > 0.5) {
+		// a mason's stone: rows of short slanting strokes, every block its own way, worn away in places
+		vec2 fq = w.y > 0.5 ? lp.xz : (w.x > w.z ? lp.zy : lp.xy);
+		float ang = (fract(sd * 0.471) - 0.5) * 0.7 + (fract(sd * 0.317) < 0.5 ? 0.75 : 2.4);
+		vec2 dr = vec2(cos(ang), sin(ang));
+		float t = (dot(fq, dr) + (a.r - 0.5) * 0.05 + (m.r - 0.5) * 0.1) / 0.03;
+		float fr = fract(t);
+		float stroke = texture(rock, vec2(floor(t) * 0.137 + off.x, dot(fq, vec2(-dr.y, dr.x)) * 0.8 + floor(t) * 0.31)).r;
+		float tool = smoothstep(0.46, 0.64, stroke) * (1.0 - smoothstep(0.01, 0.026, px)) * (1.0 - worn) * step(0.6, max(w.x, max(w.y, w.z)));
+		float sl = (fr < 0.28 ? -1.0 : 0.42) * 0.2 * tool;
+		chis = (w.y > 0.5 ? vec3(dr.x, 0.0, dr.y) : (w.x > w.z ? vec3(0.0, dr.y, dr.x) : vec3(dr.x, dr.y, 0.0))) * sl;
+		c *= 1.0 - 0.13 * tool * (1.0 - smoothstep(0.0, 0.34, fr)) + 0.04 * tool;
+		c = mix(c, c * vec3(1.1, 1.0, 0.84), smoothstep(0.42, 0.7, m.r) * 0.9);
+		c = mix(c, c * vec3(0.9, 0.93, 0.95), smoothstep(0.5, 0.3, m.r) * 0.7);
+		// the rain's own streaks down its sides
+		float hor = w.x > w.z ? lp.z : lp.x;
+		float run = texture(rock, vec2(hor * 0.7, lp.y * 0.045 + 0.3)).r;
+		c *= 1.0 - 0.17 * smoothstep(0.52, 0.72, run) * (1.0 - w.y);
+		// half of each hole the quarry drilled to split the block off
+		for (int i = 0; i < 2; i++) {
+			float top = i == 0 ? drill.x : drill.y;
+			float dn = top - lp.y;
+			if (dn > 0.0 && dn < 0.3 && w.x > 0.8 && fract(sd * 0.619) > 0.3) {
+				float hx = (fract(hor / 0.21 + sd * 0.3) - 0.5) * 0.21;
+				float r = 0.017;
+				if (abs(hx) < r) {
+					chis += vec3(0.0, 0.0, -hx / r * 1.1);
+					c *= mix(0.55, 0.9, abs(hx) / r) * mix(1.0, 0.75, smoothstep(0.25, 0.3, dn));
+				}
+			}
+		}
 	} else {
 		// granite: dark mica and pale feldspar in the grain, warmer and cooler blocks
 		c = mix(c, c * vec3(1.08, 1.0, 0.9), smoothstep(0.45, 0.7, m.r) * 0.8);
 		c = mix(c, c * 0.62, smoothstep(0.62, 0.78, g.a) * 0.45 * near);
 		c = mix(c, c * 1.32, smoothstep(0.36, 0.22, g.a) * 0.4 * near);
 	}
-	c *= 1.0 - 0.5 * a.g - 0.22 * f.g * near;
+	c *= 1.0 - (0.5 * a.g + 0.22 * f.g * near) * (1.0 - 0.7 * dressed);
 	// the broken edges: fresher and paler, scuffed, not a drawn line
 	c = mix(c, c * 1.22 + 0.03, worn * smoothstep(0.25, 0.75, a.r + 0.3 * (f.a - 0.5)) * 0.75);
 	// lichen: pale crusts, now and then orange
-	float li = a.b * smoothstep(0.35, 0.6, open) * smoothstep(-0.5, 0.2, n0.y);
+	float li = mix(1.0, mossy * 0.7, dressed) * a.b * smoothstep(0.35, 0.6, open) * smoothstep(-0.5, 0.2, n0.y);
 	vec3 crust = mix(vec3(0.68, 0.7, 0.58), vec3(0.8, 0.52, 0.16), step(0.62, m.g + fract(sd * 0.29 + off.x) * 0.75));
 	c = mix(c, crust * (0.82 + 0.3 * f.r), li * 0.6);
 	// joints and undersides: dark and damp
 	c *= mix(0.3, 1.0, smoothstep(0.0, 0.85, open));
-	vec3 n = normalize(n0 + bump);
+	vec3 n = normalize(n0 + bump * (1.0 - 0.35 * dressed) + chis);
 	// moss: in hollows and cracks, on what faces the sky, in patches that end raggedly
 	vec2 q = moss_q(lp, n0);
 	float damp = m.b * 0.25 + (1.0 - m.r) * 0.9 + (0.5 - a.r) * 0.55 + a.g * 0.28 + (0.75 - open) * 0.5;
 	float wet = smoothstep(0.1, 0.85, n.y) * mossy;
 	c = mix(c, c * vec3(0.72, 0.8, 0.5), wet * smoothstep(0.3, 0.6, damp) * 0.7);   // (a green stain round it)
 	float cover = smoothstep(0.3, 0.85, n.y) * smoothstep(0.42, 0.8, damp + (g.r - 0.5) * 0.3) * mossy;
+	if (foot > 0.0) {   // (standing in damp ground: green from the foot up, thinning out)
+		float low = 1.0 - clamp(lp.y / foot, 0.0, 1.0);
+		c = mix(c, c * vec3(0.62, 0.74, 0.44), smoothstep(0.1, 0.9, low + (0.5 - m.r) * 0.9) * 0.8);
+		cover = max(cover, smoothstep(0.62, 1.0, low * 0.75 + a.g * 0.35 + (0.5 - m.r) * 0.8 + (g.r - 0.5) * 0.3));
+	}
 	float mh;
 	vec4 mo = moss_fuzz(q, cover, max(fwidth(q.x), fwidth(q.y)), vec3(0.15, 0.21, 0.065), vec3(0.31, 0.39, 0.13), mh);
 	c = mix(c, mo.rgb * mix(0.55, 1.0, open), mo.a);
@@ -256,7 +299,7 @@ static func material(m: String) -> ShaderMaterial:
 		return _mats[m]
 	var sm := ShaderMaterial.new()
 	var kind := m.get_slice("|", 0)
-	var sh_key := "sh_" + ("stone" if kind in ["granite", "sandstone", "scree"] else kind)
+	var sh_key := "sh_" + ("stone" if kind in ["granite", "sandstone", "scree", "ashlar", "quarried"] else kind)
 	if not _mats.has(sh_key):
 		var sh := Shader.new()
 		sh.code = {"sh_stone": STONE_SHADER, "sh_turf": TURF_SHADER.replace("SOILC", "vec3(%f, %f, %f)" % [SOIL.r, SOIL.g, SOIL.b]), "sh_cards": CARD_SHADER}[sh_key]
@@ -281,6 +324,12 @@ static func material(m: String) -> ShaderMaterial:
 			sm.set_shader_parameter("rock", _tex("rock"))
 			sm.set_shader_parameter("rock_n", _tex("rock_n"))
 			sm.set_shader_parameter("beds", 1.0 if kind == "sandstone" else 0.0)
+			if kind in ["ashlar", "quarried"]:
+				sm.set_shader_parameter("dressed", 1.0)
+				sm.set_shader_parameter("foot", 1.3 if kind == "ashlar" else 0.4)
+				sm.set_shader_parameter("mossy", 0.8 if kind == "ashlar" else 0.25)
+				if kind == "quarried":
+					sm.set_shader_parameter("drill", Vector2(0.8, 1.62))
 	_mats[m] = sm
 	return sm
 
@@ -669,7 +718,7 @@ static func _fern(b: Bag, at: Vector3, s: float, rng: RandomNumberGenerator, out
 # ---------------------------------------------------------------- putting it together
 
 # made: {"granite" / "sandstone" / "turf": Bag, "cards": Bag, "crown": spots, "timber": ArrayMesh, "core": ArrayMesh}
-static func _build(root: Node3D, id: String, make: Callable) -> void:
+static func _build(root: Node3D, id: String, make: Callable, at := Transform3D.IDENTITY, bounds := true) -> void:
 	var made: Array = RM._cached("fl_" + id, func() -> Array:
 		var k := {}
 		make.call(k)
@@ -688,6 +737,8 @@ static func _build(root: Node3D, id: String, make: Callable) -> void:
 					out.append([m, mm])
 				else:
 					out.append([m, mesh])
+			elif k[m] is SurfaceTool:
+				out.append([m, CP._end(k[m], true)])
 			else:
 				out.append([m, k[m]])
 		return out)
@@ -705,20 +756,26 @@ static func _build(root: Node3D, id: String, make: Callable) -> void:
 			mmi.set_meta("no_collide", true)
 			if m == "cards_grass":
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.transform = at
 			root.add_child(mmi)
+		elif FK.owns(m):   # (the small things' kit: iron, rope, oak)
+			var fi := RM._put(root, e[1], FK.material(m), false, at)
+			fi.name = "m_" + m
+			FK.dress(fi, m)
 		elif e[1] is ArrayMesh:
 			var mt := m.trim_suffix("_loose")
-			var mi := RM._put(root, e[1], Timber.material() if m in ["timber", "unseen"] else (CP.clump_mat(1.0, true) if m == "core" else (CP._vmat("wood", 0.95) if m.begins_with("roots") else material(mt))), mt == m and m != "core" and not m.begins_with("roots"))
+			var mi := RM._put(root, e[1], Timber.material() if m in ["timber", "unseen"] else (CP.clump_mat(1.0, true) if m == "core" else (CP._vmat("wood", 0.95) if m.begins_with("roots") else material(mt))), mt == m and m != "core" and not m.begins_with("roots"), at)
 			mi.name = "m_" + m
 			mi.visible = m != "unseen"
-			if mt in ["granite", "sandstone", "turf"]:
+			if mt in ["granite", "sandstone", "turf", "ashlar", "quarried"]:
 				mi.set_meta("clean", true)   # (its wear is in its own shader: no blotches on top; looks, colour and snow still settle)
 	for e: Array in made:
 		if e[0] == "crown":
 			for c in root.get_children():
 				if c is MultiMeshInstance3D and c.name == "Needles":
 					c.set_meta("crown", e[1])
-	_village()._bounds(root, id)
+	if bounds:
+		_village()._bounds(root, id)
 
 
 static func _bag(k: Dictionary, m: String) -> Bag:
@@ -1567,3 +1624,507 @@ static func _crag(stone: Bag, green: Variant, at: Callable, top_at: Callable, cc
 			y += h
 		a += da
 		n += 1
+
+
+# ---------------------------------------------------------------- dressed stone
+
+const NO_SHADE := 1.0
+
+
+# A cut block, any shape with six sides: b its four lower corners, t the four over them. w: how deep its edges are knocked off.
+# drop: the way its back faces, where nobody sees it.
+static func _hex(bag: Bag, b: Array, t: Array, w: Vector2, col: Color, id: float, rng: RandomNumberGenerator, shade := Callable(), more: Array = [], drop := Vector3.ZERO) -> void:
+	var mid := Vector3.ZERO
+	for q: Vector3 in b + t:
+		mid += q / 8.0
+	var planes := []
+	for f: Array in [[b[0], b[1], b[2], b[3]], [t[0], t[1], t[2], t[3]], [b[0], b[1], t[1], t[0]], [b[1], b[2], t[2], t[1]], [b[2], b[3], t[3], t[2]], [b[3], b[0], t[0], t[3]]]:
+		var n := ((f[2] as Vector3) - (f[0] as Vector3)).cross((f[3] as Vector3) - (f[1] as Vector3)).normalized()
+		var c: Vector3 = ((f[0] as Vector3) + f[1] + f[2] + f[3]) * 0.25 - mid
+		if n.dot(c) < 0.0:
+			n = -n
+		planes.append(Plane(n, n.dot(c)))
+	if not more.is_empty():   # (these are its top)
+		planes.remove_at(1)
+	_lay(bag, _solid(planes + more, w.x, w.y, rng, drop), Transform3D(Basis.IDENTITY, mid), col, id, shade if shade.is_valid() else func(_p: Vector3) -> float: return NO_SHADE)
+
+
+# One stone of a wall's face: pts its four corners in the wall's own plane (o, u along, v up, n out), standing `proud` of it,
+# a joint's width in from them all round, and the mortar behind it. (18 + 2 triangles: a wall is hundreds of these.)
+static func _ashlar(bag: Bag, o: Vector3, u: Vector3, v: Vector3, n: Vector3, pts: Array, proud: float, col: Color, id: float, rng: RandomNumberGenerator, open := 1.0, joint := 0.008) -> void:
+	var c := Vector2.ZERO
+	for p: Vector2 in pts:
+		c += p * 0.25
+	var at := func(p: Vector2, z: float) -> Vector3: return o + u * p.x + v * p.y + n * z
+	var outer := []
+	var inner := []
+	var back := []
+	for i in 4:
+		var p: Vector2 = pts[i]
+		var a: Vector2 = ((pts[(i + 3) % 4] as Vector2) - p).normalized()
+		var b: Vector2 = ((pts[(i + 1) % 4] as Vector2) - p).normalized()
+		var into := (a + b) / maxf(absf(a.cross(b)), 0.35)
+		var q := p + into * joint
+		outer.append(q)
+		var knock := rng.randf_range(0.01, 0.018) if rng.randf() > 0.12 else rng.randf_range(0.03, 0.055)   # (a corner gone here and there)
+		inner.append(q + into * knock)
+		back.append(p)
+	var ch := 0.013
+	var uo := Vector2(id, open)
+	var ud := Vector2(id, 0.12)
+	var face := Color(col.r, col.g, col.b, 0.0)
+	var edge := Color(col.r, col.g, col.b, 0.85)
+	bag.tri(at.call(inner[0], proud), at.call(inner[1], proud), at.call(inner[2], proud), n, n, n, face, face, face, uo, uo, uo)
+	bag.tri(at.call(inner[0], proud), at.call(inner[2], proud), at.call(inner[3], proud), n, n, n, face, face, face, uo, uo, uo)
+	for i in 4:
+		var j := (i + 1) % 4
+		var e := ((outer[j] as Vector2) - (outer[i] as Vector2)).normalized()
+		var side := u * e.y - v * e.x
+		if side.dot(u * (((outer[i] as Vector2) + (outer[j] as Vector2)) * 0.5 - c).x + v * (((outer[i] as Vector2) + (outer[j] as Vector2)) * 0.5 - c).y) < 0.0:
+			side = -side
+		var i0: Vector3 = at.call(inner[i], proud)
+		var i1: Vector3 = at.call(inner[j], proud)
+		var o0: Vector3 = at.call(outer[i], proud - ch)
+		var o1: Vector3 = at.call(outer[j], proud - ch)
+		var d0: Vector3 = at.call(outer[i], -0.03)
+		var d1: Vector3 = at.call(outer[j], -0.03)
+		var m := (n + side * 0.7).normalized()
+		bag.tri(i0, i1, o1, n, n, m, edge, edge, edge, uo, uo, uo)
+		bag.tri(i0, o1, o0, n, m, m, edge, edge, edge, uo, uo, uo)
+		bag.tri(o0, o1, d1, side, side, side, face, face, face, uo, uo, ud)
+		bag.tri(o0, d1, d0, side, side, side, face, face, face, uo, ud, ud)
+	# the mortar
+	var mc := Color(col.r * 0.92, col.g * 0.88, col.b * 0.8, 0.0)
+	var um := Vector2(3.0, 0.42 * open)
+	bag.tri(at.call(back[0], -0.022), at.call(back[1], -0.022), at.call(back[2], -0.022), n, n, n, mc, mc, mc, um, um, um)
+	bag.tri(at.call(back[0], -0.022), at.call(back[2], -0.022), at.call(back[3], -0.022), n, n, n, mc, mc, mc, um, um, um)
+
+
+# Blocks fresh from the quarry, three and two, a sling still round the top pair: split along drilled holes, one face of each
+# dressed, oak packers between the courses, iron dogs across the top joint. The old pile's blocks, to the centimetre.
+static func _stone_pile(root: Node3D, id: String) -> void:
+	_build(root, id, func(k: Dictionary) -> void:
+		var bag := _bag(k, "quarried")
+		var old := RandomNumberGenerator.new()   # (the old pile's own draws: the same lengths)
+		old.seed = 6113
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 77
+		var blocks := []
+		for i in 5:
+			var low := i < 3
+			var ln := old.randf_range(1.96, 2.06) if low else old.randf_range(1.9, 1.98)
+			var zc := old.randf_range(-0.03, 0.03) if low else old.randf_range(-0.04, 0.04)
+			old.randf()
+			blocks.append([-0.835 + i * 0.835, 0.0, 0.815, 0.8, zc, ln] if low else [-0.42 + (i - 3) * 0.84, 0.834, 0.8, 0.814, zc, ln])
+		for i in 5:
+			var b: Array = blocks[i]
+			var h := Vector3(float(b[2]) * 0.5, float(b[3]) * 0.5, float(b[5]) * 0.5)
+			var pl := [Plane(Vector3.UP, h.y), Plane(Vector3.DOWN, h.y)]
+			for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+				var n := (d + Vector3(rng.randf_range(-0.012, 0.012), rng.randf_range(-0.02, 0.02), rng.randf_range(-0.012, 0.012))).normalized()
+				pl.append(Plane(n, absf(d.dot(h)) - 0.004))
+			for q in 3:   # corners it lost on the way here
+				var n := Vector3([-1.0, 1.0][rng.randi() % 2] * rng.randf_range(0.6, 1.2), [-1.0, 1.0, 1.0][rng.randi() % 3] * rng.randf_range(0.6, 1.2), [-1.0, 1.0][rng.randi() % 2] * rng.randf_range(0.6, 1.2)).normalized()
+				pl.append(Plane(n, n.abs().dot(h) - rng.randf_range(0.03, 0.09)))
+			var tone := rng.randf_range(0.94, 1.08)
+			var warm := rng.randf_range(0.98, 1.03)
+			var top := float(b[1]) + float(b[3])
+			var mid := Vector3(b[0], float(b[1]) + h.y, b[4])
+			var s := _rough(_solid(pl, 0.014, 0.03, rng), 0.33, 0.011, i * 13 + 5)
+			_lay(bag, s, Transform3D(Basis.IDENTITY, mid), Color(LIME.r * 1.12 * tone * warm, LIME.g * 1.12 * tone, LIME.b * 1.1 * tone / warm), i * 7.0 + 2.0, func(p: Vector3) -> float:
+				# (dark where two of them meet)
+				var o := 1.0
+				for q in 5:
+					if q == i:
+						continue
+					var e: Array = blocks[q]
+					var gap := maxf(maxf(absf(p.x - float(e[0])) - float(e[2]) * 0.5, absf(p.z - float(e[4])) - float(e[5]) * 0.5), maxf(float(e[1]) - p.y, p.y - float(e[1]) - float(e[3])))
+					o = minf(o, clampf(gap / 0.16, 0.12, 1.0))
+				return o * lerpf(0.55, 1.0, clampf(p.y / 0.3, 0.0, 1.0)) if p.y < top - 0.02 or i < 3 else maxf(o, 0.75), func(_p: Vector3) -> float: return top)
+		var iron := FK.s(k, "x_iron")
+		# the dogs: a bar over the joint, its ends turned down into the stone, set in lead
+		for z: float in [-0.52, 0.6]:
+			var y := 1.648
+			FK.sweep(iron, [Vector3(-0.19, y - 0.02, z), Vector3(-0.187, y + 0.012, z), Vector3(-0.165, y + 0.021, z + 0.002), Vector3(0.0, y + 0.02, z + 0.004), Vector3(0.165, y + 0.021, z), Vector3(0.187, y + 0.012, z), Vector3(0.19, y - 0.02, z)], [0.013, 0.015, Vector2(0.012, 0.018), Vector2(0.01, 0.022), Vector2(0.012, 0.018), 0.015, 0.013], Color(0.2, 0.17, 0.155), 8, 0.3, Vector3.UP)
+			for e: float in [-1.0, 1.0]:
+				FK.chunk(FK.s(k, "x_pewter"), Vector3(e * 0.19, y + 0.002, z), Vector3(0.062, 0.01, 0.052), 0.004, Color(0.4, 0.41, 0.43), Basis(), 0.4)
+		# the packers: what keeps a finger's room for the sling under the top course
+		var oak := FK.s(k, "x_beam")
+		for x: float in [-0.7, -0.14, 0.14, 0.7]:
+			for z: float in [-0.93, 0.93]:
+				FK.chunk(oak, Vector3(x, 0.819, z + (0.03 if x < 0.0 else -0.02)), Vector3(0.11, 0.034, 0.2), 0.006, Color(0.5, 0.36, 0.22), Basis(Vector3.UP, x * 0.2), absf(x) + z)
+		# the sling: hemp, twice round the pair, its ends in a knot on top
+		var hemp := FK.s(k, "x_rope")
+		for q: Array in [[-0.16, 0.0], [0.2, 0.03]]:
+			var z: float = q[0]
+			var r := 0.019
+			var x := 0.82 + r * 0.7
+			var y0 := 0.834 - r * 0.6
+			var y1 := 1.648 + r * 0.8
+			var path := []
+			for c: Array in [[-0.3, y1], [-x + 0.05, y1], [-x + 0.012, y1 - 0.012], [-x, y1 - 0.05], [-x - 0.004, 1.24], [-x, y0 + 0.05], [-x + 0.012, y0 + 0.01], [-x + 0.05, y0], [0.0, y0 + 0.002],
+					[x - 0.05, y0], [x - 0.012, y0 + 0.01], [x, y0 + 0.05], [x + 0.004, 1.24], [x, y1 - 0.05], [x - 0.012, y1 - 0.012], [x - 0.05, y1], [0.3, y1], [-0.3, y1]]:
+				path.append(Vector3(c[0], c[1], z + sin(float(c[0]) * 2.3 + float(q[1]) * 9.0) * 0.012))
+			_rope(hemp, path, r, z)
+		_rope(hemp, [Vector3(0.02, 1.67, -0.16), Vector3(0.05, 1.7, -0.1), Vector3(-0.02, 1.705, 0.0), Vector3(0.05, 1.7, 0.1), Vector3(0.02, 1.67, 0.2)], 0.018, 0.7)
+		_rope(hemp, [Vector3(-0.02, 1.69, 0.0), Vector3(-0.05, 1.725, 0.03), Vector3(0.03, 1.73, 0.05), Vector3(0.07, 1.69, 0.02), Vector3(0.03, 1.67, -0.04), Vector3(-0.05, 1.68, -0.02), Vector3(-0.14, 1.668, 0.05), Vector3(-0.24, 1.667, 0.03), Vector3(-0.33, 1.667, 0.1)], 0.018, 0.9))
+
+
+# Laid rope along pts: u once round, v in metres (fine_shaders.gd's rope reads them so).
+static func _rope(st: SurfaceTool, pts: Array, r: float, seed: float) -> void:
+	var len := 0.0
+	var at := [0.0]
+	for i in range(1, pts.size()):
+		len += (pts[i] as Vector3).distance_to(pts[i - 1])
+		at.append(len)
+	var sd := Vector3.FORWARD
+	var rings := []
+	for i in pts.size():
+		var t := ((pts[mini(i + 1, pts.size() - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
+		sd = sd - t * sd.dot(t)
+		sd = (sd if sd.length() > 0.05 else t.cross(Vector3.UP)).normalized()
+		var up := t.cross(sd)
+		var ring := []
+		for j in 8:
+			var a := TAU * (j % 7) / 7.0
+			ring.append([(pts[i] as Vector3) + (sd * cos(a) + up * sin(a)) * r, Color(0.66, 0.53, 0.35, r * 10.0), Vector2(j / 7.0, at[i])])
+		rings.append(ring)
+	FK.grp(st, seed)
+	for i in pts.size() - 1:
+		for j in 7:
+			FK.quad(st, rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1], (rings[i][j][0] as Vector3) - (pts[i] as Vector3) + (rings[i + 1][j + 1][0] as Vector3) - (pts[i + 1] as Vector3))
+
+
+# ---------------------------------------------------------------- bridges
+
+# refined_village_b.gd's bridge, stone by stone: coursed limestone with long and short corner stones, two rings of wedge
+# stones with a keystone, a string course on brackets, a coped parapet and worn flags. What you walk on and bump into is the
+# old bridge itself, unseen (nothing here stands more than 3 cm off it), so its deck is where it was. B has lost the same
+# three coping stones, and ivy has it.
+static func _bridge(root: Node3D, id: String) -> void:
+	var VB: GDScript = load("res://scripts/refined_village_b.gd")
+	var worn := id.ends_with("B")
+	_build(root, id, func(k: Dictionary) -> void:
+		var old := {}
+		VB._bridge_body(old, worn)
+		var solid := SurfaceTool.new()
+		for m: String in ["stone", "flag"]:
+			solid.append_from(CP._end(old[m], true), 0, Transform3D.IDENTITY)
+		k["unseen"] = solid.commit()
+		var bag := _bag(k, "ashlar_loose")
+		var green := _bag(k, "cards_grass")
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 517 if worn else 211
+		var BL: float = VB.BL
+		var BF: float = VB.BF
+		var BW: float = VB.BW
+		var P0: float = VB.BP0
+		var P1: float = VB.BP1
+		var AX: float = VB.ARCH_X
+		var R: float = VB.ARCH_R
+		var SP: float = VB.ARCH_SPRING
+		var R1 := R + 0.4
+		var deck := func(x: float) -> float: return VB._deck(x)
+		var num := [0]
+		var tint := func(k_ := 1.0) -> Color:
+			# (gray for the most part, a warm one or a dark one here and there)
+			var t := rng.randf_range(0.88, 1.08) * k_ * (0.84 if rng.randf() < 0.12 else 1.0)
+			var w := rng.randf_range(0.96, 1.0) if rng.randf() < 0.75 else rng.randf_range(1.02, 1.07)
+			return Color(LIME.r * t * w * 0.97, LIME.g * t * 0.98, LIME.b * t / w * 1.02)
+		var next := func() -> float:
+			num[0] += 1
+			return float(num[0])
+		# the courses: thick at the foot, thinner higher up
+		var ys := [0.0, 0.5]
+		while float(ys[-1]) < 7.0:
+			ys.append(float(ys[-1]) + rng.randf_range(0.3, 0.46) * lerpf(1.12, 0.86, float(ys[-1]) / 7.0))
+		# cut a run of wall into stones, never joint over joint
+		var last := []
+		var cut := func(x0: float, x1: float, lo: float, hi: float) -> Array:
+			var out := [x0]
+			var x := x0
+			while x1 - x > hi * 1.25:
+				x += rng.randf_range(lo, hi)
+				for q: float in last:
+					if absf(q - x) < 0.1:
+						x += 0.13
+				out.append(x)
+			if x1 - x > hi:
+				out.append((x + x1) * 0.5)
+			out.append(x1)
+			return out
+		var shade := func(y: float) -> float: return lerpf(0.72, 1.0, clampf(y / 0.8, 0.0, 1.0))
+		for sgn: float in [1.0, -1.0]:
+			var o := Vector3(0, 0, BF * sgn)
+			last = []
+			for c in ys.size() - 1:
+				var y0: float = ys[c]
+				var y1: float = ys[c + 1]
+				var joints := []
+				var runs := []
+				# (where the arches leave wall in this course: it runs in behind their wedge stones, never into the opening)
+				var w := R
+				if y0 >= SP + R:
+					w = 0.0
+				elif y0 > SP:
+					w = (sqrt(R * R - (y0 - SP) * (y0 - SP)) + 0.02 + sqrt(maxf(R1 * R1 - (y1 - SP) * (y1 - SP), 0.0))) * 0.5
+				if w == 0.0:
+					runs = [[-BL, BL]]
+				else:
+					runs = [[-BL, -AX - w], [-AX + w, AX - w], [AX + w, BL]]
+				for r: Array in runs:
+					var xs: Array = cut.call(r[0], r[1], 0.46, 0.95)
+					# (long and short by turns at the corners)
+					if xs.size() > 3:
+						var q := 0.62 if c % 2 == 0 else 0.36
+						xs[1] = lerpf(xs[1], float(xs[0]) + q, 0.8) if float(xs[0]) + q < float(xs[2]) - 0.25 else xs[1]
+						xs[-2] = lerpf(xs[-2], float(xs[-1]) - q, 0.8) if float(xs[-1]) - q > float(xs[-3]) + 0.25 else xs[-2]
+					for i in xs.size() - 1:
+						var a0: float = xs[i]
+						var b0: float = xs[i + 1]
+						joints.append(a0)
+						# (the top follows the string course)
+						var ta := minf(y1, float(deck.call(a0)) - 0.27)
+						var tb := minf(y1, float(deck.call(b0)) - 0.27)
+						if maxf(ta, tb) < y0 + 0.05:
+							continue
+						ta = maxf(ta, y0 + 0.02)
+						tb = maxf(tb, y0 + 0.02)
+						_ashlar(bag, o, Vector3.RIGHT, Vector3.UP, Vector3(0, 0, sgn), [Vector2(a0, y0), Vector2(b0, y0), Vector2(b0, tb), Vector2(a0, ta)], rng.randf_range(0.002, 0.026) + (0.03 if c == 0 else 0.0), tint.call(), next.call(), rng, shade.call(y0 + 0.2))
+				last = joints
+			# the arches: two rings of wedge stones, a keystone proud of them, a moulded block where they spring
+			for ax: float in [-AX, AX]:
+				var mid := Vector3(ax, SP, BF * sgn)
+				var nv := 13
+				for i in nv:
+					var g0 := PI * i / nv
+					var g1 := PI * (i + 1) / nv
+					var key := i == nv / 2
+					var r1 := R + (0.5 if key else 0.41)
+					var r0 := R - (0.03 if key else 0.0)
+					var d0 := Vector3(cos(g0), sin(g0), 0)
+					var d1 := Vector3(cos(g1), sin(g1), 0)
+					var gap := 0.007
+					var tn := Vector3(-sin((g0 + g1) * 0.5), cos((g0 + g1) * 0.5), 0) * gap
+					var zf := (0.085 if key else 0.045 + 0.008 * (i % 2)) * sgn
+					var zb := -0.16 * sgn
+					_hex(bag, [mid + d0 * r0 + tn + Vector3(0, 0, zb), mid + d1 * r0 - tn + Vector3(0, 0, zb), mid + d1 * r0 - tn + Vector3(0, 0, zf), mid + d0 * r0 + tn + Vector3(0, 0, zf)],
+							[mid + d0 * r1 + tn + Vector3(0, 0, zb), mid + d1 * r1 - tn + Vector3(0, 0, zb), mid + d1 * r1 - tn + Vector3(0, 0, zf), mid + d0 * r1 + tn + Vector3(0, 0, zf)], Vector2(0.01, 0.024), tint.call(1.08), next.call(), rng, Callable(), [], Vector3(0, 0, -sgn))
+				for sx: float in [-1.0, 1.0]:
+					var xa := ax + sx * (R - 0.02)
+					var xb := ax + sx * (R + 0.42)
+					var zi := (BF - 0.1) * sgn
+					var zo := (BF + 0.03) * sgn
+					var zt := (BF + 0.07) * sgn
+					_hex(bag, [Vector3(xa, SP - 0.2, zi), Vector3(xb, SP - 0.2, zi), Vector3(xb, SP - 0.2, zo), Vector3(xa, SP - 0.2, zo)], [Vector3(xa, SP - 0.01, zi), Vector3(xb, SP - 0.01, zi), Vector3(xb, SP - 0.01, zt), Vector3(xa, SP - 0.01, zt)], Vector2(0.01, 0.02), tint.call(1.05), next.call(), rng, Callable(), [], Vector3(0, 0, -sgn))
+			# the string course: long slabs, their undersides hollowed away, each on a bracket or two
+			var x := -BL
+			while x < BL - 0.01:
+				var l := minf(rng.randf_range(0.5, 0.74), BL - x)
+				if BL - x - l < 0.25:
+					l = BL - x
+				var xa := x + 0.004
+				var xb := x + l - 0.004
+				var ya: float = float(deck.call(xa)) - 0.28
+				var yb: float = float(deck.call(xb)) - 0.28
+				_hex(bag, [Vector3(xa, ya, 0.94 * sgn), Vector3(xb, yb, 0.94 * sgn), Vector3(xb, yb + 0.03, (BW - 0.02) * sgn), Vector3(xa, ya + 0.03, (BW - 0.02) * sgn)],
+						[Vector3(xa, ya + 0.155, 0.94 * sgn), Vector3(xb, yb + 0.155, 0.94 * sgn), Vector3(xb, yb + 0.125, BW * sgn), Vector3(xa, ya + 0.125, BW * sgn)], Vector2(0.01, 0.022), tint.call(1.06), next.call(), rng, Callable(), [], Vector3(0, 0, -sgn))
+				var bx := x + l * 0.5
+				var by: float = float(deck.call(bx)) - 0.29
+				if absf(bx) < BL - 0.2:
+					_hex(bag, [Vector3(bx - 0.055, by - 0.2, (BF - 0.02) * sgn), Vector3(bx + 0.055, by - 0.2, (BF - 0.02) * sgn), Vector3(bx + 0.055, by - 0.17, (BF + 0.028) * sgn), Vector3(bx - 0.055, by - 0.17, (BF + 0.028) * sgn)],
+							[Vector3(bx - 0.065, by, (BF - 0.02) * sgn), Vector3(bx + 0.065, by, (BF - 0.02) * sgn), Vector3(bx + 0.065, by, (BW - 0.025) * sgn), Vector3(bx - 0.065, by, (BW - 0.025) * sgn)], Vector2(0.007, 0.014), tint.call(1.0), next.call(), rng, func(p: Vector3) -> float: return lerpf(1.0, 0.6, clampf((p.y - by + 0.2) / 0.2, 0.0, 1.0)), [], Vector3(0, 0, -sgn))
+				x += l
+			# the parapet, a course of blocks right through
+			x = -BL + 0.45
+			while x < BL - 0.46:
+				var l := minf(rng.randf_range(0.5, 0.86), BL - 0.45 - x)
+				if BL - 0.45 - x - l < 0.3:
+					l = BL - 0.45 - x
+				var xa := x + 0.005
+				var xb := x + l - 0.005
+				var ya: float = float(deck.call(xa)) - 0.2
+				var yb: float = float(deck.call(xb)) - 0.2
+				var out_ := rng.randf_range(-0.008, 0.008)
+				_hex(bag, [Vector3(xa, ya, P0 * sgn), Vector3(xb, yb, P0 * sgn), Vector3(xb, yb, (P1 + out_) * sgn), Vector3(xa, ya, (P1 + out_) * sgn)], [Vector3(xa, ya + 0.375, P0 * sgn), Vector3(xb, yb + 0.375, P0 * sgn), Vector3(xb, yb + 0.375, (P1 + out_) * sgn), Vector3(xa, ya + 0.375, (P1 + out_) * sgn)],
+						Vector2(0.01, 0.026), tint.call(), next.call(), rng, func(p: Vector3) -> float: return lerpf(0.5, 1.0, clampf((p.y - float(deck.call(p.x)) + 0.02) / 0.12, 0.0, 1.0)) if absf(p.z) < 0.9 else 1.0)
+				x += l
+		# the copings, where the old ones lie (its own draws, so the lost ones are the same)
+		var od := RandomNumberGenerator.new()
+		od.seed = 4021 if worn else 1187
+		for sgn: float in [1.0, -1.0]:
+			for q in 50:   # (its two rings of wedge stones)
+				od.randf()
+			var at := -BL
+			while at < BL - 0.01:
+				var l := minf(0.5 + 0.2 * od.randf(), BL - at)
+				if BL - (at + l) < 0.2:
+					l = BL - at
+				at += l
+			var cs := []
+			at = -BL + 0.45
+			while at < BL - 0.46:
+				var l := minf(0.55 + 0.25 * od.randf(), BL - 0.45 - at)
+				if BL - 0.45 - (at + l) < 0.25:
+					l = BL - 0.45 - at
+				cs.append([at, at + l])
+				at += l
+			for j in cs.size():
+				if worn and ((sgn > 0.0 and (j == 3 or j == 4)) or (sgn < 0.0 and j == cs.size() - 6)):
+					var gx: float = (float(cs[j][0]) + float(cs[j][1])) * 0.5
+					for q in 5:   # (grass has moved in where they lay)
+						_tuft(green, Vector3(gx + rng.randf_range(-0.25, 0.25), float(deck.call(gx)) + 0.17, sgn * rng.randf_range(P0 + 0.08, P1 - 0.06)), rng.randf_range(0.14, 0.24), rng)
+					continue
+				var tilt := -od.randf() * 0.012
+				od.randf()
+				var xa: float = float(cs[j][0]) + 0.005
+				var xb: float = float(cs[j][1]) - 0.005
+				var ya: float = deck.call(xa)
+				var yb: float = deck.call(xb)
+				var zi := (P0 - 0.03) * sgn
+				var zo := (P1 + 0.035) * sgn
+				var up := Vector3(ya - yb, xb - xa, 0).normalized()
+				var top := (up + Vector3(0, 0, -0.2 * sgn)).normalized()
+				var c0 := Vector3((xa + xb) * 0.5, (ya + yb) * 0.5 + 0.235, (zi + zo) * 0.5)
+				# (its top falls away to both sides from a ridge along the middle)
+				_hex(bag, [Vector3(xa, ya + 0.18, zi), Vector3(xb, yb + 0.18, zi), Vector3(xb, yb + 0.18, zo), Vector3(xa, ya + 0.18, zo)], [Vector3(xa, ya + 0.3 + tilt, zi), Vector3(xb, yb + 0.3, zi), Vector3(xb, yb + 0.29, zo), Vector3(xa, ya + 0.29 + tilt, zo)],
+						Vector2(0.012, 0.03), tint.call(1.05), next.call(), rng, Callable(), [_through(top, Vector3((xa + xb) * 0.5, (ya + yb) * 0.5 + 0.262, zi) - c0), _through((up + Vector3(0, 0, 0.2 * sgn)).normalized(), Vector3((xa + xb) * 0.5, (ya + yb) * 0.5 + 0.246, zo) - c0)])
+			# a pier at each end of it, capped
+			for sx: float in [-1.0, 1.0]:
+				var x0 := (BL - 0.45) * sx
+				var x1 := BL * sx
+				var z0 := 0.72 * sgn
+				var z1 := BW * sgn
+				var yy := [float(deck.call(BL)) - 0.4, float(deck.call(BL)) - 0.02, 6.12]
+				for h in 2:
+					_hex(bag, [Vector3(x0, yy[h], z0), Vector3(x1, yy[h], z0), Vector3(x1, yy[h], z1), Vector3(x0, yy[h], z1)], [Vector3(x0, float(yy[h + 1]) - 0.008, z0), Vector3(x1, float(yy[h + 1]) - 0.008, z0), Vector3(x1, float(yy[h + 1]) - 0.008, z1), Vector3(x0, float(yy[h + 1]) - 0.008, z1)], Vector2(0.012, 0.03), tint.call(1.04), next.call(), rng)
+				var m := Vector3((x0 + x1) * 0.5, 6.22, (z0 + z1) * 0.5)
+				var e := Vector3(0.12, 0, 0.1)
+				var lo := Vector3(minf(x0, x1), 6.12, minf(z0, z1))
+				var hi := Vector3(maxf(x0, x1), 6.12, maxf(z0, z1))
+				_hex(bag, [lo + Vector3(-0.02, 0, -0.02), Vector3(hi.x + 0.02, 6.12, lo.z - 0.02), hi + Vector3(0.02, 0, 0.02), Vector3(lo.x - 0.02, 6.12, hi.z + 0.02)], [m - e, m + Vector3(e.x, 0, -e.z), m + e, m + Vector3(-e.x, 0, e.z)], Vector2(0.01, 0.02), tint.call(1.08), next.call(), rng)
+		# through the arches: their sides and their vaults, three stones deep
+		for ax: float in [-AX, AX]:
+			for sx: float in [-1.0, 1.0]:
+				last = []
+				for c in ys.size() - 1:
+					if float(ys[c]) > SP - 0.06:
+						break
+					var y1 := minf(ys[c + 1], SP)
+					var zs: Array = cut.call(-BF, BF, 0.5, 0.9)
+					for i in zs.size() - 1:
+						var y0: float = ys[c]
+						_ashlar(bag, Vector3(ax + sx * R, 0, 0), Vector3.BACK, Vector3.UP, Vector3(-sx, 0, 0), [Vector2(zs[i], y0), Vector2(zs[i + 1], y0), Vector2(zs[i + 1], y1), Vector2(zs[i], y1)], rng.randf_range(0.0, 0.016), tint.call(0.94), next.call(), rng, float(shade.call(y0 + 0.2)) * (1.0 if i == 0 or i == zs.size() - 2 else 0.8))
+					last = zs
+			for i in 13:
+				var g0 := PI * i / 13.0
+				var g1 := PI * (i + 1) / 13.0
+				var p0 := Vector3(ax + cos(g0) * R, SP + sin(g0) * R, 0)
+				var p1 := Vector3(ax + cos(g1) * R, SP + sin(g1) * R, 0)
+				var ln := p0.distance_to(p1)
+				var zs := [-BF + 0.17, -0.42 + 0.3 * (i % 2), 0.2 + 0.25 * (i % 2), BF - 0.17]
+				for q in 3:
+					_ashlar(bag, p0, Vector3.BACK, (p1 - p0) / ln, Vector3(-cos((g0 + g1) * 0.5), -sin((g0 + g1) * 0.5), 0), [Vector2(zs[q], 0), Vector2(zs[q + 1], 0), Vector2(zs[q + 1], ln), Vector2(zs[q], ln)], rng.randf_range(0.0, 0.01), tint.call(0.92), next.call(), rng, 0.72)
+		# the ends, against the banks
+		for sx: float in [-1.0, 1.0]:
+			last = []
+			for c in ys.size() - 1:
+				var y0: float = ys[c]
+				var y1 := minf(ys[c + 1], float(deck.call(BL)))
+				if y1 < y0 + 0.05:
+					break
+				var zs: Array = cut.call(-BF, BF, 0.45, 0.9)
+				for i in zs.size() - 1:
+					_ashlar(bag, Vector3(BL * sx, 0, 0), Vector3.BACK, Vector3.UP, Vector3(sx, 0, 0), [Vector2(zs[i], y0), Vector2(zs[i + 1], y0), Vector2(zs[i + 1], y1), Vector2(zs[i], y1)], rng.randf_range(0.0, 0.012), tint.call(), next.call(), rng, shade.call(y0 + 0.2))
+				last = zs
+		# the deck: flags in rows across it, worn hollow and dirty at their edges
+		var xs := []
+		for q in 13:
+			xs.append(-3.0 + 6.0 * q / 13.0)
+		var stops: Array = VB.DECK
+		for q in range(1, stops.size()):
+			xs.append(float(stops[q][0]))
+			if q > 1:
+				xs.append(-float(stops[q][0]))
+		xs.append(-3.0 if not xs.has(-3.0) else 3.0)
+		xs.sort()
+		last = []
+		for q in xs.size() - 1:
+			var xa: float = xs[q]
+			var xb: float = xs[q + 1]
+			if xb - xa < 0.02:
+				continue
+			var ya: float = deck.call(xa)
+			var yb: float = deck.call(xb)
+			var u := Vector3(xb - xa, yb - ya, 0)
+			var ln := u.length()
+			u /= ln
+			var up := Vector3(-u.y, u.x, 0)
+			var zs: Array = cut.call(-P0, P0, 0.34, 0.66)
+			for i in zs.size() - 1:
+				_ashlar(bag, Vector3(xa, ya, 0), u, Vector3.BACK, up, [Vector2(0, zs[i]), Vector2(ln, zs[i]), Vector2(ln, zs[i + 1]), Vector2(0, zs[i + 1])], 0.0, tint.call(0.8), next.call(), rng, 0.8 if i == 0 or i == zs.size() - 2 else 1.0)
+				if rng.randf() < (0.3 if worn else 0.12):
+					_tuft(green, Vector3(xa, ya, zs[i]) + up * -0.01, rng.randf_range(0.08, 0.14), rng, GRASS, 2, Vector3.UP, true)
+			last = zs
+		# iron ties through the middle pier: a cross of straps with a nut on it
+		var iron := FK.s(k, "x_iron")
+		for sgn: float in [1.0, -1.0]:
+			for d: float in [-1.0, 1.0]:
+				var a := Vector3(cos(PI * 0.25 * d), sin(PI * 0.25 * d), 0)
+				var c := Vector3(0, 4.25, (BF + 0.034) * sgn)
+				var pts := []
+				var rad := []
+				for q: Array in [[-0.36, 0.03], [-0.31, 0.042], [-0.27, 0.028], [-0.1, 0.03], [0.0, 0.034], [0.1, 0.03], [0.27, 0.028], [0.31, 0.042], [0.36, 0.03]]:
+					pts.append(c + a * float(q[0]) + Vector3(0, 0, 0.006 * sgn * (1.0 if d > 0.0 else -0.4)))
+					rad.append(Vector2(q[1], 0.011))
+				FK.sweep(iron, pts, rad, Color(0.27, 0.19, 0.15), 8, d, a.cross(Vector3.BACK))
+			FK.chunk(iron, Vector3(0, 4.25, (BF + 0.055) * sgn), Vector3(0.1, 0.1, 0.04), 0.008, Color(0.25, 0.18, 0.15), Basis(Vector3.BACK, 0.3), 0.6)
+		# what grows at its feet, and on B up its side
+		for sgn: float in [1.0, -1.0]:
+			for seg: Array in [[-BL, -AX - R], [-AX + R, AX - R], [AX + R, BL]]:
+				var gx: float = float(seg[0]) + 0.1
+				while gx < float(seg[1]):
+					if rng.randf() < 0.75:
+						_tuft(green, Vector3(gx, 0, (BF + 0.05) * sgn), rng.randf_range(0.14, 0.3), rng)
+					gx += rng.randf_range(0.12, 0.34)
+		for e: Array in [[-AX - 0.7, 0.75, 0.42], [-AX + 0.72, -0.7, 0.34], [AX + 0.72, 0.8, 0.4], [AX - 0.7, -0.85, 0.32]]:
+			_fern(green, Vector3(e[0], 0, e[1]), e[2], rng, Vector3(-signf(float(e[0]) - signf(e[0]) * AX), 0, 0))
+		if worn:
+			_hex(bag, _boxed(Vector3(-AX + 0.15, 0.06, 0.25), Vector3(0.62, 0.0, 0.42), 0.5, 0.0), _boxed(Vector3(-AX + 0.15, 0.13, 0.25), Vector3(0.62, 0.0, 0.42), 0.5, 0.05), Vector2(0.015, 0.035), tint.call(1.0), next.call(), rng)
+			for e: Array in [[4.3, 1.0, 14, 2.4], [-4.9, 1.0, 8, 1.4], [0.1, 1.0, 8, 1.3], [-4.2, -1.0, 14, 2.3], [4.8, -1.0, 8, 1.5]]:   # ivy, in curtains down from the parapet
+				for q in int(e[2]):
+					var f := (q + 0.5) / float(e[2]) * 2.0 - 1.0
+					var gx: float = float(e[0]) + f * 0.8 + rng.randf_range(-0.1, 0.1)
+					var l: float = float(e[3]) * (1.0 - 0.6 * f * f) * rng.randf_range(0.65, 1.15)
+					if absf(absf(gx) - AX) < R1:
+						l = minf(l, 0.7)
+					_vine(green, Vector3(gx, float(deck.call(gx)) + rng.randf_range(0.12, 0.26), (P1 + 0.045) * float(e[1])), Vector3(0, 0, e[1]), l, rng, BW + 0.012 - P1 - 0.045)
+		, Transform3D(Basis(Vector3.UP, deg_to_rad(60.0 if worn else -60.0)), Vector3.ZERO), false)
+
+
+static func _through(n: Vector3, p: Vector3) -> Plane:
+	return Plane(n, n.dot(p))
+
+
+# Four corners round `at`, s across, turned by `yaw`; tip: how much one side is higher.
+static func _boxed(at: Vector3, s: Vector3, yaw: float, tip: float) -> Array:
+	var b := Basis(Vector3.UP, yaw)
+	var out := []
+	for q: Array in [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]:
+		out.append(at + b * Vector3(s.x * float(q[0]), tip * float(q[1]), s.z * float(q[1])))
+	return out
+
+
+# A strand of ivy hanging l long down a wall that faces `o`, from `at`; step: how far the wall steps out just under it.
+static func _vine(b: Bag, at: Vector3, o: Vector3, l: float, rng: RandomNumberGenerator, step := 0.0) -> void:
+	var side := Vector3.UP.cross(o)
+	var w := l * rng.randf_range(0.24, 0.34)
+	var tone := rng.randf_range(0.6, 0.92)
+	var rows := []
+	var sway := rng.randf_range(-0.12, 0.12)
+	for i in 5:
+		var f := i / 4.0
+		var q := at + Vector3.DOWN * l * f + o * (0.015 + 0.035 * sin(f * 3.0) + step * minf(f * 4.0, 1.0)) + side * sway * l * f * f
+		var cl := Color(0.17 * tone, 0.33 * tone, 0.1, 1.0 - 0.15 * f)
+		rows.append([[q + side * w * 0.5, (o - side * 0.3 + Vector3.UP * 0.3).normalized(), cl, 0.0, 1.0 - f, f * 0.12], [q + o * 0.025, (o + Vector3.UP * 0.3).normalized(), cl, 0.5, 1.0 - f, f * 0.12], [q - side * w * 0.5, (o + side * 0.3 + Vector3.UP * 0.3).normalized(), cl, 1.0, 1.0 - f, f * 0.12]])
+	_sheet(b, rows, CARDS["ivy"], rng.randf())
