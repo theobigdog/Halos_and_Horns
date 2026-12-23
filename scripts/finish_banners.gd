@@ -1132,7 +1132,7 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		var q: Array = frill.call(j / 34.0 - 1.0, i / 2.0)
 		return [q[0], Vector2(j * 0.0051, 0.93 + 0.0405 * i), Vector2(0, q[1]), Color(trim.r, trim.g, trim.b, 0.4)], Vector3.RIGHT)
 	piping.call(range(69).map(func(j: int) -> Vector3: return frill.call(j / 34.0 - 1.0, 1.0)[0]), 0.0017, col if pattern == 1 else trim.darkened(0.2))
-	var seam := range(19).map(func(i: int) -> Vector3: return at.call(hw * (i / 9.0 - 1.0), foot + 0.002, 0.0022))
+	var seam := range(19).map(func(i: int) -> Vector3: return at.call(hw * (i / 9.0 - 1.0), foot + 0.002, 0.0048))
 	tape.call(seam, seam.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.011, trim)
 	# the waistband, its ends drawn out into ties that hang at the sides, each cut to a fork
 	var ww: float = half.call(-0.378)
