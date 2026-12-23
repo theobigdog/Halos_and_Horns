@@ -711,6 +711,45 @@ void fragment() {
 			col = mix(col, vec3(0.74, 0.62, 0.42), st * 0.85 * seen(60.0, w));
 			hh += st * 0.0006 - gv * 0.0007;
 		}
+	} else if (mode == 62) {               // chased gold (u, v metres; alpha 0 burnished, 1 the matted ground); UV2.y over 1: a strap (v -1..1 across it) with a vine cut in it
+		float s8 = fract(UV2.y) * 57.0;
+		float mot = fb(lp * 24.0 + s8);
+		float ham = n3(lp * 60.0 + s8);
+		float gv = 0.0;
+		float lift = 0.0;
+		float punch = 0.0;
+		if (UV2.y >= 1.0) {
+			float hf = max(length(fwidth(UV)) * 1.2, 0.02);
+			float k = u / 0.066;
+			float c = floor(k);
+			float f = k - c - 0.5;
+			float sg = mod(c, 2.0) * 2.0 - 1.0;
+			float stem = abs(v - 0.27 * sg * cos(f * 3.14159));
+			vec2 p = vec2(f * 1.5, v + sg * 0.27);
+			p = mat2(vec2(cos(0.5), sin(0.5) * sg), vec2(-sin(0.5) * sg, cos(0.5))) * p;
+			float px = clamp(p.x / 0.62, -1.0, 1.0);
+			float leaf = abs(p.y) - 0.27 * (1.0 - px * px) * (0.75 + 0.35 * px);
+			gv = 1.0 - smoothstep(0.03, 0.03 + hf, abs(leaf));
+			gv = max(gv, (1.0 - smoothstep(0.02, 0.02 + hf, abs(p.y))) * step(leaf, 0.0) * 0.8);
+			gv = max(gv, (1.0 - smoothstep(0.03, 0.03 + hf, abs(stem - 0.03))) * step(0.0, leaf));
+			gv = max(gv, 1.0 - smoothstep(0.02, 0.02 + hf, abs(abs(v) - 0.62)));
+			lift = max(1.0 - smoothstep(-hf, 0.0, leaf), step(0.62, abs(v)));
+			gv *= 1.0 - smoothstep(0.25, 0.7, hf);
+			punch = (1.0 - lift) * step(abs(v), 0.62);
+		} else {
+			punch = 0.35 * al;
+		}
+		float dots = smoothstep(0.35, 0.75, n3(lp * 330.0 + s8)) * seen(330.0, w);
+		col *= 0.84 + 0.3 * mot + 0.1 * ham;
+		col *= mix(1.0, 0.7 + 0.25 * dots, punch);
+		col = mix(col, vec3(0.3, 0.15, 0.045), gv * 0.75);
+		col = mix(col, vec3(0.45, 0.25, 0.08), smoothstep(0.5, 0.8, fb(lp * 11.0 + s8 + 4.0)) * al * 0.3);
+		col = mix(col, vec3(1.0, 0.86, 0.5), (1.0 - al) * 0.45);
+		col *= mix(1.0, room(rv, 0.3), 0.5);
+		metal = 0.35 * (1.0 - gv);
+		rough = 0.3 + 0.16 * ham * al + 0.2 * punch + 0.3 * gv;
+		spec = 0.6;
+		hh = ham * 0.0007 * al - gv * 0.0012 + lift * 0.0007 + dots * punch * 0.0003;
 	}
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));

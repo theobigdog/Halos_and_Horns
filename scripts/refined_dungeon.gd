@@ -37,6 +37,7 @@ const OAK := Color(0.45, 0.3, 0.18)
 const OAK_L := Color(0.56, 0.39, 0.23)
 const OAK_D := Color(0.33, 0.21, 0.13)
 const GREY_WOOD := Color(0.4, 0.34, 0.3)
+const WARM_WOOD := Color(0.55, 0.33, 0.21)
 const IRON := Color(0.3, 0.31, 0.33)
 const IRON_D := Color(0.2, 0.2, 0.22)
 const PEWTER := Color(0.62, 0.62, 0.6)
@@ -352,65 +353,8 @@ static func _trunk(k: Dictionary, xf: Transform3D, hinge: Vector3, lid: String, 
 # A chest or trunk on xf: a boarded box bound with iron straps, a lock plate, ring handles, and a barrel lid.
 # With `lid` named, the lid is a part of its own hung on its back edge (the E action lifts it).
 static func g_trunk(k: Dictionary, xf: Transform3D, w: float, h: float, d: float, col := OAK, straps := 2, metal := IRON, lid := "") -> void:
-	var hb := h * 0.56
-	var rise := h - hb
-	var sx_at := []
-	for i in straps:
-		sx_at.append(lerpf(-w * 0.32, w * 0.32, float(i) / maxf(straps - 1, 1)) if straps > 1 else 0.0)
-	var mb := "gold" if metal == GOLD else "iron"
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		if lid == "":
-			P.hbox(t, Vector3(0, hb * 0.5, 0), Vector3(w - 0.03, hb, d - 0.03), col.darkened(0.2))
-		else:
-			# (Sara, Dec 13: "When the chest prop opens there is no interior compartment. Please make it look like an
-			# empty chest.") One that opens is hollow: a boarded floor on a backing, and boards lining all four sides
-			# right behind the outside planks (their tops level with the planks', touching, never overlapping).
-			var tw := 0.026   # (the lining's thickness)
-			var fy := minf(0.06, hb * 0.18)   # (the floor's top)
-			var inner := col.darkened(0.42)
-			var xo := w * 0.5 - 0.024
-			var zo := d * 0.5 - 0.024
-			P.hbox(t, Vector3(0, 0.0125, 0), Vector3(w - 0.03, 0.025, d - 0.03), inner.darkened(0.3))
-			_planks(t, Vector3(0, (0.025 + fy) * 0.5, 0), Vector3(xo * 2.0 - tw * 2.0, fy - 0.025, zo * 2.0 - tw * 2.0), 5, inner, false, 11)
-			for sz: float in [-1.0, 1.0]:
-				_planks(t, Vector3(0, (fy + hb) * 0.5, sz * (zo - tw * 0.5)), Vector3(xo * 2.0 - tw * 2.0, hb - fy, tw), 5, inner.lightened(0.04), false, int(sz) + 13)
-			for sx: float in [-1.0, 1.0]:
-				_planks(t, Vector3(sx * (xo - tw * 0.5), (fy + hb) * 0.5, 0), Vector3(tw, hb - fy, zo * 2.0), 4, inner.lightened(0.02), true, int(sx) + 17)
-		for sz: float in [-1.0, 1.0]:
-			_planks(t, Vector3(0, hb * 0.5, sz * (d * 0.5 - 0.012)), Vector3(w, hb, 0.024), 5, col, false, int(sz) + 3)
-		for sx: float in [-1.0, 1.0]:
-			_planks(t, Vector3(sx * (w * 0.5 - 0.012), hb * 0.5, 0), Vector3(0.024, hb, d - 0.03), 4, col, true, int(sx) + 7))
-	_in(k, mb, xf, func(t: SurfaceTool):
-		for x: float in sx_at:
-			for sz: float in [-1.0, 1.0]:
-				P.hbox(t, Vector3(x, hb * 0.5, sz * (d * 0.5 + 0.004)), Vector3(w * 0.085, hb, 0.01), metal)
-				_rivet(t, Vector3(x, hb * 0.25, sz * (d * 0.5 + 0.009)), Vector3(0, 0, sz), w * 0.016, metal.darkened(0.3))
-				_rivet(t, Vector3(x, hb * 0.75, sz * (d * 0.5 + 0.009)), Vector3(0, 0, sz), w * 0.016, metal.darkened(0.3))
-		for sx: float in [-1.0, 1.0]:   # corner irons, and a drop handle on each end
-			for sz: float in [-1.0, 1.0]:
-				P.hbox(t, Vector3(sx * (w * 0.5 - w * 0.03 + 0.004), hb * 0.5, sz * (d * 0.5 - w * 0.03 + 0.004)), Vector3(w * 0.06, hb + 0.004, w * 0.06), metal.darkened(0.08))
-			P.tube(t, P.arc(Vector3(sx * (w * 0.5 + 0.012), hb * 0.62, 0.0), Vector3(0, 0, 1), Vector3(0, -1, 0), d * 0.16, 0.0, PI, 6), w * 0.014, metal.darkened(0.15), 6)
-		# the lock: a plate, a hasp coming down from the lid, a keyhole
-		P.sb(t, Vector3(0.0, hb * 0.72, d * 0.5 + 0.012), Vector3(w * 0.15, hb * 0.34, 0.02), 0.008, metal.lightened(0.06), Basis(), 1)
-		P.hbox(t, Vector3(0.0, hb * 0.68, d * 0.5 + 0.0225), Vector3(w * 0.03, hb * 0.1, 0.002), Color(0.05, 0.05, 0.06)))
-	# the lid: built round its hinge (the back edge at the seam), so it can be a part of its own
-	var hinge := Vector3(0.0, hb, -d * 0.5)
-	var turn := Transform3D(xf.basis, Vector3.ZERO)
-	var lid_xf := turn if lid != "" else xf * Transform3D(Basis(), hinge)
-	if lid != "":
-		k["@" + lid] = xf * hinge
-		k["@" + lid + "_bands"] = xf * hinge
-	_in(k, "wood" if lid == "" else "wood:" + lid, lid_xf, func(t: SurfaceTool):
-		_vault(t, Vector3(0, 0.0, d * 0.5), w, d, rise, col, true, 10, true)
-		for i in range(1, 10):   # the lid's staves
-			var a := PI * i / 10.0
-			P.hbox(t, Vector3(0, sin(a) * rise * 1.002, d * 0.5 + cos(a) * d * 0.5 * 1.002), Vector3(w - 0.02, 0.004, 0.004), col.darkened(0.4), Basis(Vector3.RIGHT, -(PI * 0.5 - a))))
-	_in(k, mb if lid == "" else mb + ":" + lid + "_bands", lid_xf, func(t: SurfaceTool):
-		for x: float in sx_at:
-			_vault(t, Vector3(x, 0.0, d * 0.5), w * 0.085, d + 0.016, rise + 0.008, metal, true, 10, true, Vector2(w, d))
-		for sx: float in [-1.0, 1.0]:
-			_vault(t, Vector3(sx * (w * 0.5 - w * 0.02), 0.0, d * 0.5), w * 0.04 + 0.008, d + 0.01, rise + 0.005, metal.darkened(0.08), true, 10, true, Vector2(w, d))
-		P.sb(t, Vector3(0.0, -hb * 0.02, d + 0.014), Vector3(w * 0.07, hb * 0.24, 0.016), 0.006, metal.lightened(0.04), Basis(), 1))
+	var kind := "gold" if metal == GOLD else ("B" if col == GREY_WOOD else ("A" if col == WARM_WOOD else "oak"))
+	_trunk(k, xf, Vector3(0, h * 0.56, -d * 0.5), lid, func(b: Dictionary, l: Dictionary) -> void: DF.coffer(b, l, w, h, d, kind, lid != ""))
 
 
 # A stack-of-slats crate (the kitchen's, in oak), its floor at xf.
@@ -569,32 +513,13 @@ static func g_stool(k: Dictionary, xf: Transform3D) -> void:
 # A cot on xf (its head at -z): a pegged frame, a straw mattress, a pillow and a folded blanket. `on_floor`: no
 # frame, just the bedding. The pillow and blanket are parts of their own (the E action rumples the bed).
 static func g_bed(k: Dictionary, xf: Transform3D, on_floor := false, tag := "0") -> void:
-	var W := 1.12
-	var L := 2.25
-	var top := 0.12 if on_floor else 0.5
-	if not on_floor:
-		_in(k, "wood", xf, func(t: SurfaceTool):
-			for sx: float in [-1.0, 1.0]:
-				P.sb(t, Vector3(sx * (W * 0.5 - 0.05), 0.4, -L * 0.5 + 0.05), Vector3(0.1, 0.8, 0.1), 0.014, OAK, Basis(), 1)
-				P.sb(t, Vector3(sx * (W * 0.5 - 0.05), 0.28, L * 0.5 - 0.05), Vector3(0.1, 0.56, 0.1), 0.014, OAK, Basis(), 1)
-				P.sb(t, Vector3(sx * (W * 0.5 - 0.05), 0.32, 0.0), Vector3(0.06, 0.16, L - 0.2), 0.012, OAK_D, Basis(), 1)
-			_planks(t, Vector3(0, 0.55, -L * 0.5 + 0.05), Vector3(W - 0.2, 0.36, 0.05), 3, OAK_L, false, 6)
-			P.sb(t, Vector3(0, 0.38, L * 0.5 - 0.05), Vector3(W - 0.2, 0.2, 0.05), 0.012, OAK_L, Basis(), 1)
-			_planks(t, Vector3(0, 0.34, 0.0), Vector3(W - 0.14, 0.03, L - 0.2), 7, OAK_D, true, 8))
-	_in(k, "cloth", xf, func(t: SurfaceTool):
-		# the mattress: a striped tick stuffed with straw, lumpy, a wisp or two poking out
-		P.sb(t, Vector3(0, top - 0.06 if not on_floor else 0.06, 0.0), Vector3(W - 0.16, 0.14 if not on_floor else 0.12, L - 0.22), 0.05, Color(0.83, 0.77, 0.6), Basis(), 4)
-		for j in 6:
-			P.hbox(t, Vector3(-0.4 + 0.16 * j, top + 0.0105, 0.0), Vector3(0.03, 0.001, L - 0.34), Color(0.5, 0.42, 0.35))
-		for j in 5:
-			CP._tube(t, [Vector3(0.44 - 0.2 * (j % 2) * 4.4, top - 0.04, -0.7 + 0.35 * j), Vector3(0.52 - 0.24 * (j % 2) * 4.4, top - 0.07 + 0.02 * j, -0.66 + 0.35 * j)], [0.006, 0.003], Color(0.86, 0.74, 0.34), 4))
-	_in(k, "cloth:Pillow" + tag, xf, func(t: SurfaceTool):
-		P.sb(t, Vector3(0, top + 0.07, -L * 0.5 + 0.38), Vector3(0.7, 0.15, 0.42), 0.07, LINEN, Basis(Vector3.UP, 0.06), 4))
-	_in(k, "cloth:Blanket" + tag, xf, func(t: SurfaceTool):
-		P.sb(t, Vector3(0, top + 0.035, 0.38), Vector3(W - 0.2, 0.06, 1.1), 0.028, WOOL, Basis(), 3)
-		P.sb(t, Vector3(0, top + 0.075, -0.1), Vector3(W - 0.22, 0.05, 0.3), 0.024, WOOL.lightened(0.06), Basis(), 3)   # its turned-back top
-		for j in 3:
-			P.hbox(t, Vector3(0, top + 0.066, 0.6 + 0.12 * j), Vector3(W - 0.24, 0.001, 0.03), WOOL.darkened(0.25)))
+	var top := 0.12 if on_floor else 0.51
+	FK.place(k, xf, func(kk: Dictionary) -> void:
+		if not on_floor:
+			DF.bed_frame(kk, 1.12, 2.25)
+		DF.tick(kk, top, 0.001 if on_floor else 0.366, 0.48, 1.015))
+	FK.place(k, xf * Transform3D(Basis(Vector3.UP, 0.06), Vector3(0, top - 0.004, -0.745)), func(kk: Dictionary) -> void: DF.pillow(kk, 0.7, 0.42, 0.138), "Pillow" + tag)
+	FK.place(k, xf * Transform3D(Basis(), Vector3(0, top, 0)), func(kk: Dictionary) -> void: DF.blanket(kk, DF.FALL_FLOOR if on_floor else DF.FALL_BED, 0.93, -0.25, 0.3, 0.042), "Blanket" + tag)
 
 
 # A wall shelf on xf (its back to -z): a board on two shaped brackets.
