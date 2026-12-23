@@ -12,6 +12,7 @@ const BodyBuilder = preload("res://scripts/body_builder.gd")
 const Characters = preload("res://scripts/characters.gd")
 const PieceCache = preload("res://scripts/piece_cache.gd")
 const Bodies = preload("res://scripts/bodies.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 
 var failures := 0
 var _sh: Shader
@@ -85,6 +86,37 @@ func _run() -> void:
 	t = Time.get_ticks_msec()
 	BodyBuilder.stop()
 	check(Time.get_ticks_msec() - t < 2000, "then stopping it is at once (%d ms)" % (Time.get_ticks_msec() - t))
+
+	# warm bodies still waiting to be drawn once: nobody's yet, so stopping frees them
+	BodyBuilder.prebuild("angel", Characters.default_outfit("angel"), Bodies.BODY_HEIGHT)   # (the worker is back)
+	var warm := Node3D.new()
+	warm.add_child(MeshInstance3D.new())
+	BodyBuilder._mx.lock()
+	BodyBuilder._predraw.append([warm, "test"])
+	BodyBuilder._mx.unlock()
+	BodyBuilder.wind_down()
+	t = Time.get_ticks_msec()
+	while BodyBuilder.working() and Time.get_ticks_msec() - t < 30000:
+		await process_frame
+	BodyBuilder.stop()
+	check(not is_instance_valid(warm) and BodyBuilder._predraw.is_empty(), "a warm body waiting to be drawn is freed when the builder stops")
+
+	# the job that waits for the pipelines: known to BgTasks, so that quitting collects it
+	BgTasks.finish_all()
+	BgTasks.stopping = false
+	var before := BgTasks._ids.size()
+	await FirstDraw.settle(null)
+	check(BgTasks._ids.size() == before + 1, "the job that waits for the pipelines is one BgTasks collects")
+	BgTasks.finish_all()
+	BgTasks.stopping = false
+	var direct := []
+	for f in DirAccess.get_files_at("res://scripts"):
+		if f.ends_with(".gd") and f not in ["bg_tasks.gd", "music.gd"]:   # (music.gd waits for its own)
+			for l in FileAccess.get_file_as_string("res://scripts/" + f).split("\n"):
+				if l.contains("WorkerThreadPool.add_") and not l.strip_edges().begins_with("#"):
+					direct.append(f)
+	check(direct.is_empty(), "no background task that quitting doesn't know of%s" % ("" if direct.is_empty() else ": " + ", ".join(direct)))
+
 
 	# every way out of the game goes through main.close_game
 	var plain := []
