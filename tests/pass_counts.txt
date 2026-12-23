@@ -7,7 +7,7 @@ body_rest 5 33
 breath 23 5
 brush 22 35
 building.sh 14 88
-builtin_maps 119 37
+builtin_maps 119 28
 cache_guard 9 2
 copy_paste 16 23
 corners 98 39
@@ -23,7 +23,7 @@ fall_net.sh 6 52
 fall_net.sh:relay 6 66
 fall_smooth 10 18
 foam_cloud 61 32
-gameplay 163 29
+gameplay 163 28
 grant_codes 253 6
 heads 7 104
 home_facing 18 17
@@ -37,7 +37,7 @@ map_edge 238 41
 map_later 14 33
 map_same 15 209
 maps.sh 12 117
-models 1211 169
+models 1210 158
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 16
@@ -47,25 +47,26 @@ next_round.sh:relay 20 81
 over_fit 6 30
 paintings 22 20
 piece_cache 13 49
-portals 34 94
+portals 34 90
 power 42 28
 prop_fit 47 28
 props 102 45
 quit 7 10
 relay_drop 15 68
 ride_gait 22 38
-ride_props 27 96
+ride_props 27 91
 roofs 62 35
+rules 133 27
 sara 25 249
 set_bonuses 224 6
-skills 232 161
+skills 242 163
 sports 18 17
 stack_net.sh 11 38
 stack_net.sh:relay 11 48
 still.sh 6 70
-unlocks 117 10
+unlocks 117 8
 walls 3 27
-wardrobe 37 263
+wardrobe 37 100
 wardrobe_tiers 7 12
 wings 7 45
 worn_and_shrunk 24 30

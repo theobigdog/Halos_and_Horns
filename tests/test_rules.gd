@@ -721,7 +721,5 @@ func _run() -> void:
 	GameRules.current = GameRules.standard()
 
 	OS.remove_logger(errors)
-	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
-	main.close_game()
-	await frames(20)
+	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILED", failures])
 	quit(1 if failures > 0 else 0)

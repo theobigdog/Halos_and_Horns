@@ -277,8 +277,15 @@ func _loot() -> void:
 	check(bad_same == 0, "3,000 vouchers: always three different things")
 	check(bad_recent == 0 and back_to_back == 0, "nothing from the recent memory, never the same thing in the next voucher")
 	check(worst_dry < LT.PITY_AFTER, "never %d vouchers in a row without a Rare or better (longest dry run %d)" % [LT.PITY_AFTER, worst_dry])
-	var forced: Array = LT.roll(ids, {}, [], LT.PITY_AFTER - 1, rng)
-	check(forced.any(func(i): return LT.tier_of(i) >= LT.RARE), "a voucher due its pity has a Rare or better")
+	# (200 of them: three vouchers in five have a Rare by luck alone, so neither the count above nor one voucher shows the
+	# pity at work)
+	var rare := func(i): return LT.tier_of(i) >= LT.RARE
+	var due := 0
+	var not_due := 0
+	for k in 200:
+		due += int(LT.roll(ids, {}, [], LT.PITY_AFTER - 1, rng).any(rare))
+		not_due += int(LT.roll(ids, {}, [], LT.PITY_AFTER - 2, rng).any(rare))
+	check(due == 200 and not_due < 200, "every voucher due its pity has a Rare or better (%d of 200; one voucher sooner, %d)" % [due, not_due])
 	var tiny := ["angel:crown:halo", "angel:crown:halo_star", "angel:skin:gold"]
 	var t2: Array = LT.roll(tiny, {}, tiny.duplicate(), 0, rng)
 	check(t2.size() == 3 and _unique(t2) == 3, "when the memory would leave nothing, it gives way (no empty vouchers)")
