@@ -37,6 +37,8 @@ func _go() -> void:
 	_roofs()
 	await _street()
 	await _drops()
+	_oval_ice()
+	_locks()
 	_rules()
 	load("res://scripts/bg_tasks.gd").finish_all()
 	print("%d passed, %d failed" % [passes, fails])
@@ -184,3 +186,43 @@ func _rules() -> void:
 		for line: String in FileAccess.get_file_as_string("res://scripts/%s.gd" % file).split("\n"):
 			code += line.get_slice("# ", 0) + "\n"
 		check(code.length() > 500 and not "instance uniform" in code and not "Particles3D" in code and dice.search(code) == null, "%s.gd keeps to the rules for things on a map" % file)
+
+
+# A pond's ice: round, solid where it is drawn and nowhere else, slippery as ever; a square sheet is what it was.
+func _oval_ice() -> void:
+	var ask := {"name": "x", "size": 20.0, "pieces": [{"type": "ice", "pos": [0, 0, 0], "size": [20, 0.06, 12], "oval": true}, {"type": "ice", "pos": [0, 0, 0], "size": [4, 0.06, 4]},
+			{"type": "ice", "pos": [0, 0, 0], "size": [4, 0.06, 4], "oval": "yes"}, {"type": "water", "pos": [0, 0, 0], "size": [4, 0.06, 4], "oval": true}]}
+	var got: Array = MapData.clean(ask)["pieces"]
+	check(got[0].get("oval", false) == true and not got[1].has("oval") and not got[2].has("oval") and not got[3].has("oval"), "only ice keeps a true oval key")
+	var main_script: GDScript = load("res://scripts/main.gd")
+	var body: StaticBody3D = main_script.make_ice(got[0])
+	check(body.is_in_group("ice"), "oval ice is slippery")
+	var hull := (body.get_child(0) as CollisionShape3D).shape as ConvexPolygonShape3D
+	check(hull != null and hull.points.size() == 96, "oval ice has a solid of its own")
+	if hull:
+		var box := AABB(hull.points[0], Vector3.ZERO)
+		var out := 0.0
+		for v in hull.points:
+			box = box.expand(v)
+			out = maxf(out, absf(Vector2(v.x / 10.0, v.z / 6.0).length() - 1.0))
+		check(box.size.is_equal_approx(Vector3(20, 0.06, 12)) and out < 0.001, "its solid is the oval asked for (%s)" % box.size)
+		var mi: MeshInstance3D = body.get_child(1)
+		var drawn := mi.transform * mi.mesh.get_aabb()
+		check((drawn.size - box.size).length() < 0.02, "it is drawn as big as it is solid (%s)" % drawn.size)
+	body.free()
+	var square: StaticBody3D = main_script.make_ice(got[1])
+	check((square.get_child(0) as CollisionShape3D).shape is BoxShape3D, "a square sheet still has a box")
+	square.free()
+
+
+# Ted, Dec 23: finished maps have every structure and effect locked, so nobody drags one along by accident in Creative. The props stay loose.
+func _locks() -> void:
+	for file: String in ["snowed_in", "last_call"]:
+		var loose := 0
+		var held := 0
+		for p: Dictionary in MapData.load_file("res://maps/%s.json" % file).get("pieces", []):
+			if p["type"] == "prop":
+				held += 1 if p.get("locked", false) else 0
+			else:
+				loose += 0 if p.get("locked", false) else 1
+		check(loose == 0 and held == 0, "%s: all locked but the props (%d loose, %d props held)" % [file, loose, held])

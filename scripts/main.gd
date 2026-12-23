@@ -1798,14 +1798,32 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.add_to_group("ice")
 	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = sz
-	cs.shape = box
-	body.add_child(cs)
 	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = sz
-	mi.mesh = mesh
+	if p.get("oval", false):   # (a pond's: no corners to hide under its banks)
+		var rim := PackedVector3Array()
+		for i in 48:
+			var at := Vector3(cos(TAU * i / 48.0) * sz.x * 0.5, sz.y * 0.5, sin(TAU * i / 48.0) * sz.z * 0.5)
+			rim.append(at)
+			rim.append(at - Vector3(0, sz.y, 0))
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = rim
+		cs.shape = hull
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.5
+		disc.bottom_radius = 0.5
+		disc.height = sz.y
+		disc.radial_segments = 48
+		disc.rings = 1
+		mi.mesh = disc
+		mi.scale = Vector3(sz.x, 1.0, sz.z)
+	else:
+		var box := BoxShape3D.new()
+		box.size = sz
+		cs.shape = box
+		var mesh := BoxMesh.new()
+		mesh.size = sz
+		mi.mesh = mesh
+	body.add_child(cs)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.78, 0.9, 1.0, 0.72)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

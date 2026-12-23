@@ -21,6 +21,9 @@ var floors: Callable            # optional: func(x, z) -> float, how high the fl
 
 
 # `more` is any other map key: time, weather, backdrop, ceiling, ground_color, wall_color, outline...
+var finished := false   # the map is done: save() locks all of it but the props
+
+
 func _init(name: String, half: float, seed: int, more := {}) -> void:
 	map = {"format": 1, "name": name, "author": "Halos & Horns", "size": half, "ceiling": 26, "ground_color": "#6b625e", "wall_color": "#7d726c",
 			"random_props": 0, "time": "day", "weather": "clear", "backdrop": "none", "cycle": 0}
@@ -264,6 +267,10 @@ func save(file: String) -> void:
 		elif a == "--ship" and not file.ends_with("_lit"):   # (the finished map, as the game ships it)
 			out = "res://maps/%s.json" % file
 	map["pieces"] = pieces
+	if finished:
+		for p: Dictionary in pieces:
+			if p["type"] != "prop":
+				p["locked"] = true   # (nobody drags a house along by accident in Creative; the loose props stay loose)
 	var c: Dictionary = MapData.clean(map)
 	if c["pieces"].size() != pieces.size():
 		said.append("the game threw away %d of %d pieces" % [pieces.size() - c["pieces"].size(), pieces.size()])

@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_snowmen()
 	_small_things()
 	_indoors()
+	k.finished = true
 	k.save("snowed_in")
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit()
@@ -62,24 +63,57 @@ func _on(x: float, z: float, yaw: float, at: Vector3) -> Vector3:
 
 # ---------------------------------------------------------------- the pieces
 
-# Ice over a dark bed, and a bank of snow round it with the pond's shape cut out: no straight edge to see.
+# The pond: how far its edge is from the middle, going round (a bay or two, never an oval).
+func _edge_of(a: float) -> float:
+	return _oval(a, Vector2(9.3, 6.5)) * (1.0 + 0.05 * sin(2.0 * a + 2.4) + 0.055 * sin(3.0 * a + 0.6) + 0.03 * sin(5.0 * a + 2.0))
+
+
+func _oval(a: float, half: Vector2) -> float:
+	return 1.0 / Vector2(cos(a) / half.x, sin(a) / half.y).length()
+
+
+# How far the drifts round it reach: always past the rim of the ice, no wider than they have to be (footprints are drawn on the ground under them).
+func _snow_to(a: float, half: Vector2) -> float:
+	var drift := 2.4 + 0.9 * sin(2.0 * a + 0.9) + 0.65 * sin(3.0 * a + 4.0) + 0.4 * sin(7.0 * a + 1.3) + 0.25 * sin(11.0 * a)
+	return maxf(_edge_of(a) + maxf(drift, 1.7), _oval(a, half) + 0.95)
+
+
+# An oval of ice over a dark bed, and snow drifted up round it: deep in one place, thin in the next, so neither shore follows the other.
 func _pond() -> void:
-	k.other({"type": "block", "pos": [POND.x, -0.01, POND.y], "size": [21.5, 0.04, 15.5], "color": "#2f6f9f"})
-	k.other({"type": "ice", "pos": [POND.x, 0.05, POND.y], "size": [21.5, 0.06, 15.5]})
+	var half := Vector2(10.8, 7.8)
+	var strips := 22
+	var deep := 2.0 * half.y / strips
+	for i in strips:   # (the bed: opaque and flat, so its strips can't be told apart; each as long as the water is wide there, and a bit)
+		var z0 := -half.y + i * deep
+		var west := INF
+		var east := -INF
+		for q in 720:
+			var at := Vector2.from_angle(TAU * q / 720.0) * _edge_of(TAU * q / 720.0)
+			if at.y > z0 - 0.05 and at.y < z0 + deep + 0.05:
+				west = minf(west, at.x - 0.35)
+				east = maxf(east, at.x + 0.35)
+		if east > west:
+			k.other({"type": "block", "pos": [POND.x + (west + east) * 0.5, -0.01, POND.y + z0 + deep * 0.5], "size": [east - west, 0.05, deep], "color": "#2f6f9f"})
+			for c: Vector2 in [Vector2(west, z0), Vector2(east, z0), Vector2(west, z0 + deep), Vector2(east, z0 + deep)]:
+				if c.length() > _snow_to(c.angle(), half) - 0.7:
+					print("the pond's bed shows past the snow at %.1v" % c)
+	for q in 360:
+		var a := TAU * q / 360.0
+		if _edge_of(a) > _oval(a, half) - 0.25:
+			print("no ice at the pond's edge at %d degrees" % q)
+	k.other({"type": "ice", "pos": [POND.x, 0.05, POND.y], "size": [2.0 * half.x, 0.06, 2.0 * half.y], "oval": true})
 	var cell := 0.5
-	var nx := 52
-	var nz := 40
+	var nx := 58
+	var nz := 46
 	var rows := PackedStringArray()
 	for j in nz:
 		var s := ""
 		for i in nx:
 			var p := Vector2((i + 0.5 - nx * 0.5) * cell, (j + 0.5 - nz * 0.5) * cell)
-			var a := atan2(p.y / 6.6, p.x / 9.4)
-			var r := Vector2(p.x / 9.4, p.y / 6.6).length() * (1.0 + 0.09 * sin(3.0 * a + 0.6) + 0.06 * sin(5.0 * a + 2.0))
-			var out := pow(pow(absf(p.x) / 12.3, 8.0) + pow(absf(p.y) / 9.2, 8.0), 0.125)   # (squarish: it covers the ice's corners, and no wider than that: footprints are drawn on the ground under it)
-			s += "1" if r > 1.0 and out < 1.0 else "0"
+			var a := p.angle()
+			s += "1" if p.length() > _edge_of(a) and p.length() < _snow_to(a, half) else "0"
 		rows.append(s)
-	k.g("grass", POND.x, POND.y, nx * cell, nz * cell, {"y": 0.0, "thick": 0.15, "cells": "/".join(rows), "cell": cell, "smooth": 1.2, "edge": 0.4, "grow": 0})
+	k.g("grass", POND.x, POND.y, nx * cell, nz * cell, {"y": 0.0, "thick": 0.15, "cells": "/".join(rows), "cell": cell, "smooth": 1.4, "edge": 0.6, "grow": 0})
 	k.take(POND.x, POND.y, 17.5, 12.0, 0, "the pond")
 
 

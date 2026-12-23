@@ -71,6 +71,7 @@ func _go() -> void:
 	_alley()
 	_lot()
 	_south()
+	k.finished = true
 	k.save("last_call")
 	for x in [-24.0, 0.0, 24.0]:   # (for the picture from above only: a little light on the roofs)
 		for z in [-24.0, 0.0, 24.0]:
