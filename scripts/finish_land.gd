@@ -191,6 +191,7 @@ render_mode cull_disabled, diffuse_burley;
 uniform sampler2D tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D tex_n : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform int look = 0;
+uniform float much = 1.0;   // how strongly the look takes (grass follows the turf it stands in, which the overlay only stains)
 uniform vec3 tint = vec3(1.0);
 global uniform float snow_cover;
 varying vec3 lp;
@@ -213,12 +214,14 @@ void fragment() {
 	c = mix(c, vec3(0.4, 0.29, 0.19) * (0.45 + 0.9 * t.r), smoothstep(0.35, 0.8, t.g) * 0.9);
 	c *= mix(0.3, 1.0, open);
 	c *= tint;
+	vec3 was = c;
 	if (look == 2) { c *= vec3(0.8, 1.05, 0.7); }
 	else if (look == 3) { c = mix(c * 0.25, vec3(0.07, 0.06, 0.055), 0.6); }
 	else if (look == 4) { c = mix(c, dot(c, vec3(0.4, 0.5, 0.1)) * vec3(1.25, 0.95, 0.55), 0.75); }
 	else if (look == 5) { c *= vec3(0.5, 0.46, 0.58); }
 	else if (look == 6) { c = mix(c, vec3(0.86, 0.93, 1.0) * (0.55 + 0.6 * t.r), 0.55 * open); }
 	else if (look == 7) { c = mix(c, vec3(0.34, 0.02, 0.02), smoothstep(0.5, 0.9, sin(lp.x * 3.1 + 1.0) * sin(lp.y * 2.3) * sin(lp.z * 2.9 + 2.0) + 0.5)); }
+	c = mix(was, c, much);
 	vec3 N = FRONT_FACING ? NORMAL : -NORMAL;
 	vec2 tn = texture(tex_n, UV).xy * 2.0 - 1.0;
 	N = normalize(N + (TANGENT * tn.x + BINORMAL * tn.y) * 0.75);
@@ -260,6 +263,7 @@ static func material(m: String) -> ShaderMaterial:
 				sm.set_shader_parameter("look", int(m.get_slice("|", 1)))
 				var c := Color(m.get_slice("|", 2))
 				sm.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
+				sm.set_shader_parameter("much", 0.35 if m.ends_with("|grass") else 1.0)
 		"turf":
 			sm.set_shader_parameter("turf", _tex("turf"))
 			sm.set_shader_parameter("turf_n", _tex("turf_n"))
@@ -277,7 +281,7 @@ static func material(m: String) -> ShaderMaterial:
 static func dress(node: Node, look: int, color := Color.WHITE) -> void:
 	for c in node.find_children("*", "MultiMeshInstance3D", true, false):
 		if c.has_meta("cards"):
-			(c as MultiMeshInstance3D).material_override = material("cards" if look <= 1 and color == Color.WHITE else "cards|%d|%s" % [look, color.to_html(false)])
+			(c as MultiMeshInstance3D).material_override = material("cards" if look <= 1 and color == Color.WHITE else "cards|%d|%s%s" % [look, color.to_html(false), "|grass" if c.name.begins_with("Tufts") else ""])
 
 
 # ---------------------------------------------------------------- collecting triangles
