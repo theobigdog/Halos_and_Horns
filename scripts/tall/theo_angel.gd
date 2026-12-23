@@ -9,7 +9,6 @@
 #   - wings (theo_angel_wings.gd) and a halo of lit red wire and stones (theo_angel_halo.gd).
 # Model space at rest (tall_kit.gd: KayKit units, +Z his front, +X his left, the T-pose), skinned by K's Bag. The paint is in
 # theo_angel_mat.gd, the shapes' tools in theo_angel_kit.gd. The coat, and all that hangs on it, rides Krampus's four coat panels.
-# (theo_demon.gd's coat uses SKIRT, _skirt_point and _skirt_weights below: they stay as they are.)
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
@@ -94,33 +93,7 @@ static func _bag():
 	return b
 
 
-# ================================================================ the coat's old shape and its weights (theo_demon.gd reads both)
-
-# [y, half width, half depth, centre z]: from the waist (just outside the coat's body there) flaring to the hem; it
-# hangs straighter behind than at the sides (the wings fold down his back).
-const SKIRT := [[0.215, 0.35, 0.262, -0.006], [0.42, 0.332, 0.245, -0.005], [0.6, 0.306, 0.226, -0.004],
-		[0.8, 0.281, 0.206, -0.002], [0.98, 0.257, 0.186, 0.0], [1.1, 0.239, 0.167, -0.003], [1.2, 0.224, 0.151, -0.004],
-		[1.29, 0.212, 0.14, -0.002], [1.36, 0.205, 0.136, 0.004]]
-
-
-static func _skirt_col(k: int) -> Array:
-	var key := "skirt_col_%d" % k
-	if not _cache.has(key):
-		_cache[key] = SKIRT.map(func(r): return [r[0], r[k]])
-	return _cache[key]
-
-
-static func _skirt_point(y: float, a: float) -> Vector3:
-	var hw := K.curve(_skirt_col(1), y)
-	var hd := K.curve(_skirt_col(2), y)
-	var zc := K.curve(_skirt_col(3), y)
-	var c := cos(a)
-	var s := sin(a)
-	var p := Vector3(signf(c) * pow(absf(c), 0.85) * hw, y, signf(s) * pow(absf(s), 0.85) * hd + zc)
-	# soft folds, deepening toward the hem
-	var fold := 1.0 + 0.03 * sin(a * 7.0 + 1.1) * smoothstep(1.25, 0.6, y) + 0.012 * sin(a * 13.0 + 0.4) * smoothstep(1.1, 0.5, y)
-	return Vector3(p.x * fold, y, zc + (p.z - zc) * fold)
-
+# ================================================================ how the coat's skirt hangs from the bones
 
 static func _skirt_weights(p: Vector3) -> Dictionary:
 	var dz := p.z - 0.02
