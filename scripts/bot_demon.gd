@@ -22,6 +22,8 @@ var prop_type := ""
 var health := MAX_HEALTH
 var visual: Node3D
 var _fidget_timer := 0.0
+var _hop: Tween
+var _lies := Vector3.ZERO    # where its look sits when it isn't hopping
 var _taunt_timer := 0.0
 var _last_taunt := ""
 var quiet := false   # (no taunting: a test round from Creative, main._spawn_bot; Ted, Dec 14)
@@ -33,6 +35,7 @@ func setup(type_name: String) -> void:
 	prop_type = type_name
 	add_to_group("demon")
 	visual = PropLib.make_visual(type_name)
+	visual.set_meta("built", visual.transform)   # (a small or big one is a scaled node: knock.gd)
 	add_child(visual)
 	var shape_node := CollisionShape3D.new()
 	shape_node.shape = PropLib.make_shape(type_name)
@@ -60,12 +63,27 @@ func _process(delta: float) -> void:
 		_last_taunt = Taunts.pick_random("demon", _last_taunt)
 		_voice.stream = Taunts.stream(_last_taunt)
 		_voice.play()
+	var knock := get_node_or_null("Knock")
+	if knock and not knock.resting:
+		_fidget_timer = maxf(_fidget_timer, 1.0)   # (shoved, and going as the prop would: no hop of its own till it lies still)
+		return
 	_fidget_timer -= delta
 	if _fidget_timer <= 0.0:
 		_reset_fidget()
-		var tw := create_tween()
-		tw.tween_property(visual, "position:y", 0.3, 0.12)
-		tw.tween_property(visual, "position:y", 0.0, 0.15)
+		# (from the way it lies: a prop that has rolled or gone over is drawn turned about its middle)
+		lie_still()
+		_lies = visual.position
+		_hop = create_tween()
+		_hop.tween_property(visual, "position", _lies + global_transform.basis.orthonormalized().inverse() * Vector3.UP * 0.3, 0.12)
+		_hop.tween_property(visual, "position", _lies, 0.15)
+
+
+# Down from the middle of a hop, if it's in one (main.bump: a shove starts from where the prop would be).
+func lie_still() -> void:
+	if _hop and _hop.is_valid():
+		_hop.kill()
+		visual.position = _lies
+	_hop = null
 
 
 func take_hit(damage: int, _by: Node = null) -> bool:
@@ -74,8 +92,9 @@ func take_hit(damage: int, _by: Node = null) -> bool:
 	health -= roundi(damage * GameRules.f("damage") / GameRules.f("demon_health"))
 	# Squash so the angel gets feedback that this one is a demon.
 	var tw := create_tween()
-	tw.tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), 0.06)
-	tw.tween_property(visual, "scale", Vector3.ONE, 0.1)
+	var full: Vector3 = (visual.get_meta("built") as Transform3D).basis.get_scale()
+	tw.tween_property(visual, "scale", full * Vector3(1.15, 0.85, 1.15), 0.06)
+	tw.tween_property(visual, "scale", full, 0.1)
 	if health <= 0:
 		Effects.puff(get_parent(), global_position + Vector3.UP * 0.5, Color(0.8, 0.1, 0.1, 0.9), 1.6)
 		caught.emit(self)

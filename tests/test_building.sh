@@ -39,3 +39,4 @@ rounds() { grep -o 'round: map [0-9a-f]* ([0-9]* pieces)' "$OUT/$1.log" | tr '
 check "test play: the joiner plays the host's map every time ($(rounds tpjoin))" "[ \$(grep -c 'round: map' '$OUT/tphost.log') -eq 3 ] && [ \"\$(rounds tphost)\" = \"\$(rounds tpjoin)\" ]"
 check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"
 if [ $fails -eq 0 ]; then echo "ALL PASSED"; else echo "FAILED (logs in $OUT)"; fi
+[ $fails -eq 0 ]

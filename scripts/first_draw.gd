@@ -9,6 +9,7 @@
 # Only the RenderingServer is told (instance_set_visible): no node's `visible` changes, nothing in the game can see it.
 extends RefCounted
 
+const BgTasks = preload("res://scripts/bg_tasks.gd")
 const SLOW_MS := 60        # a frame longer than this, and three times the usual, had to wait for something...
 const STALL_MS := 250      # ...and longer than this, for a new pipeline: one at a time from there on
 const MOST := 8            # at most this many new things in one frame
@@ -41,12 +42,11 @@ static func settle(view: SubViewport) -> void:
 	for i in 3:
 		await tree.process_frame   # (what was just put in is asked for as it is first drawn round)
 	var began := Time.get_ticks_msec()
-	var id := WorkerThreadPool.add_task(func(): pass, false, "pipelines caught up")
+	var id := BgTasks.add(func(): pass, "pipelines caught up")   # (which waits for it as the game closes: not here as well)
 	if view != null:
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	while not WorkerThreadPool.is_task_completed(id):
 		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
 	if Time.get_ticks_msec() - began > 200:
 		_cold = true
 		await tree.create_timer(0.5).timeout

@@ -264,7 +264,7 @@ func _blacksmith_checks() -> void:
 		await frames(3)
 		var went: bool = player.global_position.distance_to(Vector3(12, 0.1, 12.2)) > 5.0
 		var shut := trapped_here(player)
-		check(not shut and (not went or player.global_position.distance_to(Vector3(face.x, 0, face.z)) < 1.2 + 4.0),
+		check(went and not shut and player.global_position.distance_to(Vector3(face.x, 0, face.z)) < 1.2 + 4.0,
 				"%s: through the portal by the smithy you come out in the open, not shut in its workshop (%s, %s)"
 				% ["a barrel" if form != "" else "a demon", player.global_position, "went through" if went else "the trip was refused"])
 	player.unpossess()

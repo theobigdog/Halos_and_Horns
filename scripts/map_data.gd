@@ -22,6 +22,7 @@ const Terrain = preload("res://scripts/terrain.gd")
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const Models = preload("res://scripts/models.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
+const SafeFile = preload("res://scripts/safe_file.gd")
 
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
@@ -67,12 +68,38 @@ static func load_file(path: String) -> Dictionary:
 
 # A map file as text, "" if there's none to read (the file only, so a background task may do it: main._map_work).
 static func read_text(path: String) -> String:
-	if path == "" or not FileAccess.file_exists(path):
+	if path == "":
 		return ""
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null or f.get_length() > MAX_BYTES:
-		return ""
-	return f.get_as_text()
+	var b := PackedByteArray()
+	var f := FileAccess.open(path, FileAccess.READ) if FileAccess.file_exists(path) else null
+	if f != null and f.get_length() <= MAX_BYTES:
+		b = f.get_buffer(f.get_length())
+	if is_saveable(path) and not whole(b):
+		var kept := _kept_copy(path)   # (a save cut short by a crash or a power cut)
+		if kept != "":
+			return kept
+	return b.get_string_from_utf8()
+
+
+# Is this all of a map file? (Ours end on a bracket at the start of a line, which nothing before the end does; anything
+# else, a file somebody wrote by hand say, is read to find out.)
+static func whole(b: PackedByteArray) -> bool:
+	if b.is_empty() or b.size() > MAX_BYTES or b.has(0):   # (zeros: a power cut)
+		return false
+	var end := b.slice(-4).get_string_from_utf8().replace("\r", "").strip_edges(false, true)
+	return end.ends_with("\n}") or JSON.parse_string(b.get_string_from_utf8()) is Dictionary
+
+
+static func _kept_copy(path: String) -> String:
+	if is_shared(path):
+		return FileAccess.get_file_as_string(_spare(path)) if FileAccess.file_exists(path) and FileAccess.file_exists(_spare(path)) \
+				and whole(FileAccess.get_file_as_bytes(_spare(path))) else ""
+	return SafeFile.read(path, whole).get_string_from_utf8()
+
+
+# Where a map waits on this PC while it is written into the shared folder.
+static func _spare(path: String) -> String:
+	return "%s_saving/%s.json" % [USER_DIR, path.md5_text()]
 
 
 static func from_text(text: String) -> Dictionary:
@@ -111,13 +138,14 @@ static func when_text(unix: int) -> String:
 	return "%s %d:%02d %s" % [days[int(d["weekday"]) % 7], (h + 11) % 12 + 1, int(d["minute"]), "am" if h < 12 else "pm"]
 
 
+# False if it isn't all there afterwards (a full disk, a folder that went away). safe_file.gd: a save cut short never
+# costs the map as it was.
 static func save_file(map: Dictionary, path: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(to_text(map))
-	return true
+	var data := to_text(map).to_utf8_buffer()
+	if is_shared(path):
+		return SafeFile.write_in_place(path, data, whole, _spare(path))
+	return SafeFile.write(path, data, whole)
 
 
 # A shared maps folder (Ted, Nov 25): any folder on this PC, e.g. one OneDrive / Dropbox / Google Drive
@@ -150,6 +178,11 @@ static func list_maps() -> Array:
 	var d := DirAccess.open(USER_DIR)
 	if d:
 		var files := Array(d.get_files())
+		for fname in files.duplicate():   # (a save stopped at its very last step: safe_file.gd)
+			var its: String = fname.trim_suffix(".new")
+			if fname.ends_with(".json.new") and not its in files:
+				SafeFile.finish(USER_DIR + "/" + its, whole)
+				files.append(its)
 		files.sort()
 		for fname in files:
 			if fname.ends_with(".json"):

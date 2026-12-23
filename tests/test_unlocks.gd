@@ -93,12 +93,17 @@ func _sealing() -> void:
 	Progress.data()["all_items"] = false
 	var raw := FileAccess.get_file_as_bytes(Progress.path_override)
 	raw[raw.size() - 40] = raw[raw.size() - 40] ^ 0x20
-	var f := FileAccess.open(Progress.path_override, FileAccess.WRITE)
-	f.store_buffer(raw)
-	f.close()
-	Progress._loaded = false
-	check(int(Progress.data()["xp"]) == 0 and Progress.data()["owned"].is_empty(), "an edited file: a fresh start")
-	DirAccess.remove_absolute(Progress.path_override)
+	for kept in [true, false]:   # (its kept copy: test_saves.gd)
+		for p: String in [Progress.path_override] + ([] if kept else [Progress.path_override + ".bak"]):
+			var f := FileAccess.open(p, FileAccess.WRITE)
+			f.store_buffer(raw)
+			f.close()
+		Progress._loaded = false
+		if kept:
+			check(int(Progress.data()["xp"]) == 77 and Progress.unseal(raw, Progress.secret_override).is_empty(), "an edited file: refused, the one before it is used")
+		else:
+			check(int(Progress.data()["xp"]) == 0 and Progress.data()["owned"].is_empty(), "...and edited along with its copy: a fresh start")
+	Progress.SafeFile.forget(Progress.path_override)
 	Progress.path_override = ""
 	Progress.secret_override = PackedByteArray()
 
@@ -177,7 +182,7 @@ func _starters() -> void:
 		Progress.reset_memory()
 		Progress.data()["home"] = {"angel": "AngelSentinel", "demon": "DemonBrawler"}
 		Unlocks.grant(Unlocks.starter_items("angel", "AngelSentinel") + Unlocks.starter_items("demon", "DemonBrawler"), false)
-		check(Unlocks.needs_starters() or seed_i > 0, "older progress (one set a team) needs one more")
+		check(Unlocks.needs_starters(), "older progress (one set a team) needs one more")
 		rng.seed = 77 + seed_i
 		var more: Dictionary = Unlocks.deal_starters(rng)
 		var a := Unlocks.owned_starters("angel")
@@ -277,8 +282,15 @@ func _loot() -> void:
 	check(bad_same == 0, "3,000 vouchers: always three different things")
 	check(bad_recent == 0 and back_to_back == 0, "nothing from the recent memory, never the same thing in the next voucher")
 	check(worst_dry < LT.PITY_AFTER, "never %d vouchers in a row without a Rare or better (longest dry run %d)" % [LT.PITY_AFTER, worst_dry])
-	var forced: Array = LT.roll(ids, {}, [], LT.PITY_AFTER - 1, rng)
-	check(forced.any(func(i): return LT.tier_of(i) >= LT.RARE), "a voucher due its pity has a Rare or better")
+	# (200 of them: three vouchers in five have a Rare by luck alone, so neither the count above nor one voucher shows the
+	# pity at work)
+	var rare := func(i): return LT.tier_of(i) >= LT.RARE
+	var due := 0
+	var not_due := 0
+	for k in 200:
+		due += int(LT.roll(ids, {}, [], LT.PITY_AFTER - 1, rng).any(rare))
+		not_due += int(LT.roll(ids, {}, [], LT.PITY_AFTER - 2, rng).any(rare))
+	check(due == 200 and not_due < 200, "every voucher due its pity has a Rare or better (%d of 200; one voucher sooner, %d)" % [due, not_due])
 	var tiny := ["angel:crown:halo", "angel:crown:halo_star", "angel:skin:gold"]
 	var t2: Array = LT.roll(tiny, {}, tiny.duplicate(), 0, rng)
 	check(t2.size() == 3 and _unique(t2) == 3, "when the memory would leave nothing, it gives way (no empty vouchers)")
@@ -298,7 +310,7 @@ func _linked() -> void:
 	check(Unlocks.owns("demon", "head", k) and Unlocks.owns("demon", "upper", k) and Unlocks.owns("demon", "lower", k), "the linked body grants head, upper and lower")
 	check(Progress.data()["owned"].size() == before.size() + 1, "and nothing else")
 	var crown := str(Characters.tall_info(k)[2])
-	check(crown == "" or not Unlocks.owns("demon", "crown", crown), "its crown is not included (%s)" % crown)
+	check(crown != "" and not Unlocks.owns("demon", "crown", crown), "its crown is not included (%s)" % crown)
 	var o := Characters.default_outfit("demon")   # (Krampus whole, his crown)
 	var w := Unlocks.owned_outfit(o, "demon")
 	check(w["head"] == k and w["upper"] == k and w["lower"] == k and Unlocks.owns("demon", "crown", w["crown"]), "wearing him: his body, an owned crown")

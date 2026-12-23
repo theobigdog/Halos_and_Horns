@@ -184,11 +184,10 @@ static func drained() -> bool:
 	_count(Time.get_ticks_msec())
 	if _last == -1:
 		_asked_then = _asked
-		_last = WorkerThreadPool.add_task(func(): pass, false, "last one out")
+		_last = BgTasks.add(func(): pass, "last one out")   # (which waits for it, should the game be told to go at once)
 		return false
 	if not WorkerThreadPool.is_task_completed(_last):
 		return false
-	WorkerThreadPool.wait_for_task_completion(_last)
 	_last = -1
 	_quiet = _quiet + 1 if _asked == _asked_then else 0
 	return _quiet >= 3

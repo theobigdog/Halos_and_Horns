@@ -224,8 +224,14 @@ func _bounces() -> void:
 	await wait_rest(again)
 	check((again.global_position - from2).distance_to(went) < 0.05, "...and the same shove sends it the same way every time (%.2f m apart)" % (again.global_position - from2).distance_to(went))
 	var flat := Vector3(went.x, 0, went.z)
-	var guess: Vector3 = Knock.reach("sport_beachball", push * load("res://scripts/game_rules.gd").f("knock") / PropLib.shove_mass("sport_beachball"), int(ball.get_meta("prop_index")))
-	check(absf(guess.length() - flat.length()) < 0.25 * flat.length() + 0.3, "a demon disguised as one is sent about as far (%.1f m, the ball went %.1f m)" % [guess.length(), flat.length()])
+	main._spawn_bot("sport_beachball", from2)
+	var bot: Node3D = main.demon_targets().back()
+	bot.quiet = true
+	main.bump(bot, push, null)
+	await wait_rest(bot)
+	var bot_went := bot.global_position - from2
+	check(absf(Vector2(bot_went.x, bot_went.z).length() - flat.length()) < 0.25 * flat.length() + 0.3, "a demon disguised as one goes about as far (%.1f m, the ball went %.1f m)" % [bot_went.length(), flat.length()])
+	bot.queue_free()
 	# at the map's edge, knocked hard outward: it stays in
 	var half: float = main.MAP_HALF
 	var edge := place("sport_beachball", Vector3(half - 1.0, 0, 4))

@@ -44,6 +44,12 @@ func prop(type_name: String, pos: Array, extra := {}) -> Dictionary:
 
 func _run() -> void:
 	await frames(5)
+	# ---- drawn once behind the loading screen (fx_warmup.gd) ----
+	# (a script error in there gives back nothing at all, and headless runs never warm anything: Dec 22, a renamed function)
+	var warm: Array = load("res://scripts/fx_warmup.gd")._materials()
+	var keg: Array = load("res://scripts/extra_props.gd")._keg_mark()
+	check(warm.size() > 100 and warm.all(func(m): return m is Material) and warm.any(func(m): return m is ShaderMaterial and m.shader.code == (keg[1] as ShaderMaterial).shader.code),
+			"every material the loading screen warms can be made, the powder keg's mark among them (%d)" % warm.size())
 	# ---- effects: the map format ----
 	var cleaned: Dictionary = MapData.clean({"pieces": [
 			{"type": "effect", "pos": [1, 2, 3], "rot": [0, 90, 0], "kind": "fireflies", "scale": 99, "amount": 0.0, "color": "#ff0000"},

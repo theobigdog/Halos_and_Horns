@@ -397,6 +397,7 @@ func _run() -> void:
 	var bot = main.demon_targets().back()
 	bot.quiet = true
 	await frames(3)
+	check(is_instance_valid(bot), "(a disguised demon to bump)")
 	if is_instance_valid(bot):
 		var bot0: Vector3 = bot.global_position
 		main.bump(bot, Vector3(6, 0, 0), player)
@@ -404,6 +405,7 @@ func _run() -> void:
 		check(bot.global_position.distance_to(bot0) > 0.2, "...and bumping a demon disguised as a %s shoves it too (%.2f m)" % [bot.prop_type, bot.global_position.distance_to(bot0)])
 		# (Dec 20) A real prop fixed in place and a demon disguised as one give the same answer, or a bump would find the
 		# demon: neither moves for a bump, a blessing, a swing or a blast. (The same as something loose: both move.)
+		await wait_rest(bot)   # (it slides and rocks as long as the real one does)
 		var was_type: String = bot.prop_type
 		var kind := PropLib.with_fixed(was_type, false)
 		for fixed: bool in [true, false]:
@@ -493,11 +495,12 @@ func _run() -> void:
 	check(is_equal_approx(main.ui_scale, 1.75), "...and it's remembered")
 	main.set_ui_scale(1.0)
 	main._save_settings()
-	main.fx("stomp", [Vector3(0, 0, 0)])
-	main.fx("teleport", [Vector3(2, 0, 2), Vector3(4, 0, 4)])
+	for played: Array in [["stomp", [Vector3(0, 0, 0)]], ["teleport", [Vector3(2, 0, 2), Vector3(4, 0, 4)]]]:
+		var had := get_node_count()
+		main.fx(played[0], played[1])
+		check(get_node_count() > had, "%s: there is dust or smoke to see (%d nodes)" % [played[0], get_node_count() - had])
 	await frames(10)
-	check(true, "stomp dust and teleport smoke play without errors")
-	check(main.music != null and main.music.get("_want") == "lobby" or main.music.get("_want") == "hiding" or main.music.get("_want") == main.round_theme,
+	check(main.music != null and main.music.get("_want") in ["lobby", "hiding", main.round_theme],
 		"the music follows the game (now: %s)" % main.music.get("_want"))
 
 	# ---- The chapel's bell (Ted, Nov 26): bump it and it swings, rings, and settles ----

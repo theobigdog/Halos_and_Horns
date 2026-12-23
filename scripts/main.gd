@@ -47,6 +47,8 @@ const OffMain = preload("res://scripts/off_main.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const SafeFile = preload("res://scripts/safe_file.gd")
+const ClosingLog = preload("res://scripts/closing_log.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const Lamp = preload("res://scripts/lamp.gd")
 const Portal = preload("res://scripts/portal.gd")
@@ -322,16 +324,20 @@ const TUNING_SLIDERS := [
 func _ready() -> void:
 	add_to_group("main_game")   # (projectiles report demon hits here)
 	get_tree().set_auto_accept_quit(false)   # (the window's X goes through close_game)
+	if ClosingLog.on():
+		get_tree().create_timer(ClosingLog.WAITING_AT).timeout.connect(ClosingLog.last_time)   # (did an earlier game get stuck as it closed?)
 	if DisplayServer.get_name() == "headless":
 		SETTINGS_PATH = "user://settings_headless.cfg"
-		if FileAccess.file_exists(SETTINGS_PATH):
-			DirAccess.remove_absolute(SETTINGS_PATH)
+		SafeFile.forget(SETTINGS_PATH)
 	elif ("-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args()) and not OS.has_feature("template"):
 		# A windowed tool run that loads the game (the render tools): it reads a copy of your settings and saves only to
 		# that copy (Dec 14). It used to save into the real file: a hidden 64 px render window could make perf.gd step
 		# the graphics down, and quitting wrote whatever the tool had changed, saved looks included.
 		SETTINGS_PATH = "user://settings_tool.cfg"
-		DirAccess.copy_absolute("user://settings.cfg", SETTINGS_PATH)
+		SafeFile.forget(SETTINGS_PATH)
+		var yours := ConfigFile.new()
+		if SafeFile.load_config(yours, "user://settings.cfg"):
+			SafeFile.save_config(yours, SETTINGS_PATH)
 	if DisplayServer.get_name() != "headless":
 		# (Dec 10: startup takes ~15 s on Ted's PC. The loading screen takes over from the boot splash on the first
 		# frame and gets frames between the steps below; nothing of the game runs until they're all done.
@@ -395,6 +401,7 @@ func _ready() -> void:
 	player.hit_taken.connect(_on_player_hit_taken)
 	player.skill_used.connect(_on_player_skill)
 	player.pick_minion_form = random_map_prop_type
+	player.teleport_dest = teleport_dest
 	powerups = PowerUps.new()
 	powerups.main = self
 	add_child(powerups)
@@ -1277,7 +1284,7 @@ func _open_remembered_map() -> void:
 func _remember_map(path: String) -> void:
 	if _settings_loaded and path != "":
 		_settings.set_value("maps", "last", path)
-		_settings.save(SETTINGS_PATH)
+		SafeFile.save_config(_settings, SETTINGS_PATH)
 
 
 var _map_sig := ""    # what the lobby map's file held when it was loaded (MapData.disk_sig)
@@ -2898,7 +2905,7 @@ func _build_lobby() -> void:
 	home.focus_mode = Control.FOCUS_NONE
 	home.pressed.connect(func():
 		_settings.set_value("maps", "home", map_path)
-		_settings.save(SETTINGS_PATH)
+		SafeFile.save_config(_settings, SETTINGS_PATH)
 		_toast("Home map: %s" % map_data.get("name", "?"), 2.5))
 	map_row.add_child(home)
 	lobby_times.add_child(map_row)
@@ -3346,7 +3353,7 @@ func _sync_loadout_buttons() -> void:
 
 func _load_settings() -> void:
 	_settings_loaded = false   # (nothing saves until it's all read back in, or half-loaded settings would overwrite the file)
-	_settings.load(SETTINGS_PATH)
+	SafeFile.load_config(_settings, SETTINGS_PATH)
 	name_edit.text = _settings.get_value("player", "name", "")
 	address_edit.text = _settings.get_value("net", "address", "")
 	port_edit.text = str(_settings.get_value("net", "port", NetGame.DEFAULT_PORT))
@@ -3426,10 +3433,14 @@ func _exit_tree() -> void:
 		editor.let_go()   # (Quit, or the updater restarting: no close request, but the map's lock goes too)
 	if _settings_loaded:
 		_save_settings()
+	NetGame.Progress.same_copy()   # (its kept copy, if the last save was a moment ago)
+	ClosingLog.step("saved; waiting for the background tasks (%d still at it)" % BgTasks.pending())
 	# Every background task is waited for here, while GDScript still exists: one left to the engine's own shutdown
 	# crashed every Quit (scripts/bg_tasks.gd says why). Before release(): a task may still be using a source body.
 	preload("res://scripts/bg_tasks.gd").finish_all()
+	ClosingLog.step("waiting for the body builder (at work: %s)" % Bodies.BodyBuilder.working())
 	Characters.release()
+	ClosingLog.step("our own waits are over: the last nodes leave")
 
 
 func _notification(what: int) -> void:
@@ -3450,9 +3461,12 @@ var _closing := false
 
 func close_game() -> void:
 	if _closing:
+		ClosingLog.step("asked twice: quitting at once")
 		get_tree().quit()   # (asked twice: go now)
 		return
 	_closing = true
+	ClosingLog.step("asked to close (%s): frames go on till the body builder (at work: %s) and %d background tasks are done" % [mode,
+			Bodies.BodyBuilder.working(), BgTasks.pending()])
 	if editor != null:
 		editor.let_go()   # (the lock on a shared map we had open in Creative)
 	if _settings_loaded:
@@ -3468,9 +3482,11 @@ func close_game() -> void:
 			or not preload("res://scripts/cache_guard.gd").drained():
 		if Time.get_ticks_msec() - t > 30000:
 			push_warning("closing: still busy after 30 s (body builder %s, %d background tasks): ending the game" % [Bodies.BodyBuilder.working(), BgTasks.pending()])
+			ClosingLog.step("still busy after 30 s: ending the game (that is not a hang)")
 			OS.kill(OS.get_process_id())
 			return
 		await get_tree().process_frame
+	ClosingLog.step("quitting: the nodes leave (the music and a relay line wait for their own threads)")
 	get_tree().quit()
 
 
@@ -3499,7 +3515,7 @@ func _save_settings() -> void:
 	_settings.set_value("wardrobe", "shuffle", shuffle_looks)
 	_settings.set_value("wardrobe", "outfits", outfits)
 	_settings.set_value("wardrobe", "presets", wardrobe_presets)
-	_settings.save(SETTINGS_PATH)
+	SafeFile.save_config(_settings, SETTINGS_PATH)
 	LookBackups.keep(wardrobe_presets)   # (a look saved today goes into today's backup too; a delete never shrinks it)
 
 
@@ -4503,12 +4519,14 @@ func online_struck() -> void:
 		_toast("STRUCK DOWN!", 1.2)
 
 
+# Somebody ran into us as a prop (or hit us): we go as that prop would, no fuss (player.shove).
+func online_shoved(impulse: Vector3) -> void:
+	player.shove(impulse)
+
+
 # The angels yanked us (vacuum orb, kick).
 func online_affected(target: Vector3, hatred_drain: float, lockout: float, label: String) -> void:
 	player.shoved(target - player.global_position)   # (a disguise may go over: Ted, Nov 27)
-	if label == "":   # bumped into: a short shove, no fuss
-		player.pull_to(target, 0.4)
-		return
 	player.pull_to(target, 1.0)
 	player.hatred = maxf(player.hatred - hatred_drain, 0.0)
 	player.skill_lock = maxf(player.skill_lock, lockout)
@@ -4880,6 +4898,20 @@ func demon_targets() -> Array:
 	return net.demon_nodes() if net else []
 
 
+# Where a Teleport from `from` to `point` lands, INF if it can't go there. The demon's own game asks before it pays, the
+# host before it moves anybody. Aimed at the wall or past it: the nearest spot inside; above the map's ceiling: under it.
+# (Both used to be refused after the Hatred was gone: 1 use in 4, audit, Dec 22.)
+func teleport_dest(from: Vector3, point: Vector3) -> Vector3:
+	var reach := Skills.teleport_range() + 3.0
+	if Vector2(point.x - from.x, point.z - from.z).length() > reach:
+		return Vector3.INF
+	var at: Vector2 = EDGE.pull_in(Vector2(point.x, point.z), 1.0)
+	if at.distance_to(Vector2(from.x, from.z)) > reach:
+		return Vector3.INF
+	# (Too far: the point is set high up, so you land on top of whatever is there.)
+	return ground_below(Vector3(at.x, (point.y if point.y <= CEILING else CEILING - 1.0) + 0.5, at.y))
+
+
 # `user` is whoever used the skill (our player, or another player's stand-in on the
 # host); `user_key` is 0 in practice, otherwise their network id (1 = host).
 func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, dir: Vector3,
@@ -4890,11 +4922,8 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				net.minion_spawned(user_key, point, index)
 		"teleport":
 			var from: Vector3 = user.global_position
-			if Vector2(point.x - from.x, point.z - from.z).length() > Skills.teleport_range() + 3.0:
-				return
-			# (Too far: the point is set high up, so you land on top of whatever is there.)
-			var dest := ground_below(point + Vector3.UP * 0.5)
-			if not EDGE.within(dest.x, dest.z, 1.0) or point.y > CEILING:
+			var dest := teleport_dest(from, point)
+			if dest == Vector3.INF:
 				return
 			broadcast_fx("teleport", [from, dest])
 			if mode == "practice":
@@ -5059,7 +5088,7 @@ func authority_melee(user: Node3D, _user_key: int, origin: Vector3, dir: Vector3
 	if d and d.take_hit(Skills.melee_damage(), user):
 		user.confirm_hit()
 		# (a swing shoves a disguised demon as far as it would the prop: lighter things go further; Ted, Nov 27)
-		bump(d, Vector3(dir.x, 0.0, dir.z).normalized() * PROP_SWAT, null)
+		bump(d, (Vector3(dir.x, 0.0, dir.z).normalized() + Vector3.UP * 0.3) * PROP_SWAT, user)   # (as _boot_prop does a prop)
 		print("[decider] melee hit a demon")
 	elif d == null:
 		_boot_prop(user, dir, Skills.MELEE_RANGE, PROP_SWAT)
@@ -5217,7 +5246,7 @@ func _smite(user: Node3D, at: Vector3) -> void:
 			hurt += 1
 			var out := Vector3(off.x, 0.0, off.z)
 			out = out.normalized() if out.length() > 0.1 else Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
-			_affect_demon(d, ground_below(d.global_position + out * Skills.SMITE_PUSH + Vector3.UP * 1.0), 0.0,
+			_affect_demon(d, ground_below(d.global_position + out * Skills.SMITE_PUSH + Vector3.UP * 1.0, [d] + props + demon_targets()), 0.0,
 				Skills.smite_lockout(), "SMITTEN!")
 	if hurt > 0 and is_instance_valid(user) and user.has_method("confirm_hit"):
 		user.confirm_hit()
@@ -5453,10 +5482,36 @@ func _can_see(a: Node3D, b: Node3D) -> bool:
 
 func _affect_demon(node: Node3D, target: Vector3, hatred_drain: float, lockout: float, label: String) -> void:
 	if node is BotDemon:
-		var tw := node.create_tween()
-		tw.tween_property(node, "global_position", target, 0.3)   # (set down where it's sent: never slid into a block)
+		_set_bot_down(node, target)
 	elif net:
 		net.affect_node(node, target, hatred_drain, lockout, label)
+
+
+# A practice bot sent somewhere: set down on the ground there (never slid into a block), and always inside the map's wall.
+# (Dec 22: a kick sent it out through the wall, where nobody could find it any more. Online the wall itself stops a demon.)
+func _set_bot_down(bot: Node3D, target: Vector3) -> void:
+	var k := bot.get_node_or_null("Knock")
+	if k:
+		k.free()   # (sliding from a shove: that's over)
+	var t: String = bot.prop_type
+	# it lies the way it lay (knocked over before), or would have come to rest
+	bot.global_transform.basis = PropLib.rest_basis(t, bot.global_transform.basis.orthonormalized())
+	var b := bot.global_transform.basis
+	var half := PropLib.dims(t) * 0.5
+	var mid := Vector2(b.y.x, b.y.z) * half.y   # (its middle isn't over its foot when it lies on its side)
+	var at := Vector2(target.x, target.z) + mid
+	var reach := 0.0   # (how far it sticks out from its middle, square on to the wall or along it)
+	var out: Vector2 = EDGE.inward(at.x, at.y)
+	for n: Vector3 in [Vector3(out.x, 0.0, out.y), Vector3(-out.y, 0.0, out.x)]:
+		reach = maxf(reach, absf(b.x.dot(n)) * half.x + absf(b.y.dot(n)) * half.y + absf(b.z.dot(n)) * half.z)
+	var keep: float = reach - EDGE.FACE + 0.05   # (its side a few cm off the wall's face at the nearest)
+	if not EDGE.within(at.x, at.y, keep):
+		at = EDGE.pull_in(at, keep)
+		target = ground_below(Vector3(at.x, target.y + 1.0, at.y), [bot] + props + demon_targets())
+	var lift := PropLib.origin_height(t, b)
+	bot.set_meta("ground_offset", lift)
+	var tw := bot.create_tween()
+	tw.tween_property(bot, "global_position", Vector3(at.x - mid.x, target.y + lift, at.y - mid.y), 0.3)
 
 
 func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
@@ -6228,7 +6283,6 @@ func _pull_props(center: Vector3, v: Node3D) -> void:
 const PROP_SWAT := 3.0          # a melee swing that hits furniture instead of a demon (first guess)
 const PROP_KICK := 7.0          # Holy Kick with no demon in reach (first guess)
 const BLESSING_SHOVE := 0.05    # share of a blessing's speed that shoves a prop (first guess)
-const BOUNCY_PULL := 9.0       # (Dec 21) furthest a bump sends a demon disguised as a beach ball: as far as a 0.4 s pull goes
 const STOMP_PUSH := 2.0         # m a Cloud Stomp shoves the demons it hurts (first guess)
 const STOMP_STUN := 1.0         # s the demons it hurts can't use skills ("STUNNED!", Sara, Nov 25; first guess)
 const StompSounds = preload("res://scripts/stomp_sounds.gd")
@@ -6246,8 +6300,9 @@ func _on_player_bumped(thing: Node, push: Vector3) -> void:
 			net.request_bump(-1, int(thing.eid), push)
 
 
-# Host / practice: someone ran into something. A prop slides (knock.gd); a demon disguised as that kind of
-# prop gets pushed about as far as that prop would slide, so the two behave alike.
+# Host / practice: someone ran into something. A prop slides, goes over or rolls off (knock.gd), and a demon disguised as
+# that kind of prop goes by the very same code, so the two can't be told apart (Dec 22: it used to be sent to a spot worked
+# out here, and hopped on top of itself, or stood still).
 func bump(thing: Node, push: Vector3, by: Node) -> void:
 	if not is_authority() or not is_instance_valid(thing):
 		return
@@ -6263,16 +6318,16 @@ func bump(thing: Node, push: Vector3, by: Node) -> void:
 			break
 	if form in ["", "<null>"] or not PropLib.TYPES.has(form) or PropLib.is_fixed(form):
 		return   # (a demon disguised as a fixed-in-place prop doesn't budge either)
-	var dv := push * (PropLib.angel_shove(form) if by_angel else 1.0) / PropLib.shove_mass(form)
-	var slide := dv.length() * dv.length() / (2.0 * Knock.FRICTION)
-	var off := dv.normalized() * slide
-	if Knock.bouncy(form) > 0.0:   # (Dec 21: a beach ball flies off; a demon as one goes as far, off to the same side)
-		off = Knock.reach(form, dv * GameRules.f("knock")).limit_length(BOUNCY_PULL)
-		slide = off.length()
-	if slide < 0.05 or thing == by:
+	if thing == by:
 		return
-	var to := ground_below(thing.global_position + off + Vector3.UP * 1.0)
-	_affect_demon(thing, to, 0.0, 0.0, "")
+	push = (push * (PropLib.angel_shove(form) if by_angel else 1.0)).limit_length(30.0)   # (as knock_prop)
+	if thing is BotDemon:
+		thing.lie_still()
+		Knock.on(self, thing, -1, true).hit(push)
+	elif net:
+		net.shove_node(thing, push)
+	elif thing == player:
+		player.shove(push)   # (practice: only the tests shove us)
 
 
 # Host / practice (Ted, Nov 29: "if someone designs a map, and they place a prop in mid-air, unless they check
@@ -6417,7 +6472,7 @@ func _stop_knock(prop: Node) -> void:
 		k.free()
 	var visual := prop.get_child(0) as Node3D
 	if visual:
-		visual.transform = Transform3D.IDENTITY   # (a rolled apple straightens up)
+		visual.transform = visual.get_meta("built", visual.transform)   # (a rolled apple straightens up, at the size it is)
 	prop.remove_meta("moved_basis")
 	prop.remove_meta("ground_offset")
 	prop.remove_meta("leans")

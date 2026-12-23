@@ -191,6 +191,7 @@ func _run() -> void:
 	# still at a few angles of its turn. ----
 	var fell := []
 	var tried := 0
+	var drops := 0
 	for angle_t in [0.0, 2.0, 5.5]:
 		Rides.preview_time = angle_t
 		await frames(3)
@@ -206,10 +207,13 @@ func _run() -> void:
 					player.force_possess(form)
 					await frames(12)
 					tried += 1
-					if player.possessed_type == form and player.global_position.y < Carousel.DECK_TOP - 0.1:
+					if player.possessed_type != form:
+						continue   # (no room for it there: it was never dropped)
+					drops += 1
+					if player.global_position.y < Carousel.DECK_TOP - 0.1:
 						fell.append("%s at %.1f rad, r %.1f, deck turned to %.1f" % [form, TAU * (k + 0.37) / 8.0, r, angle_t])
 	Rides.preview_time = -1.0
-	check(fell.is_empty(), "no disguise drops through the deck (%d tried; fell: %s)" % [tried, str(fell.slice(0, 4))])
+	check(fell.is_empty() and drops > tried / 2, "no disguise drops through the deck (%d dropped of %d tried; fell: %s)" % [drops, tried, str(fell.slice(0, 4))])
 	player.unpossess()
 	await frames(3)
 
