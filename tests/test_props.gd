@@ -483,6 +483,7 @@ func _run() -> void:
 		main.graphics.apply(q)
 		await frames(2)
 		check(Graphics.quality == q and Effects.quality == q, "graphics quality %s applies" % Graphics.QUALITY_NAMES[q])
+		check(main.graphics.sun.directional_shadow_mode == q, "%s: the sun's shadow has %d layer(s)" % [Graphics.QUALITY_NAMES[q], [1, 2, 4][q]])
 	# Text size: scales everything, steps with Ctrl +/-, and is remembered
 	main.set_ui_scale(1.5)
 	check(is_equal_approx(main.get_window().content_scale_factor, 1.5), "text size 150% makes everything bigger")

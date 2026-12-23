@@ -39,6 +39,7 @@ func _warm_left() -> int:
 
 func _run() -> void:
 	# (a cache folder of this test's own, emptied: every piece is built)
+	PieceCache.use_shipped = false
 	PieceCache.dir = "user://body_rest_test/"
 	DirAccess.make_dir_recursive_absolute(PieceCache.dir)
 	for f in DirAccess.get_files_at(PieceCache.dir):

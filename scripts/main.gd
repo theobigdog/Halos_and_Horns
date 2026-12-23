@@ -6872,6 +6872,10 @@ func _handle_command_line() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	if args.is_empty():
 		return
+	if args.has("check-bodies"):   # the release workflow: do the stock sets come ready built?
+		load("res://scripts/body_pack.gd").check()
+		close_game()
+		return
 	if args.has("name"):
 		name_edit.text = args["name"]
 	if args.has("port"):
