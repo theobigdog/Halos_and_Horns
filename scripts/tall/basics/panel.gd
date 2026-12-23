@@ -138,10 +138,13 @@ static func body(b, sh, nl, ys: Array, cols: Callable, o: Dictionary, fix: Array
 				off += float(lips[i - ys.size()][1]) * (0.3 if e[3] else 1.0)
 			var p: Vector3 = sh.at(y, a, off)
 			if o.has("arm_x") and p.y > 1.74:
-				# (past the armhole's seam the sleeve lies on top: two cloths in one place flicker)
-				var in_k := smoothstep(float(o["arm_x"]) - 0.002, float(o["arm_x"]) + 0.012, absf(p.x)) * smoothstep(1.74, 1.77, p.y)
+				# (round the armhole the sleeve lies on top: two cloths in one place flicker, and with the arm down this one came through)
+				var in_k := smoothstep(float(o["arm_x"]) - 0.035, float(o["arm_x"]) - 0.008, absf(p.x)) * smoothstep(1.74, 1.77, p.y)
 				if in_k > 0.0:
-					p -= (c.torso_n(y, a) as Vector3) * 0.006 * in_k
+					p -= (c.torso_n(y, a) as Vector3) * 0.009 * in_k
+			elif y > 1.8 and not o.has("arm_x") and not sh is Outer:
+				var n: Vector3 = tab.normal(y, a)
+				p -= n * Cloth._under_collar(sh, nl, y, a, p, n)
 			row.append(p)
 			var u := weave.u(p)
 			u += roundf((was - u) / ROUND) * ROUND
@@ -449,10 +452,11 @@ static func _face(b, first: int, v0: int, v1: int, middle: Vector3) -> void:
 # `p` metres round it. Inside the armhole (x < arm_x) it is the body's cloth.
 static func sleeve(b, sh, side: float, tint: Color, fix: Array, part: float, p: float, turns: int, weave: Weave = null, arm_x := 0.0, cuff_part := -1.0) -> void:
 	var from: int = b.v.size()
-	Cloth._sleeve(b, sh, side, tint, fix, {"x": arm_x, "col": tint} if arm_x > 0.0 else null)
+	Cloth._sleeve(b, sh, side, tint, fix, {"x": arm_x, "col": tint, "lift": 0.0} if arm_x > 0.0 else null)
 	var plain := Cloth.P_FLEECE if sh.hoodie else Cloth.P_JERSEY
 	var row := (18 if sh.hoodie else 20) + 1
 	var k := turns * p / (TAU * 0.07)
+	var was: PackedVector2Array = b.uv.slice(from)
 	for i in range(from, b.v.size()):
 		if b.part[i] != plain:
 			if cuff_part >= 0.0:
@@ -463,10 +467,13 @@ static func sleeve(b, sh, side: float, tint: Color, fix: Array, part: float, p: 
 		var inner := x < arm_x - 1e-5
 		if not inner and arm_x > 0.0 and absf(x - arm_x) < 1e-5:
 			# (its doubled row: the first of the two is the body's)
-			inner = (i - from) >= row and absf(b.uv[i - row].y - arm_x) > 1e-5
+			inner = (i - from) >= row and absf(was[i - from - row].y - arm_x) > 1e-5
 		if inner and weave != null:
 			var q: Vector3 = b.v[i]
-			b.uv[i] = Vector2(weave.u(q), q.y)
+			# (the front's cloth in front, the back's behind, changing over under the arm's back: measured round the body like the
+			# rest, all the stripes from the one to the other were squeezed into the front of the armhole)
+			var u := weave._across(absf(q.x), q.z > (sh.c.arm_c(side, absf(q.x)) as Vector3).z - 0.02)
+			b.uv[i] = Vector2(u * side, q.y)
 		else:
 			b.uv[i] = Vector2(b.uv[i].x * k, -x)
 		b.uv2[i] = Vector2.ONE

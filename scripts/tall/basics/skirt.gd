@@ -178,6 +178,9 @@ static func _pleated_mesh(c, o: Dictionary) -> ArrayMesh:
 	var b := K.Bag.new()
 	var under := Cloth.col(o["shorts"])
 	S.seat(b, c, under, under, Cloth.P_JERSEY, 1.2, 28, false, 0.005)
+	var legs := []
+	var from := 0
+	var from_legs: int = b.v.size()
 	for side: float in [-1.0, 1.0]:
 		var pt := S.leg_pt(c, side, {"hem": 0.8, "ease_top": 0.0085, "ease_knee": 0.0075})
 		var rows := []
@@ -186,8 +189,24 @@ static func _pleated_mesh(c, o: Dictionary) -> ArrayMesh:
 		rows.append([0.799, -0.004, T.shade(under, 0.6)])
 		rows.append([0.815, -0.007, T.shade(under, 0.5)])
 		S.leg_sheet(b, c, side, pt, rows, 16, Cloth.P_JERSEY, false)
+		legs.append([from, b.v.size()])
+		from = b.v.size()
 		_knee_sock(b, c, side, o)
 		_loafer(b, c, side, o)
+		from = b.v.size()
+	# (the shorts, over the groin, are drawn in to a core at the back of each thigh: a stride pulls the skirt flat from one knee to the
+	# other there, through where the thighs are, and they came out through it. Each point still moves as it did where it was)
+	var rule: Callable = c.rule()
+	for e: Array in legs:
+		for i in range(e[0], e[1]):
+			var p: Vector3 = b.v[i]
+			var k := 0.85 * smoothstep(0.885, 0.955, p.y) * smoothstep(1.21, 1.12, p.y) * smoothstep(-0.11, -0.02, p.z)
+			if k <= 0.0:
+				continue
+			if i >= from_legs:
+				b.rules.append(func(_p: Vector3) -> Dictionary: return rule.call(p))
+				b.wfn[i] = b.rules.size() - 1
+			b.v[i] = Vector3(lerpf(p.x, 0.1 * signf(p.x), k), p.y, lerpf(p.z, -0.05, k))
 	var dr := Drape.new(c, float(o["hem"]), float(o["flare"]), 0.0045)
 	_pleats(b, dr, o)
 	S.waistband(b, c, Cloth.col(o["waist"]), Cloth.P_TWILL, BAND_H, 42, false)
@@ -196,6 +215,8 @@ static func _pleated_mesh(c, o: Dictionary) -> ArrayMesh:
 
 # Knife pleats, all lying the same way: pressed flat at the waist, opening toward the hem. Each is a face that rises to its
 # fold, the fold's underside going back in, and the cloth behind it, in shadow, that the next one grows out of.
+# Where the three lie over each other they have the same columns, rows and diagonals: a stride pulls the front nearly edge-on,
+# with a millimetre left between them, and any other cut let the shaded cloth out through the face in patches.
 static func _pleats(b, dr: Drape, o: Dictionary) -> void:
 	var tint := Cloth.col(o["cloth"])
 	var hem := float(o["hem"])
@@ -224,13 +245,17 @@ static func _pleats(b, dr: Drape, o: Dictionary) -> void:
 		# across one pleat: [how far along it, how high its cloth lies there (1: the fold), light]
 		var face := func(y: float) -> Array:
 			var k: float = full.call(y)
-			var e := lerpf(1.03, 0.87, k)
-			return [[0.0, 0.0, lerpf(0.62, 0.47, k)], [0.3 * e, 0.42, lerpf(0.95, 0.82, k)], [0.68 * e, 0.86, 1.0], [0.95 * e, 1.03, 1.0], [e, 0.94, 0.95]]
+			var e := lerpf(1.0, 0.87, k)
+			return [[0.0, 0.0, lerpf(0.62, 0.47, k)], [0.36 * e, 0.5, lerpf(0.95, 0.85, k)], [e - lerpf(0.05, 0.2, k), 0.98, 1.0], [e, 0.98, 0.97]]
+		var under := func(y: float) -> Array:
+			var k: float = full.call(y)
+			var e := lerpf(1.0, 0.87, k)
+			return [[e - lerpf(0.05, 0.2, k), 0.02, lerpf(0.9, 0.6, k)], [e, 0.98, lerpf(0.95, 0.85, k)]]
 		var back := func(y: float) -> Array:
 			var k: float = full.call(y)
-			var e := lerpf(1.03, 0.87, k)
-			return [[e, 0.94, lerpf(0.95, 0.65, k)], [e - lerpf(0.05, 0.2, k), 0.02, lerpf(0.9, 0.38, k)], [1.0, 0.0, lerpf(0.85, 0.4, k)]]
-		for q: Callable in [face, back]:
+			var e := lerpf(1.0, 0.87, k)
+			return [[e - lerpf(0.05, 0.2, k), 0.02, lerpf(0.9, 0.38, k)], [e, 0.0, lerpf(0.85, 0.4, k)], [1.0, 0.0, lerpf(0.85, 0.4, k)]]
+		for q: Callable in [face, under, back]:
 			var pts := []
 			var info := []
 			for r: Array in rows + [[hem - 0.0012, tint], [hem + 0.014, tint]]:
@@ -245,9 +270,9 @@ static func _pleats(b, dr: Drape, o: Dictionary) -> void:
 				pts.append(row)
 				info.append(ri)
 			b.group()
-			Cloth.sheet(b, pts, false, _away if q == face else func(p: Vector3) -> Vector3: return -_away(p),      # (the sheet turns by its first strip: the underside)
+			Cloth.sheet(b, pts, false, _away if q != under else func(p: Vector3) -> Vector3: return -_away(p),
 					func(p: int, j: int) -> Vector2: return Vector2(info[p][j][0], info[p][j][1]),
-					func(p: int, j: int) -> Vector2: return Vector2(maxf(float(info[p][j][1]) - hem, 0.0), 1.0),
+					func(p: int, j: int) -> Vector2: return Vector2(maxf(float(info[p][j][1]) - hem, 0.0), 3.0),
 					func(p: int, j: int) -> Color: return info[p][j][2],
 					func(_p: int) -> float: return Cloth.P_TWILL)
 		if cord != "":
@@ -350,6 +375,12 @@ static func _loafer(b, c, side: float, o: Dictionary) -> void:
 			var q := base.lerp(open, s)
 			row.append(_foot_pt(c, side, q.y, q.x / _last(c, q.y).x, float(e[1]), maxf(1.0 - s, 0.0) if sd == 0.0 else -1.0))
 		rows.append(row)
+	# (its opening an even line, not every bump of the foot's)
+	for i: int in [5, 6, 7, 8]:
+		for pass_n in 3 if i > 5 else 1:
+			var ys: Array = rows[i].map(func(p: Vector3) -> float: return p.y)
+			for j in nr:
+				rows[i][j].y = (ys[posmod(j - 2, nr)] + 2.0 * ys[posmod(j - 1, nr)] + 3.0 * ys[j] + 2.0 * ys[(j + 1) % nr] + ys[(j + 2) % nr]) / 9.0
 	b.group()
 	Cloth.sheet(b, rows, true, func(p: Vector3) -> Vector3: return p - Vector3(cx, 0.03, clampf(p.z, -0.07, 0.15)),
 			func(i: int, j: int) -> Vector2: return Vector2(0.012 * j, 0.03 * float(steps[i][0])),

@@ -496,6 +496,13 @@ static func _row_y(y: float, a: float, nl) -> float:
 	return y + (nl.y(a) - 1.9035) * smoothstep(1.66, 1.9035, y)
 
 
+# How far a top's cloth (y, a) goes in under the collar: over the shoulders it is pulled straight, clear of the neck (Shell.yoke), and
+# past the collar its raised edge showed its dark underside as a line.
+static func _under_collar(sh: Shell, nl, y: float, a: float, p: Vector3, n: Vector3) -> float:
+	var k := smoothstep(0.016, 0.002, nl.y(a) - y)
+	return (sh.yoke(p, n) + 0.0015) * k if k > 0.0 else 0.0
+
+
 # The normals where the sleeve and the body meet, from the body itself: [vertex, normal, how much].
 static func _settle(m: ArrayMesh, fix: Array) -> ArrayMesh:
 	var arr := m.surface_get_arrays(0)
@@ -588,7 +595,11 @@ static func _body(b, sh: Shell, nl, tint: Color, fix: Array, yoke = null) -> voi
 		for j in sh.cols:
 			var a := TAU * j / sh.cols
 			# (under a hood its top edge sinks into the neck: no rim of it shows inside)
-			row.append(sh.at(sh.drop(_row_y(y, a, nl), a), a, lift[i] - (0.016 * _tucked(nl, y, a) if sh.hoodie else 0.0)))
+			var yy := sh.drop(_row_y(y, a, nl), a)
+			var in_d := 0.016 * _tucked(nl, y, a) if sh.hoodie else 0.0
+			if not sh.hoodie and yy > 1.8:
+				in_d = _under_collar(sh, nl, yy, a, c.torso(yy, a), c.torso_n(yy, a))
+			row.append(sh.at(yy, a, lift[i] - in_d))
 		rows.append(row)
 	var part := P_FLEECE if sh.hoodie else P_JERSEY
 	var parts := []
@@ -753,7 +764,7 @@ static func _sleeve(b, sh: Shell, side: float, tint: Color, fix: Array, yoke = n
 		var x: float = xs[i]
 		var lift := 0.0
 		if yoke != null and (x < float(yoke["x"]) or (x == float(yoke["x"]) and xs[i - 1] != x)):
-			lift = YOKE_TH * smoothstep(float(yoke["x"]) - 0.06, float(yoke["x"]) - 0.004, x)
+			lift = float(yoke.get("lift", YOKE_TH)) * smoothstep(float(yoke["x"]) - 0.06, float(yoke["x"]) - 0.004, x)
 		var row := []
 		for j in sides:
 			var phi := TAU * j / sides
@@ -763,6 +774,10 @@ static func _sleeve(b, sh: Shell, side: float, tint: Color, fix: Array, yoke = n
 			if sh.hoodie and not sh.o.get("hoodless", false):
 				# (its root's top edge, inside the hood, sinks into the shoulder as the body's does)
 				up -= 0.018 * smoothstep(0.172, 0.15, x) * smoothstep(0.1, 0.6, cos(phi))
+			else:
+				# (its open end goes in under the body's cloth over the shoulder, where it lay up to 8 mm over it and showed its
+				# dark inside; in front it ends flat on the chest)
+				up -= 0.014 * smoothstep(0.149, 0.131, x) * smoothstep(0.25, 0.75, cos(phi))
 			row.append(sh.sloped(c.arm(side, x, phi, _sleeve_d(sh, x, phi, side) + up + lift)))
 		rows.append(row)
 	var hem := []
@@ -2402,19 +2417,22 @@ float star5(vec2 p, float r) {
 	vec2 w = q - vec2(r, 0.0);
 	return (w.x * -e.y + w.y * e.x) * -1.0 / length(e);
 }
+// a five-pointed star, stitch by stitch, from its feet up: how far out from its middle each row goes, and how far in it starts
+const float STAR_OUT[10] = { 4.0, 3.0, 3.0, 2.0, 2.0, 3.0, 4.0, 2.0, 1.0, 1.0 };
+const float STAR_IN[10] = { 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
 // the colour of one stitch of the knitted band (cell: which stitch, r rows up from the band's foot)
 vec3 star_band(vec2 cell, float r, vec3 c) {
-	float u = mod(cell.x, 12.0) - 6.0;
+	// (12 stitches from star to star, one of them right in front)
+	float u = mod(cell.x + 6.0, 12.0) - 5.5;
 	// clouds along its foot
 	float puff = floor(3.4 * sqrt(max(1.0 - u * u / 34.0, 0.0)) + 0.2);
 	if (r < 0.0 || r > 17.5) { return c; }
 	if (r < 3.5) { return r >= 3.0 - puff ? col2 : c; }
 	if (r > 16.5) { return col3; }
 	if (r > 15.5) { return col2; }
-	// a five-pointed star, stitch by stitch, and a dot between it and the next
-	float un = mod(cell.x + 6.0, 12.0) - 6.0;
-	bool on = star5(vec2(u, (r - 9.3) * 0.74), 4.9) < 0.35 || abs(un) + abs(r - 9.0) < 1.5;
-	return on ? col3 : col2;
+	int i = int(r + 0.5) - 5;
+	if (i < 0 || i > 9) { return col2; }
+	return abs(u) < STAR_OUT[i] && abs(u) > STAR_IN[i] ? col3 : col2;
 }
 // flames sewn up a sleeve in satin stitch. q: how far round it (0 .. 1), how far up from its end; print_at: that end, how high the
 // tallest is, how many. Returns how much of the place is thread.
@@ -2448,6 +2466,13 @@ float sleeve_flames(vec2 q, inout vec3 c, inout float h) {
 void fragment() {
 	vec3 c = vc.rgb;
 	vec3 n = normalize(NORMAL);
+	if (UV2.y > 2.5) {
+		// a skirt (skirt.gd's pleats) pulled from one knee to the other lies quite another way than its bones turn its normals:
+		// lit by those, it shone where it faced away from the sun and broke up in its own shadow. There, by how it lies.
+		vec3 ng = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)) + vec3(0.0, 0.0, 1e-9));
+		ng *= dot(ng, VERTEX) > 0.0 ? -1.0 : 1.0;
+		n = normalize(mix(n, ng, smoothstep(0.88, 0.6, dot(n, ng))) + ng * 0.001);
+	}
 	float h = 0.0;
 	float rough = 0.88;
 	float spec = 0.25;
@@ -2649,7 +2674,7 @@ void fragment() {
 				c = woven(UV, c0, tw);
 				float sew = 1.0;
 				if (part < 20.5) {
-					if (rp.y > 1.6 && abs(rp.x) < arm_x + 0.004) {
+					if (rp.y > 1.6 && abs(rp.x) < arm_x + 0.0002) {
 						// the yoke is cut the other way of the cloth
 						float dy = rp.y - (rp.z > -0.012 ? yoke_y.x : yoke_y.y);
 						float tw2;
