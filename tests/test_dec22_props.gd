@@ -9,6 +9,8 @@ const PropAnims = preload("res://scripts/prop_anims.gd")
 const SP = preload("res://scripts/sports_props.gd")
 const SB = preload("res://scripts/sandbox_props.gd")
 const OH = preload("res://scripts/outhouse.gd")
+const YP = preload("res://scripts/yard_props.gd")
+const YS = preload("res://scripts/yard_shapes.gd")
 const Cats = preload("res://scripts/palette_cats.gd")
 const Menus = preload("res://scripts/creative_menus.gd")
 const Sounds = preload("res://scripts/prop_anim_sounds.gd")
@@ -31,6 +33,7 @@ func _run() -> void:
 	_balls()
 	_toys()
 	_demon()
+	_birdhouses()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit(1 if failures > 0 else 0)
@@ -171,6 +174,41 @@ func _toys() -> void:
 					far.append("%s %s at %.2f" % [on, bb, T * i / 115.0])
 		check(under.is_empty() and far.is_empty(), "%s: nothing goes into the ground or off anywhere on the way %s %s" % [t, under.slice(0, 4), far.slice(0, 4)])
 		check(seen.has("Pile") and seen.has("G0") and seen.has("G5"), "...the sand really spills")
+		v.free()
+
+
+# The bird: all of it or none; in the house it touches neither floor nor walls, and it goes through its door, not the wood.
+func _birdhouses() -> void:
+	for t: String in ["yard_birdhouse_cedar", "yard_birdhouse_barn", "yard_birdhouse_cottage"]:
+		_sound_prop(t, YP, "Decorations")
+		var v: Node3D = PropLib.make_visual(t)
+		root.add_child(v)
+		PropAnims.press(v, t, 1)
+		var acts: Dictionary = v.get_node("PropAnim")._p["acts"]
+		var T: float = YP.TIME["y_bird"]
+		var wrong := []
+		var most := 0.0
+		for i in 157:
+			var at := T * i / 157.0
+			YP.pose(t, acts, at)
+			var on := ["Bird", "Head", "Jaw"].filter(func(p: String) -> bool: return (acts[p] as Node3D).visible)
+			if on.size() == 1 or on.size() == 2:
+				wrong.append("%.2f only %s" % [at, on])
+			if on.is_empty():
+				continue
+			for p: String in on:
+				var xf: Transform3D = acts[p].transform
+				for mi: MeshInstance3D in acts[p].find_children("*", "MeshInstance3D", true, false):
+					for q in mi.mesh.get_faces():
+						var w := xf * q   # (in the house's own space: the wall's face is at BH_D / 2)
+						var front: float = YS.BH_D * 0.5
+						if w.z < front - YS.BH_TH and (w.y < YS.BH_FOOT + 0.006 or absf(w.x) > YS.BH_W * 0.5 - YS.BH_TH or w.z < -front + YS.BH_TH):
+							wrong.append("%.2f %s in the wood at %s" % [at, p, w])
+						elif w.z >= front - YS.BH_TH and w.z <= front + 0.009 and Vector2(w.x, w.y).distance_to(YS.BH_HOLE) > YS.BH_HOLE_R:
+							wrong.append("%.2f %s in the door's edge at %s" % [at, p, w])
+						most = maxf(most, w.z - front)
+		check(wrong.is_empty() and most > 0.06, "...the bird comes %.0f cm out of its door and touches no wood %s" % [most * 100.0, wrong.slice(0, 4)])
+		check(Menus.family("prop:" + t) == "Birdhouse", "...and is under Birdhouse in Creative")
 		v.free()
 
 

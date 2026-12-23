@@ -27,6 +27,7 @@ const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21: the outhouse 
 const FireExtinguisher = preload("res://scripts/fire_extinguisher.gd")   # (Dec 16: foam on E)
 const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five styles, low and tall)
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
+const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses...)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 
 const CLASSIC := {
@@ -72,6 +73,7 @@ static func _build_types() -> Dictionary:
 	out.merge(FireExtinguisher.types())   # (Dec 16: the fire extinguisher)
 	out.merge(Bookshelves.types())   # (Dec 20)
 	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
+	out.merge(YardProps.types())   # (Dec 22: yard_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -805,6 +807,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var spv := SportsProps.make(type_name)
 		PropAnims.dress(spv, type_name)
 		return spv
+	if YardProps.has(type_name):   # (Dec 22: yard_props.gd)
+		var ypv := YardProps.make(type_name)
+		PropAnims.dress(ypv, type_name)
+		return ypv
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

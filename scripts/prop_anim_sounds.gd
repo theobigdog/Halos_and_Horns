@@ -78,6 +78,9 @@ static func get_sound(sound_name: String) -> AudioStreamWAV:
 			"y_sand": buf = _sand_slide(rng, false)
 			"y_scrape": buf = _sand_slide(rng, true)
 			"y_clack": buf = _clack(rng)
+			"y_flutter": buf = _wings(rng)   # (Dec 22: the birdhouse, yard_props.gd)
+			"y_cheep": buf = _chirps([[0.0, 3300.0, 4300.0, 0.09]])
+			"y_chirps": buf = _chirps([[0.0, 3000.0, 4500.0, 0.1], [0.19, 3300.0, 4700.0, 0.09], [0.36, 4600.0, 3100.0, 0.07], [0.44, 3300.0, 4900.0, 0.13]])
 			"s_pat": buf = _ball_pat(rng)   # (Dec 22: the volleyball)
 			"s_bell": buf = _bike_bell()
 			"s_honk": buf = _bulb_honk(rng)
@@ -109,7 +112,7 @@ static func _make_all() -> void:
 		get_sound(s)
 	for s in ["disco_on", "carol", "cackle", "snow_splat", "foam_spray", "foam_more", "o_hm"]:   # (Dec 13; foam: Dec 16)
 		get_sound(s)
-	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack"]:   # (Dec 22: sandbox_props.gd)
+	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
 		get_sound(s)
 	for s in ["s_bounce", "s_pat", "s_bell", "s_honk"]:   # (Dec 21: sports_props.gd)
 		get_sound(s)
@@ -1136,6 +1139,38 @@ static func _clack(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	_tick(b, 0.0, 720.0, 5.0, 45.0, rng)
 	_tick(b, 0.0, 1650.0, 2.2, 70.0, rng)
 	_tick(b, 0.055, 880.0, 2.0, 60.0, rng)
+	return b
+
+
+# Small wings against wood: a quick dry flutter, soon still.
+static func _wings(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var b := _new(0.4)
+	var lp := 0.0
+	var low := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.3)
+		low = lerpf(low, lp, 0.05)
+		var beat := pow(maxf(sin(TAU * (24.0 - 14.0 * t) * t), 0.0), 2.0)
+		b[i] = (lp - low) * beat * exp(-t * 6.0) * minf(t / 0.01, 1.0)
+	return b
+
+
+# A small bird's notes: [when, from Hz, to Hz, how long], each a bent whistle with a quick trill on it.
+static func _chirps(notes: Array) -> PackedFloat32Array:
+	var last: Array = notes[notes.size() - 1]
+	var b := _new(float(last[0]) + float(last[3]) + 0.06)
+	for n: Array in notes:
+		var i0 := int(float(n[0]) * RATE)
+		var d: float = n[3]
+		var ph := 0.0
+		for j in int(d * RATE):
+			if i0 + j >= b.size():
+				break
+			var t := float(j) / RATE
+			var u := t / d
+			ph += TAU * (lerpf(n[1], n[2], sin(u * PI * 0.62)) + 140.0 * sin(TAU * 42.0 * t)) / RATE
+			b[i0 + j] += (sin(ph) + 0.12 * sin(ph * 2.0)) * 0.5 * pow(sin(PI * u), 0.7)
 	return b
 
 
