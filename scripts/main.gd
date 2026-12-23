@@ -401,6 +401,7 @@ func _ready() -> void:
 	player.hit_taken.connect(_on_player_hit_taken)
 	player.skill_used.connect(_on_player_skill)
 	player.pick_minion_form = random_map_prop_type
+	player.teleport_dest = teleport_dest
 	powerups = PowerUps.new()
 	powerups.main = self
 	add_child(powerups)
@@ -4895,6 +4896,20 @@ func demon_targets() -> Array:
 	return net.demon_nodes() if net else []
 
 
+# Where a Teleport from `from` to `point` lands, INF if it can't go there. The demon's own game asks before it pays, the
+# host before it moves anybody. Aimed at the wall or past it: the nearest spot inside; above the map's ceiling: under it.
+# (Both used to be refused after the Hatred was gone: 1 use in 4, audit, Dec 22.)
+func teleport_dest(from: Vector3, point: Vector3) -> Vector3:
+	var reach := Skills.teleport_range() + 3.0
+	if Vector2(point.x - from.x, point.z - from.z).length() > reach:
+		return Vector3.INF
+	var at: Vector2 = EDGE.pull_in(Vector2(point.x, point.z), 1.0)
+	if at.distance_to(Vector2(from.x, from.z)) > reach:
+		return Vector3.INF
+	# (Too far: the point is set high up, so you land on top of whatever is there.)
+	return ground_below(Vector3(at.x, (point.y if point.y <= CEILING else CEILING - 1.0) + 0.5, at.y))
+
+
 # `user` is whoever used the skill (our player, or another player's stand-in on the
 # host); `user_key` is 0 in practice, otherwise their network id (1 = host).
 func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, dir: Vector3,
@@ -4905,11 +4920,8 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				net.minion_spawned(user_key, point, index)
 		"teleport":
 			var from: Vector3 = user.global_position
-			if Vector2(point.x - from.x, point.z - from.z).length() > Skills.teleport_range() + 3.0:
-				return
-			# (Too far: the point is set high up, so you land on top of whatever is there.)
-			var dest := ground_below(point + Vector3.UP * 0.5)
-			if not EDGE.within(dest.x, dest.z, 1.0) or point.y > CEILING:
+			var dest := teleport_dest(from, point)
+			if dest == Vector3.INF:
 				return
 			broadcast_fx("teleport", [from, dest])
 			if mode == "practice":

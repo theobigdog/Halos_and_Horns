@@ -167,6 +167,7 @@ var _pull_time := 0.0
 var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
+var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
 var scalded := 0.0            # seconds left of Liquid Fire's slow Blessing (Dec 18; main / the host tells us: scald())
 var blinded := 0.0            # seconds left of Blinding Powder: the white, then...
 var blind_fade := 1.0         # ...this many at the end for the world to come back
@@ -1829,6 +1830,8 @@ func use_skill(slot: int) -> bool:
 			var aimed: Vector3 = spot["position"] - dir * 0.5 if not spot.is_empty() else origin + dir * 150.0
 			var reach := Vector3(aimed.x - global_position.x, 0.0, aimed.z - global_position.z).limit_length(Skills.teleport_range())
 			point = Vector3(global_position.x + reach.x, aimed.y if reach.length() < Skills.teleport_range() - 0.01 else 20.0, global_position.z + reach.z)
+			if teleport_dest.is_valid() and teleport_dest.call(global_position, point) == Vector3.INF:
+				return false   # (it would go nowhere: no Hatred, no cooldown)
 			hatred -= Skills.hatred_cost(id)
 		"minion":
 			if is_instance_valid(minion):
