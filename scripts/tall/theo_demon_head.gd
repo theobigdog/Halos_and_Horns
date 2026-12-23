@@ -345,6 +345,10 @@ const LOCKS := [
 	[-0.5, 0.36, 0.7, 0.5, 0.022, 0.0165, 0.2, 0.15, 0.026], [-0.2, 0.42, 0.85, -0.35, 0.026, 0.017, 0.2, 0.5, 0.022],
 	[0.12, 0.38, 0.75, 0.45, 0.028, 0.0165, 0.35, 0.1, 0.028], [0.46, 0.34, 0.85, 0.3, 0.02, 0.016, 0.1, 0.4, 0.02],
 	[-0.95, 0.72, 0.8, -0.35, 0.013, 0.017, 0.2, 0.15, 0.018], [0.95, 0.7, 0.8, 0.45, 0.013, 0.017, 0.2, 0.15, 0.018],
+	# down the back of his head, dark, their ends lifting at the nape
+	[2.62, 1.95, -1.25, 0.12, 0.012, 0.0205, 0.1, 0.1, 0.012], [3.02, 2.0, -1.5, -0.1, 0.014, 0.0215, 0.15, 0.45, 0.014],
+	[3.5, 1.95, -1.3, 0.1, 0.012, 0.021, 0.1, 0.05, 0.013], [2.86, 1.3, -1.15, -0.16, 0.011, 0.018, 0.05, 0.1, 0.013],
+	[3.3, 1.2, -1.1, 0.16, 0.011, 0.0185, 0.1, 0.3, 0.013],
 	# the sides, brushed back over his ears: silver
 	[-1.0, 0.09, 0.08, -0.8, 0.006, 0.011, 0.8, 0.3, 0.006], [1.0, 0.09, 0.08, 0.8, 0.006, 0.011, 0.8, 0.3, 0.006],
 	[-1.12, 0.23, 0.08, -0.9, 0.007, 0.012, 0.5, 0.45, 0.007], [1.12, 0.23, 0.08, 0.9, 0.007, 0.012, 0.5, 0.45, 0.007],
@@ -375,8 +379,8 @@ static func _lock(b, L: Array, k: int) -> void:
 	b.group()
 	b.paint(Color(fposmod(0.37 * k + 0.11, 1.0), float(L[6]), float(L[7]), 1), P_LOCK)
 	var up0: Vector3 = ((path[0] as Vector3) - DC).normalized()
-	b.sweep(K.spline(path, 14), up0, 7, func(i: int, j: int) -> Vector2:
-		var f := i / 14.0 * n
+	b.sweep(K.spline(path, 12), up0, 7, func(i: int, j: int) -> Vector2:
+		var f := i / 12.0 * n
 		var q := mini(int(f), n - 1)
 		var w := lerpf(ws[q], ws[q + 1], f - q)
 		var h := lerpf(hs[q], hs[q + 1], f - q)
@@ -632,8 +636,8 @@ float stubble(vec3 q) {
 	return clamp(s, 0.0, 1.0);
 }
 
-// the beard: short hairs lying down and a little out from the mouth, in soft tufts, gray over the cheeks and the lip,
-// silver on the chin and beside the mouth; ragged at its edge
+// the beard: short hairs lying down and a little out from the mouth, in soft tufts: dark over the lip and the
+// cheeks with gray hairs through it, going silver on the chin; ragged at its edge
 vec4 beard(vec3 p, vec3 q) {
 	float bsd = beard_sd(q);
 	float az = at2(abs(q.x), q.z);
@@ -651,14 +655,14 @@ vec4 beard(vec3 p, vec3 q) {
 	fine = mix(fine, 0.5, smoothstep(0.35, 1.1, px * 1500.0));
 	float k = 0.55 * tuft + 0.45 * fine;
 	// where it has gone silver
-	float chin = exp(-pw(q.x / 0.036, 2.0)) * smoothstep(MOUTH_Y - 0.008, MOUTH_Y - 0.026, q.y);
-	float sides = 0.45 * smoothstep(0.036, 0.05, abs(q.x)) * smoothstep(-0.05, -0.09, q.y);
-	float lip = 0.3 * smoothstep(MOUTH_Y, MOUTH_Y + 0.004, q.y) * smoothstep(0.045, 0.03, abs(q.x));
-	float sil = clamp(max(chin, max(sides, lip)) + 0.35 * (tuft - 0.5), 0.0, 1.0);
-	vec3 dark = mix(hair_dark_col * 1.6, beard_col, 0.25 + 0.75 * k);
-	vec3 pale = mix(beard_col * 1.1, silver_col, smoothstep(0.1, 0.85, k));
+	float chin = 0.85 * exp(-pw(q.x / 0.027, 2.0)) * smoothstep(MOUTH_Y - 0.01, MOUTH_Y - 0.036, q.y);
+	float sides = 0.2 * smoothstep(0.036, 0.05, abs(q.x)) * smoothstep(-0.05, -0.09, q.y);
+	float lip = 0.08 * smoothstep(MOUTH_Y, MOUTH_Y + 0.004, q.y) * smoothstep(0.045, 0.03, abs(q.x));
+	float sil = clamp(max(chin, max(sides, lip)) + 0.5 * (tuft - 0.5), 0.0, 1.0);
+	vec3 dark = mix(hair_dark_col * 1.3, beard_col * 0.85, smoothstep(0.2, 0.85, k));
+	vec3 pale = mix(beard_col, silver_col * 0.82, smoothstep(0.15, 0.85, k));
 	vec3 col = mix(dark, pale, sil);
-	col = mix(col, silver_col * 0.92, smoothstep(0.74, 0.9, fine) * 0.4 * (1.0 - sil));
+	col = mix(col, silver_col * 0.92, smoothstep(0.72, 0.88, fine) * 0.35 * (1.0 - sil));
 	return vec4(col, cov * (0.75 + 0.25 * smoothstep(0.0, 0.004, bsd)));
 }
 

@@ -19,7 +19,7 @@ const RISE := [Vector3(0.186, 2.292, -0.086), Vector3(0.166, 2.33, -0.134), Vect
 		Vector3(0.124, 2.443, -0.189), Vector3(0.151, 2.484, -0.154)]
 const RISE_R := [[0.0, 0.026], [0.25, 0.0228], [0.45, 0.0192], [0.65, 0.0146], [0.85, 0.0078], [0.95, 0.0032], [1.0, 0.0005]]
 const RIDGE := 0.86            # a plate's length, in radii
-const MAIN_GREEN := 0.8        # where the horn goes over to green
+const MAIN_GREEN := 0.83        # where the horn goes over to green
 const RISE_GREEN := 0.52
 const ARC_C := Vector3(0.17, 2.24, -0.055)     # the middle of the arch
 
@@ -143,7 +143,7 @@ void fragment() {
 	// a few cracks along the arch's back, following the grooves: a faint green light in them
 	vec2 cq = vec2(ang * 5.0, u2.x * (u2.y > 0.5 ? 10.0 : 24.0));
 	vec2 cr = cracks(cq + vec2(0.35 * vn(lp * 90.0)), vc.r > 0.5 ? 11 : 23);
-	float some = smoothstep(0.56, 0.72, vn(vec3(u2.x * 9.0 + 20.0 * u2.y, ang * 3.0, 4.0 + vc.r * 7.0)));
+	float some = smoothstep(0.5, 0.64, vn(vec3(u2.x * 9.0 + 20.0 * u2.y, ang * 3.0, 4.0 + vc.r * 7.0)));
 	float w = max(0.055, 0.75 * length(fwidth(cq)));
 	float crack = (1.0 - smoothstep(0.02, w, cr.x)) * some * smoothstep(0.4, 0.62, vc.a) * smoothstep(0.1, 0.2, u2.x) * (1.0 - g);
 	crack *= min(1.0, 0.055 / w + 0.25);
