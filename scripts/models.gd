@@ -414,10 +414,10 @@ static func _bulbs(points: Array, holder: Node3D) -> void:
 		return
 	if _bulb_mesh == null:
 		_bulb_mesh = SphereMesh.new()
-		_bulb_mesh.radius = 0.08
-		_bulb_mesh.height = 0.16
-		_bulb_mesh.radial_segments = 6
-		_bulb_mesh.rings = 3
+		_bulb_mesh.radius = 0.055   # (Dec 23: a glass bulb, not a six-sided lump)
+		_bulb_mesh.height = 0.15
+		_bulb_mesh.radial_segments = 10
+		_bulb_mesh.rings = 5
 		var sh := Shader.new()
 		sh.code = BULB_SHADER
 		_bulb_mat = ShaderMaterial.new()

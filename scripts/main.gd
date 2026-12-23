@@ -64,6 +64,7 @@ const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness:
 const Backdrop = preload("res://scripts/backdrop.gd")
 const MapBarrier = preload("res://scripts/map_barrier.gd")   # (the map's edge, seen only up close: Dec 14)
 const SnowTracks = preload("res://scripts/snow_tracks.gd")
+const RoofMap = preload("res://scripts/roof_map.gd")
 const SlimeTrail = preload("res://scripts/slime_trail.gd")
 const FrostingSplat = preload("res://scripts/frosting_splat.gd")
 const Music = preload("res://scripts/music.gd")
@@ -1383,7 +1384,14 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 		return   # (another map was loaded meanwhile)
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.set_time_of_day(map_data["time"])
+	graphics.snowed = map_data.get("snowed", false)
 	graphics.set_weather(map_data["weather"])
+	if graphics.snowed:
+		graphics.SnowedLook.cover(world_root)
+	HollowBuildings.WetStreet.light_up(world_root, map_data["pieces"], graphics.quality == 0)
+	graphics.set_roofs(null, 0.0)
+	if graphics.WEATHER[graphics.weather]["fall"] != "" or GameRules.weather_for(str(map_data["weather"])) != str(map_data["weather"]):
+		RoofMap.feel(self, MAP_HALF, CEILING - 0.05, func(): return token == _map_token)   # (rain and snow stay out of the buildings)
 	graphics.set_day_cycle(map_data["cycle"])
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
 	graphics.set_scenery_hell(map_data["backdrop"] in ["hellscape", "lava_swamp"], graphics.SWAMP_LOOK if map_data["backdrop"] == "lava_swamp" else graphics.HELL_LOOK)
@@ -1631,7 +1639,7 @@ func _build_map(sliced := false) -> void:
 	if map_data["weather"] == "snow" and _terrain_h.is_empty():   # (footprints are drawn on a flat floor)
 		var tracks := SnowTracks.new()   # footprints and melted patches in the snow
 		world_root.add_child(tracks)
-		tracks.setup(half)
+		tracks.setup(half, map_data.get("snowed", false))
 	world_root.add_child(SlimeTrail.new())   # (pickles leave a fading slime trail)
 	var cheese := SlimeTrail.new()   # (and the cheese grater a trail of shreds, Dec 3)
 	cheese.shape_type = "cheese_grater"
@@ -1672,7 +1680,7 @@ func _build_map(sliced := false) -> void:
 		past.uv1_world_triplanar = true   # (the floor is centred on the origin, so its pattern carries on unbroken)
 		world_root.add_child(MapBarrier.ground_past(half, past))
 	# Scenery past the walls (hills, the sea, mountains, a city)
-	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE)
+	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE, map_data.get("snowed", false))
 	var far: Node3D = await OffMain.run(scenery, "scenery", true) if sliced else scenery.call()
 	if token != _map_token:
 		far.free()
@@ -1802,14 +1810,32 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.add_to_group("ice")
 	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = sz
-	cs.shape = box
-	body.add_child(cs)
 	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = sz
-	mi.mesh = mesh
+	if p.get("oval", false):   # (a pond's: no corners to hide under its banks)
+		var rim := PackedVector3Array()
+		for i in 48:
+			var at := Vector3(cos(TAU * i / 48.0) * sz.x * 0.5, sz.y * 0.5, sin(TAU * i / 48.0) * sz.z * 0.5)
+			rim.append(at)
+			rim.append(at - Vector3(0, sz.y, 0))
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = rim
+		cs.shape = hull
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.5
+		disc.bottom_radius = 0.5
+		disc.height = sz.y
+		disc.radial_segments = 48
+		disc.rings = 1
+		mi.mesh = disc
+		mi.scale = Vector3(sz.x, 1.0, sz.z)
+	else:
+		var box := BoxShape3D.new()
+		box.size = sz
+		cs.shape = box
+		var mesh := BoxMesh.new()
+		mesh.size = sz
+		mi.mesh = mesh
+	body.add_child(cs)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.78, 0.9, 1.0, 0.72)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

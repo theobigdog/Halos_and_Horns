@@ -19,6 +19,7 @@ uniform vec4 area;            // centre x, centre z, width, 0
 uniform float clock;
 uniform float refill = 75.0;
 uniform float texel = 0.004;
+uniform float deep = 0.0;     // 1: prints in deep blue-white snow (a snowed-in map, Dec 23): blue shadow, not slush
 varying vec3 wp;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) {
@@ -41,6 +42,7 @@ void fragment() {
 	float melt = smoothstep(1.0, 1.15, raw);
 	float n = n2(wp.xz * 6.0) * 0.6 + n2(wp.xz * 19.0) * 0.4;
 	vec3 slush = mix(vec3(0.5, 0.48, 0.47), vec3(0.34, 0.3, 0.27), n);
+	slush = mix(slush, mix(vec3(0.16, 0.17, 0.3), vec3(0.09, 0.1, 0.2), n), deep);
 	vec3 wet = vec3(0.09, 0.075, 0.07) + n * 0.05;
 	ALBEDO = mix(slush, wet, melt);
 	ROUGHNESS = mix(0.8, 0.2, melt);
@@ -59,7 +61,7 @@ var _dirty := false
 var _last := {}               # node id -> last stamped spot (only stamp when they've moved)
 
 
-func setup(half: float) -> void:
+func setup(half: float, deep := false) -> void:
 	_half = half
 	_res = clampi(int(half * 2.0 / 0.18), 128, 512)
 	_img = Image.create(_res, _res, false, Image.FORMAT_RF)
@@ -77,6 +79,7 @@ func setup(half: float) -> void:
 	_mat.set_shader_parameter("trample", _tex)
 	_mat.set_shader_parameter("area", Vector4(0, 0, half * 2.0, 0))
 	_mat.set_shader_parameter("refill", REFILL)
+	_mat.set_shader_parameter("deep", 1.0 if deep else 0.0)
 	_mat.set_shader_parameter("texel", 1.0 / _res)
 	plane.material_override = _mat
 	plane.position.y = 0.008

@@ -27,7 +27,7 @@ const SafeFile = preload("res://scripts/safe_file.gd")
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
 # it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
-const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json"]
+const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -49,7 +49,7 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #          "repeat": how many copies end to end, for walls and fences dragged longer)
 #   building: "kind", "look", "size" (scalable kinds); a straight lava moat also takes "repeat" (sections end to end)
 #   bouncy_super: a bouncy pad that throws you much higher
-#   ice: a slippery sheet ("size": x and z; anyone running on it can slip and fall)
+#   ice: a slippery sheet ("size": x and z; anyone running on it can slip and fall; "oval": true rounds it)
 #   light: a lamp (color, "range" in metres, "energy" brightness; "spot": true + "angle" for a spotlight)
 #   (map settings also include "time": "day", "dusk" or "night", "weather" (WEATHERS) and "cycle":
 #   minutes for a day/night cycle, 0 = off)
@@ -394,6 +394,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var outline := MapEdge.clean_outline(raw.get("outline"))
 	if not outline.is_empty():
 		m["outline"] = outline
+	if raw.get("snowed") == true and m["weather"] == "snow":
+		m["snowed"] = true   # its snow has already settled (Dec 23: snowed_look.gd); left out = it builds up over 3 minutes
 	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
 	m["terrain"] = {}
 	var ter = raw.get("terrain")
@@ -530,7 +532,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var mrep := int(_num(p.get("repeat"), 1, MAX_REPEAT, 1))
 				if mrep > 1:
 					c["repeat"] = mrep   # sections end to end (a moat pulled longer, Dec 15)
-			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
+			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or HollowBuildings.NeonSigns.has(p["kind"]) or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
 			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES or p["kind"] in ["disco_ball", "disco_ball_stand"]) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
@@ -582,6 +584,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 		elif t in ["ice", "water"]:
 			var isz := _vec(p.get("size"), 0.5, 100.0, Vector3(4, 0.06, 4))
 			c["size"] = _arr(Vector3(isz.x, 0.06, isz.z))   # a slippery (or wet) sheet: always thin
+			if t == "ice" and typeof(p.get("oval")) == TYPE_BOOL and p["oval"]:
+				c["oval"] = true   # round, or longer one way: a pond's ice (Dec 23)
 			if t == "water":
 				var fl := int(_num(p.get("flow"), 0, 10, 0))
 				if fl > 0:

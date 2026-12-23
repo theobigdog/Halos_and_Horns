@@ -30,7 +30,7 @@ const STORES := {
 	"refined_models": ["_cache"],
 	"hollow_buildings": ["_cache"],
 	"models": ["_faces", "_shapes"],
-	"tavern": ["_cache"],
+	"tavern": ["_cache"], "log_lodge": ["_cache"],
 	"ground_block": ["_edge_cache", "_extras", "_meshes"],
 	"holy_houses": ["_meshes", "_slumped", "_thatch", "_orn"],
 	"perf": ["_split_cache"],

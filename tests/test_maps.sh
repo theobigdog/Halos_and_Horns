@@ -24,5 +24,7 @@ play() {   # the map's file, its name, a short name for the logs
 play res://tests/test_map.json "Test Arena" arena
 play res://maps/lava_swamp.json "Lava Swamp" swamp
 play res://maps/ash_island.json "Ash Island" island
+play res://maps/snowed_in.json "Snowed In" snow
+play res://maps/last_call.json "Last Call" street
 if [ $fails -eq 0 ]; then echo "ALL PASSED"; else echo "FAILED (logs in $OUT)"; fi
 exit $fails

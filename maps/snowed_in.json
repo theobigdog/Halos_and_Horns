@@ -1,0 +1,4260 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "mountains",
+ "ceiling": 26.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#dfe6ee",
+ "name": "Snowed In",
+ "pieces": [
+  {
+   "locked": true,
+   "pos": [
+    0.5,
+    0.12,
+    27.0
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    3.5,
+    0.12,
+    -28.0
+   ],
+   "type": "demon_spawn"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    1.047,
+    -0.01,
+    -5.736
+   ],
+   "size": [
+    4.725,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.615,
+    -0.01,
+    -5.027
+   ],
+   "size": [
+    8.52,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.408,
+    -0.01,
+    -4.318
+   ],
+   "size": [
+    11.656,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.559,
+    -0.01,
+    -3.609
+   ],
+   "size": [
+    14.147,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.758,
+    -0.01,
+    -2.9
+   ],
+   "size": [
+    16.084,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.932,
+    -0.01,
+    -2.191
+   ],
+   "size": [
+    17.56,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    1.018,
+    -0.01,
+    -1.482
+   ],
+   "size": [
+    18.579,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    1.067,
+    -0.01,
+    -0.773
+   ],
+   "size": [
+    19.285,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    1.075,
+    -0.01,
+    -0.064
+   ],
+   "size": [
+    19.712,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    1.043,
+    -0.01,
+    0.645
+   ],
+   "size": [
+    19.928,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    1.006,
+    -0.01,
+    1.355
+   ],
+   "size": [
+    20.002,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.964,
+    -0.01,
+    2.064
+   ],
+   "size": [
+    19.937,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.86,
+    -0.01,
+    2.773
+   ],
+   "size": [
+    19.711,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.698,
+    -0.01,
+    3.482
+   ],
+   "size": [
+    19.254,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.491,
+    -0.01,
+    4.191
+   ],
+   "size": [
+    18.523,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    0.216,
+    -0.01,
+    4.9
+   ],
+   "size": [
+    17.465,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    -0.118,
+    -0.01,
+    5.609
+   ],
+   "size": [
+    15.998,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    -0.523,
+    -0.01,
+    6.318
+   ],
+   "size": [
+    13.918,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#2f6f9f",
+   "locked": true,
+   "pos": [
+    -1.061,
+    -0.01,
+    7.027
+   ],
+   "size": [
+    10.992,
+    0.05,
+    0.709
+   ],
+   "type": "block"
+  },
+  {
+   "locked": true,
+   "oval": true,
+   "pos": [
+    0.5,
+    0.05,
+    1.0
+   ],
+   "size": [
+    21.6,
+    0.06,
+    15.6
+   ],
+   "type": "ice"
+  },
+  {
+   "cell": 0.5,
+   "cells": "0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000001111111111111111000000000000000000000/0000000000000000001111111111111111111111100000000000000000/0000000000000000111111111111111111111111110000000000000000/0000000000000111111111111111111111111111111100000000000000/0000000001111111111111111000000000011111111110000000000000/0000000111111111111111000000000000000111111111100000000000/0000001111111111111000000000000000000001111111110000000000/0000011111111111100000000000000000000000011111111000000000/0000011111111111000000000000000000000000000111111100000000/0000011111111110000000000000000000000000000011111110000000/0000011111111100000000000000000000000000000000111111000000/0000011111111000000000000000000000000000000000011111000000/0000011111110000000000000000000000000000000000001111100000/0000011111110000000000000000000000000000000000001111110000/0000011111100000000000000000000000000000000000000111110000/0000011111100000000000000000000000000000000000000111111000/0000011111100000000000000000000000000000000000000111111000/0000111111100000000000000000000000000000000000000111111000/0000111111100000000000000000000000000000000000000111111100/0000111111100000000000000000000000000000000000000111111000/0000111111100000000000000000000000000000000000001111111000/0000111111100000000000000000000000000000000000001111110000/0000011111100000000000000000000000000000000000011111110000/0000011111100000000000000000000000000000000000111111000000/0000001111110000000000000000000000000000000001111110000000/0000000111111000000000000000000000000000000111111000000000/0000000011111000000000000000000000000000011111111000000000/0000000001111100000000000000000000000001111111110000000000/0000000000111111000000000000000000011111111111100000000000/0000000000001111111100011111111111111111111111000000000000/0000000000000111111111111111111111111111111111000000000000/0000000000000001111111111111111111111111111110000000000000/0000000000000000001111111111111111111111111000000000000000/0000000000000000000001111111111111111111000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000/0000000000000000000000000000000000000000000000000000000000",
+   "edge": 0.6,
+   "grow": 0,
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.5,
+    0.0,
+    1.0
+   ],
+   "size": [
+    29.0,
+    0.15,
+    23.0
+   ],
+   "smooth": 1.4,
+   "type": "ground"
+  },
+  {
+   "kind": "tavern",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    1.5,
+    0.0,
+    -20.1
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    2.0,
+    2.4,
+    -14.2
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb35c",
+   "energy": 2.8,
+   "locked": true,
+   "pos": [
+    1.5,
+    2.6,
+    -18.5
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb35c",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    1.5,
+    5.6,
+    -18.5
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "kind": "cottage",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -19.5,
+    0.0,
+    -17.0
+   ],
+   "rot": [
+    0.0,
+    48.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -16.497,
+    2.2,
+    -13.759
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -19.5,
+    2.2,
+    -17.0
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "smoke",
+   "locked": true,
+   "pos": [
+    -19.478,
+    6.9,
+    -20.612
+   ],
+   "scale": 0.8,
+   "type": "effect"
+  },
+  {
+   "kind": "cottage",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -20.5,
+    0.0,
+    17.5
+   ],
+   "rot": [
+    0.0,
+    128.2,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -16.793,
+    2.2,
+    15.096
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -20.5,
+    2.2,
+    17.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "smoke",
+   "locked": true,
+   "pos": [
+    -24.055,
+    6.9,
+    16.86
+   ],
+   "scale": 0.8,
+   "type": "effect"
+  },
+  {
+   "kind": "barn",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    20.0,
+    0.0,
+    -16.8
+   ],
+   "rot": [
+    0.0,
+    312.4,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    15.273,
+    3.0,
+    -12.485
+   ],
+   "range": 10.0,
+   "type": "light"
+  },
+  {
+   "kind": "log_lodge",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -24.6,
+    0.0,
+    0.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "medieval/building_home_A_blue",
+   "pos": [
+    -11.5,
+    0.0,
+    23.5
+   ],
+   "rot": [
+    0.0,
+    151.9,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -10.006,
+    2.2,
+    19.424
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "medieval/building_lumbermill_blue",
+   "pos": [
+    25.0,
+    0.0,
+    2.0
+   ],
+   "rot": [
+    0.0,
+    267.7,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    20.679,
+    2.2,
+    2.424
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "medieval/building_home_B_blue",
+   "pos": [
+    21.0,
+    0.0,
+    18.0
+   ],
+   "rot": [
+    0.0,
+    230.3,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    17.307,
+    2.2,
+    15.717
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "medieval/building_home_A_blue",
+   "pos": [
+    12.0,
+    0.0,
+    24.5
+   ],
+   "rot": [
+    0.0,
+    206.1,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    9.571,
+    2.2,
+    20.901
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "medieval/building_church_blue",
+   "pos": [
+    -9.6,
+    0.0,
+    -21.6
+   ],
+   "rot": [
+    0.0,
+    24.1,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -7.298,
+    2.2,
+    -17.919
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "medieval/building_well_blue",
+   "pos": [
+    11.6,
+    0.0,
+    -10.6
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "cabin_log_1",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    0.5,
+    0.02,
+    16.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cabin_log_1",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    0.5,
+    0.15,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "cabin_log_1",
+   "locked": true,
+   "look": 5,
+   "pos": [
+    0.5,
+    0.28,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "fire",
+   "locked": true,
+   "pos": [
+    0.5,
+    0.3,
+    16.6
+   ],
+   "scale": 1.3,
+   "type": "effect"
+  },
+  {
+   "always": true,
+   "color": "#ff9440",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    0.5,
+    1.3,
+    16.6
+   ],
+   "range": 14.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    1.65,
+    0.0,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    1.43,
+    0.0,
+    17.276
+   ],
+   "rot": [
+    0.0,
+    54.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    0.855,
+    0.0,
+    17.694
+   ],
+   "rot": [
+    0.0,
+    18.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    0.145,
+    0.0,
+    17.694
+   ],
+   "rot": [
+    0.0,
+    -18.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    -0.43,
+    0.0,
+    17.276
+   ],
+   "rot": [
+    0.0,
+    -54.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    -0.65,
+    0.0,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    -0.43,
+    0.0,
+    15.924
+   ],
+   "rot": [
+    0.0,
+    -126.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    0.145,
+    0.0,
+    15.506
+   ],
+   "rot": [
+    0.0,
+    -162.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    0.855,
+    0.0,
+    15.506
+   ],
+   "rot": [
+    0.0,
+    -198.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 16,
+   "pos": [
+    1.43,
+    0.0,
+    15.924
+   ],
+   "rot": [
+    0.0,
+    -234.0,
+    0.0
+   ],
+   "size": [
+    0.72,
+    0.2,
+    0.26
+   ],
+   "type": "ground"
+  },
+  {
+   "pos": [
+    3.9,
+    0.0,
+    16.6
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.2,
+    0.0,
+    19.544
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.2,
+    0.0,
+    19.544
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    150.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.9,
+    0.0,
+    16.6
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.2,
+    0.0,
+    13.656
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.2,
+    0.0,
+    13.656
+   ],
+   "prop": "city/bench",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "look": 43,
+   "pos": [
+    0.0,
+    0.0,
+    -32.1
+   ],
+   "size": [
+    68.0,
+    8.0,
+    3.8
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 43,
+   "pos": [
+    -32.1,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    60.8,
+    8.0,
+    3.8
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 43,
+   "pos": [
+    32.1,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    60.8,
+    8.0,
+    3.8
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 43,
+   "pos": [
+    0.0,
+    0.0,
+    32.1
+   ],
+   "size": [
+    68.0,
+    8.0,
+    3.8
+   ],
+   "type": "ground"
+  },
+  {
+   "grow": 0,
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    -0.11,
+    -43.5
+   ],
+   "size": [
+    104.0,
+    0.1,
+    17.0
+   ],
+   "type": "ground"
+  },
+  {
+   "grow": 0,
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    -0.11,
+    43.5
+   ],
+   "size": [
+    104.0,
+    0.1,
+    17.0
+   ],
+   "type": "ground"
+  },
+  {
+   "grow": 0,
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -43.5,
+    -0.11,
+    0.0
+   ],
+   "size": [
+    17.0,
+    0.1,
+    70.0
+   ],
+   "type": "ground"
+  },
+  {
+   "grow": 0,
+   "locked": true,
+   "look": 0,
+   "pos": [
+    43.5,
+    -0.11,
+    0.0
+   ],
+   "size": [
+    17.0,
+    0.1,
+    70.0
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    -24.0,
+    0.0,
+    -8.9
+   ],
+   "rot": [
+    0.0,
+    -34.2,
+    0.0
+   ],
+   "size": [
+    6.046,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    -24.8,
+    0.0,
+    7.8
+   ],
+   "rot": [
+    0.0,
+    -14.0,
+    0.0
+   ],
+   "size": [
+    6.597,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    -15.4,
+    0.0,
+    27.4
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    3.6,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    -14.0,
+    0.0,
+    -11.5
+   ],
+   "rot": [
+    0.0,
+    -76.5,
+    0.0
+   ],
+   "size": [
+    5.142,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    12.6,
+    0.0,
+    -20.55
+   ],
+   "rot": [
+    0.0,
+    -90.0,
+    0.0
+   ],
+   "size": [
+    5.9,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    25.0,
+    0.0,
+    -6.5
+   ],
+   "rot": [
+    0.0,
+    -16.7,
+    0.0
+   ],
+   "size": [
+    6.264,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    24.9,
+    0.0,
+    10.0
+   ],
+   "rot": [
+    0.0,
+    -10.3,
+    0.0
+   ],
+   "size": [
+    6.708,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    6.0,
+    0.0,
+    23.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    5.2,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    15.8,
+    0.0,
+    14.6
+   ],
+   "rot": [
+    0.0,
+    76.0,
+    0.0
+   ],
+   "size": [
+    4.948,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    -11.7,
+    0.0,
+    14.9
+   ],
+   "rot": [
+    0.0,
+    -42.1,
+    0.0
+   ],
+   "size": [
+    5.664,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    -21.1,
+    0.0,
+    -26.6
+   ],
+   "size": [
+    7.0,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    25.4,
+    0.0,
+    25.4
+   ],
+   "size": [
+    5.2,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "locked": true,
+   "look": 40,
+   "pos": [
+    -16.5,
+    0.0,
+    -3.0
+   ],
+   "rot": [
+    0.0,
+    -143.6,
+    0.0
+   ],
+   "size": [
+    4.72,
+    1.9,
+    0.9
+   ],
+   "type": "ground"
+  },
+  {
+   "kind": "winter_tree",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.0,
+    0.0,
+    -10.6
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    1.0,
+    2.4,
+    -7.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb35c",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -26.6,
+    2.2,
+    -2.2
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb35c",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -23.6,
+    2.4,
+    1.6
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb35c",
+   "energy": 3.0,
+   "locked": true,
+   "pos": [
+    20.0,
+    3.2,
+    -16.8
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_large",
+   "pos": [
+    -13.4,
+    0.0,
+    -26.8
+   ],
+   "rot": [
+    0.0,
+    65.1,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_large",
+   "pos": [
+    12.0,
+    0.0,
+    -27.6
+   ],
+   "rot": [
+    0.0,
+    327.5,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_medium",
+   "pos": [
+    -27.4,
+    0.0,
+    -21.8
+   ],
+   "rot": [
+    0.0,
+    22.4,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_large",
+   "pos": [
+    -27.2,
+    0.0,
+    -12.6
+   ],
+   "rot": [
+    0.0,
+    206.7,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_medium",
+   "pos": [
+    -13.0,
+    0.0,
+    -6.6
+   ],
+   "rot": [
+    0.0,
+    312.5,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_large",
+   "pos": [
+    -27.4,
+    0.0,
+    11.6
+   ],
+   "rot": [
+    0.0,
+    334.8,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_medium",
+   "pos": [
+    -28.2,
+    0.0,
+    24.4
+   ],
+   "rot": [
+    0.0,
+    123.7,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_large",
+   "pos": [
+    -22.4,
+    0.0,
+    26.8
+   ],
+   "rot": [
+    0.0,
+    88.7,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_small",
+   "pos": [
+    -5.8,
+    0.0,
+    22.4
+   ],
+   "rot": [
+    0.0,
+    106.9,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_medium",
+   "pos": [
+    27.6,
+    0.0,
+    13.8
+   ],
+   "rot": [
+    0.0,
+    33.7,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_large",
+   "pos": [
+    27.4,
+    0.0,
+    22.6
+   ],
+   "rot": [
+    0.0,
+    294.9,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_medium",
+   "pos": [
+    17.0,
+    0.0,
+    27.6
+   ],
+   "rot": [
+    0.0,
+    22.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_large",
+   "pos": [
+    27.0,
+    0.0,
+    -25.6
+   ],
+   "rot": [
+    0.0,
+    328.2,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_small",
+   "pos": [
+    27.6,
+    0.0,
+    -9.6
+   ],
+   "rot": [
+    0.0,
+    184.4,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_medium",
+   "pos": [
+    14.0,
+    0.0,
+    -7.0
+   ],
+   "rot": [
+    0.0,
+    304.7,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_small",
+   "pos": [
+    14.6,
+    0.0,
+    9.6
+   ],
+   "rot": [
+    0.0,
+    83.4,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_small",
+   "pos": [
+    -15.0,
+    0.0,
+    9.8
+   ],
+   "rot": [
+    0.0,
+    86.7,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/tree_pine_green_medium",
+   "pos": [
+    10.0,
+    0.0,
+    14.8
+   ],
+   "rot": [
+    0.0,
+    163.5,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/rock_single_C",
+   "pos": [
+    -12.8,
+    0.0,
+    6.6
+   ],
+   "rot": [
+    0.0,
+    306.7,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/rock_single_B",
+   "pos": [
+    10.2,
+    0.0,
+    10.6
+   ],
+   "rot": [
+    0.0,
+    121.1,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/rock_single_D",
+   "pos": [
+    13.6,
+    0.0,
+    3.4
+   ],
+   "rot": [
+    0.0,
+    63.6,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/rock_single_D",
+   "pos": [
+    -9.6,
+    0.0,
+    -8.8
+   ],
+   "rot": [
+    0.0,
+    355.2,
+    0.0
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -6.0,
+    0.0,
+    -13.2
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -6.0,
+    2.3,
+    -13.2
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    8.0,
+    0.0,
+    -13.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    8.0,
+    2.3,
+    -13.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -11.6,
+    0.0,
+    -11.9
+   ],
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -11.6,
+    2.3,
+    -11.9
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -16.4,
+    0.0,
+    2.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -16.4,
+    2.3,
+    2.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -13.6,
+    0.0,
+    17.8
+   ],
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -13.6,
+    2.3,
+    17.8
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    15.6,
+    0.0,
+    6.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    15.6,
+    2.3,
+    6.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    16.6,
+    0.0,
+    -4.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    16.6,
+    2.3,
+    -4.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -16.6,
+    0.0,
+    -5.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -16.6,
+    2.3,
+    -5.2
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    20.6,
+    0.0,
+    12.0
+   ],
+   "rot": [
+    0.0,
+    230.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    20.6,
+    2.3,
+    12.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    5.696,
+    0.0,
+    19.6
+   ],
+   "rot": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    5.696,
+    2.3,
+    19.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "light_string",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.1,
+    2.3,
+    21.1
+   ],
+   "rot": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    0.5,
+    0.0,
+    22.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "light_string",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -2.1,
+    2.3,
+    21.1
+   ],
+   "rot": [
+    0.0,
+    150.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -4.696,
+    0.0,
+    19.6
+   ],
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -4.696,
+    2.3,
+    19.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "light_string",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.7,
+    2.3,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    -4.696,
+    0.0,
+    13.6
+   ],
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "light_string",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -2.1,
+    2.3,
+    12.1
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    0.5,
+    0.0,
+    10.6
+   ],
+   "type": "model"
+  },
+  {
+   "always": true,
+   "color": "#ffb765",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    0.5,
+    2.3,
+    10.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "light_string",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.1,
+    2.3,
+    12.1
+   ],
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "halloween/post_lantern_base",
+   "pos": [
+    5.696,
+    0.0,
+    13.6
+   ],
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "light_string",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.7,
+    2.3,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -4.4,
+    0.0,
+    11.4
+   ],
+   "prop": "snowman_demon",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.2,
+    0.0,
+    11.6
+   ],
+   "prop": "snowman_angel",
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.6,
+    0.0,
+    -1.4
+   ],
+   "prop": "snowman",
+   "rot": [
+    0.0,
+    281.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    0.0,
+    -1.0
+   ],
+   "prop": "snowman",
+   "rot": [
+    0.0,
+    75.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.6,
+    0.0,
+    -9.4
+   ],
+   "prop": "snowman_angel",
+   "rot": [
+    0.0,
+    62.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.0,
+    0.0,
+    -9.6
+   ],
+   "prop": "snowman_demon",
+   "rot": [
+    0.0,
+    352.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.6,
+    0.0,
+    21.4
+   ],
+   "prop": "snowman",
+   "rot": [
+    0.0,
+    244.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.0,
+    0.0,
+    23.6
+   ],
+   "prop": "snowman_demon",
+   "rot": [
+    0.0,
+    116.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.4,
+    0.0,
+    6.0
+   ],
+   "prop": "snowman_angel",
+   "rot": [
+    0.0,
+    103.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.0,
+    0.0,
+    -3.6
+   ],
+   "prop": "snowman",
+   "rot": [
+    0.0,
+    277.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.0,
+    0.0,
+    -14.6
+   ],
+   "prop": "snowman",
+   "rot": [
+    0.0,
+    343.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.061,
+    0.0,
+    0.891
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    311.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.389,
+    0.0,
+    1.966
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    14.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.389,
+    0.0,
+    3.234
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    274.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.061,
+    0.0,
+    4.309
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    215.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.516,
+    0.0,
+    2.259
+   ],
+   "prop": "snowball",
+   "rot": [
+    0.0,
+    125.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.734,
+    0.0,
+    3.196
+   ],
+   "prop": "snowball_small",
+   "rot": [
+    0.0,
+    346.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.996,
+    0.0,
+    2.157
+   ],
+   "prop": "snowball_small",
+   "rot": [
+    0.0,
+    119.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -12.592,
+    0.0,
+    2.578
+   ],
+   "prop": "snowball_bare",
+   "rot": [
+    0.0,
+    119.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.831,
+    0.0,
+    11.48
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    0.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.094,
+    0.0,
+    10.24
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    132.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.661,
+    0.0,
+    9.048
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    303.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.662,
+    0.0,
+    8.267
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    304.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.194,
+    0.0,
+    10.478
+   ],
+   "prop": "snowball",
+   "rot": [
+    0.0,
+    95.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.512,
+    0.0,
+    9.168
+   ],
+   "prop": "snowball_small",
+   "rot": [
+    0.0,
+    61.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.25,
+    0.0,
+    10.005
+   ],
+   "prop": "snowball_small",
+   "rot": [
+    0.0,
+    310.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.671,
+    0.0,
+    9.444
+   ],
+   "prop": "snowball_bare",
+   "rot": [
+    0.0,
+    20.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.39,
+    0.0,
+    15.335
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    342.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.122,
+    0.0,
+    17.176
+   ],
+   "prop": "snowball",
+   "rot": [
+    0.0,
+    127.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.513,
+    0.0,
+    13.981
+   ],
+   "prop": "snowball_bare",
+   "rot": [
+    0.0,
+    138.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.122,
+    0.0,
+    -28.943
+   ],
+   "prop": "snowball",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.204,
+    0.0,
+    -27.65
+   ],
+   "prop": "snowball_small",
+   "rot": [
+    0.0,
+    86.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.84,
+    0.0,
+    -26.013
+   ],
+   "prop": "snowball_big",
+   "rot": [
+    0.0,
+    214.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "medieval/resource_lumber",
+   "pos": [
+    18.4,
+    0.0,
+    8.0
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/resource_lumber",
+   "pos": [
+    -26.6,
+    0.0,
+    20.2
+   ],
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/resource_lumber",
+   "pos": [
+    15.4,
+    0.0,
+    -24.6
+   ],
+   "rot": [
+    0.0,
+    5.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/resource_lumber",
+   "pos": [
+    -22.8,
+    0.0,
+    -23.8
+   ],
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "medieval/resource_lumber",
+   "pos": [
+    -6.4,
+    0.0,
+    27.8
+   ],
+   "size": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    19.0,
+    0.0,
+    -1.2
+   ],
+   "prop": "tool_axe_block",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.4,
+    0.0,
+    3.4
+   ],
+   "prop": "tool_sawhorse",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    0.0,
+    -14.6
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.4,
+    0.0,
+    11.2
+   ],
+   "prop": "med_stall",
+   "rot": [
+    0.0,
+    145.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.2,
+    0.0,
+    9.0
+   ],
+   "prop": "med_stall",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.508,
+    0.0,
+    -12.918
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    38.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.11,
+    0.0,
+    -16.446
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    245.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.564,
+    0.0,
+    -9.235
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    160.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.531,
+    0.0,
+    -7.996
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    347.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.03,
+    0.0,
+    -12.706
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    127.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.986,
+    0.0,
+    -12.972
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    103.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.638,
+    0.0,
+    -20.194
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    73.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.774,
+    0.0,
+    -14.366
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    160.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    9.783,
+    0.0,
+    -18.776
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    77.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.514,
+    0.0,
+    -16.005
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    296.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.38,
+    0.0,
+    -15.534
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    310.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.307,
+    0.0,
+    -14.601
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    206.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.945,
+    0.0,
+    -16.166
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    357.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.74,
+    0.0,
+    -17.919
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    292.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.166,
+    0.0,
+    -22.18
+   ],
+   "prop": "med_wheel",
+   "rot": [
+    0.0,
+    88.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.46,
+    0.0,
+    -20.257
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    317.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    28.544,
+    0.0,
+    -21.396
+   ],
+   "prop": "tool_box_medieval",
+   "rot": [
+    0.0,
+    164.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    28.735,
+    0.0,
+    -19.029
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    283.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.845,
+    0.0,
+    8.039
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    217.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.719,
+    0.0,
+    8.043
+   ],
+   "prop": "honey_pot",
+   "rot": [
+    0.0,
+    228.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.863,
+    0.0,
+    7.49
+   ],
+   "prop": "med_apples",
+   "rot": [
+    0.0,
+    192.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.0,
+    0.0,
+    10.3
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    75.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.439,
+    0.0,
+    -13.844
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    28.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.762,
+    0.0,
+    -13.46
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    105.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.982,
+    0.0,
+    -13.426
+   ],
+   "prop": "winter_present_flat",
+   "rot": [
+    0.0,
+    299.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.892,
+    0.0,
+    -9.711
+   ],
+   "prop": "winter_present_round",
+   "rot": [
+    0.0,
+    253.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.511,
+    0.0,
+    -10.656
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    311.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.261,
+    0.0,
+    -8.068
+   ],
+   "prop": "winter_present_flat",
+   "rot": [
+    0.0,
+    46.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.639,
+    0.0,
+    -7.9
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    239.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.368,
+    0.0,
+    -10.376
+   ],
+   "prop": "winter_present_round",
+   "rot": [
+    0.0,
+    307.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.218,
+    0.0,
+    20.913
+   ],
+   "prop": "winter_present_flat",
+   "rot": [
+    0.0,
+    20.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.993,
+    0.0,
+    21.138
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    108.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.303,
+    0.0,
+    15.1
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    154.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.906,
+    0.0,
+    12.923
+   ],
+   "prop": "winter_present_round",
+   "rot": [
+    0.0,
+    96.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.034,
+    0.0,
+    5.622
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    288.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.273,
+    0.0,
+    4.506
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    307.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.8,
+    0.0,
+    -6.4
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    12.4,
+    0.0,
+    6.6
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.6,
+    0.0,
+    20.6
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.35,
+    0.0,
+    13.647
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    18.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.292,
+    0.0,
+    15.272
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    84.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.333,
+    0.0,
+    13.792
+   ],
+   "prop": "med_churn",
+   "rot": [
+    0.0,
+    334.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.517,
+    0.0,
+    12.762
+   ],
+   "prop": "tool_axe_felling",
+   "rot": [
+    0.0,
+    228.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.193,
+    0.0,
+    -9.305
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    196.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.606,
+    0.0,
+    -10.485
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    41.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.234,
+    0.0,
+    -8.345
+   ],
+   "prop": "halloween/lantern_standing_carriage",
+   "rot": [
+    0.0,
+    125.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.824,
+    0.0,
+    18.729
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    350.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.996,
+    0.0,
+    23.244
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    303.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.505,
+    0.0,
+    23.579
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    224.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.393,
+    0.0,
+    7.993
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    324.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.126,
+    0.0,
+    7.33
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    257.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.572,
+    0.0,
+    8.437
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    227.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.294,
+    0.0,
+    26.087
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    14.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.072,
+    0.0,
+    25.964
+   ],
+   "prop": "dungeon/trunk_large_B",
+   "rot": [
+    0.0,
+    199.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.031,
+    0.0,
+    27.512
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    19.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.621,
+    0.0,
+    -22.794
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    189.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.526,
+    0.0,
+    -26.823
+   ],
+   "prop": "med_churn",
+   "rot": [
+    0.0,
+    308.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.338,
+    0.0,
+    -28.45
+   ],
+   "prop": "snowball_bare",
+   "rot": [
+    0.0,
+    69.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    27.28,
+    0.0,
+    -21.223
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    359.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    29.704,
+    0.0,
+    -20.494
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    160.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.466,
+    0.0,
+    -21.878
+   ],
+   "prop": "snowball",
+   "rot": [
+    0.0,
+    144.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.869,
+    0.0,
+    6.84
+   ],
+   "prop": "med_casks",
+   "rot": [
+    0.0,
+    11.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -28.791,
+    0.0,
+    8.381
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    61.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -29.815,
+    0.0,
+    7.533
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    248.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.9,
+    0.0,
+    16.2
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.0,
+    0.0,
+    19.6
+   ],
+   "prop": "halloween/lantern_standing_victorian",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    0.0,
+    19.0
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.76,
+    0.6,
+    -20.12
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.32,
+    0.6,
+    -18.92
+   ],
+   "prop": "dungeon/bottle_A_brown",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.88,
+    0.6,
+    -17.6
+   ],
+   "prop": "winter_present_round",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.48,
+    0.6,
+    -23.24
+   ],
+   "prop": "dungeon/bottle_B_green",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.04,
+    0.6,
+    -23.24
+   ],
+   "prop": "dungeon/candle_triple",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.96,
+    0.6,
+    -22.88
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.12,
+    0.6,
+    -23.0
+   ],
+   "prop": "restaurant/jar_A_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.36,
+    0.6,
+    -20.72
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.16,
+    0.6,
+    -22.4
+   ],
+   "prop": "dungeon/bottle_A_brown",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.491,
+    0.49,
+    -18.496
+   ],
+   "prop": "flower_vase_roses",
+   "rot": [
+    0.0,
+    48.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.358,
+    0.15,
+    -14.731
+   ],
+   "prop": "winter_present_box",
+   "rot": [
+    0.0,
+    138.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.878,
+    0.15,
+    -16.052
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    228.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.643,
+    0.15,
+    -15.311
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    138.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.314,
+    0.49,
+    19.205
+   ],
+   "prop": "restaurant/jar_C_medium",
+   "rot": [
+    0.0,
+    128.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.833,
+    0.49,
+    18.545
+   ],
+   "prop": "plush_raccoon",
+   "rot": [
+    0.0,
+    128.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.931,
+    0.15,
+    18.073
+   ],
+   "prop": "winter_present_tall",
+   "rot": [
+    0.0,
+    218.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.267,
+    0.15,
+    18.1
+   ],
+   "prop": "med_churn",
+   "rot": [
+    0.0,
+    128.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.097,
+    0.15,
+    16.395
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    308.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.72,
+    1.23,
+    -1.52
+   ],
+   "prop": "winter_present_box",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.72,
+    1.23,
+    -2.48
+   ],
+   "prop": "med_tankard",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.12,
+    1.27,
+    -3.32
+   ],
+   "prop": "restaurant/jar_A_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.92,
+    0.45,
+    2.92
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -26.6,
+    0.45,
+    -1.28
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.082,
+    0.15,
+    -14.155
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    132.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.08,
+    0.15,
+    -19.291
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    42.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.652,
+    0.15,
+    -17.514
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    312.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.484,
+    0.15,
+    -19.861
+   ],
+   "prop": "winter_sled",
+   "rot": [
+    0.0,
+    312.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.852,
+    0.15,
+    -18.185
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    312.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.081,
+    0.15,
+    -16.181
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    222.4,
+    0.0
+   ],
+   "type": "prop"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 34.0,
+ "snowed": true,
+ "terrain": {},
+ "time": "dusk",
+ "wall_color": "#8a93a5",
+ "weather": "snow"
+}

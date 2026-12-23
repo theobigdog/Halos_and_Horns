@@ -35,6 +35,8 @@ const NAMES := {
 	"demon_store": ["Oxblood red trim", "Bile green trim", "Bruise purple trim", "Soot black, orange trim"],
 	# tavern.gd LIME / DOOR_COL
 	"tavern": ["Whitewash, brown door", "Honey, green door", "Rose, red door", "Pale blue, blue door"],
+	# log_lodge.gd WOOD / DOORS
+	"log_lodge": ["Honey pine, green door", "Dark spruce, red door", "Weathered gray, blue door", "Hellish: charred logs, ember chinking"],
 	# computer_shop.gd NAMES (its header: heavenly, hellish, two plain)
 	"computer_shop": ["Heavenly: Cloud Nine Computing", "Hellish: Firewall & Brimstone", "Gray render: Reboot & Respawn",
 		"Warm brick: Sandbox Systems"],
@@ -163,6 +165,12 @@ static func names(kind: String) -> Array:
 		return HB.TreeOfLife.looks(kind)
 	if kind in HB.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
 		return HB.AshStone.looks(kind)
+	if HB.WinterPieces.has(kind):   # (Dec 23)
+		return HB.WinterPieces.looks(kind)
+	if HB.NeonSigns.has(kind):
+		return HB.NeonSigns.looks(kind)
+	if HB.WetStreet.has(kind):
+		return []
 	return FALLBACK
 
 
