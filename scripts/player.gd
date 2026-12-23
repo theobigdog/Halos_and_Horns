@@ -2224,20 +2224,17 @@ func _warm_ghost() -> void:
 	dot.queue_free()
 
 
+# Only the renderer is told. Every part keeps its own `material_override`, which E changes too (prop_animator.gd: a lamp's
+# bulb, the disco ball, the relay's lights): with the ghost put in its place, those animations found the ghost instead of
+# their own, and the end of the invisibility put back what was there before E (audit, Dec 22). Every tick while it lasts,
+# for the parts E adds or changes.
 func _ghostly(on: bool) -> void:
-	if on == _ghost_on:
+	if not on and not _ghost_on:
 		return
 	_ghost_on = on
-	for n in visual_root.find_children("*", "GeometryInstance3D", true, false):
-		var g := n as GeometryInstance3D
-		if on:
-			# (kept in a list: most model parts have no material of their own, and storing "nothing" stores
-			# nothing at all, so they used to stay ghostly on your own screen after the invisibility ran out)
-			g.set_meta("own_material", [g.material_override])
-			g.material_override = ghost_material()
-		elif g.has_meta("own_material"):
-			g.material_override = (g.get_meta("own_material") as Array)[0]
-			g.remove_meta("own_material")
+	for g: GeometryInstance3D in visual_root.find_children("*", "GeometryInstance3D", true, false):
+		var m: Material = ghost_material() if on else g.material_override
+		RenderingServer.instance_geometry_set_material_override(g.get_instance(), m.get_rid() if m != null else RID())
 
 
 func _tick_powerups(delta: float) -> void:
