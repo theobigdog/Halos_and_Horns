@@ -18,6 +18,7 @@ corners 98 25
 creative_menus 110 17
 darkhouse 21 11
 darkhouse_day 65 13
+dec22_props 37 6
 demon_skills 27 16
 drop 29 32
 dungeon 24 5
