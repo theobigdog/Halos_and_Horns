@@ -1,5 +1,5 @@
 armoury 37 24
-ash_day 106 12
+ash_day 125 12
 auras 371 8
 band 77 48
 battleground 40 13
@@ -50,7 +50,7 @@ piece_cache 13 49
 portals 34 90
 power 42 28
 prop_fit 47 28
-props 102 45
+props 104 45
 quit 7 10
 relay_drop 15 68
 ride_gait 22 38

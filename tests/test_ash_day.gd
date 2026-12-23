@@ -119,6 +119,7 @@ func _sky() -> void:
 
 
 func _pieces() -> void:
+	check((LEDGES.keys() + SOFT + ["stone_tree"]).all(func(k): return AshStone.KINDS.has(k)), "every kind with a check of its own below is still there to be checked")
 	for look_q in [0, 2]:
 		Graphics.quality = look_q
 		for kind: String in AshStone.KINDS:
@@ -137,6 +138,7 @@ func _pieces() -> void:
 					box = bb if first else box.merge(bb)
 					first = false
 			var sz: Vector3 = HollowBuildings.size(kind)
+			check(not first or kind in SOFT, "%s: there is something of it to measure" % kind)
 			if not first and kind not in SOFT:
 				check(absf(box.end.y - sz.y) < 0.6 and absf(box.size.x - sz.x) < 1.5 and absf(box.size.z - sz.z) < 1.5, "%s is as big as it says (%s, says %s)" % [kind, box, sz])
 			var space := root.get_world_3d().direct_space_state
