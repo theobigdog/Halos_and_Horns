@@ -186,7 +186,8 @@ const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls
 const RunBend = preload("res://scripts/run_bend.gd")   # (edgings and borders that turn a corner: Dec 21)
 const Brush = preload("res://scripts/brush.gd")   # (the hedges are pushed through: Dec 20)
 const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.2), "parking_spot": Vector3(STALL_W, 0.1, 5.2),
-		"parking_accessible": Vector3(7.2, 0.1, 5.2),   # (two spots and the aisle between: Dec 20) "asphalt": Vector3(6, 0.1, 6), "concrete": Vector3(4, 0.12, 4),
+		"parking_accessible": Vector3(7.2, 0.1, 5.2),   # (two spots and the aisle between: Dec 20)
+		"asphalt": Vector3(6, 0.1, 6), "concrete": Vector3(4, 0.12, 4),
 		"marble": Vector3(4, 0.1, 4), "granite": Vector3(4, 0.1, 4), "paving": Vector3(3, 0.1, 3), "crazy": Vector3(3, 0.1, 3), "cobbles": Vector3(3, 0.1, 3), "pavers": Vector3(3, 0.1, 3),
 		"sidewalk": Vector3(1.5, 0.15, 1.5),   # one slab: pull a tab to run it on, swing sideways to turn a corner
 		"edge_rocks": Vector3(2, 0.14, 0.2), "edge_fence": Vector3(2, 0.3, 0.1), "edge_logs": Vector3(2, 0.22, 0.1),
