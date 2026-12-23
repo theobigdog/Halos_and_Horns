@@ -6946,6 +6946,8 @@ func _update_music() -> void:
 
 
 func _round_sting(message: String) -> void:
+	if message.contains("Nobody wins"):
+		return
 	var angels_won := message.contains("Angels win")
 	music.sting("win" if angels_won == (role == "angel") else "lose")
 
