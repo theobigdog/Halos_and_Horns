@@ -20,15 +20,46 @@ extends RefCounted
 
 static var stopping := false
 static var _ids: Array[int] = []
+static var _work := {}    # number -> the work itself; the engine is only given the number (_let_go says why)
+static var _numbers := {}   # task id -> its number
+static var _count := 0
 static var _lock := Mutex.new()
 
 
 static func add(work: Callable, description := "") -> int:
-	var id := WorkerThreadPool.add_task(work, false, description)
+	_lock.lock()
+	_count += 1
+	var number := _count
+	_work[number] = work
+	_lock.unlock()
+	var id := WorkerThreadPool.add_task(_do.bind(number), false, description)
 	_lock.lock()
 	_ids.append(id)
+	_numbers[id] = number
 	_lock.unlock()
 	return id
+
+
+static func _do(number: int) -> void:
+	_lock.lock()
+	var work: Callable = _work[number]
+	_lock.unlock()
+	work.call()
+
+
+# The work, and all that it still held, goes here and not together with the engine's task. The engine frees a task while
+# it holds the lock of its thread pool, and freeing a shader waits for that shader's pipelines, which takes the same lock.
+# When a task was the last to hold a material (what OffMain.run made stays with its task), closing stopped there for good:
+# no processor use, its window still there. (Dec 23, from the threads of a game Ted had quit 20 minutes before. Mostly
+# after an update, which closes the game while its pipelines are still being made.)
+static func _let_go(id: int) -> void:
+	_lock.lock()
+	var number: int = _numbers.get(id, 0)
+	var work = _work.get(number)
+	_work.erase(number)
+	_numbers.erase(id)
+	_lock.unlock()
+	work = null   # (now, with neither lock held)
 
 
 # Wait for (and so free) every task added here. Safe to call more than once; tasks added later are waited for by the
@@ -45,6 +76,7 @@ static func finish_all() -> void:
 		for id in ids:
 			serve_until(func() -> bool: return not WorkerThreadPool.is_task_completed(id))   # (not a blind wait: below)
 			WorkerThreadPool.wait_for_task_completion(id)
+			_let_go(id)
 
 
 # How many tasks added here are still running (the loading screen waits for the startup ones: main._finish_loading).

@@ -35,6 +35,21 @@ func _ask(times: int) -> void:
 		_sh.get_shader_uniform_list()
 
 
+# Needs the thread pool's lock as it is freed, like a shader whose pipelines are still being made.
+class Last extends RefCounted:
+	static var went := false
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(func(): pass))
+			went = true
+
+
+# (a function of its own: a caller still running would keep hold of the task's work)
+func _hold_the_last() -> void:
+	var held := [Last.new()]
+	BgTasks.add(func(): held.size(), "test_quit: the last to hold something")
+
+
 # A hang must fail the test, not stall it for good.
 func _watchdog(limit_ms: int) -> void:
 	var t := Time.get_ticks_msec()
@@ -67,6 +82,12 @@ func _run() -> void:
 	BgTasks.finish_all()
 	BgTasks.stopping = false
 	check(Time.get_ticks_msec() - t < 3000, "BgTasks.finish_all answers its tasks' RenderingServer calls (%d ms)" % (Time.get_ticks_msec() - t))
+
+	# what a task was the last to hold is let go of with the pool's lock free (Dec 23: it hung here for good)
+	_hold_the_last()
+	BgTasks.finish_all()
+	BgTasks.stopping = false
+	check(Last.went and BgTasks._work.is_empty(), "what a task was the last to hold goes without a hang")
 
 	# the body builder's worker wound down half way through a body, frames still running (main.close_game)
 	PieceCache.use_shipped = false
