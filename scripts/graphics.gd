@@ -609,8 +609,11 @@ func apply(level: int) -> void:
 	env.volumetric_fog_length = 48.0
 	env.volumetric_fog_sky_affect = 0.0
 	sun.shadow_blur = 1.0 if quality == 0 else 1.5
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if quality == 0 \
-			else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	# (Medium: two layers, Ted, Dec 22: 15% fewer things to draw and hardly a difference to see. The near one reaches 8 m:
+	# at Godot's 5.5 m shadows a few steps off were ragged, at 12 m the ones at your feet lost their detail.)
+	sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+			DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][quality]
+	sun.directional_shadow_split_1 = 0.15 if quality == 1 else 0.1   # (of the shadows' reach: perf.gd)
 	RenderingServer.directional_shadow_atlas_set_size(2048 if quality == 0 else 4096, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(
 		[RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][quality])
