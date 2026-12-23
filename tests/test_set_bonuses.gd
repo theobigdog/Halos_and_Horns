@@ -2,7 +2,8 @@
 #   godot --headless -s res://tests/test_set_bonuses.gd
 # Every listed set is a full set of its own team; the same set worn twice gives its bonus once, different sets combine;
 # the rule off (or a set that isn't whole, or worn on the wrong team) gives nothing; bonuses that weaken the other
-# team's skills land on those skills; the network list is cleaned; the Stained-glass Saint's shimmer goes to its
+# team's skills land on those skills; Fear's longer and shorter panic reach the angel, capped;
+# the network list is cleaned; the Stained-glass Saint's shimmer goes to its
 # wearer alone, only for invisible demons in their own form within range, and fades; the Lantern Guide's light.
 extends SceneTree
 
@@ -12,8 +13,15 @@ const SetBonuses = preload("res://scripts/set_bonuses.gd")
 const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
+const NetGame = preload("res://scripts/net_game.gd")
+const Player = preload("res://scripts/player.gd")
 
 var failures := 0
+
+
+# (stands in for main.gd: all net_game needs of it to pass a panic on)
+class StubMain extends Node:
+	var player
 
 
 func _initialize() -> void:
@@ -151,6 +159,39 @@ func _run() -> void:
 		check(changed == b.get("mult", {}).size() + b.get("plus", {}).size(), "%s changes only its own numbers (%d)" % [id, changed])
 		check(SetBonuses.lines().size() == 1 and SetBonuses.lines()[0].contains(str(Characters.tall_info(id)[1])),
 				"%s's HUD line names the set: %s" % [id, SetBonuses.lines()[0]])
+
+	# ---- Fear's panic, as the angel gets it (scare() caps what it's told: that cap used to cut the Bog Brute's off) ----
+	var stub := StubMain.new()
+	stub.player = Player.new()
+	stub.player.role = "angel"
+	var net := NetGame.new()
+	net.main = stub
+	# (the three ways it arrives)
+	var ways := {"in practice": stub.player.scare, "the host's own angel": func(from: Vector3, secs: float): net.scare_player(1, from, secs),
+			"a joined player": net.s_scared}
+	for rule in [1.0, 2.0]:
+		GameRules.current["fear_time"] = rule
+		for c in [[[], 1.0], [["BogBrute"], 1.5], [["Harpist"], 0.75], [["Harpist", "BogBrute"], 1.125]]:
+			SetBonuses.set_active(c[0])
+			for w in ways:
+				var want: float = Skills.FEAR_TIME * rule * c[1]
+				stub.player.feared = 0.0
+				ways[w].call(Vector3.ZERO, Skills.fear_time())
+				check(near(stub.player.feared, want), "Fear (rule x%.0f), sets %s, %s: panics %.2f s (%.2f)" % [rule, str(c[0]), w, want, stub.player.feared])
+		# a cheating or broken sender still can't hold an angel for longer than the biggest bonus allows
+		for w in ways:
+			stub.player.feared = 0.0
+			ways[w].call(Vector3.ZERO, 999.0)
+			check(near(stub.player.feared, Skills.FEAR_TIME * rule * 1.5), "Fear (rule x%.0f), told 999 s, %s: no more than %.2f s (%.2f)" % [rule, w, Skills.FEAR_TIME * rule * 1.5, stub.player.feared])
+	GameRules.current = GameRules.standard()
+	GameRules.current["set_bonuses"] = false
+	stub.player.feared = 0.0
+	stub.player.scare(Vector3.ZERO, 999.0)
+	check(near(stub.player.feared, Skills.FEAR_TIME), "set bonuses off: no more than the plain length (%.2f)" % stub.player.feared)
+	GameRules.current = GameRules.standard()
+	stub.player.free()
+	net.free()
+	stub.free()
 
 	# ---- the network list ----
 	check(SetBonuses.clean(["Bogus", 5, "BogBrute", null, "BogBrute", "InfernalDragon"]) == ["InfernalDragon", "BogBrute"],
