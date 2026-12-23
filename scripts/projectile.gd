@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	var from := global_position
 	var to := from + velocity * delta
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1)   # ignore the invisible map bounds
-	if shooter:
+	if is_instance_valid(shooter):
 		query.exclude = [shooter.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() and book:
@@ -134,7 +134,7 @@ func _physics_process(delta: float) -> void:
 	# merely reached the wall behind a demon here must still be good for the thrower's own "it hit on my
 	# screen" claim, which can arrive a moment later)
 	if not visual_only and damage > 0 and collider and collider.has_method("take_hit") and (not gate.is_valid() or gate.call()) \
-			and collider.take_hit(damage, shooter):
+			and collider.take_hit(damage, shooter if is_instance_valid(shooter) else null):   # (they may have left meanwhile)
 		hit_demon = true
 		get_tree().call_group("main_game", "demon_hit_fx", hit["position"])
 		get_tree().call_group("main_game", "shove_hit", collider, velocity * (2.0 if book else 1.0))
@@ -208,7 +208,7 @@ func _book_sweep(from: Vector3, to: Vector3) -> Dictionary:
 	params.transform = Transform3D(Basis(), from)
 	params.motion = to - from
 	params.collision_mask = 1
-	if shooter:
+	if is_instance_valid(shooter):
 		params.exclude = [shooter.get_rid()]
 	var space := get_world_3d().direct_space_state
 	var frac := space.cast_motion(params)
