@@ -531,13 +531,7 @@ func _run() -> void:
 		check(rough_of.call("border_houses", true) == true and rough_of.call("border_cottages", true) == true, "a rough row of houses or cottages saves and loads")
 		check(["border_houses", "border_cottages"].all(func(k: String) -> bool: return [null, false, 1, "yes", [], {}].all(func(v) -> bool: return rough_of.call(k, v) == null))
 				and rough_of.call("border_wall", true) == null and rough_of.call("grass", true) == null, "...left out when off, when it is nonsense, and on anything else")
-		var solid := func(n: Node3D) -> Array:
-			var shapes := n.find_children("*", "CollisionShape3D", true, false)
-			var out := shapes.map(func(s: CollisionShape3D) -> Array: return [(s.shape as BoxShape3D).size, s.position, (s.get_parent() as StaticBody3D).collision_layer])
-			n.free()
-			return out
 		var rs := Vector3(20, 7.5, 6)
-		var as_was: Array = solid.call(GroundBlock.make("border_houses", rs))
 		# (a run-down row's lamps have a number each off the same dice as everything broken: alike means all of it is)
 		var lamps := func(q: int) -> Dictionary:
 			var out := {}
@@ -550,8 +544,7 @@ func _run() -> void:
 		var lamps_low: Dictionary = lamps.call(0)
 		var lamps_high: Dictionary = lamps.call(2)
 		check(lamps_low.size() > 2 and lamps_low.has_all(lamps_high.keys()) and lamps_high.size() == lamps_low.size(), "a rough row is broken the same way whatever the graphics (%d lamps, %d)" % [lamps_low.size(), lamps_high.size()])
-		check(as_was.size() == 1 and solid.call(GroundBlock.make("border_houses", rs, Color.WHITE, 0, true)) == as_was and solid.call(GroundBlock.make("border_cottages", rs)) == as_was
-				and solid.call(GroundBlock.make("border_cottages", rs, Color.WHITE, 0, true)) == as_was, "all four rows are solid just as the house backs are: one box, end to end")
+		# (what is solid in them: test_edges.gd)
 		var ri: int = ed.place("model:city/road_straight", Vector3(10, 0, 3))
 		ed.select(ri)
 		ed.size_in_meters = true

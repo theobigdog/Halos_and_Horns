@@ -8,7 +8,8 @@
 #
 # Each solid is a "loft": the same outline (z, y) at two places along the run, 2n points in all, always convex. A bent or mitered
 # row cuts every loft on the lines run_bend.gd cuts the drawn one on, so the two match there as well. Upright level ones become
-# boxes (convex shapes where the row bends), a sloping one a closed skin of a dozen triangles: a handful a house.
+# boxes; a sloping or bent one is ONE closed skin of a dozen triangles or a few more, however many lines it crosses (cut into a
+# shape a line, a body pushed at a seam sank in between two of them, and came out behind the row).
 #
 # The guard: from the ridge outward, and GUARD_UP over it, an invisible wall on the layer the map's own walls are on (it stops
 # bodies; shots, throws and the camera go through). The back half of every roof, the ridge and the chimneys are yours; the far
@@ -97,14 +98,13 @@ static func _shapes(lofts: Array, w) -> Array:
 			if s > xa + SLIVER and s < xb - SLIVER:
 				at.append(s)
 		at.append(xb)
-		for i in at.size() - 1:
-			var q := PackedVector3Array()
-			for x: float in [at[i], at[i + 1]]:
-				for k in n:
-					var v := p[k].lerp(p[n + k], (x - xa) / maxf(xb - xa, 0.0001))
-					var g: Vector2 = w.at(w.seg(x), x, v.z)      # (a line of its own, the same from both sides)
-					q.append(Vector3(g.x, v.y, g.y))
-			out.append(_shape(q))
+		var q := PackedVector3Array()
+		for x: float in at:
+			for k in n:
+				var v := p[k].lerp(p[n + k], (x - xa) / maxf(xb - xa, 0.0001))
+				var g: Vector2 = w.at(w.seg(x), x, v.z)
+				q.append(Vector3(g.x, v.y, g.y))
+		out.append([_skin(q, n), Vector3.ZERO])
 	return out
 
 
@@ -117,33 +117,22 @@ static func _shape(p: PackedVector3Array) -> Array:
 		var box := BoxShape3D.new()
 		box.size = b.size
 		return [box, b.get_center()]
-	return [_level(p) if _is_level(p) else _shell(p), Vector3.ZERO]
+	return [_skin(p, p.size() / 2), Vector3.ZERO]
 
 
-# Upright with a level top?
-static func _is_level(p: PackedVector3Array) -> bool:
-	var n := p.size() / 2
-	return n == 4 and range(4).all(func(i: int) -> bool: return absf(p[i].y - p[n + i].y) < 0.0005) and absf(p[1].y - p[2].y) < 0.0005 and absf(p[0].y - p[3].y) < 0.0005
-
-
-static func _level(p: PackedVector3Array) -> ConvexPolygonShape3D:
-	var c := ConvexPolygonShape3D.new()
-	c.points = p
-	return c
-
-
-# Anything with a slope: the same outline as a closed skin of a dozen triangles. Not a convex shape: against a tilted one of
+# Outlines of `n` corners one after another along the run, as one closed skin. Not a convex shape: against a tilted one of
 # those a cylinder (what a barrel or a lamp is to the engine) is held fast in every corner, and can't even jump.
-static func _shell(p: PackedVector3Array) -> ConcavePolygonShape3D:
-	var n := p.size() / 2
+static func _skin(p: PackedVector3Array, n: int) -> ConcavePolygonShape3D:
 	var f := PackedVector3Array()
-	for i in n:
-		var j := (i + 1) % n
-		f.append_array([p[i], p[j], p[n + j], p[i], p[n + j], p[n + i]])
+	var z := p.size() - n
+	for a in range(0, z, n):
+		for i in n:
+			var j := (i + 1) % n
+			f.append_array([p[a + i], p[a + j], p[a + n + j], p[a + i], p[a + n + j], p[a + n + i]])
 	for i in range(1, n - 1):
-		f.append_array([p[0], p[i], p[i + 1], p[n], p[n + i + 1], p[n + i]])
+		f.append_array([p[0], p[i], p[i + 1], p[z], p[z + i + 1], p[z + i]])
 	var s := ConcavePolygonShape3D.new()
-	s.backface_collision = true
+	s.backface_collision = true      # (solid from both sides: from outside only, a walk trial had ten times the jams)
 	s.set_faces(f)
 	return s
 
@@ -170,19 +159,20 @@ static func fill(root: Node3D, body: StaticBody3D, parts: Array) -> Array:
 static func lift(root: Node3D, by: Callable) -> void:
 	for n in ["Body", "Guard"]:
 		for cs: CollisionShape3D in root.get_node(n).get_children():
+			var s := ConcavePolygonShape3D.new()   # (a new one: the old is shared by every copy of the row)
+			s.backface_collision = true
 			var p := PackedVector3Array()
 			if cs.shape is BoxShape3D:
 				var h: Vector3 = (cs.shape as BoxShape3D).size * 0.5
-				for i in 8:
-					p.append(cs.position + Vector3(h.x if i & 1 else -h.x, h.y if i & 2 else -h.y, h.z if i & 4 else -h.z))
+				var o := PackedVector3Array()
+				for x in [-h.x, h.x]:
+					for c: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)]:
+						o.append(cs.position + Vector3(x, c.y * h.y, c.x * h.z))
+				p = _skin(o, 4).get_faces()
 			else:
-				p = cs.shape.points if cs.shape is ConvexPolygonShape3D else (cs.shape as ConcavePolygonShape3D).get_faces()
+				p = (cs.shape as ConcavePolygonShape3D).get_faces()
 			for i in p.size():
 				p[i] += by.call(p[i])
-			if cs.shape is ConcavePolygonShape3D:
-				var s := cs.shape.duplicate() as ConcavePolygonShape3D   # (shared by every copy of the row)
-				s.set_faces(p)
-				cs.shape = s
-				continue
-			cs.shape = _level(p)
+			s.set_faces(p)
+			cs.shape = s
 			cs.position = Vector3.ZERO
