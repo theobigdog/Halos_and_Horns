@@ -22,15 +22,15 @@ const BUILDERS := {
 	"furniture/cabinet_small": "_cabinet", "furniture/cabinet_small_decorated": "_cabinet",
 	"furniture/cactus_medium_A": "_cactus", "furniture/cactus_medium_B": "_cactus", "furniture/cactus_small_A": "_cactus",
 	"furniture/cactus_small_B": "_cactus",
-	"furniture/chair_A": "_chair", "furniture/chair_A_wood": "_chair", "furniture/chair_B": "_chair",
+	"furniture/chair_A": "_home", "furniture/chair_A_wood": "_chair", "furniture/chair_B": "_chair",
 	"furniture/chair_B_wood": "_chair", "furniture/chair_C": "_chair",
 	"furniture/chair_stool": "_stool", "furniture/chair_stool_wood": "_stool",
 	"furniture/lamp_standing": "_lamp", "furniture/lamp_table": "_lamp",
-	"furniture/pictureframe_large_A": "_frame", "furniture/pictureframe_large_B": "_frame",
+	"furniture/pictureframe_large_A": "_frame", "furniture/pictureframe_large_B": "_home",
 	"furniture/pictureframe_medium": "_frame", "furniture/pictureframe_small_A": "_frame",
 	"furniture/pictureframe_small_B": "_frame", "furniture/pictureframe_small_C": "_frame",
 	"furniture/pictureframe_standing_A": "_frame", "furniture/pictureframe_standing_B": "_frame",
-	"furniture/pillow_A": "_pillow", "furniture/pillow_B": "_pillow",
+	"furniture/pillow_A": "_home", "furniture/pillow_B": "_home",
 	"furniture/rug_oval_A": "_rug", "furniture/rug_oval_B": "_rug", "furniture/rug_rectangle_A": "_rug",
 	"furniture/rug_rectangle_B": "_rug", "furniture/rug_rectangle_stripes_A": "_rug",
 	"furniture/rug_rectangle_stripes_B": "_rug",
@@ -151,6 +151,11 @@ static func _button(st: SurfaceTool, at: Vector3, n: Vector3, col: Color) -> voi
 	for i in verts.size():
 		st.set_color(cols[i])
 		st.add_vertex(at + b * verts[i])
+
+
+# Rebuilt at the finish of the crowns (Dec 23): finish_home.gd.
+static func _home(root: Node3D, id: String) -> void:
+	load("res://scripts/finish_home.gd").make(root, id)
 
 
 # ---------------------------------------------------------------- tables
