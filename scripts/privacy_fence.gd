@@ -783,14 +783,16 @@ void fragment() {
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(rough, 0.9, sn);
 	SPECULAR = spec;
+	// (the slopes are taken outside the if: a pixel whose neighbour skipped it gets a wrong one, a stray dark dot)
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy2 = dFdy(VERTEX);
+	vec2 dh = vec2(dFdx(h), dFdy(h));
 	if (!plain && fine > 0.0) {
-		vec3 dx = dFdx(VERTEX);
-		vec3 dy2 = dFdy(VERTEX);
 		vec3 r1 = cross(dy2, NORMAL);
 		vec3 r2 = cross(NORMAL, dx);
 		float det = dot(dx, r1);
 		if (abs(det) > 1e-14) {
-			NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * fine * (1.0 - sn));
+			NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dh.x * r1 + dh.y * r2) * fine * (1.0 - sn));
 		}
 	}
 }

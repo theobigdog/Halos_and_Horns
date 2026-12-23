@@ -70,7 +70,7 @@ static func mat() -> StandardMaterial3D:
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
 		m.roughness = 0.9   # (smooth cast concrete, like the road's: no stone texture)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED   # (Sara, Nov 29: a curb seen from underneath or inside was see-through)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED   # (Nov 29: a curb seen from underneath or inside was see-through)
 		_cache["mat"] = m
 	return _cache["mat"]
 

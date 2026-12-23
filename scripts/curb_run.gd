@@ -1,4 +1,4 @@
-# The curb as a run (Dec 22: "straight, mitered and curved options to all curbs"): the ground kind "edge_curb", pulled out to any
+# The curb as a run (Dec 22: with straight, mitered or curved corners): the ground kind "edge_curb", pulled out to any
 # length and round corners like the edgings (editor_run.gd, run_bend.gd). It is curbs.gd's own section, concrete, color and
 # conditions, so it carries on from the four curb pieces and from the curbs built into the roads. Those four stay as they were;
 # a straight one becomes this when a mitered or curved corner is picked for it (`from_curb`).

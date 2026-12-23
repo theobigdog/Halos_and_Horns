@@ -1,4 +1,4 @@
-# What you bump into and stand on in a row of house backs or cottage backs (Dec 22: "solids to match the houses"; until then the
+# What you bump into and stand on in a row of house backs or cottage backs (Dec 22: the shape of the houses; until then the
 # whole row was one box, so nobody could get onto a roof and a player beside a low house stood against thin air).
 #
 # world_border.gd `_houses` and border_cottages.gd `_cottage` say what is solid while they draw it, off the very same dice: the
