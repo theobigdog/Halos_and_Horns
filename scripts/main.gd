@@ -528,6 +528,7 @@ const MAP_QUIET_MS := 1200      # no input for this long before a slice (a big b
 const MAP_HURRY_US := 25000    # a slice under the loading screen (Dec 20: was 40 ms, the screen at ~20 fps at best)
 var _map_later := ""            # not "" while the remembered map isn't (all) there
 var _map_token := 0             # counts up when another map is loaded: the work under way stops
+var _roofs_asked := 0           # counts up when the roofs must be felt out again: a search under way stops
 var _map_hurry := false         # somebody is waiting for it
 var _map_go := false            # its worker may make another piece (_tick_map_later, every frame)
 var _map_done := 0.0            # how far it is, 0..1
@@ -1389,13 +1390,20 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	if graphics.snowed:
 		graphics.SnowedLook.cover(world_root)
 	HollowBuildings.WetStreet.light_up(world_root, map_data["pieces"], graphics.quality == 0)
-	graphics.set_roofs(null, 0.0)
-	if graphics.WEATHER[graphics.weather]["fall"] != "" or GameRules.weather_for(str(map_data["weather"])) != str(map_data["weather"]):
-		RoofMap.feel(self, MAP_HALF, CEILING - 0.05, func(): return token == _map_token)   # (rain and snow stay out of the buildings)
+	_feel_roofs()
 	graphics.set_day_cycle(map_data["cycle"])
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
 	graphics.set_scenery_hell(map_data["backdrop"] in ["hellscape", "lava_swamp"], graphics.SWAMP_LOOK if map_data["backdrop"] == "lava_swamp" else graphics.HELL_LOOK)
 	graphics.set_scenery_ash(map_data["backdrop"] == "ash_day")
+
+
+# Rain and snow stay out of the buildings (roof_map.gd): felt out again for the map and the weather there is now.
+func _feel_roofs() -> void:
+	_roofs_asked += 1
+	var asked := _roofs_asked
+	graphics.set_roofs(null, 0.0)
+	if graphics.WEATHER[graphics.weather]["fall"] != "":
+		RoofMap.feel(self, MAP_HALF, CEILING - 0.05, func(): return asked == _roofs_asked)
 
 
 # Rain leaves about ten puddles about the place (Wife's notes, Nov 21), in the same spots on every screen
@@ -4005,6 +4013,7 @@ func _apply_round_environment() -> void:
 	var c := GameRules.cycle_for(int(map_data["cycle"]))
 	if w != graphics.weather:
 		graphics.set_weather(w)
+		_feel_roofs()   # (rain the rules asked for stays out of the buildings too)
 	if t != graphics.time_of_day:
 		graphics.set_time_of_day(t)
 	if float(c) != graphics.day_cycle:

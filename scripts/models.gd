@@ -196,12 +196,13 @@ void fragment() {
 }
 """
 static var _snow_pass: ShaderMaterial
+static var title_up := false      # the title screen's set is what shows: no snow lies on it (snow_cover is global, both worlds read it)
 static var festive := false       # snowy maps: Christmas lights on trees and buildings (set by graphics.gd)
 
 
 static func set_snow(cover: float) -> void:
 	var g := grime_material()
-	RenderingServer.global_shader_parameter_set("snow_cover", cover)
+	RenderingServer.global_shader_parameter_set("snow_cover", 0.0 if title_up else cover)
 	if cover > 0.0 and g.next_pass == null:
 		if _snow_pass == null:
 			var sh := Shader.new()

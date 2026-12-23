@@ -394,7 +394,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var outline := MapEdge.clean_outline(raw.get("outline"))
 	if not outline.is_empty():
 		m["outline"] = outline
-	if raw.get("snowed") == true and m["weather"] == "snow":
+	if typeof(raw.get("snowed")) == TYPE_BOOL and raw["snowed"] and m["weather"] == "snow":
 		m["snowed"] = true   # its snow has already settled (Dec 23: snowed_look.gd); left out = it builds up over 3 minutes
 	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
 	m["terrain"] = {}
@@ -412,6 +412,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var shrines := 0
 	var effects := 0
 	var clouds := 0
+	var wets := 0
 	for p in pieces.slice(0, MAX_PIECES):
 		if typeof(p) != TYPE_DICTIONARY or not p.get("type") in TYPES:
 			continue
@@ -524,6 +525,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if not p.get("kind") in HollowBuildings.KINDS:
 				continue
 			c["kind"] = p["kind"]
+			if p["kind"] == "wet_street":   # (each mirrors the lights near it: so many a map. 120 is a first guess, Last Call has 29)
+				wets += 1
+				if wets > 120:
+					continue
 			if HollowBuildings.scalable(p["kind"]) and p.has("size"):
 				var bsc := _vec(p.get("size"), 0.1, 10.0, Vector3.ONE)
 				if not bsc.is_equal_approx(Vector3.ONE):

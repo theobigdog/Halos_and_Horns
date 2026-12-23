@@ -54,6 +54,13 @@ func _snowed() -> void:
 	raw.erase("snowed")
 	raw["weather"] = "snow"
 	check(not MapData.clean(raw).has("snowed"), "...and a map that says nothing is left as it was")
+	raw["weather"] = "snow"
+	raw["snowed"] = "yes"
+	check(not MapData.clean(raw).has("snowed"), "...and a word where yes or no belongs is no")
+	raw.erase("snowed")
+	for k in 300:
+		raw["pieces"].append({"type": "building", "kind": "wet_street", "pos": [0.0, 0.0, 0.0]})
+	check(MapData.clean(raw)["pieces"].filter(func(q): return q.get("kind") == "wet_street").size() == 120, "a map holds only so many wet streets")
 	var g: Node = Graphics.new()
 	root.add_child(g)
 	await process_frame

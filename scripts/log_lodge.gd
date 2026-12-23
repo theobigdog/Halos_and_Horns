@@ -725,6 +725,11 @@ static func _pane(st: SurfaceTool, w: Array) -> void:
 static var _pane_mats := {}
 
 
+# Its own materials (fx_warmup.gd draws each once behind the menus).
+static func materials() -> Array:
+	return [log_material(0), pane_material(false)]
+
+
 static func pane_material(hell: bool) -> ShaderMaterial:
 	if not _pane_mats.has(hell):
 		var sm := ShaderMaterial.new()

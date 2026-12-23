@@ -40,7 +40,8 @@ static func feel(main: Node, half: float, top: float, still: Callable, slice_ms 
 				var hit := space.intersect_ray(q)
 				if hit.is_empty():
 					break
-				if hit["collider"] is StaticBody3D and not hit["collider"] is AnimatableBody3D:
+				# (nor a round's props, static till they're touched: rain stopped by a real crate and not by a disguise would tell)
+				if hit["collider"] is StaticBody3D and not hit["collider"] is AnimatableBody3D and not (hit["collider"] as Node).is_in_group("prop"):
 					out[i] = hit["position"].y
 					break
 				y = hit["position"].y - 0.3

@@ -427,6 +427,7 @@ func _rebuild_ground() -> void:
 	var shell := map.duplicate(true)
 	shell["pieces"] = []
 	main.load_map(shell, "")
+	main._roofs_asked += 1   # (being built: nothing is felt out)
 	if main.EDGE.shaped():   # (the way to see where it runs from anywhere; a round only has the shimmer)
 		main.world_root.add_child(main.MapBarrier.line(main.EDGE, main.terrain_height))
 

@@ -157,6 +157,9 @@ func _set_on(on: bool) -> void:
 	_on = on
 	visible = on
 	GroundMix.show_title(on)
+	var models: GDScript = load("res://scripts/models.gd")
+	models.title_up = on
+	models.set_snow(main.graphics.snow_cover)
 	if _built:   # (till then first_draw.gd decides when the set is drawn)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not _held else SubViewport.UPDATE_DISABLED
 	stage.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED

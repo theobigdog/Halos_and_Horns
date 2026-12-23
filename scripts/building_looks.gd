@@ -170,7 +170,7 @@ static func names(kind: String) -> Array:
 	if HB.NeonSigns.has(kind):
 		return HB.NeonSigns.looks(kind)
 	if HB.WetStreet.has(kind):
-		return []
+		return HB.WetStreet.looks(kind)
 	return FALLBACK
 
 
