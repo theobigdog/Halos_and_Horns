@@ -662,6 +662,15 @@ void fragment() {
 		// handled for years: paler along its edges, in patches, the wax gone from them
 		float rub = edge * smoothstep(0.25, 0.7, n3(vec3(along * 9.0, across * 9.0, deep * 9.0) + sd * 2.0) + 0.3 * edge);
 		col = mix(col, col * 1.3 + vec3(0.05, 0.036, 0.02), rub * 0.6);
+		float paint = step(1.5, UV2.y);   // (the seed 2 higher: a painted board, brushed on, rubbed through to the wood at its edges)
+		if (paint > 0.5) {
+			float brush = n3(vec3(along * 14.0, across * 420.0, deep * 420.0 + sd)) * seen(420.0, w) + 0.5 * (1.0 - seen(420.0, w));
+			float through = smoothstep(0.5, 0.62, n3(vec3(along * 34.0, across * 120.0, deep * 120.0) + sd) * 0.48 + 0.4 * edge);
+			vec3 coat = COLOR.rgb * (0.93 + 0.08 * brush + 0.09 * (cloud + 0.5));
+			col = mix(coat, vec3(0.5, 0.33, 0.19) * (0.8 + 0.4 * fib), through * 0.85);
+			late *= 0.25;
+			por *= 0.2;
+		}
 		col *= mix(1.0, room(rv, 0.55), 0.16);
 		rough = 0.4 + 0.16 * late + 0.16 * por + 0.2 * rub + 0.12 * cloud;
 		spec = 0.42;
@@ -738,7 +747,7 @@ void fragment() {
 		float mot = n3(lp * 60.0 + sd);
 		float big = fb(lp * 13.0 + sd);
 		// leaf over red clay, rubbed through on the high places; old varnish sitting in the low ones
-		float worn = smoothstep(0.62, 0.78, big + 0.16 * (rel - 0.6) + 0.10 * (mot - 0.5));
+		float worn = smoothstep(0.66, 0.84, big + 0.16 * (rel - 0.6) + 0.10 * (mot - 0.5));
 		col *= mix(0.6, 1.16, smoothstep(0.12, 0.92, rel)) * (0.9 + 0.16 * mot);
 		col = mix(col, vec3(0.33, 0.18, 0.06), smoothstep(0.42, 0.06, rel) * 0.62);
 		col = mix(col, vec3(0.50, 0.17, 0.09) * (0.8 + 0.4 * mot), worn * 0.5);

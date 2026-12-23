@@ -26,6 +26,11 @@ const ORANGE := Color("f89f49")
 const CREAM := Color(0.93, 0.89, 0.79)
 const BRASS := Color(0.86, 0.67, 0.33, 0.0)
 const GOLD := Color(0.88, 0.67, 0.31)
+const IVORY := Color(0.92, 0.875, 0.76)
+const EBONY := Color(0.125, 0.105, 0.1)
+const DRIFT := Color(0.64, 0.585, 0.51)
+const DRIFT_D := Color(0.4, 0.355, 0.3)
+const PAINTED := 2.0   # (added to a board's seed: it is painted, not waxed)
 const GILT_PLAIN := 0.0
 const GILT_ROPE := 0.35
 const GILT_PEARL := 0.65
@@ -153,6 +158,24 @@ static func turned(st: SurfaceTool, at: Vector3, dir: Vector3, prof: Array, n :=
 		run += Vector2(pf[i][0], pf[i][1]).distance_to(Vector2(pf[i - 1][0], pf[i - 1][1]))
 	FK.into(st, Transform3D(Basis(x, d, x.cross(d)), at), func(t: SurfaceTool) -> void:
 		FK.turn(t, pf, n, seed, Callable(), Callable(), 100.0, 100.0 + run))
+
+
+# A cornered outline made ready for TS._board, which draws a smooth curve through what it is given: each corner becomes two
+# points e apart from it, so it comes out crisp, a little eased. (e over half its thickness, or its rim crosses itself.)
+static func crisp(q: Array, e: float) -> Array:
+	var out := []
+	var m := q.size()
+	for i in m:
+		var a: Vector2 = q[i]
+		var b: Vector2 = q[(i + 1) % m]
+		var l := a.distance_to(b)
+		var f := minf(e / l, 0.34)
+		out.append(a.lerp(b, f))
+		if l > e * 6.0:
+			out.append(a.lerp(b, minf(f * 3.0, 0.4)))
+			out.append(b.lerp(a, minf(f * 3.0, 0.4)))
+		out.append(b.lerp(a, f))
+	return out
 
 
 # FK.sheet, turned whichever way makes its middle face `out`.
@@ -483,7 +506,14 @@ static func _fan(st: SurfaceTool, at: Vector3, r: float, col: Color) -> void:
 
 # [outer size, the picture (PAINTING's scene), its style, which part of the painting shows: middle and height (0..1, up)]
 const FRAMES := {
+	"furniture/pictureframe_large_A": [Vector2(0.76, 0.9), "angel", "gilded", Vector2(0.5, 0.5), 1.0],
 	"furniture/pictureframe_large_B": [Vector2(1.5, 0.9), "hills", "walnut", Vector2(0.47, 0.655), 0.6],
+	"furniture/pictureframe_medium": [Vector2(0.53, 0.68), "flowers", "cream", Vector2(0.5, 0.5), 1.0],
+	"furniture/pictureframe_small_A": [Vector2(0.38, 0.45), "demon", "ebony", Vector2(0.48, 0.52), 0.96],
+	"furniture/pictureframe_small_B": [Vector2(0.53, 0.33), "sea", "drift", Vector2(0.5, 0.56), 0.6],
+	"furniture/pictureframe_small_C": [Vector2(0.38, 0.38), "flowers", "oak", Vector2(0.47, 0.6), 0.78],
+	"furniture/pictureframe_standing_A": [Vector2(0.36, 0.44), "angel", "slim_gold", Vector2(0.5, 0.5), 1.0],
+	"furniture/pictureframe_standing_B": [Vector2(0.53, 0.33), "hills", "slim_walnut", Vector2(0.47, 0.655), 0.6],
 }
 # Mouldings, from the sight edge out: bands [bucket, colour, alpha, [[across, up], ...]] in shares of the
 # frame's width and depth, each starting where the last one ended.
@@ -503,22 +533,278 @@ const MOULDINGS := {
 		["h_wood", WALNUT, 0.6, [[0.965, 0.44], [1.0, 0.42]]],
 		["h_wood", WALNUT, 1.0, [[1.0, 0.42], [1.0, 0.0]]],
 	],
+	"gilded": [   # all gold: pearls, a deep scoop, a run of leaves, a rope
+		["h_gilt", G, GILT_PLAIN, [[0.0, 0.34], [0.0, 0.46]]],
+		["h_gilt", G, GILT_PEARL, [[0.0, 0.46], [0.018, 0.53], [0.05, 0.56], [0.082, 0.53], [0.1, 0.46]]],
+		["h_gilt", G, GILT_PLAIN, [[0.1, 0.46], [0.13, 0.46]]],
+		["h_gilt", G, GILT_PLAIN, [[0.13, 0.46], [0.2, 0.47], [0.3, 0.53], [0.4, 0.65], [0.46, 0.8]]],
+		["h_gilt", G, GILT_LEAF, [[0.46, 0.8], [0.49, 0.91], [0.56, 0.985], [0.65, 1.0], [0.74, 0.96], [0.79, 0.87]]],
+		["h_gilt", G, GILT_PLAIN, [[0.79, 0.87], [0.79, 0.81]]],
+		["h_gilt", G, GILT_PLAIN, [[0.79, 0.81], [0.82, 0.81]]],
+		["h_gilt", G, GILT_ROPE, [[0.82, 0.81], [0.838, 0.855], [0.87, 0.875], [0.902, 0.855], [0.92, 0.81]]],
+		["h_gilt", G, GILT_PLAIN, [[0.92, 0.81], [0.95, 0.75], [0.965, 0.62], [0.97, 0.48]]],
+		["h_gilt", G, GILT_PLAIN, [[0.97, 0.48], [1.0, 0.45]]],
+		["h_gilt", G, GILT_PLAIN, [[1.0, 0.45], [1.0, 0.0]]],
+	],
+	"cream": [   # painted cream, its beads gilded, rubbed through at the edges
+		["h_gilt", G, GILT_PLAIN, [[0.0, 0.36], [0.0, 0.5]]],
+		["h_gilt", G, GILT_PLAIN, [[0.0, 0.5], [0.04, 0.53]]],
+		["h_gilt", G, GILT_PEARL, [[0.04, 0.53], [0.065, 0.61], [0.11, 0.645], [0.155, 0.61], [0.18, 0.53]]],
+		["h_paint", IVORY, 0.4, [[0.18, 0.53], [0.21, 0.52]]],
+		["h_paint", IVORY, 1.0, [[0.21, 0.52], [0.32, 0.54], [0.44, 0.63], [0.53, 0.79], [0.57, 0.9]]],
+		["h_paint", IVORY, 0.0, [[0.57, 0.9], [0.6, 0.93]]],
+		["h_gilt", G, GILT_ROPE, [[0.6, 0.93], [0.625, 0.98], [0.67, 1.0], [0.715, 0.98], [0.74, 0.93]]],
+		["h_paint", IVORY, 0.3, [[0.74, 0.93], [0.74, 0.87]]],
+		["h_paint", IVORY, 1.0, [[0.74, 0.87], [0.82, 0.85], [0.9, 0.74], [0.93, 0.56]]],
+		["h_gilt", G, GILT_PLAIN, [[0.93, 0.56], [0.96, 0.55], [0.975, 0.51], [0.97, 0.46]]],
+		["h_paint", IVORY, 0.2, [[0.97, 0.46], [1.0, 0.42]]],
+		["h_paint", IVORY, 1.0, [[1.0, 0.42], [1.0, 0.0]]],
+	],
+	"ebony": [   # black, two bands of it cut in ripples
+		["h_gilt", G, GILT_PLAIN, [[0.0, 0.36], [0.0, 0.5]]],
+		["h_gilt", G, GILT_PLAIN, [[0.0, 0.5], [0.035, 0.55], [0.08, 0.55]]],
+		["h_wood", EBONY, 0.3, [[0.08, 0.55], [0.08, 0.6]]],
+		["ripple", EBONY, 0.75, [[0.08, 0.6], [0.14, 0.655], [0.23, 0.66], [0.3, 0.62]], 0.0072],
+		["h_wood", EBONY, 0.6, [[0.3, 0.62], [0.3, 0.58]]],
+		["h_wood", EBONY, 1.0, [[0.3, 0.58], [0.5, 0.58]]],
+		["h_wood", EBONY, 1.0, [[0.5, 0.58], [0.55, 0.64], [0.6, 0.76], [0.62, 0.88]]],
+		["ripple", EBONY, 0.75, [[0.62, 0.88], [0.68, 0.96], [0.8, 0.975], [0.87, 0.9]], 0.0085],
+		["h_wood", EBONY, 0.5, [[0.87, 0.9], [0.9, 0.84]]],
+		["h_wood", EBONY, 1.0, [[0.9, 0.84], [0.955, 0.7], [0.97, 0.5], [0.97, 0.3]]],
+		["h_wood", EBONY, 0.5, [[0.97, 0.3], [1.0, 0.26]]],
+		["h_wood", EBONY, 1.0, [[1.0, 0.26], [1.0, 0.0]]],
+	],
+	"oak": [   # plain oak, waxed: a linen slip, one hollow and one round
+		["h_paint", CREAM, 1.0, [[0.0, 0.36], [0.0, 0.46]]],
+		["h_paint", CREAM, 1.0, [[0.0, 0.46], [0.12, 0.5]]],
+		["h_wood", OAK, 0.4, [[0.12, 0.5], [0.12, 0.58]]],
+		["h_wood", OAK, 0.4, [[0.12, 0.58], [0.16, 0.6]]],
+		["h_wood", OAK, 1.0, [[0.16, 0.6], [0.28, 0.62], [0.4, 0.71], [0.47, 0.86]]],
+		["h_wood", OAK, 0.3, [[0.47, 0.86], [0.5, 0.87]]],
+		["h_wood", OAK, 1.0, [[0.5, 0.87], [0.53, 0.96], [0.66, 1.0], [0.82, 0.965], [0.93, 0.86], [0.985, 0.7]]],
+		["h_wood", OAK, 0.5, [[0.985, 0.7], [1.0, 0.64]]],
+		["h_wood", OAK, 1.0, [[1.0, 0.64], [1.0, 0.0]]],
+	],
+	"slip": [   # (what shows inside the driftwood boards)
+		["h_wood", DRIFT_D, 0.6, [[0.0, 0.36], [0.0, 0.62]]],
+		["h_wood", DRIFT_D, 0.6, [[0.0, 0.62], [0.2, 0.66]]],
+	],
+	"slim_gold": [
+		["h_gilt", G, GILT_PLAIN, [[0.0, 0.36], [0.0, 0.55]]],
+		["h_gilt", G, GILT_PEARL, [[0.0, 0.55], [0.03, 0.66], [0.09, 0.71], [0.15, 0.66], [0.18, 0.55]]],
+		["h_gilt", G, GILT_PLAIN, [[0.18, 0.55], [0.28, 0.56], [0.4, 0.66], [0.5, 0.86]]],
+		["h_gilt", G, GILT_ROPE, [[0.5, 0.86], [0.54, 0.97], [0.62, 1.0], [0.7, 0.97], [0.74, 0.86]]],
+		["h_gilt", G, GILT_PLAIN, [[0.74, 0.86], [0.86, 0.8], [0.95, 0.62], [1.0, 0.36]]],
+		["h_gilt", G, GILT_PLAIN, [[1.0, 0.36], [1.0, 0.0]]],
+	],
+	"slim_walnut": [
+		["h_gilt", G, GILT_PLAIN, [[0.0, 0.36], [0.0, 0.58]]],
+		["h_gilt", G, GILT_PLAIN, [[0.0, 0.58], [0.05, 0.66], [0.11, 0.64], [0.14, 0.58]]],
+		["h_wood", WALNUT, 0.5, [[0.14, 0.58], [0.14, 0.66]]],
+		["h_wood", WALNUT, 1.0, [[0.14, 0.66], [0.3, 0.68], [0.45, 0.78], [0.56, 0.93]]],
+		["h_gilt", G, GILT_ROPE, [[0.56, 0.93], [0.59, 0.99], [0.65, 1.01], [0.71, 0.99], [0.74, 0.93]]],
+		["h_wood", WALNUT, 0.9, [[0.74, 0.93], [0.86, 0.88], [0.95, 0.72], [1.0, 0.48]]],
+		["h_wood", WALNUT, 1.0, [[1.0, 0.48], [1.0, 0.0]]],
+	],
 }
 
 
 static func _frame(k: Dictionary, id: String) -> void:
 	var spec: Array = FRAMES[id]
 	var sz: Vector2 = spec[0]
-	var d := 0.1
+	var style: String = spec[2]
+	var standing := "standing" in id
+	var d := 0.05 if standing else 0.1
 	var fw := clampf(minf(sz.x, sz.y) * 0.13, 0.045, 0.1)
-	var mid := Vector3(0, sz.y * 0.5, -d * 0.5)
 	var half := sz * 0.5 - Vector2(fw, fw)
-	_moulding(k, mid, half, fw, d, MOULDINGS[spec[2]])
-	_frame_back(k, mid, half, fw, d)
+	if standing:   # (leaning back on a strut, its foot on the ground)
+		var xf := Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(0, sz.y * 0.5 * cos(0.22) + 0.004, 0.03))
+		FK.place(k, xf, func(kk: Dictionary) -> void:
+			_framed(kk, Vector3(0, 0, -d * 0.5), half, fw, d, spec)
+			var mid := Vector3(0, 0, -d * 0.5)
+			for i in 4:
+				if style == "slim_gold":
+					_spray(kk, mid, half, fw, d, i, 1.0)
+				else:
+					_boss(kk, mid + Vector3((half.x + fw * 0.4) * (1.0 if i % 3 == 0 else -1.0), (half.y + fw * 0.4) * (1.0 if i < 2 else -1.0), d * 0.72), fw * 0.27, d * 0.26))
+		_strut(k, xf, sz, d)
+		return
+	var mid := Vector3(0, sz.y * 0.5, -d * 0.5)
+	_framed(k, mid, half, fw, d, spec)
+	match style:
+		"walnut", "gilded":
+			for i in 4:
+				_corner(k, mid, half, fw, d, i)
+			if style == "gilded":   # (and a shell at the middle of each rail)
+				for i in 4:
+					var out: Vector3 = [Vector3.UP, Vector3.RIGHT, Vector3.DOWN, Vector3.LEFT][i]
+					_cartouche(FK.s(k, "h_gilt"), mid + out * ((half.y if i % 2 == 0 else half.x) + fw * 0.34) + Vector3(0, 0, d * 0.6), out, fw * 0.62, d * 0.3)
+		"cream":
+			for i in 4:
+				_spray(k, mid, half, fw, d, i, 1.35)
+		"ebony":
+			for i in 4:
+				var s := Vector2(1.0 if i % 3 == 0 else -1.0, 1.0 if i < 2 else -1.0)
+				_boss(k, mid + Vector3((half.x + fw * 0.4) * s.x, (half.y + fw * 0.4) * s.y, d * 0.57), fw * 0.3, d * 0.2)
+		"oak":
+			for i in 4:   # walnut keys let in across the mitres
+				var s := Vector2(1.0 if i % 3 == 0 else -1.0, 1.0 if i < 2 else -1.0)
+				for z: float in [0.26, 0.5]:
+					var at := mid + Vector3((half.x + fw) * s.x, (half.y + fw) * s.y, d * z)
+					plank(FK.s(k, "h_wood"), at + Vector3(-0.0021 * s.x, -0.011 * s.y, 0), Vector3(0.005, 0.0216, 0.0048), 0.0005, WALNUT.darkened(0.2), 1, 0.3 + z)
+					plank(FK.s(k, "h_wood"), at + Vector3(-0.0135 * s.x, -0.0021 * s.y, 0), Vector3(0.0168, 0.005, 0.0048), 0.0005, WALNUT.darkened(0.2), 0, 0.3 + z)
+		"drift":
+			_driftwood(k, sz, fw, d)
+
+
+static func _framed(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: float, spec: Array) -> void:
+	var style: String = spec[2]
+	_moulding(k, mid, half, fw, d, MOULDINGS["slip" if style == "drift" else style])
+	_frame_back(k, mid, half, fw * (0.6 if style == "drift" else 1.0), d, {"drift": DRIFT, "oak": OAK, "slim_gold": OAK_D}.get(style, WALNUT.lightened(0.12)))
 	_canvas(k, mid + Vector3(0, 0, d * 0.44), half + Vector2(0.002, 0.002), spec)
-	if spec[2] == "walnut":
-		for i in 4:
-			_corner(k, mid, half, fw, d, i)
+
+
+# Four weathered boards with rope lashed round their joints, and a shell washed up on one.
+static func _driftwood(k: Dictionary, sz: Vector2, fw: float, d: float) -> void:
+	var w := FK.s(k, "h_wood")
+	var m := 0.0075   # (left for the rope)
+	var bw := fw * 0.5 - 0.0062
+	var hd := d * 0.5 - m
+	var board := func(a: Vector3, b: Vector3, side: Vector3, seed: float, deep: float) -> void:
+		var sts := []
+		for i in 8:
+			var t := i / 7.0
+			var wob := 0.0022 * sin(t * 9.0 + seed * 40.0) + 0.0012 * sin(t * 23.0 + seed * 17.0)
+			var end := 0.86 if i == 0 or i == 7 else 1.0
+			sts.append([a.lerp(b, t) + side * wob * 0.7, (bw - 0.0015 - 0.0014 * sin(t * 13.0 + seed * 9.0)) * end, deep * (0.97 + 0.03 * sin(t * 7.0 + seed * 21.0)) * end, _col(DRIFT.lerp(DRIFT_D, 0.18 + 0.16 * sin(t * 5.0 + seed * 30.0)), 0.55)])
+		TS._loft(w, sts, side, _col(DRIFT, 0.55), 0.24, 3, 16, Callable(), seed)
+	for s: float in [-1.0, 1.0]:
+		var y := sz.y * 0.5 + s * (sz.y * 0.5 - fw * 0.5)
+		board.call(Vector3(-sz.x * 0.5 + 0.001, y, 0), Vector3(sz.x * 0.5 - 0.001, y, 0), Vector3.UP, 0.36 + 0.2 * s, hd)
+		var x := s * (sz.x * 0.5 - fw * 0.5 - 0.012)
+		board.call(Vector3(x, fw - 0.004, 0.0), Vector3(x, sz.y - fw + 0.004, 0.0), Vector3.RIGHT, 0.62 + 0.21 * s, hd * 0.93)
+	var rope := FK.s(k, "x_rope")
+	var hemp := _col(Color(0.8, 0.68, 0.47), 0.05)
+	var r := 0.0036
+	var hoop := func(c: Vector3, ax: Vector3, hw: float, dz: float, skew: float) -> void:   # (a turn of rope round a board: ax the way it is wide)
+		var pts := []
+		for q: Array in outline(hw * 2.0, dz * 2.0, 0.008, 2, 3):
+			var p: Vector2 = q[0]
+			pts.append(c + ax * p.x + Vector3(0, 0, p.y) + ax.cross(Vector3.BACK) * skew * p.x / hw)
+		cord(rope, pts, r, hemp, ax.cross(Vector3.BACK), 5)
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			var x := sx * (sz.x * 0.5 - fw * 0.5 - 0.012)
+			var y := sz.y * 0.5 + sy * (sz.y * 0.5 - fw * 0.5)
+			for i in 3:
+				hoop.call(Vector3(x, y - sy * (fw * 0.5 + 0.006 + i * r * 1.95), 0), Vector3.RIGHT, bw + r * 0.6, hd * 0.93 + r * 0.7, 0.002 * sx)
+			for i in 3:
+				hoop.call(Vector3(x - sx * (fw * 0.5 + 0.0055 + i * r * 1.95), y, 0), Vector3.UP, bw + r * 0.6, hd + r * 0.7, 0.002 * sy)
+	# a scallop shell on the bottom board, and a smaller one leaning on it
+	var sh := FK.s(k, "x_stoneware")
+	_scallop(sh, Transform3D(Basis(Vector3.BACK, 0.3), Vector3(sz.x * 0.2, fw * 0.34, hd - 0.001)), 0.026, Color(0.93, 0.72, 0.6))
+	_scallop(sh, Transform3D(Basis(Vector3.BACK, -0.5), Vector3(sz.x * 0.2 + 0.034, fw * 0.3, hd - 0.001)), 0.016, Color(0.94, 0.88, 0.78))
+
+
+# A scallop lying on a face (+z), its hinge at the origin, opening up +y: ribbed, ringed, with its two little ears.
+static func _scallop(st: SurfaceTool, xf: Transform3D, r: float, col: Color) -> void:
+	FK.into(st, xf, func(t: SurfaceTool) -> void:
+		skin(t, 5, 28, func(i: int, j: int) -> Array:
+			var f := i / 5.0
+			var a := lerpf(0.42, PI - 0.42, j / 28.0)
+			var rib := 0.5 + 0.5 * cos(j * PI)
+			var rr := r * f * (0.92 + 0.08 * sin(a) + 0.05 * rib * f)
+			var up := r * 0.34 * sin(PI * minf(f * 0.62 + 0.2, 1.0)) * pow(sin((a - 0.42) / (PI - 0.84) * PI), 0.5) * (1.0 if f < 0.99 else 0.0)
+			return [Vector3(cos(a) * rr, sin(a) * rr, up + r * 0.05 * rib * f + 0.0004), col.darkened(0.16 * (1.0 - rib) * f + 0.1 * float(i % 2)).lerp(Color.WHITE, 0.3 * (1.0 - f)), Vector2(j / 28.0, f)], Vector3.BACK, 0.4)
+		for s: float in [-1.0, 1.0]:
+			skin(t, 1, 1, func(i: int, j: int) -> Array:
+				return [Vector3(s * r * (0.02 + 0.34 * j), r * (0.02 + 0.2 * i * (0.6 + 0.4 * j)), r * 0.12 * (1.0 - j) + 0.0004), col.lightened(0.15), Vector2(i, j)], Vector3.BACK, 0.4))
+
+
+# A gilt boss: a ring of petals round a bead, on a face (+z).
+static func _boss(k: Dictionary, at: Vector3, r: float, h: float) -> void:
+	FK.into(FK.s(k, "h_gilt"), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), at), func(t: SurfaceTool) -> void:
+		var low := _col(G.darkened(0.3), 0.0)
+		var hi := _col(G, 0.0)
+		FK.turn(t, [[r * 1.02, -h * 0.3, low], [r, h * 0.12, low], [r * 0.86, h * 0.42, hi], [r * 0.58, h * 0.36, low], [r * 0.42, h * 0.5, hi], [r * 0.36, h * 0.86], [r * 0.2, h * 1.02], [0.0, h * 1.08]], 36, 0.4,
+				func(v: float, a: float) -> float: return 1.0 - 0.26 * pow(0.5 + 0.5 * cos(a * 6.0), 2.0) * smoothstep(0.75, 0.35, v)))
+
+
+# A small spray of leaves over a mitre: one down each rail, one out to the corner, a bead where they meet.
+static func _spray(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: float, i: int, big: float) -> void:
+	var st := FK.s(k, "h_gilt")
+	var sx := 1.0 if i % 3 == 0 else -1.0
+	var sy := 1.0 if i < 2 else -1.0
+	var c := mid + Vector3(sx * (half.x + fw * 0.44), sy * (half.y + fw * 0.44), d * 0.82)
+	_leaf(st, c, Vector3(-sx, 0, 0), Vector3(0, -sy, 0), fw * 1.02 * big, fw * 0.4 * big, d * 0.15, 0.2, 10, 4)
+	_leaf(st, c, Vector3(0, -sy, 0), Vector3(-sx, 0, 0), fw * 1.02 * big, fw * 0.4 * big, d * 0.15, 0.5, 10, 4)
+	_leaf(st, c, Vector3(sx, sy, 0).normalized(), Vector3(sx, -sy, 0).normalized(), fw * 0.5, fw * 0.36, d * 0.1, 0.8, 8, 4)
+	_leaf(st, c, Vector3(-sx, -sy, 0).normalized(), Vector3(sx, -sy, 0).normalized(), fw * 0.46, fw * 0.34, d * 0.02, 0.6, 8, 4)
+	FK.into(st, Transform3D(Basis(), c + Vector3(0, 0, d * 0.07)), func(t: SurfaceTool) -> void:
+		FK.egg(t, Vector3(fw * 0.1, fw * 0.1, d * 0.09), _col(G, 0.0), 5, 10, 0.6))
+
+
+# A carved shell on a rail, opening along `out`, a leaf curling away on either side of it.
+static func _cartouche(st: SurfaceTool, at: Vector3, out: Vector3, r: float, h: float) -> void:
+	var side := out.cross(Vector3.BACK).normalized()
+	for i in 9:
+		var a := lerpf(-1.32, 1.32, i / 8.0)
+		var dir := out * cos(a) + side * sin(a)
+		var l := r * (0.84 + 0.16 * cos(a))
+		var lift := func(f: float) -> Vector3: return at + dir * l * f + Vector3(0, 0, h * (0.35 + 0.65 * sin(PI * minf(f * 0.8 + 0.1, 1.0))))
+		TS._loft(st, [[lift.call(0.1), r * 0.035, h * 0.22], [lift.call(0.6), r * 0.105, h * 0.3], [lift.call(0.92), r * 0.12, h * 0.26], [lift.call(1.03), r * 0.05, h * 0.1]],
+				dir.cross(Vector3.BACK).normalized(), _col(G if i % 2 == 0 else G.darkened(0.12), 0.0), 1.0, 2, 7, Callable(), 0.2 + 0.07 * i)
+	for s: float in [-1.0, 1.0]:
+		_leaf(st, at + side * s * r * 0.3 - out * r * 0.05 + Vector3(0, 0, h * 0.35), side * s, out, r * 1.5, r * 0.55, h * 0.55, 0.3)
+	FK.into(st, Transform3D(Basis(), at + Vector3(0, 0, h * 0.75)), func(t: SurfaceTool) -> void:
+		FK.egg(t, Vector3(r * 0.17, r * 0.17, h * 0.42), _col(G, 0.0), 6, 12, 0.6))
+
+
+# Behind a standing frame: a tapered strut on a brass hinge, a ribbon that stops it opening too far.
+static func _strut(k: Dictionary, xf: Transform3D, sz: Vector2, d: float) -> void:
+	var w := FK.s(k, "h_wood")
+	var br := FK.s(k, "x_coin")
+	var top: Vector3 = xf * Vector3(0, sz.y * 0.22, -d * 0.5 - 0.006)
+	var foot := Vector3(0, 0.0, top.z - sz.y * 0.36)
+	var dir := (top - foot).normalized()
+	var wide := minf(0.07, sz.x * 0.2)
+	var l := top.distance_to(foot)
+	var back := Vector3.RIGHT.cross(dir)   # (out through the strut's front face)
+	var bas := Basis(Vector3.RIGHT, dir, back)
+	var cut := []   # its outline: narrow at the hinge, a waist, two feet with an arch between them
+	for p: Array in [[-0.5, 0.0], [-0.44, 0.12], [-0.31, 0.4], [-0.27, 0.7], [-0.3, 0.985], [0.3, 0.985], [0.27, 0.7], [0.31, 0.4], [0.44, 0.12], [0.5, 0.0], [0.27, 0.0], [0.16, 0.055], [-0.16, 0.055], [-0.27, 0.0]]:
+		cut.append(Vector2(p[0] * wide, p[1] * l))
+	var tmp := {}
+	FK.into(FK.s(tmp, "w"), Transform3D(bas, foot + Vector3(0, 0.001, 0)), func(t: SurfaceTool) -> void: TS._board(t, crisp(cut, 0.0048), [], 0.0052, _col(WALNUT, 0.75)))
+	bent(w, func(t: SurfaceTool) -> void: FK.into(t, Transform3D(), func(q: SurfaceTool) -> void: _pour(q, tmp["w"])),
+			func(p: Vector3, u: Vector2, c: Color) -> Array: return [p, Vector2(u.y, u.x), c])   # (its grain runs up it)
+	# the hinge: a leaf on the frame, one on the strut, the barrel between them, four screws
+	var hx := wide * 0.42
+	plank(br, xf * Vector3(0, sz.y * 0.22 + 0.0165, -d * 0.5 - 0.0006), Vector3(hx * 2.0, 0.021, 0.0018), 0.0005, BRASS, 0, 0.3, xf.basis)
+	turned(br, top - Vector3(hx + 0.002, 0, 0) + back * -0.001, Vector3.RIGHT, [[0.0, 0.0, BRASS], [0.0036, 0.0], [0.0036, hx * 2.0 + 0.004], [0.0, hx * 2.0 + 0.004]], 10, 0.4, 1)
+	plank(br, foot + dir * (l - 0.0165) + back * -0.0062, Vector3(hx * 2.0, 0.021, 0.0018), 0.0005, BRASS, 0, 0.6, bas)
+	for s: float in [-1.0, 1.0]:
+		nail(br, xf * Vector3(s * hx * 0.6, sz.y * 0.22 + 0.0175, -d * 0.5 - 0.0016), xf.basis * Vector3.FORWARD, 0.0032, BRASS.darkened(0.12))
+		nail(br, foot + dir * (l - 0.0175) + back * -0.0072 + Vector3(s * hx * 0.6, 0, 0), -back, 0.0032, BRASS.darkened(0.12))
+	# the ribbon
+	var a: Vector3 = xf * Vector3(0, -sz.y * 0.26, -d * 0.5 + 0.001)
+	var b := foot + dir * l * 0.34 + back * 0.004
+	var rib := FK.s(k, "x_cloth")
+	skin(rib, 8, 2, func(i: int, j: int) -> Array:
+		var t := i / 8.0
+		return [a.lerp(b, t) + Vector3((j - 1) * 0.0055, -0.012 * sin(PI * t), 0), Color(0.55, 0.13, 0.13), Vector2((j - 1) * 0.0055, t * a.distance_to(b))], Vector3.UP, 0.4)
+
+
+# Everything built into `from`, corner for corner.
+static func _pour(dst: SurfaceTool, from: SurfaceTool) -> void:
+	var arr := from.commit_to_arrays()
+	var g: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+	for i in arr[Mesh.ARRAY_VERTEX].size():
+		dst.set_smooth_group(int(g[i].x))
+		dst.set_uv2(g[i])
+		dst.set_uv(arr[Mesh.ARRAY_TEX_UV][i])
+		dst.set_color(arr[Mesh.ARRAY_COLOR][i])
+		dst.add_vertex(arr[Mesh.ARRAY_VERTEX][i])
 
 
 # The profile swept round the opening, mitred at its corners.
@@ -533,16 +819,29 @@ static func _moulding(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: 
 		var pts := []
 		for q: Array in bd[3]:
 			pts.append(Vector2(q[0] * fw, q[1] * d))
-		if pts.size() > 3:
+		if pts.size() > 3 and bd[0] != "ripple":
 			pts = _curve2(pts, 3)
 		var len := [0.0]
 		for i in range(1, pts.size()):
 			len.append(float(len[i - 1]) + (pts[i] as Vector2).distance_to(pts[i - 1]))
 		var total: float = len[len.size() - 1]
 		var gilt: bool = bd[0] == "h_gilt"
+		var paint: bool = bd[0] == "h_paint"
 		for side in 4:
-			var st := FK.s(k, bd[0])
-			FK.grp(st, fposmod(0.17 + 0.23 * side + (0.0 if gilt else 0.0), 1.0))
+			var st := FK.s(k, "h_gilt" if gilt else "h_wood")
+			var sd := fposmod(0.17 + 0.23 * side, 1.0) + (PAINTED if paint else 0.0)
+			if bd[0] == "ripple":   # (cut in waves along the rail, dying away at the band's edges)
+				var a0: Vector3 = corner.call(side, pts[0])
+				var a1: Vector3 = corner.call(side + 1, pts[0])
+				var waves := int(roundf(a0.distance_to(a1) / float(bd[4])))
+				var m := pts.size() - 1
+				skin(st, waves * 2, m, func(i: int, j: int) -> Array:
+					var t := i / float(waves * 2)
+					var p: Vector3 = (corner.call(side, pts[j]) as Vector3).lerp(corner.call(side + 1, pts[j]), t)
+					var hump := sin(PI * j / m)
+					return [p + Vector3(0, 0, (0.0022 if i % 2 == 1 else 0.0) * hump), _col((bd[1] as Color).lightened(0.05 if i % 2 == 1 else 0.0), lerpf(1.0, bd[2], hump if i % 2 == 1 else 0.0)), Vector2((p - mid).dot(runs[side]), across + float(len[j]))], Vector3.BACK, sd)
+				continue
+			FK.grp(st, sd)
 			for i in pts.size() - 1:
 				var q := []
 				for v: Array in [[side, i], [side + 1, i], [side + 1, i + 1], [side, i + 1]]:
@@ -552,7 +851,7 @@ static func _moulding(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: 
 					q.append([p, _col(bd[1], bd[2]), uv])
 				var n: Vector2 = ((pts[i + 1] as Vector2) - pts[i]).orthogonal()
 				n = -n if n.y < 0.0 or (is_zero_approx(n.y) and n.x < 0.0) else n
-				if is_zero_approx((pts[i + 1] as Vector2).x - (pts[i] as Vector2).x):   # (a step: up faces the picture, down faces out)
+				if absf((pts[i + 1] as Vector2).x - (pts[i] as Vector2).x) < 0.12 * absf((pts[i + 1] as Vector2).y - (pts[i] as Vector2).y):   # (a step: up faces the picture, down faces out)
 					n = Vector2(-1.0 if (pts[i + 1] as Vector2).y > (pts[i] as Vector2).y else 1.0, 0.0)
 				FK.quad(st, q[0], q[1], q[2], q[3], (outs[side] as Vector3) * n.x + Vector3.BACK * n.y)
 		across += total
@@ -570,9 +869,9 @@ static func _curve2(pts: Array, n: int) -> Array:
 
 
 # Behind: the rails' raw backs, a board let in between them, held by turned brass clips; a cord to hang it by.
-static func _frame_back(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: float) -> void:
+static func _frame_back(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: float, wood: Color) -> void:
 	var st := FK.s(k, "h_wood")
-	var raw := _col(WALNUT.lightened(0.12), 1.0)
+	var raw := _col(wood, 1.0)
 	var at := func(h: Vector2, z: float) -> Array:
 		return [mid + Vector3(-h.x, -h.y, z), mid + Vector3(h.x, -h.y, z), mid + Vector3(h.x, h.y, z), mid + Vector3(-h.x, h.y, z)]
 	var lap := half + Vector2(0.012, 0.012)
@@ -601,7 +900,7 @@ static func _canvas(k: Dictionary, c: Vector3, half: Vector2, spec: Array, bas :
 	var st := FK.s(k, "h_cloth:Picture")
 	var mid: Vector2 = spec[3]
 	var hv: float = spec[4] * 0.5
-	var hu := hv * half.x / half.y
+	var hu := hv * half.x / half.y * (1.2 if spec[1] == "angel" else 1.0)   # (her portrait is 5 wide to 6 high, the rest square)
 	if hu > 0.5:
 		hv *= 0.5 / hu
 		hu = 0.5
@@ -633,14 +932,14 @@ static func _corner(k: Dictionary, mid: Vector3, half: Vector2, fw: float, d: fl
 
 
 # One carved leaf lying on a face (+z), from `at` along `way`: lobed edges, a deep midrib, its tip curling up.
-static func _leaf(st: SurfaceTool, at: Vector3, way: Vector3, side: Vector3, l: float, wd: float, h: float, seed: float) -> void:
+static func _leaf(st: SurfaceTool, at: Vector3, way: Vector3, side: Vector3, l: float, wd: float, h: float, seed: float, rows := 14, cols := 6) -> void:
 	var s := way.cross(Vector3.BACK).normalized()
 	if s.dot(side) < 0.0:
 		s = -s
 	var hand := way.cross(s).z > 0.0
-	FK.sheet(st, 14, 6, func(i: int, j: int) -> Array:
-		var t := i / 14.0
-		var x := j / 3.0 - 1.0
+	FK.sheet(st, rows, cols, func(i: int, j: int) -> Array:
+		var t := float(i) / rows
+		var x := 2.0 * j / cols - 1.0
 		var lobe := 0.7 + 0.3 * pow(absf(sin(t * PI * 3.5)), 0.7)
 		var hw := wd * 0.5 * pow(sin(PI * pow(clampf(t * 0.94 + 0.06, 0.0, 1.0), 0.72)), 0.8) * lobe
 		var bow := l * 0.05 * sin(t * PI * 1.3)
