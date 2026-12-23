@@ -12,6 +12,8 @@
 		{"type": "prop", "prop": "furniture/bed_double_A", "pos": [0, 0, -17]},
 		{"type": "prop", "prop": "furniture/couch", "pos": [0, 0, -21]},
 		{"type": "prop", "prop": "books", "pos": [0, 0, -25]},
+		{"type": "prop", "prop": "crate", "pos": [-15, 0, -9]},
+		{"type": "prop", "prop": "restaurant/oven", "pos": [-15, 0, -21]},
 		{"type": "prop", "prop": "restaurant/oven", "pos": [0, 0, -29]}
 	]
 }

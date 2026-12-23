@@ -4034,6 +4034,7 @@ func _end_round(message: String) -> void:
 func _on_bot_caught(bot) -> void:
 	_play("caught")
 	if is_instance_valid(bot):
+		spare(bot)
 		demon_explosion(bot.global_position)
 		powerups.demon_caught(bot.global_position)
 	bots_left -= 1
@@ -4773,6 +4774,7 @@ func _practice_kaboom() -> void:
 		return
 	var pos := player.global_position
 	var view: Transform3D = player.pivot.global_transform
+	spare(player)
 	kaboom_fx(pos)
 	demon_explosion(pos)
 	player.fuse_lit = false
@@ -5475,6 +5477,7 @@ func _can_see(a: Node3D, b: Node3D) -> bool:
 
 
 func _affect_demon(node: Node3D, target: Vector3, hatred_drain: float, lockout: float, label: String) -> void:
+	spare(node)   # (on their way there: the blast of what hit them doesn't send them off as well)
 	if node is BotDemon:
 		_set_bot_down(node, target)
 	elif net:
@@ -5662,6 +5665,9 @@ func give_powerup(user_key: int, kind: String, where: Vector3) -> void:
 	if user_key < 0:
 		return   # a practice test demon walked over it
 	if kind == "fire_burst":
+		for e in team_entries():
+			if e[0] == user_key:
+				spare(e[1])   # (it throws everything round them, not them)
 		broadcast_fx("fire_burst", [where])
 		var burned := 0
 		for e in team_entries():
@@ -6305,16 +6311,25 @@ func bump(thing: Node, push: Vector3, by: Node) -> void:
 	if thing.is_in_group("prop") and thing.has_meta("prop_index"):
 		knock_prop(int(thing.get_meta("prop_index")), push * (PropLib.angel_shove(str(thing.get_meta("prop_type", ""))) if by_angel else 1.0))
 		return
+	var form := _loose_form(thing)
+	if form == "" or thing == by:
+		return
+	_shove_disguise(thing, push * (PropLib.angel_shove(form) if by_angel else 1.0))
+
+
+# What loose prop somebody looks like, "" if they don't (a demon disguised as a fixed-in-place prop doesn't budge either).
+func _loose_form(thing: Node) -> String:
 	var form := ""
 	for field in ["form", "prop_type", "possessed_type"]:   # (someone else, a practice bot, or us)
 		if thing.get(field) != null:
 			form = str(thing.get(field))
 			break
-	if form in ["", "<null>"] or not PropLib.TYPES.has(form) or PropLib.is_fixed(form):
-		return   # (a demon disguised as a fixed-in-place prop doesn't budge either)
-	if thing == by:
-		return
-	push = (push * (PropLib.angel_shove(form) if by_angel else 1.0)).limit_length(30.0)   # (as knock_prop)
+	return "" if form in ["", "<null>"] or not PropLib.TYPES.has(form) or PropLib.is_fixed(form) else form
+
+
+# Host / practice: off goes somebody disguised as a loose prop, by the prop's own code.
+func _shove_disguise(thing: Node, push: Vector3) -> void:
+	push = push.limit_length(30.0)   # (as knock_prop)
 	if thing is BotDemon:
 		thing.lie_still()
 		Knock.on(self, thing, -1, true).hit(push)
@@ -6838,20 +6853,48 @@ func _boot_prop(user: Node3D, dir: Vector3, reach: float, strength: float) -> vo
 
 
 # Everyone runs this from the same blast, so every screen shoves the same props
-# the same way (like the vortex). Nearer = harder.
+# the same way (like the vortex). Nearer = harder. The host (or practice) sends off whoever hides as one.
 func _blast_props(center: Vector3, radius: float, strength: float) -> void:
 	for i in props.size():
 		var prop = props[i]
 		if not is_instance_valid(prop) or not prop.is_in_group("prop"):
 			continue
-		var off: Vector3 = prop.global_position - center
-		var flat := Vector3(off.x, 0.0, off.z)
-		var d := flat.length()
-		if d > radius or absf(off.y) > 3.0:
+		var push := _blast_push(prop.global_position - center, radius, strength)
+		if push != Vector3.ZERO:
+			Knock.on(self, prop, i).hit(push)
+	if is_authority():
+		_blast_disguises(center, radius, strength)
+
+
+# What a blast does to a prop standing `off` from it: nothing out of its reach.
+static func _blast_push(off: Vector3, radius: float, strength: float) -> Vector3:
+	var flat := Vector3(off.x, 0.0, off.z)
+	var d := flat.length()
+	if d > radius or absf(off.y) > 3.0:
+		return Vector3.ZERO
+	var dir := flat / d if d > 0.05 else Vector3.RIGHT
+	var power := strength * (1.0 - d / radius * 0.7)
+	return dir * power + Vector3.UP * power * 0.4
+
+
+# Host / practice: a blast sends a disguised demon off as it does the real prop (Dec 22: the real ones flew, and the one
+# thing left standing was the demon). Not whoever set it off, nor anybody the same blow has just hurt and thrown (spare).
+func _blast_disguises(center: Vector3, radius: float, strength: float) -> void:
+	var them := demon_targets()
+	if mode == "practice" and role == "demon":
+		them.append(player)
+	for d in them:
+		if not is_instance_valid(d) or int(d.get_meta("spared", -1)) == Engine.get_physics_frames() or _loose_form(d) == "":
 			continue
-		var dir := flat / d if d > 0.05 else Vector3.RIGHT
-		var power := strength * (1.0 - d / radius * 0.7)
-		Knock.on(self, prop, i).hit(dir * power + Vector3.UP * power * 0.4)
+		var push := _blast_push(d.global_position - center, radius, strength)
+		if push != Vector3.ZERO:
+			_shove_disguise(d, push)
+
+
+# Leave them out of the blasts of this very moment.
+func spare(who: Node) -> void:
+	if is_instance_valid(who):
+		who.set_meta("spared", Engine.get_physics_frames())
 
 
 # A one-off sound from a spot in the world (heard louder up close), no shared random numbers.

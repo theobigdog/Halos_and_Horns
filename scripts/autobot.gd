@@ -270,6 +270,8 @@ func _shove_probe(p) -> void:
 	if _shove_n < 0 or (_shove_from > 0.0 and now - _shove_from > SHOVE_FOR):
 		for who: String in _shove_seen:
 			print("shove-seen %d %s %s " % [_shove_n, list[_shove_n].split(":")[0], who], _shove_sums(_shove_seen[who]))
+		if _shove_n < 0 and main.net.is_host:   # (the first smite makes its bell, and everything stands still for that: not during a look)
+			main.broadcast_fx("smite", [Vector3(16.0, 0.0, 30.0)])
 		_shove_n += 1
 		_shove_from = 0.0
 		_shove_seen = {"real": [], "disguise": []}
@@ -293,7 +295,10 @@ func _shove_probe(p) -> void:
 		if t > SHOVE_EVERY * _shove_n + 1.8 and (hunting or _shove_n < last):
 			_shove_did = _shove_n
 			var push := Vector3(float(one[1]) * (1.0 if _shove_n % 2 == 0 else -1.0), 0.0, 0.0)
-			if _shove_n < last:
+			if one[1] == "blast":   # (a smite a step to one side of each: it hurts nobody here, only its blast counts)
+				for it: Node3D in [main.props[_shove_n], demon]:
+					main.broadcast_fx("smite", [it.global_position - Vector3(1.5, 0.0, 0.0)])
+			elif _shove_n < last:
 				main.bump(main.props[_shove_n], push, null)
 				main.bump(demon, push, null)
 			else:
@@ -323,8 +328,9 @@ func _shove_probe(p) -> void:
 		seen.append([now, Transform3D(b, at)])
 
 
-# From when it first stirred: how far along the floor its middle got, how far up at most, how long it moved, how far it
-# ended turned; and how far along it was every tenth of a second.
+# From when it first stirred: how far along the floor its middle got, how far up at most, how long until it was within 5 mm
+# of where it stayed, how far it ended turned; and how far along it was every tenth of a second. (Not the last picture it
+# moved a millimeter in: the real one goes a physics step at a time, one from over the network a little every picture.)
 func _shove_sums(seen: Array) -> String:
 	if seen.is_empty():
 		return "nothing"
@@ -335,6 +341,7 @@ func _shove_sums(seen: Array) -> String:
 	var way := []
 	var far := 0.0
 	var last := at0
+	var rest: Vector3 = (seen[-1][1] as Transform3D).origin
 	for s: Array in seen:
 		var xf: Transform3D = s[1]
 		far = Vector2(xf.origin.x - at0.origin.x, xf.origin.z - at0.origin.z).length()
@@ -343,7 +350,7 @@ func _shove_sums(seen: Array) -> String:
 		if from < 0.0:
 			continue
 		up = maxf(up, xf.origin.y - at0.origin.y)
-		if xf.origin.distance_to(last.origin) > 0.001:
+		if xf.origin.distance_to(rest) > 0.005:
 			until = s[0]
 		last = xf
 		while way.size() < 20 and float(s[0]) - from >= way.size() * 0.1:
