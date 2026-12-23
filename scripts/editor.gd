@@ -514,7 +514,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			n.add_child(main.make_water(p))
 		"ground":
 			var gbn := GroundBlock.from_piece(p)
-			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"])
+			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), map["terrain"] if _pull_land.is_empty() else _pull_land)
 			n.add_child(gbn)
 		"building":
 			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
@@ -1734,7 +1734,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			p["pos"] = [snappedf(mid.x, 0.001), snappedf(mid.y, 0.001), snappedf(mid.z, 0.001)]
 			if gcell > 0.0:
 				p["cells"] = _cells_resized(str(_drag_piece["cells"]), ai, _ext_side, roundi(length / gcell))
-			_refresh_piece(selected)
+			_refresh_pulled(selected)
 			if turn:
 				var run := clampf(snappedf(absf(lat) - width * 0.5, step), min_len, 200.0)
 				if soft_kind in GroundBlock.SOFT:   # (no longer than one may be, or it would come away from the corner)
@@ -1809,7 +1809,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			if p["type"] == "ground":   # (Dec 21: no bigger while pulled than the map keeps it, MapData.clean; it was built up to
 				s = s.clamp(Vector3.ONE * 0.1, Vector3.ONE * 200.0)   # 400 m every mouse move, and snapped back on letting go)
 			p["size"] = [s.x, s.y, s.z]
-			_refresh_piece(selected)
+			_refresh_pulled(selected)
 			# The rest of the selection grows and shrinks with it (Sara, Nov 28: "select multiple structure items
 			# at once to move or resize all together"): each by the same amount on each axis, and each keeping
 			# its place in the whole, measured out from the piece being resized.
@@ -1835,7 +1835,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 					if mq["type"] == "ground":
 						ms = ms.clamp(Vector3.ONE * 0.1, Vector3.ONE * 200.0)   # (as above)
 					mq["size"] = [snappedf(ms.x, 0.001), snappedf(ms.y, 0.001), snappedf(ms.z, 0.001)]
-				_refresh_piece(m)
+				_refresh_pulled(m)
 	_sync_inspector()
 
 
@@ -1968,6 +1968,7 @@ func _end_drag(keep: bool) -> void:
 		if pulled:
 			members = mates   # (its group is still selected with it)
 		_say("Canceled.", 1.5)
+	_finish_pulled()   # (a corner piece)
 	_sync_inspector()
 	_after_change()
 
@@ -2398,7 +2399,7 @@ func _put_corner(q: Dictionary) -> void:
 		nodes.append(_make_node(piece(k), k))
 	else:
 		map["pieces"][k] = _cleaned_piece(q)
-		_refresh_piece(k)
+		_refresh_pulled(k)
 
 
 # ...or take it out again (the mouse swung back in line).
@@ -3713,6 +3714,7 @@ func apply_remote(ops: Array) -> void:
 	if si != selected:
 		if si < 0:
 			drag = ""
+			_finish_pulled()   # (what was pulled along with it)
 			_say("Someone removed the piece you had selected.", 3.0)
 		select(si)
 	elif selected >= 0:
@@ -4154,10 +4156,89 @@ func _bend_moving() -> void:
 	var bent := false
 	for i in [selected] + _member_start.keys():
 		if i >= 0 and i < map["pieces"].size() and piece(i).get("type") == "ground":
-			_refresh_piece(i)
+			_refresh_pulled(i)
 			bent = true
 	if bent:
 		_bend_next = Time.get_ticks_msec() + BEND_EVERY_MS
+
+
+# A ground piece made again while the mouse has hold of it. Bending a big one over hills takes 1.4 s at 200 m, cutting out
+# one with ragged or rounded edges 1 s at 100 m, and the game stood still for that at every move of the mouse (audit,
+# Dec 22). So one that would take longer than PULL_MS is drawn roughly: its edges plain, bent over a coarser copy of the
+# land. Letting go makes it properly (_end_drag): what the map gets is the same as ever.
+const PULL_MS := 80.0          # the longest one move of the mouse may take, about (a first guess; 150 at 200 m)
+const ROUGH_STEPS := [2.0, 3.0, 4.0]   # metres between the coarser land's heights (4 is the most terrain.gd takes)
+var _pull_slow := 1.0          # how much longer than _pull_ms says it took of late (it was measured on a quick PC)
+var _pull_land := {}           # the land to bend over instead of the map's, for the piece being made
+var _rough_lands := {}         # step -> [the land it was made from, the coarser one]
+
+
+# About how long a block takes to make, in ms: cutting its edges out, and bending it over land with heights every `step` m.
+func _pull_ms(p: Dictionary, step: float) -> float:
+	var size := MapData.vec(p["size"])
+	var ragged := float(p.get("edge", 0.0)) > 0.0
+	var ms := size.x * size.z * 0.11 if ragged or float(p.get("smooth", 0.0)) > 0.0 else 0.0
+	if step > 0.0:
+		ms += 0.6 * pow(size.x * size.z / (step * step), 0.7) * (3.5 if ragged else 1.0)
+	return ms
+
+
+func _refresh_pulled(i: int) -> void:
+	if i < 0 or i >= nodes.size() or piece(i).get("type") != "ground":
+		_refresh_piece(i)
+		return
+	var p := piece(i)
+	var land: Dictionary = map["terrain"]
+	var ms := _pull_ms(p, float(land.get("step", 0.0)))
+	var rough := ms * _pull_slow > PULL_MS
+	if rough:
+		p = p.duplicate()
+		p.erase("edge")
+		p.erase("smooth")
+		if not land.is_empty():
+			var step := float(land["step"])
+			for s: float in ROUGH_STEPS:
+				if _pull_ms(p, step) * _pull_slow > PULL_MS and s > step:
+					step = s
+			ms = _pull_ms(p, step)
+			if step > float(land["step"]):
+				_pull_land = _rough_land(step)
+	var t := Time.get_ticks_usec()
+	if is_instance_valid(nodes[i]):
+		nodes[i].free()
+	nodes[i] = _make_node(p, i)
+	if ms > 5.0:
+		_pull_slow = lerpf(_pull_slow, clampf((Time.get_ticks_usec() - t) / 1000.0 / ms, 0.3, 4.0), 0.3)
+	_pull_land = {}
+	if rough:
+		nodes[i].set_meta("rough", true)
+
+
+# Whatever a pull left drawn roughly, made properly.
+func _finish_pulled() -> void:
+	for k in nodes.size():
+		if is_instance_valid(nodes[k]) and nodes[k].has_meta("rough"):
+			_refresh_piece(k)
+
+
+# The map's land with its heights taken only every `step` metres.
+func _rough_land(step: float) -> Dictionary:
+	var land: Dictionary = map["terrain"]
+	if _rough_lands.has(step) and _rough_lands[step][0] == land["h"]:
+		return _rough_lands[step][1]
+	var h := Drape.heights(land)
+	var n := ceili((int(land["n"]) - 1) * float(land["step"]) / step) + 1
+	var from := -(n - 1) * step * 0.5
+	var few := PackedFloat32Array()
+	for j in n:
+		for k in n:
+			few.append(Terrain.height_at(land, h, from + k * step, from + j * step))
+	var out := land.duplicate()
+	out["n"] = n
+	out["step"] = step
+	out["h"] = Terrain.pack(few)
+	_rough_lands[step] = [land["h"], out]
+	return out
 
 
 func _ghostify(n: Node3D) -> void:
