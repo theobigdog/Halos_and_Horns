@@ -29,12 +29,13 @@ const Models = preload("res://scripts/models.gd")
 const KNOWN = preload("res://tests/faces_known.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const Ties = preload("res://tests/tie_check.gd")   # (faces at 45 degrees whose shader can't decide which way they look: Dec 22)
 # world-border rows, normal and "+rough" (Dec 21); their looks are lengths of run, each a different row of houses
 const ROWS := ["border:border_cottages", "border:border_cottages+rough", "border:border_houses+rough"]
 const ROW_LENGTHS := [12.0, 20.0, 31.0, 13.0]
 
 const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", "demon_school", "ruin",
-		"cottage", "townhouse", "shop", "barn", "tavern", "computer_shop", "pawn_shop", "forge", "laundromat", "crooked_crypt", "cloister", "lighthouse", "darkhouse", "halo_cafe", "butcher_shop",
+		"cottage", "townhouse", "shop", "barn", "tavern", "log_lodge", "computer_shop", "pawn_shop", "forge", "laundromat", "crooked_crypt", "cloister", "lighthouse", "darkhouse", "halo_cafe", "butcher_shop",
 		"hell_gate", "pearly_gates",   # (Dec 20: the two gates, solid but walked through)
 		"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles",
 		"sconce_medieval_mirror",
@@ -96,8 +97,12 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"disco_ball_stand", "hook_bracket", "hook_ceiling", "hook_coat", "hook_rail", "hook_wall", "power_pull_medieval",
 		"power_wheel_medieval", "power_wheel_modern", "outhouse",   # (outhouse: Dec 21)
 		"hoop_wall", "hoop_pole",   # (Dec 21: hoops.gd)
+		"volley_net", "volley_sand", "volley_gym",   # (Dec 22: volley_net.gd)
+		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5",   # (Dec 22: street_lamps.gd)
+		"firepit_stone", "firepit_paver", "firepit_bowl",   # (Dec 22: firepit.gd)
 		"swamp_stump", "bone_rib", "bone_ribcage", "bone_spine", "bone_skull", "bone_heap",   # (Dec 22: swamp_pieces.gd, sculpted meshes)
-		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump"]
+		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump",
+		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall"]   # (Dec 23)
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)
@@ -106,6 +111,10 @@ const PROPS := [
 		"prop:med_workbench", "prop:med_candles", "prop:med_banner", "prop:med_tankard", "prop:med_scarecrow", "prop:med_churn",
 		"prop:med_wheel", "prop:med_throne", "prop:outhouse_prop", "prop:powder_keg",   # (the outhouse and the keg: Dec 21)
 		"prop:sport_basketball", "prop:sport_beachball", "prop:sport_bicycle", "prop:sport_tricycle",   # (Dec 21: sports_props.gd)
+		"prop:winter_present_box", "prop:winter_present_tall", "prop:winter_present_flat", "prop:winter_present_round", "prop:winter_sled",   # (Dec 23)
+		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
+		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",
+		"prop:yard_umbrella_red", "prop:yard_umbrella_rainbow", "prop:yard_chair_black", "prop:yard_chair_black#1",   # (#1: folded)
 		# (Dec 20: the tools, tool_props.gd)
 		"prop:tool_axe_felling", "prop:tool_axe_medieval", "prop:tool_axe_maul", "prop:tool_axe_block", "prop:tool_hammer_claw",
 		"prop:tool_hammer_sledge", "prop:tool_hammer_smith", "prop:tool_hammer_mallet", "prop:tool_pickaxe", "prop:tool_pickaxe_medieval",
@@ -143,7 +152,7 @@ const PROPS := [
 		"prop:rocket_heart", "prop:rocket_horns", "prop:rocket_palm", "prop:rocket_ring", "prop:rocket_small",
 		"prop:rocket_sparkler", "prop:rocket_spiral", "prop:rocket_star", "prop:rocket_willow",
 		"prop:sandbox_excavator", "prop:sandbox_sandcastle", "prop:sandbox_shovel", "prop:server_rack",
-		"prop:stand_mixer", "prop:weapon_angel_spear", "prop:weapon_angel_sword", "prop:weapon_crossbow",
+		"prop:stand_mixer", "prop:weapon_angel_spear", "prop:weapon_angel_sword", "prop:weapon_crossbow", "prop:weapon_lance", "prop:weapon_shield_round",
 		"prop:weapon_demon_blade", "prop:weapon_flail", "prop:weapon_flail_triple", "prop:weapon_greatsword",
 		"prop:weapon_longbow", "prop:weapon_pitchfork", "prop:weapon_quiver", "prop:weaponrack_armed"]
 const WELD := 2000.0          # corners closer than 0.5 mm are one corner
@@ -186,6 +195,7 @@ var dirs: Array[Vector3] = []
 var pos := PackedVector3Array()      # welded corners
 var tv := PackedInt32Array()         # 3 corner ids a triangle
 var tcull := PackedByteArray()       # 0 single-sided (cull back), 1 cull front, 2 double-sided
+var tveil := PackedByteArray()       # 1: see-through and leaves no depth (a flame and its halo in one plane don't fight)
 var tsrc := PackedInt32Array()       # which surface it came from (srcs)
 var tn := PackedVector3Array()       # front-facing normal (unit; zero for a degenerate triangle)
 var srcs: PackedStringArray = []
@@ -246,11 +256,12 @@ func _run() -> void:
 			var b: Node3D
 			if kind.begins_with("prop:"):
 				b = Node3D.new()   # (a prop has no looks: looks 1-3 come out the same and are skipped)
-				b.add_child(PropLib.make_visual(kind.substr(5)))
+				b.add_child(PropLib.make_visual(PropLib.with_state(kind.substr(5), int(kind.get_slice("#", 1)) if "#" in kind else 0)))
 			elif kind.begins_with("border:"):
 				var rk: String = kind.substr(7).trim_suffix("+rough")
 				var rs: Vector3 = GroundBlock.DEFAULT_SIZES[rk]
 				b = GroundBlock.make(rk, Vector3(ROW_LENGTHS[look], rs.y, rs.z), Color.WHITE, 0, kind.ends_with("+rough"))
+				_fill(b)
 			else:
 				b = Models.make_structure(kind, Vector3.ONE, look) if "/" in kind else HB.make(kind, look)
 			under = kind in UNDER_KINDS
@@ -270,6 +281,7 @@ func _run() -> void:
 				continue
 			seen_geo[geo] = look
 			var found := await _scan(b)
+			found.append_array(Ties.find(b))
 			var bad := 0
 			var known := 0
 			for f in found:
@@ -283,7 +295,7 @@ func _run() -> void:
 				if why == "":
 					bad += 1
 				if why == "" or show_all:
-					print("  %s %s look %d: %s at %s (%s), %.0f cm across, seen through from %s%s" % [("FLICKER" if f["what"] == "same plane" else "SEE-THROUGH") if why == "" else tag, kind, look, f["what"],
+					print("  %s %s look %d: %s at %s (%s), %.0f cm across, seen through from %s%s" % [("FLICKER" if f["what"] in ["same plane", "tied projection"] else "SEE-THROUGH") if why == "" else tag, kind, look, f["what"],
 							_v(f["at"]), f["src"], f["size"] * 100.0, f["from"], "" if why == "" else " [" + why + "]"])
 					if detail and f.has("comp"):
 						print("      %s; part %s" % [f.get("info", ""), _part_box(f["comp"])])
@@ -353,10 +365,23 @@ static func cull_of(mat: Material) -> int:
 	return 0
 
 
+# Blended and writing no depth: two such faces in one plane are drawn one over the other, always the same way.
+static func _veil(mat: Material) -> bool:
+	if mat is BaseMaterial3D:
+		return mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and mat.depth_draw_mode != BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	if mat is ShaderMaterial and mat.shader != null:
+		var code: String = mat.shader.code
+		if code.contains("depth_draw_always") or code.contains("depth_prepass_alpha") or code.contains("ALPHA_SCISSOR"):
+			return false
+		return code.contains("depth_draw_never") or code.contains("blend_add") or code.contains("ALPHA =")
+	return false
+
+
 func _gather(b: Node3D) -> void:
 	pos = PackedVector3Array()
 	tv = PackedInt32Array()
 	tcull = PackedByteArray()
+	tveil = PackedByteArray()
 	tsrc = PackedInt32Array()
 	srcs = []
 	var weld := {}
@@ -388,6 +413,7 @@ func _gather(b: Node3D) -> void:
 			var cull := cull_of(mat)
 			if cull < 0:
 				continue
+			var veil := 1 if _veil(mat) else 0
 			var sname: String = (mesh as ArrayMesh).surface_get_name(s) if mesh is ArrayMesh else ""
 			var name := "%s/%s" % [b.get_path_to(gi), sname if sname != "" else "surface %d" % s]
 			srcs.append(name)
@@ -424,6 +450,7 @@ func _gather(b: Node3D) -> void:
 					tv.append(c1)
 					tv.append(c2)
 					tcull.append(cull)
+					tveil.append(veil)
 					tsrc.append(si)
 	tn = PackedVector3Array()
 	tn.resize(tv.size() / 3)
@@ -652,7 +679,8 @@ func _scan(b: Node3D) -> Array:
 # counts where a camera could see it: not inside another closed part (two beams crossing in a post never show).
 # Two faces of one part (joined across shared edges) are not counted: one helper, one colour, alike either way.
 # One finding per 0.5 m and facing. FLAT_KINDS fail on any; --flat counts them on every kind.
-const FLAT_KINDS := UNDER_KINDS   # (every village model: refined_village_a.gd `unfight`)
+const FLAT_KINDS := UNDER_KINDS + ["holy_windmill", "hell_windmill", "volley_net", "volley_sand", "volley_gym",
+		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5", "firepit_stone", "firepit_paver", "firepit_bowl"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
 # Left after `unfight` (Dec 17: 1,106 spots on the village set down to these): at most this many a kind, so a new one
 # still fails. The church's stone is left as built (see refined_village_a.gd `_build`). Take a kind out at 0.
 const FLAT_KNOWN := {"medieval/building_church_blue": 64, "medieval/building_stage_C": 2}
@@ -711,7 +739,7 @@ func _same_plane() -> Array:
 				q1.append(Vector2(pos[tv[t1 * 3 + k]].dot(ax), pos[tv[t1 * 3 + k]].dot(ay)))
 			for j in range(i + 1, near.size()):
 				var t2 := near[j]
-				if epar[t2] == epar[t1] or n.dot(tn[t2]) < 0.9995 or absf(n.dot(pos[tv[t2 * 3]]) - d1) > 0.003:
+				if epar[t2] == epar[t1] or (tveil[t1] == 1 and tveil[t2] == 1) or n.dot(tn[t2]) < 0.9995 or absf(n.dot(pos[tv[t2 * 3]]) - d1) > 0.003:
 					continue
 				var q2 := PackedVector2Array()
 				for k in 3:
@@ -922,6 +950,22 @@ static func _dir_name(d: Vector3) -> String:
 	elif d.z < -0.3:
 		s.append("-z")
 	return "/".join(s)
+
+
+# A row's houses are solid as closed skins (border_solids.gd), and nothing is ever "inside" one of those to a physics query, so
+# the test's camera stood in the houses. Every skin gets a filled shape as well, for this check only (they are all convex).
+func _fill(b: Node3D) -> void:
+	for cs: CollisionShape3D in b.get_node("Body").get_children():
+		if cs.shape is ConcavePolygonShape3D:
+			var corners := {}   # (each once: a hull can't be made of repeated ones)
+			for v in (cs.shape as ConcavePolygonShape3D).get_faces():
+				corners[v.snappedf(0.0005)] = true
+			var hull := ConvexPolygonShape3D.new()
+			hull.points = PackedVector3Array(corners.keys())
+			var full := CollisionShape3D.new()
+			full.shape = hull
+			full.position = cs.position
+			b.get_node("Body").add_child(full)
 
 
 # A test camera at `o` stands in open air: not inside the building's walls (its collision), and not inside a

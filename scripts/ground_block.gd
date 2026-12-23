@@ -86,6 +86,9 @@ const KINDS := {
 	"marble": "Floor: marble tile", "granite": "Floor: granite tile",
 	"lava_flags": "Hell: pale flagstones, lava in the cracks",   # (Dec 22: the ash daylight map's path)
 	"lava_pool": "Hell: molten lava, flame-orange",   # (...and what spills beside it)
+	"bark_chips": "Playground bark chips",   # (a map builder, Dec 22: big pale chips, not the mulch's shreds: bark_chips.gd)
+	"edge_curb": "Curb, stretchable (straight, mitered or curved)",   # (Dec 22: curb_run.gd)
+	"edge_privacy": "Privacy fence (stretchable)",   # (Dec 22: privacy_fence.gd; its style and wood are the key "style")
 }
 # The dirt and path models each of those stands in for ("Turn into paintable ground"). Left out: the corner piece
 # (half stone tiles) and the grave with its hole.
@@ -95,7 +98,7 @@ const FROM_MODEL := {"dungeon/floor_dirt_large": "earth", "dungeon/floor_dirt_sm
 		"halloween/floor_dirt": "grave_earth", "halloween/floor_dirt_small": "grave_earth",
 		"halloween/path_A": "stepping_stones", "halloween/path_B": "stepping_stones", "halloween/path_C": "stepping_stones",
 		"halloween/path_D": "stepping_stones", "medieval/building_dirt": "red_earth"}
-const NATURAL := ["earth", "earth_rocky", "earth_weeds", "grave_earth", "stepping_stones", "red_earth"]
+const NATURAL := ["earth", "earth_rocky", "earth_weeds", "grave_earth", "stepping_stones", "red_earth", "bark_chips"]
 const HELL := ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed", "lava_flags", "lava_pool"]
 const STREET_KINDS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy",
 		"cobbles", "pavers", "sidewalk", "parking_double"]   # (Street/Road too)
@@ -105,7 +108,7 @@ const PAVINGS := ["paving", "crazy", "cobbles", "pavers"]
 # every paved, slabbed or tarmacked surface and the stepping stones. A piece's "wear" is its place in
 # Models.LOOK_NAMES; 0 (Weathered) is how they were always drawn, so maps without it look as they did.
 const WEARS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy", "cobbles",
-		"pavers", "sidewalk", "parking_double", "stepping_stones", "marble", "granite"]
+		"pavers", "sidewalk", "parking_double", "stepping_stones", "marble", "granite", "edge_curb"]
 const WEAR_COUNT := 8
 
 
@@ -129,12 +132,13 @@ const TILES := {"marble": ["White", "Cream", "Black", "Green", "Rose", "Black an
 
 
 static func styles(kind: String) -> Array:
-	return TILES.get(kind, [])
+	return PrivacyFence.styles() if kind == PrivacyFence.KIND else TILES.get(kind, [])
 
 
 # Grass is one kind with a slider now (key "grow": grass_growth.gd). The two older kinds stay in KINDS so that old maps load
 # and look as they did, but Creative no longer offers them; a piece with "grow" is drawn by the slider whichever it was.
 const GrassGrowth = preload("res://scripts/grass_growth.gd")
+const Outline = preload("res://scripts/ground_outline.gd")   # (round corners, a side cropped off: Dec 22)
 const GRASSES := ["grass", "grass_messy", "grass_meadow"]
 const OLD_GRASS := ["grass_messy", "grass_meadow"]
 
@@ -144,14 +148,14 @@ static func grow_of(p: Dictionary) -> int:
 	var kind := kind_of(p)
 	if not kind in GRASSES:
 		return -1
-	return clampi(int(p.get("grow", {"grass": GrassGrowth.LAWN, "grass_messy": GrassGrowth.MESSY, "grass_meadow": GrassGrowth.MEADOW}[kind])), 0, GrassGrowth.MOST)
+	return clampi(int(p.get("grow", {"grass": GrassGrowth.LAWN, "grass_messy": GrassGrowth.MESSY, "grass_meadow": GrassGrowth.MEADOW}[kind])), 0, GrassGrowth.KEMPT)
 
 
 # What a piece's kind has more than one of: a tile's stone, or how far its grass has grown (-1: drawn as ever).
 static func _variant_of(p: Dictionary, kind: String) -> int:
-	if TILES.has(kind):
-		return clampi(int(p.get("style", 0)), 0, TILES[kind].size() - 1)
-	return clampi(int(p["grow"]), 0, GrassGrowth.MOST) if kind in GRASSES and p.has("grow") else -1   # (p may lack "type" here)
+	if TILES.has(kind) or kind == PrivacyFence.KIND:
+		return clampi(int(p.get("style", 0)), 0, styles(kind).size() - 1)
+	return clampi(int(p["grow"]), 0, GrassGrowth.KEMPT) if kind in GRASSES and p.has("grow") else -1   # (p may lack "type" here)
 
 
 # Edgings: a thin line of rocks, pickets, tiles... along the block's longer side. "size" is still x, y, z: the
@@ -163,7 +167,7 @@ const EDGINGS := ["edge_rocks", "edge_fence", "edge_logs", "edge_ceramic", "edge
 		"border_houses", "border_cliff", "hedge_tall_blossom", "border_clouds", "border_pearly", "hedge_tall_thorn", "border_obsidian", "border_bones",
 		"edge_quartz", "edge_hellfire",   # (the tall ones are BORDERS too: world_border*.gd; these two edgings_holy.gd)
 		"foam_falls", "foam_suds", "cloud_white", "cloud_sunset", "cloud_storm",   # (SOFT)
-		"border_cottages", "edge_books"]
+		"border_cottages", "edge_books", "edge_curb", "edge_privacy"]
 const EDGE_COLORS := {"edge_rocks": Color(0.56, 0.54, 0.5), "edge_fence": Color(0.66, 0.5, 0.33), "edge_logs": Color(0.74, 0.58, 0.39),
 		"edge_ceramic": Color(0.74, 0.33, 0.2), "edge_brick": Color(0.62, 0.3, 0.22), "edge_stone": Color(0.6, 0.6, 0.58),
 		"edge_hedge": Color(0.2, 0.42, 0.16),
@@ -174,17 +178,20 @@ const EDGE_COLORS := {"edge_rocks": Color(0.56, 0.54, 0.5), "edge_fence": Color(
 		"hedge_tall_thorn": Color(0.2, 0.08, 0.07), "border_obsidian": Color(0.1, 0.09, 0.1), "border_bones": Color(0.16, 0.14, 0.13),
 		"edge_quartz": Color(0.97, 0.68, 0.76), "edge_hellfire": Color(1.0, 0.36, 0.06),
 		"foam_falls": Color.WHITE, "foam_suds": Color.WHITE, "cloud_white": Color.WHITE, "cloud_sunset": Color.WHITE, "cloud_storm": Color.WHITE,
-		"edge_books": Color(0.5, 0.27, 0.17)}   # (a colour tints the crystals; the fire and its glow)
+		"edge_books": Color(0.5, 0.27, 0.17), "edge_curb": CurbRun.TOP, "edge_privacy": Color(0.8, 0.5, 0.25)}   # (a colour tints the crystals; the fire and its glow)
 const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flowerbed": 4, "sand": 5, "parking": 6,
 		"parking_spot": 7, "parking_accessible": 8, "asphalt": 9, "concrete": 10, "paving": 11, "crazy": 12, "cobbles": 13,
 		"pavers": 14, "sidewalk": 15, "parking_double": 16, "grave_mound": 17,
 		"hell_cinders": 18, "hell_lava": 19, "hell_brimstone": 20, "hell_bed": 21,
 		"earth": 22, "earth_rocky": 23, "earth_weeds": 24, "grave_earth": 25, "stepping_stones": 26, "red_earth": 27,
-		"grass_messy": 0, "grass_meadow": 0, "marble": 28, "granite": 29, "lava_flags": 30, "lava_pool": 31}
+		"grass_messy": 0, "grass_meadow": 0, "marble": 28, "granite": 29, "lava_flags": 30, "lava_pool": 31, "bark_chips": 32}
 const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls (Ted's wife, Nov 27)
 # Default sizes for new pieces of these kinds
 const RunBend = preload("res://scripts/run_bend.gd")   # (edgings and borders that turn a corner: Dec 21)
 const Brush = preload("res://scripts/brush.gd")   # (the hedges are pushed through: Dec 20)
+const CurbRun = preload("res://scripts/curb_run.gd")   # (the curb, any length and round corners: Dec 22)
+const PrivacyFence = preload("res://scripts/privacy_fence.gd")   # (the privacy fence: Dec 22)
+const BorderSolids = preload("res://scripts/border_solids.gd")   # (the rows of houses are solid as drawn: Dec 22)
 const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.2), "parking_spot": Vector3(STALL_W, 0.1, 5.2),
 		"parking_accessible": Vector3(7.2, 0.1, 5.2),   # (two spots and the aisle between: Dec 20)
 		"asphalt": Vector3(6, 0.1, 6), "concrete": Vector3(4, 0.12, 4),
@@ -203,7 +210,8 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 		"edge_quartz": Vector3(2, 0.3, 0.22), "edge_hellfire": Vector3(2, 0.2, 0.3),
 		"foam_falls": Vector3(3, 0.2, 1.4), "foam_suds": Vector3(2, 0.3, 1.2),
 		"cloud_white": Vector3(6, 2.4, 3), "cloud_sunset": Vector3(6, 2.4, 3), "cloud_storm": Vector3(6, 2.4, 3),
-		"edge_books": Vector3(0.6, 0.28, 0.2), "lava_flags": Vector3(4, 0.1, 4), "lava_pool": Vector3(3, 0.08, 3)}   # (edgings_holy.gd; first guesses)
+		"edge_books": Vector3(0.6, 0.28, 0.2), "lava_flags": Vector3(4, 0.1, 4), "lava_pool": Vector3(3, 0.08, 3),
+		"edge_curb": Vector3(2, 0.45, 0.45), "edge_privacy": PrivacyFence.DEFAULT}   # (edgings_holy.gd; first guesses)
 # The world-border kinds (Ted, Dec 14): tall, stretchable edgings built by world_border.gd, and Creative's "World border"
 # palette section (with the other sections each is listed in).
 const BORDERS := ["hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "border_wall", "border_palisade",
@@ -224,7 +232,8 @@ const EDGE_CATS := {"edge_quartz": ["Ground", "Plants/landscaping", "Fences/pill
 		"edge_hellfire": ["Ground", "Plants/landscaping", "Fences/pillars/walls", "Hell garden"],
 		"foam_falls": ["Ground", "Plants/landscaping"], "foam_suds": ["Ground", "Kitchen"],
 		"cloud_white": ["Ground", "World border", "Heavenly garden"], "cloud_sunset": ["Ground", "World border", "Heavenly garden"],
-		"cloud_storm": ["Ground", "World border", "Hell garden"], "edge_books": ["Furniture", "Decorations"]}
+		"cloud_storm": ["Ground", "World border", "Hell garden"], "edge_books": ["Furniture", "Decorations"],
+		"edge_curb": ["Street/Road", "Ground"], "edge_privacy": ["Fences/pillars/walls", "World border"]}
 const BORDER_CATS := {"hedge_tall": ["World border", "Plants/landscaping", "Fences/pillars/walls"],
 		"hedge_tall_wild": ["World border", "Plants/landscaping", "Fences/pillars/walls"],
 		"hedge_tall_autumn": ["World border", "Plants/landscaping", "Fences/pillars/walls"],
@@ -244,6 +253,8 @@ const BORDER_CATS := {"hedge_tall": ["World border", "Plants/landscaping", "Fenc
 # What Creative calls it: "Grass block", but "Sidewalk (concrete slabs)" and "Edging: rocks" as they are.
 static func label(kind: String) -> String:
 	var name: String = KINDS.get(kind, "Grass")
+	if kind == GrassGrowth.PRESET:
+		return "Lawn, kempt (golf course)"
 	if kind == "grass":
 		return "Grass (moss to wildflowers)"
 	return name if TILES.has(kind) or kind in PAVINGS or kind in EDGINGS or kind in NATURAL or kind in ["sidewalk", "grave_mound"] else name + " block"
@@ -263,7 +274,7 @@ uniform int kind = 0;
 // read another instance's numbers: plain asphalt and concrete came up solid red in Creative. Sara, Nov 28. The
 // size is baked into the mesh now (UV2), and a coloured block gets its own copy of the material.)
 uniform vec3 tint = vec3(1.0);   // Creative's colour for the block (white: as it comes)
-uniform float grow = 0.0;        // grass: -1 moss, 0 the lawn, 1 the ground under a tall meadow (grass_growth.gd)
+uniform float grow = 0.0;        // grass: -1 moss, 0 the lawn, 1 the ground under a tall meadow, 1.2 a kempt lawn (grass_growth.gd)
 uniform int stone_look = 0;      // marble and granite tiles: which stone (TILES)
 uniform int wear = 0;            // its Appearance: 0 weathered (as always), 1 clean... (wear_top; a material each)
 varying vec2 bs;                 // the block's size across: x and z (parking: where the stalls go)
@@ -298,6 +309,7 @@ varying vec3 op;      // object position (metres: the mesh is built at full size
 varying vec3 on;      // object normal
 varying float across; // coordinate across the block's long axis (furrows run along it)
 varying float dep;    // depth below the top surface (metres)
+varying vec2 arcl;    // a side that follows a round corner (ground_outline.gd): how far along the outline it is, and 1
 varying float own_off; // how far the block's top stands over the land (a bent block carries it in COLOR.a)
 // Bent over the hills (drape.gd, Ted, Dec 2): the vertex colour carries the unbent normal (top or side), and the
 // top is painted from three directions so a slope doesn't stretch the pattern.
@@ -398,8 +410,32 @@ void moss_top(vec2 p, out vec3 c, out float h) {
 	c *= 0.68 + 0.65 * tip;
 }
 
+// A lawn kept short (Dec 22, like a golf course): dense, even, bright; only the finest nap of blade tips, no clover, no straw.
+void kempt_top(vec2 p, out vec3 c, out float h) {
+	c = mix(lin(vec3(0.23, 0.53, 0.13)), lin(vec3(0.29, 0.61, 0.17)), smoothstep(0.25, 0.75, fbm(p * 0.35 + 3.0)));
+	h = 0.0;
+	float nap = 0.5;
+#ifndef LOW
+	float px = px_m(p);
+	float near = 1.0 - smoothstep(0.004, 0.014, px);    // (finer than a pixel: its own average)
+	if (near > 0.0) {
+		// blades lying three ways, each a short streak
+		float a = n2(vec2(p.x * 150.0 + p.y * 40.0, p.y * 46.0 - p.x * 12.0));
+		float b = n2(vec2(p.y * 140.0 - p.x * 60.0, p.x * 44.0 + p.y * 19.0) + 31.0);
+		float d = n2(vec2((p.x - p.y) * 105.0, (p.x + p.y) * 33.0) + 67.0);
+		float bl = max(a, max(b, d) * 0.92);
+		nap = mix(0.5, smoothstep(0.35, 0.95, bl), near);
+		h = nap * 0.0018 * near;
+	}
+	nap += (fbm(p * 7.0) - 0.5) * 0.22;                  // (a soft unevenness that carries on further off)
+#endif
+	c *= 0.84 + 0.32 * nap;
+	c = mix(c, c * vec3(1.18, 1.06, 0.85), smoothstep(0.55, 0.9, nap) * 0.4);
+}
+
 // The grass at any point of the slider (g: `grow`). 0 is the lawn as it always was.
 void grass_grow_top(float g, vec2 p, out vec3 c, out float h) {
+	if (g > 1.1) { kempt_top(p, c, h); return; }
 	grass_top(p, c, h);
 	if (g < -0.001) {                      // the moss closes over it in patches
 		vec3 cm; float hm;
@@ -656,6 +692,75 @@ void sand_top(vec2 p, out vec3 c, out float h) {
 // the AI picture's colour and height at p (metres); a slow brightness drift so its repeats don't line up
 vec3 ai_c(vec2 p) { return texture(ai_col, p / ai_tile).rgb * (0.9 + 0.2 * fbm(p * 0.31 + 3.7)); }
 float ai_hh(vec2 p) { return texture(ai_h, p / ai_tile).r * ai_depth; }
+
+// Playground bark chips (Dec 22): flat pale chips 3 to 8 cm long lying every which way, three deep, with the dark showing
+// down between them. Each layer has one chip to a square, turned and shifted its own way; a chip never reaches past the next
+// square, so the nine round a point are all that can cover it. (A picture in AI's table under "bark_chips" would replace it.)
+vec3 chip_col(float r) {
+	vec3 c = mix(lin(vec3(0.70, 0.53, 0.35)), lin(vec3(0.80, 0.61, 0.38)), smoothstep(0.0, 0.3, r));   // tan to honey
+	c = mix(c, lin(vec3(0.88, 0.77, 0.59)), smoothstep(0.42, 0.5, r));   // fresh and pale
+	c = mix(c, lin(vec3(0.60, 0.42, 0.27)), smoothstep(0.62, 0.66, r));  // brown
+	c = mix(c, lin(vec3(0.64, 0.58, 0.50)), smoothstep(0.80, 0.83, r));  // weathered grey
+	return mix(c, lin(vec3(0.41, 0.27, 0.18)), smoothstep(0.91, 0.93, r));   // bark still on it
+}
+void chips_top(vec2 p, out vec3 c, out float h) {
+	if (ai_tile > 0.0) { c = ai_c(p); h = ai_hh(p); return; }
+	float broad = fbm(p * 0.6 + 5.0);
+	vec3 far = lin(vec3(0.635, 0.485, 0.325)) * (0.86 + 0.28 * broad);   // (what it all comes to from further off)
+#ifndef LOW
+	float px = px_m(p);
+	float near = 1.0 - smoothstep(0.014, 0.04, px);
+	// chips and clumps as light and dark specks, each size until it is finer than a pixel, so it never turns to plain sand
+	far *= 1.0 + (n2(vec2(p.x * 23.0 + p.y * 9.0, p.y * 25.0 - p.x * 8.0)) - 0.5) * 1.1 * (1.0 - smoothstep(0.03, 0.07, px))
+			+ (n2(vec2(p.x * 9.0 - p.y * 4.0, p.y * 10.0 + p.x * 3.0) + 13.0) - 0.5) * 0.7 * (1.0 - smoothstep(0.06, 0.16, px))
+			+ (n2(p * 3.7 + 29.0) - 0.5) * 0.32 * (1.0 - smoothstep(0.15, 0.4, px));
+	c = far;
+	h = 0.004;
+	if (near <= 0.0) { return; }
+	c = lin(vec3(0.21, 0.135, 0.085)) * (0.55 + 0.9 * n2(p * 70.0));     // crumbs and shade at the bottom
+	h = 0.0;
+	float soft = 0.0008 + px * 0.6;
+	for (int k = 0; k < 3; k++) {
+		float fk = float(k);
+		float cell = 0.052 + 0.006 * fk;
+		float ca = cos(0.4 + fk * 1.1);
+		float sa = sin(0.4 + fk * 1.1);
+		vec2 g = vec2(p.x * ca + p.y * sa, p.y * ca - p.x * sa) / cell + fk * 17.3;
+		vec2 i0 = floor(g);
+		for (int y = -1; y <= 1; y++)
+		for (int x = -1; x <= 1; x++) {
+			vec2 id = i0 + vec2(float(x), float(y));
+			float r = h2(id + fk * 7.7);
+			float r2 = h2(id + 31.7 + fk * 3.1);
+			vec2 d = (g - id - 0.5 - (vec2(r, r2) - 0.5) * 0.7) * cell;
+			float a = fract(r * 41.3 + r2 * 7.1) * 6.2832;
+			vec2 q = vec2(d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a));   // along the chip, across it
+			float hl = 0.016 + 0.021 * fract(r2 * 13.7);                 // half its length, half its width
+			float hw = 0.0065 + 0.0085 * fract(r * 17.9);
+			// broken ends, and sides that aren't quite parallel
+			float e = max(abs(q.x + q.y * (r - 0.5) * 1.4) - hl + (n2(vec2(q.y * 260.0, r * 90.0)) - 0.5) * 0.004,
+					abs(q.y) - hw * (1.0 + (r2 - 0.5) * 0.5 * q.x / hl));
+			c *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.007, e));          // its shadow on what lies under it
+			float on_chip = 1.0 - smoothstep(-soft, soft, e);
+			if (on_chip > 0.0) {
+				float grain = n2(vec2(q.x * 34.0 + r * 50.0, q.y * 620.0)) * 0.6 + n2(vec2(q.x * 12.0, q.y * 210.0 + r2 * 40.0)) * 0.4;
+				grain = mix(grain, 0.5, smoothstep(0.0012, 0.004, px));
+				vec3 col = chip_col(fract(r * 7.3 + r2 * 3.9)) * (0.72 + 0.56 * grain);
+				col *= 0.70 + 0.15 * fk + 0.16 * (r2 - 0.5);             // (the deeper, the darker)
+				col *= 1.0 + 0.22 * smoothstep(0.004, 0.0, abs(e + 0.002)) * (fract(a) - 0.4);   // an edge caught by the light, or not
+				c = mix(c, col, on_chip);
+				float tilt = (q.x / hl) * (r - 0.5) * 0.008 + (q.y / hw) * (r2 - 0.5) * 0.004;
+				h = mix(h, 0.004 + 0.005 * fk + tilt + grain * 0.0008, on_chip);
+			}
+		}
+	}
+	c = mix(far, c * (0.9 + 0.22 * broad), near);
+	h = mix(0.008, h, near);
+#else
+	c = far * (0.62 + 0.4 * n2(vec2(p.x * 31.0 + p.y * 9.0, p.y * 24.0 - p.x * 7.0)) + 0.36 * n2(vec2(p.y * 45.0 - p.x * 14.0, p.x * 21.0) + 9.0));
+	h = 0.0;
+#endif
+}
 
 vec3 asphalt_col(vec2 pw) {
 	if (ai_tile > 0.0) {
@@ -1227,6 +1332,7 @@ void top_mat_k(int k, float gr, vec2 p, float ac, out vec3 c, out float h) {   /
 	else if (k == 27) red_earth_top(p, c, h);
 	else if (k == 30) flags_top(p, c, h);
 	else if (k == 31) pool_top(p, c, h);
+	else if (k == 32) chips_top(p, c, h);
 	else if (k >= 28) tile_top(k, c, h);
 	else sand_top(p, c, h);
 }
@@ -1307,8 +1413,8 @@ void land_top(int b, float wat, vec2 p, float y, float s0, out vec3 c, out float
 
 // ---- where ground meets ground (ground_mix.gd) ----
 // the kinds that blend (keep in step with GroundMix.SOFT): grass, dirt, gravel, sand, cinders, lava cracks,
-// brimstone, the earth floors, graveyard earth, red earth
-bool mix_soft(int k) { return k <= 2 || k == 5 || (k >= 18 && k <= 20) || (k >= 22 && k <= 25) || k == 27; }
+// brimstone, the earth floors, graveyard earth, red earth, bark chips
+bool mix_soft(int k) { return k <= 2 || k == 5 || (k >= 18 && k <= 20) || (k >= 22 && k <= 25) || k == 27 || k == 32; }
 
 vec4 mix_at(vec2 p) {
 	ivec2 sz = textureSize(ground_mix, 0);
@@ -1603,7 +1709,7 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		h = 0.0;
 		return;
 	}
-	if (kind >= 28) {                // a tile floor's edge: faced with the same stone, no joint but one under the top tile
+	if (kind == 28 || kind == 29) {   // a tile floor's edge: faced with the same stone, no joint but one under the top tile
 		c = tile_stone(kind, s + vec2(5.3, 2.1), 1.0, px_m(s)) * 0.92;
 		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0008, 0.0025, abs(s.y - 0.022)));
 		h = 0.0;
@@ -1667,7 +1773,8 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 }
 
 void vertex() {
-	bs = UV2;
+	bs = abs(UV2);   // (x below 0: a side following a round corner)
+	arcl = vec2(UV.x, UV2.x < 0.0 ? 1.0 : 0.0);
 	on = draped ? normalize(COLOR.rgb * 2.0 - 1.0) : NORMAL;
 	own_off = draped ? COLOR.a * 3.0 - 0.5 : 0.0;
 #ifndef LOW
@@ -1697,7 +1804,7 @@ void vertex() {
 			ln = normalize(vec3(-g.x, 1.0, -g.y));
 		}
 	}
-	across = UV.x;
+	across = UV2.x < 0.0 ? (bs.x >= bs.y ? VERTEX.z : VERTEX.x) : UV.x;
 	dep = UV.y;
 	own_off = draped ? own_off : wp.y;   // (on a flat map the floor is at 0)
 }
@@ -1736,9 +1843,10 @@ void fragment() {
 		col = lin(vec3(0.3, 0.2, 0.13));
 		h = 0.0;
 	} else {
-		float along = (abs(on.x) > abs(on.z) ? op.z : op.x) + wp.x + wp.z - op.x - op.z;
+		float along = (abs(on.x) > abs(on.z) + 0.002 ? op.z : op.x) + wp.x + wp.z - op.x - op.z;
+		if (arcl.y > 0.5) { along = arcl.x + MODEL_MATRIX[3].x + MODEL_MATRIX[3].z; }
 		// how far the top layer lips over the edge
-		float lip = kind == 0 ? 0.05 : kind == 2 ? 0.1 : kind == 3 ? 0.08 : kind == 4 ? 0.05 : (kind >= 5 && kind < 22) || kind == 26 || kind >= 28 ? 0.0 : 0.03;
+		float lip = kind == 32 ? 0.13 : kind == 0 ? 0.05 : kind == 2 ? 0.1 : kind == 3 ? 0.08 : kind == 4 ? 0.05 : (kind >= 5 && kind < 22) || kind == 26 || kind >= 28 ? 0.0 : 0.03;
 		lip += (n2(vec2(along * 7.0, 0.0)) - 0.5) * lip * 0.7;
 		if (kind == 0 && grow > -0.7) { lip += smoothstep(0.75, 1.0, n2(vec2(along * 19.0, 3.0))) * 0.05; }   // grass hanging down
 		float on_top = smoothstep(0.5, 0.8, up);
@@ -1867,7 +1975,7 @@ void fragment() {
 	col = mix(col, vec3(0.85, 0.88, 0.95) * (nw > 0.0 ? ntint : vec3(1.0)), sn);
 	col *= mix(1.0, 0.8, fray);   // (thin, broken stuff at a ragged edge: darker)
 	ALBEDO = nw > 0.0 ? col : col * tint;
-	ROUGHNESS = wear > 0 || kind >= 28 ? mix(rough, 0.95, sn) : rough;
+	ROUGHNESS = wear > 0 || (kind >= 28 && kind <= 31) ? mix(rough, 0.95, sn) : rough;
 	SPECULAR = spec;
 #ifndef LOW
 	// bump from the painted height (screen-space surface gradient)
@@ -1942,7 +2050,8 @@ static var _tuft_mat: ShaderMaterial
 # `rough`: a border row gone to seed (ROUGHS). `bent`: run_bend.gd's sections, for an edging or border with a bend or cut
 # ends (it runs along x, however short). `variant`: a tile floor's stone or a grass's place on its slider (_variant_of).
 # `at`: where a row of books starts along its endless shelf (book_row.gd).
-static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, rough := false, bent := [], variant := -1, at := 0.0) -> Node3D:
+# `later`: it is for drape.gd, on a map with land: a privacy fence is only built there, not here and then again.
+static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, rough := false, bent := [], variant := -1, at := 0.0, later := false) -> Node3D:
 	if not KINDS.has(kind):
 		kind = "grass"
 	size = fit(kind, Vector3(maxf(size.x, 0.1), maxf(size.y, 0.02), maxf(size.z, 0.1)))
@@ -1959,13 +2068,13 @@ static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, r
 		gm["grow"] = GrassGrowth.shade(variant)
 	_mix().watch(root, gm)   # (where it meets other ground: ground_mix.gd)
 	if kind in EDGINGS:
-		return _make_edging(root, kind, size, color, rough and takes_rough(kind), bent if takes_bend(kind) else [], at)
+		return _make_edging(root, kind, size, color, rough and takes_rough(kind), bent if takes_bend(kind) else [], at, wear, variant, later)
 	var mi := MeshInstance3D.new()
 	mi.name = "Block"
 	# (Sara, Nov 28: "The edges of the asphalt and parking lot pieces all seem to be slightly rounded. It makes it
 	# so when two are butted up together you can see a seam. Please do not round the edges." Street surfaces and
 	# paving are square-edged; a sidewalk keeps its tooled edge; the earthy blocks keep their rounded shoulder.)
-	var bevel := 0.0015 if (kind in STREET_KINDS or TILES.has(kind) or kind in ["lava_flags", "lava_pool"]) and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0)
+	var bevel := _bevel(kind)
 	mi.mesh = _box_mesh(size, bevel)
 	if kind == "grave_mound":
 		mi.mesh = _mound_mesh(size)
@@ -1986,8 +2095,12 @@ static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, r
 		cs.position.y = size.y * 0.275
 	body.add_child(cs)
 	root.add_child(body)
-	_add_parts(root, _get_extras(kind, size, q, variant))
+	_add_parts(root, _get_extras(kind, size, q, variant, color))
 	return root
+
+
+static func _bevel(kind: String) -> float:
+	return 0.0015 if (kind in STREET_KINDS or TILES.has(kind) or kind in ["lava_flags", "lava_pool"]) and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0)
 
 
 # ---- shaped blocks (Ted, Dec 2: "pull flooring into irregularly shaped pieces... with holes where other
@@ -2013,7 +2126,7 @@ static var _shaped := {}       # key -> [mesh, collision rects (Rect2), extras k
 static var _shaped_mats := {}
 
 
-static func from_piece(p: Dictionary) -> Node3D:
+static func from_piece(p: Dictionary, later := false) -> Node3D:
 	var keys := KINDS.keys()
 	var kind: String = keys[clampi(int(p.get("look", 0)), 0, keys.size() - 1)]
 	var a: Array = p.get("size", [4.0, 0.3, 4.0])
@@ -2032,11 +2145,16 @@ static func from_piece(p: Dictionary) -> Node3D:
 			var r: Array = p.get("rot", [0, 0, 0])
 			var pa: Array = p.get("pos", [0, 0, 0])
 			at = BookRow.start_of(Vector3(float(pa[0]), float(pa[1]), float(pa[2])), Vector3(float(r[0]), float(r[1]), float(r[2])), fit(kind, size))
-		node = make(kind, size, color, wear, p.get("rough", false) == true, RunBend.of(p) if takes_bend(kind) and RunBend.bends(p) else [], variant, at)
+		node = make(kind, size, color, wear, p.get("rough", false) == true, RunBend.of(p) if takes_bend(kind) and RunBend.bends(p) else [], variant, at, later)
 		if straight != 0 and not kind in EDGINGS and kind != "grave_mound":
 			(node.get_meta("gmix", {}) as Dictionary)["straight"] = straight
+		if Outline.on(p):
+			Outline.put(node, kind, Outline.plan_of(p, size), _shoulder(size, _bevel(kind)))
 	else:
-		node = make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge, smooth, wear, straight, variant)
+		var plan = Outline.plan_of(p, size) if Outline.on(p) else null
+		node = make_shaped(kind, size, color, cells, clampf(float(p.get("cell", 1.0)), 0.25, 4.0), edge, smooth, wear, straight, variant, plan)
+		if plan != null:
+			Outline.put(node, kind, plan, -1.0)
 	if p.get("blend", true) == false:   # (a piece set to keep a hard line where it meets other ground)
 		var info: Dictionary = node.get_meta("gmix", {})
 		info["blend"] = false
@@ -2068,7 +2186,7 @@ static func cell_filled(rows: PackedStringArray, cx: int, cz: int) -> bool:
 	return rows[cz][cx] != "0"
 
 
-static func make_shaped(kind: String, size: Vector3, color: Color, cells: String, cell: float, edge: float, smooth := 0.0, wear := 0, straight := 0, variant := -1) -> Node3D:
+static func make_shaped(kind: String, size: Vector3, color: Color, cells: String, cell: float, edge: float, smooth := 0.0, wear := 0, straight := 0, variant := -1, plan = null) -> Node3D:
 	if variant >= 0 and kind in GRASSES:
 		kind = "grass"
 		if variant == GrassGrowth.LAWN:
@@ -2077,11 +2195,15 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 	var q := _quality()
 	_globals()
 	var key := "%s|%.3f|%.3f|%.3f|%d|%d|%.3f|%.3f|%.3f|%d" % [kind, size.x, size.y, size.z, cells.hash(), cells.length(), cell, edge, smooth, straight]
+	if plan != null and plan.rounded and (edge > 0.0 or smooth > 0.0):   # (the ragged or smoothed line follows round corners)
+		key += "|" + plan.key
+	else:
+		plan = null
 	if not _shaped.has(key):
 		if _shaped.size() > 64:
 			_shaped.clear()
 			_shaped_mats.clear()
-		_shaped[key] = _build_shaped(kind, size, cells, cell, edge, smooth, straight)
+		_shaped[key] = _build_shaped(kind, size, cells, cell, edge, smooth, straight, plan)
 	var built: Array = _shaped[key]
 	var root := Node3D.new()
 	root.name = "GroundBlock"
@@ -2122,7 +2244,7 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 	# the small extras (tufts, stones, plants), kept off the holes and out of the ragged edge
 	var keep: Callable = built[2]
 	var parts := []
-	for e in _get_extras(kind, size, q, variant):
+	for e in _get_extras(kind, size, q, variant, color):
 		var item: Array = e
 		if item[0] is MultiMesh:
 			var src: MultiMesh = item[0]
@@ -2141,7 +2263,7 @@ static func make_shaped(kind: String, size: Vector3, color: Color, cells: String
 	return root
 
 
-static func _build_shaped(kind: String, size: Vector3, cells: String, cell: float, edge: float, smooth := 0.0, straight := 0) -> Array:
+static func _build_shaped(kind: String, size: Vector3, cells: String, cell: float, edge: float, smooth := 0.0, straight := 0, plan = null) -> Array:
 	var rows := cells.split("/") if cells != "" else PackedStringArray()
 	# (sides kept straight: past them counts as more of the block, not bare ground)
 	var keep_w := straight & SIDE_W != 0
@@ -2171,6 +2293,9 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 	for j in nz:
 		for i in nx:
 			fill[j * nx + i] = 1 if cell_filled(rows, i / k, j / k) else 0
+	# round corners (ground_outline.gd): how far in from the curve each square's middle is, for the ragged or smoothed line. The
+	# squares themselves stay; the finished mesh is cut along the curve.
+	var curve: PackedFloat32Array = Outline.inwards(plan, xs, zs, straight, edge) if plan != null else PackedFloat32Array()
 	# smoothing: blur the squares (twice over a box: near enough a bell curve; past the block is bare) and keep
 	# what's more than half ground. `soft_v` is that blur, for a clean smooth line between the fine squares.
 	var soft_v := PackedFloat32Array()
@@ -2179,7 +2304,7 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 		var rb := maxi(1, roundi(smooth / s * 0.5))
 		soft_v.resize(nx * nz)
 		for at in fill.size():
-			soft_v[at] = float(fill[at])
+			soft_v[at] = float(fill[at]) if curve.is_empty() else float(fill[at]) * clampf(0.5 + curve[at] / s, 0.0, 1.0)
 		for pass_ in 2:
 			soft_v = _box_blur(soft_v, nx, nz, rb, true, keep_w, keep_e)
 			soft_v = _box_blur(soft_v, nx, nz, rb, false, keep_n, keep_s)
@@ -2221,6 +2346,9 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 			d[at] = v
 	for at in d.size():
 		d[at] = maxf(d[at] - 0.5, 0.0) * s if fill[at] else 0.0   # (metres from the middle to the edge)
+	if not curve.is_empty():
+		for at in d.size():
+			d[at] = clampf(curve[at], 0.0, d[at])
 	# where the ragged line runs: `keep` > 0 is solid ground, below 0 crumbs and then nothing. Worked out here,
 	# not in the shader, so the block's shape (sloping down past the line) and its look agree.
 	var keepg := PackedFloat32Array()
@@ -2314,7 +2442,7 @@ static func _build_shaped(kind: String, size: Vector3, cells: String, cell: floa
 		for j in nz:
 			for i in nx:
 				var fi := j * nx + i
-				if flat[fi] or not (fill[fi] or (clean and keepg[fi] > -0.3)):
+				if flat[fi] or not (fill[fi] or (clean and keepg[fi] > -0.3)) or (not curve.is_empty() and curve[fi] < -s):
 					continue   # (a clean smoothed line can run into the squares just outside: the shader cuts it)
 				var c := [j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i]
 				var pts := [Vector3(xs[i], hv[c[0]], zs[j]), Vector3(xs[i + 1], hv[c[1]], zs[j]), Vector3(xs[i + 1], hv[c[2]], zs[j + 1]), Vector3(xs[i], hv[c[3]], zs[j + 1])]
@@ -2489,6 +2617,8 @@ static func _add_parts(root: Node3D, parts: Array) -> void:
 				mmi.visibility_range_end = float(item[3])
 				mmi.visibility_range_end_margin = 10.0
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			if item.size() > 4:   # (a bed's border, laid anew when its corners are round: ground_outline.gd)
+				mmi.set_meta("border", true)
 			root.add_child(mmi)
 		else:
 			var m := MeshInstance3D.new()
@@ -2584,7 +2714,8 @@ static func _shoulder(sz: Vector3, bevel: float) -> float:
 # in it: a hard straight line between two surfaces that otherwise blend (Ted, Dec 6). ground_mix.gd works out which
 # sides meet other ground at about the same height (`mask`: 1 +x, 2 -x, 4 +z, 8 -z) and those sides are squared off
 # here: the top is stretched out to the edge and that side's shoulder folded flat into it. Works on the block as it
-# is (bent over the land or not), from its first mesh, so it can change back when the neighbour goes.
+# is (bent over the land or not), from its first mesh, so it can change back when the neighbour goes. With round corners it
+# fades out round the curve; a cropped side has no shoulder, and the wall under the cut goes up with the shoulder it ends in.
 static func square_sides(root: Node3D, mask: int) -> void:
 	var mi := root.get_node_or_null("Block") as MeshInstance3D
 	if mi == null or not root.has_meta("box") or int(root.get_meta("box_sq", 0)) == mask:
@@ -2611,6 +2742,7 @@ static func square_sides(root: Node3D, mask: int) -> void:
 		var base: float = root.get_meta("drape_base", 0.0)
 		var h: PackedFloat32Array = _drape().heights(t) if draped else PackedFloat32Array()
 		var ter: GDScript = load("res://scripts/terrain.gd")
+		var runs: Array = root.get_meta("box_sides", [])
 		for k in v.size():
 			var u := v[k]
 			if draped:
@@ -2627,10 +2759,11 @@ static func square_sides(root: Node3D, mask: int) -> void:
 				var sg := 1.0 if s % 2 == 0 else -1.0
 				var e: float = ext[0 if s < 2 else 1]
 				var cc := u[ax] * sg
+				var by := 1.0 if runs.is_empty() else Outline.share(runs[s], u[2 - ax], ext[1 if s < 2 else 0])
 				if cc > 0.0:
-					u[ax] = sg * minf(cc * e / maxf(e - b, 0.001), e)
-				if n[ax] * sg > 0.01 and u.y > top - b - 0.001:
-					u.y = top   # (this side's shoulder, folded into the top's edge)
+					u[ax] = sg * lerpf(cc, minf(cc * e / maxf(e - b, 0.001), e), by)
+				if (n[ax] * sg > 0.01 or (not runs.is_empty() and cc > e - b - 0.001 and Outline.cut_face(runs, n))) and u.y > top - b - 0.001:
+					u.y = lerpf(u.y, top, by)   # (this side's shoulder, folded into the top's edge)
 					if k < cols.size():
 						cols[k] = Color(0.5, 1.0, 0.5, cols[k].a)
 			if draped:
@@ -2771,9 +2904,11 @@ static func _quad(st: SurfaceTool, p: Array, n: Array, top: float, long_x: bool)
 
 # ---- extras ----
 
-static func _get_extras(kind: String, sz: Vector3, q: int, variant := -1) -> Array:
+static func _get_extras(kind: String, sz: Vector3, q: int, variant := -1, color := Color.WHITE) -> Array:
 	if TILES.has(kind):
 		return []
+	if kind == "bark_chips":
+		return load("res://scripts/bark_chips.gd").extras(sz, q, color)
 	var key := "%s|%.3f|%.3f|%.3f|%d" % [kind, sz.x, sz.y, sz.z, q] + ("|%d" % variant if variant >= 0 else "")
 	if not _extras.has(key):
 		while _extras.size() >= EDGES_KEPT:   # (the slider dragged up and down, a block pulled about)
@@ -3028,7 +3163,7 @@ static func _bone_border(out: Array, sz: Vector3, rng: RandomNumberGenerator) ->
 		var bas := Basis(Vector3.UP.cross(look).normalized(), Vector3.UP, look) * Basis(Vector3.UP, rng.randf_range(-0.4, 0.4))
 		put.call("skull", Transform3D(bas, p - look * 0.02 + Vector3(0, top - 0.004, 0)), rng.randf_range(0.9, 1.0))
 	for k: String in per:
-		out.append([_multi(FB.border(k), per[k][0], per[k][1]), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON])
+		out.append([_multi(FB.border(k), per[k][0], per[k][1]), EF.material(0), GeometryInstance3D.SHADOW_CASTING_SETTING_ON, 0.0, true])
 
 
 # A hell garden bed (Ted, Dec 2): a border of old bones laid end to end (big ones, knuckles out), hell's flowers in
@@ -3115,7 +3250,7 @@ static func _stone_edging(out: Array, sz: Vector3, rng: RandomNumberGenerator, w
 			var g := rng.randf_range(0.42, 0.6)
 			cols.append(Color(g, g * rng.randf_range(0.95, 1.0), g * rng.randf_range(0.86, 0.97)))
 	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	out.append([_multi(_rock(true), xf, cols), _stones_mat(), shadow])   # (hundreds round a big bed: the lighter stone)
+	out.append([_multi(_rock(true), xf, cols), _stones_mat(), shadow, 0.0, true])   # (hundreds round a big bed: the lighter stone)
 
 
 # Four timber boards standing round the edge (lapped at the corners).
@@ -3213,6 +3348,8 @@ static func fit(kind: String, size: Vector3) -> Vector3:
 		return CloudBank.fit(size)
 	if kind == BOOKS:
 		return BookRow.fit(size)
+	if kind == PrivacyFence.KIND:
+		return PrivacyFence.fit(size)
 	return FoamBank.fit(size) if kind in FoamBank.LOOKS else size
 
 
@@ -3225,11 +3362,16 @@ static func takes_bend(kind: String) -> bool:
 	return kind in EDGINGS and not kind in SOFT and kind != BOOKS
 
 
+# Has it a front and a back that aren't alike, so that a square corner has to keep it facing the same way round?
+static func has_front(kind: String) -> bool:
+	return kind in [CurbRun.KIND, PrivacyFence.KIND]
+
+
 static func is_cloud(p: Dictionary) -> bool:
 	return kind_of(p) in CloudBank.KINDS
 
 
-static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color, rough := false, bent := [], at := 0.0) -> Node3D:
+static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color, rough := false, bent := [], at := 0.0, wear := 0, variant := 0, later := false) -> Node3D:
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
@@ -3238,8 +3380,19 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 	shape.size = size
 	cs.shape = shape
 	cs.position.y = size.y / 2.0
-	var solid: Array = RunBend.shapes(bent, size.y, size.z) if not bent.is_empty() else []
-	if solid.is_empty():
+	if kind == PrivacyFence.KIND:   # (solid post by post and bay by bay)
+		cs.free()
+		root.add_child(body)
+		if later:
+			root.set_meta("privacy", [size, color, variant, bent])
+		else:
+			PrivacyFence.build(root, body, size, color, variant, bent)
+		return root
+	var houses: bool = kind in BorderSolids.KINDS   # (solid house by house: border_solids.gd)
+	var solid: Array = RunBend.shapes(bent, size.y, size.z) if not bent.is_empty() and not houses else []
+	if takes_bend(kind) and not houses:
+		root.set_meta("run", [size, bent])   # (drape.gd: on hills its solid lies on the land, as it does)
+	if solid.is_empty() and not houses:
 		body.add_child(cs)
 	else:
 		cs.free()
@@ -3276,7 +3429,11 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 		while _edge_cache.size() >= EDGES_KEPT:
 			_edge_cache.erase(_edge_cache.keys()[0])
 		_edge_cache[key] = _build_edging(kind, size, color, q, rough, false, at) if bent.is_empty() else RunBend.warp_parts(kind, _build_edging(kind, size, color, q, rough, true), bent)
-	_add_parts(root, _edge_cache[key])
+		if houses:
+			BorderSolids.shape(_edge_cache[key], bent)
+	_add_parts(root, BorderSolids.fill(root, body, _edge_cache[key]) if houses else _edge_cache[key])
+	if kind == CurbRun.KIND:
+		CurbRun.dress(root, color, wear)
 	if kind in SOFT:
 		for c in root.get_children():
 			c.set_meta("keep_far", true)   # (perf.gd: things can stand in it, so it never fades out before they do)
@@ -3320,6 +3477,8 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int, rou
 		return FoamBank.parts(kind, Vector3(len, tall, thick), color, q, turn)
 	if kind == BOOKS:
 		return BookRow.parts(len, tall, thick, base, color.is_equal_approx(Color.WHITE), at, q, turn)
+	if kind == CurbRun.KIND:
+		return CurbRun.parts(len, tall, thick, turn, shadow)
 	if kind in HOLY_EDGINGS:
 		return load("res://scripts/edgings_holy.gd").parts(kind, len, tall, thick, base, color.is_equal_approx(Color.WHITE), rng, q, turn, shadow)
 	if kind in BORDERS:   # (tall hedges and world-border pieces: world_border.gd)
@@ -3686,44 +3845,6 @@ static func _tufts_mat() -> ShaderMaterial:
 	return _tuft_mat
 
 
-# The moss cushions' (grass_growth.gd): the ground's own moss, by where it is on the map, so a cushion and the moss round
-# it are one.
-static var _cushion_mat: ShaderMaterial
-const MOSS_MAIN := """
-void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	on = NORMAL;
-	op = VERTEX;
-}
-void fragment() {
-	pxm = max(length(dFdx(wp.xz)), length(dFdy(wp.xz)));
-	vec3 c; float h;
-	moss_top(wp.xz, c, h);
-	float sn = smoothstep(0.35, 0.75, 1.0 + (n2(wp.xz * 2.5) - 0.5) * 0.35 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0);
-	c *= mix(0.72, 1.2, smoothstep(-0.05, 0.8, op.y));   // (dark where it tucks in, bright on the crown)
-	ALBEDO = mix(c, vec3(0.85, 0.88, 0.95), sn);
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.25;
-	vec3 dpdx = dFdx(VERTEX);
-	vec3 dpdy = dFdy(VERTEX);
-	vec3 r1 = cross(dpdy, NORMAL);
-	vec3 r2 = cross(NORMAL, dpdx);
-	float det = dot(dpdx, r1);
-	NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * (1.0 - sn));
-}
-"""
-
-
-static func _moss_mat() -> ShaderMaterial:
-	if _cushion_mat == null:
-		_globals()
-		var sh := Shader.new()
-		sh.code = SHADER.substr(0, SHADER.find("void vertex()")) + MOSS_MAIN
-		_cushion_mat = ShaderMaterial.new()
-		_cushion_mat.shader = sh
-	return _cushion_mat
-
-
 static func _plants_mat() -> ShaderMaterial:
 	if _plant_mat == null:
 		var sh := Shader.new()
@@ -3775,7 +3896,7 @@ static func _timber_mat() -> StandardMaterial3D:
 static func border_keep_clear(p: Dictionary) -> Array:
 	var keys := KINDS.keys()
 	var kind: String = keys[clampi(int(p.get("look", 0)), 0, keys.size() - 1)]
-	if not kind in BORDERS:
+	if not kind in BORDERS and kind != PrivacyFence.KIND:
 		return []
 	if RunBend.bends(p):
 		var MD = load("res://scripts/map_data.gd")

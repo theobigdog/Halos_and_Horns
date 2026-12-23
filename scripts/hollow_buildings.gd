@@ -161,6 +161,16 @@ const KINDS := {
 	"monkey_bars": "Monkey bars",   # (Ted, Dec 13: playground.gd; a ladder at each end climbs onto the rungs)
 	"hoop_wall": "Basketball hoop (on a wall)",   # (Dec 21: hoops.gd; back flat at z = 0, the rim 3.05 m over its origin)
 	"hoop_pole": "Basketball hoop on a pole",
+	"volley_net": "Volleyball net",   # (Dec 22: volley_net.gd; the net alone, on sand, on a gym floor)
+	"volley_sand": "Volleyball net on a sand court",
+	"volley_gym": "Volleyball net on a gym floor",
+	"lamp_post_1": "Cast-iron lamp post (one lantern)",   # (Dec 22: street_lamps.gd; labels as in its KINDS)
+	"lamp_post_2": "Cast-iron lamp post (two lanterns)",
+	"lamp_post_3": "Cast-iron lamp post (three lanterns)",
+	"lamp_post_5": "Cast-iron lamp post (five lanterns)",
+	"firepit_stone": "Fire pit, stacked stone ring",   # (Dec 22: firepit.gd; burning, out, or lit from dusk to dawn)
+	"firepit_paver": "Fire pit, square paver",
+	"firepit_bowl": "Fire pit, steel bowl",
 	# (Ted, Dec 22: the lava swamp, swamp_pieces.gd: labels as in its KINDS; the stump and the skull are hollow)
 	"swamp_stump": "Great burnt stump (walk-in)",
 	"bone_rib": "Giant rib", "bone_ribcage": "Giant rib cage (walk under)", "bone_spine": "Giant backbone (rearing up)",
@@ -246,6 +256,11 @@ const KINDS := {
 	"slab_ledge_low": "Slab ledge, low", "slab_ledge_mid": "Slab ledge, middle", "slab_ledge_high": "Slab ledge, high",
 	"stone_pillar_leaning": "Leaning rock pillar",
 	"flame_grass": "Flame-grass (patch)", "flame_grass_strip": "Flame-grass (strip)",
+	# (Dec 23: the maps Snowed In and Last Call: winter_pieces.gd, neon_signs.gd, wet_street.gd; labels as in their KINDS)
+	"winter_tree": "Decorated winter tree", "light_string": "String of colored lights",
+	"neon_sign": "Neon sign (flat on a wall)", "neon_blade": "Neon sign (stands out from a wall)", "neon_arch": "Neon street arch", "neon_wall": "Wall of lights",
+	"wet_street": "Rain-wet shine (lay it over a street)",
+	"log_lodge": "Log Cabin (walk-in)",   # (Dec 23: log_lodge.gd, log_lodge_inside.gd)
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope"]
@@ -256,7 +271,8 @@ const Curbs = preload("res://scripts/curbs.gd")
 const CURBS := ["curb", "curb_corner", "curb_post", "curb_inner"]
 const HOLY_LIGHTS := ["holy_street_lamp", "hell_street_lamp", "holy_sconce", "hell_sconce", "holy_chandelier", "hell_chandelier",
 	"holy_candelabra", "hell_brazier", "holy_path_light", "hell_path_light",
-	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror"]
+	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror",
+	"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5"]
 const Hooks = preload("res://scripts/hooks.gd")
 const RoofSolids = preload("res://scripts/roof_solids.gd")
 const Plants = preload("res://scripts/plants.gd")
@@ -287,6 +303,11 @@ const SandPile = preload("res://scripts/sand_pile.gd")
 const SANDPILES := ["sand_pile"]
 const PowerTriggers = preload("res://scripts/power_triggers.gd")   # (powerables: kinds power_*, never scalable)
 const AshStone = preload("res://scripts/ash_stone.gd")
+const WinterPieces = preload("res://scripts/winter_pieces.gd")   # (Dec 23: the decorated tree, strings of lights)
+const NeonSigns = preload("res://scripts/neon_signs.gd")   # (Dec 23)
+const WetStreet = preload("res://scripts/wet_street.gd")   # (Dec 23)
+const LogLodge = preload("res://scripts/log_lodge.gd")   # (Dec 23)
+const SnowCaps = preload("res://scripts/snow_caps.gd")   # (Dec 23)
 
 
 # Gates, trees and signs can be resized in Creative (Ted's wife, Nov 27: "make the gates resizable"): "size" is a
@@ -295,7 +316,8 @@ static func scalable(kind: String) -> bool:
 	return kind in GATES or kind in TREES or kind in SIGNS or kind in CURBS or kind in HOOKS or kind in PLANTS or kind in SmallThings.KINDS or kind in WATERFALLS or kind in RIDES \
 		or kind in FOUNTAINS or kind == "picnic_table" or kind in PARTY or kind in SANDPILES or kind in HOLY_LIGHTS or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES \
 		or kind == "lava_moat" or kind == "lava_moat_corner" or kind in TreeOfLife.KINDS \
-		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump")
+		or kind in AshStone.KINDS or (SwampPieces.has(kind) and kind != "swamp_stump") \
+		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind)
 const Trees = preload("res://scripts/trees.gd")
 const SwingOak = preload("res://scripts/swing_oak.gd")
 const HolyLights = preload("res://scripts/holy_lights.gd")
@@ -332,6 +354,8 @@ const ButcherShop = preload("res://scripts/butcher_shop.gd")
 const GallowsStocks = preload("res://scripts/gallows_stocks.gd")
 const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21)
 const Hoops = preload("res://scripts/hoops.gd")   # (Dec 21: basketball hoops)
+const VolleyNet = preload("res://scripts/volley_net.gd")   # (Dec 22)
+const Firepit = preload("res://scripts/firepit.gd")   # (Dec 22)
 const BoneBridge = preload("res://scripts/bone_bridge.gd")
 const SwampPieces = preload("res://scripts/swamp_pieces.gd")   # (Dec 22: the lava swamp's stump, bones and burnt trees)
 const TreeOfLife = preload("res://scripts/tree_of_life.gd")
@@ -1216,6 +1240,10 @@ static func size(kind: String) -> Vector3:
 		return GallowsStocks.size(kind)
 	if Hoops.has(kind):
 		return Hoops.size(kind)
+	if VolleyNet.has(kind):
+		return VolleyNet.size(kind)
+	if Firepit.has(kind):
+		return Firepit.size(kind)
 	if Outhouse.has(kind):
 		return Outhouse.size(kind)
 	if kind in BoneBridge.KINDS:
@@ -1248,6 +1276,12 @@ static func size(kind: String) -> Vector3:
 		return SandPile.size(kind)
 	if kind in AshStone.KINDS:
 		return AshStone.size(kind)
+	if WinterPieces.has(kind):
+		return WinterPieces.size(kind)
+	if NeonSigns.has(kind):
+		return NeonSigns.size(kind)
+	if WetStreet.has(kind):
+		return WetStreet.size(kind)
 	var b: Dictionary = _built(kind, 0)
 	return b["size"]
 
@@ -1277,6 +1311,10 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return GallowsStocks.make(kind, look)
 	if Hoops.has(kind):
 		return Hoops.make(kind, look)
+	if VolleyNet.has(kind):
+		return VolleyNet.make(kind, look)
+	if Firepit.has(kind):
+		return Firepit.make(kind, look)
 	if Outhouse.has(kind):
 		return Outhouse.make(kind, look)
 	if kind in BoneBridge.KINDS:
@@ -1313,6 +1351,12 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		return SandPile.make(kind, look)
 	if kind in AshStone.KINDS:
 		return AshStone.make(kind, look)
+	if WinterPieces.has(kind):
+		return WinterPieces.make(kind, look)
+	if NeonSigns.has(kind):
+		return NeonSigns.make(kind, look)
+	if WetStreet.has(kind):
+		return WetStreet.make(kind, look)
 	if not KINDS.has(kind):
 		kind = "cottage"
 	var b: Dictionary = _built(kind, clampi(look, 0, 3))
@@ -1376,6 +1420,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		HouseBarn.dress(root, look)
 	if kind == "tavern":
 		Tavern.dress(root, look)
+	if kind == "log_lodge":
+		LogLodge.dress(root, look)
 	if kind == "computer_shop":
 		ComputerShop.dress(root, look)
 	if kind == "pawn_shop":
@@ -1408,6 +1454,8 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 	# (Dec 9 night, frame cost: the furniture and fittings inside the outer walls are their own mesh, which fades
 	# out past 40 m and casts no sun shadow on Low: perf.gd)
 	Perf.split_inside(root, kind)
+	if load("res://scripts/models.gd").festive and SnowCaps.has(kind):   # (a snowy map, Dec 23: snow on its roofs, lights along its eaves)
+		root.add_child(SnowCaps.make(kind, look))
 	return root
 
 
@@ -1418,7 +1466,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 # [the middle of the clear opening on its sill, out] in building space, from the kind's own `open_windows(look)`.
 static func open_windows(kind: String, look := 0) -> Array:
 	var scr: GDScript = {"bakery": Bakery, "classroom": Classroom, "demon_school": DemonSchool, "demon_store": DemonStore,
-			"shop": HouseShop, "cottage": HouseCottage, "townhouse": HouseTownhouse, "barn": HouseBarn, "tavern": Tavern, "computer_shop": ComputerShop, "pawn_shop": PawnShop, "forge": BrimstoneForge, "laundromat": Laundromat, "crooked_crypt": CrookedCrypt, "cloister": Cloister, "lighthouse": Lighthouse, "darkhouse": Darkhouse, "halo_cafe": HaloCafe, "butcher_shop": ButcherShop, "music": MusicStore,
+			"shop": HouseShop, "cottage": HouseCottage, "townhouse": HouseTownhouse, "barn": HouseBarn, "tavern": Tavern, "log_lodge": LogLodge, "computer_shop": ComputerShop, "pawn_shop": PawnShop, "forge": BrimstoneForge, "laundromat": Laundromat, "crooked_crypt": CrookedCrypt, "cloister": Cloister, "lighthouse": Lighthouse, "darkhouse": Darkhouse, "halo_cafe": HaloCafe, "butcher_shop": ButcherShop, "music": MusicStore,
 			"ruin": RuinHouse, "den": DemonDen}.get(kind)
 	if scr == null:
 		return []
@@ -1431,8 +1479,8 @@ static func open_windows(kind: String, look := 0) -> Array:
 static func coplanar_faces(kind: String, look := 0) -> Array:
 	if kind in TREES or kind in SIGNS or kind in CURBS or kind in WATERFALLS or kind in PLAYGROUND or kind in RIDES \
 			or kind in PARTY or kind in LOGS or kind in SANDPILES or kind in WaysideShrine.KINDS or kind in CLOUD_HOUSES or kind in PearlyCheckpoint.KINDS or kind in HellGate.KINDS \
-			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) \
-			or kind in AshStone.KINDS or SwampPieces.has(kind):
+			or kind in GallowsStocks.KINDS or kind in BoneBridge.KINDS or kind in TreeOfLife.KINDS or kind in HolyHouses.KINDS or Outhouse.has(kind) or Hoops.has(kind) or VolleyNet.has(kind) or Firepit.has(kind) \
+			or kind in AshStone.KINDS or SwampPieces.has(kind) or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind):
 		return []   # (no boxes in a tree; a sign's layers are millimetres apart on purpose, not coplanar)
 	var b := Bld.new()
 	b.record = true
@@ -1447,6 +1495,7 @@ static func coplanar_faces(kind: String, look := 0) -> Array:
 		"demon_store": DemonStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"tavern": Tavern.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"log_lodge": LogLodge.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"computer_shop": ComputerShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"pawn_shop": PawnShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"forge": BrimstoneForge.build(b, look, load("res://scripts/hollow_buildings.gd"))
@@ -1521,6 +1570,7 @@ static func _built(kind: String, look: int) -> Dictionary:
 		"demon_store": DemonStore.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"barn": _barn(b, look)
 		"tavern": Tavern.build(b, look, load("res://scripts/hollow_buildings.gd"))
+		"log_lodge": LogLodge.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"computer_shop": ComputerShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"pawn_shop": PawnShop.build(b, look, load("res://scripts/hollow_buildings.gd"))
 		"forge": BrimstoneForge.build(b, look, load("res://scripts/hollow_buildings.gd"))
@@ -1912,7 +1962,7 @@ class Bld:
 						# the two in one plane (Ted, Nov 26), and ending short left a gap (Ted, Dec 7: "baseboards must
 						# reach the doorframe")
 						if o2["k"] != "hole":
-							o2["w"] = o["w"] + 2.0 * 0.138
+							o2["w"] = o.get("cased", o["w"] + 2.0 * 0.138)   # ("cased": house_kit.gd bands)
 					return o2)
 			ops = wider
 		var f: Array = ops.get("front", [])

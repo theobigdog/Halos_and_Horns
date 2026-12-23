@@ -196,12 +196,13 @@ void fragment() {
 }
 """
 static var _snow_pass: ShaderMaterial
+static var title_up := false      # the title screen's set is what shows: no snow lies on it (snow_cover is global, both worlds read it)
 static var festive := false       # snowy maps: Christmas lights on trees and buildings (set by graphics.gd)
 
 
 static func set_snow(cover: float) -> void:
 	var g := grime_material()
-	RenderingServer.global_shader_parameter_set("snow_cover", cover)
+	RenderingServer.global_shader_parameter_set("snow_cover", 0.0 if title_up else cover)
 	if cover > 0.0 and g.next_pass == null:
 		if _snow_pass == null:
 			var sh := Shader.new()
@@ -414,10 +415,10 @@ static func _bulbs(points: Array, holder: Node3D) -> void:
 		return
 	if _bulb_mesh == null:
 		_bulb_mesh = SphereMesh.new()
-		_bulb_mesh.radius = 0.08
-		_bulb_mesh.height = 0.16
-		_bulb_mesh.radial_segments = 6
-		_bulb_mesh.rings = 3
+		_bulb_mesh.radius = 0.055   # (Dec 23: a glass bulb, not a six-sided lump)
+		_bulb_mesh.height = 0.15
+		_bulb_mesh.radial_segments = 10
+		_bulb_mesh.rings = 5
 		var sh := Shader.new()
 		sh.code = BULB_SHADER
 		_bulb_mat = ShaderMaterial.new()
@@ -505,8 +506,9 @@ static func tint(node: Node, color: Color, look := 0) -> void:
 		if gi.has_meta("cards"):
 			continue   # (dressed below)
 		var had := gi.material_overlay != null
+		var lk := 1 if look == 0 and gi.get_meta("clean", false) else look   # (no blotches on a clean mesh: as _add_grime)
 		# (Low graphics has no grime: this still tints, clean)
-		gi.material_overlay = grime_for(look if had else maxi(look, 1), color, gi.get_meta("own_cracks", false))
+		gi.material_overlay = grime_for(lk if had else maxi(look, 1), color, gi.get_meta("own_cracks", false))
 	load("res://scripts/finish_land.gd").dress(node, look, color)
 
 

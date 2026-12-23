@@ -29,7 +29,7 @@ float mz_n(vec2 p) {
 // where on a curved or many-sided thing: its position seen along whichever axis its face looks most (p, n: model space)
 vec2 moss_q(vec3 p, vec3 n) {
 	vec3 a = abs(n);
-	return a.y > max(a.x, a.z) ? p.xz : (a.x > a.z ? p.zy : p.xy);
+	return a.y > max(a.x, a.z) + 0.002 ? p.xz : (a.x > a.z + 0.002 ? p.zy : p.xy);
 }
 vec4 moss_fuzz(vec2 q, float cover, float px, vec3 dark, vec3 light, out float mh) {
 	float kf = 1.0 - smoothstep(0.0008, 0.0025, px);   // strands (2-3 mm)

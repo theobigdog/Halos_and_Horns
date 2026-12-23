@@ -13,6 +13,16 @@ extends SceneTree
 const MapData = preload("res://scripts/map_data.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
+const FK = preload("res://scripts/fine_kit.gd")
+# The rebuilt sets (finish_*.gd): between them every substance those files have, for a mesh off the disk asks for its material
+# by name when nothing has been built yet.
+const FINISHED := ["dungeon/table_long", "dungeon/trunk_small_C", "dungeon/chest_gold", "dungeon/pillar_decorated", "dungeon/stairs_wood_decorated", "dungeon/wall_shelves",
+	"dungeon/banner_shield_blue", "dungeon/banner_thin_red", "dungeon/sword_shield_gold", "medieval/flag_red",
+	"restaurant/table_round_A_decorated", "restaurant/chair_A", "restaurant/kitchencounter_sink_backsplash", "restaurant/wall_window_open",
+	"restaurant/pot_A", "restaurant/pan_B", "restaurant/oven", "restaurant/fridge_A", "restaurant/kitchentable_sink_large",
+	"furniture/bed_double_A", "furniture/couch_pillows", "furniture/cabinet_medium_decorated", "furniture/pictureframe_large_A", "furniture/rug_oval_A",
+	"medieval/hills_A_trees", "medieval/mountain_B_grass", "medieval/rock_single_C", "medieval/resource_stone", "medieval/building_bridge_A", "medieval/building_bridge_B",
+	"medieval/trees_A_medium", "halloween/tree_pine_orange_medium", "city/trash_A", "city/streetlight"]
 var DIR := "user://map_cache_test_%d/" % OS.get_process_id()
 
 var main: Node
@@ -45,11 +55,17 @@ func _own_map() -> Dictionary:
 	put.call({"type": "shrine"})
 	for id in ["dungeon/barrel_large", "dungeon/rubble_half", "medieval/building_well_blue", "city/building_A_withoutBase", "city/car_taxi"]:
 		put.call({"type": "model", "model": id, "size": [1, 1, 1], "look": 1})
+	for id in FINISHED:
+		put.call({"type": "model", "model": id, "size": [1, 1, 1]})
+	put.call({"type": "model", "model": "furniture/rug_rectangle_A", "size": [1, 1, 1], "style": 3})
+	put.call({"type": "model", "model": "furniture/rug_rectangle_stripes_B", "size": [1, 1, 1], "style": 5, "fringe": false})
 	put.call({"type": "model", "model": "dungeon/wall", "size": [1, 1, 1], "repeat": 6})
 	put.call({"type": "model", "model": "dungeon/wall", "size": [1.5, 1, 1], "color": "#4080c0"})
 	for k in ["ruin", "cottage", "disco_ball", "oak", "bone_bridge", "hell_well", "fountain"]:
 		put.call({"type": "building", "kind": k, "look": 1, "size": [1, 1, 1]})
 	put.call({"type": "building", "kind": "ruin", "look": 2, "size": [1, 1, 1]})
+	for k in ["power_lever_wall_modern", "power_plate_modern", "power_lever_floor_medieval", "hook_coat"]:   # (finish_switches.gd, finish_hooks.gd)
+		put.call({"type": "building", "kind": k, "look": 1})
 	put.call({"type": "bouncy_super"})
 	put.call({"type": "ground", "kind": "grass", "size": [6, 0.3, 6]})
 	# (edgings and borders curved, and cut for a mitre: run_bend.gd)
@@ -67,6 +83,13 @@ func _own_map() -> Dictionary:
 	put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find("grass_meadow"), "size": [6, 0.3, 6]})
 	put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find("marble"), "size": [6, 0.1, 6], "style": 5})
 	put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find("granite"), "size": [6, 0.1, 6], "style": 2, "color": "#e0e0ff"})
+	# (Dec 22: a kempt lawn, bark chips, round corners and crops: ground_outline.gd, bed_border.gd)
+	put.call({"type": "ground", "look": 0, "size": [6, 0.3, 6], "grow": 21, "round": 100})
+	for e in [["bark_chips", {"round": 40}], ["parking", {"crop": [0, 1, 0, 0.5]}], ["flowerbed", {"round": 100}], ["landscaping", {"round": [100, 0, 50, 0], "crop": [0, 0, 1, 0]}],
+			["hell_bed", {"round": 70}], ["dirt", {"round": 100, "edge": 0.8}], ["sand", {"round": 100, "smooth": 1.0, "cells": "1111/1011/1101/1111", "cell": 1.5}]]:
+		put.call({"type": "ground", "look": main.GroundBlock.KINDS.keys().find(e[0]), "size": [6, 0.2, 6]}.merged(e[1]))
+	put.call({"type": "water", "size": [6, 0.06, 4], "round": 100, "flow": 4})
+	put.call({"type": "ice", "size": [6, 0.06, 4], "round": [0, 100, 0, 100]})
 	put.call({"type": "building", "kind": "dance_floor", "look": 4, "tempo": 0})
 	put.call({"type": "building", "kind": "dance_floor", "look": 1, "tempo": 9})
 	# (Dec 21: lamps at their Brightness, light_dim.gd: copied materials and patched shaders, made on the worker too)
@@ -98,6 +121,7 @@ func _run() -> void:
 		await _dump(how, into, files[0])
 		quit()
 		return
+	_names()
 	var own := ProjectSettings.globalize_path("user://same_test_map_%d.json" % OS.get_process_id())
 	var f := FileAccess.open(own, FileAccess.WRITE)
 	f.store_string(JSON.stringify(_own_map()))
@@ -136,6 +160,8 @@ func _run() -> void:
 				check(not cache.begins_with("0 "), "%s: read back (%s)" % [str(file).get_file(), cache])
 			elif w == "damaged":
 				check(cache.begins_with("0 "), "%s: damaged files are not read (%s)" % [str(file).get_file(), cache])
+			if w == "read" and file == own:
+				check("unworn: []" in text, "%s: every substance of the rebuilt sets is on it (%s)" % [str(file).get_file(), text.get_slice("unworn: ", 1).get_slice("\n", 0)])
 			got[w] = FileAccess.get_file_as_string(to).split("\n", false)
 			DirAccess.remove_absolute(to)
 		check(got["once"].size() > 20, "%s: built" % str(file).get_file())
@@ -176,6 +202,26 @@ func _dump(how: String, into: String, file: String) -> void:
 	f.store_string("\n".join(_world()))
 	f.close()
 	print("cache: %d read, %d written" % [MapCache.hits, MapCache.misses])
+	var unworn := []
+	for s in ["fine_kit", "finish_home", "finish_street", "finish_switches"]:
+		var g: GDScript = load("res://scripts/%s.gd" % s)
+		unworn.append_array(g.MODES.keys().filter(func(b): return not g._mats.has(b)))
+	print("unworn: %s" % [unworn])
+
+
+# Every "x_..." a script builds with is a substance fine_kit.gd knows ("x_label": tool_props.gd has it).
+func _names() -> void:
+	var known: Array = FK.MODES.keys() + ["x_glass", "x_brew", "x_label"]
+	var re := RegEx.create_from_string("\"[@!]?(x_[a-z_]+)[:\"]")
+	var strange := []
+	for n in DirAccess.get_files_at("res://scripts"):
+		var code := FileAccess.get_file_as_string("res://scripts/" + n) if n.ends_with(".gd") else ""
+		if not ("fine_kit.gd" in code or "fine_ware.gd" in code or n == "fine_kit.gd"):
+			continue
+		for m in re.search_all(code):
+			if not m.get_string(1) in known and not strange.has(m.get_string(1)):
+				strange.append(m.get_string(1))
+	check(strange.is_empty(), "every substance has its number in fine_kit.gd MODES (%s)" % [strange])
 
 
 func _empty(d: String) -> void:

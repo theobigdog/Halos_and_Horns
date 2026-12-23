@@ -19,6 +19,7 @@ uniform vec4 area;            // centre x, centre z, width, 0
 uniform float clock;
 uniform float refill = 75.0;
 uniform float texel = 0.004;
+uniform float deep = 0.0;     // 1: prints in deep blue-white snow (a snowed-in map, Dec 23): blue shadow, not slush
 varying vec3 wp;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) {
@@ -41,6 +42,7 @@ void fragment() {
 	float melt = smoothstep(1.0, 1.15, raw);
 	float n = n2(wp.xz * 6.0) * 0.6 + n2(wp.xz * 19.0) * 0.4;
 	vec3 slush = mix(vec3(0.5, 0.48, 0.47), vec3(0.34, 0.3, 0.27), n);
+	slush = mix(slush, mix(vec3(0.16, 0.17, 0.3), vec3(0.09, 0.1, 0.2), n), deep);
 	vec3 wet = vec3(0.09, 0.075, 0.07) + n * 0.05;
 	ALBEDO = mix(slush, wet, melt);
 	ROUGHNESS = mix(0.8, 0.2, melt);
@@ -59,7 +61,7 @@ var _dirty := false
 var _last := {}               # node id -> last stamped spot (only stamp when they've moved)
 
 
-func setup(half: float) -> void:
+func setup(half: float, deep := false) -> void:
 	_half = half
 	_res = clampi(int(half * 2.0 / 0.18), 128, 512)
 	_img = Image.create(_res, _res, false, Image.FORMAT_RF)
@@ -77,6 +79,7 @@ func setup(half: float) -> void:
 	_mat.set_shader_parameter("trample", _tex)
 	_mat.set_shader_parameter("area", Vector4(0, 0, half * 2.0, 0))
 	_mat.set_shader_parameter("refill", REFILL)
+	_mat.set_shader_parameter("deep", 1.0 if deep else 0.0)
 	_mat.set_shader_parameter("texel", 1.0 / _res)
 	plane.material_override = _mat
 	plane.position.y = 0.008
@@ -91,6 +94,9 @@ func stamp(at: Vector3, radius: float, hold := 0.0) -> void:
 	var pz := (at.z + _half) / (_half * 2.0) * _res
 	var r := radius / (_half * 2.0) * _res
 	var value := _clock + hold
+	if hold >= FIRE_HOLD:
+		_melt(px, pz, r, value)
+		return
 	for y in range(int(pz - r) - 1, int(pz + r) + 2):
 		for x in range(int(px - r) - 1, int(px + r) + 2):
 			if x < 0 or y < 0 or x >= _res or y >= _res:
@@ -99,6 +105,26 @@ func stamp(at: Vector3, radius: float, hold := 0.0) -> void:
 				continue
 			if _img.get_pixel(x, y).r < value:
 				_img.set_pixel(x, y, Color(value, 0, 0))
+	_dirty = true
+
+
+# The same for a fire, sixteen times a second while it burns: nothing on the map is later than its time, so there is
+# nothing to compare and each row is filled at once.
+func _melt(px: float, pz: float, r: float, value: float) -> void:
+	var c := Color(value, 0, 0)
+	for y in range(maxi(int(pz - r) - 1, 0), mini(int(pz + r) + 2, _res)):
+		var dy := y + 0.5 - pz
+		var half := sqrt(maxf(r * r - dy * dy, 0.0))
+		var x0 := floori(px - 0.5 - half)
+		var x1 := ceili(px - 0.5 + half)
+		while x0 <= x1 and Vector2(x0 + 0.5 - px, dy).length() > r:
+			x0 += 1
+		while x1 >= x0 and Vector2(x1 + 0.5 - px, dy).length() > r:
+			x1 -= 1
+		x0 = maxi(x0, 0)
+		x1 = mini(x1, _res - 1)
+		if x1 >= x0:
+			_img.fill_rect(Rect2i(x0, y, x1 - x0 + 1, 1), c)
 	_dirty = true
 
 

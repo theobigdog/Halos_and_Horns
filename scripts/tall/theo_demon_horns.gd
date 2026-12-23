@@ -1,26 +1,27 @@
-# Demon Theo's crown, "horns_theo" (theo_demon.gd): a pair of curved horns, a deep green since v0.15 (Dec 17, the owner-only
-# set's note: green horns with animated features; Dec 16 a devil's red, before that near black). Each grows from the top of his head
-# at the side, out through his swept-back hair, sweeps up and out and then turns up and a little in, the tips pointing
-# skyward over his brow. Built of segments like stacked plates (his blocky armour's theme): square-ish in section, each
-# segment swelling a little and pinched where it meets the next, so the ridges stand proud; the grooves between them glow
-# bright green, and fine straight-edged cracks in the horn glow too, with a soft band of light climbing each horn from
-# root to tip every 2.5 s like a signal along a powered line (a gentle swell: nothing flashes). Built on his own head (theo_demon_head.gd: the roots sunk into his hair) and fitted to any other head the
-# hull describes (scaled to its width, set on its top), as pan_trickster_horns.gd's are. Model space, then the head
-# bone's space (the crown rides a BoneAttachment3D).
+# The Griefer's crown, "horns_theo" (theo_demon.gd): a pair of ram's horns, brown-gray and ridged like stacked plates.
+# Each grows out of his hair over the temple, arches up and back, comes down behind the ear and curls out and up beside
+# it; from the back of its arch a second point rises, leaning in and then out. Both ends of each are smooth green horn
+# lit from within (a soft light, no flames), and a few cracks between the plates glow faintly along the arch. Built on his
+# own head (theo_demon_head.gd: the roots sunk into his hair) and fitted to any other head the hull describes (scaled to
+# its width, set on its top). Model space, then the head bone's space.
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const G = preload("res://scripts/tall/theo_demon_kit.gd")
 const H = preload("res://scripts/tall/theo_demon_head.gd")
 
-# The root's direction from HEAD_C (his left; x mirrored), and the path from the root (his left)
-const ROOT_DIR := Vector3(0.58, 0.74, 0.1)
-const PATH := [Vector3(0.0, 0.0, 0.0), Vector3(0.028, 0.022, -0.004), Vector3(0.063, 0.055, -0.014), Vector3(0.09, 0.103, -0.022),
-		Vector3(0.099, 0.158, -0.022), Vector3(0.088, 0.208, -0.01), Vector3(0.064, 0.246, 0.008), Vector3(0.042, 0.266, 0.02)]
-const R0 := 0.031
-const R1 := 0.0028
-const SEGS := 9.0           # segments along it
-const SIDES := 12
-const SQUARE := 3.2         # the section's superellipse exponent (2 round, higher squarer)
+# His left horn (x mirrored for the right): the way it runs, how thick it is along it (0 root .. 1 tip).
+const MAIN := [Vector3(0.042, 2.205, 0.052), Vector3(0.074, 2.242, 0.084), Vector3(0.118, 2.297, 0.042), Vector3(0.165, 2.332, -0.036),
+		Vector3(0.2, 2.304, -0.115), Vector3(0.205, 2.254, -0.15), Vector3(0.188, 2.206, -0.142), Vector3(0.191, 2.166, -0.093),
+		Vector3(0.228, 2.178, -0.046), Vector3(0.283, 2.246, -0.03)]
+const MAIN_R := [[0.0, 0.038], [0.12, 0.0385], [0.3, 0.034], [0.5, 0.0285], [0.68, 0.0228], [0.8, 0.0175], [0.9, 0.0108], [0.96, 0.0055], [1.0, 0.0006]]
+const RISE := [Vector3(0.186, 2.292, -0.086), Vector3(0.166, 2.33, -0.134), Vector3(0.137, 2.363, -0.18), Vector3(0.118, 2.402, -0.2),
+		Vector3(0.124, 2.443, -0.189), Vector3(0.151, 2.484, -0.154)]
+const RISE_R := [[0.0, 0.026], [0.25, 0.0228], [0.45, 0.0192], [0.65, 0.0146], [0.85, 0.0078], [0.95, 0.0032], [1.0, 0.0005]]
+const RIDGE := 0.86            # a plate's length, in radii
+const MAIN_GREEN := 0.83        # where the horn goes over to green
+const RISE_GREEN := 0.52
+const ARC_C := Vector3(0.17, 2.24, -0.055)     # the middle of the arch
 
 static var _cache := {}
 
@@ -31,7 +32,7 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Horns"
 	mi.mesh = horn_mesh()
-	mi.material_override = K.material("theo_horns", SHADER)
+	mi.material_override = material()
 	var own := H.hull()
 	var top0 := -INF
 	var hs0 := 0.0
@@ -50,141 +51,131 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 	return n
 
 
-# The radius along it (t 0 root .. 1 tip): tapering, each segment swelling and pinched at its joints.
-static func radius(t: float) -> float:
-	var r := lerpf(R0, R1, pow(t, 1.15))
-	var f := fposmod(t * SEGS, 1.0)
-	var swell := 0.075 * pow(sin(PI * f), 0.6) - 0.05 * exp(-pow((f - 0.0) / 0.06, 2.0)) - 0.05 * exp(-pow((f - 1.0) / 0.06, 2.0))
-	return r * (1.0 + swell * (1.0 - 0.6 * t)) * (1.0 - 0.3 * pow(smoothstep(0.88, 1.0, t), 2.0))
+static func material() -> ShaderMaterial:
+	return K.material("theo_horns", "shader_type spatial;\nrender_mode diffuse_burley;\n" + G.GLSL + SHADER)
 
 
-# UV2.x along the horn (0 root .. 1 tip), UV.x round it; COLOR.r the side (1 his left).
 static func horn_mesh() -> ArrayMesh:
 	if _cache.has("horns"):
 		return _cache["horns"]
 	var b := K.Bag.new()
 	b.use(K.HEAD)
-	var to_bone := K.space("head")
 	for side: float in [-1.0, 1.0]:
-		var d := Vector3(ROOT_DIR.x * side, ROOT_DIR.y, ROOT_DIR.z).normalized()
-		# (sunk well into his hair: the hair shell's surface that way, in)
-		var root: Vector3 = H.HEAD_C + H._cap_r(d) - d * 0.018
-		var pts := []
-		for q: Vector3 in PATH:
-			pts.append(to_bone * (root + Vector3(q.x * side, q.y, q.z)))
-		var path := K.spline(pts, 64)
-		var cnt := path.size()
-		var fr: Array = K.frames(path, to_bone.basis * Vector3(0, 0, 1))
-		var acc := [0.0]
-		for i in range(1, cnt):
-			acc.append(float(acc[i - 1]) + (path[i] as Vector3).distance_to(path[i - 1]))
-		var total: float = acc[cnt - 1]
-		var rings := []
-		var uv2s := []
-		for i in cnt:
-			var t := float(acc[i]) / total
-			var r := radius(t)
-			var ring := []
-			for j in SIDES:
-				var a := TAU * (j + 0.5) / SIDES
-				var c := cos(a)
-				var s := sin(a)
-				var e := 2.0 / lerpf(SQUARE, 2.0, smoothstep(0.75, 1.0, t))
-				var q := Vector2(signf(c) * pow(absf(c), e), signf(s) * pow(absf(s), e))
-				ring.append((path[i] as Vector3) + ((fr[i][0] as Vector3) * q.x + (fr[i][1] as Vector3) * q.y) * r)
-			rings.append(ring)
-			uv2s.append(Vector2(t, 0.0))
-		b.group()
-		b.paint(Color(0.5 + 0.5 * side, 0, 0, 1), 0.0)
-		b.tube(rings, true, uv2s)
+		_horn(b, MAIN, MAIN_R, side, 0.0, MAIN_GREEN, 10)
+		_horn(b, RISE, RISE_R, side, 1.0, RISE_GREEN, 9)
 	_cache["horns"] = b.commit_rigid()
 	return _cache["horns"]
 
 
+# UV2 (how far along, 0 the main horn / 1 the rising point); COLOR.r the side, g the plate (0 its groove .. 1 its crest),
+# b how green, a how far out of the arch it faces.
+static func _horn(b, pts: Array, radii: Array, side: float, kind: float, green: float, sides: int) -> void:
+	var to_bone := K.space("head")
+	var fine := G.along(K.spline(G.mir(pts, side), 160), 200)
+	var total := 0.0
+	for i in 200:
+		total += (fine[i] as Vector3).distance_to(fine[i + 1])
+	# the plates, each as long as the horn is thick there: a groove, a sharp rise, a slow fall to the next
+	var ts := []
+	var hs := []
+	var t := 0.0
+	while t < green + 0.035:
+		var dt := K.curve(radii, t) * RIDGE / total
+		ts.append_array([t, t + dt * 0.24, t + dt * 0.8])
+		hs.append_array([0.0, 1.0, 0.72])
+		t += dt
+	while t < 0.985:
+		ts.append(t)
+		hs.append(0.5)
+		t += 0.045 if t < 0.86 else 0.028
+	ts.append(1.0)
+	hs.append(0.5)
+	var path := []
+	for q: float in ts:
+		var f := clampf(q, 0.0, 1.0) * 200.0
+		var k := mini(int(f), 199)
+		path.append((fine[k] as Vector3).lerp(fine[k + 1], f - k))
+	var fr: Array = K.frames(path, Vector3(0, 0, 1) if kind < 0.5 else Vector3(side, 0, 0))
+	var rings := []
+	var uv2s := []
+	var cols := []
+	var ac := Vector3(ARC_C.x * side, ARC_C.y, ARC_C.z)
+	for i in path.size():
+		var tt := clampf(ts[i], 0.0, 1.0)
+		var gr := smoothstep(green - 0.2, green + 0.16, tt)
+		var h: float = hs[i]
+		var r := K.curve(radii, tt) * (1.0 + 0.17 * (h - 0.62) * (1.0 - smoothstep(green - 0.06, green + 0.04, tt)))
+		var ring := []
+		var out := ((path[i] as Vector3) - ac).normalized()
+		for j in sides:
+			var a := TAU * j / sides
+			var d := (fr[i][0] as Vector3) * cos(a) + (fr[i][1] as Vector3) * sin(a)
+			# (no two plates the same: each juts a little more here, a little less there)
+			var jut := 1.0 + 0.05 * (K.noise2(a * 1.3 + 3.0 * kind, tt * 30.0 + side) - 0.5) * (1.0 - gr)
+			ring.append(to_bone * ((path[i] as Vector3) + d * r * jut))
+			cols.append(Color(0.5 + 0.5 * side, h, gr, clampf(0.5 + 0.5 * d.dot(out), 0.0, 1.0)))
+		rings.append(ring)
+		uv2s.append(Vector2(tt, kind))
+	b.group()
+	b.paint(Color.WHITE, 0.0)
+	var base: int = b.v.size()
+	b.tube(rings, true, uv2s)
+	for i in cols.size():
+		b.col[base + i] = cols[i]
+	for i in range(base + cols.size(), b.v.size()):      # (the two caps)
+		b.col[i] = Color(0.5, 0.5, 1.0 if b.uv2[i].x > 0.5 else 0.0, 0.5)
+
+
 const SHADER := """
-shader_type spatial;
-render_mode diffuse_burley;
-varying vec2 u2;
-varying vec2 uvr;
 varying vec3 lp;
-varying float sd;
-void vertex() {
-	u2 = UV2;
-	uvr = UV;
-	lp = VERTEX;
-	sd = COLOR.r;
-}
-uint hu(uvec3 v) {
-	v = v * 1664525u + 1013904223u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	v.x ^= v.x >> 16u; v.y ^= v.y >> 16u; v.z ^= v.z >> 16u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	return v.x ^ v.y ^ v.z;
-}
-float hi(ivec3 c) { return float(hu(uvec3(c)) & 16777215u) / 16777215.0; }
-float n3(vec3 p) {
-	ivec3 i = ivec3(floor(p));
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hi(i), hi(i + ivec3(1, 0, 0)), f.x), mix(hi(i + ivec3(0, 1, 0)), hi(i + ivec3(1, 1, 0)), f.x), f.y),
-			mix(mix(hi(i + ivec3(0, 0, 1)), hi(i + ivec3(1, 0, 1)), f.x), mix(hi(i + ivec3(0, 1, 1)), hi(i + ivec3(1, 1, 1)), f.x), f.y), f.z);
-}
-// straight-edged cracks: the edges between jittered cells (distance to the nearest edge), every cell its own seed
-vec2 cells(vec2 p, float seed) {
-	vec2 ip = floor(p);
-	vec2 fp = fract(p);
-	float d1 = 8.0;
-	float d2 = 8.0;
-	vec2 best = vec2(0.0);
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 g = vec2(float(i), float(j));
-			ivec3 c = ivec3(ivec2(ip + g), int(seed));
-			vec2 o = vec2(hi(c), hi(c + ivec3(0, 0, 7)));
-			vec2 r = g + o - fp;
-			float d = dot(r, r);
-			if (d < d1) { d2 = d1; d1 = d; best = ip + g; } else if (d < d2) { d2 = d; }
-		}
-	}
-	return vec2(sqrt(d2) - sqrt(d1), hi(ivec3(ivec2(best), int(seed) + 3)));
-}
+varying vec2 u2;
+varying float ang;
+varying vec4 vc;
+void vertex() { lp = VERTEX; u2 = UV2; ang = UV.x; vc = COLOR; }
 void fragment() {
-	float t = u2.x;
-	float segs = 9.0;
-	float f = fract(t * segs);
-	// the joints between the segments: a glowing red groove (narrower toward the tip)
-	float jd = min(f, 1.0 - f) / segs;
-	float jw = mix(0.006, 0.0025, t);
-	float joint = 1.0 - smoothstep(jw * 0.4, jw, jd);
-	float far_j = smoothstep(0.3, 1.0, fwidth(t * segs) * 2.0);
-	// red horn: a deep crimson, each segment's ridge (its middle) lighter and smoother, fine growth lines across
-	float g = n3(lp * 90.0);
-	vec3 c = mix(vec3(0.03, 0.2, 0.06), vec3(0.1, 0.46, 0.16), 0.35 + 0.4 * g);
-	float ridge = pow(sin(3.14159 * f), 2.0);
-	c *= 0.8 + 0.35 * mix(ridge, 0.5, far_j);
-	float lines = 0.5 + 0.5 * sin(t * 520.0 + 3.0 * n3(lp * 40.0));
-	lines = mix(lines, 0.5, smoothstep(0.3, 1.0, fwidth(t * 520.0)));
-	c *= 0.92 + 0.12 * lines;
-	c = mix(c, c * 0.6, smoothstep(0.15, 0.0, t));
-	// the cracks: a few cells cracked open along each segment, straight edges glowing red-orange
-	vec2 cq = vec2(uvr.x * 7.0, t * 46.0);
-	vec2 cl = cells(cq, sd > 0.5 ? 11.0 : 23.0);
-	float open = step(0.45, cl.y) * (1.0 - smoothstep(0.85, 0.98, t));
-	float cw = 0.06;
-	float crack = (1.0 - smoothstep(cw * 0.35, cw, cl.x)) * open;
-	crack = mix(crack, crack * 0.4, smoothstep(0.3, 1.0, length(fwidth(cq))));
-	float lit = max(joint * mix(1.0, 0.6, far_j), crack);
-	// a very slow, gentle swell in the glow (one breath every ~9 s, never dark, never bright: no flashing)
-	float swell = 0.88 + 0.12 * sin(TIME * 0.7 + t * 3.0 + sd * 2.0);
-	// a signal climbing root to tip every 2.5 s, like a powered redstone line (a soft band, never a flash)
-	float pulse = exp(-pow((t - fract(TIME * 0.4) * 1.3 + 0.15) / 0.08, 2.0));
-	swell += 0.9 * pulse;
-	lit = max(lit, 0.55 * pulse);
-	vec3 green = vec3(0.45, 1.0, 0.3);    // (the glow: green since v0.15; redstone red-orange Dec 16)
-	c = mix(c, green * 0.7, lit * 0.85);
-	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
-	ROUGHNESS = mix(mix(0.5, 0.3, ridge), 0.6, lit);
-	SPECULAR = 0.45;
-	EMISSION = pow(green, vec3(2.2)) * lit * 1.3 * swell;
+	float g = vc.b;
+	// old horn: brown-gray, paler on each plate's crest, near black in the grooves, streaked along its length
+	float mot = fbm(lp * 34.0);
+	float st = vn(vec3(ang * 46.0, u2.x * 26.0, vc.r * 5.0 + u2.y * 9.0));
+	vec3 c = mix(vec3(0.13, 0.1, 0.095), vec3(0.41, 0.335, 0.305), 0.15 + 0.4 * mot + 0.35 * st);
+	c *= mix(0.3, 1.08, smoothstep(0.0, 0.75, vc.g));
+	c *= 0.78 + 0.32 * vc.a;
+	// a few cracks along the arch's back, following the grooves: a faint green light in them
+	vec2 cq = vec2(ang * 5.0, u2.x * (u2.y > 0.5 ? 10.0 : 24.0));
+	vec2 cr = cracks(cq + vec2(0.35 * vn(lp * 90.0)), vc.r > 0.5 ? 11 : 23);
+	float some = smoothstep(0.5, 0.64, vn(vec3(u2.x * 9.0 + 20.0 * u2.y, ang * 3.0, 4.0 + vc.r * 7.0)));
+	float w = max(0.055, 0.75 * length(fwidth(cq)));
+	float crack = (1.0 - smoothstep(0.02, w, cr.x)) * some * smoothstep(0.4, 0.62, vc.a) * smoothstep(0.1, 0.2, u2.x) * (1.0 - g);
+	crack *= min(1.0, 0.055 / w + 0.25);
+	// the green ends: clear horn over a light, paler cracks through it, deepest at the edges
+	vec3 nv = normalize(NORMAL);
+	float f = clamp(dot(nv, normalize(VIEW)), 0.0, 1.0);
+	vec2 tq = vec2(ang * 4.0, u2.x * (u2.y > 0.5 ? 13.0 : 34.0));
+	float vein = 1.0 - smoothstep(0.02, 0.16, cracks(tq, 5).x);
+	vein *= 1.0 - smoothstep(0.5, 1.3, length(fwidth(tq)));
+	// (clear horn: deep green through its middle, bright along its edges and toward the point)
+	float tip = smoothstep(u2.y > 0.5 ? 0.55 : 0.82, 1.0, u2.x);
+	vec3 green = mix(vec3(0.09, 0.4, 0.13), vec3(0.3, 0.86, 0.32), clamp(0.12 + 0.75 * (1.0 - f) + 0.3 * mot + 0.55 * tip, 0.0, 1.0));
+	green = mix(green, vec3(0.66, 1.0, 0.6), vein * 0.4);
+	// (a slow breath in the light: never dark, never bright)
+	float breath = 0.94 + 0.06 * sin(TIME * 0.7 + vc.r * 2.0 + u2.y);
+	float lit = smoothstep(0.15, 1.0, g);
+	c = mix(c, green, smoothstep(0.05, 0.75, g));
+	c = mix(c, vec3(0.42, 0.95, 0.38), crack * 0.85);
+	// the ends' light on the horn next to them
+	float near = smoothstep(0.0, 0.3, g) * (1.0 - lit);
+	vec3 e = L(green) * lit * (0.4 + 0.5 * tip) * breath;
+	e += L(vec3(0.36, 0.92, 0.32)) * crack * 0.6 * breath;
+	e += L(vec3(0.2, 0.7, 0.2)) * near * 0.12;
+	float h = (0.0007 * st + 0.0012 * mot) * (1.0 - g);
+	NORMAL = bump(nv, VERTEX, h, 0.8);
+	ALBEDO = L(clamp(c, 0.0, 1.0));
+	AO = mix(0.55, 1.0, smoothstep(0.0, 0.6, vc.g));
+	AO_LIGHT_AFFECT = 0.4;
+	ROUGHNESS = mix(0.58, 0.26, g);
+	SPECULAR = 0.42;
+	RIM = 0.25;
+	RIM_TINT = 0.6;
+	EMISSION = e;
 }
 """

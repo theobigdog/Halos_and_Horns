@@ -233,7 +233,7 @@ void fragment() {
 	float r = rough;
 	float m = metal;
 	vec3 an = abs(normalize(mn));
-	vec2 q = (an.z > an.x && an.z > an.y) ? mp.xy : (an.y > an.x ? mp.xz : mp.yz);
+	vec2 q = (an.z > an.x + 0.002 && an.z > an.y + 0.002) ? mp.xy : (an.y > an.x + 0.002 ? mp.xz : mp.yz);
 	float qw = max(fwidth(q.x), fwidth(q.y));
 	float h = 0.0;
 	float hk = 0.0;
@@ -1562,25 +1562,6 @@ static func g_spear(k: Dictionary, xf: Transform3D, L := 2.05) -> void:
 				[Vector2(0, L), 0.0, 0.0]], STEEL, 0.12))
 
 
-static func g_lance(k: Dictionary, xf: Transform3D, L := 3.15) -> void:
-	_in(k, "paint", xf, func(t: SurfaceTool):
-		var red := Color(0.72, 0.1, 0.1)
-		var white := Color(0.93, 0.91, 0.85)
-		var prof := [[0.0, 0.0, red], [0.03, 0.0], [0.042, 0.04], [0.05, 0.22], [0.026, 0.3, LEATHER], [0.024, 0.52]]
-		var n := 10
-		for i in n + 1:   # the painted shaft, in bands, tapering to the tip
-			var y := lerpf(0.86, L - 0.12, float(i) / n)
-			prof.append([lerpf(0.05, 0.017, float(i) / n), y, red if i % 2 == 0 else white])
-		P.lathe(t, prof, Vector3.ZERO, 14))
-	_in(k, "polish", xf, func(t: SurfaceTool):
-		# the vamplate (a steel cone guarding the hand) and the blunted coronel at the tip
-		P.lathe(t, [[0.03, 0.5, STEEL_D], [0.16, 0.58, STEEL], [0.15, 0.6], [0.052, 0.86], [0.03, 0.86, STEEL_D], [0.03, 0.56]], Vector3.ZERO, 22)
-		P.lathe(t, [[0.019, L - 0.13, STEEL], [0.026, L - 0.06], [0.03, L - 0.03], [0.0, L - 0.035]], Vector3.ZERO, 10)
-		for j in 3:
-			var a := TAU * j / 3.0
-			_spike(t, Vector3(cos(a) * 0.02, L - 0.035, sin(a) * 0.02), Vector3(cos(a) * 0.25, 1.0, sin(a) * 0.25), 0.009, 0.035, STEEL))
-
-
 static func g_poleaxe(k: Dictionary, xf: Transform3D, L := 1.9) -> void:
 	var s := L - 0.3
 	_pole(k, xf, s + 0.05, OAK, 0.019)
@@ -1912,34 +1893,12 @@ static func g_arrow(k: Dictionary, xf: Transform3D, L := 0.7, col := Color(0.8, 
 				P.grp0(tt)))
 
 
-# A crossbow as it lies: the tiller along z (the bow end at -z), the steel bow across.
-static func g_crossbow(k: Dictionary, xf: Transform3D) -> void:
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		_bar(t, [[Vector3(0, 0.085, 0.42), 0.03, 0.05], [Vector3(0, 0.09, 0.2), 0.026, 0.038], [Vector3(0, 0.1, -0.1), 0.024, 0.028], [Vector3(0, 0.105, -0.4), 0.022, 0.024]], OAK)
-		P.sb(t, Vector3(0, 0.134, 0.06), Vector3(0.05, 0.02, 0.07), 0.006, Color(0.9, 0.86, 0.74), Basis(), 2))   # the bone nut
-	_in(k, "polish", xf, func(t: SurfaceTool):
-		var pts := []
-		var radii := []
-		for i in 13:
-			var a := lerpf(-1.0, 1.0, i / 12.0)
-			pts.append(Vector3(a * 0.42, 0.105, -0.39 + 0.12 * a * a))
-			radii.append(lerpf(0.016, 0.008, absf(a)))
-		CP._tube(t, pts, radii, STEEL_D, 8))
-	_in(k, "iron", xf, func(t: SurfaceTool):
-		P.tube(t, P.arc(Vector3(0, 0.105, -0.44), Vector3.RIGHT, Vector3(0, 0, -1), 0.055, 0.0, PI, 8), 0.007, IRON, 6)   # the stirrup
-		_bar(t, [[Vector3(0, 0.05, 0.02), 0.006, 0.006], [Vector3(0, 0.02, 0.16), 0.006, 0.005], [Vector3(0, 0.018, 0.34), 0.005, 0.004]], IRON)   # the trigger
-		P.hbox(t, Vector3(0, 0.106, -0.38), Vector3(0.07, 0.05, 0.03), IRON))
-	_in(k, "cloth", xf, func(t: SurfaceTool):
-		P.tube(t, [Vector3(-0.42, 0.108, -0.27), Vector3(0, 0.125, 0.045), Vector3(0.42, 0.108, -0.27)], 0.003, Color(0.9, 0.86, 0.74), 6))   # spanned
-	g_arrow(k, xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.135, -0.5)), 0.5)
-
-
 static func g_quiver(k: Dictionary, xf: Transform3D) -> void:
 	_in(k, "cloth", xf, func(t: SurfaceTool):
 		var tan := Color(0.5, 0.3, 0.16)
 		P.lathe(t, [[0.0, 0.0, tan.darkened(0.2)], [0.075, 0.0], [0.085, 0.015, tan], [0.092, 0.3], [0.1, 0.58], [0.105, 0.6, LEATHER], [0.105, 0.64], [0.095, 0.64], [0.09, 0.3, tan.darkened(0.4)], [0.0, 0.3]], Vector3.ZERO, 16)
 		P.lathe(t, [[0.09, 0.1, LEATHER], [0.094, 0.105], [0.094, 0.14], [0.09, 0.145]], Vector3.ZERO, 16)
-		P.tube(t, P.arc(Vector3(0.1, 0.36, 0), Vector3.UP, Vector3.RIGHT, 0.26, -0.95, 0.95, 8), 0.011, LEATHER, 6))   # the strap
+		P.tube(t, P.arc(Vector3(0.0955, 0.36, 0), Vector3.RIGHT, Vector3.UP, 0.212, -1.67, 1.67, 12), 0.011, LEATHER, 6))   # the strap, both ends in its side
 	for i in 8:
 		var a := TAU * i / 8.0 + 0.3
 		var r := 0.05 if i % 2 == 0 else 0.022
@@ -1947,28 +1906,6 @@ static func g_quiver(k: Dictionary, xf: Transform3D) -> void:
 		var at := Vector3(cos(a) * r, 0.14, sin(a) * r)
 		var b := _aim(lean, at).basis * Basis(Vector3.UP, i * 1.3)
 		g_arrow(k, xf * Transform3D(b, at), 0.7 + 0.04 * CP._h(i * 2.3), [Color(0.8, 0.15, 0.12), Color(0.15, 0.35, 0.7), Color(0.2, 0.5, 0.25)][i % 3])
-
-
-# A round shield lying face up: painted boards, an iron rim and boss.
-static func g_shield_round(k: Dictionary, xf: Transform3D, r := 0.42) -> void:
-	_in(k, "paint", xf, func(t: SurfaceTool):
-		var red := Color(0.62, 0.12, 0.1)
-		var cream := Color(0.9, 0.85, 0.7)
-		P.lathe(t, [[r * 0.97, 0.03, red], [r * 0.72, 0.06, cream], [r * 0.6, 0.072, red], [r * 0.28, 0.095]], Vector3.ZERO, 30))
-	_in(k, "wood", xf, func(t: SurfaceTool):
-		P.lathe(t, [[0.0, 0.03, OAK_D], [r * 0.2, 0.035], [r * 0.95, 0.0]], Vector3.ZERO, 30)
-		for j in 5:   # the seams between its boards
-			P.hbox(t, Vector3((j - 2) * r * 0.36 + 0.03, 0.062 - absf(j - 2) * 0.012, 0), Vector3(0.006, 0.003, r * (1.7 - 0.3 * absf(j - 2))), red_dark()))
-	_in(k, "iron", xf, func(t: SurfaceTool):
-		P.lathe(t, [[r * 0.95, 0.0, IRON], [r, 0.012], [r, 0.03], [r * 0.955, 0.038], [r * 0.94, 0.03]], Vector3.ZERO, 30)
-		P.lathe(t, [[r * 0.3, 0.092, IRON], [r * 0.27, 0.105, IRON.lightened(0.1)], [r * 0.16, 0.14], [0.0, 0.152]], Vector3.ZERO, 16)
-		for j in 10:
-			var a := TAU * j / 10.0
-			P.lathe(t, [[0.012, 0.0, IRON_D], [0.008, 0.008], [0.0, 0.011]], Vector3(cos(a) * r * 0.85, 0.045, sin(a) * r * 0.85), 6))
-
-
-static func red_dark() -> Color:
-	return Color(0.3, 0.07, 0.06)
 
 
 # A shape raised off a curved face: `poly` its outline (x, y), zf(x) how high the face is there. Its top stands
@@ -2705,7 +2642,7 @@ static func _compose(k: Dictionary, id: String) -> void:
 		"weapon_flail_triple": g_flail_triple(k, LAY)
 		"weapon_club": g_club(k, LAY)
 		"weapon_spear": g_spear(k, LAY)
-		"weapon_lance": load("res://scripts/finish_arms.gd").lance(k, LAY) if load("res://scripts/finish_banners.gd").live else g_lance(k, LAY)
+		"weapon_lance": load("res://scripts/finish_arms.gd").lance(k, LAY)
 		"weapon_poleaxe": g_poleaxe(k, LAY)
 		"weapon_halberd": g_halberd(k, LAY)
 		"weapon_pitchfork": g_pitchfork(k, LAY)
@@ -2714,9 +2651,9 @@ static func _compose(k: Dictionary, id: String) -> void:
 		"weapon_angel_spear": g_angel_spear(k, LAY)
 		"weapon_scythe": g_scythe(k, LAY)
 		"weapon_longbow": g_longbow(k, LAY)
-		"weapon_crossbow": load("res://scripts/finish_arms.gd").crossbow(k, up) if load("res://scripts/finish_banners.gd").live else g_crossbow(k, up)
+		"weapon_crossbow": load("res://scripts/finish_arms.gd").crossbow(k, up)
 		"weapon_quiver": g_quiver(k, up)
-		"weapon_shield_round": load("res://scripts/finish_arms.gd").shield_round(k, up) if load("res://scripts/finish_banners.gd").live else g_shield_round(k, up)
+		"weapon_shield_round": load("res://scripts/finish_arms.gd").shield_round(k, up)
 		"weapon_shield_heater": g_shield_heater(k, up)
 		"cutlery_fork": g_fork(k, LAY)
 		"cutlery_spoon": g_spoon(k, LAY)

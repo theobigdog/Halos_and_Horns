@@ -44,7 +44,7 @@ const STRUCTURE_TRIANGLES := 40000
 # go higher, to make things easier, that's fine. Many places still need tweaks". Every walk-in building: a map has a
 # few of them, where it has hundreds of trees, gates and ordinary structures, which keep the 40,000.)
 const SHOWPIECE_TRIANGLES := 60000
-const SHOWPIECES := ["building tavern", "building computer_shop", "building pawn_shop", "building forge", "building laundromat", "building crooked_crypt", "building cloister", "building lighthouse", "building darkhouse", "building halo_cafe", "building butcher_shop", "building cottage", "building townhouse", "building shop", "building music", "building bakery",
+const SHOWPIECES := ["building tavern", "building log_lodge", "building computer_shop", "building pawn_shop", "building forge", "building laundromat", "building crooked_crypt", "building cloister", "building lighthouse", "building darkhouse", "building halo_cafe", "building butcher_shop", "building cottage", "building townhouse", "building shop", "building music", "building bakery",
 		"building classroom", "building demon_school", "building demon_store", "building barn", "building chapel",
 		"building den", "building ruin",
 		"building carousel"]   # (Ted, Dec 15: 60k for the carousel)
@@ -412,6 +412,18 @@ func _run() -> void:
 	check(d3_glass != null and d3_frame != null and d3_glass.material_overlay == null and d3_frame.material_overlay != null,
 			"a coloured lantern paints its frame and leaves the glowing glass alone")
 	d3_red.free()
+	var spotless := Node3D.new()
+	var spotless_mesh := MeshInstance3D.new()
+	spotless_mesh.set_meta("clean", true)
+	spotless.add_child(spotless_mesh)
+	var grime_was: bool = Models.grime_on
+	Models.grime_on = true
+	Models._add_grime(spotless)
+	var spotless_look = spotless_mesh.material_overlay.get_shader_parameter("look")
+	Models.tint(spotless, Color(0.8, 0.1, 0.1))
+	check(spotless_look == 1 and spotless_mesh.material_overlay.get_shader_parameter("look") == 1, "a clean mesh stays clean when it is coloured")
+	spotless.free()
+	Models.grime_on = grime_was
 	main._reset_round_props(7)
 	check(main.round_theme in main.ROUND_THEMES and main.round_theme == main.ROUND_THEMES[7 % main.ROUND_THEMES.size()], "each round picks its hunt music from the round seed (%s)" % main.round_theme)
 
@@ -1519,9 +1531,9 @@ func _run() -> void:
 			and PvGround.KINDS.keys().find("red_earth") + 1 == PvGround.KINDS.keys().find("grass_messy") and PvGround.KINDS.keys().find("grass_meadow") + 1 == PvGround.KINDS.keys().find("hedge_tall")
 			and PvGround.KINDS.keys().find("border_cliff") + 1 == PvGround.KINDS.keys().find("hedge_tall_blossom")
 			and PvGround.KINDS.keys().find("border_bones") + 1 == PvGround.KINDS.keys().find("edge_quartz")
-			and PvGround.KINDS.keys().slice(PvGround.KINDS.keys().find("edge_hellfire") + 1) == PvGround.SOFT + ["border_cottages", "edge_books", "marble", "granite", "lava_flags", "lava_pool"]
+			and PvGround.KINDS.keys().slice(PvGround.KINDS.keys().find("edge_hellfire") + 1) == PvGround.SOFT + ["border_cottages", "edge_books", "marble", "granite", "lava_flags", "lava_pool", "bark_chips", "edge_curb", "edge_privacy"]
 			and PvGround.KINDS.keys().all(func(k: String) -> bool: return k.begins_with("edge_") or k in PvGround.SOFT or k in PvGround.BORDERS or PvGround._KIND_ID.has(k)),
-			"new ground kinds are added at the end of the list (the fresh grave, hell's, the natural floors, the world border's, its heavenly and hellish ones, the quartz and hellfire edgings, foam and clouds, then the cottage backs, the row of books, marble and granite)")
+			"new ground kinds are added at the end of the list (the fresh grave, hell's, the natural floors, the world border's, its heavenly and hellish ones, the quartz and hellfire edgings, foam and clouds, then the cottage backs, the row of books, marble and granite, hell's lava, the curb, the privacy fence)")
 	var n42_grave: Node3D = PvGround.make("grave_mound", Vector3(1.0, 0.3, 2.1))
 	var n42_gm: ArrayMesh = (n42_grave.find_child("Block", true, false) as MeshInstance3D).mesh
 	var n42_ga: Array = n42_gm.surface_get_arrays(0)
@@ -1700,6 +1712,13 @@ func _run() -> void:
 	# a palm's coconuts: painted on in Creative, real loose props in a game
 	var n42_palm: Node3D = HollowBuildings.make("palm", 0)
 	check(n42_palm.has_node("Coconuts") and n42_Trees.coconut_spots().size() == 4, "a palm has coconuts under its crown")
+	var n42_nut := Node3D.new()
+	load("res://scripts/classic_props.gd").make("coconut", n42_nut)
+	var n42_one: MeshInstance3D = n42_nut.find_children("*", "MeshInstance3D", true, false)[0]
+	var n42_four: MeshInstance3D = n42_palm.get_node("Coconuts")
+	check(n42_four.mesh.get_faces().size() == n42_one.mesh.get_faces().size() * 4 and n42_four.material_override == n42_one.material_override,
+			"and they are the coconut prop's own")
+	n42_nut.free()
 	n42_palm.free()
 	# Shift + wheel turns what you're about to place; arrow keys nudge the selected piece
 	ed.placing = "model:dungeon/wall"
@@ -1802,8 +1821,12 @@ func _run() -> void:
 		var es: Vector3 = GroundBlock.DEFAULT_SIZES[kind]
 		var run := 12.0 if kind in GroundBlock.BORDERS else 40.0
 		pieces.append(["%d m of %s" % [int(run), kind], GroundBlock.make(kind, Vector3(run, es.y, es.z))])
-	for g in [0, 3, 9, 11, 13, 16, 18, 20]:   # (grass along its slider, moss to wildflowers: Dec 21, grass_growth.gd)
+	for g in [0, 3, 9, 11, 13, 16, 18, 20, 21]:   # (grass along its slider, moss to wildflowers: Dec 21, grass_growth.gd)
 		pieces.append(["12 m of grass at %d of 20" % g, GroundBlock.from_piece({"look": 0, "size": [12, 0.3, 12], "grow": g})])
+	for e in [["grass", {"round": 100}], ["bark_chips", {"round": 40}], ["parking", {"crop": [0, 3, 0, 0]}], ["grass", {"round": 100, "edge": 1.0}],
+			["flowerbed", {"round": 100}], ["landscaping", {"round": 100}], ["dirt", {"round": 100, "smooth": 2.0}]]:   # (round corners, a side cropped: Dec 22)
+		var es: float = 12.0 if e[0] in ["flowerbed", "landscaping"] else 40.0
+		pieces.append(["%d m of %s, %s" % [int(es), e[0], e[1].keys()], GroundBlock.from_piece({"type": "ground", "look": GroundBlock.KINDS.keys().find(e[0]), "size": [es, 0.3, es]}.merged(e[1]))])
 	pieces.append(["60 m of meadow full of wildflowers", GroundBlock.from_piece({"look": 0, "size": [60, 0.3, 60], "grow": 18})])
 	for fk in ["marble", "granite"]:   # (every stone of a tile floor, Dec 21)
 		for st in GroundBlock.styles(fk).size():

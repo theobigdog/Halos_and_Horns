@@ -96,19 +96,31 @@ static func material(flow := 0) -> ShaderMaterial:
 	return _mats[flow]
 
 
-static func make(size: Vector3, flow := 0) -> StaticBody3D:
+# `plan`: its outline when its corners are round (ground_outline.gd).
+static func make(size: Vector3, flow := 0, plan = null) -> StaticBody3D:
 	var body := StaticBody3D.new()
+	var mi := MeshInstance3D.new()
+	mi.name = "Water"
+	lay(body, mi, size, plan)
+	mi.material_override = material(flow)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(mi)
+	return body
+
+
+# A flat sheet, its middle at the origin: what it is drawn with and what is solid (main.make_ice's too).
+static func lay(body: StaticBody3D, mi: MeshInstance3D, size: Vector3, plan) -> void:
+	if plan != null and plan.rounded:
+		var Outline: GDScript = load("res://scripts/ground_outline.gd")
+		mi.mesh = Outline.round_mesh(plan, 0.0, -size.y * 0.5)
+		for cs in Outline.shapes([plan.poly], -size.y * 0.5, size.y * 0.5):
+			body.add_child(cs)
+		return
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	cs.shape = box
 	body.add_child(cs)
-	var mi := MeshInstance3D.new()
-	mi.name = "Water"
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mi.mesh = mesh
-	mi.material_override = material(flow)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(mi)
-	return body

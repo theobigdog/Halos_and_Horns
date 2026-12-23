@@ -159,6 +159,14 @@ func _run() -> void:
 	ed._end_drag(true)
 	check(ed.map["pieces"][e2]["pos"][0] > 9.2, "...and drag it (x 9 -> %.2f)" % ed.map["pieces"][e2]["pos"][0])
 	ed.select(e1)
+	# a volleyball net is no wall to a throw, but a click on its mesh is a click on it
+	var net: int = ed.place("building:volley_net", Vector3(9, 0, -9))
+	await frames(2)
+	ed.set_view(Vector3(9.4, 1.9, -5), 0.0, 0.0)
+	await frames(2)
+	var mesh_at: Vector2 = ed.camera.unproject_position(Vector3(9.4, 1.93, -9))
+	check(net >= 0 and ed._piece_under(mesh_at) == net, "a click on a volleyball net's mesh picks the net (%d, wanted %d)" % [ed._piece_under(mesh_at), net])
+	ed.select(e1)
 
 	ed.set_effect_names(true)
 	tag1 = ed.nodes[e1].find_child("Tag", true, false)
@@ -234,18 +242,33 @@ func _run() -> void:
 	var GG = GroundBlock.GrassGrowth
 	var gri: int = ed.place("ground:grass", Vector3(-60, 0, -60))
 	ed.select(gri)
-	check(ed._rows["grass_grow"].visible and int(ed._grow_slider.value) == GG.LAWN and ed._grow_slider.max_value == GG.MOST,
-			"grass has a Growth slider, at the lawn (%d of %d)" % [int(ed._grow_slider.value), GG.MOST])
+	# (Dec 22: the kempt lawn has a stop of its own among them, so the slider's places aren't the stored numbers any more)
+	check(ed._rows["grass_grow"].visible and GG.at_stop(int(ed._grow_slider.value)) == GG.LAWN and ed._grow_slider.max_value == GG.STOPS.size() - 1,
+			"grass has a Growth slider, at the lawn (%d of %d)" % [int(ed._grow_slider.value), GG.STOPS.size() - 1])
 	check(GG.words(0).begins_with("Moss") and GG.words(GG.MOST).contains("wildflowers"), "...its ends say moss and wildflowers (%s / %s)" % [GG.words(0), GG.words(GG.MOST)])
 	ed._grow_slider.value = 0
-	check(int(ed.map["pieces"][gri].get("grow", -1)) == 0 and ed.nodes[gri].find_children("*", "MultiMeshInstance3D", true, false).size() >= 1, "...moved to moss, the map keeps it and the block has its cushions")
-	ed._grow_slider.value = GG.MOST
+	check(int(ed.map["pieces"][gri].get("grow", -1)) == 0 and ed.nodes[gri].find_children("*", "MultiMeshInstance3D", true, false).is_empty(), "...moved to moss, the map keeps it and nothing stands on the block (no domes: Dec 22)")
+	ed._grow_slider.value = GG.stop_of(GG.MOST)
 	check(int(ed.map["pieces"][gri].get("grow", -1)) == GG.MOST, "...and to the top")
 	ed.undo()
-	check(not ed.map["pieces"][gri].has("grow") and int(ed._grow_slider.value) == GG.LAWN, "...one Ctrl+Z takes the whole drag back, to the lawn")
+	check(not ed.map["pieces"][gri].has("grow") and GG.at_stop(int(ed._grow_slider.value)) == GG.LAWN, "...one Ctrl+Z takes the whole drag back, to the lawn")
 	ed._grow_slider.value = 3
-	ed._grow_slider.value = GG.LAWN
+	ed._grow_slider.value = GG.stop_of(GG.LAWN)
 	check(not ed.map["pieces"][gri].has("grow"), "...and back at the lawn the key is gone again (an old map's lawn)")
+	# a kempt lawn, like a golf course (Dec 22): a stop on the slider, and its own entry in the palette
+	ed._grow_slider.value = GG.stop_of(GG.KEMPT)
+	check(int(ed.map["pieces"][gri].get("grow", -1)) == GG.KEMPT and ed.nodes[gri].find_children("*", "MultiMeshInstance3D", true, false).is_empty()
+			and str(ed._grow_slider.get_meta("said").text).contains("Kempt lawn"), "a kempt lawn is a stop on the slider: nothing stands up out of it (%s)" % ed._grow_slider.get_meta("said").text)
+	check(int(MapData.clean({"pieces": [ed.map["pieces"][gri]]})["pieces"][0].get("grow", -1)) == GG.KEMPT, "...kept in the map")
+	check(range(GG.STOPS.size()).all(func(i: int) -> bool: return GG.stop_of(GG.at_stop(i)) == i) and GG.STOPS.filter(func(g: int) -> bool: return g != GG.KEMPT) == range(GG.MOST + 1),
+			"...and every other place on it still stores the number it always did, in order")
+	ed._grow_slider.value = GG.stop_of(GG.LAWN)
+	var kempt: String = "ground:" + GG.PRESET
+	for word in ["lawn", "golf"]:
+		check(ed._palette_buttons.any(func(e): return e[4] == kempt and word in e[1]), "typing \"%s\" in the palette finds it" % word)
+	var ki: int = ed.place(kempt, Vector3(-60, 0, -40))
+	check(GroundBlock.kind_of(ed.map["pieces"][ki]) == "grass" and int(ed.map["pieces"][ki].get("grow", -1)) == GG.KEMPT and FileAccess.file_exists("res://assets/thumbs/ground_%s.png" % GG.PRESET),
+			"...and placed from there it is the one grass, set to it, with a picture in the palette")
 	# (Dec 21: resized with the mouse it never grows past what the map keeps, 200 m, even while pulled)
 	ed.set_value(gri, "grow", GG.MOST)
 	ed.begin("scale")
@@ -261,12 +284,12 @@ func _run() -> void:
 		var oi: int = ed.place("ground:" + ok, Vector3(-60, 0, -50))
 		ed.select(oi)
 		var want: int = GG.MESSY if ok == "grass_messy" else GG.MEADOW
-		check(ed._rows["grass_grow"].visible and int(ed._grow_slider.value) == want and ed._kind_pick.current == "grass" and ed._kind_pick.group_of(ok) == "",
+		check(ed._rows["grass_grow"].visible and GG.at_stop(int(ed._grow_slider.value)) == want and ed._kind_pick.current == "grass" and ed._kind_pick.group_of(ok) == "",
 				"an older %s shows as Grass, on the slider at %d, and isn't in the Kind list itself" % [ok, want])
 		check(int(ed.map["pieces"][oi]["look"]) == GroundBlock.KINDS.keys().find(ok) and not ed.map["pieces"][oi].has("grow"), "...until the slider moves")
 		ed._kind_pick.pick("grass")
 		check(int(ed.map["pieces"][oi]["look"]) == GroundBlock.KINDS.keys().find(ok), "...picking Grass for it changes nothing")
-		ed._grow_slider.value = want + 1
+		ed._grow_slider.value = GG.stop_of(want + 1)
 		check(int(ed.map["pieces"][oi]["look"]) == 0 and int(ed.map["pieces"][oi]["grow"]) == want + 1, "...moved, it is the one grass at that place")
 	# marble and granite tile floors, each with its stones (Dec 21)
 	for tk in ["marble", "granite"]:
@@ -278,6 +301,37 @@ func _run() -> void:
 		ed._style_pick.item_selected.emit(2)
 		check(int(ed.map["pieces"][ti].get("style", 0)) == 2 and int(MapData.clean({"pieces": [ed.map["pieces"][ti]]})["pieces"][0].get("style", 0)) == 2, "...picking %s keeps it in the map" % stones[2])
 		check(not ed._rows["grass_grow"].visible, "...and no grass slider")
+	# a piece built the same whatever is picked has no row to pick it from; its neighbors in the lists keep theirs
+	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/bench", "look", true],
+			["building:palm", "look", false], ["building:arborvitae", "look", false], ["building:oak", "look", true]]:
+		var ri: int = ed.place(row[0], Vector3(-75, 0, -70))
+		ed.select(ri)
+		check(ed._rows[row[1]].visible == row[2], "%s has %s Appearance row" % [row[0], "an" if row[2] else "no"])
+	# ...but a color puts the wear over a road too, so the row comes with the color and goes with it
+	var rdi: int = ed.place("model:city/road_straight", Vector3(-75, 0, -90))
+	ed.select(rdi)
+	var bare_road: bool = not ed._rows["look"].visible
+	ed.set_value(rdi, "color", "#4060a0", "road-color")
+	check(bare_road and ed._rows["look"].visible and ed._look_pick.item_count == load("res://scripts/models.gd").LOOK_NAMES.size(), "a road given a color gets its Appearance row")
+	ed._look_pick.item_selected.emit(3)
+	check(int(ed.map["pieces"][rdi].get("look", 0)) == 3 and ed._look_pick.selected == 3, "...and an appearance picked there is kept")
+	ed.undo()
+	check(ed._rows["look"].visible, "...the appearance undone, the row stays")
+	ed.undo()
+	check(ed.selected == rdi and not ed.map["pieces"][rdi].has("color") and not ed._rows["look"].visible, "...the color undone, it goes again")
+	for wreck: Array in [["city/car_wreck_burnt", false], ["city/car_wreck_old", true]]:
+		var wri: int = ed.place("model:" + str(wreck[0]), Vector3(-75, 0, -80))
+		ed.select(wri)
+		check(ed._style_row.visible == wreck[1] and not ed._rows["color"].visible, "%s has %s paints, and no tint" % [wreck[0], "its" if wreck[1] else "no"])
+	# the privacy fence: its style and its wood, ticked apart (Dec 22)
+	var fi: int = ed.place("ground:edge_privacy", Vector3(-75, 0, -60))
+	ed.select(fi)
+	check(ed._style_row.visible and (ed._style_row.get_child(0) as Label).text == "Style" and ed._style_btn.visible and not ed._style_pick.visible and ed._style_btn.text == "Framed boards, cedar", "a privacy fence has a Style button (%s)" % ed._style_btn.text)
+	ed._open_style_box()
+	ed._style_ticked(0, 4)
+	ed._style_ticked(1, 3)
+	check(int(ed.map["pieces"][fi].get("style", 0)) == 23 and ed._style_btn.text == "Lattice top, white paint" and ed._style_checks.size() == 2, "...its chooser takes a style and a wood apart (%s)" % ed._style_btn.text)
+	ed._style_box.visible = false
 	# the light-up dance floor: Speed, Stopped to fast, and a white light (Dec 21)
 	var HBs = load("res://scripts/hollow_buildings.gd")
 	var DF = HBs.DanceFloor

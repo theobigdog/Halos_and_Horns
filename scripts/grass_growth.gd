@@ -1,10 +1,12 @@
 # The grass ground block's slider (a map builder's note, Dec 21: "Please make grass adjustable with a slider. It could go
 # from moss only (no grassy sticky uppy bits) to a grass-filled field full of wildflowers. That could replace all three
 # existing grass types."). A piece's key "grow", 0 to MOST:
-#   0      moss only: soft cushions, no blades at all
+#   0      moss only: painted, no blades at all (it had domes of moss standing on it until Dec 22: "bumpy", not wanted)
 #   LAWN   the lawn as it always was (the key is left out: MapData.clean), drawn by ground_block.gd's own code
 #   MESSY, MEADOW   about where the two older kinds stood; those still load, and look as they did, until the slider moves
 #   MOST   a tall meadow full of wildflowers
+#   KEMPT  a lawn kept short, like a golf course: dense, even, bright, nothing standing up out of it (Dec 22). It came after
+#          the others, so its number is past the end; on the slider it sits just before the lawn (STOPS).
 # In between everything grows from where it stands: each blade, clump and flower has its place, its size and the point
 # on the slider where it comes up from the block's own seed, so moving the slider a step only makes them a bit bigger or
 # smaller and brings up a few more. The surface under it is ground_block.gd's shader (`grow`, -1 moss .. 0 lawn .. 1).
@@ -22,6 +24,9 @@ const MOST := 20
 const LAWN := 6
 const MESSY := 11
 const MEADOW := 16
+const KEMPT := 21
+const STOPS := [0, 1, 2, 3, 4, 5, KEMPT, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]   # the slider's places, left to right
+const PRESET := "grass_kempt"            # the palette's own entry for KEMPT ("ground:grass_kempt": the one grass, set to it)
 const SHARE := [0.14, 0.42, 1.0]         # of the tall grass and flowers, by quality
 const CELL := 10.0                       # m: a bigger block's tall grass is cut into squares, so what is far off or behind isn't drawn
 const FAR := [32.0, 55.0, 80.0]          # ...and drawn this far, by quality (the ground's own colour carries on past it)
@@ -35,11 +40,26 @@ const WORDS := ["Moss", "Moss", "Mossy lawn", "Mossy lawn", "Short lawn", "Short
 
 
 static func words(g: int) -> String:
-	return WORDS[clampi(g, 0, MOST)]
+	return "Kempt lawn (golf course)" if g == KEMPT else WORDS[clampi(g, 0, MOST)]
 
 
-# What ground_block's shader takes: -1 moss, 0 the lawn, 1 the ground under a full meadow.
+# The slider's place for a stored number, and the other way.
+static func stop_of(g: int) -> int:
+	return maxi(STOPS.find(g), 0)
+
+
+static func at_stop(i: int) -> int:
+	return STOPS[clampi(i, 0, STOPS.size() - 1)]
+
+
+static func stop_words(i: int) -> String:
+	return words(at_stop(i))
+
+
+# What ground_block's shader takes: -1 moss, 0 the lawn, 1 the ground under a full meadow, 1.2 the kempt lawn.
 static func shade(g: int) -> float:
+	if g == KEMPT:
+		return 1.2
 	return (float(g) - LAWN) / LAWN if g < LAWN else float(g - LAWN) / float(MOST - LAWN)
 
 
@@ -54,14 +74,14 @@ static func _drawn(i: int, q: int) -> bool:
 
 static func extras(g: int, sz: Vector3, q: int) -> Array:
 	var out := []
+	if g == KEMPT:   # (mown: nothing stands up out of it)
+		return out
 	var area := sz.x * sz.z
 	var top := sz.y
 	var no_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var t := shade(g)
 	var tag := "%.2f|%.2f|%.2f" % [sz.x, sz.y, sz.z]
 	var tufts := []    # [Transform3D, Color]
-	if t < 0.0:
-		_moss(out, -t, sz, q, tag)
 	# ---- the lawn's own tufts and little flowers: the very same dice as ground_block.gd's "grass", smaller toward the
 	# moss, bigger and in uneven patches toward the unkempt, giving way under the long grass ----
 	var lawn := RandomNumberGenerator.new()
@@ -301,63 +321,6 @@ static func _bloom(f: String) -> ArrayMesh:
 					b.leaf(tip - Vector3(0.02, 0, 0), Vector3.RIGHT, Vector3.UP, 0.042, 0.042, 2, Color(0.93, 0.94, 0.86), Color(1.0, 1.0, 0.97), 1)
 					b.leaf(top - Vector3(0, 0.03, 0), (tip - top + Vector3(0, 0.03, 0)).normalized(), Vector3(-sin(a), 0, cos(a)), 0.07, 0.006, 0, green, green, 1)
 		pass)
-
-
-# The moss's cushions: low soft domes in ones and heaps, drawn with the surface's own moss, sinking as the grass comes.
-static func _moss(out: Array, amount: float, sz: Vector3, q: int, tag: String) -> void:
-	if q < 1:
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("moss|" + tag)
-	var xf := []
-	var cols := []
-	var last := Vector3.ZERO
-	for i in clampi(int(sz.x * sz.z * 0.9), 1, 220):
-		var pos := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
-		var near := rng.randf() < 0.6 and i > 0
-		var off := Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3))
-		var r := lerpf(0.09, 0.34, rng.randf() * rng.randf())
-		var high := r * rng.randf_range(0.2, 0.34)
-		var turn := rng.randf() * TAU
-		var from := rng.randf_range(0.2, 0.8)
-		pos = last + off if near else pos * Vector3(sz.x, 0, sz.z)
-		last = pos
-		var room := Vector2(sz.x, sz.z) * 0.5 - Vector2.ONE * (r + 0.04)
-		if room.x <= 0.0 or room.y <= 0.0:
-			continue
-		var k := _up(amount, from, 0.2)
-		if k <= 0.02 or (q == 1 and i % 2 == 1):
-			continue
-		pos.x = clampf(pos.x, -room.x, room.x)
-		pos.z = clampf(pos.z, -room.y, room.y)
-		xf.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(r, high * k, r * rng.randf_range(0.8, 1.0))), Vector3(pos.x, sz.y - 0.004, pos.z)))
-		cols.append(Color.WHITE)
-	if not xf.is_empty():
-		out.append([_multi(_cushion(), xf, cols), load("res://scripts/ground_block.gd")._moss_mat(), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
-
-
-# A cushion a metre in radius and one high: a lumpy dome, its rim tucked under the ground.
-static func _cushion() -> ArrayMesh:
-	return Flora.cached("growth_cushion", func(b: Flora.Bag) -> void:
-		var sides := 13
-		var rows := []
-		for i in 6:
-			var u := i / 5.0
-			var row := []
-			for j in sides:
-				var a := TAU * j / sides
-				var wob := 1.0 + 0.09 * sin(a * 3.0 + 1.0) + 0.05 * sin(a * 5.0 + 2.0)
-				var r := sin(u * PI * 0.5) * wob
-				var y := cos(u * PI * 0.5) * (1.0 + 0.08 * sin(a * 2.0 + 0.5) * u) - 0.1 * u * u
-				var nrm := Vector3(cos(a) * sin(u * PI * 0.5) * 0.7, cos(u * PI * 0.5) + 0.3, sin(a) * sin(u * PI * 0.5) * 0.7).normalized()
-				row.append(b.put(Vector3(cos(a) * r, y, sin(a) * r), nrm, Color.WHITE, Vector2.ZERO))
-			rows.append(row)
-		for i in 5:
-			for j in sides:
-				var k := (j + 1) % sides
-				if i > 0:
-					b.tri(rows[i][j], rows[i][k], rows[i + 1][k])
-				b.tri(rows[i][j], rows[i + 1][k], rows[i + 1][j]))
 
 
 static func _multi(mesh: Mesh, xf: Array, cols: Array) -> MultiMesh:

@@ -25,7 +25,6 @@
 extends Node3D
 
 const CP = preload("res://scripts/classic_props.gd")
-const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Finish = preload("res://scripts/finish_switches.gd")
@@ -66,9 +65,6 @@ const HOST_SLACK := 2.8     # the host's check allows this much more (its positi
 # Finishes (look 0..3). Modern: housing, accent (handle, knob, button). Medieval: metal, wood, stone, cloth.
 const M_HOUSING := [Color("d9ad22"), Color("8c9298"), Color("b3352b"), Color("e4e3de")]
 const M_ACCENT := [Color("c02a20"), Color("1e1e20"), Color("202022"), Color("c02a20")]
-const STEEL := Color("b8bdc3")
-const STEEL_D := Color("5b6066")
-const RUBBER := Color("26262a")
 const O_METAL := [Color("2b2b2e"), Color("8c6a33"), Color("3a3a3e"), Color("c4a04c")]
 const O_WOOD := [Color("6c4a2c"), Color("4b3321"), Color("97785a"), Color("3e2a1c")]
 const O_STONE := [Color("8f8c86"), Color("b7a47e"), Color("66635f"), Color("c8c3b7")]
@@ -197,21 +193,8 @@ static func _mi(e: Array) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "m_" + str(e[0])
 	mi.mesh = e[1]
-	mi.material_override = _mat(e[0])
+	mi.material_override = Finish.material(e[0])
 	return mi
-
-
-static func _mat(m: String) -> Material:
-	if Finish.owns(m):
-		return Finish.material(m)
-	match m:
-		"paint": return RM._paint(Color.WHITE, 0.42, 0.2)
-		"steel": return CP._vmat("metal", 0.32, 0.85)
-		"iron": return RM._paint(Color.WHITE, 0.6, 0.55)
-		"wood": return CP._vmat("wood", 0.78)
-		"stone": return CP._vmat("stone")
-		"cloth": return CP._vmat("cloth", 0.92)
-	return CP._vmat("", 0.8)
 
 
 # The modern lever's status lamp: a soft steady green when on, a dim red when off (low emission: under glow).
@@ -571,36 +554,6 @@ static func _squeak(b: PackedFloat32Array, at: float, secs: float, hz: float, sl
 
 # ---------------------------------------------------------------- building the shapes
 
-static func _st(k: Dictionary, m: String) -> SurfaceTool:
-	if not k.has(m):
-		k[m] = P.begin()
-	return k[m]
-
-
-static func _end_all(k: Dictionary) -> Array:
-	var out := []
-	for m: String in k:
-		var mesh := CP._end(k[m], true)
-		if mesh.get_surface_count() > 0:
-			out.append([m, mesh])
-	return out
-
-
-# A capped round rod from a to b (a little chamfer at each end).
-static func _cyl(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color, n := 0) -> void:
-	var d := b - a
-	var L := d.length()
-	if L < 0.0001:
-		return
-	var y := d / L
-	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
-	var z := x.cross(y)
-	var e := minf(r * 0.25, minf(0.004, L * 0.2))
-	var side := col.darkened(0.02)
-	P.into(st, Transform3D(Basis(x, y, z), a), func(s: SurfaceTool):
-		P.lathe(s, [[0.0, 0.0, col], [r - e, 0.0, side], [r, e], [r, L - e], [r - e, L, col], [0.0, L]], Vector3.ZERO, n))
-
-
 # A lathe profile turned round an axis other than y (axis: where the profile's y goes).
 static func _turned(st: SurfaceTool, at: Vector3, axis: Vector3, prof: Array, n := 0) -> void:
 	var y := axis.normalized()
@@ -609,211 +562,60 @@ static func _turned(st: SurfaceTool, at: Vector3, axis: Vector3, prof: Array, n 
 	P.into(st, Transform3D(Basis(x, y, z), at), func(s: SurfaceTool): P.lathe(s, prof, Vector3.ZERO, n))
 
 
-# A ring of round bar (a wheel's rim) round c in the plane of u and v.
-static func _ring(st: SurfaceTool, c: Vector3, u: Vector3, v: Vector3, big_r: float, r: float, col: Color) -> void:
-	var segs := clampi(P.sides(big_r) * 2 / 3, 24, 48)
-	var pts := P.arc(c, u, v, big_r, 0.0, TAU, segs)
-	P.tube(st, pts, r, col, maxi(8, P.sides(r)))
-
-
-# A screw or rivet head on a face pointing `out`.
-static func _rivet(st: SurfaceTool, at: Vector3, out: Vector3, r: float, col: Color) -> void:
-	_turned(st, at, out, [[r, 0.0, col], [r, r * 0.25], [r * 0.7, r * 0.6], [0.0, r * 0.7]], 10)
-
-
 static func _build(k: String, lk: int) -> Dictionary:
+	var out := {"pivot": Transform3D.IDENTITY, "boxes": []}
 	var fixed := {}
 	var move := {}
-	var out := {"pivot": Transform3D.IDENTITY, "boxes": []}
-	var housing: Color = M_HOUSING[lk]
-	var accent: Color = M_ACCENT[lk]
-	var metal: Color = O_METAL[lk]
-	var wood: Color = O_WOOD[lk]
-	var stone: Color = O_STONE[lk]
-	var mk := "iron" if lk != 1 and lk != 3 else "steel"   # (bronze and gilt shine; iron is dull)
-	# (Dec 23: the shapes are finish_switches.gd's; what is below still sets the pivot, the boxes and the touch)
-	var made := {"fixed": {}, "move": {}}
-	var done: bool = Finish.trigger(k, made["fixed"], made["move"], {"housing": housing, "accent": accent, "metal": metal, "wood": wood, "stone": stone, "cloth": O_CLOTH[lk]}, lk)
+	Finish.trigger(k, fixed, move, {"housing": M_HOUSING[lk], "accent": M_ACCENT[lk], "metal": O_METAL[lk], "wood": O_WOOD[lk], "stone": O_STONE[lk], "cloth": O_CLOTH[lk]}, lk)
+	# (what the shapes in finish_switches.gd turn on, what you bump into, where a plate feels you)
 	match k:
 		"power_lever_wall_modern":
 			var pv := Vector3(0.0, 0.18, 0.056)
-			var paint := _st(fixed, "paint")
-			P.sb(paint, Vector3(0.0, 0.18, 0.016), Vector3(0.15, 0.34, 0.032), 0.012, housing)
-			var steel := _st(fixed, "steel")
-			for x: float in [-0.024, 0.024]:
-				P.sb(steel, Vector3(x, 0.15, 0.034), Vector3(0.012, 0.2, 0.008), 0.003, STEEL)   # (the slot's rails)
-				P.sb(steel, Vector3(x * 1.25, pv.y, pv.z - 0.006), Vector3(0.01, 0.06, 0.046), 0.004, STEEL)   # (the hub's cheeks)
-			P.hbox(_st(fixed, "rubber"), Vector3(0.0, 0.15, 0.0335), Vector3(0.034, 0.19, 0.003), RUBBER)
-			for c: Vector2 in [Vector2(-0.055, 0.03), Vector2(0.055, 0.03), Vector2(-0.055, 0.33), Vector2(0.055, 0.33)]:
-				_rivet(steel, Vector3(c.x, c.y, 0.032), Vector3.BACK, 0.007, STEEL_D)
-			_turned(steel, Vector3(0.0, 0.315, 0.032), Vector3.BACK, [[0.016, 0.0, STEEL_D], [0.016, 0.004], [0.0, 0.004]], 16)   # (the lamp's bezel)
 			out["lamp"] = [_lamp_mesh(0.011), Vector3(0.0, 0.315, 0.036)]
-			var ms := _st(move, "steel")
-			_cyl(ms, Vector3(-0.024, 0, 0), Vector3(0.024, 0, 0), 0.014, STEEL)
-			_cyl(ms, Vector3(0, 0, 0), Vector3(0, 0.13, 0), 0.0085, STEEL)
-			_turned(_st(move, "paint"), Vector3(0.0, 0.12, 0.0), Vector3.UP,
-					[[0.0, 0.0, accent], [0.013, 0.0], [0.017, 0.015], [0.017, 0.075], [0.013, 0.088], [0.0, 0.09]], 18)
 			out["pivot"] = Transform3D(Basis(), pv)
 			out["boxes"] = [[Vector3(0.15, 0.36, 0.036), Vector3(0.0, 0.18, 0.018)], [Vector3(0.06, 0.4, 0.2), Vector3(0.0, 0.18, 0.12)]]
 		"power_lever_wall_medieval":
 			var pv := Vector3(0.0, 0.21, 0.092)
-			P.sb(_st(fixed, "wood"), Vector3(0.0, 0.21, 0.02), Vector3(0.24, 0.42, 0.04), 0.01, wood)
-			var ir := _st(fixed, mk)
-			P.sb(ir, Vector3(0.0, 0.21, 0.044), Vector3(0.12, 0.32, 0.01), 0.004, metal)
-			for c: Vector2 in [Vector2(-0.04, 0.07), Vector2(0.04, 0.07), Vector2(-0.04, 0.35), Vector2(0.04, 0.35), Vector2(-0.04, 0.21), Vector2(0.04, 0.21)]:
-				_rivet(ir, Vector3(c.x, c.y, 0.049), Vector3.BACK, 0.009, metal.lightened(0.12))
-			for x: float in [-0.032, 0.032]:
-				P.sb(ir, Vector3(x, pv.y, 0.068), Vector3(0.012, 0.075, 0.05), 0.004, metal)
-			var mi := _st(move, mk)
-			_cyl(mi, Vector3(-0.026, 0, 0), Vector3(0.026, 0, 0), 0.017, metal)
-			P.sb(mi, Vector3(0.0, 0.1, 0.0), Vector3(0.018, 0.2, 0.013), 0.005, metal)
-			_turned(_st(move, "wood"), Vector3(0.0, 0.19, 0.0), Vector3.UP,
-					[[0.0, 0.0, wood.lightened(0.15)], [0.016, 0.0], [0.021, 0.02], [0.02, 0.08], [0.016, 0.1], [0.0, 0.104]], 16)
 			out["pivot"] = Transform3D(Basis(), pv)
 			out["boxes"] = [[Vector3(0.24, 0.42, 0.04), Vector3(0.0, 0.21, 0.02)], [Vector3(0.07, 0.6, 0.26), Vector3(0.0, 0.21, 0.17)]]
 		"power_lever_floor_modern":
 			var pv := Vector3(0.0, 0.13, 0.0)
-			P.sb(_st(fixed, "paint"), Vector3(0.0, 0.075, 0.0), Vector3(0.28, 0.12, 0.22), 0.015, housing)
-			var steel := _st(fixed, "steel")
-			P.sb(steel, Vector3(0.0, 0.009, 0.0), Vector3(0.36, 0.018, 0.28), 0.005, STEEL_D)
-			for c: Vector2 in [Vector2(-0.155, -0.115), Vector2(0.155, -0.115), Vector2(-0.155, 0.115), Vector2(0.155, 0.115)]:
-				_rivet(steel, Vector3(c.x, 0.018, c.y), Vector3.UP, 0.009, STEEL)
-			for x: float in [-0.026, 0.026]:
-				P.sb(steel, Vector3(x, 0.139, 0.0), Vector3(0.014, 0.012, 0.18), 0.003, STEEL)
-			P.hbox(_st(fixed, "rubber"), Vector3(0.0, 0.1365, 0.0), Vector3(0.038, 0.004, 0.17), RUBBER)
-			var ms := _st(move, "steel")
-			_cyl(ms, Vector3(-0.02, 0, 0), Vector3(0.02, 0, 0), 0.018, STEEL)
-			_cyl(ms, Vector3(0, 0, 0), Vector3(0, 0.56, 0), 0.013, STEEL)
-			_turned(_st(move, "paint"), Vector3(0.0, 0.5, 0.0), Vector3.UP,
-					[[0.0, 0.0, accent], [0.017, 0.0], [0.021, 0.02], [0.021, 0.17], [0.016, 0.19], [0.0, 0.195]], 18)
 			out["pivot"] = Transform3D(Basis(), pv)
 			out["boxes"] = [[Vector3(0.36, 0.15, 0.28), Vector3(0.0, 0.075, 0.0)], [Vector3(0.08, 0.66, 0.62), Vector3(0.0, 0.45, 0.0)]]
 		"power_lever_floor_medieval":
 			var pv := Vector3(0.0, 0.37, 0.0)
-			P.sb(_st(fixed, "stone"), Vector3(0.0, 0.16, 0.0), Vector3(0.42, 0.32, 0.36), 0.025, stone)
-			var ir := _st(fixed, mk)
-			P.sb(ir, Vector3(0.0, 0.326, 0.0), Vector3(0.14, 0.014, 0.32), 0.004, metal)
-			for x: float in [-0.036, 0.036]:
-				P.sb(ir, Vector3(x, pv.y - 0.012, 0.0), Vector3(0.014, 0.075, 0.07), 0.004, metal)
-			for c: Vector2 in [Vector2(-0.052, -0.13), Vector2(0.052, -0.13), Vector2(-0.052, 0.13), Vector2(0.052, 0.13)]:
-				_rivet(ir, Vector3(c.x, 0.333, c.y), Vector3.UP, 0.008, metal.lightened(0.12))
-			P.hbox(_st(fixed, "rubber"), Vector3(0.0, 0.3335, 0.0), Vector3(0.046, 0.002, 0.25), RUBBER)
-			var mi := _st(move, mk)
-			_cyl(mi, Vector3(-0.026, 0, 0), Vector3(0.026, 0, 0), 0.02, metal)
-			_turned(mi, Vector3(0.0, 0.0, 0.0), Vector3.UP, [[0.0, 0.0, metal], [0.029, 0.0], [0.029, 0.09], [0.0, 0.09]], 16)
-			_turned(mi, Vector3(0.0, 0.7, 0.0), Vector3.UP, [[0.0, 0.0, metal], [0.028, 0.0], [0.028, 0.03], [0.02, 0.045], [0.0, 0.05]], 16)
-			_cyl(_st(move, "wood"), Vector3(0, 0.085, 0), Vector3(0, 0.705, 0), 0.024, wood)
 			out["pivot"] = Transform3D(Basis(), pv)
 			out["boxes"] = [[Vector3(0.42, 0.34, 0.36), Vector3(0.0, 0.17, 0.0)], [Vector3(0.08, 0.76, 0.72), Vector3(0.0, 0.74, 0.0)]]
 		"power_button_modern":
 			var pv := Vector3(0.0, 0.06, 0.06)
-			P.sb(_st(fixed, "paint"), Vector3(0.0, 0.06, 0.03), Vector3(0.12, 0.12, 0.06), 0.012, housing)
-			var steel := _st(fixed, "steel")
-			_turned(steel, Vector3(0.0, 0.06, 0.059), Vector3.BACK, [[0.044, 0.0, STEEL], [0.044, 0.006], [0.04, 0.012], [0.033, 0.012, STEEL_D], [0.033, 0.002], [0.0, 0.002]], 28)
-			for c: Vector2 in [Vector2(-0.045, 0.015), Vector2(0.045, 0.015), Vector2(-0.045, 0.105), Vector2(0.045, 0.105)]:
-				_rivet(steel, Vector3(c.x, c.y, 0.06), Vector3.BACK, 0.005, STEEL_D)
-			_turned(_st(move, "paint"), Vector3.ZERO, Vector3.BACK,
-					[[0.0, 0.0, accent], [0.02, 0.0], [0.02, 0.012], [0.03, 0.014], [0.032, 0.02], [0.027, 0.027], [0.0, 0.03]], 28)
 			out["pivot"] = Transform3D(Basis(), pv)
 			out["boxes"] = [[Vector3(0.12, 0.12, 0.09), Vector3(0.0, 0.06, 0.045)]]
 		"power_button_medieval":
 			var pv := Vector3(0.0, 0.12, 0.06)
-			var st := _st(fixed, "stone")
-			P.sb(st, Vector3(0.0, 0.12, 0.03), Vector3(0.24, 0.24, 0.06), 0.012, stone)
-			for s: Array in [[Vector3(0.0, 0.192, 0.064), Vector3(0.158, 0.014, 0.012)], [Vector3(0.0, 0.048, 0.064), Vector3(0.158, 0.014, 0.012)],
-					[Vector3(-0.072, 0.12, 0.064), Vector3(0.014, 0.13, 0.012)], [Vector3(0.072, 0.12, 0.064), Vector3(0.014, 0.13, 0.012)]]:
-				P.sb(st, s[0], s[1], 0.004, stone.darkened(0.08))   # (the carved frame round the button)
-			P.sb(_st(move, "stone"), Vector3(0.0, 0.0, 0.012), Vector3(0.11, 0.11, 0.036), 0.008, stone.lightened(0.06))
-			var em := _st(move, mk)
-			_turned(em, Vector3(0.0, 0.0, 0.03), Vector3.BACK, [[0.032, 0.0, metal], [0.032, 0.004], [0.026, 0.006], [0.022, 0.006, metal.darkened(0.2)], [0.022, 0.003], [0.009, 0.003, metal], [0.009, 0.008], [0.0, 0.009]], 24)
 			out["pivot"] = Transform3D(Basis(), pv)
 			out["boxes"] = [[Vector3(0.24, 0.24, 0.09), Vector3(0.0, 0.12, 0.045)]]
 		"power_plate_modern", "power_plate_wall_modern", "power_plate_ceiling_modern":
-			P.sb(_st(fixed, "paint"), Vector3(0.0, 0.012, 0.0), Vector3(0.84, 0.024, 0.84), 0.01, housing)
-			var ms := _st(move, "steel")
-			P.sb(ms, Vector3(0.0, 0.031, 0.0), Vector3(0.72, 0.022, 0.72), 0.006, STEEL)
-			# a diamond tread, the bars leaning alternately
-			for i in 6:
-				for j in 6:
-					var c := Vector3(-0.275 + i * 0.11, 0.0435, -0.275 + j * 0.11)
-					P.hbox(ms, c, Vector3(0.07, 0.005, 0.016), STEEL.lightened(0.05), Basis(Vector3.UP, PI * 0.25 if (i + j) % 2 == 0 else -PI * 0.25))
 			out["boxes"] = [[Vector3(0.84, 0.042, 0.84), Vector3(0.0, 0.021, 0.0)]]
 			out["touch"] = [Vector3(0.78, 0.07, 0.78), Vector3(0.0, 0.042 + 0.035, 0.0)]
 		"power_plate_medieval", "power_plate_wall_medieval", "power_plate_ceiling_medieval":
-			P.sb(_st(fixed, "stone"), Vector3(0.0, 0.013, 0.0), Vector3(0.86, 0.026, 0.86), 0.012, stone.darkened(0.15))
-			var ms := _st(move, "stone")
-			P.sb(ms, Vector3(0.0, 0.036, 0.0), Vector3(0.7, 0.03, 0.7), 0.01, stone)
-			var em := _st(move, mk)
-			_turned(em, Vector3(0.0, 0.05, 0.0), Vector3.UP, [[0.21, 0.0, metal], [0.21, 0.005], [0.205, 0.007], [0.175, 0.007, stone.darkened(0.22)], [0.17, 0.005], [0.17, 0.002], [0.0, 0.002]], 48)   # (a sunk stone well, an iron rose on it)
-			_turned(em, Vector3(0.0, 0.05, 0.0), Vector3.UP, [[0.06, 0.0, metal], [0.06, 0.006], [0.045, 0.012], [0.0, 0.014]], 28)
-			for a in 8:
-				var d := Vector3(cos(TAU * a / 8.0), 0.0, sin(TAU * a / 8.0))
-				P.sb(em, Vector3(0.0, 0.0535, 0.0) + d * (0.105 if a % 2 == 0 else 0.085), Vector3(0.11 if a % 2 == 0 else 0.07, 0.005, 0.016 if a % 2 == 0 else 0.012), 0.002, metal, Basis(Vector3.UP, -TAU * a / 8.0))   # (a compass rose: long and short arms)
-			for c: Vector2 in [Vector2(-0.3, -0.3), Vector2(0.3, -0.3), Vector2(-0.3, 0.3), Vector2(0.3, 0.3)]:
-				_rivet(em, Vector3(c.x, 0.051, c.y), Vector3.UP, 0.014, metal.lightened(0.1))
 			out["boxes"] = [[Vector3(0.86, 0.05, 0.86), Vector3(0.0, 0.025, 0.0)]]
 			out["touch"] = [Vector3(0.8, 0.07, 0.8), Vector3(0.0, 0.05 + 0.035, 0.0)]
 		"power_pull_modern":
-			var paint := _st(fixed, "paint")
-			_turned(paint, Vector3(0.0, -0.024, 0.0), Vector3.UP, [[0.0, 0.0, Color("ece9e2")], [0.04, 0.0], [0.046, 0.008], [0.048, 0.024], [0.0, 0.024]], 28)
-			var ms := _st(move, "rubber")
-			_cyl(ms, Vector3(0, 0.0, 0), Vector3(0, -0.66, 0), 0.0075, Color("e9e4d8"), 10)   # (a thick braided cord)
-			var mp := _st(move, "paint")
-			_turned(mp, Vector3(0.0, -0.72, 0.0), Vector3.UP, [[0.0, 0.0, accent], [0.012, 0.0], [0.016, 0.02], [0.012, 0.06], [0.0, 0.065]], 16)
-			_cyl(mp, Vector3(-0.055, -0.715, 0), Vector3(0.055, -0.715, 0), 0.014, accent, 16)
 			out["pivot"] = Transform3D(Basis(), Vector3(0.0, -0.024, 0.0))
 			out["boxes"] = [[Vector3(0.12, 0.76, 0.1), Vector3(0.0, -0.38, 0.0)]]
 		"power_pull_medieval":
-			var ir := _st(fixed, mk)
-			_turned(ir, Vector3(0.0, -0.012, 0.0), Vector3.UP, [[0.0, 0.0, metal], [0.05, 0.0], [0.055, 0.006], [0.055, 0.012], [0.0, 0.012]], 24)
-			var mi := _st(move, mk)
-			# an eye hanging from the plate, and the band's brass bar
-			_ring(mi, Vector3(0.0, -0.03, 0.0), Vector3.RIGHT, Vector3.UP, 0.016, 0.005, metal)
-			_cyl(mi, Vector3(-0.05, -0.06, 0), Vector3(0.05, -0.06, 0), 0.008, metal)
-			var cloth: Color = O_CLOTH[lk]
-			P.sb(_st(move, "cloth"), Vector3(0.0, -0.48, 0.0), Vector3(0.075, 0.82, 0.014), 0.006, cloth)
-			var trim := _st(move, mk)
-			for x: float in [-0.034, 0.034]:
-				P.sb(trim, Vector3(x, -0.48, 0.0), Vector3(0.008, 0.8, 0.018), 0.003, Color("c9a24a"))   # (gold braid down each edge)
-			_turned(trim, Vector3(0.0, -1.0, 0.0), Vector3.UP, [[0.0, 0.0, Color("c9a24a")], [0.012, 0.0], [0.03, 0.06], [0.022, 0.09], [0.026, 0.1], [0.012, 0.112], [0.0, 0.112]], 18)   # (the tassel)
 			out["pivot"] = Transform3D(Basis(), Vector3(0.0, -0.012, 0.0))
 			out["boxes"] = [[Vector3(0.12, 1.0, 0.08), Vector3(0.0, -0.5, 0.0)]]
 		"power_wheel_modern":
 			var c := Vector3(0.0, 0.18, 0.0)
-			var steel := _st(fixed, "steel")
-			_turned(steel, c, Vector3.BACK, [[0.0, 0.0, STEEL_D], [0.055, 0.0], [0.055, 0.012], [0.03, 0.016, STEEL], [0.026, 0.02], [0.026, 0.095], [0.0, 0.095]], 28)
-			for a in 4:
-				var d := Vector3(cos(TAU * a / 4.0 + 0.4), sin(TAU * a / 4.0 + 0.4), 0.0)
-				_rivet(steel, c + d * 0.043 + Vector3(0, 0, 0.012), Vector3.BACK, 0.006, STEEL)
-			var mp := _st(move, "paint")
-			_ring(mp, Vector3.ZERO, Vector3.RIGHT, Vector3.UP, 0.135, 0.012, accent)
-			for a in 3:
-				var d := Vector3(cos(TAU * a / 3.0 + PI * 0.5), sin(TAU * a / 3.0 + PI * 0.5), 0.0)
-				_cyl(mp, d * 0.022, d * 0.13, 0.008, accent, 10)
-			_turned(mp, Vector3(0.0, 0.0, -0.014), Vector3.BACK, [[0.0, 0.0, accent], [0.026, 0.0], [0.026, 0.022], [0.018, 0.028], [0.0, 0.028]], 20)
 			out["pivot"] = Transform3D(Basis(), c + Vector3(0.0, 0.0, 0.105))
 			out["boxes"] = [[Vector3(0.3, 0.3, 0.13), Vector3(0.0, 0.18, 0.065)]]
 		"power_wheel_medieval":
 			var c := Vector3(0.0, 0.28, 0.0)
-			P.sb(_st(fixed, "wood"), Vector3(0.0, 0.28, 0.02), Vector3(0.46, 0.5, 0.04), 0.01, wood)
-			var ir := _st(fixed, mk)
-			_turned(ir, c + Vector3(0, 0, 0.04), Vector3.BACK, [[0.0, 0.0, metal], [0.06, 0.0], [0.06, 0.008], [0.02, 0.012], [0.02, 0.05], [0.0, 0.05]], 24)
-			for a in 4:
-				var d := Vector3(cos(TAU * a / 4.0 + PI * 0.25), sin(TAU * a / 4.0 + PI * 0.25), 0.0)
-				_rivet(ir, c + d * 0.042 + Vector3(0, 0, 0.048), Vector3.BACK, 0.007, metal.lightened(0.12))
-			var mw := _st(move, "wood")
-			var lw := wood.lightened(0.12)
-			_ring(mw, Vector3.ZERO, Vector3.RIGHT, Vector3.UP, 0.18, 0.016, lw)
-			for a in 6:
-				var d := Vector3(cos(TAU * a / 6.0), sin(TAU * a / 6.0), 0.0)
-				_cyl(mw, d * 0.03, d * 0.18, 0.011, lw, 10)
-				# a turned handle out past the rim
-				_turned(mw, d * 0.19, d, [[0.0, 0.0, lw], [0.012, 0.0], [0.013, 0.04], [0.019, 0.06], [0.017, 0.075], [0.0, 0.08]], 12)
-			_turned(_st(move, mk), Vector3(0.0, 0.0, -0.02), Vector3.BACK, [[0.0, 0.0, metal], [0.04, 0.0], [0.04, 0.03], [0.025, 0.04], [0.0, 0.042]], 20)
 			out["pivot"] = Transform3D(Basis(), c + Vector3(0.0, 0.0, 0.075))
 			out["boxes"] = [[Vector3(0.46, 0.5, 0.04), Vector3(0.0, 0.28, 0.02)], [Vector3(0.54, 0.54, 0.08), Vector3(0.0, 0.28, 0.08)]]
-	out["fixed"] = Finish._end(made["fixed"]) if done else _end_all(fixed)
-	out["move"] = Finish._end(made["move"]) if done else _end_all(move)
+	out["fixed"] = Finish._end(fixed)
+	out["move"] = Finish._end(move)
 	return out
 
 

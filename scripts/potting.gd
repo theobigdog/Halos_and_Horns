@@ -88,7 +88,7 @@ void fragment() {
 	float fine = 1.0 - smoothstep(0.0012, 0.004, px);
 	float mid = 1.0 - smoothstep(0.0025, 0.009, px);
 	vec3 an = abs(normalize(ln));
-	vec2 q = an.y > 0.45 ? lp.xz : (an.x > an.z ? lp.zy : lp.xy);
+	vec2 q = an.y > 0.45 ? lp.xz : (an.x > an.z + 0.002 ? lp.zy : lp.xy);
 	q += (vec2(n3(lp * 60.0), n3(lp * 60.0 + 9.0)) - 0.5) * 0.012;
 	vec2 big = crumbs(q / 0.0105);
 	vec2 sml = crumbs(q / 0.0042 + 5.0);

@@ -62,6 +62,8 @@ var _crouch: Node
 var tall := false                 # a tall body (scripts/tall_rig.gd): set before setup()
 var tall_body: Script = null      # its script (scripts/tall/), which may bring its own crouch
 var _sk: Skeleton3D
+var _own := [{}, {}]      # (_measure's answers for this body) standing, crouched: animation name -> [the animation, its stride]
+var _hip_rest := -1.0     # the hips' height at rest (_cadence; -1: not looked up yet)
 var _last := Vector3.ZERO
 var _speed := 0.0
 var _rel := Vector2.ZERO           # the flat movement relative to a turning deck under it, smoothed (a vector, so a steady carry cancels)
@@ -118,6 +120,8 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 	anim = player
 	wings = wing_node
 	role = team
+	_own = [{}, {}]
+	_hip_rest = -1.0
 	for n in LOOPING:
 		# (only when it isn't already: setting it tells every body sharing that animation to re-read it)
 		if anim.has_animation(n) and anim.get_animation(n).loop_mode != Animation.LOOP_LINEAR:
@@ -338,6 +342,7 @@ func _process(delta: float) -> void:
 # head down 12 cm, and the look needs up to 60.)
 const LOOK_TALLER := 1.18          # a look with its hair and horns, against the body that collides (demons' 1.0 to 1.3)
 const LOW_LEAST := 0.5
+const NET_LAYER := 1 << 22         # (hoop_play.gd: under a volleyball net too)
 var low := 1.0                     # how tall it is drawn now (1: as built)
 var _tall_y := 0.0                 # the drawn body's own scale
 
@@ -351,7 +356,7 @@ func _mind_your_head(feet: Vector3, delta: float) -> void:
 		return
 	var h: float = load("res://scripts/bodies.gd").height_for(role) * LOOK_TALLER
 	var rise := clampf(_vel.y, 0.0, 10.0) * 0.05   # (on the way up: where the head will be in a moment)
-	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * h * 0.3, feet + Vector3.UP * (h + rise), 1, [(body as CollisionObject3D).get_rid()])
+	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * h * 0.3, feet + Vector3.UP * (h + rise), 1 | NET_LAYER, [(body as CollisionObject3D).get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	var want := 1.0
 	if not hit.is_empty() and not hit["collider"] is CharacterBody3D and not hit["collider"] is AnimatableBody3D and not (hit["collider"] as Node).is_in_group("prop"):
@@ -436,9 +441,10 @@ func _pace(delta: float) -> void:
 func _cadence(to_m: float) -> float:
 	if _sk == null:
 		return 1.0
-	var hips := _sk.find_bone("hips")
-	var leg := (_sk.get_bone_global_rest(hips).origin.y if hips >= 0 else 1.0) * to_m
-	return clampf(sqrt(0.9 / maxf(leg, 0.05)), 1.0, 1.35)
+	if _hip_rest < 0.0:
+		var hips := _sk.find_bone("hips")
+		_hip_rest = _sk.get_bone_global_rest(hips).origin.y if hips >= 0 else 1.0
+	return clampf(sqrt(0.9 / maxf(_hip_rest * to_m, 0.05)), 1.0, 1.35)
 
 
 # How fast a planted foot moves back at rate 1 (skeleton units a second), blended for a part crouch.
@@ -452,10 +458,15 @@ func _stride(anim_name: String, crouched: float) -> float:
 # Worked out from the animation's own keys (no need to play it): the leg bones posed through one cycle, with what the
 # skeleton's modifiers do to them (a gown's shortened swing, the crouch). The mid-foot (between ankle and ball)
 # counts as planted while it is the lower foot and near its lowest; its mean speed backward then is the answer.
+# (asked for several times a frame. All that decides it is fixed once setup() has run, so each body keeps its answers)
 func _measure(anim_name: String, crouched: bool) -> float:
 	if _sk == null or anim == null or not anim.has_animation(anim_name):
 		return 0.0
 	var a := anim.get_animation(anim_name)
+	var mine: Dictionary = _own[int(crouched)]
+	var had = mine.get(anim_name)
+	if had != null and had[0] == a:
+		return had[1]
 	var gown := {}
 	for m in _sk.get_children():
 		if m is SkeletonModifier3D and m.get("keep") is Dictionary:
@@ -470,6 +481,7 @@ func _measure(anim_name: String, crouched: bool) -> float:
 	var key := "%d|%s|%s|%s|%s|%.3f|%.3f" % [a.get_instance_id(), anim_name, str(_sk.get_bone_rest(_sk.find_bone("foot.l")).origin),
 		str(gown), str(bends), bend, drop]
 	if _strides.has(key):
+		mine[anim_name] = [a, _strides[key]]
 		return _strides[key]
 	var pos_t := {}
 	var rot_t := {}
@@ -484,6 +496,7 @@ func _measure(anim_name: String, crouched: bool) -> float:
 		ends.append([_sk.find_bone("foot." + s), _sk.find_bone("toes." + s)])
 	if ends[0][0] < 0 or ends[0][1] < 0 or ends[1][0] < 0 or ends[1][1] < 0:
 		_strides[key] = 0.0
+		mine[anim_name] = [a, 0.0]
 		return 0.0
 	var c := 0.0
 	if not gown.is_empty() and crouched:
@@ -518,6 +531,7 @@ func _measure(anim_name: String, crouched: bool) -> float:
 				count += 1
 	var speed := sum / count if count > 0 else 0.0
 	_strides[key] = maxf(speed, 0.0)
+	mine[anim_name] = [a, _strides[key]]
 	return _strides[key]
 
 

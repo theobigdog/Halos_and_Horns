@@ -166,8 +166,9 @@ class Bar extends Control:
 		var px := int(maxf(13.0, H * 0.019))
 		var text := caption + "..."
 		var tw := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string_outline(_font, Vector2((W - tw) * 0.5, y - hgt * 2.6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0.05, 0.02, 0.03, 0.8))
-		draw_string(_font, Vector2((W - tw) * 0.5, y - hgt * 2.6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1.0, 0.92, 0.78))
+		var over := y - hgt * 4.6   # (clear of the halo riding the bar)
+		draw_string_outline(_font, Vector2((W - tw) * 0.5, over), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0.05, 0.02, 0.03, 0.8))
+		draw_string(_font, Vector2((W - tw) * 0.5, over), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1.0, 0.92, 0.78))
 		_track.set_corner_radius_all(int(hgt))
 		draw_style_box(_track, Rect2(x - 2, y - 2, bw + 4, hgt + 4))
 		_fill.set_corner_radius_all(int(hgt * 0.5))

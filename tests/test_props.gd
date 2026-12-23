@@ -712,7 +712,7 @@ func _run() -> void:
 	demon_cap.height = low
 	var shut_in := []
 	var n_open := 0
-	for kind: String in ["bakery", "classroom", "demon_school", "demon_store", "shop", "cottage", "townhouse", "barn", "music", "ruin", "den", "tavern", "computer_shop", "pawn_shop", "laundromat", "cloister", "lighthouse", "darkhouse", "halo_cafe", "butcher_shop"]:
+	for kind: String in ["bakery", "classroom", "demon_school", "demon_store", "shop", "cottage", "townhouse", "barn", "music", "ruin", "den", "tavern", "log_lodge", "computer_shop", "pawn_shop", "laundromat", "cloister", "lighthouse", "darkhouse", "halo_cafe", "butcher_shop"]:
 		for look in 2:
 			var wins: Array = HBw.open_windows(kind, look)
 			if wins.is_empty():

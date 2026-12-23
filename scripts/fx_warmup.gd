@@ -113,9 +113,11 @@ static func _materials() -> Array:
 	mats.append(load("res://scripts/tall/plague_doctor_censer.gd").smoke_material())
 	# (Jess's fire, snorted out of her nose every few seconds: jess_head.gd)
 	mats.append(load("res://scripts/tall/jess_head.gd").fire_material())
+	mats.append_array(load("res://scripts/tall/theo_demon.gd").materials())   # (The Griefer's coat, face, horns, cat and wings)
 	# (town buildings' window insides: one shader for every room kind, Dec 13)
 	mats.append(load("res://scripts/town_windows.gd").inside_material())
 	mats.append_array(load("res://scripts/rooftop_units.gd").materials())   # (the town roofs' air conditioners: Dec 21)
+	mats.append(load("res://scripts/privacy_fence.gd").material("0|ffffff|0,0,0|1"))   # (the privacy fence's wood, one shader for all five: Dec 22)
 	# (the Demon School's flying aeroplanes, their smoke, the chalk outline and the burning runes)
 	var school_extras = load("res://scripts/demon_school_extras.gd")
 	for n in ["xs_planes", "xs_smoke", "xs_chalk", "xs_plaster", "xs_tongue", "xs_rune"]:
@@ -156,6 +158,8 @@ static func _materials() -> Array:
 	mats.append(load("res://scripts/sandbox_props.gd").material("sand"))
 	mats.append(load("res://scripts/refined_village_a.gd")._mat("coal"))   # (the smithy's coal bed: Dec 13)
 	mats.append(load("res://scripts/house_townhouse.gd")._fire_mat())   # (the townhouse fires: Dec 13)
+	mats.append_array(load("res://scripts/volley_net.gd").materials())   # (volleyball nets and their courts: Dec 22)
+	mats.append_array(load("res://scripts/firepit.gd").materials())   # (the backyard fire pits: Dec 22)
 	mats.append_array(load("res://scripts/holy_lights.gd").materials())   # (heavenly and hellish lights: Dec 13)
 	mats.append_array(load("res://scripts/wayside_shrine.gd").materials())   # (the wayside shrine, Dec 13)
 	mats.append_array(load("res://scripts/cloud_houses.gd").materials())   # (the cloud houses, Dec 13)
@@ -186,6 +190,8 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/swamp_pieces.gd").materials())   # (the lava swamp's bone and burnt bark, Dec 22)
 	mats.append_array(load("res://scripts/tree_of_life.gd").materials())   # (the Tree of Life and the Qliphoth, Dec 13)
 	mats.append_array(load("res://scripts/ash_stone.gd").materials())   # (the ash daylight pieces, Dec 22)
+	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge"]:   # (Dec 23)
+		mats.append_array(load("res://scripts/%s.gd" % n).materials())
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)
 		mats.append(load("res://scripts/pawn_shop.gd").material(n))
 	var cshop: GDScript = load("res://scripts/computer_shop.gd")   # (the computer shop's screens, LEDs and firewall: Dec 13)
@@ -196,6 +202,7 @@ static func _materials() -> Array:
 	var stars: MultiMeshInstance3D = disco.sparkle_stars(0.3)
 	mats.append(stars.material_override)
 	stars.free()
+	mats.append_array(load("res://scripts/tall/theo_angel_mat.gd").materials())   # (the Master Crafter's cloth, metal, wings and cat, Dec 23)
 	return mats
 
 
@@ -264,6 +271,12 @@ const WARM_SCRIPTS := [
 	"res://scripts/transform_fx.gd",
 	"res://scripts/tree_of_life.gd",
 	"res://scripts/wayside_shrine.gd",
+	"res://scripts/snow_caps.gd",
+	"res://scripts/snowed_look.gd",
+	"res://scripts/wet_street.gd",
+	"res://scripts/winter_pieces.gd",
+	"res://scripts/log_lodge.gd",
+	"res://scripts/neon_signs.gd",
 	"res://scripts/dragon_breath.gd",
 	"res://scripts/foam_spray.gd",
 	"res://scripts/set_auras.gd",

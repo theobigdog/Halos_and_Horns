@@ -35,6 +35,8 @@ const NAMES := {
 	"demon_store": ["Oxblood red trim", "Bile green trim", "Bruise purple trim", "Soot black, orange trim"],
 	# tavern.gd LIME / DOOR_COL
 	"tavern": ["Whitewash, brown door", "Honey, green door", "Rose, red door", "Pale blue, blue door"],
+	# log_lodge.gd WOOD / DOORS
+	"log_lodge": ["Honey pine, green door", "Dark spruce, red door", "Weathered gray, blue door", "Hellish: charred logs, ember chinking"],
 	# computer_shop.gd NAMES (its header: heavenly, hellish, two plain)
 	"computer_shop": ["Heavenly: Cloud Nine Computing", "Hellish: Firewall & Brimstone", "Gray render: Reboot & Respawn",
 		"Warm brick: Sandbox Systems"],
@@ -117,10 +119,14 @@ static func names(kind: String) -> Array:
 	if NAMES.has(kind):
 		return NAMES[kind]
 	var HB := _HB()
+	if HB.HolyLights.StreetLamps.has(kind):   # (Dec 22)
+		return HB.HolyLights.StreetLamps.LOOKS
 	if kind in HB.PLANTS or kind in HB.SmallThings.KINDS or kind in HB.HOOKS or kind in HB.HOLY_LIGHTS:
 		return []   # (built the same whatever the look)
 	if kind in HB.PowerTriggers.KINDS:
 		return POWER_MEDIEVAL if kind.ends_with("_medieval") else POWER_MODERN
+	if kind in HB.Trees.EVERGREEN:
+		return []   # (the seasons pass them by)
 	if kind in HB.TREES:   # (seasons, or which fire an evil tree burns with)
 		return HB.Trees.EvilFlora.LOOKS if HB.Trees.EvilFlora.TREES.has(kind) else HB.Trees.LOOKS
 	if kind in HB.WATERFALLS:   # (clear, glacier, heavenly, lava)
@@ -153,6 +159,10 @@ static func names(kind: String) -> Array:
 		return HB.Outhouse.looks(kind)
 	if HB.Hoops.has(kind):   # (Dec 21: basketball hoops)
 		return HB.Hoops.looks(kind)
+	if HB.VolleyNet.has(kind):   # (Dec 22)
+		return HB.VolleyNet.looks(kind)
+	if HB.Firepit.has(kind):
+		return HB.Firepit.looks(kind)
 	if kind in HB.BoneBridge.KINDS:
 		return HB.BoneBridge.looks(kind)
 	if HB.SwampPieces.has(kind):   # (Dec 22: the lava swamp)
@@ -161,6 +171,12 @@ static func names(kind: String) -> Array:
 		return HB.TreeOfLife.looks(kind)
 	if kind in HB.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
 		return HB.AshStone.looks(kind)
+	if HB.WinterPieces.has(kind):   # (Dec 23)
+		return HB.WinterPieces.looks(kind)
+	if HB.NeonSigns.has(kind):
+		return HB.NeonSigns.looks(kind)
+	if HB.WetStreet.has(kind):
+		return HB.WetStreet.looks(kind)
 	return FALLBACK
 
 

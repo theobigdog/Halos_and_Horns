@@ -236,7 +236,7 @@ static func build(b, look: int, HB) -> void:
 	# inside: kept plaster over a painted wainscot with a chair rail, a boarded ceiling, a beam across each room
 	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, HK.bands(ops, 0.06, dks, -1, DK, 0), Color("#f8f0e8"), trim, null, false, 0.012, false)
 	b.shell(HB.TIMBER, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.98, HK.bands(ops, 0.1, dks, -1, DK, 1), wall.lightened(0.42), trim, null, false, 0.036, false)
-	b.shell(HB.TIMBER, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, 0.95, 1.01, HK.bands(ops, 0.36, dks, -1, DK, 2), trim, trim, null, false, 0.06, false)
+	b.shell(HB.TIMBER, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, 0.95, 1.006, HK.bands(ops, 0.36, dks, -1, DK, 2, 0.112), trim, trim, null, false, 0.06, false)   # (its top clear of the window stools', 1.016)
 	b.ab(HB.PLANKS, Vector3(-hw + T + 0.05, H - 0.29, -hd + T + 0.05), Vector3(hw - T - 0.05, H - 0.255, hd - T - 0.05), Color("#e2cfae"), false)
 	for z: float in [-3.0, 3.0]:
 		b.ab(HB.TIMBER, Vector3(-hw + T, H - 0.47, z - 0.1), Vector3(hw - T, H - 0.3, z + 0.1), Color("#8a6444"), false)
@@ -737,10 +737,6 @@ static func dress(root: Node3D, look: int) -> void:
 	glow.position = Vector3((OVEN[0] + OVEN[1]) * 0.5, 1.0, OVEN[2] + 0.6)
 	root.add_child(glow)
 	_labels(root)
-
-
-static func _f(c: Color, a: float) -> Color:
-	return Color(c.r, c.g, c.b, a)
 
 
 # ---- outside
@@ -1731,164 +1727,6 @@ static func _wall_things(k: Dictionary) -> void:
 
 
 
-# A baker's apron hung by its neck strap from a peg on the wall left of the kitchen (Ted, Dec 9: "ruffle them up a
-# little, and give them a little more floury flavor. Bri would not stand for such basic aprons!"). peg: where the
-# peg leaves the wall (the wall faces +x); col the cloth, trim the frill, pocket and ties; pattern 1 butcher stripe,
-# 2 gingham (the "apron" shader); hand 1 or 2: which floury handprint; ph varies the folds. Cloth is one sheet
-# (drawn both sides) with a turned hem along its edges. UV is the apron's own metres (across, down from the peg),
-# UV2 (pattern, handprint), COLOR.a how much flour settled there.
-const APRON_ROWS := [-0.07, -0.19, -0.3, -0.335, -0.37, -0.45, -0.53, -0.61, -0.69, -0.77, -0.85, -0.93]
-const APRON_COLS := 8
-
-
-static func _apron_half(yl: float) -> float:
-	if yl > -0.3:
-		return lerpf(0.06, 0.075, (-0.07 - yl) / 0.23)
-	var s := clampf((-0.3 - yl) / 0.07, 0.0, 1.0)
-	return lerpf(0.075, 0.163, s * s * (3.0 - 2.0 * s)) + 0.012 * clampf((-0.37 - yl) / 0.56, 0.0, 1.0)
-
-
-# How far the cloth stands off the wall at (across, down): folds deepening from the waist to the hem, a bunch where
-# the waist ties gather, soft drag lines in the bib from the strap.
-static func _apron_out(xl: float, yl: float, ph: float) -> float:
-	var t := clampf((-0.37 - yl) / 0.56, 0.0, 1.0)
-	var b := clampf((yl + 0.37) / 0.3, 0.0, 1.0)
-	var u := xl / 0.17
-	var fold := 0.5 + 0.5 * sin(u * 6.3 + ph + t * 0.9)
-	var bunch := exp(-pow((yl + 0.41) / 0.07, 2.0))
-	var s := clampf((-0.66 - yl) / 0.18, 0.0, 1.0)
-	var rail := 0.03 * s * s * (3.0 - 2.0 * s)   # (out over the chair rail, 3 cm proud of the plaster at 1.01 m, and the wainscot under it)
-	var pocket := clampf((0.16 - absf(xl)) / 0.03, 0.0, 1.0) * clampf((-0.42 - yl) / 0.03, 0.0, 1.0) * clampf((yl + 0.72) / 0.03, 0.0, 1.0)   # (sewn flat under the pocket)
-	return 0.005 + rail + (0.006 + 0.042 * t) * fold * (1.0 - b) * (1.0 - 0.8 * pocket) + 0.013 * bunch * (1.0 - absf(u) * 0.6) + 0.008 * b * (0.5 + 0.5 * sin(u * 6.5 + yl * 11.0 + ph))
-
-
-static func _apron_at(peg: Vector3, xl: float, yl: float, ph: float, lift := 0.0) -> Vector3:
-	var t := clampf((-0.37 - yl) / 0.56, 0.0, 1.0)
-	var hem := 0.018 * t * t * sin(xl / 0.17 * 6.3 + ph + t * 0.9)   # (the hem rides up and down with the folds)
-	return peg + Vector3(_apron_out(xl, yl, ph) + lift, yl + hem, xl)
-
-
-static func _apron_v(st: SurfaceTool, p: Vector3, uv: Vector2, uv2: Vector2, col: Color) -> void:
-	st.set_color(col)
-	st.set_uv(uv)
-	st.set_uv2(uv2)
-	st.add_vertex(p)
-
-
-# A quad (a, b, c, d round its edge) facing `out`, its corners' uv and flour.
-static func _apron_q(st: SurfaceTool, v: Array, uv2: Vector2, out: Vector3) -> void:
-	var a: Array = v[0]
-	var b: Array = v[1]
-	var c: Array = v[2]
-	var d: Array = v[3]
-	for tri: Array in [[a, b, c], [a, c, d]]:
-		var p0: Array = tri[0]
-		var p1: Array = tri[1]
-		var p2: Array = tri[2]
-		if ((p1[0] as Vector3) - (p0[0] as Vector3)).cross((p2[0] as Vector3) - (p0[0] as Vector3)).dot(out) > 0.0:
-			var sw := p1
-			p1 = p2
-			p2 = sw
-		for e: Array in [p0, p1, p2]:
-			_apron_v(st, e[0], e[1], uv2, e[2])
-
-
-static func _apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, pattern: int, hand: int, ph: float) -> void:
-	var uv2 := Vector2(pattern, hand)
-	var plain := Vector2(0, 0)
-	var flour := func(xl: float, yl: float) -> float:   # (most where she leans on the bench, on the folds' crests)
-		return clampf(0.3 + 0.6 * exp(-pow((yl + 0.6) / 0.17, 2.0)) * (1.0 - 0.5 * absf(xl) / 0.17) + 0.15 * (_apron_out(xl, yl, ph) - 0.02) / 0.03, 0.15, 1.0)
-	var vert := func(i: int, j: int) -> Array:
-		var yl: float = APRON_ROWS[i]
-		var xl := _apron_half(yl) * (2.0 * j / APRON_COLS - 1.0)
-		return [_apron_at(peg, xl, yl, ph), Vector2(xl, -yl), _f(col, flour.call(xl, yl))]
-	# the sheet
-	st.set_smooth_group(0)
-	for i in APRON_ROWS.size() - 1:
-		for j in APRON_COLS:
-			_apron_q(st, [vert.call(i, j), vert.call(i, j + 1), vert.call(i + 1, j + 1), vert.call(i + 1, j)], uv2, Vector3.RIGHT)
-	# its turned hem down both sides and across the top: a 5 mm edge back toward the wall
-	st.set_smooth_group(-1)
-	var hem := func(v: Array) -> Array: return [(v[0] as Vector3) + Vector3(-0.005, 0, 0), v[1], v[2]]
-	for sj: int in [0, APRON_COLS]:
-		var side := Vector3(0, 0, -1.0 if sj == 0 else 1.0)
-		for i in APRON_ROWS.size() - 1:
-			var a: Array = vert.call(i, sj)
-			var b: Array = vert.call(i + 1, sj)
-			_apron_q(st, [a, b, hem.call(b), hem.call(a)], uv2, side)
-	var t0: Array = vert.call(0, 0)
-	var t1: Array = vert.call(0, APRON_COLS)
-	_apron_q(st, [t0, t1, hem.call(t1), hem.call(t0)], uv2, Vector3.UP)
-	# the frill under the hem: gathered into soft pleats, every other one standing out more toward its edge
-	st.set_smooth_group(0)
-	var yh: float = APRON_ROWS[APRON_ROWS.size() - 1]
-	var n := 20
-	var hw := _apron_half(yh)
-	for q in n:
-		var row := []
-		for e: Array in [[q, 0.0], [q + 1, 0.0], [q + 1, 1.0], [q, 1.0]]:
-			var xl := hw * (2.0 * float(e[0]) / n - 1.0) * (1.0 + 0.06 * float(e[1]))
-			var p := _apron_at(peg, xl, yh, ph)
-			var pleat := 0.012 * (0.5 + 0.5 * cos(float(e[0]) * PI)) * (0.3 + 0.7 * float(e[1]))
-			p += Vector3(pleat, -0.07 * float(e[1]) - 0.004 * float(e[1]) * cos(float(e[0]) * PI), 0)
-			row.append([p, Vector2(xl, -yh + 0.07 * float(e[1])), _f(trim, 0.45)])
-		_apron_q(st, row, plain, Vector3.RIGHT)
-	# the pocket, sewn on below the waist (its mouth gapes a little)
-	var pv := func(xl: float, yl: float) -> Array:
-		var gape := 0.005 if yl > -0.48 else 0.0
-		return [_apron_at(peg, xl, yl, ph, 0.006 + gape), Vector2(xl, -yl), _f(trim, flour.call(xl, yl) * 0.7)]
-	for i in 2:
-		for j in 3:
-			var xa := -0.1 + 0.2 * j / 3.0
-			var xb := -0.1 + 0.2 * (j + 1) / 3.0
-			var ya := -0.47 - 0.085 * i
-			var yb := -0.47 - 0.085 * (i + 1)
-			_apron_q(st, [pv.call(xa, ya), pv.call(xb, ya), pv.call(xb, yb), pv.call(xa, yb)], plain, Vector3.RIGHT)
-	st.set_smooth_group(-1)
-	for j in 3:   # (its mouth's hem)
-		var xa := -0.1 + 0.2 * j / 3.0
-		var xb := -0.1 + 0.2 * (j + 1) / 3.0
-		var a: Array = pv.call(xa, -0.47)
-		var b: Array = pv.call(xb, -0.47)
-		_apron_q(st, [a, b, hem.call(b), hem.call(a)], plain, Vector3.UP)
-	st.set_smooth_group(0)
-	# the neck strap up from the bib's corners and over the peg; the waist ties hanging from the waist's corners
-	var bw := _apron_half(-0.07)
-	var strap := [_apron_at(peg, -bw + 0.01, -0.07, ph), peg + Vector3(0.027, -0.042, -0.036), peg + Vector3(0.037, 0.0, -0.015), peg + Vector3(0.044, 0.0115, 0.0),
-			peg + Vector3(0.037, 0.0, 0.015), peg + Vector3(0.027, -0.042, 0.036), _apron_at(peg, bw - 0.01, -0.07, ph)]
-	var up := [Vector3.RIGHT, Vector3.RIGHT, Vector3(1, 1, 0).normalized(), Vector3.UP, Vector3(1, 1, 0).normalized(), Vector3.RIGHT, Vector3.RIGHT]
-	_ribbon(st, strap, up, 0.02, trim if pattern == 2 else col.darkened(0.04))
-	var ww := _apron_half(-0.37)
-	for s: float in [-1.0, 1.0]:
-		var tie := []
-		var nr := []
-		for q in 6:
-			var f := q / 5.0
-			var xl := s * (ww + 0.012 - 0.03 * f + 0.012 * sin(f * 5.0 + ph * s))
-			var yl := -0.37 - 0.43 * f
-			tie.append(_apron_at(peg, xl, yl, ph, 0.006 + 0.004 * f))
-			nr.append(Vector3(1, 0, s * 0.25 * sin(f * 4.0 + ph)).normalized())
-		_ribbon(st, tie, nr, 0.026, trim)
-
-
-# A ribbon of cloth along pts (its face toward nrm at each), w wide, both sides drawn by the apron shader.
-static func _ribbon(st: SurfaceTool, pts: Array, nrm: Array, w: float, col: Color) -> void:
-	var run := 0.0
-	var rows := []
-	for i in pts.size():
-		var t: Vector3 = ((pts[mini(i + 1, pts.size() - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
-		var side := t.cross(nrm[i] as Vector3).normalized() * w * 0.5
-		if i > 0:
-			run += ((pts[i] as Vector3) - (pts[i - 1] as Vector3)).length()
-		rows.append([(pts[i] as Vector3) - side, (pts[i] as Vector3) + side, run])
-	for i in pts.size() - 1:
-		var a: Array = rows[i]
-		var b: Array = rows[i + 1]
-		var out: Vector3 = ((nrm[i] as Vector3) + (nrm[i + 1] as Vector3))
-		_apron_q(st, [[a[0], Vector2(-w * 0.5, a[2]), _f(col, 0.3)], [a[1], Vector2(w * 0.5, a[2]), _f(col, 0.3)],
-				[b[1], Vector2(w * 0.5, b[2]), _f(col, 0.3)], [b[0], Vector2(-w * 0.5, b[2]), _f(col, 0.3)]], Vector2.ZERO, out)
-
-
 # A printed disc (from the atlas) on a wall: centre, radius, the picture's rect, its sides, the wall's right and up
 # as seen facing it, which way it faces.
 static func _disc_on(st: SurfaceTool, c: Vector3, r: float, px: Rect2, segs: int, right: Vector3, up: Vector3, n: Vector3) -> void:
@@ -2155,7 +1993,7 @@ void fragment() {
 		rough = 0.55;
 	} else if (mode == 2) {
 		// two courses of dressed granite blocks along the wall, each block its own patch of the stone
-		vec2 q = vec2(abs(ln.x) > abs(ln.z) ? lp.z : lp.x, lp.y);
+		vec2 q = vec2(abs(ln.x) > abs(ln.z) + 0.002 ? lp.z : lp.x, lp.y);
 		float row = floor(q.y / 0.275);
 		vec2 b = vec2(q.x / 0.62 + 0.5 * mod(row, 2.0) + h21(vec2(row, 3.0)) * 0.3, q.y / 0.275);
 		vec2 id = floor(b);
@@ -2171,7 +2009,7 @@ void fragment() {
 		rough = 0.8;
 	} else {
 		// firebrick, glowing: the hearth hottest, the bricks' joints darker
-		vec2 q = vec2(abs(ln.x) > abs(ln.z) ? lp.z : lp.x, abs(ln.y) > 0.5 ? lp.z : lp.y);
+		vec2 q = vec2(abs(ln.x) > abs(ln.z) + 0.002 ? lp.z : lp.x, abs(ln.y) > 0.5 ? lp.z : lp.y);
 		vec2 b = q / vec2(0.23, 0.075);
 		b.x += 0.5 * mod(floor(b.y), 2.0);
 		vec2 id = floor(b);

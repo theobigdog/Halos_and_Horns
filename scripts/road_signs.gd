@@ -129,7 +129,7 @@ static func make(kind: String, look: int) -> Node3D:
 	var face := MeshInstance3D.new()
 	face.name = "Face"
 	face.mesh = _st.commit()
-	face.material_override = _face_mat(wear)
+	face.material_override = _face_mat(wear, kind)
 	plate.add_child(face)
 	_st = null
 	# solid: the post, and the plate
@@ -299,6 +299,8 @@ static func _ccw(pts: Array) -> bool:
 const FACE_SHADER := """
 shader_type spatial;
 uniform int wear = 0;
+uniform vec4 stickers[3];   // where it is on the plate (x, y), how far it is turned, 1 blue or 2 yellow (0: none)
+varying float front_side;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -306,6 +308,7 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 // drawn, seen from the front, a little nearer the camera than they are, along the view ray (so the picture doesn't
 // move), more for each coat and more with distance: they never fight for the same pixels however far off.
 void vertex() {
+	front_side = step(0.5, NORMAL.z);
 	vec4 vv = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	vec3 front = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
 	float coat = floor((1.0 - COLOR.a) * 10.0 + 0.5);
@@ -325,13 +328,14 @@ void fragment() {
 		float r = smoothstep(0.55, 0.75, n2(UV * 9.0) * 0.7 + n2(UV * 31.0) * 0.4);
 		c = mix(c, vec3(0.12, 0.035, 0.01) * (0.7 + 0.5 * n2(UV * 50.0)), r);
 		rough = mix(0.45, 0.95, r);
-	} else if (wear == 3) {    // a few stickers slapped on
-		vec2 cell = floor(UV * 5.0 + vec2(0.3, 0.7));
-		float k = h(cell);
-		vec2 f = fract(UV * 5.0 + vec2(0.3, 0.7)) - 0.5;
-		float st = step(0.82, k) * step(max(abs(f.x), abs(f.y) * 1.6), 0.3);
-		vec3 sc = mix(vec3(0.02, 0.2, 0.8), vec3(0.9, 0.8, 0.04), step(0.91, k));
-		c = mix(c, sc, st);
+	} else if (wear == 3) {    // a few stickers slapped on, 12 x 7.5 cm
+		for (int i = 0; i < 3; i++) {
+			vec2 p = UV - stickers[i].xy;
+			float s = sin(stickers[i].z), t = cos(stickers[i].z);
+			p = abs(vec2(p.x * t + p.y * s, p.y * t - p.x * s));
+			float st = step(p.x, 0.06) * step(p.y, 0.0375) * step(0.5, stickers[i].w) * step(0.5, front_side);
+			c = mix(c, stickers[i].w < 1.5 ? vec3(0.02, 0.2, 0.8) : vec3(0.9, 0.8, 0.04), st);
+		}
 	}
 	c *= 0.92 + 0.08 * n2(UV * 80.0);
 	ALBEDO = c;
@@ -342,8 +346,22 @@ void fragment() {
 """
 
 
-static func _face_mat(wear: int) -> Material:
-	var key := "face_%d" % wear
+# Where each sign's stickers are (see FACE_SHADER): on the plate, clear of what it says. Blue only on yellow signs.
+const STICKERS := {
+	"sign_stop": [Vector4(0.13, 0.6, -0.14, 2.0), Vector4(-0.12, 0.165, 0.2, 1.0)],
+	"sign_yield": [Vector4(0.25, 0.719, 0.06, 2.0), Vector4(-0.17, 0.42, -1.0, 1.0)],
+	"sign_noentry": [Vector4(-0.311, 0.38, 1.5, 1.0), Vector4(0.232, 0.195, 0.6, 2.0)],
+	"sign_oneway": [Vector4(-0.27, 0.236, 0.09, 2.0), Vector4(-0.12, 0.062, -0.1, 1.0), Vector4(0.36, 0.232, -0.2, 1.0)],
+	"sign_noparking": [Vector4(-0.135, 0.528, 0.12, 1.0), Vector4(0.13, 0.076, -0.16, 2.0)],
+	"sign_crossing": [Vector4(-0.18, 0.56, 0.87, 1.0), Vector4(0.15, 0.25, 0.72, 1.0)],
+	"sign_demons": [Vector4(-0.18, 0.56, 0.72, 1.0), Vector4(0.15, 0.25, 0.86, 1.0)],
+	"sign_deadend": [Vector4(-0.11, 0.637, 0.7, 1.0), Vector4(0.18, 0.28, 0.88, 1.0)],
+	"sign_railroad": [Vector4(-0.31, 0.92, -0.65, 2.0), Vector4(0.33, 0.27, -0.9, 1.0), Vector4(0.37, 0.965, 0.9, 1.0)],
+}
+
+
+static func _face_mat(wear: int, kind: String) -> Material:
+	var key := "face_%d" % wear if wear != 3 else "face_3_" + kind
 	if not _mats.has(key):
 		if not _mats.has("face_shader"):
 			var sh := Shader.new()
@@ -352,6 +370,10 @@ static func _face_mat(wear: int) -> Material:
 		var m := ShaderMaterial.new()
 		m.shader = _mats["face_shader"]
 		m.set_shader_parameter("wear", wear)
+		if wear == 3:
+			var at := PackedVector4Array(STICKERS.get(kind, []))
+			at.resize(3)
+			m.set_shader_parameter("stickers", at)
 		_mats[key] = m
 	return _mats[key]
 

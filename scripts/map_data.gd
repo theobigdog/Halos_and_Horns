@@ -27,7 +27,7 @@ const SafeFile = preload("res://scripts/safe_file.gd")
 const FORMAT := 1
 # The maps that come with the game. The Playground stays FIRST: the game starts on it and falls back to it (main.gd), so
 # it has to be small. Saving one of these from Creative makes your own copy (is_saveable). tests/test_builtin_maps.gd
-const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json"]
+const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "res://maps/ash_island.json", "res://maps/snowed_in.json", "res://maps/last_call.json"]
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -49,7 +49,7 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #          "repeat": how many copies end to end, for walls and fences dragged longer)
 #   building: "kind", "look", "size" (scalable kinds); a straight lava moat also takes "repeat" (sections end to end)
 #   bouncy_super: a bouncy pad that throws you much higher
-#   ice: a slippery sheet ("size": x and z; anyone running on it can slip and fall)
+#   ice: a slippery sheet ("size": x and z; anyone running on it can slip and fall; "oval": true rounds it)
 #   light: a lamp (color, "range" in metres, "energy" brightness; "spot": true + "angle" for a spotlight)
 #   (map settings also include "time": "day", "dusk" or "night", "weather" (WEATHERS) and "cycle":
 #   minutes for a day/night cycle, 0 = off)
@@ -422,6 +422,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var outline := MapEdge.clean_outline(raw.get("outline"))
 	if not outline.is_empty():
 		m["outline"] = outline
+	if typeof(raw.get("snowed")) == TYPE_BOOL and raw["snowed"] and m["weather"] == "snow":
+		m["snowed"] = true   # its snow has already settled (Dec 23: snowed_look.gd); left out = it builds up over 3 minutes
 	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
 	m["terrain"] = {}
 	var ter = raw.get("terrain")
@@ -438,6 +440,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var shrines := 0
 	var effects := 0
 	var clouds := 0
+	var wets := 0
 	for p in pieces.slice(0, MAX_PIECES):
 		if typeof(p) != TYPE_DICTIONARY or not p.get("type") in TYPES:
 			continue
@@ -512,7 +515,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if GroundBlock.kind_of(c) in GroundBlock.GRASSES and typeof(p.get("grow")) in [TYPE_INT, TYPE_FLOAT]:
 				# the grass slider, moss (0) to a wildflower meadow (Dec 21, grass_growth.gd). An older messy or meadow piece
 				# keeps its kind until it has one; from then on it is plain grass, and the lawn's own place is no key at all
-				var grow := int(_num(p.get("grow"), 0.0, float(GroundBlock.GrassGrowth.MOST), float(GroundBlock.GrassGrowth.LAWN)))
+				var grow := int(_num(p.get("grow"), 0.0, float(GroundBlock.GrassGrowth.KEMPT), float(GroundBlock.GrassGrowth.LAWN)))
 				c["look"] = GroundBlock.KINDS.keys().find("grass")
 				if grow != GroundBlock.GrassGrowth.LAWN:
 					c["grow"] = grow
@@ -526,6 +529,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var straight := int(_num(p.get("straight"), 0.0, 15.0, 0.0))   # sides that don't blend (bits N E S W: Ted, Dec 13)
 			if straight > 0:
 				c["straight"] = straight
+			GroundBlock.Outline.clean(p, c)   # ("round" corners, a "crop" off its sides: Dec 22, ground_outline.gd)
 			if GroundBlock.takes_bend(GroundBlock.kind_of(c)):   # (a run that curves, or is cut to meet another: Ted, Dec 21, run_bend.gd)
 				var ends: Array = p["cut"] if typeof(p.get("cut")) == TYPE_ARRAY and p["cut"].size() == 2 else [0.0, 0.0]
 				var most: float = GroundBlock.RunBend.MOST_CUT
@@ -550,6 +554,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if not p.get("kind") in HollowBuildings.KINDS:
 				continue
 			c["kind"] = p["kind"]
+			if p["kind"] == "wet_street":   # (each mirrors the lights near it: so many a map. 120 is a first guess, Last Call has 29)
+				wets += 1
+				if wets > 120:
+					continue
 			if HollowBuildings.scalable(p["kind"]) and p.has("size"):
 				var bsc := _vec(p.get("size"), 0.1, 10.0, Vector3.ONE)
 				if not bsc.is_equal_approx(Vector3.ONE):
@@ -558,7 +566,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 				var mrep := int(_num(p.get("repeat"), 1, MAX_REPEAT, 1))
 				if mrep > 1:
 					c["repeat"] = mrep   # sections end to end (a moat pulled longer, Dec 15)
-			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
+			c["look"] = int(_num(p.get("look"), 0.0, 7.0 if p["kind"] == "sign_speed" or HollowBuildings.NeonSigns.has(p["kind"]) or p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.TREES or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.LOGS or str(p["kind"]).begins_with("lamp_post_") else 3.0, 0.0))   # (speed limits: 8; curbs: the 8 wear looks; trees: 8 seasons; logs: 8 woods)
 			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES or p["kind"] in ["disco_ball", "disco_ball_stand"]) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
@@ -571,6 +579,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["still"] = true   # the ride stands still (Ted, Dec 10; rides.gd set_still)
 			if p["kind"] in HollowBuildings.FOUNTAINS and p.get("dry", false) == true:
 				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
+			if HollowBuildings.Firepit.has(p["kind"]) and HollowBuildings.Firepit.clean_fire(p.get("fire")) != "":
+				c["fire"] = p["fire"]   # a fire pit that is out, or lit from dusk to dawn (Dec 22; firepit.gd)
 			if p["kind"] == "darkhouse" and p.get("beam") == "flame":
 				c["beam"] = "flame"   # the darkhouse spits flames, not darkness (Ted, Dec 15; darkhouse.gd set_beam)
 			if p["kind"] == "darkhouse" and typeof(p.get("gloom")) == TYPE_BOOL and p["gloom"]:
@@ -610,10 +620,13 @@ static func clean(raw: Dictionary) -> Dictionary:
 		elif t in ["ice", "water"]:
 			var isz := _vec(p.get("size"), 0.5, 100.0, Vector3(4, 0.06, 4))
 			c["size"] = _arr(Vector3(isz.x, 0.06, isz.z))   # a slippery (or wet) sheet: always thin
+			if t == "ice" and typeof(p.get("oval")) == TYPE_BOOL and p["oval"]:
+				c["oval"] = true   # round, or longer one way: a pond's ice (Dec 23)
 			if t == "water":
 				var fl := int(_num(p.get("flow"), 0, 10, 0))
 				if fl > 0:
 					c["flow"] = fl   # still (0) .. a roaring river (10), along its own x (RL 27 note 6)
+			GroundBlock.Outline.clean(p, c)
 		elif t in ["bouncy", "bouncy_once", "bouncy_super"]:
 			var pad_look := int(_num(p.get("look"), 0.0, {"bouncy": 7.0, "bouncy_once": 8.0, "bouncy_super": 11.0}[t], 0.0))
 			if pad_look > 0:
@@ -760,7 +773,7 @@ static func too_big(half: float) -> String:
 	return "This map is %d m across. Over %d m makes for long, empty hunts: try a smaller Size." % [roundi(half * 2.0), roundi(BIG_HALF * 2.0)]
 
 
-const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "cycle", "backdrop", "terrain", "outline"]
+const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "snowed", "cycle", "backdrop", "terrain", "outline"]
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
 const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (backdrop.gd; new kinds go last)
@@ -772,6 +785,8 @@ const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
 static func clean_setting(key, value):
 	if not key in SETTING_KEYS:
 		return null
+	if key == "snowed":   # (clean() keeps it with the weather it goes with)
+		return typeof(value) == TYPE_BOOL and value
 	return clean({key: value, "pieces": []}).get(key, [])   # ([]: no outline, a square map)
 
 

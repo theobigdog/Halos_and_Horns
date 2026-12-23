@@ -20,8 +20,12 @@ var passes := 0
 
 class Host extends NetGame:
 	var clock := 1000.0
+	var looked := 0          # hit claims it has looked at
 	func now() -> float:
 		return clock
+	func _peer_for_eid(eid: int) -> int:
+		looked += 1
+		return super(eid)
 
 
 # In place of the network: who a report is from, and what the host sends to whom.
@@ -127,14 +131,19 @@ func _run() -> void:
 	net.main = main
 	net.is_host = true
 	net.phase = "hunting"
-	net.set_process(false)
-	net.set_physics_process(false)
 	root.add_child(net)
+	net.set_process(false)   # (once it is in: its own _ready turns them on)
+	net.set_physics_process(false)
 	_speed()
 	_flight()
+	await _floating()
 	_edge()
 	await _bodies()
 	await _seen()
+	await _late()
+	_told()
+	_shrine()
+	_building()
 	net.queue_free()
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
@@ -233,6 +242,111 @@ func _flight() -> void:
 	var honest: float = Skills.LEAPER_JUMP * Skills.LEAPER_JUMP / (2.0 * main.player.gravity * main.player.tuning["gravity_scale"])
 	check(rise.call(honest) >= honest, "a stomp from the top of a leap (%.1f m) counts in full (%.1f)" % [honest, rise.call(honest)])
 	check(rise.call(30.0) < honest + 5.0, "...one that says it leapt 30 m counts for no more than %.1f" % rise.call(30.0))
+
+
+# How long until they are pulled down, reporting `way`; -1: not within `secs`.
+func caught_after(way: Callable, secs: float, arrive := at_once, role := "angel", form := "", skills := ["dash", "leap"]) -> float:
+	var from: float = net.clock
+	for i in int(secs * RATE):
+		var sent := (i + 1) / RATE
+		var here: float = arrive.call(sent)
+		if here < 0.0:
+			continue
+		net.clock = maxf(net.clock, from + here)
+		net.c_state(way.call(sent), 0.0, form, false)
+		if not net.cheat_log.is_empty():
+			return net.clock - from
+	return -1.0
+
+
+# Somebody in the air already, with the host's own copy of their body, as it has in a round.
+func up_there(role: String, at: Vector3, form := "", skills := []) -> Dictionary:
+	var rec := someone(role, at, form, skills)
+	var r: Node = net._get_or_make_remote(rec["eid"])
+	r.snap = true
+	r.net = net
+	r.apply_state(at, 0.0, form, role)
+	net._reset_round_mirrors(rec)
+	rec["grace_until"] = 0.0
+	net.cheat_log.clear()
+	return rec
+
+
+func block(at: Vector3, size: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	(cs.shape as BoxShape3D).size = size
+	b.add_child(cs)
+	main.add_child(b)
+	b.global_position = at
+	return b
+
+
+# Up at `v` m/s from `from`, and down again, as player.gd falls; `clock`: real seconds -> how much of them their game ran.
+func thrown_up(from: Vector3, v: float, clock := at_once) -> Callable:
+	var g: float = main.player.gravity * main.player.tuning["gravity_scale"]
+	var fall: float = main.player.tuning["fall_multiplier"]
+	return func(real: float) -> Vector3:
+		var t: float = clock.call(real)
+		var down := maxf(t - v / g, 0.0)
+		var up := minf(t, v / g)
+		return Vector3(from.x, maxf(from.y + v * up - 0.5 * g * up * up - 0.5 * g * fall * down * down, 0.0), from.z)
+
+
+# "Floating without flying": not somebody who stands on something, falls, or whose game or line stood still for a moment;
+# and still anybody who really hangs in the air, about as soon as ever (FLOAT_LIMIT, 3 s).
+func _floating() -> void:
+	# on something no ray from the middle, nor from 0.45 m to a side, comes down on
+	var wall := block(Vector3(20, 3, 0), Vector3(0.2, 6, 12))
+	var roof := block(Vector3(-20, 3, 0), Vector3(6, 6, 12))
+	for i in 3:
+		await physics_frame
+	var bench := "park_bench" if PropLib.TYPES.has("park_bench") else "bench"
+	var half: float = PropLib.dims(bench).x * 0.5
+	for on: Array in [["an angel on a wall 0.2 m thick, 0.25 m off its middle", "angel", "", Vector3(20.25, 6.001, 2)],
+			["a %s (%.1f m wide) over a roof's edge, its middle %.2f m past it" % [bench, half * 2.0, half - 0.15], "demon", bench, Vector3(-17.0 + half - 0.15, 6.001, 0)]]:
+		var at: Vector3 = on[3]
+		up_there(on[1], at, on[2])
+		check(not net._has_ground_below(at, null) and caught_after(func(_t: float) -> Vector3: return at, 12.0, at_once, on[1], on[2]) < 0.0,
+				"%s: no ray finds it, and it is no floating" % on[0])
+		up_there(on[1], at + Vector3(0, 0, 40), on[2])
+		var took := caught_after(func(_t: float) -> Vector3: return at + Vector3(0, 0, 40), 12.0, at_once, on[1], on[2])
+		check(took > 2.9 and took < 3.2, "...the same with nothing there is, after %.1f s" % took)
+	var beside := Vector3(20.1 + 0.36, 4.0, 0)
+	up_there("angel", beside)
+	var held := caught_after(func(_t: float) -> Vector3: return beside, 12.0)
+	check(held > 2.9 and held < 3.2, "hanging beside a wall, touching it: after %.1f s" % held)
+	wall.queue_free()
+	roof.queue_free()
+	await physics_frame
+	# falling
+	main.CEILING = 60.0
+	up_there("demon", Vector3(0, 48, 0), "", ["possess", "fly"])
+	check(caught_after(thrown_up(Vector3(0, 48, 0), main.player.FLY_MAX_RISE), 4.0, at_once, "demon") < 0.0, "Fly let go 48 m up: they come down by themselves %s" % [net.cheat_log])
+	someone("angel", Vector3.ZERO, "", ["dash", "leap"])
+	check(caught_after(thrown_up(Vector3.ZERO, 26.9), 5.0) < 0.0, "sent up by a super bouncy pad, and the host never heard they were near it %s" % [net.cheat_log])
+	main.CEILING = 40.0
+	# their game stands still for a second, twice, on the way up and near the top; or draws three pictures a second
+	var hitches := func(t: float) -> float: return t - clampf(t - 0.5, 0.0, 1.0) - clampf(t - 1.8, 0.0, 1.0)
+	var no_word := func(t: float) -> float: return -1.0 if (t > 0.5 and t < 1.5) or (t > 1.8 and t < 2.8) else t
+	var slow := func(t: float) -> float: return floorf(t * 3.0) / 3.0 * 0.4
+	var thirds := func(t: float) -> float: return t if fmod(t + 0.001, 1.0 / 3.0) < 0.02 else -1.0
+	for how: Array in [["two seconds of standing still in the middle of it", hitches, no_word], ["three pictures a second all the way", slow, thirds]]:
+		someone("angel", Vector3.ZERO, "", ["dash", "leap"])
+		check(caught_after(thrown_up(Vector3.ZERO, Skills.LEAPER_JUMP, how[1]), 8.0, how[2]) < 0.0, "a Leap of Faith with %s %s" % [how[0], net.cheat_log])
+	# those who do hang there
+	var each_second := func(t: float) -> float: return t if fmod(t + 0.001, 1.0) < 0.02 else -1.0
+	for how: Array in [["still", func(_t: float) -> Vector3: return Vector3(0, 12, 0), at_once, 3.2],
+			["bobbing up and down a metre", func(t: float) -> Vector3: return Vector3(0, 12.0 + sin(t * 9.0), 0), at_once, 3.8],
+			["dropping three metres at once now and then, and up again", func(t: float) -> Vector3: return Vector3(0, 12.0 - (3.0 if fmod(t, 0.8) > 0.7 else 0.0), 0), at_once, 4.0],
+			["sinking slowly", func(t: float) -> Vector3: return Vector3(0, 20.0 - t, 0), at_once, 4.0],
+			["running about up there", func(t: float) -> Vector3: return Vector3(sin(t) * 6.0, 12.0, cos(t) * 6.0 - 6.0), at_once, 3.2],
+			["still, and saying so once a second", func(_t: float) -> Vector3: return Vector3(0, 12, 0), each_second, 5.1]]:
+		up_there("angel", (how[1] as Callable).call(0.0))
+		var took := caught_after(how[1], 20.0, how[2])
+		check(took > 0.0 and took <= how[3], "hanging in the air, %s: pulled down after %.1f s" % [how[0], took])
+	net._clear_remotes()
 
 
 func _edge() -> void:
@@ -482,3 +596,209 @@ func _seen() -> void:
 						of = t
 	check(worst < 0.002, "eight props going over every way are shown to the others just as they are (at most %.4f m off%s)" % [worst, "" if of == "" else ", " + of])
 	player.unpossess()
+
+
+# ---- Positions and the word that somebody vanished or left come by two ways, so the older may come last ----
+
+func _late() -> void:
+	var other: Node = NetGame.new()
+	other.main = main
+	other.my_eid = 1
+	var rows := [[500, Vector3(3, 0, 3), 0.0, "", "demon", "", false, false, null, 10.0], [501, Vector3(6, 0, 3), 0.0, "crate", "demon", "", false, false, null, 10.0]]
+	other.s_states(rows)
+	var r: Node = other.remotes[500]
+	r.set_physics_process(false)   # (its time out of sight runs by the game's clock, which is quicker than the real one here)
+	other.s_vanish(500, 6.0)
+	other.s_states(rows)
+	check(r._vanished and not r._visual.visible, "a position sent just before they vanished comes after: they stay out of sight")
+	var from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() < from + 600:
+		await process_frame
+	other.s_states(rows)
+	check(not r._vanished and r._visual.visible, "...and are seen again once positions really go on")
+	other.s_vanish(500, 6.0)
+	other.s_states([[500, Vector3(3, 0, 3), 0.0, "", "angel", "", false, false, null, 10.1]])
+	check(not r._vanished, "...or at once when they were caught")
+	other.s_remove(501)
+	other.s_states(rows)
+	check(not other.remotes.has(501), "a position of somebody who has left makes them no new body")
+	other._apply_roster([[501, "", "demon"]])
+	other.s_states(rows)
+	check(other.remotes.has(501) and other.remotes[501].form == "crate", "...unless they came back")
+	other.s_remove(501)
+	other._clear_remotes()
+	other.s_states(rows)
+	check(other.remotes.has(501), "...and a new round starts with nobody gone")
+	other._clear_remotes()
+	other.free()
+
+
+# Ten in a round: the host, two more angels, seven demons.
+func _ten(wire: Wire) -> void:
+	set_multiplayer(wire, net.get_path())
+	net.clock += 60.0
+	net._clear_remotes()
+	net.minions.clear()
+	net.peers = {}
+	for id in range(1, 11):
+		var rec: Dictionary = net._new_record("P%d" % id)
+		net.peers[id] = rec
+		rec["role"] = "angel" if id < 4 else "demon"
+		body(rec)
+		rec["form"] = "" if id < 4 else "crate"
+		rec["in_round"] = true
+		net._reset_round_mirrors(rec)
+		net._place(rec, Vector3(id * 3.0, 0, 20))
+	net.phase = "hunting"
+	net.cheat_log.clear()
+
+
+func _told() -> void:
+	var wire := Wire.new()
+	_ten(wire)
+	# how big an update is
+	var rows: Array = net._states_for(2)
+	var full := rows.map(func(row): return row.slice(0, 8) + [Transform3D.IDENTITY] + row.slice(9))
+	var is_now := var_to_bytes(rows).size()
+	var was := var_to_bytes(full).size()
+	check(rows.all(func(row): return row[8] == null) and is_now <= was - 48 * rows.size(), "standing straight goes without saying: %d bytes for ten players, not %d" % [is_now, was])
+	var lying := Transform3D(Basis(Vector3.RIGHT, 1.2), Vector3(0, 0.2, 0.3))
+	net.peers[5]["pose"] = lying
+	rows = net._states_for(2).filter(func(row): return row[0] == net.peers[5]["eid"])
+	check(rows[0][8] == lying and NetGame._clean_pose(null, "crate") == Transform3D.IDENTITY, "...and one that lies on its side is still told, and nothing means upright")
+	# the hit that catches a demon also pushes: not the new angel
+	net._ensure_host_remote(6)
+	var r: Node = net.remotes[net.peers[6]["eid"]]
+	var pushed := func() -> int:
+		wire.sent.clear()
+		net.affect_node(r, Vector3(5, 0, 5), 10.0, 2.0, "KICKED!")
+		return wire.sent.filter(func(m): return m[1] == "s_affected").size()
+	check(pushed.call() == 1, "a demon who is kicked hears of it")
+	net.peers[6]["role"] = "angel"
+	check(pushed.call() == 0, "...caught by that very kick, they don't: they are an angel at the angels' start")
+	# a new round
+	net.peers[7]["flying"] = true
+	net.peers[7]["sneak"] = true
+	net._reset_round_mirrors(net.peers[7])
+	check(not net._is_flying(7) and not net.peers[7]["sneak"], "flying as one round ended: silent as the next begins")
+	# doors
+	var door: Node3D = load("res://scripts/door_leaf.gd").new()
+	main.add_child(door)
+	door.global_position = Vector3(24, 0, 20)
+	net.c_door(door.key())       # (from nobody)
+	wire.sender = 8
+	net.c_door(door.key())
+	check(door.open, "a door swings for somebody who stands at it")
+	net.clock += 1.0
+	net.peers[8]["in_round"] = false
+	net.c_door(door.key())
+	check(door.open, "...and for nobody who isn't in the round")
+	door.free()
+	# claims of a hit
+	wire.sender = 2
+	net.looked = 0
+	for i in 300:
+		net.c_hit_claim(i, 77, Vector3.ZERO)
+	check(net.looked == NetGame.CLAIMS_A_SECOND, "300 claims of a hit at once: the host looks at %d" % net.looked)
+	net.clock += 1.1
+	net.c_hit_claim(1, 77, Vector3.ZERO)
+	check(net.looked == NetGame.CLAIMS_A_SECOND + 1 and net.cheat_log.is_empty(), "...and at the next one a second later, and calls nobody a cheat")
+	# names
+	net.peers[2]["name"] = "Ben"
+	check(net._clean_name("ben") == "ben2" and net._clean_name("BEN") == "BEN2" and net._clean_name("Benny") == "Benny", "no two names that differ only by their capitals")
+
+
+func _shrine() -> void:
+	var wire := Wire.new()
+	_ten(wire)
+	var was: Vector3 = main.SHRINE_POS
+	main.SHRINE_POS = Vector3(0, 0, -20)
+	main.net = net     # (nothing here waits for a frame)
+	var rec: Dictionary = net.peers[5]
+	wire.sender = 5
+	var stand := func(z: float, form := "") -> void:
+		net._place(rec, Vector3(0, 0, z))
+		net.clock += 0.1
+		net.c_state(Vector3(0, 0, z), 0.0, form, false)
+	var swap := func(skills: Array) -> bool:
+		net.cheat_log.clear()
+		net.c_shrine_swap(skills)
+		return rec["loadout"]["demon"] == skills
+	stand.call(-19.0)
+	check(not swap.call(["fire", "fly"]) and net.cheat_log.size() == 1, "a swap at the shrine without opening it: refused")
+	net.c_shrine_open()
+	net.clock += 1.0
+	check(not swap.call(["fire", "fly"]), "...and one after a second")
+	net.clock += 2.0
+	check(swap.call(["fire", "fly"]) and net.cheat_log.is_empty(), "...one after three goes through %s" % [net.cheat_log])
+	check(not swap.call(["possess", "fly"]), "...once")
+	stand.call(-17.0)            # (what the host knows is a moment old: a step outside)
+	net.c_shrine_open()
+	stand.call(-18.5)
+	net.clock += 60.0
+	check(swap.call(["possess", "fly"]) and net.cheat_log.is_empty(), "opened with the last step still on its way, a minute spent choosing: fine %s" % [net.cheat_log])
+	net.c_shrine_open()
+	net.clock += 3.0
+	stand.call(0.0)
+	stand.call(-19.0)
+	check(not swap.call(["fire", "fly"]), "opened, gone off and back: starts over")
+	net.clock += 3.0
+	net.c_shrine_open()
+	net.clock += 3.0
+	net._reset_round_mirrors(rec)
+	check(not swap.call(["fire", "fly"]), "...and so it does in a new round")
+	net.c_shrine_open()
+	net.clock += 3.0
+	stand.call(-19.0, "crate")
+	check(not swap.call(["fire", "fly"]), "no swap as a prop")
+	stand.call(-19.0)
+	net.clock += 5.0
+	wire.sent.clear()
+	for i in 100:
+		net.clock += 0.01
+		net.c_shrine_open()
+	var flares: int = wire.sent.filter(func(m): return m[0] == 2 and m[1] == "s_fx").size()
+	check(flares >= 1 and flares <= 2, "a hundred times opened in a second: it flares %d time(s) for the others" % flares)
+	main.net = null
+	main.SHRINE_POS = was
+
+
+# ---- Building together: many edits at once ----
+
+class Ed extends RefCounted:
+	var map := {"pieces": []}
+	func index_of(id: String) -> int:
+		for i in map["pieces"].size():
+			if map["pieces"][i]["id"] == id:
+				return i
+		return -1
+
+
+func _building() -> void:
+	var wire := Wire.new()
+	_ten(wire)
+	net.phase = "building"
+	for size: Array in [[2500, 200, "2,500 pieces moved at once"], [900, 900, "900 with a lot to say each"]]:
+		var ops := []
+		for i in size[0]:
+			ops.append({"o": "put", "id": "p%d" % i, "p": {"id": "p%d" % i, "text": "x".repeat(size[1])}})
+		wire.sent.clear()
+		net.build_send_ops(ops)
+		var got: Array = wire.sent.filter(func(m): return m[0] == 2 and m[1] == "s_build_ops").map(func(m): return m[2][0])
+		var all := []
+		for text in got:
+			all.append_array(JSON.parse_string(text))
+		check(all == ops and got.all(func(text): return text.length() <= NetGame.BUILD_MAX_TEXT and JSON.parse_string(text).size() <= NetGame.BUILD_MAX_OPS),
+				"%s by the host: %d messages, none too big for the relay, and all of it arrives in order" % [size[2], got.size()])
+	# one too big all the same: they hear how things stand
+	var ed := Ed.new()
+	ed.map["pieces"] = [{"id": "p0", "pos": [1, 2, 3]}]
+	var kept = main.editor
+	main.editor = ed
+	wire.sender = 3
+	wire.sent.clear()
+	net.c_build_ops(JSON.stringify([{"o": "put", "id": "p0", "p": {"text": "x".repeat(210000)}}, {"o": "put", "id": "p9", "p": {}}]))
+	main.editor = kept
+	var back: Array = wire.sent.filter(func(m): return m[0] == 3 and m[1] == "s_build_ops")
+	check(back.size() == 1 and JSON.parse_string(back[0][2][0]).size() == 2, "a message too long for the host gets an answer, not silence")
+	net.phase = "hunting"

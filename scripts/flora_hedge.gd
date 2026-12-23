@@ -92,14 +92,21 @@ static func _body(len: float, tall: float, thick: float, col: Color, rng: Random
 		for k in np - 1:
 			var a := r * np + k
 			_quad(st, pos, nrm, [a, a + 1, a + np + 1, a + np], col)
-	# the two ends: a fan from the middle of the profile, its normal out along x, and shoots rooted on them too
+	# the underside, foot to foot (it was open: seen into wherever a hedge stands higher than you)
+	for r in rings - 1:
+		var a := r * np
+		_tri(st, [pos[a], pos[a + np - 1], pos[a + np * 2 - 1]], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN], col, Vector3.DOWN)
+		_tri(st, [pos[a], pos[a + np * 2 - 1], pos[a + np]], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN], col, Vector3.DOWN)
+	# the two ends: a fan from the middle of the profile, its normal out along x, and shoots rooted on them too. All the way
+	# round, the last one along the ground from foot to foot: without it a pointed hole stood open in every end (Dec 22)
 	for r in [0, rings - 1]:
 		var sx := -1.0 if r == 0 else 1.0
 		var mid := Vector3(sx * len / 2.0 + sx * 0.02, tall * 0.5, 0.0)
-		for k in np - 1:
+		for k in np:
 			var a: int = r * np + k
-			var tri := [pos[a], pos[a + 1], mid]
-			var nn := [(nrm[a] + Vector3(sx, 0, 0)).normalized(), (nrm[a + 1] + Vector3(sx, 0, 0)).normalized(), Vector3(sx, 0, 0)]
+			var b: int = r * np + (k + 1) % np
+			var tri := [pos[a], pos[b], mid]
+			var nn := [(nrm[a] + Vector3(sx, 0, 0)).normalized(), (nrm[b] + Vector3(sx, 0, 0)).normalized(), Vector3(sx, 0, 0)]
 			_tri(st, tri, nn, col, Vector3(sx, 0, 0))
 		for i in int(thick * tall * 260.0):
 			var u := rng.randf_range(-0.45, 0.45)

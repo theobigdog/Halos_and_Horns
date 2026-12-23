@@ -119,11 +119,13 @@ void fragment() {
 # (Dec 2: a map with land under it has its own ground: the flat apron and the sea leave the map's square alone,
 # or they showed through wherever the hills dip below them. `hole` = how far from the middle they keep away.)
 static var _hole := 0.0
+static var _snowed := false   # the land lies under snow (map key "snowed", Dec 23: snowed_look.gd); only the mountains know how
 
 
 # `ground`: the map's floor colour (the floating island's top carries the floor on out to its edge).
-static func make(kind: String, half: float, seed_text: String, hole := 0.0, ground := Color(0.36, 0.52, 0.26), edge: RefCounted = null) -> Node3D:
+static func make(kind: String, half: float, seed_text: String, hole := 0.0, ground := Color(0.36, 0.52, 0.26), edge: RefCounted = null, snowed := false) -> Node3D:
 	_hole = hole
+	_snowed = snowed
 	var n := Node3D.new()
 	n.name = "Backdrop"
 	if not kind in KINDS or kind == "none":
@@ -657,16 +659,19 @@ static func _mountains(n: Node3D, half: float, rng: RandomNumberGenerator) -> vo
 		var h := pow(peaks, 1.6) * 210.0 * smoothstep(60.0, 260.0, d)
 		h += (hills.get_noise_2d(x, z) * 0.5 + 0.5) * 22.0 * _ramp(x, z, half, 50.0)
 		return h + detail.get_noise_2d(x, z) * 2.0 * _ramp(x, z, half, 10.0)
+	var white := _snowed
 	var colour := func(x: float, z: float, h: float, slope: float) -> Color:
 		var c := Color(0.36, 0.5, 0.27).lerp(Color(0.3, 0.42, 0.24), detail.get_noise_2d(x * 2.0, z * 2.0) * 0.5 + 0.5)
 		var rock := Color(0.44, 0.42, 0.45).lerp(Color(0.52, 0.47, 0.42), detail.get_noise_2d(x, z) * 0.5 + 0.5)
 		c = c.lerp(rock, smoothstep(0.25, 0.45, slope) * smoothstep(20.0, 60.0, h) + smoothstep(55.0, 95.0, h))
 		var snow := smoothstep(95.0, 125.0, h + detail.get_noise_2d(x * 2.0, z * 2.0) * 20.0) * (1.0 - smoothstep(0.45, 0.7, slope))
+		if white:
+			return load("res://scripts/snowed_look.gd").land(c, h, slope, detail.get_noise_2d(x * 2.0, z * 2.0))
 		return c.lerp(Color(0.95, 0.96, 1.0), snow)
 	_terrain(n, half, 620.0, height, colour)
 	var where := _noise(s + 3, 0.01)
 	_forest(n, _woods(half, rng, 1400, 8.0, 330.0, height, where, 70.0), true,
-			[Color(1, 1, 1), Color(0.85, 0.95, 0.9), Color(0.95, 1.05, 0.95)])
+			load("res://scripts/snowed_look.gd").WOODS if white else [Color(1, 1, 1), Color(0.85, 0.95, 0.9), Color(0.95, 1.05, 0.95)])
 
 
 # ---------------------------------------------------------------- city: roads in, suburbs, towers

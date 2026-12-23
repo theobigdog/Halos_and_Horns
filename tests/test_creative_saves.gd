@@ -77,7 +77,7 @@ func shared_maps() -> Array:
 # Somebody else has this shared map open.
 func lock(p: String) -> void:
 	var f := FileAccess.open(p + ".lock", FileAccess.WRITE)
-	f.store_string(JSON.stringify({"who": "Sara", "id": "somebody-else", "time": int(Time.get_unix_time_from_system())}))
+	f.store_string(JSON.stringify({"who": "Nora", "id": "somebody-else", "time": int(Time.get_unix_time_from_system())}))
 	f.close()
 
 
@@ -88,7 +88,7 @@ func blocks_in(path: String) -> int:
 func _run() -> void:
 	await frames(5)
 	_there = maps()
-	main.name_edit.text = "Theo"
+	main.name_edit.text = "Alex"
 	main.open_editor()
 	await frames(3)
 	ed = main.editor
@@ -98,6 +98,7 @@ func _run() -> void:
 	_names()
 	await _back_from_testing()
 	await _leaving_a_test()
+	await _weather_of_a_test()
 	await _done_building()
 	_kept_on_closing()
 	await _closing()
@@ -105,6 +106,9 @@ func _run() -> void:
 	_undone()
 	_ground()
 	_lights()
+	_settled_snow()
+	await _mirrors()
+	_one_key()
 	_by_ids()
 	_pulling()
 	_list()
@@ -204,11 +208,11 @@ func _somebody_elses() -> void:
 	ed.open(a)
 	ed.let_go()
 	var f := FileAccess.open(a + ".lock", FileAccess.WRITE)
-	f.store_string(JSON.stringify({"who": "Sara", "id": "somebody-else", "time": int(Time.get_unix_time_from_system())}))
+	f.store_string(JSON.stringify({"who": "Nora", "id": "somebody-else", "time": int(Time.get_unix_time_from_system())}))
 	f.close()
 	ed.place("block", Vector3(0, 0, 0))
 	check(ed.autosave() and ed.path != a and blocks_in(ed.path) == 2 and blocks_in(a) == 1, "the map is open somewhere else: the autosave goes in a copy (%s)" % ed.path.get_file())
-	check("Sara" in ed.status.text and ed.map["name"] in ed.status.text and ed.map["name"] != "Locked one", "...and says so: " + ed.status.text)
+	check("Nora" in ed.status.text and ed.map["name"] in ed.status.text and ed.map["name"] != "Locked one", "...and says so: " + ed.status.text)
 	ed.new_map()
 	MapData.shared_dir = was
 	wipe()
@@ -226,7 +230,7 @@ func _names() -> void:
 		check(not p in seen, "copy %d of a map with a long name: a file of its own (%s)" % [i + 1, p.get_file()])
 		seen.append(p)
 		FileAccess.open(p, FileAccess.WRITE).close()
-	main.name_edit.text = "Theo"
+	main.name_edit.text = "Alex"
 	seen = [a]
 	for i in 3:
 		ed.new_map()
@@ -309,6 +313,25 @@ func _leaving_a_test() -> void:
 	wipe()
 
 
+# An autosave in Test play may give the map another name: the round keeps the weather it has, and its roofs.
+func _weather_of_a_test() -> void:
+	make("Taken name", 1)
+	ed.new_map()
+	ed.set_setting("name", "Taken name")
+	ed.place("block", Vector3(0, 0, 0))
+	ed.test_play()
+	await frames(5)
+	main.graphics.set_weather("rain")   # (as the rules can)
+	main.graphics.set_roofs(null, 7.0)
+	check(ed.autosave() and ed.map["name"] == "Taken name (autosave)" and ed._name_edit.text == ed.map["name"], "an autosave in Test play, under another name (%s)" % ed.map["name"])
+	check(main.graphics.weather == "rain" and main.graphics._roofs_half == 7.0, "...the round goes on in its own weather, dry under its roofs")
+	main.back_to_editor()
+	await frames(3)
+	check(main.graphics.weather == ed.map["weather"] and main.graphics._roofs_half == 0.0, "...and Creative has the map's again")
+	ed.new_map()
+	wipe()
+
+
 # The host of a Build together session: "Done building" and the online Test play both end in main.end_building_host.
 func _done_building() -> void:
 	share()
@@ -338,14 +361,14 @@ func _done_building() -> void:
 	check(not ed.dirty and ed.path == a, "...and building goes on in it, with nothing unsaved")
 	# somebody else holds the lock by now, or has saved the map
 	for how in ["has it open", "has saved it"]:
-		var b := make("Hosted, and Sara %s" % how, 1, {}, true)
+		var b := make("Hosted, and Nora %s" % how, 1, {}, true)
 		main.end_building_host()
 		build.call(b)
 		add.call()
 		if how == "has it open":
 			lock(b)
 		else:
-			make("Hosted, and Sara %s" % how, 4, {}, true)
+			make("Hosted, and Nora %s" % how, 4, {}, true)
 		was = MapData.disk_sig(b)
 		main.end_building_host()
 		check(MapData.disk_sig(b) == was, "done building, and somebody else %s: their file is as it was" % how)
@@ -353,7 +376,7 @@ func _done_building() -> void:
 				"...ours is a map of its own (%s), and the lobby has that one" % main.map_path.get_file())
 		check(main._alert_label != null and main.map_data["name"] in main._alert_label.text, "...and it says so")
 		if how == "has it open":
-			check(MapData.lock_holder(b) == "Sara", "...the lock is still theirs")
+			check(MapData.lock_holder(b) == "Nora", "...the lock is still theirs")
 		main.begin_building_host()
 	main.end_building_host()
 	# it can't be written at all
@@ -629,6 +652,103 @@ func _lights() -> void:
 	ed.apply_remote([{"o": "del", "id": ed.piece_id(other)}, {"o": "set", "k": "weather", "v": "fog"}])
 	check(lit.call() == [false, false] and differs().is_empty(), "...takes a piece out and the snow away: down")
 	_unhost(net)
+	ed.new_map()
+
+
+# Snow that had settled before anyone came ("snowed") goes with the weather and comes back with it, for every builder. It is
+# on the tree line and on the roofs of what stands there already.
+func _settled_snow() -> void:
+	ed.enter(MapData.clean({"name": "Deep snow", "weather": "snow", "snowed": true, "pieces": []}))
+	var trees: int = ed.place("ground:border_trees", Vector3(0, 0, -10))
+	var house: int = ed.place("building:cottage", Vector3(0, 0, 8))
+	var block: int = ed.place("block", Vector3(-9, 0, 0))
+	var n: int = ed.nodes[block].get_instance_id()
+	var snowy: Array = main.graphics.SnowedLook._mats.values()
+	var white := func() -> Array:
+		return [ed.nodes[trees].find_children("*", "GeometryInstance3D", true, false).any(func(g): return g.material_override in main.graphics.SnowedLook._mats.values() and g.material_override is ShaderMaterial),
+				ed.nodes[house].find_child("FestiveSnow", true, false) != null, main.graphics.snow_cover == 1.0]
+	check(not snowy.is_empty() and white.call() == [true, true, true], "a snowed-in map: snow on the tree line, the cottage and the ground %s" % [white.call()])
+	ed.set_setting("weather", "rain")
+	check(white.call() == [false, false, false] and not ed.map.has("snowed") and ed.nodes[block].get_instance_id() == n, "rain: it is gone from all three %s, and nothing else is made again" % [white.call()])
+	ed.undo()
+	check(white.call() == [true, true, true] and ed.map.get("snowed") == true and differs().is_empty(), "...undone: back on all three %s" % [white.call()])
+	ed.redo()
+	check(white.call() == [false, false, false] and differs().is_empty(), "...redone: gone")
+	ed.set_setting("weather", "snow")
+	check(white.call() == [false, true, false], "snow by hand: on the roofs, and building up on the ground %s" % [white.call()])
+	var kept := nodes_now()
+	ed.set_setting("ground_color", "#445566")
+	check(nodes_now() == kept, "...another setting makes none of them again")
+	# building together: everybody has the same snow, whatever was undone
+	ed.enter(MapData.clean({"name": "Deep snow", "weather": "snow", "snowed": true, "pieces": []}))
+	var net := _host()
+	ed.set_setting("weather", "rain")
+	var told: Dictionary = ed._synced["settings"]
+	check(told["weather"] == "rain" and told["snowed"] == false, "building together: the others hear that the settled snow is gone")
+	ed.undo()
+	told = ed._synced["settings"]
+	check(ed.map.get("snowed") == true and told["weather"] == "snow" and told["snowed"] == true and ed._diff_ops().is_empty(), "...and, undone, that it is back")
+	for v: Array in [["fog", false], ["snow", true]]:
+		ed.apply_remote([{"o": "set", "k": "weather", "v": v[0]}, {"o": "set", "k": "snowed", "v": v[1]}])
+		check(ed.map.has("snowed") == v[1] and main.graphics.snowed == v[1] and ed._diff_ops().is_empty(), "...another builder's %s: the same here" % v[0])
+	ed.apply_remote([{"o": "set", "k": "weather", "v": "clear"}, {"o": "set", "k": "snowed", "v": "yes"}])
+	check(not ed.map.has("snowed") and MapData.clean_setting("snowed", [1]) == false, "...nonsense isn't snow")
+	_unhost(net)
+	ed.new_map()
+
+
+# A wet street mirrors the lights round it: not one that was deleted or undone.
+func _mirrors() -> void:
+	ed.new_map()
+	var film: int = ed.place("building:wet_street", Vector3(0, 0, 0))
+	var lamp: int = ed.place("building:neon_sign", Vector3(0, 1, -1))
+	var glows := func() -> int: return int(ed.nodes[film].find_child("Film", true, false).material_override.get_shader_parameter("glows"))
+	await frames(2)
+	var n: int = ed.nodes[film].get_instance_id()
+	var lit: int = glows.call()
+	check(lit > 0, "a wet street mirrors the sign over it (%d lights)" % lit)
+	ed.select(lamp)
+	ed.delete_selected()
+	await frames(2)
+	check(glows.call() == 0 and ed.nodes[film].get_instance_id() == n, "...not once it is deleted (%d)" % glows.call())
+	ed.undo()
+	await frames(2)
+	check(glows.call() == lit, "...that undone: again (%d)" % glows.call())
+	ed.undo()
+	await frames(2)
+	check(ed.map["pieces"].size() == lamp and glows.call() == 0, "...the sign itself undone: no more (%d)" % glows.call())
+	ed.redo()
+	await frames(2)
+	var net := _host()
+	ed.apply_remote([{"o": "del", "id": ed.piece_id(lamp)}])
+	await frames(2)
+	check(glows.call() == 0, "...taken by another builder: no more (%d)" % glows.call())
+	_unhost(net)
+	ed.new_map()
+
+
+# One thing about a piece changed: undo and redo draw it again, and leave the piece beside it.
+func _one_key() -> void:
+	_shaky["building firepit_stone0"] = true   # (its fire flickers by the clock)
+	for t: Array in [["ground:paving", "round", 50], ["ground:paving", "round", [0, 100, 0, 40]], ["ground:asphalt", "crop", [0.5, 0, 0, 1.0]], ["ground:edge_privacy", "style", 7],
+			["ground:marble", "style", 1], ["model:city/road_straight", "color", "#446688"], ["building:cottage", "look", 2], ["building:wet_street", "look", 3], ["building:firepit_stone", "fire", "out"], ["ice", "round", 100]]:
+		ed.new_map()
+		var i: int = ed.place(t[0], Vector3(0, 0, 0))
+		var by: int = ed.place("block", Vector3(9, 0, 0))
+		var beside: int = ed.nodes[by].get_instance_id()
+		var ids := [ed.nodes[i].get_instance_id()]
+		ed.set_value(i, t[1], t[2])
+		ids.append(ed.nodes[i].get_instance_id())
+		var has: bool = ed.piece(i).has(t[1]) and JSON.stringify(ed.piece(i)) == JSON.stringify(MapData.clean_piece(JSON.parse_string(JSON.stringify(ed.piece(i)))))
+		ed.undo()
+		ids.append(ed.nodes[i].get_instance_id())
+		ed.redo()
+		ids.append(ed.nodes[i].get_instance_id())
+		var kept: bool = ed.nodes[by].get_instance_id() == beside
+		var d := differs()
+		ed.undo()
+		d += differs()
+		check(has and kept and d.is_empty() and ids[0] != ids[1] and ids[1] != ids[2] and ids[2] != ids[3], "only its %s is another (%s): undo and redo draw it again, and not the piece beside it %s" % [t[1], t[0], d])
 	ed.new_map()
 
 

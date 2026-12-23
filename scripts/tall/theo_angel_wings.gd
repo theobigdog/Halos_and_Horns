@@ -1,342 +1,207 @@
-# Angel Theo's wings (Dec 15): big emerald-green feathered wings, as in the picture. The Alchemist's wings
-# (alchemist_wings.gd: A25's tall, upswept feathered wings, built as Winter's are, span sections Arm > Forearm > Hand
-# for the articulated wing system), recoloured: a deep emerald in the inner coverts, deepening
-# along every flight feather to a dark forest green at its tip; a muted green quill.
+# The Master Crafter's wings (theo_angel.gd): long emerald feathers fanned from up-and-out round to down, two shorter layers over
+# them, small bright ones up the arm; red circuit lines run out along the feathers from a branching line on the arm, each to a round
+# glowing node. Laid out flat (x out, y up from the floor, model space), then bent back a little.
+# One mesh and one shader a side (theo_angel_mat.gd WING), jointed by wing_motion.gd: every feather is an island of the mesh and turns
+# with the joint its root is on. The light on a feather is tied to it by an empty triangle, so the two are one island and move as one;
+# the line up the arm is cut into short lengths, each its own island, with nodes over the joins.
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const Q = preload("res://scripts/tall/theo_angel_kit.gd")
+const Mat = preload("res://scripts/tall/theo_angel_mat.gd")
+const WingMotion = preload("res://scripts/wing_motion.gd")
+
+const Z := -0.175
+const ROOT := Vector3(0.1, 1.72, Z)
+# the long feathers' tips, from the top one round to the lowest
+const TIPS := [Vector2(0.76, 2.7), Vector2(0.9, 2.735), Vector2(1.0, 2.655), Vector2(1.065, 2.53), Vector2(1.09, 2.385), Vector2(1.075, 2.235),
+		Vector2(1.035, 2.1), Vector2(0.975, 1.975), Vector2(0.905, 1.86), Vector2(0.825, 1.755), Vector2(0.735, 1.66), Vector2(0.635, 1.575), Vector2(0.53, 1.51)]
+const ROOTS := [Vector2(0.42, 2.2), Vector2(0.43, 2.16), Vector2(0.425, 2.11), Vector2(0.405, 2.05), Vector2(0.375, 1.99), Vector2(0.34, 1.93), Vector2(0.3, 1.87), Vector2(0.255, 1.8)]
+const ARM := [Vector2(0.1, 1.7), Vector2(0.17, 1.84), Vector2(0.25, 1.98), Vector2(0.335, 2.12), Vector2(0.42, 2.25), Vector2(0.49, 2.35)]
+# where along a feather its rows are: close together where its outline turns (the shoulder of the vane, the tip)
+const LONG := [0.0, 0.2, 0.44, 0.68, 0.83, 0.93, 0.983, 1.0]
+const MID := [0.0, 0.24, 0.55, 0.8, 0.93, 0.985, 1.0]
+const SHORT := [0.0, 0.34, 0.72, 0.92, 1.0]
+const BEHIND := [0.0, 0.4, 0.75, 0.93, 1.0]
+const FIVE := [-1.0, -0.5, 0.0, 0.5, 1.0]
+const THREE := [-1.0, 0.0, 1.0]
 
 static var _cache := {}
 
 
-const WING_ROOT := Vector3(0.09, 1.72, -0.152)   # (Dec 11: was -0.2, 6 cm behind his coat: the wings floated)
-const WING_SCALE := 1.32
-const G_ELBOW := Vector2(0.2, 0.32)
-const G_WRIST := Vector2(0.44, 0.68)
-const G_HAND := Vector2(0.68, 0.64)
-const T_WRIST := 2.0 / 3.0
+static func _at(t: Array, x: float) -> Vector2:
+	var f := clampf(x, 0.0, 1.0) * (t.size() - 1)
+	var i := mini(int(f), t.size() - 2)
+	var s := f - i
+	var p0: Vector2 = t[maxi(i - 1, 0)]
+	var p1: Vector2 = t[i]
+	var p2: Vector2 = t[i + 1]
+	var p3: Vector2 = t[mini(i + 2, t.size() - 1)]
+	return 0.5 * (2.0 * p1 + (p2 - p0) * s + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * s * s + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * s * s * s)
+
+
+# flat -> bent: back as it goes out, the outer feathers curling forward again a touch
+static func bend(p: Vector3, side: float) -> Vector3:
+	var out := maxf(p.x - 0.12, 0.0)
+	return Vector3(p.x * side, p.y, p.z + Z - 0.2 * out + 0.13 * out * out)
+
+
+# One feather. Returns the index of a vertex of it (for the light on it to tie on to).
+static func _feather(b, side: float, root: Vector2, tip: Vector2, hw: float, z0: float, z1: float, bow: float, tone: float, l0: float, l1: float, seed: float, us: Array, vs: Array) -> int:
+	var d := tip - root
+	var len := d.length()
+	d /= len
+	var perp := Vector2(-d.y, d.x)
+	var base: int = b.v.size()
+	b.group()
+	b.paint(Color(tone, l0, l1, clampf(root.distance_to(Vector2(0.1, 1.7)) / 1.6, 0.0, 1.0)), 0.0)
+	for u: float in us:
+		var w := hw * (0.4 + 0.6 * smoothstep(0.0, 0.42, u)) * pow(maxf(1.0 - pow(u, 5.0), 0.0), 0.66)
+		var c := root + d * len * u + perp * bow * len * 4.0 * u * (1.0 - u)
+		for v: float in vs:
+			var e := c + perp * v * w * (1.0 if v > 0.0 else 0.86) - d * absf(v) * w * 0.35
+			# the vane arches up to its quill, and leans like a roof tile so one edge lies over the next feather
+			var z := lerpf(z0, z1, u) + 0.0075 * (1.0 - v * v) * smoothstep(1.0, 0.7, u) + 0.0045 * v
+			b.add(bend(Vector3(e.x, e.y, z), side), Vector2(v, u), Vector2(seed, len))
+	var n := vs.size()
+	for i in us.size() - 1:
+		for j in n - 1:
+			var p := base + i * n + j
+			b.tri(p, p + 1, p + n + 1, Vector3.BACK)
+			if i < us.size() - 2:      # (the last row is one point)
+				b.tri(p, p + n + 1, p + n, Vector3.BACK)
+	return base
+
+
+# Everything added since `from` is light: a line 4, a node 5 (in UV.x); tied to vertex `to`.
+static func _lit(b, from: int, to: int) -> void:
+	for i in range(from, b.v.size()):
+		b.uv[i] = Vector2(4.0 + b.col[i].r, 0.0)
+	if to >= 0 and b.v.size() > from:
+		b.idx.append_array([to, from, from])
+
+
+static func _mesh(side: float) -> ArrayMesh:
+	var f := K.Bag.new()
+	f.use(["chest"])
+	var lines := []
+	# half as many again behind the long ones, so no gap shows between two
+	for i in 12:
+		var t := (i + 0.5) / 12.0
+		_feather(f, side, _at(ROOTS, t), _at(TIPS, t).lerp(_at(ROOTS, t), 0.3), 0.056, -0.012, -0.014, (-0.055 - 0.03 * absf(t - 0.35)), 0.05, 0.0, 0.0, K.hash1(i + 60.5), BEHIND, THREE)
+	# the long ones
+	for i in 13:
+		var t := i / 12.0
+		var root := _at(ROOTS, t)
+		var tip: Vector2 = TIPS[i]
+		var l1 := 0.6 + 0.16 * (K.hash1(i * 3.1) - 0.5)
+		var bow := -0.055 - 0.03 * absf(t - 0.35)
+		var at := _feather(f, side, root, tip, 0.0585, 0.0 + 0.0016 * i, -0.004, bow, 0.22 + 0.2 * K.hash1(i + 0.4), 0.3, l1, K.hash1(i + 0.5), LONG, FIVE)
+		lines.append([root, tip, l1, bow, at])
+	# the second and third layers over them
+	for i in 13:
+		var t := (i + 0.35) / 13.0
+		var r := _at(ROOTS, t)
+		_feather(f, side, r, r.lerp(_at(TIPS, t), 0.63), 0.05, 0.022, 0.012, (-0.055 - 0.03 * absf(t - 0.35)), 0.4 + 0.2 * K.hash1(i + 7.4), 0.2, 0.95, K.hash1(i + 20.5), MID, FIVE)
+	for i in 13:
+		var t := (i + 0.7) / 13.0
+		var r := _at(ROOTS, t).lerp(_at(ARM, 0.95 - 0.8 * t), 0.35)
+		_feather(f, side, r, r.lerp(_at(TIPS, t), 0.42), 0.044, 0.04, 0.027, -0.035, 0.6 + 0.2 * K.hash1(i + 9.4), 0.25, 0.9, K.hash1(i + 40.5), MID, THREE)
+	# the small bright ones up the arm, in four rows, their points up and out
+	for row in 4:
+		var n: int = [15, 15, 14, 13][row]
+		for i in n:
+			var t := (i + 0.5 * (row % 2)) / float(n - 1) * 0.98
+			var a := _at(ARM, t)
+			var tg := (_at(ARM, minf(t + 0.03, 1.0)) - _at(ARM, maxf(t - 0.03, 0.0))).normalized()
+			var nn := Vector2(tg.y, -tg.x)                 # out, away from his head
+			var off: float = [0.0, 0.026, 0.056, 0.09][row]
+			var turn: float = [0.08, -0.3, -0.62, -0.92][row] - 0.25 * (1.0 - t) * row / 3.0
+			var dir := tg.rotated(turn)
+			var len: float = [0.115, 0.125, 0.14, 0.155][row] * (0.85 + 0.3 * K.hash1(i * 1.7 + row * 31.0)) * lerpf(0.85, 1.25, smoothstep(0.6, 1.0, t))
+			var r := a + nn * off - tg * 0.03
+			_feather(f, side, r, r + dir * len, 0.03, 0.062 - 0.006 * row, 0.055 - 0.008 * row, 0.03, 0.95 - 0.12 * row + 0.1 * K.hash1(i * 7.7 + row), 0.0, 0.0, K.hash1(i + 80.0 + row * 20.0), SHORT, THREE)
+	# ---- the light: a line up the arm, a branch to every long feather, out along it to its node
+	f.paint(Color(0, 0, 0), 0.0)
+	# (it rides on the short feathers' tops: only its ridge stands up, not a wall down to the arm)
+	var on_top := func(x: float, y: float, h: float) -> Vector3: return bend(Vector3(x, y, 0.063 + h), side)
+	var trunk := func(t: float) -> Vector2: return _at(ARM, 0.12 + 0.8 * t) + Vector2(0.085, -0.055) * lerpf(0.9, 1.0, t)
+	var s0 := 0.18
+	var s := s0
+	for i in 12:      # (its lengths overlap a little, so a bent joint opens no gap)
+		var a: Vector2 = trunk.call(i / 12.0)
+		var c: Vector2 = trunk.call((i + 1) / 12.0)
+		var d := (c - a).normalized() * 0.0015
+		var from: int = f.v.size()
+		Q.trace(f, on_top, [a - d * (0.0 if i == 0 else 1.0), c + d], 0.0036, s, [0] if i in [0, 6] else [], 0.003 + 0.0002 * (i % 2), 0.012, 0.2)
+		_lit(f, from, -1)
+		s += a.distance_to(c)
+	for i in lines.size():
+		var l: Array = lines[i]
+		var root: Vector2 = l[0]
+		var tip: Vector2 = l[1]
+		var d := tip - root
+		var perp := Vector2(-d.y, d.x)
+		var on := func(u: float) -> Vector2: return root + d * u + perp * float(l[3]) * 4.0 * u * (1.0 - u)
+		var ti := clampf(1.0 - i / 12.0, 0.0, 1.0)
+		var from: Vector2 = trunk.call(ti)
+		var u0 := 0.24 + 0.05 * (i % 2)
+		var a: Vector2 = on.call(u0)
+		# (a square-cornered way over from the arm's line: level, then at forty-five degrees)
+		var mid := Vector2(a.x - (a.y - from.y) * signf(a.x - from.x) * (1.0 if a.y > from.y else -1.0), from.y)
+		if (mid.x - from.x) * (a.x - from.x) < 0.0 or absf(mid.x - from.x) > absf(a.x - from.x):
+			mid = from.lerp(a, 0.5)
+		var pts := [from, mid]
+		for k in 7:
+			pts.append(on.call(lerpf(u0, float(l[2]), k / 6.0)))
+		# (it lies on the short feathers near his arm and sinks to the long ones further out)
+		var lift := func(x: float, y: float, h: float) -> Vector3:
+			var q := Vector2(x, y)
+			var u := clampf((q - root).dot(d) / d.length_squared(), 0.0, 1.0)
+			return bend(Vector3(x, y, lerpf(0.064, 0.017, smoothstep(0.18, 0.7, u)) + h - 0.003), side)
+		var v0: int = f.v.size()
+		var s1 := Q.trace(f, lift, pts, 0.0031, s0 + 0.1 + 0.55 * ti, [0, pts.size() - 1], 0.003, 0.0125, 0.07)
+		# a short side branch with a node of its own on every other one
+		if i % 2 == 0 and i < 12:
+			var p0: Vector2 = on.call(float(l[2]) * 0.72)
+			var dn := d.normalized()
+			var sd := perp.normalized() * (0.034 if i % 4 == 0 else -0.034)
+			var v1: int = f.v.size()
+			Q.trace(f, lift, [p0, p0 + dn * 0.03 + sd, p0 + dn * 0.085 + sd], 0.0024, s1 - 0.12, [2], 0.003, 0.0085, 0.2)
+			_lit(f, v1, l[4])
+		_tie(f, v0, l[4])
+	return f.commit_rigid()
+
+
+# (a line and its nodes are separate pieces: each is tied to the feather)
+static func _tie(b, from: int, to: int) -> void:
+	_lit(b, from, -1)
+	var last := -1
+	for i in range(from, b.v.size()):
+		if b.grp[i] != last:
+			last = b.grp[i]
+			b.idx.append_array([to, i, i])
 
 
 static func wings(_skin := "") -> Node3D:
 	var n := Node3D.new()
 	n.name = "Wings"
-	var mat := K.material("theo_angel_wing", WING_SHADER, {})
+	var mat := Mat.wing()
 	for side: float in [-1.0, 1.0]:
-		var wing := Node3D.new()
-		wing.name = "L" if side < 0 else "R"
-		wing.position = Vector3(WING_ROOT.x * side, WING_ROOT.y, WING_ROOT.z)
-		n.add_child(wing)
-		var meshes := _wing_meshes(side)
-		var joints := [Vector3.ZERO, _wj(G_ELBOW, side), _wj(G_WRIST, side)]
-		var parent: Node3D = wing
-		var at := Vector3.ZERO
-		for k in 3:
-			var sec := Node3D.new()
-			sec.name = ["Arm", "Forearm", "Hand"][k]
-			sec.position = (joints[k] as Vector3) - at
-			at = joints[k]
-			parent.add_child(sec)
-			var mi := MeshInstance3D.new()
-			mi.name = "Feathers"
-			mi.mesh = meshes[k]
-			mi.material_override = mat
-			mi.position = -(joints[k] as Vector3)
-			sec.add_child(mi)
-			parent = sec
+		if not _cache.has(side):
+			var mesh := _mesh(side)
+			var joints := []
+			for p: Vector2 in [ARM[0], ARM[2], ARM[4], ARM[5]]:
+				joints.append(bend(Vector3(p.x, p.y, 0.03), 1.0) - Vector3.ZERO)
+			WingMotion.tag(mesh, WingMotion.feathered(joints[0], joints[1], joints[2], joints[3]))
+			_cache[side] = mesh
+		var w := Node3D.new()
+		w.name = "L" if side < 0.0 else "R"
+		w.position = Vector3(ROOT.x * side, ROOT.y, ROOT.z)
+		n.add_child(w)
+		var mi := MeshInstance3D.new()
+		mi.mesh = _cache[side]
+		mi.material_override = mat
+		mi.position = -w.position
+		w.add_child(mi)
 	return n
-
-
-static func _wj(q: Vector2, side: float) -> Vector3:
-	return _wing_warp(Vector3(q.x * side, q.y, 0.0)) * WING_SCALE
-
-
-static func _wing_warp(p: Vector3) -> Vector3:
-	var out := absf(p.x)
-	return Vector3(p.x, p.y, p.z - 0.12 * out * out - 0.04 * maxf(-p.y, 0.0) * out)
-
-
-static func _edge(t: float) -> Vector2:
-	var pts := [Vector2.ZERO, G_ELBOW, G_WRIST, G_HAND]
-	var f := clampf(t, 0.0, 1.0) * 3.0
-	var i := mini(int(f), 2)
-	var s := f - i
-	var p0: Vector2 = pts[i - 1] if i > 0 else (pts[0] as Vector2) * 2.0 - pts[1]
-	var p1: Vector2 = pts[i]
-	var p2: Vector2 = pts[i + 1]
-	var p3: Vector2 = pts[i + 2] if i + 2 < 4 else (pts[3] as Vector2) * 2.0 - pts[2]
-	return 0.5 * (2.0 * p1 + (p2 - p0) * s + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * s * s + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * s * s * s)
-
-
-static func _edge_dn(t: float) -> Vector2:
-	var tg := (_edge(minf(t + 0.01, 1.0)) - _edge(maxf(t - 0.01, 0.0))).normalized()
-	var dn := Vector2(tg.y, -tg.x)
-	return dn if dn.y <= 0.0 else -dn
-
-
-static func _dir_a(t: float) -> float:
-	if t < T_WRIST:
-		return lerpf(-1.56, -1.34, t / T_WRIST)
-	return lerpf(-1.36, -0.56, pow((t - T_WRIST) / (1.0 - T_WRIST), 0.95))
-
-
-static func _sec(t: float) -> int:
-	return 0 if t < 1.0 / 3.0 else (1 if t < T_WRIST else 2)
-
-
-static func _thick(t: float) -> float:
-	return 0.62 * lerpf(1.0, 0.5, smoothstep(0.5, 1.0, t))
-
-
-static func _stagger(t: float, face: float) -> float:
-	return (-0.006 + 0.008 * t) * face
-
-
-static var _edge_pts := PackedVector2Array()
-
-
-static func _fields(q: Vector2) -> Vector2:
-	if _edge_pts.is_empty():
-		for i in 61:
-			_edge_pts.append(_edge(float(i) / 60.0))
-	var d := INF
-	for i in 60:
-		var a := _edge_pts[i]
-		var ab := _edge_pts[i + 1] - a
-		var h := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-		d = minf(d, q.distance_to(a + ab * h))
-	return Vector2(0.75 * (1.0 - smoothstep(0.015, 0.13, d)) + 0.12 * smoothstep(0.1, 0.0, q.x) * smoothstep(-0.2, 0.1, q.y),
-			smoothstep(0.02, 0.8, d))
-
-
-# One feather (the Pearly-gates Bouncer's vane): UV = (across -1..1, along 0..1), UV2 = (seed, length),
-# COLOR = (pos, paleness above, depth in the wing, 1), part = kind (0 primary, 1 secondary, 2 covert).
-static func _vane(b, side: float, root: Vector2, dir: Vector2, len: float, hw: float, outer: float, z: float, shape: int,
-		kind: float, seed: float, pos: float, us: Array, vs: Array, cup: float, drop: float, curve := 0.0, em := 0.0) -> void:
-	b.group()
-	var perp := Vector2(-dir.y, dir.x)
-	var idx := []
-	for u: float in us:
-		var w: float
-		if shape == 0:
-			w = hw * (0.5 + 0.5 * smoothstep(0.0, 0.16, u)) * (1.0 - 0.32 * em * smoothstep(0.42, 0.72, u))
-			w *= sqrt(maxf(0.0, 1.0 - pow(maxf(u - 0.7, 0.0) / 0.3, 2.0)))
-		elif shape == 1:
-			w = hw * (0.55 + 0.45 * smoothstep(0.0, 0.14, u))
-			w *= sqrt(maxf(0.0, 1.0 - pow(maxf(u - 0.8, 0.0) / 0.2, 2.0)))
-		else:
-			w = hw * (0.62 + 0.38 * smoothstep(0.0, 0.3, u))
-			w *= sqrt(maxf(0.0, 1.0 - pow(maxf(u - 0.5, 0.0) / 0.5, 2.0)))
-		var c := root + dir * len * u - perp * len * curve * u * u
-		var row := []
-		for v: float in vs:
-			var q: Vector2 = c + perp * w * v * (outer if v > 0.0 else 1.0)
-			var zz := z - cup * len * (1.0 - v * v) + drop * pow(u, 1.5)
-			var f := _fields(q)
-			b.paint(Color(pos, f.x, f.y, 1.0), kind)
-			row.append(b.add(_wing_warp(Vector3(q.x * side, q.y, zz)) * WING_SCALE, Vector2(v, u), Vector2(seed, len)))
-		idx.append(row)
-	for i in us.size() - 1:
-		for j in vs.size() - 1:
-			b.tri(idx[i][j], idx[i][j + 1], idx[i + 1][j + 1], Vector3.FORWARD)
-			b.tri(idx[i][j], idx[i + 1][j + 1], idx[i + 1][j], Vector3.FORWARD)
-
-
-
-const US_PRIMARY := [0.0, 0.12, 0.28, 0.44, 0.58, 0.7, 0.8, 0.88, 0.94, 0.98, 1.0]
-const US_SECONDARY := [0.0, 0.22, 0.44, 0.64, 0.8, 0.9, 0.96, 1.0]
-const US_COVERT := [0.0, 0.55, 0.86, 1.0]
-const VS_FLIGHT := [-1.0, -0.3, 0.3, 1.0]
-const VS_COVERT := [-1.0, 0.0, 1.0]
-
-
-static func _wing_meshes(side: float) -> Array:
-	var key := "wing_%d" % int(side)
-	if _cache.has(key):
-		return _cache[key]
-	var bags := [K.Bag.new(), K.Bag.new(), K.Bag.new()]
-	for bg in bags:
-		bg.use(["chest"])
-	# ---- primaries: ten, from the hand, fanned, the outer ones longest
-	for i in 10:
-		var s := float(i) / 9.0
-		var t := lerpf(T_WRIST + 0.01, 0.985, s)
-		var root := _edge(t) + _edge_dn(t) * 0.022
-		var a := lerpf(-1.38, -0.56, pow(s, 0.95))
-		var len := lerpf(0.52, 0.84, s) - 0.07 * pow(s, 5.0)
-		var z := (0.001 + 0.007 * s) * _thick(t)
-		_vane(bags[2], side, root, Vector2(cos(a), sin(a)), len, 0.045, 0.5, z, 0, 0.0, K.hash1(i + 0.5), s, US_PRIMARY, VS_FLIGHT,
-				0.008, 0.045 * len * _thick(t), 0.03, smoothstep(0.6, 1.0, s))
-	# ---- secondaries and tertials
-	for i in 21:
-		var f := float(i) / 20.0
-		var t := lerpf(T_WRIST - 0.015, 0.025, f)
-		var root := _edge(t) + _edge_dn(t) * 0.045
-		var a := _dir_a(t)
-		var len := lerpf(0.5, 0.45, smoothstep(0.0, 0.6, f)) + 0.05 * smoothstep(0.75, 1.0, f)
-		var out := smoothstep(0.06, 0.3, root.x)
-		var z := (-0.002 + _stagger(t, 1.0)) * _thick(t)
-		var dir := Vector2(cos(a), sin(a))
-		_vane(bags[_sec(t)], side, root, dir, len, 0.05, 0.78, z, 1, 1.0, K.hash1(i + 20.5), f, US_SECONDARY,
-				VS_FLIGHT, 0.006, 0.035 * len * out, 0.015)
-	# ---- coverts, above (face 1) and beneath (face -1)
-	for face: float in [1.0, -1.0]:
-		var rows := [
-			["greater", 0.1, 0.2, 0.034, 21, 0.01, T_WRIST - 0.01, 0.013],
-			["primary", 0.045, 0.19, 0.026, 10, T_WRIST + 0.005, 0.97, 0.016],
-			["median", 0.068, 0.13, 0.03, 19, 0.0, T_WRIST - 0.02, 0.021],
-			["lesser", 0.036, 0.085, 0.027, 18, 0.0, T_WRIST - 0.02, 0.029],
-			["marginal", 0.012, 0.06, 0.021, 26, 0.0, 0.975, 0.037],
-		]
-		for r: Array in rows:
-			if face < 0.0 and r[0] == "median":
-				continue
-			var cnt: int = r[4]
-			for i in cnt:
-				var t := lerpf(float(r[5]), float(r[6]), (float(i) + 0.5) / cnt)
-				var dn := _edge_dn(t)
-				var root := _edge(t) + dn * float(r[1])
-				var a := _dir_a(t) + (0.12 if r[0] == "marginal" else 0.0)
-				var len: float = float(r[2]) * lerpf(1.0, 0.8, smoothstep(T_WRIST, 1.0, t))
-				var z := (-float(r[7]) * face + _stagger(t, face)) * _thick(t)
-				_vane(bags[_sec(t)], side, root, Vector2(cos(a), sin(a)), len, float(r[3]), 0.9, z, 2, 2.0,
-						K.hash1(i * 7.3 + float(r[1]) * 131.0 + face), t, US_COVERT, VS_COVERT, 0.008 * face, 0.002 * face)
-		for i in 3:
-			var t := T_WRIST + 0.01
-			var a := -0.18 - 0.12 * i
-			_vane(bags[2], side, _edge(t) + _edge_dn(t) * (0.006 + 0.006 * i), Vector2(cos(a), sin(a)), 0.075 - 0.012 * i, 0.014,
-					0.6, (-0.05 * face - 0.002 * i * face) * _thick(t), 2, 2.0, K.hash1(i + 40.0 + face), t, US_COVERT, VS_COVERT,
-					0.01 * face, 0.002 * face)
-	_edge_tube(bags, side)
-	var out := []
-	for bg in bags:
-		out.append(bg.commit_rigid())
-	_cache[key] = out
-	return out
-
-
-static func _edge_tube(bags: Array, side: float) -> void:
-	var sides := 8
-	var n := 8
-	for k in 3:
-		var b = bags[k]
-		b.group()
-		var ids := []
-		var cens := []
-		for i in n:
-			var t := (float(k) + float(i) / (n - 1)) / 3.0
-			var e := _edge(t)
-			var dn := _edge_dn(t)
-			var endk := sqrt(1.0 - smoothstep(0.9, 1.0, t))
-			var aw := 0.021 * lerpf(1.0, 0.6, smoothstep(0.5, 1.0, t)) * endk
-			var az := 0.047 * _thick(t) * endk
-			var cen := e + dn * 0.012
-			var row := []
-			for j in sides:
-				var ph := TAU * j / sides
-				var q := cen + dn * aw * cos(ph)
-				var f := _fields(q)
-				b.paint(Color(t, f.x, f.y, smoothstep(0.35, -0.35, sin(ph))), 3.0)
-				row.append(b.add(_wing_warp(Vector3(q.x * side, q.y, az * sin(ph))) * WING_SCALE, Vector2(float(j) / sides, t),
-						Vector2(0.37 + 0.1 * k, 0.1)))
-			ids.append(row)
-			cens.append(_wing_warp(Vector3(cen.x * side, cen.y, 0.0)) * WING_SCALE)
-		for i in n - 1:
-			for j in sides:
-				var j2 := (j + 1) % sides
-				var o: Vector3 = (b.v[ids[i][j]] as Vector3) - (cens[i] as Vector3)
-				b.tri(ids[i][j], ids[i][j2], ids[i + 1][j2], o)
-				b.tri(ids[i][j], ids[i + 1][j2], ids[i + 1][j], o)
-
-
-# Each feather painted along the fade by `t`: deep emerald (0) to dark forest green (1). t rises along each flight
-# feather (its root lighter under the coverts, its tip dark) and with the depth into the wing from the leading edge
-# (COLOR.b), so only the inner coverts stay lighter; the leading edge is a mid green. Barbs, a muted green quill.
-const WING_SHADER := """
-shader_type spatial;
-render_mode cull_disabled, diffuse_burley;
-varying float kind;
-varying vec2 sl;
-varying vec4 vc;
-varying vec3 lp;
-
-// the fade, as seen (sRGB): deep emerald #2c6638 in the inner coverts .. #0c2013 at the tips. Matched by measuring a
-// lit render against the picture (sun and sky lift these about 1.3x; brighter fades read as toy green)
-const int NF = 10;
-const vec3 FADE[10] = vec3[10](vec3(0.173, 0.4, 0.22), vec3(0.157, 0.369, 0.204), vec3(0.137, 0.333, 0.184),
-		vec3(0.122, 0.298, 0.165), vec3(0.106, 0.267, 0.149), vec3(0.094, 0.235, 0.133), vec3(0.082, 0.208, 0.118),
-		vec3(0.071, 0.18, 0.102), vec3(0.059, 0.153, 0.086), vec3(0.047, 0.125, 0.075));
-const float FADE_T[10] = float[10](0.0, 0.12, 0.26, 0.38, 0.48, 0.58, 0.68, 0.78, 0.89, 1.0);
-
-void vertex() {
-	kind = CUSTOM0.w;
-	sl = UV2;
-	vc = COLOR;
-	lp = CUSTOM0.xyz;
-}
-
-float h1(float n) { n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
-
-vec3 fade(float t) {
-	t = clamp(t, 0.0, 1.0);
-	vec3 c = FADE[0];
-	for (int i = 0; i < NF - 1; i++) {
-		float k = clamp((t - FADE_T[i]) / (FADE_T[i + 1] - FADE_T[i]), 0.0, 1.0);
-		if (t >= FADE_T[i]) { c = mix(FADE[i], FADE[i + 1], k); }
-	}
-	return c;
-}
-
-void fragment() {
-	float v = UV.x;
-	float u = UV.y;
-	float seed = sl.x;
-	float len = sl.y;
-	float deep = vc.b;
-	bool top = FRONT_FACING;
-	vec3 nv = normalize(NORMAL);
-	float facing = clamp(abs(dot(nv, VIEW)), 0.0, 1.0);
-	float t;
-	if (kind > 2.5) {
-		t = 0.3;
-	} else if (kind > 1.5) {
-		t = clamp(deep * 0.55 + u * 0.12 - 0.02, 0.0, 0.5);
-	} else {
-		t = clamp(u * 0.85 + deep * 0.3 - 0.06, 0.0, 1.0);
-	}
-	t = clamp(t + 0.03 * (h1(seed * 17.0) - 0.5), 0.0, 1.0);
-	vec3 col = fade(t);
-	float bright = 1.0 - smoothstep(0.1, 0.3, t);   // (the coverts and the leading edge)
-	float av = abs(v);
-	if (kind < 2.5) {
-		float ph = (u * len - av * 0.025) * 650.0;
-		float barbs = 0.5 + 0.5 * sin(ph + seed * 40.0);
-		barbs = mix(barbs, 0.5, smoothstep(0.2, 0.7, fwidth(ph) / 6.2832));
-		col *= 0.95 + 0.07 * barbs;
-		// the quill: a fine pale green line, fading out toward the tip
-		float rw = mix(0.03, 0.008, u);
-		float rl = (1.0 - smoothstep(rw, rw + 2.0 * fwidth(v), av)) * (1.0 - smoothstep(0.7, 0.95, u));
-		col = mix(col, vec3(0.4, 0.52, 0.4), rl * 0.45);
-		// each vane's edge a shade darker
-		col = mix(col, col * 0.82, smoothstep(0.75, 0.98, av) * 0.5);
-		col *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.45, u)) * (kind > 1.5 ? 0.7 : 1.0);
-		col *= 0.97 + 0.05 * h1(seed * 29.0);
-	} else {
-		// the leading edge: small feathers in offset scallops
-		vec2 sp = vec2(UV.y * 150.0, UV.x * 14.0);
-		sp.x += 0.5 * floor(sp.y);
-		float sc = length(vec2(fract(sp.x) - 0.5, (fract(sp.y) - 0.15) * 0.6));
-		float scf = smoothstep(0.25, 0.9, fwidth(sp.x));
-		col *= mix(0.93 + 0.09 * smoothstep(0.15, 0.5, sc), 0.98, scf);
-	}
-	if (!top) { col *= 0.86; }
-	// a soft satin sheen at grazing angles (more on the bright coverts), a touch of light of their own
-	col = mix(col, col * 1.15 + vec3(0.005, 0.015, 0.008), pow(1.0 - facing, 2.0) * (0.1 + 0.15 * bright));
-	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
-	ROUGHNESS = mix(0.72, 0.5, bright);
-	SPECULAR = mix(0.25, 0.35, bright);
-	EMISSION = vec3(0.0);
-	BACKLIGHT = mix(vec3(0.04, 0.1, 0.05), vec3(0.01, 0.035, 0.015), smoothstep(0.2, 0.8, t));
-	RIM = 0.25;
-	RIM_TINT = 0.5;
-}
-"""

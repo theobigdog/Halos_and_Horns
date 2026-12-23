@@ -36,6 +36,7 @@ const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 
 const ANGEL_SPEED := 6.0
@@ -86,7 +87,7 @@ const PULL_SPEED := 24.0          # being yanked by a vacuum orb (much faster th
 
 const TAUNT_COOLDOWN := 0.8
 
-# Movement feel. Live-editable from the F1 tuning panel to compare settings.
+# Movement feel, the same for everybody.
 var tuning := {
 	"ground_accel": 45.0,    # m/s² to reach full speed (higher = snappier starts)
 	"ground_decel": 35.0,    # m/s² to stop (lower = more slide)
@@ -263,6 +264,8 @@ func set_role(new_role: String) -> void:
 	flying = false
 	skill_lock = 0.0
 	skill_cd.clear()
+	stunned = 0.0
+	_struck_down = false
 	melee_cd = 0.0
 	clear_dash()
 	_pull_time = 0.0
@@ -330,6 +333,9 @@ func _apply_form() -> void:
 	_rocket_left = 0.0
 	_rocket_burn = 0.0
 	rocket_serial += 1   # (a new form: whatever rocket was in the air is called off)
+	if _cam_glide and _cam_glide.is_running():
+		_cam_glide.kill()   # (it was on its way to the last form's height; how high it goes now: _apply_camera)
+		pivot.position = Vector3.ZERO
 	for child in visual_root.get_children():
 		child.queue_free()
 	_ghost_on = false   # a new look: (still invisible?) the next frame makes it ghostly again
@@ -848,7 +854,10 @@ func _physics_step(delta: float) -> void:
 		velocity = Vector3.DOWN * 0.5   # (only to feel whether there's a floor or a ride under us)
 	var brush := _push_through(delta)
 	var pushed := velocity
+	HoopPlay.let_in(self, possessed_type, _hoops)
 	move_and_slide()
+	if not _hoops.is_empty() and _shove == null and not hanging and HoopPlay.moved(self, possessed_type, pos_before, delta):   # (a shove's stand-in does it for us: knock.gd)
+		clear_dash()
 	if floored and not flying and _shove == null and is_on_wall() and Vector2(pushed.x, pushed.z).length() > 0.5:
 		_try_step_up(pushed, delta)
 	velocity.x /= brush
@@ -1005,6 +1014,7 @@ func _set_momentum(m: Vector2, of_a_shove := false) -> void:
 # a shove at any time, keeping the speed it gave us.
 const SHOVE_KEEP := 10.0       # m/s of a shove we keep, at most, once we move by ourselves (first guess)
 var _shove: RefCounted = null  # the shove we're going with
+var _hoops := []               # basketball hoops our cylinder is let past, being a ball (hoop_play.gd)
 var _went_through := []        # bodies it took us through: they don't push us off where we lie, till we move
 var _lies_as_left := false     # we haven't moved since the last one
 
@@ -1609,7 +1619,7 @@ func _try_ledge_grab() -> void:
 	# on upward, a roof).
 	var climb := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (h * 0.9), Vector3(feet.x, land.y + h * 0.9, feet.z), 1)
 	climb.exclude = [get_rid()]
-	var across := PhysicsRayQueryParameters3D.create(Vector3(feet.x, land.y + 0.25, feet.z), land + Vector3.UP * 0.25, 1)
+	var across := PhysicsRayQueryParameters3D.create(Vector3(feet.x, land.y + 0.25, feet.z), land + Vector3.UP * 0.25, collision_mask)   # (our body goes this way: a net stops it too)
 	across.exclude = [get_rid()]
 	if not space.intersect_ray(climb).is_empty() or not space.intersect_ray(across).is_empty():
 		return
@@ -2065,6 +2075,9 @@ var _hang_walk := false   # the walking keys have been let go since
 var _hang_fly := false    # ...and the flying key
 
 
+var _cam_glide: Tween     # the camera on its way into a prop just possessed
+
+
 # The host / practice game approved a possession: we ARE that prop now, exactly
 # where it stood. No puff: possessing is meant to be sneaky.
 func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -> void:
@@ -2087,8 +2100,8 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	# And glide the camera over to the new prop instead of jumping there.
 	var cam_to := pivot.position
 	pivot.global_position = cam_from
-	var tw := create_tween()
-	tw.tween_property(pivot, "position", cam_to, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_cam_glide = create_tween()
+	_cam_glide.tween_property(pivot, "position", cam_to, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	form_changed.emit()
 
 

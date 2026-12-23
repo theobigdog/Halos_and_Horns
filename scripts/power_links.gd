@@ -90,6 +90,8 @@ static func what_switches(p: Dictionary) -> String:
 				return "spins / stops"
 			if kind == "dance_floor":
 				return "lights up / goes dark"
+			if HollowBuildings.Firepit.has(kind):
+				return "burns / goes out"
 			if kind in HollowBuildings.HOLY_LIGHTS:
 				return "on / off"
 		"model":
@@ -353,6 +355,8 @@ static func _flip(t: Dictionary, on: bool, doors: bool) -> void:
 					l.visible = not on
 			elif kind == "dance_floor":
 				_dance(nd, not on)
+			elif HollowBuildings.Firepit.has(kind):
+				HollowBuildings.Firepit.flip(nd, on)
 		if doors:
 			for d in _with_children(nd):
 				if d.is_in_group("door"):

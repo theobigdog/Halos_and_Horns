@@ -8,7 +8,7 @@
 #   black smears in the door corners   P.sb(..., n = 1): a thin board whose corners were shared by all its faces, so each flat face
 #                            was shaded from corner to corner like a pillow. board() gives every flat face a smoothing group of its own.
 #
-# Substances of its own, in fine_shaders.gd (modes 55 to 59); fine_kit.gd doesn't know their names, so _mats() puts them in its cache:
+# Substances of its own, in fine_shaders.gd (modes 55 to 59):
 #   x_stave    boards, the grain along UV.x (metres); u over 50 a sawn end; UV2.y (the seed) over 1 a worktop, cut on and stood on
 #   x_lacquer  painted joinery, worn through at the edges
 #   x_glaze    glazed tiles
@@ -21,8 +21,6 @@ extends RefCounted
 const P = preload("res://scripts/kitchen_parts.gd")
 const FK = preload("res://scripts/fine_kit.gd")
 const FW = preload("res://scripts/fine_ware.gd")
-
-const MODES := {"x_stave": 55, "x_lacquer": 56, "x_glaze": 57, "x_room": 58, "x_vinyl": 59}
 
 const CREAM := Color(0.91, 0.89, 0.83)      # the wall cabinets
 const PALE := Color(0.77, 0.81, 0.81)       # the base units
@@ -38,19 +36,7 @@ const WHITE_TILE := Color(0.93, 0.93, 0.89)
 const TEAL_TILE := Color(0.16, 0.56, 0.52)
 
 
-static func _mats() -> void:
-	if FK._mats.has("x_stave"):
-		return
-	var solid: Shader = (FK.material("x_tomato") as ShaderMaterial).shader
-	for b: String in MODES:
-		var m := ShaderMaterial.new()
-		m.shader = solid
-		m.set_shader_parameter("mode", MODES[b])
-		FK._mats[b] = m
-
-
 static func build(root: Node3D, id: String) -> void:
-	_mats()
 	var kitchen: GDScript = load("res://scripts/refined_kitchen.gd")
 	kitchen._make(root, id, func(k: Dictionary) -> void:
 		var name := id.get_slice("/", 1)
@@ -1941,14 +1927,6 @@ const SKIRTING := [[0.015, 0.0], [0.015, 0.094], [0.0125, 0.107], [0.004, 0.119]
 const RAIL := [[-0.004, 1.193], [0.007, 1.195], [0.0135, 1.201], [0.015, 1.212], [0.0135, 1.227], [0.007, 1.238], [-0.004, 1.246]]
 
 
-static func _wall_face(st: SurfaceTool, pts: Array, us: Array, out: Vector3) -> void:
-	FK.grp(st)
-	var q := []
-	for i in pts.size():
-		q.append([pts[i], TEAL, Vector2(us[i], pts[i].y)])
-	FK.quad(st, q[0], q[1], q[2], q[3], out)
-
-
 # A length of moulding along a wall from x0 to x1 on side sg. (Its color changes at the dado: the shader reads it.)
 static func _trim(st: SurfaceTool, prof: Array, x0: float, x1: float, sg: float, z0: float, seed: float) -> void:
 	FK.grp(st, seed)
@@ -2273,4 +2251,3 @@ static func _paper_shelf(k: Dictionary, full: bool) -> void:
 		FK.place(k, Transform3D(Basis(), Vector3(-0.52, 0.8, 0.0)), func(kk: Dictionary) -> void: FW.jar(kk, "B", 0.19, 0.49))
 		FK.place(k, Transform3D(Basis(), Vector3(-0.08, 0.8, 0.0)), func(kk: Dictionary) -> void: FW.jar(kk, "C", 0.19, 0.41))
 		FK.place(k, Transform3D(Basis(), Vector3(0.45, 0.8, 0.0)), func(kk: Dictionary) -> void: FW.jar(kk, "A", 0.19, 0.49))
-

@@ -353,12 +353,6 @@ static func plate(st: SurfaceTool, at: Vector3, k := 1.0, col := WHITE) -> void:
 			[0.265 * k, 0.026], [0.24 * k, 0.02, col.lightened(0.02)], [0.0, 0.02]], at)
 
 
-static func bowl(st: SurfaceTool, at: Vector3, k := 1.0, col := WHITE) -> void:
-	lathe(st, [[0.0, 0.01, col.darkened(0.1)], [0.14 * k, 0.01], [0.15 * k, 0.0], [0.18 * k, 0.0], [0.19 * k, 0.012, col.darkened(0.04)],
-			[0.27 * k, 0.07], [0.325 * k, 0.15], [0.35 * k, 0.215], [0.355 * k, 0.225, col.darkened(0.02)], [0.348 * k, 0.23],
-			[0.338 * k, 0.224, col], [0.31 * k, 0.15], [0.25 * k, 0.075], [0.16 * k, 0.034], [0.0, 0.03]], at)
-
-
 # Leftovers: smears of sauce and a few crumbs, on a plate or in a bowl (its inside floor at `at`, radius r).
 static func scraps(st: SurfaceTool, at: Vector3, r: float, seed := 1) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -374,48 +368,6 @@ static func scraps(st: SurfaceTool, at: Vector3, r: float, seed := 1) -> void:
 		var s := rng.randf_range(0.012, 0.03)
 		sb(st, at + Vector3(cos(a) * d, s * 0.4, sin(a) * d), Vector3(s, s * 0.8, s * 1.2), s * 0.3, Color(0.62, 0.45, 0.25).darkened(rng.randf() * 0.35),
 				Basis(Vector3.UP, rng.randf() * TAU), 1)
-
-
-# Stew: thick gravy with chunks of potato, coins of carrot, peas and pieces of beef half sunk in it (in a bowl or
-# pot; surface radius r). (Ted, Dec 1: "the white potato things and peas in the stew there are too shiny too. They
-# should be moist, but not shiny". Only the gravy is in the wet bucket `st`; the solids go in `solid`, which the
-# caller makes matt, a damp rim of gravy round each.)
-static func stew(st: SurfaceTool, at: Vector3, r: float, seed := 3, solid: SurfaceTool = null) -> void:
-	if solid == null:
-		solid = st
-	var gravy := Color(0.46, 0.2, 0.07)
-	# (traced inward: it faces up. Under it a shallow skirt and a floor, tucking in faster than a bowl's wall: a
-	# surface alone was seen through from under it, inside the pot: Dec 15 sweep)
-	lathe(st, [[0.0, -r * 0.06, gravy.darkened(0.3)], [r * 0.92, -r * 0.06, gravy.darkened(0.12)], [r, 0.0, gravy.lightened(0.06)], [r * 0.85, 0.003, gravy],
-			[r * 0.5, 0.005, gravy.darkened(0.06)], [0.0, 0.006]], at)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var n := 17
-	for k in n:
-		# (a sunflower's spacing: they jostle but do not stand in one another)
-		var a := k * 2.39996 + rng.randf_range(-0.2, 0.2)
-		var d := sqrt((k + 0.4) / n) * r * 0.86
-		var p := at + Vector3(cos(a) * d, 0.003, sin(a) * d)
-		var turn := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.35, 0.35)) * Basis(Vector3.BACK, rng.randf_range(-0.3, 0.3))
-		match (k * 2 + int(k / 5) * 3 + int(k / 3)) % 5:
-			0, 3:   # potato: a chunk with uneven cut faces, floury
-				var s := r * rng.randf_range(0.17, 0.23)
-				sb(solid, p - Vector3.UP * s * 0.08, Vector3(s * 1.2, s * 0.8, s), s * 0.16, Color(0.84, 0.71, 0.41).darkened(rng.randf() * 0.1), turn, 2)
-			1:   # carrot
-				into(solid, Transform3D(turn, p + Vector3.UP * 0.005), func(t: SurfaceTool): lathe(t, [[0.0, -0.013, Color(0.86, 0.42, 0.08)],
-						[r * 0.115, -0.013], [r * 0.12, 0.0], [r * 0.112, 0.012, Color(0.9, 0.48, 0.12)], [r * 0.05, 0.012, Color(0.92, 0.55, 0.18)], [0.0, 0.012]], Vector3.ZERO, 12))
-			2:   # beef
-				var s := r * rng.randf_range(0.16, 0.22)
-				sb(solid, p - Vector3.UP * s * 0.12, Vector3(s * 1.25, s * 0.75, s), s * 0.14, Color(0.3, 0.14, 0.08), turn, 2)
-				for j in 3:
-					sb(solid, p + turn * Vector3(0, s * 0.26, (j - 1) * s * 0.26), Vector3(s * 1.0, s * 0.05, s * 0.07), s * 0.02, Color(0.37, 0.19, 0.11), turn, 1)
-			4:   # peas, in twos and threes
-				for j in 3:
-					blob(solid, p + Vector3(cos(j * 2.1 + k), 0.0, sin(j * 2.1 + k)) * r * 0.065 - Vector3.UP * r * 0.03, Vector3.ONE * r * 0.05, Color(0.27, 0.46, 0.13), 0.0, 0.0, Color(0.34, 0.52, 0.18), 5)
-	for k in 14:   # flecks of herb
-		var a := rng.randf() * TAU
-		var d := sqrt(rng.randf()) * r * 0.85
-		sb(solid, at + Vector3(cos(a) * d, 0.007, sin(a) * d), Vector3(r * 0.03, 0.001, r * 0.014), 0.0004, Color(0.2, 0.3, 0.08), Basis(Vector3.UP, rng.randf() * TAU), 1)
 
 
 static func cutting_board(st: SurfaceTool, at: Vector3, w := 1.12, d := 0.75, t := 0.07) -> void:
@@ -469,46 +421,6 @@ static func knife(st: SurfaceTool, bs: SurfaceTool, at: Vector3, h := 0.86) -> v
 				at + Vector3(b.x, b.y, 0.007 * clampf(1.0 - (b.x - spine) / 0.18, 0.08, 1.0)), at + Vector3(a.x, a.y, 0.007 * clampf(1.0 - (a.x - spine) / 0.18, 0.08, 1.0)),
 				STEEL_D, Vector3((a + b).x * 0.5 - c.x, (a + b).y * 0.5 - c.y, 0.0))
 	grp0(bs)
-
-
-# ---------------------------------------------------------------- pots, pans and lids
-
-# A pot: body radius r, height h, two riveted loop handles out along x. `fill` > 0: full of stew to that share.
-static func pot(st: SurfaceTool, at: Vector3, r: float, h: float, col: Color, fill := 0.0) -> void:
-	var dark := col.darkened(0.25)
-	var wall := maxf(r * 0.035, 0.008)
-	lathe(st, [[0.0, 0.0, dark], [r * 0.9, 0.0], [r * 0.97, r * 0.03, col], [r, r * 0.08], [r, h - wall * 1.5], [r + wall * 0.9, h - wall * 0.6, col.lightened(0.06)],
-			[r + wall * 0.7, h], [r - wall, h, col.darkened(0.12)], [r - wall, r * 0.1], [r * 0.86, wall * 1.2, col.darkened(0.2)], [0.0, wall * 1.2]], at)
-	for sx: float in [-1.0, 1.0]:
-		var c := at + Vector3(sx * (r + wall * 0.5), h - r * 0.2, 0.0)
-		tube(st, arc(c, Vector3(sx, 0, 0), Vector3(0, 0, 1), r * 0.3, -PI * 0.5, PI * 0.5, 8), maxf(r * 0.045, 0.008), dark, 8)
-		for sz: float in [-1.0, 1.0]:
-			sb(st, c + Vector3(0.0, 0.0, sz * r * 0.3), Vector3(r * 0.1, r * 0.13, r * 0.12), r * 0.025, dark, Basis(), 2)
-	if fill > 0.0:
-		stew(st, at + Vector3.UP * h * fill, r - wall * 1.2)
-
-
-# A frying pan (or, deeper, a saucepan): radius r, height h, a long handle out along +z.
-static func pan(st: SurfaceTool, at: Vector3, r: float, h: float, handle: float, col: Color) -> void:
-	var wall := maxf(r * 0.03, 0.007)
-	var flare := r * (0.82 if h < r * 0.6 else 0.94)
-	lathe(st, [[0.0, 0.0, col.darkened(0.3)], [flare * 0.94, 0.0], [flare, h * 0.12, col], [r, h - wall], [r + wall * 0.5, h, col.lightened(0.05)], [r - wall, h, col.darkened(0.15)],
-			[flare - wall, wall * 1.6 + h * 0.1], [flare * 0.9, wall * 1.2, col.darkened(0.3)], [0.0, wall * 1.2]], at)
-	# the handle: a steel neck riveted on, then a long grip with a hanging hole
-	var root := at + Vector3(0.0, h - wall * 2.0, r - wall)
-	sb(st, root + Vector3(0.0, 0.0, 0.03), Vector3(r * 0.2, wall * 2.4, 0.08), wall * 0.8, STEEL_D, Basis(), 2)
-	var grip := Basis(Vector3.RIGHT, -0.16)
-	var gl := handle - 0.06
-	sb(st, root + Vector3(0.0, 0.0, 0.06) + grip * Vector3(0.0, 0.0, gl * 0.5), Vector3(r * 0.16, r * 0.075, gl), r * 0.035, Color(0.13, 0.13, 0.14), grip, 3)
-	into(st, Transform3D(grip, root + Vector3(0.0, 0.0, 0.06) + grip * Vector3(0.0, 0.0, gl - 0.035)), func(t: SurfaceTool):
-		CP._ring(t, Vector3(0.0, r * 0.039, 0.0), r * 0.04, 0.004, STEEL, 10, 4))
-
-
-# A lid: a low dome with a rolled rim, a steam vent and a knob.
-static func lid(st: SurfaceTool, at: Vector3, r: float, h: float, col: Color, squash := Vector2.ONE) -> void:
-	lathe(st, [[r * 0.94, 0.0, col.darkened(0.2)], [r, 0.0, col.lightened(0.04)], [r, 0.012], [r * 0.96, 0.022, col], [r * 0.7, h * 0.36], [r * 0.3, h * 0.52], [0.0, h * 0.56]], at, 0, squash)
-	lathe(st, [[0.0, h * 0.5, IRON], [r * 0.07, h * 0.5], [r * 0.055, h * 0.72], [r * 0.14, h * 0.8], [r * 0.15, h * 0.93], [r * 0.09, h], [0.0, h]], at, 14)
-	lathe(st, [[0.0, 0.0, IRON], [0.006, 0.0], [0.006, 0.003], [0.0, 0.003]], at + Vector3(r * 0.45 * squash.x, h * 0.47, 0.0), 6)
 
 
 # ---------------------------------------------------------------- jars and bottles
@@ -682,23 +594,6 @@ static func basin(st: SurfaceTool, c: Vector3, w: float, d: float, deep: float, 
 	lathe(st, [[0.045, 0.0, col.lightened(0.15)], [0.04, 0.004], [0.02, 0.004, IRON], [0.0, 0.001]], c + Vector3(0.0, -deep + 0.0005, 0.0), 12)
 
 
-# A top with a hole in it for a basin: four strips round the opening. `c` the top's middle, s its size.
-static func holed_top(st: SurfaceTool, c: Vector3, s: Vector3, hole_c: Vector2, hole: Vector2, col: Color) -> void:
-	var x0 := -s.x * 0.5
-	var x1 := s.x * 0.5
-	var z0 := -s.z * 0.5
-	var z1 := s.z * 0.5
-	var hx0 := hole_c.x - hole.x * 0.5
-	var hx1 := hole_c.x + hole.x * 0.5
-	var hz0 := hole_c.y - hole.y * 0.5
-	var hz1 := hole_c.y + hole.y * 0.5
-	for strip: Array in [[x0, x1, z0, hz0], [x0, x1, hz1, z1], [x0, hx0, hz0, hz1], [hx1, x1, hz0, hz1]]:
-		var w: float = strip[1] - strip[0]
-		var d: float = strip[3] - strip[2]
-		if w > 0.001 and d > 0.001:
-			hbox(st, c + Vector3((strip[0] + strip[1]) * 0.5, 0.0, (strip[2] + strip[3]) * 0.5), Vector3(w, s.y, d), col)
-
-
 # A mixer tap: a flange, a tall swan neck, and a lever each side. It stands on `at` and pours toward +z.
 static func faucet(st: SurfaceTool, at: Vector3, h := 0.55, reach := 0.3) -> void:
 	lathe(st, [[0.0, 0.0, STEEL_D], [0.06, 0.0], [0.065, 0.012, STEEL], [0.04, 0.03], [0.03, 0.06], [0.0, 0.06]], at, 14)
@@ -713,29 +608,6 @@ static func faucet(st: SurfaceTool, at: Vector3, h := 0.55, reach := 0.3) -> voi
 		tube(st, [at + Vector3(sx * 0.16, 0.05, 0.0), at + Vector3(sx * 0.16, 0.075, 0.0), at + Vector3(sx * 0.24, 0.09, 0.03)], 0.011, STEEL, 6, 2)   # (its root on the lever's boss)
 
 
-# A gas burner on a hob at `at`: a flat dark-red enamel cap (what the E action lights: st_cap), and over it a cast
-# iron trivet, a ring with fingers reaching in (st_iron).
-static func burner(st_cap: SurfaceTool, st_iron: SurfaceTool, at: Vector3, r: float) -> void:
-	lathe(st_cap, [[r * 0.8, 0.0, Color(0.62, 0.16, 0.12)], [r * 0.8, 0.008], [r * 0.74, 0.014], [0.0, 0.014]], at)
-	lathe(st_iron, [[r * 0.26, 0.014, IRON], [r * 0.26, 0.03], [r * 0.2, 0.036, IRON.lightened(0.06)], [0.0, 0.036]], at, 14)
-	CP._ring(st_iron, at + Vector3(0.0, 0.03, 0.0), r, 0.012, IRON, sides(r), 6)
-	for k in 6:
-		var a := TAU * k / 6.0
-		var d := Vector3(cos(a), 0.0, sin(a))
-		sb(st_iron, at + d * r * 0.66 + Vector3(0.0, 0.034, 0.0), Vector3(r * 0.7, 0.02, 0.022), 0.006, IRON.lightened(0.04), Basis(Vector3.UP, -a), 2)
-
-
-# A cupboard door or drawer front on a face looking along +z: a frame standing proud round a sunk panel.
-# `c` its middle, on the face.
-static func shaker(st: SurfaceTool, c: Vector3, w: float, h: float, col: Color, t := 0.022) -> void:
-	var f := minf(0.07, minf(w, h) * 0.22)
-	hbox(st, c + Vector3(0.0, 0.0, t * 0.3), Vector3(w - f * 2.0 + 0.004, h - f * 2.0 + 0.004, t * 0.6), col.darkened(0.03))
-	for sy: float in [-1.0, 1.0]:
-		sb(st, c + Vector3(0.0, sy * (h - f) * 0.5, t * 0.5), Vector3(w, f, t), 0.004, col, Basis(), 1)
-	for sx: float in [-1.0, 1.0]:
-		sb(st, c + Vector3(sx * (w - f) * 0.5, 0.0, t * 0.5), Vector3(f, h - f * 2.0 + 0.002, t), 0.004, col.darkened(0.012), Basis(), 1)
-
-
 # A slatted wooden lid or crate side: boards side by side along x (`n` of them), filling w x d, t thick.
 static func boards(st: SurfaceTool, c: Vector3, w: float, t: float, d: float, n: int, col: Color, bas := Basis(), seed := 0) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -744,15 +616,6 @@ static func boards(st: SurfaceTool, c: Vector3, w: float, t: float, d: float, n:
 	for i in n:
 		var shade := col.darkened(rng.randf_range(0.0, 0.12)).lightened(rng.randf_range(0.0, 0.05))
 		sb(st, c + bas * Vector3(-w * 0.5 + bw * (i + 0.5), 0.0, 0.0), Vector3(bw - 0.012, t, d), minf(t * 0.3, 0.008), shade, bas, 1)
-
-
-# A folded cloth hanging over a rail at `at` (the rail runs along x): w wide, hanging `drop` each side.
-static func hung_towel(st: SurfaceTool, at: Vector3, w: float, drop: float, col: Color) -> void:
-	for sz: float in [-1.0, 1.0]:
-		sb(st, at + Vector3(0.0, -drop * (0.5 if sz > 0.0 else 0.38), sz * 0.022), Vector3(w, drop * (1.0 if sz > 0.0 else 0.76), 0.014), 0.006, col, Basis(), 2)
-	tube(st, [at + Vector3(-w * 0.5, 0.0, 0.0), at + Vector3(w * 0.5, 0.0, 0.0)], 0.028, col.lightened(0.04), 8)
-	for sx: float in [-0.3, 0.3]:   # two stripes down the front
-		hbox(st, at + Vector3(sx * w, -drop * 0.5, 0.0298), Vector3(w * 0.06, drop * 0.96, 0.001), col.darkened(0.3))
 
 
 # ---------------------------------------------------------------- open fronts (Sara, Dec 13: "please apply to all

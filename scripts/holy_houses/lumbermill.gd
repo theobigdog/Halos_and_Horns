@@ -754,7 +754,7 @@ static func lily(k, base: Vector3, h: float, face: Vector3, C: Dictionary, rng: 
 	var top := base + Vector3.UP * h + face * h * 0.18
 	k.tube(st, [base, base + Vector3.UP * h * 0.55 + face * h * 0.04, top], 0.0055, C["leaf"], 5)
 	for i in 3:
-		var a := rng.randf() * TAU
+		var a := (rng.randf() * 0.7 + i) * TAU / 3.0   # (Dec 22: each its own third: two the same way lay in one plane)
 		var d := Vector3(cos(a), 0, sin(a))
 		var w := Vector3(-d.z, 0, d.x)
 		var dir := (d * 0.45 + Vector3.UP).normalized()
@@ -889,7 +889,8 @@ static func boarded(k, T: Transform3D, w: float, h: float, C: Dictionary, rng: R
 	var st: SurfaceTool = k.st("own_oak_hell")
 	var ir: SurfaceTool = k.st("iron")
 	var out := T.basis.z.normalized()
-	for pl: Array in [[0.24, 0.05], [h - 0.22, -0.06]]:
+	# (Dec 22: on a window under 60 cm high the two lay across each other in one plane, and flickered)
+	for pl: Array in ([[0.24, 0.05], [h - 0.22, -0.06]] if h > 0.6 else [[h * 0.5 - 0.11, 0.05], [h * 0.5 + 0.11, -0.06]]):
 		var yy: float = pl[0]
 		var ang: float = pl[1]
 		var c := Vector3(rng.randf_range(-0.03, 0.03), yy, 0.0125)
@@ -948,7 +949,8 @@ static func planter(k, T: Transform3D, len: float, C: Dictionary, hv: bool, rng:
 			bloom(k, T * Vector3(x, 0.2 + rng.randf_range(0.0, 0.03), 0.13), out, 0.03, C)
 			for j in 2:
 				var d := (out * 0.6 - up * 0.8 + T.basis.x * rng.randf_range(-0.6, 0.6)).normalized()
-				leaf(k, k.st("paint"), T * Vector3(x + rng.randf_range(-0.05, 0.05), 0.16, 0.18), d, (out + up).normalized(), 0.1, 0.045, C["leaf2"])
+				# (Dec 22: neighbors on four levels, a centimeter apart: two in one plane flickered)
+				leaf(k, k.st("paint"), T * Vector3(x + rng.randf_range(-0.05, 0.05), 0.16, 0.18) + (out + up) * 0.008 * ((i * 2 + j) % 4), d, (out + up).normalized(), 0.1, 0.045, C["leaf2"])
 	else:
 		var s: SurfaceTool = k.st("paint")
 		var n := int(len / 0.12)

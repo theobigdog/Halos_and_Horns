@@ -25,14 +25,7 @@ const LINING := Color(0.55, 0.47, 0.35, 0.6)
 
 # ---------------------------------------------------------------- the kit
 
-# A bucket of k's. Our two substances are put where fine_kit.gd looks for a material by its bucket's name, before anything asks.
 static func _s(k: Dictionary, b: String) -> SurfaceTool:
-	if not FK._mats.has("x_hide"):
-		for e: Array in [["x_oak", 60], ["x_hide", 61], ["x_gilt", 62]]:
-			var m := ShaderMaterial.new()
-			m.shader = (FK.material("x_wood") as ShaderMaterial).shader
-			m.set_shader_parameter("mode", e[1])
-			FK._mats[e[0]] = m
 	return FK.s(k, b)
 
 

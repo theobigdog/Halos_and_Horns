@@ -9,6 +9,8 @@ const Characters = preload("res://scripts/characters.gd")
 const NetGame = preload("res://scripts/net_game.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
+const MapData = preload("res://scripts/map_data.gd")
+const Terrain = preload("res://scripts/terrain.gd")
 
 # As much of main.gd as a guest's net_game.gd needs.
 class Guest extends Node3D:
@@ -37,6 +39,7 @@ class Guest extends Node3D:
 	func online_disconnected(_m) -> void: pass
 	func set_bonuses_changed(_l) -> void: pass
 	func announce(_t) -> void: pass
+	func fx(_k, _a) -> void: pass
 	func apply_prop_state(_a, _b) -> void: pass
 
 var failures := 0
@@ -134,6 +137,7 @@ func _run() -> void:
 	main._times_given = true
 	await _timer()
 	await _screen()
+	await _start()
 	await _looks()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	for g in guests:
@@ -306,6 +310,109 @@ func _screen() -> void:
 	# (everything the hints said is in Settings: every action has its row, and Esc)
 	var rows: String = " | ".join(main.controls_panel.find_children("*", "Label", true, false).map(func(l): return l.text))
 	check(Keybinds.ACTIONS.all(func(a): return a[1] in rows) and "Menu, settings, leave" in rows and "hold it to rise" in rows, "Settings lists every key, Esc and holding Fly too")
+
+
+# ---- the start of a round, seen from the host: the map's fingerprint, the seed, the skill panel ----
+func _start() -> void:
+	var ben: Guest = guests[0]
+	net.host_stop_round()
+	net.set_next_round(false, 30.0)
+	main.load_map(MapData.load_file("res://maps/playground.json"), "res://maps/playground.json")
+	net.send_map_to_all()
+	await wait_for(func(): return net._loaders() == 0)
+	# worked out once for each change of the map, and never an old one
+	var right := func() -> bool: return net.map_print() == MapData.fingerprint(main.map_data)
+	var real: String = net.map_print()
+	net._map_print = "kept"
+	check(net.map_print() == "kept" and net.map_print() == "kept", "the map's fingerprint is worked out once, however many ask")
+	net._map_print = real
+	var packed: Array = net._map_packed
+	check(right.call() and ben.map_data.size() > 0 and MapData.fingerprint(ben.map_data) == real and net.peers.values().all(func(r): return r.get("has_map", real) == real), "...and it is the map everybody has")
+	main.map_data["pieces"][3]["pos"][0] += 0.25
+	check(right.call() and net.map_print() != real and net._map_packed != packed, "one piece moved a little, wherever that was done: a new one")
+	main.map_data["terrain"] = {"biome": "meadow", "seed": 3, "step": 2.0, "n": 2, "h": Terrain.pack(PackedFloat32Array([0.0, 0.5, 1.0, 0.0]))}
+	check(right.call(), "...new land: too")
+	main.map_data["terrain"]["h"] = Terrain.pack(PackedFloat32Array([0.0, 0.5, 1.5, 0.0]))
+	check(right.call(), "...the land shaped a little more: too")
+	main.load_map(MapData.load_file("res://maps/lava_swamp.json"), "res://maps/lava_swamp.json")
+	check(right.call(), "...another map: too")
+	net.send_map_to_all()
+	await wait_for(func(): return net._loaders() == 0 and MapData.fingerprint(ben.map_data) == net.map_print())
+	check(MapData.fingerprint(ben.map_data) == MapData.fingerprint(main.map_data), "...and the guests get it")
+	main.load_map(MapData.load_file("res://maps/playground.json"), "res://maps/playground.json")
+	net.send_map_to_all()
+	await wait_for(func(): return net._loaders() == 0 and MapData.fingerprint(ben.map_data) == net.map_print())
+
+	# the seed picked ahead in the lobby
+	net.forced_roles = {"Abe": "angel", "Ben": "angel", "Cal": "demon"}
+	var next: Array = main._next_props()
+	var s: int = main._next_seed
+	net.start_round()
+	check(s != 0 and net.round_seed == s and next.slice(0, main.props.size()).map(func(p): return p[0]) == main.props.map(func(p): return p.get_meta("prop_type")),
+			"the round starts with the seed its props were made ahead for")
+	await pause(0.2)
+
+	# an angel still picking skills as the hunt starts
+	main.player.global_position = main.SHRINE_POS + Vector3(12, 0.2, 0)
+	main._try_open_shrine()
+	var had: Array = main.loadout["angel"].duplicate()
+	var other := "vacuum" if not "vacuum" in had else "cherub"
+	main._on_shrine_pick(0, other)
+	net.cheat_log.clear()
+	check(main.shrine_panel.visible and main.waiting_angel() and not other in had, "(the host waits as an angel, a skill picked and not Done)")
+	net._set_phase("hunting", 600.0)
+	await pause(0.2)
+	ben.net.shrine_swap([other, "dash"])   # (his Done, on its way as the hunt started)
+	await pause(0.3)
+	check(not main.shrine_panel.visible and main.loadout["angel"][0] == other and net.peers[1]["loadout"]["angel"] == main.loadout["angel"] and main.player.loadout["angel"] == main.loadout["angel"],
+			"the hunt starts: the pick is theirs, on their screen and for the host (%s)" % "+".join(net.peers[1]["loadout"]["angel"]))
+	var bens: Dictionary = net.peers.values().filter(func(r): return r["name"] == "Ben")[0]
+	check(bens["loadout"]["angel"] == [other, "dash"] and net.cheat_log.is_empty(), "...a guest's, a moment late, too, and nobody is a cheat for it %s" % [net.cheat_log])
+	ben.net.shrine_swap(["cherub", "leap"])
+	await pause(0.3)
+	check(bens["loadout"]["angel"] == [other, "dash"], "...but only the once")
+	net.host_stop_round()
+	await pause(0.2)
+
+	# ...and one caught halfway through changing their two skills round
+	net.start_round()
+	await pause(0.2)
+	main.player.global_position = main.SHRINE_POS + Vector3(12, 0.2, 0)
+	main._try_open_shrine()
+	var two: Array = main.loadout["angel"].duplicate()
+	main._on_shrine_pick(0, two[1])
+	check(main._shrine_pick == [two[1], ""], "(the second is in the first's place, the first not picked again yet)")
+	net._set_phase("hunting", 600.0)
+	await pause(0.3)
+	check(main.loadout["angel"] == [two[1], two[0]], "nobody hunts with one skill for it (%s)" % "+".join(main.loadout["angel"]))
+	net.host_stop_round()
+	await pause(0.2)
+
+	# the panel open over a restart in one go, on the other side
+	net.start_round()
+	await pause(0.2)
+	main._try_open_shrine()
+	main._on_shrine_pick(0, "cherub")
+	var kept: Dictionary = main.loadout.duplicate(true)
+	net._back_to_lobby()
+	net.forced_roles = {"Abe": "demon", "Ben": "angel", "Cal": "angel"}
+	net.start_round()
+	await pause(0.3)
+	check(main.role == "demon" and not main.shrine_panel.visible and main.loadout == kept, "started again on the other side with the panel open: it is shut, and both sides keep their skills")
+	# caught with it open
+	main.player.global_position = main.SHRINE_POS + Vector3(1, 0.2, 0)
+	await pause(0.1)
+	main._try_open_shrine()
+	check(main.shrine_panel.visible, "(a demon at the shrine)")
+	main.online_you_were_caught(main.ANGEL_SPAWN)
+	await pause(0.1)
+	check(not main.shrine_panel.visible, "...caught there: shut")
+	# still watching the blast that got them as the round is stopped
+	main.player.linger(main.player.pivot.global_transform, 0.5, 5.0)
+	net.host_stop_round()
+	await pause(0.8)
+	check(main.player.frozen and main.player.linger_left <= 0.0 and not main.player.pivot.top_level, "the round stopped while they watch a blast: nobody walks about in the lobby")
+	net.forced_roles = {}
 
 
 func _looks() -> void:

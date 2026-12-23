@@ -224,7 +224,9 @@ static func warp_parts(kind: String, parts: Array, secs: Array) -> Array:
 	var w := Warp.new(secs)
 	var out := []
 	for e: Array in parts:
-		if e[0] is MultiMesh:
+		if e[0] is String:     # (what a row of houses is solid as: border_solids.gd bends it)
+			out.append(e)
+		elif e[0] is MultiMesh:
 			var mm: MultiMesh = e[0]
 			var made = _warp_multi(kind, mm, w)
 			if made is ArrayMesh:

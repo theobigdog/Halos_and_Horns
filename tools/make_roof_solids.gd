@@ -16,7 +16,7 @@ const GAP := 0.13        # m: closer to something solid than this is fine (lappe
 const FUSSY := {"tavern": 0.06, "cloister": 0.07, "computer_shop": 0.06}   # ...but for these (the great barrel, tiles laid well clear)
 const FLAT := 0.6        # the least upward a surface may face and still be stood on
 const SLACK := 0.05     # m: how far a rectangle may be from what is drawn (slates lap by this much)
-const KINDS := ["cottage", "townhouse", "shop", "music", "bakery", "classroom", "demon_school", "demon_store", "barn", "tavern",
+const KINDS := ["cottage", "townhouse", "shop", "music", "bakery", "classroom", "demon_school", "demon_store", "barn", "tavern", "log_lodge",
 		"computer_shop", "pawn_shop", "forge", "laundromat", "crooked_crypt", "cloister", "lighthouse", "darkhouse", "halo_cafe",
 		"butcher_shop", "chapel", "den", "ruin",
 		"cloud_cottage", "cloud_villa", "cloud_tower", "pearly_gates", "hell_gate",

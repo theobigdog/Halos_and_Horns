@@ -143,7 +143,7 @@ void fragment() {
 	float rough = 0.32;
 	float metal = 0.5;   // (higher only mirrors the flat sky and goes black)
 	if (COLOR.a < 0.5) {
-		bool side_x = abs(ln.x) > abs(ln.z);
+		bool side_x = abs(ln.x) > abs(ln.z) + 0.002;
 		vec2 q = vec2(side_x ? lp.z : lp.x, lp.y);
 		bool coarse = (side_x ? ln.x : ln.z) > 0.0;
 		vec2 cell = coarse ? vec2(0.034, 0.03) : vec2(0.018, 0.016);
@@ -594,107 +594,6 @@ static func _mixer(k: Dictionary) -> void:
 	P.tube(beat, [Vector3(0, -0.1, 0), Vector3(0, -0.42, 0)], 0.011, Color(0.82, 0.84, 0.86), 6)
 
 
-# A four-sided box grater, tall, in steel: coarse slots on the front and back, fine ones on the sides
-# (GRATER_SHADER), a black handle looped over the top, a rolled rim, a few shreds of cheese at its foot.
-static func _grater(k: Dictionary) -> void:
-	var gr := _s(k, "grater")
-	var sides := Color(0.78, 0.8, 0.82, 0.0)
-	var rim := Color(0.82, 0.84, 0.86, 1.0)
-	var b0 := Vector2(0.15, 0.11)
-	var b1 := Vector2(0.12, 0.085)
-	var h := 0.62
-	var c00 := [Vector3(-b0.x, 0.02, -b0.y), Vector3(b0.x, 0.02, -b0.y), Vector3(b0.x, 0.02, b0.y), Vector3(-b0.x, 0.02, b0.y)]
-	var c11 := [Vector3(-b1.x, h, -b1.y), Vector3(b1.x, h, -b1.y), Vector3(b1.x, h, b1.y), Vector3(-b1.x, h, b1.y)]
-	for i in 4:
-		var j := (i + 1) % 4
-		var out: Vector3 = ((c00[i] + c00[j]) * 0.5 - Vector3(0, 0.02, 0))
-		out.y = 0.0
-		P.grp(gr)
-		CP._quad(gr, c00[i], c00[j], c11[j], c11[i], sides, out)
-		CP._quad(gr, c00[j], c00[i], c11[i], c11[j], Color(0.6, 0.62, 0.64, 1.0), -out)   # (the inside)
-	P.grp0(gr)
-	for ring: Array in [[c00, 0.02], [c11, h]]:
-		var cs: Array = ring[0]
-		var pts := []
-		for i in 4:   # (a point mid-side too: corner to corner, the tube's rings twisted half round: Dec 15 sweep)
-			pts.append(cs[i])
-			pts.append(((cs[i] as Vector3) + cs[(i + 1) % 4]) * 0.5)
-		pts.append(cs[0])
-		P.tube(gr, pts, 0.008, rim, 6)
-	var rub := _s(k, "rubber")
-	P.tube(rub, [Vector3(-b1.x + 0.01, h, 0), Vector3(-0.08, h + 0.07, 0), Vector3(0, h + 0.1, 0), Vector3(0.08, h + 0.07, 0), Vector3(b1.x - 0.01, h, 0)], 0.018, Color(0.08, 0.08, 0.09), 8)
-	var food := _s(k, "food")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
-	for i in 16:
-		var a := rng.randf() * TAU
-		var rr := rng.randf_range(0.16, 0.2)
-		var at := Vector3(cos(a) * rr, 0.006, sin(a) * rr * 0.75)
-		var dir := Vector3(rng.randf_range(-1, 1), 0.0, rng.randf_range(-1, 1)).normalized()
-		P.into(food, Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
-			P.tube(t, [at - dir * 0.025, at + Vector3(0, 0.006, 0), at + dir * 0.025 + Vector3(0, 0.002, 0)], 0.005, _c(0.98, 0.78, 0.3, GLOSS), 4))
-
-
-# A sack of flour (Ted, Dec 6: "looks like a Minecraft bundle"): a big flat sack of cotton lying on its back,
-# plump in the middle, flat at its stitched seams, its two top corners pulled into ears, the mill's print on its
-# face (sack.png), a fold of the top turned under and stitched.
-static func _sack(k: Dictionary) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	k["sack"] = st
-	var hx := 0.33
-	var hz := 0.48
-	var hh := 0.14
-	var nu := 18
-	var nv := 24
-	var cloth := Color(0.97, 0.95, 0.9)
-	var surf := func(u: float, v: float, sg: float) -> Vector3:   # (u, v in -1..1; sg: +1 the face, -1 the back)
-		var x := u * hx * (1.0 + 0.04 * (1.0 - v * v)) * (1.0 + (0.06 if v > 0.9 else 0.0) * absf(u))
-		var z := v * hz
-		var bulge := pow(maxf(0.0, 1.0 - pow(absf(u), 3.0)), 0.6) * pow(maxf(0.0, 1.0 - pow(absf(v), 3.0)), 0.6)
-		var sag := 1.0 - 0.1 * absf(sin(u * 3.0 + v * 2.0))
-		var e := 0.03
-		var y := e + (hh - e) * bulge * sag if sg > 0.0 else e * (1.0 - bulge)
-		return Vector3(x, y + 0.004, z)
-	for side: float in [1.0, -1.0]:
-		for i in nu:
-			for j in nv:
-				var u0 := lerpf(-1.0, 1.0, float(i) / nu)
-				var u1 := lerpf(-1.0, 1.0, float(i + 1) / nu)
-				var v0 := lerpf(-1.0, 1.0, float(j) / nv)
-				var v1 := lerpf(-1.0, 1.0, float(j + 1) / nv)
-				var a: Vector3 = surf.call(u0, v0, side)
-				var b: Vector3 = surf.call(u1, v0, side)
-				var c: Vector3 = surf.call(u1, v1, side)
-				var d: Vector3 = surf.call(u0, v1, side)
-				var uv := func(u: float, v: float) -> Vector2:
-					return Vector2((u * 0.5 + 0.5) * 0.92 + 0.04, (v * 0.5 + 0.5) * 0.92 + 0.04) if side > 0.0 else Vector2(0.01, 0.99)
-				var col := cloth if side > 0.0 else cloth.darkened(0.08)
-				BG._uvt(st, a, b, c, uv.call(u0, v0), uv.call(u1, v0), uv.call(u1, v1), col, Vector3.UP * side)
-				BG._uvt(st, a, c, d, uv.call(u0, v0), uv.call(u1, v1), uv.call(u0, v1), col, Vector3.UP * side)
-	# the stitched seam all round: a flat band of the cloth where face and back meet
-	var cl := _s(k, "cloth")
-	var rim := []
-	for i in nu + 1:
-		rim.append(surf.call(lerpf(-1.0, 1.0, float(i) / nu), -1.0, 1.0))
-	for j in range(1, nv + 1):
-		rim.append(surf.call(1.0, lerpf(-1.0, 1.0, float(j) / nv), 1.0))
-	for i in range(nu - 1, -1, -1):
-		rim.append(surf.call(lerpf(-1.0, 1.0, float(i) / nu), 1.0, 1.0))
-	for j in range(nv - 1, -1, -1):
-		rim.append(surf.call(-1.0, lerpf(-1.0, 1.0, float(j) / nv), 1.0))
-	P.tube(cl, rim, 0.012, cloth.darkened(0.05), 5)
-	# the ears at the top corners, and twine stitching across the top
-	for sx: float in [-1.0, 1.0]:
-		P.blob(cl, Vector3(sx * (hx + 0.03), 0.005, hz - 0.01), Vector3(0.05, 0.022, 0.04), cloth.darkened(0.04), 0.1, sx, Color(-1, 0, 0), 4)
-	var stitch := []
-	for i in 13:
-		var u := lerpf(-0.95, 0.95, i / 12.0)
-		var p: Vector3 = surf.call(u, 0.9, 1.0)
-		stitch.append(p + Vector3(0, 0.004 + (0.003 if i % 2 == 0 else 0.0), 0))
-	P.tube(cl, stitch, 0.0035, Color(0.62, 0.48, 0.3), 4)
-
-
 # Cakie: a round two-layer cake in lilac buttercream with pink shell borders, a little face piped on the front
 # (two chocolate eyes with a shine, rosy cheeks, a smile), sprinkles, three candles lit on top and a big
 # strawberry. E: it squashes and squirts frosting at you (prop_animator.gd's _frost; main.gd puts the splat on
@@ -760,64 +659,6 @@ static func _cakie(k: Dictionary) -> void:
 		FlameFX.add(fl, Vector3(0, -0.004, 0), 0.062, 0.011, {"seed": 0.21 + c * 0.33})   # (the shared flame: flame_fx.gd)
 
 
-# A baguette in a paper bag: kraft paper printed with the shop's name (sleeve.png), crumpled a little, open at one
-# end where the loaf sticks out. E: the "Bread" slides out of its bag a little and back (prop_animator: "slide").
-static func _baguette(k: Dictionary) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	k["sleeve"] = st
-	var x0 := -0.58
-	var x1 := 0.2
-	var r := 0.078
-	var nl := 14
-	var na := 16
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4
-	var crumple := []
-	for i in (nl + 1) * na:
-		crumple.append(rng.randf_range(-1.0, 1.0))
-	var pt := func(i: int, j: int) -> Vector3:
-		var f := float(i) / nl
-		var a := TAU * j / na
-		var w := 1.0 + 0.04 * float(crumple[i * na + j % na]) * (0.4 + f)
-		var rr := r * w * (0.55 + 0.45 * sqrt(minf(f * 6.0, 1.0)))   # (folded shut at the far end)
-		return Vector3(lerpf(x0, x1, f), r * 0.86 + sin(a) * rr * 0.86, cos(a) * rr)
-	for i in nl:
-		for j in na:
-			var a: Vector3 = pt.call(i, j)
-			var b: Vector3 = pt.call(i + 1, j)
-			var c: Vector3 = pt.call(i + 1, j + 1)
-			var d: Vector3 = pt.call(i, j + 1)
-			var uv := func(ii: int, jj: int) -> Vector2:
-				return Vector2(float(ii) / nl * 0.98 + 0.01, 0.85 - float(jj) / na)
-			var u0: Vector2 = uv.call(i, j)
-			var u1: Vector2 = uv.call(i + 1, j)
-			var u2: Vector2 = uv.call(i + 1, j + 1)
-			var u3: Vector2 = uv.call(i, j + 1)
-			var mid := Vector3((a.x + c.x) * 0.5, r * 0.86, 0)
-			BG._uvt(st, a, b, c, u0, u1, u2, Color.WHITE, (a + c) * 0.5 - mid)
-			BG._uvt(st, a, c, d, u0, u2, u3, Color.WHITE, (a + c) * 0.5 - mid)
-	# the folded end, crimped shut
-	var cl := _s(k, "food")
-	var end := []
-	for j in na + 1:
-		end.append(pt.call(0, j % na))
-	P.tube(cl, end, 0.006, _c(0.8, 0.66, 0.46, MATT), 5)
-	# the loaf, its own part so it can slide
-	var bread := _s(k, "Bread:food")
-	k["@Bread:food"] = {"at": Transform3D(Basis(), Vector3(0.0, 0.0, 0.0))}
-	BG.loaf(bread, Transform3D(Basis().scaled(Vector3(1.45, 1.6, 1.6)), Vector3(-0.04, 0.01, 0.0)), 2, 1.0, 2)
-
-
-# A big country loaf on its bread board: a scored boule (the cuts opened on the crust), flour on top.
-static func _loaf(k: Dictionary) -> void:
-	var wood := _s(k, "wood")
-	P.into(wood, Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
-		P.slab(t, P.circle(0.33, 0.0, 0.0, 40), 0.0, 0.035, Color(0.7, 0.5, 0.3)))
-	P.tube(wood, [Vector3(0.33, 0.018, 0), Vector3(0.42, 0.018, 0)], 0.016, Color(0.66, 0.46, 0.28), 8)
-	BG.loaf(_s(k, "food"), Transform3D(Basis(Vector3.UP, 0.3).scaled(Vector3.ONE * 2.5), Vector3(0, 0.035, 0)), 1, 1.0, 0)
-
-
 # A sheet pan of soft buns, egg-washed, a few seeds on each, fresh from the oven.
 static func _buns(k: Dictionary) -> void:
 	BG.sheet_pan(_s(k, "steel"), Vector3.ZERO, Vector2(0.7, 0.5), 0.0)
@@ -834,7 +675,7 @@ static func _buns(k: Dictionary) -> void:
 				var rr := rng.randf() * 0.04
 				var p := c + Vector3(cos(a) * rr, 0.0, sin(a) * rr)
 				var y := 0.05 + 0.052 * sqrt(maxf(0.0, 1.0 - pow(rr / 0.07, 2.0))) - 0.001
-				BG._egg(food, Transform3D(Basis(Vector3.UP, a), Vector3.ZERO), Vector3(cos(a) * rr + c.x, y + 0.004, sin(a) * rr + c.z), Vector3(0.006, 0.0025, 0.0035), _c(0.97, 0.92, 0.8, MATT), 3, 5)
+				BG._egg(food, Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * rr + c.x, y + 0.004, sin(a) * rr + c.z)), Vector3.ZERO, Vector3(0.006, 0.0025, 0.0035), _c(0.97, 0.92, 0.8, MATT), 3, 5)
 
 
 # A board of croissants, five of them, flaky and golden.

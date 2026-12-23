@@ -38,6 +38,8 @@ const BOUNCY_MIN := 0.9          # m/s falling onto the floor and it bounces aga
 
 const Brush = preload("res://scripts/brush.gd")
 const Settle = preload("res://scripts/prop_settle.gd")
+const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: a ball goes through a basketball hoop)
+const SOLID := 1 | HoopPlay.NET_LAYER   # the world, and a volleyball net
 var _ball: SphereShape3D
 static var _thud: AudioStreamWAV
 
@@ -287,6 +289,8 @@ func step(delta: float) -> void:
 		return
 	var flat := Vector3(vel.x, 0.0, vel.z)
 	var speed := flat.length()
+	var mid := Vector3(0.0, _height() * 0.5, 0.0)
+	var was := pos + basis * mid   # (a ball's middle, before it moves: for a basketball hoop)
 
 	# Sideways: slide or roll, stopping at walls and other props.
 	if speed > 0.001:
@@ -339,6 +343,13 @@ func step(delta: float) -> void:
 			on_ground = true
 	pos.y = bottom + ground_offset
 	grounded = on_ground
+	if HoopPlay.is_ball(type_name):
+		var hoop := HoopPlay.along(prop.get_tree(), was, pos + basis * mid, vel, _radius(), delta)
+		if not hoop.is_empty() and hoop["touched"]:
+			pos = (hoop["c"] as Vector3) - basis * mid
+			vel = hoop["v"]
+			if hoop["hit"] > 1.0:
+				_thump(minf(hoop["hit"] / 8.0, 1.0))
 
 	# Friction while on the ground.
 	if on_ground and speed > 0.0:
@@ -513,12 +524,12 @@ func _shove_other(other: StaticBody3D, flat: Vector3) -> void:
 # different positions on every screen) and never this prop itself.
 func _cast(from: Vector3, to: Vector3) -> Dictionary:
 	var space := prop.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var q := PhysicsRayQueryParameters3D.create(from, to, SOLID)
 	var skip: Array[RID] = [prop.get_rid()]
 	for attempt in 6:
 		q.exclude = skip
 		var hit := space.intersect_ray(q)
-		if hit.is_empty() or _solid(hit["collider"]):
+		if hit.is_empty() or _in_way(hit["collider"]):
 			return hit
 		skip.append(hit["rid"])
 	return {}
@@ -543,7 +554,7 @@ func _box_query(b: Basis, at: Vector3, margin: float, lift: float) -> PhysicsSha
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
 	q.transform = Transform3D(b.orthonormalized(), c)
-	q.collision_mask = 1
+	q.collision_mask = SOLID
 	return q
 
 
@@ -587,7 +598,7 @@ func _sweep(move: Vector3) -> Dictionary:
 		if info.is_empty():
 			return {}
 		var c := instance_from_id(info["collider_id"])
-		if _map_piece(c) and (info["normal"] as Vector3).dot(way) < -0.2:
+		if _map_piece(c) and _in_way(c) and (info["normal"] as Vector3).dot(way) < -0.2:
 			return {"normal": info["normal"], "collider": c, "rid": info["rid"]}
 		skip.append(info["rid"])
 	return {}
@@ -616,6 +627,11 @@ func _tip_clear(edge: Array) -> bool:
 			if _map_piece(c["collider"]):
 				return false
 	return true
+
+
+# A basketball hoop's ring and board are no wall or floor for a ball: it goes by their true lines (hoop_play.gd).
+func _in_way(c: Object) -> bool:
+	return _solid(c) and not (HoopPlay.is_ball(type_name) and (c as Node).name == &"Head" and (c as Node).get_parent().is_in_group(HoopPlay.GROUP))
 
 
 # The map and props count; players, bots, minions and cherubs don't.

@@ -73,6 +73,12 @@ func _run() -> void:
 	B.wind_down()
 	await _wait(func(): return not B.working(), 5000)
 	B.stop()
+	var held: int = PieceCache._scenes.size()
+	var misses := PieceCache.misses
+	for l in looks:
+		Characters.build(l[0], l[1], Bodies.BODY_HEIGHT).free()
+	check(held == 0 and PieceCache.misses == misses and PieceCache._scenes.size() > 0,
+			"their pieces are on disk and not kept in memory (%d), and worn now they come from there (%d built again)" % [held, PieceCache.misses - misses])
 
 	# Your own look in every skin is a look a skin: that many lines of the same name in the log, once.
 	var skins := Characters.options("skin", "angel").size() + Characters.options("skin", "demon").size()

@@ -19,23 +19,32 @@ const BENDS := {
 }
 const HIP_DROP := 0.18          # KayKit units the hips sink at a full crouch
 
+# Looked up once a skeleton, not every frame (`bends` is set before this node goes on one: TallRig.crouch):
+var _for: Skeleton3D
+var _head := -1
+var _hips := -1
+var _bones := []                # [bone, axis, degrees at a full crouch]
+
 
 func _process_modification_with_delta(_delta: float) -> void:
 	var sk := get_skeleton()
 	if sk == null:
 		return
-	if head_scale != 1.0:
-		var hb := sk.find_bone("head")
-		if hb >= 0:
-			sk.set_bone_pose_scale(hb, Vector3.ONE * head_scale)
+	if sk != _for:
+		_for = sk
+		_head = sk.find_bone("head")
+		_hips = sk.find_bone("hips")
+		_bones = []
+		for bone in bends:
+			var i := sk.find_bone(bone)
+			if i >= 0:
+				_bones.append([i, bends[bone][0], bends[bone][1]])
+	if head_scale != 1.0 and _head >= 0:
+		sk.set_bone_pose_scale(_head, Vector3.ONE * head_scale)
 	if amount <= 0.001:
 		return
-	for bone in bends:
-		var b := sk.find_bone(bone)
-		if b < 0:
-			continue
-		var turn := Quaternion(bends[bone][0], deg_to_rad(bends[bone][1] * amount * bend))
-		sk.set_bone_pose_rotation(b, sk.get_bone_pose_rotation(b) * turn)
-	var hips := sk.find_bone("hips")
-	if hips >= 0:
-		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) + Vector3.DOWN * hip_drop * amount)
+	for e: Array in _bones:
+		var turn := Quaternion(e[1], deg_to_rad(e[2] * amount * bend))
+		sk.set_bone_pose_rotation(e[0], sk.get_bone_pose_rotation(e[0]) * turn)
+	if _hips >= 0:
+		sk.set_bone_pose_position(_hips, sk.get_bone_pose_position(_hips) + Vector3.DOWN * hip_drop * amount)

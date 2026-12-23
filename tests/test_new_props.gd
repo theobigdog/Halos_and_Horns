@@ -35,8 +35,47 @@ func _run() -> void:
 	_medieval()
 	_outhouse()
 	_books()
+	_choices()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# Menu choices that show: lettering readable on every paint, stickers on every stickered sign, and no list of choices
+# for a piece that is built the same whichever is picked.
+func _choices() -> void:
+	var V = load("res://scripts/vehicles.gd")
+	var Buses = load("res://scripts/school_buses.gd")
+	var Signs = load("res://scripts/road_signs.gd")
+	var Models = load("res://scripts/models.gd")
+	check(is_equal_approx(V.contrast(Color.BLACK, Color.WHITE), 21.0) and absf(V.contrast(Color(0.85, 0.1, 0.1), Color(0.42, 0.27, 0.16)) - 1.64) < 0.01,
+			"contrast is a matter of brightness: black on white 21, the ambulance's red on brown 1.6")
+	var inks: Dictionary = V.INKS.duplicate()
+	for theme: String in Buses.THEMES:
+		inks[("city/car_bus_" + theme).trim_suffix("_")] = Buses.inks(theme)
+	for what: String in inks:
+		var lost := []
+		for i in V.PAINTS.size():
+			var paint: Color = V.PAINTS[i][1]
+			V.RM.style = i + 1
+			var reads: float = V.contrast(V.ink_on(paint, inks[what]), paint)
+			if what == "city/car_police":   # (and on its white doors, in the paint or the second ink)
+				reads = minf(reads, V.contrast(V.ink_on(inks[what][0], [paint, inks[what][1]]), inks[what][0]))
+			if reads < 3.0:
+				lost.append("%s %.2f" % [V.PAINTS[i][0], reads])
+		V.RM.style = 0
+		check(lost.is_empty() and V.ink_on(inks[what][0], inks[what]) == inks[what][0],
+				"%s: lettering at 3:1 or better on every paint, and its own color as it comes %s" % [what, lost])
+	var bare := []
+	for kind: String in HB.SIGNS:
+		if kind != "sign_speed" and (Signs.STICKERS.get(kind, []) as Array).size() < 2:
+			bare.append(kind)
+	check(bare.is_empty(), "every stickered road sign has its stickers %s" % [bare])
+	check(Looks.names("palm").is_empty() and Looks.names("arborvitae").is_empty() and Looks.names("oak").size() == 8, "the evergreens offer no seasons")
+	check(Models.styles("city/car_wreck_burnt").is_empty() and Models.styles("city/car_wreck_old").size() == 13, "the burnt wreck offers no paint")
+	var MapData = load("res://scripts/map_data.gd")
+	var saved: Array = MapData.clean({"pieces": [{"type": "model", "model": "city/car_wreck_burnt", "pos": [0, 0, 0], "style": 4},
+			{"type": "building", "kind": "palm", "pos": [9, 0, 0], "look": 5}, {"type": "model", "model": "city/road_straight", "pos": [20, 0, 0], "look": 5}]})["pieces"]
+	check(saved[0]["model"] == "city/car_wreck_burnt" and int(saved[1]["look"]) == 5 and int(saved[2]["look"]) == 5, "a map saved with one of those choices still loads")
 
 
 # A capsule the size of an angel, anywhere in the gate's space: what it touches.

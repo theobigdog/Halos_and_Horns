@@ -443,9 +443,10 @@ static func _splinters(k, c: Vector3, d: Vector3, w: Vector3, wid: float, dep: f
 	var st: SurfaceTool = k.st("own_oak_hell")
 	var z := d.cross(w).normalized()
 	for i in 4:
-		var o := c + w * rng.randf_range(-0.35, 0.35) * wid + z * rng.randf_range(-0.3, 0.3) * dep - d * 0.01
-		var tip := o + d * rng.randf_range(0.05, 0.14) + w * rng.randf_range(-0.02, 0.02)
-		var s := rng.randf_range(0.008, 0.016)
+		# (Dec 22: each in its own fifth of the width, no wider than it: two that chanced to lie across each other flickered)
+		var o := c + w * (-0.3 + 0.2 * i + rng.randf_range(-0.35, 0.35) * 0.02) * wid + z * rng.randf_range(-0.3, 0.3) * dep - d * 0.01
+		var tip := o + d * rng.randf_range(0.05, 0.14) + w * rng.randf_range(-0.02, 0.02) * minf(1.0, wid / 0.15)
+		var s := minf(rng.randf_range(0.008, 0.016), wid * 0.085)
 		# (Dec 20: the faces at z 0 and z s turned outward: they were drawn facing into the sliver)
 		k.tri(st, o + w * s, o - w * s, tip, col.lightened(0.15), -z)
 		k.tri(st, o + w * s + z * s, o - w * s + z * s, tip, col.lightened(0.1), z)

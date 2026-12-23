@@ -64,6 +64,7 @@ const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness:
 const Backdrop = preload("res://scripts/backdrop.gd")
 const MapBarrier = preload("res://scripts/map_barrier.gd")   # (the map's edge, seen only up close: Dec 14)
 const SnowTracks = preload("res://scripts/snow_tracks.gd")
+const RoofMap = preload("res://scripts/roof_map.gd")
 const SlimeTrail = preload("res://scripts/slime_trail.gd")
 const FrostingSplat = preload("res://scripts/frosting_splat.gd")
 const Music = preload("res://scripts/music.gd")
@@ -175,6 +176,7 @@ var _shrine_buttons := []       # the two OptionButtons for the current side
 var _shrine_pick := ["", ""]
 var _shrine_elapsed := 0.0      # seconds since this swap started
 var _shrine_done := false       # picked and confirmed; waiting out the rest of the 3 s
+var _shrine_waiting := false    # opened as an angel waiting for the hunt (anywhere, at once)
 var _shrine_status: Label
 var _shrine_look: GridContainer  # your saved wardrobe looks, as pictures, put on with the swap (Ted, Nov 26; Dec 2)
 var _shrine_look_pick = null     # the one picked (an outfit), or null: keep what you're wearing
@@ -221,7 +223,7 @@ var update_note: Label
 var autobot: Node = null
 var round_root: Node3D
 var rng := RandomNumberGenerator.new()
-var structures: Array = []   # each: [Vector2 center, float keep-clear radius]
+var structures: Array = []   # each: [Vector2 center, float keep-clear radius]; a court [center, 0.0, half its size, its turn undone]
 var used_spots: Array = []
 var lobby_names: Array = []
 var scoreboard_rows: Array = []   # Tab roster, from the host
@@ -247,9 +249,6 @@ var _fly_sound: FlySound
 var taunt_label: Label
 var hud_layer: CanvasLayer
 var _taunt_label_time := 0.0
-var tuning_panel: PanelContainer
-var _tuning_rows := {}        # tuning key -> [HSlider, Label, title]
-var _tuning_defaults := {}
 
 var menu_panel: PanelContainer
 var name_edit: LineEdit
@@ -298,27 +297,6 @@ var _solo_label: Label
 var _solo_until := 0.0
 var _music_slider: HSlider
 var _sound_slider: HSlider
-
-# F1 tuning panel: [key, label, min, max, step]
-const TUNING_SLIDERS := [
-	["ground_accel", "Acceleration", 5.0, 120.0, 1.0],
-	["ground_decel", "Stopping (lower = more slide)", 5.0, 120.0, 1.0],
-	["air_accel", "Air control", 0.0, 40.0, 1.0],
-	["gravity_scale", "Gravity", 0.5, 3.0, 0.05],
-	["fall_multiplier", "Extra fall speed", 1.0, 3.0, 0.05],
-	["jump_velocity", "Jump strength", 3.0, 9.0, 0.1],
-	["head_bob", "Head bob (0 = off)", 0.0, 2.0, 0.05],
-	["camera_kick", "Camera kick: run/dash zoom, lean, landing squash (0 = off)", 0.0, 2.0, 0.05],
-	["coyote_time", "Jump: grace after leaving a ledge (s)", 0.0, 0.3, 0.01],
-	["jump_buffer", "Jump: early press still counts (s)", 0.0, 0.3, 0.01],
-	["dash_speed", "Dash: speed", 8.0, 35.0, 0.5],
-	["dash_time", "Dash: length (seconds)", 0.1, 0.6, 0.01],
-	["dash_carry", "Dash: momentum kept after", 0.0, 1.0, 0.05],
-	["dash_ground_drag", "Dash: momentum fade on ground", 0.0, 40.0, 0.5],
-	["dash_air_drag", "Dash: momentum fade in air", 0.0, 40.0, 0.5],
-	["dash_turn_loss", "Dash: momentum lost in a slow 180", 0.0, 1.0, 0.05],
-	["dash_sharp_turn", "Dash: turn speed that kills it (deg/s)", 60.0, 1080.0, 10.0],
-]
 
 
 func _ready() -> void:
@@ -412,7 +390,6 @@ func _ready() -> void:
 	player.melee_used.connect(_on_player_melee)
 	player.released_possessed.connect(_on_player_released)
 	await _boot_step(0.6, 0.63, "menus")
-	_build_tuning_panel()
 	_build_menu()
 	_build_pause_menu()
 	_build_controls()
@@ -527,6 +504,7 @@ const MAP_QUIET_MS := 1200      # no input for this long before a slice (a big b
 const MAP_HURRY_US := 25000    # a slice under the loading screen (Dec 20: was 40 ms, the screen at ~20 fps at best)
 var _map_later := ""            # not "" while the remembered map isn't (all) there
 var _map_token := 0             # counts up when another map is loaded: the work under way stops
+var _roofs_asked := 0           # counts up when the roofs must be felt out again: a search under way stops
 var _map_hurry := false         # somebody is waiting for it
 var _map_go := false            # its worker may make another piece (_tick_map_later, every frame)
 var _map_done := 0.0            # how far it is, 0..1
@@ -710,7 +688,7 @@ func _when_map_ready(go: Callable) -> void:
 		if title_screen != null:
 			title_screen.hold(true)
 		while (_map_later != "" or FxWarmup.busy) and mode == "menu":
-			_map_screen.step(_map_done, "map")
+			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == "menu":
 			await _draw_ahead()
@@ -782,9 +760,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_stop_round_button.visible = _can_stop_round()
 		_switch_side.text = "Switch to the %s" % ("demons" if role == "angel" else "angels")
 		_refresh_mouse()
-	elif event.is_action_pressed("toggle_tuning"):
-		tuning_panel.visible = not tuning_panel.visible
-		_refresh_mouse()
 	elif mode == "practice":
 		if event.is_action_pressed("restart"):
 			start_round()
@@ -797,7 +772,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # The mouse is free whenever a menu or panel is open; otherwise it steers.
 func _any_panel_open() -> bool:
-	return menu_panel.visible or pause_panel.visible or tuning_panel.visible or lobby_panel.visible \
+	return menu_panel.visible or pause_panel.visible or lobby_panel.visible \
 			or (rules_panel != null and rules_panel.visible) or (_solo_popup != null and _solo_popup.visible) \
 			or shrine_panel.visible or chat_edit.visible or (controls_panel != null and controls_panel.visible) \
 			or (wardrobe != null and wardrobe.visible)
@@ -964,8 +939,8 @@ func _fill_shrine_looks() -> void:
 	_shrine_preview.show_outfit(role, worn[role])
 
 
-func near_shrine(pos: Vector3) -> bool:
-	return Vector2(pos.x - SHRINE_POS.x, pos.z - SHRINE_POS.z).length() <= Shrine.RADIUS and absf(pos.y - SHRINE_POS.y) < 2.0
+func near_shrine(pos: Vector3, slack := 0.0) -> bool:
+	return Vector2(pos.x - SHRINE_POS.x, pos.z - SHRINE_POS.z).length() <= Shrine.RADIUS + slack and absf(pos.y - SHRINE_POS.y) < 2.0 + slack
 
 
 # Angels waiting out the hiding period can swap skills anywhere, instantly, with no cooldowns (Ted, Nov 18).
@@ -998,6 +973,7 @@ func _try_open_shrine() -> void:
 	_fill_shrine_looks()
 	_shrine_elapsed = 0.0
 	_shrine_done = false
+	_shrine_waiting = waiting_angel()
 	shrine_panel.visible = true
 	player.velocity = Vector3.ZERO
 	_refresh_mouse()
@@ -1037,8 +1013,24 @@ func _update_shrine(delta: float) -> void:
 		return
 	_shrine_elapsed += delta
 	var waiting := waiting_angel()
-	if not (state == State.HIDING or state == State.HUNTING) or (player.frozen and not waiting) or player.possessed_type != "":
+	if _shrine_waiting and state == State.HUNTING:
+		# (the hunt starts over an angel still picking: what is picked so far is theirs; the host takes it a moment late)
+		for s in 2:   # (caught halfway through changing two skills round: the empty place keeps one they had)
+			if _shrine_pick[s] == "":
+				for id in loadout[role]:
+					if id != "" and not id in _shrine_pick:
+						_shrine_pick[s] = id
+						break
+		if not _shrine_look_pick is Dictionary and Skills.clean_loadout(role, _shrine_pick) == loadout[role]:
+			_close_shrine()
+			return
+		_shrine_done = true
+	elif not (state == State.HIDING or state == State.HUNTING) or (player.frozen and not waiting) or player.possessed_type != "":
 		_close_shrine()
+		return
+	elif not waiting and not near_shrine(player.global_position, 0.5):
+		_close_shrine()
+		_toast("You're no longer at the shrine.", 1.5)
 		return
 	var left := Shrine.SWAP_TIME - _shrine_elapsed
 	if _shrine_done and left <= 0.0:
@@ -1383,11 +1375,25 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 		return   # (another map was loaded meanwhile)
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.set_time_of_day(map_data["time"])
+	graphics.snowed = map_data.get("snowed", false)
 	graphics.set_weather(map_data["weather"])
+	if graphics.snowed:
+		graphics.SnowedLook.cover(world_root)
+	HollowBuildings.WetStreet.light_up(world_root, map_data["pieces"], graphics.quality == 0)
+	_feel_roofs()
 	graphics.set_day_cycle(map_data["cycle"])
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
 	graphics.set_scenery_hell(map_data["backdrop"] in ["hellscape", "lava_swamp"], graphics.SWAMP_LOOK if map_data["backdrop"] == "lava_swamp" else graphics.HELL_LOOK)
 	graphics.set_scenery_ash(map_data["backdrop"] == "ash_day")
+
+
+# Rain and snow stay out of the buildings (roof_map.gd): felt out again for the map and the weather there is now.
+func _feel_roofs() -> void:
+	_roofs_asked += 1
+	var asked := _roofs_asked
+	graphics.set_roofs(null, 0.0)
+	if graphics.WEATHER[graphics.weather]["fall"] != "":
+		RoofMap.feel(self, MAP_HALF, CEILING - 0.05, func(): return asked == _roofs_asked)
 
 
 # Rain leaves about ten puddles about the place (Wife's notes, Nov 21), in the same spots on every screen
@@ -1467,7 +1473,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 	var pos := MapData.vec(p["pos"])
 	match p["type"]:
 		"ground":
-			var gb := GroundBlock.from_piece(p)
+			var gb := GroundBlock.from_piece(p, not terrain.is_empty())   # (on hills a privacy fence is built by Drape.ground, once)
 			gb.position = pos
 			gb.rotation = MapData.rot_rad(p)
 			Drape.ground(gb, gb.transform, terrain)   # (lies on the hills: Dec 2)
@@ -1496,6 +1502,8 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Darkhouse.set_gloom(hb, p.get("gloom", false) == true)   # (Ted, Dec 22: it darkens the day)
 			if p["kind"] == "dance_floor":
 				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
+			if p.has("fire"):
+				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
 			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
 			return hb
 		"model":
@@ -1631,7 +1639,7 @@ func _build_map(sliced := false) -> void:
 	if map_data["weather"] == "snow" and _terrain_h.is_empty():   # (footprints are drawn on a flat floor)
 		var tracks := SnowTracks.new()   # footprints and melted patches in the snow
 		world_root.add_child(tracks)
-		tracks.setup(half)
+		tracks.setup(half, map_data.get("snowed", false))
 	world_root.add_child(SlimeTrail.new())   # (pickles leave a fading slime trail)
 	var cheese := SlimeTrail.new()   # (and the cheese grater a trail of shreds, Dec 3)
 	cheese.shape_type = "cheese_grater"
@@ -1672,7 +1680,7 @@ func _build_map(sliced := false) -> void:
 		past.uv1_world_triplanar = true   # (the floor is centred on the origin, so its pattern carries on unbroken)
 		world_root.add_child(MapBarrier.ground_past(half, past))
 	# Scenery past the walls (hills, the sea, mountains, a city)
-	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE)
+	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE, map_data.get("snowed", false))
 	var far: Node3D = await OffMain.run(scenery, "scenery", true) if sliced else scenery.call()
 	if token != _map_token:
 		far.free()
@@ -1718,7 +1726,12 @@ func _build_map(sliced := false) -> void:
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				world_root.add_child(hb)
 				var hs := HollowBuildings.size(p["kind"]) * bscale
-				structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])
+				if HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:
+					# (a court, corners and all: a circle left them out, and what the scatter put there stood sunk in the floor
+					# a demon stands on top of. Its own shape, not a wider circle: a small map has no room to give away)
+					structures.append([Vector2(pos.x, pos.z), 0.0, Vector2(hs.x, hs.z) * 0.5, Basis.from_euler(MapData.rot_rad(p)).inverse()])
+				else:
+					structures.append([Vector2(pos.x, pos.z), maxf(hs.x, hs.z) * 0.5])
 				# (Ted, Dec 15: a straight lava moat pulled longer: whole sections end to end along its own x, as a wall's
 				# copies are. Its banks meet the next section's exactly; maps without "repeat" are built as before)
 				if p["kind"] == "lava_moat":
@@ -1801,15 +1814,28 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 	var sz := MapData.vec(p.get("size", [4, 0.06, 4]))
 	var body := StaticBody3D.new()
 	body.add_to_group("ice")
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = sz
-	cs.shape = box
-	body.add_child(cs)
 	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = sz
-	mi.mesh = mesh
+	if p.get("oval", false) and not p.has("round"):   # (a pond's: no corners to hide under its banks)
+		var cs := CollisionShape3D.new()
+		var rim := PackedVector3Array()
+		for i in 48:
+			var at := Vector3(cos(TAU * i / 48.0) * sz.x * 0.5, sz.y * 0.5, sin(TAU * i / 48.0) * sz.z * 0.5)
+			rim.append(at)
+			rim.append(at - Vector3(0, sz.y, 0))
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = rim
+		cs.shape = hull
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.5
+		disc.bottom_radius = 0.5
+		disc.height = sz.y
+		disc.radial_segments = 48
+		disc.rings = 1
+		mi.mesh = disc
+		mi.scale = Vector3(sz.x, 1.0, sz.z)
+		body.add_child(cs)
+	else:
+		WaterSheet.lay(body, mi, sz, GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.78, 0.9, 1.0, 0.72)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1825,7 +1851,8 @@ static func make_ice(p: Dictionary) -> StaticBody3D:
 
 # A sheet of water: the ice's shape, but rippling and not slippery (water_sheet.gd).
 static func make_water(p: Dictionary) -> StaticBody3D:
-	return WaterSheet.make(MapData.vec(p.get("size", [4, 0.06, 4])), int(p.get("flow", 0)))
+	var sz := MapData.vec(p.get("size", [4, 0.06, 4]))
+	return WaterSheet.make(sz, int(p.get("flow", 0)), GroundBlock.Outline.plan_of(p, sz) if p.has("round") else null)
 
 
 # A placed light: the light itself (no shadows: lots of them stay cheap), plus, in Creative only, a
@@ -1942,28 +1969,42 @@ func _random_spot(reach := 0.75) -> Vector3:
 		var edge := MAP_HALF - 1.5 - extra
 		var p := Vector2(rng.randf_range(-edge, edge), rng.randf_range(-edge, edge))
 		var ok: bool = (not EDGE.shaped() or EDGE.within(p.x, p.y, 1.5 + extra)) and p.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) > 5.0 + extra 				and p.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) > 3.0 + extra
+		if not ok:
+			continue
 		for st in structures:
-			if ok and p.distance_to(st[0]) < st[1] + extra:
+			if (_by_court(st, p, 0.85 + extra) if st.size() > 2 else p.distance_to(st[0]) < st[1] + extra):
 				ok = false
+				break
+		if not ok:
+			continue
 		for u in used_spots:
-			if ok and p.distance_to(u[0]) < maxf(1.8, reach + u[1]):
+			if p.distance_to(u[0]) < maxf(1.8, reach + u[1]):
 				ok = false
+				break
 		if ok:
-			var y := stand_height(p)
-			if y > ground_height(p) + 0.03 and _attempt < 45:
+			var top := ground_height(p)
+			var y := stand_height(p, top)
+			if y > top + 0.03 and _attempt < 45:
 				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
 			used_spots.append([p, reach])
 			return Vector3(p.x, y, p.y)
-	return Vector3.ZERO
+	return Vector3(0.0, stand_height(Vector2.ZERO), 0.0)   # (no room left: the map's middle, on whatever floor is there)
 
 
-# How far a prop reaches from its middle (half its footprint's diagonal).
+# Is a spot on a court, or nearer than `room` to it? (`court`: its entry in `structures`)
+static func _by_court(court: Array, p: Vector2, room: float) -> bool:
+	var off: Vector2 = p - court[0]
+	var q: Vector3 = (court[3] as Basis) * Vector3(off.x, 0.0, off.y)
+	return absf(q.x) < court[2].x + room and absf(q.z) < court[2].y + room
+
+
+# How far a prop reaches from its middle (half its footprint's diagonal; an umbrella's cloth is wider than its solid: "spread").
 static func _reach(type_name: String) -> float:
 	var d := PropLib.dims(type_name)
-	return Vector2(d.x, d.z).length() * 0.5
+	return maxf(Vector2(d.x, d.z).length() * 0.5, float(PropLib.TYPES[type_name].get("spread", 0.0)))
 
 
-# How high the floor is here: on top of any ground block or sidewalk placed on the map (Wife's notes, Nov 26:
+# How high the floor is here: on top of any ground block, sidewalk or volleyball court placed on the map (Wife's notes, Nov 26:
 # random props were buried in the gravel). Worked out from the map itself, so every screen agrees.
 var _terrain_h := PackedFloat32Array()
 
@@ -1988,22 +2029,49 @@ func terrain_height(at: Vector2) -> float:
 	return Terrain.height_at(map_data["terrain"], _terrain_h, at.x, at.y)
 
 
+# The map's ground blocks, sidewalks and volleyball courts with a flat top, [[piece, size, where, its inverse], ...]: looked through once
+# for each map (load_map brings a new list of pieces).
+var _flats := []
+var _flats_of := []
+
+
+func _flat_tops() -> Array:
+	if not is_same(_flats_of, map_data["pieces"]):
+		_flats_of = map_data["pieces"]
+		_flats = []
+		for p in _flats_of:
+			if p["type"] == "building" and HollowBuildings.VolleyNet.floor_y(p["kind"]) > 0.0:   # (a volleyball court's floor)
+				var court := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+				_flats.append([p, Vector3.ZERO, court, court.affine_inverse()])
+				continue
+			if not p["type"] in ["ground", "sidewalk"]:
+				continue
+			var xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
+			if (xf.basis * Vector3.UP).y < 0.9:
+				continue   # (tipped over on its side: no flat top to stand on)
+			_flats.append([p, MapData.vec(p["size"]) if p.has("size") else Vector3(2.0, 0.18, 6.0), xf, xf.affine_inverse()])
+	return _flats
+
+
 func ground_height(at: Vector2) -> float:
 	var top := terrain_height(at)
-	for p in map_data["pieces"]:
-		if not p["type"] in ["ground", "sidewalk"]:
+	for f in _flat_tops():
+		var p: Dictionary = f[0]
+		if p["type"] == "building":   # (a volleyball court's floor)
+			var on: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
+			if HollowBuildings.VolleyNet.on_floor(p["kind"], Vector2(on.x, on.z)):
+				top = maxf(top, (f[2] * Vector3(on.x, HollowBuildings.VolleyNet.floor_y(p["kind"]), on.z)).y)
 			continue
-		var sz := MapData.vec(p["size"]) if p.has("size") else Vector3(2.0, 0.18, 6.0)
-		var xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
-		var local := xf.affine_inverse() * Vector3(at.x, 0.0, at.y)
-		var up := xf.basis * Vector3.UP
-		if up.y < 0.9:
-			continue   # (tipped over on its side: no flat top to stand on)
+		var sz: Vector3 = f[1]
+		var xf: Transform3D = f[2]
+		var local: Vector3 = f[3] * Vector3(at.x, 0.0, at.y)
 		var margin := maxf(0.3, float(p.get("edge", 0.0)) + float(p.get("smooth", 0.0)) * 0.5)   # (a ragged edge slopes away: Dec 2; smoothing rounds corners)
 		if GroundBlock.RunBend.bends(p):
 			if not GroundBlock.RunBend.covers(p, Vector2(local.x, local.z), margin):
 				continue
 		elif absf(local.x) > sz.x * 0.5 - margin or absf(local.z) > sz.z * 0.5 - margin:
+			continue
+		elif GroundBlock.Outline.on(p) and not GroundBlock.Outline.covers(p, sz, Vector2(local.x, local.z), margin):   # (round corners, a side cropped)
 			continue
 		if p.has("cells"):   # (a hole cut in the block: nothing to stand on there)
 			var cell := float(p.get("cell", 1.0))
@@ -2019,8 +2087,10 @@ func ground_height(at: Vector2) -> float:
 # ...and where somebody stands there. Swamp land's lava is walked on, so wherever the land lies lower it is the floor (every
 # corner of the land's grid raised to it, as in Terrain._collide). Dec 22: half the random props on swamp land lay in the
 # lava, some out of sight, and a demon copying one stood on top.
-func stand_height(at: Vector2) -> float:
-	var top := ground_height(at)
+# (`top`: the ground's height there, if it is known)
+func stand_height(at: Vector2, top := -INF) -> float:
+	if top == -INF:
+		top = ground_height(at)
 	if not _terrain_h.is_empty() and map_data["terrain"]["biome"] == "swamp":
 		top = maxf(top, Terrain.height_at(map_data["terrain"], _terrain_h, at.x, at.y, float(map_data["terrain"].get("water", -INF))))
 	return top
@@ -2235,7 +2305,30 @@ func _apply_own_look(tries := 0) -> void:
 var round_theme := "hunt"
 
 
-var _next_seed := 0   # the next practice round's, already picked (_map_work); 0: not
+var _next_seed := 0   # the next round's, already picked (_map_work, _next_props); 0: not
+var _ahead_of := []   # what a round with it lays out, worked out for...
+var _ahead_for := []  # ...[PLACED_PROPS, the seed]
+
+
+# The seed the round starting now gets: the one its props were made ahead for, if there is one.
+func take_seed() -> int:
+	var s := _next_seed if _next_seed != 0 else randi()
+	_next_seed = 0
+	return s
+
+
+# What the next round lays out, [[kind, ...], ...], for PropsAhead.tick. Its seed is picked here, unless it will come from
+# the host. The same list until the map or the seed changes.
+func _next_props() -> Array:
+	if net != null and not net.is_host:
+		return PLACED_PROPS
+	if _next_seed == 0:
+		_next_seed = randi()
+	if _ahead_for.is_empty() or not is_same(_ahead_for[0], PLACED_PROPS) or _ahead_for[1] != _next_seed:
+		_ahead_for = [PLACED_PROPS, _next_seed]
+		_ahead_of = PLACED_PROPS + _scattered(_next_seed)
+	return _ahead_of
+
 
 # The kinds of props (and bots) a round with this seed scatters, [[kind], ...]: the same draws as _reset_round_props and
 # start_round, nothing made. Only to have them made ahead: a wrong guess would cost a moment, nothing else.
@@ -3600,7 +3693,6 @@ func _show_menu(message: String) -> void:
 	menu_panel.visible = true
 	pause_panel.visible = false
 	lobby_panel.visible = false
-	tuning_panel.visible = false
 	blind_rect.visible = false
 	center_label.text = ""
 	_refresh_mouse()
@@ -3875,6 +3967,7 @@ func test_map_from_editor(map: Dictionary) -> void:
 
 
 func back_to_editor() -> void:
+	player.end_linger(false)   # (still watching a blast: its end would show the body again, in the map being built)
 	# (Ted, Dec 1: "When an instrument is playing in test mode and it goes back to creative, the instrument stays
 	# playing and there's no way to turn it off": whatever we were disguised as was only hidden, still playing)
 	PropAnims.BandPlayer.stop_all()
@@ -3999,6 +4092,7 @@ func _apply_round_environment() -> void:
 	var c := GameRules.cycle_for(int(map_data["cycle"]))
 	if w != graphics.weather:
 		graphics.set_weather(w)
+		_feel_roofs()   # (rain the rules asked for stays out of the buildings too)
 	if t != graphics.time_of_day:
 		graphics.set_time_of_day(t)
 	if float(c) != graphics.day_cycle:
@@ -4006,8 +4100,9 @@ func _apply_round_environment() -> void:
 
 
 func start_round() -> void:
-	_reset_round_props(_next_seed if _next_seed != 0 else randi())
-	_next_seed = 0
+	if shrine_panel.visible:
+		_close_shrine()   # (what is picked in it was for the round, and the side, before)
+	_reset_round_props(take_seed())
 	_looks_worn = true
 	_pick_round_looks()
 	SetBonuses.set_active(SetBonuses.compute([[role, player.outfits[role]]]))   # (practice: only our own outfit wears a set)
@@ -4387,7 +4482,7 @@ func _process(delta: float) -> void:
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not (editor != null and (editor.active() or editor.testing))
 	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY)
 	if state == State.LOBBY and _map_screen == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
-		PropsAhead.tick(PLACED_PROPS)
+		PropsAhead.tick(_next_props())
 	_tick_views()
 	if _blind_after_linger and player.linger_left <= 0.0:
 		_blind_after_linger = false
@@ -4532,6 +4627,8 @@ func online_scoreboard(rows: Array) -> void:
 
 
 func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: String, seconds: float) -> void:
+	if shrine_panel.visible:
+		_close_shrine()
 	_reset_round_props(seed_value)
 	_apply_round_environment()
 	Sfx.heal_bus(true)
@@ -4662,6 +4759,8 @@ func online_affected(target: Vector3, hatred_drain: float, lockout: float, label
 
 func online_you_were_caught(pos: Vector3, by_name := "") -> void:
 	var view: Transform3D = player.pivot.global_transform   # (where you were looking from when it happened)
+	if shrine_panel.visible:
+		_close_shrine()   # (a demon's skills in it)
 	role = "angel"
 	player.set_role("angel")
 	powerups.forget_other_team("angel")
@@ -4727,6 +4826,7 @@ func online_back_to_lobby() -> void:
 	if round_root:
 		round_root.free()
 		round_root = null
+	player.end_linger(false)
 	player.frozen = true
 	online_lobby(lobby_names, "lobby")
 	if _pick_round_looks():
@@ -4807,7 +4907,7 @@ func _on_animate(n: int) -> void:
 		if net:
 			net.on_local_animate(n)
 	elif PropAnims.is_explosive(player.possessed_type) and (state == State.HIDING or state == State.HUNTING):
-		get_tree().create_timer(PropAnims.FUSE_TIME).timeout.connect(_practice_kaboom)
+		get_tree().create_timer(PropAnims.FUSE_TIME).timeout.connect(_practice_kaboom.bind(player.rocket_serial))
 	elif PropAnims.is_rocket(player.possessed_type) and (state == State.HIDING or state == State.HUNTING):
 		get_tree().create_timer(PropAnims.ROCKET_TIME).timeout.connect(_practice_rocket.bind(player.possessed_type, player.rocket_serial))
 
@@ -4893,8 +4993,9 @@ func _firework_break(at: Vector3, pattern: int, cols: Array, big: float, seed_v:
 	_play_at(PropAnimSounds.get_sound("fuse"), at, 1.3, 2.0)        # and the sparks fizzing as they fall
 
 
-func _practice_kaboom() -> void:
-	if mode != "practice" or not player.fuse_lit or not (state == State.HIDING or state == State.HUNTING):
+# (`serial`: goes up by one with every new form, so an old fuse, from before a restart, sets nothing off)
+func _practice_kaboom(serial: int) -> void:
+	if mode != "practice" or not player.fuse_lit or player.rocket_serial != serial or not (state == State.HIDING or state == State.HUNTING):
 		return
 	var pos := player.global_position
 	var view: Transform3D = player.pivot.global_transform
@@ -5082,7 +5183,10 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				"until": _now() + flight[1] + fl, "r": fr}
 			print("[decider] hellfire lit")
 			if GameRules.splashes() > 0:
-				get_tree().create_timer(flight[1]).timeout.connect(func(): _fire_splash(user_key, spot))
+				var during := _round_id()
+				get_tree().create_timer(flight[1]).timeout.connect(func():
+					if during == _round_id():
+						_fire_splash(user_key, spot))
 		"pour":
 			# (the first puddle now, the rest as they move: _check_pools)
 			_pours[user_key] = {"node": user, "until": _now() + Skills.pour_time(), "last": Vector3.INF, "n": 0}
@@ -5164,12 +5268,13 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			if c == null:
 				_boot_prop(user, dir, Skills.KICK_RANGE, PROP_KICK)   # nothing to kick but the furniture
 				return
+			var hit_at: Vector3 = c.global_position   # (a last hit moves them to the angels' start at once)
 			if c.take_hit(roundi(Skills.KICK_DAMAGE * GameRules.f("kick_damage")), user):
 				user.confirm_hit()
 				var away := Vector3(dir.x, 0.0, dir.z).normalized()
 				var land := ground_below(c.global_position + away * Skills.KICK_PUSH * GameRules.f("kick_push") + Vector3.UP * 1.0, [c] + props + demon_targets())
 				_affect_demon(c, land, 0.0, 0.0, "KICKED!")
-				broadcast_fx("kick", [c.global_position + Vector3.UP * 0.6])
+				broadcast_fx("kick", [hit_at + Vector3.UP * 0.6])
 				print("[decider] holy kick sent a demon flying")
 		"stomp":
 			# Hurts every demon around where it landed: most in the middle, more from higher up.
@@ -5336,10 +5441,11 @@ func online_neutralized() -> void:
 func _word_fx(from: Vector3, span: Vector3) -> void:
 	var parent := _fx_parent()
 	var steps := 14
+	var puffs := parent.create_tween()   # (the round's: over with it)
 	for i in steps:
 		var at := from + span * (float(i + 1) / steps)
-		get_tree().create_timer(i * 0.018).timeout.connect(func():
-			Effects.puff(parent, at, Color(1.0, 0.95, 0.65, 0.55), 0.9 + i * 0.05))
+		puffs.tween_callback(func(): Effects.puff(parent, at, Color(1.0, 0.95, 0.65, 0.55), 0.9 + i * 0.05))
+		puffs.tween_interval(0.018)
 	if _word_voice == null:
 		# A short, bright "HAH!" of a choir: a few voices on a major chord, a quick swell and decay.
 		_word_voice = Sfx.voice([[392, 392, 0.32, 1.0, 0.0]], 0.3, 0.5, 0.01, 0.15)
@@ -5494,6 +5600,11 @@ func _vacuum_minions(center: Vector3, reach := -1.0) -> void:
 				net._minion_gone(owner, true)
 
 
+# Which round this is (0: none), for what goes off a while after it is thrown: not into the next round.
+func _round_id() -> int:
+	return round_root.get_instance_id() if is_instance_valid(round_root) else 0
+
+
 # Host / practice: a Hellfire hit the ground and splashes: smaller blobs of fire hop out of the first pool
 # and light their own pools nearby (Ted, Nov 18). How many is a setting.
 func _fire_splash(owner: int, spot: Vector3) -> void:
@@ -5559,7 +5670,10 @@ func _vacuum_pulse(center: Vector3, seen: Dictionary, n: int, id: int, was: bool
 	if n > 0 and caught != was:
 		broadcast_fx("vortex_caught", [id, caught])
 	if (n + 1) * Skills.VACUUM_PULSE < Skills.vacuum_time() - 0.05:
-		get_tree().create_timer(Skills.VACUUM_PULSE).timeout.connect(func(): _vacuum_pulse(center, seen, n + 1, id, caught))
+		var during := _round_id()
+		get_tree().create_timer(Skills.VACUUM_PULSE).timeout.connect(func():
+			if during == _round_id():
+				_vacuum_pulse(center, seen, n + 1, id, caught))
 	return caught
 
 
@@ -7532,51 +7646,6 @@ func _ping_color(ms: int) -> Color:
 	return Color(1.0, 0.5, 0.4)
 
 
-func _build_tuning_panel() -> void:
-	tuning_panel = PanelContainer.new()
-	tuning_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	tuning_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	tuning_panel.position += Vector2(-16, 60)
-	tuning_panel.visible = false
-	hud_layer.add_child(tuning_panel)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 340
-	tuning_panel.add_child(box)
-	var title := Label.new()
-	title.text = "Movement tuning (F1 to close)\nApplies to both teams, only on your computer"
-	box.add_child(title)
-	for row in TUNING_SLIDERS:
-		var key: String = row[0]
-		var lbl := Label.new()
-		box.add_child(lbl)
-		var slider := HSlider.new()
-		slider.min_value = row[2]
-		slider.max_value = row[3]
-		slider.step = row[4]
-		slider.value = player.tuning[key]
-		slider.value_changed.connect(func(v): _on_tuning_changed(key, v))
-		box.add_child(slider)
-		_tuning_rows[key] = [slider, lbl, row[1]]
-		_on_tuning_changed(key, slider.value)
-	var reset := Button.new()
-	reset.text = "Reset to defaults"
-	reset.pressed.connect(_reset_tuning)
-	box.add_child(reset)
-
-
-func _on_tuning_changed(key: String, value: float) -> void:
-	if not _tuning_defaults.has(key):
-		_tuning_defaults[key] = player.tuning[key]
-	player.tuning[key] = value
-	var row: Array = _tuning_rows[key]
-	row[1].text = "%s: %s" % [row[2], str(snappedf(value, 0.01))]
-
-
-func _reset_tuning() -> void:
-	for key in _tuning_defaults:
-		_tuning_rows[key][0].value = _tuning_defaults[key]
-
-
 func _build_sounds() -> void:
 	Sfx.setup_bus()
 	# (synthesized on a worker: 0.3 s the loading screen stood still for, Dec 20)
@@ -7808,6 +7877,7 @@ func _update_hud(delta: float) -> void:
 		hurt_rect.color = Color(1.0, 0.45, 0.05, maxf(hurt_rect.color.a, 0.18 + sin(Time.get_ticks_msec() * 0.02) * 0.05))
 	else:
 		hurt_rect.color = Color(0.9, 0.05, 0.05, hurt_rect.color.a)
+	hurt_rect.visible = hurt_rect.color.a > 0.0   # (a see-through one is still blended over the whole screen)
 
 	_hitmarker_time -= delta
 	# (Dec 9 night, frame cost: theme overrides only when the mark changes; re-adding them every frame made the
@@ -7853,11 +7923,11 @@ func _update_hud(delta: float) -> void:
 	elif role == "demon" and player.look_target_type != "" and in_game:
 		# (clicking makes you a copy; only the Possess skill takes over the real thing: Wife's notes, Nov 21)
 		var what := PropLib.label(player.look_target_type)
-		hint_label.text = "Click: become a copy of the %s" % what
+		var line := "Click: become a copy of the %s" % what
 		if loadout.get("demon", []).has("possess"):
 			var slot: int = loadout["demon"].find("possess")
-			hint_label.text += "
-%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
+			line += "\n%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
+		hint_label.text = line   # (set once: set twice a frame, the label was laid out again every frame)
 	elif player.door_hint != "" and in_game:
 		hint_label.text = "%s: %s the door" % [Keybinds.key_name("animate"), player.door_hint]
 	elif PowerLinks.hint != "" and in_game:
