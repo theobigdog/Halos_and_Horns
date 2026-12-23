@@ -263,6 +263,8 @@ func set_role(new_role: String) -> void:
 	flying = false
 	skill_lock = 0.0
 	skill_cd.clear()
+	stunned = 0.0
+	_struck_down = false
 	melee_cd = 0.0
 	clear_dash()
 	_pull_time = 0.0
@@ -330,6 +332,9 @@ func _apply_form() -> void:
 	_rocket_left = 0.0
 	_rocket_burn = 0.0
 	rocket_serial += 1   # (a new form: whatever rocket was in the air is called off)
+	if _cam_glide and _cam_glide.is_running():
+		_cam_glide.kill()   # (it was on its way to the last form's height; how high it goes now: _apply_camera)
+		pivot.position = Vector3.ZERO
 	for child in visual_root.get_children():
 		child.queue_free()
 	_ghost_on = false   # a new look: (still invisible?) the next frame makes it ghostly again
@@ -2065,6 +2070,9 @@ var _hang_walk := false   # the walking keys have been let go since
 var _hang_fly := false    # ...and the flying key
 
 
+var _cam_glide: Tween     # the camera on its way into a prop just possessed
+
+
 # The host / practice game approved a possession: we ARE that prop now, exactly
 # where it stood. No puff: possessing is meant to be sneaky.
 func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -> void:
@@ -2087,8 +2095,8 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	# And glide the camera over to the new prop instead of jumping there.
 	var cam_to := pivot.position
 	pivot.global_position = cam_from
-	var tw := create_tween()
-	tw.tween_property(pivot, "position", cam_to, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_cam_glide = create_tween()
+	_cam_glide.tween_property(pivot, "position", cam_to, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	form_changed.emit()
 
 
