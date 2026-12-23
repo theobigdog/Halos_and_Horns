@@ -152,6 +152,8 @@ var _preview_kind := ""
 var _ext_axis := 0             # pulling a tab: 0 = along the row, 1 = across (floors)
 var _ext_side := 1
 const EditorRun = preload("res://scripts/editor_run.gd")
+const EditorOutline = preload("res://scripts/editor_outline.gd")
+var outline := EditorOutline.new()   # round corners, and a side cropped off (Dec 22)
 var run := EditorRun.new()     # an edging or border being pulled round corners: straight, mitered, curved (Ted, Dec 21)
 var _corner_row: HBoxContainer
 var _radius_row: HBoxContainer
@@ -1061,7 +1063,10 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 	else:
 		p[key] = value
 	map["pieces"][i] = _cleaned_piece(p)
-	_refresh_piece(i)
+	if i == selected and outline.pulling:   # (the round corners' slider in hand: roughly until it is let go)
+		_refresh_pulled(i)
+	else:
+		_refresh_piece(i)
 	if i == selected and key in SHARE_KEYS:
 		# the same look / colour / light setting on every selected piece of the same kind
 		for m in members:
@@ -1079,7 +1084,7 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 # ---- Locked pieces (Sara, Dec 13: "after you place a structure it can be locked in place and not accidentally
 # moved"). Piece key "locked" (MapData.clean keeps it, so building together shares it); only Creative reads it.
 
-const LOCK_KEYS := ["pos", "rot", "size", "scale", "repeat", "repeat2"]
+const LOCK_KEYS := ["pos", "rot", "size", "scale", "repeat", "repeat2", "crop"]
 
 
 func is_locked(i: int) -> bool:
@@ -1724,10 +1729,12 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 			var rel: Vector3 = Vector3(hit.x, start.y, hit.z) - fixed
 			var lat := rel.dot(sdir)
 			var min_len := maxf(step, 0.3 if p["type"] == "sidewalk" else 0.1)
-			var length := clampf(snappedf(rel.dot(dir), step), min_len, 200.0)
+			var past := EditorOutline.beyond(_drag_piece, ai, _ext_side)   # (what a crop took off this side stays off it)
+			min_len = maxf(min_len, EditorOutline.least(_drag_piece, ai))
+			var length := clampf(snappedf(rel.dot(dir), step) + past, min_len, 200.0)
 			var gcell := float(_drag_piece.get("cell", 1.0)) if _drag_piece.has("cells") else 0.0
 			if gcell > 0.0:   # (a shaped ground block grows and shrinks by whole squares: Dec 2)
-				length = clampf(roundf(length / gcell) * gcell, gcell, 200.0)
+				length = clampf(roundf(length / gcell) * gcell, ceilf(min_len / gcell - 0.001) * gcell, 200.0)
 			var soft_kind: String = GroundBlock.kind_of(_drag_piece)
 			if soft_kind == GroundBlock.BOOKS:   # (a row of books: 5 cm a step, never shorter than it is deep, a few metres at most)
 				length = clampf(snappedf(rel.dot(dir), minf(step, 0.05)), GroundBlock.BookRow.DEPTH.y + 0.01, GroundBlock.BookRow.MAX_RUN)
@@ -1769,7 +1776,7 @@ func drag_update(ray_from: Vector3, ray_dir: Vector3, mouse_pos: Vector2) -> voi
 				_say("%s: %.1f m, then round the corner %.1f m more. Let go to finish (then pull the new end's tab to carry on), Esc to cancel." % [piece_name(p), length, run], 999.0)
 			else:
 				_clear_corner()
-				_say("%s: %.1f m long%s. Let go to finish, Esc to cancel." % [piece_name(p), length, ". Swing out to the side to turn a corner" if _slab_end(_drag_piece, _ext_axis) else ""], 999.0)
+				_say("%s: %.1f m long%s. Let go to finish, Esc to cancel." % [piece_name(p), length - maxf(EditorOutline.least(_drag_piece, ai) - 0.1, 0.0), ". Swing out to the side to turn a corner" if _slab_end(_drag_piece, _ext_axis) else ""], 999.0)
 		"rotate":
 			var amount := (mouse_pos.x - _drag_mouse.x) * 0.5
 			if snap:
@@ -2517,8 +2524,10 @@ func _slab_tabs(p: Dictionary) -> Array:
 			var at: Vector2 = EditorRun.RunBend.end(p, s)[0]
 			ends.append([2, s, xf * Vector3(at.x, 0, at.y) + lift])
 		return ends
-	return [[2, 1, xf * Vector3(sz.x * 0.5, 0, 0) + lift], [2, -1, xf * Vector3(-sz.x * 0.5, 0, 0) + lift],
-			[3, 1, xf * Vector3(0, 0, sz.z * 0.5) + lift], [3, -1, xf * Vector3(0, 0, -sz.z * 0.5) + lift]]
+	var e := EditorOutline.edges(p)   # (what a crop left of it)
+	var em := e.get_center()
+	return [[2, 1, xf * Vector3(e.end.x, 0, em.y) + lift], [2, -1, xf * Vector3(e.position.x, 0, em.y) + lift],
+			[3, 1, xf * Vector3(em.x, 0, e.end.y) + lift], [3, -1, xf * Vector3(em.x, 0, e.position.y) + lift]]
 
 
 # ---- curbs' pull tabs (RL 27 note 5: "add green and blue adjustment spheres to all curb structures, so I can
@@ -2586,6 +2595,8 @@ func _curb_stretch(ray_from: Vector3, ray_dir: Vector3, snap: bool) -> void:
 func _slab_end(p: Dictionary, axis_index: int) -> bool:
 	if EditorRun.RunBend.bends(p):
 		return axis_index == 2
+	if GroundBlock.Outline.on(p):   # (nothing square to put a corner piece against)
+		return false
 	var sz := MapData.vec(p["size"])
 	return (sz.x >= sz.z * 0.95) if axis_index == 2 else (sz.z >= sz.x * 0.95)
 
@@ -2778,7 +2789,8 @@ func _trim_local(p: Dictionary) -> Array:
 		return []
 	if p["type"] == "ground":
 		var g := MapData.vec(p["size"])
-		return [Vector3(-g.x * 0.5, 0, -g.z * 0.5), Vector3(g.x * 0.5, g.y, g.z * 0.5)]
+		var ge := EditorOutline.edges(p)
+		return [Vector3(ge.position.x, 0, ge.position.y), Vector3(ge.end.x, g.y, ge.end.y)]
 	if p["type"] != "model":
 		return []
 	var sc := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
@@ -2796,6 +2808,8 @@ func _trimmed(p: Dictionary, want: Array) -> Dictionary:
 	var c: Vector3 = b.inverse() * (Vector3(want[1], 0, want[3]) - pos)
 	var lo := Vector3(minf(a.x, c.x), 0, minf(a.z, c.z))
 	var hi := Vector3(maxf(a.x, c.x), 0, maxf(a.z, c.z))
+	if p["type"] == "ground" and GroundBlock.Outline.on(p):
+		return EditorOutline.trimmed(q, lo, hi)
 	if p["type"] == "ground":
 		var g := MapData.vec(p["size"])
 		var mid := pos + b * ((lo + hi) * 0.5)
@@ -4194,6 +4208,8 @@ func _pull_ms(p: Dictionary, step: float) -> float:
 	var size := MapData.vec(p["size"])
 	var ragged := float(p.get("edge", 0.0)) > 0.0
 	var ms := size.x * size.z * 0.11 if ragged or float(p.get("smooth", 0.0)) > 0.0 else 0.0
+	if p.has("round") or p.has("crop"):   # (cut along its outline: Dec 22)
+		ms = ms * 1.8 + 6.0
 	if step > 0.0:
 		ms += 0.6 * pow(size.x * size.z / (step * step), 0.7) * (3.5 if ragged else 1.0)
 	return ms
@@ -5172,6 +5188,7 @@ func _build_ui() -> void:
 	_build_shop_row()
 	_rows["look"] = look_row
 	_build_shape_row()
+	outline.build(self, _inspector)
 	var grow := HBoxContainer.new()
 	_group_label = _label(grow, "")
 	_group_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6288,6 +6305,7 @@ func _sync_inspector() -> void:
 		_car_lights.visible = t == "model" and Models.is_car(p["model"])   # (windows and pads have no car lights)
 		_car_lights.set_pressed_no_signal(p.get("lights", false))
 	_sync_shape_row(p)
+	outline.sync(p)
 	_rows["light"].visible = t == "light"
 	_rows["effect"].visible = t == "effect"
 	if t == "effect":
@@ -7560,6 +7578,13 @@ func _paint_at(at: Vector2) -> void:
 				if under[z * nx + x]:
 					grid[z][x] = 0
 	else:
+		var own: bool = GroundBlock.Outline.on(p)   # (round corners or a crop go by the block's size: it doesn't grow under the brush)
+		if own and (x0 < 0 or z0 < 0 or x1 >= nx or z1 >= nz):
+			_say("A piece with round corners or a crop doesn't grow past its edge: pull its tabs, or set those to 0 first.", 4.0)
+			x0 = maxi(x0, 0)
+			z0 = maxi(z0, 0)
+			x1 = mini(x1, nx - 1)
+			z1 = mini(z1, nz - 1)
 		var gx0 := mini(0, x0)
 		var gz0 := mini(0, z0)
 		var gx1 := maxi(nx - 1, x1)
@@ -7590,6 +7615,8 @@ func _paint_at(at: Vector2) -> void:
 			nz = nnz
 		for q in pts:
 			for o in tip:
+				if own and (q.y + o.y < 0 or q.y + o.y >= nz or q.x + o.x < 0 or q.x + o.x >= nx):
+					continue
 				grid[q.y + o.y][q.x + o.x] = 1
 	_set_grid(p, grid, cell, size.y)
 
@@ -7608,7 +7635,7 @@ func _set_grid(p: Dictionary, grid: Array, cell: float, thick: float) -> void:
 func _paint_end() -> void:
 	_painting = false
 	_diary("painting lets go", true)
-	if selected < 0 or not piece(selected).has("cells"):
+	if selected < 0 or not piece(selected).has("cells") or GroundBlock.Outline.on(piece(selected)):
 		_sync_inspector()
 		_after_change()
 		return
