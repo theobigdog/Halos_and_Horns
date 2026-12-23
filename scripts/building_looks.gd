@@ -121,6 +121,8 @@ static func names(kind: String) -> Array:
 		return []   # (built the same whatever the look)
 	if kind in HB.PowerTriggers.KINDS:
 		return POWER_MEDIEVAL if kind.ends_with("_medieval") else POWER_MODERN
+	if kind in HB.Trees.EVERGREEN:
+		return []   # (the seasons pass them by)
 	if kind in HB.TREES:   # (seasons, or which fire an evil tree burns with)
 		return HB.Trees.EvilFlora.LOOKS if HB.Trees.EvilFlora.TREES.has(kind) else HB.Trees.LOOKS
 	if kind in HB.WATERFALLS:   # (clear, glacier, heavenly, lava)

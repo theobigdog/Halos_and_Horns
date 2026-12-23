@@ -213,6 +213,8 @@ const LANTERN_STYLED := ["halloween/lantern_hanging", "halloween/post_lantern", 
 
 
 static func styles(id: String) -> Array:
+	if id == "city/car_wreck_burnt":
+		return []   # (burnt down to the metal: no paint left to choose)
 	if id.begins_with("city/car_") and has(id):
 		return _script_for(id).paint_names()
 	if id.begins_with("furniture/rug_") and has(id):

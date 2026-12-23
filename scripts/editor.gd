@@ -601,6 +601,8 @@ func _fill_looks(t: String) -> void:
 		kind = "building:" + str(piece(selected).get("kind", ""))   # (each kind's own names: HollowBuildings.look_names)
 	if kind == "model" and load("res://scripts/refined_trees.gd").BUILDERS.has(str(piece(selected).get("model", ""))):
 		kind = "model_tree"   # (cut and dead trees: tree looks, not wear)
+	elif kind == "model" and load("res://scripts/refined_city.gd").PIECES.has(str(piece(selected).get("model", ""))):
+		kind = "model_road"   # (the street pieces wear only their own marks: no choice)
 	if kind == _looks_for:
 		return
 	_looks_for = kind
@@ -613,6 +615,7 @@ func _fill_looks(t: String) -> void:
 		"bouncy_super": names = Bouncy.skin_names("super")
 		"ground": names = GroundBlock.KINDS.values()
 		"model_tree": names = load("res://scripts/refined_trees.gd").LOOK_NAMES
+		"model_road": names = []
 		_:
 			if kind.begins_with("building:"):
 				# (Ted, Dec 14: what each look IS, "Cream, green shutters", "Hellish: Soul Exchange"..., not "Colors 1..4";
@@ -6218,6 +6221,8 @@ func _sync_inspector() -> void:
 		_fringe_check.visible = Models.is_rug(p["model"])
 		_fringe_check.set_pressed_no_signal(p.get("fringe", true) != false)
 		_rows["color"].visible = p.has("color") or Models.TownFronts.is_town(p["model"])   # (styles do this job better for rugs and cars; an older map's tint can still be changed)
+	elif t == "model" and Models.is_car(p["model"]):   # (the burnt wreck: it takes no paint)
+		_rows["color"].visible = p.has("color")
 	var shop: bool = t == "model" and Models.TownFronts.is_shop(p["model"])
 	var town: bool = t == "model" and Models.TownFronts.is_town(str(p.get("model", "")))
 	_windows_row.visible = town
