@@ -783,7 +783,11 @@ void fragment() {
 	float a = smoothstep(0.7, 1.0, r) * pow(clamp((1.6 - r) / 0.6, 0.0, 1.0), 2.0);
 	// faint rays turning slowly
 	float rays = 0.75 + 0.25 * sin(st.y * 6.28318 * 24.0 + TIME * 0.4);
-	ALBEDO = pow(glow_col, vec3(2.2)) * a * rays * 0.35;
+	vec3 lit = pow(glow_col, vec3(2.2)) * a * rays * 0.35;
+	// (still light only added, the same in the game. Its alpha follows its brightness: at 1 the Wardrobe's card, which has no
+	// background, came out with a black disc round the window. Added light counts its alpha twice there, hence the root)
+	ALPHA = sqrt(clamp(max(lit.r, max(lit.g, lit.b)), 0.0001, 1.0));
+	ALBEDO = lit / ALPHA;
 }
 """
 
