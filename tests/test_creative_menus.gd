@@ -234,18 +234,33 @@ func _run() -> void:
 	var GG = GroundBlock.GrassGrowth
 	var gri: int = ed.place("ground:grass", Vector3(-60, 0, -60))
 	ed.select(gri)
-	check(ed._rows["grass_grow"].visible and int(ed._grow_slider.value) == GG.LAWN and ed._grow_slider.max_value == GG.MOST,
-			"grass has a Growth slider, at the lawn (%d of %d)" % [int(ed._grow_slider.value), GG.MOST])
+	# (Dec 22: the kempt lawn has a stop of its own among them, so the slider's places aren't the stored numbers any more)
+	check(ed._rows["grass_grow"].visible and GG.at_stop(int(ed._grow_slider.value)) == GG.LAWN and ed._grow_slider.max_value == GG.STOPS.size() - 1,
+			"grass has a Growth slider, at the lawn (%d of %d)" % [int(ed._grow_slider.value), GG.STOPS.size() - 1])
 	check(GG.words(0).begins_with("Moss") and GG.words(GG.MOST).contains("wildflowers"), "...its ends say moss and wildflowers (%s / %s)" % [GG.words(0), GG.words(GG.MOST)])
 	ed._grow_slider.value = 0
-	check(int(ed.map["pieces"][gri].get("grow", -1)) == 0 and ed.nodes[gri].find_children("*", "MultiMeshInstance3D", true, false).size() >= 1, "...moved to moss, the map keeps it and the block has its cushions")
-	ed._grow_slider.value = GG.MOST
+	check(int(ed.map["pieces"][gri].get("grow", -1)) == 0 and ed.nodes[gri].find_children("*", "MultiMeshInstance3D", true, false).is_empty(), "...moved to moss, the map keeps it and nothing stands on the block (no domes: Dec 22)")
+	ed._grow_slider.value = GG.stop_of(GG.MOST)
 	check(int(ed.map["pieces"][gri].get("grow", -1)) == GG.MOST, "...and to the top")
 	ed.undo()
-	check(not ed.map["pieces"][gri].has("grow") and int(ed._grow_slider.value) == GG.LAWN, "...one Ctrl+Z takes the whole drag back, to the lawn")
+	check(not ed.map["pieces"][gri].has("grow") and GG.at_stop(int(ed._grow_slider.value)) == GG.LAWN, "...one Ctrl+Z takes the whole drag back, to the lawn")
 	ed._grow_slider.value = 3
-	ed._grow_slider.value = GG.LAWN
+	ed._grow_slider.value = GG.stop_of(GG.LAWN)
 	check(not ed.map["pieces"][gri].has("grow"), "...and back at the lawn the key is gone again (an old map's lawn)")
+	# a kempt lawn, like a golf course (Dec 22): a stop on the slider, and its own entry in the palette
+	ed._grow_slider.value = GG.stop_of(GG.KEMPT)
+	check(int(ed.map["pieces"][gri].get("grow", -1)) == GG.KEMPT and ed.nodes[gri].find_children("*", "MultiMeshInstance3D", true, false).is_empty()
+			and str(ed._grow_slider.get_meta("said").text).contains("Kempt lawn"), "a kempt lawn is a stop on the slider: nothing stands up out of it (%s)" % ed._grow_slider.get_meta("said").text)
+	check(int(MapData.clean({"pieces": [ed.map["pieces"][gri]]})["pieces"][0].get("grow", -1)) == GG.KEMPT, "...kept in the map")
+	check(range(GG.STOPS.size()).all(func(i: int) -> bool: return GG.stop_of(GG.at_stop(i)) == i) and GG.STOPS.filter(func(g: int) -> bool: return g != GG.KEMPT) == range(GG.MOST + 1),
+			"...and every other place on it still stores the number it always did, in order")
+	ed._grow_slider.value = GG.stop_of(GG.LAWN)
+	var kempt: String = "ground:" + GG.PRESET
+	for word in ["lawn", "golf"]:
+		check(ed._palette_buttons.any(func(e): return e[4] == kempt and word in e[1]), "typing \"%s\" in the palette finds it" % word)
+	var ki: int = ed.place(kempt, Vector3(-60, 0, -40))
+	check(GroundBlock.kind_of(ed.map["pieces"][ki]) == "grass" and int(ed.map["pieces"][ki].get("grow", -1)) == GG.KEMPT and FileAccess.file_exists("res://assets/thumbs/ground_%s.png" % GG.PRESET),
+			"...and placed from there it is the one grass, set to it, with a picture in the palette")
 	# (Dec 21: resized with the mouse it never grows past what the map keeps, 200 m, even while pulled)
 	ed.set_value(gri, "grow", GG.MOST)
 	ed.begin("scale")
@@ -261,12 +276,12 @@ func _run() -> void:
 		var oi: int = ed.place("ground:" + ok, Vector3(-60, 0, -50))
 		ed.select(oi)
 		var want: int = GG.MESSY if ok == "grass_messy" else GG.MEADOW
-		check(ed._rows["grass_grow"].visible and int(ed._grow_slider.value) == want and ed._kind_pick.current == "grass" and ed._kind_pick.group_of(ok) == "",
+		check(ed._rows["grass_grow"].visible and GG.at_stop(int(ed._grow_slider.value)) == want and ed._kind_pick.current == "grass" and ed._kind_pick.group_of(ok) == "",
 				"an older %s shows as Grass, on the slider at %d, and isn't in the Kind list itself" % [ok, want])
 		check(int(ed.map["pieces"][oi]["look"]) == GroundBlock.KINDS.keys().find(ok) and not ed.map["pieces"][oi].has("grow"), "...until the slider moves")
 		ed._kind_pick.pick("grass")
 		check(int(ed.map["pieces"][oi]["look"]) == GroundBlock.KINDS.keys().find(ok), "...picking Grass for it changes nothing")
-		ed._grow_slider.value = want + 1
+		ed._grow_slider.value = GG.stop_of(want + 1)
 		check(int(ed.map["pieces"][oi]["look"]) == 0 and int(ed.map["pieces"][oi]["grow"]) == want + 1, "...moved, it is the one grass at that place")
 	# marble and granite tile floors, each with its stones (Dec 21)
 	for tk in ["marble", "granite"]:

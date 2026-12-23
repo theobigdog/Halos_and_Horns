@@ -1784,7 +1784,7 @@ func _run() -> void:
 		var es: Vector3 = GroundBlock.DEFAULT_SIZES[kind]
 		var run := 12.0 if kind in GroundBlock.BORDERS else 40.0
 		pieces.append(["%d m of %s" % [int(run), kind], GroundBlock.make(kind, Vector3(run, es.y, es.z))])
-	for g in [0, 3, 9, 11, 13, 16, 18, 20]:   # (grass along its slider, moss to wildflowers: Dec 21, grass_growth.gd)
+	for g in [0, 3, 9, 11, 13, 16, 18, 20, 21]:   # (grass along its slider, moss to wildflowers: Dec 21, grass_growth.gd)
 		pieces.append(["12 m of grass at %d of 20" % g, GroundBlock.from_piece({"look": 0, "size": [12, 0.3, 12], "grow": g})])
 	pieces.append(["60 m of meadow full of wildflowers", GroundBlock.from_piece({"look": 0, "size": [60, 0.3, 60], "grow": 18})])
 	for fk in ["marble", "granite"]:   # (every stone of a tile floor, Dec 21)
