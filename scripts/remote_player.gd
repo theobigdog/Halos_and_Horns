@@ -144,11 +144,14 @@ func set_name_for_teammate(n: String) -> void:
 # (Only seen by angels: they also stop getting its position meanwhile.)
 var _vanished := false
 var _vanish_left := 0.0
+var _vanished_at := -INF
+const VANISH_LATE := 0.5   # s: positions sent before the word that they vanished may still come in for this long
 
 
 func vanish(seconds := 7.0) -> void:
 	_vanished = true
 	_vanish_left = seconds
+	_vanished_at = _here()
 	if _aura:
 		_aura.set_kind("")
 	set_flying(false)   # (no update comes to say so while it's gone: the fire and the wings would stay behind)
@@ -168,6 +171,8 @@ static func _here() -> float:
 # `at`: when this was true, by the sender's clock (net_game.tick_time()); -1: not known (timed as it arrives).
 func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, at := -1.0) -> void:
 	if _vanished and not snap:
+		if new_role == role and _here() - _vanished_at < VANISH_LATE:
+			return   # (it would show them again, standing where they vanished, till the time is up)
 		_unvanish()
 		_snaps.clear()            # reappear where it is now, no slide from where it vanished
 	_target_pos = pos
