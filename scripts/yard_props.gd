@@ -15,7 +15,7 @@ const Chair = preload("res://scripts/yard_chair.gd")
 const PLANTED := {"shape": "cylinder", "radius": 0.27, "height": 2.23, "fixed": true}
 # (one placed folded has a slim solid of its own: prop_library.gd with_state. Folded or opened with E, a chair keeps the solid it
 # came with, as every prop that opens does: nobody is pushed or caught in it.)
-const FOLDS := {"shut": Vector3(0.494, 0.89, 0.145)}
+const FOLDS := {"shut": Vector3(0.494, 0.89, 0.149)}
 
 # id: [label, size (measured: built_size()), E kind, its palette sections, whatever more its type says]
 const SPECS := {

@@ -9,15 +9,15 @@ extends RefCounted
 const FK = preload("res://scripts/fine_kit.gd")
 const MS = preload("res://scripts/medieval_shapes.gd")
 
-const LEAN := 31.82                # degrees the frame leans back, open
+const LEAN := 32.0                 # degrees the frame leans back, open
 const PIVOT := 0.4325              # A over the feet's middles
-const BACK := 0.0722               # B behind A...
-const DROP := 0.0011               # ...and under it
-const LINK_UP := 0.0771            # D above A, along the tube
-const REAR_UP := 0.0992            # C above B
-const REAR_LEAN := 8.34            # degrees the line from the rear foot to B leans, open
-const REAR_TURN := -12.25          # ...and the line from B to C from that
-const TURN := 112.57               # degrees the seat turns up to fold it
+const BACK := 0.0762               # B behind A...
+const DROP := 0.0072               # ...and under it
+const LINK_UP := 0.0791            # D above A, along the tube
+const REAR_UP := 0.1059            # C above B
+const REAR_LEAN := 11.75           # degrees the line from the rear foot to B leans, open
+const REAR_TURN := -14.0           # ...and the line from B to C from that
+const TURN := 113.16               # degrees the seat turns up to fold it
 
 const TIP := 0.0175                # a rubber foot's radius...
 const SOLE := 0.009                # ...and how round its edge is: it stands on that, however it leans
@@ -33,7 +33,7 @@ const TOP := 0.0125                # its top over A
 
 const LOOKS := {"black": Color(0.035, 0.035, 0.04, 0.88), "white": Color(0.88, 0.88, 0.86, 0.84), "red": Color(0.7, 0.06, 0.06, 0.88), "blue": Color(0.08, 0.27, 0.56, 0.88)}
 # where the middle of it is, from half way between its feet: open, folded (measured, so it stays over its own spot)
-const MID := Vector2(-0.0288, 0.0)
+const MID := Vector2(-0.0144, 0.0)
 
 
 # ---------------------------------------------------------------- how it folds
@@ -174,6 +174,24 @@ static func _frame(k: Dictionary, c: Color, rubber: Color) -> void:
 			return [Vector3(x, y, z + side * 0.0013), c, Vector2(x, y)]
 	MS._sheet(st, rows, cols, skin.call(1.0), Vector3.BACK, 0.3)
 	MS._sheet(st, rows, cols, skin.call(-1.0), Vector3.FORWARD, 0.35)
+	FK.grp(st, 0.35)   # (its edge, all round: one closed plate)
+	var edge := []
+	for j in cols:
+		edge.append(Vector2i(0, j))
+	for i in rows:
+		edge.append(Vector2i(i, cols))
+	for j in cols:
+		edge.append(Vector2i(rows, cols - j))
+	for i in rows:
+		edge.append(Vector2i(rows - i, 0))
+	var front: Callable = skin.call(1.0)
+	var back: Callable = skin.call(-1.0)
+	for q in edge.size():
+		var e: Vector2i = edge[q]
+		var f: Vector2i = edge[(q + 1) % edge.size()]
+		var a: Array = front.call(e.x, e.y)
+		var b: Array = front.call(f.x, f.y)
+		FK.quad(st, a, b, back.call(f.x, f.y), back.call(e.x, e.y), ((b[0] as Vector3) - a[0]).cross(Vector3.BACK))
 	var roll := []
 	for j in cols + 1:
 		var x := -(HALF - 0.003) * cos(PI * j / cols)
@@ -181,40 +199,48 @@ static func _frame(k: Dictionary, c: Color, rubber: Color) -> void:
 	FK.sweep(st, roll, roll.map(func(_p) -> float: return 0.0036), c, 8, 0.4, Vector3.BACK)
 
 
-# A loop round the seat, `inset` in from its edge, `n` points (from above, turning from the front right).
-static func _loop(inset: float, n: int, i: int) -> Vector2:
-	var x1 := SEAT - inset
-	var z1 := FRONT_EDGE - inset
-	var z0 := REAR_EDGE + inset
-	var per := n / 4
-	var q := (i / per) % 4
-	var a := PI * 0.5 * (i % per) / (per - 1)
-	var front := q == 0 or q == 1
+# A loop round the seat, `inset` in from its edge, point `i` of LOOP (from above, turning from the front right): 7 round each
+# corner, 3 along each side.
+static func _loop(inset: float, i: int) -> Vector2:
+	var q := (i / 10) % 4
+	var k := i % 10
+	if k > 6:
+		return _corner(inset, q, 1.0).lerp(_corner(inset, (q + 1) % 4, 0.0), (k - 6) / 4.0)
+	return _corner(inset, q, k / 6.0)
+const LOOP := 40
+
+
+static func _corner(inset: float, q: int, t: float) -> Vector2:
+	var front := q < 2
 	var r := maxf((0.062 if front else 0.026) - inset, 0.002)
-	var c := Vector2((x1 - r) * (1.0 if q == 0 or q == 3 else -1.0), (z1 - r) if front else (z0 + r))
-	return c + Vector2.from_angle(a + q * PI * 0.5) * r
+	var c := Vector2((SEAT - inset - r) * (1.0 if q == 0 or q == 3 else -1.0), (FRONT_EDGE - inset - r) if front else (REAR_EDGE + inset + r))
+	return c + Vector2.from_angle((q + t) * PI * 0.5) * r
 
 
 static func _seat(k: Dictionary, c: Color) -> void:
 	var st := MS._s(k, "x_plastic", "Seat")
-	var n := 32
-	# [how much of the loop (0 its middle), inset, height over A, a new smooth group?]
-	var prof := [[0.0, 0.03, -0.0075], [0.45, 0.03, -0.0068], [0.8, 0.03, -0.004], [1.0, 0.03, -0.001], [1.0, 0.016, 0.0], [1.0, 0.007, -0.0025], [1.0, 0.0015, -0.0085], [1.0, 0.0, -0.016],
-			[1.0, 0.0, -0.0405], [1.0, 0.0015, -0.0425], [1.0, 0.004, -0.0425], [1.0, 0.0055, -0.0405], [1.0, 0.0055, -0.014], [1.0, 0.012, -0.0065], [0.8, 0.03, -0.0075], [0.0, 0.03, -0.0105]]
 	var mid := Vector2(0, (FRONT_EDGE + REAR_EDGE) * 0.5)
+	var flat := 0.03   # (the rolled edge's width; inside it the seat is a shallow dish)
+	var dish := func(q: Vector2) -> float:
+		var x := q.x / (SEAT - flat)
+		var z := (q.y - mid.y) / ((FRONT_EDGE - REAR_EDGE) * 0.5 - flat)
+		return -0.001 - 0.007 * (1.0 - x * x) * (1.0 - z * z)
+	# [how much of the loop (0 its middle), inset, height over the seat's top, dished?]
+	var prof := [[0.0, flat, 0.0, true], [0.3, flat, 0.0, true], [0.55, flat, 0.0, true], [0.78, flat, 0.0, true], [1.0, flat, 0.0, true], [1.0, 0.016, 0.0], [1.0, 0.007, -0.0025], [1.0, 0.0015, -0.0085], [1.0, 0.0, -0.016],
+			[1.0, 0.0, -0.0405], [1.0, 0.0015, -0.0425], [1.0, 0.004, -0.0425], [1.0, 0.0055, -0.0405], [1.0, 0.0055, -0.014], [1.0, 0.012, -0.0065], [1.0, flat, -0.004, true], [0.6, flat, -0.004, true], [0.0, flat, -0.004, true]]
 	var spot := func(i: int, j: int) -> Array:
 		var p: Array = prof[i]
-		var q := mid + (_loop(p[1], n, j % n) - mid) * float(p[0])
-		return [Vector3(q.x, TOP + float(p[2]), q.y), c, Vector2(q.x, q.y)]
+		var q := mid + (_loop(p[1], j % LOOP) - mid) * float(p[0])
+		return [Vector3(q.x, TOP + float(p[2]) + (float(dish.call(q)) if p.size() > 3 else 0.0), q.y), c, Vector2(q.x, q.y)]
 	FK.grp(st, 0.5)
 	for i in prof.size() - 1:
-		for j in n:
+		for j in LOOP:
 			var a: Array = spot.call(i, j)
 			var b: Array = spot.call(i + 1, j)
 			var d: Array = spot.call(i, j + 1)
 			var e: Array = spot.call(i + 1, j + 1)
 			# (outward: the loops go out, down and back in underneath)
-			var way: Vector3 = ((b[0] as Vector3) - a[0] + e[0] - d[0]).cross((e[0] as Vector3) - b[0] + d[0] - a[0])
+			var way: Vector3 = ((e[0] as Vector3) - b[0] + d[0] - a[0]).cross((b[0] as Vector3) - a[0] + e[0] - d[0])
 			if (a[0] as Vector3).distance_to(d[0]) > 1e-5:
 				FK.tri(st, a, b, d, way)
 			if (b[0] as Vector3).distance_to(e[0]) > 1e-5:
@@ -237,7 +263,7 @@ static func _rear(k: Dictionary, c: Color, rubber: Color) -> void:
 		# an ear for each pin, on the leg's inner side: the seat's and the link's
 		_bar(st, sx * (REAR - R + 0.0006), Vector2(B.x, 0), B, 0.0095, 0.003, c)
 		_bar(st, sx * (REAR - R + 0.0006), Vector2(C.x, 0), C, 0.0085, 0.003, c)
-		FK.sweep(st, [Vector3(sx * (SEAT - 0.007), B.x, -B.y), Vector3(sx * (REAR - R + 0.002), B.x, -B.y)], [0.0055, 0.0055], c, 8, 0.6, Vector3.UP)
+		FK.sweep(st, [Vector3(sx * (SEAT - 0.007), B.x, -B.y), Vector3(sx * (REAR - R + 0.002), B.x, -B.y)], [0.0075, 0.0075], c, 8, 0.6, Vector3.UP)
 		for y: float in [B.x, C.x]:
 			_rivet(k, "Rear", Vector3(sx * (REAR + R - 0.001), y, 0), sx, c)
 	FK.sweep(st, [Vector3(-REAR, 0.165, 0), Vector3(REAR, 0.165, 0)], [0.0078, 0.0078], c, 10, 0.2, Vector3.BACK, false)
