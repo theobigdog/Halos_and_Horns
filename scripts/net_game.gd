@@ -58,7 +58,7 @@ const HATRED_MAX_MIRROR := 100.0
 const SPRINT_MAX_MIRROR := 100.0  # running stamina while flying, mirrored (player.gd SPRINT_*; fly_sprint_ok)
 const SPRINT_DRAIN := 22.0
 const SPRINT_REGEN := 18.0
-const FLOAT_LIMIT := 3.0          # seconds off the ground without flying before it's a cheat
+const FLOAT_LIMIT := 3.0          # seconds off the ground without flying before it's a cheat (longer where the rules make falls last: float_limit)
 
 var main                         # the game scene (set by main.gd)
 var is_host := false
@@ -683,6 +683,8 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	rec["hatred"] = HATRED_MAX_MIRROR   # demons start each round with full Hatred
 	rec["fly_sprint"] = SPRINT_MAX_MIRROR
 	rec.erase("fs_at")
+	for k in ["room", "pushed_until", "flung_until", "high_ok"]:
+		rec.erase(k)
 	rec["air_time"] = 0.0
 	rec["skill_ready"] = {}
 	rec["melee_ready"] = 0.0
@@ -1574,10 +1576,46 @@ func _send_state() -> void:
 
 # ---------------- movement checks (host) ----------------
 
-func _in_bounds(pos: Vector3) -> bool:
+# `form`: the prop they are, or say they are: a thin one gets closer to the wall than a body does.
+func _in_bounds(pos: Vector3, form := "") -> bool:
+	var past := 0.4
+	if PropLib.TYPES.has(form):
+		# (Dec 22: a candle against the wall stands 0.44 m past the map's line, and was thrown back 17 times in 7 s)
+		var d := PropLib.dims(form)
+		past = maxf(past, main.EDGE.FACE - minf(d.x, minf(d.y, d.z)) * 0.5 + 0.02)
 	# (up to the map's own ceiling: it was a fixed 25 m, so on a map with a higher one the host kept snapping
 	# joined players back down as soon as they flew or bounced past 25 m)
-	return main.EDGE.within(pos.x, pos.z, -0.4) and pos.y > -3.0 and pos.y < maxf(float(main.CEILING), 24.0) + 1.0
+	return main.EDGE.within(pos.x, pos.z, -past) and pos.y > -3.0 and pos.y < maxf(float(main.CEILING), 24.0) + 1.0
+
+
+# How far someone may have come since the host last heard from them: an allowance in metres that fills up as time passes, by
+# as much as they could cover at full speed, and that every report uses up by what it moved. So reports the network held
+# up and dropped off in a bunch add up right (Dec 22: one that came right behind another, with a few lost between them,
+# was refused, and an honest player pulled back a metre), and however many come, they add up to no more than full speed
+# (each one used to get 1.5 m on top: a flood of them came to 57 m/s).
+const ROOM_FOR := 1.0      # s of full speed it holds for someone heard from all along: also the most one report may jump
+const ROOM_SPARE := 1.5    # m on top of that
+const QUIET := 3.0         # s of silence that still count in full, for the bunch of reports that ends it...
+const BUNCH_FOR := 0.5     # ...which has this long to come in
+const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push) may send them
+
+static func room_left(rec: Dictionary, t: float, max_speed: float, spare := ROOM_SPARE) -> float:
+	var most := max_speed * ROOM_FOR + spare
+	var since := clampf(t - float(rec.get("room_at", t)), 0.0, QUIET)
+	if since > 0.2:
+		rec["room_held"] = max_speed * since
+		rec["room_held_until"] = t + BUNCH_FOR
+	var held: float = rec["room_held"] if t < float(rec.get("room_held_until", 0.0)) else 0.0
+	rec["room"] = minf(float(rec.get("room", INF)) + max_speed * since, most + held)
+	rec["room_at"] = t
+	return minf(rec["room"], most)
+
+
+# Something other than their own legs is about to send them this far (a shove, a kick, a vacuum orb): on top of the above.
+func _let_push(rec: Dictionary, metres: float, seconds: float) -> void:
+	var left: float = rec["pushed"] if now() < float(rec.get("pushed_until", 0.0)) else 0.0
+	rec["pushed"] = minf(left + metres, PUSH_MOST)
+	rec["pushed_until"] = maxf(float(rec.get("pushed_until", 0.0)), now() + seconds)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -1596,22 +1634,33 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if from_before_move(rec, pos, t):
 		return
 	rec["sneak"] = sneaking
+	var passed := clampf(t - rec["last_time"], 0.0, 1.0)
 	# (Two updates can arrive in the same instant; count at least one update's worth of time.)
-	var dt := clampf(t - rec["last_time"], 1.0 / SEND_RATE, 1.0)
+	var dt := maxf(passed, 1.0 / SEND_RATE)
 	var flat := Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length()
 	var problem := ""
-	if not _in_bounds(pos):
+	if not _in_bounds(pos, form if rec["role"] == "demon" else ""):
 		problem = "out of bounds"
 	else:
 		# (Custom rules can make everyone faster: the allowance grows with them)
 		var fast := maxf(1.0, maxf(GameRules.f("angel_speed"), GameRules.f("demon_speed")))
 		fast *= TeamLean.allow_speed()   # (team ahead: Fleet Feet, and a moment after it goes)
 		var max_speed := DASH_MOVE_SPEED * maxf(1.0, Skills.dash_speed_mult()) if t < rec["dash_until"] else MAX_MOVE_SPEED * fast
+		if t < float(rec.get("flung_until", 0.0)):
+			max_speed = maxf(max_speed, DASH_MOVE_SPEED)   # (out of a portal: as fast sideways as they fell into it, maybe)
 		# (riding a carousel: it carries them round on top of their own speed; rides.gd, Dec 15)
 		max_speed += Rides.carry_speed(get_tree(), pos)
-		if flat > max_speed * dt + 1.5 and main.portal_jump_ok(rec["valid_pos"], pos):
+		var room := room_left(rec, t, max_speed)
+		var pushed: float = rec["pushed"] if t < float(rec.get("pushed_until", 0.0)) else 0.0
+		if flat > max_speed * dt + ROOM_SPARE and main.portal_jump_ok(rec["valid_pos"], pos):
 			rec["bounce_until"] = t + 4.0   # (through a portal: it may have dropped them out high up)
-		elif flat > max_speed * dt + 1.5 and not _host_stalled():
+			rec["flung_until"] = t + 4.0
+		elif flat <= room or _host_stalled():
+			rec["room"] = maxf(rec["room"] - flat, 0.0)
+		elif flat <= room + pushed:
+			rec["pushed"] = pushed - (flat - room)
+			rec["room"] -= room
+		else:
 			problem = "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, dt, _short(rec["valid_pos"]), _short(pos)]
 	if problem != "":
 		if t < rec["grace_until"]:
@@ -1647,7 +1696,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		_mark_active(id)
 	rec["pos"] = pos
 	if t < rec.get("leap_at", -100.0) + 6.0:
-		rec["leap_peak"] = maxf(rec.get("leap_peak", pos.y), pos.y)
+		rec["leap_peak"] = maxf(rec.get("leap_peak", pos.y), minf(pos.y, float(rec.get("high_ok", INF))))
 	_record_history(id, pos)
 	rec["valid_pos"] = pos
 	rec["yaw"] = yaw
@@ -1659,7 +1708,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	rec["at"] = at
 	if remotes.has(rec["eid"]):
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], at)
-	_check_flight(id, rec, pos, flying, dt, t)
+	_check_flight(id, rec, pos, flying, passed, t)
 
 
 # Shut inside something (Ted, Dec 17: a portal put him inside the closed blacksmith, "and I was just stuck there").
@@ -1790,6 +1839,9 @@ func fly_sprint_ok(rec: Dictionary, pos: Vector3, flying: bool, t: float) -> boo
 # Fly hacks. The host keeps its own copy of each demon's Hatred: flying longer
 # than their Hatred allows gets them dropped to the ground. And anyone hanging in
 # the air for a while without flying (or a dash / pull the host approved) too.
+# `dt`: the time that really passed since their last report (at most a second), by the host's clock. (Dec 22: reports that
+# came in bunches counted a thirtieth of a second each at least, more than had passed: an honest demon at the end of
+# their Hatred was yanked out of the air. Never by the sender's own clock: one that stands still would fly for ever.)
 func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: float, t: float) -> void:
 	if rec["role"] == "demon":
 		var regen := HATRED_REGEN * GameRules.f("hatred_regen") * (PowerUps.surge_mult() if now() < rec.get("fast_hatred_until", 0.0) else 1.0)
@@ -1810,12 +1862,43 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 			or Ladders.near(get_tree(), pos) or main.hangs_at(id, pos)
 	if excused or _has_ground_below(pos, remotes.get(rec["eid"])):
 		rec["air_time"] = 0.0
+		var up := highest_launch(rec)
+		rec["high_ok"] = pos.y + up * up / (2.0 * _gravity()) + 0.5   # (as high as a jump from here gets them: leap_drop)
 		return
 	rec["air_time"] += dt
-	if rec["air_time"] > FLOAT_LIMIT:
+	if rec["air_time"] > float_limit(rec):
 		rec["air_time"] = 0.0
 		_note_cheat(id, "floating without flying")
 		_drop_to_ground(id, rec, pos)
+
+
+# What pulls everyone down (m/s2) as they rise, by the rules (`standard`: by the standard ones).
+func _gravity(standard := false) -> float:
+	return main.player.gravity * main.player.tuning["gravity_scale"] * (1.0 if standard else GameRules.f("gravity"))
+
+
+# The fastest they can leave the ground (or let go of Fly) going up, m/s: player.gd.
+func highest_launch(rec: Dictionary, standard := false) -> float:
+	var angel: bool = rec["role"] == "angel"
+	var skills: Array = rec["loadout"].get(rec["role"], [])
+	var rule := 1.0 if standard else sqrt(GameRules.f("angel_jump" if angel else "demon_jump"))
+	if angel and "leap" in skills:
+		return Skills.LEAPER_JUMP * rule * (1.0 if standard else sqrt(GameRules.f("leap_jump")))
+	var up: float = main.player.tuning["jump_velocity"] * rule
+	if not angel and "fly" in skills:
+		up = maxf(up, main.player.FLY_MAX_RISE * (1.0 if standard else GameRules.f("fly_rise")))
+	return up
+
+
+# How long they may be off the ground without flying: FLOAT_LIMIT by the standard rules. Where the rules make jumps higher
+# or gravity weaker, longer by as much as their highest jump takes longer, and a fall after it. (Dec 22: with gravity
+# at x0.4 a Leap of Faith is 3.9 s of honest jumping, and counted as floating.)
+const FALL_SPARE := 1.35   # s of FLOAT_LIMIT that are for a fall: what a standard Leap of Faith leaves of it
+
+func float_limit(rec: Dictionary) -> float:
+	var there_and_back := 1.0 + 1.0 / sqrt(float(main.player.tuning["fall_multiplier"]))
+	var longer := (highest_launch(rec) / _gravity() - highest_launch(rec, true) / _gravity(true)) * there_and_back
+	return FLOAT_LIMIT + maxf(longer, 0.0) + FALL_SPARE * maxf(1.0 / sqrt(GameRules.f("gravity")) - 1.0, 0.0)
 
 
 # Ground anywhere under the player's footprint (not just the center, so standing
@@ -2152,11 +2235,11 @@ func c_minion_state(pos: Vector3, yaw: float) -> void:
 		return
 	var m: Dictionary = minions[id]
 	var t := now()
-	var dt := clampf(t - m["last_time"], 1.0 / SEND_RATE, 1.0)
 	var flat := Vector2(pos.x - m["pos"].x, pos.z - m["pos"].z).length()
 	# Same speed limit as the form it copies (it's not allowed to be a cheat-mobile).
-	if flat > PropLib.speed(m["form"]) * 1.6 * dt + 1.0 or not _in_bounds(pos):
+	if flat > room_left(m, t, PropLib.speed(m["form"]) * 1.6, 1.0) or not _in_bounds(pos, m["form"]):
 		return
+	m["room"] -= flat
 	m["last_time"] = t
 	m["pos"] = pos
 	m["yaw"] = yaw
@@ -2950,7 +3033,7 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 		for h in rec.get("hist", []):
 			if t - h[0] < 2.5:
 				peak = maxf(peak, h[1].y)
-		rec["leap_peak"] = peak
+		rec["leap_peak"] = minf(peak, float(rec.get("high_ok", INF)))
 	var cd := Skills.cooldown(skill, true) / (3.0 if t < rec.get("quick_skills_until", 0.0) else 1.0)   # (true: team ahead's Swift Skills, leniently)
 	rec["skill_ready"][skill] = t + cd
 	if skill == "neutralize":
@@ -2958,7 +3041,8 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 	return true
 
 
-# Cloud Stomp from a joined player: how far they really came down (what the host saw, plus a little slack).
+# Cloud Stomp from a joined player: how far they really came down (what the host saw, plus a little slack). No higher than
+# a jump from where they last had ground under them could take them (high_ok): the height they say they're at isn't checked.
 func leap_drop(id: int, landed: Vector3) -> float:
 	if not peers.has(id):
 		return 0.0
@@ -3162,6 +3246,9 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 	var rec: Dictionary = peers[id]
 	rec["grace_until"] = maxf(rec["grace_until"], now() + 1.3)
 	rec["air_time"] = 0.0
+	# (as far as it may slide or roll, if nothing stops it)
+	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
+	_let_push(rec, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
 	if id == 1:
 		main.online_shoved(impulse)
 	else:
@@ -3184,6 +3271,7 @@ func affect_node(node: Node3D, target: Vector3, hatred_drain: float, lockout: fl
 	rec["hatred"] = maxf(rec["hatred"] - hatred_drain, -50.0)
 	rec["locked_until"] = maxf(rec["locked_until"], t + lockout)
 	rec["grace_until"] = t + 1.3     # they're about to move fast: not cheating
+	_let_push(rec, Vector2(target.x - rec["pos"].x, target.z - rec["pos"].z).length(), 1.3)
 	rec["air_time"] = 0.0
 	if id == 1:
 		main.online_affected(target, hatred_drain, lockout, label)
