@@ -6,6 +6,7 @@ const TIERS := {
 	"angel:crown:acorn_halo": 2,
 	"angel:crown:choir_halo": 1,
 	"angel:crown:chrome_halo": 1,
+	"angel:crown:circuit_halo": 3,
 	"angel:crown:doom_blade_halo": 3,
 	"angel:crown:eq_halo": 4,
 	"angel:crown:halo": 0,
