@@ -533,6 +533,14 @@ static func g_bed(k: Dictionary, xf: Transform3D, on_floor := false, tag := "0",
 		DF.blanket(kk, DF.FALL_FLOOR if on_floor else DF.FALL_BED, 0.93, -0.25, 0.3, 0.042), "Blanket" + tag)
 
 
+# The blanket of an unmade bed_frame, in the space of its Blanket mesh: the same wool, shoved down in folds.
+static func rumpled(_part := "") -> Mesh:
+	return RM._cached("d_rumpled", func() -> Array:
+		var k := {}
+		FK.place(k, Transform3D(Basis(), Vector3(0, 0.51, 0)), func(kk: Dictionary) -> void: DF.blanket(kk, DF.FALL_BED, 0.93, -0.25, 0.3, 0.042, true))
+		return [CP._end(k["x_cloth"], true)])[0]
+
+
 # A wall shelf on xf (its back to -z): a board on two shaped brackets.
 static func g_shelf(k: Dictionary, xf: Transform3D, w: float, d := 0.36) -> void:
 	FK.place(k, xf, func(kk: Dictionary) -> void: DF.shelf(kk, w, d))

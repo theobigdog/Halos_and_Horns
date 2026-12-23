@@ -2582,7 +2582,8 @@ static func pillow(k: Dictionary, w: float, d: float, h: float) -> void:
 
 # A wool blanket over a tick whose top is y = 0, from z0 (its foot) back to z1, where it is turned back on itself for `flap`. side: the way
 # it falls over the edge, [x, y] from the flat to its hem; it lies `thick` off the tick.
-static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: float, thick: float) -> void:
+# `shoved`: pushed down toward the foot, so it lies in deep folds (the unmade bed).
+static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: float, thick: float, shoved := false) -> void:
 	var st := _s(k, "x_cloth")
 	var cs := []   # across it: [x, y, nx, ny, how far down it hangs 0..1, run]
 	var half := []
@@ -2591,8 +2592,9 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 	if lt:
 		side = [side[0], side[1], side[2], side[3], side[side.size() - 1]]
 	var line := FK.curve(side.map(func(p: Vector2) -> Array: return [p.x, p.y]), 1 if lt else 2)
-	for i in (3 if lt else 4):
-		half.append([flat * i / (3.0 if lt else 4.0), 0.0])
+	var nf := 3 if lt else (9 if shoved else 4)
+	for i in nf:
+		half.append([flat * i / float(nf), 0.0])
 	half.append_array(line)
 	var hang: float = -float(line[line.size() - 1][1])
 	var run := 0.0
@@ -2614,6 +2616,10 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 	for e: Array in [[0.0, 0], [0.035, 1], [0.05, 0], [0.065, 1], [0.12, 0], [0.135, 1], [0.15, 0], [0.24, 0], [0.36, 0], [0.48, 0], [0.6, 0], [0.72, 0], [0.84, 0], [0.96, 0]]:
 		if float(e[0]) < len - 0.05 and not (lt and float(e[0]) in [0.24, 0.48, 0.72, 0.96]):
 			rows.append([z0 - float(e[0]), thick * smoothstep(-0.03, 0.1, e[0]), 0, e[1]])
+			if shoved and float(e[0]) >= 0.15:   # (the folds want more to bend)
+				for q in [0.03, 0.06, 0.09]:
+					if float(e[0]) + q < len - 0.03:
+						rows.append([z0 - float(e[0]) - q, thick, 0, 0])
 	var fr := 0.019
 	rows.append([z1 + fr, thick, 0, 0])
 	for i in range(1, 5):
@@ -2632,6 +2638,14 @@ static func blanket(k: Dictionary, side: Array, z0: float, z1: float, flap: floa
 		var fold := (0.5 + 0.5 * sin(z * 19.0 + g * 1.7 + sin(z * 7.0) * 1.2)) * 0.011 * f * f
 		var x: float = float(c[0]) + float(c[2]) * off + g * fold
 		var y: float = float(c[1]) * (1.0 + 0.09 * f * sin(z * 6.0 + g * 2.0)) + float(c[3]) * off
+		if shoved:
+			var s := (z0 - z) / (z0 - z1)   # (0 at its foot, 1 where it is turned back)
+			var mid := smoothstep(0.02, 0.2, s) * (1.0 - smoothstep(0.86, 1.02, s))
+			var u := s * 4.6 + 0.55 * sin(x * 3.1 + 0.6) + 0.35 * x + 0.12 * sin(x * 11.0)   # (four folds, each wandering across the bed and dying out)
+			var h := pow(0.5 + 0.5 * sin(u * TAU), 1.6) * (0.55 + 0.45 * sin(x * 4.3 + floorf(u) * 2.4))
+			y += 0.082 * h * mid * lerpf(1.0, 0.12, f)
+			x += g * 0.016 * h * mid * f
+			z = z0 - (z0 - z) * (0.7 + 0.05 * sin(x * 5.0 + 1.0)) + 0.03 * mid * cos(u * TAU) * up
 		return Vector3(x, y, z + 0.006 * sin(float(c[0]) * 9.0 + 1.0) * (1.0 if int(rows[i][2]) == 1 or i == 0 else 0.0))
 	FK.grp(st, 0.3)
 	var way := 0.0
