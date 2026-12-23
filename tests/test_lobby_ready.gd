@@ -374,6 +374,20 @@ func _start() -> void:
 	net.host_stop_round()
 	await pause(0.2)
 
+	# ...and one caught halfway through changing their two skills round
+	net.start_round()
+	await pause(0.2)
+	main.player.global_position = main.SHRINE_POS + Vector3(12, 0.2, 0)
+	main._try_open_shrine()
+	var two: Array = main.loadout["angel"].duplicate()
+	main._on_shrine_pick(0, two[1])
+	check(main._shrine_pick == [two[1], ""], "(the second is in the first's place, the first not picked again yet)")
+	net._set_phase("hunting", 600.0)
+	await pause(0.3)
+	check(main.loadout["angel"] == [two[1], two[0]], "nobody hunts with one skill for it (%s)" % "+".join(main.loadout["angel"]))
+	net.host_stop_round()
+	await pause(0.2)
+
 	# the panel open over a restart in one go, on the other side
 	net.start_round()
 	await pause(0.2)

@@ -1043,6 +1043,12 @@ func _update_shrine(delta: float) -> void:
 	var waiting := waiting_angel()
 	if _shrine_waiting and state == State.HUNTING:
 		# (the hunt starts over an angel still picking: what is picked so far is theirs; the host takes it a moment late)
+		for s in 2:   # (caught halfway through changing two skills round: the empty place keeps one they had)
+			if _shrine_pick[s] == "":
+				for id in loadout[role]:
+					if id != "" and not id in _shrine_pick:
+						_shrine_pick[s] = id
+						break
 		if not _shrine_look_pick is Dictionary and Skills.clean_loadout(role, _shrine_pick) == loadout[role]:
 			_close_shrine()
 			return
