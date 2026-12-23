@@ -55,6 +55,7 @@ static var _sent_team := ""
 static var _sent_helps: Array = []
 static var _was_hunting := false  # practice: to spot a new hunt starting
 static var _hud: Label
+static var _hud_side := 0         # the line's color as last set: 1 angels ahead, -1 not (0: a new label)
 
 
 static func enabled() -> bool:
@@ -271,9 +272,13 @@ static func _tick_hud(main, delta: float, hunting: bool) -> void:
 		_hud.position.y = 54   # (just under the status line)
 		_hud.modulate.a = 0.0
 		main.hud_layer.add_child(_hud)
+		_hud_side = 0
 	var text := hud_text(main.role) if hunting and main.mode != "menu" else ""
 	if text != "":
 		_hud.text = text
-		_hud.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55) if lean > 0.0 else Color(1.0, 0.6, 0.48))
+		var side := 1 if lean > 0.0 else -1
+		if side != _hud_side:   # (an override set again, even the same, lays the label out again)
+			_hud_side = side
+			_hud.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55) if side > 0 else Color(1.0, 0.6, 0.48))
 	_hud.modulate.a = move_toward(_hud.modulate.a, 0.85 if text != "" else 0.0, HUD_FADE * delta)
 	_hud.visible = _hud.modulate.a > 0.0

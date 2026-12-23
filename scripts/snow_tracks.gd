@@ -91,6 +91,9 @@ func stamp(at: Vector3, radius: float, hold := 0.0) -> void:
 	var pz := (at.z + _half) / (_half * 2.0) * _res
 	var r := radius / (_half * 2.0) * _res
 	var value := _clock + hold
+	if hold >= FIRE_HOLD:
+		_melt(px, pz, r, value)
+		return
 	for y in range(int(pz - r) - 1, int(pz + r) + 2):
 		for x in range(int(px - r) - 1, int(px + r) + 2):
 			if x < 0 or y < 0 or x >= _res or y >= _res:
@@ -99,6 +102,26 @@ func stamp(at: Vector3, radius: float, hold := 0.0) -> void:
 				continue
 			if _img.get_pixel(x, y).r < value:
 				_img.set_pixel(x, y, Color(value, 0, 0))
+	_dirty = true
+
+
+# The same for a fire, sixteen times a second while it burns: nothing on the map is later than its time, so there is
+# nothing to compare and each row is filled at once.
+func _melt(px: float, pz: float, r: float, value: float) -> void:
+	var c := Color(value, 0, 0)
+	for y in range(maxi(int(pz - r) - 1, 0), mini(int(pz + r) + 2, _res)):
+		var dy := y + 0.5 - pz
+		var half := sqrt(maxf(r * r - dy * dy, 0.0))
+		var x0 := floori(px - 0.5 - half)
+		var x1 := ceili(px - 0.5 + half)
+		while x0 <= x1 and Vector2(x0 + 0.5 - px, dy).length() > r:
+			x0 += 1
+		while x1 >= x0 and Vector2(x1 + 0.5 - px, dy).length() > r:
+			x1 -= 1
+		x0 = maxi(x0, 0)
+		x1 = mini(x1, _res - 1)
+		if x1 >= x0:
+			_img.fill_rect(Rect2i(x0, y, x1 - x0 + 1, 1), c)
 	_dirty = true
 
 

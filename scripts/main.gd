@@ -7788,6 +7788,7 @@ func _update_hud(delta: float) -> void:
 		hurt_rect.color = Color(1.0, 0.45, 0.05, maxf(hurt_rect.color.a, 0.18 + sin(Time.get_ticks_msec() * 0.02) * 0.05))
 	else:
 		hurt_rect.color = Color(0.9, 0.05, 0.05, hurt_rect.color.a)
+	hurt_rect.visible = hurt_rect.color.a > 0.0   # (a see-through one is still blended over the whole screen)
 
 	_hitmarker_time -= delta
 	# (Dec 9 night, frame cost: theme overrides only when the mark changes; re-adding them every frame made the
@@ -7833,11 +7834,11 @@ func _update_hud(delta: float) -> void:
 	elif role == "demon" and player.look_target_type != "" and in_game:
 		# (clicking makes you a copy; only the Possess skill takes over the real thing: Wife's notes, Nov 21)
 		var what := PropLib.label(player.look_target_type)
-		hint_label.text = "Click: become a copy of the %s" % what
+		var line := "Click: become a copy of the %s" % what
 		if loadout.get("demon", []).has("possess"):
 			var slot: int = loadout["demon"].find("possess")
-			hint_label.text += "
-%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
+			line += "\n%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
+		hint_label.text = line   # (set once: set twice a frame, the label was laid out again every frame)
 	elif player.door_hint != "" and in_game:
 		hint_label.text = "%s: %s the door" % [Keybinds.key_name("animate"), player.door_hint]
 	elif PowerLinks.hint != "" and in_game:

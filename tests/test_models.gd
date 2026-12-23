@@ -412,6 +412,18 @@ func _run() -> void:
 	check(d3_glass != null and d3_frame != null and d3_glass.material_overlay == null and d3_frame.material_overlay != null,
 			"a coloured lantern paints its frame and leaves the glowing glass alone")
 	d3_red.free()
+	var spotless := Node3D.new()
+	var spotless_mesh := MeshInstance3D.new()
+	spotless_mesh.set_meta("clean", true)
+	spotless.add_child(spotless_mesh)
+	var grime_was: bool = Models.grime_on
+	Models.grime_on = true
+	Models._add_grime(spotless)
+	var spotless_look = spotless_mesh.material_overlay.get_shader_parameter("look")
+	Models.tint(spotless, Color(0.8, 0.1, 0.1))
+	check(spotless_look == 1 and spotless_mesh.material_overlay.get_shader_parameter("look") == 1, "a clean mesh stays clean when it is coloured")
+	spotless.free()
+	Models.grime_on = grime_was
 	main._reset_round_props(7)
 	check(main.round_theme in main.ROUND_THEMES and main.round_theme == main.ROUND_THEMES[7 % main.ROUND_THEMES.size()], "each round picks its hunt music from the round seed (%s)" % main.round_theme)
 

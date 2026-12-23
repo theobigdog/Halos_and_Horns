@@ -112,6 +112,7 @@ static func _queue() -> void:
 static var _ticking := false
 static var _tick_fn := Callable()
 static var _where := 0.0
+static var _look_at := 0       # when to look at where they all are again (msec), outside Creative
 
 
 static func _tick_call() -> Callable:
@@ -121,6 +122,11 @@ static func _tick_call() -> Callable:
 
 
 static func _tick() -> void:
+	# (a piece is only dragged in Creative: anywhere else four looks a second are plenty)
+	var now := Time.get_ticks_msec()
+	if not _queued and now < _look_at and not _building():
+		return
+	_look_at = now + 250
 	var sig := 0.0
 	var k := 1.0
 	for id in _nodes.keys():
@@ -142,6 +148,12 @@ static func _tick() -> void:
 		if tree and tree.process_frame.is_connected(_tick_call()):
 			tree.process_frame.disconnect(_tick_call())
 		_ticking = false
+
+
+static func _building() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var main = tree.get_first_node_in_group("main_game") if tree != null else null
+	return main != null and main.editor != null and main.editor.active()
 
 
 # Redraw the map now (normally it's done the frame after a change).

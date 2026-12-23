@@ -434,6 +434,7 @@ const SNOW_BUILD_SECONDS := 180.0
 var snow_cover := 0.0
 const CYCLE_STEP := 0.5          # s between day/night cycle updates (a first guess; a 10-minute cycle moves ~0.3% in that)
 var _cycle_wait := 0.0
+var _cycle_drawn := {}          # the cycle's look as last applied (empty: something else has set the sky since)
 
 
 func _process(_delta: float) -> void:
@@ -446,7 +447,11 @@ func _process(_delta: float) -> void:
 		_cycle_wait -= _delta
 		if _cycle_wait <= 0.0:
 			_cycle_wait = CYCLE_STEP
-			_apply_look(_cycle_look())
+			var look := _cycle_look()
+			# (each time of day is held for over half its stretch: nothing to redraw then, unless the lean is on the move)
+			if look != _cycle_drawn or _lean_shown != _lean_drawn:
+				_apply_look(look)
+				_cycle_drawn = look
 	_ease_lean(_delta)   # (team ahead: Dec 13)
 	if _fall:
 		var cam := get_viewport().get_camera_3d()
@@ -455,6 +460,7 @@ func _process(_delta: float) -> void:
 
 
 func _apply_look(t: Dictionary) -> void:
+	_cycle_drawn = {}
 	var w := _sky_weather()
 	if scenery_ash:
 		t = _ashen(t)

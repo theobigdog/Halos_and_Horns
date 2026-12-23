@@ -420,7 +420,11 @@ static func _warm_up(w: Array) -> void:
 	var t := Time.get_ticks_usec()
 	_gave_way = false
 	Characters.yield_build = _better_to_do
+	Characters.build_lock.lock()   # (nobody else is at the kept pieces between the look and the letting go)
+	var had: Dictionary = PieceCache._scenes.duplicate()
 	var rig := Characters.build_unready(w[0], w[1], w[2])
+	PieceCache.let_go(had)   # (its pieces are on disk now: read from there if somebody wears it)
+	Characters.build_lock.unlock()
 	Characters.yield_build = Callable()
 	if rig == null and _gave_way:
 		_mx.lock()
@@ -669,7 +673,8 @@ static func _tick_inner() -> void:
 	for e in later:   # (back in line for the next frame)
 		_waiting.push_front(e[0])
 		_put_back(str(e[1].get_meta("bb_key")), e[1])
-	_trim()
+	if Engine.get_process_frames() % 30 == 0:   # (spares are let go half a second later at most)
+		_trim()
 
 
 # A rig takes over its finished body and is set up. False (nothing done) if that needs the builder's lock and the
