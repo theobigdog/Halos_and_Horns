@@ -177,6 +177,7 @@ var dirs: Array[Vector3] = []
 var pos := PackedVector3Array()      # welded corners
 var tv := PackedInt32Array()         # 3 corner ids a triangle
 var tcull := PackedByteArray()       # 0 single-sided (cull back), 1 cull front, 2 double-sided
+var tveil := PackedByteArray()       # 1: see-through and leaves no depth (a flame and its halo in one plane don't fight)
 var tsrc := PackedInt32Array()       # which surface it came from (srcs)
 var tn := PackedVector3Array()       # front-facing normal (unit; zero for a degenerate triangle)
 var srcs: PackedStringArray = []
@@ -345,10 +346,23 @@ static func cull_of(mat: Material) -> int:
 	return 0
 
 
+# Blended and writing no depth: two such faces in one plane are drawn one over the other, always the same way.
+static func _veil(mat: Material) -> bool:
+	if mat is BaseMaterial3D:
+		return mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and mat.depth_draw_mode != BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	if mat is ShaderMaterial and mat.shader != null:
+		var code: String = mat.shader.code
+		if code.contains("depth_draw_always") or code.contains("depth_prepass_alpha") or code.contains("ALPHA_SCISSOR"):
+			return false
+		return code.contains("depth_draw_never") or code.contains("blend_add") or code.contains("ALPHA =")
+	return false
+
+
 func _gather(b: Node3D) -> void:
 	pos = PackedVector3Array()
 	tv = PackedInt32Array()
 	tcull = PackedByteArray()
+	tveil = PackedByteArray()
 	tsrc = PackedInt32Array()
 	srcs = []
 	var weld := {}
@@ -380,6 +394,7 @@ func _gather(b: Node3D) -> void:
 			var cull := cull_of(mat)
 			if cull < 0:
 				continue
+			var veil := 1 if _veil(mat) else 0
 			var sname: String = (mesh as ArrayMesh).surface_get_name(s) if mesh is ArrayMesh else ""
 			var name := "%s/%s" % [b.get_path_to(gi), sname if sname != "" else "surface %d" % s]
 			srcs.append(name)
@@ -416,6 +431,7 @@ func _gather(b: Node3D) -> void:
 					tv.append(c1)
 					tv.append(c2)
 					tcull.append(cull)
+					tveil.append(veil)
 					tsrc.append(si)
 	tn = PackedVector3Array()
 	tn.resize(tv.size() / 3)
@@ -644,7 +660,7 @@ func _scan(b: Node3D) -> Array:
 # counts where a camera could see it: not inside another closed part (two beams crossing in a post never show).
 # Two faces of one part (joined across shared edges) are not counted: one helper, one colour, alike either way.
 # One finding per 0.5 m and facing. FLAT_KINDS fail on any; --flat counts them on every kind.
-const FLAT_KINDS := UNDER_KINDS   # (every village model: refined_village_a.gd `unfight`)
+const FLAT_KINDS := UNDER_KINDS + ["holy_windmill", "hell_windmill"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
 # Left after `unfight` (Dec 17: 1,106 spots on the village set down to these): at most this many a kind, so a new one
 # still fails. The church's stone is left as built (see refined_village_a.gd `_build`). Take a kind out at 0.
 const FLAT_KNOWN := {"medieval/building_church_blue": 64, "medieval/building_stage_C": 2}
@@ -703,7 +719,7 @@ func _same_plane() -> Array:
 				q1.append(Vector2(pos[tv[t1 * 3 + k]].dot(ax), pos[tv[t1 * 3 + k]].dot(ay)))
 			for j in range(i + 1, near.size()):
 				var t2 := near[j]
-				if epar[t2] == epar[t1] or n.dot(tn[t2]) < 0.9995 or absf(n.dot(pos[tv[t2 * 3]]) - d1) > 0.003:
+				if epar[t2] == epar[t1] or (tveil[t1] == 1 and tveil[t2] == 1) or n.dot(tn[t2]) < 0.9995 or absf(n.dot(pos[tv[t2 * 3]]) - d1) > 0.003:
 					continue
 				var q2 := PackedVector2Array()
 				for k in 3:
