@@ -132,6 +132,7 @@ void fragment() {
 	float rough = 0.7; float spec = 0.35; float metal = 0.0; float rim = 0.0;
 	vec3 emit = vec3(0.0);
 	float ao = vc.r;
+	float px = length(fwidth(VERTEX));      // how much of him one pixel covers, in metres
 	float h = 0.0;            // a painted height (metres), bends the light
 	float satin = 0.0;        // how much of the sheen it takes
 	vec3 satin_c = vec3(1.0);
@@ -196,7 +197,7 @@ void fragment() {
 		rough = mix(0.8, mix(0.42, 0.28, br), lit); spec = 0.55 * lit; rim = 0.15 * lit;
 		satin = (0.75 + 0.7 * br) * lit;
 		satin_c = vec3(0.58, 0.37, 0.84);
-		h = br * 0.0009;
+		h = br * 0.0009 * (1.0 - smoothstep(0.0006, 0.002, px));      // (its thread is too fine to catch the light from afar)
 	} else if (part < 3.5) {
 		c = mix(vec3(0.57, 0.51, 0.39), vec3(0.79, 0.73, 0.59), 0.25 + 0.7 * mot) * (0.96 + 0.05 * weave(rp, 2000.0));
 		c = mix(c, vec3(0.52, 0.43, 0.3), smoothstep(0.62, 0.85, fbm(rp * 30.0 + 9.0)) * 0.35);
@@ -276,7 +277,7 @@ void fragment() {
 		metal = 0.4 * (1.0 - lt); rough = mix(0.36, 0.6, lt); spec = 0.55;
 	}
 	c *= mix(0.22, 1.0, clamp(ao, 0.0, 1.2));
-	NORMAL = bump(normalize(NORMAL), VERTEX, h, 1.0 - 0.6 * smoothstep(0.0015, 0.006, length(fwidth(VERTEX))));
+	NORMAL = bump(normalize(NORMAL), VERTEX, h, 1.0 - 0.6 * smoothstep(0.0015, 0.006, px));
 	vec3 lin = L(clamp(c, 0.0, 1.0));
 	if (satin > 0.0) {
 		vec3 n = normalize(NORMAL) * (FRONT_FACING ? 1.0 : 1.0);
