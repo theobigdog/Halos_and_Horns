@@ -9,6 +9,8 @@
 #   a ball the map placed there        prop_settle.gd, as the round starts and with Creative's Drop: let_fall()
 # Everything else (people, crates) goes by the boxes, as before.
 #
+# A volleyball net (volley_net.gd) goes by it too: a "sheet" and the tape along its top, and no ring.
+#
 # Balls are everything "round" in PropLib.TYPES, as big as they are (scaled ones too), at the hoop's own scale. One that is
 # too wide for the ring can't go in: it rolls off the front. Nothing on a hoop is a place to rest for a ball: every edge is
 # rounded, what would cradle one is ridged, so it always comes down, and no player can be left lying in the net.
@@ -23,7 +25,7 @@ const BIT := 0.03             # m: a move is taken in bits no longer than this (
 const RIM_BOUNCE := 0.45      # share of its speed kept off the ring from outside, off a bar...
 const RIM_IN := 0.12          # ...off the ring from inside (our balls are bigger than real ones: a good shot still drops in)...
 const BOARD_BOUNCE := 0.55    # ...the board...
-const NET_BOUNCE := 0.1       # ...and the net, from outside
+const NET_BOUNCE := 0.1       # ...and the net, from outside (a volleyball net: either side)
 const SOFT := 0.7             # m/s: slower than this against it, and it doesn't bounce at all
 const NET_FALL := 2.4         # m/s: the net slows a falling ball toward this...
 const NET_GRIP := 14.0        # ...by this share of the difference a second (one it touches all round; a small one less)
@@ -136,7 +138,7 @@ static func _touch(h: Array, c: Vector3, v: Vector3, r: float, dt: float) -> Arr
 	var q := r / s
 	var p: Vector3 = h[2] * c
 	var ring: Vector3 = spec["ring"]
-	if p.distance_to(ring) > NEAR + q:
+	if p.distance_to(ring) > float(spec.get("near", NEAR)) + q:
 		return []
 	var turn := (h[1] as Transform3D).basis.orthonormalized()
 	var w: Vector3 = turn.transposed() * v   # (its speed as the hoop sees it)
@@ -156,7 +158,7 @@ static func _touch(h: Array, c: Vector3, v: Vector3, r: float, dt: float) -> Arr
 	# in the net: slowed, and drawn to its middle as it narrows
 	var o := p - ring
 	var flat := Vector2(o.x, o.z)
-	if o.y < 0.0 and o.y > -float(spec["net"]) and flat.length() <= _net_r(spec, o.y) and q < float(spec["R"]):
+	if spec.has("R") and o.y < 0.0 and o.y > -float(spec["net"]) and flat.length() <= _net_r(spec, o.y) and q < float(spec["R"]):
 		var most := maxf(_net_r(spec, o.y) - q, 0.0)
 		if flat.length() > most:
 			var out := flat.normalized()
@@ -188,6 +190,13 @@ static func _net_r(spec: Dictionary, y: float) -> float:
 static func _contacts(spec: Dictionary, p: Vector3, q: float) -> Array:
 	var out := []
 	var ring: Vector3 = spec["ring"]
+	if spec.has("sheet"):   # (a volleyball net: off it on the side the ball is on)
+		var s: Array = spec["sheet"]
+		var back := Vector3.BACK if p.z >= 0.0 else Vector3.FORWARD
+		_push(out, p, _on_plate(p, s), q + float(s[4]), NET_BOUNCE, back)
+		for b: Array in spec["bars"]:
+			_push(out, p, Geometry3D.get_closest_point_to_segment(p, b[0], b[1]), q + float(b[2]), NET_BOUNCE, back)
+		return out
 	var R: float = spec["R"]
 	var t: float = spec["t"]
 	var o := p - ring
