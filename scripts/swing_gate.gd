@@ -2,7 +2,7 @@
 # its one leaf under this). A door (door_leaf.gd) with a side to it: `way` is where it is going: 0 shut, 1 open toward its -z,
 # -1 toward its +z. E works it too, and a lever, which holds it open till it is thrown back.
 #
-# Online the host says which way it goes and when it comes back (net_game.gd swing_push -> swing_set) and every screen swings
+# Online the host says which way it goes and when it comes back (net_game.gd swing_ask -> swing_set) and every screen swings
 # its own toward that. What is sent is where the gate stands and which way: never who or what pushed it.
 #
 # Fair play. A gate must treat a disguised demon and the prop it looks like the same, or it gives it away:
