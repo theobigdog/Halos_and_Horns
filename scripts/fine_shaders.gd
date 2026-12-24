@@ -22,7 +22,13 @@ uniform vec4 dye = vec4(0.0);           // (a rug recolored: Models.recolor. alp
 varying vec3 lp;
 varying vec3 ln;
 NOISE
-void vertex() { lp = VERTEX; ln = NORMAL; }
+void vertex() {
+	lp = VERTEX; ln = NORMAL;
+	if (mode >= 156 && mode <= 158) {      // (an edging's stones are one block each, stretched: their grain is measured in metres)
+		lp *= vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+		if (mode == 157) { UV = VERTEX.xy; UV2 = vec2(VERTEX.z, 0.0); }
+	}
+}
 vec3 bump(vec3 nn, vec3 v, float h) {
 	vec3 dx = dFdx(v); vec3 dy = dFdy(v);
 	vec3 r1 = cross(dy, nn); vec3 r2 = cross(nn, dx);
@@ -164,6 +170,41 @@ vec4 chip155(vec3 p) {
 		if (d < best) { best = d; id = c; }
 	}
 	return vec4(h3(id + 5.1), h3(id + 27.7), h3(id + 63.3), h3(id + 91.7)) * vec4(2.0, 2.0, 2.0, 1.0) - vec4(1.0, 1.0, 1.0, 0.0);
+}
+// fine grain, f to a metre (turned off the axes and laid over itself: straight, its little squares showed)
+float grain156(vec3 p, float f) {
+	vec3 a = mat3(vec3(0.7071, 0.4082, 0.5774), vec3(-0.7071, 0.4082, 0.5774), vec3(0.0, -0.8165, 0.5774)) * p * f;
+	return n3(a) * 0.6 + n3(a.zxy * 1.7 + 11.3) * 0.4;
+}
+// how a number drawn over a face grows, per metre, as a slope on it (view space)
+vec3 slope156(vec3 nn, vec3 p, float x) {
+	vec3 dx = dFdx(p); vec3 dy = dFdy(p);
+	vec3 r1 = cross(dy, nn); vec3 r2 = cross(nn, dx);
+	float det = dot(dx, r1);
+	return (dFdx(x) * r1 + dFdy(x) * r2) * sign(det) / max(abs(det), 1e-12);
+}
+// an edge of a block, where x reaches `to`: xyz the way over it, w how many metres off it is
+vec4 arris156(vec3 nn, vec3 p, float x, float to) {
+	vec3 g = slope156(nn, p, x);
+	float l = length(g);
+	return l < 1e-3 ? vec4(0.0, 0.0, 0.0, 9.0) : vec4(g / l, (to - x) / l);
+}
+// lichen: a few round crusts, ragged at the rim. x how much, y how near its rim, z its own number
+vec3 lichen156(vec3 p, float many) {
+	vec3 i = floor(p * 13.0 - 0.5); vec3 f = p * 13.0 - i;
+	vec3 got = vec3(0.0);
+	float rag = n3(p * 95.0) * 0.6 + n3(p * 260.0) * 0.4;
+	for (int k = 0; k < 8; k++) {
+		vec3 g = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+		vec3 c = i + g;
+		float own = h3(c + 7.7);
+		if (own > many) { continue; }
+		vec3 o = g + 0.25 + 0.5 * vec3(h3(c), h3(c + 17.3), h3(c + 41.9)) - f;
+		float d = length(o) / (0.14 + 0.24 * h3(c + 3.1)) + (rag - 0.5) * 0.75;
+		float on = 1.0 - smoothstep(0.86, 1.0, d);
+		if (on > got.x) { got = vec3(on, smoothstep(0.45, 0.9, d), h3(c + 60.2)); }
+	}
+	return got;
 }
 void fragment() {
 	vec3 col = COLOR.rgb;
@@ -1803,6 +1844,144 @@ void fragment() {
 			hh = mix(hh, 0.004 + grit * 0.001, on);
 		}
 		N = normalize(N + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz);
+	} else if (mode == 156) {              // a dressed curb stone. UV.x, UV.y, UV2.x: where in its own block (-0.5 to 0.5, 0 to 1, -0.5 to 0.5)
+		vec3 q = vec3(UV, UV2.x);
+		float own = fract(dot(COLOR.rgb, vec3(91.7, 57.3, 133.1)));
+		vec3 at = lp + own * 23.0;
+		bool flat_ = q.y > 0.998;
+		bool cut = !flat_ && q.y > 0.801;
+		bool butt = !flat_ && !cut && abs(q.x) > 0.499;
+		vec4 ax = arris156(N, VERTEX, abs(q.x), flat_ ? 0.46 : (cut ? mix(0.5, 0.46, (q.y - 0.8) * 5.0) : 0.5));
+		vec4 az = arris156(N, VERTEX, abs(q.z), flat_ ? 0.36 : 0.5);
+		vec4 ay = arris156(N, VERTEX, q.y, cut ? 1.0 : 0.8);
+		vec4 low = arris156(N, VERTEX, -q.y, -0.8);
+		float mx = length(slope156(N, VERTEX, q.x)); float my = length(slope156(N, VERTEX, q.y)); float mz = length(slope156(N, VERTEX, q.z));
+		vec2 p = flat_ ? vec2(q.x / max(mx, 1e-3), q.z / max(mz, 1e-3)) : (butt ? vec2(q.z / max(mz, 1e-3), q.y / max(my, 1e-3)) : vec2(q.x / max(mx, 1e-3), q.y / max(my, 1e-3)));
+		if (butt) { ax.w = 9.0; }
+		if (!flat_ && !butt) { az.w = 9.0; }
+		if (flat_) { ay.w = 9.0; }
+		if (!cut) { low.w = 9.0; }
+		float de = min(min(ax.w, az.w), min(ay.w, low.w));
+		// the stone: an even gray, freckled with dark mica and pale feldspar
+		float tone = fb(at * 7.0);
+		float kf = seen(430.0, w);
+		col *= 0.84 + 0.3 * tone;
+		col *= 1.0 - 0.34 * smoothstep(0.58, 0.72, grain156(at, 430.0)) * kf;
+		col = mix(col, col * 1.2 + 0.02, smoothstep(0.56, 0.72, grain156(at + 3.0, 330.0)) * 0.6 * seen(330.0, w));
+		// how the mason left it: a smooth band drawn round each face, and inside it rows of short cuts, all one way
+		float band = smoothstep(0.011, 0.0145, de + 0.002 * (n3(at * 60.0) - 0.5));
+		float lean = own > 0.5 ? 0.62 : -0.62;
+		vec2 r = vec2(p.x * cos(lean) + p.y * sin(lean), p.y * cos(lean) - p.x * sin(lean));
+		float row = r.y * 74.0 + 0.7 * n3(vec3(r * 16.0, own * 9.0));
+		float mark = 1.0 - smoothstep(0.05, 0.6, abs(fract(row) - 0.5) * 2.0);
+		mark *= smoothstep(0.32, 0.6, n3(vec3(r.x * 26.0, floor(row) * 1.7, own * 31.0))) * band * seen(74.0, w);
+		col *= 1.0 - 0.2 * mark;
+		col *= mix(1.1, 1.0, band);
+		// arrises rubbed round, and a chip out of them here and there
+		float grit = n3(at * 46.0);
+		float rr = 0.006 + 0.006 * grit;
+		vec3 over = ax.xyz * pow(clamp(1.0 - ax.w / rr, 0.0, 1.0), 1.5) + az.xyz * pow(clamp(1.0 - az.w / rr, 0.0, 1.0), 1.5)
+			+ ay.xyz * pow(clamp(1.0 - ay.w / rr, 0.0, 1.0), 1.5) + low.xyz * pow(clamp(1.0 - low.w / rr, 0.0, 1.0), 1.5);
+		float big = n3(at * 19.0 + 4.0);
+		float chip = smoothstep(0.0, 0.0035, (big - 0.6) * 0.085 + 0.004 * (grit - 0.5) - de) * smoothstep(0.6, 0.64, big);
+		vec4 bits = chip155(at * 75.0);
+		vec3 way = ax.w <= de ? ax.xyz : (az.w <= de ? az.xyz : (ay.w <= de ? ay.xyz : low.xyz));
+		col = mix(col, COLOR.rgb * (1.16 + 0.22 * (bits.w - 0.5)), chip * 0.85);
+		N = normalize(N + mix(over * 0.8, way * 0.75 + (VIEW_MATRIX * vec4(bits.xyz * 0.32 * seen(75.0, w), 0.0)).xyz, chip));
+		// weather: the foot stained by the ground, the ends dark where two stones stand close, a trace of lichen on what lies open
+		float foot = 1.0 - smoothstep(0.004, 0.05, lp.y + 0.03 * (n3(at * 24.0) - 0.5));
+		col = mix(col, col * vec3(0.62, 0.55, 0.44), foot * 0.75);
+		if (butt) { col *= 0.62; }
+		vec3 li = lichen156(at, flat_ || cut ? 0.17 : 0.07) * (1.0 - foot);
+		vec3 crust = li.z > 0.55 ? vec3(0.62, 0.66, 0.52) : (li.z > 0.2 ? vec3(0.71, 0.7, 0.63) : vec3(0.7, 0.55, 0.25));
+		col = mix(col, crust * (0.8 + 0.22 * li.y) * (0.86 + 0.26 * n3(at * 320.0)), li.x * 0.82);
+		rough = 0.88;
+		spec = 0.28;
+		hh = -mark * 0.0011 - band * 0.0007 - chip * 0.0014 + li.x * 0.0009 + (grit * 0.0008 + grain156(at, 430.0) * 0.0002 * kf) * (1.0 - 0.4 * band);
+	} else if (mode == 157) {              // a brick standing on its corner in a row of them (each a box stretched to size: UV.x, UV.y, UV2.x say where in it)
+		vec3 q = vec3(UV, UV2.x);
+		float own = fract(dot(COLOR.rgb, vec3(91.7, 57.3, 133.1)));
+		vec3 at = lp + own * 19.0;
+		bool wide = abs(q.y) > 0.499;
+		bool head = !wide && abs(q.x) > 0.499;
+		bool face_ = !wide && !head;
+		vec4 ax = arris156(N, VERTEX, abs(q.x), 0.5);
+		vec4 ay = arris156(N, VERTEX, abs(q.y), 0.5);
+		vec4 az = arris156(N, VERTEX, abs(q.z), 0.5);
+		if (head) { ax.w = 9.0; }
+		if (wide) { ay.w = 9.0; }
+		if (face_) { az.w = 9.0; }
+		// clay out of a kiln: no two alike, some burnt dark, some pale, the flame's side of each a shade off
+		float cloud = fb(at * 13.0);
+		float grit = n3(at * 70.0);
+		float kf = seen(240.0, w);
+		col = mix(col, col * vec3(0.7, 0.6, 0.66), smoothstep(0.72, 0.95, own) * 0.8);
+		col = mix(col, col * vec3(1.14, 1.2, 1.12), smoothstep(0.3, 0.05, own) * 0.8);
+		col = mix(col, col * vec3(0.68, 0.6, 0.64), smoothstep(0.5, 0.78, cloud + 0.3 * q.x) * 0.55);
+		col *= 0.84 + 0.3 * cloud;
+		// its skin: creased where the clay was thrown, open pores, grains of sand and lime burnt into it
+		float crease = n3(vec3(at.x * 22.0, at.y * 95.0, at.z * 34.0));
+		float pore = smoothstep(0.68, 0.8, grain156(at + 5.0, 340.0)) * seen(340.0, w);
+		float fine = grain156(at, 520.0);
+		col = mix(col, vec3(dot(col, vec3(0.4, 0.45, 0.15))), 0.12);
+		col *= 1.0 - 0.13 * smoothstep(0.55, 0.8, crease) * seen(95.0, w);
+		col *= 1.0 + 0.3 * (fine - 0.5) * seen(520.0, w);
+		col *= 1.0 - 0.4 * pore;
+		col = mix(col, vec3(0.72, 0.62, 0.5), smoothstep(0.7, 0.8, grain156(at + 1.7, 260.0)) * 0.45 * kf);
+		// edges rubbed round, corners worn off: paler clay, rough
+		float de = min(ax.w, min(ay.w, az.w));
+		float sum = de == ax.w ? min(ay.w, az.w) : (de == ay.w ? min(ax.w, az.w) : min(ax.w, ay.w));      // (the next edge: near both is a corner)
+		float rr = 0.005 + 0.006 * grit;
+		vec3 over = ax.xyz * pow(clamp(1.0 - ax.w / rr, 0.0, 1.0), 1.4) + ay.xyz * pow(clamp(1.0 - ay.w / rr, 0.0, 1.0), 1.4) + az.xyz * pow(clamp(1.0 - az.w / rr, 0.0, 1.0), 1.4);
+		float gone = smoothstep(0.0, 0.003, 0.017 * (0.55 + n3(at * 33.0 + 2.0)) - (de + sum) * 0.8 + 0.006 * (grit - 0.5));
+		float knock = smoothstep(0.0, 0.0025, (n3(at * 30.0) - 0.62) * 0.05 - de);
+		float worn = max(gone, knock);
+		vec4 bits = chip155(at * 85.0);
+		vec3 way = de == ax.w ? ax.xyz : (de == ay.w ? ay.xyz : az.xyz);
+		col = mix(col, COLOR.rgb * vec3(1.02, 1.04, 1.02) * (0.92 + 0.3 * bits.w * seen(85.0, w)), worn * 0.8);
+		col = mix(col, col * 1.12 + 0.02, (1.0 - smoothstep(0.0, rr, de)) * (1.0 - worn) * 0.6);
+		N = normalize(N + mix(over * 0.8, way * 0.7 + (VIEW_MATRIX * vec4(bits.xyz * 0.3 * seen(85.0, w), 0.0)).xyz, worn));
+		// sand swept into the joints: where the next brick's side meets this one (0.2 by 0.065 laid at 45 degrees: ground_block.gd)
+		float ds = 9.0;
+		if (wide) { ds = q.y > 0.0 ? lp.x - 0.035 : 0.1 - lp.x; }
+		else if (head && q.x > 0.0) { ds = lp.y + 0.0325; }
+		else if (face_) { ds = min(lp.y + 0.0325, lp.x < 0.037 ? 0.0325 - lp.y : 9.0) + 0.007; }
+		float grain = mix(0.5, grain156(lp, 480.0), seen(480.0, w));
+		float heap = 0.005 + 0.011 * n3(at * 26.0 + 8.0) + 0.005 * (grit - 0.5) + 0.004 * (grain - 0.5);
+		float sand = 1.0 - smoothstep(heap - 0.003, heap + 0.002, ds);
+		col = mix(col, vec3(0.6, 0.52, 0.4) * (0.6 + 0.75 * grain) * (0.85 + 0.3 * cloud), sand * 0.92);
+		col *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.01, abs(ds - heap))) * (1.0 - sand);
+		rough = 0.93;
+		spec = 0.2;
+		hh = (crease * 0.0007 * seen(95.0, w) - pore * 0.0009 + grit * 0.0005 - worn * 0.0012) * (1.0 - sand) + sand * (0.0022 + 0.0005 * grain);
+	} else if (mode == 158) {              // a stone rolled round by water, set in a row. UV.y: how high in it (-0.35 under, 1 its crown)
+		float own = fract(dot(COLOR.rgb, vec3(91.7, 57.3, 133.1)));
+		vec3 at = lp + own * 17.0;
+		vec3 bed = normalize(vec3(cos(own * 40.0), 0.7, sin(own * 40.0)));
+		float tone = fb(at * 8.0);
+		float layer = n3(vec3(dot(at, bed) * 44.0 + 2.5 * tone, own * 50.0, tone * 3.0));
+		float grit = n3(at * 60.0);
+		float kf = seen(420.0, w);
+		col *= mix(vec3(1.0), own > 0.5 ? vec3(1.05, 0.99, 0.91) : vec3(0.94, 0.99, 1.05), 0.8);
+		float pit = smoothstep(0.5, 0.85, grain156(at + 7.0, 190.0)) * seen(190.0, w);
+		col *= (0.68 + 0.62 * tone) * (0.84 + 0.3 * layer);
+		col *= 1.0 - 0.2 * pit;
+		col *= 1.0 - 0.3 * smoothstep(0.58, 0.74, grain156(at, 420.0)) * kf;
+		col = mix(col, col * 1.18 + 0.02, smoothstep(0.58, 0.74, grain156(at + 3.0, 320.0)) * 0.5 * seen(320.0, w));
+		// one in a few has a seam of quartz through it
+		float seam = abs(dot(at, normalize(vec3(sin(own * 90.0), 0.35, cos(own * 90.0)))) - 0.03 * tone - own * 17.0 * dot(vec3(1.0), normalize(vec3(sin(own * 90.0), 0.35, cos(own * 90.0)))));
+		seam = (1.0 - smoothstep(0.0016, 0.0034 + w, seam + 0.0012 * grit)) * step(fract(own * 7.3), 0.3);
+		col = mix(col, vec3(0.86, 0.84, 0.79), seam * 0.75);
+		// rubbed pale on top, damp and earthy at the foot, a trace of lichen
+		col = mix(col, col * 1.14 + 0.02, smoothstep(0.35, 0.9, UV.y) * smoothstep(0.35, 0.65, tone) * 0.7);
+		float foot = 1.0 - smoothstep(-0.12, 0.3, UV.y + 0.3 * (n3(at * 21.0) - 0.5));
+		col = mix(col, col * vec3(0.56, 0.49, 0.38), foot * 0.85);
+		vec3 li = lichen156(at, 0.09) * (1.0 - foot);
+		vec3 crust = li.z > 0.55 ? vec3(0.62, 0.66, 0.52) : (li.z > 0.2 ? vec3(0.72, 0.71, 0.64) : vec3(0.7, 0.55, 0.25));
+		col = mix(col, crust * (0.8 + 0.22 * li.y) * (0.86 + 0.26 * n3(at * 320.0)), li.x * 0.8);
+		rough = 0.78 + 0.14 * grit;
+		spec = 0.32;
+		hh = tone * 0.009 + layer * 0.0019 * seen(44.0, w) + grit * 0.0011 * seen(60.0, w) - pit * 0.0007 + grain156(at, 420.0) * 0.0002 * kf + li.x * 0.0009 + seam * 0.0007;
 	}
 	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));

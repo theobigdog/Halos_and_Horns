@@ -21,6 +21,52 @@ static func material(bucket: String, moss := Color(0.3, 0.44, 0.2)) -> Material:
 	return _mats[key]
 
 
+# ---------------------------------------------------------------- low edgings
+# (Laid by ground_block.gd _build_edging, stone by stone; from here come what they are made of and their shading.)
+const EDGES := {"curb": 156, "brick": 157, "rocks": 158}
+static var _edges := {}
+static var _edge_meshes := {}
+
+
+static func edge_material(name: String) -> Material:   # (map_cache.gd asks for it by name)
+	if not _edges.has(name):
+		var m := ShaderMaterial.new()
+		m.shader = (FK.material("x_moist") as ShaderMaterial).shader
+		m.set_shader_parameter("mode", EDGES[name])
+		_edges[name] = m
+	return _edges[name]
+
+
+# The same block, corner for corner, that also knows where in it each corner is (UV: x and y, UV2.x: z). `round_`: shaded as
+# one round stone instead of facet by facet.
+static func edge_mesh(mesh: Mesh, round_ := false) -> Mesh:
+	var key := "%d|%s" % [mesh.get_instance_id(), round_]
+	if _edge_meshes.has(key):
+		return _edge_meshes[key][0]
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	for p in v:
+		uv.append(Vector2(p.x, p.y))
+		uv2.append(Vector2(p.z, 0.0))
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	if round_:
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var sum := {}
+		for i in v.size():
+			var k := Vector3i((v[i] * 1000.0).round())
+			sum[k] = (sum.get(k, Vector3.ZERO) as Vector3) + n[i]
+		for i in v.size():
+			n[i] = ((sum[Vector3i((v[i] * 1000.0).round())] as Vector3).normalized() + v[i].normalized()).normalized()
+		a[Mesh.ARRAY_NORMAL] = n
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_edge_meshes[key] = [out, mesh]   # (the old one held on to, so its number stays its own)
+	return out
+
+
 const BONE := Color(0.88, 0.82, 0.68)
 const STAIN := Color(0.5, 0.39, 0.25)     # what has settled in a hollow
 const DARK := Color(0.055, 0.04, 0.035)
