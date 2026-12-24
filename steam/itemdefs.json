@@ -16,21 +16,21 @@
 			"type": "generator"
 		},
 		{
-			"bundle": "1006x1;1007x1;1010x1;1011x1;1012x1;1015x1;1016x1;1017x1;1018x1;1026x1;1027x1;1028x1;1031x1;1453x1;1454x1;1047x1;1050x1;1051x1;1052x1;1055x1;1056x1;1057x1;1058x1;1066x1;1067x1;1460x1;1462x1;1088x1;1093x1;1095x1;1099x1;1100x1;1103x1;1106x1;1109x1;1463x1;1466x1;1468x1;1130x1;1134x1;1140x1;1141x1;1145x1;1147x1;1469x1;1471x1;1150x1;1481x1;1491x1;1501x1;1504x1;1508x1;1165x1;1169x1;1366x1;1475x1;1478x1;1180x1;1184x1;1186x1;1190x1;1193x1;1198x1;1371x1;1378x1;1213x1;1214x1;1215x1;1216x1;1218x1;1380x1;1230x1;1381x1;1384x1;1391x1;1237x1;1238x1;1240x1;1393x1;1250x1;1394x1;1252x1;1397x1;1404x1;1253x1;1256x1;1260x1;1406x1;1280x1;1281x1;1283x1;1291x1;1294x1;1296x1;1300x1;1301x1;1510x1;1512x1;1517x1;1518x1;1519x1;1521x1;1522x1;1524x1;1528x1;1530x1;1321x1;1326x1;1327x1;1330x1;1364x1;1346x1;1347x1;1349x1;1354x1;1356x1;1359x1",
+			"bundle": "1006x1;1007x1;1010x1;1011x1;1012x1;1015x1;1016x1;1017x1;1018x1;1026x1;1027x1;1028x1;1453x1;1454x1;1047x1;1050x1;1051x1;1052x1;1055x1;1056x1;1057x1;1058x1;1066x1;1067x1;1460x1;1462x1;1088x1;1093x1;1095x1;1099x1;1100x1;1103x1;1106x1;1463x1;1466x1;1468x1;1130x1;1134x1;1140x1;1141x1;1145x1;1147x1;1469x1;1471x1;1150x1;1481x1;1491x1;1501x1;1504x1;1508x1;1165x1;1169x1;1366x1;1475x1;1478x1;1180x1;1184x1;1186x1;1190x1;1193x1;1198x1;1371x1;1378x1;1213x1;1214x1;1215x1;1216x1;1218x1;1380x1;1230x1;1381x1;1384x1;1391x1;1237x1;1238x1;1240x1;1393x1;1250x1;1394x1;1252x1;1397x1;1404x1;1253x1;1256x1;1260x1;1406x1;1280x1;1281x1;1283x1;1291x1;1294x1;1296x1;1300x1;1301x1;1510x1;1512x1;1517x1;1518x1;1519x1;1521x1;1522x1;1524x1;1528x1;1530x1;1321x1;1326x1;1327x1;1330x1;1364x1;1346x1;1347x1;1349x1;1354x1;1356x1;1359x1",
 			"hidden": true,
 			"itemdefid": 102,
 			"name": "Rare item",
 			"type": "generator"
 		},
 		{
-			"bundle": "1367x1;1020x1;1021x1;1022x1;1023x1;1024x1;1025x1;1029x1;1030x1;1451x1;1452x1;1456x1;1060x1;1061x1;1062x1;1063x1;1064x1;1065x1;1068x1;1069x1;1070x1;1071x1;1457x1;1458x1;1459x1;1085x1;1098x1;1101x1;1102x1;1107x1;1108x1;1464x1;1465x1;1127x1;1138x1;1142x1;1144x1;1148x1;1149x1;1571x1;1470x1;1474x1;1483x1;1484x1;1485x1;1486x1;1488x1;1489x1;1492x1;1494x1;1495x1;1496x1;1497x1;1498x1;1499x1;1502x1;1503x1;1505x1;1506x1;1507x1;1164x1;1166x1;1167x1;1365x1;1476x1;1181x1;1183x1;1185x1;1188x1;1369x1;1372x1;1376x1;1377x1;1209x1;1210x1;1379x1;1212x1;1382x1;1385x1;1389x1;1390x1;1233x1;1392x1;1234x1;1239x1;1395x1;1398x1;1402x1;1403x1;1405x1;1254x1;1278x1;1288x1;1290x1;1292x1;1293x1;1297x1;1298x1;1307x1;1308x1;1511x1;1513x1;1514x1;1523x1;1526x1;1527x1;1529x1;1531x1;1322x1;1323x1;1325x1;1328x1;1329x1;1340x1;1352x1;1357x1;1358x1",
+			"bundle": "1367x1;1020x1;1021x1;1022x1;1023x1;1024x1;1025x1;1029x1;1030x1;1451x1;1452x1;1456x1;1060x1;1061x1;1062x1;1063x1;1064x1;1065x1;1068x1;1069x1;1070x1;1457x1;1458x1;1459x1;1085x1;1098x1;1101x1;1102x1;1107x1;1108x1;1464x1;1465x1;1127x1;1138x1;1142x1;1144x1;1148x1;1149x1;1470x1;1474x1;1483x1;1484x1;1485x1;1486x1;1488x1;1489x1;1492x1;1494x1;1495x1;1496x1;1497x1;1498x1;1499x1;1502x1;1503x1;1505x1;1506x1;1507x1;1164x1;1166x1;1167x1;1365x1;1476x1;1181x1;1183x1;1185x1;1188x1;1369x1;1372x1;1376x1;1377x1;1209x1;1210x1;1379x1;1212x1;1382x1;1385x1;1389x1;1390x1;1233x1;1392x1;1234x1;1239x1;1395x1;1398x1;1402x1;1403x1;1405x1;1254x1;1278x1;1288x1;1290x1;1292x1;1293x1;1297x1;1298x1;1307x1;1308x1;1511x1;1513x1;1514x1;1523x1;1526x1;1527x1;1529x1;1531x1;1322x1;1323x1;1325x1;1328x1;1329x1;1340x1;1352x1;1357x1;1358x1",
 			"hidden": true,
 			"itemdefid": 103,
 			"name": "Epic item",
 			"type": "generator"
 		},
 		{
-			"bundle": "1008x1;1009x1;1013x1;1014x1;1019x1;1455x1;1048x1;1049x1;1053x1;1054x1;1059x1;1461x1;1086x1;1087x1;1091x1;1092x1;1097x1;1467x1;1128x1;1129x1;1133x1;1139x1;1143x1;1473x1;1482x1;1487x1;1490x1;1493x1;1500x1;1160x1;1161x1;1162x1;1163x1;1479x1;1187x1;1189x1;1191x1;1197x1;1370x1;1373x1;1217x1;1229x1;1383x1;1386x1;1236x1;1249x1;1396x1;1399x1;1259x1;1282x1;1287x1;1289x1;1304x1;1515x1;1525x1;1532x1;1324x1;1331x1;1332x1;1344x1;1351x1",
+			"bundle": "1008x1;1009x1;1013x1;1014x1;1019x1;1031x1;1455x1;1048x1;1049x1;1053x1;1054x1;1059x1;1071x1;1461x1;1086x1;1087x1;1091x1;1092x1;1097x1;1109x1;1467x1;1128x1;1129x1;1133x1;1139x1;1143x1;1571x1;1473x1;1482x1;1487x1;1490x1;1493x1;1500x1;1160x1;1161x1;1162x1;1163x1;1479x1;1572x1;1187x1;1189x1;1191x1;1197x1;1370x1;1373x1;1217x1;1229x1;1383x1;1386x1;1236x1;1249x1;1396x1;1399x1;1259x1;1282x1;1287x1;1289x1;1304x1;1515x1;1525x1;1532x1;1324x1;1331x1;1332x1;1344x1;1351x1",
 			"hidden": true,
 			"itemdefid": 104,
 			"name": "Legendary item",
@@ -480,14 +480,14 @@
 		{
 			"background_color": "1b1734",
 			"description": "Angel  ·  Head",
-			"display_type": "Rare Head",
+			"display_type": "Legendary Head",
 			"icon_url": "",
 			"icon_url_large": "",
 			"itemdefid": 1031,
 			"marketable": false,
 			"name": "Master Crafter",
-			"name_color": "599eff",
-			"tags": "team:angel;kind:head;tier:rare;game_id:angel/head/TheoAngel",
+			"name_color": "ffb833",
+			"tags": "team:angel;kind:head;tier:legendary;game_id:angel/head/TheoAngel",
 			"tradable": true,
 			"type": "item"
 		},
@@ -1040,14 +1040,14 @@
 		{
 			"background_color": "1b1734",
 			"description": "Angel  ·  Upper body",
-			"display_type": "Epic Upper body",
+			"display_type": "Legendary Upper body",
 			"icon_url": "",
 			"icon_url_large": "",
 			"itemdefid": 1071,
 			"marketable": false,
 			"name": "Master Crafter",
-			"name_color": "b873ff",
-			"tags": "team:angel;kind:upper;tier:epic;game_id:angel/upper/TheoAngel",
+			"name_color": "ffb833",
+			"tags": "team:angel;kind:upper;tier:legendary;game_id:angel/upper/TheoAngel",
 			"tradable": true,
 			"type": "item"
 		},
@@ -1572,14 +1572,14 @@
 		{
 			"background_color": "1b1734",
 			"description": "Angel  ·  Lower body",
-			"display_type": "Rare Lower body",
+			"display_type": "Legendary Lower body",
 			"icon_url": "",
 			"icon_url_large": "",
 			"itemdefid": 1109,
 			"marketable": false,
 			"name": "Master Crafter",
-			"name_color": "599eff",
-			"tags": "team:angel;kind:lower;tier:rare;game_id:angel/lower/TheoAngel",
+			"name_color": "ffb833",
+			"tags": "team:angel;kind:lower;tier:legendary;game_id:angel/lower/TheoAngel",
 			"tradable": true,
 			"type": "item"
 		},
@@ -7968,14 +7968,28 @@
 		{
 			"background_color": "1b1734",
 			"description": "Angel  ·  Halo",
-			"display_type": "Epic Halo",
+			"display_type": "Legendary Halo",
 			"icon_url": "",
 			"icon_url_large": "",
 			"itemdefid": 1571,
 			"marketable": false,
 			"name": "Circuit halo",
-			"name_color": "b873ff",
-			"tags": "team:angel;kind:crown;tier:epic;game_id:angel/crown/circuit_halo",
+			"name_color": "ffb833",
+			"tags": "team:angel;kind:crown;tier:legendary;game_id:angel/crown/circuit_halo",
+			"tradable": true,
+			"type": "item"
+		},
+		{
+			"background_color": "1b1734",
+			"description": "Angel  ·  Blessing",
+			"display_type": "Legendary Blessing",
+			"icon_url": "",
+			"icon_url_large": "",
+			"itemdefid": 1572,
+			"marketable": false,
+			"name": "Master Crafter",
+			"name_color": "ffb833",
+			"tags": "team:angel;kind:trail;tier:legendary;game_id:angel/trail/circuit_block",
 			"tradable": true,
 			"type": "item"
 		}
