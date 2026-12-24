@@ -245,9 +245,9 @@ void fragment() {
 	float broad = n3(wp * 0.33) * 0.6 + n3(wp * 0.8 + 5.0) * 0.4;
 	float top = smoothstep(-0.75, 0.7, n.y);          // tops and sides face the sky; undersides do not
 	float rise = smoothstep(0.5, 3.0, my);            // the flat base sits in its own shade
-	float lit = smoothstep(0.05, 0.9, clamp(0.08 + 0.92 * top + 0.25 * (broad - 0.5), 0.0, 1.0) * mix(0.42, 1.0, smoothstep(0.0, 0.8, open)) * mix(0.55, 1.0, rise));
-	vec3 shade = vec3(0.68, 0.77, 0.93);             // light blue underneath and in the folds
-	vec3 mid = vec3(0.86, 0.9, 0.97);
+	float lit = smoothstep(0.05, 0.9, clamp(0.08 + 0.92 * top + 0.25 * (broad - 0.5), 0.0, 1.0) * mix(0.38, 1.0, smoothstep(0.0, 0.9, open)) * mix(0.55, 1.0, rise));
+	vec3 shade = vec3(0.63, 0.735, 0.92);             // light blue underneath and in the folds
+	vec3 mid = vec3(0.82, 0.875, 0.965);
 	vec3 sun = vec3(0.985, 0.965, 0.925);               // warm white on the tops
 	vec3 col = lit < 0.5 ? mix(shade, mid, lit * 2.0) : mix(mid, sun, lit * 2.0 - 1.0);
 	// the foot dissolves into a pale ground mist
@@ -269,7 +269,7 @@ void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float wrap = clamp((ndl + 0.62) / 1.62, 0.0, 1.0);      // (light finds its way round and through a cloud: its far side is never dark)
 	vec3 warm = mix(vec3(0.86, 0.91, 1.0), vec3(1.0, 0.97, 0.91), wrap);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.14 + 0.86 * wrap * (0.45 + 0.55 * wrap)) * warm * 0.8 / PI;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.14 + 0.86 * wrap * (0.45 + 0.55 * wrap)) * warm * 0.7 / PI;
 	// silver-gold lining: edges turning away from you, brightest with the sun behind them
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	float behind = clamp(dot(LIGHT, -VIEW) * 0.6 + 0.4, 0.0, 1.0);
