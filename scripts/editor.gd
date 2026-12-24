@@ -3974,8 +3974,8 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 				if v == null:
 					continue
 				map[op["k"]] = v
-				if op["k"] in ["outline", "mood"] and v.is_empty():
-					map.erase(op["k"])   # (square; the game's own light)
+				if op["k"] in ["outline", "sky", "mood"] and v.is_empty():
+					map.erase(op["k"])   # (square; the usual sky, the game's own light)
 				settings = true
 				if op["k"] in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather", "snowed"]:
 					ground = true
