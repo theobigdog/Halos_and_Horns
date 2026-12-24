@@ -10,6 +10,7 @@ const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const AshStone = preload("res://scripts/ash_stone.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
+const PropLib = preload("res://scripts/prop_library.gd")
 const HIGH_TRIS := 42000   # (the budget is "about 40k" and "about 20k")
 const LOW_TRIS := 21000
 const JUMP := 1.18            # m a plain jump clears (5.6 m/s against 13.2 m/s2)
@@ -39,6 +40,7 @@ func _go() -> void:
 	await _pieces()
 	await _notches()
 	_pillars()
+	await _forest()
 	_flags()
 	print("%d passed, %d failed" % [passes, fails])
 	print("ALL PASSED" if fails == 0 else "FAILED")
@@ -321,6 +323,70 @@ func _pillars() -> void:
 			n += 1
 			near = minf(near, MapEdge.FACE - edge.past(MapData.vec(p["pos"]).x, MapData.vec(p["pos"]).z))
 	check(n >= 12 and near > 2.35, "the island's %d leaning pillars stand clear of its wall (%.2f m from the nearest one's middle)" % [n, near])
+
+
+# The island's dead forest (Ted, Dec 24): it is there, nobody can move it by accident in Creative, and it stands in nobody's way:
+# no prop and no start in a trunk, and every spot of the path free for an angel.
+func _forest() -> void:
+	var m: Dictionary = MapData.load_file("res://maps/ash_island.json")
+	var count := {}
+	var loose := []
+	var trees := []
+	for p: Dictionary in m["pieces"]:
+		if (p["type"] == "prop") == p.get("locked", false):
+			loose.append(p)
+		var kind: String = p.get("kind", "")
+		if kind.begins_with("charred"):
+			count[kind] = int(count.get(kind, 0)) + 1
+			var piece: Node3D = HollowBuildings.make(kind, 0)
+			piece.position = MapData.vec(p["pos"])
+			piece.rotation_degrees = MapData.vec(p["rot"])
+			piece.scale = MapData.vec(p["size"])
+			root.add_child(piece)
+			trees.append(piece)
+	check(count.size() == 5 and trees.size() >= 30, "the dead forest stands on the island: %s" % [count])
+	check(loose.is_empty(), "everything on the island is locked but its props, and those are loose (%d pieces are not so: %s)" % [loose.size(), loose.slice(0, 3)])
+	await physics_frame
+	await physics_frame
+	var space := root.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.collision_mask = 1
+	var angel := CapsuleShape3D.new()
+	angel.radius = 0.35
+	angel.height = 1.7
+	var bad := []
+	var path := 0
+	for p: Dictionary in m["pieces"]:
+		var at: Vector3 = MapData.vec(p["pos"])
+		if p["type"] == "prop":
+			var d: Vector3 = PropLib.dims(p["prop"])
+			var box := BoxShape3D.new()
+			box.size = d
+			q.shape = box
+			q.transform = Transform3D(Basis.from_euler(MapData.vec(p.get("rot", [0, 0, 0])) * PI / 180.0), at + Vector3.UP * (d.y * 0.5 + 0.02))
+			if not space.intersect_shape(q, 1).is_empty():
+				bad.append("%s at %s" % [p["prop"], at])
+		elif p["type"] in ["angel_spawn", "demon_spawn"]:
+			q.shape = angel
+			q.transform = Transform3D(Basis(), at + Vector3.UP * 0.9)
+			if not space.intersect_shape(q, 1).is_empty():
+				bad.append("%s at %s" % [p["type"], at])
+		elif p["type"] == "ground" and int(p["look"]) == GroundBlock.KINDS.keys().find("lava_flags"):
+			var rows: PackedStringArray = str(p["cells"]).split("/")
+			var cell: float = p["cell"]
+			q.shape = angel
+			for j in rows.size():
+				for i in rows[j].length():
+					if rows[j][i] == "0":
+						continue
+					path += 1
+					var o := Vector3((i + 0.5 - rows[j].length() * 0.5) * cell, 0.95, (j + 0.5 - rows.size() * 0.5) * cell)
+					q.transform = Transform3D(Basis(), at + o)
+					if not space.intersect_shape(q, 1).is_empty():
+						bad.append("the path at %s" % (at + o))
+	check(path > 500 and bad.is_empty(), "no prop, no start and none of the path's %d spots is inside a tree (%s)" % [path, bad.slice(0, 5)])
+	for t: Node3D in trees:
+		t.free()
 
 
 func _flags() -> void:
