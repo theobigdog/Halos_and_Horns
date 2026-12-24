@@ -1,0 +1,178 @@
+# What everyone sees and hears of a skill or a power-up going off. A round (main.gd fx) and the Tutorial's clips
+# (tutorial_stage.gd) both show it through here, so a clip can never differ from the game.
+#   SkillFx.show(self, "stomp", [where, drop])
+# `on` is whoever is showing it: main.gd or a clip's stage. It has
+#   fx_parent() -> Node                               what the effects hang under
+#   _blast_props(center, radius, strength)            the loose props near there fly
+#   _shake_near(where, amount, reach)                 the camera shakes, if it's near enough
+#   _play_at(stream, where, pitch, db)                a sound from a spot
+#   _too_low(where)                                   a stomp from too low: tell whoever did it (a round only)
+#   _shriek(where)                                    the Fear skill's shriek, for whoever is near enough
+# What a skill does to anybody (hurting, shoving, stunning) isn't here: the host decides that (main.gd, net_game.gd).
+extends RefCounted
+
+const Effects = preload("res://scripts/effects.gd")
+const Skills = preload("res://scripts/skills.gd")
+const PowerUps = preload("res://scripts/powerups.gd")
+const DemonBlast = preload("res://scripts/demon_blast.gd")
+const StompSounds = preload("res://scripts/stomp_sounds.gd")
+const LiquidFire = preload("res://scripts/liquid_fire.gd")
+const BlindPowder = preload("res://scripts/blind_powder.gd")
+const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
+const FxWarmup = preload("res://scripts/fx_warmup.gd")
+const Sfx = preload("res://scripts/sfx.gd")
+
+const KINDS := ["hit_blast", "teleport", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
+		"stomp", "smite", "word", "neutralize", "neutralized", "struck"]
+
+static var _word_voice: AudioStreamWAV
+
+
+static func show(on: Node, kind: String, args: Array) -> void:
+	var parent: Node = on.fx_parent()
+	match kind:
+		"hit_blast":
+			var hb := DemonBlast.new()
+			hb.small = true
+			parent.add_child(hb)
+			hb.global_position = args[0]
+		"teleport":
+			Effects.puff(parent, args[0] + Vector3.UP * 0.8, Color(0.15, 0.02, 0.05, 0.85), 1.8)
+			Effects.puff(parent, args[1] + Vector3.UP * 0.5, Color(0.15, 0.02, 0.05, 0.6), 0.9)
+			Effects.smoke(parent, args[0] + Vector3.UP * 0.5, Color(0.2, 0.05, 0.08), 1.4)
+			Effects.smoke(parent, args[1] + Vector3.UP * 0.3, Color(0.2, 0.05, 0.08), 0.8)
+		"fire_burst":
+			for i in 10:
+				var a := TAU * i / 10.0
+				Effects.puff(parent, args[0] + Vector3(cos(a), 0.3, sin(a)) * PowerUps.burst_radius() * 0.6, Color(1.0, 0.45, 0.05, 0.85), 2.2)
+			Effects.puff(parent, args[0] + Vector3.UP * 0.5, Color(1.0, 0.3, 0.0, 0.9), 3.5)
+			Effects.smoke(parent, args[0] + Vector3.UP * 0.5, Color(0.25, 0.12, 0.08), 2.0)
+			on._blast_props(args[0], PowerUps.burst_radius(), 6.0)
+			on._shake_near(args[0], 0.4, 14.0)
+		"puddle":   # (Liquid Fire: one puddle of a trail)
+			var pud := LiquidFire.new()
+			pud.radius = clampf(float(args[1]), 0.2, 5.0)
+			pud.life_time = clampf(float(args[2]), 0.5, 30.0)
+			pud.serial = int(args[3])
+			pud.position = args[0]
+			parent.add_child(pud)
+		"powder":
+			var cloud := BlindPowder.new()
+			cloud.radius = clampf(float(args[1]), 0.2, 6.0)
+			cloud.life_time = clampf(float(args[2]), 0.5, 40.0)
+			cloud.position = args[0]
+			parent.add_child(cloud)
+		"powder_flash":
+			BlindPowder.flash(parent, args[0])
+		"kick":
+			Effects.puff(parent, args[0], Color(1.0, 0.95, 0.6, 0.8), 1.2)
+		"fear":
+			for i in 12:
+				var a := TAU * i / 12.0
+				Effects.puff(parent, args[0] + Vector3(cos(a), 0.4, sin(a)) * Skills.fear_radius() * 0.5, Color(0.25, 0.0, 0.3, 0.7), 2.0)
+			Effects.puff(parent, args[0] + Vector3.UP * 1.0, Color(0.15, 0.0, 0.2, 0.85), 3.0)
+			on._shriek(args[0])
+		"minion_pop":
+			Effects.puff(parent, args[0] + Vector3.UP * 0.6, Color(0.35, 0.05, 0.08, 0.8), 1.6)
+			Effects.smoke(parent, args[0] + Vector3.UP * 0.4, Color(0.3, 0.06, 0.1), 1.0)
+		"stomp":
+			_stomp(on, parent, args[0], float(args[1]) if args.size() > 1 else Skills.STOMP_BASE_HEIGHT)
+		"smite":
+			_smite(on, parent, args[0])
+		"word":
+			_word(parent, args[0], args[1])
+		"neutralize":   # (the Hatred Neutralizer's pulse, and the quench on whatever it caught: neutralize_fx.gd)
+			if args.size() >= 2 and args[0] is Vector3 and args[1] is Vector3:
+				NeutralizeFx.beam(parent, args[0], args[1], Effects.quality)
+		"neutralized":
+			if args.size() >= 2 and args[0] is Vector3:
+				NeutralizeFx.quench(parent, args[0], clampf(float(args[1]), 0.3, 2.5), Effects.quality,
+						clampf(float(args[2]), 0.0, 1.0) if args.size() > 2 else 0.0)
+		"struck":
+			Effects.burst(parent, args[0] + Vector3.UP * 0.6, Color(1.0, 0.95, 0.6), 30, 7.0, 0.6)
+			Effects.puff(parent, args[0] + Vector3.UP * 0.6, Color(1.0, 1.0, 0.85, 0.8), 1.6)
+
+
+# A Cloud Stomp's landing.
+static func _stomp(on: Node, parent: Node, at: Vector3, drop: float) -> void:
+	if drop < Skills.stomp_min_drop():
+		# too low to count (Ted, Nov 28: no hop-stomping): a scuff of dust and a dull thud
+		Effects.dust(parent, at, 0.8, 8)
+		on._play_at(StompSounds.landing(0.0), at, 1.25, -8.0)
+		on._too_low(at)
+		return
+	# the higher it came from, the wider the ring, the harder the shove and shake, the bigger the bang
+	var reach := Skills.stomp_radius(drop)
+	var k := clampf(drop / Skills.STOMP_FULL_HEIGHT, 0.0, 1.0)
+	Effects.puff(parent, at + Vector3.UP * 0.2, Color(1.0, 1.0, 1.0, 0.75), reach * 1.2)
+	for i in 10:   # a shockwave ring out to the edge of where it hurts
+		var a := TAU * i / 10.0
+		Effects.puff(parent, at + Vector3(cos(a), 0.3, sin(a)) * reach * 0.8, Color(1.0, 0.97, 0.8, 0.6), 1.6)
+	Effects.puff(parent, at + Vector3.UP * 0.6, Color(1.0, 0.95, 0.7, 0.6), 2.0)
+	Effects.dust(parent, at, reach * 0.5, 24)
+	if Skills.stomp_prop_radius(drop) > 0.1:   # (prop bump reach: its own Custom rules, Dec 13)
+		on._blast_props(at, Skills.stomp_prop_radius(drop), 5.0 + 5.0 * k)
+	on._shake_near(at, 0.3 + 0.5 * k, 12.0 + 14.0 * k)
+	# a superhero landing (Sara, Nov 25: the timpani wasn't it): bigger drops land deeper and longer
+	on._play_at(StompSounds.landing(k), at, 1.0, Skills.stomp_sound_db(drop))
+
+
+# Holy Word's shout: a golden ripple races down the line, and a choir booms one chord.
+static func _word(parent: Node, from: Vector3, span: Vector3) -> void:
+	var steps := 14
+	var puffs := parent.create_tween()   # (the round's: over with it)
+	for i in steps:
+		var at := from + span * (float(i + 1) / steps)
+		puffs.tween_callback(func(): Effects.puff(parent, at, Color(1.0, 0.95, 0.65, 0.55), 0.9 + i * 0.05))
+		puffs.tween_interval(0.018)
+	if _word_voice == null:
+		# A short, bright "HAH!" of a choir: a few voices on a major chord, a quick swell and decay.
+		_word_voice = Sfx.voice([[392, 392, 0.32, 1.0, 0.0]], 0.3, 0.5, 0.01, 0.15)
+	_ring(parent, _word_voice, from, 10.0, 80.0)
+
+
+# Holy Scripture landing: a pillar of light, a golden shockwave, props flying, and a deep church-bell BONG.
+static func _smite(on: Node, parent: Node, at: Vector3) -> void:
+	var pillar := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.5
+	cyl.bottom_radius = 1.1
+	cyl.height = 16.0
+	cyl.radial_segments = 32
+	cyl.rings = 1
+	pillar.mesh = cyl
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.92, 0.55, 0.75)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.85, 0.4)
+	m.emission_energy_multiplier = 2.0
+	pillar.material_override = m
+	parent.add_child(pillar)
+	pillar.global_position = at + Vector3.UP * 8.0
+	var tw := pillar.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(pillar, "scale", Vector3(2.2, 1.0, 2.2), 0.7).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.7)
+	tw.chain().tween_callback(pillar.queue_free)
+	for i in 12:   # a golden ring out to the edge of where it hurts
+		var a := TAU * i / 12.0
+		Effects.puff(parent, at + Vector3(cos(a), 0.3, sin(a)) * Skills.smite_radius() * 0.8, Color(1.0, 0.9, 0.5, 0.7), 1.4)
+	Effects.burst(parent, at + Vector3.UP * 0.5, Color(1.0, 0.95, 0.6), 40, 9.0, 0.8)
+	on._blast_props(at, Skills.smite_radius() * 1.2, 6.0)
+	on._shake_near(at, 0.4, 16.0)
+	_ring(parent, FxWarmup.smite_bell(), at + Vector3.UP, 12.0, 90.0)
+
+
+# A sound of the effect's own, from where it is.
+static func _ring(parent: Node, stream: AudioStream, at: Vector3, unit_size: float, reach: float) -> void:
+	var v := AudioStreamPlayer3D.new()
+	v.bus = Sfx.BUS
+	v.stream = stream
+	v.unit_size = unit_size
+	v.max_distance = reach
+	parent.add_child(v)
+	v.global_position = at
+	v.play()
+	v.finished.connect(v.queue_free)

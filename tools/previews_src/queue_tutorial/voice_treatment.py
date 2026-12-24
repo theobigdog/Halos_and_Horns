@@ -8,7 +8,6 @@ import numpy as np
 import imageio_ffmpeg
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 SR = 44100
-src, out = sys.argv[1], sys.argv[2]
 rng = np.random.default_rng(7)
 
 def load(p):
@@ -121,13 +120,15 @@ def demon(a, **k):
     wet = room(fit(dry, m), 1.5, 90, 2600, 0.012)
     return peak(np.stack([fit(dry, m)] * 2, 1) + fit2(wet, m) * db(k['wet']))
 
-os.makedirs(out, exist_ok=True)
-for who, make, gap in [('angel', angel, 0.42), ('demon', demon, 0.5)]:
-    one, two = load(f'{src}/{who}1.wav'), load(f'{src}/{who}2.wav')
-    trim = lambda a: a[max(np.argmax(np.abs(a) > 0.01) - 800, 0): len(a) - np.argmax(np.abs(a[::-1]) > 0.01) + 1500]
-    one, two = trim(one), trim(two)
-    dry = np.concatenate([one, np.zeros(int(gap * SR)), two])
-    save(f'{out}/{who}_dry.wav', peak(norm(dry)))
-    save(f'{out}/{who}.wav', make(dry))
-    at2 = (len(one) / SR + gap) / (0.97 if who == 'demon' else 1.0)
-    print(who, 'speech %.2f s, second sentence at %.2f, file %.2f s' % (len(dry) / SR, at2, len(load(f'{out}/{who}.wav')) / SR))
+if __name__ == '__main__':
+    src, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    for who, make, gap in [('angel', angel, 0.42), ('demon', demon, 0.5)]:
+        one, two = load(f'{src}/{who}1.wav'), load(f'{src}/{who}2.wav')
+        trim = lambda a: a[max(np.argmax(np.abs(a) > 0.01) - 800, 0): len(a) - np.argmax(np.abs(a[::-1]) > 0.01) + 1500]
+        one, two = trim(one), trim(two)
+        dry = np.concatenate([one, np.zeros(int(gap * SR)), two])
+        save(f'{out}/{who}_dry.wav', peak(norm(dry)))
+        save(f'{out}/{who}.wav', make(dry))
+        at2 = (len(one) / SR + gap) / (0.97 if who == 'demon' else 1.0)
+        print(who, 'speech %.2f s, second sentence at %.2f, file %.2f s' % (len(dry) / SR, at2, len(load(f'{out}/{who}.wav')) / SR))
