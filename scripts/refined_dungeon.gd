@@ -320,11 +320,6 @@ static func g_plate(k: Dictionary, xf: Transform3D, name := "", nested := false)
 	FK.place(k, xf, func(kk: Dictionary) -> void: FW.plate(kk, "", fposmod(xf.origin.x * 5.3 + xf.origin.y * 11.0 + xf.origin.z * 3.1, 1.0), nested), name)
 
 
-# One struck gold coin lying on xf (r its radius); fine: a milled edge and a smoother round (a coin on its own).
-static func g_coin(k: Dictionary, xf: Transform3D, r := 0.105, h := 0.03, fine := false) -> void:
-	FK.place(k, xf, func(kk: Dictionary) -> void: FW.coin(kk, r, h, fine, "", FW.GOLD, fposmod(xf.origin.y * 17.3 + xf.origin.x * 5.0, 1.0)))
-
-
 # Piles of coin on xf: `stacks` = [[x, z, how many], ...], and `spill` the ones that slid off (finish2_b18.gd). Every coin
 # is askew, so each is a loose piece of its own.
 static func g_coins(k: Dictionary, xf: Transform3D, stacks: Array, spill := [], seed := 1, sides := 24) -> void:

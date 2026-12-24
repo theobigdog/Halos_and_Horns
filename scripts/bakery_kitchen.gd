@@ -340,46 +340,6 @@ static func hood(k: Dictionary, duct: float) -> void:
 	P.hbox(st, Vector3(0, hgt + duct * 0.5, -0.28), Vector3(0.44, duct, 0.4), SS)
 
 
-# A pot rack hung from the ceiling over the island: a steel rail frame on four rods, S-hooks, and the pans
-# hanging by their handles (copper and steel, frying pans and saucepans). In its own space the rail is at y = 0,
-# the ceiling `up` above; L long along x.
-static func pot_rack(k: Dictionary, L: float, up: float) -> void:
-	var st := _s(k, "steel")
-	var hx := L * 0.5
-	var hz := 0.2
-	P.tube(st, [Vector3(0, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz), Vector3(-hx, 0, -hz), Vector3(0, 0, -hz)], 0.014, SS, 8)   # (begun mid-side: begun at a corner its ends missed each other, Dec 9 sweep)
-	P.tube(st, [Vector3(-hx, 0, 0), Vector3(hx, 0, 0)], 0.01, SS, 6, 0)   # (both ends in the frame)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			var p := Vector3(sx * (hx - 0.1), 0, sz * hz)
-			P.tube(st, [p, p + Vector3(0, up - 0.02, 0)], 0.008, SS_D, 6, 0)   # (ends in the rail and the cup)
-			P.lathe(st, [[0.0, up - 0.02, SS_D], [0.04, up - 0.02], [0.04, up]], Vector3(p.x, 0, p.z), 10)
-	# [x, z of its hook, kind (0 frying pan, 1 saucepan), radius, copper?, which way its bottom faces]
-	var hang := [[-hx + 0.22, -hz, 0, 0.15, true, -1.0], [-hx + 0.62, hz, 1, 0.09, false, 1.0], [-0.35, -hz, 0, 0.12, false, -1.0], [0.0, hz, 1, 0.1, true, 1.0],
-			[0.38, -hz, 1, 0.08, true, -1.0], [hx - 0.62, hz, 0, 0.13, true, 1.0], [hx - 0.22, -hz, 0, 0.11, false, -1.0],
-			[-0.72, -hz, 1, 0.08, true, -1.0], [0.73, -hz, 0, 0.1, false, -1.0], [-hx + 0.25, hz, 0, 0.1, true, 1.0], [0.34, hz, 1, 0.075, false, 1.0],
-			[hx - 0.22, hz, 1, 0.085, true, 1.0]]
-	for e: Array in hang:
-		var hook := Vector3(float(e[0]), 0, float(e[1]))
-		# the S-hook: over the rail, resting on it, and down (Ted, Dec 10: hung things must rest on what holds them,
-		# never go through it). Round the rail's middle at 18.5 mm: its 3 mm wire clears the 14 mm rail even along
-		# the arc's straight chords, and the leg comes down 1.5 mm clear of the rail's side.
-		var hr := 0.0185
-		P.tube(st, P.arc(hook, Vector3(0, 0, 1), Vector3(0, 1, 0), hr, PI, 0.0, 4), 0.003, SS_D, 3, 0)   # (a 3 mm wire: its tip left open, the bakery's budget; its last end runs on into the leg)
-		P.tube(st, [hook + Vector3(0, 0.0, hr), hook + Vector3(0, -0.05, hr)], 0.003, SS_D, 3, 0)   # (the same)
-		var r: float = e[3]
-		var copper := bool(e[4])
-		var col: Color = P.COPPER if copper else SS
-		var kind: int = e[2]
-		var h := r * 0.35 if kind == 0 else r * 0.95
-		var handle := r * 1.5 + 0.08
-		var hold := _pan(P.begin(), r, h, handle, col, copper)   # (where its hole is, in its own space)
-		var bas := Basis(Vector3.UP, PI if float(e[5]) < 0.0 else 0.0) * Basis(Vector3.RIGHT, -PI * 0.5)
-		var at := hook + Vector3(0, -0.06, hr) - bas * hold
-		P.into(st, Transform3D(bas, at), func(t: SurfaceTool) -> void:
-			_pan(t, r, h, handle, col, copper))
-
-
 # ---------------------------------------------------------------- racks, bins, the proofer
 
 # A rolling rack for sheet pans: four angle posts on castors, runners every 7.5 cm down both sides, frames top and

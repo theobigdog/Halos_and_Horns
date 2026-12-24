@@ -239,26 +239,6 @@ static func _fuse_line(root: Node3D, pts: Array) -> void:
 	root.set_meta("fuse_base", pts[0])
 
 
-# Six red sticks, taped together, with a curly fuse.
-static func _dynamite(root: Node3D, at: Vector3, fuse: bool) -> void:
-	var paper := _mat(STICK_RED, "cloth", 0.7)
-	var cap := _mat(Color(0.85, 0.8, 0.68), "cloth")
-	var tape := _mat(Color(0.3, 0.24, 0.18), "leather")
-	for i in 6:
-		var x := (float(i % 3) - 1.0) * 0.095
-		var z := (float(i / 3) - 0.5) * 0.095
-		_add(root, _cyl(0.046, 0.046, 0.4, 12), paper, at + Vector3(x, 0.2, z))
-		_add(root, _cyl(0.04, 0.046, 0.012, 12), cap, at + Vector3(x, 0.406, z))
-	for y in [0.1, 0.3]:
-		_add(root, _box(Vector3(0.3, 0.045, 0.2)), tape, at + Vector3(0.0, y, 0.0))
-	if fuse:
-		var pts := []
-		for k in 9:
-			var u := k / 8.0
-			pts.append(at + Vector3(0.02 + 0.05 * sin(u * 7.0), 0.41 + 0.09 * u, 0.04 * cos(u * 7.0)))
-		_fuse_line(root, pts)
-
-
 static func _tnt(root: Node3D) -> void:
 	var wood := _mat(Color(0.66, 0.48, 0.28), "wood")
 	var dark := _mat(Color(0.4, 0.27, 0.15), "wood")

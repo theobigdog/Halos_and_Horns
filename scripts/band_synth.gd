@@ -83,20 +83,6 @@ static func _prism(st: SurfaceTool, x0: float, x1: float, zf: float, zb: float, 
 	P.grp0(st)
 
 
-static func _case(k: Dictionary) -> void:
-	var paint := B._s(k, "paint")
-	var wood := B._s(k, "wood")
-	# under the keys, and the raised back the panel slopes up on
-	_prism(paint, -W * 0.5, W * 0.5, D * 0.5, 0.04, Y0, Y0 + 0.058, Y0 + 0.058, CASE)
-	_prism(paint, -W * 0.5, W * 0.5, 0.04, -D * 0.5, Y0, Y0 + 0.1, Y0 + 0.17, CASE)
-	# a strip behind the keys, the walnut cheeks
-	P.hbox(paint, Vector3(0.0, Y0 + 0.09, 0.045), Vector3(W, 0.02, 0.012), CASE.lightened(0.05))
-	for sx: float in [-1.0, 1.0]:
-		var x := sx * (W * 0.5 + 0.015)
-		_prism(wood, x - 0.015, x + 0.015, D * 0.5 + 0.004, 0.06, Y0, Y0 + 0.095, Y0 + 0.11, WALNUT)
-		_prism(wood, x - 0.015, x + 0.015, 0.06, -D * 0.5 - 0.004, Y0, Y0 + 0.11, Y0 + 0.19, WALNUT.darkened(0.05))
-
-
 # ---------------------------------------------------------------- keys and wheels
 
 static func _keyboard(k: Dictionary) -> void:
