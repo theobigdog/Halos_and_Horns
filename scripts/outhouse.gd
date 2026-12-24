@@ -1,8 +1,8 @@
 # The outhouse (the Running List, Dec 21), twice, from one set of drawings:
 #   "outhouse"       a "building" kind you walk into: weathered boards, a crescent moon cut clean through the door, a
 #                    shingled gable, settled a little to one side on its skids; inside a bench with a hole, paper on a peg.
-#                    Its door stands open. Front +z, origin the bottom middle, eight looks (LOOKS): the first four are this
-#                    house painted differently, the other four are houses of their own (Dec 23: outhouse_looks.gd).
+#                    Its door stands open. Front +z, origin the bottom middle, twelve looks (LOOKS): the first four are this
+#                    house painted differently, the others are houses of their own (Dec 23: outhouse_looks.gd; Dec 24: outhouse_privies.gd).
 #   "outhouse_prop"  the same thing real outhouse size, to be a demon in; every look is a prop of its own (PROPS).
 #                    E: the door swings open, a demon leans out round
 #                    the jamb from the seat, looks one way, looks the other, blinks, ducks back in, and the door slams.
@@ -20,8 +20,10 @@ const TS = preload("res://scripts/tool_shapes.gd")
 
 const KINDS := {"outhouse": "Outhouse (walk-in)"}
 const LOOKS := ["Weathered gray boards", "Barn red, white trim", "Whitewash, blue door", "Hellish: charred, red door",
-		"Half-timbered, a cask on top", "Heavenly: white and gold, domed", "Garden: thatch and roses", "Seaside: half a boat on end"]   # (new ones at the end: maps store the place)
-const PLAIN := 4   # (so many of them are this house, painted; the rest are outhouse_looks.gd's)
+		"Half-timbered, steep blue roof", "Heavenly: white and gold, domed", "Garden: thatch and roses", "Seaside: half a boat on end",
+		"Golden pine, lean-to roof", "Forest green, saltbox roof", "Butter yellow, a cupola on top", "Little barn, red tin roof"]   # (new ones at the end: maps store the place)
+const PLAIN := 4   # (so many of them are this house, painted; the rest are outhouse_looks.gd's, from COUNTRY on outhouse_privies.gd's)
+const COUNTRY := 8
 const PROP := "outhouse_prop"
 # The prop in each look, in the same order: [type, label, size (measured: built_size(look))]
 const PROPS := [
@@ -29,10 +31,14 @@ const PROPS := [
 	["outhouse_prop_red", "Outhouse (barn red)", Vector3(1.25, 2.16, 1.24)],
 	["outhouse_prop_white", "Outhouse (whitewashed)", Vector3(1.25, 2.16, 1.24)],
 	["outhouse_prop_hell", "Outhouse (Hellish)", Vector3(1.25, 2.16, 1.24)],
-	["outhouse_prop_cask", "Outhouse (half-timbered, a cask on top)", Vector3(1.285, 2.68, 1.305)],
+	["outhouse_prop_timber", "Outhouse (half-timbered, blue roof)", Vector3(1.29, 2.58, 1.35)],
 	["outhouse_prop_holy", "Outhouse (Heavenly)", Vector3(1.25, 2.615, 1.29)],
 	["outhouse_prop_garden", "Outhouse (thatch and roses)", Vector3(1.265, 2.605, 1.33)],
 	["outhouse_prop_boat", "Outhouse (half a boat)", Vector3(1.125, 2.585, 1.13)],
+	["outhouse_prop_pine", "Outhouse (golden pine)", Vector3(1.2, 2.39, 1.425)],
+	["outhouse_prop_green", "Outhouse (forest green)", Vector3(1.235, 2.395, 1.3)],
+	["outhouse_prop_yellow", "Outhouse (butter yellow)", Vector3(1.24, 2.735, 1.31)],
+	["outhouse_prop_barn", "Outhouse (little barn)", Vector3(1.175, 2.425, 1.315)],
 ]
 
 # w, d: over the walls; base: the skids; eave, ridge: over the ground; ox, oz: how far the roof stands out; dw, dh: the doorway
@@ -87,13 +93,13 @@ static func look_of(type_name: String) -> int:
 	return -1
 
 
-# The four that aren't this house painted. (load, not preload: they are drawn with this file's own tools)
-static func _dressy() -> GDScript:
-	return load("res://scripts/outhouse_looks.gd")
+# Who draws a look that isn't this house painted. (load, not preload: they are drawn with this file's own tools)
+static func _drawer(look: int) -> GDScript:
+	return load("res://scripts/outhouse_looks.gd" if look < COUNTRY else "res://scripts/outhouse_privies.gd")
 
 
 static func _dims(o: Dictionary, look: int) -> Dictionary:
-	return o if look < PLAIN else _dressy().dims(o, look)
+	return o if look < PLAIN else _drawer(look).dims(o, look)
 
 
 # ---------------------------------------------------------------- putting it together
@@ -241,7 +247,7 @@ static func _shapes(o: Dictionary, door: Transform3D, look := 0) -> Array:
 		box.call(house, Vector3(0, (y0 + by) * 0.5, (bz - D * 0.5) * 0.5), Vector3(W - 0.06, by - y0, bz + D * 0.5))
 	box.call(door, Vector3(dw * 0.5, float(o["dh"]) * 0.5, -0.008), Vector3(dw - 0.01, float(o["dh"]) - 0.02, 0.055))
 	if look >= PLAIN:
-		return out + _dressy().solids(o, look)
+		return out + _drawer(look).solids(o, look)
 	for sx: float in [-1.0, 1.0]:
 		box.call(house, Vector3(sx * (W - th) * 0.5, (y0 + E) * 0.5, 0), Vector3(th, E - y0, D))
 		var side := (W - dw) * 0.5
@@ -376,7 +382,7 @@ static func _shade(c: Color, r: float, look: int) -> Color:
 
 static func _build(k: Dictionary, o: Dictionary, look: int) -> void:
 	if look >= PLAIN:
-		_dressy().build(k, o, look)
+		_drawer(look).build(k, o, look)
 		return
 	var W: float = o["w"]
 	var D: float = o["d"]

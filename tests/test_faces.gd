@@ -110,7 +110,8 @@ const PROPS := [
 		"prop:med_bucket", "prop:med_sack", "prop:med_apples", "prop:med_casks", "prop:med_rope", "prop:med_jar",
 		"prop:med_workbench", "prop:med_candles", "prop:med_banner", "prop:med_tankard", "prop:med_scarecrow", "prop:med_churn",
 		"prop:med_wheel", "prop:med_throne", "prop:outhouse_prop", "prop:powder_keg",   # (the outhouse and the keg: Dec 21)
-		"prop:outhouse_prop_cask", "prop:outhouse_prop_holy", "prop:outhouse_prop_garden", "prop:outhouse_prop_boat",   # (Dec 23)
+		"prop:outhouse_prop_timber", "prop:outhouse_prop_holy", "prop:outhouse_prop_garden", "prop:outhouse_prop_boat",   # (Dec 23)
+		"prop:outhouse_prop_pine", "prop:outhouse_prop_green", "prop:outhouse_prop_yellow", "prop:outhouse_prop_barn",   # (Dec 24)
 		"prop:sport_basketball", "prop:sport_beachball", "prop:sport_bicycle", "prop:sport_tricycle",   # (Dec 21: sports_props.gd)
 		"prop:winter_present_box", "prop:winter_present_tall", "prop:winter_present_flat", "prop:winter_present_round", "prop:winter_sled",   # (Dec 23)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
@@ -252,7 +253,7 @@ func _run() -> void:
 	var t_all := Time.get_ticks_msec()
 	for kind in kinds:
 		var seen_geo := {}
-		for look in (looks if kind != "outhouse" or looks != [0, 1, 2, 3] else range(HB.Outhouse.LOOKS.size())):   # (eight, five of them shapes of their own: Dec 23)
+		for look in (looks if kind != "outhouse" or looks != [0, 1, 2, 3] else range(HB.Outhouse.LOOKS.size())):   # (twelve, nine of them shapes of their own: Dec 24)
 			var t0 := Time.get_ticks_msec()
 			var b: Node3D
 			if kind.begins_with("prop:"):

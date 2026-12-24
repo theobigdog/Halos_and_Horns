@@ -1,6 +1,6 @@
-# The outhouse's four dressier looks (outhouse.gd LOOKS 4 to 7), each a shape of its own round the same floor, doorway and hinge,
-# so the door, the bench and the demon are the plain one's:
-#   CASK    half-timbered on a pale stone footing, blue shutters, a skirt of blue scales, a great cask lying on top
+# The outhouse's four dressier looks (outhouse.gd LOOKS 4 to 7), each a shape of its own round the same floor, doorway and hinge, so
+# the door, the bench and the demon are the plain one's. (8 to 11 are outhouse_privies.gd's, drawn with this file's kit.)
+#   TIMBER  half-timbered on a pale stone footing, blue shutters, a steep gable roof of pale blue shingles
 #   HEAVEN  white and gold: a column at each corner, a cornice, a ribbed sky-blue dome, a halo over it
 #   GARDEN  sage lap boards, a thick thatch lifting its brow over the door, roses climbing round it
 #   SEA     half a boat stood on its end: lapped strakes for its sides and back, its stem for a peak, striped boards in its mouth
@@ -13,14 +13,14 @@ const FK = preload("res://scripts/fine_kit.gd")
 const MS = preload("res://scripts/medieval_shapes.gd")
 const TS = preload("res://scripts/tool_shapes.gd")
 
-const CASK := 4
+const TIMBER := 4
 const HEAVEN := 5
 const GARDEN := 6
 const SEA := 7
 
 # What differs from outhouse.gd SMALL and BIG. eave: the wall's top and the ceiling; ridge: the top of it all (or near it)
 const DIMS := {
-	CASK: [{"eave": 1.78, "ridge": 2.68, "foot": 0.33, "ox": 0.12, "oz": 0.12}, {"eave": 2.29, "ridge": 3.7, "foot": 0.46, "ox": 0.17, "oz": 0.17}],
+	TIMBER: [{"eave": 1.78, "ridge": 2.5, "foot": 0.33, "ox": 0.11, "oz": 0.14}, {"eave": 2.29, "ridge": 3.39, "foot": 0.46, "ox": 0.16, "oz": 0.2}],
 	HEAVEN: [{"eave": 1.8, "ridge": 2.5}, {"eave": 2.3, "ridge": 3.3}],
 	GARDEN: [{"eave": 1.76, "ridge": 2.5, "ox": 0.13, "oz": 0.14}, {"eave": 2.27, "ridge": 3.3, "ox": 0.2, "oz": 0.21}],
 	SEA: [{"eave": 1.72, "ridge": 2.5, "round": true}, {"eave": 2.22, "ridge": 3.3, "round": true}],   # (round: no square corners at the back)
@@ -46,7 +46,7 @@ static func build(k: Dictionary, o: Dictionary, look: int) -> void:
 	k["@House"] = Transform3D()
 	k["@Door"] = Transform3D(Basis(), OH._hinge(o))
 	match look:
-		CASK: _cask_house(k, o)
+		TIMBER: _timbered(k, o)
 		HEAVEN: _heaven(k, o)
 		GARDEN: _garden(k, o)
 		SEA: _sea(k, o)
@@ -330,10 +330,11 @@ static func _door(k: Dictionary, o: Dictionary, d: Dictionary) -> void:
 	var f := z + OH.TH * 0.5
 	var pw := w / n
 	var hr: float = d.get("r", 0.09)
+	var gap: float = d.get("gap", 0.0015)
 	var hy: float = h - (0.26 if big else 0.22) - hr
 	for i in n:
-		var a := pw * i + 0.0015
-		var b := pw * (i + 1) - 0.0015
+		var a := pw * i + gap
+		var b := pw * (i + 1) - gap
 		var r := _h(i, 0.66)
 		var c := col.darkened(0.1 * (1.0 - r))
 		if i == n / 2:
@@ -370,10 +371,24 @@ static func _door(k: Dictionary, o: Dictionary, d: Dictionary) -> void:
 			for y: float in [sw * 0.6 + 0.004, h * 0.46, h - sw * 0.5 - 0.004]:
 				_strip(tst, me, Vector2(sw + 0.0045, y), Vector2(w - sw - 0.0045, y), sw * (1.2 if y < 0.2 else 1.0), 0.0, 0.0155, trim, 0.4 + y * 0.2, 0)
 			for r2: Rect2 in [Rect2(sw + 0.005, sw * 1.2 + 0.005, w - 2.0 * sw - 0.01, h * 0.46 - sw * 1.7 - 0.01), Rect2(sw + 0.005, h * 0.46 + sw * 0.5 + 0.001, w - 2.0 * sw - 0.01, h * 0.54 - sw * 1.5 - 0.006)]:
-				_bead(metal, me, r2, 0.011 if not big else 0.014, 0.0, 0.012, iron)
+				_bead(tst if d.get("plain", false) else metal, me, r2, 0.011 if not big else 0.014, 0.0, 0.012, trim.darkened(0.06) if d.get("plain", false) else iron)
+		"ledges":   # (three battens, no brace)
+			for y: float in [y1, lerpf(y1, y2, 0.5), y2]:
+				_strip(tst, me, Vector2(0.012, y), Vector2(w - 0.012, y), bw * 0.86, 0.0, 0.018, trim, 0.2 + y * 0.3)
+		"cross":   # (a border all round, a rail under the hole, crossed boards below it)
+			var sw := 0.055 if not big else 0.078
+			for x: float in [sw * 0.5 + 0.003, w - sw * 0.5 - 0.003]:
+				_strip(tst, me, Vector2(x, 0.004), Vector2(x, h - 0.004), sw, 0.0, 0.0165, trim, 0.2 + x * 0.3)
+			for y: float in [sw * 0.5 + 0.004, y2, h - sw * 0.5 - 0.004]:
+				_strip(tst, me, Vector2(sw + 0.003, y), Vector2(w - sw - 0.003, y), sw, 0.0, 0.0155, trim, 0.4 + y * 0.2, 0)
+			for s: float in [-1.0, 1.0]:   # (one a little thinner than the other, where they cross)
+				var a := Vector2(w * 0.5 - s * (w * 0.5 - sw - 0.003), sw + 0.004)
+				var b := Vector2(w * 0.5 + s * (w * 0.5 - sw - 0.003), y2 - sw * 0.5)
+				var g := (b - a).normalized()
+				_strip(tst, me, a + g * sw * 0.42, b - g * sw * 0.42, sw * 0.8, 0.0, 0.0125 if s > 0.0 else 0.0105, trim.darkened(0.05), 0.6 + 0.2 * s, 3)
 	var by_strap: bool = d.get("strap", true)
 	for y: float in [y1, y2]:   # strap hinges, their eyes round the pins
-		var th := 0.018 if d["style"] == "brace" else 0.016
+		var th: float = {"brace": 0.018, "ledges": 0.018}.get(d["style"], 0.0165)
 		if by_strap:
 			var l := w * 0.5
 			var pts := PackedVector2Array([Vector2(0.004, y - 0.015), Vector2(l * 0.72, y - 0.009), Vector2(l * 0.8, y - 0.02), Vector2(l, y), Vector2(l * 0.8, y + 0.02), Vector2(l * 0.72, y + 0.009), Vector2(0.004, y + 0.015)])
@@ -382,8 +397,8 @@ static func _door(k: Dictionary, o: Dictionary, d: Dictionary) -> void:
 				MS._turn(metal, me * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(l * u, y, th + 0.004)), [[0.0075, 0.0, iron], [0.005, 0.0045], [0.0, 0.0055]], 7)
 		var pin := Vector3(-0.004, y, f + 0.021)
 		MS._turn(metal, Transform3D(Basis(), pin - Vector3(0, 0.028, 0)), [[0.0, 0.0, iron], [0.011, 0.0], [0.011, 0.056], [0.0, 0.056]], 10 if big else 7)
-	var kx := w - (0.05 if d["style"] == "frame" or not big else 0.07)
-	var knob := me * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(kx, h * 0.52, 0.0145 if d["style"] == "frame" else 0.0))
+	var kx := w - (0.05 if d["style"] == "frame" or not big else 0.07) + (0.02 if d["style"] == "cross" else 0.0)
+	var knob := me * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(kx, h * 0.52, 0.0145 if d["style"] in ["frame", "cross"] else 0.0))
 	MS._turn(metal, knob, FK.curve([[0.024, 0.0, iron], [0.022, 0.005, iron, false, true], [0.009, 0.01], [0.009, 0.024], [0.023, 0.036], [0.02, 0.05], [0.0, 0.055]], 2) if big else [[0.022, 0.0, iron], [0.02, 0.006], [0.009, 0.01], [0.01, 0.022], [0.022, 0.034], [0.017, 0.048], [0.0, 0.053]], 14 if big else 8)
 
 
@@ -453,10 +468,11 @@ static func _walls(k: Dictionary, o: Dictionary, bucket: String, th: float, col:
 			_panel(_s(k, bucket), xf, Rect2(-hx, y0, hx * 2.0, E - y0), th, col, inside, 0.3 + 0.1 * i, holes.get(i, Rect2()))
 
 
-# ---------------------------------------------------------------- CASK
+# ---------------------------------------------------------------- TIMBER
 
 const BLUE := Color(0.17, 0.29, 0.62)
-const SCALES := Color(0.42, 0.62, 0.86)
+const SCALES := Color(0.55, 0.7, 0.87)
+const GLOOM := Color(0.22, 0.145, 0.12)   # (the dark boards under its eaves)
 const PLASTER := Color(0.93, 0.905, 0.88, 0.88)
 
 
@@ -464,7 +480,7 @@ static func _dirt(high: float, much := 0.7) -> Callable:   # (x_ashlar: how much
 	return func(p: Vector3) -> Vector2: return Vector2(much * pow(clampf(1.0 - p.y / high, 0.0, 1.0), 1.6), 0.0)
 
 
-static func _cask_house(k: Dictionary, o: Dictionary) -> void:
+static func _timbered(k: Dictionary, o: Dictionary) -> void:
 	var big := _big(o)
 	var W: float = o["w"]
 	var D: float = o["d"]
@@ -524,20 +540,8 @@ static func _cask_house(k: Dictionary, o: Dictionary) -> void:
 	var sill := P - 0.004
 	var py := top + 0.004           # (the plate, over the door too)
 	var pl := 0.07 * u
-	for i in 4:   # corner posts, bent round the corner
-		var c := Transform3D(Basis(Vector3.UP, i * PI * 0.5), Vector3.ZERO)
-		var hx: float = (W if i % 2 == 0 else D) * 0.5
-		var hz: float = (D if i % 2 == 0 else W) * 0.5
-		var out := 0.02 * u
-		var path := [Vector2(hx - post, hz), Vector2(hx - post, hz + out), Vector2(hx + out - 0.006, hz + out), Vector2(hx + out, hz + out - 0.006), Vector2(hx + out, hz - post), Vector2(hx, hz - post)]
-		for j in 5:
-			var a: Vector2 = path[j]
-			var b: Vector2 = path[j + 1]
-			var t := (b - a).normalized()
-			FK.grp(oak, 0.2 + 0.17 * i)
-			var col := HONEY.darkened(0.06 * _h(i, 0.5))
-			FK.quad(oak, [c * Vector3(a.x, sill, a.y), col, Vector2(sill, 0.03 * j)], [c * Vector3(b.x, sill, b.y), col, Vector2(sill, 0.03 * j + a.distance_to(b))],
-					[c * Vector3(b.x, py + 0.01, b.y), col, Vector2(py, 0.03 * j + a.distance_to(b))], [c * Vector3(a.x, py + 0.01, a.y), col, Vector2(py, 0.03 * j)], c.basis * Vector3(-t.y, 0, t.x))
+	for i in 4:
+		_corner(oak, o, i, sill, py + 0.01, post, 0.02 * u, HONEY.darkened(0.06 * _h(i, 0.5)), 0.2 + 0.17 * i)
 	var tim := func(i: int, a: Vector2, b: Vector2, w: float, out: float, s: float, caps := 0) -> void:
 		if big or out > 0.02:
 			_strip(oak, _wall(o, i), a, b, w * u, -0.001, out * u + 0.001, HONEY.darkened(0.13 * _h(s, 0.5)), _h(s, 0.31), caps)
@@ -572,34 +576,190 @@ static func _cask_house(k: Dictionary, o: Dictionary) -> void:
 		tim.call(2, Vector2(s * 0.0275 * u, my), Vector2(s * hb, my), 0.05, 0.013, 72.0 + s)
 		tim.call(2, Vector2(s * (hb - 0.03 * u), lo + 0.016 * u), Vector2(s * 0.05 * u, my - 0.045 * u), 0.045, 0.009, 74.0 + s, 3)
 		tim.call(2, Vector2(s * 0.05 * u, my + 0.045 * u), Vector2(s * (hb - 0.03 * u), py - 0.016 * u), 0.045, 0.009, 76.0 + s, 3)
-	# the skirt, and the cask on its two saddles
-	var c := _cask_place(o)
-	var into: float = c["into"]
-	var yh: float = c["yh"]
-	_skirt(k, o, Vector2(W * 0.5 + float(o["ox"]), D * 0.5 + float(o["oz"])), c["yl"], Vector2(W * 0.5 - into, D * 0.5 - into), yh, 2 if not big else 4)
-	var R: float = c["R"]
-	var at: Vector3 = c["at"]
-	var dark := Color(0.4, 0.27, 0.17)
-	var cl: float = c["long"]
-	for sz: float in [-1.0, 1.0]:
-		var z := sz * cl * 0.25
-		var rr := R * 0.985
-		var pts := PackedVector2Array([Vector2(-rr * 0.94, yh + 0.012), Vector2(rr * 0.94, yh + 0.012)])
-		for j in 9:
-			pts.append(Vector2(0, at.y) + Vector2.from_angle(lerpf(-0.55, -PI + 0.55, j / 8.0)) * rr)
-		_cut(oak, Transform3D(Basis(), Vector3(0, 0, z)), pts, -0.028 * u, 0.028 * u, dark, 0.5 + 0.2 * sz)
-	_cask(k, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), at), R, R * 0.84, cl, 24 if not big else 32, big)
+	_blue_roof(k, o, u, big)
 	_door(k, o, {"col": BLUE, "back": HONEY.darkened(0.3), "wood": "x_lacquer", "hole": _moon(), "r": 0.085 if not big else 0.086, "style": "brace", "metal": "x_iron", "iron": Color(0.25, 0.25, 0.27, 0.9), "boards": 3 if not big else 5})
 
 
-# The skirt from its eaves yl up to its deck yh, `into` in from the walls; the cask's middle, its radius, how long it is.
-static func _cask_place(o: Dictionary) -> Dictionary:
-	var big := _big(o)
-	var yl := float(o["base"]) + float(o["dh"]) + 0.004 + 0.07 * (1.0 if not big else 1.35) + 0.004
-	var into := 0.1 if not big else 0.17
-	var yh := yl + (float(o["ox"]) + into) * 0.72
-	var R := 0.385 if not big else 0.6
-	return {"yl": yl, "into": into, "yh": yh, "R": R, "at": Vector3(0, yh + 0.028 + R * 0.985, 0), "long": float(o["d"]) * (0.94 if not big else 0.92)}
+# The steep roof: its ridge runs front to back, so a gable stands over the door. A deck with dark boards under it, rows of round-tailed
+# shingles, broad barge boards, a roll of pale tiles along the ridge; a louvred loft light in either gable.
+static func _blue_roof(k: Dictionary, o: Dictionary, u: float, big: bool) -> void:
+	var W: float = o["w"]
+	var D: float = o["d"]
+	var E: float = o["eave"]
+	var R: float = o["ridge"]
+	var hx := W * 0.5 + float(o["ox"])
+	var hz := D * 0.5 + float(o["oz"])
+	var m := (R - E) / (W * 0.5)
+	var lean := sqrt(1.0 + m * m)
+	var t := 0.028 * u * lean     # (the deck, straight up through it)
+	var oak := _s(k, "x_stave")
+	var tile := _s(k, "x_lacquer")
+	for sx: float in [-1.0, 1.0]:
+		var xf := _deck(k, "x_stave", Transform3D(), Vector2(sx * hx, R - m * hx), Vector2(0, R), t, hz, GLOOM, SCALES.darkened(0.45), "x_lacquer")
+		var run := hx * lean
+		var rows := 10 if not big else 16
+		var ex := (run + 0.01) / rows
+		var n := 7 if not big else 11
+		var wide := hz * 2.0 / n
+		var lim := func(_y: float) -> float: return hz - 0.0005
+		for r in rows:
+			for j in n + (r % 2):
+				var xa := -hz + (j - 0.5 * (r % 2)) * wide
+				var h := _h(j + 11.0 * r, 0.35 + 0.3 * sx)
+				var c := SCALES.lerp(Color(0.57, 0.65, 0.83), 0.85 * _h(floorf((j + r * 0.4) / 2.6) + 5.0 * floorf(r / 2.0), 0.7 + sx))   # (in patches, as in the village)
+				_scale(tile, xf, xa + 0.001, xa + wide - 0.001, r * ex + (0.003 * (h - 0.5) if r > 0 else 0.0), minf(ex * 1.5, run - r * ex + 0.006), lim, (0.012 + 0.003 * h) * (1.0 if not big else 1.25), c.darkened(0.1 * h), h, 3 if not big else 6, 0.13)
+	# the barge boards, meeting on a plumb line at the top; the end of the ridge beam under them
+	var bw := 0.125 * u
+	var dir := Vector2(1.0, -m) / lean
+	var over := 0.017 * u
+	for i: int in [0, 2]:
+		var f := Transform3D(Basis(Vector3.UP, i * PI * 0.5), Basis(Vector3.UP, i * PI * 0.5) * Vector3(0, 0, hz - 0.001))
+		for sx: float in [-1.0, 1.0]:
+			var d := Vector2(dir.x * sx, dir.y)
+			var up := Vector2(m * sx, 1.0) / lean
+			var top := Vector2(0, R + t + over * lean)
+			var end := top + d * (hx + 0.044 * u) * lean
+			_hewn(oak, f, [top, end, end - up * bw, top - Vector2(0, bw * lean)], 0.0, 0.026 * u, d, HONEY.lightened(0.05 + 0.03 * sx), 0.33 + 0.2 * sx + 0.1 * i, 0.0045 * u, true, [3])
+		var bh := 0.055 * u
+		_box(oak, _wall(o, i), Vector3(-bh * 0.5, R - bh * 0.6 * m - bh, -0.002), Vector3(bh * 0.5, R - bh * 0.6 * m, float(o["oz"]) - 0.002), HONEY.darkened(0.12), 0.5, "zZ")
+	# the gables, plaster to the top, a loft light with louvres in each
+	for i: int in [0, 2]:
+		var xf := _wall(o, i)
+		_cut(_s(k, "x_room"), xf, PackedVector2Array([Vector2(-W * 0.5, E), Vector2(W * 0.5, E), Vector2(0, R + 0.004)]), -0.03, 0.0, PLASTER, 0.3, false)
+		var lw := 0.15 * u
+		_louvre(k, xf, Rect2(-lw * 0.5, E + 0.13 * u, lw, 0.19 * u), 5 if not big else 8, "x_stave", HONEY.lightened(0.03), HONEY.darkened(0.12), 0.03 * u, u, big)
+	# ridge tiles, each lapping over the next
+	var rn := 5 if not big else 7
+	var pale := Color(0.74, 0.7, 0.68)
+	var rs := _s(k, "x_ashlar")
+	var ry := R + t - 0.004 * u
+	for q in rn:
+		var z0 := lerpf(-hz - 0.034 * u, hz + 0.034 * u, float(q) / rn)
+		var z1 := lerpf(-hz - 0.034 * u, hz + 0.034 * u, float(q + 1) / rn) + (0.016 * u if q < rn - 1 else 0.0)
+		_ridge_tile(rs, Vector3(0, ry, z0), Vector3(0, ry, z1), 0.028 * u, 0.034 * u, 0.014 * u, pale.darkened(0.12 * _h(q, 0.6)), _h(q, 0.2), 6 if not big else 10)
+
+
+# One side of a roof: its underside from lo (the eaves) to hi, x and y in f, `t` thick straight up, `half` either way along f's z. Boards
+# under it, whatever lies on it over a dark bed. Gives the place to lay that on: x along the eaves, y up the slope, z out of it.
+static func _deck(k: Dictionary, wood: String, f: Transform3D, lo: Vector2, hi: Vector2, t: float, half: float, under: Color, bed: Color, bed_wood: String, seed := 0.3) -> Transform3D:
+	var st := _s(k, wood)
+	var up2 := (hi - lo).normalized()
+	var way := 1.0 if hi.x < lo.x else -1.0
+	var up := f.basis * Vector3(up2.x, up2.y, 0)
+	var out := f.basis * Vector3(-up2.y * -way, up2.x * -way, 0)
+	var run := lo.distance_to(hi)
+	var n := maxi(2, roundi(run / 0.16))
+	for i in n:   # (the boards run along the roof)
+		var a := lo.lerp(hi, float(i) / n)
+		var b := lo.lerp(hi, float(i + 1) / n)
+		var c := under.darkened(0.16 * _h(i, seed))
+		var v := run * i / n
+		FK.grp(st, _h(i, seed + 0.4))
+		FK.quad(st, [f * Vector3(a.x, a.y, -half), c, Vector2(-half, v)], [f * Vector3(a.x, a.y, half), c, Vector2(half, v)], [f * Vector3(b.x, b.y, half), c, Vector2(half, v + run / n)], [f * Vector3(b.x, b.y, -half), c, Vector2(-half, v + run / n)], -out)
+	var th := Vector2(0, t)
+	FK.grp(st, seed)
+	FK.quad(st, [f * Vector3(lo.x, lo.y, -half), under, Vector2(-half, 0)], [f * Vector3(lo.x, lo.y, half), under, Vector2(half, 0)], [f * Vector3(lo.x, lo.y + t, half), under, Vector2(half, t)], [f * Vector3(lo.x, lo.y + t, -half), under, Vector2(-half, t)], f.basis * Vector3(way, 0, 0))
+	for s: float in [-1.0, 1.0]:
+		var c := []
+		for p: Vector2 in [lo, hi, hi + th, lo + th]:
+			c.append([f * Vector3(p.x, p.y, s * half), under, Vector2(p.dot(up2), p.y)])
+		FK.grp(st, seed)
+		FK.quad(st, c[0], c[1], c[2], c[3], f.basis * Vector3(0, 0, s))
+	var place := Transform3D(Basis(up.cross(out), up, out), f * Vector3(lo.x, lo.y + t, 0))
+	var top := _s(k, bed_wood)
+	FK.grp(top, 0.1)
+	FK.quad(top, [place * Vector3(-half, 0, 0), bed, Vector2.ZERO], [place * Vector3(half, 0, 0), bed, Vector2.RIGHT], [place * Vector3(half, run, 0), bed, Vector2.ONE], [place * Vector3(-half, run, 0), bed, Vector2.DOWN], out)
+	return place
+
+
+# A timber sawn to the outline pts (in xf's x-y plane, no inward corner), from z0 to z1, its grain along d, the edges of its face
+# knocked off by e. skip: the sides nobody sees.
+static func _hewn(st: SurfaceTool, xf: Transform3D, pts: Array, z0: float, z1: float, d: Vector2, col: Color, seed: float, e := 0.004, back := true, skip := []) -> void:
+	var n := Vector2(-d.y, d.x)
+	var m := pts.size()
+	var way := signf(TS._area(pts))
+	var worn := Color(col, 0.0) if col.a > 0.95 else col
+	var inner := []
+	for i in m:
+		var a: Vector2 = ((pts[i] as Vector2) - pts[(i - 1 + m) % m]).normalized().orthogonal() * -way
+		var b: Vector2 = ((pts[(i + 1) % m] as Vector2) - pts[i]).normalized().orthogonal() * -way
+		inner.append((pts[i] as Vector2) + (a + b) / (1.0 + a.dot(b)) * e)
+	var q := func(p: Vector2, z: float, c: Color) -> Array: return [xf * Vector3(p.x, p.y, z), c, Vector2(p.dot(d), p.dot(n))]
+	FK.grp(st, seed)
+	for i in range(1, m - 1):
+		FK.tri(st, q.call(inner[0], z1, col), q.call(inner[i], z1, col), q.call(inner[i + 1], z1, col), xf.basis.z)
+	if back:
+		FK.grp(st, seed)
+		for i in range(1, m - 1):
+			FK.tri(st, q.call(pts[0], z0, col), q.call(pts[i], z0, col), q.call(pts[i + 1], z0, col), -xf.basis.z)
+	for i in m:
+		var j := (i + 1) % m
+		var t: Vector2 = ((pts[j] as Vector2) - pts[i]).normalized()
+		var out := Vector3(t.y * way, -t.x * way, 0)
+		FK.grp(st, seed)
+		FK.quad(st, q.call(inner[i], z1, col), q.call(inner[j], z1, col), q.call(pts[j], z1 - e, worn), q.call(pts[i], z1 - e, worn), xf.basis * (out + Vector3.BACK))
+		if i in skip:
+			continue
+		var side := func(p: Vector2, z: float, c: Color) -> Array: return [xf * Vector3(p.x, p.y, z), c, Vector2(p.dot(d), z) if absf(t.dot(d)) > 0.7 else Vector2(100.0 + p.dot(n), z)]
+		FK.grp(st, seed)
+		FK.quad(st, side.call(pts[i], z1 - e, worn), side.call(pts[j], z1 - e, worn), side.call(pts[j], z0, col), side.call(pts[i], z0, col), xf.basis * out)
+
+
+# A framed opening on a wall, `r` its hole, dark behind n slats that slope outward and down.
+static func _louvre(k: Dictionary, xf: Transform3D, r: Rect2, n: int, bucket: String, frame: Color, slat: Color, deep: float, u: float, big: bool, sill := true) -> void:
+	var st := _s(k, bucket)
+	var dark := _s(k, "x_pitch")
+	FK.grp(dark, 0.2)
+	var c := []
+	for p: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		c.append([xf * Vector3(p.x, p.y, 0.002), Color(0.05, 0.04, 0.035, 0.0), p])
+	FK.quad(dark, c[0], c[1], c[2], c[3], xf.basis.z)
+	var fw := 0.026 * u
+	for s: float in [-1.0, 1.0]:
+		var x := r.get_center().x + s * (r.size.x + fw) * 0.5
+		_strip(st, xf, Vector2(x, r.position.y), Vector2(x, r.end.y), fw, 0.0, deep, frame, 0.3 + 0.2 * s, 0, 0.003 * u)
+	_strip(st, xf, Vector2(r.position.x - fw, r.end.y + fw * 0.5), Vector2(r.end.x + fw, r.end.y + fw * 0.5), fw, 0.0, deep * 1.05, frame, 0.6, 3, 0.003 * u)
+	var g := fw * (0.7 if sill else 0.0)
+	_strip(st, xf, Vector2(r.position.x - fw - g, r.position.y - fw * 0.5), Vector2(r.end.x + fw + g, r.position.y - fw * 0.5), fw, 0.0, deep * (1.7 if sill else 1.05), frame, 0.7, 3, 0.003 * u)
+	var pitch := r.size.y / n
+	for i in n:
+		var at := xf * Transform3D(Basis(Vector3.RIGHT, 0.75), Vector3(0, r.position.y + pitch * (i + 0.5), deep * 0.44))
+		_box(st, at, Vector3(r.position.x, -0.0035 * u, -minf(pitch, deep) * 0.5), Vector3(r.end.x, 0.0035 * u, minf(pitch, deep) * 0.5), slat.darkened(0.1 * _h(i, 0.4)), _h(i, 0.7), "xX")
+
+
+# A post at corner i, bent round it: w wide on either face and `out` proud of them, from y0 to y1.
+static func _corner(st: SurfaceTool, o: Dictionary, i: int, y0: float, y1: float, w: float, out: float, col: Color, seed: float) -> void:
+	var c := Transform3D(Basis(Vector3.UP, i * PI * 0.5), Vector3.ZERO)
+	var hx := _long(o, i)
+	var hz := _long(o, i + 1)
+	var path := [Vector2(hx - w, hz), Vector2(hx - w, hz + out), Vector2(hx + out - 0.006, hz + out), Vector2(hx + out, hz + out - 0.006), Vector2(hx + out, hz - w), Vector2(hx, hz - w)]
+	for j in 5:
+		var a: Vector2 = path[j]
+		var b: Vector2 = path[j + 1]
+		var t := (b - a).normalized()
+		FK.grp(st, seed)
+		FK.quad(st, [c * Vector3(a.x, y0, a.y), col, Vector2(y0, 0.03 * j)], [c * Vector3(b.x, y0, b.y), col, Vector2(y0, 0.03 * j + a.distance_to(b))],
+				[c * Vector3(b.x, y1, b.y), col, Vector2(y1, 0.03 * j + a.distance_to(b))], [c * Vector3(a.x, y1, a.y), col, Vector2(y1, 0.03 * j)], c.basis * Vector3(-t.y, 0, t.x))
+
+
+# A half-round tile over the ridge from a to b, wider at b by its lap, `skirt` its straight sides.
+static func _ridge_tile(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, skirt: float, col: Color, seed: float, n: int) -> void:
+	var y := (b - a).normalized()
+	var x := Vector3.UP.cross(y).normalized()
+	var at := func(e: float, j: int) -> Vector3:
+		var r := lerpf(ra, rb, e)
+		if j == 0 or j == n + 2:
+			return a.lerp(b, e) + x * r * (1.0 if j == 0 else -1.0) - Vector3.UP * skirt * 2.5
+		var g := PI * (j - 1) / n
+		return a.lerp(b, e) + x * cos(g) * r + Vector3.UP * sin(g) * r
+	MS._sheet(st, 1, n + 2, func(i: int, j: int) -> Array: return [at.call(float(i), j), col, Vector2.ZERO], func(p: Vector3) -> Vector3: return p - a - y * (p - a).dot(y) + Vector3(0, 0.02, 0), seed)
+	FK.grp(st, seed)   # (closed below: the end ones stand out past the roof)
+	FK.quad(st, [at.call(0.0, 0), col.darkened(0.3), Vector2.ZERO], [at.call(0.0, n + 2), col.darkened(0.3), Vector2.ZERO], [at.call(1.0, n + 2), col.darkened(0.3), Vector2.ZERO], [at.call(1.0, 0), col.darkened(0.3), Vector2.ZERO], Vector3.DOWN)
+	for e: float in [0.0, 1.0]:
+		var c := [a.lerp(b, e) - Vector3.UP * skirt * 2.5, col.darkened(0.15), Vector2.ZERO]
+		FK.grp(st, seed)
+		for j in n + 2:
+			FK.tri(st, c, [at.call(e, j), col.darkened(0.15), Vector2.ZERO], [at.call(e, j + 1), col.darkened(0.15), Vector2.ZERO], y * (e * 2.0 - 1.0))
 
 
 # Leaded panes, honey-colored, in a hole or on the wall.
@@ -659,62 +819,10 @@ static func _shutter(k: Dictionary, xf: Transform3D, s: float, w: float, y: floa
 		_lath(_s(k, "x_gilt"), xf, Vector2(-s * 0.012, y + h * v), Vector2(s * w * 0.55, y + h * v), 0.013 if not big else 0.017, 0.026, 0.003, GOLD, 0.3)
 
 
-# A skirt of scales round the top of the walls: from `outer` (half sizes) at yl up to `inner` at yh; a flat deck in the middle.
-static func _skirt(k: Dictionary, o: Dictionary, outer: Vector2, yl: float, inner: Vector2, yh: float, rows: int) -> void:
-	var big := _big(o)
-	var tile := _s(k, "x_lacquer")
-	var oak := _s(k, "x_stave")
-	var brown := Color(0.42, 0.29, 0.18)
-	var lift := 0.03 if not big else 0.04   # (the eaves board under the scales)
-	for i in 4:
-		var b := Basis(Vector3.UP, i * PI * 0.5)
-		var a0 := outer.x if i % 2 == 0 else outer.y
-		var a1 := inner.x if i % 2 == 0 else inner.y
-		var o0 := outer.y if i % 2 == 0 else outer.x
-		var o1 := inner.y if i % 2 == 0 else inner.x
-		var wall := _long(o, (i + 1) % 2) - 0.012
-		var wl := _long(o, i) - 0.012
-		var q := func(x: float, y: float, z: float, c: Color) -> Array: return [b * Vector3(x, y, z), c, Vector2(x, z)]
-		FK.grp(oak, 0.3)   # the soffit, the eaves board, the boards under the scales
-		FK.quad(oak, q.call(-a0, yl, o0, brown), q.call(a0, yl, o0, brown), q.call(wl, yl, wall, brown), q.call(-wl, yl, wall, brown), Vector3.DOWN)
-		FK.grp(oak, 0.7)
-		FK.quad(oak, [b * Vector3(-a0, yl, o0), brown, Vector2(-a0, 0)], [b * Vector3(a0, yl, o0), brown, Vector2(a0, 0)], [b * Vector3(a0, yl + lift, o0), brown, Vector2(a0, lift)], [b * Vector3(-a0, yl + lift, o0), brown, Vector2(-a0, lift)], b * Vector3.BACK)
-		var foot := Vector3(0, yl + lift, o0)
-		var up := Vector3(0, yh, o1) - foot
-		var run := up.length()
-		up /= run
-		var xf := Transform3D(b * Basis(Vector3.RIGHT, up, Vector3.RIGHT.cross(up)), b * foot)
-		var lead := SCALES.darkened(0.45)
-		FK.grp(tile, 0.1)
-		FK.quad(tile, [xf * Vector3(-a0, 0, 0), lead, Vector2.ZERO], [xf * Vector3(a0, 0, 0), lead, Vector2.RIGHT], [xf * Vector3(a1, run, 0), lead, Vector2.ONE], [xf * Vector3(-a1, run, 0), lead, Vector2.DOWN], xf.basis.z)
-		var lim := func(y: float) -> float: return lerpf(a0, a1, clampf(y / run, -0.05, 1.0))
-		var ex := (run + 0.012) / rows
-		var wide := 0.15 if not big else 0.12
-		var n := roundi(a0 * 2.0 / wide)
-		wide = a0 * 2.0 / n
-		for r in rows:
-			for j in n + 1:
-				var xa := -a0 + (j - 0.5 * (r % 2)) * wide
-				var h := _h(j + 11.0 * r, 0.2 + 0.3 * i)
-				_scale(tile, xf, xa + 0.0015, xa + wide - 0.0015, (r * ex - 0.016 + 0.004 * (h - 0.5)) if r > 0 else 0.004 * h, minf(ex * 1.5, run - r * ex + 0.012), lim, 0.013 + 0.003 * h, SCALES.darkened(0.16 * (1.0 - h)) if h < 0.8 else SCALES.lightened(0.14), h, 4 if not big else 6)
-	for sx: float in [-1.0, 1.0]:   # the hips
-		for sz: float in [-1.0, 1.0]:
-			var a := Vector3(sx * (outer.x + 0.012), yl + lift - 0.006, sz * (outer.y + 0.012))
-			var c := Vector3(sx * inner.x, yh + 0.004, sz * inner.y)
-			var y := (c - a).normalized()
-			var x := Vector3(sz * 1.0, 0, -sx * 1.0).normalized()
-			x = (x - y * x.dot(y)).normalized()
-			var z := x.cross(y)
-			if z.y < 0.0:
-				x = -x
-				z = -z
-			_slat(tile, Transform3D(Basis(x, y, z), a), a.distance_to(c) + 0.01, 0.045 if not big else 0.06, 0.021 if not big else 0.024, SCALES.darkened(0.3), 0.4 + 0.2 * sx, 7)
-	_slab(oak, Transform3D(), Vector3(-inner.x - 0.012, yh - 0.03, -inner.y - 0.012), Vector3(inner.x + 0.012, yh + 0.016, inner.y + 0.012), 0.006, func(p: Vector3) -> Vector2: return Vector2(p.z, p.x + p.y), brown.lightened(0.08), 0.6)
-
-
-# One scale: from xa to xb, its rounded foot at y, `long` up the slope; cut off where the slope ends (lim(y) either side).
-static func _scale(st: SurfaceTool, xf: Transform3D, xa: float, xb: float, y: float, long: float, lim: Callable, th: float, col: Color, seed: float, n: int) -> void:
-	var drop := (xb - xa) * 0.3
+# One shingle with a round tail: from xa to xb, its foot at y, `long` up the slope; cut off where the slope ends (lim(y) either side).
+# round: how deep its tail is, for its width.
+static func _scale(st: SurfaceTool, xf: Transform3D, xa: float, xb: float, y: float, long: float, lim: Callable, th: float, col: Color, seed: float, n: int, round := 0.3) -> void:
+	var drop := (xb - xa) * round
 	var foot := []
 	for i in n + 1:
 		var t := float(i) / n
@@ -747,74 +855,6 @@ static func _scale(st: SurfaceTool, xf: Transform3D, xa: float, xb: float, y: fl
 		if absf(b.x - (xa if s < 0.0 else xb)) > 0.0005:
 			FK.grp(st, seed)
 			FK.quad(st, q.call(a, 0.0, col.darkened(0.45)), q.call(b, 0.0, col.darkened(0.45)), q.call(b, 0.003, col.darkened(0.3)), q.call(a, th, col.darkened(0.3)), xf.basis.x * s)
-
-
-# A cask lying along xf's y, its middle at the origin: staves, two broad gilt hoops and an iron one at each rim, a tap in its
-# front head (+y). R at its belly, r0 at its heads.
-static func _cask(k: Dictionary, xf: Transform3D, R: float, r0: float, L: float, n: int, big: bool) -> void:
-	var st := _s(k, "x_stave")
-	var oak := Color(0.78, 0.57, 0.36)
-	var rad := func(y: float) -> float: return R - (R - r0) * pow(absf(2.0 * y / L), 1.9)   # (y from the middle)
-	var th := 0.022 if not big else 0.035
-	var deep := 0.045 if not big else 0.07
-	var axis := func(p: Vector3) -> Vector3:
-		var l := xf.affine_inverse() * p
-		return xf.basis * Vector3(l.x, 0, l.z)
-	var rows := 4 if not big else 10
-	for i in n:
-		var a0 := TAU * i / n
-		var a1 := TAU * (i + 1) / n
-		var s := _h(i, 0.4)
-		var c := oak.lightened(0.14 * (s - 0.5)) if s > 0.5 else oak.darkened(0.24 * (0.5 - s))
-		var at := func(r: float, a: float, y: float) -> Vector3: return xf * Vector3(cos(a) * r, y, sin(a) * r)
-		var fr := [0.0, 1.0] if not big else [0.0, 0.07, 0.93, 1.0]
-		MS._sheet(st, rows, fr.size() - 1, func(q: int, j: int) -> Array:
-			var y := L * (float(q) / rows - 0.5)
-			var edge: bool = big and (j == 0 or j == 3)
-			return [at.call(float(rad.call(y)) - (0.004 if edge else 0.0), lerpf(a0, a1, fr[j]), y), c.darkened(0.45) if edge else c, Vector2(y, R * a1 * fr[j])], axis, _h(i, 0.2))
-		for e: float in [-1.0, 1.0]:   # its sawn ends, and the inside of the rim
-			var y := e * L * 0.5
-			FK.grp(st, _h(i, 0.7))
-			FK.quad(st, [at.call(r0, a0, y), c, Vector2(100, 0)], [at.call(r0, a1, y), c, Vector2(100.05, 0)], [at.call(r0 - th, a1, y), c, Vector2(100.05, 0.02)], [at.call(r0 - th, a0, y), c, Vector2(100, 0.02)], xf.basis.y * e)
-			var m: Vector3 = at.call(0.0, 0.0, y) - at.call(1.0, (a0 + a1) * 0.5, y)
-			FK.quad(st, [at.call(r0 - th, a0, y), c.darkened(0.2), Vector2(0, 0)], [at.call(r0 - th, a1, y), c.darkened(0.2), Vector2(0, 0.05)], [at.call(r0 - th, a1, y - e * deep), c.darkened(0.5), Vector2(0.05, 0.05)], [at.call(r0 - th, a0, y - e * deep), c.darkened(0.5), Vector2(0.05, 0)], m)
-	for e: float in [-1.0, 1.0]:   # the heads: boards on end, dark in the joints
-		var y := e * (L * 0.5 - deep + 0.006)
-		var rh := r0 - th + 0.002
-		FK.into(st, xf * Transform3D(Basis() if e > 0.0 else Basis(Vector3.RIGHT, PI), Vector3(0, y - e * 0.005, 0)), func(t: SurfaceTool) -> void: FK.disc(t, rh, 0.0, Color(0.2, 0.12, 0.07), 12 if not big else 32))
-		var m := 7 if not big else 11
-		for i in m:
-			var x0 := rh * (2.0 * i / m - 1.0) + 0.0022
-			var x1 := rh * (2.0 * (i + 1) / m - 1.0) - 0.0022
-			var s := _h(i, 0.7 + 0.1 * e)
-			var c := oak.lightened(0.02 + 0.16 * s)
-			var steps := 1 if i > 0 and i < m - 1 else 3
-			MS._sheet(st, steps, 1, func(a: int, b: int) -> Array:
-				var x := lerpf(x0, x1, float(a) / steps)
-				var half := sqrt(maxf(rh * rh - x * x, 0.0)) - 0.001
-				return [xf * Vector3(x, y, half * (b * 2.0 - 1.0)), c, Vector2(half * (b * 2.0 - 1.0), x)], xf.basis.y * e, s)
-	var hoop := func(bucket: String, y: float, w: float, t: float, c: Color) -> void:
-		var a: float = float(rad.call(y - w * 0.5))
-		var b: float = float(rad.call(y + w * 0.5))
-		if big:
-			MS._turn(_s(k, bucket), xf, [[a - 0.006, y - w * 0.5, c], [a + t, y - w * 0.5 + 0.001], [a + t, y - w * 0.5 + 0.001, c, true], [maxf(a, b) + t * 1.15, y], [b + t, y + w * 0.5 - 0.001], [b + t, y + w * 0.5 - 0.001, c, true], [b - 0.006, y + w * 0.5]], 48, 0.3)
-		elif bucket == "x_iron":   # (at the very rim: the side toward the head is level with it)
-			var out := signf(y) * w * 0.5
-			MS._turn(_s(k, bucket), xf, [[(a if y > 0.0 else b) - 0.006, y - out, c], [(a if y > 0.0 else b) + t, y - out * 0.96], [(a if y > 0.0 else b) + t, y - out * 0.96, c, true], [(b if y > 0.0 else a) + t, y + out]] if y > 0.0 else
-					[[a + t, y + out, c], [b + t, y - out * 0.96], [b + t, y - out * 0.96, c, true], [b - 0.006, y - out]], n, 0.3)
-		else:
-			MS._turn(_s(k, bucket), xf, [[a - 0.006, y - w * 0.5, c], [a + t, y - w * 0.5 + 0.001], [a + t, y - w * 0.5 + 0.001, c, true], [b + t, y + w * 0.5 - 0.001], [b + t, y + w * 0.5 - 0.001, c, true], [b - 0.006, y + w * 0.5]], n, 0.3)
-	for e: float in [-1.0, 1.0]:
-		hoop.call("x_gilt", e * L * 0.19, L * 0.085, 0.009 if not big else 0.013, GOLD.lightened(0.05))
-		hoop.call("x_iron", e * (L * 0.5 - (0.022 if not big else 0.035)), 0.026 if not big else 0.042, 0.005 if not big else 0.007, Color(0.42, 0.42, 0.44, 0.5))
-	# the tap: a brass barrel out of the front head, its spout, its key
-	var m2 := 5 if not big else 14
-	var f := 1.0 if not big else 1.5
-	var brass := _s(k, "x_gilt")
-	var tap := xf * Transform3D(Basis(), Vector3(0, L * 0.5 - deep + 0.006, r0 * 0.56))   # (+z of xf hangs down)
-	MS._turn(brass, tap, [[0.026 * f, 0.0, GOLD], [0.026 * f, 0.006 * f], [0.014 * f, 0.01 * f], [0.013 * f, 0.085 * f], [0.018 * f, 0.1 * f], [0.0, 0.112 * f]], m2)
-	MS._turn(brass, tap * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.088 * f, 0)), [[0.0, -0.052 * f, GOLD], [0.008 * f, -0.05 * f], [0.0085 * f, 0.03 * f], [0.012 * f, 0.055 * f], [0.0, 0.055 * f]], m2)
-	_box(brass, tap * Transform3D(Basis(), Vector3(0, 0.088 * f, -0.055 * f)), Vector3(-0.036, -0.008, -0.005) * f, Vector3(0.036, 0.008, 0.005) * f, GOLD, 0.2)
 
 
 # ---------------------------------------------------------------- HEAVEN
@@ -1594,28 +1634,22 @@ static func solids(o: Dictionary, look: int) -> Array:
 		box.call(Vector3(-W * 0.5, 0, -D * 0.5), Vector3(W * 0.5, E, -D * 0.5 + th))
 		box.call(Vector3(-dw * 0.5, top, D * 0.5 - th), Vector3(dw * 0.5, E, D * 0.5))
 	match look:
-		CASK:
-			var P: float = o["foot"]
-			_kerb(box, o, 0.05, P)
+		TIMBER:
+			_kerb(box, o, 0.05, float(o["foot"]))
 			box.call(Vector3(-dw * 0.5, 0, D * 0.5 - 0.05), Vector3(dw * 0.5, y0 + 0.012, D * 0.5 + 0.1))
-			var c := _cask_place(o)
-			var a := Vector2(W * 0.5 + float(o["ox"]), D * 0.5 + float(o["oz"]))
-			var pts := []
-			for s: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1)]:
-				for y: float in [c["yl"], float(c["yl"]) + 0.055]:
-					pts.append(Vector3(a.x * s.x, y, a.y * s.y))
-				pts.append(Vector3((W * 0.5 - float(c["into"])) * s.x, float(c["yh"]) + 0.016, (D * 0.5 - float(c["into"])) * s.y))
-			hull.call(pts)
-			var R: float = c["R"]
-			var L: float = c["long"]
-			pts = []
-			for z: Vector2 in [Vector2(-0.5, 0.85), Vector2(-0.25, 0.97), Vector2(0.0, 1.01), Vector2(0.25, 0.97), Vector2(0.5, 0.85)]:
-				for i in 16:
-					var d := Vector2.from_angle(TAU * i / 16.0) * R * z.y
-					pts.append((c["at"] as Vector3) + Vector3(d.x, d.y, z.x * L))
-			hull.call(pts)
-			for sz: float in [-1.0, 1.0]:
-				box.call(Vector3(-R * 0.9, float(c["yh"]), sz * L * 0.25 - 0.04), Vector3(R * 0.9, float(c["yh"]) + R * 0.45, sz * L * 0.25 + 0.04))
+			var hx := W * 0.5 + float(o["ox"]) + 0.05
+			var hz := D * 0.5 + float(o["oz"]) + 0.03
+			var m := (H - E) / (W * 0.5)
+			var t := 0.085 * sqrt(1.0 + m * m)   # (deck, shingles and barge boards)
+			for sx: float in [-1.0, 1.0]:
+				hull.call([Vector3(sx * hx, H - m * hx, -hz), Vector3(sx * hx, H - m * hx, hz), Vector3(sx * hx, H - m * hx + t, -hz), Vector3(sx * hx, H - m * hx + t, hz), Vector3(0, H, -hz), Vector3(0, H, hz), Vector3(0, H + t, -hz), Vector3(0, H + t, hz)])
+				for sz: float in [-1.0, 1.0]:   # (the barge boards hang below it)
+					var hang := []
+					for p: Vector2 in [Vector2(sx * hx, H - m * hx), Vector2(0, H)]:
+						for v: Vector2 in [Vector2(0, hz - 0.03), Vector2(0, hz), Vector2(0.2, hz - 0.03), Vector2(0.2, hz)]:
+							hang.append(Vector3(p.x, p.y - v.x, sz * v.y))
+					hull.call(hang)
+			hull.call([Vector3(-W * 0.5, E, -D * 0.5), Vector3(W * 0.5, E, -D * 0.5), Vector3(0, H, -D * 0.5), Vector3(-W * 0.5, E, D * 0.5), Vector3(W * 0.5, E, D * 0.5), Vector3(0, H, D * 0.5)])   # (gables and loft)
 		HEAVEN:
 			var h := _heaven_heights(o)
 			for i in 2:

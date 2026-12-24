@@ -325,6 +325,19 @@ func _outhouse_walk_in() -> void:
 			if not space.intersect_shape(shape, 4).is_empty():
 				stuck.append(z)
 		check(stuck.is_empty(), "...and a person walks in at its door %s" % [stuck])
+		# the place to hide in it, the same in every look: on the bench
+		var pot := SphereShape3D.new()
+		pot.radius = 0.2
+		shape.shape = pot
+		var sit := h.position + Vector3(0, OH.BIG["base"] + OH.BIG["seat"] + 0.23, -OH.BIG["d"] * 0.5 + 0.35)
+		shape.transform = Transform3D(Basis(), sit)
+		var free := space.intersect_shape(shape, 4).is_empty()
+		shape.transform = Transform3D(Basis(), sit - Vector3(0, 0.1, 0))
+		var seat := not space.intersect_shape(shape, 4).is_empty()
+		var hidden := not space.intersect_ray(PhysicsRayQueryParameters3D.create(sit, sit + Vector3(3, 0, 0))).is_empty() \
+				and not space.intersect_ray(PhysicsRayQueryParameters3D.create(sit, sit - Vector3(3, 0, 0))).is_empty() \
+				and not space.intersect_ray(PhysicsRayQueryParameters3D.create(sit, sit - Vector3(0, 0, 3))).is_empty()
+		check(free and seat and hidden, "...a pot-sized thing sits on its bench, walls on three sides of it %s" % [[free, seat, hidden]])
 		h.queue_free()
 		await physics_frame
 	var saved := []
@@ -332,6 +345,23 @@ func _outhouse_walk_in() -> void:
 		var m: Dictionary = Data.clean({"pieces": [{"type": "building", "kind": "outhouse", "look": look, "pos": [0, 0, 0]}]})
 		saved.append(int(m["pieces"][0]["look"]))
 	check(saved == range(OH.LOOKS.size()) + [OH.LOOKS.size() - 1], "...and a saved map keeps its look %s" % [saved])
+	# every look in one map, building and prop, saved to a file and loaded again
+	var all := []
+	for look in OH.LOOKS.size():
+		all.append({"type": "building", "kind": "outhouse", "look": look, "pos": [look * 3 - 18, 0, 0]})
+		all.append({"type": "prop", "prop": OH.PROPS[look][0], "pos": [look * 3 - 18, 0, 6]})
+	var m2: Dictionary = Data.empty_map("Outhouses of every look")
+	m2["pieces"] = all + m2["pieces"]   # (and the two spawns every map has)
+	var file := "user://test_outhouse_looks.json"
+	var wrote: bool = Data.save_file(m2, file)
+	var back: Array = Data.load_file(file).get("pieces", [])
+	DirAccess.remove_absolute(file)
+	var lost := []
+	for i in all.size():
+		var got: Dictionary = back[i] if i < back.size() else {}
+		if got.get("type") != all[i]["type"] or (int(got.get("look", -1)) != all[i]["look"] or got.get("kind") != "outhouse" if i % 2 == 0 else got.get("prop") != all[i]["prop"]):
+			lost.append(all[i])
+	check(wrote and back.size() == all.size() + 2 and lost.is_empty(), "...and all %d looks, building and prop, come back from a saved file %s" % [OH.LOOKS.size(), lost.slice(0, 3)])
 
 
 # The row of books (Dec 21): whole books, and stretching an end leaves every book already there where it was.
