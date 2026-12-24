@@ -43,6 +43,7 @@ const MODES := {
 	"x_stave": 55, "x_lacquer": 56, "x_glaze": 57, "x_room": 58, "x_vinyl": 59,   # (finish_kitchen_fittings.gd)
 	"x_oak": 60, "x_hide": 61, "x_gilt": 62,   # (finish_dungeon_furniture.gd)
 	"x_blown": 170, "x_softvinyl": 171, "x_awning": 172, "x_foam": 173, "x_strap": 174,   # (Dec 24: pool_props.gd)
+	"x_jungle": 175, "x_lemons": 176, "x_yarn": 177,   # (Dec 24: pool_chairs.gd)
 	"x_damask": 65, "x_galloon": 66, "x_stitch": 67, "x_bullion": 68, "x_boards": 69,   # (finish_banners.gd)
 	"x_sausage": 90, "x_rind": 91, "x_net": 92, "x_mince": 93, "x_gammon": 94,   # (butcher_meat.gd)
 	"x_ashlar": 85,   # (outhouse_looks.gd: finish_switches.gd's dressed stone; UV.x its dirt)

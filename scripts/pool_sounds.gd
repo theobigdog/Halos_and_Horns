@@ -1,10 +1,12 @@
-# The sounds of the pool things (pool_props.gd), all worked out here: wood blocks, a chair falling shut, sprung webbing, a bath
+# The sounds of the pool things (pool_props.gd), all worked out here: a marimba, a chair falling shut, sprung webbing, a bath
 # toy's squeak, vinyl rubbed by a wet hand, water, a mattress letting its air go. prop_anim_sounds.gd get_sound asks make().
 extends RefCounted
 
 const RATE := 22050
-const ALL := ["p_wood_0", "p_wood_1", "p_wood_2", "p_wood_3", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle"]
-const NOTES := [392.0, 440.0, 523.25, 659.25]   # (the longest slat, in the middle, is the lowest)
+const ALL := ["p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle"]
+# What each slat of the deck chair sounds, from the left: A4 E4 C4 G3 D4 G4 C5 (the longest, in the middle, is the lowest, and up the
+# scale they lie left and right of it by turns).
+const BARS := [440.0, 329.63, 261.63, 196.0, 293.66, 392.0, 523.25]
 
 
 static func _new(seconds: float) -> PackedFloat32Array:
@@ -26,17 +28,28 @@ static func make(rng: RandomNumberGenerator, what: String) -> PackedFloat32Array
 		"p_raspberry": return _raspberry(rng)
 		"p_pump": return _pump(rng)
 		"p_noodle": return _noodle(rng)
-	return _wood(rng, NOTES[clampi(int(what.right(1)), 0, 3)])
+	return _marimba(rng, BARS[clampi(int(what.right(1)), 0, 6)])
 
 
-# A bar of dry wood struck with a soft mallet: its note, the high partials a bar has, the knock.
-static func _wood(rng: RandomNumberGenerator, hz: float) -> PackedFloat32Array:
-	var b := _new(0.55)
+# A marimba's bar under a yarn mallet: tuned to its note and to the same note two octaves up (cut thin in the middle, its overtones
+# come at 4 and about 10 times), the high ones gone almost at once; a tube under it that takes the note over a moment later and rings
+# on, longer the lower it is; and the soft knock of the yarn.
+static func _marimba(rng: RandomNumberGenerator, hz: float) -> PackedFloat32Array:
+	var ring := 0.31 * pow(196.0 / hz, 0.62)   # (how long the note takes to fall to a third)
+	var long := ring * 4.6
+	var b := _new(long)
 	var lp := 0.0
+	var lp2 := 0.0
 	for i in b.size():
 		var t := float(i) / RATE
-		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.3)
-		b[i] = (sin(TAU * hz * t) * 0.8 * exp(-t * 10.0) + sin(TAU * hz * 3.93 * t) * 0.24 * exp(-t * 26.0) + sin(TAU * hz * 9.1 * t) * 0.09 * exp(-t * 60.0) + lp * 0.45 * exp(-t * 150.0)) * minf(t / 0.0012, 1.0)
+		var bar := sin(TAU * hz * t) * exp(-t / (ring * 0.7))
+		var tube := sin(TAU * hz * 1.0012 * t - 0.35) * exp(-t / ring) * (1.0 - exp(-t / 0.011))
+		var two := sin(TAU * hz * 3.98 * t + 0.4) * exp(-t / (0.075 * pow(196.0 / hz, 0.5)))
+		var ten := sin(TAU * hz * 9.7 * t) * exp(-t / 0.016) if hz * 9.7 < RATE * 0.42 else 0.0
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.16)
+		lp2 = lerpf(lp2, lp, 0.3)
+		var knock := lp2 * exp(-t / 0.009) + 0.12 * sin(TAU * 118.0 * t) * exp(-t / 0.022)
+		b[i] = (bar * 0.42 + tube * 0.5 + two * 0.17 + ten * 0.05 + knock * 0.5) * (0.5 - 0.5 * cos(PI * minf(t / 0.0035, 1.0))) * (1.0 - smoothstep(long * 0.7, long, t))
 	return b
 
 

@@ -238,6 +238,56 @@ const RAIL := [Vector2(0.372, 0.338), Vector2(0.3, 0.352), Vector2(0.2, 0.335), 
 		Vector2(-0.488, 0.014), Vector2(-0.482, 0.0), Vector2(-0.345, 0.0), Vector2(-0.24, 0.062), Vector2(-0.12, 0.124), Vector2(0.02, 0.182), Vector2(0.17, 0.228), Vector2(0.31, 0.25), Vector2(0.368, 0.252)]
 
 
+# What plays it (E): two mallets out of thin air, a stick with a head of wound yarn each (pool_props.gd says how they move).
+const STICK := 0.3        # from the middle of a mallet's head to the end of its handle
+const YARN := 0.02        # its head's half width
+const STRIKE := 0.43      # how far up a slat it strikes: between the two rows of screws
+const FACE := 0.0095      # (a slat's half thickness)
+const YARNS := {"natural": Color(0.1, 0.56, 0.62), "white": Color(0.93, 0.3, 0.3), "turquoise": Color(1.0, 0.74, 0.18), "coral": Color(0.14, 0.45, 0.66)}
+
+
+# The back's own directions: x across, y up along it, z out of its face.
+static func back_place() -> Transform3D:
+	var up := Vector3(0, cos(deg_to_rad(LEAN)), -sin(deg_to_rad(LEAN)))
+	return Transform3D(Basis(Vector3.RIGHT, up, Vector3(0, -up.z, up.y)), ROOT)
+
+
+# Where the back's slat n stands (0 to 6, from the left): a fan, spread and hollowed a little.
+static func slat_place(n: int) -> Transform3D:
+	var i := n - 3
+	var b := back_place().basis
+	var turn := deg_to_rad(2.5) * i
+	var y := (b.y * cos(turn) + Vector3.RIGHT * sin(turn)).normalized()
+	return Transform3D(Basis(y.cross(b.z), y, b.z), ROOT + Vector3(i * 0.0625, 0, 0) + b.z * (0.0012 * i * i))
+
+
+# One mallet: the middle of its head at the origin, its handle along +y. And the sparks that come and go with it.
+static func _mallet(k: Dictionary, part: String, sparks: String, yarn: Color, seed: float) -> void:
+	rod(MS._s(k, "x_stave", part), Vector3(0, 0.01, 0), Vector3(0, STICK, 0), 0.0047, Color(0.88, 0.71, 0.48), seed, 12)
+	var y := _al(yarn, 1.0)
+	MS._turn(MS._s(k, "x_yarn", part), Transform3D(), [[0.0, -0.0185, y], [0.0075, -0.0179], [0.0138, -0.0147], [0.0182, -0.0084], [YARN, 0.0], [0.0184, 0.0082], [0.0142, 0.0146], [0.0092, 0.0192], [0.0068, 0.0232, y.darkened(0.25)], [0.0066, 0.0275], [0.0046, 0.0285]], 20, seed)
+	var st := MS._s(k, "x_yarn", sparks)
+	for i in 9:
+		var a := TAU * (i * 0.382 + seed)
+		var r := 0.026 + 0.018 * _h(i, seed)
+		var at := Vector3(cos(a) * r, lerpf(-0.03, STICK * 0.95, (i + 0.5) / 9.0), sin(a) * r)
+		_spark(st, at, lerpf(0.011, 0.026, _h(i, seed + 3.0)), _al([Color(1.0, 0.97, 0.82), Color(1.0, 0.86, 0.45), Color(0.8, 0.95, 1.0)][i % 3], 0.0))
+
+
+# A star with six thin points, one each way, the upright ones longest.
+static func _spark(st: SurfaceTool, at: Vector3, r: float, col: Color) -> void:
+	for way: Vector3 in [Vector3.UP * r, Vector3.DOWN * r, Vector3.LEFT * r * 0.66, Vector3.RIGHT * r * 0.66, Vector3.BACK * r * 0.66, Vector3.FORWARD * r * 0.66]:
+		var u := Vector3(way.y, way.z, way.x).normalized() * r * 0.1
+		var v := way.normalized().cross(u)
+		var foot := way.normalized() * r * 0.1
+		var ring := [u + v, v - u, -u - v, u - v]
+		for j in 4:
+			var a: Vector3 = ring[j]
+			var b: Vector3 = ring[(j + 1) % 4]
+			FK.grp(st, 0.5)
+			FK.tri(st, [at + foot + a, col, Vector2.ZERO], [at + foot + b, col, Vector2.ZERO], [at + way, col, Vector2.ZERO], a + b)
+
+
 static func _rail_y(z: float) -> float:
 	for i in 8:
 		var a: Vector2 = RAIL[i]
@@ -280,8 +330,8 @@ static func _deck(k: Dictionary, look: String) -> void:
 		for sx: float in [-1.0, 1.0]:
 			screw(hw, at + Vector3(sx * 0.232, 0, 0) + n * 0.011, n, 0.0055, metal)
 	# the back: seven slats in a fan, each a part of its own, on three boards
-	var up := Vector3(0, cos(deg_to_rad(LEAN)), -sin(deg_to_rad(LEAN)))
-	var out := Vector3(0, -up.z, up.y)
+	var up := back_place().basis.y
+	var out := back_place().basis.z
 	for e: Array in [[0.05, 0.219, 0.028, 0.0], [0.295, 0.338, 0.029, 0.0], [0.53, 0.236, 0.024, 0.0]]:
 		var p: Vector3 = ROOT + up * float(e[0]) - out * 0.0215
 		var r := _round_ends(-float(e[1]) + 0.02, float(e[1]) - 0.02, 0.02) if float(e[0]) > 0.1 else [[-float(e[1]), float(e[1])], [float(e[2]), float(e[2])]]
@@ -293,10 +343,7 @@ static func _deck(k: Dictionary, look: String) -> void:
 		slat(st, pts, -out, ws, 0.0105, _tone(c, 21.0 + float(e[0]) * 9.0, much), 0.44 + float(e[0]))
 	for i in range(-3, 4):
 		var part := "Slat%d" % (i + 3)
-		var turn := deg_to_rad(2.5) * i
-		var y := (up * cos(turn) + Vector3.RIGHT * sin(turn)).normalized()
-		var x := y.cross(out)
-		k["@" + part] = Transform3D(Basis(x, y, out), ROOT + Vector3(i * 0.0625, 0, 0) + out * (0.0012 * i * i))
+		k["@" + part] = slat_place(i + 3)
 		var tall: float = TALL[absi(i)]
 		var wide := func(s: float) -> float: return (0.0625 + s * tan(deg_to_rad(2.5))) * 0.5 - 0.0036
 		var pts := [Vector3(0, -0.01, 0), Vector3(0, tall * 0.5, 0)]
@@ -305,9 +352,14 @@ static func _deck(k: Dictionary, look: String) -> void:
 		for d: float in [0.0, 14.0, 30.0, 48.0, 66.0, 80.0]:   # (its top: a flat arch)
 			pts.append(Vector3(0, tall - w * 0.72 + w * 0.72 * sin(deg_to_rad(d)), 0))
 			ws.append(w * cos(deg_to_rad(d)))
-		slat(MS._s(k, b, part), pts, Vector3.BACK, ws, 0.0095, _tone(c, 31.0 + i, much), 0.09 + 0.11 * (i + 3), 0.0035)
+		slat(MS._s(k, b, part), pts, Vector3.BACK, ws, FACE, _tone(c, 31.0 + i, much), 0.09 + 0.11 * (i + 3), 0.0035)
 		for s: float in [0.3, 0.533]:
-			screw(MS._s(k, "x_steel", part), Vector3(0, s, 0.0095), Vector3.BACK, 0.0055, metal)
+			screw(MS._s(k, "x_steel", part), Vector3(0, s, FACE), Vector3.BACK, 0.0055, metal)
+	for e: Array in [["L", 2, 0.21], ["R", 5, 0.64]]:   # (hidden till E: "!")
+		for p: String in ["Mallet" + e[0], "Sparks" + e[0]]:
+			k["!" + p] = true
+			k["@" + p] = Transform3D(Basis(), slat_place(e[1]) * Vector3(0, STRIKE, 0.12))
+		_mallet(k, "Mallet" + e[0], "Sparks" + e[0], YARNS[look], e[2])
 
 
 # ---------------------------------------------------------------- the canvas deck chair
@@ -566,7 +618,10 @@ const LOUNGERS := {
 	"teak": ["x_stave", Color(0.6, 0.38, 0.2), Color(0.95, 0.94, 0.89), Color(0.16, 0.34, 0.52), [Color(0.18, 0.55, 0.72), Color(0.96, 0.95, 0.9)]],
 	"white": ["x_lacquer", Color(0.93, 0.93, 0.91), Color(0.13, 0.65, 0.68), Color(0.96, 0.96, 0.92), [Color(0.96, 0.45, 0.4), Color(0.98, 0.95, 0.88)]],
 	"sunny": ["x_stave", Color(0.55, 0.33, 0.18), Color(0.99, 0.78, 0.22), Color(0.97, 0.96, 0.9), [Color(0.93, 0.3, 0.45), Color(0.99, 0.85, 0.35)]],
-}   # wood, its color, cushions, their piping, the towel
+	"leaves": ["x_stave", Color(0.6, 0.38, 0.2), Color(0.95, 0.895, 0.765), Color(0.07, 0.36, 0.25), [Color(0.09, 0.42, 0.28), Color(0.95, 0.91, 0.8)], "x_jungle"],
+	"lemons": ["x_lacquer", Color(0.93, 0.93, 0.91), Color(0.66, 0.88, 0.87), Color(0.99, 0.8, 0.17), [Color(0.99, 0.8, 0.17), Color(0.97, 0.97, 0.93)], "x_lemons"],
+}   # wood, its color, cushions, their piping, the towel, and the cloth if it is printed (fine_shaders.gd modes 175, 176)
+const PILLOWS := {"leaves": Vector2(0.0, 0.84), "lemons": Vector2(0.03, 0.71)}   # (where their prints are cut for the pillow)
 const HINGE := Vector2(-0.17, 0.3205)
 const RAISED := 42.0
 const PROP_AT := 0.4         # where its prop is hinged, along the back
@@ -583,8 +638,18 @@ static func lounger_places(u: float) -> Dictionary:
 	return {"Back": back, "Prop": _along(Vector2(j.z, j.y), n - Vector2(j.z, j.y))}
 
 
+# How far along cloth that lies high(p) high each place in `ps` is, measured over its curve from the first one.
+static func _along_cloth(ps: Array, high: Callable) -> Array:
+	var out := [0.0]
+	for i in range(1, ps.size()):
+		out.append(float(out[i - 1]) + Vector2(float(ps[i]) - float(ps[i - 1]), float(high.call(ps[i])) - float(high.call(ps[i - 1]))).length())
+	return out
+
+
 # A long flat cushion lying on z = z0, `half` wide each way, from y0 to y1, sewn into rolls across it, piped round its edge.
-static func cushion(k: Dictionary, part: String, xf: Transform3D, half: float, y0: float, y1: float, z0: float, th: float, rolls: int, col: Color, pipe: Color) -> void:
+# Printed cloth (x_jungle, x_lemons) is laid over every curve of it, not cast down on it from above, or its print would stretch
+# at the rolled edges; it starts v0 up the print. Gives how far up the print it ends: the next cushion goes on from there.
+static func cushion(k: Dictionary, part: String, xf: Transform3D, half: float, y0: float, y1: float, z0: float, th: float, rolls: int, col: Color, pipe: Color, cloth := "x_awning", v0 := 0.0) -> float:
 	const ROLL := 0.042
 	var ys := []
 	for d: float in [0.0, 0.003, 0.012, 0.027]:
@@ -608,23 +673,40 @@ static func cushion(k: Dictionary, part: String, xf: Transform3D, half: float, y
 	var edge := func(d: float) -> float: return sqrt(maxf(1.0 - pow(1.0 - minf(d / ROLL, 1.0), 2.0), 0.0))
 	var full := func(x: float, y: float) -> float: return float(edge.call(half - absf(x))) * float(edge.call(minf(y - y0, y1 - y)))
 	var mid := z0 + th * 0.45
-	var st := MS._s(k, "x_awning", part)
-	var top := func(i: int, j: int) -> Array:
-		var x: float = xs[j]
-		var y: float = ys[i]
+	var printed := cloth != "x_awning"
+	var st := MS._s(k, cloth, part)
+	var seam := func(y: float) -> float:
 		var g := 0.0
 		for s: float in seams:
 			g = maxf(g, 1.0 / (1.0 + pow((y - s) / 0.0085, 2.0)))
-		var puff := 1.0 + 0.1 * (1.0 - pow(x / half, 2.0))
-		return [xf * Vector3(x, y, mid + th * 0.55 * float(full.call(x, y)) * (puff - 0.46 * g)), _al(col.darkened(0.28 * g * g), 1.0), Vector2(x, y)]
-	MS._sheet(st, ys.size() - 1, xs.size() - 1, top, xf.basis.z, 0.15)
+		return g
+	var high := func(x: float, y: float) -> float:
+		return th * 0.55 * float(full.call(x, y)) * (1.0 + 0.1 * (1.0 - pow(x / half, 2.0)) - 0.46 * float(seam.call(y)))
 	var ys2 := [y0, y0 + 0.003, y0 + 0.012, y0 + ROLL, y1 - ROLL, y1 - 0.012, y1 - 0.003, y1]
+	var us := xs   # (where on the cloth each row and column is, above and below)
+	var vs := ys
+	var us2 := xs
+	var vs2 := ys2
+	if printed:
+		var from := func(ps: Array, by: float) -> Array: return ps.map(func(p: float) -> float: return p + by)
+		var roll := lerpf(y0, y1, 0.5 / rolls)
+		us = _along_cloth(xs, func(x: float) -> float: return high.call(x, roll))
+		vs = from.call(_along_cloth(ys, func(y: float) -> float: return high.call(0.0, y)), v0)
+		us2 = _along_cloth(xs, func(x: float) -> float: return th * 0.45 * float(full.call(x, (y0 + y1) * 0.5)))
+		vs2 = from.call(_along_cloth(ys2, func(y: float) -> float: return th * 0.45 * float(full.call(0.0, y))), v0)
+		us = from.call(us, -0.5 * float(us[-1]))
+		us2 = from.call(us2, -0.5 * float(us2[-1]))
+	var top := func(i: int, j: int) -> Array:
+		var g: float = seam.call(ys[i])
+		return [xf * Vector3(xs[j], ys[i], mid + float(high.call(xs[j], ys[i]))), _al(col.darkened(0.28 * g * g), 1.0), Vector2(us[j], vs[i])]
+	MS._sheet(st, ys.size() - 1, xs.size() - 1, top, xf.basis.z, 0.15)
 	MS._sheet(st, 7, xs.size() - 1, func(i: int, j: int) -> Array:
-		return [xf * Vector3(xs[j], ys2[i], mid - th * 0.45 * float(full.call(xs[j], ys2[i]))), _al(col.darkened(0.05), 1.0), Vector2(xs[j], ys2[i])], -xf.basis.z, 0.15)
+		return [xf * Vector3(xs[j], ys2[i], mid - th * 0.45 * float(full.call(xs[j], ys2[i]))), _al(col.darkened(0.05), 1.0), Vector2(us2[j], vs2[i])], -xf.basis.z, 0.15)
 	var ring := bent([Vector3(0, y0, mid), Vector3(half, y0, mid), Vector3(half, y1, mid), Vector3(-half, y1, mid), Vector3(-half, y0, mid), Vector3(0, y0, mid)], 0.016, 4)
 	for i in ring.size():
 		ring[i] = xf * (ring[i] as Vector3)
-	tube(st, ring, 0.0052, _al(pipe, 1.0), 6, 0.4, false)
+	tube(st, ring, 0.0052, _al(pipe, 0.5 if printed else 1.0), 6, 0.4, false)
+	return vs[-1]
 
 
 static func _lounger(k: Dictionary, look: String) -> void:
@@ -683,32 +765,52 @@ static func _lounger(k: Dictionary, look: String) -> void:
 	rod(MS._s(k, "x_steel", "Back"), Vector3(-0.245, PROP_AT, -0.02), Vector3(0.245, PROP_AT, -0.02), 0.006, STEEL, 0.4, 8)
 	rod(MS._s(k, "x_steel", "Prop"), Vector3(-0.3, PROP, 0), Vector3(0.3, PROP, 0), 0.007, STEEL, 0.4, 10)
 	# the cushions, a pillow for the head, and a towel rolled up at the foot
-	cushion(k, "Body", Transform3D(Basis(Vector3.RIGHT, Vector3(0, 0, -1), Vector3.UP), Vector3(0, 0.3268, 0.93)), 0.292, 0.0, 1.05, 0.0, 0.075, 9, l[2], l[3])
-	cushion(k, "Back", Transform3D(), 0.292, 0.012, 0.745, 0.0084, 0.075, 6, l[2], l[3])
-	_pillow(MS._s(k, "x_awning", "Back"), Vector3(0, 0.615, 0.122), Vector3(0.205, 0.088, 0.05), l[3], l[2])
+	var seat := Transform3D(Basis(Vector3.RIGHT, Vector3(0, 0, -1), Vector3.UP), Vector3(0, 0.3268, 0.93))
+	if l.size() > 5:   # (printed: one length of cloth from the foot to the head, and the pillow cut from it too)
+		var on := cushion(k, "Body", seat, 0.292, 0.0, 1.05, 0.0, 0.075, 9, Color.WHITE, l[3], l[5])
+		cushion(k, "Back", Transform3D(), 0.292, 0.012, 0.745, 0.0084, 0.075, 6, Color.WHITE, l[3], l[5], on)
+		_pillow(MS._s(k, l[5], "Back"), Vector3(0, 0.615, 0.122), Vector3(0.205, 0.088, 0.05), Color.WHITE, l[3], PILLOWS[look])
+	else:
+		cushion(k, "Body", seat, 0.292, 0.0, 1.05, 0.0, 0.075, 9, l[2], l[3])
+		cushion(k, "Back", Transform3D(), 0.292, 0.012, 0.745, 0.0084, 0.075, 6, l[2], l[3])
+		_pillow(MS._s(k, "x_awning", "Back"), Vector3(0, 0.615, 0.122), Vector3(0.205, 0.088, 0.05), l[3], l[2])
 	_towel(k, Vector3(0.03, 0.4595, 0.765), 0.235, l[4])
 
 
-static func _pillow(st: SurfaceTool, c: Vector3, h: Vector3, col: Color, pipe: Color) -> void:
+# `cut`: which spot of a printed cloth comes to lie on its middle (none: plain cloth).
+static func _pillow(st: SurfaceTool, c: Vector3, h: Vector3, col: Color, pipe: Color, cut = null) -> void:
 	var out := func(a: float) -> Vector2:   # (its outline: a rectangle with drawn-in sides)
 		var s := sin(a)
 		var o := cos(a)
 		var p := 1.0 / pow(pow(absf(o), 5.0) + pow(absf(s), 5.0), 0.2)
 		return Vector2(o * p * h.x * (1.0 - 0.05 * (1.0 - pow(absf(s * p), 2.0))), s * p * h.y * (1.0 - 0.13 * (1.0 - pow(absf(o * p), 2.0))))
 	const N := 32
+	var at := func(i: int, j: int) -> Vector3:
+		var f := sin(PI * 0.5 * i / 6.0)
+		var p: Vector2 = out.call(TAU * (j % N) / N)
+		p *= f
+		var up := pow(1.0 - pow(f, 2.6), 0.62)
+		var crease := 0.05 * sin(TAU * 7.0 * j / N) * f * (1.0 - f) * 4.0
+		return Vector3(p.x, p.y, h.z * maxf(up - crease * 0.5 * up, 0.0))
+	var over := {}   # (printed: how far over its curve each point is from the middle)
+	if cut != null:
+		for j in N + 1:
+			var far := 0.0
+			for i in range(1, 7):
+				far += (at.call(i, j) as Vector3).distance_to(at.call(i - 1, j))
+				over[Vector2i(i, j)] = far
 	for sg: float in [1.0, -1.0]:
 		MS._sheet(st, 6, N, func(i: int, j: int) -> Array:
-			var f := sin(PI * 0.5 * i / 6.0)
-			var p: Vector2 = out.call(TAU * (j % N) / N)
-			p *= f
-			var up := pow(1.0 - pow(f, 2.6), 0.62)
-			var crease := 0.05 * sin(TAU * 7.0 * j / N) * f * (1.0 - f) * 4.0
-			return [c + Vector3(p.x, p.y, sg * h.z * maxf(up - crease * 0.5 * up, 0.0)), _al(col, 1.0), Vector2(p.x, p.y)], func(p: Vector3) -> Vector3: return Vector3(0, 0, sg), 0.5)
+			var p: Vector3 = at.call(i, j)
+			var uv := Vector2(p.x, p.y)
+			if cut != null:
+				uv = (cut as Vector2) + uv.normalized() * float(over.get(Vector2i(i, j), 0.0))
+			return [c + p * Vector3(1, 1, sg), _al(col, 1.0), uv], func(p: Vector3) -> Vector3: return Vector3(0, 0, sg), 0.5)
 	var ring := []
 	for j in N + 1:
 		var p: Vector2 = out.call(TAU * (j % N) / N)
 		ring.append(c + Vector3(p.x, p.y, 0))
-	tube(st, ring, 0.0048, _al(pipe, 1.0), 6, 0.6, false)
+	tube(st, ring, 0.0048, _al(pipe, 1.0 if cut == null else 0.5), 6, 0.6, false)
 
 
 # Rolled up: a spiral, seen at its ends, its last turn's edge along the top.
