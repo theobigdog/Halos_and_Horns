@@ -181,6 +181,8 @@ static func _make_ground() -> Node3D:
 
 
 var _beat_ms := 0
+const PARTS := 4
+var parts_in := 0                  # how many of the set's parts are in (the loading screen's sunrise follows it)
 
 
 # A point in a building's own frame (x across, z out of its front door) on the stage, and back.
@@ -216,6 +218,7 @@ static func ground_y(p: Vector3) -> float:
 
 
 func _beat(what: String) -> void:
+	parts_in += 1
 	if not still:
 		FirstDraw.hide(self)   # (what was just put in: title_screen.gd shows it all once the set stands)
 	FrameProbe.note("")
@@ -240,9 +243,13 @@ func put_bodies(a: Node3D, d: Node3D) -> void:
 	add_child(demon)
 
 
+# The opening pictures' framing (tools/make_splash.gd). The pair stands a step further back than on the title screen and the
+# camera looks a little higher: that leaves her spread wings and halo clear of the logo above her.
 func frame_for_splash() -> void:
+	angel.position = Vector3(-1.85, 0, 4.7)
+	demon.position = Vector3(1.7, 0, 5.5)
 	_look_from = Vector3(0, 1.55, 11.0)
-	_look_at = Vector3(0, 3.3, -6)
+	_look_at = Vector3(0, 3.85, -6)
 	_place_cam(0.0)
 
 

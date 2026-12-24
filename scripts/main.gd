@@ -417,6 +417,7 @@ func _ready() -> void:
 		title_screen.build_stage()
 		var limit := Time.get_ticks_msec() + (TITLE_WAIT_COLD if FirstDraw.fresh else TITLE_WAIT)
 		while not title_screen.built() and Time.get_ticks_msec() < limit:
+			loading.step(lerpf(0.7, 0.97, title_screen.progress()), "title", 0.97)
 			await get_tree().process_frame
 		title_screen.open()
 		await _boot_step(0.97, 1.0, "settle")
@@ -478,6 +479,7 @@ func _boot_step(done: float, until: float, what: String) -> void:
 # sounds made in the background (taunts, effects) carry on behind the menu (Dec 18: this used to wait up to 8 s for them).
 func _finish_loading() -> void:
 	print("boot: ready at %d ms" % (Time.get_ticks_msec() - _boot_ms))
+	var screen := loading
 	if loading != null:
 		loading.finish()
 		loading = null
@@ -486,6 +488,8 @@ func _finish_loading() -> void:
 			title_screen.reveal()
 	var token := _map_token
 	while title_screen != null and not title_screen.built():   # (one lot of new shaders at a time)
+		await get_tree().process_frame
+	while is_instance_valid(screen):   # (reading the map takes a second or two in one go: it stopped the fade halfway)
 		await get_tree().process_frame
 	if _map_later != "" and token == _map_token:
 		_map_work()
