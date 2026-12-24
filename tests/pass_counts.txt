@@ -79,7 +79,7 @@ shove_net.sh 33 66
 shove_net.sh:relay 33 78
 shoves 86 25
 skills 260 167
-snow_and_rain 165 9
+snow_and_rain 441 17
 sports 18 16
 stack_net.sh 11 35
 stack_net.sh:relay 11 43
