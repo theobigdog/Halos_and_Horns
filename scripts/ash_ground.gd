@@ -146,7 +146,8 @@ vec4 flags_at(vec2 p, out float wide) {
 	float gap = FLAG_GAP + 0.012 * own + opens * (0.02 + 0.09 * lh(id, 8));
 	float d = e * FLAG - gap + (ln2(p * 13.0, 9) - 0.5) * 0.016;
 	if (opens > 0.72 && lh(id, 10) < opens * 0.62) { d = -0.12 - e * FLAG * 0.3; }
-	return vec4(d, own, -o[best] * FLAG);
+	// (from one and the same middle all over a stone, or one near the outline is half there: the hole of Dec 24)
+	return vec4(d, own, p - (q + o[best]) * FLAG);
 }
 
 void vertex() {
