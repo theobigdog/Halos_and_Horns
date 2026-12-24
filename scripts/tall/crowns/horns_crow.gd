@@ -197,7 +197,7 @@ void fragment() {
 	} else {
 		// the crow: black, blue and violet where the light slides over it
 		vec3 rr = mirror(INV_VIEW_MATRIX, VIEW, NORMAL);
-		float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
+		float rim = pow(1.0 - min(abs(dot(NORMAL, VIEW)), 1.0), 2.0);
 		c = vec3(0.075, 0.075, 0.1);
 		float fea = 0.0;
 		ROUGHNESS = 0.36;

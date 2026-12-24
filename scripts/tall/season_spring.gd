@@ -1369,7 +1369,7 @@ void fragment() {
 		vec3 base = mix(moss_col, green_col, smoothstep(0.0, 0.55, hgt));
 		base = mix(base, mix(green_col, green_light_col, 0.25), smoothstep(0.7, 1.0, hgt));
 		// a soft satin sheen
-		float sheen = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0);
+		float sheen = pow(1.0 - min(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.0), 3.0);
 		base = mix(base, green_light_col, sheen * 0.18);
 		c = base * mix(0.84, 1.08, smoothstep(0.1, 0.9, fl));
 		// the meadow: tiny five-petalled flowers scattered over the green, thickest low down

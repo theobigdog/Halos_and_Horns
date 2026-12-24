@@ -1733,7 +1733,7 @@ void fragment() {
 		rough = 0.7;
 	} else if (part < 10.5) {
 		// red satin ribbon
-		c = ribbon_col * (0.85 + 0.25 * pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0));
+		c = ribbon_col * (0.85 + 0.25 * pow(1.0 - min(abs(dot(NORMAL, VIEW)), 1.0), 2.0));
 		rough = 0.3;
 		spec = 0.6;
 	} else if (part < 11.5) {
