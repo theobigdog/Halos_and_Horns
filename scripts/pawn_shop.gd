@@ -237,8 +237,9 @@ static func dress(root: Node3D, look: int) -> void:
 		_three_balls(k, look, c)
 		_crown(k, look, c)
 		_chimney_pots(k, look)
-		IN.dress(k, look, c)
-		_cache[key] = commit(k, low)
+		var fine := {}
+		IN.dress(k, look, c, fine)
+		_cache[key] = IN.F2.mesh(fine, commit(k, low))
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[key]
