@@ -63,6 +63,14 @@ const FAMILIES := {
 	"prop:bookshelf_low_medieval": "Bookshelf, low", "prop:bookcase_tall_medieval": "Bookcase, tall",
 	"prop:bookshelf_low_holy": "Bookshelf, low", "prop:bookcase_tall_holy": "Bookcase, tall",
 	"prop:bookshelf_low_hell": "Bookshelf, low", "prop:bookcase_tall_hell": "Bookcase, tall",
+	# (Dec 23: palms.gd, tropical_fruit.gd)
+	"building:palm": "Palm tree", "building:palm_curl": "Palm tree", "building:palm_swept": "Palm tree", "building:palm_low": "Palm tree",
+	"building:palm_pair": "Palm tree", "building:palm_tall": "Palm tree", "building:palm_young": "Palm tree",
+	"building:coconut": "Coconut", "building:fruit_coconut_green": "Coconut", "building:fruit_coconut_brown": "Coconut", "building:fruit_coconut_shelled": "Coconut", "building:fruit_coconut_half": "Coconut", "building:fruit_coconut_green_half": "Coconut",
+	"building:fruit_banana": "Banana", "building:fruit_banana_green": "Banana", "building:fruit_banana_hand": "Banana", "building:fruit_banana_hand_green": "Banana",
+	"building:fruit_mango": "Mango", "building:fruit_mango_cut": "Mango",
+	"prop:fruit_bananas_yellow": "Bunch of bananas", "prop:fruit_bananas_green": "Bunch of bananas",
+	"prop:fruit_watermelon": "Watermelon", "prop:fruit_watermelon_cut": "Watermelon", "prop:fruit_watermelon_giant": "Watermelon",
 }
 
 

@@ -55,6 +55,7 @@ const WORDS := [
 			"post_skull"], ["Graveyard"]],
 	[["building_castle", "building_tower", "building_barracks", "building_archeryrange", "flag_", "banner",
 			"wall_straight", "wall_corner_a", "wall_corner_b", "catapult", "target", "weaponrack"], ["Castle"]],
+	[["fruit_"], ["Food"]],   # (Dec 23: tropical_fruit.gd)
 ]
 
 # Whole-pack extras: everything from the Halloween pack is graveyard-ish, the dungeon pack is the dungeon.

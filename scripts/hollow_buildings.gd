@@ -247,7 +247,7 @@ const KINDS := {
 	"sconce_medieval_mirror": "Medieval wall sconce (candle and tin reflector)",
 	# (Ted, Dec 20: too small to be a disguise: small_things.gd)
 	"apple": "Apple",
-	"coconut": "Coconut",
+	"coconut": "Coconut, giant",   # (23 cm across, out of its husk; the life-size ones: tropical_fruit.gd)
 	"sandbox_sifter": "Sand sifter",
 	"sandbox_shovel": "Toy shovel",
 	# (Dec 22: the ash daylight pieces, ash_stone.gd: a great tree of stacked stone, slabs, a pillar, flame-grass)
@@ -261,9 +261,18 @@ const KINDS := {
 	"neon_sign": "Neon sign (flat on a wall)", "neon_blade": "Neon sign (stands out from a wall)", "neon_arch": "Neon street arch", "neon_wall": "Wall of lights",
 	"wet_street": "Rain-wet shine (lay it over a street)",
 	"log_lodge": "Log Cabin (walk-in)",   # (Dec 23: log_lodge.gd, log_lodge_inside.gd)
+	# (Dec 23: more shapes of palm: palms.gd)
+	"palm_curl": "Palm tree, corkscrew", "palm_swept": "Palm tree, windswept", "palm_low": "Palm tree, blown over", "palm_pair": "Palm tree, pair",
+	"palm_tall": "Palm tree, tall", "palm_young": "Palm tree, young",
+	# (Dec 23: fruit too small to be a disguise: tropical_fruit.gd, small_things.gd)
+	"fruit_coconut_green": "Coconut, green", "fruit_coconut_brown": "Coconut, brown, in its husk", "fruit_coconut_shelled": "Coconut, out of its husk", "fruit_coconut_half": "Coconut, cut in half", "fruit_coconut_green_half": "Coconut, green, cut in half",
+	"fruit_watermelon_slice": "Watermelon, a slice", "fruit_pineapple": "Pineapple", "fruit_mango": "Mango", "fruit_mango_cut": "Mango, cut in cubes",
+	"fruit_banana": "Banana, yellow", "fruit_banana_green": "Banana, green", "fruit_banana_hand": "Bananas, a yellow hand", "fruit_banana_hand_green": "Bananas, a green hand",
+	"fruit_banana_scale": "A banana for size comparison",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
-const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope"]
+const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
+		"palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young"]
 const SIGNS := ["sign_stop", "sign_yield", "sign_speed", "sign_noentry", "sign_oneway", "sign_noparking",
 		"sign_crossing", "sign_deadend", "sign_railroad", "sign_demons"]
 const RoadSigns = preload("res://scripts/road_signs.gd")
