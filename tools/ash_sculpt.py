@@ -1,4 +1,5 @@
-# Sculpts Ash Island's stone (scripts/ash_rock.gd): the outcrops, the ledges, the leaning stack and the great petrified tree.
+# Sculpts Ash Island's stone (scripts/ash_rock.gd): the outcrops, the ledges, the leaning stack and the great petrified tree;
+# and its burnt trees (ash_wood.py, drawn by scripts/ash_wood.gd).
 # Each is one solid body of rock described by its distance to the surface, cut by bedding planes and joints the way rock breaks,
 # then skinned with triangles; what is finer than a triangle (chips, cracks, grain) goes into a picture of its own. Needs numpy,
 # scipy, pillow and torch (a graphics card helps: C:\devtools\imagegen\venv has them). From the project folder:
@@ -578,6 +579,15 @@ def tree():
 PIECES["stone_tree"] = tree
 
 
+def charred(name):
+    import ash_wood
+    return ash_wood.PIECES[name]()
+
+
+for _k in ("charred_snag", "charred_leaning", "charred_hollow", "charred_fallen", "charred_stump"):
+    PIECES[_k] = lambda k=_k: charred(k)
+
+
 # ---------------------------------------------------------------- what you bump into
 
 def spaced(D, h):
@@ -904,7 +914,41 @@ def paint(name, rough=False):
         near = distance_transform_edt(~have, return_distances=False, return_indices=True)     # (carried on past every edge)
         img = img[near[0], near[1]]
         Image.fromarray((img * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(RAW, name + tag + ".png"), compress_level=1)
+    if hasattr(pc, "parts"):
+        assemble(name, pc, p, nrm, uv)
     print("painted %s: %d of %d texels, %.1f mm each" % (name, len(P0), res * tall, 1000 * math.sqrt(area(p, f) / len(P0))), flush=True)
+
+
+def assemble(name, pc, p, nrm, uv):
+    """a burnt tree's mesh once more, its corners knowing where on the shared picture they lie (ash_wood.py parts()): PIECE_mesh.bin.
+    A corner whose triangles go by different strands becomes several."""
+    with open(os.path.join(RAW, name + "_lods.bin"), "rb") as fh:
+        lists = []
+        for _ in range(int(np.frombuffer(fh.read(4), "<i4")[0])):
+            edge = float(np.frombuffer(fh.read(4), "<f4")[0])
+            lists.append((edge, np.frombuffer(fh.read(4 * int(np.frombuffer(fh.read(4), "<i4")[0])), "<i4").reshape(-1, 3)))
+    f = np.concatenate([l for _, l in lists])
+    at = pc.parts(p, f)
+    at[(uv[f][:, :, 0] < -0.5).any(axis=1)] = [0, 0, 1, 0, 0]          # (its underside)
+    q = np.concatenate([f.reshape(-1, 1), np.round(at.reshape(-1, 5)[:, :2] * 1024), np.round(at.reshape(-1, 5)[:, 2:] * 40)], 1).astype(np.int64)
+    _, first, new = np.unique(q, axis=0, return_index=True, return_inverse=True)
+    old = f.reshape(-1)[first]
+    a = at.reshape(-1, 5)[first]
+    n = nrm[old]
+    d = a[:, 2:] - n * (a[:, 2:] * n).sum(1, keepdims=True)               # (along the skin)
+    side = np.cross(n, np.where(np.abs(n[:, 1:2]) < 0.8, [[0.0, 1, 0]], [[1.0, 0, 0]]))
+    d = np.where(np.linalg.norm(d, axis=1, keepdims=True) > 0.05, d, side)
+    d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+    with open(os.path.join(RAW, name + "_mesh.bin"), "wb") as fh:
+        fh.write(np.array([len(old), len(lists)], dtype="<i4").tobytes())
+        for x in (p[old], n, uv[old], np.round(a[:, :2] * 2048) / 2048, np.concatenate([d, np.ones((len(d), 1))], 1)):
+            fh.write(x.astype("<f4").tobytes())
+        k = 0
+        new = new.reshape(-1)
+        for edge, l in lists:
+            fh.write(np.array([edge], dtype="<f4").tobytes() + np.array([l.size], dtype="<i4").tobytes() + new[k:k + l.size].astype("<i4").tobytes())
+            k += l.size
+    print("   %d corners, now %d" % (len(p), len(old)))
 
 
 def close_up():

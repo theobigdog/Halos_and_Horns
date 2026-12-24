@@ -3,7 +3,8 @@
 #         for its picture: PIECE.res (the mesh, with plainer versions the engine swaps to as it gets smaller on screen),
 #         PIECE_solid.res (what you bump into: a Resource, meta "shapes"), stone_tree_twigs.res (its thin branches) and, for the painting, ash_raw/PIECE_uv.bin
 #   godot --headless -s res://tools/ash_bake.gd -- --pictures [--only=...]                   the painted pictures, packed for the
-#         graphics card: PIECE_n.res, PIECE_c.res (Images; ash_rock.gd makes textures of them)
+#         graphics card: PIECE_n.res, PIECE_c.res (Images; ash_rock.gd makes textures of them); a burnt tree (charred_*) also gets
+#         its mesh made once more, from what the painting found out: where on char.res each of its corners lies
 extends SceneTree
 
 const RAW := "res://tools/previews/ash_raw/"
@@ -28,10 +29,14 @@ func _initialize() -> void:
 		if f.get_extension() == "json" and not name.ends_with("_tubes") and (only.is_empty() or name in only):
 			if pictures:
 				_pack(name)
+				if FileAccess.file_exists(RAW + name + "_mesh.bin"):
+					_again(name)
 			else:
 				_bake(name)
 	if pictures and only.is_empty() or "grain" in only:
 		_pack("grain", [""])
+	if pictures and only.is_empty() or "char" in only:
+		_pack("char", [""])
 	quit()
 
 
@@ -39,10 +44,17 @@ func _pack(name: String, tags := ["_n", "_c"]) -> void:
 	var said := name
 	for tag: String in tags:
 		var img := Image.load_from_file(ProjectSettings.globalize_path(RAW + name + tag + ".png"))
-		if tag == "_c":   # (the colours at half the size: the fine grain comes from ash_rock.gd's close-up picture anyway)
+		# (the colours at half the size: the fine grain comes from ash_rock.gd's close-up picture anyway; the burnt trees' shapes too:
+		# the cracks in their bark come from char.res, theirs holds only what is bigger)
+		if tag == "_c" or (tag == "_n" and name.begins_with("charred")):
 			img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_TRILINEAR)
+		if name == "char":       # (two heights: a channel each, the finest way to pack them)
+			img.convert(Image.FORMAT_RG8)
 		img.generate_mipmaps()
-		img.compress_from_channels(Image.COMPRESS_BPTC, Image.USED_CHANNELS_RGBA)
+		if name == "char":
+			img.compress_from_channels(Image.COMPRESS_S3TC, Image.USED_CHANNELS_RG)
+		else:
+			img.compress_from_channels(Image.COMPRESS_BPTC, Image.USED_CHANNELS_RGBA)
 		ResourceSaver.save(img, OUT + name + tag + ".res", ResourceSaver.FLAG_COMPRESS)
 		said += "  %s %dx%d %d KB" % [tag, img.get_width(), img.get_height(), FileAccess.get_file_as_bytes(OUT + name + tag + ".res").size() / 1024]
 	print(said)
@@ -207,7 +219,7 @@ func _bake(name: String) -> void:
 			first = mine
 		else:
 			lods[edge * float(l[0])] = mine
-			if k == 3 and name != "stone_tree":      # (on its own too: ash_isle.gd measures its rocks by it)
+			if k == 3 and not name in ["stone_tree"] and not name.begins_with("charred"):      # (on its own too: ash_isle.gd measures its rocks by it)
 				_far(name, k, f, uv.slice(base))
 		said += " %d triangles (%.0f mm a texel)%s" % [mine.size() / 3, float(f[4]) * 1000.0, "," if k < PLAINER.size() else ";"]
 	var f := FileAccess.open(RAW + name + "_uv.bin", FileAccess.WRITE)
@@ -220,6 +232,15 @@ func _bake(name: String) -> void:
 	f.store_buffer(uv.to_byte_array())
 	f.store_buffer(all.to_byte_array())
 	f.close()
+	if name.begins_with("charred"):
+		f = FileAccess.open(RAW + name + "_lods.bin", FileAccess.WRITE)
+		f.store_32(1 + lods.size())
+		for e: float in [0.0] + lods.keys():
+			var x: PackedInt32Array = first if e == 0.0 else lods[e]
+			f.store_float(e)
+			f.store_32(x.size())
+			f.store_buffer(x.to_byte_array())
+		f.close()
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = pv
@@ -227,11 +248,10 @@ func _bake(name: String) -> void:
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_INDEX] = first
 	said += " %d corners" % pv.size()
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
-	if FileAccess.file_exists(RAW + name + "_tubes.json"):
-		var tw := ArrayMesh.new()
-		tw.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _tubes(JSON.parse_string(FileAccess.get_file_as_string(RAW + name + "_tubes.json"))))
+	var out := small(arr, lods)
+	var thin: Variant = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + "_tubes.json")) if FileAccess.file_exists(RAW + name + "_tubes.json") else []
+	if not thin.is_empty():
+		var tw := small(_tubes(thin, name.begins_with("charred")))
 		ResourceSaver.save(tw, OUT + name + "_twigs.res", ResourceSaver.FLAG_COMPRESS)
 		said += "; twigs %d" % (tw.surface_get_array_index_len(0) / 3)
 	ResourceSaver.save(out, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
@@ -263,9 +283,64 @@ func _bake(name: String) -> void:
 	print(said)
 
 
+# A mesh with its corners packed in about half the room. (Packed, a corner's normal and tangent become one turn, and for a few
+# turns the way back is wrong: a corner without a tangent of its own is given one that comes back right.)
+static func small(arr: Array, lods := {}) -> ArrayMesh:
+	var own: bool = arr[Mesh.ARRAY_TANGENT] != null
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var t := PackedFloat32Array()
+	var bad := range(n.size())
+	var m: ArrayMesh
+	if not own:
+		t.resize(n.size() * 4)
+	for tries in 1 if own else 6:
+		for i: int in bad if not own else []:
+			var a := n[i].cross(Vector3.UP if absf(n[i].y) < 0.8 else Vector3.RIGHT).normalized().rotated(n[i].normalized(), tries * 1.1)
+			for k in 3:
+				t[i * 4 + k] = a[k]
+			t[i * 4 + 3] = 1.0
+		if not own:
+			arr[Mesh.ARRAY_TANGENT] = t
+		m = ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		var got: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+		bad = bad.filter(func(i: int) -> bool: return n[i].angle_to(got[i]) > 0.01)
+		if bad.is_empty():
+			break
+	if not bad.is_empty():
+		print("   %d corners' normals come back bent" % bad.size())
+	return m
+
+
+# A burnt tree's mesh with what ash_sculpt.py assemble() found out: UV2 where on char.res a corner lies, TANGENT which way the
+# grain runs there.
+func _again(name: String) -> void:
+	var f := FileAccess.open(RAW + name + "_mesh.bin", FileAccess.READ)
+	var n := f.get_32()
+	var lists := f.get_32()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = f.get_buffer(n * 12).to_vector3_array()
+	arr[Mesh.ARRAY_NORMAL] = f.get_buffer(n * 12).to_vector3_array()
+	arr[Mesh.ARRAY_TEX_UV] = f.get_buffer(n * 8).to_vector2_array()
+	arr[Mesh.ARRAY_TEX_UV2] = f.get_buffer(n * 8).to_vector2_array()
+	arr[Mesh.ARRAY_TANGENT] = f.get_buffer(n * 16).to_float32_array()
+	var lods := {}
+	for k in lists:
+		var e := f.get_float()
+		var x := f.get_buffer(f.get_32() * 4).to_int32_array()
+		if k == 0:
+			arr[Mesh.ARRAY_INDEX] = x
+		else:
+			lods[e] = x
+	var m := small(arr, lods)
+	ResourceSaver.save(m, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
+	print("%s: %d corners, %d KB" % [name, n, FileAccess.get_file_as_bytes(OUT + name + ".res").size() / 1024])
+
+
 # The thinnest branches: round tubes along lines of [x, y, z, thickness]. UV: round it and metres along it / its thickness,
 # UV2 which way out of the twig a corner lies (packed), so the shader can keep a far twig a pixel wide.
-func _tubes(lines: Array) -> Array:
+func _tubes(lines: Array, rounder := false) -> Array:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -274,6 +349,8 @@ func _tubes(lines: Array) -> Array:
 	var idx := PackedInt32Array()
 	for l: Array in lines:
 		var k := 6 if float(l[0][3]) > 0.05 else (5 if float(l[0][3]) > 0.022 else 4)
+		if rounder:
+			k = 8 if float(l[0][3]) > 0.045 else (6 if float(l[0][3]) > 0.028 else 4)
 		var side := Vector3.ZERO
 		var along := 0.0
 		var at := v.size()

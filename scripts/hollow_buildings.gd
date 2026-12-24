@@ -261,6 +261,9 @@ const KINDS := {
 	"neon_sign": "Neon sign (flat on a wall)", "neon_blade": "Neon sign (stands out from a wall)", "neon_arch": "Neon street arch", "neon_wall": "Wall of lights",
 	"wet_street": "Rain-wet shine (lay it over a street)",
 	"log_lodge": "Log Cabin (walk-in)",   # (Dec 23: log_lodge.gd, log_lodge_inside.gd)
+	# (Dec 24: Ash Island's burnt trees: ash_stone.gd, ash_wood.gd; labels as in its KINDS)
+	"charred_snag": "Charred tree: tall snag", "charred_leaning": "Charred tree: leaning, bare limbs", "charred_hollow": "Charred tree: split trunk (hollow)",
+	"charred_fallen": "Charred tree: fallen trunk", "charred_stump": "Charred tree: stump with roots",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope"]
