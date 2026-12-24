@@ -58,6 +58,8 @@ float bark_h(vec2 uv) {
 	float plate = step(0.82, vn(vec2(floor(x), uv.y * 2.6)));
 	return clamp(smoothstep(0.15, 0.85, ridge) * (1.0 - 0.6 * plate * step(0.4, fract(uv.y * 2.6))), 0.0, 1.0);
 }
+// the same blotches at a place in the tree itself (a limb carries on what the trunk it grows from has)
+float blot(vec3 p) { return (fbm(p.xy + p.z * vec2(0.7, 0.2)) + fbm(p.zy + 5.3 - p.x * vec2(0.6, 0.1))) * 0.5; }
 float dead_h(vec2 uv) {
 	if (has_tex > 0.5) {
 		return texture(dead_tex, vec2(uv.x / 0.5, uv.y / 1.2)).r;
@@ -96,9 +98,12 @@ void fragment() {
 		col *= 1.0 - 0.6 * ck * (1.0 - smoothstep(0.004, 0.012, px));
 		// what is left of the bark, in patches
 		float bk = smoothstep(0.6, 0.66, fbm(UV * 1.6 + 2.0));
+		if (UV2.y > 1.5) {   // (finish2_b16.gd's limbs: by the place, or every limb began with a dark ring)
+			bk = smoothstep(0.575, 0.605, blot(lp * vec3(3.2, 1.5, 3.2) + 2.0) + (vn(UV * vec2(34.0, 9.0)) - 0.5) * 0.07);
+		}
 		float b = bark_h(UV);
 		col = mix(col, vec3(0.24, 0.19, 0.15) * (0.5 + 0.7 * b), bk);
-		float lich = smoothstep(0.66, 0.8, fbm(UV * 5.0 + 17.0)) * keep;
+		float lich = smoothstep(0.66, 0.8, UV2.y > 1.5 ? blot(lp * 7.0 + 17.0) + (vn(UV * 60.0) - 0.5) * 0.16 : fbm(UV * 5.0 + 17.0)) * keep;
 		col = mix(col, vec3(0.62, 0.66, 0.52), lich * 0.6);
 		height = g * 0.006 - ck * 0.006 + bk * b * 0.012;
 		rough = mix(0.85, 0.5, pr);

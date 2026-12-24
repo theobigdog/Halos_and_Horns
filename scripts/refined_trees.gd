@@ -13,6 +13,7 @@ extends RefCounted
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const Timber = preload("res://scripts/refined_timber.gd")
+const F16 = preload("res://scripts/finish2_b16.gd")   # (Dec 24: how a dead limb grows out of the wood below it)
 
 # (finish_land.gd builds the pines and the groves of them. They stay in this list: the editor asks it what is a tree.)
 const BUILDERS := {
@@ -208,7 +209,7 @@ const LOOK_NAMES := ["Natural", "Fresh", "Mossy", "Burnt", "Dry", "Shadowy", "Fr
 
 
 # A dead limb from `base` along `dir`: a curve that wanders and droops a little, tapering to a point, forking.
-static func _branch(st: SurfaceTool, rng: RandomNumberGenerator, base: Vector3, dir: Vector3, len: float, r: float, depth: int, tips: Array) -> void:
+static func _branch(st: SurfaceTool, rng: RandomNumberGenerator, base: Vector3, dir: Vector3, len: float, r: float, depth: int, tips: Array, from := []) -> void:
 	var pts := [base]
 	var radii := [r]
 	var p := base
@@ -219,14 +220,14 @@ static func _branch(st: SurfaceTool, rng: RandomNumberGenerator, base: Vector3, 
 		p += d * len / 6.0
 		pts.append(p)
 		radii.append(maxf(r * (1.0 - 0.15 * (k + 1)), r * 0.08 if depth > 0 else 0.004))
-	Timber.trunk(st, pts, radii, DEAD_WOOD, rng.randf() * 50.0, 7 if r > 0.04 else 5, 0.0, 1, 0.1)
+	var own := F16.dead_limb(st, pts, radii, DEAD_WOOD, rng.randf() * 50.0, from)
 	tips.append(p)
 	if depth > 0:
 		for s: float in [-1.0, 1.0]:
 			var side := d.cross(Vector3.UP).normalized() * s
 			var at_i := rng.randi_range(2, 4)
 			var at: Vector3 = pts[at_i]
-			_branch(st, rng, at - d * 0.02, (d + side * rng.randf_range(0.5, 1.0) + Vector3.UP * rng.randf_range(0.0, 0.35)).normalized(), len * rng.randf_range(0.5, 0.68), float(radii[at_i]) * 0.72, depth - 1, tips)
+			_branch(st, rng, at - d * 0.02, (d + side * rng.randf_range(0.5, 1.0) + Vector3.UP * rng.randf_range(0.0, 0.35)).normalized(), len * rng.randf_range(0.5, 0.68), float(radii[at_i]) * 0.72, depth - 1, tips, own)
 
 
 static func _dead(root: Node3D, id: String) -> void:
@@ -247,16 +248,16 @@ static func _dead(root: Node3D, id: String) -> void:
 			var f := k / 6.0
 			pts.append(lean * h * 0.55 * f + Vector3(0.05 * sin(f * 3.0), 0, 0.03 * sin(f * 5.0 + 1.0)))
 			radii.append(r * lerpf(1.45, 0.82, f))
-		Timber.trunk(st, pts, radii, DEAD_WOOD, 3.0, 10, 0.6, 4, 0.1)
+		# (Dec 24: the first limb carries the trunk on, the others grow out of its flank; they were pipes stuck in its open end)
+		var bole := [pts.duplicate(), radii.duplicate(), 0.0]
 		Timber.roots(st, Vector3.ZERO, r * 1.3, 5.0, 5, DEAD_WOOD, 1.8)
 		top = pts[6]
-		_branch(st, rng, top - lean * 0.05, (lean + Vector3(0.5, 0.3, 0)).normalized(), h * 0.5, r * 0.78, 2 if "small" in id else 3, tips)
-		_branch(st, rng, top - lean * 0.05, (lean + Vector3(-0.6, 0.4, 0.1)).normalized(), h * 0.45, r * 0.68, 1 if "small" in id else 2, tips)
+		_branch(st, rng, top - lean * 0.05, (lean + Vector3(0.5, 0.3, 0)).normalized(), h * 0.5, r * 0.78, 2 if "small" in id else 3, tips, [pts, radii, -1.0])
+		_branch(st, rng, top - lean * 0.05, (lean + Vector3(-0.6, 0.4, 0.1)).normalized(), h * 0.45, r * 0.68, 1 if "small" in id else 2, tips, bole)
 		# a snapped-off limb low on the trunk, its broken end showing the grain
 		var stub_at: Vector3 = pts[2]
 		var sd := Vector3(0.3, 0.55, 0.8).normalized()
-		var rim := Timber.trunk(st, [stub_at, stub_at + sd * r * 2.2], [r * 0.45, r * 0.38], DEAD_WOOD, 9.0, 7, 0.0, 1, 0.1)
-		Timber.cap(st, stub_at + sd * r * 2.2, sd, rim, END_GRAIN.darkened(0.25), 4.0)
+		F16.dead_stub(st, stub_at, sd, r * 2.2, r * 0.42, DEAD_WOOD, END_GRAIN.darkened(0.25), bole)
 		var deco := CP._begin()
 		var dark := CP._begin()
 		if id.ends_with("decorated"):

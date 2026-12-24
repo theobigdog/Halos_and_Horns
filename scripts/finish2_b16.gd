@@ -8,15 +8,17 @@ const MODES := {"n_rock": 155}   # this file's own substances: modes 155 to 159 
 static var _mats := {}
 
 
-static func material(bucket: String) -> Material:
+static func material(bucket: String, moss := Color(0.3, 0.44, 0.2)) -> Material:
 	if not MODES.has(bucket):
 		return FK.material(bucket)
-	if not _mats.has(bucket):
+	var key := bucket + moss.to_html()
+	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = (FK.material("x_moist") as ShaderMaterial).shader   # (the kit's one shader: nothing new to warm up)
 		m.set_shader_parameter("mode", MODES[bucket])
-		_mats[bucket] = m
-	return _mats[bucket]
+		m.set_shader_parameter("moss155", Vector3(moss.r, moss.g, moss.b))
+		_mats[key] = m
+	return _mats[key]
 
 
 const BONE := Color(0.88, 0.82, 0.68)
@@ -396,7 +398,7 @@ static func _cut(poly: Array, n: Vector2, d: float) -> Array:   # what of it lie
 # to halfway to its neighbors. bounds [[normal, d, cut]]: the sheet ends at normal.p = d; a cut end is flat, for the next section to
 # stand against (what is drawn there goes to `ends`, [a, b] places on the sheet). on.call(p) -> [place, way out, metres in from the
 # sheet's open edges]. col.call(p, number) -> Color (alpha: brimstone). o: "gap" how deep, "rise" how far a stone may stand out,
-# "gray" (the brimstone's), "round" smooth stones, "uv2".
+# "gray" (the crust's kind: n_rock's UV2.x), "round" smooth stones, "tilt" how much they may lean, "swell".call(p) times "rise" there.
 static func stones(st: SurfaceTool, sites: Array, reach: float, bounds: Array, on: Callable, col: Callable, ends: Array, o := {}) -> void:
 	var gap: float = o.get("gap", 0.045)
 	var rise: float = o.get("rise", 0.03)
@@ -406,6 +408,8 @@ static func stones(st: SurfaceTool, sites: Array, reach: float, bounds: Array, o
 	var e0: Array = on.call(mid0)
 	var flip: bool = ((on.call(mid0 + Vector2(0.02, 0.0)) as Array)[0] - (e0[0] as Vector3)).cross((on.call(mid0 + Vector2(0.0, 0.02)) as Array)[0] - (e0[0] as Vector3)).dot(e0[1]) > 0.0
 	for s: Array in sites:
+		if s.size() > 2:      # (a stand-in for one that is drawn elsewhere: a sheet that runs round and meets itself)
+			continue
 		var c: Vector2 = s[0]
 		var id: int = s[1]
 		var poly := [c + Vector2(-reach, -reach), c + Vector2(reach, -reach), c + Vector2(reach, reach), c + Vector2(-reach, reach)]
@@ -443,7 +447,7 @@ static func stones(st: SurfaceTool, sites: Array, reach: float, bounds: Array, o
 			continue
 		var tilt := Vector2(_at_rand(Vector2(id, 1), 5) - 0.5, _at_rand(Vector2(id, 2), 5) - 0.5) * 0.2
 		rise = float(o.get("rise", 0.03)) * (float(o["swell"].call(c)) if o.has("swell") else 1.0)
-		tilt *= rise / 0.03
+		tilt *= float(o.get("tilt", rise / 0.03))
 		var hc := (_at_rand(Vector2(id, 3), 5) - 0.4) * rise * 1.2
 		var up := func(p: Vector2) -> float:
 			var h: float = hc + tilt.dot(p - c)
@@ -638,7 +642,7 @@ static func _ends(st: SurfaceTool, ends: Array, ways: Array, mids: Array, across
 
 # A rock split along flat faces, its corners broken off: the solid cut out of a box by `n` planes that all but touch the ball r
 # about c, turned by bas. col.call(place on the ball, face) or a Color; alpha as n_rock's.
-static func boulder(st: SurfaceTool, c: Vector3, r: Vector3, bas: Basis, col, seed: int, n := 13, uv2 := Vector2.ZERO, chamfer := 0.12) -> void:
+static func boulder(st: SurfaceTool, c: Vector3, r: Vector3, bas: Basis, col, seed: int, n := 13, uv2 := Vector2.ZERO, chamfer := 0.12, floor_y := -INF) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var pl := []
@@ -648,7 +652,9 @@ static func boulder(st: SurfaceTool, c: Vector3, r: Vector3, bas: Basis, col, se
 		var d := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
 		d = (d + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 0.22).normalized()
 		pl.append([d, rng.randf_range(0.74, 0.96)])
-	var turned := func(p: Vector3) -> Vector3: return c + bas * (p * r)
+	var turned := func(p: Vector3) -> Vector3:
+		var q := c + bas * (p * r)
+		return Vector3(q.x, maxf(q.y, floor_y), q.z)
 	var faces := []
 	for i in n:
 		var d: Vector3 = pl[i][0]
@@ -724,3 +730,341 @@ static func boulder(st: SurfaceTool, c: Vector3, r: Vector3, bas: Basis, col, se
 		var cm: Color = col.call(mid, 0) if col is Callable else col
 		for i in range(1, ps.size() - 1):
 			_face(st, [turned.call(ps[0]), cm, Vector2.ZERO], [turned.call(ps[i]), cm, Vector2.ZERO], [turned.call(ps[i + 1]), cm, Vector2.ZERO], bas * (mid / r))
+
+
+# ---------------------------------------------------------------- the waterfall's cliff (number 163)
+
+# waterfall.gd's cliff in ledges of split rock. at.call(way) -> the place on its skin that way from its middle c (half sizes r);
+# paint.call(place, number) -> Color (alpha: moss). thin.call(place) -> 0..1, how far a stone may stand out there (the water runs by).
+static func cliff(st: SurfaceTool, c: Vector3, r: Vector3, at: Callable, paint: Callable, thin: Callable) -> void:
+	var W := r.x * 2.0
+	var D := r.z * 2.0
+	var L := (W + D) * 2.0
+	var T := r.y * 2.0
+	const FLAT := 2.3     # (a ledge is longer than it is high: the sheet is stretched upward and the stones on it are not)
+	var side := func(u: float, y: float, inward: float) -> Vector3:   # a place on the plain box, u metres round it from the front's left end
+		var q := fposmod(u, L)
+		var p: Vector3
+		if q < W:
+			p = Vector3(-r.x + q, 0, r.z)
+		elif q < W + D:
+			p = Vector3(r.x, 0, r.z - (q - W))
+		elif q < W * 2.0 + D:
+			p = Vector3(r.x - (q - W - D), 0, -r.z)
+		else:
+			p = Vector3(-r.x, 0, -r.z + (q - W * 2.0 - D))
+		var k := 1.0 - inward / r.z
+		return Vector3(p.x * k, y - r.y, p.z * k)
+	for part in 2:
+		var on: Callable
+		var sites := []
+		var bounds := []
+		if part == 0:      # the wall, and half a metre in over the top
+			var tall := (T + 0.55) * FLAT
+			on = func(p: Vector2) -> Array:
+				var skin := func(u: float, v: float) -> Vector3:
+					var y := v / FLAT
+					return at.call((side.call(u, minf(y, T), maxf(y - T, 0.0)) as Vector3) / r)
+				var a: Vector3 = skin.call(p.x, p.y)
+				var n: Vector3 = (skin.call(p.x + 0.06, p.y) as Vector3 - skin.call(p.x - 0.06, p.y)).cross((skin.call(p.x, p.y + 0.09) as Vector3) - skin.call(p.x, p.y - 0.09))
+				return [a, n.normalized() if n.length_squared() > 1e-10 else Vector3.UP, minf(p.y, tall - p.y) + 0.02]
+			var rows := 13
+			var step := tall / rows
+			var cols := int(L / 1.45)
+			for i in cols:
+				for j in rows:
+					var id := i * 13 + j * 101 + 7000
+					if _at_rand(Vector2(id, 8), 5) < 0.16:
+						continue
+					var p := Vector2((i + 0.5 * (j % 2) + 0.5 + 0.8 * (_at_rand(Vector2(id, 9), 5) - 0.5)) * L / cols, (j + 0.5 + 0.7 * (_at_rand(Vector2(id, 10), 5) - 0.5)) * step)
+					sites.append([p, id])
+					if p.x < 2.9:
+						sites.append([p + Vector2(L, 0), id, true])
+					if p.x > L - 2.9:
+						sites.append([p - Vector2(L, 0), id, true])
+			bounds = [[Vector2.UP, 0.0, false], [Vector2.DOWN, tall, false]]
+		else:              # the top, its rim tucked under the wall's
+			var hx := r.x - 0.3
+			var hz := r.z - 0.3
+			on = func(p: Vector2) -> Array:
+				var skin := func(x: float, z: float) -> Vector3: return at.call(Vector3(x, r.y, z) / r)
+				var a: Vector3 = skin.call(p.x, p.y)
+				var n: Vector3 = (skin.call(p.x, p.y + 0.06) as Vector3 - skin.call(p.x, p.y - 0.06)).cross((skin.call(p.x + 0.06, p.y) as Vector3) - skin.call(p.x - 0.06, p.y))
+				var by := minf(hx - absf(p.x), hz - absf(p.y))
+				return [a - Vector3.UP * 0.14 * (1.0 - smoothstep(0.0, 0.2, by)), n.normalized() if n.length_squared() > 1e-10 else Vector3.UP, by + 0.02]
+			for i in range(-1, 6):
+				for j in range(-1, 4):
+					var id := i * 17 + j * 59 + 9000
+					sites.append([Vector2(-hx + (i + 0.5 + 0.8 * (_at_rand(Vector2(id, 9), 5) - 0.5)) * hx * 0.4, -hz + (j + 0.5 + 0.8 * (_at_rand(Vector2(id, 10), 5) - 0.5)) * hz * 0.67), id])
+			bounds = [[Vector2.LEFT, hx, false], [Vector2.RIGHT, hx, false], [Vector2.UP, hz, false], [Vector2.DOWN, hz, false]]
+		stones(st, sites, 2.3, bounds, on, func(p: Vector2, id: int) -> Color: return paint.call((on.call(p) as Array)[0], id), [],
+				{"gap": 0.1, "rise": 0.15, "tilt": 0.3, "gray": 2.0, "mid": Vector2(1.0, 1.0 if part == 0 else 0.2), "swell": func(p: Vector2) -> float: return float(thin.call((on.call(p) as Array)[0])) * (0.7 + 0.9 * _at_rand(Vector2(roundf(p.x * 9.0), roundf(p.y * 9.0)), 6))})
+
+
+# ---------------------------------------------------------------- dead trees (number 165)
+
+# How far p is outside a limb [places, radii, ..] and which way its skin faces there: [metres, direction, metres along it, its radius].
+static func _off_limb(own: Array, p: Vector3) -> Array:
+	var pts: Array = own[0]
+	var best := [INF, Vector3.UP, 0.0, 0.1]
+	var run := 0.0
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var t := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 1e-9), 0.0, 1.0)
+		var q := a.lerp(b, t)
+		var r := lerpf(own[1][i], own[1][i + 1], t)
+		var d := p.distance_to(q) - r
+		if d < float(best[0]):
+			best = [d, (p - q).normalized(), run + a.distance_to(b) * t, r]
+		run += a.distance_to(b)
+	return best
+
+
+# A dead limb along pts in refined_timber.gd's dead wood. from: what it grows from, [places, radii, metres of grain below]: it
+# leaves that one's flank in a curve, thick at the collar, its shading running over from the wood it leaves; metres -1: it IS that
+# one, carried on (the trunk with its first limb). Returns itself in the same form, for the limbs on it.
+static func dead_limb(st: SurfaceTool, pts: Array, radii: Array, col: Color, seed: float, from := []) -> Array:
+	pts = pts.duplicate()
+	radii = radii.duplicate()
+	var start := 0.0
+	var bole := false
+	var parent := []
+	if not from.is_empty():
+		var fp: Array = from[0]
+		if float(from[2]) < 0.0:
+			bole = true
+			pts = fp.slice(0, -1) + [(fp[-1] as Vector3).lerp(pts[1], 0.18)] + pts.slice(1)
+			radii = (from[1] as Array).slice(0, -1) + [float(from[1][-1]) * 0.97] + radii.slice(1)
+		else:
+			parent = from
+			var at := _off_limb(from, pts[0])
+			var pr: float = at[3]
+			# back down inside the wood it grows from, so that it comes out of the flank at a slant
+			var back := maxf(float(at[2]) - pr * 2.6, 0.0)
+			var run := 0.0
+			var low: Vector3 = fp[0]
+			for i in fp.size() - 1:
+				var l := (fp[i] as Vector3).distance_to(fp[i + 1])
+				if run + l >= back:
+					low = (fp[i] as Vector3).lerp(fp[i + 1], (back - run) / l)
+					break
+				run += l
+			start = float(from[2]) + back
+			var first: Vector3 = (pts[1] as Vector3) - (pts[0] as Vector3)
+			pts[0] = (pts[0] as Vector3) + first * 0.12
+			pts.push_front(low)
+			radii.push_front(minf(float(radii[0]) * 1.1, pr * 0.8))
+			radii[1] = minf(float(radii[1]) * 1.16, pr * 0.92)
+	var thick: float = radii[1] if parent.size() else radii[0]
+	var n := 16 if bole else (10 if thick > 0.045 else (8 if thick > 0.022 else 5))
+	var per := 4 if bole else (3 if thick > 0.022 else 2)
+	var line := curve(pts, per)
+	var rs := []
+	for i in radii.size() - 1:
+		for j in per:
+			rs.append(lerpf(radii[i], radii[i + 1], float(j) / per))
+	rs.append(radii[-1])
+	var round_ := maxf(1.0, roundf(TAU * thick / 0.5)) * 0.5      # (the grain meets itself round the back)
+	var side := Vector3.RIGHT
+	var run := start
+	var rings := []
+	for i in line.size():
+		var t := ((line[mini(i + 1, line.size() - 1)] as Vector3) - (line[maxi(i - 1, 0)] as Vector3)).normalized()
+		side = side - t * side.dot(t)
+		if side.length() < 0.01:
+			side = t.cross(Vector3.FORWARD)
+		side = side.normalized()
+		var up := t.cross(side)
+		if i > 0:
+			run += (line[i] as Vector3).distance_to(line[i - 1])
+		var ring := []
+		var hgt: float = (line[i] as Vector3).y - (line[0] as Vector3).y
+		var foot := pow(clampf(1.0 - hgt / 0.55, 0.0, 1.0), 2.0) if bole else 0.0
+		for j in n + 1:
+			var a := TAU * j / n
+			# sinews that wind up the trunk, spreading into the feet
+			var sinew := (0.085 * sin(a * 3.0 + run * 2.1 + seed) + 0.05 * sin(a * 5.0 - run * 3.4 + 2.0)) * (1.0 if bole else 0.7) * smoothstep(0.012, 0.05, float(rs[i]))
+			var w := 1.0 + sinew + foot * (0.3 + 0.75 * pow(maxf(0.0, cos(a * 4.0 + 9.0)), 2.0))
+			w += 0.05 * (_at_rand(Vector2(i, j % n), seed) - 0.5)
+			var out := side * cos(a) + up * sin(a)
+			ring.append([(line[i] as Vector3) + out * float(rs[i]) * w, out, Vector2(round_ * j / n, run)])
+		rings.append(ring)
+	# the skin's own directions, then over at the collar to the ones of the wood it leaves
+	for i in rings.size():
+		for j in n + 1:
+			var e: Array = rings[i][j]
+			var ja := posmod(j - 1, n)
+			var jb := (j + 1) % n
+			var across: Vector3 = (rings[i][jb][0] as Vector3) - rings[i][ja][0]
+			var along: Vector3 = (rings[mini(i + 1, rings.size() - 1)][j][0] as Vector3) - rings[maxi(i - 1, 0)][j][0]
+			var nn := across.cross(along)
+			nn = nn.normalized() if nn.length_squared() > 1e-14 else (e[1] as Vector3)
+			if nn.dot(e[1]) < 0.0:
+				nn = -nn
+			var shade := 1.0
+			if parent.size():
+				var off := _off_limb(parent, e[0])
+				var w := smoothstep(0.0, float(off[3]) * 0.8, float(off[0]))
+				nn = (off[1] as Vector3).lerp(nn, w).normalized()
+				shade = lerpf(0.84, 1.0, smoothstep(0.0, float(off[3]) * 0.6, float(off[0])))
+			e.append(nn)
+			e.append(Color(col.r * shade, col.g * shade, col.b * shade, col.a))
+	for i in rings.size() - 1:
+		for j in n:
+			var q := [rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.set_color(q[k][4])
+				st.set_normal(q[k][3])
+				st.set_uv(q[k][2])
+				st.set_uv2(Vector2(seed, 2.0))
+				st.add_vertex(q[k][0])
+	return [line, rs, start]
+
+
+# A limb snapped off short: a collar, and a splintered end with the bare wood showing in it.
+static func dead_stub(st: SurfaceTool, at: Vector3, d: Vector3, len: float, r: float, col: Color, bare: Color, from: Array) -> void:
+	var side := d.cross(Vector3.UP).normalized()
+	var up := side.cross(d)
+	var rings := []
+	const N := 11
+	for i in 5:
+		var f := float(i) / 4.0
+		var ring := []
+		for j in N:
+			var a := TAU * j / N
+			var out := side * cos(a) + up * sin(a)
+			var rr := r * lerpf(1.35, 0.86, smoothstep(0.0, 0.75, f)) * (1.0 + 0.08 * sin(a * 3.0 + 1.0))
+			var reach := len * f
+			if i == 4:        # splinters: long ones on top, where it held on last
+				reach += len * (0.2 * sin(a) + 0.32 * (_at_rand(Vector2(j, 3), 2) - 0.4))
+			ring.append([at + d * reach + out * rr, out, Vector2(0.5 * j / N, reach)])
+		rings.append(ring)
+	for i in 4:
+		for j in N:
+			var q := [rings[i][j], rings[i + 1][j], rings[i + 1][(j + 1) % N], rings[i][(j + 1) % N]]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				var off := _off_limb(from, q[k][0])
+				var w := smoothstep(0.0, float(off[3]) * 0.8, float(off[0]))
+				st.set_color(col)
+				st.set_normal((off[1] as Vector3).lerp(q[k][1], w).normalized())
+				st.set_uv(Vector2(0.5, q[k][2].y) if j == N - 1 and (q[k][2] as Vector2).x < 0.01 else q[k][2])
+				st.set_uv2(Vector2(9.0, 2.0))
+				st.add_vertex(q[k][0])
+	var mid := at + d * len * 0.72
+	for j in N:
+		var a: Vector3 = rings[4][j][0]
+		var b: Vector3 = rings[4][(j + 1) % N][0]
+		var nn := (a - mid).cross(b - mid).normalized()
+		var tri := [mid, a, b]
+		if nn.dot(d) < 0.0:
+			nn = -nn
+		else:
+			tri = [mid, b, a]
+		for p: Vector3 in tri:
+			st.set_color(Color(bare.r, bare.g, bare.b, 0.5))
+			st.set_normal(nn)
+			st.set_uv(Vector2((p - mid).dot(side) + 0.13 * j, (p - mid).dot(d)))
+			st.set_uv2(Vector2(4.0, 1.0))
+			st.add_vertex(p)
+
+
+# ---------------------------------------------------------------- field walls (number 168)
+
+# The end of a dry-stone wall that runs along z (refined_village_c.gd), its face at z, facing dir: courses of one long stone right
+# across and of two side by side, by turns, going deeper into the wall and less deep. Returns its courses, [top, how deep].
+static func wall_end(st: SurfaceTool, z: float, dir: float, foot: float, head: float, top: float, seed: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1680 + seed
+	var out := []
+	var y := 0.0
+	var row := seed % 2
+	while y < top - 0.02:
+		var h := rng.randf_range(0.15, 0.24) * (1.2 if y == 0.0 else 1.0)
+		if top - y - h < 0.12:
+			h = top - y
+		var deep := rng.randf_range(0.17, 0.22) if row % 2 == 0 else rng.randf_range(0.3, 0.38)
+		var w := lerpf(foot, head, (y + h * 0.5) / top) + 0.035
+		var parts := [[-w, w]]
+		if row % 2 == 1 or w > 0.4:
+			var m := rng.randf_range(-0.3, 0.3) * w
+			parts = [[-w, m], [m, w]]
+		for p: Array in parts:
+			var tone := Color(0.62, 0.6, 0.55).darkened(rng.randf_range(-0.05, 0.16)).lerp(Color(0.6, 0.54, 0.44), rng.randf() * 0.4)
+			cut_stone(st, Vector3((float(p[0]) + float(p[1])) * 0.5, y + h * 0.5, z - dir * (deep * 0.5 + rng.randf_range(0.012, 0.03))),
+					Vector3(float(p[1]) - float(p[0]) - 0.014, h - 0.012, deep), Color(tone.r, tone.g, tone.b, 0.5), rng)
+		out.append([y + h, deep])
+		y += h
+		row += 1
+	return out
+
+
+static func tied_at(ends: Array, y: float) -> float:
+	for e: Array in ends:
+		if y <= float(e[0]):
+			return e[1]
+	return ends[-1][1]
+
+
+# One squared stone, as a mason leaves it: flat faces a little out of true, every edge knocked off, two or three corners broken.
+static func cut_stone(st: SurfaceTool, c: Vector3, s: Vector3, col: Color, rng: RandomNumberGenerator, edge := 0.018) -> void:
+	var h := s * 0.5
+	var planes := []
+	for ax in 3:
+		for sg: float in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[ax] = sg
+			var lean := Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.05, 0.05), rng.randf_range(-0.05, 0.05))
+			lean[ax] = 0.0
+			n = (n + lean).normalized()
+			var far := absf(n.x) * h.x + absf(n.y) * h.y + absf(n.z) * h.z
+			planes.append([n, far - (far - h[ax]) * 1.0])
+	for i in 6:
+		for j in range(i + 1, 6):
+			if j == (i ^ 1):
+				continue
+			var n: Vector3 = ((planes[i][0] as Vector3) + planes[j][0]).normalized()
+			var far := absf(n.x) * h.x + absf(n.y) * h.y + absf(n.z) * h.z
+			planes.append([n, far - edge * rng.randf_range(0.5, 1.3)])
+	for i in 3:
+		var n := Vector3(-1.0 if rng.randf() < 0.5 else 1.0, -1.0 if rng.randf() < 0.5 else 1.0, -1.0 if rng.randf() < 0.5 else 1.0)
+		n = Vector3(n.x * rng.randf_range(0.5, 1.2), n.y * rng.randf_range(0.5, 1.2), n.z * rng.randf_range(0.5, 1.2)).normalized()
+		var far := absf(n.x) * h.x + absf(n.y) * h.y + absf(n.z) * h.z
+		planes.append([n, far - rng.randf_range(0.03, 0.06)])
+	# (the face each plane cuts: a big square on it, clipped by all the others)
+	for i in planes.size():
+		var n: Vector3 = planes[i][0]
+		var u := n.cross(Vector3.UP if absf(n.y) < 0.8 else Vector3.RIGHT).normalized()
+		var v := n.cross(u)
+		var o: Vector3 = n * float(planes[i][1])
+		var poly := [o + (u + v) * 4.0, o + (v - u) * 4.0, o - (u + v) * 4.0, o + (u - v) * 4.0]
+		for j in planes.size():
+			if j == i or poly.size() < 3:
+				continue
+			var m: Vector3 = planes[j][0]
+			var d: float = planes[j][1]
+			var cut := []
+			for k in poly.size():
+				var a: Vector3 = poly[k]
+				var b: Vector3 = poly[(k + 1) % poly.size()]
+				var da := a.dot(m) - d
+				var db := b.dot(m) - d
+				if da <= 0.0:
+					cut.append(a)
+				if (da < 0.0 and db > 0.0) or (da > 0.0 and db < 0.0):
+					cut.append(a.lerp(b, da / (da - db)))
+			poly = cut
+		if poly.size() < 3:
+			continue
+		_grp(st)
+		st.set_color(col if i < 6 else Color(col.r * 1.07, col.g * 1.07, col.b * 1.07, col.a))
+		for k in range(1, poly.size() - 1):
+			var a: Vector3 = poly[0]
+			var b: Vector3 = poly[k]
+			var e: Vector3 = poly[k + 1]
+			if (b - a).cross(e - a).length_squared() < 1e-12:
+				continue
+			var turn := (b - a).cross(e - a).dot(n) > 0.0
+			for p: Vector3 in ([a, e, b] if turn else [a, b, e]):
+				st.set_uv(Vector2(p.dot(u), p.dot(v)))
+				st.add_vertex(c + p)
