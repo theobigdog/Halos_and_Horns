@@ -1028,7 +1028,8 @@ static func apron_code(base: String) -> String:
 	return out.replace("	ALBEDO = pow(col, vec3(2.2));\n", "	col *= 1.0 - 0.62 * deep * vec3(0.86, 1.0, 1.0);\n	ALBEDO = pow(col, vec3(2.2));\n").replace("	ROUGHNESS = 0.93;\n	SPECULAR = 0.2;\n", "	ROUGHNESS = kind == 5 ? 0.32 : 0.93;\n	SPECULAR = kind == 5 ? 0.6 : 0.2;\n	METALLIC = kind == 5 ? 0.45 : 0.0;\n")
 
 
-static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, pattern: int, hand: int, ph: float) -> void:
+# (plain: a coarser grid for its cloth, for a building that counts its triangles; the folds are the same)
+static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, pattern: int, hand: int, ph: float, plain := false) -> void:
 	var half := func(y: float) -> float:   # (half its width: the bib, cut away under the arms, the skirt)
 		if y > -0.3:
 			return lerpf(0.064, 0.078, (-0.07 - y) / 0.23)
@@ -1101,9 +1102,11 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 	# the cloth
 	var top := -0.07
 	var foot := -0.93
-	grid.call(20, 26, func(i: int, j: int) -> Array:
-		var y := lerpf(top, foot, i / 20.0)
-		var x := float(half.call(y)) * (j / 13.0 - 1.0)
+	var rows_n := 16 if plain else 20   # (16: a row where each of the side tape's points lies)
+	var cols_h := 8 if plain else 13
+	grid.call(rows_n, cols_h * 2, func(i: int, j: int) -> Array:
+		var y := lerpf(top, foot, float(i) / rows_n)
+		var x := float(half.call(y)) * (float(j) / cols_h - 1.0)
 		return [at.call(x, y), Vector2(x, -y), Vector2(pattern, hand + float(hang.call(x, y).y)), Color(col.r, col.g, col.b, flour.call(x, y))], Vector3.RIGHT)
 	# bound down both sides and over the top with the other cloth
 	for sx: float in [-1.0, 1.0]:
@@ -1122,9 +1125,10 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		var p: Vector3 = at.call(clampf(x, -hw, hw), foot)
 		var w := cos(x01 * PI * pleats + 0.6 * sin(x01 * 7.0 + ph))
 		return [Vector3(p.x + (0.0015 + 0.0085 * v) * (w * 0.5 + 0.5), p.y - 0.081 * v + 0.0045 * v * w, peg.z + x + 0.003 * v * sin(x01 * PI * pleats)), minf((0.5 - 0.5 * w) * (0.45 + 0.4 * v) + 0.3 * (1.0 - v), 0.88)]
-	grid.call(2, 68, func(i: int, j: int) -> Array:
-		var q: Array = frill.call(j / 34.0 - 1.0, i / 2.0)
-		return [q[0], Vector2(j * 0.0051, 0.93 + 0.0405 * i), Vector2(0, q[1]), Color(trim.r, trim.g, trim.b, 0.4)], Vector3.RIGHT)
+	var deep := 1 if plain else 2   # (the pleats run straight from seam to edge)
+	grid.call(deep, 68, func(i: int, j: int) -> Array:
+		var q: Array = frill.call(j / 34.0 - 1.0, float(i) / deep)
+		return [q[0], Vector2(j * 0.0051, 0.93 + 0.081 * i / deep), Vector2(0, q[1]), Color(trim.r, trim.g, trim.b, 0.4)], Vector3.RIGHT)
 	piping.call(range(69).map(func(j: int) -> Vector3: return frill.call(j / 34.0 - 1.0, 1.0)[0]), 0.0017, col if pattern == 1 else trim.darkened(0.2))
 	var seam := range(19).map(func(i: int) -> Vector3: return at.call(hw * (i / 9.0 - 1.0), foot + 0.002, 0.0048))
 	tape.call(seam, seam.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.011, trim)

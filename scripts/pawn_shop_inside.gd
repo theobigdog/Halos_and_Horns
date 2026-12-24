@@ -18,6 +18,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F2 = preload("res://scripts/finish2_b11.gd")   # (the claim board, the strip lights, the window sign: Dec 24)
 
 const FLOOR := 0.15
 const CEIL := 3.95
@@ -47,6 +48,7 @@ const NO_REFUNDS := [["NO REFUNDS.", "EVER."], ["NO REFUNDS.", "EVER. (YOU'RE FO
 const CAGE_SIGN := ["CASH FOR SOULS", "BLESSINGS BOUGHT & SOLD", "CASH FOR SOULS", "BLESSINGS BOUGHT & SOLD"]
 const BACK_SIGN := ["BACK ROOM", "THE VAULT", "BACK ROOM", "THE VAULT"]
 const WE_BUY := ["WE BUY: GOLD  -  GUITARS  -  SOULS", "WE BUY: GOLD  -  HARPS  -  HALOS", "WE BUY: GOLD  -  GUITARS  -  SOULS", "WE BUY: GOLD  -  HARPS  -  HALOS"]
+const CLAIM_SIGN := ["UNCLAIMED SOULS", "UNCLAIMED HALOS", "UNCLAIMED SOULS", "UNCLAIMED HALOS"]
 const OPEN_SIGN := ["OPEN ETERNALLY", "OPEN FOREVER", "OPEN ETERNALLY", "OPEN FOREVER"]
 
 
@@ -110,6 +112,23 @@ static func build(b, look: int, HB) -> void:
 	b.wall(c["in_m"], 0, PART_Z, PART_X, 4.737, FLOOR - 0.01, CEIL + 0.03, PART_T,
 			[HB._op(BR_DOOR[0], BR_DOOR[1], FLOOR - 0.01, BR_DOOR[2], "hole")], c["inner"])
 	b.wall(c["in_m"], 1, PART_X, -3.77, PART_Z, FLOOR - 0.02, CEIL + 0.04, PART_T, [], c["inner"])
+	# (a baseboard and a cornice on both, as on the shop's own walls: Dec 24)
+	var xa := PART_X - PART_T * 0.5
+	var xb := PART_X + PART_T * 0.5
+	var za := PART_Z + PART_T * 0.5
+	var zb := PART_Z - PART_T * 0.5
+	var door := [float(BR_DOOR[0]) - float(BR_DOOR[1]) * 0.5 - 0.095, float(BR_DOOR[0]) + float(BR_DOOR[1]) * 0.5 + 0.095]   # (2 mm into its casing)
+	for e: Array in [[FLOOR - 0.01, FLOOR + 0.12, 0.028], [CEIL - 0.12, CEIL - 0.01, 0.022]]:
+		var low := float(e[0]) < 1.0
+		var o: float = e[2]
+		b.ab(MS.PAINT, Vector3(xa - o, e[0], -3.7), Vector3(xa + 0.02, e[1], za - 0.02), c["skirt"], false)
+		b.ab(MS.PAINT, Vector3(xb - 0.02, e[0], -3.7), Vector3(xb + o, e[1], zb + 0.02), c["skirt"], false)
+		for r: Array in ([[xa - o, door[0]], [door[1], 4.71]] if low else [[xa - o, 4.71]]):
+			b.ab(MS.PAINT, Vector3(r[0], e[0], za - 0.02), Vector3(r[1], e[1], za + o), c["skirt"], false)
+		for r: Array in ([[xb + o, door[0]], [door[1], 4.71]] if low else [[xb + o, 4.71]]):
+			b.ab(MS.PAINT, Vector3(r[0], e[0], zb - o), Vector3(r[1], e[1], zb + 0.02), c["skirt"], false)
+	# (a corner board over the seam where the two meet)
+	b.ab(MS.PAINT, Vector3(xa - 0.009, FLOOR + 0.1, za - 0.075), Vector3(xa + 0.075, CEIL - 0.1, za + 0.009), c["skirt"], false)
 	DK.collide(b, bd)
 	for x: float in [1.74, 4.62]:
 		b.ab(HB.TIMBER, Vector3(x - 0.02, FLOOR, -BACK), Vector3(x + 0.02, 2.25, -3.35), c["top"])
@@ -123,7 +142,8 @@ static func _peg_col(look: int) -> Color:
 
 # ---------------------------------------------------------------- the fine work
 
-static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
+# (fine: finish2_b11.gd's own buckets)
+static func dress(k: Dictionary, look: int, c: Dictionary, fine: Dictionary) -> void:
 	var PS = load("res://scripts/pawn_shop.gd")
 	DK.draw(k, back_door(look))
 	_cage(k, look, c, PS)
@@ -131,9 +151,12 @@ static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
 		_glass_case(k, c, cs)
 	_pegboards(k, look)
 	_signs(k, look, c, PS)
-	_lamps(k, look, c)
+	_lamps(k, look, c, fine)
 	_back_room(k, look, c)
-	_open_sign(k, look, c, PS)
+	_open_sign(k, look, c, PS, fine)
+	# the claim board on the back room's side, level with the pegboard beside it
+	var say := func(txt: String, xf: Transform3D, h: float, fit: float, col: Color) -> void: PS.text(K.s(k, "gloss"), txt, xf, h, fit, col)
+	F2.claim_board(fine, Transform3D(Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT), Vector3(PART_X - PART_T * 0.5, 1.7, -2.55)), 1.72, 1.5, CLAIM_SIGN[look], c, _peg_col(look).darkened(0.12), say)
 
 
 # The cage: round bars between the rails (stopping under the teller window's arch), the arch's frame, the deal tray
@@ -287,14 +310,12 @@ static func _signs(k: Dictionary, look: int, c: Dictionary, PS) -> void:
 	PS.text(st, BACK_SIGN[look], Transform3D(Basis(), sc + Vector3(0, -0.045, 0.0085)), 0.1, 0.7, ink)
 
 
-# Strip lights under the ceiling: a housing and a steady diffuser (pw_neon, as seen at most 0.86).
-static func _lamps(k: Dictionary, look: int, c: Dictionary) -> void:
+# Strip lights under the ceiling: their tubes glow steadily (pw_neon, as seen at most 0.86).
+static func _lamps(k: Dictionary, look: int, c: Dictionary, fine: Dictionary) -> void:
 	var glow: Color = [Color(1.0, 0.9, 0.78, 1.0), Color(1.0, 0.98, 0.92, 1.0), Color(1.0, 0.88, 0.74, 1.0), Color(0.94, 0.97, 1.0, 1.0)][look]
-	var house := K.s(k, "paint")
 	var hc: Color = Color(c["bars"]).lerp(Color(0.85, 0.85, 0.85), 0.3)
 	for at: Vector3 in [Vector3(-2.3, 0, 1.4), Vector3(1.4, 0, 1.4), Vector3(-0.1, 0, -1.0), Vector3(-2.9, 0, -2.95)]:
-		P.hbox(house, Vector3(at.x, CEIL - 0.035, at.z), Vector3(1.24, 0.07, 0.2), hc)
-		P.hbox(K.s(k, "pw_neon"), Vector3(at.x, CEIL - 0.072, at.z), Vector3(1.18, 0.006, 0.15), glow)
+		F2.strip_light(fine, K.s(k, "pw_neon"), Vector3(at.x, CEIL, at.z), 1.24, 0.2, glow, hc)
 
 
 # The back room's light: a bare bulb in a wire cage over the door (shop side) and one hanging inside (steady).
@@ -317,11 +338,11 @@ static func _back_room(k: Dictionary, look: int, c: Dictionary) -> void:
 
 
 # The small neon in the left shop window, hung on two chains facing the street.
-static func _open_sign(k: Dictionary, look: int, c: Dictionary, PS) -> void:
+static func _open_sign(k: Dictionary, look: int, c: Dictionary, _PS, fine: Dictionary) -> void:
 	var at := Vector3(-3.3, 1.95, 3.62)
 	var neon := K.s(k, "pw_neon")
 	var TF = load("res://scripts/town_fronts.gd")
-	P.hbox(K.s(k, "paint"), at, Vector3(1.05, 0.3, 0.02), c["backer"])
+	F2.open_sign(fine, at, 1.05, 0.3, c["backer"], 0.4, CEIL, [Vector2(-0.44, -0.12), Vector2(0.44, -0.12), Vector2(-0.46, 0.09), Vector2(0.46, 0.09)])
 	TF._text_flat(neon, OPEN_SIGN[look], at + Vector3(0, -0.055, 0.012), 0.11, 0.9, Color(c["neon2"], 0.3))
 	var loop := []
 	for p: Vector2 in [Vector2(-0.49, -0.12), Vector2(0.49, -0.12), Vector2(0.49, 0.12), Vector2(-0.49, 0.12), Vector2(-0.49, -0.12)]:
