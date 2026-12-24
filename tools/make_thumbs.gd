@@ -16,7 +16,8 @@ const SIZE := 128     # rendered at this, saved at THUMB
 const THUMB := 64
 # Pictured by a part of it, a box to fill the picture with: all of a volleyball net is too thin to see at this size (Dec 22).
 const PART := {"building_volley_net": AABB(Vector3(2.5, 0.0, -0.4), Vector3(2.5, 2.7, 0.8)), "building_volley_sand": AABB(Vector3(1.9, 0.0, -0.9), Vector3(3.2, 2.7, 1.8)),
-	"building_volley_gym": AABB(Vector3(1.9, 0.0, -0.9), Vector3(3.2, 2.7, 1.8))}
+	"building_volley_gym": AABB(Vector3(1.9, 0.0, -0.9), Vector3(3.2, 2.7, 1.8)),
+	"building_light_string": AABB(Vector3(-0.55, 0.0, -0.06), Vector3(1.1, 0.22, 0.12))}
 
 var vp: SubViewport
 var cam: Camera3D
@@ -79,6 +80,8 @@ func _run() -> void:
 			continue
 		var node: Node3D = job[1].call()
 		stage.add_child(node)
+		for g in node.find_children("Glow*", "MeshInstance3D", true, false):
+			g.visible = false   # (an adding glow has no background to add to here: it came out a black square)
 		_frame(node, PART.get(job[0], AABB()))
 		for f in 3:
 			await process_frame
