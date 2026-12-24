@@ -301,7 +301,7 @@ static func g_trunk(k: Dictionary, xf: Transform3D, w: float, h: float, d: float
 
 # A stack-of-slats crate (the kitchen's, in oak), its floor at xf.
 static func g_crate(k: Dictionary, xf: Transform3D, w: float, h: float, d: float) -> void:
-	_in(k, "wood", xf, func(t: SurfaceTool): K.crate(t, Vector3.ZERO, w, d, h))
+	_in(k, "wood", xf, func(t: SurfaceTool): K.crate(t, Vector3.ZERO, w, d, h, false))
 
 
 # ---------------------------------------------------------------- bottles, candles, plates, coins, keys

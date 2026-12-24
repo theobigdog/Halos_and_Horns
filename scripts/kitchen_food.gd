@@ -432,15 +432,25 @@ static func meat_chunk(st: SurfaceTool, c: Vector3, size: Vector3, bas: Basis, s
 
 # ---------------------------------------------------------------- crates
 
-# A slatted produce crate: w x d, h tall, open on top; its floor is at at.y + 0.05.
-static func crate(st: SurfaceTool, at: Vector3, w := 1.5, d := 1.5, h := 0.6) -> void:
+# A slatted produce crate: w x d, h tall, open on top; its floor is at at.y + 0.05. (worn: its boards' edges eased and rubbed, 1,532
+# triangles more; a heap of crates does without.)
+static func crate(st: SurfaceTool, at: Vector3, w := 1.5, d := 1.5, h := 0.6, worn := true) -> void:
 	var t := 0.035
 	var post := 0.07
 	w -= 0.007   # (as big as it always came out, now that its boards are drawn at full size)
 	d -= 0.007
+	var slats := func(c: Vector3, bw: float, th: float, bd: float, n: int, col: Color, bas: Basis, seed: int, hide: int) -> void:
+		if worn:
+			Grain.boards(st, c, bw, th, bd, n, col, bas, seed, hide)
+		else:
+			P.boards(st, c, bw, th, bd, n, col, bas, seed)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			Grain.board(st, at + Vector3(sx * (w * 0.5 - post * 0.5 - t), h * 0.5, sz * (d * 0.5 - post * 0.5 - t)), Vector3(post, h - 0.0085, post), 0.005, CRATE.darkened(0.18), Basis(), 0, 0.012)
+			var foot := at + Vector3(sx * (w * 0.5 - post * 0.5 - t), h * 0.5, sz * (d * 0.5 - post * 0.5 - t))
+			if worn:
+				Grain.board(st, foot, Vector3(post, h - 0.0085, post), 0.005, CRATE.darkened(0.18), Basis(), 0, 0.012)
+			else:
+				P.sb(st, foot, Vector3(post, h - 0.0085, post), 0.0, CRATE.darkened(0.18), Basis(), 1)
 	var rows := 3
 	var bh := (h - 0.05) / rows - 0.03
 	for i in rows:
@@ -448,10 +458,10 @@ static func crate(st: SurfaceTool, at: Vector3, w := 1.5, d := 1.5, h := 0.6) ->
 		var low := 0.015 if i == 0 else 0.0   # (the lowest boards reach down past the floor's top: they carry it)
 		y -= low * 0.5
 		for sz: float in [-1.0, 1.0]:
-			Grain.boards(st, at + Vector3(0.0, y, sz * (d * 0.5 - t * 0.5)), w, bh + low, t, 1, CRATE, Basis(), i * 4 + int(sz) + 1)
+			slats.call(at + Vector3(0.0, y, sz * (d * 0.5 - t * 0.5)), w, bh + low, t, 1, CRATE, Basis(), i * 4 + int(sz) + 1, 0)
 		for sx: float in [-1.0, 1.0]:
-			Grain.boards(st, at + Vector3(sx * (w * 0.5 - t * 0.5), y, 0.0), d - t * 2.0, bh + low, t, 1, CRATE, Basis(Vector3.UP, PI * 0.5), i * 4 + int(sx) + 9)
-	Grain.boards(st, at + Vector3(0.0, 0.03, 0.0), w - t * 2.0, 0.03, d - t * 2.0 + 0.01, 7, CRATE.darkened(0.1), Basis(), 30, 16 | 32)
+			slats.call(at + Vector3(sx * (w * 0.5 - t * 0.5), y, 0.0), d - t * 2.0, bh + low, t, 1, CRATE, Basis(Vector3.UP, PI * 0.5), i * 4 + int(sx) + 9, 0)
+	slats.call(at + Vector3(0.0, 0.03, 0.0), w - t * 2.0, 0.03, d - t * 2.0 + 0.01, 7, CRATE.darkened(0.1), Basis(), 30, 16 | 32)
 	# nail heads at the corners of every board
 	for i in rows:
 		var y := 0.05 + bh * 0.5 + (bh + 0.03) * i
