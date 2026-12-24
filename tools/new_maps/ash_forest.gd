@@ -10,30 +10,32 @@ const MapData = preload("res://scripts/map_data.gd")
 const FROM := "res://maps/ash_island.json"
 const TO := "res://tools/new_maps/ash_island_forest.json"
 
-# where a grove is, how far it reaches, and what stands in it: tall snags, split trunks, claw saplings, stumps, fallen trunks
+# (Dec 24: the trees are Ash Island's own burnt ones, ash_wood.gd; the first draft borrowed the lava swamp's)
+# where a grove is, how far it reaches, and what stands in it: tall snags, split hollow trunks, leaning trees, stumps, fallen trunks
 const GROVES := [
-	["behind the demons' start", Vector2(9.0, -31.6), 6.5, [2, 1, 1, 1, 1]],
+	["behind the demons' start", Vector2(9.0, -31.6), 6.5, [1, 1, 2, 1, 1]],
 	["between the Darkhouse and the path", Vector2(-10.0, -19.8), 6.4, [1, 2, 1, 1, 1]],
-	["inside the west ring", Vector2(-19.0, 1.6), 8.6, [2, 1, 1, 1, 1]],
-	["the graveyard's edge", Vector2(-19.5, 16.6), 6.4, [2, 1, 0, 1, 0]],
+	["inside the west ring", Vector2(-19.0, 1.6), 8.6, [2, 1, 2, 1, 1]],
+	["the graveyard's edge", Vector2(-19.5, 16.6), 6.4, [1, 1, 1, 1, 0]],
 	["the smithy", Vector2(-11.0, 19.2), 5.0, [1, 1, 0, 1, 0]],
 	["the stone tree's court", Vector2(-0.6, 8.6), 5.2, [0, 0, 0, 2, 1]],
-	["the east court", Vector2(19.0, -8.0), 6.6, [2, 1, 1, 1, 1]],
+	["the east court", Vector2(19.0, -8.0), 6.6, [1, 1, 2, 1, 1]],
 	["the north-east shelf", Vector2(25.0, -10.0), 5.4, [1, 0, 1, 1, 0]],
-	["south-east", Vector2(28.0, 15.0), 6.4, [2, 0, 0, 1, 0]],
+	["south-east", Vector2(28.0, 15.0), 6.4, [1, 0, 1, 1, 0]],
 	["by the angels' start", Vector2(7.0, 25.0), 6.4, [1, 1, 1, 1, 1]],
 	["the west shoulder", Vector2(-29.0, -9.0), 5.4, [1, 0, 0, 1, 0]],
 	["the north path", Vector2(14.0, -26.6), 6.0, [1, 0, 1, 1, 0]],
 ]
-# how much room each takes: [kind, how far its trunk reaches (m), smallest and largest size, Appearances]
-const TREES := [["swamp_tree_snag", 1.0, 0.72, 1.05, [1, 2, 2]], ["swamp_tree_split", 1.35, 0.7, 0.95, [1, 2, 2]], ["evil_tree_small", 0.35, 0.95, 1.45, [0]],
-		["swamp_tree_stump", 1.5, 0.4, 0.62, [2, 2, 0]], ["swamp_tree_snag", 0.9, 0.55, 0.85, [1, 2]]]
+# how much room each takes: [kind, how far its trunk and the high part of its roots reach (m), smallest and largest size, Appearances]
+const TREES := [["charred_snag", 0.85, 0.85, 1.12, [0, 0, 1]], ["charred_hollow", 1.1, 0.92, 1.08, [0, 0, 1]], ["charred_leaning", 0.7, 0.85, 1.2, [0, 0, 1]],
+		["charred_stump", 0.75, 0.7, 1.05, [0, 1, 2]], ["charred_fallen", 0.42, 0.85, 1.05, [0, 1]]]
 const GAP := 1.0            # between any two things that stop you
 const OFF_PATH := 0.5       # from the path and the lava
 const OFF_EDGE := 1.3        # from the island's edge
 const OFF_START := 5.0
 const OFF_PROP := 0.9
-const LOG := 6.4             # how long a fallen trunk is, at size 1
+const LOG := [-2.6, 3.1]     # a fallen trunk along its own x, at size 1: its root plate, its snapped end
+const PLATE := 1.05          # ...and how far the roots stand out to its sides
 const HALF := 42.0
 
 var rng := RandomNumberGenerator.new()
@@ -69,7 +71,7 @@ func _initialize() -> void:
 	var grass := _grass()
 	var count := {}
 	for k: int in [4, 0, 1, 2, 3]:      # (in every grove what needs the most room goes first: the fallen trunks)
-		var named: String = TREES[k][0] + (" (fallen)" if k == 4 else "")
+		var named: String = TREES[k][0]
 		for g: Array in GROVES:
 			for i in g[3][k]:
 				if _stand(g, k):
@@ -155,17 +157,17 @@ func _stand(g: Array, k: int) -> bool:
 			_piece(t[0], at, -0.02, Vector3(0, rad_to_deg(turn), 0), size, look)
 			solids.append([at, Vector2.ZERO, 0.0, reach])
 			return true
-		# a fallen one: its foot at `at`, the rest along `d`; rolled so its broken limbs hold it a little off the ground
+		# a fallen one: its middle at `at`, its snapped end along `d`
 		var d := Vector2.from_angle(turn)
-		var fits := true
+		var fits := _clear(at + d * LOG[0] * size, PLATE * size)
 		for i in 7:
-			fits = fits and _clear(at + d * LOG * size * i / 6.0, 0.62 * size)
+			fits = fits and _clear(at + d * lerpf(LOG[0], LOG[1], i / 6.0) * size, reach)
 		if not fits:
 			continue
-		# (a piece turned by [90, y, 0] lies with its top toward (sin y, cos y))
-		_piece(t[0], at, 0.42 * size, Vector3(86.0, rad_to_deg(atan2(d.x, d.y)), 0), size, look)
+		_piece(t[0], at, -0.02, Vector3(0, -rad_to_deg(turn), 0), size, look)
+		solids.append([at + d * LOG[0] * size, Vector2.ZERO, 0.0, PLATE * size])
 		for i in 7:
-			solids.append([at + d * LOG * size * i / 6.0, Vector2.ZERO, 0.0, 0.62 * size])
+			solids.append([at + d * lerpf(LOG[0], LOG[1], i / 6.0) * size, Vector2.ZERO, 0.0, reach])
 		return true
 	return false
 
@@ -207,7 +209,7 @@ func _undergrowth() -> Dictionary:
 		for i in n:
 			spots.append(g[1] + Vector2.from_angle(rng.randf() * TAU) * float(g[2]) * 1.15 * pow(rng.randf(), 0.6))
 	for p: Dictionary in added.duplicate():
-		if str(p["kind"]).begins_with("swamp") or p["kind"] == "evil_tree_small":
+		if str(p["kind"]).begins_with("charred"):
 			for i in 3:
 				spots.append(_xz(p) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.7, 1.7))
 	for at: Vector2 in spots:
