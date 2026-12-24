@@ -266,14 +266,15 @@ static func _foot(land: GDScript, bark: RefCounted, one: Dictionary, rng: Random
 		var d := Vector3(cos(a), 0, sin(a))
 		return d + lean * d.dot(lean) * longer
 	var mound := []
-	for i in 5:
-		var f := i / 4.0
+	for i in 5 if s0 == 0.0 else 7:      # (a slanting trunk leaves the back of it open: closed over)
+		var f := minf(i / 4.0, 1.0)
+		var shut := maxf(i - 4.0, 0.0) * 0.5
 		var row := []
 		for j in 21:
 			var a := TAU * (j % 20) / 20.0
 			var d: Vector3 = out_.call(a)
-			var rr := r * lerpf(1.34, 0.85, f * f) * (1.0 + 0.07 * sin(a * 5.0 + i) + 0.05 * sin(a * 3.0 + 1.0))
-			row.append(_row(foot + d * rr + Vector3(0, 0.12 * sin(f * PI * 0.5) * (1.0 + 0.22 * sin(a * 4.0)), 0), (d.normalized() * (1.0 - 0.5 * f) + Vector3.UP * (0.4 + f)).normalized(), Color(0.43, 0.375, 0.31, lerpf(0.4, 0.8, f)), Vector2(a * r, f * 0.3), Vector2(0.5, 3)))
+			var rr := r * lerpf(1.34, 0.85, f * f) * (1.0 + 0.07 * sin(a * 5.0 + i) + 0.05 * sin(a * 3.0 + 1.0)) * (1.0 - shut)
+			row.append(_row(foot + d * rr + Vector3(0, 0.12 * sin(f * PI * 0.5) * (1.0 + 0.22 * (1.0 - shut) * sin(a * 4.0)) + 0.02 * shut, 0), (d.normalized() * (1.0 - 0.5 * f) + Vector3.UP * (0.4 + f)).normalized(), Color(0.43, 0.375, 0.31, lerpf(0.4, 0.8, f)), Vector2(a * r, (f + shut) * 0.3), Vector2(0.5, 3)))
 		mound.append(row)
 	land._skin(bark, mound)
 	var n: int = one.get("roots", 84)
@@ -455,6 +456,8 @@ static func _leaves(land: GDScript, leaf: RefCounted, one: Dictionary, rng: Rand
 	var blow: Vector3 = one["blow"]
 	var pal: Array = YOUNG_GREENS if young else GREENS
 	for i in n:
+		if i == 0 and blow.length() > 0.5:
+			continue   # (the wind would curl it up over the rest like a tail)
 		var age := (i + 0.5) / n
 		var az := i * 2.39996 + float(one["seed"])
 		if age > 0.4 and not young:   # (the leaves part over its nuts and flowers, as their weight makes them)
