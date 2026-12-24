@@ -22,7 +22,7 @@ const MODES := {"t_banana": 100, "t_husk": 101, "t_rind": 102, "t_pine": 103, "t
 
 const YELLOW := Color(0.97, 0.78, 0.13)
 const UNRIPE := Color(0.5, 0.66, 0.17)
-const GREEN_NUT := Color(0.5, 0.62, 0.17)
+const GREEN_NUT := Color(0.55, 0.63, 0.17)
 const GOLD_NUT := Color(0.78, 0.68, 0.21)
 const BROWN_NUT := Color(0.52, 0.38, 0.23)
 const RIND := Color(0.115, 0.265, 0.1)
@@ -53,11 +53,22 @@ static func material(bucket: String) -> Material:
 
 # ---------------------------------------------------------------- the kit
 
-# What `keys` ([[at, value], ...]) come to at v, eased from one to the next.
+# What `keys` ([[at, value], ...]) come to at v, on a smooth curve through them all.
 static func _key(keys: Array, v: float) -> float:
-	for i in range(1, keys.size()):
+	var n := keys.size()
+	for i in range(1, n):
 		if v <= float(keys[i][0]):
-			return lerpf(keys[i - 1][1], keys[i][1], smoothstep(float(keys[i - 1][0]), float(keys[i][0]), v))
+			var x0 := float(keys[i - 1][0])
+			var h := float(keys[i][0]) - x0
+			var s := (float(keys[i][1]) - float(keys[i - 1][1])) / h
+			var m := [s, s]
+			for q in 2:   # (its slope at either end: between the two stretches that meet there, level where they turn)
+				var o := i - 1 if q == 0 else i + 1
+				if o >= 1 and o < n:
+					var s2 := (float(keys[o][1]) - float(keys[o - 1][1])) / (float(keys[o][0]) - float(keys[o - 1][0]))
+					m[q] = 0.0 if s * s2 <= 0.0 else 2.0 * s * s2 / (s + s2)
+			var t := clampf((v - x0) / h, 0.0, 1.0)
+			return float(keys[i - 1][1]) * (1.0 + 2.0 * t) * (1.0 - t) * (1.0 - t) + h * float(m[0]) * t * (1.0 - t) * (1.0 - t) + float(keys[i][1]) * t * t * (3.0 - 2.0 * t) + h * float(m[1]) * t * t * (t - 1.0)
 	return keys[-1][1]
 
 
@@ -167,7 +178,6 @@ static func tier(k: Dictionary, y: float, turn: float, fingers: int, length: flo
 
 # ---------------------------------------------------------------- coconuts
 
-const SHELLED := 0.57               # finish_street.gd's coconut is a big one (23 cm): this much of it is a real one out of its husk
 const NUT := Vector2(0.104, 0.262)   # a nut in its husk: how thick (half) and how long
 const HUSK := [[0.0, 0.0], [0.03, 0.2], [0.1, 0.46], [0.22, 0.75], [0.38, 0.95], [0.54, 1.0], [0.7, 0.95], [0.84, 0.76], [0.94, 0.47], [1.0, 0.24]]
 
@@ -181,7 +191,7 @@ static func husk(k: Dictionary, col := GREEN_NUT, green := 1.0, seed := 0.1, n :
 	var st := FK.s(k, bucket)
 	FK.sheet(st, rows, n, func(i: int, j: int) -> Array:
 		var f := float(i) / rows
-		var v := lerpf(from, to, f if from > 0.0 or to < 1.0 else f - sin(f * TAU) * 0.07)   # (rows closer together at the ends)
+		var v := lerpf(from, to, f if from > 0.0 else (pow(f, 1.4) if to < 1.0 else f - sin(f * TAU) * 0.07))   # (rows closer together at the ends)
 		var a := TAU * (j % n) / n
 		var r := _husk_r(v, a, seed)
 		return [Vector3(cos(a) * r, v * NUT.y, sin(a) * r), Color(col.r, col.g, col.b, green), Vector2(float(j) / n, v)], true, seed)
@@ -222,7 +232,7 @@ static func _nut_bowl(k: Dictionary, r: float, hairy: bool, seed: float, n := 36
 	var shell := 0.0042
 	var meat := 0.0125
 	if hairy:
-		var st := FK.s(k, "s_stalk:Fibre")
+		var st := FK.s(k, "s_stalk")
 		FK.sheet(st, 10, n, func(i: int, j: int) -> Array:
 			var th := PI * 0.5 * i / 10.0      # (0 its foot, PI / 2 the rim)
 			var a := TAU * (j % n) / n
@@ -244,7 +254,7 @@ static func _nut_bowl(k: Dictionary, r: float, hairy: bool, seed: float, n := 36
 # Half of a nut out of its husk, its rim up at y 0, its round side down.
 static func shell_half(k: Dictionary, r := 0.061, seed := 0.3, n := 36) -> void:
 	_nut_bowl(k, r, true, seed, n)
-	var st := FK.s(k, "s_stalk:Fibre")
+	var st := FK.s(k, "s_stalk")
 	FK.grp(st, seed)
 	for i in 46:   # loose hairs, a few of them standing off
 		var a := i * 2.39996
@@ -483,28 +493,40 @@ static func pine_crown(k: Dictionary, r: float, seed: float, lod: int, foot: Vec
 # ---------------------------------------------------------------- put together
 
 # A mesh another file has made (its smoothing groups kept in UV2.x), into a bucket of k.
-static func _borrow(k: Dictionary, bucket: String, mesh: Mesh, xf: Transform3D) -> void:
-	var dst := FK.s(k, bucket)
-	var tool := MeshDataTool.new()
-	tool.create_from_surface(mesh, 0)
-	for f in tool.get_face_count():
-		for q in 3:
-			var i := tool.get_face_vertex(f, q)
-			var g := tool.get_vertex_uv2(i)
-			dst.set_smooth_group(int(g.x))
-			dst.set_uv2(g)
-			dst.set_uv(tool.get_vertex_uv(i))
-			dst.set_color(tool.get_vertex_color(i))
-			dst.add_vertex(xf * tool.get_vertex(i))
-
-
-# The nut out of its husk (finish_street.gd's coconut, the prop "coconut"), its foot at the origin.
-static func shelled(k: Dictionary, xf: Transform3D) -> void:
-	var tmp := Node3D.new()
-	Street.coconut(tmp)
-	for c in tmp.get_children():
-		_borrow(k, "s_stalk:Fibre", (c as MeshInstance3D).mesh, xf)
-	tmp.free()
+# The nut out of its husk, its three eyes and the last tuft of fibre up: hard, brown, hairy. Its foot at the origin.
+static func shelled(k: Dictionary, r := 0.066, seed := 0.4, n := 32) -> void:
+	var tall := r * 1.05
+	var skin := func(th: float, a: float) -> float:   # (th 0 at its foot; three faint seams run up to between its eyes)
+		return r * (1.0 + 0.014 * _nz(Vector3(cos(a) * sin(th), cos(th), sin(a) * sin(th)) * 2.2, seed) + 0.011 * cos(a * 3.0) * smoothstep(0.6, 2.4, th))
+	var on := func(th: float, a: float, off: float) -> Vector3:
+		var rr: float = float(skin.call(th, a)) + off
+		return Vector3(cos(a) * sin(th) * rr, tall - cos(th) * rr * 1.05, sin(a) * sin(th) * rr)
+	var st := FK.s(k, "s_stalk")
+	FK.sheet(st, 18, n, func(i: int, j: int) -> Array:
+		var th := PI * i / 18.0
+		var a := TAU * (j % n) / n
+		var c := Color(0.6, 0.41, 0.25).lerp(Color(0.4, 0.25, 0.14), clampf(0.5 + 0.8 * _nz(Vector3(cos(a) * 3.0, th * 2.0, sin(a) * 3.0), seed + 2.0), 0.0, 1.0))
+		return [on.call(th, a, 0.0), Color(c.r, c.g, c.b, 0.0), Vector2(th * r, TAU * j / n * r)], true, seed)
+	for i in 3:   # the eyes: two shut hard, one soft
+		var a := TAU * (i + 0.5) / 3.0
+		var at: Vector3 = on.call(PI - 0.36, a, -0.0004)
+		var up := (at - Vector3(0, tall, 0)).normalized()
+		var side := up.cross(Vector3(0.3, 0, 1)).normalized()
+		FK.into(st, Transform3D(Basis(side, up, side.cross(up)), at), func(e: SurfaceTool) -> void:
+			FK.egg(e, Vector3(0.0082, 0.0016, 0.0098) * (1.12 if i == 0 else 1.0), Color(0.17, 0.105, 0.065, 0.0) if i else Color(0.27, 0.17, 0.1, 0.0), 5, 12, 0.3 + i * 0.1))
+	FK.grp(st, seed + 0.05)
+	for i in 74:   # hairs lying up it, some standing off, and the tuft
+		var tuft := i >= 58
+		var a := i * 2.39996
+		var th := lerpf(0.4, 2.45, CP._h(i * 1.9 + seed)) if not tuft else PI - 0.16 * CP._h(i * 3.3)
+		var line := []
+		for q in 4:
+			var f := q / 3.0
+			if tuft:
+				line.append((on.call(th, a, -0.001) as Vector3) + (Vector3(cos(a), 0, sin(a)) * 0.016 * f * f * CP._h(i * 7.1) + Vector3(0, 0.02 * f * (0.5 + 0.5 * CP._h(i * 5.7)), 0)))
+			else:
+				line.append(on.call(th + 0.36 * f, a + 0.35 * f * (CP._h(i * 7.1) - 0.5), 0.0004 + (0.009 if i % 6 == 0 else 0.0018) * f * f * CP._h(i * 2.3)))
+		Street._along_uv(st, line, [0.001, 0.0009, 0.0007, 0.0003], Color(0.68, 0.48, 0.29, 0.0).lerp(Color(0.44, 0.28, 0.15, 0.0), CP._h(i * 4.4)), 3, CP._h(i * 1.1), Vector3.UP if not tuft else Vector3.RIGHT, false)
 
 
 static func _at(x: float, y: float, z: float, yaw := 0.0, pitch := 0.0, roll := 0.0, s := 1.0) -> Transform3D:
@@ -545,7 +567,7 @@ static func build(id: String, k: Dictionary) -> void:
 		"fruit_bananas_green": _stem(k, UNRIPE, 0.08, 0.55)
 		"fruit_coconut_green": husk(k, GREEN_NUT, 1.0, 0.17)
 		"fruit_coconut_brown": husk(k, BROWN_NUT, 0.0, 0.62)
-		"fruit_coconut_shelled": shelled(k, Transform3D((Basis(Vector3.RIGHT, 0.35) as Basis).scaled(Vector3.ONE * SHELLED), Vector3.ZERO))
+		"fruit_coconut_shelled": FK.place(k, Transform3D(Basis(Vector3.RIGHT, 0.45), Vector3(0, 0.0065, -0.028)), func(q: Dictionary) -> void: shelled(q))
 		"fruit_coconut_half":
 			FK.place(k, _at(-0.067, 0.0622, 0.0, 0.4), func(q: Dictionary) -> void: shell_half(q))
 			FK.place(k, _at(0.071, 0.052, 0.012, -0.35, 1.05), func(q: Dictionary) -> void: shell_half(q, 0.0605, 0.71))
@@ -652,7 +674,15 @@ static func _stem(k: Dictionary, col: Color, ripe: float, seed: float) -> void:
 	var cols := []
 	for i in 10:
 		cols.append(Color(0.33, 0.27, 0.14, 0.1) if i in [0, 9] else Color(0.42, 0.5, 0.2, 0.15).lerp(Color(0.36, 0.34, 0.16, 0.1), 0.3 + 0.3 * sin(i * 2.1)))
-	FK.sweep(FK.s(k, "x_moist"), pts, radii, cols, 10, seed)
+	var stalk := FK.s(k, "x_moist")
+	FK.sweep(stalk, pts, radii, cols, 18, seed)
+	for e: Array in [[pts[9], 1.0], [pts[0], -1.0]]:   # (sawn across: pale, darker in the middle)
+		var up: float = e[1]
+		FK.sheet(stalk, 3, 18, func(i: int, j: int) -> Array:
+			var a := TAU * (j % 18) / 18.0
+			var r: float = (float(radii[9]) if up > 0.0 else float(radii[0])) * [1.0, 0.9, 0.5, 0.0][i]
+			var c := Color(0.4, 0.33, 0.16, 0.1).lerp(Color(0.72, 0.68, 0.44, 0.1), [0.0, 1.0, 0.92, 0.7][i])
+			return [(e[0] as Vector3) + Vector3(cos(a) * r, up * [0.0, 0.0035, 0.0045, 0.004][i], sin(a) * r), c, Vector2(j / 18.0, i / 3.0)], up > 0.0, seed + 0.31 * up)
 	for t in 8:
 		var f := t / 7.0
 		tier(k, 0.065 + 0.095 * t, t * 2.45, 8 if t < 2 else 9, lerpf(0.16, 0.215, sin(f * PI * 0.6)), lerpf(0.0185, 0.0215, f), 0.032, col, ripe, seed + t * 0.11, "T%d" % (t / 2))
@@ -671,7 +701,7 @@ static func _pile(k: Dictionary) -> void:
 		var sd := ax.cross(Vector3.UP).normalized()
 		var b := Basis(sd, ax, sd.cross(ax))
 		FK.place(k, Transform3D(b, (e[1] as Vector3) - ax * NUT.y * 0.5), nut.call(e[0], CP._h((e[1] as Vector3).x * 31.0 + 3.0)))
-	shelled(k, Transform3D((Basis(Vector3.RIGHT, 0.5).rotated(Vector3.UP, 0.4)).scaled(Vector3.ONE * SHELLED), Vector3(0.055, 0.008, 0.115)))
+	FK.place(k, Transform3D(Basis(Vector3.RIGHT, 0.75).rotated(Vector3.UP, 0.3), Vector3(0.045, 0.018, 0.085)), func(q: Dictionary) -> void: shelled(q, 0.066, 0.4, 28))
 	var lie := Basis(Vector3(0.35, 0, 0.94).normalized(), 1.2)
 	k["@Top"] = Transform3D(lie, Vector3(0.025, 0.452, -0.03) - lie.y * NUT.y * 0.5)
 	FK.place(k, Transform3D.IDENTITY, func(q: Dictionary) -> void: husk(q, GOLD_NUT, 1.0, 0.77, 24, 14), "Top")
@@ -718,8 +748,8 @@ static func _crate(k: Dictionary) -> void:
 	FK.place(k, Transform3D(Basis(Vector3(1, 0, 0.3).normalized(), -0.24), Vector3(0.09, bed + 0.005, -0.12)), func(q: Dictionary) -> void: pineapple(q, 0.062, 0.17, 0.3, 1), "F0")
 	FK.place(k, Transform3D(Basis(Vector3(0.6, 0, 1).normalized(), -0.38), Vector3(0.235, bed + 0.004, -0.1)), func(q: Dictionary) -> void: pineapple(q, 0.058, 0.155, 0.71, 1))
 	FK.place(k, _at(-0.235, bed + 0.004, 0.135, 0.35, -0.1), func(q: Dictionary) -> void: hand(q, 6, YELLOW, 0.9, 0.1, 9, 10), "F1")
-	FK.place(k, _at(-0.05, bed + 0.1, 0.105, -0.3, 0.05, 0.2), func(q: Dictionary) -> void: hand(q, 5, UNRIPE, 0.1, 0.45, 9, 10), "F2")
-	FK.place(k, Transform3D(Basis(Vector3.BACK, 1.35).rotated(Vector3.UP, 0.7), Vector3(0.11, bed + 0.095, 0.055)), func(q: Dictionary) -> void: husk(q, GREEN_NUT, 1.0, 0.27, 20, 12), "F3")
+	FK.place(k, _at(-0.115, bed + 0.085, 0.05, -0.5, 0.05, 0.1), func(q: Dictionary) -> void: hand(q, 5, UNRIPE, 0.1, 0.45, 9, 10), "F2")
+	FK.place(k, Transform3D(Basis(Vector3.BACK, 1.25).rotated(Vector3.UP, 0.25), Vector3(0.112, bed + 0.115, 0.075)), func(q: Dictionary) -> void: husk(q, GREEN_NUT, 1.0, 0.27, 20, 12), "F3")
 	FK.place(k, _at(-0.045, bed + 0.012, 0.0, 0.3), func(q: Dictionary) -> void: husk(q, BROWN_NUT, 0.0, 0.52, 18, 10))
 	var i := 0
 	for e: Array in [[0.12, 0.04, 0.17, 0.5], [0.23, 0.04, 0.17, -0.7], [0.29, 0.042, 0.06, 1.2], [0.185, 0.085, 0.165, 2.2], [0.3, 0.09, 0.13, 0.1]]:
@@ -734,7 +764,7 @@ static func _bowl(k: Dictionary) -> void:
 	var run := [0.0]
 	for i in range(1, out.size()):
 		run.append(float(run[i - 1]) + Vector2(out[i][0], out[i][1]).distance_to(Vector2(out[i - 1][0], out[i - 1][1])))
-	FK.sheet(FK.s(k, "h_wood"), out.size() - 1, 64, func(i: int, j: int) -> Array:
+	FK.sheet(FK.s(k, "x_wood"), out.size() - 1, 64, func(i: int, j: int) -> Array:
 		var a := TAU * (j % 64) / 64.0
 		var r: float = out[i][0]
 		var y: float = out[i][1]

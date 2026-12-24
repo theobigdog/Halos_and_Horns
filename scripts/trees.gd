@@ -49,7 +49,7 @@ const SPEC := {
 }
 const SIZES := {"oak": Vector3(6.4, 7.2, 6.4), "birch": Vector3(3.6, 8.4, 3.6), "maple": Vector3(5.6, 7.0, 5.6),
 		"park_round": Vector3(4.2, 5.6, 4.2), "park_oval": Vector3(2.8, 7.4, 2.8), "arborvitae": Vector3(1.7, 5.6, 1.7),
-		"palm": Vector3(6.4, 7.2, 6.4), "palm_curl": Vector3(6.2, 8.6, 6.0), "palm_swept": Vector3(6.8, 7.1, 6.0), "palm_low": Vector3(8.8, 4.8, 5.6),
+		"palm": Vector3(6.4, 7.2, 6.4), "palm_curl": Vector3(6.2, 8.6, 6.0), "palm_swept": Vector3(6.8, 7.1, 6.0), "palm_low": Vector3(8.4, 4.9, 5.6),
 		"palm_pair": Vector3(8.0, 7.1, 5.6), "palm_tall": Vector3(5.6, 10.8, 5.6), "palm_young": Vector3(3.2, 1.9, 3.2)}
 const EVERGREEN := ["arborvitae", "palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young"]   # one look: the seasons pass them by
 # a maple's own colours by look (its autumn is the reason to plant one)

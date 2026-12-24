@@ -16,29 +16,31 @@ extends RefCounted
 
 const RM = preload("res://scripts/refined_models.gd")
 
-# line: the trunk's corners. r: half its width, foot and top. flare: how much wider at the very foot. leaves: how many, and
+# line: the trunk's corners (under 0: where it comes up out of the ground at a slant). r: half its width, foot and top. flare: how much wider at the very foot. leaves: how many, and
 # how long. blow: the wind its crown has grown in. nuts: how many hang ripe. bunch: which way round they hang.
+# (roots, green: how many thin roots, and nuts that are not ripe yet, if not the usual 84 and 8.)
 const PALMS := {
 	"palm": [{"line": [Vector3(0, 0, 0), Vector3(0.08, 1.06, 0.043), Vector3(0.242, 2.12, 0.06), Vector3(0.464, 3.18, 0.04), Vector3(0.735, 4.24, 0.0), Vector3(1.05, 5.3, -0.045)],
 			"r": [0.205, 0.132], "leaves": 23, "long": 3.05, "blow": Vector3(0.12, 0, 0.05), "nuts": 4, "bunch": 0.7, "seed": 11}],
 	"palm_curl": [{"line": [Vector3(-0.1, 0, 0), Vector3(0.22, 0.8, 0.06), Vector3(0.44, 1.65, 0.1), Vector3(0.12, 2.5, 0.0), Vector3(-0.34, 3.25, -0.12), Vector3(-0.3, 4.05, -0.08), Vector3(0.1, 4.75, 0.08), Vector3(0.24, 5.5, 0.08), Vector3(0.13, 6.4, 0.02), Vector3(0.1, 7.1, 0.0)],
 			"r": [0.18, 0.112], "leaves": 21, "long": 2.75, "blow": Vector3(0.1, 0, -0.12), "nuts": 5, "bunch": 2.5, "seed": 23}],
-	"palm_swept": [{"line": [Vector3(-1.95, 0.03, 0.1), Vector3(-1.38, 0.2, 0.06), Vector3(-0.72, 0.55, 0.02), Vector3(-0.12, 1.25, 0.0), Vector3(0.32, 2.2, 0.0), Vector3(0.58, 3.25, -0.02), Vector3(0.7, 4.3, 0.0), Vector3(0.74, 5.1, 0.02)],
+	"palm_swept": [{"line": [Vector3(-2.2, -0.38, 0.1), Vector3(-1.66, -0.02, 0.07), Vector3(-0.92, 0.5, 0.03), Vector3(-0.2, 1.24, 0.0), Vector3(0.32, 2.2, 0.0), Vector3(0.58, 3.25, -0.02), Vector3(0.7, 4.3, 0.0), Vector3(0.74, 5.1, 0.02)],
 			"r": [0.2, 0.128], "leaves": 23, "long": 3.1, "blow": Vector3(-0.85, 0.1, 0.12), "nuts": 6, "bunch": 0.45, "seed": 37}],
-	"palm_low": [{"line": [Vector3(-3.1, 0.06, 0.1), Vector3(-2.5, 0.185, 0.2), Vector3(-1.6, 0.17, 0.28), Vector3(-0.6, 0.165, 0.08), Vector3(0.35, 0.24, -0.16), Vector3(1.1, 0.62, -0.2), Vector3(1.6, 1.4, -0.1), Vector3(1.85, 2.35, 0.0), Vector3(1.98, 3.3, 0.02)],
+	"palm_low": [{"line": [Vector3(-3.45, -0.4, 0.08), Vector3(-2.85, -0.06, 0.18), Vector3(-1.95, 0.15, 0.28), Vector3(-0.85, 0.165, 0.14), Vector3(0.35, 0.24, -0.16), Vector3(1.1, 0.62, -0.2), Vector3(1.6, 1.4, -0.1), Vector3(1.85, 2.35, 0.0), Vector3(1.98, 3.3, 0.02)],
 			"r": [0.2, 0.13], "leaves": 21, "long": 2.85, "blow": Vector3(0.3, 0, -0.1), "nuts": 4, "bunch": 3.6, "seed": 41}],
 	"palm_pair": [{"line": [Vector3(0.14, 0, 0.04), Vector3(0.34, 0.9, 0.1), Vector3(0.7, 1.95, 0.14), Vector3(1.12, 3.05, 0.1), Vector3(1.42, 4.2, 0.0), Vector3(1.55, 5.45, -0.06)],
-			"r": [0.17, 0.118], "leaves": 17, "long": 2.7, "blow": Vector3(0.16, 0, 0.0), "nuts": 3, "bunch": 5.2, "seed": 53},
+			"r": [0.17, 0.118], "leaves": 17, "long": 2.7, "blow": Vector3(0.16, 0, 0.0), "nuts": 3, "bunch": 5.2, "seed": 53, "roots": 52},
 			{"line": [Vector3(-0.14, 0, -0.05), Vector3(-0.52, 0.66, -0.14), Vector3(-1.12, 1.35, -0.26), Vector3(-1.62, 2.2, -0.34), Vector3(-1.82, 3.15, -0.36), Vector3(-1.86, 3.9, -0.35)],
-			"r": [0.155, 0.112], "leaves": 14, "long": 2.4, "blow": Vector3(-0.1, 0, -0.2), "nuts": 2, "bunch": 2.2, "seed": 67}],
+			"r": [0.155, 0.112], "leaves": 14, "long": 2.4, "blow": Vector3(-0.1, 0, -0.2), "nuts": 2, "bunch": 2.2, "seed": 67, "roots": 44, "green": 5}],
 	"palm_tall": [{"line": [Vector3(0, 0, 0), Vector3(0.05, 2.2, 0.02), Vector3(0.02, 4.6, 0.05), Vector3(-0.07, 7.0, 0.03), Vector3(0.02, 9.3, 0.0)],
 			"r": [0.2, 0.115], "leaves": 22, "long": 2.7, "blow": Vector3(0.0, 0, 0.1), "nuts": 6, "bunch": 1.2, "seed": 71}],
 	"palm_young": [{"line": [Vector3(0, 0, 0), Vector3(0.02, 0.12, 0), Vector3(0.03, 0.26, 0)], "r": [0.075, 0.055], "leaves": 9, "long": 1.75, "blow": Vector3(0.1, 0, 0.06), "nuts": 0, "bunch": 0.0, "seed": 83, "young": true}],
 }
 
+const GREEN_SIDE := 3.4      # the bunch that is not ripe yet hangs this much further round
 const RING := 0.1          # from one leaf scar to the next
 const NUT := 0.262           # how tall a nut is in its husk (tropical_shapes.gd NUT)
-const GREENS := [Color(0.165, 0.37, 0.105), Color(0.31, 0.5, 0.145)]
+const GREENS := [Color(0.2, 0.35, 0.08), Color(0.38, 0.49, 0.115)]
 const YOUNG_GREENS := [Color(0.3, 0.56, 0.17), Color(0.45, 0.66, 0.24)]
 
 
@@ -51,7 +53,7 @@ static func build(root: Node3D, kind: String) -> void:
 		var leaf: RefCounted = land.Bag.new()
 		for one: Dictionary in PALMS[kind]:
 			_grow(land, bark, leaf, one)
-		return [bark.mesh(), leaf.mesh(), _nuts(kind)])
+		return [_above(land, bark).mesh(), leaf.mesh(), _nuts(kind)])
 	var land_: GDScript = load("res://scripts/finish_land.gd")
 	var mats := [land_._palm_material(false), land_._palm_material(true), load("res://scripts/tropical_shapes.gd").material("t_husk")]
 	for k in 3:
@@ -62,6 +64,17 @@ static func build(root: Node3D, kind: String) -> void:
 		mi.mesh = made[k]
 		mi.material_override = mats[k]
 		root.add_child(mi)
+
+
+# Without what is wholly under the ground (Bag.mesh() would press it flat onto it, face to face with the floor).
+static func _above(land: GDScript, b: RefCounted) -> RefCounted:
+	var out: RefCounted = land.Bag.new()
+	for i in range(0, b.v.size(), 3):
+		if maxf(b.v[i].y, maxf(b.v[i + 1].y, b.v[i + 2].y)) <= 0.0:
+			continue
+		for q in [i, i + 1, i + 2]:
+			land._pv(out, b.v[q], b.n[q], b.c[q], b.uv[q], b.uv2[q], Vector3(b.t[q * 4], b.t[q * 4 + 1], b.t[q * 4 + 2]))
+	return out
 
 
 # The ripe ones, where a game hangs loose props (the prop's own mesh), so Creative shows the same.
@@ -92,12 +105,13 @@ static func solids(kind: String, body: StaticBody3D) -> void:
 	for one: Dictionary in PALMS[kind]:
 		var c := _line(one)
 		var long := c.get_baked_length()
-		var n := maxi(int(ceil(long / 0.62)), 1)
+		var from := _out(one)          # (nothing solid under the ground)
+		var n := maxi(int(ceil((long - from) / 0.62)), 1)
 		if bool(one.get("young", false)):
 			n = 1
 		for i in n:
-			var s0 := long * i / n
-			var s1 := long * (i + 1) / n
+			var s0 := lerpf(from, long, float(i) / n)
+			var s1 := lerpf(from, long, float(i + 1) / n)
 			var a := c.sample_baked(s0, true)
 			var b := c.sample_baked(s1, true)
 			var r := _girth(one, (s0 + s1) * 0.5, long)
@@ -122,6 +136,15 @@ static func _line(one: Dictionary) -> Curve3D:
 		var h: Vector3 = ((p[mini(i + 1, p.size() - 1)] as Vector3) - p[maxi(i - 1, 0)]) / (6.0 if i > 0 and i < p.size() - 1 else 3.5)
 		c.add_point(p[i], -h, h)
 	return c
+
+
+# How far along it the trunk's middle comes out of the ground (0 for one that stands on it).
+static func _out(one: Dictionary) -> float:
+	var c := _line(one)
+	var s := 0.0
+	while c.sample_baked(s, true).y < -0.06:
+		s += 0.02
+	return s
 
 
 static func _girth(one: Dictionary, s: float, long: float) -> float:
@@ -180,7 +203,6 @@ static func _row(at: Vector3, n: Vector3, c: Color, uv: Vector2, uv2: Vector2, t
 
 # Ring over ring of grey corky bark, each flaring to the scar of the leaf that once stood there.
 static func _trunk(land: GDScript, bark: RefCounted, one: Dictionary, rng: RandomNumberGenerator) -> void:
-	const SIDES := 16
 	var c := _line(one)
 	var long := c.get_baked_length()
 	var rings := roundi(long / RING)
@@ -189,7 +211,7 @@ static func _trunk(land: GDScript, bark: RefCounted, one: Dictionary, rng: Rando
 		at.append(long * pow(float(k) / rings, 0.94) + (rng.randf_range(-0.014, 0.014) if k > 0 and k < rings else 0.0))
 	var fr := _frames(c, at)
 	var grey := Color(0.56, 0.515, 0.45)
-	var last := [0.0, 0.0]
+	var last := [0.0, 0.0, 0.0]
 	for k in rings:
 		var lo := []
 		var hi := []
@@ -199,6 +221,7 @@ static func _trunk(land: GDScript, bark: RefCounted, one: Dictionary, rng: Rando
 		var f1: Array = fr[k + 1]
 		var r0 := _girth(one, at[k], long)
 		var r1 := _girth(one, at[k + 1], long)
+		var SIDES := 20 if r0 > 0.165 else 16
 		var tone := rng.randf_range(0.88, 1.1)
 		var warm := rng.randf_range(-0.02, 0.025)
 		var tilt := [rng.randf() * TAU, rng.randf_range(0.002, 0.012)]
@@ -210,9 +233,10 @@ static func _trunk(land: GDScript, bark: RefCounted, one: Dictionary, rng: Rando
 			var d1: Vector3 = (f1[1] as Vector3) * cos(a) + (f1[3] as Vector3) * sin(a)
 			var bump := 1.0 + 0.022 * sin(a * 3.0 + k * 0.4) + 0.016 * sin(a * 5.0 + k * 1.9)
 			var near := maxf(0.0, cos(a - nick))
-			var y0: float = float(last[1]) * sin(a + float(last[0])) + (0.007 if k > 0 else 0.0)
+			# (its foot stands inside the lip of the one below, which closes in under it: no seeing in between them)
+			var y0: float = float(last[1]) * sin(a + float(last[0])) - (0.01 * pow(maxf(0.0, cos(a - float(last[2]))), 6.0) + 0.016 if k > 0 else 0.0)
 			var y1: float = float(tilt[1]) * sin(a + float(tilt[0])) - 0.01 * pow(near, 6.0)
-			var lip := r1 * bump * (1.05 - chip * pow(near, 8.0) + 0.01 * sin(a * 7.0 + k * 2.7))
+			var lip := r1 * bump * (1.045 - chip * pow(near, 8.0) + 0.01 * sin(a * 7.0 + k * 2.7))
 			var u := TAU * j / SIDES * 0.2
 			var p0: Vector3 = (f0[0] as Vector3) + d0 * r0 * bump * 0.985 + (f0[2] as Vector3) * y0
 			var p1: Vector3 = (f1[0] as Vector3) + d1 * lip + (f1[2] as Vector3) * y1
@@ -221,42 +245,50 @@ static func _trunk(land: GDScript, bark: RefCounted, one: Dictionary, rng: Rando
 			lo.append(_row(p0, (d0 - (f0[2] as Vector3) * 0.12).normalized(), cc, Vector2(u, at[k]), Vector2(0, 0)))
 			hi.append(_row(p1, n, cc, Vector2(u, at[k + 1]), Vector2(1, 0)))
 			lip_.append(_row(p1, ((f1[2] as Vector3) + n * 0.9).normalized(), cc, Vector2(u, at[k + 1]), Vector2(0.95, 0)))
-			top.append(_row((f1[0] as Vector3) + d1 * r1 * bump * 0.985 + (f1[2] as Vector3) * (y1 + 0.007), ((f1[2] as Vector3) * 0.5 + d1).normalized(), Color(cc.r, cc.g, cc.b, 0.3), Vector2(u, at[k + 1] + 0.03), Vector2(0.6, 0)))
-		last = tilt
+			top.append(_row((f1[0] as Vector3) + d1 * r1 * 0.88 + (f1[2] as Vector3) * (y1 - 0.004), ((f1[2] as Vector3) * 0.5 + d1).normalized(), Color(cc.r, cc.g, cc.b, 0.3), Vector2(u, at[k + 1] + 0.03), Vector2(0.6, 0)))
+		last = [tilt[0], tilt[1], nick]
 		land._skin(bark, [lo, hi])
 		land._skin(bark, [lip_, top])
 
 
-# The foot: a low swell of matted roots, and finger-thick ones running out of it into the ground all round.
+# The foot: a low swell of matted roots where the trunk breaks the ground, and thin ones draped over it, down and in all
+# round. (Under a trunk that comes up at a slant it is as long as the hole that one makes.)
 static func _foot(land: GDScript, bark: RefCounted, one: Dictionary, rng: RandomNumberGenerator) -> void:
 	var c := _line(one)
-	var foot := c.sample_baked(0.0)
+	var s0 := _out(one)
+	var foot := c.sample_baked(s0, true)
 	foot.y = 0.0
-	var r := _girth(one, 0.0, c.get_baked_length())
-	var lie := c.sample_baked(0.3, true) - foot                 # (a trunk that leaves low has its roots heaped behind it)
-	var lean := Vector3(lie.x, 0, lie.z)
+	var r := _girth(one, s0, c.get_baked_length())
+	var lie := (c.sample_baked(s0 + 0.3, true) - c.sample_baked(s0, true)).normalized()
+	var lean := Vector3(lie.x, 0, lie.z).normalized()
+	var longer := clampf(1.0 / maxf(lie.y, 0.1), 1.0, 1.75) - 1.0 if s0 > 0.0 else 0.0
+	var out_ := func(a: float) -> Vector3:   # (which way a is, and how far the trunk's own edge is there: 1 = r)
+		var d := Vector3(cos(a), 0, sin(a))
+		return d + lean * d.dot(lean) * longer
 	var mound := []
 	for i in 5:
 		var f := i / 4.0
 		var row := []
-		for j in 17:
-			var a := TAU * (j % 16) / 16.0
-			var d := Vector3(cos(a), 0, sin(a))
-			var rr := r * lerpf(1.3, 0.85, f * f) * (1.0 + 0.06 * sin(a * 5.0 + i) + 0.04 * sin(a * 3.0))
-			row.append(_row(foot + d * rr + Vector3(0, 0.13 * sin(f * PI * 0.5) * (1.0 + 0.2 * sin(a * 4.0)), 0), (d * (1.0 - 0.5 * f) + Vector3.UP * (0.4 + f)).normalized(), Color(0.43, 0.375, 0.31, lerpf(0.4, 0.8, f)), Vector2(a * r, f * 0.3), Vector2(0.5, 3)))
+		for j in 21:
+			var a := TAU * (j % 20) / 20.0
+			var d: Vector3 = out_.call(a)
+			var rr := r * lerpf(1.34, 0.85, f * f) * (1.0 + 0.07 * sin(a * 5.0 + i) + 0.05 * sin(a * 3.0 + 1.0))
+			row.append(_row(foot + d * rr + Vector3(0, 0.12 * sin(f * PI * 0.5) * (1.0 + 0.22 * sin(a * 4.0)), 0), (d.normalized() * (1.0 - 0.5 * f) + Vector3.UP * (0.4 + f)).normalized(), Color(0.43, 0.375, 0.31, lerpf(0.4, 0.8, f)), Vector2(a * r, f * 0.3), Vector2(0.5, 3)))
 		mound.append(row)
 	land._skin(bark, mound)
-	var n := 72
+	var n: int = one.get("roots", 84)
 	for i in n:
 		var a := TAU * (i + rng.randf_range(-0.4, 0.4)) / n
-		var d := Vector3(cos(a), 0, sin(a))
-		var h := rng.randf_range(0.03, 0.2) * (1.0 - 0.5 * maxf(d.dot(lean.normalized()), 0.0) * minf(lean.length() * 3.0, 1.0))
-		var out := rng.randf_range(0.05, 0.24)
-		var w := rng.randf_range(0.006, 0.0125)
-		var tone := rng.randf_range(0.7, 1.2)
-		var cc := Color(0.47 * tone, 0.4 * tone, 0.32 * tone, 1.0)
-		var bend := Vector3(-d.z, 0, d.x) * rng.randf_range(-0.12, 0.12)
-		land._pipe(bark, [foot + d * r * 0.98 + Vector3(0, h, 0), foot + d * (r * 1.12 + out * 0.4) + Vector3(0, h * 0.66, 0) + bend * 0.35, foot + d * (r * 1.12 + out * 0.8) + Vector3(0, h * 0.2, 0) + bend * 0.8, foot + d * (r * 1.12 + out) + bend - Vector3(0, w, 0)], [w, w, w * 0.9, w * 0.6], d, 1.0, 4, 0.0,
+		var d: Vector3 = out_.call(a)
+		var away := d.normalized()
+		var h := rng.randf_range(0.04, 0.135)
+		var run := rng.randf_range(0.32, 0.62) * r + rng.randf_range(0.0, 0.08)      # (from the trunk's side to where it goes in)
+		var w := rng.randf_range(0.005, 0.0115)
+		var tone := rng.randf_range(0.72, 1.15)
+		var cc := Color(0.45 * tone, 0.385 * tone, 0.31 * tone, 1.0)
+		var bend := Vector3(-away.z, 0, away.x) * rng.randf_range(-0.11, 0.11)
+		var p := foot + d * r * 0.98
+		land._pipe(bark, [p + Vector3(0, h, 0), p + away * run * 0.36 + Vector3(0, h * 0.84 + 0.008, 0) + bend * 0.2, p + away * run * 0.76 + Vector3(0, h * 0.4 + 0.008, 0) + bend * 0.65, p + away * run + bend - Vector3(0, w * 1.5, 0)], [w, w, w * 0.95, w * 0.75], away, 1.0, 4, 0.0,
 				func(f: float, _a: float) -> Array: return [Color(cc.r, cc.g, cc.b, lerpf(0.9, 0.6, f)), Vector2(0.5, 3)])
 
 
@@ -328,7 +360,7 @@ static func _bunch(land: GDScript, leaf: RefCounted, one: Dictionary, rng: Rando
 		var at := (st[1] as Vector3).lerp(low, 0.25 + 0.1 * i) + d * (0.075 + 0.05 * s)
 		_small_nut(land, leaf, at, s, (d * 0.5 + Vector3.UP).normalized())
 	# the flowers: a sheaf of golden strings, each knobbly with buds, bursting from its boat
-	var fa := az + (1.35 if rng.randf() < 0.5 else -1.35)
+	var fa := az + 0.72
 	var fd := Vector3(cos(fa), 0, sin(fa))
 	var from := top + fd * 0.14 + Vector3(0, -0.08, 0)
 	var stem := from + fd * 0.36 + Vector3(0, 0.12, 0)
@@ -342,10 +374,19 @@ static func _bunch(land: GDScript, leaf: RefCounted, one: Dictionary, rng: Rando
 		var gold := Color(0.95, 0.66, 0.2).lerp(Color(0.98, 0.8, 0.4), rng.randf())
 		_straw(land, leaf, [p, p + o * l * 0.45, p + o * l * 0.8 + Vector3.DOWN * 0.08, p + o * l + Vector3.DOWN * 0.22], [0.008, 0.0115, 0.0105, 0.004], Color(0.86, 0.58, 0.2), gold, 3)
 	_boat(land, leaf, from + Vector3(0, -0.02, 0), (fd * 0.9 + Vector3.UP * 0.35).normalized(), 0.62, 0.35)
-	var bd := Vector3(cos(az + 0.75), 0, sin(az + 0.75))
+	var bd := Vector3(cos(az - 0.5), 0, sin(az - 0.5))
 	_boat(land, leaf, top + bd * 0.17 + Vector3(0, -0.06, 0), (bd * 0.38 + Vector3.DOWN).normalized(), 0.66, -0.12)
+	# on the other side a bunch that is still green and hard: it stays up there
+	var gd := Vector3(cos(az + GREEN_SIDE), 0, sin(az + GREEN_SIDE))
+	var gl := top + gd * 0.36 + Vector3(0, -0.2, 0)
+	_straw(land, leaf, [top + gd * 0.1, top + gd * 0.27 + Vector3(0, 0.04, 0), gl], [0.022, 0.018, 0.012], Color(0.62, 0.64, 0.3), tan_, 6)
+	var gn: int = one.get("green", 8)
+	for i in gn:
+		var a := i * 2.39996 + az
+		var f := float(i) / (gn - 1)
+		_small_nut(land, leaf, gl + Vector3(cos(a), 0, sin(a)) * lerpf(0.07, 0.115, sin(f * PI)) + Vector3(0, 0.13 - 0.36 * f, 0), rng.randf_range(0.6, 0.74), (Vector3(cos(a), 0, sin(a)) * -0.45 + Vector3.UP).normalized())
 	# an old one, picked bare
-	var od := Vector3(cos(az + 2.7), 0, sin(az + 2.7))
+	var od := Vector3(cos(az + 2.2), 0, sin(az + 2.2))
 	var op := top + od * 0.36 + Vector3(0, -0.3, 0)
 	_straw(land, leaf, [top + od * 0.12, top + od * 0.3 + Vector3(0, 0.03, 0), op], [0.02, 0.016, 0.01], Color(0.6, 0.5, 0.3), Color(0.55, 0.42, 0.24), 5)
 	for i in 9:
@@ -416,6 +457,11 @@ static func _leaves(land: GDScript, leaf: RefCounted, one: Dictionary, rng: Rand
 	for i in n:
 		var age := (i + 0.5) / n
 		var az := i * 2.39996 + float(one["seed"])
+		if age > 0.4 and not young:   # (the leaves part over its nuts and flowers, as their weight makes them)
+			for w: Array in [[float(one["bunch"]) + 0.22, 0.62], [float(one["bunch"]) + GREEN_SIDE, 0.34]]:
+				var off := wrapf(az - float(w[0]), -PI, PI)
+				if absf(off) < float(w[1]):
+					az = float(w[0]) + signf(off) * (float(w[1]) + 0.12 * absf(off))
 		var d := x * cos(az) + z * sin(az)
 		var rise := lerpf(1.38, -0.42, pow(age, 0.9)) + rng.randf_range(-0.08, 0.08)
 		if young:
@@ -430,7 +476,7 @@ static func _leaves(land: GDScript, leaf: RefCounted, one: Dictionary, rng: Rand
 		_frond(land, leaf, top + up * lerpf(0.2, 0.02, age) + d * float(one["r"][1]) * lerpf(0.3, 1.0, age), dir, l, sag, blow, col, dry, 1.0 if young else 0.0, i, rng, lerpf(0.75, 1.75, age))
 	if young:
 		return
-	var az0 := float(one["bunch"]) + 1.9
+	var az0 := float(one["bunch"]) + 1.45
 	for i in 3:
 		var az := az0 + i * 1.45 + rng.randf_range(-0.15, 0.15)
 		var d := Vector3(cos(az), 0, sin(az))
@@ -494,9 +540,9 @@ static func _frond(land: GDScript, leaf: RefCounted, from: Vector3, dir: Vector3
 				ln *= 1.3
 			var sweep := lerpf(0.42, 1.2, f * f * 0.6 + f * 0.4) + rng.randf_range(-0.07, 0.07)
 			var hang := (limp if not dead else 1.6) * rng.randf_range(0.75, 1.25) * (1.0 if broad == 0.0 else 0.4)
-			var d0 := (s * sd * cos(sweep) + along * sin(sweep) + u * lerpf(0.3, 0.12, f)).normalized()
-			var d1 := (d0 + Vector3.DOWN * 0.75 * hang + blow * 0.45).normalized()
-			var d2 := (d1 + Vector3.DOWN * 1.5 * hang + blow * 0.7).normalized()
+			var d0 := (s * sd * cos(sweep) + along * sin(sweep) + u * lerpf(0.3, 0.12, f) + Vector3.DOWN * 0.42 * hang + blow * 0.2).normalized()
+			var d1 := (d0 + Vector3.DOWN * 0.46 * hang + blow * 0.3).normalized()
+			var d2 := (d1 + Vector3.DOWN * 0.72 * hang + blow * 0.45).normalized()
 			var face := (u - along * 0.2 + s * sd * rng.randf_range(-0.05, 0.35)).normalized()
 			var hw := (lerpf(0.0245, 0.0165, f) if broad == 0.0 else lerpf(0.036, 0.026, f)) * rng.randf_range(0.88, 1.1) * (0.8 if dead else 1.0)
 			var tone := rng.randf_range(0.82, 1.14) * lerpf(0.72, 1.0, smoothstep(0.1, 0.45, t))
@@ -505,7 +551,7 @@ static func _frond(land: GDScript, leaf: RefCounted, from: Vector3, dir: Vector3
 			var beat := float(k) + rng.randf() * 0.95
 			var rows := []
 			var q := p
-			for e: Array in [[0.0, 0.42, d0, 0.0], [0.26, 1.0, d0, 0.26], [0.64, 0.74, d1, 0.38], [1.0, 0.0, d2, 0.36]]:
+			for e: Array in [[0.0, 0.42, d0, 0.0], [0.3, 1.0, d0, 0.3], [0.65, 0.74, d1, 0.35], [1.0, 0.0, d2, 0.35]]:
 				q += (e[2] as Vector3) * ln * float(e[3])
 				var dd: Vector3 = e[2]
 				var w := dd.cross(face).normalized()

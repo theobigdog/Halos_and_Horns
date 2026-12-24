@@ -49,18 +49,27 @@ func _palms() -> void:
 			box = mi.mesh.get_aabb() if box.size == Vector3.ZERO else box.merge(mi.mesh.get_aabb())
 		var s: Vector3 = HB.size(kind)
 		check(box.position.y >= -0.001 and box.end.y <= s.y + 0.15 and box.end.y > s.y * 0.85, "%s: %.2f m tall, in the %.1f its box says" % [kind, box.end.y, s.y])
+		var lying := 0   # (faces pressed onto the ground would flicker with the floor)
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var f := mi.mesh.get_faces()
+			for i in range(0, f.size(), 3):
+				if maxf(f[i].y, maxf(f[i + 1].y, f[i + 2].y)) < 0.0005:
+					lying += 1
+		check(lying == 0, "%s: nothing of it lies in the plane of the floor (%d)" % [kind, lying])
 		# the solid follows the trunk: a walk up its middle never leaves a capsule, and the bark sticks out of one by no more than a hand
 		var out := []
 		var shapes := n.find_children("*", "CollisionShape3D", true, false)
 		for one: Dictionary in Palms.PALMS[kind]:
 			var c := Palms._line(one)
 			var long := c.get_baked_length()
+			var from := Palms._out(one)
 			for i in 60:
-				var at := c.sample_baked(long * i / 59.0, true)
+				var s_at := lerpf(from, long, i / 59.0)
+				var at := c.sample_baked(s_at, true)
 				var deep := -9.0
 				for cs: CollisionShape3D in shapes:
 					deep = maxf(deep, _inside(cs, at))
-				if deep < Palms._girth(one, long * i / 59.0, long) * 0.45 and i < 58:
+				if deep < Palms._girth(one, s_at, long) * 0.45 and i < 58:
 					out.append(snappedf(deep, 0.001))
 		check(out.is_empty(), "%s: solid all the way up its trunk (%d stretches) %s" % [kind, shapes.size(), out.slice(0, 4)])
 		var spots: Array = HB.Trees.coconut_spots(kind)

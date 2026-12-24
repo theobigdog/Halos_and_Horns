@@ -19,14 +19,14 @@ const SPECS := {
 	"fruit_pineapple_big": ["Pineapple, giant", Vector3(0.619, 0.757, 0.616), "f_hula"],
 	"fruit_bananas_yellow": ["Bunch of bananas, yellow", Vector3(0.33, 0.953, 0.332), "f_shimmy"],
 	"fruit_bananas_green": ["Bunch of bananas, green", Vector3(0.329, 0.953, 0.333), "f_shimmy"],
-	"fruit_coconut_pile": ["Pile of coconuts", Vector3(0.695, 0.633, 0.558), "f_clop"],
+	"fruit_coconut_pile": ["Pile of coconuts", Vector3(0.706, 0.572, 0.559), "f_clop"],
 	"fruit_crate": ["Crate of tropical fruit", Vector3(0.773, 0.51, 0.543), "f_toss"],
 	"fruit_bowl": ["Bowl of tropical fruit", Vector3(0.444, 0.397, 0.444), "f_carousel"],
 	"fruit_banana_giant": ["A banana for size comparison (big things)", Vector3(1.022, 0.187, 0.437), "f_stand"],
 	# too small to be a disguise: scenery (small_things.gd)
 	"fruit_coconut_green": ["Coconut, green", Vector3(0.21, 0.28, 0.202), ""],
 	"fruit_coconut_brown": ["Coconut, brown, in its husk", Vector3(0.208, 0.28, 0.208), ""],
-	"fruit_coconut_shelled": ["Coconut, out of its husk", Vector3(0.137, 0.139, 0.134), ""],
+	"fruit_coconut_shelled": ["Coconut, out of its husk", Vector3(0.139, 0.156, 0.135), ""],
 	"fruit_coconut_half": ["Coconut, cut in half", Vector3(0.266, 0.119, 0.129), ""],
 	"fruit_coconut_green_half": ["Coconut, green, cut in half", Vector3(0.444, 0.211, 0.203), ""],
 	"fruit_watermelon_slice": ["Watermelon, a slice", Vector3(0.188, 0.159, 0.028), ""],
@@ -239,7 +239,7 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			for i in 2:
 				var h := h0 if i == 0 else h1
 				var sd := -1.0 if i == 0 else 1.0
-				var held := Transform3D(Basis(Vector3.BACK, PI * 0.5 * sd), Vector3(mid.x + sd * (0.001 + 0.055 * gap), 0.27, mid.z + 0.02))   # (hollow to hollow)
+				var held := Transform3D(Basis(Vector3.BACK, PI * 0.5 * sd), Vector3(mid.x + sd * (0.001 + 0.055 * gap), 0.24, mid.z + 0.1))   # (hollow to hollow)
 				acts["Half%d" % i].transform = Transform3D(Basis(h.basis.get_rotation_quaternion().slerp(held.basis.get_rotation_quaternion(), up)), h.origin.lerp(held.origin, up) + Vector3(0, 0.06 * _hump(up, 0.0, 1.0), 0))
 			var hop := 0.0
 			for c: float in [0.5, 1.12, 1.74]:
