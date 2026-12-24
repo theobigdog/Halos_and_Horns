@@ -724,8 +724,8 @@ static func _horizon(n: Node3D, rng: RandomNumberGenerator, low: bool, haze, ven
 # One cone into `st`: a steep top, a wide foot, gullies down it, a broken rim. Returns the middle of its rim.
 static func _volcano(st: SurfaceTool, at: Vector3, tall: float, s: int, low: bool, B) -> Vector3:
 	var hum: FastNoiseLite = B._noise(s, 1.0, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
-	var around := 16 if low else 34
-	var rows := 6 if low else 10
+	var around := 16 if low else 30
+	var rows := 6 if low else 9
 	var top := tall * 0.17
 	var foot := tall * 1.65
 	var own := float(s % 1000) / 1000.0
