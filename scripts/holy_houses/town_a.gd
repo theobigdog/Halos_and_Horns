@@ -859,7 +859,7 @@ void fragment() {
 static func retheme(root: Node3D, hv: bool, look: int, L: String, pal: Array, ops: Array, cracks: Array, top: float, key: String) -> void:
 	var TB: GDScript = load(TBP)
 	var src := _originals(L)
-	var mat := surface_mat(key, hv, look, ops, cracks, top)
+	var mat := surface_mat(key, hv, look, ops + load("res://scripts/finish2_b12.gd").town_soot(L), cracks, top)   # (the back and side windows smoked too)
 	for n in root.find_children("Town_*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
 		var b := String(mi.name).trim_prefix("Town_")
@@ -1271,7 +1271,8 @@ const DECAY := """	if (hellf > 0.5) {
 		hs = max(hs, smoothstep(top_y - 1.5, top_y - 0.15, hy) * (0.3 + 0.45 * smoothstep(0.3, 0.7, vn(vec2(hu * 2.5, hy * 0.3)))));
 		hs = max(hs, (1.0 - smoothstep(0.0, 0.9, hy + (hnz - 0.5) * 0.5)) * 0.6);
 		hs = max(hs, smoothstep(0.6, 0.9, vn(vec2(hu * 4.0, hy * 0.35) + 3.0)) * 0.22 * (1.0 - an.y));
-		hs = max(hs, smoothstep(0.64, 0.8, fb(q * 0.45 + 61.0 + seed)) * 0.7);
+		// (weather, each wall its own: one blot of noise used to land on the same spot of every wall)
+		hs = max(hs, smoothstep(0.55, 0.85, fb(q * vec2(1.1, 0.28) + 61.0 + seed + float(hsd) * 23.7)) * 0.45);
 		float hc = hsd >= 0 ? crack_ops(hsd, q, px) : 0.0;
 		col = mix(col, vec3(0.03, 0.026, 0.024) * (0.8 + 0.4 * vn(q * 40.0)), clamp(hs, 0.0, 1.0) * 0.88);
 		col = mix(col, vec3(0.008), hc);
