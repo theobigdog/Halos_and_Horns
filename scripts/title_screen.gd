@@ -46,6 +46,7 @@ func _ready() -> void:
 	_still.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_still.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # (as the loading screen draws it)
 	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_still)
 	# the right side darkens behind the menu, the edges a touch everywhere
