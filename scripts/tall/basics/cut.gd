@@ -74,6 +74,12 @@ static func on(sk: Skeleton3D) -> RefCounted:
 	return of(str(sk.get_meta("hh_body", "man")))
 
 
+# Whether the top being built bares the collarbones (F.use_bones): the body it lies on is another shape then, so what is
+# measured and kept here is kept apart.
+func bared() -> bool:
+	return kind == "woman" and F._bones > 0.0
+
+
 func demon() -> bool:
 	return kind == "demon_starter"
 
@@ -193,7 +199,7 @@ func neckline(front := 1.85, side := 1.897, back := 1.886, v := 0.0) -> Neckline
 # The outline at height y as radii in NTH directions round (0, AXIS_Z) (0 straight ahead, on toward the left): the torso,
 # and under 1.2 the thighs too, `extra` off them; and the same outline's hull (what a cloth pulled round it follows).
 func slice(y: float) -> Array:
-	var key := roundi(y * 2000.0)
+	var key := roundi(y * 2000.0) + (1000000 if bared() else 0)
 	if _slices.has(key):
 		return _slices[key]
 	var polys := []
@@ -245,7 +251,7 @@ static func _rays(polys: Array) -> PackedFloat32Array:
 # The body's own shading normals on its arm (the arm's root lies on the torso: cloth over the join takes these, so no line
 # shows there): a table over x (0.13 .. 0.42) and `sides` round, read with arm_nrm().
 func arm_table(side: float, sides: int) -> Array:
-	var key := "arm %d %d" % [int(side), sides]
+	var key := "arm %d %d %s" % [int(side), sides, bared()]
 	if _lines.has(key):
 		return _lines[key]
 	var b := K.Bag.new()
@@ -427,13 +433,15 @@ static func skin_mat(who: String, skin_hex: String) -> ShaderMaterial:
 	return skin_mat_of(who, Color(skin_hex))
 
 
-# `who`: "man" or "woman", with "_neck" (the woman's: no shadows) or "_tail" (a glossier skin; vertex colours that aren't
+# `who`: "man" or "woman", with "_bones" (a neckline that bares the collarbones: their shade), "_neck" (the woman's: no
+# shadows) or "_tail" (a glossier skin; vertex colours that aren't
 # white show as they are: the tail's tip). `value`: the colour as a head's own shader holds it (a Color or a Vector3; fit.gd).
 static func skin_mat_of(who: String, value) -> ShaderMaterial:
 	var flat := who.ends_with("_neck")
+	var bones := who.contains("_bones")
 	return K.material("basics_skin_" + who,
-			"shader_type spatial;\nrender_mode diffuse_burley%s;\n#define WOMAN %d\n#define TAIL %d\n" % [", shadows_disabled" if flat else "",
-			1 if who.begins_with("woman") else 0, 1 if who.ends_with("_tail") else 0] + SKIN, {"skin_col": value})
+			"shader_type spatial;\nrender_mode diffuse_burley%s;\n#define WOMAN %d\n#define TAIL %d\n#define BONES %d\n" % [", shadows_disabled" if flat else "",
+			1 if who.begins_with("woman") else 0, 1 if who.ends_with("_tail") else 0, 1 if bones else 0] + (F.bone_code() if bones else "") + SKIN, {"skin_col": value})
 
 
 # A mesh of bare skin (fit.gd finds it by its meta).
@@ -462,6 +470,9 @@ void fragment() {
 	vec3 c = skin_col * (0.97 + 0.05 * n3(rp * 120.0));
 	vec3 back = skin_col * vec3(0.55, 0.22, 0.16) * 0.3;
 	RIM = 0.15;
+#endif
+#if BONES
+	c *= bone_ao(rp);
 #endif
 	// (warmth where the skin is thin: knuckles, elbows, knees)
 	c = mix(c, c * vec3(1.03, 0.9, 0.86), 0.5 * smoothstep(1.06, 1.09, ax) * step(rp.y, 1.83) * step(1.7, rp.y));

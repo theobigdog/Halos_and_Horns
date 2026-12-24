@@ -1494,7 +1494,7 @@ static func _body_mat(skin: String, two_sided: bool) -> ShaderMaterial:
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	params["skin_col"] = Color(skin)
-	return K.material("sarad" + ("2" if two_sided else ""), ("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + BODY_SHADER, params)
+	return K.material("sarad" + ("2" if two_sided else ""), ("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + F.bone_code() + BODY_SHADER, params)
 
 
 static func bits_mat() -> ShaderMaterial:
@@ -1642,7 +1642,7 @@ void fragment() {
 			vec2 f = (fract(g) - 0.5) * cell;
 			float hd = sd_heart(f / 0.0062 + vec2(0.0, 0.55)) * 0.0062;
 			c = mix(c, net_col * 0.7, inside(hd) * 0.95);
-			c *= 1.0 - 0.25 * smoothstep(1.84, 1.9, rp.y);
+			c *= (1.0 - 0.25 * smoothstep(1.84, 1.9, rp.y)) * bone_ao(rp);
 			rough = 0.6;
 			spec = 0.3;
 			back = skin_col * vec3(0.4, 0.15, 0.25) * 0.2;

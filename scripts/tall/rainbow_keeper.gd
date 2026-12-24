@@ -129,9 +129,11 @@ static var _cache := {}
 static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
 	F.use_cup(F.CUP_C)
 	F.use_open(-1.0)
+	F.use_bones(1.0, 0.09)      # (as far out as her scoop bares her collarbones)
 	_add(sk, slot, role, skin_hex)
 	F.use_cup(F.CUP_C)
 	F.use_open(-1.0)
+	F.use_bones()
 
 
 static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
@@ -1023,7 +1025,7 @@ static func material(skin: String, two_sided: bool, no_shadows := false) -> Shad
 static func _code() -> String:
 	if _cache.has("code"):
 		return _cache["code"]
-	var s := SHADER.replace("$RAINBOW", H.RAINBOW_CODE).replace("$PUFF_X1", "%.4f" % PUFF_X1).replace("$SOCK_Y", "%.4f" % SOCK_Y) \
+	var s := F.bone_code() + SHADER.replace("$RAINBOW", H.RAINBOW_CODE).replace("$PUFF_X1", "%.4f" % PUFF_X1).replace("$SOCK_Y", "%.4f" % SOCK_Y) \
 			.replace("$SHIRT_RATE", "%.6f" % (1.0 / SHIRT_PERIOD if SHIRT_PERIOD > 0.0 else 0.0)).replace("$SHIRT_LIGHT", "%.4f" % SHIRT_LIGHT)
 	_cache["code"] = s
 	return s
@@ -1082,7 +1084,7 @@ vec3 shirt_shade(vec3 c) { return c * c * 0.88; }
 
 float neck_y(float th) { return 1.902 - 0.072 * exp(-(th / 0.78) * (th / 0.78)); }
 
-vec3 skin(vec3 p) { return skin_col * (0.98 + 0.03 * n3(p * 140.0)); }
+vec3 skin(vec3 p) { return skin_col * (0.98 + 0.03 * n3(p * 140.0)) * bone_ao(p); }
 // (up her chest and neck the skin's fill eases to her face's, as the Saint's body does: one shade tone)
 vec3 skin_back(vec3 p) {
 	return mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.4, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, p.y) * (1.0 - smoothstep(0.14, 0.22, abs(p.x))));
