@@ -27,7 +27,7 @@ var _label: Dictionary
 
 func _set_up() -> void:
 	length = 8.6
-	loud = 10.5
+	loud = 4.0
 	if _chime == null:                       # (main.gd's "powerup": what the one who takes it hears)
 		_chime = Sfx.voice([[660, 990, 0.12, 0.8, 0.0], [990, 1320, 0.18, 0.7, 0.0]], 0.2, 0.0, 0.02, 0.02)
 	demon = cast("demon", START, -PI / 2)
