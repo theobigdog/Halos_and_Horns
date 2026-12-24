@@ -148,7 +148,7 @@ void fragment() {
 		paint *= 1.0 - 0.2 * lip * step(so.y, ss.y * 0.5) + 0.05 * lip;
 		// behind the glass, a hand's breadth back
 		vec3 v = normalize(lp - ro);
-		float away = max(-dot(v, n0), 0.22);
+		float away = clamp(-dot(v, n0), 0.22, 1.0);
 		vec2 b = q + vec2(dot(v, rt), v.y) / away * (beh == 2.0 ? 0.0 : 0.085);
 		vec3 room = mix(vec3(0.045, 0.05, 0.06), vec3(0.11, 0.095, 0.075), smoothstep(0.0, sz.y, b.y));
 		vec3 in_ = room;
@@ -537,7 +537,7 @@ void fragment() {
 	if (kind == 0.0) {
 		float run = vn(vec2(q.x * 26.0 + sd * 7.0, q.y * 0.7)) * 0.6 + vn(vec2(q.x * 71.0, q.y * 1.4 + sd)) * 0.4;
 		float ends = 0.55 + 0.45 * smoothstep(0.3, 0.0, min(f.x, 1.0 - f.x));   // (most of it runs off a sill's ends)
-		a = smoothstep(0.42, 0.8, run) * pow(f.y, 1.3) * side * ends;
+		a = smoothstep(0.42, 0.8, run) * pow(clamp(f.y, 0.0, 1.0), 1.3) * side * ends;
 	} else if (kind == 1.0) {
 		vec2 c = vec2((f.x - 0.5) * 2.0, f.y);
 		float wob = fb(q * 5.0 + sd) - 0.5;
