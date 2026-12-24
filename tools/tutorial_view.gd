@@ -1,10 +1,13 @@
 # Draws a Tutorial card (scripts/tutorial_card.gd) into pictures or a run of frames, hidden and silent.
 #   powershell -File tools\render_hidden.ps1 -s res://tools/tutorial_view.gd '--' --id=leap '--stills=1.8,3.9,4.1,5.0' --out=C:/x/leap
 #   ... '--' --id=leap --film=C:/x/leap.raw --loops=2        (24-bit frames for ffmpeg; its size and the sounds' times are printed)
-#   --clip       only the clip, not the card round it
+#   --clip       only the clip (with the marks over it), not the card round it
+#   --floor=a,b  the ground kinds of its garden (ground_block.gd), to try others
 #   --scale=1.5  how many pixels to one of the card's
 #   --team=demon  the other team's garden and colors (only to look at them)
 #   --quality=0  0 low, 1 medium, 2 high
+#   --wav=C:/x/leap.wav   the clip's own sounds, recorded while it is filmed (never played)
+#   --look=angel:C:/x/outfit.json   what that team wears
 #   --note=a_small_remark    printed under the card (underscores for spaces)
 #   --voice=C:/x/line.wav --lines=0,4.2     the voice's length and where each sentence starts (it is never played)
 # Runs at 30 frames a second by the wall clock: the bodies time their moves by it.
@@ -45,10 +48,15 @@ func _go() -> void:
 	var t0 := Time.get_ticks_msec()
 	var card = load("res://scripts/tutorial_card.gd").new(_arg("id", "leap"))
 	card.team = _arg("team", card.team)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--look="):
+			card.looks[a.get_slice("=", 1).get_slice(":", 0)] = JSON.parse_string(FileAccess.get_file_as_string(a.substr(a.find(":") + 1)))
 	var voice := _arg("voice", "")
 	if voice != "":
 		card.voice = AudioStreamWAV.load_from_file(voice)
 		card.line_at = Array(_arg("lines", "0").split(",")).map(func(s): return float(s))
+	if _arg("floor", "") != "":
+		load("res://scripts/tutorial_stage.gd").try_floor = Array(_arg("floor", "").split(","))
 	vp.add_child(card)
 	card.scale = Vector2.ONE * scale
 	card.view.size = Vector2i(card.CLIP * scale)
@@ -74,14 +82,11 @@ func _go() -> void:
 		whole.y += 36
 	whole += whole % 2
 	var only_clip := _arg("clip", "") != ""
-	if only_clip:
-		vp = card.view
-	else:
-		vp.size = whole
+	vp.size = whole
 	await process_frame
-	card.sounded.connect(func(what): _log.append([what, _clock]))
+	_cut = Rect2i(card._over.get_global_rect().position, card.CLIP * scale) if only_clip else Rect2i(Vector2i.ZERO, whole)
+	card.spoke.connect(func(): _log.append(["voice", _clock]))
 	card.stage.restart()
-	card._over.clear()
 	card._heard = false
 	card._said = -1.0
 	var stills := _arg("stills", "")
@@ -91,13 +96,18 @@ func _go() -> void:
 			await process_frame
 			if card.stage.t >= wants[0]:
 				await RenderingServer.frame_post_draw
-				var img := vp.get_texture().get_image()
+				var img := vp.get_texture().get_image().get_region(_cut)
 				img.save_png("%s_%s.png" % [_arg("out", "leap"), str(wants[0]).replace(".", "_")])
 				print("still at %.2f" % card.stage.t)
 				wants.pop_front()
 	var film := _arg("film", "")
 	if film != "":
 		var f := FileAccess.open(film, FileAccess.WRITE)
+		var rec: AudioEffectRecord = null
+		if _arg("wav", "") != "":
+			rec = AudioEffectRecord.new()
+			AudioServer.add_bus_effect(AudioServer.get_bus_index("Clips"), rec)
+			rec.set_recording_active(true)
 		var n := 0
 		var loops := int(_arg("loops", "1"))
 		var left := [loops]
@@ -107,7 +117,7 @@ func _go() -> void:
 		var size := Vector2i.ZERO
 		while left[0] > 0:
 			await RenderingServer.frame_post_draw
-			var img := vp.get_texture().get_image()
+			var img := vp.get_texture().get_image().get_region(_cut)
 			img.convert(Image.FORMAT_RGB8)
 			size = img.get_size()
 			f.store_buffer(img.get_data())
@@ -121,6 +131,9 @@ func _go() -> void:
 				late += 1
 			await process_frame
 		f.close()
+		if rec != null:
+			rec.set_recording_active(false)
+			rec.get_recording().save_to_wav(_arg("wav", ""))
 		print("film %dx%d, %d frames, %d late, took %.2f s for %.2f s" % [size.x, size.y, n, late, (Time.get_ticks_usec() - began) / 1000000.0, n / FPS])
 		for l in _log:
 			print("sound %s %.3f" % [l[0], l[1]])
@@ -128,3 +141,4 @@ func _go() -> void:
 
 
 var _clock := 0.0
+var _cut := Rect2i()

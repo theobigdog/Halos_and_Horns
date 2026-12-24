@@ -1,17 +1,20 @@
-# The Tutorial's clips: which little stage plays each one (tutorial_stage.gd) and the words under it, which are also the
-# caption and what the voice says. One or two plain sentences a clip. The numbers in them come from skills.gd, so a tuned
-# skill or a Custom rule can't leave a wrong one behind. (Dec 23: a sample, one clip. All 24 go here.)
-#   Clips.lines("leap") -> ["Jump sky high, ...", "Wait for the top..."]
+# The Tutorial's cards: which little stage plays each one (tutorial_stage.gd) and the words under it, which are also the
+# caption and what the voice says. In character, and only what the key does: the rest is for the players to find out
+# (Ted, Dec 24). No numbers in them, so a tuned skill or a Custom rule can't make one wrong.
+#   Clips.lines("leap") -> ["With this, you jump sky high.", ...]
 extends RefCounted
 
 const Skills = preload("res://scripts/skills.gd")
+const PowerUps = preload("res://scripts/powerups.gd")
+const SkillPictures = preload("res://scripts/skill_pictures.gd")
 
-# "when": what is said beside the key. "voice": the recording, once there is one.
+const VOICES := "res://assets/tutorial/voice/"
+
+# "when": the small print beside the key.
 const CLIPS := {
-	"leap": {"stage": "res://scripts/tutorial_leap.gd", "voice": "res://assets/tutorial/voice/leap.ogg",
-		"when": "while you're in the air",
-		"lines": ["Jump sky high, then press the key in mid-air. You slam down and hurt every demon around you, hidden or not.",
-			"Wait for the top: from under {stomp_min} meters, nothing happens."]},
+	# ---- angels ----
+	"leap": {"when": "in the air",
+		"lines": ["With this, you jump sky high.", "Press the key in the air, and heaven comes down with you, hard, on every demon below."]},
 }
 
 
@@ -19,16 +22,41 @@ static func has(id: String) -> bool:
 	return CLIPS.has(id)
 
 
+static func is_skill(id: String) -> bool:
+	return Skills.SKILLS.has(id)
+
+
+static func team(id: String) -> String:
+	if is_skill(id):
+		return Skills.SKILLS[id]["team"]
+	return "angel" if id in PowerUps.ANGEL_KINDS else "demon"
+
+
+static func label(id: String) -> String:
+	return Skills.label(id) if is_skill(id) else PowerUps.LABELS.get(id, id)
+
+
+static func picture(home: Node, id: String) -> Texture2D:
+	return SkillPictures.of(home, id)
+
+
+# A clip's stage: scripts/tutorial_<id>.gd.
 static func stage(id: String) -> Node3D:
-	return load(CLIPS[id]["stage"]).new()
+	return load("res://scripts/tutorial_%s.gd" % id).new()
 
 
 static func lines(id: String) -> Array:
-	return (CLIPS[id]["lines"] as Array).map(func(l): return str(l).format(_numbers()))
+	return CLIPS[id]["lines"]
 
 
-static func _numbers() -> Dictionary:
-	return {"stomp_min": _plain(Skills.stomp_min_drop())}
+static func when(id: String) -> String:
+	var own: String = CLIPS[id].get("when", "")
+	var out := []
+	if own != "":
+		out.append(own)
+	if is_skill(id) and Skills.cooldown(id) > 0.0:
+		out.append("ready again after %s s" % _plain(Skills.cooldown(id)))
+	return "\n".join(out)
 
 
 # 3.0 as "3", 2.5 as "2.5"

@@ -26,6 +26,14 @@ const KINDS := ["hit_blast", "teleport", "fire_burst", "puddle", "powder", "powd
 		"stomp", "smite", "word", "neutralize", "neutralized", "struck"]
 
 static var _word_voice: AudioStreamWAV
+static var _shriek_voice: AudioStreamWAV
+
+
+# The Fear skill's shriek (main.gd's "fear" sound).
+static func shriek() -> AudioStreamWAV:
+	if _shriek_voice == null:
+		_shriek_voice = Sfx.voice([[260, 880, 0.12, 1.0, 0.0], [880, 640, 0.25, 1.0, 0.0], [640, 150, 0.45, 0.9, 0.0]], 0.28, 0.7, 0.08, 0.06)
+	return _shriek_voice
 
 
 static func show(on: Node, kind: String, args: Array) -> void:
