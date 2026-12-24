@@ -369,7 +369,7 @@ static func _frame(k: Dictionary, fr: Transform3D, x0: float, x1: float, rail: f
 	const PW := 0.125
 	var n := 0
 	if plate > 0.0:   # (the plate: a stout beam, its lower arris stopped with a chamfer)
-		var lo := -0.153 if absf(fr.basis.x.z) > 0.5 else -0.15   # (where two meet in a corner their undersides don't lie in one plane)
+		var lo := -0.156 if absf(fr.basis.x.z) > 0.5 else -0.15   # (where two meet in a corner their undersides don't lie in one plane)
 		_mould(k, "x_oak", at.call(x0, plate, 0.0), at.call(x1, plate, 0.0), z, Vector3.UP, [[0.0, lo], [PROUD + 0.004, lo], [PROUD + 0.018, lo + 0.016], [PROUD + 0.018, 0.0]], OAK_D, seed + 0.1)
 	for s: Array in o.get("skirt", [[x0, x1]]):
 		_mould(k, "x_oak", at.call(s[0], 0.0, 0.0), at.call(s[1], 0.0, 0.0), z, Vector3.UP, [[0.02, 0.0], [0.02, 0.125], [0.011, 0.139, 0.7], [0.0, 0.147]], OAK_D, seed + 1.3)
@@ -395,7 +395,8 @@ static func _frame(k: Dictionary, fr: Transform3D, x0: float, x1: float, rail: f
 		_bar(k, at.call(p[0], y0, PROUD * 0.5), at.call(p[0], top + 0.01, PROUD * 0.5), z, PW, PROUD, c, seed * 3.0 + n, {"skip": skip, "r": 0.009})
 		n += 1
 	for s: Array in o.get("rails", []):   # (the rail stands a hair less proud than the posts it is let into)
-		_bar(k, at.call(s[0], rail, (PROUD - 0.004) * 0.5), at.call(s[1], rail, (PROUD - 0.004) * 0.5), z, 0.10, PROUD - 0.004, OAK.lerp(OAK_D, 0.35), seed * 5.0 + n, {"skip": 4 + 16 + 32, "r": 0.007})
+		_bar(k, at.call(s[0], rail, (PROUD - 0.004) * 0.5), at.call(s[1], rail, (PROUD - 0.004) * 0.5), z, 0.10, PROUD - 0.004, OAK.lerp(OAK_D, 0.35), seed * 5.0 + n,
+				{"skip": 4 + (16 if float(s[0]) < x0 + 0.01 else 0) + (32 if float(s[1]) > x1 - 0.01 else 0), "r": 0.007})
 		n += 1
 	for s: Array in o.get("boards", []):   # (upright boards under the rail, a bead run down each joint)
 		var nb := maxi(1, roundi((float(s[1]) - float(s[0])) / 0.185))
@@ -508,16 +509,16 @@ static func _tv_walls(k: Dictionary, look: int) -> void:
 				"front":
 					var d0: float = X.call(TV.DOOR[0] + TV.DOOR[1] * 0.5 + 0.2)
 					var d1: float = X.call(TV.DOOR[0] - TV.DOOR[1] * 0.5 - 0.2)
-					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E]], "skirt": [[0.0, d0], [d1, L]], "rails": [[0.0, d0], [d1, L]], "boards": [[0.0, d0], [d1, L]]})
+					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E]], "skirt": [[0.0, d0], [d1, L]], "rails": _between(wins, 0.0, d0) + _between(wins, d1, L), "boards": [[0.0, d0], [d1, L]]})
 				"back":
 					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E]]})
 				"left":   # (u runs from the front wall back: a bay by the front window, then the stair, then the kitchen)
 					var s0: float = X.call(TV.ST_Z + 0.02)
-					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E]], "skirt": [[0.0, s0], [z0 + 0.12, L]], "rails": [[0.0, s0]], "boards": [[0.0, s0]]})
+					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E]], "skirt": [[0.0, s0], [z0 + 0.12, L]], "rails": _between(wins, 0.0, s0), "boards": [[0.0, s0]]})
 				"right":   # (from the back wall: the kitchen, the partition, the hearth)
 					var b0: float = X.call(TV.BREAST[2])
 					var b1: float = X.call(TV.BREAST[3])
-					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E], [z0 + E]], "skirt": [[0.0, z0 - 0.12], [z0, b0], [b1, L]], "rails": [[z0, b0], [b1, L]], "boards": [[z0, b0], [b1, L]]})
+					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E], [z0 + E]], "skirt": [[0.0, z0 - 0.12], [z0, b0], [b1, L]], "rails": [[z0 + 0.06, b0], [b1, L]], "boards": [[z0, b0], [b1, L]]})
 	# the partitions: the kitchen's (an opening at each end) ...
 	var x0: float = TV.SX1
 	var x1: float = TV.HW - TV.T
@@ -565,7 +566,7 @@ static func _between(wins: Array, x0: float, x1: float) -> Array:
 	hs.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
 	var x := x0
 	for h: Array in hs:
-		if float(h[0]) < x1:
+		if float(h[0]) < x1 and float(h[1]) > x0:
 			out.append([x, float(h[0]) - 0.1])
 			x = float(h[1]) + 0.1
 	out.append([x, x1])
@@ -674,7 +675,8 @@ static func _quoin(b: SW.Bag, foot: Vector3, u: Vector3, w: Vector3, long: float
 			var e: Array = cols[i]
 			var off: Vector3 = e[1]
 			if rw[1]:   # (its bed joints: as deep as the mortar)
-				off = [nu * -sink, nu * -sink, nu * -sink, (nu + nw) * -sink, nw * -sink, nw * -sink, nw * -sink][i]
+				var c := (r + sink) * 0.5 - 0.15 * absf(r - sink) - r * 0.32   # (the corner between them, never dished)
+				off = [nu * -sink, nu * -sink, nu * -sink, (u + w) * c, nw * -sink, nw * -sink, nw * -sink][i]
 			var y: float = rw[0] + dip * (0.0 if rw[1] else (1.0 if i < 3 else -1.0) * 0.3)
 			var n: Vector3 = e[2]
 			if rw[2] != 0.0:
@@ -822,7 +824,7 @@ static func _tv_beds(k: Dictionary, look: int) -> void:
 				var y0 := lerpf(0.0, 0.42, j * 0.5)
 				var zz := mid.z + f * ((c1.z - c0.z) * 0.5 - 0.012)
 				_bar(k, Vector3(c0.x, TV.F2 + y0 + 0.105, zz), Vector3(c1.x, TV.F2 + y0 + 0.105, zz), Vector3(0, 0, f), 0.208, 0.024, OAK.darkened(0.08 * j), sd + 30.0 + j + f, {"skip": 4, "r": 0.004})
-				var xx := mid.x + f * ((c1.x - c0.x) * 0.5 - 0.0138)
+				var xx := mid.x + f * ((c1.x - c0.x) * 0.5 - 0.0158)
 				_bar(k, Vector3(xx, TV.F2 + y0 + 0.105, c0.z + 0.02), Vector3(xx, TV.F2 + y0 + 0.105, c1.z - 0.02), Vector3(f, 0, 0), 0.206, 0.0235, OAK.darkened(0.1 - 0.06 * j), sd + 40.0 + j + f, {"skip": 4 + 48, "r": 0.004})
 		_bar(k, Vector3(c0.x - 0.01, TV.F2 + 0.46, mid.z), Vector3(c1.x + 0.01, TV.F2 + 0.46, mid.z), Vector3.UP, c1.z - c0.z + 0.02, 0.08, OAK_D, sd + 50.0, {"r": 0.012, "seg": 2})
 
@@ -1150,8 +1152,8 @@ static func chapel(root: Node3D) -> void:
 		for z: float in [2.6, 1.3, 0.0, -1.3]:
 			for sx: float in [-1.0, 1.0]:
 				_pew(k, z, sx, z * 3.0 + sx + 20.0)
-		_ch_font(k)
-		var g := {}
+		var g := {}   # (the water: its own mesh, so no grime lies on it)
+		_ch_font(k, g)
 		_ch_stream(g)
 		_chapel = [_mesh(k), _mesh(g)]
 	_put(root, _chapel[0])
@@ -1209,17 +1211,17 @@ static func _pew(k: Dictionary, z: float, sx: float, seed: float) -> void:
 	for f: float in [-1.0, 1.0]:
 		var n := Vector3(0, 0, f)
 		var zz := 0.24 + f * 0.024
-		var pn := [at.call(x0, 0.403 if f > 0.0 else 0.47, zz), at.call(x1, 0.403 if f > 0.0 else 0.47, zz), at.call(x1, 0.93, zz), at.call(x0, 0.93, zz)]
+		var pn := [at.call(x0, 0.4045 if f > 0.0 else 0.47, zz), at.call(x1, 0.4045 if f > 0.0 else 0.47, zz), at.call(x1, 0.93, zz), at.call(x0, 0.93, zz)]
 		_flat(k, "h_wood", pn, n, Vector3.RIGHT, _c(PEW.lightened(0.04), 1.0), fposmod(seed * 0.21 + f * 0.1, 0.98))
 		_bar(k, at.call(x0, 0.445 if f > 0.0 else 0.515, 0.24 + f * 0.029), at.call(x1, 0.445 if f > 0.0 else 0.515, 0.24 + f * 0.029), n, 0.09, 0.012, PEW_D, seed + 7.0 + f, {"bucket": "h_wood", "skip": 52, "r": 0.004})
 		for i in 5:
 			var x := lerpf(x0 + 0.045, x1 - 0.045, i / 4.0)
 			_bar(k, at.call(x, 0.4903 if f > 0.0 else 0.5603, 0.24 + f * 0.0285), at.call(x, 0.9147, 0.24 + f * 0.0285), n, 0.09, 0.012, PEW_D.lerp(PEW, _h(i, seed)), seed + 9.0 + i + f * 20.0, {"bucket": "h_wood", "skip": 52, "r": 0.004})
-	_flat(k, "h_wood", [at.call(x0, 0.403, 0.216), at.call(x1, 0.403, 0.216), at.call(x1, 0.403, 0.264), at.call(x0, 0.403, 0.264)], Vector3.DOWN, Vector3.RIGHT, _c(PEW_D, 1.0), 0.2)
+	_flat(k, "h_wood", [at.call(x0, 0.4045, 0.216), at.call(x1, 0.4045, 0.216), at.call(x1, 0.4045, 0.264), at.call(x0, 0.4045, 0.264)], Vector3.DOWN, Vector3.RIGHT, _c(PEW_D, 1.0), 0.2)
 
 
 # The font: a round-headed slab with a molded border, a gadrooned basin on a turned stem, a stepped foot; still water in it.
-static func _ch_font(k: Dictionary) -> void:
+static func _ch_font(k: Dictionary, wet: Dictionary) -> void:
 	var o := Vector3(-3.25, 0.0, 4.85)
 	const F := CH_FLOOR
 	# the slab: its face at 0.07 from the wall (the gilded halo and spout are fixed to it: chapel_dress.gd)
@@ -1260,7 +1262,7 @@ static func _ch_font(k: Dictionary) -> void:
 	_turn(k, "i_marble", Transform3D(Basis(), o + Vector3(0.39, F + 0.1, 0)), [[0.172, 0.0, 0.7], [0.176, 0.02, 0.0], [0.168, 0.042, 0.0], [0.142, 0.05, 0.8], [0.138, 0.062, 0.8], [0.146, 0.074, 0.0], [0.136, 0.088, 0.3], [0.112, 0.105, 0.9], [0.1, 0.2, 1.0], [0.104, 0.31, 1.0], [0.124, 0.355, 0.8], [0.146, 0.37, 0.0], [0.146, 0.385, 0.0], [0.13, 0.395, 0.7], [0.106, 0.402], [0.1, 0.43], [0.118, 0.49, 0.6], [0.17, 0.60]], 20, MARBLE.darkened(0.03), 0.71, {"dirt": 0.1})
 	_tier(k, "i_marble", o + Vector3(0.39, F, 0), Basis(), 0.29, 0.3, [[0.0, 0.0], [0.0, 0.05, 0.4], [0.006, 0.058, 0.0], [0.03, 0.06, 0.6], [0.034, 0.066], [0.034, 0.092, 0.4], [0.042, 0.1, 0.0]], MARBLE.darkened(0.06), 0.53, {"dirt": func(y: float) -> float: return 0.6 - y * 5.0})
 	# the water: level, over the pale bowl
-	var wb := _b(k, "i_marble", 1.0)
+	var wb := _b(wet, "i_marble", 1.0)
 	var sp := Vector3(0.275, 0.0, 0.0)   # (where the spout lets go: chapel_dress.gd)
 	var wat := func(i: int, r: float) -> Array:
 		var p: Array = plan.call(i, r, 0.0)
@@ -1336,7 +1338,8 @@ static func _curb(k: Dictionary, c: Vector3, col: Color, lean: bool, seed: float
 		var through := s % 2 == 0
 		var way: Vector3 = [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT][s]
 		var along: Vector3 = [Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT, Vector3.BACK][s]
-		var half := 0.9 if through else 0.78
+		var half := 0.9 if through else (0.803 if lean else 0.78)   # (let into its neighbors, where its own ends aren't drawn)
+		var mw := 0.836 if lean and not through else 0.84   # (their outer faces a hair behind the others' ends)
 		var m := 3
 		var at := -half
 		for i in m:
@@ -1346,7 +1349,7 @@ static func _curb(k: Dictionary, c: Vector3, col: Color, lean: bool, seed: float
 			var a := at + (0.0 if e0 else 0.003)
 			var z := at + u - (0.0 if e1 or (i == m - 1) else 0.003)
 			var ho := (z - a) * 0.5
-			var mid := c + way * 0.84 + along * (a + z) * 0.5
+			var mid := c + way * mw + along * (a + z) * 0.5
 			var ends := 2 if e1 else 0
 			ends |= 8 if e0 else 0
 			var hue := _wave(seed * 3.0 + s * 7.0 + i * 2.3) * 0.05
@@ -1355,7 +1358,7 @@ static func _curb(k: Dictionary, c: Vector3, col: Color, lean: bool, seed: float
 					{"sides": (5 | ends) if lean else 15, "dirt": func(y: float) -> float: return clampf(0.8 - y * 2.6, 0.0, 0.8), "lies": 0.62 if crust > 0.0 else (0.46 if lean else 0.12), "kind": crust})
 			at += u
 		# (what the joints show)
-		_mould(k, "i_stone", c + along * -(half - 0.004), c + along * (half - 0.004), way, Vector3.UP, [[0.892, 0.0], [0.892, 0.306], [0.788, 0.306], [0.788, 0.24]], col.darkened(0.45), seed + s, {"kind": 2.0, "uv": Vector2(0.6, 0.0)})
+		_mould(k, "i_stone", c + along * -(half - 0.004), c + along * (half - 0.004), way, Vector3.UP, [[mw + (0.0566 if lean else 0.052), 0.0], [mw + (0.0566 if lean else 0.052), 0.306], [0.788, 0.306], [0.788, 0.24]], col.darkened(0.45), seed + s, {"kind": 2.0, "uv": Vector2(0.6, 0.0)})
 
 
 # The soil in it, up to the edging, raked into three low ridges.
@@ -1537,7 +1540,7 @@ static func _herb(k: Dictionary, what: String, p: Vector3, s: float, sort: int, 
 				var f := p + d * 0.025
 				var x := w.cross(Vector3.RIGHT).normalized()
 				_leaf(lf, f, f + w * L * 0.6, f + w * L, 0.004, 0.005, _c(tone.call(Color("#6d5a40"), i), 0.0), 0.3)
-				var n := int(20 * many)
+				var n := int(17.5 * many)
 				for j in n:   # (needles, up the sprig and round it)
 					var t := lerpf(0.12, 1.0, float(j) / (n - 1))
 					var e := (x.rotated(w, j * 2.4) + w * lerpf(0.55, 1.6, t)).normalized()
@@ -1679,7 +1682,7 @@ static func _slope(k: Dictionary, at: Vector3, w: float, deep: float, rise: floa
 		var z := lerpf(-S, S, (i + 0.5) / 3.0)
 		_bar(k, c + bas * Vector3(-u - 0.01, 0, z), c + bas * Vector3(u + 0.01, 0, z), bas.y, 2.0 * S / 3.0 - 0.0015, 0.034, col.lightened(0.05 * _h(i, seed)), seed + i * 2.7, {"bucket": "h_wood", "skip": 48, "r": 0.004})
 	for s: float in [-1.0, 1.0]:
-		_bar(k, c + bas * Vector3(s * (u + 0.0275), 0.001, -S - 0.004), c + bas * Vector3(s * (u + 0.0275), 0.001, S), bas.y, 0.055, 0.042, col.darkened(0.12), seed + 9.0 + s, {"bucket": "h_wood", "r": 0.007})
+		_bar(k, c + bas * Vector3(s * (u + 0.0275), 0.0, -S - 0.004), c + bas * Vector3(s * (u + 0.0275), 0.0, S), bas.y, 0.055, 0.046, col.darkened(0.12), seed + 9.0 + s, {"bucket": "h_wood", "r": 0.007})
 	# the box under it: front, back, and two sides that follow the slope
 	var hz := deep * 0.4
 	var hx := w * 0.5 - 0.04
@@ -1740,7 +1743,13 @@ static func _tomb(k: Dictionary, CC, col: Color, crust: float) -> void:
 		_tier(k, "i_stone", put.call(0.0, 0.80, 0.0), lay, half, 0.06, step, col, 8.9 + s, {"kind": crust, "dirt": func(_y: float) -> float: return 0.1})
 		for u: float in ([-1.105, -0.375, 0.375, 1.105] if long else [-0.425, 0.425]):
 			_tier(k, "i_stone", put.call(u, 0.5, 0.0), lay, 0.045 if absf(u) > 0.4 else 0.05, 0.2385, step, col.lightened(0.02), 11.0 + s * 3.0 + u, {"kind": crust, "dirt": func(_y: float) -> float: return 0.2})
-		if not long:   # (a roundel; the skull's cut back lies on it)
+		if long:   # (the back of the corner block, past the end's ground)
+			for e: float in [-1.0, 1.0]:
+				var q := []
+				for p: Vector2 in [Vector2(1.105, Y0), Vector2(1.15, Y0), Vector2(1.15, Y1), Vector2(1.105, Y1)]:
+					q.append([put.call(e * p.x, p.y, 0.0), -n, _c(col, 0.8), Vector2(0.4, 0.0)])
+				b.quad(I, q[0], q[1], q[2], q[3], 5.3 + s)
+		else:   # (a roundel; the skull's cut back lies on it)
 			_turn(k, "i_stone", Transform3D(lay, put.call(0.0, 0.565, 0.0)), [[0.205, 0.0, 0.9], [0.205, 0.012, 0.4], [0.192, 0.026, 0.0], [0.176, 0.026, 0.2], [0.168, 0.016, 0.9], [0.158, 0.016, 0.9], [0.148, 0.0385, 0.1], [0.0, 0.0385]], 20, col.lightened(0.02), 13.0 + s, {"kind": crust, "dirt": 0.25})
 			for sx: float in [-1.0, 1.0]:   # (a leaf in each upper corner)
 				_turn(k, "i_stone", Transform3D(Basis(lay.x, lay.y * 0.7, lay.z), put.call(sx * 0.33, 0.35, 0.0)), [[0.04, 0.0, 0.9], [0.034, 0.018, 0.2], [0.018, 0.03, 0.1], [0.0, 0.034, 0.1]], 8, col, 2.0, {"kind": crust, "dirt": 0.2})
@@ -1767,8 +1776,8 @@ static func _tomb(k: Dictionary, CC, col: Color, crust: float) -> void:
 	for s in 4:
 		var n: Vector3 = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD][s]
 		var side := n.cross(Vector3.UP) * -1.0
-		var a := 1.116 if s < 2 else IN
-		var d := IN if s < 2 else 1.116
+		var a := 1.1125 if s < 2 else IN
+		var d := IN if s < 2 else 1.1125
 		var ia := 1.07 if s < 2 else 0.42
 		var id := 0.42 if s < 2 else 1.07
 		var rim := func(u: float, dd: float, y: float, nn: Vector3, dirt: float) -> Array: return [S + side * u + n * dd + Vector3.UP * y, nn, _c(col, 0.5), Vector2(dirt, 0.1)]
