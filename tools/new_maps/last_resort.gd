@@ -57,7 +57,7 @@ func _initialize() -> void:
 	for i in 180:
 		var a := TAU * i / 180.0
 		line.append(minf(shore(a) + WADE, (HALF - 0.4) / maxf(absf(cos(a)), absf(sin(a)))) / HALF)
-	k = load("res://tools/new_maps/kit.gd").new("The Last Resort", HALF, 21, {"time": "day", "weather": "clear", "backdrop": "ocean",
+	k = load("res://tools/new_maps/kit.gd").new("The Last Resort", HALF, 21, {"time": "day", "weather": "sunny_cloudy", "backdrop": "ocean", "sky": "high_noon",
 			"ground_color": "#e8d3a0", "wall_color": "#e8d3a0", "outline": line})
 	k.floors = func(x, z): return SAND if out(x, z) < -0.2 else SEA
 	sea()

@@ -95,7 +95,7 @@ func _initialize() -> void:
 	var line := []
 	for i in 96:
 		line.append(R / HALF)
-	k = load("res://tools/new_maps/kit.gd").new("Cloud Nine", HALF, 9, {"time": "day", "weather": "sunny_cloudy", "backdrop": "island",
+	k = load("res://tools/new_maps/kit.gd").new("Cloud Nine", HALF, 9, {"time": "day", "weather": "sunny_cloudy", "backdrop": "island", "sky": "gold_morning",
 			"ground_color": "#ffffff", "wall_color": "#f4f1ea", "outline": line})
 	k.floors = floor_y
 	grounds()

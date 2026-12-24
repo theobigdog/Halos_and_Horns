@@ -1376,6 +1376,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.set_time_of_day(map_data["time"])
 	graphics.snowed = map_data.get("snowed", false)
+	graphics.sky = map_data.get("sky", "")
 	graphics.set_weather(map_data["weather"])
 	if graphics.snowed:
 		graphics.SnowedLook.cover(world_root)

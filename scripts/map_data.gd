@@ -424,6 +424,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 		m["outline"] = outline
 	if typeof(raw.get("snowed")) == TYPE_BOOL and raw["snowed"] and m["weather"] == "snow":
 		m["snowed"] = true   # its snow has already settled (Dec 23: snowed_look.gd); left out = it builds up over 3 minutes
+	if typeof(raw.get("sky")) == TYPE_STRING and raw["sky"] in SKIES:
+		m["sky"] = raw["sky"]   # a day sky of its own (Dec 23: bright_days.gd); left out = the usual lavender
 	# hills under the map (terrain.gd: Ted, Dec 2). {} = flat
 	m["terrain"] = {}
 	var ter = raw.get("terrain")
@@ -773,9 +775,10 @@ static func too_big(half: float) -> String:
 	return "This map is %d m across. Over %d m makes for long, empty hunts: try a smaller Size." % [roundi(half * 2.0), roundi(BIG_HALF * 2.0)]
 
 
-const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "snowed", "cycle", "backdrop", "terrain", "outline"]
+const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "snowed", "sky", "cycle", "backdrop", "terrain", "outline"]
 const TIMES := ["day", "dusk", "night"]
 const WEATHERS := ["clear", "sunny_cloudy", "cloudy", "fog", "snow", "rain"]
+const SKIES := ["gold_morning", "high_noon"]   # (bright_days.gd has their colors and names)
 const BACKDROPS := ["none", "hills", "ocean", "mountains", "city", "rainbow", "island", "hellscape", "battleground", "ash_day", "lava_swamp"]   # (backdrop.gd; new kinds go last)
 const CYCLES := [0, 5, 10, 20, 30]    # minutes for a whole day/night cycle (0: off)
 const LOOKS := 8                      # a structure's look: models.gd LOOK_NAMES
@@ -787,6 +790,8 @@ static func clean_setting(key, value):
 		return null
 	if key == "snowed":   # (clean() keeps it with the weather it goes with)
 		return typeof(value) == TYPE_BOOL and value
+	if key == "sky":
+		return value if typeof(value) == TYPE_STRING and value in SKIES else ""   # ("": the usual sky)
 	return clean({key: value, "pieces": []}).get(key, [])   # ([]: no outline, a square map)
 
 
