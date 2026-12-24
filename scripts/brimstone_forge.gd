@@ -31,6 +31,7 @@ const Smithy = preload("res://scripts/village_smithy.gd")
 const K = preload("res://scripts/house_kit.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const F2 = preload("res://scripts/finish2_b11.gd")   # (the anvil, the hearth's lining, the horns, the charred timbers)
 
 const HCX := -1.1            # the hall's middle (x); the yard is on its right
 const HW := 5.5
@@ -71,7 +72,7 @@ static func pal(look: int) -> Dictionary:
 	match look:
 		1:
 			return {"stone": Color(0.33, 0.15, 0.11), "dress": Color(0.4, 0.2, 0.15), "roof": Color(0.22, 0.13, 0.11), "floor": Color(0.3, 0.2, 0.17),
-				"horn": Color(0.11, 0.095, 0.09), "horn_tip": Color(0.5, 0.15, 0.09), "deco": "iron", "deco_col": Color(0.14, 0.12, 0.11), "yard": Color(6.0, 4.6, 1.2), "holy": false,
+				"horn": Color(0.11, 0.095, 0.09), "horn_tip": Color(0.5, 0.15, 0.09), "horn_burnt": 0.0, "deco": "iron", "deco_col": Color(0.14, 0.12, 0.11), "yard": Color(6.0, 4.6, 1.2), "holy": false,
 				"truss": Color(0.15, 0.13, 0.12), "fire": Color(1.0, 0.5, 0.22), "fill": Color(1.0, 0.76, 0.58)}
 		2:
 			return {"stone": Color(0.87, 0.85, 0.81), "dress": Color(0.93, 0.91, 0.86), "roof": Color(0.55, 0.67, 0.83), "floor": Color(0.84, 0.82, 0.78),
@@ -82,7 +83,7 @@ static func pal(look: int) -> Dictionary:
 				"horn": Color(0.9, 0.75, 0.35), "horn_tip": Color(0.9, 0.75, 0.35), "deco": "gold", "deco_col": Color(0.92, 0.74, 0.32), "yard": Color(9.0, 7.6, 4.8), "holy": true,
 				"truss": Color(0.7, 0.55, 0.4), "fire": Color(1.0, 0.8, 0.5), "fill": Color(1.0, 0.92, 0.8)}
 	return {"stone": Color(0.155, 0.148, 0.146), "dress": Color(0.22, 0.21, 0.2), "roof": Color(0.19, 0.19, 0.22), "floor": Color(0.29, 0.27, 0.26),
-		"horn": Color(0.76, 0.69, 0.53), "horn_tip": Color(0.1, 0.085, 0.08), "deco": "iron", "deco_col": Color(0.13, 0.125, 0.12), "yard": Color(5.8, 4.8, 1.3), "holy": false,
+		"horn": Color(0.76, 0.69, 0.53), "horn_tip": Color(0.1, 0.085, 0.08), "horn_burnt": 1.0, "deco": "iron", "deco_col": Color(0.13, 0.125, 0.12), "yard": Color(5.8, 4.8, 1.3), "holy": false,
 		"truss": Color(0.14, 0.13, 0.13), "fire": Color(1.0, 0.5, 0.22), "fill": Color(1.0, 0.78, 0.6)}
 
 
@@ -173,22 +174,19 @@ static func build(b, look: int, HB) -> void:
 	b.solid(Vector3(ANVIL.x - 0.29, FY + 0.87, ANVIL.z - 0.11), Vector3(ANVIL.x + 0.6, FY + 1.01, ANVIL.z + 0.11))
 	b.solid(Vector3(TROUGH.x - 0.78, FY, TROUGH.z - 0.34), Vector3(TROUGH.x + 0.78, FY + 0.6, TROUGH.z + 0.34))
 	b.solid(Vector3(BELLOWS.x, BELLOWS.y - 0.06, BELLOWS.z - 0.34), Vector3(BELLOWS.x + 1.15, BELLOWS.y + 0.3, BELLOWS.z + 0.34))
-	# the trusses and the bellows' beam: iron (oak in the holy looks), drawn here, solid (props hide up there)
-	var tm: int = HB.TIMBER if pl["holy"] else HB.IRON
+	# the trusses and the bellows' beam, solid (props hide up there): oak in the holy looks, drawn here; charred in the others (_fine)
+	var tm: int = HB.TIMBER if pl["holy"] else -1
 	var tc: Color = pl["truss"]
 	for x: float in TRUSS_X:
 		_bar(b, tm, Vector3(x - 0.1, e - 0.02, -HD + T - 0.1), Vector3(x + 0.1, e + 0.18, HD - 0.45), tc)
 		_bar(b, tm, Vector3(x - 0.08, e + 0.18, -0.2), Vector3(x + 0.08, roof_under(0.2) - 0.02, 0.2), tc)
-		for s: float in [-1.0, 1.0]:
-			# (the rafters stop inside the king post: their square-cut tops crossed over the ridge and shared a plane)
-			var lo := Vector3(x, roof_under(3.55), 3.55 * s)
-			var hi := Vector3(x, roof_under(0.2), 0.2 * s)
-			var along := (hi - lo).normalized()
-			var a := -absf(along.z)
-			var down := Vector3(0, a, -a * along.y / along.z).normalized()   # (square to the roof, pointing down)
-			var c := (lo + hi) * 0.5 + down * 0.12
-			b.box(tm, c, Vector3(0.12, 0.2, lo.distance_to(hi)), tc, true, _rafter_basis(along, down))
-	_bar(b, tm, Vector3(HCX + 1.2, BEAM_Y - 0.08, BELLOWS.z - 0.06), Vector3(HX1 - T + 0.05, BEAM_Y + 0.08, BELLOWS.z + 0.06), tc)
+		for r: Array in _rafters(x):
+			if tm < 0:
+				b.cbox(r[0], r[1], r[2])
+			else:
+				b.box(tm, r[0], r[1], tc, true, r[2])
+	var bb := _bellows_beam()
+	_bar(b, tm, bb[0], bb[1], tc)
 	# the racks' bars (thin, but solid: things hang and stand on them)
 	for r: Array in _racks():
 		b.solid(Vector3(r[0] - 0.02, float(r[3]) - 0.02, r[1]), Vector3(r[0] + 0.02, float(r[3]) + 0.02, r[2]))
@@ -201,8 +199,27 @@ static func build(b, look: int, HB) -> void:
 
 # A bar between two corners: looks-only and a box to bump into (the builder's timber, any material).
 static func _bar(b, m: int, p0: Vector3, p1: Vector3, col: Color) -> void:
-	b.ab(m, p0, p1, col, false)
+	if m >= 0:   # (under 0: drawn elsewhere)
+		b.ab(m, p0, p1, col, false)
 	b.solid(p0, p1)
+
+
+# A truss's two rafters: [middle, size, basis].
+static func _rafters(x: float) -> Array:
+	var out := []
+	for s: float in [-1.0, 1.0]:
+		# (the rafters stop inside the king post: their square-cut tops crossed over the ridge and shared a plane)
+		var lo := Vector3(x, roof_under(3.55), 3.55 * s)
+		var hi := Vector3(x, roof_under(0.2), 0.2 * s)
+		var along := (hi - lo).normalized()
+		var a := -absf(along.z)
+		var down := Vector3(0, a, -a * along.y / along.z).normalized()   # (square to the roof, pointing down)
+		out.append([(lo + hi) * 0.5 + down * 0.12, Vector3(0.12, 0.2, lo.distance_to(hi)), _rafter_basis(along, down)])
+	return out
+
+
+static func _bellows_beam() -> Array:
+	return [Vector3(HCX + 1.2, BEAM_Y - 0.08, BELLOWS.z - 0.06), Vector3(HX1 - T + 0.05, BEAM_Y + 0.08, BELLOWS.z + 0.06)]
 
 
 static func _rafter_basis(along: Vector3, down: Vector3) -> Basis:
@@ -272,7 +289,7 @@ static func dress(root: Node3D, look: int) -> void:
 		_bunker(kv, pl, rng)
 		_yard(kv, pl, rng)
 		var fire: ArrayMesh = (ku["fb_fire"] as SurfaceTool).commit()
-		_cache[look] = [RV._finish(kv), fire]
+		_cache[look] = [RV._finish(kv), fire, F2.mesh(_fine(pl))]
 	var made: Array = _cache[look]
 	for e: Array in made[0]:
 		var mi := MeshInstance3D.new()
@@ -283,6 +300,7 @@ static func dress(root: Node3D, look: int) -> void:
 		if e[0] in ["gold", "coal", "fb_lava", "fb_holy"]:
 			mi.set_meta("no_grime", true)
 		root.add_child(mi)
+	root.add_child(F2.node(made[2], "ForgeFine"))
 	var fm := MeshInstance3D.new()
 	fm.name = "ForgeFire"
 	fm.mesh = made[1]
@@ -293,6 +311,34 @@ static func dress(root: Node3D, look: int) -> void:
 	K.light(root, Vector3(HCX, 1.5, -2.0), pl["fire"], 1.2, 7.0)
 	K.light(root, Vector3(HCX, 3.2, 1.3), pl["fill"], 0.45, 8.0)
 	K.light(root, TROUGH + Vector3(0, 0.95, 0), Color(1.0, 0.4, 0.14) if not pl["holy"] else Color(0.85, 0.92, 1.0), 0.3, 2.6)
+
+
+# What finish2_b11.gd makes: the anvil on its block, the hearth's lining and fireback, the hood's horns, the trusses.
+static func _fine(pl: Dictionary) -> Dictionary:
+	var k := {}
+	var holy: bool = pl["holy"]
+	F2.anvil(k, ANVIL + Vector3(0, 0.55, 0), Vector3(0.72, 0.55, 0.6))
+	var throat := []
+	for y: float in [1.85, HOOD_Y0, HOOD_Y1 - 0.12]:
+		throat.append([_hood_x(y) - (0.05 if y > 2.0 else 0.0), y - HEARTH_TOP, _hood_z(y) - 0.17 + HD - T])
+	F2.hearth(k, Vector3(HCX, HEARTH_TOP, -HD + T), 1.3, float(HEARTH[2]) + HD - T, 1.85 - HEARTH_TOP, throat, holy)
+	if not holy:
+		var n := Vector3(0, 0.65, 2.3).normalized()
+		for s: float in [-1.0, 1.0]:
+			var root := Vector3(HCX + s * 0.85, 3.25, _hood_z(3.25))
+			var ctl := [root + n * 0.06, root + Vector3(s * 0.55, -0.05, 0.4), root + Vector3(s * 1.35, 0.25, 0.55), root + Vector3(s * 1.3, 1.3, 0.75)]
+			F2.horn(k, ctl, 0.22, pl["horn"], pl["horn_tip"], pl["horn_burnt"], 0.35 + s * 0.12)
+			var at := func(t: float) -> Vector3: return (ctl[0] as Vector3).bezier_interpolate(ctl[1], ctl[2], ctl[3], t)
+			F2.horn_cup(k, root, n, at.call(0.16), ((at.call(0.18) as Vector3) - at.call(0.14)).normalized(), 0.2, 0.29)
+	var e := eave()
+	var list := []
+	var rafters := []
+	for x: float in TRUSS_X:
+		list.append([x, e - 0.02, -HD + T - 0.1, HD - 0.45, roof_under(0.2) - 0.02])
+		for r: Array in _rafters(x):
+			rafters.append([Transform3D(r[2], r[0]), (r[1] as Vector3).z])
+	F2.trusses(k, list, rafters, _bellows_beam(), not holy, pl["truss"])
+	return k
 
 
 # The walls, gables, piers, posts, lintel and roof.
@@ -376,8 +422,6 @@ static func _hearth(kv: Dictionary, ku: Dictionary, pl: Dictionary, rng: RandomN
 	for s: float in [-1.0, 1.0]:
 		_blk(st, minf(HCX + s * 1.3, HCX + s * hx), maxf(HCX + s * 1.3, HCX + s * hx), hz0, hz1, HEARTH_TOP, 1.85, dr.darkened(0.03))
 	_blk(st, HCX - 1.68, HCX + 1.68, hz1 - 0.1, hz1 + 0.08, 1.85, 2.18, dr, true)
-	# the fireback: an iron plate on the back wall behind the fire
-	P.hbox(RV._s(kv, "iron"), Vector3(HCX, (HEARTH_TOP + 1.84) * 0.5, -HD + T + 0.015), Vector3(2.4, 1.84 - HEARTH_TOP, 0.03), Color(0.09, 0.085, 0.08))
 	# the fire: the smithy's coals, flame cards rising from them
 	Smithy.coal_bed(kv, Vector3(HCX, HEARTH_TOP, -2.72), 0.62, 0.44, 0.17, rng, 170)
 	var hot := 1.0 if pl["holy"] else 0.0
@@ -407,71 +451,6 @@ static func _hearth(kv: Dictionary, ku: Dictionary, pl: Dictionary, rng: RandomN
 	var n := Vector3(0, 0.65, 2.3).normalized()
 	if pl["holy"]:
 		_sun(kv, Vector3(HCX, 3.2, _hood_z(3.2)), n, pl)
-	else:
-		for s: float in [-1.0, 1.0]:
-			_horn(kv, Vector3(HCX + s * 0.85, 3.25, _hood_z(3.25)), n, s, pl["horn"], pl["horn_tip"])
-
-
-# A horn out of the hood's front face at `root` (n: the face's outward normal), sweeping out to side s, then up.
-static func _horn(kv: Dictionary, root: Vector3, n: Vector3, s: float, col: Color, tip_col: Color) -> void:
-	var ctl := [root + n * 0.06, root + Vector3(s * 0.55, -0.05, 0.4), root + Vector3(s * 1.35, 0.25, 0.55), root + Vector3(s * 1.3, 1.3, 0.75)]
-	var pts := [root - n * 0.11]
-	var radii := [0.0]
-	var cols := [col]
-	var N := 40
-	for i in N + 1:
-		var t := float(i) / N
-		var u := 1.0 - t
-		var p: Vector3 = ctl[0] * u * u * u + ctl[1] * 3.0 * u * u * t + ctl[2] * 3.0 * u * t * t + ctl[3] * t * t * t
-		pts.append(p)
-		var rib := sin(t * 46.0) * (1.0 - t)   # (growth rings, fading toward the smooth tip)
-		radii.append(0.22 * pow(1.0 - t, 0.8) * (1.0 + 0.07 * rib) if i < N else 0.0)
-		cols.append(col.lerp(tip_col, smoothstep(0.35, 0.95, t)).darkened(0.12 * maxf(-rib, 0.0)))
-	_tube_c(RV._s(kv, "paint"), pts, radii, cols, 10)
-	# an iron collar where it leaves the stone
-	var c: Vector3 = pts[2]
-	var ax: Vector3 = ((pts[3] as Vector3) - (pts[1] as Vector3)).normalized()
-	var u1 := ax.cross(Vector3.UP).normalized()
-	var u2 := ax.cross(u1)
-	var ring := P.arc(c, u1, u2, float(radii[2]) + 0.02, 0.0, TAU, 14)
-	P.tube(RV._s(kv, "iron"), ring, 0.028, Color(0.12, 0.11, 0.1), 6)
-
-
-# CP._tube with a colour per ring (Smithy._tri3 shades between them).
-static func _tube_c(st: SurfaceTool, pts: Array, radii: Array, cols: Array, sides: int) -> void:
-	var n := pts.size()
-	var rings := []
-	var side := Vector3.RIGHT
-	for i in n:
-		var t: Vector3
-		if i == 0:
-			t = ((pts[1] as Vector3) - (pts[0] as Vector3)).normalized()
-		elif i == n - 1:
-			t = ((pts[i] as Vector3) - (pts[i - 1] as Vector3)).normalized()
-		else:
-			t = ((pts[i + 1] as Vector3) - (pts[i - 1] as Vector3)).normalized()
-		side = side - t * side.dot(t)
-		if side.length() < 0.01:
-			side = t.cross(Vector3.FORWARD)
-		side = side.normalized()
-		var up := t.cross(side)
-		var ring := []
-		for j in sides:
-			var a := TAU * j / sides
-			ring.append((pts[i] as Vector3) + (side * cos(a) + up * sin(a)) * float(radii[i]))
-		rings.append(ring)
-	P.grp(st)
-	for i in n - 1:
-		var mid: Vector3 = ((pts[i] as Vector3) + (pts[i + 1] as Vector3)) * 0.5
-		for j in sides:
-			var a: Vector3 = rings[i][j]
-			var b: Vector3 = rings[i + 1][j]
-			var c: Vector3 = rings[i + 1][(j + 1) % sides]
-			var d: Vector3 = rings[i][(j + 1) % sides]
-			var o := (a + c) * 0.5 - mid
-			Smithy._tri3(st, a, b, c, cols[i], cols[i + 1], cols[i + 1], o)
-			Smithy._tri3(st, a, c, d, cols[i], cols[i + 1], cols[i], o)
-	P.grp0(st)
 
 
 # A gilded sun on the hood's face: a disc and sixteen rays, long and short.
@@ -605,15 +584,6 @@ static func _anvil(kv: Dictionary, pl: Dictionary) -> void:
 			RV._sheet(gd, [face + d * 0.03 + sd * 0.02 + Vector3(0, 0, 0.018), face + d * 0.085 + Vector3(0, 0, 0.018), face + d * 0.03 - sd * 0.02 + Vector3(0, 0, 0.018)], 0.022, gc, Vector3.BACK)
 	else:
 		_skull(kv, face, dc.lightened(0.05))
-	# the anvil: foot, waist, face and horn (pointing +x)
-	var ir := RV._s(kv, "iron")
-	var ic := Color(0.16, 0.16, 0.17)
-	var ay := FY + 0.55
-	P.hbox(ir, AC + Vector3(0, ay - FY + 0.08, 0), Vector3(0.38, 0.16, 0.3), ic)
-	P.hbox(ir, AC + Vector3(0, ay - FY + 0.24, 0), Vector3(0.22, 0.16, 0.16), ic)
-	P.hbox(ir, AC + Vector3(0.02, ay - FY + 0.39, 0), Vector3(0.62, 0.14, 0.22), ic.lightened(0.15))
-	P.into(ir, Transform3D(Basis(Vector3.BACK, -PI * 0.5), AC + Vector3(0.3, ay - FY + 0.4, 0)), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0, 0.0, ic], [0.066, 0.0], [0.062, 0.05], [0.05, 0.15], [0.028, 0.29], [0.0, 0.37]], Vector3.ZERO, 10))
 
 
 # A skull in relief on a face looking +z (c: the face's point behind its middle): the brow and cranium half sunk in the
