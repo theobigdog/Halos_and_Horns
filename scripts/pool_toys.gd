@@ -498,7 +498,7 @@ static func _ball(k: Dictionary, look: String) -> void:
 			var lat := lerpf(cap - deg_to_rad(2.2), PI * 0.5, m / 6.0)
 			var a := TAU * (j % 36) / 36.0
 			var r := BALL_R + 0.0012
-			return [Vector3(cos(a) * cos(lat), sg * sin(lat), sin(a) * cos(lat)) * r, BALLS[look][6], Vector2(a * 0.08, (lat - cap + 0.04) * BALL_R)], Vector3(0, sg, 0), 0.7)
+			return [Vector3(cos(a) * cos(lat), sg * sin(lat), sin(a) * cos(lat)) * r, BALLS[look][6], Vector2(TAU * j / 36.0 * 0.08, (lat - cap + 0.04) * BALL_R)], Vector3(0, sg, 0), 0.7)
 	valve(k, Vector3(cos(0.52) * cos(1.02), sin(1.02), sin(0.52) * cos(1.02)) * (BALL_R - 0.001), Vector3(cos(0.52) * cos(1.02), sin(1.02), sin(0.52) * cos(1.02)), Color(0.94, 0.95, 0.95, 0.4), "Ball", 0.8)
 
 
