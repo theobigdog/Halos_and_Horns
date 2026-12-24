@@ -235,7 +235,8 @@ func _on_the_title() -> void:
 			his.append(stage.demon._playing)
 	check(hers == ["Idle", OpenWings.CLIP], "she spreads her wings when he is found, and nothing else %s" % str(hers))
 	check(his.any(func(a): return a in ["Taunt", "Interact", "Cheer"]), "he has his own move still %s" % str(his))
-	# the chase behind: as it was, and with the switch
+	# the chase behind: her wings there too, and the old cheer only with the switch off
+	check(Chase.spread_wings, "the chase's angel spreads her wings unless told otherwise")
 	for on in [false, true]:
 		Chase.spread_wings = on
 		var chase := Chase.new()
@@ -249,10 +250,10 @@ func _on_the_title() -> void:
 			if chase._pt > 14.0:
 				break
 		check((OpenWings.CLIP if on else "Cheer") in did and not ("Cheer" if on else OpenWings.CLIP) in did,
-				"the chase's angel %s %s" % ["spreads hers with the switch on" if on else "still cheers", str(did)])
+				"the chase's angel %s %s" % ["spreads hers" if on else "cheers with the switch off", str(did)])
 		if on:   # (the other one goes by the clock)
 			check(chase._pt > 14.0 and chase.angel._playing in ["Running_A", "Sprinting", "Walking_A"], "...and runs on after him (%s)" % chase.angel._playing)
 		chase.free()
-	Chase.spread_wings = false
+	Chase.spread_wings = true
 	stage.queue_free()
 	await process_frame

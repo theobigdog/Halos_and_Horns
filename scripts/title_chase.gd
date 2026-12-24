@@ -58,9 +58,9 @@ const A_FLINCH := 5.62
 const A_THROW := HIT - BLESS_FLIGHT - RELEASE
 const A_CHEER := 9.0
 const A_CHEER_END := 10.7
-# What she does over him once he is down: the arms-up "Cheer". true: she spreads her wings instead, as the angel standing
-# in front does since Dec 23 (open_wings.gd), quicker, so she is still at the Den in time.
-static var spread_wings := false
+# What she does over him once he is down: she spreads her wings, as the angel standing in front does (open_wings.gd),
+# quicker, so she is still at the Den in time. false: the arms-up "Cheer" she did until Dec 24.
+static var spread_wings := true
 const WINGS_RATE := 2.35
 
 var main: Node

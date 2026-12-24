@@ -10,8 +10,8 @@
 #   --real          the game itself: its menu over it, from the demon's hiding to her wings folded again, and how long the
 #                   frames took (--seconds=13, pictures only --from=4.6; --every=6 frames a picture, 0 none; --size=1920x1080).
 #                   It shows this PC's own player name and room code: set $env:APPDATA to an empty folder first
-#   --spread        with --real: the chase's angel spreads her wings too (title_chase.gd's spread_wings; she does it about
-#                   17 s in: --from=16 --seconds=21)
+#                   The chase's angel spreads hers about 17 s in: --from=16 --seconds=21
+#   --cheer         with --real: the chase's angel throws her arms up, as she did until Dec 24 (title_chase.gd's spread_wings)
 #   --without       with --real: she only stands there (to compare the frames' times)
 #   --jobs=<file>   several of these in one start, a line each (a line's --tag goes into its pictures' names)
 extends SceneTree
@@ -150,7 +150,7 @@ func _loop(a: Node3D, who: String) -> void:
 
 
 func _real() -> void:
-	load("res://scripts/title_chase.gd").spread_wings = args.has("spread")
+	load("res://scripts/title_chase.gd").spread_wings = not args.has("cheer")
 	var main: Node = load("res://main.tscn").instantiate()
 	vp.add_child(main)
 	var title: Node = null
