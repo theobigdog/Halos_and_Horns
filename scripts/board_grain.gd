@@ -4,11 +4,12 @@
 #
 # Two halves, always used together:
 #   lay(mesh)       finds the separate boards in a finished mesh (whatever hangs together by its corners), which way each one runs
-#                   and which way it lies, and gives every corner its place in its OWN board (CUSTOM0: metres across, along, through
+#                   and which way it lies, and gives every corner its place in its OWN board (CUSTOM1: metres across, along, through
 #                   it; 1 + the board's own number, so no two are alike).
 #   material(rough) draws the wood from that place, solid: year rings round a heart beside the board, so they come out as long
 #                   arches on its face, lines on its edge and rings on its sawn end, all of one piece. Vertex colour is its
 #                   tone; its alpha 1 a face, 0 an edge rubbed pale (only the pieces that say so).
+# (CUSTOM1, not CUSTOM0: the dirt and looks laid over everything, models.gd and structure_look.gd, read window and brick marks there.)
 # A mesh that was never laid is drawn with its grain up y, as before. Real prop and disguise share both. Nothing is random.
 extends RefCounted
 
@@ -22,9 +23,9 @@ varying vec3 g;           // x across the board, y along it, z through it (metre
 varying flat float bd;    // which board (flat: the dice below must not see it rounded differently from pixel to pixel)
 NOISE
 void vertex() {
-	bool laid = CUSTOM0.w > 0.5;
-	g = laid ? CUSTOM0.xyz : VERTEX;
-	bd = laid ? (CUSTOM0.w - 1.0) * 57.0 : 3.7;
+	bool laid = CUSTOM1.w > 0.5;
+	g = laid ? CUSTOM1.xyz : VERTEX;
+	bd = laid ? (CUSTOM1.w - 1.0) * 57.0 : 3.7;
 }
 // how much of a pattern of frequency f (per metre) can be seen when a pixel is w metres
 float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }
@@ -165,9 +166,9 @@ static func lay(mesh: ArrayMesh) -> ArrayMesh:
 		custom[i * 4 + 1] = p.y
 		custom[i * 4 + 2] = p.z
 		custom[i * 4 + 3] = f[2]
-	arr[Mesh.ARRAY_CUSTOM0] = custom
+	arr[Mesh.ARRAY_CUSTOM1] = custom
 	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	return out
 
 

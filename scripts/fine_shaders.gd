@@ -474,6 +474,7 @@ void fragment() {
 		hh = g * 0.00012;
 		if (al > 0.55 && al < 0.8 && ln.y < 0.5 && ln.y > -0.5) {   // a cap's ribs
 			float band = smoothstep(0.08, 0.11, v) * (1.0 - smoothstep(0.38, 0.41, v)) * seen(110.0, w);
+			band *= 1.0 - smoothstep(0.22, 0.46, abs(ln.y));   // (they run out before the shoulder: a short cap's were cut off there in one step)
 			float rb = smoothstep(0.2, 0.4, abs(fract(u * 36.0) - 0.5));
 			col *= 1.0 - 0.22 * rb * band;
 			hh -= rb * band * 0.0026;
