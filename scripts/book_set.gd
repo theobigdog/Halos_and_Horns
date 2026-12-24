@@ -16,8 +16,6 @@ const RM = preload("res://scripts/refined_models.gd")
 const ARC := 10        # segments round a spine
 const BOARD := 0.006   # board and spine thickness
 const SQUARE := 0.005  # how far the boards stand proud of the pages
-const GAP := 0.003     # between two standing books
-const LEAN := 0.2      # the last book's lean (radians)
 
 const PAPER_SHADER := """
 shader_type spatial;
@@ -45,92 +43,6 @@ static func _materials() -> Dictionary:
 		_paper_mat = ShaderMaterial.new()
 		_paper_mat.shader = sh
 	return {"Cloth": CP._vmat("cloth", 0.9), "Pages": _paper_mat, "Gilt": RM._paint(Color.WHITE, 0.32, 0.45)}
-
-
-static func make(root: Node3D, id: String) -> void:
-	var parts: Array = RM._cached("book_" + id, func() -> Array:
-		var k := {"Cloth": CP._begin(), "Pages": CP._begin(), "Gilt": CP._begin()}
-		if id == "furniture/book_single":
-			_book(k, Transform3D(), 0.2, 0.38, 0.265, Color(0.42, 0.12, 0.1), 0)
-		else:
-			_five(k)
-		var out := []
-		for m in ["Cloth", "Pages", "Gilt"]:
-			out.append([m, _commit(k[m])])
-		return out)
-	var mats := _materials()
-	for p in parts:
-		var mi := RM._put(root, p[1], mats[p[0]])
-		mi.name = p[0]   # (the same name on every copy)
-
-
-static func _commit(st: SurfaceTool) -> ArrayMesh:
-	return st.commit()
-
-
-# Five books side by side along x, spines to the front (+z), the last one leaning back onto the fourth.
-static func _five(k: Dictionary) -> void:
-	var widths := [0.1, 0.12, 0.08, 0.11, 0.09]
-	var heights := [0.34, 0.38, 0.3, 0.36, 0.33]
-	var cols := [Color(0.62, 0.15, 0.13), Color(0.16, 0.3, 0.52), Color(0.2, 0.42, 0.24), Color(0.5, 0.3, 0.14), Color(0.4, 0.22, 0.48)]
-	var x := -0.29
-	for i in 4:
-		var w: float = widths[i]
-		_book(k, Transform3D(Basis(), Vector3(x + w * 0.5, 0, 0)), w, heights[i], 0.255, cols[i], i)
-		x += w + GAP
-	# The leaner pivots on its bottom corner nearest the others; its face meets the neighbour's top corner, or its
-	# own top corner meets the neighbour's side, whichever comes first.
-	var xn := x - GAP
-	var hn: float = heights[3]
-	var w4: float = widths[4]
-	var h4: float = heights[4]
-	var px := xn + minf(hn * tan(LEAN), h4 * sin(LEAN)) + 0.001
-	var b := Basis(Vector3.BACK, LEAN)
-	var o := Vector3(px, 0, 0) - b * Vector3(-w4 * 0.5, 0, 0)
-	_book(k, Transform3D(b, o), w4, h4, 0.255, cols[4], 4)
-
-
-# One book standing on its tail, spine to +z, centred on x and z, its foot at y = 0 (before `xf`).
-static func _book(k: Dictionary, xf: Transform3D, t: float, h: float, d: float, col: Color, n: int) -> void:
-	var a := t * 0.5
-	var bulge := minf(t * 0.3, 0.022)
-	var zs := d * 0.5 - bulge   # where the spine's curve starts
-	var cl: SurfaceTool = k["Cloth"]
-	# The case: one outline, outside then back along the inside.
-	var outer := PackedVector2Array([Vector2(-a, -d * 0.5)])
-	for i in ARC + 1:
-		var ang := PI - PI * i / ARC
-		outer.append(Vector2(a * cos(ang), zs + bulge * sin(ang)))
-	outer.append(Vector2(a, -d * 0.5))
-	var ia := a - BOARD
-	var ib := bulge - BOARD
-	var inner := PackedVector2Array([Vector2(ia, -d * 0.5)])
-	for i in ARC + 1:
-		var ang := PI * i / ARC
-		inner.append(Vector2(ia * cos(ang), zs + ib * sin(ang)))
-	inner.append(Vector2(-ia, -d * 0.5))
-	var ring := outer + inner
-	# Bands up the height: which colour the SPINE is between these heights (the boards stay plain).
-	var label_lo := h * (0.56 + 0.04 * float(n % 2))
-	var label_hi := label_lo + h * 0.14
-	var label_col := col.darkened(0.55) if n % 2 == 0 else Color(0.85, 0.78, 0.6)
-	var ys := [0.0, label_lo, label_hi, h]
-	var bands := [col, label_col, col]
-	for j in 3:
-		_wall(cl, xf, ring, a, bulge, ys[j], ys[j + 1], col, bands[j])
-	_cap(cl, xf, ring, 0.0, col.darkened(0.1), -1.0)
-	_cap(cl, xf, ring, h, col.darkened(0.1), 1.0)
-	# The page block: back of it set in from the fore-edge, front following the spine's inside curve.
-	var pa := ia - 0.0008
-	var pages := PackedVector2Array([Vector2(-pa, -d * 0.5 + SQUARE), Vector2(pa, -d * 0.5 + SQUARE)])
-	for i in ARC + 1:
-		var ang := PI * i / ARC
-		pages.append(Vector2(pa * cos(ang), zs + (ib - 0.001) * sin(ang)))
-	_block(k["Pages"], xf, pages, SQUARE, h - SQUARE, pa)
-	# Gilt: a pair of rules near the head and the tail, and one either side of the label.
-	var g: SurfaceTool = k["Gilt"]
-	for y0: float in [h * 0.055, h * 0.075, h - h * 0.075 - 0.005, h - h * 0.055 - 0.005, label_lo - 0.009, label_hi + 0.004]:
-		_shell(g, xf, a, bulge, zs, y0, y0 + 0.005, 0.0016, Color(0.95, 0.76, 0.34))
 
 
 # Where the i-th of a spine's points stands round it. (A coarse spine's middle point is a hair off centre: with an edge
