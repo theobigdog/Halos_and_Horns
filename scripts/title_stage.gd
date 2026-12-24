@@ -2,7 +2,8 @@
 # world, drawn in a SubViewport behind the title menu (title_screen.gd). The chapel and the Demon Den face each other
 # across a path at dusk, heaven's gold on one side and hell's embers on the other, Amari and Krampus (or whatever the
 # player wears) in front. Now and then the demon hops into a pumpkin disguise in a puff of smoke, wiggles, and pops
-# back out with a taunt; the angel cheers. The camera drifts slowly. tools/make_splash.gd poses the same set as a still.
+# back out with a taunt; the angel spreads her wings (open_wings.gd). The camera drifts slowly. tools/make_splash.gd poses
+# the same set as a still.
 extends Node3D
 
 const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
@@ -13,6 +14,7 @@ const Effects = preload("res://scripts/effects.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
 const OffMain = preload("res://scripts/off_main.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const OpenWings = preload("res://scripts/open_wings.gd")
 
 var still := false                  # a still picture (make_splash): no drifting, no gags
 var angel: Node3D
@@ -260,6 +262,8 @@ func _process(delta: float) -> void:
 	# a body still being built (Bodies.make hands out a stand-in capsule) stays out of sight until it's ready
 	if is_instance_valid(angel):
 		angel.visible = _built(angel)
+		if angel.visible:
+			OpenWings.prepare(angel)   # (long before it is played, a sliver a frame)
 	if is_instance_valid(demon):
 		demon.visible = _built(demon) and not _demon_away
 	# (a slow, gentle breath: every part of it under 1 Hz. It was +-0.6 at up to ~1.6 Hz: flicker is a safety issue)
@@ -282,7 +286,7 @@ func _poof(at: Vector3) -> void:
 	Effects.transform_poof(self, at, 1.1)
 
 
-# The demon hides as a pumpkin, wiggles, and pops back out; the angel cheers when it's found.
+# The demon hides as a pumpkin, wiggles, and pops back out; the angel spreads her wings when it's found.
 func _disguise() -> void:
 	if not is_instance_valid(demon) or _pumpkin == null:
 		return
@@ -314,5 +318,5 @@ func _disguise() -> void:
 		_pumpkin.visible = false
 		_demon_away = false
 		_act(demon, ["Taunt", "Interact", "Cheer"]))
-	tw.tween_interval(0.6)
-	tw.tween_callback(func(): _act(angel, ["Cheer", "Spellcast_Raise"]))
+	tw.tween_interval(0.3)   # (she stands through the first 0.3 s of it)
+	tw.tween_callback(func(): OpenWings.play(angel))
