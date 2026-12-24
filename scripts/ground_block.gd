@@ -2681,7 +2681,7 @@ static func _mat(kind: String, q: int, color := Color.WHITE, wear := 0, variant 
 		if _mats.size() > 400:   # (dragging the colour picker makes one per colour passed through)
 			_mats.clear()
 		var m := ShaderMaterial.new()
-		m.shader = _shader(q == 0)
+		m.shader = preload("res://scripts/ash_ground.gd").shader(m, kind, q == 0) if kind in ["lava_flags", "lava_pool"] else _shader(q == 0)
 		m.set_shader_parameter("kind", _KIND_ID[kind])
 		var lc := color.srgb_to_linear()
 		m.set_shader_parameter("tint", Vector3(lc.r, lc.g, lc.b))

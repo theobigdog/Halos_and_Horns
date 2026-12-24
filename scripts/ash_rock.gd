@@ -6,6 +6,7 @@
 #   PIECE_n.res          its picture: which way the surface faces (the piece's own axes), alpha how open it is to the sky
 #   PIECE_c.res          r how light the stone is, g ash lying on it, b rust, a how hot (the tree's cracks)
 #   PIECE_solid.res      what you bump into
+#   PIECE_far3.res       its plainest version on its own (not the tree)
 #   grain.res            the grain you only see close up: rg the way it faces, b how light, a the crust on lava (ash_ground.gd)
 # A look is only colours. Every number here is a first guess.
 extends RefCounted
@@ -50,9 +51,9 @@ static func mesh(kind: String) -> ArrayMesh:
 	return _load(kind)
 
 
-# A plainer version of a stone on its own (2, or 3 the plainest), for the scenery.
-static func far(kind: String, plain: int) -> ArrayMesh:
-	return _load("%s_far%d" % [kind, plain])
+# A stone's plainest version on its own: a few hundred points to measure it by (ash_isle.gd).
+static func plain(kind: String) -> ArrayMesh:
+	return _load(kind + "_far3")
 
 
 static func shapes(kind: String) -> Array:
@@ -137,7 +138,19 @@ void fragment() {
 		vec3 b = textureGrad(grain, q.xz + 0.37, dx.xz, dy.xz).rgb - 0.5;
 		vec3 c = textureGrad(grain, q.xy + 0.71, dx.xy, dy.xy).rgb - 0.5;
 		n = normalize(n + (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * 1.1 * near);
-		light += (a.b * w.x + b.b * w.y + c.b * w.z) * 0.42 * near;
+		light += (a.b * w.x + b.b * w.y + c.b * w.z) * 0.60 * near;
+		// (and finer still from a step or two away, where the picture itself goes soft)
+		float touch = 1.0 - smoothstep(1.2, 4.5, -VERTEX.z);
+		if (touch > 0.0) {
+			q *= 3.7;
+			dx *= 3.7;
+			dy *= 3.7;
+			a = textureGrad(grain, q.zy, dx.zy, dy.zy).rgb - 0.5;
+			b = textureGrad(grain, q.xz + 0.37, dx.xz, dy.xz).rgb - 0.5;
+			c = textureGrad(grain, q.xy + 0.71, dx.xy, dy.xy).rgb - 0.5;
+			n = normalize(n + (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * 0.9 * touch);
+			light += (a.b * w.x + b.b * w.y + c.b * w.z) * 0.50 * touch;
+		}
 	}
 #endif
 	vec3 c = mix(stone, rust, k.b * 0.75);

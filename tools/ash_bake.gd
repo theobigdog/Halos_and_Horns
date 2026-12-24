@@ -207,7 +207,7 @@ func _bake(name: String) -> void:
 			first = mine
 		else:
 			lods[edge * float(l[0])] = mine
-			if k > 1 and name != "stone_tree":      # (on their own too: what the scenery is built of)
+			if k == 3 and name != "stone_tree":      # (on its own too: ash_isle.gd measures its rocks by it)
 				_far(name, k, f, uv.slice(base))
 		said += " %d triangles (%.0f mm a texel)%s" % [mine.size() / 3, float(f[4]) * 1000.0, "," if k < PLAINER.size() else ";"]
 	var f := FileAccess.open(RAW + name + "_uv.bin", FileAccess.WRITE)

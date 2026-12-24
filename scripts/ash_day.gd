@@ -11,6 +11,9 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const Surfaces = preload("res://scripts/surfaces.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
+const AshRock = preload("res://scripts/ash_rock.gd")
+const AshGround = preload("res://scripts/ash_ground.gd")
+const FlameGrass = preload("res://scripts/flame_grass.gd")
 
 # ---- where things are (metres past the walls' outer faces, half + 1.5) ----
 const WALL := 1.5                 # the walls' outer faces are this far past half
@@ -65,6 +68,7 @@ render_mode specular_disabled%MODES%;
 uniform float detail = 1.0;
 uniform vec3 haze = vec3(0.8, 0.78, 0.77);   // (as seen; Backdrop.Haze keeps it the fog's colour)
 uniform float haze_density = 0.005;
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;   // (the same stone the pieces on the island are made of)
 varying vec3 wp;
 float hv(vec3 p) {
 	uvec3 u = uvec3(ivec3(floor(p)) + 65536);
@@ -83,13 +87,24 @@ float n3(vec3 p) {
 vec3 lin(vec3 c) {
 	return pow(c, vec3(2.2));
 }
+// The grain of the stone, laid on from three sides, in tiles of 1 / s metres: how light (about 0), and how much it turns the
+// surface `n` (world).
+float stone(vec3 p, vec3 n, float s, inout vec3 turn, float much) {
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= w.x + w.y + w.z;
+	vec3 a = texture(grain, p.zy * s).rgb - 0.5;
+	vec3 b = texture(grain, p.xz * s + 0.37).rgb - 0.5;
+	vec3 c = texture(grain, p.xy * s + 0.71).rgb - 0.5;
+	turn += (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * much;
+	return a.z * w.x + b.z * w.y + c.z * w.z;
+}
 // the haze: thicker near the ground, so everything stands in a pale mist
 vec4 mist(float dist, float y) {
 	return vec4(lin(haze), 1.0 - exp(-haze_density * dist * (1.0 + 0.8 * smoothstep(45.0, 110.0, dist) * exp(-max(y, 0.0) * 0.14))));
 }
 """
 
-# Rock, masonry, slabs: flat-shaded in the vertex colour (1 - COLOR.a glows). UV2.y > 0 marks a wall of stones: UV.x is
+# Rock, masonry, slabs: in the vertex colour, with the stone's grain on it (1 - COLOR.a glows). UV2.y > 0 marks a wall of stones: UV.x is
 # metres round it, UV.y 0..1 up the course, UV2 = (the course's number, its height); the stones' joints and their own
 # shades are drawn from those. Undersides are a warm brown. Joints finer than a pixel fade out.
 const ROCK_SHADER := """
@@ -118,10 +133,17 @@ void fragment() {
 		c *= 1.0 - mix(0.38, 0.24, raw) * joint * show;
 		c *= 1.0 - 0.26 * raw * smoothstep(0.5, 0.72, n3(vec3(UV.x * 1.1, wp.y * 0.13, 3.0)));
 	}
+	vec3 turned = wn;
+	float light = stone(wp, wn, 0.21, turned, 0.9);
 	if (detail > 0.5) {
-		c *= 0.93 + 0.14 * n3(wp * vec3(0.7, 1.1, 0.7));
+		light += stone(wp + 3.7, wn, 0.77, turned, 0.8) * 0.7;
+		c *= 0.88 + 0.24 * n3(wp * vec3(0.7, 1.1, 0.7));
 	}
+	c *= clamp(1.0 + light * 0.95, 0.4, 1.7);
+	// ash on what faces up, rust and scorch under what overhangs
+	c = mix(c, vec3(0.50, 0.475, 0.46), smoothstep(0.45, 0.95, turned.y + light * 0.6) * 0.38 * COLOR.a);
 	c = mix(c, vec3(0.33, 0.2, 0.15), (1.0 - smoothstep(-0.6, -0.15, wn.y)) * 0.6);
+	NORMAL = normalize((VIEW_MATRIX * vec4(turned, 0.0)).xyz);
 	float glow = 1.0 - COLOR.a;
 	ALBEDO = lin(c) * (1.0 - glow);
 	EMISSION = lin(vec3(0.98, 0.42, 0.14)) * glow;
@@ -132,7 +154,7 @@ void fragment() {
 
 # The ground: broken plates of ash stone, and by the seams (`seam`: the noise whose zero line they are; `gaps`: where
 # they close over) a molten middle in a band of orange flame-grass. Everything finer than a pixel fades to its average.
-const GROUND_SHADER := """
+const GROUND_SHADER := AshGround.MOLTEN + """
 uniform sampler2D seam : filter_linear_mipmap, repeat_disable;
 uniform sampler2D gaps : filter_linear_mipmap, repeat_disable;
 uniform float span = 512.0;      // metres the two textures cover
@@ -180,7 +202,29 @@ void fragment() {
 		vec2 e = min(fract(vec2(x, q.y)), 1.0 - fract(vec2(x, q.y)));
 		c *= 1.0 - 0.35 * show * (1.0 - smoothstep(0.01, 0.05 + px * 0.5, min(e.x, e.y)));
 	}
-	c = mix(floor_col, c, smoothstep(0.3, 3.5, d));
+	vec3 lying = NORMAL;
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	vec3 g1 = texture(grain, p * 0.17).rgb - 0.5;
+	vec3 g2 = texture(grain, p * 0.71 + 0.3).rgb - 0.5;
+	float worn = smoothstep(0.3, 3.5, d);
+	c *= mix(1.0, clamp(1.0 + g1.b * 0.9 + g2.b * 0.75, 0.4, 1.7), worn);
+	wn += vec3(g1.x + g2.x, 0.0, g1.y + g2.y) * 0.8 * worn;
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	c = mix(floor_col, c, worn);
+	// where it breaks off it is bedded rock (the plates are laid from above: down a cliff they would run into stripes)
+	vec3 lie = normalize((INV_VIEW_MATRIX * vec4(lying, 0.0)).xyz);
+	float steep = (1.0 - smoothstep(0.62, 0.84, lie.y)) * worn;
+	if (steep > 0.0) {
+		vec3 rn = lie;
+		float s1 = stone(wp, lie, 0.34, rn, 1.3);
+		float s2 = stone(wp, lie, 1.3, rn, 0.9);
+		float bed = wp.y * 1.7 + (n3(vec3(p * 0.4, 11.0)) - 0.5) * 1.6 + s1 * 0.5;
+		float in_bed = min(fract(bed), 1.0 - fract(bed));
+		vec3 r = mix(vec3(0.27, 0.255, 0.25), vec3(0.40, 0.37, 0.355), hv(vec3(floor(bed), 3.0, 5.0))) * clamp(1.0 + s1 * 1.5 + s2 * 1.1, 0.3, 1.8);
+		r *= 1.0 - 0.6 * (1.0 - smoothstep(0.02, 0.10 + px, in_bed));
+		c = mix(c, r, steep);
+		NORMAL = normalize((VIEW_MATRIX * vec4(mix(wn, rn, steep), 0.0)).xyz);
+	}
 	// the seams
 	vec2 uv = p / span + 0.5;
 	float v = abs(textureLod(seam, uv, 0.0).r * 2.0 - 1.0);
@@ -194,39 +238,52 @@ void fragment() {
 	float m = (1.0 - smoothstep(core - soft, core + soft * 2.0, v + rag * 0.35 + (1.0 - open) * 0.12)) * step(0.001, open);
 	float scorch = (1.0 - smoothstep(grass, grass + 0.1, v + rag)) * open;
 	c = mix(c, vec3(0.3, 0.19, 0.155), scorch * 0.55);
-	float lick = n3(vec3(p * vec2(1.1, 1.1), 3.0));
-	vec3 gc = mix(vec3(0.8, 0.27, 0.12), vec3(0.97, 0.4, 0.17), smoothstep(0.25, 0.7, lick));
-	// the molten middle: slow flow (a few cm a second), plates of crust on it
-	float fl = n3(vec3(p * 0.45, TIME * 0.05)) * 0.6 + n3(vec3(p * 1.3 + 3.0, TIME * 0.07)) * 0.4;
-	vec3 mc = mix(vec3(0.96, 0.36, 0.1), vec3(1.0, 0.66, 0.26), smoothstep(0.4, 0.75, fl));
-	mc = mix(mc, vec3(0.42, 0.17, 0.11), (1.0 - smoothstep(0.3, 0.42, fl)) * 0.8);
-	vec3 hot = mix(gc, mc, m);
+	// the burning grass, as it is from too far off to see its blades: embers thick on black ground
+	float lick = n3(vec3(p * 1.1, 3.0));
+	float fine = n3(vec3(p * 5.3, 7.0));
+	float glow = (0.20 + 0.50 * smoothstep(0.25, 0.75, lick)) * mix(1.0, 0.35 + 1.1 * fine, 1.0 - smoothstep(0.1, 0.5, px));
+	// the molten middle: the lava on the island, in bigger plates
+	float heat = 0.0;
+	float crust = 0.0;
+	float lift = 0.0;
+	float light = 0.5;
+	if (m > 0.0) {
+		molten(p * 0.6, px * 0.6, heat, crust, lift, light);
+	}
 	float h = max(g, m);
-	ALBEDO = lin(c) * (1.0 - h) + lin(gc) * 0.35 * g * (1.0 - m);
-	EMISSION = lin(hot) * h * mix(0.72, 1.0, m);
+	vec3 cc = vec3(0.028, 0.022, 0.021) * (0.5 + light);
+	ALBEDO = mix(mix(lin(c), vec3(0.02, 0.014, 0.012), g * 0.8), cc, m);
+	EMISSION = mix(heat_color(glow) * g, heat_color(heat), m);
+	h *= mix(0.6, 1.0 - crust * 0.4, m);
 	ROUGHNESS = 1.0;
 	FOG = mist(length(VERTEX) * mix(1.0, flame_haze, h), wp.y);
 }
 """
 
-# A tuft of flame-grass: a few flat blades, orange, yellower at the foot, swaying a little. INSTANCE_CUSTOM: its own
-# clock, its shade. Always the same brightness.
-const GRASS_SHADER := """
+# A tuft of flame-grass: a few blades, swaying a little. INSTANCE_CUSTOM: its own clock, its shade. UV: across, how far up;
+# UV2.x: the blade's own number.
+const GRASS_SHADER := FlameGrass.LOOK + """
 varying float up;
 varying float shade;
+varying float own;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	up = UV.y;
 	shade = INSTANCE_CUSTOM.y;
-	float sway = sin(TIME * 1.3 + INSTANCE_CUSTOM.x * 6.28 + UV.x * 2.0) * 0.07 + sin(TIME * 0.7 + o.x * 0.2) * 0.06;
+	own = UV2.x;
+	float sway = sin(TIME * 1.3 + INSTANCE_CUSTOM.x * 6.28 + own * 2.0) * 0.07 + sin(TIME * 0.7 + o.x * 0.2) * 0.06;
 	VERTEX.x += sway * up * up;
 }
 void fragment() {
-	vec3 c = mix(vec3(1.0, 0.56, 0.2), vec3(0.97, 0.37, 0.16), smoothstep(0.0, 0.55, up));
-	c = mix(c, vec3(0.78, 0.25, 0.12), shade * 0.55);
-	ALBEDO = lin(c) * 0.3;
-	EMISSION = lin(c) * 0.8;
+	// (as flame_grass.gd's: black at the foot, red where it catches, gold at the point; some of it burnt out)
+	float fan = smoothstep(0.25, 0.8, n3(vec3(wp.xz * 0.5 + vec2(TIME * 0.3, 0.0), TIME * 0.15)));
+	float px = length(fwidth(wp));
+	float edge = smoothstep(0.3, 1.0, abs(UV.x)) * (1.0 - smoothstep(0.01, 0.05, px));
+	float heat = smoothstep(0.0, 0.95, up) * (0.62 + 0.22 * fan + 0.18 * fract(own * 7.0 + shade)) + edge * 0.16;
+	heat *= mix(1.0, 0.42, step(0.78, fract(own * 3.0 + shade * 5.0)) * (1.0 - smoothstep(0.04, 0.12, px)));
+	ALBEDO = mix(vec3(0.018, 0.012, 0.010), vec3(0.06, 0.05, 0.045), up);
+	EMISSION = burning(heat);
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	FOG = mist(length(VERTEX), wp.y);
@@ -244,6 +301,10 @@ static func _mat(key: String, code: String, haze, k: float, modes := "") -> Shad
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[key]
 	m.set_shader_parameter("detail", 0.0 if _low() else 1.0)
+	m.set_shader_parameter("grain", AshRock.texture("grain"))
+	if code.begins_with(FlameGrass.LOOK):
+		for i in 4:
+			m.set_shader_parameter(["catching", "body", "tip", "gold"][i], FlameGrass.COLORS[0][i])
 	haze.mats.append([m, k])
 	return m
 
@@ -567,7 +628,7 @@ static func _ground_past_river(n: Node3D, land: Land, low: bool, haze) -> void:
 	var Isle = load("res://scripts/ash_isle.gd")
 	# (Windows checks this file out with \r\n line ends: with the \r left in, the floor_col line was never found and stayed)
 	var code: String = Isle.OUTLINE + GROUND_SHADER.replace("\r", "").replace("float d = max(abs(p.x), abs(p.y)) - half_size;", "vec2 bank = lines(p).ba;\n	float d = (length(p) - bank.r) * bank.g;") \
-			.replace("	c = mix(floor_col, c, smoothstep(0.3, 3.5, d));\n", "")
+			.replace("	c = mix(floor_col, c, worn);\n", "")
 	var m := _ground_mat("ground_isle", code, land, haze)
 	m.set_shader_parameter("outline", land.isle.texture())
 	m.set_shader_parameter("outline_mid", land.isle.mid)
@@ -1064,7 +1125,7 @@ static func tufts(n: Node3D, called: String, xf: Array, rng: RandomNumberGenerat
 		c.y = -0.25   # (rooted under the ground)
 		var tip := c * 1.25 + Vector3(rng.randf_range(-0.15, 0.15), h + 0.31, rng.randf_range(-0.15, 0.15))
 		var u := rng.randf()
-		g.tri(c - side, c + side, tip, Vector3(side.z, 0, -side.x), Color.WHITE, Vector2(u, 0), Vector2(u, 0), Vector2(u, h))
+		g.tri(c - side, c + side, tip, Vector3(side.z, 0, -side.x), Color.WHITE, Vector2(-1, 0), Vector2(1, 0), Vector2(0, h), Vector2(u, 0))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
