@@ -1991,7 +1991,7 @@ void fragment() {
 		hair = mix(0.5, hair, k2);
 		float pile = tuft * 0.65 + hair * 0.35;
 		col *= mix(0.66, 1.0, smoothstep(0.0, 0.85, al));
-		col *= 0.80 + 0.40 * pile + 0.10 * (clump - 0.5);
+		col *= 0.89 + 0.40 * pile + 0.10 * (clump - 0.5);
 		float dark_ = 1.0 - smoothstep(0.05, 0.30, dot(COLOR.rgb, vec3(0.333)));
 		col = mix(col, col + vec3(0.10, 0.10, 0.115) * (0.4 + 0.6 * COLOR.rgb), smoothstep(0.10, 0.75, fres) * (0.75 + 0.3 * dark_));   // (light caught in the tips, along its outline)
 		rough = 0.95;

@@ -1180,8 +1180,8 @@ static func _back_steel(k: Dictionary, _tall: bool) -> void:
 
 
 # A mitred frame laid on a wall that faces -z: its outer half size h round c, prof [[in from the outside, out from the
-# wall, alpha], ...]. strap: UVs across each strip run -1 to 1 (for x_gilt's cut vine).
-static func _mitred(st: SurfaceTool, c: Vector3, h: Vector2, prof: Array, col: Color, seed := 0.1, strap := false) -> void:
+# wall, alpha], ...].
+static func _mitred(st: SurfaceTool, c: Vector3, h: Vector2, prof: Array, col: Color, seed := 0.1) -> void:
 	for s in 4:
 		var way: Vector2 = [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][s]
 		var along := Vector2(way.y, -way.x)
@@ -1195,7 +1195,7 @@ static func _mitred(st: SurfaceTool, c: Vector3, h: Vector2, prof: Array, col: C
 				var hw := Vector2(h.x - float(p[0]), h.y - float(p[0]))
 				var at := Vector2(way.x * hw.x, way.y * hw.y) + Vector2(along.x * hw.x, along.y * hw.y) * float(e[1])
 				var run := (hw.x if absf(along.x) > 0.5 else hw.y) * float(e[1])
-				q.append([c + Vector3(at.x, at.y, -float(p[1])), _a(col, p[2]), Vector2(run, (-1.0 if e[0] == i else 1.0) if strap else float(p[0]))])
+				q.append([c + Vector3(at.x, at.y, -float(p[1])), _a(col, p[2]), Vector2(run, float(p[0]))])
 			var rise := float(prof[i + 1][1]) - float(prof[i][1])
 			var run2 := float(prof[i + 1][0]) - float(prof[i][0])
 			FK.quad(st, q[0], q[1], q[2], q[3], Vector3(way.x * rise, way.y * rise, -run2))
@@ -1244,7 +1244,7 @@ static func _back_holy(k: Dictionary, tall: bool) -> void:
 	# the bar between them
 	var bh := Vector2(inn.x + 0.004, 0.0) if tall else Vector2(0.0, inn.y + 0.004)
 	for e: Array in [[-0.0225, -0.0150, 0.0, 0.0205, 0.2, 0.0], [-0.0150, 0.0, 0.0165, 0.0225, 0.7, 0.0], [0.0, 0.0150, 0.0225, 0.0165, 0.0, 0.7], [0.0150, 0.0225, 0.0205, 0.0, 0.0, 0.2]]:
-		var strap: bool = absf(e[0]) < 0.0151 and absf(e[1]) < 0.0151
+		var bead: bool = absf(e[0]) < 0.0151 and absf(e[1]) < 0.0151
 		FK.grp(g, 0.1)
 		var q := []
 		for f: Array in [[-1.0, 0], [1.0, 0], [1.0, 1], [-1.0, 1]]:
@@ -1252,7 +1252,7 @@ static func _back_holy(k: Dictionary, tall: bool) -> void:
 			var p := Vector3(bh.x * f[0], off, 0) if tall else Vector3(off, bh.y * f[0], 0)
 			q.append([c + p + Vector3(0, 0, -float(e[2 + int(f[1])])), _a(GILT, e[4 + int(f[1])]), Vector2(maxf(bh.x, bh.y) * f[0], off)])
 		FK.quad(g, q[0], q[1], q[2], q[3], Vector3(0, 0, -1.0))
-		if not strap:   # (the lip's other face, down to the strap)
+		if not bead:   # (the lip's other face, down to the strap)
 			var lip := []
 			var inner: float = e[1] if float(e[0]) < -0.02 else e[0]
 			for f: Array in [[-1.0, 0.0205], [1.0, 0.0205], [1.0, 0.0165], [-1.0, 0.0165]]:
@@ -1453,7 +1453,6 @@ static func book(k: Dictionary, xf: Transform3D, t: float, h: float, d: float, c
 				var p: Array = ring[i]
 				var q: Array = ring[(i + 1) % m]
 				var l := Vector2(p[0], p[1]).distance_to(Vector2(q[0], q[1]))
-				var mid := Vector2(float(p[0]) + float(q[0]), float(p[1]) + float(q[1])) * 0.5
 				var e := Vector2(float(q[0]) - float(p[0]), float(q[1]) - float(p[1])).normalized()
 				var nr := Vector2(-e.y, e.x)   # (the outline runs clockwise seen from above: out is on its left)
 				for j in 5:
@@ -1463,8 +1462,6 @@ static func book(k: Dictionary, xf: Transform3D, t: float, h: float, d: float, c
 						c.append([place.call(v[0], ys[v[1]]), _a(col, minf(float(pp[2]), float(ys[v[1]][2]))), Vector2(run + float(v[2]), ys[v[1]][0])])
 					FK.quad(st, c[0], c[1], c[2], c[3], Vector3(nr.x, 0, nr.y))
 				run += l
-				if mid.y > 99.0:
-					break
 		for e: int in [0, 5]:   # (head and tail of the boards)
 			var poly := PackedVector2Array()
 			for i in m:
@@ -1648,7 +1645,7 @@ static func lamp(root: Node3D) -> void:
 		var wall := func(i: int, j: int, inn: float) -> Array:
 			var f := i / 4.0
 			var a := TAU * (j % n) / n
-			var rib := pow(absf(cos(a * 4.0 + PI * 0.5 * 0.0)), 14.0)   # (drawn in a hair between its eight wires)
+			var rib := pow(absf(cos(a * 4.0)), 14.0)   # (drawn in a hair between its eight wires)
 			var r := lerpf(0.3715, 0.2190, f) - 0.0032 * sin(PI * f) * (1.0 - rib) - inn
 			return [Vector3(cos(a) * r, lerpf(0.4205, 0.7690, f), sin(a) * r), _a(LINEN, 1.0), Vector2(float(j) / n, f)]
 		FK.sheet(sh, 4, n, func(i: int, j: int) -> Array: return wall.call(i, j, 0.0), true, 1.2)
@@ -1660,7 +1657,7 @@ static func lamp(root: Node3D) -> void:
 			FK.sheet(sh, 6, n, func(i: int, j: int) -> Array:
 				var a := TAU * (j % n) / n
 				var p: Vector2 = [Vector2(-0.0058, 0.0145), Vector2(-0.0066, 0.0020), Vector2(-0.0040, -0.0052), Vector2(0.0014, -0.0072), Vector2(0.0060, -0.0040), Vector2(0.0060, 0.0040), Vector2(-0.0040, 0.0165)][i]
-				var rr := r + p.x + (0.0 if i in [1, 2, 3] else 0.0) - 0.0005 * up
+				var rr := r + p.x - 0.0005 * up
 				return [Vector3(cos(a) * rr, y + p.y * up, sin(a) * rr), _a(LINEN.darkened(0.10), 1.0), Vector2(float(j) / n, 0.5)], up > 0.0, 1.6)
 			var ring := range(n).map(func(j: int) -> Vector3: return Vector3(cos(TAU * j / n) * (r - (0.0045 if up > 0.0 else -0.0075)), y + 0.0170 * up, sin(TAU * j / n) * (r - (0.0045 if up > 0.0 else -0.0075))))
 			Ware.as_v(brass, Transform3D(), 5.0, func(q: SurfaceTool) -> void: Home.cord(q, ring, 0.0024, _a(LAMP_BRASS, 0.8), Vector3.UP, 4, false, true))
@@ -1675,7 +1672,7 @@ static func _lamp_cord(k: Dictionary) -> void:
 		var f := i / 20.0
 		var a := -PI * 0.5 + 0.42 + TAU * 1.02 * f
 		var r := 0.1255 + 0.0135 * f
-		pts.append(Vector3(cos(a) * r, 0.0045 + 0.0022 * smoothstep(0.9, 1.0, f) * 0.0, sin(a) * r))
+		pts.append(Vector3(cos(a) * r, 0.0045, sin(a) * r))
 	Home.cord(FK.s(k, "h_cloth"), pts, 0.0044, c, Vector3.UP, 7, true, false)
 	var end: Vector3 = pts[pts.size() - 1]
 	var d := (end - (pts[pts.size() - 2] as Vector3)).normalized()
@@ -1687,7 +1684,7 @@ static func _lamp_cord(k: Dictionary) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var at := end + d * 0.043 + bas.x * sx * 0.0052 + Vector3(0, 0.0048, 0)
 		for e: float in [0.0, PI]:
-			_bar6(FK.s(k, "x_ware_metal"), at, Vector3(0.0016, 0.0058, 0.016), bas * Basis(Vector3.BACK, e) * Basis(Vector3.UP, 0.0), LAMP_BRASS)
+			_bar6(FK.s(k, "x_ware_metal"), at, Vector3(0.0016, 0.0058, 0.016), bas * Basis(Vector3.BACK, e), LAMP_BRASS)
 
 
 # ---------------------------------------------------------------- 177: the raccoon's tail
