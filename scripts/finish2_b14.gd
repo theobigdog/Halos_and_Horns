@@ -497,7 +497,7 @@ static func _tv_walls(k: Dictionary, look: int) -> void:
 				"left":   # (the stair climbs along its middle)
 					var s0: float = X.call(TV.HOLE_Z)
 					var s1: float = X.call(TV.ST_TOP)
-					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E], [s0 - E], [(s0 + s1) * 0.5, -0.1]], "skirt": [[0.0, s0], [s1, L]], "rails": _between(wins, 0.0, L)})
+					_frame(k, fr, 0.0, L, rl, plate, sd * 40.0, {"windows": wins, "posts": [[E], [L - E], [s0 - E], [(s0 + s1) * 0.5, TV.CEIL1 - TV.F2 - 0.005]], "skirt": [[0.0, s0], [s1, L]], "rails": _between(wins, 0.0, L)})
 				"right":   # (the chimney stands against it, a partition meets it)
 					var b0: float = X.call(TV.BREAST[2])
 					var b1: float = X.call(TV.BREAST[3])
@@ -943,7 +943,7 @@ static func _tv_tables(k: Dictionary) -> void:
 	_bar(k, Vector3(px - 0.0125, TV.F2 + 1.7, -0.8), Vector3(px - 0.0125, TV.F2 + 1.7, 0.8), Vector3.LEFT, 0.10, 0.025, OAK, 170.0, {"skip": 4, "r": 0.007, "seg": 2})
 	for n in 5:
 		var p0 := Vector3(px - 0.024, TV.F2 + 1.7, -0.6 + n * 0.3)
-		_turn(k, "h_wood", SW._axis(p0, Vector3(-0.105, 0.042, 0).normalized()), [[0.0125, 0.0, 0.8], [0.0115, 0.075, 0.9], [0.017, 0.095, 0.3], [0.0, 0.114, 0.2]], 7, OAK_D, 0.15 * n, {"wood": true})
+		_turn(k, "h_wood", SW._axis(p0, Vector3(-0.105, 0.042, 0).normalized()), [[0.0125, 0.0, 0.8], [0.0115, 0.075, 0.9], [0.017, 0.095, 0.3], [0.0, 0.114, 0.2]], 7, Color(0.70, 0.545, 0.37), 0.15 * n, {"wood": true})   # (paler: hands and hats keep them clean)
 	for y: float in [0.5, 1.0, 1.5]:
 		_bar(k, Vector3(-4.585, fy + y - 0.015, -3.585), Vector3(-4.585, fy + y - 0.015, -1.965), Vector3.UP, 0.33, 0.03, OAK, 180.0 + y, {"skip": 48, "r": 0.006})
 	for z: float in [-3.585, -1.965]:
