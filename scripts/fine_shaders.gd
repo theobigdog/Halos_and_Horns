@@ -1960,11 +1960,11 @@ void fragment() {
 			f += (vec2(h3(vec3(c, sd + 3.0)), h3(vec3(c, sd + 5.0))) - 0.5) * 0.16;
 			float r = length(f * vec2(1.0, 1.15 - 0.3 * f.y));
 			float bud = smoothstep(0.56, 0.2, r);
-			vec3 fl = col * (0.72 + 0.6 * id) * mix(0.55, 1.15, bud);
+			vec3 fl = col * (0.72 + 0.6 * id) * mix(0.66, 1.12, bud);
 			fl = mix(fl, fl * 1.35 + 0.05, smoothstep(0.02, 0.34, f.y) * bud * 0.7);
 			fl *= 1.0 - 0.5 * smoothstep(0.13, 0.06, length(f - vec2(0.0, 0.06)));
 			col = mix(col * 0.82, fl, near);
-			N = tip75(N, VERTEX, UV, -f * 1.5 * bud * near);
+			N = tip75(N, VERTEX, UV, -f * 0.8 * bud * near);
 			NORMAL = N;
 			back = col * 0.35;
 			rough = 0.8;

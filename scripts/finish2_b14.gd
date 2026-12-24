@@ -1295,7 +1295,7 @@ static func _ch_stream(k: Dictionary) -> void:
 			if t > 0.94:
 				r *= 1.45
 			var d := Vector3(cos(a), 0, sin(a))
-			row.append([top + d * r + Vector3.DOWN * H * t, d, Color(0.80, 0.92, 1.0, 0.22), Vector2(float(j) / S, t)])
+			row.append([top + d * r + Vector3.DOWN * H * t, d, Color(0.86, 0.95, 1.0, 0.38), Vector2(float(j) / S, t)])
 		g.append(row)
 	for i in R:
 		for j in S:
@@ -1503,7 +1503,7 @@ static func _herb(k: Dictionary, what: String, p: Vector3, s: float, sort: int, 
 				var w := (d * out + Vector3.UP * 0.8).normalized()
 				_leaf(lf, f - w * 0.006, f + w * 0.018, f + w * lerpf(0.03, 0.045, _h(i, seed + 2.0)), 0.0055, 0.002, _c(tone.call(green.lightened(0.1), i), 0.1), _h(i, seed))
 			if what == "thyme":
-				for i in int(7 * many):
+				for i in (0 if sort == 2 else int(7 * many)):   # (under snow they'd only be specks)
 					var d: Vector3 = ring.call(i, 7, 0.9)
 					var out := 0.75 * sqrt(_h(i, seed + 12.0))
 					_grown(k, 1.0, Transform3D(Basis(), p + d * r * out + Vector3.UP * h * (1.02 - out * out * 0.45)), [[0.004, 0.0], [0.0125, 0.008], [0.0, 0.021]], 5, Vector2(4.0, 90.0), tone.call(Color("#d3a6dc"), i), 0.6)
