@@ -74,10 +74,10 @@ static func on(sk: Skeleton3D) -> RefCounted:
 	return of(str(sk.get_meta("hh_body", "man")))
 
 
-# Whether the top being built bares the collarbones (F.use_bones): the body it lies on is another shape then, so what is
-# measured and kept here is kept apart.
+# Whether the top being built bares the collarbones (F.use_bones, M.use_bones): the body it lies on is another shape then,
+# so what is measured and kept here is kept apart.
 func bared() -> bool:
-	return kind == "woman" and F._bones > 0.0
+	return F._bones > 0.0 if kind == "woman" else M._bones > 0.0
 
 
 func demon() -> bool:
@@ -101,7 +101,7 @@ func torso(y: float, a: float, d := 0.0) -> Vector3:
 
 func torso_n(y: float, a: float) -> Vector3:
 	if kind == "demon_starter":
-		return (DB.tp(y, a, 0.01) - DB.tp(y, a, 0.0)).normalized()
+		return DB.tn(y, a)
 	return fig.torso_normal(y, a, 1.0)
 
 
@@ -441,7 +441,7 @@ static func skin_mat_of(who: String, value) -> ShaderMaterial:
 	var bones := who.contains("_bones")
 	return K.material("basics_skin_" + who,
 			"shader_type spatial;\nrender_mode diffuse_burley%s;\n#define WOMAN %d\n#define TAIL %d\n#define BONES %d\n" % [", shadows_disabled" if flat else "",
-			1 if who.begins_with("woman") else 0, 1 if who.ends_with("_tail") else 0, 1 if bones else 0] + (F.bone_code() if bones else "") + SKIN, {"skin_col": value})
+			1 if who.begins_with("woman") else 0, 1 if who.ends_with("_tail") else 0, 1 if bones else 0] + (M.bone_code() if bones else "") + SKIN, {"skin_col": value})
 
 
 # A mesh of bare skin (fit.gd finds it by its meta).
@@ -471,8 +471,10 @@ void fragment() {
 	vec3 back = skin_col * vec3(0.55, 0.22, 0.16) * 0.3;
 	RIM = 0.15;
 #endif
-#if BONES
+#if BONES && WOMAN
 	c *= bone_ao(rp);
+#elif BONES
+	c *= bone_ao_m(rp);
 #endif
 	// (warmth where the skin is thin: knuckles, elbows, knees)
 	c = mix(c, c * vec3(1.03, 0.9, 0.86), 0.5 * smoothstep(1.06, 1.09, ax) * step(rp.y, 1.83) * step(1.7, rp.y));

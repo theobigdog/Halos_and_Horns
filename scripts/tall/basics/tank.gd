@@ -56,11 +56,14 @@ static func top(sk: Skeleton3D, prefix: String, skin_hex: String, opts: Dictiona
 	var nl = _scoop(c, o["neck"])
 	var key := "%s %s" % [c.kind, str(o)]
 	if c.kind == "woman":
-		F.use_bones(1.0)      # (its scoop bares her collarbones, the straps lie over them)
+		F.use_bones(1.0)      # (its scoop bares the collarbones, the straps lie over them)
+	else:
+		M.use_bones(DB.BONES if c.kind == "demon_starter" else 1.0)
 	if not _cache.has(key):
 		_cache[key] = _mesh(c, o, nl)
 	_skin(sk, prefix, skin_hex, c, o)
 	F.use_bones()
+	M.use_bones(0.0)
 	K.put(sk, prefix + "Cloth", _cache[key], Cloth.look_mat(o, Cloth.col(o["stitch"], Cloth.col(o["cloth"]).darkened(0.2))))
 	Fit.attach(sk, prefix)
 
@@ -346,7 +349,7 @@ static func _skin(sk: Skeleton3D, prefix: String, skin_hex: String, c, o: Dictio
 	var got: Array = _bare[key]
 	match c.kind:
 		"man":
-			c._put_skin(sk, prefix + "Skin", got[0], "man", skin_hex)
+			c._put_skin(sk, prefix + "Skin", got[0], "man_bones", skin_hex)
 		"woman":
 			c._put_skin(sk, prefix + "Bare", got[1], "woman_bones_neck", skin_hex)
 			c._put_skin(sk, prefix + "Skin", got[0], "woman_bones", skin_hex)
@@ -387,6 +390,7 @@ static func _skin_meshes(c, hole: Array, neck: Array) -> Array:
 		"demon_starter":
 			b.group()
 			b.paint(Color(1, 1, 1, 0.6), DB.P_SKIN)
+			b.set_meta("bones", true)
 			M.torso(b, 40, 0.0, 0.0, from, M.TOP_Y, false)
 			for side: float in [-1.0, 1.0]:
 				b.group()
