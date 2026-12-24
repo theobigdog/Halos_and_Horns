@@ -186,6 +186,7 @@ func _cost(graphics: Node) -> void:
 	for q: int in [2, 1, 0]:
 		graphics.apply(q)
 		var sum := [0.0, 0.0]
+		var said := ["", ""]
 		for s in ["eye1", "eye2", "eye3", "eye4", "eye5", "eye6"]:
 			cam.fov = MAP[s][2]
 			cam.position = MAP[s][0]
@@ -209,6 +210,6 @@ func _cost(graphics: Node) -> void:
 				got[k].sort()
 				var ms: float = got[k][got[k].size() / 2]
 				sum[k] += ms
-				print("q%d %s map%d: %.3f ms, %s" % [q, s, k, ms, info[k]])
+				said[k] += "%s %.3f ms %s; " % [s, ms, info[k]]
 		for k in worlds.size():
-			print("q%d all six, map%d: %.3f ms" % [q, k, sum[k] / 6.0])
+			print("q%d map%d, all six: %.3f ms | %s" % [q, k, sum[k] / 6.0, said[k]])

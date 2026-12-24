@@ -138,7 +138,7 @@ void fragment() {
 		vec3 b = textureGrad(grain, q.xz + 0.37, dx.xz, dy.xz).rgb - 0.5;
 		vec3 c = textureGrad(grain, q.xy + 0.71, dx.xy, dy.xy).rgb - 0.5;
 		n = normalize(n + (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * 1.1 * near);
-		light += (a.b * w.x + b.b * w.y + c.b * w.z) * 0.60 * near;
+		float g = (a.b * w.x + b.b * w.y + c.b * w.z) * near;
 		// (and finer still from a step or two away, where the picture itself goes soft)
 		float touch = 1.0 - smoothstep(1.2, 4.5, -VERTEX.z);
 		if (touch > 0.0) {
@@ -149,8 +149,12 @@ void fragment() {
 			b = textureGrad(grain, q.xz + 0.37, dx.xz, dy.xz).rgb - 0.5;
 			c = textureGrad(grain, q.xy + 0.71, dx.xy, dy.xy).rgb - 0.5;
 			n = normalize(n + (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z) * 0.9 * touch);
-			light += (a.b * w.x + b.b * w.y + c.b * w.z) * 0.50 * touch;
+			g += (a.b * w.x + b.b * w.y + c.b * w.z) * 0.85 * touch;
 		}
+		light += g * 0.62;
+		// (the edges of what lies on it follow the grain, instead of blurring)
+		k.gb = clamp(k.gb + g * (0.25 + 5.0 * k.gb * (1.0 - k.gb)), vec2(0.0), vec2(1.0));
+		light += g * 2.2 * light * (1.0 - min(light, 1.0));
 	}
 #endif
 	vec3 c = mix(stone, rust, k.b * 0.75);
