@@ -16,6 +16,7 @@ const Potting = preload("res://scripts/potting.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const BP = preload("res://scripts/bakery_props.gd")
 const Ptera = preload("res://scripts/pteranodons.gd")
+const B18 = preload("res://scripts/finish2_b18.gd")   # (the server rack from behind: Dec 23)
 
 const TYPES := {
 	"honey_pot": {"shape": "cylinder", "radius": 0.4, "height": 1.04, "label": "Queen Bee's Honey Pot", "hp": 90, "speed": 6.0, "mass": 1.2},
@@ -50,7 +51,7 @@ static func make(type_name: String) -> Node3D:
 			if n.begins_with("@"):
 				continue
 			var place: Transform3D = (k.get("@" + n, {}) as Dictionary).get("at", Transform3D.IDENTITY)
-			out.append([n, CP._end(k[n], true), place])
+			out.append([n, B18.end(k[n]), place])
 		_cache[type_name] = out
 	for e: Array in _cache[type_name]:
 		var n: String = e[0]
@@ -59,6 +60,8 @@ static func make(type_name: String) -> Node3D:
 		mi.mesh = e[1]
 		mi.material_override = material(n.get_slice(":", 1))
 		mi.transform = e[2]
+		if B18.owns(n.get_slice(":", 1)):
+			B18.dress(mi)
 		root.add_child(mi)
 	return root
 
@@ -72,6 +75,8 @@ static func _s(k: Dictionary, n: String, at := Transform3D.IDENTITY) -> SurfaceT
 
 
 static func material(n: String) -> Material:
+	if B18.owns(n):
+		return B18.material(n)
 	if _mats.has(n):
 		return _mats[n]
 	var m: Material
@@ -347,7 +352,7 @@ const RACK := Vector3(0.62, 1.94, 0.8)
 
 
 static func _rack(k: Dictionary) -> void:
-	var body := _s(k, "Rack:rack")
+	var body := _s(k, "RackFrame:g_shell")
 	var frame := Color(0.1, 0.1, 0.11)
 	var hw := RACK.x * 0.5
 	var hd := RACK.z * 0.5
@@ -363,7 +368,7 @@ static func _rack(k: Dictionary) -> void:
 	# 3 = a storage shelf, 4 = the power unit)
 	var units := [[0.09, 2], [0.09, 2], [0.18, 1], [0.13, 1], [0.13, 1], [0.27, 3], [0.18, 1], [0.13, 4], [0.09, 2]]
 	var y := RACK.y - 0.08
-	var plas := _s(k, "Rack:plastic")
+	var plas := _s(k, "RackFront:g_shell")
 	var led := _s(k, "Lights:led")
 	var seed := 0
 	var ports_y := []
@@ -423,7 +428,7 @@ static func _rack(k: Dictionary) -> void:
 					plas.add_vertex(vs[i])
 				P.grp0(plas)
 	# patch cables: looping from the switches down the front to the servers, in bright colours
-	var cab := _s(k, "Rack:plastic")
+	var cab := _s(k, "RackFront:g_shell")
 	var cols := [Color(0.95, 0.25, 0.3), Color(0.25, 0.55, 0.95), Color(0.98, 0.8, 0.2), Color(0.35, 0.85, 0.45), Color(0.8, 0.4, 0.9)]
 	for i in 7:
 		var c0: Vector3 = ports_y[i % ports_y.size()]
@@ -436,6 +441,7 @@ static func _rack(k: Dictionary) -> void:
 		var wide := Vector3(0.03 if end.x >= x0 else -0.03, 0.0, 0.0)
 		P.tube(cab, P.soften([start, start + Vector3(0, -0.02, 0.05), sag - wide, sag + wide, end + Vector3(0, 0.03, 0.06), end + Vector3(0, 0.0, 0.03)], 0.1, 5), 0.006,
 				cols[i % cols.size()], 5)
+	load("res://scripts/finish2_b18_gear.gd").rack_back(k, RACK, units)   # (what you see from behind and at the sides: Dec 23)
 	# the beacon on top: a little dome on a stub, and a stub antenna
 	var beacon := _s(k, "Beacon:beacon")
 	P.lathe(body, [[0.0, 0.0, Color(0.15, 0.15, 0.16)], [0.05, 0.0], [0.05, 0.03], [0.0, 0.035]], Vector3(-0.18, RACK.y, -0.2), 12)
