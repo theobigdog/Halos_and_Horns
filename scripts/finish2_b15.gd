@@ -852,8 +852,8 @@ static func _stove(k: Dictionary, c: Vector3) -> void:
 	var slab := {"r": 0.002, "cut": 1, "fade": 0.0, "seg": 1, "ends": 0}
 	for sx: float in [-1.0, 1.0]:   # (its front half round the fire: sides, floor, roof)
 		_box(k, I, c + Vector3(sx * 0.125, 0.126, 0.045), c + Vector3(sx * 0.247, 0.606, 0.197), CAST, 0.33 + sx * 0.1, {"r": 0.012, "cut": 1, "fade": 0.0}, 1)
-	_box(k, I, c + Vector3(-0.13, 0.126, 0.045), c + Vector3(0.13, 0.292, 0.196), CAST, 0.35, slab, 0)
-	_box(k, I, c + Vector3(-0.13, 0.531, 0.045), c + Vector3(0.13, 0.606, 0.196), CAST, 0.36, slab, 0)
+	_box(k, I, c + Vector3(-0.152, 0.126, 0.045), c + Vector3(0.152, 0.292, 0.196), CAST, 0.35, slab, 0)
+	_box(k, I, c + Vector3(-0.152, 0.531, 0.045), c + Vector3(0.152, 0.606, 0.196), CAST, 0.36, slab, 0)
 	_box(k, I, c + Vector3(-0.262, 0.602, -0.212), c + Vector3(0.262, 0.622, 0.212), CAST, 0.4, o, 0)
 	_box(k, I, c + Vector3(-0.29, 0.62, -0.24), c + Vector3(0.29, 0.652, 0.24), CAST.lightened(0.03), 0.5, {"r": 0.011, "cut": 1, "fade": 0.0, "ends": 3, "seg": 3}, 0)
 	for sx: float in [-1.0, 1.0]:   # (lids, each with the notch its lifter goes in)
