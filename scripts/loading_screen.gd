@@ -1,9 +1,14 @@
-# The loading screen: the boot splash's own picture (assets/splash/splash_bg.png) with the logo drawn live on the very
-# spot the boot splash has it baked, so nothing jumps; the halo glows, embers and halos drift slowly, and the bar fills.
+# The loading screen, "Night to dawn" (Ted's pick, Dec 24): the boot splash's own picture, the title's set at night. The
+# chapel's lamps come on one after another, then the Den's, as the game loads, and over the last of the loading the sun
+# comes up, till the picture has the title screen's own light. Three still pictures of one set (tools/make_splash.gd) and
+# one shader. Over them the logo, live, on the very spot and from the very moment the boot splash has it baked, halos
+# and embers drifting slowly behind the two characters, and the bar.
 # boot.gd puts it up on the first frame and main.gd takes it over; main.gd's startup is split into steps
 # (main._boot_step) so this gets frames between them. `finish()` fades it away into the title screen.
-# Calm on purpose (Ted, Dec 23): frames still go missing now and then while things load, and only slow, soft motion hides
-# that. Everything here runs on its own clock, on which one long frame counts as a short one: it pauses, it never leaps.
+# Practice and Host put one up too while the map is still being made (main._when_map_ready).
+# Frames still go missing now and then while things load, and only slow, soft motion hides that. So everything here, the
+# fade at the end too, runs on its own clock, on which one long frame counts as a short one: it pauses, it never leaps.
+# Nothing in it knows anything about the players.
 extends CanvasLayer
 
 const TitleArt = preload("res://scripts/title_art.gd")
@@ -13,6 +18,66 @@ signal gone
 
 const LONGEST_STEP := 0.034   # (seconds) as much as one frame may move things on
 const EASE := 3.0             # (seconds) how fast the bar creeps through a step that says nothing of how far it is
+
+# The lamps, in the order they come on: [where (shares of the 16:9 the pictures are framed at), how far its light
+# reaches, how much must be loaded before it may]
+const LAMPS := [
+	[Vector2(0.183, 0.65), Vector2(0.17, 0.26), 0.0],      # the chapel's door
+	[Vector2(0.188, 0.415), Vector2(0.075, 0.12), 0.1],    # its rose window
+	[Vector2(0.195, 0.155), Vector2(0.09, 0.17), 0.2],     # the bell
+	[Vector2(0.33, 0.73), Vector2(0.155, 0.27), 0.3],      # the angel
+	[Vector2(0.825, 0.66), Vector2(0.13, 0.24), 0.4],      # the Den's mouth
+	[Vector2(0.742, 0.66), Vector2(0.075, 0.17), 0.45],    # its braziers
+	[Vector2(0.905, 0.66), Vector2(0.085, 0.17), 0.5],
+	[Vector2(0.80, 0.365), Vector2(0.14, 0.22), 0.55],     # the skull
+	[Vector2(0.685, 0.80), Vector2(0.10, 0.23), 0.6],      # the demon
+]
+const FIRST_LAMP := 0.35      # (seconds) after the screen is up
+const NEXT_LAMP := 0.5        # from one to the next
+const LAMP_RISE := 1.5        # how long each takes to come up
+# The sunrise: it goes with the last of the loading, from DAWN[0] done to DAWN[1] done.
+const DAWN := [0.7, 0.9]
+const DAWN_TIME := 1.4        # (seconds) no faster than this from night to day...
+const DAWN_STEP := 0.07       # ...one frame counting for this much of it at most...
+const DAWN_END := 0.5         # ...except what is left of it once the game is ready, which waits for nothing
+const NIGHT := 1.5            # a load that is over sooner than this has no sunrise: it fades away as it is
+const FADE := 0.5             # (seconds) how long it takes to fade away
+
+# The first frame needs the night only. These two are read by a thread meanwhile (0.04 s each), and no lamp is lit before.
+const LATER := {"lamps": "res://assets/splash/splash_lamps.png", "day": "res://assets/splash/splash_bg.png"}
+
+const PICTURE := """
+shader_type canvas_item;
+uniform sampler2D lamps : filter_linear_mipmap, repeat_disable;
+uniform sampler2D day : filter_linear_mipmap, repeat_disable;
+uniform vec4 lamp[9];      // where, how far
+uniform float on[9];
+uniform float dawn;
+uniform float aspect;      // the picture's over 16:9: the lamps and the sunrise are placed in the middle 16:9
+void fragment() {
+	vec2 at = vec2((UV.x - 0.5) * aspect + 0.5, UV.y);
+	float lit = 0.0;
+	float all_on = 0.0;
+	for (int i = 0; i < 9; i++) {
+		lit = max(lit, on[i] * (1.0 - smoothstep(0.25, 1.35, length((at - lamp[i].xy) / lamp[i].zw))));
+		all_on += on[i] / 9.0;
+	}
+	lit = max(lit, all_on * all_on);      // (with every lamp lit, all of their light)
+	vec3 c = mix(texture(TEXTURE, UV).rgb, texture(lamps, UV).rgb, lit);
+	// the sun comes up from the chapel's side
+	float up = clamp(dawn * 1.7 - clamp(at.x, 0.0, 1.0) * 0.7, 0.0, 1.0);
+	COLOR = vec4(mix(c, texture(day, UV).rgb, up), 1.0);
+}
+"""
+# What drifts, except where the two characters stand (the night picture's alpha is their shape).
+const BEHIND := """
+shader_type canvas_item;
+uniform sampler2D night : filter_linear_mipmap, repeat_disable;
+uniform vec4 pic;          // where the picture is, in shares of the screen
+void fragment() {
+	COLOR.a *= 1.0 - texture(night, (SCREEN_UV - pic.xy) / pic.zw).a;
+}
+"""
 
 # What the bar says during each startup step (main._boot_step's keys).
 const CAPTIONS := {
@@ -26,13 +91,21 @@ const CAPTIONS := {
 
 var _back: ColorRect
 var _pic: TextureRect
+var _shade: TextureRect
+var _motes: TitleArt.Motes
 var _logo: TitleArt.Logo
 var _bar: Bar
 var _from := 0.0      # how much is done...
 var _until := 0.0     # ...and how much will be once this step is
 var _since := 0.0     # how long the step has been going
 var _t := 0.0
+var _to_come := []    # which of LATER aren't there yet
+var _lit: Array[float] = []   # how long each lamp has been on (seconds), -1 before that
+var _next_lamp := FIRST_LAMP
+var _dawn := 0.0      # 0 night .. 1 day
+var _left := 0.0      # how much of the sunrise there was left when the game was ready
 var _closing := false
+var _fade := 0.0
 
 
 func _ready() -> void:
@@ -44,15 +117,17 @@ func _ready() -> void:
 	_back.mouse_filter = Control.MOUSE_FILTER_STOP   # (nothing behind it can be clicked while it's up)
 	add_child(_back)
 	_pic = TextureRect.new()
-	var path := "res://assets/splash/splash_bg.png"
-	if ResourceLoader.exists(path):
-		_pic.texture = load(path)
-	_pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pic.texture = load("res://assets/splash/splash_night.png")
+	_pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_pic.stretch_mode = TextureRect.STRETCH_SCALE
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pic.material = _made(PICTURE, {"aspect": TitleArt.SPLASH_ASPECT / (16.0 / 9.0), "lamp": LAMPS.map(func(l): return Vector4(l[0].x, l[0].y, l[1].x, l[1].y))})
+	for k in LATER:
+		ResourceLoader.load_threaded_request(LATER[k])
+		_to_come.append(k)
 	_back.add_child(_pic)
-	var shade := TextureRect.new()   # the very bottom darkens, so the bar and its line read over the picture
+	_shade = TextureRect.new()   # the very bottom darkens, so the bar and its line read over the picture
 	var g := Gradient.new()
 	g.set_color(0, Color(0.02, 0.0, 0.02, 0.0))
 	g.set_color(1, Color(0.02, 0.0, 0.02, 0.8))
@@ -60,46 +135,54 @@ func _ready() -> void:
 	gt.gradient = g
 	gt.fill_from = Vector2(0, 0)
 	gt.fill_to = Vector2(0, 1)
-	shade.texture = gt
-	shade.anchor_right = 1.0
-	shade.anchor_top = 0.8
-	shade.anchor_bottom = 1.0
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.modulate.a = 0.0
-	_back.add_child(shade)
-	create_tween().tween_property(shade, "modulate:a", 1.0, 1.2)
-	var motes := TitleArt.Motes.new()
-	motes.longest_step = LONGEST_STEP
-	motes.speed = 0.55
-	motes.density = 0.7
-	motes.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_back.add_child(motes)
+	_shade.texture = gt
+	_shade.anchor_right = 1.0
+	_shade.anchor_top = 0.8
+	_shade.anchor_bottom = 1.0
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back.add_child(_shade)
+	_motes = TitleArt.Motes.new()
+	_motes.longest_step = LONGEST_STEP
+	_motes.speed = 0.55
+	_motes.density = 0.7
+	_motes.material = _made(BEHIND, {"night": _pic.texture})
+	_motes.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_back.add_child(_motes)
 	_logo = TitleArt.Logo.new()
 	_logo.longest_step = LONGEST_STEP
+	_logo._t = TitleArt.SPLASH_LOGO_T
 	_back.add_child(_logo)
 	_bar = Bar.new()
 	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_back.add_child(_bar)
+	_lit.resize(LAMPS.size())
+	_lit.fill(-1.0)
 	_back.resized.connect(_place)
 	_place()
+	_show()
 
 
-# The picture's rect on screen (kept to its shape, centred, as the boot splash draws it).
-func _pic_rect() -> Rect2:
-	var s := _back.size
-	if _pic.texture == null or s.x <= 0.0 or s.y <= 0.0:
-		return Rect2(Vector2.ZERO, s)
-	var ts: Vector2 = _pic.texture.get_size()
-	var k := minf(s.x / ts.x, s.y / ts.y)
-	var sz := ts * k
-	return Rect2((s - sz) * 0.5, sz)
+static func _made(code: String, with: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = code
+	for k in with:
+		m.set_shader_parameter(k, with[k])
+	return m
 
 
+# The picture and the logo, where the boot splash has them.
 func _place() -> void:
-	var r := _pic_rect()
-	var lr := TitleArt.SPLASH_LOGO
-	_logo.position = r.position + Vector2(lr.position.x * r.size.x, lr.position.y * r.size.y)
-	_logo.size = Vector2(lr.size.x * r.size.x, lr.size.y * r.size.y)
+	var s := _back.size
+	if s.x <= 0.0 or s.y <= 0.0:
+		return
+	var r := TitleArt.splash_rect(s)
+	_pic.position = r.position
+	_pic.size = r.size
+	(_motes.material as ShaderMaterial).set_shader_parameter("pic", Vector4(r.position.x / s.x, r.position.y / s.y, r.size.x / s.x, r.size.y / s.y))
+	var lr := TitleArt.splash_logo(r)
+	_logo.position = lr.position
+	_logo.size = lr.size
 
 
 # How much is done (0..1) and what is going on now (a CAPTIONS key). `until`: how much will be done after it, for work
@@ -112,24 +195,29 @@ func step(done: float, what: String, until := 0.0) -> void:
 	_bar.caption = CAPTIONS.get(what, _bar.caption)
 
 
+# The game is ready. A sunrise under way still ends, quickly, and then the screen fades.
 func finish() -> void:
 	if _closing:
 		return
 	_closing = true
 	FrameProbe.report("loading screen")
 	step(1.0, "")
+	_left = 1.0 - _dawn if _t >= NIGHT and _to_come.is_empty() else 0.0
 	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tw := create_tween()
-	tw.tween_interval(0.1)
-	tw.tween_property(_back, "modulate:a", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func():
-		gone.emit()
-		queue_free())
+
+
+func _fetch() -> void:
+	for k in _to_come.duplicate():
+		if ResourceLoader.load_threaded_get_status(LATER[k]) == ResourceLoader.THREAD_LOAD_LOADED:
+			(_pic.material as ShaderMaterial).set_shader_parameter(k, ResourceLoader.load_threaded_get(LATER[k]))
+			_to_come.erase(k)
 
 
 func _process(delta: float) -> void:
 	if not _closing:
 		FrameProbe.frame()
+	if not _to_come.is_empty():
+		_fetch()
 	var d := minf(delta, LONGEST_STEP)
 	_t += d
 	_since += d
@@ -137,6 +225,52 @@ func _process(delta: float) -> void:
 	_bar.filled = maxf(_bar.filled, lerpf(_bar.filled, goal, 1.0 - exp(-d * 6.0)))
 	_bar.clock = _t
 	_bar.queue_redraw()
+	_lamps(d)
+	_sunrise(minf(delta, DAWN_STEP), goal)
+	if _closing and (_left <= 0.0 or _dawn >= 1.0):
+		_fade += d / FADE
+		if _fade >= 1.0:
+			set_process(false)
+			gone.emit()
+			queue_free()
+	_show()
+
+
+func _lamps(d: float) -> void:
+	_next_lamp -= d
+	for i in _lit.size():
+		if _lit[i] >= 0.0:
+			_lit[i] += d
+		elif _next_lamp <= 0.0 and _bar.filled >= LAMPS[i][2] and _to_come.is_empty():
+			_lit[i] = 0.0
+			_next_lamp = NEXT_LAMP
+
+
+# It follows the loading (`goal` is how far that is), softly, and never goes back.
+func _sunrise(d: float, goal: float) -> void:
+	if _closing:
+		if _left > 0.0:
+			_dawn = minf(_dawn + d * maxf(1.0 / DAWN_TIME, _left / DAWN_END), 1.0)
+	elif _t >= NIGHT and _to_come.is_empty():
+		var to := clampf(inverse_lerp(DAWN[0], DAWN[1], goal), 0.0, 1.0)
+		var most := d / DAWN_TIME
+		_dawn = maxf(_dawn, minf(to, _dawn + clampf((to - _dawn) * (1.0 - exp(-d * 4.0)), most * 0.25, most)))
+
+
+func _show() -> void:
+	var on := []
+	for i in _lit.size():
+		# (up softly, then a slow breath of a few hundredths: nothing flickers)
+		on.append(smoothstep(0.0, LAMP_RISE, _lit[i]) * (0.96 + 0.04 * sin(_t * 1.1 + i * 2.1)) if _lit[i] >= 0.0 else 0.0)
+	var m := _pic.material as ShaderMaterial
+	m.set_shader_parameter("on", on)
+	m.set_shader_parameter("dawn", _dawn)
+	# (the boot splash has the picture and the logo only: the rest comes up over them)
+	var come := smoothstep(0.0, 0.8, _t)
+	_shade.modulate.a = come
+	_motes.modulate.a = come
+	_bar.modulate.a = come
+	_back.modulate.a = 1.0 - smoothstep(0.0, 1.0, _fade)
 
 
 # The progress bar and what is going on, along the bottom.

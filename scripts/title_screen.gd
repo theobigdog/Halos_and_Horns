@@ -122,6 +122,11 @@ func built() -> bool:
 	return _built
 
 
+# How far it is, 0..1 (the last of it is the set's first draw).
+func progress() -> float:
+	return 1.0 if _built else float(stage.parts_in) / (TitleStage.PARTS + 1) if stage != null else 0.0
+
+
 # The menu waits no longer for the set: it comes up over the splash picture (main.gd TITLE_WAIT).
 func open() -> void:
 	_open = true

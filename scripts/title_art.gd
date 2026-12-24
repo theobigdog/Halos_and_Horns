@@ -16,9 +16,27 @@ const LOGO_FONT_PATH := "res://assets/fonts/NewRocker-Regular.ttf"
 const UI_FONT_PATH := "res://assets/fonts/Inter-SemiBold.otf"
 const UI_FONT_LIGHT_PATH := "res://assets/fonts/Inter-Regular.otf"
 
-# Where the logo sits on the splash picture (fractions of it): the boot splash has it baked in here, and the loading
-# screen draws the live one on the same spot, so the hand-over from one to the other doesn't jump.
+# The opening pictures (assets/splash/splash*.png, tools/make_splash.gd) are framed at 16:9 and go on to both sides, for
+# wider windows: SPLASH_ASPECT is the whole picture's. They always fill the window's height (splash_rect; the boot splash
+# does the same, project.godot stretch_mode "Keep Height").
+const SPLASH_ASPECT := 2.4
+# Where the logo sits in the 16:9 of them (fractions of it): the boot splash has it baked in here, and the loading
+# screen draws the live one on the same spot, from the same moment on (SPLASH_LOGO_T, seconds on the Logo's clock), so the
+# hand-over from one to the other doesn't jump.
 const SPLASH_LOGO := Rect2(0.27, 0.0, 0.46, 0.6)
+const SPLASH_LOGO_T := 3.2
+
+
+# The whole picture's rect in a window this big...
+static func splash_rect(window: Vector2) -> Rect2:
+	return Rect2((window.x - window.y * SPLASH_ASPECT) * 0.5, 0.0, window.y * SPLASH_ASPECT, window.y)
+
+
+# ...and the logo's, the picture being drawn in this one.
+static func splash_logo(pic: Rect2) -> Rect2:
+	var framed := Vector2(pic.size.y * 16.0 / 9.0, pic.size.y)
+	return Rect2(pic.get_center() - framed * 0.5 + SPLASH_LOGO.position * framed, SPLASH_LOGO.size * framed)
+
 
 const GOLD := Color(1.0, 0.82, 0.42)
 const IVORY := Color(1.0, 0.96, 0.88)

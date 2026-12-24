@@ -417,6 +417,7 @@ func _ready() -> void:
 		title_screen.build_stage()
 		var limit := Time.get_ticks_msec() + (TITLE_WAIT_COLD if FirstDraw.fresh else TITLE_WAIT)
 		while not title_screen.built() and Time.get_ticks_msec() < limit:
+			loading.step(lerpf(0.7, 0.97, title_screen.progress()), "title", 0.97)
 			await get_tree().process_frame
 		title_screen.open()
 		await _boot_step(0.97, 1.0, "settle")
