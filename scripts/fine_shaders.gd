@@ -178,6 +178,190 @@ float pucker170(vec2 q, float sd, float pw) {
 	}
 	return h;
 }
+// ---- modes 175 to 177 (pool_chairs.gd: two printed cushions, a mallet's yarn)
+// how much of a pixel pw across a printed shape fills there: d metres outside its edge, `size` across where it is thinnest
+float ink175(float d, float size, float pw) { return clamp(0.5 - d / max(pw, 0.0005), 0.0, 1.0) * min(1.0, size / pw); }
+// one leaf, over what is printed already (p from its middle, along it and across; len long). kind 0 a split leaf, 1 a banana's, 2 a palm frond
+void leaf175(inout vec3 col, vec2 p, float len, float kind, vec3 c, float pw) {
+	float t = clamp(p.x / len + 0.5, 0.0, 1.0);
+	float y = abs(p.y);
+	float side = p.y > 0.0 ? 1.0 : 0.0;
+	vec3 pale = mix(c, vec3(0.93, 0.95, 0.66), 0.55);
+	float ends = abs(p.x) - len * 0.5;
+	float rib = y - mix(0.0021, 0.0008, t);
+	if (kind < 0.5) {
+		float wide = len * 0.47 * pow(max(sin(3.14159 * pow(t, 0.6)), 0.0), 0.72);
+		float r = clamp(y / max(wide, 0.0001), 0.0, 1.5);
+		float gap = len * 0.137;
+		float f = fract((p.x - y * mix(-0.5, 1.05, t)) / gap + 0.3 * side) - 0.5;   // (0 down the middle of a lobe)
+		float cut = (0.5 - abs(f)) * gap;
+		float d = max(y - wide * (1.0 - 0.2 * pow(abs(f) * 2.0, 3.0)), ends);
+		d = max(d, mix(-0.004, gap * 0.23, sqrt(clamp((r - 0.4) / 0.6, 0.0, 1.0))) - cut);
+		d = max(d, ((0.19 - t) * len - y * 0.8) * 0.75);
+		d = max(d, (1.0 - length(vec2(cut / (gap * 0.13), (y - wide * 0.24) / (len * 0.032)))) * gap * 0.13);   // (the holes beside the rib)
+		col = mix(col, pale, ink175(max(rib, max(ends - len * 0.02, p.x + len * 0.25)), 0.004, pw));             // (its stalk, in the notch)
+		vec3 leaf = c * (0.86 + 0.14 * side + 0.16 * r * r);
+		leaf = mix(leaf, pale, 0.75 * ink175(max(abs(f) * gap - 0.0012, r * wide - wide * 0.82), 0.0024, pw));
+		leaf = mix(leaf, pale, ink175(rib, 0.003, pw));
+		col = mix(col, leaf, ink175(d, gap * 0.6, pw));
+	} else if (kind < 1.5) {
+		float wide = len * 0.155 * pow(4.0 * t * (1.0 - t), 0.6) * (1.18 - 0.4 * t);
+		float r = y / max(wide, 0.0001);
+		float q = p.x - y * 0.62;
+		float f = q / 0.052 + 0.4 * side;
+		float torn = step(0.45, h3(vec3(floor(f), side + 3.0, floor(len * 900.0))));   // (wind has torn it here and there)
+		float d = max(y - wide, ends);
+		d = max(d, mix(-0.004, 0.0052, clamp((r - 0.35) / 0.65, 0.0, 1.0)) * torn - 0.004 * (1.0 - torn) - abs(fract(f) - 0.5) * 0.052);
+		vec3 leaf = c * (0.88 + 0.16 * side);
+		leaf *= 1.0 + 0.1 * cos(q * 6.28318 / 0.0098) * seen(102.0, pw);
+		leaf = mix(leaf, pale, 0.3 * smoothstep(0.75, 1.0, r));
+		leaf = mix(leaf, pale, ink175(rib - 0.0006, 0.004, pw));
+		col = mix(col, leaf, ink175(d, len * 0.12, pw));
+	} else {
+		float wide = len * 0.33 * pow(max(sin(3.14159 * pow(t, 0.75)), 0.0), 0.55);
+		float r = clamp(y / max(wide, 0.0001), 0.0, 1.0);
+		float gap = len * 0.062;
+		float f = abs(fract((p.x - y * 0.95) / gap + 0.5 * side) - 0.5) * gap * 0.72;
+		float half_ = gap * 0.3 * sqrt(max(1.0 - r, 0.0)) * (0.55 + 0.45 * smoothstep(0.0, 0.25, r));
+		vec3 leaf = mix(c * (0.88 + 0.16 * side), pale, 0.35 * r);
+		float near_ = ink175(max(f - half_, max(y - wide, ends)), 1.0, pw);
+		float far = ink175(max(y - wide, ends), 1.0, pw) * 0.62 * (1.0 - 0.6 * r);   // (leaflets thinner than a pixel: what they come to)
+		col = mix(col, leaf, mix(far, near_, seen(0.5 / gap, pw)));
+		col = mix(col, pale, ink175(max(rib, ends), 0.003, pw));
+	}
+}
+// where each leaf lies (x across from the middle, y up from the foot, the way it points, its length), the hind ones first, and [kind, green]
+const int LEAVES175 = 33;
+const vec4 LEAF175[33] = {
+	vec4(-0.20, 0.10, 2.20, 0.34), vec4(0.22, 0.36, 0.70, 0.36), vec4(-0.18, 0.66, 2.70, 0.34), vec4(0.18, 0.98, 0.35, 0.36), vec4(-0.20, 1.26, 2.30, 0.36), vec4(0.20, 1.58, 0.95, 0.36), vec4(-0.16, 1.92, 2.55, 0.36), vec4(0.22, 2.14, 0.6, 0.34),
+	vec4(0.24, 0.08, 1.15, 0.38), vec4(-0.27, 0.40, 1.95, 0.40), vec4(0.26, 0.70, 1.20, 0.38), vec4(-0.26, 0.97, 1.75, 0.38), vec4(0.27, 1.29, 1.45, 0.40), vec4(-0.27, 1.60, 1.90, 0.40), vec4(0.25, 1.88, 1.25, 0.38), vec4(-0.24, 2.20, 1.8, 0.38),
+	vec4(0.05, 0.17, 2.55, 0.30), vec4(0.03, 0.55, 0.50, 0.32), vec4(-0.02, 0.86, 2.45, 0.30), vec4(0.02, 1.17, 0.62, 0.32), vec4(-0.03, 1.47, 2.60, 0.30), vec4(0.05, 1.76, 0.55, 0.32), vec4(-0.02, 2.06, 2.5, 0.30),
+	vec4(-0.15, 0.02, 0.55, 0.27), vec4(0.17, 0.31, 2.85, 0.28), vec4(-0.17, 0.27, 0.10, 0.27), vec4(0.19, 0.55, 2.35, 0.26), vec4(-0.16, 0.75, 0.75, 0.29), vec4(0.17, 0.88, 2.95, 0.27), vec4(-0.18, 1.12, 0.25, 0.28), vec4(0.18, 1.44, 2.55, 0.29), vec4(-0.17, 1.74, 0.6, 0.29), vec4(0.17, 2.02, 2.75, 0.28)
+};
+const vec2 LEAFIS175[33] = {
+	vec2(1.0, 4.0), vec2(1.0, 4.0), vec2(1.0, 4.0), vec2(1.0, 4.0), vec2(1.0, 4.0), vec2(1.0, 4.0), vec2(1.0, 4.0), vec2(1.0, 4.0),
+	vec2(2.0, 3.0), vec2(2.0, 3.0), vec2(2.0, 3.0), vec2(2.0, 3.0), vec2(2.0, 3.0), vec2(2.0, 3.0), vec2(2.0, 3.0), vec2(2.0, 3.0),
+	vec2(1.0, 2.0), vec2(1.0, 1.0), vec2(1.0, 2.0), vec2(1.0, 1.0), vec2(1.0, 2.0), vec2(1.0, 1.0), vec2(1.0, 2.0),
+	vec2(0.0, 0.0), vec2(0.0, 1.0), vec2(0.0, 0.0), vec2(0.0, 0.0), vec2(0.0, 1.0), vec2(0.0, 0.0), vec2(0.0, 0.0), vec2(0.0, 1.0), vec2(0.0, 0.0), vec2(0.0, 1.0)
+};
+const vec3 GREEN175[5] = { vec3(0.055, 0.34, 0.24), vec3(0.13, 0.47, 0.25), vec3(0.45, 0.66, 0.27), vec3(0.13, 0.50, 0.42), vec3(0.80, 0.87, 0.70) };
+vec3 jungle175(vec2 q, float pw) {
+	vec3 col = vec3(0.95, 0.895, 0.765);
+	for (int i = 0; i < LEAVES175; i++) {
+		vec4 a = LEAF175[i];
+		vec2 d = q - a.xy;
+		float r = a.w * 0.54 + pw;
+		if (dot(d, d) > r * r) { continue; }
+		vec2 p = vec2(d.x * cos(a.z) + d.y * sin(a.z), d.y * cos(a.z) - d.x * sin(a.z));
+		p.y += (fract(float(i) * 0.37) - 0.5) * 0.7 * (p.x * p.x / a.w - a.w * 0.08);   // (none of them lies quite straight)
+		leaf175(col, p, a.w, LEAFIS175[i].x, GREEN175[int(LEAFIS175[i].y)], pw);
+	}
+	return col;
+}
+// a leaf off a lemon tree, from its foot at the origin along +x
+void sprig176(inout vec3 col, vec2 p, float len, vec3 c, float pw) {
+	float t = clamp(p.x / len, 0.0, 1.0);
+	p.y += len * 0.12 * sin(3.14159 * t);
+	float wide = len * 0.235 * pow(max(sin(3.14159 * pow(t, 0.85)), 0.0), 0.85);
+	float d = max(abs(p.y) - wide, abs(p.x - len * 0.5) - len * 0.5);
+	vec3 pale = mix(c, vec3(0.90, 0.95, 0.62), 0.6);
+	vec3 leaf = c * (p.y > 0.0 ? 1.06 : 0.86);
+	float q = (p.x - abs(p.y) * 0.8) / (len * 0.13);
+	leaf = mix(leaf, pale, 0.5 * ink175(abs(fract(q) - 0.5) * len * 0.1 - 0.0005, 0.0012, pw));
+	leaf = mix(leaf, pale, ink175(abs(p.y) - 0.0011, 0.002, pw));
+	col = mix(col, leaf, ink175(d, len * 0.4, pw));
+}
+// a whole lemon (p from its middle, its tip toward +x; lit: the same turned upright, for its light side), two leaves at its stalk
+void lemon176(inout vec3 col, vec2 p, vec2 lit, float sd, float pw) {
+	vec2 st = p - vec2(-0.066, 0.0);
+	sprig176(col, vec2(-st.x * 0.35 + st.y * 0.937, st.y * 0.35 + st.x * 0.937), 0.075, vec3(0.13, 0.46, 0.26), pw);
+	sprig176(col, vec2(-st.x * 0.62 - st.y * 0.785, st.y * 0.62 - st.x * 0.785), 0.062, vec3(0.36, 0.62, 0.26), pw);
+	float d = (length(p / vec2(0.066, 0.05)) - 1.0) * 0.05;
+	float nib = (length((p - vec2(0.070, 0.0)) / vec2(0.018, 0.0125)) - 1.0) * 0.0125;
+	float h = clamp(0.5 + 0.5 * (d - nib) / 0.011, 0.0, 1.0);
+	d = mix(d, nib, h) - 0.011 * h * (1.0 - h);
+	d = min(d, length(p - vec2(-0.067, 0.0)) - 0.0085);
+	vec3 c = mix(vec3(1.0, 0.84, 0.13), vec3(0.94, 0.63, 0.07), smoothstep(0.1, 1.15, dot(lit / 0.055, vec2(0.35, -0.85))));
+	c = mix(c, vec3(1.0, 0.94, 0.52), smoothstep(1.0, 0.45, length((lit - vec2(-0.014, 0.02)) / vec2(0.03, 0.017))) * 0.8);
+	vec2 g = p / 0.0085;
+	vec3 key = vec3(floor(g), sd);
+	vec2 o = fract(g) - 0.3 - 0.4 * vec2(h3(key), h3(key + 4.0));
+	c = mix(c, vec3(0.90, 0.62, 0.05), 0.55 * smoothstep(0.17, 0.08, length(o)) * seen(200.0, pw));   // (pores)
+	c = mix(c, vec3(0.84, 0.52, 0.04), 0.8 * smoothstep(-0.0032, -0.0008, d) * min(1.0, 0.004 / pw));
+	col = mix(col, c, ink175(d, 0.08, pw));
+	col = mix(col, vec3(0.36, 0.42, 0.12), ink175(length(p - vec2(-0.0735, 0.0)) - 0.0042, 0.008, pw));
+}
+// a slice, or half of one
+void slice176(inout vec3 col, vec2 p, float whole, float sd, float pw) {
+	const float R = 0.058;
+	float r = length(p);
+	float cut = whole > 0.5 ? -1.0 : p.y - 0.012;
+	float a = atan(p.y, p.x) / 6.28318 * 9.0 + 9.0 + sd;
+	float id = floor(a);
+	float in_ = min((0.5 - abs(fract(a) - 0.5)) * 0.698 * r - 0.0016, min(R - 0.0105 - r, r - 0.007));
+	in_ = min(in_, -cut - 0.0025);
+	vec3 c = mix(vec3(0.99, 0.75, 0.08), vec3(1.0, 0.985, 0.88), ink175(max(r - (R - 0.0052), cut + 0.0001), 0.1, pw));
+	vec3 pulp = mix(vec3(1.0, 0.90, 0.36), vec3(0.99, 0.80, 0.17), smoothstep(0.012, 0.045, r));
+	float drops = n3(vec3(fract(a) * 9.0, r * 150.0 - 2.0 * abs(fract(a) - 0.5), mod(id, 9.0) + sd * 7.0));
+	pulp = mix(pulp, vec3(1.0, 0.97, 0.66), smoothstep(0.55, 0.85, drops) * 0.6 * seen(150.0, pw));
+	c = mix(c, pulp, ink175(0.0016 - in_, 0.03, pw) * step(0.0, in_ + pw));
+	float pip = step(0.62, h3(vec3(mod(id, 9.0), sd, 2.0)));
+	c = mix(c, vec3(0.93, 0.85, 0.62), pip * ink175(length(vec2((r - 0.021) / 1.9, (fract(a) - 0.5) * 0.698 * r)) - 0.0026, 0.005, pw));
+	col = mix(col, c, ink175(max(r - R, cut), whole > 0.5 ? 0.1 : 0.05, pw));
+}
+void bloom176(inout vec3 col, vec2 p, float pw) {
+	float r = length(p);
+	float a = fract(atan(p.y, p.x) / 6.28318 * 5.0 + 5.0) - 0.5;
+	float d = r - 0.027 * (1.0 - 2.4 * a * a);
+	vec3 c = mix(vec3(0.98, 0.975, 0.94), vec3(0.99, 0.93, 0.72), smoothstep(0.016, 0.003, r));
+	c *= 1.0 - 0.14 * smoothstep(0.36, 0.5, abs(a)) * smoothstep(0.004, 0.012, r) * min(1.0, 0.004 / pw);
+	c = mix(c, vec3(0.98, 0.72, 0.12), ink175(r - 0.0058, 0.011, pw));
+	col = mix(col, vec3(0.42, 0.72, 0.74), 0.5 * ink175(d - 0.0016, 0.05, pw));
+	col = mix(col, c, ink175(d, 0.05, pw));
+}
+// what lies where (x, y, the way it points, 0 a lemon, 1 a slice, 2 half a slice, 3 a blossom, 4 a sprig)
+const int LEMONS176 = 48;
+const vec4 LEMON176[48] = {
+	vec4(-0.17, 0.09, 0.55, 0.0), vec4(0.04, 0.03, 0.4, 1.0), vec4(0.20, 0.13, 2.3, 0.0), vec4(0.00, 0.19, 1.9, 3.0), vec4(-0.29, 0.21, 0.9, 2.0), vec4(-0.11, 0.27, 2.75, 0.0),
+	vec4(0.13, 0.29, 0.8, 1.0), vec4(0.28, 0.32, 2.0, 3.0), vec4(-0.26, 0.36, 0.2, 1.0), vec4(0.02, 0.41, 0.95, 0.0), vec4(0.22, 0.46, 3.6, 0.0), vec4(-0.14, 0.46, 1.0, 3.0),
+	vec4(-0.23, 0.57, 5.3, 0.0), vec4(-0.04, 0.58, 0.1, 1.0), vec4(0.13, 0.61, 2.4, 2.0), vec4(0.29, 0.62, 0.3, 1.0), vec4(0.04, 0.72, 2.9, 0.0), vec4(-0.14, 0.72, 0.4, 3.0),
+	vec4(0.21, 0.77, 0.7, 0.0), vec4(-0.25, 0.79, 0.6, 1.0), vec4(-0.09, 0.86, 5.6, 0.0), vec4(0.08, 0.89, 1.4, 3.0), vec4(0.25, 0.93, 0.9, 1.0), vec4(-0.26, 0.96, 1.0, 0.0),
+	vec4(0.07, 1.01, 3.7, 0.0), vec4(-0.10, 1.05, 0.3, 1.0), vec4(0.22, 1.10, 5.5, 0.0), vec4(-0.27, 1.14, 2.0, 2.0), vec4(0.06, 1.18, 0.7, 1.0), vec4(-0.14, 1.23, 2.5, 0.0),
+	vec4(0.29, 1.24, 0.2, 3.0), vec4(0.17, 1.31, 0.65, 0.0), vec4(-0.02, 1.35, 1.2, 3.0), vec4(-0.24, 1.38, 0.5, 1.0), vec4(-0.08, 1.48, 5.9, 0.0), vec4(0.10, 1.50, 0.9, 1.0),
+	vec4(0.25, 1.50, 1.1, 0.0), vec4(-0.24, 1.58, 3.9, 0.0), vec4(0.03, 1.63, 2.6, 2.0), vec4(0.19, 1.67, 3.0, 0.0), vec4(-0.11, 1.71, 0.2, 1.0), vec4(0.05, 1.79, 0.8, 0.0),
+	vec4(-0.25, 1.78, 0.6, 3.0), vec4(0.24, 1.83, 0.4, 1.0), vec4(-0.17, 1.89, 2.2, 0.0), vec4(-0.02, 1.93, 1.0, 1.0), vec4(0.17, 1.95, 5.6, 0.0),
+	vec4(0.07, 2.01, 0.5, 3.0)
+};
+vec3 lemons176(vec2 q, float pw) {
+	vec3 col = vec3(0.66, 0.885, 0.87);
+	for (int i = 0; i < LEMONS176; i++) {
+		vec4 a = LEMON176[i];
+		vec2 d = q - a.xy;
+		float r = (a.w < 0.5 ? 0.125 : 0.062) + pw;
+		if (dot(d, d) > r * r) { continue; }
+		vec2 p = vec2(d.x * cos(a.z) + d.y * sin(a.z), d.y * cos(a.z) - d.x * sin(a.z));
+		if (a.w < 0.5) { lemon176(col, p, d, float(i), pw); }
+		else if (a.w < 1.5) { slice176(col, p, 1.0, float(i) * 0.37, pw); }
+		else if (a.w < 2.5) { slice176(col, p, 0.0, float(i) * 0.37, pw); }
+		else { bloom176(col, p, pw); }
+	}
+	return col;
+}
+// a cushion's print at q (metres), dx and dy a pixel's two steps over it: seen aslant, several looks along the long one
+vec3 print175(int which, vec2 q, vec2 dx, vec2 dy) {
+	float lx = length(dx); float ly = length(dy);
+	vec2 far = lx > ly ? dx : dy;
+	float wide = max(max(lx, ly), 1e-6);
+	float thin = max(abs(dx.x * dy.y - dx.y * dy.x) / wide, 1e-6);
+	int n = int(clamp(ceil(wide / thin - 0.3), 1.0, 5.0));
+	float pw = max(thin, wide / float(n));
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < n; i++) {
+		vec2 at = q + far * ((float(i) + 0.5) / float(n) - 0.5);
+		sum += which == 175 ? jungle175(at, pw) : lemons176(at, pw);
+	}
+	return mix(sum / float(n), which == 175 ? vec3(0.545, 0.67, 0.515) : vec3(0.745, 0.855, 0.665), smoothstep(0.04, 0.14, pw));   // (from far away: what it all comes to)
+}
 // everything in one hue: how strongly colored follows the dye, light and dark stay as they were (the sums of models.gd RECOLOR_SHADER)
 vec3 dyed(vec3 c, vec3 to) {
 	float hi = max(to.r, max(to.g, to.b)); float lo = min(to.r, min(to.g, to.b));
@@ -4155,6 +4339,31 @@ void fragment() {
 		spec = 0.4;
 		back = col * 0.25;
 		hh = weft * 0.0003 * k;
+	}
+	// ---- 175-177: printed cushions, the marimba chair's mallets (pool_chairs.gd)
+	if (mode == 175 || mode == 176) {      // canvas printed with leaves, with lemons (u, v metres over the sewn cloth, however it curves; alpha 1 the print, times COLOR; 0.5 plain, COLOR alone: the piping)
+		vec3 ink = print175(mode, UV, dFdx(UV), dFdy(UV));
+		float k = seen(400.0, w);
+		float over = sin(u * 2500.0) * sin(v * 2500.0);
+		float slub = n3(vec3(u * 34.0, v * 620.0, sd)) * 0.5 + n3(vec3(u * 620.0, v * 34.0, sd + 5.0)) * 0.5;
+		slub = mix(0.5, slub, seen(300.0, w));
+		if (al > 0.75) { col *= ink; }
+		col *= 0.92 + 0.12 * slub + 0.09 * over * k;
+		rough = 0.93;
+		spec = 0.14;
+		hh = over * 0.00012 * k + slub * 0.0003;
+	} else if (mode == 177) {              // yarn wound into a ball (u once round, v foot to top; alpha 0: a spark of light)
+		float lay = smoothstep(0.46, 0.54, n3(vec3(cy.xy * 1.5, v * 2.6) + sd));
+		float t1 = sin((v * 15.0 + u * 3.0) * 6.28318);
+		float t2 = sin((v * 15.0 - u * 4.0) * 6.28318);
+		float strand = mix(t1, t2, lay) * seen(420.0, w);
+		float fuzz = n3(lp * 900.0 + sd) * seen(900.0, w) + 0.5 * (1.0 - seen(900.0, w));
+		col *= 0.84 + 0.17 * strand + 0.16 * fuzz;
+		rough = 0.96;
+		spec = 0.1;
+		hh = strand * 0.0005 + fuzz * 0.0002;
+		glow = COLOR.rgb * 0.05 * fres;
+		if (al < 0.5) { col = COLOR.rgb; glow = COLOR.rgb * 0.9; hh = 0.0; }
 	}
 	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));

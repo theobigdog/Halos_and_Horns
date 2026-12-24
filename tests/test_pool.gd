@@ -1,6 +1,8 @@
 # The chairs for the deck and the poolside and the pool toys (pool_props.gd), Dec 24: budgets, sizes as declared, big enough to
 # hide as, in the palette and in one row with their other colors, E actions that end exactly as they began, chairs that stay
-# folded or flat, a cloth that keeps its length all the way down, and sounds that are there and not too loud. Headless:
+# folded or flat, a cloth that keeps its length all the way down, and sounds that are there and not too loud. The printed
+# loungers' cloth lies unstretched and runs on from cushion to cushion; the marimba chair's mallets strike the slat that sounds
+# as it sounds, touch nothing else, and are never there but while E plays. Headless:
 #   godot --headless -s res://tests/test_pool.gd
 extends SceneTree
 
@@ -13,6 +15,7 @@ const Cats = preload("res://scripts/palette_cats.gd")
 const Menus = preload("res://scripts/creative_menus.gd")
 const Sounds = preload("res://scripts/prop_anim_sounds.gd")
 const Targets = preload("res://tools/prop_targets.gd")
+const FineKit = preload("res://scripts/fine_kit.gd")
 
 var failures := 0
 
@@ -35,6 +38,12 @@ func _run() -> void:
 		if Pool.TOGGLES.has(Pool.act(id)):
 			_toggles(id)
 	_linkage()
+	_prints()
+	for id: String in Pool.SPECS:
+		if Pool.act(id) == "p_slats":
+			_mallets(id)
+	await _played("pool_deck_coral")
+	_tune()
 	_sounds()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()
@@ -92,7 +101,7 @@ func _corners(mi: MeshInstance3D) -> PackedVector3Array:
 
 
 func _all() -> void:
-	check(Pool.SPECS.size() == 28 and Pool.types().keys().all(func(id): return PropLib.TYPES.has(id)), "28 pool props, all of them in the game")
+	check(Pool.SPECS.size() == 30 and Pool.types().keys().all(func(id): return PropLib.TYPES.has(id)), "30 pool props, all of them in the game")
 	var groups := {}
 	for id: String in Pool.SPECS:
 		var wrong := []
@@ -153,6 +162,9 @@ func _once() -> void:
 		for i in 121:
 			Pool.pose(id, acts, T * i / 120.0)
 			for mi: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+				if not mi.visible:   # (hidden just then: the deck chair's mallets)
+					last.erase(mi)
+					continue
 				var xf := _to(mi, v)
 				var f: PackedVector3Array = _corners(mi) if mi.has_meta("stages") else mi.mesh.get_faces()
 				var now := PackedVector3Array()
@@ -164,7 +176,7 @@ func _once() -> void:
 				elif last.has(mi) and mi.has_meta("stages") and now.size() == last[mi].size() and i > 2 and i < 119:
 					for q in now.size():
 						jump = maxf(jump, now[q].distance_to(last[mi][q]))
-				if i == 0:
+				if not mi.has_meta("first"):
 					mi.set_meta("first", now)
 				elif not mi.has_meta("stages"):
 					for q in now.size():
@@ -305,6 +317,267 @@ func _linkage() -> void:
 		for x in w:
 			sum += x
 		check(absf(sum - (1.0 if u < 1.0 else 0.0)) < 0.001, "the cloth's stages add up at %.1f" % u)
+
+
+# The two printed loungers: the plain ones' shape to the last triangle, their cloth neither stretched nor squeezed over the rolled
+# edges, and one length of it from the seat on up the back.
+func _prints() -> void:
+	var plain: Node3D = Pool.make("pool_lounger_teak")
+	for id: String in ["pool_lounger_leaves", "pool_lounger_lemons"]:
+		var v: Node3D = Pool.make(id)
+		var cloth: Array = v.find_children("m_*_x_jungle", "MeshInstance3D", true, false) + v.find_children("m_*_x_lemons", "MeshInstance3D", true, false)
+		check(triangles(v) == triangles(plain) and Pool.built_size(id).is_equal_approx(Pool.built_size("pool_lounger_teak")) and Pool.family(id) == Pool.family("pool_lounger_teak") and cloth.size() == 2,
+				"%s: the plain ones' shape and row, with printed cloth on its seat and its back" % id)
+		var all := 0.0
+		var off := 0.0
+		var most := 1.0
+		var ends := {}
+		for mi: MeshInstance3D in cloth:
+			var a := mi.mesh.surface_get_arrays(0)
+			var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(p.size()))
+			var part := String(mi.name).get_slice("_", 1)
+			var facing := Vector3.UP if part == "Body" else Vector3.BACK
+			for i in range(0, ix.size(), 3):
+				var q := [ix[i], ix[i + 1], ix[i + 2]]
+				if col[q[0]].a < 0.75:   # (the piping: plain)
+					continue
+				var e1 := p[q[1]] - p[q[0]]
+				var e2 := p[q[2]] - p[q[0]]
+				var area := e1.cross(e2).length()
+				if area < 1e-8:
+					continue
+				# (how much longer or shorter the print is on the cloth, along and across: the two scales of the map from one to the other)
+				var x := e1.normalized()
+				var y := (e2 - x * e2.dot(x)).normalized()
+				var m := Transform2D(Vector2(e1.length(), 0), Vector2(e2.dot(x), e2.dot(y)), Vector2.ZERO)
+				var t := Transform2D(uv[q[1]] - uv[q[0]], uv[q[2]] - uv[q[0]], Vector2.ZERO) * m.affine_inverse()
+				var s2 := t.x.length_squared() + t.y.length_squared()
+				var det := absf(t.x.cross(t.y))
+				var big := sqrt((s2 + sqrt(maxf(s2 * s2 - 4.0 * det * det, 0.0))) * 0.5)
+				var small := det / maxf(big, 1e-6)
+				all += area
+				if big > 1.35 or small < 0.74:
+					off += area
+				if (e1.cross(e2)).normalized().dot(facing) < -0.3:   # (its under side)
+					continue
+				for n: int in q:   # (the print at its two ends; the pillow on the back reaches neither)
+					var along := -p[n].z if part == "Body" else p[n].y
+					var e: Array = ends.get(part, [along, uv[n].y, along, uv[n].y])
+					if along < e[0] - 1e-5: e = [along, uv[n].y, e[2], e[3]]
+					if along > e[2] + 1e-5: e = [e[0], e[1], along, uv[n].y]
+					ends[part] = e
+		check(all > 0.5 and off / all < 0.03, "...the print lies on it unstretched, rolled edges, seams and pillow too (%.1f %% of it is out by more than a quarter)" % (off / all * 100.0))
+		var seat := Vector2(ends["Body"][1], ends["Body"][3]) if ends.has("Body") else Vector2.ZERO
+		var back := Vector2(ends["Back"][1], ends["Back"][3]) if ends.has("Back") else Vector2.ZERO
+		check(absf(seat.x) < 0.001 and seat.y > 1.05 and absf(back.x - seat.y) < 0.001 and back.y > seat.y + 0.73, "...and runs on where the back begins (%.2f to %.2f m, %.2f to %.2f m)" % [seat.x, seat.y, back.x, back.y])
+		var mode: int = FineKit.material("x_jungle" if id.ends_with("leaves") else "x_lemons").get_shader_parameter("mode")
+		check(cloth.all(func(mi): return (mi.material_override as ShaderMaterial).get_shader_parameter("mode") == mode) and mode in [175, 176], "...in a print of its own")
+		v.free()
+	plain.free()
+
+
+const MALLETS := ["MalletL", "MalletR", "SparksL", "SparksR"]
+
+
+# Whether any mesh of its mallets or their sparks could be drawn, or measured by whoever goes from mesh to mesh.
+func _mallets_out(v: Node3D) -> int:
+	var n := 0
+	for part: String in MALLETS:
+		var nd: Node3D = v.find_child("Act_" + part, true, false)
+		for mi: MeshInstance3D in nd.find_children("*", "MeshInstance3D", true, false):
+			if mi.visible or mi.is_visible_in_tree():
+				n += 1
+	return n
+
+
+# How far a ball stands off a box round the origin (h its half sizes); under 0: how deep it is in it.
+static func _off_box(p: Vector3, h: Vector3, r: float) -> float:
+	var q := p.abs() - h
+	return q.max(Vector3.ZERO).length() + minf(maxf(q.x, maxf(q.y, q.z)), 0.0) - r
+
+
+func _mallets(id: String) -> void:
+	var v: Node3D = PropLib.make_visual(id)
+	var twin: Node3D = PropLib.make_visual(id)   # (a real one and somebody's disguise: the same make(), pressed the same)
+	root.add_child(v)
+	root.add_child(twin)
+	var rest := _shown(v)
+	check(MALLETS.all(func(p): return v.find_child("Act_" + p, true, false) != null) and _mallets_out(v) == 0, "%s: two mallets, and nothing of them shows or counts at rest" % id)
+	PropAnims.press(v, id, 1)
+	PropAnims.press(twin, id, 1)
+	var an: Node3D = v.get_node("PropAnim")
+	var acts: Dictionary = an._p["acts"]
+	var T: float = Pool.TIME["p_slats"]
+	var reach: float = Chairs.FACE + Chairs.YARN
+	var size: Vector3 = Pool.SPECS[id][1]
+	var wrong := []
+	var near := 9.0        # how close a mallet comes to a slat it isn't striking right then, to the arms, to the other one
+	var arms := 9.0
+	var apart := 9.0
+	var seen := 0
+	var steps := 360
+	for n in steps + 1:
+		var t := T * n / steps
+		an._tool_act_at(t)
+		if n % 24 == 0:
+			(twin.get_node("PropAnim") as Node3D)._tool_act_at(t)
+			if _shown(v) != _shown(twin):
+				wrong.append("two of them differ at %.2f" % t)
+		var out := _mallets_out(v)
+		seen = maxi(seen, out)
+		var lines := []
+		for h in 2:
+			var nd: Node3D = acts[MALLETS[h]]
+			if not nd.visible:
+				continue
+			var big := nd.transform.basis.get_scale().x
+			var a := nd.transform.origin
+			var b := nd.transform * Vector3(0, Chairs.STICK, 0)
+			lines.append([a, b, big])
+			for s in 61:   # (its head, then its stick bit by bit)
+				var p := a.lerp(b, s / 60.0)
+				var r := (Chairs.YARN if s == 0 else 0.0068 if s < 6 else 0.0047) * big
+				for i in 7:
+					var q: Vector3 = (acts["Slat%d" % i] as Node3D).transform.affine_inverse() * p
+					var tall: float = Chairs.TALL[absi(i - 3)]
+					near = minf(near, _off_box(q - Vector3(0, tall * 0.5, 0), Vector3((0.0625 + clampf(q.y, 0.0, tall) * tan(deg_to_rad(2.5))) * 0.5 - 0.0036, tall * 0.5, Chairs.FACE), r))
+				arms = minf(arms, _off_box(Vector3(absf(p.x) - 0.304, p.y - 0.545, p.z - 0.023), Vector3(0.075, 0.0125, 0.38), r))
+				if p.y - r < 0.42:
+					wrong.append("down on the seat at %.2f" % t)
+		if lines.size() == 2:
+			var c := Geometry3D.get_closest_points_between_segments(lines[0][0], lines[0][1], lines[1][0], lines[1][1])
+			apart = minf(apart, minf(c[0].distance_to(c[1]) - 0.0136, (lines[0][0] as Vector3).distance_to(lines[1][0]) - Chairs.YARN * 2.0))
+			for w in 2:
+				var on := Geometry3D.get_closest_point_to_segment(lines[w][0], lines[1 - w][0], lines[1 - w][1])
+				apart = minf(apart, on.distance_to(lines[w][0]) - Chairs.YARN - 0.0068)
+		if n % 6 == 0:   # (all of it inside the box one bumps into and shoots at, so nothing about its size can change)
+			for part: String in MALLETS:
+				var nd: Node3D = acts[part]
+				for mi: MeshInstance3D in nd.get_children():
+					if mi.visible:
+						var box := _to(mi, v) * mi.mesh.get_aabb()
+						if box.position.x < -size.x * 0.5 or box.position.y < 0.0 or box.position.z < -size.z * 0.5 or box.end.x > size.x * 0.5 or box.end.y > size.y or box.end.z > size.z * 0.5:
+							wrong.append("%s out of its box at %.2f: %s" % [part, t, box])
+	check(wrong.is_empty() and seen >= 4, "...E: both come out, inside the chair's own box, the same on a real one and a disguise %s" % [wrong.slice(0, 4)])
+	check(near > -0.0006 and arms > 0.02 and apart > 0.01, "...they go through no slat (%.1f mm), no arm (%.0f mm) and not each other (%.0f mm)" % [near * 1000.0, arms * 1000.0, apart * 1000.0])
+	check(_mallets_out(v) == 0 and _shown(v) == rest, "...and are gone at the end, all of it as it began")
+	# each note: the mallet's head on the very slat whose sound it is, at that moment, off it two frames before and after
+	var notes := Pool.sounds("p_slats")
+	var off := 0.0
+	wrong.clear()
+	for s: Array in notes:
+		var slat := int(String(s[1]).trim_prefix("p_bar_"))
+		var gap := func(t: float, only := -1) -> Vector2:   # (how far the nearest mallet is from the slat, and which slat that mallet is at)
+			an._tool_act_at(t)
+			var best := Vector2(9, -1)
+			for h in 2:
+				var nd: Node3D = acts[MALLETS[h]]
+				for i in 7:
+					var q: Vector3 = (acts["Slat%d" % i] as Node3D).transform.affine_inverse() * nd.transform.origin
+					if (only < 0 or only == i) and nd.visible and absf(q.x) < 0.03 and q.y > 0.3 and q.y < 0.533 and absf(q.z - reach) < best.x:
+						best = Vector2(absf(q.z - reach), i)
+			return best
+		var hit: Vector2 = gap.call(float(s[0]), slat)
+		off = maxf(off, hit.x)
+		if hit.y != slat or hit.x > 0.003:
+			wrong.append("%s at %.2f: %.3f m off" % [s[1], s[0], hit.x])
+		for d: float in [-1.0 / 30.0, 1.0 / 30.0]:
+			if (gap.call(float(s[0]) + d, slat) as Vector2).x < 0.02:
+				wrong.append("%s at %.2f: still on it %.3f s from the note" % [s[1], s[0], d])
+	check(wrong.is_empty() and notes.size() >= 8, "...each of its %d notes is struck on its own slat as it sounds (%.1f mm off at most) %s" % [notes.size(), off * 1000.0, wrong])
+	# measured in the middle of it, as a disguise that is knocked over is: the same with the mallets as without
+	an._tool_act_at(1.2)
+	PropLib._corners.erase(id)
+	var with := PropLib.corners(id, v, Transform3D())
+	for part: String in MALLETS:
+		for mi: MeshInstance3D in (acts[part] as Node3D).get_children():
+			mi.visible = false
+	PropLib._corners.erase(id)
+	var without := PropLib.corners(id, v, Transform3D())
+	PropLib._corners.erase(id)
+	var differs := 0.0
+	for i in 200:
+		var tilt := Transform3D(Basis(Vector3(cos(i * 2.4), 0, sin(i * 2.4)), PI * i / 200.0), Vector3.ZERO)
+		differs = maxf(differs, (PropLib.reaches(with, tilt) - PropLib.reaches(without, tilt)).length())
+	check(with.size() > without.size() and differs < 0.001, "...and lying any way up it reaches no lower or higher with them (%.4f m)" % differs)
+	v.free()
+	twin.free()
+
+
+# E for real, frame by frame: pressed again in the middle, played to its end, and the chair gone in the middle of the next.
+func _played(id: String) -> void:
+	var v: Node3D = PropLib.make_visual(id)
+	root.add_child(v)
+	var rest := _shown(v)
+	PropAnims.press(v, id, 1)
+	var an: Node3D = v.get_node("PropAnim")
+	var most := 0
+	while float(an._p["act_last"]) < 1.0:
+		await process_frame
+		most = maxi(most, _mallets_out(v))
+	check(most >= 4 and _mallets_out(v) >= 2, "%s, played: the mallets are out (%d meshes)" % [id, most])
+	PropAnims.press(v, id, 2)
+	while float(an._p["act_last"]) < 0.0:
+		await process_frame
+	an._tool_act_at(0.0)
+	check(_mallets_out(v) == 0, "...pressed again in the middle: it starts over with none")
+	var tw: Tween = an._tw["tool"]
+	while tw.is_valid() and tw.is_running():
+		await process_frame
+	check(_mallets_out(v) == 0 and _shown(v) == rest, "...played to its end: none left, and everything as it was")
+	PropAnims.press(v, id, 3)
+	while float(an._p["act_last"]) < 0.8:
+		await process_frame
+	var left: Array = v.find_children("*", "Node3D", true, false)
+	v.queue_free()
+	await process_frame
+	await process_frame
+	check(left.all(func(n): return not is_instance_valid(n)), "...taken away in the middle: nothing stays behind")
+
+
+# The marimba: seven notes, the longest slat the lowest, each with its overtone two octaves up that dies long before it does, ringing
+# on longer the lower it is; and a tune that comes home.
+func _tune() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var wrong := []
+	var ring := {}
+	for i in 7:
+		var hz: float = PoolSounds.BARS[i]
+		var b := PoolSounds.make(rng, "p_bar_%d" % i)
+		var tone := func(f: float, from: float, to: float) -> float:   # (how much of f there is in that stretch)
+			var c := 0.0
+			var s := 0.0
+			var n0 := int(from * PoolSounds.RATE)
+			var n1 := mini(int(to * PoolSounds.RATE), b.size())
+			for n in range(n0, n1):
+				var w := 0.5 - 0.5 * cos(TAU * float(n - n0) / (n1 - n0))
+				c += b[n] * w * cos(TAU * f * n / PoolSounds.RATE)
+				s += b[n] * w * sin(TAU * f * n / PoolSounds.RATE)
+			return sqrt(c * c + s * s) * 4.0 / (n1 - n0)
+		var low: float = tone.call(hz, 0.005, 0.075)
+		var two: float = tone.call(hz * 3.98, 0.005, 0.075)
+		var later: float = tone.call(hz, 0.25, 0.35)
+		var two_later: float = tone.call(hz * 3.98, 0.25, 0.35)
+		ring[i] = later / low
+		if low < 0.3 or two < low * 0.05 or two > low * 0.5 or two_later / two > ring[i] * 0.3 or b.size() < PoolSounds.RATE * 0.5:
+			wrong.append("bar %d: %.2f, overtone %.2f, later %.2f and %.3f, %.2f s" % [i, low, two, later, two_later, float(b.size()) / PoolSounds.RATE])
+		for j in 7:
+			if absi(i - 3) < absi(j - 3) and hz >= float(PoolSounds.BARS[j]):   # (a longer slat is a lower one)
+				wrong.append("slat %d is longer than %d and not lower" % [i, j])
+			if hz < float(PoolSounds.BARS[j]) - 1.0 and ring.has(j) and ring[i] <= ring[j]:
+				wrong.append("bar %d rings no longer than %d" % [i, j])
+	check(wrong.is_empty(), "the deck chair is a marimba: seven bars, their overtone two octaves up gone first, the low ones ringing longest %s" % [wrong])
+	var first: Array = Pool.TUNE[0]
+	var last: Array = Pool.TUNE[-1]
+	var octaves := log(float(PoolSounds.BARS[last[0]]) / float(PoolSounds.BARS[first[0]])) / log(2.0)
+	var turns := true
+	for i in range(1, Pool.TUNE.size() - 1):
+		turns = turns and float(Pool.TUNE[i][1]) - float(Pool.TUNE[i - 1][1]) > 0.1
+	check(absf(octaves - roundf(octaves)) < 0.01 and turns and float(last[1]) < Pool.TIME["p_slats"] - 0.6, "...and its tune ends on the note it set out from, with time to ring out")
 
 
 func _sounds() -> void:

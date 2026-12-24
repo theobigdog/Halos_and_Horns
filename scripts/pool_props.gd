@@ -61,6 +61,8 @@ const SPECS := {
 	"pool_mattress_rainbow": ["Air mattress (rainbow)", MATTRESS, "p_puff", TOYS, "Air mattress", AIR],
 	"pool_mattress_lime": ["Air mattress (lime and pink)", MATTRESS, "p_puff", TOYS, "Air mattress", AIR],
 	"pool_noodles": ["Pool noodles in a tub", NOODLES, "p_dance", TOYS, "", {}],
+	"pool_lounger_leaves": ["Pool lounger (tropical leaves)", LOUNGER, "p_lounge", SEATS, "Pool lounger", LOW],
+	"pool_lounger_lemons": ["Pool lounger (lemons)", LOUNGER, "p_lounge", SEATS, "Pool lounger", LOW],
 }
 
 static var _cache := {}
@@ -119,6 +121,9 @@ static func make(id: String) -> Node3D:
 		mi.mesh = e[2]
 		mi.material_override = FK.material(e[0])
 		FK.dress(mi, e[0])
+		mi.visible = (nodes[e[1]] as Node3D).visible   # (hidden till E: the mesh as well, for whoever measures meshes one by one; _show())
+		if (e[1] as String).begins_with("Sparks"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(nodes[e[1]] as Node3D).add_child(mi)
 	for part: String in c[4]:   # (what bends: a plain mesh at rest, another one while it moves)
 		var mi := MeshInstance3D.new()
@@ -177,13 +182,22 @@ static func built_size(id: String) -> Vector3:
 
 # ---------------------------------------------------------------- E
 
-const TIME := {"p_slats": 2.3, "p_fold": 0.75, "p_lounge": 0.9, "p_boing": 1.7, "p_squeak": 1.9, "p_bob": 3.2, "p_wobble": 2.6, "p_bounce": 3.2, "p_puff": 3.4, "p_dance": 3.4}
+const TIME := {"p_slats": 3.0, "p_fold": 0.75, "p_lounge": 0.9, "p_boing": 1.7, "p_squeak": 1.9, "p_bob": 3.2, "p_wobble": 2.6, "p_bounce": 3.2, "p_puff": 3.4, "p_dance": 3.4}
 const VERBS := {"p_slats": "play a tune on its slats", "p_fold": "fold or unfold", "p_lounge": "raise or lower its back", "p_boing": "bounce on its seat",
 		"p_squeak": "squeak", "p_bob": "ride the waves", "p_wobble": "spin and wobble", "p_bounce": "bounce", "p_puff": "deflate and puff up", "p_dance": "dance"}
 const TOGGLES := {"p_fold": ["open", "folded"], "p_lounge": ["back up", "flat"]}   # what they are called at 1 and at 0
 
-# When each slat of the deck chair is struck: up the row, down again, and all the middle ones at once.
-const TUNE := [[0, 0.1], [1, 0.25], [2, 0.4], [3, 0.55], [4, 0.7], [5, 0.85], [6, 1.0], [4, 1.22], [2, 1.37], [3, 1.6]]
+# The deck chair is a marimba: the longest slat, in the middle, is the lowest, and up the scale the notes lie left and right of it by
+# turns (pool_sounds.gd BARS), so two mallets that take turns never cross. Its tune, all our own: [slat (0 the leftmost), when it is
+# struck, which mallet (0 the left one), dB]. It comes home on the last beat, low and high at once.
+const BEAT := 0.16
+const TUNE := [[2, 0.36, 0, -11.0], [5, 0.36 + BEAT, 1, -14.5], [1, 0.36 + BEAT * 2, 0, -13.5], [6, 0.36 + BEAT * 3, 1, -11.5],
+		[0, 0.36 + BEAT * 5, 0, -13.5], [5, 0.36 + BEAT * 6, 1, -12.0], [1, 0.36 + BEAT * 7, 0, -14.5], [4, 0.36 + BEAT * 8, 1, -12.0],
+		[3, 0.36 + BEAT * 9, 0, -13.0], [2, 0.36 + BEAT * 11, 0, -11.5], [6, 0.36 + BEAT * 11, 1, -14.0]]
+const COMES := [0.04, 0.13]    # when each mallet pops out of the air
+const GOES := [2.5, 2.58]      # and back into it
+const POP := 0.17
+const HELD := 0.73             # how steeply a mallet stands on the slat as it strikes (radians)
 # The beach ball: [when it leaves the ground, how long it is up], half as fast as a heavy ball falls.
 const HOPS := [[0.08, 1.3], [1.38, 0.86], [2.24, 0.5], [2.74, 0.28]]
 const HIGH := 1.0
@@ -196,7 +210,7 @@ static func sounds(kind: String) -> Array:
 	match kind:
 		"p_slats":
 			for n: Array in TUNE:
-				out.append([n[1], "p_wood_%d" % absi(3 - int(n[0])), -9.0])
+				out.append([n[1], "p_bar_%d" % int(n[0]), n[3]])
 		"p_boing": out = [[0.1, "p_boing", -9.0], [0.62, "p_boing", -17.0]]
 		"p_squeak": out = [[0.06, "p_squeak", -7.0], [0.62, "p_squeak2", -11.0], [1.05, "p_slosh", -20.0]]
 		"p_bob": out = [[0.05, "p_rub", -12.0], [0.5, "p_slosh", -15.0], [1.25, "p_slosh", -17.0], [1.6, "p_rub", -17.0], [2.1, "p_slosh", -20.0]]
@@ -256,9 +270,78 @@ static func _home(acts: Dictionary) -> void:
 	for n: String in acts:
 		var nd: Node3D = acts[n]
 		nd.transform = nd.get_meta("rest")
-		nd.visible = nd.get_meta("shown", true)
+		_show(nd, nd.get_meta("shown", true))
 		if nd.has_meta("stages") and (nd as MeshInstance3D).mesh != nd.get_meta("stages")[0]:
 			(nd as MeshInstance3D).mesh = nd.get_meta("stages")[0]
+
+
+# Shown or not, and the meshes of a part that hides at rest with it.
+static func _show(nd: Node3D, on: bool) -> void:
+	nd.visible = on
+	if not nd.get_meta("shown", true):
+		for c in nd.get_children():
+			if c is MeshInstance3D:
+				(c as MeshInstance3D).visible = on
+
+
+# How far slat i leans forward t seconds in: it shivers off the boards behind it each time it is struck.
+static func nod(i: int, t: float) -> float:
+	var a := 0.0
+	for n: Array in TUNE:
+		var on := t - float(n[1])
+		if int(n[0]) == i and on > 0.0:
+			a += 0.12 * exp(-on * 6.5) * pow(sin(on * 28.0), 2.0)
+	return a
+
+
+# How a mallet is held as it strikes: where the end of its handle is, across, up and out from the back, and how far it leans inward.
+static func _grip(hit: Array) -> Vector4:
+	var on: Vector3 = Chairs.back_place().affine_inverse() * (Chairs.slat_place(hit[0]) * Vector3(0, Chairs.STRIKE, Chairs.FACE + Chairs.YARN))
+	var side := -1.0 if int(hit[2]) == 0 else 1.0
+	var over := side * maxf(side * on.x * 0.42 + 0.05, 0.05) - on.x
+	var flat := Chairs.STICK * cos(HELD)
+	return Vector4(on.x + over, on.y - sqrt(flat * flat - over * over), on.z + Chairs.STICK * sin(HELD), asin(over / flat))
+
+
+# The left (0) or right (1) mallet, t seconds in: [where it is, the middle of its head at the origin and its handle along y; how big,
+# 0 when it isn't there; how bright its sparks are]. It bounces off a slat at once, crosses over to its next one up in the air, and
+# comes down on it on the beat.
+static func mallet_at(hand: int, t: float) -> Array:
+	var last := []
+	var next := []
+	for n: Array in TUNE:
+		if int(n[2]) == hand:
+			if float(n[1]) <= t:
+				last = n
+			elif next.is_empty():
+				next = n
+	var hold := _grip(last if next.is_empty() else next)
+	var lift := 0.0
+	if last.is_empty():
+		var x := clampf((t - float(next[1])) / 0.13 + 1.0, 0.0, 1.0)
+		lift = (0.5 + 0.03 * sin(t * 11.0)) * (1.0 - pow(x, 2.2))
+	elif next.is_empty():
+		lift = 0.52 * (1.0 - pow(1.0 - clampf((t - float(last[1])) / 0.2, 0.0, 1.0), 4.0))
+	else:
+		var gap := float(next[1]) - float(last[1])
+		var x := (t - float(last[1])) / gap
+		hold = _grip(last).lerp(hold, smoothstep(0.12, 0.88, x))
+		lift = minf(0.3 + 0.5 * gap, 0.52) * (1.0 - pow(2.0 * x - 1.0, 4.0))
+	var down := HELD - lift
+	var to := Vector3(sin(hold.w) * cos(down), -cos(hold.w) * cos(down), sin(down))   # (from its head along the handle)
+	var a := (t - float(COMES[hand])) / POP
+	var b := (t - float(GOES[hand])) / POP
+	var big := 0.0
+	if a > 0.0 and b < 1.0:
+		big = 1.0 + 2.6 * pow(minf(a, 1.0) - 1.0, 3.0) + 1.6 * pow(minf(a, 1.0) - 1.0, 2.0)
+		if b > 0.0:
+			big = 1.0 - 2.6 * pow(b, 3.0) + 1.6 * pow(b, 2.0)
+	var place := Chairs.back_place()
+	var y := place.basis * to
+	var x := y.cross(place.basis.z).normalized()
+	var mid := place * (Vector3(hold.x, hold.y, hold.z) - to * Chairs.STICK * 0.5)   # (it grows and shrinks round its own middle)
+	var spark := _hump(t, float(COMES[hand]), float(COMES[hand]) + 0.36) + _hump(t, float(GOES[hand]), float(GOES[hand]) + 0.36)
+	return [Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * maxf(big, 0.001)), mid - y * Chairs.STICK * 0.5 * maxf(big, 0.001)), maxf(big, 0.0), spark]
 
 
 static func _hump(t: float, a: float, b: float) -> float:   # (0 outside a..b, a smooth 0 > 1 > 0 inside)
@@ -308,15 +391,21 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 	var body: Transform3D = (acts["Body"] as Node3D).get_meta("rest")
 	var ease := smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(T - 0.35, T, t))
 	match kind:
-		"p_slats":   # (each one nods forward as it is struck and quivers back)
+		"p_slats":
 			for i in 7:
-				var a := 0.0
-				for n: Array in TUNE:
-					var on := t - float(n[1])
-					if (int(n[0]) == i or (float(n[1]) > 1.5 and absi(i - 3) < 3)) and on > -0.05:
-						a += 0.12 * smoothstep(-0.05, 0.0, on) * exp(-maxf(on, 0.0) * 8.0) * cos(maxf(on, 0.0) * 34.0)
 				var nd: Node3D = acts["Slat%d" % i]
-				nd.transform = (nd.get_meta("rest") as Transform3D) * Transform3D(Basis(Vector3.RIGHT, a * (1.0 - smoothstep(T - 0.3, T, t))), Vector3.ZERO)
+				nd.transform = (nd.get_meta("rest") as Transform3D) * Transform3D(Basis(Vector3.RIGHT, nod(i, t) * (1.0 - smoothstep(T - 0.3, T, t))), Vector3.ZERO)
+			for i in 2:
+				var m := mallet_at(i, t)
+				var nd: Node3D = acts["MalletL" if i == 0 else "MalletR"]
+				var sp: Node3D = acts["SparksL" if i == 0 else "SparksR"]
+				var where: Transform3D = m[0]
+				_show(nd, m[1] > 0.0)
+				nd.transform = where
+				_show(sp, m[2] > 0.01)
+				var mid := where * Vector3(0, Chairs.STICK * 0.5, 0)
+				var turned := where.basis.orthonormalized() * Basis(Vector3.UP, t * 5.0).scaled(Vector3.ONE * maxf(m[2] * 1.15, 0.001))
+				sp.transform = Transform3D(turned, mid - turned * Vector3(0, Chairs.STICK * 0.5, 0))
 		"p_boing":   # (somebody nobody can see drops into it)
 			var d := smoothstep(0.02, 0.14, t) * exp(-maxf(t - 0.14, 0.0) * 3.2) * cos(maxf(t - 0.14, 0.0) * 21.0) * (1.0 - smoothstep(T - 0.3, T, t))
 			_bend(acts["Web"], [clampf(d, -0.8, 1.0)])
