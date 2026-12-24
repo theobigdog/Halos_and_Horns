@@ -32,6 +32,7 @@ const CW = preload("res://scripts/cobweb.gd")
 const HH = preload("res://scripts/holy_houses.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const RF = preload("res://scripts/holy_houses/rotten_food.gd")
+const DP = preload("res://scripts/display_produce.gd")   # (heaven's produce: Dec 23)
 
 const GOLD := Color(0.96, 0.8, 0.42)
 
@@ -56,20 +57,15 @@ const POLE_Z := 2.18
 const STALL_TOP := 0.85   # the stall's trestle: x 3.65..4.35, z -2.65..-0.05
 const STALL_BEAM := 2.11  # the stall's front beam's underside (z 0.14..0.26, x 3.1..5.3)
 
-const APPLE := [[0.0, 0.1], [0.62, 0.0], [1.0, 0.42], [0.84, 0.86], [0.36, 1.0], [0.0, 0.86]]
-const BALL := [[0.0, 0.0], [0.71, 0.146], [1.0, 0.5], [0.71, 0.854], [0.0, 1.0]]
-const EYE := [[0.0, 0.0], [0.92, 0.3], [0.85, 0.78], [0.42, 0.96], [0.0, 1.0]]
-const PEARL := [[0.0, 0.0], [0.87, 0.25], [0.87, 0.75], [0.0, 1.0]]
-const LOAF := [[0.0, 0.0], [0.9, 0.0], [1.0, 0.16], [0.94, 0.45], [0.68, 0.78], [0.3, 0.95], [0.0, 1.0]]
 
 # bin kinds: [item radius, grid across, extra on top, mound shade]
 const KINDS := {
-	"gold_apple": [0.064, 4, 5, Color(0.5, 0.33, 0.08)],
-	"pomegranate": [0.078, 3, 3, Color(0.36, 0.07, 0.07)],
-	"starfruit": [0.05, 3, 3, Color(0.55, 0.45, 0.12)],
-	"pearl": [0.055, 2, 3, Color(0.62, 0.58, 0.5)],
-	"manna": [0.078, 3, 3, Color(0.62, 0.5, 0.3)],
-	"cloudbread": [0.085, 3, 2, Color(0.8, 0.76, 0.66)],
+	"gold_apple": [0.064, 4, 5, Color(0.8, 0.55, 0.14)],
+	"pomegranate": [0.078, 3, 4, Color(0.5, 0.07, 0.09)],
+	"starfruit": [0.055, 4, 3, Color(0.8, 0.64, 0.18)],
+	"pearl": [0.035, 3, 1, Color(0.72, 0.7, 0.66)],
+	"manna": [0.082, 3, 3, Color(0.72, 0.56, 0.34)],
+	"cloudbread": [0.092, 3, 1, Color(0.86, 0.82, 0.74)],
 }
 const HEAVEN_BINS := ["gold_apple", "pomegranate", "starfruit", "pearl", "manna", "cloudbread", "honeycomb", "gold_apple"]
 # (hell's are rotten_food.gd's: a trestle of fruit, one of peppers and pumpkins, one of fish and meat, crates of eyes and
@@ -87,15 +83,13 @@ static func material(bucket: String) -> Material:
 		return _own[bucket]
 	var m: Material
 	match bucket:
+		"own_goods":
+			m = DP.material()
 		"own_fruit":
 			m = RM._paint(Color.WHITE, 0.55, 0.0)
-		"own_glow":
-			m = _vc(0.35, 0.25, Color(1.0, 0.72, 0.3), 0.32)
-		"own_pearl":
-			m = _vc(0.12, 0.1, Color(0.95, 0.93, 1.0), 0.16)
 		"own_rot", "own_gourd":
 			m = RF.material(bucket)
-		"own_honey", "own_jar":
+		"own_jar":
 			m = _vc(0.12, 0.0, Color(1.0, 0.6, 0.1), 0.1)
 		"own_ooze":
 			m = RM._paint(Color.WHITE, 0.36, 0.0)   # (smoother than this it mirrors the sky and goes lilac)
@@ -203,10 +197,6 @@ static func _rev(k, st: SurfaceTool, xf: Transform3D, prof: Array, r: float, h: 
 				_t3(st, v00, v11, v01, c00, c11, c01, o)
 
 
-static func _pose(rng: RandomNumberGenerator, tip: float) -> Basis:
-	return Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-tip, tip)) * Basis(Vector3.BACK, rng.randf_range(-tip, tip))
-
-
 # A Basis whose y is `ax`.
 static func _axis(ax: Vector3) -> Basis:
 	ax = ax.normalized()
@@ -309,27 +299,9 @@ static func _heap(k, bin: Array, kind: String, rng: RandomNumberGenerator) -> Ve
 	var base := maxf(hgt - r * 1.6, hgt * 0.3)
 	var mound := func(u: float, v: float) -> float:
 		return base + r * 1.2 * (1.0 - u * u) * (1.0 - v * v)
-	var st: SurfaceTool = k.st("own_fruit")
-	k.grp(st)
-	var N := 4
-	var P := func(u: float, v: float, y: float) -> Vector3:
-		return fm + b * Vector3(u * inner.x * 0.5, mound.call(u, v) if y < 0.0 else y, v * inner.y * 0.5)
-	for i in N:
-		for j in N:
-			var u0 := float(i) / N * 2.0 - 1.0
-			var u1 := float(i + 1) / N * 2.0 - 1.0
-			var v0 := float(j) / N * 2.0 - 1.0
-			var v1 := float(j + 1) / N * 2.0 - 1.0
-			var c := shade.darkened(0.12)
-			_t3(st, P.call(u0, v0, -1.0), P.call(u1, v0, -1.0), P.call(u1, v1, -1.0), c, c, c, Vector3.UP)
-			_t3(st, P.call(u0, v0, -1.0), P.call(u1, v1, -1.0), P.call(u0, v1, -1.0), c, c, c, Vector3.UP)
-	var c2 := shade.darkened(0.3)
-	for side: Array in [[Vector2(-1, -1), Vector2(1, -1), Vector3.FORWARD], [Vector2(1, -1), Vector2(1, 1), Vector3.RIGHT], [Vector2(1, 1), Vector2(-1, 1), Vector3.BACK], [Vector2(-1, 1), Vector2(-1, -1), Vector3.LEFT]]:
-		var s0: Vector2 = side[0]
-		var s1: Vector2 = side[1]
-		_t3(st, P.call(s0.x, s0.y, -1.0), P.call(s1.x, s1.y, -1.0), P.call(s1.x, s1.y, 0.004), c2, c2, c2, b * (side[2] as Vector3))
-		_t3(st, P.call(s0.x, s0.y, -1.0), P.call(s1.x, s1.y, 0.004), P.call(s0.x, s0.y, 0.004), c2, c2, c2, b * (side[2] as Vector3))
-	var hl: float = {"starfruit": 0.07, "pepper": 0.075, "pearl": 0.07, "eyes": 0.075}.get(kind, r)
+	DP.bed(_goods(k), MAP, fm, b, inner, mound, shade, r)
+	var h := DP.over_bed(fm, b, inner, mound)
+	var hl: float = {"starfruit": 0.07, "pearl": 0.07}.get(kind, r)
 	var sp := minf(0.86, 1.0 - (hl + 0.012) / (minf(inner.x, inner.y) * 0.5))
 	var n: int = spec[1]
 	var nx := n if inner.x >= inner.y else maxi(2, int(round(n * inner.x / inner.y)))
@@ -344,157 +316,54 @@ static func _heap(k, bin: Array, kind: String, rng: RandomNumberGenerator) -> Ve
 		var lift := r * (0.5 if s.z < 0.5 else 1.2)
 		var at: Vector3 = fm + b * Vector3(s.x * inner.x * 0.5, float(mound.call(s.x, s.y)) + lift, s.y * inner.y * 0.5)
 		var inw := b * Vector3(-s.x + rng.randf_range(-0.3, 0.3), -0.3, -s.y + rng.randf_range(-0.3, 0.3))
-		_item(k, kind, at, r, rng, b, inw.normalized())
+		match kind:
+			"gold_apple": DP.apple(h, at, r, rng, "gold", DP.pose(rng, 0.6), 9 if fm.y > 0.3 else 8)   # (the crate on the ground: farther from the eye)
+			"pomegranate": DP.pomegranate(h, at, r, rng, rng.randf() < 0.3)
+			"starfruit": DP.star_fruit(h, at, r, rng)
+			"pearl": DP.pearls(h, at + Vector3.UP * 0.03, (inw.normalized() + Vector3.UP * 0.1).normalized(), r * 1.06, [[3, 0.2, 1.15], [2, 0.55, 0.95], [1, 0.86, 0.0]], r * 4.2, rng)
+			"manna": DP.manna(h, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3)), at - Vector3.UP * r * 0.42), r, rng)
+			"cloudbread": DP.cloud_bread(h, at, r, rng)
 	if kind == "starfruit":
 		for i in 4:
 			var sc := fm + b * Vector3(rng.randf_range(-0.5, 0.5) * sp * inner.x * 0.5, base + r * 2.5 + i * 0.004, rng.randf_range(-0.5, 0.5) * sp * inner.y * 0.5)
-			_star_slice(k, sc, r * 1.05, Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.35, 0.35)))
+			DP.star_slice(h, sc, r * 1.05, Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.35, 0.35)), rng)
+	h.emit(_goods(k), MAP)
 	return fm + Vector3.UP * (base + r * 2.0)
 
 
-# A slice of star fruit: a flat five-pointed star, pale in the middle, a darker rim, seeds round the heart.
-static func _star_slice(k, c: Vector3, R: float, b: Basis) -> void:
-	var st: SurfaceTool = k.st("own_glow")
-	k.grp(st)
-	var th := 0.012
-	var top := []
-	var bot := []
-	for i in 10:
-		var a := PI * i / 5.0
-		var p := b * (Vector3(cos(a), 0, sin(a)) * R * (1.0 if i % 2 == 0 else 0.42))
-		top.append(c + p + b.y * th * 0.5)
-		bot.append(c + p - b.y * th * 0.5)
-	var rim := Color(0.95, 0.75, 0.2)
-	var flesh := Color(1.0, 0.95, 0.62)
-	var heart := Color(1.0, 0.98, 0.85)
-	for i in 10:
-		var i1 := (i + 1) % 10
-		_t3(st, c + b.y * th * 0.5, top[i], top[i1], heart, rim if i % 2 == 0 else flesh, rim if i1 % 2 == 0 else flesh, b.y)
-		_t3(st, c - b.y * th * 0.5, bot[i], bot[i1], heart, rim, rim, -b.y)
-		var o: Vector3 = ((top[i] as Vector3) + (top[i1] as Vector3)) * 0.5 - c
-		_t3(st, top[i], bot[i], bot[i1], rim, rim, rim, o)
-		_t3(st, top[i], bot[i1], top[i1], rim, rim, rim, o)
+# ---------------------------------------------------------------- heaven's produce (display_produce.gd's, one at a time)
+
+const MAP := Transform3D(Basis(Vector3(SX, 0, 0), Vector3(0, SY, 0), Vector3(0, 0, SZ)), Vector3(OX, OY, OZ))   # (F as a transform)
 
 
-static func _item(k, kind: String, at: Vector3, r: float, rng: RandomNumberGenerator, b: Basis, inw: Vector3) -> void:
-	match kind:
-		"gold_apple": _gold_apple(k, at, r, rng)
-		"pomegranate": _pomegranate(k, at, r, rng, rng.randf() < 0.3)
-		"starfruit": _starfruit(k, at, r, rng)
-		"pearl": _bunch(k, at + Vector3.UP * 0.04, (inw + Vector3.UP * 0.25).normalized(), 0.03, rng, false, true)
-		"manna": _manna(k, at, r, rng)
-		"cloudbread": _cloudbread(k, at, r, rng)
+# The bucket it all goes into (UV and UV2 from its first corner on).
+static func _goods(k) -> SurfaceTool:
+	if not k.sts.has("own_goods"):
+		k.sts["own_goods"] = DP.FK.begin()
+	return k.st("own_goods")
 
 
-# ---------------------------------------------------------------- heaven's produce
-
-static func _gold_apple(k, at: Vector3, r: float, rng: RandomNumberGenerator, b := Basis(), posed := true) -> void:
-	if posed:
-		b = _pose(rng, 0.5)
-	var h := r * 1.75
-	var xf := Transform3D(b, at - b.y * h * 0.45)
-	var base := Color(0.95, 0.7, 0.2).darkened(rng.randf_range(0.0, 0.12))
-	var a0 := rng.randf() * TAU
-	_rev(k, k.st("own_glow"), xf, APPLE, r, h, 6, func(t: float, a: float) -> Color:
-		var s := maxf(cos(a - a0), 0.0)
-		var c := base.lerp(Color(1.0, 0.94, 0.62), 0.6 * s * s * sin(t * PI))
-		if t > 0.75 or t < 0.1:
-			c = c.lerp(Color(0.62, 0.42, 0.1), 0.4)
-		return c)
-	if rng.randf() < 0.7:
-		var top := xf * Vector3(0, h * 0.86, 0)
-		var sd := (b.y + b.x * rng.randf_range(-0.4, 0.4)).normalized()
-		_bar(k, k.st("paint"), top, top + sd * r * 0.5, r * 0.07, Color(0.4, 0.28, 0.12), 4)
-		if rng.randf() < 0.5:
-			_leaf(k, k.st("paint"), top + sd * r * 0.3, (sd + b.x).normalized(), b.z, r * 1.1, r * 0.5, Color(0.36, 0.58, 0.22))
+# Things lying on a counter or a table, or hanging (from_above false: seen from below too): make(heap).
+static func _lay(k, make: Callable, from_above := true) -> void:
+	var h := DP.Heap.new()
+	make.call(h)
+	h.emit(_goods(k), MAP, from_above)
 
 
-static func _pomegranate(k, at: Vector3, r: float, rng: RandomNumberGenerator, split: bool) -> void:
-	var skin := Color(0.68, 0.1, 0.12).darkened(rng.randf_range(0.0, 0.15))
-	var a0 := rng.randf() * TAU
-	var colf := func(t: float, a: float) -> Color:
-		var c := skin.lerp(Color(0.92, 0.48, 0.32), 0.45 * maxf(cos(a - a0), 0.0) * sin(t * PI))
-		if t > 0.7:
-			c = c.lerp(Color(0.45, 0.13, 0.08), 0.6)
-		return c
-	if not split:
-		var b := _pose(rng, 0.6)
-		var h := r * 1.7
-		_rev(k, k.st("own_fruit"), Transform3D(b, at - b.y * h * 0.42), [[0.0, 0.0], [0.62, 0.05], [0.98, 0.36], [0.97, 0.6], [0.7, 0.84], [0.3, 0.93], [0.36, 1.05], [0.0, 0.97]], r, h, 6, colf)
-		return
-	# a half lying cut face up: the gold seeds on the face
-	var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.15, 0.15))
-	var h := r * 1.15
-	var xf := Transform3D(b, at - b.y * h * 0.4)
-	var n := 6
-	_rev(k, k.st("own_fruit"), xf, [[0.0, 0.0], [0.62, 0.08], [0.97, 0.45], [1.0, 0.7]], r, h, n, colf)
-	var st: SurfaceTool = k.st("own_glow")
-	k.grp(st)
-	var rim := []
-	var mid := []
-	for j in n + 1:
-		var a := TAU * j / n
-		rim.append(xf * Vector3(cos(a) * r, h * 0.7, sin(a) * r))
-		var am := a + PI / n
-		mid.append(xf * Vector3(cos(am) * r * 0.55, h * 0.74, sin(am) * r * 0.55))
-	var ctr := xf * Vector3(0, h * 0.76, 0)
-	var pith := Color(0.97, 0.88, 0.68)
-	for j in n:
-		var sc := Color(1.0, 0.8, 0.3) if j % 2 == 0 else Color(0.75, 0.06, 0.14)
-		_t3(st, rim[j], rim[j + 1], mid[j], pith, pith, sc, b.y)
-		var sn := Color(1.0, 0.8, 0.3) if (j + 1) % 2 == 0 else Color(0.75, 0.06, 0.14)
-		_t3(st, mid[j], rim[j + 1], mid[(j + 1) % n], sc, pith, sn, b.y)
-		_t3(st, mid[j], mid[(j + 1) % n], ctr, sc, sn, Color(1.0, 0.85, 0.4), b.y)
-
-
-# A star fruit: a five-ridged star section swept along its length, tapering to both ends.
-static func _starfruit(k, at: Vector3, r: float, rng: RandomNumberGenerator) -> void:
-	var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.15, 0.15), rng.randf_range(-1, 1)).normalized()
-	var u := d.cross(Vector3.UP).normalized()
-	var w := u.cross(d).normalized()
-	var spin := rng.randf() * TAU
-	var L := r * 2.7
-	var st: SurfaceTool = k.st("own_glow")
-	k.grp(st)
-	var ridge := Color(1.0, 0.93, 0.55).darkened(rng.randf_range(0.0, 0.1))
-	var groove := Color(0.82, 0.66, 0.18)
-	var stations := [[0.12, 0.62], [0.5, 1.0], [0.88, 0.62]]
-	var rings := []
-	for s: Array in stations:
-		var ring := []
-		for i in 10:
-			var a := spin + PI * i / 5.0
-			var rr := r * (1.0 if i % 2 == 0 else 0.4) * float(s[1])
-			ring.append(at + d * (float(s[0]) - 0.5) * L + (u * cos(a) + w * sin(a)) * rr)
-		rings.append(ring)
-	var col := func(i: int) -> Color: return ridge if i % 2 == 0 else groove
-	for q in 2:
-		var A: Array = rings[q]
-		var B: Array = rings[q + 1]
-		for i in 10:
-			var i1 := (i + 1) % 10
-			var o: Vector3 = ((A[i] as Vector3) + (B[i1] as Vector3)) * 0.5 - (at + d * (float(stations[q][0]) + float(stations[q + 1][0]) - 1.0) * 0.5 * L)
-			_t3(st, A[i], B[i], B[i1], col.call(i), col.call(i), col.call(i1), o)
-			_t3(st, A[i], B[i1], A[i1], col.call(i), col.call(i1), col.call(i1), o)
-	for e: Array in [[0, at - d * L * 0.5, -1.0], [2, at + d * L * 0.5, 1.0]]:
-		var R: Array = rings[e[0]]
-		var tip: Vector3 = e[1]
-		for i in 10:
-			var i1 := (i + 1) % 10
-			_t3(st, R[i], R[i1], tip, col.call(i), col.call(i1), Color(0.7, 0.55, 0.15), d * float(e[2]) + ((R[i] as Vector3) - tip).normalized() * 0.3)
+static func _gold_apple(k, at: Vector3, r: float, rng: RandomNumberGenerator) -> void:
+	_lay(k, func(h: DP.Heap) -> void: DP.apple(h, at, r, rng, "gold", Basis(), 14), false)
 
 
 # A bunch hanging from `top` along `axis`: rows of 4, 3, 2, 1 pearls (heaven) or eyeballs (hell), on a stem.
-static func _bunch(k, top: Vector3, axis: Vector3, pr: float, rng: RandomNumberGenerator, eyes: bool, small := false) -> void:
-	var u := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
-	var w := axis.cross(u).normalized()
+static func _bunch(k, top: Vector3, axis: Vector3, pr: float, rng: RandomNumberGenerator, eyes: bool) -> void:
 	var rows := [[4, 0.18, 1.45], [3, 0.42, 1.2], [2, 0.66, 0.95], [1, 0.86, 0.0]]
 	var L := pr * 6.0
-	if small:   # (a short bunch of big ones, to lie in a bin)
-		rows = [[3, 0.2, 1.2], [2, 0.55, 0.95], [1, 0.85, 0.0]]
-		L = pr * 4.2
-	var stem := Color(0.55, 0.5, 0.25) if not eyes else Color(0.42, 0.08, 0.07)
-	_tube(k, k.st("paint"), [top - axis * pr * 1.2, top, top + axis * L * 0.7], pr * 0.16, stem, 4)
+	if not eyes:
+		_lay(k, func(h: DP.Heap) -> void: DP.pearls(h, top, axis, pr, rows, L, rng, 8 if top.y < 3.0 else 6), false)   # (rounder where you can stand by them)
+		return
+	var u := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
+	var w := axis.cross(u).normalized()
+	_tube(k, k.st("paint"), [top - axis * pr * 1.2, top, top + axis * L * 0.7], pr * 0.16, Color(0.42, 0.08, 0.07), 4)
 	for row: Array in rows:
 		var cnt: int = row[0]
 		var off := rng.randf() * TAU
@@ -502,102 +371,29 @@ static func _bunch(k, top: Vector3, axis: Vector3, pr: float, rng: RandomNumberG
 			var a := off + TAU * i / cnt
 			var c: Vector3 = top + axis * L * float(row[1]) + (u * cos(a) + w * sin(a)) * pr * float(row[2])
 			var rr := pr * rng.randf_range(0.9, 1.08)
-			if eyes:
-				var look := ((c - (top + axis * L * float(row[1]))) + Vector3(rng.randf_range(-0.5, 0.5), 0.6, rng.randf_range(-0.2, 0.8)) * pr).normalized()
-				if cnt == 1:
-					look = (axis + Vector3(0, 0, 0.5)).normalized()
-				RF.eye(k, c, rr, look, rng)
-			else:
-				var tint := Color(0.98, 0.88, 0.92) if rng.randf() < 0.5 else Color(0.86, 0.92, 1.0)
-				var base := Color(0.96, 0.95, 0.91).darkened(rng.randf_range(0.0, 0.06))
-				_rev(k, k.st("own_pearl"), Transform3D(_axis(axis), c - axis.normalized() * rr), PEARL, rr, rr * 2.0, 6, func(t: float, aa: float) -> Color:
-					return base.lerp(tint, 0.5 * (0.5 + 0.5 * sin(aa * 2.0 + t * 3.0))))
+			var look := ((c - (top + axis * L * float(row[1]))) + Vector3(rng.randf_range(-0.5, 0.5), 0.6, rng.randf_range(-0.2, 0.8)) * pr).normalized()
+			if cnt == 1:
+				look = (axis + Vector3(0, 0, 0.5)).normalized()
+			RF.eye(k, c, rr, look, rng)
 
 
-static func _manna(k, at: Vector3, r: float, rng: RandomNumberGenerator, b := Basis(), posed := true) -> void:
-	if posed:
-		b = Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25))
-	var h := r * 0.95
-	var xf := Transform3D(b, at - b.y * h * 0.45)
-	var crust := Color(0.95, 0.85, 0.63).darkened(rng.randf_range(0.0, 0.08))
-	var tw := rng.randf() * 0.4
-	_rev(k, k.st("own_fruit"), xf, LOAF, r, h, 8, func(t: float, a: float) -> Color:
-		if t < 0.2:
-			return Color(0.8, 0.62, 0.38)
-		var c := crust.lerp(Color(0.99, 0.98, 0.94), smoothstep(0.45, 0.85, t))
-		if t >= 0.5 and t < 0.99 and absf(sin((a + tw) * 2.0)) < 0.25:
-			c = Color(0.86, 0.68, 0.4)
-		return c)
-
-
-static func _cloudbread(k, at: Vector3, r: float, rng: RandomNumberGenerator) -> void:
-	var yaw := rng.randf() * TAU
-	var d := Vector3(cos(yaw), 0, sin(yaw))
-	for e: Array in [[-0.5, 0.58], [0.05, 0.66], [0.55, 0.52]]:
-		var rr: float = r * float(e[1])
-		var c: Vector3 = at + d * r * float(e[0]) + Vector3.UP * (rr * 0.1 - r * 0.15)
-		var b := Basis().scaled(Vector3(1.0, 0.82, 1.0))
-		_rev(k, k.st("own_fruit"), Transform3D(b, c - Vector3.UP * rr * 0.82), BALL, rr, rr * 2.0, 6, func(t: float, a: float) -> Color:
-			return Color(0.95, 0.86, 0.62) if t < 0.2 else Color(1.0, 0.995, 0.975).darkened(0.03 * sin(a * 3.0) ** 2))
-
-
-# A slab of honeycomb: hexagonal cells on its face (wax rims, honey deep in the middle), a plain back and edges.
-# T: x across, y up the slab, z out of its face; size w x hg, th thick.
-static func _comb(k, T: Transform3D, w: float, hg: float, th: float) -> void:
-	var st: SurfaceTool = k.st("own_honey")
-	k.grp(st)
-	var wax := Color(1.0, 0.84, 0.42)
-	var deep := Color(0.62, 0.3, 0.04)
-	var amber := Color(0.88, 0.56, 0.14)
-	# the slab: a box, its face 2 mm behind the cells' rims
-	var hx := w * 0.5
-	var hy := hg * 0.5
-	var hz := th * 0.5
-	var cn := []
-	for e: Vector3 in [Vector3(-1, -1, -1), Vector3(1, -1, -1), Vector3(1, 1, -1), Vector3(-1, 1, -1), Vector3(-1, -1, 1), Vector3(1, -1, 1), Vector3(1, 1, 1), Vector3(-1, 1, 1)]:
-		cn.append(T * Vector3(e.x * hx, e.y * hy, e.z * hz - (0.006 if e.z > 0.0 else 0.0)))
-	for f: Array in [[0, 1, 2, 3, Vector3.FORWARD], [4, 7, 6, 5, Vector3.BACK], [0, 4, 5, 1, Vector3.DOWN], [3, 2, 6, 7, Vector3.UP], [0, 3, 7, 4, Vector3.LEFT], [1, 5, 6, 2, Vector3.RIGHT]]:
-		var o: Vector3 = T.basis * (f[4] as Vector3)
-		_t3(st, cn[f[0]], cn[f[1]], cn[f[2]], amber, amber, amber, o)
-		_t3(st, cn[f[0]], cn[f[2]], cn[f[3]], amber, amber, amber, o)
-	var cr := 0.026
-	var dx := cr * 1.5
-	var dy := cr * sqrt(3.0)
-	var i := 0
-	var x := -hx + cr
-	while x <= hx - cr + 0.0001:
-		var y := -hy + dy * 0.5 + (dy * 0.5 if i % 2 == 1 else 0.0)
-		while y <= hy - dy * 0.5 + 0.0001:
-			var c := T * Vector3(x, y, hz)
-			for j in 6:
-				var a0 := PI / 3.0 * j
-				var a1 := PI / 3.0 * (j + 1)
-				var p0 := T * Vector3(x + cos(a0) * cr * 0.96, y + sin(a0) * cr * 0.96, hz)
-				var p1 := T * Vector3(x + cos(a1) * cr * 0.96, y + sin(a1) * cr * 0.96, hz)
-				_t3(st, c - T.basis.z * 0.004, p0, p1, deep, wax, wax, T.basis.z)
-			y += dy
-		x += dx
-		i += 1
+# (at: its foot)
+static func _manna(k, at: Vector3, r: float, rng: RandomNumberGenerator) -> void:
+	_lay(k, func(h: DP.Heap) -> void: DP.manna(h, Transform3D(Basis(), at), r, rng, 14))
 
 
 static func _comb_bin(k, fm: Vector3, b: Basis, inner: Vector2, hgt: float, rng: RandomNumberGenerator) -> void:
-	# a bed of loose comb in the bottom, four slabs stood in it on edge, leaning a little
-	var st: SurfaceTool = k.st("own_honey")
-	k.grp(st)
+	# loose comb filling the bottom, five slabs stood in it on edge, leaning a little
 	var y := hgt * 0.75
-	var c := Color(0.8, 0.5, 0.12)
-	var p := func(u: float, v: float) -> Vector3: return fm + b * Vector3(u * inner.x * 0.5, y, v * inner.y * 0.5)
-	_t3(st, p.call(-1, -1), p.call(1, -1), p.call(1, 1), c, c, c, Vector3.UP)
-	_t3(st, p.call(-1, -1), p.call(1, 1), p.call(-1, 1), c, c, c, Vector3.UP)
-	# (Dec 20: its underside on the same corners, as the raised bin's slats show it from below)
-	k.grp(st)
-	_t3(st, p.call(-1, -1), p.call(1, -1), p.call(1, 1), c, c, c, Vector3.DOWN)
-	_t3(st, p.call(-1, -1), p.call(1, 1), p.call(-1, 1), c, c, c, Vector3.DOWN)
-	for i in 4:
-		var x := (i - 1.5) * 0.19
-		var lean := rng.randf_range(-0.18, 0.18)
-		var sb := b * Basis(Vector3.UP, PI * 0.5 + rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, lean)
-		_comb(k, Transform3D(sb, fm + b * Vector3(x, y + 0.1, rng.randf_range(-0.05, 0.05))), 0.42, 0.2, 0.035)
+	DP.bed(_goods(k), MAP, fm, b, inner, func(_u: float, _v: float) -> float: return y - 0.02, Color(0.6, 0.36, 0.08), 0.05, 2)
+	_lay(k, func(h: DP.Heap) -> void:
+		for i in 2:
+			for j in 2:
+				DP.comb(h, Transform3D(b * Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)) * Basis(Vector3.RIGHT, -PI * 0.5 + rng.randf_range(-0.05, 0.05)), fm + b * Vector3((i - 0.5) * inner.x * 0.49, y + 0.002 * (i + j * 2), (j - 0.5) * inner.y * 0.49)), inner.x * 0.47, inner.y * 0.47, 0.036, rng)
+		for i in 5:
+			var x := (i - 2) * 0.155
+			var sb := b * Basis(Vector3.UP, PI * 0.5 + rng.randf_range(-0.1, 0.1)) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
+			DP.comb(h, Transform3D(sb, fm + b * Vector3(x, y + 0.1, rng.randf_range(-0.05, 0.05))), 0.42, 0.21, 0.036, rng))
 
 
 # ---------------------------------------------------------------- hell's produce
@@ -672,7 +468,7 @@ static func _sign(k, hv: bool, look: int, rng: RandomNumberGenerator) -> void:
 		var g: SurfaceTool = k.st("gilt")
 		for e: Array in [[Vector3(cx, cy + 0.14, z + 0.02), Vector3(1.6, 0.022, 0.016)], [Vector3(cx, cy - 0.14, z + 0.02), Vector3(1.6, 0.022, 0.016)], [Vector3(cx - 0.789, cy, z + 0.02), Vector3(0.022, 0.258, 0.016)], [Vector3(cx + 0.789, cy, z + 0.02), Vector3(0.022, 0.258, 0.016)]]:
 			_box(k, g, e[0], e[1], GOLD)
-		_gold_apple(k, Vector3(cx, cy - 0.025, z + 0.05), 0.1, rng, Basis(), false)
+		_gold_apple(k, Vector3(cx, cy - 0.025, z + 0.05), 0.1, rng)
 		_bar(k, g, Vector3(cx, cy + 0.07, z + 0.06), Vector3(cx + 0.015, cy + 0.115, z + 0.06), 0.008, GOLD, 5)
 		_leaf(k, g, Vector3(cx + 0.01, cy + 0.095, z + 0.06), Vector3(1, 0.45, 0), Vector3.BACK, 0.1, 0.05, GOLD)
 		for sx: float in [-1.0, 1.0]:
@@ -726,7 +522,7 @@ static func _counter_heaven(k, rng: RandomNumberGenerator) -> void:
 	# manna loaves on a board
 	_box(k, k.st("paint"), Vector3(-1.15, CY + 0.016, z), Vector3(0.52, 0.026, 0.24), Color(0.8, 0.64, 0.42))
 	for x: float in [-1.32, -1.15, -0.98]:
-		_manna(k, Vector3(x, CY + 0.03 + 0.066 * 0.95 * 0.45, z), 0.066, rng, Basis(Vector3.UP, rng.randf() * TAU), false)
+		_manna(k, Vector3(x, CY + 0.029, z), 0.07, rng)
 	# honey jars and a dipper
 	var jar: SurfaceTool = k.st("own_jar")
 	for e: Array in [[-0.6, 1.0], [-0.44, 0.85]]:
@@ -756,7 +552,7 @@ static func _counter_heaven(k, rng: RandomNumberGenerator) -> void:
 		for i in 3:
 			var a := TAU * i / 3.0 + 0.5
 			_bar(k, g, pc + Vector3(cos(a) * 0.068, 0.028, sin(a) * 0.068), Vector3(bx + sx * 0.2, CY + 0.395, z), 0.0025, GOLD, 3)
-	_gold_apple(k, Vector3(bx - 0.2, CY + 0.17 + 0.012 + 0.055 * 1.75 * 0.45, z), 0.055, rng, Basis(), false)
+	_gold_apple(k, Vector3(bx - 0.2, CY + 0.17 + 0.012 + 0.055 * 0.8, z), 0.055, rng)
 	for i in 3:
 		_lathe(k, g, [[0.0, 0.0, GOLD], [0.02, 0.0], [0.02, 0.02], [0.008, 0.026], [0.0, 0.03]], 8, Vector3(bx + 0.2 + (i - 1) * 0.03, CY + 0.17 + 0.012, z + (0.02 if i == 1 else -0.01)))
 
@@ -815,11 +611,11 @@ static func _stall_heaven(k, rng: RandomNumberGenerator) -> void:
 		_tube(k, k.st("paint"), [p + Vector3(0.06 * s, 0.2 * s, 0), p + Vector3(0.13 * s, 0.18 * s, 0), p + Vector3(0.11 * s, 0.07 * s, 0), p + Vector3(0.075 * s, 0.06 * s, 0)], 0.009, Color(0.95, 0.95, 0.96), 5)
 	# honey: a comb on a platter
 	_lathe(k, k.st("gilt"), [[0.0, 0.0, GOLD], [0.15, 0.0], [0.17, 0.02], [0.16, 0.022], [0.0, 0.008]], 14, Vector3(x, STALL_TOP + 0.003, -1.65))
-	_comb(k, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.BACK, 0.3), Vector3(x, STALL_TOP + 0.033, -1.65)), 0.22, 0.16, 0.035)
+	_lay(k, func(h: DP.Heap) -> void: DP.comb(h, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.BACK, 0.3), Vector3(x, STALL_TOP + 0.031, -1.65)), 0.22, 0.16, 0.035, rng))
 	# cloud-bread on a board
 	_box(k, k.st("paint"), Vector3(x, STALL_TOP + 0.016, -0.7), Vector3(0.42, 0.026, 0.7), Color(0.8, 0.64, 0.42))
 	for z: float in [-0.92, -0.68, -0.44]:
-		_cloudbread(k, Vector3(x + rng.randf_range(-0.06, 0.06), STALL_TOP + 0.03 + 0.07, z), 0.08, rng)
+		_lay(k, func(h: DP.Heap) -> void: DP.cloud_bread(h, Vector3(x + rng.randf_range(-0.05, 0.05), STALL_TOP + 0.03 + 0.05, z), 0.085, rng, 10))
 	# pearl grapes hanging from its front beam
 	for bx: float in [3.7, 4.7]:
 		var top := Vector3(bx, STALL_BEAM - 0.005, 0.2)
@@ -871,13 +667,14 @@ static func _pavilion_heaven(k, rng: RandomNumberGenerator) -> void:
 	for sz: float in [-1.0, 1.0]:
 		_box(k, st, Vector3(tx, ty - 0.07, tz + sz * 0.996), Vector3(0.898, 0.15, 0.006), cl, Basis(), 0.002)
 	_lathe(k, k.st("gilt"), [[0.0, 0.0, GOLD], [0.06, 0.0], [0.06, 0.02], [0.03, 0.03], [0.14, 0.09], [0.15, 0.1], [0.13, 0.1], [0.0, 0.05]], 14, Vector3(tx, ty + 0.007, tz + 0.3))
-	for i in 5:
-		var a := TAU * i / 5.0
-		_pomegranate(k, Vector3(tx + cos(a) * 0.065, ty + 0.12, tz + 0.3 + sin(a) * 0.065), 0.05, rng, false)
-	_pomegranate(k, Vector3(tx, ty + 0.17, tz + 0.3), 0.05, rng, false)
+	_lay(k, func(h: DP.Heap) -> void:
+		for i in 5:
+			var a := TAU * i / 5.0
+			DP.pomegranate(h, Vector3(tx + cos(a) * 0.065, ty + 0.12, tz + 0.3 + sin(a) * 0.065), 0.05, rng)
+		DP.pomegranate(h, Vector3(tx, ty + 0.17, tz + 0.3), 0.05, rng))
 	_lathe(k, st, [[0.0, 0.0, Color(0.95, 0.95, 0.96)], [0.06, 0.0], [0.08, 0.07], [0.055, 0.18], [0.045, 0.2], [0.055, 0.23], [0.0, 0.22]], 10, Vector3(tx + 0.15, ty + 0.007, tz - 0.4))
 	for z: float in [-0.25, -0.05]:
-		_manna(k, Vector3(tx - 0.15, ty + 0.007 + 0.07 * 0.95 * 0.45, tz + z), 0.07, rng, Basis(), false)
+		_manna(k, Vector3(tx - 0.15, ty + 0.006, tz + z), 0.075, rng)
 
 
 # ================================================================ hell
