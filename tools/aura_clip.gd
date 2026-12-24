@@ -175,8 +175,8 @@ void fragment() {
 								cam.fov = 44
 							_:
 								if air:      # (further off, the ground in the picture too)
-									cam.position = Vector3(0, 0, mover.position.z) + Vector3(6.0, 1.7 + mover.position.y * 0.6, 0.6)
-									cam.look_at(Vector3(0, 0.8 + mover.position.y * 0.55, mover.position.z + (0.9 if mode == "fly" else 0.0)))
+									cam.position = Vector3(0, 0, mover.position.z) + Vector3(6.0, 1.7 + mover.position.y * 0.7, 0.6)
+									cam.look_at(Vector3(0, 0.8 + mover.position.y * 0.72, mover.position.z + (0.9 if mode == "fly" else 0.0)))
 									cam.fov = 46
 								else:
 									cam.position = mover.position + Vector3(4.7, 1.7, 0.2) * k
