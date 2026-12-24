@@ -115,6 +115,8 @@ static func _script_for(id: String) -> GDScript:
 		return _land
 	if id == "medieval/tent":   # (a pavilion with colors and a condition to choose: Dec 23)
 		return _late("finish_tent")
+	if id.begins_with("yard/"):   # (the privacy fence's gates: Dec 23)
+		return _late("privacy_gate") if _late("privacy_gate").BUILDERS.has(id) else null
 	if id.begins_with("medieval/"):   # (the village's buildings: castle, church, tavern, market, homes... Dec 6)
 		if _village_a == null:
 			_village_a = load("res://scripts/refined_village_a.gd")
@@ -229,6 +231,8 @@ static func styles(id: String) -> Array:
 		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
 	if id == "medieval/tent" and has(id):
 		return _late("finish_tent").styles()   # (its colors by its condition, Dec 23)
+	if id.begins_with("yard/") and has(id):
+		return _late("privacy_gate").styles()   # (the fence's: its style by its wood)
 	return []
 
 

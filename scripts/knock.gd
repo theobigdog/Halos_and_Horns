@@ -314,6 +314,8 @@ func step(delta: float) -> void:
 			var other: Object = hit["collider"]
 			if other is StaticBody3D and other.is_in_group("prop") and speed > CHAIN_SPEED:
 				_shove_other(other, flat)
+			elif other is StaticBody3D and other.is_in_group(&"push_leaf"):
+				push_gate(other, speed)
 			bounce_off(n)
 			flat = Vector3(vel.x, 0.0, vel.z)
 		var rolled := flat.length()   # (after any bounce off a wall)
@@ -506,6 +508,29 @@ func _thump(loudness: float) -> void:
 		_voice.volume_db = linear_to_db(clampf(loudness, 0.1, 1.0))
 		_voice.pitch_scale = randf_range(0.85, 1.15) / sqrt(PropLib.mass(type_name))
 		_voice.play()
+
+
+# Into a gate that swings (swing_gate.gd): as hard as would shove a prop, and it opens. (The host's for a real prop, and for
+# one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart.)
+func push_gate(leaf: Node, speed: float) -> void:
+	if speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
+		leaf.get_parent().leaned(pos)
+
+
+# A player who is one (shoved.gd) stops a little short of where the prop would, their body being round: would the prop itself
+# get as far as that gate, still going fast enough to push it?
+func would_push(leaf: Node) -> bool:
+	var flat := Vector3(vel.x, 0.0, vel.z)
+	var speed := flat.length()
+	if speed <= CHAIN_SPEED:
+		return false
+	var grip := ROLL_FRICTION if _round() or _lying_roller() else (LYING_FRICTION if tipped else FRICTION)
+	var far := flat / speed * minf((speed * speed - CHAIN_SPEED * CHAIN_SPEED) / (2.0 * grip), 1.0)
+	var from := Vector3(pos.x, pos.y - ground_offset + minf(_height(), 0.6) * 0.5, pos.z)
+	var hit := _cast(from, from + far + flat / speed * _radius())
+	if hit.is_empty():
+		hit = _sweep(far)
+	return not hit.is_empty() and hit["collider"] == leaf
 
 
 func _shove_other(other: StaticBody3D, flat: Vector3) -> void:

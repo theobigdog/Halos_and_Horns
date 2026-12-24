@@ -26,6 +26,7 @@ const RP = preload("res://relay/relay_protocol.gd")
 const Characters = preload("res://scripts/characters.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
@@ -1034,7 +1035,8 @@ func _send_round_start(id: int, back := {}) -> void:   # (back: _as_they_were)
 		# (which doors stand open: after a moment, once the joiner's map is built)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			if peers.has(id):
-				s_doors.rpc_id(id, DoorLeaf.open_list(get_tree())))
+				s_doors.rpc_id(id, DoorLeaf.open_list(get_tree()))
+				swing_list.rpc_id(id, SwingGate.states(get_tree())))   # (after it: which way those that swing either way went)
 		# (powerables: which links are switched, at the same moment: power_links.gd)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			if peers.has(id):
@@ -1070,6 +1072,9 @@ func _host_door(id: int, at: Vector3) -> void:
 	if t - float(d.get_meta("net_at", -100.0)) < 0.35:
 		return
 	d.set_meta("net_at", t)
+	if d.has_method("worked"):   # (a gate that swings either way: away from them; it tells everyone itself)
+		d.worked(main.player.global_position if id == 1 else rec["pos"])
+		return
 	d.toggle()
 	for other in _client_ids():
 		s_door.rpc_id(other, d.key(), d.open)
@@ -1085,6 +1090,41 @@ func s_door(at: Vector3, open: bool) -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_doors(list: Array) -> void:
 	DoorLeaf.apply_list(get_tree(), list)
+
+
+# ---------- gates that swing away from whoever pushes them (Dec 23, swing_gate.gd): the host says which way ----------
+# (Where the gate stands and which way it goes is all anyone is sent: never who or what pushed it. Their names sort after
+# s_kicked, which an older game still has to understand.)
+func on_local_swing(at: Vector3) -> void:   # (never the host's: swing_gate.gd leaned)
+	if main.in_online_round() and not is_host:
+		swing_ask.rpc_id(1, at)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func swing_ask(at: Vector3) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not is_host or not peers.has(id) or not peers[id]["in_round"] or not at.is_finite():
+		return
+	var g = DoorLeaf.find(get_tree(), at)
+	if g != null and g.has_method("pushed_from") and g.near(peers[id]["pos"]):
+		g.pushed_from(peers[id]["pos"])
+
+
+func say_swing(at: Vector3, way: int) -> void:
+	for other in _client_ids():
+		swing_set.rpc_id(other, at, way)
+
+
+@rpc("authority", "call_remote", "reliable")
+func swing_set(at: Vector3, way: int) -> void:
+	var g = DoorLeaf.find(get_tree(), at)
+	if g != null and g.has_method("pushed_from"):
+		g.go(way)
+
+
+@rpc("authority", "call_remote", "reliable")
+func swing_list(list: Array) -> void:
+	SwingGate.put(get_tree(), list)
 
 
 # ---------- powerables (X on a switch, touching a plate): the host says, everyone sees the same ----------

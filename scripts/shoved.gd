@@ -137,6 +137,8 @@ func after(delta: float) -> void:
 		var other := c.get_collider()
 		if Knock._map_piece(other):
 			wall += Vector3(n.x, 0.0, n.z)
+			if (other as Node).is_in_group(&"push_leaf") and _k.would_push(other):
+				_k.push_gate(other, INF)
 		elif other is PhysicsBody3D and not other in passing and not other in _p.get_collision_exceptions():
 			met = true
 			_p.add_collision_exception_with(other)

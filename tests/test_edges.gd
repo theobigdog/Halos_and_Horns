@@ -9,6 +9,7 @@ const MapData = preload("res://scripts/map_data.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const RunBend = preload("res://scripts/run_bend.gd")
 const Fence = preload("res://scripts/privacy_fence.gd")
+const Gate = preload("res://scripts/privacy_gate.gd")
 const EditorRun = preload("res://scripts/editor_run.gd")
 const Drape = preload("res://scripts/drape.gd")
 const Terrain = preload("res://scripts/terrain.gd")
@@ -635,3 +636,84 @@ func _fence() -> void:
 			none.append(e[0])
 	check(none.is_empty(), "on a map with land a fence is built once, where it stands, and it is the same fence %s" % [none])
 	check(heavy.is_empty(), "40 m of any style is under 40,000 triangles, on hills too %s" % [heavy])
+	_gates()
+
+
+# The fence's gates (Dec 23, privacy_gate.gd): a model that stands in a run of it.
+func _gates() -> void:
+	var flick := []
+	var holed := []
+	var off := []
+	for st in Fence.STYLES.size():
+		var style: int = st * Fence.WOODS.size()
+		# (a fence, the gate, a fence, and at the end a gate straight on to another gate)
+		var before := piece("edge_privacy", Vector3(2.6, 2, 0.17), {"style": style, "pos": [-2.05, 0, 0]})
+		var after := piece("edge_privacy", Vector3(2.6, 2, 0.17), {"style": style, "pos": [2.05, 0, 0]})
+		for id: String in [Gate.SHUT, Gate.OPEN, Gate.PUSH]:
+			var g := gate_soup(id, style, Vector3.ZERO, 20000)
+			var f := flickers(soup(before) + soup(after, 10000) + g[0], 0.0002)   # (less: ends of rails inside the stiles)
+			if not f.is_empty():
+				flick.append([Fence.STYLES[st], id, f])
+			f = flickers(g[0] + gate_soup(id, style, Vector3(Gate.WIDE, 0, 0), 40000)[0], 0.0002)
+			if not f.is_empty():
+				flick.append([Fence.STYLES[st], id, "two in a row", f])
+			if g[1] > 0:
+				holed.append([Fence.STYLES[st], id, g[1]])
+			var top := 0.0
+			for t: Array in g[0]:
+				for i in 3:
+					top = maxf(top, t[i].y)
+			if absf(top - 2.0) > 0.01:
+				off.append([Fence.STYLES[st], id, top])
+	check(flick.is_empty(), "a gate between two lengths of its fence, or beside another gate, flickers nowhere, in any style %s" % [flick.slice(0, 4)])
+	check(holed.is_empty(), "...its timber is closed all round %s" % [holed.slice(0, 4)])
+	check(off.is_empty(), "...and it is as tall as the fence %s" % [off.slice(0, 4)])
+
+
+# One of them as `soup` has a fence, every loose bit of it a part; and how many of its timber's edges are open.
+func gate_soup(id: String, style: int, at: Vector3, part: int) -> Array:
+	var M := load("res://scripts/models.gd")
+	M.set_style({"style": style})
+	var n: Node3D = M.instance(id)
+	M.set_style({})
+	var out := []
+	var open := 0
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if mi.name == "Solid" or not mi.visible:
+			continue
+		var xf := mi.transform
+		var up: Node = mi.get_parent()
+		while up != n:
+			xf = (up as Node3D).transform * xf
+			up = up.get_parent()
+		xf = Transform3D(Basis(), at) * xf
+		var faces: PackedVector3Array = mi.mesh.get_faces()
+		if mi.name in [&"Frame", &"LeafWood"]:
+			open += open_edges(faces)
+		var up_to := {}   # (corners that touch are one part)
+		var root_of := func(k: Vector3) -> Vector3:
+			while up_to[k] != k:
+				up_to[k] = up_to[up_to[k]]
+				k = up_to[k]
+			return k
+		var keys := []
+		for q in faces:
+			var k := (q * 5000.0).round()
+			keys.append(k)
+			if not up_to.has(k):
+				up_to[k] = k
+		for i in range(0, faces.size(), 3):
+			for j in [1, 2]:
+				up_to[root_of.call(keys[i + j])] = root_of.call(keys[i])
+		var ids := {}
+		for i in range(0, faces.size(), 3):
+			var t := [xf * faces[i], xf * faces[i + 1], xf * faces[i + 2]]
+			var nn: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
+			var r: Vector3 = root_of.call(keys[i])
+			if not ids.has(r):
+				part += 1
+				ids[r] = part
+			if nn != Vector3.ZERO:
+				out.append(t + [nn, ids[r]])
+	n.free()
+	return [out, open]

@@ -36,6 +36,7 @@ const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const SwingGate = preload("res://scripts/swing_gate.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 
@@ -1905,7 +1906,9 @@ func try_door() -> bool:
 	var door := _door_target()
 	if door == null:
 		return false
-	if net_mode == "":
+	if net_mode == "" and door.has_method("worked"):
+		door.worked(global_position)   # (a gate that swings either way: away from us)
+	elif net_mode == "":
 		door.toggle()
 	else:
 		door_pressed.emit(door.key())
@@ -2135,6 +2138,11 @@ func _check_bumps(before: Vector3) -> void:
 		var n := col.get_normal()
 		if thing == null or absf(n.y) > 0.5:
 			continue   # floors and ceilings don't count
+		if thing.is_in_group(SwingGate.LEAF):   # (Dec 23: a gate that swings away from whoever pushes against it)
+			if _own_way() and t >= _bump_ready.get(thing, 0.0) and -Vector3(before.x, 0.0, before.z).dot(Vector3(n.x, 0.0, n.z).normalized()) >= SwingGate.LEAN:
+				_bump_ready[thing] = t + SwingGate.TELL
+				thing.get_parent().leaned(global_position)
+			continue
 		var is_prop: bool = thing.is_in_group("prop") and thing.has_meta("prop_index")
 		var disguised: bool = str(thing.get("form")) not in ["", "<null>"] or str(thing.get("prop_type")) not in ["", "<null>"]
 		if not is_prop and not disguised:

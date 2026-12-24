@@ -10630,5 +10630,62 @@
 0.034
 ],
 "extra": "green"
+},
+{
+"id": "yard/privacy_gate_shut",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Privacy fence gate, shut",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.5,
+2.003,
+0.19
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "yard/privacy_gate_open",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Privacy fence gate, standing open",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.5,
+2.003,
+0.19
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "yard/privacy_gate_push",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Privacy fence gate, push it open",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.5,
+2.003,
+0.19
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
 }
 ]

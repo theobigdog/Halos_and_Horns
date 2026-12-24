@@ -130,7 +130,7 @@ func _walkers() -> Array:
 # A body's radius and height: a disguise is the prop's size, a body its role's.
 static func dims(n: Object) -> Vector2:
 	var form := ""
-	for f in ["possessed_type", "form"]:
+	for f in ["possessed_type", "form", "prop_type"]:   # (us, somebody else, a practice bot)
 		var v = n.get(f)
 		if v is String and v != "":
 			form = v

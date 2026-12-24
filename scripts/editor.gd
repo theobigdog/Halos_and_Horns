@@ -7343,6 +7343,8 @@ var _style_checks := []        # per part: its CheckBoxes
 func _style_parts(id: String, count: int) -> Array:
 	if id == "medieval/tent" and count > 0:
 		return load("res://scripts/finish_tent.gd").parts_of()   # (its colors and its condition: Dec 23)
+	if id.begins_with("yard/") and count > 0:
+		return load("res://scripts/privacy_gate.gd").parts_of()   # (the fence's styles and woods)
 	if not id.begins_with("halloween/"):
 		return []   # (only the lanterns and lantern posts so far)
 	var L = load("res://scripts/lanterns.gd")
