@@ -16,9 +16,10 @@
 #   look 2  "Cleaver & Brimstone": charcoal stone, ember orange, glowing orange letters;
 #   look 3  "Meat Your Maker": flesh-pink render, maroon trim.
 # Bld materials: only other kinds' (MusicStore 300+, HouseKit 400+, the HollowBuildings set). Dressing materials: the
-# house kit's (K.dmat), the bakery's (its kitchen kit's metals, "wood", and "food": the meat and the blood are food
-# colours with GLAZE in their alpha, a wet sheen) and the halo café's "hc_glow" / "hc_steam" (the letters' and embers'
-# steady glow, the chimney's slow smoke). No shader of its own.
+# house kit's (K.dmat), the bakery's (its kitchen kit's metals, "wood", and "food": the blood is a food color with GLAZE
+# in its alpha, a wet sheen), the halo café's "hc_glow" / "hc_steam" (the letters' and embers' steady glow, the
+# chimney's slow smoke) and fine_kit.gd's "x_" substances (the meat: butcher_meat.gd). One shader of its own: the
+# display glass (SHOW_GLASS).
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
@@ -27,6 +28,7 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const IN = preload("res://scripts/butcher_shop_inside.gd")
+const FK = preload("res://scripts/fine_kit.gd")
 const LET = preload("res://scripts/butcher_lettering.gd")
 
 const W := 12.0
@@ -234,11 +236,17 @@ static func dress(root: Node3D, look: int) -> void:
 		_back(k, c)
 		IN.dress(k, look, c)
 		_cache[look] = commit(k)
-	var mi := MeshInstance3D.new()
-	mi.name = "Dressing"
-	mi.mesh = _cache[look]
-	mi.set_meta("no_collide", true)
-	root.add_child(mi)
+	for part: String in _cache[look]:
+		var mi := MeshInstance3D.new()
+		mi.name = part
+		mi.mesh = _cache[look][part]
+		mi.set_meta("no_collide", true)
+		if part == "Meat":
+			mi.set_meta("clean", true)   # (models.gd _add_grime: no dirt blotches over food)
+		elif part == "Glass":
+			mi.set_meta("no_grime", true)   # (nor over glass: they were the gray haze in front of the meat: Ted, Dec 23)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
 	for at: Vector3 in IN.LIGHTS:
 		K.light(root, at, c["light"], 0.6, 5.5)
 
@@ -246,12 +254,17 @@ static func dress(root: Node3D, look: int) -> void:
 const UV_BUCKETS := ["hc_steam"]
 
 
-# Buckets into one mesh: the house kit's materials, the bakery's metals and food, the halo café's glow and steam.
-static func commit(k: Dictionary) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
+# Buckets into three meshes (dress() says how they differ): "Dressing", the house kit's materials, the bakery's metals and food,
+# the halo café's glow and steam; "Meat", fine_kit.gd's substances; "Glass".
+static func commit(k: Dictionary) -> Dictionary:
+	var out := {}
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
+		var part := "Meat" if FK.owns(m) else ("Glass" if m in ["glass", "show_glass"] else "Dressing")
+		if not out.has(part):
+			out[part] = ArrayMesh.new()
+		var mesh: ArrayMesh = out[part]
 		var st: SurfaceTool = k[m]
 		if m in UV_BUCKETS:
 			st.commit(mesh)   # (normals and UVs set as drawn)
@@ -261,7 +274,32 @@ static func commit(k: Dictionary) -> ArrayMesh:
 			st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, m)   # (so tests/test_faces.gd can say which bucket)
-	return mesh
+	return out
+
+
+# The display glass (the case, the two shop windows, the smokehouse door), one sheet a pane: next to nothing straight on, the
+# sky and a soft streak on it at a slant. The house kit's glass is a gray sheet at 0.16, and its panes are boxes, so two of them.
+const SHOW_GLASS := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, specular_schlick_ggx;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float face = abs(dot(normalize(NORMAL), VIEW));
+	float fres = pow(1.0 - clamp(face, 0.0, 1.0), 4.0);
+	float s = fract((lp.x + lp.z * 0.7 + lp.y * 0.55) * 0.42);
+	float streak = smoothstep(0.1, 0.16, s) * smoothstep(0.32, 0.26, s) + 0.6 * smoothstep(0.36, 0.38, s) * smoothstep(0.43, 0.41, s);
+	ALBEDO = vec3(0.86, 0.92, 0.95);
+	ALPHA = clamp(0.016 + 0.025 * streak + 0.26 * fres, 0.0, 0.3);
+	ROUGHNESS = 0.04;
+	SPECULAR = 0.6;
+}
+"""
+
+
+# For fx_warmup.gd.
+static func materials() -> Array:
+	return [material("show_glass")]
 
 
 static func CS() -> GDScript:
@@ -307,7 +345,7 @@ static func _glazing(k: Dictionary, win: Array, c: Dictionary, words: String) ->
 	for i in n:
 		var u := lerpf(u0, u1, float(i + 1) / (n + 1))
 		P.hbox(steel, at.call(u, (y0 + 0.06 + transom - 0.025) * 0.5), Vector3(0.05, transom - 0.025 - y0 - 0.06, 0.07), frame, bas)
-	P.hbox(K.s(k, "glass"), at.call(um, (y0 + y1) * 0.5), Vector3(u1 - u0 - 0.1, y1 - y0 - 0.1, 0.012), Color.WHITE, bas)
+	IN._pane(K.s(k, "show_glass"), at.call(um, (y0 + y1) * 0.5), u1 - u0 - 0.1, y1 - y0 - 0.1, along)
 	if words == "":
 		return
 	var ink := Color("#f0e2c8") if c["letter_m"] == "gloss" else Color(c["letter"]).lightened(0.25)
@@ -574,8 +612,12 @@ static func material(m: String) -> Material:
 			out = HC().material(m)
 		"steel", "polished", "chrome", "iron", "china", "wood", "food", "led_blue":
 			out = load("res://scripts/bakery.gd")._mat(m)   # (the kitchen kit's metals, its wood and food, as the bakery has them)
+		"show_glass":
+			out = ShaderMaterial.new()
+			out.shader = Shader.new()
+			out.shader.code = SHOW_GLASS
 		_:
-			out = K.dmat(m)
+			out = FK.material(m) if FK.owns(m) else K.dmat(m)
 	_mats[m] = out
 	return out
 
