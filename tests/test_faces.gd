@@ -133,6 +133,10 @@ const PROPS := [
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",
 		"prop:yard_umbrella_red", "prop:yard_umbrella_rainbow", "prop:yard_chair_black", "prop:yard_chair_black#1",   # (#1: folded)
+		# (Dec 24: pool_props.gd; #1: folded, flat)
+		"prop:pool_deck_natural", "prop:pool_sling_blue", "prop:pool_sling_red#1", "prop:pool_lounger_teak", "prop:pool_lounger_white#1", "prop:pool_lawn_green",
+		"prop:pool_ducky_yellow", "prop:pool_ducky_devil", "prop:pool_ducky_angel", "prop:pool_float_yellow", "prop:pool_float_pink", "prop:pool_ring_candy",
+		"prop:pool_ring_donut", "prop:pool_ring_wave", "prop:pool_ball_sunset", "prop:pool_mattress_rainbow", "prop:pool_noodles",
 		# (Dec 20: the tools, tool_props.gd)
 		"prop:tool_axe_felling", "prop:tool_axe_medieval", "prop:tool_axe_maul", "prop:tool_axe_block", "prop:tool_hammer_claw",
 		"prop:tool_hammer_sledge", "prop:tool_hammer_smith", "prop:tool_hammer_mallet", "prop:tool_pickaxe", "prop:tool_pickaxe_medieval",

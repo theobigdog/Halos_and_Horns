@@ -47,6 +47,7 @@ const FAMILIES := {
 	"building:volley_net": "Volleyball net", "building:volley_sand": "Volleyball net", "building:volley_gym": "Volleyball net",   # (Dec 22)
 	"building:firepit_stone": "Backyard fire pit", "building:firepit_paver": "Backyard fire pit", "building:firepit_bowl": "Backyard fire pit",
 	"building:lamp_post_1": "Cast-iron lamp post", "building:lamp_post_2": "Cast-iron lamp post", "building:lamp_post_3": "Cast-iron lamp post", "building:lamp_post_5": "Cast-iron lamp post",
+	"prop:sport_beachball": "Beach ball",   # (Dec 24: two more in pool_props.gd)
 	"prop:sport_volleyball": "Volleyball", "prop:sport_volleyball_color": "Volleyball",   # (Dec 22)
 	"prop:yard_birdhouse_cedar": "Birdhouse", "prop:yard_birdhouse_barn": "Birdhouse", "prop:yard_birdhouse_cottage": "Birdhouse",
 	"prop:yard_umbrella_red": "Beach umbrella", "prop:yard_umbrella_blue": "Beach umbrella", "prop:yard_umbrella_yellow": "Beach umbrella", "prop:yard_umbrella_rainbow": "Beach umbrella",
@@ -81,6 +82,8 @@ const FAMILIES := {
 static func family(kind: String) -> String:
 	if FAMILIES.has(kind):
 		return FAMILIES[kind]
+	if kind.begins_with("prop:pool_"):   # (Dec 24: the list there says)
+		return load("res://scripts/pool_props.gd").family(kind.substr(5))
 	if kind.begins_with("building:"):
 		var k := kind.substr(9)
 		if HolyHouses.KINDS.has(k):
