@@ -995,7 +995,7 @@ static func _badge(k: Dictionary, at: Vector3, sx: float) -> void:
 	var oval := func(f: float, z: float, a: float) -> Vector3: return at + bas * Vector3(cos(a) * 0.052 * f, sin(a) * 0.0305 * f, z)
 	FK.sheet(FK.s(k, "x_ware_enamel"), 1, 20, func(i: int, j: int) -> Array: return [oval.call(1.0 - i, 0.0042, TAU * (j % 20) / 20.0), _a(CREAMY, 1.0), Vector2(j, i)], false, 0.3)
 	var rim := range(21).map(func(j: int) -> Vector3: return oval.call(1.0, 0.0022, TAU * j / 20.0))
-	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void: FK.sheet(q, 1, 20, func(i: int, j: int) -> Array: return [oval.call(1.03, [0.0022, -0.021][i], TAU * (j % 20) / 20.0), CHROME, Vector2(j, i)], false, 0.2))   # (its edge, down into the head)
+	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void: FK.sheet(q, 1, 20, func(i: int, j: int) -> Array: return [oval.call(1.03, [0.0022, -0.021][i], TAU * (j % 20) / 20.0), CHROME, Vector2(j, i)], true, 0.2))   # (its edge, down into the head)
 	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void: FK.sweep(q, rim, range(21).map(func(_i): return Vector2(0.0038, 0.0062)), CHROME, 5, 0.2, bas.y, false))
 	# the cake on it: a case, a round of frosting, a cherry
 	var red := _a(Color(0.74, 0.16, 0.20), 1.0)
