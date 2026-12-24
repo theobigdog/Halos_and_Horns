@@ -49,7 +49,7 @@ const VERTEX := """
 		float which = min(floor(u0 * 3.0), 2.0);
 		float u1 = fract(u0 * 3.0);
 		P = wake ? (part == 1 || part == 2 ? 1.7 : 1.3) : (part == 1 ? 3.4 : (part == 2 ? 3.8 : 1.9));
-		t = tm / P + u1 + which * 0.063; cy = floor(t);      // (the three in turn: all at once, each new pinch was a blink) age = fract(t); rnd = hf(cy, s3);
+		t = tm / P + u1 + which * 0.063; cy = floor(t); age = fract(t); rnd = hf(cy, s3);   // (the three in turn: all at once, each new pinch was a blink)
 		vec3 at = fr_head(tm - age * P, which);
 		vec3 went = aura_went(age * P);
 		float ran = smoothstep(1.0, 4.0, length(went));

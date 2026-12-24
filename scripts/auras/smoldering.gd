@@ -53,12 +53,13 @@ const VERTEX := """
 				fade = smoothstep(0.0, mix(0.2, 0.08, ran), age) * (1.0 - smoothstep(mix(0.5, 0.25, ran), 1.0, age));
 			} else {
 				// (on the ground low and wide; in the air a thinner thread of it off her boots, gone sooner)
-				float r1 = mix(0.12, r, on);
-				pc = vec3(cos(an) * r1, mix(0.08, 0.1 + 0.14 * hf(cy, s3 + 0.5) + 0.35 * age * age, on), sin(an) * r1);
+				float jit = hf(cy, s3 + 0.5);
+				float r1 = mix(0.08 + 0.3 * hf(cy, s3 + 0.7), r, on);    // (loosely: in a row they were beads on a string)
+				pc = vec3(cos(an) * r1, mix(0.42 * jit - 0.06, 0.1 + 0.14 * jit + 0.35 * age * age, on), sin(an) * r1);
 				pc = mix(sm_behind(pc, vec3(0.0, 0.12, 0.0), mix(dir, vec3(dir.x, 0.0, dir.z), on), ran),
 						vec3(cos(an) * (0.25 + 0.75 * out1), 0.12 + 0.12 * age, sin(an) * (0.25 + 0.75 * out1)), land);
 				pc += sm_drift(vec3(went.x, went.y * (1.0 - on), went.z), s, big);
-				sz = mix(0.36 + 0.6 * age, 0.78 + 0.5 * age, on);
+				sz = mix((0.36 + 0.7 * age) * (0.6 + 0.8 * hf(cy, s3 + 0.9)), 0.78 + 0.5 * age, on);
 				fade = max(ran, land) * smoothstep(0.0, 0.16, age) * (1.0 - smoothstep(0.35, mix(0.8, 1.0, on), age));
 			}
 			ex = rnd > 0.5 ? 1.0 : 0.0;
