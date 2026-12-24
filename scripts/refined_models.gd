@@ -869,18 +869,31 @@ void fragment() {
 		float kd = length(dm / vec2(1.7, 1.0)) / kr;
 		float has = step(0.72, wg_h(cell + 1.9));
 		float y = g.y + has * sign(dm.y) * kr * 1.6 * exp(-kd * 0.45);
-		float wander = (wg_n(vec2(g.x * 0.45, g.y * 2.0)) - 0.5) * 0.03;
-		float line = 0.5 + 0.5 * sin((y + wander) * 6.2832 / 0.016 + wg_n(vec2(g.x * 0.3, y * 9.0)) * 3.0);
-		line = smoothstep(0.5, 0.97, line);
+		// the board is sawn out of a trunk: its years lie round a heart that runs a little way under the face and not quite along it,
+		// so they come to the surface as long arches in the middle of the board and as lines toward its edges, near together in lean
+		// years and wide apart in fat ones (Dec 24; they were lines ruled 16 mm apart, and every timber looked like corduroy)
+		float wander = (wg_n(vec2(g.x * 0.45, g.y * 2.0)) - 0.5) * 0.045 + (wg_n(vec2(g.x * 1.7, g.y * 7.0)) - 0.5) * 0.009;
+		float under = 0.012 + 0.15 * wg_n(vec2(g.x * 0.42, seed * 5.0)) + 0.012 * wg_n(vec2(g.x * 2.3, seed * 3.0));
+		float off = y - g.y + UV.y - 0.03 - 0.24 * wg_h(vec2(seed, 9.0)) + wander;
+		float years = length(vec2(off, under)) / 0.0125;
+		years += 3.4 * wg_n(vec2(years * 0.21, seed)) + 1.3 * wg_n(vec2(years * 0.6, seed + 4.0));
+		float yr = fract(years);
+		float px = max(fwidth(UV.y), fwidth(UV.x) * 0.1);
+		float near = 1.0 - smoothstep(0.0025, 0.0075, px);
+		float line = smoothstep(0.35, 0.86, yr) * (1.0 - smoothstep(0.9, 1.0, yr));
+		line *= 0.35 + 0.65 * wg_h(vec2(floor(years), seed));
+		line = mix(0.2, line, near);                          // (years closer than a pixel melt into their own shade)
 		float broad = wg_n(vec2(g.x * 0.25, y * 11.0));         // wide bands of early and late wood
-		col = pale * (0.93 + 0.12 * broad);
-		col = mix(col, pale * vec3(0.7, 0.56, 0.42), line * (0.35 + 0.35 * broad));
-		col *= 0.97 + 0.05 * wg_n(vec2(g.x * 60.0, g.y * 400.0));   // the pores
+		col = pale * (0.9 + 0.17 * broad);
+		col = mix(col, pale * vec3(0.66, 0.52, 0.39), line * (0.5 + 0.35 * broad));
+		float fibre = wg_n(vec2(g.x * 5.0, g.y * 330.0)) * 0.6 + wg_n(vec2(g.x * 11.0 + 3.0, g.y * 800.0)) * 0.4;
+		col *= 1.0 + 0.16 * (fibre - 0.5) * (1.0 - smoothstep(0.001, 0.003, px));   // the fibres
+		col *= 0.93 + 0.13 * wg_n(vec2(g.x * 0.9 + 11.0, g.y * 3.0));               // light and dark along the board
 		float in_knot = has * (1.0 - smoothstep(0.75, 1.0, kd));
-		vec3 knot = mix(vec3(0.3, 0.16, 0.08), vec3(0.55, 0.33, 0.17), 0.5 + 0.5 * sin(kd * 10.0));
+		vec3 knot = pale * mix(vec3(0.36, 0.24, 0.19), vec3(0.64, 0.48, 0.38), 0.5 + 0.5 * sin(kd * 10.0));   // (of the wood's own color: they glowed orange in gray boards)
 		col = mix(col, pale * vec3(0.78, 0.6, 0.42), has * exp(-max(kd - 1.0, 0.0) * 1.4) * 0.6);
 		col = mix(col, knot, in_knot);
-		bump = line * 0.0003 - in_knot * 0.0006;
+		bump = (line * 0.0004 + (fibre - 0.5) * 0.00018 * (1.0 - smoothstep(0.001, 0.003, px))) * near - in_knot * 0.0006;
 	} else {
 		// the sawn end: growth rings round a heart somewhere below or beside the board, and the saw's marks
 		vec2 heart = vec2((wg_h(vec2(seed, 2.0)) - 0.5) * 0.3, -0.03 - wg_h(vec2(seed, 5.0)) * 0.12);
