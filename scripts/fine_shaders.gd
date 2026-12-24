@@ -113,6 +113,20 @@ vec2 stalk79(vec2 q, float sd, float kind, float pv) {
 	float see = seen(0.95 / wide, pv);
 	return mix(vec2(0.6, 0.5), vec2(sqrt(max(1.0 - t * t, 0.0)) * (0.62 + 0.38 * h3(id + 5.0)), h3(id + 2.0)), see);
 }
+// ---- mode 170 (pool_props.gd)
+// the puckers a welded seam pulls into blown-up vinyl: short creases square to it, deepest at the weld (q: metres along it, and from it)
+float pucker170(vec2 q, float sd, float pw) {
+	float h = 0.0;
+	for (int k = 0; k < 2; k++) {
+		float f = k == 0 ? 31.0 : 68.0;
+		float x = q.x * f + 1.6 * (n3(vec3(q.x * 9.0, sd, float(k))) - 0.5);
+		vec3 key = vec3(mod(floor(x), 997.0), sd, float(k) + 3.0);
+		float t = q.y / ((k == 0 ? 0.085 : 0.038) * mix(0.3, 1.0, h3(key)));
+		float d = (fract(x) - 0.5 - 0.24 * (h3(key + 5.0) - 0.5)) / mix(0.2, 0.09, min(t, 1.0));
+		h -= exp(-d * d) * pow(max(1.0 - t, 0.0), 1.5) * (k == 0 ? 0.0021 : 0.0008) * seen(f * 1.6, pw);
+	}
+	return h;
+}
 // everything in one hue: how strongly colored follows the dye, light and dark stay as they were (the sums of models.gd RECOLOR_SHADER)
 vec3 dyed(vec3 c, vec3 to) {
 	float hi = max(to.r, max(to.g, to.b)); float lo = min(to.r, min(to.g, to.b));
@@ -1739,6 +1753,78 @@ void fragment() {
 		rough = mix(0.3 + 0.16 * mot, 0.7, worn);
 		spec = 0.6;
 		hh = rel * 0.0034 * step(0.2, al) + mot * 0.00025 + big * 0.0006;
+	}
+	// ---- 170-174: chairs and toys for the pool (pool_props.gd)
+	if (mode == 170) {                     // blown-up vinyl (u metres along the nearest weld, v metres from it, 9 and more: none near; alpha 1 the taut film, 0 a weld's flat hem)
+		float e = max(0.0007, w * 0.7);
+		float hem = 1.0 - smoothstep(0.1, 0.4, al);
+		float h0 = pucker170(UV, sd, w);
+		N = tip75(N, VERTEX, UV, vec2(pucker170(UV + vec2(e, 0.0), sd, w) - h0, pucker170(UV + vec2(0.0, e), sd, w) - h0) / e * (1.0 - hem));
+		NORMAL = N;
+		vec3 rf = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+		float side = pow(1.0 - clamp(dot(N, VIEW), 0.0, 1.0), 3.0);
+		float soft = n3(lp * 6.0 + sd);        // (the film is never quite even: it wavers in the light)
+		float rm = room(normalize(rf + vec3(0.0, 0.12 * (soft - 0.5), 0.0)), 0.05);
+		col *= 0.95 + 0.07 * soft;
+		col *= 1.0 - 0.3 * clamp(-h0 / 0.0021, 0.0, 1.0) * (1.0 - hem);
+		col *= mix(1.0, rm, 0.2);
+		col = mix(col, vec3(1.0), 0.5 * smoothstep(1.02, 1.4, rm) * (1.0 - hem));
+		col = mix(col, min(COLOR.rgb * 1.12 + 0.07, vec3(1.0)), 0.5 * side);
+		col *= 1.0 - 0.22 * (1.0 - smoothstep(0.0009, 0.0026 + w, v)) * (1.0 - hem);
+		float grid = 0.5 + 0.5 * sin(u * 2400.0) * sin(v * 2400.0) * seen(380.0, w);
+		col *= mix(1.0, 0.92 + 0.08 * grid, hem);
+		rough = mix(0.17, 0.42, hem);
+		spec = 0.55;
+		glow = COLOR.rgb * (0.055 + 0.13 * side);   // (light gets into it and comes out at its edges)
+	} else if (mode == 171) {              // soft squeezable vinyl, a bath toy's (alpha: how glossy; under 0.1 matt paint on it)
+		float big = fb(lp * 9.0 + sd);
+		float fine = n3(lp * 400.0 + sd) * seen(400.0, w);
+		col *= 0.95 + 0.08 * big;
+		col *= mix(1.0, room(rv, 0.32), 0.2);
+		glow = COLOR.rgb * (0.05 + 0.15 * fres);
+		rough = mix(0.62, 0.24, al) + 0.05 * fine;
+		spec = 0.5;
+		hh = big * 0.0008 + fine * 0.00006;
+	} else if (mode == 172) {              // awning canvas (u, v metres across and along; alpha 1 the cloth, 0.5 a hem: u from its middle, stitched along v)
+		float k = seen(400.0, w);
+		float over = sin(u * 2500.0) * sin(v * 2500.0);
+		float slub = n3(vec3(u * 34.0, v * 620.0, sd)) * 0.5 + n3(vec3(u * 620.0, v * 34.0, sd + 5.0)) * 0.5;
+		float sun = fb(vec3(u * 3.1, v * 2.3, 4.0));   // (one bleaching for all its stripes)
+		col *= 0.9 + 0.14 * slub + 0.1 * over * k;
+		col = mix(col, col * 0.82 + 0.15, smoothstep(0.35, 0.8, sun) * 0.5);
+		if (al < 0.8) {
+			float row = line(abs(u) - 0.0065, 0.0013 + w * 0.6) * step(0.3, fract(v / 0.0085)) * seen(110.0, w);
+			col = mix(col, vec3(0.96, 0.94, 0.87), row * 0.85);
+			hh -= row * 0.0004;
+		}
+		rough = 0.93;
+		spec = 0.14;
+		back = col * 0.38;                     // (the sun comes through it)
+		hh += over * 0.00012 * k + slub * 0.0003;
+	} else if (mode == 173) {              // foam: closed cells, drawn out along it (u once round, v metres along; alpha 0: a cut end)
+		float cell = n3(vec3(cy.xy * 26.0, v * 640.0) + sd) * seen(640.0, w) + 0.5 * (1.0 - seen(640.0, w));
+		float drawn = n3(vec3(cy.xy * 15.0, v * 5.0) + sd);
+		float dent = smoothstep(0.8, 0.9, n3(vec3(cy.xy * 1.7, v * 21.0) + sd * 2.0));
+		col *= 0.9 + 0.09 * cell + 0.08 * drawn - 0.07 * dent;
+		col = mix(col * vec3(0.9), col, smoothstep(0.0, 0.5, al));
+		rough = 0.82;
+		spec = 0.22;
+		glow = COLOR.rgb * (0.04 + 0.1 * fres);
+		hh = cell * 0.00025 - dent * 0.0012;
+	} else if (mode == 174) {              // woven plastic webbing (u metres along the strap, v -1..1 across it; alpha 1 plain, 0 with a stripe down each side)
+		float k = seen(230.0, w);
+		float weft = 0.5 + 0.5 * sin(u * 1500.0 + 1.6 * sin(v * 27.0));
+		float warp = 0.5 + 0.5 * sin(v * 60.0);
+		vec3 pale = mix(vec3(0.95, 0.95, 0.92), vec3(0.96, 0.8, 0.2), 0.0);
+		float st = smoothstep(0.42, 0.46, abs(v)) * (1.0 - smoothstep(0.62, 0.66, abs(v)));
+		col = mix(col, pale, st * (1.0 - al));
+		col *= mix(0.95, 0.8 + 0.22 * weft * warp + 0.1 * warp, k);
+		col *= 1.0 - 0.25 * smoothstep(0.86, 0.98, abs(v));
+		col *= 0.95 + 0.1 * n3(vec3(u * 21.0, v * 3.0, sd));
+		rough = 0.46;
+		spec = 0.4;
+		back = col * 0.25;
+		hh = weft * 0.0003 * k;
 	}
 	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));

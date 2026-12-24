@@ -20,6 +20,7 @@ const Outhouse = preload("res://scripts/outhouse.gd")
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
 const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
+const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
 
 var id := ""
 var e := {}
@@ -106,6 +107,8 @@ func press(n: int) -> void:
 		"pelt": _pelt()   # (Dec 13: the snow demon)
 		"foam": _foam()   # (Dec 16: the fire extinguisher)
 		"flutter", "chomp", "secret", "topple", "rattle": _shelf_act()   # (Dec 20: the bookshelves)
+		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
+		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
 			if YardProps.TOGGLES.has(e["kind"]):
 				_toggle_act(odd)   # (Dec 22: yard_props.gd)
@@ -362,6 +365,8 @@ func _hand_built() -> Array:
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id):
 		return [id]   # (sandbox_props.gd, yard_props.gd: the same, Dec 22)
+	if id.begins_with("pool_"):
+		return [id]   # (pool_props.gd: the same, Dec 24)
 	if id == "sarge_penguin" or id == "printer_hp":
 		return [id]   # (penguin_prop.gd: named parts, nothing to cut into islands)
 	if id.begins_with("rocket_") or id.begins_with("band_") or id.begins_with("potion_"):
@@ -2497,6 +2502,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return SandboxProps   # (Dec 22)
 	if YardProps.has(id):
 		return YardProps   # (Dec 22)
+	if id.begins_with("pool_"):
+		return PoolProps   # (Dec 24)
 	if id.begins_with(Outhouse.PROP):
 		return Outhouse   # (Dec 21)
 	return MedievalProps if id.begins_with("med_") else ToolProps
