@@ -1315,7 +1315,7 @@ const HERB_ROWS := [["lavender", "sage", "thyme"], ["rosemary", "chives", "parsl
 static var _cloister := {}
 
 
-static func cloister(root: Node3D, look: int, pl: Dictionary, beds: Array) -> void:
+static func cloister(root: Node3D, look: int, pl: Dictionary, beds: Array, weeds := []) -> void:
 	if not _cloister.has(look):
 		var k := {}
 		var stone: Color = (pl["wall"] as Color).lightened(0.32)
@@ -1324,6 +1324,8 @@ static func cloister(root: Node3D, look: int, pl: Dictionary, beds: Array) -> vo
 			_curb(k, c, stone, look == 2, 10.0 * i + 3.0, 20.0 if int(pl["herb"]) == 2 else 0.0)
 			_soil(k, c, pl["soil"], int(pl["herb"]) == 2, i * 7.0)
 			_herbs(k, c, signf(beds[i].y), HERB_ROWS[i], int(pl["herb"]), i * 31.0 + 5.0)
+		for i in weeds.size():
+			_weed(k, weeds[i][0], weeds[i][1], weeds[i][2], weeds[i][3], i)
 		var n := {}
 		_throne(n, look != 3)
 		_lectern(n, look == 2)
@@ -1567,6 +1569,25 @@ static func _herb(k: Dictionary, what: String, p: Vector3, s: float, sort: int, 
 					for m: float in [-0.42, 0.42]:   # (each cleft in two)
 						var q := e.rotated(Vector3.UP, m)
 						_leaf(lf, top, top + q * R * 0.55 + Vector3.UP * 0.006, top + q * R - Vector3.UP * 0.006, R * 0.23, 0.002, _c(g, 0.2), _h(i, seed + j))
+
+
+# A weed at a wall's foot (overgrown): by turns a dock's broad leaves with two young ones up its middle, or a sheaf of narrow ones.
+static func _weed(k: Dictionary, p: Vector3, r: float, h: float, col: Color, i: int) -> void:
+	var lf := _b(k, "x_leaf")
+	var dock := i % 5 < 3
+	var n := 5 if dock else 11
+	for j in n:
+		var broad := dock and j < 4
+		var d := Vector3.BACK.rotated(Vector3.UP, j * 2.39996 + i * 1.7 + 0.5 * _h(j, i + 6.0))
+		var t := float(j) / n
+		var L := lerpf(h, r * 2.4, 0.45) * lerpf(0.8, 1.15, _h(j, i + 1.0))
+		var w := (d * (lerpf(1.25, 0.8, t) if broad else lerpf(0.95, 0.12, t)) + Vector3.UP).normalized()
+		var f := p + d * 0.018
+		var c := _c(col.lightened(0.05 + 0.16 * _h(j, i + 2.0)), 0.3 if broad else 0.0)
+		if broad:
+			_leaf(lf, f, f + w * L * 0.55 + Vector3.UP * 0.015, f + w * L + d * L * 0.12 - Vector3.UP * L * 0.16, L * 0.2, 0.0, c, _h(j, i), 0.28)
+		else:
+			_leaf(lf, f, f + w * L * 0.5, f + w * L * 1.05 + d * L * 0.16, L * (0.075 if dock else 0.045), 0.006, c, _h(j, i))
 
 
 static func _daisy(k: Dictionary, p: Vector3, up: Vector3, r: float, white: Color, eye: Color, seed: float) -> void:

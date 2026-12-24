@@ -734,7 +734,7 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.mesh = _cache[key]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
-	load("res://scripts/finish2_b14.gd").cloister(root, look, pal(look), _beds())   # (the herb beds, the abbot's seat, the desks)
+	load("res://scripts/finish2_b14.gd").cloister(root, look, pal(look), _beds(), _weeds)   # (the herb beds, the weeds, the abbot's seat, the desks)
 	_tufts(root, look)
 	var bell := ChapelBell.new()
 	bell.name = "Bell"
@@ -1035,6 +1035,9 @@ static func _halo(sts: Dictionary, HB, c: Vector3, r: float, tube: float, col: C
 				st.add_vertex(q[idx][0])
 
 
+static var _weeds := []   # [place, radius, height, color] each, of the lawn drawn last
+
+
 # The lawn, the beds' soil, the herbs in them. (Ted, Dec 14: the lawn "looks flat and bright green": it is drawn as the
 # game's own grass blocks draw grass now (GARDEN_SHADER mode 0), the look's "lawn" colour a tint over it and its alpha
 # how plainly the mowing stripes show, with the grass blocks' own tufts on it (_tufts). Snowbound: snow.)
@@ -1053,14 +1056,16 @@ static func _lawn(sts: Dictionary, pl: Dictionary, rng: RandomNumberGenerator) -
 				hc = hc.darkened(rng.randf_range(-0.08, 0.12))
 				var p := Vector3(x0 + 0.27 + i * 0.51 + rng.randf_range(-0.05, 0.05), 0.25, z0 + 0.27 + j * 0.51 + rng.randf_range(-0.05, 0.05))
 				_tuft(gone, p, rng.randf_range(0.16, 0.22), rng.randf_range(0.26, 0.4), hc, herbs[(i + j + 1) % 2], rng)
-	if int(pl["herb"]) == 1:   # (overgrown: weeds along the low walls' feet)
-		var leaf := _st(sts, LEAF)
+	_weeds = []
+	if int(pl["herb"]) == 1:   # (overgrown: weeds along the low walls' feet; finish2_b14.gd grows them, this draws the lots)
 		for s in 4:
 			for k in 9:
 				var u := -3.9 + k * 0.97 + rng.randf_range(-0.2, 0.2)
 				if absf(u) < 0.75:
 					continue
-				_clump(leaf, pt(s, u, g - 0.08, GY - 0.01), Vector3.UP, rng.randf_range(0.1, 0.18), rng.randf_range(0.15, 0.35), Color("#4f6e2e").darkened(rng.randf_range(0.0, 0.2)), rng)
+				var w := [pt(s, u, g - 0.08, GY - 0.01), rng.randf_range(0.1, 0.18), rng.randf_range(0.15, 0.35), Color("#4f6e2e").darkened(rng.randf_range(0.0, 0.2))]
+				_clump(gone, w[0], Vector3.UP, w[1], w[2], w[3], rng)
+				_weeds.append(w)
 
 
 # A herb: a low leafy cushion with a sheaf of narrow pointed leaves and flower spikes (tipped in `tip`) rising out of it.
