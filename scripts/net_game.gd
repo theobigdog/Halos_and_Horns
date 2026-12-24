@@ -1531,6 +1531,30 @@ func solo_keep() -> void:
 	_solo_waiting.clear()
 
 
+# One of their team's starts, by chance, with no team-mate standing on it. (Dec 24: somebody who joined could be put on the
+# very spot where an angel stood waiting. Each game then pushes its own body out of the other, both the same way, and the two
+# slid to the edge of the map.) Team-mates only: where you land must not tell of a demon hiding there.
+const START_ROOM := 1.2   # m between two middles
+
+func _free_start(id: int) -> Vector3:
+	var role: String = peers[id]["role"]
+	var spots := range(8)
+	spots.shuffle()
+	var best := Vector3.ZERO
+	var most := -1.0
+	for i: int in spots:
+		var at: Vector3 = main.spawn_point(role, i)
+		var room := START_ROOM
+		for other in peers:
+			if other != id and peers[other]["in_round"] and peers[other]["role"] == role:
+				var there: Vector3 = peers[other]["pos"]
+				room = minf(room, Vector2(at.x - there.x, at.z - there.z).length())
+		if room > most:
+			most = room
+			best = at
+	return best
+
+
 func _add_late_joiner(id: int, role := "angel") -> void:
 	var rec: Dictionary = peers[id]
 	rec["role"] = role   # late joiners hunt (unless they're joining a solo demon's round)
@@ -1542,7 +1566,7 @@ func _add_late_joiner(id: int, role := "angel") -> void:
 	_xp_join(rec)   # (unlocks: a late joiner's XP counts from now)
 	rec["stamina"] = THROW_STAMINA_MAX
 	rec["stamina_time"] = now()
-	_place(rec, main.spawn_point(role, randi() % 4))
+	_place(rec, _free_start(id))
 	_send_round_start(id)
 	var props_now: Array = main.prop_state()
 	s_prop_state.rpc_id(id, props_now[0], props_now[1])
@@ -2856,7 +2880,7 @@ func _catch(id: int, how := "") -> void:
 	rec["health"] = DEMON_HEALTH
 	rec["stamina"] = THROW_STAMINA_MAX
 	rec["stamina_time"] = now()
-	_place(rec, main.spawn_point("angel", randi() % 4))
+	_place(rec, _free_start(id))
 	var by: int = rec.get("last_hit_by", 0)
 	_xp_caught(by, id)   # (unlocks)
 	var by_name: String = peers[by]["name"] if peers.has(by) else ""

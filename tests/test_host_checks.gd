@@ -138,6 +138,7 @@ func _run() -> void:
 	_flight()
 	await _floating()
 	_edge()
+	_free_starts()
 	await _bodies()
 	await _seen()
 	await _late()
@@ -367,6 +368,32 @@ func _edge() -> void:
 	someone("angel", Vector3(line - 1.0, 0, 0))
 	hand_over(func(_t: float) -> Vector3: return Vector3(line + 0.45, 0, 0), 1.0, at_once, thin)
 	check(not net.cheat_log.is_empty(), "...and an angel who says he's a %s is" % thin)
+
+
+# Whoever comes in during the round, or is caught, starts where no team-mate stands: two in one spot slid to the map's edge.
+func _free_starts() -> void:
+	someone("angel", Vector3.ZERO)
+	var others := {}
+	for i in 5:
+		var rec: Dictionary = net._new_record("Waiting %d" % i)
+		rec["role"] = "angel"
+		rec["in_round"] = true
+		rec["pos"] = main.spawn_point("angel", i)
+		others[i + 1] = rec
+	net.peers.merge(others)
+	var nearest := INF
+	for go in 60:
+		var at: Vector3 = net._free_start(0)
+		for i in others:
+			nearest = minf(nearest, at.distance_to(others[i]["pos"]))
+	check(nearest > 1.0, "somebody who joins starts clear of the five angels who stand waiting (%.2f m)" % nearest)
+	# (demons on five of the starts: any of the eight may still come up, or it would tell of them)
+	for i in others:
+		others[i]["role"] = "demon"
+	var seen := {}
+	for go in 400:
+		seen[net._free_start(0)] = true
+	check(seen.size() == 8, "...and a demon hiding at the start makes no difference to where (%d of 8)" % seen.size())
 
 
 # ---- What everybody else is told about a body: nothing that says whose it is (hiding who's a demon isn't the point: they'd
