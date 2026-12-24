@@ -1125,9 +1125,10 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 		var p: Vector3 = at.call(clampf(x, -hw, hw), foot)
 		var w := cos(x01 * PI * pleats + 0.6 * sin(x01 * 7.0 + ph))
 		return [Vector3(p.x + (0.0015 + 0.0085 * v) * (w * 0.5 + 0.5), p.y - 0.081 * v + 0.0045 * v * w, peg.z + x + 0.003 * v * sin(x01 * PI * pleats)), minf((0.5 - 0.5 * w) * (0.45 + 0.4 * v) + 0.3 * (1.0 - v), 0.88)]
-	grid.call(2, 68, func(i: int, j: int) -> Array:
-		var q: Array = frill.call(j / 34.0 - 1.0, i / 2.0)
-		return [q[0], Vector2(j * 0.0051, 0.93 + 0.0405 * i), Vector2(0, q[1]), Color(trim.r, trim.g, trim.b, 0.4)], Vector3.RIGHT)
+	var deep := 1 if plain else 2   # (the pleats run straight from seam to edge)
+	grid.call(deep, 68, func(i: int, j: int) -> Array:
+		var q: Array = frill.call(j / 34.0 - 1.0, float(i) / deep)
+		return [q[0], Vector2(j * 0.0051, 0.93 + 0.081 * i / deep), Vector2(0, q[1]), Color(trim.r, trim.g, trim.b, 0.4)], Vector3.RIGHT)
 	piping.call(range(69).map(func(j: int) -> Vector3: return frill.call(j / 34.0 - 1.0, 1.0)[0]), 0.0017, col if pattern == 1 else trim.darkened(0.2))
 	var seam := range(19).map(func(i: int) -> Vector3: return at.call(hw * (i / 9.0 - 1.0), foot + 0.002, 0.0048))
 	tape.call(seam, seam.map(func(_p: Vector3) -> Vector3: return Vector3.RIGHT), 0.011, trim)
