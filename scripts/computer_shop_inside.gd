@@ -20,6 +20,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 
 const FLOOR := 0.15
 const XI := 4.675        # where a fixture's back stands (x)
@@ -221,12 +222,8 @@ static func _server(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	CS.text(K.s(k, "gloss"), SERVER_TITLE[look], Transform3D(Basis(), Vector3(hx, (RACK_TOP + 0.03 + float(s[4])) * 0.5 - 0.055, float(s[3]) - 0.0075)), 0.11, float(s[1]) - float(s[0]) - 0.2, c["ink"])
 	match look:
 		0:   # the cloud: soft puffs heaped on the surround, a gilt halo over them, little sky-blue lights in it
-			var puffs := K.s(k, "paint")
 			var top: float = s[4]
-			for p: Array in [[Vector3(-4.38, top + 0.12, -3.3), Vector3(0.36, 0.26, 0.36)], [Vector3(-3.85, top + 0.16, -3.25), Vector3(0.42, 0.32, 0.4)],
-					[Vector3(-3.4, top + 0.1, -3.3), Vector3(0.3, 0.22, 0.34)], [Vector3(-4.1, top + 0.34, -3.35), Vector3(0.3, 0.24, 0.3)],
-					[Vector3(-3.62, top + 0.36, -3.38), Vector3(0.28, 0.22, 0.28)]]:
-				P.blob(puffs, p[0] - Vector3(0, (p[1] as Vector3).y * 0.9, 0), p[1], Color(0.98, 0.98, 0.97), 0.06, (p[0] as Vector3).x * 3.0, Color(1, 1, 1), 6)
+			F10.cloud_heap(F10.bags(k), s[0], s[1], s[2], s[3], top, Color(0.98, 0.98, 0.97))
 			CS.torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(12.0)), Vector3(-3.92, top + 0.82, -3.3)), 0.3, 0.025, Color("#d8b65e"), 28, 8)
 		1:   # horns out of the surround's top corners, an ember line along the header
 			for sx: float in [-1.0, 1.0]:
@@ -266,10 +263,7 @@ static func _feature(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	# (the title stands 2 cm off the wall: at 2 mm it was inside the lining and never showed; dark on the plain walls)
 	CS.text(K.s(k, "gloss"), FEATURE_TITLE[look], Transform3D(Basis(), Vector3(mid, fy1 + 0.16, -WALL_Z + 0.02)), 0.13, fx1 - fx0, c["ink"] if look == 0 else c["skirt"])
 	if look == 0:   # clouds along the screen's foot, a halo over the title
-		var puffs := K.s(k, "paint")
-		for i in 5:
-			var x := lerpf(fx0 + 0.15, fx1 - 0.15, i / 4.0)
-			P.blob(puffs, Vector3(x, fy0 - 0.2, -ZI + 0.12), Vector3(0.2 + 0.04 * (i % 2), 0.13, 0.11), Color(0.98, 0.98, 0.97), 0.05, x * 4.0, Color(1, 1, 1), 6)
+		F10.cloud_bank(F10.bags(k), fx0 - 0.02, fx1 + 0.02, fy0 - 0.17, -WALL_Z, Color(0.98, 0.98, 0.97))
 		CS.torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(65.0)), Vector3(mid, fy1 + 0.48, -ZI + 0.2)), 0.18, 0.016, Color("#d8b65e"), 24, 6)
 
 

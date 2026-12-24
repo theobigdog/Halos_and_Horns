@@ -16,6 +16,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 
 const FLOOR := 0.15
 const CEIL := 3.55

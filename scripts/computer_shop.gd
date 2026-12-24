@@ -31,6 +31,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 const IN = preload("res://scripts/computer_shop_inside.gd")
 const SR = preload("res://scripts/shop_roofs.gd")
 
@@ -227,6 +228,9 @@ static func commit(k: Dictionary) -> ArrayMesh:
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
+		if m == F10.BAGS:   # (finish2_b10.gd's own: normals and materials of theirs)
+			F10.put(mesh, k[m])
+			continue
 		var st: SurfaceTool = k[m]
 		if m == "cs_screen" or m == "cs_flame" or m == "cs_solar":
 			st.commit(mesh)   # (normals and UVs set as drawn)
