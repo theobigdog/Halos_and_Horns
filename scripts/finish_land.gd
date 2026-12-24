@@ -2336,7 +2336,7 @@ static func _vine(b: Bag, at: Vector3, o: Vector3, l: float, rng: RandomNumberGe
 
 # ---------------------------------------------------------------- the coconut palm
 
-# trees.gd's palm (`_make_evergreen` asks here first): the same trunk line, fronds, body and coconut spots. UV2 on the
+# The two materials of palms.gd, which grows them (and borrows _skin and _pipe below). UV2 on the
 # leaves: how far they swing, their own beat. On the trunk UV2.y says what it is (0 bark, 1 leaf bases, 2 their fibre, 3 roots).
 const PALM_TRUNK_SHADER := """
 shader_type spatial;
@@ -2367,14 +2367,14 @@ void fragment() {
 		float crack = (1.0 - smoothstep(0.03, 0.17, abs(fract(x) - 0.5))) * step(0.42, cell) * smoothstep(0.02, 0.25, UV2.x) * smoothstep(1.0, 0.8, UV2.x);
 		c *= 0.72 + 0.42 * a.r + 0.2 * (g - 0.5);
 		c = mix(c, c * vec3(1.07, 1.0, 0.92), smoothstep(0.45, 0.7, vn(vec2(UV.x * 1.7, UV.y * 1.1 + 4.0))));
-		c *= 1.0 - 0.5 * crack * mix(0.4, 1.0, near);
+		c *= 1.0 - 0.3 * crack * mix(0.4, 1.0, near);
 		// the scar's lip: paler and worn; what is under it in its own shade
 		c = mix(c, c * 1.3 + 0.025, smoothstep(0.8, 0.98, UV2.x) * (0.5 + 0.5 * b.r));
-		c *= mix(0.52, 1.0, smoothstep(0.0, 0.3, UV2.x));
+		c *= mix(0.55, 1.0, smoothstep(0.0, 0.22, UV2.x));
 		float li = smoothstep(0.56, 0.72, vn(UV * 5.0 + 20.0) * 0.7 + b.r * 0.35) * smoothstep(0.2, 0.5, UV2.x);
 		c = mix(c, vec3(0.6, 0.62, 0.52) * (0.75 + 0.4 * b.r), li * 0.5);
 		float low = smoothstep(1.1, 0.0, lp.y + (a.r - 0.5) * 0.9);
-		c = mix(c, c * vec3(0.66, 0.75, 0.46), low * 0.7);
+		c = mix(c, c * vec3(0.74, 0.78, 0.6), low * 0.4);
 		height = a.r * 0.004 + g * 0.003 - crack * 0.006;
 	} else if (kind < 1.5) {
 		// a leaf's old base: long pale fibres, dry and split
@@ -2535,234 +2535,6 @@ static func _pipe(b: Bag, pts: Array, radii: Array, up: Vector3, flat: float, si
 			row.append([(pts[i] as Vector3) + (side * cos(a) + u * sin(a) * flat) * r, (side * cos(a) * flat + u * sin(a)).normalized(), mk[0], Vector2(uvx + (a * 0.12 if uvx == 0.0 else float(j) / sides), run), mk[1], side])
 		rows.append(row)
 	_skin(b, rows)
-
-
-static func _palm(root: Node3D) -> void:
-	var street: GDScript = load("res://scripts/finish_street.gd")
-	var made: Array = RM._cached("fl_palm", func() -> Array:
-		var bark := Bag.new()
-		var leaf := Bag.new()
-		_palm_trunk(bark)
-		_palm_crown(bark, leaf)
-		# (its coconuts are the prop's own, so Creative shows what a game hangs there)
-		var tmp := Node3D.new()
-		street.coconut(tmp)
-		var st := SurfaceTool.new()
-		for at: Vector3 in load("res://scripts/trees.gd").coconut_spots():
-			for c in tmp.get_children():
-				st.append_from((c as MeshInstance3D).mesh, 0, Transform3D(Basis(), at - Vector3(0, 0.11, 0)))
-		tmp.free()
-		return [bark.mesh(), leaf.mesh(), st.commit()])
-	var mats := [_palm_material(false), _palm_material(true), street.material("s_stalk")]
-	for k in 3:
-		var mi := MeshInstance3D.new()
-		mi.name = ["Trunk", "Green", "Coconuts"][k]
-		mi.mesh = made[k]
-		mi.material_override = mats[k]
-		root.add_child(mi)
-
-
-# Where the trunk's middle is, t of the way up (the old palm's own line).
-static func _palm_at(t: float) -> Vector3:
-	return Vector3(1.05 * pow(t, 1.6), 5.3 * t, 0.06 * sin(t * 4.0))
-
-
-static func _palm_trunk(b: Bag) -> void:
-	const SIDES := 16
-	const RINGS := 38
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5150
-	var bark := Color(0.5, 0.45, 0.385)
-	var ts := []
-	for k in RINGS + 1:
-		ts.append(pow(float(k) / RINGS, 0.92))
-	var tilt0 := [0.0, 0.0]
-	for k in RINGS:
-		var lo := []
-		var hi := []
-		var top := []
-		var t0: float = ts[k]
-		var t1: float = ts[k + 1]
-		var tone := rng.randf_range(0.9, 1.08)
-		var tilt := [rng.randf() * TAU, rng.randf_range(0.004, 0.016)]
-		var nick := rng.randf() * TAU   # where the leaf's stalk was: its scar dips and is chipped there
-		for j in SIDES + 1:
-			var a := TAU * (j % SIDES) / SIDES
-			var d := Vector3(cos(a), 0, sin(a))
-			var bump := 1.0 + 0.022 * sin(a * 3.0 + k * 0.4) + 0.016 * sin(a * 5.0 + k * 1.9)
-			var near := maxf(0.0, cos(a - nick))
-			var r0 := (lerpf(0.26, 0.15, t0) + 0.14 * pow(1.0 - t0, 5.0)) * bump
-			var r1 := (lerpf(0.26, 0.15, t1) + 0.14 * pow(1.0 - t1, 5.0)) * bump
-			var y0: float = float(tilt0[1]) * sin(a + float(tilt0[0]))
-			var y1: float = float(tilt[1]) * sin(a + float(tilt[0])) - 0.012 * pow(near, 6.0)
-			var lip := r1 * (1.115 - 0.05 * pow(near, 8.0) * rng.randf_range(0.6, 1.4) + 0.02 * sin(a * 7.0 + k * 2.7))
-			var u := TAU * j / SIDES * 0.2
-			var c := Color(bark.r * tone, bark.g * tone, bark.b * tone, 1.0)
-			var n := (d + Vector3.DOWN * 0.12).normalized()
-			lo.append([_palm_at(t0) + d * r0 * 0.985 + Vector3(0, y0 + (0.012 if k > 0 else 0.0), 0), n, c, Vector2(u, t0 * 5.4), Vector2(0.0, 0.0), Vector3.RIGHT])
-			hi.append([_palm_at(t1) + d * lip + Vector3(0, y1, 0), n, c, Vector2(u, t1 * 5.4), Vector2(1.0, 0.0), Vector3.RIGHT])
-			top.append([_palm_at(t1) + d * r1 * 0.985 + Vector3(0, y1 + 0.012, 0), (Vector3.UP + d * 0.7).normalized(), Color(c.r, c.g, c.b, 0.8), Vector2(u, t1 * 5.4 + 0.03), Vector2(0.6, 0.0), Vector3.RIGHT])
-		tilt0 = tilt
-		_skin(b, [lo, hi])
-		var lip_row := []
-		for e: Array in hi:
-			lip_row.append([e[0], (Vector3.UP + (e[1] as Vector3) * 0.9).normalized(), e[2], e[3], Vector2(0.95, 0.0), Vector3.RIGHT])
-		_skin(b, [lip_row, top])
-	# the foot: a skirt of finger-thick roots going into the ground all round it
-	for i in 34:
-		var a := TAU * (i + rng.randf_range(-0.35, 0.35)) / 34.0
-		var d := Vector3(cos(a), 0, sin(a))
-		var h := rng.randf_range(0.07, 0.24)
-		var out := rng.randf_range(0.1, 0.2)
-		var r := rng.randf_range(0.016, 0.028)
-		var tone := rng.randf_range(0.75, 1.05)
-		var c := Color(0.42 * tone, 0.34 * tone, 0.26 * tone, 1.0)
-		var bend := Vector3(-d.z, 0, d.x) * rng.randf_range(-0.05, 0.05)
-		_pipe(b, [d * 0.36 + Vector3(0, h, 0), d * (0.41 + out * 0.45) + Vector3(0, h * 0.62, 0) + bend * 0.4, d * (0.41 + out) + bend], [r, r, r * 1.1], d, 1.0, 5, 0.0,
-				func(f: float, _a: float) -> Array: return [Color(c.r, c.g, c.b, lerpf(0.9, 0.55, f)), Vector2(0.5, 3.0)])
-
-
-static func _palm_crown(bark: Bag, leaf: Bag) -> void:
-	var crown := _palm_at(1.0)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 808
-	var fronds := []   # [turn, length, rise, colour, how dry, leaflets a side, how far they hang]
-	for f in 13:   # (the old palm's own thirteen, the same draws: they reach as far and hang as low)
-		var a := TAU * f / 13.0 + rng.randf_range(-0.12, 0.12)
-		var l := rng.randf_range(2.8, 3.3)
-		var rise := rng.randf_range(0.75, 1.25) if f % 3 == 0 else rng.randf_range(0.2, 0.6)
-		var col := Color(0.2, 0.47, 0.14).lerp(Color(0.34, 0.58, 0.18), rng.randf())
-		fronds.append([a, l, rise, col, lerpf(0.55, 0.12, smoothstep(0.2, 1.0, rise)), 33, lerpf(1.25, 0.8, smoothstep(0.2, 1.2, rise))])
-	var own := RandomNumberGenerator.new()
-	own.seed = 4711
-	for f in 5:   # the young ones, standing up in the middle
-		fronds.append([TAU * f / 5.0 + own.randf_range(-0.2, 0.2) + 0.3, own.randf_range(1.7, 2.3), own.randf_range(1.7, 2.4), Color(0.36, 0.6, 0.2).lerp(Color(0.44, 0.66, 0.24), own.randf()), 0.05, 24, 0.45])
-	for f in 2:   # two dead ones, hanging by the trunk between the coconuts
-		fronds.append([0.4 + PI * 0.25 + PI * f + 0.1, 2.0 - 0.3 * f, -9.0, Color(0.52, 0.4, 0.23), 1.0, 17, 1.7])
-	for k in fronds.size():
-		_frond(bark, leaf, crown, fronds[k], k, own)
-	# the spear: the next leaf, still folded shut
-	_pipe(leaf, [crown + Vector3(0, 0.1, 0), crown + Vector3(0.02, 0.6, 0.01), crown + Vector3(0.05, 1.15, 0.0), crown + Vector3(0.09, 1.55, -0.02)], [0.035, 0.03, 0.02, 0.003], Vector3.RIGHT, 1.0, 6, 2.0,
-			func(f: float, _a: float) -> Array: return [Color(0.55, 0.68, 0.28, 0.0), Vector2(f * f * 0.5, 40.0)])
-	# old leaf bases, cut or fallen away, standing round the top of the trunk
-	for i in 11:
-		var a := i * 2.39996 + 0.2
-		var d := Vector3(cos(a), 0, sin(a))
-		var y := -0.62 + 0.045 * i
-		var l := own.randf_range(0.16, 0.26)
-		var at := crown + Vector3(-0.045 * (0.5 - y), y, 0) + d * 0.135
-		var c := Color(0.5, 0.37, 0.22).lerp(Color(0.62, 0.5, 0.32), own.randf())
-		var steep := own.randf_range(0.3, 0.5)
-		_pipe(bark, [at, at + Vector3(0, l * 0.5, 0) + d * l * 0.12, at + Vector3(0, l, 0) + d * l * steep, at + Vector3(0, l * 1.01, 0) + d * (l * steep - 0.012)], [0.085, 0.062, 0.04, 0.002], d, 0.42, 7, 0.0,
-				func(f: float, _a: float) -> Array: return [Color(c.r, c.g, c.b, lerpf(0.5, 1.0, minf(f * 1.6, 1.0))), Vector2(0.5, 1.0)])
-	# the heart: the brown cloth the leaves come up through, in ragged wraps
-	for w in 3:
-		var rows := []
-		var y0 := -0.3 + 0.16 * w
-		for i in 4:
-			var f := i / 3.0
-			var row := []
-			for j in 15:
-				var a := TAU * (j % 14) / 14.0
-				var d := Vector3(cos(a), 0, sin(a))
-				var r := lerpf(0.165, 0.235 - 0.045 * w, f) * (1.0 + 0.05 * sin(a * 4.0 + w * 2.0))
-				var ragged := (0.045 * sin(a * 5.0 + w) + 0.035 * sin(a * 11.0 + w * 3.0)) * f
-				row.append([crown + d * r + Vector3(0, y0 + 0.24 * f + ragged, 0), (d + Vector3.DOWN * 0.2).normalized(), Color(0.44, 0.3, 0.17, lerpf(0.55, 1.0, f)), Vector2(TAU * j / 14.0 * 0.2, f * 0.24 + w), Vector2(0.5, 2.0), Vector3.RIGHT])
-			rows.append(row)
-		_skin(bark, rows)
-	var cap := []
-	for i in 4:   # (closed over on top, under the leaves' feet)
-		var row := []
-		for j in 13:
-			var a := TAU * (j % 12) / 12.0
-			var f := i / 3.0
-			var d := Vector3(cos(a), 0, sin(a))
-			row.append([crown + d * 0.17 * cos(f * PI * 0.5) + Vector3(0, 0.12 + 0.16 * sin(f * PI * 0.5), 0), (d * cos(f * PI * 0.5) + Vector3.UP * (0.2 + sin(f * PI * 0.5))).normalized(), Color(0.42, 0.3, 0.17, 0.7), Vector2(TAU * j / 12.0 * 0.17, f * 0.25), Vector2(0.5, 2.0), Vector3.RIGHT])
-		cap.append(row)
-	_skin(bark, cap)
-	# the stalk each coconut hangs by, and a few that have dropped theirs
-	for i in 8:
-		var nut: bool = i < 4
-		var a := TAU * i / 4.0 + 0.4 if nut else 0.4 + PI * 0.25 + PI * 0.5 * i + 0.25
-		var d := Vector3(cos(a), 0, sin(a))
-		var y := (-0.44 - 0.1 * (i % 2) + 0.1) if nut else own.randf_range(-0.42, -0.3)
-		var r := 0.3 if nut else own.randf_range(0.3, 0.38)
-		var pts := [crown + d * 0.13 + Vector3(0, -0.02, 0), crown + d * 0.25 + Vector3(0, 0.03, 0), crown + d * (r + 0.005) + Vector3(0, y * 0.45, 0), crown + d * r + Vector3(0, y, 0)]
-		_pipe(leaf, pts, [0.022, 0.017, 0.013, 0.016 if nut else 0.009], d, 1.0, 5, 2.0, func(f: float, _a: float) -> Array: return [Color(0.66, 0.56, 0.24).lerp(Color(0.5, 0.42, 0.22), f), Vector2(0, 41.0)])
-		if not nut:   # bare twigs of it, with the scars of small nuts
-			for q in 4:
-				var tw := d.rotated(Vector3.UP, (q - 1.5) * 0.55)
-				var from: Vector3 = (pts[2] as Vector3).lerp(pts[3], q / 4.0)
-				_pipe(leaf, [from, from + tw * 0.07 + Vector3(0, -0.03, 0), from + tw * 0.11 + Vector3(0, -0.12, 0)], [0.007, 0.006, 0.004], tw, 1.0, 4, 2.0, func(_f: float, _a: float) -> Array: return [Color(0.6, 0.5, 0.24), Vector2(0, 41.0)])
-
-
-# One frond: a rib that is broad where it clasps the trunk, and leaflets down both sides, each its own bent blade.
-static func _frond(bark: Bag, leaf: Bag, crown: Vector3, fr: Array, k: int, rng: RandomNumberGenerator) -> void:
-	var out := Vector3(cos(float(fr[0])), 0, sin(float(fr[0])))
-	var side := out.cross(Vector3.UP)
-	var l: float = fr[1]
-	var rise: float = fr[2]
-	var dead := rise < -5.0
-	var young := k >= 13 and not dead
-	var bend := rng.randf_range(-0.1, 0.1)
-	var at := func(t: float) -> Vector3:
-		if dead:   # over the edge and straight down
-			var o := 0.16 + 0.34 * sin(minf(t * 4.0, 1.0) * PI * 0.5) - 0.1 * t
-			return crown + out * o + side * bend * t * t * l + Vector3.UP * (0.02 + 0.1 * sin(minf(t * 5.0, 1.0) * PI) - l * maxf(t - 0.06, 0.0))
-		return crown + Vector3.UP * 0.12 + out * l * t * (1.0 - 0.15 * t) + side * bend * t * t * l + Vector3.UP * l * (rise * t - (rise + 0.38) * t * t)
-	var segs := 9
-	var pts := []
-	var radii := []
-	for i in segs + 1:
-		var t := float(i) / segs
-		pts.append(at.call(t))
-		radii.append(lerpf(0.032, 0.005, t) + 0.055 * pow(1.0 - t, 9.0) * (0.45 if young else 1.0))
-	var col: Color = fr[3]
-	var dry: float = fr[4]
-	var rib := Color(0.5, 0.6, 0.26).lerp(Color(0.6, 0.52, 0.27), dry) if not dead else Color(0.5, 0.37, 0.22)
-	_pipe(leaf, pts, radii, Vector3.UP if not dead else out, 0.6, 5, 2.0, func(f: float, _a: float) -> Array:
-		return [Color(0.6, 0.48, 0.27).lerp(rib, smoothstep(0.03, 0.2, f)) * lerpf(0.6, 1.0, smoothstep(0.0, 0.12, f)), Vector2(f * f, float(k))])
-	var n: int = fr[5]
-	for i in n:
-		var t0 := lerpf(0.17 if not young else 0.12, 0.985, pow((i + 0.5) / n, 0.93))
-		for sd: float in [-1.0, 1.0]:
-			var t := t0 + rng.randf_range(-0.3, 0.3) / n * 0.8
-			if rng.randf() < (0.3 if dead else 0.035):
-				continue   # (torn off)
-			var p: Vector3 = at.call(t)
-			var along := ((at.call(t + 0.02) as Vector3) - (at.call(t - 0.02) as Vector3)).normalized()
-			var s := (side - along * side.dot(along)).normalized()
-			var u := s.cross(along)
-			var f := (t - 0.12) / 0.88
-			# longest a third of the way out, sweeping forward more and more toward the tip
-			var ln := 0.76 * pow(sin(PI * clampf(f * 0.86 + 0.1, 0.0, 1.0)), 0.7) * rng.randf_range(0.86, 1.08) * (l / 3.05)
-			var sweep := lerpf(0.5, 1.12, f) + rng.randf_range(-0.09, 0.09)
-			var d := (s * sd * cos(sweep) + along * sin(sweep) + u * (0.34 - 0.2 * f)).normalized()
-			var hang: float = float(fr[6]) * rng.randf_range(0.75, 1.25)
-			var d1 := (d + Vector3.DOWN * 0.42 * hang).normalized()
-			var d2 := (d1 + Vector3.DOWN * 0.75 * hang).normalized()
-			var face := (u + along * -0.25 + s * sd * rng.randf_range(-0.1, 0.3)).normalized()
-			var hw := lerpf(0.042, 0.027, f) * rng.randf_range(0.85, 1.1) * (0.7 if dead else 1.0)
-			var tone := rng.randf_range(0.84, 1.14)
-			var dr := 1.0 if dead else clampf(dry * rng.randf_range(0.6, 1.4) + 0.25 * maxf(f - 0.75, 0.0), 0.0, 0.8)
-			var c := Color(col.r * tone * (1.0 + 0.3 * dr), col.g * tone, col.b * tone, dr)
-			var sw := t * t * 1.0
-			var beat := float(k) + rng.randf() * 0.95
-			var rows := []
-			var q := p
-			for e: Array in [[0.0, 0.3, d, 0.0], [0.3, 1.0, d, 0.3], [0.68, 0.72, d1, 0.38], [1.0, 0.0, d2, 0.32]]:
-				q += (e[2] as Vector3) * ln * float(e[3])
-				var dd: Vector3 = e[2]
-				var w := dd.cross(face).normalized()
-				var nn := w.cross(dd).normalized()
-				if nn.dot(face) < 0.0:
-					nn = -nn
-				var uv2 := Vector2(sw + 0.35 * float(e[0]) * (0.4 + t), beat)
-				if float(e[1]) == 0.0:
-					rows.append([[q, nn, c, Vector2(0.5, 1.0), uv2, w], [q, nn, c, Vector2(0.5, 1.0), uv2, w]])
-				else:
-					rows.append([[q - w * hw * float(e[1]), nn, c, Vector2(0.0, e[0]), uv2, w], [q + w * hw * float(e[1]), nn, c, Vector2(1.0, e[0]), uv2, w]])
-			_skin(leaf, rows)
 
 
 # ---------------------------------------------------------------- the pustule puffballs

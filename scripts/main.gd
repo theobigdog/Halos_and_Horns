@@ -1358,10 +1358,10 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 					var hook_xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE), pos)
 					for spot: Vector3 in HollowBuildings.Hooks.spots(p["kind"]):
 						HOOK_SPOTS.append(hook_xf * spot)
-				if p["kind"] == "palm":
+				if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
-					for nut: Vector3 in HollowBuildings.Trees.coconut_spots():
-						PLACED_PROPS.append(["coconut", pos + palm_b * nut - Vector3(0, PropLib.height("coconut") * 0.5, 0), Vector3.ZERO, false, true])
+					for nut: Vector3 in HollowBuildings.Trees.coconut_spots(p["kind"]):
+						PLACED_PROPS.append(["fruit_coconut_green", pos + palm_b * nut - Vector3(0, PropLib.height("fruit_coconut_green") * 0.5, 0), Vector3.ZERO, false, true])
 				if p["kind"] == "bakery":
 					# (Ted, Dec 3: a Cakie lives under every bakery's floor, below the map. A demon can only
 					# copy it, by looking down through the floor (player._aim_prop); fixed, never possessed, never settled)
@@ -1501,7 +1501,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 			var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
 			hb.position = pos
 			hb.rotation = MapData.rot_rad(p)
-			if p["kind"] == "palm" and hb.has_node("Coconuts"):
+			if HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
 				hb.get_node("Coconuts").free()   # (in a game its coconuts are real props: PLACED_PROPS)
 			hb.scale = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:

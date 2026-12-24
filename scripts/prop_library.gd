@@ -29,6 +29,7 @@ const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five st
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
 const WinterProps = preload("res://scripts/winter_props.gd")   # (Dec 23: wrapped presents, a sled)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses...)
+const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 
 const CLASSIC := {
@@ -76,6 +77,7 @@ static func _build_types() -> Dictionary:
 	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
 	out.merge(WinterProps.types())   # (Dec 23: winter_props.gd)
 	out.merge(YardProps.types())   # (Dec 22: yard_props.gd)
+	out.merge(TropicalFruit.types())   # (Dec 23: tropical_fruit.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -167,7 +169,7 @@ const RETIRED := {
 # coconuts are still loose (guard_small: they can't be possessed or copied).
 const SMALL := ["dungeon/coin", "dungeon/key", "dungeon/plate_small", "dungeon/candle_thin", "dungeon/candle_thin_lit", "halloween/candle_thin",
 		"halloween/bone_A", "restaurant/food_ingredient_tomato_slice",
-		"apple", "coconut", "sandbox_sifter", "sandbox_shovel"]
+		"apple", "coconut", "sandbox_sifter", "sandbox_shovel"] + TropicalFruit.SMALL
 
 
 static func is_small(type_name: String) -> bool:
@@ -819,6 +821,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var ypv := YardProps.make(type_name)
 		PropAnims.dress(ypv, type_name)
 		return ypv
+	if TropicalFruit.has(type_name):   # (Dec 23: tropical_fruit.gd)
+		var tfv := TropicalFruit.make(type_name)
+		PropAnims.dress(tfv, type_name)
+		return tfv
 	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
 		var hv := PrinterProp.make(type_name)
 		PropAnims.dress(hv, type_name)

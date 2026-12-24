@@ -3,7 +3,9 @@
 # did (the size it was grown to), solid by the prop's own box. (Models of that size are the catalog's: kind "structure".)
 extends RefCounted
 
-const KINDS := ["apple", "coconut", "sandbox_sifter", "sandbox_shovel"]
+const KINDS := ["apple", "coconut", "sandbox_sifter", "sandbox_shovel",
+		"fruit_coconut_green", "fruit_coconut_brown", "fruit_coconut_shelled", "fruit_coconut_half", "fruit_coconut_green_half", "fruit_watermelon_slice", "fruit_pineapple", "fruit_mango", "fruit_mango_cut",
+		"fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale"]   # (Dec 23: tropical_fruit.gd SMALL)
 
 
 static func _lib() -> GDScript:

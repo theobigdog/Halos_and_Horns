@@ -102,7 +102,10 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"firepit_stone", "firepit_paver", "firepit_bowl",   # (Dec 22: firepit.gd)
 		"swamp_stump", "bone_rib", "bone_ribcage", "bone_spine", "bone_skull", "bone_heap",   # (Dec 22: swamp_pieces.gd, sculpted meshes)
 		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump",
-		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall"]   # (Dec 23)
+		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
+		"palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young",   # (palms.gd)
+		"fruit_coconut_green", "fruit_coconut_brown", "fruit_coconut_shelled", "fruit_coconut_half", "fruit_coconut_green_half", "fruit_watermelon_slice", "fruit_pineapple", "fruit_mango", "fruit_mango_cut",
+		"fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale"]   # (tropical_fruit.gd)
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)
@@ -112,6 +115,8 @@ const PROPS := [
 		"prop:med_wheel", "prop:med_throne", "prop:outhouse_prop", "prop:powder_keg",   # (the outhouse and the keg: Dec 21)
 		"prop:outhouse_prop_timber", "prop:outhouse_prop_holy", "prop:outhouse_prop_garden", "prop:outhouse_prop_boat",   # (Dec 23)
 		"prop:outhouse_prop_pine", "prop:outhouse_prop_green", "prop:outhouse_prop_yellow", "prop:outhouse_prop_barn",   # (Dec 24)
+		"prop:fruit_watermelon", "prop:fruit_watermelon_cut", "prop:fruit_watermelon_giant", "prop:fruit_pineapple_big", "prop:fruit_bananas_yellow",
+		"prop:fruit_bananas_green", "prop:fruit_coconut_pile", "prop:fruit_crate", "prop:fruit_bowl", "prop:fruit_banana_giant",   # (Dec 23: tropical_fruit.gd)
 		"prop:sport_basketball", "prop:sport_beachball", "prop:sport_bicycle", "prop:sport_tricycle",   # (Dec 21: sports_props.gd)
 		"prop:winter_present_box", "prop:winter_present_tall", "prop:winter_present_flat", "prop:winter_present_round", "prop:winter_sled",   # (Dec 23)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)

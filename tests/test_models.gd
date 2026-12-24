@@ -349,7 +349,7 @@ func _run() -> void:
 	# a palm's coconuts are real loose props in a game (Sara, Nov 28: they fall when something hits them)
 	main.load_map(MapData.clean({"pieces": [{"type": "building", "kind": "palm", "pos": [10, 0, 10], "rot": [0, 90, 0]}]}))
 	await frames(2)
-	var n42_nuts: Array = main.PLACED_PROPS.filter(func(pp): return pp[0] == "coconut")
+	var n42_nuts: Array = main.PLACED_PROPS.filter(func(pp): return pp[0] == "fruit_coconut_green")
 	var n42_world_palm: Array = main.world_root.find_children("Tree", "Node3D", true, false)
 	check(n42_nuts.size() == 4 and n42_nuts.all(func(pp): return pp[1].y > 4.0 and Vector2(pp[1].x - 10.0, pp[1].z - 10.0).length() < 1.8)
 			and n42_world_palm.size() == 1 and not (n42_world_palm[0] as Node).has_node("Coconuts"),
@@ -1689,11 +1689,11 @@ func _run() -> void:
 		for n42_look in 8:
 			var n42_t: Node3D = HollowBuildings.make(n42_k, n42_look)
 			var n42_shapes := n42_t.find_children("*", "CollisionShape3D", true, false).filter(func(c): return c.name != "Crown").size()   # (one; hell's trees one per stretch of trunk and limb: Ted, Dec 2)
-			if n42_t.find_children("*", "MeshInstance3D", true, false).size() > 0 and (n42_shapes == 1 or ((n42_k.begins_with("evil_tree") or n42_k.begins_with("swing_oak")) and n42_shapes >= 5)):
+			if n42_t.find_children("*", "MeshInstance3D", true, false).size() > 0 and (n42_shapes == 1 or ((n42_k.begins_with("evil_tree") or n42_k.begins_with("swing_oak") or n42_k.begins_with("palm")) and n42_shapes >= 5)):
 				n42_built += 1
 			n42_t.free()
-	check(HollowBuildings.TREES.size() == 12 and n42_built == 12 * 8 and n42_Trees.LOOKS.size() == 8 and n42_Trees.LOOKS[0] == "Summer" and n42_Trees.LOOKS[3] == "Late autumn",
-			"seven kinds of tree in eight seasons (and three of hell's in its fires), the first four where old maps have them (%d built)" % n42_built)
+	check(HollowBuildings.TREES.size() == 18 and n42_built == 18 * 8 and n42_Trees.LOOKS.size() == 8 and n42_Trees.LOOKS[0] == "Summer" and n42_Trees.LOOKS[3] == "Late autumn",
+			"seven kinds of tree in eight seasons (six more palms, and three of hell's in its fires), the first four where old maps have them (%d built)" % n42_built)
 	var n42_red: Node3D = HollowBuildings.make("maple", 6)
 	var n42_bare: Node3D = HollowBuildings.make("oak", 7)
 	var n42_green: Node3D = HollowBuildings.make("oak", 0)
@@ -1731,7 +1731,7 @@ func _run() -> void:
 	var n42_palm: Node3D = HollowBuildings.make("palm", 0)
 	check(n42_palm.has_node("Coconuts") and n42_Trees.coconut_spots().size() == 4, "a palm has coconuts under its crown")
 	var n42_nut := Node3D.new()
-	load("res://scripts/classic_props.gd").make("coconut", n42_nut)
+	n42_nut.add_child(load("res://scripts/tropical_fruit.gd").make("fruit_coconut_green"))
 	var n42_one: MeshInstance3D = n42_nut.find_children("*", "MeshInstance3D", true, false)[0]
 	var n42_four: MeshInstance3D = n42_palm.get_node("Coconuts")
 	check(n42_four.mesh.get_faces().size() == n42_one.mesh.get_faces().size() * 4 and n42_four.material_override == n42_one.material_override,

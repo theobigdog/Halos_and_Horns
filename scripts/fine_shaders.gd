@@ -120,6 +120,49 @@ vec2 stalk79(vec2 q, float sd, float kind, float pv) {
 	float see = seen(0.95 / wide, pv);
 	return mix(vec2(0.6, 0.5), vec2(sqrt(max(1.0 - t * t, 0.0)) * (0.62 + 0.38 * h3(id + 5.0)), h3(id + 2.0)), see);
 }
+// ---- modes 100 to 104 (tropical_fruit.gd)
+// one pixel of the letters 1 B A N (c which, p across from the left and down from the top; 5 x 7)
+const int ROWS100[28] = { 4, 12, 4, 4, 4, 4, 14, 30, 17, 17, 30, 17, 17, 30, 14, 17, 17, 31, 17, 17, 17, 17, 25, 21, 19, 17, 17, 17 };
+float letter100(int c, ivec2 p) {
+	if (c < 0 || p.x < 0 || p.x > 4 || p.y < 0 || p.y > 6) { return 0.0; }
+	return float((ROWS100[c * 7 + p.y] >> (4 - p.x)) & 1);
+}
+// the ink on the ruler sticker (q: millimeters from its middle, along and up): ten marks from end to end, and what they measure
+const int WORD100[8] = { 0, -1, 1, 2, 3, 2, 3, 2 };   // (1 BANANA)
+float ruler100(vec2 q) {
+	float t = (q.x + 36.0) / 3.6;
+	float n = floor(t + 0.5);
+	float long_ = mod(n, 10.0) < 0.5 ? 6.6 : (mod(n, 2.0) < 0.5 ? 4.6 : 2.8);
+	float mark = step(abs(t - n) * 3.6, 0.24) * step(-0.5, n) * step(n, 20.5) * step(11.0 - long_, q.y) * step(q.y, 11.0);
+	vec2 g = vec2((q.x + 24.6) / 1.05, (1.4 - q.y) / 1.12);
+	int i = int(floor(g.x / 6.0));
+	float ink = i >= 0 && i < 8 && g.x >= 0.0 ? letter100(WORD100[i], ivec2(int(floor(g.x - float(i) * 6.0)), int(floor(g.y)))) : 0.0;
+	return max(mark, g.y < 0.0 ? 0.0 : ink);
+}
+// a watermelon's seeds (p: from its middle, the rind at 1): x a seed, y the pale halo of flesh round it, z how far along it
+vec3 pips104(vec2 p, float sd) {
+	vec3 out_ = vec3(0.0);
+	float r = length(p);
+	float a = atan(p.y, p.x) / 6.28318 + 0.5;
+	for (int k = 0; k < 3; k++) {
+		float n = k == 0 ? 25.0 : (k == 1 ? 19.0 : 11.0);
+		float at = k == 0 ? 0.7 : (k == 1 ? 0.54 : 0.36);
+		float c = a * n + float(k) * 0.37;
+		float id = floor(c);
+		vec3 key = vec3(mod(id, n), float(k) + 3.0, sd);
+		float here = step(k == 2 ? 0.45 : 0.24, h3(key));
+		float ring = at + 0.12 * (h3(key + 7.0) - 0.5);
+		float x = (fract(c) - 0.5 + 0.34 * (h3(key + 5.0) - 0.5)) / n * 6.28318 * r;
+		float y = r - ring;
+		float wide = 0.0165 * (1.0 + 0.35 * clamp(y / 0.034, -1.0, 1.0));   // (a drop, its point to the middle)
+		float e = length(vec2(x / wide, y / 0.034));
+		float aw = fwidth(e) + 0.05;
+		out_.x = max(out_.x, here * (1.0 - smoothstep(1.0 - aw, 1.0 + aw, e)));
+		out_.y = max(out_.y, here * smoothstep(2.3, 1.0, e));
+		out_.z = max(out_.z, here * (1.0 - smoothstep(0.0, 1.0, length(vec2(x / wide + 0.35, y / 0.034 - 0.2)))));
+	}
+	return out_;
+}
 // everything in one hue: how strongly colored follows the dye, light and dark stay as they were (the sums of models.gd RECOLOR_SHADER)
 vec3 dyed(vec3 c, vec3 to) {
 	float hi = max(to.r, max(to.g, to.b)); float lo = min(to.r, min(to.g, to.b));
@@ -1948,6 +1991,183 @@ void fragment() {
 		rough = mix(0.95, mix(0.5, 0.95, fl), cr);
 		spec = mix(0.12, 0.4 * (1.0 - fl), cr);
 		glow = col * 0.02 * (1.0 - cr);
+	}
+	// ---- 100-104: the tropical fruit (tropical_fruit.gd)
+	if (mode == 100) {                     // a banana's skin (u once round, its five edges at 0, 0.2...; v stalk to flower end; alpha: how ripe. A seed 2 higher: the one with a ruler on it)
+		float edge = abs(fract(u * 5.0) - 0.5) * 2.0;
+		float big = n3(vec3(cy.xy * 1.1, v * 3.0) + sd);
+		float lon = n3(vec3(cy.xy * 13.0, v * 2.4) + sd);
+		float fine = n3(vec3(cy.xy * 34.0, v * 9.0) + sd);
+		col *= 0.88 + 0.13 * big + 0.09 * lon + 0.05 * fine;
+		float ends = max(smoothstep(0.2, 0.05, v), smoothstep(0.88, 0.985, v));
+		col = mix(col, vec3(0.56, 0.62, 0.17) * (0.85 + 0.2 * lon), ends * mix(0.55, 0.7, big));
+		col = mix(col, col * mix(vec3(0.8, 0.88, 0.7), vec3(0.82, 0.68, 0.45), al), smoothstep(0.8, 1.0, edge) * 0.5);
+		float dash = n3(vec3(cy.xy * 11.0, v * 17.0) + sd * 1.7);
+		float small = n3(vec3(cy.xy * 27.0, v * 44.0) + sd);
+		float fleck = max(smoothstep(0.76, 0.86, dash) * (0.4 + 0.5 * fine), 0.6 * smoothstep(0.8, 0.87, small)) * al;
+		fleck = max(fleck, 0.75 * al * smoothstep(0.9, 1.0, edge) * smoothstep(0.52, 0.7, n3(vec3(floor(u * 5.0 + 0.5) * 3.0, v * 26.0, sd))));
+		col = mix(col, vec3(0.42, 0.24, 0.09), fleck * 0.75);
+		float stalk = smoothstep(0.045, 0.0, v);
+		col = mix(col, vec3(0.4, 0.33, 0.13) * (0.7 + 0.5 * lon), stalk * 0.85);
+		float tip = smoothstep(0.958, 0.982, v + 0.012 * (lon - 0.5));
+		col = mix(col, vec3(0.12, 0.085, 0.05) * (0.7 + 0.7 * fine), tip);
+		rough = 0.4 + 0.12 * lon + 0.3 * tip + 0.2 * fleck;
+		spec = 0.42;
+		glow = COLOR.rgb * (0.015 + 0.05 * fres) * (1.0 - tip);
+		hh = lon * 0.0003 - fleck * 0.0002;
+		if (UV2.y > 1.5) {                 // (the sticker: paper, its marks and its letters, drawn on the skin so that nothing lies in one plane with it)
+			vec2 q = vec2((v - 0.5) * 205.0, (fract(u + 0.25) - 0.5) * 112.0);
+			vec2 c = abs(q) - vec2(40.0, 13.0) + 3.5;
+			float d = length(max(c, vec2(0.0))) + min(max(c.x, c.y), 0.0) - 3.5;
+			float mm = length(fwidth(q)) * 0.7 + 1e-4;
+			float on = 1.0 - smoothstep(-mm * 0.5, mm * 0.5, d);
+			float ink = 0.0;
+			for (int i = 0; i < 9; i++) {
+				ink += ruler100(q + (vec2(float(i % 3), float(i / 3)) - 1.0) * mm * 0.33) / 9.0;
+			}
+			vec3 paper = vec3(0.965, 0.955, 0.915) * (0.95 + 0.06 * fine);
+			paper = mix(paper, vec3(0.13, 0.13, 0.15), ink);
+			paper = mix(paper, vec3(0.78, 0.2, 0.13), 1.0 - smoothstep(0.35 * 0.5, 0.35 * 0.5 + mm * 0.7, abs(d + 1.1)));
+			col = mix(col * (1.0 - 0.35 * smoothstep(1.6, 0.0, d)), paper, on);
+			rough = mix(rough, 0.55, on);
+			hh = mix(hh, 0.0002, on);
+			glow *= 1.0 - on;
+		}
+	} else if (mode == 101) {              // a coconut in its husk (u once round, v flower end to stalk; alpha 1 green and waxy, 0 dry and brown)
+		float big = fb(vec3(cy.xy * 1.2, v * 1.9) + sd);
+		float lon = n3(vec3(cy.xy * 17.0, v * 1.8) + sd);
+		float hair = n3(vec3(cy.xy * 62.0, v * 3.6) + sd) * seen(180.0, w) + 0.5 * (1.0 - seen(180.0, w));
+		float speck = smoothstep(0.7, 0.86, n3(lp * 330.0 + sd)) * seen(330.0, w);
+		vec3 wax = col * (0.76 + 0.34 * big + 0.12 * lon);
+		wax = mix(wax, vec3(0.78, 0.76, 0.3) * (0.8 + 0.3 * lon), smoothstep(0.46, 0.75, big + 0.35 * smoothstep(0.55, 1.0, v)) * 0.6);
+		wax = mix(wax, wax * 1.18 + 0.03, speck * 0.5);
+		float scar = smoothstep(0.62, 0.8, fb(vec3(cy.xy * 3.3, v * 7.5) + sd * 1.3) * 0.7 + 0.3 * n3(vec3(cy.xy * 13.0, v * 25.0) + sd));   // (rubbed on its neighbors: brown, corky)
+		wax = mix(wax, vec3(0.5, 0.39, 0.2) * (0.7 + 0.5 * hair), scar * 0.7);
+		wax = mix(wax, vec3(0.33, 0.24, 0.12), smoothstep(0.03, 0.0, v) * 0.8);
+		vec3 dry = col * (0.5 + 0.5 * hair + 0.42 * big);
+		dry = mix(dry, vec3(0.6, 0.55, 0.47) * (0.6 + 0.5 * hair), smoothstep(0.42, 0.68, n3(vec3(cy.xy * 1.9, v * 2.6) + sd + 9.0)) * 0.55);
+		float split = smoothstep(0.76, 0.84, n3(vec3(cy.xy * 21.0, v * 2.1) + sd + 4.0));
+		dry = mix(dry, dry * 0.4, split * 0.8);
+		col = mix(dry, wax, al);
+		rough = mix(0.88, 0.34 + 0.3 * scar + 0.1 * lon, al);
+		spec = mix(0.15, 0.45, al);
+		glow = COLOR.rgb * 0.05 * fres * al;
+		hh = mix(hair * 0.0011 - split * 0.0016, lon * 0.0004 - scar * 0.0004, al) + big * 0.002;
+	} else if (mode == 102) {              // u once round, v flower end to stalk. alpha 1: a watermelon's rind; 0: a mango's skin
+		if (al > 0.5) {
+			float jag = (n3(vec3(cy.xy * 2.2, v * 15.0) + sd) - 0.5) * 0.62 + (n3(vec3(cy.xy * 6.0, v * 43.0) + sd) - 0.5) * 0.4;
+			float s = abs(fract(u * 11.0 + jag * smoothstep(0.0, 0.14, v) * smoothstep(1.0, 0.86, v)) - 0.5) * 2.0;
+			float vein = 1.0 - smoothstep(0.0, 0.13, abs(n3(vec3(cy.xy * 9.0, v * 31.0) + sd) - 0.5));
+			float wide = 0.44 + 0.16 * n3(vec3(floor(u * 11.0 + 0.5), v * 4.0, sd));
+			float pale = smoothstep(wide - 0.09, wide + 0.12, s);
+			vec3 light = vec3(0.6, 0.72, 0.36) * (0.86 + 0.24 * n3(vec3(cy.xy * 5.0, v * 9.0) + sd));
+			vec3 dark = col * (0.8 + 0.4 * n3(vec3(cy.xy * 4.0, v * 12.0) + sd + 3.0));
+			col = mix(dark, light, pale);
+			col = mix(col, mix(col, dark * 1.5, 0.6), vein * (0.25 + 0.55 * pale));
+			float lay = smoothstep(0.62, 0.9, -ln.y + 0.24 * (n3(vec3(cy.xy * 5.0, v * 7.0) + sd) - 0.5));   // (where it lay on the ground: cream)
+			col = mix(col, vec3(0.86, 0.79, 0.46), lay * 0.85);
+			float pole = max(smoothstep(0.035, 0.0, v), smoothstep(0.965, 1.0, v));
+			col = mix(col, vec3(0.5, 0.45, 0.22), pole * 0.8);
+			rough = 0.27 + 0.1 * vein + 0.35 * pole;
+			spec = 0.5;
+			hh = pale * 0.0003 + n3(lp * 26.0 + sd) * 0.0011;
+		} else {
+			float big = fb(vec3(cy.xy * 1.1, v * 1.5) + sd);
+			float side = cy.x * 0.42 + (v - 0.5) * 0.55 + (big - 0.5) * 1.1;                // (the side the sun had, up by the stalk)
+			vec3 green = vec3(0.42, 0.52, 0.17);
+			vec3 gold = vec3(0.95, 0.67, 0.15);
+			vec3 red = vec3(0.79, 0.17, 0.1);
+			col *= mix(green, gold, smoothstep(-0.52, -0.1, side));
+			col = mix(col, COLOR.rgb * vec3(0.93, 0.42, 0.13), smoothstep(-0.02, 0.28, side));
+			col = mix(col, COLOR.rgb * red * (0.85 + 0.25 * big), smoothstep(0.2, 0.62, side));
+			vec3 g = lp * 210.0 + sd;                                                       // (pale lenticels all over it)
+			vec3 c = floor(g);
+			float dot_ = 1.0 - smoothstep(0.12, 0.3, length(fract(g) - 0.5 - 0.4 * (vec3(h3(c), h3(c + 5.0), h3(c + 9.0)) - 0.5)));
+			col = mix(col, vec3(0.97, 0.84, 0.5), dot_ * step(0.5, h3(c + 2.0)) * seen(210.0, w) * 0.6);
+			float mark = smoothstep(0.8, 0.88, n3(vec3(cy.xy * 9.0, v * 14.0) + sd * 2.0));
+			col = mix(col, vec3(0.38, 0.23, 0.1), mark * 0.5);
+			col = mix(col, vec3(0.36, 0.27, 0.12), smoothstep(0.97, 0.995, v) * 0.85);
+			rough = 0.32 + 0.14 * big + 0.2 * mark;
+			spec = 0.45;
+			glow = col * (0.02 + 0.08 * fres);
+			hh = big * 0.0008;
+		}
+	} else if (mode == 103) {              // a pineapple's eyes (u, v -1..1 across one from groove to groove; v 5 and up: a dry bract, 5 its root, 6 its tip)
+		if (v > 4.0) {
+			col *= 0.75 + 0.4 * n3(vec3(u * 22.0, v * 5.0, sd)) + 0.25 * (v - 5.0);
+			rough = 0.85;
+			spec = 0.15;
+		} else {
+			float m = max(abs(u), abs(v));
+			float r = length(UV);
+			float a = atan(v, u);
+			float wrk = n3(vec3(cos(a) * 5.0, sin(a) * 5.0, r * 1.7 + sd));
+			float ray = n3(vec3(cos(a) * 15.0, sin(a) * 15.0, r * 1.2 + sd));
+			vec3 plate = col * (0.72 + 0.3 * wrk + 0.22 * ray);
+			plate = mix(plate, plate * vec3(1.16, 1.1, 0.82) + 0.03, smoothstep(0.35, 0.62, r) * smoothstep(0.9, 0.7, r));
+			vec3 bract = vec3(0.53, 0.43, 0.28) * (0.62 + 0.55 * ray);
+			plate = mix(plate, bract, smoothstep(0.5, 0.26, r + 0.16 * (wrk - 0.5)));
+			float groove = smoothstep(0.72, 0.99, m + 0.06 * (wrk - 0.5));
+			col = mix(plate, vec3(0.2, 0.17, 0.07) * (0.7 + 0.6 * wrk), groove * 0.9);
+			rough = 0.5 + 0.3 * groove + 0.2 * smoothstep(0.5, 0.3, r);
+			spec = 0.35;
+			hh = (ray * 0.0004 + wrk * 0.0008) * seen(60.0, w);
+		}
+	} else if (mode == 104) {              // what is inside. alpha 1 watermelon and 0.25 mango (uv: the middle 0, the rind 1); 0.75 coconut meat and 0.5 husk cut across (u round, v out: 0..1); 0 banana (uv as the melon's)
+		if (al > 0.9) {
+			float r = length(UV);
+			float grain = n3(vec3(UV * 46.0, sd)) * 0.6 + n3(vec3(UV * 105.0, sd + 3.0)) * 0.4;
+			float heart = smoothstep(0.42, 0.05, r + 0.12 * (n3(vec3(UV * 4.0, sd)) - 0.5));
+			vec3 pips = pips104(UV, sd) * step(r, 0.86);
+			vec3 flesh = col * (0.84 + 0.26 * grain);
+			flesh = mix(flesh, vec3(0.98, 0.47, 0.42) * (0.9 + 0.16 * grain), heart * 0.55);
+			flesh = mix(flesh, vec3(0.99, 0.55, 0.5), pips.y * 0.32);
+			float rr = r + 0.012 * (n3(vec3(UV * 9.0, sd)) - 0.5);
+			flesh = mix(flesh, vec3(0.97, 0.62, 0.56), smoothstep(0.78, 0.87, rr));
+			flesh = mix(flesh, vec3(0.93, 0.95, 0.8), smoothstep(0.855, 0.9, rr));
+			flesh = mix(flesh, vec3(0.67, 0.79, 0.43), smoothstep(0.925, 0.965, rr));
+			flesh = mix(flesh, vec3(0.13, 0.27, 0.1), smoothstep(0.972, 0.985, rr));
+			float white = step(0.8, h3(vec3(floor(atan(v, u) * 5.0), 2.0, sd)));
+			vec3 pip = mix(vec3(0.085, 0.06, 0.05), vec3(0.92, 0.84, 0.66), white) + vec3(0.2) * pips.z * (1.0 - white);
+			col = mix(flesh, pip, pips.x);
+			rough = mix(0.24 + 0.2 * grain, 0.16, pips.x);
+			spec = 0.55;
+			glow = col * 0.05 * (1.0 - pips.x);
+			hh = grain * 0.0006 * seen(200.0, w) + pips.x * 0.0009;
+		} else if (al > 0.6) {
+			float big = n3(lp * 19.0 + sd);
+			col *= 0.94 + 0.07 * big;
+			col = mix(col, vec3(0.42, 0.25, 0.13), smoothstep(0.93, 0.985, v));      // (the thin brown skin between it and the shell)
+			rough = 0.3 + 0.15 * big;
+			spec = 0.5;
+			glow = col * 0.07;
+			back = col * 0.3;
+		} else if (al > 0.4) {
+			float hair = n3(vec3(cy.xy * 46.0, v * 3.0) + sd);
+			float ring = n3(vec3(cy.xy * 9.0, v * 14.0) + sd);
+			col *= 0.62 + 0.38 * hair + 0.24 * ring;
+			col = mix(col, vec3(0.34, 0.2, 0.1), smoothstep(0.1, 0.0, v) * 0.7);
+			rough = 0.9;
+			spec = 0.12;
+			hh = hair * 0.0012;
+		} else if (al > 0.1) {
+			float r = length(UV);
+			float th = n3(vec3(UV * vec2(5.0, 34.0), sd));
+			col *= 0.88 + 0.18 * th + 0.06 * n3(lp * 160.0);
+			col = mix(col, vec3(0.99, 0.79, 0.3), smoothstep(0.75, 0.97, r) * 0.6);
+			rough = 0.24;
+			spec = 0.55;
+			glow = col * (0.05 + 0.06 * fres);
+			hh = th * 0.0004;
+		} else {
+			float th = n3(vec3(cy.xy * 9.0, v * 3.0) + sd);
+			col *= 0.9 + 0.12 * th;
+			rough = 0.62;
+			spec = 0.3;
+			glow = col * 0.05;
+			back = col * 0.2;
+			hh = th * 0.0006;
+		}
 	}
 	// ---- 80-84: the home furniture (finish_home.gd)
 	if (mode == 80) {                      // cabinet wood, waxed. u metres along the grain, v metres across it. u under -50: a sawn end; v over 50: turned, u once round it. alpha 0: an edge rubbed pale

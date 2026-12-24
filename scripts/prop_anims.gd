@@ -26,6 +26,7 @@ const Outhouse = preload("res://scripts/outhouse.gd")
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
 const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
+const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 
 # kind -> what the hint says ("E: <verb>")
 const VERBS := {
@@ -171,6 +172,9 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": SandboxProps.act(id)}
 	for id: String in YardProps.SPECS:   # (Dec 22: the birdhouse's bird...)
 		t[id] = {"kind": YardProps.act(id)}
+	for id: String in TropicalFruit.SPECS:   # (Dec 23: the pineapple hulas...)
+		if TropicalFruit.act(id) != "":
+			t[id] = {"kind": TropicalFruit.act(id)}
 	for id: String in Armoury.ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.SPECS:   # (the instruments: each plays its own part of the band's song, band_music.gd)
@@ -245,7 +249,7 @@ static func is_rocket(type_name: String) -> bool:
 
 
 static func verb(type_name: String) -> String:
-	return VERBS.get(kind(type_name), ToolProps.VERBS.get(kind(type_name), MedievalProps.VERBS.get(kind(type_name), Outhouse.VERBS.get(kind(type_name), SportsProps.VERBS.get(kind(type_name), SandboxProps.VERBS.get(kind(type_name), YardProps.VERBS.get(kind(type_name), "")))))))
+	return VERBS.get(kind(type_name), ToolProps.VERBS.get(kind(type_name), MedievalProps.VERBS.get(kind(type_name), Outhouse.VERBS.get(kind(type_name), SportsProps.VERBS.get(kind(type_name), SandboxProps.VERBS.get(kind(type_name), YardProps.VERBS.get(kind(type_name), TropicalFruit.VERBS.get(kind(type_name), ""))))))))
 
 
 # Called on every prop visual as it's built: things that look different from the start (a lit candle gets
