@@ -1116,7 +1116,11 @@ static func guitar(k: Dictionary) -> void:
 		bag(k, W).quad(Transform3D(), q[0], q[1], q[2], q[3], 0.3)
 	# the scratch plate under it
 	var plate: Array = SW._arc2(hole, 0.0635, -1.32, 0.28, 9)
-	plate.append_array([Vector2(0.0815, 0.352), Vector2(0.0935, 0.327), Vector2(0.0985, 0.293), Vector2(0.092, 0.262), Vector2(0.074, 0.2425), Vector2(0.05, 0.2415), Vector2(0.03, 0.256), Vector2(0.018, 0.27)])
+	var bow := [plate[-1], Vector2(0.0815, 0.352), Vector2(0.0935, 0.327), Vector2(0.0985, 0.293), Vector2(0.092, 0.262), Vector2(0.074, 0.2425), Vector2(0.05, 0.2415), Vector2(0.03, 0.256), plate[0]]
+	for i in range(0, 8):   # (rounded: a curve through them, two steps to each)
+		if i > 0:
+			plate.append(bow[i])
+		plate.append((bow[i] as Vector2).cubic_interpolate(bow[i + 1], bow[maxi(i - 1, 0)], bow[mini(i + 2, 8)], 0.5))
 	SW._cast(bag(k, V), Transform3D(Basis(X, Z, -Y), Vector3(0, 0, top + 0.0001)), SW._outline(plate.map(func(p: Vector2) -> Vector2: return Vector2(p.x, -p.y))), [[0.0, 0.0], [0.0, 0.0011]], Color(0.17, 0.065, 0.04), {"bev": 0.0004, "al": 0.8})
 	# bridge, saddle, six pins
 	SW._cast(bag(k, W), Transform3D(Basis(X, Z, -Y), Vector3(0, ys - 0.006, top)), SW._outline([Vector2(-0.086, -0.011), Vector2(-0.04, -0.0165), Vector2(0.0, -0.0185), Vector2(0.04, -0.0165), Vector2(0.086, -0.011), Vector2(0.086, 0.011), Vector2(0.05, 0.0155), Vector2(-0.05, 0.0155), Vector2(-0.086, 0.011)]), [[0.0, 0.0], [0.0, 0.0055], [0.004, 0.0085]], ROSE, {"bev": 0.0008, "seed": 0.44})
@@ -1135,7 +1139,7 @@ static func guitar(k: Dictionary) -> void:
 	for n in range(1, 19):
 		var d := 0.65 * (1.0 - pow(2.0, -n / 12.0))
 		var hw := lerpf(0.0218, 0.0291, d / 0.42)
-		pipe(k, C, [Vector3(-hw, yn - d, zf), Vector3(hw, yn - d, zf)], 0.0011, 6, SILVER, [1, 1], {"alpha": [1.0, 1.0]})
+		pipe(k, C, [Vector3(-hw, yn - d, zf), Vector3(hw, yn - d, zf)], 0.0011, 5, SILVER, [1, 1], {"alpha": [1.0, 1.0]})
 		if n in [3, 5, 7, 9, 12, 15]:
 			var dm := 0.65 * (1.0 - pow(2.0, -(n - 0.5) / 12.0))
 			for x: float in ([-0.009, 0.009] if n == 12 else [0.0]):

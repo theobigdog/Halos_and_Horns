@@ -1802,8 +1802,8 @@ void fragment() {
 		col = mix(col, vec3(0.34, 0.165, 0.035) * (0.7 + 0.6 * mot), clamp(deep, 0.0, 1.0) * 0.78);
 		col = mix(col, mix(base, vec3(1.0, 0.95, 0.74), 0.55), high * 0.3);
 		metal = 0.35;
-		rough = 0.2 + 0.2 * mot + 0.3 * deep;
-		spec = 0.65;
+		rough = mix(0.24, 0.58, step(0.5, al)) + 0.16 * mot + 0.24 * deep;   // (a face is flat: smoother, it went all white in the sun)
+		spec = 0.55;
 	} else if (mode == 131) {              // lacquered brass and plated silver on an instrument. alpha 1 bright, down to 0 a joint: dull, brown at its edges; uv.x the dirt lying there
 		vec3 n = normalize(ln);
 		float dirt = clamp(UV.x, 0.0, 1.0);
@@ -1871,8 +1871,8 @@ void fragment() {
 		col = mix(col, vec3(1.0, 0.95, 0.86), clamp(shine * (0.18 + 0.6 * fres) * glossy, 0.0, 0.5));
 		float nick = smoothstep(0.82, 0.88, n3(lp * 120.0 + sq)) * smoothstep(0.55, 0.75, n3(lp * 17.0 + sq)) * seen(120.0, w);
 		col = mix(col, col * 0.7, nick * 0.4);
-		rough = 0.14 + 0.26 * (1.0 - glossy) + 0.2 * rub;
-		spec = 0.55;
+		rough = 0.42 + 0.14 * (1.0 - glossy) + 0.1 * rub;   // (the room above is its shine; smoother, a flat face went all white in the sun)
+		spec = 0.4;
 		hh = (n3(vec3(u * 7.0, v * 30.0, sq)) * 0.00025) - nick * 0.0003;
 	} else if (mode == 133) {              // gear: alpha 1 a face, 0 an arris. floor(UV2.y): 0 moulded plastic, 1 powder-coated steel (both: uv.x the dirt lying there), 2 perforated sheet (uv metres), 3 louvres or fins (v metres across them)
 		float kd = floor(UV2.y + 0.0005);
