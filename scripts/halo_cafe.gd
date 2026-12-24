@@ -43,7 +43,7 @@ const Y_EDGE := H + 0.16     # the vault's top surface over the side walls' oute
 const PAR_UP := 0.38         # the arched parapet's top over the vault's
 const VAULT_N := 14
 # the metal per look: zinc, gilt, blackened iron, sky blue
-const ROOF_COL := [Color("#cfd3d2"), Color("#c49a4c"), Color("#2b2626"), Color("#a6c4e0")]
+const ROOF_COL := [Color("#cfd3d2"), Color("#c49a4c"), Color("#5d5452"), Color("#a6c4e0")]
 const T := 0.25
 const FLOOR := 0.15
 const CEIL := 3.45      # the ceiling's underside

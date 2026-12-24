@@ -50,7 +50,7 @@ const ROOF_PITCH := 0.18
 const ROOF_TH := 0.14
 const OH := 0.28
 # the roof's metal per look (alpha under 0.5: box-profile sheet)
-const ROOF_COL := [Color("#e3e5e6", 0.3), Color("#2f2a29", 0.3), Color("#5f7d96", 0.3), Color("#7f8f6a", 0.3)]
+const ROOF_COL := [Color("#e3e5e6", 0.3), Color("#625b59", 0.3), Color("#5f7d96", 0.3), Color("#7f8f6a", 0.3)]
 # [side, u, width, sill, head, 0 shut / 1 thrown wide open] (house_kit's window list)
 const DISPLAY := ["front", -1.9, 4.6, 0.6, 2.6, 0]   # the shop window: one big fixed pane
 const SIDE_WIN := ["left", -1.95, 1.2, 1.0, 2.4, 1]   # a casement thrown wide (a way out)
@@ -325,8 +325,8 @@ static func _outside_plain(k: Dictionary, c: Dictionary) -> void:
 		power_icon(K.s(k, "cs_led"), face, 0.13, Color(c["ink"], 1.0))
 
 
-# On the roof: a dish on a mast at the back corner; solar panels flush on the slope facing the street (hell: two
-# cooling units with a red glow down in their fans, steady).
+# On the roof: a dish on a mast at the back corner; solar panels flush on the slope facing the street (hell: three
+# pairs, and two cooling units with a red glow down in their fans, steady).
 static func _roof_kit(k: Dictionary, look: int, c: Dictionary) -> void:
 	var hd := D * 0.5
 	var hw := W * 0.5
@@ -349,13 +349,12 @@ static func _roof_kit(k: Dictionary, look: int, c: Dictionary) -> void:
 			# the fan's shroud, and the fan turning over a red glow under its grille (fan_top: Dec 15, was still)
 			P.lathe(iron, [[0.36, 0.0, Color(0.12, 0.11, 0.11)], [0.36, 0.06], [0.33, 0.06], [0.33, 0.0]], Vector3(x, y + 0.945, z), 20)
 			fan_top(k, Vector3(x, y + 0.956, z), 0.33, Color(0.2, 0.18, 0.18), true)
-		return
 	var bas := Basis(Vector3.RIGHT, up, down)
 	var steel := K.s(k, "steel")
 	var cells := uv_st(k, "cs_solar")
 	for row in 2:
-		for i in 5:
-			var x := -3.2 + i * 1.12
+		for i in (5 if look != 1 else 3):   # (hell has its cooling units on the left half)
+			var x := (-3.2 if look != 1 else 0.78) + i * 1.12
 			var zc := 2.55 - row * 1.78
 			var at := Vector3(x, roof_y(zc), zc) + up * 0.075
 			P.hbox(steel, at, Vector3(1.04, 0.04, 1.68), metal, bas)
