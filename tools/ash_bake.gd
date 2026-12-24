@@ -29,6 +29,8 @@ func _initialize() -> void:
 		if f.get_extension() == "json" and not name.ends_with("_tubes") and (only.is_empty() or name in only):
 			if "--twigs" in OS.get_cmdline_user_args():
 				print(name, _twigs(name))
+			elif "--solids" in OS.get_cmdline_user_args():
+				print(name, _solid(name))
 			elif pictures:
 				_pack(name)
 				if FileAccess.file_exists(RAW + name + "_mesh.bin"):
@@ -254,7 +256,13 @@ func _bake(name: String) -> void:
 	said += _twigs(name)
 	ResourceSaver.save(out, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
 	said += "; %d KB" % (FileAccess.get_file_as_bytes(OUT + name + ".res").size() / 1024)
-	# what you bump into
+	print(said + _solid(name))
+
+
+# What you bump into (--solids: only that, nothing else is touched).
+func _solid(name: String) -> String:
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + ".json"))
+	var said := ""
 	var shapes := []
 	if int(j["solid_tris"]) > 0:
 		var s := _read(RAW + name + "_solid.bin")
@@ -278,7 +286,7 @@ func _bake(name: String) -> void:
 	var r := Resource.new()
 	r.set_meta("shapes", shapes)
 	ResourceSaver.save(r, OUT + name + "_solid.res", ResourceSaver.FLAG_COMPRESS)
-	print(said)
+	return said
 
 
 # A mesh with its corners packed in about half the room. (Packed, a corner's normal and tangent become one turn, and for a few
