@@ -344,10 +344,10 @@ class Burnt(Tree):
                 self._sprays(line, r, ln, sprays)
 
     # ------------------------------------------------------------ its surface
-    def where(self, P, who=None, N=None):
+    def where(self, P, who=None, N=None, how=None):
         """the nearest strand: metres from the four nearest, and where on the nearest one (or on strand `who`) a place lies:
         cos and sin round it, tiles round and along it, how thick it is, its number, tiles all the way round, which way it runs.
-        N: which way the surface faces, for where it broke right through a strand"""
+        N: which way the surface faces, for where it broke into a strand; how: the way found before (it is given back last)"""
         Q = P + torch.stack([noise(P * 1.3, 21), noise(P * 1.3 + 9, 22), noise(P * 1.3 + 19, 23)], -1) * self.warp
         i = ((Q - self.tlo) / self.cell).floor().long()
         i = torch.minimum(i.clamp(min=0), T(self.tn).long() - 1)
@@ -397,15 +397,25 @@ class Burnt(Tree):
         a = a + torch.sign(a) * deep / r.clamp(min=0.02)
         K = self.round[b]
         a = torch.where(K > 0, a * K / (2 * math.pi), a * r / (TILE_W * self.big[b]))
-        # (where it broke right through a strand: straight across, whichever way the break faces less)
-        flat = x if N is None else torch.where((N * S).sum(-1).abs() > (N * U).sum(-1).abs(), y, x)
-        a = torch.where((rad < r * 0.72) & ~under, flat / (TILE_W * self.big[b]), a)
+        # how the picture lies on it: 0 round it; where something cut or broke into the strand, straight across it (1, 2, whichever
+        # way that face looks less); 3 the ends of the grain; 4, 5 carved out of the trunk (parts() says where): straight up it
         v = self.va[b] + (self.vb[b] - self.va[b]) * f
-        if N is not None:                 # (the ends of the grain)
-            end = (N * dr).sum(-1).abs() > 0.80
-            a, v = torch.where(end, x / 0.36, a), torch.where(end, y / 0.36, v)
+        across = None
+        if how is None:
+            how = ((rad < r * 0.72) & ~under).long()
+            if N is not None:
+                nx, ny, nd = (N * S).sum(-1).abs(), (N * U).sum(-1).abs(), (N * dr).sum(-1).abs()
+                cut = ((rad < r * 0.72) | ((N * (S * cs[:, :1] + U * cs[:, 1:])).sum(-1).abs() < 0.5)) & ~under
+                how = torch.where(cut, torch.where(nx > ny, 2, 1), 0)
+                how = torch.where((nd > 0.62) & (nd > nx) & (nd > ny), 3, how)
+                across = torch.where((nd > nx) & (nd > ny), 3, torch.where(nx > ny, 2, 1))
+        m = TILE_W * self.big[b]
+        a = torch.where(how == 1, x / m, torch.where(how == 2, y / m, torch.where(how == 3, x / 0.36, a)))
+        a = torch.where(how == 4, P[:, 2] / TILE_W, torch.where(how == 5, P[:, 0] / TILE_W, a))
+        v = torch.where(how == 3, y / 0.36, torch.where(how > 3, P[:, 1] / TILE_L, v))
+        dr = torch.where((how > 3)[:, None], T([[0.0, 1.0, 0.0]]), dr)
         uv = torch.stack([a, v], -1)
-        return top, cs, uv, r, self.id[b], K, dr
+        return top, cs, uv, r, self.id[b], K, dr, how, across
 
     def stripped(self, P, y=0.0):
         """how sure the bark is gone here, about -1..1"""
@@ -423,7 +433,7 @@ class Burnt(Tree):
         return d, torch.zeros_like(d)
 
     def wood(self, P):
-        top, cs, uv, r, who, K, dr = self.where(P)
+        top, cs, uv, r, who, K, dr = self.where(P)[:7]
         v = uv[:, 1]
         k = self.blend * (r / 0.22).clamp(0.25, 1.0)
         d = top[:, 0]
@@ -542,17 +552,30 @@ class Burnt(Tree):
     def parts(self, p, f):
         """for the corners of each triangle: how many tiles of the shared picture round and along their strand they lie, and which
         way it runs. All three of a triangle go by one strand (and by the same turn of the picture)."""
-        who, out = [], []
-        for c in T(p[f].mean(1)).split(200000):
-            who.append(self.where(c)[4])
-        who = torch.cat(who)
         n = torch.nn.functional.normalize(T(np.cross(p[f[:, 2]] - p[f[:, 0]], p[f[:, 1]] - p[f[:, 0]])), dim=-1)
-        for k in range(3):
-            a = [self.where(c, w, q) for c, w, q in zip(T(p[f[:, k]]).split(200000), who.split(200000), n.split(200000))]
-            out.append(torch.cat([torch.cat([q[2], q[5][:, None], q[6]], -1) for q in a]))
-        out = torch.stack(out, 1).cpu().numpy()                    # triangle, corner, [round, along, K, dx, dy, dz]
-        K = out[:, :1, 2]
-        out[:, 1:, 0] -= np.where(K > 0, np.round((out[:, 1:, 0] - out[:, :1, 0]) / np.maximum(K, 1)) * K, 0)
+        mid = [self.where(c, None, q) for c, q in zip(T(p[f].mean(1)).split(200000), n.split(200000))]
+        who, how, out = [m[4] for m in mid], [m[7] for m in mid], []
+        for i, (c, q) in enumerate(zip(T(p[f].mean(1)).split(200000), n.split(200000))):
+            how[i] = torch.where(self.body(c)[8] > 0.5, torch.where(q[:, 0].abs() > q[:, 2].abs(), 4, 5), how[i])
+        across = [m[8] for m in mid]
+        e, g = p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]
+        big = np.maximum(np.linalg.norm(np.cross(e, g), axis=1), 1e-12)
+        for again in range(2):
+            out = []
+            for k in range(3):
+                a = [self.where(c, w, None, h) for c, w, h in zip(T(p[f[:, k]]).split(200000), who, how)]
+                out.append(torch.cat([torch.cat([q[2], q[5][:, None] * (q[7] == 0)[:, None], q[6]], -1) for q in a]))
+            out = torch.stack(out, 1).cpu().numpy()                    # triangle, corner, [round, along, K, dx, dy, dz]
+            K = out[:, :1, 2]
+            out[:, 1:, 0] -= np.where(K > 0, np.round((out[:, 1:, 0] - out[:, :1, 0]) / np.maximum(K, 1)) * K, 0)
+            # (how much of the picture each covers for its size: one that would show it smeared or squeezed takes it straight across)
+            e, g = (out[:, 1, :2] - out[:, 0, :2]) * [TILE_W, TILE_L], (out[:, 2, :2] - out[:, 0, :2]) * [TILE_W, TILE_L]
+            far = np.linalg.norm(np.stack([e, g, e - g]), axis=2).max(0) / np.sqrt(big)
+            much = np.abs(e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]) / big
+            bad = (much < 0.35) | (much > 5.0) | (far > 9.0)
+            if again == 0:
+                how = [torch.where(b, x, h) for b, x, h in zip(torch.as_tensor(bad, device=DEV).split(200000), across, how)]
+                print("   %d of %d triangles take the picture straight across" % (bad.sum(), len(bad)))
         out[:, :, :2] -= np.floor(out[:, :, :2].min(axis=1, keepdims=True))
         return out[:, :, [0, 1, 3, 4, 5]]
 
