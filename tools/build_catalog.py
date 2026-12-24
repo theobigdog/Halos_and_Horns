@@ -106,6 +106,11 @@ def main():
             extra = dict(e)
             extra.update({"id": "city/road_crossing_end", "label": "Road crossing (at the end)", "extra": "crosswalk_end"})
             out.append(extra)
+        # the crosswalk on plain asphalt (refined_city.gd, Dec 23). Put into catalog.json by hand, at its end.
+        if e["id"] == "city/road_straight_crossing":
+            extra = dict(e)
+            extra.update({"id": "city/road_crossing_plain", "label": "Road crossing (plain asphalt)", "extra": "built"})
+            out.append(extra)
         # vehicles built in code (vehicles.gd; Sara, Nov 27): pickup, motorcycle, bus, ambulance, fire truck
         if e["id"] == "city/car_sedan":
             for vid, vlabel, vsize in [("city/car_pickup", "Pickup truck", [2.4, 2.1, 4.9]), ("city/car_motorcycle", "Motorcycle", [0.7, 1.1, 2.1]),
