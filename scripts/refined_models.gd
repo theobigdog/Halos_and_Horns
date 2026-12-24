@@ -113,6 +113,10 @@ static func _script_for(id: String) -> GDScript:
 		_land = load("res://scripts/finish_land.gd")
 	if _land.BUILDERS.has(id):
 		return _land
+	if id == "medieval/tent":   # (a pavilion with colors and a condition to choose: Dec 23)
+		return _late("finish_tent")
+	if id.begins_with("yard/"):   # (the privacy fence's gates: Dec 23)
+		return _late("privacy_gate") if _late("privacy_gate").BUILDERS.has(id) else null
 	if id.begins_with("medieval/"):   # (the village's buildings: castle, church, tavern, market, homes... Dec 6)
 		if _village_a == null:
 			_village_a = load("res://scripts/refined_village_a.gd")
@@ -225,6 +229,10 @@ static func styles(id: String) -> Array:
 		return load("res://scripts/refined_graveyard.gd").post_style_names()   # (the post's wood or iron too: Sara, Dec 7)
 	if id in LANTERN_STYLED and has(id):
 		return load("res://scripts/lanterns.gd").style_names()   # (a lantern's frame and colours, Dec 3)
+	if id == "medieval/tent" and has(id):
+		return _late("finish_tent").styles()   # (its colors by its condition, Dec 23)
+	if id.begins_with("yard/") and has(id):
+		return _late("privacy_gate").styles()   # (the fence's: its style by its wood)
 	return []
 
 
@@ -240,6 +248,8 @@ static func build(id: String) -> Node3D:
 # Stand it on the ground, centred over the origin, the way the catalog's offset stands the KayKit models (their
 # rows, extending and footprints all count on it). Moves the parts, and any flame spots with them.
 static func _stand(root: Node3D) -> void:
+	if root.has_meta("stood"):
+		return   # (stands where it was built: a gate, whatever sticks out of it)
 	var box := AABB()
 	var first := true
 	var inv := root.transform.affine_inverse()

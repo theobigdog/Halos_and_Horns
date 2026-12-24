@@ -314,6 +314,8 @@ func step(delta: float) -> void:
 			var other: Object = hit["collider"]
 			if other is StaticBody3D and other.is_in_group("prop") and speed > CHAIN_SPEED:
 				_shove_other(other, flat)
+			elif other is StaticBody3D and other.is_in_group(&"push_leaf"):
+				push_gate(other, speed)
 			bounce_off(n)
 			flat = Vector3(vel.x, 0.0, vel.z)
 		var rolled := flat.length()   # (after any bounce off a wall)
@@ -506,6 +508,42 @@ func _thump(loudness: float) -> void:
 		_voice.volume_db = linear_to_db(clampf(loudness, 0.1, 1.0))
 		_voice.pitch_scale = randf_range(0.85, 1.15) / sqrt(PropLib.mass(type_name))
 		_voice.play()
+
+
+# Into a gate that swings (swing_gate.gd): as hard as would shove a prop, and it opens. (The host's for a real prop, and for
+# one that is somebody's disguise theirs, who tells the host: so a gate can't tell the two apart.)
+func push_gate(leaf: Node, speed: float) -> void:
+	if speed > CHAIN_SPEED and (by_hand or main and main.is_authority()):
+		leaf.get_parent().leaned(pos, by_hand)
+
+
+# A player who is one (shoved.gd) has just been stopped by something of the map's, and not always where the prop would be:
+# their body is round, or meets the gate's post first. Which gate would the prop itself have run into, going on as step()
+# takes it: the ray first, then its box? (null: none, or no longer fast enough to push it)
+const SHORT := 0.5   # m: no further on than this
+func would_push() -> Node:
+	var at := pos
+	var flat := Vector3(vel.x, 0.0, vel.z)
+	var way := flat.normalized()
+	var speed := flat.length()
+	var gone := 0.0
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	var found: Node = null
+	while speed > CHAIN_SPEED and gone < SHORT:
+		var move := way * speed * dt
+		var from := Vector3(pos.x, pos.y - ground_offset + minf(_height(), 0.6) * 0.5, pos.z)
+		var hit := _cast(from, from + move + way * _radius())
+		if hit.is_empty():
+			hit = _sweep(move)
+		if not hit.is_empty():
+			if (hit["collider"] as Node).is_in_group(&"push_leaf"):
+				found = hit["collider"]
+			break
+		pos += move
+		gone += speed * dt
+		speed = (speed - (ROLL_FRICTION if _round() or _lying_roller() else (LYING_FRICTION if tipped else FRICTION)) * dt) * (0.96 if _tilt_vel > 0.0 else 1.0)
+	pos = at
+	return found
 
 
 func _shove_other(other: StaticBody3D, flat: Vector3) -> void:

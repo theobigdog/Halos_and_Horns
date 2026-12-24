@@ -516,7 +516,7 @@ static func tint(node: Node, color: Color, look := 0) -> void:
 static func _is_extra(n: Node, root: Node) -> bool:
 	var at := n
 	while at != null and at != root:
-		if at.has_meta("extra") or at.get_script() != null and at is Node3D and not (at is GeometryInstance3D):
+		if at.has_meta("extra") or at.get_script() != null and at is Node3D and not (at is GeometryInstance3D) and not at.has_meta("own_look"):
 			return true
 		at = at.get_parent()
 	return false

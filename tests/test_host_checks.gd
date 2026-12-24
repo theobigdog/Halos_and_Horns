@@ -694,6 +694,43 @@ func _told() -> void:
 	net.c_door(door.key())
 	check(door.open, "...and for nobody who isn't in the round")
 	door.free()
+	# gates that swing away from whoever pushes them
+	var stands: Node3D = load("res://scripts/models.gd").make_structure("yard/privacy_gate_push")
+	stands.position = Vector3(24, 0, 26)
+	main.add_child(stands)
+	load("res://scripts/power_links.gd").round_start(main)
+	main.net = net     # (nothing here waits for a frame)
+	var gate: Node = load("res://scripts/door_leaf.gd").find(self, stands.position)
+	net.peers[8]["in_round"] = true
+	net.peers[8]["pos"] = Vector3(24, 0, 27)
+	wire.sender = 99
+	net.swing_ask(gate.key())
+	check(gate.way == 0, "a gate doesn't open for nobody")
+	wire.sender = 8
+	net.peers[8]["in_round"] = false
+	net.swing_ask(gate.key())
+	net.peers[8]["in_round"] = true
+	net.peers[8]["pos"] = Vector3(24, 0, 31)
+	net.swing_ask(gate.key())
+	net.swing_ask(Vector3(NAN, 0, 0))
+	net.swing_ask(Vector3(INF, 0, 26))
+	check(gate.way == 0, "...nor for somebody who isn't in the round, or is 5 m away, or asks for nonsense")
+	net.peers[8]["pos"] = Vector3(24, 0, 25)
+	wire.sent.clear()
+	net.swing_ask(gate.key())
+	check(gate.way == 0 and wire.sent.filter(func(m): return m[1] == "swing_set").map(func(m): return m[0]) == [8], "...who walks into it is told at once")
+	net.swing_ask(gate.key())
+	gate._physics_process(0.2)
+	var told: Array = wire.sent.filter(func(m): return m[1] == "swing_set")
+	check(told.map(func(m): return m[0]).count(8) == 1 and told.size() == net._client_ids().size(), "...and all the others once, when they see them get there (%d)" % told.size())
+	check(gate.way == -1, "...it opens away from where the HOST has them")
+	check(told.all(func(m): return m[2].size() == 2 and m[2][0] == gate.key() and m[2][1] == -1), "...and everyone is told where it is and which way, and not who")
+	wire.sent.clear()
+	for i in 20:
+		net.swing_ask(gate.key())
+	check(wire.sent.is_empty(), "...asking again and again does nothing more")
+	main.net = null
+	stands.free()
 	# claims of a hit
 	wire.sender = 2
 	net.looked = 0

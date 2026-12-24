@@ -105,7 +105,10 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
 		"palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young",   # (palms.gd)
 		"fruit_coconut_green", "fruit_coconut_brown", "fruit_coconut_shelled", "fruit_coconut_half", "fruit_coconut_green_half", "fruit_watermelon_slice", "fruit_pineapple", "fruit_mango", "fruit_mango_cut",
-		"fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale"]   # (tropical_fruit.gd)
+		"fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale",   # (tropical_fruit.gd)
+		"medieval/tent#1", "medieval/tent#2",   # (Dec 23: #1 is a model's second style; weathered and tattered)
+		"yard/privacy_gate_shut", "yard/privacy_gate_shut#5", "yard/privacy_gate_shut#10", "yard/privacy_gate_shut#15", "yard/privacy_gate_shut#20",
+		"yard/privacy_gate_open", "yard/privacy_gate_push", "yard/privacy_gate_push#5", "yard/privacy_gate_push#10", "yard/privacy_gate_push#15", "yard/privacy_gate_push#20"]
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)
@@ -269,6 +272,10 @@ func _run() -> void:
 				var rs: Vector3 = GroundBlock.DEFAULT_SIZES[rk]
 				b = GroundBlock.make(rk, Vector3(ROW_LENGTHS[look], rs.y, rs.z), Color.WHITE, 0, kind.ends_with("+rough"))
 				_fill(b)
+			elif "#" in kind:
+				Models.set_style({"style": int(kind.get_slice("#", 1))})
+				b = Models.make_structure(kind.get_slice("#", 0), Vector3.ONE, look)
+				Models.set_style({})
 			else:
 				b = Models.make_structure(kind, Vector3.ONE, look) if "/" in kind else HB.make(kind, look)
 			under = kind in UNDER_KINDS
@@ -816,7 +823,7 @@ func _flat_seen(p: Vector3, n: Vector3) -> bool:
 # Closed from below so far: the village buildings built by refined_village_a/b.gd (their shared `sole`). Still open
 # underneath (Dec 17, not fixed): the town buildings A-H, the crypt, refined_village_c's walls and fences, the dungeon's
 # walls and rubble, the coin hoard. Add a kind here once it is closed.
-const UNDER_KINDS := ["medieval/tent", "medieval/building_well_blue", "medieval/building_home_A_blue",
+const UNDER_KINDS := ["medieval/tent", "medieval/tent#1", "medieval/tent#2", "medieval/building_well_blue", "medieval/building_home_A_blue",
 		"medieval/building_home_B_blue", "medieval/building_church_blue", "medieval/building_tavern_blue",
 		"medieval/building_market_blue", "medieval/building_barracks_blue", "medieval/building_blacksmith_blue",
 		"medieval/building_archeryrange_blue", "medieval/building_castle_blue", "medieval/building_tower_A_blue",
