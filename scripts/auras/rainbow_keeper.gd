@@ -27,7 +27,8 @@
 #     body as built, moving it is shed along the path in lives of `shed` s) or trail = -1.0 (placed by hand: nothing
 #     moves it); ground = 1.0 (lies on or comes out of the ground: only where the body stood on the ground then);
 #     patch = R (a patch of radius R lying flat on the ground at pc). aura_ground(ago) 1 on the ground then, 0 in the
-#     air; aura_speed(ago) and cur_speed are how fast the body went then / goes now (m/s).
+#     air; aura_speed(ago) and cur_speed are how fast the body went then / goes now (m/s); aura_went(ago) is which way
+#     too, up and down as well, along the axes the body had then (-z the way it faced).
 #   FRAGMENT: in scope p (-1..1 across the sprite, y up), age, rnd, md (md.z = ex), tm, r2 = dot(p, p). Set a (its
 #     coverage), col (its colour, linear; hexes through lin()), glow (the share that adds light, 0..1). The shader
 #     fades every sprite to nothing by the square's edge, into what it touches and past ~35 m, and never lets it
