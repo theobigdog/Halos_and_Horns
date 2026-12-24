@@ -1,7 +1,8 @@
-# Restless Acre (Dec 23 2026), a rough layout: a walled graveyard at night in fog, 64 m across.
-#   godot --headless --path . -s res://tools/new_maps/restless_acre.gd
+# Restless Acre (Dec 23 2026): a walled graveyard on an autumn night in fog, 64 m across. A built-in map: change this, not maps/restless_acre.json.
+#   godot --headless --path . -s res://tools/new_maps/restless_acre.gd -- --ship
 # South: the gate (angels start inside it). South-west the chapel and its churchyard, south-east the pumpkin patch. Across the middle two
-# burial plots in iron fences, a great bare oak between them. North-west the hedge maze, north-east the Crooked Crypt (demons start between).
+# burial plots in iron fences, the blessed to the west, the damned to the east, a great oak between them. North-west the hedge maze, north-east
+# the Crooked Crypt (demons start between). Its light is the mood "harvest_moon" (map_moods.gd). Hedges count as solid (reach.gd checks the ways).
 # The land is a flat "meadow" terrain, not the plain floor: only terrain can have an open grave dug into it (ground_mix.gd HOLES).
 extends SceneTree
 
@@ -11,7 +12,7 @@ const FENCE := 3.0            # a fence panel's length
 const WARM := "#ffb45e"
 const STRAW := "#ffb878"        # (the long grass has dried off)
 var k
-var holes := []               # middles of the open graves: the plots' earth is cut there
+var trees := []               # where the leafy ones stand (straw grows round their feet)
 
 
 func _initialize() -> void:
@@ -30,7 +31,9 @@ func _initialize() -> void:
 	_pumpkins()
 	_lamps()
 	_small_things()
+	_trees()
 	_lawn()
+	k.finished = true
 	k.save("restless_acre")
 	quit()
 
@@ -81,6 +84,13 @@ func _lamp(x: float, z: float, yaw := 0.0) -> void:
 	k.light(x, 2.2, z, WARM, 10.0, 3.0)
 
 
+# A leafy tree in its autumn colors: look 2 mixed, 4 gold, 5 orange, 6 red.
+func _tree(kind: String, x: float, z: float, look: int, scale := 1.0) -> void:
+	k.b(kind, x, z, k.rng.randf() * 360.0, {"look": look, "scale": scale, "loose": true})
+	k.take(x, z, 1.1, 1.1, 0.0, "tree")
+	trees.append(Vector2(x, z))
+
+
 # ---------------------------------------------------------------- the pieces
 
 func _walls() -> void:
@@ -97,26 +107,47 @@ func _walls() -> void:
 func _outside() -> void:
 	for t: Array in [[-HALF - 6.0, -36.6, HALF + 6.0, -36.6], [-36.6, -33.0, -36.6, 30.0], [36.6, -33.0, 36.6, 14.0]]:
 		_line("border_trees", t[0], t[1], t[2], t[3], 8.5, 5.0)
-	for g: Array in [[0, -40.6, 94, 12.5], [0, 40.6, 94, 12.5], [-40.6, 0, 12.5, 69], [40.6, 0, 12.5, 69]]:
-		k.g("grass", g[0], g[1], g[2], g[3], {"y": -0.12, "thick": 0.1, "color": STRAW})
 	k.g("crazy", 0, 39.0, 3.2, 14.0, {"y": -0.06, "wear": 2})
 
 
-# Worn, weedy earth in both plots (cut out where a grave is open) and round the crypt; long grass along the walls.
+# Straw left standing where nobody mows: along the walls, round the trees' feet, behind the stones.
 func _lawn() -> void:
 	k.g("grave_earth", 18, -20.4, 17, 14.5, {"y": -0.08, "thick": 0.1, "edge": 1.2, "smooth": 1.5})
-	for q: Array in [[-12, 29.6, 9, 2.2], [14, 29.7, 7, 2.0], [-30.2, 27, 1.8, 6], [30.3, 24, 1.6, 9], [-30.2, -20, 1.7, 14], [30.3, -22, 1.6, 12], [-9.4, -20, 2.2, 7],
-			[24, -9.9, 5, 1.2], [6.0, 23.5, 2.2, 6]]:
-		k.g("grass", q[0], q[1], q[2], q[3], {"y": -0.07, "thick": 0.1, "color": STRAW, "grow": 13, "edge": 0.6, "smooth": 0.6})
+	var at := []
+	for i in 22:
+		var s := -29.4 + 2.8 * i
+		at.append_array([[s, 30.2], [s, -30.3], [-30.3, s], [30.3, s]])
+	for t: Vector2 in trees:
+		for a in 2:
+			at.append([t.x + k.rng.randf_range(-1.1, 1.1), t.y + k.rng.randf_range(-1.1, 1.1)])
+	for x: float in [-26.0, -20.0, -14.0, -8.0, 8.0, 14.0, 20.0, 26.0]:
+		at.append_array([[x + k.rng.randf_range(-1.0, 1.0), -5.5], [x + k.rng.randf_range(-1.0, 1.0), 8.4]])
+	for q: Array in at:
+		var x: float = q[0] + k.rng.randf_range(-0.7, 0.7)
+		var z: float = q[1] + k.rng.randf_range(-0.25, 0.25)
+		if _paved(x, z) or k.rng.randf() < 0.22:
+			continue
+		if q[1] < -11.0 and x > -30.0 and x < -10.6 and q[1] > -29.4:   # (the maze keeps its bare earth)
+			continue
+		k.b("dry_grass", x, z, k.rng.randf() * 360.0, {"loose": true, "look": 1 if k.rng.randf() < 0.3 else 0, "size": [k.rng.randf_range(0.7, 1.25), k.rng.randf_range(0.8, 1.0), k.rng.randf_range(0.6, 1.0)]})
+
+
+# On a path, in the pumpkin patch, the chapel, the crypt or where somebody starts?
+func _paved(x: float, z: float) -> bool:
+	for r: Array in [[0, 19.0, 4.4, 26], [0, -17.3, 4.4, 23], [-6.6, 20, 12, 3.6], [0, 12.2, 60, 3.4], [0, -8.9, 60, 3.4], [29.2, 1.6, 3.2, 21], [-29.2, 1.6, 3.2, 21],
+			[18.2, 21.6, 19, 13.4], [-20.8, 20, 18.6, 10.4], [18, -20.4, 11.4, 14], [0, 26.5, 6, 6], [-5.2, -27, 5, 5]]:
+		if absf(x - r[0]) < r[2] * 0.5 and absf(z - r[1]) < r[3] * 0.5:
+			return true
+	return Vector2(x, z - 1.5).length() < 7.0
 
 
 func _paths() -> void:
 	var P := {"edge": 0.5, "smooth": 0.6}
-	var crazy := {"y": -0.045, "wear": 2}
+	var crazy := {"y": -0.075, "wear": 1, "color": "#a9a59c", "edge": 0.3, "smooth": 0.3}   # (sunk into the grass, its rim broken: not a slab laid on top)
 	k.g("crazy", 0, 19.0, 3.2, 24.0, crazy)                          # the gate to the oak
 	k.g("crazy", 0, -17.3, 3.2, 21.0, crazy)                         # the oak to the north wall
-	_disc("crazy", 0, 1.5, 6.2, 3.2, -0.038, {"wear": 2})               # round the oak
-	k.g("crazy", -6.6, 20, 10.4, 2.4, {"y": -0.052, "wear": 2})      # to the chapel's door
+	_disc("crazy", 0, 1.5, 6.2, 3.2, -0.068, {"edge": 0.3, "wear": 1, "color": "#a9a59c"})               # round the oak
+	k.g("crazy", -6.6, 20, 10.4, 2.4, crazy.merged({"y": -0.082}, true))      # to the chapel's door
 	for r: Array in [[0, 12.2, 58, 2.3], [0, -8.9, 58, 2.3], [29.2, 1.6, 2.2, 21], [-29.2, 1.6, 2.2, 21], [18, -11.0, 2.6, 3.4]]:
 		k.g("gravel", r[0], r[1], r[2], r[3], P.merged({"y": -0.056}))
 
@@ -127,11 +158,10 @@ func _chapel() -> void:
 	k.light(-20.5, 3.2, 20, "#ffc777", 10.0, 1.8)      # candlelight inside, through the glass
 	k.light(-12.0, 2.6, 20, WARM, 8.0, 1.6)            # over the door
 	# the old churchyard behind and beside it
-	for s: Array in [["halloween/gravestone", -26.5, 27.6], ["halloween/grave_B", -22.6, 27.9], ["halloween/gravemarker_A", -18.9, 27.4],
-			["halloween/gravestone", -15.4, 27.8], ["halloween/grave_A_destroyed", -11.4, 27.7]]:
+	for s: Array in [["halloween/gravestone", -26.5, 27.6], ["acre_cross", -23.3, 27.9], ["halloween/gravemarker_A", -20.4, 27.4], ["acre_tablet_halo", -14.6, 27.8],
+			["halloween/grave_A_destroyed", -11.2, 27.7]]:
 		k.prop(s[0], s[1], s[2], fposmod(k.rng.randf_range(-6, 6), 360.0))
-	k.m("halloween/tree_dead_large", -29.0, 25.0, 40)
-	k.m("halloween/tree_dead_medium", -8.2, 28.6, 200)
+	k.b("table_tomb", -17.6, 28.0, 90, {"look": 0})
 	k.m("halloween/tree_dead_large", -29.2, 14.6, 120)
 
 
@@ -144,10 +174,11 @@ func _plot(x: float, z: float, which: int) -> void:
 	_fence(x + 21, z, 0, 1, 5, [2] if one else [1], [] if one else [3])             # east
 	for c: Array in [[x, z], [x + 21, z], [x, z + 15], [x + 21, z + 15]]:
 		k.m("halloween/fence_pillar", c[0], c[1], 0, {"loose": true, "size": [1.25, 1.1, 1.25]})
-	var stones := ["halloween/gravestone", "halloween/grave_A", "halloween/gravestone", "halloween/grave_B", "halloween/gravemarker_A", "halloween/gravestone",
-			"halloween/grave_A_destroyed", "halloween/gravemarker_B"]
-	var open := [[1, 3], [2, 1]] if one else [[0, 4], [1, 1], [2, 3]]        # [row, place]
-	var gone := [[0, 0], [2, 5]] if one else [[0, 0], [2, 5]]                # left bare: a way in, a bench
+	var stones := ["acre_cross", "halloween/gravestone", "acre_tablet_halo", "halloween/grave_B", "acre_urn", "halloween/gravemarker_A", "acre_tablet_halo", "halloween/gravestone"] if one \
+			else ["acre_tablet_horns", "halloween/grave_A", "acre_obelisk", "halloween/gravestone", "acre_tablet_horns", "halloween/grave_A_destroyed", "acre_obelisk", "halloween/gravemarker_B"]
+	var open := [[1, 4], [2, 1]] if one else [[0, 4], [1, 1], [2, 3]]        # [row, place]
+	var gone := [[0, 0], [2, 5], [1, 2], [1, 3]]                             # left bare: a way in, a bench, the statue's place
+	k.b("mourning_angel", x + 10.5, z + 7.4, 0, {"look": 0 if one else 1, "pad": 0.5})
 	var fresh := [[0, 2], [0, 4], [1, 0], [1, 5], [2, 3], [2, 4]] if one else [[0, 2], [1, 3], [1, 5], [2, 0], [2, 1]]
 	for row in 3:
 		for i in 6:
@@ -158,15 +189,25 @@ func _plot(x: float, z: float, which: int) -> void:
 			var dug: bool = [row, i] in open
 			k.prop(stones[(row * 5 + i * 3 + which) % stones.size()], gx, gz - (0.35 if dug else 0.0), fposmod(k.rng.randf_range(-7, 7), 360.0))
 			if dug:
-				k.m("halloween/floor_dirt_grave", gx, gz + 1.75, 0, {"y": -1.09, "loose": true})
-				holes.append(Vector2(gx, gz + 1.75))
+				k.m("halloween/floor_dirt_grave", gx, gz + 1.75, 0, {"y": -1.13, "loose": true})
+				_heaped(gx, gz + 1.75)
 				k.take(gx, gz + 1.75, 3.0, 3.0, 0.0, "open grave")
 			elif [row, i] in fresh:
 				k.g("grave_mound", gx, gz + 1.45, 1.05, 2.1, {"thick": 0.34, "yaw": k.rng.randf_range(-4, 4)})
 				k.take(gx, gz + 1.45, 1.1, 2.1, 0.0, "grave")
-	var trees := [[x + 1.6, z + 1.6, "large"], [x + 19.2, z + 13.0, "medium"]]
-	for t: Array in trees:
-		k.m("halloween/tree_dead_%s" % t[2], t[0], t[1], k.rng.randf() * 360.0, {"scale": 1.25, "pad": 0.1})
+	k.m("halloween/tree_dead_large", x + 1.6, z + 1.6, k.rng.randf() * 360.0, {"scale": 1.25, "pad": 0.1})
+	_tree("maple" if one else "oak", x + 19.0, z + 12.9, 5 if one else 2, 0.8)
+
+
+# The earth thrown out round an open grave: it hides the square slab the hole is cut in.
+func _heaped(x: float, z: float) -> void:
+	var rows := PackedStringArray()
+	for j in 14:
+		var s := ""
+		for i in 13:
+			s += "0" if absf((i - 6) * 0.3) < 0.8 and absf((j - 6.5) * 0.3) < 1.3 else "1"
+		rows.append(s)
+	k.g("grave_earth", x, z, 3.9, 4.2, {"y": -0.07, "cells": "/".join(rows), "cell": 0.3, "edge": 0.4, "smooth": 0.5})
 
 
 func _oak() -> void:
@@ -178,13 +219,14 @@ func _oak() -> void:
 		k.prop("halloween/bench", v.x, 1.5 + v.y, fposmod(90.0 - a + 180.0, 360.0))
 
 
-# Five by five squares of 3.4 m between tall hedges, its corner at (x, z): a ring to walk, a middle with a shrine, six ways through.
+# Five by five squares of 3.4 m between tall hedges, its corner at (x, z). Five ways in, and every square has two ways out: no dead ends, no
+# square that cuts off another (hedges are as solid as trees).
 func _maze(x: float, z: float) -> void:
 	var c := 3.4
 	k.g("grave_earth", x + c * 2.5, z + c * 2.5, c * 5 + 1.0, c * 5 + 1.0, {"y": -0.08, "edge": 0.6, "smooth": 0.6})
 	# along x: [line, from, to]; along z: [line, from, to] (in squares)
-	var ew := [[0, 0, 2], [0, 3, 5], [5, 0, 1], [5, 2, 5], [1, 1, 2], [1, 3, 4], [4, 1, 3], [2, 2, 3], [3, 0, 1], [3, 3, 4]]
-	var ns := [[0, 0, 4], [5, 0, 1], [5, 2, 5], [1, 1, 3], [4, 1, 2], [4, 3, 4], [3, 0, 1], [2, 2, 3], [2, 4, 4.45], [4, 4, 4.45]]
+	var ew := [[0, 0, 5], [2, 1, 5], [3, 0, 1], [3, 3, 5], [4, 1, 3], [5, 0, 1], [5, 3, 5]]
+	var ns := [[0, 0, 5], [1, 1, 2], [2, 0, 1], [2, 2, 5], [3, 1, 2], [4, 0, 1], [4, 3, 4], [5, 1, 2], [5, 4, 5]]
 	for w: Array in ew:
 		_line("hedge_tall_autumn", x + c * w[1] - 0.45, z + c * w[0], x + c * w[2] + 0.45, z + c * w[0], 2.3, 0.9, "hedge")
 	for w: Array in ns:
@@ -201,7 +243,9 @@ func _crypt() -> void:
 	k.b("crooked_crypt", 18, -20.6, 0, {"look": 0})
 	k.b("wayside_shrine", 9.6, -13.2, 0, {"look": 2})
 	k.light(18, 4.6, -20.5, "#ff6a35", 8.0, 1.8)        # an ember glow out of its door
-	for t: Array in [[27.6, -27.6, "large", 30], [9.4, -28.4, "large", 200], [28.6, -15.4, "medium", 80], [5.0, -21.0, "medium", 160]]:
+	k.b("table_tomb", 7.6, -21.4, 60, {"look": 1})
+	k.b("table_tomb", 27.2, -18.0, 100, {"look": 1})
+	for t: Array in [[9.4, -28.4, "large", 200], [28.8, -14.6, "medium", 80]]:
 		k.m("halloween/tree_dead_%s" % t[2], t[0], t[1], t[3], {"scale": 1.3})
 	k.b("evil_tree_med", 6.6, -26.6, 40, {"look": 0, "loose": true})
 	k.take(6.6, -26.6, 1.4, 1.4, 0.0, "tree")
@@ -261,6 +305,14 @@ func _small_things() -> void:
 			["halloween/lantern_standing_gothic", 23.2, 6.0], ["halloween/skull_candle", 14.2, -12.9], ["halloween/skull_candle", 21.8, -12.9], ["halloween/lantern_standing_victorian", 4.4, -9.8]]:
 		if k.room_at(p[1], p[2]) > 0.3:
 			k.prop(p[0], p[1], p[2], -1.0, 0.0, lit)
+	for p: Array in [[2.4, 14.2], [-2.4, 8.9], [2.3, -6.2], [-2.4, -14.6], [2.4, -21.0], [-9.4, 18.2], [-15.0, 13.9], [15.0, 13.8], [22.4, -10.4], [-21.4, -10.3]]:
+		k.prop("acre_lamp", p[0], p[1], -1.0, 0.0, lit)
+	for p: Array in [[7.4, 27.6], [-9.0, 14.4], [-8.9, -11.0], [25.6, 14.0], [-25.4, 25.6], [12.2, -27.6]]:
+		k.prop("acre_leaf_heap", p[0], p[1])
+	for p: Array in [[10.0, 19.6], [26.6, 24.6], [22.0, 14.2], [-10.6, 15.0]]:
+		k.prop("acre_basket", p[0], p[1])
+	k.prop("acre_urn", -9.4, 25.6, 90)
+	k.prop("acre_obelisk", 12.4, -14.6, 0)
 	k.around(["tool_spade", "med_bucket", "halloween/skull"], -14.5, 2.0, 1.0, 5.0)
 	k.around(["tool_spade_medieval", "med_handcart", "halloween/skull"], 14.5, 2.0, 1.0, 6.0)
 	k.around(["halloween/skull", "halloween/ribcage", "halloween/skull", "halloween/candle_triple"], 10.5, -22, 1.5, 6.0)
@@ -268,11 +320,20 @@ func _small_things() -> void:
 	k.around(["halloween/gravestone", "halloween/skull"], -5.0, -20.0, 0.5, 4.5)
 	for f: Array in [[-12, 2.5], [12, 1.0], [21, 5], [-21, 4], [7, -20], [24, -13]]:
 		k.b("evil_fingers", f[0], f[1], 0, {"loose": true, "scale": 1.2})
-	# bare trees on the open lawns
-	for t: Array in [["maple", 5.6, 23.6, 0.9], ["oak", -6.4, -24.6, 0.85], ["birch", -29.4, -9.9, 0.8], ["maple", 27.8, -23.2, 0.8]]:
-		if k.room_at(t[1], t[2]) > 0.3:
-			k.b(t[0], t[1], t[2], k.rng.randf() * 360.0, {"look": 7, "scale": t[3], "loose": true})
-			k.take(t[1], t[2], 0.9, 0.9, 0.0, "tree")
 	k.fx("haunting", 16.5, 0.4, 2.0, {"amount": 0.5, "scale": 0.75})
 	k.fx("ghosts", -14.8, 0.1, 1.6, {"amount": 0.7})
 	k.fx("demon_eyes", -12.0, 1.0, -26.8)
+
+
+# Orange over the way in, gold over the churchyard, red toward the crypt; leaves come down under some of them.
+func _trees() -> void:
+	for t: Array in [["oak", 5.4, 25.4, 5, 1.05], ["maple", -5.8, 24.6, 4, 1.05], ["oak", -4.9, 14.7, 5, 0.95], ["maple", 5.2, 18.4, 5, 1.0], ["birch", -28.9, 28.7, 4, 0.9],
+			["oak", -7.2, -13.6, 5, 1.0], ["maple", -8.2, -21.4, 6, 0.95], ["maple", 5.6, -14.8, 2, 1.0], ["birch", 28.9, -9.9, 4, 0.9], ["oak", 28.4, -26.6, 2, 0.9], ["birch", -29.6, -9.9, 4, 0.85]]:
+		if k.room_at(t[1], t[2]) < 0.35:
+			k.said.append("a tree at %.1f, %.1f stands in something" % [t[1], t[2]])
+		_tree(t[0], t[1], t[2], t[3], t[4])
+	k.b("leaf_fall", 0, 1.5, 0, {"loose": true, "size": [1.5, 1.0, 1.4]})
+	k.b("leaf_fall", 1.0, 22.0, 30, {"loose": true, "size": [1.3, 0.9, 1.0]})
+	k.b("leaf_fall", -7.4, -17.0, 0, {"loose": true, "look": 1, "size": [0.8, 0.9, 1.2]})
+	for l: Array in [[2.2, 3.4, 4.6], [-2.6, 3.4, -0.6]]:   # (from below into the great oak's crown)
+		k.light(l[0], l[1], l[2], "#ffa24a", 8.0, 2.6)

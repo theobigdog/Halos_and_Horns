@@ -1,0 +1,14296 @@
+{
+ "author": "Halos & Horns",
+ "backdrop": "none",
+ "ceiling": 10.0,
+ "cycle": 0,
+ "format": 1,
+ "ground_color": "#211e26",
+ "mood": "undercroft",
+ "name": "The Undercroft",
+ "pieces": [
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    -7.5,
+    0.0,
+    -10.5
+   ],
+   "repeat": 6,
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    -10.5,
+    0.0,
+    -13.5
+   ],
+   "repeat": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    -10.5,
+    0.0,
+    13.5
+   ],
+   "repeat": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    -10.5,
+    0.0,
+    -10.5
+   ],
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    10.5,
+    0.0,
+    -10.5
+   ],
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_dirt_large",
+   "pos": [
+    -25.5,
+    0.0,
+    -25.5
+   ],
+   "repeat": 5,
+   "repeat2": 5,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_small",
+   "pos": [
+    -5.25,
+    0.0,
+    -26.25
+   ],
+   "repeat": 8,
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_dirt_large",
+   "pos": [
+    -10.5,
+    0.0,
+    -19.5
+   ],
+   "repeat": 2,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    7.5,
+    0.0,
+    -19.5
+   ],
+   "repeat": 2,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    13.5,
+    0.0,
+    -22.5
+   ],
+   "repeat": 5,
+   "repeat2": 4,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    13.5,
+    0.0,
+    -10.5
+   ],
+   "repeat": 3,
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_small",
+   "pos": [
+    20.25,
+    0.0,
+    -11.25
+   ],
+   "repeat": 3,
+   "repeat2": 16,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    21.0,
+    3.226,
+    10.5
+   ],
+   "repeat": 2,
+   "repeat2": 8,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_dirt_large",
+   "pos": [
+    25.5,
+    0.0,
+    -10.5
+   ],
+   "repeat2": 8,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    25.5,
+    3.226,
+    10.5
+   ],
+   "repeat2": 8,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    13.5,
+    0.0,
+    13.5
+   ],
+   "repeat": 5,
+   "repeat2": 3,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    13.5,
+    3.226,
+    19.5
+   ],
+   "repeat": 5,
+   "repeat2": 3,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    -4.5,
+    0.0,
+    16.5
+   ],
+   "repeat": 4,
+   "repeat2": 4,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    -10.5,
+    0.0,
+    19.5
+   ],
+   "repeat": 2,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    7.5,
+    0.0,
+    19.5
+   ],
+   "repeat": 2,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_dirt_large",
+   "pos": [
+    -22.5,
+    0.0,
+    13.5
+   ],
+   "repeat": 4,
+   "repeat2": 4,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    -22.5,
+    3.226,
+    22.5
+   ],
+   "repeat": 4,
+   "repeat2": 4,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_large",
+   "pos": [
+    -22.5,
+    0.0,
+    4.5
+   ],
+   "repeat": 4,
+   "repeat2": 3,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_tile_small",
+   "pos": [
+    -26.25,
+    0.0,
+    -11.25
+   ],
+   "repeat": 10,
+   "repeat2": 10,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    -25.5,
+    3.226,
+    1.5
+   ],
+   "repeat": 5,
+   "repeat2": 5,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.5,
+    0.113,
+    -12.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -1.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    1.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.5,
+    0.113,
+    -12.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -4.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -1.5,
+    0.113,
+    12.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.5,
+    0.113,
+    12.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    4.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_arched",
+   "pos": [
+    -9.0,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.0,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.0,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_arched",
+   "pos": [
+    -9.0,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.0,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_arched",
+   "pos": [
+    9.0,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_arched",
+   "pos": [
+    9.0,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.0,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -10.5,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    -4.5,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door_double",
+   "pos": [
+    -1.5,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_gated",
+   "pos": [
+    1.5,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    4.5,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    7.5,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    10.5,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -10.5,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    -7.5,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -4.5,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -1.5,
+    0.113,
+    15.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.5,
+    0.113,
+    15.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    4.5,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    10.5,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    -12.0,
+    0.113,
+    -13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    -12.0,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    -12.0,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    -12.0,
+    0.113,
+    13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    12.0,
+    0.113,
+    -13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_crawl",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.0,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.0,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.0,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_crawl",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.0,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    12.0,
+    0.113,
+    13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -25.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_shelves",
+   "pos": [
+    -22.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -19.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -16.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_shelves",
+   "pos": [
+    -13.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    -25.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    -22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    -27.0,
+    0.113,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    -13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    -25.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    -22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_crawl",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.0,
+    0.113,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -25.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -22.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -19.5,
+    0.113,
+    -12.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -16.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -13.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -4.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -1.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    1.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    4.5,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -6.0,
+    0.113,
+    -25.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -6.0,
+    0.113,
+    -22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    -6.0,
+    0.113,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -6.0,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.0,
+    0.113,
+    -25.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.0,
+    0.113,
+    -22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    6.0,
+    0.113,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.0,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -10.5,
+    0.113,
+    -21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    0.113,
+    -21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -10.5,
+    0.113,
+    -18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    0.113,
+    -18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    0.113,
+    -21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    10.5,
+    0.113,
+    -21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    0.113,
+    -18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    10.5,
+    0.113,
+    -18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    13.5,
+    0.113,
+    -24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    16.5,
+    0.113,
+    -24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    19.5,
+    0.113,
+    -24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    22.5,
+    0.113,
+    -24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    25.5,
+    0.113,
+    -24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    0.113,
+    -22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    12.0,
+    0.113,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    -22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    -19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    -13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    12.75,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    15.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    18.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    21.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    23.25,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    25.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    24.0,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    24.0,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    24.0,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_crawl",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    24.0,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    24.0,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    24.0,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    24.0,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    24.0,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    19.5,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    19.5,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    19.5,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    19.5,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    19.5,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    19.5,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    19.5,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    19.5,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    21.0,
+    0.113,
+    -9.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_crawl",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.0,
+    0.113,
+    -6.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    23.25,
+    0.113,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    21.0,
+    0.113,
+    -3.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_crawl",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.0,
+    0.113,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    23.25,
+    0.113,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    21.0,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_crawl",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.0,
+    0.113,
+    6.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    23.25,
+    0.113,
+    6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    21.0,
+    0.113,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_gated",
+   "pos": [
+    16.5,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    16.5,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    16.5,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.5,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.5,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    16.5,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cell_door",
+   "pos": [
+    16.5,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_gated",
+   "pos": [
+    16.5,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    13.5,
+    0.113,
+    -3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    15.75,
+    0.113,
+    -3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    13.5,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    15.75,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    27.0,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    27.0,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_open_scaffold",
+   "pos": [
+    25.5,
+    0.113,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_open_scaffold",
+   "pos": [
+    25.5,
+    0.113,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_open_scaffold",
+   "pos": [
+    25.5,
+    0.113,
+    6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    12.75,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    15.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    18.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    21.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    23.25,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    25.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    0.113,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    13.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    16.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    19.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    22.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    25.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    0.113,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    12.0,
+    0.113,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -6.0,
+    0.113,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    -6.0,
+    0.113,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -6.0,
+    0.113,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -6.0,
+    0.113,
+    25.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.0,
+    0.113,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    6.0,
+    0.113,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.0,
+    0.113,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.0,
+    0.113,
+    25.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -4.5,
+    0.113,
+    27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door_double",
+   "pos": [
+    -1.5,
+    0.113,
+    27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door_double",
+   "pos": [
+    1.5,
+    0.113,
+    27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    4.5,
+    0.113,
+    27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -10.5,
+    0.113,
+    18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    0.113,
+    18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -10.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    0.113,
+    18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    10.5,
+    0.113,
+    18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    10.5,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -22.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -19.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.5,
+    0.113,
+    12.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -13.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -24.0,
+    0.113,
+    13.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_cracked",
+   "pos": [
+    -24.0,
+    0.113,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -24.0,
+    0.113,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -24.0,
+    0.113,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -22.5,
+    0.113,
+    24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_shelves",
+   "pos": [
+    -19.5,
+    0.113,
+    24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_shelves",
+   "pos": [
+    -16.5,
+    0.113,
+    24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -13.5,
+    0.113,
+    24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    -12.0,
+    0.113,
+    19.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    0.113,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -24.0,
+    0.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    -24.0,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -24.0,
+    0.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    0.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -25.5,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -22.5,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_door",
+   "pos": [
+    -19.5,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -16.5,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -13.5,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -9.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    9.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -9.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    9.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.0,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.0,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    -15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.0,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.0,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    15.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    -3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -27.0,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -27.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    -21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    -18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.0,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.0,
+    0.113,
+    -27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.0,
+    0.113,
+    -21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.0,
+    0.113,
+    -18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.0,
+    0.113,
+    -21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.0,
+    0.113,
+    -18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    -21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    -18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    -24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    27.0,
+    0.113,
+    -24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    27.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    16.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    24.0,
+    0.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    24.0,
+    0.113,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    24.0,
+    0.113,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    24.0,
+    0.113,
+    6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    24.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    -9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    -3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    9.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    19.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    16.5,
+    0.113,
+    -3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    16.5,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    16.5,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    27.0,
+    0.113,
+    -6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    27.0,
+    0.113,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    27.0,
+    0.113,
+    6.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    27.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    27.0,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    12.0,
+    0.113,
+    18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.0,
+    0.113,
+    18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.0,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.0,
+    0.113,
+    27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.0,
+    0.113,
+    18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.0,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.0,
+    0.113,
+    27.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    18.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    21.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -24.0,
+    0.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -24.0,
+    0.113,
+    24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -12.0,
+    0.113,
+    24.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -24.0,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -27.0,
+    0.113,
+    3.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -24.5,
+    3.113,
+    -24.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -24.5,
+    3.113,
+    -19.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -24.5,
+    3.113,
+    -14.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -19.5,
+    3.113,
+    -24.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -19.5,
+    3.113,
+    -19.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.0,
+    0.113,
+    -22.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -19.5,
+    3.113,
+    -14.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.0,
+    0.113,
+    -17.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.5,
+    3.113,
+    -24.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.5,
+    3.113,
+    -19.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.0,
+    0.113,
+    -22.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.5,
+    3.113,
+    -14.5
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.25
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.0,
+    0.113,
+    -17.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.0,
+    3.113,
+    -24.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.0,
+    3.113,
+    -18.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    3.113,
+    -24.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    3.113,
+    -18.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -2.0,
+    0.113,
+    -21.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.0,
+    3.113,
+    -24.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.0,
+    3.113,
+    -18.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    2.0,
+    0.113,
+    -21.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.5,
+    3.113,
+    -21.0
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.5,
+    3.113,
+    -15.0
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.5,
+    3.113,
+    -21.0
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.5,
+    3.113,
+    -15.0
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    17.0,
+    0.113,
+    -18.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    24.5,
+    3.113,
+    -21.0
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    24.5,
+    3.113,
+    -15.0
+   ],
+   "size": [
+    1.25,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    22.0,
+    0.113,
+    -18.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.0,
+    3.113,
+    18.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.0,
+    3.113,
+    24.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    3.113,
+    18.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    3.113,
+    24.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -2.0,
+    0.113,
+    21.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.0,
+    3.113,
+    18.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.0,
+    3.113,
+    24.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    2.0,
+    0.113,
+    21.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -22.0,
+    3.113,
+    4.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -22.0,
+    3.113,
+    7.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -22.0,
+    3.113,
+    10.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.0,
+    3.113,
+    4.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.0,
+    3.113,
+    7.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -20.0,
+    0.113,
+    6.0
+   ],
+   "size": [
+    0.72,
+    1.0,
+    0.72
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -18.0,
+    3.113,
+    10.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -20.0,
+    0.113,
+    9.0
+   ],
+   "size": [
+    0.72,
+    1.0,
+    0.72
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -14.0,
+    3.113,
+    4.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -14.0,
+    3.113,
+    7.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.0,
+    0.113,
+    6.0
+   ],
+   "size": [
+    0.72,
+    1.0,
+    0.72
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -14.0,
+    3.113,
+    10.5
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.0,
+    0.113,
+    9.0
+   ],
+   "size": [
+    0.72,
+    1.0,
+    0.72
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    -13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.5,
+    3.113,
+    -13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.5,
+    3.113,
+    -13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -1.5,
+    3.113,
+    -13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.5,
+    3.113,
+    -13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.5,
+    3.113,
+    -13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.5,
+    3.113,
+    -13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    -13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.5,
+    3.113,
+    13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.5,
+    3.113,
+    13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -1.5,
+    3.113,
+    13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.5,
+    3.113,
+    13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.5,
+    3.113,
+    13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.5,
+    3.113,
+    13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    13.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    -10.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    -7.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    -4.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    -1.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    1.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    4.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    7.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    10.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    -10.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    -7.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    -4.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    -1.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    1.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    4.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    7.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    10.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    -19.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.5,
+    3.113,
+    -19.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.5,
+    3.113,
+    -19.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    -19.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -10.5,
+    3.113,
+    19.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.5,
+    3.113,
+    19.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.5,
+    3.113,
+    19.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.5,
+    3.113,
+    19.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.113,
+    -10.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.113,
+    -7.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.113,
+    -4.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.113,
+    -1.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.113,
+    1.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.113,
+    4.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.113,
+    7.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.0,
+    3.113,
+    10.5
+   ],
+   "size": [
+    0.75,
+    1.0,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    14.25,
+    3.113,
+    -9.75
+   ],
+   "size": [
+    1.125,
+    1.0,
+    1.125
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    14.25,
+    3.113,
+    -5.25
+   ],
+   "size": [
+    1.125,
+    1.0,
+    1.125
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    14.25,
+    3.113,
+    5.25
+   ],
+   "size": [
+    1.125,
+    1.0,
+    1.125
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    14.25,
+    3.113,
+    9.75
+   ],
+   "size": [
+    1.125,
+    1.0,
+    1.125
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    14.25,
+    3.113,
+    0.0
+   ],
+   "size": [
+    1.125,
+    1.0,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -26.25,
+    3.093,
+    -27.0
+   ],
+   "repeat": 10,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -27.0,
+    3.093,
+    -12.75
+   ],
+   "repeat": 10,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -26.25,
+    3.093,
+    -12.0
+   ],
+   "repeat": 10,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    3.093,
+    14.25
+   ],
+   "repeat": 28,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -5.25,
+    3.093,
+    -27.0
+   ],
+   "repeat": 8,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -6.0,
+    3.093,
+    -15.75
+   ],
+   "repeat": 8,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.0,
+    3.093,
+    -15.75
+   ],
+   "repeat": 8,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -11.25,
+    3.093,
+    -21.0
+   ],
+   "repeat": 4,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -11.25,
+    3.093,
+    -18.0
+   ],
+   "repeat": 4,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.75,
+    3.093,
+    -21.0
+   ],
+   "repeat": 4,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.75,
+    3.093,
+    -18.0
+   ],
+   "repeat": 4,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -11.25,
+    3.093,
+    -15.0
+   ],
+   "repeat": 16,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -11.25,
+    3.093,
+    15.0
+   ],
+   "repeat": 16,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    3.093,
+    14.25
+   ],
+   "repeat": 26,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.75,
+    3.093,
+    -24.0
+   ],
+   "repeat": 10,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    27.0,
+    3.093,
+    -12.75
+   ],
+   "repeat": 8,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.75,
+    3.093,
+    -12.0
+   ],
+   "repeat": 10,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    16.5,
+    3.093,
+    11.25
+   ],
+   "repeat": 16,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    19.5,
+    3.093,
+    11.25
+   ],
+   "repeat": 16,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.75,
+    3.093,
+    -3.0
+   ],
+   "repeat": 3,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.75,
+    3.093,
+    3.0
+   ],
+   "repeat": 3,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.75,
+    3.093,
+    12.0
+   ],
+   "repeat": 5,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -6.0,
+    3.093,
+    26.25
+   ],
+   "repeat": 8,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.0,
+    3.093,
+    26.25
+   ],
+   "repeat": 8,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -5.25,
+    3.093,
+    27.0
+   ],
+   "repeat": 8,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -11.25,
+    3.093,
+    18.0
+   ],
+   "repeat": 4,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -11.25,
+    3.093,
+    21.0
+   ],
+   "repeat": 4,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.75,
+    3.093,
+    18.0
+   ],
+   "repeat": 4,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    6.75,
+    3.093,
+    21.0
+   ],
+   "repeat": 4,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -12.0,
+    3.093,
+    20.25
+   ],
+   "repeat": 2,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    12.0,
+    3.093,
+    20.25
+   ],
+   "repeat": 2,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -24.0,
+    3.093,
+    11.25
+   ],
+   "repeat": 6,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -23.25,
+    3.093,
+    3.0
+   ],
+   "repeat": 8,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -23.25,
+    3.093,
+    12.0
+   ],
+   "repeat": 8,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -8.25,
+    3.093,
+    -12.28
+   ],
+   "repeat": 12,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -8.25,
+    3.093,
+    12.28
+   ],
+   "repeat": 12,
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.28,
+    3.093,
+    11.25
+   ],
+   "repeat": 16,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.28,
+    3.093,
+    11.25
+   ],
+   "repeat": 16,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.5,
+    0.5,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.1,
+    6.113,
+    -10.5
+   ],
+   "size": [
+    1.45,
+    1.6,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.1,
+    6.113,
+    -5.8
+   ],
+   "size": [
+    1.45,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.1,
+    6.113,
+    0.0
+   ],
+   "size": [
+    1.45,
+    1.6,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.1,
+    6.113,
+    5.8
+   ],
+   "size": [
+    1.45,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.1,
+    6.113,
+    10.5
+   ],
+   "size": [
+    1.45,
+    1.6,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    6.113,
+    -10.5
+   ],
+   "size": [
+    1.6,
+    1.6,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    6.113,
+    -5.8
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    0.0,
+    6.113,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    6.113,
+    5.8
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    6.113,
+    10.5
+   ],
+   "size": [
+    1.6,
+    1.6,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.1,
+    6.113,
+    -10.5
+   ],
+   "size": [
+    1.45,
+    1.6,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.1,
+    6.113,
+    -5.8
+   ],
+   "size": [
+    1.45,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.1,
+    6.113,
+    0.0
+   ],
+   "size": [
+    1.45,
+    1.6,
+    1.3
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.1,
+    6.113,
+    5.8
+   ],
+   "size": [
+    1.45,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_vault",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.1,
+    6.113,
+    10.5
+   ],
+   "size": [
+    1.45,
+    1.6,
+    0.75
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column_tall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.2,
+    0.113,
+    -9.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column_tall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.2,
+    0.113,
+    -2.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column_tall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.2,
+    0.113,
+    2.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column_tall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.2,
+    0.113,
+    9.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column_tall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.2,
+    0.113,
+    -9.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column_tall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.2,
+    0.113,
+    -2.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column_tall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.2,
+    0.113,
+    2.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_column_tall",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.2,
+    0.113,
+    9.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.875,
+    6.093,
+    -12.0
+   ],
+   "repeat": 8,
+   "size": [
+    0.75,
+    0.76,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.875,
+    6.093,
+    12.0
+   ],
+   "repeat": 8,
+   "size": [
+    0.75,
+    0.76,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    6.093,
+    10.8
+   ],
+   "repeat": 10,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.76,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    6.093,
+    10.8
+   ],
+   "repeat": 10,
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.76,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -7.5,
+    3.0,
+    -10.5
+   ],
+   "repeat": 6,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -7.5,
+    3.0,
+    10.5
+   ],
+   "repeat": 6,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    -7.5,
+    3.0,
+    -7.5
+   ],
+   "repeat2": 6,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large",
+   "pos": [
+    7.5,
+    3.0,
+    -7.5
+   ],
+   "repeat2": 6,
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    -7.5,
+    3.0,
+    -10.5
+   ],
+   "repeat": 6,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    -7.5,
+    3.0,
+    10.5
+   ],
+   "repeat": 6,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    -7.5,
+    3.0,
+    7.5
+   ],
+   "repeat2": 6,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/floor_wood_large_dark",
+   "pos": [
+    7.5,
+    3.0,
+    7.5
+   ],
+   "repeat2": 6,
+   "rot": [
+    180.0,
+    0.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#3d2a1e",
+   "locked": true,
+   "pos": [
+    -6.1,
+    2.72,
+    0.0
+   ],
+   "size": [
+    0.4,
+    0.36,
+    18.6
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3d2a1e",
+   "locked": true,
+   "pos": [
+    0.0,
+    2.72,
+    -9.1
+   ],
+   "size": [
+    11.8,
+    0.36,
+    0.4
+   ],
+   "type": "block"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.45,
+    0.0,
+    -9.3
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar_decorated",
+   "pos": [
+    -6.45,
+    0.0,
+    -3.1
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar_decorated",
+   "pos": [
+    -6.45,
+    0.0,
+    3.1
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -6.45,
+    0.0,
+    9.3
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#3d2a1e",
+   "locked": true,
+   "pos": [
+    6.1,
+    2.72,
+    0.0
+   ],
+   "size": [
+    0.4,
+    0.36,
+    18.6
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#3d2a1e",
+   "locked": true,
+   "pos": [
+    0.0,
+    2.72,
+    9.1
+   ],
+   "size": [
+    11.8,
+    0.36,
+    0.4
+   ],
+   "type": "block"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.45,
+    0.0,
+    -9.3
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar_decorated",
+   "pos": [
+    6.45,
+    0.0,
+    -3.1
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar_decorated",
+   "pos": [
+    6.45,
+    0.0,
+    3.1
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    6.45,
+    0.0,
+    9.3
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    6.2,
+    3.101,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    6.2,
+    3.101,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    6.2,
+    3.101,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    6.2,
+    3.101,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    6.2,
+    3.101,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    6.2,
+    3.101,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -6.2,
+    3.101,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -6.2,
+    3.101,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -6.2,
+    3.101,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -6.2,
+    3.101,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -6.2,
+    3.101,
+    3.7
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.46667,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -6.2,
+    3.101,
+    8.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.53333,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -4.97,
+    3.101,
+    -9.2
+   ],
+   "size": [
+    0.81667,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -2.3,
+    3.101,
+    -9.2
+   ],
+   "size": [
+    0.26667,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -4.97,
+    3.101,
+    9.2
+   ],
+   "size": [
+    0.81667,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    -1.32,
+    3.101,
+    9.2
+   ],
+   "size": [
+    0.88,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    4.97,
+    3.101,
+    -9.2
+   ],
+   "size": [
+    0.81667,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    2.3,
+    3.101,
+    -9.2
+   ],
+   "size": [
+    0.26667,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    4.97,
+    3.101,
+    9.2
+   ],
+   "size": [
+    0.81667,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrier",
+   "pos": [
+    1.32,
+    3.101,
+    9.2
+   ],
+   "size": [
+    0.88,
+    1.0,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/column",
+   "pos": [
+    -6.2,
+    3.101,
+    -9.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/column",
+   "pos": [
+    -6.2,
+    3.101,
+    9.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/column",
+   "pos": [
+    6.2,
+    3.101,
+    -9.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/column",
+   "pos": [
+    6.2,
+    3.101,
+    9.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/column",
+   "pos": [
+    -6.2,
+    3.101,
+    4.4
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/column",
+   "pos": [
+    -6.2,
+    3.101,
+    7.4
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_stair",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.113,
+    -6.25
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/stairs_narrow",
+   "pos": [
+    -4.5,
+    0.113,
+    5.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    3.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    -4.5,
+    3.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    -2.25,
+    3.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_half",
+   "pos": [
+    2.25,
+    3.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    4.5,
+    3.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    3.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -7.5,
+    3.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    -4.5,
+    3.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_arched",
+   "pos": [
+    -1.5,
+    3.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_arched",
+   "pos": [
+    1.5,
+    3.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    4.5,
+    3.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    7.5,
+    3.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    3.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    3.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    -9.0,
+    3.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    3.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    3.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    -9.0,
+    3.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    3.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    -9.0,
+    3.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    3.113,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    3.113,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    9.0,
+    3.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    3.113,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    3.113,
+    1.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall_archedwindow_gated",
+   "pos": [
+    9.0,
+    3.113,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    3.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    9.0,
+    3.113,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#4a423c",
+   "locked": true,
+   "pos": [
+    0.0,
+    3.113,
+    -12.0
+   ],
+   "size": [
+    17.6,
+    0.14,
+    0.3
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#4a423c",
+   "locked": true,
+   "pos": [
+    0.0,
+    3.113,
+    12.0
+   ],
+   "size": [
+    17.6,
+    0.14,
+    0.3
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#4a423c",
+   "locked": true,
+   "pos": [
+    -9.0,
+    3.113,
+    0.0
+   ],
+   "size": [
+    0.3,
+    0.14,
+    23.6
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#4a423c",
+   "locked": true,
+   "pos": [
+    9.0,
+    3.113,
+    0.0
+   ],
+   "size": [
+    0.3,
+    0.14,
+    23.6
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "uc_door_arch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    3.113,
+    -11.65
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/wall",
+   "pos": [
+    0.0,
+    3.113,
+    -12.26
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "type": "model"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    -4.5,
+    4.62,
+    -12.12
+   ],
+   "size": [
+    2.4,
+    2.4,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    -4.5,
+    4.9,
+    -10.302
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    4.5,
+    4.62,
+    -12.12
+   ],
+   "size": [
+    2.4,
+    2.4,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    4.5,
+    4.9,
+    -10.302
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    -4.5,
+    4.62,
+    12.12
+   ],
+   "size": [
+    2.4,
+    2.4,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    -4.5,
+    4.9,
+    10.302
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    4.5,
+    4.62,
+    12.12
+   ],
+   "size": [
+    2.4,
+    2.4,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    4.5,
+    4.9,
+    10.302
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    -9.12,
+    4.62,
+    -4.5
+   ],
+   "size": [
+    0.05,
+    2.4,
+    2.4
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    -7.296,
+    4.9,
+    -4.5
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    -9.12,
+    4.62,
+    4.5
+   ],
+   "size": [
+    0.05,
+    2.4,
+    2.4
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    -7.296,
+    4.9,
+    4.5
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    9.12,
+    4.62,
+    -4.5
+   ],
+   "size": [
+    0.05,
+    2.4,
+    2.4
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    7.296,
+    4.9,
+    -4.5
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    9.12,
+    4.62,
+    4.5
+   ],
+   "size": [
+    0.05,
+    2.4,
+    2.4
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.3,
+   "locked": true,
+   "pos": [
+    7.296,
+    4.9,
+    4.5
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -9.0,
+    3.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    9.0,
+    3.113,
+    -12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    -9.0,
+    3.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/pillar",
+   "pos": [
+    9.0,
+    3.113,
+    12.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    5.463,
+    -5.8
+   ],
+   "size": [
+    2.1,
+    2.1,
+    2.1
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffa450",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.7,
+    -5.8
+   ],
+   "range": 14.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    5.463,
+    0.0
+   ],
+   "size": [
+    2.1,
+    2.1,
+    2.1
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffa450",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.7,
+    0.0
+   ],
+   "range": 14.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_chandelier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    5.463,
+    5.8
+   ],
+   "size": [
+    2.1,
+    2.1,
+    2.1
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ffa450",
+   "energy": 2.6,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.7,
+    5.8
+   ],
+   "range": 14.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb060",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    -7.4,
+    5.0,
+    -7.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb060",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    7.4,
+    5.0,
+    -7.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb060",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    -7.4,
+    5.0,
+    6.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb060",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    7.4,
+    5.0,
+    6.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb060",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    2.0,
+    5.0,
+    10.4
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_shield_red",
+   "pos": [
+    -2.35,
+    3.513,
+    -11.5
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_thin_red",
+   "pos": [
+    -5.8,
+    0.733,
+    -6.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_shield_red",
+   "pos": [
+    2.35,
+    3.513,
+    -11.5
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_thin_red",
+   "pos": [
+    5.8,
+    0.733,
+    -6.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_thin_red",
+   "pos": [
+    5.8,
+    0.733,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_thin_red",
+   "pos": [
+    5.8,
+    0.733,
+    6.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    0.0,
+    3.113,
+    -10.35
+   ],
+   "prop": "med_throne",
+   "type": "prop"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -1.9,
+    3.113,
+    -10.6
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -1.9,
+    4.9,
+    -10.2
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    1.9,
+    3.113,
+    -10.6
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    1.9,
+    4.9,
+    -10.2
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.113,
+    -2.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.113,
+    1.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.113,
+    4.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    0.113,
+    7.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_runner",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    0.0,
+    0.113,
+    10.0
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_long_decorated_A",
+   "pos": [
+    -4.9,
+    0.113,
+    -1.5
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_long_tablecloth_decorated_A",
+   "pos": [
+    -4.9,
+    0.113,
+    1.5
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -3.75,
+    0.113,
+    -0.7
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.75,
+    0.113,
+    0.8
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -6.05,
+    0.113,
+    -1.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_long_decorated_C",
+   "pos": [
+    4.9,
+    0.113,
+    -1.5
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_long_tablecloth_decorated_A",
+   "pos": [
+    4.9,
+    0.113,
+    1.5
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    3.75,
+    0.113,
+    -0.7
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.75,
+    0.113,
+    0.8
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.05,
+    0.113,
+    -1.4
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.05,
+    0.113,
+    1.2
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    155.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.9,
+    0.883,
+    0.2
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    254.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.7,
+    0.113,
+    6.4
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    4.7,
+    1.9,
+    6.4
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -4.3,
+    0.113,
+    -6.4
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -4.3,
+    1.9,
+    -6.4
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.3,
+    0.113,
+    -6.4
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    4.3,
+    1.9,
+    -6.4
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "uc_hearth",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.0,
+    0.113,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff8c3d",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -6.7,
+    1.3,
+    0.0
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.6,
+    1.713,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -7.85,
+    2.713,
+    -10.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    8.6,
+    1.713,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    7.85,
+    2.713,
+    -4.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    8.6,
+    1.713,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    7.85,
+    2.713,
+    4.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    6.0,
+    1.713,
+    11.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    6.0,
+    2.713,
+    10.85
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -6.0,
+    1.713,
+    11.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.7,
+   "locked": true,
+   "pos": [
+    -6.0,
+    2.713,
+    10.85
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "uc_niche",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -2.45,
+    1.413,
+    -11.62
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_niche",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    2.45,
+    1.413,
+    -11.62
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    3.75,
+    0.113,
+    -4.55
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    324.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.65,
+    0.113,
+    -4.2
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    241.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.3,
+    0.113,
+    -4.5
+   ],
+   "prop": "dungeon/keg",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.6,
+    0.113,
+    -10.6
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    288.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.9,
+    0.113,
+    -10.6
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    272.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.7,
+    0.113,
+    2.6
+   ],
+   "prop": "medieval/weaponrack",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.7,
+    0.113,
+    0.2
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.45,
+    0.113,
+    2.9
+   ],
+   "prop": "dungeon/table_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.45,
+    0.883,
+    2.9
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    17.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.8,
+    0.113,
+    -2.6
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    70.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.6,
+    0.113,
+    10.6
+   ],
+   "prop": "dungeon/box_large",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.6,
+    0.113,
+    11.0
+   ],
+   "prop": "dungeon/shelves",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -8.6,
+    4.413,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -7.85,
+    5.413,
+    0.0
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    8.6,
+    4.413,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    7.85,
+    5.413,
+    0.0
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    0.0,
+    4.413,
+    11.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    0.0,
+    5.413,
+    10.85
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -4.6,
+    3.113,
+    10.9
+   ],
+   "prop": "bookcase_tall_hell",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.2,
+    3.113,
+    10.5
+   ],
+   "prop": "rocking_chair",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.7,
+    3.113,
+    -10.3
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.7,
+    3.113,
+    -10.6
+   ],
+   "prop": "med_candles",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.7,
+    3.113,
+    -3.0
+   ],
+   "prop": "dungeon/trunk_medium_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.8,
+    3.113,
+    -3.2
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.8,
+    3.113,
+    3.4
+   ],
+   "prop": "dungeon/table_small",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.9,
+    3.113,
+    3.4
+   ],
+   "prop": "painting",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.5,
+    1.813,
+    -14.6
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -7.5,
+    2.813,
+    -13.85
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.5,
+    1.813,
+    -12.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    7.5,
+    2.813,
+    -13.15
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.6,
+    1.813,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -10.85,
+    2.813,
+    -4.5
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.4,
+    1.813,
+    6.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -10.15,
+    2.813,
+    6.0
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.6,
+    1.813,
+    -7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    10.85,
+    2.813,
+    -7.5
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.4,
+    1.813,
+    9.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    10.15,
+    2.813,
+    9.0
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -7.5,
+    1.813,
+    12.4
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -7.5,
+    2.813,
+    13.15
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    7.5,
+    1.813,
+    14.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    7.5,
+    2.813,
+    13.85
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    11.6,
+    1.813,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    10.85,
+    2.813,
+    7.5
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -11.6,
+    1.813,
+    -10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -10.85,
+    2.813,
+    -10.5
+   ],
+   "range": 7.5,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -8.6,
+    0.113,
+    -13.75
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.4,
+    0.113,
+    -13.8
+   ],
+   "prop": "dungeon/trunk_small_A",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -10.75,
+    0.113,
+    -1.0
+   ],
+   "prop": "dungeon/box_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    10.15,
+    0.113,
+    -9.4
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.6,
+    0.113,
+    13.1
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    310.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_patternA_red",
+   "pos": [
+    0.0,
+    0.613,
+    -12.42
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_patternA_red",
+   "pos": [
+    -9.42,
+    0.613,
+    -10.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_patternA_red",
+   "pos": [
+    9.42,
+    0.613,
+    10.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/keg_decorated",
+   "pos": [
+    -24.4,
+    0.113,
+    -25.7
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/keg_decorated",
+   "pos": [
+    -21.6,
+    0.113,
+    -25.7
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/keg_decorated",
+   "pos": [
+    -18.8,
+    0.113,
+    -25.7
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/keg_decorated",
+   "pos": [
+    -25.7,
+    0.113,
+    -20.2
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/keg_decorated",
+   "pos": [
+    -25.7,
+    0.113,
+    -17.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrel_large_decorated",
+   "pos": [
+    -13.6,
+    0.113,
+    -25.4
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -19.2,
+    0.113,
+    -20.75
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -19.8,
+    0.113,
+    -20.75
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -19.2,
+    0.113,
+    -18.25
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -19.8,
+    0.113,
+    -18.25
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.68,
+    0.113,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -12.68,
+    0.113,
+    -22.7
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_wine_rack",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -14.6,
+    0.113,
+    -12.68
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    -15.6,
+    0.113,
+    -25.4
+   ],
+   "prop": "dungeon/keg",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.4,
+    0.113,
+    -23.4
+   ],
+   "prop": "dungeon/keg",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.4,
+    0.113,
+    -19.0
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    137.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.3,
+    0.113,
+    -14.0
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    14.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.2,
+    0.113,
+    -15.3
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    132.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.6,
+    0.113,
+    -13.7
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    157.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.0,
+    0.113,
+    -22.6
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    208.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.9,
+    0.113,
+    -14.6
+   ],
+   "prop": "dungeon/table_medium",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.2,
+    0.883,
+    -14.4
+   ],
+   "prop": "dungeon/bottle_A_green",
+   "rot": [
+    0.0,
+    189.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.5,
+    0.883,
+    -14.9
+   ],
+   "prop": "dungeon/bottle_C_brown",
+   "rot": [
+    0.0,
+    299.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.5,
+    1.863,
+    -12.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -22.5,
+    2.863,
+    -13.15
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.6,
+    1.863,
+    -21.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -25.85,
+    2.863,
+    -21.5
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.4,
+    1.863,
+    -24.9
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -13.15,
+    2.863,
+    -24.9
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.4,
+    1.863,
+    -26.6
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -17.4,
+    2.863,
+    -25.85
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -24.5,
+    2.6,
+    -24.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -14.5,
+    2.6,
+    -20.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -22.0,
+    2.6,
+    -15.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    -18.0,
+    2.6,
+    -19.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -9.6,
+    0.113,
+    -19.5
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    181.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    -8.5,
+    1.8,
+    -19.5
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/coin_hoard",
+   "pos": [
+    -2.6,
+    0.113,
+    -24.1
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/coin_heap",
+   "pos": [
+    4.1,
+    0.113,
+    -25.2
+   ],
+   "rot": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/coin_heap",
+   "pos": [
+    -3.9,
+    0.113,
+    -17.1
+   ],
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/coin_stack_large",
+   "pos": [
+    3.7,
+    0.113,
+    -20.1
+   ],
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/coin_stack_medium",
+   "pos": [
+    0.9,
+    0.113,
+    -20.3
+   ],
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/coin_stack_medium",
+   "pos": [
+    -2.7,
+    0.113,
+    -19.9
+   ],
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/coin_stack_small",
+   "pos": [
+    2.9,
+    0.113,
+    -18.7
+   ],
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/sword_shield_gold",
+   "pos": [
+    1.5,
+    1.813,
+    -26.6
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/sword_shield_gold",
+   "pos": [
+    3.9,
+    1.813,
+    -26.6
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    1.9,
+    0.113,
+    -25.4
+   ],
+   "prop": "dungeon/chest_gold",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.6,
+    0.113,
+    -22.0
+   ],
+   "prop": "dungeon/chest_gold",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.5,
+    0.113,
+    -16.5
+   ],
+   "prop": "dungeon/chest",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.113,
+    -20.6
+   ],
+   "prop": "dungeon/chest_gold",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.5,
+    0.113,
+    -18.0
+   ],
+   "prop": "weapon_shield_heater",
+   "rot": [
+    0.0,
+    344.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.4,
+    0.113,
+    -16.4
+   ],
+   "prop": "dungeon/trunk_large_C",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.0,
+    0.113,
+    -18.9
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    222.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -0.4,
+    0.113,
+    -17.4
+   ],
+   "prop": "weapon_angel_sword",
+   "rot": [
+    0.0,
+    195.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.0,
+    1.863,
+    -26.6
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -3.0,
+    2.863,
+    -25.85
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.6,
+    1.863,
+    -24.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    4.85,
+    2.863,
+    -24.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.6,
+    1.863,
+    -22.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -4.85,
+    2.863,
+    -22.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    4.6,
+    1.863,
+    -15.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    4.6,
+    2.863,
+    -16.15
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffcf5a",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    0.0,
+    2.3,
+    -22.0
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.0,
+    1.813,
+    -20.6
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    9.0,
+    2.813,
+    -19.85
+   ],
+   "range": 6.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_long",
+   "pos": [
+    19.5,
+    0.113,
+    -17.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/crates_stacked",
+   "pos": [
+    13.8,
+    0.113,
+    -22.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrel_small_stack",
+   "pos": [
+    23.4,
+    0.113,
+    -22.9
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_medium_broken",
+   "pos": [
+    14.4,
+    0.113,
+    -18.0
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    18.9,
+    0.883,
+    -17.8
+   ],
+   "prop": "dungeon/plate_food_B",
+   "rot": [
+    0.0,
+    144.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.2,
+    0.883,
+    -18.1
+   ],
+   "prop": "med_tankard",
+   "rot": [
+    0.0,
+    137.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.6,
+    0.113,
+    -16.6
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.4,
+    0.113,
+    -16.6
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.7,
+    0.113,
+    -19.2
+   ],
+   "prop": "dungeon/chair",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.5,
+    0.113,
+    -19.2
+   ],
+   "prop": "dungeon/chair",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    18.0,
+    0.113,
+    -22.9
+   ],
+   "prop": "weaponrack_armed",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.7,
+    0.113,
+    -20.4
+   ],
+   "prop": "weaponrack_armed",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.7,
+    0.113,
+    -17.0
+   ],
+   "prop": "medieval/weaponrack",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.9,
+    0.113,
+    -22.9
+   ],
+   "prop": "weaponrack_armed",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.6,
+    0.113,
+    -14.4
+   ],
+   "prop": "med_dummy",
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.4,
+    0.113,
+    -13.6
+   ],
+   "prop": "medieval/target",
+   "rot": [
+    0.0,
+    330.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    0.113,
+    -13.7
+   ],
+   "prop": "weapon_quiver",
+   "rot": [
+    0.0,
+    243.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.4,
+    0.113,
+    -22.4
+   ],
+   "prop": "dungeon/barrel_large",
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/sword_shield",
+   "pos": [
+    21.0,
+    1.913,
+    -12.42
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.5,
+    1.863,
+    -23.6
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    16.5,
+    2.863,
+    -22.85
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.6,
+    1.863,
+    -18.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    25.85,
+    2.863,
+    -18.6
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.4,
+    1.863,
+    -16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    13.15,
+    2.863,
+    -16.5
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    22.6,
+    1.863,
+    -12.4
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    22.6,
+    2.863,
+    -13.15
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 1.6,
+   "locked": true,
+   "pos": [
+    19.5,
+    2.4,
+    -18.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    16.5,
+    1.6,
+    -24.13
+   ],
+   "size": [
+    2.4,
+    2.4,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    16.5,
+    2.2,
+    -23.0
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "color": "#1c2f6e",
+   "locked": true,
+   "pos": [
+    22.5,
+    1.6,
+    -24.13
+   ],
+   "size": [
+    2.4,
+    2.4,
+    0.05
+   ],
+   "type": "block"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.2,
+   "locked": true,
+   "pos": [
+    22.5,
+    2.2,
+    -23.0
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_frame",
+   "pos": [
+    21.25,
+    0.113,
+    -9.95
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_floor",
+   "pos": [
+    21.25,
+    0.113,
+    -2.05
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    21.25,
+    0.113,
+    2.05
+   ],
+   "prop": "dungeon/bed_frame",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_floor",
+   "pos": [
+    21.25,
+    0.113,
+    3.95
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_frame",
+   "pos": [
+    21.25,
+    0.113,
+    9.95
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    22.9,
+    0.113,
+    -11.1
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    116.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.5,
+    0.113,
+    -8.1
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    340.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.8,
+    0.113,
+    -5.0
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    292.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.5,
+    0.113,
+    -0.85
+   ],
+   "prop": "dungeon/box_small",
+   "rot": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.9,
+    0.113,
+    0.9
+   ],
+   "prop": "halloween/ribcage",
+   "rot": [
+    0.0,
+    221.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.9,
+    0.113,
+    5.0
+   ],
+   "prop": "halloween/bone_C",
+   "rot": [
+    0.0,
+    332.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    20.5,
+    0.113,
+    8.2
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    36.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    22.9,
+    0.113,
+    11.0
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    116.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "pillory_cage",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    14.0,
+    0.113,
+    -9.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "stocks",
+   "locked": true,
+   "look": 3,
+   "pos": [
+    14.2,
+    0.113,
+    9.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "pos": [
+    13.7,
+    0.113,
+    -5.6
+   ],
+   "prop": "med_cage",
+   "rot": [
+    0.0,
+    211.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.2,
+    0.113,
+    11.0
+   ],
+   "prop": "tool_tongs_rack",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_medium",
+   "pos": [
+    14.2,
+    0.113,
+    1.4
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    13.1,
+    0.113,
+    0.5
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    14.2,
+    0.883,
+    1.4
+   ],
+   "prop": "dungeon/keyring",
+   "rot": [
+    0.0,
+    31.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.4,
+    0.113,
+    -1.9
+   ],
+   "prop": "dungeon/trunk_medium_C",
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.93,
+    1.863,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    18.18,
+    2.863,
+    0.0
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.9,
+    1.863,
+    -4.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    17.65,
+    2.863,
+    -4.6
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    16.9,
+    1.863,
+    4.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    17.65,
+    2.863,
+    4.6
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.93,
+    1.863,
+    9.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    18.18,
+    2.863,
+    9.0
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    18.93,
+    1.863,
+    -9.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    18.18,
+    2.863,
+    -9.0
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.4,
+    1.863,
+    -6.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    13.15,
+    2.863,
+    -6.0
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.4,
+    1.863,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    13.15,
+    2.863,
+    7.5
+   ],
+   "range": 6.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    22.0,
+    2.4,
+    -9.0
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    22.0,
+    2.4,
+    -3.0
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    22.0,
+    2.4,
+    3.0
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#5f86ff",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    22.0,
+    2.4,
+    9.0
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_frame",
+   "pos": [
+    15.4,
+    0.113,
+    19.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_frame",
+   "pos": [
+    18.4,
+    0.113,
+    19.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_decorated",
+   "pos": [
+    21.4,
+    0.113,
+    19.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_frame",
+   "pos": [
+    24.4,
+    0.113,
+    19.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/bed_frame",
+   "pos": [
+    22.6,
+    0.113,
+    14.1
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    14.2,
+    0.113,
+    14.3
+   ],
+   "prop": "dungeon/bed_frame",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.9,
+    0.113,
+    19.7
+   ],
+   "prop": "dungeon/trunk_large_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.0,
+    0.113,
+    19.7
+   ],
+   "prop": "dungeon/trunk_large_B",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.8,
+    0.113,
+    19.8
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_medium_tablecloth",
+   "pos": [
+    18.4,
+    0.113,
+    15.6
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    18.4,
+    0.883,
+    15.6
+   ],
+   "prop": "dungeon/candle_triple",
+   "rot": [
+    0.0,
+    5.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    17.1,
+    0.113,
+    15.9
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    19.7,
+    0.113,
+    15.2
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.65,
+    0.113,
+    13.6
+   ],
+   "prop": "dungeon/table_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    23.65,
+    0.883,
+    13.6
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    171.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "furniture/rug_rectangle_B",
+   "pos": [
+    21.2,
+    0.113,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.3,
+    1.0,
+    1.3
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    19.9,
+    1.863,
+    20.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.3,
+   "locked": true,
+   "pos": [
+    19.9,
+    2.863,
+    19.85
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.6,
+    1.863,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.3,
+   "locked": true,
+   "pos": [
+    25.85,
+    2.863,
+    16.5
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    12.4,
+    1.863,
+    16.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.3,
+   "locked": true,
+   "pos": [
+    13.15,
+    2.863,
+    16.5
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    21.0,
+    1.863,
+    12.4
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.3,
+   "locked": true,
+   "pos": [
+    21.0,
+    2.863,
+    13.15
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    18.4,
+    2.2,
+    15.6
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.6,
+    0.113,
+    25.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -3.6,
+    2.0,
+    25.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.6,
+    0.113,
+    25.2
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    3.6,
+    2.0,
+    25.0
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "pos": [
+    0.0,
+    0.233,
+    24.3
+   ],
+   "type": "angel_spawn"
+  },
+  {
+   "locked": true,
+   "pos": [
+    0.0,
+    0.233,
+    -18.2
+   ],
+   "type": "demon_spawn"
+  },
+  {
+   "pos": [
+    -4.8,
+    0.113,
+    16.4
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    124.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.6,
+    0.113,
+    23.6
+   ],
+   "prop": "med_handcart",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -5.6,
+    1.863,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -4.85,
+    2.863,
+    22.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    5.6,
+    1.863,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    4.85,
+    2.863,
+    22.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -3.2,
+    1.863,
+    15.4
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -3.2,
+    2.863,
+    16.15
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    3.2,
+    1.863,
+    15.4
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    3.2,
+    2.863,
+    16.15
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -9.0,
+    1.863,
+    18.4
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -9.0,
+    2.863,
+    19.15
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    9.0,
+    1.863,
+    20.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    9.0,
+    2.863,
+    19.85
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/banner_patternB_red",
+   "pos": [
+    0.0,
+    0.663,
+    26.55
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -8.0,
+    0.113,
+    19.85
+   ],
+   "prop": "dungeon/box_small",
+   "type": "prop"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/crates_stacked",
+   "pos": [
+    -22.3,
+    0.113,
+    22.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/box_stacked",
+   "pos": [
+    -21.6,
+    0.113,
+    14.4
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/shelves",
+   "pos": [
+    -18.0,
+    0.113,
+    17.4
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/shelves",
+   "pos": [
+    -18.0,
+    0.113,
+    17.9
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrel_small_stack",
+   "pos": [
+    -14.2,
+    0.113,
+    22.6
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -20.2,
+    0.113,
+    22.0
+   ],
+   "prop": "dungeon/box_large",
+   "rot": [
+    0.0,
+    291.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.4,
+    0.113,
+    19.0
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    16.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    0.113,
+    18.3
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    110.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.9,
+    0.113,
+    13.9
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    114.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.6,
+    0.113,
+    17.5
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    77.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.4,
+    0.113,
+    22.2
+   ],
+   "prop": "hay",
+   "rot": [
+    0.0,
+    169.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.3,
+    0.113,
+    16.9
+   ],
+   "prop": "med_rope",
+   "rot": [
+    0.0,
+    347.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -19.2,
+    0.113,
+    20.3
+   ],
+   "prop": "restaurant/crate_potatoes",
+   "rot": [
+    0.0,
+    48.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -18.0,
+    1.863,
+    12.4
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -18.0,
+    2.863,
+    13.15
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.6,
+    1.863,
+    16.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -22.85,
+    2.863,
+    16.6
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -16.4,
+    1.863,
+    23.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -16.4,
+    2.863,
+    22.85
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.4,
+    1.863,
+    22.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -13.15,
+    2.863,
+    22.5
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 2.2,
+   "locked": true,
+   "pos": [
+    -18.0,
+    2.3,
+    19.8
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -18.0,
+    2.3,
+    15.2
+   ],
+   "range": 8.0,
+   "type": "light"
+  },
+  {
+   "color": "#4a1016",
+   "locked": true,
+   "model": "furniture/rug_rectangle_A",
+   "pos": [
+    -18.6,
+    0.113,
+    7.5
+   ],
+   "size": [
+    2.0,
+    1.0,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "wayside_shrine",
+   "locked": true,
+   "look": 2,
+   "pos": [
+    -22.6,
+    0.113,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.4,
+    0.113,
+    5.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff6a30",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -22.2,
+    2.0,
+    5.0
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "hell_brazier",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -22.4,
+    0.113,
+    10.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff6a30",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -22.2,
+    2.0,
+    10.0
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -18.1,
+    0.113,
+    5.7
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.4,
+    0.113,
+    5.7
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.1,
+    0.113,
+    9.3
+   ],
+   "prop": "halloween/bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.4,
+    0.113,
+    9.3
+   ],
+   "prop": "bench",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.9,
+    0.113,
+    5.2
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    80.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.8,
+    0.113,
+    9.9
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    57.2,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.0,
+    0.113,
+    10.9
+   ],
+   "prop": "bookshelf_low_hell",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.113,
+    7.5
+   ],
+   "prop": "med_lectern",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.0,
+    1.863,
+    3.4
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -14.0,
+    2.863,
+    4.15
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.4,
+    1.863,
+    7.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.8,
+   "locked": true,
+   "pos": [
+    -13.15,
+    2.863,
+    7.5
+   ],
+   "range": 7.0,
+   "type": "light"
+  },
+  {
+   "color": "#5a1420",
+   "locked": true,
+   "pos": [
+    -24.13,
+    1.6,
+    7.5
+   ],
+   "size": [
+    0.05,
+    2.4,
+    2.4
+   ],
+   "type": "block"
+  },
+  {
+   "kind": "uc_niche",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -23.6,
+    1.463,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "uc_niche",
+   "locked": true,
+   "look": 1,
+   "pos": [
+    -23.6,
+    1.463,
+    10.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff3a30",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    -23.2,
+    2.4,
+    7.5
+   ],
+   "range": 5.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "medieval/resource_lumber",
+   "pos": [
+    -25.2,
+    0.113,
+    -8.9
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    0.6,
+    0.8,
+    0.8
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrel_large",
+   "pos": [
+    -13.7,
+    0.113,
+    -8.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/barrel_small_stack",
+   "pos": [
+    -14.0,
+    0.113,
+    1.8
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_medium_decorated_A",
+   "pos": [
+    -16.6,
+    0.113,
+    -4.6
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "uc_hearth",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.0,
+    0.113,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff8c3d",
+   "energy": 2.4,
+   "locked": true,
+   "pos": [
+    -24.7,
+    1.3,
+    -4.5
+   ],
+   "range": 11.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_long_decorated_C",
+   "pos": [
+    -20.6,
+    0.113,
+    -6.4
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_long",
+   "pos": [
+    -20.6,
+    0.113,
+    -2.2
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/table_medium",
+   "pos": [
+    -13.9,
+    0.113,
+    -1.9
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    -24.6,
+    0.113,
+    -2.6
+   ],
+   "prop": "med_cauldron",
+   "rot": [
+    0.0,
+    344.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -24.7,
+    0.113,
+    -6.8
+   ],
+   "prop": "restaurant/pot_large",
+   "rot": [
+    0.0,
+    118.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.883,
+    -2.9
+   ],
+   "prop": "restaurant/food_ingredient_ham",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.6,
+    0.883,
+    -1.4
+   ],
+   "prop": "bread_basket",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -13.9,
+    0.883,
+    -1.9
+   ],
+   "prop": "dungeon/plate_stack",
+   "rot": [
+    0.0,
+    35.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.0,
+    0.113,
+    -11.0
+   ],
+   "prop": "dungeon/shelves",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.0,
+    0.113,
+    -11.0
+   ],
+   "prop": "dungeon/shelves",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.0,
+    0.113,
+    -10.4
+   ],
+   "prop": "restaurant/crate_carrots",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.0,
+    0.113,
+    1.4
+   ],
+   "prop": "restaurant/crate_cheese",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -25.4,
+    0.113,
+    1.4
+   ],
+   "prop": "restaurant/crate_onions",
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.2,
+    0.113,
+    1.8
+   ],
+   "prop": "med_churn",
+   "rot": [
+    0.0,
+    113.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.6,
+    0.113,
+    1.9
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    19.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -22.9,
+    0.113,
+    -10.7
+   ],
+   "prop": "dungeon/barrel_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -17.2,
+    0.113,
+    -7.9
+   ],
+   "prop": "med_apples",
+   "rot": [
+    0.0,
+    315.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "hook_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.62,
+    2.013,
+    -7.6
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "hook_rail",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -26.62,
+    2.013,
+    -1.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "size": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -17.8,
+    1.863,
+    2.6
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -17.8,
+    2.863,
+    1.85
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -12.4,
+    1.863,
+    -4.5
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -13.15,
+    2.863,
+    -4.5
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -21.0,
+    1.863,
+    -11.6
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -21.0,
+    2.863,
+    -10.85
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    -14.8,
+    1.863,
+    -11.6
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 2.1,
+   "locked": true,
+   "pos": [
+    -14.8,
+    2.863,
+    -10.85
+   ],
+   "range": 8.5,
+   "type": "light"
+  },
+  {
+   "always": true,
+   "color": "#ffb468",
+   "energy": 2.0,
+   "locked": true,
+   "pos": [
+    -18.5,
+    2.4,
+    -4.5
+   ],
+   "range": 9.0,
+   "type": "light"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/rubble_half",
+   "pos": [
+    26.2,
+    0.113,
+    -9.3
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "model"
+  },
+  {
+   "locked": true,
+   "model": "dungeon/rubble_stone",
+   "pos": [
+    26.4,
+    0.113,
+    9.2
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    0.7,
+    0.6,
+    0.6
+   ],
+   "type": "model"
+  },
+  {
+   "pos": [
+    25.0,
+    0.163,
+    -8.6
+   ],
+   "prop": "tool_pickaxe_medieval",
+   "rot": [
+    0.0,
+    45.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.9,
+    0.113,
+    -5.0
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    359.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.1,
+    0.113,
+    -4.9
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    43.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.1,
+    0.113,
+    1.0
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    258.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.9,
+    0.113,
+    2.2
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    322.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.0,
+    0.113,
+    4.9
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    252.6,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.9,
+    0.113,
+    6.8
+   ],
+   "prop": "med_rope",
+   "rot": [
+    0.0,
+    25.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.6,
+    1.713,
+    -8.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    25.85,
+    2.713,
+    -8.4
+   ],
+   "range": 5.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.6,
+    1.713,
+    -1.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    25.85,
+    2.713,
+    -1.6
+   ],
+   "range": 5.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.6,
+    1.713,
+    4.4
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    25.85,
+    2.713,
+    4.4
+   ],
+   "range": 5.5,
+   "type": "light"
+  },
+  {
+   "kind": "sconce_medieval_torch",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    26.6,
+    1.713,
+    10.6
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "size": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "type": "building"
+  },
+  {
+   "always": true,
+   "color": "#ff9a45",
+   "energy": 1.5,
+   "locked": true,
+   "pos": [
+    25.85,
+    2.713,
+    10.6
+   ],
+   "range": 5.5,
+   "type": "light"
+  },
+  {
+   "pos": [
+    -1.9,
+    0.113,
+    -12.95
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    257.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.6,
+    0.113,
+    -14.15
+   ],
+   "prop": "dungeon/box_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    11.1,
+    0.113,
+    4.6
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    143.7,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -11.15,
+    0.113,
+    1.4
+   ],
+   "prop": "dungeon/trunk_medium_A",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.95,
+    0.113,
+    -7.4
+   ],
+   "prop": "crate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.4,
+    0.113,
+    14.2
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    135.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -9.95,
+    0.113,
+    1.8
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    132.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.0,
+    0.113,
+    12.8
+   ],
+   "prop": "dungeon/trunk_small_B",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.8,
+    0.113,
+    16.2
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    285.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -5.1,
+    0.113,
+    17.2
+   ],
+   "prop": "med_sack",
+   "rot": [
+    0.0,
+    296.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.9,
+    0.113,
+    23.4
+   ],
+   "prop": "crate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -23.4,
+    0.113,
+    -19.4
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    70.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.6,
+    0.113,
+    -20.6
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    64.3,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    25.7,
+    0.113,
+    -14.9
+   ],
+   "prop": "dungeon/trunk_large_B",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    24.0,
+    0.113,
+    -18.4
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    178.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.0,
+    0.113,
+    -20.6
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    121.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -20.4,
+    0.113,
+    16.2
+   ],
+   "prop": "dungeon/box_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -16.9,
+    0.113,
+    20.3
+   ],
+   "prop": "crate",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -14.0,
+    0.113,
+    16.4
+   ],
+   "prop": "dungeon/barrel_large",
+   "rot": [
+    0.0,
+    265.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -21.6,
+    0.113,
+    10.9
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    269.8,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -18.0,
+    0.113,
+    10.6
+   ],
+   "prop": "halloween/coffin",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    21.0,
+    0.113,
+    14.0
+   ],
+   "prop": "dungeon/stool",
+   "rot": [
+    0.0,
+    332.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    26.0,
+    0.113,
+    20.0
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    154.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.2,
+    0.113,
+    17.2
+   ],
+   "prop": "dungeon/box_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.2,
+    0.113,
+    11.0
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    179.1,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.1,
+    0.113,
+    -7.5
+   ],
+   "prop": "dungeon/barrel_small",
+   "rot": [
+    0.0,
+    284.4,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.4,
+    0.113,
+    -10.9
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    18.9,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -15.4,
+    0.113,
+    -9.0
+   ],
+   "prop": "restaurant/crate_tomatoes",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.7,
+    3.113,
+    7.3
+   ],
+   "prop": "dungeon/chair",
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.8,
+    3.113,
+    9.9
+   ],
+   "prop": "dungeon/box_small",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.8,
+    3.113,
+    10.8
+   ],
+   "prop": "med_candles",
+   "rot": [
+    0.0,
+    21.5,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.3,
+    3.113,
+    -11.0
+   ],
+   "prop": "dungeon/trunk_medium_C",
+   "type": "prop"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    0.0,
+    2.31,
+    -27.75
+   ],
+   "size": [
+    57.0,
+    4.62,
+    1.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    -27.75,
+    2.31,
+    0.75
+   ],
+   "size": [
+    1.5,
+    4.62,
+    55.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    -9.0,
+    2.31,
+    -24.0
+   ],
+   "size": [
+    6.0,
+    4.62,
+    6.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    17.25,
+    2.31,
+    -25.5
+   ],
+   "size": [
+    22.5,
+    4.62,
+    3.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    9.0,
+    2.31,
+    -22.5
+   ],
+   "size": [
+    6.0,
+    4.62,
+    3.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    27.75,
+    2.31,
+    2.25
+   ],
+   "size": [
+    1.5,
+    4.62,
+    52.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    -9.0,
+    2.31,
+    -16.5
+   ],
+   "size": [
+    6.0,
+    4.62,
+    3.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    9.0,
+    2.31,
+    -16.5
+   ],
+   "size": [
+    6.0,
+    4.62,
+    3.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    -25.5,
+    2.31,
+    15.75
+   ],
+   "size": [
+    3.0,
+    4.62,
+    25.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    -9.0,
+    2.31,
+    16.5
+   ],
+   "size": [
+    6.0,
+    4.62,
+    3.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    9.0,
+    2.31,
+    16.5
+   ],
+   "size": [
+    6.0,
+    4.62,
+    3.0
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    -9.0,
+    2.31,
+    24.75
+   ],
+   "size": [
+    6.0,
+    4.62,
+    7.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    16.5,
+    2.31,
+    24.75
+   ],
+   "size": [
+    21.0,
+    4.62,
+    7.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    -18.0,
+    2.31,
+    26.25
+   ],
+   "size": [
+    12.0,
+    4.62,
+    4.5
+   ],
+   "type": "block"
+  },
+  {
+   "color": "#37333d",
+   "locked": true,
+   "pos": [
+    0.0,
+    2.31,
+    27.75
+   ],
+   "size": [
+    12.0,
+    4.62,
+    1.5
+   ],
+   "type": "block"
+  }
+ ],
+ "random_props": 0,
+ "saved_at": 0,
+ "saved_by": "",
+ "size": 28.5,
+ "terrain": {},
+ "time": "night",
+ "wall_color": "#2a2730",
+ "weather": "clear"
+}

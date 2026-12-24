@@ -644,7 +644,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			_add_pick_box(n, Vector3(3.2, 2.0, 3.2))
 		"angel_spawn", "demon_spawn":
 			_add_marker(n, t == "angel_spawn")
-	if t == "building" and str(p["kind"]) in ["wet_street", "light_string"]:   # (nothing solid in them to click)
+	if t == "building" and str(p["kind"]) in ["wet_street", "light_string", "leaf_fall", "dry_grass"]:   # (nothing solid in them to click)
 		_add_pick_box(n, HollowBuildings.size(p["kind"]) * (MapData.vec(p["size"]) if p.has("size") else Vector3.ONE))
 	HollowBuildings.Plants.pickable(n)   # (hedges and water plants too: brush.gd leaves them no body to click)
 	root.add_child(n)
@@ -5051,12 +5051,16 @@ func _build_ui() -> void:
 			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
 		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
 			bcats = HollowBuildings.AshStone.cats(bk)
+		elif HollowBuildings.AcrePieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.AcrePieces.cats(bk)
 		elif HollowBuildings.WinterPieces.has(bk):   # (Dec 23)
 			bcats = HollowBuildings.WinterPieces.cats(bk)
 		elif HollowBuildings.NeonSigns.has(bk):
 			bcats = ["Signs", "Street/Road", "Lighting"]
 		elif HollowBuildings.WetStreet.has(bk):
 			bcats = ["Ground", "Street/Road"]
+		elif HollowBuildings.UndercroftPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.UndercroftPieces.cats(bk)
 		built_in.append([HollowBuildings.KINDS[bk], "building:" + bk, bcats])
 	built_in.append(["Ice (slippery)", "ice", ["Ground"]])
 	built_in.append(["Water (still to a river)", "water", ["Ground"]])

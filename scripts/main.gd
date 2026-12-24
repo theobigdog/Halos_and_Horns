@@ -2008,7 +2008,44 @@ func _random_spot(reach := 0.75) -> Vector3:
 				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on)
 			used_spots.append([p, reach])
 			return Vector3(p.x, y, p.y)
+	if PROP_COUNT == 0:   # (so it's one of Practice's demons)
+		var by := _spot_by_a_prop(reach)
+		if by != Vector3.INF:
+			return by
 	return Vector3(0.0, stand_height(Vector2.ZERO), 0.0)   # (no room left: the map's middle, on whatever floor is there)
+
+
+# Beside one of the map's own props, on the same floor, clear of everything: where a practice demon hides on a map with floor laid wall to wall
+# (Dec 23, The Undercroft: a floor tile counts as something in the way above, and all three stood in the very middle of the map, in the floor).
+# INF: nowhere. Nobody else's screen has to come to the same answer: online there are no such demons.
+func _spot_by_a_prop(reach: float) -> Vector3:
+	var beside := PLACED_PROPS.filter(func(e: Array) -> bool: return e[1].y < 0.6 + terrain_height(Vector2(e[1].x, e[1].z)))
+	if beside.is_empty() or not is_inside_tree():
+		return Vector3.INF
+	var space := world_root.get_world_3d().direct_space_state
+	var solid := CylinderShape3D.new()
+	solid.radius = reach
+	solid.height = 0.9
+	var ask := PhysicsShapeQueryParameters3D.new()
+	ask.shape = solid
+	ask.collision_mask = WORLD_LAYER
+	for _attempt in 80:
+		var e: Array = beside[rng.randi_range(0, beside.size() - 1)]
+		var p: Vector3 = e[1] + Vector3.RIGHT.rotated(Vector3.UP, rng.randf_range(0, TAU)) * (reach + _reach(e[0]) + 0.15)
+		var at := Vector2(p.x, p.z)
+		if not EDGE.within(p.x, p.z, reach + 0.5) or at.distance_to(Vector2(ANGEL_SPAWN.x, ANGEL_SPAWN.z)) < 5.0 + reach or at.distance_to(Vector2(DEMON_SPAWN.x, DEMON_SPAWN.z)) < 3.0 + reach \
+				or used_spots.any(func(u: Array) -> bool: return at.distance_to(u[0]) < reach + u[1]) \
+				or PLACED_PROPS.any(func(o: Array) -> bool: return absf(o[1].y - p.y) < 2.0 and at.distance_to(Vector2(o[1].x, o[1].z)) < reach + _reach(o[0])):
+			continue
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.5, WORLD_LAYER))
+		if floor_hit.is_empty() or floor_hit["normal"].y < 0.95:
+			continue
+		p.y = floor_hit["position"].y
+		ask.transform.origin = p + Vector3.UP * 0.56   # (a hand's breadth over the floor: a dirt floor isn't quite flat)
+		if space.intersect_shape(ask, 1).is_empty():
+			used_spots.append([at, reach])
+			return p
+	return Vector3.INF
 
 
 # Is a spot on a court, or nearer than `room` to it? (`court`: its entry in `structures`)

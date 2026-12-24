@@ -29,6 +29,7 @@ const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five st
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
 const WinterProps = preload("res://scripts/winter_props.gd")   # (Dec 23: wrapped presents, a sled)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses...)
+const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
 const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
 
 const CLASSIC := {
@@ -76,6 +77,7 @@ static func _build_types() -> Dictionary:
 	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
 	out.merge(WinterProps.types())   # (Dec 23: winter_props.gd)
 	out.merge(YardProps.types())   # (Dec 22: yard_props.gd)
+	out.merge(AcreProps.types())   # (Dec 23: acre_props.gd)
 	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
@@ -583,6 +585,7 @@ const ALL_ROUND := [
 		"restaurant/pot_large", "restaurant/table_round_A", "restaurant/table_round_A_small",
 		"restaurant/table_round_B", "tool_nails",
 		"med_apples", "med_candles", "med_churn",   # (Dec 21)
+		"acre_leaf_heap", "acre_lamp",   # (Dec 23)
 ]
 
 
@@ -815,6 +818,10 @@ static func _make_plain(type_name: String) -> Node3D:
 		var wpv := WinterProps.make(type_name)
 		PropAnims.dress(wpv, type_name)
 		return wpv
+	if AcreProps.has(type_name):   # (Dec 23: acre_props.gd)
+		var acv := AcreProps.make(type_name)
+		PropAnims.dress(acv, type_name)
+		return acv
 	if YardProps.has(type_name):   # (Dec 22: yard_props.gd)
 		var ypv := YardProps.make(type_name)
 		PropAnims.dress(ypv, type_name)

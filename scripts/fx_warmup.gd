@@ -192,6 +192,8 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/ash_stone.gd").materials())   # (the ash daylight pieces, Dec 22)
 	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge"]:   # (Dec 23)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
+	mats.append_array(load("res://scripts/undercroft_pieces.gd").materials())   # (the dungeon map's stone, bottles, hearth, Dec 23)
+	mats.append_array(load("res://scripts/acre_pieces.gd").materials())   # (the graveyard map's lamp glass and falling leaves, Dec 23)
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)
 		mats.append(load("res://scripts/pawn_shop.gd").material(n))
 	var cshop: GDScript = load("res://scripts/computer_shop.gd")   # (the computer shop's screens, LEDs and firewall: Dec 13)
@@ -277,6 +279,8 @@ const WARM_SCRIPTS := [
 	"res://scripts/winter_pieces.gd",
 	"res://scripts/log_lodge.gd",
 	"res://scripts/neon_signs.gd",
+	"res://scripts/undercroft_pieces.gd",
+	"res://scripts/acre_pieces.gd",
 	"res://scripts/dragon_breath.gd",
 	"res://scripts/foam_spray.gd",
 	"res://scripts/set_auras.gd",

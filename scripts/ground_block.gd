@@ -1356,10 +1356,14 @@ void rock_top(vec2 p, out vec3 c, out float h) {
 
 // ---- an autumn meadow (Dec 23, the map Restless Acre): straw and olive, and leaves lying on it in drifts ----
 // One leaf in most squares of a grid `size` m wide, turned any way, pointed at both ends with a wavy rim and a pale rib; it stays inside its
-// square, so no neighbors need asking. Returns how much of it covers this point.
-float leaf_lying(vec2 p, float size, float seed, float lots, float px, out vec3 lc) {
-	vec2 g = p / size;
+// square, so no neighbors need asking. Each row of squares is slid along by its own amount and the grid lies at an angle (`turn`), or the
+// leaves would lie in lines. Returns how much of it covers this point.
+float leaf_lying(vec2 p, mat2 turn, float size, float seed, float px, out vec3 lc) {
+	vec2 g = turn * p / size + seed;
+	float slide = h2(vec2(floor(g.y) * 1.3, seed + 3.3)) * 5.0;
+	g.x += slide;
 	vec2 i = floor(g);
+	float lots = 0.1 + 0.75 * smoothstep(0.4, 0.72, fbm(((i + 0.5 - vec2(slide, 0.0) - seed) * size) * turn * 0.3 + 50.0));   // (more of them in the drifts)
 	float r1 = h2(i + seed);
 	float r2 = h2(i + seed + 17.3);
 	float r3 = h2(i * 1.7 + seed + 5.1);
@@ -1387,12 +1391,11 @@ void autumn_top(vec2 p, out vec3 c, out float h) {
 	float lots = 0.1 + 0.75 * smoothstep(0.4, 0.72, fbm(p * 0.3 + 50.0));
 	c = mix(c, lin(vec3(0.62, 0.36, 0.14)), lots * 0.42 * (1.0 - near));
 	if (near > 0.0) {
+		vec2 at = p + (vec2(n2(p * 1.1), n2(p * 1.1 + 40.0)) - 0.5) * 0.3;
 		for (int k = 0; k < 3; k++) {
-			float size = k == 0 ? 0.24 : k == 1 ? 0.19 : 0.21;
-			vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * (k == 1 ? 1.0 : 0.0) + p * (k == 1 ? 0.0 : 1.0) + float(k) * 3.7;
-			float here = 0.1 + 0.75 * smoothstep(0.4, 0.72, fbm((floor(q / size) * size - float(k) * 3.7) * 0.3 + (k == 1 ? 9.0 : 50.0)));
+			mat2 turn = k == 0 ? mat2(vec2(0.825, 0.565), vec2(-0.565, 0.825)) : k == 1 ? mat2(vec2(-0.416, 0.909), vec2(-0.909, -0.416)) : mat2(vec2(-0.936, -0.351), vec2(0.351, -0.936));
 			vec3 lc;
-			float m = leaf_lying(q, size, float(k) * 31.0, here, px, lc);
+			float m = leaf_lying(at, turn, k == 0 ? 0.24 : k == 1 ? 0.19 : 0.21, float(k) * 31.0, px, lc);
 			c = mix(c, lc, m * near);
 			h += m * near * 0.006;
 		}
