@@ -335,6 +335,7 @@ const HouseKit = preload("res://scripts/house_kit.gd")   # (Ted, Dec 6: the firs
 const HouseShop = preload("res://scripts/house_shop.gd")
 const HouseCottage = preload("res://scripts/house_cottage.gd")
 const Finish2B12 = preload("res://scripts/finish2_b12.gd")
+const Finish2B12s = preload("res://scripts/finish2_b12s.gd")
 const HouseTownhouse = preload("res://scripts/house_townhouse.gd")
 const HouseBarn = preload("res://scripts/house_barn.gd")
 const Tavern = preload("res://scripts/tavern.gd")
@@ -1445,6 +1446,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		ButcherShop.dress(root, look)
 	if kind == "dumpster_open":
 		Finish2B12.dumpster(root, clampi(look, 0, 3), _c(DUMPSTER_PAINT[clampi(look, 0, 3)]))
+	Finish2B12s.hang(root, kind, look)   # (windows, vents, meters and pipes on the shops' backs: Dec 24)
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
 		bell.name = "Bell"
