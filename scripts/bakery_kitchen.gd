@@ -855,20 +855,6 @@ static func _burner(st: SurfaceTool, at: Vector3, r: float) -> void:
 		P.hbox(st, at + Vector3(cos(a), 0, sin(a)) * r * 0.62 + Vector3(0, 0.032, 0), Vector3(r * 0.8, 0.016, 0.018), P.IRON.lightened(0.04), Basis(Vector3.UP, -a))
 
 
-# A pan with its handle out along +z (h shallow for a frying pan, deep for a saucepan); copper ones have brass
-# handles. Returns where the hole at its handle's end is (to hang it by).
-static func _pan(st: SurfaceTool, r: float, h: float, handle: float, col: Color, copper: bool) -> Vector3:
-	var wall := 0.006
-	P.lathe(st, [[0.0, 0.0, col.darkened(0.3)], [r * 0.85, 0.0], [r * 0.95, h * 0.15, col], [r, h], [r + 0.004, h + 0.004, col.lightened(0.08)], [r - wall, h, col.darkened(0.15)],
-			[r * 0.85 - wall, wall * 2.0, col.darkened(0.25)], [0.0, wall * 2.0]], Vector3.ZERO, 11)
-	var grip := Basis(Vector3.RIGHT, -0.16)
-	var root := Vector3(0, h - 0.015, r - 0.004)
-	var gc := Color(0.78, 0.6, 0.3) if copper else Color(0.13, 0.13, 0.14)
-	P.hbox(st, root + grip * Vector3(0, 0, handle * 0.5), Vector3(0.026, 0.014, handle), gc, grip)
-	P.hbox(st, root + grip * Vector3(0, 0, handle - 0.02), Vector3(0.04, 0.016, 0.05), gc.lightened(0.05), grip)
-	return root + grip * Vector3(0, 0, handle - 0.025)
-
-
 # Caps for the ends of a P.tube / CP._tube drawn through `pts` (the same frame CP._tube makes, so each cap closes
 # its end ring exactly). `ends`: 1 the first, 2 the last, 3 both. (Dec 9 sweep: open tube ends showed their
 # insides: tap handles, rails, hoses.) P.tube's sides when n is 0: maxi(6, P.sides(r)).
