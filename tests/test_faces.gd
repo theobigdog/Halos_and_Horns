@@ -105,7 +105,7 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"table_tomb", "mourning_angel",   # (Dec 23: acre_pieces.gd)
 		"uc_arch", "uc_crawl", "uc_column", "uc_column_tall", "uc_vault", "uc_stair", "uc_hearth", "uc_wine_rack", "uc_niche", "uc_door_arch", "uc_runner",   # (Dec 23: undercroft_pieces.gd)
 		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
-		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "resort_hotel", "resort_pool",   # (Dec 23: day_pieces.gd)
+		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "beach_bar", "resort_hotel", "resort_pool",   # (Dec 23: day_pieces.gd)
 		"palm", "palm_curl", "palm_swept", "palm_low", "palm_pair", "palm_tall", "palm_young",   # (palms.gd)
 		"fruit_coconut_green", "fruit_coconut_brown", "fruit_coconut_shelled", "fruit_coconut_half", "fruit_coconut_green_half", "fruit_watermelon_slice", "fruit_pineapple", "fruit_mango", "fruit_mango_cut",
 		"fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale",   # (tropical_fruit.gd)

@@ -282,8 +282,9 @@ const KINDS := {
 	"cascade_stair": "Marble stair with a waterfall down the middle", "cascade_rill": "Marble water channel", "cascade_pool": "Turquoise pool (half round, wade in)",
 	"garden_wall": "Marble garden wall", "garden_steps": "Marble steps", "gilt_balustrade": "Golden balustrade", "garden_pier": "Marble pier with a golden finial",
 	"cumulus_bank": "Cloud bank (long, low)", "cumulus_tower": "Cloud tower (tall heap)", "cumulus_puff": "Cloud puff (small)",
+	"beach_bar": "Beach bar, Sin & Tonic (walk-in)",   # (Dec 24: beach_bar.gd)
 	"resort_hotel": "Resort hotel (open lobby, terrace up a stair)", "resort_pool": "Resort pool (wade in)",
-	"beach_parasol": "Beach parasol (big, striped)", "beach_jetty": "Wooden jetty (one length)", "beach_jetty_end": "Wooden jetty (its head, with a ladder)", "rowing_boat": "Rowing boat", "lifeguard_tower": "Lifeguard tower (climb up)", "resort_sign": "Resort sign (The Last Resort)", "surf_rack": "Surfboard rack",
+	"beach_parasol": "Beach parasol (big, striped)", "beach_jetty": "Wooden jetty (one length)", "beach_jetty_end": "Wooden jetty (its head, with a ladder)", "rowing_boat": "Rowing boat", "lifeguard_tower": "Lifeguard tower (climb up)", "resort_sign": "Resort sign (The Last Resort)", "surf_rack": "Surfboard rack", "beach_foam": "Sea foam (lay it on the water)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",

@@ -6,6 +6,8 @@
 # North is -z. A bearing is degrees from east (90 = south). Every place and number is a first guess.
 extends SceneTree
 
+const Foam = preload("res://scripts/beach_foam.gd")
+
 const HALF := 38.0
 const SAND := 0.68              # the beach's top (the sea lies at 0.46 round it: over the scenery's own sand past the walls)
 const SEA := 0.46
@@ -97,13 +99,13 @@ func floor_y(x: float, z: float) -> float:
 		return SAND + 0.08
 	var o := out(x, z)
 	for i in LAPS.size():
-		if o < float(LAPS[i][0]):
+		if o < float(LAPS[i][0]) + wash(x, z, i):
 			return float(LAPS[i][1])
 	return SEA
 
 
 func party_floor(x: float, z: float, more := 0.0) -> bool:
-	return Vector2(x, z).distance_to(PARTY) < 6.5 + more or (x > 17.0 - more and x < BAR.x - 3.9 and absf(z - BAR.y) < 5.2 + more)
+	return Vector2(x, z).distance_to(PARTY) < 6.5 + more or (x > 17.0 - more and x < BAR.x + 4.1 + more and absf(z - BAR.y) < 5.1 + more)
 
 
 func paint(kind: String, y: float, thick: float, box: Rect2, is_in: Callable, more := {}, cell := 0.5) -> void:
@@ -171,7 +173,6 @@ func _initialize() -> void:
 			"ground_color": "#e8d3a0", "wall_color": "#e8d3a0", "outline": line})
 	k.floors = floor_y
 	k.stand("gift shop", "shop", 2, SHOP.x, SHOP.y, 90, self)
-	k.stand("bar", "shop", 1, BAR.x, BAR.y, -90, self)
 	k.stand("bungalow west", "cottage", 2, -17.6, -20.6, 28, self)
 	k.stand("bungalow east", "cottage", 1, 14.8, -21.2, -30, self)
 	for i in 4:
@@ -197,47 +198,81 @@ func _initialize() -> void:
 
 
 func sea() -> void:
-	# a turquoise bed and the water over it, out past the walls to the backdrop's own sea
+	# a turquoise bed and one sheet of water over it, out to the horizon: from the lighthouse the scenery's own darker sea shows nowhere, and
+	# its islands and boats stand in ours
 	k.other({"type": "block", "pos": [0, 0.3, 0], "size": [400, 0.12, 400], "color": "#5cf7ee"})
-	for i in range(-3, 4):
-		for j in range(-3, 4):
-			if Vector2(i, j).length() < 3.4:      # (round, so that no corner of it shows from the lighthouse)
-				k.other({"type": "water", "pos": [i * 100.0, SEA - 0.03, j * 100.0], "size": [100, 0.06, 100]})
+	k.other({"type": "water", "pos": [0, SEA - 0.03, 0], "size": [4000, 0.06, 4000]})
 
 
-# The beach runs out into the sea in thin laps, each a few centimetres lower and wetter: [metres out it reaches, its top, its tint].
-const BREAKERS := [4.2, 5.7, 7.6, 9.4, 12.0, 14.6, 18.0, 22.0]      # lines of foam, metres out
-const LAPS := [[-2.2, SAND, "#ffffff"], [-1.3, 0.64, "#fff8ea"], [-0.4, 0.6, "#f7ecd6"], [0.5, 0.56, "#ecdcc0"], [1.3, 0.52, "#dccdb2"], [2.0, 0.485, "#c4d2c0"]]
+# The beach runs out into the sea in thin laps, one or two centimetres each: [metres out it reaches, its top]. Every one is a shade wetter
+# than the last (DRY to WET), so little that the eye takes them for one slope.
+const LAPS := [[-3.2, SAND], [-2.65, 0.662], [-2.1, 0.642], [-1.6, 0.621], [-1.1, 0.6], [-0.65, 0.581], [-0.2, 0.563], [0.25, 0.546], [0.7, 0.53], [1.15, 0.514], [1.6, 0.5], [2.1, 0.486]]
+const DRY := Color("#ffffff")
+const WET := Color("#dfceb0")
 
 func beach() -> void:
 	var south_half := Rect2(-HALF, -18, HALF * 2, HALF + 18)
 	for i in LAPS.size():
-		var l: Array = LAPS[i]
-		paint("sand", 0.0, l[1], south_half, func(x, z): return out(x, z) < float(l[0]) + wash(x, z, i), {"smooth": 3.0, "color": l[2]})
-	# foam: a lacy line at the water's edge, a thin one where the last wave stopped, long soft breakers further out
-	var white := {"smooth": 0.8, "color": "#ffffff", "least": 26}
-	paint("marble", SEA, 0.05, south_half, func(x, z): return _foam(x, z, 2.2, 0.2, 1.6, 0.42, 0.35, 1.0, 0.0) or _foam(x, z, 3.0, 0.6, 0.9, 0.0, 0.55, 0.6, 40.0), white.duplicate(), 0.25)
-	paint("concrete", SEA, 0.03, south_half, func(x, z): return _foam(x, z, 2.2, 0.2, 1.6, 0.9, 0.4, 1.0, 0.0), {"smooth": 1.0, "color": "#a6fff6"}, 0.25)      # (the pale water round it)
-	paint("marble", 0.5, 0.045, south_half, func(x, z): return _foam(x, z, 0.9, 0.7, 0.8, 0.0, 0.5, 0.6, 80.0), white.duplicate(), 0.25)
-	paint("marble", SEA, 0.034, Rect2(-48, -14, 96, 68), func(x, z): return Vector2(x, z).distance_to(STAGE + Vector2(0, 4)) > 8.0 and BREAKERS.any(func(c): return _foam(x, z, c, 1.0, 0.5, 0.07, 0.62, 0.42, 120.0 + 17.0 * c)), white.duplicate(), 0.25)
-	paint("marble", SEA, 0.034, Rect2(-50, -52, 100, 38), func(x, z): return _foam(x, z, 2.4, 0.8, 0.9, 0.3, 0.5, 0.7, 30.0) or _foam(x, z, 6.0, 1.4, 0.5, 0.05, 0.8, 0.4, 60.0), {"smooth": 1.0, "color": "#ffffff", "least": 6})
+		# (only as wide as shows, and a little way in under the one before)
+		var from: float = LAPS[i - 1][0] - 2.2 if i > 0 else -99.0
+		paint("sand", 0.0, LAPS[i][1], south_half, func(x, z): return out(x, z) < float(LAPS[i][0]) + wash(x, z, i) and out(snappedf(x, 2.0), snappedf(z, 2.0)) > from, {"smooth": 1.5, "color": "#" + DRY.lerp(WET, float(i) / (LAPS.size() - 1)).to_html(false)})
+	surf()
 	# the party's paving and the bar's forecourt
-	paint("crazy", SAND - 0.05, 0.13, Rect2(4, -4, 20, 18), func(x, z): return party_floor(x, z), {"color": "#fff2df", "edge": 0.2, "smooth": 1.0, "wear": 1}, 0.25)
+	paint("crazy", SAND - 0.05, 0.13, Rect2(4, -4, 26, 18), func(x, z): return party_floor(x, z), {"color": "#fff2df", "edge": 0.2, "smooth": 1.0, "wear": 1}, 0.25)
 
 
-# How the laps swing to and fro along the shore, each its own way.
+# How the laps swing to and fro along the shore: nearly together, each a little its own way.
 func wash(x: float, z: float, i: int) -> float:
-	return noise.get_noise_2d(x * 1.4 + i * 9.0, z * 1.4) * 0.55 if i > 0 else 0.0
+	return noise.get_noise_2d(x * 0.7, z * 0.7) * 1.1 + noise.get_noise_2d(x * 1.6 + i * 9.0, z * 1.6) * 0.2
 
 
-# Is a spot on a line of foam about `at` metres out? It swings `sway` to and fro (`fast`: how quickly along the shore) and is `wide`
-# to either side, more or less by `more`: below 0 it breaks off. `often` low: long lines whose ends run out thin.
-func _foam(x: float, z: float, at: float, sway: float, fast: float, wide: float, more: float, often: float, seed: float) -> bool:
-	var o := out(x, z) - (wash(x, z, LAPS.size() - 1) if at < 3.5 else 0.0)      # (near the beach it follows the last lap's edge)
-	if absf(o - at) > sway + wide + more:
-		return false
-	var p := Vector2(x, z).normalized() * (SHORE + at)
-	return absf(o - at - noise.get_noise_2d(p.x * fast + seed, p.y * fast) * sway * 1.8) < wide + more * noise.get_noise_2d(p.x * often - seed, p.y * often + seed * 2.0)
+# Where the last lap ends, `more` metres further out, on a bearing: the water's edge.
+func _edge(a: float, more := 0.0) -> Vector2:
+	var d := Vector2.from_angle(a)
+	var r := shore(a) + float(LAPS[-1][0])
+	for i in 4:
+		r = shore(a) + float(LAPS[-1][0]) + wash(d.x * r, d.y * r, LAPS.size() - 1)
+	return d * (r + more)
+
+
+# Foam (beach_foam.gd): a lacy line all along the water's edge and the foot of the rock, long thin breakers further out, some round the rocks.
+const FOAM := SEA + 0.025       # over the water
+const LIFT := 0.014             # between two that overlap
+const PART := 0.8               # how long a strip of the water's edge is (of 6 m): short enough to follow its bays
+const BREAKERS := [5.4, 8.0, 11.0, 14.5, 18.5, 23.0]     # metres out
+
+func surf() -> void:
+	var line := PackedVector2Array()
+	for i in 721:
+		var a := deg_to_rad(i * 0.5 + 270.0)
+		var rock := 1.0 - smoothstep(-1.5, 1.5, south(_edge(a).x, _edge(a).y))
+		line.append(_edge(a, lerpf(-0.55, 1.5, rock)))      # (its front lies on the wet sand)
+	# (an even number of strips, every other one a little higher: where two overlap they never lie in one plane)
+	var whole := 0.0
+	for i in range(1, line.size()):
+		whole += line[i].distance_to(line[i - 1])
+	var strips := ceili(whole / (6.0 * PART - Foam.OVERLAP) * 0.5) * 2
+	var gone := 0.0
+	var n := 0
+	for i in range(1, line.size()):
+		gone += line[i].distance_to(line[i - 1])
+		if n < strips and gone >= whole * n / strips:
+			var t := (line[mini(i + 4, line.size() - 1)] - line[maxi(i - 4, 0)]).normalized()
+			put("beach_foam", line[i], _yaw(Vector2(-t.y, t.x)), FOAM + LIFT * (n % 2), {"look": 0, "size": [PART, 1.0, 1.0]})
+			n += 1
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 11
+	for j in BREAKERS.size():
+		var a := deg_to_rad(-30.0 + 9.0 * j)
+		while a < deg_to_rad(212.0):
+			var p := Vector2.from_angle(a) * (shore(a) + float(BREAKERS[j]) + dice.randf_range(-0.8, 0.8))
+			var long := dice.randf_range(1.2, 2.1)
+			if p.distance_to(STAGE + Vector2(0, 3)) > 9.0 and south(p.x, p.y) > 3.0 and dice.randf() < 0.75:
+				var out_way := (Vector2.from_angle(a + 0.05) * shore(a + 0.05) - Vector2.from_angle(a - 0.05) * shore(a - 0.05)).normalized()
+				put("beach_foam", p, _yaw(Vector2(-out_way.y, out_way.x)) + dice.randf_range(-5.0, 5.0), FOAM + LIFT * (j % 2), {"look": 1, "size": [snappedf(long, 0.01), 1.0, 0.8]})
+			a += (long * 6.0 + dice.randf_range(3.0, 9.0)) / p.length()
+	for e: Array in [[10.4, 24.7, 1.0], [-13.2, 24.5, 1.0], [4.6, 28.0, 0.7]]:      # (the rocks in the shallows)
+		put("beach_foam", Vector2(e[0], e[1]), 20.0, FOAM + LIFT * 2.0, {"look": 2, "size": [e[2], 1.0, 1.5 * float(e[2])]})
 
 
 # --- the headland: a body of earth, lawn and paving on it, dark layered rock along its front, stone steps up it
@@ -376,8 +411,8 @@ func buildings() -> void:
 	k.b("lighthouse", LIGHTHOUSE.x, LIGHTHOUSE.y, 67, {"look": 1, "loose": true})
 	k.take(LIGHTHOUSE.x, LIGHTHOUSE.y, 10.0, 9.0, 0.0, "lighthouse")
 	k.b("shop", SHOP.x, SHOP.y, 90, {"look": 2, "sign": "Soulvenirs"})
-	k.b("shop", BAR.x, BAR.y, -90, {"look": 1, "sign": "Sin & Tonic", "loose": true})
-	k.take(BAR.x + 0.4, BAR.y, 9.2, 10.8, 0.0, "bar")
+	k.b("beach_bar", BAR.x, BAR.y, -90, {"look": 0, "loose": true})      # (on the paving, which goes on round it)
+	k.take(BAR.x, BAR.y, 6.6, 8.6, 0.0, "bar")
 	k.b("outhouse", 8.6, -20.6, 8, {"look": 2, "pad": 0.1})
 	k.b("outhouse", 8.4, -23.4, -6, {"look": 1, "pad": 0.1})
 
@@ -448,7 +483,8 @@ func party() -> void:
 
 func tub() -> void:
 	var box := Rect2(TUB - Vector2(8, 8), Vector2(16, 16))
-	paint("hell_cinders", SAND - 0.05, 0.11, box, func(x, z): return Vector2(x, z).distance_to(TUB) < 5.9 + noise.get_noise_2d(x * 2.4, z * 2.4) and out(x, z) < -0.8 and south(x, z) > 0.0, {"edge": 0.0, "smooth": 1.5}, 0.25)
+	# (no blending into the sand: that breaks the edge up into hard-edged scraps of sand, some well inside the cinders)
+	paint("hell_cinders", SAND - 0.05, 0.11, box, func(x, z): return Vector2(x, z).distance_to(TUB) < 5.9 + noise.get_noise_2d(x * 2.4, z * 2.4) + 0.7 * noise.get_noise_2d(x * 7.0, z * 7.0) and out(x, z) < -0.8 and south(x, z) > 0.0, {"blend": false, "smooth": 1.0}, 0.25)
 	paint("lava_pool", SAND, 0.42, box, func(x, z): return Vector2(x, z).distance_to(TUB) < 3.0, {"smooth": 1.0})
 	for i in 7:
 		var a := deg_to_rad(180.0 + 45.0 * (i + 1))
@@ -552,11 +588,12 @@ func things() -> void:
 	within(SHOP, 90.0, SAND, [["sandbox_sandcastle", -1.5, 0.73, 0, 1.02], ["sarge_penguin", 1.2, 0.73, 0, 1.02], ["plush_raccoon", -1.55, 2.4, 0, 1.02], ["sport_beachball", 1.2, 2.4, 0, 1.02], ["beach_ring", 2.9, -2.6, 0, 0.15], ["beach_surfboard", 3.1, 1.9, 270, 0.15]])
 	# --- the bar: barrels for tables out front, stores behind
 	lot([["dungeon/barrel_large", 18.7, 9.0, 0], ["dungeon/stool", 17.55, 8.6], ["dungeon/stool", 19.0, 10.25], ["restaurant/menu", 19.5, 7.2, 270], ["restaurant/table_round_A_small", 19.2, 2.0, 0], ["restaurant/chair_stool", 18.1, 2.3], ["restaurant/chair_stool", 19.1, 3.2],
-			["med_casks", 21.4, -0.4, 180], ["dungeon/keg", 23.2, 12.0, 0], ["wheelie_bin", 29.9, 3.4, 90], ["restaurant/crate_tomatoes", 30.1, 10.3, 90], 
+			["med_casks", 21.4, -0.4, 180], ["dungeon/keg", 23.2, 12.0, 0], ["wheelie_bin", 29.3, 4.4, 90], ["restaurant/crate_tomatoes", 29.4, 8.3, 90], 
 			])
-	k.fill("bar", 4, ["dungeon/bottle_B_green", "restaurant/jar_A_large", "med_tankard", "dungeon/bottle_A_labeled_brown"], self, 0.95, 1.6)
-	within(BAR, -90.0, SAND, [["restaurant/jar_A_medium", -1.5, 0.73, 0, 1.02], ["restaurant/jar_C_medium", 1.2, 0.73, 0, 1.02], ["dungeon/bottle_A_green", -1.55, 2.4, 0, 1.02], ["dungeon/bottle_B_brown", 1.2, 2.4, 0, 1.02],
-			["restaurant/chair_stool", -1.4, -0.1, 0, 0.15], ["restaurant/chair_stool", 0.0, -0.1, 0, 0.15], ["dungeon/stool", 1.3, -0.1, 0, 0.15], ["dungeon/keg", 3.0, -2.5, 0, 0.15]])
+	# (its own spots: on the counter, on and in the cupboards, under the counter, by the rails; the ways round the counter stay free)
+	within(BAR, -90.0, SAND + 0.09, [["med_tankard", -1.75, -0.06, 0, 1.07], ["dungeon/bottle_A_green", -1.0, -0.06, 0, 1.07], ["restaurant/jar_A_medium", 0.15, -0.06, 0, 1.07], ["dungeon/bottle_B_brown", 1.72, -0.06, 0, 1.07],
+			["dungeon/bottle_A_labeled_brown", -0.66, -0.15, 180, 0.155], ["restaurant/jar_A_small", -2.18, -0.8, 90, 1.07], ["restaurant/jar_C_small", 3.35, -1.95, 0, 0.07], ["restaurant/jar_C_medium", -3.35, -1.95, 0, 0.07],
+			["restaurant/chair_stool", -1.5, 0.95, 0, 0.07], ["restaurant/chair_stool", -0.2, 0.95, 0, 0.07], ["dungeon/stool", 1.2, 0.95, 0, 0.07], ["dungeon/barrel_small", 3.3, 0.7, 0, 0.07], ["beach_basket", -3.3, 0.7, 0, 0.07]])
 	# --- round the lava: towels for the spa
 	lot([["beach_towels", 20.0, -1.0, 90], ["halloween/skull_candle", 16.7, -2.6], ["med_cauldron", 26.6, -14.2]])
 	k.b("sign_demons", 18.0, -1.6, -60, {"look": 0})

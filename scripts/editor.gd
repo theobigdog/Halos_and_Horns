@@ -645,7 +645,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			_add_pick_box(n, Vector3(3.2, 2.0, 3.2))
 		"angel_spawn", "demon_spawn":
 			_add_marker(n, t == "angel_spawn")
-	if t == "building" and str(p["kind"]) in ["wet_street", "light_string", "leaf_fall", "dry_grass"]:   # (nothing solid in them to click)
+	if t == "building" and str(p["kind"]) in ["wet_street", "light_string", "leaf_fall", "dry_grass", "beach_foam"]:   # (nothing solid in them to click)
 		_add_pick_box(n, HollowBuildings.size(p["kind"]) * (MapData.vec(p["size"]) if p.has("size") else Vector3.ONE))
 	HollowBuildings.Plants.pickable(n)   # (bushes and water plants too: brush.gd leaves them no body to click)
 	root.add_child(n)

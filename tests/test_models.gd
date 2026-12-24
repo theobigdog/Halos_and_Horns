@@ -48,7 +48,7 @@ const SHOWPIECES := ["building tavern", "building log_lodge", "building computer
 		"building classroom", "building demon_school", "building demon_store", "building barn", "building chapel",
 		"building den", "building ruin",
 		"building carousel",   # (Ted, Dec 15: 60k for the carousel)
-		"building resort_hotel"]   # (its lobby, its terrace and the stairs up to it are walked)
+		"building beach_bar", "building resort_hotel"]   # (its lobby, its terrace and the stairs up to it are walked)
 # The bakery is two whole rooms, a shop and a working kitchen fitted out as its owner asked (Dec 7): its own allowance.
 # (Dec 23: 72,000 to 77,000 for the two sewn aprons on its peg rail, the same as the apron props; it stood at 71,979)
 const BAKERY_TRIANGLES := 77000

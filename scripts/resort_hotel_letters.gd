@@ -5,7 +5,8 @@ extends RefCounted
 static var _glyphs := {}
 
 const W := {"A": 0.74, "B": 0.6, "C": 0.7, "D": 0.7, "E": 0.5, "F": 0.5, "G": 0.78, "H": 0.62, "I": 0.0, "K": 0.58, "L": 0.48, "N": 0.64, "O": 0.84, "P": 0.56, "R": 0.58, "S": 0.58,
-		"T": 0.66, "U": 0.62, "V": 0.7, "Y": 0.68}
+		"T": 0.66, "U": 0.62, "V": 0.7, "Y": 0.68,
+		"J": 0.46, "M": 0.8, "W": 0.96, "X": 0.62, "&": 0.76}   # (these for the beach bar)
 
 
 static func _arc(c: Vector2, rx: float, ry: float, from: float, to: float, n: int) -> Array:
@@ -40,6 +41,11 @@ static func _strokes(ch: String) -> Array:
 		"U": return [[V.call(0, 1), V.call(0, 0.31)] + _arc(Vector2(0.31, 0.31), 0.31, 0.31, 200, 340, 6) + [V.call(0.62, 0.31), V.call(0.62, 1)]]
 		"V": return [[V.call(0, 1), V.call(0.35, 0), V.call(0.7, 1)]]
 		"Y": return [[V.call(0, 1), V.call(0.34, 0.48), V.call(0.68, 1)], [V.call(0.34, 0.48), V.call(0.34, 0)]]
+		"J": return [[V.call(0.46, 1), V.call(0.46, 0.27)] + _arc(Vector2(0.23, 0.27), 0.23, 0.27, -20, -155, 6)]
+		"M": return [[V.call(0, 0), V.call(0.05, 1), V.call(0.4, 0.34), V.call(0.75, 1), V.call(0.8, 0)]]
+		"W": return [[V.call(0, 1), V.call(0.25, 0), V.call(0.48, 0.76), V.call(0.71, 0), V.call(0.96, 1)]]
+		"X": return [[V.call(0, 1), V.call(0.62, 0)], [V.call(0.62, 1), V.call(0, 0)]]
+		"&": return [[V.call(0.76, 0), V.call(0.2, 0.62)] + _arc(Vector2(0.36, 0.79), 0.21, 0.21, 200, -35, 8) + [V.call(0.16, 0.44)] + _arc(Vector2(0.32, 0.26), 0.32, 0.26, 140, 330, 8) + [V.call(0.74, 0.46)]]
 	return []
 
 
