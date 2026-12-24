@@ -224,6 +224,7 @@ func _run() -> void:
 	main.role = "demon"
 	main.start_round()
 	main.rescue_off = true
+	main._trap_left = INF   # (the game's own rescue off as well, main._tick_trapped: it pulled him out after six seconds, and nobody was ever shut in; Dec 24)
 	var space := root.get_world_3d().direct_space_state
 	var done := {}   # (looks with the same pieces need only one go)
 	var data: Dictionary = RS.DATA.duplicate()
