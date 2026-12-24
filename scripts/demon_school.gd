@@ -18,6 +18,7 @@ const OUT = preload("res://scripts/demon_school_out.gd")
 const EXTRAS = preload("res://scripts/demon_school_extras.gd")
 const SWARM = preload("res://scripts/demon_school_swarm.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+const B13 = preload("res://scripts/finish2_b13.gd")
 
 # The builder's materials (HollowBuildings._mat hands 600 and up to material() below).
 enum { BRICK = 600, FOUND = 601, ROOF = 602, PLASTER = 603, BOARDS = 604, TRIM = 605, GLASS = 606, STONE = 607, STAIR = 608, PANEL = 609 }
@@ -412,6 +413,7 @@ static func dress(root: Node3D, look: int) -> void:
 			else:
 				st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, part(m, low))
+		B13.join(mesh, B13.made("globe", B13.globe.bind(ROOM.GLOBE)))
 		_cache[key] = mesh
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"

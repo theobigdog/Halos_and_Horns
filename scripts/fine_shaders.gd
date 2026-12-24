@@ -1983,10 +1983,15 @@ void fragment() {
 			float pd = length(fwidth(d)) + 1e-5;
 			float land = b13_land(d);
 			vec3 pit = normalize(vec3(-0.8, 0.36, 0.48));
-			float pa = acos(clamp(dot(d, pit), -1.0, 1.0));
-			float wob = 0.018 * (n3(d * 9.0) - 0.5);
-			float rings = (pa + wob) / 0.052;
-			float inpit = 1.0 - smoothstep(8.9, 9.0 + pd * 10.0, rings);
+			// (a torn crater, not a target: its rim and ledges wander, and the deeper they are the lower they sit)
+			float far_ = acos(clamp(dot(d, pit), -1.0, 1.0));
+			vec3 deep_ = normalize(pit + vec3(0.05, -0.34, 0.02) * (1.0 - smoothstep(0.0, 0.46, far_)) * 0.42);
+			float pa = acos(clamp(dot(d, deep_), -1.0, 1.0));
+			float torn = (n3(d * 5.0 + 31.0) - 0.5) * 0.17 + (n3(d * 14.0 + 3.0) - 0.5) * 0.055 + (n3(d * 38.0) - 0.5) * 0.014;
+			float hole = pa + torn * smoothstep(0.02, 0.2, pa);
+			float rings = hole / 0.070 + (n3(d * 8.0 + 60.0) - 0.5) * 0.7;
+			float inpit = 1.0 - smoothstep(0.445, 0.449 + pd, hole);
+			float rim = exp(-abs(hole - 0.455) * 34.0) * (1.0 - inpit);
 			land = mix(land, 1.0, inpit);
 			land = max(land, (1.0 - pa / 0.5) * step(pa, 0.62));
 			float on = smoothstep(-pd * 2.0, pd * 2.0, land);
@@ -2004,13 +2009,18 @@ void fragment() {
 			sea = mix(sea, vec3(0.20, 0.05, 0.03), raft * 0.85);
 			float shore = exp(-abs(land) * 16.0);
 			sea = mix(sea, vec3(1.0, 0.66, 0.18), shore * (1.0 - on) * 0.7);
-			// the Nine Rings: terraces going down, a line of fire on the lip of each
+			// the great pit: ledge under ledge of broken rock, down to a lake of fire
 			float step_ = fract(rings);
-			float down = floor(rings) + smoothstep(0.62, 0.95, step_);           // (nine to nothing: a tread, then the wall up to the next)
-			float lip = (1.0 - smoothstep(0.03, 0.07 + pd * 14.0, abs(step_ - 0.60))) * inpit * step(0.6, rings);
-			float wall_ = smoothstep(0.62, 0.68, step_) * smoothstep(1.0, 0.94, step_);
-			float terr = (1.0 - 0.72 * wall_) * (0.95 + 0.10 * floor(rings));
-			vec3 ground = mix(ash, vec3(0.34, 0.25, 0.21) * terr * (0.75 + 0.5 * rock), inpit);
+			float down = floor(rings) + smoothstep(0.50, 0.96, step_);
+			float wall_ = smoothstep(0.50, 0.58, step_) * (1.0 - smoothstep(0.93, 1.0, step_));
+			float gone = 1.0 - smoothstep(0.0, 0.45, hole);                      // (0 at the rim, 1 at the bottom)
+			vec3 away = normalize(d - pit * dot(d, pit) + vec3(1e-5));
+			float lit = 0.5 + 0.5 * dot(away, normalize(vec3(-0.2, -0.75, 0.6)));  // (day falls on the far side of a hole)
+			float ribs = n3(vec3(away * 9.0 + d * 4.0) + 70.0);                  // (gullies down the walls)
+			vec3 stone = mix(ash, vec3(0.30, 0.20, 0.15), 0.45);
+			stone *= mix(1.0, 0.20 + 0.30 * ribs + 0.25 * lit, wall_) * mix(1.0, 0.50 + 0.5 * lit, 0.8) * (1.0 - 0.45 * gone);
+			stone *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.16, step_));          // (dark in the angle at the foot of each wall)
+			vec3 ground = mix(ash * (1.0 + 0.55 * rim), stone, inpit);
 			col = mix(sea, ground, on);
 			// engraved lines, every fifteen degrees and thirty
 			float la = (v - 0.5) * 12.0;
@@ -2026,11 +2036,14 @@ void fragment() {
 			vec3 fire = vec3(1.0, 0.46, 0.08);
 			glow = sea * (1.0 - on) * (1.0 - 0.75 * raft) * (1.0 - 0.6 * grid) * 0.60;
 			glow += fire * crack * 0.75 * on;
-			float up_ = exp(-pa / 0.17) * inpit;                                 // (its glow on the walls above, less the higher)
-			glow += mix(vec3(0.50, 0.045, 0.008), vec3(1.0, 0.42, 0.07), up_) * lip * (0.35 + 0.75 * up_);
-			glow += vec3(0.75, 0.17, 0.025) * up_ * (0.28 + 0.5 * wall_) * (0.7 + 0.6 * rock);
-			glow += fire * smoothstep(0.075, 0.03, pa) * 1.0;
-			hh = on * (rock * 0.0014 + fine * 0.0003) * (1.0 - 0.7 * inpit) - crack * 0.0006 - grid * 0.0004 + down * 0.0042 * inpit;
+			float up_ = exp(-hole / 0.115) * inpit;                              // (its glow on the walls above, less the higher)
+			glow += vec3(0.95, 0.24, 0.035) * up_ * (0.10 + 0.75 * wall_ * (0.45 + 0.8 * ribs)) * (0.6 + 0.7 * rock);
+			float seep = (1.0 - smoothstep(0.012, 0.035 + pd, abs(n3(d * 10.0 + 44.0) - 0.5))) * inpit * smoothstep(0.42, 0.58, n3(d * 6.0 + 13.0));
+			glow += fire * seep * (0.25 + 0.6 * gone);
+			float lake = 1.0 - smoothstep(0.066, 0.074 + pd, hole);
+			glow = mix(glow, mix(vec3(0.85, 0.16, 0.02), vec3(1.0, 0.70, 0.20), smoothstep(0.35, 0.65, n3(d * 30.0 + flow * 3.0))), lake);
+			col = mix(col, vec3(0.30, 0.05, 0.01), lake);
+			hh = on * (rock * 0.0014 + fine * 0.0003) * (1.0 - 0.7 * inpit) - crack * 0.0006 - grid * 0.0004 + (down * 0.0050 + ribs * wall_ * 0.0018) * inpit + rim * 0.0030;
 			rough = mix(0.42, 0.78, on);
 			spec = mix(0.5, 0.3, on);
 		}

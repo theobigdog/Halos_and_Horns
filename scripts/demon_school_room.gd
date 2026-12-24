@@ -13,6 +13,7 @@ extends RefCounted
 
 const P = preload("res://scripts/demon_school_plan.gd")
 const K = preload("res://scripts/demon_school_kit.gd")
+const GLOBE := Vector3(5.55, 0.74, 2.15)   # (where the globe stands, on the bookcase)
 # the extras (paper aeroplanes flying round upstairs, the chalk angel, the defaced bust): another hand's file
 const EXTRAS := "res://scripts/demon_school_extras.gd"
 
@@ -990,18 +991,7 @@ static func _bookcase(k: Dictionary, rng: RandomNumberGenerator) -> void:
 				titled += 1
 			_book(k, xf, t, h, d, col, true, title)
 			z += t + 0.002
-	# on top: the lava globe and a stack of books
-	var g := Vector3(x0 + 0.17, y1, z0 + 0.4)
-	K.lathe(K.s(k, "brass"), [Vector2(0.0, 0.0), Vector2(0.08, 0.0), Vector2(0.08, 0.015), Vector2(0.03, 0.03), Vector2(0.015, 0.1), Vector2(0.0, 0.11)], Transform3D(Basis(), g), 10, BRASS)
-	var gc := g + Vector3(0, 0.25, 0)
-	var tilt := Basis(Vector3.BACK, 0.4)
-	K.ball(K.s(k, "glow"), Transform3D(tilt, gc), Vector3.ONE * 0.13, Color(0.75, 0.22, 0.05, 0.12), 7, 12)
-	var mer := []
-	for j in 9:
-		var a := PI * (0.15 + 1.7 * j / 8.0)
-		mer.append(gc + tilt * Vector3(cos(a) * 0.15, sin(a) * 0.15, 0))
-	K.tube(K.s(k, "brass"), mer, 0.006, BRASS, 4)
-	K.tube(K.s(k, "brass"), [g + Vector3(0, 0.1, 0), gc + tilt * Vector3(0, -0.15, 0)], 0.007, BRASS, 5)
+	# on top: a globe of the underworld (finish2_b13.gd, at GLOBE) and a stack of books
 	for j in 3:
 		var t := 0.05
 		_book(k, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(x0 + 0.17, y1 + t * 0.5 + j * t, z1 - 0.4)), t - 0.002, 0.24, 0.17, BOOKS[(j * 3 + 1) % BOOKS.size()],
