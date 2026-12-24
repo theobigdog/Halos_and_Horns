@@ -121,12 +121,16 @@ static func build(b, look: int, HB) -> void:
 	for e: Array in [[FLOOR - 0.01, FLOOR + 0.12, 0.028], [CEIL - 0.12, CEIL - 0.01, 0.022]]:
 		var low := float(e[0]) < 1.0
 		var o: float = e[2]
-		b.ab(MS.PAINT, Vector3(xa - o, e[0], -3.7), Vector3(xa + 0.02, e[1], za - 0.02), c["skirt"], false)
-		b.ab(MS.PAINT, Vector3(xb - 0.02, e[0], -3.7), Vector3(xb + o, e[1], zb + 0.02), c["skirt"], false)
-		for r: Array in ([[xa - o, door[0]], [door[1], 4.71]] if low else [[xa - o, 4.71]]):
-			b.ab(MS.PAINT, Vector3(r[0], e[0], za - 0.02), Vector3(r[1], e[1], za + o), c["skirt"], false)
+		# (4 mm between the walls' own, the side's and the front's, up, down and round the corner: no two faces in one plane)
+		var d := -0.004 if low else 0.004
+		var y0 := float(e[0]) + (-0.01 if low else d)   # (below the partitions' own feet)
+		var y1 := float(e[1]) + d
+		b.ab(MS.PAINT, Vector3(xa - o, y0, -3.7), Vector3(xa + 0.02, y1, za - 0.02), c["skirt"], false)
+		b.ab(MS.PAINT, Vector3(xb - 0.02, y0, -3.7), Vector3(xb + o, y1, zb + 0.02), c["skirt"], false)
+		for r: Array in ([[xa - o - 0.004, door[0]], [door[1], 4.71]] if low else [[xa - o - 0.004, 4.71]]):
+			b.ab(MS.PAINT, Vector3(r[0], y0 + d, za - 0.02), Vector3(r[1], y1 + d, za + o), c["skirt"], false)
 		for r: Array in ([[xb + o, door[0]], [door[1], 4.71]] if low else [[xb + o, 4.71]]):
-			b.ab(MS.PAINT, Vector3(r[0], e[0], zb - o), Vector3(r[1], e[1], zb + 0.02), c["skirt"], false)
+			b.ab(MS.PAINT, Vector3(r[0], y0 + d, zb - o), Vector3(r[1], y1 + d, zb + 0.016), c["skirt"], false)
 	# (a corner board over the seam where the two meet)
 	b.ab(MS.PAINT, Vector3(xa - 0.009, FLOOR + 0.1, za - 0.075), Vector3(xa + 0.075, CEIL - 0.1, za + 0.009), c["skirt"], false)
 	DK.collide(b, bd)
