@@ -549,7 +549,7 @@ static func _mends(m: Make, cond: int) -> void:
 				var edge := maxf(absf(l.x), absf(l.y))
 				var x: float = e[1] + q.x
 				var y: float = e[2] + q.y
-				var at := _on(e[0], x, y, cond, 0.0035 + 0.0045 * (1.0 - pow(edge, 4.0)) * (0.6 + 0.4 * _wave(l.x * 3.0 + l.y * 2.0)))
+				var at := _on(e[0], x, y, cond, 0.0058 + 0.0035 * (1.0 - pow(edge, 4.0)) * (0.6 + 0.4 * _wave(l.x * 3.0 + l.y * 2.0)))
 				row.append(m.put(at, _roof_normal(e[0], x / (E * (1.0 - y / SLOPE)) * 0.5 + 0.5, y / SLOPE, cond), _is(e[5], PATCH), l * half, Vector2(half.x - absf(l.x) * half.x, half.y - absf(l.y) * half.y)))
 			ids.append(row)
 		for j in 6:
@@ -789,7 +789,7 @@ static func _guy(m: Make, f: int, cond: int) -> void:
 
 # A small block with its edges taken off.
 static func _block(m: Make, at: Vector3, s: Vector3, b: Basis, col: Color) -> void:
-	var c := 0.003
+	var c := minf(0.003, minf(s.x, minf(s.y, s.z)) * 0.3)   # (its bevels: never more than there is of it)
 	var h := s * 0.5
 	for ax in 3:
 		for sg: float in [-1.0, 1.0]:
