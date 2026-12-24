@@ -1857,8 +1857,9 @@ void fragment() {
 			float rg = pow(abs(across) * 9.0, 0.82) * 62.0 + 0.5 * wob;
 			float ln2 = smoothstep(0.5, 0.95, fract(rg)) * (1.0 - smoothstep(0.95, 1.0, fract(rg)));
 			ln2 = mix(0.25, ln2, seen(420.0, pw));
-			col = base * (0.93 + 0.12 * big + 0.06 * (fib - 0.5));
-			col = mix(col, col * vec3(0.72, 0.56, 0.42), ln2 * 0.6);
+			float way = n3(vec3(u * 1.3, across * 95.0 + wob, sq + 21.0));       // (broader bands, light and dark, with the lines)
+			col = base * (0.82 + 0.16 * big + 0.2 * mix(0.5, way, seen(95.0, pw)) + 0.06 * (fib - 0.5));
+			col = mix(col, col * vec3(0.72, 0.56, 0.42), ln2 * 0.8);
 			float silk = smoothstep(0.6, 0.85, n3(vec3(u * 90.0, across * 24.0, sq + 5.0))) * seen(90.0, pw);
 			col *= 1.0 + 0.025 * silk;
 		}

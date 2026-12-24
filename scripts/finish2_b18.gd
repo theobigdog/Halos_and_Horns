@@ -752,11 +752,18 @@ static func _swell(p: Vector2, s: float) -> float:
 static func _plate(k: Dictionary, bucket: String, pts: Array, z: float, th: float, way: float, high: Callable, mid: Vector2, col: Color, kind: float, seed: float, rings: Array, hole := 0.0) -> void:
 	var m := pts.size()
 	var r := th * 0.5
-	var rows := []
-	for e: Array in [[th, -th, 0.6], [0.0, -th, 0.4], [0.0, -r, 0.0], [r * 0.35, -r * 0.35, 0.0], [r, 0.0, 0.35]]:   # (the edge, eased over)
+	var edge := SW._outline(pts)
+	var slope := func(p: Vector2) -> Vector3:   # (which way the swelling faces)
+		var e := 0.002
+		return Vector3(-(float(high.call(p + Vector2(e, 0))) - float(high.call(p - Vector2(e, 0)))) / (2.0 * e), -(float(high.call(p + Vector2(0, e))) - float(high.call(p - Vector2(0, e)))) / (2.0 * e), way).normalized()
+	var rows := []   # (each a ring of [place, normal, colour, uv])
+	for e: Array in [[th, -th, 0.6, 0.0, -1.0], [0.0, -th, 0.4, 0.0, -1.0], [0.0, -th, 0.4, 1.0, 0.0], [0.0, -r, 0.0, 1.0, 0.25], [r * 0.35, -r * 0.35, 0.0, 0.8, 0.7], [r, 0.0, 0.35, 0.2, 1.0]]:   # (the edge, eased over)
 		var line := []
-		for p: Vector2 in _drawn_in(pts, float(e[0])):
-			line.append([p, z + way * float(e[1]), float(e[2])])
+		var ring_ := _drawn_in(pts, float(e[0]))
+		for i in m:
+			var p: Vector2 = ring_[i]
+			var o := _out(pts, i)
+			line.append([Vector3(p.x, p.y, z + way * float(e[1])), (Vector3(o.x, o.y, 0.0) * float(e[3]) + Vector3(0, 0, way * float(e[4]))).normalized(), _c(col, e[2]), Vector2(p.y, p.x)])
 		rows.append(line)
 	var inner := _drawn_in(pts, th * 1.6)
 	var climb := []   # (each point's height, never lower than the one before it up its side)
@@ -771,13 +778,42 @@ static func _plate(k: Dictionary, bucket: String, pts: Array, z: float, th: floa
 		for i in m:
 			var p: Vector2 = inner[i]
 			var q := p.lerp(mid + (p - mid).normalized() * hole, t) if hole > 0.0 else Vector2(p.x * (1.0 - t), lerpf(p.y, climb[i], minf(t * 5.0, 1.0)))
-			line.append([q, z + way * float(high.call(q)), 1.0])
+			line.append([Vector3(q.x, q.y, z + way * float(high.call(q))), slope.call(q), _c(col, 1.0), Vector2(q.y, q.x)])
 		rows.append(line)
-	fk(k, bucket, Transform3D(), func(st: SurfaceTool) -> void:
-		FK.sheet(st, rows.size() - 1, m, func(i: int, j: int) -> Array:
-			var e: Array = rows[i][j % m]
-			return [Vector3(e[0].x, e[0].y, e[1]), _c(col, e[2]), Vector2(e[0].y, e[0].x)], way < 0.0, seed)
-		, -1.0, kind)
+	var b := bag(k, bucket)
+	for i in rows.size() - 1:
+		if i == 1:
+			continue   # (a sharp corner: the same ring twice)
+		for j in m:
+			var n := (j + 1) % m
+			b.quad(Transform3D(), rows[i][j], rows[i + 1][j], rows[i + 1][n], rows[i][n], seed + kind)
+
+
+# Which way an outline faces at its point i.
+static func _out(pts: Array, i: int) -> Vector2:
+	var m := pts.size()
+	var a: Vector2 = ((pts[i] as Vector2) - pts[(i - 1 + m) % m]).normalized()
+	var b: Vector2 = ((pts[(i + 1) % m] as Vector2) - pts[i]).normalized()
+	return (Vector2(a.y, -a.x) + Vector2(b.y, -b.x)).normalized()
+
+
+# An outline walked again in n steps, closer together where it bends.
+static func _even(pts: Array, n: int) -> Array:
+	var run := [0.0]
+	for i in range(1, pts.size()):
+		var l := (pts[i] as Vector2).distance_to(pts[i - 1])
+		var bend_ := 0.0
+		if i < pts.size() - 1:
+			bend_ = absf(((pts[i] as Vector2) - pts[i - 1]).angle_to((pts[i + 1] as Vector2) - pts[i]))
+		run.append(float(run[i - 1]) + l + bend_ * 0.09)
+	var out := []
+	var at := 0
+	for i in n + 1:
+		var want: float = float(run[-1]) * i / n
+		while at < pts.size() - 2 and float(run[at + 1]) < want:
+			at += 1
+		out.append((pts[at] as Vector2).lerp(pts[at + 1], clampf((want - float(run[at])) / maxf(float(run[at + 1]) - float(run[at]), 1e-9), 0.0, 1.0)))
+	return out
 
 
 # The ribs round a body, from z0 to z1.
@@ -863,7 +899,7 @@ static func viol(k: Dictionary, s: float, bass: bool, col: Color) -> void:
 	var hl := L - 0.004 * s
 	loft(k, W, [[Vector3(0, hl, depth * 0.06), 0.0105 * s, 0.0085 * s], [Vector3(0, hl + 0.001 * s, depth * 0.35), 0.0125 * s, 0.0105 * s], [Vector3(0, hl + 0.004 * s, depth * 0.72), 0.0155 * s, 0.0135 * s], [Vector3(0, hl + 0.006 * s, depth * 1.02), 0.0165 * s, 0.0125 * s]], col.darkened(0.08), FLAMED, 1.0, 2, 12)
 	loft(k, W, [[Vector3(0, yn + 0.004 * s, depth - 0.0005 * s), 0.0118 * s, 0.0095 * s], [Vector3(0, yn - 0.02 * s, depth), 0.0122 * s, 0.0098 * s], [Vector3(0, L + 0.03 * s, depth + 0.001 * s), 0.0152 * s, 0.0118 * s], [Vector3(0, L + 0.004 * s, depth - 0.003 * s), 0.0164 * s, 0.0165 * s], [Vector3(0, L - 0.012 * s, depth - 0.002 * s), 0.0164 * s, 0.013 * s]], col.lerp(MAHOG, 0.2), FLAMED, 1.0, 2, 14)
-	ring(k, W, Vector3(0, L + 0.001 * s, -0.0002 * s), Z, [[0.0105 * s, 0.0, 0.2], [0.0118 * s, 0.0012 * s, 0.3], [0.0118 * s, th, 0.9]], 18, col.darkened(0.1), 0.37 + FLAMED, true)
+	ring(k, W, Vector3(0, L + 0.001 * s, -0.0002 * s), Z, [[0.0105 * s, 0.0, 0.2], [0.0118 * s, 0.0012 * s, 0.3], [0.0118 * s, th, 0.6], [0.0, th + 0.0002 * s, 0.9]], 18, col.darkened(0.1), 0.37 + FLAMED, true)
 	ring(k, W, Vector3(0, L + 0.001 * s, -0.0002 * s), -Z, [[0.0105 * s, 0.0, 0.6], [0.0, 0.0002 * s, 0.9]], 18, col.darkened(0.1), 0.37 + FLAMED, true)
 	# the fingerboard, round on top, and the ivory nut
 	fk(k, W, Transform3D(), func(st: SurfaceTool) -> void:
@@ -875,7 +911,7 @@ static func viol(k: Dictionary, s: float, bass: bool, col: Color) -> void:
 			var x := -1.0 if j < 2 else (1.0 if j > 12 else a)
 			var z0 := lerpf(depth + 0.0095 * s, top + 0.0125 * s, u)
 			var z := z0 - (0.002 * s if j == 0 or j == 14 else 0.0) + (0.0 if foot and (j == 0 or j == 14) else 0.0028 * s + 0.0032 * s * (1.0 - a * a))
-			return [Vector3(x * hw, lerpf(yn, L * 0.6, u), z), _c(EBONY, 0.45 if j in [1, 2, 12, 13] else 1.0), Vector2(u * 0.27 * s, x * hw)], false, 0.4))
+			return [Vector3(x * hw, lerpf(yn, L * 0.6, u), z), _c(EBONY, 0.45 if j in [1, 2, 12, 13] else 1.0), Vector2(u * 0.27 * s, x * hw)], true, 0.4))
 	box(k, W, Vector3(0, L * 0.6 + 0.0006 * s, top + 0.0135 * s), Vector3(0.042, 0.0016, 0.0062) * s, 0.0004 * s, EBONY, 0.4)
 	loft(k, "body|x_plastic", [[Vector3(-0.0123 * s, yn + 0.0014 * s, depth + 0.0135 * s), 0.0021 * s, 0.0032 * s], [Vector3(0, yn + 0.0014 * s, depth + 0.0142 * s), 0.0021 * s, 0.0036 * s], [Vector3(0.0123 * s, yn + 0.0014 * s, depth + 0.0135 * s), 0.0021 * s, 0.0032 * s]], IVORY, 0.0, 0.5, 1, 8, Y)
 	# the pegbox: two cheeks, a floor, open in front; the scroll curled up on it
@@ -918,7 +954,7 @@ static func viol(k: Dictionary, s: float, bass: bool, col: Color) -> void:
 	for i in range(half.size() - 1, -1, -1):
 		shape.append(Vector2(-half[i].x * s, half[i].y * s * h / (0.0338 * s)))
 	shape.append(Vector2(0, 0.0046 * s))
-	SW._cast(bag(k, "body|h_wood"), Transform3D(Basis(X, Z, -Y), Vector3(0, yb + 0.0022 * s, zb - h)), SW._outline(shape), [[0.0, 0.0], [0.0, 0.0044 * s]], Color(0.86, 0.7, 0.46), {"bev": 0.0004 * s})
+	SW._cast(bag(k, "body|h_wood"), Transform3D(Basis(), Vector3(0, yb - 0.0022 * s, zb - h)), SW._outline(shape), [[0.0, 0.0], [0.0, 0.0044 * s]], Color(0.86, 0.7, 0.46), {"bev": 0.0004 * s})
 	var heart := []
 	for i in 14:
 		var a := TAU * i / 14.0
@@ -1030,11 +1066,12 @@ static func guitar(k: Dictionary) -> void:
 	var top := depth + 0.004
 	var yn := 0.825           # the nut; the saddle is 65 cm below it
 	var ys := yn - 0.65
-	var pts := []
-	var N := 32
-	for i in N + 1:
-		var u := 0.5 - 0.5 * cos(PI * i / N)
-		pts.append(Vector2(lerpf(0.213, 0.172, smoothstep(0.3, 0.8, u)) * pow(sin(PI * u), 0.42) * (1.0 - 0.24 * exp(-pow((u - 0.6) / 0.12, 2.0))), u * L))
+	var fine := []
+	for i in 241:
+		var u := 0.5 - 0.5 * cos(PI * i / 240.0)
+		fine.append(Vector2(lerpf(0.213, 0.172, smoothstep(0.3, 0.8, u)) * pow(sin(PI * u), 0.42) * (1.0 - 0.245 * exp(-pow((u - 0.605) / 0.14, 2.0))), u * L))
+	var N := 33
+	var pts := _even(fine, N)
 	for i in range(N - 1, 0, -1):
 		pts.append(Vector2(-(pts[i] as Vector2).x, (pts[i] as Vector2).y))
 	var hole := Vector2(0.0, 0.345)
