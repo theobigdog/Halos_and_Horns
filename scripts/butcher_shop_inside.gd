@@ -180,7 +180,7 @@ static func _partition(b, HB, c: Dictionary) -> void:
 	var core := [HB._op(ARCH[0], ARCH[1], FLOOR, ARCH[2], "hole"), HB._op(HATCH[0], HATCH[1], HATCH[2], HATCH[3], "hole")]
 	# (its ends stop just short of the walls' lining, its tiles, rail and skirting run into the walls' own at heights
 	# a few mm off theirs: none of their faces lies in a plane of the walls' trim)
-	b.wall(HB.PLASTER, 0, PZ, -5.738, 5.738, FLOOR, CEIL + 0.01, PT, core, c["inner"])
+	b.wall(c["in_m"], 0, PZ, -5.738, 5.738, FLOOR, CEIL + 0.01, PT, core, c["inner"])
 	var wide := [HB._op(ARCH[0], float(ARCH[1]) + 0.06, FLOOR, float(ARCH[2]) + 0.03, "hole"), HB._op(HATCH[0], float(HATCH[1]) + 0.06, float(HATCH[2]) - 0.03, HATCH[3], "hole")]
 	var tile: Color = c["tile"]
 	b.wall(K.TILE, 0, PZ, -5.745, 5.745, FLOOR + 0.025, TILE_TOP - 0.005, PT + 0.034, wide, Color(tile.r, tile.g, tile.b, 1.0), false)
@@ -211,8 +211,6 @@ static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
 	for i in BLOCKS.size():
 		_block(k, BLOCKS[i], i)
 	_rail(k)
-	for l: Vector3 in LAMPS:
-		_lamp(k, l, c)
 	_blood(k)
 
 
@@ -796,35 +794,6 @@ static func _rail(k: Dictionary) -> void:
 	for i in n:
 		var x := x0 + 0.25 + i * (x1 - x0 - 0.5) / maxf(n - 1, 1)
 		_s_hook(steel, Vector3(x, y - 0.025, z))
-
-
-# A pendant lamp: a deep enamel shade in the look's red, white inside, a bulb in its socket showing under the rim, an iron grip
-# on the cord, the cord to a rose.
-static func _lamp(k: Dictionary, l: Vector3, c: Dictionary) -> void:
-	var at := Vector3(l.x, LAMP_Y, l.z)
-	var shade := Color(c["shade"])
-	shade.a = 1.0
-	var iron := K.s(k, "iron")
-	var dark := Color(0.1, 0.09, 0.09)
-	FK.into(FK.s(k, "x_enamel"), Transform3D(Basis(), at), func(t: SurfaceTool) -> void:
-		FK.turn(t, [[0.19, 0.0, shade], [0.1985, 0.0], [0.2005, 0.007], [0.166, 0.052], [0.1, 0.138], [0.054, 0.19], [0.042, 0.25], [0.0, 0.254]], 20))
-	# (inside: the bulb's light on white enamel, fading toward the rim)
-	var glow := K.s(k, "hc_glow")
-	var cone := [[0.0, 0.19, Color(0.98, 0.76, 0.5)], [0.047, 0.186, Color(0.96, 0.72, 0.45)], [0.15, 0.064, Color(0.84, 0.53, 0.29)], [0.19, 0.0, Color(0.66, 0.36, 0.18)]]
-	for i in 3:
-		for j in 20:
-			var q := []
-			for e: Array in [[cone[i], j], [cone[i], j + 1], [cone[i + 1], j + 1], [cone[i + 1], j]]:   # (clockwise, seen from below)
-				var a := TAU * (int(e[1]) % 20) / 20.0
-				q.append([at + Vector3(cos(a) * float(e[0][0]), e[0][1], sin(a) * float(e[0][0])), e[0][2]])
-			for v: int in ([0, 1, 2, 0, 2, 3] if i > 0 else [1, 2, 3]):
-				glow.set_color(q[v][1])
-				glow.add_vertex(q[v][0])
-	P.lathe(K.s(k, "hc_glow"), [[0.0, 0.012, Color(1.0, 0.97, 0.86)], [0.026, 0.024], [0.035, 0.05], [0.028, 0.078], [0.015, 0.104]], at, 10)
-	P.lathe(iron, [[0.013, 0.1, dark], [0.022, 0.102], [0.022, 0.195]], at, 8)
-	P.lathe(iron, [[0.03, 0.25, dark], [0.026, 0.275], [0.0, 0.29]], at, 8)
-	DK.tube(iron, [at + Vector3(0, 0.28, 0), Vector3(l.x, CEIL - 0.02, l.z)], 0.006, dark, 6)
-	P.lathe(iron, [[0.0, CEIL - 0.026, dark], [0.05, CEIL - 0.026], [0.06, CEIL - 0.004], [0.0, CEIL - 0.004]], Vector3(l.x, 0, l.z), 12)
 
 
 # The blood: splashes on the floors (a trail of drops to a drain), the walls by the saw and the smokehouse, under the

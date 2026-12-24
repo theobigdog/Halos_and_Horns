@@ -313,9 +313,7 @@ static func build(b, look: int, HB) -> void:
 	b.ab(HB.CHECKER, Vector3(-hw + T, SLAB, -hd + T), Vector3(ST_X[1], F2, ST_TOP), stone)   # the landing
 	b.ab(HB.PLANKS, Vector3(PX, SLAB, -hd + T), Vector3(hw - T, F2, zi), Color("#efe2c8"))  # the angels' classroom
 	b.ab(HB.PLASTER, Vector3(-hw + T, CEIL, -hd + T), Vector3(hw - T, CEIL + 0.15, zi), PLASTER)   # the ceiling upstairs
-	# the ceilings downstairs (looks only: under the floors above)
-	b.ab(HB.PLASTER, Vector3(ST_X[1] + 0.01, SLAB - 0.04, -hd + T + 0.02), Vector3(hw - T - 0.02, SLAB - 0.012, zi - 0.02), PLASTER, false)
-	b.ab(HB.PLASTER, Vector3(-hw + T + 0.02, SLAB - 0.04, -hd + T + 0.02), Vector3(ST_X[1] - 0.01, SLAB - 0.012, ST_TOP - 0.01), PLASTER, false)
+	# (the ceilings downstairs, coffers under the floors above, are finish2_b9.gd's: looks only)
 	# ---- the stairs: marble, a brass nosing on every tread, solid down to the floor
 	var rise := (F2 - F1) / (ST_N + 1)
 	for i in range(1, ST_N + 1):

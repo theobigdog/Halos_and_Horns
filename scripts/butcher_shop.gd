@@ -29,6 +29,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const IN = preload("res://scripts/butcher_shop_inside.gd")
 const FK = preload("res://scripts/fine_kit.gd")
+const B9 = preload("res://scripts/finish2_b9.gd")   # (upper walls, ceiling, cornice, lamps: Dec 24)
 const LET = preload("res://scripts/butcher_lettering.gd")
 
 const W := 12.0
@@ -69,7 +70,7 @@ const CHUTE_PLATE := "DELIVERIES  -  IMP-SIZED ONLY"
 
 # The look's colours and materials. HB: hollow_buildings.gd (passed in: it preloads this script).
 static func pal(look: int, HB) -> Dictionary:
-	var c := {"base_m": HB.STONE, "in_m": HB.PLASTER, "floor_m": K.TILE, "metal": DK.IRON, "light": Color(1.0, 0.55, 0.4),
+	var c := {"base_m": HB.STONE, "in_m": B9.SMOKED, "floor_m": K.TILE, "metal": DK.IRON, "light": Color(1.0, 0.55, 0.4),
 		"letter_m": "hc_glow", "steam": Color("#4a4240"), "glass_frame": Color(0.13, 0.12, 0.12), "counter_m": MS.PAINT_CLEAN}
 	match look:
 		1:
@@ -149,7 +150,7 @@ static func build(b, look: int, HB) -> void:
 	for d: Dictionary in dd:
 		DK.collide(b, d)
 	# the ceiling, the flat roof over it, the floor
-	b.ab(HB.PLASTER, Vector3(-HW + T, CEIL, -HD + T), Vector3(HW - T, H, HD - T), c["ceil"])
+	b.ab(B9.SMOKE_BOARDS, Vector3(-HW + T, CEIL, -HD + T), Vector3(HW - T, H, HD - T), c["ceil"])
 	b.ab(MS.PAINT, Vector3(-HW + T, H, -HD + T), Vector3(HW - T, H + 0.06, HD - T), c["roof"])
 	b.ab(c["floor_m"], Vector3(-HW + T, 0.0, -HD + T), Vector3(HW - T, FLOOR, HD - T), c["floor"])
 	# the doorsteps
@@ -192,7 +193,7 @@ static func _inside_shell(b, HB, look: int, op: Dictionary, dd: Array) -> void:
 	b.shell(K.TILE, iw + 0.03, id + 0.03, FLOOR + 0.02, TILE_TOP, K.bands(op, 0.12, dd, -1, DK, 2), Color(tile.r, tile.g, tile.b, 1.0), tile, null, false, 0.033, false)
 	b.shell(MS.PAINT_CLEAN, iw + 0.045, id + 0.045, TILE_TOP - 0.035, TILE_TOP + 0.025, K.bands(op, 0.18, dd, -1, DK, 4, 0.14), c["rail"], c["rail"], null, false, 0.0775, false)
 	b.shell(MS.PAINT_CLEAN, iw + 0.05, id + 0.05, FLOOR - 0.01, FLOOR + 0.12, K.bands(op, 0.14, dd, -1, DK, 3), c["skirt"], c["skirt"], null, false, 0.065, false)
-	b.shell(MS.PAINT_CLEAN, iw + 0.04, id + 0.04, CEIL - 0.12, CEIL - 0.01, {}, c["rail"], c["rail"], null, false, 0.045, false)
+	# (the cornice under the ceiling is finish2_b9.gd's)
 
 
 # The awning: [side, from, to] along the wall (u), over the shopfront and the door.

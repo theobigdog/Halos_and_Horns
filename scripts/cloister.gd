@@ -322,12 +322,11 @@ static func _walk(b, HB, s: int, pl: Dictionary) -> void:
 	# the ceiling: boards painted deep blue (gilt stars on them: dress()), cream beams across at every pair of columns
 	# and the corners, a long beam down the middle (its top a little up into the boards)
 	var cu := OI + 0.02 if long else w - 0.02
-	_sb(b, HB.PLANKS, s, -cu, cu, w - 0.02, OI + 0.02, CEIL, CEIL + 0.06, pl["ceil"])
-	var beam: Color = pl["beam"]
+	_scb(b, s, -cu, cu, w - 0.02, OI + 0.02, CEIL, CEIL + 0.06)   # (what you see of it all: finish2_b9.gd)
 	for u: float in _beam_us():
-		_sb(b, HB.TIMBER, s, u - 0.08, u + 0.08, w - 0.02, OI + 0.02, CEIL - 0.2, CEIL, beam)
+		_scb(b, s, u - 0.08, u + 0.08, w - 0.02, OI + 0.02, CEIL - 0.2, CEIL)
 	var lu := OI + 0.01 if long else LONG_D - 0.08
-	_sb(b, HB.TIMBER, s, -lu, lu, LONG_D - 0.07, LONG_D + 0.07, CEIL - 0.17, CEIL + 0.01, beam.darkened(0.04))
+	_scb(b, s, -lu, lu, LONG_D - 0.07, LONG_D + 0.07, CEIL - 0.17, CEIL + 0.01)
 	# the bench (broken at the gate and the chapter room's door)
 	var bu := [[-OI + 0.55, OI - 0.55]] if long else [[-AC + 0.4, AC - 0.4]]
 	if s == 0 or s == 2:
@@ -940,40 +939,12 @@ static func _bosses(sts: Dictionary, HB, pl: Dictionary) -> void:
 		lathe(gd, p, _rev(gold_rim), 12, gold, 0.0, 3)
 		lathe(pa, p, _rev(blue_ring), 12, blue, 0.0, 3)
 		lathe(gd, p, _rev(knop), 12, gold.lightened(0.08), 0.0, 2)
-	# gilt stars on the boards, four in each bay either side of the long beam
-	for s in 4:
-		var long := s % 2 == 0
-		var us: Array = _beam_us()
-		var bays: Array = []
-		for i in us.size() - 1:
-			bays.append([us[i], us[i + 1]])
-		if long:
-			bays.append([-OI, -AC])
-			bays.append([AC, OI])
-		for bay: Array in bays:
-			var um := (float(bay[0]) + float(bay[1])) * 0.5
-			var half := (float(bay[1]) - float(bay[0])) * 0.5
-			for du: float in [-0.45, 0.45]:
-				if absf(du) > half - 0.25:
-					continue
-				for dd: float in [5.58, 6.84]:
-					_star(gd, pt(s, um + du, dd, CEIL - 0.007), 0.085, gold)
 
 
 static func _rev(p: Array) -> Array:   # (a profile written top-down, turned to climb so its faces look out)
 	var out := p.duplicate()
 	out.reverse()
 	return out
-
-
-static func _star(st: SurfaceTool, c: Vector3, r: float, col: Color) -> void:
-	var pts: Array = []
-	for k in 8:
-		var a := TAU * k / 8.0
-		var rr := r if k % 2 == 0 else r * 0.32
-		pts.append(c + Vector3(cos(a) * rr, 0.0, sin(a) * rr))
-	for k in 8:
-		_tri(st, c, pts[k], pts[(k + 1) % 8], col)   # (facing down)
 
 
 # The fountain's column and bowl, a gilt orb on top under a halo.

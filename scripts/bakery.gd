@@ -24,6 +24,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const K = preload("res://scripts/bakery_kitchen.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const HK = preload("res://scripts/house_kit.gd")
+const B9 = preload("res://scripts/finish2_b9.gd")   # (upper walls, ceilings, lamps: Dec 24)
 const F2 = preload("res://scripts/finish2_b11.gd")   # (the hanging pans: Dec 24)
 const DG = preload("res://scripts/display_goods.gd")   # (what is on show, and the clear glass over it: Dec 23)
 
@@ -214,7 +215,7 @@ static func build(b, look: int, HB) -> void:
 	# the partition between shop and bakery: a carved arch (cut in fine steps that never come inside the curve:
 	# the stone lining covers them), and a glazed window where the plain doorway was (Ted, Dec 6)
 	b.true_arch = true
-	b.wall(HB.PLASTER, 0, 0.0, -hw + T, hw - T, FLOOR, H - 0.29, 0.2,
+	b.wall(B9.WALL, 0, 0.0, -hw + T, hw - T, FLOOR, H - 0.29, 0.2,
 			[HB._op(ARCH[0], ARCH[1], FLOOR, ARCH[2], "arch"), HB._op(VIEW[0], VIEW[1], VIEW[2], VIEW[3], "hole")], Color("#f6efe6"), true)
 	b.true_arch = false
 	_arch(b, HB)
@@ -236,10 +237,10 @@ static func build(b, look: int, HB) -> void:
 			b.cbox(at + Vector3(0, 0.24, 0), Vector3(0.46, 0.48, 0.46))
 			b.cbox(at - f * 0.2 + Vector3(0, 0.7, 0), Vector3(0.06, 0.44, 0.4) if absf(f.x) > 0.5 else Vector3(0.4, 0.44, 0.06))
 	# inside: kept plaster over a painted wainscot with a chair rail, a boarded ceiling, a beam across each room
-	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, HK.bands(ops, 0.06, dks, -1, DK, 0), Color("#f8f0e8"), trim, null, false, 0.012, false)
+	b.shell(B9.WALL, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.27, HK.bands(ops, 0.06, dks, -1, DK, 0), Color("#f8f0e8"), trim, null, false, 0.012, false)
 	b.shell(HB.TIMBER, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.98, HK.bands(ops, 0.1, dks, -1, DK, 1), wall.lightened(0.42), trim, null, false, 0.036, false)
 	b.shell(HB.TIMBER, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, 0.95, 1.006, HK.bands(ops, 0.36, dks, -1, DK, 2, 0.112), trim, trim, null, false, 0.06, false)   # (its top clear of the window stools', 1.016)
-	b.ab(HB.PLANKS, Vector3(-hw + T + 0.05, H - 0.29, -hd + T + 0.05), Vector3(hw - T - 0.05, H - 0.255, hd - T - 0.05), Color("#e2cfae"), false)
+	b.ab(B9.PINE, Vector3(-hw + T + 0.05, H - 0.29, -hd + T + 0.05), Vector3(hw - T - 0.05, H - 0.255, hd - T - 0.05), Color("#e2cfae"), false)
 	for z: float in [-3.0, 3.0]:
 		b.ab(HB.TIMBER, Vector3(-hw + T, H - 0.47, z - 0.1), Vector3(hw - T, H - 0.3, z + 0.1), Color("#8a6444"), false)
 		b.solid(Vector3(-hw + T, H - 0.47, z - 0.1), Vector3(hw - T, H - 0.3, z + 0.1))
@@ -694,7 +695,6 @@ static func dress(root: Node3D, look: int) -> void:
 		_coves(k)
 		_cafe(k)
 		_pictures(k, look)
-		_lamps(k)
 		var mesh := ArrayMesh.new()
 		var names: Array = k.keys()
 		names.sort()
@@ -1775,6 +1775,9 @@ static func _coves(k: Dictionary) -> void:
 	var tile := _s(k, "gloss")
 	var paint := _s(k, "paint")
 	var qc := Color(0.74, 0.42, 0.32)
+	var corners := []
+	for cz: float in [-z, -p, p, z]:
+		corners.append_array([Vector3(-x, y, cz), Vector3(x, y, cz)])
 	for r: Array in [
 			[tile, Vector3(-x, y, -z), Vector3(-4.81, y, -z), Vector3.BACK], [tile, Vector3(-3.19, y, -z), Vector3(OVEN[0] + 0.002, y, -z), Vector3.BACK],
 			[tile, Vector3(OVEN[1] - 0.002, y, -z), Vector3(x, y, -z), Vector3.BACK],
@@ -1783,7 +1786,7 @@ static func _coves(k: Dictionary) -> void:
 			[paint, Vector3(-x, y, z), Vector3(-0.76, y, z), Vector3.FORWARD], [paint, Vector3(1.36, y, z), Vector3(x, y, z), Vector3.FORWARD],
 			[paint, Vector3(-x, y, p), Vector3(-x, y, z), Vector3.RIGHT], [paint, Vector3(x, y, p), Vector3(x, y, z), Vector3.LEFT],
 			[paint, Vector3(-x, y, p), Vector3(-0.688, y, p), Vector3.BACK], [paint, Vector3(1.688, y, p), Vector3(x, y, p), Vector3.BACK]]:
-		K.cove(r[0], r[1], r[2], r[3], qc if r[0] == tile else CREAM.darkened(0.03))
+		K.cove(r[0], r[1], r[2], r[3], qc if r[0] == tile else CREAM.darkened(0.03), true, 0.07, 0.14, 0.012, corners)
 
 
 # Café tables and bistro chairs in the shop (CAFE).
@@ -1863,19 +1866,8 @@ static func _pictures(k: Dictionary, look: int) -> void:
 			art.add_vertex(c + side * hw * v[0] + Vector3.UP * hh * v[1])
 
 
-# Pendant lamps: a fluted glass shade on a cord, a warm bulb.
-static func _lamps(k: Dictionary) -> void:
-	var paint := _s(k, "paint")
-	var bulb := _s(k, "bulb")
-	var brass := _s(k, "brass")
-	for at: Vector3 in [Vector3(-4.3, 0, 2.1), Vector3(-1.2, 0, 4.0), Vector3(1.9, 0, 3.0), Vector3(4.6, 0, 4.0), Vector3(-3.6, 0, -2.4), Vector3(2.6, 0, -2.4)]:   # (the kitchen's first hangs clear of the pot rack)
-		var top := H - 0.29
-		var y := 2.75
-		P.tube(paint, [Vector3(at.x, top, at.z), Vector3(at.x, y + 0.3, at.z)], 0.006, Color(0.12, 0.12, 0.12), 4, 0)   # (ceiling to shade)
-		P.lathe(brass, [[0.0, top - 0.04, Color(0.86, 0.68, 0.3)], [0.05, top - 0.04], [0.05, top - 0.01]], Vector3(at.x, 0, at.z), 8)
-		P.lathe(paint, [[0.0, y + 0.26, CREAM], [0.04, y + 0.25], [0.2, y + 0.005], [0.22, y], [0.2, y + 0.06], [0.05, y + 0.26], [0.0, y + 0.3]],
-				Vector3(at.x, 0, at.z), 10)
-		P.lathe(bulb, [[0.0, y - 0.02, Color.WHITE], [0.035, y - 0.01], [0.05, y + 0.03], [0.03, y + 0.09]], Vector3(at.x, 0, at.z), 8)   # (only its foot shows under the shade)
+# The hanging lamps (x, z), drawn with the moldings by finish2_b9.gd; the kitchen's first hangs clear of the pot rack.
+const LAMPS := [[-4.3, 2.1], [-1.2, 4.0], [1.9, 3.0], [4.6, 4.0], [-3.6, -2.4], [2.6, -2.4]]
 
 
 # The aprons' cloth (Ted, Dec 9: more "floury"): COLOR the cloth as seen (COLOR.a how much flour settled there), UV

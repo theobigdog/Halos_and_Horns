@@ -363,6 +363,7 @@ const DemonStore = preload("res://scripts/demon_store.gd")
 const HouseKit = preload("res://scripts/house_kit.gd")   # (Ted, Dec 6: the first four buildings' detail pass)
 const HouseShop = preload("res://scripts/house_shop.gd")
 const HouseCottage = preload("res://scripts/house_cottage.gd")
+const Finish2B9 = preload("res://scripts/finish2_b9.gd")
 const Finish2B12 = preload("res://scripts/finish2_b12.gd")
 const Finish2B12s = preload("res://scripts/finish2_b12s.gd")
 const HouseTownhouse = preload("res://scripts/house_townhouse.gd")
@@ -1488,6 +1489,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		ButcherShop.dress(root, look)
 	if kind == "dumpster_open":
 		Finish2B12.dumpster(root, clampi(look, 0, 3), _c(DUMPSTER_PAINT[clampi(look, 0, 3)]))
+	Finish2B9.hang(root, kind, look)   # (moldings, coffers, painted beams, hanging lamps: Dec 24)
 	Finish2B12s.hang(root, kind, look)   # (windows, vents, meters and pipes on the shops' backs: Dec 24)
 	if b["marks"].has("bell"):
 		var bell := ChapelBell.new()
@@ -1642,6 +1644,7 @@ static func _built(kind: String, look: int) -> Dictionary:
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m, low))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, "m%d" % int(m))
+	mesh = Finish2B9.unbury(mesh, kind)
 	var sz := Vector3(2.0 * maxf(absf(b.lo.x), absf(b.hi.x)), b.hi.y, 2.0 * maxf(absf(b.lo.z), absf(b.hi.z)))
 	RoofSolids.add(kind, look, b.shapes)   # (eaves, cornices, awnings and ridges that were only drawn: Dec 20)
 	var out := {"mesh": mesh, "shapes": b.shapes, "size": sz, "marks": b.marks}
@@ -1650,6 +1653,8 @@ static func _built(kind: String, look: int) -> Dictionary:
 
 
 static func _mat(m: int, low: bool) -> ShaderMaterial:
+	if m >= Finish2B9.WALL:   # (upper walls and ceilings: Dec 24)
+		return Finish2B9.shell_material(m, low)
 	if m == HouseKit.THATCH:   # (the straw roofs: finish2_b12.gd)
 		return Finish2B12.thatch()
 	if m >= HouseKit.THATCH and m < HouseKit.THATCH + 100:

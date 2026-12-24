@@ -33,6 +33,7 @@ const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const F10 = preload("res://scripts/finish2_b10.gd")
 const IN = preload("res://scripts/computer_shop_inside.gd")
+const B9 = preload("res://scripts/finish2_b9.gd")   # (its ceilings: Dec 24)
 const SR = preload("res://scripts/shop_roofs.gd")
 
 const W := 10.0
@@ -42,6 +43,7 @@ const PARAPET := 0.75
 const T := 0.25
 const FLOOR := 0.15
 const CEIL := 3.7       # the ceiling's underside
+const RECESS := 0.042   # how far up its boards lie between the beams
 # The roof (Dec 14: each shop a roof of its own): a box-profile metal skillion rising from behind the front parapet to
 # the back, over the sides and back by OH. Its top surface is ROOF_Y0 at the parapet's back face, climbing ROOF_PITCH
 # a metre toward the back (first guesses). Solar panels on it face the street (hell: cooling units), a dish at the back.
@@ -129,7 +131,9 @@ static func build(b, look: int, HB) -> void:
 	K.window_collide(b, W, D, SIDE_WIN)
 	DK.collide(b, dd)
 	# the ceiling (the roof is over it)
-	b.ab(MS.PAINT_CLEAN, Vector3(-hw + T, CEIL, -hd + T), Vector3(hw - T, H, hd - T), c["ceil"])
+	# (what you see: boards 4 cm up in it between beams, finish2_b9.gd's; the office's tiles are where it was)
+	b.solid(Vector3(-hw + T, CEIL, -hd + T), Vector3(hw - T, H, hd - T))
+	b.ab(B9.PAINTED + look, Vector3(-hw + T, CEIL + (0.0 if look == 2 else RECESS), -hd + T), Vector3(hw - T, H, hd - T), c["ceil"], false, Vector3.ZERO)
 	# the floor and the doorstep
 	b.ab(c["floor_m"], Vector3(-hw + T, 0.0, -hd + T), Vector3(hw - T, FLOOR, hd - T), c["floor"])
 	HB._step(b, DOOR[0], hd, 2.4, c["step"])
@@ -184,7 +188,6 @@ static func _inside_shell(b, HB, look: int, op: Dictionary, dd: Dictionary) -> v
 	var dk := [dd]
 	b.shell(c["in_m"], W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, CEIL - 0.004, K.bands(op, 0.06, dk, -1, DK, 2), c["inner"], c["trim"], null, false, 0.012, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.12, K.bands(op, 0.14, dk, -1, DK, 3), c["skirt"], c["skirt"], null, false, 0.065, false)
-	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, CEIL - 0.12, CEIL - 0.01, {}, c["skirt"], c["skirt"], null, false, 0.045, false)
 
 
 # ---------------------------------------------------------------- the dressing
