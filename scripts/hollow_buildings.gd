@@ -334,6 +334,7 @@ const DemonStore = preload("res://scripts/demon_store.gd")
 const HouseKit = preload("res://scripts/house_kit.gd")   # (Ted, Dec 6: the first four buildings' detail pass)
 const HouseShop = preload("res://scripts/house_shop.gd")
 const HouseCottage = preload("res://scripts/house_cottage.gd")
+const Finish2B12 = preload("res://scripts/finish2_b12.gd")
 const HouseTownhouse = preload("res://scripts/house_townhouse.gd")
 const HouseBarn = preload("res://scripts/house_barn.gd")
 const Tavern = preload("res://scripts/tavern.gd")
@@ -1603,6 +1604,8 @@ static func _built(kind: String, look: int) -> Dictionary:
 
 
 static func _mat(m: int, low: bool) -> ShaderMaterial:
+	if m == HouseKit.THATCH:   # (the straw roofs: finish2_b12.gd)
+		return Finish2B12.thatch(low)
 	if m >= HouseKit.THATCH and m < HouseKit.THATCH + 100:
 		return HouseKit.material(m, low)
 	if m >= DemonSchool.BRICK:
