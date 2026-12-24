@@ -41,11 +41,25 @@ func _to(p, at: Vector3, near := 0.12) -> bool:
 	return false
 
 
+# ...and on the very spot, facing as a crate the map placed does. (A demon starts 1.5 m to one side or the other, by turns.)
+func _stand(p, what: String, at: Vector3) -> void:
+	if not _done.has(what) and _to(p, at):
+		_done[what] = true
+		p.global_position = Vector3(at.x, p.global_position.y, at.z)
+		p.velocity = Vector3.ZERO
+		p.visual_root.rotation.y = 0.0
+		p.rotation.y = 0.0
+
+
 func step(p) -> void:
 	p.test_input = {}
 	var hunting: bool = main.state == main.State.HUNTING
 	var t: float = HIDE - main.time_left if not hunting else HIDE + main.net.hunt_time - main.time_left
 	_watch(t)
+	if _once("slid", t > 11.0):
+		print("gate-slid real crate to %.2f, disguise to %.2f" % [_crate_z(true), _crate_z(false)])
+	if _once("stood", t > 18.8):
+		print("gate-stands disguise crate at %s" % _crate(false).snapped(Vector3.ONE * 0.001))
 	if main.net.is_host:
 		if _once("held", t > 1.0):
 			gate("held").worked(Vector3(GATES["held"], 0, -3))
@@ -57,8 +71,9 @@ func step(p) -> void:
 			if demon == null:
 				print("gate-probe: nobody hides as a crate")
 			else:
-				print("gate-probe: knocked, from %.2f and %.2f" % [main.props[0].global_position.z, demon.global_position.z])
-				var push := Vector3(0, 0, -12.0) * load("res://scripts/prop_library.gd").shove_mass("crate")
+				print("gate-probe: knocked, from (%.2f, %.2f) and (%.2f, %.2f)" % [main.props[0].global_position.x - GATES["real"], main.props[0].global_position.z,
+						demon.global_position.x - GATES["disguise"], demon.global_position.z])
+				var push: Vector3 = Vector3(0, 0, -12.0) * load("res://scripts/prop_library.gd").shove_mass("crate")
 				main.bump(main.props[0], push, null)
 				main.bump(demon, push, null)
 		if _once("behind", t > 19.0):
@@ -67,14 +82,12 @@ func step(p) -> void:
 	elif main.role == "demon":
 		if _once("hide", t > 2.0):
 			p.force_possess("crate")
-			p.visual_root.rotation.y = 0.0
-			p.rotation.y = 0.0
+		if t > 2.5 and t < 5.5:
+			_stand(p, "in front", Vector3(GATES["disguise"] + 0.1, 0, 1.3))
 		if t > 12.0 and t < 18.5:
 			if _done.has("round") or _to(p, Vector3(GATES["disguise-behind"] + 0.4, 0, 2.2), 0.3):
 				_done["round"] = true
-				if not _done.has("there"):
-					if _to(p, Vector3(GATES["disguise-behind"] + 0.4, 0, 0.75)):
-						_done["there"] = true
+				_stand(p, "behind", Vector3(GATES["disguise-behind"] + 0.4, 0, 0.75))
 		elif t > 25.0 and t < 30.0:
 			if _done.has("round2") or _to(p, Vector3(GATES["walked"], 0, 2.2), 0.3):
 				_done["round2"] = true
@@ -118,11 +131,16 @@ func _watch(t: float) -> void:
 				_trace.erase(n)
 
 
-# How far in front of its gate the knocked crate is drawn: the real one, or Ben.
-func _crate_z(real: bool) -> float:
+# Where the knocked crate is drawn: the real one, or Ben.
+func _crate(real: bool) -> Vector3:
 	if real:
-		return (main.props[0].get_child(0) as Node3D).global_position.z
+		return (main.props[0].get_child(0) as Node3D).global_position
 	for r in main.net.remotes.values():
 		if r.form == "crate":
-			return (r.get("_visual") as Node3D).global_position.z
-	return main.player.global_position.z
+			return (r.get("_visual") as Node3D).global_position
+	return main.player.global_position
+
+
+# ...how far in front of its gate.
+func _crate_z(real: bool) -> float:
+	return _crate(real).z

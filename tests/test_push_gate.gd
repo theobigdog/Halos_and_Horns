@@ -212,6 +212,7 @@ func _run() -> void:
 	gate(25.0).go(0, true)
 
 	# ---- a real prop, a bot who looks like one, a player who does: knocked into it
+	check(is_equal_approx(SwingGate.SEEN_LATE, load("res://scripts/remote_player.gd").INTERP_DELAY), "online a gate a player runs into starts as much later as the player is seen later")
 	for type: String in ["crate", "barrel", "books", "restaurant/oven"]:
 		for speed: float in [1.5, 4.0, 5.0, 6.0, 9.0]:
 			var three := [gate(-7.5), gate(-2.5), gate(2.5)]
@@ -232,6 +233,27 @@ func _run() -> void:
 			for g in three:
 				g.go(0, true)
 			await frames(3)
+
+	# ---- off to one side of it: against its post, or half past it
+	for x: float in [-0.65, -0.45, -0.3, -0.15, 0.3, 0.45, 0.65]:
+		var three := [gate(-7.5), gate(-2.5), gate(2.5)]
+		for g in three:
+			g.go(0, true)
+		var them := [real("crate", Vector3(-7.5 + x, 0, 1.3), 0.0), bot("crate", Vector3(-2.5 + x, 0, 1.3), 0.0), player]
+		await hide_as("crate", Vector3(2.5 + x, 0, 1.3), 0.0)
+		for it in them:
+			main.bump(it, Vector3(0, 0, -9.0) * load("res://scripts/prop_library.gd").shove_mass("crate"), null)
+		var seen: Array = await watch(three, 150)
+		var moved := (seen[0] as Array).any(func(v): return absf(v) > 0.01)
+		check(apart(seen[0], seen[1], 2) < 0.03 and apart(seen[0], seen[2], 4) < 0.05, "a crate %.2f m to one side: the gate %s, the same for all three (%.3f and %.3f apart)" % [
+				x, "opens" if moved else "stays shut", apart(seen[0], seen[1], 2), apart(seen[0], seen[2], 4)])
+		for it in [them[0], them[1]]:
+			it.free()
+		player.unpossess()
+		player.global_position = Vector3(2.6, 0.02, 12)
+		for g in three:
+			g.go(0, true)
+		await frames(3)
 
 	# ---- and standing in its way
 	for type: String in ["crate", "barrel", "books", "restaurant/fridge_A"]:

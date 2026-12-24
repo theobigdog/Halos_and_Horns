@@ -1107,12 +1107,13 @@ func swing_ask(at: Vector3) -> void:
 		return
 	var g = DoorLeaf.find(get_tree(), at)
 	if g != null and g.has_method("pushed_from") and g.near(peers[id]["pos"]):
-		g.pushed_from(peers[id]["pos"])
+		g.pushed_from(peers[id]["pos"], id)
 
 
-func say_swing(at: Vector3, way: int) -> void:
+func say_swing(at: Vector3, way: int, only := 0, but := 0) -> void:
 	for other in _client_ids():
-		swing_set.rpc_id(other, at, way)
+		if other != but and only in [0, other]:
+			swing_set.rpc_id(other, at, way)
 
 
 @rpc("authority", "call_remote", "reliable")

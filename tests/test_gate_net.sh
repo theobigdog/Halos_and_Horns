@@ -52,7 +52,7 @@ wait "${PIDS[@]}"
 fail=0
 check() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; fail=1; fi; }
 # Two gates' ways, tenth of a second by tenth: as far open, never further apart than LATE tenths explain.
-same() {   # who, one gate, the other
+same() {   # who, one gate, the other, how much further open one may be
 	grep -oE "gate-trace $2 .*" "$OUT/$1.log" | head -1 | tr -d '\r' > "$OUT/a"
 	grep -oE "gate-trace $3 .*" "$OUT/$1.log" | head -1 | tr -d '\r' > "$OUT/b"
 	cat "$OUT/a" "$OUT/b" | awk '
@@ -64,20 +64,21 @@ same() {   # who, one gate, the other
 				for (j = i - '"$LATE"'; j <= i + '"$LATE"'; j++) {
 					r = j < 0 || j >= n[1] ? 0 : way[1, j]; if (r < lo) lo = r; if (r > hi) hi = r
 				}
-				if (b < lo - 0.06 || b > hi + 0.06) late++
+				if (b < lo - '"$4"' || b > hi + '"$4"') late++
 			}
 			d = most[1] - most[2]; if (d < 0) d = -d
-			printf "%.2f and %.2f open, %.1f s and %.1f s|%d", most[1], most[2], n[1] / 10, n[2] / 10, NR == 2 && most[1] > 0.05 && d < 0.05 && !late
+			printf "%.2f and %.2f open, %.1f s and %.1f s|%d", most[1], most[2], n[1] / 10, n[2] / 10, (NR == 2 && most[1] > 0.05 && d < '"$4"' && !late)
 		}'
 }
 for who in host Ben Cal; do
-	line=$(same $who real disguise)
+	line=$(same $who real disguise 0.06)
 	check "on $who's screen, a real crate and a disguise knocked into a gate open it alike (${line%|*})" "[ ${line#*|} = 1 ]"
-	line=$(same $who real-behind disguise-behind)
+	# (somebody who stands still may be drawn up to 5 cm from where they are)
+	line=$(same $who real-behind disguise-behind 0.1)
 	check "...and one standing behind it stops it alike (${line%|*})" "[ ${line#*|} = 1 ]"
 	r=$(grep -oE 'gate-stirs real crate at .*' "$OUT/$who.log" | head -1 | awk '{print $5}' | tr -d '\r')
 	d=$(grep -oE 'gate-stirs disguise crate at .*' "$OUT/$who.log" | head -1 | awk '{print $5}' | tr -d '\r')
-	echo "      (as its gate began to move, the real one was drawn at ${r:-?} and the disguise at ${d:-?})"
+	check "...neither gate stirs before its crate has got there (drawn at ${r:-?} and ${d:-?})" "awk 'BEGIN {d = ${d:-9} - ${r:-0}; exit !(d < 0.2 && d > -0.2)}'"
 	check "...a gate a joined demon walks into opens away from him" "grep -q 'gate-seen walked way 1' '$OUT/$who.log'"
 	check "...and comes back by itself" "grep -A99 'gate-seen walked way 1' '$OUT/$who.log' | grep -q 'gate-seen walked way 0'"
 	check "...one that somebody asked for from 6 m off stays shut" "! grep -q 'gate-seen far' '$OUT/$who.log'"

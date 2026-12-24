@@ -718,8 +718,12 @@ func _told() -> void:
 	net.peers[8]["pos"] = Vector3(24, 0, 25)
 	wire.sent.clear()
 	net.swing_ask(gate.key())
+	check(gate.way == 0 and wire.sent.filter(func(m): return m[1] == "swing_set").map(func(m): return m[0]) == [8], "...who walks into it is told at once")
+	net.swing_ask(gate.key())
+	gate._physics_process(0.2)
 	var told: Array = wire.sent.filter(func(m): return m[1] == "swing_set")
-	check(gate.way == -1 and not told.is_empty(), "...it opens for who walks into it, away from where the HOST has them")
+	check(told.map(func(m): return m[0]).count(8) == 1 and told.size() == net._client_ids().size(), "...and all the others once, when they see them get there (%d)" % told.size())
+	check(gate.way == -1, "...it opens away from where the HOST has them")
 	check(told.all(func(m): return m[2].size() == 2 and m[2][0] == gate.key() and m[2][1] == -1), "...and everyone is told where it is and which way, and not who")
 	wire.sent.clear()
 	for i in 20:

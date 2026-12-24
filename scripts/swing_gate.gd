@@ -10,6 +10,8 @@
 #     looks like one. (A door waits only for players.)
 #   - Nothing at rest opens it, whatever it is or leans on. Somebody walking into it does; so does a prop that is knocked
 #     into it, and a disguise that is knocked into it, at the same speed and by the same code (knock.gd, shoved.gd).
+#   - Everyone sees other players a moment late (remote_player.gd INTERP_DELAY), but a knocked prop on time: so a gate that a
+#     player ran into starts that much later on every screen but their own, or it would stir before a disguise had got there.
 #   - It comes back when nothing has stood in its way for a moment, again by that one measure, on the host's clock.
 extends "res://scripts/door_leaf.gd"
 
@@ -24,12 +26,14 @@ const LEAN := 0.6           # m/s into it before it counts as a push
 const NEAR := 1.3           # how far from the leaf (sideways) a pusher's middle may be, for the host
 const LATE := 1.4           # ...and this much more: the place it has for them is a little old
 const TELL := 0.25          # s between a player's pushes
+const SEEN_LATE := 0.1      # s: remote_player.gd INTERP_DELAY, and no guess: the two have to be the same (tests/test_push_gate.gd)
 
 var way := 0
 var held := false           # by a lever: it doesn't come back by itself
 var _at := 0.0              # where it is: -1 .. 1
 var _left := HOLD
 var _stuck := 0.0
+var _due := []              # the host's: [which way it is to go, in how many seconds, who knows already]
 
 
 func is_moving() -> bool:
@@ -47,6 +51,7 @@ func toggle() -> void:
 
 
 func go(w: int, snap := false) -> void:
+	_due = []
 	way = clampi(w, -1, 1)
 	open = way != 0
 	if not open:
@@ -63,20 +68,40 @@ func away_from(at: Vector3) -> int:
 	return -1 if (global_transform.affine_inverse() * at).z < 0.0 else 1
 
 
-# Our own player, or a prop knocked about here, ran into it: here if this game decides, or else the host is asked.
-func leaned(at: Vector3) -> void:
+# Our own player (`player`), or a prop knocked about here, ran into it: here if this game decides, or else the host is asked.
+func leaned(at: Vector3, player := true) -> void:
 	if _decides():
-		pushed_from(at)
+		pushed_from(at, 1 if player else 0)
 	else:
 		_main().net.on_local_swing(key())
 
 
-# Offline, or on the host: somebody (or a knocked prop) at `at` pushed against it. (Coming back, it only goes the way it came from.)
-func pushed_from(at: Vector3) -> void:
+# Offline, or on the host: somebody (`id`; 0: a knocked prop) at `at` pushed against it. (Coming back, it only goes the way it
+# came from.)
+func pushed_from(at: Vector3, id := 0) -> void:
 	var w := away_from(at)
-	if way != 0 or absf(_at) > 0.05 and signf(_at) != w:
+	if way != 0 or not _due.is_empty() or absf(_at) > 0.05 and signf(_at) != w:
 		return
-	_say(w)
+	var main := _main()
+	if id == 0 or main == null or main.get("net") == null or not main.net.is_host:
+		_say(w)
+		return
+	if id == 1:
+		go(w)
+	else:
+		main.net.say_swing(key(), w, id)
+	_due = [w, SEEN_LATE, id]
+
+
+# ...and now everyone else.
+func _tell() -> void:
+	var w: int = _due[0]
+	var id: int = _due[2]
+	if id == 1:
+		_due = []
+	else:
+		go(w)
+	_main().net.say_swing(key(), w, 0, id)
 
 
 # Offline, or on the host: somebody at `at` pressed E at it.
@@ -118,6 +143,10 @@ func _decides() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if not _due.is_empty():
+		_due[1] -= delta
+		if _due[1] <= 0.0:
+			_tell()
 	var want := float(way)
 	if is_equal_approx(_at, want):
 		if _at != want:

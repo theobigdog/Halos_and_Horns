@@ -137,12 +137,14 @@ func after(delta: float) -> void:
 		var other := c.get_collider()
 		if Knock._map_piece(other):
 			wall += Vector3(n.x, 0.0, n.z)
-			if (other as Node).is_in_group(&"push_leaf") and _k.would_push(other):
-				_k.push_gate(other, INF)
 		elif other is PhysicsBody3D and not other in passing and not other in _p.get_collision_exceptions():
 			met = true
 			_p.add_collision_exception_with(other)
 			passing.append(other)
+	if wall != Vector3.ZERO:
+		var gate: Node = _k.would_push()   # (a gate that swings: swing_gate.gd)
+		if gate != null:
+			_k.push_gate(gate, INF)
 	var to: Vector3 = _k.shown().origin
 	var off := Vector3(here.x - to.x, 0.0, here.z - to.z)
 	if not met and off.length() > 0.004:
