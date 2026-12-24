@@ -823,7 +823,7 @@ static func tier_stand(k: Dictionary, at: Vector3, tiers: Array, foot: float, co
 	var b = S._b(k, "x_lacquer")
 	var g = S._b(k, "h_gilt")
 	var xf := Transform3D(Basis(), Vector3(at.x, 0, at.z))
-	var leaf := gold.lightened(0.08)
+	var leaf := gold.lightened(0.3)   # (upright gilding mirrors the dark floor)
 	var y0 := foot
 	for i in tiers.size():
 		var w: float = tiers[i][0]
@@ -831,13 +831,17 @@ static func tier_stand(k: Dictionary, at: Vector3, tiers: Array, foot: float, co
 		var y1: float = tiers[i][2]
 		var sd := fposmod(seed + 0.29 * i, 1.0)
 		# the top: a board with a rounded nose, 8 mm proud all round
-		S._press(b, xf, S._rect(w + 0.016, d + 0.016), [[0.0, y1 - 0.027, 0.0, 0.5, 0.0], [0.0, y1 - 0.0075, 0.0, 0.15, 0.0], [0.002, y1 - 0.0022, 0.5, 0.0, 0.0], [0.0075, y1, 1.0, 0.05, 0.0], [0.03, y1, 1.0, 1.0, 0.0]], col.lightened(0.02), {"seed": sd, "metres": true})
+		S._press(b, xf, S._rect(w + 0.016, d + 0.016), [[0.0, y1 - 0.0075, 0.0, 0.15, 0.0], [0.002, y1 - 0.0022, 0.5, 0.0, 0.0], [0.0075, y1, 1.0, 0.05, 0.0], [0.03, y1, 1.0, 1.0, 0.0]], col.lightened(0.02), {"seed": sd, "metres": true})
 		for s in 4:
 			var turn := Basis(Vector3.UP, PI * 0.5 * s)
 			var wide := w if s % 2 == 0 else d
 			var out := (d if s % 2 == 0 else w) * 0.5
 			var side := xf * Transform3D(turn, turn * Vector3(0, 0, out))   # (its x along the side, its z out)
-			# the rope
+			# its edge in the shelves' gold paint, a gilt rope under it
+			var lip := []
+			for e: Vector2 in [Vector2(-1.0, -0.027), Vector2(1.0, -0.027), Vector2(1.0, -0.0075), Vector2(-1.0, -0.0075)]:
+				lip.append([Vector3(e.x * (wide * 0.5 + 0.008), y1 + e.y, 0.008), Vector3.BACK, Color(gold, 1.0), Vector2(e.x * wide * 0.5, e.y)])
+			b.quad(side, lip[0], lip[1], lip[2], lip[3], sd)
 			var prev := []
 			for e: Array in [[0.0074, -0.027, 1.0, Vector2(0.3, -1.0)], [0.0068, -0.0345, 0.0, Vector2(0.9, -0.45)], [0.0, -0.041, -1.0, Vector2(0.5, -0.85)]]:
 				var n := Vector3(0, (e[3] as Vector2).y, (e[3] as Vector2).x).normalized()
