@@ -370,23 +370,6 @@ static func _lantern(k, P: Dictionary, at: Vector3) -> void:
 	k.cyl_shape(at + Vector3(0, 0.4, 0), 0.24, 0.8)
 
 
-# A modern pier: a steel plinth, a rendered shaft with a glowing strip up its front and back, a chrome cap, a halo lamp
-# floating over it (a glowing ring in a chrome ring).
-static func _pier_modern(k, P: Dictionary, s: float) -> void:
-	var x := s * PX
-	_box(k, "steel", Vector3(x, 0.07, 0), Vector3(1.0, 0.14, 1.0), 0.01, CHROME)
-	_box(k, "render", Vector3(x, 1.99, 0), Vector3(0.86, 3.7, 0.86), 0.02, P["stone"])
-	_box(k, "steel", Vector3(x, 3.9, 0), Vector3(1.04, 0.12, 1.04), 0.01, CHROME)
-	for f: float in [-1.0, 1.0]:
-		_box(k, P["globe"], Vector3(x, 1.95, f * 0.445), Vector3(0.07, 3.0, 0.03), 0.008, COOL, Basis(), false)
-		_box(k, "steel", Vector3(x, 1.95, f * 0.434), Vector3(0.13, 3.08, 0.03), 0.008, CHROME, Basis(), false)
-	var at := Vector3(x, 3.96, 0)
-	k.lathe(k.st("steel"), [[0.0, 0.0, CHROME], [0.2, 0.0, null, true], [0.2, 0.04, null, true], [0.06, 0.08], [0.0, 0.08]], 20, at)
-	k.torus(k.st(P["globe"]), at + Vector3(0, 0.42, 0), Vector3.UP, 0.3, 0.04, COOL, 32, 8)
-	k.torus(k.st("steel"), at + Vector3(0, 0.42, 0), Vector3.UP, 0.37, 0.022, CHROME, 32, 6)
-	k.cyl_shape(at + Vector3(0, 0.25, 0), 0.38, 0.5)
-
-
 # ---------------------------------------------------------------- gates (standing wide open: they never close)
 
 # The frame of a leaf: hinge at the pier's inner face, swung back toward -z a little past square.
@@ -459,25 +442,6 @@ static func _leaf_classic(k, P: Dictionary, s: float) -> void:
 	k.box_shape(L.call(W * 0.5, (y0 + 3.4) * 0.5), Vector3(W, 3.4 - y0, 0.08), xf.basis)
 
 
-# A modern leaf: frosted glass in a chrome frame, a gilt halo set through the glass, chrome patch fittings at the hinge.
-static func _leaf_glass(k, P: Dictionary, s: float) -> void:
-	var xf := _leaf_xf(s)
-	var st: SurfaceTool = k.st("steel")
-	var y0 := 0.12
-	var top := 3.0
-	var W := LEAF_W
-	var L := func(u: float, y: float) -> Vector3: return xf * Vector3(u, y, 0)
-	k.cbox(st, L.call(0.03, (y0 + top) * 0.5), Vector3(0.06, top - y0, 0.06), 0.008, CHROME, xf.basis)
-	k.cbox(st, L.call(W - 0.03, (y0 + top) * 0.5), Vector3(0.06, top - y0, 0.06), 0.008, CHROME, xf.basis)
-	for y: float in [y0 + 0.04, top - 0.04]:
-		k.cbox(st, L.call(W * 0.5, y), Vector3(W - 0.07, 0.08, 0.05), 0.008, CHROME, xf.basis)
-	k.cbox(k.st("frost"), L.call(W * 0.5, (y0 + top) * 0.5), Vector3(W - 0.1, top - y0 - 0.12, 0.016), 0.003, Color.WHITE, xf.basis)
-	k.torus(k.st("gilt"), L.call(W * 0.5, 1.75), xf.basis.z, 0.32, 0.016, P["metal"], 36, 6)
-	for y: float in [0.45, 2.65]:
-		k.cbox(st, L.call(0.065, y), Vector3(0.14, 0.12, 0.07), 0.008, CHROME, xf.basis)
-	k.box_shape(L.call(W * 0.5, (y0 + top) * 0.5), Vector3(W, top - y0, 0.07), xf.basis)
-
-
 # ---------------------------------------------------------------- over the gate
 
 # The classic crown: two gilt arcs from pier to pier strung with pearls (look 3: little lit globes), the ARRIVALS board
@@ -530,20 +494,6 @@ static func _arch(k, P: Dictionary) -> void:
 	k.box_shape(hc + Vector3(0, -0.05, 0), Vector3(1.6, 0.8, 0.14))
 
 
-# The modern crown: a chrome lintel from pier to pier, a dark board standing on it with ARRIVALS in gilt, a chrome
-# halo over it with a glowing ring inside.
-static func _lintel(k, P: Dictionary) -> void:
-	_box(k, "steel", Vector3(0, 4.14, 0), Vector3(3.5, 0.36, 0.5), 0.015, CHROME)   # (resting on the piers' inner halves, clear of their lamps)
-	_box(k, "paint", Vector3(0, 4.6, 0), Vector3(2.5, 0.56, 0.1), 0.012, BOARD)
-	_box(k, "steel", Vector3(0, 4.6, 0), Vector3(2.58, 0.64, 0.07), 0.008, CHROME, Basis(), false)
-	_letters(k, "gilt", "ARRIVALS", Transform3D(Basis(), Vector3(0, 4.595, 0.049)), 0.27, P["metal"])
-	var hc := Vector3(0, 5.35, 0)
-	k.torus(k.st("steel"), hc, Vector3.BACK, 0.41, 0.025, CHROME, 36, 6)
-	k.torus(k.st(P["globe"]), hc, Vector3.BACK, 0.34, 0.035, COOL, 36, 8)
-	k.bar(k.st("steel"), Vector3(0, 4.88, 0), hc + Vector3(0, -0.39, 0), 0.03, CHROME, 10)
-	k.box_shape(hc, Vector3(0.8, 0.8, 0.1))
-
-
 # ---------------------------------------------------------------- the wings
 
 # A classic railing from the pier out to an end post: a marble curb, gilt rails and spear-tipped pickets, pearls on
@@ -568,27 +518,6 @@ static func _wing_rail(k, P: Dictionary, s: float) -> void:
 		k.bar(g, Vector3(x, 0.33, 0), Vector3(x, 1.8, 0), 0.014, M, 8)
 		FT._taper(k, g, [Vector3(x, 1.8, 0), Vector3(x, 1.86, 0), Vector3(x, 1.93, 0)], [0.022, 0.016, 0.0], M, 6)
 	k.box_shape(Vector3(s * (x0 + x1) * 0.5, 1.13, 0), Vector3(x1 - x0, 1.6, 0.08))
-
-
-# A modern wing: a rendered curb, chrome posts, frosted glass panels and a chrome handrail, a rendered end post with a
-# glowing cap.
-static func _wing_glass(k, P: Dictionary, s: float) -> void:
-	var x0 := PX + 0.43
-	var x1 := 4.5
-	var st: SurfaceTool = k.st("steel")
-	_box(k, "render", Vector3(s * (x0 + x1) * 0.5, 0.15, 0), Vector3(x1 - x0 + 0.06, 0.3, 0.42), 0.015, P["stone"])
-	_box(k, "render", Vector3(s * 4.72, 0.95, 0), Vector3(0.46, 1.9, 0.46), 0.015, P["stone"])
-	_box(k, "steel", Vector3(s * 4.72, 1.94, 0), Vector3(0.52, 0.08, 0.52), 0.008, CHROME)
-	k.torus(k.st(P["globe"]), Vector3(s * 4.72, 2.16, 0), Vector3.UP, 0.15, 0.022, COOL, 24, 6)
-	for i in 3:
-		var x := s * lerpf(x0 + 0.04, x1 - 0.04, i / 2.0)
-		k.cbox(st, Vector3(x, 0.78, 0), Vector3(0.05, 0.96, 0.05), 0.006, CHROME)
-	for i in 2:
-		var xa := lerpf(x0 + 0.04, x1 - 0.04, i / 2.0) + 0.04
-		var xb := lerpf(x0 + 0.04, x1 - 0.04, (i + 1) / 2.0) - 0.04
-		k.cbox(k.st("frost"), Vector3(s * (xa + xb) * 0.5, 0.78, 0), Vector3(xb - xa + 0.03, 0.86, 0.014), 0.003, Color.WHITE)
-	k.bar(st, Vector3(s * x0, 1.29, 0), Vector3(s * (x1 - 0.02), 1.29, 0), 0.03, CHROME, 12)
-	k.box_shape(Vector3(s * (x0 + x1) * 0.5, 0.8, 0), Vector3(x1 - x0, 1.0, 0.08))
 
 
 # ---------------------------------------------------------------- the checkpoint
@@ -645,66 +574,6 @@ static func _rope(k, P: Dictionary, a: Vector3, b: Vector3) -> void:
 		k.blob(k.st("gilt"), e, Vector3(0.03, 0.03, 0.03), B, 5, 8)
 	var mid := (pa + pb) * 0.5 + Vector3(0, -0.08, 0)
 	k.box_shape(mid, Vector3(0.05, 0.22, pa.distance_to(pb)), Basis(Vector3.UP.cross(dir).normalized(), Vector3.UP, dir))
-
-
-# The modern customs booth (facing -x): a rendered base to counter height, chrome corner posts, glass all round above,
-# a rendered roof with a chrome fascia (CHECK-IN on its front) and a halo lamp on it; a bare steel ledge outside the
-# front glass. Solid: you can't go in.
-static func _booth(k, P: Dictionary, at: Vector3) -> void:
-	var w := 1.5   # x
-	var d := 1.6   # z
-	_box(k, "render", at + Vector3(0, 0.525, 0), Vector3(w, 1.05, d), 0.02, P["stone"], Basis(), false)
-	var st: SurfaceTool = k.st("steel")
-	for cx: float in [-1.0, 1.0]:
-		for cz: float in [-1.0, 1.0]:
-			k.cbox(st, at + Vector3(cx * (w * 0.5 - 0.03), 1.65, cz * (d * 0.5 - 0.03)), Vector3(0.06, 1.2, 0.06), 0.006, CHROME)
-	var gl: SurfaceTool = k.st("glass")
-	k.cbox(gl, at + Vector3(-w * 0.5 + 0.03, 1.65, 0), Vector3(0.012, 1.18, d - 0.1), 0.002, Color.WHITE)
-	k.cbox(gl, at + Vector3(w * 0.5 - 0.03, 1.65, 0), Vector3(0.012, 1.18, d - 0.1), 0.002, Color.WHITE)
-	k.cbox(gl, at + Vector3(0, 1.65, -d * 0.5 + 0.03), Vector3(w - 0.1, 1.18, 0.012), 0.002, Color.WHITE)
-	k.cbox(gl, at + Vector3(0, 1.65, d * 0.5 - 0.03), Vector3(w - 0.1, 1.18, 0.012), 0.002, Color.WHITE)
-	_box(k, "render", at + Vector3(0, 2.32, 0), Vector3(w + 0.16, 0.14, d + 0.2), 0.015, P["stone"], Basis(), false)
-	_box(k, "steel", at + Vector3(0, 2.32, 0), Vector3(w + 0.2, 0.1, d + 0.24), 0.006, CHROME, Basis(), false)
-	_letters(k, "gilt", "CHECK-IN", Transform3D(Basis(Vector3.UP, -PI * 0.5), at + Vector3(-(w + 0.2) * 0.5 + 0.003, 2.32, 0)), 0.075, P["metal"])
-	k.torus(k.st(P["globe"]), at + Vector3(0, 2.62, 0), Vector3.UP, 0.32, 0.03, COOL, 32, 6)
-	k.lathe(st, [[0.0, 0.0, CHROME], [0.12, 0.0, null, true], [0.12, 0.03, null, true], [0.03, 0.06], [0.0, 0.06]], 16, at + Vector3(0, 2.39, 0))
-	k.bar(st, at + Vector3(0, 2.44, 0), at + Vector3(0, 2.58, 0), 0.02, CHROME, 8)
-	_box(k, "steel", at + Vector3(-w * 0.5 - 0.15, 1.08, 0), Vector3(0.32, 0.04, 1.1), 0.006, CHROME)
-	k.box_shape(at + Vector3(0, 1.2, 0), Vector3(w, 2.4, d))
-
-
-# The halo scanner: a walk-through arch of two rendered pillars and a beam, blue light strips down the inside, a
-# glowing halo floating over it.
-static func _scanner(k, P: Dictionary, at: Vector3) -> void:
-	for sx: float in [-1.0, 1.0]:
-		_box(k, "render", at + Vector3(sx * 0.62, 1.12, 0), Vector3(0.24, 2.2, 0.5), 0.02, P["stone"])
-		_box(k, P["globe"], at + Vector3(sx * 0.497, 1.1, 0), Vector3(0.03, 1.7, 0.08), 0.006, SKY, Basis(), false)
-		_box(k, "steel", at + Vector3(sx * 0.62, 0.03, 0), Vector3(0.3, 0.06, 0.56), 0.006, CHROME, Basis(), false)
-	_box(k, "render", at + Vector3(0, 2.33, 0), Vector3(1.48, 0.26, 0.52), 0.02, P["stone"])
-	_box(k, "steel", at + Vector3(0, 2.33, 0), Vector3(1.52, 0.1, 0.54), 0.006, CHROME, Basis(), false)
-	k.torus(k.st(P["globe"]), at + Vector3(0, 2.62, 0), Vector3.UP, 0.32, 0.035, SKY, 32, 6)
-	k.torus(k.st("gilt"), at + Vector3(0, 2.62, 0), Vector3.UP, 0.39, 0.02, P["metal"], 32, 6)
-
-
-# A chrome belt post (base, pole, a cassette head).
-static func _belt_post(k, at: Vector3) -> void:
-	var st: SurfaceTool = k.st("steel")
-	k.lathe(st, [[0.0, 0.0, CHROME], [0.16, 0.0, null, true], [0.16, 0.025, null, true], [0.05, 0.05], [0.0, 0.055]], 20, at)
-	k.bar(st, at + Vector3(0, 0.04, 0), at + Vector3(0, 0.86, 0), 0.03, CHROME, 12)
-	k.lathe(st, [[0.0, 0.84, CHROME], [0.045, 0.84, null, true], [0.045, 0.97, null, true], [0.0, 0.97]], 14, at)
-	k.cyl_shape(at + Vector3(0, 0.5, 0), 0.05, 1.0)
-	k.cyl_shape(at + Vector3(0, 0.03, 0), 0.16, 0.06)
-
-
-# A sky-blue belt pulled straight between two posts (a flat strap 5 cm deep).
-static func _belt(k, a: Vector3, b: Vector3) -> void:
-	var pa := a + Vector3(0, 0.92, 0)
-	var pb := b + Vector3(0, 0.92, 0)
-	var dir := (pb - pa).normalized()
-	pa += dir * 0.04
-	var bas := Basis(Vector3.UP.cross(dir).normalized(), Vector3.UP, dir)
-	k.cbox(k.st("paint"), (pa + pb) * 0.5, Vector3(0.008, 0.05, pa.distance_to(pb)), 0.002, SKY, bas)
-	k.box_shape((pa + pb) * 0.5 + Vector3(0, -0.06, 0), Vector3(0.05, 0.2, pa.distance_to(pb)), bas)
 
 
 # ---------------------------------------------------------------- shared

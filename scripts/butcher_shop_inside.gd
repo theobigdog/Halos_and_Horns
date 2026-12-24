@@ -494,8 +494,8 @@ static func _displays(k: Dictionary, c: Dictionary) -> void:
 		var bas := Basis(Vector3.RIGHT, -0.2)
 		_text(K.s(k, "gloss"), "FRESH FROM" if d == 0 else "HAND-CURED", Transform3D(bas, pl + bas * Vector3(0, 0.05, 0.012)), 0.06, 0.55, Color(c["chalk"]))
 		_text(K.s(k, "gloss"), "THE PIT" if d == 0 else "IN BRIMSTONE", Transform3D(bas, pl + bas * Vector3(0, -0.06, 0.012)), 0.06, 0.55, Color(1.0, 0.45, 0.25))
-		# (the big window's pig grins at the street, the small one's at the shop)
-		BM.pig(k, Transform3D(Basis(Vector3.UP, 0.2 if d == 0 else PI - 0.45), Vector3((dx0 + dx1) * 0.5 + (0.3 if d == 0 else 0.15), SHOW_Y + 0.002, 4.85)), 0.2 + 0.5 * d)
+		# (both pigs grin at the street, each turned a little towards the door)
+		BM.pig(k, Transform3D(Basis(Vector3.UP, 0.2 if d == 0 else -0.3), Vector3((dx0 + dx1) * 0.5 + (0.3 if d == 0 else 0.15), SHOW_Y + 0.002, 4.85)), 0.2 + 0.5 * d)
 
 
 # An S-hook hung from a rail at `top`: returns its lower crook.

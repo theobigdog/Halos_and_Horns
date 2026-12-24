@@ -605,8 +605,8 @@ static func _parasol(y0: float, h: float, r_out: float, y_end: float, seg := 24)
 
 # A horned skull (local: facing +z, the middle of its head at the origin, about 0.45 m wide at sc 1), its lower jaw
 # hanging open. Eyes glow. Returns where its mouth is, in xf.
-static func _skull(k, xf: Transform3D, eye: Color, sc := 1.0) -> Vector3:
-	return load("res://scripts/finish2_b16.gd").horned_skull(k, xf, eye, sc)   # (Dec 24: sculpted, with a back to it)
+static func _skull(k, xf: Transform3D, eye: Color, sc := 1.0, cut := -1) -> Vector3:
+	return load("res://scripts/finish2_b16.gd").horned_skull(k, xf, eye, sc, cut)   # (Dec 24: sculpted, with a back to it)
 
 
 # A standing angel in marble with golden wings, halo and a golden ewer she pours from (local: facing +z, feet at
