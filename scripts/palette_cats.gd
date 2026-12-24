@@ -102,7 +102,7 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = ["Tools"] + (["Castle"] if load("res://scripts/tool_props.gd").medieval(name) else [])   # (Dec 20: only these, whatever words their names hold)
 	if name.begins_with("med_"):
 		out = load("res://scripts/medieval_props.gd").cats(name)   # (Dec 21)
-	if name == "outhouse_prop":
+	if name.begins_with("outhouse_prop"):
 		out = ["Buildings"]   # (Dec 21: outhouse.gd)
 	if name.begins_with("sport_"):
 		out = load("res://scripts/sports_props.gd").cats(name)   # (Dec 21)

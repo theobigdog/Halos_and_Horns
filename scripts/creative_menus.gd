@@ -51,6 +51,9 @@ const FAMILIES := {
 	"prop:yard_birdhouse_cedar": "Birdhouse", "prop:yard_birdhouse_barn": "Birdhouse", "prop:yard_birdhouse_cottage": "Birdhouse",
 	"prop:yard_umbrella_red": "Beach umbrella", "prop:yard_umbrella_blue": "Beach umbrella", "prop:yard_umbrella_yellow": "Beach umbrella", "prop:yard_umbrella_rainbow": "Beach umbrella",
 	"prop:yard_chair_black": "Folding chair", "prop:yard_chair_white": "Folding chair", "prop:yard_chair_red": "Folding chair", "prop:yard_chair_blue": "Folding chair",
+	"prop:outhouse_prop": "Outhouse", "prop:outhouse_prop_red": "Outhouse", "prop:outhouse_prop_white": "Outhouse", "prop:outhouse_prop_hell": "Outhouse",   # (outhouse.gd PROPS: Dec 23)
+	"prop:outhouse_prop_timber": "Outhouse", "prop:outhouse_prop_holy": "Outhouse", "prop:outhouse_prop_garden": "Outhouse", "prop:outhouse_prop_boat": "Outhouse",
+	"prop:outhouse_prop_pine": "Outhouse", "prop:outhouse_prop_green": "Outhouse", "prop:outhouse_prop_yellow": "Outhouse", "prop:outhouse_prop_barn": "Outhouse",   # (Dec 24)
 	"prop:tool_axe_felling": "Axe", "prop:tool_axe_medieval": "Axe", "prop:tool_axe_maul": "Axe", "prop:tool_axe_block": "Axe",
 	"prop:tool_hammer_claw": "Hammer", "prop:tool_hammer_sledge": "Hammer", "prop:tool_hammer_smith": "Hammer", "prop:tool_hammer_mallet": "Hammer",
 	"prop:tool_pickaxe": "Pickaxe", "prop:tool_pickaxe_medieval": "Pickaxe", "prop:tool_chisel": "Chisel", "prop:tool_chisel_roll": "Chisel",

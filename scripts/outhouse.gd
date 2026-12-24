@@ -1,8 +1,10 @@
 # The outhouse (the Running List, Dec 21), twice, from one set of drawings:
 #   "outhouse"       a "building" kind you walk into: weathered boards, a crescent moon cut clean through the door, a
 #                    shingled gable, settled a little to one side on its skids; inside a bench with a hole, paper on a peg.
-#                    Its door stands open. Front +z, origin the bottom middle, four looks (LOOKS).
-#   "outhouse_prop"  the same thing real outhouse size, to be a demon in. E: the door swings open, a demon leans out round
+#                    Its door stands open. Front +z, origin the bottom middle, twelve looks (LOOKS): the first four are this
+#                    house painted differently, the others are houses of their own (Dec 23: outhouse_looks.gd; Dec 24: outhouse_privies.gd).
+#   "outhouse_prop"  the same thing real outhouse size, to be a demon in; every look is a prop of its own (PROPS).
+#                    E: the door swings open, a demon leans out round
 #                    the jamb from the seat, looks one way, looks the other, blinks, ducks back in, and the door slams.
 #                    That demon is the prop's own and always the same one, whoever is or isn't inside. He is all there (Dec
 #                    22: he used to stop at the waist): red long johns down to his hooves, both hands, knees that bend.
@@ -17,9 +19,27 @@ const MS = preload("res://scripts/medieval_shapes.gd")
 const TS = preload("res://scripts/tool_shapes.gd")
 
 const KINDS := {"outhouse": "Outhouse (walk-in)"}
-const LOOKS := ["Weathered gray boards", "Barn red, white trim", "Whitewash, blue door", "Hellish: charred, red door"]
+const LOOKS := ["Weathered gray boards", "Barn red, white trim", "Whitewash, blue door", "Hellish: charred, red door",
+		"Half-timbered, steep blue roof", "Heavenly: white and gold, domed", "Garden: thatch and roses", "Seaside: half a boat on end",
+		"Golden pine, lean-to roof", "Forest green, saltbox roof", "Butter yellow, a cupola on top", "Little barn, red tin roof"]   # (new ones at the end: maps store the place)
+const PLAIN := 4   # (so many of them are this house, painted; the rest are outhouse_looks.gd's, from COUNTRY on outhouse_privies.gd's)
+const COUNTRY := 8
 const PROP := "outhouse_prop"
-const SIZE := Vector3(1.25, 2.16, 1.24)   # (measured: built_size())
+# The prop in each look, in the same order: [type, label, size (measured: built_size(look))]
+const PROPS := [
+	[PROP, "Outhouse", Vector3(1.25, 2.16, 1.24)],
+	["outhouse_prop_red", "Outhouse (barn red)", Vector3(1.25, 2.16, 1.24)],
+	["outhouse_prop_white", "Outhouse (whitewashed)", Vector3(1.25, 2.16, 1.24)],
+	["outhouse_prop_hell", "Outhouse (Hellish)", Vector3(1.25, 2.16, 1.24)],
+	["outhouse_prop_timber", "Outhouse (half-timbered, blue roof)", Vector3(1.29, 2.58, 1.35)],
+	["outhouse_prop_holy", "Outhouse (Heavenly)", Vector3(1.25, 2.615, 1.29)],
+	["outhouse_prop_garden", "Outhouse (thatch and roses)", Vector3(1.265, 2.605, 1.33)],
+	["outhouse_prop_boat", "Outhouse (half a boat)", Vector3(1.125, 2.585, 1.13)],
+	["outhouse_prop_pine", "Outhouse (golden pine)", Vector3(1.2, 2.39, 1.425)],
+	["outhouse_prop_green", "Outhouse (forest green)", Vector3(1.235, 2.395, 1.3)],
+	["outhouse_prop_yellow", "Outhouse (butter yellow)", Vector3(1.24, 2.735, 1.31)],
+	["outhouse_prop_barn", "Outhouse (little barn)", Vector3(1.175, 2.425, 1.315)],
+]
 
 # w, d: over the walls; base: the skids; eave, ridge: over the ground; ox, oz: how far the roof stands out; dw, dh: the doorway
 const SMALL := {"w": 0.98, "d": 1.0, "base": 0.09, "eave": 1.76, "ridge": 2.1, "ox": 0.07, "oz": 0.1, "dw": 0.6, "dh": 1.56, "seat": 0.42, "tilt": 0.016, "boards": 3}
@@ -52,20 +72,47 @@ static func looks(_kind := "") -> Array:
 
 
 static func types() -> Dictionary:
-	var k := pow(SIZE.x * SIZE.y * SIZE.z, 1.0 / 3.0)   # (health, speed and weight as every model prop's: prop_library.gd _by_size)
-	return {PROP: {"shape": "box", "size": SIZE, "label": "Outhouse", "cat": "Buildings", "hp": int(clampf(20.0 + 100.0 * k, 30.0, 220.0)),
-			"speed": snappedf(clampf(8.2 - 3.0 * k, 4.0, 8.0), 0.1), "mass": snappedf(clampf(2.3 * k, 0.3, 4.0), 0.1)}}
+	var out := {}
+	for p: Array in PROPS:
+		var s: Vector3 = p[2]
+		var k := pow(s.x * s.y * s.z, 1.0 / 3.0)   # (health, speed and weight as every model prop's: prop_library.gd _by_size)
+		out[p[0]] = {"shape": "box", "size": s, "label": p[1], "cat": "Buildings", "hp": int(clampf(20.0 + 100.0 * k, 30.0, 220.0)),
+				"speed": snappedf(clampf(8.2 - 3.0 * k, 4.0, 8.0), 0.1), "mass": snappedf(clampf(2.3 * k, 0.3, 4.0), 0.1)}
+	return out
+
+
+static func is_prop(type_name: String) -> bool:
+	return look_of(type_name) >= 0
+
+
+# Which look a prop's type is (-1: no outhouse).
+static func look_of(type_name: String) -> int:
+	for i in PROPS.size():
+		if PROPS[i][0] == type_name:
+			return i
+	return -1
+
+
+# Who draws a look that isn't this house painted. (load, not preload: they are drawn with this file's own tools)
+static func _drawer(look: int) -> GDScript:
+	return load("res://scripts/outhouse_looks.gd" if look < COUNTRY else "res://scripts/outhouse_privies.gd")
+
+
+static func _dims(o: Dictionary, look: int) -> Dictionary:
+	return o if look < PLAIN else _drawer(look).dims(o, look)
 
 
 # ---------------------------------------------------------------- putting it together
 
-static func make_prop() -> Node3D:
-	if not _cache.has("prop"):
+static func make_prop(look := 0) -> Node3D:
+	var key := "prop%d" % look
+	if not _cache.has(key):
 		var k := {}
-		_build(k, SMALL, 0)
-		_demon(k, SMALL)
-		_cache["prop"] = _parts(k)
-	var c: Array = _cache["prop"]
+		var o := _dims(SMALL, look)
+		_build(k, o, look)
+		_demon(k, o)
+		_cache[key] = _parts(k)
+	var c: Array = _cache[key]
 	var root := Node3D.new()
 	var body := Node3D.new()
 	body.name = "Act_Body"
@@ -119,9 +166,9 @@ static func _parts(k: Dictionary) -> Array:
 	return [out, -Vector3(box.get_center().x, box.position.y, box.get_center().z), at, box.size]
 
 
-static func built_size() -> Vector3:
-	make_prop().free()
-	return _cache["prop"][3]
+static func built_size(look := 0) -> Vector3:
+	make_prop(look).free()
+	return _cache["prop%d" % look][3]
 
 
 # The walk-in one: all of it one mesh a material, and solid as it looks.
@@ -134,7 +181,8 @@ static func make(_kind := "outhouse", look := 0) -> Node3D:
 	var key := "big%d" % look
 	if not _cache.has(key):
 		var k := {}
-		_build(k, BIG, look)
+		var o := _dims(BIG, look)
+		_build(k, o, look)
 		k["@Door"] = (k["@Door"] as Transform3D) * Transform3D(Basis(Vector3.UP, -AJAR), Vector3.ZERO)
 		var one := {}
 		for b: String in k:
@@ -147,7 +195,7 @@ static func make(_kind := "outhouse", look := 0) -> Node3D:
 		names.sort()
 		for b: String in names:
 			meshes.append([b, CP._end(one[b], true)])
-		_cache[key] = [meshes, _shapes(BIG, k["@Door"])]
+		_cache[key] = [meshes, _shapes(o, k["@Door"], look)]
 	var root := Node3D.new()
 	root.name = "Outhouse"
 	for e: Array in _cache[key][0]:
@@ -179,7 +227,7 @@ static func _pour(from: SurfaceTool, to: SurfaceTool) -> void:
 		to.add_vertex(pts[i])
 
 
-static func _shapes(o: Dictionary, door: Transform3D) -> Array:
+static func _shapes(o: Dictionary, door: Transform3D, look := 0) -> Array:
 	var out := []
 	var house := _tilt(o)
 	var box := func(xf: Transform3D, c: Vector3, s: Vector3) -> void:
@@ -192,7 +240,14 @@ static func _shapes(o: Dictionary, door: Transform3D) -> Array:
 	var E: float = o["eave"]
 	var dw: float = o["dw"]
 	var th := 0.05
-	box.call(Transform3D(), Vector3(0, (y0 + TH) * 0.5, 0), Vector3(W, y0 + TH, D))
+	if not o.get("round", false):   # (the boat's floor and bench are cut to its lines: outhouse_looks.gd solids)
+		box.call(Transform3D(), Vector3(0, (y0 + TH) * 0.5, 0), Vector3(W, y0 + TH, D))
+		var bz := -D * 0.5 + TH + float(o["seat"])   # the bench
+		var by := y0 + TH + float(o["seat"])
+		box.call(house, Vector3(0, (y0 + by) * 0.5, (bz - D * 0.5) * 0.5), Vector3(W - 0.06, by - y0, bz + D * 0.5))
+	box.call(door, Vector3(dw * 0.5, float(o["dh"]) * 0.5, -0.008), Vector3(dw - 0.01, float(o["dh"]) - 0.02, 0.055))
+	if look >= PLAIN:
+		return out + _drawer(look).solids(o, look)
 	for sx: float in [-1.0, 1.0]:
 		box.call(house, Vector3(sx * (W - th) * 0.5, (y0 + E) * 0.5, 0), Vector3(th, E - y0, D))
 		var side := (W - dw) * 0.5
@@ -213,10 +268,6 @@ static func _shapes(o: Dictionary, door: Transform3D) -> Array:
 				pts.append(p)
 		g.points = pts
 		out.append([g, house])
-	var bz := -D * 0.5 + TH + float(o["seat"])   # the bench
-	var by := y0 + TH + float(o["seat"])
-	box.call(house, Vector3(0, (y0 + by) * 0.5, (bz - D * 0.5) * 0.5), Vector3(W - 0.06, by - y0, bz + D * 0.5))
-	box.call(door, Vector3(dw * 0.5, float(o["dh"]) * 0.5, -0.008), Vector3(dw - 0.01, float(o["dh"]) - 0.02, 0.055))
 	return out
 
 
@@ -330,6 +381,9 @@ static func _shade(c: Color, r: float, look: int) -> Color:
 
 
 static func _build(k: Dictionary, o: Dictionary, look: int) -> void:
+	if look >= PLAIN:
+		_drawer(look).build(k, o, look)
+		return
 	var W: float = o["w"]
 	var D: float = o["d"]
 	var y0: float = o["base"]

@@ -386,9 +386,14 @@ func _chairs() -> void:
 
 # The demon in the outhouse: hooves on the boards, knees and elbows joined, hands on their arms, at every moment he can be seen.
 func _demon() -> void:
-	var v: Node3D = PropLib.make_visual(OH.PROP)
+	for p: Array in OH.PROPS:   # (every look has him: Dec 23)
+		_demon_in(p[0])
+
+
+func _demon_in(type: String) -> void:
+	var v: Node3D = PropLib.make_visual(type)
 	root.add_child(v)
-	PropAnims.press(v, OH.PROP, 1)
+	PropAnims.press(v, type, 1)
 	var acts: Dictionary = v.get_node("PropAnim")._p["acts"]
 	var T: float = OH.TIME["o_peek"]
 	var parts := ["Demon", "Head", "Eyes", "Hand"] + OH.LIMBS
@@ -397,7 +402,7 @@ func _demon() -> void:
 	var out := []
 	for i in 185:
 		var t := T * i / 185.0
-		OH.pose(OH.PROP, acts, t)
+		OH.pose(type, acts, t)
 		var on := parts.filter(func(p: String) -> bool: return (acts[p] as Node3D).visible)
 		if on.is_empty():
 			continue
@@ -420,7 +425,7 @@ func _demon() -> void:
 		var knee: Vector3 = house.affine_inverse() * (at.call("ShinR", Vector3.ZERO) as Vector3)
 		if knee.z > float(OH.SMALL["d"]) * 0.5 - 0.06:
 			out.append("%.2f %s" % [t, knee])
-	check(missing.is_empty(), "the outhouse's demon: whenever any of him is there, all of him is %s" % [missing.slice(0, 3)])
+	check(missing.is_empty(), "%s's demon: whenever any of him is there, all of him is %s" % [type, missing.slice(0, 3)])
 	check(apart.is_empty(), "...nothing comes apart: hooves on the boards, knees, elbows and hands joined %s" % [apart.slice(0, 5)])
 	check(out.is_empty(), "...and his knees stay inside, clear of the door %s" % [out.slice(0, 3)])
 	v.free()

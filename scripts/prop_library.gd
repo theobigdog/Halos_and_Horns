@@ -783,8 +783,8 @@ static func _make_plain(type_name: String) -> Node3D:
 		var tv := ToolProps.make(type_name)
 		PropAnims.dress(tv, type_name)
 		return tv
-	if type_name == Outhouse.PROP:   # (Dec 21)
-		var ov := Outhouse.make_prop()
+	if Outhouse.is_prop(type_name):   # (Dec 21; every look: Dec 23)
+		var ov := Outhouse.make_prop(Outhouse.look_of(type_name))
 		PropAnims.dress(ov, type_name)
 		return ov
 	if MedievalProps.has(type_name):   # (Dec 21)

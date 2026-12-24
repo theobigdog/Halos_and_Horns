@@ -33,7 +33,7 @@ func _run() -> void:
 	await _shelves()
 	_tools()
 	_medieval()
-	_outhouse()
+	await _outhouse()
 	_books()
 	_choices()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
@@ -211,15 +211,28 @@ func _medieval() -> void:
 	stand.free()
 
 
-# The outhouse (Dec 21): a prop a demon can be, and the same thing as a walk-in building.
+# The outhouse (Dec 21): a prop a demon can be, and the same thing as a walk-in building; every look both (Dec 23).
 func _outhouse() -> void:
+	var OH = load("res://scripts/outhouse.gd")
+	var Menus = load("res://scripts/creative_menus.gd")
+	var labels := []
+	var families := []
+	for look in OH.PROPS.size():
+		_outhouse_prop(look)
+		labels.append(OH.PROPS[look][1])
+		families.append(Menus.FAMILIES.get("prop:" + OH.PROPS[look][0], ""))
+	check(OH.PROPS.size() == OH.LOOKS.size() and labels.all(func(l: String) -> bool: return labels.count(l) == 1) and labels[0] == "Outhouse"
+			and families.all(func(f: String) -> bool: return f == "Outhouse"), "every look of the outhouse is a prop too, each with a name of its own, one card for all of them %s" % [labels])
+	await _outhouse_walk_in()
+
+
+func _outhouse_prop(look: int) -> void:
 	var PropLib = load("res://scripts/prop_library.gd")
 	var PropAnims = load("res://scripts/prop_anims.gd")
 	var OH = load("res://scripts/outhouse.gd")
-	var HB = load("res://scripts/hollow_buildings.gd")
 	var Cats = load("res://scripts/palette_cats.gd")
 	var Sounds = load("res://scripts/prop_anim_sounds.gd")
-	var t: String = OH.PROP
+	var t: String = OH.PROPS[look][0]
 	var a: Node3D = PropLib.make_visual(t)
 	var b: Node3D = PropLib.make_visual(t)
 	root.add_child(a)
@@ -233,7 +246,7 @@ func _outhouse() -> void:
 			box = AABB(mi.global_transform * v, Vector3.ZERO) if first else box.expand(mi.global_transform * v)
 			first = false
 	var size: Vector3 = PropLib.dims(t)
-	check(triangles(a) < 14000 and PropLib.in_palette(t) and Cats.cats(t) == ["Buildings"] and PropLib.label(t) == "Outhouse", "the outhouse is a prop in Creative's Buildings, under 14,000 triangles (%d)" % triangles(a))
+	check(triangles(a) < 14000 and PropLib.in_palette(t) and Cats.cats(t) == ["Buildings"] and PropLib.label(t) == OH.PROPS[look][1] and OH.look_of(t) == look, "%s is a prop in Creative's Buildings, under 14,000 triangles (%d)" % [t, triangles(a)])
 	check(box.size.distance_to(size) < 0.02 and absf(box.get_center().x) < 0.006 and absf(box.get_center().z) < 0.006 and absf(box.position.y) < 0.004, "...its collision box its own size, centred, on the ground %s %s" % [box, size])
 	var rest := _shown(a)
 	check(rest == _shown(b), "...a real one and a disguise are the same")
@@ -255,7 +268,13 @@ func _outhouse() -> void:
 	check(silent.is_empty(), "...and every sound it makes is there %s" % [silent])
 	a.free()
 	b.free()
-	# the walk-in one: a doorway an angel fits through, a floor to stand on, solid walls
+
+
+# the walk-in one: a doorway an angel fits through, a floor to stand on, solid walls
+func _outhouse_walk_in() -> void:
+	var OH = load("res://scripts/outhouse.gd")
+	var HB = load("res://scripts/hollow_buildings.gd")
+	var Data = load("res://scripts/map_data.gd")
 	var ok := []
 	for look in OH.LOOKS.size():
 		var h: Node3D = HB.make("outhouse", look)
@@ -263,7 +282,86 @@ func _outhouse() -> void:
 		h.position = Vector3(40 + look * 4, 0, 40)
 		ok.append(h.find_children("*", "StaticBody3D", true, false).size() == 1 and triangles(h) < 40000)
 		h.queue_free()
-	check(ok.all(func(x: bool) -> bool: return x) and HB.KINDS.has("outhouse") and HB.size("outhouse").y > 2.5, "the walk-in outhouse: four looks, each one solid body %s" % [ok])
+	check(ok.all(func(x: bool) -> bool: return x) and HB.KINDS.has("outhouse") and HB.size("outhouse").y > 2.5, "the walk-in outhouse: every look one solid body %s" % [ok])
+	# what is solid is where it is drawn: rays in from all round stop at the drawn walls (give or take the flowers, and 18 cm
+	# along a ray that grazes a roof), the doorway lets a person by
+	await physics_frame
+	await physics_frame
+	var space := root.world_3d.direct_space_state
+	for look in OH.LOOKS.size():
+		var h: Node3D = HB.make("outhouse", look)
+		root.add_child(h)
+		h.position = Vector3(40 + look * 6, 0, 60)
+		await physics_frame
+		await physics_frame
+		var tris := []
+		for mi: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
+			tris.append(mi.mesh.generate_triangle_mesh())
+		var off := []
+		for y: float in [0.3, 0.7, 1.2, 1.8, 2.3, 2.7, 3.1]:
+			for i in 32:
+				var d := Vector3(sin(TAU * (i + 0.5) / 32.0), 0, cos(TAU * (i + 0.5) / 32.0))
+				var from := Vector3(0, y, 0) + d * 3.0
+				if d.z > 0.0 and absf(d.x) < 0.75:   # (the doorway, and the open door before it)
+					continue
+				var seen := INF
+				for t: TriangleMesh in tris:
+					var hit := t.intersect_segment(from, d * 0.12 + Vector3(0, y, 0))
+					if not hit.is_empty():
+						seen = minf(seen, from.distance_to(hit["position"]))
+				var q := space.intersect_ray(PhysicsRayQueryParameters3D.create(h.position + from, h.position + d * 0.12 + Vector3(0, y, 0)))
+				var felt: float = INF if q.is_empty() else (q["position"] as Vector3).distance_to(h.position + from)
+				if (seen == INF) != (felt == INF) or (seen < INF and absf(seen - felt) > 0.18):
+					off.append("%.1f up, %d deg: drawn %.2f solid %.2f" % [y, roundi(rad_to_deg(atan2(d.x, d.z))), seen, felt])
+		check(off.is_empty(), "...%s: solid where it is drawn, all the way round %s" % [OH.LOOKS[look], off.slice(0, 6)])
+		var man := CapsuleShape3D.new()
+		man.radius = 0.4
+		man.height = 1.8
+		var shape := PhysicsShapeQueryParameters3D.new()
+		shape.shape = man
+		var stuck := []
+		for z: float in [1.6, 1.3, 1.0, 0.7, 0.4, 0.2]:
+			shape.transform = Transform3D(Basis(), h.position + Vector3(0.0, 0.9 + (0.14 if z < 1.0 else 0.2), z))
+			if not space.intersect_shape(shape, 4).is_empty():
+				stuck.append(z)
+		check(stuck.is_empty(), "...and a person walks in at its door %s" % [stuck])
+		# the place to hide in it, the same in every look: on the bench
+		var pot := SphereShape3D.new()
+		pot.radius = 0.2
+		shape.shape = pot
+		var sit := h.position + Vector3(0, OH.BIG["base"] + OH.BIG["seat"] + 0.23, -OH.BIG["d"] * 0.5 + 0.35)
+		shape.transform = Transform3D(Basis(), sit)
+		var free := space.intersect_shape(shape, 4).is_empty()
+		shape.transform = Transform3D(Basis(), sit - Vector3(0, 0.1, 0))
+		var seat := not space.intersect_shape(shape, 4).is_empty()
+		var hidden := not space.intersect_ray(PhysicsRayQueryParameters3D.create(sit, sit + Vector3(3, 0, 0))).is_empty() \
+				and not space.intersect_ray(PhysicsRayQueryParameters3D.create(sit, sit - Vector3(3, 0, 0))).is_empty() \
+				and not space.intersect_ray(PhysicsRayQueryParameters3D.create(sit, sit - Vector3(0, 0, 3))).is_empty()
+		check(free and seat and hidden, "...a pot-sized thing sits on its bench, walls on three sides of it %s" % [[free, seat, hidden]])
+		h.queue_free()
+		await physics_frame
+	var saved := []
+	for look in OH.LOOKS.size() + 1:
+		var m: Dictionary = Data.clean({"pieces": [{"type": "building", "kind": "outhouse", "look": look, "pos": [0, 0, 0]}]})
+		saved.append(int(m["pieces"][0]["look"]))
+	check(saved == range(OH.LOOKS.size()) + [OH.LOOKS.size() - 1], "...and a saved map keeps its look %s" % [saved])
+	# every look in one map, building and prop, saved to a file and loaded again
+	var all := []
+	for look in OH.LOOKS.size():
+		all.append({"type": "building", "kind": "outhouse", "look": look, "pos": [look * 3 - 18, 0, 0]})
+		all.append({"type": "prop", "prop": OH.PROPS[look][0], "pos": [look * 3 - 18, 0, 6]})
+	var m2: Dictionary = Data.empty_map("Outhouses of every look")
+	m2["pieces"] = all + m2["pieces"]   # (and the two spawns every map has)
+	var file := "user://test_outhouse_looks.json"
+	var wrote: bool = Data.save_file(m2, file)
+	var back: Array = Data.load_file(file).get("pieces", [])
+	DirAccess.remove_absolute(file)
+	var lost := []
+	for i in all.size():
+		var got: Dictionary = back[i] if i < back.size() else {}
+		if got.get("type") != all[i]["type"] or (int(got.get("look", -1)) != all[i]["look"] or got.get("kind") != "outhouse" if i % 2 == 0 else got.get("prop") != all[i]["prop"]):
+			lost.append(all[i])
+	check(wrote and back.size() == all.size() + 2 and lost.is_empty(), "...and all %d looks, building and prop, come back from a saved file %s" % [OH.LOOKS.size(), lost.slice(0, 3)])
 
 
 # The row of books (Dec 21): whole books, and stretching an end leaves every book already there where it was.
