@@ -315,7 +315,9 @@ void fragment() {
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = 0.25;
-	if (detail && height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	if (detail) {
 		vec3 dpx = dFdx(VERTEX) * 100.0;
 		vec3 dpy = dFdy(VERTEX) * 100.0;
 		height *= 100.0;
@@ -325,7 +327,8 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
 		// (never steeper than 45 degrees or so: a jump in the height from one pixel to the next came out as a black speck)
 		grad *= min(1.0, abs(det) * 1.1 / max(length(grad), 0.0000001));
-		NORMAL = normalize(abs(det) * NORMAL - grad);
+		vec3 bent = abs(det) * NORMAL - grad;
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 	if (mode == 6) {
 		if (alpha_cut < 0.0) { discard; }

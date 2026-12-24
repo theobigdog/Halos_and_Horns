@@ -210,8 +210,11 @@ void fragment() {
 			// chips at a few corners, a worn path where people walk, the glaze's sheen.
 			vec2 c = floor(q / 0.3);
 			vec2 f = fract(q / 0.3);
-			float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * 0.3;
-			float grout = 1.0 - smoothstep(0.002, 0.004 + px, e);
+			// (a joint thinner than a pixel is drawn a pixel wide and fainter by its share, or it breaks into dashes; the
+			// joints of either direction by their own width on the screen)
+			vec2 pw = fwidth(q);
+			vec2 joints = (1.0 - smoothstep(vec2(0.002), 0.004 + pw, min(f, 1.0 - f) * 0.3)) * clamp(0.0095 / (0.006 + pw), 0.0, 1.0);
+			float grout = max(joints.x, joints.y);
 			float chk = mod(c.x + c.y, 2.0);
 			vec3 tc = mix(col, col * COLOR.a, chk);
 			tc *= 0.92 + 0.1 * h21(c) + 0.04 * n;
@@ -221,7 +224,8 @@ void fragment() {
 			tc = mix(tc, vec3(0.55, 0.5, 0.45), chip);
 			col = mix(tc, vec3(0.42, 0.4, 0.37), grout);
 			rough = mix(0.28 + 0.3 * wear, 0.9, max(grout, chip));
-			height = -grout * 0.002 - chip * 0.002;
+			joints *= 1.0 - smoothstep(vec2(0.002), vec2(0.008), pw);
+			height = -(max(joints.x, joints.y) + chip * (1.0 - smoothstep(0.002, 0.008, px))) * 0.002;
 		} else if (mode == 5) {
 			// PRESSED: a pressed-tin ceiling, 61 cm squares: a bead round each, a raised field, a rosette in the middle
 			// and fans in the corners; painted, the paint worn through to tin in places.
@@ -229,19 +233,24 @@ void fragment() {
 			vec2 f = fract(q / 0.61) - 0.5;
 			float r = length(f);
 			float a = atan(f.y, f.x);
-			float bead = 1.0 - smoothstep(0.0, 0.02, abs(max(abs(f.x), abs(f.y)) - 0.46));
-			float field = smoothstep(0.43, 0.41, max(abs(f.x), abs(f.y))) - smoothstep(0.37, 0.35, max(abs(f.x), abs(f.y)));
-			float petals = smoothstep(0.02, 0.0, abs(r - (0.12 + 0.05 * abs(cos(a * 4.0))))) + (1.0 - smoothstep(0.04, 0.06, r));
-			float ring = 1.0 - smoothstep(0.0, 0.012, abs(r - 0.25));
-			vec2 cf = abs(f) - 0.5;
-			float fan = (1.0 - smoothstep(0.0, 0.015, abs(length(cf) - 0.12))) * step(length(cf), 0.2);
+			float m = max(abs(f.x), abs(f.y));
+			float rc = length(abs(f) - 0.5);
+			// (each line at least a pixel wide, and lower by its share: far off the squares soften, and don't break into dashes)
+			float wm = fwidth(m);
+			float wr = fwidth(r);
+			float wc = fwidth(rc);
+			float bead = (1.0 - smoothstep(0.0, 0.02 + wm, abs(m - 0.46))) * 0.02 / (0.02 + wm);
+			float field = smoothstep(0.43 + wm, 0.41 - wm, m) - smoothstep(0.37 + wm, 0.35 - wm, m);
+			float petals = smoothstep(0.02 + wr, 0.0, abs(r - (0.12 + 0.05 * abs(cos(a * 4.0))))) * 0.02 / (0.02 + wr) + (1.0 - smoothstep(0.04 - wr, 0.06 + wr, r));
+			float ring = (1.0 - smoothstep(0.0, 0.012 + wr, abs(r - 0.25))) * 0.012 / (0.012 + wr);
+			float fan = (1.0 - smoothstep(0.0, 0.015 + wc, abs(rc - 0.12))) * 0.015 / (0.015 + wc) * step(rc, 0.2);
 			float relief = bead * 0.6 + field * 0.4 + petals * 0.8 + ring * 0.5 + fan * 0.5;
-			col *= 0.88 + 0.1 * vn(q * 2.0) + 0.06 * relief;
+			col *= 0.88 + 0.1 * vn(q * 2.0) + mix(0.1, 0.19, smoothstep(0.003, 0.012, px)) * (relief - 0.3);   // (where the light no longer tells the relief, its shade does)
 			float worn = smoothstep(0.7, 0.85, vn(q * 4.0 + 5.0)) * relief;
-			col = mix(col, vec3(0.6, 0.6, 0.62), worn * 0.6);
+			col = mix(col, vec3(0.6, 0.6, 0.62), min(worn, 1.0) * 0.4);
 			metal = worn * 0.5;
 			rough = 0.55;
-			height = relief * 0.004;
+			height = relief * 0.004 * (1.0 - smoothstep(0.015, 0.05, px));
 		} else if (mode == 6) {
 			// RENDER: lime render, limewashed: soft undulations, brush marks, a hairline crack or two, green damp and
 			// splash dirt at the foot.
@@ -322,12 +331,14 @@ void fragment() {
 			// BEAD: beadboard (tongue-and-groove boards 10 cm with a bead each), painted, scuffed toward the floor.
 			float bx = q.x / 0.1;
 			float fx = fract(bx);
-			float groove = 1.0 - smoothstep(0.0, 0.05 + px * 10.0, min(fx, 1.0 - fx));
+			// (a groove thinner than a pixel is drawn a pixel wide and fainter by its share, or it breaks into dashes)
+			float pg = fwidth(bx);
+			float groove = (1.0 - smoothstep(0.0, 0.05 + pg, min(fx, 1.0 - fx))) * clamp(0.07 / (0.05 + pg), 0.0, 1.0);
 			float bead = 1.0 - smoothstep(0.0, 0.06, abs(fx - 0.5));
 			col *= 0.94 + 0.06 * vn(vec2(q.x * 2.0, q.y * 6.0));
 			col *= 1.0 - 0.35 * groove;
 			col *= 1.0 - 0.1 * smoothstep(0.45, 0.2, lp.y) * vn(q * 20.0);
-			height = -groove * 0.003 + bead * 0.0015;
+			height = (bead * 0.0015 - groove * 0.003) * (1.0 - smoothstep(0.02, 0.07, pg));
 			rough = 0.5;
 		} else if (mode == 10) {
 			// PAPER: wallpaper, the alpha says which: under 0.5 stripes with a sprig in each, above a damask lattice.
@@ -441,14 +452,19 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = 0.35;
-	if (detail && height != 0.0) {
-		vec3 dpx = dFdx(VERTEX);
-		vec3 dpy = dFdy(VERTEX);
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes. So never move these four into the branch.)
+	float hgx = dFdx(height);
+	float hgy = dFdy(height);
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	if (detail && (hgx != 0.0 || hgy != 0.0)) {
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
-		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad);
+		vec3 grad = sign(det) * (hgx * r1 + hgy * r2);
+		vec3 bent = abs(det) * NORMAL - grad;
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """
