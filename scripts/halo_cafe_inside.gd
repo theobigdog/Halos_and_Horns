@@ -77,14 +77,16 @@ static func build(b, look: int, HB, c: Dictionary) -> void:
 	var zf: float = CTR[3]
 	# the counter: a recessed kick, the body, the marble top
 	b.ab(MS.PAINT, Vector3(x0, FLOOR, zb), Vector3(x1, FLOOR + 0.1, zf - 0.06), Color(c["counter"]).darkened(0.35))
-	b.ab(MS.PAINT_CLEAN, Vector3(x0, FLOOR + 0.1, zb), Vector3(x1, CTR_TOP, zf), c["counter"])
+	b.ab(MS.PAINT_CLEAN, Vector3(x0, FLOOR + 0.1, zb + 0.03), Vector3(x1, CTR_TOP, zf), c["counter"])   # (the staff's side is dress()'s: Dec 23)
+	b.solid(Vector3(x0, FLOOR + 0.1, zb), Vector3(x1, CTR_TOP, zb + 0.03))
 	b.ab(c["top_m"], Vector3(x0, CTR_TOP, zb - 0.02), Vector3(x1, CTR_TOP + 0.05, zf + 0.04), c["top"])
 	# the pastry case's base, its deck; its glass is dress()'s (boxes here: the front, the curve, the top, the ends,
 	# the shelf; open at the back)
 	var cx0: float = CASE[0]
 	var cx1: float = CASE[1]
 	b.ab(MS.PAINT, Vector3(cx0, FLOOR, CASE[2]), Vector3(cx1, FLOOR + 0.1, float(CASE[3]) - 0.06), Color(c["counter"]).darkened(0.35))
-	b.ab(MS.PAINT_CLEAN, Vector3(cx0, FLOOR + 0.1, CASE[2]), Vector3(cx1, CASE_LO - 0.02, CASE[3]), c["counter"])
+	b.ab(MS.PAINT_CLEAN, Vector3(cx0, FLOOR + 0.1, zb + 0.03), Vector3(cx1, CASE_LO - 0.02, CASE[3]), c["counter"])
+	b.solid(Vector3(cx0, FLOOR + 0.1, zb), Vector3(cx1, CASE_LO - 0.02, zb + 0.03))
 	b.ab(c["top_m"], Vector3(cx0, CASE_LO - 0.02, CASE[2]), Vector3(cx1, CASE_LO, float(CASE[3]) + 0.01), c["top"])
 	b.solid(Vector3(cx0, CASE_LO, GLASS_Z - 0.01), Vector3(cx1, ARC[1], GLASS_Z + 0.01))
 	var a0 := Vector3(0, ARC[1], GLASS_Z)
@@ -128,6 +130,7 @@ static func build(b, look: int, HB, c: Dictionary) -> void:
 
 static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
 	_counter(k, c)
+	F10.staff_side(F10.bags(k), CTR[2], c)
 	_case(k, c)
 	_machine(k, c)
 	_kitchen(k, c)

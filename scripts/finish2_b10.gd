@@ -13,6 +13,7 @@ const FS = preload("res://scripts/fine_shaders.gd")
 
 const BAGS := "~b10"
 const MODES := {}
+const KITCHEN := {"b10_china": "china", "b10_sheet": "steel"}   # (as the kitchens have them: bakery.gd)
 
 const IRON := Color(0.125, 0.125, 0.135, 1.0)
 
@@ -48,7 +49,7 @@ static func material(m: String) -> Material:
 		sm.next_pass.shader.code = _cloud_code(true)
 		_mats[m] = sm
 	if not MODES.has(m) and not _mats.has(m):
-		return load("res://scripts/bakery.gd")._mat("china") if m == "b10_china" else SW.material(m)
+		return load("res://scripts/bakery.gd")._mat(KITCHEN[m]) if KITCHEN.has(m) else SW.material(m)
 	if not _mats.has(m):
 		var s := ShaderMaterial.new()
 		s.shader = (FK.material("x_iron") as ShaderMaterial).shader   # (the shared one: nothing new to warm up)
@@ -288,7 +289,7 @@ static func cloud_lamp(k: Dictionary, at: Vector3, which: int, col: Color) -> Ve
 	var puffs := [[Vector3(0.0, 0.16, 0.0), 0.165], [Vector3(-0.2, 0.14, 0.02), 0.13], [Vector3(0.21, 0.135, -0.02), 0.135], [Vector3(-0.355, 0.105, -0.01), 0.09], [Vector3(0.365, 0.1, 0.02), 0.088],
 			[Vector3(0.05, 0.27, -0.01), 0.135], [Vector3(-0.115, 0.245, 0.03), 0.11], [Vector3(0.19, 0.225, 0.03), 0.095], [Vector3(-0.06, 0.12, 0.16), 0.115], [Vector3(0.13, 0.115, 0.165), 0.095],
 			[Vector3(-0.235, 0.1, 0.14), 0.085], [Vector3(0.28, 0.09, 0.13), 0.075], [Vector3(0.03, 0.12, -0.165), 0.11], [Vector3(-0.17, 0.11, -0.15), 0.1], [Vector3(0.21, 0.11, -0.15), 0.09]]
-	var heap := _heap("lamp", _billows(puffs, 14, 0.056, 0.4), 0.025, 0.047, 0.013)
+	var heap := _heap("lamp", _billows(puffs, 14, 0.056, 0.4), 0.025, 0.0515, 0.013)
 	var xf := Transform3D(Basis(Vector3.UP, PI if which % 2 == 1 else 0.0), at)
 	_cloud(k, xf, heap, col, which % 3 == 2)
 	return xf * LAMP_IN
@@ -326,11 +327,11 @@ static func cloud_heap(k: Dictionary, x0: float, x1: float, z0: float, z1: float
 # A bistro table: a marble top in a brass band, on a fluted-foot cast column. Its sizes are the old one's.
 static func table(k: Dictionary, xf: Transform3D, brass: Color, r := 0.32) -> void:
 	var foot := SW._b(k, "sw_paint")
-	SW._press(foot, xf, SW._circle(0.24, 26), [[0.0, 0.0, 0.0, 0.6, 0.9], [0.0, 0.01, 0.1, 0.7, 0.3], [0.006, 0.0165, 0.6, 0.0, 0.1], [0.05, 0.0225, 0.95, 1.0, 0.7],
-			[0.053, 0.031, 0.35, 0.8, 0.4], [0.06, 0.035, 0.8, 0.05, 0.1], [0.135, 0.047, 0.86, 1.0, 0.1], [0.185, 0.072, 0.42, 1.0, 0.4]], IRON, {"cap": false, "seed": 0.2})
+	SW._press(foot, xf, SW._circle(0.24, 26), [[0.0, 0.0, 0.0, 0.6, 0.9], [0.0, 0.01, 0.1, 0.7, 0.3], [0.006, 0.0165, 0.6, 0.0, 0.1], [0.05, 0.0225, 0.8, 1.0, 0.7],
+			[0.056, 0.034, 0.6, 0.05, 0.1], [0.135, 0.047, 0.86, 1.0, 0.1], [0.185, 0.072, 0.42, 1.0, 0.4]], IRON, {"cap": false, "seed": 0.2})
 	SW._press(foot, xf, SW._circle(0.056, 11), [[0.0, 0.072, 0.35, 1.0, 0.5], [0.001, 0.08, 0.0, 0.2, 0.0], [0.004, 0.086, 0.6, 0.1, 0.1], [0.017, 0.1, 0.3, 1.0, 0.4], [0.0255, 0.32, 0.02, 1.0, 0.0], [0.028, 0.62, 0.0, 1.0, 0.0],
 			[0.016, 0.64, -0.3, 0.1, 0.1], [0.016, 0.655, 0.1, 0.8, 0.1], [-0.09, 0.7, -0.7, 1.0, 0.3]], IRON, {"cap": false, "seed": 0.3})
-	SW._press(SW._b(k, "x_steel"), xf, SW._circle(r, 30), [[0.03, 0.7, -1.0, 0.2, 0.0], [0.004, 0.7, -0.8, 0.2, 0.0], [0.0, 0.705, 0.0, 0.3, 0.0], [0.0, 0.7315, 0.0, 0.3, 0.0], [0.0025, 0.7355, 0.6, 0.6, 0.0], [0.007, 0.7362, 1.0, 0.4, 0.0]],
+	SW._press(SW._b(k, "x_steel"), xf, SW._circle(r, 30), [[0.03, 0.7, -1.0, 0.2, 0.0], [0.0, 0.7035, -0.3, 0.3, 0.0], [0.0, 0.7315, 0.0, 0.3, 0.0], [0.0025, 0.7355, 0.6, 0.6, 0.0], [0.007, 0.7362, 1.0, 0.4, 0.0]],
 			brass, {"cap": false, "metres": true})
 	SW._press(SW._b(k, "b10_china"), xf, SW._circle(r - 0.007, 30), [[0.0, 0.7355, 0.6, 1.0, 0.0], [0.0012, 0.737, 1.0, 1.0, 0.0]], Color(0.955, 0.945, 0.925))
 
@@ -347,8 +348,8 @@ static func chair(k: Dictionary, xf: Transform3D, seat: Color, seed: float) -> v
 	for i in 4:
 		var a := TAU * (i + 0.5) / 4.0
 		var d := Vector3(cos(a), 0, sin(a))
-		SW._round(ir, xf, [d * (r - 0.03) + Vector3(0, sy - 0.034, 0), d * (r + 0.021) + Vector3(0, 0.198, 0), d * (r + 0.047) + Vector3(0, 0.024, 0), d * (r + 0.048) + Vector3(0, 0.019, 0), d * (r + 0.05)],
-				[0.0115, 0.0105, 0.0095, 0.0145, 0.0155], 5, IRON, {"seed": 0.5, "alpha": [1.0, 1.0, 1.0, 0.2, 1.0]})
+		SW._round(ir, xf, [d * (r - 0.03) + Vector3(0, sy - 0.034, 0), d * (r + 0.021) + Vector3(0, 0.198, 0), d * (r + 0.047) + Vector3(0, 0.023, 0), d * (r + 0.05)],
+				[0.0115, 0.0105, 0.0098, 0.0155], 5, IRON, {"seed": 0.5, "alpha": [1.0, 1.0, 0.3, 1.0]})
 	var ring := []
 	for i in 24:
 		ring.append(Vector3(cos(TAU * i / 24.0), 0, sin(TAU * i / 24.0)) * (r + 0.02) + Vector3(0, 0.198, 0))
@@ -357,17 +358,367 @@ static func chair(k: Dictionary, xf: Transform3D, seat: Color, seed: float) -> v
 	var out := func(a: float, rr: float, y: float) -> Vector3:
 		return Vector3(cos(a) * rr, sy + y, -sin(a) * rr)
 	var top := []
-	for i in 9:
-		top.append(out.call(PI * lerpf(0.21, 0.79, i / 8.0), r + 0.031, 0.402 + 0.028 * sin(PI * i / 8.0)))
-	var back := _bend([out.call(PI * 0.15, r - 0.02, -0.004), out.call(PI * 0.15, r + 0.03, 0.4), top[0]], 0.075, 4)
+	for i in 8:
+		top.append(out.call(PI * lerpf(0.21, 0.79, i / 7.0), r + 0.031, 0.402 + 0.028 * sin(PI * i / 7.0)))
+	var back := _bend([out.call(PI * 0.15, r - 0.02, -0.004), out.call(PI * 0.15, r + 0.03, 0.4), top[0]], 0.075, 3)
 	back.pop_back()
 	back.append_array(top)
-	var down := _bend([top[8], out.call(PI * 0.85, r + 0.03, 0.4), out.call(PI * 0.85, r - 0.02, -0.004)], 0.075, 4)
+	var down := _bend([top[7], out.call(PI * 0.85, r + 0.03, 0.4), out.call(PI * 0.85, r - 0.02, -0.004)], 0.075, 3)
 	back.append_array(down.slice(1))
 	SW._round(ir, xf, back, 0.0112, 5, IRON, {"seed": 0.7})
 	var rail := []
-	for i in 9:
-		rail.append(out.call(PI * lerpf(0.15, 0.85, i / 8.0), r + 0.005 + 0.016 * sin(PI * i / 8.0), 0.2))
+	for i in 8:
+		rail.append(out.call(PI * lerpf(0.15, 0.85, i / 7.0), r + 0.005 + 0.016 * sin(PI * i / 7.0), 0.2))
 	SW._round(ir, xf, rail, 0.0078, 4, IRON, {"seed": 0.8})
 	for a: float in [PI * 0.36, PI * 0.5, PI * 0.64]:
 		SW._round(ir, xf, [out.call(a, r - 0.02, 0.0), out.call(a, r + 0.021, 0.2), out.call(a, r + 0.031, 0.42)], [0.006, 0.0085, 0.006], 4, IRON, {"seed": 0.9})
+
+
+# ---------------------------------------------------------------- joinery and fittings on a face
+
+# A frame on an upright face: x to the right as one looks at it, y out of it, z down.
+static func _on(at: Vector3, out: Vector3) -> Transform3D:
+	var x := Vector3.UP.cross(out)
+	return Transform3D(Basis(x, out, x.cross(out)), at)
+
+
+static func _to(f: Transform3D, x: float, up: float, out := 0.0) -> Transform3D:
+	return Transform3D(f.basis, f * Vector3(x, out, -up))
+
+
+# A plain painted board, w by h, `t` thick, its middle at f: arrises rubbed.
+static func _slab(k: Dictionary, bucket: String, f: Transform3D, w: float, h: float, t: float, col: Color, seed: float, bev := 0.0016) -> void:
+	SW._press(SW._b(k, bucket), f, SW._rect(w, h), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, t - bev, 0.0, 0.5, 0.0], [0.0, t - bev, 0.5, 0.0, 0.0], [bev, t, 0.5, 0.0, 0.0], [bev, t, 1.0, 0.35, 0.0], [minf(0.012, minf(w, h) * 0.3), t, 1.0, 1.0, 0.0]],
+			col, {"metres": true, "seed": seed})
+
+
+# A framed panel, w by h: a flat frame `rail` wide, a moulding stepping down to a sunk field (its own colour), that raised again
+# in its middle if there is room for it.
+static func _panel(k: Dictionary, f: Transform3D, w: float, h: float, t: float, rail: float, col: Color, field: Color, seed: float, raised := true) -> void:
+	var rows := [[0.0, 0.0, 0.0, 1.0, 0.0, col], [0.0, t - 0.0016, 0.0, 0.5, 0.0], [0.0, t - 0.0016, 0.5, 0.0, 0.0], [0.0016, t, 0.5, 0.0, 0.0], [0.0016, t, 1.0, 0.35, 0.0], [0.012, t, 1.0, 1.0, 0.0], [rail - 0.008, t, 1.0, 0.7, 0.0], [rail, t, 1.0, 0.1, 0.0],
+			[rail, t, 1.6, 0.1, 0.0], [rail + 0.004, t - 0.005, 1.6, 0.7, 0.0], [rail + 0.004, t - 0.005, 1.2, 0.4, 0.0], [rail + 0.012, t - 0.0075, 1.35, 1.0, 0.0], [rail + 0.015, t - 0.012, 1.8, 1.0, 0.0], [rail + 0.015, t - 0.012, 1.0, 1.0, 0.0, field]]
+	if raised and minf(w, h) > rail * 2.0 + 0.16:
+		var a := rail + 0.03
+		rows.append_array([[a, t - 0.012, 1.0, 0.9, 0.0], [a, t - 0.012, 0.82, 0.9, 0.0], [a + 0.03, t - 0.004, 0.82, 0.3, 0.0], [a + 0.03, t - 0.004, 1.0, 0.3, 0.0], [a + 0.04, t - 0.004, 1.0, 1.0, 0.0]])
+	SW._press(SW._b(k, "x_lacquer"), f, SW._rect(w, h), rows, col, {"metres": true, "seed": seed})
+
+
+# A turned knob on its rose.
+static func _knob(k: Dictionary, f: Transform3D, r: float, col: Color) -> void:
+	SW._spin(SW._b(k, "x_steel"), f, [[r * 1.05, 0.0], [r * 1.05, r * 0.16], [r * 0.5, r * 0.3], [r * 0.42, r * 0.75], [r * 0.95, r * 1.25], [r, r * 1.55], [r * 0.8, r * 1.9], [0.0, r * 2.05]], 12, col, {"al": 0.7, "bev": 0.0, "metres": true, "foot": false})
+
+
+# A drawer's cup pull: a hood of sheet brass on a flange, open below.
+static func _cup(k: Dictionary, f: Transform3D, w: float, col: Color) -> void:
+	var b := SW._b(k, "x_steel")
+	SW._press(b, _to(f, 0.0, 0.004), SW._soft_rect(w + 0.014, 0.034, 0.012, 2), [[0.0, 0.0, 0.3, 0.5, 0.0], [0.0008, 0.002, 0.8, 0.5, 0.0]], col, {"metres": true})
+	var n := 8
+	var m := 3
+	for side in 2:   # (its outside and its inside)
+		var g := []
+		for i in n + 1:
+			var line := []
+			for j in m + 1:
+				var a := PI * i / n
+				var e := PI * 0.5 * j / m
+				var s := 1.0 if side == 0 else 0.94
+				var p := Vector3(-cos(a) * w * 0.5 * cos(e) * s, (0.024 * sin(e) + 0.002) * s, -sin(a) * 0.026 * cos(e) * s + 0.006)
+				var q := Vector3(-cos(a) * cos(e) / w * 0.05, sin(e), -sin(a) * cos(e)).normalized()
+				line.append([p, q * (1.0 if side == 0 else -1.0), Color(col.r, col.g, col.b, 0.5) if side == 0 else Color(col.darkened(0.35), 0.1), Vector2(p.x, float(j) / m * 0.03)])
+			g.append(line)
+		for i in n:
+			for j in m:
+				b.quad(f, g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1])
+
+
+# A straight bar handle between two posts, `long` along x (or up, if tall).
+static func _bar(k: Dictionary, f: Transform3D, long: float, r: float, off: float, col: Color, tall := false) -> void:
+	var b := SW._b(k, "x_steel")
+	var d := Vector3(0, 0, 1) if tall else Vector3(1, 0, 0)
+	var out := Vector3(0, off, 0)
+	SW._round(b, f, [out - d * long * 0.5, out + d * long * 0.5], r, 8, Color(col.r, col.g, col.b, 0.35), {"uv": 1, "ends": [2, 2]})
+	for s: float in [-0.38, 0.38]:
+		SW._round(b, f, [d * long * s, d * long * s + Vector3(0, 0.003, 0), d * long * s + Vector3(0, 0.004, 0), d * long * s + out], [r * 1.5, r * 1.5, r * 0.75, r * 0.75], 7, Color(col.r, col.g, col.b, 0.5), {"uv": 1})
+
+
+# Louvres in a sunk opening, w by h, its frame standing `t` out: n slats leaning out and down.
+static func _louvres(k: Dictionary, bucket: String, f: Transform3D, w: float, h: float, t: float, n: int, col: Color) -> void:
+	var b := SW._b(k, bucket)
+	SW._press(b, f, SW._soft_rect(w, h, 0.008, 2), [[0.0, 0.0, 0.0, 0.8, 0.0], [0.0, t - 0.001, 0.0, 0.3, 0.0], [0.001, t, 0.7, 0.0, 0.0], [0.012, t, 1.0, 1.0, 0.0], [0.0135, t - 0.001, 1.6, 0.0, 0.0], [0.0135, 0.001, 2.0, 0.8, 0.0]], col, {"cap": false, "metres": true})
+	var dark := SW._b(k, "x_plastic")
+	SW._press(dark, _to(f, 0, 0, 0.0004), SW._rect(w - 0.02, h - 0.02), [[0.0, 0.0006, 1.0, 0.1, 0.0]], SW.BLACK)
+	var ih := h - 0.027
+	for i in n:
+		var y := -ih * 0.5 + ih * (i + 0.5) / n
+		var s := ih / n
+		var half := w * 0.5 - 0.0133
+		var a := Vector3(0, 0.002, -(y + s * 0.42))
+		var e := Vector3(0, t - 0.002, -(y - s * 0.36))
+		var lip := e + Vector3(0, 0.0, s * 0.14)
+		var nn := Vector3(0, s * 0.78, -(t - 0.004)).normalized()
+		var pts := [[a, nn], [e, nn], [e, Vector3(0, 1, 0)], [lip, Vector3(0, 1, 0)], [lip, -nn], [a + Vector3(0, 0, s * 0.14), -nn]]
+		for j in [0, 2, 4]:
+			var q := []
+			for z: Array in [[pts[j], -half], [pts[j + 1], -half], [pts[j + 1], half], [pts[j], half]]:
+				q.append([(z[0][0] as Vector3) + Vector3(z[1], 0, 0), z[0][1], Color(col, 0.3 if j == 2 else 1.0) if j < 4 else Color(col.darkened(0.45), 1.0), Vector2(z[1], y)])
+			b.quad(f, q[0], q[1], q[2], q[3])
+
+
+static func _screw(k: Dictionary, f: Transform3D, r: float, col: Color, turn := 0.4) -> void:
+	var b := SW._b(k, "x_steel")
+	SW._dome(b, f, r, r * 0.45, col, 8)
+	SW._press(SW._b(k, "x_plastic"), f * Transform3D(Basis(Vector3.UP, turn), Vector3(0, r * 0.452, 0)), SW._rect(r * 1.3, r * 0.26), [[0.0, 0.0002, 1.0, 0.0, 0.0]], SW.BLACK)
+
+
+# ---------------------------------------------------------------- the staff side of the café's counter
+
+# What the barista stands at: the counter's back (x from -3.715 to -0.3, y 0.25 to 1) and the pastry case's (to 1.35, y to 0.78),
+# both facing -z, their face at z. The boxes there stand 3 cm further in, so the doors hang in a real frame. Left to right as one
+# stands at it: the case's own machinery behind louvres and two sliding doors, the bin under its flap, four drawers, a steel
+# refrigerator for the milk under the machine, a cupboard with a cloth on its rail. Nothing stands on anything.
+static func staff_side(k: Dictionary, z: float, c: Dictionary) -> void:
+	var f := _on(Vector3(0, 0, z + 0.03), Vector3.FORWARD)
+	var frame: Color = c["counter"]
+	var door: Color = c["panel"]
+	var fit := Color(c["brass"] as Color, 0.5)
+	var hell: bool = c["hell"]
+	var steel := Color(0.8, 0.81, 0.825) if not hell else Color(0.44, 0.42, 0.42)
+	var put := func(x0: float, x1: float, y0: float, y1: float) -> Transform3D:   # (the middle of a stretch given as the building has it)
+		return _to(f, -(x0 + x1) * 0.5, (y0 + y1) * 0.5)
+	var stick := func(x0: float, x1: float, y0: float, y1: float, seed: float) -> void:
+		_slab(k, "x_lacquer", put.call(x0, x1, y0, y1), x1 - x0, y1 - y0, 0.03, frame, seed)
+	var hole := func(x0: float, x1: float, y0: float, y1: float) -> void:   # (dark behind the gaps round the doors)
+		SW._press(SW._b(k, "x_plastic"), put.call(x0, x1, y0, y1), SW._rect(x1 - x0, y1 - y0), [[0.0, 0.0008, 1.0, 0.1, 0.0]], Color(0.05, 0.045, 0.045))
+	var g := 0.003
+	# the frame: long rails over and under, stiles between them
+	stick.call(-3.713, -0.3, 0.957, 0.9995, 0.11)
+	stick.call(-3.713, -0.3, 0.25, 0.29, 0.23)
+	stick.call(-0.299, 1.35, 0.25, 0.29, 0.35)
+	stick.call(-0.299, 1.35, 0.742, 0.7795, 0.47)
+	for e: Array in [[-3.713, -3.668, 0.957], [-2.722, -2.672, 0.957], [-1.418, -1.368, 0.957], [-0.8, -0.752, 0.957], [-0.345, -0.3, 0.957], [-0.299, -0.255, 0.742], [0.44, 0.484, 0.742], [1.306, 1.35, 0.742]]:
+		stick.call(e[0], e[1], 0.2902, float(e[2]) - 0.0002, 0.05 + absf(float(e[0])) * 0.21)
+	# the cupboard: two doors on butts, a knob each; a cloth over the rail on the first
+	hole.call(-3.668, -2.722, 0.29, 0.957)
+	for i in 2:
+		var x0 := -3.668 + g + 0.473 * i
+		var x1 := x0 + 0.473 - g * 1.5
+		var at: Transform3D = put.call(x0, x1, 0.29 + g, 0.957 - g)
+		_panel(k, at, x1 - x0, 0.667 - g * 2.0, 0.026, 0.062, door, door.lightened(0.05), 0.31 + 0.2 * i)
+		var hinge := x0 if i == 0 else x1
+		for y: float in [0.4, 0.85]:
+			SW._round(SW._b(k, "x_steel"), f, [Vector3(-hinge, 0.028, -(y - 0.03)), Vector3(-hinge, 0.028, -(y + 0.03))], 0.0045, 7, Color(fit, 0.3), {"uv": 1, "ends": [2, 2]})
+		_knob(k, _to(f, -(x1 - 0.032 if i == 0 else x0 + 0.032), 0.7, 0.026), 0.0135, fit)
+	_bar(k, _to(f, 2.96, 0.905, 0.026), 0.36, 0.006, 0.045, fit)
+	_cloth(k, _to(f, 2.99, 0.905, 0.071), 0.2, 0.0075, Color(c["cloud"] as Color), Color(c["wains"] as Color) if not hell else Color("#8e2416"))
+	# the refrigerator: a steel box in the counter, two doors on their gaskets, bars across them, louvres and a dial under them
+	hole.call(-2.672, -1.418, 0.29, 0.957)
+	for i in 2:
+		var x0 := -2.672 + 0.006 + 0.6215 * i
+		var x1 := x0 + 0.6215 - 0.0085
+		var at: Transform3D = put.call(x0, x1, 0.4, 0.951)
+		SW._press(SW._b(k, "x_ware_rubber"), at, SW._soft_rect(x1 - x0 - 0.02, 0.53, 0.012, 2), [[0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.016, 0.0, 0.0, 0.0]], Color(0.11, 0.11, 0.115), {"cap": false})
+		SW._press(SW._b(k, "b10_sheet"), at, SW._soft_rect(x1 - x0, 0.551, 0.012, 3), [[0.012, 0.016, -1.0, 1.0, 0.0], [0.0, 0.0165, -0.4, 0.4, 0.0], [0.0, 0.037, 0.0, 0.1, 0.0], [0.0012, 0.0405, 0.3, 0.5, 0.0], [0.005, 0.0425, 0.75, 0.5, 0.0], [0.011, 0.043, 1.0, 0.0, 0.0]], steel, {"seed": 0.2 + 0.4 * i, "metres": true})
+		_bar(k, _to(f, -(x0 + x1) * 0.5, 0.9, 0.043), 0.42, 0.0085, 0.038, Color(0.86, 0.865, 0.88))
+	_louvres(k, "b10_sheet", put.call(-2.666, -1.62, 0.295, 0.392), 1.046, 0.094, 0.034, 5, steel.darkened(0.08))
+	var plate: Transform3D = put.call(-1.614, -1.424, 0.295, 0.392)
+	SW._press(SW._b(k, "b10_sheet"), plate, SW._soft_rect(0.19, 0.094, 0.008, 2), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, 0.033, 0.1, 0.4, 0.0], [0.001, 0.034, 1.0, 0.0, 0.0]], steel, {"seed": 0.7, "metres": true})
+	_dial(k, _to(plate, -0.045, 0.0, 0.034), 0.027, fit)
+	SW._spin(SW._b(k, "x_plastic"), _to(plate, 0.045, 0.0, 0.034), [[0.016, 0.0], [0.016, 0.002], [0.0125, 0.0035], [0.0115, 0.014], [0.0, 0.0145]], 14, SW.BLACK, {"al": 0.6, "foot": false})
+	SW._press(SW._b(k, "x_plastic"), _to(plate, 0.045, 0.0055, 0.0486), SW._rect(0.0022, 0.009), [[0.0, 0.0002, 1.0, 0.3, 0.0]], Color(0.92, 0.92, 0.9))
+	# the drawers: a shallow one on top, deep ones under it
+	hole.call(-1.368, -0.8, 0.29, 0.957)
+	var y := 0.957
+	for i in 4:
+		var h: float = [0.115, 0.145, 0.19, 0.217][i]
+		var at: Transform3D = put.call(-1.368 + g, -0.8 - g, y - h + g * 0.5, y - g * 0.5)
+		_panel(k, at, 0.568 - g * 2.0, h - g, 0.026, 0.026 if i == 0 else 0.03, door, door.lightened(0.05), 0.15 + 0.23 * i, false)
+		for x: float in ([0.0] if i == 0 else [-0.14, 0.14]):
+			_cup(k, _to(at, x, 0.004, 0.0145), 0.085, fit)
+		y -= h
+	# the bin: a steel flap one pushes in, over a door
+	hole.call(-0.752, -0.345, 0.29, 0.957)
+	var flap: Transform3D = put.call(-0.752 + g, -0.345 - g, 0.7, 0.957 - g)
+	SW._press(SW._b(k, "b10_sheet"), flap, SW._rect(0.407 - g * 2.0, 0.254), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, 0.0245, 0.0, 0.4, 0.0], [0.0012, 0.026, 0.5, 0.5, 0.0], [0.009, 0.026, 1.0, 0.0, 0.0], [0.05, 0.026, 1.0, 0.0, 0.0], [0.053, 0.024, 1.6, 0.5, 0.0], [0.053, 0.008, 2.0, 0.0, 0.0]], steel, {"cap": false, "seed": 0.33, "metres": true})
+	SW._press(SW._b(k, "b10_sheet"), Transform3D(flap.basis * Basis(Vector3.RIGHT, 0.05), flap * Vector3(0, 0.0125, 0)), SW._soft_rect(0.286, 0.139, 0.006, 2), [[0.001, -0.004, -0.5, 0.2, 0.0], [0.0, 0.0, 0.2, 0.2, 0.0], [0.0012, 0.0012, 0.7, 0.5, 0.0], [0.006, 0.0015, 1.0, 0.0, 0.0]], steel.lightened(0.04), {"seed": 0.9, "metres": true})
+	SW._round(SW._b(k, "x_steel"), flap, [Vector3(-0.146, 0.0165, -0.066), Vector3(0.146, 0.0165, -0.066)], 0.0055, 8, Color(0.8, 0.81, 0.83, 0.4), {"uv": 1, "ends": [1, 1]})
+	SW._press(SW._b(k, "x_steel"), _to(flap, 0.0, -0.045, 0.0165), SW._soft_rect(0.12, 0.022, 0.01, 3), [[0.0, 0.0, 0.2, 0.3, 0.0], [0.002, 0.0015, 0.9, 0.3, 0.0], [0.005, 0.0004, 1.35, 0.3, 0.0], [0.0095, -0.0004, 1.0, 0.3, 0.0]], Color(0.7, 0.71, 0.73), {"metres": true})
+	for q: Vector2 in [Vector2(-0.18, 0.105), Vector2(0.18, 0.105), Vector2(-0.18, -0.105), Vector2(0.18, -0.105)]:
+		_screw(k, _to(flap, q.x, q.y, 0.026), 0.0055, Color(0.72, 0.73, 0.75, 0.4), q.x * 9.0 + q.y * 4.0)
+	stick.call(-0.752, -0.345, 0.664, 0.6975, 0.61)
+	var low: Transform3D = put.call(-0.752 + g, -0.345 - g, 0.29 + g, 0.664 - g)
+	_panel(k, low, 0.407 - g * 2.0, 0.374 - g * 2.0, 0.026, 0.055, door, door.lightened(0.05), 0.71)
+	_knob(k, _to(low, -0.172, 0.12, 0.026), 0.0135, fit)
+	# the pastry case's foot: its machinery behind louvres, two doors that slide past each other
+	hole.call(-0.255, 0.44, 0.29, 0.742)
+	_louvres(k, "x_lacquer", put.call(-0.255 + g, 0.44 - g, 0.29 + g, 0.742 - g), 0.695 - g * 2.0, 0.452 - g * 2.0, 0.026, 12, door)
+	hole.call(0.484, 1.306, 0.29, 0.742)
+	for i in 2:
+		var x0 := 0.484 + g + 0.4 * i
+		var at: Transform3D = _to(put.call(x0, x0 + 0.415, 0.302, 0.73), 0, 0, 0.001 + 0.012 * i)
+		_panel(k, at, 0.415, 0.428, 0.0125, 0.05, door, door.lightened(0.05), 0.4 + 0.3 * i, false)
+		SW._press(SW._b(k, "x_steel"), _to(at, 0.182 if i == 0 else -0.182, 0.0, 0.0125), SW._circle(0.0165, 14), [[0.0, 0.0, 0.0, 0.5, 0.0], [0.0, 0.001, 0.5, 0.5, 0.0], [0.0025, 0.0014, 1.0, 0.5, 0.0], [0.0045, 0.0006, 1.6, 0.3, 0.0], [0.007, 0.0002, 1.2, 0.2, 0.0], [0.013, 0.0001, 1.0, 0.2, 0.0]], fit, {"metres": true})
+	for y2: float in [0.296, 0.736]:   # (their track)
+		SW._press(SW._b(k, "x_steel"), put.call(0.484, 1.306, y2 - 0.0055, y2 + 0.0055), SW._rect(0.82, 0.011), [[0.0, 0.0, 0.0, 0.2, 0.0], [0.0, 0.028, 0.0, 0.2, 0.0], [0.001, 0.029, 1.0, 0.2, 0.0]], fit, {"metres": true})
+	# the end one passes by
+	_panel(k, _to(_on(Vector3(1.35, 0, z + 0.34), Vector3.RIGHT), 0.0, 0.515), 0.62, 0.47, 0.014, 0.06, door, door.lightened(0.05), 0.83)
+
+
+# A cloth folded over a rail (its middle at f, the rail r thick), w wide: down in front, a little less behind, two stripes woven in.
+static func _cloth(k: Dictionary, f: Transform3D, w: float, r: float, col: Color, stripe: Color) -> void:
+	var b := SW._b(k, "x_cloth")
+	var prof := []   # (out, up, normal's angle)
+	for i in 4:
+		prof.append([Vector2(-r - 0.002, -0.16 + 0.16 * i / 3.0), PI])
+	for i in range(1, 4):
+		var a := PI - PI * i / 4.0
+		prof.append([Vector2(cos(a), sin(a)) * (r + 0.002), a])
+	for y: float in [0.0, -0.07, -0.15, -0.19, -0.1901, -0.215, -0.2151, -0.23, -0.2301, -0.238, -0.2381, -0.27]:
+		prof.append([Vector2(r + 0.002, y), 0.0])
+	for side in 2:
+		var g := []
+		for i in prof.size():
+			var line := []
+			var p: Vector2 = prof[i][0]
+			var a: float = prof[i][1]
+			var hang := smoothstep(0.0, -0.2, p.y)
+			for j in 9:
+				var u := (float(j) / 8.0 - 0.5)
+				var fold := hang * (0.0045 * sin(u * 17.0 + 0.6) + 0.002 * sin(u * 29.0)) * (1.0 if a < 1.0 else 0.4)
+				var slope := hang * (0.0045 * 17.0 * cos(u * 17.0 + 0.6) + 0.002 * 29.0 * cos(u * 29.0)) / w * (1.0 if a < 1.0 else 0.4)
+				var n := Vector3(-slope * cos(a), cos(a), -sin(a)).normalized()
+				var t := 0.0011 if side == 0 else -0.0011
+				var at := Vector3(u * w * (1.0 - 0.03 * hang), p.x + fold, -p.y) + n * t
+				var in_stripe := p.y < -0.19005 and p.y > -0.21505 or p.y < -0.23005 and p.y > -0.23805
+				line.append([at, n * (1.0 if side == 0 else -1.0), Color(stripe if in_stripe else col, 1.0), Vector2(u * w, p.y)])
+			g.append(line)
+		for i in g.size() - 1:
+			if absf(float(prof[i][0].y) - float(prof[i + 1][0].y)) < 0.0002 and float(prof[i][1]) == 0.0:
+				continue
+			for j in 8:
+				b.quad(f, g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1], 0.3)
+
+
+# A dial thermometer: a brass rim, a white face, ticks, a needle.
+static func _dial(k: Dictionary, f: Transform3D, r: float, rim: Color) -> void:
+	SW._press(SW._b(k, "x_steel"), f, SW._circle(r, 20), [[0.0, 0.0, 0.0, 0.5, 0.0], [0.0, 0.006, 0.15, 0.5, 0.0], [0.0015, 0.0085, 0.8, 0.5, 0.0], [0.0035, 0.0085, 1.3, 0.5, 0.0], [0.0045, 0.006, 1.8, 0.3, 0.0]], rim, {"cap": false, "metres": true})
+	var b := SW._b(k, "x_plastic")
+	SW._press(b, f, SW._circle(r - 0.004, 20), [[0.0, 0.006, 1.0, 0.7, 0.0]], Color(0.93, 0.925, 0.9))
+	for i in 9:
+		var a := lerpf(-2.2, 2.2, i / 8.0)
+		SW._press(b, f * Transform3D(Basis(Vector3.UP, -a), Vector3(0, 0.0063, 0)) * Transform3D(Basis(), Vector3(0, 0, -(r - 0.0085))), SW._rect(0.0011, 0.0045), [[0.0, 0.0, 1.0, 0.2, 0.0]], Color(0.1, 0.1, 0.12))
+	SW._press(b, f * Transform3D(Basis(Vector3.UP, 0.9), Vector3(0, 0.0068, 0)), SW._poly([Vector2(-0.0014, 0.004), Vector2(0.0014, 0.004), Vector2(0.0003, -(r - 0.009)), Vector2(-0.0003, -(r - 0.009))]), [[0.0, 0.0, 1.0, 0.2, 0.0]], Color(0.75, 0.12, 0.08))
+	SW._dome(b, _to(f, 0, 0, 0.0066), 0.0028, 0.0016, Color(0.1, 0.1, 0.12, 0.5), 7)
+
+
+# ---------------------------------------------------------------- a boarded wainscot
+
+# Boards standing side by side round a room, a moulded rail on their heads and a moulded skirting at their feet. hw, hd: from the
+# room's middle to the boards' faces. cuts: a building's openings for the boards, the rail and the skirting (house_kit.gd bands,
+# with the 3 cm hollow_buildings.gd shell adds), y the heights [skirting's foot, its top, the rail's foot, its top].
+static func wainscot(k: Dictionary, hw: float, hd: float, y: Array, cuts: Array, col: Color, rail: Color, skirt: Color) -> void:
+	var b := SW._b(k, "x_lacquer")
+	for side: String in ["front", "back", "left", "right"]:
+		var long := hw if side == "front" or side == "back" else hd
+		var far := hd if side == "front" or side == "back" else hw
+		var f := _on({"front": Vector3(0, 0, far), "back": Vector3(0, 0, -far), "left": Vector3(-far, 0, 0), "right": Vector3(far, 0, 0)}[side], {"front": Vector3.FORWARD, "back": Vector3.BACK, "left": Vector3.RIGHT, "right": Vector3.LEFT}[side])
+		var flip := -1.0 if side == "front" or side == "left" else 1.0   # (which way along the wall its u runs, seen from inside)
+		var sets := []
+		for c: Dictionary in cuts:
+			var l := []
+			for o: Dictionary in c.get(side, []):
+				var u: float = float(o["u"]) * flip
+				l.append([u - float(o["w"]) * 0.5 - 0.015, u + float(o["w"]) * 0.5 + 0.015, o["b"]])
+			l.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+			sets.append(l)
+		# the boards, each between two V grooves; one an opening's edge falls on is cut there
+		var n := roundi(long * 2.0 / 0.142)
+		var w := long * 2.0 / n
+		for i in n:
+			var x0 := -long + w * i
+			var marks := [x0, x0 + w]
+			for o: Array in sets[0]:
+				for e in 2:
+					if float(o[e]) > x0 + 0.002 and float(o[e]) < x0 + w - 0.002:
+						marks.append(o[e])
+			marks.sort()
+			var sd := SW._h(i, far)
+			var cc := col.darkened(0.05 * SW._h(i, far + 0.4)).lerp(col.lightened(0.04), SW._h(i, far + 0.7))
+			for j in marks.size() - 1:
+				var a: float = marks[j]
+				var e: float = marks[j + 1]
+				var top: float = float(y[2]) + 0.02
+				for o: Array in sets[0]:
+					if (a + e) * 0.5 > float(o[0]) and (a + e) * 0.5 < float(o[1]):
+						top = minf(top, o[2])
+				var y0: float = float(y[1]) - 0.02
+				if top <= y0:
+					continue
+				var v := 0.005
+				var line := [[a, -v, -0.75, 1.0], [a + v, 0.0, -0.75, 0.3], [a + v, 0.0, 0.0, 0.9], [e - v, 0.0, 0.0, 0.9], [e - v, 0.0, 0.75, 0.3], [e, -v, 0.75, 1.0]]
+				for q in [0, 2, 4]:
+					var p := []
+					for z: Array in [[line[q], y0], [line[q], top], [line[q + 1], top], [line[q + 1], y0]]:
+						var t: Array = z[0]
+						p.append([Vector3(t[0], t[1], -float(z[1])), Vector3(sin(float(t[2])), cos(float(t[2])), 0), Color(cc if float(t[1]) == 0.0 else cc.darkened(0.55), t[3]), Vector2(z[1], t[0])])
+					b.quad(f, p[0], p[1], p[2], p[3], sd)
+				if top < float(y[2]):   # (under a window: its head shows)
+					var h := [[a, 0.0], [e, 0.0], [e, -0.03], [a, -0.03]].map(func(z: Array) -> Array: return [Vector3(z[0], z[1], -top), Vector3(0, 0, -1), Color(cc, 0.8), Vector2(z[0], z[1])])
+					b.quad(f, h[0], h[1], h[2], h[3], sd)
+		_run(b, f, long, sets[1], float(y[2]), [[-0.03, 0.0], [0.0, 0.0], [0.004, 0.001], [0.007, 0.006], [0.0075, 0.012], [0.012, 0.0145], [0.02, 0.017], [0.0265, 0.021], [0.03, 0.026], [0.036, 0.028], [0.038, 0.034], [0.038, 0.044], [0.035, 0.051], [0.029, 0.0545], [-0.03, 0.058]],
+				float(y[3]) - float(y[2]), 0.058, rail, 0.3)
+		_run(b, f, long, sets[2], float(y[0]), [[0.0215, 0.0], [0.0215, 0.092], [0.019, 0.097], [0.0145, 0.099], [0.0135, 0.104], [0.013, 0.112], [0.009, 0.119], [0.004, 0.123], [-0.03, 0.125]], float(y[1]) - float(y[0]), 0.125, skirt, 0.6)
+
+
+# A moulding along a wall, its profile [[out, up], ...] stretched to `h` from `tall`, mitred at the corners, stopped at the openings.
+static func _run(b: SW.Bag, f: Transform3D, long: float, cuts: Array, y0: float, prof: Array, h: float, tall: float, col: Color, seed: float) -> void:
+	var from := -long
+	var runs := []
+	for o: Array in cuts:
+		if float(o[2]) < y0 + h:
+			runs.append([from, o[0]])
+			from = o[1]
+	runs.append([from, long])
+	var m := prof.size()
+	var pts := []
+	for p: Array in prof:
+		pts.append(Vector2(p[0], y0 + float(p[1]) * h / tall))
+	var ways := []
+	for i in m - 1:
+		var d: Vector2 = pts[i + 1] - pts[i]
+		ways.append(Vector2(d.y, -d.x).normalized())
+	for r: Array in runs:
+		if float(r[1]) - float(r[0]) < 0.004:
+			continue
+		var e0 := absf(float(r[0]) + long) < 0.0001
+		var e1 := absf(float(r[1]) - long) < 0.0001
+		var run := 0.0
+		for i in m - 1:
+			var n0: Vector2 = ways[i]
+			var n1: Vector2 = ways[i]
+			var sharp0 := i == 0 or n0.dot(ways[i - 1]) < 0.75
+			var sharp1 := i == m - 2 or n1.dot(ways[i + 1]) < 0.75
+			if not sharp0:
+				n0 = (n0 + ways[i - 1]).normalized()
+			if not sharp1:
+				n1 = (n1 + ways[i + 1]).normalized()
+			var next: float = run + (pts[i] as Vector2).distance_to(pts[i + 1])
+			var q := []
+			for z: Array in [[pts[i], n0, 0, run], [pts[i + 1], n1, 0, next], [pts[i + 1], n1, 1, next], [pts[i], n0, 1, run]]:
+				var p: Vector2 = z[0]
+				var x: float = float(r[0]) + (p.x if e0 else 0.0) if z[2] == 0 else float(r[1]) - (p.x if e1 else 0.0)
+				var worn := smoothstep(0.02, 0.037, p.x) * 0.75
+				q.append([Vector3(x, p.x, -p.y), Vector3(0, (z[1] as Vector2).x, -(z[1] as Vector2).y), Color(col, 1.0 - worn), Vector2(x, z[3])])
+			b.quad(f, q[0], q[1], q[2], q[3], seed)
+			run = next
+		for e in 2:   # (cut square where it meets a frame)
+			if (e == 0 and e0) or (e == 1 and e1):
+				continue
+			var x: float = r[e]
+			var flat := PackedVector2Array(pts)
+			var t := Geometry2D.triangulate_polygon(flat)
+			for i in range(0, t.size(), 3):
+				var c := []
+				for j in 3:
+					var p := flat[t[i + j]]
+					c.append([Vector3(x, p.x, -p.y), Vector3(-1.0 if e == 0 else 1.0, 0, 0), Color(col, 1.0), p])
+				b.tri(f, c[0], c[1], c[2], seed)
