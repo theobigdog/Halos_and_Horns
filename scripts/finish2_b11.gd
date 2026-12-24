@@ -41,6 +41,21 @@ static func mesh(k: Dictionary, into: ArrayMesh = null) -> ArrayMesh:
 	return out
 
 
+# A walk-in building's fine work, all of it inside: a mesh of its own, clear of the grime overlay (its wear is in its shader). It
+# stands under a plain node, so perf.gd's split leaves it alone, and is marked here as that split marks an inside.
+static func inside(root: Node3D, m: ArrayMesh) -> void:
+	var mi := node(m, "FineInside")
+	if Perf.enabled:
+		mi.set_meta("inside", true)
+		Perf._fade(mi, Perf.INSIDE_END)
+		if Perf.Graphics.quality <= 0:
+			Perf._shadow(mi, false)
+	var on := Node3D.new()
+	on.name = "Fine"
+	on.add_child(mi)
+	root.add_child(on)
+
+
 static func node(m: ArrayMesh, called: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = called

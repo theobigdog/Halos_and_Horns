@@ -445,10 +445,11 @@ static func dress(root: Node3D, look: int) -> void:
 	var low := Graphics.quality <= 0
 	var key := "%d_%d" % [look, int(low)]
 	if not _cache.has(key):
-		_cache[key] = _dressing(look, low)
+		_cache[key] = [_dressing(look, low), F2.mesh(_velvet(look))]
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
-	mi.mesh = _cache[key]
+	mi.mesh = _cache[key][0]
+	F2.inside(root, _cache[key][1])
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
 	var lamps := [[LANTERNS[0] + Vector3(0, BEAM_Y - 1.05, 0), Color(1.0, 0.62, 0.36), 1.85, 7.5],
@@ -541,7 +542,7 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 		pst.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, HK.dmat(m))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, "pic_" + m)
-	return F2.mesh(_velvet(look), mesh)
+	return mesh
 
 
 # Three paintings a demon would hang (Ted, Dec 7, note 14: every kind of building has its own): over the cauldron,

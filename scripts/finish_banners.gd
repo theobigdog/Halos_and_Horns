@@ -1028,7 +1028,8 @@ static func apron_code(base: String) -> String:
 	return out.replace("	ALBEDO = pow(col, vec3(2.2));\n", "	col *= 1.0 - 0.62 * deep * vec3(0.86, 1.0, 1.0);\n	ALBEDO = pow(col, vec3(2.2));\n").replace("	ROUGHNESS = 0.93;\n	SPECULAR = 0.2;\n", "	ROUGHNESS = kind == 5 ? 0.32 : 0.93;\n	SPECULAR = kind == 5 ? 0.6 : 0.2;\n	METALLIC = kind == 5 ? 0.45 : 0.0;\n")
 
 
-static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, pattern: int, hand: int, ph: float) -> void:
+# (plain: a coarser grid for its cloth, for a building that counts its triangles; the folds are the same)
+static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, pattern: int, hand: int, ph: float, plain := false) -> void:
 	var half := func(y: float) -> float:   # (half its width: the bib, cut away under the arms, the skirt)
 		if y > -0.3:
 			return lerpf(0.064, 0.078, (-0.07 - y) / 0.23)
@@ -1101,9 +1102,11 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 	# the cloth
 	var top := -0.07
 	var foot := -0.93
-	grid.call(20, 26, func(i: int, j: int) -> Array:
-		var y := lerpf(top, foot, i / 20.0)
-		var x := float(half.call(y)) * (j / 13.0 - 1.0)
+	var rows_n := 14 if plain else 20
+	var cols_h := 9 if plain else 13
+	grid.call(rows_n, cols_h * 2, func(i: int, j: int) -> Array:
+		var y := lerpf(top, foot, float(i) / rows_n)
+		var x := float(half.call(y)) * (float(j) / cols_h - 1.0)
 		return [at.call(x, y), Vector2(x, -y), Vector2(pattern, hand + float(hang.call(x, y).y)), Color(col.r, col.g, col.b, flour.call(x, y))], Vector3.RIGHT)
 	# bound down both sides and over the top with the other cloth
 	for sx: float in [-1.0, 1.0]:
