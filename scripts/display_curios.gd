@@ -187,7 +187,7 @@ void fragment() {
 		c = mix(c, vec3(0.82, 0.55, 0.4), a * (0.35 + 0.4 * n2.x));
 		rough = 0.34 + 0.2 * n2.x; spec = 0.5; sss = 0.3;
 	} else if (sub == 9) {
-		c *= 0.62 + 0.75 * pow(1.0 - nv, 2.0) + 0.14 * (n2.x - 0.5);
+		c *= 0.62 + 0.75 * pow(1.0 - nv, 2.0) + 0.05 * (n2.x - 0.5);
 		rough = 0.95; spec = 0.12;
 	} else if (sub == 10) {
 		c *= (0.8 + 0.35 * n2.x) * (1.0 - 0.55 * cut);
@@ -662,9 +662,7 @@ static func horned_skull(st: SurfaceTool, xf: Transform3D) -> void:
 
 
 # A globe of the world below, its middle at xf's origin: black land adrift on lava.
-static func lava_globe(st: SurfaceTool, xf: Transform3D, r: float) -> void:
-	var rows := 11
-	var n := 20
+static func lava_globe(st: SurfaceTool, xf: Transform3D, r: float, rows := 11, n := 20) -> void:
 	DG._sheet(st, xf, LAVA + 0.3, rows, n, func(i: int, j: int) -> Array:
 		var th := lerpf(-PI * 0.5, PI * 0.5, float(i) / rows)
 		var a := TAU * (j % n) / n

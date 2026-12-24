@@ -2651,7 +2651,7 @@ static func _vitrine(k: Dictionary) -> void:
 	var on := func(x: float, z: float, yaw: float, y := 0.0) -> Transform3D: return Transform3D(Basis(Vector3.UP, yaw), Vector3(x, bed + y, z))
 	DC.skull(st, Transform3D(Basis(Vector3.UP, 0.3).scaled(Vector3.ONE * 0.95), Vector3(-2.93, bed - DenSkull.on_surface(Vector3.DOWN, 0).y * 0.95, -0.43)))
 	for e: Array in [[-2.62, -0.5, 0.2, 0], [-2.44, -0.44, -0.1, 1], [-2.26, -0.5, -0.3, 2]]:
-		DC.cushion(st, on.call(e[0], e[1], e[2]), Vector3(0.062, 0.021, 0.036), Color(0.76, 0.66, 0.5))
+		DC.cushion(st, on.call(e[0], e[1], e[2]), Vector3(0.062, 0.021, 0.036), Color(0.34, 0.25, 0.36))
 		DC.ring(st, on.call(e[0], e[1], e[2], 0.004), 0.034, e[3])
 	DC.amulet(st, on.call(-2.7, -0.03, 0.0), 0.0855, 0)
 	DC.amulet(st, on.call(-2.34, -0.01, 0.0), 0.0855, 1)

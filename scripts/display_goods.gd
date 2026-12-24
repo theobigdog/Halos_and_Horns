@@ -332,7 +332,8 @@ void fragment() {
 	float fres = pow(1.0 - clamp(face, 0.0, 1.0), 4.0);
 	float s = fract((lp.x + lp.z * 0.7 + lp.y * 0.55) * 0.42);
 	float streak = smoothstep(0.1, 0.16, s) * smoothstep(0.32, 0.26, s) + 0.6 * smoothstep(0.36, 0.38, s) * smoothstep(0.43, 0.41, s);
-	ALBEDO = mix(vec3(0.86, 0.92, 0.95), vec3(0.32, 0.6, 0.52), edge);
+	// (next to no color of its own: a pale sheet takes a strong lamp's light and hazes over; only its streaks and cut edges show)
+	ALBEDO = mix(mix(vec3(0.05), vec3(0.8, 0.86, 0.9), streak), vec3(0.32, 0.6, 0.52), edge);
 	ALPHA = mix(clamp(0.01 + 0.02 * streak + 0.1 * fres, 0.0, 0.12), 0.5, edge);
 	ROUGHNESS = 0.04;
 	SPECULAR = 0.6;
