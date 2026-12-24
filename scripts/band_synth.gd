@@ -29,8 +29,10 @@ const KEY_PARTS := {9: "key1", 16: "key2", 23: "key3"}   # white keys that go do
 
 
 static func g_synth(k: Dictionary) -> void:
-	_stand(k)
-	_case(k)
+	var Gear: GDScript = load("res://scripts/finish2_b18_gear.gd")   # (the stand, the case and its back: Dec 23)
+	Gear.synth_stand(k)
+	Gear.synth_case(k)
+	Gear.synth_back(k)
 	_keyboard(k)
 	_wheels(k)
 	_panel(k)
