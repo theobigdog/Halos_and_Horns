@@ -54,6 +54,8 @@ uniform vec4 lamp[9];      // where, how far
 uniform float on[9];
 uniform float dawn;
 uniform float aspect;      // the picture's over 16:9: the lamps and the sunrise are placed in the middle 16:9
+varying float fade;
+void vertex() { fade = COLOR.a; }
 void fragment() {
 	vec2 at = vec2((UV.x - 0.5) * aspect + 0.5, UV.y);
 	float lit = 0.0;
@@ -66,7 +68,7 @@ void fragment() {
 	vec3 c = mix(texture(TEXTURE, UV).rgb, texture(lamps, UV).rgb, lit);
 	// the sun comes up from the chapel's side
 	float up = clamp(dawn * 1.7 - clamp(at.x, 0.0, 1.0) * 0.7, 0.0, 1.0);
-	COLOR = vec4(mix(c, texture(day, UV).rgb, up), 1.0);
+	COLOR = vec4(mix(c, texture(day, UV).rgb, up), fade);
 }
 """
 # What drifts, except where the two characters stand (the night picture's alpha is their shape).
@@ -271,6 +273,8 @@ func _show() -> void:
 	_motes.modulate.a = come
 	_bar.modulate.a = come
 	_back.modulate.a = 1.0 - smoothstep(0.0, 1.0, _fade)
+	if _fade > 0.0 and _pic.size.x >= _back.size.x:
+		_back.self_modulate.a = 0.0   # (all of it is behind the picture: it would only darken the fade)
 
 
 # The progress bar and what is going on, along the bottom.
