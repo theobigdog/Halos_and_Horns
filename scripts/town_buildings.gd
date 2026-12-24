@@ -23,6 +23,7 @@
 extends RefCounted
 
 const G = preload("res://scripts/stone_glsl.gd")
+const B12 = preload("res://scripts/finish2_b12.gd")   # (the backs and sides: windows, pipes, meters, back doors: Dec 24)
 const Units = preload("res://scripts/rooftop_units.gd")   # (the air conditioners on some of the roofs: Dec 21)
 
 static var live := true
@@ -122,8 +123,7 @@ static func _build(root: Node3D, id: String) -> void:
 		if part[0] in ["fine", "glass"] or str(part[0]).begins_with("unit"):   # (what is solid of a unit: roof_boxes)
 			mi.set_meta("no_collide", true)
 		if part[0] == "glass":
-			mi.set_meta("no_grime", true)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.set_meta("no_grime", true)   # (it does cast a shadow: with panes in the back too, the sun would shine right through)
 		if part[0] != "glass":
 			mi.set_meta("own_cracks", true)
 		if part[0] in ["unit_fine", "unit_fan"]:
@@ -294,9 +294,9 @@ static func _building(k: Dictionary, info: Dictionary, L: String, defs: Array) -
 				holes.append([d[0] - d[1] * 0.5, 0.0, d[0] + d[1] * 0.5, DOOR_Y0 + DOOR_H + 0.06])
 			_wall(k, F, x0, x1, y0, y1, holes, walls[st])
 			var sy1 := y1 if st < n - 1 else top
-			_wall(k, R, -zf, -zb, y0, sy1, hide_r, walls[st])
-			_wall(k, Lf, zb, zf, y0, sy1, hide_l, walls[st])
-			_wall(k, Bk, -x1, -x0, y0, y1, [[-x1 + 0.6, 0.0, -x1 + 1.6, 2.2]] if st == 0 and back_door else [], walls[st])
+			_wall(k, R, -zf, -zb, y0, sy1, hide_r + B12.town_holes(L, "right" if back_door else "inner"), walls[st])
+			_wall(k, Lf, zb, zf, y0, sy1, hide_l + (B12.town_holes(L, "left") if bi == 0 else []), walls[st])
+			_wall(k, Bk, -x1, -x0, y0, y1, B12.town_holes(L, "back") + ([[-x1 + 0.6, 0.0, -x1 + 1.6, 2.2]] if st == 0 and back_door else []), walls[st])
 			for h: Array in holes:
 				if h[1] > 0.5:
 					_window(k, F, h[0], h[1], h[2], h[3], {"bars": o.get("bars", [1, 0]), "paint": o.get("frame", WHITE),
@@ -329,9 +329,14 @@ static func _building(k: Dictionary, info: Dictionary, L: String, defs: Array) -
 		var same_r := bi < blocks.size() - 1 and int(blocks[bi + 1][3]) == n
 		_roof(k, x0, x1, zb, cz, top, not same_l, not same_r, x1 - x0 > 3.0)
 		if back_door:
-			_back_door(k, Bk, -x1 + 0.6, -x1 + 1.6)
+			B12.town_door(load("res://scripts/town_buildings.gd"), k, Bk, -x1 + 0.6, -x1 + 1.6, L)
 		if bi == 0:
 			_downpipe(k, Bk, -x0 - 0.18, top - TOP_BAND + 0.12)
+	B12.town_back(load("res://scripts/town_buildings.gd"), k, L, s, func(face: String, u: float, st: int) -> Color:
+		for bi in blocks.size():
+			if (face == "back" and -u > float(blocks[bi][0]) and -u < float(blocks[bi][1])) or (face == "right" and bi == blocks.size() - 1) or (face in ["left", "inner"] and bi == 0):
+				return (defs[bi]["walls"] as Array)[mini(st, int(blocks[bi][3]) - 1)]
+		return _c(STONE_D, BRICK))
 	for bi in blocks.size() - 1:
 		var bl: Array = blocks[bi]
 		var br: Array = blocks[bi + 1]
@@ -784,10 +789,11 @@ static func _window(k: Dictionary, f: Dictionary, u0: float, y0: float, u1: floa
 		var st := 0.045
 		var top_r := 0.04 if which[0] == "upper" else 0.032
 		var bot_r := 0.032 if which[0] == "upper" else 0.07
-		_fbox(k, "fine", f, gx0, gx0 + st, sy0, sy1, zb2, za, pc, [], Vector2(0, 0))
-		_fbox(k, "fine", f, gx1 - st, gx1, sy0, sy1, zb2, za, pc, [], Vector2(0, 0))
-		_fbox(k, "fine", f, gx0 + st, gx1 - st, sy1 - top_r, sy1, zb2, za, pc, [], Vector2(1, 0))
-		_fbox(k, "fine", f, gx0 + st, gx1 - st, sy0, sy0 + bot_r, zb2, za, pc, [], Vector2(1, 0))
+		# (their backs and buried ends aren't drawn: the glass shows a room of its own, nobody sees behind it)
+		_fbox(k, "fine", f, gx0, gx0 + st, sy0, sy1, zb2, za, pc, ["back", "left"], Vector2(0, 0))
+		_fbox(k, "fine", f, gx1 - st, gx1, sy0, sy1, zb2, za, pc, ["back", "right"], Vector2(0, 0))
+		_fbox(k, "fine", f, gx0 + st, gx1 - st, sy1 - top_r, sy1, zb2, za, pc, ["back", "left", "right"], Vector2(1, 0))
+		_fbox(k, "fine", f, gx0 + st, gx1 - st, sy0, sy0 + bot_r, zb2, za, pc, ["back", "left", "right"], Vector2(1, 0))
 		var ix0 := gx0 + st
 		var ix1 := gx1 - st
 		var iy0 := sy0 + bot_r
@@ -797,11 +803,11 @@ static func _window(k: Dictionary, f: Dictionary, u0: float, y0: float, u1: floa
 		var nb: int = bars[0]
 		for i in range(1, nb + 1):
 			var bu := lerpf(ix0, ix1, float(i) / (nb + 1))
-			_fbox(k, "fine", f, bu - 0.011, bu + 0.011, iy0, iy1, gz - 0.012, za - 0.004, pc, [], Vector2(0, 0))
+			_fbox(k, "fine", f, bu - 0.011, bu + 0.011, iy0, iy1, gz - 0.012, za - 0.004, pc, ["back", "top", "bottom"], Vector2(0, 0))
 		var nu: int = bars[1] if bars.size() > 1 else 0
 		for i in range(1, nu + 1):
 			var by := lerpf(iy0, iy1, float(i) / (nu + 1))
-			_fbox(k, "fine", f, ix0, ix1, by - 0.011, by + 0.011, gz - 0.012, za - 0.004, pc, [], Vector2(1, 0))
+			_fbox(k, "fine", f, ix0, ix1, by - 0.011, by + 0.011, gz - 0.012, za - 0.004, pc, ["back", "left", "right"], Vector2(1, 0))
 		_glass(k, f, ix0, iy0, ix1, iy1, gz, false)
 		panes.append([ix0, iy0, ix1, iy1, gz])
 	# (a sash horn under each of the upper sash's stiles)
@@ -950,28 +956,6 @@ static func _downpipe(k: Dictionary, f: Dictionary, u: float, y1: float) -> void
 	_fbox(k, "fine", f, u - 0.05, u + 0.05, 0.0, 0.12, d - 0.05, d + 0.1, col, ["back", "bottom"])
 	for y in range(1, int((y1 - 0.4) / 1.8) + 1):
 		_fbox(k, "fine", f, u - 0.06, u + 0.06, y * 1.8, y * 1.8 + 0.05, 0.0, d + 0.05, col, ["back"])
-
-
-# A ledged back door, shut, in a plain frame with a stone step.
-static func _back_door(k: Dictionary, f: Dictionary, u0: float, u1: float) -> void:
-	var h := 2.2
-	var col := _c(Color(0.24, 0.28, 0.26), PAINT)
-	_fquad_side(k, f, u0, 0.0, h, 0.0, -0.12, true, _c(STONE_D, PBRICK))
-	_fquad_side(k, f, u1, 0.0, h, 0.0, -0.12, false, _c(STONE_D, PBRICK))
-	_quad(k, "body", _p(f, u0, h, 0.0), _p(f, u1, h, 0.0), _p(f, u1, h, -0.12), _p(f, u0, h, -0.12), _c(STONE_D, PBRICK), Vector3.DOWN)
-	_fbox(k, "body", f, u0 - 0.06, u1 + 0.06, h, h + 0.17, -0.02, 0.015, _c(STONE, DRESSED), ["back"])
-	_fbox(k, "body", f, u0 - 0.04, u1 + 0.04, 0.0, 0.14, -0.12, 0.2, _c(STONE_D, DRESSED), ["back", "bottom"])
-	_fbox(k, "body", f, u0, u1, 0.14, h, -0.13, -0.11, col.darkened(0.3), [])
-	var n := 6
-	for i in n:
-		var a := lerpf(u0 + 0.05, u1 - 0.05, float(i) / n)
-		var c := lerpf(u0 + 0.05, u1 - 0.05, float(i + 1) / n)
-		_fbox(k, "fine", f, a + 0.003, c - 0.003, 0.15, h - 0.05, -0.11, -0.085, col.lightened(0.03 * (i % 3)), ["back"], Vector2(0, 0))
-	for y in [0.45, 1.25, 1.95]:
-		_fbox(k, "fine", f, u0 + 0.08, u1 - 0.08, y, y + 0.14, -0.085, -0.07, col, ["back"], Vector2(1, 0))
-	_fbox(k, "fine", f, u0, u0 + 0.05, 0.14, h, -0.11, -0.06, col.darkened(0.1), ["back"])
-	_fbox(k, "fine", f, u1 - 0.05, u1, 0.14, h, -0.11, -0.06, col.darkened(0.1), ["back"])
-	_fbox(k, "fine", f, u1 - 0.16, u1 - 0.12, 1.0, 1.12, -0.07, -0.05, _c(IRON, METAL), ["back"])
 
 
 # ---------------------------------------------------------------- the shopfront
@@ -1319,7 +1303,7 @@ render_mode diffuse_burley;
 uniform float clean = 0.0;   // the Clean look: no cracks, peeling, soot or stains
 varying vec3 lp;
 varying vec3 ln;
-varying float seed;
+varying flat float seed;
 """ + G.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
@@ -1539,7 +1523,7 @@ render_mode diffuse_burley, cull_back;
 // within behind clean glass, white and gold curtains; 2 hell, a dim room lit from below by embers, smoke under the
 // ceiling, the glass sooted and cracked, some panes broken out.
 uniform int theme = 0;
-varying vec3 cam;   // the camera, in the building's own space (metres)
+varying flat vec3 cam;   // the camera, in the building's own space (metres)
 varying vec3 lp;
 varying vec3 ln;
 
@@ -1557,7 +1541,9 @@ void fragment() {
 	vec3 t = normalize(cross(vec3(0.0, 1.0, 0.0), n));   // across the pane, to the right seen from outside
 	vec3 v = normalize(lp - cam);                         // the line of sight, into the room
 	vec3 d = vec3(dot(v, t), v.y, dot(v, n));             // in the pane's terms (z out of it)
-	bool shop = COLOR.a > 0.5;
+	int own = int(COLOR.a * 10.0 + 0.5);                  // 10 a shop window; 4, 5: one at the back that draws its own sashes
+	bool shop = own == 10;
+	bool frost = own == 5;
 	vec2 size = UV2;
 	vec2 p = UV * size;                                   // metres across and up the pane
 	// which room: one per window, from where the pane is
@@ -1631,6 +1617,10 @@ void fragment() {
 		}
 		c = mix(c, cloth * folds * 0.75, cover);
 	}
+	if (frost) {   // (a stair's or a bathroom's: rolled glass, light through it and no more)
+		float rib = 0.5 + 0.5 * sin(p.x * 420.0);
+		c = mix(c * 0.6 + vec3(0.3, 0.34, 0.34), vec3(0.64, 0.71, 0.7), 0.6) * (0.86 + 0.14 * UV.y) * (0.96 + 0.06 * rib * (1.0 - smoothstep(0.001, 0.004, length(fwidth(p)))));
+	}
 	// a film of dirt toward the frame
 	vec2 e = min(UV, 1.0 - UV) * size;
 	float grime = 1.0 - smoothstep(0.0, 0.08, min(e.x, e.y));
@@ -1660,5 +1650,35 @@ void fragment() {
 	ROUGHNESS = 0.06 + grime * 0.25;
 	SPECULAR = 0.55;
 	METALLIC = 0.0;
+	if (frost) { ROUGHNESS = 0.3; }
+	if (own == 4 || own == 5) {
+		// the sashes: stiles and rails, the meeting rail (a frosted one: a rail under its top light), a bar down the middle of
+		// a wide one; the lower sash stands back behind the upper
+		float mid = frost ? size.y * 0.68 : size.y * 0.5;
+		float pw = max(length(fwidth(p)) * 0.6, 0.0008);
+		float m = max(max(0.075 - e.x, 0.095 - p.y), max(0.075 - (size.y - p.y), 0.022 - abs(p.y - mid)));
+		if (size.x < 0.4) { m = max(max(0.02 - e.x, 0.02 - e.y), -1.0); }
+		else if (size.x > 0.6) { m = max(m, 0.011 - abs(p.x - size.x * 0.5)); }
+		float on = smoothstep(-pw, pw, m);
+		float low = 1.0 - smoothstep(mid - 0.022 - pw, mid - 0.022 + pw, p.y);
+		float cast = (1.0 - smoothstep(0.0, 0.05, mid - 0.022 - p.y)) * low;        // (what the upper sash throws on the lower)
+		vec3 pt = theme == 1 ? vec3(0.95, 0.94, 0.9) : (theme == 2 ? vec3(0.13, 0.1, 0.09) : COLOR.rgb);
+		pt *= 0.9 + 0.12 * h21(floor(vec2(p.x * 90.0, p.y * 9.0)));
+		pt *= 1.0 - 0.18 * low;
+		pt *= 1.0 - 0.35 * cast;
+		ALBEDO = mix(ALBEDO * (1.0 - 0.5 * cast) * (1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.02, -m))), pow(pt, vec3(2.2)), on);
+		EMISSION *= 1.0 - on;
+		ROUGHNESS = mix(ROUGHNESS, 0.55, on);
+		SPECULAR = mix(SPECULAR, 0.4, on);
+		float height = smoothstep(0.0, 0.011, m) * 0.006 - low * 0.004;
+		vec3 dpx = dFdx(VERTEX);
+		vec3 dpy = dFdy(VERTEX);
+		vec3 r1v = cross(dpy, NORMAL);
+		vec3 r2v = cross(NORMAL, dpx);
+		float det = dot(dpx, r1v);
+		vec3 grad = sign(det) * (dFdx(height) * r1v + dFdy(height) * r2v);
+		grad *= min(1.0, abs(det) * 0.7 / max(length(grad), 1e-12));
+		NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.004, 0.02, pw)));
+	}
 }
 """

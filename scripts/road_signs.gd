@@ -1,12 +1,14 @@
 # Road signs (Ted, Nov 27: "stop signs, speed limit signs, yield signs, etc, as structures"). Built in code like
 # the trees and gates: map pieces of type "building" with these kinds, placed, turned and resized in Creative.
 # Each is a galvanised steel post (a square tube with its row of holes) set in a little concrete footing,
-# with an aluminium plate bolted on: the coloured face, a white or black border inset on it, the lettering
-# (Label3D, lit like everything else), and a bare metal back. The speed limit sign's look is the speed.
+# with an aluminium plate bolted on: the coloured face, a white or black border inset on it and the lettering, all of
+# it paint lying on the plate, and behind it the bare plate on two rails strapped round the post (finish2_b12.gd:
+# BACKS says where the rails and the bolts sit). The speed limit sign's look is the speed.
 # Solid: the post and the plate, so you can hide behind one (a skinny demon, anyway).
 extends RefCounted
 
 const Surfaces = preload("res://scripts/surfaces.gd")
+const B12 = preload("res://scripts/finish2_b12.gd")   # (the bare metal: post, plate back, rails, straps, bolts; the figures; the words as paint)
 
 const KINDS := {
 	"sign_stop": "Stop sign",
@@ -56,10 +58,11 @@ static func make(kind: String, look: int) -> Node3D:
 	plate.name = "Plate"
 	plate.position = Vector3(0, POST_H, 0.045)
 	root.add_child(plate)
-	_post(root, kind, wear)
+	_footing(root)
 	_st = SurfaceTool.new()
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var top := 0.0   # the plate's top, above POST_H
+	var backs := []  # its outline (the railroad sign's two)
 	match kind:
 		"sign_stop":
 			# (Sara, Dec 13: "laminate the parts of the stop sign so that the STOP letters and the red and white
@@ -68,63 +71,59 @@ static func make(kind: String, look: int) -> Node3D:
 			# (the red stood 2.1 cm off the white and the word 6.5 cm off the red). Same sizes as before: the word
 			# 0.23 high, 0.57 across (Sara, Nov 28 and Dec 11), the red's border 3.5 cm.)
 			var oct: Array = _ngon(8, 0.38, PI / 8.0).map(func(p): return p + Vector2(0, 0.38))
-			_flat(plate, oct, WHITE, 0.0, _metal_back(wear), 0.006)
-			_flat(plate, _inset(oct, 0.035), RED, 0.0025, Color(0, 0, 0, 0), 0.0, 1)
+			backs = [B12.rounded(oct, 0.016, 2)]
+			_flat(plate, backs[0], WHITE, 0.0, Color(0, 0, 0, 0), 0.006)
+			_flat(plate, B12.rounded(_inset(oct, 0.035), 0.008, 2), RED, 0.0025, Color(0, 0, 0, 0), 0.0, 1)
 			_flat(plate, _stop_letters(Vector2(0, 0.38), 0.23, STOP_W), WHITE, 0.003, Color(0, 0, 0, 0), 0.0, 2)
-			_bolts(plate, Vector2.ZERO, 0.76, 0.0127)
 			top = 0.76
 		"sign_yield":
 			var tri := [Vector2(-0.45, 0.78), Vector2(0.45, 0.78), Vector2(0, 0.0)]
-			top = _shape_plate(plate, tri, WHITE, RED, wear, 0.0, 0.12)
-			_text(plate, "YIELD", Vector3(0, 0.55, 0), 0.085, RED)
+			top = _shape_plate(plate, tri, WHITE, RED, backs, 0.0, 0.12, 0.035)
+			_text(plate, "YIELD", Vector2(0, 0.55), 0.085, RED)
 		"sign_speed":
-			top = _rect_plate(plate, 0.6, 0.76, WHITE, BLACK, wear)
-			_text(plate, "SPEED", Vector3(0, 0.6, 0), 0.1, BLACK)
-			_text(plate, "LIMIT", Vector3(0, 0.48, 0), 0.1, BLACK)
-			_text(plate, str(SPEEDS[look]), Vector3(0, 0.24, 0), 0.26, BLACK)
+			top = _rect_plate(plate, 0.6, 0.76, WHITE, BLACK, backs)
+			_text(plate, "SPEED", Vector2(0, 0.6), 0.1, BLACK)
+			_text(plate, "LIMIT", Vector2(0, 0.48), 0.1, BLACK)
+			_text(plate, str(SPEEDS[look]), Vector2(0, 0.24), 0.26, BLACK)
 		"sign_noentry":
-			top = _shape_plate(plate, _ngon(32, 0.37, 0.0), RED, WHITE, wear, 0.37)
-			_flat(plate, _rect(0.5, 0.11, Vector2(0, 0.37)), WHITE, 0.012)
-			_text(plate, "DO NOT", Vector3(0, 0.55, 0), 0.08, WHITE)
-			_text(plate, "ENTER", Vector3(0, 0.2, 0), 0.08, WHITE)
+			top = _shape_plate(plate, _ngon(48, 0.37, 0.0), RED, WHITE, backs, 0.37)
+			_flat(plate, _rect(0.5, 0.11, Vector2(0, 0.37)), WHITE, 0.003, Color(0, 0, 0, 0), 0.0, 2)
+			_text(plate, "DO NOT", Vector2(0, 0.55), 0.08, WHITE)
+			_text(plate, "ENTER", Vector2(0, 0.2), 0.08, WHITE)
 		"sign_oneway":
-			top = _rect_plate(plate, 0.9, 0.3, BLACK, WHITE, wear, Vector2(0, 0.15))
+			top = _rect_plate(plate, 0.9, 0.3, BLACK, WHITE, backs, Vector2(0, 0.15))
 			plate.position.y += 0.35
-			_flat(plate, _arrow(0.78, 0.17, Vector2(0, 0.15)), WHITE, 0.012)
-			_text(plate, "ONE WAY", Vector3(-0.06, 0.15, 0), 0.075, BLACK)
+			_flat(plate, _arrow(0.78, 0.17, Vector2(0, 0.15)), WHITE, 0.0025, Color(0, 0, 0, 0), 0.0, 1)
+			_text(plate, "ONE WAY", Vector2(-0.06, 0.15), 0.075, BLACK)
 			top += 0.35
 		"sign_noparking":
 			# Its paint lies ON the face (a sign's friend, Dec 11: "the paint ... is not attached to the sign"; it stood
 			# 3-5 cm off it): the border line and the P 1.5 mm up, the ring 3 mm, the slash 4.5 mm (each coat's z is
 			# times LAYER), and the face shader keeps the coats from fighting at a distance. The P is drawn in the
 			# paint (a Label3D can't lie that close without flickering).
-			top = _rect_plate(plate, 0.46, 0.6, WHITE, RED, wear, Vector2.ZERO, 0.0025)
+			top = _rect_plate(plate, 0.46, 0.6, WHITE, RED, backs)
 			_flat(plate, _letter_p(Vector2(0, 0.3), 0.2), BLACK, 0.0025, Color(0, 0, 0, 0), 0.0, 1)
 			_flat(plate, _ring(0.18, 0.025, Vector2(0, 0.3)), RED, 0.003, Color(0, 0, 0, 0), 0.0, 2)
 			_flat(plate, _rect(0.38, 0.045, Vector2(0, 0.3), -PI / 4.0), RED, 0.0035, Color(0, 0, 0, 0), 0.0, 3)
 		"sign_crossing", "sign_demons", "sign_deadend":
 			var diamond := _ngon(4, 0.42, 0.0)
-			top = _shape_plate(plate, diamond, YELLOW, BLACK, wear, 0.42)
+			top = _shape_plate(plate, diamond, YELLOW, BLACK, backs, 0.42, 0.035, 0.045)
 			if kind == "sign_deadend":
-				_text(plate, "DEAD", Vector3(0, 0.5, 0), 0.09, BLACK)
-				_text(plate, "END", Vector3(0, 0.34, 0), 0.09, BLACK)
-			elif kind == "sign_crossing":
-				_walker(plate, Vector2(0, 0.42), false)
+				_text(plate, "DEAD", Vector2(0, 0.5), 0.09, BLACK)
+				_text(plate, "END", Vector2(0, 0.34), 0.09, BLACK)
 			else:
-				_walker(plate, Vector2(0, 0.42), true)
+				_flat(plate, B12.walker(Vector2(0, 0.42), kind == "sign_demons"), BLACK, 0.003, Color(0, 0, 0, 0), 0.0, 2)
 		"sign_railroad":
+			# (the board leaning left lies on the other; each a blade 2.5 cm deep with its paint on the front)
 			for a in [PI / 4.0, -PI / 4.0]:
-				var board := _rect(1.2, 0.2, Vector2(0, 0.6), a)
-				_flat(plate, board, WHITE, 0.0 if a > 0.0 else 0.022, BLACK, 0.025)
+				var board: Array = B12.rounded(_rect(1.2, 0.2, Vector2(0, 0.6), a), 0.012, 2)
+				backs.append(board)
+				_flat(plate, board, WHITE, 0.0 if a > 0.0 else 0.025 / LAYER, Color(0, 0, 0, 0), 0.025)
 			# (RAIL and ROAD either side of where the boards cross, as on the real thing)
-			for part in [["RAIL", -0.32], ["ROAD", 0.32]]:
+			for part in [["RAIL", -0.4], ["ROAD", 0.4]]:
 				var along := Vector2(cos(PI / 4.0), sin(PI / 4.0)) * float(part[1])
-				var t1 := _text(plate, part[0], Vector3(along.x, 0.6 + along.y, 0), 0.075, BLACK)
-				t1.rotation.z = PI / 4.0
-				t1.position.z = 0.04
-			var t2 := _text(plate, "CROSSING", Vector3(0, 0.6, 0), 0.07, BLACK)
-			t2.rotation.z = -PI / 4.0
-			t2.position.z = 0.1
+				_text(plate, part[0], Vector2(along.x, 0.6 + along.y), 0.08, BLACK, PI / 4.0, 0.0265 / LAYER, 1)
+			_text(plate, "CROSSING", Vector2(0, 0.6), 0.063, BLACK, -PI / 4.0, 0.0515 / LAYER, 1)
 			top = 1.03
 	var face := MeshInstance3D.new()
 	face.name = "Face"
@@ -132,6 +131,7 @@ static func make(kind: String, look: int) -> Node3D:
 	face.material_override = _face_mat(wear, kind)
 	plate.add_child(face)
 	_st = null
+	B12.put(root, {"b_sheet": B12.sign_metal(kind, wear, plate.position.y, POST_H + (1.25 if kind == "sign_railroad" else 0.85), backs)})
 	# solid: the post, and the plate
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -153,98 +153,44 @@ static func make(kind: String, look: int) -> Node3D:
 
 # ---------------------------------------------------------------- the post
 
-static func _post(root: Node3D, kind: String, wear: int) -> void:
-	var key := "post_%d" % wear
-	if not _mats.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.62, 0.64, 0.64).lerp(Color(0.45, 0.3, 0.2), 0.45 if wear == 2 else 0.0)
-		m.metallic = 0.75
-		m.roughness = 0.45 if wear != 2 else 0.8
-		Surfaces.apply(m, "metal")
-		_mats[key] = m
+static func _footing(root: Node3D) -> void:
+	if not _mats.has("concrete"):
 		var c := StandardMaterial3D.new()
 		c.albedo_color = Color(0.62, 0.61, 0.58)
 		c.roughness = 0.95
 		Surfaces.apply(c, "stone")
 		_mats["concrete"] = c
-	var h := POST_H + (1.25 if kind == "sign_railroad" else 0.85)
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.055, h, 0.055)
-	mi.mesh = bm
-	mi.material_override = _mats[key]
-	mi.position.y = h * 0.5
-	root.add_child(mi)
-	# its row of holes up the front (dark dots), and the footing
-	var holes := MultiMeshInstance3D.new()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var dot := QuadMesh.new()
-	dot.size = Vector2(0.011, 0.011)
-	mm.mesh = dot
-	var n := int((h - 0.4) / 0.0508)
-	mm.instance_count = n
-	for i in n:
-		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, 0.3 + i * 0.0508, 0.0282)))
-	holes.multimesh = mm
-	holes.material_override = _flat_mat(Color(0.08, 0.08, 0.08))
-	root.add_child(holes)
 	var foot := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.13
-	cm.bottom_radius = 0.16
-	cm.height = 0.12
-	cm.radial_segments = 12
-	foot.mesh = cm
+	foot.name = "Footing"
+	foot.mesh = B12.footing()
 	foot.material_override = _mats["concrete"]
-	foot.position.y = 0.04
 	root.add_child(foot)
 
 
 # ---------------------------------------------------------------- plates
 
-# A flat-shaped plate: its back (bare metal), the face colour, and a border inset `rim` in from the edge
-# (a wide-angle triangle like Yield gets a wider one). Returns the plate's height above its bottom.
-static func _shape_plate(plate: Node3D, outline: Array, face: Color, border: Color, wear: int, lift: float, rim := 0.035) -> float:
+# A flat-shaped plate's front: the border (the plate itself, white or black) and the face colour, a coat of paint on it,
+# `rim` in from the edge (a wide-angle triangle like Yield gets a wider one). `soft`: its corners' radius. Its outline
+# goes into backs, for the metal behind. Returns the plate's height above its bottom.
+static func _shape_plate(plate: Node3D, outline: Array, face: Color, border: Color, backs: Array, lift: float, rim := 0.035, soft := 0.0) -> float:
 	var pts: Array = outline.map(func(p): return p + Vector2(0, lift))
-	_flat(plate, pts, border, 0.0, _metal_back(wear), 0.006)
-	_flat(plate, _inset(pts, rim), face, 0.009)
 	var top := 0.0
 	for p in pts:
 		top = maxf(top, p.y)
-	_bolts(plate, Vector2(0, lift - 0.0), top)
+	backs.append(B12.rounded(pts, soft))
+	_flat(plate, backs[0], border, 0.0, Color(0, 0, 0, 0), 0.006)
+	_flat(plate, B12.rounded(_inset(pts, rim), maxf(soft - rim, 0.012) if soft > 0.0 else 0.0), face, 0.0025, Color(0, 0, 0, 0), 0.0, 1)
 	return top
 
 
-static func _rect_plate(plate: Node3D, w: float, h: float, face: Color, border: Color, wear: int, centre := Vector2.ZERO,
-		line_z := 0.011) -> float:
+static func _rect_plate(plate: Node3D, w: float, h: float, face: Color, border: Color, backs: Array, centre := Vector2.ZERO) -> float:
 	var c := centre if centre != Vector2.ZERO else Vector2(0, h * 0.5)
-	var outer := _rect(w, h, c)
-	_flat(plate, outer, face, 0.0, _metal_back(wear), 0.006)
+	backs.append(B12.rounded(_rect(w, h, c), 0.038))
+	_flat(plate, backs[0], face, 0.0, Color(0, 0, 0, 0), 0.006)
 	# a thin border line just inside the edge
-	_flat(plate, _ring_rect(w - 0.05, h - 0.05, 0.016, c), border, line_z, Color(0, 0, 0, 0), 0.0, 1 if line_z < 0.005 else 0)
-	_bolts(plate, Vector2(0, c.y - h * 0.5), c.y + h * 0.5, 0.0112 if line_z < 0.005 else 0.032)   # (paint on the face: bolt heads on it too)
+	_flat(plate, B12.ring_between(B12.rounded(_rect(w - 0.05, h - 0.05, c), 0.024), B12.rounded(_rect(w - 0.082, h - 0.082, c), 0.013)),
+			border, 0.0025, Color(0, 0, 0, 0), 0.0, 1)
 	return c.y + h * 0.5
-
-
-static func _bolts(plate: Node3D, bottom: Vector2, top: float, z := 0.032) -> void:
-	for y in [bottom.y + (top - bottom.y) * 0.2, bottom.y + (top - bottom.y) * 0.8]:
-		var b := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.012
-		cm.bottom_radius = 0.014
-		cm.height = 0.01
-		cm.radial_segments = 8
-		cm.rings = 1
-		b.mesh = cm
-		b.material_override = _flat_mat(Color(0.7, 0.7, 0.7), 0.6)
-		b.rotation.x = PI / 2.0
-		b.position = Vector3(0, y, z)
-		plate.add_child(b)
-
-
-static func _metal_back(wear: int) -> Color:
-	return Color(0.66, 0.67, 0.68) if wear != 2 else Color(0.5, 0.38, 0.28)
 
 
 # A flat polygon facing +z at depth `z`; with a `back` colour it gets a back face (and edge) too, `thick` deep.
@@ -378,36 +324,9 @@ static func _face_mat(wear: int, kind: String) -> Material:
 	return _mats[key]
 
 
-static func _flat_mat(c: Color, rough := 0.8) -> StandardMaterial3D:
-	var key := "flat_%s_%s" % [c.to_html(), rough]
-	if not _mats.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.roughness = rough
-		_mats[key] = m
-	return _mats[key]
-
-
-static func _text(plate: Node3D, s: String, at: Vector3, height: float, col: Color, fit_w := 0.0) -> Label3D:
-	var l := Label3D.new()
-	l.text = s
-	l.font_size = 96
-	l.outline_size = 10
-	l.outline_modulate = col
-	l.modulate = col
-	l.pixel_size = height / 96.0 * 1.15
-	l.shaded = true
-	l.double_sided = false
-	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	l.position = at + Vector3(0, 0, 0.065)
-	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS   # (blended text was sorted against the plate, and flickered)
-	if fit_w > 0.0:
-		# squeezed (or stretched) across to just fit_w wide, its height kept: the glyphs' ink, outline included
-		var f: Font = l.font if l.font != null else ThemeDB.fallback_font
-		var w := (f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x + l.outline_size) * l.pixel_size
-		l.scale.x = fit_w / w
-	plate.add_child(l)
-	return l
+# Words painted on the face (the second coat; `z` as _flat's), `turn` radians round.
+static func _text(plate: Node3D, s: String, at: Vector2, height: float, col: Color, turn := 0.0, z := 0.003, coat := 2) -> void:
+	_flat(plate, B12.words(s, height, at, turn), col, z, Color(0, 0, 0, 0), 0.0, coat)
 
 
 # ---------------------------------------------------------------- outlines
@@ -451,11 +370,6 @@ static func _ring(r: float, w: float, c: Vector2) -> Array:
 		out.append([c + Vector2(cos(a0), sin(a0)) * (r + w * 0.5), c + Vector2(cos(a1), sin(a1)) * (r + w * 0.5),
 				c + Vector2(cos(a1), sin(a1)) * (r - w * 0.5), c + Vector2(cos(a0), sin(a0)) * (r - w * 0.5)])
 	return out
-
-
-static func _ring_rect(w: float, h: float, t: float, c: Vector2) -> Array:
-	return [_rect(w, t, c + Vector2(0, (h - t) * 0.5)), _rect(w, t, c - Vector2(0, (h - t) * 0.5)),
-			_rect(t, h - t * 2.0, c + Vector2((w - t) * 0.5, 0)), _rect(t, h - t * 2.0, c - Vector2((w - t) * 0.5, 0))]
 
 
 static func _arrow(len: float, h: float, c: Vector2) -> Array:
@@ -564,21 +478,3 @@ static func _stroke(pts: Array, t: float, closed: bool) -> Array:
 		var b: Vector2 = pts[j]
 		out.append([a - side[i], b - side[j], b + side[j], a + side[i]])
 	return out
-
-
-# A walking figure (a person, or a little horned demon with a pitchfork-ish tail) in black on the diamond.
-static func _walker(plate: Node3D, c: Vector2, demon: bool) -> void:
-	var parts := []
-	parts.append(_ngon(10, 0.045, 0.0).map(func(p): return p + c + Vector2(0.02, 0.17)))          # head
-	parts.append(_rect(0.07, 0.17, c + Vector2(0.0, 0.05), -0.15))                                 # body
-	parts.append(_rect(0.04, 0.16, c + Vector2(-0.045, -0.1), 0.45))                               # back leg
-	parts.append(_rect(0.04, 0.16, c + Vector2(0.05, -0.1), -0.4))                                  # front leg
-	parts.append(_rect(0.035, 0.13, c + Vector2(-0.06, 0.07), -0.7))                               # arm back
-	parts.append(_rect(0.035, 0.13, c + Vector2(0.06, 0.06), 0.8))                                  # arm forward
-	if demon:
-		parts.append([c + Vector2(-0.01, 0.2), c + Vector2(-0.05, 0.27), c + Vector2(-0.025, 0.2)])  # horns
-		parts.append([c + Vector2(0.045, 0.2), c + Vector2(0.075, 0.27), c + Vector2(0.06, 0.19)])
-		parts.append(_rect(0.025, 0.16, c + Vector2(-0.1, -0.02), 1.1))                             # tail
-		parts.append([c + Vector2(-0.17, -0.08), c + Vector2(-0.13, -0.03), c + Vector2(-0.19, -0.02)])  # tail tip
-	for p in parts:
-		_flat(plate, p, BLACK, 0.012)

@@ -71,21 +71,21 @@ static func pal(look: int, HB) -> Dictionary:
 		"letter_m": "hc_glow", "steam": Color("#4a4240"), "glass_frame": Color(0.13, 0.12, 0.12), "counter_m": MS.PAINT_CLEAN}
 	match look:
 		1:
-			c.merge({"wall_m": MS.PAINT_CLEAN, "wall": Color("#7a1c1c"), "trim": Color("#e8dcc4"), "coping": Color("#e8dcc4"), "base": Color("#4a3a34"),
+			c.merge({"wall_m": MS.BRICK_CLEAN, "wall": Color("#7a1c1c"), "trim": Color("#e8dcc4"), "coping": Color("#e8dcc4"), "base": Color("#4a3a34"),
 				"inner": Color("#efe3cc"), "tile": Color("#f1e8d6"), "rail": Color("#8e1b1b"), "skirt": Color("#5a1414"), "ceil": Color("#e9dcc6"),
 				"floor": Color("#efe6d6", 0.3), "roof": Color("#3a3432"), "step": Color("#9a8a7a"), "door": Color("#8e1b1b"), "frame": Color("#e8dcc4"),
 				"board": Color("#efe4cf"), "border": Color("#8e1b1b"), "letter_m": "gloss", "letter": Color("#a01818"), "ink": Color("#5a1010"),
 				"awn": [Color("#efe4cf"), Color("#8e1b1b")], "counter": Color("#8e1b1b"), "shade": Color("#8e1b1b"), "light": Color(1.0, 0.82, 0.68),
 				"brick": Color("#5a1e1a"), "enamel": Color("#efe4cf"), "chalk_bg": Color("#1d1a19"), "chalk": Color("#f3e8d6"), "chalk_frame": Color("#8e1b1b")}, true)
 		2:
-			c.merge({"wall_m": HB.STONE, "wall": Color("#3b3633"), "trim": Color("#c4521c"), "coping": Color("#2a2624"), "base": Color("#262220"),
+			c.merge({"wall_m": MS.BRICK_CLEAN, "wall": Color("#4a423d"), "trim": Color("#c4521c"), "coping": Color("#2a2624"), "base": Color("#262220"),
 				"inner": Color("#4a4240"), "tile": Color("#2e2a29"), "rail": Color("#c4521c"), "skirt": Color("#1a1716"), "ceil": Color("#2e2928"),
 				"floor": Color("#5a524e", 0.35), "roof": Color("#262220"), "step": Color("#4a4441"), "door": Color("#c4521c"), "frame": Color("#2a2523"),
 				"board": Color("#1d1a19"), "border": Color("#c4521c"), "letter": Color(1.0, 0.5, 0.16), "ink": Color("#e07a3a"),
 				"awn": [Color("#1d1a19"), Color("#c4521c")], "counter": Color("#2a2523"), "shade": Color("#c4521c"), "light": Color(1.0, 0.62, 0.35),
 				"brick": Color("#3a2a24"), "enamel": Color("#2a2523"), "chalk_bg": Color("#141212"), "chalk": Color("#f0d6c0"), "chalk_frame": Color("#c4521c")}, true)
 		3:
-			c.merge({"wall_m": MS.PAINT_CLEAN, "wall": Color("#d27a8a"), "trim": Color("#5a1020"), "coping": Color("#5a1020"), "base": Color("#4a2a30"),
+			c.merge({"wall_m": MS.BRICK_CLEAN, "wall": Color("#d27a8a"), "trim": Color("#5a1020"), "coping": Color("#5a1020"), "base": Color("#4a2a30"),
 				"inner": Color("#f6dfe2"), "tile": Color("#f4cfd5"), "rail": Color("#5a1020"), "skirt": Color("#5a1020"), "ceil": Color("#f8e8ea"),
 				"floor": Color("#f2d2d8", 0.45), "roof": Color("#3a2a2e"), "step": Color("#9a7a80"), "door": Color("#5a1020"), "frame": Color("#f6dfe2"),
 				"board": Color("#5a1020"), "border": Color("#f4cfd5"), "letter_m": "gloss", "letter": Color("#f8e8ea"), "ink": Color("#5a1020"),
@@ -325,12 +325,13 @@ static func _sign(k: Dictionary, look: int, c: Dictionary) -> void:
 	var name: String = NAMES[look]
 	var h := minf(0.48, (SIGN[1] - SIGN[0] - 0.6) / maxf(LET.width(name), 0.1))
 	letters(K.s(k, c["letter_m"]), name, Transform3D(Basis(), Vector3(mid, y, face - 0.002)), h, c["letter"])
-	# crossed bones at both ends of the board
+	# crossed bones at both ends of the board (dark red ones on a cream board, where bone itself didn't show)
+	var pale: bool = Color(c["board"]).get_luminance() > 0.5
 	for sx: float in [-1.0, 1.0]:
 		var bc := Vector3(mid + sx * 4.83, (SIGN[2] + SIGN[3]) * 0.5, face + 0.04)
 		for a: float in [0.62, -0.62]:
 			var d := Vector3(cos(a), sin(a), 0.0) * 0.27
-			bone(K.s(k, "gloss"), bc - d, bc + d, 0.032, Color("#efe4cc") if a > 0.0 else Color("#e4d6ba"))
+			bone(K.s(k, "gloss"), bc - d, bc + d, 0.032, (Color("#8e1b1b") if pale else Color("#efe4cc")) if a > 0.0 else (Color("#7a1616") if pale else Color("#e4d6ba")))
 	# a blood-red line under the board
 	P.hbox(K.s(k, "hc_glow" if c["letter_m"] == "hc_glow" else "gloss"), Vector3(mid, SIGN[2] - 0.11, HD + 0.075), Vector3(SIGN[1] - SIGN[0] + 0.2, 0.02, 0.02),
 			Color(0.9, 0.18, 0.1) if c["letter_m"] == "hc_glow" else Color(c["border"]))

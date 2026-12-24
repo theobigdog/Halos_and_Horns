@@ -29,6 +29,7 @@ extends RefCounted
 
 const PG = preload("res://scripts/playground.gd")
 const Lamp = preload("res://scripts/lamp.gd")
+const B12 = preload("res://scripts/finish2_b12.gd")   # (Dec 24: the tiles, the villa's cladding, the tower's stone, the rooms behind the glass)
 
 const KINDS := {
 	"cloud_cottage": "Cloud cottage (heavenly, timber and plaster)",
@@ -44,7 +45,7 @@ const MARBLE := Color(0.95, 0.94, 0.92)
 const WALLS := [Color("#f7f4ec"), Color("#f2e3bb"), Color("#f3f1f6"), Color("#f7e9e4")]
 const TILES := [Color("#7db1e8"), Color("#ddb75e"), Color("#a6a1e2"), Color("#e8a5b0")]
 const TIMBER := [Color("#8b6a48"), Color("#7a5639"), Color("#857f8c"), Color("#946a4c")]
-const RENDER := [Color("#f7f6f2"), Color("#f3e5c0"), Color("#efeff7"), Color("#f8ede8")]
+const RENDER := [Color("#f7f6f2"), Color("#f3e5c0"), Color("#cdc3ec"), Color("#f8ddd6")]
 const CLOUD := [Color("#ffffff"), Color("#fff5df"), Color("#f3f0ff"), Color("#fff1f1")]
 const SKY := Color("#86baec")
 const PANE_LAMP := Color(1.0, 0.8, 0.52)
@@ -115,7 +116,7 @@ static func set_night(n: float) -> void:
 
 static func night_materials() -> Array:
 	var out := []
-	for b in ["pane", "cloud", "gilt"]:
+	for b in ["pane", "cloud", "gilt", "b_croom"]:
 		out.append(material(b))
 	return out
 
@@ -123,7 +124,7 @@ static func night_materials() -> Array:
 # Every material these use (fx_warmup.gd can compile them before a round).
 static func materials() -> Array:
 	var out := []
-	for b in SOLID_MODES.keys() + ["cloud", "pane", "glass"]:
+	for b in SOLID_MODES.keys() + ["cloud", "pane", "glass"] + B12.CLOUD_MODES.keys():
 		out.append(material(b))
 	return out
 
@@ -131,6 +132,8 @@ static func materials() -> Array:
 static func material(bucket: String) -> Material:
 	if _mats.has(bucket):
 		return _mats[bucket]
+	if B12.CLOUD_MODES.has(bucket):
+		return B12.cloud_material(bucket)
 	var m: Material
 	match bucket:
 		"cloud":
@@ -362,18 +365,12 @@ static func _vane(k, base: Vector3, h := 1.1) -> void:
 static func _window(k, c: Vector3, out: Vector3, r: float, rng: RandomNumberGenerator, bars: bool, collar := 0.0, ring := GOLD) -> void:
 	var up := Vector3.UP
 	var side := up.cross(out).normalized()
-	var ps: SurfaceTool = k.st("pane")
-	k.grp(ps)
-	var pc := c + out * 0.02
-	var lamp := PANE_LAMP.lerp(Color(1.0, 0.9, 0.7), rng.randf())
-	var col := Color(lamp.r, lamp.g, lamp.b, rng.randf_range(0.32, 0.6))
-	var rp := r + (0.06 if collar > 0.0 else 0.03)
-	var n := 24
-	for j in n:
-		var a0 := TAU * j / n
-		var a1 := TAU * (j + 1) / n
-		k.tri(ps, pc, pc + (side * cos(a0) + up * sin(a0)) * rp, pc + (side * cos(a1) + up * sin(a1)) * rp, col, out,
-				Vector2(0.5, 0.5), Vector2(0.5 + 0.5 * cos(a0), 0.5 - 0.5 * sin(a0)), Vector2(0.5 + 0.5 * cos(a1), 0.5 - 0.5 * sin(a1)))
+	var lamp := rng.randf()
+	var on := rng.randf_range(0.32, 0.6)
+	B12.room_pane(k, c + out * 0.02, out, r + (0.06 if collar > 0.0 else 0.03), lamp, fposmod(lamp * 13.7, 1.0), on)
+	if not bars:   # (the villa's portholes)
+		B12.porthole(k, c, out, r, MARBLE, ring)
+		return
 	var g: SurfaceTool = k.st("gilt")
 	k.torus(g, c + out * 0.035, out, r + 0.025, 0.05, ring, 28, 6)
 	if collar > 0.0:
@@ -429,9 +426,10 @@ static func _slab(k, top_b: String, under_b: String, pts: Array, th: float, col:
 
 
 # A turned solid round the y axis through `at` (playground.gd's lathe), and, if `collide`, a convex frustum for each
-# step of its profile that rises (16-sided, just inside what's drawn).
+# step of its profile that rises (16-sided, just inside what's drawn). b "": only the solid.
 static func _lathe(k, b: String, prof: Array, n: int, collide: bool, at := Vector3.ZERO) -> void:
-	k.lathe(k.st(b), prof, n, at)
+	if b != "":
+		k.lathe(k.st(b), prof, n, at)
 	if not collide:
 		return
 	for i in prof.size() - 1:
@@ -610,7 +608,15 @@ static func _cottage(k, look: int, F: float, rng: RandomNumberGenerator) -> void
 		var nn := Vector3(0.0, 1.0, sz * P) / s
 		var top := [Vector3(-X, R, 0.0), Vector3(X, R, 0.0), Vector3(X, ye, sz * ze), Vector3(-X, ye, sz * ze)]
 		var bot := [Vector3(-X, R - tv, 0.0), Vector3(X, R - tv, 0.0), Vector3(X, ye, sz * ze) - nn * th, Vector3(-X, ye, sz * ze) - nn * th]
-		_slab(k, "tiles", "timber", top, th, tile, under, [Vector2(-X, 0.0), Vector2(X, 0.0), Vector2(X, Ls), Vector2(-X, Ls)], Vector3.UP, bot)
+		# (what you stand on is the slab's top; what is drawn there is tiles whose feet reach it, over a deck a little lower)
+		var deck := top.map(func(p: Vector3) -> Vector3: return p - Vector3.UP * 0.05 * s if p.z == 0.0 else p - nn * 0.05)
+		_slab(k, "timber", "timber", deck, th, under.darkened(0.3), under, [], Vector3.UP, bot)
+		(k.shapes[k.shapes.size() - 1][0] as ConvexPolygonShape3D).points = PackedVector3Array(top + bot)
+		var dn := Vector3(0.0, -P, sz) / s
+		B12.tile_slope(k, Vector3(0.0, R, 0.0), Vector3.RIGHT, dn, nn, X, Ls, tile, func(x: float, d: float) -> bool: return sz < 0.0 and absf(x - 1.3) < 0.16 and absf(d / s - 0.95) < 0.14)
+		if sz < 0.0:   # (lead round the chimney)
+			for e: Array in [[Vector3(1.3, 0, 0.95 - 0.31), Vector3(0.76, 0.05, 0.12)], [Vector3(1.3, 0, 0.95 + 0.31), Vector3(0.76, 0.07, 0.2)], [Vector3(1.3 - 0.33, 0, 0.95), Vector3(0.12, 0.055, 0.98)], [Vector3(1.3 + 0.33, 0, 0.95), Vector3(0.12, 0.055, 0.98)]]:
+				k.cbox(k.st("paint"), Vector3(e[0].x, R - e[0].z * P, -e[0].z), e[1], 0.012, Color(0.66, 0.68, 0.72), Basis(Vector3.RIGHT, nn, Vector3.RIGHT.cross(nn)))
 	# gables of plaster up under the roof, a tie beam and two queen posts on each, a round window between them
 	var yr := R - tv   # (the roof's underside at the ridge)
 	for sx: float in [-1.0, 1.0]:
@@ -641,7 +647,7 @@ static func _cottage(k, look: int, F: float, rng: RandomNumberGenerator) -> void
 	var cc := Vector3(1.3, 0.0, -0.95)
 	var cy0 := E - 0.3
 	var cy1 := R + 0.5
-	k.cbox(k.st("marble"), Vector3(cc.x, (cy0 + cy1) * 0.5, cc.z), Vector3(0.6, cy1 - cy0, 0.6), 0.02, MARBLE)
+	k.cbox(k.st("b_cwall"), Vector3(cc.x, (cy0 + cy1) * 0.5, cc.z), Vector3(0.6, cy1 - cy0, 0.6), 0.02, Color(MARBLE, 0.2))
 	k.cbox(k.st("gilt"), Vector3(cc.x, cy1 + 0.05, cc.z), Vector3(0.74, 0.1, 0.74), 0.02, GOLD)
 	k.cbox(k.st("gilt"), Vector3(cc.x, cy1 + 0.16, cc.z), Vector3(0.5, 0.12, 0.5), 0.02, GOLD.darkened(0.05))
 	k.box_shape(Vector3(cc.x, (cy0 + cy1 + 0.22) * 0.5, cc.z), Vector3(0.74, cy1 + 0.22 - cy0, 0.74))
@@ -659,8 +665,8 @@ static func _villa(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	var U2 := F + 6.2    # its roof
 	# the lower box on a marble plinth sunk in the cloud, its roof slab, a gilded coping round it
 	k.cbox(k.st("marble"), Vector3(0.0, F - 0.14, 0.0), Vector3(8.16, 0.52, 4.96), 0.03, MARBLE)
-	k.cbox(k.st("render"), Vector3(0.0, (F + L1) * 0.5, 0.0), Vector3(8.0, L1 - F, 4.8), 0.02, ren)
-	k.cbox(k.st("render"), Vector3(0.0, (L1 + L2) * 0.5, 0.0), Vector3(8.04, L2 - L1, 4.84), 0.01, ren.darkened(0.03))
+	k.cbox(k.st("b_cwall"), Vector3(0.0, (F + L1) * 0.5, 0.0), Vector3(8.0, L1 - F, 4.8), 0.02, ren)
+	k.cbox(k.st("b_cwall"), Vector3(0.0, (L1 + L2) * 0.5, 0.0), Vector3(8.04, L2 - L1, 4.84), 0.01, ren.darkened(0.03))
 	k.box_shape(Vector3(0.0, (F - 0.4 + L2) * 0.5, 0.0), Vector3(8.16, L2 - F + 0.4, 4.96))
 	_coping(k, -4.02, 4.02, -2.42, 2.42, L1 - 0.04, L2 + 0.06, 0.1, ring)
 	# the upper box, cantilevered 0.6 m out over the front and 0.3 m past the right end
@@ -669,8 +675,9 @@ static func _villa(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	var uz0 := -2.0
 	var uz1 := 3.0
 	var uc := Vector3((ux0 + ux1) * 0.5, 0.0, (uz0 + uz1) * 0.5)
-	k.cbox(k.st("render"), Vector3(uc.x, (L2 + U1) * 0.5, uc.z), Vector3(ux1 - ux0, U1 - L2, uz1 - uz0), 0.02, ren)
-	k.cbox(k.st("render"), Vector3(uc.x, (U1 + U2) * 0.5, uc.z), Vector3(ux1 - ux0 + 0.04, U2 - U1, uz1 - uz0 + 0.04), 0.01, ren.darkened(0.03))
+	var ren2 := Color(ren, 0.5)   # (the upper box: its own panels)
+	k.cbox(k.st("b_cwall"), Vector3(uc.x, (L2 + U1) * 0.5, uc.z), Vector3(ux1 - ux0, U1 - L2, uz1 - uz0), 0.02, ren2)
+	k.cbox(k.st("b_cwall"), Vector3(uc.x, (U1 + U2) * 0.5, uc.z), Vector3(ux1 - ux0 + 0.04, U2 - U1, uz1 - uz0 + 0.04), 0.01, Color(ren.darkened(0.03), 0.5))
 	k.box_shape(Vector3(uc.x, (L2 + U2) * 0.5, uc.z), Vector3(ux1 - ux0 + 0.04, U2 - L2, uz1 - uz0 + 0.04))
 	_coping(k, ux0 - 0.02, ux1 + 0.02, uz0 - 0.02, uz1 + 0.02, U1 - 0.04, U2 + 0.06, 0.1, ring)
 	# the terrace's glass balustrade (front, left and back of the lower roof), a gilded rail on it, posts at the corners
@@ -704,6 +711,11 @@ static func _villa(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 		var wb: Basis = f[0]
 		for w: Array in f[2]:
 			_window(k, (f[1] as Vector3) + wb.x * float(w[0]) + U_ * float(w[1]), wb.z, w[2], rng, false, 0.0, ring)
+	# screens of slats between the windows (inside the plinth's and the copings' reach)
+	var slat: Color = (TIMBER[look] as Color).lerp(Color(0.86, 0.68, 0.46), 0.35)
+	B12.slats(k, faces[0][1], faces[0][0], 0.6, 1.62, F + 0.22, L1 - 0.12, slat)
+	B12.slats(k, faces[1][1], faces[1][0], -0.92, 0.92, F + 0.22, L1 - 0.12, slat)
+	B12.slats(k, faces[5][1], faces[5][0], -0.5, 0.84, L2 + 0.16, U1 - 0.12, slat)
 	# the dome on a marble drum, a gilded lantern, the vane
 	var dc := Vector3(uc.x, U2, uc.z)
 	_lathe(k, "marble", [[1.98, -0.02, MARBLE], [1.98, 0.3, null, true], [1.75, 0.3]], 40, true, dc)
@@ -711,16 +723,16 @@ static func _villa(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	for i in range(1, 10):
 		var ang := deg_to_rad(i * 10.0)
 		dprof.append([1.82 * cos(ang), 0.28 + 1.42 * sin(ang)])
-	var db := "paint" if look == 1 else "gilt"
+	var db := "paint" if look == 1 or look == 2 else "gilt"   # (sky blue, lavender)
 	_lathe(k, db, dprof, 40, true, dc)
-	if look == 1:   # (a sky-blue dome: gilded ribs down it)
-		for j in 8:
-			var a := TAU * j / 8.0
-			var path := []
-			for i in range(1, 9):
-				var ang := deg_to_rad(i * 10.0)
-				path.append(dc + Vector3(cos(a) * (1.82 * cos(ang) + 0.015), 0.28 + 1.42 * sin(ang) + 0.015, sin(a) * (1.82 * cos(ang) + 0.015)))
-			k.tube(g, path, 0.035, GOLD, 6)
+	# (ribs down it)
+	for j in 8:
+		var a := TAU * j / 8.0
+		var path := []
+		for i in range(1, 9):
+			var ang := deg_to_rad(i * 10.0)
+			path.append(dc + Vector3(cos(a) * (1.82 * cos(ang) + 0.015), 0.28 + 1.42 * sin(ang) + 0.015, sin(a) * (1.82 * cos(ang) + 0.015)))
+		k.tube(g, path, 0.035, ring, 6)
 	_lathe(k, "gilt", [[0.26, 1.6, ring], [0.26, 1.9, null, true], [0.34, 1.92, null, true], [0.34, 1.98], [0.0, 2.04]], 16, true, dc)
 	# little wings at the copings' corners (none under the upper box's overhang)
 	for e: Array in [[Vector3(ux0 - 0.14, U1 + 0.1, uz1 + 0.14), Vector3(-1, 0, 1)], [Vector3(ux1 + 0.14, U1 + 0.1, uz1 + 0.14), Vector3(1, 0, 1)],
@@ -731,7 +743,7 @@ static func _villa(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	_vane(k, dc + Vector3.UP * 2.02, 1.0)
 
 
-const DOME_COL := [GOLD, SKY, Color(0.98, 0.85, 0.55), ROSE_GOLD]
+const DOME_COL := [GOLD, SKY, Color("#9f93de"), ROSE_GOLD]
 
 
 # ---------------------------------------------------------------- the tower
@@ -746,14 +758,15 @@ static func _tower(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	# the marble plinth sunk in the cloud, its top weathered
 	_lathe(k, "marble", [[2.0, F - 0.5, MARBLE], [2.0, F + 0.18], [1.93, F + 0.26, null, true], [1.93, F + 0.32, null, true], [1.55, F + 0.42, null, true]], N, true)
 	# the shaft, plastered, tapering a little; a marble string course
-	_lathe(k, "plaster", [[1.6, y0, wall], [1.5, G - 0.55]], N, true)
+	_lathe(k, "b_cshaft", [[1.6, y0, wall], [1.5, G - 0.55]], N, true)
+	B12.tower_dress(k, F, G, rs, MARBLE)
 	var yc := F + 3.15
 	var rc: float = rs.call(yc)
 	_lathe(k, "marble", [[rc - 0.03, yc - 0.1, MARBLE], [rc + 0.07, yc - 0.08], [rc + 0.1, yc], [rc + 0.07, yc + 0.08], [rc - 0.03, yc + 0.1]], N, false)
 	# the gallery: corbelled out, a marble floor you can stand on, a gilded railing round it
 	var gf := G + 0.04
 	_lathe(k, "marble", [[1.47, G - 0.6, MARBLE], [1.7, G - 0.4], [2.0, G - 0.12], [2.22, G - 0.08, null, true], [2.22, gf, null, true], [1.3, gf]], N, true)
-	_lathe(k, "plaster", [[1.42, G - 0.02, wall], [1.4, U]], N, true)
+	_lathe(k, "b_cshaft", [[1.42, G - 0.02, wall], [1.4, U]], N, true)
 	var g: SurfaceTool = k.st("gilt")
 	var rr := 2.1
 	var np := 18
@@ -776,11 +789,19 @@ static func _tower(k, look: int, F: float, rng: RandomNumberGenerator) -> void:
 	var tip := U + 3.85
 	if look == 1 or look == 3:
 		var gc := GOLD if look == 1 else ROSE_GOLD
-		_lathe(k, "gilt", [[2.05, U - 0.04, gc], [2.1, U + 0.06], [1.95, U + 0.3], [2.13, U + 0.85], [2.08, U + 1.35], [1.75, U + 1.9], [1.15, U + 2.45],
-				[0.6, U + 2.9], [0.28, U + 3.3], [0.13, U + 3.7], [0.0, tip]], N, true)
+		var dome := [[2.05, U - 0.04, gc], [2.1, U + 0.06], [1.95, U + 0.3], [2.13, U + 0.85], [2.08, U + 1.35], [1.75, U + 1.9], [1.15, U + 2.45],
+				[0.6, U + 2.9], [0.28, U + 3.3], [0.13, U + 3.7], [0.0, tip]]
+		_lathe(k, "gilt", dome, N, true)
+		B12.onion(k, dome, gc)
 	else:
-		_lathe(k, "tiles_cone", [[2.05, U - 0.04, tile], [2.08, U + 0.08], [1.72, U + 0.42, null, true], [1.28, U + 1.1], [0.84, U + 1.95], [0.44, U + 2.85],
-				[0.14, U + 3.55], [0.0, tip]], N, true)
+		var cone := [[2.05, U - 0.04, tile], [2.08, U + 0.08], [1.72, U + 0.42, null, true], [1.28, U + 1.1], [0.84, U + 1.95], [0.44, U + 2.85],
+				[0.14, U + 3.55], [0.0, tip]]
+		_lathe(k, "", cone, N, true)
+		# (drawn: tiles whose feet reach that surface over a dark deck, a gilded rim under them and a gilded cap on the point)
+		k.lathe(k.st("paint"), [[2.02, U + 0.05, tile.darkened(0.45)], [1.67, U + 0.38], [1.23, U + 1.06], [0.79, U + 1.92], [0.39, U + 2.83], [0.1, U + 3.5]], N)
+		k.lathe(k.st("gilt"), [[1.98, U - 0.06, GOLD], [2.05, U - 0.06, null, true], [2.075, U - 0.01], [2.06, U + 0.045], [1.98, U + 0.06]], N)
+		B12.tile_cone(k, cone.slice(1), 0.62, tile)
+		k.lathe(k.st("gilt"), [[0.1, U + 3.23, GOLD], [0.27, U + 3.2, null, true], [0.3, U + 3.23, null, true], [0.29, U + 3.29], [0.225, U + 3.34, null, true], [0.165, U + 3.55], [0.05, U + 3.8], [0.0, tip + 0.03]], 20)
 	# little wings round the eaves
 	for i in 4:
 		var a := TAU * (i + 0.5) / 4.0
