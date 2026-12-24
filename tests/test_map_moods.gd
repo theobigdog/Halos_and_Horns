@@ -63,6 +63,7 @@ func _go() -> void:
 		on["mood"] = name
 		await main.load_map(MapData.clean(on))
 		check(g.mood == name and _light(g) != before, "%s: the map has its light" % name)
+		check(g.sun.visible == (g.sun.light_energy > 0.0), "...and no sun casts shadows there that gives no light")
 		if Moods.MOODS[name]["time"] == "night":
 			var night := _light(g)
 			g.set_time_of_day("day")
@@ -74,7 +75,7 @@ func _go() -> void:
 			g.set_time_of_day("night")
 			check(_light(g) == night, "...and at night its own again")
 		await main.load_map(MapData.clean(plain))
-		check(g.mood == "" and _light(g) == before, "...the next map has none of it left")
+		check(g.mood == "" and _light(g) == before and g.sun.visible, "...the next map has none of it left")
 	print("%d passed, %d failed" % [passes, fails])
 	print("ALL PASSED" if fails == 0 else "FAILED")
 	quit(1 if fails > 0 else 0)

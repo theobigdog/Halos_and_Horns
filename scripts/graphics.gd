@@ -503,6 +503,7 @@ func _apply_look(t: Dictionary) -> void:
 	sun.rotation = Vector3(deg_to_rad(t["sun_rot"]), deg_to_rad(30), 0)
 	sun.light_color = t["sun_color"]
 	sun.light_energy = t["sun_energy"] * w["sun"]
+	sun.visible = sun.light_energy > 0.001   # (deep underground: no sun, so none of its shadows are drawn either, a third of such a view: Dec 23)
 	fill.light_energy = t["fill"]
 	fill.light_color = ASH_FILL if scenery_ash else t.get("fill_color", Color(0.6, 0.55, 1.0))
 	fill.light_specular = 0.0 if snowed and weather == "snow" else 1.0   # (it stood in a pond's ice like a beam)
