@@ -16,6 +16,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 const BK = preload("res://scripts/bakery_kitchen.gd")
 const BG = preload("res://scripts/bakery_goods.gd")
 
@@ -76,14 +77,16 @@ static func build(b, look: int, HB, c: Dictionary) -> void:
 	var zf: float = CTR[3]
 	# the counter: a recessed kick, the body, the marble top
 	b.ab(MS.PAINT, Vector3(x0, FLOOR, zb), Vector3(x1, FLOOR + 0.1, zf - 0.06), Color(c["counter"]).darkened(0.35))
-	b.ab(MS.PAINT_CLEAN, Vector3(x0, FLOOR + 0.1, zb), Vector3(x1, CTR_TOP, zf), c["counter"])
+	b.ab(MS.PAINT_CLEAN, Vector3(x0, FLOOR + 0.1, zb + 0.03), Vector3(x1, CTR_TOP, zf), c["counter"])   # (the staff's side is dress()'s: Dec 23)
+	b.solid(Vector3(x0, FLOOR + 0.1, zb), Vector3(x1, CTR_TOP, zb + 0.03))
 	b.ab(c["top_m"], Vector3(x0, CTR_TOP, zb - 0.02), Vector3(x1, CTR_TOP + 0.05, zf + 0.04), c["top"])
 	# the pastry case's base, its deck; its glass is dress()'s (boxes here: the front, the curve, the top, the ends,
 	# the shelf; open at the back)
 	var cx0: float = CASE[0]
 	var cx1: float = CASE[1]
 	b.ab(MS.PAINT, Vector3(cx0, FLOOR, CASE[2]), Vector3(cx1, FLOOR + 0.1, float(CASE[3]) - 0.06), Color(c["counter"]).darkened(0.35))
-	b.ab(MS.PAINT_CLEAN, Vector3(cx0, FLOOR + 0.1, CASE[2]), Vector3(cx1, CASE_LO - 0.02, CASE[3]), c["counter"])
+	b.ab(MS.PAINT_CLEAN, Vector3(cx0, FLOOR + 0.1, zb + 0.03), Vector3(cx1, CASE_LO - 0.02, CASE[3]), c["counter"])
+	b.solid(Vector3(cx0, FLOOR + 0.1, zb), Vector3(cx1, CASE_LO - 0.02, zb + 0.03))
 	b.ab(c["top_m"], Vector3(cx0, CASE_LO - 0.02, CASE[2]), Vector3(cx1, CASE_LO, float(CASE[3]) + 0.01), c["top"])
 	b.solid(Vector3(cx0, CASE_LO, GLASS_Z - 0.01), Vector3(cx1, ARC[1], GLASS_Z + 0.01))
 	var a0 := Vector3(0, ARC[1], GLASS_Z)
@@ -127,15 +130,16 @@ static func build(b, look: int, HB, c: Dictionary) -> void:
 
 static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
 	_counter(k, c)
+	F10.staff_side(F10.bags(k), CTR[2], c)
 	_case(k, c)
 	_machine(k, c)
 	_kitchen(k, c)
 	_shelves(k, c)
 	_board(k, look, c)
 	for t: Array in TABLES:
-		BK._place(k, Transform3D(Basis(), t[0]), ["iron", "china"], func(kk: Dictionary) -> void: BK.table(kk))
+		F10.table(F10.bags(k), Transform3D(Basis(), t[0]), c["brass"])
 		for ch: Array in t[1]:
-			BK._place(k, BK.xf_at(ch[0], ch[1]), ["iron", "wood"], func(kk: Dictionary) -> void: BK.chair(kk, c["chair"]))
+			F10.chair(F10.bags(k), BK.xf_at(ch[0], ch[1]), c["chair"], fposmod((ch[0] as Vector3).x * 0.37 + (ch[0] as Vector3).z * 0.73, 1.0))
 	for l: Vector3 in LAMPS:
 		_cloud(k, l, c)
 
@@ -348,17 +352,11 @@ static func _board(k: Dictionary, look: int, c: Dictionary) -> void:
 			CS().text(paint, lines[i], Transform3D(Basis(), Vector3(cx, y1 - 0.24 - i * 0.17, face)), 0.062, 1.42, chalk)
 
 
-# A cloud pendant lamp: five puffs (hc_cloud, their undersides glowing), a cord to a gilt rose on the ceiling.
+# A cloud pendant lamp (finish2_b10.gd: a heap of puffs, its underside glowing), a cord to a gilt rose on the ceiling.
 static func _cloud(k: Dictionary, l: Vector3, c: Dictionary) -> void:
-	var st := K.s(k, "hc_cloud")
 	var col: Color = c["cloud"]
-	var g := Color(col.r, col.g, col.b, float(c["glow"]) / 4.0)
-	var m := Vector3(l.x, LAMP_Y + 0.17, l.z)
-	for p: Array in [[Vector3(0, 0, 0), Vector3(0.3, 0.17, 0.24)], [Vector3(-0.27, -0.03, 0.03), Vector3(0.2, 0.13, 0.18)],
-			[Vector3(0.28, -0.02, -0.02), Vector3(0.21, 0.14, 0.18)], [Vector3(0.06, 0.1, -0.04), Vector3(0.2, 0.13, 0.17)],
-			[Vector3(-0.1, 0.03, 0.15), Vector3(0.16, 0.11, 0.12)]]:
-		HC().puff(st, m + (p[0] as Vector3), p[1], g)
+	var into := F10.cloud_lamp(F10.bags(k), Vector3(l.x, LAMP_Y, l.z), LAMPS.find(l), Color(col.r, col.g, col.b, float(c["glow"]) / 4.0))
 	var cord := Color(0.85, 0.82, 0.74) if not c["hell"] else Color(0.12, 0.1, 0.1)
-	DK.tube(K.s(k, "paint"), [Vector3(l.x, m.y + 0.2, l.z), Vector3(l.x, CEIL - 0.02, l.z)], 0.006, cord, 6)
+	DK.tube(K.s(k, "paint"), [into, Vector3(l.x, CEIL - 0.02, l.z)], 0.006, cord, 6)
 	P.lathe(K.s(k, "gilt") if not c["hell"] else K.s(k, "iron"), [[0.0, CEIL - 0.026, cord], [0.03, CEIL - 0.026], [0.07, CEIL - 0.01], [0.07, CEIL - 0.002], [0.0, CEIL - 0.002]],
 			Vector3(l.x, 0, l.z), 16)

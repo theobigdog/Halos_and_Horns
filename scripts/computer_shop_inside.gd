@@ -20,6 +20,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 
 const FLOOR := 0.15
 const XI := 4.675        # where a fixture's back stands (x)
@@ -113,7 +114,8 @@ static func build(b, look: int, HB) -> void:
 	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.025, 1.15, bz0 + 0.08), Vector3(XI + 0.005, 2.15, bz1 - 0.08), Color(c["accent"]).lerp(Color.WHITE, 0.55) if look != 1 else Color("#3a2522"))
 	b.ab(HB.TIMBER, Vector3(XI - 0.3, 2.3, bz0 + 0.06), Vector3(XI + 0.01, 2.335, bz1 - 0.06), c["top"])
 	# ---- the trophy shelf: a back panel in the look's accent, two shelves
-	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.03, 1.25, TROPHY[0]), Vector3(XI + 0.01, 2.6, TROPHY[1]), Color(c["accent"]).darkened(0.1))
+	b.ab(MS.PAINT_CLEAN, Vector3(XI - 0.012, 1.25, TROPHY[0]), Vector3(XI + 0.01, 2.6, TROPHY[1]), Color(c["accent"]).darkened(0.55))   # (behind the boards: finish2_b10.gd)
+	b.solid(Vector3(XI - 0.03, 1.25, TROPHY[0]), Vector3(XI - 0.012, 2.6, TROPHY[1]))
 	for sy: float in TROPHY[2]:
 		b.ab(c["top_m"], Vector3(XI - 0.34, sy - 0.035, TROPHY[0] + 0.06), Vector3(XI - 0.03, sy, TROPHY[1] - 0.06), c["top"])
 	# ---- the sandbox's pedestal: a plinth, a column, a cap the case stands on
@@ -221,12 +223,8 @@ static func _server(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	CS.text(K.s(k, "gloss"), SERVER_TITLE[look], Transform3D(Basis(), Vector3(hx, (RACK_TOP + 0.03 + float(s[4])) * 0.5 - 0.055, float(s[3]) - 0.0075)), 0.11, float(s[1]) - float(s[0]) - 0.2, c["ink"])
 	match look:
 		0:   # the cloud: soft puffs heaped on the surround, a gilt halo over them, little sky-blue lights in it
-			var puffs := K.s(k, "paint")
 			var top: float = s[4]
-			for p: Array in [[Vector3(-4.38, top + 0.12, -3.3), Vector3(0.36, 0.26, 0.36)], [Vector3(-3.85, top + 0.16, -3.25), Vector3(0.42, 0.32, 0.4)],
-					[Vector3(-3.4, top + 0.1, -3.3), Vector3(0.3, 0.22, 0.34)], [Vector3(-4.1, top + 0.34, -3.35), Vector3(0.3, 0.24, 0.3)],
-					[Vector3(-3.62, top + 0.36, -3.38), Vector3(0.28, 0.22, 0.28)]]:
-				P.blob(puffs, p[0] - Vector3(0, (p[1] as Vector3).y * 0.9, 0), p[1], Color(0.98, 0.98, 0.97), 0.06, (p[0] as Vector3).x * 3.0, Color(1, 1, 1), 6)
+			F10.cloud_heap(F10.bags(k), s[0], s[1], s[2], s[3], top, Color(0.98, 0.98, 0.97))
 			CS.torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(12.0)), Vector3(-3.92, top + 0.82, -3.3)), 0.3, 0.025, Color("#d8b65e"), 28, 8)
 		1:   # horns out of the surround's top corners, an ember line along the header
 			for sx: float in [-1.0, 1.0]:
@@ -266,10 +264,7 @@ static func _feature(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	# (the title stands 2 cm off the wall: at 2 mm it was inside the lining and never showed; dark on the plain walls)
 	CS.text(K.s(k, "gloss"), FEATURE_TITLE[look], Transform3D(Basis(), Vector3(mid, fy1 + 0.16, -WALL_Z + 0.02)), 0.13, fx1 - fx0, c["ink"] if look == 0 else c["skirt"])
 	if look == 0:   # clouds along the screen's foot, a halo over the title
-		var puffs := K.s(k, "paint")
-		for i in 5:
-			var x := lerpf(fx0 + 0.15, fx1 - 0.15, i / 4.0)
-			P.blob(puffs, Vector3(x, fy0 - 0.2, -ZI + 0.12), Vector3(0.2 + 0.04 * (i % 2), 0.13, 0.11), Color(0.98, 0.98, 0.97), 0.05, x * 4.0, Color(1, 1, 1), 6)
+		F10.cloud_bank(F10.bags(k), fx0 - 0.02, fx1 + 0.02, fy0 - 0.17, -WALL_Z, Color(0.98, 0.98, 0.97))
 		CS.torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(65.0)), Vector3(mid, fy1 + 0.48, -ZI + 0.2)), 0.18, 0.016, Color("#d8b65e"), 24, 6)
 
 
@@ -319,24 +314,23 @@ static func _bench(k: Dictionary, look: int, c: Dictionary, _CS) -> void:
 		P.hbox(K.s(k, "iron"), Vector3(XI - 0.13, 2.25, bz), Vector3(0.22, 0.09, 0.012), Color(0.2, 0.2, 0.21))
 
 
-# The trophy shelf: brackets, a warm light under each shelf, the plaque over it.
+# The trophy shelf: its framed boards, brackets and plate (finish2_b10.gd), a warm light under each shelf, the words over it.
 static func _trophy(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	var z0: float = TROPHY[0]
 	var z1: float = TROPHY[1]
 	var metal := "gilt" if look == 0 else ("iron" if look == 1 else "brass")
 	var mc := Color("#d8b65e") if look == 0 else (Color(0.16, 0.15, 0.14) if look == 1 else Color(0.78, 0.66, 0.4))
 	for sy: float in TROPHY[2]:
-		for bz: float in [z0 + 0.2, z1 - 0.2]:
-			P.hbox(K.s(k, metal), Vector3(XI - 0.16, sy - 0.07, bz), Vector3(0.24, 0.07, 0.014), mc)
 		P.hbox(K.s(k, "cs_led"), Vector3(XI - 0.1, sy - 0.0365, (z0 + z1) * 0.5), Vector3(0.03, 0.003, z1 - z0 - 0.3), Color(1.0, 0.9, 0.72, 1.0))
 	var pl := Vector3(XI - 0.03 - 0.012, 2.77, (z0 + z1) * 0.5)
 	var bas := Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)   # (facing into the room, -x)
-	P.hbox(K.s(k, metal), pl, Vector3(1.5, 0.24, 0.024), mc, bas)
+	F10.display_shelf(F10.bags(k), XI - 0.012, z0, z1, 1.25, 2.6, TROPHY[2], z0 + 0.06, z1 - 0.06, 0.34, 0.035, Color(c["accent"]).darkened(0.1), c["fix"], mc, look == 1, pl + Vector3(-0.012, 0, 0), Vector3(1.5, 0.24, 0.024), WALL_X + 0.002 - XI + 0.012)
+	P.hbox(K.s(k, metal), pl, Vector3(1.483, 0.223, 0.024), mc, bas)
 	CS.text(K.s(k, "gloss"), TROPHY_TITLE[look], Transform3D(bas, pl + Vector3(-0.0125, -0.05, 0)), 0.1, 1.38,
 			Color(0.12, 0.1, 0.08) if look != 1 else Color("#d8431f"))
 	if look == 1:   # (a little pitchfork crest over "Hall of Gloat")
-		CS.horn(K.s(k, "gloss"), pl + Vector3(-0.02, 0.12, -0.12), Vector3(0, 1, -0.3), Vector3(0, 0, -1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
-		CS.horn(K.s(k, "gloss"), pl + Vector3(-0.02, 0.12, 0.12), Vector3(0, 1, 0.3), Vector3(0, 0, 1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
+		F10.horn(F10.bags(k), pl + Vector3(-0.02, 0.12, -0.12), Vector3(0, 1, -0.3), Vector3(0, 0, -1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
+		F10.horn(F10.bags(k), pl + Vector3(-0.02, 0.12, 0.12), Vector3(0, 1, 0.3), Vector3(0, 0, 1), 0.14, 0.02, Color("#d9cdb5"), Color("#2a1a16"))
 
 
 # The sandbox: a glass case (a brass-edged base, four panes, a lid) holding a tiny timber sandbox with sand heaped in

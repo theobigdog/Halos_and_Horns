@@ -189,6 +189,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/darkhouse.gd").materials())   # (the darkhouse and its beams, Dec 15)
 	for n in ["hc_steam", "hc_glow", "hc_cloud"]:   # (the halo café, Dec 13)
 		mats.append(load("res://scripts/halo_cafe.gd").material(n))
+	mats.append(load("res://scripts/finish2_b10.gd").material("b10_cloud"))   # (soft clouds indoors, Dec 23)
 	mats.append_array(load("res://scripts/gallows_stocks.gd").materials())   # (gallows, stocks, gibbet cage, Dec 13)
 	mats.append_array(load("res://scripts/bone_bridge.gd").materials())   # (the bone bridge and lava moat, Dec 13)
 	mats.append_array(load("res://scripts/swamp_pieces.gd").materials())   # (the lava swamp's bone and burnt bark, Dec 22)
