@@ -42,7 +42,7 @@ hoop_play 63 38
 host_checks 91 37
 hud_relics 44 16
 kitchen 29 7
-lava_swamp 33 19
+lava_swamp 41 20
 lobby_ready 71 36
 locks 51 15
 low_ceiling 18 23

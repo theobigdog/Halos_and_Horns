@@ -42,6 +42,7 @@ func triangles(n: Node) -> int:
 
 func _run() -> void:
 	_scenery()
+	_no_grass()
 	_land()
 	await _solid_land()
 	await _scatter()   # (before _stump, which leaves a floor at 0 behind)
@@ -63,19 +64,41 @@ func _scenery() -> void:
 			var shadows := n.find_children("*", "GeometryInstance3D", true, false).filter(func(g): return g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF).size()
 			var solid := n.find_children("*", "CollisionObject3D", true, false).size()
 			var near := INF       # how near the walls anything stands
-			for k in ["Stumps", "Snags", "SplitTrunks", "Poles", "Spines", "Ribs", "RibCage"]:
+			for k in ["Stumps", "Snags", "SplitTrunks", "Drowned", "Spines", "Ribs", "RibCage", "Vents"]:
 				var m := n.get_node_or_null(k) as MultiMeshInstance3D
 				for p: Vector3 in (m.get_meta("at") if m != null else []):
 					near = minf(near, maxf(absf(p.x), absf(p.z)) - float(c[0]))
 			check(solid == 0 and shadows == 0 and t <= SCENERY_TRIANGLES[0 if q == 0 else 1] and near > 4.0 and is_equal_approx(n.get_node("Lava").position.y, Swamp.LAVA_Y) \
 					and (n.get_node_or_null("LavaBubbles") != null) == (q > 0),
 					"%s, %d m map: %d triangles, nothing solid, no shadows, nothing nearer the walls than %.1f m" % [["Low", "", "High"][q], int(c[0] * 2), t, near])
+			# on the horizon: volcanoes and their smoke, no round billows (Ted, Dec 23: "no idea what the big blobby things are")
+			var smoke := n.get_node_or_null("Smoke") as MultiMeshInstance3D
+			check(n.get_node_or_null("Volcanoes") != null and smoke != null and smoke.multimesh.instance_count > Swamp.VOLCANOES.size() and "slim" in smoke.material_override.shader.code,
+					"...volcanoes on the horizon, and %d columns of smoke" % (smoke.multimesh.instance_count if smoke != null else 0))
 			n.free()
 	Graphics.quality = was
 	var code: String = Swamp.lava_shader().code
-	var want := ["uniform float hole = 0.0;", "< hole) { discard; }", "+ 0.02;", "mix(0.46, 0.0, far)", "mix(3.6, 6.5, far)", "vec3(0.93, 0.25, 0.03)", "vec3(1.0, 0.46, 0.08)", "mix(1.05, 0.7, far)", "float gone ="]
+	var want := ["uniform float hole = 0.0;", "< hole) { discard; }", "+ 0.02;", "mix(0.46, 0.0, far)", "mix(3.6, 6.5, far)", "vec3(0.93, 0.25, 0.03)", "vec3(1.0, 0.46, 0.08)", "mix(1.05, 0.7, far)", "float gone =", "0.15 + px, inner)", "smoothstep(0.2, 0.5, inner)", "float rope ="]
 	var took := want.filter(func(w): return w in code).size()
 	check(took == want.size(), "every change to the hellscape's lava shader takes (%d of %d)" % [took, want.size()])
+
+
+# Nothing grows on the map (Ted, Dec 23: "get rid of all of the grass"), and its braziers and cages are off the lava.
+func _no_grass() -> void:
+	var m: Dictionary = MapData.load_file("res://maps/lava_swamp.json")
+	var h: PackedFloat32Array = Terrain.unpack(m["terrain"])
+	var grown := []
+	var off := []
+	for p: Dictionary in m["pieces"]:
+		var what := str(p.get("kind", p.get("prop", p.get("model", ""))))
+		if what in HB.PLANTS or "grass" in what or "bush" in what or "flower" in what:
+			grown.append(what)
+		if what in ["hell_brazier", "pillory_cage"]:       # (these stood out on the lava)
+			var y: float = Terrain.height_at(m["terrain"], h, p["pos"][0], p["pos"][2])
+			if absf(y - p["pos"][1]) > 0.12 or y < Swamp.LAVA_Y + 0.3:
+				off.append("%s at %.1f, %.1f" % [what, p["pos"][0], p["pos"][2]])
+	check(m["pieces"].size() > 100 and grown.is_empty(), "no grass or any other plant on the map: %s" % [grown])
+	check(off.is_empty(), "its braziers and cages stand on firm ground: %s" % [off])
 
 
 func _land() -> void:

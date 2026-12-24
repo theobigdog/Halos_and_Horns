@@ -146,10 +146,10 @@ func _initialize() -> void:
 			["snag", 14.5, 12.5, 10, 0.75, 0], ["split", 16.5, 29.5, 200, 1.0, 0], ["split", -33.0, 3.5, 90, 1.1, 0], ["split", 33.5, -33.0, 320, 1.2, 0], ["split", -22.5, -33.5, 30, 0.95, 2], ["split", -11.5, 9.0, 140, 0.7, 1],
 			["stump", 21.5, 33.0, 40, 1.0, 0], ["stump", -32.5, -22.0, 200, 1.1, 0], ["stump", 9.0, -10.8, 80, 0.9, 1], ["stump", -20.0, 33.0, 310, 1.0, 2], ["stump", 34.0, -15.5, 130, 1.0, 0], ["stump", -3.5, -33.0, 20, 0.9, 0], ["stump", 28.0, 24.0, 0, 0.85, 0]]:
 		_put("swamp_tree_" + e[0], e[1], e[2], e[3], e[4], e[5], 1.9, 0.05)
-	for e: Array in [[-5.6, 34.5, 0], [6.0, 34.5, 0], [-13.5, -29.5, 0], [-4.8, -29.0, 0], [31.5, 8.6, 0], [-30.5, -7.2, 0]]:
+	for e: Array in [[-5.6, 34.5, 0], [6.0, 34.5, 0], [-13.7, -31.5, 0], [-5.1, -30.6, 0], [31.5, 8.6, 0], [-30.5, -7.2, 0]]:
 		_put("hell_brazier", e[0], e[1], e[2], 1.0, 0, 0.9)
 	_put("pillory_cage", 10.5, 30.5, 200, 1.0, 0, 1.4)
-	_put("pillory_cage", -28.5, -12.0, 60, 1.0, 0, 1.4)
+	_put("pillory_cage", -29.8, -13.7, 60, 1.0, 0, 1.4)
 	pieces.append({"type": "angel_spawn", "pos": [0, _y(0, 34.5) + 0.1, 34.5]})
 	pieces.append({"type": "demon_spawn", "pos": [-9, _y(-9, -34) + 0.1, -34.0]})
 	pieces.append({"type": "shrine", "pos": [30.5, _y(30.5, 20.0), 20.0]})
@@ -179,17 +179,7 @@ func _initialize() -> void:
 	_round(["barrel", "halloween/bone_C", "weapon_demon_blade", "dungeon/stool"], 33, -9, 2.0, 6.0)
 	_round(["halloween/ribcage", "dungeon/chest", "med_banner", "crate"], -12, 32, 2.0, 7.0)
 	_round(["evil_pot_gnasher", "evil_pot_watchers", "halloween/skull"], 6.5, -22.5, 0.8, 3.0)
-	# cinder grass and grave fingers in tufts along the banks
-	for i in 46:
-		var p := Vector2(rng.randf_range(-36, 36), rng.randf_range(-36, 36))
-		var d := _land(p)
-		if d < 0.5 or d > 2.6 or p.length() < 10.0:
-			continue
-		var ok := true
-		for q: Array in taken:
-			ok = ok and (q[0] as Vector2).distance_to(p) > q[1] + 0.3
-		if ok:
-			_put("evil_grass_tall" if i % 3 else "evil_fingers", snappedf(p.x, 0.01), snappedf(p.y, 0.01), rng.randi() % 360, 1.0, 0, 0.5)
+	# (no grass of any kind: Ted, Dec 23)
 	var m := {"format": 1, "name": "Lava Swamp", "author": "Starter layout", "size": HALF, "ceiling": 30, "random_props": 0, "ground_color": "#4a4340", "wall_color": "#2c2624",
 			"time": "day", "weather": "clear", "cycle": 0, "backdrop": "lava_swamp", "terrain": t, "pieces": pieces}
 	var c: Dictionary = MapData.clean(m)
