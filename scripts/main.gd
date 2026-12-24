@@ -1385,6 +1385,25 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	graphics.set_scenery_rainbow(map_data["backdrop"] == "rainbow")
 	graphics.set_scenery_hell(map_data["backdrop"] in ["hellscape", "lava_swamp"], graphics.SWAMP_LOOK if map_data["backdrop"] == "lava_swamp" else graphics.HELL_LOOK)
 	graphics.set_scenery_ash(map_data["backdrop"] == "ash_day")
+	if booted and not sliced and state == State.LOBBY and mode in ["menu", "online"] and _map_can_wait():
+		_props_now()
+
+
+# A map built in one go (a guest who gets the host's, a host who picks another): the next round's props as well, while
+# this game stands still anyway. A guest's round starts the moment the map is there, and stood still again for them.
+# Only so long: on a slow PC the lobby makes the rest a kind at a time (PropsAhead.tick), or the round does, as before.
+# (Behind the menu a worker makes them: _map_work.)
+const PROPS_NOW_MS := 4000
+
+func _props_now() -> void:
+	if net != null and net.is_host and net.peers.size() > 1:
+		return   # (the guests are still to be sent it: the lobby makes them while they build)
+	var kinds := PropsAhead.left(_next_props(), false)
+	var until := Time.get_ticks_msec() + PROPS_NOW_MS
+	while not kinds.is_empty() and Time.get_ticks_msec() < until:
+		for n: Node in PropsAhead.make(kinds, 1):
+			n.free()
+		keep_net_alive()
 
 
 # Rain and snow stay out of the buildings (roof_map.gd): felt out again for the map and the weather there is now.
