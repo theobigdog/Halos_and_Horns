@@ -305,6 +305,7 @@ static func dress(root: Node3D, look: int) -> void:
 	dm.mesh = made[1]
 	dm.set_meta("no_collide", true)
 	root.add_child(dm)
+	load("res://scripts/finish2_b14.gd").tavern(root, look)   # (its walls, chimney, beds and stairs at close-up finish, Dec 24)
 	root.add_child(load("res://scripts/holy_houses/lantern_kit.gd").node(Vector3(DOOR[0] + 1.3, FY + 2.73, HD + 0.028), Vector3.BACK, "village"))
 	K.light(root, Vector3(-0.6, 3.0, 1.2), Color(1.0, 0.84, 0.6), 0.8, 7.5)
 	K.light(root, Vector3(3.6, FY + 0.5, 2.0), Color(1.0, 0.55, 0.25), 0.9, 4.0)   # (the hearth's fire)
@@ -344,7 +345,6 @@ static func _walls(kv: Dictionary, look: int) -> void:
 			var f := _frame(side, y0)
 			var sd: Array = f[0]
 			var holes := []
-			var inner := []
 			for w: Array in WINS:
 				if w[0] != side or float(w[3]) <= y0 or float(w[3]) >= y1:
 					continue
@@ -355,15 +355,8 @@ static func _walls(kv: Dictionary, look: int) -> void:
 			if side == "front" and fl == 0:
 				var lx := _lx(side, float(DOOR[0]))
 				holes.append([lx - float(DOOR[1]) * 0.5, lx + float(DOOR[1]) * 0.5, 0.0, float(DOOR[2]), 0, "none"])
-			for h: Array in holes:
-				var L: float = f[1]
-				var li: float = f[4]
-				var off := (L - li) * 0.5
-				inner.append([L - float(h[1]) - off, L - float(h[0]) - off, h[2], h[3], 0])
 			RV._framed(kv, sd, f[1], y1 - y0, holes, lime, 0.28, 0.5, 300 + seed, fl == 0)
-			var li2: float = f[4]
-			RV._face(RV._s(kv, "lime"), f[2], f[3], Vector3.UP, [Vector2(0, 0), Vector2(li2, 0), Vector2(li2, y1 - y0), Vector2(0, y1 - y0)],
-					inner, T - 0.13, Color(0.93, 0.9, 0.84, 0.05))
+			# (their inner side: finish2_b14.gd, Dec 24)
 			seed += 1
 
 
