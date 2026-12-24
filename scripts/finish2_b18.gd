@@ -255,6 +255,36 @@ static func _h(i: float, s := 0.0) -> float:
 	return SW._h(i, s)
 
 
+# One of a treasure heap's hundreds of coins, on xf: a plain disc, a little domed on top, its strike and its reeds all in the
+# shader. From 12 sides up it has a flat border round the dome. (Shape and triangles: as refined_dungeon.gd's lathe made them.)
+static func heap_coin(st: SurfaceTool, xf: Transform3D, r: float, h: float, n: int, seed: float, col := GOLD) -> void:
+	var bas := xf.basis
+	var low := 0.0 if n >= 12 else -0.004
+	var reeds := roundf(TAU * r / 0.0105)
+	var at := func(a: float, rr: float, y: float, what: String, way: float) -> Array:
+		var d := Vector2(cos(a), sin(a)) * rr / r * 0.485
+		return [xf * Vector3(cos(a) * rr, y, sin(a) * rr), _c(col, 1.0), FK.rect_uv(what, 0.5 + d.x, 0.5 - d.y * way)]
+	var top := "coin_halo" if seed < 0.5 else "coin_horns"
+	var under := "coin_horns" if seed < 0.5 else "coin_halo"
+	for f in 3:   # (the top, the underside, the rim)
+		FK.grp(st, seed)
+		for j in n:
+			var a0 := TAU * j / n
+			var a1 := TAU * (j + 1) / n
+			if f == 0:
+				var rr := r * 0.82 if n >= 12 else r
+				FK.tri(st, at.call(0.0, 0.0, h * 1.06, top, 1.0), at.call(a0, rr, h, top, 1.0), at.call(a1, rr, h, top, 1.0), bas.y)
+				if n >= 12:
+					FK.quad(st, at.call(a0, rr, h, top, 1.0), at.call(a1, rr, h, top, 1.0), at.call(a1, r, h, top, 1.0), at.call(a0, r, h, top, 1.0), bas.y)
+			elif f == 1:
+				FK.tri(st, at.call(0.0, 0.0, low, under, -1.0), at.call(a0, r, low, under, -1.0), at.call(a1, r, low, under, -1.0), -bas.y)
+			else:
+				var q := []
+				for e: Vector2 in [Vector2(a0, low), Vector2(a0, h), Vector2(a1, h), Vector2(a1, low)]:
+					q.append([xf * Vector3(cos(e.x) * r, e.y, sin(e.x) * r), _c(col, 0.0), Vector2(reeds * e.x / TAU, 0.0 if e.y < h * 0.5 else 1.0)])
+				FK.quad(st, q[0], q[1], q[2], q[3], bas * Vector3(cos((a0 + a1) * 0.5), 0.0, sin((a0 + a1) * 0.5)))
+
+
 # A coin on its own, for refined_dungeon.gd's buckets.
 static func lone_coin(k: Dictionary, xf: Transform3D, r: float, h: float) -> void:
 	coin(_gold(k, "g_gold"), xf, r, h, 72, 0.2, GOLD, true)

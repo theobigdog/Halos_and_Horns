@@ -343,7 +343,7 @@ static func g_heap(k: Dictionary, xf: Transform3D, r: float, h: float, n: int, g
 	var steps := 10
 	for i in steps + 1:   # (traced inward, foot to top: a surface facing up)
 		var t := 1.0 - float(i) / steps
-		prof.append([r * t, h * _heap_y(t), GOLD.darkened(0.3)] if i == 0 else [r * t, h * _heap_y(t)])
+		prof.append([r * t, h * _heap_y(t), Color(0.74, 0.53, 0.15)] if i == 0 else [r * t, h * _heap_y(t)])
 	_in(k, "gold", xf, func(t: SurfaceTool): P.lathe(t, prof, Vector3.ZERO, 30, Vector2(1.0, 0.92)))
 	var on_slope := func(t: float, a: float, lift: float) -> Transform3D:
 		var out := Vector3(cos(a), 0.0, sin(a) * 0.92)
@@ -361,12 +361,8 @@ static func g_heap(k: Dictionary, xf: Transform3D, r: float, h: float, n: int, g
 		at.basis = at.basis * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, tip)
 		if tip > 0.8:
 			at.origin += Vector3.UP * cr * 0.6
-		var col := GOLD.darkened(rng.randf() * 0.16).lightened(rng.randf() * 0.1)
-		_in(k, "gold:LooseCoins", xf * at, func(st: SurfaceTool):
-			if sides >= 12:
-				P.lathe(st, [[0.0, 0.0, col.darkened(0.15)], [cr, 0.0], [cr, ch, col], [cr * 0.82, ch], [0.0, ch * 1.06]], Vector3.ZERO, sides)
-			else:
-				P.lathe(st, [[0.0, -0.004, col.darkened(0.25)], [cr, -0.004, col.darkened(0.12)], [cr, ch, col], [0.0, ch * 1.06]], Vector3.ZERO, sides))
+		var col := B18.GOLD.darkened(0.04 + rng.randf() * 0.14).lerp(Color(0.86, 0.58, 0.13), rng.randf() * 0.6)
+		B18.heap_coin(B18._gold(k, "g_gold:LooseCoins"), xf * at, cr, ch, sides, fposmod(j * 0.618, 1.0), col)
 	var cuts := [Color(0.8, 0.08, 0.14), Color(0.08, 0.6, 0.3), Color(0.12, 0.3, 0.85), Color(0.6, 0.2, 0.75), Color(0.92, 0.95, 1.0)]
 	for j in gems:
 		var at: Transform3D = on_slope.call(sqrt(rng.randf()) * 0.8, rng.randf() * TAU, 0.045)
@@ -377,20 +373,22 @@ static func g_heap(k: Dictionary, xf: Transform3D, r: float, h: float, n: int, g
 			P.lathe(st, [[0.0, -s * 0.7, col.darkened(0.25)], [s, 0.0, col], [s * 0.62, s * 0.42, col.lightened(0.25)], [0.0, s * 0.42]], Vector3.ZERO, 6))
 
 
+const HEAP_GOLD := Color(0.9, 0.62, 0.17)   # (as warm as the coins round them)
+
 # A gold goblet standing on xf.
 static func g_goblet(k: Dictionary, xf: Transform3D, bucket := "gold:LooseBits") -> void:
 	_in(k, bucket, xf, func(t: SurfaceTool):
-		P.lathe(t, [[0.0, 0.0, GOLD.darkened(0.2)], [0.09, 0.0], [0.09, 0.014, GOLD], [0.022, 0.045], [0.02, 0.16], [0.045, 0.19, GOLD.lightened(0.06)],
-				[0.1, 0.36], [0.088, 0.36, GOLD.darkened(0.3)], [0.04, 0.2], [0.0, 0.19]], Vector3.ZERO, 14))
+		P.lathe(t, [[0.0, 0.0, HEAP_GOLD.darkened(0.2)], [0.09, 0.0], [0.09, 0.014, HEAP_GOLD], [0.022, 0.045], [0.02, 0.16], [0.045, 0.19, HEAP_GOLD.lightened(0.06)],
+				[0.1, 0.36], [0.088, 0.36, HEAP_GOLD.darkened(0.3)], [0.04, 0.2], [0.0, 0.19]], Vector3.ZERO, 14))
 
 
 # A crown lying on xf: a band, six points, a stone under each.
 static func g_crown(k: Dictionary, xf: Transform3D, bucket := "gold:LooseBits") -> void:
 	_in(k, bucket, xf, func(t: SurfaceTool):
-		P.lathe(t, [[0.13, 0.0, GOLD.darkened(0.25)], [0.146, 0.0, GOLD], [0.146, 0.085], [0.13, 0.085, GOLD.darkened(0.3)], [0.13, 0.0]], Vector3.ZERO, 18)
+		P.lathe(t, [[0.13, 0.0, HEAP_GOLD.darkened(0.25)], [0.146, 0.0, HEAP_GOLD], [0.146, 0.085], [0.13, 0.085, HEAP_GOLD.darkened(0.3)], [0.13, 0.0]], Vector3.ZERO, 18)
 		for j in 6:
 			var a := TAU * j / 6.0
-			P.lathe(t, [[0.0, 0.0, GOLD.darkened(0.2)], [0.03, 0.0, GOLD.lightened(0.05)], [0.0, 0.09]], Vector3(cos(a) * 0.138, 0.085, sin(a) * 0.138), 6))
+			P.lathe(t, [[0.0, 0.0, HEAP_GOLD.darkened(0.2)], [0.03, 0.0, HEAP_GOLD.lightened(0.05)], [0.0, 0.09]], Vector3(cos(a) * 0.138, 0.085, sin(a) * 0.138), 6))
 	for j in 6:
 		var a := TAU * j / 6.0
 		var col := [Color(0.8, 0.08, 0.14), Color(0.12, 0.3, 0.85)][j % 2] as Color
