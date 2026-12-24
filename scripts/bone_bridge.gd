@@ -336,7 +336,8 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 		nd.append(Vector2(-tg.y, tg.x).normalized())
 	var st := DD._st(k, "marble" if holy else "n_rock")
 	var stone: Color = P["stone"]
-	F16.moat_banks(st, corner, PROF, nd, P, look, HALF, SEC)   # (Dec 24: stones fitted together; it was one smooth sheet)
+	if not holy:   # (heaven's are cloud: finish2_b19_cloud.gd, below)
+		F16.moat_banks(st, corner, PROF, nd, P, look, HALF, SEC)   # (Dec 24: stones fitted together; it was one smooth sheet)
 	for sgn: float in [-1.0, 1.0]:
 		# (the sheet that was here wandered by these numbers: they are still drawn, so the lumps below lie where they always did)
 		for j in PROF.size() * 3 + (n + 1) * PROF.size():
@@ -354,16 +355,8 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 				for j in PROF.size():
 					pts.append((f[0] as Vector3) + (f[1] as Vector3) * (sgn * (PROF[j] as Vector2).x) + Vector3.UP * (PROF[j] as Vector2).y)
 			_hull(shapes, pts)
-		# a few brimstone lumps on the bank top (heaven: a gilt roll along the inner edge instead)
-		if holy:
-			var pts := []
-			var radii := []
-			for i in n + 1:
-				var f: Array = frames[i]
-				pts.append((f[0] as Vector3) + (f[1] as Vector3) * (sgn * 1.66) + Vector3.UP * 0.6)
-				radii.append(0.028)
-			DD._sweep(DD._st(k, "gilt"), pts, radii, 6, GOLD)
-		else:
+		# a few brimstone lumps on the bank top (heaven: none)
+		if not holy:
 			for b in 3:
 				var t := (b + 0.5) / 3.0 + rng.randf_range(-0.12, 0.12)
 				var i := clampi(int(round(t * n)), 1, n - 1)
@@ -427,6 +420,11 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 		var at := Vector3(0, LAVA_Y + 0.9, 0) if not corner else O + Vector3(cos(PI * 0.25), 0, sin(PI * 0.25)) * HALF + Vector3.UP * (LAVA_Y + 0.9)
 		lights.append({"at": at, "color": Color(1.0, 0.42, 0.14), "energy": P["light"], "range": 4.2})
 	var mesh := _commit(k, look, low)
+	if holy:
+		var cloud: ArrayMesh = load("res://scripts/finish2_b19_cloud.gd").banks(corner, PROF, HALF, SEC)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cloud.surface_get_arrays(0))
+		mesh.surface_set_material(mesh.get_surface_count() - 1, cloud.surface_get_material(0))
+		mesh.surface_set_name(mesh.get_surface_count() - 1, "cloud")
 	var lava := _commit(lk, look, low)
 	var box := mesh.get_aabb()
 	var sz := Vector3(SEC, box.end.y, SEC) if not corner else Vector3(SEC, box.end.y, SEC)
