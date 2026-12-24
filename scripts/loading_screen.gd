@@ -42,6 +42,9 @@ const DAWN_STEP := 0.07       # ...one frame counting for this much of it at mos
 const DAWN_END := 0.5         # ...except what is left of it once the game is ready, which waits for nothing
 const NIGHT := 1.5            # a load that is over sooner than this has no sunrise: it fades away as it is
 const FADE := 0.5             # (seconds) how long it takes to fade away
+# It starts to fade once the game runs smoothly: a stall halfway would leave the menu showing through it like a ghost.
+const CALM := 0.05            # (seconds) three frames in a row no longer than this...
+const CALM_WAIT := 0.4        # ...or this much waiting
 
 # The first frame needs the night only. These two are read by a thread meanwhile (0.04 s each), and no lamp is lit before.
 const LATER := {"lamps": "res://assets/splash/splash_lamps.png", "day": "res://assets/splash/splash_bg.png"}
@@ -108,6 +111,8 @@ var _dawn := 0.0      # 0 night .. 1 day
 var _left := 0.0      # how much of the sunrise there was left when the game was ready
 var _closing := false
 var _fade := 0.0
+var _calm := 0        # how many frames in a row were short
+var _waited := 0.0
 
 
 func _ready() -> void:
@@ -229,8 +234,11 @@ func _process(delta: float) -> void:
 	_bar.queue_redraw()
 	_lamps(d)
 	_sunrise(minf(delta, DAWN_STEP), goal)
+	_calm = _calm + 1 if delta <= CALM else 0
 	if _closing and (_left <= 0.0 or _dawn >= 1.0):
-		_fade += d / FADE
+		_waited += delta
+		if _fade > 0.0 or _calm >= 3 or _waited >= CALM_WAIT:
+			_fade += minf(delta, DAWN_STEP) / FADE
 		if _fade >= 1.0:
 			set_process(false)
 			gone.emit()

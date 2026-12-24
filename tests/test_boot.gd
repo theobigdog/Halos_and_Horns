@@ -181,6 +181,24 @@ func _soon_over() -> void:
 	check(frames - 24 <= 35, "...and the screen just fades (%d frames)" % (frames - 24))
 	await process_frame
 
+	s = await _made()
+	s.finish()
+	for i in 3:
+		s._process(0.1)
+	check(s._back.modulate.a == 1.0, "it doesn't begin to fade while frames are long")
+	for i in 5:
+		s._process(1.0 / 60.0)
+	check(s._back.modulate.a < 1.0, "...but as soon as they are short again")
+	s.queue_free()
+	s = await _made()
+	s.finish()
+	for i in 20:
+		s._process(0.1)
+		if s.is_queued_for_deletion():
+			break
+	check(s.is_queued_for_deletion(), "...or after a moment, on a PC where they never are")
+	await process_frame
+
 
 func _boot() -> void:
 	check(ProjectSettings.get_setting("application/run/main_scene") == "res://boot.tscn", "the game starts with boot.tscn")
