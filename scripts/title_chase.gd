@@ -33,6 +33,7 @@ const Effects = preload("res://scripts/effects.gd")
 const Fire = preload("res://scripts/fire.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Stage = preload("res://scripts/title_stage.gd")
+const OpenWings = preload("res://scripts/open_wings.gd")
 
 const EVERY := Vector2(45.0, 90.0)   # seconds from one run's start to the next
 const FIRST_AT := 14.0               # the first, after the menu shows
@@ -57,6 +58,10 @@ const A_FLINCH := 5.62
 const A_THROW := HIT - BLESS_FLIGHT - RELEASE
 const A_CHEER := 9.0
 const A_CHEER_END := 10.7
+# What she does over him once he is down: the arms-up "Cheer". true: she spreads her wings instead, as the angel standing
+# in front does since Dec 23 (open_wings.gd), quicker, so she is still at the Den in time.
+static var spread_wings := false
+const WINGS_RATE := 2.35
 
 var main: Node
 var angel: Node3D
@@ -78,6 +83,7 @@ var _geo := {}                       # body -> its GeometryInstance3Ds (for the 
 var _alpha := {}                     # body -> the alpha last set
 var _warm := 0                       # 0 not yet, 1..n warming up out of sight, -1 done
 var _fire_at := Vector3.ZERO
+var _cheer_end := A_CHEER + OpenWings.LENGTH / WINGS_RATE if spread_wings else A_CHEER_END
 
 
 func _init(m: Node = null) -> void:
@@ -169,7 +175,7 @@ func _build_tracks() -> void:
 		[6.1, a_stop, ZERO],
 		[6.75, _v(-2.1, -0.25), null],               # round the fire on the near side
 		[7.35, a_throw, ZERO],
-		[A_CHEER_END, a_throw, ZERO],
+		[_cheer_end, a_throw, ZERO],
 		[11.9, _v(0.0, -3.6), ZERO],                # up to him as he gets up...
 		[12.15, _v(0.0, -3.6), ZERO],
 		[12.8, _v(2.2, -5.3), null],                # ...and after him
@@ -266,6 +272,8 @@ func _process(delta: float) -> void:
 	if _warm >= 0 and _built(angel) and _built(demon):
 		_warm_up()
 		return
+	if spread_wings and _built(angel):
+		OpenWings.prepare(angel)
 	if not _menu_up():
 		if _running:
 			_stop()
@@ -321,7 +329,9 @@ func _start() -> void:
 		[D_GLOAT, func(): _move(demon, "Cheer", 0.95, 0.25)],
 		[A_THROW + RELEASE, _bless],
 		[HIT, _pelted],
-		[A_CHEER, func(): _move(angel, "Cheer", 1.62, 0.2)],
+		[A_CHEER, func():
+			if not (spread_wings and OpenWings.play(angel, WINGS_RATE)):
+				_move(angel, "Cheer", 1.62, 0.2)],
 		[LAND, func():   # (a puff of dust under his back, where Death_A has laid him)
 			var sk := _skeleton(demon)
 			Effects.dust(self, demon.position + (sk.global_basis * Vector3(0, 0, -0.75) if sk else Vector3.ZERO), 0.7, 12)],
@@ -478,7 +488,7 @@ func _want_d(vel: Vector3) -> Vector3:
 
 
 func _want_a(vel: Vector3) -> Vector3:
-	if (_pt >= 5.1 and _pt < 6.2) or (_pt >= 7.1 and _pt < A_CHEER_END):
+	if (_pt >= 5.1 and _pt < 6.2) or (_pt >= 7.1 and _pt < _cheer_end):
 		return demon.position - angel.position
 	return vel
 
