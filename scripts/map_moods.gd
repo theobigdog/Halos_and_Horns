@@ -12,8 +12,15 @@ const MOODS := {
 	"harvest_moon": {"time": "night", "weather": "fog",
 		"look": {"sun_rot": -42.0, "sun_color": Color(0.5, 0.72, 1.0), "sun_energy": 0.85, "fill": 0.2, "fill_color": Color(0.36, 0.62, 0.8),
 			"top": Color(0.012, 0.035, 0.085), "mid": Color(0.03, 0.09, 0.15), "horizon": Color(0.075, 0.19, 0.25), "ground": Color(0.03, 0.05, 0.06),
-			"cloud": Color(0.1, 0.19, 0.27), "ambient": 0.95, "fog": Color(0.07, 0.165, 0.22), "exposure": 1.2, "mist": Color(0.72, 0.92, 1.0)},
-		"sky": {"clouds": 0.55, "overcast": 0.12, "sun": 1.0, "fog": 4.6}},
+			"cloud": Color(0.1, 0.19, 0.27), "ambient": 0.95, "fog": Color(0.07, 0.165, 0.22), "exposure": 1.2, "mist": Color(0.72, 0.92, 1.0), "stars": 0.35},
+		"sky": {"clouds": 0.75, "overcast": 0.25, "sun": 1.0, "fog": 5.0}},
+	# The Undercroft: no sky at all, only fire. The shadows are a cold violet against it (it is the sky's colors that light them), and
+	# there is next to no haze, whatever the time and the weather are up in the castle.
+	"undercroft": {"time": "any", "weather": "any",
+		"look": {"sun_rot": -62.0, "sun_color": Color(0.7, 0.75, 1.0), "sun_energy": 0.0, "fill": 0.12, "fill_color": Color(0.6, 0.64, 1.0),
+			"top": Color(0.085, 0.082, 0.14), "mid": Color(0.092, 0.084, 0.135), "horizon": Color(0.1, 0.085, 0.125), "ground": Color(0.06, 0.05, 0.075),
+			"cloud": Color(0.09, 0.08, 0.13), "ambient": 1.0, "fog": Color(0.045, 0.037, 0.055), "exposure": 1.1, "mist": Color(1.0, 0.85, 0.75), "stars": 0.0},
+		"sky": {"clouds": 0.0, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
 }
 
 
@@ -31,9 +38,9 @@ static func look(mood: String, time: String, cycle: float, t: Dictionary) -> Dic
 	return o
 
 
-static func sky(mood: String, weather: String, w: Dictionary) -> Dictionary:
+static func sky(mood: String, time: String, cycle: float, weather: String, w: Dictionary) -> Dictionary:
 	var m: Dictionary = MOODS.get(mood, {})
-	if m.is_empty() or not m["weather"] in [weather, "any"]:
+	if m.is_empty() or cycle > 0.0 or not m["time"] in [time, "any"] or not m["weather"] in [weather, "any"]:
 		return w
 	var o := w.duplicate()
 	o.merge(m["sky"], true)

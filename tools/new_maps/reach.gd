@@ -1,5 +1,5 @@
 # Feels out where players can stand and walk on a map (headless, about 20 s), for reach.py, which says what is wrong with it: closed
-# pockets, places with one way in, spots a demon gets to and an angel can't come near. Hedges count as solid.
+# pockets, places with one way in, spots a demon gets to and an angel can't come near. Hedges count as solid, doors as open.
 #   godot --headless --path . -s res://tools/new_maps/reach.gd -- --map=res://tools/previews/undercroft.json
 # then: python tools/new_maps/reach.py tools/previews/undercroft
 # Writes <map>.reach: five floats for each spot of floor: x, z, y, free height above it, who fits (1 angel, 2 demon, 4 demon crouched,
@@ -40,6 +40,8 @@ func _go() -> void:
 			main.world_root.add_child(body)
 			body.position = MapData.vec(p["pos"]) + Vector3(0, box.size.y * 0.5, 0)
 			body.rotation_degrees = MapData.vec(p.get("rot", [0, 0, 0]))
+	for leaf: Node in main.world_root.find_children("Leaf*", "StaticBody3D", true, false):   # (doors open: E)
+		leaf.collision_layer = 0
 	for i in 4:
 		await physics_frame
 	var space: PhysicsDirectSpaceState3D = main.world_root.get_world_3d().direct_space_state

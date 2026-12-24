@@ -2,6 +2,8 @@
 #   tools\render_hidden.ps1 -s res://tools/new_maps/view.gd '--' --map=res://tools/previews/cloud_nine.json --out=cloud_nine '--shots=above;top;door:0,1.7,30>0,3,0@72'
 # A shot is above (from the south-east, all of it), top (straight down, a plan), or name:eye>target@field of view. Changes go after a "|":
 # door:0,1.7,30>0,3,0@72|low|night|fog. --cut=3.5 leaves out every piece that stands higher than that (to see into rooms).
+# name~x,y,z,yaw,pitch@a (or @d) is the view of an angel (a demon) standing there, through the game's own camera behind them.
+# ...|ssao_enabled=false: any setting of the Environment (it stays that way for the shots after it).
 # Writes tools/previews/<out>_<shot>.png.
 # --measure draws at 1920 x 1080 and prints, instead of a picture, what each shot costs: the graphics card's time a frame, draws, triangles.
 # --walk=x,z,x,z;... leaves the footprints of somebody who walked that way (a snowy map).
@@ -81,6 +83,10 @@ func _go() -> void:
 			cam.position = Vector3(0, half * 2.6, 0)
 			cam.rotation = Vector3(-PI * 0.5, 0, 0)
 			cam.fov = rad_to_deg(2.0 * atan(half * 1.04 / (half * 2.6)))
+		elif "~" in mods[0]:
+			for f in 3:
+				await physics_frame
+			_behind(mods[0].get_slice("~", 1), world)
 		else:
 			var spec := mods[0].get_slice(":", 1)
 			_look(_v(spec.get_slice(">", 0)), _v(spec.get_slice(">", 1).get_slice("@", 0)), float(spec.get_slice("@", 1)) if "@" in spec else 72.0)
@@ -89,6 +95,9 @@ func _go() -> void:
 		graphics.set_time_of_day(time)
 		graphics.set_weather(weather)
 		graphics.apply(0 if "low" in mods or args.has("low") else 1 if "medium" in mods else 2)
+		for mod: String in mods.slice(1):
+			if "=" in mod:
+				graphics.env.set(mod.get_slice("=", 0), str_to_var(mod.get_slice("=", 1)))
 		cam.current = true
 		for f in 45:   # (fog, exposure and shadows settle)
 			await process_frame
@@ -154,6 +163,38 @@ func _parts(world: Node, graphics: Node) -> void:
 			env.set(what, false)
 			await _measure("no " + what)
 			env.set(what, true)
+
+
+# As the game's own camera behind somebody has it (player.gd _apply_camera, _update_boom, _roof_low: held off walls, and down under a low roof).
+func _behind(spec: String, world: Node) -> void:
+	const PL := preload("res://scripts/player.gd")
+	var v := spec.get_slice("@", 0).split_floats(",")
+	var tall := 1.12 if spec.ends_with("d") else 1.7
+	var at := Vector3(v[0], v[1], v[2])
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	var up := tall + PL.CAMERA_ABOVE_HEAD
+	var roof := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * tall * 0.5, at + Vector3.UP * (up + PL.ROOF_GAP), 1))
+	if not roof.is_empty():
+		up = maxf(roof["position"].y - at.y - PL.ROOF_GAP, tall * 0.5)
+	cam.rotation = Vector3(deg_to_rad(v[4]), deg_to_rad(v[3]), 0)
+	var q := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = PL.BOOM_BALL
+	q.shape = ball
+	q.transform.origin = at + Vector3.UP * up
+	q.motion = cam.basis.z * PL.THIRD_PERSON_DISTANCE
+	q.collision_mask = 1
+	var r := space.cast_motion(q)
+	cam.position = q.transform.origin + q.motion * r[0]
+	cam.fov = 75.0
+	var who := MeshInstance3D.new()   # (somebody to see over)
+	var body := CapsuleMesh.new()
+	body.height = tall
+	body.radius = 0.23 if tall < 1.5 else 0.33
+	who.mesh = body
+	who.position = at + Vector3.UP * tall * 0.5
+	world.add_child(who)
+	print("behind somebody at %.1v: %.2f m back, %.2f m up" % [at, PL.THIRD_PERSON_DISTANCE * r[0], up])
 
 
 func _look(eye: Vector3, at: Vector3, fov: float) -> void:

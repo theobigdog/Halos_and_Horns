@@ -1380,7 +1380,7 @@ void autumn_top(vec2 p, out vec3 c, out float h) {
 	grass_top(p, c, h);
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
 	float dry = smoothstep(0.3, 0.68, fbm(p * 0.22 + 31.0));
-	c = mix(lin(vec3(0.33, 0.37, 0.17)), lin(vec3(0.56, 0.45, 0.22)), dry) * (0.5 + 3.4 * l);
+	c = mix(lin(vec3(0.43, 0.36, 0.18)), lin(vec3(0.63, 0.45, 0.22)), dry) * (0.5 + 3.4 * l);
 	c = mix(c, lin(vec3(0.27, 0.2, 0.13)), smoothstep(0.62, 0.8, fbm(p * 0.5 + 77.0)) * 0.6);     // damp, bare places
 	float px = px_m(p);
 	float near = 1.0 - smoothstep(0.02, 0.05, px);        // (further off than that: their own average)

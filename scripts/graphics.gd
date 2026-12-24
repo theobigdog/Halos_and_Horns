@@ -397,7 +397,7 @@ func _sky_weather() -> Dictionary:
 	if snowed and weather == "snow":
 		return SnowedLook.sky(w)
 	if mood != "" and not scenery_ash:
-		return MapMoods.sky(mood, weather, w)
+		return MapMoods.sky(mood, time_of_day, day_cycle, weather, w)
 	if not scenery_ash:
 		return w
 	w = w.duplicate()
