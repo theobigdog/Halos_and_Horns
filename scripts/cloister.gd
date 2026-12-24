@@ -322,12 +322,11 @@ static func _walk(b, HB, s: int, pl: Dictionary) -> void:
 	# the ceiling: boards painted deep blue (gilt stars on them: dress()), cream beams across at every pair of columns
 	# and the corners, a long beam down the middle (its top a little up into the boards)
 	var cu := OI + 0.02 if long else w - 0.02
-	_sb(b, HB.PLANKS, s, -cu, cu, w - 0.02, OI + 0.02, CEIL, CEIL + 0.06, pl["ceil"])
-	var beam: Color = pl["beam"]
+	_scb(b, s, -cu, cu, w - 0.02, OI + 0.02, CEIL, CEIL + 0.06)   # (what you see of it all: finish2_b9.gd)
 	for u: float in _beam_us():
-		_sb(b, HB.TIMBER, s, u - 0.08, u + 0.08, w - 0.02, OI + 0.02, CEIL - 0.2, CEIL, beam)
+		_scb(b, s, u - 0.08, u + 0.08, w - 0.02, OI + 0.02, CEIL - 0.2, CEIL)
 	var lu := OI + 0.01 if long else LONG_D - 0.08
-	_sb(b, HB.TIMBER, s, -lu, lu, LONG_D - 0.07, LONG_D + 0.07, CEIL - 0.17, CEIL + 0.01, beam.darkened(0.04))
+	_scb(b, s, -lu, lu, LONG_D - 0.07, LONG_D + 0.07, CEIL - 0.17, CEIL + 0.01)
 	# the bench (broken at the gate and the chapter room's door)
 	var bu := [[-OI + 0.55, OI - 0.55]] if long else [[-AC + 0.4, AC - 0.4]]
 	if s == 0 or s == 2:

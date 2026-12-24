@@ -347,7 +347,6 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 			_baskets(k, look, Vector3(bk.x, FLOOR, bk.y))
 		_chains(k, kd)
 		_heaven(k, kd)
-		_lamps(k)
 		_outside(k, look)
 		_outside_heaven(kd)
 		# haloes for sale on velvet boards behind the checkout, under the high shelves between their brackets (Ted,
@@ -1000,22 +999,9 @@ static func _outside_heaven(kd: Dictionary) -> void:
 			_wing(g, c + Vector3(wx * 0.085, -0.05, 0.0), wx, 0.25, Vector3.RIGHT, Vector3.UP, Vector3.BACK, gc, false, false)
 
 
-# Pendant lamps: an ivory enamel shade on a cord, a gilt ring round its rim, a bulb under it.
-static func _ring(c: Vector3, r: float) -> Array:
-	var out := []
-	for i in 21:
-		var a := TAU * i / 20.0
-		out.append(c + Vector3(cos(a) * r, 0, sin(a) * r))
-	return out
-
-
-static func _lamps(k: Dictionary) -> void:
-	var gloss := K.s(k, "gloss")
-	for at: Vector3 in [Vector3(STANDS[0].x, 3.45, SKY_ROSE.z), Vector3(STANDS[1].x, 3.45, SKY_ROSE.z), Vector3(-0.1, 3.45, -2.3), Vector3(3.2, 3.45, 0.8)]:
-		DK.tube(K.s(k, "iron"), [at, Vector3(at.x, H - 0.25, at.z)], 0.006, Color(0.1, 0.1, 0.1), 5)
-		K.shade(gloss, at, 0.04, 0.23, 0.26, Color(0.93, 0.9, 0.82), Color(0.99, 0.97, 0.92))
-		P.tube(K.s(k, "gilt"), _ring(at + Vector3(0, -0.262, 0), 0.232), 0.008, GOLD, 5)
-		P.blob(K.s(k, "bulb"), at + Vector3(0, -0.26, 0), Vector3(0.045, 0.06, 0.045), Color(1, 0.9, 0.7))
+# Where the hanging lamps hang, 4 mm under their shades' tops (finish2_b9.gd draws them, and the goosenecks' shades outside).
+static func lamp_spots() -> Array:
+	return [Vector3(STANDS[0].x, 3.45, SKY_ROSE.z), Vector3(STANDS[1].x, 3.45, SKY_ROSE.z), Vector3(-0.1, 3.45, -2.3), Vector3(3.2, 3.45, 0.8)]
 
 
 # Outside: gutters and downpipes, gooseneck lamps over the name board, a meter box, a lamp over the back door.
@@ -1039,8 +1025,6 @@ static func _outside(k: Dictionary, look: int) -> void:
 		var base := Vector3(x, 4.17, hd + 0.17)
 		P.hbox(iron, base, Vector3(0.1, 0.12, 0.02), Color(0.12, 0.2, 0.16))
 		DK.tube(iron, [base, base + Vector3(0, 0.12, 0.1), base + Vector3(0, 0.08, 0.36), base + Vector3(0, -0.02, 0.44)], 0.014, Color(0.12, 0.2, 0.16), 6)
-		P.into(gloss, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(28.0)), base + Vector3(0, -0.04, 0.46)), func(t: SurfaceTool) -> void:
-			K.shade(t, Vector3.ZERO, 0.03, 0.14, 0.13, Color(0.12, 0.2, 0.16), Color(0.95, 0.94, 0.88)))
 	# a meter box on the right wall
 	P.hbox(gloss, Vector3(hw + 0.07, 1.5, 1.6), Vector3(0.12, 0.5, 0.36), Color(0.6, 0.62, 0.6))
 	P.lathe(K.s(k, "glass"), [[0.0, 0.0, Color.WHITE], [0.08, 0.0], [0.08, 0.04], [0.0, 0.06]], Vector3(hw + 0.13, 1.55, 1.6), 12)

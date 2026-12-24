@@ -100,7 +100,7 @@ static func fridge(k: Dictionary, w: float, doors: int) -> void:
 	# feet
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			P.lathe(st, [[0.0, 0.0, SS_D], [0.025, 0.0], [0.02, 0.02], [0.02, 0.06], [0.0, 0.06]], Vector3(sx * (w * 0.5 - 0.06), 0, sz * (hz - 0.08)), 10)
+			P.lathe(st, [[0.025, 0.0, SS_D], [0.02, 0.02], [0.02, 0.062]], Vector3(sx * (w * 0.5 - 0.06), 0, sz * (hz - 0.08)), 10)
 
 
 # ---------------------------------------------------------------- sinks
@@ -302,8 +302,8 @@ static func range_(k: Dictionary) -> void:
 	P.hbox(st, Vector3(0, top + 0.28, -d * 0.5 + 0.03), Vector3(w, 0.56, 0.06), SS)
 	P.hbox(st, Vector3(0, top + 0.56, -d * 0.5 + 0.132), Vector3(w + 0.008, 0.025, 0.256), SS.lightened(0.03))   # (4 mm past the backguard's sides and off its back: no faces in one plane)
 	for sx: float in [-1.0, 1.0]:
-		P.lathe(st, [[0.0, 0.0, SS_D], [0.028, 0.0], [0.028, 0.03, SS], [0.024, 0.04], [0.024, 0.15], [0.0, 0.15]], Vector3(sx * (w * 0.5 - 0.06), 0, d * 0.5 - 0.08), 10)
-		P.lathe(st, [[0.0, 0.0, SS_D], [0.028, 0.0], [0.028, 0.03, SS], [0.024, 0.04], [0.024, 0.15], [0.0, 0.15]], Vector3(sx * (w * 0.5 - 0.06), 0, -d * 0.5 + 0.08), 10)
+		P.lathe(st, [[0.028, 0.0, SS_D], [0.028, 0.03, SS], [0.024, 0.04], [0.024, 0.152]], Vector3(sx * (w * 0.5 - 0.06), 0, d * 0.5 - 0.08), 10)
+		P.lathe(st, [[0.028, 0.0, SS_D], [0.028, 0.03, SS], [0.024, 0.04], [0.024, 0.152]], Vector3(sx * (w * 0.5 - 0.06), 0, -d * 0.5 + 0.08), 10)
 
 
 # A box canopy hood over the range (its back at z = -0.5, its bottom edge at y = 0): straight sides and front with a
@@ -394,9 +394,9 @@ static func rolling_rack(k: Dictionary, pans: Array) -> void:
 		for sz: float in [-1.0, 1.0]:
 			var p := Vector3(sx * (hx - 0.0125), 0, sz * (hz - 0.0125))
 			P.hbox(st, Vector3(p.x, (y0 + y1) * 0.5, p.z), Vector3(0.025, y1 - y0, 0.025), SS)
-			P.lathe(st, [[0.0, y0 - 0.01, SS_D], [0.022, y0 - 0.01], [0.022, y0]], Vector3(p.x, 0, p.z), 8)
+			P.lathe(st, [[0.022, y0 - 0.01, SS_D], [0.022, y0]], Vector3(p.x, 0, p.z), 8)
 			P.into(st, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(p.x, 0.045, p.z)), func(t: SurfaceTool) -> void:
-				P.lathe(t, [[0.0, -0.012, DARK], [0.045, -0.012], [0.046, 0.0], [0.045, 0.012], [0.0, 0.012]], Vector3.ZERO, 10))
+				P.lathe(t, [[0.0, -0.012, DARK], [0.0455, -0.012], [0.0455, 0.012], [0.0, 0.012]], Vector3.ZERO, 10))
 			P.hbox(st, Vector3(p.x, 0.085, p.z), Vector3(0.03, 0.03, 0.05), SS_D)
 	for y: float in [y0 + 0.02, y1 - 0.015]:
 		for sx: float in [-1.0, 1.0]:
@@ -447,7 +447,7 @@ static func bin(k: Dictionary) -> void:
 		for sz: float in [-1.0, 1.0]:
 			var p := Vector3(sx * (hx - 0.06), 0, sz * 0.27)
 			P.into(pt, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), p + Vector3(0, 0.04, 0)), func(t: SurfaceTool) -> void:
-				P.lathe(t, [[0.0, -0.012, Color(0.25, 0.26, 0.28)], [0.04, -0.012], [0.041, 0.0], [0.04, 0.012], [0.0, 0.012]], Vector3.ZERO, 10))
+				P.lathe(t, [[0.0, -0.012, Color(0.25, 0.26, 0.28)], [0.0405, -0.012], [0.0405, 0.012], [0.0, 0.012]], Vector3.ZERO, 10))
 			P.hbox(pt, p + Vector3(0, 0.085, 0), Vector3(0.03, 0.03, 0.05), Color(0.55, 0.56, 0.58))
 
 
@@ -680,7 +680,7 @@ static func proofer(k: Dictionary) -> void:
 			var p := Vector3(sx * (hx - 0.07), 0, sz * (hz - 0.07))
 			P.hbox(ch, p + Vector3(0, 0.1, 0), Vector3(0.05, 0.03, 0.05), SS_D)
 			P.into(ch, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), p + Vector3(0, 0.04, 0)), func(tt: SurfaceTool) -> void:
-				P.lathe(tt, [[0.0, -0.014, DARK], [0.04, -0.014], [0.041, 0.0], [0.04, 0.014], [0.0, 0.014]], Vector3.ZERO, 10))
+				P.lathe(tt, [[0.0, -0.014, DARK], [0.0405, -0.014], [0.0405, 0.014], [0.0, 0.014]], Vector3.ZERO, 10))
 
 
 # What the proofer holds, and the pane in its door (display_goods.gd's buckets; xf: where the proofer stands): nine balls
@@ -701,7 +701,7 @@ static func proofer_goods(k: Dictionary, xf: Transform3D) -> void:
 # A coved skirting from a to b (on the floor, against a wall whose face is there, the room toward `n`): the
 # sanitary cove a commercial kitchen has (a quarter round from the floor up into the wall, a straight face over it,
 # a rounded top), so nothing gathers in the corner. `ends`: close off its ends (where it stops at a door).
-static func cove(st: SurfaceTool, a: Vector3, b: Vector3, n: Vector3, col: Color, ends := true, r := 0.07, top := 0.14, t := 0.012) -> void:
+static func cove(st: SurfaceTool, a: Vector3, b: Vector3, n: Vector3, col: Color, ends := true, r := 0.07, top := 0.14, t := 0.012, hidden: Array = []) -> void:
 	var prof := []   # (out from the wall, up)
 	for i in 5:
 		var ph := PI * 1.5 - PI * 0.5 * i / 4.0
@@ -726,6 +726,8 @@ static func cove(st: SurfaceTool, a: Vector3, b: Vector3, n: Vector3, col: Color
 	if ends:
 		var along := (b - a).normalized()
 		for e: Array in [[a, -along], [b, along]]:
+			if e[0] in hidden:   # (an end in a room's corner: against the wall)
+				continue
 			P.grp(st)
 			for i in prof.size() - 1:
 				CP._tri(st, e[0], pt.call(e[0], prof[i]), pt.call(e[0], prof[i + 1]), col.darkened(0.05), e[1])

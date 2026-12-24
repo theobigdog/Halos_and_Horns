@@ -165,6 +165,7 @@ static func _materials() -> Array:
 	mats.append(load("res://scripts/refined_village_a.gd")._mat("coal"))   # (the smithy's coal bed: Dec 13)
 	mats.append(load("res://scripts/house_townhouse.gd")._fire_mat())   # (the townhouse fires: Dec 13)
 	mats.append_array(load("res://scripts/volley_net.gd").materials())   # (volleyball nets and their courts: Dec 22)
+	mats.append_array(load("res://scripts/finish2_b9.gd").materials())   # (upper walls, ceilings, hanging lamps: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").thatch())   # (the straw roofs: Dec 24)
 	mats.append(load("res://scripts/finish2_b12.gd").dump_material())   # (the open dumpster: Dec 24)
 	mats.append_array(load("res://scripts/finish2_b12s.gd").materials())   # (the backs of the shops: Dec 24)
@@ -258,6 +259,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/disco.gd",
 	"res://scripts/flame_fx.gd",
 	"res://scripts/finish2_b19.gd",
+	"res://scripts/finish2_b9.gd",
 	"res://scripts/finish2_b19_built.gd",
 	"res://scripts/finish2_b19_weather.gd",
 	"res://scripts/finish2_b19_cloud.gd",

@@ -14,6 +14,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const B9 = preload("res://scripts/finish2_b9.gd")   # (ceilings, cornices, lamps: Dec 24)
 const Fine = preload("res://scripts/finish2_b15.gd")
 
 const W := 8.0
@@ -90,14 +91,14 @@ static func build(b, look: int, HB) -> void:
 		K.window_collide(b, W, D, w)
 		_lintel(b, HB, w, stone)
 	# the ceiling under the roof, the roof, the stacks
-	b.ab(HB.PLASTER, Vector3(-hw + T, H - 0.25, -hd + T), Vector3(hw - T, H - 0.05, hd - T), Color("#f2ede2"))
+	b.ab(B9.CEIL_UP, Vector3(-hw + T, H - 0.25, -hd + T), Vector3(hw - T, H - 0.05, hd - T), Color("#f2ede2"))
 	_roof(b, look, HB)
 	# floors: boards on the ground; upstairs boards over a plaster ceiling, a hole for the stair
 	b.ab(K.LINO, Vector3(-hw + T, 0.0, -hd + T), Vector3(hw - T, FLOOR, hd - T), Color("#b07c4c"))
 	var s := _stair()
 	var ztop: float = s["ztop"]
 	for r: Array in [[SX1, -hd + T, hw - T, hd - T], [SX0, -hd + T, SX1, ztop]]:
-		b.ab(HB.PLASTER, Vector3(r[0], F2 - 0.25, r[1]), Vector3(r[2], F2 - 0.03, r[3]), Color("#f2ede2"))
+		b.ab(B9.CEIL_DOWN, Vector3(r[0], F2 - 0.25, r[1]), Vector3(r[2], F2 - 0.03, r[3]), Color("#f2ede2"))
 		b.ab(K.LINO, Vector3(r[0], F2 - 0.03, r[1]), Vector3(r[2], F2, r[3]), Color("#a8764a"))
 	_stairs(b, look, HB)
 	_inside(b, look, HB, o1)
@@ -216,7 +217,7 @@ static func _inside(b, look: int, HB, o1: Dictionary) -> void:
 	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 0.95, K.bands(o1, 0.1, dk, -1, DK, 2), trim.darkened(0.06), trim, null, false, 0.036, false)
 	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 0.95, 1.006, K.bands(o1, 0.12, dk, -1, DK, 3, 0.14, 0.95), trim, trim, null, false, 0.04, false)   # (its top clear of the window stools', 1.016)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.18, K.bands(o1, 0.14, dk, -1, DK, 4), Color("#4a3426"), trim, null, false, 0.065, false)
-	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, y1 - 0.16, y1 - 0.004, {}, trim, trim, null, false, 0.07, false)
+	# (the cornices are finish2_b9.gd's)
 	_breast(b, HB, FLOOR, y1, Color("#d8d0c0"))
 	_breast(b, HB, FLOOR, y1, Color("#d8d0c0"), BREAST_L, FIRE_Z[1])
 	# an alcove cupboard beside the breast: doors below, open shelves above (empty: maps stock them)
@@ -244,7 +245,6 @@ static func _upstairs(b, look: int, HB) -> void:
 	var y0 := F2 - 0.26
 	var y1 := H - 0.25
 	b.shell(K.PAPER, W - T * 2.0 + 0.024, D - T * 2.0 + 0.024, y0, y1 - 0.01, MS._wider(o2, 0.06), paper, trim, null, false, 0.03, false)
-	b.shell(MS.PAINT, W - T * 2.0 + 0.04, D - T * 2.0 + 0.04, y1 - 0.14, y1 - 0.004, {}, trim, trim, null, false, 0.07, false)
 	# skirtings, round the floor (not over the stairwell)
 	var s := _stair()
 	var ztop: float = s["ztop"]
@@ -386,14 +386,10 @@ static func dress(root: Node3D, look: int) -> void:
 			_grate(k, null, FLOOR, -1.0, FIRE_Z[1])
 		var hw := W * 0.5
 		var hd := D * 0.5
-		# ceiling roses and pendants, pictures
-		var gloss := K.s(k, "gloss")
+		# ceiling roses, pictures (the lamps are finish2_b9.gd's)
 		for at: Vector3 in ROSES:
 			if K.shut_all:
 				P.lathe(K.s(k, "paint"), [[0.0, -0.03, trim], [0.2, -0.012], [0.26, 0.0], [0.0, 0.0]], at, 18)
-			DK.tube(K.s(k, "iron"), [at, at + Vector3(0, -0.55, 0)], 0.006, Color(0.1, 0.1, 0.1), 4)
-			K.shade(gloss, at + Vector3(0, -0.55, 0), 0.03, 0.17, 0.2, Color("#e8dcc0"), Color(0.97, 0.95, 0.9))
-			P.blob(K.s(k, "bulb"), at + Vector3(0, -0.74, 0), Vector3(0.04, 0.05, 0.04), Color(1, 0.9, 0.7))
 		# (the townhouse's own designs and frames, dealt by look: HouseKit.ART_POOLS)
 		K.hang(k, "townhouse", look, 0, Vector3(-1.4, 1.75, -hd + T + 0.05), Vector3.BACK, 0.7, 0.5)
 		K.hang(k, "townhouse", look, 1, Vector3(-1.6, 1.75, hd - T - 0.05), Vector3.FORWARD, 0.5, 0.6)

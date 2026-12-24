@@ -30,6 +30,7 @@ const DOOR := [-1.3, 1.7, 2.65]
 # [side, u, width, bottom, top, state]: 0 shut, 1 wide open, 2 ajar
 const WINDOWS := [["front", 1.6, 1.3, 1.0, 2.2, 0], ["back", 0.0, 1.4, 1.0, 2.2, 1], ["left", 0.0, 1.2, 1.0, 2.2, 1],
 		["right", 0.3, 1.2, 1.0, 2.2, 2]]
+const B9 = preload("res://scripts/finish2_b9.gd")   # (its plaster and the rail over it: Dec 24)
 const B12 = preload("res://scripts/finish2_b12.gd")   # (the thatch: its slopes, shader, ridge coat and loose straws)
 # the thatch: pitch, thickness, eave overhang, verge overhang, the half-hips' pitch, how far below the ridge they start
 const PITCH := 0.9
@@ -307,7 +308,7 @@ static func _inside(b, look: int, HB, op: Dictionary) -> void:
 	# linings: lime plaster, beadboard to the dado, a dado rail, a skirting; each runs 2 mm into the door's frame posts
 	# (which stand 5 cm proud of the plaster, prouder than any of them: Ted, Dec 7, note 5A)
 	var dk := [door(look)]
-	b.shell(HB.PLASTER, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.01, K.bands(op, 0.06, dk, -1, DK, 1), Color("#f2ead8"), trim, null, false, 0.012, false)
+	b.shell(B9.WALL, W - T * 2.0 + 0.012, D - T * 2.0 + 0.012, FLOOR + 0.01, H - 0.01, K.bands(op, 0.06, dk, -1, DK, 1), Color("#f2ead8"), trim, null, false, 0.012, false)
 	b.shell(K.BEAD, W - T * 2.0 + 0.03, D - T * 2.0 + 0.03, FLOOR - 0.02, 1.0, K.bands(op, 0.1, dk, -1, DK, 2), wall.lightened(0.3), trim, null, false, 0.036, false)
 	b.shell(MS.PAINT, W - T * 2.0, D - T * 2.0, 1.0, 1.06, K.bands(op, 0.12, dk, -1, DK, 3, 0.14), Color(SHUT[look]).darkened(0.2), trim, null, false, 0.05, false)
 	b.shell(MS.PAINT, W - T * 2.0 + 0.05, D - T * 2.0 + 0.05, FLOOR - 0.01, FLOOR + 0.13, K.bands(op, 0.14, dk, -1, DK, 4), WOOD_DARK, trim, null, false, 0.065, false)
