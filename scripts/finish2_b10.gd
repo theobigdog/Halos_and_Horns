@@ -12,7 +12,7 @@ const FK = preload("res://scripts/fine_kit.gd")
 const FS = preload("res://scripts/fine_shaders.gd")
 
 const BAGS := "~b10"
-const MODES := {}
+const MODES := {"b10_shell": 140, "b10_horn": 141}
 const KITCHEN := {"b10_china": "china", "b10_sheet": "steel"}   # (as the kitchens have them: bakery.gd)
 
 const IRON := Color(0.125, 0.125, 0.135, 1.0)
@@ -432,13 +432,13 @@ static func _cup(k: Dictionary, f: Transform3D, w: float, col: Color) -> void:
 
 
 # A straight bar handle between two posts, `long` along x (or up, if tall).
-static func _bar(k: Dictionary, f: Transform3D, long: float, r: float, off: float, col: Color, tall := false) -> void:
+static func _bar(k: Dictionary, f: Transform3D, long: float, r: float, off: float, col: Color, tall := false, sides := 8) -> void:
 	var b := SW._b(k, "x_steel")
 	var d := Vector3(0, 0, 1) if tall else Vector3(1, 0, 0)
 	var out := Vector3(0, off, 0)
-	SW._round(b, f, [out - d * long * 0.5, out + d * long * 0.5], r, 8, Color(col.r, col.g, col.b, 0.35), {"uv": 1, "ends": [2, 2]})
+	SW._round(b, f, [out - d * long * 0.5, out + d * long * 0.5], r, sides, Color(col.r, col.g, col.b, 0.35), {"uv": 1, "ends": [2, 2]})
 	for s: float in [-0.38, 0.38]:
-		SW._round(b, f, [d * long * s, d * long * s + Vector3(0, 0.003, 0), d * long * s + Vector3(0, 0.004, 0), d * long * s + out], [r * 1.5, r * 1.5, r * 0.75, r * 0.75], 7, Color(col.r, col.g, col.b, 0.5), {"uv": 1})
+		SW._round(b, f, [d * long * s, d * long * s + Vector3(0, 0.003, 0), d * long * s + Vector3(0, 0.004, 0), d * long * s + out], [r * 1.5, r * 1.5, r * 0.75, r * 0.75], sides - 1, Color(col.r, col.g, col.b, 0.5), {"uv": 1})
 
 
 # Louvres in a sunk opening, w by h, its frame standing `t` out: n slats leaning out and down.
@@ -462,6 +462,11 @@ static func _louvres(k: Dictionary, bucket: String, f: Transform3D, w: float, h:
 			for z: Array in [[pts[j], -half], [pts[j + 1], -half], [pts[j + 1], half], [pts[j], half]]:
 				q.append([(z[0][0] as Vector3) + Vector3(z[1], 0, 0), z[0][1], Color(col, 0.3 if j == 2 else 1.0) if j < 4 else Color(col.darkened(0.45), 1.0), Vector2(z[1], y)])
 			b.quad(f, q[0], q[1], q[2], q[3])
+
+
+# A hinge's barrel, `long` up a door's edge, its middle at f.
+static func _butt(k: Dictionary, f: Transform3D, long: float, col: Color) -> void:
+	SW._forge(SW._b(k, "x_steel"), f, [Vector3(0, 0, long * 0.5), Vector3(0, 0, -long * 0.5)], Vector2(0.0045, 0.0045), 0.0024, Color(col, 0.3), {"side": Vector3.RIGHT, "rub": 0.6})
 
 
 static func _screw(k: Dictionary, f: Transform3D, r: float, col: Color, turn := 0.4) -> void:
@@ -506,7 +511,7 @@ static func staff_side(k: Dictionary, z: float, c: Dictionary) -> void:
 		_panel(k, at, x1 - x0, 0.667 - g * 2.0, 0.026, 0.062, door, door.lightened(0.05), 0.31 + 0.2 * i)
 		var hinge := x0 if i == 0 else x1
 		for y: float in [0.4, 0.85]:
-			SW._round(SW._b(k, "x_steel"), f, [Vector3(-hinge, 0.028, -(y - 0.03)), Vector3(-hinge, 0.028, -(y + 0.03))], 0.0045, 7, Color(fit, 0.3), {"uv": 1, "ends": [2, 2]})
+			_butt(k, _to(f, -hinge, y, 0.028), 0.06, fit)
 		_knob(k, _to(f, -(x1 - 0.032 if i == 0 else x0 + 0.032), 0.7, 0.026), 0.0135, fit)
 	_bar(k, _to(f, 2.96, 0.905, 0.026), 0.36, 0.006, 0.045, fit)
 	_cloth(k, _to(f, 2.99, 0.905, 0.071), 0.2, 0.0075, Color(c["cloud"] as Color), Color(c["wains"] as Color) if not hell else Color("#8e2416"))
@@ -722,3 +727,293 @@ static func _run(b: SW.Bag, f: Transform3D, long: float, cuts: Array, y0: float,
 					var p := flat[t[i + j]]
 					c.append([Vector3(x, p.x, -p.y), Vector3(-1.0 if e == 0 else 1.0, 0, 0), Color(col, 1.0), p])
 				b.tri(f, c[0], c[1], c[2], seed)
+
+
+# ---------------------------------------------------------------- the laundromat
+
+# A horn along a bending path (computer_shop.gd horn()'s own, twice as fine), its colour running smoothly from root to tip.
+static func horn(k: Dictionary, base: Vector3, dir: Vector3, curl: Vector3, ln: float, r: float, tip: Color, root: Color, seed := 0.2) -> void:
+	var n := 15
+	var p := base - dir.normalized() * 0.01
+	var d := dir.normalized()
+	var pts := []
+	var radii := []
+	var al := []
+	for i in n + 1:
+		var f := float(i) / n
+		pts.append(p)
+		radii.append(maxf(r * pow(1.0 - f, 0.9) + 0.0035 * (1.0 - f), 0.0012))
+		al.append(f)
+		p += d * (ln / n)
+		d = (d + curl.normalized() * 0.096).normalized()
+	var b := SW._b(k, "b10_horn")
+	var from := b.v.size()
+	SW._round(b, Transform3D(), pts, radii, 10, Color.WHITE, {"alpha": al, "uv": 1, "ends": [0, 2], "seed": seed})
+	for i in range(from, b.v.size()):
+		var a := b.c[i].a
+		b.c[i] = Color(root.lerp(tip, smoothstep(0.02, 0.62, a)), a)
+
+
+# The folding counter's cabinet, facing -x: its front at x, from z0 to z1 and y0 to y1; the bare top over it is 4 cm deeper and
+# `t` thick. Three bays: two of a wide drawer over two doors, one of three drawers between them.
+static func fold_counter(k: Dictionary, x: float, deep: float, z0: float, z1: float, y0: float, y1: float, t: float, frame: Color, door: Color, metal: Color) -> void:
+	var f := _on(Vector3(x, 0, 0), Vector3.LEFT)
+	var m := (y0 + y1) * 0.5
+	var ze := (z0 + z1) * 0.5
+	# its body: a frame stands 1.6 cm before the box, the doors in it
+	SW._press(SW._b(k, "x_lacquer"), _to(_on(Vector3(x + deep, 0, 0), Vector3.LEFT), ze, m), SW._rect(z1 - z0, y1 - y0), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, deep - 0.0165, 0.0, 1.0, 0.0], [0.0, deep - 0.0165, 1.0, 1.0, 0.0]], frame, {"metres": true, "seed": 0.12, "cap": false})
+	SW._press(SW._b(k, "x_plastic"), _to(f, ze, m, -0.0165), SW._rect(z1 - z0, y1 - y0), [[0.0, 0.0, 1.0, 0.1, 0.0]], Color(0.035, 0.033, 0.033))
+	var stick := func(a: float, e: float, c: float, h: float, seed: float) -> void:
+		_slab(k, "x_lacquer", _to(f, (a + e) * 0.5, (c + h) * 0.5, -0.0165), e - a, h - c, 0.0165, frame, seed, 0.002)
+	var bay := (z1 - z0 - 0.04) / 3.0
+	stick.call(z0, z1, y1 - 0.028, y1, 0.2)
+	stick.call(z0, z1, y0, y0 + 0.028, 0.4)
+	for i in 4:
+		stick.call(z0 + bay * i, z0 + bay * i + 0.04, y0 + 0.0282, y1 - 0.0282, 0.13 + 0.21 * i)
+	var g := 0.003
+	var lo := y0 + 0.028 + g
+	var hi := y1 - 0.028 - g
+	for i in 3:
+		var a := z0 + bay * i + 0.04 + g
+		var e := z0 + bay * (i + 1) - g
+		var c := (a + e) * 0.5
+		if i == 1:
+			var y := hi
+			for j in 3:
+				var h: float = (hi - lo - g * 2.0) * [0.27, 0.35, 0.38][j]
+				_panel(k, _to(f, c, y - h * 0.5, -0.0155), e - a, h, 0.0235, 0.034, door, door.lightened(0.04), 0.17 + 0.29 * j, false)
+				_bar(k, _to(f, c, y - h * 0.5, -0.004), 0.3, 0.0065, 0.036, metal, false, 6)
+				y -= h + g
+			continue
+		var dh := (hi - lo) * 0.27
+		_panel(k, _to(f, c, hi - dh * 0.5, -0.0155), e - a, dh, 0.0235, 0.034, door, door.lightened(0.04), 0.33 + 0.2 * i, false)
+		_bar(k, _to(f, c, hi - dh * 0.5, -0.004), 0.3, 0.0065, 0.036, metal, false, 6)
+		for s: float in [-1.0, 1.0]:
+			var w := (e - a - g) * 0.5
+			var h := hi - lo - dh - g
+			_panel(k, _to(f, c + s * (w + g) * 0.5, lo + h * 0.5, -0.0155), w, h, 0.0235, 0.055, door, door.lightened(0.04), 0.5 + 0.17 * i + 0.09 * s)
+			_bar(k, _to(f, c + s * (0.032 + g), lo + h - 0.11, 0.008), 0.13, 0.0065, 0.03, metal, true, 6)
+			for q: float in [0.08, h - 0.08]:
+				_butt(k, _to(f, c + s * (w + g * 1.2), lo + q, 0.0085), 0.052, metal)
+	# its ends, and a grooved band of metal round the top's edge
+	for s: float in [-1.0, 1.0]:
+		_panel(k, _to(_on(Vector3(x + deep * 0.5, 0, z0 if s < 0.0 else z1), Vector3(0, 0, s)), 0.0, m), deep - 0.05, y1 - y0 - 0.05, 0.012, 0.06, door, door.lightened(0.04), 0.7 + 0.1 * s)
+	var band := []
+	for i in 4:
+		var y := y1 + 0.004 + t * 0.235 * i
+		band.append_array([[y, 0.0012, -0.6], [y + t * 0.05, 0.004, 0.0], [y + t * 0.12, 0.004, 0.0], [y + t * 0.17, 0.0012, 0.6]])
+	var b := SW._b(k, "x_steel")
+	var fx := x - 0.04
+	for e: Array in [[_on(Vector3(fx, 0, ze), Vector3.LEFT), z1 - z0 + 0.04], [_on(Vector3(fx + deep * 0.5 + 0.02, 0, z0 - 0.02), Vector3.FORWARD), deep + 0.04], [_on(Vector3(fx + deep * 0.5 + 0.02, 0, z1 + 0.02), Vector3.BACK), deep + 0.04]]:
+		var half := float(e[1]) * 0.5 + 0.0012
+		for i in band.size() - 1:
+			var q := []
+			for z: Array in [[band[i], -1.0], [band[i + 1], -1.0], [band[i + 1], 1.0], [band[i], 1.0]]:
+				var r: Array = z[0]
+				q.append([Vector3(half * float(z[1]), r[1], -float(r[0])), Vector3(0, cos(float(r[2])), -sin(float(r[2]))), Color(metal, 0.6), Vector2(half * float(z[1]), r[0])])
+			b.quad(e[0], q[0], q[1], q[2], q[3], 0.3)
+
+
+# One seat of the row, moulded in one piece: from its rolled front lip under the knees, back and up to a rolled top, its sides
+# turned up. at: under the middle of its beam, on the floor's level y 0; it faces -z.
+static func shell_seat(k: Dictionary, at: Vector3, col: Color, metal: Color, seed: float) -> void:
+	var xf := Transform3D(Basis(), at)
+	var prof := [Vector2(-0.262, 0.424), Vector2(-0.258, 0.446), Vector2(-0.236, 0.4595), Vector2(-0.15, 0.457), Vector2(-0.03, 0.4445), Vector2(0.08, 0.445), Vector2(0.145, 0.4625), Vector2(0.186, 0.506), Vector2(0.203, 0.575),
+			Vector2(0.216, 0.69), Vector2(0.232, 0.79), Vector2(0.246, 0.85), Vector2(0.2585, 0.873), Vector2(0.274, 0.874)]
+	var m := prof.size()
+	var n := 6
+	var run := [0.0]
+	for i in range(1, m):
+		run.append(float(run[i - 1]) + (prof[i] as Vector2).distance_to(prof[i - 1]))
+	var all: float = run[m - 1]
+	var place := func(i: int, j: int) -> Vector3:
+		var t: Vector2 = ((prof[mini(i + 1, m - 1)] as Vector2) - prof[maxi(i - 1, 0)]).normalized()
+		var up := Vector2(-t.y, t.x)
+		var s := float(j) / n * 2.0 - 1.0
+		var r := 0.075
+		var e := minf(minf(float(run[i]) + 0.004, all - float(run[i]) + 0.004), r)
+		var w := 0.235 - r + sqrt(maxf(r * r - (r - e) * (r - e), 0.0))
+		var lift := 0.03 * pow(absf(s), 3.0) * smoothstep(0.0, 0.09, float(run[i])) * smoothstep(0.0, 0.07, all - float(run[i]))
+		var p: Vector2 = (prof[i] as Vector2) + up * lift
+		# (narrower at the waist, where the seat turns into the back)
+		return Vector3(s * w * (1.0 - 0.09 * exp(-pow((float(run[i]) - 0.5) / 0.1, 2.0))), p.y, p.x)
+	var ps := []
+	var ns := []
+	for i in m:
+		var a := []
+		for j in n + 1:
+			a.append(place.call(i, j))
+		ps.append(a)
+	for i in m:
+		var a := []
+		for j in n + 1:
+			var du: Vector3 = (ps[i][mini(j + 1, n)] as Vector3) - ps[i][maxi(j - 1, 0)]
+			var dv: Vector3 = (ps[mini(i + 1, m - 1)][j] as Vector3) - ps[maxi(i - 1, 0)][j]
+			a.append(dv.cross(du).normalized())
+		ns.append(a)
+	var b := SW._b(k, "b10_shell")
+	var th := 0.0065
+	for side in 2:
+		var g := []
+		for i in m:
+			var a := []
+			for j in n + 1:
+				var edge := i == 0 or j == 0 or i == m - 1 or j == n
+				a.append([(ps[i][j] as Vector3) - (Vector3.ZERO if side == 0 else (ns[i][j] as Vector3) * th), (ns[i][j] as Vector3) * (1.0 if side == 0 else -1.0),
+						Color(col if side == 0 else col.darkened(0.12), 0.8 if edge else 1.0), Vector2(run[i], (ps[i][j] as Vector3).x)])
+			g.append(a)
+		var step := 1 + side   # (half as fine underneath)
+		for i in m - 1:
+			for j in range(0, n, step):
+				b.quad(xf, g[i][j], g[i + 1][j], g[i + 1][j + step], g[i][j + step], seed)
+	# its edge, rounded
+	var rim := []
+	for j in n + 1:
+		rim.append([0, j])
+	for i in range(1, m):
+		rim.append([i, n])
+	for j in range(n - 1, -1, -1):
+		rim.append([m - 1, j])
+	for i in range(m - 2, 0, -1):
+		rim.append([i, 0])
+	var c := rim.size()
+	var line := []
+	for q in c:
+		var i: int = rim[q][0]
+		var j: int = rim[q][1]
+		var w: Vector3 = ns[i][j]
+		var i0: Array = rim[(q - 1 + c) % c]
+		var i1: Array = rim[(q + 1) % c]
+		var d: Vector3 = ((ps[i1[0]][i1[1]] as Vector3) - ps[i0[0]][i0[1]]).normalized()
+		var out := d.cross(w).normalized()
+		if out.dot((ps[i][j] as Vector3) - (ps[m / 2][n / 2] as Vector3)) < 0.0:
+			out = -out
+		var top: Vector3 = ps[i][j]
+		line.append([[top, w, 0.7], [top - w * th * 0.5 + out * th * 0.55, out, 0.0], [top - w * th, -w, 0.7]])
+	for q in c:
+		for e in 2:
+			var z := []
+			for h: Array in [line[q][e], line[q][e + 1], line[(q + 1) % c][e + 1], line[(q + 1) % c][e]]:
+				z.append([h[0], h[1], Color(col, h[2]), Vector2((h[0] as Vector3).z, (h[0] as Vector3).x)])
+			b.quad(xf, z[0], z[1], z[2], z[3], seed)
+	# the strap it is screwed to, bent up behind the back; its four screws
+	var st := SW._b(k, "x_steel")
+	SW._forge(st, xf, [Vector3(0, 0.434, -0.16), Vector3(0, 0.4275, 0.06), Vector3(0, 0.4425, 0.158), Vector3(0, 0.493, 0.205), Vector3(0, 0.7, 0.2305)], Vector2(0.024, 0.004), 0.0012, Color(metal.darkened(0.15), 1.0), {"side": Vector3.RIGHT})
+	for q: Array in [[Vector3(-0.075, 0.4512, -0.1), Vector3(0, 1, 0.09)], [Vector3(0.075, 0.4512, -0.1), Vector3(0, 1, 0.09)], [Vector3(-0.075, 0.68, 0.2125), Vector3(0, 0.12, -1)], [Vector3(0.075, 0.68, 0.2125), Vector3(0, 0.12, -1)]]:
+		SW._press(st, xf * SW._axis(q[0], q[1]), SW._circle(0.0085, 7), [[0.0, 0.0, 0.35, 0.7, 0.0], [0.0045, 0.0038, 0.9, 0.7, 0.0]], Color(metal, 0.7))
+
+
+# The seats' frame: a square beam with end caps from x0 to x1 on two T-legs with levelling feet, a clamp under every seat.
+static func seat_frame(k: Dictionary, x0: float, x1: float, y: float, floor_y: float, z: float, seats: Array, metal: Color) -> void:
+	var b := SW._b(k, "x_steel")
+	SW._forge(b, Transform3D(), [Vector3(x0, y, z), Vector3(x1, y, z)], Vector2(0.025, 0.025), 0.004, metal, {"side": Vector3.BACK, "rub": 0.6})
+	for x: float in [x0, x1]:
+		var out := Vector3.LEFT if x == x0 else Vector3.RIGHT
+		SW._press(SW._b(k, "x_plastic"), _to(_on(Vector3(x, y, z), out), 0, 0), SW._soft_rect(0.052, 0.052, 0.006, 2), [[0.0, -0.004, 0.0, 0.3, 0.0], [0.0, 0.003, 0.2, 0.3, 0.0], [0.004, 0.006, 0.8, 0.3, 0.0]], SW.BLACK)
+	for x: float in [x0 + 0.12, x1 - 0.12]:
+		SW._round(b, Transform3D(), [Vector3(x, floor_y + 0.045, z), Vector3(x, floor_y + 0.06, z), Vector3(x, floor_y + 0.061, z), Vector3(x, y - 0.02, z)], [0.032, 0.03, 0.0215, 0.0215], 12, Color(metal, 0.2), {"uv": 1})
+		SW._forge(b, Transform3D(), [Vector3(x, floor_y + 0.03, z - 0.235), Vector3(x, floor_y + 0.031, z - 0.2), Vector3(x, floor_y + 0.036, z - 0.03), Vector3(x, floor_y + 0.036, z + 0.03), Vector3(x, floor_y + 0.031, z + 0.16), Vector3(x, floor_y + 0.03, z + 0.225)],
+				[Vector2(0.018, 0.007), Vector2(0.024, 0.011), Vector2(0.026, 0.0145), Vector2(0.026, 0.0145), Vector2(0.024, 0.011), Vector2(0.018, 0.007)], 0.003, metal, {"side": Vector3.RIGHT, "rub": 0.6})
+		for dz: float in [-0.205, 0.195]:
+			SW._press(SW._b(k, "x_plastic"), Transform3D(Basis(), Vector3(x, floor_y, z + dz)), SW._circle(0.021, 10), [[0.0, 0.0, 0.0, 0.2, 0.0], [0.0, 0.008, 0.2, 0.2, 0.0], [0.009, 0.02, 0.4, 0.2, 0.0]], SW.BLACK, {"cap": false})
+	for x: float in seats:
+		SW._press(b, Transform3D(Basis(), Vector3(x, y, z)), SW._rect(0.07, 0.062), [[0.0, -0.03, 0.0, 0.2, 0.0], [0.0, 0.063, 0.0, 0.2, 0.0], [0.003, 0.0655, 0.8, 0.5, 0.0]], metal.darkened(0.1), {"metres": true, "foot": true})
+
+
+# The change machine's cabinet, facing +x: front at x, from z0 to z1, y0 to y1, back at x - deep. A door on three hinges in a
+# rolled frame, a hooded sign, a screen, a note reader, two buttons, a cup, a lock, louvres. The words are laundromat_inside.gd's.
+static func change_machine(k: Dictionary, x: float, deep: float, z0: float, z1: float, y0: float, y1: float, body: Color, face: Color, trim: Color, button: Color, kept := 0.0) -> void:
+	var from := SW._b(k, "sw_paint").v.size()
+	var f := _on(Vector3(x, 0, (z0 + z1) * 0.5), Vector3.RIGHT)
+	var w := z1 - z0
+	var h := y1 - y0
+	var m := (y0 + y1) * 0.5
+	var ring := SW._soft_rect(w, h, 0.022, 3)
+	SW._press(SW._b(k, "sw_paint"), _to(f, 0, m, -deep), ring, [[0.0, 0.0, 0.0, 1.0, 0.6], [0.0, 0.03, 0.0, 1.0, 0.1], [0.0, deep - 0.016, 0.0, 0.7, 0.0], [0.0045, deep - 0.0045, 0.5, 0.0, 0.0], [0.014, deep, 0.95, 0.5, 0.0], [0.03, deep, 1.0, 0.8, 0.0], [0.03, deep, 1.7, 0.0, 0.0],
+			[0.032, deep - 0.009, 1.9, 1.0, 0.8], [0.032, deep - 0.009, 1.0, 1.0, 1.0], [0.036, deep - 0.009, 1.0, 1.0, 1.0]], body, {"cap": false, "seed": 0.4})
+	SW._press(SW._b(k, "b10_sheet"), _to(f, 0, m, -0.009), SW._soft_rect(w - 0.07, h - 0.07, 0.012, 2), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, 0.0125, 0.1, 1.0, 0.0], [0.0012, 0.0144, 0.6, 1.0, 0.0], [0.004, 0.015, 1.0, 1.0, 0.0]], face, {"seed": 0.2})
+	var on := 0.006   # (the door's face, out of x)
+	var steel := SW._b(k, "x_steel")
+	var black := SW._b(k, "x_plastic")
+	var chrome := Color(trim, 0.6)
+	# the plinth it stands on, black where shoes and mops go
+	SW._press(black, _to(f, 0, y0 + 0.045, -deep + 0.01), SW._rect(w + 0.004, 0.09), [[0.0, 0.0, 0.0, 0.2, 0.0], [0.0, deep - 0.0075, 0.1, 0.2, 0.0], [0.003, deep - 0.005, 0.7, 0.2, 0.0]], SW.BLACK)
+	for y: float in [0.48, 0.98, 1.5]:
+		SW._round(steel, f, [Vector3(-w * 0.5 + 0.033, 0.006, -(y - 0.045)), Vector3(-w * 0.5 + 0.033, 0.006, -(y + 0.045))], 0.0075, 7, chrome, {"uv": 1, "ends": [2, 2]})
+	# the sign over all, in a hooded frame
+	SW._press(black, _to(f, 0, 1.525, on), SW._soft_rect(0.47, 0.17, 0.014, 2), [[0.0, 0.0, 0.0, 0.4, 0.0], [0.0, 0.013, 0.1, 0.4, 0.0], [0.003, 0.0165, 0.6, 0.4, 0.0], [0.011, 0.0165, 1.2, 0.4, 0.0], [0.0135, 0.006, 1.9, 0.2, 0.0]], SW.BLACK, {"cap": false})
+	SW._press(black, _to(f, 0, 1.525, on), SW._rect(0.446, 0.146), [[0.0, 0.0062, 1.0, 0.5, 0.0]], Color(0.93, 0.92, 0.88))
+	# the screen's bezel (its glow is lm_glow's)
+	SW._press(black, _to(f, 0, 1.34, on), SW._soft_rect(0.27, 0.105, 0.012, 2), [[0.0, 0.0, 0.0, 0.4, 0.0], [0.0, 0.006, 0.1, 0.4, 0.0], [0.004, 0.0095, 0.8, 0.4, 0.0], [0.015, 0.0095, 1.2, 0.4, 0.0], [0.0225, 0.002, 1.5, 0.3, 0.0], [0.0225, 0.0018, 1.0, 0.8, 0.0]], SW.BLACK)
+	# the note reader: a snout with a lit lip and a slot
+	var read := _to(f, 0, 1.205, on)
+	SW._press(black, read, SW._soft_rect(0.2, 0.105, 0.016, 3), [[0.0, 0.0, 0.0, 0.4, 0.0], [0.0, 0.01, 0.1, 0.4, 0.0], [0.004, 0.016, 0.6, 0.4, 0.0], [0.013, 0.0225, 0.7, 0.4, 0.0], [0.02, 0.0245, 1.0, 0.4, 0.0]], Color(0.16, 0.165, 0.175))
+	SW._press(steel, _to(read, 0, 0.004, 0.0245), SW._soft_rect(0.142, 0.026, 0.008, 2), [[0.0, 0.0, 0.0, 0.4, 0.0], [0.0025, 0.003, 0.7, 0.6, 0.0], [0.008, 0.001, 1.6, 0.4, 0.0], [0.0085, -0.006, 2.0, 0.1, 0.0]], chrome, {"cap": false, "metres": true})
+	SW._press(black, _to(read, 0, 0.004, 0.0247), SW._rect(0.128, 0.0115), [[0.0, 0.0002, 1.0, 0.0, 0.0]], Color(0.015, 0.015, 0.016))
+	for i in 3:   # (this way in)
+		var g := _to(read, (i - 1) * 0.034, -0.0235, 0.0247)
+		SW._press(black, g, SW._poly([Vector2(-0.0065, 0.0045), Vector2(0.0065, 0.0045), Vector2(0.0, -0.0055)]), [[0.0, 0.0002, 1.0, 0.8, 0.0]], Color(0.25, 0.85, 0.4))
+	# two buttons in rings
+	for s: float in [-1.0, 1.0]:
+		var g := _to(f, s * 0.07, 1.07, on)
+		SW._press(steel, g, SW._circle(0.028, 16), [[0.0, 0.0, 0.0, 0.5, 0.0], [0.0, 0.004, 0.3, 0.6, 0.0], [0.003, 0.0065, 1.0, 0.6, 0.0], [0.0065, 0.003, 1.7, 0.3, 0.0]], chrome, {"cap": false, "metres": true})
+		SW._press(black, g, SW._circle(0.021, 16), [[0.0, 0.002, 0.0, 0.9, 0.0], [0.0, 0.0085, 0.2, 0.9, 0.0], [0.003, 0.0115, 0.8, 0.9, 0.0], [0.01, 0.0122, 1.0, 0.9, 0.0]], button)
+	# the cup the coins fall in: a pressed frame, a dark mouth, a scooped floor
+	var cup := _to(f, 0, 0.78, on)
+	SW._press(steel, cup, SW._soft_rect(0.23, 0.15, 0.022, 3), [[0.0, 0.0, 0.2, 0.4, 0.0], [0.004, 0.004, 0.9, 0.4, 0.0], [0.014, 0.005, 0.9, 0.4, 0.0], [0.018, 0.012, 0.3, 0.6, 0.0], [0.02, 0.03, 0.3, 0.6, 0.0], [0.0235, 0.033, 1.0, 0.7, 0.0], [0.027, 0.03, 1.7, 0.5, 0.0], [0.033, 0.0005, 1.9, 0.1, 0.0]], chrome, {"cap": false, "metres": true})
+	SW._press(black, cup, SW._soft_rect(0.17, 0.09, 0.016, 2), [[0.0, 0.0008, 1.0, 0.1, 0.0]], Color(0.02, 0.02, 0.022))
+	SW._press(steel, Transform3D(cup.basis * Basis(Vector3.RIGHT, -0.55), cup * Vector3(0, 0.0115, 0.031)), SW._soft_rect(0.158, 0.045, 0.012, 2), [[0.0, 0.0, 0.5, 0.2, 0.0], [0.002, 0.001, 1.0, 0.2, 0.0], [0.012, -0.002, 1.1, 0.2, 0.0]], Color(trim.darkened(0.2), 0.3), {"metres": true})
+	# the lock, a round key's, and the pull under it
+	var lock := _to(f, w * 0.5 - 0.068, 0.98, on)
+	SW._press(steel, lock, SW._circle(0.0165, 14), [[0.0, 0.0, 0.0, 0.6, 0.0], [0.0, 0.006, 0.2, 0.6, 0.0], [0.002, 0.008, 0.9, 0.6, 0.0], [0.0055, 0.008, 1.0, 0.6, 0.0], [0.006, 0.004, 1.9, 0.1, 0.0], [0.0085, 0.004, 1.0, 0.1, 0.0], [0.0088, 0.0075, 0.1, 0.5, 0.0], [0.0105, 0.008, 1.0, 0.6, 0.0]], chrome, {"metres": true})
+	_louvres(k, "b10_sheet", _to(f, 0, 0.4, on), 0.34, 0.12, 0.007, 5, face.darkened(0.06))
+	for q: Vector2 in [Vector2(-0.2, 1.63), Vector2(0.2, 1.63), Vector2(-0.2, 0.3), Vector2(0.2, 0.3)]:
+		SW._dome(steel, _to(f, q.x, q.y, on), 0.006, 0.003, chrome, 7)
+	_mind(SW._b(k, "sw_paint"), from, kept)
+
+
+# Paint looked after better (kept 1: not a chip) from corner `from` on.
+static func _mind(b: SW.Bag, from: int, kept: float) -> void:
+	for i in range(from, b.v.size()):
+		b.c[i].a = lerpf(b.c[i].a, 1.0, kept)
+
+
+# The bin's box, facing +x: front at x, z0 to z1, y0 to y1, back at x - deep, its lid lid thick over that and 3 cm wider. Folded
+# sheet metal: a rolled bead at foot and head, a pressed border round the words, a slot with a swinging flap, a lid on a long hinge,
+# a hasp with its padlock.
+static func lost_box(k: Dictionary, x: float, deep: float, z0: float, z1: float, y0: float, y1: float, lid: float, body: Color, top: Color, metal: Color, kept := 0.0) -> void:
+	var w := z1 - z0
+	var p := SW._b(k, "sw_paint")
+	var from := p.v.size()
+	var mid := Vector3(x - deep * 0.5, y0, (z0 + z1) * 0.5)
+	var h := y1 - y0
+	SW._press(p, Transform3D(Basis(), mid), SW._soft_rect(deep, w, 0.016, 3), [[0.018, 0.0, 0.0, 1.0, 1.0], [0.018, 0.035, 0.0, 1.0, 1.0], [0.018, 0.035, -1.0, 1.0, 1.0], [0.0, 0.0355, -1.0, 0.6, 0.6], [-0.003, 0.0395, 0.0, 0.0, 0.0], [-0.003, 0.0465, 0.0, 0.0, 0.0],
+			[0.0, 0.0505, 0.5, 0.6, 0.6], [0.0, 0.0515, 0.0, 1.0, 0.5], [0.0, 0.09, 0.0, 1.0, 0.0], [0.0, h - 0.002, 0.0, 1.0, 0.2]], body, {"cap": false, "seed": 0.6})
+	var f := _on(Vector3(x, 0, mid.z), Vector3.RIGHT)
+	SW._press(p, _to(f, 0, y0 + 0.36), SW._soft_rect(w - 0.07, 0.585, 0.04, 4), [[0.0, 0.0, 0.5, 0.9, 0.5], [0.0035, 0.0036, 0.6, 0.1, 0.0], [0.0075, 0.0036, 1.4, 0.1, 0.0], [0.011, 0.0, 1.5, 0.9, 0.5]], body, {"cap": false, "seed": 0.6})
+	# the slot
+	var steel := SW._b(k, "x_steel")
+	var c := Color(metal, 0.45)
+	var slot := _to(f, 0, 0.9)
+	SW._press(steel, slot, SW._soft_rect(0.5, 0.085, 0.016, 3), [[0.0, 0.0, 0.2, 0.4, 0.0], [0.002, 0.004, 0.8, 0.5, 0.0], [0.014, 0.0055, 1.0, 0.3, 0.0], [0.0195, 0.0055, 1.4, 0.6, 0.0], [0.0225, 0.001, 1.9, 0.2, 0.0]], c, {"cap": false, "metres": true})
+	SW._press(SW._b(k, "x_plastic"), slot, SW._rect(0.456, 0.041), [[0.0, 0.0009, 1.0, 0.0, 0.0]], Color(0.015, 0.014, 0.014))
+	SW._press(steel, Transform3D(slot.basis * Basis(Vector3.RIGHT, -0.2), slot * Vector3(0, 0.0035, -0.004)), SW._rect(0.45, 0.024), [[0.0, 0.0, 0.0, 0.2, 0.0], [0.0, 0.0012, 0.4, 0.5, 0.0], [0.001, 0.0016, 1.0, 0.1, 0.0]], Color(metal.darkened(0.3), 0.1), {"metres": true})
+	SW._round(steel, slot, [Vector3(-0.226, 0.0045, -0.0155), Vector3(0.226, 0.0045, -0.0155)], 0.003, 6, c, {"uv": 1})
+	for s: float in [-1.0, 1.0]:
+		SW._dome(steel, _to(slot, s * 0.2405, 0.0, 0.0052), 0.0052, 0.0026, c, 7)
+	# the lid, folded down over the box
+	SW._press(p, Transform3D(Basis(), Vector3(x - deep * 0.5 + 0.015, y1 + 0.001, mid.z)), SW._soft_rect(deep + 0.03, w + 0.06, 0.02, 3), [[0.03, 0.004, -1.0, 1.0, 1.0], [0.004, 0.0, -1.0, 0.6, 0.5], [0.0, 0.003, -0.3, 0.0, 0.0], [0.0, lid - 0.008, 0.0, 0.7, 0.0], [0.0024, lid - 0.0024, 0.5, 0.0, 0.0], [0.009, lid - 0.001, 1.0, 0.3, 0.0], [0.03, lid - 0.001, 1.0, 1.0, 0.0]], top, {"seed": 0.8})
+	SW._round(steel, Transform3D(), [Vector3(x - deep + 0.012, y1 + lid - 0.003, z0 - 0.02), Vector3(x - deep + 0.012, y1 + lid - 0.003, z1 + 0.02)], 0.0065, 7, c, {"uv": 1, "ends": [1, 1]})
+	# the hasp and its lock
+	var s0 := _to(f, -0.29, 0.0)
+	SW._forge(steel, s0, [Vector3(0, 0.0325, -(y1 + lid - 0.012)), Vector3(0, 0.0325, -(y1 + 0.004)), Vector3(0, 0.027, -(y1 - 0.004)), Vector3(0, 0.006, -(y1 - 0.02)), Vector3(0, 0.005, -(y1 - 0.075))], Vector2(0.0155, 0.0014), 0.0006, Color(metal.darkened(0.15), 1.0), {"side": Vector3.RIGHT})
+	var eye := _to(s0, 0, y1 - 0.055)
+	var bow := [Vector3(-0.0105, 0.0145, 0.028), Vector3(-0.0105, 0.0145, 0.006)]
+	for i in 5:
+		var a := PI - PI * (i + 1) / 6.0
+		bow.append(Vector3(cos(a) * 0.0105, 0.0145, 0.002 - sin(a) * 0.012))
+	bow.append_array([Vector3(0.0105, 0.0145, 0.006), Vector3(0.0105, 0.0145, 0.028)])
+	SW._round(steel, eye, bow, 0.0032, 6, Color(0.8, 0.81, 0.83, 0.8), {"uv": 1})
+	SW._press(steel, _to(eye, 0, -0.0425, 0.0055), SW._soft_rect(0.042, 0.034, 0.006, 2), [[0.002, 0.0, -0.6, 0.3, 0.0], [0.0, 0.002, 0.0, 0.3, 0.0], [0.0, 0.0155, 0.0, 0.3, 0.0], [0.002, 0.018, 0.6, 0.6, 0.0], [0.005, 0.0184, 1.0, 0.2, 0.0]], Color(0.76, 0.6, 0.3), {"metres": true})
+	SW._press(SW._b(k, "x_plastic"), _to(eye, 0, -0.046, 0.024), SW._rect(0.0022, 0.009), [[0.0, 0.0002, 1.0, 0.0, 0.0]], SW.BLACK)
+	_mind(p, from, kept)
