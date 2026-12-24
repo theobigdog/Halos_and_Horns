@@ -206,8 +206,8 @@ static func tube(st: SurfaceTool, pts: Array, r, col: Color, sides := 8, caps = 
 
 
 # Turned round the y axis of xf: prof = [Vector2(radius, y), ...] traced bottom to top (a radius of 0 at an end
-# closes it there; otherwise that end gets a flat lid). Smooth round, crisp along the profile.
-static func lathe(st: SurfaceTool, prof: Array, xf: Transform3D, n: int, col: Color, cols := []) -> void:
+# closes it there; otherwise that end gets a flat lid, unless `lids` is off). Smooth round, crisp along the profile.
+static func lathe(st: SurfaceTool, prof: Array, xf: Transform3D, n: int, col: Color, cols := [], lids := true) -> void:
 	for i in prof.size() - 1:
 		var p0: Vector2 = prof[i]
 		var p1: Vector2 = prof[i + 1]
@@ -235,7 +235,7 @@ static func lathe(st: SurfaceTool, prof: Array, xf: Transform3D, n: int, col: Co
 			if p0.x > 0.0001:
 				tri_n(st, v00, v11, v01, n0, n1, n1, c, Vector2(u0, p0.y), Vector2(u1, p1.y), Vector2(u1, p0.y))
 	# lids where an end is open
-	for e in [0, prof.size() - 1]:
+	for e in ([0, prof.size() - 1] if lids else []):
 		var p: Vector2 = prof[e]
 		if p.x <= 0.0001:
 			continue

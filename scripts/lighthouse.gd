@@ -35,6 +35,7 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const K = preload("res://scripts/house_kit.gd")
+const B13 = preload("res://scripts/finish2_b13.gd")   # (the newel, the lamp room's posts, the lens and its stand)
 
 const LOOKS := ["Lighthouse of the Faithful (white and gold)", "Lighthouse of the Faithful (red and white)",
 	"Lighthouse of the Faithful (weathered grey)", "Lighthouse of the Faithful (night watch)"]
@@ -528,7 +529,13 @@ static func dress(root: Node3D, look: int) -> void:
 		_deck(k, pl)
 		_lantern(k, pl)
 		DK.draw(k, front_door(look))
-		_cache[look] = [RV._finish(k), _lens_mesh(), _beam_mesh()]
+		var fine := {}
+		B13.newel(fine, {"pl": PL, "gal": GAL, "r": COL_R, "phi0": PHI0, "step": STEP_A, "rise": RISE, "col": (pl["inner"] as Color).darkened(0.1)})
+		var gold := Color(pl["gold"], 0.5)
+		B13.lens_stand(B13.SW._b(fine, "sw_bronze"), GAL, COL_R, gold)
+		B13.lamp_room(B13.SW._b(fine, "sw_bronze" if pl["post"] == "gilt" else "x_iron"), {"gal": GAL, "para": LAN_PARA, "top": LAN_TOP, "r": LAN_AM / cos(PI / 12.0), "door": GDOOR_SIDE, "door_h": GDOOR_H},
+				pl["post_col"])
+		_cache[look] = [RV._finish(k), B13.lens_meshes()[0], _beam_mesh(), B13.SW._end(fine)]
 	var made: Array = _cache[look]
 	for e: Array in made[0]:
 		var mi := MeshInstance3D.new()
@@ -551,6 +558,16 @@ static func dress(root: Node3D, look: int) -> void:
 	lens.set_meta("no_grime", true)
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(lens)
+	var ribs := MeshInstance3D.new()
+	ribs.name = "LighthouseLensRibs"
+	ribs.mesh = B13.lens_meshes()[1]
+	ribs.position = at
+	ribs.material_override = material("lh_ribs", look)
+	ribs.set_meta("no_collide", true)
+	ribs.set_meta("no_grime", true)
+	ribs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ribs)
+	B13.put(root, "LighthouseFine", "lighthouse_%d" % look, made[3])
 	var beam := MeshInstance3D.new()
 	beam.name = "LighthouseBeam"
 	beam.mesh = made[2]
@@ -897,8 +914,6 @@ static func _ring_on(st: SurfaceTool, c: Vector3, n: Vector3, r: float, tr: floa
 static func _stair(k: Dictionary, pl: Dictionary, rng: RandomNumberGenerator) -> void:
 	var st := RV._s(k, "stone")
 	var su := RV._s(k, "stoneuv")
-	var lm := RV._s(k, "lime")
-	var wc := _fin((pl["inner"] as Color).darkened(0.04), 0.0)
 	var sub := 4
 	P.grp(su)   # (the soffit is one smooth helicoid)
 	for kk in N_ST:
@@ -940,10 +955,7 @@ static func _stair(k: Dictionary, pl: Dictionary, rng: RandomNumberGenerator) ->
 			CP._quad(st, _p(ri, a1, ss[sub]), _p(ro, a1, ss[sub]), _p(ro, a1, top), _p(ri, a1, top), c.darkened(0.06), _tan(a1))
 	P.grp0(st)
 	P.grp0(su)
-	# the column: a moulded base, the shaft, a gilt capital at the top (the lens's pedestal)
-	P.lathe(lm, [[0.36, PL, wc], [0.4, PL + 0.04], [0.4, PL + 0.3], [COL_R, PL + 0.3]], Vector3.ZERO, 72)   # (a skirt round the foot)
-	P.lathe(lm, [[COL_R, PL + 0.29, wc], [COL_R, GAL + 0.75]], Vector3.ZERO, 72)
-	P.lathe(RV._s(k, "gilt"), [[0.0, GAL + 0.74, pl["gold"]], [COL_R - 0.01, GAL + 0.74], [0.33, GAL + 0.78], [0.42, GAL + 0.9], [0.42, GAL + 0.95], [0.0, GAL + 0.95]], Vector3.ZERO, 48)
+	# (the newel, drum on drum, and the lens's gilt stand on top of it: finish2_b13.gd)
 
 
 # ---- the gallery deck: its floor (the stairwell open from OPEN0 round to the stair's end), its underside, its rim,
@@ -992,8 +1004,6 @@ static func _deck(k: Dictionary, pl: Dictionary) -> void:
 
 static func _lantern(k: Dictionary, pl: Dictionary) -> void:
 	var st := RV._s(k, "stone")
-	var ps := RV._s(k, pl["post"])
-	var pc: Color = pl["post_col"]
 	var dc := _fin(pl["dress"], RV.DRESSED)
 	var gs := RV._s(k, "lh_glass")
 	var h15 := PI / 12.0
@@ -1024,7 +1034,6 @@ static func _lantern(k: Dictionary, pl: Dictionary) -> void:
 			var ya := GAL + LAN_PARA
 			var yb := GAL + LAN_TOP
 			CP._quad(gs, m - tg * hw + Vector3.UP * ya, m + tg * hw + Vector3.UP * ya, m + tg * hw + Vector3.UP * yb, m - tg * hw + Vector3.UP * yb, Color.WHITE, _rad(t))
-			P.hbox(ps, m + Vector3.UP * (GAL + 1.85), Vector3(hw * 2.0, 0.045, 0.05), pc, Basis(tg, Vector3.UP, _rad(t)))
 		else:
 			var hw := LAN_AM * tan(h15) - 0.05
 			var m := _rad(t) * LAN_AM
@@ -1032,9 +1041,7 @@ static func _lantern(k: Dictionary, pl: Dictionary) -> void:
 			var ya := GAL + GDOOR_H + 0.08
 			var yb := GAL + LAN_TOP
 			CP._quad(gs, m - tg * hw + Vector3.UP * ya, m + tg * hw + Vector3.UP * ya, m + tg * hw + Vector3.UP * yb, m - tg * hw + Vector3.UP * yb, Color.WHITE, _rad(t))
-			P.hbox(ps, m + Vector3.UP * (GAL + GDOOR_H + 0.04), Vector3(hw * 2.0 + 0.02, 0.08, 0.13), pc, Basis(tg, Vector3.UP, _rad(t)))
-		# the post at the corner after this side
-		P.hbox(ps, _rad(c1) * LAN_AM / cos(h15) + Vector3.UP * (GAL + LAN_TOP * 0.5), Vector3(0.13, LAN_TOP, 0.13), pc, Basis(_tan(c1), Vector3.UP, _rad(c1)))
+	# (the posts at the corners, the bars between them and the frames of the panes: finish2_b13.gd lamp_room())
 	# the cornice (twelve-sided), the dome, the ventilator ball, the spire, the halo
 	var cor := []
 	for s in 12:
@@ -1055,9 +1062,7 @@ static func _lantern(k: Dictionary, pl: Dictionary) -> void:
 	P.lathe(gl, ball, Vector3.ZERO, 28)
 	P.lathe(gl, [[0.0, top + 0.42, gold], [0.06, top + 0.42], [0.0, GAL + 5.0]], Vector3.ZERO, 12)
 	_ring_on(RV._s(k, "lh_halo"), Vector3(0, GAL + 4.82, 0), Vector3.UP, 0.34, 0.045, gold, 48)
-	# the lens's gilt base ring, top ring and cap (they turn with it, but are round: drawn still), and the lamp inside
-	P.lathe(gl, [[0.0, GAL + 0.95, gold], [0.62, GAL + 0.95], [0.62, GAL + 1.05], [0.0, GAL + 1.05]], Vector3.ZERO, 48)
-	P.lathe(gl, [[0.0, GAL + 2.45, gold], [0.6, GAL + 2.45], [0.6, GAL + 2.55], [0.42, GAL + 2.62], [0.12, GAL + 2.78], [0.0, GAL + 2.8]], Vector3.ZERO, 48)
+	# the lamp inside the lens
 	var lamp := []
 	for i in 9:
 		var a := PI * i / 8.0
@@ -1071,36 +1076,10 @@ static func _lantern(k: Dictionary, pl: Dictionary) -> void:
 		RV._rod(rs, _p(RAIL_R, a, GAL), _p(RAIL_R, a, GAL + 1.05), 0.032, rc, 8)
 	for y: float in [GAL + 1.07, GAL + 0.55]:
 		var pr := []
-		for i in 13:
-			var a := TAU * i / 12.0
+		for i in 10:
+			var a := TAU * i / 9.0
 			pr.append([RAIL_R + cos(a) * 0.034, y + sin(a) * 0.034] + ([rc] if i == 0 else []))
-		P.lathe(rs, pr, Vector3.ZERO, 96)
-
-
-# The lens: eight bullseye panels round a prism (it turns in its shader); UV across and up each panel.
-static func _lens_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ap := 0.5
-	var h0 := 0.95 + 0.1 - LENS_Y
-	var h1 := 2.45 - LENS_Y
-	var cr := ap / cos(PI / 8.0)
-	for i in 8:
-		var c0 := TAU * i / 8.0 - PI / 8.0
-		var c1 := c0 + PI / 4.0
-		var a := Vector3(cos(c0) * cr, h0, sin(c0) * cr)
-		var b := Vector3(cos(c1) * cr, h0, sin(c1) * cr)
-		var c := Vector3(cos(c1) * cr, h1, sin(c1) * cr)
-		var d := Vector3(cos(c0) * cr, h1, sin(c0) * cr)
-		var out := Vector3(cos(c0 + PI / 8.0), 0, sin(c0 + PI / 8.0))
-		RV._uvtri(st, a, b, c, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Color.WHITE, out)
-		RV._uvtri(st, a, c, d, Vector2(0, 0), Vector2(1, 1), Vector2(0, 1), Color.WHITE, out)
-		for e: Array in [[h0, Vector3.DOWN], [h1, Vector3.UP]]:
-			var y: float = e[0]
-			RV._uvtri(st, Vector3(0, y, 0), Vector3(cos(c0) * cr, y, sin(c0) * cr), Vector3(cos(c1) * cr, y, sin(c1) * cr),
-				Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Color.WHITE, e[1])
-	st.generate_normals()
-	return st.commit()
+		P.lathe(rs, pr, Vector3.ZERO, 84)
 
 
 # The two beams: soft cones out of the lens along +x and -x (UV.x: 0 at the lens, 1 at the far end).
@@ -1135,37 +1114,6 @@ static func _beam_mesh() -> ArrayMesh:
 
 # ---------------------------------------------------------------- materials
 
-# The lens: glass panels with bullseye rings, lit warm from inside (its middle a little more), turning at SPEED.
-const LENS_SHADER := """
-shader_type spatial;
-render_mode blend_mix, cull_back, diffuse_burley, specular_schlick_ggx;
-uniform float speed = 0.45;
-uniform float glow = 0.3;
-varying vec2 pan;
-void vertex() {
-	float a = TIME * speed;
-	float c = cos(a);
-	float s = sin(a);
-	VERTEX = vec3(c * VERTEX.x - s * VERTEX.z, VERTEX.y, s * VERTEX.x + c * VERTEX.z);
-	NORMAL = vec3(c * NORMAL.x - s * NORMAL.z, NORMAL.y, s * NORMAL.x + c * NORMAL.z);
-	pan = UV;
-}
-void fragment() {
-	vec2 q = (pan - 0.5) * vec2(0.414, 1.4);
-	float d = length(q);
-	float px = fwidth(d);
-	float ring = fract(d / 0.055);
-	float edge = smoothstep(0.0, 0.3, ring) * (1.0 - smoothstep(0.7, 1.0, ring));
-	edge = mix(edge, 0.5, smoothstep(0.004, 0.02, px));   // (the rings fade out before they are too fine to draw)
-	vec3 glass = pow(vec3(0.82, 0.92, 0.97), vec3(2.2));
-	ALBEDO = glass * (0.35 + 0.35 * edge);
-	ROUGHNESS = 0.08;
-	SPECULAR = 0.6;
-	float core = 1.0 - smoothstep(0.0, 0.5, d);
-	EMISSION = pow(vec3(1.0, 0.93, 0.78), vec3(2.2)) * glow * (0.25 + 0.75 * core) * (0.6 + 0.4 * edge);
-	ALPHA = 0.4;
-}
-"""
 
 # The beams: unshaded, premultiplied (pure light added), brightest near the lens and fading out along their length,
 # and only where the cone's side faces you (its edges and anything seen end-on stay faint: no flash as it sweeps by).
@@ -1197,8 +1145,18 @@ const LAMP_SHADER := """
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 uniform float lamp = 0.8;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
 void fragment() {
-	ALBEDO = pow(vec3(1.0, 0.86, 0.6), vec3(2.2)) * lamp;
+	// (a woven mantle: hottest where you look straight into it, its weave and pleats showing toward the edge)
+	float face = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float a = atan(lp.z, lp.x);
+	float px = length(fwidth(lp));
+	float pleat = 0.5 + 0.5 * cos(a * 24.0);
+	float weave = mix(0.5, 0.5 + 0.5 * sin(lp.y * 1400.0) * sin(a * 130.0), 1.0 - smoothstep(0.0007, 0.002, px));
+	vec3 c = mix(vec3(0.98, 0.62, 0.26), vec3(1.0, 0.90, 0.68), smoothstep(0.05, 0.75, face));
+	c *= 1.0 - (0.16 * pleat + 0.12 * weave) * (1.0 - 0.75 * face);
+	ALBEDO = pow(c, vec3(2.2)) * lamp;
 }
 """
 
@@ -1227,9 +1185,14 @@ static func material(m: String, look := 0) -> Material:
 			out = sm
 		"lh_lens":
 			var sm := ShaderMaterial.new()
-			sm.shader = _shader(m, LENS_SHADER)
+			sm.shader = _shader(m, B13.LENS)
 			sm.set_shader_parameter("speed", SPEED)
 			sm.set_shader_parameter("glow", 0.55 if lit else (0.16 if look == 2 else 0.22))
+			out = sm
+		"lh_ribs":
+			var sm := ShaderMaterial.new()
+			sm.shader = _shader(m, B13.rib_code(K.GILT))
+			sm.set_shader_parameter("speed", SPEED)
 			out = sm
 		"lh_beam":
 			var sm := ShaderMaterial.new()
@@ -1263,7 +1226,7 @@ static func material(m: String, look := 0) -> Material:
 
 # Every material the lighthouse draws with that the village kit doesn't (for fx_warmup.gd).
 static func materials() -> Array:
-	var out := [material("gilt")]
+	var out := [material("gilt"), material("lh_ribs")]
 	for look in 4:
 		for m: String in ["lh_lens", "lh_beam", "lh_lamp", "lh_glass", "lh_halo"]:
 			var mm := material(m, look)

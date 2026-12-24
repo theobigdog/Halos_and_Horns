@@ -653,15 +653,15 @@ static func skull(st: SurfaceTool, xf: Transform3D, variant := 0, level := 1, ti
 static func horned_skull(st: SurfaceTool, xf: Transform3D) -> void:
 	var DS: GDScript = load("res://scripts/den_skull.gd")
 	var up := Vector3(0, -(DS.on_surface(Vector3.DOWN, 2) as Vector3).y, 0)
-	skull(st, xf * Transform3D(Basis(), up), 2, 1, OLD_BONE.darkened(0.04))
+	skull(st, xf * Transform3D(Basis(), up), 2, 2, OLD_BONE.darkened(0.04))
 	for e: float in [-1.0, 1.0]:
 		var root: Vector3 = DS.on_surface(Vector3(e * 0.62, 0.72, 0.36).normalized(), 2) + up
 		var out := Vector3(e * 0.72, 0.62, 0.1).normalized()
 		var pts := []
 		var rr := []
 		var cc := []
-		for i in 13:
-			var t := i / 12.0
+		for i in 11:
+			var t := i / 10.0
 			pts.append(root + out * (0.1 * t - 0.008) + Vector3(e * 0.016 * sin(t * PI), 0.05 * t * t, -0.045 * sin(t * PI * 0.8)))
 			rr.append(lerpf(0.0165, 0.0012, pow(t, 0.8)) * (1.0 + (0.09 if i % 2 == 0 else -0.05) * (1.0 - t)))
 			cc.append(_a(Color(0.46, 0.38, 0.28).lerp(Color(0.13, 0.1, 0.09), smoothstep(0.25, 0.9, t)), 0.35 if i % 2 == 1 and t < 0.8 else 0.0))

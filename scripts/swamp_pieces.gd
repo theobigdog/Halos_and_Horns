@@ -14,6 +14,7 @@
 extends RefCounted
 
 const Graphics = preload("res://scripts/graphics.gd")
+const B13 = preload("res://scripts/finish2_b13.gd")   # (the skull's bone, the stump's charcoal)
 
 const DIR := "res://assets/swamp/"
 const KINDS := {
@@ -107,11 +108,11 @@ static func make(kind: String, look := 0) -> Node3D:
 
 static func material(kind: String, look: int, low: bool) -> ShaderMaterial:
 	var bone := is_bone(kind)
-	var key := "%s%d%s" % ["bone" if bone else kind, look, low]
+	var key := "%s%d%s" % ["bone" if bone and kind != "bone_skull" else kind, look, low]
 	if _mats.has(key):
 		return _mats[key]
 	var m := ShaderMaterial.new()
-	m.shader = shader(bone, low)
+	m.shader = shader(kind if kind in ["bone_skull", "swamp_stump"] else ("bone" if bone else "wood"), low)
 	if bone:
 		var l: Array = BONE_LOOK[look]
 		m.set_shader_parameter("tint", l[0])
@@ -131,20 +132,25 @@ static func material(kind: String, look: int, low: bool) -> ShaderMaterial:
 # (for fx_warmup.gd: drawn once ahead of time)
 static func materials() -> Array:
 	var low := Graphics.quality <= 0
-	return [material("bone_rib", 0, low), material("swamp_stump", 0, low)]
+	return [material("bone_rib", 0, low), material("swamp_tree_snag", 0, low), material("bone_skull", 0, low), material("swamp_stump", 0, low)]
 
 
 static var _shaders := {}
 
 
-static func shader(bone: bool, low: bool) -> Shader:
-	var key := "%s%s" % [bone, low]
+static func shader(what: String, low: bool) -> Shader:   # (what: "bone", "wood", or one of the two that have their own)
+	var key := "%s%s" % [what, low]
 	if not _shaders.has(key):
 		var sh := Shader.new()
 		# (both sides drawn: here and there the thinning folds a sliver over, and you saw through it. fragment() turns the
 		# normal back outward, so a folded one is lit like what's round it)
 		var head := "shader_type spatial;\nrender_mode cull_disabled;\n" + ("#define LOW\n" if low else "")
-		sh.code = head + NOISE + (BONE_SHADER if bone else BARK_SHADER)
+		match what:
+			"bone": head += NOISE + BONE_SHADER
+			"bone_skull": head += NOISE + B13.SKULL
+			"swamp_stump": head += NOISE + BARK_SHADER.replace("//<FN>", B13.CHAR_FN).replace("//<CHAR>", B13.CHAR)
+			_: head += NOISE + BARK_SHADER
+		sh.code = head
 		_shaders[key] = sh
 	return _shaders[key]
 
@@ -297,6 +303,7 @@ vec2 slab(vec2 at, float n, float seed) {
 	}
 	return vec2(who, f2 - f1);
 }
+//<FN>
 void fragment() {
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	vec3 c = corner(COLOR.rgb) * tint;
@@ -351,12 +358,14 @@ void fragment() {
 	float e = smoothstep(0.46, 0.86, deep + (gap - 0.35 * fib) * 0.30 * near - 0.25 * cool) * fire;
 	e *= 0.9 + 0.1 * sin(TIME * 0.7 + op.y * 1.5 + op.x);
 	float lit = smoothstep(0.05, 0.6, deep) * fire;       // (the wood beside it catches the light)
+	float sheen = 0.0;
+//<CHAR>
 	vec3 hot = mix(vec3(0.55, 0.035, 0.004), vec3(1.0, 0.20, 0.02), smoothstep(0.15, 0.6, e));
 	hot = mix(hot, vec3(1.0, 0.46, 0.09), smoothstep(0.75, 1.0, e));
 	ALBEDO = c * (1.0 - 0.7 * e);
 	EMISSION = hot * e * 1.7 + vec3(0.35, 0.045, 0.006) * lit * 0.16;
-	ROUGHNESS = 0.92;
-	SPECULAR = 0.18;
+	ROUGHNESS = 0.92 - 0.40 * sheen;
+	SPECULAR = 0.18 + 0.34 * sheen;
 	AO = 0.35 + 0.65 * open;
 	AO_LIGHT_AFFECT = 0.4;
 #ifndef LOW
