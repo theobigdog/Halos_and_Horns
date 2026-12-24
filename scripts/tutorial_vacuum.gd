@@ -28,6 +28,7 @@ var _yanks := 0
 
 func _set_up() -> void:
 	length = 5.6
+	loud = 3.5
 	angel = cast("angel", START, toward(START, MIDDLE))
 
 

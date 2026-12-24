@@ -3,6 +3,7 @@
 #        -> C:/x/s_leap_1_8.png ... several cards play side by side in one run; "/" between their moments
 #   ... '--' --id=leap --film=C:/x/leap.raw --wav=C:/x/leap.wav      (one card: 24-bit frames for ffmpeg, whose size is
 #        printed, and the clip's own sounds, recorded and never played)
+#   ... '--' --id=leap,dash --films=C:/x      (the same for several, one after the other: C:/x/leap.raw, C:/x/leap.wav, ...)
 #   --loops=2    how many times round, filmed
 #   --clip       only the clip (with the marks over it), not the card round it
 #   --scale=1.5  how many pixels to one of the card's
@@ -18,6 +19,8 @@ const FPS := 30.0
 var _log: Array = []
 var _clock := 0.0
 var _left := 0
+var _film_to := ""
+var _wav_to := ""
 
 
 func _initialize() -> void:
@@ -43,6 +46,15 @@ func _go() -> void:
 	var ids := _arg("id", "leap").split(",")
 	var stills := _arg("stills", "").split("/")
 	_left = ids.size()
+	_film_to = _arg("film", "")
+	_wav_to = _arg("wav", "")
+	if _arg("films", "") != "":
+		for id in ids:
+			_film_to = "%s/%s.raw" % [_arg("films", ""), id]
+			_wav_to = "%s/%s.wav" % [_arg("films", ""), id]
+			await _card(id, [])
+			await process_frame
+		OS.kill(OS.get_process_id())
 	for i in ids.size():
 		_card(ids[i], Array(stills[i].split(",", false)).map(func(s): return float(s)) if i < stills.size() else [])
 	while _left > 0:
@@ -98,16 +110,16 @@ func _card(id: String, wants: Array) -> void:
 			await RenderingServer.frame_post_draw
 			vp.get_texture().get_image().get_region(cut).save_png("%s_%s_%s.png" % [_arg("out", "card"), id, str(wants[0]).replace(".", "_")])
 			wants.pop_front()
-	if _arg("film", "") != "":
+	if _film_to != "":
 		await _film(card, vp, cut)
 	vp.queue_free()
 	_left -= 1
 
 
 func _film(card, vp: SubViewport, cut: Rect2i) -> void:
-	var f := FileAccess.open(_arg("film", ""), FileAccess.WRITE)
+	var f := FileAccess.open(_film_to, FileAccess.WRITE)
 	var rec: AudioEffectRecord = null
-	if _arg("wav", "") != "":
+	if _wav_to != "":
 		rec = AudioEffectRecord.new()
 		AudioServer.add_bus_effect(AudioServer.get_bus_index("Clips"), rec)
 		rec.set_recording_active(true)
@@ -133,7 +145,9 @@ func _film(card, vp: SubViewport, cut: Rect2i) -> void:
 	f.close()
 	if rec != null:
 		rec.set_recording_active(false)
-		rec.get_recording().save_to_wav(_arg("wav", ""))
+		rec.get_recording().save_to_wav(_wav_to)
+		var bus := AudioServer.get_bus_index("Clips")
+		AudioServer.remove_bus_effect(bus, AudioServer.get_bus_effect_count(bus) - 1)
 	print("film %dx%d, %d frames, %d late, took %.2f s for %.2f s" % [cut.size.x, cut.size.y, n, late, (Time.get_ticks_usec() - began) / 1000000.0, n / FPS])
 	for l in _log:
 		print("sound %s %.3f" % [l[0], l[1]])

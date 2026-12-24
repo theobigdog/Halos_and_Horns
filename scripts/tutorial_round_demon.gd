@@ -27,6 +27,7 @@ var _barrel: Loose                           # ...and the one it is
 
 func _set_up() -> void:
 	length = 10.0
+	loud = 10.0
 	angel = cast("angel", Vector3(8.0, 0.0, 1.5), PI / 2)
 	demon = cast("demon", START, -PI / 2)
 	if _won == null:

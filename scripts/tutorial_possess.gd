@@ -24,6 +24,7 @@ var _in := -1.0                              # seconds since it went in, or -1
 
 func _set_up() -> void:
 	length = 6.9
+	loud = 10.5
 	angel = cast("angel", ANGEL_FROM, PI / 2)
 	demon = cast("demon", DEMON_FROM, -PI / 2)
 

@@ -37,6 +37,7 @@ var _swung := false
 
 func _set_up() -> void:
 	length = 7.0
+	loud = 12.0
 	angel = cast("angel", ANGEL_FROM, PI / 2)
 	demon = cast("demon", HIDE, -PI / 2)
 	copy = cast("demon", ROUTE[0], -PI / 2)

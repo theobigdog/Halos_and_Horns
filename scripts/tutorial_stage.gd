@@ -263,6 +263,8 @@ func restart() -> void:
 		if "flying" in body:
 			body.flying = false
 			body.crouching = false
+		if "_action_until" in body:
+			body._action_until = 0.0   # (a pose from the end of the last round: the bodies time theirs by the wall's clock)
 	t = 0.0
 	rate = 1.0
 	_shake = 0.0

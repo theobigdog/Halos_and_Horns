@@ -500,7 +500,7 @@ class Overlay extends Control:
 				return [Color(0.32, 0.22, 0.02, 0.85), Color(1.0, 0.92, 0.68)]
 			"plain":
 				return [Color(0.05, 0.04, 0.08, 0.8), Color(1, 1, 1)]
-		return [Color(0.4, 0.04, 0.04, 0.85), Color(1, 0.86, 0.75)]
+		return [Color(0.17, 0.015, 0.03, 0.9), Color(1, 0.84, 0.72)]   # (darker than the briar behind it)
 
 	func _tag(m: Dictionary, age: float, left: float, up: float) -> void:
 		var a := minf(smoothstep(0.05, 0.35, age), smoothstep(0.0, 0.25, left))

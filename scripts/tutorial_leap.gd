@@ -26,6 +26,7 @@ var _wide := 0.0                             # ...and standing back for the shoc
 
 func _set_up() -> void:
 	length = 6.3
+	loud = -6.0
 	angel = cast("angel", START, -PI / 2 - 0.5)
 	demon = cast("demon", DEMON_AT, PI + 0.5)
 

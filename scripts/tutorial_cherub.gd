@@ -26,6 +26,7 @@ var _heard := -1.0                           # when the alarm went off
 
 func _set_up() -> void:
 	length = 6.6
+	loud = 2.5
 	angel = cast("angel", START, toward(START, START + AIM))
 	demon = cast("demon", CREEP_FROM, PI / 2)
 

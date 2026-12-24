@@ -32,6 +32,7 @@ var _bar := {}
 
 func _set_up() -> void:
 	length = 9.0
+	loud = -3.0
 	angel = cast("angel", START, -PI / 2)
 	demon = cast("demon", DEMON_AT, PI + 0.4)
 	friend = cast("angel", START + Vector3(-0.6, 0.0, -0.5), -PI / 2)
