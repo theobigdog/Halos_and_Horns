@@ -58,7 +58,9 @@ const ModelSmooth = preload("res://scripts/model_smooth.gd")
 # still at Godot's default detail are noted in `defaults`.
 func triangles(n: Node, defaults: Array, label: String) -> int:
 	var total := 0
-	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+	# (perf.gd split_inside: a mesh that is all inside is drawn as "<name>Inside", its own node stays, hidden: not counted twice)
+	var twin: bool = n is MeshInstance3D and not (n as MeshInstance3D).visible and n.get_parent() != null and n.get_parent().has_node(str(n.name) + "Inside")
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and not twin:
 		var m: Mesh = (n as MeshInstance3D).mesh
 		total += m.get_faces().size() / 3
 		if (m is SphereMesh and (m as SphereMesh).radial_segments >= 64) or (m is TorusMesh and (m as TorusMesh).rings >= 64):
