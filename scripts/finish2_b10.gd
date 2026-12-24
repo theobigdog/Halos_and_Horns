@@ -133,7 +133,7 @@ void fragment() {
 # Its skin, or what is seen through a billow's faded rim: the cloud's far side from within (solid, so it is drawn first).
 static func _cloud_code(inner: bool) -> String:
 	return CLOUD.replace("NOISE", FS.NOISE).replace("PASS", "cull_front" if inner else "blend_mix, depth_prepass_alpha, cull_back").replace("INNER", "true" if inner else "false") \
-			.replace("EDGE", "if (face + 0.3 * (wool - 0.5) < 0.34) { discard; }" if inner else "ALPHA = smoothstep(0.02, 0.5, face + 0.34 * (wool - 0.55));")
+			.replace("EDGE", "if (face + UV.x * 1.4 + 0.3 * (wool - 0.5) < 0.3) { discard; }" if inner else "ALPHA = smoothstep(0.02, 0.5, face + UV.x * 1.4 + 0.34 * (wool - 0.55));")
 
 
 # One skin over a heap of puffs [middle, radius], flat below `foot` as fair-weather clouds are: the surface a hair outside where
@@ -818,8 +818,8 @@ static func fold_counter(k: Dictionary, x: float, deep: float, z0: float, z1: fl
 # turned up. at: under the middle of its beam, on the floor's level y 0; it faces -z.
 static func shell_seat(k: Dictionary, at: Vector3, col: Color, metal: Color, seed: float) -> void:
 	var xf := Transform3D(Basis(), at)
-	var prof := [Vector2(-0.262, 0.424), Vector2(-0.258, 0.446), Vector2(-0.236, 0.4595), Vector2(-0.15, 0.457), Vector2(-0.03, 0.4445), Vector2(0.08, 0.445), Vector2(0.145, 0.4625), Vector2(0.186, 0.506), Vector2(0.203, 0.575),
-			Vector2(0.216, 0.69), Vector2(0.232, 0.79), Vector2(0.246, 0.85), Vector2(0.2585, 0.873), Vector2(0.274, 0.874)]
+	var prof := [Vector2(-0.262, 0.424), Vector2(-0.2615, 0.434), Vector2(-0.2565, 0.4475), Vector2(-0.236, 0.459), Vector2(-0.15, 0.457), Vector2(-0.03, 0.4445), Vector2(0.08, 0.445), Vector2(0.145, 0.4625), Vector2(0.186, 0.506), Vector2(0.203, 0.575),
+			Vector2(0.216, 0.69), Vector2(0.232, 0.79), Vector2(0.2425, 0.838), Vector2(0.249, 0.86), Vector2(0.2585, 0.8725), Vector2(0.268, 0.875), Vector2(0.276, 0.8745)]
 	var m := prof.size()
 	var n := 6
 	var run := [0.0]
@@ -831,7 +831,7 @@ static func shell_seat(k: Dictionary, at: Vector3, col: Color, metal: Color, see
 		var up := Vector2(-t.y, t.x)
 		var s := float(j) / n * 2.0 - 1.0
 		var r := 0.075
-		var e := minf(minf(float(run[i]) + 0.004, all - float(run[i]) + 0.004), r)
+		var e := minf(minf(float(run[i]) + 0.001, all - float(run[i]) + 0.001), r)
 		var w := 0.235 - r + sqrt(maxf(r * r - (r - e) * (r - e), 0.0))
 		var lift := 0.03 * pow(absf(s), 3.0) * smoothstep(0.0, 0.09, float(run[i])) * smoothstep(0.0, 0.07, all - float(run[i]))
 		var p: Vector2 = (prof[i] as Vector2) + up * lift
@@ -1080,7 +1080,7 @@ static func display_shelf(k: Dictionary, x: float, z0: float, z1: float, y0: flo
 			var q := []
 			for z: Array in [[i, -along], [i + 1, -along], [i + 1, along], [i, along]]:
 				var p: Array = prof[z[0]]
-				q.append([Vector3(z[1], p[0], -(y - thick + float(p[1]))), Vector3(0, cos(float(nn[z[0]])), -sin(float(nn[z[0]]))), Color(metal, 0.35), Vector2(z[1], p[1])])
+				q.append([Vector3(z[1], p[0], -(y - thick + float(p[1]))), Vector3(0, cos(float(nn[z[0]])), -sin(float(nn[z[0]]))), Color(metal.lightened(0.0 if iron else 0.22), 0.35), Vector2(z[1], p[1])])
 			nose.quad(g, q[0], q[1], q[2], q[3], 0.4)
 		for s: float in [-1.0, 1.0]:
 			for i in range(1, 5):
@@ -1094,7 +1094,7 @@ static func display_shelf(k: Dictionary, x: float, z0: float, z1: float, y0: flo
 	var y3 := sign.y + plate.y * 0.5 - 0.012
 	var far := x + wall - sign.x   # (the block it is screwed to stands on the cornice)
 	SW._press(wood, _to(pf, 0.0, (y2 + y3) * 0.5 - sign.y, -far), SW._rect(plate.x - 0.05, y3 - y2), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, far - plate.z + 0.001, 0.0, 1.0, 0.0]], frame, {"metres": true, "seed": 0.8, "cap": false})
-	SW._press(SW._b(k, "x_steel" if not iron else "x_iron"), _to(pf, 0, 0, -plate.z), SW._soft_rect(plate.x, plate.y, 0.014, 3), [[0.0, 0.0, 0.0, 0.5, 0.0], [0.0, plate.z + 0.0035, 0.1, 0.5, 0.0], [0.002, plate.z + 0.0055, 0.7, 0.6, 0.0], [0.007, plate.z + 0.0055, 1.2, 0.6, 0.0], [0.0105, plate.z, 1.5, 0.3, 0.0], [0.0106, plate.z, 1.0, 0.12, 0.0]], metal, {"metres": true, "foot": true})
+	SW._press(SW._b(k, "x_steel" if not iron else "x_iron"), _to(pf, 0, 0, -plate.z), SW._soft_rect(plate.x, plate.y, 0.014, 3), [[0.0, 0.0, 0.0, 0.5, 0.0], [0.0, plate.z + 0.0035, 0.1, 0.5, 0.0], [0.002, plate.z + 0.0055, 0.7, 0.6, 0.0], [0.007, plate.z + 0.0055, 1.2, 0.6, 0.0], [0.0105, plate.z, 1.5, 0.3, 0.0]], metal, {"metres": true, "foot": true, "cap": false})
 	for s: float in [-1.0, 1.0]:
 		for t: float in [-1.0, 1.0]:
 			_screw(k, _to(pf, s * (plate.x * 0.5 - 0.028), t * (plate.y * 0.5 - 0.028)), 0.0075, Color(metal.lightened(0.12), 0.6), s + t * 0.6)

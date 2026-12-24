@@ -318,12 +318,14 @@ static func _bench(k: Dictionary, look: int, c: Dictionary, _CS) -> void:
 static func _trophy(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	var z0: float = TROPHY[0]
 	var z1: float = TROPHY[1]
+	var metal := "gilt" if look == 0 else ("iron" if look == 1 else "brass")
 	var mc := Color("#d8b65e") if look == 0 else (Color(0.16, 0.15, 0.14) if look == 1 else Color(0.78, 0.66, 0.4))
 	for sy: float in TROPHY[2]:
 		P.hbox(K.s(k, "cs_led"), Vector3(XI - 0.1, sy - 0.0365, (z0 + z1) * 0.5), Vector3(0.03, 0.003, z1 - z0 - 0.3), Color(1.0, 0.9, 0.72, 1.0))
 	var pl := Vector3(XI - 0.03 - 0.012, 2.77, (z0 + z1) * 0.5)
 	var bas := Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)   # (facing into the room, -x)
 	F10.display_shelf(F10.bags(k), XI - 0.012, z0, z1, 1.25, 2.6, TROPHY[2], z0 + 0.06, z1 - 0.06, 0.34, 0.035, Color(c["accent"]).darkened(0.1), c["fix"], mc, look == 1, pl + Vector3(-0.012, 0, 0), Vector3(1.5, 0.24, 0.024), WALL_X + 0.002 - XI + 0.012)
+	P.hbox(K.s(k, metal), pl, Vector3(1.483, 0.223, 0.024), mc, bas)
 	CS.text(K.s(k, "gloss"), TROPHY_TITLE[look], Transform3D(bas, pl + Vector3(-0.0125, -0.05, 0)), 0.1, 1.38,
 			Color(0.12, 0.1, 0.08) if look != 1 else Color("#d8431f"))
 	if look == 1:   # (a little pitchfork crest over "Hall of Gloat")
