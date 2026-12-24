@@ -6,8 +6,9 @@ const NOISE := """
 float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) {
 	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-		mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0)), f.x), f.y), f.z);
+	vec3 j = floor(i + 1.5);   // (the next corner, through floor() like its neighbour's own i: as i + 1.0 the card may round it another way, and h3 jump: hard-edged patches)
+	return mix(mix(mix(h3(i), h3(vec3(j.x, i.yz)), f.x), mix(h3(vec3(i.x, j.y, i.z)), h3(vec3(j.xy, i.z)), f.x), f.y),
+		mix(mix(h3(vec3(i.xy, j.z)), h3(vec3(j.x, i.y, j.z)), f.x), mix(h3(vec3(i.x, j.yz)), h3(j), f.x), f.y), f.z);
 }
 float fb(vec3 p) { return n3(p) * 0.55 + n3(p * 2.1 + 3.7) * 0.3 + n3(p * 4.3 + 9.1) * 0.15; }
 """
@@ -902,6 +903,7 @@ void fragment() {
 		hh = g * 0.00012;
 		if (al > 0.55 && al < 0.8 && ln.y < 0.5 && ln.y > -0.5) {   // a cap's ribs
 			float band = smoothstep(0.08, 0.11, v) * (1.0 - smoothstep(0.38, 0.41, v)) * seen(110.0, w);
+			band *= 1.0 - smoothstep(0.22, 0.46, abs(ln.y));   // (they run out before the shoulder: a short cap's were cut off there in one step)
 			float rb = smoothstep(0.2, 0.4, abs(fract(u * 36.0) - 0.5));
 			col *= 1.0 - 0.22 * rb * band;
 			hh -= rb * band * 0.0026;
@@ -981,14 +983,14 @@ void fragment() {
 		vec2 f = abs(fract(q) - 0.5);
 		float quilt = smoothstep(0.02, 0.2, min(0.5 - f.x, 0.5 - f.y)) * seen(32.0, w);
 		float dot1 = (1.0 - smoothstep(0.05, 0.1, length(fract(q) - 0.5))) * seen(60.0, w) * 0.5;
-		float perf = line(fract(v / 0.125 + 0.5) - 0.5, 0.018) * seen(60.0, w);
+		float perf = line(fract(v / 0.125 + 0.5) - 0.5, 0.022 + w * 9.0) * seen(60.0, w);   // (never thinner than a pixel: it broke into dots)
 		float lay = n3(vec3(v * 900.0, 2.0, 1.0)) * 0.6 + n3(vec3(v * 260.0, lp.xz * 9.0)) * 0.4;
 		vec3 wall = col * (0.95 + 0.04 * quilt) * (1.0 - perf * 0.2) - dot1 * vec3(0.12, 0.06, 0.02);
 		vec3 ends = col * (0.72 + 0.32 * lay);
 		col = mix(ends, wall, al);
 		rough = 0.95;
 		spec = 0.1;
-		hh = mix(lay * 0.0008, quilt * 0.0011 - perf * 0.0012, al);
+		hh = mix(lay * 0.0008, quilt * 0.0011 - perf * 0.0005 * seen(180.0, w), al);
 	} else if (mode == 29) {               // macaron (alpha 1 the smooth shell, 0.5 its frilled foot, 0 the filling)
 		float g = n3(lp * 260.0 + sd) * seen(260.0, w);
 		float fr = n3(lp * 130.0 + sd);

@@ -1840,6 +1840,9 @@ static func _dissolve_mat(src: Material) -> ShaderMaterial:
 		var c = (src as ShaderMaterial).get_shader_parameter("tint")
 		if c is Color:
 			tint = c
+		if src.has_meta("vc"):   # (its color is the mesh's own, like a crate's wood: board_grain.gd; without this it burned gray)
+			tint = Color.WHITE
+			m.set_shader_parameter("use_vc", true)
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("use_tex", tex != null)
 	if tex:

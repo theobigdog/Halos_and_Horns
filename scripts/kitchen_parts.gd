@@ -375,15 +375,15 @@ static func scraps(st: SurfaceTool, at: Vector3, r: float, seed := 1) -> void:
 
 static func cutting_board(st: SurfaceTool, at: Vector3, w := 1.12, d := 0.75, t := 0.07) -> void:
 	slab(st, round_rect(w, d, 0.05), 0.012, t, MAPLE, at, MAPLE.darkened(0.12))
-	# the juice groove, the end-grain strips and four little feet
+	# the juice groove, the glued strips and four little feet
 	var g := round_rect(w - 0.12, d - 0.12, 0.04)
 	for i in g.size():
 		var a: Vector2 = g[i]
 		var b: Vector2 = g[(i + 1) % g.size()]
 		tube(st, [at + Vector3(a.x, t - 0.004, a.y), at + Vector3(b.x, t - 0.004, b.y)], 0.008, MAPLE.darkened(0.3), 5)
-	for k in 5:
-		var x := -w * 0.5 + w * (k + 1) / 6.0
-		hbox(st, at + Vector3(x, t + 0.0004, 0), Vector3(0.004, 0.0008, d - 0.16), MAPLE.darkened(0.18))
+	for k in 4:   # (along its grain, as staves are glued)
+		var z := -d * 0.5 + d * (k + 1) / 5.0
+		hbox(st, at + Vector3(0, t + 0.0004, z), Vector3(w - 0.16, 0.0008, 0.004), MAPLE.darkened(0.18))
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			lathe(st, [[0.0, 0.0, IRON], [0.022, 0.0], [0.025, 0.012], [0.0, 0.012]], at + Vector3(sx * (w * 0.5 - 0.09), 0.0, sz * (d * 0.5 - 0.09)), 10)

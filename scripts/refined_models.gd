@@ -8,6 +8,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const Potting = preload("res://scripts/potting.gd")
 const Flora = preload("res://scripts/flora.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
@@ -611,8 +612,8 @@ static func _park_bench(root: Node3D, _id: String) -> void:
 				CP._ring(iron, Vector3(x, 0.56 - 0.01 * k, 0.2), 0.045 - 0.009 * k, 0.008, ic, 10, 4)
 			CP._tube(iron, [Vector3(x - 0.05, 0.02, 0.26), Vector3(x + 0.05, 0.02, 0.26)], [0.02, 0.02], ic, 5)   # feet
 			CP._tube(iron, [Vector3(x - 0.05, 0.02, -0.22), Vector3(x + 0.05, 0.02, -0.22)], [0.02, 0.02], ic, 5)
-		return [CP._end(wood, false), CP._end(iron, true)])
-	_put(root, parts[0], CP._vmat("wood", 0.8))
+		return [Grain.lay(CP._end(wood, false)), CP._end(iron, true)])
+	_put(root, parts[0], Grain.material(0.8))
 	_put(root, parts[1], _paint(Color.WHITE, 0.5, 0.6))
 
 
@@ -818,11 +819,11 @@ static func _wheelbarrow(root: Node3D, _id: String) -> void:
 			CP._tube(wood, [wc + Vector3(0, sin(a0), cos(a0)) * 0.33, wc + Vector3(0, sin(a1), cos(a1)) * 0.33], [0.035, 0.035], plank.darkened(0.1), 6)
 			CP._tube(iron, [wc + Vector3(0, sin(a0), cos(a0)) * 0.37, wc + Vector3(0, sin(a1), cos(a1)) * 0.37], [0.018, 0.018], ic, 5)
 		CP._tube(iron, [wc + Vector3(-0.2, 0, 0), wc + Vector3(0.2, 0, 0)], [0.02, 0.02], ic, 6)   # axle
-		return [CP._end(wood, false), CP._end(iron, false)])
+		return [Grain.lay(CP._end(wood, false)), CP._end(iron, false)])
 	var holder := Node3D.new()
 	holder.position.z = -0.12   # (centred on the KayKit one's footprint)
 	root.add_child(holder)
-	_put(holder, parts[0], CP._vmat("wood", 0.85))
+	_put(holder, parts[0], Grain.material(0.85))
 	_put(holder, parts[1], _paint(Color.WHITE, 0.6, 0.6))
 
 

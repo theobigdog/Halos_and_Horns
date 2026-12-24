@@ -17,6 +17,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const K = preload("res://scripts/kitchen_food.gd")
@@ -107,7 +108,7 @@ static func _mat(m: String) -> Material:
 		"glass": return RM._paint(Color.WHITE, 0.1, 0.1)
 		"wet": return RM._paint(Color.WHITE, 0.22, 0.0)
 		"moist": return RM._paint(Color.WHITE, 0.66, 0.0)   # (food out of a sauce: damp, not shiny)
-		"wood": return CP._vmat("wood", 0.7)
+		"wood": return Grain.material(0.7)
 		"cloth": return CP._vmat("cloth", 0.95)
 		"plant": return CP._vmat("plant", 0.6)
 		"paper": return CP._vmat("", 0.9)
@@ -125,6 +126,8 @@ static func _make(root: Node3D, id: String, build: Callable) -> void:
 			if m.begins_with("@"):
 				continue
 			var mesh := CP._end(k[m], true)
+			if m.get_slice(":", 0) == "wood":
+				mesh = Grain.lay(mesh)
 			if mesh.get_surface_count() == 0:
 				continue
 			var part := m.get_slice(":", 1) if ":" in m else ""

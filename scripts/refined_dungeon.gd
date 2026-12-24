@@ -19,6 +19,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
@@ -104,7 +105,7 @@ static func _mat(m: String) -> Material:
 	if Finish.owns(m):
 		return Finish.material(m)
 	match m.get_slice(":", 0):
-		"wood": return CP._vmat("wood", 0.8)
+		"wood": return Grain.material(0.8)
 		"iron": return RM._paint(Color.WHITE, 0.55, 0.6)
 		"pewter": return RM._paint(Color.WHITE, 0.38, 0.75)
 		"gold": return RM._paint(Color.WHITE, 0.32, 0.45)   # (more metal than this and it only mirrors the sky: coins went brown)
@@ -133,6 +134,8 @@ static func _make(root: Node3D, id: String, build: Callable) -> void:
 			if m.begins_with("@") or m == "flames" or m == "flame_size":
 				continue
 			var mesh := CP._end(k[m], true)
+			if m.get_slice(":", 0) == "wood":
+				mesh = Grain.lay(mesh)
 			if mesh.get_surface_count() == 0:
 				continue
 			var part := m.get_slice(":", 1) if ":" in m else ""
@@ -209,11 +212,26 @@ static func g_barrel(k: Dictionary, xf: Transform3D, r: float, h: float, col := 
 		for j in 9:
 			var f := j / 8.0
 			prof.append([lerpf(re, r, sin(PI * f)), h * f])
-		CP._lathe(t, prof, staves * 4, func(_i: int, a: float) -> Color: return col.darkened(0.05 * float(int(floor(a / TAU * staves + 0.5)) % 3)), Vector3.ZERO,
-				func(_i: int, a: float) -> float: return 1.0 - 0.018 * pow(absf(sin(a * staves * 0.5)), 30.0))
-		# the heads, set in from the rim, and the rim's own end grain
-		P.lathe(t, [[re, h, col.darkened(0.2)], [re * 0.93, h], [re * 0.93, h - 0.035, col.lightened(0.05)], [0.0, h - 0.035]], Vector3.ZERO, staves * 2)
-		P.lathe(t, [[0.0, 0.035, col.darkened(0.25)], [re * 0.93, 0.035], [re * 0.93, 0.0], [re, 0.0]], Vector3.ZERO, staves * 2)
+		# (each stave a board of its own, a hair wider than its share: they meet in the grooves, and its grain runs down it: board_grain.gd)
+		for s in staves:
+			var tone := col.darkened(0.05 * float(s % 3) + 0.03 * CP._h(s * 1.7 + r))
+			var pts := []
+			for q in 5:
+				var a := TAU * (s + (q - 2) / 4.0) / staves + (0.0006 / r) * signf(q - 2)
+				pts.append([Vector3(cos(a), 0.0, sin(a)) * (0.982 if absi(q - 2) == 2 else 1.0)])
+			for j in 8:
+				for q in 4:
+					var p0: Vector3 = pts[q][0]
+					var p1: Vector3 = pts[q + 1][0]
+					var y0 := Vector3.UP * float(prof[j][1])
+					var y1 := Vector3.UP * float(prof[j + 1][1])
+					CP._quad(t, p0 * float(prof[j][0]) + y0, p0 * float(prof[j + 1][0]) + y1, p1 * float(prof[j + 1][0]) + y1, p1 * float(prof[j][0]) + y0, tone, p0 + p1)
+		# the heads, set in from the rim, and the rim's own end grain (it reaches a hair past the staves, so it is not one piece with them)
+		var rim := re / cos(PI / (staves * 2)) + 0.0006   # (its ring has fewer corners than the staves: any less and light showed between them)
+		P.lathe(t, [[rim, h, col.darkened(0.2)], [re * 0.93, h], [re * 0.93, h - 0.035, col.lightened(0.05)]], Vector3.ZERO, staves * 2)
+		P.lathe(t, [[re * 0.93 + 0.0006, h - 0.035, col.lightened(0.05)], [0.0, h - 0.035]], Vector3.ZERO, staves * 2)
+		P.lathe(t, [[0.0, 0.035, col.darkened(0.25)], [re * 0.93 + 0.0006, 0.035]], Vector3.ZERO, staves * 2)
+		P.lathe(t, [[re * 0.93, 0.035, col.darkened(0.25)], [re * 0.93, 0.0], [rim, 0.0]], Vector3.ZERO, staves * 2)
 		for j in 3:   # the head's boards
 			P.hbox(t, Vector3((j - 1) * re * 0.5, h - 0.0345, 0.0), Vector3(0.006, 0.001, re * 1.6 * (1.0 if j == 1 else 0.82)), col.darkened(0.35))
 		P.lathe(t, [[0.045, h - 0.035, col.darkened(0.3)], [0.04, h - 0.02], [0.0, h - 0.018]], Vector3(re * 0.45, 0.0, 0.0), 8))
@@ -291,7 +309,7 @@ static func g_trunk(k: Dictionary, xf: Transform3D, w: float, h: float, d: float
 
 # A stack-of-slats crate (the kitchen's, in oak), its floor at xf.
 static func g_crate(k: Dictionary, xf: Transform3D, w: float, h: float, d: float) -> void:
-	_in(k, "wood", xf, func(t: SurfaceTool): K.crate(t, Vector3.ZERO, w, d, h))
+	_in(k, "wood", xf, func(t: SurfaceTool): K.crate(t, Vector3.ZERO, w, d, h, false))
 
 
 # ---------------------------------------------------------------- bottles, candles, plates, coins, keys

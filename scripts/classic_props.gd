@@ -11,6 +11,7 @@
 extends RefCounted
 
 const Surfaces = preload("res://scripts/surfaces.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 
 static var _cache := {}
 
@@ -390,23 +391,23 @@ static func _crate(root: Node3D) -> void:
 			var bas := Basis(Vector3.UP, yaw)
 			var n := bas * Vector3.BACK
 			var across := bas * Vector3.RIGHT
-			for s in 4:
+			for s in 4:   # (their backs are in the dark, their ends behind the uprights)
 				var y := 0.1 + 0.07 + s * 0.2
 				var c := n * (hs - 0.022) + Vector3.UP * y
-				_box(st, c, Vector3(0.8, 0.165, 0.024), pine.call(f * 10.0 + s), bas)
+				Grain.board(st, c, Vector3(0.8, 0.165, 0.024), 0.004, pine.call(f * 10.0 + s), bas, 1 | 2 | 32)
 			var dlen := sqrt(0.66 * 0.66 + 0.66 * 0.66)
-			_box(st, n * (hs - 0.006) + Vector3.UP * hs, Vector3(dlen, 0.09, 0.022), pine.call(f + 40.0).darkened(0.06),
-					bas * Basis(Vector3.BACK, PI * 0.25 * (1.0 if f % 2 == 0 else -1.0)))
+			Grain.board(st, n * (hs - 0.006) + Vector3.UP * hs, Vector3(dlen, 0.09, 0.022), 0.004, pine.call(f + 40.0).darkened(0.06),
+					bas * Basis(Vector3.BACK, PI * 0.25 * (1.0 if f % 2 == 0 else -1.0)), 32)
 			var fz := hs + 0.008
 			for side in [-1.0, 1.0]:   # uprights (at the corners) and rails (top and bottom)
-				_box(st, n * (fz - 0.015) + across * side * (hs - 0.045) + Vector3.UP * hs, Vector3(0.09, 0.9, 0.03 + 0.002 * f), pine.call(f + 60.0 + side), bas)
-				_box(st, n * (fz - 0.013) + Vector3.UP * (hs + side * (hs - 0.045)), Vector3(0.72, 0.09, 0.026), pine.call(f + 70.0 + side), bas)
+				Grain.board(st, n * (fz - 0.015) + across * side * (hs - 0.045) + Vector3.UP * hs, Vector3(0.09, 0.9, 0.03 + 0.002 * f), 0.005, pine.call(f + 60.0 + side), bas, 0, 0.014)
+				Grain.board(st, n * (fz - 0.013) + Vector3.UP * (hs + side * (hs - 0.045)), Vector3(0.72, 0.09, 0.026), 0.005, pine.call(f + 70.0 + side), bas, 1 | 2 | 32, 0.014)
 		# the lid: boards across, with two battens
 		for k in 5:
 			var x := -0.36 + 0.18 * k
-			_box(st, Vector3(x, 0.9 - 0.012, 0), Vector3(0.172, 0.024, 0.86), pine.call(k + 90.0))
+			Grain.board(st, Vector3(x, 0.9 - 0.012, 0), Vector3(0.172, 0.024, 0.86), 0.004, pine.call(k + 90.0), Basis(), 0 if k in [0, 4] else 8, 0.012)
 		for z in [-0.3, 0.3]:
-			_box(st, Vector3(0, 0.9 + 0.012, z), Vector3(0.84, 0.024, 0.09), pine.call(z * 7.0 + 95.0).darkened(0.05))
+			Grain.board(st, Vector3(0, 0.9 + 0.012, z), Vector3(0.84, 0.024, 0.09), 0.005, pine.call(z * 7.0 + 95.0).darkened(0.05), Basis(), 8, 0.014)
 		# nail heads on the frame
 		var nails := _begin()
 		for f in 4:
@@ -414,8 +415,8 @@ static func _crate(root: Node3D) -> void:
 			for side in [-1.0, 1.0]:
 				for y in [0.17, 0.45, 0.73]:
 					_box(nails, bas * Vector3(side * (hs - 0.045), y, hs + 0.024), Vector3(0.014, 0.014, 0.006), Color(0.25, 0.24, 0.24), bas)
-		return [_end(st, false), _end(nails, false)])
-	_add(root, parts[0], _vmat("wood"))
+		return [Grain.lay(_end(st, false)), _end(nails, false)])
+	_add(root, parts[0], Grain.material(0.82))
 	_add(root, parts[1], _vmat("metal", 0.6, 0.5))
 	# stencils and a shipping label (the same on every crate)
 	var red := Color(0.62, 0.09, 0.07)
@@ -561,8 +562,7 @@ static func _bench(root: Node3D) -> void:
 		var tone := func(k: float) -> Color: return Color(0.55, 0.34, 0.19).lerp(Color(0.46, 0.28, 0.15), _h(k))
 		for s in 3:
 			var z := -0.16 + 0.16 * s
-			_box(st, Vector3(0, 0.455, z), Vector3(1.58, 0.045, 0.145), tone.call(float(s)))
-			_box(st, Vector3(0, 0.432, z), Vector3(1.56, 0.003, 0.13), tone.call(float(s)).darkened(0.3))
+			Grain.board(st, Vector3(0, 0.455, z), Vector3(1.58, 0.045, 0.145), 0.006, tone.call(float(s)), Basis(), 0, 0.02)
 		for side in [-1.0, 1.0]:
 			var x: float = side * 0.62
 			for lz in [-1.0, 1.0]:   # two legs each end, splayed
@@ -570,16 +570,16 @@ static func _bench(root: Node3D) -> void:
 				var foot := Vector3(x, 0.0, lz * 0.21)
 				var d := (top - foot)
 				var bas := Basis(Vector3.RIGHT, -atan2(d.z, d.y))
-				_box(st, (top + foot) * 0.5, Vector3(0.06, d.length(), 0.07), tone.call(x * 3.0 + lz), bas)
-			_box(st, Vector3(x, 0.415, 0), Vector3(0.07, 0.05, 0.46), tone.call(x + 20.0).darkened(0.05))   # cleat under the seat
-			_box(st, Vector3(x, 0.12, 0), Vector3(0.05, 0.05, 0.38), tone.call(x + 30.0))                    # foot rail
-		_box(st, Vector3(0, 0.15, 0), Vector3(1.2, 0.06, 0.05), tone.call(50.0))   # stretcher
+				Grain.board(st, (top + foot) * 0.5, Vector3(0.06, d.length(), 0.07), 0.006, tone.call(x * 3.0 + lz), bas, 0, 0.016)
+			Grain.board(st, Vector3(x, 0.415, 0), Vector3(0.07, 0.05, 0.46), 0.006, tone.call(x + 20.0).darkened(0.05), Basis(), 0, 0.012)   # cleat under the seat
+			Grain.board(st, Vector3(x, 0.12, 0), Vector3(0.05, 0.05, 0.38), 0.006, tone.call(x + 30.0), Basis(), 0, 0.012)                    # foot rail
+		Grain.board(st, Vector3(0, 0.15, 0), Vector3(1.2, 0.06, 0.05), 0.006, tone.call(50.0), Basis(), 0, 0.012)   # stretcher
 		var bolts := _begin()
 		for side in [-1.0, 1.0]:
 			for z in [-0.16, 0.0, 0.16]:
 				_box(bolts, Vector3(side * 0.62, 0.478, z), Vector3(0.016, 0.004, 0.016), Color(0.2, 0.2, 0.2))
-		return [_end(st, false), _end(bolts, false)])
-	_add(root, parts[0], _vmat("wood"))
+		return [Grain.lay(_end(st, false)), _end(bolts, false)])
+	_add(root, parts[0], Grain.material(0.82))
 	_add(root, parts[1], _vmat("metal", 0.5, 0.6))
 
 
