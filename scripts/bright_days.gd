@@ -16,10 +16,10 @@ const LOOKS := {
 		"fill": Color(0.62, 0.78, 1.0), "mist": Color(1.0, 0.95, 0.86), "cumulus": 1.0, "haze": 0.32, "saturation": 1.16,
 		"sky_light": 0.5, "shade": Color(1.0, 0.86, 0.68)},
 	"high_noon": {
-		"day": {"sun_rot": -57.0, "sun_color": Color(1.0, 0.94, 0.8), "sun_energy": 1.8, "fill": 0.18,
-			"top": Color(0.02, 0.24, 0.66), "mid": Color(0.09, 0.5, 0.82), "horizon": Color(0.56, 0.87, 0.9), "ground": Color(0.2, 0.42, 0.46),
-			"cloud": Color(1.0, 0.98, 0.95), "ambient": 0.85, "fog": Color(0.6, 0.86, 0.92), "exposure": 0.93},
-		"fill": Color(0.6, 0.86, 1.0), "mist": Color(1.0, 0.97, 0.9), "cumulus": 0.72, "haze": 0.35, "saturation": 1.18,
+		"day": {"sun_rot": -57.0, "sun_color": Color(1.0, 0.955, 0.89), "sun_energy": 1.9, "fill": 0.18,
+			"top": Color(0.015, 0.28, 0.62), "mid": Color(0.06, 0.6, 0.8), "horizon": Color(0.72, 1.22, 1.2), "ground": Color(0.4, 0.62, 0.6),
+			"cloud": Color(1.12, 1.1, 1.06), "ambient": 0.8, "fog": Color(0.5, 0.84, 0.9), "exposure": 0.98},
+		"fill": Color(0.6, 0.86, 1.0), "mist": Color(1.0, 0.97, 0.9), "cumulus": 0.72, "haze": 0.16, "saturation": 1.18,
 		"sky_light": 0.7, "shade": Color(1.0, 0.93, 0.8)},
 }
 
