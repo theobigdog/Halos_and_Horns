@@ -66,6 +66,7 @@ prop_fit 47 21
 props 124 41
 quit 16 24
 relay_drop 21 83
+resized 11 36
 ride_gait 22 34
 ride_props 27 89
 roofs 62 26

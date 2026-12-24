@@ -204,11 +204,11 @@ static func _wall(k: Dictionary) -> void:
 		_post(wood, x - 0.0325, x + 0.0325, 0.05, 0.0, 0.1, RISE, 0.1, oak.darkened(0.04 if sx > 0.0 else 0.0))
 		for y: float in [0.75, 2.25]:   # brackets back to the wall: a flat bar on edge, a plate on the wall, bolts
 			P.hbox(iron, Vector3(x, y, -0.045), Vector3(0.012, 0.05, 0.19), M.IRON)
-			P.sb(iron, Vector3(x, y, -0.145), Vector3(0.08, 0.13, 0.01), 0.003, M.IRON.darkened(0.1), Basis(), 1)
+			P.sb(iron, Vector3(x, y, -0.145), Vector3(0.08, 0.13, 0.01), 0.0, M.IRON.darkened(0.1), Basis(), 1)
 			for dy: float in [-0.042, 0.042]:
-				P.sb(iron, Vector3(x, y + dy, -0.137), Vector3(0.018, 0.018, 0.008), 0.004, M.IRON.lightened(0.12), Basis(), 1)
+				P.sb(iron, Vector3(x, y + dy, -0.137), Vector3(0.018, 0.018, 0.008), 0.0, M.IRON.lightened(0.12), Basis(), 1)
 			for f: float in [-1.0, 1.0]:   # (the bolt through the rail)
-				P.sb(iron, Vector3(x + f * 0.0335, y, 0.08), Vector3(0.006, 0.022, 0.022), 0.003, M.IRON.lightened(0.1), Basis(), 1)
+				P.sb(iron, Vector3(x + f * 0.0335, y, 0.08), Vector3(0.006, 0.022, 0.022), 0.0, M.IRON.lightened(0.1), Basis(), 1)
 	var rung := oak.lightened(0.08)
 	for i in int(RISE / RUNG):
 		_rung(wood, 0.2935, RUNG * 0.5 + i * RUNG, 0.1, 0.02, rung.darkened(0.04 * (i % 3)))
@@ -223,8 +223,8 @@ static func _iron(k: Dictionary) -> void:
 		var x := sx * 0.227
 		_post(iron, x - 0.007, x + 0.007, 0.03, 0.0, 0.08, RISE, 0.08, ir)
 		for y: float in [0.75, 2.25]:   # stays back to the wall, leaded into the stone
-			P.hbox(iron, Vector3(x, y, -0.005), Vector3(0.012, 0.04, 0.13), ir.darkened(0.05))
-			P.sb(iron, Vector3(x, y, -0.103), Vector3(0.07, 0.09, 0.014), 0.004, Color(0.55, 0.55, 0.53), Basis(), 1)
+			P.hbox(iron, Vector3(x, y, -0.02), Vector3(0.012, 0.04, 0.16), ir.darkened(0.05))   # (into the plate: it stopped 26 mm short of it)
+			P.sb(iron, Vector3(x, y, -0.103), Vector3(0.07, 0.09, 0.014), 0.0, Color(0.55, 0.55, 0.53), Basis(), 1)
 	for i in int(RISE / RUNG):
 		var y := RUNG * 0.5 + i * RUNG
 		# each rung rusty at its ends and worn bright in the middle, where hands and feet go
@@ -260,15 +260,15 @@ static func _stepladder(k: Dictionary) -> void:
 		_post(wood, sx * 0.235 - 0.0175, sx * 0.235 + 0.0175, 0.03, 0.0, rz.call(0.0), top - 0.005, rz.call(top - 0.005), pine.darkened(0.1))
 	for y: float in [0.42, 0.84, 1.26, 1.68]:   # treads: the top of each at y, housed into the rails
 		var z: float = fz.call(y - 0.015)
-		P.sb(wood, Vector3(0, y - 0.015, z), Vector3(0.505, 0.03, 0.11), 0.006, pine.lightened(0.05), Basis(), 1)
+		P.sb(wood, Vector3(0, y - 0.015, z), Vector3(0.515, 0.03, 0.11), 0.0, pine.lightened(0.05), Basis(), 1)
 		for sx: float in [-1.0, 1.0]:   # (a nail head each end)
-			P.sb(iron, Vector3(sx * 0.2885, y - 0.015, z), Vector3(0.004, 0.012, 0.012), 0.002, M.IRON.lightened(0.15), Basis(), 1)
+			P.sb(iron, Vector3(sx * 0.2885, y - 0.015, z), Vector3(0.004, 0.012, 0.012), 0.0, M.IRON.lightened(0.15), Basis(), 1)
 	for y: float in [0.45, 1.25]:   # rear cross rails
-		P.sb(wood, Vector3(0, y, rz.call(y) - 0.034), Vector3(0.505, 0.07, 0.022), 0.005, pine.darkened(0.06), Basis(), 1)
+		P.sb(wood, Vector3(0, y, rz.call(y) - 0.034), Vector3(0.501, 0.07, 0.022), 0.0, pine.darkened(0.06), Basis(), 1)
 	var d0 := Vector3(-0.2, 0.5, rz.call(0.5) - 0.034)
 	var d1 := Vector3(0.2, 1.2, rz.call(1.2) - 0.034)
 	var dd := d1 - d0
-	P.sb(wood, (d0 + d1) * 0.5, Vector3(dd.length(), 0.05, 0.018), 0.004, pine.darkened(0.1), Basis(Vector3.BACK, atan2(dd.y, dd.x)) * Basis(Vector3.RIGHT, -atan2(dd.z, Vector2(dd.x, dd.y).length())), 1)
+	P.sb(wood, (d0 + d1) * 0.5, Vector3(dd.length(), 0.05, 0.018), 0.0, pine.darkened(0.1), Basis(Vector3.BACK, atan2(dd.y, dd.x)) * Basis(Vector3.RIGHT, -atan2(dd.z, Vector2(dd.x, dd.y).length())), 1)
 	# the top cap, overhanging, and the hinge straps that hold the rear legs to it
 	P.sb(wood, Vector3(0, 2.08, 0.0), Vector3(0.6, 0.04, 0.34), 0.008, pine.lightened(0.02), Basis(), 2)
 	for sx: float in [-1.0, 1.0]:

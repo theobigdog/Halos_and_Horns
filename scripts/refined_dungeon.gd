@@ -643,7 +643,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 				g_key(k, Transform3D(Basis(Vector3.UP, -0.9 - 0.42 * j), Vector3(0.08 + 0.05 * j, 0.03 * j, 0.14 + 0.07 * j)), 0.56)
 		"keyring_hanging":
 			_in(k, "iron", here, func(t: SurfaceTool):
-				P.sb(t, Vector3(0, 0.86, -0.12), Vector3(0.1, 0.12, 0.02), 0.006, IRON_D, Basis(), 1)
+				P.sb(t, Vector3(0, 0.86, -0.12), Vector3(0.1, 0.12, 0.02), 0.0, IRON_D, Basis(), 1)
 				P.tube(t, [Vector3(0, 0.86, -0.11), Vector3(0, 0.86, 0.0), Vector3(0, 0.9, 0.03)], 0.014, IRON, 6))
 			FW.hoop(k, Vector3(0, 0.68, 0.0), 0.17, 0.014, Basis(Vector3.RIGHT, PI * 0.5))
 			for j in 3:

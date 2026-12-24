@@ -736,7 +736,7 @@ uniform float night_no = 1.0;
 
 varying vec3 cam;
 varying vec3 lp;
-varying vec4 inf;      // CUSTOM0: inside, switch-on (9 never), tonight's id, upstairs
+varying flat vec4 inf; // CUSTOM0: inside, switch-on (9 never), tonight's id, upstairs (flat: a smooth 6.9999995 is id 6 at scattered pixels)
 varying vec4 pane;     // CUSTOM1: this pane's corners in metres from the window's
 varying float lit_now;
 

@@ -435,22 +435,26 @@ static func meat_chunk(st: SurfaceTool, c: Vector3, size: Vector3, bas: Basis, s
 static func crate(st: SurfaceTool, at: Vector3, w := 1.5, d := 1.5, h := 0.6) -> void:
 	var t := 0.035
 	var post := 0.07
+	w -= 0.007   # (as big as it always came out, now that its boards are drawn at full size)
+	d -= 0.007
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			P.sb(st, at + Vector3(sx * (w * 0.5 - post * 0.5 - t), h * 0.5, sz * (d * 0.5 - post * 0.5 - t)), Vector3(post, h, post), 0.01, CRATE.darkened(0.18), Basis(), 1)
+			P.sb(st, at + Vector3(sx * (w * 0.5 - post * 0.5 - t), h * 0.5, sz * (d * 0.5 - post * 0.5 - t)), Vector3(post, h - 0.0085, post), 0.0, CRATE.darkened(0.18), Basis(), 1)
 	var rows := 3
 	var bh := (h - 0.05) / rows - 0.03
 	for i in rows:
 		var y := 0.05 + bh * 0.5 + (bh + 0.03) * i
+		var low := 0.015 if i == 0 else 0.0   # (the lowest boards reach down past the floor's top: they carry it)
+		y -= low * 0.5
 		for sz: float in [-1.0, 1.0]:
-			P.boards(st, at + Vector3(0.0, y, sz * (d * 0.5 - t * 0.5)), w, bh, t, 1, CRATE, Basis(), i * 4 + int(sz) + 1)
+			P.boards(st, at + Vector3(0.0, y, sz * (d * 0.5 - t * 0.5)), w, bh + low, t, 1, CRATE, Basis(), i * 4 + int(sz) + 1)
 		for sx: float in [-1.0, 1.0]:
-			P.boards(st, at + Vector3(sx * (w * 0.5 - t * 0.5), y, 0.0), d - t * 2.0, bh, t, 1, CRATE, Basis(Vector3.UP, PI * 0.5), i * 4 + int(sx) + 9)
-	P.boards(st, at + Vector3(0.0, 0.03, 0.0), w - t * 2.0, 0.03, d - t * 2.0, 7, CRATE.darkened(0.1), Basis(), 30)
+			P.boards(st, at + Vector3(sx * (w * 0.5 - t * 0.5), y, 0.0), d - t * 2.0, bh + low, t, 1, CRATE, Basis(Vector3.UP, PI * 0.5), i * 4 + int(sx) + 9)
+	P.boards(st, at + Vector3(0.0, 0.03, 0.0), w - t * 2.0, 0.03, d - t * 2.0 + 0.01, 7, CRATE.darkened(0.1), Basis(), 30)
 	# nail heads at the corners of every board
 	for i in rows:
 		var y := 0.05 + bh * 0.5 + (bh + 0.03) * i
 		for sx: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:
-				P.into(st, Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * sz), at + Vector3(sx * (w * 0.5 - 0.07), y, sz * (d * 0.5 + 0.0005))), func(tt: SurfaceTool):
+				P.into(st, Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * sz), at + Vector3(sx * (w * 0.5 - 0.07), y, sz * (d * 0.5 - 0.0005))), func(tt: SurfaceTool):
 					P.lathe(tt, [[0.0, 0.0, Color(0.3, 0.3, 0.32)], [0.012, 0.0], [0.01, 0.003], [0.0, 0.004]], Vector3.ZERO, 8))

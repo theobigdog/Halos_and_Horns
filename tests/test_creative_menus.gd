@@ -302,11 +302,16 @@ func _run() -> void:
 		check(int(ed.map["pieces"][ti].get("style", 0)) == 2 and int(MapData.clean({"pieces": [ed.map["pieces"][ti]]})["pieces"][0].get("style", 0)) == 2, "...picking %s keeps it in the map" % stones[2])
 		check(not ed._rows["grass_grow"].visible, "...and no grass slider")
 	# a piece built the same whatever is picked has no row to pick it from; its neighbors in the lists keep theirs
-	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/bench", "look", true],
+	for row: Array in [["model:city/road_straight", "look", false], ["model:city/road_crossing_end", "look", false], ["model:city/road_crossing_plain", "look", false], ["model:city/bench", "look", true],
 			["building:palm", "look", false], ["building:arborvitae", "look", false], ["building:oak", "look", true]]:
 		var ri: int = ed.place(row[0], Vector3(-75, 0, -70))
 		ed.select(ri)
 		check(ed._rows[row[1]].visible == row[2], "%s has %s Appearance row" % [row[0], "an" if row[2] else "no"])
+	# the crosswalk on plain asphalt lies beside the others in the lists (Dec 23)
+	var street_rows: Array = ed._palette_buttons.filter(func(e): return "road" in e[4] and "crossing" in e[4]).map(func(e): return [e[2], e[0].text.strip_edges()])
+	var plain_rows: Array = street_rows.filter(func(r): return "plain asphalt" in r[1].to_lower())
+	check(plain_rows.size() > 0 and plain_rows.all(func(r): return street_rows.any(func(o): return o[0] == r[0] and "at the end" in o[1].to_lower())),
+			"the crosswalk on plain asphalt is listed wherever the other crosswalks are (%d lists)" % plain_rows.size())
 	# ...but a color puts the wear over a road too, so the row comes with the color and goes with it
 	var rdi: int = ed.place("model:city/road_straight", Vector3(-75, 0, -90))
 	ed.select(rdi)

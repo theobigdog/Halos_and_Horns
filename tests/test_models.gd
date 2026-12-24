@@ -363,6 +363,14 @@ func _run() -> void:
 	var cross := Models.instance("city/road_crossing_end")
 	check(Models.has("city/road_crossing_end") and (cross.get_child_count() > 6 or load("res://scripts/refined_models.gd").has("city/road_crossing_end")), "there's a road with the crosswalk at one end (rebuilt roads paint their own: Dec 6)")
 	cross.free()
+	# ...and one in plain asphalt with no other lines, the same size as all the other street pieces (Dec 23)
+	const PLAIN_X := "city/road_crossing_plain"
+	var streets: Array = load("res://scripts/refined_city.gd").PIECES.keys()
+	check(PLAIN_X in streets and streets.all(func(s): return Models.entry(s)["size"] == Models.entry(PLAIN_X)["size"] and Models.entry(s)["offset"] == Models.entry(PLAIN_X)["offset"]),
+			"there's a crosswalk on plain asphalt, the size of the %d other street pieces" % (streets.size() - 1))
+	check(Models.faces(PLAIN_X) == Models.faces("city/road_straight"), "...as flat and with the same curbs as a straight road")
+	var plain_map := MapData.clean({"pieces": [{"type": "model", "model": PLAIN_X, "pos": [9, 0, 18], "rot": [0, 90, 0]}]})
+	check(plain_map["pieces"].any(func(q): return q.get("model", "") == PLAIN_X and is_equal_approx(q.get("rot", [0, 0, 0])[1], 90.0)), "...and a map keeps it")
 	var car := Models.car_lights("city/car_sedan")
 	check(car.find_children("*", "SpotLight3D", true, false).size() == 2, "cars can have their lights on (a beam from each headlamp)")
 	car.free()

@@ -57,6 +57,9 @@ static func sides(r: float) -> int:
 
 
 # A rounded box (vehicles.gd's soft_box): centre, full size, corner radius.
+# With n = 1 there is nothing to round: r only pulls the eight corners in, so the whole box comes out 0.42 r smaller on EVERY side and what
+# it should rest on or hold is missed by that much. Nobody sees 3 mm, until the piece is made ten times as big in Creative (the crate's lid,
+# Dec 23). So give a part that has to touch another r = 0.0 with n = 1.
 static func sb(st: SurfaceTool, c: Vector3, s: Vector3, r: float, col: Color, bas := Basis(), n := 3) -> void:
 	if _veh == null:
 		_veh = load("res://scripts/vehicles.gd")
@@ -615,7 +618,7 @@ static func boards(st: SurfaceTool, c: Vector3, w: float, t: float, d: float, n:
 	var bw := w / n
 	for i in n:
 		var shade := col.darkened(rng.randf_range(0.0, 0.12)).lightened(rng.randf_range(0.0, 0.05))
-		sb(st, c + bas * Vector3(-w * 0.5 + bw * (i + 0.5), 0.0, 0.0), Vector3(bw - 0.012, t, d), minf(t * 0.3, 0.008), shade, bas, 1)
+		sb(st, c + bas * Vector3(-w * 0.5 + bw * (i + 0.5), 0.0, 0.0), Vector3(bw - 0.012, t, d), 0.0, shade, bas, 1)
 
 
 # ---------------------------------------------------------------- open fronts (Sara, Dec 13: "please apply to all

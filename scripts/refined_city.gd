@@ -11,7 +11,9 @@
 # the AI concrete, tinted to the kerb's blue-grey (curbs.gd's colours) with a joint every 1.125 m.
 #   Vertex colour r says what a face is: 1 asphalt, 0 kerb, 0.5 the cut sides and bottom.
 # city/road_crossing_end paints its own zebra where models.gd's _add_crosswalk puts its stripes (same places), so
-# it looks right whether or not models.gd still adds them.
+# it looks right whether or not models.gd still adds them. city/road_crossing_plain (Dec 23) is the straight
+# crossing's stripes and nothing else: no lane or edge lines, so it can lie in plain asphalt. Its wheel tracks and
+# stains fade out before its ends: the asphalt ground block it meets has none.
 extends RefCounted
 
 const RM = preload("res://scripts/refined_models.gd")
@@ -27,6 +29,7 @@ const BUILDERS := {
 	"city/road_junction": "_road",
 	"city/road_tsplit": "_road",
 	"city/road_crossing_end": "_road",
+	"city/road_crossing_plain": "_road",
 	"city/box_A": "_box_a",
 	"city/box_B": "_box_b",
 	"city/trash_A": "_trash",
@@ -39,7 +42,8 @@ const BUILDERS := {
 # ================================================================ roads
 
 const PIECES := {"city/road_straight": 0, "city/road_straight_crossing": 1, "city/road_corner": 2,
-		"city/road_corner_curved": 3, "city/road_junction": 4, "city/road_tsplit": 5, "city/road_crossing_end": 6}
+		"city/road_corner_curved": 3, "city/road_junction": 4, "city/road_tsplit": 5, "city/road_crossing_end": 6,
+		"city/road_crossing_plain": 7}
 const HALF := 4.5        # half the tile
 const EDGE := 4.05       # where the asphalt meets the kerb's chamfer (x or z)
 const TOPE := 4.185      # where the chamfer meets the kerb's flat top
@@ -72,7 +76,7 @@ static func _runs(k: int) -> Array:
 				[Vector2(s.x * HALF, s.y * TOPE), Vector2(s.x * TOPE, s.y * TOPE), Vector2(s.x * TOPE, s.y * HALF)],
 				[Vector2(s.x * HALF, s.y * HALF)]]
 	match k:
-		0, 1, 6:
+		0, 1, 6, 7:
 			runs = [side.call(1.0), side.call(-1.0)]
 		2, 3:
 			# the outside of the bend: down the -x side, round, along the -z side (corner: r 1.203 round
@@ -102,7 +106,7 @@ static func _runs(k: int) -> Array:
 static func _asphalt(k: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	match k:
-		0, 1, 6:
+		0, 1, 6, 7:
 			pts = [Vector2(-EDGE, -HALF), Vector2(EDGE, -HALF), Vector2(EDGE, HALF), Vector2(-EDGE, HALF)]
 		2, 3:
 			var e: Array = _runs(k)[0][0]
@@ -222,7 +226,7 @@ const ROAD_SHADER := """
 shader_type spatial;
 render_mode cull_back;
 
-uniform int piece = 0;          // 0 straight, 1 crossing, 2 corner, 3 curved corner, 4 junction, 5 T, 6 crossing end
+uniform int piece = 0;          // 0 straight, 1 crossing, 2 corner, 3 curved corner, 4 junction, 5 T, 6 crossing end, 7 crossing on plain asphalt
 // the asphalt ground kind's AI picture (GroundBlock.AI) and the AI concrete for the kerb; ai_tile = 0: none
 uniform sampler2D ai_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ai_h : filter_linear_mipmap, repeat_enable;
@@ -236,7 +240,7 @@ varying vec3 wp;      // world position
 varying vec3 op;      // the piece's own position (its paint layout is measured in it)
 varying vec3 wn;      // world normal
 varying float kind;   // 1 asphalt, 0 kerb, 0.5 cut sides and bottom
-varying vec2 tile;    // where this tile stands (picks its drain and manhole cover)
+varying flat vec2 tile;    // where this tile stands (picks its drain and manhole cover; flat: 4.5 m off a 9 m grid the rounding drew them in stripes)
 
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 float h2(vec2 p) {
@@ -302,11 +306,11 @@ float side_lines(vec2 p) {
 void layout(vec2 p, out float dw, out float dy, out float kd, out float ka) {
 	float W = 0.09;
 	dw = 1000.0; dy = 1000.0; kd = 1000.0; ka = 0.5;   // (0.5: no joint on the little corner posts)
-	if (piece == 0 || piece == 1 || piece == 6) {
+	if (piece == 0 || piece == 1 || piece >= 6) {
 		kd = 4.05 - abs(p.x);
 		ka = p.y + 4.5;
-		if (piece == 1) {
-			dy = min(min(seg(p, vec2(-2.7, -4.5), vec2(-2.7, -1.95)), seg(p, vec2(2.7, -4.5), vec2(2.7, -1.95))),
+		if (piece == 1 || piece == 7) {
+			if (piece == 1) dy = min(min(seg(p, vec2(-2.7, -4.5), vec2(-2.7, -1.95)), seg(p, vec2(2.7, -4.5), vec2(2.7, -1.95))),
 					min(seg(p, vec2(-2.7, 1.95), vec2(-2.7, 4.5)), seg(p, vec2(2.7, 1.95), vec2(2.7, 4.5)))) - W;
 			for (int i = 0; i < 6; i++) { dw = min(dw, boxd(p, vec2(-3.375 + 1.35 * float(i), 0.0), vec2(0.315, 1.35))); }
 		} else {
@@ -445,15 +449,16 @@ void fragment() {
 			rough = mix(rough, 0.75, seal);
 		}
 		// tyre tracks along a straight road: a little darker and smoother where the wheels run
-		if (piece == 0 || piece == 1 || piece == 6) {
+		if (piece == 0 || piece == 1 || piece >= 6) {
 			float ax = abs(p.x);
+			float ends = piece == 7 ? 1.0 - smoothstep(2.0, 4.3, abs(p.y)) : 1.0;
 			float trk = (1.0 - smoothstep(0.18, 0.32, abs(ax - 0.62))) + (1.0 - smoothstep(0.18, 0.32, abs(ax - 2.08)));
-			trk *= 0.6 + 0.4 * fbm(vec2(p.x * 3.0, wp.z * 0.4 + wp.x * 0.4));
+			trk *= ends * (0.6 + 0.4 * fbm(vec2(p.x * 3.0, wp.z * 0.4 + wp.x * 0.4)));
 			c *= 1.0 - 0.07 * trk;
 			rough -= 0.08 * trk;
 			// drips of oil down the middle of each lane
 			float oil = smoothstep(0.55, 0.85, fbm(pw * 1.7 + 41.0)) * (1.0 - smoothstep(0.25, 0.6, abs(ax - 1.35)));
-			c *= 1.0 - 0.18 * oil;
+			c *= 1.0 - 0.18 * oil * ends;
 		}
 		// the gutter: grime and grit gathered along the kerb's foot
 		float gut = 1.0 - smoothstep(0.0, 0.32 + 0.12 * n2(vec2(ka * 2.0, 1.0)), kd);
@@ -466,7 +471,7 @@ void fragment() {
 		// thinner in the wheel paths and here and there where it has flaked)
 		float worn = smoothstep(0.04, 0.2, hn) * (0.8 + 0.2 * smoothstep(0.3, 0.65, fbm(pw * 1.1 + 5.0)));
 		worn *= 1.0 - 0.6 * smoothstep(0.62, 0.8, n2(pw * 13.0)) * smoothstep(0.4, 0.7, fbm(pw * 2.2 + 9.0));
-		if (piece == 0 || piece == 1 || piece == 6) {
+		if (piece == 0 || piece == 1 || piece >= 6) {
 			float ax = abs(p.x);
 			worn *= 1.0 - 0.3 * ((1.0 - smoothstep(0.15, 0.3, abs(ax - 0.62))) + (1.0 - smoothstep(0.15, 0.3, abs(ax - 2.08))));
 		}
@@ -485,7 +490,7 @@ void fragment() {
 		// show up on pieces be random and less frequent": a cover still sits where it always did on its tile, but only
 		// a random half of those tiles keep one, from the tile's own third die: about one tile in five, was two in five)
 		float th3 = h2(floor(tile / 9.0 + 0.5) + vec2(23.7, 5.3));
-		if (th2 < 0.4 && th3 < 0.45 && piece != 1) {
+		if (th2 < 0.4 && th3 < 0.45 && piece != 1 && piece != 7) {
 			vec2 mc = piece == 4 ? vec2(1.5, -1.6) : (piece == 2 || piece == 3) ? vec2(1.6, 1.5) : vec2(th2 < 0.2 ? 1.35 : -1.35, -2.4 + th2 * 6.0);
 			manhole(p - mc, c, h, rough);
 		}
@@ -513,6 +518,7 @@ void fragment() {
 	}
 	// stains (as the grime overlay's, but in world metres, so they run on across the joins) and snow lying on top
 	float blot = smoothstep(0.35, 0.8, fbm(wp.xz * 0.3 + wp.y + 13.0));
+	if (piece == 7 && kind > 0.75) { blot *= 1.0 - smoothstep(2.0, 4.3, abs(op.z)); }   // (the asphalt ground block has none)
 	c *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), blot * 0.3 * grime_amount);
 	float sn = smoothstep(0.35, 0.75, wn.y + (n2(wp.xz * 2.5) - 0.5) * 0.35 - (1.0 - snow_cover) * 0.4) * clamp(snow_cover * 1.4, 0.0, 1.0);
 	c = mix(c, vec3(0.85, 0.88, 0.95), sn);
