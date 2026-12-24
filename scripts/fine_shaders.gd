@@ -157,6 +157,34 @@ float sw_lug(vec2 q) {   // tread plate: lens-shaped lugs, leaning left and righ
 	vec2 r = vec2(f.x * 0.7071 + f.y * s, f.y * 0.7071 - f.x * s) / vec2(0.0142, 0.0042);
 	return clamp((1.0 - r.x * r.x - abs(r.y)) * 1.7, 0.0, 1.0);
 }
+// ---- modes 130 to 134 (finish2_b18.gd: instruments, gear, gold)
+// what bright brass has to show: a pale sky, three tall windows with a bar across each, a dark line at the horizon, warm light off the floor
+float room130(vec3 rv, float blur) {
+	float az = atan(rv.x, rv.z);
+	float wd = cos(3.0 * az + 0.7);
+	float win = smoothstep(0.66 - blur, 0.78 + blur * 0.6, wd) * smoothstep(0.03 - blur, 0.13 + blur, rv.y) * (1.0 - smoothstep(0.66 - blur, 0.76 + blur, rv.y));
+	win *= 1.0 - 0.75 * (1.0 - smoothstep(0.012, 0.04, abs(rv.y - 0.4))) * (1.0 - smoothstep(0.0, 0.2, blur));
+	float sky = mix(0.5, 0.95, smoothstep(0.0, 0.95, rv.y));
+	float low = mix(0.44, 0.15, smoothstep(-0.85, -0.02, rv.y));
+	low += 0.66 * smoothstep(0.3 - blur, 0.88 + blur * 0.4, wd) * smoothstep(0.05, 0.24, -rv.y) * (1.0 - 0.6 * smoothstep(0.55, 0.95, -rv.y));   // (the windows' light lying on the floor)
+	return mix(low, sky, smoothstep(-0.04 - blur * 0.6, 0.05 + blur * 0.6, rv.y)) + 0.6 * win;
+}
+// metal of color c (as seen) with that much light in it: deep and warm in the dark of a reflection, near white at the top
+vec3 gild130(vec3 c, float t) {
+	vec3 k = mix(c * c * 0.42, c, smoothstep(0.08, 0.62, t));
+	return mix(k, mix(c, vec3(1.0, 0.98, 0.88), 0.78), smoothstep(0.7, 1.3, t));
+}
+// a few shallow dents and the slight waves of hammered tube: how far the surface leans, in the thing's own space
+vec3 dents130(vec3 p, float sd, float size, float often) {
+	vec3 id = floor(p / size);
+	vec3 q = p - (id + 0.5) * size;
+	float r = size * mix(0.16, 0.34, h3(id + sd + 2.0));
+	vec3 c = (vec3(h3(id + sd + 5.0), h3(id + sd + 7.0), h3(id + sd + 11.0)) - 0.5) * (size - 2.0 * r);
+	vec3 d = q - c;
+	float s = length(d) / r;
+	float on = step(h3(id + sd), often) * step(s, 1.0);
+	return d / max(length(d), 1e-5) * on * s * (1.0 - s * s) * 0.6;
+}
 // (modes 125 to 129, finish2_b15.gd: inside the cottage, the townhouse and the barn)
 float rock125(vec3 p, float sd, float mortar, float w) {   // a riven stone's face, or the trowelled lime between stones
 	if (mortar > 0.5) { return n3(p * 58.0) * 0.0026 + n3(p * 290.0) * 0.0009 * seen(290.0, w); }
@@ -2504,6 +2532,208 @@ void fragment() {
 		rough = 0.78 + 0.14 * grit;
 		spec = 0.32;
 		hh = tone * 0.009 + layer * 0.0019 * seen(44.0, w) + grit * 0.0011 * seen(60.0, w) - pit * 0.0007 + grain156(at, 420.0) * 0.0002 * kf + li.x * 0.0009 + seam * 0.0007;
+	}
+	// ---- 130 to 134: instruments, gear and gold (finish2_b18.gd)
+	if (mode == 130) {                     // struck gold. alpha 1 a face (uv into the printed sheet: its relief); 0 the rim (u reeds round it, v 0..1 across it)
+		vec3 base = COLOR.rgb * mix(vec3(1.02, 1.0, 1.05), vec3(1.0, 0.9, 0.72), h3(vec3(sd, 3.0, 9.0)) * 0.55);
+		float mot = fb(lp * 26.0 + sd);
+		float deep = 0.0;
+		float high = 0.0;
+		float px = max(length(fwidth(UV)), 1e-6);
+		if (al > 0.5) {
+			float e = max(0.0007, px * 0.8);
+			float h0 = texture(sheet, UV).r;
+			vec2 g = vec2(texture(sheet, UV + vec2(e, 0.0)).r - texture(sheet, UV - vec2(e, 0.0)).r, texture(sheet, UV + vec2(0.0, e)).r - texture(sheet, UV - vec2(0.0, e)).r) / (2.0 * e);
+			float near = 1.0 - smoothstep(0.002, 0.012, px);
+			N = tip75(N, VERTEX, UV, g * 0.0016 * near);
+			float soft = textureLod(sheet, UV, max(4.6, log2(px * 2048.0) + 2.0)).r;
+			deep = clamp((soft - h0) * 3.2, 0.0, 1.0) + (1.0 - smoothstep(0.1, 0.36, h0));
+			high = smoothstep(0.55, 0.95, h0);
+			vec2 sc = vec2(lp.x * 0.8 + lp.z * 0.6, lp.z * 0.8 - lp.x * 0.6);
+			mot += (n3(vec3(sc.x * 22.0, sc.y * 900.0, sd)) - 0.5) * 0.35 * seen(900.0, w) * smoothstep(0.45, 0.7, n3(lp * 38.0 + sd));   // (pocket scratches)
+		} else {
+			float see = 1.0 - smoothstep(0.25, 0.9, fwidth(u));
+			float band = smoothstep(0.07, 0.15, v) * (1.0 - smoothstep(0.85, 0.93, v));
+			float f = fract(u) - 0.5;
+			float cut = 1.0 - smoothstep(0.12, 0.34, abs(f));                      // (the groove between two reeds)
+			N = tip75(N, VERTEX, UV, vec2(sign(f) * smoothstep(0.02, 0.16, abs(f)) * (1.0 - smoothstep(0.2, 0.42, abs(f))) * 0.0052 * band * see,
+					0.021 * (1.0 - smoothstep(0.0, 0.16, v)) - 0.021 * smoothstep(0.84, 1.0, v)));
+			deep = mix(0.3, cut * 0.95, see) * band;
+			high = 1.0 - band;
+		}
+		NORMAL = N;
+		rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+		col = gild130(base, min(room130(rv, 0.10 + 0.16 * mot) * (0.84 + 0.22 * mot), 0.9 + 0.1 * mot));
+		col = mix(col, vec3(0.34, 0.165, 0.035) * (0.7 + 0.6 * mot), clamp(deep, 0.0, 1.0) * 0.78);
+		col = mix(col, mix(base, vec3(1.0, 0.95, 0.74), 0.55), high * 0.3);
+		metal = 0.35;
+		rough = mix(0.24, 0.58, step(0.5, al)) + 0.16 * mot + 0.24 * deep;   // (a face is flat: smoother, it went all white in the sun)
+		spec = 0.55;
+	} else if (mode == 131) {              // lacquered brass and plated silver on an instrument. alpha 1 bright, down to 0 a joint: dull, brown at its edges; uv.x the dirt lying there
+		vec3 n = normalize(ln);
+		float dirt = clamp(UV.x, 0.0, 1.0);
+		float joint = 1.0 - al;
+		float big = fb(lp * 9.0 + sd);
+		float mot = n3(lp * 46.0 + sd);
+		vec3 lean = dents130(lp, sd, 0.085, 0.2) + (vec3(n3(lp * 21.0 + sd), n3(lp * 21.0 + sd + 31.0), n3(lp * 21.0 + sd + 57.0)) - 0.5) * 0.085;
+		N = sw_tilt(n, lean, VIEW_MATRIX, MODEL_NORMAL_MATRIX);
+		NORMAL = N;
+		rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+		float dull = smoothstep(0.58, 0.8, big + 0.35 * joint + 0.2 * dirt);        // (where the lacquer has gone the brass is brown and soft)
+		vec3 base = mix(COLOR.rgb, COLOR.rgb * vec3(0.84, 0.72, 0.56), joint * 0.6);
+		float blur = 0.035 + 0.1 * mot * mot + 0.24 * joint + 0.16 * dull;
+		col = gild130(base, room130(rv, blur) * (0.95 + 0.1 * mot));
+		vec3 old = COLOR.rgb * COLOR.rgb * vec3(0.72, 0.56, 0.42);
+		col = mix(col, mix(old, col, 0.5), dull * 0.45);
+		col = mix(col, old * 0.45, clamp(dirt * (0.55 + 0.7 * mot), 0.0, 1.0) * 0.75);
+		float scr = smoothstep(0.76, 0.84, n3(vec3(dot(lp, vec3(0.7, 0.5, 0.5)) * 14.0, dot(lp, vec3(-0.5, 0.8, 0.2)) * 260.0, sd))) * seen(260.0, w) * smoothstep(0.5, 0.75, n3(lp * 13.0 + sd + 4.0));
+		col = mix(col, mix(COLOR.rgb, vec3(1.0), 0.35), scr * 0.35);
+		metal = 0.32;
+		rough = 0.13 + 0.12 * mot + 0.25 * dull + 0.2 * dirt;
+		spec = 0.7;
+	} else if (mode == 132) {              // varnished tone wood. u metres along the grain, v across it; alpha 0 a rubbed edge. floor(UV2.y): 0 straight ribbon grain, 1 flamed maple, 2 spruce; +4: two halves joined at v = 0
+		float kd = floor(UV2.y + 0.0005);
+		float sq = fract(UV2.y) * 57.0;
+		float seam = step(3.5, kd);
+		kd -= 4.0 * seam;
+		float side = seam * sign(v);
+		float across = mix(v, abs(v), seam);
+		float pw = fwidth(v) + fwidth(u);
+		float fib = mix(0.5, n3(vec3(u * 13.0, across * 760.0, sq + side)), seen(760.0, pw));
+		float wob = n3(vec3(u * 3.0, across * 16.0, sq + side));
+		float big = fb(vec3(u * 3.0, across * 9.0, sq + side * 0.3));
+		vec3 base = COLOR.rgb;
+		if (kd < 0.5) {                        // mahogany and rosewood: ribbons of light and dark, open pores
+			float rib = smoothstep(0.25, 0.8, n3(vec3(u * 1.6, across * 85.0 + wob * 1.6, sq + side)));
+			rib = mix(0.45, rib, seen(85.0, pw));
+			float fine = mix(0.5, n3(vec3(u * 4.0, across * 270.0 + wob * 2.0, sq + 7.0)), seen(270.0, pw));
+			float por = smoothstep(0.68, 0.8, n3(vec3(u * 48.0, across * 1100.0, sq + 3.0))) * seen(1100.0, pw);
+			col = base * (0.7 + 0.46 * rib + 0.22 * (fine - 0.5) + 0.2 * big);
+			col = mix(col, col * vec3(0.5, 0.42, 0.4), por * 0.7 + smoothstep(0.62, 0.8, n3(vec3(u * 0.9, across * 46.0 + wob, sq + 11.0))) * 0.42);
+		} else if (kd < 1.5) {                 // flamed maple: tiger stripes across the grain, slanting away from the seam, that shift as you walk past
+			float bend = across * 14.0 + 0.9 * n3(vec3(u * 9.0, across * 11.0, sq));
+			float str = n3(vec3(u * 74.0 + bend * 1.7, across * 7.0, sq)) * 0.65 + n3(vec3(u * 155.0 + bend * 3.0, across * 13.0, sq + 3.0)) * 0.35;
+			float fl = smoothstep(0.3, 0.7, str);
+			fl = mix(0.5, fl, seen(60.0, fwidth(u)));
+			fl = mix(fl, 1.0 - fl, 0.35 * smoothstep(0.2, 0.8, abs(rv.x)));
+			col = base * (0.8 + 0.34 * fl + 0.12 * (fib - 0.5) + 0.22 * (big - 0.5));
+			col = mix(col, col * vec3(0.8, 0.62, 0.5), (1.0 - fl) * 0.28);
+		} else {                               // spruce: fine straight lines, close by the seam and wider toward the edge
+			float rg = pow(abs(across) * 9.0, 0.82) * 62.0 + 0.5 * wob;
+			float ln2 = smoothstep(0.5, 0.95, fract(rg)) * (1.0 - smoothstep(0.95, 1.0, fract(rg)));
+			ln2 = mix(0.25, ln2, seen(420.0, pw));
+			float way = n3(vec3(u * 1.3, across * 95.0 + wob, sq + 21.0));       // (broader bands, light and dark, with the lines)
+			col = base * (0.82 + 0.16 * big + 0.2 * mix(0.5, way, seen(95.0, pw)) + 0.06 * (fib - 0.5));
+			col = mix(col, col * vec3(0.72, 0.56, 0.42), ln2 * 0.8);
+			float silk = smoothstep(0.6, 0.85, n3(vec3(u * 90.0, across * 24.0, sq + 5.0))) * seen(90.0, pw);
+			col *= 1.0 + 0.025 * silk;
+		}
+		col = mix(col, base * 0.3, seam * (1.0 - smoothstep(0.0004, 0.0004 + max(0.0004, pw), abs(v))) * 0.55 * seen(500.0, pw * 0.4));
+		float rub = smoothstep(0.35, 0.95, (1.0 - al) + 0.45 * (n3(lp * 40.0 + sq) - 0.5));
+		col = mix(col, col * 1.32 + vec3(0.07, 0.05, 0.025), rub * 0.6);
+		float glossy = 1.0 - 0.6 * rub - 0.35 * smoothstep(0.55, 0.8, fb(lp * 8.0 + sq + 9.0));
+		float shine = max(room130(rv, 0.12) - 0.62, 0.0);
+		col = mix(col, vec3(1.0, 0.95, 0.86), clamp(shine * (0.18 + 0.6 * fres) * glossy, 0.0, 0.5));
+		float nick = smoothstep(0.82, 0.88, n3(lp * 120.0 + sq)) * smoothstep(0.55, 0.75, n3(lp * 17.0 + sq)) * seen(120.0, w);
+		col = mix(col, col * 0.7, nick * 0.4);
+		rough = 0.42 + 0.14 * (1.0 - glossy) + 0.1 * rub;   // (the room above is its shine; smoother, a flat face went all white in the sun)
+		spec = 0.4;
+		hh = (n3(vec3(u * 7.0, v * 30.0, sq)) * 0.00025) - nick * 0.0003;
+	} else if (mode == 133) {              // gear: alpha 1 a face, 0 an arris. floor(UV2.y): 0 moulded plastic, 1 powder-coated steel (both: uv.x the dirt lying there), 2 perforated sheet (uv metres), 3 louvres or fins (v metres across them)
+		float kd = floor(UV2.y + 0.0005);
+		float sq = fract(UV2.y) * 57.0;
+		float dirt = kd < 1.5 ? clamp(UV.x, 0.0, 1.0) : 0.12;
+		float tex = mix(0.5, n3(lp * 1150.0), seen(1150.0, w));
+		float peel = mix(0.5, n3(lp * 520.0 + 3.0), seen(520.0, w));
+		float big = fb(lp * 6.0 + sq);
+		float steel = step(0.5, kd);
+		vec3 base = COLOR.rgb;
+		col = base * (0.93 + 0.09 * big + 0.07 * (tex - 0.5) * (1.0 - steel) + 0.12 * (peel - 0.5) * steel);
+		col = mix(col, col * vec3(1.02, 0.985, 0.9), smoothstep(0.4, 0.75, fb(lp * 3.1 + sq + 20.0)) * 0.6 * (1.0 - steel));   // (sun-yellowed in patches)
+		float up = smoothstep(0.55, 0.95, normalize(ln).y);
+		float dust = clamp(up * (0.2 + 0.55 * smoothstep(0.35, 0.75, fb(lp * 14.0 + sq))), 0.0, 1.0);
+		col = mix(col, mix(vec3(0.62, 0.59, 0.54), base, 0.45), dust * 0.38);
+		float rub = smoothstep(0.42, 0.95, (1.0 - al) * 0.9 + 0.55 * (n3(lp * 55.0 + sq) - 0.42));
+		col = mix(col, mix(col * 1.18 + 0.05, vec3(0.64, 0.65, 0.67), steel * smoothstep(0.55, 0.9, rub)), rub * 0.75);
+		float scr = smoothstep(0.78, 0.85, n3(vec3(dot(lp, vec3(0.8, 0.3, 0.5)) * 11.0, dot(lp, vec3(-0.3, 0.9, 0.3)) * 330.0, sq))) * smoothstep(0.52, 0.72, n3(lp * 8.0 + sq + 4.0)) * seen(330.0, w);
+		col = mix(col, col * 0.5 + 0.3, scr * 0.4);
+		float hole = 0.0;
+		if (kd > 1.5 && kd < 2.5) {
+			vec2 c = UV / vec2(0.0125, 0.01082);
+			c.x += 0.5 * mod(floor(c.y), 2.0);
+			vec2 f = fract(c) - 0.5;
+			f *= vec2(1.0, 0.8656);
+			float d = length(f);
+			float aa = max(length(fwidth(UV)) / 0.0125, 0.02);
+			hole = 1.0 - smoothstep(0.34 - aa, 0.34 + aa, d);
+			hole = mix(hole, 0.4, smoothstep(0.35, 1.0, aa));
+			col = mix(col, base * 0.16, hole);
+			col += (1.0 - hole) * (1.0 - smoothstep(0.34, 0.46, d)) * smoothstep(0.0, 0.3, -f.y) * 0.09 * (1.0 - smoothstep(0.2, 0.6, aa));
+		} else if (kd > 2.5) {
+			float f = fract(v / 0.0085);
+			float aa = seen(118.0, fwidth(v));
+			float slot = smoothstep(0.42, 0.5, f) * (1.0 - smoothstep(0.93, 1.0, f));
+			col *= mix(0.62, 1.0 - 0.86 * slot + 0.12 * (1.0 - smoothstep(0.0, 0.42, f)) * (1.0 - slot), aa);
+			hole = slot * aa;
+		}
+		float grime = clamp(dirt * (0.5 + 0.8 * n3(lp * 70.0 + 3.0)), 0.0, 1.0);
+		col = mix(col, col * vec3(0.42, 0.39, 0.36), grime * 0.85);
+		col *= mix(1.0, room130(rv, 0.35), 0.1 + 0.08 * steel);
+		rough = mix(0.44, 0.38, steel) + 0.1 * tex + 0.3 * grime + 0.25 * dust * up + 0.4 * hole - 0.08 * rub;
+		spec = 0.45 * (1.0 - hole);
+		hh = tex * 0.00005 * (1.0 - steel) + peel * 0.00009 * steel - hole * 0.0002;
+	} else if (mode == 134) {              // print. floor(UV2.y) 0: a sticker (uv metres from its top left corner, UV2.x its width, alpha its height x 5): rows of small print, a bar code
+		float kd = floor(UV2.y + 0.0005);      // 1: a stick of dynamite in waxed paper (u once round, v metres up it; alpha 0 the crimped end)
+		float sq = fract(UV2.y) * 57.0;
+		if (kd < 0.5) {
+			vec2 q = UV;
+			vec2 sz = vec2(UV2.x, al * 0.2);
+			float px = max(fwidth(q.x), fwidth(q.y));
+			float ink = 0.0;
+			vec2 m = min(q, sz - q);
+			float edge = min(m.x, m.y);
+			ink = max(ink, line(edge - 0.0022, 0.0005) * step(0.0015, sz.y - 0.012));
+			float pitch = 0.0052;
+			float row = floor((q.y - 0.0048) / pitch);
+			float fy = (q.y - 0.0048) / pitch - row;
+			float bars = step(0.5, h3(vec3(sq, 1.0, 2.0))) * step(0.03, sz.y);          // (a bar code at the foot of a tall one)
+			float code = bars * step(sz.y - 0.0165, q.y);
+			float word = floor(q.x / 0.0105 + h3(vec3(row, sq, 4.0)));
+			float wx = fract(q.x / 0.0105 + h3(vec3(row, sq, 4.0)));
+			float len = step(q.x, sz.x - 0.0055 - sz.x * 0.45 * h3(vec3(row, sq, 8.0))) * step(0.0055, q.x);
+			float glyph = step(0.42, h3(vec3(floor(q.x / 0.00105), row, floor(fy * 5.0) + sq))) ;
+			float txt = step(0.22, fy) * step(fy, 0.74) * step(0.1, wx) * step(wx, 0.62 + 0.38 * h3(vec3(word, row, sq))) * len * step(q.y, sz.y - 0.0052 - bars * 0.0125) * step(0.0, row);
+			ink = max(ink, txt * mix(0.55, 0.95 * glyph, seen(900.0, px)) * (1.0 - code));
+			float bx = step(0.35, h3(vec3(floor((q.x - 0.0055) / 0.0008), sq, 6.0))) * step(0.0055, q.x) * step(q.x, sz.x * 0.72);
+			ink = max(ink, code * mix(0.6, bx, seen(1250.0, px)) * step(q.y, sz.y - 0.0042));
+			float worn = smoothstep(0.62, 0.8, fb(lp * 60.0 + sq));
+			col *= 0.94 + 0.08 * n3(lp * 40.0 + sq);
+			vec3 inkc = col.r + col.g + col.b > 1.4 ? vec3(0.09, 0.09, 0.11) : vec3(0.86, 0.87, 0.88);
+			col = mix(col, inkc, ink * (0.9 - 0.45 * worn));
+			col = mix(col, col * vec3(0.8, 0.75, 0.66), (1.0 - smoothstep(0.0, 0.004, edge)) * 0.45);
+			rough = 0.42 + 0.2 * worn;
+			spec = 0.4;
+		} else {
+			float turn = u + v * 3.1 + sd * 0.1;                                      // (the sheet is rolled on a slant: its edge winds up the stick)
+			float lap = fract(turn);
+			float seamd = min(lap, 1.0 - lap);
+			vec3 cyl = vec3(cy.x * 0.046, v, cy.y * 0.046);
+			float wr = fb(vec3(cy.xy * 1.7, v * 11.0) + sq);
+			float cr = 1.0 - smoothstep(0.0, 0.16, abs(n3(vec3(cy.xy * 2.6 + sq, v * 26.0)) - 0.5));
+			float fibre = mix(0.5, n3(vec3(cy.xy * 40.0, v * 380.0) + sq), seen(380.0, w));
+			float end = smoothstep(0.0, 1.0, 1.0 - al);
+			col *= 0.8 + 0.3 * wr + 0.14 * (fibre - 0.5);
+			col = mix(col, col * vec3(0.62, 0.52, 0.5), (1.0 - smoothstep(0.0, 0.05, lap)) * 0.75);
+			col = mix(col, col * 1.18 + vec3(0.05, 0.03, 0.02), smoothstep(0.9, 1.0, lap) * 0.6);
+			col = mix(col, mix(col, vec3(0.86, 0.62, 0.45), 0.5), smoothstep(0.7, 0.84, n3(vec3(cy.xy * 6.0, v * 40.0) + sq + 9.0)) * 0.16);   // (rubbed through to the kraft)
+			col = mix(col, col * 0.72, cr * 0.28 * smoothstep(0.4, 0.7, wr));
+			col *= 1.0 - 0.35 * end;
+			float wax = max(room130(rv, 0.3) - 0.6, 0.0);
+			col = mix(col, vec3(1.0, 0.9, 0.84), clamp(wax * (0.12 + 0.35 * fres), 0.0, 0.35));
+			rough = 0.42 + 0.22 * wr;
+			spec = 0.42;
+			hh = wr * 0.0009 - cr * 0.00035 + smoothstep(0.0, 0.03, lap) * 0.0005 + fibre * 0.00005;
+		}
 	}
 	// (135 to 139: home and bakery things, finish2_b17.gd. The whole part of UV2.y is a kind, the rest its seed)
 	float kind = floor(UV2.y + 0.0005);

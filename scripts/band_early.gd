@@ -549,6 +549,11 @@ static func _hoop(st: SurfaceTool, grow: float, inner: float, y0: float, y1: flo
 	P.grp0(st)
 
 
+# Where the lid, the gilt lines, the petals and the notes are drawn (Dec 23).
+static func Gear() -> GDScript:
+	return load("res://scripts/finish2_b18_gear.gd")
+
+
 static func g_harpsichord(k: Dictionary) -> void:
 	var paint := B._s(k, "paint")
 	var gilt := B._s(k, "brass")
@@ -562,6 +567,7 @@ static func g_harpsichord(k: Dictionary) -> void:
 	_strings(k)
 	_painting(k)
 	_lid(k)
+	Gear().harpsichord_lines(k)
 	_stand(k)
 	_desk(k)
 	k["@notes"] = Vector3(0.05, 0.95, -0.1)
@@ -583,11 +589,11 @@ static func _desk(k: Dictionary) -> void:
 		for s in 4:                                    # (staves, and the notes on them)
 			var y := 0.052 - s * 0.034
 			for l in 3:
-				P.hbox(matte, pg + pb * Vector3(0, y - l * 0.0055, 0.0014), Vector3(0.102, 0.0009, 0.0008), Color(0.3, 0.26, 0.24), pb)
+				Gear().mark(matte, pg + pb * Vector3(0, y - l * 0.0055, 0.0014), Vector3(0.102, 0.0009, 0.0008), Color(0.3, 0.26, 0.24), pb)
 			for n in 6:
 				var ny := y - 0.0028 * float([0, 2, 1, 3, 4, 2, 1, 0, 3][(n + s * 2 + int(sx) + 1) % 9])
-				P.hbox(matte, pg + pb * Vector3(-0.042 + n * 0.0165, ny, 0.0017), Vector3(0.0055, 0.004, 0.0011), B.EBONY, pb)
-				P.hbox(matte, pg + pb * Vector3(-0.0397 + n * 0.0165, ny + 0.0075, 0.0017), Vector3(0.001, 0.0125, 0.0009), B.EBONY, pb)
+				Gear().mark(matte, pg + pb * Vector3(-0.042 + n * 0.0165, ny, 0.0017), Vector3(0.0055, 0.004, 0.0011), B.EBONY, pb)
+				Gear().mark(matte, pg + pb * Vector3(-0.0397 + n * 0.0165, ny + 0.0075, 0.0017), Vector3(0.001, 0.0125, 0.0009), B.EBONY, pb)
 
 
 # The keys (dark naturals, bone sharps, as old ones have) between two cheeks, the name board behind, the slip in front.
@@ -683,13 +689,13 @@ static func _painting(k: Dictionary) -> void:
 			var a := float(spots[s][2]) + (i - 1) * 0.75
 			var d := Vector3(cos(a), 0.0, sin(a))
 			var l: float = [0.034, 0.045, 0.034][i]
-			P.hbox(matte, at + d * l * 0.5 + B.Y * (0.0004 + 0.0002 * i), Vector3(l, 0.0008, 0.0022), Color(0.2, 0.4, 0.18), Basis(d, B.Y, d.cross(B.Y)))
+			Gear().mark(matte, at + d * l * 0.5 + B.Y * (0.0008 + 0.0002 * i), Vector3(l, 0.0022, 0.0), Color(0.2, 0.4, 0.18), Basis(d, -d.cross(B.Y), B.Y))
 			var c: Color = cols[(s + i) % 4]
 			var f := at + d * l
 			for p in 5:                                # (five petals and an eye)
 				var b := TAU * p / 5.0 + a
-				B._turn(matte, [[0.006, 0.0008 + 0.0002 * p, c], [0.0045, 0.0016 + 0.0002 * p], [0.0, 0.0019 + 0.0002 * p]], f + Vector3(cos(b), 0.0, sin(b)) * 0.0066, B.Y, 6)
-			B._turn(matte, [[0.0042, 0.001, cols[0] if c == cols[2] else cols[2]], [0.003, 0.0034], [0.0, 0.0038]], f, B.Y, 6)
+				Gear().petal(matte, f + Vector3(cos(b) * 0.0066, 0.0019 + 0.0002 * p, sin(b) * 0.0066), 0.006, c, b)
+			Gear().petal(matte, f + B.Y * 0.0036, 0.0036, cols[0] if c == cols[2] else cols[2], a)
 
 
 const LID_TURN := 0.92                                 # rad it stands open
@@ -700,14 +706,9 @@ static func _lid(k: Dictionary) -> void:
 	var hinge := Vector3(-HX - 0.002, HY1 + 0.0075, 0.0)
 	var turn := Basis(B.Z, LID_TURN)
 	var place := Transform3D(turn, hinge + turn * Vector3(HX + 0.002, 0.0, 0.0))   # (from where it lies shut)
-	var paint := B._s(k, "paint")
 	var gilt := B._s(k, "brass")
-	P.into(paint, place, func(t: SurfaceTool):
-		_sheet(t, 0.006, 0.0, 0.012, JADE, JADE, JADE.darkened(0.07))
-		_sheet(t, -0.012, -0.004, 0.004, LID_IN, LID_IN, LID_IN))
+	Gear().lid(k, place, hinge)   # (its lacquer, gilding, paper and hinges: Dec 23)
 	P.into(gilt, place, func(t: SurfaceTool):
-		_hoop(t, -0.036, -0.041, -0.0075, 0.002, GOLD, GOLD)
-		_hoop(t, 0.0105, 0.002, 0.0035, 0.0085, GOLD, GOLD)
 		# the badge, a curl of leaf either side
 		P.into(t, Transform3D(Basis(B.Y, -PI * 0.5) * Basis.from_scale(Vector3(1.45, 0.45, 1.45)), Vector3(-0.11, -0.004, -0.03)), func(g: SurfaceTool):
 			CP._ring(g, Vector3(0.0, -0.0005, -0.115), 0.052, 0.0055, GOLD, 24, 6)
@@ -726,9 +727,7 @@ static func _lid(k: Dictionary) -> void:
 					var a := u * 7.0
 					curl.append(Vector3(sx * (0.045 + 0.13 * u - 0.028 * u * sin(a)), -0.001, 0.09 - 0.028 * u * cos(a)))
 				P.tube(g, curl, 0.0045, GOLD, 6)))
-	# hinges, and the stick that holds it up
-	for z: float in [0.18, -0.2, -0.58]:
-		B._rod(gilt, hinge + Vector3(-0.004, -0.004, z - 0.03), hinge + Vector3(-0.004, -0.004, z + 0.03), 0.0062, B.BRASS, 9)
+	# the stick that holds it up
 	var foot := Vector3(HX - 0.008, HY1 - 0.004, 0.13)
 	var head: Vector3 = place * Vector3(0.3, 0.001, 0.13)
 	var l := foot.distance_to(head)

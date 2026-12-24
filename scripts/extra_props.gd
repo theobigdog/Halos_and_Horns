@@ -67,7 +67,7 @@ static func make(type_name: String) -> Node3D:
 		"jack_o_lantern_scary": _jack(root, 1)
 		"jack_o_lantern_goofy": _jack(root, 2)
 		"tnt_crate": _tnt(root)
-		"dynamite_bundle": _dynamite(root, Vector3.ZERO, true)
+		"dynamite_bundle": load("res://scripts/finish2_b18_gear.gd").dynamite(root)   # (Dec 23)
 		"powder_keg": _keg(root)
 		"rocking_chair": _rocking_chair(root)
 		"weaponrack_armed": _weapon_rack(root)
