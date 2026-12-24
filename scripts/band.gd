@@ -18,6 +18,7 @@ extends RefCounted
 const CP = preload("res://scripts/classic_props.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
+const B18 = preload("res://scripts/finish2_b18.gd")   # (the brass, the strings and the organ are drawn there since Dec 23)
 
 const BRASS := Color(0.96, 0.76, 0.26)
 const BRASS_D := Color(0.72, 0.5, 0.14)
@@ -164,6 +165,8 @@ static func _s(k: Dictionary, m: String) -> SurfaceTool:
 
 
 static func _mat(m: String) -> Material:
+	if B18.owns(m):
+		return B18.material(m)
 	match m:
 		"wood": return CP._vmat("wood", 0.78)
 		"varnish": return RM._paint(Color.WHITE, 0.2, 0.0)     # (lacquered: a clear coat on it)
@@ -207,6 +210,8 @@ void fragment() {
 # Build `id` into root: one mesh a bucket, stood on the ground and centred.
 static func fill(root: Node3D, id: String) -> void:
 	var made: Array = RM._cached("band_" + id, func() -> Array:
+		if id in B18.BAND:
+			return B18.band(id)
 		var k := {}
 		_compose(k, id)
 		var out := []
@@ -215,7 +220,7 @@ static func fill(root: Node3D, id: String) -> void:
 		for m: String in k:
 			if m.begins_with("@"):
 				continue
-			var mesh := CP._end(k[m], true)
+			var mesh := B18.end(k[m])
 			if mesh.get_surface_count() == 0:
 				continue
 			box = mesh.get_aabb() if first else box.merge(mesh.get_aabb())
@@ -233,6 +238,8 @@ static func fill(root: Node3D, id: String) -> void:
 		var mi := RM._put(root, e[1], _mat(bucket.get_slice("|", 1)))
 		mi.name = "m_%s__%s" % [bucket.get_slice("|", 0), bucket.get_slice("|", 1)]
 		mi.position = shift
+		if B18.owns(bucket.get_slice("|", 1)):
+			B18.dress(mi)
 	var pivots := {}
 	for part: String in last[2]:
 		pivots[part] = (last[2][part] as Vector3) + shift
