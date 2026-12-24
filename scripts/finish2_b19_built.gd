@@ -1070,8 +1070,8 @@ static func _takes(c: Color, p: Vector3, part: String) -> int:
 			return 1 if c.get_luminance() > 0.6 else 0
 		"plaster":
 			return 1
-		"staves":
-			return 1 if c.get_luminance() > 0.28 else 0
+		"staves":      # (up to their tops at 2.3 m: the battens on the roof are boards too)
+			return 1 if c.get_luminance() > 0.28 and p.y < 2.33 else 0
 		"sheets":      # (the steel tank's old gray paint; the stand, ladder and pipes are darker)
 			return 1 if c.get_luminance() > 0.5 else 0
 		"stone":
