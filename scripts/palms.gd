@@ -70,7 +70,7 @@ static func build(root: Node3D, kind: String) -> void:
 static func _above(land: GDScript, b: RefCounted) -> RefCounted:
 	var out: RefCounted = land.Bag.new()
 	for i in range(0, b.v.size(), 3):
-		if maxf(b.v[i].y, maxf(b.v[i + 1].y, b.v[i + 2].y)) <= 0.0:
+		if maxf(b.v[i].y, maxf(b.v[i + 1].y, b.v[i + 2].y)) < 0.001:
 			continue
 		for q in [i, i + 1, i + 2]:
 			land._pv(out, b.v[q], b.n[q], b.c[q], b.uv[q], b.uv2[q], Vector3(b.t[q * 4], b.t[q * 4 + 1], b.t[q * 4 + 2]))
@@ -266,7 +266,7 @@ static func _foot(land: GDScript, bark: RefCounted, one: Dictionary, rng: Random
 		var d := Vector3(cos(a), 0, sin(a))
 		return d + lean * d.dot(lean) * longer
 	var mound := []
-	for i in 5 if s0 == 0.0 else 7:      # (a slanting trunk leaves the back of it open: closed over)
+	for i in 7:      # (closed over: a trunk that leans or slants leaves the back of it open)
 		var f := minf(i / 4.0, 1.0)
 		var shut := maxf(i - 4.0, 0.0) * 0.5
 		var row := []
@@ -289,7 +289,7 @@ static func _foot(land: GDScript, bark: RefCounted, one: Dictionary, rng: Random
 		var cc := Color(0.45 * tone, 0.385 * tone, 0.31 * tone, 1.0)
 		var bend := Vector3(-away.z, 0, away.x) * rng.randf_range(-0.11, 0.11)
 		var p := foot + d * r * 0.98
-		land._pipe(bark, [p + Vector3(0, h, 0), p + away * run * 0.36 + Vector3(0, h * 0.84 + 0.008, 0) + bend * 0.2, p + away * run * 0.76 + Vector3(0, h * 0.4 + 0.008, 0) + bend * 0.65, p + away * run + bend - Vector3(0, w * 1.5, 0)], [w, w, w * 0.95, w * 0.75], away, 1.0, 4, 0.0,
+		land._pipe(bark, [foot + d * r * 0.68 + Vector3(0, 0.08, 0), p + away * run * 0.36 + Vector3(0, h * 0.84 + 0.008, 0) + bend * 0.2, p + away * run * 0.76 + Vector3(0, h * 0.4 + 0.008, 0) + bend * 0.65, p + away * run + bend - Vector3(0, w * 1.5, 0)], [w, w, w * 0.95, w * 0.75], away, 1.0, 4, 0.0,
 				func(f: float, _a: float) -> Array: return [Color(cc.r, cc.g, cc.b, lerpf(0.9, 0.6, f)), Vector2(0.5, 3)])
 
 
@@ -309,29 +309,48 @@ static func _heart(land: GDScript, bark: RefCounted, one: Dictionary, rng: Rando
 		var at := top + up * y + d * r * 0.9
 		var c := Color(0.5, 0.38, 0.24).lerp(Color(0.66, 0.55, 0.38), rng.randf())
 		var steep := rng.randf_range(0.28, 0.55)
-		land._pipe(bark, [at, at + up * l * 0.5 + d * l * 0.1, at + up * l + d * l * steep, at + up * l * 1.01 + d * (l * steep - 0.012)], [0.082, 0.06, rng.randf_range(0.028, 0.042), 0.002], d, 0.4, 7, 0.0,
-				func(f: float, _a: float) -> Array: return [Color(c.r, c.g, c.b, lerpf(0.45, 1.0, minf(f * 1.6, 1.0))), Vector2(0.5, 1)])
+		var mid := at + up * l * 0.5 + d * l * 0.1
+		var tip := at + up * l + d * l * steep
+		var w := rng.randf_range(0.028, 0.042)
+		land._pipe(bark, [at - d * 0.05, mid, tip], [0.082, 0.06, w], d, 0.4, 7, 0.0,
+				func(f: float, _a: float) -> Array: return [Color(c.r, c.g, c.b, lerpf(0.45, 1.0, minf(f * 1.4, 1.0))), Vector2(0.5, 1)])
+		var t := (tip - mid).normalized()
+		var side := t.cross(d).normalized()
+		var u := side.cross(t)
+		var cut := [[], []]
+		for j in 8:
+			var b := TAU * j / 7.0
+			var rim := (side * cos(b) + u * sin(b) * 0.4) * w
+			cut[0].append(_row(tip + rim, t, c, Vector2(b * 0.12, l), Vector2(0.5, 1)))
+			cut[1].append(_row(tip + t * 0.004, t, c, Vector2(b * 0.12, l + 0.03), Vector2(0.5, 1)))
+		land._skin(bark, cut)
 	for w in 4:
 		var rows := []
 		var y0 := -0.34 + 0.15 * w
-		for i in 4:
-			var f := i / 3.0
+		for i in 6:      # (tucked into the trunk below, and turned in over its hem: nothing to look up or down into)
+			var f := clampf((i - 1) / 3.0, 0.0, 1.0)
 			var row := []
 			for j in 17:
 				var a := TAU * (j % 16) / 16.0
 				var d := x * cos(a) + z * sin(a)
 				var rr := r * (lerpf(1.18, 1.72 - 0.26 * w, f) * (1.0 + 0.05 * sin(a * 4.0 + w * 2.0)))
 				var ragged := (0.045 * sin(a * 5.0 + w) + 0.035 * sin(a * 11.0 + w * 3.0)) * f
-				row.append(_row(top + d * rr + up * (y0 + 0.24 * f + ragged), (d - up * 0.2).normalized(), Color(0.46, 0.33, 0.2, lerpf(0.5, 1.0, f)), Vector2(TAU * j / 16.0 * 0.2, f * 0.24 + w), Vector2(0.5, 2)))
+				if i == 0 or i == 5:
+					rr = r * (0.8 if i == 0 else 0.9)
+					ragged = 0.0 if i == 0 else -0.1
+				row.append(_row(top + d * rr + up * (y0 + 0.24 * f + ragged), (d - up * (0.2 if i in [1, 2, 3, 4] else 1.5 if i == 0 else -1.5)).normalized(), Color(0.46, 0.33, 0.2, lerpf(0.5, 1.0, f) * (0.6 if i == 5 else 1.0)), Vector2(TAU * j / 16.0 * 0.2, f * 0.24 + w), Vector2(0.5, 2)))
 			rows.append(row)
 		land._skin(bark, rows)
 	var cap := []
-	for i in 4:   # (closed over on top, under the leaves' feet)
+	for i in 5:   # (closed over on top, under the leaves' feet, and underneath)
 		var row := []
 		for j in 13:
 			var a := TAU * (j % 12) / 12.0
-			var f := i / 3.0
+			var f := (i - 1) / 3.0
 			var d := x * cos(a) + z * sin(a)
+			if i == 0:
+				row.append(_row(top + d * r * 0.7 + up * 0.08, (d * 0.3 - up).normalized(), Color(0.42, 0.3, 0.17, 0.4), Vector2(TAU * j / 12.0 * 0.17, -0.1), Vector2(0.5, 2)))
+				continue
 			row.append(_row(top + d * r * 1.28 * cos(f * PI * 0.5) + up * (0.12 + 0.16 * sin(f * PI * 0.5)), (d * cos(f * PI * 0.5) + up * (0.2 + sin(f * PI * 0.5))).normalized(), Color(0.42, 0.3, 0.17, 0.7), Vector2(TAU * j / 12.0 * 0.17, f * 0.25), Vector2(0.5, 2)))
 		cap.append(row)
 	land._skin(bark, cap)

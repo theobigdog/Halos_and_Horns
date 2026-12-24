@@ -135,10 +135,11 @@ func _acts() -> void:
 			Fruit.pose(id, acts, t)
 			for n: String in acts:
 				var nd: Node3D = acts[n]
-				moved = maxf(moved, nd.transform.origin.distance_to((nd.get_meta("rest") as Transform3D).origin) + (nd.transform.basis.x - (nd.get_meta("rest") as Transform3D).basis.x).length() * 0.1)
+				var spot := nd.transform * Vector3(0.1, 0.3, 0.1)   # (a point on it: turning on the spot counts as well)
+				moved = maxf(moved, spot.distance_to((nd.get_meta("rest") as Transform3D) * Vector3(0.1, 0.3, 0.1)))
 				if last.has(n) and nd.visible and (last[n] as Array)[1]:
-					jump = maxf(jump, nd.transform.origin.distance_to((last[n] as Array)[0]))
-				last[n] = [nd.transform.origin, nd.visible]
+					jump = maxf(jump, spot.distance_to((last[n] as Array)[0]))
+				last[n] = [spot, nd.visible]
 			if i % 6 == 0:
 				for mi: MeshInstance3D in faces:
 					if _shown(mi, v):

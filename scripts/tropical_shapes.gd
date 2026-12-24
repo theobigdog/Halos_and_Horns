@@ -643,24 +643,29 @@ static func _prize_melon(k: Dictionary) -> void:
 		for l in 2:
 			var ro := 0.115 - 0.036 * l
 			var c := blue if l == 0 else Color(0.93, 0.9, 0.82, 0.5)
-			for back in 2:
-				FK.sheet(s, 3, 72, func(i: int, j: int) -> Array:
+			for side in 3:   # (its face, its back, and the rim between them)
+				FK.sheet(s, 3 if side < 2 else 1, 72, func(i: int, j: int) -> Array:
+					var back := side if side < 2 else i
 					var a := TAU * (j % 72) / 72.0
-					var f := i / 3.0
+					var f := i / 3.0 if side < 2 else 1.0
 					var pleat := 0.0075 * f * (1.0 if j % 4 < 2 else -1.0) * (1.0 if j % 2 == 0 else 0.35)
 					var rad := lerpf(0.02, ro, f)
 					var tone := 0.82 + 0.18 * (0.5 + 0.5 * signf(pleat)) - 0.12 * (1.0 - f)
-					return [Vector3(cos(a) * rad, sin(a) * rad, 0.013 + 0.012 * l + pleat - 0.0016 * back), Color(c.r * tone, c.g * tone, c.b * tone, 0.5), Vector2(j / 72.0, f)], back == 0, 0.3 + 0.1 * l)
+					return [Vector3(cos(a) * rad, sin(a) * rad, 0.013 + 0.012 * l + pleat - 0.0016 * back), Color(c.r * tone, c.g * tone, c.b * tone, 0.5), Vector2(j / 72.0, f)], side != 1, 0.3 + 0.1 * l + 0.03 * side)
 		FK.place(q, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, 0.022)), func(b: Dictionary) -> void:
 			FK.turn(FK.s(b, "x_ware_metal"), FK.curve([[0.0, 0.0, Color(0.9, 0.68, 0.24, 1.0)], [0.036, 0.0], [0.039, 0.005], [0.037, 0.011], [0.03, 0.014], [0.0, 0.016]], 3), 36, 0.4))
 		for sd: float in [-1.0, 1.0]:
-			for back in 2:
-				FK.sheet(s, 6, 4, func(i: int, j: int) -> Array:
+			for side in 3:
+				FK.sheet(s, 6 if side < 2 else 1, 4 if side < 2 else 16, func(i: int, j: int) -> Array:
+					var back := side if side < 2 else i
+					if side == 2:   # (the edge: down one side, along the end, up the other)
+						i = mini(j, 6) if j < 11 else 16 - j
+						j = clampi(j - 6, 0, 4)
 					var f := i / 6.0
 					var w := 0.027
 					var x := (j / 4.0 - 0.5) * 2.0
 					var y := -0.07 - 0.2 * f - (0.022 * (1.0 - absf(x)) * -1.0 if i == 6 else 0.0)   # (a notched end)
-					return [Vector3(sd * (0.022 + 0.045 * f) + x * w, y, 0.012 + 0.006 * sin(f * 7.0 + sd) - 0.03 * f * f - 0.0016 * back), Color(blue.r, blue.g, blue.b, 0.5) * (0.9 + 0.1 * sin(f * 7.0 + sd)), Vector2(j / 4.0, f)], (back == 0), 0.7 + 0.1 * sd))
+					return [Vector3(sd * (0.022 + 0.045 * f) + x * w, y, 0.012 + 0.006 * sin(f * 7.0 + sd) - 0.03 * f * f - 0.0016 * back), Color(blue.r, blue.g, blue.b, 0.5) * (0.9 + 0.1 * sin(f * 7.0 + sd)), Vector2(j / 4.0, f)], side != 1, 0.7 + 0.1 * sd + 0.03 * side))
 
 
 # A whole stem of them as it is carried off the tree, stood on its cut end: eight hands winding up it, every finger curling up.
