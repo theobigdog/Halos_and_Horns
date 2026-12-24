@@ -529,7 +529,6 @@ vec2 ends12(vec2 q, float px) {
 const THATCH_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
-uniform bool detail = true;
 varying vec3 lp;
 varying vec3 ln;
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -548,40 +547,38 @@ void fragment() {
 	vec3 t = abs(n0.y) > 0.995 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), n0));
 	vec2 q = vec2(dot(lp, t), dot(lp, cross(n0, t)));   // along the face (level), and up it
 	float px = max(fwidth(q.x), fwidth(q.y));
-	if (detail) {
-		if (part < 0.7) {                                // from below: the straw between the battens it is tied to
-			float bat = fract(q.y / 0.3);
-			float lath = smoothstep(0.0, 0.02, bat) * (1.0 - smoothstep(0.16, 0.18, bat));
-			vec3 straw = col * (0.45 + 0.25 * vn(vec2(q.x * 3.0, q.y * 80.0)));
-			col = mix(straw, vec3(0.33, 0.23, 0.14) * (0.8 + 0.4 * vn(vec2(q.x * 4.0, q.y * 160.0))), lath);
-			height = lath * 0.006;
-		} else if (part < 0.85) {
-			vec2 e = ends12(q, px);
-			col *= e.x;
-			height = e.y;
-		} else if (part < 0.95) {                        // the ridge's coat, combed
-			float fine = 1.0 - smoothstep(0.003, 0.011, px);
-			float s = q.x / 0.0072 + (vn(vec2(q.x * 9.0, q.y * 2.0)) - 0.5) * 1.6;
-			float st = fract(s) * 2.0 - 1.0;
-			float hank = vn(vec2(q.x * 11.0, q.y * 0.8)) * 0.6 + vn(vec2(q.x * 31.0, q.y * 1.7)) * 0.4;
-			col *= mix(0.98, 0.8 + 0.36 * hank, 0.45 + 0.55 * fine) * mix(0.97, 0.74 + 0.36 * (1.0 - st * st), fine) * (1.0 + (h21(vec2(floor(s), floor(q.y * 5.0 + h21(vec2(floor(s), 1.0)) * 5.0))) - 0.5) * 0.4 * fine);
-			height = (1.0 - st * st) * 0.002 * fine + hank * 0.006;
-		} else {
-			vec4 r = reed12(q, px, 0.0);
-			float run = vn(vec2(q.x * 1.6, q.y * 0.35)) * 0.6 + vn(vec2(q.x * 6.0, q.y * 0.8)) * 0.4;
-			col *= r.x * (0.86 + 0.28 * run);
-			// weather: straw goes grey stem by stem, in long runs down the slope where the rain goes, and browner at the foot
-			float strand = vn(vec2(q.x * 60.0, q.y * 1.3)) * 0.6 + vn(vec2(q.x * 170.0, q.y * 3.0)) * 0.4;
-			float wet = smoothstep(0.45, 0.75, vn(vec2(q.x * 6.5 + 9.0, q.y * 0.5)) * 0.4 + strand * 0.6);
-			col = mix(col, vec3(dot(col, vec3(0.34, 0.5, 0.16))) * vec3(1.0, 0.93, 0.8), 0.34 * wet);
-			col *= mix(vec3(1.0), vec3(0.86, 0.77, 0.66), 0.55 * smoothstep(0.5, 0.8, strand) * (1.0 - wet));
-			height = r.y;
-			// on the side away from the front, moss in the steps, where the butts keep the damp
-			if (n0.z < 0.1) {
-				float mo = smoothstep(0.6, 0.74, vn(q * 1.3 + 3.0) * 0.55 + vn(q * 7.0) * 0.45) * smoothstep(0.42, 0.62, vn(q * 45.0) * 0.6 + vn(q * 110.0) * 0.4);
-				col = mix(col, vec3(0.34, 0.36, 0.15) * (0.7 + 0.6 * vn(q * 160.0)), mo * 0.75);
-				height += mo * 0.004;
-			}
+	if (part < 0.7) {                                // from below: the straw between the battens it is tied to
+		float bat = fract(q.y / 0.3);
+		float lath = smoothstep(0.0, 0.02, bat) * (1.0 - smoothstep(0.16, 0.18, bat));
+		vec3 straw = col * (0.45 + 0.25 * vn(vec2(q.x * 3.0, q.y * 80.0)));
+		col = mix(straw, vec3(0.33, 0.23, 0.14) * (0.8 + 0.4 * vn(vec2(q.x * 4.0, q.y * 160.0))), lath);
+		height = lath * 0.006;
+	} else if (part < 0.85) {
+		vec2 e = ends12(q, px);
+		col *= e.x;
+		height = e.y;
+	} else if (part < 0.95) {                        // the ridge's coat, combed
+		float fine = 1.0 - smoothstep(0.003, 0.011, px);
+		float s = q.x / 0.0072 + (vn(vec2(q.x * 9.0, q.y * 2.0)) - 0.5) * 1.6;
+		float st = fract(s) * 2.0 - 1.0;
+		float hank = vn(vec2(q.x * 11.0, q.y * 0.8)) * 0.6 + vn(vec2(q.x * 31.0, q.y * 1.7)) * 0.4;
+		col *= mix(0.98, 0.8 + 0.36 * hank, 0.45 + 0.55 * fine) * mix(0.97, 0.74 + 0.36 * (1.0 - st * st), fine) * (1.0 + (h21(vec2(floor(s), floor(q.y * 5.0 + h21(vec2(floor(s), 1.0)) * 5.0))) - 0.5) * 0.4 * fine);
+		height = (1.0 - st * st) * 0.002 * fine + hank * 0.006;
+	} else {
+		vec4 r = reed12(q, px, 0.0);
+		float run = vn(vec2(q.x * 1.6, q.y * 0.35)) * 0.6 + vn(vec2(q.x * 6.0, q.y * 0.8)) * 0.4;
+		col *= r.x * (0.86 + 0.28 * run);
+		// weather: straw goes grey stem by stem, in long runs down the slope where the rain goes, and browner at the foot
+		float strand = vn(vec2(q.x * 60.0, q.y * 1.3)) * 0.6 + vn(vec2(q.x * 170.0, q.y * 3.0)) * 0.4;
+		float wet = smoothstep(0.45, 0.75, vn(vec2(q.x * 6.5 + 9.0, q.y * 0.5)) * 0.4 + strand * 0.6);
+		col = mix(col, vec3(dot(col, vec3(0.34, 0.5, 0.16))) * vec3(1.0, 0.93, 0.8), 0.34 * wet);
+		col *= mix(vec3(1.0), vec3(0.86, 0.77, 0.66), 0.55 * smoothstep(0.5, 0.8, strand) * (1.0 - wet));
+		height = r.y;
+		// on the side away from the front, moss in the steps, where the butts keep the damp
+		if (n0.z < 0.1) {
+			float mo = smoothstep(0.6, 0.74, vn(q * 1.3 + 3.0) * 0.55 + vn(q * 7.0) * 0.45) * smoothstep(0.42, 0.62, vn(q * 45.0) * 0.6 + vn(q * 110.0) * 0.4);
+			col = mix(col, vec3(0.34, 0.36, 0.15) * (0.7 + 0.6 * vn(q * 160.0)), mo * 0.75);
+			height += mo * 0.004;
 		}
 	}
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
@@ -595,24 +592,20 @@ void fragment() {
 	vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
 	float gl = length(grad);
 	grad *= min(1.0, abs(det) * 0.9 / max(gl, 1e-12));   // (never past 42 degrees: a stem's edge falls straight down)
-	if (detail) { NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.008, 0.03, px))); }
+	NORMAL = normalize(abs(det) * NORMAL - grad * (1.0 - smoothstep(0.008, 0.03, px)));
 }
 """
 
 
-# The thatch's own material (hollow_buildings.gd _mat asks for it: house_kit.gd's THATCH). low: a plain straw colour.
-static func thatch(low := false) -> ShaderMaterial:
-	var key := "thatch|%s" % low
-	if not _mats.has(key):
-		if not _mats.has("thatch"):
-			var sh := Shader.new()
-			sh.code = THATCH_SHADER
-			_mats["thatch"] = sh
+# The thatch's own material (hollow_buildings.gd _mat asks for it: house_kit.gd's THATCH), the same at every quality.
+static func thatch() -> ShaderMaterial:
+	if not _mats.has("thatch"):
+		var sh := Shader.new()
+		sh.code = THATCH_SHADER
 		var m := ShaderMaterial.new()
-		m.shader = _mats["thatch"]
-		m.set_shader_parameter("detail", not low)
-		_mats[key] = m
-	return _mats[key]
+		m.shader = sh
+		_mats["thatch"] = m
+	return _mats["thatch"]
 
 
 # A slope of thatch drawn into b (hollow_buildings.gd Bld, material m): pts its top face in order round it, th thick down its

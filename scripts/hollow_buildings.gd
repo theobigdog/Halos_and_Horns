@@ -1607,7 +1607,7 @@ static func _built(kind: String, look: int) -> Dictionary:
 
 static func _mat(m: int, low: bool) -> ShaderMaterial:
 	if m == HouseKit.THATCH:   # (the straw roofs: finish2_b12.gd)
-		return Finish2B12.thatch(low)
+		return Finish2B12.thatch()
 	if m >= HouseKit.THATCH and m < HouseKit.THATCH + 100:
 		return HouseKit.material(m, low)
 	if m >= DemonSchool.BRICK:
