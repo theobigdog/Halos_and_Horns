@@ -92,11 +92,8 @@ static func dress(k: Dictionary, look: int) -> void:
 		_whiteboard(k, f, fi, gold)
 		_bulletin(k, f, fi)
 		XS.clock(k, Vector3(C.PX + C.PT * 0.5, f + 2.55, -0.9), Vector3.RIGHT, gold)
-		var n := 0
-		for z: float in C.DESK_Z:
-			for x: float in _desk_x(fi):
-				_desk(k, Vector3(x, f, z), fi, n, look, gold)
-				n += 1
+		for e: Array in desk_spots(fi):
+			_desk(k, e[0], fi, e[1], look, gold)
 	_alphabet(k)
 	_teacher(k, gold)
 	_bookshelf(k)
@@ -108,19 +105,16 @@ static func dress(k: Dictionary, look: int) -> void:
 			_fluorescent(k, Vector3(x, C.SLAB - 0.04, z))
 	# upstairs
 	_sky(k)
-	for z: float in [-2.2, 0.6]:
-		_halo_lamp(k, Vector3(1.3, C.CEIL, z), 0.55, gold)
+	for e: Array in lamp_spots():
+		_halo_lamp(k, e[0], e[1], e[2])
 	_lectern(k, gold)
 	_harp(k, gold)
 	_toss(k, gold)
-	_poufs(k)
 	XS.harp_seat(k, Vector3(5.05, C.F2, 2.6), 0.0, gold)
 	XS.fliers(k, look)
 	_whimsy(k, gold)
 	# the hall
 	_balustrades(k, gold)
-	_halo_lamp(k, Vector3(-5.0, C.CEIL, -0.9), 0.5, gold, 1.15)
-	_halo_lamp(k, Vector3(-3.5, C.SLAB - 0.04, -3.4), 0.36, gold, 0.25)
 	_banner(k, gold)
 	_relic_frame(k, gold)
 	_card(k, "flap", Vector3(C.PX - C.PT * 0.5 - 0.004, C.F1 + 1.55, -0.6), Vector3.LEFT, 0.0)
@@ -313,25 +307,25 @@ static func _drawing(k: Dictionary, c: Vector3, n: Vector3, design: int, tilt: f
 
 # ---------------------------------------------------------------- desks and chairs
 
+# Where a floor's desks stand: [[the desk's foot, which one it is], ...].
+static func desk_spots(fi: int) -> Array:
+	var out := []
+	for z: float in C.DESK_Z:
+		for x: float in _desk_x(fi):
+			out.append([Vector3(x, _floors()[fi], z), out.size()])
+	return out
+
+
+# Where the halo lamps hang: [[the ceiling over it, its radius, how far down], ...]: two over the lessons upstairs, two in the hall.
+static func lamp_spots() -> Array:
+	return [[Vector3(1.3, C.CEIL, -2.2), 0.55, 0.55], [Vector3(1.3, C.CEIL, 0.6), 0.55, 0.55], [Vector3(-5.0, C.CEIL, -0.9), 0.5, 1.15], [Vector3(-3.5, C.SLAB - 0.04, -3.4), 0.36, 0.25]]
+
+
 # A desk for two: a rounded top on four steel legs, a tray under it; two chairs behind, each with its backrest
 # carried on the two posts that are its back legs. Gum under the top (of course). Upstairs the tops are white
 # with a gilt edge and each chair's post carries a little halo.
 static func _desk(k: Dictionary, c: Vector3, fi: int, n: int, look: int, gold: Color) -> void:
-	var gloss := K._st(k, "gloss")
-	var steel := K._st(k, "steel")
-	var top_c := Color("#d9b57f") if fi == 0 else Color("#f6f3ec")
-	K._grp(gloss)
-	P.sb(gloss, c + Vector3(0, 0.717, 0), Vector3(1.3, 0.034, 0.56), 0.012, top_c, Basis(), 1)
-	if fi == 1:
-		O.bx(K._st(k, "ch_gold"), c + Vector3(-0.64, 0.703, 0.274), c + Vector3(0.64, 0.722, 0.284), gold)
-		# a gilt line inlaid round the top, a pen groove along the pupils' edge
-		var g := K._st(k, "ch_gold")
-		var ty := 0.7346
-		K._flat(g)
-		for e: Array in [[-0.6, -0.235, 0.6, -0.231], [-0.6, 0.231, 0.6, 0.235], [-0.6, -0.231, -0.596, 0.231], [0.596, -0.231, 0.6, 0.231]]:
-			K._q(g, c + Vector3(e[0], ty, e[1]), c + Vector3(e[2], ty, e[1]), c + Vector3(e[2], ty, e[3]), c + Vector3(e[0], ty, e[3]), gold, Vector3.UP)
-		K._flat(gloss)
-		K._q(gloss, c + Vector3(-0.5, ty, 0.19), c + Vector3(0.5, ty, 0.19), c + Vector3(0.5, ty, 0.212), c + Vector3(-0.5, ty, 0.212), Color(0.86, 0.85, 0.82), Vector3.UP)
+	var steel := K._st(k, "steel")   # (its top is finish2_b13.gd's)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var lc := c + Vector3(sx * 0.6, 0, sz * 0.23)
@@ -389,7 +383,6 @@ static func _pile() -> Array:
 
 static func _chair(k: Dictionary, c: Vector3, seat: Color, fi: int, gold: Color) -> void:
 	var steel := K._st(k, "steel")
-	var gloss := K._st(k, "gloss")
 	var r := 0.011
 	# front legs; back legs that run on up as the backrest's posts (one bent tube each side), a rail between
 	for sx: float in [-1.0, 1.0]:
@@ -398,18 +391,11 @@ static func _chair(k: Dictionary, c: Vector3, seat: Color, fi: int, gold: Color)
 		K._sweep(steel, [Vector3(fx, c.y, c.z - 0.16), Vector3(fx, c.y + 0.44, c.z - 0.16)], [r, r], 4, STEEL, {"hard": true, "side": Vector3(1, 0, 1), "open": true})
 		K._sweep(steel, [Vector3(fx, c.y, c.z + 0.17), Vector3(fx, c.y + 0.43, c.z + 0.16), Vector3(fx, c.y + 0.88, c.z + 0.215)], [r, r, r], 4, STEEL, sq)
 		K._sweep(steel, [Vector3(fx, c.y + 0.2, c.z - 0.16), Vector3(fx, c.y + 0.2, c.z + 0.17)], [0.008, 0.008], 4, STEEL, {"hard": true, "side": Vector3(1, 1, 0), "open": true})
-	# the seat: a moulded shell on the frame
-	K._grp(gloss)
-	P.sb(gloss, c + Vector3(0, 0.449, 0.0), Vector3(0.4, 0.032, 0.38), 0.012, seat, Basis(), 1)
-	# the backrest, leaning back with the posts and fixed to them (its back face touches both)
-	var lean := atan2(0.055, 0.45)
+	# (the seat and the backrest, moulded shells on the frame, and an angel's halo: finish2_b13.gd)
 	var bc := c + Vector3(0, 0.73, 0.192)
-	K._grp(gloss)
-	P.sb(gloss, bc, Vector3(0.4, 0.2, 0.026), 0.01, seat, Basis(Vector3.RIGHT, -lean), 1)
 	if fi == 1:   # (an angel's chair: a little halo over the back on a gilt stalk)
 		var tip := c + Vector3(0, 0.98, 0.225)
-		K._sweep(K._st(k, "ch_gold"), [bc + Vector3(0, 0.1, 0.0), tip], [0.005, 0.005], 4, gold)
-		K._ring(K._st(k, "ch_gilt"), tip + Vector3(0, 0.04, 0), Vector3.RIGHT, Vector3.BACK, 0.075, 0.009, gold, 8, 3)
+		K._sweep(K._st(k, "ch_gold"), [bc + Vector3(0, 0.1, 0.0), tip, tip + Vector3(0, 0.032, 0.0)], [0.005, 0.005, 0.0], 4, gold)
 
 
 # An exercise book lying open: two pages on a card cover, a pencil beside it. The pages are pictures (papers.png, Ted,
@@ -1188,15 +1174,12 @@ static func _sky(k: Dictionary) -> void:
 	O.bx(g, Vector3(b.x - 0.03, y - 0.04, a.z + 0.03), Vector3(b.x, y, b.z - 0.03), gold)
 
 
-# A halo lamp hung from the ceiling at `ceil` on three fine wires: a gilt ring with a glowing ring inside it.
-static func _halo_lamp(k: Dictionary, ceil: Vector3, r: float, gold: Color, drop := 0.55) -> void:
+# A halo lamp hung from the ceiling at `ceil` on three fine wires (its gilt ring, its light and its rose: finish2_b13.gd).
+static func _halo_lamp(k: Dictionary, ceil: Vector3, r: float, drop: float) -> void:
 	var c := ceil - Vector3(0, drop, 0)
-	K._ring(K._st(k, "ch_gilt"), c, Vector3.RIGHT, Vector3.BACK, r, 0.03, gold, 16, 4)
-	K._ring(K._st(k, "halo_glow"), c + Vector3(0, -0.012, 0), Vector3.RIGHT, Vector3.BACK, r - 0.045, 0.02, Color.WHITE, 16, 3)
-	K._lathe(K._st(k, "ch_gilt"), [[0.0, -0.03], [0.07, -0.03, true], [0.06, 0.0], [0.0, 0.0]], ceil, 12, gold)
 	for i in 3:
 		var a := TAU * i / 3.0 + 0.3
-		K._sweep(K._st(k, "steel"), [ceil - Vector3(0, 0.03, 0), c + Vector3(cos(a) * r, 0.03, sin(a) * r)], [0.002, 0.002], 3, Color(0.75, 0.75, 0.78))
+		K._sweep(K._st(k, "steel"), [ceil - Vector3(0, 0.02, 0), c + Vector3(cos(a) * r, 0.03, sin(a) * r)], [0.002, 0.002], 3, Color(0.75, 0.75, 0.78), {"open": true})
 	XS.halo_star(k, c, r * 0.22, drop)
 
 
@@ -1333,46 +1316,6 @@ static func _toss(k: Dictionary, gold: Color) -> void:
 		K._ring(K._st(k, "ch_gilt"), p, Vector3.RIGHT.rotated(Vector3.UP, yaw), Vector3.BACK.rotated(Vector3.UP, yaw), 0.1, 0.012, gold, 14, 3)
 	# the line to throw from
 	O.bx(K._st(k, "ch_gold"), c + Vector3(-0.6, 0.0, -1.45), c + Vector3(0.6, 0.003, -1.4), gold)
-
-
-# Cloud poufs to sit on in the corner: soft white lumps piled into clouds.
-static func _poufs(k: Dictionary) -> void:
-	# (Ted, Dec 9: the lumps of white were anyone's guess) each one a plump cushion cut to a cloud's outline, five
-	# round lobes, a soft domed top: one smooth piece, the creases between the lobes a little shaded (vertex colour)
-	var st := K._st(k, "cloud")
-	var prof := [[0.86, 0.0], [0.99, 0.08], [0.97, 0.24], [0.8, 0.35], [0.5, 0.4]]
-	var n := 25
-	for pi in POUFS.size():
-		var c: Vector3 = POUFS[pi] + Vector3(0, C.F2, 0)
-		var yaw := 0.7 + pi * 1.9
-		var size := 0.36 - 0.03 * (pi % 2)
-		var ring := func(s: float, y: float) -> Array:
-			var out := []
-			for j in n:
-				var a := TAU * j / n
-				var lobe := 0.5 + 0.5 * cos(a * 5.0)   # (five round lobes, soft folds between)
-				var r := size * s * (0.76 + 0.24 * lobe)
-				out.append([c + Vector3(cos(a + yaw) * r, y * (0.86 + 0.14 * lobe), sin(a + yaw) * r * 0.88), Color.WHITE.darkened(0.1 * (1.0 - lobe) * s)])
-			return out
-		var rings := []
-		for p: Array in prof:
-			rings.append(ring.call(p[0], p[1]))
-		K._grp(st)
-		for i in rings.size() - 1:
-			for j in n:
-				var j1 := (j + 1) % n
-				var a: Array = rings[i][j]
-				var b: Array = rings[i + 1][j]
-				var cc: Array = rings[i + 1][j1]
-				var d: Array = rings[i][j1]
-				var mid := c + Vector3(0, (float(prof[i][1]) + float(prof[i + 1][1])) * 0.5 - 0.05, 0)
-				var out: Vector3 = ((a[0] as Vector3) + (cc[0] as Vector3)) * 0.5 - mid
-				K._t(st, a[0], b[0], cc[0], a[1], out, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), b[1], cc[1])
-				K._t(st, a[0], cc[0], d[0], a[1], out, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), cc[1], d[1])
-		var top := c + Vector3(0, 0.42, 0)
-		var last: Array = rings[rings.size() - 1]
-		for j in n:
-			K._t(st, last[j][0], last[(j + 1) % n][0], top, last[j][1], Vector3.UP, Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6), last[(j + 1) % n][1], Color.WHITE)
 
 
 # Upstairs mischief: paper aeroplanes with little feathered wings (on desks, on the board's frame, stuck in the
@@ -1846,25 +1789,6 @@ void fragment() {
 	EMISSION = lin(gold) * g * 0.08 + vec3(1.0, 0.9, 0.6) * star * 0.35;
 	ROUGHNESS = mix(0.6, 0.3, g);
 	SPECULAR = 0.4;
-}
-"""
-
-# The cloud poufs: soft, bright, a cool shade in their folds, the light coming through at the edges.
-const CLOUD_SHADER := "shader_type spatial;\nrender_mode diffuse_burley;\nvarying vec3 lp;\n" + NOISE + """
-void vertex() { lp = VERTEX; }
-void fragment() {
-	// (a soft velvet: one smooth piece, the creases between its lobes a cool shade from the vertex colour, a
-	// silvery sheen at the edges, no lumps)
-	float crease = 1.0 - COLOR.r;
-	float n = vn(lp * 9.0);
-	vec3 c = mix(vec3(1.0, 0.995, 0.985), vec3(0.8, 0.86, 0.97), clamp(crease * 7.0, 0.0, 1.0) * 0.8);
-	c *= 0.97 + 0.03 * n;
-	float rim = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0);
-	ALBEDO = lin(c);
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.05;
-	BACKLIGHT = vec3(0.3);
-	EMISSION = lin(c) * 0.05 + vec3(0.9, 0.93, 1.0) * rim * 0.08;
 }
 """
 
