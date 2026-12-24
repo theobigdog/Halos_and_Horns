@@ -61,7 +61,7 @@ func _own_map() -> Dictionary:
 	put.call({"type": "model", "model": "furniture/rug_rectangle_stripes_B", "size": [1, 1, 1], "style": 5, "fringe": false})
 	put.call({"type": "model", "model": "dungeon/wall", "size": [1, 1, 1], "repeat": 6})
 	put.call({"type": "model", "model": "dungeon/wall", "size": [1.5, 1, 1], "color": "#4080c0"})
-	for k in ["ruin", "cottage", "disco_ball", "oak", "bone_bridge", "hell_well", "fountain"]:
+	for k in ["ruin", "cottage", "disco_ball", "oak", "bone_bridge", "hell_well", "fountain", "butcher_shop"]:
 		put.call({"type": "building", "kind": k, "look": 1, "size": [1, 1, 1]})
 	put.call({"type": "building", "kind": "ruin", "look": 2, "size": [1, 1, 1]})
 	for k in ["power_lever_wall_modern", "power_plate_modern", "power_lever_floor_medieval", "hook_coat"]:   # (finish_switches.gd, finish_hooks.gd)
