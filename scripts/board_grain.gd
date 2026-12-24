@@ -94,6 +94,7 @@ static func material(rough := 0.8) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("rough_base", rough)
+		m.set_meta("vc", true)   # (a burning one keeps its color: effects.gd _dissolve_mat)
 		_mats[rough] = m
 	return _mats[rough]
 
