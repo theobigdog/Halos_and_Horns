@@ -15,8 +15,9 @@ const KINDS := {
 		"dark": 0.62, "bump": 0.5, "rough": 0.82, "metal": 0.0},
 	"metal": {"noise": FastNoiseLite.TYPE_SIMPLEX, "freq": 0.05, "octaves": 3, "stretch": 1.0, "scale": 2.0,
 		"dark": 0.8, "bump": 0.25, "rough": 0.38, "metal": 0.75},
-	"stone": {"noise": FastNoiseLite.TYPE_CELLULAR, "freq": 0.06, "octaves": 2, "stretch": 1.0, "scale": 0.45,
-		"dark": 0.7, "bump": 0.7, "rough": 0.92, "metal": 0.0},
+	# (Dec 24: grain, stains and pits at every size. It was made of cells, and every stone wore a lizard's skin)
+	"stone": {"noise": FastNoiseLite.TYPE_SIMPLEX_SMOOTH, "freq": 0.013, "octaves": 6, "stretch": 1.0, "scale": 0.95,
+		"dark": 0.6, "bump": 0.32, "rough": 0.92, "metal": 0.0, "gain": 0.58, "size": 512, "pits": true},
 	"ground": {"noise": FastNoiseLite.TYPE_SIMPLEX_SMOOTH, "freq": 0.04, "octaves": 5, "stretch": 1.0, "scale": 0.4,
 		"dark": 0.76, "bump": 0.35, "rough": 0.97, "metal": 0.0},
 	"leather": {"noise": FastNoiseLite.TYPE_CELLULAR, "freq": 0.12, "octaves": 1, "stretch": 1.0, "scale": 3.0,
@@ -43,6 +44,8 @@ static func _noise(kind: String) -> FastNoiseLite:
 	n.frequency = k["freq"]
 	n.fractal_octaves = k["octaves"]
 	n.seed = hash(kind) % 1000
+	if k.has("gain"):
+		n.fractal_gain = k["gain"]
 	if k["noise"] == FastNoiseLite.TYPE_CELLULAR:
 		n.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
 	return n
@@ -58,18 +61,21 @@ static func _textures(kind: String) -> void:
 		return
 	var k: Dictionary = KINDS[kind]
 	var alb := NoiseTexture2D.new()
-	alb.width = SIZE
-	alb.height = SIZE
+	alb.width = k.get("size", SIZE)
+	alb.height = k.get("size", SIZE)
 	alb.seamless = true
 	alb.noise = _noise(kind)
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(k["dark"], k["dark"], k["dark"]))
 	ramp.set_color(1, Color.WHITE)
+	if k.has("pits"):   # (mostly one even tone, dark only in the hollows: a full swing from dark to light looked like fur)
+		ramp.add_point(0.3, Color(0.8, 0.8, 0.8))
+		ramp.add_point(0.5, Color(0.91, 0.91, 0.91))
 	alb.color_ramp = ramp
 	_albedo[kind] = alb
 	var nrm := NoiseTexture2D.new()
-	nrm.width = SIZE
-	nrm.height = SIZE
+	nrm.width = k.get("size", SIZE)
+	nrm.height = k.get("size", SIZE)
 	nrm.seamless = true
 	nrm.as_normal_map = true
 	nrm.bump_strength = 6.0

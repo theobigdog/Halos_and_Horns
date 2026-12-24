@@ -11,9 +11,9 @@
 # No particles and no instance uniforms: the water, the pool and the mist move in their shaders from TIME.
 extends RefCounted
 
-const Surfaces = preload("res://scripts/surfaces.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const FoamBank = preload("res://scripts/foam_bank.gd")
+const F16 = preload("res://scripts/finish2_b16.gd")   # (Dec 24: the rock)
 
 const KINDS := {"waterfall": "Waterfall"}
 const LOOKS := ["Clear water", "Glacier", "Heavenly", "Lava"]
@@ -147,121 +147,85 @@ static func _build(look: int) -> Dictionary:
 static func _rock_mesh(look: int, pal: Array) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
 	var noise := FastNoiseLite.new()
 	noise.seed = 7 + look
 	noise.frequency = 0.9
 	noise.fractal_octaves = 3
-	_cliff(st, noise, pal)
+	# (Dec 24: ledges of split rock and boulders with flat broken faces, in finish2_b16.gd's rock; it was one smooth lump in a
+	# texture that looked like scales)
+	var c := Vector3(0, (H + 0.45) * 0.5, BACK * 0.5)   # (the banks stand 0.45 m over the water)
+	var r := Vector3(HALF_W, (H + 0.45) * 0.5, -BACK * 0.5)
+	F16.cliff(st, c, r, func(way: Vector3) -> Vector3: return _cliff_at(way.normalized(), c, r, noise),
+			func(p: Vector3, id: int) -> Color: return _rock_colour(p, c + Vector3(0, -1.0, 0), pal, noise, id),
+			func(p: Vector3) -> float: return 0.3 if absf(p.x) < POUR * 1.45 and p.y > 2.3 and p.z > -1.2 else (0.08 if absf(p.x) < POUR * 1.3 and p.y > LIP_Y - 0.4 else 1.0))
 	# a few boulders fallen at its foot, breaking up the outline
 	for b in [[Vector3(-HALF_W + 0.2, 0.0, 0.15), Vector3(0.75, 0.6, 0.65), 11], [Vector3(HALF_W - 0.35, 0.0, 0.25), Vector3(0.6, 0.45, 0.55), 12],
 			[Vector3(-HALF_W - 0.1, 0.0, -1.6), Vector3(0.55, 1.1, 0.7), 13], [Vector3(HALF_W + 0.05, 0.0, -0.9), Vector3(0.5, 1.4, 0.8), 14]]:
-		_boulder(st, noise, b[0], b[1], int(b[2]), pal, 14, 9, 0.3)
+		_boulder(st, noise, b[0], b[1], int(b[2]), pal, 17, 0.09)
 	# stones round the front of the pool (low: you step over them)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31 + look
 	for i in 15:
 		var a := lerpf(-0.18, PI + 0.18, float(i) / 14.0)
-		var r := POOL_R + rng.randf_range(0.05, 0.3)
-		var c := Vector3(cos(a) * r, 0.05, POOL_Z + sin(a) * r)
-		if c.z < 0.2:
+		var rr := POOL_R + rng.randf_range(0.05, 0.3)
+		var bc := Vector3(cos(a) * rr, 0.05, POOL_Z + sin(a) * rr)
+		if bc.z < 0.2:
 			continue
 		var s := rng.randf_range(0.28, 0.48)
-		_boulder(st, noise, c, Vector3(s, s * 0.5, s * rng.randf_range(0.6, 0.95)), 100 + i, pal, 10, 7, 0.38)
+		_boulder(st, noise, bc, Vector3(s, s * 0.5, s * rng.randf_range(0.6, 0.95)), 100 + i, pal, 22, 0.2)
 	st.index()
 	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	Surfaces.apply(m, "stone")
-	m.roughness = 0.88
-	m.uv1_scale *= 1.6
 	var mesh := st.commit()
-	mesh.surface_set_material(0, m)
+	mesh.surface_set_material(0, F16.material("n_rock", pal[6]))
 	return mesh
 
 
-# The cliff: ONE mass of rock (a rounded box pushed about by noise, with layers of strata), the channel cut down
-# into its top where the water runs, and the alcove pushed into its face under the lip.
-static func _cliff(st: SurfaceTool, noise: FastNoiseLite, pal: Array) -> void:
-	var c := Vector3(0, (H + 0.45) * 0.5, BACK * 0.5)   # (the banks stand 0.45 m over the water)
-	var r := Vector3(HALF_W, (H + 0.45) * 0.5, -BACK * 0.5)
-	var lon := 64
-	var lat := 40
-	var rows := []
-	for i in lat + 1:
-		var th := PI * float(i) / lat
-		var row := []
-		for j in lon:
-			var ph := TAU * float(j) / lon
-			var d := Vector3(sin(th) * cos(ph), cos(th), sin(th) * sin(ph))
-			var e := pow(pow(absf(d.x), 5.0) + pow(absf(d.y), 5.0) + pow(absf(d.z), 5.0), 1.0 / 5.0)
-			var p := c + Vector3(d.x * r.x, d.y * r.y, d.z * r.z) / e
-			# crags and strata (a little deeper on the sides than the top, so the top stays walkable)
-			var n1 := noise.get_noise_3d(p.x * 0.55, p.y * 0.55, p.z * 0.55)
-			var n2 := noise.get_noise_3d(p.x * 1.6 + 20.0, p.y * 1.6, p.z * 1.6)
-			var strata := sin(p.y * 4.2 + n1 * 3.0) * 0.08
-			var ledge := (smoothstep(0.72, 0.92, fposmod(p.y * 0.62 + n1 * 0.35, 1.0)) - 0.4) * 0.16   # (terraces)
-			var push := (0.3 * n1 + 0.15 * n2 + strata + ledge) * (1.0 - 0.6 * smoothstep(0.6, 0.95, d.y))
-			var out := Vector3(d.x, 0.15 * d.y, d.z).normalized()
-			p += out * push
-			# the channel along the top where the water runs
-			var ch := 1.0 - smoothstep(POUR * 0.85, POUR * 1.25, absf(p.x))
-			if d.y > 0.0 and p.y > LIP_Y - 1.0 and p.z > BACK + 0.35:
-				p.y = lerpf(p.y, LIP_Y - 0.06, ch)   # (a square lip: the rounded edge would dip under the water)
-			# the alcove under the lip
-			var front := smoothstep(-0.6, -0.2, p.z - c.z - r.z * 0.4)
-			var al := (1.0 - smoothstep(POUR * 0.7, POUR * 1.0, absf(p.x))) * (1.0 - smoothstep(2.2, 2.55, p.y)) * front
-			p.z -= 0.9 * al
-			p.y = maxf(p.y, 0.0)
-			row.append(p)
-		rows.append(row)
-	for i in lat:
-		for j in lon:
-			var j1 := (j + 1) % lon
-			var q := [rows[i][j], rows[i][j1], rows[i + 1][j1], rows[i + 1][j]]
-			for tri in [[0, 2, 1], [0, 3, 2]]:
-				for k in tri:
-					var p: Vector3 = q[k]
-					st.set_color(_rock_colour(p, c + Vector3(0, -1.0, 0), pal, noise))
-					st.add_vertex(p)
+# The cliff's skin, `d` out from its middle: ONE mass of rock (a rounded box pushed about by noise, with layers of strata), the
+# channel cut down into its top where the water runs, and the alcove pushed into its face under the lip.
+static func _cliff_at(d: Vector3, c: Vector3, r: Vector3, noise: FastNoiseLite) -> Vector3:
+	var e := pow(pow(absf(d.x), 5.0) + pow(absf(d.y), 5.0) + pow(absf(d.z), 5.0), 1.0 / 5.0)
+	var p := c + Vector3(d.x * r.x, d.y * r.y, d.z * r.z) / e
+	# crags and strata (a little deeper on the sides than the top, so the top stays walkable)
+	var n1 := noise.get_noise_3d(p.x * 0.55, p.y * 0.55, p.z * 0.55)
+	var n2 := noise.get_noise_3d(p.x * 1.6 + 20.0, p.y * 1.6, p.z * 1.6)
+	var push := (0.3 * n1 + 0.1 * n2 - 0.05) * (1.0 - 0.6 * smoothstep(0.6, 0.95, d.y))
+	var out := Vector3(d.x, 0.15 * d.y, d.z).normalized()
+	p += out * push
+	# the channel along the top where the water runs
+	var ch := 1.0 - smoothstep(POUR * 0.85, POUR * 1.25, absf(p.x))
+	if d.y > 0.0 and p.y > LIP_Y - 1.0 and p.z > BACK + 0.35:
+		p.y = lerpf(p.y, LIP_Y - 0.13, ch)   # (a square lip: the rounded edge would dip under the water)
+	# the alcove under the lip
+	var front := smoothstep(-0.6, -0.2, p.z - c.z - r.z * 0.4)
+	var al := (1.0 - smoothstep(POUR * 0.7, POUR * 1.0, absf(p.x))) * (1.0 - smoothstep(2.2, 2.55, p.y)) * front
+	p.z -= 0.9 * al
+	p.y = maxf(p.y, 0.0)
+	return p
 
 
-# One rock: a sphere pushed in and out by noise, its bottom flattened onto the ground; mossy where it faces up,
-# darker and wet near the falling water.
-static func _boulder(st: SurfaceTool, noise: FastNoiseLite, c: Vector3, r: Vector3, seed: int, pal: Array, lon := 18, lat := 12, rough := 0.22) -> void:
-	var rows := []
-	for i in lat + 1:
-		var th := PI * float(i) / lat
-		var row := []
-		for j in lon:
-			var ph := TAU * float(j) / lon
-			var d := Vector3(sin(th) * cos(ph), cos(th), sin(th) * sin(ph))
-			var bump := noise.get_noise_3d(d.x * 1.3 + seed * 3.1, d.y * 1.3, d.z * 1.3 - seed * 1.7)
-			var crag := 1.0 + rough * bump + 0.06 * noise.get_noise_3d(d.x * 4.0 + seed, d.y * 4.0, d.z * 4.0)
-			var p := c + Vector3(d.x * r.x, d.y * r.y, d.z * r.z) * crag
-			p.y = maxf(p.y, 0.0)   # (sat on the ground)
-			row.append(p)
-		rows.append(row)
-	for i in lat:
-		for j in lon:
-			var j1 := (j + 1) % lon
-			var q := [rows[i][j], rows[i][j1], rows[i + 1][j1], rows[i + 1][j]]
-			for tri in [[0, 2, 1], [0, 3, 2]]:   # (Godot's front is clockwise seen from outside)
-				for k in tri:
-					var p: Vector3 = q[k]
-					st.set_color(_rock_colour(p, c, pal, noise))
-					st.add_vertex(p)
+# One rock, sat on the ground: mossy where it faces up, darker and wet near the falling water.
+static func _boulder(st: SurfaceTool, noise: FastNoiseLite, c: Vector3, r: Vector3, seed: int, pal: Array, faces: int, worn: float) -> void:
+	var bas := Basis(Vector3.UP, seed * 1.7)
+	var turned := bas * Vector3(r.x, 0, 0)
+	if absf(turned.z) > absf(turned.x):      # (it keeps to the ground it always covered)
+		r = Vector3(r.z, r.y, r.x)
+	F16.boulder(st, c, r * 1.08, bas, func(p: Vector3, _f: int) -> Color: return _rock_colour(c + bas * (p * r), c, pal, noise, seed), seed, faces, Vector2(2.0, float(seed % 10) / 10.0), worn, 0.0)
 
 
-static func _rock_colour(p: Vector3, c: Vector3, pal: Array, noise: FastNoiseLite) -> Color:
+# (alpha under 1: moss. id: a stone's own number)
+static func _rock_colour(p: Vector3, c: Vector3, pal: Array, noise: FastNoiseLite, id := 0) -> Color:
 	var v := noise.get_noise_3d(p.x * 2.3, p.y * 2.3, p.z * 2.3) * 0.5 + 0.5
-	var col: Color = (pal[4] as Color).lerp(pal[5], v)
+	var col: Color = (pal[4] as Color).lerp(pal[5], clampf(v * 0.7 + 0.45 * F16._at_rand(Vector2(id, 21), 5), 0.0, 1.0)).lightened(0.12)
 	var up := (p - c).normalized().y
-	col = col.lerp(pal[6], smoothstep(0.55, 0.85, up) * smoothstep(0.35, 0.6, noise.get_noise_3d(p.x * 1.4 + 9.0, p.y, p.z * 1.4) * 0.5 + 0.5))
+	var moss := smoothstep(0.35, 0.8, up) * smoothstep(0.3, 0.6, noise.get_noise_3d(p.x * 1.4 + 9.0, p.y, p.z * 1.4) * 0.5 + 0.5)
 	# wet: darker beside and under the water
 	var wet := (1.0 - smoothstep(POUR - 0.2, POUR + 0.7, absf(p.x))) * smoothstep(-1.2, 0.2, p.z)
 	wet = maxf(wet, (1.0 - smoothstep(0.0, 0.5, p.y)) * smoothstep(0.0, 1.0, p.z))
-	return col.darkened(0.3 * wet)
+	col = col.darkened(0.4 * wet)
+	col.a = 1.0 - 0.85 * moss
+	return col
 
 
 # The stream on top, running from the back to the lip.
