@@ -165,15 +165,15 @@ func _light() -> void:
 	var holy := team == "angel"
 	sm.shader = Shader.new()
 	sm.shader.code = SKY
-	sm.set_shader_parameter("low", Color(1.0, 0.87, 0.66) if holy else Color(0.85, 0.27, 0.08))
-	sm.set_shader_parameter("high", Color(0.3, 0.53, 0.9) if holy else Color(0.1, 0.03, 0.07))
-	sm.set_shader_parameter("cloud", Color(1.0, 0.97, 0.9) if holy else Color(0.2, 0.06, 0.06))
+	sm.set_shader_parameter("low", Color(1.0, 0.87, 0.66) if holy else Color(0.62, 0.3, 0.24))
+	sm.set_shader_parameter("high", Color(0.3, 0.53, 0.9) if holy else Color(0.13, 0.06, 0.13))
+	sm.set_shader_parameter("cloud", Color(1.0, 0.97, 0.9) if holy else Color(0.24, 0.1, 0.13))
 	sky.sky_material = sm
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.86, 0.84, 0.86) if holy else Color(0.8, 0.6, 0.6)
+	e.ambient_light_color = Color(0.86, 0.84, 0.86) if holy else Color(0.8, 0.68, 0.72)
 	e.ambient_light_energy = 0.55
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = not (Graphics.potato and Graphics.quality == 0)   # (the game's own bloom, so effects glow as they do in a round)
@@ -185,7 +185,7 @@ func _light() -> void:
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, 38, 0)
-	sun.light_color = Color(1.0, 0.94, 0.84) if holy else Color(1.0, 0.72, 0.52)
+	sun.light_color = Color(1.0, 0.94, 0.84) if holy else Color(1.0, 0.8, 0.66)
 	sun.light_energy = 1.25
 	sun.shadow_enabled = not (Graphics.potato and Graphics.quality == 0)   # (as the game does)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -197,10 +197,10 @@ func _light() -> void:
 func _scenery() -> Array:
 	var holy := team == "angel"
 	var out := []
-	var kinds: Array = try_floor if not try_floor.is_empty() else (["grass", "paving"] if holy else ["hell_cinders", "granite"])
+	var kinds: Array = try_floor if not try_floor.is_empty() else (["grass", "paving", "hedge_tall_blossom"] if holy else ["hell_cinders", "granite", "hedge_tall_thorn"])
 	for b in [[kinds[0], Vector3(44, 0.1, 26), Vector3(0, -0.13, -4)],
 			[kinds[1], Vector3(13, 0.1, 6.4), Vector3(0, -0.1, 0.2)],
-			["hedge_tall_blossom" if holy else "hedge_tall_thorn", Vector3(28, 2.4, 1.4), Vector3(0, -0.05, -7.0)]]:
+			[kinds[2], Vector3(28, 2.4, 1.4), Vector3(0, -0.05, -7.0)]]:
 		out.append(func() -> Node3D:
 			var g: Node3D = GroundBlock.make(b[0], b[1])
 			g.position = b[2]
