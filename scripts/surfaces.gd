@@ -17,7 +17,7 @@ const KINDS := {
 		"dark": 0.8, "bump": 0.25, "rough": 0.38, "metal": 0.75},
 	# (Dec 24: grain, stains and pits at every size. It was made of cells, and every stone wore a lizard's skin)
 	"stone": {"noise": FastNoiseLite.TYPE_SIMPLEX_SMOOTH, "freq": 0.013, "octaves": 6, "stretch": 1.0, "scale": 0.95,
-		"dark": 0.6, "bump": 0.32, "rough": 0.92, "metal": 0.0, "gain": 0.58, "size": 512, "pits": true},
+		"dark": 0.52, "bump": 0.32, "rough": 0.92, "metal": 0.0, "gain": 0.58, "size": 512, "pits": true},
 	"ground": {"noise": FastNoiseLite.TYPE_SIMPLEX_SMOOTH, "freq": 0.04, "octaves": 5, "stretch": 1.0, "scale": 0.4,
 		"dark": 0.76, "bump": 0.35, "rough": 0.97, "metal": 0.0},
 	"leather": {"noise": FastNoiseLite.TYPE_CELLULAR, "freq": 0.12, "octaves": 1, "stretch": 1.0, "scale": 3.0,
@@ -69,8 +69,9 @@ static func _textures(kind: String) -> void:
 	ramp.set_color(0, Color(k["dark"], k["dark"], k["dark"]))
 	ramp.set_color(1, Color.WHITE)
 	if k.has("pits"):   # (mostly one even tone, dark only in the hollows: a full swing from dark to light looked like fur)
-		ramp.add_point(0.3, Color(0.8, 0.8, 0.8))
-		ramp.add_point(0.5, Color(0.91, 0.91, 0.91))
+		ramp.set_color(1, Color(0.9, 0.9, 0.9))
+		ramp.add_point(0.3, Color(0.7, 0.7, 0.7))
+		ramp.add_point(0.5, Color(0.8, 0.8, 0.8))
 	alb.color_ramp = ramp
 	_albedo[kind] = alb
 	var nrm := NoiseTexture2D.new()

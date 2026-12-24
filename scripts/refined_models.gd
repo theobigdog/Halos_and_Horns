@@ -879,7 +879,7 @@ void fragment() {
 		years += 3.4 * wg_n(vec2(years * 0.21, seed)) + 1.3 * wg_n(vec2(years * 0.6, seed + 4.0));
 		float yr = fract(years);
 		float px = max(fwidth(UV.y), fwidth(UV.x) * 0.1);
-		float near = 1.0 - smoothstep(0.0025, 0.0075, px);
+		float near = 1.0 - smoothstep(0.0035, 0.0095, px);
 		float line = smoothstep(0.35, 0.86, yr) * (1.0 - smoothstep(0.9, 1.0, yr));
 		line *= 0.35 + 0.65 * wg_h(vec2(floor(years), seed));
 		line = mix(0.2, line, near);                          // (years closer than a pixel melt into their own shade)
