@@ -111,6 +111,13 @@ static func make(_kind := "pearly_gates", look := 0) -> Node3D:
 	mi.name = "Mesh"
 	mi.mesh = d["mesh"]
 	root.add_child(mi)
+	if d["panes"] != null:
+		var gl := MeshInstance3D.new()
+		gl.name = "Panes"
+		gl.mesh = d["panes"]
+		gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gl.set_meta("no_grime", true)
+		root.add_child(gl)
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
@@ -166,6 +173,8 @@ static func material(bucket: String) -> Material:
 		return CH.material(bucket)
 	if _mats.has(bucket):
 		return _mats[bucket]
+	if bucket.begins_with("h_"):
+		return load("res://scripts/finish2_b19_built.gd").hall_mat(bucket)
 	var m: Material
 	match bucket:
 		"frost":
@@ -228,37 +237,26 @@ static func _pal(look: int) -> Dictionary:
 
 
 static func _build(look: int) -> Dictionary:
-	var k := PG.Kit.new()
+	var k: PG.Kit = PG.Kit.new() if look != 1 else load("res://scripts/finish2_b19_built.gd").WoodKit.new()
 	var cl := SurfaceTool.new()
 	cl.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var P := _pal(look)
 	P["look"] = look
 	P["globe"] = "globe_lit" if look == 3 else "globe"
-	_causeway(k, P)
+	if look != 1:
+		_causeway(k, P)
 	for s: float in [-1.0, 1.0]:
-		if look == 1:
-			_pier_modern(k, P, s)
-			_leaf_glass(k, P, s)
-			_wing_glass(k, P, s)
-		else:
+		if look != 1:
 			_pier_classic(k, P, s)
 			_leaf_classic(k, P, s)
 			_wing_rail(k, P, s)
-	if look == 1:
-		_lintel(k, P)
-		_booth(k, P, Vector3(3.0, 0, 2.7))
+	if look == 1:   # (Dec 24: its parts are in finish2_b19_built.gd, at the places the plain ones had)
 		# (Ted, Dec 14: from one angle the scanner's halo overlapped the ARRIVALS sign. The scanner stands just in
 		# front of the gate now with its halo low over its beam, and the belted lane leads up to it: a line of sight
 		# from in front passes over it to the sign unless you stand within about a metre of the scanner and look
 		# steeply up. It was 3.45 m out with its halo 0.16 m higher: from about 6 m away at eye height it sat on the
 		# sign.)
-		_scanner(k, P, Vector3(0, PAVE_Y, SCAN_Z))
-		for s: float in [-1.0, 1.0]:
-			var posts := [Vector3(s * 0.95, PAVE_Y, 3.55), Vector3(s * 0.95, PAVE_Y, 2.35)]
-			for p: Vector3 in posts:
-				_belt_post(k, p)
-			_belt(k, posts[0], posts[1])
-			_belt(k, posts[1], Vector3(s * 0.66, PAVE_Y, SCAN_Z + 0.26))
+		load("res://scripts/finish2_b19_built.gd").modern(k, P)
 	else:
 		_arch(k, P)
 		_podium(k, P, Vector3(2.8, 0, 2.7))
@@ -272,6 +270,14 @@ static func _build(look: int) -> Dictionary:
 	var mesh := ArrayMesh.new()
 	var names: Array = k.sts.keys()
 	names.sort()
+	var panes: ArrayMesh = null      # (look 1's glass is a mesh of its own: under the grime of the rest it goes gray)
+	if k.sts.has("h_glass"):
+		var gs: SurfaceTool = k.sts["h_glass"]
+		names.erase("h_glass")
+		gs.index()
+		gs.generate_normals()
+		panes = gs.commit()
+		panes.surface_set_material(0, material("h_glass"))
 	for b: String in names:
 		var st: SurfaceTool = k.sts[b]
 		st.index()
@@ -287,7 +293,7 @@ static func _build(look: int) -> Dictionary:
 	var lights := [{"at": Vector3(0, 3.5, 1.7), "color": P["lamp"], "energy": 1.1 if look == 3 else 0.9, "range": 8.0, "sensor": look != 3}]
 	if look == 3:
 		lights.append({"at": Vector3(0, 3.2, -1.8), "color": WARM, "energy": 0.8, "range": 6.5, "sensor": false})
-	return {"mesh": mesh, "shapes": k.shapes, "lights": lights, "size": Vector3(hx * 2.0, box.end.y, hz * 2.0)}
+	return {"mesh": mesh, "panes": panes, "shapes": k.shapes, "lights": lights, "size": Vector3(hx * 2.0, box.end.y, hz * 2.0)}
 
 
 # ---------------------------------------------------------------- ground

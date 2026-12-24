@@ -706,8 +706,6 @@ static func dress(root: Node3D, look: int) -> void:
 		_halo(sts, HB, Vector3(0.0, 4.15, CZ + O + 0.06), 0.36, 0.035, pl["gold"])
 		if pl["ivy"]:
 			_ivy(sts, rng)
-		if pl["snow"]:
-			_snow(sts, HB)
 		var mesh := ArrayMesh.new()
 		var keys: Array = sts.keys()
 		keys.sort()
@@ -735,6 +733,7 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
 	load("res://scripts/finish2_b14.gd").cloister(root, look, pal(look), _beds(), _weeds, _ivies if pal(look)["ivy"] else [])   # (the herb beds, the weeds, the ivy, the abbot's seat, the desks)
+	load("res://scripts/finish2_b19_weather.gd").cloister(root, look)   # (the snow with its drifts and icicles; the ivy's mass and the moss: Dec 24)
 	_tufts(root, look)
 	var bell := ChapelBell.new()
 	bell.name = "Bell"

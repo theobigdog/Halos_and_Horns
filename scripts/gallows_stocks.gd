@@ -147,6 +147,8 @@ static func materials() -> Array:
 static func material(bucket: String) -> Material:
 	if FT_MODES.has(bucket):
 		return FT.mat(FT_MODES[bucket])
+	if bucket in ["char", "white", "vtimber"]:   # (Dec 24: finish2_b19_built.gd draws the other looks' woods)
+		return load("res://scripts/finish2_b19_built.gd").wood(bucket)
 	if bucket == "rope":
 		return PG.mat("rope")
 	if bucket == "glow":
@@ -195,7 +197,7 @@ static func _pal(look: int) -> Dictionary:
 
 
 static func _build(kind: String, look: int) -> Dictionary:
-	var k := PG.Kit.new()
+	var k: PG.Kit = PG.Kit.new() if look == 0 else load("res://scripts/finish2_b19_built.gd").WoodKit.new()
 	var P := _pal(look)
 	P["look"] = look
 	var rng := RandomNumberGenerator.new()

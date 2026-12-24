@@ -91,9 +91,12 @@ static func make(kind: String, look: int) -> Node3D:
 	bark.material_override = bm
 	if kind == "birch":
 		bark.material_override = _birch_bark()
-	root.add_child(bark)
 	var spots: Array = g["crown"]
-	var thin := look == 3 or look == 7   # (late autumn and winter: no leafy mass)
+	var thin := look == 3 or look == 7   # (late autumn and winter: no leafy mass, the boughs and twigs show: finish2_b19.gd, below)
+	if thin:
+		bark.free()
+	else:
+		root.add_child(bark)
 	if not thin:
 		var cl := MeshInstance3D.new()
 		cl.mesh = _clumps(kind, look, spots)
@@ -111,7 +114,9 @@ static func make(kind: String, look: int) -> Node3D:
 	var leaves: Array = MAPLE_LEAVES[look] if kind == "maple" else LEAVES[look]
 	if kind == "park_oval" and look < 2:
 		leaves = [Color(0.36, 0.42, 0.14), Color(0.28, 0.34, 0.1), Color(0.5, 0.54, 0.22)]   # (olive, like the picture)
-	if look != 7:
+	if thin:
+		load("res://scripts/finish2_b19.gd").bare(root, kind, look, leaves, spec["card"], spots)
+	else:
 		ClassicProps._foliage(root, "tree_%s_%d" % [kind, look], spots, spots.size() * per, spec["leaf"], leaves, 500 + look * 7 + hash(kind) % 90, spec["card"])
 	spots = g["crown"]
 	if look == 1:
