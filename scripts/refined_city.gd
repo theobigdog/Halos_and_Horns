@@ -240,7 +240,7 @@ varying vec3 wp;      // world position
 varying vec3 op;      // the piece's own position (its paint layout is measured in it)
 varying vec3 wn;      // world normal
 varying float kind;   // 1 asphalt, 0 kerb, 0.5 cut sides and bottom
-varying vec2 tile;    // where this tile stands (picks its drain and manhole cover)
+varying flat vec2 tile;    // where this tile stands (picks its drain and manhole cover; flat: 4.5 m off a 9 m grid the rounding drew them in stripes)
 
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 float h2(vec2 p) {

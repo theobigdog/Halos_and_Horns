@@ -57,7 +57,7 @@ uniform int mode = 0;     // 0 flagstones, 1 earth, 2 boards (along x), 3 leaves
 uniform float cond = 0.0;
 varying vec3 lp;
 varying vec3 ln;
-varying float org;
+varying flat float org;   // (flat: a smooth one is rounded per pixel, and the dice below turned that into speckled boards and flags)
 """ + M.G.LIB + M.MZ.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {

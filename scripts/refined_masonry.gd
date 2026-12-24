@@ -52,7 +52,7 @@ render_mode diffuse_burley;
 uniform float cond = 0.0;
 varying vec3 lp;
 varying vec3 ln;
-varying vec3 shift;   // where the piece stands, along its own axes: one bond of stone runs on from piece to piece
+varying flat vec3 shift;   // where the piece stands, along its own axes: one bond of stone runs on from piece to piece (flat, Dec 23: on a wall at an odd metre the rounding of it flipped from pixel to pixel, in stripes)
 """ + G.LIB + MZ.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
