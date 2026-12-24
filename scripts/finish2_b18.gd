@@ -274,7 +274,8 @@ const COIN_STEP := 0.031
 # out. spill: the ones that slid off, in a mesh named Loose* that nobody bumps into, so what you stand on is the columns alone, as
 # it always was: ["lie", x, z] flat on the floor, ["on", way round, how far off] half on the last one lying there, ["lean", column,
 # way round, how steep] propped against a column's foot.
-static func coin_stacks(k: Dictionary, xf: Transform3D, stacks: Array, spill: Array, seed: int) -> void:
+# (`sides` round each coin: fewer where they stand on a piece that is heavy already)
+static func coin_stacks(k: Dictionary, xf: Transform3D, stacks: Array, spill: Array, seed: int, sides := 24) -> void:
 	var st := _gold(k, "g_gold")
 	for i in stacks.size():
 		var s: Array = stacks[i]
@@ -286,7 +287,7 @@ static func coin_stacks(k: Dictionary, xf: Transform3D, stacks: Array, spill: Ar
 			if _h(j + i * 17, seed + 3) < 0.13 and j > 0 and j < n - 1:
 				off += Vector2.from_angle(a) * 0.008
 			off = off.limit_length(0.014) if n > 1 else Vector2.ZERO
-			coin(st, xf * Transform3D(Basis(Vector3.UP, a * 3.0), Vector3(float(s[0]) + off.x, COIN_STEP * j, float(s[1]) + off.y)), COIN_R, COIN_H, 24, _h(j + i * 31, seed + 7))
+			coin(st, xf * Transform3D(Basis(Vector3.UP, a * 3.0), Vector3(float(s[0]) + off.x, COIN_STEP * j, float(s[1]) + off.y)), COIN_R, COIN_H, sides, _h(j + i * 31, seed + 7))
 	if spill.is_empty():
 		return
 	var loose := _gold(k, "g_gold:LooseCoins")

@@ -324,8 +324,8 @@ static func g_coin(k: Dictionary, xf: Transform3D, r := 0.105, h := 0.03, fine :
 
 # Piles of coin on xf: `stacks` = [[x, z, how many], ...], and `spill` the ones that slid off (finish2_b18.gd). Every coin
 # is askew, so each is a loose piece of its own.
-static func g_coins(k: Dictionary, xf: Transform3D, stacks: Array, spill := [], seed := 1) -> void:
-	B18.coin_stacks(k, xf, stacks, spill, seed)
+static func g_coins(k: Dictionary, xf: Transform3D, stacks: Array, spill := [], seed := 1, sides := 24) -> void:
+	B18.coin_stacks(k, xf, stacks, spill, seed, sides)
 
 
 # How high a treasure heap stands at t of the way out from its middle (1 at the top, 0 at the foot).
@@ -576,8 +576,8 @@ static func _compose(k: Dictionary, name: String) -> void:
 		"box_small_decorated":
 			g_box(k, _t(Vector3(-0.16, 0, -0.16)), 0.75, DF.OAK_L, 1)
 			g_trunk(k, _t(Vector3(-0.2, 0.75, -0.2), 0.3), 0.51, 0.36, 0.44, Color(0.55, 0.33, 0.21))
-			g_coins(k, _t(Vector3(0.1, 0.75, 0.02)), [[0.0, 0.0, 7]], [], 2)
-			g_coins(k, _t(Vector3(0.36, 0, 0.3)), [[0.0, 0.0, 9], [-0.2, 0.1, 5], [0.08, -0.24, 12]], [], 3)
+			g_coins(k, _t(Vector3(0.1, 0.75, 0.02)), [[0.0, 0.0, 7]], [], 2, 18)
+			g_coins(k, _t(Vector3(0.36, 0, 0.3)), [[0.0, 0.0, 9], [-0.2, 0.1, 5], [0.08, -0.24, 12]], [], 3, 18)
 		"box_stacked":
 			g_box(k, _t(Vector3(-0.7, 0, -0.75)), 1.12, DF.OAK_L, 1)
 			g_box(k, _t(Vector3(-0.72, 1.12, -0.72), 0.2), 1.12, DF.OAK_L, 1)
@@ -628,7 +628,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 			g_heap(k, here, 2.3, 1.45, 620, 22, 2, 8)
 			g_trunk(k, Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, -0.32) * Basis(Vector3.BACK, 0.12), Vector3(0.95, 0.55, 0.75)), 1.27, 0.97, 1.08, Color(0.5, 0.2, 0.16), 2, GOLD)
 			g_trunk(k, Transform3D(Basis(Vector3.UP, -2.2) * Basis(Vector3.RIGHT, 0.4), Vector3(-1.15, 0.5, -0.7)), 0.95, 0.7, 0.75, OAK, 2, IRON)
-			g_coins(k, Transform3D(Basis(), Vector3(0.0, 1.44, 0.0)), [[0.0, 0.0, 9], [0.22, 0.1, 5], [-0.14, 0.2, 7]], [], 7)
+			g_coins(k, Transform3D(Basis(), Vector3(0.0, 1.44, 0.0)), [[0.0, 0.0, 9], [0.22, 0.1, 5], [-0.14, 0.2, 7]], [], 7, 18)
 			for j in 5:
 				var a := 0.9 + 1.25 * j
 				var t := 0.3 + 0.11 * j
@@ -703,7 +703,7 @@ static func _compose(k: Dictionary, name: String) -> void:
 			k["flames"] = [g_candle(k, _t(Vector3(0.2, 0.75, -0.22)), 0.06, 0.4)]
 		"table_small_decorated_B":
 			g_table(k, here, 0.75, 0.75, 0.75, false, false)
-			g_coins(k, _t(Vector3(0, 0.751, 0)), [[-0.14, -0.1, 20], [0.12, 0.04, 27], [-0.06, 0.18, 13], [0.18, -0.2, 8]], [], 4)
+			g_coins(k, _t(Vector3(0, 0.751, 0)), [[-0.14, -0.1, 20], [0.12, 0.04, 27], [-0.06, 0.18, 13], [0.18, -0.2, 8]], [], 4, 22)
 		"torch", "torch_lit":
 			k["flames"] = [g_torch(k, here)]
 			k["flame_size"] = 2.6

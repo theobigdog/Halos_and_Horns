@@ -750,7 +750,7 @@ static func rack_back(k: Dictionary, size: Vector3, units: Array) -> void:
 		var h: float = units[n][0]
 		y -= h + 0.012
 		var c := Vector3(0, y + h * 0.5, -0.19)
-		on(k, G, Transform3D(BEHIND, Vector3(0, c.y, -0.0105)), SW._rect(0.466, h + 0.0117), [[0.0, 0.0], [0.0, 0.178]], PANEL, {"bev": 0.0006, "seed": 0.12 * n + 0.05 + S.STEEL, "foot": false})
+		on(k, G, Transform3D(BEHIND, Vector3(0, c.y, -0.0105)), SW._rect(0.466, h + 0.0117), [[0.0, 0.0], [0.0, 0.178]], PANEL, {"bev": 0.0006, "seed": 0.12 * n + 0.05 + S.STEEL})
 		var at := Transform3D(BEHIND, c + Z * 0.0014)
 		match int(units[n][1]):
 			1:   # a server: two power supplies, its fans, four network sockets, a tag to pull
