@@ -568,7 +568,7 @@ static func _mat(m: String) -> Material:
 			"gold": out = RM._paint(Color.WHITE, 0.3, 0.7)
 			"rope": out = RM._paint(Color.WHITE, 0.95, 0.0)
 			"glow": out = RM._glow(Color(1.0, 0.45, 0.12), 3.0)
-			"fruit": out = RM._paint(Color.WHITE, 0.5, 0.0)
+			"fruit": out = Produce.DP.material()
 			"water":
 				var w := StandardMaterial3D.new()
 				w.vertex_color_use_as_albedo = true
@@ -1941,7 +1941,14 @@ static func _crate(k: Dictionary, c: Vector3, s: Vector3, yaw: float, seed: floa
 	var t := 0.022
 	var col := Color(0.62, 0.48, 0.32)
 	# floor
-	_beam(k, base + Vector3.UP * t * 0.5 - x * s.x * 0.5 + x * 0.02, base + Vector3.UP * t * 0.5 + x * s.x * 0.5 - x * 0.02, s.z - 0.04, t, Vector3.UP, col, seed)
+	var plank := func(a: Vector3, bb: Vector3, w: float, d: float, face: Vector3, cc: Color, sd: float) -> void:
+		if kind == "":
+			_beam(k, a, bb, w, d, face, cc, sd)
+			return
+		var bx := (bb - a).normalized()   # (a bin of produce: lighter boards, Dec 23)
+		var by := (face - bx * face.dot(bx)).normalized()
+		Produce.DP.board(_s(k, "oak"), Transform3D(Basis(bx, by, bx.cross(by)), (a + bb) * 0.5), (bb - a).length(), w, d, cc, sd)
+	plank.call(base + Vector3.UP * t * 0.5 - x * s.x * 0.5 + x * 0.02, base + Vector3.UP * t * 0.5 + x * s.x * 0.5 - x * 0.02, s.z - 0.04, t, Vector3.UP, col, seed)
 	for side in 4:
 		var along := x if side < 2 else z
 		var outw := (z if side < 2 else x) * (1.0 if side % 2 == 0 else -1.0)
@@ -1952,7 +1959,7 @@ static func _crate(k: Dictionary, c: Vector3, s: Vector3, yaw: float, seed: floa
 			var y := (i + 0.5) * s.y / boards
 			var p := base + outw * (deep * 0.5 - t * 0.5) + Vector3.UP * y
 			var trim := 0.0 if side < 2 else t * 2.0
-			_beam(k, p - along * (span * 0.5 - trim), p + along * (span * 0.5 - trim), s.y / boards - 0.012, t, outw, col.darkened(0.05 * i), seed + side * 3 + i)
+			plank.call(p - along * (span * 0.5 - trim), p + along * (span * 0.5 - trim), s.y / boards - 0.012, t, outw, col.darkened(0.05 * i), seed + side * 3 + i)
 	# corner posts inside (hidden under a heap of produce)
 	for cx: float in ([] if kind != "" else [-1.0, 1.0]):
 		for cz: float in [-1.0, 1.0]:
@@ -1960,7 +1967,7 @@ static func _crate(k: Dictionary, c: Vector3, s: Vector3, yaw: float, seed: floa
 			_beam(k, p + Vector3.UP * 0.01, p + Vector3.UP * (s.y - 0.01), 0.05, 0.05, x, col.darkened(0.12), seed + cx * 5 + cz)
 	if kind != "" and rng != null:
 		# (Dec 13, Ted: "the 'food' in the bins looks like shit. It's all just playdough": real produce, heaped)
-		Produce.fill(_s(k, "fruit"), base + Vector3.UP * t, b, Vector2(s.x - t * 2.0 - 0.01, s.z - t * 2.0 - 0.01), s.y - t, kind, rng)
+		Produce.fill(Produce.DP.tool(k, "fruit"), base + Vector3.UP * t, b, Vector2(s.x - t * 2.0 - 0.01, s.z - t * 2.0 - 0.01), s.y - t, kind, rng)
 
 
 # A sack of grain or flour, slumped.

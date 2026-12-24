@@ -614,15 +614,15 @@ static func _coffee(k: Dictionary, at: Vector3, gold: Color) -> void:
 	var gloss := K._st(k, "gloss")
 	var g := K._st(k, "ch_gold")
 	var white := Color("#fbfaf6")
-	K._lathe(gloss, [[0.0, 0.0], [0.06, 0.0, true], [0.074, 0.011], [0.078, 0.0155, true], [0.071, 0.0155, true], [0.05, 0.0075], [0.0, 0.0075]], at, 10, white)
+	K._lathe(gloss, [[0.0, 0.0], [0.06, 0.0, true], [0.074, 0.011], [0.078, 0.0155, true], [0.071, 0.0155, true], [0.05, 0.0075], [0.0, 0.0075]], at, 14, white)
 	var cup := at + Vector3(0, 0.0075, 0)
-	K._lathe(gloss, [[0.0, 0.0], [0.026, 0.0, true], [0.028, 0.008], [0.036, 0.022], [0.042, 0.062], [0.045, 0.08, true], [0.04, 0.08, true], [0.037, 0.064]], cup, 10, white)
-	K._lathe(g, [[0.0452, 0.075], [0.0456, 0.0805]], cup, 10, gold)
+	K._lathe(gloss, [[0.0, 0.0], [0.026, 0.0, true], [0.028, 0.008], [0.036, 0.022], [0.042, 0.062], [0.045, 0.08, true], [0.04, 0.08, true], [0.037, 0.064]], cup, 14, white)
+	K._lathe(g, [[0.0452, 0.075], [0.0456, 0.0805]], cup, 14, gold)
 	# the coffee: a ring of crema round a darker middle, a heart poured into it
-	K._lathe(K._st(k, "paint"), [[0.037, 0.064], [0.026, 0.0642], [0.0, 0.0642]], cup, 10, Color("#6b4426"))
+	K._lathe(K._st(k, "paint"), [[0.037, 0.064], [0.026, 0.0642], [0.0, 0.0642]], cup, 14, Color("#6b4426"))
 	var crema := Color("#d9b58a")
 	for s: float in [-1.0, 1.0]:
-		K._blob(K._st(k, "paint"), cup + Vector3(-0.004, 0.0646, s * 0.0065), Vector3(0.008, 0.0008, 0.008), crema, {"lat": 2, "lon": 6})
+		K._blob(K._st(k, "paint"), cup + Vector3(-0.004, 0.0646, s * 0.0065), Vector3(0.008, 0.0008, 0.008), crema, {"lat": 2, "lon": 8})
 	K._flat(K._st(k, "paint"))
 	K._t(K._st(k, "paint"), cup + Vector3(-0.009, 0.0649, -0.013), cup + Vector3(-0.009, 0.0649, 0.013), cup + Vector3(0.016, 0.0649, 0.0), crema, Vector3.UP)
 	# the handle, gilt, and a little gilt wing either side
@@ -835,7 +835,7 @@ static func _globe(k: Dictionary, g: Vector3) -> void:
 		rad.append(0.007)
 	K._sweep(K._st(k, "ch_gold"), mer, rad, 5, Color(0.85, 0.66, 0.25))
 	K._sweep(K._st(k, "ch_gold"), [g + Vector3(0, 0.15, 0), mer[mer.size() - 1]], [0.009, 0.009], 5, Color(0.85, 0.66, 0.25))
-	K._blob(K._st(k, "globe"), ctr, Vector3(0.2, 0.2, 0.2), Color.WHITE, {"lat": 7, "lon": 12}, tilt)
+	K._blob(K._st(k, "globe"), ctr, Vector3(0.2, 0.2, 0.2), Color.WHITE, {"lat": 9, "lon": 18}, tilt)
 
 
 static func _plant(k: Dictionary, pp: Vector3) -> void:

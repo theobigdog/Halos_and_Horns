@@ -173,23 +173,23 @@ static func _case(k: Dictionary, c: Dictionary) -> void:
 	for j in range(1, 9):
 		var a := PI * 0.5 * j / 8.0
 		prof.append(Vector2(float(ARC[0]) + cos(a) * float(ARC[2]), float(ARC[1]) + sin(a) * float(ARC[2])))
-	var glass := K.s(k, "glass")
-	for i in prof.size() - 1:
-		var pa: Vector2 = prof[i]
-		var pb: Vector2 = prof[i + 1]
-		var mid := (pa + pb) * 0.5
-		var out := Vector3(0, mid.y - float(ARC[1]), mid.x - float(ARC[0])) if i > 0 else Vector3.BACK
-		CP._quad(glass, Vector3(x0, pa.y, pa.x), Vector3(x1, pa.y, pa.x), Vector3(x1, pb.y, pb.x), Vector3(x0, pb.y, pb.x), Color.WHITE, out)
-	CP._quad(glass, Vector3(x0, CASE_HI, ARC[0]), Vector3(x1, CASE_HI, ARC[0]), Vector3(x1, CASE_HI, zb), Vector3(x0, CASE_HI, zb), Color.WHITE, Vector3.UP)
+	# (clear show glass, the front bent in one piece: Dec 23)
+	var DG: GDScript = load("res://scripts/display_goods.gd")
+	var FK: GDScript = load("res://scripts/fine_kit.gd")
+	var glass: SurfaceTool = FK.s(k, "show_glass")
+	FK.sheet(glass, prof.size() - 1, 1, func(i: int, j: int) -> Array: return [Vector3(x0 if j == 0 else x1, prof[i].y, prof[i].x), Color.WHITE, Vector2(j, i)], true)
+	DG.slab(k, Vector3((x0 + x1) * 0.5, CASE_HI, (float(ARC[0]) + zb) * 0.5), Vector3(x1 - x0, 0.0, float(ARC[0]) - zb))
 	# the end panes (the profile closed back to the deck at the back)
 	var end := [Vector2(zb, CASE_LO + 0.005)]
 	end.append_array(prof)
 	end.append(Vector2(zb, CASE_HI))
 	for x: float in [x0, x1]:
+		FK.grp(glass)
 		for i in range(1, end.size() - 1):
-			var pa: Vector2 = end[i]
-			var pb: Vector2 = end[i + 1]
-			CP._tri(glass, Vector3(x, end[0].y, end[0].x), Vector3(x, pa.y, pa.x), Vector3(x, pb.y, pb.x), Color.WHITE, Vector3.RIGHT)
+			var q := []
+			for p: Vector2 in [end[0], end[i], end[i + 1]]:
+				q.append([Vector3(x, p.y, p.x), Color.WHITE, p])
+			FK.tri(glass, q[0], q[1], q[2], Vector3.RIGHT)
 	# the brass frame: round each end, along the front foot, the curve's top and the back of the top
 	var brass := K.s(k, "brass")
 	var bc := Color(0.86, 0.68, 0.3) if not c["hell"] else Color(0.2, 0.18, 0.17)
@@ -201,7 +201,7 @@ static func _case(k: Dictionary, c: Dictionary) -> void:
 	for e: Array in [[CASE_LO + 0.006, GLASS_Z], [CASE_HI, ARC[0]], [CASE_HI, zb]]:
 		DK.tube(brass, [Vector3(x0, e[0], e[1]), Vector3(x1, e[0], e[1])], 0.011, bc, 6)
 	# the shelf on its posts
-	P.hbox(glass, Vector3((x0 + x1) * 0.5, CASE_SHELF, -1.575), Vector3(x1 - x0 - 0.04, 0.012, 0.57), Color.WHITE)
+	DG.slab(k, Vector3((x0 + x1) * 0.5, CASE_SHELF, -1.575), Vector3(x1 - x0 - 0.04, 0.012, 0.57), true)
 	for x: float in [x0 + 0.05, (x0 + x1) * 0.5, x1 - 0.05]:
 		for z: float in [-1.83, -1.32]:
 			DK.tube(brass, [Vector3(x, CASE_LO + 0.002, z), Vector3(x, CASE_SHELF - 0.006, z)], 0.007, bc, 6)

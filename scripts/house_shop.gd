@@ -715,14 +715,27 @@ static func _scale(k: Dictionary) -> void:
 	var face := at + Vector3(0, 0.36, 0.0)
 	var fb := Basis(Vector3.UP, -PI * 0.5)   # (the dial faces the shop: -x)
 	P.into(gloss, Transform3D(fb * Basis(Vector3.RIGHT, PI * 0.5), face), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[0.0, -0.04, en], [0.14, -0.04], [0.15, -0.02], [0.15, 0.03], [0.13, 0.04, Color(0.98, 0.97, 0.93)], [0.0, 0.04]], Vector3.ZERO, 24))
-	for i in 12:   # (the ticks and the needle, on the face)
-		var a := TAU * i / 12.0
-		P.hbox(gloss, face + fb * Vector3(cos(a) * 0.11, sin(a) * 0.11, 0.042), Vector3(0.006, 0.02, 0.003), Color(0.1, 0.1, 0.1), fb * Basis(Vector3.BACK, a + PI * 0.5))
-	P.hbox(gloss, face + fb * Vector3(0.03, 0.03, 0.046), Vector3(0.006, 0.1, 0.003), Color(0.8, 0.1, 0.08), fb * Basis(Vector3.BACK, -0.75))
+		P.lathe(t, [[0.0, -0.045, en], [0.115, -0.045], [0.138, -0.036], [0.148, -0.018], [0.15, 0.0], [0.15, 0.028]], Vector3.ZERO, 40)
+		P.lathe(t, [[0.137, 0.0365, Color(0.98, 0.97, 0.93)], [0.0, 0.0365]], Vector3.ZERO, 40))
+	P.into(steel, Transform3D(fb * Basis(Vector3.RIGHT, PI * 0.5), face), func(t: SurfaceTool) -> void:   # (a bright bezel round the dial)
+		P.lathe(t, [[0.1505, 0.022, Color(0.74, 0.75, 0.77)], [0.1555, 0.027], [0.1555, 0.037], [0.149, 0.0425], [0.139, 0.042], [0.1355, 0.036]], Vector3.ZERO, 40))
+	for i in 60:   # (the ticks, long at every fifth, and the tapered needle on its hub)
+		var a := TAU * i / 60.0
+		var ln := 0.022 if i % 5 == 0 else 0.009
+		var wd := 0.0025 if i % 5 == 0 else 0.0011
+		var d := Vector3(cos(a), sin(a), 0)
+		var s := Vector3(-sin(a), cos(a), 0) * wd
+		var o := Vector3(0, 0, 0.0375)
+		CP._quad(gloss, face + fb * (d * 0.128 + s + o), face + fb * (d * 0.128 - s + o), face + fb * (d * (0.128 - ln) - s + o), face + fb * (d * (0.128 - ln) + s + o), Color(0.1, 0.1, 0.1), fb * Vector3.BACK)
+	var nd := Vector3(0.68, 0.73, 0)
+	var ns := Vector3(-nd.y, nd.x, 0)
+	for e: float in [-1.0, 1.0]:
+		CP._tri(gloss, face + fb * (nd * 0.118 + Vector3(0, 0, 0.0395)), face + fb * (nd * -0.034 + Vector3(0, 0, 0.0425)), face + fb * (nd * -0.03 + ns * 0.0055 * e + Vector3(0, 0, 0.0392)), Color(0.8, 0.1, 0.08), fb * (Vector3.BACK + ns * e))
+	P.into(steel, Transform3D(fb * Basis(Vector3.RIGHT, PI * 0.5), face), func(t: SurfaceTool) -> void:
+		P.lathe(t, [[0.0125, 0.0366, Color(0.74, 0.75, 0.77)], [0.012, 0.044], [0.0075, 0.0475], [0.0, 0.0482]], Vector3.ZERO, 18))
 	# the pan
-	P.lathe(steel, [[0.0, 0.48, Color(0.75, 0.76, 0.78)], [0.2, 0.5], [0.24, 0.56], [0.23, 0.565], [0.19, 0.51], [0.0, 0.495]], at, 24, Vector2(1.0, 0.8))
-	DK.tube(steel, [at + Vector3(0, 0.45, 0), at + Vector3(0, 0.495, 0)], 0.015, Color(0.6, 0.6, 0.62), 8)
+	P.lathe(steel, [[0.0, 0.48, Color(0.75, 0.76, 0.78)], [0.12, 0.483], [0.185, 0.496], [0.216, 0.52], [0.234, 0.553], [0.2425, 0.558], [0.2435, 0.5645], [0.236, 0.567], [0.2275, 0.561], [0.209, 0.527], [0.18, 0.505], [0.12, 0.493], [0.0, 0.49]], at, 44, Vector2(1.0, 0.8))
+	DK.tube(steel, [at + Vector3(0, 0.45, 0), at + Vector3(0, 0.495, 0)], 0.015, Color(0.6, 0.6, 0.62), 14)
 
 
 # A stack of shopping baskets by the bay (one each side): tapered plastic baskets nested together, their sides a grid

@@ -194,7 +194,7 @@ static func _glass_case(k: Dictionary, c: Dictionary, cs: Array) -> void:
 	var y1 := CASE_TOP
 	var mm := K.s(k, c["bars_m"])
 	var mc: Color = c["bars"]
-	var glass := K.s(k, "glass")
+	var DG: GDScript = load("res://scripts/display_goods.gd")   # (clear glass: Dec 23)
 	var xm := (x0 + x1) * 0.5
 	var zm := (z0 + z1) * 0.5
 	var hy := (y0 + y1) * 0.5
@@ -207,22 +207,22 @@ static func _glass_case(k: Dictionary, c: Dictionary, cs: Array) -> void:
 		for px: float in [x0 + 0.013, x1 - 0.013]:
 			P.hbox(mm, Vector3(px, y, zm), Vector3(0.022, 0.022, z1 - z0 - 0.008), mc)
 	# the glass: top, ends, the customers' side, the staff's side as two sliding panes (or plain)
-	P.hbox(glass, Vector3(xm, y1 - 0.012, zm), Vector3(x1 - x0 - 0.04, 0.008, z1 - z0 - 0.04), Color.WHITE)
+	DG.slab(k, Vector3(xm, y1 - 0.012, zm), Vector3(x1 - x0 - 0.04, 0.008, z1 - z0 - 0.04))
 	for px: float in [x0 + 0.013, x1 - 0.013]:
-		P.hbox(glass, Vector3(px, hy, zm), Vector3(0.006, y1 - y0 - 0.046, z1 - z0 - 0.04), Color.WHITE)
-	P.hbox(glass, Vector3(xm, hy, z1 - 0.013), Vector3(x1 - x0 - 0.04, y1 - y0 - 0.046, 0.006), Color.WHITE)
+		DG.slab(k, Vector3(px, hy, zm), Vector3(0.006, y1 - y0 - 0.046, z1 - z0 - 0.04))
+	DG.slab(k, Vector3(xm, hy, z1 - 0.013), Vector3(x1 - x0 - 0.04, y1 - y0 - 0.046, 0.006))
 	if int(cs[4]) == 0:
-		P.hbox(glass, Vector3(xm, hy, z0 + 0.013), Vector3(x1 - x0 - 0.04, y1 - y0 - 0.046, 0.006), Color.WHITE)
+		DG.slab(k, Vector3(xm, hy, z0 + 0.013), Vector3(x1 - x0 - 0.04, y1 - y0 - 0.046, 0.006))
 	else:
 		var w := (x1 - x0 - 0.04) * 0.5 + 0.04
 		for i in 2:
 			var cx := x0 + 0.02 + w * 0.5 if i == 0 else x1 - 0.02 - w * 0.5
 			var pz := z0 + 0.008 + 0.01 * i
-			P.hbox(glass, Vector3(cx, hy, pz), Vector3(w, y1 - y0 - 0.05, 0.005), Color.WHITE)
+			DG.slab(k, Vector3(cx, hy, pz), Vector3(w, y1 - y0 - 0.05, 0.005))
 			P.hbox(K.s(k, "steel"), Vector3(cx + (0.4 if i == 0 else -0.4) * w, hy, pz - 0.006), Vector3(0.012, 0.07, 0.006), Color(0.6, 0.62, 0.64))
 	# the glass shelf on four small brackets, the felt deck, the trim strip
 	var sy := 0.745
-	P.hbox(glass, Vector3(xm, sy, zm), Vector3(x1 - x0 - 0.1, 0.008, z1 - z0 - 0.12), Color.WHITE)
+	DG.slab(k, Vector3(xm, sy, zm), Vector3(x1 - x0 - 0.1, 0.008, z1 - z0 - 0.12), true)
 	for px: float in [x0 + 0.035, x1 - 0.035]:
 		for pz: float in [zm - (z1 - z0) * 0.3, zm + (z1 - z0) * 0.3]:
 			P.hbox(mm, Vector3(px, sy - 0.012, pz), Vector3(0.02, 0.016, 0.03), mc)

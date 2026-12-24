@@ -365,6 +365,8 @@ const PICTURES := {"board_down": "board_down", "board_up": "board_up", "atlas": 
 static func part(name: String, low: bool) -> Material:
 	if name.begins_with("xs_"):
 		return EXTRAS.material(name, low)   # the flying aeroplanes, their smoke, the chalk outline (demon_school_extras.gd)
+	if name == "curios":   # (the skull on the teacher's desk: display_curios.gd, Dec 23)
+		return load("res://scripts/display_curios.gd").material()
 	if name == "flame":   # (the shared flame, flame_fx.gd: Dec 14; PARTS mode 10's cards were hard-edged and fast)
 		return load("res://scripts/flame_fx.gd").material("hell")
 	var key := "p%s_%d" % [name, int(low)]
@@ -410,6 +412,9 @@ static func dress(root: Node3D, look: int) -> void:
 			if m.begins_with("dk_"):
 				_commit_kit(st, mesh)
 			else:
+				if m == "curios":
+					st.index()
+					st.generate_normals()
 				st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, part(m, low))
 		_cache[key] = mesh

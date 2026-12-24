@@ -141,6 +141,10 @@ static func _materials() -> Array:
 	var brew = load("res://scripts/demon_store_brew.gd")   # (the Demon Store's stirred cauldron, its bubbles and their rings)
 	for n in brew.BUCKETS:
 		mats.append(brew.material(n))
+	# (Dec 23: what is on show in the shops and the market's bins: pastries, produce, trinkets, the clear glass over them)
+	mats.append_array(load("res://scripts/display_goods.gd").materials())
+	mats.append(load("res://scripts/display_produce.gd").material())
+	mats.append(load("res://scripts/display_curios.gd").material())
 	for n in ["mx_halo", "mx_tag", "mx_ink"]:   # (Dec 14: haloes and horns for sale behind both corner-store counters)
 		mats.append(load("res://scripts/merch_display.gd").material(n))
 	# (Dec 10 night: the demon bus's exhaust flames, the Tavern tap's beer and puddle)

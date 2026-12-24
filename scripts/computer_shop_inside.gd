@@ -14,6 +14,8 @@
 extends RefCounted
 
 const K = preload("res://scripts/house_kit.gd")
+const DG = preload("res://scripts/display_goods.gd")
+const DC = preload("res://scripts/display_curios.gd")
 const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
@@ -212,7 +214,7 @@ static func _server(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 		P.hbox(steel, Vector3(mid, RACK_TOP - 0.02, zf), Vector3(wd - 0.01, 0.03, 0.02), fc)
 		for sx: float in [-1.0, 1.0]:
 			P.hbox(steel, Vector3(mid + sx * (wd * 0.5 - 0.02), (FLOOR + 0.085 + RACK_TOP - 0.005) * 0.5, zf), Vector3(0.03, RACK_TOP - FLOOR - 0.12, 0.022), fc)
-		P.hbox(K.s(k, "glass"), Vector3(mid, (FLOOR + 0.115 + RACK_TOP - 0.035) * 0.5, zf), Vector3(wd - 0.07, RACK_TOP - FLOOR - 0.15, 0.006), Color.WHITE)
+		DG.slab(k, Vector3(mid, (FLOOR + 0.115 + RACK_TOP - 0.035) * 0.5, zf), Vector3(wd - 0.07, RACK_TOP - FLOOR - 0.15, 0.006))
 		DK.tube(steel, [Vector3(rx1 - 0.06, 1.0, zf + 0.012), Vector3(rx1 - 0.06, 1.0, zf + 0.04), Vector3(rx1 - 0.06, 1.3, zf + 0.04), Vector3(rx1 - 0.06, 1.3, zf + 0.012)], 0.008, Color(0.7, 0.7, 0.72), 6)
 	# the header's name
 	var hx: float = (s[0] + s[1]) * 0.5
@@ -352,33 +354,11 @@ static func _sandbox(k: Dictionary, look: int, c: Dictionary, CS) -> void:
 	for cx: float in [-1.0, 1.0]:
 		for cz: float in [-1.0, 1.0]:
 			P.hbox(brass, Vector3(pc.x + cx * hw, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z + cz * hd), Vector3(0.014, ht - 0.04, 0.014), bc)
-	var glass := K.s(k, "glass")
-	P.hbox(glass, Vector3(pc.x, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z + hd), Vector3(hw * 2.0 - 0.016, ht - 0.042, 0.004), Color.WHITE)
-	P.hbox(glass, Vector3(pc.x, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z - hd), Vector3(hw * 2.0 - 0.016, ht - 0.042, 0.004), Color.WHITE)
-	P.hbox(glass, Vector3(pc.x + hw, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z), Vector3(0.004, ht - 0.042, hd * 2.0 - 0.016), Color.WHITE)
-	P.hbox(glass, Vector3(pc.x - hw, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z), Vector3(0.004, ht - 0.042, hd * 2.0 - 0.016), Color.WHITE)
-	# the little sandbox: four boards round a heap of sand
-	var wood := Color(0.72, 0.52, 0.32)
-	var sb := Vector3(pc.x, y0 + 0.04, pc.z)
-	var bw := 0.17
-	var bd := 0.12
-	var paint := K.s(k, "paint")
-	P.hbox(paint, sb + Vector3(0, 0.025, bd), Vector3(bw * 2.0 + 0.02, 0.05, 0.016), wood)
-	P.hbox(paint, sb + Vector3(0, 0.025, -bd), Vector3(bw * 2.0 + 0.02, 0.05, 0.016), wood)
-	P.hbox(paint, sb + Vector3(bw, 0.025, 0), Vector3(0.016, 0.048, bd * 2.0 - 0.016), wood.darkened(0.08))
-	P.hbox(paint, sb + Vector3(-bw, 0.025, 0), Vector3(0.016, 0.048, bd * 2.0 - 0.016), wood.darkened(0.08))
-	P.blob(K.s(k, "sand"), sb + Vector3(0.02, -0.02, 0), Vector3(bw - 0.01, 0.06, bd - 0.01), Color(0.86, 0.74, 0.52), 0.12, 2.0, Color(0.9, 0.79, 0.57), 6)
-	# the duck: body, head, beak, two eyes
-	var duck := Vector3(pc.x - 0.04, y0 + 0.12, pc.z + 0.01)
-	var yellow := Color(1.0, 0.82, 0.12)
-	P.blob(paint, duck, Vector3(0.045, 0.03, 0.035), yellow, 0.0, 0.0, yellow, 6)
-	P.blob(paint, duck + Vector3(0.03, 0.045, 0), Vector3(0.024, 0.024, 0.024), yellow, 0.0, 0.0, yellow, 6)
-	P.blob(paint, duck + Vector3(0.056, 0.06, 0), Vector3(0.014, 0.006, 0.012), Color(0.98, 0.5, 0.12), 0.0, 0.0, Color(0.98, 0.5, 0.12), 5)
-	for sz: float in [-1.0, 1.0]:
-		P.blob(K.s(k, "gloss"), duck + Vector3(0.042, 0.072, sz * 0.012), Vector3(0.0045, 0.0045, 0.0045), Color(0.05, 0.05, 0.05), 0.0, 0.0, Color(0.05, 0.05, 0.05), 4)
-	# the spade, stuck in the heap
-	DK.tube(K.s(k, "paint"), [sb + Vector3(0.1, 0.03, -0.04), sb + Vector3(0.11, 0.15, -0.05)], 0.005, Color(0.2, 0.45, 0.85), 6)
-	P.hbox(K.s(k, "steel"), sb + Vector3(0.098, 0.035, -0.038), Vector3(0.035, 0.05, 0.004), Color(0.7, 0.72, 0.74), Basis(Vector3.FORWARD, 0.08))
+	for e: float in [-1.0, 1.0]:   # (clear show glass: Dec 23)
+		DG.slab(k, Vector3(pc.x, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z + hd * e), Vector3(hw * 2.0 - 0.014, ht - 0.042, 0.0))
+		DG.slab(k, Vector3(pc.x + hw * e, y0 + 0.04 + (ht - 0.04) * 0.5, pc.z), Vector3(0.0, ht - 0.042, hd * 2.0 - 0.014))
+	# the little sandbox, the duck and the spade in it (made again, finer, in the same place: display_curios.gd, Dec 23)
+	DC.duck_sandbox(DC.tool(k), Transform3D(Basis(), Vector3(pc.x, y0 + 0.04, pc.z)))
 	# the plaque on the pedestal's room side (-z)
 	var pl := Vector3(pc.x, 0.68, pc.z - 0.23 - 0.006)
 	var bas := Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD)
