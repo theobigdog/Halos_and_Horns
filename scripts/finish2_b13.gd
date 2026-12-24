@@ -1348,81 +1348,73 @@ static func halo_lamp(g: SW.Bag, l: SW.Bag, ceil: Vector3, c: Vector3, r: float,
 		turned(g, Transform3D(Basis(), c + Vector3(cos(a) * r, 0.024, sin(a) * r)), [[0.011, 0.0, 0.0], [0.0085, 0.008, 0.0], [0.0, 0.012, 0.0]], 5, gold)
 
 
-# A cushion like a cloud: five round lobes and a crown puffed up between them, one plush cover drawn tight into the folds,
-# standing flat on the floor. size: how far its lobes reach.
+# A floor cushion cut to a cloud's outline: seven puffs of different sizes round it, plump sides, a cord sewn round its top
+# edge, the top drawn down to a button. size: how far it reaches.
 static func cloud_pouf(b: SW.Bag, c: Vector3, yaw: float, size: float, seed: float) -> void:
-	var o := Vector3(0, 0.13, 0)
-	var lobes := []
-	for i in 5:
-		var a := TAU * i / 5.0 + yaw + 0.16 * sin(i * 2.3 + seed * 9.0)
-		var s := size * (0.62 + 0.07 * sin(i * 1.7 + seed * 5.0))
-		lobes.append([Vector3(cos(a) * (size - s), 0.155 + 0.012 * sin(i * 2.9), sin(a) * (size - s) * 0.88), s])
-	lobes.append([Vector3(0.012, 0.235, 0.008), size * 0.535])
-	var f := func(d: Vector3) -> Array:   # (how far, how deep in a fold)
-		var r1 := 0.0
-		var r2 := 0.0
-		for l: Array in lobes:
-			var p: Vector3 = o - (l[0] as Vector3)
-			var bb := p.dot(d)
-			var q := bb * bb - p.length_squared() + float(l[1]) * float(l[1])
-			var t := -bb + sqrt(maxf(q, 0.0))
-			if t > r1:
-				r2 = r1
-				r1 = t
-			elif t > r2:
-				r2 = t
-		var deep := exp(-(r1 - r2) / 0.013)
-		var r := r1 - 0.010 * deep
-		if d.y < -0.01:
-			r = minf(r, o.y / -d.y)
-		return [r, deep]
-	var at_ := []   # (which way the columns stand: one down the middle of every fold, one either side close by, three over each lobe)
-	for i in 5:
-		var a0 := TAU * i / 5.0 + yaw + 0.16 * sin(i * 2.3 + seed * 9.0)
-		var a1 := TAU * (i + 1) / 5.0 + yaw + 0.16 * sin(((i + 1) % 5) * 2.3 + seed * 9.0)
-		for t: float in [-0.17, 0.0, 0.17, 0.36, 0.5, 0.62, 0.74]:
-			at_.append(lerpf(a0, a1, 0.5 + t))
-	var n := at_.size()
-	var rows := [-1.05, -0.62, -0.25, 0.08, 0.42, 0.78, 1.15]
-	var pt := []
+	var white := Color(1.0, 0.995, 0.985)
+	var wide := [1.25, 0.8, 1.05, 0.72, 1.15, 0.85, 0.95]   # (how much of the way round each puff takes)
+	var total := 0.0
+	for w: float in wide:
+		total += w
+	var line := []   # (the outline: [angle, how far, how deep in a fold])
+	var a := yaw
+	for i in wide.size():
+		var step: float = TAU * float(wide[i]) / total
+		for t: float in ([0.0, 0.14, 0.38, 0.62, 0.86] if float(wide[i]) > 0.98 else [0.0, 0.18, 0.5, 0.82]):
+			var x := t * 2.0 - 1.0
+			var puff := sqrt(maxf(1.0 - x * x * 0.97, 0.0))
+			line.append([a + step * t, size * (0.80 + (0.10 + 0.085 * float(wide[i])) * puff), 1.0 if t == 0.0 else 0.0])
+		a += step
+	var n := line.size()
+	# (how far out, how high, how much of the outline's folds it has)
+	var rows := [[0.92, 0.0, 1.0], [1.0, 0.13, 1.0], [0.93, 0.306, 0.9], [0.60, 0.386, 0.42], [0.26, 0.392, 0.1]]
+	var pos := func(j: int, i: int) -> Vector3:
+		var l: Array = line[posmod(j, n)]
+		var r: Array = rows[i]
+		var far: float = lerpf(size * 0.93, float(l[1]), float(r[2])) * float(r[0])
+		return Vector3(cos(float(l[0])) * far, float(r[1]) - 0.012 * float(l[2]) * (1.0 if i > 1 and i < 4 else 0.0), sin(float(l[0])) * far * 0.9)
+	var v := []
 	for i in rows.size():
 		var row := []
 		for j in n:
-			var a: float = at_[j]
-			var d := Vector3(cos(a) * cos(rows[i]), sin(rows[i]), sin(a) * cos(rows[i]))
-			row.append([d, f.call(d)])
-		pt.append(row)
-	var nor := func(d: Vector3) -> Vector3:
-		var t := d.cross(Vector3.UP).normalized()
-		var s := t.cross(d)
-		var e := 0.05
-		var p0: Vector3 = (d + t * e).normalized() * float(f.call((d + t * e).normalized())[0])
-		var p1: Vector3 = (d - t * e).normalized() * float(f.call((d - t * e).normalized())[0])
-		var p2: Vector3 = (d + s * e).normalized() * float(f.call((d + s * e).normalized())[0])
-		var p3: Vector3 = (d - s * e).normalized() * float(f.call((d - s * e).normalized())[0])
-		var m := (p0 - p1).cross(p2 - p3).normalized()
-		return m if m.dot(d) > 0.0 else -m
-	var v := []
-	for row: Array in pt:
-		var line := []
-		for e: Array in row:
-			var d: Vector3 = e[0]
-			line.append([c + o + d * float(e[1][0]), nor.call(d) if d.y > -0.7 else (d + Vector3.UP * 0.6).normalized(), Color(1.0, 0.995, 0.985, 1.0 - float(e[1][1])), Vector2.ZERO])
-		v.append(line)
-	for i in v.size() - 1:
+			var l: Array = line[j]
+			var t: Vector3 = pos.call(j + 1, i) - pos.call(j - 1, i)
+			var s: Vector3 = pos.call(j, mini(i + 1, rows.size() - 1)) - pos.call(j, maxi(i - 1, 0))
+			var nn := s.cross(t).normalized()
+			var p: Vector3 = pos.call(j, i)
+			if nn.dot(p + Vector3(0, -0.12, 0)) < 0.0:
+				nn = -nn
+			row.append([c + p, nn, _c(white, 1.0 - 0.9 * float(l[2]) * float(rows[i][2])), Vector2.ZERO])
+		v.append(row)
+	for i in rows.size() - 1:
 		for j in n:
-			var k := j + 1
-			var a: Array = v[i][j]
-			var a1: Array = v[i][(j + 1) % n]
-			var u: Array = v[i + 1][k % n]
-			var u0: Array = v[i + 1][(k + n - 1) % n]
-			b.tri(Transform3D(), a, u0, u, seed)
-			b.tri(Transform3D(), a, u, a1, seed)
-	var tip: Array = f.call(Vector3.UP)
-	var top := [c + o + Vector3.UP * (float(tip[0]) - 0.016), Vector3.UP, Color(1, 0.995, 0.985, 0.1), Vector2.ZERO]   # (drawn in with a button)
+			b.quad(Transform3D(), v[i][j], v[i + 1][j], v[i + 1][(j + 1) % n], v[i][(j + 1) % n], seed)
+	var mid := [c + Vector3(0, 0.366, 0), Vector3.UP, _c(white, 0.25), Vector2.ZERO]
 	for j in n:
-		b.tri(Transform3D(), v[v.size() - 1][j], top, v[v.size() - 1][(j + 1) % n], seed)
-	turned(b, Transform3D(Basis(), c + o + Vector3.UP * (float(tip[0]) - 0.0165)), [[0.02, -0.002, 0.3], [0.016, 0.007, 0.9], [0.0, 0.009, 1.0]], 7, Color(0.93, 0.95, 0.99), seed)
+		b.tri(Transform3D(), v[rows.size() - 1][j], mid, v[rows.size() - 1][(j + 1) % n], seed)
+	turned(b, Transform3D(Basis(), c + Vector3(0, 0.366, 0)), [[0.026, 0.0, 0.6], [0.021, 0.011, 1.0], [0.0, 0.015, 1.0]], 7, Color(0.93, 0.80, 0.48), seed)
+	# the cord
+	var gold := Color(0.90, 0.72, 0.36)
+	var along := 0.0
+	for j in n:
+		var p0: Vector3 = pos.call(j, 2)
+		var p1: Vector3 = pos.call(j + 1, 2)
+		var len_ := p0.distance_to(p1)
+		var ring_ := func(jj: int, at: float) -> Array:
+			var p: Vector3 = pos.call(jj, 2)
+			var t: Vector3 = (pos.call(jj + 1, 2) - pos.call(jj - 1, 2)).normalized()
+			var o := Vector3(p.x, 0, p.z)
+			o = (o - t * o.dot(t)).normalized()
+			var out := []
+			for e: float in [-1.3, 0.75, 2.8]:
+				var d := o * cos(e) + Vector3.UP * sin(e)
+				out.append([c + p + d * 0.0125, d, _c(gold, 1.0), Vector2(at, 1.0 + (e + 1.35) * 0.1)])
+			return out
+		var r0: Array = ring_.call(j, along)
+		var r1: Array = ring_.call(j + 1, along + len_)
+		for e in 2:
+			b.quad(Transform3D(), r0[e], r0[e + 1], r1[e + 1], r1[e], seed)
+		along += len_
 
 
 # Everything of the angel school's this file draws, for one look: [[bucket, mesh], ...]. INS: angel_school_inside.gd.
@@ -1499,10 +1491,11 @@ const CHAR := """
 		vec2 fin = vec2(0.5, big.y);
 #ifndef LOW
 		float near_ = 1.0 - smoothstep(0.012, 0.05, px);
+		float keen = 1.0 - smoothstep(0.004, 0.013, px);      // (its finest relief goes first: it broke up into squares)
 		fin = block(op * mix(vec3(13.0), vec3(15.0, 9.0, 15.0), wall) + wob * 2.6 + big.y * 19.0, 11.0);
 		small = (1.0 - smoothstep(0.03, 0.13 + px * 14.0, fin.x)) * near_ * smoothstep(0.02, 0.2, big.x);
 		float grit = n3(op * 95.0);
-		ch = dome * 0.050 + (smoothstep(0.0, 0.3, fin.x) * 0.011 + (fin.y - 0.5) * 0.004 + fibre * 0.007 + grit * 0.0012) * near_;
+		ch = dome * 0.050 + (smoothstep(0.0, 0.3, fin.x) * 0.011 + (fin.y - 0.5) * 0.004) * mix(0.35 * near_, 1.0, keen) + (fibre * 0.007 + grit * 0.0012) * keen;
 #endif
 		vec3 cc = mix(vec3(0.0135, 0.0125, 0.0130), vec3(0.034, 0.030, 0.030), fin.y * 0.5 + big.y * 0.5);
 		float brown = smoothstep(0.50, 0.72, n3(op * vec3(1.5, 0.9, 1.5) + 27.0)) * smoothstep(0.04, 0.2, big.x);      // (wood the fire hasn't had yet)
@@ -1525,6 +1518,19 @@ const CHAR := """
 		h = mix(h, ch * (1.0 - smoothstep(0.03, 0.09, px)), burnt);
 		sheen = burnt * (1.0 - dust) * (1.0 - 0.8 * ce) * (1.0 - crack);
 	}
+#ifndef LOW
+	if (burnt < 1.0) {      // (the bark over it: each slab split along its grain and across, a little)
+		vec3 w3 = vec3(n3(op * 3.1), n3(op * 3.1 + 19.0), n3(op * 3.1 + 41.0)) - 0.5;
+		vec2 sp = block(vec3(op.x * 7.5, op.y * 1.9, op.z * 7.5) + w3 * 1.5, 23.0);
+		vec2 sq = block(vec3(op.x * 21.0, op.y * 6.5, op.z * 21.0) + w3 * 3.0 + sp.y * 9.0, 29.0);
+		float vis = 1.0 - smoothstep(0.012, 0.05, px);
+		float g1 = 1.0 - smoothstep(0.02, 0.11 + px * 8.0, sp.x);
+		float g2 = (1.0 - smoothstep(0.02, 0.15 + px * 22.0, sq.x)) * vis;
+		float raw_ = (1.0 - burnt) * (1.0 - e);
+		c = mix(c, c * (0.72 + 0.62 * sp.y) * (0.90 + 0.2 * sq.y) * (1.0 - 0.62 * g1) * (1.0 - 0.38 * g2), raw_);
+		h += raw_ * (smoothstep(0.0, 0.35, sp.x) * 0.026 + smoothstep(0.0, 0.3, sq.x) * 0.008) * vis;
+	}
+#endif
 """
 
 # The giant skull's bone, drawn from where a place is and not from its part (the lines that rippled where two parts met came
@@ -1555,8 +1561,9 @@ float dots(vec3 p, float r, float many) {
 	float d = distance(p, i + s + (1.0 - 2.0 * s) * h);
 	return step(1.0 - many, hv(i + 53.0)) * (1.0 - smoothstep(s * 0.55, s, d));
 }
-// cracks: how far from the face between two cells, truly (the same width all along), in cells
-float split(vec3 p) {
+// cracks: how far from the face between two cells, in cells, measured along the surface (nn): the same width all along, and
+// none where the surface runs along inside one (that drew as a stain)
+float split(vec3 p, vec3 nn) {
 	vec3 i = floor(p - 0.5);
 	vec3 a = vec3(9.0), b = vec3(9.0);
 	float da = 99.0, db = 99.0;
@@ -1574,7 +1581,9 @@ float split(vec3 p) {
 			db = d;
 		}
 	}
-	return dot(0.5 * (a + b), normalize(b - a));
+	vec3 m = normalize(b - a);
+	float s = length(cross(m, nn));
+	return s < 0.35 ? 1.0 : dot(0.5 * (a + b), m) / s;
 }
 float bone_h(vec3 p, float px, float ends, out float pit, out float comb) {
 	float fine = 1.0 - smoothstep(0.006, 0.03, px);
@@ -1612,8 +1621,8 @@ void fragment() {
 	float h0 = bone_h(op, px, ends, pit, comb);
 	vec3 warp = vec3(n3(op * 3.0 + 2.0), n3(op * 3.0 + 12.0), n3(op * 3.0 + 22.0)) - 0.5;
 	vec3 jag = vec3(n3(op * 17.0 + 4.0), n3(op * 17.0 + 14.0), n3(op * 17.0 + 24.0)) - 0.5;
-	float e1 = split(op * 0.95 + warp * 0.34 + jag * 0.055) / 0.95;           // (metres)
-	float e2 = split(op * 2.7 + warp * 0.55 + jag * 0.14 + 7.0) / 2.7;
+	float e1 = split(op * 0.95 + warp * 0.34 + jag * 0.055, nn) / 0.95;           // (metres)
+	float e2 = split(op * 2.7 + warp * 0.55 + jag * 0.14 + 7.0, nn) / 2.7;
 	float in1 = smoothstep(0.44, 0.60, n3(op * 1.1 + 3.0)) * (1.0 - own);
 	float in2 = smoothstep(0.60, 0.74, n3(op * 1.5 + 13.0)) * (1.0 - own);
 	float c1 = (1.0 - smoothstep(0.0016 * in1, 0.0045 * in1 + px * 1.1, e1)) * step(0.02, in1) * (1.0 - smoothstep(0.03, 0.08, px));

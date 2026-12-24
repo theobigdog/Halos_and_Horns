@@ -1839,7 +1839,9 @@ void fragment() {
 		float leaf = floor(v / 0.093 + 0.5 + sd);   // (veneers laid side by side, one turned over against the next)
 		float big = fb(vec3(u * 1.7, v * 6.0, sd));
 		vec3 wood = col * (0.95 + 0.14 * big + 0.05 * (h3(vec3(leaf, sd, 1.0)) - 0.5));
-		wood = mix(wood, wood * vec3(0.78, 0.66, 0.52), late * 0.30);
+		wood = mix(wood, wood * vec3(0.78, 0.66, 0.52), late * 0.15);
+		float fig = smoothstep(0.42, 0.62, n3(vec3(u * 1.2, (v + wav) * 24.0, sd + 6.0)));                    // (the broad figure of a flat-cut leaf)
+		wood = mix(wood, wood * vec3(0.84, 0.75, 0.62), fig * 0.38);
 		wood *= 0.95 + 0.10 * fib;
 		float layer = fract(v * 175.0);
 		wood = mix(wood, col * mix(vec3(0.62, 0.5, 0.38), vec3(1.0, 0.95, 0.85), smoothstep(0.35, 0.5, layer) * smoothstep(1.0, 0.85, layer)) * (0.85 + 0.3 * fib), ply * seen(175.0, w));
@@ -1861,7 +1863,7 @@ void fragment() {
 		rough = mix(0.34, 0.56, worn) + 0.2 * scr + 0.25 * ply;
 		spec = 0.45;
 		col = mix(col, col * mix(1.0, room(rv, 0.35), 0.8), 0.35 * (1.0 - ply));
-		hh = (fib * 0.00005 - late * 0.00004) * (1.0 - white) - scr * 0.00018;
+		hh = (fib * 0.00004 - late * 0.00002) * (1.0 - white) - scr * 0.00018;
 		// the groove for pencils, and upstairs the gilt line let in round the top
 		vec2 pg = vec2(max(abs(u) - 0.5, 0.0), v - 0.205);
 		float gd = (length(pg) - 0.0105) * step(0.7, al);
@@ -1944,14 +1946,18 @@ void fragment() {
 		float deep = 1.0 - al;
 		col *= 0.93 + 0.09 * nap + 0.12 * (tuft - 0.5) * ks;
 		col = mix(col, col * vec3(0.80, 0.85, 0.93), smoothstep(0.15, 0.95, deep) * 0.8);
-		float seam_ = smoothstep(0.86, 0.96, deep);                              // (the cord drawn along each fold)
-		col = mix(col, vec3(0.90, 0.80, 0.56) * (0.72 + 0.28 * step(0.4, fract((lp.x + lp.y * 1.7 + lp.z) * 95.0))), seam_ * 0.65);
+		if (v > 0.5) {                     // (the twisted cord sewn round its edge; u metres along)
+			float tw = abs(fract(u * 62.0 + v * 1.4) - 0.5) * 2.0;
+			float kc = seen(62.0, w);
+			col = COLOR.rgb * mix(0.86, 0.62 + 0.46 * smoothstep(0.0, 0.55, tw), kc) * (0.92 + 0.16 * (tuft - 0.5) * ks);
+			col *= mix(1.0, room(rv, 0.4), 0.45);
+		}
 		float sheen = pow(1.0 - clamp(dot(N, VIEW), 0.0, 1.0), 2.2);
 		col = mix(col, vec3(1.0), sheen * 0.35 * al);
 		rough = 0.96;
 		spec = 0.08;
 		back = vec3(0.12);
-		glow = COLOR.rgb * vec3(0.10, 0.105, 0.115) * al * (0.7 + 0.6 * sheen);
+		glow = COLOR.rgb * vec3(0.10, 0.105, 0.115) * al * (0.7 + 0.6 * sheen) * step(v, 0.5);
 	} else if (mode == 124) {              // a globe of the underworld (u once round, v foot to top; alpha 1), or its engraved ring (alpha 0; u metres along, v -1..1 across)
 		if (al < 0.5) {
 			float deg = u / 0.15 * 57.29578;
@@ -1987,7 +1993,7 @@ void fragment() {
 			float rock = fb(d * 13.0 + 2.0);
 			float fine = n3(d * 70.0);
 			// the ground: burnt rock, ash on its heights, ember cracks in it
-			vec3 ash = mix(vec3(0.115, 0.075, 0.062), vec3(0.42, 0.34, 0.29), smoothstep(0.42, 0.78, rock * 0.7 + 0.45 * clamp(land, 0.0, 1.0) * rock + 0.12 * fine));
+			vec3 ash = mix(vec3(0.165, 0.112, 0.092), vec3(0.47, 0.38, 0.32), smoothstep(0.42, 0.78, rock * 0.7 + 0.45 * clamp(land, 0.0, 1.0) * rock + 0.12 * fine));
 			float rift = abs(n3(d * 6.5 + 0.6 * n3(d * 15.0) + 8.0) - 0.5);
 			float crack = (1.0 - smoothstep(0.006, 0.022 + pd, rift)) * smoothstep(0.35, 0.6, n3(d * 3.0 + 21.0)) * (1.0 - inpit);
 			float peak = 1.0 - smoothstep(0.02, 0.05, length(fract(d * 3.1 + 0.2 * rock) - 0.5) * 0.3);
@@ -2003,7 +2009,7 @@ void fragment() {
 			float down = floor(rings) + smoothstep(0.62, 0.95, step_);           // (nine to nothing: a tread, then the wall up to the next)
 			float lip = (1.0 - smoothstep(0.03, 0.07 + pd * 14.0, abs(step_ - 0.60))) * inpit * step(0.6, rings);
 			float wall_ = smoothstep(0.62, 0.68, step_) * smoothstep(1.0, 0.94, step_);
-			float terr = (0.95 - 0.68 * wall_) * (0.30 + 0.085 * floor(rings));
+			float terr = (1.0 - 0.72 * wall_) * (0.95 + 0.10 * floor(rings));
 			vec3 ground = mix(ash, vec3(0.34, 0.25, 0.21) * terr * (0.75 + 0.5 * rock), inpit);
 			col = mix(sea, ground, on);
 			// engraved lines, every fifteen degrees and thirty
@@ -2019,7 +2025,10 @@ void fragment() {
 			col = mix(col, vec3(0.05, 0.03, 0.025), coast * on * (1.0 - inpit) * 0.8);
 			vec3 fire = vec3(1.0, 0.46, 0.08);
 			glow = sea * (1.0 - on) * (1.0 - 0.75 * raft) * (1.0 - 0.6 * grid) * 0.60;
-			glow += fire * max(crack * 0.75, lip * (0.95 - 0.07 * floor(rings))) * on;
+			glow += fire * crack * 0.75 * on;
+			float up_ = exp(-pa / 0.17) * inpit;                                 // (its glow on the walls above, less the higher)
+			glow += mix(vec3(0.50, 0.045, 0.008), vec3(1.0, 0.42, 0.07), up_) * lip * (0.35 + 0.75 * up_);
+			glow += vec3(0.75, 0.17, 0.025) * up_ * (0.28 + 0.5 * wall_) * (0.7 + 0.6 * rock);
 			glow += fire * smoothstep(0.075, 0.03, pa) * 1.0;
 			hh = on * (rock * 0.0014 + fine * 0.0003) * (1.0 - 0.7 * inpit) - crack * 0.0006 - grid * 0.0004 + down * 0.0042 * inpit;
 			rough = mix(0.42, 0.78, on);
