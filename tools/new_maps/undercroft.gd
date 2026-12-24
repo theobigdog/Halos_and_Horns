@@ -314,7 +314,8 @@ func D(id: String, x: float, z: float, yaw := 0.0, more := {}) -> void:   # scen
 func torch(x: float, z: float, yaw: float, y := 1.75, reach := 8.0, energy := 2.2) -> void:
 	k.b("sconce_medieval_torch", x, z, yaw, {"loose": true, "y": y, "size": [1.5, 1.5, 1.5]})
 	var out := Vector2(0, 1).rotated(-deg_to_rad(yaw)) * 0.75
-	k.light(x + out.x, F + y + 1.0, z + out.y, TORCH, reach, energy)
+	# (the torch has a light of its own; this one carries it down the wall. Pulled in to three quarters, Dec 23: lights were 60% of the map's cost on Low)
+	k.light(x + out.x, F + y + 1.0, z + out.y, TORCH, reach * 0.75, energy * 1.2)
 
 
 # --- the rooms
@@ -370,14 +371,14 @@ func _hall() -> void:
 	k.m("dungeon/wall", 0, -12.26, 0, {"loose": true, "y": UP, "size": [1, 1, 0.3]})
 	for w: Array in [[-4.5, -12.12, 0], [4.5, -12.12, 0], [-4.5, 12.12, 0], [4.5, 12.12, 0], [-9.12, -4.5, 1], [-9.12, 4.5, 1], [9.12, -4.5, 1], [9.12, 4.5, 1]]:
 		k.pieces.append({"type": "block", "pos": [w[0], 4.62, w[1]], "size": [2.4, 2.4, 0.05] if w[2] == 0 else [0.05, 2.4, 2.4], "color": "#1c2f6e"})
-		k.light(w[0] * (0.8 if w[2] == 1 else 1.0), 4.9, w[1] * (0.85 if w[2] == 0 else 1.0), COLD, 6.0, 1.3)
+		k.light(w[0] * (0.8 if w[2] == 1 else 1.0), 4.9, w[1] * (0.85 if w[2] == 0 else 1.0), COLD, 4.6, 1.6)
 	for c: Array in [[-9, -12], [9, -12], [-9, 12], [9, 12]]:
 		k.m("dungeon/pillar", c[0], c[1], 0, {"loose": true, "y": UP})
 	for z in [-5.8, 0.0, 5.8]:
 		k.b("hell_chandelier", 0, z, 0, {"loose": true, "y": 5.35, "size": [2.1, 2.1, 2.1]})
 		k.light(0, 5.7, z, "#ffa450", 14.0, 2.6)
 	for g: Array in [[-7.4, -7.0], [7.4, -7.0], [-7.4, 6.5], [7.4, 6.5], [2.0, 10.4]]:
-		k.light(g[0], UP + 2.0, g[1], "#ffb060", 8.0, 1.5)
+		k.light(g[0], UP + 2.0, g[1], "#ffb060", 6.0, 1.8)
 	# banners on the gallery's edge and either side of the portal
 	for s in [-1.0, 1.0]:
 		k.m("dungeon/banner_shield_red", s * 2.35, -11.5, 0, {"loose": true, "y": UP + 0.4})

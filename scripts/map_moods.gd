@@ -19,7 +19,7 @@ const MOODS := {
 	"undercroft": {"time": "any", "weather": "any",
 		"look": {"sun_rot": -62.0, "sun_color": Color(0.7, 0.75, 1.0), "sun_energy": 0.0, "fill": 0.12, "fill_color": Color(0.6, 0.64, 1.0),
 			"top": Color(0.085, 0.082, 0.14), "mid": Color(0.092, 0.084, 0.135), "horizon": Color(0.1, 0.085, 0.125), "ground": Color(0.06, 0.05, 0.075),
-			"cloud": Color(0.09, 0.08, 0.13), "ambient": 1.0, "fog": Color(0.045, 0.037, 0.055), "exposure": 1.1, "mist": Color(1.0, 0.85, 0.75), "stars": 0.0},
+			"cloud": Color(0.09, 0.08, 0.13), "ambient": 1.2, "fog": Color(0.045, 0.037, 0.055), "exposure": 1.1, "mist": Color(1.0, 0.85, 0.75), "stars": 0.0},
 		"sky": {"clouds": 0.0, "overcast": 0.0, "sun": 0.0, "fog": 1.0}},
 }
 
