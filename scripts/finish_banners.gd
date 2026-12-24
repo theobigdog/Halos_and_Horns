@@ -1102,8 +1102,8 @@ static func apron(st: SurfaceTool, peg: Vector3, col: Color, trim: Color, patter
 	# the cloth
 	var top := -0.07
 	var foot := -0.93
-	var rows_n := 14 if plain else 20
-	var cols_h := 9 if plain else 13
+	var rows_n := 16 if plain else 20   # (16: a row where each of the side tape's points lies)
+	var cols_h := 8 if plain else 13
 	grid.call(rows_n, cols_h * 2, func(i: int, j: int) -> Array:
 		var y := lerpf(top, foot, float(i) / rows_n)
 		var x := float(half.call(y)) * (float(j) / cols_h - 1.0)
