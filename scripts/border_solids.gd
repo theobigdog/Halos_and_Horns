@@ -249,7 +249,7 @@ static func fill(root: Node3D, body: StaticBody3D, parts: Array) -> Array:
 
 
 # Any other edging or border on hilly land (drape.gd): one closed skin with an outline every LENGTH m of its run, each lying on
-# the land under it. A hedge's zone (brush.gd) goes with it, in blocks: only what is inside an Area counts, and a skin has no inside.
+# the land under it, and filled (_fill_up): a skin has no inside.
 static func lie(root: Node3D, by: Callable) -> void:
 	var how: Array = root.get_meta("run")
 	var size: Vector3 = how[0]
@@ -269,23 +269,13 @@ static func lie(root: Node3D, by: Callable) -> void:
 				var g := w.at(i, x, c.x)
 				var v := turn * Vector3(g.x, c.y, g.y)
 				p.append(v + by.call(v))
-	var blocks := []
-	for i in range(0, p.size() - 4, 4):
-		var b := ConvexPolygonShape3D.new()
-		b.points = p.slice(i, i + 8)
-		blocks.append(b)
-	for n in ["Body", "Brush"]:
-		var at := root.get_node_or_null(n)
-		if at == null:
-			continue
-		for c in at.get_children():
-			c.free()
-		for s: Shape3D in ([_skin(p, 4)] if n == "Body" else blocks):
-			var cs := CollisionShape3D.new()
-			cs.shape = s
-			at.add_child(cs)
-		if n == "Body" and not at.has_meta("pick_only"):
-			_fill_up(at, p)
+	var body := root.get_node("Body")
+	for c in body.get_children():
+		c.free()
+	var cs := CollisionShape3D.new()
+	cs.shape = _skin(p, 4)
+	body.add_child(cs)
+	_fill_up(body, p)
 
 
 # A row of houses on hilly land (drape.gd): every corner goes up or down with the land under it, as the drawn ones do. `by`: a point of the

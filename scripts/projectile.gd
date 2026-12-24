@@ -26,7 +26,7 @@ const MirrorBall = preload("res://scripts/mirror_ball.gd")   # (the Disco Angel'
 const Snowball = preload("res://scripts/snowball.gd")   # (the Snow Angel's snowball, Dec 22)
 
 const Brush = preload("res://scripts/brush.gd")
-var _free_of_brush := -1   # 1: thrown from inside a hedge or a big bush, and not out of it yet (-1: not looked)
+var _free_of_brush := -1   # 1: thrown from inside a big bush, and not out of it yet (-1: not looked)
 const DAMAGE := 25
 const GameRules = preload("res://scripts/game_rules.gd")
 const LIFETIME := 3.0
@@ -92,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() and book:
 		hit = _book_sweep(from, to)   # a big book: it hits anything it brushes, not just dead center
-	# A hedge or a big bush (brush.gd, Dec 20): it flies in, so nobody is safe inside one, but it doesn't come out the
+	# A big bush (brush.gd, Dec 20): it flies in, so nobody is safe inside one, but it doesn't come out the
 	# far side. One thrown from inside gets out. (Flowers, grass and small plants never stop anything.)
 	var space := get_world_3d().direct_space_state
 	if _free_of_brush < 0:

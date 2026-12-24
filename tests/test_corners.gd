@@ -9,7 +9,6 @@ const MapData = preload("res://scripts/map_data.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const RunBend = preload("res://scripts/run_bend.gd")
 const EditorRun = preload("res://scripts/editor_run.gd")
-const Brush = preload("res://scripts/brush.gd")
 
 var main: Node
 var ed
@@ -182,13 +181,12 @@ func _built() -> void:
 				ok = ok and p.get("rough") == true and (p.has("bend") or p.has("cut")) and drawn_as(n) != tidy[more.keys()[0]]
 			elif GroundBlock.takes_rough(kind):
 				tidy[more.keys()[0]] = drawn_as(n)
-			if Brush.is_hedge(kind):
-				var z: Area3D = n.get_node_or_null("Brush")
-				ok = ok and body.collision_layer == 0 and z != null and z.get_child_count() == shapes
+			if "hedge" in kind:   # (solid as any wall: Ted, Dec 23)
+				ok = ok and body.collision_layer == 1 and not n.has_node("Brush")
 			if not ok:
 				none.append("%s %s (%d shapes, %d drawn)" % [kind, more, shapes, drawn])
 			n.free()
-	check(none.is_empty(), "every edging and border kind can be curved and mitered, solid in short lengths; hedges are pushed through as before %s" % [none])
+	check(none.is_empty(), "every edging and border kind can be curved and mitered, solid in short lengths, the hedges too %s" % [none])
 	var tiny := GroundBlock.from_piece(MapData.clean_piece(ground("border_houses", Vector3(2.0, 7.5, 6.0), {"bend": 15.0})))
 	check(tiny.get_node("Body").get_child_count() >= 3, "a length of curve shorter than it is thick still runs along itself")
 	tiny.free()
@@ -262,7 +260,7 @@ func _solid() -> void:
 		check(i == path.size(), "running along the %s of the whole run never catches (%d of %d points, %d ticks)" % ["front" if face > 0 else "back", i, path.size(), ticks])
 		walker.free()
 	holder.free()
-	# the hedge you push through slows you all the way round the bend
+	# a curved hedge is solid all the way round the bend
 	var hp := MapData.clean_piece(ground("hedge_tall", Vector3(2.0 * PI / 2.0, 2.4, 0.9), {"bend": 90.0}))
 	var hedge := GroundBlock.from_piece(hp)
 	hedge.position = Vector3(0, 400, 0)
@@ -271,8 +269,13 @@ func _solid() -> void:
 	var body := CapsuleShape3D.new()
 	body.radius = 0.35
 	body.height = 1.7
-	var slow := RunBend.of(hp).map(func(s): return Brush.loss_at(space, body, Transform3D(Basis(), Vector3(s[1].x, 401.0, s[1].y))))
-	check(slow.min() > 0.6 and Brush.loss_at(space, body, Transform3D(Basis(), Vector3(0, 401, 2))) == 0.0, "a curved hedge slows you all along it and not in the crook of it (%.2f at least)" % slow.min())
+	var solid := func(at: Vector3) -> bool:
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = body
+		q.transform.origin = at
+		return not space.intersect_shape(q, 1).is_empty()
+	var full := RunBend.of(hp).map(func(s): return solid.call(Vector3(s[1].x, 401.0, s[1].y)))
+	check(not full.has(false) and not solid.call(Vector3(0, 401, 2)), "a curved hedge is solid all along it and not in the crook of it (%d of %d spots)" % [full.count(true), full.size()])
 	hedge.free()
 
 

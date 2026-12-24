@@ -442,7 +442,7 @@ func _update_boom(delta: float) -> void:
 	q.transform = Transform3D(Basis(), from)
 	q.motion = spring.global_transform.basis.z.normalized() * cam_back
 	q.collision_mask = 1
-	if brushing < Brush.THICK:   # (out of a hedge or a big bush, as ever; not when we're pushing through one)
+	if brushing < Brush.THICK:   # (out of a big bush, as ever; not when we're pushing through one)
 		q.collision_mask |= Brush.THICK_LAYER
 		q.collide_with_areas = true
 	q.exclude = [get_rid()]
@@ -1387,16 +1387,16 @@ func _note_struggle(delta: float, moved: Vector3) -> void:
 			_struggled = 0.0
 		return
 	_struggle_rest = 0.0
-	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a hedge is slow, not stuck, as long as it goes at all)
+	if moved.length() < (0.6 if brushing <= 0.0 else 0.05) * delta:   # (under 0.6 m/s; pushing through a big bush is slow, not stuck, as long as it goes at all)
 		_struggled = minf(_struggled + delta, STRUGGLE_FOR + 1.0)
 	else:
 		_struggled = maxf(_struggled - delta * 2.0, 0.0)
 
 
-# Pushing through a bush or a hedge (brush.gd, Ted, Dec 20): whatever moves us, a run, a dash, a leap or flying, gets us
+# Pushing through a bush (brush.gd, Ted, Dec 20): whatever moves us, a run, a dash, a leap or flying, gets us
 # that much less far this step. The speed itself is kept (_physics_step gives it back after the move), so you come out
 # the other side running. Landing on top of a thick one you sink into it. Returns what the speed was multiplied by.
-var brushing := 0.0   # how much of our speed plants are taking just now (eased, so a hedge isn't a wall)
+var brushing := 0.0   # how much of our speed plants are taking just now (eased, so a big bush isn't a wall)
 var _rustle: AudioStreamPlayer
 var _rustle_left := 0.0
 
@@ -2187,8 +2187,8 @@ func _try_step_up(wanted: Vector3, delta: float) -> void:
 		# capsule's round bottom at a slant, not straight on, and used to block you for good)
 		if c.get_normal().y < cos(floor_max_angle) - 0.02:
 			blocker = c.get_collider()
-	if blocker == null or not blocker is StaticBody3D or (blocker as Node).is_in_group("prop"):
-		return   # props and players still block us
+	if blocker == null or not blocker is StaticBody3D or (blocker as Node).is_in_group("prop") or (blocker as Node).has_meta("no_step"):
+		return   # props and players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
 	var flat := Vector3(wanted.x, 0.0, wanted.z)
 	var ahead := flat.normalized() * maxf(flat.length() * delta, 0.2)
 	var xf := global_transform
