@@ -641,7 +641,7 @@ static func claim_board(k: Dictionary, xf: Transform3D, w: float, h: float, sign
 			var many := 0 if S._h(id, 0.3) < 0.33 else (1 if S._h(id, 0.3) < 0.86 else 2)
 			for e in many:
 				var lean := (S._h(id, 0.7 + e) - 0.5) * (0.22 + 0.4 * e)
-				var hang := at * Transform3D(Basis(Vector3.BACK, lean) * Basis(Vector3.RIGHT, 0.03), Vector3(0, -0.0118, 0.0128 + 0.0022 * (many - 1 - e)))
+				var hang := at * Transform3D(Basis(Vector3.BACK, lean) * Basis(Vector3.RIGHT, 0.03), Vector3(0, -0.0118, 0.0128 if many == 1 else [0.0143, 0.0088][e]))   # (two on a hook hang 5.5 mm apart)
 				var tone := S._h(id, 1.9 + e)
 				var card := Color(0.87, 0.74, 0.5).lerp(Color(0.93, 0.88, 0.76), tone)
 				if S._h(id, 4.4) < 0.12:
@@ -658,7 +658,7 @@ static func claim_board(k: Dictionary, xf: Transform3D, w: float, h: float, sign
 	var sw := 1.36
 	panel(b, sx, sw - 0.03, 0.31, 0.016, c["board"], 0.45, 0.0)
 	frame(b, sx, sw, 0.34, [[0.0, 0.0, 1.0], [0.0, 0.022, 0.5], [0.003, 0.026, 0.0], [0.022, 0.026, 1.0], [0.027, 0.022, 0.0], [0.031, 0.0155, 1.0]], rim, 0.2)
-	text.call(sign_text, sx * Transform3D(Basis(), Vector3(0, -0.07, 0.0175)), 0.14, sw - 0.16, c["ink"])
+	text.call(sign_text, sx * Transform3D(Basis(), Vector3(0, -0.07, 0.0215)), 0.14, sw - 0.16, c["ink"])   # (5.5 mm off its board)
 	for s: float in [-1.0, 1.0]:
 		for y: float in [-0.12, 0.12]:
 			S._dome(st, sx * Transform3D(S.WALL, Vector3(s * (sw * 0.5 - 0.0125), y + 0.0, 0.0258)), 0.0055, 0.003, brass, 8)
@@ -751,10 +751,11 @@ static func open_sign(k: Dictionary, at: Vector3, w: float, h: float, face: Colo
 	var xf := Transform3D(Basis(), at)
 	var bk := Transform3D(Basis(Vector3.UP, PI), at)   # (its back: +z here faces the room)
 	var body := Color(face.r, face.g, face.b, 0.6)
-	S._cast(b, xf * Transform3D(S.WALL, Vector3(0, 0, -0.0085)), S._soft_rect(w, h, 0.02, 4), [[0.0, 0.0], [0.0, 0.0185]], body, {"bev": 0.003, "al": 0.7, "seed": 0.21, "foot": true})
+	# (5 mm and more between the tray and what lies on it, before and behind; its rim stands on its back)
+	S._cast(b, xf * Transform3D(S.WALL, Vector3(0, 0, -0.0045)), S._soft_rect(w, h, 0.02, 4), [[0.0, 0.0], [0.0, 0.011]], body, {"bev": 0.003, "al": 0.7, "seed": 0.21, "foot": true})
 	var back := face.lerp(Color(0.4, 0.4, 0.41), 0.55)
 	back.a = 0.35
-	frame(b, bk * Transform3D(Basis(), Vector3(0, 0, 0.008)), w - 0.004, h - 0.004, [[0.0, 0.0, 0.35], [0.0, 0.0115, 0.35], [0.002, 0.0135, 0.35], [0.018, 0.0135, 0.35], [0.019, 0.0115, 0.35], [0.019, 0.0, 0.35]], back, 0.4)
+	frame(b, bk * Transform3D(Basis(), Vector3(0, 0, 0.008)), w - 0.004, h - 0.004, [[0.0, -0.0035, 0.35], [0.0, 0.0115, 0.35], [0.002, 0.0135, 0.35], [0.018, 0.0135, 0.35], [0.019, 0.0115, 0.35], [0.019, 0.0, 0.35]], back, 0.4)
 	panel(b, bk * Transform3D(Basis(), Vector3(0, 0, 0.0075)), w - 0.02, h - 0.02, 0.0024, back.darkened(0.12), 0.77, 0.0, 0.0, false)
 	for s: float in [-1.0, 1.0]:
 		# a strap down the back, an eye bolt at its top the wire is twisted through
@@ -781,10 +782,28 @@ static func open_sign(k: Dictionary, at: Vector3, w: float, h: float, face: Colo
 	var tc := Color(0.24, 0.25, 0.26, 0.5) if face.get_luminance() < 0.06 else Color(0.62, 0.64, 0.66, 0.6)
 	S._cast(b, tr * Transform3D(S.WALL, Vector3.ZERO), S._soft_rect(0.3, 0.13, 0.008, 3), [[0.0, 0.0], [0.0, 0.04], [-0.003, 0.0405], [-0.003, 0.0495], [0.001, 0.0525], [0.03, 0.0525]], tc, {"bev": 0.001, "al": 0.5, "seed": 0.63})
 	for i in 7:
-		panel(pk, tr * Transform3D(Basis(), Vector3(-0.125 + i * 0.0135, 0.0, 0.0522)), 0.0048, 0.07, 0.0008, Color(0.02, 0.02, 0.022, 0.1), 0.1, 0.0, 0.002, false)
-	panel(st, tr * Transform3D(Basis(), Vector3(0.062, 0.008, 0.0522)), 0.112, 0.062, 0.0012, Color(0.74, 0.73, 0.7, 0.15), 0.2, 0.0003, 0.004, false)
-	for i in 4:
-		panel(pk, tr * Transform3D(Basis(), Vector3(0.062 - 0.006 * (i % 2), 0.027 - i * 0.0115, 0.0532)), 0.086 - 0.012 * (i % 2), 0.0045 if i > 0 else 0.008, 0.0004, Color(0.14, 0.13, 0.13, 0.1) if i > 0 else Color(0.62, 0.1, 0.07, 0.2), 0.1, 0.0, 0.0, false)
+		panel(pk, tr * Transform3D(Basis(), Vector3(-0.125 + i * 0.0135, 0.0, 0.0522)), 0.0048, 0.07, 0.0056, Color(0.02, 0.02, 0.022, 0.1), 0.1, 0.0, 0.002, false)
+	# (the plate and its printed bars are one sheet cut in cells, edge to edge: nothing lies on anything)
+	var pz := 0.0582
+	var plate := Color(0.74, 0.73, 0.7, 0.15)
+	var xs := [0.006, 0.019, 0.093, 0.105, 0.118]
+	var ys := [0.039, 0.031, 0.023, 0.01775, 0.01325, 0.00625, 0.00175, -0.00525, -0.00975, -0.023]
+	for r in ys.size() - 1:
+		for i in xs.size() - 1:
+			var bar := r % 2 == 1 and i > 0 and i < (2 if r % 4 == 3 else 3)
+			var tint := plate if not bar else (Color(0.62, 0.1, 0.07, 0.2) if r == 1 else Color(0.14, 0.13, 0.13, 0.1))
+			var q := []
+			for z: Vector2 in [Vector2(xs[i], ys[r + 1]), Vector2(xs[i + 1], ys[r + 1]), Vector2(xs[i + 1], ys[r]), Vector2(xs[i], ys[r])]:
+				q.append([Vector3(z.x, z.y, pz), Vector3.BACK, tint, z])
+			(pk if bar else st).quad(tr, q[0], q[1], q[2], q[3], 0.2)
+	for s in 4:
+		var turn := Basis(Vector3.BACK, PI * 0.5 * s)
+		var hx := 0.056 if s % 2 == 0 else 0.031
+		var hy := 0.031 if s % 2 == 0 else 0.056
+		var q := []
+		for z: Vector2 in [Vector2(-hx, 0.0522), Vector2(hx, 0.0522), Vector2(hx, pz), Vector2(-hx, pz)]:
+			q.append([Vector3(0.062, 0.008, 0.0) + turn * Vector3(z.x, hy, z.y), turn * Vector3.UP, plate, Vector2(z.x, z.y)])
+		st.quad(tr, q[0], q[1], q[2], q[3], 0.2)
 	for sx: float in [-1.0, 1.0]:
 		for sy: float in [-1.0, 1.0]:
 			S._dome(st, tr * Transform3D(S.WALL, Vector3(sx * 0.14, sy * 0.055, 0.052)), 0.0042, 0.0022, S.STEEL, 7)
