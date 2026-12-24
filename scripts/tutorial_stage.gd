@@ -72,6 +72,7 @@ signal looped
 var team := "angel"
 var looks := {}                          # {"angel": outfit, "demon": outfit}: what they wear (starter looks if not said)
 var length := 8.0
+var loud := 0.0                          # dB on all of this clip's sounds, so that no card is much louder than the next (_set_up says it)
 var t := 0.0                             # seconds into the clip, by its own clock
 var rate := 1.0                          # how fast that clock runs (a moment of slow motion)
 var cam: Camera3D
@@ -125,6 +126,7 @@ func _ready() -> void:
 	if not is_inside_tree():
 		return
 	_set_up()
+	AudioServer.get_bus_effect(setup_bus(), 0).volume_db = loud
 	_furnished = true
 
 
@@ -176,6 +178,11 @@ func _light() -> void:
 	e.ambient_light_color = Color(0.86, 0.84, 0.86) if holy else Color(0.8, 0.68, 0.72)
 	e.ambient_light_energy = 0.55
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_white = 6.0   # (as in a round, graphics.gd: without it fire, blessings and the vortex are one white blot)
+	e.tonemap_exposure = 1.5
+	e.adjustment_enabled = true
+	e.adjustment_saturation = 1.1
+	e.adjustment_contrast = 1.04
 	e.glow_enabled = not (Graphics.potato and Graphics.quality == 0)   # (the game's own bloom, so effects glow as they do in a round)
 	e.glow_intensity = 0.55
 	e.glow_bloom = 0.04
@@ -586,6 +593,10 @@ static func setup_bus() -> int:
 		idx = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(idx, BUS)
 		AudioServer.set_bus_send(idx, Sfx.BUS)
+		AudioServer.add_bus_effect(idx, AudioEffectAmplify.new(), 0)   # (the clip's `loud`)
+		var top := AudioEffectHardLimiter.new()                        # (and no bang above this)
+		top.ceiling_db = -6.0
+		AudioServer.add_bus_effect(idx, top, 1)
 	return idx
 
 
