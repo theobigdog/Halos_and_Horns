@@ -1,13 +1,10 @@
-# Books: the furniture set's "Book set" (five standing, the last leaning on its neighbour) and "Book single",
-# built here from scratch (Ted, Dec 6: the books clipped into each other, and the gold lines across each spine
-# were straight strips floating over a round spine).
+# The books that stand on shelves (`shelved`: bookshelves.gd, book_row.gd), built from scratch so that no two run into
+# each other. The loose ones, the furniture set's "Book set" and "Book single", are finish2_b17.gd's.
 # A book is a case and a page block. The case is ONE extruded outline (both boards and the rounded spine,
 # capped top and bottom), so nothing overlaps. The boards stand a few millimetres proud of the pages at the top,
 # bottom and fore-edge, as on a real hardback. The page block's faces carry fine page lines (PAPER_SHADER, UV.x =
 # metres across the block). Gilt rules and the title label are thin shells laid ON the spine's own curve, ending
-# where the spine meets the boards. The leaning book stands on its lower corner with its top corner against its
-# neighbour, worked out exactly, so they touch and never cross.
-# Same sizes as the catalog (book_set 0.58 x 0.38 x 0.27, book_single 0.2 x 0.38 x 0.27).
+# where the spine meets the boards.
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
