@@ -47,6 +47,7 @@ render_mode diffuse_burley;
 uniform int style = 0;
 varying vec3 wn;
 varying vec3 wp;
+varying flat float girth;   // (plates round it, one number for the whole limb: a smooth one is rounded per pixel and the bark would speckle)
 uint hsh(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
 float hi(vec2 p) { ivec2 q = ivec2(floor(p)); return float(hsh(uint(q.x + 4096) * 7919u + hsh(uint(q.y + 4096)))) / 4294967295.0; }
 float vn(vec2 p, float per) {     // (repeats every `per` in x: no seam round a limb)
@@ -85,9 +86,10 @@ void vertex() {
 	VERTEX += NORMAL * max(px / max(length(MODEL_MATRIX[1].xyz), 0.01) - UV2.y, 0.0);
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	girth = UV2.x;
 }
 void fragment() {
-	float per = max(UV2.x, 1.0);
+	float per = max(girth, 1.0);
 	float w = max(length(dFdx(UV)), length(dFdy(UV)));
 	float h = bh(UV, per, w);
 	float e = 0.025;
@@ -129,7 +131,7 @@ shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, diffuse_burley;
 varying vec3 side;
 varying vec3 out_;
-varying float seed;
+varying flat float seed;   // (one number for the whole twig)
 void vertex() {
 	bool flat_ = PROJECTION_MATRIX[3][3] > 0.5;      // (the sun's shadow, or a picture without perspective)
 	vec3 to = flat_ ? normalize(INV_VIEW_MATRIX[2].xyz) : normalize(CAMERA_POSITION_WORLD - VERTEX);

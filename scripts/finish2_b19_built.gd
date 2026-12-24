@@ -45,8 +45,9 @@ render_mode diffuse_burley;
 uniform int mode = 0;
 varying vec3 lp;
 varying vec3 ln;
+varying flat float own;   // (the middle of the board, one number for all of it: a smooth one is rounded per pixel, and its dice would speckle)
 NOISE
-void vertex() { lp = VERTEX; ln = NORMAL; }
+void vertex() { lp = VERTEX; ln = NORMAL; own = UV2.y; }
 float seen(float f, float w) { return 1.0 - smoothstep(0.22, 0.8, f * w); }
 vec3 tip(vec3 nn, vec3 p, vec2 q, vec2 g) {
 	vec3 px = dFdx(p); vec3 py = dFdy(p);
@@ -141,8 +142,8 @@ float high(vec2 q, float mid, float sd, float arris, float worn, float w) {
 }
 void fragment() {
 	vec2 q = UV;
-	float mid = UV2.y;
-	float sd = floor(UV2.y * 40.0) * 1.37 + 3.0;
+	float mid = own;
+	float sd = floor(own * 40.0) * 1.37 + 3.0;
 	float arris = 1.0 - UV2.x;
 	float w = max(length(dFdx(UV)), length(dFdy(UV))) + 1e-6;
 	vec3 base = COLOR.rgb;
@@ -256,8 +257,9 @@ render_mode diffuse_burley;
 uniform int mode = 0;
 varying vec3 lp;
 varying vec3 ln;
+varying flat float own;   // (as in WOOD)
 NOISE
-void vertex() { lp = VERTEX; ln = NORMAL; }
+void vertex() { lp = VERTEX; ln = NORMAL; own = UV2.y; }
 float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }
 // (little to reflect out here: a pale sky, a dark horizon, two bright spots in it)
 float room(vec3 r, float blur) {
@@ -343,7 +345,7 @@ void fragment() {
 		float br = n3(vec3(q.x * 16.0, q.y * 1100.0, 2.0)) * seen(1100.0, fwidth(q.y)) + n3(vec3(q.x * 5.0, q.y * 330.0, 4.0)) * seen(330.0, fwidth(q.y));
 		br = 0.5 * br - 0.4;
 		float mot = n3(lp * 7.0);
-		vec3 swim = (vec3(n3(lp * 1.7 + 3.0), n3(lp * 1.9 + 11.0), n3(lp * 1.5 + 23.0)) - 0.5) * (0.5 - 0.3 * al) + (h3(vec3(floor(UV2.y * 50.0), 1.0, 2.0)) - 0.5) * 0.16;
+		vec3 swim = (vec3(n3(lp * 1.7 + 3.0), n3(lp * 1.9 + 11.0), n3(lp * 1.5 + 23.0)) - 0.5) * (0.5 - 0.3 * al) + (h3(vec3(floor(own * 50.0), 1.0, 2.0)) - 0.5) * 0.16;
 		float rm = room(normalize(rv + swim + vec3(0.0, br * 0.9 * (1.0 - al), 0.0)), mix(0.3, 0.03, al) + 0.08 * mot);
 		rm = mix(rm, max(rm, 0.7), 0.6 * (1.0 - al)) * (1.0 + 0.1 * (1.0 - al));
 		col = pow(col, vec3(2.2)) * rm * (0.98 + 0.4 * br * (1.0 - al));
