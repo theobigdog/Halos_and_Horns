@@ -1389,6 +1389,7 @@ static func make(kind: String, look: int = 0, sign = null) -> Node3D:
 		DemonDen.dress(root, clampi(look, 0, 3))
 	if kind == "chapel":   # (door leaves and their ironwork, the chandelier, the relics, the finial, the rose's ring)
 		ChapelDress.dress(root, clampi(look, 0, 3), _mat(BOARDS, Graphics.quality <= 0))
+		load("res://scripts/finish2_b14.gd").chapel(root)   # (its pews and its font, Dec 24)
 	if kind == "ruin":
 		RuinHouse.dress(root, clampi(look, 0, 3))
 	if kind == "cottage" and Graphics.quality > 0:   # (what grows in its window box)
@@ -2541,10 +2542,9 @@ static func _chapel(b: Bld, look: int) -> void:
 		for sx in [-1.0, 1.0]:
 			var x0: float = sx * 0.85
 			var x1: float = sx * 3.0
-			b.ab(PLANKS, Vector3(minf(x0, x1), FLOOR + 0.4, z - 0.25), Vector3(maxf(x0, x1), FLOOR + 0.48, z + 0.25), _c(WOOD))
-			b.ab(PLANKS, Vector3(minf(x0, x1), FLOOR + 0.48, z + 0.2), Vector3(maxf(x0, x1), FLOOR + 1.0, z + 0.28), _c(WOOD))
-			for x in [x0, x1]:
-				b.ab(TIMBER, Vector3(x - 0.05, FLOOR, z - 0.25), Vector3(x + 0.05, FLOOR + 1.0, z + 0.28), wood, false)
+			# (what you sit on and bump into; drawn, shaped ends and all, by finish2_b14.gd, Dec 24)
+			b.solid(Vector3(minf(x0, x1), FLOOR + 0.4, z - 0.25), Vector3(maxf(x0, x1), FLOOR + 0.48, z + 0.25))
+			b.solid(Vector3(minf(x0, x1), FLOOR + 0.48, z + 0.2), Vector3(maxf(x0, x1), FLOOR + 1.0, z + 0.28))
 	# The roof's timbers: four trusses, in line with the buttresses and clear of the windows. Each is a tie beam
 	# on a stone corbel and a knee brace at either wall (Ted, Nov 29: the beams "just sort of end there"), a
 	# king post up to the ridge, a rafter under each slope and a strut from the post's foot to each rafter.
@@ -2587,17 +2587,7 @@ static func _chapel(b: Bld, look: int) -> void:
 	# By the door on the left: water runs from a golden spout under a halo on a marble slab into a marble basin.
 	var fx := -hx
 	var wz := 4.85
-	var water := _c("#7fd0ff")
-	b.ab(MARBLE, Vector3(fx, FLOOR, wz - 0.5), Vector3(fx + 0.07, 2.3, wz + 0.5), marble.darkened(0.08), false)
-	# (its halo and spout: chapel_dress.gd)
-	b.ab(WATER, Vector3(fx + 0.255, 1.03, wz - 0.03), Vector3(fx + 0.295, 1.5, wz + 0.03), water, false, Vector3.ZERO)
-	b.ab(MARBLE, Vector3(fx + 0.08, 0.86, wz - 0.41), Vector3(fx + 0.7, 0.94, wz + 0.41), marble, false)
-	b.ab(MARBLE, Vector3(fx + 0.07, 0.94, wz - 0.42), Vector3(fx + 0.72, 1.08, wz - 0.35), marble, false)
-	b.ab(MARBLE, Vector3(fx + 0.07, 0.94, wz + 0.35), Vector3(fx + 0.72, 1.08, wz + 0.42), marble, false)
-	b.ab(MARBLE, Vector3(fx + 0.65, 0.94, wz - 0.34), Vector3(fx + 0.71, 1.07, wz + 0.34), marble, false)
-	b.quad(WATER, Vector3(fx + 0.07, 1.03, wz - 0.35), Vector3(fx + 0.65, 1.03, wz - 0.35), Vector3(fx + 0.65, 1.03, wz + 0.35), Vector3(fx + 0.07, 1.03, wz + 0.35), Vector3.UP, water)
-	b.ab(MARBLE, Vector3(fx + 0.22, FLOOR + 0.1, wz - 0.17), Vector3(fx + 0.56, 0.86, wz + 0.17), marble.darkened(0.1), false)
-	b.ab(DRESSED, Vector3(fx + 0.1, FLOOR, wz - 0.3), Vector3(fx + 0.68, FLOOR + 0.1, wz + 0.3), dressed, false)
+	# (its halo and spout: chapel_dress.gd; slab, basin, stem and water: finish2_b14.gd, Dec 24)
 	b.cbox(Vector3(fx + 0.4, 0.62, wz), Vector3(0.66, 0.94, 0.84))
 	# ---- the statue (Ted, Dec 1: "something fun in the 'empty' corner across from the water basin... a statue
 	# or other sculpture"). Across the door from the font: a marble plinth, a gold band round it; the gilded

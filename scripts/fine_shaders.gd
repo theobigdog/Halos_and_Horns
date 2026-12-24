@@ -150,6 +150,107 @@ float sw_lug(vec2 q) {   // tread plate: lens-shaped lugs, leaning left and righ
 	vec2 r = vec2(f.x * 0.7071 + f.y * s, f.y * 0.7071 - f.x * s) / vec2(0.0142, 0.0042);
 	return clamp((1.0 - r.x * r.x - abs(r.y)) * 1.7, 0.0, 1.0);
 }
+// (modes 150 to 154, finish2_b14.gd)
+float turn150(vec2 p, float s) {   // noise in four sizes, each turned a little further, so no squares show
+	float h = n3(vec3(p, s)) * 0.4;
+	p = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 1.9;
+	h += n3(vec3(p, s + 3.0)) * 0.27;
+	p = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 1.9;
+	h += n3(vec3(p, s + 7.0)) * 0.19;
+	p = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 1.9;
+	return h + n3(vec3(p, s + 11.0)) * 0.14;
+}
+float lime150(vec2 q, float sd, float pw) {   // plaster laid on with a trowel: each sweep's far edge left as a low ridge, brush hairs over it
+	float h = n3(vec3(q * 3.1, sd)) * 0.0042 + n3(vec3(q * 9.0, sd + 4.0)) * 0.0012;
+	for (int k = 0; k < 2; k++) {
+		float fk = float(k);
+		vec2 g = q * vec2(2.3, 2.9) + fk * vec2(0.5, 0.37) + sd;
+		vec2 id = floor(g);
+		float a = h3(vec3(id, 3.0 + fk)) * 6.28318;
+		vec2 f = (fract(g) - 0.5 - 0.16 * vec2(cos(a), sin(a))) * vec2(0.435, 0.345);
+		f = vec2(f.x * cos(a) + f.y * sin(a), (f.y * cos(a) - f.x * sin(a)) * 1.7);
+		float d = length(f) - 0.1 - 0.05 * h3(vec3(id, 8.0 + fk)) + 0.006 * n3(vec3(q * 21.0, sd));
+		h += smoothstep(0.003 + pw, -0.003 - pw, d) * 0.0008 * smoothstep(-0.02, 0.06, f.x) * step(0.35, h3(vec3(id, 11.0 + fk)));   // (only its leading edge)
+	}
+	h += turn150(q * 34.0, sd + 20.0) * 0.0011;
+	h += (n3(vec3(q.x * 9.0 + q.y * 4.0, q.y * 260.0 - q.x * 60.0, sd)) - 0.5) * 0.00022 * seen(260.0, pw);
+	return h + (n3(vec3(q * 120.0, sd)) - 0.5) * 0.0003 * seen(120.0, pw);
+}
+float crack150(vec2 q, float sd, float pw) {   // hairline cracks, a few, running on without a break
+	vec2 p = q * 0.9 + 0.13 * vec2(n3(vec3(q * 5.0, sd)), n3(vec3(q * 5.0 + 9.0, sd))) + 0.02 * vec2(n3(vec3(q * 31.0, sd)), n3(vec3(q * 31.0 + 9.0, sd)));
+	float a = n3(vec3(p, sd + 1.0)) - 0.5;
+	float b = n3(vec3(p + vec2(0.01, 0.0), sd + 1.0)) - 0.5;
+	float c = n3(vec3(p + vec2(0.0, 0.01), sd + 1.0)) - 0.5;
+	float far = abs(a) / max(length(vec2(b - a, c - a)) * 100.0 * 0.9, 0.2);   // (metres from the line)
+	return (1.0 - smoothstep(0.0006, 0.0018 + pw, far)) * smoothstep(0.52, 0.64, n3(vec3(q * 0.75, sd + 6.0))) * min(1.0, 0.0022 / (pw + 0.0005));
+}
+float chip150(vec2 q, float sd) {   // over 0: the wash has come away
+	return n3(vec3(q * 6.5, sd + 12.0)) * 0.62 + turn150(q * 24.0, sd + 13.0) * 0.38 - 0.845;
+}
+float stone151(vec3 p, vec3 n, float sd, float kind, float pw) {   // 0 dressed, 1 a field stone, 2 mortar
+	if (kind > 1.5) {
+		return n3(p * 44.0) * 0.0032 + n3(p * 130.0) * 0.0016 * seen(130.0, pw) + n3(p * 270.0) * 0.0006 * seen(270.0, pw);
+	}
+	if (kind > 0.5) {
+		float a = n3(p * 13.0 + sd);
+		float b = n3(p * vec3(33.0, 52.0, 33.0) + sd);
+		return abs(a - 0.5) * 0.010 + b * 0.0032 + n3(p * 105.0 + sd) * 0.0011 * seen(105.0, pw) - smoothstep(0.72, 0.86, n3(p * 64.0 + sd + 9.0)) * 0.0014;
+	}
+	vec3 q = abs(n);
+	vec2 f = q.y > max(q.x, q.z) ? p.xz : (q.x > q.z + 0.002 ? p.zy : p.xy);
+	float an = (h3(vec3(sd, 2.0, 7.0)) - 0.5) * 1.1 + 0.785;
+	f = vec2(f.x * cos(an) + f.y * sin(an), f.y * cos(an) - f.x * sin(an));
+	float rank = floor(f.x * 17.0 + 0.4 * n3(vec3(f * 6.0, sd)));   // (a claw chisel: ranks of small ruts side by side, each rank starting anew)
+	float rut = f.y * 150.0 + 5.0 * h3(vec3(rank, sd, 1.0)) + 1.5 * n3(vec3(f * 14.0, sd + rank));
+	float cut = (0.5 + 0.5 * cos(rut * 6.28318)) * smoothstep(0.3, 0.62, n3(vec3(f.x * 17.0, f.y * 5.0, sd + 3.0)));
+	return n3(p * 21.0 + sd) * 0.0026 + n3(p * 78.0 + sd) * 0.0008 - cut * 0.00055 * seen(150.0, pw) - smoothstep(0.74, 0.88, n3(p * 88.0 + sd)) * 0.0012;
+}
+float wool152(vec2 q, float kind, float sd, float pw) {
+	float lump = n3(vec3(q * 18.0, sd)) * 0.0022 + n3(vec3(q * 47.0, sd)) * 0.0007;
+	if (kind < 0.5) {   // (twill: thick threads stepping sideways a row at a time)
+		vec2 t = q * 205.0;
+		float row = floor(t.y);
+		float a = fract((t.x + row) * 0.5) * 2.0 - 1.0;
+		float b = fract(t.y) * 2.0 - 1.0;
+		return lump + sqrt(max(0.0, 1.0 - a * a * 0.8 - b * b * 0.5)) * 0.0011 * seen(205.0, pw);
+	}
+	vec2 t = q * (kind < 1.5 ? 620.0 : 420.0) * 3.14159;
+	return lump * 0.7 + sin(t.x) * sin(t.y) * 0.00018 * seen(kind < 1.5 ? 310.0 : 210.0, pw);
+}
+float fold152(vec2 q, float sd) {   // creases slept into it: long, soft, a few ways
+	float h = 0.0;
+	for (int k = 0; k < 3; k++) {
+		float a = (float(k) - 1.0) * 0.85 + 0.5 * sin(sd + float(k) * 2.1);
+		vec2 p = vec2(q.x * cos(a) + q.y * sin(a), q.y * cos(a) - q.x * sin(a));
+		float n = n3(vec3(p.x * 1.4, p.y * 6.5 + 0.7 * n3(vec3(q * 5.0, sd)), sd + float(k) * 9.0)) - 0.5;
+		h += exp(-abs(n) * 11.0) * smoothstep(0.42, 0.72, n3(vec3(q * 1.7, sd + float(k) * 5.0 + 2.0))) * 0.0055;
+	}
+	return h + n3(vec3(q * 7.0, sd)) * 0.003;
+}
+vec2 soil153(vec3 p, float pw) {   // crumbs: how high here, and that crumb's own number
+	float h = n3(p * 9.0) * 0.012;
+	float id = 0.5;
+	for (int k = 0; k < 3; k++) {
+		float f = k == 0 ? 34.0 : (k == 1 ? 78.0 : 170.0);
+		vec2 g = p.xz * f + float(k) * 7.0;
+		vec2 c = floor(g);
+		float best = 0.0;
+		float bid = 0.5;
+		for (int j = 0; j < 9; j++) {
+			vec2 o = vec2(float(j % 3) - 1.0, float(j / 3) - 1.0);
+			vec3 cid = vec3(c + o, float(k));
+			vec2 at = o + 0.15 + 0.7 * vec2(h3(cid), h3(cid + 5.0));
+			float r = 0.35 + 0.45 * h3(cid + 9.0);
+			vec2 d = (g - c - at) * vec2(1.0, 0.8 + 0.4 * h3(cid + 13.0));
+			float up = sqrt(max(0.0, 1.0 - dot(d, d) / (r * r))) * r;
+			if (up > best) { best = up; bid = h3(cid + 17.0); }
+		}
+		float vis = seen(f, pw);
+		h += best / f * 0.75 * vis;
+		if (best > 0.25 && vis > 0.3) { id = bid; }
+	}
+	return vec2(h - 0.004, id);
+}
 // ---- modes 160 to 164 (finish2_b12.gd)
 vec2 flat160(vec3 p, vec3 n) { vec3 a = abs(n); return a.y > max(a.x, a.z) ? p.xz : (a.x > a.z + 0.002 ? p.zy : p.xy); }
 vec3 cell160(vec2 q) {   // the nearest of a scatter of points: two numbers of its own, and how much nearer than the next
@@ -1876,6 +1977,226 @@ void fragment() {
 		rough = mix(0.3 + 0.16 * mot, 0.7, worn);
 		spec = 0.6;
 		hh = rel * 0.0034 * step(0.2, al) + mot * 0.00025 + big * 0.0006;
+	} else if (mode == 150) {              // limewash on trowelled plaster (u, v metres along the wall and up it; UV2.x how high the wall is; alpha 0: a rubbed corner)
+		vec2 q = UV + vec2(sd * 3.0, 0.0);
+		float e = max(0.0012, w * 0.7);
+		float h0 = lime150(q, sd, w);
+		vec2 g = vec2(lime150(q + vec2(e, 0.0), sd, w) - h0, lime150(q + vec2(0.0, e), sd, w) - h0) / e;
+		N = tip75(N, VERTEX, UV, g * (1.0 - smoothstep(0.006, 0.02, w)));
+		NORMAL = N;
+		float sw = n3(vec3(q * vec2(1.9, 2.6), sd + 3.0));
+		float wash = n3(vec3(q * 0.8, sd + 9.0));
+		float ang = 0.5 * sin(floor(sw * 4.0) * 2.4 + sd);
+		vec2 bq = vec2(q.x * cos(ang) + q.y * sin(ang), q.y * cos(ang) - q.x * sin(ang));
+		float hair = n3(vec3(bq.x * 7.0, bq.y * 230.0, sd)) * seen(230.0, w) + 0.5 * (1.0 - seen(230.0, w));
+		col *= 0.95 + 0.07 * wash + 0.035 * (hair - 0.5);
+		col *= mix(vec3(1.0), vec3(1.0, 0.972, 0.925), smoothstep(0.35, 0.75, sw));
+		col *= 1.0 + 16.0 * clamp(h0 - 0.0035, -0.003, 0.003);   // (the hollows hold a little dust)
+		float ck = crack150(q, sd, w);
+		col = mix(col, col * vec3(0.5, 0.45, 0.4), ck * 0.62);
+		// scuffed along the foot by boots and brooms; chips there, down to the coarse coat; lamp smoke under the ceiling
+		float grit = turn150(q * 21.0, sd);
+		float foot = 1.0 - smoothstep(0.05, 0.75, v - 0.3 * (n3(vec3(q.x * 2.3, 3.0, sd)) - 0.4));
+		col = mix(col, col * vec3(0.72, 0.64, 0.53), foot * (0.22 + 0.6 * smoothstep(0.3, 0.75, grit)) * 0.7);
+		float gone = smoothstep(0.0, 0.003 + w, chip150(q, sd) + 0.075 * foot);
+		col = mix(col, vec3(0.62, 0.53, 0.41) * (0.72 + 0.5 * grit), gone);
+		float top = 1.0 - smoothstep(0.0, 0.55, UV2.x - v + 0.25 * (n3(vec3(q.x * 1.7, 8.0, sd)) - 0.5));
+		col = mix(col, col * vec3(0.74, 0.66, 0.55), top * 0.4);
+		col = mix(col, col * vec3(0.8, 0.73, 0.64), (1.0 - al) * 0.5);
+		rough = 0.93;
+		spec = 0.18;
+	} else if (mode == 151) {              // stone, by hand. UV2.x: 0 dressed with a claw chisel, 1 a field stone, 2 mortar (10 more: soot lies on it, not moss; 20: ash). UV.x dirt, UV.y what has settled on it; alpha 0 a rubbed edge
+		float crust = floor(UV2.x * 0.1 + 0.01);
+		float kind = UV2.x - crust * 10.0;
+		vec3 n = normalize(ln);
+		float e = max(0.0011, w * 0.75);
+		float calm = 1.0 - smoothstep(0.004, 0.014, w);
+		float h0 = stone151(lp, n, sd, kind, w);
+		vec3 g = vec3(stone151(lp + vec3(e, 0.0, 0.0), n, sd, kind, w), stone151(lp + vec3(0.0, e, 0.0), n, sd, kind, w), stone151(lp + vec3(0.0, 0.0, e), n, sd, kind, w)) - h0;
+		N = sw_tilt(n, g / e * calm * mix(0.6, 1.0, al), VIEW_MATRIX, MODEL_NORMAL_MATRIX);
+		NORMAL = N;
+		float big = fb(lp * 5.5 + sd);
+		float mid = n3(lp * 38.0 + sd);
+		float fine = n3(lp * 210.0 + sd) * seen(210.0, w) + 0.5 * (1.0 - seen(210.0, w));
+		if (kind > 1.5) {
+			col *= 0.72 + 0.34 * mid + 0.26 * fine;
+			col = mix(col, vec3(0.8, 0.77, 0.7), smoothstep(0.77, 0.86, n3(lp * 170.0 + 9.0)) * 0.35 * seen(170.0, w));
+			col = mix(col, vec3(0.2, 0.18, 0.16), smoothstep(0.78, 0.86, n3(lp * 150.0 + 29.0)) * 0.35 * seen(150.0, w));
+		} else {
+			col *= 0.72 + 0.42 * big + 0.14 * (mid - 0.5) + 0.2 * (fine - 0.5);
+			float bed = n3(vec3(dot(lp, vec3(1.3, 0.4, 0.9)) * 1.6, lp.y * 26.0 + 3.0 * big, sd));   // (it was laid down in beds)
+			col *= 0.95 + 0.11 * bed;
+			col = mix(col, col * vec3(1.12, 0.98, 0.8), smoothstep(0.52, 0.72, n3(lp * 4.2 + sd + 20.0)) * 0.36);
+			col = mix(col, col * vec3(0.84, 0.9, 1.0), smoothstep(0.55, 0.75, n3(lp * 6.0 + sd + 50.0)) * 0.24);
+			col = mix(col, col * 1.32 + 0.03, smoothstep(0.76, 0.86, n3(lp * 260.0 + 7.0)) * 0.5 * seen(260.0, w));
+			col = mix(col, col * 0.5, smoothstep(0.78, 0.88, n3(lp * 240.0 + 19.0)) * 0.45 * seen(240.0, w));
+		}
+		float rub = smoothstep(0.3, 0.85, (1.0 - al) + 0.6 * (n3(lp * 52.0 + sd) - 0.5));
+		col = mix(col, col * 1.24 + 0.035, rub * 0.7 * (1.0 - clamp(UV.x, 0.0, 1.0)));
+		float grime = clamp(UV.x * (0.6 + 0.8 * (n3(lp * 30.0 + 3.0) - 0.1)), 0.0, 1.0);
+		col = mix(col, col * vec3(0.4, 0.36, 0.31), grime);
+		float lies = smoothstep(0.42, 0.62, UV.y * 0.75 + 0.42 * (fb(lp * 9.0 + 40.0) - 0.5) + 0.16 * (n3(lp * 95.0) - 0.5));
+		vec3 what = crust < 0.5 ? mix(vec3(0.16, 0.2, 0.08), vec3(0.34, 0.38, 0.15), n3(lp * 130.0) * 0.6 + 0.4 * n3(lp * 22.0)) : (crust < 1.5 ? vec3(0.065, 0.06, 0.058) * (0.7 + 0.7 * mid) : vec3(0.6, 0.585, 0.56) * (0.82 + 0.26 * mid));
+		col = mix(col, what, lies * (crust < 0.5 ? 0.88 : 0.72));
+		rough = mix(0.88, 0.96, lies) - 0.1 * rub;
+		spec = 0.22;
+	} else if (mode == 152) {              // bedding (u, v metres across and along the bed, v from its head end; alpha 0 where it hangs in a fold or is rubbed). UV2.x 0: a twilled wool blanket, two widths sewn together; 1: linen; 2: a straw tick's striped canvas
+		float kind = UV2.x;
+		float e = max(0.0006, w * 0.6);
+		float h0 = wool152(UV, kind, sd, w);
+		vec2 g = vec2(wool152(UV + vec2(e, 0.0), kind, sd, w) - h0, wool152(UV + vec2(0.0, e), kind, sd, w) - h0) / e;
+		float e2 = max(0.004, w);
+		float f0 = fold152(UV, sd);
+		vec2 g2 = vec2(fold152(UV + vec2(e2, 0.0), sd) - f0, fold152(UV + vec2(0.0, e2), sd) - f0) / e2;
+		if (kind > 1.5) { g2 *= 0.4; }
+		N = tip75(N, VERTEX, UV, g * (1.0 - smoothstep(0.004, 0.012, w)) + g2);
+		NORMAL = N;
+		col *= 0.93 + 22.0 * f0;
+		float slub = n3(vec3(u * 12.0, v * 150.0, sd)) * 0.5 + n3(vec3(u * 150.0, v * 12.0, sd + 5.0)) * 0.5;
+		float worn = fb(vec3(UV * 4.0, sd));
+		vec3 base = COLOR.rgb;
+		if (kind < 0.5) {
+			// bands woven across it at head and foot, a check of darker wool, a pilled nap
+			float d = min(abs(v - 0.46), abs(v - 1.42));
+			float band = (1.0 - smoothstep(0.045, 0.047 + w, d)) - (1.0 - smoothstep(0.027, 0.029 + w, d)) + (1.0 - smoothstep(0.012, 0.014 + w, d));
+			vec3 pale = mix(base, vec3(0.86, 0.79, 0.64), 0.72);
+			col = mix(col, pale, band);
+			vec2 ch = abs(fract(vec2(u + 0.06, v) / 0.12) - 0.5) * 0.12;
+			float chk = (1.0 - smoothstep(0.011, 0.013 + w, ch.x)) * 0.5 + (1.0 - smoothstep(0.011, 0.013 + w, ch.y)) * 0.5;
+			col = mix(col, col * vec3(0.6, 0.58, 0.6), chk * 0.55 * (1.0 - band));
+			float nap = n3(vec3(UV * 310.0, sd)) * seen(310.0, w) + 0.5 * (1.0 - seen(310.0, w));
+			col *= 0.74 + 0.2 * slub + 0.2 * worn + 0.16 * nap;
+			col *= 1.0 + 130.0 * h0 * seen(200.0, w);
+			// the seam down the middle, whipped over with pale yarn
+			float s = abs(u);
+			col *= 1.0 - 0.45 * (1.0 - smoothstep(0.001, 0.004 + w, s));
+			float wh = fract((v + u * 0.9) / 0.018);
+			float th = (1.0 - smoothstep(0.0065, 0.008 + w * 0.5, s)) * smoothstep(0.12, 0.2, wh) * (1.0 - smoothstep(0.44, 0.52, wh));
+			col = mix(col, pale * 0.95, th * 0.85 * seen(56.0, w));
+			col += base * 0.14 * fres;
+		} else if (kind < 1.5) {
+			col *= 0.85 + 0.1 * slub + 0.1 * worn;
+			col *= 1.0 + 60.0 * h0 * seen(300.0, w);
+		} else {
+			float st = abs(fract(u / 0.034) - 0.5) * 0.034;
+			col = mix(col, vec3(0.3, 0.38, 0.5), (1.0 - smoothstep(0.0028, 0.0036 + w * 0.6, abs(st - 0.006))) * 0.65);
+			col *= 0.82 + 0.14 * slub + 0.12 * worn;
+		}
+		col *= mix(0.62, 1.0, smoothstep(0.0, 0.7, al));
+		rough = 0.95;
+		spec = 0.12;
+	} else if (mode == 153 && UV2.x > 0.5) {   // what grows in it (uv in cells). UV2.x 1: florets packed round a spike or a globe; 2: small leaves, thick as a cushion; 3: snow lying on it
+		float wc = max(length(vec2(length(dFdx(UV)), length(dFdy(UV)))), 0.0001);
+		float near = 1.0 - smoothstep(0.35, 1.1, wc);
+		if (UV2.x < 1.5) {
+			vec2 q = UV;
+			q.x += 0.5 * mod(floor(q.y), 2.0);
+			vec2 c = floor(q);
+			vec2 f = fract(q) - 0.5;
+			float id = h3(vec3(c, sd));
+			f += (vec2(h3(vec3(c, sd + 3.0)), h3(vec3(c, sd + 5.0))) - 0.5) * 0.16;
+			float r = length(f * vec2(1.0, 1.15 - 0.3 * f.y));
+			float bud = smoothstep(0.56, 0.2, r);
+			vec3 fl = col * (0.72 + 0.6 * id) * mix(0.66, 1.12, bud);
+			fl = mix(fl, fl * 1.35 + 0.05, smoothstep(0.02, 0.34, f.y) * bud * 0.7);
+			fl *= 1.0 - 0.5 * smoothstep(0.13, 0.06, length(f - vec2(0.0, 0.06)));
+			col = mix(col * 0.82, fl, near);
+			N = tip75(N, VERTEX, UV, -f * 0.8 * bud * near);
+			NORMAL = N;
+			back = col * 0.35;
+			rough = 0.8;
+		} else if (UV2.x < 2.5) {
+			vec2 c = floor(UV);
+			float best = -1.0;
+			vec3 lf = vec3(0.0, 0.0, 0.5);
+			float edge = 0.0;
+			vec2 lean = vec2(0.0);
+			for (int j = 0; j < 9; j++) {
+				vec2 o = vec2(float(j % 3) - 1.0, float(j / 3) - 1.0);
+				vec3 cid = vec3(c + o, sd);
+				vec2 at = c + o + 0.2 + 0.6 * vec2(h3(cid), h3(cid + 5.0));
+				float a = h3(cid + 9.0) * 6.28318;
+				vec2 d = UV - at;
+				d = vec2(d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a));
+				float s = 1.0 - (d.y * d.y) / 0.62;
+				float inn = s * 0.36 - abs(d.x);
+				float up = h3(cid + 13.0);
+				if (inn > 0.0 && s > 0.0 && up > best) { best = up; lf = vec3(d, h3(cid + 17.0)); edge = smoothstep(0.0, 0.07, inn); lean = vec2(cos(a), sin(a)) * sign(d.x); }
+			}
+			vec3 leaf = best < 0.0 ? col * 0.2 : col * (0.42 + 0.62 * best) * (0.82 + 0.4 * lf.z) * mix(0.62, 1.0, edge);
+			leaf = mix(leaf, leaf * 1.3 + 0.03, best < 0.0 ? 0.0 : 1.0 - smoothstep(0.015, 0.05, abs(lf.x)));
+			col = mix(col * 0.66, leaf, near) * mix(0.55, 1.0, al);
+			N = tip75(N, VERTEX, UV, best < 0.0 ? vec2(0.0) : lean * 0.35 * near);
+			NORMAL = N;
+			back = col * vec3(0.4, 0.5, 0.15);
+			rough = 0.62;
+		} else {
+			float soft = fb(lp * 6.0 + sd);
+			col *= mix(vec3(0.86, 0.91, 1.0), vec3(1.04), soft) * (0.97 + 0.05 * n3(lp * 180.0) * seen(180.0, w));
+			col = mix(col, vec3(1.0), step(0.985, h3(floor(lp * 260.0))) * seen(260.0, w) * 0.5);
+			rough = 0.75;
+		}
+		spec = 0.25;
+	} else if (mode == 153) {              // garden soil, raked and crumbly (metres in the thing's own space; UV.x how damp, alpha 0: up against a stone)
+		float e = max(0.0014, w * 0.7);
+		vec2 h0 = soil153(lp, w);
+		vec3 g = vec3(soil153(lp + vec3(e, 0.0, 0.0), w).x, h0.x, soil153(lp + vec3(0.0, 0.0, e), w).x) - h0.x;
+		N = sw_tilt(normalize(ln), g / e * (1.0 - smoothstep(0.005, 0.016, w)), VIEW_MATRIX, MODEL_NORMAL_MATRIX);
+		NORMAL = N;
+		float up = smoothstep(0.0, 0.013, h0.x);
+		col *= mix(0.42, 1.12, up) * (0.82 + 0.36 * h0.y) * (0.86 + 0.28 * n3(lp * 5.0));
+		col *= 0.86 + 0.3 * n3(lp * 320.0) * seen(320.0, w);
+		col = mix(col, vec3(0.46, 0.42, 0.36) * (0.7 + 0.5 * h0.y), step(0.972, h0.y) * smoothstep(0.35, 0.6, up));   // (small stones in it)
+		col = mix(col, vec3(0.55, 0.42, 0.24), smoothstep(0.83, 0.87, n3(vec3(lp.x * 26.0 + lp.z * 110.0, lp.z * 21.0 - lp.x * 60.0, 4.0))) * 0.55 * seen(110.0, w));   // (and bits of straw)
+		col *= mix(1.0, 0.62, UV.x) * mix(0.66, 1.0, al);
+		rough = mix(0.97, 0.7, UV.x);
+		spec = 0.2;
+	} else if (mode == 154) {              // UV2.x 0: honed marble (COLOR; alpha 0 an edge; UV.x dirt). 1: still water over it (u, v metres from where the spout falls in; COLOR what lies under it; alpha: 1 the middle, 0 at the rim)
+		if (UV2.x < 0.5) {
+			vec3 p = lp * 1.7 + sd;
+			vec3 wv = p + 0.55 * vec3(n3(p * 1.3), n3(p * 1.3 + 17.0), n3(p * 1.3 + 31.0)) + 0.16 * vec3(n3(p * 4.7), n3(p * 4.7 + 7.0), n3(p * 4.7 + 13.0));
+			float a = abs(n3(wv * 1.25) - 0.5);
+			float b = abs(n3(wv * 2.9 + 40.0) - 0.5);
+			float thick = n3(p * 1.1 + 60.0);
+			float vein = exp(-a * mix(60.0, 16.0, thick)) * (0.4 + 0.6 * thick);
+			float hair = exp(-b * 34.0) * smoothstep(0.35, 0.7, n3(p * 0.9 + 80.0));
+			float cloud = fb(p * 1.6 + 5.0);
+			col *= 0.93 + 0.13 * cloud;
+			col = mix(col, col * vec3(0.52, 0.54, 0.6), vein * 0.75);
+			col = mix(col, col * vec3(0.8, 0.71, 0.56), hair * 0.55);
+			col *= 0.98 + 0.05 * n3(lp * 160.0) * seen(160.0, w);
+			col = mix(col, col * 1.08 + 0.03, (1.0 - al) * 0.6);
+			float grime = clamp(UV.x * (0.5 + n3(lp * 24.0)), 0.0, 1.0);
+			col = mix(col, col * vec3(0.55, 0.5, 0.42), grime);
+			col *= mix(1.0, room(rv, 0.45), 0.13 + 0.3 * fres);
+			rough = 0.34 + 0.12 * cloud + 0.4 * grime;
+			spec = 0.5;
+		} else {
+			float r = length(UV);
+			float slope = 0.0;
+			for (int i = 0; i < 2; i++) {
+				float f = i == 0 ? 95.0 : 61.0;
+				slope += cos(r * f - TIME * (i == 0 ? 9.0 : 6.6)) * (i == 0 ? 0.16 : 0.11) * exp(-r * (i == 0 ? 7.0 : 4.0));
+			}
+			vec2 way = UV / max(r, 0.002);
+			vec2 g = way * slope * smoothstep(0.012, 0.04, r);
+			g += 0.05 * vec2(n3(vec3(UV * 23.0, TIME * 0.7)) - 0.5, n3(vec3(UV * 23.0 + 9.0, TIME * 0.7)) - 0.5);
+			N = tip75(N, VERTEX, UV, g * (1.0 - smoothstep(0.01, 0.03, w)));
+			NORMAL = N;
+			vec3 r2 = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+			float look = 1.0 - pow(1.0 - clamp(dot(N, VIEW), 0.0, 1.0), 2.0);
+			vec2 q = UV + g * 0.06;
+			float net = abs(n3(vec3(q * 19.0, TIME * 0.55)) - n3(vec3(q * 19.0 + 5.0, TIME * 0.55 + 3.0)));
+			float lit = pow(smoothstep(0.26, 0.0, net), 3.0) * (0.35 + 0.5 * n3(vec3(q * 8.0, TIME * 0.3)));
+			col *= mix(1.0, 0.62, al) * mix(vec3(1.0), vec3(0.74, 0.93, 1.0), 0.45 + 0.55 * al);
+			col += vec3(0.12, 0.145, 0.145) * lit;
+			float shine = room(r2, 0.08);
+			col = mix(col, vec3(0.8, 0.88, 0.94) * shine, clamp(0.1 + 0.75 * (1.0 - look), 0.0, 0.7));
+			float froth = (1.0 - smoothstep(0.018, 0.05, r + 0.022 * (n3(vec3(UV * 85.0, TIME * 3.0)) - 0.5)));
+			col = mix(col, vec3(0.93, 0.96, 0.98), froth * (0.45 + 0.5 * n3(vec3(UV * 210.0, TIME * 5.0))));
+			rough = 0.06 + 0.4 * froth;
+			spec = 0.6;
+		}
 	}
 	if (mode == 160) {                     // metal outdoors. alpha 1 zinc in its flakes, 0.7 bare aluminium plate, 0.4 zinc punched with holes (u, v metres), 0.1 a dark inside; UV2.y over 1: rusty
 		float rusty = step(1.0, UV2.y);
