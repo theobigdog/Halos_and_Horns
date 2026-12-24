@@ -27,8 +27,9 @@ float wg_n(vec2 p) {
 // Returns (shade to multiply the colour by, bump height in metres, roughness).
 vec3 wood_grain(vec2 g, float age) {
 	float ring = wg_n(vec2(g.x * 0.8, g.y * 30.0)) * 0.6 + wg_n(vec2(g.x * 3.0, g.y * 90.0)) * 0.4;
+	// (a split fades out at its ends: cut off hard, its side was a cliff in the relief, and showed as a line of dashes)
 	float split = (1.0 - smoothstep(0.0, 0.035, abs(wg_n(vec2(g.x * 0.6, g.y * 14.0)) - 0.5)))
-			* step(0.55, wg_n(vec2(g.x * 0.4 + 7.0, g.y * 4.0))) * age;
+			* smoothstep(0.51, 0.59, wg_n(vec2(g.x * 0.4 + 7.0, g.y * 4.0))) * age;
 	vec2 kc = vec2(g.x * 1.0, g.y * 6.0);
 	vec2 kcell = floor(kc);
 	vec2 kat = 0.5 + (vec2(wg_h(kcell + 3.1), wg_h(kcell + 8.7)) - 0.5) * 0.6;   // knots scattered, not on a grid
