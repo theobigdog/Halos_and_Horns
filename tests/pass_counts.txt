@@ -1,7 +1,7 @@
 armoury 37 16
 ash_day 127 32
-auras 383 6
-band 77 35
+auras 413 6
+band 82 45
 basics 28 140
 battleground 40 10
 body_pack 11 24
@@ -10,7 +10,7 @@ boot 10 10
 breath 23 5
 brush 34 39
 building.sh 14 85
-builtin_maps 198 53
+builtin_maps 274 53
 cache_guard 9 1
 comeback.sh 29 314
 comeback.sh:relay 29 306
@@ -20,14 +20,14 @@ creative_menus 131 18
 creative_saves 186 110
 darkhouse 21 17
 darkhouse_day 65 15
-dec22_props 38 12
+dec22_props 71 12
 demon_skills 27 20
 drop 29 26
 dungeon 24 9
 eaves 48 28
 edges 33 45
 effects 100 28
-faces 538 340
+faces 572 340
 fall_net.sh 6 50
 fall_net.sh:relay 6 54
 fall_smooth 10 16
@@ -46,15 +46,16 @@ lava_swamp 41 20
 lobby_ready 71 36
 locks 51 15
 low_ceiling 18 23
-map_edge 238 27
+map_edge 240 27
 map_later 14 31
+map_moods 62 60
 map_same 17 198
-maps.sh 20 206
+maps.sh 28 206
 models 1285 127
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 11
-new_props 112 17
+new_props 217 17
 next_round.sh 20 68
 next_round.sh:relay 20 79
 over_fit 6 28
@@ -85,7 +86,8 @@ sports 18 16
 stack_net.sh 11 35
 stack_net.sh:relay 11 43
 still.sh 6 69
-title_motion 23 36
+title_motion 24 36
+tropics 93 60
 unlocks 118 6
 volley 42 36
 walls 3 23

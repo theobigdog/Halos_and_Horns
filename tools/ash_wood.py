@@ -697,6 +697,10 @@ class Hollow(Burnt):
         inner = sm(-0.02, 0.03, -gone - d)
         return smax(d, -gone + 0.015 * noise(P * T([9.0, 2.5, 9.0]), 74), 0.05), inner
 
+    def hulls(self):
+        # (none in the room: the side limb starts in the middle of the trunk, and a small demon hopping in there hung itself on it)
+        return [h for h in super().hulls() if min(q[1] for q in h) > 2.3 or min(math.hypot(q[0], q[2]) for q in h) > 0.5]
+
     def stripped(self, P):
         return super().stripped(P) + 0.8 * sm(2.8, 4.3, P[:, 1]) - 0.3 * (1 - sm(0.2, 1.2, P[:, 1]))
 

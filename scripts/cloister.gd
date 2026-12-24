@@ -738,7 +738,7 @@ static func dress(root: Node3D, look: int) -> void:
 	var bell := ChapelBell.new()
 	bell.name = "Bell"
 	bell.solid = true
-	bell.segments = 20
+	bell.segments = 16
 	bell.gilt = true
 	bell.position = Vector3(0.0, BELL_Y, CZ + (OI + O) * 0.5)
 	bell.scale = Vector3.ONE * BELL_S
@@ -862,7 +862,7 @@ static func _columns(sts: Dictionary, HB, pl: Dictionary) -> void:
 	var base := [Vector2(0.0, y0 - 0.01), Vector2(0.125, y0 - 0.01), Vector2(0.126, y0 + 0.02), Vector2(0.118, y0 + 0.045), Vector2(0.1, y0 + 0.06), Vector2(0.106, y0 + 0.075),
 		Vector2(0.098, y0 + 0.095), Vector2(0.092, y0 + 0.11), Vector2(0.0, y0 + 0.11)]
 	var shaft := [Vector2(0.0, y0 + 0.1), Vector2(0.092, y0 + 0.1), Vector2(0.09, 1.6), Vector2(0.084, 2.27), Vector2(0.0, 2.27)]
-	var neck := [Vector2(0.0, 2.255), Vector2(0.083, 2.255), Vector2(0.098, 2.262), Vector2(0.101, 2.276), Vector2(0.098, 2.29), Vector2(0.083, 2.297), Vector2(0.0, 2.297)]
+	var neck := [Vector2(0.0, 2.255), Vector2(0.083, 2.255), Vector2(0.1, 2.266), Vector2(0.1, 2.286), Vector2(0.083, 2.297), Vector2(0.0, 2.297)]
 	for s in 4:
 		for k in 4:
 			for cs: float in [-1.0, 1.0]:
@@ -1015,8 +1015,8 @@ static func _disc(st: SurfaceTool, c: Vector3, r: float, sides: int, col: Color)
 # A gilt ring (a torus): flat (lying level) or upright facing +z.
 static func _halo(sts: Dictionary, HB, c: Vector3, r: float, tube: float, col: Color, flat := false) -> void:
 	var st := _st(sts, HB.GOLD)
-	var seg := 28
-	var sides := 8
+	var seg := 28 if r > 0.2 else 24
+	var sides := 8 if r > 0.2 else 6
 	for i in seg:
 		for j in sides:
 			var q: Array = []
@@ -1179,47 +1179,6 @@ static func _ivy(sts: Dictionary, rng: RandomNumberGenerator) -> void:
 			var w := [p, along, out, rng.randf_range(0.1, 0.17), rng.randf_range(0.07, 0.12), col, foot]
 			_clump(gone, p, out, w[3], w[4], col, rng)
 			_ivies.append(w)
-
-
-# Snowbound: snow on the roofs, the copings, the low walls' copings, the cote and the room's roof.
-static func _snow(sts: Dictionary, HB) -> void:
-	var st := _st(sts, SNOW)
-	var white := Color("#f2f4f8")
-	var sl := sqrt(1.0 + PITCH * PITCH)
-	var tv := RT * sl
-	for s in 4:
-		# on a walk's roof: over the courses, stopping a little short of the eave
-		var lift := tv + 0.085
-		var ds := [EAVE_D + 0.06, OI]
-		var bot: Array = []
-		for d: float in [ds[0], ds[0], ds[1], ds[1]]:
-			bot.append(d)
-		var q := [pt(s, -ds[0], ds[0], _under(ds[0]) + lift), pt(s, ds[0], ds[0], _under(ds[0]) + lift), pt(s, ds[1], ds[1], _under(ds[1]) + lift), pt(s, -ds[1], ds[1], _under(ds[1]) + lift)]
-		_slab(st, q, 0.07, white)
-		# the parapet's coping and the low wall's
-		var long := s % 2 == 0
-		var u1 := O + 0.04 if long else OI + 0.08
-		var cop := [[-u1, u1]]
-		if s == 2:
-			cop = [[-u1, -2.4], [2.4, u1]]
-		for cu: Array in cop:
-			_box(st, pt(s, cu[0], OI - 0.04, OW_TOP + 0.12).min(pt(s, cu[1], O + 0.04, OW_TOP + 0.19)), pt(s, cu[0], OI - 0.04, OW_TOP + 0.12).max(pt(s, cu[1], O + 0.04, OW_TOP + 0.19)), white)
-		var ue := AC - CP
-		var mid := span() * 0.5
-		for sg: float in [-1.0, 1.0]:
-			var a0 := pt(s, sg * (ue - 0.0), AC - AT * 0.5 - 0.02, DC)
-			var a1 := pt(s, sg * (mid + 0.02), AC + AT * 0.5 + 0.02, DC + 0.05)
-			_box(st, a0.min(a1), a0.max(a1), white)
-	# the chapter room's roof slopes
-	var half := RX
-	var zf := CZ - OI - 0.04
-	var zb := CZ + RZ1 - ROH + 0.08
-	for sg: float in [-1.0, 1.0]:
-		var nrm := Vector3(sg * RP, 1.0, 0.0).normalized()
-		var lift := 0.2 / nrm.y + 0.08
-		var e := Vector3(sg * (half + ROH - 0.08), RE - (ROH - 0.08) * RP + lift, 0.0)
-		var r := Vector3(sg * 0.12, RE + (half - 0.12) * RP + lift, 0.0)
-		_slab(st, [Vector3(e.x, e.y, zb), Vector3(r.x, r.y, zb), Vector3(r.x, r.y, zf), Vector3(e.x, e.y, zf)], 0.08, white)
 
 
 # A slab of snow on four corners (a flat quad), `th` thick, straight up.

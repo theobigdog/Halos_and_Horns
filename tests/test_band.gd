@@ -17,6 +17,7 @@ const Models = preload("res://scripts/models.gd")
 const PaletteCats = preload("res://scripts/palette_cats.gd")
 const BandParts = preload("res://tools/band_parts.gd")
 const CacheGuard = preload("res://scripts/cache_guard.gd")
+const Sfx = preload("res://scripts/sfx.gd")
 
 const PROP_TRIANGLES := 14000
 const RATE := 44100   # of every stem
@@ -41,6 +42,12 @@ func check(cond: bool, what: String) -> void:
 func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
+
+
+# The effects on an audio bus, in order.
+func effects_of(bus: String) -> Array:
+	var idx := AudioServer.get_bus_index(bus)
+	return range(AudioServer.get_bus_effect_count(idx)).map(func(i): return AudioServer.get_bus_effect(idx, i).get_class())
 
 
 # Wait until `ready` says so, `most` seconds at the longest (a busy PC: never judge by a fixed number of frames).
@@ -500,6 +507,45 @@ func _run() -> void:
 	check(placed_type == "band_tuba#1" and bp != null and bp.on and bp._asp.playing, "an instrument placed in Creative as \"playing\" plays when the round starts")
 	for v: Node3D in [snare, tuba, squeeze, placed]:
 		v.free()
+
+	# ---- the trumpet is not muffled (Dec 24): it keeps the highs the other instruments lose on their way out ----
+	var Player: GDScript = PropAnims.BandPlayer
+	var horn: Node3D = PropLib.make_visual("band_trumpet")
+	root.add_child(horn)
+	horn.position = Vector3(50, 0, 40)
+	PropAnims.press(horn, "band_trumpet", 1)
+	await wait_for(func(): return _band_of(horn)._asp.playing)
+	var bh = _band_of(horn)
+	var muffled := ["AudioEffectLowPassFilter", "AudioEffectReverb"]
+	check(bh._asp.playing and bh._asp.bus == Sfx.BRIGHT_BUS and bh._asp.attenuation_filter_cutoff_hz >= 20500.0 and effects_of(Sfx.BRIGHT_BUS) == ["AudioEffectReverb"],
+			"the trumpet is heard with its highs, in the same room as the rest %s" % [effects_of(Sfx.BRIGHT_BUS)])
+	var trims: Array = Player.BRIGHT["trumpet"]
+	check(trims.size() == songs and trims.max() <= 0.0 and is_equal_approx(bh._asp.volume_db, Player.VOLUME_DB + trims[bh.song]) and is_equal_approx(bh._asp.max_db, 3.0 + trims[bh.song]), "...and is turned down for them, song by song: brighter, not louder (%.1f dB)" % bh._asp.volume_db)
+	var odd := []
+	for inst: String in BandMusic.INSTRUMENTS:
+		if inst == "trumpet":
+			continue
+		var v: Node3D = PropLib.make_visual("band_" + inst)
+		root.add_child(v)
+		PropAnims.press(v, "band_" + inst, 1)
+		var p: AudioStreamPlayer3D = _band_of(v)._asp
+		_band_of(v)._set_level(bh.song)
+		if p.bus != Sfx.BUS or p.attenuation_filter_cutoff_hz != 5000.0 or p.attenuation_filter_db != -24.0 or p.volume_db != Player.VOLUME_DB or p.max_db != 3.0:
+			odd.append(inst)
+		v.free()
+	check(odd.is_empty() and effects_of(Sfx.BUS) == muffled, "...the other %d as they were %s" % [BandMusic.INSTRUMENTS.size() - 1, odd])
+	var uneven := []
+	for at: float in [0.0, 0.03, 0.5, 1.0]:
+		main._sound_slider.value = at
+		var a := AudioServer.get_bus_index(Sfx.BUS)
+		var b := AudioServer.get_bus_index(Sfx.BRIGHT_BUS)
+		if AudioServer.is_bus_mute(a) != (at == 0.0) or AudioServer.is_bus_mute(b) != (at == 0.0) or AudioServer.get_bus_volume_db(a) != AudioServer.get_bus_volume_db(b) \
+				or (at > 0.0 and absf(AudioServer.get_bus_volume_db(b) - linear_to_db(at * at)) > 0.01):
+			uneven.append(at)
+	check(uneven.is_empty(), "...the Sound effects slider turns it down and off with everything else %s" % [uneven])
+	AudioServer.remove_bus_effect(AudioServer.get_bus_index(Sfx.BRIGHT_BUS), 0)
+	check(Sfx.heal_bus(true) and effects_of(Sfx.BRIGHT_BUS) == ["AudioEffectReverb"] and effects_of(Sfx.BUS) == muffled, "...and a new round makes both of their effects fresh")
+	horn.free()
 
 	# ---- the older instruments (Dec 20: band_early.gd) ----
 	var early := {}

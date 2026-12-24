@@ -29,6 +29,8 @@ func _initialize() -> void:
 		if f.get_extension() == "json" and not name.ends_with("_tubes") and (only.is_empty() or name in only):
 			if "--twigs" in OS.get_cmdline_user_args():
 				print(name, _twigs(name))
+			elif "--solids" in OS.get_cmdline_user_args():
+				print(name, _solid(name))
 			elif pictures:
 				_pack(name)
 				if FileAccess.file_exists(RAW + name + "_mesh.bin"):
@@ -254,7 +256,13 @@ func _bake(name: String) -> void:
 	said += _twigs(name)
 	ResourceSaver.save(out, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
 	said += "; %d KB" % (FileAccess.get_file_as_bytes(OUT + name + ".res").size() / 1024)
-	# what you bump into
+	print(said + _solid(name))
+
+
+# What you bump into (--solids: only that, nothing else is touched).
+func _solid(name: String) -> String:
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RAW + name + ".json"))
+	var said := ""
 	var shapes := []
 	if int(j["solid_tris"]) > 0:
 		var s := _read(RAW + name + "_solid.bin")
@@ -278,7 +286,7 @@ func _bake(name: String) -> void:
 	var r := Resource.new()
 	r.set_meta("shapes", shapes)
 	ResourceSaver.save(r, OUT + name + "_solid.res", ResourceSaver.FLAG_COMPRESS)
-	print(said)
+	return said
 
 
 # A mesh with its corners packed in about half the room. (Packed, a corner's normal and tangent become one turn, and for a few
@@ -348,8 +356,8 @@ func _twigs(name: String) -> String:
 
 # The thinnest branches: round tubes along lines of [x, y, z, thickness]. UV: round it and metres along it / its thickness,
 # UV2 which way out of the twig a corner lies (packed), so the shader can keep a far twig a pixel wide.
-# rounder: more sides, and both ends closed with a point (a branch starts a little thicker than the limb it comes out of: an open
-# end shows its inside there, test_faces.gd).
+# Both ends are closed (a branch can start a little thicker than the limb it comes out of: an open end shows its inside there,
+# test_faces.gd), flat, or with a point for the burnt trees; those have more sides too (rounder).
 func _tubes(lines: Array, rounder := false) -> Array:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -395,9 +403,15 @@ func _tubes(lines: Array, rounder := false) -> Array:
 				var s := at + (i - 1) * (k + 1)
 				for q in k:
 					if not (ends and i == 1):
-						idx.append_array([s + q, s + q + 1, s + k + 1 + q])
+						idx.append_array([s + q, s + k + 1 + q, s + q + 1])
 					if not (ends and i == l.size() - 1):
-						idx.append_array([s + q + 1, s + k + 2 + q, s + k + 1 + q])
+						idx.append_array([s + q + 1, s + k + 1 + q, s + k + 2 + q])
+		if ends.is_empty():
+			var s := v.size() - k - 1
+			for q in range(1, k - 1):
+				idx.append_array([at, at + q, at + q + 1])
+				if float(l[-1][3]) > 0.0075:       # (thinner than a pencil: nobody sees into it)
+					idx.append_array([s, s + q + 1, s + q])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
