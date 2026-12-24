@@ -1340,8 +1340,8 @@ static func _curb(k: Dictionary, c: Vector3, col: Color, lean: bool, seed: float
 		var through := s % 2 == 0
 		var way: Vector3 = [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT][s]
 		var along: Vector3 = [Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT, Vector3.BACK][s]
-		var half := 0.9 if through else (0.803 if lean else 0.78)   # (let into its neighbors, where its own ends aren't drawn)
-		var mw := 0.836 if lean and not through else 0.84   # (their outer faces a hair behind the others' ends)
+		var half := 0.9 if through else 0.803   # (let into its neighbors, where its own ends aren't drawn)
+		var mw := 0.84 if through else 0.836   # (their outer faces a hair behind the others' ends)
 		var m := 3
 		var at := -half
 		for i in m:
@@ -1357,11 +1357,10 @@ static func _curb(k: Dictionary, c: Vector3, col: Color, lean: bool, seed: float
 			var hue := _wave(seed * 3.0 + s * 7.0 + i * 2.3) * 0.05
 			_tier(k, "i_stone", mid, Basis(along, Vector3.UP, along.cross(Vector3.UP)), ho, 0.06,
 					[[0.0, 0.0, 0.9], [0.0, 0.29, 0.6], [0.008, 0.311, 0.0], [0.026, 0.32, 0.35]], Color(col.r + hue, col.g + hue * 0.9, col.b + hue * 0.6), seed + s * 3.1 + i,
-					{"sides": (5 | ends) if lean else 15, "flush": ((0 if e0 else 1) | (0 if e1 else 2)) if lean else 0, "dirt": func(y: float) -> float: return clampf(0.8 - y * 2.6, 0.0, 0.8), "lies": 0.62 if crust > 0.0 else (0.46 if lean else 0.12), "kind": crust})
+					{"sides": 5 | ends, "flush": (0 if e0 else 1) | (0 if e1 else 2), "dirt": func(y: float) -> float: return clampf(0.8 - y * 2.6, 0.0, 0.8), "lies": 0.62 if crust > 0.0 else (0.46 if lean else 0.12), "kind": crust})
 			at += u
 		# (what the joints show)
-		_mould(k, "i_stone", c + along * -(half - 0.004), c + along * (half - 0.004), way, Vector3.UP, ([[mw + 0.0566, 0.0], [mw + 0.0566, 0.288], [mw + 0.048, 0.309], [mw - 0.048, 0.309], [mw - 0.0566, 0.285], [mw - 0.0566, 0.24]] if lean
-				else [[0.892, 0.0], [0.892, 0.306], [0.788, 0.306], [0.788, 0.24]]), col.darkened(0.45), seed + s, {"kind": 2.0, "uv": Vector2(0.6, 0.0)})
+		_mould(k, "i_stone", c + along * -(half - 0.004), c + along * (half - 0.004), way, Vector3.UP, [[mw + 0.0566, 0.0], [mw + 0.0566, 0.288], [mw + 0.048, 0.309], [mw - 0.048, 0.309], [mw - 0.0566, 0.285], [mw - 0.0566, 0.24]], col.darkened(0.45), seed + s, {"kind": 2.0, "uv": Vector2(0.6, 0.0)})
 
 
 # The soil in it, up to the edging, raked into three low ridges.
