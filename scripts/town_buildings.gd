@@ -123,8 +123,7 @@ static func _build(root: Node3D, id: String) -> void:
 		if part[0] in ["fine", "glass"] or str(part[0]).begins_with("unit"):   # (what is solid of a unit: roof_boxes)
 			mi.set_meta("no_collide", true)
 		if part[0] == "glass":
-			mi.set_meta("no_grime", true)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.set_meta("no_grime", true)   # (it does cast a shadow: with panes in the back too, the sun would shine right through)
 		if part[0] != "glass":
 			mi.set_meta("own_cracks", true)
 		if part[0] in ["unit_fine", "unit_fan"]:
@@ -1304,7 +1303,7 @@ render_mode diffuse_burley;
 uniform float clean = 0.0;   // the Clean look: no cracks, peeling, soot or stains
 varying vec3 lp;
 varying vec3 ln;
-varying float seed;
+varying flat float seed;
 """ + G.LIB + """
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
@@ -1524,7 +1523,7 @@ render_mode diffuse_burley, cull_back;
 // within behind clean glass, white and gold curtains; 2 hell, a dim room lit from below by embers, smoke under the
 // ceiling, the glass sooted and cracked, some panes broken out.
 uniform int theme = 0;
-varying vec3 cam;   // the camera, in the building's own space (metres)
+varying flat vec3 cam;   // the camera, in the building's own space (metres)
 varying vec3 lp;
 varying vec3 ln;
 

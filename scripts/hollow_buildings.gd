@@ -2271,8 +2271,8 @@ static func _gate(b: Bld, look: int, arched: bool, open: bool, leaves := true) -
 # the same green, the front and back leaning in toward the bottom, six ribs, the darker lip round the top, black
 # plastic lids with two ribs each, fork pockets, casters, rust running down from the lip. The left lid hangs
 # down the back from its hinges; the right one is shut (solid: stand on it, or hide under it).
-# (refined_models.gd _dumpster is the shut one: keep the two alike. Drawn with the plain painted material, not
-# IRON: iron's rust blotches made it look like camouflage next to the shut one's clean paint.)
+# (Only its solids are here: finish2_b12.gd dumpster() draws it, in these paints. refined_models.gd _dumpster is
+# the shut one, still in clean paint.)
 const DUMPSTER_PAINT := ["#17532d", "#2f4a6a", "#6a3a2a", "#4a4a4a"]
 
 
@@ -2294,10 +2294,6 @@ static func _dumpster(b: Bld, _look: int) -> void:
 	b.ab(PLASTER, Vector3(-1.0, 0.155, -0.5), Vector3(1.0, 0.185, 0.5), _c("#333338"), false)
 	b.lo = Vector3(-1.28, 0.0, -0.907)
 	b.hi = Vector3(1.28, 1.4494, 0.775)
-
-
-static func _dh(x: float) -> float:
-	return fposmod(sin(x * 12.9898) * 43758.5453, 1.0)
 
 
 # A pane of stained glass filling an arched window opening (in the wall's middle): its head a true half round.

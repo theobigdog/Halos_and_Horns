@@ -356,9 +356,6 @@ static func _rail(st: SurfaceTool, at: Vector3, half: float, zinc: Color, bz: Co
 	var d := PLATE_Z - POST - 0.0004
 	var line := [Vector2(-0.036, 0.0006), Vector2(-0.0185, 0.0006), Vector2(-0.0145, -d + 0.0026), Vector2(0.0145, -d + 0.0026), Vector2(0.0185, 0.0006), Vector2(0.036, 0.0006)]
 	# (drawn in (y, z), pushed along x; the sheet's thickness goes to the back)
-	var poly := bent(line, 0.0026)
-	for i in poly.size():
-		poly[i] = Vector2((poly[i] as Vector2).x, minf((poly[i] as Vector2).y, 0.0006))
 	# the thickness must go away from the plate
 	var away := bent(line.map(func(p: Vector2) -> Vector2: return Vector2(p.x, -p.y)), 0.0026).map(func(p: Vector2) -> Vector2: return Vector2(p.x, -p.y))
 	extrude(st, away, -half, half, Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), at), zinc, sd)
@@ -792,7 +789,7 @@ uniform int mode = 0;
 uniform float night = 0.0;
 varying vec3 lp;
 varying vec3 ln;
-varying vec3 ro;
+varying flat vec3 ro;   // (the same at every corner: flat, or it speckles on some cards)
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
