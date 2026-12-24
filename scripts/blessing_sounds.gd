@@ -91,6 +91,8 @@ static func _make_throw(kind: String) -> AudioStreamWAV:
 			return _disco_throw()
 		"snowball":
 			return _snow_throw()
+		"circuit_block":
+			return _circuit_throw()
 	return _light_throw()
 
 
@@ -148,6 +150,8 @@ static func _make_impact(kind: String) -> AudioStreamWAV:
 			return _disco_impact()
 		"snowball":
 			return _snow_impact()
+		"circuit_block":
+			return _circuit_impact()
 	return _light_impact()
 
 
@@ -1268,4 +1272,50 @@ static func _snow_impact() -> AudioStreamWAV:
 	_noise(b, rng, 0.05, 0.6, 1900.0, 1300.0, 0.6, 0.13, 0.06, 1.8)                     # powder sifting down
 	for k in 6:
 		_tick(b, rng, 0.2 + 0.35 * rng.randf(), rng.randf_range(1000.0, 1800.0), rng.randf_range(0.04, 0.08), 700.0, 0.2)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Master Crafter: a block of wired stone ----------
+
+# A small stone leaving the hand ("tok"), a switch closing in it, and two low notes a fifth apart as it comes alive, over a soft hum
+# climbing with them.
+static func _circuit_throw() -> AudioStreamWAV:
+	var b := _buf(0.44)
+	var rng := _rng(9611)
+	_partial(b, 0.0, 205.0, 0.42, 34.0, 0.001, 0.8, 30.0)                               # the stone
+	_partial(b, 0.0, 560.0, 0.16, 60.0, 0.001)
+	_noise(b, rng, 0.0, 0.05, 900.0, 500.0, 1.0, 0.35, 0.001, 2.2)
+	_tick(b, rng, 0.055, 1500.0, 0.2, 700.0, 0.5)                                       # the switch
+	_tick(b, rng, 0.072, 1150.0, 0.13, 800.0, 0.5)
+	_buzz(b, rng, 0.05, 0.36, 110.0, 165.0, 0.09, 0.05, 1.5, 0.15)                      # the hum
+	for v in [[0.06, 220.0], [0.14, 330.0]]:
+		_partial(b, v[0], v[1], 0.3, 13.0, 0.006)
+		_partial(b, v[0], v[1] * 2.0, 0.12, 18.0, 0.005)
+		_partial(b, v[0], v[1] * 3.0, 0.05, 24.0, 0.004)
+	_noise(b, rng, 0.04, 0.34, 520.0, 820.0, 0.8, 0.16, 0.08, 1.6)                      # the air it goes through
+	return _to_wav(b, THROW_LOUD)
+
+
+# Stone landing and breaking: a deep knock and chips skittering off; then the lines on the ground coming on one after another
+# (a switch and a soft note each, spreading out from the first), and the hum running down as they go dark.
+static func _circuit_impact() -> AudioStreamWAV:
+	var b := _buf(1.0)
+	var rng := _rng(9612)
+	_partial(b, 0.0, 124.0, 0.62, 24.0, 0.001, 0.72, 28.0)                              # the knock
+	_partial(b, 0.0, 318.0, 0.24, 44.0, 0.001, 0.9, 20.0)
+	_noise(b, rng, 0.0, 0.09, 760.0, 380.0, 0.9, 0.6, 0.001, 2.2, 1)
+	for k in 9:    # chips
+		var at := 0.03 + 0.36 * pow(rng.randf(), 1.4)
+		var amp := 0.3 * exp(-at * 5.0) * rng.randf_range(0.6, 1.0)
+		_noise(b, rng, at, rng.randf_range(0.008, 0.018), rng.randf_range(1200.0, 2400.0), 1300.0, 1.4, amp, 0.001, 1.8)
+		_partial(b, at, rng.randf_range(820.0, 1350.0), amp * 0.24, 95.0, 0.001)
+	var notes := [220.0, 330.0, 293.7, 440.0, 392.0]
+	for k in notes.size():    # the lines coming on
+		var at := 0.07 + 0.062 * k
+		var amp := 0.24 * exp(-at * 1.2)
+		_tick(b, rng, at, 1300.0 + 130.0 * k, amp * 0.5, 800.0, 0.5)
+		_partial(b, at, notes[k], amp, 7.0, 0.008)
+		_partial(b, at, notes[k] * 2.0, amp * 0.4, 10.0, 0.006)
+		_partial(b, at, notes[k] * 3.0, amp * 0.14, 14.0, 0.005)
+	_buzz(b, rng, 0.06, 0.86, 116.0, 70.0, 0.085, 0.12, 1.5, 0.15)                      # the hum running down
 	return _to_wav(b, IMPACT_LOUD)

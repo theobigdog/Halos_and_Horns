@@ -297,12 +297,12 @@ static func pour_lifetime() -> float:
 
 
 static func scald_time() -> float:
-	return SCALD_TIME * GameRules.f("scald_time")
+	return SCALD_TIME * GameRules.f("scald_time") * SetBonuses.mult("scald_time")
 
 
 # Share of the usual rate Blessing comes back at while scalded (the rule scales how much is taken off it).
 static func scald_regen() -> float:
-	return clampf(1.0 - (1.0 - SCALD_REGEN) * GameRules.f("scald_slow"), 0.0, 1.0)
+	return clampf(1.0 - (1.0 - SCALD_REGEN) * GameRules.f("scald_slow") * SetBonuses.mult("scald_slow"), 0.0, 1.0)
 
 
 static func powder_radius() -> float:
@@ -314,11 +314,11 @@ static func powder_lifetime() -> float:
 
 
 static func blind_hold() -> float:
-	return BLIND_HOLD * GameRules.f("blind_hold")
+	return BLIND_HOLD * GameRules.f("blind_hold") * SetBonuses.mult("blind_hold")
 
 
 static func blind_fade() -> float:
-	return BLIND_FADE * GameRules.f("blind_fade")
+	return BLIND_FADE * GameRules.f("blind_fade") * SetBonuses.mult("blind_fade")
 
 
 # What a blinded angel sees with `left` seconds to go, the last `fade` of them the coming back: x how white (1: nothing

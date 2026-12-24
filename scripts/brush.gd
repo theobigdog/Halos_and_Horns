@@ -1,7 +1,8 @@
 # Landscaping you push your way through (Ted, Dec 20: "players should be able to walk through all of it, including things
-# like hedges and bushes and flowers and hell plants and heaven plants... but not wooden things like trees... there is a
-# slowing effect, based on the size of what you're going through... if we make a hedge maze or something, you could get
-# out, theoretically, just by pushing your way through, it would just take a bit").
+# like... bushes and flowers and hell plants and heaven plants... but not wooden things like trees... there is a slowing
+# effect, based on the size of what you're going through").
+# Hedges are not in here any more (Ted, Dec 23: passing through them was "too OP, because it is now very easy to hide
+# there, so let's make hedges as impassable as trees are"): solid again, every kind and the low one too (ground_block.gd).
 #
 # A leafy piece has no solid body in a game: only a ZONE, an Area3D on layers nothing else uses. Areas are never hit by
 # an ordinary ray or sweep (collide_with_areas is off unless asked for), so nothing stands on one, bumps into it or gets
@@ -24,14 +25,13 @@ const LEAST := 0.04          # less than this isn't worth slowing anyone for
 const MOST := 0.85           # nobody is ever slowed more than this, whatever the rule says: you always get through
 const TALL := 1.4            # m: covers a person
 const WIDE := 0.9            # m: as thick as it needs to be to count fully
-const SINK := 3.0            # m/s: how fast you drop down through something thick (landing on a hedge: you sink into it)
+const SINK := 3.0            # m/s: how fast you drop down through something thick (landing on a big bush: you sink into it)
 
 # How dense: the share of your speed something this dense takes at full size.
 const GRASS := 0.12
 const FLOWERS := 0.16
 const LEAFY := 0.32          # ferns, tall flowers, reeds, the big snapping things
 const BUSH := 0.72
-const HEDGE := 0.78
 const DENSE := {
 	"evil_grass": GRASS, "evil_grass_tall": GRASS, "evil_grass_giant": 0.18, "evil_fingers": FLOWERS, "evil_weed": FLOWERS,
 	"evil_eyes": FLOWERS, "evil_lily": FLOWERS, "evil_rose": FLOWERS, "evil_snapper": LEAFY, "evil_toadstools": FLOWERS,
@@ -42,23 +42,17 @@ const DENSE := {
 	"fern": LEAFY, "bush": BUSH, "bush_flowering": BUSH,
 	"divine_lilies": FLOWERS, "divine_halo_flowers": FLOWERS, "divine_starbells": FLOWERS, "divine_feather_fern": LEAFY,
 	"divine_gilded_bush": BUSH,
-	# ground_block.gd's hedges
-	"edge_hedge": HEDGE, "hedge_tall": HEDGE, "hedge_tall_wild": HEDGE, "hedge_tall_autumn": HEDGE, "hedge_tall_snow": HEDGE,
-	"hedge_tall_blossom": HEDGE, "hedge_tall_thorn": HEDGE,
 }
-# Wooden or stone after all, though it grows: a trellis and an arch are timber lattice, the blossom tree has a trunk
-# (plants.gd keeps their solid shapes).
-const SOLID := ["flowers_roses_climbing", "flowers_rose_arch", "divine_cloud_blossom"]
+# Solid, though it grows: a trellis and an arch are timber lattice, the blossom tree has a trunk (plants.gd keeps their
+# solid shapes), and ground_block.gd's hedges.
+const SOLID := ["flowers_roses_climbing", "flowers_rose_arch", "divine_cloud_blossom",
+	"edge_hedge", "hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "hedge_tall_blossom", "hedge_tall_thorn"]
 # Models (models.gd make_structure): [how dense, the zone's size or ZERO for the model's own, solid parts too?]
 const MODELS := {
 	"medieval/waterplant_A": [LEAFY, Vector3.ZERO, false], "medieval/waterplant_B": [LEAFY, Vector3.ZERO, false],
 	"medieval/waterplant_C": [LEAFY, Vector3.ZERO, false],
 	"medieval/building_grain": [0.34, Vector3(9.9, 1.3, 11.1), true],   # (the field's soil and the scarecrow stay solid)
 }
-
-
-static func is_hedge(kind: String) -> bool:
-	return kind == "edge_hedge" or kind.begins_with("hedge_tall")
 
 
 # The share of your speed something this dense takes, `size` m as it stands (0..1), before the rule.

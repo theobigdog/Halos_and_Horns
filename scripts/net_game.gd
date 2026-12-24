@@ -3119,7 +3119,7 @@ func blind_player(id: int, hold: float, fade: float) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_blind(hold: float, fade: float) -> void:
-	print("[net] blinded!")
+	print("[net] blinded! (%.2f s, then %.2f s to come back)" % [hold, fade])
 	main.player.blind(clampf(hold, 0.0, 5.0), clampf(fade, 0.0, 10.0))
 
 

@@ -1,5 +1,5 @@
 # Falling weather on the maps Snowed In and Last Call (Dec 23): a map that arrives snowed in and its evening light (snowed_look.gd), the snow
-# on the walk-in roofs (snow_caps.gd), the mirrors on a wet street (wet_street.gd, neon_signs.gd) and the drops that stop at a roof (graphics.gd).
+# on the walk-in roofs (snow_caps.gd), the lights on the trees (tree_lights.gd), the mirrors on a wet street (wet_street.gd, neon_signs.gd) and the drops that stop at a roof (graphics.gd).
 #   godot --headless --fixed-fps 60 -s res://tests/test_snow_and_rain.gd
 extends SceneTree
 
@@ -14,6 +14,7 @@ const SnowedLook = preload("res://scripts/snowed_look.gd")
 const WetStreet = preload("res://scripts/wet_street.gd")
 const Neon = preload("res://scripts/neon_signs.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const TreeLights = preload("res://scripts/tree_lights.gd")
 
 var fails := 0
 var passes := 0
@@ -35,6 +36,7 @@ func _go() -> void:
 	await _snowed()
 	_tree_line()
 	_roofs()
+	_tree_lights()
 	await _street()
 	await _drops()
 	_oval_ice()
@@ -132,6 +134,77 @@ func _roofs() -> void:
 	Models.festive = false
 
 
+# A string of lights on every tree over a metre tall and every town building: wire, sockets and bulbs, on the tree and not in the air round it.
+func _tree_lights() -> void:
+	var kinds := Models.ids().filter(func(id: String) -> bool: return TreeLights.is_tree(id, Vector3.ONE) or id.begins_with("city/building"))
+	check(kinds.size() >= 39 and "halloween/tree_pine_green_large" in kinds and "medieval/hills_A_trees" in kinds, "(there are trees to hang lights on: %d)" % kinds.size())
+	check(not TreeLights.is_tree("city/streetlight", Vector3.ONE) and not TreeLights.is_tree("halloween/tree_pine_green_small", Vector3.ONE * 0.3), "a streetlight is no tree, and a tree under a metre gets none")
+	for id: String in kinds:
+		Models.festive = false
+		var tree: Node3D = Models.instance(id)
+		check(tree.find_child("*Lights", true, false) == null, "%s: no lights without snow in the air" % id)
+		var all := _faces_of(tree)
+		var skin := TriangleMesh.new()
+		skin.create_from_faces(all[0])
+		tree.free()
+		Models.festive = true
+		tree = Models.instance(id)
+		var string: MeshInstance3D = tree.find_child("Lights", true, false)
+		var glow: MultiMeshInstance3D = tree.find_child("GlowLights", true, false)
+		check(string != null and glow != null, "...with it, a string of them and their glow")
+		if string == null or glow == null:
+			tree.free()
+			continue
+		var arr := string.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var parts := {0: 0, 1: 0, 2: 0}
+		var tips := {}
+		for i in v.size():
+			parts[int(uv[i].x)] += 1
+			if uv[i].x > 1.5 and uv[i].y > 0.99 and absf(col[i].r - TreeLights.GOLD.r) + absf(col[i].g - TreeLights.GOLD.g) + absf(col[i].b - TreeLights.GOLD.b) > 0.03:   # (a star is gold)
+				tips[Vector3i((v[i] * 1000.0).round())] = v[i]
+		check(parts[0] > 100 and parts[1] > 100 and parts[2] > 100 and tips.size() >= 20, "...wire, sockets and %d bulbs" % tips.size())
+		check(glow.multimesh.instance_count - tips.size() in [0, 1], "...a glow for each (%d) and one for the star" % glow.multimesh.instance_count)
+		# (a leafy crown's leaves can't be read in a headless run, only the shade inside them, and its string goes from crown to crown)
+		var leafy := id.contains("_B") and id.begins_with("medieval/tree") and not id.ends_with("_cut")
+		var near := 0
+		for at: Vector3 in tips.values():
+			near += int(_touches(skin, at, 0.8 if leafy else 0.35))
+		check(near >= tips.size() * (0.9 if leafy else 0.98), "...%d of %d bulbs lie on it, not out in the air" % [near, tips.size()])
+		var tris: int = all[1] + string.mesh.get_faces().size() / 3 + glow.multimesh.instance_count * 2
+		check(tris < 40000, "...%d triangles with the tree" % tris)
+		check(string.has_meta("no_collide") and glow.has_meta("no_collide") and tree.find_children("*", "CollisionObject3D", true, false).is_empty(), "...nothing to bump into")
+		tree.free()
+	Models.festive = false
+
+
+# Is there anything of it within `far` of a place, whichever way you feel?
+func _touches(skin: TriangleMesh, at: Vector3, far: float) -> bool:
+	for x in [-1, 0, 1]:
+		for y in [-1, 0, 1]:
+			for z in [-1, 0, 1]:
+				if (x != 0 or y != 0 or z != 0) and not skin.intersect_segment(at, at + Vector3(x, y, z).normalized() * far).is_empty():
+					return true
+	return false
+
+
+# Every triangle of a model that can be read in a headless run, and how many it draws.
+func _faces_of(tree: Node3D) -> Array:
+	var out := PackedVector3Array()
+	var tris := 0
+	for n: Node in tree.find_children("*", "GeometryInstance3D", true, false):
+		var mesh: Mesh = n.multimesh.mesh if n is MultiMeshInstance3D else n.mesh if n is MeshInstance3D else null
+		if mesh == null or not n.visible or n.name == "Bounds":
+			continue
+		var many: int = n.multimesh.instance_count if n is MultiMeshInstance3D else 1
+		tris += many * mesh.get_faces().size() / 3
+		if many == 1:
+			out.append_array(Models._to_holder(n, tree) * mesh.get_faces())
+	return [out, tris]
+
+
 func _street() -> void:
 	for kind: String in Neon.KINDS:
 		var s: Vector3 = Neon.size(kind)
@@ -188,7 +261,7 @@ func _drops() -> void:
 # Nothing that stands on a map uses instance uniforms, the engine's particles or the global dice (they shift or mix up the maps).
 func _rules() -> void:
 	var dice := RegEx.create_from_string("(?<![.\\w])(randf|randi|randf_range|randi_range|randomize|seed)\\(")
-	for file: String in ["neon_signs", "neon_shapes", "neon_shaders", "winter_pieces", "winter_props", "winter_shapes", "winter_shaders", "wet_street", "snow_caps", "snowed_look", "log_lodge", "log_lodge_inside"]:
+	for file: String in ["neon_signs", "neon_shapes", "neon_shaders", "winter_pieces", "winter_props", "winter_shapes", "winter_shaders", "wet_street", "snow_caps", "tree_lights", "snowed_look", "log_lodge", "log_lodge_inside"]:
 		var code := ""
 		for line: String in FileAccess.get_file_as_string("res://scripts/%s.gd" % file).split("\n"):
 			code += line.get_slice("# ", 0) + "\n"

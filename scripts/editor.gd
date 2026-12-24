@@ -646,7 +646,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 			_add_marker(n, t == "angel_spawn")
 	if t == "building" and str(p["kind"]) in ["wet_street", "light_string"]:   # (nothing solid in them to click)
 		_add_pick_box(n, HollowBuildings.size(p["kind"]) * (MapData.vec(p["size"]) if p.has("size") else Vector3.ONE))
-	HollowBuildings.Plants.pickable(n)   # (hedges and water plants too: brush.gd leaves them no body to click)
+	HollowBuildings.Plants.pickable(n)   # (bushes and water plants too: brush.gd leaves them no body to click)
 	root.add_child(n)
 	if t in ["building", "model"]:
 		_wet_changed()

@@ -47,6 +47,8 @@ const BONUSES := {
 	"RoadCaptain": {"team": "angel", "mult": {"cd_kick": 0.75}, "text": "Holy Kick cooldown 25% shorter"},
 	"DiscoAngel": {"team": "angel", "mult": {"stomp_damage": 1.25}, "text": "Cloud Stomp does 25% more damage"},
 	"SnowAngel": {"team": "angel", "mult": {"burst_radius": 0.75}, "text": "the demons' Fire Burst reaches 25% less far"},
+	# (Dec 23. Liquid Fire instead: "mult": {"scald_time": 0.75}, or {"scald_slow": 0.75} for how much slower Blessing comes back)
+	"TheoAngel": {"team": "angel", "mult": {"blind_hold": 0.75, "blind_fade": 0.75}, "text": "the demons' Blinding Powder blinds for 25% less time"},
 	# ---- demon sets ----
 	"InfernalDragon": {"team": "demon", "mult": {"cd_fire": 0.75}, "text": "Hellfire cooldown 25% shorter"},
 	"MagmaGolem": {"team": "demon", "mult": {"burst_radius": 1.5}, "text": "Fire Burst reaches 50% further"},

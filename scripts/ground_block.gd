@@ -188,7 +188,6 @@ const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flower
 const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls (Ted's wife, Nov 27)
 # Default sizes for new pieces of these kinds
 const RunBend = preload("res://scripts/run_bend.gd")   # (edgings and borders that turn a corner: Dec 21)
-const Brush = preload("res://scripts/brush.gd")   # (the hedges are pushed through: Dec 20)
 const CurbRun = preload("res://scripts/curb_run.gd")   # (the curb, any length and round corners: Dec 22)
 const PrivacyFence = preload("res://scripts/privacy_fence.gd")   # (the privacy fence: Dec 22)
 const BorderSolids = preload("res://scripts/border_solids.gd")   # (the rows of houses are solid as drawn: Dec 22)
@@ -214,13 +213,14 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 		"edge_curb": Vector3(2, 0.45, 0.45), "edge_privacy": PrivacyFence.DEFAULT}   # (edgings_holy.gd; first guesses)
 # The world-border kinds (Ted, Dec 14): tall, stretchable edgings built by world_border.gd, and Creative's "World border"
 # palette section (with the other sections each is listed in).
+const HEDGE_STEP := 0.2   # m: a hedge taller than this isn't stepped up onto like a curb: you jump it (solid as a tree: Ted, Dec 23)
 const BORDERS := ["hedge_tall", "hedge_tall_wild", "hedge_tall_autumn", "hedge_tall_snow", "border_wall", "border_palisade",
 		"border_trees", "border_houses", "border_cliff", "hedge_tall_blossom", "border_clouds", "border_pearly", "hedge_tall_thorn", "border_obsidian", "border_bones",
 		"border_cottages"]
 const HEAVEN_BORDERS := ["hedge_tall_blossom", "border_clouds", "border_pearly"]   # (world_border_heaven.gd)
 const HELL_BORDERS := ["hedge_tall_thorn", "border_obsidian", "border_bones"]      # (world_border_hell.gd)
 # Nothing to bump into, and nothing rests on them: foam and clouds (Dec 21). Their box is on no layer in a game and only
-# for clicking in Creative (metas "pick_only", as the hedges', and "soft": what is placed or dropped there goes through).
+# for clicking in Creative (metas "pick_only", as a bush's, and "soft": what is placed or dropped there goes through).
 const SOFT := ["foam_falls", "foam_suds", "cloud_white", "cloud_sunset", "cloud_storm"]
 const FoamBank = preload("res://scripts/foam_bank.gd")
 const CloudBank = preload("res://scripts/cloud_bank.gd")
@@ -3398,19 +3398,8 @@ static func _make_edging(root: Node3D, kind: String, size: Vector3, color: Color
 		cs.free()
 		_add_shapes(body, solid)
 	root.add_child(body)
-	if Brush.is_hedge(kind):   # (Dec 20: you push your way through a hedge; its box is only for Creative to click)
-		body.collision_layer = 0
-		body.collision_mask = 0
-		body.set_meta("pick_only", true)
-		var z: Area3D
-		if solid.is_empty():
-			z = Brush.box_zone(Brush.DENSE[kind], size)
-		else:
-			z = Brush.zone(Brush.DENSE[kind], solid[0], Vector3.ZERO, Vector3(maxf(size.x, size.z), size.y, size.z))
-			if z != null:
-				_add_shapes(z, solid.slice(1))
-		if z != null:
-			root.add_child(z)
+	if "hedge" in kind and size.y > HEDGE_STEP:
+		body.set_meta("no_step", true)   # (player.gd _try_step_up)
 	if kind in SOFT:
 		body.collision_layer = 0
 		body.collision_mask = 0
@@ -3896,7 +3885,7 @@ static func _timber_mat() -> StandardMaterial3D:
 static func border_keep_clear(p: Dictionary) -> Array:
 	var keys := KINDS.keys()
 	var kind: String = keys[clampi(int(p.get("look", 0)), 0, keys.size() - 1)]
-	if not kind in BORDERS and kind != PrivacyFence.KIND:
+	if not kind in BORDERS and kind != PrivacyFence.KIND and kind != "edge_hedge":
 		return []
 	if RunBend.bends(p):
 		var MD = load("res://scripts/map_data.gd")

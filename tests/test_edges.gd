@@ -219,12 +219,9 @@ func _dips() -> void:
 			n.transform = Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"]))
 			n.position.y += Terrain.height_at(hills, hs, n.position.x, n.position.z)
 			Drape.ground(n, n.transform, hills)
-			var see := 0
 			var body: StaticBody3D = n.get_node("Body")
-			body.collision_layer = 1      # (a hedge's is only for Creative's clicks)
-			if n.has_node("Brush"):
-				(n.get_node("Brush") as Area3D).collision_layer = 16
-				see = 16
+			if body.collision_layer != 1:
+				off.append([kind, "not solid"])
 			get_root().add_child(n)
 			if kind == "edge_curb":
 				var drawn := StaticBody3D.new()
@@ -251,14 +248,7 @@ func _dips() -> void:
 				worst = maxf(worst, absf(top(space, at, 1) - want))
 				if kind == "edge_curb":
 					worst = maxf(worst, absf(top(space, at, 8) - want))
-				if see > 0:
-					var q := PhysicsPointQueryParameters3D.new()
-					q.collision_mask = see
-					q.collide_with_areas = true
-					q.position = Vector3(at.x, want - d.y * 0.5, at.z)
-					if space.intersect_point(q, 1).is_empty():
-						worst = 9.0
-				elif d.z >= 0.4 and d.y >= 1.0:      # (big enough to hold somebody: full, or unstick.gd wouldn't know they are in there)
+				if d.z >= 0.4 and d.y >= 1.0:      # (big enough to hold somebody: full, or unstick.gd wouldn't know they are in there)
 					var q := PhysicsPointQueryParameters3D.new()
 					q.collision_mask = 1
 					q.position = Vector3(at.x, want - d.y * 0.5, at.z)

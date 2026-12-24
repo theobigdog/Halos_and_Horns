@@ -390,96 +390,10 @@ static func _paint_key(img: Image, uv: Vector2) -> int:
 	return (int(c.r * 31.0 + 0.5) << 10) | (int(c.g * 31.0 + 0.5) << 5) | int(c.b * 31.0 + 0.5)
 
 
-# Christmas lights when it snows (Wife's notes, Nov 21): a spiral of coloured bulbs and a gold star on
-# trees, a drooping string of bulbs along the front and back of city buildings. Twinkling in a shader.
-const BULB_SHADER := """
-shader_type spatial;
-render_mode unshaded;
-varying vec3 bulb;
-varying float tw;
-void vertex() {
-	bulb = COLOR.rgb;   // (the multimesh's per-bulb colour)
-	tw = 0.65 + 0.35 * sin(TIME * 2.2 + float(INSTANCE_ID) * 1.7);
-}
-void fragment() {
-	ALBEDO = bulb * (1.2 + tw * 1.6);
-}
-"""
-static var _bulb_mesh: SphereMesh
-static var _bulb_mat: ShaderMaterial
-const BULB_COLORS := [Color(1.0, 0.15, 0.1), Color(0.1, 0.9, 0.25), Color(1.0, 0.8, 0.15), Color(0.2, 0.45, 1.0)]
-
-
-static func _bulbs(points: Array, holder: Node3D) -> void:
-	if points.is_empty():
-		return
-	if _bulb_mesh == null:
-		_bulb_mesh = SphereMesh.new()
-		_bulb_mesh.radius = 0.055   # (Dec 23: a glass bulb, not a six-sided lump)
-		_bulb_mesh.height = 0.15
-		_bulb_mesh.radial_segments = 10
-		_bulb_mesh.rings = 5
-		var sh := Shader.new()
-		sh.code = BULB_SHADER
-		_bulb_mat = ShaderMaterial.new()
-		_bulb_mat.shader = sh
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = _bulb_mesh
-	mm.instance_count = points.size()
-	for i in points.size():
-		mm.set_instance_transform(i, Transform3D(Basis(), points[i]))
-		mm.set_instance_color(i, BULB_COLORS[i % BULB_COLORS.size()])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = _bulb_mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(mmi)
-
-
+# Christmas lights when it snows: a string wound round every tree and one along a town building's top band.
 static func _add_festive(id: String, holder: Node3D, extra_scale: Vector3) -> void:
-	var name := id.get_slice("/", 1)
-	var s := size(id) * extra_scale
-	var pts := []
-	if (name.begins_with("tree") or name.contains("_tree")) and s.y > 1.0:   # (not "streetlight")
-		# a spiral round the tree, narrowing toward the top
-		var turns := 4.0
-		var count := int(clampf(s.y * 14.0, 20.0, 90.0))
-		var r := minf(s.x, s.z) * 0.42
-		for i in count:
-			var k := float(i) / count
-			var a := k * turns * TAU
-			var y := lerpf(s.y * 0.18, s.y * 0.9, k)
-			var rr := r * (1.0 - (y / s.y)) * 1.15 + 0.08
-			pts.append(Vector3(cos(a) * rr, y, sin(a) * rr))
-		_bulbs(pts, holder)
-		var star := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.14
-		sm.height = 0.28
-		sm.radial_segments = 5
-		sm.rings = 2
-		star.mesh = sm
-		var gold := StandardMaterial3D.new()
-		gold.albedo_color = Color(1.0, 0.85, 0.3)
-		gold.emission_enabled = true
-		gold.emission = Color(1.0, 0.8, 0.3)
-		gold.emission_energy_multiplier = 2.5
-		star.material_override = gold
-		star.position.y = s.y + 0.08
-		holder.add_child(star)
-	elif id.begins_with("city/building"):
-		var core: AABB = _cores.get(id + "@" + str(Vector3.ONE), AABB())
-		if core.size == Vector3.ZERO:
-			return
-		for zside in [core.end.z + 0.12, core.position.z - 0.12]:
-			var x := core.position.x
-			while x <= core.end.x:
-				var k := fposmod(x - core.position.x, 1.2) / 1.2
-				pts.append(Vector3(x, core.end.y - 0.15 - sin(k * PI) * 0.25, zside) * extra_scale)
-				x += 0.4
-		_bulbs(pts, holder)
+	var walls: Array = load("res://scripts/town_buildings.gd").core(id, extra_scale) if id.begins_with("city/building") else []
+	load("res://scripts/tree_lights.gd").add(id, holder, extra_scale, walls)
 
 
 static func _add_grime(node: Node, look := 0, still := true) -> void:

@@ -132,7 +132,7 @@ func _trails_and_ground() -> void:
 	check(fiend.contains("patch = (0.36") and fiend.contains("ground = 1.0;"), "the Prismatic Fiend's oil slicks are ground marks laid flat")
 	var ground_auras := ["PrismaticFiend", "PegasusKnight", "ElementalWater", "Alchemist", "PrismaticSeraph", "InfernalDragon",
 			"TheoDemon", "RainbowKeeper", "VeiledWarden", "LanternGuide", "SquirrelAngel", "BogBrute", "VenomDemon", "MagmaGolem",
-			"MoonPriestess", "RoadCaptain", "DiscoAngel", "SnowAngel", "SaraDemon"]
+			"MoonPriestess", "RoadCaptain", "DiscoAngel", "SnowAngel", "SaraDemon", "TheoAngel"]
 	var no_ground := ground_auras.filter(func(a): return not SetAuras.material(a).shader.code.contains("ground = 1.0;"))
 	check(no_ground.is_empty(), "every aura with marks on the ground (slicks, prints, puddles, rings, splats) gates them %s" % str(no_ground))
 	check(SetAuras.material("SugarwingSeraph").shader.code.contains("aura_ground(tt)") and SetAuras.material("PegasusKnight").shader.code.contains("aura_ground(tl)"),
@@ -242,7 +242,7 @@ func _run() -> void:
 	print("demons with a full set: ", ", ".join(SetAuras.qualifying("demon").map(func(e): return e[1])))
 	for t in ["StormSeraph", "GlassSaint", "RisingPhoenix", "PegasusKnight", "PrismaticSeraph", "LanternGuide", "Alchemist",
 			"SquirrelAngel", "DoomHerald", "VeiledWarden", "Harpist", "MoonPriestess", "NightGuardian", "RoadCaptain", "DiscoAngel",
-			"SnowAngel"]:
+			"SnowAngel", "TheoAngel"]:
 		check(t in angels, "%s's matching set is a full set" % t)
 	for t in ["MagmaGolem", "DeepLure", "PrismaticFiend", "FoxfireSwindler", "ElementalWater", "BogBrute", "SkunkDemon",
 			"FrostDemon", "VenomDemon", "LanternGhost", "InfernalDragon"]:
@@ -384,7 +384,7 @@ func _run() -> void:
 	check(body2.get_node_or_null("SetAura") == null, "and not the same outfit with another flame")
 	body2.free()
 	# ---- Dec 17: the two new blessings make full sets; the Rainbow Keeper's ribbon only with hers ----
-	for e in [["RainbowKeeper", "rainbow_bubble"], ["SugarwingSeraph", "rolling_pin"]]:
+	for e in [["RainbowKeeper", "rainbow_bubble"], ["SugarwingSeraph", "rolling_pin"], ["TheoAngel", "circuit_block"]]:
 		check(Characters.own_trail(e[0], "angel") == e[1] and SetAuras.aura_of(set_of(e[0], "angel"), "angel") == e[0],
 				"%s's own blessing %s makes her matching set a full set with an aura" % e)
 	var rk := Characters.build("angel", set_of("RainbowKeeper", "angel"), 1.7)

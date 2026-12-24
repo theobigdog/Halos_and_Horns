@@ -368,15 +368,15 @@ func bonus_seconds() -> float:   # what a set's bonus adds to Fear (0: no bonus)
 	return out
 
 
-func hedge_drag() -> float:   # the share of our speed a thick bush takes
+func bush_drag() -> float:   # the share of our speed a thick bush takes
 	var ball := SphereShape3D.new()
 	ball.radius = 0.3
-	return Brush.loss_at(main.get_world_3d().direct_space_state, ball, Transform3D(Basis(), HEDGE_AT + Vector3.UP))
+	return Brush.loss_at(main.get_world_3d().direct_space_state, ball, Transform3D(Basis(), BUSH_AT + Vector3.UP))
 
 
 # ---------------- rule -> [how its number follows it, how to read that number, slack] ----------------
 
-const HEDGE_AT := Vector3(-14, 0, 20)
+const BUSH_AT := Vector3(-14, 0, 20)
 
 
 # Read straight off the function the game calls (these don't care who we are).
@@ -392,7 +392,7 @@ func plain_reads() -> Dictionary:
 	var high := Skills.STOMP_FULL_HEIGHT
 	m.merge({
 		"blast": [SCALES, func(): return PowerUps.burst_radius()],
-		"brush": [UP, hedge_drag],
+		"brush": [UP, bush_drag],
 		"knock": [SCALES, prop_shove],
 		"lean_helps": [SCALES, func(): return leaning()[0]],
 		"lean_boost": [SCALES, func(): return TeamLean.size("speed")],
@@ -664,7 +664,7 @@ func _run() -> void:
 	main.load_map(MapData.clean({"name": "Rules", "size": 40, "ceiling": 60, "pieces": []}))
 	var bush := Brush.box_zone(Brush.BUSH, Vector3(3, 2, 3))
 	main.world_root.add_child(bush)
-	bush.global_position = HEDGE_AT
+	bush.global_position = BUSH_AT
 	main.role = "demon"
 	main.start_practice()
 	player = main.player

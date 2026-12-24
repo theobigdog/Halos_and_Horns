@@ -294,7 +294,7 @@ func step(delta: float) -> void:
 
 	# Sideways: slide or roll, stopping at walls and other props.
 	if speed > 0.001:
-		# (slower through a bush or a hedge, as a disguise shoved into one is: Dec 20)
+		# (slower through a bush, as a disguise shoved into one is: Dec 20)
 		var move := flat * delta * (1.0 - Brush.loss_at(prop.get_world_3d().direct_space_state, _brush_shape(), Transform3D(Basis(), pos + basis * Vector3(0.0, _height() * 0.5, 0.0))))
 		var probe_y := pos.y - ground_offset + minf(_height(), 0.6) * 0.5
 		var from := Vector3(pos.x, probe_y, pos.z)

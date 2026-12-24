@@ -6121,7 +6121,7 @@ func _check_pools(delta: float) -> void:
 				player.blind(Skills.blind_hold(), Skills.blind_fade())
 			elif net:
 				net.blind_player(e[0], Skills.blind_hold(), Skills.blind_fade())
-			print("[decider] blinding powder went off")
+			print("[decider] blinding powder went off (%.2f s, then %.2f s to come back)" % [Skills.blind_hold(), Skills.blind_fade()])
 
 
 func _in_puddle(feet: Vector3, p: Dictionary) -> bool:
