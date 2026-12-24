@@ -268,8 +268,9 @@ void vertex() {
 }
 
 void fragment() {
-	float u = UV.x;                      // root .. tip
-	float v = UV.y;                      // trailing .. leading edge
+	// (held to the wing: read past its end, edge on, the rim's blue went below zero, and pow() of that is no number)
+	float u = clamp(UV.x, 0.0, 1.0);     // root .. tip
+	float v = clamp(UV.y, 0.0, 1.0);     // trailing .. leading edge
 	float s = v * 2.0 - 1.0;
 	// --- veins: long ones from the root out to the edge, cross veins between them in an uneven ladder
 	float nv = 5.0;
@@ -623,13 +624,13 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
-	ALBEDO = pow(col, vec3(2.2)) * (k == 0 ? 0.7 : 1.0);
-	EMISSION = pow(emit, vec3(2.2)) * 1.6;
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2)) * (k == 0 ? 0.7 : 1.0);
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) * 1.6;
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	if (k >= 2 && k != 6) {
-		BACKLIGHT = pow(col, vec3(2.2)) * 0.35;
+		BACKLIGHT = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.35;
 	}
 }
 """
@@ -1536,13 +1537,13 @@ void fragment() {
 	float glint = exp(-pow((rp.y - (fract(TIME * 0.11) * 2.6 - 0.2)) * 22.0, 2.0));
 	vec3 gc = vec3(0.98, 0.78, 0.38);
 	col = mix(col, gc, gold);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(rough, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = mix(0.35 + sheen * 0.3, 0.7, gold);
 	RIM = sheen * 0.4;
 	RIM_TINT = 0.6;
-	EMISSION = pow(gc, vec3(2.2)) * gold * (0.06 + glint * 0.9) + hglow;
+	EMISSION = pow(max(gc, vec3(0.0)), vec3(2.2)) * gold * (0.06 + glint * 0.9) + hglow;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, NORMAL);
@@ -1625,13 +1626,13 @@ void fragment() {
 		edge = max(edge * (1.0 - hc.a), ed * hc.a);
 	}
 	col = mix(col, gold, edge);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.62, 0.3, edge);
 	METALLIC = edge * 0.4;
 	SPECULAR = 0.4;
-	BACKLIGHT = pow(col, vec3(2.2)) * 0.3;
+	BACKLIGHT = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.3;
 	RIM = 0.25;
 	RIM_TINT = 0.5;
-	EMISSION = pow(gold, vec3(2.2)) * edge * 0.06 + hglow;
+	EMISSION = pow(max(gold, vec3(0.0)), vec3(2.2)) * edge * 0.06 + hglow;
 }
 """

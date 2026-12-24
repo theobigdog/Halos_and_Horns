@@ -880,7 +880,8 @@ void fragment() {
 	METALLIC = metal;
 	vec3 gc = mix(ember_col, hot_col, 0.35 * clamp(glow, 0.0, 1.0));
 	// (a faint warm light from every feather, as if lit from inside; the tips' glow flickering on top)
-	EMISSION = pow(col, vec3(2.2)) * 0.1 + pow(gc, vec3(2.2)) * clamp(glow, 0.0, 1.3) * flick * 1.5;
+	// (never below zero: read off a feather's end, seen edge on, it was, and pow() of that is no number)
+	EMISSION = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.1 + pow(gc, vec3(2.2)) * clamp(glow, 0.0, 1.3) * flick * 1.5;
 	BACKLIGHT = pow(clamp(col, 0.0, 1.0), vec3(2.2)) * 0.35;
 }
 """

@@ -841,7 +841,7 @@ void fragment() {
 	vec2 cl2 = cell2(q * 2.6 + vec2(11.0, 3.0));
 	float fw2 = max(fwidth(cl2.x), 1e-3);
 	float crack2 = 1.0 - smoothstep(0.015, 0.035 + fw2, cl2.x);
-	float facing = abs(dot(NORMAL, VIEW));
+	float facing = min(abs(dot(NORMAL, VIEW)), 1.0);
 	float fr = pow(1.0 - facing, 2.0);
 	float bone = 1.0 - smoothstep(0.0, 0.3, thin);
 	float trail = smoothstep(0.84, 0.99, pv.x);
