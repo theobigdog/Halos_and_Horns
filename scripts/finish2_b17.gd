@@ -568,7 +568,7 @@ const TIERS := [[0.36, 0.28, 13], [0.26, 0.24, 10], [0.17, 0.2, 7]]   # [radius,
 const IVORY_ICE := Color(0.985, 0.965, 0.93)
 const PINK_ICE := Color(0.975, 0.66, 0.75)
 const ROSE_D := Color(0.90, 0.34, 0.49)
-const ROSE_L := Color(0.985, 0.79, 0.83)
+const ROSE_L := Color(0.995, 0.76, 0.80)
 
 
 # Three tiers in rolled fondant on a silver board: shells piped round every foot, a double swag hung in soft curves from
@@ -986,23 +986,27 @@ static func _mixer_head(k: Dictionary) -> void:
 	FK.into(st, Transform3D(Basis(), Vector3(0, 0, 0.16)), func(t: SurfaceTool) -> void: FK.turn(t, [[0.0, 1.1905, CHROME], [0.036, 1.1905], [0.040, 1.1945], [0.040, 1.2045, null, true], [0.070, 1.2055], [0.0755, 1.2095], [0.0765, 1.2185, null, true], [0.0855, 1.2195], [0.0885, 1.2235], [0.0885, 1.242]], 26, 0.2, Callable(), Callable(), 2.1, 2.5))
 
 
-# A cream oval in a bright rim, a whisk raised on it: nobody's name.
+# A cream oval in a bright rim, a little cake on it: nobody's name.
 static func _badge(k: Dictionary, at: Vector3, sx: float) -> void:
 	var st := FK.s(k, "x_ware_metal")
 	var out := Vector3(sx, 0.16, 0.0).normalized()
 	var bas := Basis(Vector3.UP.cross(out).normalized(), out.cross(Vector3.UP.cross(out).normalized()).normalized(), out)
 	var oval := func(f: float, z: float, a: float) -> Vector3: return at + bas * Vector3(cos(a) * 0.052 * f, sin(a) * 0.0305 * f, z)
-	FK.sheet(FK.s(k, "x_ware_enamel"), 1, 20, func(i: int, j: int) -> Array: return [oval.call(1.0 - i, 0.0042, TAU * (j % 20) / 20.0), _a(CREAMY, 1.0), Vector2(j, i)], true, 0.3)
+	FK.sheet(FK.s(k, "x_ware_enamel"), 1, 20, func(i: int, j: int) -> Array: return [oval.call(1.0 - i, 0.0042, TAU * (j % 20) / 20.0), _a(CREAMY, 1.0), Vector2(j, i)], false, 0.3)
 	var rim := range(21).map(func(j: int) -> Vector3: return oval.call(1.0, 0.0022, TAU * j / 20.0))
-	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void:
-		FK.sweep(q, rim, range(21).map(func(_i): return Vector2(0.0038, 0.0062)), CHROME, 5, 0.2, bas.y, false)
-		FK.sweep(q, [at + bas * Vector3(-0.036, 0, 0.005), at + bas * Vector3(-0.012, 0, 0.005), at + bas * Vector3(-0.006, 0, 0.005)], [0.0036, 0.0028, 0.0040], CHROME, 6, 0.2, bas.y)
-		for w: float in [0.0125, 0.0065]:
-			var loop := range(10).map(func(i: int) -> Vector3:
-				var a := lerpf(0.0, TAU, i / 9.0)
-				return at + bas * Vector3(0.0135 - cos(a) * 0.0195, sin(a) * w * (1.0 - 0.32 * cos(a)), 0.0048))
-			FK.sweep(q, loop, range(10).map(func(_i): return 0.0015), CHROME, 4, 0.2, bas.z, false)
-		FK.sweep(q, [at + bas * Vector3(-0.006, 0, 0.0048), at + bas * Vector3(0.033, 0, 0.0048)], [0.0015, 0.0015], CHROME, 4, 0.2, bas.z, false))
+	Ware.as_v(st, Transform3D(), 5.0, func(q: SurfaceTool) -> void: FK.sweep(q, rim, range(21).map(func(_i): return Vector2(0.0038, 0.0062)), CHROME, 5, 0.2, bas.y, false))
+	# the cake on it: a case, a round of frosting, a cherry
+	var red := _a(Color(0.74, 0.16, 0.20), 1.0)
+	for part: Array in [[[Vector2(-0.0115, -0.0185), Vector2(0.0115, -0.0185), Vector2(0.0160, -0.0010), Vector2(-0.0160, -0.0010)], MINT.darkened(0.25)],
+			[[Vector2(-0.0195, 0.0008), Vector2(0.0195, 0.0008), Vector2(0.0165, 0.0085), Vector2(0.0070, 0.0145), Vector2(-0.0070, 0.0145), Vector2(-0.0165, 0.0085)], MINT.darkened(0.25)],
+			[[Vector2(0.0042, 0.0195), Vector2(0.0, 0.0237), Vector2(-0.0042, 0.0195), Vector2(0.0, 0.0153)], red]]:
+		var ring: Array = part[0]
+		for m in range(1, ring.size() - 1):
+			var c := []
+			for v: Vector2 in [ring[0], ring[m], ring[m + 1]]:
+				c.append([at + bas * Vector3(v.x, v.y, 0.0050), _a(part[1], 1.0), v])
+			FK.grp(FK.s(k, "x_ware_enamel"), 0.3)
+			FK.tri(FK.s(k, "x_ware_enamel"), c[0], c[1], c[2], out)
 
 
 # The beater: a flat paddle of cast aluminum, ribs across it, pinned on its shaft.
@@ -1030,7 +1034,7 @@ static func _mixer_beater(k: Dictionary) -> void:
 # ---------------------------------------------------------------- 173: the backs of the bookshelves
 const BACK_OAK := Color(0.585, 0.405, 0.255)
 const NAIL_IRON := Color(0.17, 0.155, 0.145)
-const GILT := Color(0.90, 0.69, 0.30)
+const GILT := Color(1.0, 0.80, 0.40)
 
 
 # bookshelves.gd's pieces from behind: built in that file's own places (before its `shift`), nothing past their outlines.
@@ -1198,12 +1202,13 @@ static func _mitred(st: SurfaceTool, c: Vector3, h: Vector2, prof: Array, col: C
 
 
 # A gilt flower of `n` petals laid on that wall.
-static func _wall_flower(st: SurfaceTool, c: Vector3, r: float, n: int, high: float) -> void:
-	FK.sheet(st, 3, n * 2, func(i: int, j: int) -> Array:
-		var a := TAU * (j % (n * 2)) / (n * 2)
-		var ridge := 1.0 if j % 2 == 0 else 0.0
-		var rr: float = [1.0, 0.62, 0.30, 0.0][i] * r * (1.0 if i > 1 else lerpf(0.72, 1.0, ridge))
-		return [c + Vector3(cos(a) * rr, sin(a) * rr, -high * float([0.05, 0.75, 0.62, 1.0][i]) * (1.0 if i > 1 else lerpf(0.55, 1.0, ridge))), _a(GILT, 0.0 if ridge > 0.5 else 0.6), Vector2(cos(a), sin(a)) * rr], true, 0.3)
+static func _wall_flower(st: SurfaceTool, c: Vector3, r: float, n: int, high: float, per := 3) -> void:
+	FK.sheet(st, 3, n * per, func(i: int, j: int) -> Array:
+		var q := j % per
+		var a := TAU * (j % (n * per)) / (n * per)
+		var full := 0.0 if q == 0 else 1.0   # (0 down between two petals)
+		var rr: float = [1.0, 0.64, 0.26, 0.0][i] * r * (1.0 if i > 1 else lerpf(0.74, 1.0, full))
+		return [c + Vector3(cos(a) * rr, sin(a) * rr, -high * float([0.05, 0.80, 0.50, 1.0][i]) * (1.0 if i > 1 else lerpf(0.45, 1.0, full))), _a(GILT, 0.0 if full > 0.5 else 0.8), Vector2(cos(a), sin(a)) * rr], true, 0.3)
 
 
 # Heaven's: polished marble panels in a gilt frame, a flower at each of its corners and on the bar between them.
@@ -1235,7 +1240,7 @@ static func _back_holy(k: Dictionary, tall: bool) -> void:
 		FK.quad(m, q[0], q[1], q[2], q[3], Vector3.FORWARD)
 		_mitred(g, pc + Vector3(0, 0, -0.0088), fh - Vector2(0.020, 0.020), [[0.0, 0.0, 0.3], [0.0018, 0.0022, 0.0], [0.0042, 0.0022, 0.0], [0.0060, 0.0, 0.3]], GILT, 0.1)
 		if not tall:
-			_wall_flower(g, pc + Vector3(0, 0, -0.0090), 0.052, 10, 0.012)
+			_wall_flower(g, pc + Vector3(0, 0, -0.0090), 0.052, 8, 0.012, 4)
 	# the bar between them
 	var bh := Vector2(inn.x + 0.004, 0.0) if tall else Vector2(0.0, inn.y + 0.004)
 	for e: Array in [[-0.0225, -0.0150, 0.0, 0.0205, 0.2, 0.0], [-0.0150, 0.0, 0.0165, 0.0225, 0.7, 0.0], [0.0, 0.0150, 0.0225, 0.0165, 0.0, 0.7], [0.0150, 0.0225, 0.0205, 0.0, 0.0, 0.2]]:
@@ -1255,10 +1260,10 @@ static func _back_holy(k: Dictionary, tall: bool) -> void:
 				lip.append([c + p + Vector3(0, 0, -float(f[1])), _a(GILT, 0.3), Vector2(bh.x * f[0], f[1])])
 			FK.grp(g, 0.1)
 			FK.quad(g, lip[0], lip[1], lip[2], lip[3], (Vector3(0, 1, 0) if tall else Vector3(1, 0, 0)) * (1.0 if inner < 0.0 else -1.0))
-	_wall_flower(g, c + Vector3(0, 0, -0.0165), 0.058, 12, 0.0085)
+	_wall_flower(g, c + Vector3(0, 0, -0.0165), 0.050, 8, 0.0085)
 	for sx: float in [-1.0, 1.0]:
 		for sy: float in [-1.0, 1.0]:
-			_wall_flower(g, c + Vector3(sx * (h.x - 0.0487), sy * (h.y - 0.0487), -0.0165), 0.0205, 6 if tall else 8, 0.0068)
+			_wall_flower(g, c + Vector3(sx * (h.x - 0.0487), sy * (h.y - 0.0487), -0.0205), 0.0205, 5, 0.0050)
 
 
 # ---------------------------------------------------------------- 174: the dungeon's candles
@@ -1357,7 +1362,7 @@ static func candle(k: Dictionary, xf: Transform3D, r: float, h: float, melted :=
 				FK.sheet(t, 3, 12, func(ii: int, jj: int) -> Array:
 					var c := TAU * (jj % 12) / 12.0
 					var q: float = s * [1.0, 0.93, 0.6, 0.0][ii] * (1.0 + 0.10 * sin(c * 3.0 + i) + 0.06 * sin(c * 2.0 + i * 3.0))
-					return [at + Vector3(cos(c) * q, s * [0.0, 0.17, 0.34, 0.40][ii], sin(c) * q), _a(TALLOW, 0.22 + 0.2 * ii / 3.0), Vector2(c / TAU, 0.05)], true, 2.5))
+					return [at + Vector3(cos(c) * q, s * [0.0, 0.17, 0.34, 0.40][ii], sin(c) * q), _a(TALLOW.darkened(0.05), 0.22 + 0.2 * ii / 3.0), Vector2(c / TAU, 0.05)], true, 2.5))
 	# the wick: braided cotton, charred, its tip burned over
 	var ws := clampf(r / 0.05, 0.9, 1.8)
 	FK.into(FK.s(k, "x_moist"), xf, func(t: SurfaceTool) -> void:
@@ -1366,7 +1371,7 @@ static func candle(k: Dictionary, xf: Transform3D, r: float, h: float, melted :=
 		var cols := []
 		for i in 9:
 			var f := i / 8.0
-			pts.append(Vector3(0.011 * ws * pow(f, 2.2), pool + (0.0385 * f - 0.002 * pow(f, 3.0)) * ws, 0.002 * ws * f))
+			pts.append(Vector3(0.011 * ws * pow(f, 2.2), pool + (0.0465 * f - 0.002 * pow(f, 3.0)) * ws, 0.002 * ws * f))
 			rad.append((0.0042 + 0.0005 * sin(i * 2.6)) * ws * (1.0 - 0.35 * smoothstep(0.7, 1.0, f)))
 			cols.append(Color(0.50, 0.42, 0.31, 0.15).lerp(Color(0.065, 0.055, 0.05, 0.1), smoothstep(0.05, 0.3, f)).lerp(Color(0.26, 0.11, 0.06, 0.1), smoothstep(0.85, 1.0, f)))
 		FK.sweep(t, pts, rad, cols, 8, seed))
@@ -1602,7 +1607,7 @@ static func _leaves(st: SurfaceTool, xf: Transform3D, pa: float, h: float, d: fl
 
 
 # ---------------------------------------------------------------- 176: the table lamp
-const GLAZE := Color(0.235, 0.50, 0.735)
+const GLAZE := Color(0.31, 0.545, 0.745)
 const LINEN := Color(0.945, 0.91, 0.83)
 const LAMP_BRASS := Color(0.86, 0.68, 0.36, 0.9)
 

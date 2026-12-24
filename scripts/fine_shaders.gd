@@ -1881,7 +1881,7 @@ void fragment() {
 			float leaf = h3(vec3(floor(x), 3.0, floor(s17)));
 			float gap = abs(fract(x) - 0.5) * 2.0;
 			float px = fwidth(x);
-			float k1 = 1.0 - smoothstep(0.28, 0.9, px);
+			float k1 = 1.0 - smoothstep(0.16, 0.42, px);
 			// twelve leaves to a gathering, sewn: a wider gap between two of them, and each stands a hair in or out
 			float gx = x / 12.0;
 			float gather = h3(vec3(floor(gx), 9.0, floor(s17)));

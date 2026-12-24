@@ -915,8 +915,8 @@ static func _holy(c: Dictionary) -> void:
 	_box(c, "lacquer", Vector3(0, (H + 0.085) * 0.5, -D * 0.5 + 0.0245), Vector3(W * 2.0 - 0.05, H - 0.086, 0.012), IVORY_D, 0.0)
 	# the entablature: an ivory beam, gilt beads along it, a marble top
 	_box(c, "lacquer", Vector3(0, H + 0.024, 0.0), Vector3(W * 2.0 + 0.03, 0.05, D + 0.014), IVORY, 0.006)
-	for i in 17:
-		k.blob(g, Vector3(-W + 0.02 + (W * 2.0 - 0.04) * i / 16.0, H + 0.024, D * 0.5 + 0.007), Vector3(0.008, 0.008, 0.005), GOLD, 3, 7)
+	for i in 15:
+		k.blob(g, Vector3(-W + 0.02 + (W * 2.0 - 0.04) * i / 14.0, H + 0.024, D * 0.5 + 0.007), Vector3(0.008, 0.008, 0.005), GOLD, 3, 7)
 	_box(c, "marble", Vector3(0, H + 0.06, 0.004), Vector3(W * 2.0 + 0.09, 0.028, D + 0.062), Color(0.97, 0.96, 0.94), 0.009)
 	k.bar(g, Vector3(-W - 0.02, H + 0.0445, D * 0.5 + 0.009), Vector3(W + 0.02, H + 0.0445, D * 0.5 + 0.009), 0.0055, GOLD, 8)
 	if tall:

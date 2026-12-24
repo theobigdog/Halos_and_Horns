@@ -24,6 +24,7 @@ const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const K = preload("res://scripts/kitchen_food.gd")
 const FK = preload("res://scripts/fine_kit.gd")
+const Finish = preload("res://scripts/finish2_b17.gd")
 const FF = preload("res://scripts/fine_food.gd")
 const FW = preload("res://scripts/fine_ware.gd")
 const DF = preload("res://scripts/finish_dungeon_furniture.gd")   # (the furniture, box and trunks since Dec 23)
@@ -97,6 +98,8 @@ static func _in(k: Dictionary, bucket: String, xf: Transform3D, make: Callable) 
 static func _mat(m: String) -> Material:
 	if FK.owns(m):
 		return FK.material(m)
+	if Finish.owns(m):
+		return Finish.material(m)
 	match m.get_slice(":", 0):
 		"wood": return CP._vmat("wood", 0.8)
 		"iron": return RM._paint(Color.WHITE, 0.55, 0.6)
@@ -141,7 +144,7 @@ static func _make(root: Node3D, id: String, build: Callable) -> void:
 			continue
 		var mi := RM._put(root, e[1], _mat(e[0]))
 		mi.name = e[2] if e[2] != "" else "m_" + str(e[0])
-		if FK.owns(str(e[0])):
+		if FK.owns(str(e[0])) or Finish.owns(str(e[0])):
 			FK.dress(mi, e[0])
 		if str(e[0]) == "flame":
 			FlameFX.dress(mi)
@@ -607,12 +610,12 @@ static func _compose(k: Dictionary, name: String) -> void:
 			g_bottle(k, _t(Vector3(0.72, 0.62, -0.66), 0.5, 0.7), "A", "brown")
 			g_box(k, _t(Vector3(0.62, 0, 0.35), 0.1), 0.45, DF.OAK_L, 2)
 			g_plate(k, _t(Vector3(0.62, 0.45, 0.35), 0.0, 0.55))
-		"candle", "candle_lit": k["flames"] = [g_candle(k, here, 0.11, 0.6)]
-		"candle_melted": k["flames"] = [g_candle(k, here, 0.07, 0.42, true)]
-		"candle_thin": g_candle(k, here, 0.066, 0.6)   # (scenery since Dec 20: nothing for E to light)
-		"candle_thin_lit": g_flame(k, g_candle(k, here, 0.066, 0.6), 1.3)
+		"candle", "candle_lit": k["flames"] = [Finish.candle(k, here, 0.11, 0.6)]   # (Dec 23: burned ones)
+		"candle_melted": k["flames"] = [Finish.candle(k, here, 0.07, 0.42, true)]
+		"candle_thin": Finish.candle(k, here, 0.066, 0.6)   # (scenery since Dec 20: nothing for E to light)
+		"candle_thin_lit": g_flame(k, Finish.candle(k, here, 0.066, 0.6), 1.3)
 		"candle_triple":
-			k["flames"] = [g_candle(k, _t(Vector3(-0.09, 0, 0.0)), 0.085, 0.6), g_candle(k, _t(Vector3(0.09, 0, -0.03)), 0.075, 0.44), g_candle(k, _t(Vector3(0.03, 0, 0.08)), 0.06, 0.3, true)]
+			k["flames"] = [Finish.candle(k, _t(Vector3(-0.09, 0, 0.0)), 0.085, 0.6), Finish.candle(k, _t(Vector3(0.09, 0, -0.03)), 0.075, 0.44, false, 4), Finish.candle(k, _t(Vector3(0.03, 0, 0.08)), 0.06, 0.3, true, 4)]
 		"chair": g_chair(k, here)
 		"stool": g_stool(k, here)
 		"chest": g_trunk(k, here, 1.27, 0.97, 1.08, OAK, 2, IRON, "chest_lid")
