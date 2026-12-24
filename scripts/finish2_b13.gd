@@ -557,7 +557,7 @@ static func _lump(b: SW.Bag, c: Vector3, bs: Basis, f: Callable, lat: int, lon: 
 
 
 # A great vessel, cut off at the end of pts: its wall, the cut lip, its inside down to the dark.
-static func _vessel(b: SW.Bag, pts: Array, radii: Array, wall: float, col: Color, n := 18, sub := 3, deep := 0.11) -> void:
+static func _vessel(b: SW.Bag, pts: Array, radii: Array, wall: float, col: Color, n := 18, sub := 3, deep := 0.11, foot := false) -> void:
 	var p := smooth(pts, sub)
 	var r := spread(radii, sub)
 	var m := p.size()
@@ -565,6 +565,9 @@ static func _vessel(b: SW.Bag, pts: Array, radii: Array, wall: float, col: Color
 		r[i] = float(r[i]) * (1.0 + 0.03 * sin(i * 1.7 + float(radii[0]) * 90.0))
 	r[m - 1] = float(r[m - 1]) * 1.045
 	pipe(b, p, r, _c(col, 0.55), n, 0.1, Vector3.RIGHT, false, 1)
+	if foot:   # (where it grows out of the flesh and a little of its underside shows)
+		var f: float = r[0]
+		turned(b, SW._axis(p[0], ((p[0] as Vector3) - p[1]).normalized()), [[f, 0.0, 0.55], [f * 0.8, f * 0.3, 0.55], [0.0, f * 0.42, 0.55]], n, col, 0.1, true)
 	var t: Vector3 = ((p[m - 1] as Vector3) - p[m - 2]).normalized()
 	var ax := SW._axis(p[m - 1], t)
 	var ro: float = r[m - 1]
@@ -610,7 +613,7 @@ static func heart_mesh() -> ArrayMesh:
 	for e: Array in [[Vector3(-0.005, 0.49, 0.03), Vector3(-0.045, 0.605, 0.055), 0.034], [Vector3(0.06, 0.53, -0.015), Vector3(0.055, 0.625, -0.005), 0.027], [Vector3(0.115, 0.52, -0.07), Vector3(0.15, 0.61, -0.085), 0.029]]:
 		var r: float = e[2]
 		_vessel(b, [e[0], (e[0] as Vector3).lerp(e[1], 0.5), e[1]], [r * 1.25, r, r], r * 0.26, art, 12, 2, 0.05)
-	_vessel(b, [Vector3(-0.045, 0.1, 0.17), Vector3(0.02, 0.26, 0.175), Vector3(0.085, 0.365, 0.135), Vector3(0.17, 0.425, 0.07), Vector3(0.255, 0.44, 0.035)], [0.085, 0.077, 0.07, 0.062, 0.058], 0.0125, art.lerp(vein, 0.45), 20, 4, 0.10)
+	_vessel(b, [Vector3(-0.045, 0.1, 0.17), Vector3(0.02, 0.26, 0.175), Vector3(0.085, 0.365, 0.135), Vector3(0.17, 0.425, 0.07), Vector3(0.255, 0.44, 0.035)], [0.085, 0.077, 0.07, 0.062, 0.058], 0.0125, art.lerp(vein, 0.45), 20, 4, 0.10, true)
 	_vessel(b, [Vector3(-0.19, 0.24, -0.03), Vector3(-0.205, 0.38, -0.045), Vector3(-0.2, 0.545, -0.07)], [0.066, 0.056, 0.055], 0.0085, vein, 18, 4, 0.12)
 	_vessel(b, [Vector3(-0.17, 0.11, -0.14), Vector3(-0.215, 0.035, -0.225), Vector3(-0.235, -0.065, -0.29)], [0.066, 0.058, 0.056], 0.0085, vein, 16, 3, 0.09)
 	for e: Array in [[Vector3(0.21, 0.215, -0.13), Vector3(0.345, 0.25, -0.2)], [Vector3(0.2, 0.13, -0.15), Vector3(0.325, 0.12, -0.255)], [Vector3(0.07, 0.215, -0.19), Vector3(-0.01, 0.255, -0.325)], [Vector3(0.09, 0.14, -0.19), Vector3(0.04, 0.115, -0.34)]]:
@@ -896,7 +899,7 @@ static func newel(k: Dictionary, o: Dictionary) -> void:
 		var out := Vector3(cos(a), 0, sin(a))
 		var tg := Vector3(-sin(a), 0, cos(a))
 		for s: float in [-1.0, 1.0]:
-			block(ir, Transform3D(Basis(tg, Vector3.UP, out), out * (r + 0.02) + tg * s * 0.011 + Vector3.UP * y), Vector3.ZERO, Vector3(0.007, 0.046, 0.034), 0.0015, IRON, 0.3)
+			block(ir, Transform3D(Basis(tg, Vector3.UP, -out), out * (r + 0.02) + tg * s * 0.011 + Vector3.UP * y), Vector3.ZERO, Vector3(0.007, 0.046, 0.034), 0.0015, IRON, 0.3)
 		turned(ir, SW._axis(out * (r + 0.023) - tg * 0.028 + Vector3.UP * y, tg), [[0.0, 0.0, 0.0], [0.0085, 0.0, 0.0], [0.0085, 0.008, 0.2], [0.0045, 0.0085, 0.3], [0.0045, 0.05, 0.3], [0.0085, 0.0505, 0.0], [0.0085, 0.0585, 0.2], [0.0, 0.0585, 0.0]], 6, IRON, 0.3)
 
 
@@ -934,7 +937,7 @@ static func lamp_room(b: SW.Bag, o: Dictionary, col: Color) -> void:
 		var xf := Transform3D(Basis(tg, Vector3.UP, tg.cross(Vector3.UP)), out * rad + Vector3.UP * gal)
 		var seed := SW._h(s, 31.0)
 		block(b, xf, Vector3(0, pa * 0.5 + 0.002, 0), Vector3(0.13, pa + 0.004, 0.13), 0.007, _c(col, 0.75), seed, 1, 0.0, 12)   # (its pedestal, in the parapet)
-		block(b, xf, Vector3(0, pa + 0.013, 0), Vector3(0.143, 0.024, 0.143), 0.005, _c(col, 0.6), seed, 0, 0.0, 8)
+		block(b, xf, Vector3(0, pa + 0.013, 0), Vector3(0.143, 0.024, 0.143), 0.005, _c(col, 0.6), seed)
 		for i in 4:
 			var q := Vector3(0.056 * (1 if i % 2 == 0 else -1), pa + 0.025, 0.056 * (1 if i < 2 else -1))
 			turned(b, xf * Transform3D(Basis(Vector3.UP, SW._h(s * 4.0 + i, 32.0)), q), [[0.0098, 0.0, 0.2, 0.8], [0.0092, 0.0065, 0.0, 0.0], [0.0, 0.0095, 0.0, 0.0]], 6, col, seed)
@@ -954,7 +957,7 @@ static func lamp_room(b: SW.Bag, o: Dictionary, col: Color) -> void:
 		if door:
 			var y := float(o["door_h"]) + 0.04
 			block(b, fx, Vector3(0, y, 0), Vector3(hw * 2.0 - 0.09, 0.08, 0.11), 0.006, _c(col, 0.75), seed, 0)
-			block(b, fx, Vector3(0, y + 0.047, 0), Vector3(hw * 2.0 - 0.09, 0.014, 0.128), 0.004, _c(col, 0.5), seed, 0, 0.0, 8)
+			block(b, fx, Vector3(0, y + 0.047, 0), Vector3(hw * 2.0 - 0.09, 0.014, 0.128), 0.004, _c(col, 0.5), seed)
 		else:
 			block(b, fx, Vector3(0, bar, 0), Vector3(hw * 2.0 - 0.12, 0.03, 0.05), 0.006, _c(col, 0.75), seed, 0)
 			block(b, fx, Vector3(0, bar, 0), Vector3(hw * 2.0 - 0.115, 0.05, 0.016), 0.004, _c(col, 0.6), seed, 0)
@@ -1265,7 +1268,7 @@ static func chair_shell(b: SW.Bag, c: Vector3, bc: Vector3, lean: float, col: Co
 					q.append([row[z], out, _c(col, al), Vector2(row[z].x, row[z].z if al > 0.75 else row[z].y)])
 				b.tri(xf, q[0], q[1], q[2], sd)
 	# the seat: one sheet, dished where you sit, turned down all round its edge; a plain underside
-	var xs := [-0.2, -0.186, -0.1, 0.0, 0.1, 0.186, 0.2]
+	var xs := [-0.2, -0.186, 0.0, 0.186, 0.2]
 	var zs := [-0.186, -0.172, -0.06, 0.07, 0.17, 0.188]
 	var top := func(x: float, z: float) -> float:
 		return -0.013 * maxf(1.0 - pow(absf(x) / 0.19, 2.5), 0.0) * maxf(1.0 - pow(absf(z + 0.03) / 0.17, 2.0), 0.0) + 0.004 * smoothstep(0.06, 0.17, z) - 0.010 * smoothstep(0.165, 0.19, z)
@@ -1339,13 +1342,13 @@ static func _round_sec(r: float, n: int) -> Array:
 # A halo lamp's ring: a gilt trough hung open side in, a glowing tube of light lying in it; the rose on the ceiling, an eye on
 # the ring for each of its wires. g: the gilt's bag, l: the light's.
 static func halo_lamp(g: SW.Bag, l: SW.Bag, ceil: Vector3, c: Vector3, r: float, gold: Color) -> void:
-	var n := 32
-	ring(g, c, Vector3.RIGHT, Vector3.BACK, r, [[-0.029, -0.014, -0.35, -1.0], [0.004, -0.0285, 0.1, -1.0], [0.0325, -0.007, 1.0, -0.3], [0.0275, 0.0185, 0.85, 0.6], [0.002, 0.0295, 0.05, 1.0], [-0.029, 0.017, -0.35, 1.0]], n, gold)
+	var n := 26
+	ring(g, c, Vector3.RIGHT, Vector3.BACK, r, [[-0.029, -0.014, -0.35, -1.0], [0.004, -0.0285, 0.2, -1.0], [0.0325, 0.002, 1.0, 0.1], [0.002, 0.0295, 0.15, 1.0], [-0.029, 0.017, -0.35, 1.0]], n, gold)
 	ring(l, c, Vector3.RIGHT, Vector3.BACK, r, [[-0.029, 0.015, -0.4, 1.0], [-0.0455, 0.002, -1.0, 0.0], [-0.029, -0.011, -0.4, -1.0]], n, Color.WHITE)
 	turned(g, Transform3D(Basis(), ceil), [[0.0, -0.036, 0.0], [0.018, -0.031, 0.0], [0.05, -0.024, 0.0], [0.074, -0.008, 0.0], [0.074, 0.0, 0.0]], 12, gold)
 	for i in 3:
 		var a := TAU * i / 3.0 + 0.3
-		turned(g, Transform3D(Basis(), c + Vector3(cos(a) * r, 0.024, sin(a) * r)), [[0.011, 0.0, 0.0], [0.0085, 0.008, 0.0], [0.0, 0.012, 0.0]], 5, gold)
+		turned(g, Transform3D(Basis(), c + Vector3(cos(a) * r, 0.024, sin(a) * r)), [[0.011, 0.0, 0.0], [0.0, 0.013, 0.0]], 4, gold)
 
 
 # A floor cushion cut to a cloud's outline: seven puffs of different sizes round it, plump sides, a cord sewn round its top
@@ -1435,7 +1438,7 @@ static func school(look: int, C, INS, HB) -> Array:
 					var seat: Color = INS.SEATS[(n * 2 + (0 if sx < 0.0 else 1) + look) % INS.SEATS.size()]
 					chair_shell(d, ch, ch + Vector3(0, 0.73, 0.192), atan2(0.055, 0.45), seat, SW._h(n * 2.0 + sx + fi * 31.0, 42.0))
 					if fi == 1:
-						ring(gl, ch + Vector3(0, 1.02, 0.225), Vector3.RIGHT, Vector3.BACK, 0.075, _round_sec(0.0088, 3), 14, gold)
+						ring(gl, ch + Vector3(0, 1.02, 0.225), Vector3.RIGHT, Vector3.BACK, 0.075, _round_sec(0.0088, 3), 12, gold)
 		for e: Array in INS.lamp_spots():
 			halo_lamp(gl, SW._b(k, "halo_glow"), e[0], (e[0] as Vector3) - Vector3(0, e[2], 0), e[1], gold)
 		for i in INS.POUFS.size():

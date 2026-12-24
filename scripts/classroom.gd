@@ -465,9 +465,9 @@ static func dress(root: Node3D, look: int) -> void:
 			st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
 		B13.join(mesh, B13.school(look, load("res://scripts/classroom.gd"), INS, load("res://scripts/hollow_buildings.gd")), material.bind(low))   # (walls, desks, cushions, halo lamps)
-		var moved := []   # (the fliers and the clouds: their shaders place them)
+		var moved := []   # (the fliers and the clouds: their shaders place them; an open book's pages are thinner than the gap it looks for)
 		for s in names.size():
-			if String(names[s]).begins_with("ax_"):
+			if String(names[s]).begins_with("ax_") or names[s] in ["paper", "tex_papers"]:
 				moved.append(s)
 		mesh = B13.settle(mesh, [[F1, -W * 0.5 + T, W * 0.5 - T, -D * 0.5 + T, D * 0.5], [F2, PX, W * 0.5 - T, -D * 0.5 + T, FZ - T],
 				[F2, ST_X[1], PX, -D * 0.5 + T, FZ - T], [F2, -W * 0.5 + T, ST_X[1], -D * 0.5 + T, ST_TOP]], moved)

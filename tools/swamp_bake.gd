@@ -14,11 +14,11 @@ const OUT := "res://assets/swamp/"
 # (Asked for too few, the thinning gives up early and leaves big faces slung right across a hollow: the great stump's solid
 # mesh at 7,000 had a slanted wall you couldn't see across its back door and stairs. Hence STUCK, and these numbers.)
 const TARGET := {
-	"swamp_stump": [38500, 15000, 1500, 14000],
+	"swamp_stump": [31500, 14500, 1500, 14000],
 	"bone_rib": [3600, 1500, 260, 0],
 	"bone_ribcage": [20000, 8000, 1600, 0],
 	"bone_spine": [14000, 6000, 1100, 0],
-	"bone_skull": [34000, 9000, 0, 3200],
+	"bone_skull": [31000, 9000, 0, 3200],
 	"bone_heap": [19000, 8000, 0, 0],
 	"swamp_tree_snag": [6500, 2600, 420, 0],
 	"swamp_tree_split": [7000, 2800, 420, 0],
