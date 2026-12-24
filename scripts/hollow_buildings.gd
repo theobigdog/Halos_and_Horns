@@ -627,7 +627,7 @@ void fragment() {
 				base = vec3(0.19, 0.115, 0.06) * (0.85 + 0.3 * h21(vec2(rowb, 5.0))) * wgb.x;
 				base = mix(base, base * 0.3, gapb * 0.8);
 				rough = 0.85;
-				height = -gapb * 0.004;
+				height = -gapb * 0.004 * (1.0 - smoothstep(0.003, 0.012, max(fwidth(uv.x), fwidth(uv.y))));
 			} else {
 			vec2 cell = vec2(0.36, 0.3);
 			vec2 b = uv / cell;
@@ -735,15 +735,20 @@ void fragment() {
 		} else if (mode == 16) {
 			// white marble, polished (the altar): soft grey clouds, grey veins and a few fine gold ones
 			vec2 w = uv;
+			float pw = max(fwidth(uv.x), fwidth(uv.y));   // (how much stone one pixel spans: a vein thinner than that fades out)
+			float near = 1.0 - smoothstep(0.003, 0.014, pw);
 			float v1 = 1.0 - smoothstep(0.0, 0.07, abs(vn(w * 3.1 + vn(w * 7.0) * 1.3) - 0.5));
-			float v2 = 1.0 - smoothstep(0.0, 0.03, abs(vn(w * 8.0 + 17.0 + vn(w * 19.0) * 0.9) - 0.5));
-			float v3 = (1.0 - smoothstep(0.0, 0.018, abs(vn(w * 5.0 + 41.0 + vn(w * 23.0) * 0.5) - 0.5))) * smoothstep(0.5, 0.7, vn(w * 1.7 + 9.0));
+			// (the veins come and go along their way: whole ones closed into rings, like the lines on a map)
+			float come = vn(w * 1.3 + 23.0);
+			v1 = mix(v1 * (0.3 + 0.7 * smoothstep(0.3, 0.6, come)), 0.15, smoothstep(0.02, 0.07, pw));
+			float v2 = (1.0 - smoothstep(0.0, 0.05, abs(vn(w * 8.0 + 17.0 + vn(w * 19.0) * 0.9) - 0.5))) * near * smoothstep(0.62, 0.3, come);
+			float v3 = (1.0 - smoothstep(0.0, 0.018, abs(vn(w * 5.0 + 41.0 + vn(w * 23.0) * 0.5) - 0.5))) * smoothstep(0.5, 0.7, vn(w * 1.7 + 9.0)) * near;
 			base *= 0.9 + 0.12 * vn(w * 2.0) + 0.04 * vn(w * 30.0);
 			base = mix(base, base * vec3(0.55, 0.57, 0.66), v1 * 0.7);
 			base = mix(base, base * vec3(0.72, 0.72, 0.78), v2 * 0.45);
 			base = mix(base, base * vec3(0.95, 0.72, 0.36), v3 * 0.7);
 			rough = 0.16 + 0.1 * n;
-			height = -(v1 * 0.0006 + v3 * 0.0004);
+			height = -(v1 * 0.0006 + v3 * 0.0004) * (1.0 - smoothstep(0.002, 0.008, pw));
 		} else if (mode == 17) {
 			// the altar's frontal (Ted, Nov 29: "something angelic and beautiful"): midnight-blue velvet
 			// sewn with stars, a border of gold braid, and in the middle a pair of white wings spread either
@@ -1229,14 +1234,17 @@ void fragment() {
 	SPECULAR = 0.3;
 	METALLIC = metal;
 	EMISSION = emit;
-	if (detail && height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	if (detail) {
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad);
+		vec3 bent = abs(det) * NORMAL - grad;
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """
@@ -1783,6 +1791,7 @@ class Bld:
 	var shapes: Array = []
 	var grain := Vector3.ZERO   # TIMBER: the way the wood grain runs (set while a beam is drawn)
 	var grain_off := Vector2.ZERO   # ...and where in the grain this beam starts (so no two look alike)
+	var _walling := false   # (a wall is being drawn: its pieces' grain has to run on from one to the next)
 	var lo := Vector3(INF, INF, INF)
 	var hi := Vector3(-INF, -INF, -INF)
 	# For the flicker check (coplanar_faces): every triangle drawn, with which face it belongs to.
@@ -1847,6 +1856,11 @@ class Bld:
 	# A box (centre, full size), optionally rotated; collide adds a BoxShape3D.
 	func box(m: int, c: Vector3, s: Vector3, col: Color, collide := true, bas := Basis()) -> void:
 		var auto_grain := (m == TIMBER or m == MusicStore.PAINT) and grain == Vector3.ZERO
+		# (the clean paint's grain went level across everything: over the shops' upright window boards and posts, and
+		# across shelves and sills that run front to back. Its boards and posts get theirs along them; its walls, in
+		# pieces round their openings, and everything that lies left to right were right already)
+		if m == MusicStore.PAINT_CLEAN and not _walling and grain == Vector3.ZERO:
+			auto_grain = s.y > maxf(s.x, s.z) or (s.z > maxf(s.x, s.y) and maxf(s.x, s.y) < 0.6)
 		if auto_grain:   # (the grain runs along the longest side, from a spot in it of this piece's own)
 			var k := 0 if s.x >= s.y and s.x >= s.z else (1 if s.y >= s.z else 2)
 			grain = (bas.x if k == 0 else (bas.y if k == 1 else bas.z)).normalized()
@@ -1912,6 +1926,7 @@ class Bld:
 		var sorted := ops.duplicate()
 		sorted.sort_custom(func(p, q): return p["u"] < q["u"])
 		var cur := a0
+		_walling = true
 		for op in sorted:
 			var u0: float = op["u"] - op["w"] * 0.5
 			var u1: float = op["u"] + op["w"] * 0.5
@@ -1932,6 +1947,7 @@ class Bld:
 					wl(m, axis, c, op["u"] + ext, u1, ya, yb, th, col, collide)
 			cur = u1
 		wl(m, axis, c, cur, a1, y0, y1, th, col, collide)
+		_walling = false
 
 	# Trim around openings: jambs, lintel, sills, shutters, arch stones.
 	func frames(axis: int, c: float, out: float, th: float, ops: Array, trim: Color, shut = null, mat := TRIM) -> void:

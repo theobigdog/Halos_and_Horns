@@ -194,14 +194,17 @@ void fragment() {
 	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) * (mode == 5 ? 2.4 : 1.6);
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
 	SPECULAR = spec;
-	if (height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	{
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad);
+		vec3 bent = abs(det) * NORMAL - grad;
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """

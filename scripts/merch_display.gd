@@ -489,7 +489,9 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	if (detail && height != 0.0) {
+	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
+	// the edge of every line, which broke up into dashes)
+	if (detail) {
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		float hx = dFdx(height);
@@ -497,7 +499,8 @@ void fragment() {
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
-		NORMAL = normalize(abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2));
+		vec3 bent = abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2);
+		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
 }
 """
