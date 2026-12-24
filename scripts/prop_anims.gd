@@ -162,7 +162,8 @@ static func _build() -> Dictionary:
 			t[id] = {"kind": ToolProps.act(id)}
 	for id: String in MedievalProps.SPECS:   # (Dec 21)
 		t[id] = {"kind": MedievalProps.act(id), "on": true}   # ("on": the candle stand is lit to begin with)
-	t[Outhouse.PROP] = {"kind": "o_peek"}   # (Dec 21: the door opens, a demon peeks out, the door slams)
+	for p: Array in Outhouse.PROPS:
+		t[p[0]] = {"kind": "o_peek"}   # (Dec 21: the door opens, a demon peeks out, the door slams)
 	for id: String in SportsProps.SPECS:   # (Dec 21: the basketball bounces, the bikes ring and honk)
 		if SportsProps.act(id) != "":
 			t[id] = {"kind": SportsProps.act(id)}
