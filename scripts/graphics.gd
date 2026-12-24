@@ -334,7 +334,8 @@ const HELL_LOOK := {"top": Color(0.1, 0.02, 0.018), "mid": Color(0.4, 0.07, 0.03
 		"sun": Color(1.0, 0.8, 0.68)}   # (the sun stays near white: demons and dark props keep their own colours)
 # ...and the "Lava swamp" scenery (lava_swamp.gd, Dec 22) its own: smoke-brown overhead, a sullen red glow low down.
 const SWAMP_LOOK := {"top": Color(0.055, 0.042, 0.04), "mid": Color(0.15, 0.07, 0.052), "horizon": Color(0.58, 0.17, 0.075),
-		"ground": Color(0.14, 0.05, 0.03), "cloud": Color(0.05, 0.036, 0.034), "fog": Color(0.36, 0.125, 0.075), "sun": Color(1.0, 0.88, 0.8)}
+		"ground": Color(0.14, 0.05, 0.03), "cloud": Color(0.05, 0.036, 0.034), "fog": Color(0.36, 0.125, 0.075), "sun": Color(1.0, 0.88, 0.8),
+		"fill": Color(0.96, 0.68, 0.58)}   # (the fill light: the glow off the lava, in place of its lavender, which turned the trees and bones violet)
 var hell_look := HELL_LOOK
 
 
@@ -496,7 +497,7 @@ func _apply_look(t: Dictionary) -> void:
 	sun.light_color = t["sun_color"]
 	sun.light_energy = t["sun_energy"] * w["sun"]
 	fill.light_energy = t["fill"]
-	fill.light_color = ASH_FILL if scenery_ash else Color(0.6, 0.55, 1.0)
+	fill.light_color = ASH_FILL if scenery_ash else hell_look.get("fill", Color(0.6, 0.55, 1.0)) if scenery_hell else Color(0.6, 0.55, 1.0)
 	fill.light_specular = 0.0 if snowed and weather == "snow" else 1.0   # (it stood in a pond's ice like a beam)
 	env.volumetric_fog_albedo = ASH_MIST if scenery_ash else Color(1.0, 0.85, 0.85)
 	sky_mat.set_shader_parameter("overcast_tint", ASH_TINT if scenery_ash else Vector3(0.92, 0.92, 1.0))

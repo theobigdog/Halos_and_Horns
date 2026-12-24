@@ -1,14 +1,14 @@
-# The lava swamp's starter map (tools/swamp_starter.gd), drawn by the real game (its own sky, weather and graphics settings) in a
-# SubViewport at 1600 x 900. Run hidden:
+# The built-in Lava Swamp, drawn by the real game (its own sky, weather and graphics settings) in a SubViewport at 1600 x 900. Run hidden:
 #   tools\render_hidden.ps1 -s res://tools/swamp_map_view.gd '--' '--shots=front,above:low,stump_in' --out=swamp
 #   a shot takes changes after it: front:night, front:fog, front:low.  --map=res://... another map;  --backdrop=hellscape
+#   --at="name|eye x,y,z|looks at x,y,z|field of view;..."   shots of your own, to go in --shots like the others
 #   --cost  what the whole view costs the graphics card with each backdrop instead (ms a frame, Low and High)
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
-const MAP := "res://.ted_notes/running/lava_swamp_starter.json"
+const MAP := "res://maps/lava_swamp.json"
 # name: [the eye, what it looks at, field of view]
-const SHOTS := {
+static var SHOTS := {
 	"front": [Vector3(-3.0, 1.75, 35.0), Vector3(0.6, 4.6, 0), 72.0],
 	"left": [Vector3(-34.0, 2.1, -0.5), Vector3(0, 4.0, -2.0), 72.0],
 	"right": [Vector3(35.0, 2.6, -10.5), Vector3(0, 3.6, 1), 75.0],
@@ -33,6 +33,11 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	for a: String in str(args.get("at", "")).split(";", false):
+		var b := a.split("|")
+		var e := b[1].split_floats(",")
+		var t := b[2].split_floats(",")
+		SHOTS[b[0]] = [Vector3(e[0], e[1], e[2]), Vector3(t[0], t[1], t[2]), float(b[3])]
 	_go.call_deferred()
 
 
@@ -90,9 +95,10 @@ func _shot(s: String, m: Dictionary) -> void:
 	cam.fov = SHOTS[mods[0]][2]
 	cam.position = SHOTS[mods[0]][0]
 	cam.look_at(SHOTS[mods[0]][1])
-	for f in 40:   # (the haze takes the fog's colour twice a second)
+	await create_timer(0.8, true, false, true).timeout   # (the haze takes the fog's colour twice a second)
+	for f in 12:
 		await process_frame
-	var path := "res://tools/previews/%s_%s.png" % [str(args.get("out", "swamp")), s.replace(":", "_")]
+	var path := "%s_%s.png" % [str(args.get("out", "swamp")) if args.has("out") and str(args["out"]).contains("/") else "res://tools/previews/" + str(args.get("out", "swamp")), s.replace(":", "_")]
 	vp.get_texture().get_image().save_png(path)
 	print("saved %s" % path)
 
