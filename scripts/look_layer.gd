@@ -1,7 +1,7 @@
 # What a look lays ON a piece (Models.LOOK_NAMES): the moss of "Mossy", the soot of "Charred", the snow, rime and ice of
 # "Icy", the splats of "Bloodstained"; and how "Clean" reaches the dirt a piece's own shader draws.
 #
-# Why this file (Ted, Dec 24: "the looks that do nothing"): the shared overlay (Models.GRIME_SHADER) can only multiply, so
+# Why this file (Dec 24, the looks that did nothing): the shared overlay (Models.GRIME_SHADER) can only multiply, so
 # it could darken a piece and never lighten it (no frost), red times green came out black (no blood on blue, green or
 # dark things), and moss was a green tint with every joint showing through. And no look ever reached a piece's own
 # material, so Clean kept the moss, cracks and stains those shaders draw. Now:
