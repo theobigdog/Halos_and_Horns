@@ -48,7 +48,7 @@ const CLIPS := {
 	"fly": {"when": "hold it",
 		"lines": ["Hold the key, and rise on pure Hatred.", "Let go, and you fall. Don't worry, it never hurts."]},
 	"minion": {"when": "hold it to steer",
-		"lines": ["Make a copy of yourself, and let the angels chase it.", "Hold the key, and it walks where you look."]},
+		"lines": ["Send out a decoy, and let the angels chase it.", "Hold the key, and it walks where you look."]},
 	"teleport": {"lines": ["Look at a spot, press the key, and you're there.", "It eats most of your Hatred, but what a view."]},
 	"fire": {"lines": ["Throw a ball of hellfire, and watch it spread.", "Angels in the flames stumble about, half blind."]},
 	"fear": {"lines": ["Let out a hellish shriek.", "Angels nearby lose their heads, and run."]},
