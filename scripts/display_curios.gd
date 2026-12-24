@@ -7,7 +7,7 @@ extends RefCounted
 const FK = preload("res://scripts/fine_kit.gd")
 const DG = preload("res://scripts/display_goods.gd")
 
-const GOLD := 0       # alpha tenths: 0 plain, 1 a ring of runes, 2 rope, 3 rays, 4 scales, 5 a horned seal (_etch in the shader)
+const GOLD := 0       # alpha tenths: 0 plain, 1 a ring of flames, 2 rope, 3 rays, 4 scales, 5 a horned seal (_etch in the shader)
 const SILVER := 1     # the same
 const IRON := 2       # forged, rubbed bright on its edges
 const GEM := 3        # flat facets; the color deep inside
@@ -27,22 +27,20 @@ const CODE := """
 shader_type spatial;
 render_mode diffuse_burley;
 COMMON
-float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
-// a carved sign in a cell 0..1: a stem and two strokes, every number its own
-float rune(vec2 p, float id) {
-	vec3 h = fract(sin(id * vec3(12.98, 78.23, 37.72) + 1.7) * vec3(437.5, 143.7, 921.3));
-	float x = 0.34 + 0.32 * h.x;
-	float d = seg(p, vec2(x, 0.1), vec2(x, 0.9));
-	d = min(d, seg(p, vec2(x, 0.25 + 0.5 * h.y), vec2(h.z > 0.5 ? 0.88 : 0.12, 0.15 + 0.7 * h.x)));
-	return min(d, seg(p, vec2(0.18, 0.45 + 0.4 * h.z), vec2(0.82, 0.2 + 0.5 * h.y)));
+// a carved ornament in a cell 0..1: a little flame, or a dot between two (never strokes: those would read as letters or runes)
+float flick(vec2 p, float id) {
+	if (mod(id, 2.0) > 0.5) { return length(p - vec2(0.5, 0.42)) - 0.07; }
+	float y = clamp((p.y - 0.12) / 0.76, 0.0, 1.0);
+	float d = abs(p.x - 0.5 - 0.1 * sin(y * 5.0) * y) - 0.27 * sin(3.14159 * pow(y, 0.55));
+	return max(d, abs(p.y - 0.5) - 0.38) + 0.07;
 }
 // how deep the carving is at q (0..1), for a substance and its pattern
 float etch(vec2 q, int s, int k, float seed, float px) {
 	if (s <= 1) {
-		if (k == 1) {   // runes round a medal (q: how far out, once round), a line either side
+		if (k == 1) {   // flames and dots round a medal (q: how far out, once round), a line either side
 			float cells = 14.0;
 			float u = q.y * cells;
-			float d = rune(vec2(fract(u) * 1.25 - 0.125, (q.x - 0.63) / 0.2), floor(u) + floor(seed));
+			float d = flick(vec2(fract(u) * 1.25 - 0.125, (q.x - 0.63) / 0.2), floor(u));
 			float r = smoothstep(0.1 + px * 3.0, 0.045, d) * step(0.6, q.x) * step(q.x, 0.86);
 			return max(r, smoothstep(0.012 + px, 0.004, min(abs(q.x - 0.59), abs(q.x - 0.87))));
 		}
@@ -53,19 +51,17 @@ float etch(vec2 q, int s, int k, float seed, float px) {
 			vec2 f = vec2(fract(m.x), fract(m.y) - 0.5);
 			return smoothstep(0.34, 0.5, length(vec2(f.x - 0.42, f.y) * vec2(0.8, 1.0)));
 		}
-		if (k == 5) {   // a horned seal: a ring, two horns, a stroke
+		if (k == 5) {   // a horned seal: a ring, two horns over it
 			vec2 p = vec2(abs(q.x), q.y);
 			float d = abs(length(p - vec2(0.0, -0.12)) - 0.3);
 			d = min(d, abs(length(p - vec2(0.16, 0.42)) - 0.3) + step(p.x, 0.2) * 0.4 + step(p.y, 0.24) * 0.4);
-			d = min(d, seg(p, vec2(0.0, -0.42), vec2(0.0, -0.8)));
-			d = min(d, seg(p, vec2(0.0, -0.62), vec2(0.17, -0.62)));
 			return smoothstep(0.085 + px, 0.03, d);
 		}
 		return 0.0;
 	}
-	if (s == 5) {   // runes down the middle, a line along each side
+	if (s == 5) {   // flames and dots down the middle, a line along each side
 		float u = q.x / 0.019;
-		float d = rune(vec2(fract(u) * 1.3 - 0.15, (q.y + 0.3) / 0.6), floor(u) + floor(seed));
+		float d = flick(vec2((q.y + 0.3) / 0.6, fract(u)), floor(u));
 		float r = smoothstep(0.1 + px * 3.0, 0.04, d) * step(abs(q.y), 0.3);
 		return max(r, 0.8 * smoothstep(0.045 + px, 0.015, abs(abs(q.y) - 0.45)));
 	}
@@ -447,7 +443,7 @@ static func dagger(st: SurfaceTool, xf0: Transform3D, len := 0.55) -> void:
 			q.append(Vector3(0.184 + 0.04 * pow(t, 2.2), 0.004 * t, e * (0.002 + 0.066 * sin(t * 1.35))))
 			qr.append(lerpf(0.0098, 0.0012, pow(t, 1.4)))
 		tube(st, xf, GOLD + 0.45, q, qr, _a(GILT, 0.2), 7, Vector3.UP, true, 0.55)
-	# the blade: a raised ridge, hollow either side, sharp edges, one long curve; the runes run down its middle
+	# the blade: a raised ridge, hollow either side, sharp edges, one long curve; carved flames run down its middle
 	var N := 11
 	var half := func(t: float) -> float: return 0.0195 * (1.0 - 0.28 * sin(t * PI * 0.9)) * pow(maxf(1.0 - pow(t, 3.2), 0.0), 0.75)
 	var bend := func(t: float) -> float: return 0.009 * sin(t * PI * 1.15) - 0.004 * t
