@@ -25,6 +25,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 const IN = preload("res://scripts/halo_cafe_inside.gd")
 const LET = preload("res://scripts/halo_cafe_lettering.gd")
 const SR = preload("res://scripts/shop_roofs.gd")
@@ -236,9 +237,8 @@ static func _inside_shell(b, HB, look: int, op: Dictionary, dd: Array) -> void:
 	var iw := W - T * 2.0
 	var id := D - T * 2.0
 	b.shell(c["in_m"], iw + 0.012, id + 0.012, FLOOR + 0.01, CEIL - 0.004, K.bands(op, 0.06, dd, -1, DK, 1), c["inner"], c["trim"], null, false, 0.012, false)
-	b.shell(MS.PAINT_CLEAN, iw + 0.03, id + 0.03, FLOOR + 0.02, 0.99, K.bands(op, 0.12, dd, -1, DK, 2), c["wains"], c["wains"], null, false, 0.033, false)
-	b.shell(MS.PAINT_CLEAN, iw + 0.045, id + 0.045, 0.965, 1.025, K.bands(op, 0.18, dd, -1, DK, 4, 0.14, 0.965), c["rail"], c["rail"], null, false, 0.0775, false)
-	b.shell(MS.PAINT_CLEAN, iw + 0.05, id + 0.05, FLOOR - 0.01, FLOOR + 0.12, K.bands(op, 0.14, dd, -1, DK, 3), c["skirt"], c["skirt"], null, false, 0.065, false)
+	# (behind the wainscot's boards: they, their rail and their skirting are dress()'s, Dec 23)
+	b.shell(MS.PAINT_CLEAN, iw + 0.03, id + 0.03, FLOOR + 0.02, 0.99, K.bands(op, 0.12, dd, -1, DK, 2), Color(c["wains"]).darkened(0.5), c["wains"], null, false, 0.013, false)
 	b.shell(MS.PAINT_CLEAN, iw + 0.04, id + 0.04, CEIL - 0.12, CEIL - 0.01, {}, c["rail"], c["rail"], null, false, 0.045, false)
 
 
@@ -281,12 +281,18 @@ static func dress(root: Node3D, look: int) -> void:
 		_back_plate(k, look, c)
 		_roof_vent(k)
 		IN.dress(k, look, c)
+		var op := ops(HB)
+		var dd := doors(look)
+		F10.wainscot(F10.bags(k), IN.WALL_X - 0.003, IN.WALL_Z - 0.003, [FLOOR, FLOOR + 0.12, 0.965, 1.025],
+				[K.bands(op, 0.12, dd, -1, DK, 2), K.bands(op, 0.18, dd, -1, DK, 4, 0.14, 0.965), K.bands(op, 0.14, dd, -1, DK, 3)], c["wains"], c["rail"], c["skirt"])
+		F10.take_clouds(k, "halo_cafe%d" % look)
 		_cache[look] = commit(k)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	F10.hang_clouds(mi, "halo_cafe%d" % look)
 	for at: Vector3 in IN.LIGHTS:
 		K.light(root, at, c["light"], 0.6, 5.5)
 
@@ -300,6 +306,9 @@ static func commit(k: Dictionary) -> ArrayMesh:
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
+		if m == F10.BAGS:   # (finish2_b10.gd's own: normals and materials of theirs)
+			F10.put(mesh, k[m])
+			continue
 		var st: SurfaceTool = k[m]
 		if m in UV_BUCKETS:
 			st.commit(mesh)   # (normals and UVs set as drawn)

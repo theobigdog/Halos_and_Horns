@@ -31,6 +31,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 const IN = preload("res://scripts/computer_shop_inside.gd")
 const SR = preload("res://scripts/shop_roofs.gd")
 
@@ -207,12 +208,14 @@ static func dress(root: Node3D, look: int) -> void:
 			_: _outside_plain(k, c)
 		_roof_kit(k, look, c)
 		IN.dress(k, look, c)
+		F10.take_clouds(k, "computer_shop%d" % look)
 		_cache[look] = commit(k)
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
 	mi.mesh = _cache[look]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	F10.hang_clouds(mi, "computer_shop%d" % look)
 	var warm: Color = [Color(1.0, 0.96, 0.88), Color(1.0, 0.62, 0.42), Color(0.95, 0.97, 1.0), Color(1.0, 0.92, 0.8)][look]
 	K.light(root, Vector3(-2.0, 3.25, 0.9), warm, 0.7, 6.0)
 	K.light(root, Vector3(2.0, 3.25, 0.6), warm, 0.65, 6.0)
@@ -227,6 +230,9 @@ static func commit(k: Dictionary) -> ArrayMesh:
 	var names: Array = k.keys()
 	names.sort()
 	for m: String in names:
+		if m == F10.BAGS:   # (finish2_b10.gd's own: normals and materials of theirs)
+			F10.put(mesh, k[m])
+			continue
 		var st: SurfaceTool = k[m]
 		if m == "cs_screen" or m == "cs_flame" or m == "cs_solar":
 			st.commit(mesh)   # (normals and UVs set as drawn)

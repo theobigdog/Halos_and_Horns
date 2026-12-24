@@ -1830,6 +1830,45 @@ void fragment() {
 		}
 		hh += fine * 0.00006;
 		spec = 0.5;
+	if (mode == 140) {                     // moulded fiberglass (u, v metres; alpha 1 the shell, 0 its rubbed edge): chopped strands under the gloss
+		float st = 0.0;
+		for (int i = 0; i < 4; i++) {
+			float a = float(i) * 0.83 + 0.3 * sd;
+			vec2 q = vec2(u * cos(a) + v * sin(a), v * cos(a) - u * sin(a));
+			q += (n3(vec3(q * 9.0, a)) - 0.5) * 0.02;
+			st = max(st, smoothstep(0.66, 0.8, n3(vec3(q.x * 42.0, q.y * 620.0, a * 9.0))));
+		}
+		st *= seen(620.0, w);
+		float big = fb(lp * 7.0 + sd);
+		float scuff = smoothstep(0.62, 0.8, n3(vec3(u * 14.0, v * 120.0, sd)) * 0.6 + big * 0.5) * 0.6;
+		col *= 0.92 + 0.13 * big;
+		col = mix(col, col * 1.22 + 0.035, st * 0.42);
+		col = mix(col, col * 1.12 + 0.03, scuff * 0.3);
+		float rub = smoothstep(0.35, 0.9, (1.0 - al) + 0.6 * (n3(lp * 70.0 + sd) - 0.5));
+		col = mix(col, mix(col, vec3(0.78, 0.7, 0.58), 0.55), rub * 0.6);
+		col *= mix(1.0, room(rv, 0.12), 0.3 * (1.0 - rub));
+		col += vec3(0.95, 0.97, 1.0) * fres * 0.1;
+		rough = 0.2 + 0.18 * scuff + 0.35 * rub + 0.06 * st;
+		spec = 0.55;
+		glow = COLOR.rgb * 0.035;
+		hh = st * 0.00012 + big * 0.0006;
+	} else if (mode == 141) {              // horn (u metres along it, v round it; alpha 0 the root, 1 the tip): growth ridges that die out toward a polished tip
+		float up = 1.0 - smoothstep(0.3, 0.75, al);
+		float wob = n3(vec3(v * 30.0, u * 9.0, sd)) * 1.3 + 0.8 * n3(vec3(v * 9.0, u * 24.0, sd + 5.0));
+		float rg = 0.5 + 0.5 * sin(u * 330.0 * (1.0 + 0.25 * al) + wob * 2.6);
+		float rs = seen(60.0, w);
+		rg = mix(0.5, rg, rs);
+		float fib = n3(vec3(u * 14.0, v * 520.0, sd)) * seen(520.0, w) + 0.5 * (1.0 - seen(520.0, w));
+		float big = fb(lp * 16.0 + sd);
+		col *= 0.86 + 0.16 * big + 0.12 * (fib - 0.5);
+		col = mix(col, col * vec3(0.5, 0.42, 0.36), (1.0 - rg) * 0.55 * up);
+		col = mix(col, col * 1.14 + 0.02, smoothstep(0.7, 1.0, rg) * 0.35 * up);
+		col *= mix(1.0, room(rv, 0.2), 0.24 + 0.16 * al);
+		col += vec3(1.0, 0.94, 0.85) * fres * 0.1;
+		rough = mix(0.46, 0.24, al) + 0.1 * (fib - 0.5);
+		spec = 0.5;
+		glow = COLOR.rgb * (0.03 + 0.05 * al);
+		hh = rg * 0.0016 * up + fib * 0.00012;
 	}
 	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));

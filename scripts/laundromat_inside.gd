@@ -16,6 +16,7 @@ const MS = preload("res://scripts/music_store.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
+const F10 = preload("res://scripts/finish2_b10.gd")
 
 const FLOOR := 0.15
 const CEIL := 3.55
@@ -73,7 +74,7 @@ static func body_col(c: Dictionary, i: int) -> Color:
 # ---------------------------------------------------------------- the boxes
 
 # The machines' and fittings' bodies: [corner, corner, colour, kind] ("solid": drawn in smooth enamel in the dressing
-# and bumped into as a box; "kick": looks only, a plinth set back under a cabinet). Shared by build() and dress().
+# and bumped into as a box; "own": the box only, drawn by finish2_b10.gd; "kick": looks only, a plinth set back under a cabinet). Shared by build() and dress().
 static func bodies(look: int, c: Dictionary) -> Array:
 	var out := []
 	for i in LEFT_N:   # the left row of washers
@@ -100,20 +101,20 @@ static func bodies(look: int, c: Dictionary) -> Array:
 	var cz0: float = COUNTER[1]
 	var cz1: float = COUNTER[2]
 	var ct: float = COUNTER[3]
-	out.append([Vector3(cx + 0.04, FLOOR + 0.1, cz0 + 0.02), Vector3(XI, ct - 0.047, cz1 - 0.02), c["fix"], "solid"])
+	out.append([Vector3(cx + 0.04, FLOOR + 0.1, cz0 + 0.02), Vector3(XI, ct - 0.047, cz1 - 0.02), c["fix"], "own"])
 	out.append([Vector3(cx + 0.1, FLOOR + 0.002, cz0 + 0.06), Vector3(XI - 0.02, FLOOR + 0.098, cz1 - 0.06), Color(c["fix"]).darkened(0.4), "kick"])
 	# the change machine, the lost souls bin and its lid
-	out.append([Vector3(-XI, FLOOR, CHANGE[1]), Vector3(CHANGE[0], CHANGE[3], CHANGE[2]), Color(c["panel"]).lerp(Color(0.5, 0.5, 0.52), 0.35), "solid"])
+	out.append([Vector3(-XI, FLOOR, CHANGE[1]), Vector3(CHANGE[0], CHANGE[3], CHANGE[2]), Color(c["panel"]).lerp(Color(0.5, 0.5, 0.52), 0.35), "own"])
 	var bin_col: Color = c["accent"] if look != 3 else Color("#f3efe7")
-	out.append([Vector3(-XI, FLOOR, BIN[1]), Vector3(BIN[0], BIN[3], BIN[2]), bin_col, "solid"])
+	out.append([Vector3(-XI, FLOOR, BIN[1]), Vector3(BIN[0], BIN[3], BIN[2]), bin_col, "own"])
 	out.append([Vector3(-XI, float(BIN[3]) + 0.001, float(BIN[1]) - 0.03), Vector3(float(BIN[0]) + 0.03, float(BIN[3]) + 0.05, float(BIN[2]) + 0.03),
-			(Color(c["accent"]) if look != 3 else Color("#c9a24a")).darkened(0.25), "solid"])
+			(Color(c["accent"]) if look != 3 else Color("#c9a24a")).darkened(0.25), "own"])
 	return out
 
 
 static func build(b, look: int, HB, c: Dictionary) -> void:
 	for bd: Array in bodies(look, c):
-		if bd[3] == "solid":
+		if bd[3] != "kick":
 			b.solid(bd[0], bd[1])
 	# the bare tops: the island's folding top, the folding counter's
 	var iz0 := ISLE_Z0 - PITCH * 0.5
@@ -136,6 +137,8 @@ static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1666 + look
 	for bd: Array in bodies(look, c):   # (the machines' and fittings' bodies: smooth enamel)
+		if bd[3] == "own":
+			continue
 		var p0: Vector3 = bd[0]
 		var p1: Vector3 = bd[1]
 		P.hbox(K.s(k, "gloss" if bd[3] == "solid" else "paint"), (p0 + p1) * 0.5, p1 - p0, bd[2])
@@ -149,6 +152,8 @@ static func dress(k: Dictionary, look: int, c: Dictionary) -> void:
 	for i in DRY_N:
 		_dryer(k, look, c, Vector3(XI - DRY_D, FLOOR, DRY_Z0 + i * PITCH), Vector3.LEFT, i, rng.randf(), rng.randf())
 	_bulkhead(k, look, c)
+	F10.fold_counter(F10.bags(k), float(COUNTER[0]) + 0.04, XI - float(COUNTER[0]) - 0.04, float(COUNTER[1]) + 0.02, float(COUNTER[2]) - 0.02, FLOOR + 0.1, float(COUNTER[3]) - 0.047, 0.047, c["fix"],
+			[Color("#5c1c14"), c["body2"], Color("#433d55"), Color("#c6dcee")][look], Color(0.72, 0.73, 0.75) if look != 3 else Color("#d8b65e"))
 	_change(k, look, c)
 	_bin(k, look, c)
 	_seats(k, look, c)
@@ -228,7 +233,7 @@ static func _bulkhead(k: Dictionary, look: int, c: Dictionary) -> void:
 	CS().text(st, BULK_WORDS[look], Transform3D(bas, Vector3(x, 2.13, z)), 0.15, 4.4, c["ink"])
 	if look == 0 or look == 2:
 		for sz: float in [-1.0, 1.0]:
-			CS().horn(K.s(k, "gloss"), Vector3(x + 0.05, BULK_TOP - 0.06, z + sz * 2.45), Vector3(-0.2, 1.0, sz * 0.5), Vector3(0.0, 0.3, -sz), 0.32, 0.045,
+			F10.horn(F10.bags(k), Vector3(x + 0.05, BULK_TOP - 0.06, z + sz * 2.45), Vector3(-0.2, 1.0, sz * 0.5), Vector3(0.0, 0.3, -sz), 0.32, 0.045,
 					Color("#d9cdb5") if look == 0 else Color("#ff4fa8"), Color("#2a1a16"))
 
 
@@ -239,22 +244,12 @@ static func _change(k: Dictionary, look: int, c: Dictionary) -> void:
 	var n := Vector3.RIGHT
 	var r := Vector3.UP.cross(n).normalized()
 	var bas := Basis(r, Vector3.UP, n)
-	var steel := K.s(k, "steel")
 	var face := Color(0.66, 0.67, 0.69) if look != 3 else Color("#efe8d8")
-	P.hbox(steel, Vector3(x + 0.006, 1.1, z), Vector3(0.01, 1.1, 0.52), face)
-	var tz := x + 0.0115
-	CS().text(K.s(k, "gloss"), "CHANGE", Transform3D(bas, Vector3(tz, 1.52, z)), 0.07, 0.46, c["accent"] if look != 0 else Color("#b8321f"))
-	CS().text(K.s(k, "gloss"), CHANGE_WORDS[look], Transform3D(bas, Vector3(tz, 1.45, z)), 0.026, 0.46, Color(0.12, 0.12, 0.13))
-	P.hbox(K.s(k, "lm_glow"), Vector3(x + 0.0125, 1.33, z), Vector3(0.003, 0.05, 0.2), c["display"])
-	P.hbox(K.s(k, "paint"), Vector3(x + 0.013, 1.2, z), Vector3(0.004, 0.025, 0.2), Color(0.04, 0.04, 0.04))
-	for dz: float in [-0.07, 0.07]:
-		P.hbox(K.s(k, "gloss"), Vector3(x + 0.02, 1.08, z + dz), Vector3(0.018, 0.045, 0.045), c["accent"])
-	# the coin cup: a steel lip round a dark mouth
-	P.hbox(steel, Vector3(x + 0.03, 0.72, z), Vector3(0.05, 0.02, 0.2), face.darkened(0.1))
-	P.hbox(steel, Vector3(x + 0.03, 0.84, z), Vector3(0.05, 0.02, 0.2), face.darkened(0.1))
-	for dz: float in [-0.09, 0.09]:
-		P.hbox(steel, Vector3(x + 0.03, 0.78, z + dz), Vector3(0.05, 0.1, 0.02), face.darkened(0.1))
-	P.hbox(K.s(k, "paint"), Vector3(x + 0.013, 0.78, z), Vector3(0.004, 0.1, 0.16), Color(0.03, 0.03, 0.03))
+	F10.change_machine(F10.bags(k), x, x + XI, CHANGE[1], CHANGE[2], FLOOR, CHANGE[3], Color(c["panel"]).lerp(Color(0.5, 0.5, 0.52), 0.35), face, Color(0.78, 0.79, 0.81) if look != 3 else Color("#d8b65e"), c["accent"], 0.65 if look == 3 else 0.0)
+	CS().text(K.s(k, "gloss"), "CHANGE", Transform3D(bas, Vector3(x + 0.0128, 1.518, z)), 0.06, 0.41, c["accent"] if look != 0 else Color("#b8321f"))
+	CS().text(K.s(k, "gloss"), CHANGE_WORDS[look], Transform3D(bas, Vector3(x + 0.0128, 1.472, z)), 0.024, 0.41, Color(0.12, 0.12, 0.13))
+	P.hbox(K.s(k, "lm_glow"), Vector3(x + 0.0085, 1.34, z), Vector3(0.003, 0.056, 0.222), c["display"])
+	CS().text(K.s(k, "gloss"), "INSERT BILL", Transform3D(bas, Vector3(x + 0.0104, 1.331, z)), 0.022, 0.19, Color(c["display"]).darkened(0.86))
 
 
 # The lost souls bin: its words, a drop slot, a little ghost (a halo in heaven).
@@ -267,7 +262,8 @@ static func _bin(k: Dictionary, look: int, c: Dictionary) -> void:
 	var ink := Color("#f2e6c4") if look != 3 else Color("#a57d28")
 	CS().text(K.s(k, "gloss"), words[0], Transform3D(bas, Vector3(x + 0.0015, 0.64, z)), 0.075, 0.6, ink)
 	CS().text(K.s(k, "gloss"), words[1], Transform3D(bas, Vector3(x + 0.0015, 0.56, z)), 0.03, 0.6, ink)
-	P.hbox(K.s(k, "paint"), Vector3(x + 0.003, 0.9, z), Vector3(0.004, 0.035, 0.42), Color(0.03, 0.03, 0.03))
+	for bd: Array in bodies(look, c).slice(-2, -1):
+		F10.lost_box(F10.bags(k), x, x + XI, BIN[1], BIN[2], FLOOR, BIN[3], 0.05, bd[2], (Color(c["accent"]) if look != 3 else Color("#c9a24a")).darkened(0.25), Color(0.74, 0.75, 0.77) if look != 3 else Color("#d8b65e"), 0.65 if look == 3 else 0.0)
 	var at := Vector3(x + 0.0018, 0.32, z)
 	if look == 3:
 		CS().torus(K.s(k, "gilt"), Transform3D(Basis(Vector3.BACK, PI * 0.5), at + Vector3(0.012, 0.0, 0.0)), 0.08, 0.01, Color("#d8b65e"), 20, 5)
@@ -293,24 +289,12 @@ static func _bin(k: Dictionary, look: int, c: Dictionary) -> void:
 
 # Gang seating: moulded seats and backs on a steel beam on two T-legs, facing the machines.
 static func _seats(k: Dictionary, look: int, c: Dictionary) -> void:
-	var gloss := K.s(k, "gloss")
-	var steel := K.s(k, "steel")
-	var chair: Color = c["chair"]
-	var metal := Color(0.6, 0.61, 0.63) if look != 3 else Color("#d8b65e")
-	var x0: float = float(SEATS[0]) - 0.3
-	var x1: float = float(SEATS[0]) + float(SEATS[1]) * (int(SEATS[2]) - 1) + 0.3
-	P.hbox(steel, Vector3((x0 + x1) * 0.5, 0.36, BEAM_Z), Vector3(x1 - x0, 0.05, 0.05), metal)
-	for x: float in [x0 + 0.12, x1 - 0.12]:
-		DK.tube(steel, [Vector3(x, FLOOR, BEAM_Z), Vector3(x, 0.36, BEAM_Z)], 0.022, metal, 10)
-		P.hbox(steel, Vector3(x, FLOOR + 0.015, BEAM_Z), Vector3(0.05, 0.03, 0.46), metal)
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-12.0))
+	var metal := Color(0.7, 0.71, 0.73) if look != 3 else Color("#d8b65e")
+	var at := []
 	for i in int(SEATS[2]):
-		var x: float = float(SEATS[0]) + float(SEATS[1]) * i
-		P.hbox(steel, Vector3(x, 0.405, BEAM_Z), Vector3(0.05, 0.04, 0.3), metal)
-		P.hbox(gloss, Vector3(x, 0.445, BEAM_Z - 0.03), Vector3(0.47, 0.03, 0.42), chair)
-		P.hbox(gloss, Vector3(x, 0.46, BEAM_Z - 0.235), Vector3(0.47, 0.035, 0.03), chair.darkened(0.06))
-		P.hbox(steel, Vector3(x, 0.55, BEAM_Z + 0.17), Vector3(0.04, 0.2, 0.02), metal)
-		P.hbox(gloss, Vector3(x, 0.71, BEAM_Z + 0.2), Vector3(0.47, 0.32, 0.03), chair, tilt)
+		at.append(float(SEATS[0]) + float(SEATS[1]) * i)
+		F10.shell_seat(F10.bags(k), Vector3(at[i], 0, BEAM_Z), c["chair"], metal, 0.1 + 0.17 * i)
+	F10.seat_frame(F10.bags(k), float(SEATS[0]) - 0.3, float(at[-1]) + 0.3, 0.36, FLOOR, BEAM_Z, at, metal)
 
 
 # The horned clock over the back door (a halo over it in heaven): a case, a rim, a face with twelve marks, hands.
@@ -340,7 +324,7 @@ static func _clock(k: Dictionary, look: int, c: Dictionary) -> void:
 		return
 	var tip: Color = [Color("#d9cdb5"), Color("#e8d9b0"), Color("#ff4fa8")][look]
 	for sx: float in [-1.0, 1.0]:
-		CS().horn(K.s(k, "gloss"), at + Vector3(sx * 0.2, 0.2, 0.025), Vector3(sx * 0.55, 1.0, 0.05), Vector3(-sx, 0.25, 0.0), 0.42, 0.06, tip, Color("#2a1a16"))
+		F10.horn(F10.bags(k), at + Vector3(sx * 0.2, 0.2, 0.025), Vector3(sx * 0.55, 1.0, 0.05), Vector3(-sx, 0.25, 0.0), 0.42, 0.06, tip, Color("#2a1a16"))
 
 
 # Fluorescent fittings on the ceiling: a housing and its diffuser (lm_glow, steady); in hell one tube is dead.
