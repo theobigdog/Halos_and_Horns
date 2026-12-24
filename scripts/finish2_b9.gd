@@ -1121,7 +1121,9 @@ static func _shop(k: Dictionary, S) -> void:
 	for x: float in [-3.0, 0.0, 3.0]:
 		var base := Vector3(x, 4.17, S.D * 0.5 + 0.17)
 		var tilt := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(28.0)), base + Vector3(0, -0.04, 0.46))
-		shade(k, tilt * Transform3D(Basis(), Vector3(0, -0.125, 0)), 0.14, 0.127, Color(0.12, 0.2, 0.16), {"n": 20, "slim": true, "neck": 0.03, "bulb": 0.8})
+		var xf := tilt * Transform3D(Basis(), Vector3(0, -0.125, 0))
+		shade(k, xf, 0.14, 0.127, Color(0.12, 0.2, 0.16), {"n": 20, "slim": true, "neck": 0.03, "bulb": 0.8})
+		turned(k, xf, [[0.03, 0.127, 6, true], [0.018, 0.137, 6], [0.0, 0.14, 6]], Color(0.12, 0.2, 0.16), ENAMEL)   # (its neck closed over: from above you saw into it)
 
 
 # ---- the butcher's: a heavy cornice in his trim color in both rooms, warehouse shades on black iron

@@ -323,6 +323,8 @@ static func _walk(b, HB, s: int, pl: Dictionary) -> void:
 	# and the corners, a long beam down the middle (its top a little up into the boards)
 	var cu := OI + 0.02 if long else w - 0.02
 	_scb(b, s, -cu, cu, w - 0.02, OI + 0.02, CEIL, CEIL + 0.06)   # (what you see of it all: finish2_b9.gd)
+	if pl["ivy"]:   # (its roof has gaps: the boards' upper side, 2 cm over the painted one)
+		_sb(b, HB.PLANKS, s, -cu, cu, w - 0.02, OI + 0.02, CEIL + 0.02, CEIL + 0.06, pl["ceil"], false)
 	for u: float in _beam_us():
 		_scb(b, s, u - 0.08, u + 0.08, w - 0.02, OI + 0.02, CEIL - 0.2, CEIL)
 	var lu := OI + 0.01 if long else LONG_D - 0.08

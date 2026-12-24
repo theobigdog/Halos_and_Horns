@@ -22,4 +22,8 @@ const LIST := [
 	# closed all round (traced every way from it: rafters, floor, both gables). From outside both gables are whole.
 	["hell_lumbermill", "hole", Vector3(-2.60, 8.50, -1.77), 0.1, "test camera in the sealed roof space (20 cm grid leak), sees the back of the gable's plaster"],
 	["hell_lumbermill", "hole", Vector3(0.22, 8.44, -1.77), 0.1, "test camera in the sealed roof space (20 cm grid leak), sees the back of the other gable's plaster"],
+	# Dec 24: the test camera is 7 cm inside the cornice under the eaves (x 5.94 to 6.15, y 6.86 to 7.26). Its top lies in the roof slab and
+	# is left out (finish2_b9.gd unbury), so the check takes the inside of it for open air. From outside it is whole.
+	["classroom", "hole", Vector3(6.01, 6.82, 3.17), 0.1, "test camera inside the closed cornice under the eaves, sees the back of its underside"],
+	["classroom", "hole", Vector3(-6.01, 6.82, 3.17), 0.1, "test camera inside the closed cornice under the eaves, sees the back of its underside"],
 ]
