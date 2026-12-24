@@ -593,6 +593,8 @@ void fragment() {
 	// the air between: thick at the foot, thinner up the slopes
 	float hz = 1.0 - (1.0 - 0.42 * smoothstep(300.0, 640.0, dist) - 0.06) * exp(-max(haze_density - 0.0045, 0.0) * dist * 0.2);
 	hz = mix(hz, 1.0, exp(-max(wp.y, 0.0) / 19.0) * 0.94);
+	// (the sky darkens above the horizon, and the air in front of the peaks with it: they stood out pale in rain and fog)
+	air *= 1.0 - 0.42 * smoothstep(0.03, 0.28, (wp.y - CAMERA_POSITION_WORLD.y) / dist);
 	ALBEDO = mix(c, air, hz) + fire * (1.0 - hz) * 1.5;
 }
 """
