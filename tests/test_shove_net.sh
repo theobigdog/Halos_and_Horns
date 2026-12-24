@@ -25,7 +25,7 @@ JOIN="127.0.0.1"
 RELAY_PID=""
 if [ "${RELAY:-0}" = 1 ]; then
 	RPORT="${RPORT:-24699}"
-	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=120 > "$OUT/relay.log" 2>&1 &
+	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=200 > "$OUT/relay.log" 2>&1 &
 	RELAY_PID=$!
 	sleep 2
 	HOST_ARG="--host-relay"
