@@ -357,7 +357,7 @@ static func table(k: Dictionary, xf: Transform3D, brass: Color, r := 0.32) -> vo
 	SW._press(foot, xf, SW._circle(0.056, 11), [[0.0, 0.072, 0.35, 1.0, 0.5], [0.001, 0.08, 0.0, 0.2, 0.0], [0.004, 0.086, 0.6, 0.1, 0.1], [0.017, 0.1, 0.3, 1.0, 0.4], [0.0255, 0.32, 0.02, 1.0, 0.0], [0.028, 0.62, 0.0, 1.0, 0.0],
 			[0.016, 0.64, -0.3, 0.1, 0.1], [0.016, 0.655, 0.1, 0.8, 0.1], [-0.09, 0.7, -0.7, 1.0, 0.3]], IRON, {"cap": false, "seed": 0.3})
 	SW._press(SW._b(k, "x_steel"), xf, SW._circle(r, 30), [[0.03, 0.7, -1.0, 0.2, 0.0], [0.0, 0.7035, -0.3, 0.3, 0.0], [0.0, 0.7315, 0.0, 0.3, 0.0], [0.0025, 0.7355, 0.6, 0.6, 0.0], [0.007, 0.7362, 1.0, 0.4, 0.0]],
-			brass, {"cap": false, "metres": true})
+			brass, {"cap": false, "metres": true, "foot": true})
 	SW._press(SW._b(k, "b10_china"), xf, SW._circle(r - 0.007, 30), [[0.0, 0.7355, 0.6, 1.0, 0.0], [0.0012, 0.737, 1.0, 1.0, 0.0]], Color(0.955, 0.945, 0.925))
 
 
@@ -368,7 +368,7 @@ static func chair(k: Dictionary, xf: Transform3D, seat: Color, seed: float) -> v
 	var sy := 0.46
 	var r := 0.2
 	SW._press(SW._b(k, "x_lacquer"), xf, SW._circle(r, 26), [[0.012, sy - 0.03, -1.0, 1.0, 0.0], [0.0, sy - 0.021, -0.1, 1.0, 0.0], [0.0, sy - 0.006, 0.1, 0.55, 0.0], [0.004, sy + 0.004, 0.45, 0.0, 0.0], [0.014, sy + 0.01, 0.92, 0.35, 0.0],
-			[0.035, sy + 0.01, 1.03, 1.0, 0.0]], seat, {"metres": true, "seed": seed})
+			[0.035, sy + 0.01, 1.03, 1.0, 0.0]], seat, {"metres": true, "seed": seed, "foot": true})
 	SW._press(ir, xf, SW._circle(r + 0.0055, 26), [[0.018, sy - 0.036, -0.8, 1.0, 0.5], [0.0, sy - 0.033, -0.2, 0.3, 0.2], [0.0, sy - 0.02, 0.4, 0.2, 0.0]], IRON, {"cap": false, "seed": 0.4})
 	for i in 4:
 		var a := TAU * (i + 0.5) / 4.0
@@ -773,7 +773,7 @@ static func horn(k: Dictionary, base: Vector3, dir: Vector3, curl: Vector3, ln: 
 		d = (d + curl.normalized() * 0.096).normalized()
 	var b := SW._b(k, "b10_horn")
 	var from := b.v.size()
-	SW._round(b, Transform3D(), pts, radii, 10, Color.WHITE, {"alpha": al, "uv": 1, "ends": [0, 2], "seed": seed})
+	SW._round(b, Transform3D(), pts, radii, 10, Color.WHITE, {"alpha": al, "uv": 1, "ends": [1, 2], "seed": seed})
 	for i in range(from, b.v.size()):
 		var a := b.c[i].a
 		b.c[i] = Color(root.lerp(tip, smoothstep(0.02, 0.62, a)), a)
@@ -1046,6 +1046,15 @@ static func lost_box(k: Dictionary, x: float, deep: float, z0: float, z1: float,
 
 # ---------------------------------------------------------------- the computer shop's display shelf
 
+# An outline as it is (s 1), or turned over its x (s -1), still the same way round.
+static func _cheek(pts: Array, s: float) -> Array:
+	if s > 0.0:
+		return pts
+	var out := pts.map(func(p: Vector2) -> Vector2: return Vector2(p.x, -p.y))
+	out.reverse()
+	return out
+
+
 # The shelf's back and brackets: boards in a moulded, mitred frame under a small cornice, against the wall and facing -x, from z0
 # to z1 and y0 to y1; every shelf (its top at the heights given, `deep` out, `thick`) on three scrolled brackets, a rounded metal
 # nosing along its edge. x: what the boards are nailed to, `wall` the way on to the wall itself. The plate for the words over it: its middle at `sign`, w by h, t thick.
@@ -1080,18 +1089,18 @@ static func display_shelf(k: Dictionary, x: float, z0: float, z1: float, y0: flo
 	SW._press(wood, _to(f, 0.0, y1 + 0.018), SW._rect(w + 0.05, 0.036), [[0.0, -wall, 0.0, 1.0, 0.0], [0.0, 0.056, 0.0, 0.6, 0.0], [0.0025, 0.0605, 0.5, 0.0, 0.0], [0.006, 0.062, 1.0, 0.5, 0.0]], frame, {"metres": true, "seed": 0.5})
 	SW._press(wood, _to(f, 0.0, y1 - 0.004), SW._rect(w + 0.02, 0.02), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, 0.045, 0.1, 0.7, 0.0], [0.004, 0.05, 0.6, 0.2, 0.0]], frame, {"metres": true, "seed": 0.6})
 	# the shelves' brackets and nosings
-	var ring := SW._outline([Vector2(0, 0), Vector2(0.27, 0), Vector2(0.272, 0.006), Vector2(0.268, 0.013), Vector2(0.255, 0.017), Vector2(0.24, 0.0165), Vector2(0.232, 0.021), Vector2(0.2, 0.026), Vector2(0.165, 0.036), Vector2(0.133, 0.052), Vector2(0.106, 0.074), Vector2(0.086, 0.1),
-			Vector2(0.074, 0.123), Vector2(0.062, 0.138), Vector2(0.046, 0.147), Vector2(0.03, 0.147), Vector2(0.018, 0.14), Vector2(0.012, 0.146), Vector2(0.0, 0.148)])
-	var eye := SW._outline([Vector2(0.026, 0.026), Vector2(0.15, 0.026), Vector2(0.122, 0.036), Vector2(0.094, 0.056), Vector2(0.072, 0.082), Vector2(0.056, 0.11), Vector2(0.04, 0.124), Vector2(0.026, 0.12)])
+	var ring := [Vector2(0, 0), Vector2(0.27, 0), Vector2(0.272, 0.006), Vector2(0.268, 0.013), Vector2(0.255, 0.017), Vector2(0.24, 0.0165), Vector2(0.232, 0.021), Vector2(0.2, 0.026), Vector2(0.165, 0.036), Vector2(0.133, 0.052), Vector2(0.106, 0.074), Vector2(0.086, 0.1),
+			Vector2(0.074, 0.123), Vector2(0.062, 0.138), Vector2(0.046, 0.147), Vector2(0.03, 0.147), Vector2(0.018, 0.14), Vector2(0.012, 0.146), Vector2(0.0, 0.148)]
+	var eye := [Vector2(0.026, 0.026), Vector2(0.108, 0.026), Vector2(0.1125, 0.03), Vector2(0.11, 0.0405), Vector2(0.094, 0.056), Vector2(0.072, 0.082), Vector2(0.056, 0.11), Vector2(0.044, 0.1205), Vector2(0.032, 0.1215), Vector2(0.026, 0.1155)]
 	for y: float in shelves:
 		for i in 3:
 			var z: float = lerpf(sz0 + 0.16, sz1 - 0.16, i / 2.0)
 			for s: float in [-1.0, 1.0]:   # (both cheeks alike, a sunk leaf in each)
-				var g := Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD * s, Vector3.DOWN * 1.0), Vector3(x - 0.011, y - thick - 0.0004, z))
+				var g := Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD * s, Vector3.DOWN * s), Vector3(x - 0.011, y - thick - 0.0004, z))
 				var b := SW._b(k, cast)
 				var rows := [[0.0, 0.0, 0.0, 0.6, 0.3], [0.0, 0.0095, 0.0, 0.3, 0.1], [0.0, 0.0095, 0.5, 0.0, 0.0], [0.0018, 0.0113, 0.5, 0.0, 0.0], [0.0018, 0.0113, 1.0, 0.4, 0.0]]
-				SW._press(b, g, ring, rows, metal, {"seed": 0.2 + 0.1 * i})
-				SW._press(b, g, eye, [[0.0, 0.0114, 0.4, 0.6, 0.8], [0.003, 0.0145, 0.7, 0.0, 0.0], [0.0065, 0.0152, 1.0, 0.2, 0.0]], metal, {"seed": 0.5})
+				SW._press(b, g, SW._outline(_cheek(ring, s)), rows, metal, {"seed": 0.2 + 0.1 * i})
+				SW._press(b, g, SW._outline(_cheek(eye, s)), [[0.0, 0.0114, 0.4, 0.6, 0.8], [0.0025, 0.0145, 0.7, 0.0, 0.0], [0.005, 0.0152, 1.0, 0.2, 0.0]], metal, {"seed": 0.5})
 			SW._press(SW._b(k, cast), _to(_on(Vector3(x - 0.011, 0, z), Vector3.LEFT), 0.0, y - thick - 0.078), SW._soft_rect(0.05, 0.15, 0.012, 3), [[0.0, 0.0, 0.0, 0.8, 0.8], [0.0, 0.004, 0.2, 0.2, 0.1], [0.002, 0.0062, 0.7, 0.0, 0.0], [0.006, 0.0068, 1.0, 0.8, 0.0]], metal, {"seed": 0.4})
 			for q: float in [0.02, 0.137]:
 				_screw(k, _to(_on(Vector3(x - 0.0178, 0, z), Vector3.LEFT), -0.0175, y - thick - q), 0.0042, Color(metal.lightened(0.1), 0.5), 0.7 + q * 9.0)
@@ -1118,7 +1127,7 @@ static func display_shelf(k: Dictionary, x: float, z0: float, z1: float, y0: flo
 	var y2 := y1 + 0.036
 	var y3 := sign.y + plate.y * 0.5 - 0.012
 	var far := x + wall - sign.x   # (the block it is screwed to stands on the cornice)
-	SW._press(wood, _to(pf, 0.0, (y2 + y3) * 0.5 - sign.y, -far), SW._rect(plate.x - 0.05, y3 - y2), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, far - plate.z + 0.001, 0.0, 1.0, 0.0]], frame, {"metres": true, "seed": 0.8, "cap": false})
+	SW._press(wood, _to(pf, 0.0, (y2 + y3) * 0.5 - sign.y, -far), SW._rect(plate.x - 0.05, y3 - y2), [[0.0, 0.0, 0.0, 1.0, 0.0], [0.0, far - plate.z + 0.001, 0.0, 1.0, 0.0]], frame, {"metres": true, "seed": 0.8})
 	SW._press(SW._b(k, "x_steel" if not iron else "x_iron"), _to(pf, 0, 0, -plate.z), SW._soft_rect(plate.x, plate.y, 0.014, 3), [[0.0, 0.0, 0.0, 0.5, 0.0], [0.0, plate.z + 0.0035, 0.1, 0.5, 0.0], [0.002, plate.z + 0.0055, 0.7, 0.6, 0.0], [0.007, plate.z + 0.0055, 1.2, 0.6, 0.0], [0.0105, plate.z, 1.5, 0.3, 0.0]], metal, {"metres": true, "foot": true, "cap": false})
 	for s: float in [-1.0, 1.0]:
 		for t: float in [-1.0, 1.0]:
