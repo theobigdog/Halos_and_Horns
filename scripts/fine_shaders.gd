@@ -150,6 +150,21 @@ float sw_lug(vec2 q) {   // tread plate: lens-shaped lugs, leaning left and righ
 	vec2 r = vec2(f.x * 0.7071 + f.y * s, f.y * 0.7071 - f.x * s) / vec2(0.0142, 0.0042);
 	return clamp((1.0 - r.x * r.x - abs(r.y)) * 1.7, 0.0, 1.0);
 }
+// ---- modes 160 to 164 (finish2_b12.gd)
+vec2 flat160(vec3 p, vec3 n) { vec3 a = abs(n); return a.y > max(a.x, a.z) ? p.xz : (a.x > a.z + 0.002 ? p.zy : p.xy); }
+vec3 cell160(vec2 q) {   // the nearest of a scatter of points: two numbers of its own, and how much nearer than the next
+	vec2 i = floor(q); vec2 f = fract(q);
+	float a = 9.0; float b = 9.0;
+	vec2 id = vec2(0.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			float d = length(g + vec2(h3(vec3(i + g, 1.7)), h3(vec3(i + g, 5.3))) - f);
+			if (d < a) { b = a; a = d; id = i + g; } else if (d < b) { b = d; }
+		}
+	}
+	return vec3(h3(vec3(id, 9.1)), h3(vec3(id, 3.3)), b - a);
+}
 void fragment() {
 	vec3 col = COLOR.rgb;
 	float al = COLOR.a;
@@ -1739,6 +1754,82 @@ void fragment() {
 		rough = mix(0.3 + 0.16 * mot, 0.7, worn);
 		spec = 0.6;
 		hh = rel * 0.0034 * step(0.2, al) + mot * 0.00025 + big * 0.0006;
+	}
+	if (mode == 160) {                     // metal outdoors. alpha 1 zinc in its flakes, 0.7 bare aluminium plate, 0.4 zinc punched with holes (u, v metres), 0.1 a dark inside; UV2.y over 1: rusty
+		float rusty = step(1.0, UV2.y);
+		vec3 n = normalize(ln);
+		vec2 q = flat160(lp, n);
+		float mot = fb(lp * 8.0 + sd);
+		float fine = mix(0.5, n3(lp * 260.0), seen(260.0, w));
+		vec3 slope = vec3(0.0);
+		if (al > 0.5 && al < 0.85) {       // plate: rolled one way, bloomed white, rain down it, a scratch here and there
+			float br = mix(0.5, n3(vec3(q.x * 5.0, q.y * 520.0, sd)), seen(520.0, w)) * 0.6 + n3(vec3(q.x * 2.2, q.y * 90.0, sd)) * 0.4;
+			col *= 0.84 + 0.14 * mot + 0.2 * (br - 0.5);
+			col *= mix(1.0, room(rv, 0.55), 0.3);
+			float bloom = smoothstep(0.48, 0.74, fb(vec3(q.x * 13.0, q.y * 9.0, sd + 4.0)));
+			col = mix(col, vec3(0.9, 0.91, 0.92), bloom * 0.35);
+			float run = smoothstep(0.5, 0.9, n3(vec3(q.x * 30.0 + 0.7 * n3(vec3(q * 6.0, sd)), q.y * 1.1, sd + 2.0))) * smoothstep(0.3, 0.75, n3(vec3(q.x * 7.0, q.y * 1.7, sd)));
+			col *= 1.0 - 0.2 * run;
+			float speck = smoothstep(0.86, 0.93, n3(vec3(q * 120.0, sd)));
+			col = mix(col, vec3(0.55, 0.54, 0.52), speck * 0.35 * seen(120.0, w));
+			for (int i = 0; i < 2; i++) {      // (two lots of scratches, each its own way and only in places)
+				float a0 = 0.5 + 1.9 * float(i) + sd;
+				vec2 sq = vec2(q.x * cos(a0) + q.y * sin(a0), q.y * cos(a0) - q.x * sin(a0));
+				float scr = smoothstep(0.86, 0.9, n3(vec3(sq.x * 9.0, sq.y * 330.0, sd + 7.0))) * smoothstep(0.55, 0.7, n3(vec3(sq * 7.0, sd + 3.0)));
+				col = mix(col, vec3(0.97), scr * 0.5 * seen(330.0, w));
+			}
+			rough = 0.42 + 0.22 * bloom + 0.1 * br;
+			metal = 0.2;
+		} else if (al > 0.25) {            // zinc: each flake its own grey, feathered, tipped its own way
+			vec2 qq = q * 74.0 + 0.55 * vec2(n3(vec3(q * 60.0, sd)), n3(vec3(q * 60.0, sd + 9.0)));
+			vec3 ce = cell160(qq + sd);
+			float k = seen(74.0, w);
+			float g = ce.y * 6.28318;
+			float fern = 0.5 + 0.5 * sin(dot(qq, vec2(cos(g), sin(g))) * 24.0);
+			fern = mix(0.5, fern, seen(330.0, w));
+			slope = vec3(ce.x - 0.5, ce.y - 0.5, fract(ce.x * 7.3) - 0.5) * 0.17 * k;
+			N = sw_tilt(n, slope, VIEW_MATRIX, MODEL_NORMAL_MATRIX);
+			NORMAL = N;
+			rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, N), 0.0)).xyz);
+			col *= 0.76 + mix(0.1, 0.2 * ce.x, k) + 0.06 * (fern - 0.5) + 0.12 * mot;
+			col *= mix(1.0, room(rv, 0.4), 0.45);
+			float white = smoothstep(0.58, 0.78, fb(lp * 13.0 + sd + 8.0));
+			col = mix(col, vec3(0.8, 0.81, 0.81), white * 0.3);
+			rough = 0.4 + 0.16 * ce.x * k + 0.2 * white;
+			metal = 0.35;
+			if (al < 0.55) {               // (the holes: every other inch, their lower lip bright, a tear of rust under some)
+				float iv = floor(v / 0.0508);
+				vec2 hv = vec2(u, v - (iv + 0.5) * 0.0508);
+				float r = length(hv);
+				float hole = 1.0 - smoothstep(0.0056 - w * 0.5, 0.0056 + w * 0.7, r);
+				float lip = smoothstep(0.0052, 0.0058, r) * (1.0 - smoothstep(0.0062, 0.0074 + w, r));
+				col = mix(col, col * (hv.y < 0.0 ? 1.35 : 0.6), lip * 0.8 * seen(180.0, w));
+				float tear = (1.0 - smoothstep(0.002, 0.0058, abs(u + 0.002 * sin(v * 90.0)))) * smoothstep(-0.034, -0.006, hv.y) * step(hv.y, 0.0) * step(0.62, h3(vec3(iv, sd, 2.0)));
+				col = mix(col, vec3(0.42, 0.25, 0.14), tear * 0.45);
+				col = mix(col, vec3(0.035, 0.035, 0.04), hole);
+				metal *= 1.0 - hole;
+				rough = mix(rough, 0.95, hole);
+			}
+		} else {
+			metal = 0.0;
+			rough = 0.95;
+		}
+		float dirt = smoothstep(0.45, 0.85, fb(lp * vec3(21.0, 7.0, 21.0) + sd + 3.0));
+		col = mix(col, col * vec3(0.66, 0.63, 0.58), dirt * 0.28);
+		if (rusty > 0.5) {
+			float nk = fb(lp * 10.0 + sd) * 0.62 + n3(lp * 54.0 + sd) * 0.38;
+			float ru = smoothstep(0.46, 0.6, nk);
+			float halo = smoothstep(0.36, 0.5, nk) - ru;
+			vec3 rc = mix(vec3(0.4, 0.2, 0.1), vec3(0.23, 0.115, 0.07), smoothstep(0.35, 0.75, n3(lp * 88.0 + 5.0)));
+			rc = mix(rc, vec3(0.58, 0.31, 0.13), smoothstep(0.6, 0.85, n3(lp * 37.0 + 2.0)) * 0.7);
+			col = mix(col, vec3(0.57, 0.42, 0.29), max(halo, 0.0) * 0.55);
+			col = mix(col, rc * (0.8 + 0.4 * fine), ru * step(0.2, al));
+			rough = mix(rough, 0.92, ru);
+			metal *= 1.0 - ru;
+			hh = ru * (0.0004 + 0.0007 * n3(lp * 150.0));
+		}
+		hh += fine * 0.00006;
+		spec = 0.5;
 	}
 	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
