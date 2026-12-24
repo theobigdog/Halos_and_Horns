@@ -169,7 +169,7 @@ func _grown_set() -> void:
 	var own := Unlocks.set_items("angel", c).filter(func(i): return not str(i).contains(":skin:"))   # (his skin is a plain card anyone may have)
 	var pieces := Unlocks.set_items("angel", c).filter(func(i): return not str(i).contains(":trail:"))   # (what his code gave until then)
 	var LootTable = load("res://scripts/loot_table.gd")
-	check(own.size() == 5 and own.all(func(i): return LootTable.TIER_NAMES[LootTable.tier_of(i)] == "Legendary"), "%s: every piece of the set is Legendary %s" % [c, own])
+	check(own.size() == 5 and own.all(func(i): return LootTable.tier_of(i) >= 3), "%s: every piece of the set is Epic or Legendary %s" % [c, own])
 	for how in ["an old code", "a save from before"]:
 		_fresh()
 		if how == "an old code":

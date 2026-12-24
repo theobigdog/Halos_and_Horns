@@ -8,7 +8,7 @@
 #     Market (which would put a cash value on things in a never-for-profit game);
 #   - the starter sets' pieces have a second, non-tradable definition ("... (starter)") used only for what the first-start
 #     picker gives, so free accounts can't be farmed for tradable starters (the copies that come from vouchers trade);
-#   - one plain generator per rarity tier (every item of that tier, equal odds) and a "voucher slot" generator over the
+#   - one plain generator per rarity tier (equal odds, a full-set card a third: LootTable.share) and a "voucher slot" generator over the
 #     tiers by LootTable.TIER_WEIGHTS, for anything that ever wants Steam to do a plain roll;
 #   - tags team / kind / tier / game_id on each, and the tier colour as its name colour.
 # Item ids are FOREVER: steam/item_ids.json maps each game id to its Steam itemdefid, a new item gets the next free number
@@ -73,13 +73,13 @@ func _initialize() -> void:
 				"icon_url": "", "icon_url_large": "",
 			})
 			if not starter:
-				by_tier[t].append(int(ids[key]))
+				by_tier[t].append("%dx%d" % [int(ids[key]), roundi(LT.share(gid) * 3.0)])
 	for key in ids:   # a game id that's gone keeps its number, hidden from players
 		if not live.has(str(key).trim_suffix("#starter")):
 			items.append({"itemdefid": int(ids[key]), "type": "item", "name": str(key), "hidden": true, "tradable": false, "marketable": false})
 	for t in by_tier.size():
 		items.append({"itemdefid": TIER_GEN + t, "type": "generator", "name": "%s item" % LT.TIER_NAMES[t],
-				"bundle": ";".join(by_tier[t].map(func(i): return "%dx1" % i)), "hidden": true})
+				"bundle": ";".join(by_tier[t]), "hidden": true})
 	items.append({"itemdefid": SLOT_GEN, "type": "generator", "name": "Voucher slot", "hidden": true,
 			"bundle": ";".join(range(by_tier.size()).map(func(t): return "%dx%d" % [TIER_GEN + t, roundi(LT.TIER_WEIGHTS[t] * 10)]))})
 	items.sort_custom(func(a, b): return int(a["itemdefid"]) < int(b["itemdefid"]))

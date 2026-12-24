@@ -291,6 +291,16 @@ func _loot() -> void:
 		due += int(LT.roll(ids, {}, [], LT.PITY_AFTER - 1, rng).any(rare))
 		not_due += int(LT.roll(ids, {}, [], LT.PITY_AFTER - 2, rng).any(rare))
 	check(due == 200 and not_due < 200, "every voucher due its pity has a Rare or better (%d of 200; one voucher sooner, %d)" % [due, not_due])
+	# (a full-set card gives a head, an upper and a lower at once: a third as likely as a single piece of its tier)
+	var top := ids.filter(func(i): return LT.tier_of(i) == 4)
+	var sets := top.filter(func(i): return str(i).contains(":body:"))
+	var got := 0
+	var draws := 9000
+	for k in draws:
+		got += int(str(LT._weighted(top, {}, [], rng)).contains(":body:"))
+	var each_set := float(got) / maxf(1.0, sets.size())
+	var each_one := float(draws - got) / maxf(1.0, top.size() - sets.size())
+	check(sets.size() > 0 and each_set / each_one > 0.2 and each_set / each_one < 0.47, "a full-set card comes up about a third as often as a single piece of its tier (%d sets, %.2f)" % [sets.size(), each_set / each_one])
 	var tiny := ["angel:crown:halo", "angel:crown:halo_star", "angel:skin:gold"]
 	var t2: Array = LT.roll(tiny, {}, tiny.duplicate(), 0, rng)
 	check(t2.size() == 3 and _unique(t2) == 3, "when the memory would leave nothing, it gives way (no empty vouchers)")

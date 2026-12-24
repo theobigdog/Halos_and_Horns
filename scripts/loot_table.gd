@@ -4,7 +4,7 @@
 #
 # Each of the three slots rolls on its own:
 #   1. a TIER by TIER_WEIGHTS (45 / 28 / 17 / 8 / 2 out of 100; Ted tried 55 / 27 / 12 / 5 / 1 first), then
-#   2. an ITEM in that tier, weighted by `freshness` (things you don't own yet come up more often).
+#   2. an ITEM in that tier, weighted by `freshness` (things you don't own yet come up more often, a full set less often).
 # What keeps it feeling fair rather than streaky:
 #   - never the same thing twice in one voucher;
 #   - nothing that was in your last few vouchers or that you picked lately (the "recent" memory, RECENT_MAX ids);
@@ -28,6 +28,8 @@ const RECENT_MAX := 12          # ids remembered: about your last three vouchers
 const NEW_BIAS := 8.0           # an item you don't own is this many times as likely as one you do (within its tier; 3 left a
                                 # fifth of vouchers with nothing new in 1,000 simulated players, 8 about a sixth: Dec 16)
 const SAME_KIND := 0.5          # an item of a kind already in this voucher is this much as likely
+const FULL_SET := 1.0 / 3.0     # a "body" card (the Infernal Dragon, Krampus...) is a head, an upper and a lower in one, so it is
+                                # a third as likely as a card in its tier that gives one of them (Ted, Dec 24)
 
 # What the rolls actually use: the constants above, unless tools/sim_vouchers.gd is trying other numbers.
 static var weights: Array = TIER_WEIGHTS.duplicate()
@@ -49,10 +51,15 @@ static func kind_group(id: String) -> String:
 	return "piece" if k in ["body", "head", "upper", "lower"] else k
 
 
+# A card's plain share of its tier, before anything about the player: 1.0, or FULL_SET for one that gives a whole body.
+static func share(id: String) -> float:
+	return FULL_SET if id.get_slice(":", 1) == "body" else 1.0
+
+
 # How likely an item is within its tier, next to the others there (1.0 = plain).
 # `owned`: id -> true for what the player owns. `chosen`: what this voucher already holds.
 static func freshness(id: String, owned: Dictionary, chosen: Array) -> float:
-	var w := 1.0 if owned.has(id) else new_bias
+	var w := share(id) * (1.0 if owned.has(id) else new_bias)
 	for c in chosen:
 		if kind_group(str(c)) == kind_group(id):
 			w *= SAME_KIND
