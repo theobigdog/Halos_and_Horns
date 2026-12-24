@@ -85,6 +85,17 @@ func within(x: float, z: float, margin := 0.0) -> bool:
 	return past(x, z) <= -margin
 
 
+# How far from the middle the wall's inner face stands toward `d` (a unit vector).
+func reach(d: Vector2) -> float:
+	if pts.is_empty():
+		return (half + FACE) / maxf(absf(d.x), absf(d.y))
+	var n := pts.size()
+	var i := int(fposmod(d.angle(), TAU) / TAU * n) % n
+	var a := pts[i]
+	var b := pts[(i + 1) % n]
+	return a.cross(b - a) / d.cross(b - a)
+
+
 # The nearest spot at least `margin` metres inside the line (the spot itself if it is).
 func pull_in(p: Vector2, margin := 0.0) -> Vector2:
 	if pts.is_empty():

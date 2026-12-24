@@ -144,7 +144,7 @@ static func make(kind: String, half: float, seed_text: String, hole := 0.0, grou
 		"rainbow":
 			_rainbow_valley(n, half, rng)
 		"island":
-			_island(n, half, rng, ground)
+			_island(n, half, rng, ground, edge if takes_edge(kind, _hole) and edge != null and edge.shaped() else null)
 		"hellscape":   # (its own file: loaded only when a map uses it)
 			load("res://scripts/hellscape.gd").build(n, half, rng, ground, _hole, load("res://scripts/backdrop.gd"))
 		"battleground":   # (made for Ted's map Battleground, Dec 22; loaded only when a map uses it)
@@ -162,7 +162,7 @@ static func make(kind: String, half: float, seed_text: String, hole := 0.0, grou
 # that shape, and what lies round it. The rest start at the map's square, with its floor plain up to there. On land
 # (`hole`) none does: the land is square, and hides whatever would lie beside the outline.
 static func takes_edge(kind: String, hole: float) -> bool:
-	return kind == "ash_day" and hole <= 0.0
+	return kind in ["ash_day", "island"] and hole <= 0.0
 
 
 static func _mat(c: Color, rough := 0.9) -> StandardMaterial3D:
@@ -1388,8 +1388,8 @@ static func _chunk_rand(seed: int, chunk: int, salt: int) -> float:
 
 
 # The island's rim: [angle, distance] for `around` angles from +x toward +z (around is a multiple of 8, so the square's
-# corners fall on rays).
-static func island_outline(half: float, seed: int, around: int) -> PackedFloat32Array:
+# corners fall on rays). On a map that isn't square (`edge`: map_edge.gd) it runs round that shape, just as far past its wall.
+static func island_outline(half: float, seed: int, around: int, edge: RefCounted = null) -> PackedFloat32Array:
 	var rim := _noise(seed, 1.0, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 3)
 	var fine := _noise(seed + 9, 6.0, FastNoiseLite.TYPE_SIMPLEX, 2)
 	var warp := _rim_warp(seed)
@@ -1406,15 +1406,16 @@ static func island_outline(half: float, seed: int, around: int) -> PackedFloat32
 		var v := _chunk_rand(seed, _rim_chunk(half, a, warp), 1)
 		var step := -1.2 * k if v < 0.3 else (0.7 * k if v > 0.82 else 0.0)
 		var m := 1.6 + 4.5 * k * smoothstep(0.25, 0.85, big) + 1.0 * lobe + step
-		out.append(_rounded_square(c, b, maxf(m, ISLAND_MIN_RIM)))
+		m = maxf(m, ISLAND_MIN_RIM)
+		out.append(_rounded_square(c, b, m) if edge == null else edge.reach(c) + 1.0 + m)
 	return out
 
 
-static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Color) -> void:
+static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Color, edge: RefCounted = null) -> void:
 	var low := _low()
 	var s := rng.randi()
 	var around := 200 if low else 320
-	var rim := island_outline(half, s, around)
+	var rim := island_outline(half, s, around, edge)
 	var R := 0.0
 	for r in rim:
 		R = maxf(R, r)
@@ -1424,6 +1425,9 @@ static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: 
 	for i in around:
 		var a := TAU * i / around
 		dirs.append(Vector3(cos(a), 0.0, sin(a)))
+	var inners := []   # per ray, where the top starts: at the floor's edge, or (a shaped map: it draws the floor itself) in the middle
+	for d: Vector3 in dirs:
+		inners.append(d / maxf(absf(d.x), absf(d.z)) * sq if edge == null else Vector3.ZERO)
 	# --- the top, from the floor's edge to the rim, in the floor's own colour and ground texture
 	var top := SurfaceTool.new()
 	top.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1439,7 +1443,7 @@ static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: 
 		var dp := 0.32
 		if _chunk_rand(s, ch, 2) < 0.17 and _chunk_rand(s, ch, 1) >= 0.3:
 			var dd: Vector3 = dirs[i]
-			var inner_r := (dd / maxf(absf(dd.x), absf(dd.z)) * sq).length()
+			var inner_r: float = (inners[i] as Vector3).length() if edge == null else edge.reach(Vector2(dd.x, dd.z)) + 0.5
 			w = minf(lerpf(0.8, 1.6, _chunk_rand(s, ch, 3)), rim[i] - inner_r - 0.5)
 			dp = lerpf(0.3, 0.8, _chunk_rand(s, ch, 4)) + 0.12
 			if w < 0.5:
@@ -1452,7 +1456,7 @@ static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: 
 		var row := []
 		for i in around:
 			var d: Vector3 = dirs[i]
-			var inner := d / maxf(absf(d.x), absf(d.z)) * sq
+			var inner: Vector3 = inners[i]
 			var r: float = rim[i]
 			var w: float = ledge_w[i]
 			var te := r - w   # (where the top ends: the rim, or the ledge's back)
@@ -1589,7 +1593,8 @@ static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: 
 	# Near the island, every heap's top stays under the line from an eye at the wall (1.6 m up, a capsule from it) over
 	# the lip: from the map you see the fields between the heaps, not a wall of cloud. (A first guess at the margin.)
 	var below_sight := func(dir: Vector3, r: float, out: float, sz: float) -> float:
-		var g := maxf(r - _rounded_square(Vector2(dir.x, dir.z), half + 0.6, 0.0) - 0.6, 0.5)   # (the lip rounds off over its last ~0.6 m)
+		var wall: float = _rounded_square(Vector2(dir.x, dir.z), half + 0.6, 0.0) if edge == null else edge.reach(Vector2(dir.x, dir.z)) + 0.1
+		var g := maxf(r - wall - 0.6, 0.5)   # (the lip rounds off over its last ~0.6 m)
 		return -1.6 / g * out - 0.6 - sz * 0.9
 	var puffs := []
 	var deep := []   # (the bank's lower layers)
