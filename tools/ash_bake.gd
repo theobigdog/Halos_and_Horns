@@ -348,8 +348,8 @@ func _twigs(name: String) -> String:
 
 # The thinnest branches: round tubes along lines of [x, y, z, thickness]. UV: round it and metres along it / its thickness,
 # UV2 which way out of the twig a corner lies (packed), so the shader can keep a far twig a pixel wide.
-# rounder: more sides, and both ends closed with a point (a branch starts a little thicker than the limb it comes out of: an open
-# end shows its inside there, test_faces.gd).
+# Both ends are closed (a branch can start a little thicker than the limb it comes out of: an open end shows its inside there,
+# test_faces.gd), flat, or with a point for the burnt trees; those have more sides too (rounder).
 func _tubes(lines: Array, rounder := false) -> Array:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -395,9 +395,15 @@ func _tubes(lines: Array, rounder := false) -> Array:
 				var s := at + (i - 1) * (k + 1)
 				for q in k:
 					if not (ends and i == 1):
-						idx.append_array([s + q, s + q + 1, s + k + 1 + q])
+						idx.append_array([s + q, s + k + 1 + q, s + q + 1])
 					if not (ends and i == l.size() - 1):
-						idx.append_array([s + q + 1, s + k + 2 + q, s + k + 1 + q])
+						idx.append_array([s + q + 1, s + k + 1 + q, s + k + 2 + q])
+		if ends.is_empty():
+			var s := v.size() - k - 1
+			for q in range(1, k - 1):
+				idx.append_array([at, at + q, at + q + 1])
+				if float(l[-1][3]) > 0.0075:       # (thinner than a pencil: nobody sees into it)
+					idx.append_array([s, s + q + 1, s + q])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
