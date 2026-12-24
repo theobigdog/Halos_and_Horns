@@ -220,8 +220,9 @@ static func _box(k: Dictionary, bucket: String, p0: Vector3, p1: Vector3, col: C
 
 # A moulding run from a to c: its section prof ([[out, up, alpha?], ...]) drawn along, gentle turns rounded over, sharp ones
 # crisp. "closed": the section is a loop, and its ends are shut ("ends": false: left open). "m0", "m1": that end is cut on the
-# slant to meet a run round the corner (what lies further back than this many metres is cut straight). "shade": place -> how
-# light. UVs in metres (u along, v round it).
+# slant to meet a run round the corner (what lies further back than this many metres is cut straight). "cap": which ends of an
+# open section are shut, "corner": the places behind it that make it whole. "shade": place -> how light. UVs in metres (u
+# along, v round it).
 static func _mould(k: Dictionary, bucket: String, a: Vector3, c: Vector3, out: Vector3, up: Vector3, prof: Array, col: Color, seed: float, o := {}) -> void:
 	var b := _b(k, bucket)
 	var closed: bool = o.get("closed", false)
@@ -272,9 +273,11 @@ static func _mould(k: Dictionary, bucket: String, a: Vector3, c: Vector3, out: V
 	for i in cuts:
 		for j in line.size() - 1:
 			b.quad(Transform3D(), g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1], seed)
-	if closed and o.get("ends", true):
+	var shut: Array = o.get("cap", [0, 1] if closed and o.get("ends", true) else [])
+	if not shut.is_empty():
+		pts.append_array(o.get("corner", []))
 		var tri := Geometry2D.triangulate_polygon(PackedVector2Array(pts))
-		for e in 2:
+		for e: int in shut:
 			var p := a if e == 0 else c
 			var n := -x if e == 0 else x
 			for i in range(0, tri.size(), 3):
@@ -752,7 +755,7 @@ static func _chimney(k: Dictionary, wood: Color, at: Dictionary) -> void:
 		_stone(k, S, Vector3(a.x, top - 0.047, a.y), Vector3(c.x, top + 0.0015, c.y), 0.011, _tone(sd * 50.0, 0.61, FIELDSTONES).lightened(0.05), sd, {"amp": 0.004, "faces": faces | 4 | 8, "sub": 0.13, "rough": 0.8, "lean": 0.004, "shade": func(p: Vector3) -> Vector2: return Vector2(0.12, 0.25 if p.y > top - 0.01 else 0.0)})
 	var cuts := [x0 - 0.018, 2.41, 2.77, x1]
 	for j in 3:
-		slab.call(Vector2(float(cuts[j]) + (0.003 if j else 0.0), szf - 0.02), Vector2(float(cuts[j + 1]) - 0.003, zf + 0.018), 1 | 2 | 32, 0.11 + 0.17 * j)
+		slab.call(Vector2(float(cuts[j]) + (0.003 if j else 0.0), szf - 0.02), Vector2(float(cuts[j + 1]) - 0.003, zf + 0.018), 1 | 2 | 32 | (0 if j == 1 else 16), 0.11 + 0.17 * j)
 	slab.call(Vector2(x0 - 0.018, -2.42), Vector2(sx0 + 0.02, szf - 0.026), 1 | 16 | 32, 0.71)
 	slab.call(Vector2(x0 - 0.018, zb), Vector2(sx0 + 0.02, -2.426), 1 | 32, 0.83)
 	slab.call(Vector2(sx1 - 0.02, zb), Vector2(x1, szf - 0.026), 1 | 32, 0.93)
@@ -978,7 +981,7 @@ static func _baluster(k: Dictionary, x: float, z: float, y0: float, y1: float, c
 	var s := 0.0155
 	var foot := minf(0.085, h * 0.3)
 	var head := y1 - minf(0.07, h * 0.25)
-	for e: Array in [[y0, y0 + foot, 0.0], [head, y1, lean]]:
+	for e: Array in [[y0 - 0.006, y0 + foot, 0.0], [head, y1, lean]]:   # (its foot let into the rounded edge it stands on)
 		for i in 4:
 			var n := Vector3(cos(PI * 0.5 * i), 0, sin(PI * 0.5 * i))
 			var t := Vector3(-n.z, 0, n.x)
@@ -989,6 +992,12 @@ static func _baluster(k: Dictionary, x: float, z: float, y0: float, y1: float, c
 				if q.y > 0.5:
 					p.y += float(e[2]) * (p.z - z)
 				c.append([p, n, _c(col, 0.75), Vector2(p.y, q.x * s + i * 0.04)])
+			b.quad(Transform3D(), c[0], c[1], c[2], c[3], seed)
+		if h > 0.2:   # (the shoulder the turning stands on, or hangs from)
+			var y: float = e[1] if e[0] < head else e[0]
+			var c := []
+			for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				c.append([Vector3(x + q.x * s, y, z + q.y * s), Vector3.UP if e[0] < head else Vector3.DOWN, _c(col, 0.75), Vector2(0.2 + q.x * s, q.y * s)])
 			b.quad(Transform3D(), c[0], c[1], c[2], c[3], seed)
 	if h < 0.2:
 		return
@@ -1005,7 +1014,7 @@ static func _baluster(k: Dictionary, x: float, z: float, y0: float, y1: float, c
 static func _newel(k: Dictionary, at: Vector3, y1: float, half: float, col: Color, seed: float, drop := false) -> void:
 	var h := y1 - at.y
 	var lo := minf(0.34, h * 0.3)
-	var hi := 0.27 if h > 0.8 else h
+	var hi := 0.27 if h > 0.8 or drop else h
 	if not drop:
 		_box(k, "h_wood", at + Vector3(-half - 0.007, 0.0, -half - 0.007), at + Vector3(half + 0.007, 0.075, half + 0.007), col.darkened(0.06), seed, {"r": 0.007, "cut": 1, "fade": 0.0, "ends": 2}, 1)
 		_box(k, "h_wood", at + Vector3(-half, 0.07, -half), at + Vector3(half, lo, half), col, seed + 0.1, {"r": 0.006, "cut": 1, "fade": 0.0, "ends": 2}, 1)
@@ -1015,7 +1024,7 @@ static func _newel(k: Dictionary, at: Vector3, y1: float, half: float, col: Colo
 			p.append([half * float(e[0]), at.y + lo + l * float(e[1]), e[2] if e.size() > 2 else 1.0])
 		_lathe(k, "h_wood", _at(Vector3(at.x, 0, at.z)), p, 12, col, seed + 0.2, {"wood": true})
 	_box(k, "h_wood", Vector3(at.x - half, y1 - hi, at.z - half), Vector3(at.x + half, y1, at.z + half), col, seed + 0.3, {"r": 0.006, "cut": 1, "fade": 0.0}, 1)
-	var cap := [[half * 1.0, 0.0], [half * 1.22, 0.004, 0.2], [half * 1.22, 0.014, 0.2], [half * 0.95, 0.024], [half * 0.45, 0.032], [half * 0.42, 0.044], [half * 0.72, 0.058], [half * 0.88, 0.082], [half * 0.86, 0.105, 0.7], [half * 0.6, 0.132, 0.5], [half * 0.25, 0.146, 0.4], [0.0, 0.149, 0.4]]
+	var cap := [[half * 0.8, -0.003], [half * 1.22, 0.004, 0.2], [half * 1.22, 0.014, 0.2], [half * 0.95, 0.024], [half * 0.45, 0.032], [half * 0.42, 0.044], [half * 0.72, 0.058], [half * 0.88, 0.082], [half * 0.86, 0.105, 0.7], [half * 0.6, 0.132, 0.5], [half * 0.25, 0.146, 0.4], [0.0, 0.149, 0.4]]
 	if drop:   # (a pendant under it instead)
 		_lathe(k, "h_wood", _at(Vector3(at.x, y1 - hi, at.z), Basis(Vector3.RIGHT, PI)), cap, 12, col, seed + 0.4, {"wood": true})
 	else:
@@ -1067,13 +1076,12 @@ static func _stair(k: Dictionary, s: Dictionary, paint: Color) -> void:
 		var tread := bn.duplicate()
 		tread.push_front([-run - 0.002, 0.0, 1.0])
 		_mould(k, "h_wood", Vector3(wx - 0.01, top, za), Vector3(xs, top, za), Vector3.BACK, Vector3.UP, tread, tone, sd, {"cut": 3, "m1": -0.035, "shade": worn})
-		_mould(k, "h_wood", Vector3(xs, top, za), Vector3(xs, top, za - run - 0.02), Vector3.RIGHT, Vector3.UP, bn, tone.darkened(0.03), sd + 0.3, {"m0": -0.035})
-		_flat(k, "h_wood", [Vector3(xs - 0.002, top - 0.001, za - run - 0.02), Vector3(xs + nose - 0.002, top - 0.004, za - run - 0.02), Vector3(xs + nose - 0.002, top - th + 0.004, za - run - 0.02), Vector3(xs - 0.002, top - th, za - run - 0.02)], Vector3.FORWARD, tone.darkened(0.1), sd, Vector3.RIGHT, 0.4)
+		_mould(k, "h_wood", Vector3(xs, top, za), Vector3(xs, top, za - run - 0.02), Vector3.RIGHT, Vector3.UP, bn, tone.darkened(0.03), sd + 0.3, {"m0": -0.035, "cap": [1]})
 		var lo := top - rise if i > 1 else F
 		_flat(k, P, [Vector3(wx - 0.005, lo, za), Vector3(x1 + 0.0275, lo, za), Vector3(x1 + 0.0275, top - th, za), Vector3(wx - 0.005, top - th, za)], Vector3.BACK, paint, sd, Vector3.RIGHT)
-		var sc := [[0.019, 0.0, 0.3], [0.017, -0.004, 0.2], [0.0095, -0.0075, 0.9], [0.005, -0.0135, 0.9], [0.004, -0.02, 0.2], [0.0, -0.021, 0.5]]
-		_mould(k, P, Vector3(wx, top - th, za), Vector3(xs, top - th, za), Vector3.BACK, Vector3.UP, sc, paint, sd, {"m1": 0.0})
-		_mould(k, P, Vector3(xs, top - th, za), Vector3(xs, top - th, za - run + 0.004), Vector3.RIGHT, Vector3.UP, sc, paint, sd + 0.1, {"m0": 0.0})
+		var sc := [[0.0165, 0.0, 0.3], [0.016, -0.004, 0.2], [0.0095, -0.0075, 0.9], [0.005, -0.0135, 0.9], [0.004, -0.02, 0.2], [0.0, -0.021, 0.5]]
+		_mould(k, P, Vector3(wx - 0.006, top - th, za), Vector3(xs, top - th, za), Vector3.BACK, Vector3.UP, sc, paint, sd, {"m1": 0.0})
+		_mould(k, P, Vector3(xs, top - th, za), Vector3(xs, top - th, za - run + 0.004), Vector3.RIGHT, Vector3.UP, sc, paint, sd + 0.1, {"m0": 0.0, "cap": [1], "corner": [Vector2.ZERO]})
 		# a scrolled bracket on the string under the tread's end
 		_bracket(k, P, side, Vector2(-za, -(top - th - 0.021)), run - 0.012, rise - th - 0.03, 0.0275, 0.0145, paint, sd)
 	# the cut string: up to each tread, back to each riser, its foot a straight rake
@@ -1088,8 +1096,9 @@ static func _stair(k: Dictionary, s: Dictionary, paint: Color) -> void:
 	var sk := 0.165   # (the skirting's height)
 	var zf := z0 - (low + sk * 0.6) / rise * run   # (it dies into a block at the end of the skirting)
 	_box(k, P, Vector3(x1 + 0.002, F + 0.001, zf - 0.03), Vector3(x1 + 0.052, F + sk + 0.012, zf + 0.055), SKIRT, 0.71, {"r": 0.006, "cut": 1, "fade": 0.0, "ends": 2}, 1)
-	var ogee := [[0.0, 0.016, 0.6], [0.006, 0.0155, 0.1], [0.008, 0.01, 0.2], [0.0105, 0.004, 0.8], [0.015, 0.0, 0.1], [0.0165, -0.006, 0.1], [0.014, -0.0115, 0.3], [0.0085, -0.014, 0.9], [0.0075, -0.0185, 0.2], [0.001, -0.02, 0.6]]
-	_mould(k, P, Vector3(x1 + f - 0.001, float(inn.call(zf)) - low, zf), Vector3(x1 + f - 0.001, float(inn.call(zt)) - low, zt), Vector3.RIGHT, over, ogee, paint, 0.51, {"cut": 6})
+	var ogee := [[0.0, 0.016, 0.6], [0.006, 0.0155, 0.1], [0.008, 0.01, 0.2], [0.0105, 0.004, 0.8], [0.015, 0.0, 0.1], [0.0165, -0.006, 0.1], [0.014, -0.0115, 0.3], [0.0085, -0.014, 0.9], [0.0075, -0.0185, 0.2], [0.001, -0.02, 0.6], [-0.0095, -0.0205, 0.6]]
+	_mould(k, P, Vector3(x1 + f - 0.001, float(inn.call(zf)) - low, zf), Vector3(x1 + f - 0.001, float(inn.call(zt)) - low, zt), Vector3.RIGHT, over, ogee, paint, 0.51, {"cut": 6, "cap": [1], "corner": [Vector2(-0.0095, 0.016)]})
+	_flat(k, P, [Vector3(x1 + 0.012, float(inn.call(zt)) - low - 0.01, zt), Vector3(x1 + f, float(inn.call(zt)) - low - 0.01, zt), Vector3(x1 + f, F + rise * n - th, zt), Vector3(x1 + 0.012, F + rise * n - th, zt)], Vector3.FORWARD, paint, 0.52, Vector3.UP)
 	# panelling under it: a skirting, stiles, raised panels that follow the rake, a rail at the height of the room's dado
 	var pf := 0.02
 	var line := func(z: float) -> float: return float(inn.call(z)) - low - 0.012
@@ -1158,7 +1167,8 @@ static func _stair(k: Dictionary, s: Dictionary, paint: Color) -> void:
 	var nz := z0 + 0.12
 	var ze := z0 - (und - 0.16 - F - rise - hr) / rise * run
 	var sect := _rail_section()
-	_mould(k, "h_wood", Vector3(bx1, float(noses.call(nz)) + hr, nz), Vector3(bx1, float(noses.call(ze)) + hr, ze), Vector3.RIGHT, over, sect, POLISHED.darkened(0.12), 0.21, {"cut": 7, "closed": true, "ends": false})
+	var zr := ze - 0.04   # (on into the hanging newel)
+	_mould(k, "h_wood", Vector3(bx1, float(noses.call(nz)) + hr, nz), Vector3(bx1, float(noses.call(zr)) + hr, zr), Vector3.RIGHT, over, sect, POLISHED.darkened(0.12), 0.21, {"cut": 7, "closed": true, "ends": false})
 	_newel(k, Vector3(bx1, F, nz), F + 1.06, 0.046, POLISHED.darkened(0.12), 0.31)
 	_newel(k, Vector3(bx1, und - 0.012, ze - 0.03), und - 0.012, 0.04, POLISHED.darkened(0.12), 0.47, true)
 	for i in range(1, n):
@@ -1233,7 +1243,7 @@ static func _brick(k: Dictionary, fr: Transform3D, poly: PackedVector2Array, out
 		for i in m:
 			var p := poly[i]
 			var dir := (p - c).normalized()
-			var q := p if r == 0 else p.move_toward(c, bev * (0.6 + 0.9 * _h(i + r * 7, seed)))
+			var q := p if r == 0 else p.move_toward(c, bev * (0.6 + 0.9 * _h(i + 7, seed)))
 			var w := fr * Vector3(q.x, q.y, (-0.007 if r == 0 else out + (q - c).dot(tilt)))
 			var n := fr.basis * (Vector3(dir.x, dir.y, 0.5).normalized() if r == 0 else (Vector3(dir.x * 0.5, dir.y * 0.5, 1.0).normalized() if r == 1 else Vector3.BACK))
 			var sh: Vector2 = shade.call(w)
@@ -1311,9 +1321,9 @@ static func _fireplace(k: Dictionary) -> void:
 		_bed(k, "n_brick", Vector3(-0.004 if e < 0.0 else D + 0.012, 0, e * (W + 0.005)), Vector3((D + 0.016) * -e, 0, 0), Vector3(0, H, 0), 0.14, SOOTY_LIME, deep, 0.0005)
 	# the floor of it, and the throat over it: brick lying flat, a plate leaning back with its damper
 	_brickwork(k, Transform3D(Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3(0, 0.0105, 0)), Rect2(-W, -0.002, W * 2.0, D + 0.002), false, 0.77, shade, 0.2, 0.086)
-	_bed(k, "n_brick", Vector3(-0.002, 0.0055, -W), Vector3(0, 0, W * 2.0), Vector3(D, 0, 0), 0.14, SOOTY_LIME, deep, 0.0)
+	_bed(k, "n_brick", Vector3(-0.002, 0.0055, -W - 0.012), Vector3(0, 0, W * 2.0 + 0.024), Vector3(D + 0.012, 0, 0), 0.14, SOOTY_LIME, deep, 0.0)
 	var black := Color(0.06, 0.056, 0.055)
-	_flat(k, "x_iron", [Vector3(0.0, H - 0.001, -W - 0.004), Vector3(0.0, H - 0.001, W + 0.004), Vector3(D + 0.004, H - 0.06, W + 0.004), Vector3(D + 0.004, H - 0.06, -W - 0.004)], Vector3(-0.2, -1.0, 0).normalized(), black, 0.3, Vector3.BACK)
+	_flat(k, "x_iron", [Vector3(0.0, H - 0.001, -W - 0.012), Vector3(0.0, H - 0.001, W + 0.012), Vector3(D + 0.018, H - 0.063, W + 0.012), Vector3(D + 0.018, H - 0.063, -W - 0.012)], Vector3(-0.2, -1.0, 0).normalized(), black, 0.3, Vector3.BACK)
 	# the bar the brick over the opening is carried on
 	_box(k, "x_iron", Vector3(0.004, H - 0.016, -W), Vector3(0.05, H - 0.008, W), CAST, 0.5, {"r": 0.002, "seg": 1, "ends": 0, "cut": 1, "fade": 0.0})
 	_surround(k, W, H)
@@ -1351,7 +1361,7 @@ static func _surround(k: Dictionary, W: float, H: float) -> void:
 			var way := []
 			for t in 5:
 				var u := 0.04 + t / 4.6
-				way.append(Vector3(-(0.052 + 0.055 * smoothstep(0.25, 0.95, u) + 0.013 * sin(u * TAU * 0.95)) + 0.0015, lerpf(H + 0.052, H + 0.25, u), z + v))
+				way.append(Vector3(-(0.052 + 0.055 * smoothstep(0.25, 0.95, u) + 0.013 * sin(u * TAU * 0.95)) + (0.009 if t % 4 == 0 else 0.0015), lerpf(H + 0.052, H + 0.25, u), z + v))   # (its ends sink in)
 			SW._round(_b(k, M), Transform3D(), way, 0.0062, 4, _c(mc, 0.4), {"side": Vector3.BACK, "seed": 0.2})
 	# frieze and tablet
 	_stone(k, M, Vector3(-0.044, H - 0.012, -W - 0.206), Vector3(0.012, H + 0.262, W + 0.206), 0.0045, mc.darkened(0.02), 0.9, {"amp": 0.0, "faces": 1 | 4 | 16 | 32, "sub": 0.2, "lean": 0.0, "rough": 0.7, "shade": grime})
@@ -1368,7 +1378,7 @@ static func _surround(k: Dictionary, W: float, H: float) -> void:
 	var y1 := H + 0.26
 	SW._press(_b(k, M), _at(Vector3(-0.069, 0, 0)), SW._rect(0.182, w), [[0.052, y1 - 0.012, 0.0, 0.8, 0.4], [0.049, y1 - 0.002, -0.4, 0.3, 0.2], [0.034, y1 + 0.006, -0.5, 0.2, 0.2], [0.03, y1 + 0.012, -0.2, 0.6, 0.3], [0.012, y1 + 0.013, -1.0, 0.8, 0.3],
 			[0.005, y1 + 0.016, -0.6, 0.2, 0.1], [0.0005, y1 + 0.024, -0.2, 0.0, 0.0], [0.0, y1 + 0.036, 0.0, 0.1, 0.0], [0.0015, y1 + 0.048, 0.3, 0.0, 0.0], [0.0055, y1 + 0.0565, 0.7, 0.0, 0.0], [0.013, y1 + 0.06, 1.0, 0.2, 0.0], [0.03, y1 + 0.06, 1.0, 1.0, 0.08]],
-			mc.darkened(0.02), {"seed": 0.47})
+			mc.darkened(0.02), {"seed": 0.47, "foot": true})
 	# the hearth: one dark slab, ash trodden into it
 	var ash := func(p: Vector3) -> Vector2: return Vector2(0.0, 0.0)
 	_stone(k, M, Vector3(-0.45, 0.0, -W - 0.3), Vector3(0.0, y0, W + 0.3), 0.006, Color("#4a4649"), 0.27, {"amp": 0.0008, "faces": 1 | 8 | 16 | 32, "sub": 0.24, "lean": 0.0, "rough": 0.8, "shade": ash})
@@ -1391,6 +1401,11 @@ static func _side(k: Dictionary, bucket: String, pr: Array, z0: float, z1: float
 			var p: Vector3 = row[e[0]][0] + Vector3(0, 0, e[1])
 			q.append([p, row[e[0]][1], _c(col, row[e[0]][2]), shade.call(p)])
 		b.quad(Transform3D(), q[0], q[1], q[2], q[3], seed)
+		if i == 0:   # (its foot)
+			var s := []
+			for p: Vector3 in [q[0][0], q[3][0], Vector3(-back, row[0][0].y, z1), Vector3(-back, row[0][0].y, z0)]:
+				s.append([p, Vector3.DOWN, _c(col, 0.6), shade.call(p)])
+			b.quad(Transform3D(), s[0], s[1], s[2], s[3], seed)
 		for z: float in [z0, z1]:
 			var o := Vector3(0, 0, -1.0 if z == z0 else 1.0)
 			var s := []
@@ -1400,7 +1415,8 @@ static func _side(k: Dictionary, bucket: String, pr: Array, z0: float, z1: float
 			b.quad(Transform3D(), s[0], s[1], s[2], s[3], seed)
 
 
-# A leaf lying on y = 0, its root at x = r0, its tip at r1: half as wide as `half`, `high` at its rib, cupped beside it, n steps long.
+# A leaf lying on y = 0, its root at x = r0, its tip at r1: half as wide as `half`, `high` at its rib, cupped beside it, n steps
+# long, its rim and its tip a little under the ground.
 static func _leaf(k: Dictionary, bucket: String, xf: Transform3D, r0: float, r1: float, half: float, high: float, n: int, col: Color, seed: float, curl := 0.0) -> void:
 	var b := _b(k, bucket)
 	var rows := []
@@ -1411,7 +1427,7 @@ static func _leaf(k: Dictionary, bucket: String, xf: Transform3D, r0: float, r1:
 		var x := lerpf(r0, r1, u)
 		var l := []
 		for e: Array in [[-1.0, 0.0, 1.0, 0.9], [-0.78, 0.8, 0.15, 0.1], [-0.36, 0.52, 0.9, 0.55], [0.0, 1.0, 0.0, 0.0], [0.36, 0.52, 0.9, 0.55], [0.78, 0.8, 0.15, 0.1], [1.0, 0.0, 1.0, 0.9]]:
-			l.append([Vector3(x, lift * float(e[1]), w * float(e[0])), e[2], e[3]])
+			l.append([Vector3(x, lift * float(e[1]) - (0.003 if e[1] == 0.0 or i == n else 0.0), w * float(e[0])), e[2], e[3]])
 		rows.append(l)
 	var m: int = rows[0].size()
 	var g := []
@@ -1427,7 +1443,12 @@ static func _leaf(k: Dictionary, bucket: String, xf: Transform3D, r0: float, r1:
 		g.append(l)
 	for i in n:
 		for j in m - 1:
-			b.quad(xf, g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1], seed)
+			for t: Array in [[g[i][j], g[i + 1][j], g[i + 1][j + 1]], [g[i][j], g[i + 1][j + 1], g[i][j + 1]]]:
+				var up: Vector3 = ((t[1][0] as Vector3) - t[0][0]).cross((t[2][0] as Vector3) - t[0][0]).normalized()
+				up *= signf(up.y)
+				if up.dot((t[0][1] as Vector3) + t[1][1] + t[2][1]) < 0.1:   # (every one of them faces up)
+					t = t.map(func(q: Array) -> Array: return [q[0], up, q[2], q[3]])
+				b.tri(xf, t[0], t[1], t[2], seed)
 
 
 # The basket: two cast standards on bowed legs with urns on them, five round bars bellied out between, cheeks, a grid under.
@@ -1447,7 +1468,10 @@ static func _basket(k: Dictionary) -> void:
 		SW._round(b, Transform3D(), [Vector3(0.225, 0.125, z), Vector3(0.225, 0.011, z)], 0.009, 5, CAST)
 		# a cheek: a plate, its top edge swept down to the back
 		var q := [Vector2(0.06, -0.12), Vector2(0.06, -0.31), Vector2(0.1, -0.312), Vector2(0.15, -0.29), Vector2(0.2, -0.3), Vector2(0.245, -0.33), Vector2(0.245, -0.12)]
-		SW._press(b, Transform3D(Basis(Vector3.RIGHT, Vector3.BACK * e, Vector3.DOWN) if e > 0.0 else Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.DOWN), Vector3(0, 0, z)), SW._poly(q), [[0.0, -0.005, 0.0, 1.0, 0.6], [0.0, 0.004, 0.0, 0.3, 0.2], [0.002, 0.006, 0.6, 0.0, 0.0], [0.012, 0.006, 1.0, 0.5, 0.0], [0.014, 0.003, 1.5, 1.0, 0.6], [0.017, 0.003, 1.0, 1.0, 0.4]], CAST, {"foot": true})
+		if e < 0.0:   # (its frame stands the other way up)
+			for i in q.size():
+				q[i] = Vector2(q[i].x, -q[i].y)
+		SW._press(b, Transform3D(Basis(Vector3.RIGHT, Vector3.BACK * e, Vector3.DOWN) if e > 0.0 else Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(0, 0, z)), SW._poly(q), [[0.0, -0.005, 0.0, 1.0, 0.6], [0.0, 0.004, 0.0, 0.3, 0.2], [0.002, 0.006, 0.6, 0.0, 0.0], [0.012, 0.006, 1.0, 0.5, 0.0], [0.014, 0.003, 1.5, 1.0, 0.6], [0.017, 0.003, 1.0, 1.0, 0.4]], CAST, {"foot": true})
 	for i in 5:   # (the bars, the middle ones bellied furthest)
 		var y := 0.137 + i * 0.0435
 		var belly := 0.02 + 0.012 * sin(PI * i / 4.0)
@@ -1459,6 +1483,7 @@ static func _basket(k: Dictionary) -> void:
 	for j in 6:
 		var z := -0.15 + j * 0.06
 		_box(k, I, Vector3(0.055, 0.122, z - 0.006), Vector3(0.24, 0.136, z + 0.006), CAST, 0.7, {"r": 0.002, "seg": 1, "fade": 0.0, "cut": 1, "ends": 0}, 0)
+		_flat(k, I, [Vector3(0.0554, 0.1225, z - 0.0055), Vector3(0.0554, 0.1225, z + 0.0055), Vector3(0.0554, 0.1355, z + 0.0055), Vector3(0.0554, 0.1355, z - 0.0055)], Vector3.LEFT, CAST, 0.7, Vector3.UP)
 	# the ash pan's front under it, a knob to pull it by
 	_box(k, I, Vector3(0.062, 0.022, -0.155), Vector3(0.07, 0.1, 0.155), CAST.lightened(0.03), 0.8, {"r": 0.003, "seg": 1, "fade": 0.0, "cut": 1}, 2)
 	SW._spin(_b(k, "sw_bronze"), SW._axis(Vector3(0.063, 0.062, 0.0), Vector3.LEFT), [[0.0055, 0.0], [0.0045, 0.01], [0.0115, 0.018], [0.0085, 0.027], [0.0, 0.029]], 9, BRASS, {"al": 0.4, "bev": 0.0, "foot": false})
@@ -1525,7 +1550,7 @@ static func _rose(k: Dictionary, xf: Transform3D, col: Color) -> void:
 		var turn := t * _at(Vector3(0, 0.0075, 0), Basis(Vector3.UP, TAU * i / 8.0))
 		_leaf(k, S, turn, 0.05, 0.183, 0.034, 0.0145, 4, col, 0.3, 0.5)
 		var turn2 := t * _at(Vector3(0, 0.0072, 0), Basis(Vector3.UP, TAU * (i + 0.5) / 8.0))
-		_leaf(k, S, turn2, 0.07, 0.178, 0.0125, 0.0095, 2, col, 0.31)
+		_leaf(k, S, turn2, 0.058, 0.178, 0.0125, 0.0095, 2, col, 0.31)
 	SW._press(b, t, SW._circle(0.062, 26), [[0.0, 0.008, 0.55, 0.8, 0.7], [0.001, 0.0175, 0.65, 0.1, 0.1], [0.007, 0.0205, 1.0, 0.0, 0.0], [0.014, 0.0165, 1.4, 0.9, 0.8], [0.0175, 0.021, 0.4, 0.5, 0.2], [0.024, 0.0275, 0.75, 0.0, 0.0], [0.034, 0.0305, 0.95, 0.4, 0.0]], col, {"seed": 0.5, "cap": false})
 	SW._spin(_b(k, "sw_bronze"), t * _at(Vector3(0, 0.0295, 0)), [[0.031, 0.0], [0.031, 0.003], [0.025, 0.009], [0.0085, 0.016], [0.0105, 0.0265], [0.0065, 0.034]], 14, BRASS, {"al": 0.4, "bev": 0.0, "foot": false})
 
@@ -1594,7 +1619,7 @@ static func _barn_stair(k: Dictionary, s: Dictionary) -> void:
 		var worn := func(p: Vector3) -> float:   # (pale and dished where the boots go)
 			return 0.93 + 0.27 * exp(-pow((p.x - (x0 + x1) * 0.5) / 0.32, 2.0)) * smoothstep(za - 0.2, za, p.z)
 		_board(k, T, _at(Vector3((x0 + x1) * 0.5, top - th * 0.5, za + 0.022 - (run + 0.022) * 0.5), Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)), x1 - x0 - 0.09, run + 0.022, th,
-				TREAD.lightened(0.08 * _h(i, 0.2)).darkened(0.12 * _h(i, 0.3)), _h(i, 0.7), {"r": 0.011, "rough": 0.7, "bites": 0.2, "cut": 5, "fade": 0.03, "ends": 0, "shade": worn})
+				TREAD.lightened(0.08 * _h(i, 0.2)).darkened(0.12 * _h(i, 0.3)), _h(i, 0.7), {"r": 0.011, "rough": 0.7, "bites": 0.2, "cut": 5, "fade": 0.03, "ends": 0 if i < n else 3, "shade": worn})   # (the top one stands clear of the strings)
 	# the strings: planks cut plumb at the floor and level at the loft
 	var up := 0.04
 	var dn := 0.293
@@ -1607,8 +1632,10 @@ static func _barn_stair(k: Dictionary, s: Dictionary) -> void:
 		pts.append(Vector2((p - o).dot(rake), (p - o).dot(over)))
 	for e: Array in [[x0 + 0.052, 0.31], [x1 - 0.002, 0.62]]:   # (the foot of each one's thickness; its good face looks left)
 		var ring := SW._poly(pts, 0.16)
-		SW._press(_b(k, T), Transform3D(Basis(rake, Vector3.LEFT, over), Vector3(e[0], F, z0)), ring, [[0.008, 0.0, 0.0, 0.1, 0.0], [0.0, 0.008, 0.3, 0.05, 0.0], [0.0, 0.049, 0.0, 0.3, 0.0], [0.0, 0.049, 0.5, 0.0, 0.0], [0.009, 0.058, 0.5, 0.0, 0.0],
-				[0.009, 0.058, 1.0, 0.2, 0.0], [0.03, 0.058, 1.0, 1.0, 0.0]], OLD_PINE, {"seed": e[1], "metres": true, "chips": SW._chips(ring, e[1], 0.35, 0.1), "bev": 0.009, "top": 0.058, "last": 4, "foot": true})
+		var lie := Transform3D(Basis(rake, Vector3.LEFT, over), Vector3(e[0], F, z0))
+		SW._press(_b(k, T), lie, ring, [[0.008, 0.0, 0.0, 0.1, 0.0], [0.0, 0.008, 0.3, 0.05, 0.0], [0.0, 0.02, 0.0, 0.3, 0.0]], OLD_PINE, {"seed": e[1], "metres": true, "cap": false, "foot": true})   # (its back edge, unchipped)
+		SW._press(_b(k, T), lie, ring, [[0.0, 0.02, 0.0, 0.3, 0.0], [0.0, 0.049, 0.0, 0.3, 0.0], [0.0, 0.049, 0.5, 0.0, 0.0], [0.009, 0.058, 0.5, 0.0, 0.0],
+				[0.009, 0.058, 1.0, 0.2, 0.0], [0.03, 0.058, 1.0, 1.0, 0.0]], OLD_PINE, {"seed": e[1], "metres": true, "chips": SW._chips(ring, e[1], 0.35, 0.1), "bev": 0.009, "top": 0.058, "last": 3})
 	# the rail: posts bolted to the open string, a hand-smoothed top rail, a board halfway
 	var px := x0 - 0.0485
 	var zs := [z0 - 0.02, 2.02, 0.72, zt + 0.045]
