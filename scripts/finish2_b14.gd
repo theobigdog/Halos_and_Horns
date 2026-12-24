@@ -1011,6 +1011,7 @@ static func _tier(k: Dictionary, bucket: String, at: Vector3, bas: Basis, hx: fl
 	var lies: float = o.get("lies", 0.0)
 	var cut: int = o.get("cut", 1)
 	var sides: int = o.get("sides", 15)
+	var flush: int = o.get("flush", 0)   # (bits: 1 at its -x end, 2 at its +x end the edge isn't rounded in: another block goes on there)
 	var ways := []
 	for i in rows.size() - 1:
 		var t := Vector2(float(rows[i + 1][0]) - float(rows[i][0]), float(rows[i + 1][1]) - float(rows[i][1])).normalized()
@@ -1040,7 +1041,8 @@ static func _tier(k: Dictionary, bucket: String, at: Vector3, bas: Basis, hx: fl
 				var n := out * (e[2] as Vector2).x + Vector3.UP * (e[2] as Vector2).y
 				var d: float = dirt.call(e[1]) if dirt.is_valid() else 0.0
 				var up: float = maxf(0.0, (e[2] as Vector2).y) * lies
-				row.append([out * (ho - float(e[0])) + along * f * (ha - float(e[0])) + Vector3.UP * float(e[1]), n, _c(col, float(e[3]) * (0.55 if (i == 0 or i == cut) and cut > 2 else 1.0)), Vector2(d, up)])
+				var on := flush & (2 if (f > 0.0) == (s == 0) else 1) != 0 and s % 2 == 0
+				row.append([out * (ho - float(e[0])) + along * f * (ha - (0.0 if on else float(e[0]))) + Vector3.UP * float(e[1]), n, _c(col, float(e[3]) * (0.55 if (i == 0 or i == cut) and cut > 2 else 1.0)), Vector2(d, up)])
 			g.append(row)
 		for i in cut:
 			for j in line.size() - 1:
@@ -1050,7 +1052,7 @@ static func _tier(k: Dictionary, bucket: String, at: Vector3, bas: Basis, hx: fl
 		var e: Array = rows[rows.size() - 1]
 		var q := []
 		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			q.append([Vector3(c.x * (hx - float(e[0])), e[1], c.y * (hz - float(e[0]))), Vector3.UP, _c(col, 1.0), Vector2(dirt.call(e[1]) if dirt.is_valid() else 0.0, lies)])
+			q.append([Vector3(c.x * (hx - (0.0 if flush & (2 if c.x > 0.0 else 1) != 0 else float(e[0]))), e[1], c.y * (hz - float(e[0]))), Vector3.UP, _c(col, 1.0), Vector2(dirt.call(e[1]) if dirt.is_valid() else 0.0, lies)])
 		b.quad(xf, q[0], q[1], q[2], q[3], seed)
 
 
@@ -1355,10 +1357,11 @@ static func _curb(k: Dictionary, c: Vector3, col: Color, lean: bool, seed: float
 			var hue := _wave(seed * 3.0 + s * 7.0 + i * 2.3) * 0.05
 			_tier(k, "i_stone", mid, Basis(along, Vector3.UP, along.cross(Vector3.UP)), ho, 0.06,
 					[[0.0, 0.0, 0.9], [0.0, 0.29, 0.6], [0.008, 0.311, 0.0], [0.026, 0.32, 0.35]], Color(col.r + hue, col.g + hue * 0.9, col.b + hue * 0.6), seed + s * 3.1 + i,
-					{"sides": (5 | ends) if lean else 15, "dirt": func(y: float) -> float: return clampf(0.8 - y * 2.6, 0.0, 0.8), "lies": 0.62 if crust > 0.0 else (0.46 if lean else 0.12), "kind": crust})
+					{"sides": (5 | ends) if lean else 15, "flush": ((0 if e0 else 1) | (0 if e1 else 2)) if lean else 0, "dirt": func(y: float) -> float: return clampf(0.8 - y * 2.6, 0.0, 0.8), "lies": 0.62 if crust > 0.0 else (0.46 if lean else 0.12), "kind": crust})
 			at += u
 		# (what the joints show)
-		_mould(k, "i_stone", c + along * -(half - 0.004), c + along * (half - 0.004), way, Vector3.UP, [[mw + (0.0566 if lean else 0.052), 0.0], [mw + (0.0566 if lean else 0.052), 0.306], [0.788, 0.306], [0.788, 0.24]], col.darkened(0.45), seed + s, {"kind": 2.0, "uv": Vector2(0.6, 0.0)})
+		_mould(k, "i_stone", c + along * -(half - 0.004), c + along * (half - 0.004), way, Vector3.UP, ([[mw + 0.0566, 0.0], [mw + 0.0566, 0.288], [mw + 0.048, 0.309], [mw - 0.048, 0.309], [mw - 0.0566, 0.285], [mw - 0.0566, 0.24]] if lean
+				else [[0.892, 0.0], [0.892, 0.306], [0.788, 0.306], [0.788, 0.24]]), col.darkened(0.45), seed + s, {"kind": 2.0, "uv": Vector2(0.6, 0.0)})
 
 
 # The soil in it, up to the edging, raked into three low ridges.
