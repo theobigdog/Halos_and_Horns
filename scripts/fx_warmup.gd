@@ -194,7 +194,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/swamp_pieces.gd").materials())   # (the lava swamp's bone and burnt bark, Dec 22)
 	mats.append_array(load("res://scripts/tree_of_life.gd").materials())   # (the Tree of Life and the Qliphoth, Dec 13)
 	mats.append_array(load("res://scripts/ash_stone.gd").materials())   # (the ash daylight pieces, Dec 22)
-	for n in ["finish2_b19", "finish2_b19_built"]:   # (Dec 24: bare trees; the gallows' woods, the glass customs hall)
+	for n in ["finish2_b19", "finish2_b19_built", "finish2_b19_weather"]:   # (Dec 24: bare trees; the gallows' woods, the glass customs hall; snow, ivy, moss)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
 	for n in ["winter_pieces", "neon_signs", "wet_street", "snow_caps", "snowed_look", "log_lodge"]:   # (Dec 23)
 		mats.append_array(load("res://scripts/%s.gd" % n).materials())
@@ -250,6 +250,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/flame_fx.gd",
 	"res://scripts/finish2_b19.gd",
 	"res://scripts/finish2_b19_built.gd",
+	"res://scripts/finish2_b19_weather.gd",
 	"res://scripts/gallows_stocks.gd",
 	"res://scripts/outhouse.gd",
 	"res://scripts/graveyard_small.gd",
