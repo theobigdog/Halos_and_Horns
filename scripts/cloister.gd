@@ -738,7 +738,7 @@ static func dress(root: Node3D, look: int) -> void:
 	var bell := ChapelBell.new()
 	bell.name = "Bell"
 	bell.solid = true
-	bell.segments = 20
+	bell.segments = 16
 	bell.gilt = true
 	bell.position = Vector3(0.0, BELL_Y, CZ + (OI + O) * 0.5)
 	bell.scale = Vector3.ONE * BELL_S
@@ -862,7 +862,7 @@ static func _columns(sts: Dictionary, HB, pl: Dictionary) -> void:
 	var base := [Vector2(0.0, y0 - 0.01), Vector2(0.125, y0 - 0.01), Vector2(0.126, y0 + 0.02), Vector2(0.118, y0 + 0.045), Vector2(0.1, y0 + 0.06), Vector2(0.106, y0 + 0.075),
 		Vector2(0.098, y0 + 0.095), Vector2(0.092, y0 + 0.11), Vector2(0.0, y0 + 0.11)]
 	var shaft := [Vector2(0.0, y0 + 0.1), Vector2(0.092, y0 + 0.1), Vector2(0.09, 1.6), Vector2(0.084, 2.27), Vector2(0.0, 2.27)]
-	var neck := [Vector2(0.0, 2.255), Vector2(0.083, 2.255), Vector2(0.098, 2.262), Vector2(0.101, 2.276), Vector2(0.098, 2.29), Vector2(0.083, 2.297), Vector2(0.0, 2.297)]
+	var neck := [Vector2(0.0, 2.255), Vector2(0.083, 2.255), Vector2(0.1, 2.266), Vector2(0.1, 2.286), Vector2(0.083, 2.297), Vector2(0.0, 2.297)]
 	for s in 4:
 		for k in 4:
 			for cs: float in [-1.0, 1.0]:
@@ -1015,8 +1015,8 @@ static func _disc(st: SurfaceTool, c: Vector3, r: float, sides: int, col: Color)
 # A gilt ring (a torus): flat (lying level) or upright facing +z.
 static func _halo(sts: Dictionary, HB, c: Vector3, r: float, tube: float, col: Color, flat := false) -> void:
 	var st := _st(sts, HB.GOLD)
-	var seg := 28
-	var sides := 8
+	var seg := 28 if r > 0.2 else 24
+	var sides := 8 if r > 0.2 else 6
 	for i in seg:
 		for j in sides:
 			var q: Array = []

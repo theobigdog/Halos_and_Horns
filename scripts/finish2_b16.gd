@@ -271,12 +271,12 @@ static func _head(rows: int, cols: int) -> Array:
 	return g
 
 
-static func horned_skull(k, xf: Transform3D, eye: Color, sc := 1.0) -> Vector3:
+static func horned_skull(k, xf: Transform3D, eye: Color, sc := 1.0, cut := -1) -> Vector3:
 	var st: SurfaceTool = k.st("bone")
 	var x := xf * Transform3D(Basis.from_scale(Vector3.ONE * sc), Vector3.ZERO)
-	var fine := 2 if sc > 0.9 else (1 if sc > 0.46 else 0)
-	var rows: int = [18, 24, 32][fine]
-	var cols: int = [26, 34, 46][fine]
+	var fine := cut if cut >= 0 else (3 if sc > 0.9 else (2 if sc > 0.46 else 1))   # (0: a hand's breadth across, high on a lamp post)
+	var rows: int = [10, 18, 24, 32][fine]
+	var cols: int = [16, 26, 34, 46][fine]
 	var g := _head(rows, cols)
 	var mid := x * HEAD
 	_sheet(k, st, rows, cols, func(i: int, j: int) -> Array:
@@ -288,7 +288,7 @@ static func horned_skull(k, xf: Transform3D, eye: Color, sc := 1.0) -> Vector3:
 	for sx: float in [-1.0, 1.0]:
 		var X := x * Transform3D(Basis.from_scale(Vector3(sx, 1.0, 1.0)), Vector3.ZERO)
 		# the socket: a rim of bone, its upper edge heavy and drawn down toward the nose, then a funnel going back into the dark
-		var rn: int = [12, 16, 22][fine]
+		var rn: int = [8, 12, 16, 22][fine]
 		var ring := func(a: float, s: float) -> Vector3:
 			var u := cos(a) * 0.06 * s
 			var v := sin(a) * 0.047 * s
@@ -318,7 +318,7 @@ static func horned_skull(k, xf: Transform3D, eye: Color, sc := 1.0) -> Vector3:
 			return [c + rad * e.x * sc * hv + fwd * e.y * sc * hv, [BONE.lerp(STAIN, 0.25), BONE, BONE.lightened(0.04), BONE.lerp(STAIN, 0.45), Color(0.2, 0.14, 0.1)][i], Vector2.ZERO],
 			func(i: int) -> Vector3: return hollow - fwd * 0.2 * sc if i < 4 else hollow + fwd * 5.0 * sc)
 		k.grp(gl)
-		_ball(k, gl, X, Vector3(0.074, 0.01, 0.133), Vector3(0.03, 0.026, 0.026), eye, [5, 6, 8][fine], [8, 10, 14][fine])
+		_ball(k, gl, X, Vector3(0.074, 0.01, 0.133), Vector3(0.03, 0.026, 0.026), eye, [4, 5, 6, 8][fine], [6, 8, 10, 14][fine])
 		# the nose: two slanting hollows either side of a splinter of bone
 		_ball(k, st, X * Transform3D(Basis(Vector3.BACK, -0.3), Vector3(0.0165, -0.052, 0.2)), Vector3.ZERO, Vector3(0.0125, 0.027, 0.02), DARK, 5, 8)
 		# horns: out, up, back and curling forward at the tip, grown out of a rough collar that lies on the bone
@@ -326,12 +326,12 @@ static func horned_skull(k, xf: Transform3D, eye: Color, sc := 1.0) -> Vector3:
 		for p: Vector3 in [Vector3(0.135, 0.105, -0.02), Vector3(0.28, 0.19, -0.06), Vector3(0.4, 0.31, -0.09), Vector3(0.46, 0.47, -0.06),
 				Vector3(0.45, 0.62, 0.02), Vector3(0.39, 0.72, 0.11), Vector3(0.32, 0.76, 0.18)]:
 			hp.append(X * p)
-		horn(k, st, hp, 0.076 * sc, [3, 4, 5][fine], [9, 12, 16][fine])
+		horn(k, st, hp, 0.076 * sc, [2, 3, 4, 5][fine], [6, 9, 12, 16][fine])
 		var c0 := Vector3(0.158, 0.118, -0.026)
 		var dir := Vector3(0.145, 0.085, -0.035).normalized()
 		var s1 := dir.cross(Vector3.BACK).normalized()
 		var s2 := dir.cross(s1)
-		var cn: int = [12, 16, 24][fine]
+		var cn: int = [8, 12, 16, 24][fine]
 		_sheet(k, st, 4, cn, func(i: int, j: int) -> Array:
 			var a := TAU * (j % cn) / cn
 			var knob := 1.0 + 0.06 * sin(a * 5.0 + 0.7) + 0.045 * sin(a * 8.0 + 2.0)
@@ -349,7 +349,7 @@ static func horned_skull(k, xf: Transform3D, eye: Color, sc := 1.0) -> Vector3:
 	for i in half.size():
 		var p: Vector3 = half[half.size() - 1 - i]
 		jaw.append(Vector3(-p.x, p.y, p.z))
-	jaw = curve(jaw, [1, 2, 3][fine])
+	jaw = curve(jaw, [1, 1, 2, 3][fine])
 	for i in jaw.size():
 		jaw[i] = x * (jaw[i] as Vector3)
 	# (across the bone it is thin, up and down it is deep: `side` starts sideways and stays so round the bend)
@@ -358,9 +358,9 @@ static func horned_skull(k, xf: Transform3D, eye: Color, sc := 1.0) -> Vector3:
 			return sc * lerpf(0.02, 0.014, e), func(f: float) -> float:
 			var e := absf(f - 0.5) * 2.0
 			return sc * (0.037 + 0.01 * exp(-pow((e - 0.62) / 0.16, 2.0)) - 0.012 * smoothstep(0.75, 1.0, e)),
-			[7, 8, 12][fine], func(f: float, a: float) -> Color: return BONE.lerp(STAIN, 0.28 + 0.3 * (0.5 + 0.5 * sin(a * TAU)) * absf(f - 0.5)), plain, x.basis.x.normalized())
+			[5, 7, 8, 12][fine], func(f: float, a: float) -> Color: return BONE.lerp(STAIN, 0.28 + 0.3 * (0.5 + 0.5 * sin(a * TAU)) * absf(f - 0.5)), plain, x.basis.x.normalized())
 	# teeth in their row, roots swelling out of the bone: small cutters in front, a long fang each side, blunt ones behind
-	var tn: int = [5, 6, 8][fine]
+	var tn: int = [3, 5, 6, 8][fine]
 	for i in 10:
 		var t := (i - 4.5) / 4.5
 		var a := t * 1.32
