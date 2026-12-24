@@ -1,7 +1,7 @@
 armoury 37 16
 ash_day 127 32
 auras 413 6
-band 77 35
+band 82 45
 basics 28 140
 battleground 40 10
 body_pack 11 24
