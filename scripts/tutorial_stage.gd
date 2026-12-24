@@ -181,6 +181,14 @@ func _light() -> void:
 	e.glow_bloom = 0.04
 	e.glow_hdr_threshold = 0.95
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	# (a haze over the demons' loud red hedge, so that whoever stands before it is seen first; white wings want the green one as it is)
+	e.fog_enabled = not holy
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_light_color = Color(0.4, 0.24, 0.26)
+	e.fog_sky_affect = 0.0
+	e.fog_density = 0.72
+	e.fog_depth_begin = 11.0
+	e.fog_depth_end = 19.0
 	we.environment = e
 	add_child(we)
 	var sun := DirectionalLight3D.new()

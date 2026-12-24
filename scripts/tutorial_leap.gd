@@ -61,7 +61,7 @@ func _jump() -> void:
 func _press() -> void:
 	rate = 1.0
 	_slam = true
-	press("skill", angel, 0.4)
+	press("skill", angel, 0.2)   # (gone before the number comes up)
 
 
 func _give_up() -> void:
