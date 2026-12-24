@@ -1,5 +1,6 @@
 # Thins out what tools/swamp_sculpt.py sculpted and saves what the game loads (scripts/swamp_pieces.gd):
-#   godot --headless -s res://tools/swamp_bake.gd [-- --only=bone_rib,swamp_stump]
+#   godot --headless -s res://tools/swamp_bake.gd [-- --only=bone_rib,swamp_stump] [--skin]      (--skin: only what you see up
+#                                 close, High and Low; what you bump into and the far one stay as they are)
 # From tools/previews/swamp_raw/NAME.bin + .json, into assets/swamp/:
 #   NAME_high.res, NAME_low.res   the mesh for Medium and High, and for Low (each with two plainer versions the engine swaps to
 #                                 as it gets smaller on screen)
@@ -13,11 +14,11 @@ const OUT := "res://assets/swamp/"
 # (Asked for too few, the thinning gives up early and leaves big faces slung right across a hollow: the great stump's solid
 # mesh at 7,000 had a slanted wall you couldn't see across its back door and stairs. Hence STUCK, and these numbers.)
 const TARGET := {
-	"swamp_stump": [30000, 13000, 1500, 14000],
+	"swamp_stump": [38500, 15000, 1500, 14000],
 	"bone_rib": [3600, 1500, 260, 0],
 	"bone_ribcage": [20000, 8000, 1600, 0],
 	"bone_spine": [14000, 6000, 1100, 0],
-	"bone_skull": [15000, 6000, 0, 3200],
+	"bone_skull": [34000, 9000, 0, 3200],
 	"bone_heap": [19000, 8000, 0, 0],
 	"swamp_tree_snag": [6500, 2600, 420, 0],
 	"swamp_tree_split": [7000, 2800, 420, 0],
@@ -59,8 +60,9 @@ func _bake(name: String) -> void:
 	var full := _read(name)
 	var j: Dictionary = full[1]
 	var said := "%s: from %d triangles:" % [name, int(j["tris"])]
+	var skin := "--skin" in OS.get_cmdline_user_args()
 	for k in 3:
-		if t[k] == 0:
+		if t[k] == 0 or (skin and k == 2):
 			continue
 		var a: Array = full[0] if k < 2 else _read(name + "_far")[0]
 		var idx := _thin(a, t[k], not name.begins_with("bone_"))
@@ -85,6 +87,9 @@ func _bake(name: String) -> void:
 		var path: String = OUT + name + str(["_high", "_low", "_far"][k]) + ".res"
 		ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
 		said += " %s %d (%d KB)" % [["High", "Low", "far"][k], idx.size() / 3, FileAccess.get_file_as_bytes(path).size() / 1024]
+	if skin:
+		print(said)
+		return
 	var shapes := []
 	var a: Array = full[0]
 	if t[3] > 0:

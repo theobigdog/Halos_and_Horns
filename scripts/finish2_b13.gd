@@ -1492,9 +1492,10 @@ const CHAR := """
 #ifndef LOW
 		float near_ = 1.0 - smoothstep(0.012, 0.05, px);
 		float keen = 1.0 - smoothstep(0.004, 0.013, px);      // (its finest relief goes first: it broke up into squares)
-		fin = block(op * mix(vec3(13.0), vec3(15.0, 9.0, 15.0), wall) + wob * 2.6 + big.y * 19.0, 11.0);
+		if (near_ > 0.0)      // (far off none of it shows)
+			fin = block(op * mix(vec3(13.0), vec3(15.0, 9.0, 15.0), wall) + wob * 2.6 + big.y * 19.0, 11.0);
 		small = (1.0 - smoothstep(0.03, 0.13 + px * 14.0, fin.x)) * near_ * smoothstep(0.02, 0.2, big.x);
-		float grit = n3(op * 95.0);
+		float grit = keen > 0.0 ? n3(op * 95.0) : 0.5;
 		ch = dome * 0.050 + (smoothstep(0.0, 0.3, fin.x) * 0.011 + (fin.y - 0.5) * 0.004) * mix(0.35 * near_, 1.0, keen) + (fibre * 0.007 + grit * 0.0012) * keen;
 #endif
 		vec3 cc = mix(vec3(0.0135, 0.0125, 0.0130), vec3(0.034, 0.030, 0.030), fin.y * 0.5 + big.y * 0.5);
@@ -1522,8 +1523,8 @@ const CHAR := """
 	if (burnt < 1.0) {      // (the bark over it: each slab split along its grain and across, a little)
 		vec3 w3 = vec3(n3(op * 3.1), n3(op * 3.1 + 19.0), n3(op * 3.1 + 41.0)) - 0.5;
 		vec2 sp = block(vec3(op.x * 7.5, op.y * 1.9, op.z * 7.5) + w3 * 1.5, 23.0);
-		vec2 sq = block(vec3(op.x * 21.0, op.y * 6.5, op.z * 21.0) + w3 * 3.0 + sp.y * 9.0, 29.0);
 		float vis = 1.0 - smoothstep(0.012, 0.05, px);
+		vec2 sq = vis > 0.0 ? block(vec3(op.x * 21.0, op.y * 6.5, op.z * 21.0) + w3 * 3.0 + sp.y * 9.0, 29.0) : vec2(0.5);
 		float g1 = 1.0 - smoothstep(0.02, 0.11 + px * 8.0, sp.x);
 		float g2 = (1.0 - smoothstep(0.02, 0.15 + px * 22.0, sq.x)) * vis;
 		float raw_ = (1.0 - burnt) * (1.0 - e);
@@ -1583,7 +1584,7 @@ float split(vec3 p, vec3 nn) {
 	}
 	vec3 m = normalize(b - a);
 	float s = length(cross(m, nn));
-	return s < 0.35 ? 1.0 : dot(0.5 * (a + b), m) / s;
+	return dot(0.5 * (a + b), m) / max(s, 0.3) + max(0.55 - s, 0.0) * 0.5;
 }
 float bone_h(vec3 p, float px, float ends, out float pit, out float comb) {
 	float fine = 1.0 - smoothstep(0.006, 0.03, px);
@@ -1661,7 +1662,9 @@ void fragment() {
 #ifndef LOW
 	float p2, k2;
 	float e = max(0.004, px * 0.8);
-	vec3 gr = vec3(bone_h(op + vec3(e, 0.0, 0.0), px, ends, p2, k2), bone_h(op + vec3(0.0, e, 0.0), px, ends, p2, k2), bone_h(op + vec3(0.0, 0.0, e), px, ends, p2, k2)) - h0;
+	vec3 gr = vec3(0.0);
+	if (px < 0.05)      // (past that its relief is under a pixel)
+		gr = vec3(bone_h(op + vec3(e, 0.0, 0.0), px, ends, p2, k2), bone_h(op + vec3(0.0, e, 0.0), px, ends, p2, k2), bone_h(op + vec3(0.0, 0.0, e), px, ends, p2, k2)) - h0;
 	gr = gr / e * (1.0 - own);
 	gr -= nn * dot(nn, gr);
 	vec3 t = normalize(nn - gr * 0.9);
