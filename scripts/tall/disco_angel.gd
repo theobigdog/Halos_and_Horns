@@ -51,8 +51,10 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 		"head":
 			H.add(sk, role, {"skin": skin_hex} if skin_hex != "" else {})
 		"upper":
+			M.use_bones(1.0, BARE_X)
 			K.put(sk, "DiscoAngel_Body", _body_mesh(), material(skin, false))
 			K.put(sk, "DiscoAngel_Trims", _trims_mesh(), material(skin, true))
+			M.use_bones(0.0)
 		"lower":
 			K.put(sk, "DiscoAngel_Legs", _legs_mesh(), material(skin, true))
 
@@ -83,6 +85,7 @@ static func g(x: float, s: float) -> float:
 
 const V_BOT := 1.592          # the bottom of the open V (the breastbone, under the pectorals' fullest)
 const V_TOP := 1.862          # where it meets the collar
+const BARE_X := 0.1           # how far out it bares his collarbones (M.use_bones)
 const BELT_Y := 1.352
 const CUFF_X := 0.905
 
@@ -1086,7 +1089,7 @@ static func material(skin: String, two_sided := false) -> ShaderMaterial:
 		if k != "skin":
 			params[k + "_col"] = Color(PALETTE[k]).linear_to_srgb()
 	return K.material("disco_angel_body" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER.replace("$SEQUIN", W.SEQUIN), params)
+			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + M.bone_code() + SHADER.replace("$SEQUIN", W.SEQUIN), params)
 
 
 const SHADER := """
@@ -1276,7 +1279,7 @@ void fragment() {
 		}
 	}
 	if (skin) {
-		c = skin_col * (0.97 + 0.05 * n3(rp * 140.0));
+		c = skin_col * (0.97 + 0.05 * n3(rp * 140.0)) * bone_ao_m(rp);
 		rough = 0.5;
 		spec = 0.45;
 		if (part > 0.5) {

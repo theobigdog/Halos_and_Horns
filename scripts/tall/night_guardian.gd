@@ -190,7 +190,8 @@ static func _body_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(M.rule())
 	b.paint(Color(1, 1, 1, 1), P_SKIN)
-	M.torso(b, 28, 0.0, 0.0, 1.42)
+	M.use_bones()
+	M.torso(b, 44, 0.0, 0.0, 1.42)
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		M.arm_tube(b, side, 0.8, 0.985, 0.0, 18, false)
@@ -200,6 +201,7 @@ static func _body_mesh() -> ArrayMesh:
 		else:
 			CUP.fist(b)
 	_cache["body"] = M.true_normals(b, b.commit())
+	M.use_bones(0.0)
 	return _cache["body"]
 
 
@@ -928,7 +930,7 @@ static func material(skin: String, two_sided: bool) -> ShaderMaterial:
 		if k != "skin":
 			params[k + "_col"] = Color(PALETTE[k]).linear_to_srgb()
 	return K.material("night_guardian" + ("2" if two_sided else ""),
-			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + SHADER.replace("$CLOTH", GK.CLOTH), params)
+			("shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "")) + M.bone_code() + SHADER.replace("$CLOTH", GK.CLOTH), params)
 
 
 const SHADER := """
@@ -1005,7 +1007,7 @@ void fragment() {
 	float facing = clamp(dot(nv, VIEW), 0.0, 1.0);
 	vec3 wn = (INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz;
 	if (part < 0.5 || part > 6.5) {
-		c = skin_col * (0.975 + 0.04 * n3(rp * 140.0));
+		c = skin_col * (0.975 + 0.04 * n3(rp * 140.0)) * bone_ao_m(rp);
 		rough = 0.5;
 		spec = 0.45;
 		back = skin_col * vec3(0.6, 0.36, 0.28) * 0.22;

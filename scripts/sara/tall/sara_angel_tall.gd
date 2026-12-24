@@ -1750,8 +1750,10 @@ void fragment() {
 			// (shaded down her cleavage as every women's skin is: cleave_ao, Dec 7)
 			// (a touch deeper than the figure's own: on her warmer skin the plain shade hardly showed beside the Pegasus
 			// Maiden's)
-			float cao = cleave_ao(rp);
-			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cao * mix(1.0, cao, 0.6);
+			// (her collarbones' shade counts once: it is in cleave_ao too)
+			float bones = bone_ao(rp);
+			float cao = cleave_ao(rp) / bones;
+			c = skin_col * (0.98 + 0.03 * n3(rp * 140.0)) * cao * mix(1.0, cao, 0.6) * bones;
 			// (the fill eases to her head's neutral one up her chest, so there is no step at her neck)
 			back = mix(skin_col * vec3(0.55, 0.22, 0.16) * 0.45, vec3(0.63, 0.55, 0.5), smoothstep(1.7, 1.9, rp.y) * (1.0 - smoothstep(0.14, 0.22, ax)));
 			rough = 0.55;

@@ -1276,7 +1276,7 @@ static func body_mat(skin: String) -> ShaderMaterial:
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k])
 	params["skin_col"] = Color(skin)
-	return K.material("deeplure_body", BODY_SHADER.replace("$WAVE", WAVE_GLSL), params)
+	return K.material("deeplure_body", BODY_SHADER.replace("$WAVE", WAVE_GLSL + F.bone_code()), params)
 
 
 static func veil_mat() -> ShaderMaterial:
@@ -1386,7 +1386,7 @@ void fragment() {
 	if (part < 0.5 || (part < 1.5 && rp.y > neckline(rp))) {
 		// her skin: deep teal-indigo, a soft sheen; a few bioluminescent freckles on her shoulders, a lateral line of
 		// lights along each arm
-		c = skin_col * (1.04 + 0.1 * n3(rp * 140.0));
+		c = skin_col * (1.04 + 0.1 * n3(rp * 140.0)) * bone_ao(rp);
 		c = mix(c, teal_col * 0.95, fres * 0.4);
 		rough = 0.45;
 		spec = 0.38;

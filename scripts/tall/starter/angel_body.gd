@@ -28,6 +28,7 @@
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const M = preload("res://scripts/tall/tall_figure_m.gd")      # (only its collarbones: M.use_bones, for a neckline that bares them)
 
 # ---------------------------------------------------------------- the seams
 const LOWER_TOP := 1.42
@@ -151,7 +152,7 @@ static func _smax(a: float, b: float, k: float) -> float:
 
 # The torso's surface at height y, angle a (0 the left, PI / 2 the front). Round the neck it never falls inside the
 # neck's sheath.
-static func torso_point(y: float, a: float, _bridge := 0.0) -> Vector3:
+static func torso_point(y: float, a: float, _bridge := 0.0, over := false) -> Vector3:
 	var p := _torso_raw(y, a)
 	if y > 1.835:
 		var zc := neck_zc(y)
@@ -162,6 +163,8 @@ static func torso_point(y: float, a: float, _bridge := 0.0) -> Vector3:
 			var rho := 1.0 / sqrt(u.x * u.x + (u.y / 1.05) * (u.y / 1.05))
 			var d := _smax(l / rho, neck_base_r(y), SHEATH_K) * rho
 			p = Vector3(u.x * d, y, zc + u.y * d)
+	if M._bones > 0.0 and y > 1.785:
+		return M.boned(p, NECK, over, smoothstep(0.135, 0.095, absf(p.x)))      # (gone before the arm's root)
 	return p
 
 
@@ -176,7 +179,8 @@ static func _torso_raw(y: float, a: float) -> Vector3:
 	var z := signf(s) * pow(absf(s), 2.0 / e) * hd
 	if s > 0.0:
 		z += _front(y, x) * smoothstep(0.0, 0.6, s)
-		z += _collarbones(y, absf(x)) * smoothstep(0.2, 0.7, s)
+		if M._bones <= 0.0:
+			z += _collarbones(y, absf(x)) * smoothstep(0.2, 0.7, s)
 	else:
 		z -= _seat(y, x) * smoothstep(0.0, 0.6, -s)
 		z += 0.006 * g(x, 0.024) * smoothstep(1.2, 1.35, y) * smoothstep(1.86, 1.7, y) * (-s)
@@ -199,7 +203,7 @@ static func torso_normal(y: float, a: float, _bridge := 0.0) -> Vector3:
 static func torso_out(y: float, a: float, d: float, _bridge := 1.0) -> Vector3:
 	if d == 0.0:
 		return torso_point(y, a)
-	return torso_point(y, a) + torso_normal(y, a) * d
+	return torso_point(y, a, 0.0, true) + torso_normal(y, a) * d
 
 
 # The angle (for torso_point) of the point on the front / back at this x.
@@ -222,7 +226,7 @@ static func torso_zc(y: float) -> float:
 
 
 static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
-	var key := "ys_%.3f_%.3f" % [y0, y1]
+	var key := "ys_%.3f_%.3f_%s" % [y0, y1, M._bones > 0.0]
 	if _cache.has(key):
 		return _cache[key]
 	var out := [y0]
@@ -231,6 +235,8 @@ static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
 		var step := 0.026
 		step = minf(step, lerpf(0.026, 0.008, g(y - 1.9, 0.06)))
 		step = minf(step, lerpf(0.026, 0.01, g(y - 0.97, 0.03)))
+		if M._bones > 0.0:
+			step = minf(step, lerpf(0.026, 0.0058, smoothstep(1.812, 1.843, y) * smoothstep(1.93, 1.9, y)))   # the collarbones
 		y = minf(y + step, y1)
 		out.append(y)
 	if out[-1] < y1:
@@ -281,6 +287,9 @@ static func torso_garment(b, y0: float, y1: float, segs: int, dfn: Callable, ys 
 			var p0 := torso_point(y, a)
 			var n := torso_normal(y, a)
 			var de = dfn.call(p0, y, a)
+			if M._bones > 0.0 and y > 1.785:
+				# (the cloth goes over the collarbones without their hollows)
+				p0 = p0.lerp(torso_point(y, a, 0.0, true), smoothstep(0.008, -0.002, float(de.y)))
 			var p := p0 + n * (float(de.x) - _root_dip(y, a))
 			row.append(p)
 			if de is Vector4:
@@ -426,10 +435,12 @@ static var _feet := {}
 
 
 static func _foot(phi: float) -> Array:
-	var key := snappedf(fposmod(phi, TAU), 0.00001)
+	var key := snappedf(fposmod(phi, TAU), 0.00001) + (10.0 if M._bones > 0.0 else 0.0)   # (the old hint's gone with them on)
 	var f = _feet.get(key)
 	if f != null:
 		return f
+	var was := M._smooth
+	M._smooth = true
 	var c := cos(phi)
 	var y := FOOT_Y + c * (FOOT_TOP - FOOT_BOT) * 0.5 + c * c * ((FOOT_TOP + FOOT_BOT) * 0.5 - FOOT_Y)
 	var a := FOOT_A * sin(phi)
@@ -451,6 +462,7 @@ static func _foot(phi: float) -> Array:
 	var wp := torso_point(y + step.x * e2, a + step.y * e2)
 	var wm := torso_point(y - step.x * e2, a - step.y * e2)
 	var bend := (wp - 2.0 * p + wm) / (e2 * e2)
+	M._smooth = was
 	f = [p, n, t, d.length(), Vector2(y, a), step, bend]
 	_feet[key] = f
 	return f
@@ -567,6 +579,20 @@ static func neck_point(y: float, a: float) -> Vector3:
 	return Vector3(cos(a) * r, y, sin(a) * r * 1.05 + neck_zc(y))
 
 
+# (as M.bare_normal, on this body)
+static func _bare_normal(y: float, a: float, n: Vector3) -> Vector3:
+	M._smooth = true
+	var n0 := torso_normal(y, a)
+	var w := smoothstep(1.815, 1.845, y) * smoothstep(1.932, 1.914, y) * smoothstep(0.13, 0.095, absf(torso_point(y, a).x)) * smoothstep(0.0, 0.3, sin(a))
+	if w > 0.02:
+		var avg := Vector3.ZERO
+		for k in range(-3, 4):
+			avg += torso_normal(y + k * 0.008, a) * g(k, 2.2)
+		n = (n0.lerp(avg.normalized(), w).normalized() + n - n0).normalized()
+	M._smooth = false
+	return n
+
+
 static func true_normals(b, m: ArrayMesh) -> ArrayMesh:
 	if not b.has_meta("f_true"):
 		return m
@@ -581,6 +607,8 @@ static func true_normals(b, m: ArrayMesh) -> ArrayMesh:
 				for j in n_round:
 					var a := TAU * j / (int(e[5]) if e.size() > 5 else n_round) - PI * 0.5
 					var n := torso_normal(list[i], a)
+					if M._bones > 0.0 and list[i] > 1.79 and list[i] < 1.95 and sin(a) > 0.0:
+						n = _bare_normal(list[i], a, n)
 					var to_neck := smoothstep(1.905, 1.94, float(list[i]))
 					if to_neck > 0.0:
 						var p := torso_point(list[i], a)
@@ -1087,6 +1115,7 @@ uniform vec3 skin_col;
 uniform vec3 trim_col;
 uniform vec3 stripe_col;
 uniform vec3 emblem_col;
+uniform float bones = 0.0;      // (a neckline that bares his collarbones)
 varying vec3 rp;
 varying float part;
 varying vec4 vc;
@@ -1142,7 +1171,7 @@ void fragment() {
 		}
 	}
 	if (k == 0 || k == 10 || skin) {
-		c = skin_base(rp, skin_col);
+		c = skin_base(rp, skin_col) * mix(1.0, bone_ao_m(rp), bones);
 		// warmth at the knuckles, elbows and knees (where the skin is thin)
 		float ax = abs(rp.x);
 		c = mix(c, c * vec3(1.05, 0.9, 0.88), 0.25 * exp(-pw((ax - 0.63) / 0.03, 2.0)) * step(1.7, rp.y));
@@ -1248,7 +1277,9 @@ void fragment() {
 static func material(key: String, skin_hex: String, cols := {}, two_sided := false) -> ShaderMaterial:
 	var params := {"skin_col": Color(skin_hex), "trim_col": Color(cols.get("trim", "#d9b45a")),
 			"stripe_col": Color(cols.get("stripe", "#ffffff")), "emblem_col": Color(cols.get("emblem", "#f0c040"))}
-	var code := SHADER.replace("$CULL", ", cull_disabled" if two_sided else "").replace("$SKIN", SKIN_GLSL)
+	var code := SHADER.replace("$CULL", ", cull_disabled" if two_sided else "").replace("$SKIN", SKIN_GLSL + M.bone_code())
+	if cols.get("bones", false):
+		params["bones"] = 1.0
 	return K.material("angel_starter_" + key + ("2" if two_sided else ""), code, params)
 
 

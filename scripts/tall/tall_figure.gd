@@ -161,6 +161,7 @@ static func use_open(y0: float, w := 0.1, p := 1.0, line := Callable(), span := 
 	_op = p
 	_oline = line
 	_ospan = span
+	_bare_x = -1.0
 
 
 # (how far out from her middle the cloth spans straight across from, each side: -1 from the fullest of each, a plain
@@ -205,10 +206,11 @@ float neck_d(vec3 p) {
 # to under their fullest: darkest on the line itself, a softer shade on the inner slopes either side, deeper lower down.
 # Multiply the skin's colour (and its specular) by it; it is 1 on the head, arms and back, so any skin may take it.
 static func cleave_code() -> String:
-	return """
+	return bone_code() + """
 float cleave_ao(vec3 p) {
 	float ax = abs(p.x);
-	if (ax > 0.06 || p.z < 0.02) { return 1.0; }
+	float bones = bone_ao(p);
+	if (ax > 0.06 || p.z < 0.02) { return bones; }
 	float top = %.4f;
 	float fullest = %.4f;
 	float bot = %.4f;
@@ -216,7 +218,7 @@ float cleave_ao(vec3 p) {
 	float deep = mix(0.55, 1.0, smoothstep(top, fullest, p.y));
 	float line = exp(-pow(ax / 0.0055, 2.0));
 	float slope = exp(-pow(ax / 0.024, 2.0));
-	return 1.0 - v * deep * (0.42 * line + 0.2 * slope);
+	return (1.0 - v * deep * (0.42 * line + 0.2 * slope)) * bones;
 }
 // the fold where a neckline's cloth spans across her cleavage (tall_figure.gd _bridge_at): the cloth drops to the skin
 // there, a narrow face looking up into the shadow between her breasts, so on the cloth just under the line it is dark
@@ -442,6 +444,147 @@ static func _collarbones(y: float, ax: float) -> float:
 		return 0.0
 	var yc := 1.866 + 0.017 * smoothstep(0.02, 0.17, ax)
 	return along * (CLAVICLE * g(y - yc, 0.012) - 0.001 * g(y - yc + 0.026, 0.017))
+
+
+# ---------------------------------------------------------------- collarbones that show (Dec 23)
+# On bare skin the hint above was one level bar across her, no notch in the middle and no ends, and the ledge under it
+# (CHEST_TOP) read as a second bar. Where her skin shows up there (use_open, or use_bones for an outfit that bares it
+# without a neckline of the figure's), the bones are modelled, softly (Dec 24: wide
+# rounds, no slope over 33 degrees; the first try's 54 looked bony): two of them from the notch at the base of
+# her throat, bowed forward over their inner half, then flatter and a little up to the point of the shoulder; a shallow
+# hollow above each (between it and the trapezius), and the notch, only above their line (under it the breastbone joins
+# them: a gap there drew two streaks in a light from the side). Cloth and anything lying on her (torso_out's d) goes over
+# the same bones without the hollows (`over`), so nothing pokes through it. Covered outfits keep the old hint: nothing
+# about them changes.
+# The shade that goes with it is bone_ao() in the shader (in cleave_ao, so every women's skin that paints her cleavage has
+# it): in the Wardrobe's light her front is lit almost evenly and shape alone hardly shows.
+const BONE_H := 0.0052         # how far they stand out,
+const BONE_UP := 0.01          # and how wide their round is above their line and below it
+const BONE_DN := 0.015
+const BONE_PIT := 0.0044       # the hollows above them: how deep, how wide
+const BONE_PITW := 0.0138
+const BONE_NOTCH := 0.0036     # the notch: how deep, how wide
+const BONE_NOTCHW := 0.0185
+const BONE_UNDER := 0.0008     # the faint hollow under their outer half
+const BONE_CORD := 0.0009      # the neck's two cords, coming down onto them
+const BONE_HEAD := 0.08        # their rounded ends beside the notch, over the rest
+# how dark: the hollows, the notch, under them; and how light along them
+const BONE_SHADE := [0.2, 0.055, 0.055, 0.06]
+const BONE_DIR := Vector3(0.0, 0.42, 0.9075)
+static var _bones := -1.0      # use_bones: how much of them (-1: where use_open bares her; 0: none)
+static var _reach := 1.0       # and how far out from her middle her skin shows there
+static var _smooth := false    # (the surface without them, for its normals)
+static var _bare_x := -1.0     # how far out the neckline lies at the hollows' height (_bare; -1: not worked out yet)
+
+
+# An outfit that bares them without use_open asks for them while it is built, all of its pieces (use_bones() after): how
+# much, and how far out from her middle its neckline bares them.
+static func use_bones(k := -1.0, reach := 1.0) -> void:
+	_bones = k
+	_reach = reach
+
+
+static func bones_on() -> bool:
+	return _bones > 0.0 or (_bones < 0.0 and _oy > 0.0)
+
+
+static func bone_line(ax: float) -> float:
+	return 1.8615 + 0.0255 * smoothstep(0.025, 0.2, ax)
+
+
+# How far out (along BONE_DIR) at (y, |x|): the skin's, and what lies over it.
+static func _bone(y: float, ax: float, over: bool) -> float:
+	if y < 1.79 or y > 1.94 or ax > 0.215:
+		return 0.0
+	var d := y - bone_line(ax)
+	# (apart above their line, the notch between them; under it the breastbone joins them: a gap there was a groove that a
+	# light from the side drew as a dark and a pale streak)
+	var along := lerpf(smoothstep(0.003, 0.032, ax), 1.0, 0.85 * smoothstep(0.004, -0.012, d))
+	along *= lerpf(1.0, 0.62, smoothstep(0.05, 0.15, ax)) * smoothstep(0.212, 0.14, ax)
+	along += BONE_HEAD * g(ax - 0.026, 0.012)                       # the head
+	if over:
+		return BONE_H * maxf(along, 0.8 * g(ax, 0.03)) * g(d, 0.02)
+	var out := BONE_H * along * g(d, BONE_UP if d > 0.0 else BONE_DN)
+	out -= BONE_PIT * smoothstep(0.03, 0.072, ax) * smoothstep(0.172, 0.112, ax) * g(d - 0.0185, BONE_PITW)
+	out -= BONE_NOTCH * g(ax, BONE_NOTCHW) * smoothstep(1.842, 1.876, y) * smoothstep(1.914, 1.88, y)   # (open upward, between the cords)
+	out -= BONE_UNDER * smoothstep(0.05, 0.09, ax) * smoothstep(0.18, 0.13, ax) * g(d + 0.022, 0.012)
+	# (the cords: from the inside of each head up and out over the neck, gone where the head's own neck takes over)
+	var cx := lerpf(0.021, 0.041, clampf((y - 1.868) / 0.05, 0.0, 1.0))
+	out += BONE_CORD * g(ax - cx, 0.0095) * smoothstep(1.866, 1.88, y) * smoothstep(1.93, 1.905, y)
+	return out
+
+
+# How much of (y, x) is bare skin, 0..1.
+static func _bare(y: float, x: float, bridge: float) -> float:
+	if _bones > 0.0:
+		return smoothstep(_reach + 0.004, _reach - 0.034, absf(x))
+	if _oy < 0.0:
+		return smoothstep(1.0, OPEN_BRIDGE, bridge)
+	# (by how far out her neckline crosses the hollows, not by the distance to its slanting edge: that changed from
+	# column to column and left a comb of streaks along a V)
+	if _bare_x < 0.0:
+		_bare_x = 0.0
+		while _bare_x < 0.24 and neckline_y(_bare_x) < 1.872:
+			_bare_x += 0.002
+	return smoothstep(_bare_x + 0.004, _bare_x - 0.034, absf(x))
+
+
+# How far they lift (or sink) the plain surface at p.
+static func _relief(p: Vector3, bridge: float, over := false) -> float:
+	if _smooth or p.y < 1.79 or p.y > 1.94 or p.z < -0.04 or not bones_on():
+		return 0.0
+	var ax := absf(p.x)
+	var k := smoothstep(-0.035, 0.012, p.z) * (absf(_bones) if _bones > 0.0 else 1.0)
+	var bare := 0.0 if over else _bare(p.y, p.x, bridge)
+	var r := 0.0
+	if bare > 0.0:
+		r += _bone(p.y, ax, false) * bare
+	if bare < 1.0:
+		r += _bone(p.y, ax, true) * (1.0 - bare)
+	return r * k
+
+
+# The point p of the plain surface with the bones on it.
+static func _boned(p: Vector3, bridge: float, over := false) -> Vector3:
+	var r := _relief(p, bridge, over)
+	if r == 0.0:
+		return p
+	var q := p + BONE_DIR * r
+	if r < 0.0 and q.y > 1.84 and q.y < 1.95:
+		# (never inside the head's own neck, which runs down inside her chest: it would show in the notch)
+		var v := Vector2(q.x, (q.z - neck_zc(q.y)) / 1.05)
+		var l := v.length()
+		v *= lerpf(l, _smax(l, K.curve(NECK, q.y) + 0.0012, 0.002), smoothstep(0.0, -0.0008, r)) / maxf(l, 1e-5)
+		q = Vector3(v.x, q.y, v.y * 1.05 + neck_zc(q.y))
+	return q
+
+
+# The plain surface's normal n at p, turned by the bones there.
+static func _boned_normal(p: Vector3, n: Vector3, bridge: float) -> Vector3:
+	var e := 0.0015
+	var gr := Vector3(_relief(p + Vector3(e, 0, 0), bridge) - _relief(p - Vector3(e, 0, 0), bridge),
+			_relief(p + Vector3(0, e, 0), bridge) - _relief(p - Vector3(0, e, 0), bridge), 0.0) / (2.0 * e)
+	gr -= n * n.dot(gr)
+	return (n - gr * maxf(n.dot(BONE_DIR), 0.0)).normalized()
+
+
+# The same bones' shade for a shader (rest position): 1 on plain skin, darker in the hollows and the notch, a touch
+# lighter along the bone. Part of cleave_ao.
+static func bone_code() -> String:
+	return """
+float bone_g(float x, float s) { return exp(-(x / s) * (x / s)); }
+float bone_ao(vec3 p) {
+	float ax = abs(p.x);
+	if (p.y < 1.80 || p.y > 1.95 || ax > 0.21 || p.z < -0.03) { return 1.0; }
+	float d = p.y - (1.8615 + 0.0255 * smoothstep(0.025, 0.2, ax));
+	float along = smoothstep(0.004, 0.03, ax) * mix(1.0, 0.62, smoothstep(0.05, 0.15, ax)) * (1.0 - smoothstep(0.14, 0.2, ax));
+	float pit = smoothstep(0.022, 0.078, ax) * (1.0 - smoothstep(0.105, 0.168, ax)) * bone_g(d - 0.0165, %.4f);
+	float notch = bone_g(ax, %.4f + 0.35 * max(p.y - 1.866, 0.0)) * smoothstep(1.846, 1.872, p.y) * (1.0 - smoothstep(1.872, 1.906, p.y));   // (a V, opening up between the cords)
+	float under = smoothstep(0.004, 0.05, ax) * (1.0 - smoothstep(0.09, 0.17, ax)) * bone_g(d + 0.0165, 0.0125);
+	float o = %.3f * pit + %.3f * notch + %.3f * under;
+	return 1.0 - o * smoothstep(-0.03, 0.01, p.z) + %.3f * along * bone_g(d - 0.0005, 0.0068);
+}
+""" % [BONE_PITW, 0.015, BONE_SHADE[0], BONE_SHADE[1], BONE_SHADE[2], BONE_SHADE[3]]
 
 
 # ---------------------------------------------------------------- the MEN'S seat helpers (Dec 11)
@@ -751,8 +894,10 @@ static func _smax(a: float, b: float, k: float) -> float:
 
 # The torso's surface at height y, angle a (0 her left, PI / 2 her front). bridge: see _bust. Round the neck it never
 # falls inside the neck's sheath (see NECK_SHEATH): the chest and the trapezius run up into the neck in a soft fillet.
-static func torso_point(y: float, a: float, bridge := 0.0) -> Vector3:
-	return _torso_point0(ring_y(y, a, bridge), a, bridge, fold_of(a, bridge))
+# (over: the surface something lying on her follows, the collarbones without their hollows)
+static func torso_point(y: float, a: float, bridge := 0.0, over := false) -> Vector3:
+	var p := _torso_point0(ring_y(y, a, bridge), a, bridge, fold_of(a, bridge))
+	return _boned(p, bridge, over) if p.y > 1.79 else p
 
 
 # Column a's own fold for _seat: [its height, how much it counts] (see ring_y).
@@ -926,7 +1071,8 @@ static func _torso_raw(y: float, a: float, bridge: float) -> Vector3:
 	if s > 0.0:
 		z += _front(y, x, bridge) * smoothstep(0.0, 0.6, s)
 		z += 0.006 * g(y - 1.2, 0.06) * g(x, 0.09) * s              # a soft lower belly
-		z += _collarbones(y, absf(x)) * smoothstep(0.2, 0.7, s)
+		if not bones_on():
+			z += _collarbones(y, absf(x)) * smoothstep(0.2, 0.7, s)
 	else:
 		z += 0.006 * g(x, 0.025) * smoothstep(1.2, 1.35, y) * smoothstep(1.85, 1.7, y) * (-s)   # the spine's groove
 		z -= 0.008 * g(y - 1.69, 0.07) * g(absf(x) - 0.075, 0.04) * (-s)                        # shoulder blades
@@ -934,12 +1080,12 @@ static func _torso_raw(y: float, a: float, bridge: float) -> Vector3:
 
 
 # The torso's outward normal there.
-static func torso_normal(y: float, a: float, bridge := 0.0) -> Vector3:
+static func torso_normal(y: float, a: float, bridge := 0.0, over := false) -> Vector3:
 	var e := 0.002
-	var da := torso_point(y, a + e, bridge) - torso_point(y, a - e, bridge)
-	var dy := torso_point(minf(y + e, TOP_Y), a, bridge) - torso_point(maxf(y - e, CROTCH_Y), a, bridge)
+	var da := torso_point(y, a + e, bridge, over) - torso_point(y, a - e, bridge, over)
+	var dy := torso_point(minf(y + e, TOP_Y), a, bridge, over) - torso_point(maxf(y - e, CROTCH_Y), a, bridge, over)
 	var n := da.cross(dy).normalized()
-	var p := torso_point(y, a, bridge)
+	var p := torso_point(y, a, bridge, over)
 	if n.dot(Vector3(p.x, 0.0, p.z - K.curve(_col(TORSO, 3), y))) < 0.0:
 		n = -n
 	return n
@@ -949,7 +1095,7 @@ static func torso_normal(y: float, a: float, bridge := 0.0) -> Vector3:
 static func torso_out(y: float, a: float, d: float, bridge := 1.0) -> Vector3:
 	if d == 0.0:
 		return torso_point(y, a, bridge)
-	return torso_point(y, a, bridge) + torso_normal(y, a, bridge) * d
+	return torso_point(y, a, bridge, true) + torso_normal(y, a, bridge, true) * d
 
 
 # The same by `th`, measured from her front toward her left (0 front, PI / 2 her left, PI her back).
@@ -982,7 +1128,8 @@ static func torso_ring(y: float, n: int, d := 0.0, bridge := 0.0) -> Array:
 
 # The heights the torso's rings sit at: closer together where it curves most (shoulders, bust, waist, hips).
 static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
-	var key := "ys_%.3f_%.3f_%.3f" % [y0, y1, _oy]
+	var bones := bones_on()
+	var key := "ys_%.3f_%.3f_%.3f_%s" % [y0, y1, _oy, bones]
 	if _cache.has(key):
 		return _cache[key]
 	var out := [y0]
@@ -990,6 +1137,8 @@ static func torso_ys(y0 := CROTCH_Y, y1 := TOP_Y) -> Array:
 	while y < y1 - 0.004:
 		var step := 0.022
 		step = minf(step, lerpf(0.022, 0.0075, g(y - 1.9, 0.06)))      # collarbones, the shoulders' top, the neck
+		if bones:
+			step = minf(step, lerpf(0.022, 0.0055, smoothstep(1.815, 1.845, y) * smoothstep(1.93, 1.9, y)))   # the bones
 		step = minf(step, lerpf(0.022, 0.0078, g(y - BUST_Y, 0.085)))  # the bust
 		if _oy > 0.0:
 			step = minf(step, lerpf(0.022, 0.006, g(y - _oy - 0.01, 0.02)))   # where a neckline's cleavage opens
@@ -1229,9 +1378,9 @@ static func arm_center(side: float, x: float) -> Vector3:
 static func arm_point(side: float, x: float, phi: float, d := 0.0) -> Vector3:
 	if x < ARM_JOIN:
 		var s := clampf((x - ARM_X0) / (ARM_JOIN - ARM_X0), 0.0, 1.0)
-		var p := _flare(s, phi)
+		var p := _boned(_flare(s, phi), 1.0, d != 0.0)
 		if d != 0.0:
-			p += _flare_normal(s, phi) * d
+			p += _flare_normal(s, phi, true) * d
 		p.x *= side
 		return p
 	return _arm_tube_point(side, x, phi, d)
@@ -1269,10 +1418,12 @@ static var _feet := {}
 # its (y, a) on the torso, the step in (y, a) that walks the torso along the leaving direction, per metre, and the
 # torso's second derivative along that walk (per metre squared)].
 static func _foot(phi: float) -> Array:
-	var key := Vector2(snappedf(fposmod(phi, TAU), 0.00001), cup)
+	var key := Vector3(snappedf(fposmod(phi, TAU), 0.00001), cup, 1.0 if bones_on() else 0.0)
 	var f = _feet.get(key)
 	if f != null:
 		return f
+	var was := _smooth
+	_smooth = true      # (the root grows out of the plain surface; the bones go on both the same way: _boned)
 	var c := cos(phi)
 	var y := FOOT_Y + c * (FOOT_TOP - FOOT_BOT) * 0.5 + c * c * ((FOOT_TOP + FOOT_BOT) * 0.5 - FOOT_Y)
 	var a := FOOT_A * sin(phi)
@@ -1296,6 +1447,7 @@ static func _foot(phi: float) -> Array:
 	var wp := torso_point(y + step.x * e2, a + step.y * e2, 0.0)
 	var wm := torso_point(y - step.x * e2, a - step.y * e2, 0.0)
 	var bend := (wp - 2.0 * p + wm) / (e2 * e2)
+	_smooth = was
 	f = [p, n, t, d.length(), Vector2(y, a), step, bend]
 	_feet[key] = f
 	return f
@@ -1330,12 +1482,12 @@ static func _flare(s: float, phi: float) -> Vector3:
 
 
 # The root's outward normal (her left).
-static func _flare_normal(s: float, phi: float) -> Vector3:
+static func _flare_normal(s: float, phi: float, over := false) -> Vector3:
 	var e := 0.002
 	var s0 := clampf(s - e, 0.0, 1.0)
 	var s1 := clampf(s + e, 0.0, 1.0)
-	var ds := _flare(s1, phi) - _flare(s0, phi)
-	var dp := _flare(s, phi + e) - _flare(s, phi - e)
+	var ds := _boned(_flare(s1, phi), 1.0, over) - _boned(_flare(s0, phi), 1.0, over)
+	var dp := _boned(_flare(s, phi + e), 1.0, over) - _boned(_flare(s, phi - e), 1.0, over)
 	var n := dp.cross(ds).normalized()
 	var ref: Vector3 = ((_foot(phi)[1] as Vector3) * (1.0 - s) + Vector3(0.0, cos(phi), sin(phi)) * s)
 	return n if n.dot(ref) >= 0.0 else -n
@@ -1361,6 +1513,12 @@ static func arm_xs(x0 := ARM_X0, x1 := 0.985) -> Array:
 
 # A tube round the arm from x0 to x1, `d` out (the skin with d = 0; sleeves, gloves, bracers further out).
 static func arm_tube(b, side: float, x0 := ARM_X0, x1 := 0.985, d := 0.0, sides := 20, caps := false) -> void:
+	if d == 0.0 and x0 < ARM_X0 + 0.001 and x1 > ARM_JOIN - 0.001 and not caps and bones_on():
+		# (the root by itself, with more points round where the collarbone runs out over it)
+		_root_tube(b, side, sides)
+		if x1 > ARM_JOIN + 0.001:
+			arm_tube(b, side, ARM_JOIN, x1, d, sides, false)
+		return
 	var rings := []
 	_mark(b, ["r", b.v.size(), arm_xs(x0, x1), sides, side])
 	for x: float in arm_xs(x0, x1):
@@ -1369,6 +1527,44 @@ static func arm_tube(b, side: float, x0 := ARM_X0, x1 := 0.985, d := 0.0, sides 
 			ring.append(arm_point(side, x, TAU * j / sides, d))
 		rings.append(ring)
 	b.tube(rings, caps)
+
+
+# The plain root at (s, phi) as `sides` columns draw it, and its normal: between two columns, between their points (the
+# columns put in for the bone lie on the same faces: the shoulder is as it was, and the last ring meets the arm's).
+static func _root_plain(s: float, phi: float, sides: int) -> Array:
+	var u := fposmod(phi, TAU) / TAU * sides
+	var j0 := floorf(u + 1e-4)
+	var f := u - j0
+	var a0 := TAU * j0 / sides
+	var was := _smooth
+	_smooth = true
+	var out := [_flare(s, a0), _flare_normal(s, a0)]
+	if f > 0.01:
+		var a1 := TAU * (j0 + 1.0) / sides
+		out = [(out[0] as Vector3).lerp(_flare(s, a1), f), (out[1] as Vector3).lerp(_flare_normal(s, a1), f).normalized()]
+	_smooth = was
+	return out
+
+
+static func _root_tube(b, side: float, sides: int) -> void:
+	var phis := []
+	for j in sides:
+		var a := TAU * j / sides
+		phis.append(a)
+		if a > -0.01 and a < 1.35:
+			for q in [1, 2]:
+				phis.append(a + TAU / sides * q / 3.0)
+	var xs := arm_xs(ARM_X0, ARM_JOIN)
+	_mark(b, ["r", b.v.size(), xs, phis.size(), side, phis, sides])
+	var rings := []
+	for x: float in xs:
+		var ring := []
+		var s := clampf((x - ARM_X0) / (ARM_JOIN - ARM_X0), 0.0, 1.0)
+		for phi: float in phis:
+			var p := _boned(_root_plain(s, phi, sides)[0], 1.0)
+			ring.append(Vector3(p.x * side, p.y, p.z))
+		rings.append(ring)
+	b.tube(rings, false)
 
 
 # The bare arm (22 round). root_part >= 0: its root (ARM_X0 .. ARM_JOIN) painted as that part instead (the torso's,
@@ -1452,6 +1648,9 @@ static func split_bare(m: ArrayMesh, part: float, neck_v: Array, below := 0.005)
 # soft hint of collarbones.
 static func _soft_collar_normal(y: float, a: float, bridge: float, n: Vector3) -> Vector3:
 	var w := g(y - 1.877, 0.03) * smoothstep(0.0, 0.5, sin(a))
+	if bones_on():
+		# (all the way over the throat: the ledge under the collarbones and the one where the neck begins boxed the notch in)
+		w = maxf(w, smoothstep(1.815, 1.845, y) * smoothstep(1.932, 1.914, y) * smoothstep(0.125, 0.09, absf(torso_point(y, a, bridge).x)) * smoothstep(0.0, 0.3, sin(a)))
 	if w < 0.02:
 		return n
 	var avg := Vector3.ZERO
@@ -1476,7 +1675,14 @@ static func true_normals(b, m: ArrayMesh, soft_collar := false) -> ArrayMesh:
 				for j in n_round:
 					var a: float = angs[j]
 					var n := torso_normal(list[i], a, bridge)
-					if soft_collar:
+					if bones_on() and list[i] > 1.79 and list[i] < 1.95 and sin(a) > 0.0:
+						# (the bones' own light on the plain surface's softened one: no ledge under them)
+						_smooth = true
+						var n0 := torso_normal(list[i], a, bridge)
+						var ns := _soft_collar_normal(list[i], a, bridge, n0)
+						_smooth = false
+						n = (ns + n - n0).normalized()
+					elif soft_collar:
 						n = _soft_collar_normal(list[i], a, bridge, n)
 					# just under where the sheath dives into the head's neck (~1.933) the torso takes the neck's own
 					# normal, so the two shade alike across the crossing (no ring line round the base of the neck)
@@ -1517,7 +1723,12 @@ static func true_normals(b, m: ArrayMesh, soft_collar := false) -> ArrayMesh:
 					break
 				var s := clampf((x - ARM_X0) / (ARM_JOIN - ARM_X0), 0.0, 1.0)
 				for j in n_round:
-					var n := _flare_normal(s, TAU * j / n_round)
+					var n: Vector3
+					if e.size() > 5:
+						var at := _root_plain(s, float(e[5][j]), int(e[6]))
+						n = _boned_normal(at[0], at[1], 1.0)
+					else:
+						n = _flare_normal(s, TAU * j / n_round)
 					n.x *= side
 					nrm[base + i * n_round + j] = n
 	arr[Mesh.ARRAY_NORMAL] = nrm
