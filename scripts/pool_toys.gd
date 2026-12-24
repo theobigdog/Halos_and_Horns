@@ -626,7 +626,7 @@ static func _float(k: Dictionary, look: String) -> void:
 		MS._sheet(st, 6, 40, func(i: int, j: int) -> Array:
 			var f := i / 6.0
 			var a := TAU * (j % 40) / 40.0
-			return [Vector3(cos(a) * (OVAL.x - FAT.x + 0.03) * f, 0.055 + 0.045 * f * f + 0.002 * sg, sin(a) * (OVAL.y - FAT.x + 0.03) * f), c.darkened(0.06), Vector2(a * 0.3, (1.0 - f) * 0.3 + 0.012)], Vector3(0, sg, 0), 0.6)
+			return [Vector3(cos(a) * (OVAL.x - FAT.x + 0.03) * f, 0.055 + 0.045 * f * f + 0.002 * sg, sin(a) * (OVAL.y - FAT.x + 0.03) * f), c.darkened(0.06), Vector2(TAU * j / 40.0 * 0.3, (1.0 - f) * 0.3 + 0.012)], Vector3(0, sg, 0), 0.6)
 	# its neck and head: two halves, a face and a back, welded up one side, over the crown and down the other
 	var run := [0.0]
 	const UP := 36
