@@ -366,7 +366,8 @@ class Wood:
 			c.append(col)
 			ix.append_array([ring + j, tip, ring + j + 1])
 
-	func strip(pts: Array, rad: Array, col: Color, seed: float) -> void:
+	# `on`: another twig carries on from its end, so it keeps its width to the last (a point there left a gap one saw the sky through)
+	func strip(pts: Array, rad: Array, col: Color, seed: float, on := false) -> void:
 		var first := v.size()
 		var along := 0.0
 		var m := pts.size()
@@ -375,15 +376,18 @@ class Wood:
 			if i > 0:
 				along += (pts[i] as Vector3).distance_to(pts[i - 1])
 			var d: Vector3 = ((pts[mini(i + 1, m - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
-			for k in (1 if i == m - 1 else 2):
+			var point := i == m - 1 and not on
+			for k in (1 if point else 2):
 				v.append(pts[i])
 				n.append(d)
-				uv.append(Vector2(0.0 if i == m - 1 else k * 2.0 - 1.0, along))
+				uv.append(Vector2(0.0 if point else k * 2.0 - 1.0, along))
 				uv2.append(Vector2(float(rad[i]), seed))
 				c.append(cc)
-		for i in m - 2:
+		for i in (m - 1 if on else m - 2):
 			var a := first + i * 2
 			ix.append_array([a, a + 2, a + 1, a + 1, a + 2, a + 3])
+		if on:
+			return
 		var e := first + (m - 2) * 2
 		ix.append_array([e, e + 2, e + 1])
 
@@ -475,7 +479,7 @@ class Grower:
 		if cut >= 2 and a < pts.size() - 1:
 			a = mini(a + 1, pts.size() - 2)
 		if pts.size() - a >= 2 and cut < pts.size():
-			twigs.strip(pts.slice(a), rad.slice(a), S["twig"], 0.0)
+			twigs.strip(pts.slice(a), rad.slice(a), S["twig"], 0.0, true)
 
 	func _shoot(base: Vector3, dir: Vector3, long: float, r0: float, order: int, below := [], below_r := [], lobes := []) -> void:
 		if long < 0.12:
