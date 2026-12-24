@@ -499,7 +499,7 @@ static func _hydrant(root: Node3D, _id: String) -> void:
 				P.into(steel, Transform3D(Basis(x_ax, x_ax.cross(y_ax) * -1.0, y_ax), p), func(tt: SurfaceTool):
 					CP._ring(tt, Vector3.ZERO, 0.0095, 0.0028, silver.darkened(0.22), 10, 5))
 		# the maker's plate on the back of the barrel
-		P.sb(body, Vector3(0, 0.55, -0.2), Vector3(0.12, 0.05, 0.012), 0.004, red.darkened(0.15), Basis(), 1)
+		P.sb(body, Vector3(0, 0.55, -0.2), Vector3(0.12, 0.05, 0.012), 0.0, red.darkened(0.15), Basis(), 1)
 		P.sb(steel, Vector3(0, 0.55, -0.2065), Vector3(0.1, 0.012, 0.004), 0.001, silver, Basis(), 1)
 		return [CP._end(body, true), CP._end(steel, true)])
 	_put(root, parts[0], _paint(Color.WHITE, 0.3, 0.15))

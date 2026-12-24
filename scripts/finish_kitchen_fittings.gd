@@ -2163,6 +2163,8 @@ static func _pillar(k: Dictionary, w: float) -> void:
 const CRATE := Color(0.74, 0.54, 0.33)
 
 # Six sawn boards on two battens, nailed: the boards not quite alike, their ends not quite level.
+# (The battens are let 3 mm into the boards. They used to stop half a millimeter short, 15 mm in the lid before this one: at life size
+# nobody saw it, but a lid resized to 6 or 10 times came apart. Dec 23, tests/test_resized.gd)
 static func _crate_lid(k: Dictionary) -> void:
 	var st := FK.s(k, "x_stave")
 	var nail := FK.s(k, "x_iron")
@@ -2180,7 +2182,7 @@ static func _crate_lid(k: Dictionary) -> void:
 				var at := Vector3(x + sx * bw * 0.27 + rng.randf_range(-0.008, 0.008), 0.149, z + rng.randf_range(-0.014, 0.014))
 				FK.into(nail, Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.12, 0.12)), at), func(t: SurfaceTool) -> void: FK.turn(t, [[0.0115, -0.003, Color(0.25, 0.24, 0.23, 0.6)], [0.0108, 0.0016], [0.007, 0.0028], [0.0, 0.0031]], 9))
 	for z: float in [-0.5, 0.5]:
-		board(st, Vector3(0.0, 0.0525, z), Vector3(1.4, 0.104, 0.11), CRATE.darkened(0.12), 0, 0.005, 0.02, Basis(), 0.4 + z * 0.3)
+		board(st, Vector3(0.0, 0.05425, z), Vector3(1.4, 0.1075, 0.11), CRATE.darkened(0.12), 0, 0.005, 0.02, Basis(), 0.4 + z * 0.3)
 
 
 # A rail on two turned brackets, a tea towel over it.
