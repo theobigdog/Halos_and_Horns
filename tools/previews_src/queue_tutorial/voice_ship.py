@@ -18,9 +18,21 @@ PICKS = {'angel': {
     'neutralize': 'angel/neutralize_t1', 'sense': 'angel/sense_t3', 'quick_throw': 'angel/quick_throw_t3', 'quick_skills': 'angel/quick_skills_t3',
     'quick_run': 'angel/quick_run_t2', 'rest_angel': 'angel/rest_angel_t1',
     'round_angel': ['angel/round_angel1_t3', 'angel/round_angel2_t2', 'angel/round_angel3_t2', 'angel/round_angel4_t4']},
-    'demon': {}}
-CUT = {'neutralize': 5.5}                      # where the second line starts, when the longest pause isn't it (seconds into the take)
-DEMON = dict(semis=0.0, throat=0.12)           # (Ted picks)
+    # (D4.8, "the dark old king" = demon_deep/D4n3_t1, says fear itself; its possess and fire are harder to understand than these)
+    'demon': {
+    'fear': ('demon_deep/D4n3_t1', 8.6, 14.65), 'possess': 'demon/possess_t3', 'fire': 'demon/fire_t4', 'fly': 'demon/fly_t8', 'minion': 'demon/minion_t5', 'teleport': 'demon/teleport_t7', 'pour': 'demon/pour_t2', 'powder': 'demon/powder_t1',
+    'fast_hatred': 'demon/fast_hatred_t3', 'fire_burst': 'demon/fire_burst_t4', 'heal': 'demon/heal_t4', 'vanish': 'demon/vanish_t1', 'rest_demon': 'demon/rest_demon_t4',
+    'round_demon': ['demon/round_demon1_t4', 'demon/round_demon2_t3', 'demon/round_demon3_t4', 'demon/round_demon4_t3']}}
+CUT = {'neutralize': 5.5, 'fast_hatred': 3.77}                      # where the second line starts, when the longest pause isn't it (seconds into the take)
+# D4.8 is its take lowered from 103 to 66 Hz (7.7 semitones). Takes that came out higher or lower are brought most of the way to the same
+# depth. The throat stays as it is: D4.8 had 0.12 of the way there too, and that alone cost 15 to 20 of 100 words in the word check
+# (59 with it, 79 without, 84 before any of this); the depth costs none.
+DEEP, FROM, SAME = 66.0, 103.0, 0.7
+DEMON = dict(throat=0.0, clear=2.0)
+
+def deeper(x):
+    f = F.pitch(x); s = 12 * np.log2(DEEP / FROM) - SAME * 12 * np.log2(f / FROM)
+    return F.T.norm(F.trim(F.lower(F.even(x), float(np.clip(s, -10, -5.5)), DEMON['throat'])))
 
 def words():
     s = open(REPO + '/scripts/tutorial_clips.gd', encoding='utf-8').read(); s = s[s.index('const CLIPS'):s.index('# Every skill and power-up of one team')]
@@ -43,12 +55,13 @@ def split(x, lines):
 
 def one(a):
     who, id, pick, lines, pieces = a
-    parts = [take(p) for p in pick] if isinstance(pick, list) else [F.trim(q) for q in np.split(take(pick), [int(CUT[id] * SR)])] if id in CUT else split(take(pick), lines)
+    ready = lambda p: deeper(take(p)) if who == 'demon' else take(p)      # (the whole take at once: a word like "Poof." alone has no pitch to find)
+    parts = [ready(p) for p in pick] if isinstance(pick, list) else [F.trim(q) for q in np.split(ready(pick), [int(CUT[id] * SR)])] if id in CUT else split(ready(pick), lines)
     starts, x = [], np.zeros(0)
     for p in parts:
         starts.append(len(x) / SR); x = np.concatenate([x, p, np.zeros(int(GAP * SR))])
     x = x[:-int(GAP * SR)]
-    if who == 'demon': y = F.demon(x, **DEMON)
+    if who == 'demon': y = F.demon(x, clear=DEMON['clear'])
     else: y = F.angel(x)
     starts = [round(s + F.LEAD_IN, 2) for s in starts]
     F.T.save(f'{pieces}/{id}_all.wav', y)

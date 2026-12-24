@@ -141,6 +141,12 @@ def lower(x, semis, throat=0.35):
         u += P / down if is_v else P
     return y[:int(len(x) * stretch)]
 
+def pitch(x):
+    """how high somebody speaks: the middle of it, in Hz"""
+    import librosa
+    f0, v, _ = librosa.pyin(librosa.resample(x, orig_sr=SR, target_sr=SR // 4), fmin=32, fmax=300, sr=SR // 4, frame_length=2048, hop_length=256, resolution=0.2)
+    return float(np.median(f0[v]))
+
 def demon(x, semis=0.0, throat=0.35, clear=0.0, under=-16, grow=0.3, deep=0.3, parts=None):
     """D4's sound (voice_treatment.demon() 16 dB under the voice), the voice lowered by `semis`; `clear`: consonants forward (dB).
     In the tries the growl ran 3 % slower than the voice and fell behind it, a third of a second by the end; here they go together."""
