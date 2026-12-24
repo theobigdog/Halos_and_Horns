@@ -175,6 +175,23 @@ func _pieces() -> void:
 					if fits and out[0] >= 0.99:
 						free += 1
 				check(spots.size() >= 4 and free == spots.size(), "the stone tree: %d of %d hollows take a whole angel and have a way out" % [free, spots.size()])
+			if kind == "charred_hollow":
+				# a small demon stands in the split trunk and walks out of its front; an angel is too wide for the split
+				var at: Vector3 = AshStone.hollows(kind)[0]
+				var got := []
+				for who: Array in [[0.231, 1.122], [0.35, 1.7]]:
+					var cap := CapsuleShape3D.new()
+					cap.radius = who[0]
+					cap.height = who[1]
+					var sq := PhysicsShapeQueryParameters3D.new()
+					sq.shape = cap
+					sq.collision_mask = 1
+					sq.transform = Transform3D(Basis(), Vector3(at.x, float(who[1]) * 0.5 + 0.04, at.z))
+					var fits := space.intersect_shape(sq).is_empty()
+					sq.motion = Vector3(0, 0, 3.0)
+					got.append([fits, space.cast_motion(sq)[0]])
+				check(got[0][0] and got[0][1] >= 0.99, "the split trunk: a small demon fits inside and can walk out (%s)" % [got[0]])
+				check(got[1][1] < 0.9, "the split trunk: an angel can't walk in or out of it (%s)" % [got[1]])
 			n.free()
 	Graphics.quality = 2
 	check(LEDGES["slab_ledge_low"] < JUMP and LEDGES["slab_ledge_mid"] - LEDGES["slab_ledge_low"] < JUMP and LEDGES["slab_ledge_mid"] > JUMP
@@ -211,9 +228,22 @@ func _notches() -> void:
 		told.append("%s x%.1f: %d %s" % [c[0], c[1], held.size(), held.map(func(p: Vector3) -> Vector3: return (p / float(c[1])).snapped(Vector3.ONE * 0.01))])
 		piece.free()
 		await physics_frame
-	ground.free()
 	print("held fast on the mounds: ", all)
 	check(all <= 4, "40 people running about on each of three mounds for 45 s: %d of them ended up held fast (4 at most). %s" % [all, told])
+	# the same among the roots and splinters of the burnt trees (Dec 24)
+	all = 0
+	told = []
+	for kind: String in ["charred_snag", "charred_leaning", "charred_hollow", "charred_fallen", "charred_stump"]:
+		var piece: Node3D = HollowBuildings.make(kind, 0)
+		root.add_child(piece)
+		var held: Array = await _walk_about(HollowBuildings.size(kind), 30, 1800)
+		all += held.size()
+		told.append("%s: %d %s" % [kind, held.size(), held.map(func(p: Vector3) -> Vector3: return p.snapped(Vector3.ONE * 0.01))])
+		piece.free()
+		await physics_frame
+	ground.free()
+	print("held fast at the burnt trees: ", all)
+	check(all <= 4, "30 people running about at each of the five burnt trees for 30 s: %d of them ended up held fast (4 at most). %s" % [all, told])
 
 
 # Where they were held (hardly moving for 2.5 s, and unable to: unstick.gd); each starts afresh then.
