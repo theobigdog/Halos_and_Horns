@@ -24,6 +24,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const K = preload("res://scripts/bakery_kitchen.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const HK = preload("res://scripts/house_kit.gd")
+const DG = preload("res://scripts/display_goods.gd")   # (what is on show, and the clear glass over it: Dec 23)
 
 const W := 13.0
 const D := 12.0
@@ -545,6 +546,8 @@ static func _tex(path: String) -> Texture2D:
 static func _mat(m: String) -> Material:
 	if _mats.has(m):
 		return _mats[m]
+	if DG.owns(m):
+		return DG.material(m)
 	var out: Material
 	match m:
 		"glass":
@@ -1262,7 +1265,7 @@ static func _floor_tiles(k: Dictionary) -> void:
 
 # Glass: the shop windows, the window through to the bakery, the window displays' screens and sides.
 static func _glazing(k: Dictionary) -> void:
-	var g := _s(k, "glass")
+	var g := DG.tool(k, "show_glass")
 	var hd := D * 0.5
 	var zc := hd - T * 0.5
 	for o: Array in [[-3.7, 3.6], [4.0, 3.0]]:
@@ -1284,7 +1287,7 @@ static func _glazing(k: Dictionary) -> void:
 # The glass case (Ted, Dec 6: "display case items bigger, better res, several of each grouped with little sign +
 # price"). Two decks of goods in ten groups, each on a doily on a china tray, a tent card in front of each.
 static func _case_goods(k: Dictionary) -> void:
-	var glass := _s(k, "glass")
+	var glass := DG.tool(k, "show_glass")
 	var x0: float = CASE[0] + 0.01
 	var x1: float = CASE[1] - 0.03
 	var z0: float = CASE[2] + 0.02
@@ -1301,7 +1304,7 @@ static func _case_goods(k: Dictionary) -> void:
 		for z: float in [z0 + 0.04, z1 - 0.04]:
 			P.tube(brass, [Vector3(x, y0, z), Vector3(x, CASE_SHELF - 0.004, z)], 0.008, Color(0.86, 0.68, 0.3), 6, 2)   # (its foot on the case)
 	P.tube(brass, [Vector3(x0 + 0.4, y0 + 0.03, z0 - 0.004), Vector3(x0 + 0.7, y0 + 0.03, z0 - 0.004)], 0.007, Color(0.86, 0.68, 0.3), 6)   # (a door pull)
-	var food := _s(k, "food")
+	var food := DG.tool(k)
 	var china := _s(k, "china")
 	var cards := _t(k, "atlas")
 	# [kind, width, card], the lower deck then the upper
@@ -1320,7 +1323,7 @@ static func _case_goods(k: Dictionary) -> void:
 		for gr: Array in groups:
 			var w: float = gr[1]
 			var c := Vector3(x + w * 0.5, y, (z0 + z1) * 0.5 - 0.02)
-			BG.tray(china, c, w - 0.04, z1 - z0 - 0.14)
+			DG.tray(food, china, c, w - 0.04, z1 - z0 - 0.14)
 			BG.group(food, String(gr[0]), c + Vector3(0, 0.012, 0), w - 0.1, z1 - z0 - 0.24, x)
 			_card(cards, Vector3(c.x, y + 0.012, z1 - 0.05), int(gr[2]))
 			x += w + gap
@@ -1344,7 +1347,7 @@ static func _card(st: SurfaceTool, at: Vector3, i: int) -> void:
 # stands; right, a macaron tower, a donut stand and a stack of the shop's cake boxes.
 static func _window_goods(k: Dictionary, look: int) -> void:
 	var hd := D * 0.5
-	var food := _s(k, "food")
+	var food := DG.tool(k)
 	var china := _s(k, "china")
 	var brass := _s(k, "brass")
 	var zc := hd - T - 0.48
@@ -1362,15 +1365,14 @@ static func _plinth(k: Dictionary) -> void:
 	var c := ISLAND + Vector3(0, 0.92 - FLOOR, 0)
 	var china := _s(k, "china")
 	P.lathe(china, [[0.16, 0.0, Color(0.97, 0.97, 0.96)], [0.16, 0.015], [0.04, 0.03], [0.035, 0.1], [0.3, 0.11], [0.3, 0.125], [0.0, 0.125]], c, 22)
-	var food := _s(k, "food")
-	BG.tiered(food, Vector3(c.x, c.y + 0.125, c.z))
-	var glass := _s(k, "glass")
+	DG.tiered(DG.tool(k), Vector3(c.x, c.y + 0.125, c.z))
+	var glass := DG.tool(k, "show_glass")
 	var prof := []
-	for i in 8:
-		var a := PI * 0.5 * i / 7.0
+	for i in 5:
+		var a := PI * 0.5 * i / 4.0
 		prof.append([0.31 * cos(a), c.y + 0.125 + 0.5 * sin(a)])
 	prof.append([0.0, c.y + 0.63])
-	CP._lathe(glass, prof, 22, CP._flat(Color.WHITE), Vector3(c.x, 0, c.z))
+	CP._lathe(glass, prof, 20, CP._flat(Color.WHITE), Vector3(c.x, 0, c.z))
 	P.lathe(brass_or(k), [[0.0, 0.0, Color(0.86, 0.68, 0.3)], [0.03, 0.0], [0.035, 0.02], [0.02, 0.04], [0.025, 0.055], [0.0, 0.07]], Vector3(c.x, c.y + 0.62, c.z), 10)
 
 
@@ -1384,7 +1386,7 @@ static func brass_or(k: Dictionary) -> SurfaceTool:
 # name plate, a candy-cane crank on its side, a cherry on top, a roll of receipt paper.
 static func _register(k: Dictionary) -> void:
 	var c := Vector3((CASE[1] - 1.9) * 0.5 - 0.02, 1.03, (CASE[2] + CASE[3]) * 0.5 - 0.12)
-	BG.register(_s(k, "food"), _t(k, "atlas"), _s(k, "paint"), c, Basis(Vector3.UP, 0.12))
+	BG.register(_s(k, "food"), DG.tool(k), _t(k, "atlas"), _s(k, "paint"), c, Basis(Vector3.UP, 0.12))
 
 
 # Over the back counter: the chalk menu in a wooden frame. Its shelf stays bare (Quirky, Dec 7: nothing built onto a
@@ -1409,10 +1411,10 @@ static func _back_wall(k: Dictionary, _look: int) -> void:
 static func _oven(k: Dictionary) -> void:
 	var iron := _s(k, "iron")
 	var brass := _s(k, "brass")
-	var glass := _s(k, "glass")
+	var glass := DG.tool(k, "show_glass")
 	var cham := _s(k, "chamber")
 	var atlas := _t(k, "atlas")
-	var warm := _s(k, "food_warm")
+	var warm := DG.tool(k, "goods_warm")
 	var steel := _s(k, "steel")
 	var z: float = OVEN[2]
 	var zw := z - 0.3   # (the front wall's back face)
@@ -1441,10 +1443,10 @@ static func _oven(k: Dictionary) -> void:
 		P.grp0(cham)
 		# what is baking: two big scored loaves at the front, a tray of croissants behind them
 		for j in 2:
-			BG.loaf(warm, Transform3D(Basis(Vector3.UP, 0.15 * (j * 2 - 1) + i * 0.4), Vector3(cx - 0.26 + j * 0.52, yb + 0.002, zw - 0.2)), j + i * 3, 0.5)
-		BG.sheet_pan(steel, Vector3(cx, yb + 0.002, zb + 0.22), Vector2(0.92, 0.36), 0.0)
+			DG.loaf(warm, Transform3D(Basis(Vector3.UP, 0.15 * (j * 2 - 1) + i * 0.4), Vector3(cx - 0.26 + j * 0.52, yb + 0.002, zw - 0.2)), 0.18, 0.094, 0.115, j + i * 3, 0.6, 8, 8)
+		BG.sheet_pan(steel, Vector3(cx, yb + 0.002, zb + 0.22), Vector2(0.92, 0.36), 0.0, 4)
 		for j in 3:
-			BG.croissant(warm, Transform3D(Basis(Vector3.UP, 0.3 * j - 0.3).scaled(Vector3.ONE * 1.7), Vector3(cx - 0.29 + j * 0.29, yb + 0.006, zb + 0.22)))
+			DG.croissant(warm, Transform3D(Basis(Vector3.UP, 0.3 * j - 0.3).scaled(Vector3.ONE * 1.7), Vector3(cx - 0.29 + j * 0.29, yb + 0.006, zb + 0.22)), j, true)
 		# the face plate: four cast bars meeting square round the mouth, a rivet at each corner
 		var m := 0.1
 		var pz := z + 0.012
@@ -1537,7 +1539,8 @@ static func _kit(k: Dictionary) -> void:
 	var back := -D * 0.5 + T + 0.03
 	K._place(k, K.xf_at(Vector3(-5.55, FLOOR, back + 0.4), Vector3.BACK), ["steel", "iron", "chrome", "led_blue"], func(kk: Dictionary) -> void: K.fridge(kk, 1.3, 2))
 	K._place(k, K.xf_at(Vector3(-5.82, FLOOR, -0.51), Vector3.FORWARD), ["steel", "iron", "chrome", "led_blue"], func(kk: Dictionary) -> void: K.fridge(kk, 0.75, 1))
-	K._place(k, K.xf_at(Vector3(-2.65, FLOOR, back + 0.38), Vector3.BACK), ["steel", "iron", "chrome", "glass", "food", "led_red", "led_green", "led_amber"], func(kk: Dictionary) -> void: K.proofer(kk))
+	K._place(k, K.xf_at(Vector3(-2.65, FLOOR, back + 0.38), Vector3.BACK), ["steel", "iron", "chrome", "led_red", "led_green", "led_amber"], func(kk: Dictionary) -> void: K.proofer(kk))
+	K.proofer_goods(k, K.xf_at(Vector3(-2.65, FLOOR, back + 0.38), Vector3.BACK))
 	K._place(k, K.xf_at(Vector3(-1.25, FLOOR, back + 0.4), Vector3.BACK), ["steel", "iron", "chrome"], func(kk: Dictionary) -> void: K.range_(kk))
 	var hood_y := FLOOR + 1.95
 	K._place(k, K.xf_at(Vector3(-1.25, hood_y, back + 0.5), Vector3.BACK), ["steel", "iron"], func(kk: Dictionary) -> void: K.hood(kk, H - 0.29 - hood_y - 0.48))

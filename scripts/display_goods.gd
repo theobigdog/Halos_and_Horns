@@ -333,7 +333,7 @@ void fragment() {
 	float s = fract((lp.x + lp.z * 0.7 + lp.y * 0.55) * 0.42);
 	float streak = smoothstep(0.1, 0.16, s) * smoothstep(0.32, 0.26, s) + 0.6 * smoothstep(0.36, 0.38, s) * smoothstep(0.43, 0.41, s);
 	ALBEDO = mix(vec3(0.86, 0.92, 0.95), vec3(0.32, 0.6, 0.52), edge);
-	ALPHA = mix(clamp(0.014 + 0.022 * streak + 0.24 * fres, 0.0, 0.28), 0.5, edge);
+	ALPHA = mix(clamp(0.01 + 0.02 * streak + 0.1 * fres, 0.0, 0.12), 0.5, edge);
 	ROUGHNESS = 0.04;
 	SPECULAR = 0.6;
 }
