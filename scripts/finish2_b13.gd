@@ -686,7 +686,10 @@ static func heart_mesh() -> ArrayMesh:
 			var r := lerpf(l[1], l[2], pow(u, 0.8))
 			var q: Vector2 = line[i]
 			var d := Vector3(cos(q.x) * sin(q.y), cos(q.y), sin(q.x) * sin(q.y))
-			pts.append(_on_vent(d, r * 0.25 - (0.012 if i == 0 else 0.0) - (r * 1.4 if i == m - 1 else 0.0)))
+			var at := _on_vent(d, r * 0.25 - (0.012 if i == 0 else 0.0) - (r * 1.4 if i == m - 1 else 0.0))
+			if i > 0 and at.distance_to(pts.back()) < r:   # (two points in one spot: the cord would fold over itself)
+				continue
+			pts.append(at)
 			rr.append(r)
 			cs.append(Color(0.42, 0.07, 0.07, 0.3))
 		pipe(b, pts, rr, cs, 6)
