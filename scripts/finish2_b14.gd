@@ -1315,7 +1315,7 @@ const HERB_ROWS := [["lavender", "sage", "thyme"], ["rosemary", "chives", "parsl
 static var _cloister := {}
 
 
-static func cloister(root: Node3D, look: int, pl: Dictionary, beds: Array, weeds := []) -> void:
+static func cloister(root: Node3D, look: int, pl: Dictionary, beds: Array, weeds := [], ivies := []) -> void:
 	if not _cloister.has(look):
 		var k := {}
 		var stone: Color = (pl["wall"] as Color).lightened(0.32)
@@ -1326,6 +1326,21 @@ static func cloister(root: Node3D, look: int, pl: Dictionary, beds: Array, weeds
 			_herbs(k, c, signf(beds[i].y), HERB_ROWS[i], int(pl["herb"]), i * 31.0 + 5.0)
 		for i in weeds.size():
 			_weed(k, weeds[i][0], weeds[i][1], weeds[i][2], weeds[i][3], i)
+		for i in ivies.size():
+			_ivy(k, ivies[i], i)
+			# (its stem, down to the nearest tuft below it or to the plant's foot)
+			var e: Array = ivies[i]
+			var on: Vector3 = e[6]
+			for q: Array in ivies:
+				if q[6] == e[6] and (q[0] as Vector3).y < (e[0] as Vector3).y - 0.02 and (e[0] as Vector3).distance_to(q[0]) < (e[0] as Vector3).distance_to(on):
+					on = q[0]
+			var out: Vector3 = e[2]
+			var d := 0.0365 + 0.0036 * (i % 7)   # (no two in one plane where they meet)
+			var a: Vector3 = (e[0] as Vector3) + out * d
+			var c := on + out * (d if on != e[6] else d - 0.03)
+			var side := (a - c).cross(out).normalized() * 0.0055
+			var col := Color(0.30, 0.235, 0.15, 0.0)
+			_b(k, "x_leaf").quad(Transform3D(), [a - side * 0.7, out, col, Vector2(0.3, 0.2)], [a + side * 0.7, out, col, Vector2(0.4, 0.2)], [c + side, out, col, Vector2(0.4, 0.3)], [c - side, out, col, Vector2(0.3, 0.3)], 0.2)
 		var n := {}
 		_throne(n, look != 3)
 		_lectern(n, look == 2)
@@ -1588,6 +1603,21 @@ static func _weed(k: Dictionary, p: Vector3, r: float, h: float, col: Color, i: 
 			_leaf(lf, f, f + w * L * 0.55 + Vector3.UP * 0.015, f + w * L + d * L * 0.12 - Vector3.UP * L * 0.16, L * 0.2, 0.0, c, _h(j, i), 0.28)
 		else:
 			_leaf(lf, f, f + w * L * 0.5, f + w * L * 1.05 + d * L * 0.16, L * (0.075 if dock else 0.045), 0.006, c, _h(j, i))
+
+
+# A handful of ivy on a wall: e = [place, along the wall, out of it, radius, how far it stands out, color, the plant's foot].
+static func _ivy(k: Dictionary, e: Array, i: int) -> void:
+	var lf := _b(k, "x_leaf")
+	var along: Vector3 = e[1]
+	var out: Vector3 = e[2]
+	for j in 11:
+		var a := j * 2.39996 + i
+		var q := sqrt((j + 0.5) / 11.0) * 1.15
+		var at: Vector3 = (e[0] as Vector3) + (along * cos(a) + Vector3.UP * sin(a)) * q * float(e[3]) + out * (0.035 + float(e[4]) * (1.0 - q * 0.75) * lerpf(0.6, 1.0, _h(j, i + 1.0)))
+		var way := (Vector3.DOWN + along * (cos(a) * 0.7 + 0.5 * (_h(j, i + 2.0) - 0.5)) + out * lerpf(0.15, 0.7, _h(j, i + 3.0))).normalized()
+		var L := lerpf(0.085, 0.135, _h(j, i + 4.0))
+		var c: Color = (e[5] as Color).lightened(0.2 * _h(j, i + 5.0)).darkened(0.12 * _h(i, j + 6.0))
+		_leaf(lf, at - way * L * 0.4, at - way * L * 0.08, at + way * L * 0.6, L * 0.44, L * 0.2, _c(c, 0.35), _h(j, i))
 
 
 static func _daisy(k: Dictionary, p: Vector3, up: Vector3, r: float, white: Color, eye: Color, seed: float) -> void:

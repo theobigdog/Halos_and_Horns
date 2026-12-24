@@ -734,7 +734,7 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.mesh = _cache[key]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
-	load("res://scripts/finish2_b14.gd").cloister(root, look, pal(look), _beds(), _weeds)   # (the herb beds, the weeds, the abbot's seat, the desks)
+	load("res://scripts/finish2_b14.gd").cloister(root, look, pal(look), _beds(), _weeds, _ivies if pal(look)["ivy"] else [])   # (the herb beds, the weeds, the ivy, the abbot's seat, the desks)
 	_tufts(root, look)
 	var bell := ChapelBell.new()
 	bell.name = "Bell"
@@ -1036,6 +1036,7 @@ static func _halo(sts: Dictionary, HB, c: Vector3, r: float, tube: float, col: C
 
 
 static var _weeds := []   # [place, radius, height, color] each, of the lawn drawn last
+static var _ivies := []   # [place, along the wall, out of it, radius, how far it stands out, color, the plant's foot] each, of the ivy drawn last
 
 
 # The lawn, the beds' soil, the herbs in them. (Ted, Dec 14: the lawn "looks flat and bright green": it is drawn as the
@@ -1152,7 +1153,8 @@ static func _tri_out(st: SurfaceTool, a: Vector3, b2: Vector3, c: Vector3, centr
 
 # Overgrown: ivy climbing the outer walls, the corner piers and a few of the arcade's supports.
 static func _ivy(sts: Dictionary, rng: RandomNumberGenerator) -> void:
-	var st := _st(sts, LEAF)
+	var gone := _st({}, LEAF)   # (its old clumps: finish2_b14.gd hangs leaves there now)
+	_ivies = []
 	var spots: Array = []   # [foot, along, out, height, width]
 	for s in 4:
 		var a: Array = ax(s)
@@ -1175,7 +1177,9 @@ static func _ivy(sts: Dictionary, rng: RandomNumberGenerator) -> void:
 			var spread := wide * (0.35 + 0.65 * (1.0 - t)) * 0.5
 			var p := foot + along * rng.randf_range(-spread, spread) + Vector3.UP * (y + 0.05) - out * 0.03
 			var col := Color("#3c5e28").lerp(Color("#5a7a30"), rng.randf()).darkened(rng.randf_range(0.0, 0.2))
-			_clump(st, p, out, rng.randf_range(0.1, 0.17), rng.randf_range(0.07, 0.12), col, rng)
+			var w := [p, along, out, rng.randf_range(0.1, 0.17), rng.randf_range(0.07, 0.12), col, foot]
+			_clump(gone, p, out, w[3], w[4], col, rng)
+			_ivies.append(w)
 
 
 # Snowbound: snow on the roofs, the copings, the low walls' copings, the cote and the room's roof.
