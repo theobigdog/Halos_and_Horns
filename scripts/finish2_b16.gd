@@ -937,7 +937,7 @@ static func dead_stub(st: SurfaceTool, at: Vector3, d: Vector3, len: float, r: f
 			var rr := r * lerpf(1.35, 0.86, smoothstep(0.0, 0.75, f)) * (1.0 + 0.08 * sin(a * 3.0 + 1.0))
 			var reach := len * f
 			if i == 4:        # splinters: long ones on top, where it held on last
-				reach += len * (0.2 * sin(a) + 0.32 * (_at_rand(Vector2(j, 3), 2) - 0.4))
+				reach += len * (0.1 * sin(a) + 0.17 * (_at_rand(Vector2(j, 3), 2) - 0.4))
 			ring.append([at + d * reach + out * rr, out, Vector2(0.5 * j / N, reach)])
 		rings.append(ring)
 	for i in 4:
@@ -951,7 +951,8 @@ static func dead_stub(st: SurfaceTool, at: Vector3, d: Vector3, len: float, r: f
 				st.set_uv(Vector2(0.5, q[k][2].y) if j == N - 1 and (q[k][2] as Vector2).x < 0.01 else q[k][2])
 				st.set_uv2(Vector2(9.0, 2.0))
 				st.add_vertex(q[k][0])
-	var mid := at + d * len * 0.72
+	var mid := at + d * len * 0.9
+	bare = bare.lerp(col, 0.6)      # (it broke years ago: gone gray like the rest)
 	for j in N:
 		var a: Vector3 = rings[4][j][0]
 		var b: Vector3 = rings[4][(j + 1) % N][0]
@@ -964,7 +965,7 @@ static func dead_stub(st: SurfaceTool, at: Vector3, d: Vector3, len: float, r: f
 		for p: Vector3 in tri:
 			st.set_color(Color(bare.r, bare.g, bare.b, 0.5))
 			st.set_normal(nn)
-			st.set_uv(Vector2((p - mid).dot(side) + 0.13 * j, (p - mid).dot(d)))
+			st.set_uv(Vector2((p - mid).dot(side) + 0.13 * j, (p - mid).dot(up) + (p - mid).dot(d)))
 			st.set_uv2(Vector2(4.0, 2.0))      # (blotched by the place, as the limb: by the UV it had bark on the break)
 			st.add_vertex(p)
 
