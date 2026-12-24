@@ -204,7 +204,7 @@
   },
   {
    "locked": true,
-   "model": "dungeon/floor_wood_large_dark",
+   "model": "dungeon/floor_wood_large",
    "pos": [
     13.5,
     3.226,
@@ -267,7 +267,7 @@
   },
   {
    "locked": true,
-   "model": "dungeon/floor_wood_large_dark",
+   "model": "dungeon/floor_wood_large",
    "pos": [
     -22.5,
     3.226,
@@ -308,7 +308,7 @@
   },
   {
    "locked": true,
-   "model": "dungeon/floor_wood_large_dark",
+   "model": "dungeon/floor_wood_large",
    "pos": [
     -25.5,
     3.226,
@@ -11950,14 +11950,14 @@
   {
    "always": true,
    "color": "#ffb468",
-   "energy": 2.2,
+   "energy": 2.6,
    "locked": true,
    "pos": [
     18.4,
-    2.2,
+    1.6,
     15.6
    ],
-   "range": 8.5,
+   "range": 9.5,
    "type": "light"
   },
   {
@@ -12573,27 +12573,27 @@
   {
    "always": true,
    "color": "#ffb468",
-   "energy": 2.2,
+   "energy": 2.6,
    "locked": true,
    "pos": [
     -18.0,
-    2.3,
+    1.6,
     19.8
    ],
-   "range": 9.0,
+   "range": 9.5,
    "type": "light"
   },
   {
    "always": true,
    "color": "#ffb468",
-   "energy": 1.8,
+   "energy": 2.2,
    "locked": true,
    "pos": [
     -18.0,
-    2.3,
+    1.6,
     15.2
    ],
-   "range": 8.0,
+   "range": 9.0,
    "type": "light"
   },
   {
@@ -13382,14 +13382,14 @@
   {
    "always": true,
    "color": "#ffb468",
-   "energy": 2.0,
+   "energy": 2.8,
    "locked": true,
    "pos": [
     -18.5,
-    2.4,
+    1.6,
     -4.5
    ],
-   "range": 9.0,
+   "range": 10.0,
    "type": "light"
   },
   {

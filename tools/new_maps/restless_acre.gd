@@ -318,7 +318,7 @@ func _small_things() -> void:
 	k.around(["halloween/skull", "halloween/ribcage", "halloween/skull", "halloween/candle_triple"], 10.5, -22, 1.5, 6.0)
 	k.around(["halloween/pumpkin_orange", "crate", "halloween/lantern_standing"], -7.6, 15.9, 0.3, 2.2)
 	k.around(["halloween/gravestone", "halloween/skull"], -5.0, -20.0, 0.5, 4.5)
-	for f: Array in [[-12, 2.5], [12, 1.0], [21, 5], [-21, 4], [7, -20], [24, -13]]:
+	for f: Array in [[-14.6, 4.9], [13.3, 4.4], [22.6, 4.4], [-22.8, 3.4], [7, -20], [24, -13]]:
 		k.b("evil_fingers", f[0], f[1], 0, {"loose": true, "scale": 1.2})
 	k.fx("haunting", 16.5, 0.4, 2.0, {"amount": 0.5, "scale": 0.75})
 	k.fx("ghosts", -14.8, 0.1, 1.6, {"amount": 0.7})

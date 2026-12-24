@@ -103,13 +103,13 @@ func _rooms() -> void:
 	_room(12, -12, 19.5, 12, "floor_tile_large", "", 0.0, false)                         # lock-ups and the cells' passage
 	_room(19.5, -12, 24, 12, "floor_tile_small", "floor_tile_large")                     # cells
 	_room(24, -12, 27, 12, "floor_dirt_large", "floor_wood_large_dark")                  # the tunnel behind them
-	_room(12, 12, 27, 21, "floor_wood_large", "floor_wood_large_dark")                   # bunk room
+	_room(12, 12, 27, 21, "floor_wood_large", "floor_wood_large")                        # bunk room
 	_room(-6, 15, 6, 27, "floor_tile_large", "", 0.0, false)                             # way in
 	_room(-12, 18, -6, 21, "floor_tile_large", "", 0.0, false)
 	_room(6, 18, 12, 21, "floor_tile_large", "", 0.0, false)
-	_room(-24, 12, -12, 24, "floor_dirt_large", "floor_wood_large_dark")                 # store
+	_room(-24, 12, -12, 24, "floor_dirt_large", "floor_wood_large")                      # store
 	_room(-24, 3, -12, 12, "floor_tile_large", "", 0.0, false)                           # chapel of the damned
-	_room(-27, -12, -12, 3, "floor_tile_small", "floor_wood_large_dark")                 # kitchen
+	_room(-27, -12, -12, 3, "floor_tile_small", "floor_wood_large")                      # kitchen
 
 
 # A run of wall from (x, z) along +x or +z, one letter a piece (T above; h is half as long, "_" leaves 3 m open, "." 1.5 m).
@@ -612,7 +612,7 @@ func _bunks() -> void:
 	k.m("furniture/rug_rectangle_B", 21.2, 16.6, 90, {"loose": true, "size": [1.3, 1, 1.3]})
 	for t: Array in [[19.9, 20.6, 180], [26.6, 16.5, 270], [12.4, 16.5, 90], [21.0, 12.4, 0]]:
 		torch(t[0], t[1], t[2], 1.75, 8.5, 2.3)
-	k.light(18.4, 2.2, 15.6, "#ffb468", 8.5, 2.2)
+	k.light(18.4, 1.6, 15.6, "#ffb468", 9.5, 2.6)
 
 
 func _entry() -> void:   # the steps down from the castle, its doors shut behind the angels
@@ -645,8 +645,8 @@ func _store() -> void:
 	P("restaurant/crate_potatoes", -19.2, 20.3)
 	for t: Array in [[-18.0, 12.4, 0], [-23.6, 16.6, 90], [-16.4, 23.6, 180], [-12.4, 22.5, 270]]:
 		torch(t[0], t[1], t[2], 1.75, 8.0, 2.1)
-	k.light(-18.0, 2.3, 19.8, "#ffb468", 9.0, 2.2)
-	k.light(-18.0, 2.3, 15.2, "#ffb468", 8.0, 1.8)
+	k.light(-18.0, 1.6, 19.8, "#ffb468", 9.5, 2.6)
+	k.light(-18.0, 1.6, 15.2, "#ffb468", 9.0, 2.2)
 
 
 func _shrine() -> void:   # an altar to the horned one: iron, embers, cold window
@@ -703,4 +703,4 @@ func _kitchen() -> void:
 		k.b("hook_rail", -26.62, z, 90, {"loose": true, "y": 1.9, "size": [1.6, 1.6, 1.6]})
 	for t: Array in [[-17.8, 2.6, 180], [-12.4, -4.5, 270], [-21.0, -11.6, 0], [-14.8, -11.6, 0]]:
 		torch(t[0], t[1], t[2], 1.75, 8.5, 2.1)
-	k.light(-18.5, 2.4, -4.5, "#ffb468", 9.0, 2.0)
+	k.light(-18.5, 1.6, -4.5, "#ffb468", 10.0, 2.8)

@@ -8,7 +8,8 @@
 # --measure draws at 1920 x 1080 and prints, instead of a picture, what each shot costs: the graphics card's time a frame, draws, triangles.
 # --walk=x,z,x,z;... leaves the footprints of somebody who walked that way (a snowy map).
 # --parts with it: the first shot again and again, each time without one sort of thing, to see what that sort costs.
-# --low loads the map on Low from the start, as a player on Low has it. Compare maps with it on a card nothing else is using.
+# --low loads the map on Low from the start, as a player on Low has it. Compare maps with it on a card nothing else is using
+# (on a busy one the "best" frame comes nearest to the truth).
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -118,9 +119,12 @@ func _measure(name: String) -> void:
 	RenderingServer.viewport_set_measure_render_time(id, true)
 	var gpu := []
 	var cpu := []
+	var began := Time.get_ticks_msec()
 	for f in 120 if args.has("parts") else 220:
+		if Time.get_ticks_msec() - began > 25000:
+			break
 		await process_frame
-		if f >= 40:
+		if f >= 40 or Time.get_ticks_msec() - began > 9000:   # (a busy card: it draws two frames a second then)
 			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
 			cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(id))
 	gpu.sort()
@@ -131,7 +135,7 @@ func _measure(name: String) -> void:
 	for k in kinds:
 		draws.append(RenderingServer.viewport_get_render_info(id, k, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
 		tris.append(RenderingServer.viewport_get_render_info(id, k, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000)
-	print("COST %-10s card %.2f ms, engine %.2f ms, draws %d + %d in shadows, thousand triangles %d + %d" % [name, gpu[gpu.size() / 2], cpu[cpu.size() / 2], draws[0], draws[1], tris[0], tris[1]])
+	print("COST %-10s card %.2f ms (best %.2f), engine %.2f ms, draws %d + %d in shadows, thousand triangles %d + %d" % [name, gpu[gpu.size() / 2], gpu[0], cpu[cpu.size() / 2], draws[0], draws[1], tris[0], tris[1]])
 
 
 func _parts(world: Node, graphics: Node) -> void:
