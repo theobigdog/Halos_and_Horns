@@ -12,13 +12,13 @@ extends RefCounted
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const BG = preload("res://scripts/bakery_goods.gd")
+const DG = preload("res://scripts/display_goods.gd")
 
 const SS := Color(0.8, 0.81, 0.83)        # brushed stainless
 const SS_D := Color(0.6, 0.61, 0.63)
 const DARK := Color(0.12, 0.12, 0.13)
 const CHROME := Color(0.86, 0.87, 0.89)
 const POLY := Color(0.95, 0.95, 0.93)     # the bins' food-safe white plastic
-const DOUGH := Color(0.96, 0.9, 0.77, 0.0)   # (MATT: food shader)
 
 
 static func _s(k: Dictionary, m: String) -> SurfaceTool:
@@ -408,7 +408,7 @@ static func rolling_rack(k: Dictionary, pans: Array) -> void:
 		for sx: float in [-1.0, 1.0]:
 			_box_but(st, Vector3(sx * (hx - 0.03), y, 0), Vector3(0.022, 0.006, hz * 2.0 - 0.05), SS.lightened(0.04), [Vector3.BACK, Vector3.FORWARD])
 	for i: int in pans:
-		BG.sheet_pan(st, Vector3(0, y0 + 0.143 + i * 0.075, 0), Vector2(hx * 2.0 - 0.07, hz * 2.0 - 0.04), 0.0)
+		BG.sheet_pan(st, Vector3(0, y0 + 0.143 + i * 0.075, 0), Vector2(hx * 2.0 - 0.07, hz * 2.0 - 0.04), 0.0, 4)
 
 
 # A rolling ingredient bin: white food-safe plastic, tall at the back, a clear sloping lid at the front that slides
@@ -622,8 +622,6 @@ static func proofer(k: Dictionary) -> void:
 	var st := _s(k, "steel")
 	var dk := _s(k, "iron")
 	var ch := _s(k, "chrome")
-	var gl := _s(k, "glass")
-	var food := _s(k, "food")
 	var w := 0.88
 	var h := 1.95
 	var d := 0.76
@@ -667,12 +665,6 @@ static func proofer(k: Dictionary) -> void:
 	for e: Array in [[Vector3(-hx + 0.01 + fw * 0.5, 0, 0), Vector3(fw, dh, 0.03)], [Vector3(hx - 0.01 - fw * 0.5, 0, 0), Vector3(fw, dh, 0.03)],
 			[Vector3(0, dh * 0.5 - fw * 0.5, 0), Vector3(w - 0.02 - 2.0 * fw, fw, 0.03)], [Vector3(0, -dh * 0.5 + fw * 0.5, 0), Vector3(w - 0.02 - 2.0 * fw, fw, 0.03)]]:
 		P.hbox(st, Vector3(0, (dy0 + dy1) * 0.5, dz) + (e[0] as Vector3), e[1], SS.lightened(0.05))
-	var gx := hx - 0.01 - fw
-	var gy0 := dy0 + fw
-	var gy1 := dy1 - fw
-	P.grp(gl)
-	CP._quad(gl, Vector3(-gx, gy0, dz), Vector3(gx, gy0, dz), Vector3(gx, gy1, dz), Vector3(-gx, gy1, dz), Color.WHITE, Vector3.BACK)
-	P.grp0(gl)
 	P.bar_handle(ch, Vector3(hx - 0.045, dy0 + dh * 0.32, dz + 0.015), Vector3(hx - 0.045, dy0 + dh * 0.68, dz + 0.015), Vector3.BACK, 0.05, 0.012, CHROME)
 	for sy: float in [0.12, 0.88]:
 		P.lathe(ch, [[0.0, -0.05, CHROME], [0.012, -0.05], [0.012, 0.05], [0.0, 0.05]], Vector3(-hx - 0.004, dy0 + dh * sy, dz), 8)
@@ -681,13 +673,7 @@ static func proofer(k: Dictionary) -> void:
 		var y := dy0 + 0.1 + i * 0.32
 		for sx: float in [-1.0, 1.0]:
 			P.hbox(st, Vector3(sx * (hx - t - 0.012), y - 0.008, 0), Vector3(0.024, 0.008, d - 0.1), SS.darkened(0.05))
-		BG.sheet_pan(st, Vector3(0, y, 0.0), Vector2(w - 2.0 * t - 0.04, d - 0.14), 0.0)
-		var rise := 0.75 + 0.08 * (3 - i)
-		for a in 3:
-			for b in 4:
-				var r := 0.052 + 0.004 * ((a + b + i) % 3)
-				var c := Vector3(-0.27 + a * 0.27, y + 0.004 + r * rise * 0.45, -0.24 + b * 0.16)
-				BG._egg(food, Transform3D.IDENTITY, c, Vector3(r, r * rise, r), DOUGH, 3, 6, Color(0.97, 0.91, 0.78, 0.0), 0.0, 0.0, 0.45, false)
+		BG.sheet_pan(st, Vector3(0, y, 0.0), Vector2(w - 2.0 * t - 0.04, d - 0.14), 0.0, 4)
 	# castors
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
@@ -695,6 +681,19 @@ static func proofer(k: Dictionary) -> void:
 			P.hbox(ch, p + Vector3(0, 0.1, 0), Vector3(0.05, 0.03, 0.05), SS_D)
 			P.into(ch, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), p + Vector3(0, 0.04, 0)), func(tt: SurfaceTool) -> void:
 				P.lathe(tt, [[0.0, -0.014, DARK], [0.04, -0.014], [0.041, 0.0], [0.04, 0.014], [0.0, 0.014]], Vector3.ZERO, 10))
+
+
+# What the proofer holds, and the pane in its door (display_goods.gd's buckets; xf: where the proofer stands): nine balls
+# of dough to a pan, risen more on the lower pans.
+static func proofer_goods(k: Dictionary, xf: Transform3D) -> void:
+	var st := DG.tool(k)
+	for i in 4:
+		var y := 0.47 + i * 0.32
+		var rise := 0.78 + 0.08 * (3 - i)
+		for a in 3:
+			for b in 3:
+				DG.dough_ball(st, xf * Transform3D(Basis(), Vector3(-0.25 + a * 0.25, y + 0.003, -0.2 + b * 0.21)), 0.062 + 0.004 * ((a + b + i) % 3), rise, a * 4 + b + i * 12, b + 1)
+	DG.pane(k, xf * Vector3(0, 1.045, 0.398), xf.basis * Vector3(0.36, 0, 0), xf.basis * Vector3(0, 0.605, 0))
 
 
 # ---------------------------------------------------------------- the room's finish
@@ -831,8 +830,8 @@ static func table(k: Dictionary, r := 0.32) -> void:
 	var ir := _s(k, "iron")
 	var top := _s(k, "china")
 	var iron := Color(0.14, 0.14, 0.15)
-	P.lathe(ir, [[0.24, 0.0, iron], [0.24, 0.015], [0.2, 0.03], [0.07, 0.05], [0.045, 0.1], [0.035, 0.3], [0.03, 0.62], [0.045, 0.64],
-			[0.045, 0.66], [0.12, 0.69], [0.12, 0.705]], Vector3.ZERO, 12)   # (no underside on the floor, no top under the table top)
+	P.lathe(ir, [[0.24, 0.0, iron], [0.24, 0.015], [0.2, 0.03], [0.07, 0.05], [0.045, 0.1], [0.033, 0.3], [0.03, 0.64],
+			[0.045, 0.66], [0.12, 0.7]], Vector3.ZERO, 12)   # (no underside on the floor, no top under the table top)
 	P.lathe(top, [[0.0, 0.705, Color(0.93, 0.92, 0.9)], [r - 0.01, 0.705], [r, 0.715], [r, 0.73], [r - 0.006, 0.737, Color(0.96, 0.95, 0.93)], [0.0, 0.737]], Vector3.ZERO, 24)
 
 

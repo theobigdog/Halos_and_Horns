@@ -550,6 +550,10 @@ static func dmat(m: String) -> Material:
 		return _dmats[m]
 	var out: Material
 	match m:
+		"show_glass":   # (clear panes round what is on show, and small treasures: Dec 23)
+			out = load("res://scripts/display_goods.gd").material(m)
+		"curios":
+			out = load("res://scripts/display_curios.gd").material()
 		"glass":
 			var g := StandardMaterial3D.new()
 			g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

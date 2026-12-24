@@ -64,12 +64,16 @@ static func put(root: Node3D, name: String, key: String, meshes: Array, other :=
 
 # The mesh again without the faces that lie flat on another one (a pot's underside on its shelf, the shelf under the pot): no
 # one can ever see them. floors: what else things stand on, [height, x from, to, z from, to]. Surfaces in `skip` stay whole
-# (things their shaders move). A face goes when it is covered at its middle and near all its corners, 4 mm away at most.
+# (things their shaders move). A face goes when it is covered at its middle, along its edges and by its corners, 4 mm away at
+# most. Two faces back to back in one plane that share a corner are a sheet with two sides (a pool, a card), never one thing on
+# another.
 static func settle(mesh: ArrayMesh, floors: Array, skip: Array) -> ArrayMesh:
 	const CELL := 0.12
 	var arrs := []
 	for s in mesh.get_surface_count():
 		arrs.append(mesh.surface_get_arrays(s))
+		if arrs[s][Mesh.ARRAY_INDEX] == null:   # (three corners a face, none shared)
+			arrs[s][Mesh.ARRAY_INDEX] = PackedInt32Array(range((arrs[s][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
 	var gone := {}   # (surface -> {place in its index: true})
 	for ax: int in [1, 0, 2]:
 		var near := 0.004 if ax == 1 else 0.0015   # (upright faces: only what really touches)
@@ -91,7 +95,7 @@ static func settle(mesh: ArrayMesh, floors: Array, skip: Array) -> ArrayMesh:
 				if absf(a[ax] - c[ax]) > flat:
 					continue
 				var n := (c - a).cross(b - a)
-				if absf(n[ax]) > 1e-9:
+				if absf(n[ax]) > 1e-9 and absf(n[ax]) > n.length() * 0.995:   # (truly level: a tiny face is within `flat` whichever way it looks)
 					faces[0 if n[ax] > 0.0 else 1].append([s, t, a[ax], Vector2(a[u], a[v]), Vector2(b[u], b[v]), Vector2(c[u], c[v])])
 		var hash := [{}, {}]
 		for w in 2:
@@ -112,7 +116,8 @@ static func settle(mesh: ArrayMesh, floors: Array, skip: Array) -> ArrayMesh:
 				var y1 := floori((float(f[2]) + (near if w == 0 else 0.0005)) / CELL)
 				var m: Vector2 = (f[3] + f[4] + f[5]) / 3.0
 				var hid := true
-				for e: Vector2 in [m, (f[3] as Vector2).lerp(m, 0.2), (f[4] as Vector2).lerp(m, 0.2), (f[5] as Vector2).lerp(m, 0.2)]:
+				for q: Vector2 in [m, f[3], f[4], f[5], (f[3] + f[4]) * 0.5, (f[4] + f[5]) * 0.5, (f[5] + f[3]) * 0.5]:
+					var e := q.move_toward(m, minf(q.distance_to(m) * 0.06, 0.002))   # (2 mm in at most: a big face may stand out by a narrow rim)
 					var met := false
 					if ax == 1 and w == 1:   # (floors: [height, x from, x to, z from, z to]; across is z, then x)
 						for fl: Array in floors:
@@ -125,7 +130,7 @@ static func settle(mesh: ArrayMesh, floors: Array, skip: Array) -> ArrayMesh:
 						for i: int in hash[1 - w].get(Vector3i(floori(e.x / CELL), y, floori(e.y / CELL)), PackedInt32Array()):
 							var o: Array = faces[1 - w][i]
 							var dy := (float(o[2]) - float(f[2])) * way
-							if dy > -0.0005 and dy < near and Geometry2D.point_is_inside_triangle(e, o[3], o[4], o[5]):
+							if dy > -0.0005 and dy < near and not (dy < 0.0005 and _corner(f, o)) and Geometry2D.point_is_inside_triangle(e, o[3], o[4], o[5]):
 								met = true
 								break
 					if not met:
@@ -152,6 +157,15 @@ static func settle(mesh: ArrayMesh, floors: Array, skip: Array) -> ArrayMesh:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		out.surface_set_material(out.get_surface_count() - 1, mesh.surface_get_material(s))
 	return out
+
+
+# Do two of settle()'s faces share a corner?
+static func _corner(f: Array, o: Array) -> bool:
+	for i in [3, 4, 5]:
+		for j in [3, 4, 5]:
+			if (f[i] as Vector2).distance_squared_to(o[j]) < 1e-8:
+				return true
+	return false
 
 
 # ---------------------------------------------------------------- shapes
@@ -399,8 +413,8 @@ static func globe(k: Dictionary, foot: Vector3, seed := 0.37) -> void:
 	var brass := Color(0.72, 0.5, 0.24)
 	# the ground itself: land stands out of the lava, the Nine Rings step down into it
 	var g := SW._b(k, "b13_globe")
-	var lat := 26
-	var lon := 40
+	var lat := 24
+	var lon := 36
 	var pt := []
 	for i in lat + 1:
 		var th := PI * i / lat

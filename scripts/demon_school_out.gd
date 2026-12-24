@@ -585,7 +585,7 @@ static func _roof_tiles(k: Dictionary) -> void:
 		for j in n:
 			var p0 := a.lerp(b, float(j) / n)
 			var p1 := a.lerp(b, float(j + 1) / n + 0.02)
-			K.tube(st, [p0, p1], [0.08, 0.07], tile * (0.85 + 0.15 * ((j * 7) % 3) / 2.0), 6)
+			K.tube(st, [p0, p1], [0.08, 0.07], tile * (0.85 + 0.15 * ((j * 7) % 3) / 2.0), 6, 1 if j < n - 1 else true)   # (its narrow end is inside the next one)
 	# the hip irons at the eaves (little curled horns)
 	for c: Vector3 in e:
 		var out := Vector3(signf(c.x), 0, signf(c.z)).normalized()

@@ -10,6 +10,7 @@ const TV = preload("res://scripts/tavern.gd")
 const RV = preload("res://scripts/refined_village_a.gd")
 const K = preload("res://scripts/house_kit.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
+const DK = preload("res://scripts/door_kit.gd")
 
 const FY := TV.FY
 const F2 := TV.F2
@@ -138,10 +139,12 @@ static func _bar(kv: Dictionary) -> void:
 	# the hand pumps: a turned brass base, a long oak handle leaning toward the barman, a knob
 	for x: float in [1.25, 2.05, 2.85]:
 		var at := Vector3(x, top + 0.015, (z0 + z1) * 0.5 - 0.05)
-		P.lathe(ir, [[0.0, 0.0, brass], [0.06, 0.0], [0.06, 0.02], [0.035, 0.04], [0.03, 0.12], [0.045, 0.14], [0.0, 0.15]], at, 12)
-		RV._rod(pl, at + Vector3(0, 0.14, 0), at + Vector3(0, 0.5, -0.1), 0.022, Color(0.3, 0.2, 0.13, 0.8), 8)
-		P.blob(pl, at + Vector3(0, 0.5, -0.1), Vector3(0.035, 0.05, 0.035), Color(0.82, 0.78, 0.7, 0.8))
-		RV._rod(ir, at + Vector3(0, 0.08, 0.03), at + Vector3(0, 0.05, 0.12), 0.012, brass, 6)
+		# (rounder, Dec 23: beads turned on the base, a collar where the handle goes in, the handle swelling to a china knob)
+		P.lathe(ir, [[0.0, 0.0, brass], [0.06, 0.0], [0.0635, 0.004], [0.0635, 0.012], [0.059, 0.018], [0.048, 0.026], [0.038, 0.038], [0.033, 0.055], [0.0305, 0.085], [0.0315, 0.108], [0.0375, 0.112], [0.0395, 0.118], [0.0375, 0.124], [0.035, 0.127], [0.043, 0.136], [0.0425, 0.143], [0.032, 0.151], [0.0, 0.156]], at, 26)
+		P.into(pl, Transform3D(Basis(Quaternion(Vector3.UP, Vector3(0, 0.36, -0.1).normalized())), at + Vector3(0, 0.14, 0)), func(t: SurfaceTool) -> void:
+			P.lathe(t, [[0.0175, 0.0, Color(0.3, 0.2, 0.13, 0.8)], [0.0185, 0.06], [0.0235, 0.17], [0.0245, 0.24], [0.0195, 0.31], [0.0165, 0.332], [0.0215, 0.336], [0.0215, 0.343], [0.017, 0.348],
+				[0.021, 0.35, Color(0.82, 0.78, 0.7, 0.8)], [0.031, 0.366], [0.0355, 0.389], [0.0325, 0.409], [0.0215, 0.424], [0.0, 0.43]], Vector3.ZERO, 20))
+		DK.tube(ir, [at + Vector3(0, 0.08, 0.03), at + Vector3(0, 0.083, 0.07), at + Vector3(0, 0.077, 0.1), at + Vector3(0, 0.052, 0.12), at + Vector3(0, 0.03, 0.123)], 0.0115, brass, 14)
 	# the stillage: two rails on legs, the kegs lying on it heads toward the bar, each tapped
 	var sy := FY + KEG_Y - 0.3
 	for z: float in [STILL[2] + 0.12, STILL[3] - 0.08]:

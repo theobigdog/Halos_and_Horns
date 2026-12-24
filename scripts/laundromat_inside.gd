@@ -193,11 +193,11 @@ static func _porthole(k: Dictionary, look: int, c: Dictionary, pc: Vector3, n: V
 	var up := Basis(r, n, r.cross(n))   # (a lathe's up out of the face)
 	var plate := Color(body).lerp(Color(0.6, 0.6, 0.62), 0.25)
 	P.into(K.s(k, "gloss"), Transform3D(up, pc), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[rr + 0.05, 0.001, plate], [rr + 0.05, 0.014], [0.0, 0.014]], Vector3.ZERO, 28))
-	LM().uv_disc(CS().uv_st(k, "lm_suds"), pc + n * 0.016, n, rr - 0.01, 24, Color(float(c["suds"]) / 4.0, phase, 1.0 if dryer else 0.0, 1.0))
+		P.lathe(t, [[rr + 0.052, 0.001, plate], [rr + 0.052, 0.01], [rr + 0.048, 0.014], [rr - 0.03, 0.014]], Vector3.ZERO, 40))
+	LM().uv_disc(CS().uv_st(k, "lm_suds"), pc + n * 0.016, n, rr - 0.01, 36, Color(float(c["suds"]) / 4.0, phase, 1.0 if dryer else 0.0, 1.0))
 	P.into(K.s(k, "glass"), Transform3D(up, pc + n * 0.02), func(t: SurfaceTool) -> void:
-		P.lathe(t, [[rr - 0.012, 0.0, Color.WHITE], [(rr - 0.012) * 0.6, 0.012], [0.0, 0.016]], Vector3.ZERO, 24))
-	CS().torus(K.s(k, c["ring_m"]), Transform3D(up, pc + n * 0.027), rr + 0.005, 0.024, c["ring"], 28, 6)
+		P.lathe(t, [[rr - 0.012, 0.0, Color.WHITE], [(rr - 0.012) * 0.6, 0.0118], [0.0, 0.016]], Vector3.ZERO, 36))
+	CS().torus(K.s(k, c["ring_m"]), Transform3D(up, pc + n * 0.027), rr + 0.005, 0.024, c["ring"], 40, 8)
 	P.hbox(K.s(k, "steel"), pc + r * (rr + 0.04) + n * 0.03, Vector3(0.035, 0.11, 0.03), c["ring"], bas)
 	P.hbox(K.s(k, "steel"), pc - r * (rr + 0.045) + n * 0.02, Vector3(0.03, 0.09, 0.028), Color(c["ring"]).darkened(0.35), bas)
 

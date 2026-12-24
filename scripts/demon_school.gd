@@ -366,6 +366,8 @@ const PICTURES := {"board_down": "board_down", "board_up": "board_up", "atlas": 
 static func part(name: String, low: bool) -> Material:
 	if name.begins_with("xs_"):
 		return EXTRAS.material(name, low)   # the flying aeroplanes, their smoke, the chalk outline (demon_school_extras.gd)
+	if name == "curios":   # (the skull on the teacher's desk: display_curios.gd, Dec 23)
+		return load("res://scripts/display_curios.gd").material()
 	if name == "flame":   # (the shared flame, flame_fx.gd: Dec 14; PARTS mode 10's cards were hard-edged and fast)
 		return load("res://scripts/flame_fx.gd").material("hell")
 	var key := "p%s_%d" % [name, int(low)]
@@ -406,14 +408,21 @@ static func dress(root: Node3D, look: int) -> void:
 		var mesh := ArrayMesh.new()
 		var names: Array = k.keys()
 		names.sort()
+		var whole := []   # (what the shaders move, see-through glass, and paper thinner than the gap settle() looks for)
 		for m: String in names:
 			var st: SurfaceTool = k[m]
 			if m.begins_with("dk_"):
 				_commit_kit(st, mesh)
 			else:
+				st.index()
+				if m == "curios":
+					st.generate_normals()
 				st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, part(m, low))
+			if m.begins_with("xs_") or m in ["flame", "paper", "pages", "glass", "notes", "curios"]:
+				whole.append(mesh.get_surface_count() - 1)
 		B13.join(mesh, B13.made("globe", B13.globe.bind(ROOM.GLOBE)))
+		mesh = B13.settle(mesh, [[P.FLOOR, -P.IX, P.IX, -P.IZ, P.IZ], [P.F2, P.HOLE_X, P.IX, -P.IZ, P.IZ], [P.F2, -P.IX, P.HOLE_X, -P.IZ, P.HOLE_Z0]], whole)
 		_cache[key] = mesh
 	var mi := MeshInstance3D.new()
 	mi.name = "Dressing"
