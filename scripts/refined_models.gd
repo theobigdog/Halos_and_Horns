@@ -542,9 +542,10 @@ static func _dumpster(root: Node3D, _id: String) -> void:
 			for z: float in [-0.4, 0.4]:
 				CP._box(st, Vector3(sx * (w * 0.5 + 0.04), 0.62, z), Vector3(0.08, 0.14, 0.3), green.darkened(0.3))
 		# rust streaks and dents (darker patches)
+		var rust := CP._begin()   # (Dec 24: a part of its own, so the Clean look can leave it off)
 		for k in 6:   # rust running down from the lip
 			var x := -w * 0.45 + w * 0.9 * CP._h(k * 7.1)
-			CP._box(st, Vector3(x, top - 0.15 - 0.1 * CP._h(k * 3.3), d * 0.5 + 0.004), Vector3(0.03 + 0.03 * CP._h(k), 0.2 + 0.2 * CP._h(k * 1.7), 0.004), Color(0.3, 0.2, 0.1))
+			CP._box(rust, Vector3(x, top - 0.15 - 0.1 * CP._h(k * 3.3), d * 0.5 + 0.004), Vector3(0.03 + 0.03 * CP._h(k), 0.2 + 0.2 * CP._h(k * 1.7), 0.004), Color(0.3, 0.2, 0.1))
 		var lids := CP._begin()
 		var black := Color(0.08, 0.08, 0.09)
 		for sx: float in [-1.0, 1.0]:
@@ -557,10 +558,11 @@ static func _dumpster(root: Node3D, _id: String) -> void:
 				var c := Vector3(sx * (w * 0.5 - 0.2), 0.0, sz * (d * 0.5 - 0.25))
 				CP._box(wheels, c + Vector3(0, 0.16, 0), Vector3(0.1, 0.08, 0.1), Color(0.3, 0.3, 0.32))
 				CP._tube(wheels, [c + Vector3(-0.03, 0.07, 0), c + Vector3(0.03, 0.07, 0)], [0.07, 0.07], Color(0.05, 0.05, 0.05), 10)
-		return [CP._end(st, false), CP._end(lids, false), CP._end(wheels, false)])
+		return [CP._end(st, false), CP._end(lids, false), CP._end(wheels, false), CP._end(rust, false)])
 	_put(root, parts[0], _paint(Color.WHITE, 0.55, 0.5))
 	_put(root, parts[1], _paint(Color.WHITE, 0.7, 0.0))
 	_put(root, parts[2], _paint(Color.WHITE, 0.6, 0.3), false)
+	_put(root, parts[3], _paint(Color.WHITE, 0.55, 0.5), false).set_meta("weather_only", true)   # (Models._own_look)
 
 
 # A park bench: five slatted boards (three on the seat, two on the back) on two cast-iron ends with scrolls,

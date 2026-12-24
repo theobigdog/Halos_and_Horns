@@ -1035,6 +1035,7 @@ const STONE_SHADER := """
 shader_type spatial;
 uniform int mode = 0;
 uniform vec3 tint = vec3(1.0);
+uniform float clean = 0.0;   // the Clean look: no lichen, no cracks, bronze still brown
 varying vec3 lp;
 varying vec3 ln;
 void vertex() {
@@ -1069,7 +1070,7 @@ void fragment() {
 		base *= 0.84 + 0.3 * n;
 		base *= 0.93 + 0.1 * n3(lp * 45.0);
 		float lichen = smoothstep(0.6, 0.74, fbm(lp * 1.7 + 4.0)) * smoothstep(0.1, 0.8, ln.y + 0.3);
-		base = mix(base, base * vec3(0.8, 0.9, 0.55), lichen * 0.6);
+		base = mix(base, base * vec3(0.8, 0.9, 0.55), lichen * 0.6 * (1.0 - clean));
 	} else if (mode == 1) {     // white marble, grey veins, polished
 		float wv = fbm(lp * 1.1 + vec3(7.0, 2.0, 5.0));
 		float v = abs(fract(dot(lp, vec3(0.55, 0.4, 0.3)) + wv * 2.4) - 0.5);
@@ -1084,7 +1085,7 @@ void fragment() {
 		float c = abs(fbm(lp * 2.2 + 9.0) - 0.5);
 		float crack = 1.0 - smoothstep(0.0, 0.013, c);
 		float ember = 1.0 - COLOR.a;
-		base *= 1.0 - crack * 0.7;
+		base *= 1.0 - crack * 0.7 * (1.0 - clean * COLOR.a);   // (Clean: whole stone, but for the cracks it burns in)
 		emit = vec3(1.0, 0.22, 0.03) * crack * ember * (0.65 + 0.35 * sin(TIME * 1.6 + lp.y * 3.0 + lp.x)) * 2.2;
 		rough = 0.7 - 0.25 * n;
 	} else if (mode == 3) {     // gold
@@ -1099,7 +1100,7 @@ void fragment() {
 	} else if (mode == 5) {     // bronze going green
 		metal = 0.5;
 		rough = 0.42 + 0.2 * n;
-		float verd = smoothstep(0.5, 0.72, fbm(lp * 5.0) + max(ln.y, 0.0) * 0.15);
+		float verd = smoothstep(0.5, 0.72, fbm(lp * 5.0) + max(ln.y, 0.0) * 0.15) * (1.0 - clean);
 		base = mix(base, pow(vec3(0.33, 0.58, 0.48), vec3(2.2)), verd * 0.8);
 		metal *= 1.0 - verd * 0.8;
 		rough = mix(rough, 0.8, verd);
@@ -1112,6 +1113,17 @@ void fragment() {
 		base *= 0.9 + 0.12 * n3(lp * 60.0);
 		rough = 0.62;
 	}
+	rough *= 1.0 - 0.45 * clean;   // (scrubbed and polished)
+	base *= 1.0 + 0.1 * clean;
+#ifdef LOOK
+	// (look_layer.gd: what the look lays on. The stone itself is smooth here, so the layer brings its own bump)
+	vec3 col = pow(max(base, vec3(0.0)), vec3(1.0 / 2.2));
+	float height = 0.0;
+	float px = max(length(dFdx(lk_lp)), length(dFdy(lk_lp)));
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, px, col, height, rough, spec, metal);
+	base = pow(max(col, vec3(0.0)), vec3(2.2));
+	NORMAL = lk_bump(VERTEX, NORMAL, dFdx(VERTEX), dFdy(VERTEX), dFdx(height), dFdy(height), px);
+#endif
 	ALBEDO = base;
 	ROUGHNESS = rough;
 	METALLIC = metal;

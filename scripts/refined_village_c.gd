@@ -787,6 +787,7 @@ static func _area(poly: PackedVector2Array) -> float:
 const WALL_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
+uniform float clean = 0.0;   // the Clean look: new-built, no damp, moss, lichen, cracks or knocks
 varying vec3 lp;
 varying vec3 ln;
 """ + G.LIB + MossGL.LIB + """
@@ -809,6 +810,8 @@ void fragment() {
 	float fine = mix(0.5, vn(q * 37.0), 1.0 - smoothstep(0.004, 0.012, px));
 	float n = sn(q * 1.3) * 0.6 + vn(q * 5.1) * 0.4;
 	float height = fine * 0.003 * fk;
+	float dirty = 1.0 - clean;
+	float cav = 0.0;                            // 1 down in a joint
 	if (a > 0.3) {
 		// the blocks: courses (or rows of flags) of stones of a few lengths, some split; long stones only part
 		// across; a single stone not at all
@@ -842,21 +845,22 @@ void fragment() {
 		height += (tx - 0.5) * 0.004 * face * (1.0 - smoothstep(0.004, 0.02, px));
 		col = mix(mix(col, vec3(0.6, 0.56, 0.48), 0.55) * 0.55 * (0.8 + 0.4 * fine), stone, face);
 		height += face * 0.02 + smoothstep(0.01, 0.08, d) * 0.006;
+		cav = 1.0 - face;
 		// a few stones cracked right through; scrapes
 		float ch3 = h21(vec2(id * 91.0, s * 37.0));
-		if (ch3 > 0.85 && px < 0.03) {
+		if (ch3 > 0.85 && px < 0.03 && dirty > 0.5) {
 			float crk = st_crack(q + ch3 * 40.0, one ? 1.4 : 3.2, 0.35, 0.007 + px * 0.5) * face;
 			col *= 1.0 - 0.4 * crk;
 			height -= crk * 0.01;
 		}
-		vec2 ga = st_gash(q + 4.0) * face * (1.0 - smoothstep(0.006, 0.02, px));
+		vec2 ga = st_gash(q + 4.0) * face * (1.0 - smoothstep(0.006, 0.02, px)) * dirty;
 		col *= 1.0 + 0.08 * ga.x * (ga.y > 0.0 ? 1.0 : -0.9);
 		height -= ga.x * 0.002;
 		// a corner knocked off here and there
 		if (!longs && !one) {
 			vec2 cr = vec2(min(f.x, 1.0 - f.x) * w, min(f.y, 1.0 - f.y) * ch);
 			float cut = 0.08 * step(0.6, fract(ch3 * 7.3 + (f.x > 0.5 ? 0.5 : 0.0) + (f.y > 0.5 ? 0.27 : 0.0))) - (cr.x + cr.y * 1.2) + (fine - 0.5) * 0.014;
-			float nb = smoothstep(0.0, 0.004 + px, cut) * face;
+			float nb = smoothstep(0.0, 0.004 + px, cut) * face * dirty;
 			col *= 1.0 - 0.28 * nb;
 			height -= nb * 0.014 * fk;
 		}
@@ -864,25 +868,32 @@ void fragment() {
 		col *= 0.35 * (0.8 + 0.3 * n);
 	}
 	// weather: damp and moss at the foot and on what faces up, lichen, streaks run down from every ledge
-	float low = smoothstep(1.1, 0.0, lp.y + 0.4 * (n - 0.5));
+	float low = smoothstep(1.1, 0.0, lp.y + 0.4 * (n - 0.5)) * dirty;
 	col *= 1.0 - 0.3 * low;
 	float moss = smoothstep(0.55, 0.72, sn(q * 3.1 + 5.0) + 0.15 * sn(q * 15.0 + 3.0)) * low * 0.9;
 	if (ln.y > 0.6) { moss = max(moss, smoothstep(0.62, 0.78, sn(q * 2.3 + 9.0) + 0.14 * sn(q * 15.0 + 3.0)) * 0.4); }
+	moss *= dirty;
 	float mzh;   // (Dec 14: fuzzy, moss_glsl.gd)
 	vec4 mzf = moss_fuzz(q, moss, px, vec3(0.17, 0.22, 0.09), vec3(0.3, 0.33, 0.14), mzh);
 	height += mzh * 0.8;
 	col = mix(col, mzf.rgb, mzf.a * 0.8);
 	float lic = smoothstep(0.66, 0.74, sn(q * 4.1 + 2.0) + 0.1 * fine) * (1.0 - low);
-	col = mix(col, vec3(0.7, 0.71, 0.64) * (0.9 + 0.2 * fine), lic * 0.3);
+	col = mix(col, vec3(0.7, 0.71, 0.64) * (0.9 + 0.2 * fine), lic * 0.3 * dirty);
 	float org = smoothstep(0.78, 0.84, sn(q * 5.3 + 21.0)) * fk * step(lp.y, 9.0);
-	col = mix(col, vec3(0.74, 0.5, 0.2), org * 0.45);
+	col = mix(col, vec3(0.74, 0.5, 0.2), org * 0.45 * dirty);
 	if (abs(ln.y) < 0.5) {
 		float stk = vn(vec2(q.x * 5.0, q.y * 0.25)) * 0.6 + mix(0.5, vn(vec2(q.x * 15.0, q.y * 0.5 + 2.0)), 1.0 - smoothstep(0.01, 0.03, px)) * 0.4;
-		col *= 0.86 + 0.24 * stk;
+		col *= mix(0.98, 0.86 + 0.24 * stk, dirty);
 	}
+	float rough = mix(0.9, 0.75, clean);
+	float spec = 0.25;
+	float metal = 0.0;
+#ifdef LOOK
+	lk_wear(lk_lp, lk_ln, lk_at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, cav, px, col, height, rough, spec, metal);   // (moss, soot, ice, blood: look_layer.gd)
+#endif
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = 0.9;
-	SPECULAR = 0.25;
+	ROUGHNESS = rough;
+	SPECULAR = spec;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, NORMAL);
