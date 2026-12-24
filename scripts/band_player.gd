@@ -24,6 +24,12 @@ const Models = preload("res://scripts/models.gd")
 const VOLUME_DB := -9.0
 const UNIT_SIZE := 10.0
 const MAX_DISTANCE := 70.0
+const MAX_DB := 3.0           # (the engine's own: as loud as one gets, reached 2.5 m away)
+# Instruments heard without the muffling the others get (the effects bus's low-pass, and the 3D player's own cut of
+# the highs, deeper the further off): without its highs a trumpet passes for a saxophone. The numbers (dB, one for
+# each of BandMusic.SONGS) take back what the highs add, so it is brighter and nowhere louder: measured through the
+# game's own sound path at 2, 6 and 15 m. (The third song's is muted, nearly all highs: the cuts took most from it.)
+const BRIGHT := {"trumpet": [-1.7, -1.7, -5.6, -1.7]}
 const STEP_TOGETHER := 0.004 # s: two instruments on one machine are kept this close
 const JUMP_BEYOND := 0.3     # s: further out than this it jumps instead of easing
 
@@ -126,9 +132,12 @@ func _build() -> void:
 	_asp = AudioStreamPlayer3D.new()
 	_asp.name = "Sound"
 	_asp.bus = Sfx.BUS
-	_asp.volume_db = VOLUME_DB
+	_asp.volume_db = VOLUME_DB   # (_set_level, for each song)
 	_asp.unit_size = UNIT_SIZE
 	_asp.max_distance = MAX_DISTANCE
+	if BRIGHT.has(inst):
+		_asp.bus = Sfx.BRIGHT_BUS
+		_asp.attenuation_filter_cutoff_hz = 20500.0   # (the engine's word for "off")
 	_asp.position = at
 	add_child(_asp)
 	_notes = MapFx.make({"kind": "notes", "scale": 0.25, "amount": 0.5, "own_time": fposmod(hash(id) * 0.37, 40.0)})
@@ -154,6 +163,7 @@ func _physics_process(delta: float) -> void:
 		var wav := BandMusic.stem(inst, now_song)
 		if wav != null:
 			_asp.stream = wav
+			_set_level(now_song)
 			song = now_song
 			_start(t)
 		else:
@@ -230,6 +240,13 @@ func _start(t: float) -> void:
 	_based = false
 	_playing.erase(self)
 	_playing.append(self)
+
+
+# How loud its player is set for a song. (Its limit goes down with it, or close by the player would still reach it.)
+func _set_level(of_song: int) -> void:
+	var less: float = BRIGHT[inst][of_song] if BRIGHT.has(inst) else 0.0
+	_asp.volume_db = VOLUME_DB + less
+	_asp.max_db = MAX_DB + less
 
 
 # Everything playing on this machine, stopped (leaving a test round, or Creative's "Stop music").

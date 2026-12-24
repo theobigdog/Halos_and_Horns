@@ -7202,11 +7202,7 @@ func _round_sting(message: String) -> void:
 # of the slider gets properly quiet, the middle sounds about as before.
 func _apply_volumes() -> void:
 	Music.set_volume(_music_volume * _music_volume)
-	var idx := AudioServer.get_bus_index(Sfx.BUS)
-	if idx != -1:
-		var gain := _sound_volume * _sound_volume
-		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(gain, 0.00001)))
-		AudioServer.set_bus_mute(idx, _sound_volume <= 0.001)
+	Sfx.set_volume(_sound_volume * _sound_volume)
 
 
 # ---------- command line (automated testing) ----------
