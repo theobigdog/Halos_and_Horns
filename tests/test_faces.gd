@@ -102,7 +102,8 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"firepit_stone", "firepit_paver", "firepit_bowl",   # (Dec 22: firepit.gd)
 		"swamp_stump", "bone_rib", "bone_ribcage", "bone_spine", "bone_skull", "bone_heap",   # (Dec 22: swamp_pieces.gd, sculpted meshes)
 		"swamp_tree_snag", "swamp_tree_split", "swamp_tree_stump",
-		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall"]   # (Dec 23)
+		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
+		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "resort_hotel", "resort_pool"]   # (Dec 23: day_pieces.gd)
 # Props that use those helpers too (PropLib.make_visual; "prop:<type>", as --kinds= takes them).
 const PROPS := [
 		# (Dec 21: the medieval props, medieval_props.gd)
@@ -112,6 +113,7 @@ const PROPS := [
 		"prop:med_wheel", "prop:med_throne", "prop:outhouse_prop", "prop:powder_keg",   # (the outhouse and the keg: Dec 21)
 		"prop:sport_basketball", "prop:sport_beachball", "prop:sport_bicycle", "prop:sport_tricycle",   # (Dec 21: sports_props.gd)
 		"prop:winter_present_box", "prop:winter_present_tall", "prop:winter_present_flat", "prop:winter_present_round", "prop:winter_sled",   # (Dec 23)
+		"prop:beach_lounger", "prop:beach_surfboard", "prop:beach_ring", "prop:beach_cooler", "prop:beach_towels", "prop:beach_basket",   # (Dec 23: beach_props.gd)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",
 		"prop:yard_umbrella_red", "prop:yard_umbrella_rainbow", "prop:yard_chair_black", "prop:yard_chair_black#1",   # (#1: folded)

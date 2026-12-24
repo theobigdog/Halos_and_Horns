@@ -227,6 +227,7 @@ var _light_flicker: SpinBox
 var _look_pick: OptionButton
 var _car_lights: CheckBox
 var _weather_pick: OptionButton
+var _sky_pick: OptionButton
 var _backdrop_pick: OptionButton
 var _cycle_pick: OptionButton
 var _light_angle: SpinBox
@@ -1500,6 +1501,8 @@ func set_setting(key: String, value) -> void:
 	_begin_change("setting:" + key)
 	map[key] = value
 	map = MapData.clean(map)
+	if key == "sky":
+		_sync_settings()
 	if key == "size" and not map["terrain"].is_empty():
 		# (template hills are made again to fit, from the same seed; hand-shaped land is kept and carried on past
 		# its old edge. Whatever stands on it moves with it.)
@@ -3863,7 +3866,7 @@ func _shared_view(m: Dictionary) -> Dictionary:
 		ps[p.get("id", "")] = p.duplicate(true)
 	var st := {}
 	for k in MapData.SETTING_KEYS:
-		st[k] = m.get(k, false if k == "snowed" else [])   # ([]: a square map has no outline)
+		st[k] = m.get(k, false if k == "snowed" else "" if k == "sky" else [])   # ([]: a square map has no outline)
 	return {"pieces": ps, "settings": st}
 
 
@@ -4005,6 +4008,8 @@ func apply_remote(ops: Array, check := Callable()) -> void:
 		_apply_synced(clean_op)
 	if map["weather"] != "snow" or map.get("snowed") == false:
 		map.erase("snowed")   # (as MapData.clean has it)
+	if map.get("sky") == "":
+		map.erase("sky")
 	dirty = true
 	if rebuild:
 		_rebuild_changed()
@@ -4056,9 +4061,9 @@ func _restore_parts(old: Dictionary, touched: Dictionary) -> void:
 	for key in touched:
 		if key.begins_with("setting:"):
 			var k: String = key.substr(8)
-			map[k] = old.get(k, [])
-			if k == "outline" and map[k].is_empty():
-				map.erase(k)   # (square)
+			map[k] = old.get(k, "" if k == "sky" else [])
+			if k in ["outline", "sky"] and map[k].is_empty():
+				map.erase(k)   # (square; the usual sky)
 			if k in ["size", "ground_color", "wall_color", "terrain", "outline", "backdrop", "weather"]:
 				ground = true
 			continue
@@ -4793,6 +4798,14 @@ func _build_ui() -> void:
 	_weather_pick.item_selected.connect(func(i): set_setting("weather", MapData.WEATHERS[i]))
 	_weather_pick.focus_mode = Control.FOCUS_NONE
 	_drawer_row(sky_box, "Weather:").add_child(_weather_pick)
+	_sky_pick = OptionButton.new()
+	_sky_pick.add_item("The usual")
+	for sn: String in MapData.SKIES:
+		_sky_pick.add_item(main.graphics.BrightDays.NAMES[sn])
+	_sky_pick.tooltip_text = "The day's colors: the usual lavender, or a deep blue sky with heaped clouds. Dusk and night stay as they are."
+	_sky_pick.item_selected.connect(func(i): set_setting("sky", "" if i == 0 else MapData.SKIES[i - 1]))
+	_sky_pick.focus_mode = Control.FOCUS_NONE
+	_drawer_row(sky_box, "Sky:").add_child(_sky_pick)
 	_backdrop_pick = OptionButton.new()
 	for bn in Backdrop.NAMES:
 		_backdrop_pick.add_item(bn)
@@ -5051,6 +5064,8 @@ func _build_ui() -> void:
 			bcats = ["Powerables"]   # (Ted, Dec 10: levers, buttons, plates...: power_triggers.gd)
 		elif bk in HollowBuildings.AshStone.KINDS:   # (Dec 22: the ash daylight pieces)
 			bcats = HollowBuildings.AshStone.cats(bk)
+		elif HollowBuildings.DayPieces.has(bk):   # (Dec 23)
+			bcats = HollowBuildings.DayPieces.cats(bk)
 		elif HollowBuildings.WinterPieces.has(bk):   # (Dec 23)
 			bcats = HollowBuildings.WinterPieces.cats(bk)
 		elif HollowBuildings.NeonSigns.has(bk):
@@ -6428,12 +6443,14 @@ func _sync_settings() -> void:
 		_terrain_pick.select(Terrain.BIOMES.keys().find(str(map["terrain"].get("biome", ""))) + 1)
 	_time_pick.select(MapData.TIMES.find(map["time"]))
 	_weather_pick.select(MapData.WEATHERS.find(map["weather"]))
+	_sky_pick.select(MapData.SKIES.find(map.get("sky", "")) + 1)
 	_backdrop_pick.select(MapData.BACKDROPS.find(map["backdrop"]))
 	_cycle_pick.select(MapData.CYCLES.find(map["cycle"]))
 	if not active():
 		return   # (saved by itself under another name during Test play: the round keeps its own weather, and its rooms dry)
 	main.graphics.set_time_of_day(map["time"])
 	main.graphics.snowed = map.get("snowed", false)
+	main.graphics.sky = map.get("sky", "")
 	main.graphics.set_weather(map["weather"])
 	main.graphics.set_roofs(null, 0.0)   # (being built: nothing is felt out yet)
 	main.graphics.set_day_cycle(map["cycle"])

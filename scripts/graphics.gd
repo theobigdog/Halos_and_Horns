@@ -581,7 +581,11 @@ func _apply_look(t: Dictionary) -> void:
 	fill.light_specular = 0.0 if own > 0.0 or (snowed and weather == "snow") else 1.0   # (it stood in a pond's ice like a beam, and on white marble)
 	env.volumetric_fog_albedo = _mist()
 	env.adjustment_saturation = 1.1
+	env.ambient_light_sky_contribution = 0.85
+	env.ambient_light_color = Color.BLACK
 	if own > 0.0:
+		env.ambient_light_sky_contribution = lerpf(0.85, BrightDays.LOOKS[sky]["sky_light"], own)
+		env.ambient_light_color = Color.BLACK.lerp(BrightDays.LOOKS[sky]["shade"], own)
 		fill.light_color = BrightDays.mix(sky, "fill", fill.light_color, own)
 		env.adjustment_saturation = lerpf(1.1, BrightDays.LOOKS[sky]["saturation"], own)
 	sky_mat.set_shader_parameter("cumulus", BrightDays.cumulus(sky, weather, w, own) if own > 0.0 else 0.0)
