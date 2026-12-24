@@ -1870,13 +1870,6 @@ static func _leaf(k: Dictionary, o: Vector3, lb: Basis, lw: float, lh: float, ba
 	P.hbox(brass, o + lb.x * (lw - sw * 0.5 - 0.05) + Vector3.UP * lh * 0.48 - lb.z * (dep * 0.5 + 0.03), Vector3(0.1, 0.018, 0.016), Color(0.8, 0.62, 0.32), lb)
 
 
-# A lamp shade hanging from `at` (its top): an enamel cone, closed at the top, white inside, the rolled rim between
-# the two closed (it was an open ring 8 mm wide: from below you looked into the shell; Dec 9 face sweep).
-static func shade(st: SurfaceTool, at: Vector3, r_top: float, r_bot: float, h: float, outc: Color, inc: Color) -> void:
-	P.lathe(st, [[r_bot, -h, outc], [r_bot - 0.004, -h + 0.02], [lerpf(r_top, r_bot, 0.35), -h * 0.55], [r_top, -0.02], [r_top * 0.6, 0.0], [0.0, 0.004]], at, 20)
-	P.lathe(st, [[0.0, -0.012, inc], [r_top * 0.95, -0.03], [lerpf(r_top, r_bot, 0.35) - 0.006, -h * 0.55], [r_bot - 0.008, -h + 0.004], [r_bot, -h, outc]], at, 20)
-
-
 # Board shutters shut across an opening (a barn's): two leaves of upright boards on ledges, a Z brace, strap hinges.
 static func shutters(k: Dictionary, w: float, d: float, win: Array, wood: Color, iron := Color(0.12, 0.11, 0.1), depth := 0.06) -> void:
 	var f := wall_frame(win[0], w, d, win[1], win[3])
