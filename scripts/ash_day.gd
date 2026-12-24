@@ -202,7 +202,6 @@ void fragment() {
 		vec2 e = min(fract(vec2(x, q.y)), 1.0 - fract(vec2(x, q.y)));
 		c *= 1.0 - 0.35 * show * (1.0 - smoothstep(0.01, 0.05 + px * 0.5, min(e.x, e.y)));
 	}
-	vec3 lying = NORMAL;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	vec3 g1 = texture(grain, p * 0.17).rgb - 0.5;
 	vec3 g2 = texture(grain, p * 0.71 + 0.3).rgb - 0.5;
@@ -212,7 +211,9 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	c = mix(floor_col, c, worn);
 	// where it breaks off it is bedded rock (the plates are laid from above: down a cliff they would run into stripes)
-	vec3 lie = normalize((INV_VIEW_MATRIX * vec4(lying, 0.0)).xyz);
+	// (by the slope of the triangle itself: the rounded normals lie nearly flat on a ridge)
+	vec3 lie = normalize(cross(dFdx(wp), dFdy(wp)));
+	lie *= lie.y < 0.0 ? -1.0 : 1.0;
 	float steep = (1.0 - smoothstep(0.62, 0.84, lie.y)) * worn;
 	if (steep > 0.0) {
 		vec3 rn = lie;
@@ -628,7 +629,7 @@ static func _ground_past_river(n: Node3D, land: Land, low: bool, haze) -> void:
 	var Isle = load("res://scripts/ash_isle.gd")
 	# (Windows checks this file out with \r\n line ends: with the \r left in, the floor_col line was never found and stayed)
 	var code: String = Isle.OUTLINE + GROUND_SHADER.replace("\r", "").replace("float d = max(abs(p.x), abs(p.y)) - half_size;", "vec2 bank = lines(p).ba;\n	float d = (length(p) - bank.r) * bank.g;") \
-			.replace("	c = mix(floor_col, c, worn);\n", "")
+			.replace("	c = mix(floor_col, c, worn);\n", "").replace("float worn = smoothstep(0.3, 3.5, d);", "float worn = 1.0;")   # (no floor to run into)
 	var m := _ground_mat("ground_isle", code, land, haze)
 	m.set_shader_parameter("outline", land.isle.texture())
 	m.set_shader_parameter("outline_mid", land.isle.mid)

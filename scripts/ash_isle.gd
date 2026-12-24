@@ -267,7 +267,7 @@ static func _banks(n: Node3D, isle: Isle, s: int, land: Ash.Land, low: bool, haz
 		var half := minf(maxf(box.size.x, box.size.z) * 0.5, 1.7)
 		var o := isle.at(a, half - BRINK + out)   # (they stand off the brink: nothing for feet to sink into)
 		var top := rng.randf_range(-0.08, 0.11) if out < 0.5 else rng.randf_range(0.0, 0.4)
-		_put(rocks, kind, low, Vector3(o.x, top - box.end.y, o.y), bs)
+		_put(rocks, kind, low, _clear(isle, a, kind, bs, Vector3(o.x, top - box.end.y, o.y)), bs)
 		a += half * 2.0 * rng.randf_range(0.5, 0.95) / isle.r(a)
 	# the far bank: a broken cliff, higher and lower along its run
 	a = 0.0
@@ -309,6 +309,28 @@ static func _reach(kind: String, bs: Basis) -> AABB:
 	for v in pts:
 		box = box.expand(bs * v)
 	return box
+
+
+# Where a rock of the brink goes so that nothing of it above the ground lies on the play area: `at`, or as far out as it takes.
+static func _clear(isle: Isle, a: float, kind: String, bs: Basis, at: Vector3) -> Vector3:
+	var off := isle.at(a, 1.0) - isle.at(a)
+	var tops := PackedVector3Array()
+	for v in AshRock.plain(kind).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var w: Vector3 = bs * v + at
+		if w.y > 0.07:
+			tops.append(w)
+	for go in 4:
+		var short := 0.0
+		for w in tops:
+			var p := Vector2(w.x, w.z)
+			short = maxf(short, isle.r(p.angle()) - BRINK + 0.05 - p.length())
+		if short <= 0.0:
+			break
+		var step := Vector3(off.x, 0, off.y) * short
+		at += step
+		for i in tops.size():
+			tops[i] += step
+	return at
 
 
 static func _turned(turn: float, grow: Vector3, tip_x := 0.0, tip_z := 0.0) -> Basis:
