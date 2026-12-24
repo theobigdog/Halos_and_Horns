@@ -155,7 +155,7 @@ static func sink(k: Dictionary, L: float, top := 0.9) -> void:
 	var under := top - t
 	for x: float in lx:
 		for sz: float in [-1.0, 1.0]:
-			P.lathe(st, [[0.024, 0.0, SS_D], [0.03, 0.05, SS], [0.02, 0.09], [0.02, under - 0.08], [0.028, under - 0.03], [0.045, under]], Vector3(x, 0, sz * (d * 0.5 - 0.06)), 8)
+			P.lathe(st, [[0.024, 0.0, SS_D], [0.03, 0.05, SS], [0.02, 0.09], [0.02, under - 0.06], [0.045, under]], Vector3(x, 0, sz * (d * 0.5 - 0.06)), 8)
 	for sz: float in [-1.0, 1.0]:
 		P.tube(st, [Vector3(lx[0], 0.22, sz * (d * 0.5 - 0.06)), Vector3(lx[3], 0.22, sz * (d * 0.5 - 0.06))], 0.012, SS, 6, 0)   # (ends in the legs)
 	for x: float in lx:

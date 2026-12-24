@@ -939,40 +939,12 @@ static func _bosses(sts: Dictionary, HB, pl: Dictionary) -> void:
 		lathe(gd, p, _rev(gold_rim), 12, gold, 0.0, 3)
 		lathe(pa, p, _rev(blue_ring), 12, blue, 0.0, 3)
 		lathe(gd, p, _rev(knop), 12, gold.lightened(0.08), 0.0, 2)
-	# gilt stars on the boards, four in each bay either side of the long beam
-	for s in 4:
-		var long := s % 2 == 0
-		var us: Array = _beam_us()
-		var bays: Array = []
-		for i in us.size() - 1:
-			bays.append([us[i], us[i + 1]])
-		if long:
-			bays.append([-OI, -AC])
-			bays.append([AC, OI])
-		for bay: Array in bays:
-			var um := (float(bay[0]) + float(bay[1])) * 0.5
-			var half := (float(bay[1]) - float(bay[0])) * 0.5
-			for du: float in [-0.45, 0.45]:
-				if absf(du) > half - 0.25:
-					continue
-				for dd: float in [5.58, 6.84]:
-					_star(gd, pt(s, um + du, dd, CEIL - 0.007), 0.085, gold)
 
 
 static func _rev(p: Array) -> Array:   # (a profile written top-down, turned to climb so its faces look out)
 	var out := p.duplicate()
 	out.reverse()
 	return out
-
-
-static func _star(st: SurfaceTool, c: Vector3, r: float, col: Color) -> void:
-	var pts: Array = []
-	for k in 8:
-		var a := TAU * k / 8.0
-		var rr := r if k % 2 == 0 else r * 0.32
-		pts.append(c + Vector3(cos(a) * rr, 0.0, sin(a) * rr))
-	for k in 8:
-		_tri(st, c, pts[k], pts[(k + 1) % 8], col)   # (facing down)
 
 
 # The fountain's column and bowl, a gilt orb on top under a halo.

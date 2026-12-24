@@ -50,7 +50,7 @@ const MATS := {
 	"b9_run": [5, Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)],
 	"b9_lamp": [6, Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)],
 	"b9_sky": [3, Vector4(0.17, 0.0, 0.0, 0.0), Vector4(1.0, 0.0, 0.5, 0.37)],
-	"b9_coffer": [4, Vector4(0, 0.7, 0, 0), Vector4(0, 0, 0, 0)],
+	"b9_coffer": [4, Vector4(0.045, 0.7, 0, 0), Vector4(0, 0, 0, 0)],
 }
 
 const SHADER := """
@@ -63,9 +63,10 @@ uniform vec4 pa = vec4(0.0);
 uniform vec4 pb = vec4(0.0);
 uniform vec4 panels[3];                 // (plaster: molded panels on it, x0 z0 x1 z1)
 varying vec3 lp;
+varying vec3 sight;                     // (coffers: from the eye to the place, in the building's own axes)
 NOISE
 STONE
-void vertex() { lp = VERTEX; }
+void vertex() { lp = VERTEX; sight = mode == 4 ? VERTEX - (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz : vec3(0.0, 1.0, 0.0); }
 float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }
 float bell(float x) { return 0.5 + 0.5 * cos(3.14159 * clamp(x, -1.0, 1.0)); }
 // how much of a line w wide is drawn when a pixel is pw: it widens to the pixel and pales instead of breaking up
@@ -80,7 +81,7 @@ float room(vec3 rv, float blur) {
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
 }
 vec3 gild(vec3 c, float t) {
-	vec3 k = mix(c * c * 0.42, c, smoothstep(0.08, 0.62, t));
+	vec3 k = mix(mix(c * c, c, 0.65) * 0.4, c, smoothstep(0.05, 0.58, t));   // (its shadows stay gold, not rust)
 	return mix(k, mix(c, vec3(1.0, 0.98, 0.88), 0.78), smoothstep(0.7, 1.3, t));
 }
 // the normal nn tilted by the slope g of a height over q (px, py, qx, qy: how the place and q change over a pixel)
@@ -181,8 +182,13 @@ vec3 boards(vec2 q, vec3 col, float pw, out float shine) {
 		col = mix(col, vec3(0.004), open * 0.9);
 		shine = (1.0 - open) * (1.0 - ash);
 	} else if (paint > 0.5) {
-		float worn = smoothstep(0.62, 0.7, n3(vec3(q.x * 9.0, q.y * 60.0, b.z * 30.0)) + 0.16 * (1.0 - smoothstep(0.0, 0.014, b.x))) * seen(30.0, pw);
-		col = mix(col, col * 0.62 + vec3(0.05, 0.035, 0.02), worn * 0.55);
+		// (rubbed thin along the arrises, a few hairline checks along the grain; the arris itself catches the light)
+		float by = 1.0 - smoothstep(0.004, 0.016, b.x);
+		float worn = smoothstep(0.5, 0.62, n3(vec3(q.x * 5.0, q.y * 90.0, b.z * 30.0))) * by * seen(40.0, pw);
+		col = mix(col, col * 0.7 + vec3(0.045, 0.034, 0.022), worn * 0.45);
+		col = mix(col, col * 1.28 + 0.018, thin(b.x - 0.0085, 0.003, pw) * 0.6);
+		float check = thin(n3(vec3(q.x * 0.8, q.y * 26.0, b.z * 70.0)) - 0.5, 0.012, pw * 26.0) * smoothstep(0.6, 0.75, n3(vec3(q.x * 1.1, q.y * 7.0, b.z * 41.0)));
+		col = mix(col, col * 0.6, check * 0.6);
 		col *= 0.95 + 0.1 * fb(vec3(q * 1.3, 2.0));
 	}
 	float w = max(0.005, pw * 1.3);
@@ -210,7 +216,7 @@ float tile_h(vec2 q, float pw) {
 	h += off * smoothstep(0.011, 0.02, e) * dot(f, vec2(h3(vec3(id, 6.0)), h3(vec3(id, 7.0))) - 0.5) * 0.05;   // (one that never lay flat again)
 	if (detail) {
 		h += 0.0005 * (n3(vec3(q * 130.0, 1.0)) - 0.5) * seen(130.0, pw);
-		h -= 0.0016 * smoothstep(0.66, 0.74, n3(vec3(q * vec2(46.0, 90.0), 8.0))) * seen(70.0, pw) * smoothstep(0.02, 0.03, e);
+		h -= 0.0009 * smoothstep(0.66, 0.74, n3(vec3(q * vec2(95.0, 170.0), 8.0))) * seen(130.0, pw) * smoothstep(0.02, 0.03, e);
 	}
 	return h;
 }
@@ -246,7 +252,8 @@ float sky_h(vec2 q, vec2 hs, float pw) {
 	h += 0.004 * bell((e - 0.055) / max(0.007, pw * 1.3)) * 0.007 / max(0.007, pw * 1.3);
 	return h + 0.55 * clamp(s.x, 0.0, s.y) + 0.0015 * smoothstep(-pw, pw, s.x);
 }
-// ---- 4: a coffer's field: a fine run round it, a rosette of twelve petals in a ring, small stars
+// ---- 4: a coffer, its rail and all, on one flat face: the look goes pa.x deep into it, to a molded side or to its field with a fine
+// run round it, a rosette of twelve petals in a ring and small stars. u, v: metres from the opening's middle, UV2 half the opening
 vec2 petal(vec2 q) {                    // x how high the rosette stands there (metres), y 1 where it is gilt
 	float r = length(q);
 	float a = atan(q.y, q.x + 1e-6);
@@ -265,8 +272,9 @@ vec2 petal(vec2 q) {                    // x how high the rosette stands there (
 float coffer_h(vec2 q, vec2 hs, float pw) {
 	float e = min(hs.x - abs(q.x), hs.y - abs(q.y));
 	float k = max(0.01, pw * 1.3);
+	if (e < 0.0) { return coat(q, pw) + 0.0035 * bell((e + 0.02) / max(0.006, pw * 1.3)) * 0.006 / max(0.006, pw * 1.3); }   // (the rail, a bead along its edge)
 	float h = coat(q, pw) + 0.006 * bell((e - 0.1) / k) * 0.01 / k;
-	if (min(hs.x, hs.y) > 0.6) { h += petal(q).x * seen(12.0, pw); }
+	if (min(hs.x, hs.y) > 0.5) { h += petal(q).x * seen(12.0, pw); }
 	return h;
 }
 // ---- 5: moldings. x: how high the pattern stands there, y: how deep in it
@@ -354,7 +362,7 @@ void fragment() {
 		float bar = 1.0 - smoothstep(0.012 - pw * 0.7, 0.012 + pw * 0.7, d);
 		vec3 tile = col * (0.8 + 0.09 * h3(vec3(id, 2.0)));
 		if (detail) {
-			tile *= 1.0 - 0.6 * smoothstep(0.66, 0.74, n3(vec3(q * vec2(46.0, 90.0), 8.0))) * seen(70.0, pw);   // (its worm holes)
+			tile *= 1.0 - 0.45 * smoothstep(0.66, 0.74, n3(vec3(q * vec2(95.0, 170.0), 8.0))) * seen(130.0, pw);   // (its worm holes)
 			vec2 pn = q * 115.0;                                                                       // (and its pin holes)
 			vec2 pc = floor(pn); vec2 pd = fract(pn) - 0.25 - 0.5 * vec2(h3(vec3(pc, 1.0)), h3(vec3(pc, 2.0)));
 			tile *= 1.0 - 0.55 * (1.0 - smoothstep(0.1, 0.22, length(pd))) * step(0.45, h3(vec3(pc, 3.0))) * seen(115.0, pw);
@@ -384,7 +392,7 @@ void fragment() {
 		vec3 s = starry(q, hs, pb.w);
 		float on = smoothstep(-pw, pw * 0.4, s.x);
 		on = max(on, thin(ed - 0.055, 0.0075, pw));
-		float worn = smoothstep(0.66, 0.7, n3(vec3(q * 60.0, 5.0)) * 0.5 + n3(vec3(q * 11.0, 6.0)) * 0.5 + 0.07 * (1.0 - al)) * seen(25.0, pw);
+		float worn = smoothstep(0.76, 0.81, n3(vec3(q * 120.0, 5.0)) * 0.5 + n3(vec3(q * 13.0, 6.0)) * 0.5 + 0.13 * (1.0 - al)) * seen(50.0, pw);
 		col *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.009, -s.x)) * (1.0 - on);   // (each star's own shadow)
 		col = mix(col, vec3(0.2, 0.07, 0.035), on * worn);   // (the red ground under the gold)
 		metal = on * (1.0 - worn);
@@ -392,25 +400,58 @@ void fragment() {
 		rough = 0.8;
 	} else if (mode == 4) {
 		vec2 hs = UV2;
+		vec3 white = vec3(0.86, 0.84, 0.79);
+		float at = min(hs.x - abs(q.x), hs.y - abs(q.y));   // (how far inside the opening the look enters)
+		float open = smoothstep(-pw * 0.7, pw * 0.7, at);
+		vec3 dir = normalize(sight);
+		float down = pa.x / max(dir.y, 0.02);                // (how far to the field)
+		vec2 dd = vec2(abs(dir.x) < 1e-4 ? 1e-4 : dir.x, abs(dir.z) < 1e-4 ? 1e-4 : dir.z);
+		vec2 ts = (sign(dd) * hs - q) / dd;
+		float side = at < 0.0 ? down : max(min(ts.x, ts.y), 0.0);   // (how far to its side)
+		bool slant = ts.x < ts.y;                            // (which side: across x or across z)
+		float lean_ = max(slant ? abs(dd.x) : abs(dd.y), 1e-4);
+		float wide = pa.x * lean_ / max(dir.y, 0.02);        // (how much of the opening that side covers)
+		float in_ = side * lean_;
+		float wall = at < 0.0 ? 0.0 : 1.0 - smoothstep(wide - pw * 0.7, wide + pw * 0.7, in_);
+		wall *= min(1.0, wide / (pw * 0.7));
+		float z = min(side * dir.y / pa.x, 1.0);                       // (how deep the side is met: 0 the rail's face, 1 the field)
+		vec3 inward = slant ? vec3(-sign(dd.x), 0.0, 0.0) : vec3(0.0, 0.0, -sign(dd.y));
+		if (at >= 0.0) { q = clamp(q + dd * min(down, side), -hs, hs); }
 		float h0 = coffer_h(q, hs, pw);
 		g = vec2(coffer_h(q + vec2(e, 0.0), hs, pw) - h0, coffer_h(q + vec2(0.0, e), hs, pw) - h0) / e;
 		col *= 0.95 + 0.08 * fb(vec3(q * 1.2, hs.x * 3.0));
 		float ed = min(hs.x - abs(q.x), hs.y - abs(q.y));
-		float big = step(0.6, min(hs.x, hs.y));
+		float big = step(0.5, min(hs.x, hs.y));
 		vec2 pt = petal(q);
 		float r = length(q);
 		float rose = big * (1.0 - smoothstep(0.193 - pw, 0.193 + pw, r));
-		vec3 white = vec3(0.86, 0.84, 0.79);
 		col = mix(col, white * (0.62 + 0.38 * smoothstep(0.0, 0.009, pt.x)), rose);
 		// (small gilt stars, in rows, clear of the rosette and the run)
 		vec2 cs = floor(q / 0.3 + 0.5); vec2 sp = q - cs * 0.3;
-		float sd = star(sp, 0.026, 6.0, 2.7);
+		float sd = star(sp, 0.031, 5.0, 2.9);
 		float field = smoothstep(0.17, 0.18, min(hs.x - abs(cs.x * 0.3), hs.y - abs(cs.y * 0.3))) * mix(1.0, step(0.27, length(cs * 0.3)), big) * mod(abs(cs.x + cs.y) + 1.0, 2.0);
 		float stars = field * (1.0 - smoothstep(-pw * 0.4, pw, sd)) * min(1.0, 0.012 / pw);
 		metal = max(max(stars, thin(ed - 0.1, 0.009, pw)), rose * pt.y);
 		metal_col = vec3(0.82, 0.58, 0.2);
 		float w1 = max(0.0009, pw * 0.9);
 		col = mix(col, col * 0.55, st_crack(q + hs * 7.0, 0.7, 0.14, w1) * min(1.0, 0.0011 / w1) * (1.0 - rose) * 0.8);
+		col *= 1.0 - 0.42 * exp(-max(ed, 0.0) / 0.035);       // (the shade in the corner under the molding)
+		vec3 rail = white * (0.97 + 0.06 * (n3(vec3(UV * vec2(5.0, 6.0), hs.x * 9.0)) - 0.5));
+		{                                    // the molding: a step, a quarter round, a hollow
+			g *= 1.0 - wall; metal *= 1.0 - wall;
+			float zw = pw / max(wide, 1e-5);   // (how much of its depth a pixel takes)
+			float fine = seen(3.0, zw);
+			float rnd = smoothstep(0.24, 0.3, z) * (1.0 - smoothstep(0.62, 0.68, z));
+			float face = mix(0.12, mix(0.95, 0.1, smoothstep(0.28, 0.64, z)), rnd);
+			face = mix(0.4, mix(face, 0.75, smoothstep(0.68, 0.98, z)), fine);
+			vec3 wn = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(inward * (1.05 - face) + vec3(0.0, -face, 0.0), 0.0)).xyz);
+			N = normalize(mix(N, wn, wall));
+			vec3 mold = rail * (1.0 - 0.4 * thin(z - 0.26, 0.06, zw) - 0.36 * thin(z - 0.66, 0.07, zw) - 0.3 * smoothstep(0.75, 1.0, z));
+			col = mix(col, mold, wall);
+		}
+		metal *= open;
+		g *= at < 0.0 ? 1.0 : open;
+		col = mix(rail, col, open);
 		rough = 0.85;
 	} else if (mode == 5) {
 		int pat = int(UV2.x + 0.5);
@@ -427,7 +468,7 @@ void fragment() {
 			col = mix(col, col * 1.3 + 0.015, edge * (0.35 + 0.4 * mott));
 			rough = 0.62; spec = 0.35;
 		} else if (pat == 2) {
-			metal = 1.0 - smoothstep(0.7, 0.76, n3(lp * 33.0 + sd) * 0.6 + mott * 0.4 + 0.1 * edge) * seen(33.0, pw);
+			metal = 1.0 - smoothstep(0.78, 0.84, n3(lp * 95.0 + sd) * 0.55 + mott * 0.45 + 0.05 * edge) * seen(60.0, pw);
 			metal_col = col;
 			col = vec3(0.24, 0.1, 0.05);
 			rough = 0.5;
@@ -448,7 +489,7 @@ void fragment() {
 				float in1 = 1.0 - smoothstep(0.72 - wx, 0.72 + wx, d);
 				float ring = in1 * smoothstep(0.52 - wx, 0.52 + wx, d);
 				vec3 tone = mix(vec3(0.028, 0.055, 0.19), vec3(0.3, 0.045, 0.03), no);
-				float chip = smoothstep(0.64, 0.7, n3(vec3(q.x * 30.0, q.y * 6.0, sd)) * 0.6 + mott * 0.4 + 0.05) * 0.8;
+				float chip = smoothstep(0.72, 0.8, n3(vec3(q.x * 80.0, q.y * 13.0, sd)) * 0.55 + mott * 0.45) * 0.8 * seen(50.0, pw);
 				vec3 was = col;
 				col = mix(col, tone, in1 * (1.0 - ring) * (1.0 - chip));
 				float dot_ = 1.0 - smoothstep(0.16 - wx, 0.16 + wx, d);
@@ -457,8 +498,8 @@ void fragment() {
 				metal = max(ring, dot_) * (1.0 - chip) * min(1.0, 0.02 / pw);
 				metal_col = vec3(0.8, 0.55, 0.17);
 			}
-			col = mix(col, col * vec3(0.62, 0.57, 0.5), smoothstep(0.35, 0.0, al) * 0.0 + smoothstep(0.5, 0.8, mott) * 0.12);
-			col = mix(col, min(col * 1.12 + 0.01, vec3(0.92)), edge * 0.6);
+			col = mix(col, col * vec3(0.62, 0.57, 0.5), smoothstep(0.5, 0.8, mott) * 0.12 + smoothstep(0.78, 1.0, al) * 0.34);
+			col = mix(col, min(col * 1.3 + 0.022, vec3(0.92)), smoothstep(0.3, 0.8, edge) * 0.6);
 			rough = 0.55; spec = 0.3;
 		}
 	} else {
@@ -469,7 +510,7 @@ void fragment() {
 			col *= 0.95 + 0.07 * n3(lp * 11.0);
 			gloss = 1.0;
 			rough = 0.14; spec = 0.55;
-			float chip = smoothstep(0.7, 0.73, n3(lp * 61.0) * 0.55 + n3(lp * 17.0) * 0.45 + 0.17 * (1.0 - al) - 0.04);
+			float chip = smoothstep(0.76, 0.79, n3(lp * 95.0) * 0.55 + n3(lp * 21.0) * 0.45 + 0.17 * (1.0 - al) - 0.03);
 			col = mix(col, vec3(0.05, 0.04, 0.036), chip * seen(40.0, pw));
 			gloss *= 1.0 - chip;
 		} else if (part == 1) {               // the inside, white enamel with the bulb's light on it
@@ -504,7 +545,7 @@ void fragment() {
 	float fres = pow(1.0 - clamp(dot(N, normalize(VIEW)), 0.0, 1.0), 4.0);
 	float rm = room(rv, mix(0.24, 0.1, gloss));
 	col = mix(col, gild(metal_col, rm), metal);
-	back += col * metal * 0.12;
+	back += col * metal * 0.16;
 	rough = mix(rough, 0.36, metal);
 	spec = mix(spec, 0.6, metal);
 	col *= mix(1.0, rm, 0.32 * gloss);
@@ -740,7 +781,8 @@ static func shade(k: Dictionary, xf: Transform3D, r: float, h: float, col: Color
 	var foot: float = o.get("foot", -0.012)
 	turned(k, xf, [[0.017 * s, foot + 0.09 * s, s6], [nk * 0.72, minf(foot + 0.105 * s, top - 0.02), s6, true], [nk * 0.72, top + 0.004, s6]], Color(0.9, 0.88, 0.82), CHINA)
 	var ball := []
-	for e: Array in [[0.0, 0.0, 10], [0.62, 0.13, 10], [0.97, 0.5, 10], [0.84, 0.86, 10], [0.4, 1.36, 5]]:
+	var bn: int = 10 if o.get("slim", false) else 12
+	for e: Array in [[0.0, 0.0, bn], [0.52, 0.075, bn], [0.88, 0.29, bn], [1.0, 0.58, bn], [0.8, 0.93, bn], [0.4, 1.36, bn / 2]]:
 		ball.append([0.034 * s * e[0], foot + 0.068 * s * e[1], e[2], false, 1.0, 1.0 - 0.6 * e[1] / 1.4])
 	turned(k, xf, ball, glow.lerp(Color.WHITE, 0.45), BULB)
 
@@ -1117,7 +1159,7 @@ static func _computer(k: Dictionary, look: int, S) -> void:
 		3:
 			tone = Color("#a06a3a")
 			pat = TIMBER
-	var gilt = Color(0.8, 0.56, 0.19) if look == 0 else null
+	var gilt = Color(0.88, 0.7, 0.34) if look == 0 else null
 	var sec := [[-0.012, -0.12, tone, 0.7, pat], [0.014, -0.12, tone, 0.3, pat], [0.014, -0.106, tone, 0.5, pat], [0.026, -0.098, gilt if gilt != null else tone, 0.3, GILT if gilt != null else pat, false],
 			[0.022, -0.086, tone, 0.9, pat], [0.03, -0.056, tone, 1.0, pat, false], [0.054, -0.034, tone, 0.8, pat], [0.066, -0.034, tone, 0.25, pat], [0.066, -0.004, tone, 0.3, pat], [0.06, up, tone, 0.8, pat]]
 	run(k, room(-x, -z, x, z), S.CEIL, sec, true, 0.2)
@@ -1129,48 +1171,41 @@ static func _computer(k: Dictionary, look: int, S) -> void:
 		beam(k, 0, -x, x, -1.25 + 2.5 * i, 0.13, S.CEIL + 0.012, S.CEIL + up, tone, tone, pat, pat, 0.41 + 0.3 * i, gilt)
 
 
-# ---- the angels' school downstairs: molded plaster coffers, a rosette in each, laid out round the lights; a cornice under them
+# ---- the angels' school downstairs: molded plaster coffers, a rosette in each, laid out round the lights (one flat face each: their
+# depth is in the material, there is no room for more triangles here); a cornice under them
 
 static func _school(k: Dictionary, look: int, C) -> void:
 	var white := Color(0.965, 0.95, 0.915)
 	var tint := white.lerp(Color(C.WAINSCOT[look]), 0.5)
 	var lo: float = C.SLAB - 0.044
-	var hi: float = C.SLAB - 0.008
-	_coffers(k, [-2.52, -1.7, 0.5, 2.7, 4.9, 5.75], [-4.75, -3.95, -1.25, 1.45, 3.25], lo, hi, white, tint, [0.13, 0.13, 0.13, 0.13])
-	_coffers(k, [-4.39, -2.68], [-4.75, -2.05, 0.6, 3.25], lo, hi, white, tint, [0.18, 0.13, 0.11, 0.13])
-	_coffers(k, [-5.75, -4.412], [-4.75, -2.06], lo, hi, white, tint, [0.13, 0.13, 0.1, 0.1])
+	_coffers(k, [-2.52, -1.7, 0.5, 2.7, 4.9, 5.75], [-4.75, -3.95, -1.25, 1.45, 3.25], lo, tint, [0.13, 0.13, 0.13, 0.13])
+	_coffers(k, [-4.39, -2.68], [-4.75, -2.05, 0.6, 3.25], lo, tint, [0.18, 0.13, 0.11, 0.13])
+	_coffers(k, [-5.75, -4.412], [-4.75, -2.06], lo, tint, [0.13, 0.13, 0.1, 0.1])
 	var sec := [[-0.02, -0.085, white, 0.8], [0.012, -0.085, white, 0.3], [0.012, -0.075, white, 0.6], [0.024, -0.066, white, 0.25, PAINT, false], [0.02, -0.056, white, 0.9],
 			[0.027, -0.034, white, 1.0, PAINT, false], [0.048, -0.018, white, 0.8], [0.058, -0.018, white, 0.25], [0.058, 0.002, white, 0.6]]
 	run(k, room(-2.52, -4.745, 5.745, 3.245), lo, sec, true, 0.4)
 	run(k, [[-4.41, 3.245], [-2.68, 3.245], [-2.68, -4.745], [-5.745, -4.745], [-5.745, -2.06]], lo, sec, false, 0.8)
-	var spot: Vector3 = Vector3(-3.5, hi, -3.4)   # (the hall's halo lamp hangs from here: a gilt cup down to its wires)
-	turned(k, Transform3D(Basis(), spot), [[0.004, -0.058, 6], [0.03, -0.05, 6], [0.05, -0.02, 12], [0.055, 0.003, 12]], Color(C.gild(look)), BRASS)
+	var spot: Vector3 = Vector3(-3.5, lo, -3.4)   # (the hall's halo lamp hangs from here: a gilt cup down to its wires)
+	turned(k, Transform3D(Basis(), spot), [[0.004, -0.03, 6], [0.03, -0.024, 6], [0.05, -0.01, 12], [0.055, 0.003, 12]], Color(C.gild(look)), BRASS)
 
 
-# Coffers between the lines xs and zs: rails 14 cm wide with their faces at lo (edge: how wide they are along the four sides, from
-# x0, z0, x1, z1), a molding up to the fields at hi.
-static func _coffers(k: Dictionary, xs: Array, zs: Array, lo: float, hi: float, col: Color, tint: Color, edge: Array) -> void:
-	var b := SW._b(k, "b9_run")
-	var d := hi - lo
-	var sec := [[0.0, 0.0, col, 0.25], [0.0, d * 0.22, col, 0.7], [0.013, d * 0.36, col, 0.3, PAINT, false], [0.02, d * 0.7, col, 0.8, PAINT, false], [0.042, d, col, 1.0]]
+# Coffers between the lines xs and zs, a flat face each at y: rails 14 cm wide between them (edge: how wide they are along the four
+# sides, from x0, z0, x1, z1), the rest is the material's.
+static func _coffers(k: Dictionary, xs: Array, zs: Array, y: float, tint: Color, edge: Array) -> void:
+	var b := SW._b(k, "b9_coffer")
 	for i in xs.size() - 1:
 		for j in zs.size() - 1:
-			var x0: float = xs[i]
-			var x1: float = xs[i + 1]
-			var z0: float = zs[j]
-			var z1: float = zs[j + 1]
-			var a0: float = x0 + (float(edge[0]) if i == 0 else 0.07)
-			var a1: float = x1 - (float(edge[2]) if i == xs.size() - 2 else 0.07)
-			var c0: float = z0 + (float(edge[1]) if j == 0 else 0.07)
-			var c1: float = z1 - (float(edge[3]) if j == zs.size() - 2 else 0.07)
-			var o := [Vector2(x0, z0), Vector2(x0, z1), Vector2(x1, z1), Vector2(x1, z0)]
-			var q := [Vector2(a0, c0), Vector2(a0, c1), Vector2(a1, c1), Vector2(a1, c0)]
-			var p := func(v: Vector2, a: float) -> Array: return [Vector3(v.x, lo, v.y), Vector3.DOWN, _a(col, a), v]
-			for s in 4:
-				var t := (s + 1) % 4
-				b.quad(Transform3D(), p.call(o[s], 1.0), p.call(o[t], 1.0), p.call(q[t], 0.6), p.call(q[s], 0.6), 0.5)
-			run(k, room(a0, c0, a1, c1), lo, sec, true, 0.1 * i + 0.17 * j)
-			field(k, "b9_coffer", a0 + 0.042, c0 + 0.042, a1 - 0.042, c1 - 0.042, hi, tint, x1 - x0 > z1 - z0)
+			var lo := Vector2(xs[i], zs[j])
+			var hi := Vector2(xs[i + 1], zs[j + 1])
+			var a := lo + Vector2(float(edge[0]) if i == 0 else 0.07, float(edge[1]) if j == 0 else 0.07)
+			var c := hi - Vector2(float(edge[2]) if i == xs.size() - 2 else 0.07, float(edge[3]) if j == zs.size() - 2 else 0.07)
+			var hs := (c - a) * 0.5
+			b.grain = hs.x
+			var q := []
+			for p: Vector2 in [lo, Vector2(hi.x, lo.y), hi, Vector2(lo.x, hi.y)]:
+				q.append([Vector3(p.x, y, p.y), Vector3.DOWN, tint, p - (a + c) * 0.5])
+			b.quad(Transform3D(), q[0], q[1], q[2], q[3], hs.y)
+	b.grain = 0.0
 
 
 # ---- the cloister's walks: boards painted as a night sky, molded beams painted with lozenges, a plate along both walls

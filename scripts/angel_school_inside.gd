@@ -1177,8 +1177,8 @@ static func _fluorescent(k: Dictionary, ceil: Vector3) -> void:
 			K._blob(g, root + dir * (0.105 - 0.02 * j), Vector3(0.115 - 0.025 * j, 0.03, 0.004), gold, {"lat": 2, "lon": 5}, Basis(dir, Vector3.BACK.cross(dir).normalized(), Vector3.BACK))
 		# the rods and their roses
 		var rx := c.x + sx * L * 0.33
-		K._sweep(g, [Vector3(rx, y + 0.07, c.z), Vector3(rx, ceil.y + 0.02, c.z)], [0.005, 0.005], 5, gold, {"open": true})
-		K._lathe(g, [[0.0, -0.012], [0.045, -0.012, true], [0.035, 0.0]], Vector3(rx, ceil.y + 0.033, c.z), 6, gold)   # (in the coffers' fields)
+		K._sweep(g, [Vector3(rx, y + 0.07, c.z), Vector3(rx, ceil.y - 0.012, c.z)], [0.005, 0.005], 5, gold, {"open": true})
+		K._lathe(g, [[0.0, -0.012], [0.045, -0.012, true], [0.035, 0.0]], Vector3(rx, ceil.y, c.z), 6, gold)
 	# two tubes, end plate to end plate
 	for sz: float in [-1.0, 1.0]:
 		var tz := c.z + sz * 0.05
