@@ -3,7 +3,7 @@
 extends RefCounted
 
 const PARTS := [preload("res://scripts/glory_dome.gd"), preload("res://scripts/cascade.gd"), preload("res://scripts/marble_garden.gd"),
-		preload("res://scripts/cumulus.gd"), preload("res://scripts/beach_pieces.gd"), preload("res://scripts/resort_hotel.gd")]
+		preload("res://scripts/cumulus.gd"), preload("res://scripts/beach_pieces.gd"), preload("res://scripts/resort_hotel.gd"), preload("res://scripts/beach_bar.gd"), preload("res://scripts/beach_foam.gd")]
 
 
 static func _of(kind: String) -> GDScript:

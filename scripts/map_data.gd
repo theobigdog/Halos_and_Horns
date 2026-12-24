@@ -532,6 +532,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var straight := int(_num(p.get("straight"), 0.0, 15.0, 0.0))   # sides that don't blend (bits N E S W: Ted, Dec 13)
 			if straight > 0:
 				c["straight"] = straight
+			if typeof(p.get("blend")) == TYPE_BOOL and not p["blend"]:
+				c["blend"] = false   # keeps its own line all round, whatever its shape (ground_mix.gd; Dec 24)
 			GroundBlock.Outline.clean(p, c)   # ("round" corners, a "crop" off its sides: Dec 22, ground_outline.gd)
 			if GroundBlock.takes_bend(GroundBlock.kind_of(c)):   # (a run that curves, or is cut to meet another: Ted, Dec 21, run_bend.gd)
 				var ends: Array = p["cut"] if typeof(p.get("cut")) == TYPE_ARRAY and p["cut"].size() == 2 else [0.0, 0.0]
@@ -621,7 +623,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			c["way"] = int(_num(p.get("way"), 0.0, 2.0, 0.0))
 			c["color"] = _color(p.get("color"), "#8a5cff")
 		elif t in ["ice", "water"]:
-			var isz := _vec(p.get("size"), 0.5, 100.0, Vector3(4, 0.06, 4))
+			var isz := _vec(p.get("size"), 0.5, 100.0 if t == "ice" else 4000.0, Vector3(4, 0.06, 4))   # (a sea out to the horizon is one sheet: The Last Resort)
 			c["size"] = _arr(Vector3(isz.x, 0.06, isz.z))   # a slippery (or wet) sheet: always thin
 			if t == "ice" and typeof(p.get("oval")) == TYPE_BOOL and p["oval"]:
 				c["oval"] = true   # round, or longer one way: a pond's ice (Dec 23)

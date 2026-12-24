@@ -77,7 +77,8 @@ static func lava() -> ShaderMaterial:
 	return _mats["lava"]
 
 
-const SOLID := """
+# (in three parts: beach_bar_shaders.gd puts more modes and its own shade between them)
+const SOLID_MODES := """
 shader_type spatial;
 render_mode diffuse_burley;
 uniform vec3 t0 = vec3(0.9, 0.8, 0.6);
@@ -384,7 +385,8 @@ void fragment() {
 		NORMAL = lift(NORMAL, pv, f * 0.003 * near);
 		rough = 0.35;
 		spec = 0.55;
-	} else {                          // paint, a little worn
+"""
+const SOLID_PAINT := """	} else {                          // paint, a little worn
 		base *= 0.95 + 0.07 * n;
 		rough = 0.42;
 	}
@@ -395,13 +397,15 @@ void fragment() {
 		AO = 1.0 - 0.42 * in_r;
 		emit += base * vec3(0.4, 0.235, 0.085) * in_r * (0.9 - 0.18 * wn.y) * (1.0 - 0.8 * night);
 	}
-	ALBEDO = base;
+"""
+const SOLID_END := """	ALBEDO = base;
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
 	EMISSION = emit;
 }
 """
+const SOLID := SOLID_MODES + SOLID_PAINT + SOLID_END
 
 # The pool's surface: clear, a little bluer where you look along it, rings running slowly through each other.
 const WATER := """
