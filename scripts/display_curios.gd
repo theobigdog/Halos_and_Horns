@@ -7,11 +7,11 @@ extends RefCounted
 const FK = preload("res://scripts/fine_kit.gd")
 const DG = preload("res://scripts/display_goods.gd")
 
-const GOLD := 0       # alpha tenths: 0 plain, 1 a ring of flames, 2 rope, 3 rays, 4 scales, 5 a horned seal (_etch in the shader)
+const GOLD := 0       # alpha tenths: 0 plain, 1 a ring of flames, 2 rope, 3 rays, 4 scales, 5 one flame (etch in the shader)
 const SILVER := 1     # the same
 const IRON := 2       # forged, rubbed bright on its edges
 const GEM := 3        # flat facets; the color deep inside
-const BONE := 4       # alpha: grime (0 clean .. 1 a hollow)
+const BONE := 4       # alpha: grime (0 clean .. 1 a hollow); a skull's UV: see skull()
 const ETCHED := 5     # carved bone: UV.x metres along it, UV.y -1..1 across
 const DIE := 6        # a bone die's face: UV -1..1 across it, alpha its pips in tenths
 const WAX := 7        # UV.y metres under the flame
@@ -51,11 +51,14 @@ float etch(vec2 q, int s, int k, float seed, float px) {
 			vec2 f = vec2(fract(m.x), fract(m.y) - 0.5);
 			return smoothstep(0.34, 0.5, length(vec2(f.x - 0.42, f.y) * vec2(0.8, 1.0)));
 		}
-		if (k == 5) {   // a horned seal: a ring, two horns over it
-			vec2 p = vec2(abs(q.x), q.y);
-			float d = abs(length(p - vec2(0.0, -0.12)) - 0.3);
-			d = min(d, abs(length(p - vec2(0.16, 0.42)) - 0.3) + step(p.x, 0.2) * 0.4 + step(p.y, 0.24) * 0.4);
-			return smoothstep(0.085 + px, 0.03, d);
+		if (k == 5) {   // a seal: one solid flame, a short tongue at each side of it (nothing hollow: that reads as a letter)
+			float y = clamp((q.y + 0.68) / 1.42, 0.0, 1.0);
+			float d = max(abs(q.x - 0.15 * sin(y * 5.4) * y) - 0.36 * sin(3.14159 * pow(y, 0.5)), abs(q.y - 0.03) - 0.71);
+			float l = clamp((q.y + 0.62) / 0.86, 0.0, 1.0);
+			d = min(d, max(abs(q.x + 0.16 + 0.34 * l * l) - 0.24 * sin(3.14159 * pow(l, 0.5)), abs(q.y + 0.19) - 0.43));
+			float o = clamp((q.y + 0.62) / 1.02, 0.0, 1.0);
+			d = min(d, max(abs(q.x - 0.16 - 0.36 * o * o) - 0.24 * sin(3.14159 * pow(o, 0.5)), abs(q.y + 0.11) - 0.51));
+			return smoothstep(0.03 + px, -0.04, d);
 		}
 		return 0.0;
 	}
@@ -156,11 +159,14 @@ void fragment() {
 		float st = smoothstep(0.45, 0.8, n1.x * 0.65 + n2.x * 0.35);
 		c *= 0.9 + 0.14 * n1.x;
 		c = mix(c, c * vec3(0.82, 0.7, 0.5), 0.45 * st);
-		float pore = smoothstep(0.72, 0.9, n3.x) * (0.4 + 0.6 * n2.x);
-		c *= 1.0 - 0.25 * pore;
-		// hairline cracks where two patches of old bone meet
-		float cr = abs(nd(lp * vec3(38.0, 30.0, 38.0) + sd * 3.0).x - 0.5);
-		c *= 1.0 - 0.32 * smoothstep(0.022 + w * 30.0, 0.004, cr) * smoothstep(0.5, 0.7, n1.x) * seen(120.0, w);
+		// pits, on a grid turned out of line with everything (in line they made rows of little dashes)
+		vec3 pl = vec3(dot(lp, vec3(0.6, 0.64, 0.48)), dot(lp, vec3(-0.8, 0.48, 0.36)), dot(lp, vec3(0.0, -0.6, 0.8)));
+		float pore = smoothstep(0.7, 0.95, nd(pl * 640.0).x) * smoothstep(0.35, 0.75, n2.x) * seen(640.0, w);
+		c *= 1.0 - 0.24 * pore;
+		// a skull's one seam, temple to temple over the dome. It wanders less than it advances, so it can't break or curl:
+		// loose strokes on bone read as letters
+		float seam = abs(q.x + 0.0035 * (nd(lp * 60.0 + sd).x - 0.5) + 0.0011 * (nd(lp * 280.0).x - 0.5));
+		c *= 1.0 - 0.42 * smoothstep(0.0008 + w, 0.0002, seam) * smoothstep(8.0, 8.014, q.y) * seen(120.0, w);
 		c = mix(c, vec3(0.2, 0.15, 0.1) * (0.6 + 0.4 * n2.x), clamp(gr * 0.9, 0.0, 1.0));
 		c = mix(c, vec3(0.17, 0.06, 0.035), cut * 0.9);
 		rough = 0.46 + 0.2 * st + 0.3 * gr; spec = 0.4; sss = 0.12;
@@ -638,8 +644,9 @@ static func skull(st: SurfaceTool, xf: Transform3D, variant := 0, level := 1, ti
 			var c := (tint.lightened(0.25) if tooth else tint) * shade
 			c.a = clampf(float(t[4][i]) * (0.5 if tooth else 0.85), 0.0, 1.0)
 			st.set_color(c)
-			st.set_uv(Vector2.ZERO)
-			st.add_vertex(xf * (t[2][i] as Vector3))
+			var p: Vector3 = t[2][i]
+			st.set_uv(Vector2(p.z - 0.024 + 0.13 * p.y, p.y + 8.0))   # how far before its seam, how high (+ 8: "a skull")
+			st.add_vertex(xf * p)
 
 
 # The same without its jaw, standing on y = 0, two ridged horns grown from its brow.
