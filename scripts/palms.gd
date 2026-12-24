@@ -456,8 +456,6 @@ static func _leaves(land: GDScript, leaf: RefCounted, one: Dictionary, rng: Rand
 	var blow: Vector3 = one["blow"]
 	var pal: Array = YOUNG_GREENS if young else GREENS
 	for i in n:
-		if i == 0 and blow.length() > 0.5:
-			continue   # (the wind would curl it up over the rest like a tail)
 		var age := (i + 0.5) / n
 		var az := i * 2.39996 + float(one["seed"])
 		if age > 0.4 and not young:   # (the leaves part over its nuts and flowers, as their weight makes them)
@@ -466,6 +464,8 @@ static func _leaves(land: GDScript, leaf: RefCounted, one: Dictionary, rng: Rand
 				if absf(off) < float(w[1]):
 					az = float(w[0]) + signf(off) * (float(w[1]) + 0.12 * absf(off))
 		var d := x * cos(az) + z * sin(az)
+		if blow.length() > 0.5 and age < 0.36 and d.dot(blow) < 0.0:   # (the young ones stream with a strong wind: none stand up against it)
+			d = (d - blow.normalized() * d.dot(blow.normalized()) * 1.7).normalized()
 		var rise := lerpf(1.38, -0.42, pow(age, 0.9)) + rng.randf_range(-0.08, 0.08)
 		if young:
 			rise = lerpf(1.42, 0.62, age)
