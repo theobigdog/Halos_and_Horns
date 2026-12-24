@@ -219,10 +219,11 @@ static func g_barrel(k: Dictionary, xf: Transform3D, r: float, h: float, col := 
 					var y1 := Vector3.UP * float(prof[j + 1][1])
 					CP._quad(t, p0 * float(prof[j][0]) + y0, p0 * float(prof[j + 1][0]) + y1, p1 * float(prof[j + 1][0]) + y1, p1 * float(prof[j][0]) + y0, tone, p0 + p1)
 		# the heads, set in from the rim, and the rim's own end grain (it reaches a hair past the staves, so it is not one piece with them)
-		P.lathe(t, [[re + 0.0006, h, col.darkened(0.2)], [re * 0.93, h], [re * 0.93, h - 0.035, col.lightened(0.05)]], Vector3.ZERO, staves * 2)
+		var rim := re / cos(PI / (staves * 2)) + 0.0006   # (its ring has fewer corners than the staves: any less and light showed between them)
+		P.lathe(t, [[rim, h, col.darkened(0.2)], [re * 0.93, h], [re * 0.93, h - 0.035, col.lightened(0.05)]], Vector3.ZERO, staves * 2)
 		P.lathe(t, [[re * 0.93 + 0.0006, h - 0.035, col.lightened(0.05)], [0.0, h - 0.035]], Vector3.ZERO, staves * 2)
 		P.lathe(t, [[0.0, 0.035, col.darkened(0.25)], [re * 0.93 + 0.0006, 0.035]], Vector3.ZERO, staves * 2)
-		P.lathe(t, [[re * 0.93, 0.035, col.darkened(0.25)], [re * 0.93, 0.0], [re + 0.0006, 0.0]], Vector3.ZERO, staves * 2)
+		P.lathe(t, [[re * 0.93, 0.035, col.darkened(0.25)], [re * 0.93, 0.0], [rim, 0.0]], Vector3.ZERO, staves * 2)
 		for j in 3:   # the head's boards
 			P.hbox(t, Vector3((j - 1) * re * 0.5, h - 0.0345, 0.0), Vector3(0.006, 0.001, re * 1.6 * (1.0 if j == 1 else 0.82)), col.darkened(0.35))
 		P.lathe(t, [[0.045, h - 0.035, col.darkened(0.3)], [0.04, h - 0.02], [0.0, h - 0.018]], Vector3(re * 0.45, 0.0, 0.0), 8))
