@@ -250,7 +250,7 @@ void fragment() {
 			}
 			// (far off: no single leaves, the same mass)
 			gone = mix(step(m + (mz_n(UV * 9.0) - 0.5) * 0.12, 0.06 + own.g * 0.2), step(best, 0.0), fine);
-			if (own.g < 0.01 && m > 0.1 && best < 0.0) { gone = 0.0; }      // (between the leaves on the wall: stems and shadow)
+			if (own.g < 0.01 && best < 0.0 && m + (mz_n(UV * 17.0) - 0.5) * 0.24 > 0.26) { gone = 0.0; }      // (between the leaves, well inside: stems and shadow)
 		}
 		float age = mz_n(UV * (card ? 0.4 : 1.1) + own.r * 60.0);
 		vec3 young = vec3(0.40, 0.54, 0.20);
