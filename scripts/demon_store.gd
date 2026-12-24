@@ -983,7 +983,7 @@ void fragment() {
 		alpha = alpha * 2.2 + 0.12;   // (the broken pane's shards: thicker-looking, their edges catch the light)
 	}
 	col *= 1.0 - 0.4 * grime;
-	float fres = pow(1.0 - abs(dot(NORMAL, VIEW)), 3.0);
+	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALPHA = clamp(alpha + fres * 0.35, 0.0, 1.0);
 	ROUGHNESS = 0.08 + 0.5 * grime;
