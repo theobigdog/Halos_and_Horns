@@ -17,6 +17,7 @@ shader_type spatial;
 render_mode diffuse_burley, CULL;
 uniform int mode = 0;
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec3 moss155 = vec3(0.3, 0.44, 0.2);   // (what grows on mode 155's rock)
 uniform vec4 dye = vec4(0.0);           // (a rug recolored: Models.recolor. alpha 1: on)
 varying vec3 lp;
 varying vec3 ln;
@@ -250,6 +251,20 @@ vec2 soil153(vec3 p, float pw) {   // crumbs: how high here, and that crumb's ow
 		if (best > 0.25 && vis > 0.3) { id = bid; }
 	}
 	return vec2(h - 0.004, id);
+}
+// ---- modes 155 to 159 (finish2_b16.gd)
+// the flat faces a rock breaks into, f a metre: xyz a direction of its own for each, w its own number
+vec4 chip155(vec3 p) {
+	vec3 i = floor(p - 0.5); vec3 f = p - i;
+	float best = 9.0; vec3 id = vec3(0.0);
+	for (int k = 0; k < 8; k++) {
+		vec3 g = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+		vec3 c = i + g;
+		vec3 o = g + 0.18 + 0.64 * vec3(h3(c), h3(c + 17.3), h3(c + 41.9)) - f;
+		float d = dot(o, o);
+		if (d < best) { best = d; id = c; }
+	}
+	return vec4(h3(id + 5.1), h3(id + 27.7), h3(id + 63.3), h3(id + 91.7)) * vec4(2.0, 2.0, 2.0, 1.0) - vec4(1.0, 1.0, 1.0, 0.0);
 }
 void fragment() {
 	vec3 col = COLOR.rgb;
@@ -2060,6 +2075,55 @@ void fragment() {
 			rough = 0.06 + 0.4 * froth;
 			spec = 0.6;
 		}
+	} else if (mode == 155) {              // split rock (finish2_b16.gd). u: metres in from its stone's edge, v: how far down in the gap beside it; alpha: under 1 a crust of brimstone (UV2.x 0 yellow .. 1 ash gray)
+		vec3 dir = normalize(vec3(sin(sd * 1.7) * 0.45, 1.0, cos(sd * 2.3) * 0.45));
+		vec4 big = chip155(lp * 5.5 + sd);
+		vec4 small = chip155(lp * 17.0 + sd);
+		float ks = seen(17.0, w);
+		float kf = seen(120.0, w);
+		float body = fb(lp * 6.0 + sd);
+		float bed = n3(vec3(dot(lp, dir) * 34.0 + body * 3.0, body * 4.0, sd));      // (the beds it was laid down in)
+		float fine = n3(lp * 120.0);
+		float grit = n3(lp * 46.0 + 3.0);
+		float edge = 1.0 - smoothstep(0.004, 0.026 + 0.02 * grit, u);
+		col *= (0.62 + 0.62 * body) * (0.9 + 0.2 * big.w) * (1.0 + 0.16 * (small.w - 0.5) * ks) * (0.9 + 0.2 * bed);
+		col *= 1.0 + 0.22 * (fine - 0.5) * kf + 0.18 * (grit - 0.5) * seen(46.0, w);
+		col = mix(col, col * 1.7 + 0.035, edge * (1.0 - v) * smoothstep(0.3, 0.6, grit * 0.5 + body * 0.5) * (UV2.x > 1.5 ? 0.2 : 0.75));   // (its edges knocked pale)
+		col = mix(col, col * vec3(1.18, 1.1, 1.0) + 0.05, smoothstep(0.55, 0.95, ln.y) * smoothstep(0.42, 0.7, body) * 0.4);     // (dust on what lies flat)
+		col *= 1.0 - 0.78 * v;
+		rough = 0.86 - 0.12 * small.w * ks;
+		spec = 0.3;
+		vec3 lean = big.xyz * 0.24 + small.xyz * 0.17 * ks;
+		hh = (bed * 0.0022 * seen(34.0, w) + grit * 0.0011 * seen(46.0, w) + fine * 0.0004 * kf);
+		float s = 1.0 - al;
+		if (s > 0.01 && UV2.x > 1.5) {
+			// moss (UV2.x 2): cushions of it, thickest in the joints and on what lies flat, thinning to a stain at their rims
+			float tuft = n3(lp * 34.0) * 0.55 + n3(lp * 88.0) * 0.45 * seen(88.0, w) + 0.22 * (1.0 - seen(88.0, w));
+			float spread = s * 1.15 + (body - 0.5) * 0.7 + (grit - 0.5) * 0.3 + (n3(lp * 11.0 + 7.0) - 0.5) * 0.45 + 0.2 * v;
+			float on = smoothstep(0.5, 0.6 + w * 4.0, spread);
+			vec3 m = moss155 * mix(vec3(0.42, 0.42, 0.44), vec3(1.12, 0.98, 0.9), tuft) * (0.8 + 0.4 * n3(lp * 5.0 + 2.0));
+			m *= 1.0 - 0.45 * v;
+			col = mix(mix(col, col * (0.55 + moss155), smoothstep(0.3, 0.52, spread) * 0.6), m, on);
+			lean *= 1.0 - 0.8 * on;
+			rough = mix(rough, 1.0, on);
+			spec = mix(spec, 0.08, on);
+			hh = mix(hh, 0.007 + 0.009 * tuft * seen(34.0, w), on);
+		} else if (s > 0.01) {
+			// brimstone: a crust of small crystals with a sharp edge, thickest in the gaps
+			vec4 cry = chip155(lp * 62.0 + sd);
+			float kc = seen(62.0, w);
+			float spread = s * 1.25 + (body - 0.5) * 0.55 + (grit - 0.5) * 0.35 + (n3(lp * 15.0 + 7.0) - 0.5) * 0.4;
+			float on = smoothstep(0.5, 0.56 + w * 6.0, spread);
+			vec3 m = mix(vec3(0.68, 0.58, 0.24), vec3(0.54, 0.52, 0.49), clamp(UV2.x, 0.0, 1.0));
+			m = mix(m * vec3(0.72, 0.56, 0.42), m * vec3(1.08, 1.1, 1.25), smoothstep(0.5, 0.95, spread + 0.3 * (cry.w - 0.5) * kc));
+			m *= 0.82 + 0.36 * mix(0.5, cry.w, kc);
+			m *= 1.0 - 0.5 * v;
+			col = mix(col * (1.0 - 0.35 * smoothstep(0.36, 0.5, spread)), m, on);
+			lean = mix(lean, cry.xyz * 0.4 * kc + big.xyz * 0.1, on);
+			rough = mix(rough, 0.42 + 0.3 * cry.w, on);
+			hh = mix(hh, 0.004 + grit * 0.001, on);
+		}
+		N = normalize(N + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz);
 	}
 	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));

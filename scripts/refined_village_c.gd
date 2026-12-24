@@ -21,6 +21,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const F16 = preload("res://scripts/finish2_b16.gd")   # (Dec 24: the ends of the field walls)
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const G = preload("res://scripts/stone_glsl.gd")
@@ -1058,6 +1059,12 @@ static func _sweep(st: SurfaceTool, pa: Dictionary, stations: Array, cap0 := tru
 		for p: Array in sec:
 			poly.append(Vector2(p[0], p[1]))
 		var idx := Geometry2D.triangulate_polygon(poly)
+		# (one kind of stone over the whole end: each triangle took its own first corner's, which smeared slanted strips without joints)
+		var kind: float = sec[0][2]
+		for p: Array in sec:
+			kind = K_ASHLAR if is_equal_approx(float(p[2]), K_ASHLAR) else maxf(kind, float(p[2]))
+			if kind == K_ASHLAR:
+				break
 		for i in range(0, idx.size(), 3):
 			var ps := []
 			var uvs := []
@@ -1067,8 +1074,7 @@ static func _sweep(st: SurfaceTool, pa: Dictionary, stations: Array, cap0 := tru
 				uvs.append(Vector2(p[0], p[1]))
 			var out: Vector3 = (_at(pa, x + 0.01 * c[2], 0.0, 0.0) - _at(pa, x, 0.0, 0.0))
 			var nrm: Vector3 = ((ps[1] as Vector3) - ps[0]).cross((ps[2] as Vector3) - ps[0])
-			var p0: Array = sec[idx[i]]
-			_tri3(st, ps, uvs, Color(tint.r, tint.g, tint.b, float(p0[2]) if float(p0[2]) > 0.3 else K_ASHLAR), nrm.dot(out) > 0.0)
+			_tri3(st, ps, uvs, Color(tint.r, tint.g, tint.b, kind if kind > 0.3 else K_ASHLAR), nrm.dot(out) > 0.0)
 	P.grp0(st)
 
 
@@ -1362,8 +1368,10 @@ static func _fence_stone(root: Node3D, id: String) -> void:
 		for sg: Array in segs:
 			var z0: float = sg[0]
 			var z1: float = sg[1]
-			_sweep(st, pa, [[z0, [[-foot, 0.0, 0.5], [foot, 0.0, 0.5], [head, top, 0.5], [-head, top, 0.5]]],
-				[z1, [[-foot, 0.0, 0.5], [foot, 0.0, 0.5], [head, top, 0.5], [-head, top, 0.5]]]], true, true, Color(0.27, 0.26, 0.24))
+			# (Dec 24: each end built up of cross stones, tied in long and short; it was the bare hearting, one flat dark slab)
+			var tied := [F16.wall_end(st, z0 if z0 < -2.0 else z0 + 0.1, -1.0, foot, head, top, 5), F16.wall_end(st, z1 if z1 > 2.0 else z1 - 0.1, 1.0, foot, head, top, 8)]
+			_sweep(st, pa, [[z0 + 0.12, [[-foot, 0.0, 0.5], [foot, 0.0, 0.5], [head, top, 0.5], [-head, top, 0.5]]],
+				[z1 - 0.12, [[-foot, 0.0, 0.5], [foot, 0.0, 0.5], [head, top, 0.5], [-head, top, 0.5]]]], true, true, Color(0.27, 0.26, 0.24))
 			var batter := atan((foot - head) / top)
 			for side: float in [-1.0, 1.0]:
 				var y := 0.0
@@ -1371,9 +1379,10 @@ static func _fence_stone(root: Node3D, id: String) -> void:
 				while y < top - 0.08:
 					var h := rng.randf_range(0.13, 0.21) * (1.25 if row == 0 else 1.0)
 					h = minf(h, top - y)
-					var z := z0 + rng.randf_range(0.0, 0.2) * (row % 2)
-					while z < z1 - 0.06:
-						var ln := minf(rng.randf_range(0.24, 0.5), z1 - z)
+					var z := z0 + F16.tied_at(tied[0], y + h * 0.5) + rng.randf_range(0.0, 0.02) * (row % 2)
+					var ze := z1 - F16.tied_at(tied[1], y + h * 0.5)
+					while z < ze - 0.06:
+						var ln := minf(rng.randf_range(0.24, 0.5), ze - z)
 						var through := side > 0.0 and absf(y + h * 0.5 - 0.68) < 0.12 and rng.randf() < 0.18
 						var dep := 0.9 if through else rng.randf_range(0.22, 0.3)
 						var xf := lerpf(foot, head, (y + h * 0.5) / top)

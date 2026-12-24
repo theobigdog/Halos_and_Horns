@@ -187,7 +187,9 @@ void fragment() {
 # shimmers; the finer billowing fades with distance.
 const CLOUD_SHADER := """
 shader_type spatial;
-render_mode specular_disabled, cull_back, shadows_disabled;
+render_mode specular_disabled, cull_back, shadows_disabled, ambient_light_disabled;
+// (the sky's light on it is the drifting clouds' own, cloud_bank.gd: the two look alike at every hour)
+global uniform vec3 cloud_sky;
 // (shadows_disabled: it still casts its shadow on the map, but doesn't take its own: the billows' shadows on each other
 // came out as jagged steps on the round surfaces)
 // The light and shade are mostly the cloud's own, from its shape (which way a spot faces, how high it is, how deep in a
@@ -202,35 +204,72 @@ void vertex() {
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	my = VERTEX.y;
 }
+// The small round puffs the billows are heaped with (they sit at places in the world: one pattern along a whole row of banks).
+// xyz: which way out of its own puff this spot lies, 0 in its middle to about 1 where it meets the next; w: how near that is
+vec4 puffs(vec3 p) {
+	vec3 i = floor(p - 0.5);
+	vec3 off = vec3(0.0);
+	float all = 0.0004;
+	float most = 0.0;
+	for (int k = 0; k < 8; k++) {
+		vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+		uvec3 q = uvec3(ivec3(c) + ivec3(32768));
+		uint h = ih(q.x * 1597334677u ^ ih(q.y * 3812015801u ^ ih(q.z)));
+		vec3 d = p - c - 0.27 - 0.46 * vec3(float(h & 1023u), float((h >> 10u) & 1023u), float((h >> 20u) & 1023u)) / 1023.0;
+		float w = max(1.0 - dot(d, d) / 0.6, 0.0);      // (0 before the ring of cells not asked about begins)
+		w *= w;
+		off += d * w;
+		all += w;
+		most = max(most, w);
+	}
+	return vec4(off / all / 0.55, 1.0 - most / all);
+}
+// (turned off the axes: square to them the puffs lay in level rows)
+const mat3 TURN1 = mat3(vec3(0.7071, 0.4082, 0.5774), vec3(-0.7071, 0.4082, 0.5774), vec3(0.0, -0.8165, 0.5774));
+const mat3 TURN2 = mat3(vec3(0.3511, -0.7071, 0.6139), vec3(0.7979, 0.5792, 0.1674), vec3(-0.4900, 0.4056, 0.7713));
 
 void fragment() {
 	vec3 n = normalize(wn);
-	float open = clamp(COLOR.a, 0.0, 1.0);
+	// soft swells over the billows, and small puffs on their upper sides only. All of it lies down toward the silhouette:
+	// a cloud's edge is light, not relief. (Many small lumps of one size with a crease round each read as crumpled paper)
+	vec3 at = wp + 0.18 * vec3(sin(wp.y * 1.7 + wp.z), sin(wp.z * 1.5 + 2.0), sin(wp.x * 1.6 + wp.y * 0.7));
+	vec4 p1 = puffs(TURN1 * at / 2.1);
+	vec4 p2 = puffs(TURN2 * at / 0.85 + 9.3);
+	float near = 1.0 - smoothstep(0.04, 0.2, length(fwidth(wp)));      // (the small ones are left out once they are a few dots across)
+	float faces = smoothstep(0.1, 0.75, dot(normalize(NORMAL), VIEW));
+	near *= smoothstep(0.05, 0.7, n.y) * faces;
+	vec3 swell = (transpose(TURN1) * p1.xyz) * 0.24 * faces + (transpose(TURN2) * p2.xyz) * 0.2 * near;
+	n = normalize(n + swell - n * dot(swell, n));
+	float fold = smoothstep(0.2, 0.75, p1.w) * 0.7 * faces + smoothstep(0.2, 0.75, p2.w) * 0.3 * near;
+	float open = clamp(COLOR.a, 0.0, 1.0) * (1.0 - 0.12 * fold);
 	float broad = n3(wp * 0.33) * 0.6 + n3(wp * 0.8 + 5.0) * 0.4;
 	float top = smoothstep(-0.75, 0.7, n.y);          // tops and sides face the sky; undersides do not
 	float rise = smoothstep(0.5, 3.0, my);            // the flat base sits in its own shade
-	float lit = smoothstep(0.05, 0.9, clamp(0.08 + 0.92 * top + 0.25 * (broad - 0.5), 0.0, 1.0) * mix(0.28, 1.0, open) * mix(0.4, 1.0, rise));
-	vec3 shade = vec3(0.44, 0.52, 0.7);              // cool blue-grey underneath and in the folds
-	vec3 mid = vec3(0.86, 0.88, 0.94);
-	vec3 sun = vec3(1.0, 0.975, 0.93);                // warm white on the tops
+	float lit = smoothstep(0.05, 0.9, clamp(0.08 + 0.92 * top + 0.25 * (broad - 0.5), 0.0, 1.0) * mix(0.42, 1.0, smoothstep(0.0, 0.8, open)) * mix(0.55, 1.0, rise));
+	vec3 shade = vec3(0.68, 0.77, 0.93);             // light blue underneath and in the folds
+	vec3 mid = vec3(0.86, 0.9, 0.97);
+	vec3 sun = vec3(0.985, 0.965, 0.925);               // warm white on the tops
 	vec3 col = lit < 0.5 ? mix(shade, mid, lit * 2.0) : mix(mid, sun, lit * 2.0 - 1.0);
 	// the foot dissolves into a pale ground mist
 	float mist = (1.0 - smoothstep(0.0, 0.75, my)) * (0.6 + 0.4 * n3(wp * vec3(0.5, 1.6, 0.5) + 17.0));
 	col = mix(col, vec3(0.85, 0.87, 0.93), mist * 0.75);
 	col *= COLOR.rgb;
 	vec3 lin = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
-	ALBEDO = lin * 0.86;
+	ALBEDO = lin * 0.8;
 	BACKLIGHT = lin * 0.12;
-	EMISSION = lin * (0.02 + 0.25 * lit * lit * smoothstep(0.15, 0.9, n.y) + 0.06 * mist);   // (a breath of its own light on the tops: never dead grey)
 	ROUGHNESS = 1.0;
-	NORMAL = bumped(NORMAL, VERTEX, (broad - 0.5) * 0.14);
+	// (a cloud has no hard rim: where it turns away from you it thins into the light behind it)
+	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.0);
+	ALBEDO = mix(ALBEDO, vec3(0.86, 0.89, 0.93), rim * 0.6);
+	EMISSION = ALBEDO * cloud_sky * (0.85 + 0.3 * rim);
+	NORMAL = normalize((VIEW_MATRIX * vec4(n + vec3(0.0, 0.3, 0.0), 0.0)).xyz);      // (leaning up: light is scattered into its undersides too)
 }
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
-	float wrap = clamp((ndl + 0.4) / 1.4, 0.0, 1.0);
-	vec3 warm = mix(vec3(0.84, 0.88, 1.0), vec3(1.0, 0.95, 0.86), wrap);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * wrap * warm * 1.3 / PI;
+	float wrap = clamp((ndl + 0.62) / 1.62, 0.0, 1.0);      // (light finds its way round and through a cloud: its far side is never dark)
+	vec3 warm = mix(vec3(0.86, 0.91, 1.0), vec3(1.0, 0.97, 0.91), wrap);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.14 + 0.86 * wrap * (0.45 + 0.55 * wrap)) * warm * 0.8 / PI;
 	// silver-gold lining: edges turning away from you, brightest with the sun behind them
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	float behind = clamp(dot(LIGHT, -VIEW) * 0.6 + 0.4, 0.0, 1.0);
@@ -349,6 +388,7 @@ static func material() -> ShaderMaterial:
 
 
 static func cloud_material() -> ShaderMaterial:
+	load("res://scripts/cloud_bank.gd").globals()   # (`cloud_sky`)
 	return _material("cloud", CLOUD_SHADER)
 
 
@@ -681,6 +721,9 @@ class CloudField:
 					lst.append(s)
 					cells[ix + ncx * iy] = lst
 
+	var puff: FastNoiseLite        # (Dec 24: soft swells on the billows, so none is a plain ball)
+	var puff_a := 0.0
+
 	func at(x: float, y: float, z: float) -> float:
 		var qz := absf(z) - (w0 - rr)
 		var qy := absf(y - cyc) - (chh - rr)
@@ -703,11 +746,27 @@ class CloudField:
 		# the flat base: a smooth maximum with the ground's plane
 		var hb := maxf(bk - absf(d + y), 0.0) / bk
 		d = maxf(d, -y) + hb * hb * bk * 0.25
+		if puff_a > 0.0 and absf(d) < 1.2:
+			# (measured from the nearer end, so two banks that meet carry one pattern on across the join; the two answers melt
+			# into each other round a bank's middle)
+			var w := smoothstep(-1.4, 1.4, x)
+			var c := 0.0
+			if w < 1.0:
+				c += (1.0 - w) * _heap(x + e, y, z)
+			if w > 0.0:
+				c += w * _heap(x - e, y, z)
+			d -= puff_a * (c - 0.4) * smoothstep(-0.2, 0.7, y)
 		# past the end planes, pulled in
 		var t := absf(x) - e if pull else 0.0
 		if t > 0.0:
 			d += t * (0.3 + 0.8 * t)
 		return d
+
+	# How high a swell stands here, 0 between two to 1 on its crown (level at both, so no crease runs between them).
+	func _heap(x: float, y: float, z: float) -> float:
+		var f := minf((puff.get_noise_3d(x, y, z) + 1.0) * 1.2, 1.0)
+		var v := 1.0 - f * f
+		return v * v * (3.0 - 2.0 * v)
 
 
 static func _clouds(len: float, tall: float, thick: float, base: Color, rng: RandomNumberGenerator, q: int, turn: Basis, shadow: int) -> Array:
@@ -733,13 +792,27 @@ static func _cloud_mesh(len: float, tall: float, thick: float, base: Color, rng:
 	F.chh = (core_top + 0.3) * 0.5
 	F.rr = minf(F.w0 * 0.9, F.chh * 0.9)
 	F.bk = 0.35 * sz
+	F.puff = FastNoiseLite.new()
+	F.puff.seed = 1612
+	F.puff.noise_type = FastNoiseLite.TYPE_CELLULAR
+	F.puff.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN
+	F.puff.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	F.puff.cellular_jitter = 0.95
+	F.puff.fractal_type = FastNoiseLite.FRACTAL_NONE
+	F.puff.frequency = 1.0 / (2.7 * sz)
+	F.puff_a = 0.42 * sz
 	var fits := func(x: float, r: float) -> bool:   # (clear of the end planes, blend and all)
 		return absf(x) + r * 1.3 <= e - 0.12
 	# the end billows: the same at both ends of every bank this size, centred on the end planes
 	for b in [[0.14, 0.6, 1.4, 1.1], [0.1, -0.5, 1.0, 1.15], [0.28, 0.78, 0.8, 1.0], [0.36, -0.5, 1.55, 1.0], [0.5, 0.55, 1.2, 1.0], [0.64, 0.1, 1.85, 1.0], [0.84, -0.22, 1.05, 1.0]]:
 		var r := minf(float(b[2]) * sz, hz * 0.9)
 		for sd in [-1.0, 1.0]:
-			F.add(Vector3(sd * e, float(b[0]) * tall, float(b[1]) * hz), r, b[3], 0.3 * r)
+			F.add(Vector3(sd * e, float(b[0]) * tall, float(b[1]) * hz), r, b[3], 0.45 * r)
+	# (small puffs on their upper sides, the same at both ends too: [how far past the end plane, height, across, radius])
+	for b in [[0.55, 0.74, 0.42, 0.62], [-0.7, 0.66, 0.5, 0.75], [0.15, 0.95, -0.1, 0.6], [-0.5, 0.92, -0.42, 0.5], [0.75, 0.42, 0.86, 0.55], [-0.45, 0.4, 0.95, 0.5]]:
+		for sd in [-1.0, 1.0]:
+			var r := float(b[3]) * sz
+			F.add(Vector3(sd * e + float(b[0]) * sz, float(b[1]) * tall, float(b[2]) * hz), r, 1.0, 0.45 * r)
 	var big := []   # [middle, radius, side it leans to]
 	# the skyline: big heads at different heights, easing back toward the end billows' height near the ends
 	var x := -e + rng.randf_range(0.5, 1.2) * sz
@@ -750,7 +823,7 @@ static func _cloud_mesh(len: float, tall: float, thick: float, base: Color, rng:
 			var top_t := lerpf(tall * 0.9, rng.randf_range(tall * 0.78, tall * 1.32), ease)
 			var cy := maxf(top_t - R * 0.95, core_top - R * 0.3)
 			var c := Vector3(x, cy, rng.randf_range(-0.35, 0.4) * hz)
-			F.add(c, R, rng.randf_range(0.88, 1.0), 0.3 * R)
+			F.add(c, R, rng.randf_range(0.88, 1.0), 0.45 * R)
 			big.append([c, R, 1.0 if c.z >= 0.0 else -1.0])
 			if cy - R * 0.6 > core_top:   # (a tall head stands on a billow of its own)
 				var r2 := R * 0.85
@@ -775,14 +848,15 @@ static func _cloud_mesh(len: float, tall: float, thick: float, base: Color, rng:
 	for p in big:
 		var pc: Vector3 = p[0]
 		var pr: float = p[1]
-		for i in rng.randi_range(1, 3):
+		for i in rng.randi_range(3, 5):   # (on their upper sides: lower down a cloud's faces are broad and smooth)
 			var side: float = p[2] if rng.randf() < 0.8 else -float(p[2])
-			var dir := Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.1, 0.6), side * rng.randf_range(0.35, 1.0)).normalized()
-			var r := pr * rng.randf_range(0.42, 0.6)
-			var c := pc + dir * (pr * 0.85 - r * 0.3)
+			var dir := Vector3(rng.randf_range(-0.9, 0.9), rng.randf_range(0.35, 1.0), side * rng.randf_range(0.1, 0.9)).normalized()
+			var r := maxf(pr * rng.randf_range(0.26, 0.5), 0.55 * sz)
+			var c := pc + dir * (pr - r * 0.12)
+			c.y = minf(c.y, tall * 1.22 - r)
 			if not fits.call(c.x, r) or absf(c.z) + r > hz * 1.25:
 				continue
-			F.add(c, r, 1.0, 0.4 * r)
+			F.add(c, r, 1.0, 0.42 * r)
 			mids.append([c, r, dir])
 	for p in mids:
 		if rng.randf() > 0.5:
@@ -791,11 +865,12 @@ static func _cloud_mesh(len: float, tall: float, thick: float, base: Color, rng:
 		var pr: float = p[1]
 		for i in rng.randi_range(1, 2):
 			var dir := ((p[2] as Vector3) + Vector3(rng.randf_range(-0.6, 0.6), 0.3, rng.randf_range(-0.6, 0.6))).normalized()
-			var r := pr * rng.randf_range(0.45, 0.6)
-			var c := pc + dir * (pr * 0.9 - r * 0.2)
+			var r := maxf(pr * rng.randf_range(0.45, 0.6), 0.42 * sz)
+			var c := pc + dir * (pr - r * 0.12)
+			c.y = minf(c.y, tall * 1.22 - r)
 			if not fits.call(c.x, r) or absf(c.z) + r > hz * 1.3:
 				continue
-			F.add(c, r, 1.0, 0.35 * r)
+			F.add(c, r, 1.0, 0.42 * r)
 	# the grid: x lined up on the end planes; past them as far as the pulled-in ends reach
 	var area := (2.0 * len * tall + len * thick + 2.0 * tall * thick) * 1.6
 	var h := clampf(sqrt(2.0 * area / (28000.0 if q > 0 else 14000.0)), 0.12, 0.6)

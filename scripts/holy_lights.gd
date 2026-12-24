@@ -42,6 +42,7 @@ extends RefCounted
 
 const PG = preload("res://scripts/playground.gd")
 const FT = preload("res://scripts/fountains.gd")
+const F16 = preload("res://scripts/finish2_b16.gd")   # (Dec 24: horns that bend smoothly)
 const Lamp = preload("res://scripts/lamp.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 const WallSconces = preload("res://scripts/wall_sconces.gd")   # (Dec 20)
@@ -456,10 +457,19 @@ static func _hell_street(k, lt: Dictionary) -> void:
 		var d := Vector3(cos(a), 0.0, sin(a))
 		_spike(k, i, d * 0.24 + Vector3(0, 0.13, 0), d * 0.38 + Vector3(0, 0.32, 0), 0.03, IRON)
 	k.tube(i, [Vector3(0, 0.3, 0), Vector3(0, 2.6, 0)], 0.042, IRON, 14)
-	_twist(k, i, 0.42, 2.42, 0.048, 0.018, 3.5, 40)
+	_twist(k, i, 0.42, 2.42, 0.048, 0.018, 3.5, 56)
 	_collar(k, i, 0.38, 0.085, 0.08)
 	_collar(k, i, 2.4, 0.085, 0.08)
-	FT._skull(k, Transform3D(Basis(), Vector3(0, 1.85, 0.04)), EYE, 0.42)
+	# (Dec 24: the skull is held to the front of the post, not stuck through by it: a riveted band, a stem under its occiput and two claws)
+	FT._skull(k, Transform3D(Basis(), Vector3(0, 1.85, 0.185)), EYE, 0.42)
+	k.lathe(i, [[0.06, 1.775, IRON], [0.074, 1.775, null, true], [0.079, 1.783], [0.074, 1.792, null, true], [0.074, 1.868], [0.079, 1.877], [0.074, 1.885, null, true], [0.06, 1.885]], 28)
+	for j in 5:
+		var a := PI + PI * (j + 0.5) / 5.0
+		k.blob(i, Vector3(cos(a) * 0.074, 1.83, sin(a) * 0.074), Vector3(0.0105, 0.0105, 0.0105), IRON.lightened(0.12), 4, 8)
+	FT._taper(k, i, F16.curve([Vector3(0, 1.8, 0.055), Vector3(0, 1.775, 0.1), Vector3(0, 1.782, 0.15), Vector3(0, 1.815, 0.19)], 4), [0.024, 0.023, 0.022, 0.021, 0.021, 0.02, 0.02, 0.019, 0.018, 0.018, 0.017, 0.016, 0.015], IRON, 8)
+	for sx: float in [-1.0, 1.0]:
+		var claw := F16.curve([Vector3(0.05 * sx, 1.835, 0.045), Vector3(0.095 * sx, 1.842, 0.075), Vector3(0.106 * sx, 1.852, 0.14), Vector3(0.098 * sx, 1.862, 0.195), Vector3(0.086 * sx, 1.866, 0.222)], 4)
+		FT._taper(k, i, claw, range(claw.size()).map(func(q: int) -> float: return 0.0135 * (1.0 - pow(float(q) / (claw.size() - 1), 2.5))), IRON, 7)
 	# the crook: a horn of forged iron curling forward, the lantern hung from its crown
 	FT._taper(k, i, [Vector3(0, 2.5, 0), Vector3(0, 2.85, 0), Vector3(0, 3.1, 0.06), Vector3(0, 3.28, 0.2), Vector3(0, 3.34, 0.38),
 			Vector3(0, 3.3, 0.56), Vector3(0, 3.2, 0.68), Vector3(0, 3.1, 0.72), Vector3(0, 3.03, 0.69)],
@@ -577,6 +587,7 @@ static func _hell_chandelier(k, lt: Dictionary) -> void:
 	_spike(k, i, Vector3(0, 0.7, 0), Vector3(0, 0.84, 0), 0.02, IRON)
 	k.tube(i, [Vector3(0, 0.45, 0), Vector3(0, 0.27, 0)], 0.012, IRON, 8)
 	FT._skull(k, Transform3D(Basis(), Vector3(0, 0.17, 0)), EYE, 0.48)
+	k.lathe(i, [[0.0, 0.262, IRON], [0.036, 0.262, null, true], [0.04, 0.274], [0.034, 0.288, null, true], [0.022, 0.294], [0.017, 0.308, null, true], [0.0, 0.312]], 20)   # (a cap where the rod goes in)
 	for j in 12:
 		var a := TAU * (j + 0.5) / 12.0
 		var d := Vector3(cos(a), 0.0, sin(a))
@@ -592,8 +603,9 @@ static func _hell_chandelier(k, lt: Dictionary) -> void:
 		var d2 := Vector3(cos(a2), 0.0, sin(a2))
 		k.tube(i, [d2 * 0.06 + Vector3(0, 0.6, 0), d2 * 0.43 + Vector3(0, 0.6, 0)], 0.013, IRON, 8)
 		if j % 2 == 0:
-			FT._taper(k, b, [d2 * 0.44 + Vector3(0, 0.62, 0), d2 * 0.47 + Vector3(0, 0.72, 0), d2 * 0.53 + Vector3(0, 0.82, 0), d2 * 0.53 + Vector3(0, 0.94, 0),
-					d2 * 0.47 + Vector3(0, 1.02, 0), d2 * 0.4 + Vector3(0, 1.05, 0)], [0.034, 0.03, 0.025, 0.018, 0.009, 0.0], HORN, 10)
+			F16.horn(k, b, [d2 * 0.44 + Vector3(0, 0.62, 0), d2 * 0.47 + Vector3(0, 0.72, 0), d2 * 0.53 + Vector3(0, 0.82, 0), d2 * 0.53 + Vector3(0, 0.94, 0),
+					d2 * 0.47 + Vector3(0, 1.02, 0), d2 * 0.4 + Vector3(0, 1.05, 0)], 0.036, 4, 12)
+			k.lathe(i, [[0.0, 0.0, IRON], [0.044, 0.0, null, true], [0.047, 0.01], [0.041, 0.024, null, true], [0.03, 0.028], [0.0, 0.028]], 16, d2 * 0.4405 + Vector3(0, 0.619, 0))   # (its socket)
 		else:
 			_chain(k, i, d2 * 0.03 + Vector3(0, 1.11, 0), d2 * 0.44 + Vector3(0, 0.64, 0), 0.028, 0.007, IRON)
 	k.cyl_shape(Vector3(0, 0.62, 0), 0.47, 0.22)
@@ -654,8 +666,8 @@ static func _hell_brazier(k, lt: Dictionary) -> void:
 	# the fire: a bed of tongues over the coals, tallest in the middle, a few embers rising off it
 	_fire(k, "flame_hell", Vector3(0, 0.91, 0), 0.23, 0.58, 0.2, 0.8)
 	for sx: float in [-1.0, 1.0]:
-		FT._taper(k, b, [Vector3(0.36 * sx, 0.9, 0), Vector3(0.45 * sx, 0.98, 0), Vector3(0.51 * sx, 1.1, -0.02), Vector3(0.5 * sx, 1.24, -0.04),
-				Vector3(0.44 * sx, 1.35, -0.03), Vector3(0.36 * sx, 1.41, 0.0)], [0.055, 0.05, 0.042, 0.032, 0.018, 0.0], HORN, 12)
+		F16.horn(k, b, [Vector3(0.36 * sx, 0.9, 0), Vector3(0.45 * sx, 0.98, 0), Vector3(0.51 * sx, 1.1, -0.02), Vector3(0.5 * sx, 1.24, -0.04),
+				Vector3(0.44 * sx, 1.35, -0.03), Vector3(0.36 * sx, 1.41, 0.0)], 0.057, 4, 14)
 	FT._skull(k, Transform3D(Basis(), Vector3(0, 0.82, 0.3)), EYE, 0.3)
 	for j in 12:
 		var a := TAU * j / 12.0
