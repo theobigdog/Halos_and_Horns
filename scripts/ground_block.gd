@@ -3537,7 +3537,7 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int, rou
 				xf.append(Transform3D(turn * b, turn * Vector3(x + l / 2.0, hh * 0.27, rng.randf_range(-1.0, 1.0) * (thick - w) * 0.5)))
 				cols.append(_vary(base, rng, 0.18))
 				x += l * 0.9
-			out.append([_multi(_rock(q == 0 or len > 60.0), xf, cols), _stones_mat(), shadow])   # (a very long run: the lighter stone)
+			out.append([_multi(load("res://scripts/finish2_b16.gd").edge_mesh(_rock(q == 0 or len > 60.0), true), xf, cols), load("res://scripts/finish2_b16.gd").edge_material("rocks"), shadow])   # (a very long run: the lighter stone)
 		"edge_fence":
 			# pointed pickets a hand high, two rails behind them and a stake every metre or so
 			var pitch := 0.085
@@ -3595,7 +3595,7 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int, rou
 				var b := Basis(Vector3.BACK, PI / 4.0 + rng.randf_range(-0.03, 0.03)) * Basis.from_scale(Vector3(bl, bt, thick * rng.randf_range(0.95, 1.0)))
 				xf.append(Transform3D(turn * b, turn * Vector3(x0 + i * pitch, tall - reach, 0.0)))
 				cols.append(_vary(base, rng, 0.16))
-			out.append([_multi(_unit_box(), xf, cols), _edge_mat("brick"), shadow])
+			out.append([_multi(_unit_box(), xf, cols), load("res://scripts/finish2_b16.gd").edge_material("brick"), shadow])
 		"edge_stone":
 			# squared kerb stones, each a different length, a thin joint between
 			var x := -len / 2.0
@@ -3607,7 +3607,7 @@ static func _build_edging(kind: String, size: Vector3, color: Color, q: int, rou
 				xf.append(Transform3D(turn * b, turn * Vector3(x + l / 2.0, 0.0, 0.0)))
 				cols.append(_vary(base, rng, 0.1))
 				x += l
-			out.append([_multi(_kerb(), xf, cols), _stones_mat(), shadow])
+			out.append([_multi(load("res://scripts/finish2_b16.gd").edge_mesh(_kerb()), xf, cols), load("res://scripts/finish2_b16.gd").edge_material("curb"), shadow])
 		"edge_hedge":
 			# (Ted, Dec 13: a ribbed, lumpy hedge with leafy shoots rooted into it: flora_hedge.gd)
 			out.append_array(load("res://scripts/flora_hedge.gd").parts(len, tall, thick, base, rng, q, turn, shadow))
