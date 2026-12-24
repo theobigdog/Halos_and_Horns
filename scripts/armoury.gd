@@ -34,6 +34,7 @@ extends RefCounted
 
 const FW = preload("res://scripts/fine_ware.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 
@@ -665,7 +666,7 @@ static func _mat(m: String) -> Material:
 	if FW.FK.owns(m):
 		return FW.FK.material(m)
 	match m.get_slice(":", 0):
-		"wood": return CP._vmat("wood", 0.78)
+		"wood": return Grain.material(0.78)
 		"haft": return _shader_mat("haft", WOOD_SHADER)
 		"iron": return _metal(0.48, 0.65)
 		"polish": return _metal(0.2, 0.8)                      # (a ground and polished blade)
@@ -695,6 +696,8 @@ static func fill(root: Node3D, id: String) -> void:
 			if m.begins_with("@"):
 				continue
 			var mesh := CP._end(k[m], true)
+			if m == "wood":
+				mesh = Grain.lay(mesh)   # (its grain along every rail and board)
 			if mesh.get_surface_count() == 0:
 				continue
 			box = mesh.get_aabb() if first else box.merge(mesh.get_aabb())
@@ -733,7 +736,7 @@ static func arrow(col := Color(0.8, 0.15, 0.12)) -> Node3D:
 		g_arrow(k, Transform3D.IDENTITY, 0.62, col)
 		var out := []
 		for m: String in k:
-			out.append([m, CP._end(k[m], true)])
+			out.append([m, Grain.lay(CP._end(k[m], true)) if m == "wood" else CP._end(k[m], true)])
 		return out)
 	var root := Node3D.new()
 	for e in made:

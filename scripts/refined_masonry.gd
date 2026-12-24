@@ -12,6 +12,7 @@
 extends RefCounted
 
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const G = preload("res://scripts/stone_glsl.gd")
@@ -242,7 +243,7 @@ static var _mats := {}
 static func _mat(m: String) -> Material:
 	match m:
 		"stone": pass
-		"wood": return CP._vmat("wood", 0.8)
+		"wood": return Grain.material(0.8)
 		"iron": return RM._paint(Color.WHITE, 0.5, 0.55)
 		_: return RM.dungeon()._mat(m)   # (what stands on the shelves)
 	if not _mats.has("stone"):
@@ -310,6 +311,8 @@ static func _piece(root: Node3D, id: String) -> void:
 		for m: String in k:
 			if k[m] is SurfaceTool:
 				var mesh := CP._end(k[m], true)
+				if m == "wood":
+					mesh = Grain.lay(mesh)   # (its grain along every tread, beam and board)
 				if mesh.get_surface_count() > 0:
 					out.append([m, mesh])
 		return out)

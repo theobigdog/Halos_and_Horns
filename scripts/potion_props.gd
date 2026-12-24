@@ -23,6 +23,7 @@ extends RefCounted
 
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 
 # id: [label, "cylinder" r h | "box" size, own brew colour]
 const SPECS := {
@@ -109,7 +110,8 @@ static func make(type_name: String) -> Node3D:
 			if n.begins_with("@"):
 				continue
 			var place: Transform3D = (k.get("@" + n, {}) as Dictionary).get("at", Transform3D.IDENTITY)
-			out.append([n, CP._end(k[n], not n.begins_with("Flat")), place])
+			var mesh := CP._end(k[n], not n.begins_with("Flat"))
+			out.append([n, Grain.lay(mesh) if n.get_slice(":", 1) == "wood" else mesh, place])
 		_cache[type_name] = out
 	for e: Array in _cache[type_name]:
 		var n: String = e[0]
@@ -154,7 +156,7 @@ static func material(n: String) -> Material:
 		"wax": m = CP._vmat("glossy", 0.3)
 		"cork": m = CP._vmat("wood", 0.95)
 		"iron": m = CP._vmat("metal", 0.5, 0.55)
-		"wood": m = CP._vmat("wood", 0.85)
+		"wood": m = Grain.material(0.85)
 		"twine": m = CP._vmat("cloth", 0.95)
 		_: m = CP._vmat("plaster", 0.8)
 	_mats[n] = m

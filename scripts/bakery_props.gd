@@ -15,6 +15,7 @@ extends RefCounted
 const FW = preload("res://scripts/fine_ware.gd")
 const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 const BG = preload("res://scripts/bakery_goods.gd")
 const Street = preload("res://scripts/finish_street.gd")   # (the loaf, Dec 23)
@@ -205,14 +206,16 @@ static func fill(root: Node3D, type_name: String) -> void:
 				continue
 			var st: SurfaceTool = k[n]
 			var place: Transform3D = (k.get("@" + n, {}) as Dictionary).get("at", Transform3D.IDENTITY)
-			out.append([n, CP._end(st, true), place])
+			var mesh := CP._end(st, true)
+			out.append([n, Grain.lay(mesh) if n.get_slice(":", 1) == "wood" or n == "wood" else mesh, place])
 		_cache[type_name] = out
 	for e: Array in _cache[type_name]:
 		var mi := MeshInstance3D.new()
 		var n: String = e[0]
 		mi.name = n.get_slice(":", 0).capitalize().replace(" ", "")
 		mi.mesh = e[1]
-		mi.material_override = material(n.get_slice(":", 1) if ":" in n else n)
+		var stuff := n.get_slice(":", 1) if ":" in n else n
+		mi.material_override = Grain.material(0.7) if stuff == "wood" else material(stuff)   # (its grain along the board, not up y)
 		mi.transform = e[2]
 		if n.ends_with(":flame"):
 			FlameFX.dress(mi)
@@ -697,6 +700,37 @@ static func _macarons(k: Dictionary) -> void:
 	BG.rose(_s(k, "food"), Transform3D(Basis(), Vector3(0, 0.765, 0)), 0.05, BG._c(0.98, 0.78, 0.84, BG.ICING))
 
 
+# A soft patch of flour lying on xf: a wavering round of radius r, h deep, rounded off to nothing at its rim (rim: its color
+# there). Under `inner` of the way out nothing is drawn (what lies on it covers that).
+static func _flour(st: SurfaceTool, xf: Transform3D, r: float, h: float, phase: float, col: Color, rim: Color, sides := 24, inner := 0.0) -> void:
+	var rho := [inner, lerpf(inner, 1.0, 0.45), lerpf(inner, 1.0, 0.72), lerpf(inner, 1.0, 0.89), lerpf(inner, 1.0, 0.97), 1.0]
+	var at := func(i: int, j: int) -> Vector3:
+		var a := TAU * (j % sides) / sides
+		var o := 1.0 + 0.05 * sin(a * 3.0 + phase) + 0.035 * sin(a * 5.0 - phase * 1.7) + (0.016 * sin(a * 9.0 + phase * 2.3) + 0.009 * sin(a * 16.0 - phase) if sides > 20 else 0.0)
+		var f: float = rho[i]
+		var hill := h * (0.82 + 0.18 * sin(a * 7.0 + f * 9.0 + phase) * sin(a * 4.0 - f * 5.0)) * (1.0 - pow(f, 5.0))
+		return Vector3(cos(a) * o * r * f, hill, sin(a) * o * r * f)
+	P.grp(st)
+	P.into(st, xf, func(t: SurfaceTool) -> void:
+		for i in rho.size() - 1:
+			var ca := col.lerp(rim, smoothstep(0.3, 1.0, rho[i]))
+			var cb := col.lerp(rim, smoothstep(0.3, 1.0, rho[i + 1]))
+			for j in sides:
+				var a: Vector3 = at.call(i, j)
+				var b: Vector3 = at.call(i + 1, j)
+				var c: Vector3 = at.call(i + 1, j + 1)
+				var d: Vector3 = at.call(i, j + 1)
+				for v: Array in [[a, ca], [b, cb], [c, cb]] + ([[a, ca], [c, cb], [d, ca]] if rho[i] > 0.0 else []):
+					t.set_color(v[1])
+					t.add_vertex(v[0]))
+	P.grp0(st)
+	P.grp(st)
+	P.into(st, xf, func(t: SurfaceTool) -> void:   # (its flat underside, for when it is picked up)
+		for j in sides:
+			CP._tri(t, Vector3.ZERO, at.call(5, j), at.call(5, j + 1), rim.darkened(0.15), Vector3.DOWN))
+	P.grp0(st)
+
+
 # A rolling pin (Ted, Dec 7: "We need a rolling pin prop!!"), oversized: a maple barrel on a steel axle, handles
 # that turn on their own with a red band round each, lying on a sheet of dough rolled out on a floured patch.
 # E: the "Pin" rolls across the dough and back, its barrel turning as it goes (prop_animator: "roll").
@@ -708,24 +742,21 @@ static func _rolling_pin(k: Dictionary) -> void:
 	rng.seed = 12
 	# the flour: a thin, ragged dusting where the dough was rolled, a few drifts of it on the dough too
 	var flour := _c(0.93, 0.91, 0.86, MATT)
-	P.into(food, Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.62)), Vector3.ZERO), func(t: SurfaceTool) -> void:
-		P.slab(t, P.circle(0.5, 0.07, 1.3, 40), 0.0, 0.002, flour))
-	for i in 9:
+	_flour(food, Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.62)), Vector3.ZERO), 0.5, 0.009, 1.3, flour, flour, 96, 0.72)
+	for i in 26:   # (pinches and crumbs that fell wide of it)
 		var a := rng.randf() * TAU
-		var rr := 0.44 + rng.randf() * 0.1
-		var at := Vector3(cos(a) * rr, 0.0, sin(a) * rr * 0.62)
-		P.into(food, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 1.0, 0.6)), at), func(t: SurfaceTool) -> void:
-			P.slab(t, P.circle(0.025 + rng.randf() * 0.03, 0.15, rng.randf() * 6.0, 9), 0.0, 0.0015, flour))
+		var rr := 0.505 + rng.randf() * 0.03
+		var s := lerpf(0.004, 0.02, pow(rng.randf(), 2.0))
+		_flour(food, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(cos(a) * rr, 0.0, sin(a) * rr * 0.625)), s, 0.0015 + s * 0.22, rng.randf() * 6.0, flour, flour, 10 if s < 0.01 else 18)
 	# the dough: a soft oval sheet, thicker at its rounded edge
 	var dough := _c(0.9, 0.76, 0.52, ICING)
 	P.into(food, Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.66)), Vector3.ZERO), func(t: SurfaceTool) -> void:
 		P.lathe(t, [[0.0, 0.002, dough.darkened(0.06)], [0.39, 0.002], [0.395, 0.007, dough], [0.37, 0.014], [0.3, 0.016, dough.lightened(0.05)], [0.0, 0.016]], Vector3.ZERO, 28))
-	for i in 7:
-		var a := rng.randf() * TAU
-		var rr := sqrt(rng.randf()) * 0.28
-		var at := Vector3(cos(a) * rr, 0.016, sin(a) * rr * 0.66)
-		P.into(food, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 1.0, 0.55)), at), func(t: SurfaceTool) -> void:
-			P.slab(t, P.circle(0.03 + rng.randf() * 0.04, 0.2, rng.randf() * 6.0, 10), 0.0, 0.001, flour))
+	for i in 9:   # (dustings that thin out to nothing)
+		var a := TAU * (i * 0.618 + 0.1)
+		var rr := sqrt((i + 0.6) / 9.0) * 0.3
+		_flour(food, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 1.0, 0.6)), Vector3(cos(a) * rr, 0.0158, sin(a) * rr * 0.66)),
+				0.035 + rng.randf() * 0.045, 0.0016, rng.randf() * 6.0, flour, _c(0.93, 0.8, 0.57, MATT), 28)
 	# the pin, its own parts so they can roll; built round its axle, lying across x
 	var lie := Basis(Vector3.FORWARD, PI * 0.5)
 	var on := Transform3D(Basis(), Vector3(0, 0.016 + r, 0))

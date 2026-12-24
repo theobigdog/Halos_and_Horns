@@ -91,6 +91,8 @@ static func _place(root: Node3D, key: String, make: Callable) -> void:
 		for m: String in k:
 			if k[m] is SurfaceTool:
 				var mesh: ArrayMesh = (k[m] as SurfaceTool).commit() if m.ends_with("!raw") else CP._end(k[m], not m.ends_with("!flat"))
+				if m in ["ladder", "pole"]:
+					mesh = load("res://scripts/board_grain.gd").lay(mesh)   # (its grain along every rung and rail)
 				if mesh.get_surface_count() > 0:
 					out.append([m, mesh])
 		return out)
@@ -127,7 +129,7 @@ static func _mat(m: String) -> Material:
 		"timber":
 			out = load("res://scripts/refined_timber.gd").material()
 		"pole":
-			out = CP._vmat("wood", 0.75)
+			out = load("res://scripts/board_grain.gd").material(0.75)
 		"ladder":
 			out = load("res://scripts/refined_masonry.gd")._mat("wood")
 		"iron":

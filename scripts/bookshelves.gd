@@ -24,6 +24,7 @@ const HL = preload("res://scripts/holy_lights.gd")
 const DD = preload("res://scripts/demon_den.gd")
 const DS = preload("res://scripts/den_skull.gd")
 const CP = preload("res://scripts/classic_props.gd")
+const Grain = preload("res://scripts/board_grain.gd")
 const RM = preload("res://scripts/refined_models.gd")
 const Books = preload("res://scripts/book_set.gd")
 
@@ -145,7 +146,7 @@ static func material(bucket: String) -> Material:
 		"Cloth2", "Gilt2": return Books._materials()[bucket.left(-1)]   # (a moving book's own: the same cloth)
 		"eyes": return load("res://scripts/hell_gate.gd").material("sign")   # (its colours lit from inside, steady)
 		"Cover": return RM._paint(Color.WHITE, 0.55, 0.0)
-		"wood": return CP._vmat("wood", 0.72)
+		"wood": return Grain.material(0.72)
 		"lacquer": return RM._paint(Color.WHITE, 0.36, 0.0)
 		"steel": return RM._paint(Color.WHITE, 0.5, 0.4)
 		"fang": return HL.material("wax_white")   # (smooth ivory: the skulls' bone has growth lines, stripes on a thing this small)
@@ -173,7 +174,7 @@ static func _build(t: String) -> Dictionary:
 		_: _plain(c)
 	var parts := []
 	for e: Array in k.done()["parts"]:
-		parts.append([e[0], e[1]])
+		parts.append([e[0], Grain.lay(e[1]) if e[0] == "wood" else e[1]])   # (its grain along every board and shelf)
 	if c["style"] == "modern":   # (paperbacks: smooth card, not cloth)
 		b["Cover"] = b["Cloth"]
 		b.erase("Cloth")
@@ -295,7 +296,7 @@ static func _sub(nm: String, pivot: Vector3, k, b := {}) -> Dictionary:
 	var parts := []
 	if k != null:
 		for e: Array in k.done()["parts"]:
-			parts.append([e[0], e[1]])
+			parts.append([e[0], Grain.lay(e[1]) if e[0] == "wood" else e[1]])
 	for m in b:
 		var mesh: ArrayMesh = (b[m] as SurfaceTool).commit()
 		if mesh.get_surface_count() > 0:

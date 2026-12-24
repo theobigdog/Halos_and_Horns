@@ -440,15 +440,16 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	BACKLIGHT = ALBEDO * light;
-	if (h != 0.0) {
-		vec3 dpx = dFdx(VERTEX);
-		vec3 dpy = dFdy(VERTEX);
-		vec3 r1 = cross(dpy, NORMAL);
-		vec3 r2 = cross(NORMAL, dpx);
-		float det = dot(dpx, r1);
-		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-		NORMAL = normalize(abs(det) * NORMAL - grad);
-	}
+	// the slopes are taken out here, never inside an `if`: beside a pixel that skips it they are garbage, and every thin line broke into
+	// black dashes (Dec 24). Nor steeper than a dent can be.
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	vec3 r1 = cross(dpy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpx);
+	float det = dot(dpx, r1);
+	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+	grad *= min(1.0, abs(det) * 0.6 / max(length(grad), 1e-14));
+	NORMAL = normalize(abs(det) * NORMAL - grad + NORMAL * 1e-14);
 }
 """
 
