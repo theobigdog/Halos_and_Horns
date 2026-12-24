@@ -2038,7 +2038,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var flat := Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length()
 	var problem := ""
 	if not _in_bounds(pos, form if rec["role"] == "demon" else ""):
-		problem = "out of bounds"
+		problem = "out of bounds %s" % _short(pos)
 	else:
 		# (Custom rules can make everyone faster: the allowance grows with them)
 		var fast := maxf(1.0, maxf(GameRules.f("angel_speed"), GameRules.f("demon_speed")))
