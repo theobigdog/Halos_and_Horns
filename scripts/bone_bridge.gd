@@ -406,7 +406,13 @@ static func _moat(look: int, corner: bool, low: bool) -> Dictionary:
 		var c0: Vector3 = f[0]
 		var a: Vector3 = f[1]
 		DD._grp(st)
-		DD._q(st, c0 - a * 1.495, c0 + a * 1.495, c0 + a * 1.495 + Vector3.UP * (LAVA_Y - 0.005), c0 - a * 1.495 + Vector3.UP * (LAVA_Y - 0.005), P["scorch"], out)
+		var sw := 1.495
+		var sh := LAVA_Y - 0.005
+		if not holy:      # (a hair in from the end, and on behind the banks' own cut ends: no slit beside it nor under the lava)
+			c0 -= out * 0.004
+			sw = 1.6
+			sh = LAVA_Y - 0.0008
+		DD._q(st, c0 - a * sw, c0 + a * sw, c0 + a * sw + Vector3.UP * sh, c0 - a * sw + Vector3.UP * sh, P["scorch"], out)
 	for i in n:
 		var pts := PackedVector3Array()
 		for e in [i, i + 1]:

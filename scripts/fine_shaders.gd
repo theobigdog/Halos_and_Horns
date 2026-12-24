@@ -1943,7 +1943,7 @@ void fragment() {
 		N = normalize(N + mix(over * 0.8, way * 0.7 + (VIEW_MATRIX * vec4(bits.xyz * 0.3 * seen(85.0, w), 0.0)).xyz, worn));
 		// sand swept into the joints: where the next brick's side meets this one (0.2 by 0.065 laid at 45 degrees: ground_block.gd)
 		float ds = 9.0;
-		if (wide) { ds = q.y > 0.0 ? lp.x - 0.035 : 0.1 - lp.x; }
+		if (wide) { ds = q.y > 0.0 ? max(lp.x - 0.035, 0.012 - lp.x) : 0.1 - lp.x; }      // (the first and the last one show a whole side: bare clay below the joint)
 		else if (head && q.x > 0.0) { ds = lp.y + 0.0325; }
 		else if (face_) { ds = min(lp.y + 0.0325, lp.x < 0.037 ? 0.0325 - lp.y : 9.0) + 0.007; }
 		float grain = mix(0.5, grain156(lp, 480.0), seen(480.0, w));

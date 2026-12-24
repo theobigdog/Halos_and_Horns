@@ -503,6 +503,7 @@ static func stones(st: SurfaceTool, sites: Array, reach: float, bounds: Array, o
 			var e: Array = on.call(p)
 			return (e[0] as Vector3) + (e[1] as Vector3) * h * clampf(float(e[2]) / 0.12, 0.0, 1.0)
 		var rows := []
+		var cut := {}      # a cut end's bit -> [the corners on it added up, how many]
 		var shut := []     # which of the ring's corners lie on a cut end
 		for p: Vector2 in ring:
 			var on_cut := 0      # (a bit for each)
@@ -510,6 +511,8 @@ static func stones(st: SurfaceTool, sites: Array, reach: float, bounds: Array, o
 				var b: Array = bounds[bi]
 				if b[2] and absf((b[0] as Vector2).dot(p) - float(b[1])) < 0.002:
 					on_cut |= 1 << bi
+					var was: Array = cut.get(1 << bi, [Vector2.ZERO, 0])
+					cut[1 << bi] = [(was[0] as Vector2) + p, int(was[1]) + 1]
 			shut.append(on_cut)
 		var inside := c
 		for b: Array in bounds:
@@ -524,7 +527,10 @@ static func stones(st: SurfaceTool, sites: Array, reach: float, bounds: Array, o
 			var row := []
 			for i in ring.size():
 				var p: Vector2 = ring[i]
-				var to := (c if int(shut[i]) > 0 else inside) - p
+				var to := inside - p
+				if int(shut[i]) > 0:      # (toward the middle of its own cut: toward the stone's, the outline there could cross itself)
+					var bit: int = int(shut[i]) & -int(shut[i])
+					to = (c if soft else (cut[bit][0] as Vector2) / int(cut[bit][1])) - p
 				var q := p
 				if r == 1:
 					q = p + to.normalized() * minf(0.03, to.length() * 0.3)
@@ -656,28 +662,41 @@ static func moat_banks(st: SurfaceTool, corner: bool, prof: Array, nd: Array, P:
 # What a cut end shows: the rock behind the stones, and each stone cut through.
 static func _ends(st: SurfaceTool, ends: Array, ways: Array, mids: Array, across: Array, P: Dictionary) -> void:
 	_grp(st)
+	# (every stone's cut is closed corner by corner, so no two of them leave a slit between; which way round they run is the
+	# same for a whole end)
+	var sum := [Vector3.ZERO, Vector3.ZERO]
+	for e: Array in ends:
+		for t: Array in [[1, 3, 5], [1, 5, 6], [1, 6, 2], [2, 6, 4]]:
+			sum[e[0]] += ((e[t[1]][0] as Vector3) - e[t[0]][0]).cross((e[t[2]][0] as Vector3) - e[t[0]][0])
 	for e: Array in ends:
 		var w: int = e[0]
 		var way: Vector3 = ways[w]
+		var flip: bool = (sum[w] as Vector3).dot(way) > 0.0
 		var dark: Color = (P["stone"] as Color).lerp(P["scorch"], 0.45)
 		dark.a = 1.0
 		var c := [(mids[w] as Vector3) + (across[w] as Vector3) * 2.25 + Vector3.UP * 0.02, dark, Vector2(0.3, 0.35)]
-		_face(st, c, [e[1][0], dark, Vector2(0.3, 0.3)], [e[2][0], dark, Vector2(0.3, 0.3)], way)
-		var line := []
+		var order := [1, 3, 5, 6, 4, 2]
 		var flat := PackedVector2Array()
-		for q: Array in [e[1], e[3], e[5], e[6], e[4], e[2]]:
-			var f := Vector2((q[0] as Vector3).dot(across[w]), (q[0] as Vector3).y)
-			if flat.is_empty() or (flat[-1].distance_to(f) > 0.0005 and flat[0].distance_to(f) > 0.0005):
-				flat.append(f)
-				line.append(q)
-		var tri := Geometry2D.triangulate_polygon(flat) if flat.size() > 2 else PackedInt32Array()
-		if tri.is_empty() and flat.size() > 2:      # (its outline crosses itself: whatever lies inside the outermost corners)
-			var hull := Geometry2D.convex_hull(flat)
-			for i in range(1, hull.size() - 2):
-				for q in 3:
-					tri.append(flat.find(hull[[0, i, i + 1][q]]))
-		for i in range(0, tri.size(), 3):
-			_face(st, line[tri[i]], line[tri[i + 1]], line[tri[i + 2]], way)
+		var own := Vector3.ZERO
+		for t: Array in [[1, 3, 5], [1, 5, 6], [1, 6, 2], [2, 6, 4]]:
+			own += ((e[t[1]][0] as Vector3) - e[t[0]][0]).cross((e[t[2]][0] as Vector3) - e[t[0]][0])
+		for q: int in order:
+			flat.append(Vector2((e[q][0] as Vector3).dot(across[w]), (e[q][0] as Vector3).y))
+		var tri := Geometry2D.triangulate_polygon(flat)
+		if tri.size() == 12 and own.dot(sum[w]) > 0.0:
+			_wound(st, c, [e[1][0], dark, Vector2(0.3, 0.3)], [e[2][0], dark, Vector2(0.3, 0.3)], flip)
+			for i in range(0, 12, 3):
+				_face(st, e[order[tri[i]]], e[order[tri[i + 1]]], e[order[tri[i + 2]]], way)
+		else:      # (one that lies lower than the rock's line between its two gaps: closed straight from behind)
+			var all := [c]
+			for q: int in order:
+				all.append(e[q])
+			flat.insert(0, Vector2((c[0] as Vector3).dot(across[w]), (c[0] as Vector3).y))
+			tri = Geometry2D.triangulate_polygon(flat)
+			if tri.is_empty():
+				tri = PackedInt32Array([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6])
+			for i in range(0, tri.size(), 3):
+				_face(st, all[tri[i]], all[tri[i + 1]], all[tri[i + 2]], way)
 	for w in 2:
 		var dark: Color = (P["stone"] as Color).lerp(P["scorch"], 0.45)
 		dark.a = 1.0
