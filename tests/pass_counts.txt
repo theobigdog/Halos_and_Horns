@@ -1,6 +1,6 @@
 armoury 37 16
 ash_day 127 32
-auras 371 6
+auras 383 6
 band 77 35
 basics 28 140
 battleground 40 10
@@ -26,14 +26,14 @@ drop 29 26
 dungeon 24 9
 eaves 48 28
 edges 33 45
-effects 94 28
+effects 100 28
 faces 538 340
 fall_net.sh 6 50
 fall_net.sh:relay 6 54
 fall_smooth 10 16
 foam_cloud 61 27
 gameplay 163 28
-grant_codes 253 6
+grant_codes 272 6
 ground_pull 22 46
 ground_shapes 54 16
 heads 8 171
@@ -74,7 +74,7 @@ rules 133 21
 sara 25 24
 saves 62 14
 seen_online 67 73
-set_bonuses 255 14
+set_bonuses 289 14
 shove_net.sh 33 66
 shove_net.sh:relay 33 78
 shoves 86 25

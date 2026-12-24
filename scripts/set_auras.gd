@@ -83,6 +83,7 @@ const AURAS := {
 	"RoadCaptain": {"file": "res://scripts/auras/road_captain.gd"},
 	"DiscoAngel": {"file": "res://scripts/auras/disco_angel.gd"},
 	"SnowAngel": {"file": "res://scripts/auras/snow_angel.gd"},
+	"TheoAngel": {"file": "res://scripts/auras/theo_angel.gd"},   # (Dec 23)
 	# demons
 	"SkunkDemon": {"file": "res://scripts/auras/skunk_demon.gd"},
 	"FoxfireSwindler": {"file": "res://scripts/auras/foxfire_swindler.gd"},
