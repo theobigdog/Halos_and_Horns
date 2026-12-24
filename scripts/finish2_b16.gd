@@ -965,7 +965,7 @@ static func dead_stub(st: SurfaceTool, at: Vector3, d: Vector3, len: float, r: f
 			st.set_color(Color(bare.r, bare.g, bare.b, 0.5))
 			st.set_normal(nn)
 			st.set_uv(Vector2((p - mid).dot(side) + 0.13 * j, (p - mid).dot(d)))
-			st.set_uv2(Vector2(4.0, 1.0))
+			st.set_uv2(Vector2(4.0, 2.0))      # (blotched by the place, as the limb: by the UV it had bark on the break)
 			st.add_vertex(p)
 
 
