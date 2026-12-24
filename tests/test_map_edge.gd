@@ -272,6 +272,9 @@ func _game(main: Node) -> void:
 	var p: Vector3 = main.player.global_position
 	check(e.within(p.x, p.z, 0.0), "whoever is out in a bay is put back (%s)" % p.snapped(Vector3.ONE * 0.1))
 	# the player's own body, run, dashed and flown at the wall every 12 degrees
+	for prop in main.props:   # (a random prop on one of those spots would stop them short: nothing solid but the wall)
+		if is_instance_valid(prop):
+			prop.collision_layer = 0
 	main.ANGEL_SPAWN = Vector3(0, 0.1, 12)
 	var pl = main.player
 	pl.loadout["demon"] = ["fly"] + pl.loadout["demon"].slice(1)
