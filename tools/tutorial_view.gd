@@ -104,6 +104,9 @@ func _card(id: String, wants: Array) -> void:
 	card.stage.restart()
 	card._heard = false
 	card._said = -1.0
+	for w in wants.filter(func(s): return s >= card.stage.length):   # (it would wait for ever, holding everybody's render lock)
+		print("%s: %.1f s is past the clip's end (%.2f s), left out" % [id, w, card.stage.length])
+		wants.erase(w)
 	while not wants.is_empty():
 		await process_frame
 		if card.stage.t >= wants[0]:
