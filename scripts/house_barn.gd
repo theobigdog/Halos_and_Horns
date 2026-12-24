@@ -14,6 +14,7 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const BarnVane = preload("res://scripts/barn_vane.gd")
+const Fine = preload("res://scripts/finish2_b15.gd")
 
 const W := 11.0
 const D := 10.0
@@ -71,13 +72,21 @@ static func ops(HB) -> Dictionary:
 	return o
 
 
+# The same openings with no frames drawn round them.
+static func _bare(o: Dictionary) -> Dictionary:
+	var out := {}
+	for side: String in o:
+		out[side] = (o[side] as Array).map(func(e: Dictionary) -> Dictionary: return e.merged({"k": "hole"}, true))
+	return out
+
+
 static func build(b, look: int, HB) -> void:
 	look = clampi(look, 0, 3)
 	var hw := W * 0.5
 	var hd := D * 0.5
 	var wall := Color(WALL[look])
 	var op := ops(HB)
-	b.shell(K.BARNWOOD, W, D, 0.0, H, op, wall, WHITE, null, true, T, true, HB.TRIM)
+	b.shell(K.BARNWOOD, W, D, 0.0, H, _bare(op), wall, WHITE, null, true, T, true, HB.TRIM)   # (the frames: finish2_b15.gd)
 	b.shell(K.FIELD, W + 0.12, D + 0.12, 0.0, 0.5, op, Color("#a09888"), WHITE, null, false, 0.24, false)
 	for w: Array in WINDOWS + [HAY_DOOR]:
 		K.shut_window(b, W, D, w, 0.04)
@@ -233,7 +242,8 @@ static func _lofts(b, look: int, HB) -> void:
 	var run: float = STAIR[3]
 	var rise := (LOFT - FLOOR) / n
 	var zs := LOFT_EDGE + run * n
-	b.stairs(HB.PLANKS, STAIR[0], STAIR[1], zs, -1.0, FLOOR, rise, run, n, planks, dark)
+	for i in n:   # (drawn in finish2_b15.gd, open between the treads over a slatted crib: here only what you walk on and bump into)
+		b.solid(Vector3(STAIR[0], FLOOR, zs - run * i), Vector3(STAIR[1], FLOOR + rise * (i + 1), zs - run * (i + 1)))
 	var ra := Vector3(STAIR[0] - 0.05, FLOOR + 0.5, zs)
 	var rc := Vector3(STAIR[0] - 0.05, LOFT + 0.5, LOFT_EDGE)
 	var rd := (rc - ra).normalized()
@@ -330,13 +340,25 @@ static func dress(root: Node3D, look: int) -> void:
 	mi.mesh = _cache[look]
 	mi.set_meta("no_collide", true)
 	root.add_child(mi)
+	Fine.barn(root, _fine())
 	K.light(root, Vector3(0.0, 4.4, LANTERNS[0].z), Color(1.0, 0.82, 0.58), 0.8, 8.0)   # (just under each lantern)
 	K.light(root, Vector3(0.0, 4.4, LANTERNS[1].z), Color(1.0, 0.82, 0.58), 0.6, 7.0)
 	BarnVane.add(root, Vector3(0, float(roof()["ridge"]) + 1.5, 0))   # (on the cupola's peak: its own mesh and shader)
 
 
-# Ragged board ends round the holes in the back wall: the boards above and below snapped off short, a couple
-# hanging by one nail, splinters.
+# What finish2_b15.gd draws: the stair, the joinery round every opening but the ragged one.
+static func _fine() -> Dictionary:
+	var n: int = STAIR[2]
+	var run: float = STAIR[3]
+	var list := []
+	for w: Array in WINDOWS + [HAY_DOOR, ["front", DOOR[0], DOOR[1], FLOOR, DOOR[2]], ["back", HOLES[0][0], HOLES[0][1], HOLES[0][2], HOLES[0][3]]]:
+		var f := K.wall_frame(w[0], W, D, w[1], 0.0)
+		list.append([f[0], f[2], w[2], w[3], w[4], "win" if w.size() > 5 else ("door" if w[0] == "front" else "side")])
+	return {"half": T * 0.5, "openings": list, "stair": {"x0": STAIR[0], "x1": STAIR[1], "z0": LOFT_EDGE + run * n, "rise": (LOFT - FLOOR) / n, "run": run, "n": n, "floor": FLOOR, "up": LOFT}}
+
+
+# Ragged board ends round the hole in the back wall up at the loft: the boards above and below snapped off short, one
+# hanging by a nail.
 static func _holes(k: Dictionary, look: int) -> void:
 	var paint := K.s(k, "paint")
 	var hd := D * 0.5
@@ -344,6 +366,7 @@ static func _holes(k: Dictionary, look: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4517
 	for h: Array in HOLES:
+		var ragged: bool = h != HOLES[0]   # (the one at the floor is a doorway now, framed by finish2_b15.gd; the dice fall as before for the other)
 		var u: float = h[0]
 		var w: float = h[1]
 		var bot: float = h[2]
@@ -354,14 +377,16 @@ static func _holes(k: Dictionary, look: int) -> void:
 			var bw := w / n - 0.01
 			# a jagged stub hanging from the top, another standing from the bottom (outer face)
 			var hang := rng.randf_range(0.03, 0.22)
-			P.hbox(paint, Vector3(x, top - hang * 0.5, -hd + 0.05), Vector3(bw, hang, 0.03), wall.darkened(rng.randf_range(0.05, 0.25)))
+			var hc := wall.darkened(rng.randf_range(0.05, 0.25))
+			if ragged:
+				P.hbox(paint, Vector3(x, top - hang * 0.5, -hd + 0.05), Vector3(bw, hang, 0.03), hc)
 			if bot > FLOOR + 0.05:
 				var st := rng.randf_range(0.03, 0.18)
 				P.hbox(paint, Vector3(x, bot + st * 0.5, -hd + 0.05), Vector3(bw, st, 0.03), wall.darkened(rng.randf_range(0.05, 0.25)))
-		# one board hanging by a nail across the side of the hole, and one fallen outside
+		if not ragged:
+			continue
+		# one board hanging by a nail across the side of the hole
 		P.hbox(paint, Vector3(u - w * 0.5 - 0.02, (bot + top) * 0.5 + 0.1, -hd - 0.02), Vector3(0.14, top - bot - 0.1, 0.025), wall.darkened(0.2), Basis(Vector3.BACK, 0.12))
-		if bot < FLOOR + 0.05:
-			P.hbox(paint, Vector3(u + 0.2, 0.02, -hd - 0.7), Vector3(0.14, 0.025, 1.6), wall.darkened(0.3), Basis(Vector3.UP, 0.5))
 
 
 # The cupola's louvres: slats on all four sides, corner boards.
