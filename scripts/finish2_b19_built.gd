@@ -779,7 +779,7 @@ static func _booth(k, P: Dictionary, at: Vector3, pc) -> void:
 	# the speaking grille in the pane by the lane: a steel rose with its holes
 	var g := at + Vector3(-w * 0.5 + 0.024, 1.6, 0)
 	var bx := Basis(Vector3.UP, Vector3.LEFT, Vector3.UP.cross(Vector3.LEFT))
-	k.lathe(k.st("h_steel"), [[0.085, -0.004, CHROME], [0.085, 0.01, null, true], [0.075, 0.015, null, true], [0.0, 0.015]], 24, g, Callable(), bx)
+	k.lathe(k.st("h_steel"), [[0.085, -0.004, CHROME], [0.085, 0.01, null, true], [0.075, 0.015, STEEL, true], [0.0, 0.015]], 24, g, Callable(), bx)
 	for ring: Vector2i in [Vector2i(0, 1), Vector2i(1, 6), Vector2i(2, 12)]:
 		for i in ring.y:
 			var a := TAU * i / ring.y
@@ -809,7 +809,7 @@ static func _booth(k, P: Dictionary, at: Vector3, pc) -> void:
 	for z: float in [-0.3, 0.3]:
 		_plate(k, "h_steel", at + Vector3(0, 2.389, z), Vector3(w + 0.12, 0.01, 0.03), CHROME, Vector3.RIGHT)
 	k.cbox(k.st(P["globe"]), at + Vector3(0, 2.247, 0), Vector3(w - 0.4, 0.016, d - 0.4), 0.004, COOL)
-	pc._letters(k, "gilt", "CHECK-IN", Transform3D(Basis(Vector3.UP, -PI * 0.5), at + Vector3(-(w + 0.2) * 0.5 + 0.003, 2.32, 0)), 0.062, P["metal"])
+	pc._letters(k, "gilt", "CHECK-IN", Transform3D(Basis(Vector3.UP, -PI * 0.5), at + Vector3(-(w + 0.2) * 0.5 + 0.003, 2.32, 0)), 0.068, P["metal"])
 	k.torus(k.st(P["globe"]), at + Vector3(0, 2.62, 0), Vector3.UP, 0.32, 0.03, COOL, 32, 6)
 	k.lathe(k.st("h_steel"), [[0.0, 0.0, CHROME], [0.12, 0.0, null, true], [0.12, 0.03, null, true], [0.03, 0.06], [0.0, 0.06]], 16, at + Vector3(0, 2.389, 0))
 	_rods(k, at, 0.32, 2.385, 2.62, [0.0, TAU / 3.0, TAU * 2.0 / 3.0])
@@ -984,7 +984,7 @@ static func _rule(n: Node) -> String:
 		return "town"
 	if n.has_node("Plaster") or n.has_node("m_plaster"):
 		return "village"
-	if n.has_node("Tar") and n.has_node("Concrete") and n.has_node("Steel"):
+	if n.has_node("Steel") and String(n.name).begins_with("watertower"):
 		return "tower"
 	if n.has_node("Stone") and n.has_node("Iron") and String(n.name).begins_with("crypt"):
 		return "crypt"
@@ -1071,7 +1071,7 @@ static func _takes(c: Color, p: Vector3, part: String) -> int:
 		"plaster":
 			return 1
 		"staves":
-			return 1 if c.r - c.b > 0.05 else 0
+			return 1 if c.get_luminance() > 0.28 else 0
 		"sheets":      # (the steel tank's old gray paint; the stand, ladder and pipes are darker)
 			return 1 if c.get_luminance() > 0.5 else 0
 		"stone":

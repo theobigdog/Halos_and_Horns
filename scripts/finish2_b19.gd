@@ -199,7 +199,8 @@ static func leaf_mat(card: String) -> ShaderMaterial:
 	var key := "leaf_" + card
 	if not _cache.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = _shader("leaf_sh", CP.LEAF_SHADER.replace("if (!FRONT_FACING) { NORMAL = -NORMAL; }", "").replace("BACKLIGHT = vec3(0.05, 0.075, 0.013);",
+		m.shader = _shader("leaf_sh", CP.LEAF_SHADER.replace("if (!FRONT_FACING) { NORMAL = -NORMAL; }", "")
+				.replace("t.a < 0.5", "t.a < clamp(0.5 - 0.16 * log2(max(length(fwidth(UV)) * 24.0, 1.0)), 0.12, 0.5)").replace("BACKLIGHT = vec3(0.05, 0.075, 0.013);",
 				"BACKLIGHT = ALBEDO * 0.8; NORMAL = normalize(NORMAL + 0.7 * (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);"))
 		m.set_shader_parameter("tex", (CP._leaf_mat(card) as ShaderMaterial).get_shader_parameter("tex"))
 		m.set_shader_parameter("sway", 1.0)
