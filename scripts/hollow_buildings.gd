@@ -1235,14 +1235,16 @@ void fragment() {
 	METALLIC = metal;
 	EMISSION = emit;
 	// (every pixel takes its slopes, the flat ones too: taken only where the height was not 0 they were rubbish along
-	// the edge of every line, which broke up into dashes)
-	if (detail) {
-		vec3 dpx = dFdx(VERTEX);
-		vec3 dpy = dFdy(VERTEX);
+	// the edge of every line, which broke up into dashes. So never move these four into the branch.)
+	float hgx = dFdx(height);
+	float hgy = dFdy(height);
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	if (detail && (hgx != 0.0 || hgy != 0.0)) {
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
-		vec3 grad = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+		vec3 grad = sign(det) * (hgx * r1 + hgy * r2);
 		vec3 bent = abs(det) * NORMAL - grad;
 		NORMAL = dot(bent, bent) > 0.0 ? normalize(bent) : NORMAL;
 	}
